@@ -61,6 +61,7 @@ theorem mapHomOfBaseChange_id :
   simp
 
 /-- The map on points is functorial in the homomorphism over `L`. -/
+@[simp]
 theorem mapHomOfBaseChange_comp (f : A.baseChange L ⟶ B.baseChange L)
     (g : B.baseChange L ⟶ C.baseChange L) :
     mapHomOfBaseChange M (f ≫ g) = (mapHomOfBaseChange M g).comp (mapHomOfBaseChange M f) := by

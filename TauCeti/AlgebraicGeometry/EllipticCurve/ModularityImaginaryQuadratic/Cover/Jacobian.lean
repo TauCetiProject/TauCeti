@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.Picard.JacobianMap.Basic
+public import TauCeti.AlgebraicGeometry.Curves.Picard.JacobianMap.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Reflection.Rotation
 
 /-!
@@ -33,6 +33,8 @@ point.
 
 * `WeierstrassCurve.Affine.coverJacobian`: the Jacobian `J_m` of `C_m`.
 * `WeierstrassCurve.Affine.coverJacobianReflection`: the involution of `J_m` induced by `w`.
+* `WeierstrassCurve.Affine.coverJacobianBaseChangeRotation`: the endomorphism of `(J_m)_M` induced
+  by the rotation `u_ζ` of `C_m ⊗ M`.
 * `WeierstrassCurve.Affine.coverReflectionTwistJacobian`: the Jacobian `J_m^δ` of `C_m^δ`.
 * `WeierstrassCurve.Affine.coverReflectionTwistJacobianReflection`: the involution of `J_m^δ`
   induced by `w'`.
@@ -127,6 +129,45 @@ theorem coverJacobianReflection_comp_self :
     rw [← comp_hom, coverCurveReflection_comp_self, id_hom]
 
 end Cover
+
+section BaseChange
+
+variable {M : Type u} [Field M] [Algebra F M] [FiniteDimensional F M]
+
+/-- **The rotation of the Jacobian `J_m` over `M`**: the endomorphism of `(J_m)_M` induced by the
+rotation `u_ζ` of `C_m ⊗ M`, for an `m`-th root of unity `ζ` of `M`. -/
+noncomputable def coverJacobianBaseChangeRotation (ζ : rootsOfUnity m M) :
+    (coverJacobian hgen hy hS hR hnegR).baseChange M ⟶
+      (coverJacobian hgen hy hS hR hnegR).baseChange M :=
+  jacobianMapOfBaseChange (coverCurveOrigin_over hgen hy hS hR hnegR)
+    (coverCurveOrigin_over hgen hy hS hR hnegR) (coverCurveBaseChangeRotation hgen hy hS hR hnegR ζ)
+
+/-- The rotation of `J_m` over `M` is the homomorphism induced by `u_ζ`, for any rational points of
+`C_m`. -/
+theorem coverJacobianBaseChangeRotation_eq_jacobianMapOfBaseChange (ζ : rootsOfUnity m M)
+    {x₀ x₁ : Spec (.of F) ⟶ (coverCurve hgen hy hS hR hnegR).toScheme}
+    (hx₀ : x₀ ≫ ((coverCurve hgen hy hS hR hnegR).toScheme ↘ Spec (.of F)) = 𝟙 _)
+    (hx₁ : x₁ ≫ ((coverCurve hgen hy hS hR hnegR).toScheme ↘ Spec (.of F)) = 𝟙 _) :
+    coverJacobianBaseChangeRotation hgen hy hS hR hnegR ζ =
+      jacobianMapOfBaseChange hx₀ hx₁ (coverCurveBaseChangeRotation hgen hy hS hR hnegR ζ) :=
+  jacobianMapOfBaseChange_eq ..
+
+/-- The rotation of `J_m` by `1` is the identity. -/
+@[simp]
+theorem coverJacobianBaseChangeRotation_one :
+    coverJacobianBaseChangeRotation hgen hy hS hR hnegR (1 : rootsOfUnity m M) = 𝟙 _ := by
+  rw [coverJacobianBaseChangeRotation, coverCurveBaseChangeRotation_one, jacobianMapOfBaseChange_id]
+
+/-- The rotations of `J_m` compose as the roots of unity multiply. -/
+@[reassoc (attr := simp)]
+theorem coverJacobianBaseChangeRotation_comp (ζ η : rootsOfUnity m M) :
+    coverJacobianBaseChangeRotation hgen hy hS hR hnegR ζ ≫
+        coverJacobianBaseChangeRotation hgen hy hS hR hnegR η =
+      coverJacobianBaseChangeRotation hgen hy hS hR hnegR (ζ * η) := by
+  simp only [coverJacobianBaseChangeRotation, jacobianMapOfBaseChange_comp,
+    coverCurveBaseChangeRotation_comp]
+
+end BaseChange
 
 section Twist
 

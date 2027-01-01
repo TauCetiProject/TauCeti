@@ -27,7 +27,6 @@ defined over `F`, to the rotation `u_ζ` of `J_m`, which is defined over `M`.
 
 ## Main definitions
 
-* `WeierstrassCurve.Affine.coverJacobianBaseChangeRotation`: the rotation `u_ζ` of `(J_m)_M`.
 * `WeierstrassCurve.Affine.coverReflectionTwistTateModuleEquiv`: the Galois representation
   `T_ℓ J_m^δ` is the quadratic twist of `T_ℓ J_m` by the reflection along `δ`.
 
@@ -65,45 +64,7 @@ variable {F : Type u} [Field F] {W : Affine F} [W.IsElliptic] [DecidableEq F]
   (hy : y ^ m = algebraMap W.FunctionField L (W.coverFunction n R))
   (hS : n • R ≠ -(n • R)) (hR : n • R ≠ R) (hnegR : n • R ≠ -R)
   [PerfectField F] [NeZero (m : F)] {M : Type u} [Field M] [Algebra F M] [FiniteDimensional F M]
-
-/-! ### The rotations of `J_m` over `M` -/
-
-/-- **The rotation of the Jacobian `J_m` over `M`**: the endomorphism of `(J_m)_M` induced by the
-rotation `u_ζ` of `C_m ⊗ M`, for an `m`-th root of unity `ζ` of `M`. -/
-def coverJacobianBaseChangeRotation (ζ : rootsOfUnity m M) :
-    (coverJacobian hgen hy hS hR hnegR).baseChange M ⟶
-      (coverJacobian hgen hy hS hR hnegR).baseChange M :=
-  jacobianMapOfBaseChange (coverCurveOrigin_over hgen hy hS hR hnegR)
-    (coverCurveOrigin_over hgen hy hS hR hnegR) (coverCurveBaseChangeRotation hgen hy hS hR hnegR ζ)
-
-/-- The rotation of `J_m` over `M` is the homomorphism induced by `u_ζ`, for any rational points of
-`C_m`. -/
-theorem coverJacobianBaseChangeRotation_eq_jacobianMapOfBaseChange (ζ : rootsOfUnity m M)
-    {x₀ x₁ : Spec (.of F) ⟶ (coverCurve hgen hy hS hR hnegR).toScheme}
-    (hx₀ : x₀ ≫ ((coverCurve hgen hy hS hR hnegR).toScheme ↘ Spec (.of F)) = 𝟙 _)
-    (hx₁ : x₁ ≫ ((coverCurve hgen hy hS hR hnegR).toScheme ↘ Spec (.of F)) = 𝟙 _) :
-    coverJacobianBaseChangeRotation hgen hy hS hR hnegR ζ =
-      jacobianMapOfBaseChange hx₀ hx₁ (coverCurveBaseChangeRotation hgen hy hS hR hnegR ζ) :=
-  jacobianMapOfBaseChange_eq ..
-
-/-- The rotation of `J_m` by `1` is the identity. -/
-@[simp]
-theorem coverJacobianBaseChangeRotation_one :
-    coverJacobianBaseChangeRotation hgen hy hS hR hnegR (1 : rootsOfUnity m M) = 𝟙 _ := by
-  rw [coverJacobianBaseChangeRotation, coverCurveBaseChangeRotation_one, jacobianMapOfBaseChange_id]
-
-/-- The rotations of `J_m` compose as the roots of unity multiply. -/
-@[reassoc (attr := simp)]
-theorem coverJacobianBaseChangeRotation_comp (ζ η : rootsOfUnity m M) :
-    coverJacobianBaseChangeRotation hgen hy hS hR hnegR ζ ≫
-        coverJacobianBaseChangeRotation hgen hy hS hR hnegR η =
-      coverJacobianBaseChangeRotation hgen hy hS hR hnegR (ζ * η) := by
-  simp only [coverJacobianBaseChangeRotation, jacobianMapOfBaseChange_comp,
-    coverCurveBaseChangeRotation_comp]
-
-/-! ### The Tate module of the reflection twist -/
-
-variable {N : ℕ} {ξ : M} (hξ : IsPrimitiveRoot ξ N) (hN : 2 < N)
+  {N : ℕ} {ξ : M} (hξ : IsPrimitiveRoot ξ N) (hN : 2 < N)
   (htrace : ξ + ξ⁻¹ ∈ Set.range (algebraMap F M)) [IsGalois F M]
   (ℓ : ℕ) [Fact ℓ.Prime] [Algebra M (SeparableClosure F)] [IsScalarTower F M (SeparableClosure F)]
 
@@ -125,6 +86,7 @@ def coverReflectionTwistTateModuleEquiv :
     rw [smul_jacobianQuadraticTwistIso_hom, coverJacobianReflection_eq_jacobianMap]
 
 /-- The equivalence `coverReflectionTwistTateModuleEquiv` is induced by `φ`. -/
+@[simp]
 theorem coverReflectionTwistTateModuleEquiv_apply
     (x : (coverReflectionTwistJacobian hgen hy hS hR hnegR hξ hN htrace).tateModule ℓ) :
     coverReflectionTwistTateModuleEquiv hgen hy hS hR hnegR hξ hN htrace ℓ x =
@@ -134,6 +96,18 @@ theorem coverReflectionTwistTateModuleEquiv_apply
         (coverReflectionTwistCurveBaseChangeIso hgen hy hS hR hnegR hξ hN htrace).hom) x := by
   rw [coverReflectionTwistTateModuleEquiv, tateModuleQuadraticTwistEquiv_apply,
     jacobianQuadraticTwistIso_hom]
+
+/-- The inverse of `coverReflectionTwistTateModuleEquiv` is induced by `φ⁻¹`. -/
+@[simp]
+theorem coverReflectionTwistTateModuleEquiv_symm_apply
+    (x : (coverJacobian hgen hy hS hR hnegR).tateModule ℓ) :
+    (coverReflectionTwistTateModuleEquiv hgen hy hS hR hnegR hξ hN htrace ℓ).symm x =
+      tateMapOfBaseChange ℓ (jacobianMapOfBaseChange
+        (coverCurveOrigin_over hgen hy hS hR hnegR)
+        (coverReflectionTwistCurveOrigin_over hgen hy hS hR hnegR hξ hN htrace)
+        (coverReflectionTwistCurveBaseChangeIso hgen hy hS hR hnegR hξ hN htrace).inv) x := by
+  rw [coverReflectionTwistTateModuleEquiv, tateModuleQuadraticTwistEquiv_symm_apply,
+    jacobianQuadraticTwistIso_inv]
 
 /-- **The Galois action on `T_ℓ J_m^δ` by the elements fixing `ξ`** is that on `T_ℓ J_m`. -/
 theorem coverReflectionTwistTateModuleEquiv_galois_of_apply_eq {σ : AbsoluteGaloisGroup F}
@@ -203,7 +177,9 @@ theorem coverReflectionTwistTateModuleEquiv_rotation (hmN : m ∣ N) (ζ : roots
   rw [coverReflectionTwistTateModuleEquiv_apply, coverReflectionTwistTateModuleEquiv_apply,
     ← tateModuleJacobianQuadraticTwistEquiv_apply, ← tateModuleJacobianQuadraticTwistEquiv_apply,
     coverReflectionTwistJacobianRotation_eq_jacobianMap _ _ _ _ _ _ _ _ _ _
-      (coverReflectionTwistCurveOrigin_over hgen hy hS hR hnegR hξ hN htrace)]
+      (coverReflectionTwistCurveOrigin_over hgen hy hS hR hnegR hξ hN htrace),
+    coverJacobianBaseChangeRotation_eq_jacobianMapOfBaseChange _ _ _ _ _ _
+      (coverCurveOrigin_over hgen hy hS hR hnegR) (coverCurveOrigin_over hgen hy hS hR hnegR)]
   exact tateModuleJacobianQuadraticTwistEquiv_tateMap _ _ _ _ _ _ _ _ _ _ _ _
     (by
       rw [baseChangeMap_coverReflectionTwistCurveRotation, Category.assoc, Category.assoc,

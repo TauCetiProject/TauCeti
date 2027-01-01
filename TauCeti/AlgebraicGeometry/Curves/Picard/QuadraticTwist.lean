@@ -29,8 +29,6 @@ morphisms between twists act as the morphisms over `M` which they descend
 
 ## Main definitions
 
-* `RegularProperCurveCat.jacobianMapOfBaseChange`: the homomorphism `(Jac X)_M ⟶ (Jac Y)_M` induced
-  by a morphism `X_M ⟶ Y_M`.
 * `RegularProperCurveCat.jacobianQuadraticTwistIso`: the isomorphism `(Jac X^δ)_M ≅ (Jac X)_M`.
 * `RegularProperCurveCat.tateModuleJacobianQuadraticTwistEquiv`: the Galois representation
   `T_ℓ (Jac X^δ)` is the quadratic twist of `T_ℓ (Jac X)`.
@@ -55,83 +53,8 @@ namespace TauCeti.AlgebraicGeometry.RegularProperCurveCat
 
 noncomputable section
 
-variable {k : Type u} [Field k] {X Y Z : RegularProperCurveCat k} {M : Type u} [Field M]
+variable {k : Type u} [Field k] {X Y : RegularProperCurveCat k} {M : Type u} [Field M]
   [Algebra k M]
-
-/-! ### Morphisms defined over an extension -/
-
-section BaseChange
-
-variable [SmoothOfRelativeDimension 1 (X.toScheme ↘ Spec (.of k))]
-  [GeometricallyIntegral (X.toScheme ↘ Spec (.of k))]
-  [SmoothOfRelativeDimension 1 (Y.toScheme ↘ Spec (.of k))]
-  [GeometricallyIntegral (Y.toScheme ↘ Spec (.of k))]
-  [SmoothOfRelativeDimension 1 (Z.toScheme ↘ Spec (.of k))]
-  [GeometricallyIntegral (Z.toScheme ↘ Spec (.of k))]
-  {x₀ : Spec (.of k) ⟶ X.toScheme} (hx₀ : x₀ ≫ (X.toScheme ↘ Spec (.of k)) = 𝟙 _)
-  {y₀ : Spec (.of k) ⟶ Y.toScheme} (hy₀ : y₀ ≫ (Y.toScheme ↘ Spec (.of k)) = 𝟙 _)
-  {z₀ : Spec (.of k) ⟶ Z.toScheme} (hz₀ : z₀ ≫ (Z.toScheme ↘ Spec (.of k)) = 𝟙 _)
-
-/-- **The homomorphism `(Jac X)_M ⟶ (Jac Y)_M` induced by a morphism `f : X_M ⟶ Y_M`** over `M`,
-which need not be defined over `k`. It does not depend on the rational points `x₀` and `y₀`
-(`jacobianMapOfBaseChange_eq`). -/
-def jacobianMapOfBaseChange (f : X.baseChange M ⟶ Y.baseChange M) :
-    (jacobian (X.toScheme ↘ Spec (.of k))).baseChange M ⟶
-      (jacobian (Y.toScheme ↘ Spec (.of k))).baseChange M :=
-  jacobianMapOfIsPullback (X.isPullback_baseChange M) (Y.isPullback_baseChange M) hx₀ hy₀ f.hom
-    (comp_over _ _)
-
-/-- The homomorphism induced by `f` does not depend on the rational points. -/
-theorem jacobianMapOfBaseChange_eq (f : X.baseChange M ⟶ Y.baseChange M)
-    {x₁ : Spec (.of k) ⟶ X.toScheme} (hx₁ : x₁ ≫ (X.toScheme ↘ Spec (.of k)) = 𝟙 _)
-    {y₁ : Spec (.of k) ⟶ Y.toScheme} (hy₁ : y₁ ≫ (Y.toScheme ↘ Spec (.of k)) = 𝟙 _) :
-    jacobianMapOfBaseChange hx₀ hy₀ f = jacobianMapOfBaseChange hx₁ hy₁ f :=
-  jacobianMapOfIsPullback_eq ..
-
-/-- The identity induces the identity. -/
-@[simp]
-theorem jacobianMapOfBaseChange_id :
-    jacobianMapOfBaseChange hx₀ hx₀ (𝟙 (X.baseChange M)) = 𝟙 _ :=
-  jacobianMapOfIsPullback_id ..
-
-/-- Composites of morphisms over `M` induce composites of homomorphisms. -/
-@[reassoc]
-theorem jacobianMapOfBaseChange_comp (f : X.baseChange M ⟶ Y.baseChange M)
-    (f' : Y.baseChange M ⟶ Z.baseChange M) :
-    jacobianMapOfBaseChange hx₀ hy₀ f ≫ jacobianMapOfBaseChange hy₀ hz₀ f' =
-      jacobianMapOfBaseChange hx₀ hz₀ (f ≫ f') :=
-  jacobianMapOfIsPullback_comp ..
-
-/-- The base change of a morphism over `k` induces the base change of the homomorphism of
-Jacobians. -/
-@[simp]
-theorem jacobianMapOfBaseChange_baseChangeMap (f : X ⟶ Y) :
-    jacobianMapOfBaseChange hx₀ hy₀ (baseChangeMap M f) =
-      Hom.baseChange (jacobianMap f.hom (comp_over _ _) hx₀) M :=
-  jacobianMapOfIsPullback_eq_baseChange _ _ _ _ _ _ _ _ (baseChangeMap_hom_baseChangeFst M f)
-
-omit [SmoothOfRelativeDimension 1 (Y.toScheme ↘ Spec (.of k))]
-  [GeometricallyIntegral (Y.toScheme ↘ Spec (.of k))] in
-/-- The conjugation of `X_M` is the automorphism given by the cartesian square of `X_M`. -/
-private theorem baseChangeConj_eq_baseChangeSpecComap (g : Gal(M/k)) :
-    X.baseChangeConj g = (X.isPullback_baseChange M).baseChangeSpecComap g :=
-  baseChange_hom_ext (by simp) (by simp [AffineInvariantQuotient.specComap_algEquiv])
-
-/-- **Conjugation of the induced homomorphism.** If `f'` is the conjugate of `f : X_M ⟶ Y_M` by an
-automorphism `g` of `M / k`, then the homomorphism induced by `f'` is the conjugate by `g` of the
-homomorphism induced by `f`. -/
-theorem smul_jacobianMapOfBaseChange (g : Gal(M/k)) {f f' : X.baseChange M ⟶ Y.baseChange M}
-    (h : X.baseChangeConj g ≫ f.hom = f'.hom ≫ Y.baseChangeConj g) :
-    g • jacobianMapOfBaseChange hx₀ hy₀ f = jacobianMapOfBaseChange hx₀ hy₀ f' :=
-  smul_jacobianMapOfIsPullback _ _ _ _ g _ _ _ _ <| by
-    simpa only [baseChangeConj_eq_baseChangeSpecComap] using h
-
-/-- An involution of a curve induces an involution of its Jacobian. -/
-theorem jacobianMap_hom_comp_self {w : X ⟶ X} (hw : w ≫ w = 𝟙 X) :
-    jacobianMap w.hom (comp_over _ _) hx₀ ≫ jacobianMap w.hom (comp_over _ _) hx₀ = 𝟙 _ :=
-  jacobianMap_comp_self_of_comp_self _ _ _ (by rw [← comp_hom, hw, id_hom])
-
-end BaseChange
 
 /-! ### Quadratic twists -/
 
@@ -157,11 +80,13 @@ def jacobianQuadraticTwistIso :
   inv_hom_id := by rw [jacobianMapOfBaseChange_comp, Iso.inv_hom_id, jacobianMapOfBaseChange_id]
 
 /-- The isomorphism `(Jac X^δ)_M ≅ (Jac X)_M` is induced by `φ`. -/
+@[simp]
 theorem jacobianQuadraticTwistIso_hom : (jacobianQuadraticTwistIso w hw δ hx₀ hx₀').hom =
     jacobianMapOfBaseChange hx₀' hx₀ (quadraticTwistBaseChangeIso w hw δ).hom :=
   (rfl)
 
 /-- The isomorphism `(Jac X)_M ≅ (Jac X^δ)_M` is induced by `φ⁻¹`. -/
+@[simp]
 theorem jacobianQuadraticTwistIso_inv : (jacobianQuadraticTwistIso w hw δ hx₀ hx₀').inv =
     jacobianMapOfBaseChange hx₀ hx₀' (quadraticTwistBaseChangeIso w hw δ).inv :=
   (rfl)
@@ -204,6 +129,7 @@ def tateModuleJacobianQuadraticTwistEquiv :
     (smul_jacobianQuadraticTwistIso_hom w hw δ hx₀ hx₀')
 
 /-- The equivalence `tateModuleJacobianQuadraticTwistEquiv` is induced by `φ`. -/
+@[simp]
 theorem tateModuleJacobianQuadraticTwistEquiv_apply
     (x : (jacobian ((quadraticTwist w hw δ).toScheme ↘ Spec (.of k))).tateModule ℓ) :
     tateModuleJacobianQuadraticTwistEquiv w hw δ hx₀ hx₀' ℓ x = tateMapOfBaseChange ℓ
@@ -212,6 +138,7 @@ theorem tateModuleJacobianQuadraticTwistEquiv_apply
     jacobianQuadraticTwistIso_hom]
 
 /-- The inverse of `tateModuleJacobianQuadraticTwistEquiv` is induced by `φ⁻¹`. -/
+@[simp]
 theorem tateModuleJacobianQuadraticTwistEquiv_symm_apply
     (x : (jacobian (X.toScheme ↘ Spec (.of k))).tateModule ℓ) :
     (tateModuleJacobianQuadraticTwistEquiv w hw δ hx₀ hx₀' ℓ).symm x = tateMapOfBaseChange ℓ
@@ -231,10 +158,16 @@ theorem tateModuleJacobianQuadraticTwistEquiv_tateMap
         (tateMap ℓ (jacobianMap f'.hom (comp_over _ _) hx₀') x) =
       tateMapOfBaseChange ℓ (jacobianMapOfBaseChange hx₀ hy₀ f)
         (tateModuleJacobianQuadraticTwistEquiv w hw δ hx₀ hx₀' ℓ x) := by
-  rw [tateModuleJacobianQuadraticTwistEquiv_apply, tateModuleJacobianQuadraticTwistEquiv_apply,
-    ← tateMapOfBaseChange_baseChange (L := M), ← jacobianMapOfBaseChange_baseChangeMap hx₀' hy₀',
-    ← LinearMap.comp_apply, ← LinearMap.comp_apply, ← tateMapOfBaseChange_comp,
-    ← tateMapOfBaseChange_comp, jacobianMapOfBaseChange_comp, jacobianMapOfBaseChange_comp, hf]
+  have h : tateMapOfBaseChange ℓ (jacobianMapOfBaseChange hy₀' hy₀
+          (quadraticTwistBaseChangeIso v hv δ).hom) ∘ₗ
+        tateMap ℓ (jacobianMap f'.hom (comp_over _ _) hx₀') =
+      tateMapOfBaseChange ℓ (jacobianMapOfBaseChange hx₀ hy₀ f) ∘ₗ tateMapOfBaseChange ℓ
+        (jacobianMapOfBaseChange hx₀' hx₀ (quadraticTwistBaseChangeIso w hw δ).hom) := by
+    rw [← tateMapOfBaseChange_baseChange (L := M),
+      ← jacobianMapOfBaseChange_baseChangeMap hx₀' hy₀', ← tateMapOfBaseChange_comp,
+      ← tateMapOfBaseChange_comp, jacobianMapOfBaseChange_comp, jacobianMapOfBaseChange_comp, hf]
+  simpa only [tateModuleJacobianQuadraticTwistEquiv_apply, LinearMap.comp_apply] using
+    LinearMap.congr_fun h x
 
 /-- The identifications of the Tate modules of the Jacobians of the twists carry the morphism of
 twists induced by a morphism `f : X ⟶ Y` intertwining the involutions to `f`. -/

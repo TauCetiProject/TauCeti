@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.GaloisAction
+public import TauCeti.AlgebraicGeometry.Curves.BaseChange
 public import TauCeti.AlgebraicGeometry.Curves.Picard.JacobianMap.Basic
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.BasepointChange
 
@@ -19,9 +20,14 @@ defined over `k`, induces a homomorphism `(Jac X)_K ⟶ (Jac Y)_K` of the base c
 Jacobians (`jacobianMapOfIsPullback`), because `(Jac X)_K` is the Jacobian of `X'`
 (`jacobianIsoOfIsPullback`).
 
-It does not depend on the rational points, it is functorial in `φ`, and the base change of a
-morphism over `k` induces the base change of the homomorphism of Jacobians
-(XX
+It does not depend on the rational points (`jacobianMapOfIsPullback_eq`), it is functorial in `φ`
+(`jacobianMapOfIsPullback_id`, `jacobianMapOfIsPullback_comp`), and the base change of a morphism
+over `k` induces the base change of the homomorphism of Jacobians
+(`jacobianMapOfIsPullback_eq_baseChange`). The conjugate of `φ` by an automorphism of `K / k`
+induces the conjugate homomorphism (`smul_jacobianMapOfIsPullback`).
+
+For a regular proper curve `X` over `k`, smooth and geometrically integral, and its base change
+`RegularProperCurveCat.baseChange`, this is `RegularProperCurveCat.jacobianMapOfBaseChange`.
 
 ## Main definitions
 
@@ -30,6 +36,8 @@ morphism over `k` induces the base change of the homomorphism of Jacobians
 * `TauCeti.AlgebraicGeometry.jacobianIsoOfIsPullback`: the isomorphism `Jac X' ≅ (Jac X)_K`.
 * `TauCeti.AlgebraicGeometry.jacobianMapOfIsPullback`: the homomorphism `(Jac X)_K ⟶ (Jac Y)_K`
   induced by `φ : X' ⟶ Y'`.
+* `TauCeti.AlgebraicGeometry.RegularProperCurveCat.jacobianMapOfBaseChange`: the homomorphism
+  `(Jac X)_K ⟶ (Jac Y)_K` induced by a morphism `X_K ⟶ Y_K` of regular proper curves.
 
 ## References
 
@@ -150,19 +158,7 @@ theorem abelJacobi_comp_jacobianIsoOfIsPullback_hom {x₀' : Spec (.of K) ⟶ X'
     abelJacobiOfIsPullback]
   exact congrArg (_ ≫ ·) (abelJacobi_comp_jacobianBaseChangeIso_hom f K hx₀)
 
-/-- The base change of the Abel–Jacobi morphism determines the homomorphisms out of `(Jac X)_K`. -/
-private theorem hom_ext_of_abelJacobiOfIsPullback {A : AbelianVariety K}
-    {φ ψ : (jacobian f).baseChange K ⟶ A}
-    (e : abelJacobiOfIsPullback hX hx₀ ≫ toOverHom φ =
-      abelJacobiOfIsPullback hX hx₀ ≫ toOverHom ψ) : φ = ψ := by
-  rw [← cancel_epi (jacobianIsoOfIsPullback hX hx₀).hom]
-  apply (isAlbanese_abelJacobi_jacobian f' (pointOfIsPullback_comp hX hx₀)).hom_ext
-  simpa only [toOverHom_comp, abelJacobi_comp_jacobianIsoOfIsPullback_hom_assoc hX hx₀ _
-    (pointOfIsPullback_comp_left hX hx₀)] using e
-
 end Iso
-
-/-! ### The homomorphism induced by a morphism over `K` -/
 
 include hX in
 /-- The base change of a smooth proper geometrically connected curve is one as well. -/
@@ -171,6 +167,20 @@ private theorem curve_of_isPullback :
   ⟨MorphismProperty.of_isPullback (P := @IsProper) hX inferInstance,
     MorphismProperty.of_isPullback (P := @SmoothOfRelativeDimension 1) hX inferInstance,
     MorphismProperty.of_isPullback (P := @GeometricallyConnected) hX inferInstance⟩
+
+/-- **The base change of the Abel–Jacobi morphism determines the homomorphisms out of `(Jac X)_K`**:
+two homomorphisms agree if their composites with `abelJacobiOfIsPullback` agree. -/
+theorem abelJacobiOfIsPullback_hom_ext {A : AbelianVariety K}
+    {φ ψ : (jacobian f).baseChange K ⟶ A}
+    (e : abelJacobiOfIsPullback hX hx₀ ≫ toOverHom φ =
+      abelJacobiOfIsPullback hX hx₀ ≫ toOverHom ψ) : φ = ψ := by
+  obtain ⟨_, _, _⟩ := curve_of_isPullback hX
+  rw [← cancel_epi (jacobianIsoOfIsPullback hX hx₀).hom]
+  apply (isAlbanese_abelJacobi_jacobian f' (pointOfIsPullback_comp hX hx₀)).hom_ext
+  simpa only [toOverHom_comp, abelJacobi_comp_jacobianIsoOfIsPullback_hom_assoc hX hx₀ _
+    (pointOfIsPullback_comp_left hX hx₀)] using e
+
+/-! ### The homomorphism induced by a morphism over `K` -/
 
 /-- **The homomorphism `(Jac X)_K ⟶ (Jac Y)_K` induced by a morphism `φ : X' ⟶ Y'`** over `K`
 between the base changes of the curves `X` and `Y`. The morphism `φ` need not be defined over `k`.
@@ -224,6 +234,22 @@ theorem jacobianMapOfIsPullback_comp (φ : X' ⟶ Y') (hφ : φ ≫ g' = f') (ψ
   simp only [jacobianMapOfIsPullback, Category.assoc, Iso.hom_inv_id_assoc,
     jacobianMap_comp_jacobianMap_assoc]
 
+/-- The homomorphism induced by `φ`, composed with the base change of the Abel–Jacobi morphism of
+`X`, through the Abel–Jacobi morphism of `Y'` normalized at the image under `φ` of the point `x₀'`
+of `X'` over `x₀`. -/
+private theorem abelJacobiOfIsPullback_comp_jacobianMapOfIsPullback_eq_comp_hom [IsProper g']
+    [SmoothOfRelativeDimension 1 g'] [GeometricallyConnected g'] (φ : X' ⟶ Y') (hφ : φ ≫ g' = f')
+    {x₀' : Spec (.of K) ⟶ X'} (hx₀' : x₀' ≫ f' = 𝟙 _)
+    (hx : x₀' ≫ p = Spec.map (CommRingCat.ofHom (algebraMap k K)) ≫ x₀)
+    (hy₀' : (x₀' ≫ φ) ≫ g' = 𝟙 _) :
+    abelJacobiOfIsPullback hX hx₀ ≫ toOverHom (jacobianMapOfIsPullback hX hY hx₀ hy₀ φ hφ) =
+      Over.homMk (V := Over.mk g') φ hφ ≫ abelJacobi g' hy₀' (jacobianRepresentableBy g') ≫
+        toOverHom (jacobianIsoOfIsPullback hY hy₀).hom := by
+  obtain ⟨_, _, _⟩ := curve_of_isPullback hX
+  rw [← abelJacobi_comp_jacobianIsoOfIsPullback_hom hX hx₀ hx₀' hx, Category.assoc,
+    ← toOverHom_comp, jacobianIsoOfIsPullback_hom_comp_jacobianMapOfIsPullback _ _ _ _ _ _ hx₀',
+    toOverHom_comp, abelJacobi_comp_jacobianMap_assoc φ hφ hx₀' hy₀' rfl]
+
 /-- **The homomorphism induced by `φ` and the Abel–Jacobi morphisms.** If `φ` carries the point of
 `X'` over `x₀` to the point of `Y'` over `y₀`, then the induced homomorphism intertwines the base
 changes of the Abel–Jacobi morphisms normalized at `x₀` and `y₀`. -/
@@ -234,12 +260,10 @@ theorem abelJacobiOfIsPullback_comp_jacobianMapOfIsPullback (φ : X' ⟶ Y') (h�
     (hxy : x₀' ≫ φ ≫ q = Spec.map (CommRingCat.ofHom (algebraMap k K)) ≫ y₀) :
     abelJacobiOfIsPullback hX hx₀ ≫ toOverHom (jacobianMapOfIsPullback hX hY hx₀ hy₀ φ hφ) =
       Over.homMk (V := Over.mk g') φ hφ ≫ abelJacobiOfIsPullback hY hy₀ := by
-  obtain ⟨_, _, _⟩ := curve_of_isPullback hX
   obtain ⟨_, _, _⟩ := curve_of_isPullback hY
   have hy₀' : (x₀' ≫ φ) ≫ g' = 𝟙 _ := by rw [Category.assoc, hφ, hx₀']
-  rw [← abelJacobi_comp_jacobianIsoOfIsPullback_hom hX hx₀ hx₀' hx, Category.assoc,
-    ← toOverHom_comp, jacobianIsoOfIsPullback_hom_comp_jacobianMapOfIsPullback _ _ _ _ _ _ hx₀',
-    toOverHom_comp, abelJacobi_comp_jacobianMap_assoc φ hφ hx₀' hy₀' rfl,
+  rw [abelJacobiOfIsPullback_comp_jacobianMapOfIsPullback_eq_comp_hom hX hY hx₀ hy₀ φ hφ hx₀' hx
+      hy₀',
     abelJacobi_comp_jacobianIsoOfIsPullback_hom hY hy₀ hy₀' (by rwa [Category.assoc])]
 
 /-- **Morphisms defined over `k`.** If `φ : X' ⟶ Y'` is the base change of a morphism
@@ -247,10 +271,9 @@ theorem abelJacobiOfIsPullback_comp_jacobianMapOfIsPullback (φ : X' ⟶ Y') (h�
 theorem jacobianMapOfIsPullback_eq_baseChange (φ : X' ⟶ Y') (hφ : φ ≫ g' = f') (φ₀ : X ⟶ Y)
     (hφ₀ : φ₀ ≫ g = f) (h : φ ≫ q = p ≫ φ₀) :
     jacobianMapOfIsPullback hX hY hx₀ hy₀ φ hφ = Hom.baseChange (jacobianMap φ₀ hφ₀ hx₀) K := by
-  obtain ⟨_, _, _⟩ := curve_of_isPullback hX
   have hy₁ : (x₀ ≫ φ₀) ≫ g = 𝟙 _ := by rw [Category.assoc, hφ₀, hx₀]
   rw [jacobianMapOfIsPullback_eq hX hY hx₀ hy₀ φ hφ hx₀ hy₁]
-  refine hom_ext_of_abelJacobiOfIsPullback hX hx₀
+  refine abelJacobiOfIsPullback_hom_ext hX hx₀
     (Over.hom_ext_of_isPullback ((jacobian g).isPullback_baseChangeπ K) ?_)
   have hJ := congrArg Over.Hom.left (abelJacobi_comp_jacobianMap φ₀ hφ₀ hx₀ hy₁ rfl)
   simp only [Over.comp_left, Over.homMk_left] at hJ
@@ -271,12 +294,10 @@ theorem abelJacobiOfIsPullback_comp_jacobianMapOfIsPullback_eq_pointedTranslate 
     abelJacobiOfIsPullback hX hx₀ ≫ toOverHom (jacobianMapOfIsPullback hX hY hx₀ hy₀ φ hφ) =
       GrpObj.pointedTranslate (basePoint hx₀' (𝟙_ (Over (Spec (.of K)))))
         (Over.homMk (V := Over.mk g') φ hφ ≫ abelJacobiOfIsPullback hY hy₀) := by
-  obtain ⟨_, _, _⟩ := curve_of_isPullback hX
   obtain ⟨_, _, _⟩ := curve_of_isPullback hY
   have hy₀' : (x₀' ≫ φ) ≫ g' = 𝟙 _ := by rw [Category.assoc, hφ, hx₀']
-  rw [← abelJacobi_comp_jacobianIsoOfIsPullback_hom hX hx₀ hx₀' hx, Category.assoc,
-    ← toOverHom_comp, jacobianIsoOfIsPullback_hom_comp_jacobianMapOfIsPullback _ _ _ _ _ _ hx₀',
-    toOverHom_comp, abelJacobi_comp_jacobianMap_assoc φ hφ hx₀' hy₀' rfl,
+  rw [abelJacobiOfIsPullback_comp_jacobianMapOfIsPullback_eq_comp_hom hX hY hx₀ hy₀ φ hφ hx₀' hx
+      hy₀',
     abelJacobi_eq_pointedTranslate g' (pointOfIsPullback_comp hY hy₀) hy₀' _
       (jacobianRepresentableBy_homEquiv_mul g'),
     ← basePoint_comp_homMk hx₀' φ hφ, GrpObj.comp_pointedTranslate_assoc,
@@ -291,7 +312,6 @@ theorem smul_jacobianMapOfIsPullback (σ : Gal(K/k)) (φ ψ : X' ⟶ Y') (hφ : 
     (hσ : hX.baseChangeSpecComap σ ≫ φ = ψ ≫ hY.baseChangeSpecComap σ) :
     σ • jacobianMapOfIsPullback hX hY hx₀ hy₀ φ hφ =
       jacobianMapOfIsPullback hX hY hx₀ hy₀ ψ hψ := by
-  obtain ⟨_, _, _⟩ := curve_of_isPullback hX
   have hx₀' := pointOfIsPullback_comp hX hx₀
   have hx := pointOfIsPullback_comp_left hX hx₀
   have hσx : pointOfIsPullback hX hx₀ ≫ hX.baseChangeSpecComap σ =
@@ -300,7 +320,7 @@ theorem smul_jacobianMapOfIsPullback (σ : Gal(K/k)) (φ ψ : X' ⟶ Y') (hφ : 
   have hσφ : specComap K Gal(K/k) σ ≫ pointOfIsPullback hX hx₀ ≫ φ ≫ q =
       pointOfIsPullback hX hx₀ ≫ ψ ≫ q := by
     rw [← reassoc_of% hσx, reassoc_of% hσ, hY.baseChangeSpecComap_fst]
-  refine hom_ext_of_abelJacobiOfIsPullback hX hx₀
+  refine abelJacobiOfIsPullback_hom_ext hX hx₀
     ((baseChangePointMulEquiv (jacobian g) K _).injective ?_)
   -- The morphism `X' ⟶ X'` given by `σ`, as a morphism over `k`.
   let s : (Over.map (Spec.algebraMap k K)).obj (Over.mk f') ⟶
@@ -322,6 +342,78 @@ theorem smul_jacobianMapOfIsPullback (σ : Gal(K/k)) (φ ψ : X' ⟶ Y') (hφ : 
     simp [s, reassoc_of% hσ]
   · ext1
     simp [s, reassoc_of% hσφ]
+
+/-! ### Regular proper curves -/
+
+namespace RegularProperCurveCat
+
+variable {X Y Z : RegularProperCurveCat k}
+
+/-- An involution of a curve induces an involution of its Jacobian. -/
+theorem jacobianMap_hom_comp_self [SmoothOfRelativeDimension 1 (X.toScheme ↘ Spec (.of k))]
+    [GeometricallyConnected (X.toScheme ↘ Spec (.of k))] {x₀ : Spec (.of k) ⟶ X.toScheme}
+    (hx₀ : x₀ ≫ (X.toScheme ↘ Spec (.of k)) = 𝟙 _) {w : X ⟶ X} (hw : w ≫ w = 𝟙 X) :
+    jacobianMap w.hom (comp_over _ _) hx₀ ≫ jacobianMap w.hom (comp_over _ _) hx₀ = 𝟙 _ :=
+  jacobianMap_comp_self_of_comp_self _ _ _ (by rw [← comp_hom, hw, id_hom])
+
+variable [SmoothOfRelativeDimension 1 (X.toScheme ↘ Spec (.of k))]
+  [GeometricallyIntegral (X.toScheme ↘ Spec (.of k))]
+  [SmoothOfRelativeDimension 1 (Y.toScheme ↘ Spec (.of k))]
+  [GeometricallyIntegral (Y.toScheme ↘ Spec (.of k))]
+  [SmoothOfRelativeDimension 1 (Z.toScheme ↘ Spec (.of k))]
+  [GeometricallyIntegral (Z.toScheme ↘ Spec (.of k))]
+  {x₀ : Spec (.of k) ⟶ X.toScheme} (hx₀ : x₀ ≫ (X.toScheme ↘ Spec (.of k)) = 𝟙 _)
+  {y₀ : Spec (.of k) ⟶ Y.toScheme} (hy₀ : y₀ ≫ (Y.toScheme ↘ Spec (.of k)) = 𝟙 _)
+  {z₀ : Spec (.of k) ⟶ Z.toScheme} (hz₀ : z₀ ≫ (Z.toScheme ↘ Spec (.of k)) = 𝟙 _)
+
+/-- **The homomorphism `(Jac X)_K ⟶ (Jac Y)_K` induced by a morphism `f : X_K ⟶ Y_K`** over `K`,
+which need not be defined over `k`. It does not depend on the rational points `x₀` and `y₀`
+(`jacobianMapOfBaseChange_eq`). -/
+def jacobianMapOfBaseChange (f : X.baseChange K ⟶ Y.baseChange K) :
+    (jacobian (X.toScheme ↘ Spec (.of k))).baseChange K ⟶
+      (jacobian (Y.toScheme ↘ Spec (.of k))).baseChange K :=
+  jacobianMapOfIsPullback (X.isPullback_baseChange K) (Y.isPullback_baseChange K) hx₀ hy₀ f.hom
+    (comp_over _ _)
+
+/-- The homomorphism induced by `f` does not depend on the rational points. -/
+theorem jacobianMapOfBaseChange_eq (f : X.baseChange K ⟶ Y.baseChange K)
+    {x₁ : Spec (.of k) ⟶ X.toScheme} (hx₁ : x₁ ≫ (X.toScheme ↘ Spec (.of k)) = 𝟙 _)
+    {y₁ : Spec (.of k) ⟶ Y.toScheme} (hy₁ : y₁ ≫ (Y.toScheme ↘ Spec (.of k)) = 𝟙 _) :
+    jacobianMapOfBaseChange hx₀ hy₀ f = jacobianMapOfBaseChange hx₁ hy₁ f :=
+  jacobianMapOfIsPullback_eq ..
+
+/-- The identity induces the identity. -/
+@[simp]
+theorem jacobianMapOfBaseChange_id :
+    jacobianMapOfBaseChange hx₀ hx₀ (𝟙 (X.baseChange K)) = 𝟙 _ :=
+  jacobianMapOfIsPullback_id ..
+
+/-- Composites of morphisms over `K` induce composites of homomorphisms. -/
+@[reassoc]
+theorem jacobianMapOfBaseChange_comp (f : X.baseChange K ⟶ Y.baseChange K)
+    (f' : Y.baseChange K ⟶ Z.baseChange K) :
+    jacobianMapOfBaseChange hx₀ hy₀ f ≫ jacobianMapOfBaseChange hy₀ hz₀ f' =
+      jacobianMapOfBaseChange hx₀ hz₀ (f ≫ f') :=
+  jacobianMapOfIsPullback_comp ..
+
+/-- The base change of a morphism over `k` induces the base change of the homomorphism of
+Jacobians. -/
+@[simp]
+theorem jacobianMapOfBaseChange_baseChangeMap (f : X ⟶ Y) :
+    jacobianMapOfBaseChange hx₀ hy₀ (baseChangeMap K f) =
+      Hom.baseChange (jacobianMap f.hom (comp_over _ _) hx₀) K :=
+  jacobianMapOfIsPullback_eq_baseChange _ _ _ _ _ _ _ _ (baseChangeMap_hom_baseChangeFst K f)
+
+/-- **Conjugation of the induced homomorphism.** If `f'` is the conjugate of `f : X_K ⟶ Y_K` by an
+automorphism `g` of `K / k`, then the homomorphism induced by `f'` is the conjugate by `g` of the
+homomorphism induced by `f`. -/
+theorem smul_jacobianMapOfBaseChange (g : Gal(K/k)) {f f' : X.baseChange K ⟶ Y.baseChange K}
+    (h : X.baseChangeConj g ≫ f.hom = f'.hom ≫ Y.baseChangeConj g) :
+    g • jacobianMapOfBaseChange hx₀ hy₀ f = jacobianMapOfBaseChange hx₀ hy₀ f' :=
+  smul_jacobianMapOfIsPullback _ _ _ _ g _ _ _ _ <| by
+    simpa only [baseChangeConj_eq_baseChangeSpecComap] using h
+
+end RegularProperCurveCat
 
 end
 
