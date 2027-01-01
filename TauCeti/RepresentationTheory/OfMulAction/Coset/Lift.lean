@@ -49,6 +49,7 @@ multiplications.
   the coset `U` in `A[G ⧸ U]` to the coset function `∑_g a(g) [g U]` of `a`.
 * `Representation.IntertwiningMap.eq_cosetLift`: every intertwining map out of `A[G ⧸ U]` is a
   `cosetLift`.
+* `Representation.cosetLift_apply_eq_sum`: the coset lift as a sum over coset representatives.
 * `Representation.cosetLift_mapDomain_quotientMapₑ`: the coset lift is compatible with restriction
   along a group homomorphism.
 * `Representation.cosetLift_mapDomain_quotientMapOfLE`: the coset lifts of a vector from
@@ -128,6 +129,20 @@ noncomputable def cosetLift (U : Subgroup G) (v : V) (hU : U ≤ ρ.stabilizer v
 theorem cosetLift_single (U : Subgroup G) (v : V) (hU : U ≤ ρ.stabilizer v) (g : G) (c : A) :
     ρ.cosetLift U v hU (MonoidAlgebra.single (g : G ⧸ U) c) = c • ρ g v := by
   simp [cosetLift]
+
+/-- The coset lift of `v` at a general element: `x ↦ ∑_q x_q • ρ(q.out) v`, where `q.out` is the
+chosen representative of the coset `q`. -/
+theorem cosetLift_apply_eq_sum (U : Subgroup G) (v : V) (hU : U ≤ ρ.stabilizer v)
+    (x : MonoidAlgebra A (G ⧸ U)) :
+    ρ.cosetLift U v hU x = x.coeff.sum fun q c ↦ c • ρ q.out v := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb =>
+    rw [map_add, ha, hb, MonoidAlgebra.coeff_add,
+      Finsupp.sum_add_index' (by simp) (by simp [add_smul])]
+  | single q c =>
+    conv_lhs => rw [← q.out_eq']
+    rw [cosetLift_single, MonoidAlgebra.coeff_single, Finsupp.sum_single_index (by simp)]
 
 /-- **The coset lift is compatible with restriction along a homomorphism** `φ : Γ → G`: for
 `N ≤ φ⁻¹(U)`, the lift of `v` from `A[G ⧸ U]` after the induced map `Γ ⧸ N → G ⧸ U` is the lift of

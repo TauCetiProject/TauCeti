@@ -70,6 +70,10 @@ by `μ(K)` on the vectors fixed by `K`; in particular that of a compact open sub
   subgroup, `f` acts by one finite linear combination of the operators `ρ(g)`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_compactlySupportedRep`:
   `(λ_g f) · v = ρ(g) (f · v)`.
+* `TauCeti.HaarMeasureWithValues.integratedAction_compactlySupportedRightRep`:
+  `(r_g f) · v = f · ρ(g⁻¹) v` after right translating the Haar measure.
+* `TauCeti.HaarMeasureWithValues.map_integratedAction_of_forall_apply_eq`: a linear map constant on
+  the vectors `ρ(g) v` for `g` in the support of `f` sends `f · v` to that value times `∫ f dμ`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_rightTranslation_conjAct`: conjugating the test
   function and right translating the Haar measure by `g` conjugates the operator `f · -` by `ρ(g)`.
 * `TauCeti.HaarMeasureWithValues.le_stabilizer_integratedAction`: if `f` is invariant under left
@@ -161,6 +165,21 @@ theorem integratedAction_trivial (f : compactlySupported A G A) (v : V) :
   ext g
   simp
 
+variable {ρ} in
+/-- If a linear map `T` takes the constant value `w` on the vectors `ρ(g) v` for `g` in the support
+of `f`, then `T (f · v) = (∫ f dμ) • w`. -/
+theorem map_integratedAction_of_forall_apply_eq {W : Type*} [AddCommMonoid W] [Module A W]
+    (T : V →ₗ[A] W) {f : compactlySupported A G A} {v : V} {w : W}
+    (h : ∀ g ∈ support f.val, T (ρ g v) = w) :
+    T (integratedAction μ ρ f v) = μ.integral f • w := by
+  rw [← integratedAction_trivial, integratedAction_apply, integratedAction_apply,
+    ← CompactOpensAddContent.integral_comp_comm]
+  congr 1
+  ext g
+  by_cases hg : f.val g = 0
+  · simp [hg]
+  · simp [h g hg]
+
 /-- The integrated action is additive in the Haar measure. -/
 @[simp]
 theorem integratedAction_add_measure (ν : HaarMeasureWithValues A G)
@@ -228,16 +247,7 @@ theorem integratedAction_eq_sum [SeparatelyContinuousMul G] (U : OpenSubgroup G)
   have h := map_integratedAction μ (ofMulAction A G (G ⧸ (U : Subgroup G)))
     (ρ.cosetLift (U : Subgroup G) v hU) f (MonoidAlgebra.single ((1 : G) : G ⧸ (U : Subgroup G)) 1)
   rw [cosetLift_single, one_smul, map_one, one_apply_eq_self] at h
-  rw [← h]
-  generalize integratedAction μ (ofMulAction A G (G ⧸ (U : Subgroup G))) f _ = a
-  induction a using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb =>
-    rw [map_add, ha, hb, MonoidAlgebra.coeff_add,
-      Finsupp.sum_add_index' (by simp) (by simp [add_smul])]
-  | single q c =>
-    conv_lhs => rw [← q.out_eq']
-    rw [cosetLift_single, MonoidAlgebra.coeff_single, Finsupp.sum_single_index (by simp)]
+  rw [← h, cosetLift_apply_eq_sum]
 
 variable [T2Space G]
 
@@ -323,6 +333,17 @@ theorem integratedAction_regular (f h : compactlySupported A G A) :
       congr 1
       ext y
       simp [ev, orbitIntegrand_apply, convolutionKernel_apply, smul_eq_mul]
+
+/-- **Right translation of a test function.** With `(r_g f)(x) = f(x g)`, the vector `r_g f · v`
+is `f · ρ(g⁻¹) v` for the right translate `(g⁻¹ • μ)(K) = μ(K g⁻¹)` of the Haar measure. -/
+theorem integratedAction_compactlySupportedRightRep (g : G) (f : compactlySupported A G A) (v : V) :
+    integratedAction μ ρ (compactlySupportedRightRep A G A g f) v =
+      integratedAction (rightTranslation A A G g⁻¹ μ) ρ f (ρ g⁻¹ v) := by
+  rw [integratedAction_apply, integratedAction_apply, integral_rightTranslation]
+  congr 1
+  ext x
+  simp [compactlySupportedRep_apply_coe, MulOpposite.smul_eq_mul_unop, ← mul_apply_eq_comp,
+    ← map_mul]
 
 /-- **Conjugation and right translation.** For the conjugate test function
 `(g • f)(x) = f(g⁻¹ x g)` and the right translate `(g • μ)(E) = μ(E g)` of the Haar measure,

@@ -33,6 +33,9 @@ dual of an admissible representation is admissible (`Representation.IsAdmissible
 smooth representation on a projective module is admissible exactly when its smooth dual is
 (`Representation.isAdmissible_smoothDual_iff`).
 
+Over a field, if every endomorphism of an admissible representation is a scalar, the same holds for
+its smooth dual (`Representation.algebraMap_intertwiningMap_smoothDual_surjective`).
+
 Over any commutative ring, when these subgroups form a neighbourhood basis, evaluation into the
 smooth bidual is bijective exactly when the fixed module `Vᵁ` is reflexive for each compact open
 subgroup `U` of invertible pro-order
@@ -229,6 +232,22 @@ noncomputable def smoothBidualEquiv (hG : TauCeti.HasCofinalUnitProOrder k G) :
 theorem smoothBidualEquiv_apply (hG : TauCeti.HasCofinalUnitProOrder k G) (v : V) :
     ρ.smoothBidualEquiv hG v = ρ.smoothDualEval v := by
   rw [smoothBidualEquiv, IntertwiningMap.coe_ofBijective]
+
+/-- **Scalar endomorphisms pass to the smooth dual.** If every endomorphism of an admissible
+representation over a field is a scalar, so is every endomorphism of its smooth dual. -/
+theorem algebraMap_intertwiningMap_smoothDual_surjective (hG : TauCeti.HasCofinalUnitProOrder k G)
+    (hEnd : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ))) :
+    Function.Surjective (algebraMap k (IntertwiningMap ρ.smoothDual ρ.smoothDual)) := by
+  intro f
+  -- Transpose `f` and read it on `V` through biduality.
+  let e := ρ.smoothBidualEquiv hG
+  obtain ⟨c, hc⟩ := hEnd (e.symm.toIntertwiningMap.comp (smoothDualHomEquiv ρ.smoothDual ρ f))
+  have h (v : V) : e (c • v) = smoothDualHomEquiv ρ.smoothDual ρ f v := by
+    have hv := congrArg (fun φ : IntertwiningMap ρ ρ ↦ e (φ v)) hc
+    simpa [IntertwiningMap.algebraMap_apply] using hv
+  refine ⟨c, IntertwiningMap.ext <| LinearMap.ext fun l ↦ Subtype.ext <| LinearMap.ext fun v ↦ ?_⟩
+  have hl := LinearMap.congr_fun (congrArg Subtype.val (h v)) l
+  simpa [e, IntertwiningMap.algebraMap_apply] using hl
 
 end Bidual
 
