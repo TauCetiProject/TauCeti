@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.OnceBroken
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Product
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Differential
 import Mathlib.Algebra.CharP.Two
 import TauCeti.Algebra.CharP.NegOnePow
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.RingTheory.NovikovModule.Leibniz
-import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The Leibniz rule for the pair-of-pants product and once-broken pairs of pants
@@ -27,7 +26,8 @@ for the Floer differentials `TauCeti.SmoothTwoForm.floerDifferential` of the thr
 
 A once-broken pair of pants (`TauCeti.SmoothTwoForm.OnceBrokenPairOfPants`) consists of a rigid
 Floer pair of pants and a Floer trajectory of index one, up to translation, at one of the three
-ends, with a common capped orbit. They are the expected ends of the one-dimensional moduli spaces of
+ends, with a common capped orbit (the case of `TauCeti.SmoothTwoForm.OnceBrokenSolution` for the
+rigid Floer pairs of pants). They are the expected ends of the one-dimensional moduli spaces of
 Floer pairs of pants. For capped orbits `p_0`, `p_1`, `p_∞`:
 
 * There are none unless `μ(p_∞) = μ(p_0) + μ(p_1) - n - 1`, where `2n` is the dimension of `M`.
@@ -120,15 +120,8 @@ three ends. An element is of one of three kinds, with all caps glued along the p
 * a capped orbit `p` of `H_1`, a Floer trajectory of `(H_1, J_1)` of index one, up to translation,
   from `p` to `p_1`, and a rigid Floer pair of pants with inputs `p_0`, `p` and output `p_∞`. -/
 abbrev OnceBrokenPairOfPants : Type _ :=
-  (Σ p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t),
-      rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p ×
-        rigidFloerTrajectorySpace hσ hc (hHs .inf) (Jq .inf) p₂.2 p.2 0) ⊕
-    (Σ p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t),
-      rigidFloerTrajectorySpace hσ hc (hHs .zero) (Jq .zero) p.2 p₀.2 0 ×
-        rigidCappedPairOfPantsSpace hσ hc hHs K J p p₁ p₂) ⊕
-      Σ p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t),
-        rigidFloerTrajectorySpace hσ hc (hHs .one) (Jq .one) p.2 p₁.2 0 ×
-          rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p p₂
+  OnceBrokenSolution hσ hc hHs Jq
+    (fun p₀ p₁ p₂ ↦ rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂) p₀ p₁ p₂
 
 variable {hσ hc hHs K J Jq p₀ p₁ p₂}
 
@@ -140,11 +133,10 @@ theorem hamiltonianGrading_eq_of_nonempty_onceBrokenPairOfPants
     CappedOrbit.hamiltonianGrading hσ hc (hHs .inf) p₂ =
       CappedOrbit.hamiltonianGrading hσ hc (hHs .zero) p₀ +
         CappedOrbit.hamiltonianGrading hσ hc (hHs .one) p₁ - (Module.finrank ℝ E / 2 : ℕ) - 1 := by
-  obtain ⟨⟨p, u, v⟩ | ⟨p, v, u⟩ | ⟨p, v, u⟩⟩ := h <;>
-  · have hu := hamiltonianGrading_eq_of_nonempty_rigidCappedPairOfPantsSpace ⟨_, u.property⟩
-    have hv := hamiltonianGrading_eq_of_nonempty_rigidFloerTrajectorySpace ⟨_, v.property⟩
-    rw [map_zero, mul_zero, zero_add] at hv
-    linarith
+  rw [sub_eq_add_neg (_ + _)]
+  exact hamiltonianGrading_eq_of_nonempty_onceBrokenSolution (fun _ _ _ hN ↦ by
+    rw [hamiltonianGrading_eq_of_nonempty_rigidCappedPairOfPantsSpace (nonempty_coe_sort.1 hN),
+      sub_eq_add_neg]) h
 
 /-- **The number of once-broken pairs of pants modulo two** is the sum of the three coefficients at
 `p_∞` of `d_∞ (p_0 ⋆ p_1)`, `d_0 p_0 ⋆ p_1` and `p_0 ⋆ d_1 p_1`, if it is finite. By
@@ -157,15 +149,9 @@ theorem natCast_card_onceBrokenPairOfPants
         (kernelComp (floerDifferentialKernel hσ hc (hHs .zero) (Jq .zero))
             (fun p ↦ pairOfPantsKernel hσ hc hHs K J p p₁) p₀ p₂ +
           kernelComp (floerDifferentialKernel hσ hc (hHs .one) (Jq .one))
-            (pairOfPantsKernel hσ hc hHs K J p₀) p₁ p₂) := by
-  have h : Finite (OnceBrokenPairOfPants hσ hc hHs K J Jq p₀ p₁ p₂) := inferInstance
-  have := @Finite.sum_left _ _ h
-  have h' := @Finite.sum_right _ _ h
-  have := @Finite.sum_left _ _ h'
-  have := @Finite.sum_right _ _ h'
-  simp only [Nat.card_sum, Nat.cast_add, Nat.cast_card_sigma_eq_finsum, Nat.card_prod, Nat.cast_mul,
-    Nat.card_coe_set_eq, kernelComp_apply, pairOfPantsKernel_eq_ncard,
-    floerDifferentialKernel_def, floerTrajectoryCount_def]
+            (pairOfPantsKernel hσ hc hHs K J p₀) p₁ p₂) :=
+  natCast_card_onceBrokenSolution fun _ _ _ ↦ by
+    rw [pairOfPantsKernel_eq_ncard, Nat.card_coe_set_eq]
 
 end Defs
 
@@ -221,38 +207,17 @@ theorem finite_onceBrokenPairOfPants
     (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
     (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
     Finite (OnceBrokenPairOfPants hσ hc hHs K J Jq p₀ p₁ p₂) := by
-  -- A sigma type with finite fibres, of which finitely many are nonempty, is finite.
-  have key {ι : Type} {β : ι → Type} [∀ i, Finite (β i)] {s : Set ι} (hs : s.Finite)
-      (h : ∀ i, β i → i ∈ s) : Finite (Σ i, β i) :=
-    have := hs.to_subtype
-    .of_surjective (fun x : Σ i : s, β i ↦ ⟨x.1, x.2⟩) fun x ↦ ⟨⟨⟨x.1, h x.1 x.2⟩, x.2⟩, rfl⟩
-  have hpants' (p₀ p₁ p₂) := (hpants p₀ p₁ p₂).to_subtype
-  have htraj' (q p p') := (htraj q p p').to_subtype
-  obtain ⟨C, hC⟩ := exists_hamiltonianAction_le_of_nonempty_rigidCappedPairOfPantsSpace hσ hc hHs ha
-    hK hKH hH hJ hJt hJe
+  have := fun p₀ p₁ p₂ ↦ (hpants p₀ p₁ p₂).to_subtype
   have hiso (q y hy) := hσ.isNondegenerate
     |>.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
       ((hHs q).of_le (by simp)) hy (hnd q y hy)
-  have hfin (q) := finite_setOf_nonempty_rigidFloerTrajectorySpace_and_le_hamiltonianAction hσ ha hc
-    (hHs q) (hH q) (hJq q) (hJqper q) (hJqt q) (hnd q)
-  let A₀ := CappedOrbit.hamiltonianAction hσ ha (hHs .zero) p₀
-  let A₁ := CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁
-  let A₂ := CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂
-  have hinf : Finite (Σ p, rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p ×
-      rigidFloerTrajectorySpace hσ hc (hHs .inf) (Jq .inf) p₂.2 p.2 0) :=
-    key (finite_setOf_nonempty_rigidCappedPairOfPantsSpace_and_le_hamiltonianAction hσ ha hc hK hKH
-      hH hHs hJ hJt hJe hiso p₀ p₁ A₂) fun p ⟨u, v⟩ ↦ ⟨⟨_, u.property⟩, by
-        simpa using (hamiltonianAction_lt_add_area_of_nonempty_rigidFloerTrajectorySpace ha
-          (hH .inf) (hJq .inf) (hJqper .inf) (hJqt .inf) ⟨_, v.property⟩).le⟩
-  have hzero : Finite (Σ p, rigidFloerTrajectorySpace hσ hc (hHs .zero) (Jq .zero) p.2 p₀.2 0 ×
-      rigidCappedPairOfPantsSpace hσ hc hHs K J p p₁ p₂) :=
-    key (hfin .zero p₀ (A₂ - A₁ - C)) fun p ⟨v, u⟩ ↦
-      ⟨⟨_, v.property⟩, by linarith [hC _ _ _ ⟨_, u.property⟩]⟩
-  have hone : Finite (Σ p, rigidFloerTrajectorySpace hσ hc (hHs .one) (Jq .one) p.2 p₁.2 0 ×
-      rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p p₂) :=
-    key (hfin .one p₁ (A₂ - A₀ - C)) fun p ⟨v, u⟩ ↦
-      ⟨⟨_, v.property⟩, by linarith [hC _ _ _ ⟨_, u.property⟩]⟩
-  infer_instance
+  obtain ⟨C, hC⟩ := exists_hamiltonianAction_le_of_nonempty_rigidCappedPairOfPantsSpace hσ hc hHs ha
+    hK hKH hH hJ hJt hJe
+  refine finite_onceBrokenSolution hσ ha hc hH hHs hJq hJqper hJqt hnd htraj
+    (fun _ _ _ h ↦ hC _ _ _ (nonempty_coe_sort.1 h)) (fun p₀ p₁ T ↦ ?_) p₀ p₁ p₂
+  simpa only [nonempty_coe_sort] using
+    finite_setOf_nonempty_rigidCappedPairOfPantsSpace_and_le_hamiltonianAction hσ ha hc hK hKH hH
+      hHs hJ hJt hJe hiso p₀ p₁ T
 
 variable [∀ q, Finite (contractiblePeriodicSolutions
   (fun t ↦ σ.hamiltonianVectorField (H q t)) 1)]

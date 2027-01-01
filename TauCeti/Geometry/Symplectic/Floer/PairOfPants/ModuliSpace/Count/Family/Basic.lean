@@ -29,7 +29,8 @@ If `P` is a point this is the count of `TauCeti.SmoothTwoForm.pairOfPantsCount`,
 pair-of-pants product; that file derives the statements for one choice of data from those proved
 here. If `P = ℝ` and `C = [0, 1]`, the family is a path between two choices of data, and the counts
 are the coefficients of the candidate for a chain homotopy between their products. This is meant for
-regular paths with finitely many rigid solutions, and the homotopy equation is not proved here.
+regular paths with finitely many rigid solutions. The homotopy equation is the subject of
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Family.Homotopy`.
 
 * If the class `A` contains a rigid solution, then
   `μ(x_∞, κ_∞) = 2 c₁(A) + μ(x_0, κ_0) + μ(x_1, κ_1) - n + dim P` for the gradings `μ`, where `2n`

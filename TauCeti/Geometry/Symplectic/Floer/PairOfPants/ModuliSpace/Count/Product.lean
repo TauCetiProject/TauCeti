@@ -156,6 +156,18 @@ theorem rigidCappedPairOfPantsSpace_def
           CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)).2) 0 :=
   (rfl)
 
+/-- The rigid Floer pairs of pants for one choice of data are the rigid solutions of the constant
+family over a point. -/
+private theorem rigidCappedPairOfPantsSpace_eq_preimage
+    (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
+    (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
+    rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂ = Prod.mk 0 ⁻¹'
+      rigidCappedPairOfPantsFamilySpace hσ hc hHs (fun _ : Unit ↦ K) (fun _ ↦ J) {0} p₀ p₁ p₂ := by
+  rw [rigidCappedPairOfPantsSpace_def, rigidCappedPairOfPantsFamilySpace_def,
+    rigidFloerPairOfPantsFamilySpace_singleton _ _ _ _ _ _ _ Module.finrank_zero_of_subsingleton,
+    preimage_image_eq _ (Prod.mk_right_injective _)]
+
 /-- For orbits `x_q` with cap classes `κ_q`, the rigid Floer pairs of pants with these capped orbits
 are those of class `0`. -/
 theorem rigidCappedPairOfPantsSpace_mk
@@ -163,18 +175,9 @@ theorem rigidCappedPairOfPantsSpace_mk
     (κ : ∀ q, OrbitCapClass a c (x q)) :
     rigidCappedPairOfPantsSpace hσ hc hHs K J ⟨x .zero, κ .zero⟩ ⟨x .one, κ .one⟩
       ⟨x .inf, κ .inf⟩ = rigidFloerPairOfPantsSpace hσ hc hHs K J κ 0 := by
-  have h : (Puncture.rec ⟨x .zero, κ .zero⟩ ⟨x .one, κ .one⟩ ⟨x .inf, κ .inf⟩ :
-      ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)) = fun q ↦ ⟨x q, κ q⟩ := by
-    funext q
-    cases q <;> rfl
-  have key (p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t))
-      (hp : p = fun q ↦ ⟨x q, κ q⟩) :
-      rigidFloerPairOfPantsSpace hσ hc hHs K J (x := fun q ↦ (p q).1) (fun q ↦ (p q).2) 0 =
-        rigidFloerPairOfPantsSpace hσ hc hHs K J κ 0 := by
-    subst hp
-    rfl
-  rw [rigidCappedPairOfPantsSpace_def]
-  exact key _ h
+  rw [rigidCappedPairOfPantsSpace_eq_preimage, rigidCappedPairOfPantsFamilySpace_mk,
+    rigidFloerPairOfPantsFamilySpace_singleton _ _ _ _ _ _ _ Module.finrank_zero_of_subsingleton,
+    preimage_image_eq _ (Prod.mk_right_injective _)]
 
 /-- **The coefficients of the pair-of-pants product.** The coefficient of the capped orbit `p_∞` of
 `H_∞` in the product of the capped orbits `p_0` of `H_0` and `p_1` of `H_1` is the number modulo two
@@ -322,13 +325,7 @@ theorem rigidCappedPairOfPantsSpace_vadd (B₀ B₁ : SphericalPeriodGroup a c)
     rigidCappedPairOfPantsSpace hσ hc hHs K J ⟨x₀, B₀ +ᵥ κ₀⟩ ⟨x₁, B₁ +ᵥ κ₁⟩
       ⟨x₂, (B₀ + B₁) +ᵥ κ₂⟩ =
         rigidCappedPairOfPantsSpace hσ hc hHs K J ⟨x₀, κ₀⟩ ⟨x₁, κ₁⟩ ⟨x₂, κ₂⟩ := by
-  let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) :=
-    Puncture.rec ⟨x₀, κ₀⟩ ⟨x₁, κ₁⟩ ⟨x₂, κ₂⟩
-  let B : Puncture → SphericalPeriodGroup a c := Puncture.rec B₀ B₁ (B₀ + B₁)
-  have h := rigidFloerPairOfPantsSpace_vadd hσ hc hHs K J (fun q ↦ (p q).2) 0 B
-  rw [show 0 + B .zero + B .one - B .inf = 0 by simp [B]] at h
-  exact (rigidCappedPairOfPantsSpace_mk hσ hc hHs K J fun q ↦ B q +ᵥ (p q).2).trans
-    (h.trans (rigidCappedPairOfPantsSpace_mk hσ hc hHs K J fun q ↦ (p q).2).symm)
+  simp only [rigidCappedPairOfPantsSpace_eq_preimage, rigidCappedPairOfPantsFamilySpace_vadd]
 
 /-- **The rigid spaces at a recapped output.** Relative to reference caps `κ_q`, the rigid Floer
 pairs of pants whose output is recapped by `B` are those of class `-B`. -/
@@ -337,10 +334,9 @@ theorem rigidCappedPairOfPantsSpace_vadd_inf
     (κ : ∀ q, OrbitCapClass a c (x q)) (B : SphericalPeriodGroup a c) :
     rigidCappedPairOfPantsSpace hσ hc hHs K J ⟨x .zero, κ .zero⟩ ⟨x .one, κ .one⟩
       ⟨x .inf, B +ᵥ κ .inf⟩ = rigidFloerPairOfPantsSpace hσ hc hHs K J κ (-B) := by
-  have h := rigidCappedPairOfPantsSpace_mk hσ hc hHs K J fun q ↦
-    (Puncture.rec 0 0 B : Puncture → _) q +ᵥ κ q
-  rw [rigidFloerPairOfPantsSpace_vadd] at h
-  simpa using h
+  rw [rigidCappedPairOfPantsSpace_eq_preimage, rigidCappedPairOfPantsFamilySpace_vadd_inf,
+    rigidFloerPairOfPantsFamilySpace_singleton _ _ _ _ _ _ _ Module.finrank_zero_of_subsingleton,
+    preimage_image_eq _ (Prod.mk_right_injective _)]
 
 /-- **The recapping law of the coefficients.** Recapping the inputs by `B₀` and `B₁`, and the output
 by `B₀ + B₁`, does not change the coefficients of the pair-of-pants product. -/
@@ -538,27 +534,12 @@ theorem finite_setOf_nonempty_rigidCappedPairOfPantsSpace_and_le_hamiltonianActi
     (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t)) (T : ℝ) :
     {p₂ | (rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂).Nonempty ∧
       T ≤ CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂}.Finite := by
-  have : Finite (contractiblePeriodicSolutions
-      (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1) :=
-    ((hσ.isNondegenerate.finite_periodicSolutions_hamiltonianVectorField_of_eventually_eq
-      ((hHs .inf).of_le (by simp)) (hiso .inf)).subset
-        contractiblePeriodicSolutions_subset).to_subtype
-  -- Fix a reference cap `k y` of every output orbit `y`.
-  let k (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1) :
-    OrbitCapClass a c y := Classical.arbitrary _
-  -- It suffices to bound the recappings of each output orbit by their period.
-  refine (forall_finite_ge_iff_forall_finite_vadd_lt
-    (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha (hHs .inf)) k
-    {p₂ | (rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂).Nonempty}).2 (fun y C ↦ ?_) T
-  -- The solutions with the output recapped by `B` have class `-B`.
-  let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) :=
-    Puncture.rec p₀ p₁ ⟨y, k y⟩
-  refine ((finite_setOf_productClass_eq_and_area_lt hK hKH hH hHs hJ hJe hiso hσ hJt ha
-    (fun q ↦ (p q).2) C).image Neg.neg).subset fun B ⟨⟨f, hf⟩, hC⟩ ↦ ⟨-B, ⟨?_, ?_⟩, neg_neg B⟩
-  · rw [rigidCappedPairOfPantsSpace_vadd_inf hσ hc hHs K J (fun q ↦ (p q).2) B] at hf
-    obtain ⟨u, hu, -, huB, -⟩ := mem_rigidFloerPairOfPantsSpace.1 hf
-    exact ⟨u, hu, huB⟩
-  · simpa using hC
+  refine (finite_setOf_nonempty_rigidCappedPairOfPantsFamilySpace_and_le_hamiltonianAction
+    (K := fun _ : Unit ↦ K) (J := fun _ ↦ J) (C := {0}) hσ ha hc isOpen_univ isCompact_singleton
+    (subset_univ _) (fun _ _ z hz x v ↦ (hK z hz x v).contMDiffAt_prod_prod_const) (fun _ _ ↦ hKH)
+    hH hHs (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
+    (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) hiso p₀ p₁ T).subset fun p₂ ⟨⟨f, hf⟩, hT⟩ ↦ ⟨⟨(0, f), ?_⟩, hT⟩
+  rwa [rigidCappedPairOfPantsSpace_eq_preimage] at hf
 
 /-- **The product of two capped orbits is a completed combination.** For capped input orbits `p_0`
 and `p_1` and every `T`, only finitely many capped output orbits of action at least `T` have a
