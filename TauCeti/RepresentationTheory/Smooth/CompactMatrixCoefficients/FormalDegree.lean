@@ -37,7 +37,8 @@ moreover `μ` is bi-invariant.
 
 Existence and nonvanishing of the formal degree, its value for compact `G`, the section property and
 the splitting of `C_c^∞(G)` are proved for Hausdorff `G`. Uniqueness, and the irreducibility and
-admissibility of a representation with a formal degree, hold for every topological group `G`.
+admissibility of a representation with a formal degree, do not need `G` to be Hausdorff; their other
+hypotheses are listed below.
 
 The formal degree here is defined algebraically and takes values in the coefficients.
 `ContRepresentation.formalDegree` is the formal degree, a real number, of a unitary representation
@@ -47,12 +48,14 @@ on an inner product space.
 
 * `Representation.HasFormalDegree ρ μ d`: Schur orthogonality with the scalar `d`.
 * `Representation.formalDegree ρ μ`: the formal degree, with value `0` if there is none.
-* `Representation.formalDegreeSection ρ μ hG`: the map `End(V)^∞ → C_c^∞(G)`.
+* `Representation.formalDegreeSection ρ μ hG`: the map `End(V)^∞ → C_c^∞(G)`, for `V` projective,
+  `ρ` admissible and `G` with a compact open subgroup of invertible pro-order.
 
 ## Main results
 
 * `Representation.hasFormalDegree_formalDegree`, `Representation.formalDegree_ne_zero`: existence
-  and nonvanishing of the formal degree over a star-ordered field.
+  and nonvanishing of the formal degree over a star-ordered field, for `ρ` irreducible with scalar
+  endomorphisms only and `μ ≠ 0` invariant under left and right translation.
 * `Representation.HasFormalDegree.unique`: uniqueness, over a domain and for a representation with a
   nonzero smooth linear form.
 * `Representation.HasFormalDegree.smul_measure`, `Representation.HasFormalDegree.of_equiv`:
@@ -64,11 +67,13 @@ on an inner product space.
 * `Representation.HasFormalDegree.mul_apply_top_eq_finrank`: if `G` is compact and `V ≠ 0` is free
   of finite rank, then `d * μ(G)` is the rank of `V`.
 * `Representation.HasFormalDegree.integratedActionTwoSided_comp_formalDegreeSection`: the section
-  property.
-* `Representation.HasFormalDegree.compactMatrixCoefficient_injective`: the span of the matrix
-  coefficients is a copy of `V^∨ ⊗ V`, for `V` projective.
-* `Representation.HasFormalDegree.isCompl`: the splitting of `C_c^∞(G)` over a field, and
-  `Representation.HasFormalDegree.isCompl_of_isAdmissible` over a commutative ring.
+  property, if `ρ` has a formal degree and `μ` is invariant under left and right translation.
+* `Representation.HasFormalDegree.compactMatrixCoefficient_injective`: if `ρ` has a formal degree
+  and `V` is projective, the span of the matrix coefficients is a copy of `V^∨ ⊗ V`.
+* `Representation.HasFormalDegree.isCompl`: the splitting of `C_c^∞(G)` for a representation with a
+  formal degree over a field, and `Representation.HasFormalDegree.isCompl_of_isAdmissible` over a
+  commutative ring, for `V` projective, `ρ` admissible and `G` with a compact open subgroup of
+  invertible pro-order.
 
 ## References
 
