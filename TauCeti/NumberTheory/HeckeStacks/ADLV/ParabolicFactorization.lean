@@ -9,7 +9,7 @@ public import TauCeti.GroupTheory.Coxeter.DemazureProduct
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Length
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Shrunken
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.StabilizerFactorization
-public import TauCeti.NumberTheory.HeckeStacks.ADLV.DoubleFlat
+public import TauCeti.NumberTheory.HeckeStacks.ADLV.DoubleFlat.Basic
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Face
 
