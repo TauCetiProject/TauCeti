@@ -9,7 +9,6 @@ public import Mathlib.Topology.Algebra.Algebra
 public import TauCeti.Algebra.FreeAlgebra.KillCompl
 public import TauCeti.Topology.Algebra.FreeAlgebra.TruncatedMagnus
 import TauCeti.RingTheory.Ideal.Maps
-import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # The profinite Magnus algebra
