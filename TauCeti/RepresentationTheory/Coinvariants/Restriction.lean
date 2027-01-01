@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Filter.Defs
 public import Mathlib.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Intertwining.Conj
@@ -60,9 +61,19 @@ restriction of `ρ` by a theorem.
   kernel of a subgroup `N` onto that of `g N g⁻¹`.
 * `Representation.map_apply_eq_of_coinvariantsKer_comp_le`: a linear map that vanishes on the
   coinvariant kernel of a restriction `ρ ∘ ψ` along `ψ : H → G` is constant on the orbits of `H`.
+* `Representation.coinvariantsMk_map_mul_apply`: for `φ : H →* G`, the class of `ρ(g) v` in the
+  coinvariants of `H` does not change when `g` is multiplied on the left by some `φ h`.
+* `Representation.eventually_apply_mem_coinvariantsKer`: elements that contract `N` into `K` carry
+  each vector of the coinvariant kernel of `N` into that of `K`.
 * `Representation.IntertwiningMap.apply_apply_mem_coinvariantsKer`: for an `H`-map `f` from a
   representation of a subgroup `H` to one of `G`, the operator of `g` carries the image under `f` of
   the coinvariant kernel of `H ∩ g⁻¹ N g` into that of `N`.
+
+## References
+
+`Representation.eventually_apply_mem_coinvariantsKer` is generalized from the `GL_m` proof adapted
+from `src/Lib/LocalGL/Iwahori/` in grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0,
+Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -292,6 +303,32 @@ theorem map_coinvariantsKer_comp_subtype {k G V : Type*} [CommRing k] [Group G] 
     Subgroup.pointwise_smul_def]
   -- `MulDistribMulAction.toMonoidEnd` sends an automorphism to its underlying homomorphism.
   rfl
+
+/-- For a homomorphism `φ : H →* G`, for instance the inclusion of a subgroup, and a vector `v`, the
+function `g ↦ [ρ(g) v]` with values in the coinvariants of `H` is invariant under left
+multiplication by the elements `φ h`. -/
+theorem coinvariantsMk_map_mul_apply {k G H V : Type*} [CommRing k] [Monoid G] [Monoid H]
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V) (φ : H →* G) (h : H) (g : G) (v : V) :
+    Coinvariants.mk (ρ.comp φ) (ρ (φ h * g) v) = Coinvariants.mk (ρ.comp φ) (ρ g v) := by
+  simpa using Coinvariants.mk_self_apply (ρ.comp φ) h (ρ g v)
+
+/-- **Contraction eventually carries `V(N)` into `V(K)`.** Let `N` and `K` be subgroups of `G`, and
+let `g x` be a family of elements of `G` such that, along a filter, conjugation by `g x` eventually
+carries each element of `N` into `K`. If `v` lies in the span of the vectors `n w - w` with `n ∈ N`,
+then `ρ (g x) v` eventually lies in the span of the vectors `k w - w` with `k ∈ K`. -/
+theorem eventually_apply_mem_coinvariantsKer {k G V α : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] {ρ : Representation k G V} {l : Filter α} {g : α → G}
+    {N K : Subgroup G} (hg : ∀ n ∈ N, ∀ᶠ x in l, g x * n * (g x)⁻¹ ∈ K) {v : V}
+    (hv : v ∈ Coinvariants.ker (ρ.comp N.subtype)) :
+    ∀ᶠ x in l, ρ (g x) v ∈ Coinvariants.ker (ρ.comp K.subtype) := by
+  rw [← augmentationSpan_top] at hv
+  refine augmentationSpan_induction hv (fun n w _ ↦ ?_) fun v w hv hw ↦ ?_
+  · filter_upwards [hg n n.property] with x hx
+    have h := Coinvariants.sub_mem_ker (ρ := ρ.comp K.subtype) ⟨_, hx⟩ (ρ (g x) w)
+    simpa [← mul_apply_eq_comp, ← map_mul] using h
+  · filter_upwards [hv, hw] with x h₁ h₂
+    rw [map_add]
+    exact add_mem h₁ h₂
 
 /-- Let `f` be an `H`-map from a representation `τ` of a subgroup `H` to a representation `π` of
 `G`, and let `N` be a subgroup of `G`. If `w` lies in the coinvariant kernel of `τ` under

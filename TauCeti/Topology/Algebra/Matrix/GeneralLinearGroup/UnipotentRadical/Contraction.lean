@@ -1,0 +1,102 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.Order.Filter.AtTopBot.Group
+import TauCeti.Topology.Instances.Matrix
+
+/-!
+# Contraction of block upper unitriangular matrices by diagonal matrices
+
+Over a commutative ring with separately continuous multiplication, let `b` be a ranking of the
+indices. Conjugation by a family of diagonal matrices `diag(s x i)` contracts each block upper
+unitriangular matrix for `b` to `1` when the ratios `s x i / s x j` with `b i < b j` tend to `0`.
+These matrices form the unipotent radical of a standard parabolic subgroup. The case of upper
+unitriangular matrices and the powers of one diagonal matrix is
+`TauCeti.tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup`.
+
+## Main results
+
+* `TauCeti.tendsto_diagonal_mul_mul_inv_of_mem_unitriangularSubgroup`: contraction by a family of
+  diagonal matrices.
+* `IsTopologicallyNilpotent.tendsto_diagonal_zpow_mul_mul_inv_of_mem_unitriangularSubgroup`: the
+  same for diagonal matrices of powers of a topologically nilpotent unit.
+
+The powers of a fundamental cocharacter are treated in
+`TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical.BlockCocharacter`.
+-/
+
+public section
+
+open Matrix Filter Topology
+
+namespace TauCeti
+
+/-- Let `b` be a ranking of the indices and `s x` a family of tuples of units such that
+`s x i / s x j` tends to `0` along a filter whenever `b i < b j`. Then conjugation by the diagonal
+matrices with entries `s x i` contracts each block upper unitriangular matrix for `b` to `1`. -/
+theorem tendsto_diagonal_mul_mul_inv_of_mem_unitriangularSubgroup {ι β α R : Type*} [Fintype ι]
+    [DecidableEq ι] [LinearOrder β] {b : ι → β} [CommRing R] [TopologicalSpace R]
+    [SeparatelyContinuousMul R] {l : Filter α} {s : α → ι → Rˣ}
+    (hs : ∀ ⦃i j⦄, b i < b j → Tendsto (fun x ↦ ((s x i * (s x j)⁻¹ : Rˣ) : R)) l (𝓝 0))
+    {u : GL ι R} (hu : u ∈ unitriangularSubgroup b R) :
+    Tendsto (fun x ↦ GeneralLinearGroup.diagonal (s x) * u *
+      (GeneralLinearGroup.diagonal (s x))⁻¹) l (𝓝 1) := by
+  -- Entrywise convergence of the matrices. It applies to `u⁻¹` as well as to `u`.
+  have hval {u : GL ι R} (hu : u ∈ unitriangularSubgroup b R) :
+      Tendsto (fun x ↦ ((GeneralLinearGroup.diagonal (s x) * u *
+        (GeneralLinearGroup.diagonal (s x))⁻¹ : GL ι R) : Matrix ι ι R)) l (𝓝 1) := by
+    refine tendsto_iff_tendsto_apply.mpr fun i j ↦ ?_
+    have hentry (x : α) : ((GeneralLinearGroup.diagonal (s x) * u *
+        (GeneralLinearGroup.diagonal (s x))⁻¹ : GL ι R) : Matrix ι ι R) i j =
+          ((s x i * (s x j)⁻¹ : Rˣ) : R) * (u : Matrix ι ι R) i j := by
+      rw [diagGL_mul_mul_inv_apply, Units.val_mul]
+      ring
+    simp only [hentry]
+    obtain hij | hji := lt_or_ge (b i) (b j)
+    · simpa [one_apply_ne (ne_of_apply_ne b hij.ne)] using
+        (hs hij).mul_const ((u : Matrix ι ι R) i j)
+    · rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup b).1 hu) i j hji]
+      obtain rfl | hne := eq_or_ne i j
+      · simpa using tendsto_const_nhds
+      · simpa [one_apply_ne hne] using tendsto_const_nhds
+  rw [Units.isInducing_embedProduct.tendsto_nhds_iff]
+  -- By definition `Units.embedProduct` sends `x` to `(x, op x⁻¹)`, and `1` to `(1, op 1)`.
+  refine (hval hu).prodMk_nhds ((MulOpposite.continuous_op.tendsto 1).comp ?_)
+  refine (hval (inv_mem hu)).congr fun k ↦ congrArg Units.val ?_
+  group
+
+end TauCeti
+
+namespace IsTopologicallyNilpotent
+
+open TauCeti
+
+/-- Let `π` be a topologically nilpotent unit, `b` a ranking of the indices, and `e x` a family of
+integer exponents such that `e x i - e x j` tends to `∞` along a filter whenever `b i < b j`. Then
+conjugation by the diagonal matrices with entries `π ^ e x i` contracts each block upper
+unitriangular matrix for `b` to `1`. -/
+theorem tendsto_diagonal_zpow_mul_mul_inv_of_mem_unitriangularSubgroup
+    {ι β α R : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder β] {b : ι → β} [CommRing R]
+    [TopologicalSpace R] [SeparatelyContinuousMul R] {l : Filter α} {π : Rˣ}
+    (hπ : IsTopologicallyNilpotent (π : R)) {e : α → ι → ℤ}
+    (he : ∀ ⦃i j⦄, b i < b j → Tendsto (fun x ↦ e x i - e x j) l atTop)
+    {u : GL ι R} (hu : u ∈ unitriangularSubgroup b R) :
+    Tendsto (fun x ↦ GeneralLinearGroup.diagonal (fun i ↦ π ^ e x i) * u *
+      (GeneralLinearGroup.diagonal fun i ↦ π ^ e x i)⁻¹) l (𝓝 1) := by
+  refine tendsto_diagonal_mul_mul_inv_of_mem_unitriangularSubgroup (fun i j hij ↦ ?_) hu
+  -- By definition `hπ` says that the powers of `π` with natural exponents tend to `0`.
+  have h : Tendsto (fun n : ℤ ↦ ((π ^ n : Rˣ) : R)) atTop (𝓝 0) :=
+    (tendsto_natCast_add_atTop_iff 0).1 <| by
+      simpa only [add_zero, zpow_natCast, Units.val_pow_eq_pow_val, IsTopologicallyNilpotent]
+        using hπ
+  simpa only [Function.comp_def, _root_.zpow_sub] using h.comp (he hij)
+
+end IsTopologicallyNilpotent

@@ -53,6 +53,9 @@ Bernstein's notes onto `V^U`.
   `e_K (σ k v) = e_K v` and `σ k (e_K v) = e_K v`, also as identities of linear maps
   (`Representation.smoothAverage_comp`, `Representation.comp_smoothAverage`).
 * `Representation.ker_smoothAverage`: the kernel of `e_K` is the span of the vectors `σ k x - x`.
+* `Representation.support_smoothAverage_eq_support_coinvariantsMk`: so for a family of vectors
+  `φ x`, the functions `x ↦ e_K (φ x)` and `x ↦ [φ x]`, with values in the coinvariants, have the
+  same support.
 * `Representation.coinvariantsMk_smoothAverage`: averaging over a compact subgroup `U ≤ N` does
   not change the class of a vector in the coinvariants of `N`.
 * `Representation.relNorm_apply_eq_zero_of_mem_coinvariantsKer`: so a vector of that span fixed by
@@ -315,6 +318,16 @@ theorem ker_smoothAverage : LinearMap.ker (σ.smoothAverage hK) = Coinvariants.k
       Submodule.neg_mem _ (σ.smoothAverage_apply_sub_mem_ker hK v)
   · rintro _ ⟨⟨k, x⟩, rfl⟩
     simp
+
+/-- For a family of vectors `φ x`, the average `e_K (φ x)` is nonzero exactly when the class of
+`φ x` in the coinvariants `V_K` is. An example is the orbit `φ g = ρ(g) v` of a vector under a group
+`G` that contains `K` as a compact subgroup, open or not. -/
+theorem support_smoothAverage_eq_support_coinvariantsMk {X : Type*} (φ : X → V) :
+    (Function.support fun x ↦ σ.smoothAverage hK (φ x)) =
+      Function.support fun x ↦ Coinvariants.mk σ (φ x) := by
+  ext x
+  rw [Function.mem_support, Function.mem_support, ne_eq, ne_eq, Coinvariants.mk_eq_zero,
+    ← LinearMap.mem_ker, ker_smoothAverage]
 
 /-- **Averaging identifies coinvariants with invariants**: the averaging projector induces a linear
 equivalence from the coinvariants `V_K` onto the invariants `V^K`. -/

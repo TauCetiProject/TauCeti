@@ -15,6 +15,7 @@ import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Data.Set.Function
 import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Intertwining.Restriction
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
@@ -113,22 +114,8 @@ theorem eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer
     (ht : ∀ n ∈ N, ∀ᶠ k : ℕ in atTop, t ^ k * n * (t ^ k)⁻¹ ∈ K) {v : V}
     (hv : v ∈ Coinvariants.ker (ρ.comp N.subtype)) :
     ∀ᶠ k : ℕ in atTop, ρ.uOperator K hK (t ^ k) v = 0 := by
-  rw [Coinvariants.ker] at hv
-  induction hv using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨⟨n, y⟩, rfl⟩ := hx
-    filter_upwards [ht n n.property] with k hk
-    have h := LinearMap.congr_fun (ρ.uOperator_mul_left_of_mem K hK hk (t ^ k)) y
-    rw [inv_mul_cancel_right, uOperator_apply, map_mul, mul_apply_eq_comp, ← uOperator_apply] at h
-    rw [map_sub, sub_eq_zero]
-    exact h
-  | zero => simp
-  | add x y _ _ hx hy =>
-    filter_upwards [hx, hy] with k h₁ h₂
-    rw [map_add, h₁, h₂, add_zero]
-  | smul r x _ hx =>
-    filter_upwards [hx] with k h
-    rw [map_smul, h, smul_zero]
+  filter_upwards [eventually_apply_mem_coinvariantsKer ht hv] with k hk
+  rwa [uOperator_apply, ← LinearMap.mem_ker, ker_smoothAverage]
 
 /-- **Contracting elements act nilpotently if the coinvariants vanish.** Suppose that `V^K` is
 finitely generated and contained in the span `V(N)` of the vectors `n v - v` with `n ∈ N`, for
