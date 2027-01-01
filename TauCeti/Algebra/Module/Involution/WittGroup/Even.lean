@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Module.Involution.Tate
 public import TauCeti.Algebra.Module.Involution.WittGroup.Basic
 public import TauCeti.RingTheory.PruferDomain.Basic
 import TauCeti.Algebra.Module.Involution.FormParameter.HermitianForm.Decomposition
-import TauCeti.GroupTheory.Congruence.Quotient
 import TauCeti.GroupTheory.Congruence.Submonoid
 import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.PruferDomain
 
@@ -39,6 +38,8 @@ even form is metabolic.
 ## Main definitions
 
 * `TauCeti.ModuleWithInvolution.NonsingularSymmetricForm.IsEven`: even forms.
+* `TauCeti.ModuleWithInvolution.NonsingularSymmetricForm.IsometryClass.evenForms`: the submonoid of
+  isometry classes of even forms.
 * `TauCeti.ModuleWithInvolution.EvenSymmetricWittGroup`: the Witt group of even forms.
 * `TauCeti.ModuleWithInvolution.EvenSymmetricWittGroup.lift`: its universal property.
 * `TauCeti.ModuleWithInvolution.EvenSymmetricWittGroup.toSymmetricWittGroup`: the homomorphism to
@@ -138,44 +139,28 @@ theorem isEven_of_subsingleton [Subsingleton J.TateZero] (X : J.NonsingularSymme
 
 /-! ### Isometry classes of even forms -/
 
-variable (J) in
-/-- Even forms. -/
-private abbrev EvenForm : Type (max u (v + 1)) :=
-  {X : J.NonsingularSymmetricForm // X.IsEven}
-
-/-- The setoid of even forms up to isometry. -/
-private instance evenIsometrySetoid : Setoid (EvenForm J) :=
-  isometrySetoid.comap Subtype.val
-
-/-- The orthogonal sum of even forms. -/
-private abbrev evenSum (X Y : EvenForm J) : EvenForm J :=
-  ⟨X.val.orthogonalSum Y.val, isEven_orthogonalSum_iff.2 ⟨X.property, Y.property⟩⟩
-
-/-- Isometry classes of even forms are a commutative monoid under orthogonal sum. -/
-private instance : AddCommMonoid (Quotient (evenIsometrySetoid (J := J))) :=
-  Quotient.addCommMonoidOfRel ⟨0, isEven_zero⟩ evenSum (fun h h' ↦ IsIsometric.orthogonalSum h h')
-    (fun X Y ↦ isIsometric_orthogonalSum_comm X.val Y.val)
-    (fun X Y Z ↦ isIsometric_orthogonalSum_assoc X.val Y.val Z.val)
-    fun X ↦ isIsometric_zero_orthogonalSum X.val
-
-/-- The isometry class of the zero form is zero, by definition. -/
-private lemma mk_evenZero :
-    (⟦⟨0, isEven_zero⟩⟧ : Quotient (evenIsometrySetoid (J := J))) = 0 :=
-  rfl
-
-/-- The isometry class of an orthogonal sum is the sum of the isometry classes, by definition. -/
-private lemma mk_evenSum (X Y : EvenForm J) :
-    (⟦evenSum X Y⟧ : Quotient (evenIsometrySetoid (J := J))) = ⟦X⟧ + ⟦Y⟧ :=
-  rfl
+namespace IsometryClass
 
 variable (J) in
-/-- The submonoid of isometry classes of metabolic even forms. -/
-private def evenMetabolic : AddSubmonoid (Quotient (evenIsometrySetoid (J := J))) where
-  carrier := {x | ∃ X : EvenForm J, IsMetabolic X.val ∧ ⟦X⟧ = x}
-  zero_mem' := ⟨⟨0, isEven_zero⟩, isMetabolic_zero, mk_evenZero⟩
+/-- The submonoid of isometry classes of **even** forms. -/
+def evenForms : AddSubmonoid (IsometryClass J) where
+  carrier := {x | ∃ X : J.NonsingularSymmetricForm, X.IsEven ∧ ⟦X⟧ = x}
+  zero_mem' := ⟨0, isEven_zero, mk_zero⟩
   add_mem' := by
     rintro _ _ ⟨X, hX, rfl⟩ ⟨Y, hY, rfl⟩
-    exact ⟨evenSum X Y, hX.orthogonalSum hY, mk_evenSum X Y⟩
+    exact ⟨X.orthogonalSum Y, isEven_orthogonalSum_iff.2 ⟨hX, hY⟩, mk_orthogonalSum X Y⟩
+
+/-- An isometry class lies in `evenForms` if and only if it is the class of an even form. -/
+theorem mem_evenForms_iff {x : IsometryClass J} :
+    x ∈ evenForms J ↔ ∃ X : J.NonsingularSymmetricForm, X.IsEven ∧ ⟦X⟧ = x :=
+  Iff.rfl
+
+/-- The isometry class of a form lies in `evenForms` if and only if the form is even. -/
+@[simp]
+theorem mk_mem_evenForms_iff : (⟦X⟧ : IsometryClass J) ∈ evenForms J ↔ X.IsEven :=
+  ⟨fun ⟨_, hY, h⟩ ↦ (mk_eq_mk_iff.1 h).isEven_iff.1 hY, fun hX ↦ ⟨X, hX, rfl⟩⟩
+
+end IsometryClass
 
 end NonsingularSymmetricForm
 
@@ -188,35 +173,37 @@ variable (J) in
 isometry classes of even nonsingular symmetric `M`-valued forms on finitely generated projective
 modules by the submonoid of metabolic even forms. -/
 def EvenSymmetricWittGroup : Type (max u (v + 1)) :=
-  (evenMetabolic J).quotientAddCon.Quotient
+  ((IsometryClass.metabolic J).comap (IsometryClass.evenForms J).subtype).quotientAddCon.Quotient
 
 namespace EvenSymmetricWittGroup
 
 /-- The group structure is induced by the orthogonal sum of forms. Negatives exist because
-`b ⊕ (-b)` is metabolic, and even if `b` is. They are computed by
+`b ⊕ (-b)` is metabolic, and `-b` is even if `b` is. They are computed by
 `TauCeti.ModuleWithInvolution.EvenSymmetricWittGroup.mk_neg`. -/
 @[no_expose] instance : AddCommGroup J.EvenSymmetricWittGroup :=
-  AddSubmonoid.quotientAddConAddCommGroup <| Quotient.ind fun X ↦
-    ⟨⟦⟨-X.val, isEven_neg_iff.2 X.property⟩⟧, _, isMetabolic_orthogonalSum_neg_self X.val, rfl⟩
+  AddSubmonoid.quotientAddConAddCommGroup <| Subtype.forall.2 <| Quotient.ind fun X hX ↦
+    ⟨⟨⟦-X⟧, by simpa using hX⟩,
+      AddSubmonoid.mem_comap.2 (by simp [← IsometryClass.mk_orthogonalSum])⟩
 
 /-- The quotient map from isometry classes of even forms to the Witt group of even forms. -/
-private def ofIsometryClass :
-    Quotient (evenIsometrySetoid (J := J)) →+ J.EvenSymmetricWittGroup :=
-  (evenMetabolic J).quotientAddCon.mk'
+private def ofIsometryClass : IsometryClass.evenForms J →+ J.EvenSymmetricWittGroup :=
+  AddCon.mk' _
 
 /-- The class of an even form in the Witt group of even forms. -/
 def mk (X : J.NonsingularSymmetricForm) (hX : X.IsEven) : J.EvenSymmetricWittGroup :=
-  ofIsometryClass ⟦⟨X, hX⟩⟧
+  ofIsometryClass ⟨⟦X⟧, IsometryClass.mk_mem_evenForms_iff.2 hX⟩
 
-/-- The quotient map takes the isometry class of `X` to the class of `X`, by definition. -/
-private lemma ofIsometryClass_mk (X : EvenForm J) :
-    ofIsometryClass ⟦X⟧ = mk X.val X.property :=
+/-- The quotient map takes the isometry class of an even form to its class in the Witt group of even
+forms, by definition. -/
+private lemma ofIsometryClass_mk {X : J.NonsingularSymmetricForm}
+    (h : ⟦X⟧ ∈ IsometryClass.evenForms J) :
+    ofIsometryClass ⟨⟦X⟧, h⟩ = mk X (IsometryClass.mk_mem_evenForms_iff.1 h) :=
   rfl
 
 /-- Every element of the Witt group of even forms is the class of an even form. -/
 theorem exists_mk_eq (x : J.EvenSymmetricWittGroup) : ∃ X hX, mk X hX = x := by
-  -- By definition, `mk` is the composite of the two quotient maps.
-  obtain ⟨⟨X, hX⟩, rfl⟩ := (AddCon.mk'_surjective.comp Quotient.mk_surjective) x
+  obtain ⟨⟨_, X, hX, rfl⟩, rfl⟩ := AddCon.mk'_surjective x
+  -- By definition, `mk X hX` is the image of the isometry class of `X` in the quotient.
   exact ⟨X, hX, rfl⟩
 
 /-- A property of elements of the Witt group of even forms holds if it holds for the class of every
@@ -234,17 +221,22 @@ isometric after adding even metabolic forms. -/
 theorem mk_eq_mk_iff (hX : X.IsEven) (hY : Y.IsEven) :
     mk X hX = mk Y hY ↔ ∃ A B : J.NonsingularSymmetricForm, A.IsEven ∧ B.IsEven ∧
       IsMetabolic A ∧ IsMetabolic B ∧ IsIsometric (X.orthogonalSum A) (Y.orthogonalSum B) := by
-  -- By definition, `mk X hX` is the class of the isometry class of `X`.
-  refine (AddCon.eq _).trans (AddSubmonoid.quotientAddCon_rel_iff.trans ⟨?_, ?_⟩)
-  · rintro ⟨_, ⟨A, hA, rfl⟩, _, ⟨B, hB, rfl⟩, h⟩
-    exact ⟨A.val, B.val, A.property, B.property, hA, hB, Quotient.exact h⟩
+  -- By definition, `mk X hX` is the image of the isometry class of `X` in the quotient.
+  refine (AddCon.eq _).trans (AddSubmonoid.quotientAddCon_rel_iff.trans ?_)
+  simp only [AddSubmonoid.mem_comap, AddSubmonoid.subtype_apply, Subtype.ext_iff,
+    AddSubmonoid.coe_add]
+  constructor
+  · rintro ⟨⟨_, A, hA, rfl⟩, hA', ⟨_, B, hB, rfl⟩, hB', h⟩
+    exact ⟨A, B, hA, hB, IsometryClass.mk_mem_metabolic_iff.1 hA',
+      IsometryClass.mk_mem_metabolic_iff.1 hB', IsometryClass.mk_eq_mk_iff.1 (by simpa using h)⟩
   · rintro ⟨A, B, hA, hB, hA', hB', h⟩
-    exact ⟨_, ⟨⟨A, hA⟩, hA', rfl⟩, _, ⟨⟨B, hB⟩, hB', rfl⟩, Quotient.sound h⟩
+    exact ⟨⟨_, A, hA, rfl⟩, IsometryClass.mk_mem_metabolic_iff.2 hA', ⟨_, B, hB, rfl⟩,
+      IsometryClass.mk_mem_metabolic_iff.2 hB', by simpa using IsometryClass.mk_eq_mk_iff.2 h⟩
 
 /-- Isometric even forms have the same class in the Witt group of even forms. -/
 theorem mk_eq_mk_of_isIsometric (hX : X.IsEven) (h : IsIsometric X Y) :
     mk X hX = mk Y (h.isEven_iff.1 hX) :=
-  congrArg ofIsometryClass (Quotient.sound h)
+  congrArg ofIsometryClass (Subtype.ext (IsometryClass.mk_eq_mk_iff.2 h))
 
 /-- The class of an orthogonal sum is the sum of the classes. -/
 @[simp]
@@ -252,13 +244,16 @@ theorem mk_orthogonalSum (h : (X.orthogonalSum Y).IsEven) :
     mk (X.orthogonalSum Y) h =
       mk X (isEven_orthogonalSum_iff.1 h).1 + mk Y (isEven_orthogonalSum_iff.1 h).2 := by
   obtain ⟨hX, hY⟩ := isEven_orthogonalSum_iff.1 h
-  rw [← ofIsometryClass_mk ⟨X, hX⟩, ← ofIsometryClass_mk ⟨Y, hY⟩, ← map_add, ← mk_evenSum,
-    ofIsometryClass_mk]
+  rw [← ofIsometryClass_mk (IsometryClass.mk_mem_evenForms_iff.2 h),
+    ← ofIsometryClass_mk (IsometryClass.mk_mem_evenForms_iff.2 hX),
+    ← ofIsometryClass_mk (IsometryClass.mk_mem_evenForms_iff.2 hY), ← map_add]
+  exact congrArg _ (Subtype.ext (IsometryClass.mk_orthogonalSum X Y))
 
 /-- The class of the zero form is zero. -/
 @[simp]
 theorem mk_zero (h : (0 : J.NonsingularSymmetricForm).IsEven) : mk 0 h = 0 := by
-  rw [← ofIsometryClass_mk ⟨0, h⟩, mk_evenZero, map_zero]
+  rw [← ofIsometryClass_mk (IsometryClass.mk_mem_evenForms_iff.2 h), ← map_zero ofIsometryClass]
+  exact congrArg _ (Subtype.ext IsometryClass.mk_zero)
 
 /-- The class of an even form in the Witt group of even forms vanishes if and only if the form
 becomes metabolic after adding an even metabolic form. -/
@@ -304,6 +299,21 @@ private lemma eq_of_isIsometric (f : ∀ X : J.NonsingularSymmetricForm, X.IsEve
       (isMetabolic_orthogonalSum_neg_self Y).of_isIsometric (h.symm.orthogonalSum (.refl _))
   exact left_neg_eq_right_neg (key hX h) (by rw [add_comm, key hY (.refl Y)])
 
+/-- The value of an invariant of even forms at a chosen representative of an isometry class. -/
+private def liftFun (f : ∀ X : J.NonsingularSymmetricForm, X.IsEven → A)
+    (x : IsometryClass.evenForms J) : A :=
+  f (IsometryClass.mem_evenForms_iff.1 x.property).choose
+    (IsometryClass.mem_evenForms_iff.1 x.property).choose_spec.1
+
+/-- `liftFun f` takes the isometry class of `X` to `f X`. -/
+private lemma liftFun_eq (f : ∀ X : J.NonsingularSymmetricForm, X.IsEven → A)
+    (hf : ∀ X Y hX hY, f (X.orthogonalSum Y) (isEven_orthogonalSum_iff.2 ⟨hX, hY⟩) =
+      f X hX + f Y hY)
+    (hf₀ : ∀ X hX, IsMetabolic X → f X hX = 0)
+    {x : IsometryClass.evenForms J} (hX : X.IsEven) (h : ⟦X⟧ = x.val) : liftFun f x = f X hX :=
+  eq_of_isIsometric f hf hf₀ (IsometryClass.mk_eq_mk_iff.1
+    ((IsometryClass.mem_evenForms_iff.1 x.property).choose_spec.2.trans h.symm)) _ _
+
 /-- **The universal property of the Witt group of even forms.** An invariant of even nonsingular
 symmetric forms with values in a commutative monoid that is additive under orthogonal sums and
 vanishes on metabolic forms factors through the Witt group of even forms. -/
@@ -311,13 +321,19 @@ def lift (f : ∀ X : J.NonsingularSymmetricForm, X.IsEven → A)
     (hf : ∀ X Y hX hY, f (X.orthogonalSum Y) (isEven_orthogonalSum_iff.2 ⟨hX, hY⟩) =
       f X hX + f Y hY)
     (hf₀ : ∀ X hX, IsMetabolic X → f X hX = 0) : J.EvenSymmetricWittGroup →+ A :=
-  (evenMetabolic J).quotientAddCon.lift
-    (Quotient.liftAddMonoidHom mk_evenZero mk_evenSum (fun X ↦ f X.val X.property)
-      (fun X Y h ↦ eq_of_isIsometric f hf hf₀ h X.property Y.property)
-      (hf₀ 0 isEven_zero isMetabolic_zero) fun X Y ↦ hf _ _ X.property Y.property) <|
-    AddSubmonoid.quotientAddCon_le_ker_iff.2 fun _ ⟨X, hX, h⟩ ↦ by
-      rw [← h, AddMonoidHom.mem_mker]
-      exact (Quotient.liftAddMonoidHom_mk ..).trans (hf₀ _ _ hX)
+  let φ : IsometryClass.evenForms J →+ A :=
+    { toFun := liftFun f
+      map_zero' := (liftFun_eq f hf hf₀ isEven_zero IsometryClass.mk_zero).trans
+        (hf₀ 0 isEven_zero isMetabolic_zero)
+      map_add' x y := by
+        obtain ⟨X, hX, h⟩ := IsometryClass.mem_evenForms_iff.1 x.property
+        obtain ⟨Y, hY, h'⟩ := IsometryClass.mem_evenForms_iff.1 y.property
+        rw [liftFun_eq f hf hf₀ hX h, liftFun_eq f hf hf₀ hY h', ← hf]
+        exact liftFun_eq f hf hf₀ _
+          (by rw [IsometryClass.mk_orthogonalSum, h, h', AddSubmonoid.coe_add]) }
+  AddCon.lift _ φ <| AddSubmonoid.quotientAddCon_le_ker_iff.2 fun ⟨_, X, hX, h⟩ hx ↦
+    (liftFun_eq f hf hf₀ hX h).trans <|
+      hf₀ X hX (IsometryClass.mk_mem_metabolic_iff.1 (h ▸ AddSubmonoid.mem_comap.1 hx))
 
 /-- The homomorphism induced by an additive invariant `f` takes the class of `X` to `f X`. -/
 @[simp]
@@ -326,8 +342,8 @@ theorem lift_mk (f : ∀ X : J.NonsingularSymmetricForm, X.IsEven → A)
       f X hX + f Y hY)
     (hf₀ : ∀ X hX, IsMetabolic X → f X hX = 0) (X : J.NonsingularSymmetricForm) (hX : X.IsEven) :
     lift f hf hf₀ (mk X hX) = f X hX :=
-  -- By definition, `mk X hX` is the class of the isometry class of `X`.
-  (AddCon.lift_mk' _ _).trans (Quotient.liftAddMonoidHom_mk ..)
+  -- By definition, `lift` takes the image of an isometry class `x` to `liftFun f x`.
+  liftFun_eq f hf hf₀ hX rfl
 
 /-- Homomorphisms out of the Witt group of even forms agree if they agree on classes of even
 forms. -/
