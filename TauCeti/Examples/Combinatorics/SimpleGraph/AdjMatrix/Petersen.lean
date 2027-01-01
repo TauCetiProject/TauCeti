@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.HoffmanColoring
+import TauCeti.Combinatorics.SimpleGraph.Clique.Density
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Spectral
 import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Petersen
@@ -77,10 +78,8 @@ example : |(#(petersenGraph.interedges (kneserStar 2 0) (kneserStar 2 0)) : ℝ)
       (1 - #(kneserStar 2 (0 : Fin 5)) / Fintype.card {s : Finset (Fin 5) | s.card = 2})) =
         24 / 5 := by
   have hS : #(kneserStar 2 (0 : Fin 5)) = 4 := card_kneserStar one_le_two 0
-  have he : petersenGraph.interedges (kneserStar 2 0) (kneserStar 2 0) = ∅ := by
-    refine eq_empty_of_forall_notMem fun x hx ↦ ?_
-    rw [mem_interedges_iff] at hx
-    exact isIndepSet_kneserStar (k := 2) (0 : Fin 5) hx.1 hx.2.1 hx.2.2.ne hx.2.2
+  have he : petersenGraph.interedges (kneserStar 2 0) (kneserStar 2 0) = ∅ :=
+    interedges_self_eq_empty_iff.2 (isIndepSet_kneserStar (k := 2) (0 : Fin 5))
   have hsq : (4 : ℝ) * 4 * (1 - 4 / 10) * (1 - 4 / 10) = (12 / 5) ^ 2 := by norm_num
   rw [he, hS, petersenGraph_card.1]
   push_cast

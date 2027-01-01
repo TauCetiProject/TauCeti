@@ -8,13 +8,13 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import TauCeti.Combinatorics.SimpleGraph.Paley.Basic
-import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import Mathlib.FieldTheory.Finite.GaloisField
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.IndepNum
 import TauCeti.Combinatorics.SimpleGraph.Clique.Transitive
 import TauCeti.Combinatorics.SimpleGraph.Paley.Spectrum
 import TauCeti.Data.Nat.Cast.Field
 import TauCeti.FieldTheory.Finite.Card
-import TauCeti.FieldTheory.Finite.RootsOfUnity
+import TauCeti.FieldTheory.Finite.EulerCriterion
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
@@ -28,16 +28,16 @@ Multiplication by a non-square is an isomorphism from the Paley graph onto its c
 adjacency eigenvalue `-(√q + 1)/2` (`TauCeti.adjEigenvalues_paleyGraph`), and Hoffman's ratio bound
 `SimpleGraph.indepNum_mul_le` reads `α √q (√q + 1)/2 ≤ q (√q + 1)/2`, that is `α ≤ √q`.
 
-When `q = m²`, the integer `m` is a power of the characteristic, so `x ↦ x ^ m` is additive. Its
-fixed points, `0` and the `m - 1` roots of unity of order dividing `m - 1`, form the subfield with
-`m` elements. A nonzero difference `d` of two of them satisfies `d ^ (m - 1) = 1`, and `m - 1`
-divides `(q - 1)/2 = (m - 1)(m + 1)/2`, so `d` is a square by Euler's criterion. This subfield is
-therefore a clique with `m` elements, and the bound `√q = m` is attained.
+When `F` has even degree over a subfield `K`, every element of `K` is a square in `F`
+(`TauCeti.FiniteField.isSquare_algebraMap_iff`), so `K` is a clique. When `q = m²`, the field `F`
+has degree `2` over its subfield with `m` elements, and the bound `√q = m` is attained.
 
 ## Main results
 
 * `TauCeti.cliqueNum_paleyGraph_eq_indepNum`: for `q ≡ 1 (mod 4)`, `ω = α`.
 * `TauCeti.indepNum_le_sqrt_and_cliqueNum_le_sqrt`: for `q ≡ 1 (mod 4)`, `α ≤ √q` and `ω ≤ √q`.
+* `TauCeti.isClique_paleyGraph_range_algebraMap`: a subfield over which `F` has even degree is a
+  clique.
 * `TauCeti.indepNum_eq_and_cliqueNum_eq_of_sq`: for `q ≡ 1 (mod 4)` and `q = m²`, `α = ω = m`.
 * `TauCeti.isClique_paleyGraph_iff`: a set is a clique when one of the differences of any two
   distinct elements is a square.
@@ -103,66 +103,40 @@ theorem indepNum_le_sqrt_and_cliqueNum_le_sqrt (hF : Nat.card F % 4 = 1) :
   refine le_of_mul_le_mul_right ?_ hpos
   linear_combination h + (((paleyGraph F).indepNum : ℝ) - √(q : ℝ) - 1) / 2 * hs
 
-/-- In a finite field with `q = m²` elements, `m` odd, the fixed points of `x ↦ x ^ m` form a
-clique of the Paley graph. Since `m` divides `q`, it is a power of the characteristic, so a
-difference `d` of two fixed points is fixed too; when `d ≠ 0` this gives `d ^ (m - 1) = 1`, and
-`m - 1` divides `q / 2 = (m - 1)(m + 1)/2`, so `d` is a square by Euler's criterion. -/
-private theorem isClique_paleyGraph_setOf_pow_eq_self {t : ℕ}
-    (hm : Nat.card F = (2 * t + 1) ^ 2) :
-    (paleyGraph F).IsClique {x : F | x ^ (2 * t + 1) = x} := by
-  have hF2 : ringChar F ≠ 2 :=
-    FiniteField.ringChar_ne_two_of_odd_card (hm ▸ (odd_two_mul_add_one t).pow)
-  have hexp : Fintype.card F / 2 = 2 * t * (t + 1) := by
-    rw [Fintype.card_eq_nat_card, hm, show (2 * t + 1) ^ 2 = 2 * (2 * t * (t + 1)) + 1 by ring]
-    omega
-  have hsq : IsSquare (-1 : F) :=
-    (FiniteField.isSquare_neg_one_iff_natCard (K := F)).mpr <| by
-      rw [hm, show (2 * t + 1) ^ 2 = 4 * (t * (t + 1)) + 1 by ring]
-      omega
-  -- `m` divides `q = p ^ e`, so it is a power of the characteristic `p`.
-  have hp : (ringChar F).Prime := CharP.char_is_prime F (ringChar F)
-  have : Fact (ringChar F).Prime := ⟨hp⟩
-  obtain ⟨k, -, hk⟩ := (Nat.dvd_prime_pow hp).1
-    (FiniteField.natCard_eq_ringChar_pow_log F ▸ hm ▸ dvd_pow_self (2 * t + 1) two_ne_zero)
-  intro x (hx : x ^ (2 * t + 1) = x) y (hy : y ^ (2 * t + 1) = y) hxy
-  rw [paleyGraph_adj_iff_of_isSquare_neg_one hsq]
-  refine ⟨hxy, ?_⟩
-  have hd : x - y ≠ 0 := sub_ne_zero.2 hxy
-  have hdm : (x - y) ^ (2 * t) * (x - y) = x - y := by
-    rw [← pow_succ, hk, sub_pow_char_pow, ← hk, hx, hy]
-  rw [FiniteField.isSquare_iff hF2 hd, hexp, pow_mul, (mul_eq_right₀ hd).1 hdm, one_pow]
+/-- **Subfields are cliques.** If `F / K` is an extension of finite fields of even degree, every
+element of `K` is a square in `F`, so `K` is a clique of the Paley graph of `F`. -/
+theorem isClique_paleyGraph_range_algebraMap {K : Type*} [Field K] [Algebra K F]
+    (h : Even (Module.finrank K F)) :
+    (paleyGraph F).IsClique (Set.range (algebraMap K F)) := by
+  rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩ hab
+  exact paleyGraph_adj.2 ⟨hab, .inl (map_sub (algebraMap K F) a b ▸
+    FiniteField.isSquare_algebraMap_iff.2 (.inr h))⟩
 
-/-- In a finite field with `q = m²` elements and `q ≡ 1 (mod 4)`, the Paley graph has a clique
-with `m` elements: `0` and the `m - 1` roots of unity of order dividing `m - 1 ∣ q - 1` are fixed
-by `x ↦ x ^ m`. -/
-private theorem exists_isClique_paleyGraph_card_eq (hF : Nat.card F % 4 = 1) {m : ℕ}
-    (hm : Nat.card F = m ^ 2) : ∃ s : Finset F, (paleyGraph F).IsClique (s : Set F) ∧ #s = m := by
-  classical
-  have hq1 : 1 < Nat.card F := Finite.one_lt_card
-  have hm0 : m ≠ 0 := by
-    rintro rfl
-    rw [zero_pow two_ne_zero] at hm
+/-- In a finite field with `q = m²` elements, the Paley graph has a clique with `m` elements,
+namely the subfield over which `F` has degree `2`. -/
+private theorem exists_isClique_paleyGraph_card_eq {m : ℕ} (hm : m ^ 2 = Nat.card F) :
+    ∃ s : Finset F, (paleyGraph F).IsClique (s : Set F) ∧ #s = m := by
+  have : Fact (ringChar F).Prime := ⟨CharP.char_is_prime F (ringChar F)⟩
+  let := ZMod.algebra F (ringChar F)
+  have hf := FiniteField.pow_finrank_eq_natCard (ringChar F) F
+  -- `m` divides `q = p ^ f`, so `m = p ^ k` with `f = 2 k`.
+  obtain ⟨k, -, rfl⟩ := (Nat.dvd_prime_pow Fact.out).1 (hf ▸ hm ▸ dvd_pow_self m two_ne_zero)
+  rw [← hf, ← pow_mul] at hm
+  have hk := Nat.pow_right_injective (Fact.out : (ringChar F).Prime).two_le hm
+  have hk0 : k ≠ 0 := by
+    have := Module.finrank_pos (R := ZMod (ringChar F)) (M := F)
     omega
-  -- Write `m = j + 1` with `j > 0`; then `j` is even, since `m² = q` is odd.
-  obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
-  have hj : 0 < j := by
-    rcases j with _ | j
-    · rw [zero_add, one_pow] at hm
-      omega
-    · omega
-  obtain ⟨t, rfl | rfl⟩ := Nat.even_or_odd' j
-  swap
-  · rw [show (2 * t + 1 + 1) ^ 2 = 4 * (t + 1) ^ 2 by ring] at hm
-    omega
-  obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_of_dvd_natCard_sub_one (F := F) (d := 2 * t)
-    ⟨2 * t + 2, by rw [hm]; exact Nat.sub_eq_of_eq_add (by ring)⟩
-  refine ⟨insert 0 (Polynomial.nthRootsFinset (2 * t) (1 : F)),
-    (isClique_paleyGraph_setOf_pow_eq_self hm).subset fun x hx ↦ ?_, ?_⟩
-  · rcases mem_insert.1 hx with rfl | hx
-    · simp
-    · rw [Set.mem_ofPred_eq, pow_succ, (Polynomial.mem_nthRootsFinset hj (1 : F)).1 hx, one_mul]
-  · rw [card_insert_of_notMem (by simp [Polynomial.mem_nthRootsFinset hj, hj.ne']),
-      hζ.card_nthRootsFinset]
+  -- So `F` contains a field with `m` elements, and has degree `2` over it.
+  have hK := GaloisField.finrank (ringChar F) hk0
+  obtain ⟨φ⟩ := FiniteField.nonempty_algHom_of_finrank_dvd (F := ZMod (ringChar F))
+    (K := GaloisField (ringChar F) k) (L := F) (by rw [hK]; exact Dvd.intro _ hk)
+  algebraize [φ.toRingHom]
+  have h2 : Module.finrank (GaloisField (ringChar F) k) F = 2 := by
+    refine Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hk0) ?_
+    rw [hk, ← Module.finrank_mul_finrank (ZMod (ringChar F)) (GaloisField (ringChar F) k) F, hK]
+  refine ⟨univ.map ⟨_, (algebraMap (GaloisField (ringChar F) k) F).injective⟩, ?_, ?_⟩
+  · simpa using isClique_paleyGraph_range_algebraMap (F := F) (h2 ▸ even_two)
+  · rw [card_map, card_univ, ← Nat.card_eq_fintype_card, GaloisField.card _ _ hk0]
 
 /-- **Square orders.** For a finite field with `q ≡ 1 (mod 4)` elements and `q = m²`, the
 independence number and the clique number of the Paley graph are both `m`: the subfield with `m`
@@ -175,7 +149,7 @@ theorem indepNum_eq_and_cliqueNum_eq_of_sq (hF : Nat.card F % 4 = 1) {m : ℕ}
   · have h := (indepNum_le_sqrt_and_cliqueNum_le_sqrt hF).2
     rw [← hm, Nat.cast_pow, Real.sqrt_sq (Nat.cast_nonneg _)] at h
     exact_mod_cast h
-  · obtain ⟨s, hs, hcard⟩ := exists_isClique_paleyGraph_card_eq hF hm.symm
+  · obtain ⟨s, hs, hcard⟩ := exists_isClique_paleyGraph_card_eq hm
     exact hcard ▸ hs.card_le_cliqueNum
 
 /-- For a finite field with `q ≡ 1 (mod 4)` elements, if the square-root bound gives `ω ≤ m`,
