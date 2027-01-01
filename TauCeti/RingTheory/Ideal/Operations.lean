@@ -643,6 +643,18 @@ namespace Submodule
 variable {R S M N : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [AddCommMonoid N]
   [Module R M] [Module S N] {φ : R →+* S} {I : Ideal R} {J : Ideal S}
 
+/-- Semilinear images over a surjective scalar map commute with ideal multiplication. -/
+theorem map_ideal_smulₛₗ [RingHomSurjective φ] (f : M →ₛₗ[φ] N) (I : Ideal R)
+    (P : Submodule R M) : (I • P).map f = I.map φ • P.map f := by
+  refine le_antisymm (map_le_iff_le_comap.mpr (smul_le.mpr fun a ha x hx => ?_))
+    (smul_le.mpr fun b hb y hy => ?_)
+  · rw [mem_comap, map_smulₛₗ]
+    exact smul_mem_smul (Ideal.mem_map_of_mem φ ha) (mem_map_of_mem hx)
+  · obtain ⟨a, ha, rfl⟩ := (Ideal.mem_map_iff_of_surjective φ
+      RingHomSurjective.is_surjective).mp hb
+    obtain ⟨x, hx, rfl⟩ := hy
+    exact ⟨_, smul_mem_smul ha hx, map_smulₛₗ f a x⟩
+
 /-- If `φ` maps the ideal `I` into the ideal `J`, then a `φ`-semilinear map `f : M → N` maps `I M`
 into `J N`. For linear maps and `I = J` this is `Submodule.smul_top_le_comap_smul_top`. -/
 theorem smul_top_le_comap_smul_topₛₗ (h : I.map φ ≤ J) (f : M →ₛₗ[φ] N) :

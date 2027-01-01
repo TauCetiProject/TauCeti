@@ -110,10 +110,5 @@ theorem LinearEquiv.map_maximalIdeal_smul_top {R S M N : Type*}
     (maximalIdeal R • ⊤ : Submodule R M).map e.toLinearMap =
       (maximalIdeal S • ⊤ : Submodule S N) := by
   have : IsLocalHom σ := isLocalHom_of_leftInverse σ' fun _ => RingHomInvPair.comp_apply_eq
-  have : IsLocalHom σ' := isLocalHom_of_leftInverse σ fun _ => RingHomInvPair.comp_apply_eq₂
-  refine le_antisymm (Submodule.map_le_iff_le_comap.mpr
-    (Submodule.smul_top_le_comap_smul_topₛₗ
-      (map_maximalIdeal_le σ) _)) ?_
-  rw [Submodule.map_equiv_eq_comap_symm]
-  exact Submodule.smul_top_le_comap_smul_topₛₗ
-    (map_maximalIdeal_le σ') _
+  rw [Submodule.map_ideal_smulₛₗ, Submodule.map_top, LinearEquiv.range,
+    ← maximalIdeal_comap σ, Ideal.map_comap_of_surjective σ RingHomSurjective.is_surjective]
