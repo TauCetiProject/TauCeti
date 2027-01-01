@@ -13,6 +13,7 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 import TauCeti.LinearAlgebra.Complex.Module
+import TauCeti.LinearAlgebra.LinearMap.Coprod
 import TauCeti.LinearAlgebra.TotallyReal.Frame
 import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
@@ -47,6 +48,8 @@ close to `i`.
   (`ContinuousLinearEquiv.symm_apply_one_ne_zero`).
 * `TauCeti.exists_euclideanSpace_bijective_coprod`: complex frames of a complement of a complex
   line `D (ℂ)`, for `D : ℂ → E` real-linear with `D 1 + A (D i) = 0`.
+* `TauCeti.exists_continuousLinearEquiv_prod_apply_zero_mk`: in real dimension `4`, complex
+  coordinates `P : ℂ × ℂ → E`, with `A P = P i`, whose second factor is such a line `D`.
 * `TauCeti.IsMaximalTotallyReal.exists_continuousLinearEquiv_pi_comp_eq_comp_I_smul_and_mem_iff`:
   for a maximal totally real subspace `L` of `A`, a frame `Φ : ℂⁿ → E` with `A Φ = Φ i` carrying
   the real vectors `ℝⁿ` onto `L`.
@@ -216,6 +219,38 @@ theorem exists_euclideanSpace_bijective_coprod {A : V →L[ℝ] V}
     simp [φ, hDα, Submodule.coe_prodEquivOfIsCompl']
   rw [hcoprod]
   exact Ψ.bijective.comp φ.bijective
+
+/-- **Complex coordinates extending a complex line.** On a real vector space `E` of dimension `4`
+with a complex structure `A`, a nonzero real-linear map `D : ℂ → E` satisfying the Cauchy–Riemann
+equation `D 1 + A (D i) = 0` is the restriction to the second factor of a real-linear isomorphism
+`P : ℂ × ℂ → E` which intertwines `i` with `A`. -/
+theorem exists_continuousLinearEquiv_prod_apply_zero_mk {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (hE : Module.finrank ℝ E = 4) {A : E →L[ℝ] E} (hA : ∀ v, A (A v) = -v)
+    {D : ℂ →L[ℝ] E} (h : D 1 + A (D I) = 0) (hD : D ≠ 0) :
+    ∃ P : (ℂ × ℂ) ≃L[ℝ] E, (∀ p, A (P p) = P (I • p)) ∧ ∀ b, P (0, b) = D b := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
+  obtain ⟨n, Φ, hΦ⟩ := A.exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul
+    (ContinuousLinearMap.ext hA)
+  set F := EuclideanSpace ℂ (Fin n)
+  have hΦI (x : F) : Φ (I • x) = A (Φ x) := by simpa using congr($hΦ x).symm
+  -- In the frame `Φ` the map `D` is complex linear.
+  set L : ℂ →ₗ[ℂ] F := LinearMap.toSpanSingleton ℂ F (Φ.symm (D 1))
+  have hLb (b : ℂ) : L b = b • Φ.symm (D 1) := LinearMap.toSpanSingleton_apply ..
+  have hL (b : ℂ) : Φ (L b) = D b := by rw [hLb, Φ.apply_smul_symm_apply_one hΦI h]
+  have hLinj : Function.Injective L := fun b b' hb ↦ by
+    rw [hLb, hLb] at hb
+    exact smul_left_injective ℂ (Φ.symm_apply_one_ne_zero hΦI h hD) hb
+  have hF : Module.finrank ℂ F = 2 := by
+    have h4 : Module.finrank ℝ F = 4 := Φ.toLinearEquiv.finrank_eq.trans hE
+    rw [finrank_real_of_complex] at h4
+    omega
+  obtain ⟨ι, hι⟩ := L.exists_bijective_coprod_of_injective (N := ℂ) hLinj (by simp [hF])
+  let e := ((LinearEquiv.ofBijective _ hι).restrictScalars ℝ).toContinuousLinearEquiv
+  have he (p : ℂ × ℂ) : e p = ι p.1 + L p.2 := rfl
+  refine ⟨e.trans Φ, fun p ↦ ?_, fun b ↦ ?_⟩
+  · rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply, ← hΦI, he, he,
+      Prod.smul_fst, Prod.smul_snd, ι.map_smul, L.map_smul, smul_add]
+  · rw [ContinuousLinearEquiv.trans_apply, he, map_zero, zero_add, hL]
 
 namespace IsMaximalTotallyReal
 

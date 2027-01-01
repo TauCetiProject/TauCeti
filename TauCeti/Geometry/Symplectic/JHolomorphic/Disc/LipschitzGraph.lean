@@ -6,23 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Lipschitz
-public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.CentredFamily
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.CenteredFamily
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.LipschitzGraph
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
-import TauCeti.LinearAlgebra.Complex.Module
-import TauCeti.LinearAlgebra.LinearMap.Coprod
 
 /-!
 # Sets met once by pseudoholomorphic discs are Lipschitz graphs
 
 Let `J` be an almost complex structure on a four-dimensional real vector space `E`, such as a chart
 of an almost complex four-manifold, and let `V` be a family of `J`-holomorphic discs with prescribed
-centres and varying directions (`TauCeti.IsCentredDiscFamily`). Let `Z ⊆ E`, and let `q = (x, ξ)` be
-a parameter of the family with `x ∈ Z`. This file shows that `Z` is near `x` the graph of a
+centres and varying directions (`TauCeti.IsCenteredDiscFamily`). Let `Z ⊆ E`, and let `q = (x, ξ)`
+be a parameter of the family with `x ∈ Z`. This file shows that `Z` is near `x` the graph of a
 Lipschitz function of one complex variable, as soon as
 
 * every disc of the family near `V q` with centre in `Z` meets `Z`, within a fixed radius, only at
@@ -38,7 +35,7 @@ are the slices `z ↦ e (w, z)` of a local `C¹` chart `e` of `E` at `x`.
 **The graph.** By the second property every slice near `V q` meets `Z`. Let `e (w, z)` and
 `e (w', z')` be two points of `Z`. If `w' - w` were much smaller than `z' - z`, the vector between
 them would lie in a thin cone about the tangent plane of `V q`. The directions of the discs centred
-at `e (w, z)` cover such a cone (`TauCeti.IsCentredDiscFamily.exists_apply_eq`), so a disc of the
+at `e (w, z)` cover such a cone (`TauCeti.IsCenteredDiscFamily.exists_apply_eq`), so a disc of the
 family would join the two points, against the first property. Hence `‖z' - z‖ ≤ C ‖w' - w‖`: each
 slice meets `Z` exactly once, in a point `z = g w` which is a Lipschitz function of `w`.
 
@@ -48,7 +45,7 @@ A Lipschitz graph in the chart `e` is also one in the affine chart tangent to it
 
 ## Main results
 
-* `TauCeti.IsCentredDiscFamily.exists_lipschitzOnWith_eventually_mem_iff`: near `x`, the set `Z` is
+* `TauCeti.IsCenteredDiscFamily.exists_lipschitzOnWith_eventually_mem_iff`: near `x`, the set `Z` is
   the graph of a Lipschitz function in affine coordinates which are complex for `J(x)`.
 
 ## References
@@ -67,49 +64,9 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {J : E → E →L[ℝ] E}
   {V : E × E → ℂ → E} {O : Set (E × E)} {ε : ℝ}
 
-/-- A nonzero real-linear map `D : ℂ → E` which intertwines `i` with a complex structure `A` of a
-real four-dimensional space extends to a complex coordinate system `ℂ × ℂ → E`. -/
-private theorem exists_continuousLinearEquiv_prod_apply_zero_mk (hE : finrank ℝ E = 4)
-    {A : E →L[ℝ] E} (hA : ∀ v, A (A v) = -v) {D : ℂ →L[ℝ] E} (h : D 1 + A (D I) = 0)
-    (hD : D ≠ 0) : ∃ P : (ℂ × ℂ) ≃L[ℝ] E, (∀ p, A (P p) = P (I • p)) ∧ ∀ b, P (0, b) = D b := by
-  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
-  obtain ⟨n, Φ, hΦ⟩ := A.exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul
-    (ContinuousLinearMap.ext hA)
-  set F := EuclideanSpace ℂ (Fin n)
-  have hΦI (x : F) : Φ (I • x) = A (Φ x) := by simpa using congr($hΦ x).symm
-  have hI := (LinearMap.forall_apply_I_mul_eq_iff (D : ℂ →ₗ[ℝ] E) (A := (A : E →ₗ[ℝ] E)) hA).2 h
-  have hDI : D I = A (D 1) := by simpa using hI 1
-  -- In the frame `Φ` the map `D` is complex linear.
-  set L : ℂ →ₗ[ℂ] F := LinearMap.toSpanSingleton ℂ F (Φ.symm (D 1))
-  have hLb (b : ℂ) : L b = b • Φ.symm (D 1) := LinearMap.toSpanSingleton_apply ..
-  have hL (b : ℂ) : Φ (L b) = D b := by
-    have h₁ : L b = b.re • Φ.symm (D 1) + b.im • (I • Φ.symm (D 1)) := by
-      rw [hLb]
-      conv_lhs => rw [← re_add_im b, add_smul, mul_smul, coe_smul, coe_smul]
-    have h₂ : b = b.re • (1 : ℂ) + b.im • I := by simp
-    conv_rhs => rw [h₂, D.map_add, D.map_smul, D.map_smul, hDI]
-    rw [h₁, Φ.map_add, Φ.map_smul, Φ.map_smul, hΦI, Φ.apply_symm_apply]
-  have hLinj : Injective L := by
-    have h0 : Φ.symm (D 1) ≠ 0 := fun h0 ↦ hD <| ContinuousLinearMap.ext fun b ↦ by
-      rw [← hL, hLb, h0, smul_zero, map_zero, zero_apply]
-    intro b b' hb
-    rw [hLb, hLb] at hb
-    exact smul_left_injective ℂ h0 hb
-  have hF : finrank ℂ F = 2 := by
-    have h4 : finrank ℝ F = 4 := Φ.toLinearEquiv.finrank_eq.trans hE
-    rw [finrank_real_of_complex] at h4
-    omega
-  obtain ⟨ι, hι⟩ := L.exists_bijective_coprod_of_injective (N := ℂ) hLinj (by simp [hF])
-  let e := ((LinearEquiv.ofBijective _ hι).restrictScalars ℝ).toContinuousLinearEquiv
-  have he (p : ℂ × ℂ) : e p = ι p.1 + L p.2 := rfl
-  refine ⟨e.trans Φ, fun p ↦ ?_, fun b ↦ ?_⟩
-  · rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply, ← hΦI, he, he,
-      Prod.smul_fst, Prod.smul_snd, ι.map_smul, L.map_smul, smul_add]
-  · rw [ContinuousLinearEquiv.trans_apply, he, map_zero, zero_add, hL]
-
 /-- The discs with direction `q.2` and centres on the plane `q.1 + ι w` form a map of `(w, z)`,
 strictly differentiable at the origin. -/
-private theorem IsCentredDiscFamily.hasStrictFDerivAt_slice (h : IsCentredDiscFamily J V O ε)
+private theorem IsCenteredDiscFamily.hasStrictFDerivAt_slice (h : IsCenteredDiscFamily J V O ε)
     {q : E × E} (hq : q ∈ O) (ι : ℂ →L[ℝ] E) :
     HasStrictFDerivAt (fun p : ℂ × ℂ ↦ V (q.1 + ι p.1, q.2) p.2)
       (ι.coprod (fderiv ℝ (V q) 0)) (0, 0) := by
@@ -157,8 +114,8 @@ private theorem norm_sub_apply_le_of_norm_lt {ι D : ℂ →L[ℝ] E} {c : ℝ} 
 
 /-- Two points of `Z` in the foliated chart are separated in the base at least proportionally to
 their distance in the leaves. -/
-private theorem IsCentredDiscFamily.exists_pos_eventually_mul_norm_sub_le
-    (h : IsCentredDiscFamily J V O ε) {q : E × E} (hq : q ∈ O) {Z : Set E} {R : ℝ} (hR : 0 < R)
+private theorem IsCenteredDiscFamily.exists_pos_eventually_mul_norm_sub_le
+    (h : IsCenteredDiscFamily J V O ε) {q : E × E} (hq : q ∈ O) {Z : Set E} {R : ℝ} (hR : 0 < R)
     (hiso : ∀ᶠ q' in 𝓝 q, V q' 0 ∈ Z → ∀ z ∈ ball (0 : ℂ) R, V q' z ∈ Z → z = 0)
     {ι : ℂ →L[ℝ] E} {e : ℂ × ℂ → E} (he0 : e (0, 0) = q.1)
     (he : HasStrictFDerivAt e (ι.coprod (fderiv ℝ (V q) 0)) (0, 0)) :
@@ -194,6 +151,7 @@ private theorem IsCentredDiscFamily.exists_pos_eventually_mul_norm_sub_le
     rw [h0, norm_zero, mul_zero] at hlt
     exact hlt.not_ge (norm_nonneg _)
   -- The vector between the two points lies in the cone about the tangent plane of the disc.
+  rw [Prod.mk_sub_mk] at hD'
   have hX := norm_sub_apply_le_of_norm_lt hD' hlt
   obtain ⟨ξ, hξ, hξV⟩ := hcov' hne _ hX
   have hmem : (e (w, z), ξ) ∈ ball q r := by
@@ -203,15 +161,15 @@ private theorem IsCentredDiscFamily.exists_pos_eventually_mul_norm_sub_le
   · rwa [h.apply_zero _ (hball hmem).1]
   · rwa [hξV, add_sub_cancel]
 
-/-- **A set met once by the discs near `q` is a Lipschitz graph.** Let `V` be a centred disc family
+/-- **A set met once by the discs near `q` is a Lipschitz graph.** Let `V` be a centered disc family
 for `J` in a four-dimensional space `E`, let `q = (x, ξ)` be one of its parameters, and suppose that
 `J(x)² = -1`. Let `Z ⊆ E` contain `x`. Suppose that for some `R > 0` the discs `V q'` with `q'` near
 `q` and centre in `Z` meet `Z` nowhere else on the disc of radius `R`, and that for every `ρ > 0`
 the discs `V q'` with `q'` near `q` meet `Z` on the disc of radius `ρ`. Then `Z` is near `x` the
 graph `{b = F a}` of a Lipschitz function `F`, with `F 0 = 0`, in affine coordinates
 `(a, b) ↦ x + P (a, b)` which are complex for `J(x)`. -/
-theorem IsCentredDiscFamily.exists_lipschitzOnWith_eventually_mem_iff
-    (hE : finrank ℝ E = 4) (h : IsCentredDiscFamily J V O ε) {q : E × E} (hq : q ∈ O)
+theorem IsCenteredDiscFamily.exists_lipschitzOnWith_eventually_mem_iff
+    (hE : finrank ℝ E = 4) (h : IsCenteredDiscFamily J V O ε) {q : E × E} (hq : q ∈ O)
     (hJJ : ∀ v, J q.1 (J q.1 v) = -v) {Z : Set E} (hqZ : q.1 ∈ Z) {R : ℝ} (hR : 0 < R)
     (hiso : ∀ᶠ q' in 𝓝 q, V q' 0 ∈ Z → ∀ z ∈ ball (0 : ℂ) R, V q' z ∈ Z → z = 0)
     (hmeet : ∀ ρ > 0, ∀ᶠ q' in 𝓝 q, ∃ z ∈ ball (0 : ℂ) ρ, V q' z ∈ Z) :

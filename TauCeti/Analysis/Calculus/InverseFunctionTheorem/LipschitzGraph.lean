@@ -66,7 +66,8 @@ private theorem exists_pos_forall_norm_graph_sub_le {ψ : A × B → A × B}
   rw [← ball_prod_same] at hball
   refine ⟨r, hr, fun a ha ↦ (hball (show (a, a) ∈ _ from ⟨ha, ha⟩)).2.1, fun a ha a' ha' ↦ ?_⟩
   obtain ⟨h, has, has'⟩ := hball (show (a, a') ∈ _ from ⟨ha, ha'⟩)
-  refine (show _ ≤ _ from h).trans ?_
+  simp only [mem_ofPred_eq, ContinuousLinearMap.id_apply, Prod.mk_sub_mk] at h
+  refine h.trans ?_
   have hle : ‖((a, g a) : A × B) - (a', g a')‖ ≤ (K + 1) * ‖a - a'‖ := by
     rw [Prod.mk_sub_mk, Prod.norm_mk]
     refine max_le ?_ ((hg.norm_sub_le has has').trans ?_) <;>
@@ -74,29 +75,6 @@ private theorem exists_pos_forall_norm_graph_sub_le {ψ : A × B → A × B}
   calc (2 * (K + 1) : ℝ)⁻¹ * ‖((a, g a) : A × B) - (a', g a')‖
       ≤ (2 * (K + 1) : ℝ)⁻¹ * ((K + 1) * ‖a - a'‖) := by gcongr
     _ = 2⁻¹ * ‖a - a'‖ := by field_simp
-
-variable (𝕜) in
-include 𝕜 in
-/-- A map `h` on a ball about `0` which is a perturbation of the identity by a `1/2`-Lipschitz map
-is invertible there, with `2`-Lipschitz inverse. -/
-private theorem exists_openPartialHomeomorph_of_forall_norm_sub_le [CompleteSpace A] {h : A → A}
-    {r : ℝ} (hr : 0 < r) (h0 : h 0 = 0) (hest : ∀ a ∈ ball (0 : A) r, ∀ a' ∈ ball (0 : A) r,
-      ‖h a - h a' - (a - a')‖ ≤ 2⁻¹ * ‖a - a'‖) :
-    ∃ H : OpenPartialHomeomorph A A, ⇑H = h ∧ H.source = ball 0 r ∧ H.target ∈ 𝓝 0 ∧
-      H.symm 0 = 0 ∧ ∀ x ∈ H.target, ∀ y ∈ H.target, ‖H.symm x - H.symm y‖ ≤ 2 * ‖x - y‖ := by
-  have happ : ApproximatesLinearOn h (ContinuousLinearEquiv.refl 𝕜 A : A →L[𝕜] A)
-      (ball 0 r) 2⁻¹ := fun a ha a' ha' ↦ by simpa using hest a ha a' ha'
-  let H := happ.toOpenPartialHomeomorph _ _
-    (TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm (by rw [← NNReal.coe_lt_coe]; norm_num))
-    isOpen_ball
-  have hH (a : A) : H a = h a := rfl
-  have h0s : (0 : A) ∈ H.source := mem_ball_self hr
-  have hH0 : H 0 = 0 := h0
-  refine ⟨H, rfl, rfl, H.open_target.mem_nhds (hH0 ▸ H.map_source h0s),
-    (congrArg H.symm hH0.symm).trans (H.left_inv h0s), fun x hx y hy ↦ ?_⟩
-  have h₁ := hest _ (H.map_target hx) _ (H.map_target hy)
-  rw [← hH, ← hH, H.right_inv hx, H.right_inv hy] at h₁
-  linarith [norm_le_norm_add_norm_sub (x - y) (H.symm x - H.symm y)]
 
 variable [CompleteSpace A] [CompleteSpace B]
 
@@ -111,9 +89,15 @@ private theorem exists_lipschitzOnWith_eventually_eq_iff {ψ : A × B → A × B
   set γ : A → A × B := fun a ↦ ψ (a, g a)
   have hγ0 : γ 0 = 0 := by rw [← hψ0, ← Prod.mk_zero_zero, ← hg0]
   -- The first component of `γ` is a perturbation of the identity.
-  obtain ⟨H, hH, hHs, hHt, hH0, hlip⟩ := exists_openPartialHomeomorph_of_forall_norm_sub_le 𝕜
-    (h := fun a ↦ (γ a).1) hr (by rw [hγ0, Prod.fst_zero])
-    fun a ha a' ha' ↦ (norm_fst_le _).trans (hest a ha a' ha')
+  have happ : ApproximatesLinearOn (fun a ↦ (γ a).1) (ContinuousLinearMap.id 𝕜 A) (ball 0 r) 2⁻¹ :=
+    fun a ha a' ha' ↦ by
+      simpa [ContinuousLinearMap.id_apply] using (norm_fst_le _).trans (hest a ha a' ha')
+  obtain ⟨H, hH, hHs, hlip⟩ :=
+    happ.exists_openPartialHomeomorph_norm_symm_sub_le (by norm_num) isOpen_ball
+  have h0s : (0 : A) ∈ H.source := hHs ▸ mem_ball_self hr
+  have hH0' : H 0 = 0 := by simp only [hH, hγ0, Prod.fst_zero]
+  have hHt : H.target ∈ 𝓝 0 := H.open_target.mem_nhds (hH0' ▸ H.map_source h0s)
+  have hH0 : H.symm 0 = 0 := by conv_lhs => rw [← hH0', H.left_inv h0s]
   have hsm (x) (hx : x ∈ H.target) : H.symm x ∈ ball (0 : A) r := hHs ▸ H.map_target hx
   have hψc : Tendsto ψ (𝓝 0) (𝓝 0) := by
     simpa only [ContinuousAt, hψ0] using hψ.hasFDerivAt.continuousAt
@@ -124,7 +108,7 @@ private theorem exists_lipschitzOnWith_eventually_eq_iff {ψ : A × B → A × B
     LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_, by
       beta_reduce
       rw [hH0, hγ0, Prod.snd_zero], ?_⟩
-  · have h₁ := hlip x hx y hy
+  · have h₁ : ‖H.symm x - H.symm y‖ ≤ 2 * ‖x - y‖ := (hlip x hx y hy).trans_eq (by norm_num)
     have h₂ := (norm_snd_le _).trans (hest _ (hsm x hx) _ (hsm y hy))
     have h₃ := hg.norm_sub_le (hrs (hsm x hx)) (hrs (hsm y hy))
     have h₄ := norm_le_norm_add_norm_sub' ((γ (H.symm x)).2 - (γ (H.symm y)).2)

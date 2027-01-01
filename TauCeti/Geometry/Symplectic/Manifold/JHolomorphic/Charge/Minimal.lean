@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.PositiveCohomologyAssignment
-import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
+import TauCeti.Analysis.Normed.Group.SphereAvoidance
 import TauCeti.Analysis.Complex.UnitDisc.Basic
 import TauCeti.Analysis.Complex.UnitDisc.Subdisc
+import TauCeti.Geometry.Symplectic.Manifold.DiscFamilyCharge
 
 /-!
 # Discs of minimal charge
@@ -33,8 +34,6 @@ near its centre.
 
 ## Main results
 
-* `TauCeti.PositiveCohomologyAssignment.charge_comp_subdisc_lt_charge`: the charge of a concentric
-  subdisc which misses a point of the support is smaller.
 * `TauCeti.PositiveCohomologyAssignment.exists_forall_eq_zero_and_eventually_exists_mem`: a disc
   centred on `Z`, near which every disc of the family meets `Z`, and only at its centre if this lies
   on `Z`.
@@ -59,22 +58,6 @@ namespace PositiveCohomologyAssignment
 variable {E H Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace Y] [ChartedSpace H Y] [IsManifold I ∞ Y]
   {J : SmoothAlmostComplexStructure I Y} {Z : Set Y} (A : PositiveCohomologyAssignment J Z)
-
-/-- **The charge drops when points of the support are left out.** If a `J`-holomorphic disc meets
-`Z` in a finite set, with a point outside the concentric subdisc of radius `r`, then the charge of
-this subdisc is smaller than that of the disc. -/
-theorem charge_comp_subdisc_lt_charge {σ : C(𝔻, Y)} (hσ : (σ ⁻¹' Z).Finite) (u : ℂ → Y)
-    (hu : ∀ z : 𝔻, u z = σ z)
-    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
-      (ball 0 1)) {c : ℂ} {r : ℝ} (hc : ‖c‖ + r ≤ 1) (hr : 0 < r)
-    (h' : IsCompact ((σ.comp (subdisc c r hc hr)) ⁻¹' Z)) {z : 𝔻} (hz : σ z ∈ Z)
-    (hzr : (z : ℂ) ∉ ball c r) : A.charge _ h' < A.charge σ hσ.isCompact := by
-  classical
-  have hs (z : 𝔻) : σ z ∈ Z ↔ z ∈ hσ.toFinset := by simp
-  rw [A.charge_comp_subdisc_eq_sum_localCharge _ hs hc hr h', A.charge_eq_sum_localCharge _ _ hs]
-  refine Finset.sum_lt_sum_of_subset (Finset.filter_subset _ _) ((hs z).1 hz)
-    (fun h ↦ hzr (Finset.mem_filter.1 h).2) (A.localCharge_pos_of_finite _ hs u hu hhol hz)
-    fun w hw _ ↦ (A.localCharge_pos_of_finite _ hs u hu hhol ((hs w).2 hw)).le
 
 /-- The disc `z ↦ f (R z)`, for `f` continuous on the closed disc of radius `R`. -/
 private def scaledDisc (f : ℂ → Y) {R : ℝ} (hR : 0 < R) (hf : ContinuousOn f (closedBall 0 R)) :
@@ -130,31 +113,21 @@ private theorem eventually_hasCharge (hZ : IsClosed Z) (hO : IsOpen O)
     (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε)) {q₁ : P} (hq₁ : q₁ ∈ O) {R ρ : ℝ} (hR : 0 < R)
     (hRε : R < ε) (hρ : ρ < R) (h : ∀ z ∈ closedBall (0 : ℂ) R, D q₁ z ∈ Z → ‖z‖ < ρ) {k : ℤ}
     (hk : A.HasCharge (D q₁) R k) : ∀ᶠ q in 𝓝 q₁, A.HasCharge (D q) R k := by
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (inter_mem (hO.mem_nhds hq₁)
-    (eventually_forall_norm_lt hZ hO hD hq₁ hRε h))
-  filter_upwards [ball_mem_nhds q₁ hr] with q hq
-  have hseg (t : unitInterval) : AffineMap.lineMap q₁ q (t : ℝ) ∈ ball q₁ r :=
-    (convex_ball q₁ r).lineMap_mem (mem_ball_self hr) hq t.property
-  have hDc (q) (hq : q ∈ ball q₁ r) : ContinuousOn (D q) (closedBall 0 R) :=
-    hD.comp (f := fun z ↦ (q, z)) (by fun_prop) fun z hz ↦
-      ⟨(hball hq).1, closedBall_subset_ball hRε hz⟩
+  have := hO.locallyPathConnectedSpace
+  let u : C(O × 𝔻, Y) := ⟨fun p ↦ D p.1 (R * p.2), hD.comp_continuous
+    (f := fun p : O × 𝔻 ↦ ((p.1 : P), (R : ℂ) * p.2)) (by fun_prop) fun p ↦
+      ⟨p.1.property, closedBall_subset_ball hRε (mul_coe_mem_closedBall hR p.2)⟩⟩
+  have hKZ : ∀ᶠ q : O in 𝓝 ⟨q₁, hq₁⟩, ∀ z, u (q, z) ∈ Z → z ∈ {z : 𝔻 | ‖(z : ℂ)‖ ≤ ρ / R} := by
+    filter_upwards [(continuous_subtypeVal.tendsto _).eventually
+      (eventually_forall_norm_lt hZ hO hD hq₁ hRε h)] with q hq z hz
+    rw [le_div_iff₀' hR, ← norm_mul_coe hR]
+    exact (hq _ (mul_coe_mem_closedBall hR z) hz).le
   obtain ⟨σ, hσ, hσD, rfl⟩ := hk
-  let F : σ.Homotopy (scaledDisc (D q) hR (hDc q hq)) :=
-    { toFun := fun p ↦ D (AffineMap.lineMap q₁ q (p.1 : ℝ)) (R * p.2)
-      continuous_toFun := hD.comp_continuous
-        (f := fun p : unitInterval × 𝔻 ↦ (AffineMap.lineMap q₁ q (p.1 : ℝ), (R : ℂ) * p.2))
-        (by
-          simp only [AffineMap.lineMap_apply_module']
-          fun_prop) fun p ↦
-        ⟨(hball (hseg p.1)).1, closedBall_subset_ball hRε (mul_coe_mem_closedBall hR p.2)⟩
-      map_zero_left := fun z ↦ by simp [hσD]
-      map_one_left := fun z ↦ by simp [scaledDisc] }
-  have hc := isCompact_preimage_scaledDisc hZ hR (hDc q hq) hρ (hball hq).2
-  refine ⟨_, hc, fun z ↦ rfl, (A.charge_eq_of_homotopy F ?_ hσ hc).symm⟩
-  refine (isCompact_univ.prod (isCompact_setOf_norm_le ((div_lt_one hR).2 hρ))).of_isClosed_subset
-    (hZ.preimage F.continuous) fun p hp ↦ ⟨trivial, ?_⟩
-  rw [mem_ofPred_eq, le_div_iff₀' hR, ← norm_mul_coe hR]
-  exact ((hball (hseg p.1)).2 _ (mul_coe_mem_closedBall hR p.2) hp).le
+  obtain rfl : σ = u.curry ⟨q₁, hq₁⟩ := ContinuousMap.ext hσD
+  rw [← map_nhds_subtypeVal_eq_nhds hq₁ (hO.mem_nhds hq₁), eventually_map]
+  filter_upwards [A.eventually_charge_eq u hZ (isCompact_setOf_norm_le ((div_lt_one hR).2 hρ))
+    hKZ hσ] with q ⟨hq, hqk⟩
+  exact ⟨_, hq, fun z ↦ rfl, hqk⟩
 
 /-- **A second point of the support lowers the charge on a smaller disc.** If a `J`-holomorphic disc
 of radius `R` meets `Z` in a finite set containing its centre and a further point, then on some
@@ -216,16 +189,6 @@ private theorem exists_hasCharge (hZ : IsClosed Z) {f : ℂ → Y} {R ρ : ℝ} 
     (h : ∀ z ∈ closedBall (0 : ℂ) R, f z ∈ Z → ‖z‖ < ρ) : ∃ k, A.HasCharge f R k :=
   ⟨_, _, isCompact_preimage_scaledDisc hZ hR hf hρ h, fun _ ↦ rfl, rfl⟩
 
-omit [ChartedSpace H Y] in
-/-- A disc which misses `Z` on its boundary circle misses it near this circle. -/
-private theorem exists_lt_forall_norm_lt (hZ : IsClosed Z) {f : ℂ → Y} {R : ℝ} (hR : 0 < R)
-    (hf : ContinuousOn f (closedBall 0 R)) (h : ∀ z : ℂ, ‖z‖ = R → f z ∉ Z) :
-    ∃ ρ < R, ∀ z ∈ closedBall (0 : ℂ) R, f z ∈ Z → ‖z‖ < ρ := by
-  obtain ⟨ρ, hρ, hsub⟩ := exists_pos_lt_subset_ball hR
-    (hf.preimage_isClosed_of_isClosed isClosed_closedBall hZ) fun z hz ↦ mem_ball_zero_iff.2
-      ((mem_closedBall_zero_iff.1 hz.1).lt_of_ne fun h' ↦ h z h' hz.2)
-  exact ⟨ρ, hρ.2, fun z hz hzZ ↦ mem_ball_zero_iff.1 (hsub ⟨hz, hzZ⟩)⟩
-
 include A
 
 /-- **Discs of minimal charge.** Let `D q`, for parameters `q` in an open set `O` of a normed space,
@@ -233,10 +196,12 @@ be a jointly continuous family of `J`-holomorphic discs of radius `ε`, whose co
 meet the closed set `Z` in a finite set whenever they meet it in a compact set. Suppose that `D q₀`
 maps its centre into `Z`, and misses `Z` on the circle of some radius `R₀ < ε`. If `Z` carries a
 positive cohomology assignment, there are a parameter `q₁ ∈ O` with `D q₁ 0 ∈ Z` and a radius
-`R > 0` such that for `q` near `q₁`
+`R > 0` such that
 
-* if `D q` maps its centre into `Z`, then it meets `Z` nowhere else on the disc of radius `R`;
-* `D q` meets `Z`, at parameters as close to the centre as desired. -/
+* for `q` near `q₁`, if `D q` maps its centre into `Z`, then it meets `Z` nowhere else on the disc
+  of radius `R`;
+* for every `ρ > 0`, the discs `D q` with `q` near `q₁` (depending on `ρ`) meet `Z` at a point of
+  the disc of radius `ρ`. -/
 theorem exists_forall_eq_zero_and_eventually_exists_mem (hZ : IsClosed Z) (hO : IsOpen O)
     (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε))
     (hhol : ∀ q ∈ O, IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
@@ -257,7 +222,7 @@ theorem exists_forall_eq_zero_and_eventually_exists_mem (hZ : IsClosed Z) (hO : 
   let p : ℕ → Prop := fun k ↦ ∃ q ∈ O, D q 0 ∈ Z ∧ ∃ R > 0, R < ε ∧
     (∃ ρ < R, ∀ z ∈ closedBall (0 : ℂ) R, D q z ∈ Z → ‖z‖ < ρ) ∧ A.HasCharge (D q) R k
   have hp : ∃ k, p k := by
-    obtain ⟨ρ, hρ, hρZ⟩ := exists_lt_forall_norm_lt hZ hR₀ (hDc hq₀ hR₀ε) hR₀Z
+    obtain ⟨ρ, hρ, hρZ⟩ := (hDc hq₀ hR₀ε).exists_lt_forall_norm_lt hZ hR₀Z
     obtain ⟨k, hk⟩ := A.exists_hasCharge hZ hR₀ (hDc hq₀ hR₀ε) hρ hρZ
     refine ⟨k.toNat, q₀, hq₀, h₀, R₀, hR₀, hR₀ε, ⟨ρ, hρ, hρZ⟩, ?_⟩
     rwa [Int.toNat_of_nonneg (hk.pos hR₀ (hhol' hq₀ hR₀ε) h₀).le]
