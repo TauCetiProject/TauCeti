@@ -18,8 +18,6 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Product
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Surjectivity
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
-import TauCeti.Algebra.Lie.Basic
-import TauCeti.Algebra.Lie.Solvable.Basic
 
 /-!
 # Integrating Lie algebra homomorphisms from a reductive group
@@ -97,28 +95,21 @@ private theorem exists_range_derivationCompLieHom_eq_range
       geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient P I) ∧
       (derivationCompLieHom (B := k) (CommHopfAlgCat.mkQuotient P I).hom).range = γ.range ∧
       ∃ τ', CommHopfAlgCat.mkQuotient P I ≫ τ' = τ := by
-  let e := γ.equivRangeOfInjective hγ
   have := hK.hasCentralRadical_lieAlgebra
-  have : LieAlgebra.HasCentralRadical k γ.range := LieAlgebra.hasCentralRadical_of_equiv e
   have hle : (derivationCompLieHom (B := k) τ.hom).range ≤ γ.range := by
     rw [hτ, ← SetLike.coe_subset_coe, LieHom.coe_range, LieHom.coe_range, LieHom.coe_comp]
     exact Set.range_comp_subset_range _ _
-  refine ⟨Set.algebraicHullHopfIdeal γ.range,
-    Set.geometricallyConnected_quotient_algebraicHullHopfIdeal _, ?_,
-    (HopfIdeal.exists_mkQuotient_comp_eq_iff_range_derivationCompLieHom_le
-      (DiagonalizableGroup.geometricallyConnected_coordinateRing k _) _ τ).mpr
-      (hle.trans (Set.subset_lieSubalgebra_algebraicHullHopfIdeal _))⟩
-  rw [HopfIdeal.derivationCompLieHom_mkQuotient, ← HopfIdeal.lieSubalgebra_eq_range]
-  refine HopfIdeal.lieSubalgebra_algebraicHullHopfIdeal_of_hasCentralRadical hle fun z hz ↦ ?_
   -- The centre of `Lie(Spec K)` is contained in the Lie algebra of `T`.
-  obtain ⟨x, rfl⟩ := e.surjective z
-  have hx := T.center_le_lieSubalgebra_definingIdeal hK (e.apply_mem_center_iff.mp hz)
-  rw [T.lieSubalgebra_definingIdeal, LieHom.mem_range] at hx
-  obtain ⟨t, rfl⟩ := hx
-  have ht := DFunLike.congr_fun hτ t
-  rw [LieHom.comp_apply] at ht
-  exact (LieHom.mem_range _ _).mpr
-    ⟨t, ht.trans (congrArg Subtype.val (LieHom.equivRangeOfInjective_apply ..)).symm⟩
+  have hZ (z) (hz : z ∈ LieAlgebra.center k _) :
+      γ z ∈ (derivationCompLieHom (B := k) τ.hom).range := by
+    have hx := T.center_le_lieSubalgebra_definingIdeal hK hz
+    rw [T.lieSubalgebra_definingIdeal, LieHom.mem_range] at hx
+    obtain ⟨t, rfl⟩ := hx
+    rw [← LieHom.comp_apply, ← hτ]
+    exact LieHom.mem_range_self _ t
+  obtain ⟨I, τ', -, hred, hI, hτ', -⟩ := HopfIdeal.exists_reductive_quotient_lieEquiv hγ hle hZ
+  refine ⟨I, hred.geometricallyConnected, ?_, τ', hτ'⟩
+  rw [HopfIdeal.derivationCompLieHom_mkQuotient, ← HopfIdeal.lieSubalgebra_eq_range, hI]
 
 /-- A homomorphism `γ` of Lie algebras from `Lie(Spec K)` that is a section of the differential of a
 homomorphism onto `Spec K` integrates if its restriction to a split maximal torus does. -/

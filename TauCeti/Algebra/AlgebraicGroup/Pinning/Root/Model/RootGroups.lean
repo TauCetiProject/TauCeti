@@ -42,29 +42,21 @@ variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k
   [ConnectedSpace (PrimeSpectrum H)] {r : ℕ}
   {ι : Type v} {Y : Type w} [AddCommGroup Y] {T : SplitMaximalTorus k H r}
   {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P)
-
-variable {B : HopfIdeal k H} {b : P.Base}
-  (hB : ∀ i, D.rootVector i ∈ B.lieSubalgebra ↔ b.IsPos i)
+  {B : HopfIdeal k H} {b : P.Base} (hB : ∀ i, D.rootVector i ∈ B.lieSubalgebra ↔ b.IsPos i)
 
 /-- **A system of root groups realizes its based root datum.** If the roots `α_i` with
 `X_i ∈ Lie B` are the positive roots of the base `b`, then `T` and `B` realize `(P, b)`, with the
 identity as the identification of the character lattices. -/
-noncomputable def rootModel : T.RootModel B b := by
+noncomputable def rootModel : T.RootModel B b :=
   have := D.hasRootDatum.finite_index
   have := b.isReduced
-  exact {
-    characterEquiv := .refl ℤ _
-    range_root_eq := D.nontrivialAdjointWeights_eq_range_root.symm
-    isSimpleRoot_root_iff := D.isSimpleRoot_root_iff hB
-    weylGroupEquiv :=
-      BialgHom.weylGroupEquiv (M := ULift.{u} (Fin r) →₀ ℤ) D.weylGroup_eq_map_weylGroup
-    weylGroupEquiv_apply :=
-      BialgHom.weylGroupEquiv_smul (M := ULift.{u} (Fin r) →₀ ℤ) D.weylGroup_eq_map_weylGroup }
+  .ofWeylGroupEq D.nontrivialAdjointWeights_eq_range_root (D.isSimpleRoot_root_iff hB)
+    D.weylGroup_eq_map_weylGroup
 
 /-- The realization of `(P, b)` identifies the character lattices by the identity. -/
 @[simp]
 theorem rootModel_characterEquiv : (D.rootModel hB).characterEquiv = .refl ℤ _ :=
-  (rfl)
+  RootModel.ofWeylGroupEq_characterEquiv _ _ _
 
 /-- The Weyl group equivalence of the realization of `(P, b)` is the equivalence given by the root
 groups. -/
@@ -73,6 +65,6 @@ theorem rootModel_weylGroupEquiv :
     (D.rootModel hB).weylGroupEquiv =
       (have := (D.rootModel hB).isReduced
        BialgHom.weylGroupEquiv (M := ULift.{u} (Fin r) →₀ ℤ) D.weylGroup_eq_map_weylGroup) :=
-  (rfl)
+  RootModel.ofWeylGroupEq_weylGroupEquiv _ _ _
 
 end TauCeti.SplitMaximalTorus.RootGroups
