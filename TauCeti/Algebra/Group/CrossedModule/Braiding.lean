@@ -36,7 +36,9 @@ This file builds two basic examples:
 
 The crossed module `G_sc → G` of a general connected reductive group `G`, whose braiding gives
 Borovoi's abelian group law, is covered by neither example: its boundary is not surjective unless
-`G` is semisimple, and `G` is not commutative. Its braiding is not built here.
+`G` is semisimple, and `G` is not commutative. Its braiding is a case of
+`TauCeti.CrossedModule.IsFlippableButterfly.braiding`, in
+`TauCeti/Algebra/Group/CrossedModule/Butterfly.lean`.
 
 A braiding forces `H` to act trivially on the kernel of `∂`
 (`CrossedModule.Braiding.act_eq_self_of_mem_ker`). So the crossed module `ℤ/3 → ℤ/2` with trivial

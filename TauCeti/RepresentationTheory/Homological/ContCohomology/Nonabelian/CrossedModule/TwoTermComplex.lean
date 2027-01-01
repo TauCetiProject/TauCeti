@@ -58,6 +58,9 @@ class of `(p, 1)` is not the base point although the square of `p` is trivial.
 * `TauCeti.CrossedModule.H1.ofH1Hom`: the map `H¹(G, H) → H¹(G, T → H)` as a homomorphism for
   the group structure on `H¹(G, T → H)` defined by the trivial braiding, when `H` is commutative
   and acts trivially on `T`.
+* `TauCeti.CrossedModule.H1.ofH1MulEquiv`: when `T` is trivial and `H` is commutative, this map is
+  an isomorphism for the group structure on `H¹(G, 1 → H)` defined by any symmetric equivariant
+  braiding.
 
 ## Main results
 
@@ -145,6 +148,30 @@ theorem coe_ofH1Hom (hact : M.act = 1) :
     letI := commGroupOfBraiding (G := G) (Braiding.trivial hact)
     ⇑(ofH1Hom (G := G) hact) = ofH1 (M := M) :=
   (rfl)
+
+/-- For a crossed module `1 → H` with trivial source and commutative target, the bijection
+`TauCeti.CrossedModule.H1.ofH1Equiv` between `H¹(G, H)` and `H¹(G, 1 → H)` is an isomorphism for the
+group structure on `H¹(G, 1 → H)` defined by any symmetric equivariant braiding. -/
+noncomputable def ofH1MulEquiv [Subsingleton T] (B : M.Braiding) [B.IsSymmetric]
+    [B.IsEquivariant G] :
+    letI := commGroupOfBraiding (G := G) B
+    NonabelianH1 G H ≃* H1 G M :=
+  letI := commGroupOfBraiding (G := G) B
+  { toEquiv := ofH1Equiv
+    map_mul' c d := by
+      induction c using NonabelianH1.induction_on with | mk f =>
+      induction d using NonabelianH1.induction_on with | mk f' =>
+      simp only [Equiv.toFun_as_coe, ofH1Equiv_apply]
+      rw [← NonabelianH1.mk_mul, ofH1_mk, ofH1_mk, ofH1_mk, ← mk_mul]
+      exact congrArg mk <| OneCocycle.ext (funext fun g ↦ by simp)
+        (funext₂ fun _ _ ↦ Subsingleton.elim _ _) }
+
+@[simp]
+theorem ofH1MulEquiv_apply [Subsingleton T] (B : M.Braiding) [B.IsSymmetric]
+    [B.IsEquivariant G] (c : NonabelianH1 G H) :
+    letI := commGroupOfBraiding (G := G) B
+    (ofH1MulEquiv B c : H1 G M) = ofH1 c :=
+  ofH1Equiv_apply c
 
 end H1
 
