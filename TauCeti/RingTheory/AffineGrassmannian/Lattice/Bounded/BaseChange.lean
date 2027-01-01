@@ -38,10 +38,11 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
 variable {ι : Type*}
 
+omit [Algebra R A] in
 /-- Applying a coefficient map preserves every Laurent pole bound. -/
-theorem map_mem_piLattice {a : ℤ} {v : ι → R⸨X⸩}
+theorem map_mem_piLattice {φ : R →+* A} {a : ℤ} {v : ι → R⸨X⸩}
     (hv : v ∈ piLattice R ι a) :
-    (fun i ↦ HahnSeries.mapRingHom (algebraMap R A) (v i)) ∈ piLattice A ι a :=
+    (fun i ↦ HahnSeries.mapRingHom φ (v i)) ∈ piLattice A ι a :=
   mem_piLattice_iff.mpr fun i ↦ mapRingHom_mem_lattice _ (mem_piLattice_iff.mp hv i)
 
 /-- The scalar extension of a coordinate lattice is the coordinate lattice with the same
@@ -265,6 +266,15 @@ theorem IsBounded.baseChange
   rw [isBounded_iff_isBoundedBy] at hΛ ⊢
   simpa only [RingHom.algebraMap_toAlgebra, map_pow, PowerSeries.map_X] using
     hΛ.baseChange (B' := A⟦X⟧) _
+
+/-- Extension of the coefficient ring carries `X ^ (-N) R⟦X⟧^ι` to `X ^ (-N) A⟦X⟧^ι`. -/
+@[simp]
+theorem baseChange_windowLattice :
+    (windowLattice R ι N).baseChange A⟦X⟧ (Submonoid.powers (PowerSeries.X : R⟦X⟧))
+      (.finitePow ι (.linearMap R⸨X⸩ A⸨X⸩)) = windowLattice A ι N := by
+  rw [← toSubmodule_inj, toSubmodule_baseChange, ← coe_toSubmodule, toSubmodule_windowLattice,
+    toSubmodule_windowLattice]
+  exact span_image_piLattice _
 
 /-- The bounded-lattice correspondence is natural under arbitrary base change of coefficients:
 its submodule becomes the coefficient-ring span of its image in the new finite window. -/

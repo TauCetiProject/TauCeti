@@ -59,17 +59,51 @@ theorem AffineMap.euclideanHausdorffMeasure_restrict_image (f : P →ᵃ[ℝ] Q)
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
 
-/-- Change of variables for intrinsic volume on a subset of an affine subspace. -/
-theorem AffineEquiv.setIntegral_euclideanHausdorffMeasure_image (e : P ≃ᵃ[ℝ] Q)
-    {T : AffineSubspace ℝ P} {s : Set P} (hs : s ⊆ T) (u : Q → G) :
-    (∫ y in e '' s, u y ∂μHE[finrank ℝ T.direction]) =
-      (e.linear.toLinearMap.domRestrict T.direction).normDet •
-        ∫ x in s, u (e x) ∂μHE[finrank ℝ T.direction] := by
-  have he : MeasurableEmbedding e := (toContinuousAffineEquiv e).toHomeomorph.measurableEmbedding
-  have hm := e.toAffineMap.euclideanHausdorffMeasure_restrict_image hs
-  rw [coe_toAffineMap, linear_toAffineMap] at hm
-  rw [hm, integral_smul_measure, ENNReal.toReal_ofReal (LinearMap.normDet_nonneg _),
-    he.integral_map]
+open MeasureTheory.Measure in
+/-- Integration over an affine image in the dimension of the source uses the constant
+Jacobian of the linear part. The set and integrand are arbitrary, and a noninjective
+map has null image in this dimension. -/
+theorem AffineMap.setIntegral_euclideanHausdorffMeasure_image (f : P →ᵃ[ℝ] Q)
+    (s : Set P) (g : Q → G) :
+    ∫ y in f '' s, g y ∂μHE[finrank ℝ E] =
+      f.linear.normDet • ∫ x in s, g (f x) ∂μHE[finrank ℝ E] := by
+  by_cases hi : Function.Injective f.linear
+  · let e := IsometryEquiv.vaddConst (Classical.arbitrary P)
+    have : PolishSpace P := e.symm.toHomeomorph.isClosedEmbedding.polishSpace
+    have hf := f.continuous_of_finiteDimensional.measurableEmbedding (f.linear_injective_iff.mp hi)
+    have hm : (μHE[finrank ℝ E]).comap f = ENNReal.ofReal f.linear.normDet • μHE[finrank ℝ E] := by
+      ext t _
+      rw [hf.comap_apply, f.euclideanHausdorffMeasure_image, smul_apply, smul_eq_mul]
+    rw [← restrict_restrict_of_subset (image_subset_range f s), ← hf.map_comap,
+      hf.restrict_map, hf.integral_map, hf.injective.preimage_image]
+    rw [hm, restrict_smul, integral_smul_measure,
+      ENNReal.toReal_ofReal (LinearMap.normDet_nonneg _)]
+  · have hz := LinearMap.normDet_eq_zero_iff_ker_ne_bot.mpr (mt LinearMap.ker_eq_bot.mp hi)
+    rw [setIntegral_measure_zero _ (by rw [f.euclideanHausdorffMeasure_image, hz,
+      ENNReal.ofReal_zero, zero_mul]), hz, zero_smul]
+
+omit [FiniteDimensional ℝ E]
+
+open MeasureTheory.Measure in
+/-- Change of variables for intrinsic volume on a subset of a finite-dimensional
+affine subspace. Only the restriction of the linear part to its direction matters. -/
+theorem AffineMap.setIntegral_euclideanHausdorffMeasure_image_of_subset (f : P →ᵃ[ℝ] Q)
+    {T : AffineSubspace ℝ P} [FiniteDimensional ℝ T.direction] {s : Set P} (hs : s ⊆ T)
+    (g : Q → G) :
+    (∫ y in f '' s, g y ∂μHE[finrank ℝ T.direction]) =
+      (f.linear.domRestrict T.direction).normDet •
+        ∫ x in s, g (f x) ∂μHE[finrank ℝ T.direction] := by
+  rcases isEmpty_or_nonempty T with hT | hT
+  · simp [eq_empty_of_forall_notMem fun x hx ↦ hT.false ⟨x, hs hx⟩]
+  have hs' : s ⊆ range (Subtype.val : T → P) := by rwa [Subtype.range_coe]
+  have hv : MeasurableEmbedding (Subtype.val : T → P) :=
+    MeasurableEmbedding.subtypeVal T.isClosed_of_finiteDimensional.measurableSet
+  have h := (f.comp T.subtype).setIntegral_euclideanHausdorffMeasure_image (Subtype.val ⁻¹' s) g
+  rw [coe_comp, T.coe_subtype, image_comp, image_preimage_eq_of_subset hs', comp_linear,
+    T.subtype_linear, ← LinearMap.domRestrict] at h
+  rw [← restrict_restrict_of_subset hs', ← isometry_subtypeVal.map_euclideanHausdorffMeasure,
+    hv.restrict_map, hv.integral_map]
+  simpa only [Function.comp_apply] using h
 
 /-- Equality of integrals for intrinsic volume on a simplex is invariant under
 affine change of variables, including for a simplex of positive codimension. -/
@@ -88,6 +122,6 @@ theorem Affine.Simplex.setIntegral_comp_affineEquiv_eq_iff {n : ℕ} (K : Simple
     intro x y h
     rw [LinearMap.domRestrict_apply, LinearMap.domRestrict_apply, LinearEquiv.coe_toLinearMap] at h
     exact Subtype.ext (e.linear.injective h)
-  have h := e.setIntegral_euclideanHausdorffMeasure_image (G := G) hs
-  rw [hdim] at h
+  have h := e.toAffineMap.setIntegral_euclideanHausdorffMeasure_image_of_subset (G := G) hs
+  rw [AffineEquiv.coe_toAffineMap, AffineEquiv.linear_toAffineMap, hdim] at h
   rw [h u, h v, smul_right_inj hdet]

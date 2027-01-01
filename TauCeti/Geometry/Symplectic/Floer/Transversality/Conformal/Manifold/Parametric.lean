@@ -35,27 +35,30 @@ where `(ξ, ξ_s, ξ_t)` is the orthonormal jet, `A` is `TauCeti.Floer.fiberChar
 
 * `exists_hamiltonianVariations_isNowhereDense_forall_exists_linearization_eq`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`: suppose that the coefficients `A` and `ρ^(-1/2) G` are
-  uniformly `C¹` near `y = 0`, and that the linearized operator at `u₀` is Fredholm of index at most
-  `0` on `W^{1,p}_0(U, F)`. Then there are `δK₁, …, δK_n` as above such that, for `c` outside a
-  nowhere dense set, every solution `ξ` near `0` of the equation of `(J, K_s + ∑ cᵢ δKᵢ, K_t)` with
-  `c` near `0` is regular: the linearized equation at `ξ` has a solution in `W^{1,p}_0(U, F)` for
-  every right-hand side in `Lᵖ`.
+  uniformly `C^m` near `y = 0`, and that the linearized operator at `u₀` is Fredholm of index less
+  than `m` on `W^{1,p}_0(U, F)`, where `m ≥ 1`. Then there are `δK₁, …, δK_n` as above such that,
+  for `c` outside a nowhere dense set, every solution `ξ` near `0` of the equation of
+  `(J, K_s + ∑ cᵢ δKᵢ, K_t)` with `c` near `0` is regular: the linearized equation at `ξ` has a
+  solution in `W^{1,p}_0(U, F)` for every right-hand side in `Lᵖ`.
 * `TauCeti.SmoothTwoForm.ae_fiberChart_equation_of_floerOperator_eq_zero`: the theorem applies to
   the differentiable solutions of the Floer equation of the form `Φ(·, ξ)` with `ξ` in `W^{1,p}`.
 
 For `C²` functions `ξ` and `h`, the linearized equation in the theorem is the covariant
 linearization of the Floer operator along `Φ(·, ξ)`, read in the frame of the chart
 (`TauCeti.SmoothTwoForm.floerLinearization_fiberChart`).
-No hypothesis is placed on the geometry of `u₀`; in particular `u₀` may be constant. The theorem is
-the counterpart in a manifold of the local statement of
+The index is the dimension of the space of solutions near a regular one. So `m = 1` is enough to
+count isolated solutions, and `m = 2` is needed for the one-dimensional moduli spaces, whose ends
+give the algebraic identities between the counts. No hypothesis is placed on the geometry of `u₀`;
+in particular `u₀` may be constant. The theorem is the counterpart in a manifold of the local
+statement of
 `TauCeti.Geometry.Symplectic.Floer.Transversality.Parametric.Conformal` for symplectic vector
 spaces.
 
 **Proof.** The linearization at `ξ = 0` is the operator whose cokernel is spanned by finitely many
 Hamiltonian variations
 (`sup_span_conformalFrameHamiltonianVariationsOn_eq_top_of_forall_toW1p_mem`, in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate`). Read in the chart, the variations are `C¹` families with
-compact support in `U`, so they are uniformly `C¹`, and
+`TauCeti.SmoothTwoForm.IsNondegenerate`). Read in the chart, the variations are `C^m` families with
+compact support in `U`, so they are uniformly `C^m`, and
 `TauCeti.exists_mem_nhds_isNowhereDense_forall_exists_ae_linearization_eq` applies.
 
 ## References
@@ -88,22 +91,6 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (ω : SmoothTwoF
   (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x) (Ks Kt : ℝ × ℝ → M → ℝ)
   {Φ : ℝ × ℝ → F → M} {ξ : ℝ × ℝ → F} {ρ : ℝ × ℝ → ℝ} {z : ℝ × ℝ}
 
-/-- **The Floer equation in a fibre chart, in the orthonormal frame of a conformal metric.** At a
-point where the weight `ρ` is positive and the frame is invertible, the map `w ↦ Φ w (ξ w)` solves
-the Floer equation if and only if the orthonormal jet `(ξ, ξ_s, ξ_t)` of `ξ` satisfies
-`ξ_s + A(z, ξ) ξ_t + ρ^(-1/2) G(z, ξ) = 0`, with `A = fiberChartStructure J Φ` and
-`G = ω.fiberChartZerothOrder J Ks Kt Φ`. -/
-theorem floerOperator_fiberChart_eq_zero_iff_orthonormalJet (hρ : 0 < ρ z)
-    (hΦ : MDifferentiableAt 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (z, ξ z))
-    (hi : (fiberChartFrame I Φ z (ξ z)).IsInvertible) (hξ : DifferentiableAt ℝ ξ z) :
-    ω.floerOperator J Ks Kt (fun w ↦ Φ w (ξ w)) z = 0 ↔
-      (orthonormalJet ρ ξ z).2.1 + fiberChartStructure J Φ z (ξ z) (orthonormalJet ρ ξ z).2.2 +
-        (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z (ξ z) = 0 := by
-  rw [ω.floerOperator_fiberChart J Ks Kt hΦ hi hξ, map_eq_zero_iff _ hi.injective,
-    orthonormalJet_apply]
-  simp only [map_smul, ← smul_add]
-  exact (smul_eq_zero_iff_right (inv_ne_zero (Real.sqrt_pos.2 hρ).ne')).symm
-
 /-- **Floer solutions satisfy the weak equation in the chart.** Let `ξ` be differentiable on `U`
 with orthonormal jet in `W^{1,p}_0(U, F)`, for `2 < p < ∞`, and let `w ↦ Φ w (ξ w)` solve the Floer
 equation on `U`. Then the class `x` of the jet of `ξ` satisfies the equation in the chart almost
@@ -133,20 +120,20 @@ section Variation
 
 variable [FiniteDimensional ℝ E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate) {U : Set (ℝ × ℝ)}
-  {ρ : ℝ × ℝ → ℝ} {Φ : ℝ × ℝ → F → M} {r r' : ℝ} {δK : ℝ × ℝ → M → ℝ}
+  {ρ : ℝ × ℝ → ℝ} {Φ : ℝ × ℝ → F → M} {r r' : ℝ} {δK : ℝ × ℝ → M → ℝ} {m : ℕ}
 
 include hω in
-/-- **Localized Hamiltonian fields in a fibre chart are uniformly `C¹`.** Let `Φ` be a `C²` fibre
-chart on `U × B(0, r)` with invertible frame. For a `C²` family `δK` of Hamiltonians with compact
-support over `U`, the fields `-ρ^(-1/2) X_{δK}`, read in the chart, form a family uniformly `C¹` on
-smaller balls. -/
-theorem
-    IsNondegenerate.isUniformlyC1On_neg_inv_sqrt_smul_inverse_fiberChartFrame_hamiltonianVectorField
-    (hρ : IsWeight U ρ) (hΦ : ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I 2 (uncurry Φ) (U ×ˢ ball 0 r))
+/-- **Localized Hamiltonian fields in a fibre chart are uniformly `C^m`.** Let `Φ` be a `C^(m+1)`
+fibre chart on `U × B(0, r)` with invertible frame. For a `C^(m+1)` family `δK` of Hamiltonians with
+compact support over `U`, the fields `-ρ^(-1/2) X_{δK}`, read in the chart, form a family uniformly
+`C^m` on smaller balls. -/
+theorem IsNondegenerate.isUniformlyContDiffOn_neg_inv_sqrt_smul_inverse_hamiltonianVectorField
+    (hρ : IsWeight U ρ)
+    (hΦ : ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I (m + 1) (uncurry Φ) (U ×ˢ ball 0 r))
     (hi : ∀ z ∈ U, ∀ y ∈ ball 0 r, (fiberChartFrame I Φ z y).IsInvertible) (hr : r' < r)
-    (hδK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2 (uncurry δK))
+    (hδK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (m + 1) (uncurry δK))
     (hc : HasCompactSupport (uncurry δK)) (hs : tsupport (uncurry δK) ⊆ U ×ˢ univ) :
-    IsUniformlyC1On U (ball 0 r') fun z y ↦ -((√(ρ z))⁻¹ •
+    IsUniformlyContDiffOn m U (ball 0 r') fun z y ↦ -((√(ρ z))⁻¹ •
       (fiberChartFrame I Φ z y).inverse (ω.hamiltonianVectorField (δK z) (Φ z y))) := by
   have : IsManifold I 1 M := .of_le (n := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)
   simp only [← neg_smul]
@@ -159,10 +146,9 @@ theorem
     refine ContMDiffAt.inverse_frame_apply (V := TangentSpace I) (IB := I)
       (b := fun q : (ℝ × ℝ) × F ↦ Φ q.1 q.2) (Φ := fun q ↦ fiberChartFrame I Φ q.1 q.2)
       (s := fun q ↦ ω.hamiltonianVectorField (δK q.1) (Φ q.1 q.2)) ?_
-      (contMDiffAt_fiberChartFrame_apply hΦq (by norm_num)) (hi q.1 hq.1 q.2 hq.2)
-    exact (hω.contMDiffAt_hamiltonianVectorField_uncurry (n := 1) (by simp)
-      (by rw [one_add_one_eq_two]; exact hδK _)).comp q
-      (contDiffAt_fst.contMDiffAt.prodMk (hΦq.of_le one_le_two))
+      (contMDiffAt_fiberChartFrame_apply hΦq le_rfl) (hi q.1 hq.1 q.2 hq.2)
+    exact (hω.contMDiffAt_hamiltonianVectorField_uncurry (n := m) (by simp) (hδK _)).comp q
+      (contDiffAt_fst.contMDiffAt.prodMk (hΦq.of_le (by simp)))
   · rw [ω.hamiltonianVectorField_eq_zero_of_notMem_tsupport_uncurry fun h ↦ hz ⟨_, h, rfl⟩,
       map_zero]
 
@@ -179,37 +165,21 @@ variable [FiniteDimensional ℝ E] {F : Type*} [NormedAddCommGroup F] [InnerProd
   {Ks Kt : ℝ × ℝ → M → ℝ} {Φ : ℝ × ℝ → F → M} {r : ℝ}
 
 variable (hω : ω.IsNondegenerate) (htor : cov.IsTorsionFree) (hρ : HasBoundedGeometry U ρ)
-  (hr : 0 < r) (hΦ : ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I 2 (uncurry Φ) (U ×ˢ ball 0 r))
-  (hi : ∀ z ∈ U, ∀ y ∈ ball 0 r, (fiberChartFrame I Φ z y).IsInvertible)
+  (hr : 0 < r) (hi : ∀ z ∈ U, ∀ y ∈ ball 0 r, (fiberChartFrame I Φ z y).IsInvertible)
   (hJ : ∀ z ∈ U, MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
     (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (J z x)) (Φ z 0))
   (hXs : ∀ z ∈ U, MDiffAt (T% (ω.hamiltonianVectorField (Ks z))) (Φ z 0))
   (hXt : ∀ z ∈ U, MDiffAt (T% (ω.hamiltonianVectorField (Kt z))) (Φ z 0))
   (hF : ∀ z ∈ U, ω.floerOperator J Ks Kt (fun w ↦ Φ w 0) z = 0)
-  (hA : IsUniformlyC1On U (ball 0 r) (fiberChartStructure J Φ))
-  (hG : IsUniformlyC1On U (ball 0 r)
-    fun z y ↦ (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z y)
 
-include htor hρ hr hΦ hi hJ hXs hXt hF hA hG
+include htor hρ hr hi hJ hXs hXt hF
 
-omit hA hG in
-/-- In the orthonormal frame, the fibre derivative at `0` of the zeroth-order term in the chart is
-the zeroth-order coefficient of the linearized operator along `w ↦ Φ w 0`. -/
-private theorem fderiv_inv_sqrt_smul_fiberChartZerothOrder_eq {z : ℝ × ℝ} (hz : z ∈ U) :
-    fderiv ℝ (fun y ↦ (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z y) 0 = (√(ρ z))⁻¹ •
-      ω.floerFrameCoeff cov J Ks Kt (fun z ↦ Φ z 0) (fun z ↦ fiberChartFrame I Φ z 0) z := by
-  have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
-  have h0 : (0 : F) ∈ ball 0 r := mem_ball_self hr
-  rw [← ω.fderiv_fiberChartZerothOrder_eq_floerFrameCoeff J Ks Kt cov htor
-    (hΦ.contMDiffAt ((hρ.isWeight.isOpen.prod isOpen_ball).mem_nhds ⟨hz, h0⟩))
-    (by filter_upwards [isOpen_ball.mem_nhds h0] with y hy using hi z hz y hy) (hJ z hz)
-    (hXs z hz) (hXt z hz) (hF z hz)]
-  exact congrFun (fderiv_const_smul_field _) 0
-
-omit hA in
 /-- The coefficient field of the linearized operator along `w ↦ Φ w 0` is essentially bounded when
 the zeroth-order term in the chart is uniformly `C¹`. -/
-private theorem memLp_floerFrameConformalJetCoeff_fiberChart :
+private theorem memLp_floerFrameConformalJetCoeff_fiberChart
+    (hΦ : ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I 2 (uncurry Φ) (U ×ˢ ball 0 r))
+    (hG : IsUniformlyC1On U (ball 0 r)
+      fun z y ↦ (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z y) :
     MemLp (ω.floerFrameConformalJetCoeff cov ρ J Ks Kt (fun z ↦ Φ z 0)
       (fun z ↦ fiberChartFrame I Φ z 0)) ∞ (areaMeasure U ρ) := by
   have h0 : (0 : F) ∈ ball 0 r := mem_ball_self hr
@@ -224,16 +194,20 @@ private theorem memLp_floerFrameConformalJetCoeff_fiberChart :
   refine (memLp_top_firstOrderJetCoeff (memLp_top_const
     (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap) hD).ae_eq ?_
   filter_upwards [ae_areaMeasure_mem hUm] with z hz
-  rw [floerFrameConformalJetCoeff_def, fderiv_inv_sqrt_smul_fiberChartZerothOrder_eq htor hρ hr hΦ
-    hi hJ hXs hXt hF hz]
+  rw [floerFrameConformalJetCoeff_def,
+    fderiv_const_smul_fiberChartZerothOrder_eq_smul_floerFrameCoeff _ _ _ _ _ htor
+      (hΦ.contMDiffAt ((hρ.isWeight.isOpen.prod isOpen_ball).mem_nhds ⟨hz, h0⟩))
+      (eventually_of_mem (isOpen_ball.mem_nhds h0) (hi z hz)) (hJ z hz) (hXs z hz) (hXt z hz)
+      (hF z hz)]
 
-omit htor hρ hr hJ hXs hXt hF hA hG in
+omit htor hρ hr hJ hXs hXt hF in
 include hω in
 /-- Finitely many Hamiltonian variations supported near the graph of `w ↦ Φ w 0` over `O` span the
 cokernel of the linearized operator, with their classes in `Lᵖ` computed in the frame. -/
 private theorem exists_hamiltonianVariations_sup_span_range_eq_top [T2Space M] {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : 1 < p) (hpt : p ≠ ∞) (hρ : IsWeight U ρ) (hUc : IsPreconnected U)
-    (hr : 0 < r) (hM : MemLp (ω.floerFrameConformalJetCoeff cov ρ J Ks Kt (fun z ↦ Φ z 0)
+    (hr : 0 < r) (hΦ : ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I 2 (uncurry Φ) (U ×ˢ ball 0 r))
+    (hM : MemLp (ω.floerFrameConformalJetCoeff cov ρ J Ks Kt (fun z ↦ Φ z 0)
       (fun z ↦ fiberChartFrame I Φ z 0)) ∞ (areaMeasure U ρ))
     (hD : ((jetOperator p (areaMeasure U ρ) (ω.floerFrameConformalJetCoeff cov ρ J Ks Kt
       (fun z ↦ Φ z 0) (fun z ↦ fiberChartFrame I Φ z 0))).comp (W1p F U ρ p).subtypeL).IsFredholm)
@@ -268,7 +242,7 @@ private theorem exists_hamiltonianVariations_sup_span_range_eq_top [T2Space M] {
   refine (hi z hzU 0 h0).injective ?_
   rw [hz, map_neg, map_smul, (hi z hzU 0 h0).self_apply_inverse]
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ F] htor hρ hr hΦ hi hJ hXs hXt hF hA hG in
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ F] htor hρ hr hi hJ hXs hXt hF in
 /-- The perturbed zeroth-order term, in the orthonormal frame, as an affine function of the
 parameters. -/
 private theorem inv_sqrt_smul_fiberChartZerothOrder_add_sum_mul {ι : Type*} [Fintype ι]
@@ -284,17 +258,40 @@ private theorem inv_sqrt_smul_fiberChartZerothOrder_add_sum_mul {ι : Type*} [Fi
     smul_sub, Finset.smul_sum]
   simp only [smul_neg, Finset.sum_neg_distrib, sub_eq_add_neg, smul_comm (√(ρ z))⁻¹]
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ F] htor hρ hr hi hJ hXs hXt hF in
+/-- The fibre derivative of the perturbed zeroth-order term, in the orthonormal frame, as an affine
+function of the parameters. -/
+private theorem fderiv_inv_sqrt_smul_fiberChartZerothOrder_add_sum_mul {ι : Type*} [Fintype ι]
+    {δK : ι → ℝ × ℝ → M → ℝ}
+    (hKs : ∀ z ∈ U, ∀ y ∈ ball 0 r, MDifferentiableAt I 𝓘(ℝ) (Ks z) (Φ z y))
+    (hδK : ∀ i, ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞) (uncurry (δK i))) (c : ι → ℝ)
+    {z : ℝ × ℝ} (hz : z ∈ U) {y : F} (hy : y ∈ ball 0 r)
+    (hG : DifferentiableAt ℝ (fun y ↦ (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z y) y)
+    (hg : ∀ i, DifferentiableAt ℝ (fun y ↦ -((√(ρ z))⁻¹ •
+      (fiberChartFrame I Φ z y).inverse (ω.hamiltonianVectorField (δK i z) (Φ z y)))) y) :
+    fderiv ℝ (fun y ↦ (√(ρ z))⁻¹ •
+        ω.fiberChartZerothOrder J (fun w x ↦ Ks w x + ∑ i, c i * δK i w x) Kt Φ z y) y =
+      fderiv ℝ (fun y ↦ (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z y) y +
+        ∑ i, c i • fderiv ℝ (fun y ↦ -((√(ρ z))⁻¹ • (fiberChartFrame I Φ z y).inverse
+          (ω.hamiltonianVectorField (δK i z) (Φ z y)))) y := by
+  refine ((hG.hasFDerivAt.fun_add (HasFDerivAt.fun_sum (u := Finset.univ) fun i _ ↦
+    (hg i).hasFDerivAt.const_smul (c i))).congr_of_eventuallyEq ?_).fderiv
+  filter_upwards [isOpen_ball.mem_nhds hy] with y hy
+  exact inv_sqrt_smul_fiberChartZerothOrder_add_sum_mul hKs hδK c hz hy
+
 include hω in
 /-- **Local parametric transversality for Floer solutions in a manifold.** Let `ω` be a
 nondegenerate two-form on `M`, `U` a connected open set with a conformal weight `ρ` of bounded
-geometry, and `2 < p < ∞`. Let `Φ` be a `C²` fibre chart on `U × B(0, r)` with invertible frame such
-that `u₀ z = Φ z 0` solves the Floer equation of `(J, K_s, K_t)` on `U` and the frame along `u₀`
-carries `i` to `J`. Assume that
+geometry, and `2 < p < ∞`. Let `Φ` be a fibre chart of class `C^(m+1)` on `U × B(0, r)` with
+invertible frame such that `u₀ z = Φ z 0` solves the Floer equation of `(J, K_s, K_t)` on `U` and
+the frame along `u₀` carries `i` to `J`. Assume that
 
 * the coefficients `A = fiberChartStructure J Φ` and `ρ^(-1/2) G`, with
-  `G = ω.fiberChartZerothOrder J Ks Kt Φ`, are uniformly `C¹` on `B(0, r)` for `z ∈ U`, and
-* the linearized Floer operator along `u₀`, in the frame of the chart, is Fredholm of index at most
-  `0` from `W^{1,p}_0(U, F)` to `Lᵖ(U, ρ ds dt; F)`.
+  `G = ω.fiberChartZerothOrder J Ks Kt Φ`, are uniformly `C^m` on `B(0, r)` for `z ∈ U`, and
+* the linearized Floer operator along `u₀`, in the frame of the chart, is Fredholm of index less
+  than `m`, where `m ≥ 1`, from `W^{1,p}_0(U, F)` to `Lᵖ(U, ρ ds dt; F)`.
+
+Thus `m = 1` suffices for index at most `0`, and `m = 2` for the solutions of index `1`.
 
 Let `W` be a neighbourhood of the graph of `u₀` over a nonempty open set `O ⊆ U`. Then there are
 smooth families `δK₁, …, δK_n` of Hamiltonians with compact support in `W`, a neighbourhood `U'` of
@@ -309,13 +306,18 @@ The equations are stated almost everywhere, for the weak derivatives of `ξ` and
 orthonormal frame. -/
 theorem IsNondegenerate.exists_hamiltonianVariations_isNowhereDense_forall_exists_linearization_eq
     [T2Space M] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞) (hUc : IsPreconnected U)
+    {m : ℕ} (hΦ : ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I (m + 1) (uncurry Φ) (U ×ˢ ball 0 r))
+    (hA : IsUniformlyContDiffOn m U (ball 0 r) (fiberChartStructure J Φ))
+    (hG : IsUniformlyContDiffOn m U (ball 0 r)
+      fun z y ↦ (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z y)
     (hJΦ : ∀ z ∈ U, ∀ v,
       J z (Φ z 0) (fiberChartFrame I Φ z 0 v) = fiberChartFrame I Φ z 0 (Complex.I • v))
     (hKs : ∀ z ∈ U, ∀ y ∈ ball 0 r, MDifferentiableAt I 𝓘(ℝ) (Ks z) (Φ z y))
     (hD : ((jetOperator p (areaMeasure U ρ) (ω.floerFrameConformalJetCoeff cov ρ J Ks Kt
       (fun z ↦ Φ z 0) (fun z ↦ fiberChartFrame I Φ z 0))).comp (W1p F U ρ p).subtypeL).IsFredholm)
     (hind : ((jetOperator p (areaMeasure U ρ) (ω.floerFrameConformalJetCoeff cov ρ J Ks Kt
-      (fun z ↦ Φ z 0) (fun z ↦ fiberChartFrame I Φ z 0))).comp (W1p F U ρ p).subtypeL).index ≤ 0)
+      (fun z ↦ Φ z 0) (fun z ↦ fiberChartFrame I Φ z 0))).comp
+        (W1p F U ρ p).subtypeL).index.toNat < m)
     {O : Set (ℝ × ℝ)} (hO : IsOpen O) (hOne : O.Nonempty) (hOU : O ⊆ U) {W : Set ((ℝ × ℝ) × M)}
     (hW : ∀ z ∈ O, W ∈ 𝓝 (z, Φ z 0)) :
     ∃ (n : ℕ) (δK : Fin n → ℝ × ℝ → M → ℝ),
@@ -340,13 +342,16 @@ theorem IsNondegenerate.exists_hamiltonianVariations_isNowhereDense_forall_exist
   have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
   have h0 : (0 : F) ∈ ball 0 r := mem_ball_self hr
   have hUm := hρ.isWeight.isOpen.measurableSet
-  have hM := memLp_floerFrameConformalJetCoeff_fiberChart htor hρ hr hΦ hi hJ hXs hXt hF hG
-  obtain ⟨n, δK, d, hδK, hspan⟩ := exists_hamiltonianVariations_sup_span_range_eq_top hω hΦ hi
-    (ENNReal.one_lt_two.trans hp) hpt hρ.isWeight hUc hr hM hD hO hOne hOU hW
+  have hm : m ≠ 0 := Nat.ne_zero_of_lt hind
+  have hΦ₂ := hΦ.of_le (n := m + 1) (m := 2) (by exact_mod_cast Nat.succ_le_succ hm.bot_lt)
+  have hG₁ := hG.isUniformlyC1On hm
+  have hM := memLp_floerFrameConformalJetCoeff_fiberChart htor hρ hr hi hJ hXs hXt hF hΦ₂ hG₁
+  obtain ⟨n, δK, d, hδK, hspan⟩ := exists_hamiltonianVariations_sup_span_range_eq_top hω hi
+    (ENNReal.one_lt_two.trans hp) hpt hρ.isWeight hUc hr hΦ₂ hM hD hO hOne hOU hW
   have hr' : r / 2 < r := half_lt_self hr
   have hsub : ball (0 : F) (r / 2) ⊆ ball 0 r := ball_subset_ball hr'.le
-  have hg i := hω.isUniformlyC1On_neg_inv_sqrt_smul_inverse_fiberChartFrame_hamiltonianVectorField
-    hρ.isWeight hΦ hi hr' ((hδK i).1.of_le (by simp)) (hδK i).2.1
+  have hg i := hω.isUniformlyContDiffOn_neg_inv_sqrt_smul_inverse_hamiltonianVectorField
+    hρ.isWeight hΦ hi hr' ((hδK i).1.of_le (by exact_mod_cast le_top)) (hδK i).2.1
     ((hδK i).2.2.1.trans fun q hq ↦ ⟨hOU hq.2.1, mem_univ _⟩)
   have hstr (z : ℝ × ℝ) (hz : z ∈ U) (v : F) : fiberChartStructure J Φ z 0 v = Complex.I • v :=
     congr($((fiberChartStructure_eq_iff J (hi z hz 0 h0)
@@ -363,29 +368,25 @@ theorem IsNondegenerate.exists_hamiltonianVariations_isNowhereDense_forall_exist
         ae_areaMeasure_mem hUm] with z h₁ hz
       rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, h₁,
         floerFrameConformalJetCoeff_apply, hstr z hz,
-        fderiv_inv_sqrt_smul_fiberChartZerothOrder_eq htor hρ hr hΦ hi hJ hXs hXt hF hz,
-        smul_apply]) hD hind hspan
+        fderiv_const_smul_fiberChartZerothOrder_eq_smul_floerFrameCoeff _ _ _ _ _ htor
+          (hΦ₂.contMDiffAt ((hρ.isWeight.isOpen.prod isOpen_ball).mem_nhds ⟨hz, h0⟩))
+          (eventually_of_mem (isOpen_ball.mem_nhds h0) (hi z hz)) (hJ z hz) (hXs z hz) (hXt z hz)
+          (hF z hz), smul_apply]) hD hind hspan
   refine ⟨n, δK, fun i ↦ ⟨(hδK i).1, (hδK i).2.1, (hδK i).2.2.1.trans inter_subset_left⟩, U', hU',
     N, hN, fun ξ c hξc ↦ ?_⟩
   obtain ⟨hξ, hreg⟩ := hreg ξ c hξc
   refine ⟨fun z ↦ (hξ z).trans hr', fun hsol hcN φ ↦ ?_⟩
-  have key {z : ℝ × ℝ} (hz : z ∈ U) {y : F} (hy : y ∈ ball 0 r) :=
-    inv_sqrt_smul_fiberChartZerothOrder_add_sum_mul (ω := ω) (ρ := ρ) (J := J) (Kt := Kt) hKs
-      (fun i ↦ (hδK i).1) c hz hy
   have hmem (z : ℝ × ℝ) := mem_ball_zero_iff.2 (hξ z)
   obtain ⟨h, hh⟩ := hreg (by
     filter_upwards [hsol, ae_areaMeasure_mem hUm] with z h₁ hz
-    rw [← h₁, add_assoc, key hz (hsub (hmem z))]) hcN φ
+    rw [← h₁, add_assoc, inv_sqrt_smul_fiberChartZerothOrder_add_sum_mul hKs (fun i ↦ (hδK i).1) c
+      hz (hsub (hmem z))]) hcN φ
   refine ⟨h, ?_⟩
   filter_upwards [hh, ae_areaMeasure_mem hUm] with z h₁ hz
-  rw [← h₁, add_assoc _ (fderiv ℝ _ _ _) (∑ i, _)]
-  congr 1
-  have hG' := (hG.differentiableAt z hz _ (hsub (hmem z))).hasFDerivAt.fun_add
-    (HasFDerivAt.fun_sum (u := Finset.univ) fun i _ ↦
-      ((hg i).differentiableAt z hz _ (hmem z)).hasFDerivAt.const_smul (c i))
-  rw [(hG'.congr_of_eventuallyEq (by
-    filter_upwards [isOpen_ball.mem_nhds (hsub (hmem z))] with y hy using key hz hy)).fderiv]
-  simp [sum_apply]
+  rw [← h₁, fderiv_inv_sqrt_smul_fiberChartZerothOrder_add_sum_mul hKs (fun i ↦ (hδK i).1) c hz
+    (hsub (hmem z)) (hG₁.differentiableAt z hz _ (hsub (hmem z))) fun i ↦
+      ((hg i).isUniformlyC1On hm).differentiableAt z hz _ (hmem z)]
+  simp [sum_apply, add_assoc]
 
 end Transversality
 

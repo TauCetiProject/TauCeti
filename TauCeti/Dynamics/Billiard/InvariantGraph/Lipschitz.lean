@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.RotationNumber
+public import TauCeti.Dynamics.Billiard.Smooth
 public import TauCeti.Dynamics.TwistMap.OpenStrip.InvariantGraph
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Dynamics.Billiard.TwistLift
@@ -88,18 +89,16 @@ namespace IsInvariantGraph
 variable {ψ : ℝ → ℝ} (h : χ.IsInvariantGraph ψ)
 include h
 
-/-- An invariant graph of the billiard map of a `C²` table is an invariant graph of the monotone
-twist map `B⁻¹` of the open strip. -/
-theorem isOpenStripInvariantGraph_symm (hn : 1 ≤ n) (hχ : ContDiff ℝ (n + 1) χ) :
+/-- An invariant graph of the billiard map is an invariant graph of the inverse map `B⁻¹` of the
+open strip, which is a monotone twist map if the table is of class `C²`. -/
+theorem isOpenStripInvariantGraph_symm (hχ : ContDiff ℝ (n + 1) χ) :
     IsOpenStripInvariantGraph χ.period (Ioo (-1) 1)
       (χ.nextCollisionPartialDiffeomorph hχ).toOpenPartialHomeomorph.symm ψ where
   continuous := h.continuous
   periodic := h.periodic
   mem := h.mem_Ioo
   snd_apply x := by
-    have hχ₂ : ContDiff ℝ 2 χ :=
-      hχ.of_le (by simpa [one_add_one_eq_two] using add_le_add_left hn 1)
-    have h' := (h.neg hχ₂).nextTangential_eq x
+    have h' := h.neg.nextTangential_eq x
     simp only [Pi.neg_apply] at h'
     simp only [PartialDiffeomorph.coe_toOpenPartialHomeomorph_symm,
       PartialDiffeomorph.symm_toPartialEquiv, nextCollisionPartialDiffeomorph_symm_apply, h',
@@ -115,7 +114,7 @@ theorem lipschitzWith_of_forall_le (hχ : ContDiff ℝ 2 χ) {K : ℝ≥0}
     (hK : ∀ s, -(K : ℝ) ≤ verticalImageSlope χ.nextCollision (s, ψ s))
     (hK' : ∀ s, -(K : ℝ) ≤ verticalImageSlope χ.nextCollision (s, -ψ s)) : LipschitzWith K ψ := by
   have hχ₁ : ContDiff ℝ (1 + 1) χ := by simpa [one_add_one_eq_two] using hχ
-  refine (h.isOpenStripInvariantGraph_symm le_rfl hχ₁).lipschitzWith_of_forall_le
+  refine (h.isOpenStripInvariantGraph_symm hχ₁).lipschitzWith_of_forall_le
     (χ.isMonotoneTwistMap_nextCollisionPartialDiffeomorph_symm le_rfl hχ₁) (fun s ↦ ?_) fun s ↦ ?_
   · rw [verticalImageSlope_nextCollisionPartialDiffeomorph_symm le_rfl hχ₁ s (h.mem_Ioo s)]
     exact neg_le.1 (hK' s)
@@ -124,7 +123,7 @@ theorem lipschitzWith_of_forall_le (hχ : ContDiff ℝ 2 χ) {K : ℝ≥0}
 /-- **Invariant graphs are Lipschitz.** Every invariant graph of a `C²` table is Lipschitz. -/
 theorem exists_lipschitzWith (hχ : ContDiff ℝ 2 χ) : ∃ K, LipschitzWith K ψ := by
   have hχ₁ : ContDiff ℝ (1 + 1) χ := by simpa [one_add_one_eq_two] using hχ
-  exact (h.isOpenStripInvariantGraph_symm le_rfl hχ₁).exists_lipschitzWith
+  exact (h.isOpenStripInvariantGraph_symm hχ₁).exists_lipschitzWith
     (χ.isMonotoneTwistMap_nextCollisionPartialDiffeomorph_symm le_rfl hχ₁)
 
 end IsInvariantGraph

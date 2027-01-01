@@ -81,7 +81,7 @@ consequence `IsCompactOperator.exists_dist_lt_of_norm_le`.
   (`IsCompactOperator.bijective_smul_one_sub_iff_finrank_ker_eq_zero`).
 
 The argument is the classical Riesz theory of compact operators; see, for example, Conway,
-*A Course in Functional Analysis*, Chapter VI, Section 5, or Rudin, *Functional Analysis*,
+*A Course in Functional Analysis*, Chapter VII, Section 7, or Rudin, *Functional Analysis*,
 Chapter 4.
 -/
 

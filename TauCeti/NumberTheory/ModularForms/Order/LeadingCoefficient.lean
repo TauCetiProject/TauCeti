@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 public import Mathlib.NumberTheory.ModularForms.OrderAtInfty
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 
 /-!
 # Order and leading coefficient at `i∞` of functions meromorphic at the cusp
@@ -40,6 +41,7 @@ replaced by a multiple.
 * `orderAtInfty_eq_coe_div_iff`: the order at infinity is `n / h` exactly when the cusp function in
   width `h` has order `n`; `orderAtInfty_eq_top_iff_eventuallyEq_zero`: it is `⊤` exactly when `f`
   vanishes high in the upper half-plane.
+* `exists_orderAtInfty_eq_coe_div`: a finite order at infinity lies in `h⁻¹ ℤ`.
 * `leadingCoeffAtInfty_eq_meromorphicTrailingCoeffAt` and
   `leadingCoeffAtInfty_eq_leadingCoeff_laurentQExpansion`: the leading coefficient is that of the
   cusp function and of the Laurent `q`-expansion, in any width.
@@ -118,12 +120,12 @@ private theorem norm_cexp_neg_two_pi_I_mul (v : ℝ) (τ : ℍ) :
     ‖cexp (-(2 * π * I * v * τ))‖ = Real.exp (2 * π * τ.im * v) := by
   simp [Complex.norm_exp, mul_right_comm]
 
-/-- If `exp (-2 π i v τ) f τ` has a nonzero limit at `i∞`, then `f` has the exact exponential rate
-`v`. -/
-theorem isTheta_exp_of_tendsto_cexp_mul (ha : a ≠ 0)
-    (hf : Tendsto (fun τ : ℍ ↦ cexp (-(2 * π * I * v * τ)) * f τ) atImInfty (𝓝 a)) :
-    f =Θ[atImInfty] fun τ ↦ Real.exp (-(2 * π * τ.im * v)) := by
-  have hexp : (fun τ : ℍ ↦ cexp (-(2 * π * I * v * τ)))⁻¹ =Θ[atImInfty]
+/-- If `exp (-2 π i v τ) f τ` has a nonzero limit along a filter, for instance at `i∞`, then `f` has
+the exact exponential rate `v` along it. -/
+theorem isTheta_exp_of_tendsto_cexp_mul {l : Filter ℍ} (ha : a ≠ 0)
+    (hf : Tendsto (fun τ : ℍ ↦ cexp (-(2 * π * I * v * τ)) * f τ) l (𝓝 a)) :
+    f =Θ[l] fun τ ↦ Real.exp (-(2 * π * τ.im * v)) := by
+  have hexp : (fun τ : ℍ ↦ cexp (-(2 * π * I * v * τ)))⁻¹ =Θ[l]
       fun τ ↦ Real.exp (-(2 * π * τ.im * v)) :=
     .of_norm_eventuallyEq_norm <| .of_forall fun τ ↦ by
       simp [norm_cexp_neg_two_pi_I_mul, Real.exp_neg]
@@ -330,10 +332,9 @@ theorem leadingCoeffAtInfty_vadd (f : ℍ → ℂ) (x : ℝ) :
   have key {f : ℍ → ℂ} (hf : leadingCoeffAtInfty f ≠ 0) (x : ℝ) :
       leadingCoeffAtInfty (fun τ ↦ f (x +ᵥ τ)) =
         cexp (2 * π * I * (orderAtInfty f).toReal * x) * leadingCoeffAtInfty f := by
-    have hshift : Tendsto (fun τ : ℍ ↦ x +ᵥ τ) atImInfty atImInfty := by
-      simpa [atImInfty, comp_def] using tendsto_comap
     refine leadingCoeffAtInfty_eq_of_tendsto (Tendsto.congr (fun τ ↦ ?_)
-      (((tendsto_cexp_mul_of_leadingCoeffAtInfty_ne_zero hf).comp hshift).const_mul
+      (((tendsto_cexp_mul_of_leadingCoeffAtInfty_ne_zero hf).comp
+        (TauCeti.UpperHalfPlane.tendsto_vadd_atImInfty x)).const_mul
         (cexp (2 * π * I * (orderAtInfty f).toReal * x))))
     rw [comp_apply, ← mul_assoc, ← Complex.exp_add, coe_vadd, orderAtInfty_vadd]
     ring_nf
@@ -507,6 +508,15 @@ theorem orderAtInfty_eq_coe_div_iff (hh : 0 < h) (hper : Periodic (f ∘ ofCompl
   rw [orderAtInfty_eq_of_meromorphicOrderAt_eq hh hper hf hm.symm, EReal.coe_eq_coe_iff,
     div_left_inj₀ hh.ne'] at hn
   exact_mod_cast hn
+
+/-- If a function meromorphic at the cusp in width `h` does not vanish near the cusp, its order at
+infinity is an integer divided by `h`. -/
+theorem exists_orderAtInfty_eq_coe_div (hh : 0 < h) (hper : Periodic (f ∘ ofComplex) h)
+    (hf : MeromorphicAt (cuspFunction h f) 0) (hne : orderAtInfty f ≠ ⊤) :
+    ∃ n : ℤ, orderAtInfty f = ((n / h : ℝ) : EReal) := by
+  rw [ne_eq, orderAtInfty_eq_top_iff_meromorphicOrderAt_eq_top hh hper hf] at hne
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hne
+  exact ⟨n, (orderAtInfty_eq_coe_div_iff hh hper hf).mpr hn.symm⟩
 
 /-- A function meromorphic at the cusp does not have order `⊥` at infinity. -/
 theorem orderAtInfty_ne_bot (hh : 0 < h) (hper : Periodic (f ∘ ofComplex) h)

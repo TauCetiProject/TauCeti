@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Algebra.Module.LinearMap.DivisionRing
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
@@ -57,6 +58,10 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   `f x = ∑ k, x k • f (Pi.single k 1)` of such a map in the coordinate vectors.
 * `ContinuousLinearMap.units_inv_apply_apply`, `ContinuousLinearMap.units_apply_inv_apply`: a
   unit continuous linear endomorphism and its inverse undo each other pointwise.
+* `Subgroup.smul_eq_apply`: an element `g` of a group of unit continuous linear endomorphisms acts
+  on vectors by application, `g • x = g x`.
+* `Subgroup.apply_mem_of_mapsTo`: such an element, as an operator, maps every invariant set of the
+  group into itself.
 * `ContinuousLinearMap.mul_self_eq_neg_one_iff_comp_eq_neg_id`: `A * A = -1` in the ring of
   continuous linear endomorphisms is `A ∘ A = -id`.
 * `ContinuousLinearMap.involutive_of_mul_self_eq_one`: a continuous linear endomorphism `f` with
@@ -177,6 +182,23 @@ theorem units_inv_apply_apply (u : (M₁ →L[R₁] M₁)ˣ) (x : M₁) :
 theorem units_apply_inv_apply (u : (M₁ →L[R₁] M₁)ˣ) (x : M₁) :
     (u : M₁ →L[R₁] M₁) ((↑u⁻¹ : M₁ →L[R₁] M₁) x) = x := by
   rw [← mul_apply_eq_comp, Units.mul_inv, one_apply_eq_self]
+
+/-- An element of a group `G` of invertible operators acts on a vector by application.
+
+This is not a `simp` lemma: rewriting `g • x` to an application would keep the `simp` lemmas on
+group actions, such as `MulAction.orbit_smul` and `inv_smul_smul`, from applying. -/
+theorem _root_.Subgroup.smul_eq_apply {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [TopologicalSpace M] [ContinuousAdd M] {G : Subgroup (M →L[R] M)ˣ} (g : G) (x : M) :
+    g • x = ((g : (M →L[R] M)ˣ) : M →L[R] M) x := by
+  rw [Subgroup.smul_def, Units.smul_def, ContinuousLinearMap.smul_def]
+
+/-- The elements of a group `G` of invertible operators, as operators, map a `G`-invariant set into
+itself. -/
+theorem _root_.Subgroup.apply_mem_of_mapsTo {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [TopologicalSpace M] [ContinuousAdd M] {G : Subgroup (M →L[R] M)ˣ} {Y : Set M}
+    (hY : ∀ g : G, Set.MapsTo (g • ·) Y Y) {g : (M →L[R] M)ˣ} (hg : g ∈ G) {x : M} (hx : x ∈ Y) :
+    (g : M →L[R] M) x ∈ Y := by
+  simpa only [Subgroup.smul_eq_apply] using hY ⟨g, hg⟩ hx
 
 /-- `A * A = -1` in the ring of continuous linear endomorphisms is `A ∘ A = -id`. -/
 theorem mul_self_eq_neg_one_iff_comp_eq_neg_id {R M : Type*} [Ring R] [TopologicalSpace M]

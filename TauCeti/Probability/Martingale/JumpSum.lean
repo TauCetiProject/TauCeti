@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightLim
+public import TauCeti.Probability.Process.Jump.SqSum
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.Probability.Martingale.Difference.Hilbert
@@ -39,6 +40,16 @@ convention the statements have content on `ℕ`, where the jumps are the increme
 at times which are not isolated on the left, are
 `MeasureTheory.Martingale.lintegral_tsum_eNorm_sub_leftLim_sq_le` and
 `MeasureTheory.Martingale.ae_forall_tsum_eNorm_sub_leftLim_sq_lt_top`.
+
+When the time set has a least element, the sum of all the squared jumps up to time `t` is the
+process `MeasureTheory.jumpSqSum M`. The results above give
+`E[jumpSqSum M t] ≤ E[‖M t - M ⊥‖²]` (`MeasureTheory.Martingale.lintegral_jumpSqSum_le`), a bound
+uniform in time (`MeasureTheory.Martingale.lintegral_iSup_jumpSqSum_le`) and the almost sure
+finiteness of the sums (`MeasureTheory.Martingale.ae_forall_jumpSqSum_lt_top`). When the time set is
+moreover conditionally complete, `jumpSqSum M t` is almost everywhere measurable
+(`MeasureTheory.aemeasurable_jumpSqSum`), and the real-valued sum `(jumpSqSum M t).toReal` is
+integrable if `M t - M ⊥` is square integrable
+(`MeasureTheory.Martingale.integrable_toReal_jumpSqSum`).
 
 ## References
 
@@ -207,5 +218,58 @@ theorem ae_forall_tsum_eNorm_sub_leftLim_sq_lt_top (hM : Martingale M ℱ P)
     (hcadlag.mono fun ω h ↦ h.isRightContinuous.isRightContinuousOn)
     (hM'.mono fun ω h s _ ↦ h.1 s)] with ω h hω t
   exact (tsum_le_tsum fun s : Ioc r t ↦ eNorm_sub_sq_le_of_eq_or_eq (h.2 s)).trans_lt (hω t)
+
+/-! ### The process of the sums of the squared jumps -/
+
+section JumpSqSum
+
+variable [OrderBot ι]
+
+/-- **Bessel's inequality for the jumps of a càdlàg martingale** (He–Wang–Yan, Theorem 6.22): the
+expected sum of the squared jumps up to time `t` is at most the second moment of `M t - M ⊥`. -/
+theorem lintegral_jumpSqSum_le (hM : Martingale M ℱ P) (hcadlag : ∀ᵐ ω ∂P, IsCadlag (M · ω))
+    (t : ι) : ∫⁻ ω, jumpSqSum M t ω ∂P ≤ ∫⁻ ω, ‖M t ω - M ⊥ ω‖ₑ ^ 2 ∂P := by
+  simp only [jumpSqSum_eq_tsum_Ioc]
+  exact hM.lintegral_tsum_eNorm_sub_sq_le 𝕜
+    (hcadlag.mono fun _ h ↦ h.isRightContinuous.isRightContinuousOn)
+    (hcadlag.mono fun _ h s _ ↦ tendsto_coe_Iio_leftLimProcess (h.tendsto_nhdsLT s))
+
+/-- **Bessel's inequality for the jumps of a càdlàg martingale**, over all times: the expected
+supremum in time of the sum of the squared jumps is at most the supremum of the second moments of
+the increments `M t - M ⊥`. The bound is finite when `M` is bounded in `L²`. -/
+theorem lintegral_iSup_jumpSqSum_le (hM : Martingale M ℱ P)
+    (hcadlag : ∀ᵐ ω ∂P, IsCadlag (M · ω)) :
+    ∫⁻ ω, ⨆ t, jumpSqSum M t ω ∂P ≤ ⨆ t, ∫⁻ ω, ‖M t ω - M ⊥ ω‖ₑ ^ 2 ∂P := by
+  have h := hM.lintegral_tsum_Ioi_eNorm_sub_sq_le 𝕜 (r := ⊥)
+    (hcadlag.mono fun _ h ↦ h.isRightContinuous.isRightContinuousOn)
+    (hcadlag.mono fun _ h s _ ↦ tendsto_coe_Iio_leftLimProcess (h.tendsto_nhdsLT s))
+  simp only [Ici_bot, mem_univ, iSup_pos] at h
+  refine (lintegral_mono fun ω ↦ iSup_le fun t ↦ ?_).trans h
+  rw [jumpSqSum_eq_tsum_Ioc]
+  exact tsum_mono_subtype (fun s ↦ ‖M s ω - leftLimProcess M s ω‖ₑ ^ 2) Ioc_subset_Ioi_self
+
+/-- For a càdlàg martingale with values in a Hilbert space whose increments from the initial time
+are square integrable, almost surely the sum of the squared jumps up to time `t` is finite for
+every `t`. -/
+theorem ae_forall_jumpSqSum_lt_top (hM : Martingale M ℱ P) (hM₂ : ∀ t, MemLp (M t - M ⊥) 2 P)
+    (hcadlag : ∀ᵐ ω ∂P, IsCadlag (M · ω)) : ∀ᵐ ω ∂P, ∀ t, jumpSqSum M t ω < ∞ := by
+  simp only [jumpSqSum_eq_tsum_Ioc]
+  exact hM.ae_forall_tsum_eNorm_sub_sq_lt_top 𝕜 (fun t _ ↦ hM₂ t)
+    (hcadlag.mono fun _ h ↦ h.isRightContinuous.isRightContinuousOn)
+    (hcadlag.mono fun _ h s _ ↦ tendsto_coe_Iio_leftLimProcess (h.tendsto_nhdsLT s))
+
+/-- For a càdlàg martingale with values in a Hilbert space, the sum of the squared jumps up to time
+`t` is integrable if `M t - M ⊥` is square integrable. -/
+theorem integrable_toReal_jumpSqSum {ι : Type*} [ConditionallyCompleteLinearOrderBot ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] {ℱ : Filtration ι mΩ}
+    {M : ι → Ω → H} {t : ι} (hM : Martingale M ℱ P) (hM₂ : MemLp (M t - M ⊥) 2 P)
+    (hcadlag : ∀ᵐ ω ∂P, IsCadlag (M · ω)) :
+    Integrable (fun ω ↦ (jumpSqSum M t ω).toReal) P :=
+  integrable_toReal_of_lintegral_ne_top
+    (aemeasurable_jumpSqSum (fun s ↦ (hM.stronglyMeasurable s).mono (ℱ.le s)) hcadlag t)
+    ((hM.lintegral_jumpSqSum_le 𝕜 hcadlag t).trans_lt
+      (hM₂.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hM₂)).ne
+
+end JumpSqSum
 
 end MeasureTheory.Martingale

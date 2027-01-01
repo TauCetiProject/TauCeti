@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Minor
-public import Mathlib.Analysis.Normed.Ring.Basic
-public import Mathlib.Data.Int.Interval
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Order.Filter.AtTopBot.Interval
-public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.Analysis.Matrix.DeterminantBound
 import TauCeti.LinearAlgebra.Matrix.Determinant.AddSmulOne
@@ -33,6 +33,10 @@ products are summable over the finite sets of indices
 principal minors supported in `S` is the case `t = 1` of the expansion of `det (B_S + t • 1)`
 (`Matrix.det_submatrix_add_smul_one_eq_sum_principalMinor`).
 
+If the entries depend holomorphically on a complex parameter and are bounded, locally uniformly in
+the parameter, by a summable family, then the infinite determinant is holomorphic in the parameter,
+by the same bound.
+
 ## Main results
 
 * `Matrix.summable_principalMinor_of_summable_norm`: the principal minors of a matrix with
@@ -41,6 +45,8 @@ principal minors supported in `S` is the case `t = 1` of the expansion of `det (
   `det (1 + B_S)` is the sum of the principal minors of `B` on the subsets of `S`.
 * `Matrix.tendsto_det_one_add_submatrix_of_summable_norm`: the determinants `det (1 + B_S)`
   converge along the finite sets `S` to the sum of all principal minors.
+* `Matrix.differentiableOn_tsum_principalMinor`: the sum of all principal minors is holomorphic in
+  a complex parameter.
 * `TauCeti.tendsto_det_one_add_of_summable`: for `B` indexed by `ℤ × ℤ`, the determinants of
   `1 + B` on `[-N, N]²` converge, and the limit is the sum of all principal minors of `B`.
 
@@ -49,8 +55,9 @@ principal minors supported in `S` is the case `t = 1` of the expansion of `det (
 * E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, 4th ed., Cambridge
   University Press, 1927, §§2.8–2.82, pp. 36–38.
 
-The first three results are adapted from `DLMFMathlib/Analysis/Matrix/InfiniteDeterminant.lean`
-in B. Braams' lean-DLMF (<https://github.com/bjbraams/lean-DLMF>).
+The summability, the finite expansion and the convergence for general `ι` are adapted from
+`DLMFMathlib/Analysis/Matrix/InfiniteDeterminant.lean` in B. Braams' lean-DLMF
+(<https://github.com/bjbraams/lean-DLMF>).
 -/
 
 public section
@@ -70,22 +77,47 @@ theorem summable_principalMinor_of_summable_norm [SeminormedCommRing R] [Complet
   let r : ι → ℝ := fun i ↦ ∑' j, ‖A i j‖
   have hr₀ (i : ι) : 0 ≤ r i := tsum_nonneg fun _ ↦ norm_nonneg _
   obtain ⟨hrow, hr⟩ := (summable_prod_of_nonneg fun ij ↦ norm_nonneg (A ij.1 ij.2)).mp hA
-  -- Hadamard's bound: a nonempty principal minor is at most the product of the row sums.
-  have hbound (s : Finset ι) (hs : s.Nonempty) : ‖A.principalMinor s‖ ≤ ∏ i ∈ s, r i := by
-    have : Nonempty s := hs.to_subtype
-    rw [principalMinor_def]
-    refine (norm_det_le_prod_sum_norm_of_nonempty _).trans ?_
-    rw [← prod_coe_sort s r]
-    refine prod_le_prod₀ (fun i _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _) fun i _ ↦ ?_
-    simp only [submatrix_apply]
-    rw [sum_coe_sort s fun j ↦ ‖A i j‖]
-    exact (hrow i).sum_le_tsum s fun _ _ ↦ norm_nonneg _
   -- The products of row sums are summable over the finite sets of indices, and they bound
   -- every principal minor except possibly the empty one.
   refine (summable_finsetProd_of_summable_nonneg hr₀ hr).of_norm_bounded_eventually <|
     eventually_cofinite.2 <| (Set.finite_singleton ∅).subset fun s hs ↦ ?_
   by_contra h
-  exact hs (hbound s (ne_empty_iff_nonempty.1 h))
+  exact hs (A.norm_principalMinor_le_prod_of_nonempty
+    (fun i _ ↦ (hrow i).sum_le_tsum s fun _ _ ↦ norm_nonneg _) (ne_empty_iff_nonempty.1 h))
+
+/-- **Infinite determinants are holomorphic in parameters.** Let the entries of a matrix `A z` over
+a commutative Banach algebra depend holomorphically on `z` in an open set `U ⊆ ℂ`, and let them be
+bounded, near each point of `U`, by a summable family that does not depend on `z`. Then the sum of
+all principal minors of `A z` is holomorphic in `U`. By
+`Matrix.tendsto_det_one_add_submatrix_of_summable_norm` this sum is the infinite determinant of
+`1 + A z`. -/
+theorem differentiableOn_tsum_principalMinor [NormedCommRing R] [NormedAlgebra ℂ R]
+    [CompleteSpace R] {U : Set ℂ} (hU : IsOpen U) {A : ℂ → Matrix ι ι R}
+    (hA : ∀ i j, DifferentiableOn ℂ (fun z ↦ A z i j) U)
+    (hb : ∀ z ∈ U, ∃ u : ι × ι → ℝ, Summable u ∧ ∀ᶠ w in 𝓝 z, ∀ i j, ‖A w i j‖ ≤ u (i, j)) :
+    DifferentiableOn ℂ (fun z ↦ ∑' s : Finset ι, (A z).principalMinor s) U := by
+  intro z hz
+  obtain ⟨u, hu, huA⟩ := hb z hz
+  obtain ⟨V, hVsub, hV, hzV⟩ := mem_nhds_iff.1 (huA.and (hU.mem_nhds hz))
+  have hu₀ (p : ι × ι) : 0 ≤ u p := (norm_nonneg _).trans ((hVsub hzV).1 p.1 p.2)
+  obtain ⟨hrow, hr⟩ := (summable_prod_of_nonneg hu₀).mp hu
+  -- On `V` the minors are bounded by a summable family: products of row sums of `u`, and `‖1‖` for
+  -- the empty minor.
+  have hsum : Summable fun s : Finset ι ↦
+      ∏ i ∈ s, ∑' j, u (i, j) + if s = ∅ then ‖(1 : R)‖ else 0 :=
+    (summable_finsetProd_of_summable_nonneg (fun i ↦ tsum_nonneg fun _ ↦ hu₀ _) hr).add
+      (hasSum_ite_eq ∅ ‖(1 : R)‖).summable
+  refine (Complex.differentiableOn_tsum_of_summable_norm hsum (fun s ↦ ?_) hV
+    fun s w hw ↦ ?_).differentiableAt (hV.mem_nhds hzV) |>.differentiableWithinAt
+  · simp only [principalMinor_def, det_apply, submatrix_apply]
+    exact .fun_sum fun σ _ ↦ .const_smul (.fun_finsetProd fun i _ ↦
+      (hA _ _).mono fun w hw ↦ (hVsub hw).2) _
+  · obtain rfl | hs := s.eq_empty_or_nonempty
+    · simp
+    · rw [ite_eq_right hs.ne_empty, add_zero]
+      exact (A w).norm_principalMinor_le_prod_of_nonempty (fun i _ ↦
+        (sum_le_sum fun j _ ↦ (hVsub hw).1 i j).trans
+          ((hrow i).sum_le_tsum s fun _ _ ↦ hu₀ _)) hs
 
 /-- **Finite principal-minor expansion.** For a finite set `S` of indices, the determinant of
 `1 + A_S`, where `A_S` is the restriction of `A` to the rows and columns in `S`, is the sum of the

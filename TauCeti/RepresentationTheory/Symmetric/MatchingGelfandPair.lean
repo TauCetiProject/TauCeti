@@ -42,6 +42,8 @@ If the coset type `μ` of `g` has `ℓ` parts, then `K g K` is the union of
 ## Main results
 
 * `TauCeti.PerfectMatching.card_centralizer`: the centralizer of `D` has order `2 ^ n * n !`.
+* `TauCeti.PerfectMatching.parts_cosetType_sumCongr`: relative to a disjoint sum of matchings, the
+  coset type of a block permutation is the union of the coset types of its blocks.
 * `TauCeti.PerfectMatching.isGelfandPair_centralizer`: the centralizer of a perfect matching is
   a Gelfand subgroup of the group of permutations.
 * `TauCeti.PerfectMatching.card_doubleCosetQuotient_centralizer`: there are as many double cosets as
@@ -49,6 +51,10 @@ If the coset type `μ` of `g` has `ℓ` parts, then `K g K` is the union of
 * `TauCeti.PerfectMatching.card_orbit_centralizer_mul_two_pow_mul_zPart`,
   `TauCeti.PerfectMatching.card_doubleCoset_centralizer_mul_two_pow_mul_zPart`: the number of left
   cosets in a double coset, and the number of its elements.
+* `TauCeti.PerfectMatching.biInvariant_iff_factorsThrough_cosetType`: the bi-invariant functions are
+  the functions of the coset type.
+* `TauCeti.PerfectMatching.card_subtype_cosetType_eq_mul_two_pow_mul_zPart`: the number of
+  permutations with a given coset type.
 
 ## References
 
@@ -146,6 +152,17 @@ theorem cosetType_inv (g : Perm α) : D.cosetType hα g⁻¹ = D.cosetType hα g
   rw [parts_cosetType, parts_cosetType, ← unionCycleType_congr g, ← congr_mul, mul_inv_cancel,
     Perm.one_def, congr_refl, unionCycleType_comm]
 
+/-- **The coset type is additive on block permutations**: relative to the matching `D ⊕ E` of
+`α ⊕ β`, which pairs points within each summand, the permutation acting by `g` on `α` and by `h` on
+`β` has as coset type the union of the coset types of `g` relative to `D` and of `h` relative to
+`E`. -/
+theorem parts_cosetType_sumCongr {β : Type*} [Fintype β] {m : ℕ} (E : PerfectMatching β)
+    (hβ : Fintype.card β = 2 * m) (g : Perm α) (h : Perm β) :
+    ((D.sumCongr E).cosetType (n := n + m) (by rw [Fintype.card_sum, hα, hβ, mul_add])
+        (Perm.sumCongr g h)).parts =
+      (D.cosetType hα g).parts + (E.cosetType hβ h).parts := by
+  rw [parts_cosetType, parts_cosetType, parts_cosetType, congr_sumCongr, unionCycleType_sumCongr]
+
 /-- Every partition of `n` is the coset type of a permutation. -/
 theorem cosetType_surjective : Function.Surjective (D.cosetType hα) := fun μ ↦ by
   obtain ⟨E, hE⟩ := exists_unionCycleType_eq hα D μ
@@ -180,6 +197,25 @@ of the matching. -/
 theorem biInvariant_cosetType : (centralizer {D.val}).BiInvariant (D.cosetType hα) :=
   biInvariant_iff.2 fun a b _ ↦ (D.mem_doubleCoset_centralizer_iff hα).1
     (DoubleCoset.mem_doubleCoset.2 ⟨a, a.property, b, b.property, rfl⟩)
+
+/-- A function is bi-invariant under the centralizer of the matching exactly when it depends only on
+the coset type. -/
+theorem biInvariant_iff_factorsThrough_cosetType {β : Type*} {f : Perm α → β} :
+    (centralizer {D.val}).BiInvariant f ↔ Function.FactorsThrough f (D.cosetType hα) := by
+  refine ⟨fun hf g h hgh ↦ ?_, fun hf ↦ biInvariant_iff.2 fun a b x ↦
+    hf (biInvariant_iff.1 (D.biInvariant_cosetType hα) a b x)⟩
+  obtain ⟨a, ha, b, hb, rfl⟩ :=
+    DoubleCoset.mem_doubleCoset.1 ((D.mem_doubleCoset_centralizer_iff hα).2 hgh)
+  exact biInvariant_iff.1 hf ⟨a, ha⟩ ⟨b, hb⟩ h
+
+omit [Fintype α] in
+/-- A function that is bi-invariant under the centralizer of a perfect matching takes the same value
+at a permutation and at its inverse. -/
+theorem apply_inv_of_biInvariant_centralizer [Finite α] {β : Type*} {f : Perm α → β}
+    (hf : (centralizer {D.val}).BiInvariant f) (g : Perm α) : f g⁻¹ = f g := by
+  have := Fintype.ofFinite α
+  have hα : Fintype.card α = 2 * (unionCycleType D D).sum := (two_mul_sum_unionCycleType D D).symm
+  exact (D.biInvariant_iff_factorsThrough_cosetType hα).1 hf (D.cosetType_inv hα g)
 
 /-- **The double cosets of the centralizer of a perfect matching of `2 n` points are the partitions
 of `n`**, through the coset type. -/
@@ -242,5 +278,23 @@ theorem card_doubleCoset_centralizer_mul_two_pow_mul_zPart (g : Perm α) :
   rw [← preimage_orbit_eq_doubleCoset,
     Nat.card_congr (QuotientGroup.preimageMkEquivSubgroupProdSet _ _), Nat.card_prod, mul_assoc,
     D.card_orbit_centralizer_mul_two_pow_mul_zPart hα, D.card_centralizer hα, sq]
+
+/-- There are as many permutations with the coset type of `g` as elements in the double coset of
+`g`. -/
+theorem card_subtype_cosetType_eq_card_doubleCoset (g : Perm α) :
+    Nat.card {h : Perm α // D.cosetType hα h = D.cosetType hα g} =
+      Nat.card (DoubleCoset.doubleCoset g (centralizer {D.val} : Set (Perm α))
+        (centralizer {D.val})) :=
+  Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ (D.mem_doubleCoset_centralizer_iff hα).symm)
+
+/-- **The number of permutations with a given coset type.** There are
+`(2 ^ n * n !) ^ 2 / (2 ^ ℓ * z_μ)` permutations of `2 n` points whose coset type is the partition
+`μ` of `n` with `ℓ` parts. -/
+theorem card_subtype_cosetType_eq_mul_two_pow_mul_zPart (μ : n.Partition) :
+    Nat.card {g : Perm α // D.cosetType hα g = μ} * (2 ^ Multiset.card μ.parts * zPart μ) =
+      (2 ^ n * n !) ^ 2 := by
+  obtain ⟨g, rfl⟩ := D.cosetType_surjective hα μ
+  rw [D.card_subtype_cosetType_eq_card_doubleCoset hα,
+    D.card_doubleCoset_centralizer_mul_two_pow_mul_zPart hα]
 
 end TauCeti.PerfectMatching

@@ -149,8 +149,8 @@ theorem projectiveComponent_tensorAutMapValue {B : Type u} [CommRing B] [Algebra
     (θ : Aut (LaxMonoidalFunctor.of ((projectiveFiberFunctor R H).scalarExtension A)))
     (M : (FGComoduleCat.isProjective.{u, v, u} R H).FullSubcategory) :
     projectiveComponent ((projectiveFiberFunctor R H).tensorAutMapValue f θ) M =
-      Module.End.mapValue f (projectiveComponent θ M) := by
-  refine Module.End.eq_mapValue f _ _ (LinearMap.ext fun t ↦ ?_)
+      LinearMap.mapValue f (projectiveComponent θ M) := by
+  refine LinearMap.eq_mapValue f _ _ (LinearMap.ext fun t ↦ ?_)
   rw [projectiveComponent, projectiveComponent,
     Functor.tensorAutMapValue_apply_asIso_hom_hom_app]
   -- `exact`, not `rw`: the lemma speaks of `moduleFiberFunctor` at `M.obj`, the goal of

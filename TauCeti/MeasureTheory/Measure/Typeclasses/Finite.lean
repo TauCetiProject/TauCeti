@@ -15,8 +15,9 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 In an order with a least element whose closed intervals are compact, such as `ℝ≥0` or `ℕ`, a
 locally finite measure gives finite mass to each interval `Iic a = Icc ⊥ a`. Dually, with a
 greatest element, it gives finite mass to each `Ici a`. These complement Mathlib's
-`MeasureTheory.measure_Icc_lt_top`. Measures finite on compact sets have finite restrictions to
-bounded left-open, right-closed intervals.
+`MeasureTheory.measure_Icc_lt_top`. In an order whose closed intervals are compact, measures finite
+on compact sets have finite restrictions to bounded left-open, right-closed intervals and, if there
+is a least (greatest) element, to closed initial (final) intervals.
 
 A compact exhaustion also gives a countable criterion for local finiteness and for finiteness
 on compact sets. This criterion is useful when checking these properties simultaneously
@@ -30,6 +31,9 @@ exactly when both summands are, and multiplication by a nonzero nonnegative real
 and reflects it.
 Finiteness on compact sets is also local: it suffices to check it on the compact subsets of each
 set of an open cover.
+
+For an arbitrary measure, the points near which it is finite form an open set, and a set of such
+points in a second countable space is covered by countably many open sets of finite mass.
 
 In a pseudometric space, a measure carried by a compact set is finite as soon as the closed balls
 of some fixed radius centred in that set have finite mass, in particular under a growth bound
@@ -54,6 +58,10 @@ of some fixed radius centred in that set have finite mass, in particular under a
   preserves and reflects finiteness on compact sets.
 * `MeasureTheory.isFiniteMeasureOnCompacts_of_iUnion_eq_univ`: a measure finite on the compact
   subsets of each set of an open cover is finite on compact sets.
+* `MeasureTheory.Measure.isOpen_setOf_finiteAt_nhds`: the set of points near which a measure is
+  finite is open.
+* `MeasureTheory.Measure.exists_countable_isOpen_measure_lt_top_cover`: a set of points near which
+  a measure is finite is covered by countably many open sets of finite mass.
 * `IsCompact.isFiniteMeasure_of_measure_closedBall_lt_top`: a measure carried by a compact set
   whose balls of a fixed radius centred in it have finite mass is finite.
 * `IsCompact.isFiniteMeasure_of_measure_closedBall_le`: the same under a growth bound `C rᵅ` on
@@ -79,11 +87,24 @@ section CompactIntervals
 variable {α : Type*} [Preorder α] [TopologicalSpace α] [CompactIccSpace α]
   [MeasurableSpace α]
 
-/-- A measure finite on compact sets is finite on each bounded left-open, right-closed interval. -/
+/-- In an order whose closed intervals are compact, a measure finite on compact sets is finite on
+each bounded left-open, right-closed interval. -/
 instance Measure.isFiniteMeasure_restrict_Ioc (μ : Measure α) [IsFiniteMeasureOnCompacts μ]
     (a b : α) : IsFiniteMeasure (μ.restrict (Ioc a b)) :=
   ⟨by simpa using
     (measure_mono Ioc_subset_Icc_self).trans_lt (isCompact_Icc.measure_lt_top (μ := μ))⟩
+
+/-- In an order with a least element whose closed intervals are compact, a measure finite on compact
+sets is finite on each closed initial interval. -/
+instance Measure.isFiniteMeasure_restrict_Iic [OrderBot α] (μ : Measure α)
+    [IsFiniteMeasureOnCompacts μ] (a : α) : IsFiniteMeasure (μ.restrict (Iic a)) :=
+  ⟨by simpa [← Icc_bot] using isCompact_Icc.measure_lt_top (μ := μ)⟩
+
+/-- In an order with a greatest element whose closed intervals are compact, a measure finite on
+compact sets is finite on each closed final interval. -/
+instance Measure.isFiniteMeasure_restrict_Ici [OrderTop α] (μ : Measure α)
+    [IsFiniteMeasureOnCompacts μ] (a : α) : IsFiniteMeasure (μ.restrict (Ici a)) :=
+  ⟨by simpa [← Icc_top] using isCompact_Icc.measure_lt_top (μ := μ)⟩
 
 end CompactIntervals
 
@@ -209,6 +230,32 @@ theorem measure_Ici_lt_top [OrderTop α] : μ (Ici a) < ∞ := by
   exact measure_Icc_lt_top
 
 end MeasureTheory
+
+namespace MeasureTheory.Measure
+
+open Filter TopologicalSpace
+open scoped Topology
+
+/-- The set of points near which a measure is finite is open. -/
+theorem isOpen_setOf_finiteAt_nhds {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    (μ : Measure X) : IsOpen {x | μ.FiniteAtFilter (𝓝 x)} :=
+  isOpen_iff_mem_nhds.2 fun _ ⟨s, hs, hμs⟩ ↦
+    mem_of_superset (eventually_mem_nhds_iff.2 hs) fun _ hy ↦ ⟨s, hy, hμs⟩
+
+/-- If `μ` is finite near every point of `s`, then `s` is covered by countably many open sets of
+finite mass. -/
+theorem exists_countable_isOpen_measure_lt_top_cover {X : Type*} [TopologicalSpace X]
+    [SecondCountableTopology X] [MeasurableSpace X] {μ : Measure X} {s : Set X}
+    (h : ∀ x ∈ s, μ.FiniteAtFilter (𝓝 x)) :
+    ∃ T : Set (Set X), T.Countable ∧ (∀ G ∈ T, IsOpen G ∧ μ G < ∞) ∧ s ⊆ ⋃₀ T := by
+  obtain ⟨T, hT, hTS, hTU⟩ := isOpen_sUnion_countable {G : Set X | IsOpen G ∧ μ G < ∞}
+    fun G hG ↦ hG.1
+  refine ⟨T, hT, hTS, fun x hx ↦ hTU ▸ ?_⟩
+  obtain ⟨U, hU, hμU⟩ := h x hx
+  obtain ⟨G, hGU, hG, hxG⟩ := mem_nhds_iff.1 hU
+  exact ⟨G, ⟨hG, (measure_mono hGU).trans_lt hμU⟩, hxG⟩
+
+end MeasureTheory.Measure
 
 namespace MeasureTheory.Measure
 

@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Geometry.Lie.Adjoint.Derivation
 public import TauCeti.Geometry.Lie.Adjoint.Smooth
 public import TauCeti.RepresentationTheory.Continuous.Transport
 public import TauCeti.Topology.Algebra.Lie.Automorphism
+import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
@@ -28,6 +31,8 @@ then derives joint smoothness of the action by evaluation.
 * `TauCeti.Lie.contMDiff_Ad_apply`: the joint action `(g, X) ↦ Ad g X` is smooth.
 * `TauCeti.Lie.continuous_Ad`: `Ad : G → Aut(𝔤)` is continuous for the topology of `Aut(𝔤)` as a
   subgroup of `GL(𝔤)`.
+* `TauCeti.Lie.continuous_det_Ad`: `det (Ad g)` is continuous in `g`.
+* `TauCeti.Lie.det_Ad_pos`: `det (Ad g) > 0` for `g` in a connected subgroup.
 * `TauCeti.Lie.continuous_repr_Ad`: the coordinates of `Ad g Y` in a real basis of the Lie algebra
   are continuous in `g`.
 * `TauCeti.Lie.continuous_continuousAdjointRepresentation_apply`: the joint action, read through
@@ -165,5 +170,29 @@ theorem continuous_Ad : Continuous (Ad (I := I) (G := G)) := by
       (contMDiff_Ad_apply (I := I) (G := G)).continuous.comp (continuous_id.prodMk continuous_const)
   refine continuous_lieEquiv_iff.mpr ⟨h, (h.comp continuous_inv).congr fun g ↦ ?_⟩
   simp [map_inv, LieEquiv.inv_eq_symm]
+
+omit [T2Space G] in
+/-- The determinant of the adjoint action depends continuously on the group element. -/
+theorem continuous_det_Ad :
+    Continuous fun g : G ↦ LinearMap.det (Ad (I := I) g).toLinearEquiv.toLinearMap := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have h : Continuous fun g : G ↦
+      LinearMap.toContinuousLinearMap (Ad (I := I) g).toLinearEquiv.toLinearMap := by
+    rw [continuous_clm_apply]
+    exact fun X ↦ (contMDiff_Ad_apply (I := I) (G := G)).continuous.comp
+      (continuous_id.prodMk continuous_const)
+  exact ContinuousLinearMap.continuous_det.comp h
+
+omit [T2Space G] in
+/-- The adjoint action of an element of a connected subgroup has positive determinant. -/
+theorem det_Ad_pos {K : Subgroup G} (hK : IsPreconnected (K : Set G)) {g : G} (hg : g ∈ K) :
+    0 < LinearMap.det (Ad (I := I) g).toLinearEquiv.toLinearMap := by
+  by_contra! hle
+  have h1 : LinearMap.det (Ad (I := I) (1 : G)).toLinearEquiv.toLinearMap = 1 := by
+    rw [map_one]
+    exact LinearMap.det_id
+  obtain ⟨x, -, hx⟩ := hK.intermediate_value hg K.one_mem
+    (continuous_det_Ad (I := I)).continuousOn ⟨hle, h1 ▸ zero_le_one⟩
+  exact (Ad (I := I) x).toLinearEquiv.isUnit_det'.ne_zero hx
 
 end TauCeti.Lie

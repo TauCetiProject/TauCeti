@@ -8,6 +8,11 @@ module
 public import TauCeti.Algebra.Colimit.DirectLimit
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
 
+import TauCeti.Algebra.Category.CommAlgCat.DirectLimit
+import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
+import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FilteredColimits
+
 /-!
 # The relative Robba ring
 
@@ -35,6 +40,7 @@ does not define a topology on `ℛ`; the Fréchet topologies are those of the ri
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing`: the ring `ℛ`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.of`: the inclusion `B_(0,r] → ℛ`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.lift`: the universal property of the union.
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.uniformizer`: the uniformizer `π` as a unit of `ℛ`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.frobeniusEquiv`: the Frobenius automorphism.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.map`: functoriality in the coefficient algebra.
 
@@ -43,6 +49,10 @@ does not define a topology on `ℛ`; the Fréchet topologies are those of the ri
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.of_injective`,
   `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of`: `ℛ` is the union of the rings
   `B_(0,r]`.
+* `Matrix.GeneralLinearGroup.exists_extendedRobbaRing_lift`: an invertible matrix over `ℛ`
+  comes from one over some `B_(0,r]`.
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.map_uniformizer_zpow`: `O`-algebra maps between the
+  rings `ℛ` preserve the integer powers of `π`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.frobeniusEquiv_of`: the Frobenius divides
   exponents by `q`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of_natCard_mul`: every element comes
@@ -207,6 +217,89 @@ theorem isUnit_algebraMap_self : IsUnit (algebraMap O R π) := by
   rw [IsScalarTower.algebraMap_apply O Wᵇ, ← (of hpow hπ hc one_pos).commutes,
     ← IsScalarTower.algebraMap_apply]
   exact isUnit_algebraMap_self_puncturedPeriodDiscRing.map _
+
+variable (hpow hπ hc) in
+/-- The uniformizer `π` as a unit of `ℛ`. -/
+noncomputable def uniformizer : Rˣ :=
+  (isUnit_algebraMap_self (hpow := hpow) (hπ := hπ) (hc := hc)).unit
+
+@[simp]
+theorem coe_uniformizer : (uniformizer hpow hπ hc : R) = algebraMap O R π :=
+  IsUnit.unit_spec _
+
+/-- The inclusion `B_(0,r] → ℛ` preserves the integer powers of `π`. -/
+@[simp]
+theorem of_puncturedDiscUniformizer_zpow (hr : 0 < r) (n : ℤ) :
+    of hpow hπ hc hr ((puncturedDiscUniformizer hpow hπ hc r ^ n : (D r)ˣ) : D r) =
+      ((uniformizer hpow hπ hc ^ n : Rˣ) : R) :=
+  Units.map_val_zpow (by
+    rw [coe_puncturedDiscUniformizer, coe_uniformizer, IsScalarTower.algebraMap_apply O Wᵇ (D r),
+      AlgHom.commutes, ← IsScalarTower.algebraMap_apply]) n
+
+/-- The inclusion `B_(0,r] → ℛ` preserves the inverses of the integer powers of `π`. This is the
+simp-normal form of `of_puncturedDiscUniformizer_zpow` for negated exponents. -/
+@[simp]
+theorem of_puncturedDiscUniformizer_zpow_inv (hr : 0 < r) (n : ℤ) :
+    of hpow hπ hc hr (((puncturedDiscUniformizer hpow hπ hc r ^ n)⁻¹ : (D r)ˣ) : D r) =
+      (((uniformizer hpow hπ hc ^ n)⁻¹ : Rˣ) : R) := by
+  simpa only [zpow_neg] using of_puncturedDiscUniformizer_zpow hr (-n)
+
+/-- The inclusion `B_(0,r] → ℛ` preserves the inverse of `π`. -/
+@[simp]
+theorem of_puncturedDiscUniformizer_inv (hr : 0 < r) :
+    of hpow hπ hc hr (((puncturedDiscUniformizer hpow hπ hc r)⁻¹ : (D r)ˣ) : D r) =
+      (((uniformizer hpow hπ hc)⁻¹ : Rˣ) : R) := by
+  simpa only [zpow_one] using of_puncturedDiscUniformizer_zpow_inv hr 1
+
+section Uniformizer
+
+variable {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*} [FunLike F' A' ℝ]
+  [RingSeminormClass F' A' ℝ] {f' : F'} {c' : ℝ} {hpow' : IsPowMul f'}
+  {hπ' : algebraMap O A' π = 0} {hc' : c' ∈ Set.Ioo 0 1}
+
+local notation "R'" => ExtendedRobbaRing hpow' hπ' hc'
+
+/-- `O`-algebra maps between relative Robba rings, for instance the Frobenius and the maps induced
+by maps of coefficient algebras, preserve the integer powers of the uniformizer. -/
+@[simp]
+theorem map_uniformizer_zpow {G : Type*} [FunLike G R R'] [AlgHomClass G O R R'] (g : G) (n : ℤ) :
+    g ((uniformizer hpow hπ hc ^ n : Rˣ) : R) = ((uniformizer hpow' hπ' hc' ^ n : R'ˣ) : R') :=
+  Units.map_val_zpow (by simpa using AlgHomClass.commutes g π) n
+
+/-- `O`-algebra maps between relative Robba rings preserve the inverses of the integer powers of the
+uniformizer. This is the simp-normal form of `map_uniformizer_zpow` for negated exponents. -/
+@[simp]
+theorem map_uniformizer_zpow_inv {G : Type*} [FunLike G R R'] [AlgHomClass G O R R'] (g : G)
+    (n : ℤ) :
+    g (((uniformizer hpow hπ hc ^ n)⁻¹ : Rˣ) : R) =
+      (((uniformizer hpow' hπ' hc' ^ n)⁻¹ : R'ˣ) : R') := by
+  simpa only [zpow_neg] using map_uniformizer_zpow g (-n)
+
+/-- `O`-algebra maps between relative Robba rings preserve the inverse of the uniformizer. -/
+@[simp]
+theorem map_uniformizer_inv {G : Type*} [FunLike G R R'] [AlgHomClass G O R R'] (g : G) :
+    g (((uniformizer hpow hπ hc)⁻¹ : Rˣ) : R) = (((uniformizer hpow' hπ' hc')⁻¹ : R'ˣ) : R') := by
+  simpa only [zpow_one] using map_uniformizer_zpow_inv g 1
+
+end Uniformizer
+
+open CategoryTheory Limits in
+/-- **An invertible matrix over `ℛ` is an invertible matrix over some punctured disc.** -/
+theorem _root_.Matrix.GeneralLinearGroup.exists_extendedRobbaRing_lift {κ : Type*} [Fintype κ]
+    [DecidableEq κ] (U : GL κ R) :
+    ∃ (r : ℝ) (hr : 0 < r) (V : GL κ (D r)),
+      Matrix.GeneralLinearGroup.map (of hpow hπ hc hr : D r →+* R) V = U := by
+  -- As a ring, `ℛ` is the filtered colimit of the rings `B_(0,r]`, to which descent applies.
+  have := preservesFilteredColimitsOfSize_shrink.{0, _, 0, _} (forget₂ (CommAlgCat Wᵇ) CommRingCat)
+  have := preservesFilteredColimitsOfSize_shrink.{0, _, 0, _} (forget₂ CommRingCat RingCat)
+  have hlim := isColimitOfPreserves (forget₂ CommRingCat RingCat) <|
+    isColimitOfPreserves (forget₂ (CommAlgCat Wᵇ) CommRingCat) <|
+      CommAlgCat.directLimitIsColimit (fun i : (Ioi (0 : ℝ))ᵒᵈ ↦ D (ofDual i).val)
+        (extendedRobbaTransition hpow hπ hc)
+  obtain ⟨i, V, hV⟩ := hlim.exists_generalLinearGroup_lift_ringCat U
+  -- The forgetful functors keep the carriers and the functions, so the leg of the colimit cocone at
+  -- `i` is the inclusion `of`, and both sides apply it to the entries.
+  exact ⟨_, (ofDual i).property, V, hV⟩
 
 /-- If `f` is a norm, then bounded ramified Witt vectors embed into `ℛ`. -/
 theorem algebraMap_injective (hdef : ∀ a, f a = 0 → a = 0) :

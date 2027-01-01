@@ -82,6 +82,8 @@ Serre fibration over a base with no homotopy.
   it is one on every fibre.
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_pullbackSnd`: base change of a Serre fibration along a
   weak homotopy equivalence.
+* `TauCeti.TopCat.isWeakHomotopyEquivalence_pullbackMapOfCompEq`: base change of a weak homotopy
+  equivalence between Serre fibrations along an arbitrary map.
 * `TauCeti.TopCat.isNConnected_inclusion_preimage`,
   `TauCeti.TopCat.isWeakHomotopyEquivalence_inclusion_preimage`: restriction of a Serre fibration
   over an `n`-connected or weakly equivalent inclusion of subspaces.
@@ -501,6 +503,30 @@ theorem isWeakHomotopyEquivalence_pullbackSnd (hp : serreFibrations p) {B' : Top
   isWeakHomotopyEquivalence_of_commSq (mem_serreFibrations_pullbackFst hp g) hp
     (TopCat.isPullback_pullbackSnd_pullbackFst g p).toCommSq hg
     (isWeakHomotopyEquivalence_fiberMap_pullbackSnd g p)
+
+/-- **Base change preserves weak homotopy equivalences between Serre fibrations.** If `f : E → E'`
+is a weak homotopy equivalence over `B` between Serre fibrations `p : E → B` and `p' : E' → B`, then
+for every map `g : K → B` the map `K ×_B E → K ×_B E'`, `(k, e) ↦ (k, f e)`, is a weak homotopy
+equivalence. No condition on `g` is needed. -/
+theorem isWeakHomotopyEquivalence_pullbackMapOfCompEq {p' : E' ⟶ B} (hp : serreFibrations p)
+    (hp' : serreFibrations p') (hf : f ≫ p' = p) (hw : f.hom.IsWeakHomotopyEquivalence)
+    {K : TopCat.{u}} (g : K ⟶ B) :
+    (TopCat.pullbackMapOfCompEq g hf).hom.IsWeakHomotopyEquivalence := by
+  have sq : CommSq (TopCat.pullbackMapOfCompEq g hf) (TopCat.pullbackFst g p)
+      (TopCat.pullbackFst g p') (𝟙 K) := ⟨TopCat.pullbackMapOfCompEq_comp_pullbackFst g hf⟩
+  have sq' : CommSq f p p' (𝟙 B) := ⟨hf⟩
+  refine isWeakHomotopyEquivalence_of_commSq (mem_serreFibrations_pullbackFst hp g)
+    (mem_serreFibrations_pullbackFst hp' g) sq .id fun k ↦ ?_
+  -- The identifications of the fibres over `k` with the fibres of `p` and `p'` over `g k` carry the
+  -- map to the one which `f` induces on the fibres.
+  have hcomp : (p'.fiberPullbackFstIso g k).hom.hom.comp (sq.fiberMap k).hom =
+      (sq'.fiberMap (g k)).hom.comp (p.fiberPullbackFstIso g k).hom.hom :=
+    congrArg TopCat.Hom.hom (TopCat.Hom.fiberPullbackFstIso_hom_naturality g sq' sq k)
+  have hiso {E'' : TopCat.{u}} (q : E'' ⟶ B) :
+      (q.fiberPullbackFstIso g k).hom.hom.IsWeakHomotopyEquivalence :=
+    (mem_weakEquivalences_iff _).1 (weakEquivalences.of_isIso _)
+  refine (hiso p').of_postcomp ?_
+  exact hcomp.symm ▸ (isWeakHomotopyEquivalence_fiberMap hp hp' sq' hw .id (g k)).comp (hiso p)
 
 /-- **Restriction of a Serre fibration over an `n`-connected inclusion of subspaces.** If
 `p : E ⟶ B` is a Serre fibration and `S ⊆ T` are subspaces of `B` whose inclusion is
