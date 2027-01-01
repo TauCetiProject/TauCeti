@@ -49,7 +49,7 @@ at `q = p (1 - p)` this is `1 / |2p - 1|`, which gives the return probability of
 The random-walk application follows J. R. Norris, *Markov Chains* (1997), §1.6.
 The estimates used here are Mathlib's `Nat.centralBinom_le_four_pow` and
 `Nat.four_pow_le_two_mul_self_mul_centralBinom`; the upper bound uses
-`Nat.cast_centralBinom_succ`.
+`Nat.two_mul_succ_mul_centralBinom_succ_div_four_pow_succ`.
 -/
 
 public section
