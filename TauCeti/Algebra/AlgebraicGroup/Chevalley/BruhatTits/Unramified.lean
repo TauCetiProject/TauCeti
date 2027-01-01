@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.GraphAutomorphism
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.GroupTheory.FixedSubgroup.Lang

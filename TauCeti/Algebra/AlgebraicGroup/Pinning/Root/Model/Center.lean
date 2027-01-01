@@ -167,9 +167,7 @@ theorem mapDomain_centerCoordinateMap {A : Type*} [CommRing A] [Algebra k A]
     rw [hx, BialgHom.mapDomain_apply, ← DiagonalizableGroup.pointsMap_apply,
       DiagonalizableGroup.pointsMulEquiv_pointsMap, ← ofAdd_toAdd x]
     simp [-ofAdd_toAdd]
-  rw [h]
-  ext f
-  rw [M.torusPoints_apply, BialgHom.mapDomain_apply_apply]
+  rw [h, torusPoints_eq_mapDomain]
 
 end CommRing
 

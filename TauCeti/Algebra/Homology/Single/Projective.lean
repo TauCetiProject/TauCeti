@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import TauCeti.Algebra.Homology.Homotopy
-import Mathlib.CategoryTheory.Abelian.Refinements
+import Mathlib.Algebra.Homology.Refinements
 import TauCeti.Algebra.Homology.Single.Homology
 
 /-!
@@ -81,10 +81,8 @@ lemma exists_epi_nonempty_homotopy_zero_of_homologyMap_eq_zero
     rw [← cancel_epi (singleObjCyclesSelfIso _ n P).hom, comp_zero]
     exact h.symm
   -- So `γ` lifts along `Lⁿ⁻¹ ⟶ Zⁿ(L)` after an epimorphism, which gives a null-homotopy.
-  have hex : (ShortComplex.mk (L.toCycles (n - 1) n) (L.homologyπ n)
-      (L.toCycles_comp_homologyπ _ _)).Exact :=
-    ShortComplex.exact_of_g_is_cokernel _ (L.homologyIsCokernel (n - 1) n (by simp))
-  obtain ⟨B, π, hπ, y, hy⟩ := hex.exact_up_to_refinements γ hγ
+  obtain ⟨B, π, hπ, y, hy⟩ :=
+    (L.comp_homologyπ_eq_zero_iff_up_to_refinements (n - 1) n (by simp) γ).1 hγ
   refine ⟨B, π, hπ, (nonempty_homotopy_zero_iff_of_single L (sub_add_cancel n 1) _).2 ⟨y, ?_⟩⟩
   have hf : ((singleFunctor C n).map π).f n =
       (singleObjXSelf _ n B).hom ≫ π ≫ (singleObjXSelf _ n P).inv := single_map_f_self ..

@@ -25,6 +25,11 @@ representables to a separating (`SheafOfModules.isSeparating_freeYonedaFunctor`)
 family of the category of sheaves of modules. Their flatness over a sheaf of commutative rings is in
 `TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Flat`.
 
+Morphisms from the free sheaf on `V` are local on `V`: they lift along an epimorphism over the
+members of a cover of `V` (`SheafOfModules.exists_mem_comp_eq_freeYonedaFunctor_map_comp`), and two
+of them are equal if they agree on the members of a cover of `V`
+(`SheafOfModules.freeYonedaFunctor_hom_ext`).
+
 The construction combines Mathlib's `PresheafOfModules.freeYonedaEquiv` with
 `PresheafOfModules.sheafificationAdjunction`; the separating family is the sheaf analogue of
 Mathlib's `PresheafOfModules.freeYoneda.isSeparating`.
@@ -130,6 +135,7 @@ lemma freeYonedaEquiv_naturality {U V : C} (i : U ⟶ V) (M : SheafOfModules.{v}
 lemma freeYonedaEquiv_zero (U : C) (M : SheafOfModules.{v} R) :
     freeYonedaEquiv R U M 0 = 0 := by
   rw [← Limits.comp_zero (X := (freeYonedaFunctor R).obj U) (Y := M) (f := 0), freeYonedaEquiv_comp]
+  -- The sections of the zero morphism of sheaves of modules are the zero map, by definition.
   rfl
 
 /-- Morphisms from the free sheaf on `V` lift along an epimorphism over the members of a cover
@@ -143,7 +149,27 @@ lemma exists_mem_comp_eq_freeYonedaFunctor_map_comp {V : C} {B M : SheafOfModule
   rintro W f ⟨(b : B.val.obj (op W)), hb⟩
   refine ⟨(freeYonedaEquiv R W B).symm b, (freeYonedaEquiv R W M).injective ?_⟩
   rw [freeYonedaEquiv_comp, Equiv.apply_symm_apply, freeYonedaEquiv_naturality]
-  exact hb
+  -- `hb` is an equation in the underlying presheaves of abelian groups. Its dependent carriers
+  -- block a rewrite, so the comparisons with `π.val` and `M.val` are applied as terms.
+  exact ((PresheafOfModules.toPresheaf_map_app_apply π.val (op W) b).symm.trans hb).trans
+    (PresheafOfModules.presheaf_map_apply_coe (M := M.val) f.op _)
+
+/-- Two morphisms from the free sheaf on `V` are equal if their restrictions to the free sheaves on
+the members of a cover of `V` are equal. -/
+lemma freeYonedaFunctor_hom_ext {V : C} {M : SheafOfModules.{v} R} {G : Presieve V}
+    (hG : Sieve.generate G ∈ J V) {m m' : (freeYonedaFunctor R).obj V ⟶ M}
+    (h : ∀ ⦃W : C⦄ (f : W ⟶ V), G f →
+      (freeYonedaFunctor R).map f ≫ m = (freeYonedaFunctor R).map f ≫ m') : m = m' := by
+  refine (freeYonedaEquiv R V M).injective (M.isSheaf.isSeparated _ _ hG _ _ ?_)
+  rintro W _ ⟨W', k, f, hf, rfl⟩
+  have hk : (freeYonedaFunctor R).map (k ≫ f) ≫ m = (freeYonedaFunctor R).map (k ≫ f) ≫ m' := by
+    rw [Functor.map_comp, Category.assoc, Category.assoc, h f hf]
+  have hk' := congrArg (freeYonedaEquiv R W M) hk
+  rw [freeYonedaEquiv_naturality, freeYonedaEquiv_naturality] at hk'
+  -- The goal is about the underlying presheaf of abelian groups. Its dependent carriers block a
+  -- rewrite, so the comparison with `M.val` is applied as a term.
+  exact (PresheafOfModules.presheaf_map_apply_coe (M := M.val) (k ≫ f).op _).trans
+    (hk'.trans (PresheafOfModules.presheaf_map_apply_coe (M := M.val) (k ≫ f).op _).symm)
 
 /-- The free module sheaves on representables form a separating family: two morphisms
 `M ⟶ N` agreeing after precomposition with every morphism out of every `freeYonedaFunctor R`
