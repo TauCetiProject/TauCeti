@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+public import TauCeti.Analysis.BoundedVariation.HausdorffMeasure
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.TangentialFDeriv
-import TauCeti.Analysis.BoundedVariation.HausdorffMeasure
 import TauCeti.Analysis.BoundedVariation.Rectifiable
 import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
@@ -82,12 +81,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {s : Set E}
-
-/-- A set of finite perimeter has reduced boundary of finite `Hⁿ⁻¹`-measure. -/
-private theorem isFiniteMeasure_restrict_reducedBoundary (hP : perimeter volume Ω s ≠ ∞) :
-    IsFiniteMeasure (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)) :=
-  isFiniteMeasure_restrict.2
-    (ne_top_of_le_ne_top hP euclideanHausdorffMeasure_reducedBoundary_le_perimeter)
 
 /-- **The tangential Jacobian of the projection onto a hyperplane along the reduced boundary.**
 At `Hⁿ⁻¹`-almost every point `x` of a reduced boundary with locally finite surface measure,

@@ -134,6 +134,12 @@ theorem euclideanHausdorffMeasure_reducedBoundary_le_perimeter :
   simpa only [inter_eq_left.2 reducedBoundary_subset] using
     euclideanHausdorffMeasure_reducedBoundary_inter_le_perimeter (Ω := Ω) (U := Ω) (s := s)
 
+/-- A set of finite perimeter has reduced boundary of finite `Hⁿ⁻¹`-measure. -/
+theorem isFiniteMeasure_restrict_reducedBoundary (hP : perimeter volume Ω s ≠ ∞) :
+    IsFiniteMeasure (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)) :=
+  isFiniteMeasure_restrict.2
+    (ne_top_of_le_ne_top hP euclideanHausdorffMeasure_reducedBoundary_le_perimeter)
+
 /-- **The reduced boundary has locally finite Hausdorff measure.** Let `E` have dimension `n`, with
 Lebesgue measure. For every compact `K ⊆ Ω`, the part of the reduced boundary of `s` in `Ω`
 lying in `K` has finite `(n - 1)`-dimensional measure. -/
@@ -145,5 +151,12 @@ theorem euclideanHausdorffMeasure_reducedBoundary_inter_lt_top {K : Set E} (hK :
       (by simpa only [Subtype.range_coe] using hKΩ)
   exact (euclideanHausdorffMeasure_le_variationMeasure_preimage inter_subset_left).trans_lt
     ((measure_mono (preimage_mono inter_subset_right)).trans_lt hK'.measure_lt_top)
+
+/-- In the whole space, Hausdorff measure on the reduced boundary is finite on compact sets. -/
+instance instIsFiniteMeasureOnCompactsRestrictReducedBoundary :
+    IsFiniteMeasureOnCompacts (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume ⊤ s)) where
+  lt_top_of_isCompact K hK := by
+    rw [Measure.restrict_apply hK.measurableSet, inter_comm]
+    exact euclideanHausdorffMeasure_reducedBoundary_inter_lt_top hK (subset_univ K)
 
 end TauCeti

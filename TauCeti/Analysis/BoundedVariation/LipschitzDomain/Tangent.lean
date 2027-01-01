@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Basic
-import TauCeti.Analysis.BoundedVariation.HausdorffMeasure
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
 import TauCeti.Analysis.BoundedVariation.Rectifiable
 import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
@@ -50,11 +49,6 @@ theorem ae_norm_outerNormal_eq_one_and_approximateTangentPlane_eq (hΩ : Ω.IsLi
   have h : frontier Ω =ᵐ[μHE[finrank ℝ V - 1]] reducedBoundary volume ⊤ Ω := by
     simpa using hΩ.frontier_inter_ae_eq_reducedBoundary (μ := volume) ⊤
   rw [Measure.restrict_congr_set h]
-  have : IsFiniteMeasureOnCompacts
-      (μHE[finrank ℝ V - 1].restrict (reducedBoundary volume ⊤ Ω)) := by
-    refine ⟨fun K hK ↦ ?_⟩
-    rw [Measure.restrict_apply hK.measurableSet, inter_comm]
-    exact euclideanHausdorffMeasure_reducedBoundary_inter_lt_top hK (subset_univ K)
   filter_upwards [ae_restrict_mem measurableSet_reducedBoundary,
     ae_approximateTangentPlane_reducedBoundary] with x hx hp
   exact ⟨norm_outerNormal hx, (approximateTangentPlane_congr_ae h x).trans hp⟩
