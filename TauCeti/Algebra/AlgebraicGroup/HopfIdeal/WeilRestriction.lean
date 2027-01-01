@@ -99,18 +99,19 @@ theorem HopfIdeal.weilRestriction_kerOfSurjective {H : _root_.CommHopfAlgCat.{v}
     (kerOfSurjective π hπ).weilRestriction K =
       .kerOfSurjective (Algebra.WeilRestriction.mapBialgHom K B π)
         (Algebra.WeilRestriction.mapBialgHom_surjective hπ) := by
-  have h : (kerLiftBialgHom π hπ).comp (CommHopfAlgCat.mkQuotient H (kerOfSurjective π hπ)).hom =
-      π := by
-    rw [CommHopfAlgCat.hom_mkQuotient, kerLiftBialgHom_comp_mkBialgHom]
-  have h' : (kerLiftBialgEquiv π hπ).symm.toBialgHom.comp π =
-      (CommHopfAlgCat.mkQuotient H (kerOfSurjective π hπ)).hom := BialgHom.ext fun y ↦ by
-    rw [BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, kerLiftBialgEquiv_symm_apply,
-      CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk]
+  have h : (kerLiftBialgEquiv π hπ).toBialgHom.comp
+      (CommHopfAlgCat.mkQuotient H (kerOfSurjective π hπ)).hom = π := by
+    rw [CommHopfAlgCat.hom_mkQuotient, kerLiftBialgEquiv_toBialgHom,
+      kerLiftBialgHom_comp_mkBialgHom]
+  have h' (x : Algebra.WeilRestriction K B H) : Algebra.WeilRestriction.mapBialgHom K B π x =
+      Algebra.WeilRestriction.mapBialgEquiv K B (kerLiftBialgEquiv π hπ)
+        (Algebra.WeilRestriction.mapBialgHom K B
+          (CommHopfAlgCat.mkQuotient H (kerOfSurjective π hπ)).hom x) := by
+    rw [← BialgEquiv.coe_toBialgHom, Algebra.WeilRestriction.mapBialgEquiv_toBialgHom,
+      ← BialgHom.comp_apply, ← Algebra.WeilRestriction.mapBialgHom_comp, h]
   ext x
-  rw [mem_weilRestriction, mem_kerOfSurjective]
-  constructor <;> intro hx
-  · rw [← h, Algebra.WeilRestriction.mapBialgHom_comp, BialgHom.comp_apply, hx, map_zero]
-  · rw [← h', Algebra.WeilRestriction.mapBialgHom_comp, BialgHom.comp_apply, hx, map_zero]
+  rw [mem_weilRestriction, mem_kerOfSurjective, h']
+  exact EmbeddingLike.map_eq_zero_iff.symm
 
 /-- **The points of the Weil restriction of a closed subgroup.** A point of `Res_{B/K} G` with
 values in `R` lies in `Res_{B/K} T` exactly when the corresponding point of `G` with values in
