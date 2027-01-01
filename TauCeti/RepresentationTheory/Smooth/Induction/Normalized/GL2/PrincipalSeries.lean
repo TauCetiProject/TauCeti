@@ -40,6 +40,8 @@ The definition is for `A` and `F` in arbitrary universes. For a ring `A` in the 
 * `TauCeti.gl2InducingChar`: the character `!![a, b; 0, d] ↦ χ₁(a) χ₂(d) r ^ (v(d) - v(a))`.
 * `TauCeti.GL2SmoothPrincipalSeriesSpace` and `TauCeti.gl2SmoothPrincipalSeries`: the principal
   series, as a module and as a representation.
+* `TauCeti.gl2SmoothPrincipalSeriesMk`: the vector given by a smooth function with the covariance
+  under the Borel subgroup.
 * `TauCeti.gl2SmoothPrincipalSeriesIso`: the comparison with normalized parabolic induction.
 
 ## Main results
@@ -47,8 +49,9 @@ The definition is for `A` and `F` in arbitrary universes. For a ring `A` in the 
 * `TauCeti.gl2SmoothPrincipalSeries_val_val_mk_mul`: the covariance under the Borel subgroup.
 * `TauCeti.existsUnique_gl2SmoothPrincipalSeries_spherical`: for unramified `χ₁` and `χ₂` there is
   exactly one vector of `I(χ₁, χ₂)` fixed by `GL₂(𝒪[F])` with a given value at `1`.
-* `TauCeti.gl2SmoothPrincipalSeries_mul_val_val_one_of_spherical`: conversely, if `φ` is fixed by
-  `GL₂(𝒪[F])`, then `χ₁(a) χ₂(d) φ(1) = φ(1)` for all `a, d ∈ 𝒪[F]ˣ`.
+* `TauCeti.unitFiltration_zero_le_ker_of_gl2SmoothPrincipalSeries_spherical`: conversely, if
+  `A` is a domain and `I(χ₁, χ₂)` has a nonzero vector fixed by `GL₂(𝒪[F])`, then `χ₁` and `χ₂` are
+  unramified.
 
 ## References
 
@@ -159,6 +162,30 @@ theorem gl2SmoothPrincipalSeries_val_val_mk_mul (φ : GL2SmoothPrincipalSeriesSp
   rw [ofLinearCharacter_apply, gl2InducingChar_mk] at h
   simpa using h
 
+/-- **Construction of vectors of the principal series.** A function `f` on `GL₂(F)` with
+`f(!![a, b; 0, d] g) = χ₁(a) χ₂(d) r ^ (v(d) - v(a)) f(g)` which is right invariant under an open
+subgroup is a vector of `I(χ₁, χ₂)`. -/
+def gl2SmoothPrincipalSeriesMk (f : GL (Fin 2) F → A)
+    (hf : ∀ (a d : Fˣ) (b : F) (g : GL (Fin 2) F), f (GL2Borel.mk a d b * g) = ((χ₁ a * χ₂ d *
+      r ^ ((normalizedValuation F d).toAdd - (normalizedValuation F a).toAdd) : Aˣ) : A) * f g)
+    (hf' : IsOpen (rightTranslationStabilizer f : Set (GL (Fin 2) F))) :
+    GL2SmoothPrincipalSeriesSpace r χ₁ χ₂ :=
+  ⟨⟨f, mem_coindV.2 fun p g ↦ by
+    obtain ⟨p, hp⟩ := p
+    obtain ⟨a, d, b, rfl⟩ := GL2Borel.mem_iff_exists_mk.1 hp
+    rw [ofLinearCharacter_apply, gl2InducingChar_mk]
+    exact hf a d b g⟩, by
+    rwa [Subrepresentation.mem_toSubmodule, mem_smoothVectors_iff, stabilizer_coind_eq]⟩
+
+/-- The function underlying `gl2SmoothPrincipalSeriesMk f hf hf'` is `f`. -/
+@[simp]
+theorem gl2SmoothPrincipalSeriesMk_val_val (f : GL (Fin 2) F → A)
+    (hf : ∀ (a d : Fˣ) (b : F) (g : GL (Fin 2) F), f (GL2Borel.mk a d b * g) = ((χ₁ a * χ₂ d *
+      r ^ ((normalizedValuation F d).toAdd - (normalizedValuation F a).toAdd) : Aˣ) : A) * f g)
+    (hf' : IsOpen (rightTranslationStabilizer f : Set (GL (Fin 2) F))) :
+    (gl2SmoothPrincipalSeriesMk f hf hf').val.val = f :=
+  (rfl)
+
 /-- The vectors of the principal series are locally constant functions. -/
 theorem isLocallyConstant_gl2SmoothPrincipalSeries
     (φ : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂) : IsLocallyConstant φ.val.val :=
@@ -174,9 +201,11 @@ theorem gl2InducingChar_eq_one_of_mem_integralGL (h₁ : unitFiltration F 0 ≤ 
   obtain ⟨p, hpB⟩ := p
   obtain ⟨a, d, b, rfl⟩ := GL2Borel.mem_iff_exists_mk.1 hpB
   have ha : valuation F (a : F) = 1 := by
-    simpa using map_apply_self_eq_one_of_mem_integralGL_integer hpB hp 0
+    simpa using
+      map_apply_self_eq_one_of_mem_upperTriangularGroup_of_mem_integralGL_integer hpB hp 0
   have hd : valuation F (d : F) = 1 := by
-    simpa using map_apply_self_eq_one_of_mem_integralGL_integer hpB hp 1
+    simpa using
+      map_apply_self_eq_one_of_mem_upperTriangularGroup_of_mem_integralGL_integer hpB hp 1
   rw [gl2InducingChar_mk, h₁ ((mem_unitFiltration_zero a).2 ha),
     h₂ ((mem_unitFiltration_zero d).2 hd), (normalizedValuation_eq_one_iff a).2 ha,
     (normalizedValuation_eq_one_iff d).2 hd]
@@ -211,11 +240,11 @@ theorem gl2SmoothPrincipalSeries_val_val_eq_of_mem_integralGL
     {φ : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂}
     (hφ : integralGL 𝒪[F] F (Fin 2) ≤ (gl2SmoothPrincipalSeries r χ₁ χ₂).stabilizer φ)
     {k : GL (Fin 2) F} (hk : k ∈ integralGL 𝒪[F] F (Fin 2)) : φ.val.val k = φ.val.val 1 := by
-  have h := gl2SmoothPrincipalSeries_apply_val_val k φ 1
-  rwa [mem_stabilizer.1 (hφ hk), one_mul, eq_comm] at h
+  rw [Subrepresentation.stabilizer_toRepresentation] at hφ
+  simpa using coindV_val_mul_of_le_stabilizer _ hφ 1 hk
 
 /-- If `φ` is a vector of the principal series fixed by `GL₂(𝒪[F])`, then `χ₁(a) χ₂(d)` fixes `φ(1)`
-for all `a, d ∈ 𝒪[F]ˣ`. In particular, over a field `χ₁` and `χ₂` are unramified if `φ ≠ 0`. -/
+for all `a, d ∈ 𝒪[F]ˣ`. -/
 theorem gl2SmoothPrincipalSeries_mul_val_val_one_of_spherical
     {φ : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂}
     (hφ : integralGL 𝒪[F] F (Fin 2) ≤ (gl2SmoothPrincipalSeries r χ₁ χ₂).stabilizer φ) {a d : Fˣ}
@@ -225,10 +254,28 @@ theorem gl2SmoothPrincipalSeries_mul_val_val_one_of_spherical
   have hk : GL2Borel.mk a d 0 ∈ integralGL 𝒪[F] F (Fin 2) := by
     rw [← GL2Borel.coe_torusHom (a, d), GL2Borel.coe_torusHom_eq_diagonal]
     exact diagGL_mem_integralGL_integer_iff.2 (Fin.forall_fin_two.2 ⟨ha, hd⟩)
-  have h := gl2SmoothPrincipalSeries_val_val_mk_mul φ a d 0 1
-  rw [mul_one, gl2SmoothPrincipalSeries_val_val_eq_of_mem_integralGL hφ hk] at h
-  simpa [(normalizedValuation_eq_one_iff a).2 ha, (normalizedValuation_eq_one_iff d).2 hd]
-    using h.symm
+  rw [Subrepresentation.stabilizer_toRepresentation] at hφ
+  have h := coindV_apply_val_one_of_le_stabilizer _ hφ
+    (h := ⟨GL2Borel.mk a d 0, GL2Borel.mk_mem a d 0⟩) hk
+  rw [ofLinearCharacter_apply, gl2InducingChar_mk, (normalizedValuation_eq_one_iff a).2 ha,
+    (normalizedValuation_eq_one_iff d).2 hd] at h
+  simpa using h
+
+/-- **A principal series with a nonzero spherical vector is unramified.** If `I(χ₁, χ₂)` has a
+nonzero vector fixed by `GL₂(𝒪[F])` and nonzero elements of `A` can be cancelled, as in a domain,
+then `χ₁` and `χ₂` are trivial on `𝒪[F]ˣ`. This is the converse of
+`TauCeti.existsUnique_gl2SmoothPrincipalSeries_spherical`. -/
+theorem unitFiltration_zero_le_ker_of_gl2SmoothPrincipalSeries_spherical [IsRightCancelMulZero A]
+    {φ : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂}
+    (hφ : integralGL 𝒪[F] F (Fin 2) ≤ (gl2SmoothPrincipalSeries r χ₁ χ₂).stabilizer φ)
+    (h : φ ≠ 0) : unitFiltration F 0 ≤ χ₁.ker ∧ unitFiltration F 0 ≤ χ₂.ker := by
+  have h1 : φ.val.val 1 ≠ 0 := fun h1 ↦ h <|
+    gl2SmoothPrincipalSeries_ext_of_spherical hφ (fun k _ ↦ mem_stabilizer.2 (map_zero _)) h1
+  have key {a d : Fˣ} (ha : a ∈ unitFiltration F 0) (hd : d ∈ unitFiltration F 0) :
+      χ₁ a * χ₂ d = 1 :=
+    Units.val_eq_one.1 <| (mul_eq_right₀ h1).1 <|
+      gl2SmoothPrincipalSeries_mul_val_val_one_of_spherical hφ ha hd
+  exact ⟨fun u hu ↦ by simpa using key hu (one_mem _), fun u hu ↦ by simpa using key (one_mem _) hu⟩
 
 /-! ### Comparison with normalized parabolic induction -/
 
@@ -263,19 +310,25 @@ theorem gl2InducingChar_inclusion (p : blockTriangularGroup F (id : Fin 2 → Fi
     gl2InducingChar r χ₁ χ₂ (Subgroup.inclusion
         (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id).le p) =
       blockModulusChar F id r p * gl2LeviChar χ₁ χ₂ (leviProjection id F p) := by
-  rw [gl2InducingChar_apply, gl2LeviChar_leviProjection, MonoidHom.coprod_apply, mul_comm]
-  -- The two inclusions of `p` compose to the identity.
-  rfl
+  have hp : Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id)
+      (Subgroup.inclusion (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono
+        strictMono_id).le p) = p :=
+    Subtype.ext (by rw [Subgroup.coe_inclusion, Subgroup.coe_inclusion])
+  rw [gl2InducingChar_apply, gl2LeviChar_leviProjection, MonoidHom.coprod_apply, hp, mul_comm]
 
-/-- The action of the parabolic subgroup on the coefficients of normalized parabolic induction, as
-the action through the inducing character. -/
+/-- The action of `!![a, b; 0, d]` on the coefficients of normalized parabolic induction is
+multiplication by the value of the inducing character. -/
 private theorem blockModulusChar_smul_ofLinearCharacter
-    (p : blockTriangularGroup F (id : Fin 2 → Fin 2)) (a : A) :
-    blockModulusChar F id r p • ofLinearCharacter (gl2LeviChar χ₁ χ₂) (leviProjection id F p) a =
-      ofLinearCharacter (gl2InducingChar r χ₁ χ₂) (Subgroup.inclusion
-        (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id).le p) a := by
-  rw [ofLinearCharacter_apply, ofLinearCharacter_apply, gl2InducingChar_inclusion, Units.val_mul,
-    mul_assoc, Units.smul_def, smul_eq_mul]
+    {p : blockTriangularGroup F (id : Fin 2 → Fin 2)} {a d : Fˣ} {b : F}
+    (hp : (p : GL (Fin 2) F) = GL2Borel.mk a d b) (x : A) :
+    blockModulusChar F id r p • ofLinearCharacter (gl2LeviChar χ₁ χ₂) (leviProjection id F p) x =
+      ((χ₁ a * χ₂ d * r ^ ((normalizedValuation F d).toAdd - (normalizedValuation F a).toAdd) :
+        Aˣ) : A) * x := by
+  have hp' : Subgroup.inclusion (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono
+      strictMono_id).le p = ⟨GL2Borel.mk a d b, GL2Borel.mk_mem a d b⟩ :=
+    Subtype.ext ((Subgroup.coe_inclusion _ p).trans hp)
+  rw [← gl2InducingChar_mk a d b, ← hp', gl2InducingChar_inclusion, ofLinearCharacter_apply,
+    Units.val_mul, mul_assoc, Units.smul_def, smul_eq_mul]
 
 section Comparison
 
@@ -291,37 +344,43 @@ def gl2SmoothPrincipalSeriesIso (h₁ : IsSmoothCharacter χ₁) (h₂ : IsSmoot
     SmoothRep.of (V := GL2SmoothPrincipalSeriesSpace r χ₁ χ₂) (gl2SmoothPrincipalSeries r χ₁ χ₂) ≅
       (SmoothRep.normalizedParabolicIndGL.{u, u, 0, u} A (id : Fin 2 → Fin 2) r).obj
         (isSmoothCharacter_gl2LeviChar h₁ h₂).smoothRep :=
-  SmoothRep.mkIso
-    { toFun φ := ⟨⟨φ.val.val, mem_coindV.2 fun p g ↦ by
-        have h := (mem_coindV.1 φ.val.property (Subgroup.inclusion
-          (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id).le p) g).trans
-          (blockModulusChar_smul_ofLinearCharacter p (φ.val.val g)).symm
-        rw [Units.blockModulusChar_def, ← continuousLeviProjection_apply] at h
-        exact h.trans (SmoothRep.twist_obj_obj_ρ_apply _ _
-          ((SmoothRep.resFunctor A (continuousLeviProjection id F)).obj
-            (isSmoothCharacter_gl2LeviChar h₁ h₂).smoothRep) p (φ.val.val g)).symm⟩, by
+  -- Both directions keep the underlying function. This gives linearity and the inverse laws.
+  CategoryTheory.Iso.symm <| SmoothRep.mkIso
+    { toFun φ := gl2SmoothPrincipalSeriesMk φ.val.val
+        (fun a d b g ↦ (SmoothRep.normalizedParabolicIndGL_obj_apply_mul.{u, u, 0, u} r _ φ
+          ⟨GL2Borel.mk a d b, upperTriangularGroup_le_blockTriangularGroup monotone_id
+            (GL2Borel.mk_mem a d b)⟩ g).trans
+          (blockModulusChar_smul_ofLinearCharacter (A := A) rfl (φ.val.val g))) (by
         have h := φ.property
-        rw [Subrepresentation.mem_toSubmodule, mem_smoothVectors_iff, stabilizer_coind_eq] at h ⊢
-        exact h⟩
-      invFun φ := ⟨⟨φ.val.val, mem_coindV.2 fun p g ↦
-        (SmoothRep.normalizedParabolicIndGL_obj_apply_mul.{u, u, 0, u} r _ φ (Subgroup.inclusion
-          (upperTriangularGroup_le_blockTriangularGroup monotone_id) p) g).trans
-          (blockModulusChar_smul_ofLinearCharacter (A := A) _ (φ.val.val g))⟩, by
+        rwa [Subrepresentation.mem_toSubmodule, mem_smoothVectors_iff, stabilizer_coind_eq] at h)
+      invFun φ := SmoothRep.normalizedParabolicIndGLMk.{u, u, 0, u} r
+        (isSmoothCharacter_gl2LeviChar h₁ h₂).smoothRep φ.val.val (fun p g ↦ by
+        obtain ⟨a, d, b, hp⟩ := GL2Borel.mem_iff_exists_mk.1
+          ((blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id).le p.property)
+        rw [hp, gl2SmoothPrincipalSeries_val_val_mk_mul]
+        exact (blockModulusChar_smul_ofLinearCharacter hp (φ.val.val g)).symm) (by
         have h := φ.property
-        rw [Subrepresentation.mem_toSubmodule, mem_smoothVectors_iff, stabilizer_coind_eq] at h ⊢
-        exact h⟩
+        rwa [Subrepresentation.mem_toSubmodule, mem_smoothVectors_iff, stabilizer_coind_eq] at h)
       map_add' _ _ := rfl
       map_smul' _ _ := rfl
-      left_inv _ := rfl
-      right_inv _ := rfl }
-    fun g ↦ by ext; rfl
+      left_inv _ := Subtype.ext <| Subtype.ext <|
+        SmoothRep.normalizedParabolicIndGLMk_val_val.{u, u, 0, u} ..
+      right_inv _ := Subtype.ext <| Subtype.ext <|
+        SmoothRep.normalizedParabolicIndGLMk_val_val.{u, u, 0, u} .. }
+    fun g ↦ LinearMap.ext fun φ ↦ Subtype.ext <| Subtype.ext <| funext fun x ↦ by
+      -- On both sides `g` acts by right translation.
+      rw [LinearMap.comp_apply, LinearMap.comp_apply]
+      refine Eq.trans ?_ (gl2SmoothPrincipalSeries_apply_val_val g _ x).symm
+      exact SmoothRep.normalizedParabolicIndGL_obj_ρ_apply_val_val.{u, u, 0, u} r _ g φ x
 
 /-- The comparison with normalized parabolic induction is the identity on functions. Not tagged
 `@[simp]`, because `simp` rewrites the objects in the type of the left-hand side (`simpNF`). -/
 theorem gl2SmoothPrincipalSeriesIso_hom_hom_hom_apply_val_val (h₁ : IsSmoothCharacter χ₁)
     (h₂ : IsSmoothCharacter χ₂) (φ : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂) (g : GL (Fin 2) F) :
-    ((gl2SmoothPrincipalSeriesIso h₁ h₂).hom.hom.hom φ).val.val g = φ.val.val g :=
-  (rfl)
+    ((gl2SmoothPrincipalSeriesIso h₁ h₂).hom.hom.hom φ).val.val g = φ.val.val g := by
+  rw [gl2SmoothPrincipalSeriesIso, CategoryTheory.Iso.symm_hom, SmoothRep.mkIso_inv_hom_hom_apply]
+  -- The inverse of the linear equivalence in the definition is `normalizedParabolicIndGLMk`.
+  exact congrFun (SmoothRep.normalizedParabolicIndGLMk_val_val.{u, u, 0, u} ..) g
 
 /-- The inverse of the comparison with normalized parabolic induction is the identity on
 functions. Not tagged `@[simp]`, for the same reason as
@@ -330,8 +389,10 @@ theorem gl2SmoothPrincipalSeriesIso_inv_hom_hom_apply_val_val (h₁ : IsSmoothCh
     (h₂ : IsSmoothCharacter χ₂)
     (φ : ((SmoothRep.normalizedParabolicIndGL.{u, u, 0, u} A (id : Fin 2 → Fin 2) r).obj
       (isSmoothCharacter_gl2LeviChar h₁ h₂).smoothRep).obj) (g : GL (Fin 2) F) :
-    ((gl2SmoothPrincipalSeriesIso h₁ h₂).inv.hom.hom φ).val.val g = φ.val.val g :=
-  (rfl)
+    ((gl2SmoothPrincipalSeriesIso h₁ h₂).inv.hom.hom φ).val.val g = φ.val.val g := by
+  rw [gl2SmoothPrincipalSeriesIso, CategoryTheory.Iso.symm_inv, SmoothRep.mkIso_hom_hom_hom_apply]
+  -- What remains is the evaluation at `φ` of the linear equivalence in the definition.
+  rfl
 
 end Comparison
 

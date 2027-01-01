@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.RegularizedIntegral
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GL2.PrincipalSeries
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
+import TauCeti.NumberTheory.LocalField.Unramified.Character
 
 /-!
 # The standard intertwining operator for the principal series of `GL₂`
@@ -98,8 +99,7 @@ theorem isLocallyConstant_gl2SmoothPrincipalSeries_weyl_mul (g : GL (Fin 2) F) :
 `(χ₂/χ₁)(u) |u|⁻¹ χ₁(-1) φ(w n(u⁻¹) w g)`: this is the covariance of `φ` for the factorization of
 `w n(u)` as an upper triangular matrix times `w n(u⁻¹) w`. -/
 theorem gl2SmoothPrincipalSeries_weyl_mul_units (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
-    (g : GL (Fin 2) F)
-    (u : Fˣ) :
+    (g : GL (Fin 2) F) (u : Fˣ) :
     φ.val.val (GL2WeylElement F * upperRightHom (u : F) * g) =
       (((χ₂ / χ₁) u : ℂ) * ((normalizedAbsoluteValue F u : ℚ≥0) : ℂ)⁻¹) *
         ((χ₁ (-1) : ℂ) * φ.val.val
@@ -238,8 +238,7 @@ theorem gl2Intertwiner_self (χ : Fˣ →* ℂˣ) (hr : (r : ℂ) ^ 2 = Nat.card
   refine IntertwiningMap.ext <| LinearMap.ext fun φ ↦ Subtype.ext <| Subtype.ext <|
     funext fun g ↦ (gl2Intertwiner_apply_val_val hr μ φ g).trans ?_
   rw [show χ / χ = 1 from div_self' χ, regularizedIntegral_one]
-  -- The right side is the value at `g` of the zero function.
-  rfl
+  simp
 
 end Operator
 
@@ -307,24 +306,6 @@ private theorem dilationSub_spherical (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
     field_simp
     ring
 
-/-- If `χ₁` and `χ₂` agree at one uniformizer and `I(χ₁, χ₂)` has a spherical vector which is
-nonzero at `1`, then `χ₁ = χ₂`. -/
-private theorem eq_of_spherical {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) (hχ : χ₁ ϖ = χ₂ ϖ)
-    {φ : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂}
-    (hφ : integralGL 𝒪[F] F (Fin 2) ≤ (gl2SmoothPrincipalSeries r χ₁ χ₂).stabilizer φ)
-    (h : φ.val.val 1 ≠ 0) : χ₁ = χ₂ := by
-  refine monoidHom_ext_of_isUniformizer fun π hπ ↦ ?_
-  have hu : π / ϖ ∈ unitFiltration F 0 := by
-    rw [mem_unitFiltration_zero, ← normalizedValuation_eq_one_iff, map_div, div_eq_one,
-      (isUniformizer_def π).1 hπ, (isUniformizer_def ϖ).1 hϖ]
-  have h₁ := (mul_eq_right₀ h).1
-    (gl2SmoothPrincipalSeries_mul_val_val_one_of_spherical hφ hu (one_mem _))
-  have h₂ := (mul_eq_right₀ h).1
-    (gl2SmoothPrincipalSeries_mul_val_val_one_of_spherical hφ (one_mem _) hu)
-  rw [Units.val_eq_one, map_one, mul_one, map_div, div_eq_one] at h₁
-  rw [Units.val_eq_one, map_one, one_mul, map_div, div_eq_one] at h₂
-  rw [h₁, h₂, hχ]
-
 variable [MeasurableSpace F] [BorelSpace F]
 
 /-- **The standard intertwining operator on a spherical vector.** If `φ ∈ I(χ₁, χ₂)` is fixed by
@@ -339,18 +320,17 @@ theorem gl2Intertwiner_apply_val_val_one_of_spherical (hr : (r : ℂ) ^ 2 = Nat.
     (gl2Intertwiner χ₁ χ₂ hr μ φ).val.val 1 = μ.real 𝒪[F] *
       ((1 - (Nat.card 𝓀[F] : ℂ)⁻¹ * ((χ₁ ϖ : ℂ) / χ₂ ϖ)) / (1 - ((χ₁ ϖ : ℂ) / χ₂ ϖ))) *
         φ.val.val 1 := by
-  rcases eq_or_ne (φ.val.val 1) 0 with h0 | h0
-  · have hφ0 : φ = 0 := gl2SmoothPrincipalSeries_ext_of_spherical hφ
-      (fun k _ ↦ mem_stabilizer.2 (map_zero _)) h0
-    subst hφ0
-    rw [map_zero, h0, mul_zero]
-    -- The left side is the value at `1` of the zero function.
-    rfl
+  rcases eq_or_ne φ 0 with rfl | h0
+  · simp
   rcases eq_or_ne (χ₁ ϖ) (χ₂ ϖ) with hχ | hχ
-  · obtain rfl := eq_of_spherical hϖ hχ hφ h0
-    rw [gl2Intertwiner_self, div_self (χ₁ ϖ).ne_zero, sub_self, div_zero, mul_zero, zero_mul]
-    -- The left side is the value at `1` of the zero function.
-    rfl
+  · -- Both characters are unramified, so they are determined by the value at `ϖ`.
+    obtain ⟨h₁, h₂⟩ := unitFiltration_zero_le_ker_of_gl2SmoothPrincipalSeries_spherical hφ h0
+    obtain rfl : χ₁ = χ₂ := MonoidHom.ext fun x ↦ by
+      rw [apply_eq_unramifiedCharacter_of_isUniformizer
+          (fun u hu ↦ h₁ ((mem_unitFiltration_zero u).2 hu)) hϖ x, hχ,
+        apply_eq_unramifiedCharacter_of_isUniformizer
+          (fun u hu ↦ h₂ ((mem_unitFiltration_zero u).2 hu)) hϖ x]
+    simp
   have hψ : (χ₂ / χ₁) ϖ ≠ 1 := by rwa [div_apply, div_ne_one, ne_comm]
   have hψ' : (((χ₂ / χ₁) ϖ : ℂˣ) : ℂ)⁻¹ = ((χ₁ ϖ : ℂ) / χ₂ ϖ) := by
     rw [div_apply, Units.val_div_eq_div_val, inv_div]

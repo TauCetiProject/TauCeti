@@ -55,8 +55,9 @@ For the ring of integers of a valuation the file also has:
 
 * `HeckeRing.GLn.mem_integralGL_integer_iff`, `HeckeRing.GLn.diagGL_mem_integralGL_integer_iff`:
   membership in `integralGL v.integer F n` in terms of the entries.
-* `HeckeRing.GLn.map_apply_self_eq_one_of_mem_integralGL_integer`: the diagonal entries of an upper
-  triangular matrix in `integralGL v.integer F n` have valuation `1`.
+* `HeckeRing.GLn.map_apply_self_eq_one_of_mem_upperTriangularGroup_of_mem_integralGL_integer`:
+  the diagonal entries of an upper triangular matrix in `integralGL v.integer F n` have valuation
+  `1`.
 * `HeckeRing.GLn.gl2WeylElement_mul_upperRightHom_mem_integralGL_integer_iff`: the matrix
   `!![0, 1; 1, x]` lies in `integralGL v.integer F (Fin 2)` exactly when `x` is integral.
 * `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`, `Valuation.map_eq_of_mul_diagGL_mul_eq`: the
@@ -249,19 +250,17 @@ theorem diagGL_mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq
 
 /-- The diagonal entries of an upper triangular matrix in `GL_m(𝒪)`, for the ring of integers `𝒪`
 of a valuation, have valuation `1`. -/
-theorem map_apply_self_eq_one_of_mem_integralGL_integer {m F : Type*} [Fintype m] [LinearOrder m]
-    [Field F] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {g : GL m F}
+theorem map_apply_self_eq_one_of_mem_upperTriangularGroup_of_mem_integralGL_integer
+    {m F : Type*} [Fintype m] [LinearOrder m] [Field F] {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {g : GL m F}
     (hg : g ∈ upperTriangularGroup m F) (hg' : g ∈ integralGL v.integer F m) (i : m) :
     v (g i i) = 1 := by
   obtain ⟨h, h'⟩ := mem_integralGL_integer_iff.1 hg'
-  have hinv : (g⁻¹ : GL m F) i i = (g i i)⁻¹ := by
-    have := UpperTriangularGroup.diag_apply_val (⟨g, hg⟩⁻¹ : upperTriangularGroup m F) i
-    rw [map_inv, Pi.inv_apply, Units.val_inv_eq_inv_val,
-      UpperTriangularGroup.diag_apply_val] at this
-    exact this.symm
+  rw [← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id] at hg
+  have h0 := apply_self_ne_zero_of_mem_blockTriangularGroup F hg Function.injective_id i
   have hi := (Valuation.mem_integer_iff ..).1 (h' i i)
-  have h0 : g i i ≠ 0 := UpperTriangularGroup.diag_apply_val ⟨g, hg⟩ i ▸ Units.ne_zero _
-  rw [hinv, map_inv₀, inv_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 h0))] at hi
+  rw [val_inv_apply_self_of_mem_blockTriangularGroup Function.injective_id hg, map_inv₀,
+    inv_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 h0))] at hi
   exact ((Valuation.mem_integer_iff ..).1 (h i i)).antisymm hi
 
 /-- For the Weyl element `w` of `GL₂` and `n(x) = !![1, x; 0, 1]`, the matrix

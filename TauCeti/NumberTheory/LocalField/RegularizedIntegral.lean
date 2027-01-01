@@ -66,11 +66,12 @@ open scoped NNReal ENNReal
 namespace TauCeti
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-! ### Functions with a character as tail -/
 
 section Tail
+
+variable {E : Type*} [AddCommGroup E] [Module ℂ E]
 
 /-- A function `f` on a nonarchimedean local field `K` **has tail `ψ`** with coefficient `c`, for a
 character `ψ` of `Kˣ`, if `f(x) = ψ(x) |x|⁻¹ c` for all `x ≠ 0` outside a compact subset of `K`. -/
@@ -131,6 +132,8 @@ theorem HasCharacterTail.of_inv {g : K → E} (hg : ∀ᶠ y in 𝓝 (0 : K), g 
   subst hu
   rw [hfg, Units.val_inv_eq_inv_val, hx]
 
+variable [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℂ E] [T2Space E]
+
 /-- **The tail of a continuous function is a smooth character.** If a continuous function has tail
 `ψ` with a nonzero coefficient, then `ψ` has open kernel. -/
 theorem HasCharacterTail.isSmoothCharacter (hf : HasCharacterTail ψ c f) (hfc : Continuous f)
@@ -144,32 +147,27 @@ theorem HasCharacterTail.isSmoothCharacter (hf : HasCharacterTail ψ c f) (hfc :
     have h' := (valuation_le_uniformizer_zpow_iff x n).1 (hn h)
     rw [hx, toAdd_ofAdd] at h'
     omega
-  have hxC : ∀ᶠ u : Kˣ in 𝓝 x, (u : K) ∈ Cᶜ :=
-    Units.continuous_val.continuousAt.eventually (hC.isClosed.isOpen_compl.mem_nhds hx)
-  -- Near `x`, the vector `ψ(u) c = |u| f(u)` depends continuously on `u`.
+  have hxC : ∀ᶠ u : Kˣ in 𝓝 1, ((x * u : Kˣ) : K) ∈ Cᶜ :=
+    (Units.continuous_val.comp (continuous_const_mul x)).continuousAt.eventually
+      (hC.isClosed.isOpen_compl.mem_nhds (by simpa using hx))
+  -- Near `1`, the vector `ψ(u) c = ψ(x)⁻¹ |x u| f(x u)` depends continuously on `u`.
   have habs : Continuous fun u : Kˣ ↦ ((normalizedAbsoluteValue K (u : K) : ℚ≥0) : ℂ) :=
     (Complex.continuous_ofReal.comp (continuous_normalizedAbsoluteValue.comp
       Units.continuous_val)).congr fun u ↦ by simp
-  have hψc : ContinuousAt (fun u : Kˣ ↦ (ψ u : ℂ) • c) x := by
-    refine ((habs.smul (hfc.comp Units.continuous_val)).continuousAt (x := x)).congr ?_
+  have hcont : Continuous fun u : Kˣ ↦ (ψ x : ℂ)⁻¹ •
+      ((normalizedAbsoluteValue K ((x * u : Kˣ) : K) : ℚ≥0) : ℂ) • f ((x * u : Kˣ) : K) :=
+    ((habs.smul (hfc.comp Units.continuous_val)).comp (continuous_const_mul x)).const_smul _
+  have hψc : ContinuousAt (fun u : Kˣ ↦ (ψ u : ℂ) • c) 1 := by
+    refine hcont.continuousAt.congr ?_
     filter_upwards [hxC] with u hu
-    have h0 : ((normalizedAbsoluteValue K (u : K) : ℚ≥0) : ℂ) ≠ 0 :=
-      NNRat.cast_ne_zero.2 ((normalizedAbsoluteValue K).ne_zero u.ne_zero)
-    rw [Pi.smul_apply', Function.comp_apply, hCf hu u rfl, smul_smul, mul_comm (ψ u : ℂ),
-      mul_inv_cancel_left₀ h0]
-  have hψx : ContinuousAt ψ x := Units.isEmbedding_val₀.continuousAt_iff.2
+    have h0 : ((normalizedAbsoluteValue K ((x * u : Kˣ) : K) : ℚ≥0) : ℂ) ≠ 0 :=
+      NNRat.cast_ne_zero.2 ((normalizedAbsoluteValue K).ne_zero (x * u).ne_zero)
+    rw [hCf hu (x * u) rfl, smul_smul, smul_smul, map_mul ψ, Units.val_mul (ψ x)]
+    congr 1
+    field_simp [(ψ x).ne_zero]
+  have hψ : ContinuousAt ψ 1 := Units.isEmbedding_val₀.continuousAt_iff.2
     ((isClosedEmbedding_smul_left (𝕜 := ℂ) hc).isEmbedding.continuousAt_iff.2 hψc)
-  -- A homomorphism which is continuous at one point is continuous.
-  have hψ : Continuous ψ := by
-    refine continuous_of_continuousAt_one ψ ?_
-    have h : (ψ : Kˣ → ℂˣ) = fun u ↦ (ψ x)⁻¹ * ψ (x * u) := by
-      ext u
-      simp
-    rw [h]
-    refine continuousAt_const.mul
-      (ContinuousAt.comp (g := ψ) ?_ (continuous_const_mul x).continuousAt)
-    rwa [mul_one]
-  exact ContinuousMonoidHom.isSmoothCharacter ⟨ψ, hψ⟩
+  exact ContinuousMonoidHom.isSmoothCharacter ⟨ψ, continuous_of_continuousAt_one ψ hψ⟩
 
 /-- A translate of a continuous function with tail `ψ` has tail `ψ` with the same coefficient. -/
 theorem HasCharacterTail.comp_add_right (hf : HasCharacterTail ψ c f) (hfc : Continuous f) (t : K) :
@@ -209,6 +207,10 @@ end Tail
 
 section Dilation
 
+section Algebra
+
+variable {E : Type*} [AddCommGroup E] [Module ℂ E]
+
 /-- The **dilation difference** `D_a f(x) = f(x) - ψ(a)⁻¹ |a| f(a x)`. It has compact support if `f`
 has tail `ψ` (`TauCeti.HasCharacterTail.hasCompactSupport_dilationSub`). -/
 def dilationSub (ψ : Kˣ →* ℂˣ) (a : Kˣ) (f : K → E) (x : K) : E :=
@@ -230,7 +232,8 @@ theorem dilationSub_comm (a b : Kˣ) :
   abel
 
 /-- The dilation difference of a continuous function is continuous. -/
-theorem _root_.Continuous.dilationSub (hf : Continuous f) (a : Kˣ) :
+theorem _root_.Continuous.dilationSub [TopologicalSpace E] [ContinuousSub E]
+    [ContinuousConstSMul ℂ E] (hf : Continuous f) (a : Kˣ) :
     Continuous (dilationSub ψ a f) :=
   hf.sub ((hf.comp (continuous_const_mul (a : K))).const_smul _)
 
@@ -258,7 +261,10 @@ private theorem eq_sum_dilationSub_add (a : Kˣ) (x : K) (n : ℕ) :
     refine ih.trans ?_
     module
 
-variable [MeasurableSpace K] [BorelSpace K] {μ : Measure K} [μ.IsAddHaarMeasure]
+end Algebra
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {ψ : Kˣ →* ℂˣ} {c : E} {f : K → E}
+  [MeasurableSpace K] [BorelSpace K] {μ : Measure K} [μ.IsAddHaarMeasure]
 
 /-- The dilation difference of a continuous function with tail `ψ` is integrable. -/
 theorem HasCharacterTail.integrable_dilationSub (hf : HasCharacterTail ψ c f) (hfc : Continuous f)
@@ -300,7 +306,7 @@ end Dilation
 
 section Regularized
 
-variable [MeasurableSpace K]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [MeasurableSpace K]
 
 /-- **The regularized integral** of a function `f` with tail `ψ ≠ 1`: the vector
 `(1 - ψ(a)⁻¹)⁻¹ ∫ (f(x) - ψ(a)⁻¹ |a| f(a x)) dμ(x)` for a chosen `a` with `ψ(a) ≠ 1`. For continuous
@@ -391,25 +397,8 @@ theorem HasCharacterTail.regularizedIntegral_comp_add_right (hf : HasCharacterTa
   have hhc : Continuous fun x ↦ f (x + t) - f x := hftc.sub hfc
   have hadd := hf.regularizedIntegral_add (μ := μ) hh hfc hhc
   simp only [add_sub_cancel] at hadd
-  rw [hadd, regularizedIntegral_eq_integral hψ
-    (hhc.integrable_of_hasCompactSupport hs), add_eq_left]
-  -- A closed ball `B` containing `t` and the support of the difference is a compact subgroup.
-  obtain ⟨n, hn⟩ := (hs.isCompact.insert t).exists_subset_setOf_valuation_le_uniformizer_zpow
-  let B : AddSubgroup K := (valuation K).leAddSubgroup (uniformizer K ^ n)
-  have hBc : IsCompact (B : Set K) := isCompact_leAddSubgroup K _
-  have htB : t ∈ B := hn (Set.mem_insert t _)
-  have hzero (x : K) (hx : x ∉ (B : Set K)) : f (x + t) - f x = 0 :=
-    image_eq_zero_of_notMem_tsupport (f := fun x ↦ f (x + t) - f x)
-      fun h ↦ hx (hn (Set.mem_insert_of_mem t h))
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hzero,
-    integral_sub (hftc.continuousOn.integrableOn_compact hBc)
-      (hfc.continuousOn.integrableOn_compact hBc), sub_eq_zero,
-    ← integral_indicator hBc.measurableSet, ← integral_indicator hBc.measurableSet]
-  refine Eq.trans ?_ (integral_add_right_eq_self _ t)
-  congr 1 with x
-  by_cases hx : x ∈ B
-  · rw [Set.indicator_of_mem hx, Set.indicator_of_mem (B.add_mem hx htB)]
-  · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem (mt (B.add_mem_cancel_right htB).1 hx)]
+  rw [hadd, regularizedIntegral_eq_integral hψ (hhc.integrable_of_hasCompactSupport hs),
+    Measure.integral_comp_add_right_sub_eq_zero μ hfc t, add_zero]
 
 /-- The dilation by `a ^ i` with the factor `(p |a|) ^ i` multiplies a lower integral by `p ^ i`. -/
 private theorem lintegral_pow_mul_comp_pow_mul_left (a : Kˣ) {p : ℝ≥0∞} (hp : p ≠ ∞)
