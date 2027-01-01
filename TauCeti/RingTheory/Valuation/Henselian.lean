@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.Trace.Defs
+public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.RingTheory.Valuation.RamificationGroup
 public import Mathlib.RingTheory.Valuation.ValuativeRel.Basic
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
@@ -41,7 +42,9 @@ the prolongation is the valuation subring of `L` (`TauCeti.eq_valuationSubring_o
 it is again henselian (`TauCeti.henselianLocalRing_integer_of_isAlgebraic`).
 In a finite extension, the trace maps the prolongation into `A`
 (`ValuationSubring.trace_mem_of_comap_eq`). Every `K`-automorphism of `L` preserves the
-prolongation, so the decomposition group for its ramification action is the full group. When
+prolongation, so the decomposition group for its ramification action is the full group. Likewise
+every `K`-embedding of an algebraic extension is compatible with valuations extending that of `A`
+(`Valuation.HasExtension.isEquiv_comap_algHom`). When
 every ideal of `A` is principal and `L / K` is finite separable, the prolongation is free of rank
 `[L : K]` over `A`, so its quotient by the image of `a ∈ A` has `#(A / (a)) ^ [L : K]` elements
 (`ValuationSubring.natCard_quotient_span_singleton_of_comap_eq`).
@@ -168,6 +171,21 @@ theorem existsUnique_comap_eq_of_henselianRing (A : ValuationSubring K)
   exact ⟨B, hB, fun W hW ↦ toSubring_injective
     ((W.toSubring_eq_integralClosure_of_comap_eq hW).trans
       (B.toSubring_eq_integralClosure_of_comap_eq hB).symm)⟩
+
+/-- A `K`-embedding `f : L → M` of an algebraic extension `L / K` is compatible with any
+valuations `w` on `L` and `u` on `M` extending the same henselian valuation `v` on `K`: the
+pullback of `u` along `f` is equivalent to `w`. -/
+theorem _root_.Valuation.HasExtension.isEquiv_comap_algHom {M Γ ΓL ΓM : Type*} [Field M]
+    [Algebra K M] [LinearOrderedCommGroupWithZero Γ] [LinearOrderedCommGroupWithZero ΓL]
+    [LinearOrderedCommGroupWithZero ΓM] (v : Valuation K Γ) (w : Valuation L ΓL)
+    (u : Valuation M ΓM) [v.HasExtension w] [v.HasExtension u]
+    [HenselianRing v.valuationSubring (maximalIdeal v.valuationSubring)]
+    [Algebra.IsAlgebraic K L] (f : L →ₐ[K] M) : (u.comap (f : L →+* M)).IsEquiv w := by
+  rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap]
+  refine (existsUnique_comap_eq_of_henselianRing (L := L) v.valuationSubring).unique ?_
+    (Valuation.HasExtension.comap_valuationSubring_eq v w)
+  rw [ValuationSubring.comap_comap, AlgHom.comp_algebraMap]
+  exact Valuation.HasExtension.comap_valuationSubring_eq v u
 
 /-- Every `K`-automorphism of an algebraic extension `L / K` preserves a valuation subring `B`
 that prolongs a henselian valuation subring of `K`. Thus its decomposition group is the whole
