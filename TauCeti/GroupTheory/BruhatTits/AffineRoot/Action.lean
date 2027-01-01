@@ -28,6 +28,7 @@ the wall of `α` to the reflection in the wall of `n • α`.
 ## Main results
 
 * `TauCeti.BruhatTits.AffineRoot.eval_smul_action`: `(n • α) (n x) = α x`.
+* `TauCeti.BruhatTits.AffineRoot.transport_smul`: the action does not depend on the base point.
 * `TauCeti.BruhatTits.AffineRoot.conjAct_smul_rootSubgroup`: `n U_α n⁻¹ = U_(n • α)`.
 * `TauCeti.BruhatTits.AffineRoot.reflection_smul`: the reflection in the wall of `n • α`.
 
@@ -111,7 +112,18 @@ noncomputable instance : MulAction D.weylNormalizer (AffineRoot φ) where
   one_smul α := ext_eval fun x ↦ by simp [eval_smul]
   mul_smul n m α := ext_eval fun x ↦ by simp [eval_smul]
 
+/-- The action does not depend on the choice of the base point: it commutes with the identification
+of the affine roots on the apartments of `φ` and of the valuation of a point `b`. -/
+@[simp]
+theorem transport_smul (n : D.weylNormalizer) (α : AffineRoot φ) (b : Apartment φ) :
+    (n • α).transport b = n • α.transport b := by
+  refine ext_eval fun x ↦ ?_
+  obtain ⟨x, rfl⟩ := (b.transport.trans (Apartment.action b.val n)).surjective x
+  rw [AffineEquiv.trans_apply, eval_smul_action, ← Apartment.transport_action, eval_transport,
+    eval_transport, eval_smul_action]
+
 /-- The element `n` carries the wall of `α` onto the wall of `n • α`. -/
+@[simp]
 theorem image_action_wall (n : D.weylNormalizer) (α : AffineRoot φ) :
     Apartment.action φ n '' α.wall = (n • α).wall := by
   ext x
@@ -119,6 +131,7 @@ theorem image_action_wall (n : D.weylNormalizer) (α : AffineRoot φ) :
   simp [(Apartment.action φ n).injective.mem_set_image]
 
 /-- The element `n` carries the half-apartment of `α` onto the half-apartment of `n • α`. -/
+@[simp]
 theorem image_action_halfApartment (n : D.weylNormalizer) (α : AffineRoot φ) :
     Apartment.action φ n '' α.halfApartment = (n • α).halfApartment := by
   ext x

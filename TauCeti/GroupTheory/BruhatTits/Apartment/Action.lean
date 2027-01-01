@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.BruhatTits.AffineRoot.Reflection
 public import TauCeti.GroupTheory.BruhatTits.Valuation.Reflection
+import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
@@ -48,9 +49,9 @@ reflection in the wall of an affine root of `φ` comes from `N`.
   coset `M a`, with `u` of value `k`, acts as the reflection in the wall of `a + k`.
 * `TauCeti.BruhatTits.Apartment.reflection_mem_range_action`: the reflection in the wall of every
   affine root is the action of an element of `N`.
-* `TauCeti.BruhatTits.Apartment.action_apply_eq_vadd_iff`: for `φ` compatible with `μ : T → V`, an
-  element `z ∈ T` acts as the translation by `μ z` if and only if `μ z` lies in the span of the
-  coroots.
+* `TauCeti.BruhatTits.Apartment.action_inclusion_apply_eq_vadd_iff`: for `φ` compatible with
+  `μ : T → V`, an element `z ∈ T` acts as the translation by `μ z` if and only if `μ z` lies in the
+  span of the coroots.
 * `TauCeti.BruhatTits.Apartment.transport_action`: the action does not depend on the base point.
 
 ## References
@@ -82,11 +83,9 @@ private theorem smul_eq_shift_smulShift (n : D.weylNormalizer) :
     n • φ = φ.shift (smulShift φ n) :=
   (Valuation.equipollent_smul n φ).existsUnique_mem_corootSpan.choose_spec.1.2
 
-/-- The affine map by which `n ∈ N` acts on the apartment. -/
-private noncomputable def actionMap (n : D.weylNormalizer) : Apartment φ →ᵃ[ℝ] Apartment φ :=
-  .mk' (fun x ↦ ⟨(D.weylGroupHom n : P.Aut).coweightEquiv.symm x.displacement + smulShift φ n⟩)
-    (D.weylGroupHom n : P.Aut).coweightEquiv.symm.toLinearMap (base φ)
-    fun x ↦ Apartment.ext (by simp)
+/-- The affine automorphism by which `n ∈ N` acts on the apartment. -/
+private noncomputable def actionMap (n : D.weylNormalizer) : Apartment φ ≃ᵃ[ℝ] Apartment φ :=
+  .ofLinearEquiv (D.weylGroupHom n : P.Aut).coweightEquiv.symm (base φ) (smulShift φ n +ᵥ base φ)
 
 variable {φ}
 
@@ -123,18 +122,14 @@ variable (φ) in
 difference with `x` lies in the span of the coroots; it is the only such point, see
 `Apartment.action_apply_eq_iff`. -/
 noncomputable def action : D.weylNormalizer →* (Apartment φ ≃ᵃ[ℝ] Apartment φ) :=
-  AffineEquiv.equivUnitsAffineMap.symm.toMonoidHom.comp <| MonoidHom.toHomUnits
-    { toFun := actionMap φ
-      map_one' := AffineMap.ext fun x ↦ actionMap_eq_iff.mpr (by simp)
-      map_mul' n n' := AffineMap.ext fun x ↦ actionMap_eq_iff.mpr <| by
-        refine ⟨by simp [val_actionMap, mul_smul], ?_⟩
-        rw [FunLike.coe_mul_eq_comp, Function.comp_apply,
-          ← vsub_add_vsub_cancel _ (actionMap φ n' x)]
-        exact add_mem (actionMap_vsub_mem n _) (actionMap_vsub_mem n' x) }
+  .mk' (actionMap φ) fun n n' ↦ AffineEquiv.ext fun x ↦ actionMap_eq_iff.mpr <| by
+    rw [AffineEquiv.coe_mul, Function.comp_apply]
+    refine ⟨by simp [val_actionMap, mul_smul], ?_⟩
+    rw [← vsub_add_vsub_cancel _ (actionMap φ n' x)]
+    exact add_mem (actionMap_vsub_mem n _) (actionMap_vsub_mem n' x)
 
-private theorem action_apply (n : D.weylNormalizer) (x : Apartment φ) :
-    action φ n x = actionMap φ n x := by
-  simp [action, AffineEquiv.equivUnitsAffineMap_symm_apply_apply]
+private theorem action_apply (n : D.weylNormalizer) : action φ n = actionMap φ n := by
+  rw [action, MonoidHom.mk'_apply]
 
 /-- The valuation of `n x` is `n • x.val`. -/
 @[simp]
@@ -171,19 +166,15 @@ theorem action_apply_eq_iff {n : D.weylNormalizer} {x y : Apartment φ} :
 @[simp]
 theorem linear_action (n : D.weylNormalizer) :
     (action φ n).linear = (D.weylGroupHom n : P.Aut).coweightEquiv.symm := by
-  ext v
-  have h := (action φ n).map_vadd (base φ) v
-  rw [action_apply, action_apply, AffineMap.map_vadd] at h
-  simpa [actionMap] using (vadd_right_cancel _ h).symm
+  rw [action_apply, actionMap, AffineEquiv.linear_ofLinearEquiv]
 
 /-- The action in displacements: `n x - φ = ν(n) (x - φ) + (n φ - φ)`. -/
 theorem displacement_action (n : D.weylNormalizer) (x : Apartment φ) :
     (action φ n x).displacement =
       (D.weylGroupHom n : P.Aut).coweightEquiv.symm x.displacement +
         (action φ n (base φ)).displacement := by
-  have h := (action φ n).map_vadd (base φ) x.displacement
-  rw [linear_action, ← vsub_base x, vsub_vadd] at h
-  rw [h, displacement_vadd, vsub_base]
+  rw [(action φ n).apply_eq_linear_vsub_vadd (base φ) x, linear_action, displacement_vadd,
+    vsub_base]
 
 /-- Conjugation by `n ∈ N` carries the filtration subgroup `U (a, x, r)` at the point `x` of the
 apartment onto the filtration subgroup `U (ν(n) a, n x, r)` at the point `n x`. -/
@@ -215,8 +206,8 @@ theorem action_eq_one_iff {n : D.weylNormalizer} :
   rw [← linear_action_eq_one_iff (φ := φ), ← hbase]
   refine ⟨fun h ↦ ⟨by rw [h, ← AffineEquiv.linearHom_apply, map_one], by simp [h]⟩,
     fun ⟨hn, h⟩ ↦ AffineEquiv.ext fun x ↦ ?_⟩
-  rw [← vsub_vadd x (base φ), AffineEquiv.map_vadd, hn, h]
-  simp [AffineEquiv.one_def]
+  rw [(action φ n).apply_eq_linear_vsub_vadd (base φ) x, hn, h]
+  simp [-vsub_base]
 
 /-- The kernel of the action of `N` on the apartment is contained in `T`. -/
 theorem ker_action_le : (action φ).ker ≤ D.T.subgroupOf D.weylNormalizer := fun _ hn ↦
@@ -253,7 +244,7 @@ theorem reflection_mem_range_action (α : AffineRoot φ) : α.reflection ∈ (ac
 
 /-- Let `φ` be compatible with `μ : T → V`. Then `z ∈ T` acts on the apartment as the translation by
 `μ z` if and only if `μ z` lies in the span of the coroots. -/
-theorem action_apply_eq_vadd_iff {μ : D.T → N} (hφ : φ.IsCompatible μ) {z : D.T}
+theorem action_inclusion_apply_eq_vadd_iff {μ : D.T → N} (hφ : φ.IsCompatible μ) {z : D.T}
     {x : Apartment φ} :
     action φ (Subgroup.inclusion D.T_le_weylNormalizer z) x = μ z +ᵥ x ↔
       μ z ∈ P.corootSpan ℝ := by

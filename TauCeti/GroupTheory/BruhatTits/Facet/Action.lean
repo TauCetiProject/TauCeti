@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Order.Group.Action
 public import TauCeti.GroupTheory.BruhatTits.AffineRoot.Action
 public import TauCeti.GroupTheory.BruhatTits.Facet
 
@@ -19,14 +20,15 @@ alcoves, the union of the walls and the special points.
 
 ## Main definitions
 
-* The instance `MulAction D.weylNormalizer (Facet φ)`.
+* The instance `MulAction D.weylNormalizer (Facet φ)`, and the instance of `CovariantClass` for the
+  closure order. So every `n ∈ N` acts by the order isomorphism `OrderIso.smul n`, and
+  `TauCeti.smul_le_smul_iff` applies.
 
 ## Main results
 
 * `TauCeti.BruhatTits.Apartment.facet_action`: the facet of `n x` is the image of the facet of `x`.
 * `TauCeti.BruhatTits.Facet.image_action_carrier`: the points of `n • F`.
-* `TauCeti.BruhatTits.Facet.smul_le_smul_iff` and `TauCeti.BruhatTits.Facet.isAlcove_smul_iff`:
-  the action preserves the closure order and the alcoves.
+* `TauCeti.BruhatTits.Facet.isAlcove_smul_iff`: the action preserves the alcoves.
 * `TauCeti.BruhatTits.Apartment.isSpecial_action_iff`: the action preserves the special points.
 
 ## References
@@ -79,6 +81,7 @@ noncomputable instance : MulAction D.weylNormalizer (Facet φ) where
   mul_smul n m F := ext_sign fun α ↦ by simp only [sign_smul, mul_inv_rev, mul_smul]
 
 /-- The element `n` carries the points of the facet `F` onto the points of the facet `n • F`. -/
+@[simp]
 theorem image_action_carrier (n : D.weylNormalizer) (F : Facet φ) :
     action φ n '' F.carrier = (n • F).carrier := by
   ext x
@@ -86,10 +89,8 @@ theorem image_action_carrier (n : D.weylNormalizer) (F : Facet φ) :
   simp [(action φ n).injective.mem_set_image]
 
 /-- The action of `N` preserves the closure order on the facets. -/
-@[simp]
-theorem smul_le_smul_iff {n : D.weylNormalizer} {F F' : Facet φ} : n • F ≤ n • F' ↔ F ≤ F' := by
-  rw [le_def, le_def, (MulAction.surjective n).forall]
-  simp only [sign_smul_smul]
+instance : CovariantClass D.weylNormalizer (Facet φ) HSMul.hSMul LE.le where
+  elim n F F' h := le_def.mpr fun α ↦ by simpa only [sign_smul] using le_def.mp h (n⁻¹ • α)
 
 /-- The action of `N` preserves the alcoves. -/
 @[simp]
