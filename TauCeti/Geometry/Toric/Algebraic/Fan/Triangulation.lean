@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Basic
 import TauCeti.Geometry.Convex.Cone.Face.Simplicial
-import TauCeti.Geometry.Toric.Algebraic.Fan.ConvexSupport
 
 /-!
 # Triangulations of cones
@@ -20,8 +19,9 @@ parallelepiped; this is how the generating functions of the solutions of linear 
 Diophantine systems are computed.
 
 Other results on arbitrary fans also apply to a triangulation of `C` through the equality of its
-support with `C`. Every ray of a salient cone `C` belongs to it, by
-`TauCeti.Toric.Fan.toPointedCone_mem_cones_of_support_eq`. By
+support with `C`. By `TauCeti.Toric.Fan.maximal_iff_finrank_span_eq`, a cone of the triangulation is
+maximal if and only if it has the dimension of `C`. Every ray of a salient cone `C` belongs to the
+triangulation, by `TauCeti.Toric.Fan.toPointedCone_mem_cones_of_support_eq`. By
 `TauCeti.Toric.Fan.isSubdivision_ofCone_iff`, the triangulations of a toric cone are the simplicial
 subdivisions of its fan of faces.
 
@@ -33,8 +33,6 @@ subdivisions of its fan of faces.
 
 * `TauCeti.Toric.Fan.isTriangulation_ofCone_iff`: the faces of a toric cone triangulate it if and
   only if it is simplicial.
-* `TauCeti.Toric.Fan.IsTriangulation.maximal_iff_finrank_span_eq`: a cone of a triangulation is
-  maximal if and only if it has the dimension of the triangulated cone.
 
 ## References
 
@@ -42,9 +40,8 @@ subdivisions of its fan of faces.
   §4.5.
 * C. Defant, the repository `AxiomMath/EnumerativeCombinatorics`
   (<https://github.com/AxiomMath/EnumerativeCombinatorics>), commit `21382f1`, Apache-2.0. Its file
-  `EnumerativeCombinatorics/Polyhedral/TriangulationPoset.lean` proves that maximal cones of a
-  triangulation have full dimension (`IsTriangulation.coneDim_eq_of_maximal`), for triangulations
-  given as finite sets of cones.
+  `EnumerativeCombinatorics/Polyhedral/TriangulationPoset.lean` studies triangulations of cones,
+  given as finite sets of cones (`IsTriangulation`).
 -/
 
 public section
@@ -52,7 +49,7 @@ public section
 namespace TauCeti.Toric.Fan
 
 variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V}
-  {Φ : Fan i} {C σ : PointedCone ℝ V} {x : V}
+  {Φ : Fan i} {C : PointedCone ℝ V} {x : V}
 
 /-- A fan `Φ` is a *triangulation* of a cone `C` if all its cones are simplicial and their union is
 `C`. -/
@@ -73,13 +70,6 @@ theorem mem_iff (h : Φ.IsTriangulation C) : x ∈ C ↔ ∃ σ ∈ Φ.cones, x 
 theorem nonempty_cones (h : Φ.IsTriangulation C) : Nonempty Φ.cones :=
   let ⟨σ, hσ, _⟩ := h.mem_iff.1 C.zero_mem
   ⟨⟨σ, hσ⟩⟩
-
-/-- A cone of a triangulation of `C` is maximal for inclusion if and only if it has the dimension
-of `C`. -/
-theorem maximal_iff_finrank_span_eq (h : Φ.IsTriangulation C) (hσ : σ ∈ Φ.cones) :
-    Maximal (· ∈ Φ.cones) σ ↔ Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) =
-      Module.finrank ℝ (Submodule.span ℝ (C : Set V)) := by
-  rw [Φ.maximal_iff_finrank_span_eq (h.support_eq ▸ C.convex) hσ, h.support_eq]
 
 end IsTriangulation
 

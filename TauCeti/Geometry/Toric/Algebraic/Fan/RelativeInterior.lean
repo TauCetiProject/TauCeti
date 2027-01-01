@@ -33,7 +33,8 @@ support can therefore be taken cone by cone.
 * C. Defant, the repository `AxiomMath/EnumerativeCombinatorics`
   (<https://github.com/AxiomMath/EnumerativeCombinatorics>), commit `21382f1`, Apache-2.0. Its file
   `EnumerativeCombinatorics/Polyhedral/TriangulationPoset.lean` proves for triangulations of a cone
-  that a cone not containing a smaller cone through a given point is the least one containing it
+  that a cone containing a given point, with no strictly smaller cone of the triangulation
+  containing it, is the least cone of the triangulation containing it
   (`IsTriangulation.le_of_mem_of_forall_lt_not_mem`).
 -/
 
