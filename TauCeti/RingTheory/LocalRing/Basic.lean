@@ -62,7 +62,7 @@ characteristic two the idempotent criterion identifies the zeros of the Artin–
   nontrivial ring have equal residues.
 * `IsLocalRing.isUnit_iff_map_ne_zero`: a ring homomorphism from a commutative local semiring to a
   nontrivial semiring whose kernel contains the maximal ideal sends an element to a nonzero value
-  iff it is a unit.
+  iff it is a unit, and `IsLocalRing.isLocalHom_of_maximalIdeal_le_ker`: it is a local homomorphism.
 * `AlgHom.ker_residue_comp_eq_comap_maximalIdeal` and `AlgHom.comap_ker_residueField`: the kernel
   of a reduced retraction and the preimage of the kernel of an algebra map to the residue field.
 -/
@@ -80,6 +80,13 @@ theorem isUnit_iff_map_ne_zero {R F : Type*} [CommSemiring R] [IsLocalRing R] [S
     ((maximalIdeal.isMaximal R).eq_of_le (RingHom.ker_ne_top θ) h).symm
   exact not_iff_not.mp <|
     (mem_maximalIdeal r).symm.trans <| by rw [← hker, RingHom.mem_ker, not_not]
+
+/-- A ring homomorphism from a commutative local semiring `R` to a nontrivial semiring whose kernel
+contains `maximalIdeal R` is a local homomorphism. -/
+theorem isLocalHom_of_maximalIdeal_le_ker {R F : Type*} [CommSemiring R] [IsLocalRing R]
+    [Semiring F] [Nontrivial F] (θ : R →+* F) (h : maximalIdeal R ≤ RingHom.ker θ) :
+    IsLocalHom θ :=
+  ⟨fun r hr ↦ (isUnit_iff_map_ne_zero θ h r).mpr hr.ne_zero⟩
 
 /-- If two elements of a commutative local ring have the same image under a ring homomorphism
 to a nontrivial ring, then they have the same residue. -/

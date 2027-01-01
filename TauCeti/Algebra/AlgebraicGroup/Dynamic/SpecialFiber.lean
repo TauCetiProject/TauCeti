@@ -54,25 +54,7 @@ universe u
 
 namespace TauCeti.Cocharacter
 
-variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] [HopfAlgebra R H]
-
-/-- If the special fibre of `P(λ)` is parabolic, then so is its fibre at every algebraically closed
-extension of the residue field. -/
-private theorem isParabolicOverAlgClosed_of_isLocalHom [IsLocalRing R] [Algebra.FiniteType R H]
-    {l : H →ₐc[R] LaurentPolynomial R}
-    (hl : HopfIdeal.IsParabolic (ResidueField R) (.of _ (ResidueField R ⊗[R] H))
-      (parabolicDefiningHopfIdeal (l.baseChangeCocharacter (ResidueField R))))
-    (k : Type u) [Field k] [Algebra R k] [IsAlgClosed k] [IsLocalHom (algebraMap R k)] :
-    HopfIdeal.IsParabolicOverAlgClosed k (.of k (k ⊗[R] H))
-      (parabolicDefiningHopfIdeal (l.baseChangeCocharacter k)) := by
-  let _ : Algebra (ResidueField R) k := (ResidueField.lift (algebraMap R k)).toAlgebra
-  have : IsScalarTower R (ResidueField R) k := .of_algebraMap_eq fun r ↦
-    (ResidueField.lift_residue_apply (algebraMap R k) r).symm
-  rw [← baseChangeHopfIdeal_parabolicDefiningHopfIdeal] at hl ⊢
-  exact HopfIdeal.IsParabolicOver.geometricFiber_of_baseChange (R := R) (S := ResidueField R)
-    (H := .of R H) hl.isParabolicOver k
-
-variable [Algebra.Smooth R H]
+variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] [HopfAlgebra R H] [Algebra.Smooth R H]
 
 /-- **The dynamic subgroup `P(λ)` is parabolic if its special fibre is.** Let `R` be a local
 principal ideal domain with residue field `κ`, and let `λ` be a cocharacter of a smooth affine group
@@ -90,25 +72,28 @@ theorem isParabolicOver_parabolicDefiningHopfIdeal_iff_residueField
     ⟨l.smooth_quotient_parabolicDefiningHopfIdeal, fun k _ _ _ ↦ ?_⟩⟩
   · rw [← baseChangeHopfIdeal_parabolicDefiningHopfIdeal]
     exact (hl.baseChange (ResidueField R)).isParabolic
-  rw [baseChangeHopfIdeal_parabolicDefiningHopfIdeal]
+  rw [← baseChangeHopfIdeal_parabolicDefiningHopfIdeal] at hl
+  have hκ (k : Type u) [Field k] [Algebra R k] [IsAlgClosed k] [IsLocalHom (algebraMap R k)] :=
+    HopfIdeal.IsParabolicOver.geometricFiber_of_isLocalHom (H := .of R H) hl.isParabolicOver k
   by_cases hk : Function.Injective (algebraMap R k)
   · -- At a geometric generic point, use a semi-invariant function.
     obtain ⟨f, hf, hsep⟩ := exists_isParabolicSemiInvariant l
-    have hf' := hf.isSeparatingParabolicSemiInvariant_of_isLocalRing fun k _ _ _ _ ↦
-      hsep k (isParabolicOverAlgClosed_of_isLocalHom hl k)
+    have hf' := hf.isSeparatingParabolicSemiInvariant_of_isLocalRing fun k _ _ _ _ ↦ hsep k <| by
+      rw [← baseChangeHopfIdeal_parabolicDefiningHopfIdeal]
+      exact hκ k
     let _ : Algebra K k := (IsFractionRing.lift hk).toAlgebra
     have : IsScalarTower R K k :=
       .of_algebraMap_eq fun r ↦ (IsFractionRing.lift_algebraMap hk r).symm
     have := connectedSpace_primeSpectrum_tensorProduct_of_isScalarTower (R := R) K k H
+    rw [baseChangeHopfIdeal_parabolicDefiningHopfIdeal]
     exact hf'.isParabolicOverAlgClosed k
   · -- Otherwise the kernel of `R → k` is the maximal ideal.
     have : (RingHom.ker (algebraMap R k)).IsPrime := RingHom.ker_isPrime _
     have hker : RingHom.ker (algebraMap R k) = maximalIdeal R :=
       eq_maximalIdeal (IsPrime.to_maximal_ideal
         ((RingHom.injective_iff_ker_eq_bot _).not.mp hk))
-    have : IsLocalHom (algebraMap R k) :=
-      ⟨fun r hr ↦ (isUnit_iff_map_ne_zero _ hker.ge r).mpr hr.ne_zero⟩
-    exact isParabolicOverAlgClosed_of_isLocalHom hl k
+    have : IsLocalHom (algebraMap R k) := isLocalHom_of_maximalIdeal_le_ker _ hker.ge
+    exact hκ k
 
 /-- **The generic fibre of `P(λ)` is parabolic if the special fibre is.** Let `R` be a local
 principal ideal domain with fraction field `K` and residue field `κ`, and let `λ` be a cocharacter
