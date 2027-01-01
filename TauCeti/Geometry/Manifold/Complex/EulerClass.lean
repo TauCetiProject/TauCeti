@@ -100,18 +100,8 @@ theorem complexEulerClass_tangentSpace_eq_eulerClass [IsManifold 𝓘(ℝ, E) 1 
   -- identifications.
   let φ : ∀ x : M, TangentSpace 𝓘(ℂ, E) x ≃L[ℝ] TangentSpace 𝓘(ℝ, E) x :=
     TangentSpace.complexToRealEquiv
-  -- On total spaces `φ` is the scalar-restriction homeomorphism of tangent bundles.
-  have hφ : Continuous fun v : TangentBundle 𝓘(ℂ, E) M ↦
-      (TotalSpace.mk' E v.proj (φ v.proj v.snd) : TangentBundle 𝓘(ℝ, E) M) := by
-    have h : (fun v : TangentBundle 𝓘(ℂ, E) M ↦
-        (TotalSpace.mk' E v.proj (φ v.proj v.snd) : TangentBundle 𝓘(ℝ, E) M)) =
-          TangentBundle.restrictScalarsHomeomorph ℝ M :=
-      funext fun v ↦ by
-        rw [TangentSpace.complexToRealEquiv_apply]
-        exact (TangentBundle.restrictScalarsHomeomorph_apply ℝ M v.proj v.snd).symm
-    rw [h]
-    exact (TangentBundle.restrictScalarsHomeomorph ℝ M).continuous
-  refine VectorBundleOrientation.eulerClass_eq_of_fiberwise _ _ _ _ (φ := φ) hφ fun x ↦ ?_
+  refine VectorBundleOrientation.eulerClass_eq_of_fiberwise _ _ _ _ (φ := φ)
+    TangentSpace.continuous_complexToRealEquiv fun x ↦ ?_
   rw [Manifold.Orientation.toVectorBundleOrientation_apply,
     Manifold.Orientation.orientationAt_reindex,
     orientationAt_complexManifoldOrientation_eq_complexOrientation,
