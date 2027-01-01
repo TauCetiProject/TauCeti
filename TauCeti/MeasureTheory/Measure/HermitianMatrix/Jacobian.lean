@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Lebesgue
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence
@@ -144,9 +145,10 @@ private theorem sum_re_conj_mul_I_smul_add
     rw [← Matrix.frobenius_inner_eq_sum_conj_mul, Matrix.frobenius_inner_eq_trace_conjTranspose_mul,
       selfAdjoint.conjTranspose_coe]
   simp only [h, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Complex.re_sum,
-    ← Complex.im_sum, htr, selfAdjoint.im_trace_mul, sub_zero, add_zero,
-    selfAdjoint.inner_eq_re_trace_mul]
-  rw [Matrix.trace_mul_comm (S : Matrix (Fin p) (Fin p) ℂ),
+    ← Complex.im_sum, htr, selfAdjoint.inner_eq_re_trace_mul]
+  rw [← RCLike.im_eq_complex_im, S.property.isHermitian.im_trace_mul_eq_zero T'.property,
+    T.property.isHermitian.im_trace_mul_eq_zero S'.property, sub_zero, add_zero,
+    Matrix.trace_mul_comm (S : Matrix (Fin p) (Fin p) ℂ),
     Matrix.trace_mul_comm (T : Matrix (Fin p) (Fin p) ℂ)]
 
 variable (p) in

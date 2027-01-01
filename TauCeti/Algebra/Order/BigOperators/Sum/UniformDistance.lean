@@ -34,7 +34,8 @@ theorem sum_abs_sum_fiber_sub_uniform_le {K : Type*} [Field K] [LinearOrder K]
       ∑ x, |p x - 1 / (Fintype.card G : K)| := by
   rw [← sum_fiberwise univ f]
   refine sum_le_sum fun y _ ↦ ?_
-  rw [← f.sum_fiber_one_div_card_of_surjective hf K y, ← sum_sub_distrib]
+  rw [← f.sum_fiber_one_div_card_of_surjective hf K (Nat.cast_ne_zero.mpr Nat.card_pos.ne') y,
+    ← sum_sub_distrib]
   exact abs_sum_le_sum_abs _ _
 
 end AddMonoidHom

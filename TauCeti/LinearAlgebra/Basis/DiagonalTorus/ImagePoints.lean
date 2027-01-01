@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Quotient
 public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.Algebra.Group.FreeAbelianCharacter
+import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.LinearAlgebra.Submodule.Primitive
 

@@ -19,7 +19,8 @@ import TauCeti.LinearAlgebra.Matrix.StdBasis
 On the square matrices `Matrix n n R` over a commutative ring, the `R`-linear map
 `X ↦ A * X * B` has the Kronecker product `A ⊗ₖ Bᵀ` as its matrix in the standard basis
 (`Matrix.toMatrix_stdBasis_mulLeft_comp_mulRight`), so its determinant is
-`det A ^ n * det B ^ n` (`Matrix.det_mulLeft_comp_mulRight`). For `B = Aᴴ` this computes the
+`det A ^ n * det B ^ n` (`Matrix.det_mulLeft_comp_mulRight`). For `B = 1` this is the determinant
+`det A ^ n` of left multiplication by `A` (`Matrix.det_mulLeft`), and for `B = Aᴴ` it is the
 determinant of the congruence action of `GL_n` on matrices. In particular, unitary conjugation
 has determinant one, including over the real scalars for complex matrices, and left
 multiplication by a complex matrix `P` has real determinant `|det P| ^ (2 n)`
@@ -51,6 +52,13 @@ theorem det_mulLeft_comp_mulRight (A B : Matrix n n R) :
   rw [← LinearMap.det_toMatrix (stdBasis R n n), toMatrix_stdBasis_mulLeft_comp_mulRight,
     det_kronecker, det_transpose]
 
+/-- **The determinant of left multiplication**: the `R`-linear map `X ↦ A * X` on `n × n`
+matrices has determinant `det A ^ n`. -/
+@[simp]
+theorem det_mulLeft (A : Matrix n n R) :
+    LinearMap.det (LinearMap.mulLeft R A) = A.det ^ Fintype.card n := by
+  simpa using det_mulLeft_comp_mulRight A 1
+
 /-- Two-sided multiplication by inverse matrices has determinant one. -/
 theorem det_mulLeft_comp_mulRight_of_mul_eq_one (A B : Matrix n n R) (h : A * B = 1) :
     LinearMap.det (LinearMap.mulLeft R A ∘ₗ LinearMap.mulRight R B) = 1 := by
@@ -62,10 +70,9 @@ theorem det_mulLeft_complex (P : Matrix n n ℂ) :
     LinearMap.det (LinearMap.mulLeft ℝ P : Matrix n n ℂ →ₗ[ℝ] Matrix n n ℂ) =
       Complex.normSq P.det ^ Fintype.card n := by
   have h : (LinearMap.mulLeft ℝ P : Matrix n n ℂ →ₗ[ℝ] Matrix n n ℂ) =
-      (LinearMap.mulLeft ℂ P ∘ₗ LinearMap.mulRight ℂ 1).restrictScalars ℝ :=
+      (LinearMap.mulLeft ℂ P).restrictScalars ℝ :=
     LinearMap.ext fun Z ↦ by simp
-  rw [h, LinearMap.det_restrictScalars_eq_normSq, det_mulLeft_comp_mulRight, det_one, one_pow,
-    mul_one, map_pow]
+  rw [h, LinearMap.det_restrictScalars_eq_normSq, det_mulLeft, map_pow]
 
 namespace UnitaryGroup
 

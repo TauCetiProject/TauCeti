@@ -35,14 +35,18 @@ theorem for a common compact support: if the elements of a bounded subset of `H^
 `φ = 1`, the subset has compact closure in `H^r`
 (`BesselPotentialSpace.isCompact_closure_image_inclusion_of_smulLeftCLM_eq`).
 
-Without such a localization the inclusion `H^{s,p} ⊆ H^{r,p}` is not compact, for any `r ≤ s` and
-`1 ≤ p ≤ ∞` (`BesselPotentialSpace.not_isCompactOperator_inclusion`). The translates
+Without such a localization the inclusion `H^{s,p} ⊆ H^{r,p}` on a nonzero space `E`, with values in
+a nonzero complex Banach space, is not compact, for any `r ≤ s` and `1 ≤ p ≤ ∞`
+(`BesselPotentialSpace.not_isCompactOperator_inclusion`). The translates
 `u (· - k v)`, `k ∈ ℕ`, of a fixed nonzero Schwartz function all have the same `H^{s,p}` and
 `H^{r,p}` norms, but they tend to `0` as tempered distributions, so no subsequence converges in
-`H^{r,p}`. The same argument shows that no nonzero operator commuting with translations is compact
-from `H^{s,p}` to `H^{r,q}`, whatever the orders and exponents
-(`BesselPotentialSpace.not_isCompactOperator_of_comp_eq`): nonzero Fourier multipliers, for
-instance convolutions with nonzero Schwartz kernels, are never compact on the whole space.
+`H^{r,p}`. The same argument shows that, on a nonzero `E`, a bounded operator from `H^{s,p}` to
+`H^{r,q}` that extends a nonzero continuous operator of Schwartz spaces commuting with translations
+is not compact, whatever the orders and exponents
+(`BesselPotentialSpace.not_isCompactOperator_of_comp_eq`): for instance, convolutions with nonzero
+Schwartz kernels are never compact on the whole space. That Schwartz functions go to Schwartz
+functions cannot be omitted: the operator from `L¹` to `L^∞` which sends `f` to the constant `∫ f`
+commutes with translations, is nonzero and has rank one, so it is compact.
 
 Combined with Ehrling's lemma, Rellich's theorem gives **Ehrling's inequality for a common compact
 support**: for `t ≤ r < s` and every `ε > 0` there is `C` with
@@ -84,10 +88,11 @@ is compact.
 * `BesselPotentialSpace.isCompactOperator_rangeClosureMap_piMap_inclusion`: the componentwise
   inclusion between the closures of the ranges of linear maps into `⨁ₖ H^s` and `⨁ₖ H^r` is
   compact when multiplication by `φ` fixes the components of the values.
-* `BesselPotentialSpace.not_isCompactOperator_of_comp_eq`: an operator `H^{s,p} → H^{r,q}` on the
-  whole space extending a nonzero translation-invariant operator of Schwartz spaces is not compact.
-* `BesselPotentialSpace.not_isCompactOperator_inclusion`: the inclusion `H^{s,p} ⊆ H^{r,p}` on the
-  whole space is not compact.
+* `BesselPotentialSpace.not_isCompactOperator_of_comp_eq`: on a nonzero space `E`, an operator
+  `H^{s,p} → H^{r,q}` extending a nonzero translation-invariant operator of Schwartz spaces is not
+  compact.
+* `BesselPotentialSpace.not_isCompactOperator_inclusion`: on a nonzero space `E` and with nonzero
+  values, the inclusion `H^{s,p} ⊆ H^{r,p}` is not compact.
 * `BesselPotentialSpace.exists_norm_inclusion_smulLeftCLM_le`,
   `BesselPotentialSpace.exists_norm_inclusion_le_of_smulLeftCLM_eq`: Ehrling's inequality for a
   common compact support.
@@ -148,8 +153,8 @@ private theorem continuous_rellichKernel :
   exact hc.smul (continuous_const (y := ContinuousLinearMap.id ℂ F))
 
 omit [CompleteSpace F] in
-/-- The kernel is dominated by `(1 + R ^ 2) ^ ((r - s) / 2)` times the integrable function
-`rellichBound` of `ξ - η` as soon as `‖ξ‖ ≥ R` or `‖η‖ ≥ R`. -/
+/-- For `r ≤ s` and `R ≥ 0`, the kernel is dominated by `(1 + R ^ 2) ^ ((r - s) / 2)` times the
+integrable function `rellichBound` of `ξ - η` as soon as `‖ξ‖ ≥ R` or `‖η‖ ≥ R`. -/
 private theorem norm_rellichKernel_le_of_le (h : r ≤ s) {R : ℝ} (hR : 0 ≤ R) {ξ η : E}
     (hξη : R ≤ ‖ξ‖ ∨ R ≤ ‖η‖) :
     ‖rellichKernel (F := F) φ r s ξ η‖ ≤
@@ -184,7 +189,7 @@ private theorem norm_rellichKernel_le_of_le (h : r ≤ s) {R : ℝ} (hR : 0 ≤ 
           positivity
 
 omit [CompleteSpace F] in
-/-- The kernel is dominated by the integrable function `rellichBound` of `ξ - η`. -/
+/-- For `r ≤ s`, the kernel is dominated by the integrable function `rellichBound` of `ξ - η`. -/
 private theorem norm_rellichKernel_le (h : r ≤ s) (ξ η : E) :
     ‖rellichKernel (F := F) φ r s ξ η‖ ≤ rellichBound φ r s (ξ - η) := by
   simpa using norm_rellichKernel_le_of_le (F := F) (φ := φ) h le_rfl (Or.inl (norm_nonneg ξ))
@@ -501,8 +506,9 @@ theorem not_isCompactOperator_of_comp_eq [Nontrivial E] {A : 𝓢(E, G) →L[ℂ
 /-- **Rellich's theorem fails on the whole space.** For a nonzero space `E`, a nonzero `G`, real
 orders `r ≤ s` and `1 ≤ p ≤ ∞`, the inclusion `H^{s,p}(E, G) ⊆ H^{r,p}(E, G)` is not a compact
 operator: the translates of a fixed nonzero Schwartz function form a bounded sequence in
-`H^{s,p}` with no convergent subsequence in `H^{r,p}`. A common compact support restores
-compactness (`BesselPotentialSpace.isCompactOperator_inclusion_comp_smulLeftCLM`). -/
+`H^{s,p}` with no convergent subsequence in `H^{r,p}`. For `r < s`, `p = 2` and a finite-dimensional
+inner product space of values, a common compact support restores compactness
+(`BesselPotentialSpace.isCompactOperator_inclusion_comp_smulLeftCLM`). -/
 theorem not_isCompactOperator_inclusion [Nontrivial E] [Nontrivial G] (h : r ≤ s) :
     ¬IsCompactOperator (inclusion h : H^{s, p}(E, G) →L[ℂ] H^{r, p}(E, G)) := by
   refine not_isCompactOperator_of_comp_eq (A := ContinuousLinearMap.id ℂ 𝓢(E, G)) ?_

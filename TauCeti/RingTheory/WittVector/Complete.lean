@@ -19,6 +19,8 @@ import TauCeti.RingTheory.AdicCompletion.Surjective
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Span.Pair
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.Valuation.Integral.Basic
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Units
 
@@ -375,7 +377,8 @@ theorem isAdicComplete_span_p_teichmuller (hv : (NormedField.valuation (K := K))
   -- `O` inherits the characteristic of `K` along the injection `O → K`.
   have : CharP O p := ⟨fun n ↦ by
     rw [← CharP.cast_eq_zero_iff K p, ← map_natCast (algebraMap O K), map_eq_zero_iff _ hv.hom_inj]⟩
-  have : PerfectRing O p := hv.perfectRing p
+  have := hv.isIntegrallyClosedIn
+  have : PerfectRing O p := IsIntegrallyClosedIn.perfectRing O K p
   have : IsAdicComplete (Ideal.span {ϖ}) O := hv.isAdicComplete_span_singleton hϖ
   inferInstance
 

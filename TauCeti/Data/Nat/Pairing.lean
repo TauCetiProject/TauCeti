@@ -15,6 +15,9 @@ For `Nat.pair : ℕ → ℕ → ℕ`, the `e`-th **column** `e.pairColumn = {n |
 `ω^{[e]}`. Distinct columns are disjoint with union `Set.univ`, and `Nat.leastInPairColumn e b`
 computes the least element of `e.pairColumn ∩ Set.Ici b` by bounded search up to `Nat.pair b e`.
 
+In addition, for a set `J : Set ℕ`, `J.col a = {n | Nat.pair a n ∈ J}` defines its `a`-th
+first-coordinate column (slice), distinguished from the second-coordinate column `e.pairColumn`.
+
 ## References
 
 * R. I. Soare, *Recursively Enumerable Sets and Degrees*, Springer, 1987, Chapters I.4 and VII.2.
@@ -135,3 +138,16 @@ theorem lt_leastInPairColumn_succ (e b : ℕ) : b < e.leastInPairColumn (b + 1) 
   Nat.lt_of_succ_le (le_leastInPairColumn e (b + 1))
 
 end Nat
+
+namespace Set
+
+/-- The `a`-th column `{n | Nat.pair a n ∈ J}` of a set `J : Set ℕ`. -/
+def col (J : Set ℕ) (a : ℕ) : Set ℕ :=
+  {n | Nat.pair a n ∈ J}
+
+/-- Membership in column `a` of `J`. -/
+@[simp]
+theorem mem_col {J : Set ℕ} {a n : ℕ} : n ∈ J.col a ↔ Nat.pair a n ∈ J :=
+  Iff.rfl
+
+end Set

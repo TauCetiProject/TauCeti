@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.ModelSpace
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Flat
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -282,43 +283,13 @@ section InnerProductSpace
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
-private theorem leviCivitaConnection_const_apply (u v : F) (x : F) :
-    leviCivitaConnection 𝓘(ℝ, F) F (fun _ : F ↦ v) x u = 0 := by
-  let C (a : F) : ∀ y : F, TangentSpace 𝓘(ℝ, F) y := fun _ ↦ a
-  -- Writing the constant sections dependently keeps all Koszul-formula terms well typed.
-  change leviCivitaConnection 𝓘(ℝ, F) F (C v) x (C u x) = 0
-  have hconst (a : F) :
-      MDiffAt (fun y : F ↦ (TotalSpace.mk' F y (C a y) : TangentBundle 𝓘(ℝ, F) F)) x := by
-    simpa only [C] using
-      ((contMDiffAt_vectorSpace_iff_contDiffAt (n := (1 : ℕ∞ω))
-        (V := fun _ : F ↦ a)).2 contDiffAt_const).mdifferentiableAt one_ne_zero
-  -- The inner product of two constant fields is constant, so its differential vanishes.
-  have hinner (a b : F) : d% (fun y : F ↦ inner ℝ (C a y) (C b y)) x = 0 :=
-    mvfderiv_const (I := 𝓘(ℝ, F)) (c := inner ℝ a b)
-  -- Constant fields commute, so every bracket term of the Koszul formula vanishes.
-  have hbracket (a b c : F) :
-      inner ℝ (C a x) (VectorField.mlieBracket 𝓘(ℝ, F) (C b) (C c) x) = 0 := by
-    have h : VectorField.mlieBracket 𝓘(ℝ, F) (C b) (C c) x = 0 := by
-      simpa only [C] using VectorField.mlieBracket_const_model_space b c x
-    rw [h]
-    exact inner_zero_right (𝕜 := ℝ) (C a x)
-  let w : F := leviCivitaConnection 𝓘(ℝ, F) F (C v) x (C u x)
-  -- `w` abbreviates a tangent vector represented in the model vector space.
-  change w = 0
-  rw [← inner_self_eq_zero (𝕜 := ℝ)]
-  -- Re-expose the dependent constant section so the Koszul formula applies directly.
-  change inner ℝ (leviCivitaConnection 𝓘(ℝ, F) F (C v) x (C u x)) (C w x) = 0
-  rw [leviCivitaConnection_apply_inner 𝓘(ℝ, F)
-    (X := C u) (Y := C v) (Z := C w) (hconst u) (hconst v) (hconst w)]
-  simp [hinner, hbracket]
-
 /-- The Levi-Civita connection of the standard Riemannian metric differentiates a constant vector
 field to zero. -/
 @[simp]
 theorem leviCivitaConnection_const_model_space (v : F) (x : F) :
-    leviCivitaConnection 𝓘(ℝ, F) F (fun _ : F ↦ v) x = 0 := by
-  ext u
-  simpa using leviCivitaConnection_const_apply (F := F) u v x
+    leviCivitaConnection 𝓘(ℝ, F) F (fun _ : F ↦ v) x = 0 :=
+  congrFun (apply_const_eq_zero_of_eq_fderiv
+    (fun _ _ w hV ↦ leviCivitaConnection_eq_fderiv_model_space hV w) v) x
 
 /-- The Christoffel map of the standard Riemannian metric on an inner-product space vanishes in
 its canonical coordinates. -/

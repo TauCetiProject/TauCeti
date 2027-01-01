@@ -105,7 +105,8 @@ theorem IsConstantLoopStable.adDerivation_mem_loopGrassmannianTangentVectors
       (AlgHom.mapValue (IsScalarTower.toAlgHom k k k⸨X⸩) (BialgHom.mapDomain π p))) x ∈
         loopGrassmannianTangentVectors hZ hz := by
   have h := HopfAlgebra.adDerivation_mem_loopGrassmannianTangentVectors (fun y hy ↦ by
-    rw [mapValue_mapAlgHom_mapValue_toAlgHom, ← BialgHom.mapDomain_mapValue_apply]
+    rw [extendLoop_apply, mapValue_mapAlgHom_mapValue_toAlgHom,
+      ← BialgHom.mapDomain_mapValue_apply]
     exact isConstantLoopStable_iff.1 hT _ y hy) (hp.symm ▸ hz) hx
   rw [mem_loopGrassmannianTangentVectors_iff] at h ⊢
   rwa [hp] at h
@@ -122,7 +123,8 @@ theorem IsConstantLoopStable.adDerivation_mem_loopGrassmannianCurveTangentSpan
         loopGrassmannianCurveTangentSpan Z z := by
   have h := HopfAlgebra.adDerivation_mem_loopGrassmannianCurveTangentSpan (g := AlgHom.mapValue
     (IsScalarTower.toAlgHom k k k⸨X⸩) (BialgHom.mapDomain π p)) (fun y hy ↦ by
-    rw [mapValue_mapAlgHom_mapValue_toAlgHom, ← BialgHom.mapDomain_mapValue_apply]
+    rw [extendLoop_apply, mapValue_mapAlgHom_mapValue_toAlgHom,
+      ← BialgHom.mapDomain_mapValue_apply]
     exact isConstantLoopStable_iff.1 hT (AlgHom.mapValue (Algebra.ofId k k⟦X⟧) p) y hy) hx
   rwa [hp] at h
 

@@ -53,6 +53,8 @@ does not depend on `θ` and on the chain system
   system.
 * `TauCeti.DGMorseRegionDatum.cocycle`: its Barraud–Cornea cocycle, whose twisted complexes are the
   DG Morse complexes.
+* `TauCeti.DGMorseRegionDatum.IsSublevelRegion`: the region is a union of path components of a
+  strict sublevel of the Morse function of the datum.
 
 ## Main results
 
@@ -149,6 +151,19 @@ theorem exists_morseFunction_eq {f : M → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
   exact ⟨⟨f, hf, hW, X, hX, hMS, c, hc, hdense, θ, hθ.some, hθy, S, hS⟩, rfl, hS'⟩
 
 variable (D : DGMorseRegionDatum E φ y₀ k)
+
+/-- The region of a DG Morse datum is a **sublevel region** if it is a union of path components of a
+strict sublevel of the Morse function of the datum. -/
+def IsSublevelRegion : Prop :=
+  ∃ b : ℝ, W ⊆ {m | D.morseFunction m < b} ∧
+    ∀ x ∈ W, pathComponentIn {m | D.morseFunction m < b} x ⊆ W
+
+variable {D} in
+/-- A sublevel region is a union of path components of some strict sublevel. -/
+theorem isSublevelRegion_iff : D.IsSublevelRegion ↔
+    ∃ b : ℝ, W ⊆ {m | D.morseFunction m < b} ∧
+      ∀ x ∈ W, pathComponentIn {m | D.morseFunction m < b} x ⊆ W :=
+  Iff.rfl
 
 /-- When `1` is the only unit of the coefficient ring, the chain system of every DG Morse datum
 extends to the Latour cells. -/
