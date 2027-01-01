@@ -215,6 +215,13 @@ theorem pairing_div_left (m m' : M) (ψ : M →* Multiplicative ℤ) :
     pairing (m / m') ψ = pairing m ψ - pairing m' ψ := by
   simp only [pairing_def, map_div, toAdd_div]
 
+/-- The pairing with a finite product of characters is the sum of the pairings:
+`⟨∏ i ∈ s, x i, ψ⟩ = ∑ i ∈ s, ⟨x i, ψ⟩`. -/
+@[simp]
+theorem pairing_prod_left {ι : Type*} (s : Finset ι) (x : ι → M) (ψ : M →* Multiplicative ℤ) :
+    pairing (∏ i ∈ s, x i) ψ = ∑ i ∈ s, pairing (x i) ψ := by
+  simp only [pairing_def, map_prod, toAdd_prod]
+
 /-- The pairing is additive in the cocharacter: `⟨m, ψ * ψ'⟩ = ⟨m, ψ⟩ + ⟨m, ψ'⟩`. -/
 @[simp]
 theorem pairing_mul_right (m : M) (ψ ψ' : M →* Multiplicative ℤ) :
@@ -237,6 +244,12 @@ theorem pairing_zpow_right (m : M) (ψ : M →* Multiplicative ℤ) (n : ℤ) :
 @[simp]
 theorem pairing_one_right (m : M) : pairing m (1 : M →* Multiplicative ℤ) = 0 := by
   simp only [pairing_def, one_apply, toAdd_one]
+
+/-- The pairing with a product of cocharacters: `⟨m, ∏ i ∈ s, ψ i⟩ = ∑ i ∈ s, ⟨m, ψ i⟩`. -/
+@[simp]
+theorem pairing_prod_right {ι : Type*} (m : M) (s : Finset ι) (ψ : ι → M →* Multiplicative ℤ) :
+    pairing m (∏ i ∈ s, ψ i) = ∑ i ∈ s, pairing m (ψ i) := by
+  simp [pairing_def, toAdd_prod]
 
 /-- **Regular cocharacters exist**: if each character in a finite set pairs to a nonzero integer
 with some cocharacter, then a single cocharacter pairs to a nonzero integer with all of them. -/

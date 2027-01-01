@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
-import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # The moment formula for the pointwise Hilbert transform
@@ -109,12 +108,7 @@ theorem HasHilbertTransformAt.smul_of_sub_eq {p q : ℝ → ℝ} (h : HasHilbert
     HasHilbertTransformAt (fun y ↦ p y • f y)
       (p x • L - Real.pi⁻¹ • ∫ y, q y • f y) x := by
   rw [hasHilbertTransformAt_iff_tendsto] at h ⊢
-  have hlim := (integrableOn_univ.mpr hq).tendsto_integral_sdiff_closedBall_nhdsGT
-    (measure_singleton x)
-  have hset (ε : ℝ) : univ \ Metric.closedBall x ε = {y : ℝ | ε < |x - y|} := by
-    ext y
-    simp [Real.dist_eq, abs_sub_comm y x]
-  simp only [hset, setIntegral_univ] at hlim
+  have hlim := hq.tendsto_integral_hilbertTruncation x
   refine ((h.const_smul (p x)).sub (hlim.const_smul Real.pi⁻¹)).congr' ?_
   filter_upwards [self_mem_nhdsWithin, hf] with ε (hε : 0 < ε) hfε
   exact (hilbertTruncated_smul_of_sub_eq hε.le hpq hfε hq.integrableOn).symm
@@ -146,13 +140,7 @@ theorem _root_.MeasureTheory.IntegrableOn.hilbertTruncated_id_smul {ε : ℝ}
     (hf : IntegrableOn f {y : ℝ | ε < |x - y|}) (hε : 0 < ε) :
     hilbertTruncated (fun t ↦ t • f t) ε x =
       x • hilbertTruncated f ε x - Real.pi⁻¹ • ∫ y in {y : ℝ | ε < |x - y|}, f y := by
-  have hS : MeasurableSet {y : ℝ | ε < |x - y|} := measurableSet_lt measurable_const (by fun_prop)
-  -- On the truncation set the kernel `(x - y)⁻¹` is bounded by `ε⁻¹`.
-  have h₀ : IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} :=
-    hf.bdd_smul ε⁻¹ (by fun_prop : Measurable fun y : ℝ ↦ (x - y)⁻¹).aestronglyMeasurable
-      (ae_restrict_of_forall_mem hS fun y (hy : ε < |x - y|) ↦ by
-        rw [norm_inv, Real.norm_eq_abs]
-        exact inv_anti₀ hε hy.le)
+  have h₀ := hf.inv_sub_smul_of_pos hε
   simpa using hilbertTruncated_smul_of_sub_eq (p := fun y ↦ y) (q := fun _ ↦ 1) hε.le
     (fun y ↦ (mul_one _).symm) h₀ (by simpa using hf)
 

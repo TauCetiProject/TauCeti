@@ -129,15 +129,11 @@ theorem isArithFrobAt_algAutCongr (eK : K ≃+* K') (eL : L ≃+* L')
     {σ : L ≃ₐ[K] L} (hσ : IsArithFrobAt (𝓞 K) σ Q) :
     IsArithFrobAt (𝓞 K') (algAutCongr eK eL he σ)
       (Q.comap ((NumberField.RingOfIntegers.mapRingEquiv eL).symm : 𝓞 L' →+* 𝓞 L)) := by
-  have hcard : Nat.card (𝓞 K' ⧸
-      (Q.comap ((NumberField.RingOfIntegers.mapRingEquiv eL).symm : 𝓞 L' →+* 𝓞 L)).under (𝓞 K')) =
-        Nat.card (𝓞 K ⧸ Q.under (𝓞 K)) := by
-    rw [under_comap_mapRingEquiv_symm eK eL he]
-    exact Nat.card_congr (Ideal.quotientEquiv _ _ _ rfl).toEquiv.symm
-  intro x
-  rw [MulSemiringAction.toAlgHom_apply, hcard, Ideal.mem_comap, RingHom.coe_coe, map_sub, map_pow,
-    mapRingEquiv_symm_algAutCongr_smul, ← MulSemiringAction.toAlgHom_apply (𝓞 K)]
-  exact hσ _
+  rw [Ideal.comap_symm]
+  refine hσ.map_ringEquiv _ _ (algebraMap_comp_mapRingEquiv eK eL he) fun x ↦ ?_
+  rw [← (NumberField.RingOfIntegers.mapRingEquiv eL).eq_symm_apply,
+    MulSemiringAction.toAlgHom_apply, MulSemiringAction.toAlgHom_apply,
+    mapRingEquiv_symm_algAutCongr_smul, RingEquiv.symm_apply_apply]
 
 end RingEquiv
 

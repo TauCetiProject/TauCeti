@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.Basic
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 
 /-!
 # Essentially square-integrable representations
@@ -109,13 +110,10 @@ under equivalences that preserve norms. -/
 theorem Equiv.isEssentiallySquareIntegrableMod_iff (e : π.Equiv ρ) (he : ∀ v, ‖e v‖ = ‖v‖) :
     π.IsEssentiallySquareIntegrableMod Z μ ↔ ρ.IsEssentiallySquareIntegrableMod Z μ := by
   simp only [isEssentiallySquareIntegrableMod_iff_exists_charTwist]
-  refine exists_congr fun χ ↦ and_congr_right fun _ ↦ and_congr ?_
-    ((e.charTwist χ).isSquareIntegrableMod_iff_of_norm_map fun v ↦ by simpa using he v)
-  rw [isUnitary_iff_norm_map, isUnitary_iff_norm_map]
-  have hcomm (g : G) (v : V) : ρ g (e v) = e (π g v) :=
-    (e.toContIntertwiningMap.isIntertwining g v).symm
-  refine forall_congr' fun g ↦
-    Iff.trans (forall_congr' fun v ↦ ?_) (EquivLike.surjective e).forall.symm
-  rw [charTwist_apply_apply, charTwist_apply_apply, hcomm, ← map_smul e, he, he]
+  refine exists_congr fun χ ↦ and_congr_right fun _ ↦ ?_
+  let t := e.charTwist χ
+  have ht (v : V) : ‖t v‖ = ‖v‖ := by simpa [t] using he v
+  exact and_congr (t.isUnitary_iff_of_norm_map ht)
+    (t.isSquareIntegrableMod_iff_of_norm_map ht)
 
 end ContRepresentation

@@ -104,7 +104,8 @@ theorem hartman_wintner_clusterPt (hident : ∀ k, IdentDistrib (X k) (X 0) P P)
     nlinarith [n.cast_nonneg (α := ℝ)]
   filter_upwards [hartman_wintner hident hX hmean hindep,
     ae_mapClusterPt_sum_div_iff_of_identDistrib hident (p := 2) (by exact_mod_cast hX) ha
-      TauCeti.tendsto_sqrt_two_mul_log_log_div_add_one] with ω ⟨hsup, hinf⟩ hω c
+      (by simpa only [TauCeti.iteratedLogScale_def] using
+        TauCeti.tendsto_iteratedLogScale_div_iteratedLogScale_add_one)] with ω ⟨hsup, hinf⟩ hω c
   rw [← EReal.coe_neg] at hinf
   rw [hω (hsup ▸ EReal.coe_ne_top _) (hinf ▸ EReal.coe_ne_bot _) c, hsup, hinf,
     EReal.coe_le_coe_iff, EReal.coe_le_coe_iff, Set.mem_Icc]

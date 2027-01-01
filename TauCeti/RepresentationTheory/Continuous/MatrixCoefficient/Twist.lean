@@ -110,12 +110,8 @@ theorem HasLpKFiniteMatrixCoefficientsMod.hasSquareIntegrableKFiniteTwistMod
     {χ : π.HasUnitaryCentralCharacter Z}
     (h : π.HasLpKFiniteMatrixCoefficientsMod χ K μ 2) (hπ : π.IsUnitary) :
     π.HasSquareIntegrableKFiniteTwistMod Z K μ := by
-  refine ⟨1, ?_⟩
-  have hδ : (Units.map (algebraMap ℝ 𝕜 : ℝ →* 𝕜)).comp
-      ((Units.posSubgroup ℝ).subtype.comp (1 : G →ₜ* Units.posSubgroup ℝ).toMonoidHom) = 1 := by
-    ext
-    simp
-  rw [hδ, charTwist_one]
+  refine hasSquareIntegrableKFiniteTwistMod_iff_exists_charTwist.mpr ⟨1, continuous_const, ?_⟩
+  rw [charTwist_one]
   exact ⟨hπ, χ, h⟩
 
 /-- For a unitary representation the compact-finite twist test is equivalent to
@@ -149,11 +145,7 @@ theorem Equiv.hasSquareIntegrableKFiniteTwistMod_iff_of_norm_map
   refine exists_congr fun χ ↦ and_congr_right fun _ ↦ ?_
   let t := e.charTwist χ
   have ht (v : V) : ‖t v‖ = ‖v‖ := by simpa [t] using he v
-  have hu : (ContRepresentation.charTwist χ π).UnitarilyEquivalent
-      (ContRepresentation.charTwist χ σ) :=
-    unitarilyEquivalent_iff.mpr ⟨⟨t.toContinuousLinearEquiv.toLinearEquiv, ht⟩,
-      t.toContIntertwiningMap.isIntertwining⟩
-  refine and_congr hu.isUnitary_iff ⟨?_, ?_⟩
+  refine and_congr (t.isUnitary_iff_of_norm_map ht) ⟨?_, ?_⟩
   · rintro ⟨ψ, h⟩
     refine ⟨ψ.of_surjective t.toContIntertwiningMap (EquivLike.surjective t), ?_⟩
     exact (t.hasLpKFiniteMatrixCoefficientsMod_iff_of_norm_map ht 2).mp h
@@ -182,14 +174,9 @@ compact-finite twist test for every subgroup `K`. -/
 theorem IsEssentiallySquareIntegrableMod.hasSquareIntegrableKFiniteTwistMod
     (h : σ.IsEssentiallySquareIntegrableMod Z μ) (K : Subgroup G) :
     σ.HasSquareIntegrableKFiniteTwistMod Z K μ := by
-  obtain ⟨δ, hd, hp, hu, hs⟩ := isEssentiallySquareIntegrableMod_iff.mp h
-  let δ' : G →ₜ* Units.posSubgroup ℝ :=
-    ⟨δ.codRestrict _ fun g ↦ (Units.mem_posSubgroup _).mpr (hp g), hd.subtype_mk _⟩
-  have hδ' : (Units.posSubgroup ℝ).subtype.comp δ'.toMonoidHom = δ :=
-    MonoidHom.ext fun _ ↦ rfl
-  refine ⟨δ', ?_⟩
-  rw [hδ']
-  exact ⟨hu, hs.hasUnitaryCentralCharacter, hs.hasLpKFiniteMatrixCoefficientsMod_two K⟩
+  obtain ⟨χ, hχ, hu, hs⟩ := isEssentiallySquareIntegrableMod_iff_exists_charTwist.mp h
+  exact hasSquareIntegrableKFiniteTwistMod_iff_exists_charTwist.mpr
+    ⟨χ, hχ, hu, hs.hasUnitaryCentralCharacter, hs.hasLpKFiniteMatrixCoefficientsMod_two K⟩
 
 end Comparison
 
