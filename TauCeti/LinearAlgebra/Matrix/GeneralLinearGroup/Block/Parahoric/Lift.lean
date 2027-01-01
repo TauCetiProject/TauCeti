@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Lifting parahoric cosets along local homomorphisms
@@ -41,12 +42,6 @@ namespace TauCeti
 variable {A B : Type*} [CommRing A] [IsLocalRing A] [CommRing B] [IsLocalRing B]
   {n : Type*} [Fintype n] [DecidableEq n] (φ : A →+* B)
 
-/-- A ring homomorphism between local rings meeting every residue class of the target is local. -/
-private theorem isLocalHom_of_residue_comp_surjective
-    (hφ : Function.Surjective ((residue B).comp φ)) : IsLocalHom φ :=
-  have := IsLocalHom.of_surjective _ hφ
-  isLocalHom_of_comp φ (residue B)
-
 /-- For a local homomorphism `φ : A →+* B`, the preimage in `GL n A` of the parahoric subgroup
 modulo the maximal ideal of `B` is the parahoric subgroup modulo the maximal ideal of `A`. -/
 theorem comap_map_parahoricSubgroup_maximalIdeal [IsLocalHom φ] {α : Type*} [LinearOrder α]
@@ -57,28 +52,25 @@ theorem comap_map_parahoricSubgroup_maximalIdeal [IsLocalHom φ] {α : Type*} [L
   simp only [Subgroup.mem_comap, mem_parahoricSubgroup, GeneralLinearGroup.val_map_apply,
     Matrix.map_apply, mem_maximalIdeal, mem_nonunits_iff, isUnit_map_iff]
 
-omit [IsLocalRing A] in
-private theorem surjective_mk_map [IsLocalHom φ] (hφ : Function.Surjective ((residue B).comp φ))
-    {α : Type*} [LinearOrder α] (τ : n → α) :
-    Function.Surjective fun g : GL n A ↦
-      (QuotientGroup.mk (GeneralLinearGroup.map φ g) :
-        GL n B ⧸ parahoricSubgroup τ (maximalIdeal B)) := by
-  intro b
-  obtain ⟨g', rfl⟩ := QuotientGroup.mk_surjective b
-  obtain ⟨g, hg⟩ := GeneralLinearGroup.exists_map_residue_map_eq φ hφ g'
-  refine ⟨g, QuotientGroup.eq.mpr ?_⟩
-  rw [← comap_generalLinearGroupMap_residue_blockTriangularGroup]
-  exact MonoidHom.ker_le_comap _ _ ((MonoidHom.eq_iff _).mp hg.symm)
-
 /-- A homomorphism `φ : A →+* B` of local rings meeting every residue class of `B` induces a
 bijection of parahoric cosets. -/
 def parahoricCosetsEquivOfResidueSurjective (hφ : Function.Surjective ((residue B).comp φ))
     {α : Type*} [LinearOrder α] (τ : n → α) :
     GL n A ⧸ parahoricSubgroup τ (maximalIdeal A) ≃
       GL n B ⧸ parahoricSubgroup τ (maximalIdeal B) :=
-  have := isLocalHom_of_residue_comp_surjective φ hφ
+  have := IsLocalHom.of_residue_comp_surjective hφ
+  have hsurj : Function.Surjective fun g : GL n A ↦
+      (QuotientGroup.mk (GeneralLinearGroup.map φ g) :
+        GL n B ⧸ parahoricSubgroup τ (maximalIdeal B)) := by
+    intro b
+    -- A matrix over `A` with the same reduction as a representative of `b` represents `b`.
+    obtain ⟨g', rfl⟩ := QuotientGroup.mk_surjective b
+    obtain ⟨g, hg⟩ := GeneralLinearGroup.exists_map_residue_map_eq φ hφ g'
+    refine ⟨g, QuotientGroup.eq.mpr ?_⟩
+    rw [← comap_generalLinearGroupMap_residue_blockTriangularGroup]
+    exact MonoidHom.ker_le_comap _ _ ((MonoidHom.eq_iff _).mp hg.symm)
   (Subgroup.quotientEquivOfEq (comap_map_parahoricSubgroup_maximalIdeal φ τ).symm).trans <|
-    QuotientGroup.congrComapOfSurjectiveMk (GeneralLinearGroup.map φ) _ (surjective_mk_map φ hφ τ)
+    QuotientGroup.congrComapOfSurjectiveMk (GeneralLinearGroup.map φ) _ hsurj
 
 /-- `parahoricCosetsEquivOfResidueSurjective` sends the coset of `g` to the coset of its image. -/
 @[simp]
@@ -86,7 +78,7 @@ theorem parahoricCosetsEquivOfResidueSurjective_mk (hφ : Function.Surjective ((
     {α : Type*} [LinearOrder α] (τ : n → α) (g : GL n A) :
     parahoricCosetsEquivOfResidueSurjective φ hφ τ (QuotientGroup.mk g) =
       QuotientGroup.mk (GeneralLinearGroup.map φ g) := by
-  rw [parahoricCosetsEquivOfResidueSurjective, Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk,
-    QuotientGroup.congrComapOfSurjectiveMk_mk]
+  rw [parahoricCosetsEquivOfResidueSurjective, Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk]
+  exact QuotientGroup.congrComapOfSurjectiveMk_mk _ _ _ _
 
 end TauCeti

@@ -260,7 +260,8 @@ noncomputable def exponentEquivFunSym {N : ℕ} [NeZero N] (k n : ℕ) :
     Exponent N k n ≃ (ZMod N → Sym (Fin k) n) :=
   (((Finsupp.equivFunOnFinite.trans (Equiv.curry _ _ _)).trans
       (Equiv.piComm fun _ _ ↦ ℕ)).subtypeEquiv
-      (q := fun f ↦ ∀ s, ∑ b, f s b = n) fun _ ↦ Iff.rfl).trans <|
+      (p := fun β ↦ ∀ s, ∑ b, β (b, s) = n) (q := fun f ↦ ∀ s, ∑ b, f s b = n)
+      fun _ ↦ by simp).trans <|
     Equiv.subtypePiEquivPi.trans <|
       Equiv.piCongrRight fun _ ↦ (Sym.equivNatSumOfFintype (Fin k) n).symm
 
@@ -269,12 +270,10 @@ noncomputable def exponentEquivFunSym {N : ℕ} [NeZero N] (k n : ℕ) :
 theorem count_exponentEquivFunSym_apply {N : ℕ} [NeZero N] (k n : ℕ)
     (β : Exponent N k n) (s : ZMod N) (b : Fin k) :
     Multiset.count b (exponentEquivFunSym k n β s : Multiset (Fin k)) = β.val (b, s) := by
-  have h (m : Sym (Fin k) n) : (Sym.equivNatSumOfFintype (Fin k) n m).val b =
-      Multiset.count b (m : Multiset (Fin k)) := by
-    simp [Sym.equivNatSumOfFintype, Sym.coe_equivNatSum_apply_apply]
-  have hβ : exponentEquivFunSym k n β s = (Sym.equivNatSumOfFintype (Fin k) n).symm
-      ⟨fun a ↦ β.val (a, s), β.property s⟩ := rfl
-  rw [← h, hβ, Equiv.apply_symm_apply]
+  rw [← Sym.coe_equivNatSumOfFintype_apply_apply, exponentEquivFunSym, Equiv.trans_apply,
+    Equiv.trans_apply, Equiv.piCongrRight_apply, Pi.map_apply, Equiv.apply_symm_apply]
+  -- `Equiv.subtypePiEquivPi` has no application lemma; unfolded, it evaluates the family at `s`.
+  simp [Equiv.subtypePiEquivPi]
 
 /-- The entry of `(exponentEquivFunSym k n).symm f` at `(b, s)` is the multiplicity of `b` in
 `f s`. -/

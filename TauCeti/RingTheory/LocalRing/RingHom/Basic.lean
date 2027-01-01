@@ -58,8 +58,9 @@ for `A' → A''` exactly when it holds for `A → A''`
 (`TauCeti.IsLocalRing.radical_map_maximalIdeal_iff_of_isScalarTower`).
 
 A homomorphism of local rings that reaches every residue class of its target is local
-(`IsLocalHom.of_forall_exists_sub_mem_maximalIdeal`): its composite with the residue map is a
-surjection onto a field, whose kernel can only be the maximal ideal. So is every homomorphism from a
+(`IsLocalHom.of_residue_comp_surjective`, and `IsLocalHom.of_forall_exists_sub_mem_maximalIdeal` in
+terms of congruences): its composite with the residue map is a surjection onto a field, whose kernel
+can only be the maximal ideal. So is every homomorphism from a
 local ring to a local ring with finite residue field (`RingHom.isLocalHom_of_finite_residueField`).
 
 Along a local homomorphism to a commutative local ring only the unit ideal extends to the unit ideal
@@ -249,17 +250,24 @@ theorem map_map_eq_top_iff_of_isLocalHom {R S V W : Type*} [Semiring R] [Semirin
 
 end TauCeti.IsLocalRing
 
+/-- A ring homomorphism between local rings whose composite with the residue map of the target is
+surjective is local. -/
+theorem IsLocalHom.of_residue_comp_surjective {R S : Type*} [CommRing R] [IsLocalRing R]
+    [CommRing S] [IsLocalRing S] {f : R →+* S}
+    (hf : Function.Surjective ((IsLocalRing.residue S).comp f)) : IsLocalHom f :=
+  have := IsLocalHom.of_surjective _ hf
+  isLocalHom_of_comp f (IsLocalRing.residue S)
+
 /-- A ring homomorphism between local rings is local as soon as every element of the target is
 congruent modulo the maximal ideal to an element of the image. -/
 theorem IsLocalHom.of_forall_exists_sub_mem_maximalIdeal {R S : Type*} [CommRing R]
     [IsLocalRing R] [CommRing S] [IsLocalRing S] {f : R →+* S}
-    (h : ∀ s, ∃ r, s - f r ∈ IsLocalRing.maximalIdeal S) : IsLocalHom f := by
-  have : IsLocalHom ((IsLocalRing.residue S).comp f) := .of_surjective _ fun y ↦ by
+    (h : ∀ s, ∃ r, s - f r ∈ IsLocalRing.maximalIdeal S) : IsLocalHom f :=
+  .of_residue_comp_surjective fun y ↦ by
     obtain ⟨s, rfl⟩ := IsLocalRing.residue_surjective y
     obtain ⟨r, hr⟩ := h s
     refine ⟨r, (sub_eq_zero.1 ?_).symm⟩
     rwa [RingHom.comp_apply, ← map_sub, IsLocalRing.residue_eq_zero_iff]
-  exact isLocalHom_of_comp f (IsLocalRing.residue S)
 
 /-- Every ring homomorphism `f` from a local ring to a local ring with finite residue field is a
 local homomorphism. -/

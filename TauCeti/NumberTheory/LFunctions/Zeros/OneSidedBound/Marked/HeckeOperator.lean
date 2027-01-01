@@ -210,15 +210,16 @@ theorem IsMarked.coe_sourceScaledHeckeOperator_apply (h : D.IsMarked p ι Λ) (l
       (p : ℂ) ^ D.heckeScalingExponent p ι l •
         (coind (X₀).finiteRationalEmbedding
           ((X₀).coefficientRep D.sourceWeightRep)).splitHeckeOperator
-          l.val (h.conjPlace_ne l.property) (D.ceilLogLifts p) φ :=
-  (Submodule.coe_smul _ _).trans <| congrArg _ <|
-    (X₀).coe_algebraicModularFormsOfLevelSplitHeckeOperator_apply D.sourceWeightRep _ _ _ _ _ φ
+          l.val (h.conjPlace_ne l.property) (D.ceilLogLifts p) φ := by
+  rw [h.sourceScaledHeckeOperator_eq, LinearMap.smul_apply, Submodule.coe_smul,
+    FramedHermitianSpace.coe_algebraicModularFormsOfLevelSplitHeckeOperator_apply]
 
 /-- The scaled Hecke operators at members of a marked set commute on `D.sourceForms`. -/
 theorem IsMarked.commute_sourceScaledHeckeOperator (h : D.IsMarked p ι Λ) (l u : Λ) :
-    Commute (h.sourceScaledHeckeOperator l) (h.sourceScaledHeckeOperator u) :=
-  (((X₀).commute_algebraicModularFormsOfLevelSplitHeckeOperator D.sourceWeightRep _ _ _ _ _ _ _ _
-    _ _).smul_left _).smul_right _
+    Commute (h.sourceScaledHeckeOperator l) (h.sourceScaledHeckeOperator u) := by
+  rw [h.sourceScaledHeckeOperator_eq, h.sourceScaledHeckeOperator_eq]
+  exact ((FramedHermitianSpace.commute_algebraicModularFormsOfLevelSplitHeckeOperator
+    _ _ _ _ _ _ _ _ _ _ _ _).smul_left _).smul_right _
 
 end SourceHeckeOperator
 

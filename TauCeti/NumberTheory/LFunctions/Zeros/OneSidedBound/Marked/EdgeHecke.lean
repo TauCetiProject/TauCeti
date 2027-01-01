@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Marked.HeckeOp
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.EdgeHecke
 public import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
 
+import TauCeti.Data.Matrix.Mul
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Marked.FrobeniusCycle
 import TauCeti.NumberTheory.NumberField.CMField.PadicEmbedding
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.SplitHecke.Edge.Coordinates
@@ -565,21 +566,12 @@ private theorem coords_sourceFormOfReindexedValues {I : Type*}
     {c : Q₀ → finiteAdelicUnitaryGroup E (Fin n₀)}
     (hc : ∀ q, DoubleCoset.mk (X₀).finiteRationalPoints D.sourceLevel (c q) = q)
     (G : Q₀ → I → 𝒪) (q : Q₀) :
-    ((D.sourceFormOfReindexedValues ι J hc G).val.val (c q)).coords = (𝒪).subtype ∘ G q ∘ J :=
-  funext fun A ↦ (P.hostCMType (22 * D.e)).coords_formOfIntegralValues_apply_rep
-    D.sourceWeightDiagram 0 ι D.isUnitaryLevel_sourceLevel.isOpen hc
-    (fun q' ↦ D.mackeySubgroup_sourceLevel_eq_bot (c q')) (fun q' A' ↦ G q' (J A')) q A
-
-/-- If `a • M` is the image of a matrix `K` along `φ`, reindexed along `J`, then `a • M` acts as `K`
-does on the images of vectors, reindexed along `J`. -/
-private theorem smul_mulVec_comp_eq {R S m n : Type*} [CommSemiring R] [CommSemiring S] [Fintype m]
-    [Fintype n] {φ : R →+* S} {a : S} {M : Matrix m m S} {K : Matrix n n R} {J : m ≃ n}
-    (h : a • M = (K.submatrix J J).map φ) (v : n → R) :
-    a • (M *ᵥ (φ ∘ v ∘ J)) = φ ∘ (K *ᵥ v) ∘ J := by
-  rw [← Matrix.smul_mulVec, h]
-  funext i
-  rw [← RingHom.map_mulVec, Matrix.submatrix_mulVec_equiv]
-  simp only [Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id, Function.comp_apply]
+    ((D.sourceFormOfReindexedValues ι J hc G).val.val (c q)).coords = (𝒪).subtype ∘ G q ∘ J := by
+  funext A
+  rw [sourceFormOfReindexedValues, LinearMap.comp_apply,
+    CMType.coords_formOfIntegralValues_apply_rep, LinearMap.compLeft_apply, Function.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply,
+    Function.comp_apply, Function.comp_apply, Subring.coe_subtype]
 
 omit [Fact p.Prime] [NormedAlgebra ℚ_[p] F] in
 variable (D) in
@@ -655,7 +647,8 @@ private theorem sourceScaledHeckeOperator_comp_eq_of_edgeBlock (h : D.IsMarked p
     refine Finset.sum_congr rfl fun b _ ↦ ?_
     rw [← funext (htHat q), (P.hostCMType _).coords_coefficientRep_schurWeightRep_standard
       D.sourceWeightDiagram 0, ← horig q b, coords_sourceFormOfReindexedValues,
-      smul_mulVec_comp_eq (hblock q b)]
+      ← Matrix.smul_mulVec, hblock q b, NonUnitalRingHomClass.map_mulVec_comp,
+      Matrix.submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
   have htarget : ((f (𝓔.edgeHeckeOperator T (x * D.b) F)).val.val (c q)).coords =
       ∑ b, (𝒪).subtype ∘ (𝓔.edgeHeckeBlock T (x * D.b) (q, b) *ᵥ F (𝓔.origin (q, b))) ∘ J := by
     rw [coords_sourceFormOfReindexedValues, EdgeCoordinates.edgeHeckeOperator_apply,
@@ -695,6 +688,8 @@ private theorem splitEdgeOrigin_prodMk_inverseTranspose_injective (h : D.IsMarke
   let eP := l.parahoricCosetsEquivCompletion (K := E) (n := Fin n₀) (twoBlockLabel r)
   let π : (l.adicCompletion E)ˣ := Units.mk0 (p : l.adicCompletion E)
     (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+  -- Over `𝒪_l` the map is injective: this is a field of the edge coordinates `𝓔Hat`. The field does
+  -- not involve the matrices `extra`, so they are taken to be trivial.
   let 𝓔Hat := (X₀).splitEdgeCoordinates D.sourceLevel c hc (h.conjPlace_ne hl) hcl
     (D.sourceLevel_le_integralOn {l}) (h.sphericalSubgroup_le_sourceLevel hl)
     (fun q ↦ D.mackeySubgroup_sourceLevel_eq_bot (c q))
@@ -704,6 +699,8 @@ private theorem splitEdgeOrigin_prodMk_inverseTranspose_injective (h : D.IsMarke
   have htHat' (q) : tHat q = fun b' ↦ (proj E (Fin n₀) l (c q))⁻¹ *
       (GeneralLinearGroup.map (algebraMap _ _) (gHat b') * minusculeDiag π n₀ r) :=
     funext (htHat q)
+  -- The bijection `eP` of parahoric cosets carries the map over `W` to the one over `𝒪_l`, so
+  -- injectivity descends to `W`.
   have hcomp : (Prod.map id eP) ∘ (fun e ↦
         ((X₀).splitEdgeOrigin D.sourceLevel c (h.conjPlace_ne hl) e.1 (tHat e.1) (eP e.2),
          (QuotientGroup.mk (GeneralLinearGroup.inverseTranspose (hW e)) :
