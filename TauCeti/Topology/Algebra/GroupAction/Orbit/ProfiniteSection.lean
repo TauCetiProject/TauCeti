@@ -14,6 +14,7 @@ import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Algebra.Group.Action.Pointwise.Set
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Topology.Algebra.GroupAction.Orbit.Trivialization
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 
@@ -34,6 +35,8 @@ profinite `G`-sets on free ones.
   group on a profinite space has a closed set that meets every orbit in exactly one point.
 * `TauCeti.MulAction.exists_continuous_section_orbitRel_quotient`: the continuous section of the
   orbit map of a free action of a profinite group on a profinite space.
+* `MulActionHom.exists_continuous_comp_eq`: a continuous equivariant map from a profinite space with
+  a free action of a profinite group to a discrete space lifts along equivariant surjections.
 
 ## Implementation notes
 
@@ -231,3 +234,33 @@ theorem exists_continuous_section_orbitRel_quotient :
     fun q => (ht _).symm.trans (e.apply_symm_apply q)⟩
 
 end TauCeti.MulAction
+
+namespace MulActionHom
+
+variable [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
+  [ContinuousSMul G S] [CompactSpace S] [T2Space S] [TotallyDisconnectedSpace S]
+  [IsCancelSMul G S] {A B : Type*} [TopologicalSpace A] [MulAction G A] [ContinuousSMul G A]
+  [TopologicalSpace B] [DiscreteTopology B] [MulAction G B]
+
+/-- **Lifts from free profinite actions.** Let a profinite group `G` act continuously and freely on
+a profinite space `S`. Let `p : A → B` be an equivariant surjection onto a discrete space, where `G`
+acts continuously on `A`. Then every continuous equivariant map `h : S → B` is `p ∘ l` for a
+continuous equivariant map `l : S → A`. -/
+theorem exists_continuous_comp_eq (p : A →[G] B) (hp : Function.Surjective p) (h : S →[G] B)
+    (hh : Continuous h) : ∃ l : S →[G] A, Continuous l ∧ p.comp l = h := by
+  have : ProperSMul G S := TauCeti.properSMul_of_compactSpace G S
+  obtain ⟨σ, hσ⟩ := TauCeti.MulAction.exists_continuous_section_orbitRel_quotient G S
+  let e := σ.smulSectionHomeomorph hσ
+  have he (x : S) : (e.symm x).1 • σ (e.symm x).2 = x :=
+    (σ.smulSectionHomeomorph_apply hσ _).symm.trans (e.apply_symm_apply x)
+  have hs : Continuous (Function.surjInv hp) := continuous_of_discreteTopology
+  refine ⟨⟨fun x => (e.symm x).1 • Function.surjInv hp (h (σ (e.symm x).2)), fun g x => ?_⟩,
+    (continuous_fst.comp e.symm.continuous).smul
+      (hs.comp (hh.comp (σ.continuous.comp (continuous_snd.comp e.symm.continuous)))), ?_⟩
+  · simp [e, mul_smul]
+  · ext x
+    -- `map_smul` evaluates the map built above, since Mathlib has no lemma for `⇑(mk f _)`
+    refine (map_smul p (e.symm x).1 _).trans ?_
+    rw [Function.surjInv_eq hp, ← map_smul, he]
+
+end MulActionHom
