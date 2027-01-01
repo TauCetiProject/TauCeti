@@ -640,7 +640,6 @@ theorem _root_.BialgHom.genericPoint_mul_genericPoint_oppositeCocharacter
     genericPoint_oppositeCocharacter_mul_genericPoint (A := A) l.oppositeCocharacter
 
 /-- Inverting the variable does not change a constant point. -/
-@[simp]
 theorem _root_.WithConv.mapValue_invert_constPoint (g : WithConv (H →ₐ[R] A)) :
     AlgHom.mapValue (LaurentPolynomial.invert.toAlgHom.restrictScalars R) (constPoint A g) =
       constPoint A g := by
