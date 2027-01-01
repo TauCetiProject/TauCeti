@@ -70,7 +70,7 @@ noncomputable def mapMulEquiv : 𝕋 Δ H R ≃ₐ[R] 𝕋 Δ' H' R :=
           rw [_root_.one_mul]
           exact (map_submonoid_eq e hΔ).ge x.property⟩)
         fun _ u hu ↦ ⟨u, (map_subgroup_eq e hH).ge hu, by simp⟩)) fun a ↦ by
-    rw [algebraMap_eq_single, algebraMap_eq_single, RingEquiv.trans_apply, mapHomRingEquiv_single,
+    simp only [algebraMap_eq_single, RingEquiv.trans_apply, mapHomRingEquiv_single,
       HeckeCoset.mapHom_one, mapSubgroupRingEquiv_single, HeckeCoset.map_one]
 
 /-- `mapMulEquiv` sends the double coset of `g` to that of `e g`. -/
@@ -78,7 +78,7 @@ noncomputable def mapMulEquiv : 𝕋 Δ H R ≃ₐ[R] 𝕋 Δ' H' R :=
 theorem mapMulEquiv_single_mk (g : Δ) (a : R) :
     mapMulEquiv R e hΔ hH (single R (HeckeCoset.mk H H g) a) =
       single R (HeckeCoset.mk H' H' ⟨e g, (hΔ g).mpr g.property⟩) a := by
-  rw [mapMulEquiv, AlgEquiv.ofCommutes_apply, RingEquiv.trans_apply, mapHomRingEquiv_single,
+  simp only [mapMulEquiv, AlgEquiv.ofCommutes_apply, RingEquiv.trans_apply, mapHomRingEquiv_single,
     mapSubgroupRingEquiv_single, HeckeCoset.mapHom_mk, HeckeCoset.map_mk]
   exact congrArg (single R · a) (HeckeCoset.mk_congr_val (Submonoid.coe_inclusion _ _))
 
@@ -92,8 +92,9 @@ theorem mapMulEquiv_apply_mk (f : 𝕋 Δ H R) (g : Δ) :
         HeckeCoset.mk H' H' ⟨e g, (hΔ g).mpr g.property⟩ := by
     rw [HeckeCoset.mapHom_mk, HeckeCoset.map_mk]
     exact HeckeCoset.mk_congr_val (Submonoid.coe_inclusion _ _)
-  rw [← hg, mapMulEquiv, AlgEquiv.ofCommutes_apply, RingEquiv.trans_apply, coe_mapSubgroupRingEquiv,
-    mapSubgroupLinearEquiv_apply_map, mapHomRingEquiv_apply_mapHom]
+  rw [← hg]
+  simp only [mapMulEquiv, AlgEquiv.ofCommutes_apply, RingEquiv.trans_apply,
+    coe_mapSubgroupRingEquiv, mapSubgroupLinearEquiv_apply_map, mapHomRingEquiv_apply_mapHom]
 
 /-- The coefficient of the double coset of `x` in `mapMulEquiv R e hΔ hH f` is that of the double
 coset of `e.symm x` in `f`. -/

@@ -41,7 +41,9 @@ the image under a monotone map of a finite set of such a preorder is bounded abo
 that map (`Set.Finite.exists_forall_le_of_forall_mem_image`).
 
 If two families agree with a third one at all but finitely many indices, then they agree with each
-other at all but finitely many indices (`Set.Finite.setOf_ne_trans`).
+other at all but finitely many indices (`Set.Finite.setOf_ne_trans`). The family with one entry `x`
+and identities elsewhere is the identity at all but finitely many indices
+(`Pi.finite_setOf_mulSingle_ne_one`).
 
 A set of integers is finite if its pullback to each residue class modulo a nonzero integer is
 finite (`Set.Finite.of_finite_residue_classes`).
@@ -165,6 +167,11 @@ theorem setOf_update_ne [DecidableEq α] {δ : α → Type*} {f w : ∀ i, δ i}
   · exact mem_insert_iff.mpr (Or.inl e)
   · apply mem_insert_of_mem
     simpa only [mem_ofPred_eq, Function.update_of_ne e] using hi
+
+/-- The family `Pi.mulSingle i x` differs from the identity at finitely many indices. -/
+theorem _root_.Pi.finite_setOf_mulSingle_ne_one {ι : Type*} [DecidableEq ι] {M : ι → Type*}
+    [∀ i, One (M i)] (i : ι) (x : M i) : {j | Pi.mulSingle i x j ≠ 1}.Finite :=
+  setOf_update_ne (f := 1) (w := 1) (by simp) i x
 
 /-- A set of integers is finite if its pullback along each residue-class parametrization
 `q ↦ r + N * q` modulo a nonzero integer `N` is finite. -/

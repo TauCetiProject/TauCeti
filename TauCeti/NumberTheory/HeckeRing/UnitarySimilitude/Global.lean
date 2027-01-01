@@ -388,8 +388,7 @@ theorem heckeLinearEquiv_inv_ofGlobalUnitaryAlgHom (f : GlobalUnitaryHeckeRing W
   | hadd _ _ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
   | hsingle D a =>
   induction D using HeckeCoset.induction with | h g =>
-  rw [ofGlobalUnitaryAlgHom_single_mk, heckeLinearEquiv_single, heckeLinearEquiv_single,
-    onHeckeCoset_mk, onHeckeCoset_mk, ofGlobalUnitaryAlgHom_single_mk]
+  simp only [ofGlobalUnitaryAlgHom_single_mk, heckeLinearEquiv_single, onHeckeCoset_mk]
   refine congrArg (HeckeCosetModule.single R · a) (HeckeCoset.mk_congr_val ?_)
   simp only [inv_bar]
   rw [← map_inv, Prod.inv_mk, inv_one]
@@ -506,11 +505,11 @@ theorem globalLaurentAlgEquiv_single_mk (g : (⊤ : Submonoid (GlobalSimilitude 
       AddMonoidAlgebra.single n
         (HeckeCosetModule.single R (HeckeCoset.mk (globalUnitaryInt W m q) (globalUnitaryInt W m q)
           ⟨(globalSimilitudeSplit W m q g.val).1, Submonoid.mem_top _⟩) a) := by
-  rw [globalLaurentAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
-    splitAlgEquiv, HeckeCosetModule.mapMulEquiv_single_mk,
-    HeckeCosetModule.prodQuotientAlgEquiv_single_mk, MonoidAlgebra.domCongr_single,
-    AlgEquiv.symm_apply_eq, AddMonoidAlgebra.toMultiplicativeAlgEquiv_single,
-    QuotientGroup.liftEquiv_coe, valuationHom_snd_globalSimilitudeSplit hn]
+  simp only [globalLaurentAlgEquiv, splitAlgEquiv, AlgEquiv.trans_apply,
+    HeckeCosetModule.mapMulEquiv_single_mk, HeckeCosetModule.prodQuotientAlgEquiv_single_mk,
+    MonoidAlgebra.domCongr_single, AlgEquiv.symm_apply_eq,
+    AddMonoidAlgebra.toMultiplicativeAlgEquiv_single, QuotientGroup.liftEquiv_coe,
+    valuationHom_snd_globalSimilitudeSplit hn]
 
 variable {W m q} in
 /-- **The coefficients of the Laurent presentation**: if `n i` is the valuation of the similitude of
@@ -530,9 +529,9 @@ theorem coeff_globalLaurentAlgEquiv_valuation_apply_mk (F : GlobalSimilitudeHeck
   have h := HeckeCosetModule.coeff_prodQuotientAlgEquiv_apply_mk R (splitAlgEquiv W m q R F)
     ⟨(globalSimilitudeSplit W m q g.val).1, Submonoid.mem_top _⟩
     (globalSimilitudeSplit W m q g.val).2
-  rw [← splitAlgEquiv_apply_mk, ← h, ← hs, globalLaurentAlgEquiv, AlgEquiv.trans_apply,
-    AlgEquiv.trans_apply, AlgEquiv.trans_apply]
-  simp only [AddMonoidAlgebra.coeff_toMultiplicativeAlgEquiv_symm_apply,
+  rw [← splitAlgEquiv_apply_mk, ← h, ← hs]
+  simp only [globalLaurentAlgEquiv, AlgEquiv.trans_apply,
+    AddMonoidAlgebra.coeff_toMultiplicativeAlgEquiv_symm_apply,
     Finsupp.mapDomain_equiv_apply, Multiplicative.toAdd_symm_eq, MonoidAlgebra.coeff_domCongr]
 
 /-- The family of the `q i ^ n i`, for a finitely supported family of exponents `n i`, in the

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Set.Finite
 public import TauCeti.NumberTheory.HeckeRing.Product.Factor
 public import TauCeti.NumberTheory.HeckeRing.Product.Pi
 public import TauCeti.RingTheory.PiTensorProduct.Restricted
@@ -208,9 +209,8 @@ theorem exists_ofFiniteAlgHom_eq
   rw [Set.Finite.mem_toFinset]
   exact fun h ↦ hx ((HeckeCoset.apply_mem_iff_of_mk_eq_mk (HeckeCoset.mk_rep _) i).mp h)
 
-/-- Finitely many elements of the Hecke ring of a restricted product come from a common finite
-stage; this is the case of two elements. -/
-theorem exists_mem_range_ofFiniteAlgHom_and_mem_range
+/-- Two elements of the Hecke ring of a restricted product come from a common finite stage. -/
+private theorem exists_mem_range_ofFiniteAlgHom_and_mem_range
     (F F' : 𝕋 (⊤ : Submonoid (RestrictedProductGroup H)) (integralSubgroup H) R) :
     ∃ S : Finset ι, F ∈ (ofFiniteAlgHom R S).range ∧ F' ∈ (ofFiniteAlgHom R S).range := by
   classical
@@ -291,7 +291,7 @@ private theorem ofFiniteAlgHom_piTensor_stageMap {S T : Finset ι} (hST : S ⊆ 
   induction x using PiTensorProduct.induction_on with
   | add x y hx hy => simp only [map_add, hx, hy]
   | smul_tprod r f =>
-  rw [map_smul, map_smul, map_smul, map_smul, map_smul, RestrictedTensor.stageMap_tprod]
+  simp only [map_smul, RestrictedTensor.stageMap_tprod]
   congr 1
   -- both sides are the pure tensor of the family `f` extended by identities
   obtain ⟨hf, hf'⟩ := updateFinset_one_spec (M := fun i ↦ 𝕋 (⊤ : Submonoid (G i)) (H i) R) f
@@ -321,16 +321,15 @@ private noncomputable def restrictedTensorHom :
     (e := fun _ ↦ 1) (fun _ ↦ .one)
     (fun S ↦ (stageAlgHom R S).toNonUnitalAlgHom)
     fun _ _ hST x ↦ by
-      rw [AlgHom.toNonUnitalAlgHom_eq_coe, AlgHom.toNonUnitalAlgHom_eq_coe,
-        AlgHom.coe_toNonUnitalAlgHom, AlgHom.coe_toNonUnitalAlgHom, stageAlgHom_apply,
-        stageAlgHom_apply, ofFiniteAlgHom_piTensor_stageMap]
+      simp only [AlgHom.toNonUnitalAlgHom_eq_coe, AlgHom.coe_toNonUnitalAlgHom, stageAlgHom_apply,
+        ofFiniteAlgHom_piTensor_stageMap]
 
 private theorem restrictedTensorHom_ofFinite (S : Finset ι)
     (x : ⨂[R] i : S, 𝕋 (⊤ : Submonoid (G i)) (H i) R) :
     restrictedTensorHom R (RestrictedTensorTop.ofFinite R S x) =
       ofFiniteAlgHom R S (piTensorTopAlgEquiv R x) := by
-  rw [restrictedTensorHom, RestrictedTensorAlgebra.lift_ofFinite, AlgHom.toNonUnitalAlgHom_eq_coe,
-    AlgHom.coe_toNonUnitalAlgHom, stageAlgHom_apply]
+  simp only [restrictedTensorHom, RestrictedTensorAlgebra.lift_ofFinite,
+    AlgHom.toNonUnitalAlgHom_eq_coe, AlgHom.coe_toNonUnitalAlgHom, stageAlgHom_apply]
 
 private theorem restrictedTensorHom_bijective :
     Function.Bijective (restrictedTensorHom (H := H) R) := by
@@ -414,7 +413,7 @@ private theorem ofFactorAlgHom_eq_ofFiniteAlgHom [DecidableEq ι] (i : ι)
     ofFactorAlgHom R i f = ofFiniteAlgHom R {i} (piTensorTopAlgEquiv R (PiTensorProduct.tprod R
       (Pi.mulSingle (M := fun j : ({i} : Finset ι) ↦ 𝕋 (⊤ : Submonoid (G j)) (H j) R)
         ⟨i, Finset.mem_singleton_self i⟩ f))) := by
-  rw [ofFactorAlgHom, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, singletonStageAlgEquiv,
+  simp only [ofFactorAlgHom, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, singletonStageAlgEquiv,
     AlgEquiv.trans_apply, PiTensorProduct.subsingletonAlgEquiv_symm_apply,
     PiTensorProduct.singleAlgHom_apply, MonoidHom.mulSingle_apply]
 
@@ -534,10 +533,10 @@ theorem iSup_range_ofFactorAlgHom : ⨆ i, (ofFactorAlgHom (H := H) R i).range =
   obtain ⟨z, rfl⟩ := (piTensorTopAlgEquiv R).surjective F
   induction z using PiTensorProduct.induction_on with
   | add x y hx hy =>
-    rw [map_add, map_add]
+    simp only [map_add]
     exact add_mem (hx trivial) (hy trivial)
   | smul_tprod r f =>
-    rw [map_smul, map_smul]
+    simp only [map_smul]
     refine Subalgebra.smul_mem _ ?_ r
     -- a pure tensor is the product of the images of its entries
     let φ := (stageAlgHom (H := H) R S).toMonoidHom.comp (PiTensorProduct.tprodMonoidHom R)
