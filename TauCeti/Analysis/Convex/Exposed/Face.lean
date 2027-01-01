@@ -152,6 +152,12 @@ def minExposedFace {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace
     (K : Set X) (x : X) : Set X :=
   ⋂ F ∈ {F | IsExposed ℝ K F ∧ x ∈ F}, F
 
+/-- The minimal exposed face of `K` at `x` is the intersection of the exposed subsets of `K`
+containing `x`. -/
+theorem minExposedFace_def {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
+    (K : Set X) (x : X) :
+    K.minExposedFace x = ⋂ F ∈ {F | IsExposed ℝ K F ∧ x ∈ F}, F := (rfl)
+
 @[simp]
 theorem mem_minExposedFace {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
     (K : Set X) (x : X) : x ∈ K.minExposedFace x :=

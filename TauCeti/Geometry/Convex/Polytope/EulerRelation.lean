@@ -564,6 +564,30 @@ private theorem IsCell.ite_neg_one_pow_finrank_direction_comap_sliceMap
         exact ht
       simp [hne, ht]
 
+-- In a subsingleton space every cell is the whole space.
+private theorem IsCell.sum_mul_neg_one_pow_finrank_direction_of_subsingleton
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [Subsingleton V]
+    {ι : Type*} [Fintype ι] {C : ι → Set V} {A : ι → AffineSubspace ℝ V} {n : ι → ℤ}
+    (hcell : ∀ i, IsCell (C i) (A i)) {K : Set V}
+    (hsum : ∑ i, n i * Set.indicator (C i) 1 (0 : V) = Set.indicator K 1 (0 : V)) :
+    ∑ i, n i * (-1 : ℤ) ^ finrank ℝ (A i).direction = @ite _ K.Nonempty
+        (Classical.propDecidable _) 1 0 := by
+  classical
+  have huniv : ∀ i, C i = univ := fun i => by
+    obtain ⟨x, hx⟩ := (hcell i).nonempty
+    exact eq_univ_of_forall fun y => (Subsingleton.elim y x) ▸ hx
+  have hdir : ∀ i, finrank ℝ (A i).direction = 0 := fun i => finrank_zero_of_subsingleton
+  have heval := hsum
+  simp only [huniv, Set.indicator_univ, Pi.one_apply, mul_one] at heval
+  simp only [hdir, pow_zero, mul_one]
+  rw [heval]
+  by_cases hK : K.Nonempty
+  · obtain ⟨x, hx⟩ := hK
+    rw [ite_eq_left ⟨x, hx⟩]
+    exact Set.indicator_of_mem (s := K) (Subsingleton.elim 0 x ▸ hx) 1
+  · rw [ite_eq_right hK]
+    exact Set.indicator_of_notMem (fun h => hK ⟨0, h⟩) 1
+
 /-- If an integer combination of the indicators of finitely many cells is the indicator of a
 compact convex set `K`, the same combination of the signs `(-1) ^ dim` is `1` when `K` is
 nonempty and `0` otherwise. -/
@@ -582,21 +606,8 @@ private theorem euler_cells_aux : ∀ m : ℕ,
   intro V _ _ _ hm ι _ C A n hcell K hKc hKk hsum
   classical
   rcases m with _ | m
-  · have hsub : Subsingleton V := Module.finrank_eq_zero_iff_of_free ℝ V |>.1 hm
-    have huniv : ∀ i, C i = univ := fun i => by
-      obtain ⟨x, hx⟩ := (hcell i).nonempty
-      exact eq_univ_of_forall fun y => (Subsingleton.elim y x) ▸ hx
-    have hdir : ∀ i, finrank ℝ (A i).direction = 0 := fun i => finrank_zero_of_subsingleton
-    have heval := hsum 0
-    simp only [huniv, Set.indicator_univ, Pi.one_apply, mul_one] at heval
-    simp only [hdir, pow_zero, mul_one]
-    rw [heval]
-    by_cases hK : K.Nonempty
-    · obtain ⟨x, hx⟩ := hK
-      rw [ite_eq_left ⟨x, hx⟩]
-      exact Set.indicator_of_mem (s := K) (Subsingleton.elim 0 x ▸ hx) 1
-    · rw [ite_eq_right hK]
-      exact Set.indicator_of_notMem (fun h => hK ⟨0, h⟩) 1
+  · have : Subsingleton V := Module.finrank_eq_zero_iff_of_free ℝ V |>.1 hm
+    exact IsCell.sum_mul_neg_one_pow_finrank_direction_of_subsingleton hcell (hsum 0)
   · -- Pick a functional `f` with `f e = 1`, slice every cell along the levels of `f`, apply
     -- the induction hypothesis to the slices, and finish with the one-variable count.
     have hpos : 0 < finrank ℝ V := by omega
@@ -626,18 +637,11 @@ private theorem euler_cells_aux : ∀ m : ℕ,
     let hw : ι → ℝ → ℤ := fun i t =>
       if cst i then (-1 : ℤ) ^ finrank ℝ (A i).direction * Set.indicator {c i} 1 t
       else (-1 : ℤ) ^ (finrank ℝ (A i).direction - 1) * Set.indicator (Ioo (a i) (b i)) 1 t
-    have hcT : ∀ i, cst i → c i ∈ T := by
-      intro i hi
-      refine Finset.mem_union_left _ (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ _, ?_⟩)
-      simp [hi]
-    have haT : ∀ i, ¬ cst i → a i ∈ T := by
-      intro i hi
-      refine Finset.mem_union_left _ (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ _, ?_⟩)
-      simp [hi]
-    have hbT : ∀ i, ¬ cst i → b i ∈ T := by
-      intro i hi
-      refine Finset.mem_union_left _ (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ _, ?_⟩)
-      simp [hi]
+    have hT : ∀ z i, z ∈ (if cst i then {c i} else {a i, b i} : Finset ℝ) → z ∈ T :=
+      fun z i hz => Finset.mem_union_left _ (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ _, hz⟩)
+    have hcT : ∀ i, cst i → c i ∈ T := fun i hi => hT _ i (by simp [hi])
+    have haT : ∀ i, ¬ cst i → a i ∈ T := fun i hi => hT _ i (by simp [hi])
+    have hbT : ∀ i, ¬ cst i → b i ∈ T := fun i hi => hT _ i (by simp [hi])
     -- image description
     have himg : ∀ i, ¬ cst i →
         f '' C i = Ioo (a i) (b i) ∧ a i < b i := fun i hi =>
