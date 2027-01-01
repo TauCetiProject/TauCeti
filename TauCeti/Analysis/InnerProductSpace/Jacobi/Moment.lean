@@ -54,6 +54,8 @@ finite moments, by the same three-term relation.
   derives finite moments from orthonormality alone.
   `TauCeti.JacobiMatrix.mem_jacobiMeasures_iff_integral_firstKind`: when no `aₙ` vanishes, a
   measure with finite moments solves the moment problem exactly when `∫ pₙ dμ = δₙ₀`.
+* `TauCeti.JacobiMatrix.exists_ne_zero_ae_eval_eq_zero_of_mem_jacobiMeasures`: if some `aₘ`
+  vanishes, every solution is concentrated on the zeros of a nonzero polynomial.
 * `TauCeti.JacobiMatrix.jacobiMoment_add`: `s_{j+k} = ⟪τʲ e₀, τᵏ e₀⟫`, from the Green sum, and
   `TauCeti.JacobiMatrix.sq_prod_le_jacobiMoment`: the moment bound `(a₀ ⋯ aₙ₋₁)² ≤ s₂ₙ`
   (Schmüdgen 2017, (6.11)), for all real sequences `a` and `b`.
@@ -406,6 +408,53 @@ theorem mem_jacobiMeasures_iff (ha : ∀ n, a n ≠ 0) :
       forall_apply_X_pow_eq_jacobiMoment_iff_apply_firstKind_mul_firstKind ha]
   · exact ⟨fun h ↦ absurd (fun n ↦ (h.2 n).1) hμ,
       fun h ↦ absurd (integrable_pow_of_integral_firstKind_mul_firstKind h) hμ⟩
+
+/-- If `aₘ = 0`, then every solution of the moment problem of the Jacobi matrix is concentrated on
+the zeros of a nonzero real polynomial. -/
+theorem exists_ne_zero_ae_eval_eq_zero_of_mem_jacobiMeasures (hμ : μ ∈ jacobiMeasures a b) {m : ℕ}
+    (hm : a m = 0) : ∃ q : ℝ[X], q ≠ 0 ∧ ∀ᵐ x ∂μ, q.eval x = 0 := by
+  classical
+  -- For the least such `m`, the polynomial `q = (x - bₘ) pₘ - aₘ₋₁ pₘ₋₁` has degree `m + 1` and
+  -- is orthogonal to all polynomials.
+  wlog hmin : ∀ j < m, a j ≠ 0 generalizing m
+  · have h : ∃ m, a m = 0 := ⟨m, hm⟩
+    exact this (Nat.find_spec h) fun j hj ↦ Nat.find_min h hj
+  have hint := fun n ↦ ((mem_jacobiMeasures.1 hμ).2 n).1
+  have hL := (mem_jacobiMeasures_iff_rieszFunctional hint).1 hμ
+  let r : ℝ[X] := C (b m) * firstKind a b m +
+    if m = 0 then 0 else C (a (m - 1)) * firstKind a b (m - 1)
+  have hr : r.natDegree ≤ m := by
+    refine natDegree_add_le_of_degree_le ((natDegree_C_mul_le _ _).trans
+      (natDegree_firstKind_le a b m)) ?_
+    split_ifs
+    · simp
+    · exact (natDegree_C_mul_le _ _).trans ((natDegree_firstKind_le a b _).trans (Nat.sub_le _ _))
+  have horth (k : ℕ) :
+      rieszFunctional (moment id · μ) (X ^ k * (X * firstKind a b m - r)) = 0 := by
+    have e : X ^ k * (X * firstKind a b m - r) = X ^ (k + 1) * firstKind a b m -
+        (b m • (X ^ k * firstKind a b m) +
+          if m = 0 then 0 else a (m - 1) • (X ^ k * firstKind a b (m - 1))) := by
+      simp only [r, smul_eq_C_mul]
+      split_ifs <;> ring
+    rw [e, map_sub, map_add, map_smul, apply_X_pow_mul_firstKind hL,
+      apply_X_pow_mul_firstKind hL, Function.iterate_succ_apply', jacobiExpr_apply]
+    rcases m with _ | m
+    · simp [hm]
+    · simp [hm, apply_X_pow_mul_firstKind hL, jacobiSeq_succ]
+  have hall (p : ℝ[X]) :
+      rieszFunctional (moment id · μ) (p * (X * firstKind a b m - r)) = 0 := by
+    induction p using Polynomial.induction_on' with
+    | add p q hp hq => rw [add_mul, map_add, hp, hq, add_zero]
+    | monomial n c =>
+      rw [← C_mul_X_pow_eq_monomial, mul_assoc, ← smul_eq_C_mul, map_smul, horth, smul_zero]
+  refine ⟨X * firstKind a b m - r, fun h ↦ ?_, ?_⟩
+  · have hc := congrArg (fun p : ℝ[X] ↦ p.coeff (m + 1)) h
+    simp only [coeff_sub, coeff_X_mul, coeff_firstKind_self, coeff_zero,
+      coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le hr), sub_zero] at hc
+    exact inv_ne_zero (prod_ne_zero_iff.2 fun j hj ↦ hmin j (mem_range.1 hj)) hc
+  · have h0 := (OrthogonalPolynomials.pairing_self_eq_zero_iff hint).1
+      ((OrthogonalPolynomials.pairing_eq_rieszFunctional_moment hint _ _).trans (hall _))
+    filter_upwards [Measure.support_mem_ae] with x hx using h0 x hx
 
 end Measures
 

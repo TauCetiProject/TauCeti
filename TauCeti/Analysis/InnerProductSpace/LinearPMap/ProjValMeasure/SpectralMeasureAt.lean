@@ -20,9 +20,10 @@ nonreal `z`. For a self-adjoint `A` there is exactly one such measure, the diago
 of the projection-valued measure `LinearPMap.spectralPVM` of `A`; the definition here needs only
 the resolvent.
 
-If `ξ` lies in the domain of every power of a self-adjoint `A`, the moments of `ν` are
-`∫ xⁿ dν = ⟪ξ, Aⁿ ξ⟫`. If moreover the vectors `Aⁿ ξ` span a dense subspace, then the polynomials
-are dense in `L²(ν)`, because `q ↦ q(A) ξ` extends to an isometry of `L²(ν)` into `H`.
+If `ξ` lies in the domain of `Aⁿ` for a self-adjoint `A`, the `n`-th moment of `ν` is finite and
+`∫ xⁿ dν = ⟪ξ, Aⁿ ξ⟫`. If `ξ` lies in the domain of every power of `A` and the vectors `Aⁿ ξ` span a
+dense subspace, then the polynomials are dense in `L²(ν)`, because `q ↦ q(A) ξ` extends to an
+isometry of `L²(ν)` into `H`.
 
 ## Main definitions
 
@@ -153,31 +154,34 @@ private theorem mem_graph_polyIntegral_smul (hA : IsSelfAdjoint A) {u : H} {q : 
       (measurable_eval_ofReal q)]
     exact (exists_apply_eq_iff_mem_graph _).1 ⟨hξ, rfl⟩
 
-/-- If `A (v n) = v (n + 1)` for all `n`, then `Xⁿ(A) (v 0) = v n`. -/
-private theorem mem_graph_polyIntegral_X_pow (hA : IsSelfAdjoint A) {v : ℕ → H}
-    (hv : ∀ n, (v n, v (n + 1)) ∈ A.graph) (n : ℕ) :
+/-- If `A (v k) = v (k + 1)` for all `k < n`, then `Xⁿ(A) (v 0) = v n`. -/
+private theorem mem_graph_polyIntegral_X_pow (hA : IsSelfAdjoint A) {v : ℕ → H} (n : ℕ)
+    (hv : ∀ k < n, (v k, v (k + 1)) ∈ A.graph) :
     (v 0, v n) ∈ (polyIntegral hA (X ^ n)).graph := by
   induction n with
   | zero => simpa using mem_graph_polyIntegral_one hA (v 0)
-  | succ n ih => simpa only [pow_succ'] using mem_graph_polyIntegral_X_mul hA ih (hv n)
+  | succ n ih =>
+    simpa only [pow_succ'] using mem_graph_polyIntegral_X_mul hA
+      (ih fun k hk ↦ hv k (hk.trans n.lt_succ_self)) (hv n n.lt_succ_self)
 
-/-- Let `A` be self-adjoint and let `v 0, v 1, …` be vectors with `A (v n) = v (n + 1)`. Then the
-spectral measure of `A` at `v 0` has finite moments. -/
+/-- Let `A` be self-adjoint and let `v 0, …, v n` be vectors with `A (v k) = v (k + 1)` for `k < n`.
+Then the spectral measure of `A` at `v 0` has a finite `n`-th moment. -/
 theorem _root_.IsSelfAdjoint.integrable_pow_diag_spectralPVM (hA : IsSelfAdjoint A) {v : ℕ → H}
-    (hv : ∀ n, (v n, v (n + 1)) ∈ A.graph) (n : ℕ) :
+    (n : ℕ) (hv : ∀ k < n, (v k, v (k + 1)) ∈ A.graph) :
     Integrable (fun x : ℝ ↦ x ^ n) ((A.spectralPVM hA).diag (v 0)) := by
-  obtain ⟨hξ, -⟩ := (exists_apply_eq_iff_mem_graph _).2 (mem_graph_polyIntegral_X_pow hA hv n)
+  obtain ⟨hξ, -⟩ := (exists_apply_eq_iff_mem_graph _).2 (mem_graph_polyIntegral_X_pow hA n hv)
   have hi := ((ProjValMeasure.mem_spectralIntegral_domain_iff_memLp _ _ _).1 hξ).integrable
     one_le_two
   simp only [eval_pow, eval_X, ← Complex.ofReal_pow] at hi
   simpa only [RCLike.re_eq_complex_re, Complex.ofReal_re] using hi.re
 
-/-- Let `A` be self-adjoint and let `v 0, v 1, …` be vectors with `A (v n) = v (n + 1)`. Then the
-moments of the spectral measure of `A` at `v 0` are `⟪v 0, v n⟫ = ⟪v 0, Aⁿ (v 0)⟫`. -/
+/-- Let `A` be self-adjoint and let `v 0, …, v n` be vectors with `A (v k) = v (k + 1)` for `k < n`.
+Then the `n`-th moment of the spectral measure of `A` at `v 0` is
+`⟪v 0, v n⟫ = ⟪v 0, Aⁿ (v 0)⟫`. -/
 theorem _root_.IsSelfAdjoint.integral_pow_diag_spectralPVM (hA : IsSelfAdjoint A) {v : ℕ → H}
-    (hv : ∀ n, (v n, v (n + 1)) ∈ A.graph) (n : ℕ) :
+    (n : ℕ) (hv : ∀ k < n, (v k, v (k + 1)) ∈ A.graph) :
     ((∫ x, x ^ n ∂(A.spectralPVM hA).diag (v 0) : ℝ) : ℂ) = ⟪v 0, v n⟫_ℂ := by
-  obtain ⟨hξ, h⟩ := (exists_apply_eq_iff_mem_graph _).2 (mem_graph_polyIntegral_X_pow hA hv n)
+  obtain ⟨hξ, h⟩ := (exists_apply_eq_iff_mem_graph _).2 (mem_graph_polyIntegral_X_pow hA n hv)
   rw [← h]
   refine Eq.trans ?_ (ProjValMeasure.inner_spectralIntegral_apply _ _ ⟨v 0, hξ⟩ (v 0)).symm
   rw [ProjValMeasure.integral_polarizedComplexMeasure_self, ← integral_complex_ofReal]
@@ -218,17 +222,12 @@ theorem _root_.IsSelfAdjoint.polynomialsDense_diag_spectralPVM (hA : IsSelfAdjoi
   obtain ⟨hd, hsub⟩ := hle
   have hmem : ξ ∈ ((A.spectralPVM hA).spectralIntegral g hgm - polyIntegral hA q).domain :=
     ⟨hξ, hξq⟩
-  have hnorm := ProjValMeasure.norm_sq_spectralIntegral_apply _ _ ⟨ξ, hd hmem⟩
-  rw [← hsub (x := ⟨ξ, hmem⟩) rfl,
-    sub_apply _ (polyIntegral hA q) ⟨ξ, hmem⟩, ← dist_eq_norm] at hnorm
-  have hL := (ProjValMeasure.mem_spectralIntegral_domain_iff_memLp _ _ _).1 (hd hmem)
   have hfg : (fun x : ℝ ↦ f x - q.eval (x : ℂ)) =ᵐ[(A.spectralPVM hA).diag ξ]
       g - fun x : ℝ ↦ q.eval (x : ℂ) := hfm.ae_eq_mk.sub (ae_eq_refl _)
-  rw [eLpNorm_congr_ae hfg, ← ENNReal.ofReal_coe_nnreal]
-  refine (hL.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top).trans_lt ?_
-  refine (ENNReal.ofReal_lt_ofReal_iff (ENNReal.coe_pos.1 hδ)).2 ?_
-  simp only [ENNReal.toReal_ofNat, Real.rpow_ofNat]
-  rw [← hnorm, ← Real.rpow_natCast, ← Real.rpow_mul dist_nonneg]
-  simpa using hlt
+  rw [eLpNorm_congr_ae hfg,
+    ← ProjValMeasure.enorm_spectralIntegral_apply_eq_eLpNorm _ _ ⟨ξ, hd hmem⟩,
+    ← hsub (x := ⟨ξ, hmem⟩) rfl, sub_apply _ (polyIntegral hA q) ⟨ξ, hmem⟩, ← eDist_eq_eNorm_sub,
+    edist_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist]
+  exact hlt
 
 end LinearPMap

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Jacobi.Moment
 public import TauCeti.Analysis.InnerProductSpace.Jacobi.Operator
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SpectralMeasureAt
-import TauCeti.Analysis.OrthogonalPolynomials.Hankel
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -26,8 +25,6 @@ finitely many points.
 
 * `TauCeti.JacobiMatrix.mem_jacobiMeasures_of_isSpectralMeasureAt`: the spectral measure at `e₀` of
   a self-adjoint extension solves the moment problem and has dense polynomials.
-* `TauCeti.JacobiMatrix.exists_ne_zero_ae_eval_eq_zero_of_mem_jacobiMeasures`: if some `aₘ`
-  vanishes, every solution is concentrated on the zeros of a nonzero polynomial.
 * `TauCeti.JacobiMatrix.polynomialsDense_of_mem_jacobiMeasures_of_apply_eq_zero`: if some `aₘ`
   vanishes, the polynomials are dense in `L²` of every solution.
 
@@ -41,7 +38,7 @@ public section
 
 noncomputable section
 
-open Finset MeasureTheory Polynomial ProbabilityTheory
+open Finset MeasureTheory
 open scoped InnerProductSpace lp
 
 namespace TauCeti.JacobiMatrix
@@ -99,57 +96,6 @@ private theorem dense_of_forall_iterVec_mem (ha : ∀ n, a n ≠ 0) (S : Submodu
   obtain ⟨N, hN⟩ := ((mem_jacobiMin_domain a b).1 hu).bddAbove
   exact key (N + 1) u fun k hk ↦ by_contra fun h ↦ absurd (hN h) (by omega)
 
-/-- If `aₘ = 0`, then every solution of the moment problem of the Jacobi matrix is concentrated on
-the zeros of a nonzero real polynomial. -/
-theorem exists_ne_zero_ae_eval_eq_zero_of_mem_jacobiMeasures (hμ : μ ∈ jacobiMeasures a b) {m : ℕ}
-    (hm : a m = 0) : ∃ q : ℝ[X], q ≠ 0 ∧ ∀ᵐ x ∂μ, q.eval x = 0 := by
-  classical
-  -- For the least such `m`, the polynomial `q = (x - bₘ) pₘ - aₘ₋₁ pₘ₋₁` has degree `m + 1` and
-  -- is orthogonal to all polynomials.
-  wlog hmin : ∀ j < m, a j ≠ 0 generalizing m
-  · have h : ∃ m, a m = 0 := ⟨m, hm⟩
-    exact this (Nat.find_spec h) fun j hj ↦ Nat.find_min h hj
-  have hint := fun n ↦ ((mem_jacobiMeasures.1 hμ).2 n).1
-  have hL (k : ℕ) : rieszFunctional (moment id · μ) (X ^ k) = jacobiMoment a b k := by
-    simpa [moment_def] using ((mem_jacobiMeasures.1 hμ).2 k).2
-  let r : ℝ[X] := C (b m) * firstKind a b m +
-    if m = 0 then 0 else C (a (m - 1)) * firstKind a b (m - 1)
-  have hr : r.natDegree ≤ m := by
-    refine natDegree_add_le_of_degree_le ((natDegree_C_mul_le _ _).trans
-      (natDegree_firstKind_le a b m)) ?_
-    split_ifs
-    · simp
-    · exact (natDegree_C_mul_le _ _).trans ((natDegree_firstKind_le a b _).trans (Nat.sub_le _ _))
-  have horth (k : ℕ) :
-      rieszFunctional (moment id · μ) (X ^ k * (X * firstKind a b m - r)) = 0 := by
-    have e : X ^ k * (X * firstKind a b m - r) = X ^ (k + 1) * firstKind a b m -
-        (b m • (X ^ k * firstKind a b m) +
-          if m = 0 then 0 else a (m - 1) • (X ^ k * firstKind a b (m - 1))) := by
-      simp only [r, smul_eq_C_mul]
-      split_ifs <;> ring
-    rw [e, map_sub, map_add, map_smul, apply_X_pow_mul_firstKind hL,
-      apply_X_pow_mul_firstKind hL, Function.iterate_succ_apply', jacobiExpr_apply]
-    rcases m with _ | m
-    · simp [hm]
-    · simp [hm, apply_X_pow_mul_firstKind hL, jacobiSeq_succ]
-  have hall (p : ℝ[X]) :
-      rieszFunctional (moment id · μ) (p * (X * firstKind a b m - r)) = 0 := by
-    induction p using Polynomial.induction_on' with
-    | add p q hp hq => rw [add_mul, map_add, hp, hq, add_zero]
-    | monomial n c =>
-      rw [← C_mul_X_pow_eq_monomial, mul_assoc, ← smul_eq_C_mul, map_smul, horth, smul_zero]
-  refine ⟨X * firstKind a b m - r, fun h ↦ ?_, ?_⟩
-  · have hc := congrArg (fun p : ℝ[X] ↦ p.coeff (m + 1)) h
-    simp only [coeff_sub, coeff_X_mul, coeff_firstKind_self, coeff_zero,
-      coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le hr), sub_zero] at hc
-    exact inv_ne_zero (prod_ne_zero_iff.2 fun j hj ↦ hmin j (mem_range.1 hj)) hc
-  · have h0 := hall (X * firstKind a b m - r)
-    rw [← OrthogonalPolynomials.integral_eval_eq_rieszFunctional_moment hint,
-      integral_eq_zero_iff_of_nonneg (fun x ↦ by simpa using mul_self_nonneg _)
-        (integrable_eval_of_forall_integrable_pow hint _)] at h0
-    filter_upwards [h0] with x hx
-    simpa using hx
-
 /-- If some `aₘ` vanishes, then the polynomials are dense in `L²(μ)` for every solution `μ` of the
 moment problem of the Jacobi matrix. -/
 theorem polynomialsDense_of_mem_jacobiMeasures_of_apply_eq_zero (hμ : μ ∈ jacobiMeasures a b)
@@ -170,8 +116,8 @@ theorem mem_jacobiMeasures_of_isSpectralMeasureAt (hA : jacobiMin a b ≤ A) (hs
     ν ∈ jacobiMeasures a b ∧ ν.PolynomialsDense := by
   rw [← iterVec_zero a b, hsa.isSpectralMeasureAt_iff] at hν
   have hmom (n : ℕ) : Integrable (fun x : ℝ ↦ x ^ n) ν ∧ ∫ x, x ^ n ∂ν = jacobiMoment a b n := by
-    have hi := hsa.integrable_pow_diag_spectralPVM (mem_graph_iterVec hA) n
-    have h := hsa.integral_pow_diag_spectralPVM (mem_graph_iterVec hA) n
+    have hi := hsa.integrable_pow_diag_spectralPVM n fun k _ ↦ mem_graph_iterVec hA k
+    have h := hsa.integral_pow_diag_spectralPVM n fun k _ ↦ mem_graph_iterVec hA k
     rw [← hν] at hi h
     refine ⟨hi, ?_⟩
     rw [jacobiMoment_def, ← Complex.ofReal_re (∫ x, x ^ n ∂ν), h, iterVec_zero,
