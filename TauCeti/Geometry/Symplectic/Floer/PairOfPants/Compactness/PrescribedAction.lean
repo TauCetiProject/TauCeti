@@ -357,10 +357,7 @@ theorem floerPairsOfPants_pairOfPantsPerturbation_subset (hH : ∀ q, Periodic (
     simpa only [hS, ← mul_assoc, endSign_mul_self, one_mul] using h
   refine ((tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu q).const_mul q.endSign).congr
     fun s ↦ ?_
-  rw [hamiltonianAction_positiveEndHamiltonian (hH q)
-    (fun t ↦ by simp only [comp_apply, positiveEndChart_add_one]), ← mul_assoc, endSign_mul_self,
-    one_mul]
-  simp only [comp_apply, positiveEndChart_mk, ← mul_assoc, endSign_mul_self, one_mul, endChart_mk]
+  simp only [← hamiltonianAction_comp_endChart (hH q), endChart_mk]
 
 /-- **The energy identity for Floer pairs of pants with prescribed actions.** Let the perturbation
 be of class `C³` and `J(z, x)` of class `C²` on `S × V`, with `J(z, x)` tamed by `ω` for `x ∈ B`,
@@ -405,11 +402,8 @@ theorem integrableOn_and_setIntegral_floerEnergyDensity_eq_of_mem_floerPairsOfPa
   -- In the end charts `φ_q` the actions tend to `± a_q`.
   have hA (q : Puncture) : Tendsto (fun σ ↦ ω.hamiltonianAction (H q)
       (fun t ↦ u (endChart q (q.endSign * σ, t)))) atTop (𝓝 (q.endSign * a q)) := by
-    refine ((tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu q).const_mul _).congr fun s ↦ ?_
-    rw [comp_endChart_eq_comp_positiveEndChart, hamiltonianAction_positiveEndHamiltonian (hH q)
-      fun t ↦ by simp only [comp_apply, positiveEndChart_add_one], ← mul_assoc, endSign_mul_self,
-      one_mul]
-    rfl
+    exact ((tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu q).const_mul _).congr fun s ↦
+      (hamiltonianAction_comp_endChart (hH q) u s).symm
   have hS := Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal
   rw [IntegrableOn, hS] at hR ⊢
   have hE := integrable_floerEnergyDensity_of_eq_smul_endAngularForm ω hK hKH hH

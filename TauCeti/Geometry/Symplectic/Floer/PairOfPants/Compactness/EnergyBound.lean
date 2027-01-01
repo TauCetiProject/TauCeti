@@ -102,12 +102,8 @@ theorem exists_forall_mem_floerPairsOfPants_of_tendsto_hamiltonianAction_family 
   -- In the end charts with their own orientation the actions tend to `±a_q`.
   have hact (q : Puncture) : Tendsto (fun σ ↦ ω.hamiltonianAction (H q)
       (fun t ↦ u (endChart q (q.endSign * σ, t)))) atTop (𝓝 (q.endSign * a q)) := by
-    refine ((ha q).const_mul q.endSign).congr fun s ↦ ?_
-    have hper : Periodic (fun t ↦ (u ∘ positiveEndChart q) (s, t)) 1 := fun t ↦ by
-      simp only [comp_apply, positiveEndChart_add_one]
-    rw [hamiltonianAction_positiveEndHamiltonian (hH q) hper, ← mul_assoc,
-      Puncture.endSign_mul_self, one_mul, comp_endChart_eq_comp_positiveEndChart u q s]
-    rfl
+    exact ((ha q).const_mul q.endSign).congr fun s ↦
+      (hamiltonianAction_comp_endChart (hH q) u s).symm
   have hR := ω.integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm hKd (hKH p hp) hH hHs
     hu.continuousOn
   rw [IntegrableOn, hS] at hR
