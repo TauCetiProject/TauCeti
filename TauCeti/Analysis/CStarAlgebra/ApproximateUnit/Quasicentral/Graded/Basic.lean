@@ -20,8 +20,9 @@ For a grading-stable subalgebra,
 gives an even positive contraction approximating the identity on a prescribed finite set
 and approximately commuting with homogeneous graded derivations.
 For a grading-stable ideal, `TauCeti.StarGrading.exists_seq_even_norm_mul_sub_lt_norm_commutator_lt`
-gives an increasing
-sequence with prescribed finite-set approximation and commutator bounds at every step.
+gives an increasing sequence of even positive strict contractions in the ideal starting at zero,
+with approximation bounds on prescribed finite subsets of the ideal and commutator bounds on
+prescribed finite subsets of the algebra at each subsequent step.
 
 ## References
 
@@ -169,8 +170,11 @@ theorem exists_mem_even_norm_mul_sub_lt_norm_commutator_lt (B : NonUnitalStarSub
     simp only [target, hL, Sum.elim_inl, dist_zero_left] at h
     rwa [norm_sub_rev]
 
-/-- An increasing sequence of even strict contractions in the ideal, meeting the given
-approximation and commutator bounds on each pair of finite sets. -/
+/-- For a closed ideal `I` stable under the grading `γ`, finite subsets `H n` of `I` and
+arbitrary finite subsets `X n` of `E`, there is an increasing sequence with `v 0 = 0`. Each
+`v n` belongs to `I`, is even and positive, and satisfies `‖v n‖ < 1`. At step `n + 1`,
+`v (n + 1)` acts as a left identity on `H n` within `ε n` and commutes with every element of
+`X n` within `η n`. -/
 theorem exists_seq_even_norm_mul_sub_lt_norm_commutator_lt
     (I : TwoSidedIdeal E) [IsClosed (I : Set E)]
     (hI : ∀ a ∈ I, γ a ∈ I) (H X : ℕ → Finset E) (hH : ∀ n, ∀ b ∈ H n, b ∈ I) {ε η : ℕ → ℝ}
