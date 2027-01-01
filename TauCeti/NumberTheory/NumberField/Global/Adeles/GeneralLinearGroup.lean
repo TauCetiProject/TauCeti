@@ -147,12 +147,14 @@ section UpperUnitriangular
 variable {ι : Type*} [Fintype ι] [LinearOrder ι]
 
 /-- `(x, 1)` is upper unitriangular exactly when `x` is. -/
+@[simp high]
 theorem ofInfiniteGL_mem_upperUnitriangularGroup_iff {x : GL ι (InfiniteAdeleRing K)} :
     ofInfiniteGL R x ∈ upperUnitriangularGroup ι (AdeleRing R K) ↔
       x ∈ upperUnitriangularGroup ι (InfiniteAdeleRing K) :=
   inlGL_mem_upperUnitriangularGroup_iff
 
 /-- `(1, y)` is upper unitriangular exactly when `y` is. -/
+@[simp high]
 theorem ofFiniteGL_mem_upperUnitriangularGroup_iff {y : GL ι (FiniteAdeleRing R K)} :
     ofFiniteGL y ∈ upperUnitriangularGroup ι (AdeleRing R K) ↔
       y ∈ upperUnitriangularGroup ι (FiniteAdeleRing R K) :=

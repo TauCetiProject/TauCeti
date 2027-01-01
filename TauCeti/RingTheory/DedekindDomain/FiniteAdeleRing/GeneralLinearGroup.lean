@@ -337,6 +337,7 @@ theorem map_proj_ofAdicCompletionGL_of_ne {u v : HeightOneSpectrum R} (h : u ≠
 
 /-- The matrix with component `g` at `v` and `1` at every other place is upper unitriangular exactly
 when `g` is. -/
+@[simp high]
 theorem ofAdicCompletionGL_mem_upperUnitriangularGroup_iff {m : Type*} [Fintype m] [LinearOrder m]
     (v : HeightOneSpectrum R) {g : GL m (v.adicCompletion K)} :
     ofAdicCompletionGL K v g ∈ TauCeti.upperUnitriangularGroup m (FiniteAdeleRing R K) ↔

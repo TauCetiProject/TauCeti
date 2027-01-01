@@ -137,6 +137,7 @@ section UpperUnitriangular
 variable {n : Type*} [Fintype n] [LinearOrder n] {A B : Type*} [Ring A] [Ring B]
 
 /-- `(x, 1)` is upper unitriangular exactly when `x` is. -/
+@[simp high]
 theorem inlGL_mem_upperUnitriangularGroup_iff {x : GL n A} :
     inlGL B x ∈ upperUnitriangularGroup n (A × B) ↔ x ∈ upperUnitriangularGroup n A := by
   simp only [UpperUnitriangularGroup.mem_iff, isUpperUnitriangular_iff, inlGL_apply]
@@ -145,6 +146,7 @@ theorem inlGL_mem_upperUnitriangularGroup_iff {x : GL n A} :
   · simp
 
 /-- `(1, y)` is upper unitriangular exactly when `y` is. -/
+@[simp high]
 theorem inrGL_mem_upperUnitriangularGroup_iff {y : GL n B} :
     inrGL A y ∈ upperUnitriangularGroup n (A × B) ↔ y ∈ upperUnitriangularGroup n B := by
   simp only [UpperUnitriangularGroup.mem_iff, isUpperUnitriangular_iff, inrGL_apply]

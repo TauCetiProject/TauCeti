@@ -104,8 +104,8 @@ theorem dualTprod_mem_whittakerFunctionals [TopologicalSpace k] [T2Space k] (hψ
       l v (ρ v (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) u) (f v)) =
         (localAddChar ψ v (a v) : k) * l v (f v) := by
     rw [mem_whittakerFunctionals_iff.1 (h v) _ (by
-      rw [UpperUnitriangularGroup.mem_iff] at hu ⊢
-      exact hu.map (proj K v : _ →+* v.adicCompletion K))]
+      simpa only [UpperUnitriangularGroup.coe_map] using
+        (UpperUnitriangularGroup.map (proj K v : _ →+* v.adicCompletion K) ⟨u, hu⟩).property)]
     congr 3
     simp [a, ← proj_apply, map_sum]
   -- At almost all `v` both `f v` and its translate have value `1`, which forces `ψ_v (a_v) = 1`.

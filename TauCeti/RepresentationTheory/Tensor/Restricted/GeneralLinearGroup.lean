@@ -90,10 +90,8 @@ theorem restrictedTensorGL_tprod (g : GL ι (FiniteAdeleRing R K)) (f : ∀ v, W
       RestrictedTensor.tprod k w
         (fun v ↦ ρ v (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) g) (f v))
         (finite_setOf_map_ne _ (finite_setOf_map_proj_apply_ref_ne hw g) hf) := by
-  -- Both coercions of the isomorphism are the same function; Mathlib has no lemma which says so.
-  have hg : (generalLinearGroupContinuousMulEquiv R K ι).toMulEquiv.toMonoidHom g =
-      generalLinearGroupContinuousMulEquiv R K ι g := rfl
-  simp only [restrictedTensorGL_def, MonoidHom.comp_apply, hg, restrictedTensor_tprod,
+  simp only [restrictedTensorGL_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    ContinuousMulEquiv.toMulEquiv_eq_coe, MulEquiv.coe_toMulEquiv, restrictedTensor_tprod,
     generalLinearGroupContinuousMulEquiv_apply]
 
 /-- An invertible matrix supported at `v` acts on the entry at `v` of a pure tensor. -/
