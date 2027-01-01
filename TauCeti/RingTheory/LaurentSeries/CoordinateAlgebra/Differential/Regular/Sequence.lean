@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Kaehler.Conormal.Topology
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential.Basic
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Regular
 import TauCeti.Topology.Algebra.Group.FirstCountable
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # The conormal and normal sequences of the regular tuples of Laurent series
@@ -241,9 +242,10 @@ private theorem dense_span_range_toHausdorffReduction_d :
     Dense (Submodule.span 𝒜₀ (Set.range fun f ↦
       toHausdorffReduction (regularIdeal ι k) (d ι k f)) :
       Set ((regularIdeal ι k).HausdorffReduction Ω)) := by
-  have h := Ideal.dense_span_image_toHausdorffReduction (I := regularIdeal ι k)
-    (dense_span_range_d ι k)
-  rwa [← Set.range_comp] at h
+  have h := (toHausdorffReduction_surjective (regularIdeal ι k)).denseRange.dense_span_range_comp
+    (f := (toHausdorffReduction (regularIdeal ι k)).toLinearMap)
+    (toHausdorffReduction _).continuous (dense_span_range_d ι k)
+  exact h.mono (Submodule.span_le_restrictScalars 𝒜 𝒜₀ _)
 
 /-- **Exactness of the conormal sequence of the regular tuples in the middle**: a continuous
 differential restricts to zero on the regular tuples exactly when it differs from `df`, for some `f`

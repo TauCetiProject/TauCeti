@@ -176,7 +176,7 @@ instance [ContinuousSMul A M] : ContinuousSMul A (HausdorffReduction I M) :=
 omit [ContinuousConstSMul A M] in
 /-- The action of `A ⧸ I` on the Hausdorff reduction is jointly continuous if the action of `A` on
 the module is. -/
-instance [ContinuousAdd A] [ContinuousSMul A M] :
+instance [SeparatelyContinuousAdd A] [ContinuousSMul A M] :
     ContinuousSMul (A ⧸ I) (HausdorffReduction I M) where
   continuous_smul := by
     rw [← ((Ideal.Quotient.isOpenQuotientMap_mk I).prodMap .id).continuous_comp_iff]
@@ -198,18 +198,6 @@ theorem completeSpace_hausdorffReduction {M : Type*} [AddCommGroup M] [Module A 
   -- by definition, the Hausdorff reduction is the quotient of `M` by this submodule, and a quotient
   -- by a submodule is the quotient of the additive group by the underlying subgroup
   QuotientAddGroup.completeSpace_right M (I • (⊤ : Submodule A M)).topologicalClosure.toAddSubgroup
-
-/-- If `s` generates the module `M` topologically, then the classes of its elements generate the
-Hausdorff reduction topologically, over `A ⧸ I`. -/
-theorem dense_span_image_toHausdorffReduction {s : Set M}
-    (hs : Dense (Submodule.span A s : Set M)) :
-    Dense (Submodule.span (A ⧸ I) (I.toHausdorffReduction '' s) :
-      Set (HausdorffReduction I M)) := by
-  refine (I.toHausdorffReduction_surjective.denseRange.dense_image
-    I.toHausdorffReduction.continuous hs).mono ?_
-  rintro _ ⟨x, hx, rfl⟩
-  exact Submodule.span_le_restrictScalars A (A ⧸ I) _
-    (Submodule.apply_mem_span_image_of_mem_span I.toHausdorffReduction.toLinearMap hx)
 
 /-- Continuous linear maps out of the Hausdorff reduction are equal if they agree on classes. -/
 @[ext high] -- increased priority, so that it applies before `ContinuousLinearMap.ext`
