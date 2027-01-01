@@ -13,7 +13,6 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.FundamentalDomain
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Extension
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Units
@@ -181,19 +180,15 @@ instance secondCountableTopology_unipotentRadical (p : m → Prop) [DecidablePre
 
 /-- `GLₙ(ℚ)` is discrete in `GLₙ(ℝ) × GLₙ(𝔸_f)`. -/
 instance discreteTopology_rationalSubgroup : DiscreteTopology (rationalSubgroup m) := by
-  -- `GLₙ(ℚ)` is discrete in `GLₙ(𝔸)`, where the finite adeles are formed with `𝓞 ℚ`; the two groups
-  -- are identified by a continuous isomorphism `e` of `ℝ × 𝔸_f` with `𝔸`
-  let e : ℝ × 𝔸ᶠ[ℤ, ℚ] →+* AdeleRing (𝓞 ℚ) ℚ := (AdeleRing.ratEquiv (R := 𝓞 ℚ)).symm.toRingHom.comp
-    ((RingHom.id ℝ).prodMap (finiteAdeleExtensionEquiv ℤ ℚ (𝓞 ℚ)).toRingEquiv.toRingHom)
-  have he : Continuous e := AdeleRing.continuous_ratEquiv_symm.comp
-    (continuous_id.prodMap (finiteAdeleExtensionEquiv ℤ ℚ (𝓞 ℚ)).continuous)
-  have hinj : Function.Injective e := AdeleRing.ratEquiv.symm.injective.comp
-    (Function.injective_id.prodMap (finiteAdeleExtensionEquiv ℤ ℚ (𝓞 ℚ)).injective)
-  let S : Subgroup (GL m (AdeleRing (𝓞 ℚ) ℚ)) :=
-    (GeneralLinearGroup.map (algebraMap ℚ (AdeleRing (𝓞 ℚ) ℚ))).range
-  have : DiscreteTopology (S : Set (GL m (AdeleRing (𝓞 ℚ) ℚ))) :=
+  -- `GLₙ(ℚ)` is discrete in `GLₙ(𝔸)`, and `e` is the continuous isomorphism of `ℝ × 𝔸_f` with `𝔸`
+  let e : ℝ × 𝔸ᶠ[ℤ, ℚ] →+* AdeleRing ℤ ℚ := AdeleRing.ratEquiv.symm.toRingHom
+  have he : Continuous e := AdeleRing.continuous_ratEquiv_symm
+  have hinj : Function.Injective e := AdeleRing.ratEquiv.symm.injective
+  let S : Subgroup (GL m (AdeleRing ℤ ℚ)) :=
+    (GeneralLinearGroup.map (algebraMap ℚ (AdeleRing ℤ ℚ))).range
+  have : DiscreteTopology (S : Set (GL m (AdeleRing ℤ ℚ))) :=
     GlobalNumberFields.discreteTopology_range_generalLinearGroupMap ℚ
-  refine .of_subset (.preimage_of_continuous_injective (S : Set (GL m (AdeleRing (𝓞 ℚ) ℚ)))
+  refine .of_subset (.preimage_of_continuous_injective (S : Set (GL m (AdeleRing ℤ ℚ)))
     (he.generalLinearGroup_map.comp GeneralLinearGroup.continuous_prodEquiv_symm)
     ((GeneralLinearGroup.map_injective hinj).comp
       (GeneralLinearGroup.prodEquiv m ℝ 𝔸ᶠ[ℤ, ℚ]).symm.injective)) ?_
@@ -207,7 +202,7 @@ instance discreteTopology_rationalSubgroup : DiscreteTopology (rationalSubgroup 
   rw [MonoidHom.prod_apply, Function.comp_apply, h]
   -- there is at most one ring homomorphism from `ℚ` to a given ring
   have hℚ : e.comp ((algebraMap ℚ ℝ).prod (algebraMap ℚ 𝔸ᶠ[ℤ, ℚ])) =
-      algebraMap ℚ (AdeleRing (𝓞 ℚ) ℚ) :=
+      algebraMap ℚ (AdeleRing ℤ ℚ) :=
     Subsingleton.elim _ _
   rw [← hℚ, GeneralLinearGroup.map_comp, MonoidHom.comp_apply]
 
