@@ -8,8 +8,7 @@ module
 public import TauCeti.Algebra.Ring.Int.Units.MonoidHom
 public import TauCeti.RepresentationTheory.FormAut
 public import TauCeti.RepresentationTheory.Polarization
-import TauCeti.FieldTheory.IsAlgClosed.SquareRoot
-import TauCeti.LinearAlgebra.JordanChevalley.AdjointPair
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.Intertwiner
 
 /-!
 # Conjugate self-dual representations and their signs
@@ -224,16 +223,10 @@ theorem exists_equiv_forall_apply_eq (h2 : (2 : k) ≠ 0) (h : ρ.IsConjugateDua
     (h' : ρ.IsConjugateDualForm s b Φ') :
     ∃ e : ρ.Equiv ρ, ∀ u v, Φ' u v = Φ (e u) (e v) := by
   obtain ⟨f, hu, hc, had, hf⟩ := h.exists_isUnit_isAdjointPair h'
-  obtain ⟨p, hp⟩ := hu.exists_aeval_sq_eq (Algebra.IsIntegral.isIntegral f) h2
-  have hd : IsUnit (Polynomial.aeval f p) := (isUnit_pow_iff two_ne_zero).mp (hp.symm ▸ hu)
-  let e := LinearEquiv.ofBijective _ ((Module.End.isUnit_iff _).mp hd)
-  have he (v : V) : e v = Polynomial.aeval f p v := LinearEquiv.ofBijective_apply ..
-  refine ⟨Equiv.mk e fun g ↦ LinearMap.ext fun v ↦ ?_, fun u v ↦ ?_⟩
-  · have hcomm : Commute (ρ g) (Polynomial.aeval f p) :=
-      Algebra.commute_of_mem_adjoin_singleton_of_commute
-        (Polynomial.aeval_mem_adjoin_singleton k f) (hc g)
-    simpa [he] using LinearMap.congr_fun hcomm.eq.symm v
-  · rw [Equiv.mk_apply, Equiv.mk_apply, he, he, had.aeval p, ← mul_apply_eq_comp, ← sq, hp, hf]
+  obtain ⟨c, hcomm, hform⟩ :=
+    had.exists_linearEquiv_apply_apply_eq (Algebra.IsIntegral.isIntegral f) hu h2
+  exact ⟨Equiv.mk c fun g ↦ (hcomm _ (hc g)).eq.symm, fun u v ↦ by
+    rw [Equiv.mk_apply, Equiv.mk_apply, hform, hf]⟩
 
 end IsConjugateDualForm
 
