@@ -16,10 +16,11 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 /-!
 # Global fields in the completed maximal unramified extension of a completion
 
-Let `L/K` be a finite Galois extension of number fields, let `v` be a finite place of `K`, and let
-`Breve K_v` be the completion of the maximal unramified extension of `K_v`, with its Frobenius `φ`.
-If `v` is unramified in `L`, then `L` embeds into `Breve K_v` over `K`, and `φ` preserves the image
-of `L`, on which it acts by an element `σ` of `Gal(L/K)`.
+Let `L/K` be an extension of number fields, let `v` be a finite place of `K`, and let `Breve K_v` be
+the completion of the maximal unramified extension of `K_v`, with its Frobenius `φ`. If `v` is
+unramified in `L`, then `L` embeds into `Breve K_v` over `K`. If `L/K` is Galois, then `φ` preserves
+the image of `L` under every such embedding, and acts on it by an element `σ` of `Gal(L/K)`
+(`AlgHom.exists_algEquiv_frobenius_apply_eq`).
 
 Every embedding `ι` of `L` into `Breve K_v` over `K` determines a place `w` of `L` above `v`, by the
 restriction of the valuation of `Breve K_v`. In particular the elements of `L` which are integral at
@@ -31,8 +32,8 @@ expressed by a Frobenius element of `Gal(L/K)`.
 
 ## Main results
 
-* `TauCeti.exists_algHom_breve_of_notMem_ramifiedSupport`: the embedding of `L` for an unramified
-  place `v`, with the action of `φ`.
+* `TauCeti.nonempty_algHom_breve_of_notMem_ramifiedSupport`: the embedding of `L` for an unramified
+  place `v`.
 * `AlgHom.exists_heightOneSpectrum_isEquiv_comap_valuation_breve`: the place `w` of `L` determined
   by an embedding.
 * `TauCeti.apply_mem_integer_breve_iff_of_isEquiv_comap`: the elements of `L` with integral image
@@ -55,32 +56,20 @@ namespace TauCeti
 
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
 
-/-- Let `L/K` be a Galois extension of number fields, and let `v` be a finite place of `K` which is
+/-- Let `L/K` be an extension of number fields, and let `v` be a finite place of `K` which is
 unramified in `L`. There is an embedding of `L` over `K` into the completed maximal unramified
-extension of `K_v`, and the Frobenius of the latter acts on `L` by an element of `Gal(L/K)`. -/
-theorem exists_algHom_breve_of_notMem_ramifiedSupport [IsGalois K L] {v : HeightOneSpectrum (𝓞 K)}
+extension of `K_v`. -/
+theorem nonempty_algHom_breve_of_notMem_ramifiedSupport {v : HeightOneSpectrum (𝓞 K)}
     (hv : v ∉ TauCeti.NumberField.ramifiedSupport K L) :
-    ∃ (ι : L →ₐ[K] Breve (v.adicCompletion K)) (σ : L ≃ₐ[K] L),
-      ∀ x, MaxUnramifiedCompletion.frobenius (v.adicCompletion K) (ι x) = ι (σ x) := by
+    Nonempty (L →ₐ[K] Breve (v.adicCompletion K)) := by
   let E := v.adicCompletion K
   let φ : L →ₐ[K] AlgebraicClosure E := IsAlgClosed.lift
   obtain ⟨M, hM⟩ := φ.exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport hv
-  -- `L` embeds into the maximal unramified extension, and is stable there since it is normal.
   -- `Unramified E` and its underlying `K`-subalgebra have the same elements by definition.
   let ψ : L →ₐ[K] Unramified E :=
     φ.codRestrict ((Unramified E).toSubalgebra.restrictScalars K)
       fun x ↦ M.le_maximalUnramifiedExtension (hM x)
-  let _ : Algebra L (Unramified E) := ψ.toRingHom.toAlgebra
-  -- The `L`-algebra structure of `K_v^{ur}` is defined from `ψ`.
-  have halg (x : L) : algebraMap L (Unramified E) x = ψ x := rfl
-  have : IsScalarTower K L (Unramified E) := .of_algebraMap_eq fun x ↦ (ψ.commutes x).symm
-  let F : Unramified E ≃ₐ[K] Unramified E := (unramifiedFrobenius E).restrictScalars K
-  refine ⟨((IsScalarTower.toAlgHom E (Unramified E) (Breve E)).restrictScalars K).comp ψ,
-    F.restrictNormal L, fun x ↦ ?_⟩
-  have h : ψ (F.restrictNormal L x) = unramifiedFrobenius E (ψ x) := by
-    rw [← halg, ← halg, F.restrictNormal_commutes, AlgEquiv.restrictScalars_apply]
-  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, coe_toAlgHom, frobenius_coe]
-  exact congrArg ((↑) : Unramified E → Breve E) h.symm
+  exact ⟨((IsScalarTower.toAlgHom E (Unramified E) (Breve E)).restrictScalars K).comp ψ⟩
 
 variable {v : HeightOneSpectrum (𝓞 K)}
 

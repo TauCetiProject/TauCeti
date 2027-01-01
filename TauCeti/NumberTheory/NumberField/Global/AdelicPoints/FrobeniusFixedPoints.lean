@@ -24,12 +24,13 @@ Let `𝓗` and `𝓗'` be integral models of `G` and `G'`. For a finite place `v
 be the completion of the maximal unramified extension of `K_v`, let `𝒪[Breve K_v]` be its ring of
 integers, and let `φ` be its Frobenius. Suppose that the models are defined away from sets `S` and
 `S'` of places. The main theorem of this file says that for all but finitely many of the finite
-places `v` outside `S` and `S'`, hence for almost all `v` if `S` and `S'` are finite, there is a
-Frobenius element `σ` at a place of `L` above `v` such that `G(K_v)` is isomorphic to
-`{x ∈ G'(Breve K_v) | φ ∘ x = x ∘ γ σ}`, and the integral points `𝓗(𝒪_v)` correspond to the points
-in this group which lie in `𝓗'(𝒪[Breve K_v])`. So the pair `(G(K_v), 𝓗(𝒪_v))` is determined by
-`G'`, its integral model and the automorphism `γ σ`: it consists of the fixed points of the twisted
-Frobenius `BialgEquiv.twistedFrobenius` on `G'(Breve K_v)` and on `𝓗'(𝒪[Breve K_v])`.
+places `v` outside `S` and `S'`, hence for almost all `v` if `S` and `S'` are finite, `L` embeds
+into `Breve K_v`, and every embedding gives a Frobenius element `σ` at a place of `L` above `v` such
+that `G(K_v)` is isomorphic to `{x ∈ G'(Breve K_v) | φ ∘ x = x ∘ γ σ}`, and the integral points
+`𝓗(𝒪_v)` correspond to the points in this group which lie in `𝓗'(𝒪[Breve K_v])`. So the pair
+`(G(K_v), 𝓗(𝒪_v))` is determined by `G'`, its integral model and the automorphism `γ σ`: it consists
+of the fixed points of the twisted Frobenius `BialgEquiv.twistedFrobenius` on `G'(Breve K_v)` and on
+`𝓗'(𝒪[Breve K_v])`.
 
 Besides `S` and `S'`, the excluded places are those which ramify in `L` and those where the
 isomorphism over `L` or its inverse has denominators with respect to the models. The models are
@@ -43,7 +44,7 @@ coordinate algebras matter.
 
 ## Main results
 
-* `TauCeti.IntegralModel.SIntegerModel.mapValue_mem_brevePoints_iff`: a point of `G(K_v)` lies in
+* `TauCeti.IntegralModel.SIntegerModel.toConv_comp_mem_brevePoints_iff`: a point of `G(K_v)` lies in
   `𝓗(𝒪_v)` exactly when its image in `G(Breve K_v)` lies in `𝓗(𝒪[Breve K_v])`.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_map_brevePoints`: an isomorphism over
   `L` identifies the points of the two models with values in `𝒪[Breve K_v]` as soon as finitely many
@@ -112,16 +113,16 @@ theorem mem_brevePoints_iff {v : HeightOneSpectrum R} (hv : v ∉ S)
   simpa using M.mem_brevePoints_iff_of_adjoin_eq_top hv (Algebra.adjoin_univ _ _)
 
 /-- A point of `G(K_v)` lies in `𝓗(𝒪_v)` exactly when its image in `G(Breve K_v)` lies in
-`𝓗(𝒪[Breve K_v])`. -/
+`𝓗(𝒪[Breve K_v])`. The image is written in the form to which `simp` brings `AlgHom.mapValue`. -/
 @[simp]
-theorem mapValue_mem_brevePoints_iff {v : HeightOneSpectrum R} (hv : v ∉ S)
+theorem toConv_comp_mem_brevePoints_iff {v : HeightOneSpectrum R} (hv : v ∉ S)
     {x : AdelicPoints.LocalPoints R K H v} :
-    AlgHom.mapValue (IsScalarTower.toAlgHom K (v.adicCompletion K) (Breve (v.adicCompletion K))) x ∈
-      M.brevePoints v hv ↔ x ∈ M.localPoints v hv := by
+    WithConv.toConv ((IsScalarTower.toAlgHom K (v.adicCompletion K)
+      (Breve (v.adicCompletion K))).comp x.ofConv) ∈ M.brevePoints v hv ↔
+        x ∈ M.localPoints v hv := by
   rw [mem_brevePoints_iff, mem_localPoints_iff]
   refine forall_congr' fun a ↦ ?_
-  rw [AlgHom.mapValue_apply, WithConv.ofConv_toConv, AlgHom.comp_apply,
-    IsScalarTower.toAlgHom_apply]
+  rw [WithConv.ofConv_toConv, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply]
   exact HeightOneSpectrum.algebraMap_mem_integer_breve_iff
 
 variable {L : Type*} [CommSemiring L] [Algebra K L] (e : L ⊗[K] H ≃ₐc[L] L ⊗[K] H')
@@ -153,33 +154,36 @@ be affine groups over a number field `K`, with models `M` and `N` away from sets
 places, and let `e` be an isomorphism of `G` with `G'` over a finite Galois extension `L`. Suppose
 that the cocycle of the form `G` of `G'` takes its values in automorphisms `γ σ` of `G'` over `K`,
 that is, `e⁻¹ (1 ⊗ γ σ h) = σ (e⁻¹ (1 ⊗ h))`. Then for all but finitely many of the finite places
-`v` of `K` outside `S` and `S'` there are a place `w` of `L` above `v`, an arithmetic Frobenius
-element `σ` at `w`, an embedding `ι` of `L` into `Breve K_v` on which `φ` acts by `σ`, and an
-isomorphism `Φ` of topological groups of `G(K_v)` with the group of fixed points of
-`x ↦ φ ∘ x ∘ (γ σ)⁻¹` in `G'(Breve K_v)`. The isomorphism is `x ↦ x_L ∘ e⁻¹`, where `x_L` is the
-`L`-linear extension of `x` along `ι`, and it carries the integral points of `M` onto the fixed
-points in the integral points of `N`. -/
+`v` of `K` outside `S` and `S'` the field `L` embeds into `Breve K_v` over `K`, and for every
+embedding `ι` there are a place `w` of `L` above `v`, an arithmetic Frobenius element `σ` at `w`
+such that `φ` acts on `L` by `σ`, and an isomorphism `Φ` of topological groups of `G(K_v)` with the
+group of fixed points of `x ↦ φ ∘ x ∘ (γ σ)⁻¹` in `G'(Breve K_v)`. The isomorphism is
+`x ↦ x_L ∘ e⁻¹`, where `x_L` is the `L`-linear extension of `x` along `ι`, and it carries the
+integral points of `M` onto the fixed points in the integral points of `N`. -/
 theorem eventually_exists_map_localPoints_eq_fixedSubgroup_inf_brevePoints [NumberField K]
     {S S' : Set (HeightOneSpectrum (𝓞 K))} (M : SIntegerModel (𝓞 K) K H S)
     (N : SIntegerModel (𝓞 K) K H' S') {L : Type*} [Field L] [NumberField L] [Algebra K L]
     [IsGalois K L] (e : L ⊗[K] H ≃ₐc[L] L ⊗[K] H') {γ : (L ≃ₐ[K] L) → (H' ≃ₐc[K] H')}
     (hγ : ∀ σ h, e.symm (1 ⊗ₜ γ σ h) = σ • e.symm (1 ⊗ₜ h)) :
     ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, ∀ (hv : v ∉ S) (hv' : v ∉ S'),
-      ∃ (w : HeightOneSpectrum (𝓞 L)) (σ : L ≃ₐ[K] L) (ι : L →ₐ[K] Breve (v.adicCompletion K))
-        (Φ : AdelicPoints.LocalPoints (𝓞 K) K H v ≃ₜ*
-          fixedSubgroup ((γ σ).twistedFrobenius (v.adicCompletion K))),
-        w.asIdeal.LiesOver v.asIdeal ∧ IsArithFrobAt (𝓞 K) σ w.asIdeal ∧
-          (∀ l, MaxUnramifiedCompletion.frobenius (v.adicCompletion K) (ι l) = ι (σ l)) ∧
-          (∀ x h, (Φ x : WithConv (H' →ₐ[K] Breve (v.adicCompletion K))).ofConv h =
-            Algebra.TensorProduct.lift ι ((IsScalarTower.toAlgHom K (v.adicCompletion K)
-              (Breve (v.adicCompletion K))).comp x.ofConv) (fun _ _ ↦ .all _ _)
-                (e.symm (1 ⊗ₜ h))) ∧
-          (M.localPoints v hv).map ((fixedSubgroup _).subtype.comp Φ.toMonoidHom) =
-            fixedSubgroup ((γ σ).twistedFrobenius (v.adicCompletion K)) ⊓ N.brevePoints v hv' := by
+      Nonempty (L →ₐ[K] Breve (v.adicCompletion K)) ∧ ∀ ι : L →ₐ[K] Breve (v.adicCompletion K),
+        ∃ (w : HeightOneSpectrum (𝓞 L)) (σ : L ≃ₐ[K] L)
+          (Φ : AdelicPoints.LocalPoints (𝓞 K) K H v ≃ₜ*
+            fixedSubgroup ((γ σ).twistedFrobenius (v.adicCompletion K))),
+          w.asIdeal.LiesOver v.asIdeal ∧ IsArithFrobAt (𝓞 K) σ w.asIdeal ∧
+            (∀ l, MaxUnramifiedCompletion.frobenius (v.adicCompletion K) (ι l) = ι (σ l)) ∧
+            (∀ x h, (Φ x : WithConv (H' →ₐ[K] Breve (v.adicCompletion K))).ofConv h =
+              Algebra.TensorProduct.lift ι ((IsScalarTower.toAlgHom K (v.adicCompletion K)
+                (Breve (v.adicCompletion K))).comp x.ofConv) (fun _ _ ↦ .all _ _)
+                  (e.symm (1 ⊗ₜ h))) ∧
+            (M.localPoints v hv).map ((fixedSubgroup _).subtype.comp Φ.toMonoidHom) =
+              fixedSubgroup ((γ σ).twistedFrobenius (v.adicCompletion K)) ⊓
+                N.brevePoints v hv' := by
   obtain ⟨t, ht⟩ := exists_finset_forall_map_brevePoints M N e
   filter_upwards [t.eventually_forall_liesOver_valuation_le_one (A := 𝓞 K) (B := 𝓞 L),
     (TauCeti.NumberField.ramifiedSupport K L).finite_toSet.compl_mem_cofinite] with v hvt hvr hv hv'
-  obtain ⟨ι, σ, hσ⟩ := exists_algHom_breve_of_notMem_ramifiedSupport (K := K) (L := L) (v := v) hvr
+  refine ⟨nonempty_algHom_breve_of_notMem_ramifiedSupport hvr, fun ι ↦ ?_⟩
+  obtain ⟨σ, hσ⟩ := ι.exists_algEquiv_frobenius_apply_eq
   obtain ⟨w, hw, hwι⟩ := ι.exists_heightOneSpectrum_isEquiv_comap_valuation_breve
   let _ : Algebra L (Breve (v.adicCompletion K)) := ι.toRingHom.toAlgebra
   -- The `L`-algebra structure of `Breve K_v` is defined from `ι`.
@@ -203,7 +207,7 @@ theorem eventually_exists_map_localPoints_eq_fixedSubgroup_inf_brevePoints [Numb
   have hbreve := ht v hv hv' fun l hl ↦ by
     rw [halg, apply_mem_integer_breve_iff_of_isEquiv_comap hwι]
     exact hvt w hw l hl
-  refine ⟨w, σ, ι, ?_⟩
+  refine ⟨w, σ, ?_⟩
   rw [BialgEquiv.twistedFrobenius_def]
   refine ⟨Φ, hw, isArithFrobAt_of_frobenius_comp_eq hwι hσ, hσ, fun x h ↦ ?_, ?_⟩
   · have hι : IsScalarTower.toAlgHom K L (Breve (v.adicCompletion K)) = ι := AlgHom.ext halg
@@ -213,12 +217,11 @@ theorem eventually_exists_map_localPoints_eq_fixedSubgroup_inf_brevePoints [Numb
   ext y
   constructor
   · rintro ⟨x, hx, rfl⟩
-    exact ⟨(Φ x).property, AlgHom.mapValue j x, (M.mapValue_mem_brevePoints_iff hv).2 hx,
-      (hΦ x).symm⟩
+    exact ⟨(Φ x).property, AlgHom.mapValue j x, by simpa [j] using hx, (hΦ x).symm⟩
   · rintro ⟨hy, z, hz, rfl⟩
     obtain ⟨x, hx⟩ := Φ.surjective ⟨_, hy⟩
     have hxz : AlgHom.mapValue j x = z :=
       (e.formPointsMulEquiv _).injective ((hΦ x).symm.trans (congrArg Subtype.val hx))
-    exact ⟨x, (M.mapValue_mem_brevePoints_iff hv).1 (hxz ▸ hz), congrArg Subtype.val hx⟩
+    exact ⟨x, by simpa [← hxz, j] using hz, congrArg Subtype.val hx⟩
 
 end TauCeti.IntegralModel.SIntegerModel
