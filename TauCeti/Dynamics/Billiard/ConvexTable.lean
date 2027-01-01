@@ -80,7 +80,7 @@ public section
 noncomputable section
 
 open Function Set Filter Topology Complex
-open scoped ComplexConjugate
+open scoped ComplexConjugate RealInnerProductSpace
 
 namespace TauCeti
 
@@ -140,6 +140,10 @@ theorem norm_deriv (s : ℝ) : ‖deriv T s‖ = 1 := T.norm_deriv' s
 
 theorem deriv_ne_zero (s : ℝ) : deriv T s ≠ 0 :=
   norm_ne_zero_iff.1 (by simp)
+
+/-- The unit tangent `τ(s)` of a table satisfies `⟪τ(s), τ(s)⟫ = 1`. -/
+theorem inner_deriv_self (s : ℝ) : ⟪deriv T s, deriv T s⟫ = (1 : ℝ) := by
+  rw [real_inner_self_eq_norm_sq, T.norm_deriv, one_pow]
 
 /-- The unit tangent `τ(s)` of a table satisfies `conj τ(s) * τ(s) = 1`. -/
 theorem conj_deriv_mul_deriv (s : ℝ) : conj (deriv T s) * deriv T s = 1 := by
