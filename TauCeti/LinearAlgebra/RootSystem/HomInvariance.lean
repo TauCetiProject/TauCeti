@@ -42,6 +42,10 @@ weight-space vectors.
 * `RootPairing.Hom.weightMap_mem_rootSpan` and `RootPairing.Hom.coweightMap_mem_corootSpan`:
   the weight map carries the `S`-span of roots into that of the target, and the coweight map
   carries the `S`-span of target coroots into that of the source.
+* `RootPairing.Hom.rootSpan_le_range_weightMap` and
+  `RootPairing.Hom.corootSpan_le_range_coweightMap`: the image of the weight map contains the
+  `S`-span of the target roots, and that of the coweight map contains the `S`-span of the source
+  coroots.
 * `RootPairing.Hom.weightMap_mem_corootKer_iff` and `RootPairing.Hom.comap_corootKer`: the central
   kernel is the preimage of the target central kernel under the weight map.
 * `RootPairing.Equiv.map_corootKer`: an equivalence of root pairings maps the central kernel onto
@@ -143,6 +147,24 @@ theorem coweightMap_mem_corootSpan {S : Type*} [CommRing S] [Module S N] [Module
   Submodule.mapsTo_span (f := f.coweightMap.restrictScalars S) (by
     rintro _ ⟨j, rfl⟩
     exact ⟨f.indexEquiv.symm j, (f.coroot_coweightMap_apply P P₂ j).symm⟩) hy
+
+/-- The image of the weight map of a root-pairing homomorphism contains the `S`-span of the target
+roots, for any scalar ring `S` compatible with `R`. -/
+theorem rootSpan_le_range_weightMap {S : Type*} [CommRing S] [Module S M] [Module S M₂]
+    [LinearMap.CompatibleSMul M M₂ S R] (f : P.Hom P₂) :
+    P₂.rootSpan S ≤ LinearMap.range (f.weightMap.restrictScalars S) :=
+  Submodule.span_le.mpr <| by
+    rintro _ ⟨i, rfl⟩
+    exact ⟨P.root (f.indexEquiv.symm i), by simp [Hom.root_weightMap_apply]⟩
+
+/-- The image of the coweight map of a root-pairing homomorphism contains the `S`-span of the source
+coroots, for any scalar ring `S` compatible with `R`. -/
+theorem corootSpan_le_range_coweightMap {S : Type*} [CommRing S] [Module S N] [Module S N₂]
+    [LinearMap.CompatibleSMul N₂ N S R] (f : P.Hom P₂) :
+    P.corootSpan S ≤ LinearMap.range (f.coweightMap.restrictScalars S) :=
+  Submodule.span_le.mpr <| by
+    rintro _ ⟨i, rfl⟩
+    exact ⟨P₂.coroot (f.indexEquiv i), by simp [Hom.coroot_coweightMap_apply]⟩
 
 /-- The index bijection of a homomorphism of root pairings commutes with root reflections. -/
 @[simp]

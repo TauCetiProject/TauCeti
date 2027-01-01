@@ -277,11 +277,9 @@ theorem simplyConnectedCoverHom_coweightMap_injective :
 @[simp]
 theorem range_simplyConnectedCoverHom_coweightMap :
     LinearMap.range b.simplyConnectedCoverHom.coweightMap = P.corootSpan ℤ := by
-  refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
-  · rintro _ ⟨y, rfl⟩
-    exact b.simplyConnectedCoverHom.coweightMap_mem_corootSpan (by simp)
-  · rintro _ ⟨i, rfl⟩
-    exact ⟨_, Hom.coroot_coweightMap_apply _ _ (b.sigmaComponentIndexEquiv i) _ |>.trans (by simp)⟩
+  refine le_antisymm ?_ b.simplyConnectedCoverHom.corootSpan_le_range_coweightMap
+  rintro _ ⟨y, rfl⟩
+  exact b.simplyConnectedCoverHom.coweightMap_mem_corootSpan (by simp)
 
 /-- A weight is killed by the map to the weights of the simply connected cover exactly when it is
 killed by every coroot. -/
@@ -363,16 +361,23 @@ theorem simplyConnectedCoverUniqueHom_coweightMap_apply
     simplyConnectedCoverUniqueEquiv_coweightMap, simplyConnectedCoverHom_coweightMap_apply,
     Fintype.sum_unique, LinearMap.single_apply, Pi.single_eq_same]
 
-/-- The bijection on roots matches the simple roots with their numbers in the pinned datum. -/
+/-- The bijection on roots is the numbering of the roots of the only component. -/
 @[simp]
+theorem simplyConnectedCoverUniqueHom_indexEquiv :
+    b.simplyConnectedCoverUniqueHom.indexEquiv =
+      b.sigmaComponentIndexEquiv.trans (Equiv.uniqueSigma _) := by
+  ext i
+  rw [simplyConnectedCoverUniqueHom, Hom.comp_indexEquiv_apply,
+    simplyConnectedCoverUniqueEquiv_indexEquiv, simplyConnectedCoverHom_indexEquiv,
+    Equiv.trans_apply]
+
+/-- The bijection on roots matches the simple roots with their numbers in the pinned datum. -/
 theorem simplyConnectedCoverUniqueHom_indexEquiv_componentSupportEquiv_symm
     (k : Fin (b.componentDynkinType (default : P.Component)).rank) :
     b.simplyConnectedCoverUniqueHom.indexEquiv ((b.componentSupportEquiv default).symm k) =
       (b.componentDynkinType default).simpleIndex (b.valid_componentDynkinType default) k := by
-  rw [simplyConnectedCoverUniqueHom, Hom.comp_indexEquiv_apply,
-    simplyConnectedCoverUniqueEquiv_indexEquiv, simplyConnectedCoverHom_indexEquiv,
-    ← val_componentIndexEquiv_symm_simpleIndex, sigmaComponentIndexEquiv_coe,
-    Equiv.uniqueSigma_apply]
+  rw [simplyConnectedCoverUniqueHom_indexEquiv, ← val_componentIndexEquiv_symm_simpleIndex,
+    Equiv.trans_apply, sigmaComponentIndexEquiv_coe, Equiv.uniqueSigma_apply]
   simp
 
 end Unique

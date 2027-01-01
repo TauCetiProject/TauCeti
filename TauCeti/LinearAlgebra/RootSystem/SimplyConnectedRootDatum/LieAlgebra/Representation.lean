@@ -185,23 +185,9 @@ weight vectors whose weights generate a lattice that contains every root is fait
 theorem representation_ι_injective_of_rootSpan_le
     (hspan : (t.simplyConnectedRootDatum ht).rootSpan ℤ ≤ Submodule.span ℤ (Set.range wt)) :
     Function.Injective fun x : t.lieAlgebra ht =>
-      ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ x) := by
-  apply representation_ι_injective_of_span_range_eq_top ht ρ hwt hv
-  let c : (Fin t.rank → ℤ) →ₗ[ℤ] (Fin t.rank → ℚ) :=
-    LinearMap.pi fun i => (Int.castAddHom ℚ).toIntLinearMap.comp (LinearMap.proj i)
-  have hle : Submodule.span ℤ (Set.range wt) ≤
-      ((Submodule.span ℚ (Set.range fun a i => (wt a i : ℚ))).restrictScalars ℤ).comap c :=
-    Submodule.span_le.mpr <| by
-      rintro _ ⟨a, rfl⟩
-      exact Submodule.subset_span ⟨a, rfl⟩
-  rw [← top_le_iff, ← RootPairing.IsRootSystem.span_root_eq_top (P := t.rationalRootSystem ht),
-    Submodule.span_le]
-  rintro _ ⟨γ, rfl⟩
-  have hc : c ((t.simplyConnectedRootDatum ht).root γ) = (t.rationalRootSystem ht).root γ := by
-    ext k
-    simp [c]
-  rw [← hc]
-  exact hle (hspan (Submodule.subset_span ⟨γ, rfl⟩))
+      ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ x) :=
+  representation_ι_injective_of_span_range_eq_top ht ρ hwt hv
+    (t.span_range_intCast_eq_top_of_rootSpan_le ht hspan)
 
 /-- Integral spanning of the weights of nonzero weight vectors also implies faithfulness. -/
 theorem representation_ι_injective_of_span_int

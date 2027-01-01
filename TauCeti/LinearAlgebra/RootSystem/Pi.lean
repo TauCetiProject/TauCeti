@@ -263,7 +263,7 @@ instance [IsDomain R] [∀ k, (P k).IsReduced] : (pi P).IsReduced where
 
 /-- The orthogonal sum of a family with one member is equivalent to that member. -/
 def piUniqueEquiv [Unique κ] : (pi P).Equiv (P default) where
-  weightMap := LinearMap.proj default
+  weightMap := (LinearEquiv.piUnique R M).toLinearMap
   coweightMap := (LinearEquiv.piUnique R N).symm.toLinearMap
   indexEquiv := .uniqueSigma ι
   weight_coweight_transpose := LinearMap.ext₂ fun y x ↦ by simp
@@ -280,8 +280,9 @@ def piUniqueEquiv [Unique κ] : (pi P).Equiv (P default) where
 
 @[simp]
 theorem piUniqueEquiv_weightMap [Unique κ] :
-    (piUniqueEquiv P).weightMap = LinearMap.proj default :=
-  (rfl)
+    (piUniqueEquiv P).weightMap = LinearMap.proj default := by
+  ext
+  simp [piUniqueEquiv]
 
 @[simp]
 theorem piUniqueEquiv_coweightMap [Unique κ] :
