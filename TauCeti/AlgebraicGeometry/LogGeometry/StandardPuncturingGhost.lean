@@ -158,7 +158,7 @@ theorem chart_apply (t : R) (x : Multiplicative standardPuncturingGhost) :
   by_cases h : x.toAdd.val.1 = 0 <;> simp [h, zero_pow]
 
 /-- The pole generator maps to zero. -/
-@[simp] theorem chart_pole (t : R) : chart t (.ofAdd ⟨_, pole_mem⟩) = 0 := by
+theorem chart_pole (t : R) : chart t (.ofAdd ⟨_, pole_mem⟩) = 0 := by
   simp [chart_apply]
 
 /-- On ordinary sections this is the standard log point chart times the marking chart. -/
