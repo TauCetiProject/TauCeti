@@ -112,6 +112,13 @@ theorem le_gradedOppositeParabolic {n : ℤ} (hn : n ≤ 0) :
     ℒ n ≤ (gradedOppositeParabolic ℒ).toSubmodule :=
   le_supportedLieSubalgebra ℒ hn
 
+/-- The opposite parabolic subalgebra is the smallest Lie subalgebra containing the pieces of degree
+at most zero. -/
+theorem gradedOppositeParabolic_le_iff {K : LieSubalgebra R L} :
+    gradedOppositeParabolic ℒ ≤ K ↔ ∀ n ≤ 0, ℒ n ≤ K.toSubmodule := by
+  simp only [gradedOppositeParabolic, supportedLieSubalgebra_le_iff, AddSubsemigroup.mem_mk,
+    Set.mem_ofPred_eq]
+
 /-- To prove a property closed under addition on the nilradical, it is enough to prove it on the
 pieces of positive degree. -/
 @[elab_as_elim]
