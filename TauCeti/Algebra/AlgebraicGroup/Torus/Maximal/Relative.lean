@@ -93,13 +93,14 @@ theorem IsMaximalTorus.isMaximalTorusIn (h : IsMaximalTorus k H.obj I)
     IsMaximalTorusIn H S I :=
   (isMaximalTorusIn_univ_iff.mpr h).mono (Set.subset_univ _) hS
 
-/-- Conjugation by `g` maps the tori that are maximal among those satisfying `Q` to the tori that are
-maximal among those satisfying `P`, if `P` holds for a conjugate exactly when `Q` holds for the
+/-- Conjugation by `g` maps the tori that are maximal among those satisfying `Q` to the tori that
+are maximal among those satisfying `P`, if `P` holds for a conjugate exactly when `Q` holds for the
 original. -/
 theorem minimal_torus_conjugate_iff {P Q : HopfIdeal k H → Prop} (g : WithConv (H →ₐ[k] k))
     (hPQ : ∀ J : HopfIdeal k H, P (J.conjugate g) ↔ Q J) :
     Minimal (fun J : HopfIdeal k H ↦
-        torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧ P J) (I.conjugate g) ↔
+        torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧ P J)
+      (I.conjugate g) ↔
       Minimal (fun J : HopfIdeal k H ↦
         torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧ Q J) I := by
   have htorus (J : HopfIdeal k H) :
