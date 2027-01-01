@@ -118,6 +118,23 @@ theorem level_ne (h : IsBrokenOrbitEmbedding ψ g d φ f c e j a) (hr : ∀ i, c
     d k ≠ g r := fun hk ↦
   hr (j k) (by rw [h.level_eq, h.apply_eq, hk])
 
+/-- The levels of `g` separate its values at the rest points of `ψ` if those of `f` separate its
+values at the rest points of `φ`. -/
+theorem exists_level_mem_Ioo (h : IsBrokenOrbitEmbedding ψ g d φ f c e j a)
+    (hsep : ∀ x y, (∀ t, φ t x = x) → (∀ t, φ t y = y) → f x < f y → ∃ i, c i ∈ Ioo (f x) (f y))
+    (x y : Y) (hx : ∀ t, ψ t x = x) (hy : ∀ t, ψ t y = y) (hxy : g x < g y) :
+    ∃ k, d k ∈ Ioo (g x) (g y) := by
+  obtain ⟨i, hi⟩ := hsep (e x) (e y) (h.forall_flow_apply_eq_iff.2 hx)
+    (h.forall_flow_apply_eq_iff.2 hy) (by simpa only [h.apply_eq, add_lt_add_iff_right] using hxy)
+  obtain ⟨k, rfl⟩ := h.mem_range_of_level_mem_Ioo hi
+  exact ⟨k, by simpa only [h.level_eq, h.apply_eq, mem_Ioo, add_lt_add_iff_right] using hi⟩
+
+/-- The flow `ψ` has finitely many rest points if `φ` does. -/
+theorem finite_setOf_forall_flow_eq (h : IsBrokenOrbitEmbedding ψ g d φ f c e j a)
+    (hfin : {x | ∀ t, φ t x = x}.Finite) : {y | ∀ t, ψ t y = y}.Finite :=
+  (hfin.preimage h.isEmbedding.injective.injOn).subset fun _ hy ↦
+    h.forall_flow_apply_eq_iff.2 hy
+
 /-- A point lies on an orbit of `ψ` from `p` to `q` exactly when its image lies on an orbit of `φ`
 from `e p` to `e q`. -/
 theorem apply_mem_unstableSet_inter_stableSet_iff (h : IsBrokenOrbitEmbedding ψ g d φ f c e j a)

@@ -118,14 +118,13 @@ regions**: the Moore path in `W₁` of a configuration along `φ`, mapped by an 
 `f₀` in `W₀` to `y₀`. -/
 def regionContinuationEvaluation (p : criticalPointsIn 𝓘(ℝ, E) f₀ W₀)
     (r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁) :
-    C(hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r, MooreLoopSpace Y y₀) where
-  toFun w := ⟨(hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ p
-      r w).map θ,
-    by rw [MoorePath.source_map, source_regionContinuationPath, ← ContinuousMap.comp_apply, hθφ],
-    by rw [MoorePath.target_map, target_regionContinuationPath, hθ]⟩
-  continuous_toFun := MooreLoopSpace.isEmbedding_toMoorePath.continuous_iff.2 <|
-    (MoorePath.continuous_map θ).comp (hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀
-      hc₀ hc₁ hdense₀ hdense₁ p r).continuous
+    C(hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r, MooreLoopSpace Y y₀) :=
+  mooreLoopEvaluationBetween
+    (c := fun x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀ ↦ φ.mapsToRestrict hφ ⟨x, x.property⟩)
+    (c' := fun x : criticalPointsIn 𝓘(ℝ, E') f₁ W₁ ↦ ⟨x, x.property⟩)
+    (e := hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁)
+    (fun _ _ _ ↦ source_regionContinuationPath ..) (fun _ _ _ ↦ target_regionContinuationPath ..)
+    hθφ hθ p r
 
 /-- The Moore loop of a configuration is its Moore path in `W₁` mapped by `θ`. -/
 @[simp]
@@ -136,7 +135,7 @@ theorem toMoorePath_regionContinuationEvaluation (p : criticalPointsIn 𝓘(ℝ,
         p r w).toMoorePath =
       (hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ p r
         w).map θ :=
-  (rfl)
+  toMoorePath_mooreLoopEvaluationBetween ..
 
 variable {R : Type*} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
   [Fintype (criticalPoints 𝓘(ℝ, E') f₁)] [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Flow.Translation
 public import TauCeti.Geometry.Symplectic.Floer.Chart
+public import TauCeti.Topology.Instances.AddCircle.Coe
 public import TauCeti.Topology.Instances.EReal.Clamp
 public import TauCeti.Topology.Instances.EReal.Flow
 import Mathlib.Topology.Metrizable.ContinuousMap
@@ -46,6 +47,7 @@ metrizability. For an exact form and a compact set `Q` the space is compact, see
 * `SmoothTwoForm.IsShiftedFloerCylinder`: the smooth solutions, of period one in `t` and with values
   in `Q`, for the data shifted by `σ`.
 * `SmoothTwoForm.shiftedCylinderSpace`: the space of pairs `(σ, u)`.
+* `SmoothTwoForm.shiftedCylinderLoop`: the loop `u(0, ·)` of a shifted cylinder `(σ, u)`.
 * `SmoothTwoForm.shiftedCylinderFlow`: the translation flow on this space.
 
 ## Main results
@@ -213,6 +215,22 @@ theorem isShiftedFloerCylinder_val (x : shiftedCylinderSpace ω r G J Q) :
 theorem shiftedCylinderSpace_ext {x y : shiftedCylinderSpace ω r G J Q} (hσ : x.val.1 = y.val.1)
     (hu : ∀ z, x.val.2 z = y.val.2 z) : x = y :=
   Subtype.ext (Prod.ext hσ (ContinuousMap.ext hu))
+
+/-- **The loop `u(0, ·)` of a shifted cylinder `(σ, u)`**, as a continuous map to the free loop
+space. -/
+noncomputable def shiftedCylinderLoop (ω : SmoothTwoForm I M) (r : ℝ≥0) (G : ℝ × ℝ → M → ℝ)
+    (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)) (Q : Set M) :
+    C(shiftedCylinderSpace ω r G J Q, C(AddCircle (1 : ℝ), M)) :=
+  AddCircle.liftCurry (fun z ↦ z.1.val.2 (0, z.2))
+    (continuous_eval.comp ((continuous_snd.comp (continuous_subtypeVal.comp continuous_fst)).prodMk
+      (continuous_const.prodMk continuous_snd)))
+    fun x ↦ (isShiftedFloerCylinder_val x).apply_add_one 0
+
+/-- The loop of the shifted cylinder `(σ, u)` is `t ↦ u(0, t)`. -/
+@[simp]
+theorem shiftedCylinderLoop_apply_coe (x : shiftedCylinderSpace ω r G J Q) (t : ℝ) :
+    shiftedCylinderLoop ω r G J Q x t = x.val.2 (0, t) :=
+  AddCircle.liftCurry_apply_coe ..
 
 /-- If `Q` is compact and `f` is continuous and injective on `Q`, the topology of the space of
 shifted cylinders with values in `Q` is that of convergence of the shifts and convergence, in the

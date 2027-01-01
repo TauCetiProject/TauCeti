@@ -139,13 +139,12 @@ which sends every critical point of `f₁` and the image under `φ` of every cri
 to `y₀`, is a Moore loop at `y₀`. -/
 def morseContinuationEvaluation (p : criticalPoints 𝓘(ℝ, E) f₀)
     (r : criticalPoints 𝓘(ℝ, E') f₁) :
-    C(hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r, MooreLoopSpace Y y₀) where
-  toFun u := ⟨(hX₀.morseContinuationPath φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ p r u).map θ,
-    by rw [MoorePath.source_map, source_morseContinuationPath, hθ₀],
-    by rw [MoorePath.target_map, target_morseContinuationPath, hθ₁]⟩
-  continuous_toFun := MooreLoopSpace.isEmbedding_toMoorePath.continuous_iff.2 <|
-    (MoorePath.continuous_map θ).comp
-      (hX₀.morseContinuationPath φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ p r).continuous
+    C(hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r, MooreLoopSpace Y y₀) :=
+  mooreLoopEvaluationBetween (c := fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦ φ x)
+    (c' := ((↑) : criticalPoints 𝓘(ℝ, E') f₁ → M'))
+    (e := hX₀.morseContinuationPath φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁)
+    (fun _ _ _ ↦ source_morseContinuationPath ..) (fun _ _ _ ↦ target_morseContinuationPath ..)
+    hθ₀ hθ₁ p r
 
 /-- The Moore loop of a continuation configuration is its Moore path mapped by `θ`. -/
 @[simp]
@@ -154,7 +153,7 @@ theorem toMoorePath_morseContinuationEvaluation (p : criticalPoints 𝓘(ℝ, E)
     (hX₀.morseContinuationEvaluation φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ p r
         u).toMoorePath =
       (hX₀.morseContinuationPath φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ p r u).map θ :=
-  (rfl)
+  toMoorePath_mooreLoopEvaluationBetween ..
 
 /-- **The evaluation into Moore loops is multiplicative when breaking at the source**: the loop of
 a broken trajectory of `X₀` from `x` to `y` followed by a configuration from `y` to `r` is the
