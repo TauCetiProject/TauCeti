@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Etale.Locus
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
-import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Smooth.Flat

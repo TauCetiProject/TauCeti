@@ -15,7 +15,6 @@ import TauCeti.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Regular.ProjectiveDimension
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
-import TauCeti.RingTheory.TrivSqZeroExt
 
 /-!
 # Tests: global dimension, Dedekind domains and localizations of regular local rings

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Length.Norm.Basic
 public import TauCeti.RingTheory.Localization.AtPrime.Extension
-import Mathlib.RingTheory.DedekindDomain.Instances
 
 /-!
 # The order of a norm, over the primes above a prime

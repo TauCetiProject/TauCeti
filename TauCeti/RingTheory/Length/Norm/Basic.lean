@@ -167,19 +167,16 @@ section Fraction
 
 variable {A K B L : Type*} [CommRing A] [IsNoetherianRing A] [Ring.KrullDimLE 1 A]
   [IsLocalRing A] [Field K] [Algebra A K] [IsFractionRing A K] [CommRing B]
-  [Algebra A B] [Module.Finite A B] [Field L] [Algebra B L] [IsFractionRing B L] [Algebra K L]
+  [Algebra A B] [Module.Finite A B] [Field L] [Algebra B L] [Algebra K L]
   [Algebra A L] [IsScalarTower A K L] [IsScalarTower A B L]
   (R : MaximalSpectrum B → Type*) [∀ m, CommRing (R m)] [∀ m, Nontrivial (R m)]
   [∀ m, IsNoetherianRing (R m)] [∀ m, Ring.KrullDimLE 1 (R m)] [∀ m, Algebra B (R m)]
   [∀ m, IsLocalization.AtPrime (R m) m.asIdeal] [∀ m, Algebra (R m) L]
   [∀ m, IsScalarTower B (R m) L] [∀ m, IsFractionRing (R m) L]
 
-/-- **The order of a norm, multiplicative form** (Fulton, *Intersection Theory*, Appendix A.3).
-Let `A` be a local Noetherian domain of dimension at most one with fraction field `K`, `B` a domain
-finite over `A` with fraction field `L`, and `R m` a localization of `B` at each maximal ideal
-`m`. For `b ≠ 0` in `B`, `ord_A N_{L/K}(b) = Σ_m [B ⧸ m : κ(A)] ord_{R m}(b)`, written
-multiplicatively in `ℤᵐ⁰`, with the residue degree read as the `A`-length of `B ⧸ m`. -/
-theorem ordFrac_norm_algebraMap_eq_finprod {b : B} (hb : b ≠ 0) :
+/-- The case of `TauCeti.ordFrac_norm_eq_finprod` in which `r` is the image of a nonzero `b` in `B`
+and `L` is known to be the fraction field of `B`. -/
+private theorem ordFrac_norm_algebraMap_eq_finprod [IsFractionRing B L] {b : B} (hb : b ≠ 0) :
     Ring.ordFrac A (Algebra.norm K (algebraMap B L b)) =
       ∏ᶠ m, Ring.ordFrac (R m) (algebraMap B L b) ^ (Module.length A (B ⧸ m.asIdeal)).toNat := by
   classical
@@ -206,7 +203,6 @@ theorem ordFrac_norm_algebraMap_eq_finprod {b : B} (hb : b ≠ 0) :
     Nat.cast_sum, Nat.cast_mul, nsmul_eq_mul, mul_comm, ofAdd_sum]
   exact map_prod (WithZero.coeMonoidHom (α := Multiplicative ℤ)) _ _
 
-omit [IsFractionRing B L] in
 /-- **The order of a norm** (Fulton, *Intersection Theory*, Appendix A.3). Let `A` be a local
 Noetherian domain of dimension at most one with fraction field `K`, `B` a ring finite over `A`, and
 `R m` a localization of `B` at each maximal ideal `m`, all with the same fraction field `L`. The

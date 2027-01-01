@@ -44,13 +44,8 @@ namespace Algebra.Presentation
 variable {k A : Type*} [Field k] [CommRing A] [Algebra k A]
 variable {ι σ : Type*} [Finite ι] [Finite σ] (P : Presentation k A ι σ)
 
-/-- Let `A` be an algebra over a field with a presentation by finitely many variables `ι` and
-relations `σ`, such that `ringKrullDim A ≤ Nat.card ι - Nat.card σ`, with subtraction of natural
-numbers. Then the local ring of `A` at a maximal ideal is Cohen–Macaulay. If there are at most as
-many relations as variables, `A` is a global complete intersection, and the inequality opposite to
-the bound follows from Krull's height theorem. If there are more, the bound says that `A` has
-dimension at most zero. -/
-theorem isCohenMacaulay_localization_atMaximal
+/-- The case of `Algebra.Presentation.isCohenMacaulay_localization` for a maximal ideal. -/
+private theorem isCohenMacaulay_localization_atMaximal
     (hdim : ringKrullDim A ≤ P.dimension) (m : Ideal A) [m.IsMaximal] :
     Module.IsCohenMacaulay (Localization.AtPrime m) (Localization.AtPrime m) := by
   classical
@@ -90,8 +85,10 @@ theorem isCohenMacaulay_localization_atMaximal
 
 /-- Let `A` be an algebra over a field with a presentation by finitely many variables `ι` and
 relations `σ`, such that `ringKrullDim A ≤ Nat.card ι - Nat.card σ`, with subtraction of natural
-numbers. Then every local ring of `A` is Cohen–Macaulay. This covers global complete intersections
-and, when there are more relations than variables, algebras of dimension at most zero. -/
+numbers. Then every local ring of `A` is Cohen–Macaulay. If there are at most as many relations as
+variables, `A` is a global complete intersection, and the inequality opposite to the bound follows
+from Krull's height theorem. If there are more, the bound says that `A` has dimension at most
+zero. -/
 theorem isCohenMacaulay_localization
     (hdim : ringKrullDim A ≤ P.dimension) (p : Ideal A) [p.IsPrime] :
     Module.IsCohenMacaulay (Localization.AtPrime p) (Localization.AtPrime p) := by
