@@ -48,12 +48,16 @@ integral:
   σ-finite on every level (`MeasureTheory.Martingale.restrict`);
 * a martingale `X` with values in a Banach space, frozen at a fixed date `w`, `t ↦ X (min w t)`,
   is a martingale (`MeasureTheory.Martingale.const_min`);
-* if a real martingale `Y` vanishes up to a date `r`, then multiplying it by a random variable
-  known at time `r` gives a martingale, provided every product is integrable, as it is for a
-  bounded multiplier (`MeasureTheory.Martingale.mul_left_of_eq_zero`).
+* if a Banach-valued martingale vanishes up to a date `r`, then pairing it by a continuous bilinear
+  map with a random variable known at time `r` gives a martingale, provided every pairing is
+  integrable, as it is for a bounded random variable
+  (`MeasureTheory.Martingale.bilin_left_of_eq_zero`); for real martingales and multiplication this
+  is `MeasureTheory.Martingale.mul_left_of_eq_zero`.
 
 Together they show that a position chosen at `r`, times the change of a martingale over
-`(r, r']`, is a martingale whenever this product is integrable at every time.
+`(r, r']`, is a martingale whenever this product is integrable at the final date `r'`. For a
+Banach-valued martingale and a position paired with it by a continuous bilinear map, this is
+`MeasureTheory.Martingale.bilin_min_sub_min`.
 
 A martingale can be moved to another measure space: a process on the target of a measurable map
 `π` that is adapted to a filtration whose pullback along `π` lies in the original one, and
@@ -827,15 +831,20 @@ variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [LinearO
   {ℱ : Filtration ι mΩ} {X : ι → Ω → E} {Y : ι → Ω → ℝ}
 
 omit [CompleteSpace E] in
-/-- A martingale frozen at a fixed date `w`, `t ↦ X (min w t)`, is a martingale. -/
-theorem Martingale.const_min [SigmaFiniteFiltration μ ℱ] (hX : Martingale X ℱ μ) (w : ι) :
+/-- A martingale frozen at a fixed date `w`, `t ↦ X (min w t)`, is a martingale. The filtration need
+not be σ-finite. -/
+theorem Martingale.const_min (hX : Martingale X ℱ μ) (w : ι) :
     Martingale (fun t ↦ X (min w t)) ℱ μ := by
   refine ⟨fun t ↦ hX.stronglyAdapted.stronglyMeasurable_le (min_le_right _ _),
     fun {s t} hst ↦ ?_⟩
   rcases le_or_gt w s with hws | hsw
-  · rw [min_eq_left (hws.trans hst), min_eq_left hws,
-      condExp_of_stronglyMeasurable (ℱ.le s) ((hX.stronglyAdapted w).mono (ℱ.mono hws))
+  · rw [min_eq_left (hws.trans hst), min_eq_left hws]
+    by_cases hs : SigmaFinite (μ.trim (ℱ.le s))
+    · rw [condExp_of_stronglyMeasurable (ℱ.le s) ((hX.stronglyAdapted w).mono (ℱ.mono hws))
         (hX.integrable' w)]
+    · rw [condExp_of_not_sigmaFinite (ℱ.le s) hs]
+      exact (hX.ae_eq_zero_of_not_sigmaFinite
+        fun _ ↦ hs (sigmaFiniteTrim_mono (ℱ.le s) (ℱ.mono hws))).symm
   · rw [min_eq_right hsw.le]
     exact hX.condExp_ae_eq (le_min hsw.le hst)
 
@@ -844,7 +853,7 @@ in a finite-dimensional subspace. The subspace-valued martingale has the origina
 filtration and agrees pointwise with the original process through the specified horizon. -/
 theorem Martingale.exists_finiteDimensional_martingale_up_to {𝕜 : Type*} [RCLike 𝕜]
     [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E] [Finite Ω]
-    {F : Filtration ℕ mΩ} [SigmaFiniteFiltration μ F] {f : ℕ → Ω → E}
+    {F : Filtration ℕ mΩ} {f : ℕ → Ω → E}
     (hf : Martingale f F μ) (n : ℕ) :
     ∃ (S : Submodule 𝕜 E) (_ : FiniteDimensional 𝕜 S) (g : ℕ → Ω → S),
       Martingale g F μ ∧ ∀ j ≤ n, ∀ ω, (g j ω : E) = f j ω := by
@@ -858,31 +867,65 @@ theorem Martingale.exists_finiteDimensional_martingale_up_to {𝕜 : Type*} [RCL
     (hf.const_min n).exists_finiteDimensional_martingale (𝕜 := 𝕜)
   exact ⟨S, hS, g, hg, fun j hj ω ↦ by simpa [min_eq_right hj] using hgf j ω⟩
 
+/-- If a Banach-valued martingale `Z` vanishes up to a date `r`, and `ξ` is a random variable known
+at time `r` whose pairing with every `Z t` by a continuous bilinear map is integrable, then these
+pairings form a martingale. The filtration need not be σ-finite. -/
+theorem Martingale.bilin_left_of_eq_zero
+    {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [CompleteSpace G] {Z : ι → Ω → E} (hZ : Martingale Z ℱ μ) (B : F →L[ℝ] E →L[ℝ] G)
+    {ξ : Ω → F} {r : ι} (hZ₀ : ∀ t ≤ r, Z t = 0) (hξ : StronglyMeasurable[ℱ r] ξ)
+    (hint : ∀ t, Integrable (fun ω ↦ B (ξ ω) (Z t ω)) μ) :
+    Martingale (fun t ω ↦ B (ξ ω) (Z t ω)) ℱ μ := by
+  have hzero {t : ι} (ht : t ≤ r) : (fun ω ↦ B (ξ ω) (Z t ω)) = 0 := by
+    ext ω
+    simp [hZ₀ t ht]
+  refine ⟨fun t ↦ ?_, fun {s t} hst ↦ ?_⟩
+  · rcases le_total r t with hrt | htr
+    · exact B.continuous₂.comp_stronglyMeasurable
+        ((hξ.mono (ℱ.mono hrt)).prodMk (hZ.stronglyMeasurable t))
+    · rw [hzero htr]
+      exact stronglyMeasurable_zero
+  rcases le_total r s with hrs | hsr
+  · exact hZ.condExp_bilin_left B hst (hξ.mono (ℱ.mono hrs)).aestronglyMeasurable (hint t)
+  rw [hzero hsr]
+  rcases le_total t r with htr | hrt
+  · rw [hzero htr, condExp_zero]
+  by_cases hs : SigmaFinite (μ.trim (ℱ.le s))
+  swap
+  · rw [condExp_of_not_sigmaFinite (ℱ.le s) hs]
+  -- Otherwise condition first on the information at `r`, where `Z` still vanishes.
+  have : SigmaFinite (μ.trim (ℱ.le r)) := sigmaFiniteTrim_mono (ℱ.le r) (ℱ.mono hsr)
+  refine (condExp_condExp_of_le (ℱ.mono hsr) (ℱ.le r)).symm.trans ?_
+  refine (condExp_congr_ae ((hZ.condExp_bilin_left B hrt hξ.aestronglyMeasurable (hint t)).trans
+    (.of_eq (hzero le_rfl)))).trans (.of_eq condExp_zero)
+
 /-- If a martingale `Y` vanishes up to a date `r`, and `a` is a random variable known at time `r`
 such that every product `a * Y t` is integrable, then `t ↦ a * Y t` is a martingale. -/
-theorem Martingale.mul_left_of_eq_zero [SigmaFiniteFiltration μ ℱ] {a : Ω → ℝ} {r : ι}
+theorem Martingale.mul_left_of_eq_zero {a : Ω → ℝ} {r : ι}
     (hY : Martingale Y ℱ μ) (hY₀ : ∀ t ≤ r, Y t = 0) (ha : StronglyMeasurable[ℱ r] a)
-    (hmul : ∀ t, Integrable (a * Y t) μ) : Martingale (fun t ↦ a * Y t) ℱ μ := by
-  -- Once `a` is known, it factors out of the conditional expectation.
-  have hlate : ∀ s t, r ≤ s → s ≤ t → μ[a * Y t | ℱ s] =ᵐ[μ] a * Y s := fun s t hrs hst ↦
-    (condExp_mul_of_stronglyMeasurable_left (ha.mono (ℱ.mono hrs)) (hmul t)
-      (hY.integrable t)).trans ((EventuallyEq.refl _ _).mul (hY.condExp_ae_eq hst))
-  refine ⟨fun t ↦ ?_, fun {s t} hst ↦ ?_⟩
-  · rcases le_or_gt r t with hrt | htr
-    · exact (ha.mono (ℱ.mono hrt)).mul (hY.stronglyMeasurable t)
-    · simp only [hY₀ t htr.le, mul_zero]
-      exact stronglyMeasurable_zero
-  rcases le_or_gt r s with hrs | hsr
-  · exact hlate s t hrs hst
-  rw [hY₀ s hsr.le, mul_zero]
-  rcases le_or_gt t r with htr | hrt
-  · rw [hY₀ t htr, mul_zero, condExp_zero]
-  -- Otherwise condition first on the information at `r`, where `Y` still vanishes.
-  calc μ[a * Y t | ℱ s]
-      =ᵐ[μ] μ[μ[a * Y t | ℱ r] | ℱ s] :=
-        (condExp_condExp_of_le (ℱ.mono hsr.le) (ℱ.le r)).symm
-    _ =ᵐ[μ] μ[a * Y r | ℱ s] := condExp_congr_ae (hlate r t le_rfl hrt.le)
-    _ = 0 := by rw [hY₀ r le_rfl, mul_zero, condExp_zero]
+    (hmul : ∀ t, Integrable (a * Y t) μ) : Martingale (fun t ↦ a * Y t) ℱ μ :=
+  hY.bilin_left_of_eq_zero (.mul ℝ ℝ) hY₀ ha hmul
+
+/-- **The integral of one step against a martingale.** For dates `σ ≤ ρ` and a random variable `ξ`
+known at time `σ`, the pairing of `ξ` with the increment of a martingale `X` over the part of
+`(σ, ρ]` before time `t` is a martingale in `t`, provided the pairing with the whole increment
+`X ρ - X σ` is integrable. -/
+theorem Martingale.bilin_min_sub_min {F G : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [CompleteSpace G] (hX : Martingale X ℱ μ) (B : F →L[ℝ] E →L[ℝ] G) {ξ : Ω → F} {σ ρ : ι}
+    (hσρ : σ ≤ ρ) (hξ : StronglyMeasurable[ℱ σ] ξ)
+    (hint : Integrable (fun ω ↦ B (ξ ω) (X ρ ω - X σ ω)) μ) :
+    Martingale (fun t ω ↦ B (ξ ω) (X (min ρ t) ω - X (min σ t) ω)) ℱ μ := by
+  have hZ := (hX.const_min ρ).sub (hX.const_min σ)
+  refine hZ.bilin_left_of_eq_zero B
+    (fun t ht ↦ by simp [min_eq_right ht, min_eq_right (ht.trans hσρ)]) hξ fun t ↦ ?_
+  rcases le_total t σ with htσ | hσt
+  · simp [min_eq_right htσ, min_eq_right (htσ.trans hσρ)]
+  rcases le_total ρ t with hρt | htρ
+  · simpa [min_eq_left hρt, min_eq_left hσt] using hint
+  -- Between `σ` and `ρ` the pairing is the conditional expectation of the final one.
+  · exact integrable_condExp.congr (hZ.condExp_bilin_left B htρ
+      (hξ.mono (ℱ.mono hσt)).aestronglyMeasurable (by simpa [min_eq_left hσρ] using hint))
 
 /-- Conditioning an increment restricted to an event known at its starting date truncates
 the increment to the conditioning date, with zero increment before its start. -/

@@ -21,7 +21,9 @@ domain, in particular an affine group of finite type over a field, admits such a
 regular comodule construction in `Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective`.
 
 The point maps are injective and natural in the coefficient algebra. Over a topological ring
-they are embeddings for the point topology, with closed image if the ring is T1.
+they are embeddings for the point topology, with closed image if the ring is T1. The matrices of the
+points are those at which the regular functions vanishing on the closed subgroup vanish
+(`ClosedImmersion.mem_range_onPoints_iff`).
 
 A closed immersion can be restricted along a further closed immersion
 (`ClosedImmersion.compSurjective`) and extended to a larger base ring
@@ -143,6 +145,25 @@ theorem generalLinearToPoint_onPoints (x : WithConv (H →ₐ[k] R)) :
 theorem onPoints_injective : Function.Injective (e.onPoints R) :=
   (pointsMulEquiv e.dim).injective.comp
     (BialgHom.mapDomain_injective_of_surjective e.coord e.surjective)
+
+variable {R} in
+/-- **The equations of a closed subgroup.** An invertible matrix is the matrix of a point of
+`Spec H` exactly when the regular functions on `GLₙ` that vanish on `Spec H` vanish at it. -/
+theorem mem_range_onPoints_iff {g : GL (Fin e.dim) R} :
+    g ∈ Set.range (e.onPoints R) ↔
+      ∀ a, e.coord a = 0 → (generalLinearToPoint (R := k) e.dim g).ofConv a = 0 := by
+  refine ⟨?_, fun hg ↦ ?_⟩
+  · rintro ⟨x, rfl⟩ a ha
+    rw [generalLinearToPoint_onPoints, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom, ha,
+      map_zero]
+  · let : Ring H := Algebra.semiringToRing k
+    obtain ⟨y, hy⟩ := (Set.ext_iff.1 (AlgHom.range_comp_right_of_surjective (R := R)
+      (e.coord : coordinateHopfAlgebra k e.dim →ₐ[k] H) e.surjective) _).2 fun a ha ↦
+        hg a (by simpa only [RingHom.mem_ker, AlgHom.coe_toRingHom, BialgHom.coe_toAlgHom] using ha)
+    refine ⟨toConv y, (pointsMulEquiv (R := k) e.dim).symm.injective ?_⟩
+    rw [pointsMulEquiv_symm_apply, pointsMulEquiv_symm_apply, generalLinearToPoint_onPoints,
+      ofConv_toConv]
+    exact congrArg toConv hy
 
 /-- Each matrix entry is the evaluation of the corresponding pulled-back coordinate. -/
 @[simp]

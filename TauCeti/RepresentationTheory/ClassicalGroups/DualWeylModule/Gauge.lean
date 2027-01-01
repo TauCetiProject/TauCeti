@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.Pi
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Ultrametric
+import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.UnitBallDilation
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
 
@@ -46,6 +47,9 @@ so that the bounds for delta forms in nonarchimedean point-dependent seminorms a
 * `TauCeti.DualWeylModule.isNonarchimedean_weylGauge`: `γ_g(ξ + ξ') ≤ max (γ_g ξ) (γ_g ξ')`.
 * `TauCeti.DualWeylModule.weylGauge_le_one_iff_of_integral`: at an integral point `k`,
   `γ_k(ξ) ≤ 1` exactly when every coordinate of `ι(ξ)` has absolute value at most `1`.
+* `TauCeti.DualWeylModule.weylGauge_sum_smul_le_one`: a linear combination `∑ t, a t • V t` of
+  vectors of gauge at most `1` at `g` with coefficients `‖ι (a t)‖ ≤ 1` has gauge at most `1`
+  at `g`.
 * `TauCeti.DualWeylModule.norm_dotProduct_prodGramMatrix_mulVec_le_one`: if `π₁(g⁻¹)` is the
   transpose of `π₂(g)`, then the Gram pairing of a vector of gauge at most `1` for `(ι₁, π₁)` and
   one of gauge at most `1` for `(ι₂, π₂)` has absolute value at most `1`.
@@ -182,6 +186,21 @@ theorem weylGauge_le_one_iff_of_integral [IsUltrametricDist R] {k : G}
     weylGauge ι μ e π k ξ ≤ 1 ↔ ∀ T, ‖ι (ξ T)‖ ≤ 1 := by
   simp only [weylGauge_apply_of_integral u hk, pi_norm_le_iff_of_nonneg zero_le_one,
     Function.comp_apply]
+
+/-- **Nonarchimedean sum bound.** A linear combination `∑ t ∈ s, a t • V t` of vectors each of
+gauge at most `1` at `g`, with coefficients `a t` of norm `‖ι (a t)‖ ≤ 1`, has gauge at most `1`
+at `g`, since the gauge is ultrametric and homogeneous. -/
+theorem weylGauge_sum_smul_le_one [IsUltrametricDist R] (g : G) {β : Type*} (s : Finset β)
+    {a : β → S} {V : β → (∀ τ, BoundedSSYT (N τ) (μ τ)) → S} (ha : ∀ t ∈ s, ‖ι (a t)‖ ≤ 1)
+    (hV : ∀ t ∈ s, weylGauge ι μ e π g (V t) ≤ 1) :
+    weylGauge ι μ e π g (∑ t ∈ s, a t • V t) ≤ 1 := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  · have hna : IsNonarchimedean (weylGauge ι μ e π g) := isNonarchimedean_weylGauge g
+    obtain ⟨t, hts, ht⟩ := hna.finset_image_add_of_nonempty (fun t ↦ a t • V t) hs
+    refine ht.trans ?_
+    rw [weylGauge_smul]
+    exact (mul_le_of_le_one_left (apply_nonneg _ _) (ha t hts)).trans (hV t hts)
 
 end Gauge
 
