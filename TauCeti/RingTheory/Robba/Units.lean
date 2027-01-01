@@ -113,14 +113,15 @@ theorem eq_zero_of_rescale_mul_sub_mul_rescale_eq (hI : (I ∩ Set.Ioi 0).Nontri
     mem_laurentOnCoeff.2 fun ρ' hρ' _ ↦ by
       rw [Set.mem_singleton_iff.1 hρ']
       exact hconv ha (Set.Ioo_subset_Icc_self hρ)
-  let ι := inclusion hle
+  let ι := IsConvolutionRing.inclusion hle
   let R := rescale (J := {ρ}) u (norm_mul_mem_of_norm_eq_one hu)
   have hι (x : LaurentOn K I) : ι (rescale u (norm_mul_mem_of_norm_eq_one hu) x) = R (ι x) :=
     inclusion_rescale u _ hle hle _ x
   have h' : R (ι f) * ι g - ι f * R (ι g) = c • (ι f * R (ι f)) := by
     simpa only [map_sub, map_mul, map_smul, hι] using congrArg ι h
   have hF : IsUnit (ι f) :=
-    isUnit_of_forall_ne_norm_mul_zpow_lt (j := j) (by simpa only [ι, coe_inclusion] using hj)
+    isUnit_of_forall_ne_norm_mul_zpow_lt (j := j)
+      (by simpa only [ι, IsConvolutionRing.coe_inclusion] using hj)
   obtain ⟨Fi, hFi⟩ := hF.exists_right_inv
   have hFi' : R (ι f) * R Fi = 1 := by rw [← map_mul, hFi, map_one]
   -- `Q = g / f` satisfies `Q - R Q = c`

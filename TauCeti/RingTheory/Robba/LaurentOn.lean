@@ -31,9 +31,7 @@ derivative.
 
 * `TauCeti.laurentOnCoeff`, `TauCeti.LaurentOn`: the module of coefficient families converging at
   the positive radii of `I`, and the ring of the corresponding series.
-* `TauCeti.LaurentOn.inclusion`: the inclusion of the series converging on `I` into those
-  converging on `J` when the coefficient module of `I` is contained in that of `J`.
-* `TauCeti.LaurentOn.restrict`: restriction to a smaller set of radii, a special case.
+* `TauCeti.LaurentOn.restrict`: restriction to a smaller set of radii.
 * `TauCeti.LaurentOn.map`: extension of coefficients along an isometric ring homomorphism.
 * `TauCeti.LaurentOn.rescale`: the substitution `t ↦ c t`, which is injective
   (`TauCeti.LaurentOn.rescale_injective`).
@@ -237,28 +235,8 @@ variable {R S : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R
 
 /-! ### Restriction -/
 
-/-- **The inclusion of the series converging on `I` into those converging on `J`**, when every
-coefficient family converging on `I` converges on `J`, for example on a circle between two radii of
-`I`; it does not change the coefficients. -/
-noncomputable def inclusion (h : laurentOnCoeff R I ≤ laurentOnCoeff R J) :
-    LaurentOn R I →ₐ[R] LaurentOn R J where
-  toFun := Submodule.inclusion h
-  map_one' := Subtype.ext <| coe_one.trans coe_one.symm
-  map_mul' f g := Subtype.ext <| (coe_mul f g).trans (coe_mul _ _).symm
-  map_zero' := map_zero _
-  map_add' := map_add _
-  commutes' c := Subtype.ext <| by simp
-
-@[simp]
-theorem coe_inclusion (h : laurentOnCoeff R I ≤ laurentOnCoeff R J) (f : LaurentOn R I) :
-    (inclusion h f : ℤ → R) = f :=
-  (rfl)
-
-theorem inclusion_injective (h : laurentOnCoeff R I ≤ laurentOnCoeff R J) :
-    Function.Injective (inclusion h) :=
-  Submodule.inclusion_injective h
-
-/-- Restriction to a smaller set of radii; it does not change the coefficients. -/
+/-- Restriction to a smaller set of radii, the inclusion of convolution rings
+`TauCeti.IsConvolutionRing.inclusion`; it does not change the coefficients. -/
 noncomputable def restrict (h : J ⊆ I) : LaurentOn R I →ₐ[R] LaurentOn R J :=
   inclusion (laurentOnCoeff_anti h)
 

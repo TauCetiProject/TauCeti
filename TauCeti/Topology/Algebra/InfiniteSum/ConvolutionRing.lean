@@ -38,6 +38,8 @@ families with coefficients in the closed unit ball of an ultrametric normed ring
 * `TauCeti.IsConvolutionRing.instRing`, `TauCeti.IsConvolutionRing.instCommRing`,
   `TauCeti.IsConvolutionRing.instAlgebra`: the ring and algebra structures.
 * `TauCeti.IsConvolutionRing.monomial`: the Laurent monomial `c tⁿ`.
+* `TauCeti.IsConvolutionRing.inclusion`: the inclusion of one convolution ring into a larger one,
+  as a homomorphism of `R`-algebras.
 * `TauCeti.IsConvolutionRing.integral`: the subring of families with coefficients in the closed
   unit ball.
 
@@ -248,6 +250,26 @@ theorem algebraMap_mul_monomial (a : R) (n : ℤ) (b : R) :
 theorem monomial_mul_algebraMap (n : ℤ) (a b : R) :
     monomial n a * algebraMap R S b = monomial n (a * b) := by
   rw [← monomial_zero_left, monomial_mul_monomial, add_zero]
+
+variable {T : Submodule R (ℤ → R)} [IsConvolutionRing T]
+
+/-- **The inclusion of convolution rings** `S ≤ T`: the product and the structure map of `S` are
+those of `T`, so the inclusion of submodules is a homomorphism of `R`-algebras. It does not change
+the coefficients. -/
+@[expose] noncomputable def inclusion (h : S ≤ T) : S →ₐ[R] T where
+  toFun := Submodule.inclusion h
+  map_one' := Subtype.ext <| coe_one.trans coe_one.symm
+  map_mul' f g := Subtype.ext <| (coe_mul f g).trans (coe_mul _ _).symm
+  map_zero' := map_zero _
+  map_add' := map_add _
+  commutes' c := Subtype.ext <| by simp
+
+@[simp]
+theorem coe_inclusion (h : S ≤ T) (f : S) : (inclusion h f : ℤ → R) = f :=
+  (rfl)
+
+theorem inclusion_injective (h : S ≤ T) : Function.Injective (inclusion h) :=
+  Submodule.inclusion_injective h
 
 end CommRing
 
