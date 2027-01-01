@@ -22,13 +22,15 @@ The action is the original action on the sections over the image object.
   trivial, by the identity on sections (`restrictTrivialIso_hom_hom_app`).
 * `CategoryTheory.Sheaf.Torsor.restrictMap_translationHom`: the restriction of a translation is the
   translation by the restricted section.
+* `CategoryTheory.Sheaf.Torsor.restrictMap_restrictMap`: restricting a morphism along `v` and then
+  along `u` is restricting it along `u ⋙ v`.
 -/
 
 public noncomputable section
 
 open CategoryTheory Opposite
 
-universe w v₁ v₂ u₁ u₂
+universe w v₁ v₂ v₃ u₁ u₂ u₃
 
 namespace CategoryTheory.Sheaf
 
@@ -110,6 +112,24 @@ torsors is the morphism itself. It is not a `simp` lemma: `simp` rewrites its le
 lemma restrictMap_hom_hom_app {Q R : Torsor G} (f : Q ⟶ R) (U : Cᵒᵖ)
     (q : Q.sheaf.obj.obj (u.op.obj U)) :
     (restrictMap J u f).hom.hom.app U q = f.hom.hom.app (u.op.obj U) q :=
+  (rfl)
+
+/-- Restricting a morphism of torsors along `v` and then along `u` is restricting it along `u ⋙ v`.
+The source and target agree because `(Q.restrict K v).restrict J u` is `Q.restrict J (u ⋙ v)` by
+definition. -/
+lemma restrictMap_restrictMap {E : Type u₃} [Category.{v₃} E] (K : GrothendieckTopology D)
+    {L : GrothendieckTopology E} (v : D ⥤ E) [u.IsContinuous J K] [v.IsContinuous K L]
+    [Functor.PreservesLocallyNonempty.{w} u J K] [Functor.PreservesLocallyNonempty.{w} v K L]
+    {G : Sheaf L GrpCat.{w}} {Q R : Torsor G} (f : Q ⟶ R) :
+    letI := Functor.isContinuous_comp u v J K L
+    letI := Functor.PreservesLocallyNonempty.comp.{w} u v J K L
+    restrictMap J u (restrictMap K v f) = restrictMap J (u ⋙ v) f :=
+  (rfl)
+
+/-- Restricting a morphism of torsors along the identity functor does not change it. The source and
+target agree because `Q.restrict J (𝟭 C)` is `Q` by definition. -/
+lemma restrictMap_id_functor {G : Sheaf J GrpCat.{w}} {Q R : Torsor G} (f : Q ⟶ R) :
+    restrictMap J (𝟭 C) f = f :=
   (rfl)
 
 variable (G) in

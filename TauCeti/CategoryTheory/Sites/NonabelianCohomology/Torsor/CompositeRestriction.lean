@@ -8,18 +8,20 @@ module
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Equivalence
 
 /-!
-# Restriction of torsors along a composite
+# Restriction of torsors along isomorphic functors and composites
 
-Let `u : C ⥤ D` and `v : D ⥤ E` be functors of sites along which torsors restrict, and let `t` be
-a functor isomorphic to `u ⋙ v`. For a sheaf of groups `G` on `E`, the sheaves of groups
-`u_* (v_* G)` and `t_* G` are isomorphic. This file shows that, after this change of group,
-restricting a `G`-torsor along `v` and then along `u` is restricting it along `t`.
+Let `u` and `u'` be isomorphic continuous functors of sites along which torsors restrict, and let
+`G` be a sheaf of groups on the target. The sheaves of groups `u_* G` and `u'_* G` are isomorphic.
+This file shows that, after this change of group, restricting a `G`-torsor along `u` is restricting
+it along `u'`. Since restricting along `v` and then along `u` is restricting along `u ⋙ v`, this
+also compares the restriction along a composite, and along the identity, with the restriction along
+any functor isomorphic to it.
 
 ## Main declarations
 
-* `CategoryTheory.Sheaf.Torsor.restrictCompIso`: the comparison for one torsor.
-* `CategoryTheory.Sheaf.Torsor.restrictFunctorCompIso`: the comparison as an isomorphism of
-  functors.
+* `CategoryTheory.Sheaf.Torsor.restrictFunctorIso`: restriction along isomorphic functors.
+* `CategoryTheory.Sheaf.Torsor.restrictFunctorCompIso`: restriction along `v` and then along `u` is
+  restriction along a functor isomorphic to `u ⋙ v`.
 * `CategoryTheory.Sheaf.Torsor.restrictFunctorIdIso`: restriction along a functor isomorphic to the
   identity is isomorphic to the identity, after the corresponding change of group.
 -/
@@ -34,130 +36,157 @@ namespace CategoryTheory.Sheaf.Torsor
 
 variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
   {E : Type u₃} [Category.{v₃} E] (J : GrothendieckTopology C) (K : GrothendieckTopology D)
-  {L : GrothendieckTopology E} {u : C ⥤ D} {v : D ⥤ E} {t : C ⥤ E} (e : u ⋙ v ≅ t)
-  [u.IsContinuous J K] [v.IsContinuous K L] [t.IsContinuous J L]
-  [Functor.PreservesLocallyNonempty.{w} u J K] [Functor.PreservesLocallyNonempty.{w} v K L]
-  [Functor.PreservesLocallyNonempty.{w} t J L] {G : Sheaf L GrpCat.{w}}
+  {L : GrothendieckTopology E}
 
-/-- Restricting a `G`-torsor `Q` along `v` and then along `u` is restricting it along a functor `t`
-isomorphic to `u ⋙ v`, once the groups `u_* (v_* G)` and `t_* G` are identified. -/
-def restrictCompIso (Q : Torsor G) :
-    ofIso ((Functor.sheafPushforwardContinuousComp' e GrpCat.{w} J K L).app G)
-      ((Q.restrict K v).restrict J u) ≅ Q.restrict J t :=
-  isoMk ((Functor.sheafPushforwardContinuousComp' e (Type w) J K L).app Q.sheaf) fun U g p ↦ by
-    refine (Q.map_smul (e.inv.app U.unop).op _ p).trans (congrArg (· • _) ?_)
-    -- The group acts through the restriction along `e.hom`, which that along `e.inv` cancels.
-    exact congrArg (fun φ : (t.sheafPushforwardContinuous GrpCat.{w} J L).obj G ⟶ _ ↦
-      φ.hom.app U g)
-        ((Functor.sheafPushforwardContinuousComp' e GrpCat.{w} J K L).app G).inv_hom_id
+section Iso
 
-/-- Over `U`, the isomorphism `restrictCompIso J K e Q` restricts sections of `Q` along
-`e.inv.app U : t(U) ⟶ v(u(U))`. -/
+variable {K} {u u' : C ⥤ D} [u.IsContinuous J K] [Functor.PreservesLocallyNonempty.{w} u J K]
+  (e : u ≅ u') {G : Sheaf K GrpCat.{w}}
+  (α : letI := Functor.isContinuous_of_iso e J K
+    (u.sheafPushforwardContinuous GrpCat.{w} J K).obj G ≅
+      (u'.sheafPushforwardContinuous GrpCat.{w} J K).obj G)
+  (hα : letI := Functor.isContinuous_of_iso e J K
+    α = (Functor.sheafPushforwardContinuousIso e GrpCat.{w} J K).app G)
+
+/-- **Restriction of torsors along isomorphic functors.** For an isomorphism `e : u ≅ u'`,
+restricting `G`-torsors along `u` is restricting them along `u'`, once the groups `u_* G` and
+`u'_* G` are identified by the isomorphism `α` which `e` induces. The isomorphism `α` is an argument
+so that it can be given in the form in which the pushforwards at hand are compared. -/
+def restrictFunctorIso :
+    letI := Functor.isContinuous_of_iso e J K
+    letI := Functor.PreservesLocallyNonempty.of_natTrans.{w} (J := J) (K := K) e.inv
+    restrictFunctor J u G ⋙ ofIsoFunctor α ≅ restrictFunctor J u' G :=
+  letI := Functor.isContinuous_of_iso e J K
+  letI := Functor.PreservesLocallyNonempty.of_natTrans.{w} (J := J) (K := K) e.inv
+  NatIso.ofComponents
+    (fun Q ↦ isoMk ((Functor.sheafPushforwardContinuousIso e (Type w) J K).app Q.sheaf)
+      fun U g p ↦ by
+        subst hα
+        refine (Q.map_smul (e.inv.app U.unop).op _ p).trans (congrArg (· • _) ?_)
+        -- The group acts through the restriction along `e.hom`, which that along `e.inv` cancels.
+        exact congrArg
+          (fun φ : (u'.sheafPushforwardContinuous GrpCat.{w} J K).obj G ⟶ _ ↦ φ.hom.app U g)
+          ((Functor.sheafPushforwardContinuousIso e GrpCat.{w} J K).app G).inv_hom_id)
+    fun f ↦ isoMk_hom_naturality _ _ _ _ (by
+      simp only [Functor.comp_map, ofIsoFunctor_map_hom]
+      simp only [restrictFunctor_map, restrictMap_hom]
+      exact (Functor.sheafPushforwardContinuousIso e (Type w) J K).hom.naturality f.hom)
+
+/-- Over `U`, the isomorphism `restrictFunctorIso J e α hα` restricts sections of `Q` along
+`e.inv.app U : u'(U) ⟶ u(U)`. -/
 @[simp]
-lemma restrictCompIso_hom_hom_hom_app (Q : Torsor G) (U : Cᵒᵖ) :
-    (restrictCompIso J K e Q).hom.hom.hom.app U = Q.sheaf.obj.map (e.inv.app U.unop).op := by
-  have h : (restrictCompIso J K e Q).hom.hom =
-      (Functor.sheafPushforwardContinuousComp' e (Type w) J K L).hom.app Q.sheaf :=
+lemma restrictFunctorIso_hom_app_hom_hom_app (Q : Torsor G) (U : Cᵒᵖ) :
+    ((restrictFunctorIso J e α hα).hom.app Q).hom.hom.app U =
+      Q.sheaf.obj.map (e.inv.app U.unop).op := by
+  let := Functor.isContinuous_of_iso e J K
+  have h : ((restrictFunctorIso J e α hα).hom.app Q).hom =
+      (Functor.sheafPushforwardContinuousIso e (Type w) J K).hom.app Q.sheaf :=
     isoMk_hom_hom _ _
-  exact (congrArg (fun φ ↦ φ.hom.app U) h).trans
-    (Functor.sheafPushforwardContinuousComp'_hom_app_hom_app e (Type w) J K L Q.sheaf U)
+  exact congrArg (fun φ ↦ φ.hom.app U) h
 
-/-- Over `U`, the inverse of `restrictCompIso J K e Q` restricts sections of `Q` along
-`e.hom.app U : v(u(U)) ⟶ t(U)`. -/
+/-- Over `U`, the inverse of `restrictFunctorIso J e α hα` restricts sections of `Q` along
+`e.hom.app U : u(U) ⟶ u'(U)`. -/
 @[simp]
-lemma restrictCompIso_inv_hom_hom_app (Q : Torsor G) (U : Cᵒᵖ) :
-    (restrictCompIso J K e Q).inv.hom.hom.app U = Q.sheaf.obj.map (e.hom.app U.unop).op := by
-  have h : (restrictCompIso J K e Q).inv.hom =
-      (Functor.sheafPushforwardContinuousComp' e (Type w) J K L).inv.app Q.sheaf :=
+lemma restrictFunctorIso_inv_app_hom_hom_app (Q : Torsor G) (U : Cᵒᵖ) :
+    ((restrictFunctorIso J e α hα).inv.app Q).hom.hom.app U =
+      Q.sheaf.obj.map (e.hom.app U.unop).op := by
+  let := Functor.isContinuous_of_iso e J K
+  have h : ((restrictFunctorIso J e α hα).inv.app Q).hom =
+      (Functor.sheafPushforwardContinuousIso e (Type w) J K).inv.app Q.sheaf :=
     isoMk_inv_hom _ _
-  exact (congrArg (fun φ ↦ φ.hom.app U) h).trans
-    (Functor.sheafPushforwardContinuousComp'_inv_app_hom_app e (Type w) J K L Q.sheaf U)
+  exact congrArg (fun φ ↦ φ.hom.app U) h
 
-variable (G) in
+end Iso
+
+section Comp
+
+variable {u : C ⥤ D} {v : D ⥤ E} {t : C ⥤ E} (e : u ⋙ v ≅ t)
+  [u.IsContinuous J K] [v.IsContinuous K L]
+  [Functor.PreservesLocallyNonempty.{w} u J K] [Functor.PreservesLocallyNonempty.{w} v K L]
+  (G : Sheaf L GrpCat.{w})
+
 /-- **Restriction of torsors along a composite.** Restricting torsors along `v` and then along `u`
 is, up to the identification of the groups `u_* (v_* G)` and `t_* G`, restricting them along a
 functor `t` isomorphic to `u ⋙ v`. -/
 def restrictFunctorCompIso :
+    letI := Functor.isContinuous_comp' e J K L
+    letI := Functor.PreservesLocallyNonempty.comp.{w} u v J K L
+    letI := Functor.PreservesLocallyNonempty.of_natTrans.{w} (J := J) (K := L) e.inv
     restrictFunctor K v G ⋙ restrictFunctor J u _ ⋙
         ofIsoFunctor ((Functor.sheafPushforwardContinuousComp' e GrpCat.{w} J K L).app G) ≅
       restrictFunctor J t G :=
-  NatIso.ofComponents (restrictCompIso J K e) fun f ↦ isoMk_hom_naturality _ _ _ _ (by
-    -- All functors involved restrict the underlying morphisms of sheaves.
-    have h : (restrictMap J u (restrictMap K v f)).hom =
-        (v.sheafPushforwardContinuous (Type w) K L ⋙
-          u.sheafPushforwardContinuous (Type w) J K).map f.hom :=
-      (restrictMap_hom J u _).trans (congrArg _ (restrictMap_hom K v f))
-    rw [Functor.comp_map, Functor.comp_map, ofIsoFunctor_map_hom, restrictFunctor_map,
-      restrictFunctor_map, restrictFunctor_map, restrictMap_hom]
-    exact (congrArg (· ≫ _) h).trans
-      ((Functor.sheafPushforwardContinuousComp' e (Type w) J K L).hom.naturality f.hom))
+  letI := Functor.isContinuous_comp u v J K L
+  letI := Functor.isContinuous_comp' e J K L
+  letI := Functor.PreservesLocallyNonempty.comp.{w} u v J K L
+  -- `(Q.restrict K v).restrict J u` is `Q.restrict J (u ⋙ v)` by definition, just as the groups
+  -- `u_* (v_* G)` and `(u ⋙ v)_* G` are equal in `Functor.sheafPushforwardContinuousComp`.
+  let i := restrictFunctorIso J e
+    ((Functor.sheafPushforwardContinuousComp' e GrpCat.{w} J K L).app G) (by ext; simp)
+  NatIso.ofComponents (fun Q ↦ i.app Q) fun f ↦
+    (congrArg (fun φ ↦ (ofIsoFunctor _).map φ ≫ _) (restrictMap_restrictMap J u K v f)).trans
+      (i.hom.naturality f)
 
+/-- Over `U`, the isomorphism `restrictFunctorCompIso J K e G` restricts sections of `Q` along
+`e.inv.app U : t(U) ⟶ v(u(U))`. -/
 @[simp]
-lemma restrictFunctorCompIso_hom_app (Q : Torsor G) :
-    (restrictFunctorCompIso J K e G).hom.app Q = (restrictCompIso J K e Q).hom :=
-  (rfl)
+lemma restrictFunctorCompIso_hom_app_hom_hom_app (Q : Torsor G) (U : Cᵒᵖ) :
+    ((restrictFunctorCompIso J K e G).hom.app Q).hom.hom.app U =
+      Q.sheaf.obj.map (e.inv.app U.unop).op :=
+  letI := Functor.isContinuous_comp u v J K L
+  letI := Functor.PreservesLocallyNonempty.comp.{w} u v J K L
+  restrictFunctorIso_hom_app_hom_hom_app J e _ (by ext; simp) Q U
 
+/-- Over `U`, the inverse of `restrictFunctorCompIso J K e G` restricts sections of `Q` along
+`e.hom.app U : v(u(U)) ⟶ t(U)`. -/
 @[simp]
-lemma restrictFunctorCompIso_inv_app (Q : Torsor G) :
-    (restrictFunctorCompIso J K e G).inv.app Q = (restrictCompIso J K e Q).inv :=
-  (rfl)
+lemma restrictFunctorCompIso_inv_app_hom_hom_app (Q : Torsor G) (U : Cᵒᵖ) :
+    ((restrictFunctorCompIso J K e G).inv.app Q).hom.hom.app U =
+      Q.sheaf.obj.map (e.hom.app U.unop).op :=
+  letI := Functor.isContinuous_comp u v J K L
+  letI := Functor.PreservesLocallyNonempty.comp.{w} u v J K L
+  restrictFunctorIso_inv_app_hom_hom_app J e _ (by ext; simp) Q U
+
+end Comp
 
 section Id
 
-variable {s : C ⥤ C} (i : s ≅ 𝟭 C) [s.IsContinuous J J]
-  [Functor.PreservesLocallyNonempty.{w} s J J] {H : Sheaf J GrpCat.{w}}
+variable {s : C ⥤ C} (i : s ≅ 𝟭 C) (H : Sheaf J GrpCat.{w})
 
-/-- Restricting an `H`-torsor `Q` along a functor `s` isomorphic to the identity does not change it,
-once the groups `s_* H` and `H` are identified. -/
-def restrictIdIso (Q : Torsor H) :
-    ofIso ((Functor.sheafPushforwardContinuousId' i GrpCat.{w} J).app H) (Q.restrict J s) ≅ Q :=
-  isoMk ((Functor.sheafPushforwardContinuousId' i (Type w) J).app Q.sheaf) fun U g p ↦ by
-    refine (Q.map_smul (i.inv.app U.unop).op _ p).trans (congrArg (· • _) ?_)
-    -- The group acts through the restriction along `i.hom`, which that along `i.inv` cancels.
-    exact congrArg (fun φ : H ⟶ H ↦ φ.hom.app U g)
-      ((Functor.sheafPushforwardContinuousId' i GrpCat.{w} J).app H).inv_hom_id
-
-/-- Over `U`, the isomorphism `restrictIdIso J i Q` restricts sections of `Q` along
-`i.inv.app U : U ⟶ s(U)`. -/
-@[simp]
-lemma restrictIdIso_hom_hom_hom_app (Q : Torsor H) (U : Cᵒᵖ) :
-    (restrictIdIso J i Q).hom.hom.hom.app U = Q.sheaf.obj.map (i.inv.app U.unop).op := by
-  have h : (restrictIdIso J i Q).hom.hom =
-      (Functor.sheafPushforwardContinuousId' i (Type w) J).hom.app Q.sheaf :=
-    isoMk_hom_hom _ _
-  exact (congrArg (fun φ ↦ φ.hom.app U) h).trans
-    (Functor.sheafPushforwardContinuousId'_hom_app_hom_app i (Type w) J Q.sheaf U)
-
-/-- Over `U`, the inverse of `restrictIdIso J i Q` restricts sections of `Q` along
-`i.hom.app U : s(U) ⟶ U`. -/
-@[simp]
-lemma restrictIdIso_inv_hom_hom_app (Q : Torsor H) (U : Cᵒᵖ) :
-    (restrictIdIso J i Q).inv.hom.hom.app U = Q.sheaf.obj.map (i.hom.app U.unop).op := by
-  have h : (restrictIdIso J i Q).inv.hom =
-      (Functor.sheafPushforwardContinuousId' i (Type w) J).inv.app Q.sheaf :=
-    isoMk_inv_hom _ _
-  exact (congrArg (fun φ ↦ φ.hom.app U) h).trans
-    (Functor.sheafPushforwardContinuousId'_inv_app_hom_app i (Type w) J Q.sheaf U)
-
-variable (H) in
 /-- Restriction of torsors along a functor isomorphic to the identity is isomorphic to the identity,
 up to the corresponding identification of the groups. -/
 def restrictFunctorIdIso :
+    letI := Functor.isContinuous_of_iso i.symm J J
+    letI := Functor.PreservesLocallyNonempty.of_natTrans.{w} (J := J) (K := J) i.hom
     restrictFunctor J s H ⋙
         ofIsoFunctor ((Functor.sheafPushforwardContinuousId' i GrpCat.{w} J).app H) ≅ 𝟭 _ :=
-  NatIso.ofComponents (restrictIdIso J i) fun f ↦ isoMk_hom_naturality _ _ _ _ (by
-    rw [Functor.comp_map, ofIsoFunctor_map_hom, restrictFunctor_map, restrictMap_hom]
-    exact (Functor.sheafPushforwardContinuousId' i (Type w) J).hom.naturality f.hom)
+  letI := Functor.isContinuous_of_iso i.symm J J
+  letI := Functor.PreservesLocallyNonempty.of_natTrans.{w} (J := J) (K := J) i.hom
+  -- `Q.restrict J (𝟭 C)` is `Q` by definition, just as the groups `(𝟭 C)_* H` and `H` are equal in
+  -- `Functor.sheafPushforwardContinuousId`.
+  let j := restrictFunctorIso J i
+    ((Functor.sheafPushforwardContinuousId' i GrpCat.{w} J).app H) (by ext; simp)
+  NatIso.ofComponents (fun Q ↦ j.app Q) fun f ↦
+    (j.hom.naturality f).trans (congrArg (_ ≫ ·) (restrictMap_id_functor J f))
 
+/-- Over `U`, the isomorphism `restrictFunctorIdIso J i H` restricts sections of `Q` along
+`i.inv.app U : U ⟶ s(U)`. -/
 @[simp]
-lemma restrictFunctorIdIso_hom_app (Q : Torsor H) :
-    (restrictFunctorIdIso J i H).hom.app Q = (restrictIdIso J i Q).hom :=
-  (rfl)
+lemma restrictFunctorIdIso_hom_app_hom_hom_app (Q : Torsor H) (U : Cᵒᵖ) :
+    ((restrictFunctorIdIso J i H).hom.app Q).hom.hom.app U =
+      Q.sheaf.obj.map (i.inv.app U.unop).op :=
+  letI := Functor.isContinuous_of_iso i.symm J J
+  letI := Functor.PreservesLocallyNonempty.of_natTrans.{w} (J := J) (K := J) i.hom
+  restrictFunctorIso_hom_app_hom_hom_app J i _ (by ext; simp) Q U
 
+/-- Over `U`, the inverse of `restrictFunctorIdIso J i H` restricts sections of `Q` along
+`i.hom.app U : s(U) ⟶ U`. -/
 @[simp]
-lemma restrictFunctorIdIso_inv_app (Q : Torsor H) :
-    (restrictFunctorIdIso J i H).inv.app Q = (restrictIdIso J i Q).inv :=
-  (rfl)
+lemma restrictFunctorIdIso_inv_app_hom_hom_app (Q : Torsor H) (U : Cᵒᵖ) :
+    ((restrictFunctorIdIso J i H).inv.app Q).hom.hom.app U =
+      Q.sheaf.obj.map (i.hom.app U.unop).op :=
+  letI := Functor.isContinuous_of_iso i.symm J J
+  letI := Functor.PreservesLocallyNonempty.of_natTrans.{w} (J := J) (K := J) i.hom
+  restrictFunctorIso_inv_app_hom_hom_app J i _ (by ext; simp) Q U
 
 end Id
 

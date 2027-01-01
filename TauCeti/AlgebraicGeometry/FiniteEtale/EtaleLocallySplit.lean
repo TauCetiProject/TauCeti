@@ -126,14 +126,26 @@ theorem exists_sections_etaleLocally {Z T : Scheme.{u}} (p : Z ⟶ T) [IsFinite 
           Nonempty (IsColimit (Cofan.mk (pullback p g) σ)) := by
   let X := TauCeti.FiniteEtaleScheme.ofHom p
   obtain ⟨A, g, hg, a, ha, M, hM, ⟨e⟩⟩ := X.exists_pullback_iso_trivialCover t
-  refine ⟨A, g, hg, ⟨a, ha⟩, M, hM,
-    fun m ↦ (TauCeti.FiniteEtaleScheme.trivialCover.ι (Spec A) M m ≫ e.inv).hom.left,
-    fun m ↦ Over.w (TauCeti.FiniteEtaleScheme.trivialCover.ι (Spec A) M m ≫ e.inv).hom, ?_⟩
-  have hc : IsColimit (Cofan.mk ((TauCeti.FiniteEtaleScheme.pullback g).obj X) fun m ↦
-      TauCeti.FiniteEtaleScheme.trivialCover.ι (Spec A) M m ≫ e.inv) :=
+  let F := (TauCeti.finiteEtaleSchemeProperty (Spec A)).ι ⋙ Over.forget _
+  let i (m : M) := TauCeti.FiniteEtaleScheme.trivialCover.ι (Spec A) M m ≫ e.inv
+  -- The objects over `Spec A` underlying the bundled base change of `p` and the bundled identity.
+  let c : (Over.pullback g).obj (Over.mk p) ≅ ((TauCeti.FiniteEtaleScheme.pullback g).obj X).obj :=
+    eqToIso (by
+      rw [TauCeti.FiniteEtaleScheme.pullback_obj_obj, TauCeti.FiniteEtaleScheme.ofHom_obj])
+  let c₀ : Over.mk (𝟙 (Spec A)) ≅ (TauCeti.FiniteEtaleScheme.ofHom (𝟙 (Spec A))).obj :=
+    eqToIso (TauCeti.FiniteEtaleScheme.ofHom_obj _).symm
+  let σ (m : M) : Over.mk (𝟙 (Spec A)) ⟶ (Over.pullback g).obj (Over.mk p) :=
+    c₀.hom ≫ (i m).hom ≫ c.inv
+  refine ⟨A, g, hg, ⟨a, ha⟩, M, hM, fun m ↦ (σ m).left, fun m ↦ Over.w (σ m), ?_⟩
+  have hc : IsColimit (Cofan.mk ((TauCeti.FiniteEtaleScheme.pullback g).obj X) i) :=
     (TauCeti.FiniteEtaleScheme.trivialCover.isColimit (Spec A) M).ofIsoColimit
       (Cofan.ext e.symm fun _ ↦ rfl)
-  exact ⟨isColimitCofanMkObjOfIsColimit
-    ((TauCeti.finiteEtaleSchemeProperty (Spec A)).ι ⋙ Over.forget _) _ _ hc⟩
+  let α : (Discrete.functor fun _ : M ↦ (TauCeti.FiniteEtaleScheme.ofHom (𝟙 (Spec A))).obj.left) ≅
+      Discrete.functor fun _ : M ↦ Spec A :=
+    Discrete.natIso fun _ ↦ (Over.forget _).mapIso c₀.symm
+  exact ⟨IsColimit.equivOfNatIsoOfIso α (Cofan.mk _ fun m ↦ (i m).hom.left)
+    (Cofan.mk ((Over.pullback g).obj (Over.mk p)).left fun m ↦ (σ m).left)
+    (Cocone.ext ((Over.forget _).mapIso c.symm) fun m ↦ by simp [σ, α])
+    (isColimitCofanMkObjOfIsColimit F _ _ hc)⟩
 
 end AlgebraicGeometry.Scheme.Hom

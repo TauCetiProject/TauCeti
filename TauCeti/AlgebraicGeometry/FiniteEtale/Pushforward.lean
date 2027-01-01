@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.CategoryTheory.Sites.LocallyNonempty
 import TauCeti.AlgebraicGeometry.Sites.Big.DisjointCover
 import TauCeti.CategoryTheory.Extensive
+import TauCeti.CategoryTheory.Limits.Types.Products
 import TauCeti.CategoryTheory.Sites.Grothendieck
 
 /-!
@@ -116,20 +117,17 @@ private theorem Hom.isLocallySurjective_bigPushforward_map_types
     obtain ⟨M, _, V, c, ⟨hc⟩, hS⟩ := hRS h hh
     choose t ht using hS
     have hZ := zariskiTopology_le_etaleTopology.trans hJ
-    have hF := isLimitSectionsOfIsColimitCofan hc hZ F
-    have hG := isLimitSectionsOfIsColimitCofan hc hZ G
-    let t' : PUnit.{w + 1} ⟶ F.obj.obj (op ((Over.pullback f).obj W)) :=
-      Fan.IsLimit.lift hF fun m ↦ ↾fun _ ↦ t m
-    have ht' (m : M) : F.obj.map (c m).op (t' PUnit.unit) = t m :=
-      ConcreteCategory.congr_hom (Fan.IsLimit.fac hF (fun m ↦ ↾fun _ ↦ t m) m) PUnit.unit
-    refine ⟨t' PUnit.unit, ?_⟩
-    have key : t' ≫ φ.hom.app _ = ↾fun _ ↦ G.obj.map ((Over.pullback f).map h).op s :=
-      Fan.IsLimit.hom_ext hG _ _ fun m ↦ by
-        refine ConcreteCategory.ext_apply fun _ ↦ ?_
-        have := NatTrans.naturality_apply φ.hom (c m).op (t' PUnit.unit)
-        rw [ht', ht m, op_comp, Functor.map_comp, ConcreteCategory.comp_apply] at this
-        exact this.symm
-    exact ConcreteCategory.congr_hom key PUnit.unit
+    have hF := (Types.nonempty_isLimit_fan_iff_bijective _).1
+      ⟨isLimitSectionsOfIsColimitCofan hc hZ F⟩
+    have hG := (Types.nonempty_isLimit_fan_iff_bijective _).1
+      ⟨isLimitSectionsOfIsColimitCofan hc hZ G⟩
+    obtain ⟨t', ht'⟩ := hF.surjective t
+    -- The projections of the two fans of sections are the restrictions along the `c m`.
+    have ht' (m : M) : F.obj.map (c m).op t' = t m := congrFun ht' m
+    refine ⟨t', hG.injective (funext fun m ↦ ?_)⟩
+    have := NatTrans.naturality_apply φ.hom (c m).op t'
+    rw [ht', ht m, op_comp, Functor.map_comp, ConcreteCategory.comp_apply] at this
+    exact this.symm
 
 /-- **The direct image along a finite étale morphism preserves locally surjective morphisms** of
 sheaves on big sites, for every topology finer than the étale topology. -/

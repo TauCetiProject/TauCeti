@@ -19,15 +19,17 @@ cocontinuous one, and let `G` be a sheaf of groups on `D`. The restriction of `G
 `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict`. This file studies the map
 `NonabelianH1.restrict J u : H¹(G) → H¹(u_* G)` that it induces on classes of torsors.
 
-When `u` is moreover representably flat, so that it defines a morphism of sites, restriction is
-inverse to the pullback of torsors along the identity of `u_* G`
-(`CategoryTheory.Sheaf.NonabelianH1.pullback`): the class of a torsor is determined by its
+When `u` is moreover representably flat, so that it defines a morphism of sites, and presheaves of
+sets on `D` have sheafifications (`HasWeakSheafify`), characterised by local bijectivity
+(`WEqualsLocallyBijective`), restriction is inverse to the pullback of torsors along the identity of
+`u_* G` (`CategoryTheory.Sheaf.NonabelianH1.pullback`): the class of a torsor is determined by its
 restriction (`NonabelianH1.restrictEquiv J u G : H¹(G) ≃ H¹(u_* G)`). In fact restriction is an
 equivalence of categories from `G`-torsors to `u_* G`-torsors
 (`Torsor.isEquivalence_restrictFunctor_of_representablyFlat`). This applies to the inclusion
 of a dense subsite whose inclusion functor is representably flat (for instance, one that preserves
 finite limits, such as `TauCeti.FiniteEtaleScheme.toEtale`), to an equivalence of sites, and to base
-change along a finite étale morphism of schemes, where `u_* G` is the Weil restriction of `G`.
+change along a finite étale morphism of schemes on the big sites of a topology at least as fine as
+the étale topology, where `u_* G` is the Weil restriction of `G`.
 
 ## Main declarations
 
@@ -36,15 +38,16 @@ change along a finite étale morphism of schemes, where `u_* G` is the Weil rest
 * `CategoryTheory.Sheaf.Torsor.pullbackRestrictIso`: a `G`-torsor is isomorphic to the pullback of
   its restriction along the identity of `u_* G`.
 * `CategoryTheory.Sheaf.Torsor.isEquivalence_restrictFunctor_of_representablyFlat`: for `u` moreover
-  representably flat, restriction is an equivalence from `G`-torsors to `u_* G`-torsors.
+  representably flat, and under the conditions on sheafification above, restriction is an
+  equivalence from `G`-torsors to `u_* G`-torsors.
 * `CategoryTheory.Sheaf.NonabelianH1.restrict J u`: the induced map `H¹(G) → H¹(u_* G)`.
 * `CategoryTheory.Sheaf.NonabelianH1.restrict_one`: restriction preserves the trivial class.
 * `CategoryTheory.Sheaf.NonabelianH1.restrict_overMap_id` and
   `CategoryTheory.Sheaf.NonabelianH1.restrict_overMap_restrict_overMap`: on slices, restriction
   along an identity is the identity, and restriction along `a` and then along `b` is restriction
   along `b ≫ a`.
-* `CategoryTheory.Sheaf.NonabelianH1.restrictEquiv J u G`: for `u` moreover representably flat, the
-  bijection `H¹(G) ≃ H¹(u_* G)`, inverse to `NonabelianH1.pullback (𝟙 (u_* G))`.
+* `CategoryTheory.Sheaf.NonabelianH1.restrictEquiv J u G`: under the same conditions, the bijection
+  `H¹(G) ≃ H¹(u_* G)`, inverse to `NonabelianH1.pullback (𝟙 (u_* G))`.
 
 ## References
 
@@ -102,9 +105,12 @@ lemma toPullback_pullbackRestrictIso_hom (Q : Torsor G) :
 
 /-- **Torsors under a restricted sheaf of groups.** Let `u` be a continuous and representably flat
 functor that preserves locally nonempty sheaves, such as base change along a finite étale morphism
-of schemes. Then restriction along `u` is an equivalence between the torsors under `G` and the
-torsors under `u_* G`. A quasi-inverse is the pullback of torsors along the identity of `u_* G`,
-by `restrictPullbackIso` and `pullbackRestrictIso`. -/
+of schemes on the big sites of a topology at least as fine as the étale topology. Suppose that
+presheaves of sets on the target site have sheafifications, and that the morphisms which become
+isomorphisms after sheafification are the locally bijective ones. Then restriction along `u` is an
+equivalence between the torsors under `G` and the torsors under `u_* G`. A quasi-inverse is the
+pullback of torsors along the identity of `u_* G`, by `restrictPullbackIso` and
+`pullbackRestrictIso`. -/
 instance isEquivalence_restrictFunctor_of_representablyFlat :
     (restrictFunctor J u G).IsEquivalence where
   faithful := ⟨fun {Q R f g} h ↦ by
@@ -194,7 +200,8 @@ lemma restrict_pullback
 variable (G) in
 /-- For a continuous and representably flat functor `u` that preserves locally nonempty sheaves,
 restriction of torsors is a bijection `H¹(G) ≃ H¹(u_* G)`, with inverse the pullback along the
-identity of `u_* G`. -/
+identity of `u_* G`. As for the pullback of torsors, presheaves of sets on the target site are
+assumed to have sheafifications, characterised by local bijectivity. -/
 def restrictEquiv :
     NonabelianH1 G ≃ NonabelianH1 ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj G) where
   toFun := restrict J u

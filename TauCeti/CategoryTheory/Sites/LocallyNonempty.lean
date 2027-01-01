@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.CoversTop
-public import Mathlib.CategoryTheory.Sites.Continuous
-public import Mathlib.CategoryTheory.Sites.LocallySurjective
 
 /-!
 # Functors of sites that preserve locally nonempty sheaves
@@ -16,14 +14,15 @@ A sheaf of sets `F` on a site `(D, K)` is locally nonempty if the objects over w
 section cover the site (`CategoryTheory.GrothendieckTopology.CoversTop`). For a functor
 `u : C ⥤ D` to `(D, K)` from a site `(C, J)`, the presheaf `F ∘ u` on `C` need not be locally
 nonempty. This file defines the class `CategoryTheory.Functor.PreservesLocallyNonempty u J K` of
-functors for which it is, for all locally nonempty sheaves `F`. It is the condition under which a
-torsor on `D` restricts to a torsor on `C` (`CategoryTheory.Sheaf.Torsor.restrict`).
+functors for which it is, for all locally nonempty sheaves `F`. If `u` is continuous, so that
+`F ∘ u` is again a sheaf, this condition suffices for torsors on `D` to restrict to torsors on `C`
+(`CategoryTheory.Sheaf.Torsor.restrict`).
 
 Cocontinuous functors satisfy it. So do the continuous functors whose pushforward preserves locally
-surjective morphisms of sheaves of sets, since a sheaf is locally
-nonempty exactly when its morphism to the constant sheaf with value a point is locally surjective.
+surjective morphisms of sheaves of sets, since a sheaf is locally nonempty exactly when its morphism
+to the constant sheaf with value a point is locally surjective.
 This second criterion covers functors that are not cocontinuous, such as base change along a finite
-étale morphism of schemes.
+étale morphism of schemes on the big sites of a topology at least as fine as the étale topology.
 
 ## Main declarations
 
@@ -31,8 +30,10 @@ This second criterion covers functors that are not cocontinuous, such as base ch
 * `CategoryTheory.Functor.PreservesLocallyNonempty.of_isLocallySurjective`: the criterion by locally
   surjective morphisms.
 * `CategoryTheory.Functor.PreservesLocallyNonempty.comp` and
-  `CategoryTheory.Functor.PreservesLocallyNonempty.of_iso`: stability under composition and under
-  isomorphisms of functors.
+  `CategoryTheory.Functor.PreservesLocallyNonempty.of_natTrans`: stability under composition, and
+  under natural transformations to a functor in the class.
+* `CategoryTheory.Functor.PreservesLocallyNonempty.overPullback_comp`: on slice sites, if base
+  change along `f` and along `g` are in the class, so is base change along `g ≫ f`.
 * `CategoryTheory.GrothendieckTopology.coversTop_iff_isLocallySurjective`: a presheaf of sets is
   locally nonempty exactly when its morphism to the constant presheaf with value a point is locally
   surjective.
@@ -92,13 +93,14 @@ theorem comp [v.IsContinuous K L] [PreservesLocallyNonempty.{w} u J K]
     (coversTop (u := v) F hF)
 
 variable {u J K} in
-/-- A functor isomorphic to one that preserves locally nonempty sheaves preserves them too. -/
-theorem of_iso {u' : C ⥤ D} (e : u ≅ u') [PreservesLocallyNonempty.{w} u J K] :
+/-- A functor with a natural transformation to one that preserves locally nonempty sheaves preserves
+them too: sections over `u(U)` restrict to sections over `u'(U)`. -/
+theorem of_natTrans {u' : C ⥤ D} (τ : u' ⟶ u) [PreservesLocallyNonempty.{w} u J K] :
     PreservesLocallyNonempty.{w} u' J K where
   coversTop F hF U := by
     refine J.superset_covering ?_ (coversTop (u := u) F hF U)
     rintro V - ⟨⟨W, ⟨x⟩⟩, ⟨g⟩⟩
-    exact ⟨⟨W, ⟨F.obj.map (e.inv.app W).op x⟩⟩, ⟨g⟩⟩
+    exact ⟨⟨W, ⟨F.obj.map (τ.app W).op x⟩⟩, ⟨g⟩⟩
 
 variable {u J K} in
 /-- A continuous functor whose pushforward preserves locally surjective morphisms of sheaves of
@@ -116,6 +118,26 @@ theorem of_isLocallySurjective [u.IsContinuous J K]
     exact (J.coversTop_iff_isLocallySurjective
       (F := ((u.sheafPushforwardContinuous (Type w) J K).obj F).obj)
       (((u.sheafPushforwardContinuous (Type w) J K).map φ).hom)).2 (h φ)
+
+section OverPullback
+
+variable [Limits.HasPullbacks C] {X Y Z : C}
+
+/-- If base change along `f` and base change along `g` preserve locally nonempty sheaves on the
+slice sites, so does base change along `g ≫ f`. -/
+theorem overPullback_comp (f : Y ⟶ X) (g : Z ⟶ Y)
+    [PreservesLocallyNonempty.{w} (Over.pullback f) (J.over X) (J.over Y)]
+    [PreservesLocallyNonempty.{w} (Over.pullback g) (J.over Y) (J.over Z)] :
+    PreservesLocallyNonempty.{w} (Over.pullback (g ≫ f)) (J.over X) (J.over Z) :=
+  have := comp.{w} (Over.pullback f) (Over.pullback g) (J.over X) (J.over Y) (J.over Z)
+  .of_natTrans (Over.pullbackComp g f).hom
+
+/-- Base change along an identity preserves locally nonempty sheaves on the slice site. -/
+instance overPullback_id :
+    PreservesLocallyNonempty.{w} (Over.pullback (𝟙 X)) (J.over X) (J.over X) :=
+  .of_natTrans Over.pullbackId.hom
+
+end OverPullback
 
 end PreservesLocallyNonempty
 
