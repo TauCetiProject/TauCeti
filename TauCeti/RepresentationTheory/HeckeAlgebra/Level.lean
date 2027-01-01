@@ -39,7 +39,8 @@ Hecke function `f` (`Subgroup.IsHeckeFunction.comp_inv`), which gives an `A`-lin
 `K g K` to the indicator of `K g⁻¹ K`
 (`Subgroup.HeckeFunctionAlgebra.compInv_indicatorDoubleCoset`), and every Hecke function is the
 finite sum of its values times the indicators of the double cosets
-(`Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset`).
+(`Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset`). These indicators are linearly
+independent (`Subgroup.HeckeFunctionAlgebra.linearIndependent_indicatorDoubleCoset`).
 
 The map `f ↦ h_f`, `h_f (x K, y K) = f (x⁻¹ y)`, is an isomorphism of `A`-algebras
 `𝓗(G, K; A) ≃ₐ[A] H(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv`), with inverse
@@ -193,6 +194,21 @@ theorem Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset
   rw [hsum, finsum_eq_single _ (DoubleCoset.mk K K x) fun d hd ↦ by
     simp [coe_indicatorDoubleCoset, hmem, Ne.symm hd]]
   simp [coe_indicatorDoubleCoset, hmem, apply_doubleCoset_out hinv]
+
+/-- The indicators of the double cosets of `K` are linearly independent Hecke functions. -/
+theorem Subgroup.HeckeFunctionAlgebra.linearIndependent_indicatorDoubleCoset :
+    LinearIndependent A fun d : DoubleCoset.Quotient (K : Set G) K ↦
+      indicatorDoubleCoset K A d.out := by
+  classical
+  -- The coefficient at `d` of a linear combination is its value at `d.out`.
+  have key (c : DoubleCoset.Quotient (K : Set G) K →₀ A) (d : DoubleCoset.Quotient (K : Set G) K) :
+      Finsupp.linearCombination A (fun d ↦ indicatorDoubleCoset K A d.out) c d.out = c d := by
+    have hmem (e : DoubleCoset.Quotient (K : Set G) K) :
+        d.out ∈ doubleCoset e.out (K : Set G) K ↔ d = e :=
+      (DoubleCoset.mem_quotToDoubleCoset_iff e d.out).trans (by rw [DoubleCoset.out_eq'])
+    rw [← FunLike.evalLinearMap_apply (R := A), Finsupp.apply_linearCombination]
+    simpa [Finsupp.linearCombination_apply, Set.indicator_apply, hmem] using Eq.symm
+  exact fun a b h ↦ Finsupp.ext fun d ↦ by rw [← key a, h, key b]
 
 open Subgroup.HeckeFunctionAlgebra in
 /-- Linear maps on Hecke functions agree if they agree on double coset indicators. -/

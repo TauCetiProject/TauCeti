@@ -26,9 +26,9 @@ operator is Hilbert–Schmidt but not trace class: the Hilbert–Schmidt ideal i
 the trace-class ideal.
 
 **Orthogonal projections.** The orthogonal projection onto a subspace of finite dimension `r` has
-approximation numbers `1` below `r` and `0` from `r` on, so its trace norm is `r`. It is the sum
-`∑ₖ ⟪eₖ, ·⟫ eₖ` over an orthonormal basis `(eₖ)` of the subspace, so its trace is
-`∑ₖ ⟪eₖ, eₖ⟫ = r`.
+approximation numbers `1` below `r` and `0` from `r` on, so its trace norm is `r`. Its trace is `r`
+as well, as for every bounded projection onto the subspace: such a projection is `ι ∘ p` for the
+inclusion `ι` of the subspace and a map `p` with `p ∘ ι = 1`, and `tr (ι ∘ p) = tr (p ∘ ι)`.
 
 ## Main results
 
@@ -110,16 +110,7 @@ end Submodule
 namespace ContinuousLinearMap
 
 variable {𝕜 : Type*} {E : Type u} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-  [CompleteSpace E] (U : Submodule 𝕜 E) [FiniteDimensional 𝕜 U]
-
-/-- **Trace of a finite-rank projection.** The orthogonal projection onto a subspace of finite
-dimension `r` has trace `r`. -/
-@[simp]
-theorem trace_starProjection : U.starProjection.trace = Module.finrank 𝕜 U := by
-  set e := stdOrthonormalBasis 𝕜 U
-  rw [e.starProjection_eq_sum_rankOne, trace_sum_rankOne]
-  have he (i) : ‖(e i : E)‖ = 1 := e.norm_eq_one i
-  simp [inner_self_eq_norm_sq_to_K, he]
+  [CompleteSpace E]
 
 /-- **Trace of a bounded projection.** A bounded operator `P` that projects onto a subspace `W`, not
 necessarily orthogonally, has trace `dim W`. If `W` has infinite dimension, then `P` is not trace
@@ -141,5 +132,12 @@ theorem trace_of_isProj {W : Submodule 𝕜 E} {P : E →L[𝕜] E} (hP : Linear
     exact fun hT ↦ hW ((isCompactOperator_of_nuclearENorm_ne_top
       ((mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top P).1 hT)).finiteDimensional_of_isProj
         hP)
+
+/-- **Trace of an orthogonal projection.** The orthogonal projection onto a subspace `U` has trace
+`dim U`. If `U` has infinite dimension, then it is not trace class and both sides are `0`. -/
+@[simp]
+theorem trace_starProjection (U : Submodule 𝕜 E) [U.HasOrthogonalProjection] :
+    U.starProjection.trace = Module.finrank 𝕜 U :=
+  trace_of_isProj ⟨U.starProjection_apply_mem, fun _ ↦ Submodule.starProjection_eq_self_iff.2⟩
 
 end ContinuousLinearMap

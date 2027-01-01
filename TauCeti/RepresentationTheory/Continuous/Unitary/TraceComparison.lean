@@ -8,7 +8,9 @@ module
 public import TauCeti.RepresentationTheory.Continuous.Unitary.CharacterIndependence
 import Mathlib.RingTheory.Finiteness.Cofinite
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
-import TauCeti.Topology.Algebra.Group.DoubleCoset
+import TauCeti.NumberTheory.HeckeRing.Commensurated
+import TauCeti.RepresentationTheory.HeckeAlgebra.Convolution
+import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 import TauCeti.Topology.Algebra.Group.FiniteType
 
 /-!
@@ -73,65 +75,11 @@ compact.
 
 public section
 
-open LocallyConstant MeasureTheory Module TauCeti TauCeti.OperatorIdealFamily
+open LocallyConstant MeasureTheory Module Subgroup.HeckeFunctionAlgebra TauCeti
+  TauCeti.OperatorIdealFamily
 open scoped CompactlySupported
 
 namespace ContRepresentation
-
-/-! ### Bi-invariant functions as functions on double cosets -/
-
-section DoubleCoset
-
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {J : OpenSubgroup G}
-
-/-- A finitely supported function on `J \ G / J`, for a compact open subgroup `J`, as a locally
-constant function with compact support on `G`. -/
-private def doubleCosetFun (𝕜 : Type*) [RCLike 𝕜] (hJ : IsCompact (J : Set G)) :
-    (DoubleCoset.Quotient (J : Set G) J →₀ 𝕜) →ₗ[𝕜] compactlySupported 𝕜 G 𝕜 where
-  toFun a := ⟨⟨fun x ↦ a (DoubleCoset.mk J J x), by
-      have := DoubleCoset.discreteTopology_quotient (H := (J : Subgroup G)) J.isOpen
-      exact (IsLocallyConstant.of_discrete a).comp_continuous
-        (DoubleCoset.isOpenQuotientMap_mk _ _).continuous⟩, by
-      refine mem_compactlySupported.2 (.intro (a.support.isCompact_biUnion fun q _ ↦
-        (hJ.mul isCompact_singleton).mul hJ : IsCompact (⋃ q ∈ a.support,
-          DoubleCoset.doubleCoset q.out (J : Set G) J)) fun x hx ↦ ?_)
-      by_contra h
-      exact hx (Set.mem_biUnion (Finsupp.mem_support_iff.2 h)
-        ((DoubleCoset.mem_quotToDoubleCoset_iff _ x).2 rfl))⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-variable {𝕜 : Type*} [RCLike 𝕜] (hJ : IsCompact (J : Set G))
-
-private theorem doubleCosetFun_apply (a : DoubleCoset.Quotient (J : Set G) J →₀ 𝕜) (x : G) :
-    (doubleCosetFun 𝕜 hJ a : LocallyConstant G 𝕜) x = a (DoubleCoset.mk J J x) :=
-  rfl
-
-private theorem doubleCosetFun_injective : Function.Injective (doubleCosetFun 𝕜 hJ) :=
-  fun a b h ↦ Finsupp.ext fun q ↦ by
-    rw [← DoubleCoset.out_eq' q, ← doubleCosetFun_apply hJ, h, doubleCosetFun_apply]
-
-private theorem doubleCosetFun_mul_left (a : DoubleCoset.Quotient (J : Set G) J →₀ 𝕜) :
-    ∀ u ∈ J, ∀ x, (doubleCosetFun 𝕜 hJ a : LocallyConstant G 𝕜) (u * x) =
-      (doubleCosetFun 𝕜 hJ a : LocallyConstant G 𝕜) x := fun u hu x ↦ by
-  rw [doubleCosetFun_apply, doubleCosetFun_apply]
-  exact congrArg a (DoubleCoset.mk_mem_mul (H := (J : Subgroup G)) ⟨u, hu⟩ x)
-
-private theorem doubleCosetFun_mul_right (a : DoubleCoset.Quotient (J : Set G) J →₀ 𝕜) :
-    ∀ u ∈ J, ∀ x, (doubleCosetFun 𝕜 hJ a : LocallyConstant G 𝕜) (x * u) =
-      (doubleCosetFun 𝕜 hJ a : LocallyConstant G 𝕜) x := fun u hu x ↦ by
-  rw [doubleCosetFun_apply, doubleCosetFun_apply]
-  exact congrArg a (DoubleCoset.mk_mul_mem (K := (J : Subgroup G)) ⟨u, hu⟩ x)
-
-/-- If the functions on `J \ G / J` form a finite-dimensional space, then `G` is compact. -/
-private theorem compactSpace_of_finite_finsupp
-    [Module.Finite 𝕜 (DoubleCoset.Quotient (J : Set G) J →₀ 𝕜)] (hJ : IsCompact (J : Set G)) :
-    CompactSpace G :=
-  have : Finite (DoubleCoset.Quotient (J : Set G) J) :=
-    Module.Finite.finite_basis (Finsupp.basisSingleOne (R := 𝕜))
-  (J : Subgroup G).compactSpace_of_finite_doubleCoset J hJ hJ
-
-end DoubleCoset
 
 /-! ### The scalar term -/
 
@@ -144,53 +92,77 @@ variable {𝕜 G ι : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTop
   (hπ : ∀ i v, Continuous fun g ↦ π i g v) (m : Measure G) [m.IsHaarMeasure]
   {J : OpenSubgroup G} (hJ : IsCompact (J : Set G))
 
-/-- The functions on `J \ G / J` that act by zero in a representation form a subspace of finite
+omit [T2Space G] [MeasurableSpace G] [BorelSpace G] in
+/-- If the only function in a subspace of finite codimension of the space of `J`-bi-invariant
+functions is zero, then `G` is compact: the indicators of the double cosets of `J` are linearly
+independent, so `J \ G / J` is finite. -/
+private theorem compactSpace_of_coFG
+    {S : Submodule 𝕜 (LinearMap.range (toCompactlySupported (A := 𝕜) J hJ))}
+    (hS : Submodule.CoFG (M := LinearMap.range (toCompactlySupported (A := 𝕜) J hJ)) S)
+    (h0 : ∀ f ∈ S, f = 0) : CompactSpace G := by
+  have := (Module.Finite.iff_cofg_bot 𝕜 _).1
+    (hS.of_le fun f hf ↦ (Submodule.mem_bot 𝕜).2 (h0 f hf))
+  have := isNoetherian_of_isNoetherianRing_of_finite 𝕜
+    (LinearMap.range (toCompactlySupported (A := 𝕜) J hJ))
+  have := IsHeckeTriple.top_of_isCompact_of_isOpen hJ J.isOpen
+  have := (linearIndependent_indicatorDoubleCoset (K := (J : Subgroup G)) (A := 𝕜)).map_injOn
+    (toCompactlySupported J hJ).rangeRestrict
+    ((toCompactlySupported J hJ).injective_rangeRestrict_iff.2
+      (toCompactlySupported_injective J hJ)).injOn
+  have := this.finite_of_isNoetherian
+  exact (J : Subgroup G).compactSpace_of_finite_doubleCoset J hJ hJ
+
+/-- The `J`-bi-invariant functions that act by zero in a representation form a subspace of finite
 codimension, if the vectors fixed by `J` form a finite-dimensional space `W`: such a function acts
 by zero if it acts by zero on `W`, and it maps `W` to itself. -/
-private theorem coFG_ker_comp_doubleCosetFun (i : ι)
+private theorem coFG_ker_comp_subtype (i : ι)
     [FiniteDimensional 𝕜 ((π i).restrict (J : Subgroup G).subtype).invariants] :
-    (LinearMap.ker (locallyConstantIntegratedOperator (π i) (hπ i) m ∘ₗ
-      doubleCosetFun 𝕜 hJ)).CoFG := by
+    Submodule.CoFG (M := LinearMap.range (toCompactlySupported (A := 𝕜) J hJ))
+      (LinearMap.ker (locallyConstantIntegratedOperator (π i) (hπ i) m ∘ₗ
+        Submodule.subtype _)) := by
   have hJu := HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply 𝕜 m J hJ
   have hP := isProj_locallyConstantIntegratedOperator_normalizedIndicator (π i) (hπ i) m hJu
-  have hl a := locallyConstantIntegratedOperator_normalizedIndicator_comp (π i) (hπ i) m hJu
-    (doubleCosetFun_mul_left (𝕜 := 𝕜) hJ a)
-  have hr a := locallyConstantIntegratedOperator_comp_normalizedIndicator (π i) (hπ i) m hJu
-    (doubleCosetFun_mul_right (𝕜 := 𝕜) hJ a)
+  set B := LinearMap.range (toCompactlySupported (A := 𝕜) J hJ)
+  have hB (f : B) := (mem_range_toCompactlySupported_iff J hJ _).1 f.property
+  have hl (f : B) := locallyConstantIntegratedOperator_normalizedIndicator_comp (π i) (hπ i) m hJu
+    (hB f).1
+  have hr (f : B) := locallyConstantIntegratedOperator_comp_normalizedIndicator (π i) (hπ i) m hJu
+    (hB f).2
   set W := ((π i).restrict (J : Subgroup G).subtype).invariants
-  set Φ := locallyConstantIntegratedOperator (π i) (hπ i) m ∘ₗ doubleCosetFun 𝕜 hJ
-  have hmem a v : Φ a v ∈ W := congr($(hl a) v) ▸ hP.map_mem _
-  let F : (DoubleCoset.Quotient (J : Set G) J →₀ 𝕜) →ₗ[𝕜] W →ₗ[𝕜] W :=
-    { toFun a := (Φ a).toLinearMap.restrict fun v _ ↦ hmem a v
-      map_add' a a' := by ext; simp
-      map_smul' c a := by ext; simp }
-  refine (Submodule.CoFG.ker F).of_le fun a ha ↦ ?_
-  rw [LinearMap.mem_ker] at ha ⊢
+  set Φ := locallyConstantIntegratedOperator (π i) (hπ i) m ∘ₗ B.subtype
+  have hmem f v : Φ f v ∈ W := congr($(hl f) v) ▸ hP.map_mem _
+  let F : B →ₗ[𝕜] W →ₗ[𝕜] W :=
+    { toFun f := (Φ f).toLinearMap.restrict fun v _ ↦ hmem f v
+      map_add' f f' := by ext; simp
+      map_smul' c f := by ext; simp }
+  refine (Submodule.CoFG.ker F).of_le fun f hf ↦ ?_
+  rw [LinearMap.mem_ker] at hf ⊢
   ext v
-  have h0 := congr(($ha ⟨_, hP.map_mem v⟩ : H i))
-  exact congr($(hr a) v).symm.trans (by simpa [F, Φ] using h0)
+  have h0 := congr(($hf ⟨_, hP.map_mem v⟩ : H i))
+  exact congr($(hr f) v).symm.trans (by simpa [F, Φ] using h0)
 
-/-- The functions on `J \ G / J` that act by zero in every `πᵢ` form a subspace of finite
+/-- The `J`-bi-invariant functions that act by zero in every `πᵢ` form a subspace of finite
 codimension, if only finitely many `πᵢ` have nonzero vectors fixed by `J`. -/
-private theorem coFG_iInf_ker_comp_doubleCosetFun
+private theorem coFG_iInf_ker_comp_subtype
     (hfd : ∀ i, FiniteDimensional 𝕜 ((π i).restrict (J : Subgroup G).subtype).invariants)
     (hfin : {i | ((π i).restrict (J : Subgroup G).subtype).invariants ≠ ⊥}.Finite) :
-    (⨅ i, LinearMap.ker (locallyConstantIntegratedOperator (π i) (hπ i) m ∘ₗ
-      doubleCosetFun 𝕜 hJ)).CoFG := by
+    Submodule.CoFG (M := LinearMap.range (toCompactlySupported (A := 𝕜) J hJ))
+      (⨅ i, LinearMap.ker (locallyConstantIntegratedOperator (π i) (hπ i) m ∘ₗ
+        Submodule.subtype _)) := by
   refine (Submodule.CoFG.sInf_of_finite (hfin.image fun i ↦ LinearMap.ker
-    (locallyConstantIntegratedOperator (π i) (hπ i) m ∘ₗ doubleCosetFun 𝕜 hJ)) ?_).of_le
+    (locallyConstantIntegratedOperator (π i) (hπ i) m ∘ₗ Submodule.subtype _)) ?_).of_le
       (le_iInf fun i ↦ ?_)
   · rintro _ ⟨i, -, rfl⟩
-    exact coFG_ker_comp_doubleCosetFun hπ m hJ i
+    exact coFG_ker_comp_subtype hπ m hJ i
   by_cases hi : ((π i).restrict (J : Subgroup G).subtype).invariants = ⊥
-  · refine le_top.trans_eq (LinearMap.ker_eq_top.2 (LinearMap.ext fun a ↦ ?_)).symm
+  · refine le_top.trans_eq (LinearMap.ker_eq_top.2 (LinearMap.ext fun f ↦ ?_)).symm
     have hJu := HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply 𝕜 m J hJ
     ext v
     have h := (isProj_locallyConstantIntegratedOperator_normalizedIndicator (π i) (hπ i) m
-      hJu).map_mem (locallyConstantIntegratedOperator (π i) (hπ i) m (doubleCosetFun 𝕜 hJ a) v)
+      hJu).map_mem (locallyConstantIntegratedOperator (π i) (hπ i) m f v)
     rw [hi, Submodule.mem_bot, ← ContinuousLinearMap.comp_apply,
       locallyConstantIntegratedOperator_normalizedIndicator_comp _ _ m hJu
-        (doubleCosetFun_mul_left hJ a)] at h
+        ((mem_range_toCompactlySupported_iff J hJ _).1 f.property).1] at h
     simpa using h
   · exact sInf_le ⟨i, hi, rfl⟩
 
@@ -207,13 +179,10 @@ theorem compactSpace_of_finite_setOf_invariants_ne_bot
       (∀ u ∈ J, ∀ x, (f : LocallyConstant G 𝕜) (x * u) = (f : LocallyConstant G 𝕜) x) →
       (∀ i, locallyConstantIntegratedOperator (π i) (hπ i) m f = 0) → f = 0) :
     CompactSpace G := by
-  have := (Module.Finite.iff_cofg_bot 𝕜 _).1 <|
-    (coFG_iInf_ker_comp_doubleCosetFun hπ m hJ hfd hfin).of_le fun a ha ↦ by
-      simp only [Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.comp_apply] at ha
-      refine (Submodule.mem_bot 𝕜).2 (doubleCosetFun_injective hJ ?_)
-      rw [map_zero]
-      exact hinj _ (doubleCosetFun_mul_left hJ a) (doubleCosetFun_mul_right hJ a) ha
-  exact compactSpace_of_finite_finsupp (𝕜 := 𝕜) hJ
+  refine compactSpace_of_coFG hJ (coFG_iInf_ker_comp_subtype hπ m hJ hfd hfin) fun f hf ↦ ?_
+  simp only [Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.comp_apply] at hf
+  obtain ⟨hl, hr⟩ := (mem_range_toCompactlySupported_iff J hJ _).1 f.property
+  exact Subtype.ext (hinj f hl hr hf)
 
 omit [T2Space G] in
 /-- If the series `∑ᵢ cᵢ tr πᵢ(e_J)` converges, where the nonzero `cᵢ` are bounded away from `0`,
@@ -253,14 +222,14 @@ theorem eq_zero_of_hasSum_mul_trace_eq_mul_apply_one [NoncompactSpace G]
   · exact ((finite_setOf_invariants_ne_bot hπ m hJ hδ hc hfd (h _).summable).preimage
       Subtype.val_injective.injOn).subset fun i hi ↦ ⟨i.property, hi⟩
   · intro f _ _ hf
-    -- `f ⋆ f^*` acts by zero, and its value at `1` is `∫ ‖f‖²`.
+    -- `f ⋆ f^*` acts by zero, so its value at `1` is zero.
     have h0 := (h ((HaarMeasureWithValues.ofMeasureRCLike 𝕜 m).convolution f
       (compactlySupported.involution 𝕜 G f))).unique (hasSum_zero.congr_fun fun i ↦ by
         by_cases hi : c i = 0
         · simp [hi]
         · simp [locallyConstantIntegratedOperator_convolution, hf ⟨i, hi⟩])
-    rw [HaarMeasureWithValues.convolution_ofMeasureRCLike_self_involution_apply_one] at h0
-    exact (compactlySupported.integral_sq_norm_eq_zero_iff m).1 (by simpa [hz] using h0)
+    exact (HaarMeasureWithValues.convolution_ofMeasureRCLike_self_involution_apply_one_eq_zero_iff
+      𝕜 m f).1 ((mul_eq_zero_iff_left hz).1 h0)
 
 include hJ in
 /-- **The scalar terms agree.** Let `J` be a compact open subgroup of a noncompact group `G`, and
@@ -287,23 +256,19 @@ theorem eq_of_hasSum_trace_add_mul_apply_one [NoncompactSpace G] {κ : Type*}
   have hρf := finite_setOf_invariants_ne_bot (c := fun _ ↦ 1) hρ m hJ one_pos (by simp)
     (fun j _ ↦ hρJ j) (by simpa using h2.summable)
   simp only [ne_eq, one_ne_zero, not_false_eq_true, true_and] at hπf hρf
-  -- A function on `J \ G / J` that acts by zero in both families has `∫ ‖f‖² = 0`.
-  have := (Module.Finite.iff_cofg_bot 𝕜 _).1 <|
-    ((coFG_iInf_ker_comp_doubleCosetFun hπ m hJ hπJ hπf).inf
-      (coFG_iInf_ker_comp_doubleCosetFun hρ m hJ hρJ hρf)).of_le fun x hx ↦ by
-      simp only [Submodule.mem_inf, Submodule.mem_iInf, LinearMap.mem_ker,
-        LinearMap.comp_apply] at hx
-      obtain ⟨t, h1, h2⟩ := h ((HaarMeasureWithValues.ofMeasureRCLike 𝕜 m).convolution
-        (doubleCosetFun 𝕜 hJ x) (compactlySupported.involution 𝕜 G (doubleCosetFun 𝕜 hJ x)))
-      simp only [locallyConstantIntegratedOperator_convolution, hx.1, hx.2,
-        ContinuousLinearMap.zero_comp, ContinuousLinearMap.trace_zero,
-        HaarMeasureWithValues.convolution_ofMeasureRCLike_self_involution_apply_one] at h1 h2
-      have h0 := (h1.unique hasSum_zero).trans (h2.unique hasSum_zero).symm
-      refine (Submodule.mem_bot 𝕜).2 (doubleCosetFun_injective hJ ?_)
-      rw [map_zero]
-      refine (compactlySupported.integral_sq_norm_eq_zero_iff m).1 ?_
-      simpa [hab] using h0
-  exact not_compactSpace_iff.2 ‹_› (compactSpace_of_finite_finsupp (𝕜 := 𝕜) hJ)
+  refine not_compactSpace_iff.2 ‹_› (compactSpace_of_coFG hJ
+    ((coFG_iInf_ker_comp_subtype hπ m hJ hπJ hπf).inf
+      (coFG_iInf_ker_comp_subtype hρ m hJ hρJ hρf)) fun f hf ↦ Subtype.ext ?_)
+  simp only [Submodule.mem_inf, Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.comp_apply,
+    Submodule.subtype_apply] at hf
+  -- If `f` acts by zero in both families, then so does `f ⋆ f^*`, and its value at `1` is zero.
+  obtain ⟨t, h1, h2⟩ := h ((HaarMeasureWithValues.ofMeasureRCLike 𝕜 m).convolution f
+    (compactlySupported.involution 𝕜 G f))
+  simp only [locallyConstantIntegratedOperator_convolution, hf.1, hf.2,
+    ContinuousLinearMap.zero_comp, ContinuousLinearMap.trace_zero] at h1 h2
+  have h0 := (h1.unique hasSum_zero).trans (h2.unique hasSum_zero).symm
+  exact (HaarMeasureWithValues.convolution_ofMeasureRCLike_self_involution_apply_one_eq_zero_iff
+    𝕜 m _).1 (by simpa [hab] using h0)
 
 end Group
 
