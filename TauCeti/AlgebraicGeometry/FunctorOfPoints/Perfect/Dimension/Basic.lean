@@ -57,6 +57,9 @@ points, such as universal homeomorphisms.
   natural map which is bijective on these points, and
   `TauCeti.FunctorOfPoints.Perfect.dimension_eq_dimension_toFunctor_of_bijOn` and
   `TauCeti.FunctorOfPoints.Perfect.dimension_toFunctor_eq_of_bijOn` are versions for subfunctors.
+* `TauCeti.FunctorOfPoints.Perfect.dimension_eq_of_surjective_of_mem_range` and
+  `TauCeti.FunctorOfPoints.Perfect.dimension_preimage_eq`: a surjection with discrete geometric
+  fibres preserves the dimension, also that of preimages.
 
 ## References
 
@@ -335,6 +338,59 @@ theorem dimension_toFunctor_eq_of_bijOn {S : Subfunctor G} {T : Subfunctor F} (f
   dimension_eq_dimension_toFunctor_of_bijOn (S.ι ≫ f) fun K hK ↦
     (hf K hK).comp ⟨fun x _ ↦ x.property, Subtype.val_injective.injOn,
       fun x hx ↦ ⟨⟨x, hx⟩, trivial, rfl⟩⟩
+
+/-- **The dimension and maps with discrete geometric fibres.** Let `f : G ⟶ F` be a map which is
+surjective on points over algebraically closed fields `K`, and suppose that a point of `G` over an
+extension field of `K` is defined over `K` if its image in `F` is. Then `G` and `F` have the same
+dimension. The fibres may be infinite, as for the quotient by a profinite group. -/
+theorem dimension_eq_of_surjective_of_mem_range {f : G ⟶ F}
+    (hf : ∀ (K : Type w) [Field K] [IsAlgClosed K] [Algebra k K]
+      (hK : CommAlgCat.isPerfectFpAlgebra p (of k K)), Function.Surjective (f.app ⟨of k K, hK⟩))
+    (hf' : ∀ (K : Type w) [Field K] [IsAlgClosed K] [Algebra k K]
+      (hK : CommAlgCat.isPerfectFpAlgebra p (of k K)) {L : PerfectFpAlgCat.{w} p k}
+      (_ : IsField L.obj) (φ : ⟨of k K, hK⟩ ⟶ L) (x : G.obj L),
+      f.app L x ∈ Set.range (F.map φ) → x ∈ Set.range (G.map φ)) :
+    dimension G = dimension F := by
+  refine le_antisymm (dimension_le_iff.2 fun x ↦ ?_) (dimension_le_of_map_surjective f fun y ↦ ?_)
+  · obtain ⟨K, _, _, _, hK, g, hg, htr⟩ :=
+      (pointSet.map f x).exists_isAlgClosed_mk_eq_toENat_trdeg_eq
+    refine le_trans (WithBot.coe_le_coe.2 ?_) (trdeg_le_dimension (pointSet.map f x))
+    rw [← htr]
+    induction x with | mk L hL x =>
+    rw [pointSet.map_mk, pointSet.mk_eq_mk_iff] at hg
+    obtain ⟨M, hM, φ, ψ, h⟩ := hg
+    -- The image of `x` over `M` comes from a point `z` over `K`.
+    rw [← NatTrans.naturality_apply] at h
+    obtain ⟨z, hz⟩ := hf' K hK hM φ _ ⟨_, h⟩
+    have hzx : pointSet.mk (Field.toIsField K) z = pointSet.mk hL x :=
+      pointSet.mk_eq_mk_iff.2 ⟨M, hM, φ, ψ, hz⟩
+    rw [← hzx]
+    exact pointSet.trdeg_mk_le _ _
+  · obtain ⟨K, _, _, _, hK, g, rfl, -⟩ := y.exists_isAlgClosed_mk_eq_toENat_trdeg_eq
+    obtain ⟨z, rfl⟩ := hf K hK g
+    exact ⟨pointSet.mk (Field.toIsField K) z, pointSet.map_mk _ _ _⟩
+
+/-- **The dimension of a preimage under a map with discrete geometric fibres.** Let `f : G ⟶ F` be
+as in `TauCeti.FunctorOfPoints.Perfect.dimension_eq_of_surjective_of_mem_range`. Then the preimage
+of every subfunctor `Y` of `F` whose inclusion is a fieldwise embedding has the dimension of `Y`. -/
+theorem dimension_preimage_eq {f : G ⟶ F} {Y : Subfunctor F} (hY : IsFieldwiseEmbedding Y.ι)
+    (hf : ∀ (K : Type w) [Field K] [IsAlgClosed K] [Algebra k K]
+      (hK : CommAlgCat.isPerfectFpAlgebra p (of k K)), Function.Surjective (f.app ⟨of k K, hK⟩))
+    (hf' : ∀ (K : Type w) [Field K] [IsAlgClosed K] [Algebra k K]
+      (hK : CommAlgCat.isPerfectFpAlgebra p (of k K)) {L : PerfectFpAlgCat.{w} p k}
+      (_ : IsField L.obj) (φ : ⟨of k K, hK⟩ ⟶ L) (x : G.obj L),
+      f.app L x ∈ Set.range (F.map φ) → x ∈ Set.range (G.map φ)) :
+    dimension (Y.preimage f).toFunctor = dimension Y.toFunctor := by
+  refine dimension_eq_of_surjective_of_mem_range (f := Y.fromPreimage f)
+    (fun K _ _ _ hK y ↦ ?_) fun K _ _ _ hK L hL φ x ⟨y, hy⟩ ↦ ?_
+  · obtain ⟨z, hz⟩ := hf K hK y.val
+    exact ⟨⟨z, by rw [Subfunctor.preimage_obj, Set.mem_preimage, hz]; exact y.property⟩,
+      Subtype.ext hz⟩
+  · have h : F.map φ y.val = f.app L x.val := congrArg Subtype.val hy
+    obtain ⟨z, hz⟩ := hf' K hK hL φ _ ⟨_, h⟩
+    refine ⟨⟨z, isFieldwiseEmbedding_ι_iff.1 hY (Field.toIsField K) hL φ _ ?_⟩, Subtype.ext hz⟩
+    rw [← NatTrans.naturality_apply, hz, ← h]
+    exact Y.map φ y.property
 
 /-- Isomorphic functors have the same dimension. -/
 theorem dimension_congr (e : F ≅ G) : dimension F = dimension G :=

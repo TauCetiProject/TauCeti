@@ -41,6 +41,8 @@ closure of the compositum `K L`, whose transcendence degree over `K` is at most 
   for the dimension of `F`, in terms of the dimensions of `G` and of the geometric fibres.
 * `TauCeti.FunctorOfPoints.Perfect.dimension_eq_dimension_add_of_bijOn`: the formula when the
   fibres are parametrised by functors of the same dimension, bijectively on perfect field points.
+* `TauCeti.FunctorOfPoints.Perfect.dimension_preimage_eq_dimension_add_of_bijOn`: the same formula
+  for the preimage of a subfunctor.
 * `TauCeti.FunctorOfPoints.Perfect.pointSet.trdeg_mk_app_le`,
   `TauCeti.FunctorOfPoints.Perfect.IsFiber.trdeg_add_trdeg_le_trdeg_mk_app`: the transcendence
   degree of a point of `F` in the fibre over `g ∈ G(K)`, compared with that of the point of the
@@ -291,5 +293,26 @@ theorem dimension_eq_dimension_add_of_bijOn {π : F ⟶ G} (hG : PreservesFieldI
     obtain ⟨H, j, hj, hd⟩ := hπ K hK g
     exact ⟨_, _, isFiber_fiber_ι π g,
       (dimension_eq_dimension_toFunctor_of_bijOn j hj).symm.trans hd⟩
+
+/-- **The dimension of a preimage in terms of parametrisations of the geometric fibres.** Let
+`π : F ⟶ G` be a map such that `G` preserves intersections of fields, and whose fibres over the
+points of `G` in algebraically closed fields are parametrised by functors of dimension `d` as in
+`TauCeti.FunctorOfPoints.Perfect.dimension_eq_dimension_add_of_bijOn`. Then the preimage of every
+subfunctor `Y` of `G` whose inclusion is a fieldwise embedding has the dimension of `Y` plus `d`. -/
+theorem dimension_preimage_eq_dimension_add_of_bijOn {π : F ⟶ G}
+    (hG : PreservesFieldIntersections G) {d : WithBot ℕ∞}
+    (hπ : ∀ (K : Type w) [Field K] [IsAlgClosed K] [Algebra k K]
+      (hK : CommAlgCat.isPerfectFpAlgebra p (of k K)) (g : G.obj ⟨of k K, hK⟩),
+      ∃ (H : PerfectFpAlgCat.{w} p K ⥤ Type v)
+        (j : H ⟶ perfectRestrictScalars (algebraMap k K) ⋙ F),
+        (∀ T : PerfectFpAlgCat.{w} p K, IsField T.obj →
+          Set.BijOn (j.app T) Set.univ ((fiber (S := ⟨of k K, hK⟩) π g).obj T)) ∧
+        dimension H = d) {Y : Subfunctor G} (hY : IsFieldwiseEmbedding Y.ι) :
+    dimension (Y.preimage π).toFunctor = dimension Y.toFunctor + d :=
+  dimension_eq_dimension_add (π := Y.fromPreimage π) (hG.of_isFieldwiseEmbedding hY)
+    fun K _ _ _ hK g ↦ by
+      obtain ⟨H, j, hj, hd⟩ := hπ K hK g.val
+      obtain ⟨j', hj'⟩ := (isFiber_fiber_ι π g.val).exists_isFiber_fromPreimage
+      exact ⟨_, j', hj', (dimension_eq_dimension_toFunctor_of_bijOn j hj).symm.trans hd⟩
 
 end TauCeti.FunctorOfPoints.Perfect

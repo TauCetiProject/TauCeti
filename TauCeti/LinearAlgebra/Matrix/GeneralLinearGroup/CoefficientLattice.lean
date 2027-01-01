@@ -26,7 +26,10 @@ For `K` an algebra over `R`, `coefficientLattice` is the image of the coefficien
 under an invertible matrix over `K`, or equivalently the `R`-span of the columns of the matrix
 (`Matrix.GeneralLinearGroup.span_range_col_eq_coefficientLattice`). For `R → K` injective it is the
 translate of `TauCeti.ProjectiveLattice.standard` by the matrix
-(`Matrix.GeneralLinearGroup.toSubmodule_smul_standard_eq_coefficientLattice`).
+(`Matrix.GeneralLinearGroup.toSubmodule_smul_standard_eq_coefficientLattice`). When `K` is the
+localization of `R` away from `ξ`, a multiple `ξ ^ N • e` of a given basis `e` of `Kⁿ` consists of
+the columns of an invertible matrix and lies in each of finitely many given lattices
+(`Matrix.GeneralLinearGroup.exists_col_eq_pow_smul_mem`).
 The polynomial-lattice specialization takes `R := k[X]`
 and `K := RatFunc.CompletionAtInfty k`, with the algebra structure through `RatFunc k` of
 `TauCeti.FieldTheory.RatFunc.CompletionAtInfty`. The completion is defined in
@@ -162,6 +165,33 @@ theorem coefficientLattice_eq_coefficientLattice_iff {R K : Type*} [CommRing R]
     ← TauCeti.ProjectiveLattice.toSubmodule_injective.eq_iff,
     toSubmodule_smul_standard_eq_coefficientLattice,
     toSubmodule_smul_standard_eq_coefficientLattice]
+
+/-- Let `K` be the localization of `R` away from `ξ`. For a `K`-basis `e` of `Kⁿ` and finitely many
+lattices `Λ l`, some multiple `ξ ^ N • e` of the basis lies in all of them. It consists of the
+columns of an invertible matrix. -/
+theorem exists_col_eq_pow_smul_mem {R K : Type*} [CommRing R] [CommRing K] [Algebra R K]
+    (ξ : R) [IsLocalization.Away ξ K] (e : Module.Basis n K (n → K)) {κ : Type*} [Finite κ]
+    (Λ : κ → TauCeti.ProjectiveLattice R K (n → K)) :
+    ∃ (N : ℕ) (g : GL n K), (∀ i, g.val.col i = algebraMap R K ξ ^ N • e i) ∧
+      ∀ l i, g.val.col i ∈ Λ l := by
+  have := Fintype.ofFinite κ
+  have h (l : κ) : ∃ N : ℕ, ∀ v ∈ Submodule.span R (Set.range e), ξ ^ N • v ∈ Λ l := by
+    obtain ⟨_, ⟨N, rfl⟩, hN⟩ := (Submodule.fg_span (R := R) (Set.finite_range e))
+      |>.exists_smul_mem_of_le_span (F := K) (.powers ξ) (M := (Λ l).toSubmodule) (by simp)
+    exact ⟨N, hN⟩
+  choose N hN using h
+  let u : Kˣ := (IsLocalization.Away.algebraMap_isUnit (S := K) ξ).unit
+  obtain ⟨g, hge⟩ := GeneralLinearGroup.smul_basisFun_surjective
+    (e.unitsSMul fun _ ↦ u ^ ∑ l, N l)
+  beta_reduce at hge
+  have hg (i : n) : g.val.col i = algebraMap R K ξ ^ (∑ l, N l) • e i := by
+    rw [← GeneralLinearGroup.coe_smul_basisFun, hge, Module.Basis.unitsSMul_apply, Units.smul_def,
+      Units.val_pow_eq_pow_val, IsUnit.unit_spec]
+  refine ⟨∑ l, N l, g, hg, fun l i ↦ ?_⟩
+  obtain ⟨c, hc⟩ := Finset.single_le_sum (fun l _ ↦ (N l).zero_le) (Finset.mem_univ l)
+    |> Nat.exists_eq_add_of_le'
+  rw [hg, ← map_pow, algebraMap_smul, hc, pow_add, mul_smul]
+  exact (Λ l).toSubmodule.smul_mem _ (hN l _ (Submodule.subset_span ⟨i, rfl⟩))
 
 section Integers
 

@@ -10,10 +10,10 @@ public import TauCeti.Algebra.Category.CommAlgCat.Perfect.AffineLine
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Chart.Basic
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.LatticeStratification
 import Mathlib.Algebra.Field.ULift
+import Mathlib.Algebra.Field.ZMod
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Chart.Bijective
 import TauCeti.NumberTheory.HeckeStacks.ADLV.StratumNonempty
 import TauCeti.RingTheory.Perfect.PerfectClosure
-import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # The chart of a stratum of superbasic lattices as a morphism
@@ -140,9 +140,8 @@ theorem map_wittChartMatrix (f : S →+* T) (t : E.chartIndices → S) :
   have hσ : (Localization.awayNatCastMap p (WittVector.map f)).comp
         (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 S →+* 𝕎 S) ^ r)) =
       (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 T →+* 𝕎 T) ^ r)).comp
-        (Localization.awayNatCastMap p (WittVector.map f)) := by
-    rw [← Localization.awayNatCastMap_comp, ← Localization.awayNatCastMap_comp,
-      WittVector.map_comp_frobenius_pow]
+        (Localization.awayNatCastMap p (WittVector.map f)) :=
+    RingHom.ext (WittVector.awayNatCastMap_map_frobenius_pow f r)
   have hp : IsUnit (p : Localization.Away (p : 𝕎 S)) := by
     simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 S)) (p : 𝕎 S)
   ext i j

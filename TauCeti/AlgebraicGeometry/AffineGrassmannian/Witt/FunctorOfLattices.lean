@@ -45,6 +45,8 @@ term consists of the standard lattice alone.
   radical ideals, are such rings.
 * `TauCeti.AffineGrassmannian.wittLatticeFunctor p n`: the functor of `W(A)`-lattices in
   `W(A)[1/p]ⁿ` on reduced rings with `p = 0`.
+* `TauCeti.AffineGrassmannian.awayNatCastBaseChange_map_algebraMap`: the base change of a lattice
+  over `W(k)` is functorial in the `k`-algebra.
 * `TauCeti.AffineGrassmannian.wittLatticeFunctorStandard p n`: the standard lattice, as a natural
   point.
 * `TauCeti.AffineGrassmannian.boundedWittLatticeSubfunctor p n N`: the lattices between
@@ -143,6 +145,20 @@ theorem wittLatticeFunctor_map_apply {A A' : (isReducedFpAlgebra.{u} p).FullSubc
     (f : A ⟶ A') (Λ : (wittLatticeFunctor p n).obj A) :
     (wittLatticeFunctor p n).map f Λ = Λ.awayNatCastBaseChange (WittVector.map f.hom.hom) :=
   (rfl)
+
+/-- The base change of a lattice along `k → S`, followed by the base change along a `k`-algebra map
+`S → T`, is its base change along `k → T`. -/
+@[simp]
+theorem awayNatCastBaseChange_map_algebraMap {ι : Type*} [Finite ι] {k S T : Type*} [CommRing k]
+    [CommRing S] [CommRing T] [Algebra k S] [Algebra k T]
+    [FaithfulSMul (𝕎 S) (Localization.Away (p : 𝕎 S))]
+    [FaithfulSMul (𝕎 T) (Localization.Away (p : 𝕎 T))] (f : S →ₐ[k] T)
+    (Λ : ProjectiveLattice (𝕎 k) (Localization.Away (p : 𝕎 k))
+      (ι → Localization.Away (p : 𝕎 k))) :
+    (Λ.awayNatCastBaseChange (WittVector.map (algebraMap k S))).awayNatCastBaseChange
+        (WittVector.map (f : S →+* T)) =
+      Λ.awayNatCastBaseChange (WittVector.map (algebraMap k T)) := by
+  rw [← ProjectiveLattice.awayNatCastBaseChange_comp, ← WittVector.map_comp, f.comp_algebraMap]
 
 variable (p n)
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import Mathlib.Tactic.ApplyAt
 import TauCeti.LinearAlgebra.Basis.LinearMap
+import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
 # Newton slopes of internal Homs and duals
@@ -24,6 +25,10 @@ No classification theorem or valuation hypothesis is needed for this computation
 For the dual `V →ₗ[L] L` of a finite-dimensional `V`, with Frobenius `ℓ ↦ σ ∘ ℓ ∘ Φ⁻¹`, the slopes
 are the negatives of the slopes of `Φ` (`LinearMap.HasNewtonSlopes.dual`). Here one decent basis is
 enough, so `σ` need not fix `π`.
+
+On column vectors, where `Φ` is `x ↦ D σ(x)` and `Ψ` is `x ↦ A σ(x)`, the Frobenius on the internal
+Hom is `X ↦ A σ(X) D⁻¹`. This is `x ↦ ((D⁻¹)ᵀ ⊗ₖ A) σ(x)` on the vector of the entries of `X`
+(`LinearMap.HasNewtonSlopes.mulVecSemilinear_transpose_inv_kronecker`).
 
 ## References
 
@@ -108,5 +113,43 @@ theorem HasNewtonSlopes.arrowCongr {ι κ : Type*} [Finite ι] [Finite κ] {π :
   hs.hom hπ hσπ (fun f x => by simp) ht
 
 end Equivalences
+
+section Kronecker
+
+open Matrix
+open scoped Kronecker
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
+
+/-- **Newton slopes of the internal Hom in coordinates.** If `x ↦ D σ(x)` has slopes `s` and
+`x ↦ A σ(x)` has slopes `t`, then `x ↦ ((D⁻¹)ᵀ ⊗ₖ A) σ(x)`, which is the Frobenius `X ↦ A σ(X) D⁻¹`
+on matrices, has the slopes `t i - s j`. -/
+theorem HasNewtonSlopes.mulVecSemilinear_transpose_inv_kronecker {π : L} (hπ : π ≠ 0)
+    (hσπ : σ π = π) {A : Matrix ι ι L} {D : GL κ L} {s : κ → ℚ} {t : ι → ℚ}
+    (hD : (D.val.mulVecSemilinear σ).HasNewtonSlopes π s)
+    (hA : (A.mulVecSemilinear σ).HasNewtonSlopes π t) :
+    (((D⁻¹).valᵀ ⊗ₖ A).mulVecSemilinear σ).HasNewtonSlopes π
+      fun q : κ × ι ↦ t q.2 - s q.1 := by
+  let E : (κ × ι → L) ≃ₗ[L] ((κ → L) →ₗ[L] (ι → L)) :=
+    (Matrix.vecLinearEquiv L).symm.trans Matrix.toLin'
+  let Φ := ((D⁻¹).valᵀ ⊗ₖ A).mulVecSemilinear σ
+  let H := (E.toLinearMap ∘ₛₗ Φ) ∘ₛₗ E.symm.toLinearMap
+  have hE (X : Matrix ι κ L) : E (vec X) = toLin' X := by
+    rw [LinearEquiv.trans_apply, ← vecLinearEquiv_apply L, LinearEquiv.symm_apply_apply]
+  have hH (f x) : H f (D.val.mulVecSemilinear σ x) = A.mulVecSemilinear σ (f x) := by
+    obtain ⟨X, rfl⟩ := Matrix.toLin'.surjective f
+    have hX : σ ∘ (X *ᵥ x) = X.map σ *ᵥ (σ ∘ x) := funext fun i ↦ σ.map_mulVec X x i
+    have hHX : H (E (vec X)) = E (vec (A * X.map σ * (D⁻¹).val)) := by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, kronecker_mulVecSemilinear_vec,
+        transpose_transpose]
+    rw [← hE, hHX, hE, hE]
+    simp only [toLin'_apply', mulVecLin_apply, mulVecSemilinear_apply, hX, mulVec_mulVec]
+    rw [Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one]
+  refine ((hD.hom hπ hσπ hH hA).comp_equiv (Equiv.prodComm κ ι)).of_linearEquiv E.symm fun f ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+
+end Kronecker
 
 end LinearMap

@@ -52,6 +52,8 @@ all iterates of `Ψ`. In this last statement `Ψ` is not assumed to be injective
 * `LinearMap.surjOn_sub_id_of_mapsTo`, `LinearMap.surjOn_sub_id_of_subset_image`: `x ↦ Ψ x - x` maps
   a finite complete submodule `Λ` of a larger module onto a set containing `Λ`, if `Ψ` maps `Λ` into
   itself, or if `φ` is bijective, `Ψ` is injective and `Λ` is contained in the image of `Λ`.
+* `LinearMap.surjOn_sub_id_span_of_apply_eq_smul`: if `Ψ` permutes finitely many vectors up to
+  scalars, then `x ↦ Ψ x - x` maps the span of suitable multiples of them onto their span.
 * `LinearMap.surjOn_add_sub_id_of_surjOn_sub_id`: if `x ↦ Ψ x - x` maps a finitely generated
   submodule `Λ` onto a set containing `Λ`, then so does `x ↦ Ψ x + C (Ψ x) - x` for a linear map `C`
   with `C Λ ⊆ π Λ`, where `φ` fixes `π`. This holds over any Noetherian ring which is `(π)`-adically
@@ -214,7 +216,8 @@ injective `φ`-semilinear endomorphism `Ψ` of an `O`-module maps a finitely gen
 complete submodule `Λ` onto a set containing `Λ`, then every `y ∈ Λ` is of the form `Ψ x - x` with
 `x ∈ Λ`. -/
 theorem surjOn_sub_id_of_subset_image {E : Type*} [AddCommGroup E] [Module O E]
-    (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0) (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f)
+    (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f)
     (hφ' : Bijective φ) {Ψ : E →ₛₗ[φ] E} (hΨ : Injective Ψ) {Λ : Submodule O E}
     [IsAdicComplete (maximalIdeal O) Λ] (hΛ : Λ.FG) (hΨΛ : (Λ : Set E) ⊆ Ψ '' Λ) :
     Set.SurjOn (fun x ↦ Ψ x - x) Λ Λ := by
@@ -236,6 +239,62 @@ theorem surjOn_sub_id_of_subset_image {E : Type*} [AddCommGroup E] [Module O E]
   have h := congrArg Ψ h
   rw [map_sub, map_neg, (hθ _).2, (hθ _).2] at h
   exact ⟨x, x.property, by beta_reduce; rw [← neg_sub, h, neg_neg]⟩
+
+omit [Module.Finite O M] [IsAdicComplete (maximalIdeal O) M] in
+/-- **Surjectivity of `Ψ - 1` on the span of permuted vectors.** Let `O` be a complete local
+ring with finitely generated maximal ideal and separably closed residue field of characteristic `p`,
+and let `φ` be an automorphism of `O` which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`. Let `Ψ`
+be a `φ`-semilinear endomorphism of an `O`-module with `Ψ (c' i • e i) = c i • e (τ i)` for a finite
+family `e` of vectors, a permutation `τ` of the indices and scalars `c` and `c'`. Suppose that
+`c' = 1` on a set `s` of indices which is stable under `τ`, and `c = 1` outside `s`. Then every
+vector in the span of the `e i` is of the form `Ψ x - x` with `x` in the span of the `c' i • e i`.
+-/
+theorem surjOn_sub_id_span_of_apply_eq_smul {E ι : Type*} [AddCommGroup E] [Module O E] [Finite ι]
+    [IsAdicComplete (maximalIdeal O) O] (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (hφ' : Bijective φ) (Ψ : E →ₛₗ[φ] E)
+    {e : ι → E} {c c' : ι → O} (τ : Equiv.Perm ι) {s : Set ι} (hs : ∀ i, τ i ∈ s ↔ i ∈ s)
+    (he : ∀ i, Ψ (c' i • e i) = c i • e (τ i)) (hc' : ∀ i ∈ s, c' i = 1) (hc : ∀ i ∉ s, c i = 1) :
+    Set.SurjOn (fun x ↦ Ψ x - x) (span O (Set.range fun i ↦ c' i • e i))
+      (span O (Set.range e)) := by
+  classical
+  have := Fintype.ofFinite ι
+  have : IsAdicComplete (maximalIdeal O) (ι → O) := .of_finite_projective _ _
+  let φ' : O ≃+* O := .ofBijective φ hφ'
+  have hφφ' (x : O) : φ (φ'.symm x) = x :=
+    (RingEquiv.ofBijective_apply φ hφ' _).symm.trans (φ'.apply_symm_apply x)
+  intro y hy
+  obtain ⟨y, rfl⟩ := (mem_span_range_iff_exists_fun O).1 hy
+  -- On `s` the coefficients of `x` solve an equation for a `φ`-semilinear map.
+  let Ψ₁ : (ι → O) →ₛₗ[φ] (ι → O) :=
+    { toFun a i := c (τ.symm i) * φ (a (τ.symm i))
+      map_add' a b := funext fun i ↦ by simp [mul_add]
+      map_smul' r a := funext fun i ↦ by simp [mul_left_comm] }
+  obtain ⟨a, ha⟩ := surjective_sub_id_of_residue_eq_pow h𝔪 hf hφ Ψ₁ y
+  have ha (i : ι) : φ (a i) * c i - a (τ i) = y (τ i) := by
+    rw [mul_comm]
+    simpa [Ψ₁] using congrFun ha (τ i)
+  -- Outside `s` they solve one for a `φ⁻¹`-semilinear map.
+  let Ψ₂ : (ι → O) →ₛₗ[(φ'.symm : O →+* O)] (ι → O) :=
+    { toFun a i := φ'.symm (c' (τ i) * a (τ i))
+      map_add' a b := funext fun i ↦ by simp [mul_add]
+      map_smul' r a := funext fun i ↦ by simp [mul_left_comm] }
+  obtain ⟨b, hb⟩ := surjective_sub_id_of_residue_pow_eq h𝔪 hf
+    (fun x ↦ by rw [← hφ, RingHom.coe_coe, hφφ']) Ψ₂ fun i ↦ -φ'.symm (y (τ i))
+  have hb (i : ι) : φ (b i) - b (τ i) * c' (τ i) = y (τ i) := by
+    have h : φ'.symm (c' (τ i) * b (τ i)) - b i = -φ'.symm (y (τ i)) := congrFun hb i
+    have h := congrArg φ h
+    rw [map_sub, map_neg, hφφ', hφφ'] at h
+    rw [← neg_sub, mul_comm, h, neg_neg]
+  let z (i : ι) : O := if i ∈ s then a i else b i
+  have hz (i : ι) : φ (z i) * c i - z (τ i) * c' (τ i) = y (τ i) := by
+    by_cases hi : i ∈ s
+    · simpa [z, hi, hs, hc' _ ((hs i).2 hi)] using ha i
+    · simpa [z, hi, hs, hc i hi] using hb i
+  refine ⟨∑ i, z i • c' i • e i, (mem_span_range_iff_exists_fun O).2 ⟨z, rfl⟩, ?_⟩
+  beta_reduce
+  rw [← Equiv.sum_comp τ fun i ↦ y i • e i, map_sum, ← Equiv.sum_comp τ fun i ↦ z i • c' i • e i,
+    ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smulₛₗ, he, ← hz, sub_smul, mul_smul, mul_smul]
 
 omit [IsLocalRing O] [Fact p.Prime] [CharP (ResidueField O) p] [IsSepClosed (ResidueField O)]
   [Module.Finite O M] [IsAdicComplete (maximalIdeal O) M] in

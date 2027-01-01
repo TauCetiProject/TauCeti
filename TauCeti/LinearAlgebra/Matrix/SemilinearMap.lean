@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Basis
+public import Mathlib.LinearAlgebra.Matrix.Vec
 public import Mathlib.LinearAlgebra.StdBasis
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
@@ -52,6 +53,8 @@ the standard basis is `A`. Every `σ`-semilinear map `Rⁿ → Sᵐ` arises in t
   its matrix `A` in the standard bases.
 * `Matrix.span_range_mulVecSemilinear`: the map `x ↦ A σ(x)` and multiplication by `A` have the
   same span of values.
+* `Matrix.kronecker_mulVecSemilinear_vec`: on the vector of the entries of a matrix `X`, the map of
+  `B ⊗ₖ A` is `X ↦ A σ(X) Bᵀ`.
 -/
 
 public section
@@ -176,6 +179,15 @@ theorem span_range_mulVecSemilinear (A : Matrix m n S) :
     refine Submodule.span_mono ?_
     rintro _ ⟨j, rfl⟩
     exact ⟨Pi.single j 1, mulVecSemilinear_single_one σ A j⟩
+
+open scoped Kronecker in
+/-- On the vector `vec X` of the entries of a matrix `X`, the semilinear map of the Kronecker
+product `B ⊗ₖ A` is `X ↦ A σ(X) Bᵀ`. This is the semilinear version of
+`Matrix.kronecker_mulVec_vec`. -/
+theorem kronecker_mulVecSemilinear_vec {l q : Type*} [Fintype m] (A : Matrix l m S)
+    (B : Matrix q n S) (X : Matrix m n R) :
+    (B ⊗ₖ A).mulVecSemilinear σ (vec X) = vec (A * X.map σ * Bᵀ) := by
+  rw [mulVecSemilinear_apply, ← vec_map, kronecker_mulVec_vec]
 
 /-- The matrix of `x ↦ A σ(x)` in the standard basis is `A`. -/
 @[simp]

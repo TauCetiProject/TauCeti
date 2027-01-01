@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Action.TwistedConj
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
@@ -16,7 +17,9 @@ import TauCeti.Algebra.Algebra.IsUnit
 # Block unipotent matrices
 
 Forming the block unipotent matrix `fromBlocks 1 X 0 1` (`Matrix.upperBlockGL`) commutes with change
-of rings. The rest of this file is about these matrices in the original coordinates.
+of rings. The Lang map of these matrices, twisted by a block diagonal matrix, is
+`X ↦ A σ(X) D⁻¹ - X` on the blocks. The rest of this file is about these matrices in the original
+coordinates.
 
 A predicate `p` on a finite index type `n` splits the coordinates into those with `p i` and those
 with `¬ p i`. For a matrix `X` with rows in the first and columns in the second set, the block
@@ -41,6 +44,9 @@ are described here without reference to the blocks.
   second block, the matrix is a left corner matrix.
 * `Matrix.GeneralLinearGroup.map_upperBlockGL`: ring homomorphisms commute with forming block
   unipotent matrices.
+* `Matrix.GeneralLinearGroup.twistedConjugate_upperBlockGL_mul_inv`: the Lang map
+  `u ↦ u⁻¹ b σ(u) b⁻¹` of these matrices for a block diagonal matrix `b = diag(A, D)` is
+  `X ↦ A σ(X) D⁻¹ - X`.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_add_map`: translating the block by the image of a matrix
   over another ring is a left multiplication.
 * `Matrix.diagonal_mul_map_reindexGL_sumCompl_upperBlockGL`: moving a diagonal matrix of powers of
@@ -130,6 +136,23 @@ variable {R S m k : Type*} [CommRing R] [CommRing S] [Fintype m] [DecidableEq m]
 theorem GeneralLinearGroup.map_upperBlockGL (f : R →+* S) (X : Matrix m k R) :
     map f (upperBlockGL X) = upperBlockGL (X.map f) := by
   ext (i | i) (j | j) <;> simp [Matrix.one_apply, apply_ite f]
+
+/-- **The Lang map of the block unipotent matrices.** Let `σ` be a ring endomorphism, let
+`b = diag(A, D)` and let `u(X) = fromBlocks 1 X 0 1`. Then
+`u(X)⁻¹ b σ(u(X)) b⁻¹ = u(A σ(X) D⁻¹ - X)`. -/
+theorem GeneralLinearGroup.twistedConjugate_upperBlockGL_mul_inv (σ : R →+* R) (A : GL m R)
+    (D : GL k R) (X : Matrix m k R) :
+    (map σ).twistedConjugate (TauCeti.fromBlocksGL (A, D)) (upperBlockGL X) *
+        (TauCeti.fromBlocksGL (A, D))⁻¹ =
+      upperBlockGL (A.val * X.map σ * (D⁻¹).val - X) := by
+  rw [mul_inv_eq_iff_eq_mul, MonoidHom.twistedConjugate_apply]
+  refine Units.ext ?_
+  rw [upperBlockGL_inv, map_upperBlockGL]
+  simp only [Units.val_mul, coe_upperBlockGL, TauCeti.coe_fromBlocksGL, fromBlocks_multiply]
+  refine fromBlocks_inj.2 ⟨by simp, ?_, by simp, by simp⟩
+  -- the upper right blocks are `A σ(X) - X D` and `(A σ(X) D⁻¹ - X) D`
+  simp only [Matrix.mul_zero, Matrix.one_mul, Matrix.mul_one, zero_add, add_zero, Matrix.neg_mul]
+  rw [Matrix.sub_mul, Matrix.mul_assoc _ _ D.val, Units.inv_mul, Matrix.mul_one, ← sub_eq_add_neg]
 
 /-- For a ring homomorphism `f : R →+* S`, translating the block `X` over `S` of a block unipotent
 matrix by the image of a block `T` over `R` is left multiplication by the image of the block

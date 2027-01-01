@@ -84,6 +84,10 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   `x`, then multiplication by `x` is injective on `A`.
 * `IsLocalization.Away.eq_mul_invSelf_pow_iff`: clearing `(1/x)ⁿ`, `f = g · (1/x)ⁿ` exactly when
   `f · xⁿ = g`.
+* `IsLocalization.Away.exists_forall_ge_eq_mul_invSelf_pow`: every element is `a · (1/x)ⁿ` for all
+  large `n`.
+* `IsLocalization.Away.algebraMap_mul_invSelf_pow_mem_range_iff`: `a · (1/x)ⁿ` comes from the
+  original ring exactly when `xⁿ` divides `a`.
 * `IsLocalization.Away.map_mem_subsemiring`: a ring homomorphism out of a localization away from `x`
   takes values in any subsemiring containing the images of the original ring and of `1/x`.
 * `IsLocalization.Away.exists_mk'_pow_eq`: every element of a localization away from `x` is a
@@ -158,7 +162,9 @@ restatements `IsLocalization.Away.faithfulSMul_iff_isRegular` and
 `IsLocalization.bijective_lift_piRingHom_algebraMap_comp_piEvalRingHom`.
 
 `IsLocalization.Away.eq_mul_invSelf_pow_iff` is **also a later addition with no AINTLIB analogue**,
-proved here directly from Mathlib's `IsLocalization.Away.mul_invSelf`.
+proved here directly from Mathlib's `IsLocalization.Away.mul_invSelf`. Its consequences
+`IsLocalization.Away.exists_forall_ge_eq_mul_invSelf_pow` and
+`IsLocalization.Away.algebraMap_mul_invSelf_pow_mem_range_iff` have none either.
 
 `IsLocalization.Away.exists_mk'_pow_eq` is **also a later addition with no AINTLIB analogue**,
 proved here directly from Mathlib's `IsLocalization.exists_mk'_eq`.
@@ -630,6 +636,23 @@ theorem eq_mul_invSelf_pow_iff {R S : Type*} [CommSemiring R] [CommSemiring S] [
   constructor <;> rintro rfl
   · rw [mul_assoc, ← mul_pow, mul_comm (invSelf x), mul_invSelf, one_pow, mul_one]
   · rw [mul_assoc, ← mul_pow, mul_invSelf, one_pow, mul_one]
+
+/-- Every element of a localization away from `x` is of the form `a · (1/x)ⁿ` for all large `n`. So
+finitely many elements have a common exponent `n`. -/
+theorem exists_forall_ge_eq_mul_invSelf_pow {R S : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] (x : R) [IsLocalization.Away x S] (z : S) :
+    ∃ N, ∀ n ≥ N, ∃ a, z = algebraMap R S a * invSelf x ^ n := by
+  obtain ⟨N, a, h⟩ := surj x z
+  refine ⟨N, fun n hn ↦ ⟨a * x ^ (n - N), eq_mul_invSelf_pow_iff.2 ?_⟩⟩
+  rw [map_mul, map_pow, ← h, mul_assoc, ← pow_add, Nat.add_sub_cancel' hn]
+
+/-- If `R` embeds in its localization away from `x`, then `a · (1/x)ⁿ` comes from `R` exactly when
+`xⁿ` divides `a`. -/
+theorem algebraMap_mul_invSelf_pow_mem_range_iff {R S : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] [FaithfulSMul R S] {x : R} [IsLocalization.Away x S] {a : R} {n : ℕ} :
+    algebraMap R S a * invSelf x ^ n ∈ Set.range (algebraMap R S) ↔ x ^ n ∣ a := by
+  simp only [Set.mem_range, eq_mul_invSelf_pow_iff, ← map_pow, ← map_mul,
+    (FaithfulSMul.algebraMap_injective R S).eq_iff, dvd_iff_exists_eq_mul_left, eq_comm]
 
 /-- A ring homomorphism out of a localization away from `x` takes values in a subsemiring as soon
 as that subsemiring contains the images of the original ring and of `1/x`. -/

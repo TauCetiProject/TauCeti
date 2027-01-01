@@ -25,6 +25,7 @@ import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
 import TauCeti.RingTheory.Valuation.AddValuation
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
+import TauCeti.RingTheory.WittVector.Truncated.Basic
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -74,6 +75,14 @@ Frobenius.
 * `WittVector.FractionRing.isUniformizer_natCast`: `p` is a uniformizer of this valuation.
 * `WittVector.FractionRing.exists_minimalPeriod_frobenius_eq`: for an algebraically closed field
   `k`, the Frobenius of `K(p, k)` has elements of every minimal period.
+* `TauCeti.WittVector.awayNatCastMap_map_frobenius_pow`: on `W(-)[1/p]` the powers of the Frobenius
+  are natural in the ring.
+* `TauCeti.WittVector.algebraMap_mul_invSelf_pow_sub_mem_range_iff`: for a perfect ring `R`, the
+  fractions `a / p ^ n` and `b / p ^ n` agree modulo `W(R)` exactly when the truncations of `a` and
+  `b` at `n` agree.
+* `TauCeti.WittVector.natCast_p_away_ne_zero`, `TauCeti.WittVector.isUniformizer_natCast_p_away`:
+  `p` is not zero in `W(R)[1/p]` for a nontrivial ring `R` of characteristic `p`, and it is a
+  uniformizer of `W(k)[1/p]` for a perfect field `k`.
 * `TauCeti.WittVector.awayAddVal`: the additive `p`-adic valuation of `W(k)[1/p]`, normalized by
   `v(p) = 1`; its ring of integers is `W(k)` (`TauCeti.WittVector.integers_awayAddVal`), and maps
   induced by ring maps `W(k) → W(L)` preserve it
@@ -312,9 +321,56 @@ end WittVector.FractionRing
 
 namespace TauCeti.WittVector
 
+/-- The map `W(R)[1/p] → W(S)[1/p]` induced by a ring homomorphism `R → S` commutes with the powers
+of the Frobenius. -/
+theorem awayNatCastMap_map_frobenius_pow {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R]
+    [CommRing S] (f : R →+* S) (r : ℕ) (x : Localization.Away (p : WittVector p R)) :
+    Localization.awayNatCastMap p (_root_.WittVector.map f) (Localization.awayNatCastMap p
+        ((_root_.WittVector.frobenius : WittVector p R →+* WittVector p R) ^ r) x) =
+      Localization.awayNatCastMap p
+        ((_root_.WittVector.frobenius : WittVector p S →+* WittVector p S) ^ r)
+        (Localization.awayNatCastMap p (_root_.WittVector.map f) x) :=
+  Localization.awayNatCastMap_apply_eq_of_comp_eq p (_root_.WittVector.map_comp_frobenius_pow f r) x
+
+/-- Let `R` be a perfect ring of characteristic `p`. Two elements `a / p ^ n` and `b / p ^ n` of
+`W(R)[1/p]` are congruent modulo `W(R)` exactly when the truncations of `a` and `b` at `n` agree. -/
+theorem algebraMap_mul_invSelf_pow_sub_mem_range_iff {p : ℕ} [Fact p.Prime] {R : Type*}
+    [CommRing R] [CharP R p] [PerfectRing R p] {a b : WittVector p R} {n : ℕ} :
+    algebraMap _ (Localization.Away (p : WittVector p R)) a *
+          IsLocalization.Away.invSelf (p : WittVector p R) ^ n -
+        algebraMap _ _ b * IsLocalization.Away.invSelf (p : WittVector p R) ^ n ∈
+        Set.range (algebraMap (WittVector p R) (Localization.Away (p : WittVector p R))) ↔
+      _root_.WittVector.truncate n a = _root_.WittVector.truncate n b := by
+  have := _root_.WittVector.faithfulSMul_away_p_of_perfectRing (p := p) (R := R)
+  rw [← sub_mul, ← map_sub, IsLocalization.Away.algebraMap_mul_invSelf_pow_mem_range_iff,
+    ← RingHom.sub_mem_ker_iff, _root_.WittVector.ker_truncate, Ideal.mem_span_singleton]
+
+/-- For a nontrivial ring `R` of characteristic `p`, for instance a field, `p` is not zero in
+`W(R)[1/p]`. -/
+theorem natCast_p_away_ne_zero (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R] [Nontrivial R]
+    [CharP R p] : (p : Localization.Away (p : WittVector p R)) ≠ 0 := by
+  intro h
+  obtain ⟨⟨_, m, rfl⟩, h⟩ := (IsLocalization.map_eq_zero_iff (Submonoid.powers (p : WittVector p R))
+    (Localization.Away (p : WittVector p R)) _).1 ((map_natCast _ p).trans h)
+  have hcoeff := _root_.WittVector.coeff_p_pow p R (m + 1)
+  rw [pow_succ, h, _root_.WittVector.zero_coeff] at hcoeff
+  exact zero_ne_one hcoeff
+
 section Away
 
 variable (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p] [PerfectRing k p]
+
+/-- `p` is a uniformizer of the valuation of `W(k)[1/p]` attached to the discrete valuation ring
+`W(k)`. -/
+theorem isUniformizer_natCast_p_away :
+    letI := IsFractionRing.toField (WittVector p k) (K := Localization.Away (p : WittVector p k))
+    ((IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation
+      (Localization.Away (p : WittVector p k))).IsUniformizer
+        (p : Localization.Away (p : WittVector p k)) := by
+  let := IsFractionRing.toField (WittVector p k) (K := Localization.Away (p : WittVector p k))
+  have h := TauCeti.IsDiscreteValuationRing.isUniformizer_algebraMap_of_irreducible
+    (Localization.Away (p : WittVector p k)) (WittVector.irreducible (k := k) p)
+  rwa [map_natCast] at h
 
 /-- **The `p`-adic valuation of `W(k)[1/p]`**, for a perfect field `k` of characteristic `p`,
 written additively and normalized by `v(p) = 1`. -/

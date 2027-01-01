@@ -76,6 +76,8 @@ For instance `B(GL₂, (1, 0))` consists of the ordinary vector `(1, 0)` and the
 
 * `TauCeti.exists_equiv_sigma_fin_and_eq_div`: the coordinates of a Newton vector grouped by their
   slopes, with every slope written as a quotient `m / k` for its multiplicity `k`.
+* `TauCeti.exists_natCast_eq_sum_max_neg`: the sum of the negative parts of the coordinates is a
+  natural number.
 * `TauCeti.isNewtonVector_iff_antitone_and_forall_den_dvd`: a Newton vector is a decreasing tuple in
   which the denominator of every rational number divides its multiplicity.
 * `TauCeti.IsNewtonVector.exists_int_factorial_mul_eq`: `n! νᵢ` is an integer.
@@ -150,6 +152,23 @@ theorem exists_equiv_sigma_fin_and_eq_div {ι : Type*} [Fintype ι] {s : ι → 
     (Equiv.sigmaCongrRight fun q ↦ Fintype.equivFin _), hk, fun q ↦ ?_, fun i ↦ ?_⟩
   · rw [← hm, mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 (hk q))]
   · simp [f]
+
+/-- **The sum of the negative parts of a tuple is an integer.** If each slope `λ` of multiplicity
+`k` in the finite tuple `s` has `k λ ∈ ℤ`, for instance for a Newton vector, then
+`∑ i, max (-s i) 0` is a natural number. -/
+theorem exists_natCast_eq_sum_max_neg {ι : Type*} [Fintype ι] {s : ι → ℚ}
+    (hs : ∀ i, ∃ z : ℤ, (#{j | s j = s i} : ℚ) * s i = z) :
+    ∃ d : ℕ, (d : ℚ) = ∑ i, max (-s i) 0 := by
+  obtain ⟨k, m, ε, hk, hq, hε⟩ := exists_equiv_sigma_fin_and_eq_div hs
+  refine ⟨∑ q, (-m q).toNat, ?_⟩
+  have h (q : Set.range s) : ((-m q).toNat : ℚ) = k q * max (-(q : ℚ)) 0 := by
+    have hnat : (((-m q).toNat : ℤ) : ℚ) = max (-m q : ℚ) 0 := by
+      exact_mod_cast Int.ofNat_toNat (-m q)
+    rw [mul_max_of_nonneg _ _ (k q).cast_nonneg, mul_zero, mul_neg, hq q,
+      mul_div_cancel₀ _ (Nat.cast_ne_zero.2 (hk q)), ← hnat, Int.cast_natCast]
+  simp only [← hε]
+  rw [ε.sum_comp fun x ↦ max (-(x.1 : ℚ)) 0, Fintype.sum_sigma, Nat.cast_sum]
+  simp [h]
 
 /-- A Newton vector is a decreasing tuple of rationals in which the denominator of every rational
 number divides its multiplicity. -/
