@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Weight.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 import TauCeti.LinearAlgebra.Exact
+public import TauCeti.LinearAlgebra.LinearMap.Lcomp
 
 /-!
 # Exactness on the weights of right modules
@@ -43,18 +44,16 @@ theorem exact_iff_weightMap (f : X ⟶ Y) (g : Y ⟶ Z) :
   have he (j : ℤ) (y : rightPiece G Y j) :
       weightMap G g j y = 0 ↔ g.hom y.val = 0 := by
     rw [← Subtype.coe_inj, weightMap_val, Submodule.coe_zero]
+  rw [GradedModuleCat.exact_iff_forall_mem_piece]
   constructor
   · intro h j y
-    rw [he, mem_range_weightMap_iff]
-    exact h y.val
-  · intro h
-    apply LinearMap.exact_iff.mpr
-    apply _root_.DirectSum.AddSubmonoidClass.IsHomogeneous.ext
-      g.isHomogeneous.isHomogeneous_ker f.isHomogeneous.isHomogeneous_range
-    intro j y hy
+    rw [he, mem_range_weightMap_iff,
+      GradedModuleCat.mem_range_iff_exists_mem_piece f j (y := y.val) y.prop]
+    exact h j y.val y.prop
+  · intro h j y hy
     have hj := h j ⟨y, hy⟩
     rw [he, mem_range_weightMap_iff] at hj
-    exact hj
+    exact hj.trans (GradedModuleCat.mem_range_iff_exists_mem_piece f j hy)
 
 variable (R Q : Type*) [Semiring R] [AddCommMonoid Q] [Module (G.piece 0)ᵐᵒᵖ Q]
     [Module R Q] [SMulCommClass (G.piece 0)ᵐᵒᵖ R Q]
@@ -63,9 +62,7 @@ variable (R Q : Type*) [Semiring R] [AddCommMonoid Q] [Module (G.piece 0)ᵐᵒ�
 theorem lcomp_weightMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) (j : ℤ) :
     (weightMap G (f ≫ g) j).lcomp R Q =
       ((weightMap G f j).lcomp R Q).comp ((weightMap G g j).lcomp R Q) := by
-  ext φ x
-  rw [weightMap_comp, LinearMap.lcomp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearMap.lcomp_apply, LinearMap.lcomp_apply]
+  rw [weightMap_comp, LinearMap.lcomp_comp]
 
 /-- The projectivity of the quotient in weight `j` suffices to obtain a short exact
 sequence of Hom spaces in that weight. -/

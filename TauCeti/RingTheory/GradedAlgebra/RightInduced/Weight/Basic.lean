@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Basic
+public import TauCeti.Algebra.Category.GradedModuleCat.Exact
 
 /-!
 # Restriction of graded right morphisms to homogeneous components
@@ -107,14 +108,11 @@ def weightMap (f : X ⟶ Y) (j : ℤ) : rightPiece G X j →ₗ[S₀ᵐᵒᵖ] r
 /-- A homogeneous vector in the image has a preimage of the same weight. -/
 theorem mem_range_weightMap_iff (f : X ⟶ Y) (j : ℤ) (y : rightPiece G Y j) :
     y ∈ Set.range (weightMap G f j) ↔ y.val ∈ Set.range f.hom := by
+  rw [GradedModuleCat.mem_range_iff_exists_mem_piece f j (y := y.val) y.prop]
   constructor
   · rintro ⟨x, rfl⟩
-    exact ⟨x.val, (weightMap_val G f j x).symm⟩
-  · intro hy
-    have hm : y.val ∈ (X.grading.piece j).map (f.hom.restrictScalars k) := by
-      rw [(f.isHomogeneous.restrictScalars k).map_piece_eq_inf_range_of_degree_zero j]
-      exact ⟨y.prop, hy⟩
-    obtain ⟨x, hx, hxy⟩ := hm
+    exact ⟨x.val, x.prop, (weightMap_val G f j x).symm⟩
+  · rintro ⟨x, hx, hxy⟩
     exact ⟨⟨x, hx⟩, Subtype.ext ((weightMap_val G f j _).trans hxy)⟩
 
 /-- Restriction preserves injectivity. -/
