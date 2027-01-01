@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PointsHom
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cocharacter
@@ -58,8 +60,7 @@ noncomputable def galoisTwist (σ : L ≃ₐ[k] L) (rho : Representation ℤ (L 
     L ⊗[k] H →ₐc[L] AddMonoidAlgebra L X :=
   (AddMonoidAlgebra.domCongrBialgEquiv L L
       (AddEquiv.toMultiplicative.symm (rho.toMulAut σ))).toBialgHom.comp <|
-    (AddMonoidAlgebra.scalarTensorBialgEquiv k L (G := X)).toBialgHom.comp <|
-      ((AddMonoidAlgebra.scalarTensorBialgEquiv k L (G := X)).symm.toBialgHom.comp ν).scalarConj σ
+    ν.scalarConjCoeff σ
 
 /-- The value of the twist on the coordinate ring of `G`. -/
 theorem galoisTwist_one_tmul (σ : L ≃ₐ[k] L) (rho : Representation ℤ (L ≃ₐ[k] L) X) (h : H) :
@@ -68,8 +69,9 @@ theorem galoisTwist_one_tmul (σ : L ≃ₐ[k] L) (rho : Representation ℤ (L �
         (AddMonoidAlgebra.mapRingEquiv X σ.toRingEquiv (ν (1 ⊗ₜ h))) := by
   -- The bialgebra equivalence and the algebra equivalence are the same map of the weights.
   have key (e : X ≃+ X) (y : AddMonoidAlgebra L X) :
-      AddMonoidAlgebra.domCongrBialgEquiv L L e y = AddMonoidAlgebra.domCongr L L e y := rfl
-  simp [galoisTwist, AddMonoidAlgebra.scalarTensorBialgEquiv_smul_symm, key]
+      AddMonoidAlgebra.domCongrBialgEquiv L L e y = AddMonoidAlgebra.domCongr L L e y :=
+    DFunLike.congr_fun (AddMonoidAlgebra.domCongrBialgEquiv_toAlgHom e) y
+  simp [galoisTwist, key]
 
 /-- The coefficient of the twist at a character `x` is `σ` applied to the coefficient of `ν` at
 `σ⁻¹ x`. -/
@@ -102,11 +104,18 @@ theorem galoisTwist_trivial (l : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (σ 
   ext n
   simp
 
+/-- The twist of a composite with a homomorphism of groups over `L` is the composite of the
+twists. -/
+theorem galoisTwist_comp {H' : Type*} [Semiring H'] [Bialgebra k H'] (σ : L ≃ₐ[k] L)
+    (rho : Representation ℤ (L ≃ₐ[k] L) X) (f : L ⊗[k] H' →ₐc[L] L ⊗[k] H) :
+    (ν.comp f).galoisTwist σ rho = (ν.galoisTwist σ rho).comp (f.scalarConj σ) := by
+  simp only [galoisTwist, BialgHom.scalarConjCoeff_comp, BialgHom.comp_assoc]
+
 end BialgHom
 
 namespace TauCeti.GaloisPoints
 
-variable {k L H X : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [CommSemiring H]
+variable {k L H X : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [Semiring H]
   [HopfAlgebra k H] [AddCommGroup X] (ν : L ⊗[k] H →ₐc[L] AddMonoidAlgebra L X)
 
 /-- The homomorphism `D_X(L) → G(L)`, `d ↦ ν(d)`, of a homomorphism `ν : D_X → G_L`. -/
@@ -119,7 +128,8 @@ noncomputable def ofDiagonalizable : (Multiplicative X →* Lˣ) →* GaloisPoin
         (G := Multiplicative X)).symm.toMonoidHom
 
 /-- The value of the point `ν(d)` at a function `h` on `G`: evaluate `ν(1 ⊗ h)` at `d`. -/
-theorem ofConv_equiv_symm_ofDiagonalizable (d : Multiplicative X →* Lˣ) (h : H) :
+@[simp]
+theorem equiv_symm_ofDiagonalizable_apply (d : Multiplicative X →* Lˣ) (h : H) :
     ((equiv k H L).symm (ofDiagonalizable ν d)).ofConv h =
       AddMonoidAlgebra.lift L L X ((Units.coeHom L).comp d) (ν (1 ⊗ₜ h)) := by
   rw [ofDiagonalizable, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
@@ -141,8 +151,8 @@ theorem smul_ofDiagonalizable (σ : L ≃ₐ[k] L) (rho : Representation ℤ (L 
     σ • ofDiagonalizable ν d =
       ofDiagonalizable (ν.galoisTwist σ rho) (rho.diagonalizablePointsAction σ d) := by
   refine GaloisPoints.ext fun h ↦ ?_
-  rw [equiv_symm_smul_apply, ofConv_equiv_symm_ofDiagonalizable,
-    ofConv_equiv_symm_ofDiagonalizable, BialgHom.galoisTwist_one_tmul]
+  rw [equiv_symm_smul_apply, equiv_symm_ofDiagonalizable_apply,
+    equiv_symm_ofDiagonalizable_apply, BialgHom.galoisTwist_one_tmul]
   generalize ν (1 ⊗ₜ h) = y
   induction y using AddMonoidAlgebra.induction_linear with
   | zero => simp
@@ -153,17 +163,21 @@ theorem smul_ofDiagonalizable (σ : L ≃ₐ[k] L) (rho : Representation ℤ (L 
 @[simp]
 theorem ofDiagonalizable_zpowersMulHom (l : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (z : Lˣ) :
     ofDiagonalizable l (zpowersMulHom Lˣ z) = ofCocharacter l z := by
-  refine GaloisPoints.ext fun h ↦ ?_
-  rw [ofConv_equiv_symm_ofDiagonalizable, ofCocharacter_apply, baseChangeEquiv_symm_apply,
-    MulEquiv.symm_apply_apply, AlgHom.baseChangePointsMulEquiv_symm_apply,
-    TauCeti.Cocharacter.pointsHom_apply]
-  rw [BialgHom.mapDomain_apply, ofConv_toConv]
-  rw [AlgHom.comp_apply, BialgHom.coe_toAlgHom]
-  have he : AddMonoidAlgebra.lift L L ℤ ((Units.coeHom L).comp (zpowersMulHom Lˣ z)) =
-      TauCeti.laurentEval z :=
-    TauCeti.laurentEval_unique z _ (by
-      rw [LaurentPolynomial.T, AddMonoidAlgebra.lift_single, one_smul]
-      simp)
-  exact DFunLike.congr_fun he _
+  have hid : AlgHom.id k L = IsScalarTower.toAlgHom k L L := AlgHom.ext fun _ ↦ rfl
+  rw [ofDiagonalizable, MonoidHom.comp_apply, MonoidHom.comp_apply, hid,
+    DiagonalizableGroup.pointsHomOfBaseChange_toAlgHom]
+  simp only [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MulEquiv.apply_symm_apply]
+  rw [show zpowersMulHom Lˣ z = zpowersHom Lˣ z from rfl,
+    BialgHom.mapDomain_toMultiplicativeBialgEquiv_comp_pointsMulEquiv_symm, ofCocharacter_apply,
+    baseChangeEquiv_symm_apply]
+
+/-- A homomorphism `f : G' → G` over `k` carries the values of `ν` to those of `f ∘ ν`. -/
+@[simp]
+theorem map_ofDiagonalizable {H' : Type*} [Semiring H'] [HopfAlgebra k H'] (φ : H' →ₐc[k] H)
+    (ν : L ⊗[k] H →ₐc[L] AddMonoidAlgebra L X) (d : Multiplicative X →* Lˣ) :
+    map L φ (ofDiagonalizable ν d) =
+      ofDiagonalizable (ν.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) φ)) d := by
+  ext a
+  simp
 
 end TauCeti.GaloisPoints
