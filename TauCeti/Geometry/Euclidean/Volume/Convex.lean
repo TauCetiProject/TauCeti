@@ -42,33 +42,6 @@ public section
 open MeasureTheory Measure Module Set
 open scoped NNReal
 
-section Displacements
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {A : AffineSubspace ℝ E} {c : E}
-  {t : Set E}
-
-/-- Adding a point `c` to the directions of an affine subspace is an isometry. -/
-private theorem isometry_add_coe_direction (A : AffineSubspace ℝ E) (c : E) :
-    Isometry fun v : A.direction ↦ c + (v : E) :=
-  (isometry_add_left c).comp isometry_subtypeVal
-
-/-- Adding a point `c` of an affine subspace `A` to the directions of `A` carries the displacements
-from `c` into a subset `t` of `A` onto `t`. -/
-private theorem image_setOf_add_mem (hc : c ∈ A) (ht : t ⊆ A) :
-    (fun v : A.direction ↦ c + (v : E)) '' {v : A.direction | c + (v : E) ∈ t} = t :=
-  image_preimage_eq_of_subset fun x hx ↦
-    ⟨⟨x - c, AffineSubspace.vsub_mem_direction (ht hx) hc⟩, add_sub_cancel c x⟩
-
-/-- The displacements from a point `c` of an affine subspace `A` into a subset `t` of `A` have the
-Euclidean Hausdorff measure of `t`, in every dimension. -/
-private theorem euclideanHausdorffMeasure_setOf_add_mem [MeasurableSpace E] [BorelSpace E]
-    (hc : c ∈ A) (ht : t ⊆ A) (k : ℕ) :
-    μHE[k] {v : A.direction | c + (v : E) ∈ t} = μHE[k] t := by
-  rw [← (isometry_add_coe_direction A c).euclideanHausdorffMeasure_image,
-    image_setOf_add_mem hc ht]
-
-end Displacements
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
@@ -116,11 +89,17 @@ theorem euclideanHausdorffMeasure_intrinsicFrontier (hK : Convex ℝ K) {k : ℕ
   have h : μHE[finrank ℝ (vectorSpan ℝ K)] (intrinsicFrontier ℝ K) = 0 := by
     rcases K.eq_empty_or_nonempty with rfl | ⟨c, hc⟩
     · simp
+    let q : affineSpan ℝ K := ⟨c, subset_affineSpan ℝ K hc⟩
+    have : Nonempty (affineSpan ℝ K) := ⟨q⟩
     -- In the displacements from `c`, the relative frontier is the frontier.
-    rw [← direction_affineSpan, ← euclideanHausdorffMeasure_setOf_add_mem
-      (subset_affineSpan ℝ K hc)
-      (intrinsicFrontier_subset_intrinsicClosure.trans intrinsicClosure_subset_affineSpan)]
-    simp only [TauCeti.add_mem_intrinsicFrontier_iff, ofPred_mem_eq]
+    have hfr : (fun v : (affineSpan ℝ K).direction ↦ ((v +ᵥ q : affineSpan ℝ K) : E)) ⁻¹'
+        intrinsicFrontier ℝ K = frontier {v : (affineSpan ℝ K).direction | c + (v : E) ∈ K} := by
+      ext v
+      simp [← TauCeti.add_mem_intrinsicFrontier_iff, q, add_comm]
+    rw [← inter_eq_left.2
+      (intrinsicFrontier_subset_intrinsicClosure.trans intrinsicClosure_subset_affineSpan),
+      ← AffineSubspace.euclideanHausdorffMeasure_preimage_coe_vadd _ q, hfr,
+      ← direction_affineSpan]
     exact (TauCeti.convex_setOf_add_mem hK).addHaar_frontier _
   rcases hk.eq_or_lt with rfl | hk
   · exact h
@@ -150,13 +129,22 @@ theorem euclideanHausdorffMeasure_real_eq_zero_of_not_isBounded (hK : Convex ℝ
       ENNReal.toReal_top]
   · rcases K.eq_empty_or_nonempty with rfl | ⟨c, hc⟩
     · simp
-    have hcA := subset_affineSpan ℝ K hc
-    have hKA := subset_affineSpan ℝ K
-    have h := (TauCeti.convex_setOf_add_mem (c := c) hK).addHaar_real_eq_zero_of_not_isBounded
-      μHE[finrank ℝ (affineSpan ℝ K).direction] fun h ↦ hb <| image_setOf_add_mem hcA hKA ▸
-        (isometry_add_coe_direction _ c).lipschitzWith.isBounded_image h
-    rwa [measureReal_def, euclideanHausdorffMeasure_setOf_add_mem hcA hKA, ← measureReal_def,
-      direction_affineSpan] at h
+    let q : affineSpan ℝ K := ⟨c, subset_affineSpan ℝ K hc⟩
+    have : Nonempty (affineSpan ℝ K) := ⟨q⟩
+    have hKA := inter_eq_left.2 (subset_affineSpan ℝ K)
+    have hpre : (fun v : (affineSpan ℝ K).direction ↦ ((v +ᵥ q : affineSpan ℝ K) : E)) ⁻¹' K =
+        {v : (affineSpan ℝ K).direction | c + (v : E) ∈ K} := by
+      ext v
+      simp [q, add_comm]
+    have hunb : ¬ Bornology.IsBounded {v : (affineSpan ℝ K).direction | c + (v : E) ∈ K} := by
+      intro h
+      have himage := ((affineSpan ℝ K).isometry_coe_vadd q).lipschitzWith.isBounded_image h
+      rw [← hpre, image_preimage_eq_inter_range, AffineSubspace.range_coe_vadd, hKA] at himage
+      exact hb himage
+    have h := (TauCeti.convex_setOf_add_mem hK).addHaar_real_eq_zero_of_not_isBounded
+      μHE[finrank ℝ (affineSpan ℝ K).direction] hunb
+    rwa [measureReal_def, ← hpre, AffineSubspace.euclideanHausdorffMeasure_preimage_coe_vadd, hKA,
+      ← measureReal_def, direction_affineSpan] at h
   · rw [measureReal_def, TauCeti.euclideanHausdorffMeasure_eq_zero_of_finrank_vectorSpan_lt hk,
       ENNReal.toReal_zero]
 

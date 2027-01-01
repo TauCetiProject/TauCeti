@@ -101,6 +101,12 @@ with a finite-dimensional direction of dimension `k`, including the empty one, i
 dimension, the measure `μHE[k]⌞s` gives every ball of radius `R` mass at most `ω_k Rᵏ`
 (`AffineSubspace.euclideanHausdorffMeasure_restrict_apply_ball_le`).
 
+On an affine subspace `s` over a real normed space, adding a base point to the directions of `s` is
+an isometry onto `s`, so it preserves `μHE[k]` in every dimension `k`
+(`AffineSubspace.euclideanHausdorffMeasure_preimage_coe_vadd`). In an inner product space and for
+`k` the dimension of `s`, this is the volume of the directions
+(`AffineSubspace.volume_preimage_coe_vadd`).
+
 The intrinsic Lᵖ seminorm comparisons for Lipschitz images and inverse-Lipschitz pullbacks
 use `μHE[n]` and the factor `(K ^ n) ^ (1 / p).toReal`, where `K` is the corresponding
 Lipschitz constant (`LipschitzOnWith.eLpNorm_restrict_image_euclideanHausdorffMeasure_le`
@@ -514,7 +520,9 @@ end Normalization
 
 namespace AffineSubspace
 
-variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P]
+section NormedSpace
+
+variable {V P : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P]
   [NormedAddTorsor V P]
 
 /-- Adding a base point `q` of `s` to the directions of `s` and including the result in `P` is
@@ -535,7 +543,19 @@ theorem range_coe_vadd (s : AffineSubspace ℝ P) [Nonempty s] (q : s) :
   rw [← s.val_comp_vaddConst q, range_comp, (IsometryEquiv.vaddConst q).range_eq_univ, image_univ,
     Subtype.range_coe]
 
-variable [MeasurableSpace V] [BorelSpace V] [MeasurableSpace P] [BorelSpace P]
+/-- Euclidean Hausdorff measure on the direction of an affine subspace `s`, transported to `s` by
+adding a base point `q`, is the Euclidean Hausdorff measure of the same dimension on `s`: the set
+of directions `v` with `v +ᵥ q ∈ t` has measure `μHE[k] (t ∩ s)`, for every `k`. -/
+theorem euclideanHausdorffMeasure_preimage_coe_vadd [MeasurableSpace V] [BorelSpace V]
+    [MeasurableSpace P] [BorelSpace P] (s : AffineSubspace ℝ P) [Nonempty s] (q : s) (k : ℕ)
+    (t : Set P) :
+    μHE[k] ((fun v : s.direction ↦ ((v +ᵥ q : s) : P)) ⁻¹' t) = μHE[k] (t ∩ s) := by
+  rw [(s.isometry_coe_vadd q).euclideanHausdorffMeasure_preimage, s.range_coe_vadd q]
+
+end NormedSpace
+
+variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P]
+  [NormedAddTorsor V P] [MeasurableSpace V] [BorelSpace V] [MeasurableSpace P] [BorelSpace P]
 
 /-- Volume on the direction of an affine subspace `s`, transported to `s` by adding a base point
 `q`, is the Euclidean Hausdorff measure of the dimension of `s`: the volume of the set of
@@ -544,9 +564,8 @@ theorem volume_preimage_coe_vadd (s : AffineSubspace ℝ P) [FiniteDimensional �
     [Nonempty s] (q : s) (t : Set P) :
     volume ((fun v : s.direction ↦ ((v +ᵥ q : s) : P)) ⁻¹' t) =
       μHE[finrank ℝ s.direction] (t ∩ s) := by
-  rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume, ← s.val_comp_vaddConst q,
-    preimage_comp, (IsometryEquiv.vaddConst q).isometry.euclideanHausdorffMeasure_preimage,
-    (IsometryEquiv.vaddConst q).range_eq_univ, inter_univ, euclideanHausdorffMeasure_preimage_coe]
+  rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume,
+    s.euclideanHausdorffMeasure_preimage_coe_vadd q]
 
 omit [MeasurableSpace V] [BorelSpace V] in
 /-- **Isodiametric inequality in an affine subspace.** The part of a set `t` lying in an affine
