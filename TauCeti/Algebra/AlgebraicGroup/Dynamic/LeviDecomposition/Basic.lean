@@ -223,14 +223,19 @@ variable {A l} {K : Subgroup (WithConv (H →ₐ[R] A))}
 with the Levi and the dynamic unipotent subgroup. -/
 theorem limit_mem_iff_mem_levi_inf_sup_unipotent (g : parabolic A l) :
     limit A l g ∈ K ↔ g.val ∈ (levi A l ⊓ K) ⊔ unipotent A l := by
-  change g ∈ (K.subgroupOf (levi A l)).comap (limitToLevi A l) ↔ _
-  rw [← Subgroup.mem_map_iff_mem (f := (parabolic A l).subtype) Subtype.val_injective,
-    Subgroup.comap_eq_ker_sup_map_of_rightInverse _ (limitToLevi_leviToParabolic A l),
-    ← range_unipotentToParabolic_eq_ker_limitToLevi, Subgroup.map_sup,
-    unipotentToParabolic, Subgroup.inclusion_range,
-    Subgroup.map_subgroupOf_eq_of_le unipotent_le_parabolic, Subgroup.map_map,
-    leviToParabolic, Subgroup.subtype_comp_inclusion, Subgroup.subgroupOf_map_subtype,
-    inf_comm, sup_comm, Subgroup.subtype_apply]
+  have hker : (limitToLevi A l).ker.map (parabolic A l).subtype = unipotent A l := by
+    rw [← range_unipotentToParabolic_eq_ker_limitToLevi, unipotentToParabolic,
+      Subgroup.inclusion_range, Subgroup.map_subgroupOf_eq_of_le unipotent_le_parabolic]
+  have hlevi : ((K.subgroupOf (levi A l)).map (leviToParabolic A l)).map
+      (parabolic A l).subtype = levi A l ⊓ K := by
+    rw [Subgroup.map_map, leviToParabolic, Subgroup.subtype_comp_inclusion,
+      Subgroup.subgroupOf_map_subtype, inf_comm K (levi A l)]
+  have hpreimage : ((K.subgroupOf (levi A l)).comap (limitToLevi A l)).map
+      (parabolic A l).subtype = (levi A l ⊓ K) ⊔ unipotent A l := by
+    rw [Subgroup.comap_eq_ker_sup_map_of_rightInverse _ (limitToLevi_leviToParabolic A l),
+      Subgroup.map_sup, hker, hlevi, sup_comm (unipotent A l) (levi A l ⊓ K)]
+  rw [← hpreimage, ← coe_limitToLevi_apply, ← Subgroup.mem_subgroupOf, ← Subgroup.mem_comap]
+  exact (Subgroup.mem_map_iff_mem (f := (parabolic A l).subtype) Subtype.val_injective).symm
 
 /-- Replacing the Levi by the whole parabolic in the product formula is valid exactly
 when the limit preserves the subgroup inside the parabolic. -/
