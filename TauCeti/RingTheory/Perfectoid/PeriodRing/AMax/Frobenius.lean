@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.AMax
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.AMax.Basic
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Reduction
 import TauCeti.RingTheory.Perfectoid.Pair
 import TauCeti.RingTheory.Huber.ValuedField
@@ -25,7 +25,8 @@ import Mathlib.RingTheory.Multiplicity
 
 Over a complete algebraically closed perfectoid field of mixed characteristic `(0, p)`, the
 canonical Frobenius on the integral maximal period ring is injective. The same holds for a
-`p`-adically complete ring in which `p` is regular and noninvertible, Fontaine's kernel is
+`p`-adically complete commutative ring in which `p` is regular and noninvertible, Fontaine's
+kernel is
 principal, and a tilt element has untilt `p`.
 The minimum weight among terms with nonzero coefficients in a finite truncation of the
 Teichmüller expansion detects the image of a nonzero element.
@@ -49,26 +50,35 @@ variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R
 
 local notation "A" => AMax p R
 local notation "φ" => frobenius p R
-private theorem exists_polynomial_truncations {Q : Type*} [Ring Q]
-    (red : A →+* Q[X]) (L : Q[X] → A) (hL : ∀ P, red (L P) = P) (hL0 : L 0 = 0)
+private theorem exists_polynomial_truncations {S Q : Type*} [Ring Q]
+    (red : A →+* Q[X]) (lift : S → A) (q : S → Q) (c : Q → S)
+    (hc : ∀ a, q (c a) = a) (x : A) (hx : red x = X)
+    (hlift : ∀ a, red (lift a) = C (q a))
     (hred : ∀ y, red y = 0 → (p : A) ∣ y) {y : A} (hy : y ≠ 0) :
+    let L (P : Q[X]) := ∑ n ∈ P.support, lift (c (P.coeff n)) * x ^ n
     ∃ r : ℕ → A,
       (∀ N, y = (∑ k ∈ range N, (p : A) ^ k * L (red (r k))) + p ^ N * r N) ∧
         ∃ k n, n ∈ (red (r k)).support := by
   classical
+  intro L
+  have hL (P : Q[X]) : red (L P) = P := by
+    dsimp only [L]
+    calc
+      _ = ∑ n ∈ P.support, red (lift (c (P.coeff n)) * x ^ n) := map_sum red.toAddMonoidHom _ _
+      _ = ∑ n ∈ P.support, C (P.coeff n) * X ^ n :=
+        sum_congr rfl fun n _ => by rw [map_mul, map_pow, hlift, hc, hx]
+      _ = P := P.sum_C_mul_X_pow_eq
   have hstep (a : A) : ∃ b : A, a = L (red a) + p * b := by
     have hz : red (a - L (red a)) = 0 := by
-      have h := map_sub red.toAddMonoidHom a (L (red a))
-      -- The additive-hom lemma avoids an ambiguous hom-class search on the completion.
-      -- Identify the additive homomorphism's coercion with the reduction map.
-      change red (a - L (red a)) = red a - red (L (red a)) at h
-      rw [h, hL, sub_self]
+      -- Supply the additive homomorphism explicitly to avoid typeclass search on A.
+      rw [show red (a - L (red a)) = red a - red (L (red a)) from
+        map_sub red.toAddMonoidHom a (L (red a)), hL, sub_self]
     obtain ⟨b, hb⟩ := hred (a - L (red a)) hz
     exact ⟨b, sub_eq_iff_eq_add'.mp hb⟩
   let next : A → A := fun a => (hstep a).choose
   let r : ℕ → A := fun k => (next^[k]) y
   let P : ℕ → Q[X] := fun k => red (r k)
-  have hr₀ : r 0 = y := rfl
+  have hr₀ : r 0 = y := by simp [r]
   have hr (k : ℕ) : r k = L (P k) + p * r (k + 1) := by
     simpa only [r, P, Function.iterate_succ_apply'] using (hstep (r k)).choose_spec
   have htrunc (N : ℕ) :
@@ -88,11 +98,11 @@ private theorem exists_polynomial_truncations {Q : Type*} [Ring Q]
     suffices (∑ k ∈ range N, (p : A) ^ k * L (P k)) = 0 by rw [this, zero_add]
     refine sum_eq_zero fun k _ => ?_
     have hk : (P k).support = ∅ := eq_empty_iff_forall_notMem.2 (h k)
-    rw [support_eq_empty.mp hk, hL0, mul_zero]
+    rw [support_eq_empty.mp hk, show L 0 = 0 by simp [L], mul_zero]
   exact ⟨r, htrunc, hs⟩
 
 -- The exponent fixes the bounded digit and the second index, and the weight fixes the first.
-private theorem coeff_nonzero_of_min_weight {S Q : Type*} [Semiring Q]
+private theorem coeff_ne_zero_of_min_weight {S Q : Type*} [Semiring Q]
     (red : A →+* Q[X]) (lift : S → A) (q : S → Q)
     (x : A) (hx : red x = X) (hlift : ∀ c, red (lift c) = C (q c))
     (hp0 : red (p : A) = 0) (i : ℕ → ℕ → ℕ) (hi : ∀ k n, i k n < p)
@@ -122,10 +132,7 @@ private theorem coeff_nonzero_of_min_weight {S Q : Type*} [Semiring Q]
           (by simpa only [Nat.add_comm, Nat.mul_comm] using hexponents)
         rw [hdigit, hn] at hweights
         have hk := Nat.add_right_cancel hweights
-        apply hba
-        cases a
-        cases b
-        simp_all
+        exact hba (Sigma.ext hk (heq_of_eq hn))
       rw [hlow b h]
       simp [coeff_C_mul, coeff_X_pow, Ne.symm hne]
     · have hh := hmin b hb
@@ -189,17 +196,8 @@ private theorem eq_zero_of_frobenius_eq_zero_of_polynomial_reduction
   -- Lift polynomial coefficients, then iterate division of the difference by p.
   let c : Q → S := Function.surjInv hq
   have hc (a : Q) : q (c a) = a := Function.surjInv_eq hq a
-  let L : Q[X] → A := fun P => ∑ n ∈ P.support, lift (c (P.coeff n)) * x ^ n
-  have hL (P : Q[X]) : red (L P) = P := by
-    dsimp only [L]
-    calc
-      _ = ∑ n ∈ P.support, red (lift (c (P.coeff n)) * x ^ n) := map_sum red.toAddMonoidHom _ _
-      _ = ∑ n ∈ P.support, C (P.coeff n) * X ^ n := by
-        refine sum_congr rfl fun n _ => ?_
-        rw [map_mul, map_pow, hlift, hc, hx]
-      _ = P := P.sum_C_mul_X_pow_eq
   obtain ⟨r, htrunc, hs⟩ :=
-    exists_polynomial_truncations p red L hL (by simp [L]) (fun a => (hred a).2) hy₀
+    exists_polynomial_truncations p red lift q c hc x hx hlift (fun a => (hred a).2) hy₀
   let P : ℕ → Q[X] := fun k => red (r k)
   have exist (k n : ℕ) :
       ∃ i < p, ∃ d, n ∈ (P k).support → q d ≠ 0 ∧
@@ -218,23 +216,21 @@ private theorem eq_zero_of_frobenius_eq_zero_of_polynomial_reduction
   -- The weight is at least the residual index, so the truncation at m + 1 contains all minima.
   let m := Nat.find hw
   obtain ⟨k, n, hn, hm⟩ := Nat.find_spec hw
-  let a : Σ _ : ℕ, ℕ := ⟨k, n⟩
-  have hwa : w a = m := hm
   let J := (range (m + 1)).sigma fun k => (P k).support
-  have hJ : a ∈ J := by
-    refine mem_sigma.mpr ⟨mem_range.mpr ?_, hn⟩
-    -- Expose the first projection of the chosen sigma index for the weight bound.
-    change k < m + 1
-    dsimp [w, a] at hwa
-    omega
+  have hkm : k < m + 1 := by dsimp [w] at hm; omega
+  have hJ : (⟨k, n⟩ : Σ _ : ℕ, ℕ) ∈ J := mem_sigma.mpr ⟨mem_range.mpr hkm, hn⟩
+  -- Every term weighs at least as much as the chosen coefficient.
   have hmin (b : Σ _ : ℕ, ℕ) (hb : b ∈ J) : m ≤ w b :=
     Nat.find_min' hw ⟨b.1, b.2, (mem_sigma.mp hb).2, rfl⟩
   let F (b : Σ _ : ℕ, ℕ) := (p : A) ^ (w b - m) * lift (d b.1 b.2) * x ^ (e b)
-  have hcollect : φ (∑ k ∈ range (m + 1), (p : A) ^ k * L (P k)) =
+  -- Frobenius of the first m + 1 p-adic digits has a common factor p^m.
+  have hcollect : φ (∑ k ∈ range (m + 1), (p : A) ^ k *
+      ∑ n ∈ (P k).support, lift (c ((P k).coeff n)) * x ^ n) =
       (p : A) ^ m * ∑ b ∈ J, F b :=
     frobenius_polynomial_truncation p P lift c x m i d
       (fun k hk n hn => hmin ⟨k, n⟩ (mem_sigma.mpr ⟨hk, hn⟩))
       (fun k n hn => (hd k n hn).2)
+  -- Cancel p^m, then reduce modulo p to detect the selected coefficient.
   have hpRegular : IsLeftRegular (p : A) := by
     simpa only [IsLeftRegular, IsSMulRegular, smul_eq_mul] using
       Completion.isSMulRegular_natCast p (RingHom.ker (fontaineTheta R p))
@@ -246,8 +242,8 @@ private theorem eq_zero_of_frobenius_eq_zero_of_polynomial_reduction
   have hqsum : (∑ b ∈ J, red (F b)) = 0 := by
     simpa only [map_add, map_sum, map_mul, hp0, zero_mul, add_zero, map_zero]
       using congrArg red hz
-  exact coeff_nonzero_of_min_weight p red lift q x hx hlift hp0 i hi d J m w e
-    (fun _ => rfl) (fun _ => rfl) hmin hJ hwa (hd k n hn).1 (by rw [hqsum, coeff_zero])
+  exact coeff_ne_zero_of_min_weight p red lift q x hx hlift hp0 i hi d J m w e
+    (fun _ => rfl) (fun _ => rfl) hmin hJ hm (hd k n hn).1 (by rw [hqsum, coeff_zero])
 
 end TauCeti.Perfectoid.AMax
 
@@ -283,7 +279,7 @@ private theorem AMax.teichmuller_reduction_eq_zero_iff {π c : S}
     Ideal.span_pair_sub_right, Ideal.span_pair_comm, WittVector.mem_span_p_teichmuller_iff,
     teichmuller_coeff_zero]
 
-private theorem AMax.frobenius_mul_pow_of_not_dvd
+private theorem AMax.exists_frobenius_teichmuller_mul_pow_eq_of_not_dvd
     {π : S} {c : S} (hc : ¬π ∣ c) (x : D) (n : ℕ)
     (hpx : (p : D) * x = algebraMap W D (teichmuller p π))
     (hφx : AMax.frobenius p R x = (p : D) ^ (p - 1) * x ^ p) :
@@ -341,29 +337,25 @@ theorem AMax.frobenius_injective_of_untilt_eq_natCast {π : S} (hπ : π.untilt 
   let lift : S → D := fun c => algebraMap W D (teichmuller p c)
   let r : D →+* Q[X] := Completion.reductionModP (ξ := ξI) hker hreg
   let τ : Q[X] ≃ₐ[Q] Q[X] := taylorEquiv (-1 : Q)
-  let red : D →+* Q[X] := τ.toRingEquiv.toRingHom.comp r
+  let red : D →+* Q[X] := (τ : Q[X] →+* Q[X]).comp r
+  have hcomp (a : D) : red a = τ (r a) := by simp [red, RingHom.comp_apply]
+  have hτ (P : Q[X]) : τ P = taylor (-1 : Q) P :=
+    DFunLike.congr_fun (coe_taylorEquiv (-1 : Q)) P
+  -- Taylor translation sends the shifted generator to X.
   have hx : red x = X := by
-    -- The composite applies the Taylor translation to the chart reduction.
-    change τ (r (z + 1)) = X
     have hr : r z = X := Completion.reductionModP_divP hker hreg
-    have ht : τ (X : Q[X]) = X - 1 := by
-      -- The underlying map of the Taylor equivalence is polynomial translation.
-      change taylor (-1 : Q) X = _
-      simp [sub_eq_add_neg]
-    have hadd : r (z + 1) = r z + r 1 := map_add r.toAddMonoidHom z 1
-    rw [hadd, map_one r, hr, map_add τ, map_one τ, ht, sub_add_cancel]
+    have hadd : r x = r z + r 1 := map_add r.toAddMonoidHom z 1
+    rw [hcomp, hτ, hadd, map_one r, hr, map_add, taylor_X, taylor_one, map_neg, map_one,
+      ← sub_eq_add_neg, sub_add_cancel]
   have hlift (c : S) : red (lift c) = C (q c) := by
-    dsimp only [red, RingHom.comp_apply, lift]
-    rw [show r (algebraMap W D (teichmuller p c)) = C (q c) from
-      Completion.reductionModP_algebraMap hker hreg _]
-    exact taylor_C _ _
+    rw [hcomp, show r (lift c) = C (q c) from
+      Completion.reductionModP_algebraMap hker hreg _, hτ, taylor_C]
+  -- The Taylor equivalence preserves the kernel of the original reduction.
   have hred (a : D) : (p : D) ∣ a ↔ red a = 0 := by
     rw [Completion.natCast_dvd_iff_reductionModP_eq_zero (ξ := ξI) hker hreg]
-    -- The composite applies the injective Taylor equivalence after reduction.
-    change r a = 0 ↔ τ (r a) = 0
     calc
-      _ ↔ τ (r a) = τ 0 := τ.injective.eq_iff.symm
-      _ ↔ _ := by rw [map_zero]
+      r a = 0 ↔ τ (r a) = τ 0 := τ.injective.eq_iff.symm
+      _ ↔ red a = 0 := by rw [hcomp, map_zero]
   have hpx : (p : D) * x = lift π := by
     dsimp only [x, lift]
     simp only [mul_add, mul_one, show (p : D) * z = algebraMap W D ξ from
@@ -378,8 +370,8 @@ theorem AMax.frobenius_injective_of_untilt_eq_natCast {π : S} (hπ : π.untilt 
   refine (injective_iff_map_eq_zero _).2 fun y hy =>
     AMax.eq_zero_of_frobenius_eq_zero_of_polynomial_reduction p red lift q
       (AMax.surjective_teichmuller_reduction p) x hx hlift hred (fun c n hc => ?_) hy
-  obtain ⟨i, hi, d, hd, he⟩ := AMax.frobenius_mul_pow_of_not_dvd p ((hqd c).not.mp hc) x n
-    hpx hφx
+  obtain ⟨i, hi, d, hd, he⟩ :=
+    AMax.exists_frobenius_teichmuller_mul_pow_eq_of_not_dvd p ((hqd c).not.mp hc) x n hpx hφx
   exact ⟨i, hi, d, (hqd d).not.mpr hd, he⟩
 
 end BaseRing
@@ -387,8 +379,9 @@ end BaseRing
 variable (p : ℕ) [Fact p.Prime] {K : Type*} [NontriviallyNormedField K]
   [IsUltrametricDist K] [CompleteSpace K] [CharZero K] [Fact ¬IsUnit (p : 𝒪[K])]
 
-/-- Frobenius on the integral maximal period ring of the integers of a complete algebraically
-closed perfectoid field of mixed characteristic `(0, p)` is injective. -/
+/-- For a complete nontrivially normed ultrametric algebraically closed field of characteristic
+zero in which the prime `p` is a nonunit of its valuation ring, Frobenius on the integral
+maximal period ring of that valuation ring is injective. -/
 theorem AMax.frobenius_injective [IsAlgClosed K] :
     Function.Injective (AMax.frobenius p (𝒪[K])) := by
   let : IsPerfectoidTateRing p K :=

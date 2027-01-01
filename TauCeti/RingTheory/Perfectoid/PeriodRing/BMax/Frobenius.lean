@@ -11,7 +11,8 @@ public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax.Basic
 /-!
 # Injectivity of Frobenius on localized maximal period rings
 
-Frobenius injectivity passes through rationalization and localization at the period line.
+Frobenius injectivity passes through rationalization and localization at the nonzero
+elements of the period line.
 In particular, this applies to the integers of a complete algebraically closed perfectoid
 field of mixed characteristic `(0, p)`.
 
@@ -32,7 +33,8 @@ section BaseRing
 variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (Ideal.span {(p : R)}) R]
 
-/-- Over a `p`-adically complete ring in which the prime `p` is noninvertible, injectivity
+/-- Over a `p`-adically complete commutative ring in which the prime `p` is noninvertible,
+injectivity
 of the integral Frobenius implies injectivity after inverting `p`. -/
 theorem BMaxPlus.frobenius_injective_of_injective_frobenius
     (h : Function.Injective (AMax.frobenius p R)) :
@@ -40,9 +42,10 @@ theorem BMaxPlus.frobenius_injective_of_injective_frobenius
   rw [BMaxPlus.frobenius_def, Localization.coe_awayNatCastMapₐ]
   exact Localization.awayNatCastMap_injective p h
 
-/-- Over a `p`-adically complete ring in which the prime `p` is noninvertible, injectivity
-of Frobenius on the rational maximal period ring implies injectivity after inverting the period
-line. -/
+/-- Over a `p`-adically complete commutative ring in which the prime `p` is noninvertible,
+injectivity
+of Frobenius on the rational maximal period ring implies injectivity after inverting the nonzero
+elements of the period line. -/
 theorem BMax.frobenius_injective_of_injective_frobenius
     (h : Function.Injective (BMaxPlus.frobenius p R)) :
     Function.Injective (BMax.frobenius p R) := by
@@ -59,24 +62,28 @@ theorem BMax.frobenius_injective_of_injective_frobenius
     have hz := (BMaxPlus.periodLine p R).smul_mem (p : ℚ_[p])⁻¹ hy
     refine Submodule.mem_map.mpr ⟨_, hz, ?_⟩
     rw [AlgHom.toLinearMap_apply, BMaxPlus.frobenius_eq_of_mem_periodLine p hz]
-    simpa only [Algebra.smul_def, map_natCast] using
-      (show (p : ℚ_[p]) • ((p : ℚ_[p])⁻¹ • y) = y by
-        simp only [Algebra.smul_def, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hp, map_one,
-          one_mul])
+    have hcancel : (p : ℚ_[p]) • ((p : ℚ_[p])⁻¹ • y) = y := by
+      simp only [Algebra.smul_def, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hp, map_one,
+        one_mul]
+    simpa only [Algebra.smul_def, map_natCast] using hcancel
 
 end BaseRing
 
 variable (p : ℕ) [Fact p.Prime] {K : Type*} [NontriviallyNormedField K]
   [IsUltrametricDist K] [CompleteSpace K] [CharZero K] [Fact ¬IsUnit (p : 𝒪[K])]
 
-/-- Frobenius on the rational maximal period ring of the integers of a complete algebraically
-closed perfectoid field of mixed characteristic `(0, p)` is injective. -/
+/-- For a complete nontrivially normed ultrametric algebraically closed field of characteristic
+zero in which the prime `p` is a nonunit of its valuation ring, Frobenius on the
+rational maximal period ring of that
+valuation ring is injective. -/
 theorem BMaxPlus.frobenius_injective [IsAlgClosed K] :
     Function.Injective (BMaxPlus.frobenius p (𝒪[K])) :=
   BMaxPlus.frobenius_injective_of_injective_frobenius p (AMax.frobenius_injective (K := K) p)
 
-/-- Frobenius on the period localization of the rational maximal period ring of the integers of
-a complete algebraically closed perfectoid field of mixed characteristic `(0, p)` is injective. -/
+/-- For a complete nontrivially normed ultrametric algebraically closed field of characteristic
+zero in which the prime `p` is a nonunit of its valuation ring, Frobenius on the
+period localization of the rational maximal period ring of that
+valuation ring is injective. -/
 theorem BMax.frobenius_injective [IsAlgClosed K] :
     Function.Injective (BMax.frobenius p (𝒪[K])) :=
   BMax.frobenius_injective_of_injective_frobenius p
