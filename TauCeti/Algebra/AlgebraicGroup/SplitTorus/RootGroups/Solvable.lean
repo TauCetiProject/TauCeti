@@ -13,8 +13,8 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.SingularCocharacter
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Levi
-import TauCeti.Algebra.Group.OneParameterGauss
 import TauCeti.Algebra.Ring.Card
+import TauCeti.GroupTheory.Commutator.Subgroup
 
 /-!
 # Opposite root groups and solvable subgroups

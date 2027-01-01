@@ -9,8 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Subsystem
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Weyl
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Basic
-import TauCeti.Algebra.Group.OneParameterGauss
 import TauCeti.Algebra.Ring.Card
+import TauCeti.GroupTheory.Commutator.Subgroup
 
 /-!
 # Perfectness of the elementary Chevalley group

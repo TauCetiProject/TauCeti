@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.TypeTags.Basic
 public import Mathlib.Algebra.Group.Units.Defs
 public import Mathlib.Algebra.Ring.Defs
-public import Mathlib.GroupTheory.Commutator.Basic
 import Mathlib.Algebra.Group.Units.Hom
 
 /-!
@@ -45,9 +44,6 @@ convention on `1 ± r s`, and applies uniformly whether `t` is a single coroot c
 * `TauCeti.apply_eq_one_of_map_ofAdd_mul_map_ofAdd_eq`: suppose that the Gauss relation
   `x(a) y(b) = y(c⁻¹ b) t(c) x(c⁻¹ a)` holds for all `a`, `b` for which `c = 1 + a b` is a unit. If
   `x` is trivial, then so is `t(c)` for every unit `c`.
-* `TauCeti.range_le_commutator_of_commutatorElement_eq`: if an element `h` of a subgroup `K`
-  containing the values of `x` satisfies `⁅h, x(a)⁆ = x(u a)` for a unit `u`, then `⁅K, K⁆` contains
-  the values of `x`. In a Chevalley group `h` is a value of a coroot.
 
 ## References
 
@@ -95,21 +91,5 @@ theorem apply_eq_one_of_map_ofAdd_mul_map_ofAdd_eq {A G : Type*} [Ring A] [Monoi
   -- Hence `y 1 = y c⁻¹`, and the first gives `t c = 1`.
   rwa [← add_sub_cancel (↑c⁻¹ : A) 1, ofAdd_add, map_mul, h₂, mul_one, add_sub_cancel, mul_one,
     eq_comm, (hy _).mul_eq_left] at h₁
-
-open scoped commutatorElement in
-/-- **A one-parameter subgroup in a commutator subgroup.** Let `x` be a homomorphism from the
-additive group of a ring `A` to a group. Suppose that a subgroup `K` contains the values of `x` and
-an element `h` with `⁅h, x(a)⁆ = x(u a)` for all `a`, where `u` is a unit. Then `⁅K, K⁆` contains
-the values of `x`. -/
-theorem range_le_commutator_of_commutatorElement_eq {A G : Type*} [Ring A] [Group G]
-    {x : Multiplicative A →* G} {K : Subgroup G} (hx : x.range ≤ K) {h : G} (hh : h ∈ K) {u : A}
-    (hu : IsUnit u)
-    (hcomm : ∀ a, ⁅h, x (Multiplicative.ofAdd a)⁆ = x (Multiplicative.ofAdd (u * a))) :
-    x.range ≤ ⁅K, K⁆ := by
-  rintro _ ⟨a, rfl⟩
-  obtain ⟨u, rfl⟩ := hu
-  have ha := hcomm (↑u⁻¹ * a.toAdd)
-  rw [Units.mul_inv_cancel_left, ofAdd_toAdd] at ha
-  exact ha ▸ Subgroup.commutator_mem_commutator hh (hx ⟨_, rfl⟩)
 
 end TauCeti
