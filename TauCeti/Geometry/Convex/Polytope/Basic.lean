@@ -230,9 +230,18 @@ def minExposedFace {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace
     (K : Set X) (x : X) : Set X :=
   ⋂ F ∈ {F | IsExposed ℝ K F ∧ x ∈ F}, F
 
+@[simp]
 theorem mem_minExposedFace {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
     (K : Set X) (x : X) : x ∈ K.minExposedFace x :=
   mem_iInter₂.2 fun _ hF => hF.2
+
+/-- A point lies in the minimal exposed face of `K` at `x` iff it lies in every exposed
+subset of `K` containing `x`. -/
+theorem mem_minExposedFace_iff {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
+    {K : Set X} {x y : X} :
+    y ∈ K.minExposedFace x ↔ ∀ F, IsExposed ℝ K F → x ∈ F → y ∈ F := by
+  rw [minExposedFace, mem_iInter₂]
+  exact ⟨fun h F hF hx => h F ⟨hF, hx⟩, fun h F hF => h F hF.1 hF.2⟩
 
 theorem minExposedFace_subset {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
     {K F : Set X} {x : X} (hF : IsExposed ℝ K F) (hxF : x ∈ F) : K.minExposedFace x ⊆ F :=

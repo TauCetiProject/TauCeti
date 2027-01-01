@@ -316,6 +316,71 @@ theorem image_continuousAffineEquiv (hF : IsExposed 𝕜 P F) (e : V ≃ᴬ[𝕜
 
 end ContinuousAffineEquiv
 
+section Retraction
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+
+/-- A projection onto a submodule containing `x` fixes `x`. -/
+theorem _root_.ContinuousLinearMap.coe_apply_of_retraction {S : Submodule ℝ E} {P : E →L[ℝ] S}
+    (hP : ∀ y : S, P y = y) {x : E} (hx : x ∈ S) : ((P x : S) : E) = x :=
+  congrArg Subtype.val (hP ⟨x, hx⟩)
+
+/-- For a projection `P` onto `S` and `A ⊆ S`, a point of `S` lies in `P '' A` iff it lies
+in `A`. -/
+theorem _root_.ContinuousLinearMap.mem_image_iff_of_retraction {S : Submodule ℝ E} {P : E →L[ℝ] S}
+    (hP : ∀ y : S, P y = y) {A : Set E} (hA : A ⊆ S) (y : S) : y ∈ P '' A ↔ (y : E) ∈ A :=
+  ⟨by rintro ⟨x, hx, rfl⟩; rwa [ContinuousLinearMap.coe_apply_of_retraction hP (hA hx)],
+   fun h => ⟨y, h, hP y⟩⟩
+
+/-- A projection onto a submodule containing `K` maps exposed subsets of `K` to exposed
+subsets of the image of `K`. -/
+theorem image_of_retraction {S : Submodule ℝ E} {P : E →L[ℝ] S} {K F : Set E}
+    (hF : IsExposed ℝ K F) (hP : ∀ y : S, P y = y) (hKS : K ⊆ S) :
+    IsExposed ℝ (P '' K) (P '' F) := by
+  intro hne
+  obtain ⟨l, hl⟩ := hF hne.of_image
+  refine ⟨l.comp S.subtypeL, ?_⟩
+  ext y
+  rw [ContinuousLinearMap.mem_image_iff_of_retraction hP (hF.subset.trans hKS) y, hl]
+  simp only [Set.mem_ofPred_eq, Set.forall_mem_image, ContinuousLinearMap.comp_apply,
+    Submodule.subtypeL_apply]
+  rw [ContinuousLinearMap.mem_image_iff_of_retraction hP hKS y]
+  constructor
+  · rintro ⟨hyK, hmax⟩
+    refine ⟨hyK, fun z hz => ?_⟩
+    rw [ContinuousLinearMap.coe_apply_of_retraction hP (hKS hz)]
+    exact hmax z hz
+  · rintro ⟨hyK, hmax⟩
+    refine ⟨hyK, fun z hz => ?_⟩
+    have h := hmax hz
+    rwa [ContinuousLinearMap.coe_apply_of_retraction hP (hKS hz)] at h
+
+/-- Conversely, the inclusion of `S` maps exposed subsets of the image `P '' K` to exposed
+subsets of `K`. -/
+theorem coe_image_of_retraction {S : Submodule ℝ E} {P : E →L[ℝ] S} {K : Set E}
+    {G : Set S} (hG : IsExposed ℝ (P '' K) G) (hP : ∀ y : S, P y = y) (hKS : K ⊆ S) :
+    IsExposed ℝ K ((↑) '' G : Set E) := by
+  intro hne
+  obtain ⟨l, hl⟩ := hG hne.of_image
+  refine ⟨l.comp P, ?_⟩
+  ext x
+  simp only [Set.mem_ofPred_eq, ContinuousLinearMap.comp_apply]
+  constructor
+  · rintro ⟨g, hg, rfl⟩
+    rw [hl, Set.mem_ofPred_eq] at hg
+    obtain ⟨hgK, hmax⟩ := hg
+    refine ⟨(ContinuousLinearMap.mem_image_iff_of_retraction hP hKS g).1 hgK, fun y hy => ?_⟩
+    rw [hP g]
+    exact hmax (P y) ⟨y, hy, rfl⟩
+  · rintro ⟨hx, hmax⟩
+    refine ⟨P x, ?_, ContinuousLinearMap.coe_apply_of_retraction hP (hKS hx)⟩
+    rw [hl, Set.mem_ofPred_eq]
+    refine ⟨⟨x, hx, rfl⟩, ?_⟩
+    rintro _ ⟨y, hy, rfl⟩
+    exact hmax y hy
+
+end Retraction
+
 end IsExposed
 
 namespace ContinuousLinearMap
