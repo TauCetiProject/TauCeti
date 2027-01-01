@@ -234,7 +234,8 @@ theorem rootsOfUnityIsoRestrictionKernelSpec_hom_comp_kernelSpecι :
         kernelSpecι (ρ ≫ mkQuotient H (kernelHopfIdeal χ)) =
       (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (rootsOfUnityToKernel χ s h).op := by
   rw [rootsOfUnityIsoRestrictionKernelSpec, Functor.mapIso_hom, Iso.op_hom,
-    hopfSpec_map_comp_kernelSpecι, mkQuotient_comp_restrictionKernelIsoRootsOfUnity_hom]
+    kernelSpecι_def, hopfSpec_map_comp_quotientSpecι,
+    mkQuotient_comp_restrictionKernelIsoRootsOfUnity_hom]
 
 end Restriction
 

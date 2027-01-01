@@ -219,7 +219,7 @@ theorem scalarIsoVectorActionKernel_hom_comp_kernelSpecι (hq : IsDiscrNondegene
     (scalarIsoVectorActionKernel b hq).hom ≫ CommHopfAlgCat.kernelSpecι (vectorActionMap b) =
       scalar b := by
   rw [scalarIsoVectorActionKernel, Functor.mapIso_hom, Iso.op_hom,
-    CommHopfAlgCat.hopfSpec_map_comp_kernelSpecι,
+    CommHopfAlgCat.kernelSpecι_def, CommHopfAlgCat.hopfSpec_map_comp_quotientSpecι,
     CommHopfAlgCat.mkQuotient_comp_kernelIsoOfPoints_hom, scalar_def]
 
 /-! ### Rank at most one -/
