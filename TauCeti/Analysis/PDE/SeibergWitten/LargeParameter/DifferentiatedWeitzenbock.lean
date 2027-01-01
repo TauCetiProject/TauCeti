@@ -102,9 +102,9 @@ omit [ContMDiffCovariantDerivative cov₂ ∞] in
 /-- **The differentiated projected equation.** If
 `∇*∇α = (r / 4) (κ - |α|² - |β|²) α + 𝔞`, then
 `∇_v (∇*∇α) = (r / 4) (κ - |α|² - |β|²) ∇_v α - (r / 2) (⟪∇_v α, α⟫ + ⟪∇_v β, β⟫) α + ∇_v 𝔞`. -/
-theorem covariantDerivative_roughLaplacian_apply (hcov₁ : cov₁.IsMetricCompatible)
-    (hcov₂ : cov₂.IsMetricCompatible) (hα : CMDiff ∞ (T% α)) (hβ : CMDiff ∞ (T% β))
-    (h𝔞 : CMDiff ∞ (T% 𝔞))
+theorem covariantDerivative_roughLaplacian_apply_of_roughLaplacian_eq
+    (hcov₁ : cov₁.IsMetricCompatible) (hcov₂ : cov₂.IsMetricCompatible) (hα : CMDiff ∞ (T% α))
+    (hβ : CMDiff ∞ (T% β)) (h𝔞 : CMDiff ∞ (T% 𝔞))
     (heq : ∀ y, cov₁.roughLaplacian (∇ᵀ) α y =
       (r / 4 * (κ - ‖α y‖ ^ 2 - ‖β y‖ ^ 2)) • α y + 𝔞 y) (x : M) (v : TangentSpace I x) :
     cov₁ (cov₁.roughLaplacian (∇ᵀ) α) x v =
@@ -154,8 +154,9 @@ private theorem sum_inner_covariantDerivative_roughLaplacian_le (hcov₁ : cov�
         r / 2 * ((‖cov₁ α x (b j)‖ * ‖α x‖ + ‖cov₂ β x (b j)‖ * ‖β x‖) *
           (‖α x‖ * ‖cov₁ α x (b j)‖)) + ‖cov₁ 𝔞 x (b j)‖ * ‖cov₁ α x (b j)‖) := by
   refine Finset.sum_le_sum fun j _ ↦ ?_
-  rw [covariantDerivative_roughLaplacian_apply hcov₁ hcov₂ hα hβ h𝔞 heq, inner_add_left,
-    inner_sub_left, real_inner_smul_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
+  rw [covariantDerivative_roughLaplacian_apply_of_roughLaplacian_eq hcov₁ hcov₂ hα hβ h𝔞 heq,
+    inner_add_left, inner_sub_left, real_inner_smul_left, real_inner_smul_left,
+    real_inner_self_eq_norm_sq]
   have hp : |⟪cov₁ α x (b j), α x⟫ + ⟪cov₂ β x (b j), β x⟫| ≤
       ‖cov₁ α x (b j)‖ * ‖α x‖ + ‖cov₂ β x (b j)‖ * ‖β x‖ :=
     (abs_add_le _ _).trans (add_le_add (abs_real_inner_le_norm _ _) (abs_real_inner_le_norm _ _))

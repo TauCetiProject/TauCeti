@@ -34,8 +34,8 @@ principle `S` is then of size `q² / r²` up to a term which decays exponentiall
 ## Main results
 
 * `TauCeti.SeibergWitten.`
-  `neg_laplaceBeltrami_innerCovariantDerivative_self_div_two_add_le_of_norm_sub_le`: the
-  differentiated equation for one component, with the signed terms.
+  `neg_laplaceBeltrami_innerCovariantDerivative_self_div_two_add_sum_inner_le_of_roughLaplacian_eq`:
+  the differentiated equation for one component, with the signed terms.
 * `TauCeti.SeibergWitten.innerCovariantDerivative_add_le_mul_laplaceBeltrami_add`: the coercive
   inequality for the system.
 
@@ -134,7 +134,7 @@ private theorem le_of_add_le {P q r A G L : ℝ} (hr : 0 < r) (hPq : 32 * P * q 
 `-Δ A² / 2` and `-Δ G² / 2`. -/
 private theorem add_sq_le_of_differentiated {n r c q a b A G X Y L₁ L₂ Da Db : ℝ} (hn : 0 ≤ n)
     (hc : 0 ≤ c) (hq : 1 ≤ q) (hqr : 32 * ((1 + n) ^ 2 * (1 + c) ^ 2) * q ≤ r) (hA : 0 ≤ A)
-    (hG : 0 ≤ G) (hb : 0 ≤ b) (ha₂ : a ≤ 2) (ha₁ : r * |1 - a ^ 2| ≤ q) (hb₁ : r * b ≤ q)
+    (hG : 0 ≤ G) (hb : 0 ≤ b) (ha₁ : r * |1 - a ^ 2| ≤ q) (hb₁ : r * b ≤ q)
     (hDa : Da ≤ c * (Y + A + G + 1)) (hDb : Db ≤ c * (X + A + G + 1))
     (h₁ : L₁ + X ^ 2 + r / 2 * a ^ 2 * A ^ 2 ≤ r / 4 * (1 - a ^ 2 - b ^ 2) * A ^ 2 +
       n * (r / 2 * (a * b) * (G * A) + Da * A) +
@@ -145,6 +145,14 @@ private theorem add_sq_le_of_differentiated {n r c q a b A G X Y L₁ L₂ Da Db
     A ^ 2 + G ^ 2 ≤ 8 / r * -(L₁ + L₂) +
       128 * ((1 + n) ^ 2 * (1 + c) ^ 2) ^ 2 * (q / r) ^ 2 := by
   have hr : 0 < r := lt_of_lt_of_le (by positivity) hqr
+  -- `|α| ≤ 2`, since `r (|α|² - 1) ≤ q ≤ r`.
+  have ha₂ : a ≤ 2 := by
+    have hqr' : q ≤ r := le_trans (le_mul_of_one_le_left (by linarith)
+      (by nlinarith [sq_nonneg (n * c + n + c)] : (1 : ℝ) ≤ 32 * ((1 + n) ^ 2 * (1 + c) ^ 2))) hqr
+    have h₃ : r * (a ^ 2 - 1) ≤ r := (mul_le_mul_of_nonneg_left ((le_abs_self _).trans_eq
+      (abs_sub_comm _ _)) hr.le).trans (ha₁.trans hqr')
+    have h₄ : a ^ 2 - 1 ≤ 1 := le_of_mul_le_mul_left (h₃.trans_eq (mul_one r).symm) hr
+    nlinarith
   -- The coupling `(r / 2) |α| |β|` is at most `q`.
   have hab : r / 2 * (a * b) ≤ q := by
     calc r / 2 * (a * b) ≤ r / 2 * (2 * b) := by gcongr
@@ -200,7 +208,8 @@ local notation "∇ᵀ" => CovariantDerivative.leviCivitaConnection I M
 `-Δ|∇α|² / 2 + ∑ᵢⱼ |∇²α(eᵢ, eⱼ)|² + (r / 2) ∑ⱼ ⟪α, ∇_{eⱼ}α⟫² - ∑ⱼ ⟪Tⱼ, ∇_{eⱼ}α⟫ ≤`
 `  (r / 4) (κ - |α|² - |β|²) |∇α|² + n ((r / 2) |α| |β| |∇β| |∇α| + D_𝔞 |∇α|) +`
 `  n (n (2 c_R + c_T) |∇α| + D) |∇α|`. -/
-theorem neg_laplaceBeltrami_innerCovariantDerivative_self_div_two_add_le_of_norm_sub_le
+theorem
+    neg_laplaceBeltrami_innerCovariantDerivative_self_div_two_add_sum_inner_le_of_roughLaplacian_eq
     (hcov₁ : cov₁.IsMetricCompatible) (hcov₂ : cov₂.IsMetricCompatible) (hα : CMDiff ∞ (T% α))
     (hβ : CMDiff ∞ (T% β)) (h𝔞 : CMDiff ∞ (T% 𝔞))
     (heq : ∀ y, cov₁.roughLaplacian (∇ᵀ) α y =
@@ -235,9 +244,9 @@ theorem neg_laplaceBeltrami_innerCovariantDerivative_self_div_two_add_le_of_norm
       cov₁.norm_apply_orthonormalBasis_le_sqrt_innerCovariantDerivative α x b j
     have hg : ‖cov₂ β x (b j)‖ ≤ G :=
       cov₂.norm_apply_orthonormalBasis_le_sqrt_innerCovariantDerivative β x b j
-    rw [covariantDerivative_roughLaplacian_apply hcov₁ hcov₂ hα hβ h𝔞 heq, inner_add_left,
-      inner_sub_left, real_inner_smul_left, real_inner_smul_left, real_inner_self_eq_norm_sq,
-      real_inner_comm (α x)]
+    rw [covariantDerivative_roughLaplacian_apply_of_roughLaplacian_eq hcov₁ hcov₂ hα hβ h𝔞 heq,
+      inner_add_left, inner_sub_left, real_inner_smul_left, real_inner_smul_left,
+      real_inner_self_eq_norm_sq, real_inner_comm (α x)]
     have h₁ : ⟪cov₁ 𝔞 x (b j), cov₁ α x (b j)⟫ ≤ Da * A := (real_inner_le_norm _ _).trans
       (mul_le_mul (hd𝔞 j) ha (norm_nonneg _) ((norm_nonneg _).trans (hd𝔞 j)))
     have h₂ : -(⟪cov₂ β x (b j), β x⟫ * ⟪α x, cov₁ α x (b j)⟫) ≤
@@ -264,7 +273,7 @@ of Riemannian bundles with metric connections over a Riemannian manifold of dime
 At a point `x`, let `c ≥ 0` and `q ≥ 1`, and suppose, with the Hilbert–Schmidt norms `|∇α|`, `|∇β|`,
 `|∇²α|`, `|∇²β|` and the standard orthonormal basis `eᵢ`:
 
-* `|α| ≤ 2`, `r |1 - |α|²| ≤ q` and `r |β| ≤ q`;
+* `r |1 - |α|²| ≤ q` and `r |β| ≤ q`;
 * the curvatures of both connections are at most `q`, and the Riemann curvature is at most `c`;
 * `|∇𝔞| ≤ c (|∇²β| + |∇α| + |∇β| + 1)` and `|∇𝔟| ≤ c (|∇²α| + |∇α| + |∇β| + 1)`;
 * for a vector `e` with `⟪α, ∇_v α⟫² + ⟪e, ∇_v α⟫² = |α|² |∇_v α|²`, such as `e = J α` on a complex
@@ -285,7 +294,7 @@ theorem innerCovariantDerivative_add_le_mul_laplaceBeltrami_add
       (r / 4 * (1 + ‖α y‖ ^ 2 + ‖β y‖ ^ 2)) • β y = 𝔟 y)
     {x : M} {c q : ℝ} (hc : 0 ≤ c) (hq : 1 ≤ q)
     (hqr : 32 * ((1 + finrank ℝ E) ^ 2 * (1 + c) ^ 2) * q ≤ r)
-    (hα₂ : ‖α x‖ ≤ 2) (hα₁ : r * |1 - ‖α x‖ ^ 2| ≤ q) (hβ₁ : r * ‖β x‖ ≤ q)
+    (hα₁ : r * |1 - ‖α x‖ ^ 2| ≤ q) (hβ₁ : r * ‖β x‖ ≤ q)
     (h𝔞₁ : ‖cov₁ 𝔞 x‖ ≤ c * (√(∑ i, ∑ j, ‖cov₂.secondCovariantDerivative (∇ᵀ) β x
         (stdOrthonormalBasis ℝ (TangentSpace I x) i)
         (stdOrthonormalBasis ℝ (TangentSpace I x) j)‖ ^ 2) +
@@ -315,19 +324,21 @@ theorem innerCovariantDerivative_add_le_mul_laplaceBeltrami_add
         128 * ((1 + finrank ℝ E) ^ 2 * (1 + c) ^ 2) ^ 2 * (q / r) ^ 2 := by
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
   have hr : 0 < r := lt_of_lt_of_le (by positivity) hqr
-  have h₁ := neg_laplaceBeltrami_innerCovariantDerivative_self_div_two_add_le_of_norm_sub_le
-    hcov₁ hcov₂ hα hβ h𝔞 heqα hr.le x b
-    (T := fun j ↦ -((r / 2 * ⟪e, cov₁ α x (b j)⟫) • e)) hR₁ hRT
-    (by simpa only [sub_neg_eq_add] using hD₁) fun j ↦
-      ((cov₁ 𝔞 x).le_opNorm (b j)).trans (by rw [b.orthonormal.1 j, mul_one])
+  have h₁ :=
+    neg_laplaceBeltrami_innerCovariantDerivative_self_div_two_add_sum_inner_le_of_roughLaplacian_eq
+      hcov₁ hcov₂ hα hβ h𝔞 heqα hr.le x b
+      (T := fun j ↦ -((r / 2 * ⟪e, cov₁ α x (b j)⟫) • e)) hR₁ hRT
+      (by simpa only [sub_neg_eq_add] using hD₁) fun j ↦
+        ((cov₁ 𝔞 x).le_opNorm (b j)).trans (by rw [b.orthonormal.1 j, mul_one])
   have heqβ' (y : M) : cov₂.roughLaplacian (∇ᵀ) β y =
       (r / 4 * (-1 - ‖β y‖ ^ 2 - ‖α y‖ ^ 2)) • β y + 𝔟 y := by
     rw [← heqβ y]
     module
-  have h₂ := neg_laplaceBeltrami_innerCovariantDerivative_self_div_two_add_le_of_norm_sub_le
-    hcov₂ hcov₁ hβ hα h𝔟 heqβ' hr.le x b (T := 0) hR₂ hRT
-    (by simpa only [Pi.zero_apply, sub_zero] using hD₂) fun j ↦
-      ((cov₂ 𝔟 x).le_opNorm (b j)).trans (by rw [b.orthonormal.1 j, mul_one])
+  have h₂ :=
+    neg_laplaceBeltrami_innerCovariantDerivative_self_div_two_add_sum_inner_le_of_roughLaplacian_eq
+      hcov₂ hcov₁ hβ hα h𝔟 heqβ' hr.le x b (T := 0) hR₂ hRT
+      (by simpa only [Pi.zero_apply, sub_zero] using hD₂) fun j ↦
+        ((cov₂ 𝔟 x).le_opNorm (b j)).trans (by rw [b.orthonormal.1 j, mul_one])
   have hX := Real.sq_sqrt (show 0 ≤ ∑ i, ∑ j,
     ‖cov₁.secondCovariantDerivative (∇ᵀ) α x (b i) (b j)‖ ^ 2 by positivity)
   have hY := Real.sq_sqrt (show 0 ≤ ∑ i, ∑ j,
@@ -346,13 +357,10 @@ theorem innerCovariantDerivative_add_le_mul_laplaceBeltrami_add
   rw [← hY] at h₂
   simp only [Fintype.card_fin, finrank_tangentSpace, Pi.zero_apply, inner_zero_left,
     Finset.sum_const_zero, sub_zero] at h₁ h₂
-  have hs₁ : ContMDiff I 𝓘(ℝ) 2 (cov₁.innerCovariantDerivative α α) :=
-    (cov₁.contMDiff_innerCovariantDerivative hα hα).of_le (by simp)
-  have hs₂ : ContMDiff I 𝓘(ℝ) 2 (cov₂.innerCovariantDerivative β β) :=
-    (cov₂.contMDiff_innerCovariantDerivative hβ hβ).of_le (by simp)
   have hA₂ := Real.sq_sqrt (cov₁.innerCovariantDerivative_self_nonneg α x)
   have hG₂ := Real.sq_sqrt (cov₂.innerCovariantDerivative_self_nonneg β x)
-  rw [laplaceBeltrami_add I hs₁ hs₂, ← hA₂, ← hG₂]
+  rw [laplaceBeltrami_add I ((cov₁.contMDiff_innerCovariantDerivative hα hα).of_le (by simp))
+    ((cov₂.contMDiff_innerCovariantDerivative hβ hβ).of_le (by simp)), ← hA₂, ← hG₂]
   set A := √(cov₁.innerCovariantDerivative α α x)
   set G := √(cov₂.innerCovariantDerivative β β x)
   set X := √(∑ i, ∑ j, ‖cov₁.secondCovariantDerivative (∇ᵀ) α x (b i) (b j)‖ ^ 2)
@@ -361,7 +369,7 @@ theorem innerCovariantDerivative_add_le_mul_laplaceBeltrami_add
   have h₁' := (add_sub_assoc _ _ _).symm.trans_le h₁
   rw [hline] at h₁'
   exact (add_sq_le_of_differentiated (Nat.cast_nonneg _) hc hq hqr (Real.sqrt_nonneg _)
-    (Real.sqrt_nonneg _) (norm_nonneg (β x)) hα₂ hα₁ hβ₁ h𝔞₁ h𝔟₁ h₁'
+    (Real.sqrt_nonneg _) (norm_nonneg (β x)) hα₁ hβ₁ h𝔞₁ h𝔟₁ h₁'
     (le_trans (le_add_of_nonneg_right hsq) h₂)).trans_eq (by ring)
 
 end TauCeti.SeibergWitten

@@ -101,8 +101,9 @@ private theorem norm_sub_unitSectionConnection_apply_le (hL : covL.IsHermitianLi
   have hB₀ : 0 ≤ B := (norm_nonneg (covL.addOneForm (smulRightOneForm θ JL) α x)).trans hB
   rw [← unitSectionConnection_addOneForm_smulRightOneForm_apply covL JL _ θ
     (by rw [hL.norm_apply]; exact norm_smul_inv_norm (𝕜 := ℝ) hx) σ]
-  refine ((hL.addOneForm_smulRightOneForm θ).norm_sub_unitSectionConnection_inv_norm_smul_apply_le
-    hα hx σ v).trans ?_
+  have hL' := hL.addOneForm_smulRightOneForm θ
+  refine (norm_sub_unitSectionConnection_inv_norm_smul_apply_le _ JL α (hL'.inner_apply_left x)
+    (hL'.norm_apply x) hα hx σ v).trans ?_
   have h₁ := ContinuousLinearMap.le_of_opNorm_le _ hB v
   calc _ ≤ B * ‖v‖ / δ * ‖σ x‖ := by gcongr
     _ = _ := by ring
@@ -227,25 +228,19 @@ theorem exists_forall_norm_sub_unitSectionConnection_apply_le_of_forall_ne_zero 
         ‖covL.addOneForm (smulRightOneForm θ JL) σ z v -
             covL.unitSectionConnection JL (fun y ↦ ‖α y‖⁻¹ • α y) σ z v‖ ≤
           C / r * ‖v‖ * ‖σ z‖ := by
-  obtain ⟨C, hC, r₁, hr₁, hdec⟩ :=
-    exists_forall_innerCovariantDerivative_add_le_of_forall_ne_zero o hQ hρ h₂ hcov hcomp hcd hJs
-      hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ
-  obtain ⟨δ, hδ, r₂, -, hloc⟩ := exists_forall_exists_eq_zero_dist_lt_of_isLargeParameterSolution o
-    hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hPadj hjo hω hΩω hPκ hL hν hΛ one_pos
-  refine ⟨√C / δ, by positivity, max r₁ r₂, le_max_of_le_left hr₁,
-    fun r hr θ η χ h α hα hαχ hne σ z v ↦ ?_⟩
-  obtain ⟨hr₁', hr₂'⟩ := max_le_iff.1 hr
-  have hδα : δ ≤ ‖α z‖ := by
-    by_contra! hlt
-    obtain ⟨y, hy, -⟩ := hloc r hr₂' h hαχ z hlt.le
-    exact hne y hy
-  have hB : ‖covL.addOneForm (smulRightOneForm θ JL) α z‖ ≤ √C / r := by
-    refine le_of_sq_le_sq ?_ (div_nonneg (Real.sqrt_nonneg _) (by linarith))
-    rw [div_pow, Real.sq_sqrt hC.le]
-    exact (norm_sq_le_innerCovariantDerivative _ α z).trans ((le_add_of_nonneg_right
-      (innerCovariantDerivative_self_nonneg _ _ z)).trans (hdec r hr₁' h hα hαχ hne z))
-  refine (norm_sub_unitSectionConnection_apply_le hL θ (hα.mdifferentiableAt (by simp)) hδ hδα hB σ
-    v).trans_eq ?_
-  ring
+  obtain ⟨C, hC, c', hc', r₀, hr₀, hcmp⟩ :=
+    exists_forall_norm_sub_unitSectionConnection_apply_le_of_forall_le_dist o hQ hρ h₂ hcov hcomp
+      hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ one_pos
+  refine ⟨C, hC, r₀, hr₀, fun r hr θ η χ h α hα hαχ hne σ z v ↦ ?_⟩
+  have hsr : 0 < c' * √r := mul_pos hc' (Real.sqrt_pos.2 (by linarith))
+  -- The estimate holds for every `R ≥ 1 / √r`; let `R` tend to infinity.
+  have hlim : Tendsto (fun R ↦ C * (1 / r + √r * Real.exp (-(c' * √r * R))) * ‖v‖ * ‖σ z‖)
+      atTop (𝓝 (C * (1 / r + √r * 0) * ‖v‖ * ‖σ z‖)) :=
+    (((((Real.tendsto_exp_neg_atTop_nhds_zero.comp
+      (tendsto_id.const_mul_atTop hsr)).const_mul √r).const_add _).const_mul C).mul_const
+        _).mul_const _
+  rw [mul_zero, add_zero, mul_one_div] at hlim
+  exact ge_of_tendsto hlim ((eventually_ge_atTop (1 / √r)).mono fun R hR ↦
+    hcmp r hr h hα hαχ z R hR (fun y hy ↦ absurd hy (hne y)) σ v)
 
 end TauCeti.SeibergWitten

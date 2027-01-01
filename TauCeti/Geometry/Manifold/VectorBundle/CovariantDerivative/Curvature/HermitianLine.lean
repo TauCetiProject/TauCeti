@@ -60,7 +60,7 @@ adapted to `α / |α|` (`CovariantDerivative.unitSectionConnection`) is the unit
 which `α / |α|` is parallel
 (`CovariantDerivative.IsHermitianLine.unitSectionConnection_apply_self_eq_zero`), and it differs
 from `∇` by at most `|∇α| / |α|`
-(`CovariantDerivative.IsHermitianLine.norm_sub_unitSectionConnection_inv_norm_smul_apply_le`).
+(`CovariantDerivative.norm_sub_unitSectionConnection_inv_norm_smul_apply_le`).
 
 In Taubes's passage from solutions of the Seiberg–Witten equations on a symplectic four-manifold
 to pseudoholomorphic curves, `V` is the twisting line `E` and `i F_∇ = -f` is compared with the
@@ -184,27 +184,6 @@ theorem unitSectionConnection_apply_self_eq_zero (hL : cov.IsHermitianLine J) {u
     hu₁.self_of_nhds).eq_inner_smul_add_inner_smul (hL.finrank_fiber x)
     (cov.unitSectionConnection J u u x v), real_inner_comm, h₁, real_inner_comm, h₂]
   simp
-
-/-- **The distance to the connection adapted to a normalized section.** On a Hermitian line, let
-`α` be a section differentiable at `x` with `α x ≠ 0`, and let `∇'` be the connection adapted to
-`α / |α|`. Then `|∇_v σ - ∇'_v σ| ≤ (|∇_v α| / |α|) |σ|` at `x` for every section `σ`. -/
-theorem norm_sub_unitSectionConnection_inv_norm_smul_apply_le (hL : cov.IsHermitianLine J)
-    {α : Π x : M, V x} {x : M} (hα : MDiffAt (T% α) x) (hx : α x ≠ 0) (σ : Π x : M, V x)
-    (v : TangentSpace I x) :
-    ‖cov σ x v - cov.unitSectionConnection J (fun y ↦ ‖α y‖⁻¹ • α y) σ x v‖ ≤
-      ‖cov α x v‖ / ‖α x‖ * ‖σ x‖ := by
-  have : IsContMDiffRiemannianBundle I 1 F V := .of_le (n := ∞) (by simp)
-  have hph := DFunLike.congr_fun
-    (cov.phaseForm_inv_norm_smul J α (hL.inner_apply_left x) hα hx) v
-  rw [smul_apply, phaseForm_apply, phaseForm_apply] at hph
-  rw [unitSectionConnection_apply, sub_sub_cancel, norm_smul, hL.norm_apply, hph, norm_smul,
-    Real.norm_of_nonneg (by positivity)]
-  gcongr
-  calc ‖α x‖⁻¹ ^ 2 * ‖inner ℝ (J x (α x)) (cov α x v)‖
-      ≤ ‖α x‖⁻¹ ^ 2 * (‖α x‖ * ‖cov α x v‖) := by
-        gcongr
-        exact (norm_inner_le_norm _ _).trans_eq (by rw [hL.norm_apply])
-    _ = ‖cov α x v‖ / ‖α x‖ := by field_simp
 
 /-- **The phase form under a change of unit section.** Let `e` and `u` be sections of a
 Hermitian line, differentiable at `x`, with `e` of length one near `x` and `u` of length one at

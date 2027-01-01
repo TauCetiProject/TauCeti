@@ -43,7 +43,9 @@ induced on `End(V)`. When `P` is a field of projections, `P² = P`, it splits `V
 * if `P` is an orthogonal projection, `∇ᴾ` and `∇` differ by at most `3 |∇P|`
   (`CovariantDerivative.norm_hom_apply_sub_two_smul_le`), so
   `‖∇_v s‖ ≤ (|∇ᴾs| + 3 |∇P| ‖s‖) ‖v‖`
-  (`CovariantDerivative.norm_apply_le_sqrt_innerCovariantDerivative_projected_add`).
+  (`CovariantDerivative.norm_apply_le_sqrt_innerCovariantDerivative_projected_add`); for a sum
+  `φ + β` this gives a bound by `|∇ᴾφ| + |∇ᴾβ| + ‖φ‖ + ‖β‖`
+  (`CovariantDerivative.norm_apply_add_le_sqrt_innerCovariantDerivative_projected_add`).
 
 The difference `∇ᴾ - ∇` is of order zero but not zero: when the splitting is not parallel, the
 second fundamental forms `P (∇P) (1 - P)` and `(1 - P) (∇P) P` of the two summands couple them.
@@ -491,6 +493,30 @@ theorem norm_apply_le_sqrt_innerCovariantDerivative_projected_add [FiniteDimensi
       add_le_add ((cov.projected P).norm_apply_le_sqrt_innerCovariantDerivative s x v)
         (cov.norm_hom_apply_sub_two_smul_le hPP hPadj v (s x))
     _ = _ := by ring
+
+/-- **The derivative of a sum is controlled by the projected derivatives of its terms.** If `P` is
+an orthogonal projection at `x` with `‖∇P‖ ≤ p`, then
+`‖∇_v (φ + β)‖ ≤ (1 + 3 p) (|∇ᴾφ| + |∇ᴾβ| + ‖φ‖ + ‖β‖) ‖v‖`. -/
+theorem norm_apply_add_le_sqrt_innerCovariantDerivative_projected_add [FiniteDimensional ℝ E]
+    (hPP : ∀ u, P x (P x u) = P x u)
+    (hPadj : ∀ u w : V x, inner ℝ (P x u) w = inner ℝ u (P x w)) {p : ℝ}
+    (hp : ‖cov.hom cov P x‖ ≤ p) {φ β : Π y : M, V y} (hφ : MDiffAt (T% φ) x)
+    (hβ : MDiffAt (T% β) x) (v : TangentSpace I x) :
+    ‖cov (φ + β) x v‖ ≤ (1 + 3 * p) *
+      (√((cov.projected P).innerCovariantDerivative φ φ x) +
+        √((cov.projected P).innerCovariantDerivative β β x) + ‖φ x‖ + ‖β x‖) * ‖v‖ := by
+  have hp₀ : 0 ≤ p := (ContinuousLinearMap.opNorm_nonneg _).trans hp
+  have h (s : Π y : M, V y) : ‖cov s x v‖ ≤
+      (√((cov.projected P).innerCovariantDerivative s s x) + 3 * p * ‖s x‖) * ‖v‖ :=
+    (cov.norm_apply_le_sqrt_innerCovariantDerivative_projected_add hPP hPadj s v).trans
+      (by gcongr)
+  rw [cov.isCovariantDerivativeOnUniv.add hφ hβ, add_apply]
+  refine (norm_add_le _ _).trans ((add_le_add (h φ) (h β)).trans ?_)
+  rw [← add_mul]
+  gcongr
+  have := Real.sqrt_nonneg ((cov.projected P).innerCovariantDerivative φ φ x)
+  have := Real.sqrt_nonneg ((cov.projected P).innerCovariantDerivative β β x)
+  nlinarith [norm_nonneg (φ x), norm_nonneg (β x), mul_nonneg hp₀ (add_nonneg ‹0 ≤ √_› this)]
 
 end Norm
 

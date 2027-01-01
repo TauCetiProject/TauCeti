@@ -238,6 +238,42 @@ private theorem remainder_const_le {A B q b m d v Y : ℝ} (hA : 0 ≤ A) (hB : 
 
 /-! ### The gradient bound -/
 
+/-- **The bounds on the background**, by compactness: the derivatives of `P` for every connection
+`∇ + θ ⊗ J` are at most `p`, the curvature of `∇` is at most `C_V` and its derivative at most `C₁`,
+and the Riemann curvature is at most `C_T`. -/
+private theorem exists_background_bounds
+    (hJs : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)))
+    (hJp : ∀ x, cov.hom cov J x = 0)
+    (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x)))
+    (hPJ : ∀ x, (P x).comp (J x) = (J x).comp (P x)) :
+    ∃ p ≥ 0, ∃ C_V ≥ 0, ∃ C₁ ≥ 0, ∃ C_T ≥ 0,
+      (∀ θ : SmoothForm I M ℝ 1,
+        haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+          (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
+        let cov' := cov.addOneForm (smulRightOneForm θ J)
+        (∀ x, ‖cov'.hom cov' P x‖ ≤ p) ∧
+        (∀ x u w, ‖(∇ᵀ).hom (cov'.hom cov') (cov'.hom cov' P) x u w‖ ≤ p * ‖u‖ * ‖w‖) ∧
+        (∀ x, ‖(cov'.hom cov').roughLaplacian (∇ᵀ) P x‖ ≤ p) ∧
+        ∀ x, ‖cov'.hom cov' ((cov'.hom cov').roughLaplacian (∇ᵀ) P) x‖ ≤ p) ∧
+      (∀ x (u w : TangentSpace I x) (s : V x),
+        ‖cov.curvatureTensor x u w s‖ ≤ C_V * ‖u‖ * ‖w‖ * ‖s‖) ∧
+      (∀ x (v u w : TangentSpace I x) (s : V x),
+        ‖cov.derivCurvatureTensor (∇ᵀ) x v u w s‖ ≤ C₁ * ‖v‖ * ‖u‖ * ‖w‖ * ‖s‖) ∧
+      ∀ x (u v w : TangentSpace I x),
+        ‖(∇ᵀ).curvatureTensor x u v w‖ ≤ C_T * ‖u‖ * ‖v‖ * ‖w‖ := by
+  have : IsContinuousRiemannianBundle F V :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  obtain ⟨p, hp, hp'⟩ := exists_forall_norm_hom_addOneForm_smulRightOneForm_le cov (∇ᵀ) hJs hJp
+    hP hPJ
+  obtain ⟨C_V, hC_V₀, hC_V⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
+  obtain ⟨C₁, hC₁₀, hC₁⟩ := cov.exists_norm_derivCurvatureTensor_le_of_isCompact (∇ᵀ) isCompact_univ
+  obtain ⟨C_T, hC_T₀, hC_T⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
+    (V := fun x : M ↦ TangentSpace I x) (∇ᵀ) isCompact_univ
+  exact ⟨p, hp, C_V, hC_V₀, C₁, hC₁₀, C_T, hC_T₀, hp', fun x ↦ hC_V x (Set.mem_univ x),
+    fun x ↦ hC₁ x (Set.mem_univ x), fun x ↦ hC_T x (Set.mem_univ x)⟩
+
 section Solutions
 
 attribute [local instance] finiteDimensional_of_finrank_four
@@ -333,11 +369,13 @@ private theorem norm_covariantDerivative_remainder_le {C_V C₁ Λ r : ℝ}
 
 include hPadj hPP in
 omit [CompactSpace M] in
-/-- **The remainder of the vector equation, in terms of the components of `χ`.** The remainder `ϱ`
-is differentiable, and `|∇'ϱ| ≤ b (|∇ᴾφ| + |∇ᴾβ| + |φ| + |β|)` for `φ = P χ` and `β = χ - P χ`, if
-`b` dominates the bounds on the reference connection, on `η` and on `∇'P`. -/
-private theorem remainder_le_of_bounds {b p C_V C₁ Λ r : ℝ} (hΛ : 0 ≤ Λ) (hC_V₀ : 0 ≤ C_V)
-    (hC₁₀ : 0 ≤ C₁) (hp : 0 ≤ p)
+/-- **The vector equation, in terms of the components of `χ`.** `J` is skew-adjoint and isometric,
+and `φ = P χ`, `β = χ - P χ` solve
+`∇'*∇'(φ + β) + (r / 4) (|φ + β|² - 1) (φ + β) + (r / 2) β + ϱ = 0`. The remainder `ϱ` is
+differentiable, `|ϱ| ≤ b |φ + β|`, and `|∇'ϱ| ≤ b (|∇ᴾφ| + |∇ᴾβ| + |φ| + |β|)`, if `b` dominates
+the bounds on the reference connection, on `η`, on `∇'P` and on the remainder. -/
+private theorem remainder_le_of_bounds {b p C_V C₁ L Λ r : ℝ} (hΛ : 0 ≤ Λ) (hC_V₀ : 0 ≤ C_V)
+    (hC₁₀ : 0 ≤ C₁) (hp : 0 ≤ p) (hLb : L ≤ b)
     (hϱb : 8 * (C₁ + Λ / 2 + (C_V + Λ / 2) * (1 + 3 * p)) ≤ b)
     (hC_V : ∀ x (u w : TangentSpace I x) (s : V x),
       ‖cov.curvatureTensor x u w s‖ ≤ C_V * ‖u‖ * ‖w‖ * ‖s‖)
@@ -353,7 +391,12 @@ private theorem remainder_le_of_bounds {b p C_V C₁ Λ r : ℝ} (hΛ : 0 ≤ Λ
         r / 4 * (cliffordTwoForm c J χ x u w - ω₀.val x ![u, w]) + η.val x ![u, w])
     (hη : ∀ x (u w : TangentSpace I x), |η.val x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖)
     (hη₁ : ∀ x (u w v : TangentSpace I x), |(∇ᵀ).derivBilinearTensor
-      (SmoothBundleForm.toBilinearSection η) x u w v| ≤ Λ * ‖u‖ * ‖w‖ * ‖v‖) :
+      (SmoothBundleForm.toBilinearSection η) x u w v| ≤ Λ * ‖u‖ * ‖w‖ * ‖v‖)
+    (hL :
+      haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+        (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
+      ∀ x, ‖(cov.addOneForm (smulRightOneForm θ J)).roughLaplacian (∇ᵀ) χ x +
+        (r / 4 * (‖χ x‖ ^ 2 - 1)) • χ x + (r / 2) • (χ x - P x (χ x))‖ ≤ L * ‖χ x‖) :
     haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
       (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
     let cov' := cov.addOneForm (smulRightOneForm θ J)
@@ -361,19 +404,30 @@ private theorem remainder_le_of_bounds {b p C_V C₁ Λ r : ℝ} (hΛ : 0 ≤ Λ
     let β : Π y : M, V y := fun y ↦ χ y - P y (χ y)
     let ϱ : Π x : M, V x := fun x ↦ -(cov'.roughLaplacian (∇ᵀ) χ x +
       (r / 4 * (‖χ x‖ ^ 2 - 1)) • χ x + (r / 2) • (χ x - P x (χ x)))
+    (∀ x (u w : V x), ⟪J x u, w⟫ = -⟪u, J x w⟫) ∧ (∀ x (s : V x), ‖J x s‖ = ‖s‖) ∧
+    (∀ x, cov'.roughLaplacian (∇ᵀ) (φ + β) x + (r / 4 * (‖φ x + β x‖ ^ 2 - 1)) • (φ x + β x) +
+      (r / 2) • β x + ϱ x = 0) ∧ (∀ x, ‖ϱ x‖ ≤ b * ‖φ x + β x‖) ∧
     (∀ x, MDiffAt (T% ϱ) x) ∧ ∀ x, ‖cov' ϱ x‖ ≤
       b * (√((cov'.projected P).innerCovariantDerivative φ φ x) +
         √((cov'.projected P).innerCovariantDerivative β β x) + ‖φ x‖ + ‖β x‖) := by
   obtain ⟨hϱ, hdϱ⟩ := norm_covariantDerivative_remainder_le o hQ hρ h₂ oM hcomp hcd hJs hJp hτo hκc
     hκJ hP hΩω hkl hPκ hC_V hC₁ hχ hχ₀ hD hF hη hη₁
   intro cov' φ β ϱ
+  have hJskew (x : M) := inner_apply_eq_neg_inner_apply_of_isometry (κ x).toLinearIsometry (hκJ x)
   have hφ : CMDiff ∞ (T% φ) := hP.clm_bundle_apply hχ
   have hβ : CMDiff ∞ (T% β) := hχ.sub_section hφ
   have hsum : φ + β = χ := funext fun y ↦ add_sub_cancel _ _
-  refine ⟨hϱ, fun y ↦ ?_⟩
-  have hd := norm_add_apply_le_projected (φ := φ) (β := β) (hPP y) (hPadj y) (hp' y)
-    ((hφ y).mdifferentiableAt (by simp)) ((hβ y).mdifferentiableAt (by simp))
   have hb : 0 ≤ b := le_trans (by positivity) hϱb
+  refine ⟨hJskew, fun x ↦ norm_apply_of_skew_of_sq_neg_id (hJskew x)
+    (apply_apply_eq_neg_of_isometry (κ x).toLinearIsometry (hκJ x)), fun y ↦ ?_, fun y ↦ ?_, hϱ,
+    fun y ↦ ?_⟩
+  · rw [hsum, add_sub_cancel]
+    exact add_neg_cancel _
+  · rw [norm_neg, add_sub_cancel]
+    exact (hL y).trans (by gcongr)
+  have hd := cov'.norm_apply_add_le_sqrt_innerCovariantDerivative_projected_add (φ := φ) (β := β)
+    (hPP y) (hPadj y) (hp' y) ((hφ y).mdifferentiableAt (by simp))
+    ((hβ y).mdifferentiableAt (by simp))
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ (hdϱ y v).trans
     (remainder_const_le (by positivity) (by positivity) (norm_nonneg v) (by positivity) ?_
       (by simpa only [hsum] using hd v) hϱb)
@@ -480,11 +534,9 @@ private theorem innerCovariantDerivative_add_mul_le_of_bounds {b C p r C_V C₁ 
         gradientConst (finrank ℝ E) C b := by
   have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
-  obtain ⟨hϱ, hdϱ⟩ := remainder_le_of_bounds o hQ hρ h₂ oM hcomp hcd hJs hJp hτo hκc hκJ hP hPadj
-    hPP hΩω hkl hPκ hΛ hC_V₀ hC₁₀ hp hϱb hC_V hC₁ hp'.1 hχ hχ₀ hD hF hη hη₁
-  have hJskew (x : M) := inner_apply_eq_neg_inner_apply_of_isometry (κ x).toLinearIsometry (hκJ x)
-  have hJn (x : M) := norm_apply_of_skew_of_sq_neg_id (hJskew x)
-    (apply_apply_eq_neg_of_isometry (κ x).toLinearIsometry (hκJ x))
+  obtain ⟨hJskew, hJn, heq, hϱ₀, hϱ, hdϱ⟩ := remainder_le_of_bounds o hQ hρ h₂ oM hcomp hcd hJs hJp
+    hτo hκc hκJ hP hPadj hPP hΩω hkl hPκ hΛ hC_V₀ hC₁₀ hp hLb hϱb hC_V hC₁ hp'.1 hχ hχ₀ hD hF hη
+    hη₁ hL
   have hφ : CMDiff ∞ (T% (fun y ↦ P y (χ y))) := hP.clm_bundle_apply hχ
   have hβ : CMDiff ∞ (T% (fun y ↦ χ y - P y (χ y))) := hχ.sub_section hφ
   have hsum : (fun y ↦ P y (χ y)) + (fun y ↦ χ y - P y (χ y)) = χ :=
@@ -499,20 +551,17 @@ private theorem innerCovariantDerivative_add_mul_le_of_bounds {b C p r C_V C₁ 
       (κ := (κ x).toLinearIsometry) (hκc x)) hJskew
     (fun x ↦ apply_apply_comm_of_isometry (κ := (κ x).toLinearIsometry) (hκc x) (hκJ x))
     hJs hJp hχ θ hD oM fun y u w ↦ add_hodgeStar_apply_eq_add_sub_smul (hF y u w)
-  have hd (y : M) := norm_add_apply_le_projected (hPP y) (hPadj y) (hp'.1 y)
-    ((hφ y).mdifferentiableAt (by simp)) ((hβ y).mdifferentiableAt (by simp))
+  have hd (y : M) := norm_apply_add_le_sqrt_innerCovariantDerivative_projected_add _ (hPP y)
+    (hPadj y) (hp'.1 y) ((hφ y).mdifferentiableAt (by simp))
+    ((hβ y).mdifferentiableAt (by simp))
   have hle {t : ℝ} {y : M} (h : t ^ 2 ≤ ‖χ y‖ ^ 2) : t ≤ 3 / 2 :=
     (abs_le_of_sq_le_sq' (by linarith [hχ₂ y]) (by norm_num)).2
   refine innerCovariantDerivative_add_mul_le_of_roughLaplacian_add_eq_zero
     (hcov.addOneForm_smulRightOneForm θ hJskew) hP hPP hPadj hφ hβ hϱ (fun y ↦ hPP y _)
-    (fun y ↦ by rw [map_sub, hPP, sub_self]) (fun y ↦ ?_) hr (fun y ↦ (hp'.1 y).trans hpb)
+    (fun y ↦ by rw [map_sub, hPP, sub_self]) heq hr (fun y ↦ (hp'.1 y).trans hpb)
     (fun y u w ↦ (hp'.2.1 y u w).trans (by gcongr)) (fun y ↦ (hp'.2.2.1 y).trans hpb)
-    (fun y ↦ (hp'.2.2.2 y).trans hpb) (fun y ↦ ?_) hdϱ (fun y u v s ↦ ?_) hRT
+    (fun y ↦ (hp'.2.2.2 y).trans hpb) hϱ₀ hdϱ (fun y u v s ↦ ?_) hRT
     (fun y u s ↦ ?_) (fun y ↦ (hpyth y).trans_le (hs y)) ht x
-  · rw [hsum, add_sub_cancel]
-    exact add_neg_cancel _
-  · rw [norm_neg, add_sub_cancel]
-    exact (hL y).trans (by gcongr)
   · refine (norm_curvatureTensor_addOneForm_smulRightOneForm_le hJs (hJp y) (hJn y) θ hr hC_V₀
       (hC_V y u v s) (hK y u v)).trans (by gcongr)
   · refine (divergence_le_mul (p := p) oM hp hr hC₁₀ hΛ (Real.sqrt_nonneg _)
@@ -580,28 +629,22 @@ private theorem innerCovariantDerivative_add_le_mul_laplaceBeltrami_add_of_bound
   have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
   intro cov' φ β
-  have hJskew (x : M) := inner_apply_eq_neg_inner_apply_of_isometry (κ x).toLinearIsometry (hκJ x)
-  have hJn (x : M) := norm_apply_of_skew_of_sq_neg_id (hJskew x)
-    (apply_apply_eq_neg_of_isometry (κ x).toLinearIsometry (hκJ x))
   have hφ : CMDiff ∞ (T% φ) := hP.clm_bundle_apply hχ
   have hβ : CMDiff ∞ (T% β) := hχ.sub_section hφ
   have hsum : φ + β = χ := funext fun y ↦ add_sub_cancel _ _
   have hq₁ : q ≤ (C_V + 1) * q := le_mul_of_one_le_left (by linarith) (by linarith)
-  obtain ⟨hϱ, hdϱ⟩ := remainder_le_of_bounds o hQ hρ h₂ oM hcomp hcd hJs hJp hτo hκc hκJ hP hPadj
-    hPP hΩω hkl hPκ hΛ hC_V₀ hC₁₀ hp hϱb hC_V hC₁ hp'.1 hχ hχ₀ hD hF hη hη₁
+  obtain ⟨hJskew, hJn, heq, hϱ₀, hϱ, hdϱ⟩ := remainder_le_of_bounds o hQ hρ h₂ oM hcomp hcd hJs hJp
+    hτo hκc hκJ hP hPadj hPP hΩω hkl hPκ hΛ hC_V₀ hC₁₀ hp hLb hϱb hC_V hC₁ hp'.1 hχ hχ₀ hD hF hη
+    hη₁ hL
   refine innerCovariantDerivative_add_le_mul_laplaceBeltrami_add_of_roughLaplacian_add_eq_zero
     (φ := φ) (β := β) (c := b) (b := B) (J := J) (hcov.addOneForm_smulRightOneForm θ hJskew)
     hP hPP hPadj hφ hβ hϱ (fun y ↦ hPP y _)
     (fun y ↦ (map_sub _ _ _).trans (sub_eq_zero.2 (hPP y _).symm))
-    (fun y ↦ ?_) (fun y ↦ (hp'.1 y).trans hpb) (fun y u w ↦ (hp'.2.1 y u w).trans (by gcongr))
-    (fun y ↦ (hp'.2.2.1 y).trans hpb) (fun y ↦ (hp'.2.2.2 y).trans hpb) (fun y ↦ ?_) hdϱ
+    heq (fun y ↦ (hp'.1 y).trans hpb) (fun y u w ↦ (hp'.2.1 y u w).trans (by gcongr))
+    (fun y ↦ (hp'.2.2.1 y).trans hpb) (fun y ↦ (hp'.2.2.2 y).trans hpb) hϱ₀ hdϱ
     (fun y ↦ ?_) (hRT x) (hJn x) hPJx hline (hq.trans hq₁) (hφ₁.trans hq₁) (hβ₁.trans hq₁)
     (fun u v s ↦ norm_curvatureTensor_addOneForm_smulRightOneForm_le hJs (hJp x) (hJn x) θ hq
       hC_V₀ (hC_V x u v s) (by simpa only [one_mul] using hdθ u v)) (fun u s ↦ ?_) hB hK hKq
-  · rw [hsum, add_sub_cancel]
-    exact add_neg_cancel _
-  · rw [norm_neg, add_sub_cancel]
-    exact (hL y).trans (by gcongr)
   · exact norm_le_two_and_norm_sub_le_two (hPP y) (hPadj y) (hχ₂ y)
   · rw [hsum, sum_derivCurvatureTensor_addOneForm_smulRightOneForm_eq_add_smul hcov hcomp hcd
       (fun x ↦ inner_apply_apply_eq_neg_inner_apply_apply_of_isometry hρ
@@ -657,16 +700,9 @@ theorem exists_forall_innerCovariantDerivative_add_mul_le_of_diracOperator_eq_ze
           C * r * max (1 - ‖P x (χ x)‖ ^ 2) 0 + C := by
   -- The coarse bounds include an integral, for which `M` gets its Borel σ-algebra.
   borelize M
-  have : IsContinuousRiemannianBundle F V :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
   -- The bounds on the background, by compactness, and on the curvature of a solution.
-  obtain ⟨p, hp, hp'⟩ := exists_forall_norm_hom_addOneForm_smulRightOneForm_le cov (∇ᵀ) hJs hJp
-    hP hPJ
-  obtain ⟨C_V, hC_V₀, hC_V⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
-  obtain ⟨C₁, hC₁₀, hC₁⟩ := cov.exists_norm_derivCurvatureTensor_le_of_isCompact (∇ᵀ) isCompact_univ
-  obtain ⟨C_T, hC_T₀, hC_T⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
-    (V := fun x : M ↦ TangentSpace I x) (∇ᵀ) isCompact_univ
+  obtain ⟨p, hp, C_V, hC_V₀, C₁, hC₁₀, C_T, hC_T₀, hp', hC_V, hC₁, hC_T⟩ :=
+    exists_background_bounds hJs hJp hP hPJ
   obtain ⟨K, hK₀, r₁, hr₁, hK⟩ := exists_forall_abs_mextDerivₗ_le o hQ hρ h₂ oM hcov hcomp hcd hJs
     hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ hΛ
   obtain ⟨B, hB, D, hD₀, L, hL, r₂, hr₂, hcoarse⟩ :=
@@ -694,8 +730,7 @@ theorem exists_forall_innerCovariantDerivative_add_mul_le_of_diracOperator_eq_ze
     hκJ hP hPadj hPP hδ hΩω hkl hPκ (b := b) (C := B + D) (p := p) (L := L) (K := K) hr1 hΛ hC_V₀
     hC₁₀ hp (by linarith) (by linarith) (by linarith) (show q ≤ b by linarith)
     (show q' ≤ b by linarith)
-    (fun x ↦ hC_V x (Set.mem_univ x)) (fun x ↦ hC₁ x (Set.mem_univ x))
-    (fun x u v w ↦ (hC_T x (Set.mem_univ x) u v w).trans (by gcongr)) (hp' θ) hχ hχ₀ hD
+    hC_V hC₁ (fun x u v w ↦ (hC_T x u v w).trans (by gcongr)) (hp' θ) hχ hχ₀ hD
     hF hη hη₁ (hK r hr₁ hr1 θ η χ hχ hχ₀ hD hF hη hdη hχ₂) hχ₂
     (fun x ↦ (hs x).trans (by gcongr; exact le_add_of_nonneg_right hD₀))
     (fun x ↦ (ht x).trans (by gcongr <;> exact le_add_of_nonneg_left hB)) hW x
@@ -736,16 +771,9 @@ theorem exists_forall_innerCovariantDerivative_add_le_mul_laplaceBeltrami_add
                 K * (q / r) ^ 2 := by
   -- The coarse bounds include an integral, for which `M` gets its Borel σ-algebra.
   borelize M
-  have : IsContinuousRiemannianBundle F V :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
   -- The bounds on the background, by compactness.
-  obtain ⟨p, hp, hp'⟩ := exists_forall_norm_hom_addOneForm_smulRightOneForm_le cov (∇ᵀ) hJs hJp
-    hP hPJ
-  obtain ⟨C_V, hC_V₀, hC_V⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
-  obtain ⟨C₁, hC₁₀, hC₁⟩ := cov.exists_norm_derivCurvatureTensor_le_of_isCompact (∇ᵀ) isCompact_univ
-  obtain ⟨C_T, hC_T₀, hC_T⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
-    (V := fun x : M ↦ TangentSpace I x) (∇ᵀ) isCompact_univ
+  obtain ⟨p, hp, C_V, hC_V₀, C₁, hC₁₀, C_T, hC_T₀, hp', hC_V, hC₁, hC_T⟩ :=
+    exists_background_bounds hJs hJp hP hPJ
   obtain ⟨B₀, -, D, -, L, hL, r₁, hr₁, hcoarse⟩ :=
     exists_forall_coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov hcomp hcd hJs hJp hτo
       hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ hΩ₂ hPκ hΛ
@@ -771,8 +799,7 @@ theorem exists_forall_innerCovariantDerivative_add_le_mul_laplaceBeltrami_add
   refine (innerCovariantDerivative_add_le_mul_laplaceBeltrami_add_of_bounds o hQ hρ h₂ oM hcov
     hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hδ hΩω (Fact.out : finrank ℝ U = 4).symm hPκ
     (b := b) hΛ hC_V₀ hC₁₀ hp (by linarith) (by linarith) (show e ≤ b by linarith) (by linarith)
-    (fun x ↦ hC_V x (Set.mem_univ x)) (fun x ↦ hC₁ x (Set.mem_univ x))
-    (fun x u v w ↦ (hC_T x (Set.mem_univ x) u v w).trans (by gcongr)) le_rfl
+    hC_V hC₁ (fun x u v w ↦ (hC_T x u v w).trans (by gcongr)) le_rfl
     (le_add_of_nonneg_right zero_le_one) (hp' θ) hχ hχ₀ hD hF hη hη₁
     (fun x ↦ by linarith [hs x, (div_le_one hr₀).2 hrB]) hW
     (fun s ↦ congrArg (fun T : V x →L[ℝ] V x ↦ T s) (hPJ x)) hq hKq' hφ₁ hβ₁ hdθ hline).trans_eq ?_

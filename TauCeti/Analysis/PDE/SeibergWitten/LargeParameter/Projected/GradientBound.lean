@@ -445,28 +445,6 @@ theorem innerCovariantDerivative_add_mul_le_of_roughLaplacian_add_eq_zero
 
 /-! ### Coercivity near the vacuum -/
 
-omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ F V] [ContMDiffCovariantDerivative cov ∞] in
-/-- The derivative of `χ = φ + β` is bounded by the projected derivatives of its components. -/
-theorem norm_add_apply_le_projected {x : M} (hPP : ∀ u, P x (P x u) = P x u)
-    (hPadj : ∀ u w : V x, ⟪P x u, w⟫ = ⟪u, P x w⟫) {p : ℝ} (hp : ‖cov.hom cov P x‖ ≤ p)
-    {φ β : Π y : M, V y} (hφ : MDiffAt (T% φ) x) (hβ : MDiffAt (T% β) x) (v : TangentSpace I x) :
-    ‖cov (φ + β) x v‖ ≤ (1 + 3 * p) *
-      (√((cov.projected P).innerCovariantDerivative φ φ x) +
-        √((cov.projected P).innerCovariantDerivative β β x) + ‖φ x‖ + ‖β x‖) * ‖v‖ := by
-  have hp₀ : 0 ≤ p := (ContinuousLinearMap.opNorm_nonneg _).trans hp
-  have h (s : Π y : M, V y) : ‖cov s x v‖ ≤
-      (√((cov.projected P).innerCovariantDerivative s s x) + 3 * p * ‖s x‖) * ‖v‖ :=
-    (cov.norm_apply_le_sqrt_innerCovariantDerivative_projected_add hPP hPadj s v).trans
-      (by gcongr)
-  rw [cov.isCovariantDerivativeOnUniv.add hφ hβ, add_apply]
-  refine (norm_add_le _ _).trans ((add_le_add (h φ) (h β)).trans ?_)
-  rw [← add_mul]
-  gcongr
-  have := Real.sqrt_nonneg ((cov.projected P).innerCovariantDerivative φ φ x)
-  have := Real.sqrt_nonneg ((cov.projected P).innerCovariantDerivative β β x)
-  nlinarith [norm_nonneg (φ x), norm_nonneg (β x), mul_nonneg hp₀ (add_nonneg ‹0 ≤ √_› this)]
-
 omit [FiniteDimensional ℝ E] [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [ContMDiffCovariantDerivative cov ∞] in
@@ -561,8 +539,8 @@ private theorem divergence_error_le (j : Fin (finrank ℝ (TangentSpace I x))) :
   have hc : 0 ≤ c := (ContinuousLinearMap.opNorm_nonneg _).trans hP₁
   refine divergence_le_of_near_vacuum (Nat.cast_nonneg _) hc hq hr
     (norm_nonneg (β x)) hφ₂ (by positivity) ?_ hβ₁ hb
-  have h := norm_add_apply_le_projected (hPP x) hPadj hP₁ hφ hβ
-    (stdOrthonormalBasis ℝ (TangentSpace I x) j)
+  have h := cov.norm_apply_add_le_sqrt_innerCovariantDerivative_projected_add (hPP x) hPadj hP₁
+    hφ hβ (stdOrthonormalBasis ℝ (TangentSpace I x) j)
   rw [(stdOrthonormalBasis ℝ (TangentSpace I x)).orthonormal.1 j, mul_one] at h
   exact h.trans (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
 
@@ -804,7 +782,7 @@ theorem innerCovariantDerivative_add_le_mul_laplaceBeltrami_add_of_roughLaplacia
       ((contMDiff_const.mul ((contMDiff_const.sub hφ₂).sub hβ₂)).smul_section hφ))
     ((contMDiff_roughLaplacian (cov.projected P) (∇ᵀ) β).add_section
       ((contMDiff_const.mul ((contMDiff_const.add hφ₂).add hβ₂)).smul_section hβ))
-    (fun y ↦ (add_sub_cancel _ _).symm) (fun y ↦ rfl) (by linarith) (hq.trans hq') hsmall (hB x).1
+    (fun y ↦ (add_sub_cancel _ _).symm) (fun y ↦ rfl) (by linarith) (hq.trans hq') hsmall
     (hφ₁.trans hq') (hβ₁.trans hq') (hcan.trans (by gcongr)) (hcom.trans (by gcongr)) hcurv hcurv
     (fun u v w ↦ (hRT u v w).trans (by gcongr; exact hcb c (by linarith))) hline
     (fun j ↦ ?_) (fun j ↦ ?_)).trans (add_le_add_right herr _)

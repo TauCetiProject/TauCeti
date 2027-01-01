@@ -22,9 +22,11 @@ section `α` of a Hermitian line `(L, J_L, ∇^L)`
 (`TauCeti.SeibergWitten.IsCanonicalLineInclusion`). Let `∇ᵃ = ∇^L + θ ⊗ J_L`, let `β = χ - P χ` and
 let `∇ᴾ` be the connection which `∇ + θ ⊗ J` induces on the image of `P` and its complement.
 
-The estimates of `TauCeti.SeibergWitten.exists_forall_isNearVacuumAt_of_forall_le_dist` bound
-`|∇ᵃα|²` and `|∇ᴾβ|²` far from the zeros of `α` by constants independent of `r`. This file improves
-them by two powers of `r`: at distance at least `R` from the zeros,
+The estimates of `TauCeti.SeibergWitten.exists_forall_isNearVacuumAt_of_forall_le_dist` give, at
+distance at least `R` from the zeros of `α`, `|∇ᵃα|² ≤ r ε` and `|∇ᴾβ|² ≤ ε` with
+`ε = C (1 / r + exp (-c √r R))`. Far from the zeros the first bound is of constant size and the
+second of size `C / r`. This file improves both, by two powers of `r` and by one power of `r`
+respectively: at distance at least `R` from the zeros,
 
 `|∇ᵃα|² + |∇ᴾβ|² ≤ C (1 / r² + r exp (-c √r R))`.
 
