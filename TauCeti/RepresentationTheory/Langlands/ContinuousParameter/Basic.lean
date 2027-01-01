@@ -32,8 +32,9 @@ restricted along a continuous homomorphism `V → W`, both compatibly with conju
 
 For the action on parameters, conjugation by a point of `G(Λ)` has to be continuous on the L-group.
 This is the assumption `[SeparatelyContinuousMul (LGroup σ Λ)]`, which holds if `σ` has open kernel
-by `TauCeti.Langlands.LGroup.isTopologicalGroup`. The classes of parameters do not need it. They are
-the `G(Λ)`-conjugacy classes of continuous splittings of the extension `G(Λ) → G(Λ) ⋊ W → W`
+by `TauCeti.Langlands.LGroup.isTopologicalGroup`. The definition of the classes of parameters, their
+change of coefficients and their restriction do not need it. The classes are the `G(Λ)`-conjugacy
+classes of continuous splittings of the extension `G(Λ) → G(Λ) ⋊ W → W`
 (`GroupExtension.ContinuousConjClasses`).
 
 ## Main definitions
@@ -56,7 +57,8 @@ the `G(Λ)`-conjugacy classes of continuous splittings of the extension `G(Λ) �
 * `TauCeti.Langlands.ContinuousParameter.map_smul` and
   `TauCeti.Langlands.ContinuousParameter.comap_smul`: compatibility with conjugation.
 * `TauCeti.Langlands.ContinuousParameter.comap_injective`: a parameter over a Hausdorff ring is
-  determined by its restriction along a homomorphism with dense range. The same holds for classes
+  determined by its restriction along a homomorphism with dense range. If multiplication in the
+  L-group is separately continuous, then the same holds for classes
   (`TauCeti.Langlands.ContinuousParameterClass.comap_injective`).
 * `TauCeti.Langlands.ContinuousParameterClass.mk_eq_mk_iff_exists_smul_eq`: two parameters have the
   same class if and only if they are in one orbit of `G(Λ)`.
@@ -115,6 +117,10 @@ instance : ContinuousMapClass (ContinuousParameter σ Λ) W (LGroup σ Λ) where
 @[simp]
 theorem coe_toContinuousMonoidHom (φ : ContinuousParameter σ Λ) :
     ⇑φ.toContinuousMonoidHom = φ := (rfl)
+
+@[simp]
+theorem mk_apply (f : W →ₜ* LGroup σ Λ) (h : rightHom.comp f.toMonoidHom = .id W) (w : W) :
+    (⟨f, h⟩ : ContinuousParameter σ Λ) w = f w := (rfl)
 
 @[fun_prop]
 protected theorem continuous (φ : ContinuousParameter σ Λ) : Continuous φ :=
@@ -218,26 +224,24 @@ theorem splittingEquiv_symm_apply
 /-- **Parameters for the trivial action.** If `W` acts trivially on `G(Λ)`, for example for the dual
 group of a split group, the parameters are the continuous homomorphisms `W → G(Λ)`. -/
 def equivContinuousMonoidHom (hσ : pointsAction σ Λ = 1) :
-    ContinuousParameter σ Λ ≃ (W →ₜ* WithConv (H →ₐ[k] Λ)) where
-  toFun φ :=
-    { toFun w := (φ w).left
-      map_one' := by simp
-      map_mul' v w := by simp [hσ]
-      continuous_toFun := continuous_left.comp φ.continuous }
-  invFun f := ofCrossedCocycle ⟨f, fun v w ↦ by simp [hσ]⟩ (map_continuous f)
-  left_inv φ := ext fun w ↦ by rw [ofCrossedCocycle_apply]; rfl
-  right_inv f := ContinuousMonoidHom.ext fun w ↦ congrArg left (ofCrossedCocycle_apply _ _ w)
+    ContinuousParameter σ Λ ≃ (W →ₜ* WithConv (H →ₐ[k] Λ)) :=
+  (equivCrossedCocycle.trans <|
+    (CrossedCocycle.mapEquiv (.refl _) fun w x ↦ by simp [hσ]).subtypeEquiv fun _ ↦
+      (CrossedCocycle.continuous_mapEquiv_iff _ (by exact continuous_id)
+        (by exact continuous_id)).symm).trans
+    CrossedCocycle.equivContinuousMonoidHom
 
 @[simp]
 theorem equivContinuousMonoidHom_apply (hσ : pointsAction σ Λ = 1) (φ : ContinuousParameter σ Λ)
     (w : W) :
-    equivContinuousMonoidHom hσ φ w = (φ w).left := (rfl)
+    equivContinuousMonoidHom hσ φ w = (φ w).left := by
+  simp [equivContinuousMonoidHom]
 
 @[simp]
 theorem equivContinuousMonoidHom_symm_apply (hσ : pointsAction σ Λ = 1)
     (f : W →ₜ* WithConv (H →ₐ[k] Λ)) (w : W) :
-    (equivContinuousMonoidHom hσ).symm f w = ⟨f w, w⟩ :=
-  ofCrossedCocycle_apply _ (map_continuous f) w
+    (equivContinuousMonoidHom hσ).symm f w = ⟨f w, w⟩ := by
+  simp [equivContinuousMonoidHom]
 
 /-! ### Change of coefficients -/
 
@@ -252,6 +256,13 @@ def map (f : Λ →A[k] Λ') (φ : ContinuousParameter σ Λ) : ContinuousParame
 theorem map_apply (f : Λ →A[k] Λ') (φ : ContinuousParameter σ Λ) (w : W) :
     φ.map f w = ⟨AlgHom.mapValue (f : Λ →ₐ[k] Λ') (φ w).left, w⟩ := by
   simp [map]
+
+/-- On crossed cocycles, change of coefficients is composition with `G(Λ) → G(Λ')`. -/
+@[simp]
+theorem toCrossedCocycle_map (f : Λ →A[k] Λ') (φ : ContinuousParameter σ Λ) :
+    (φ.map f).toCrossedCocycle =
+      φ.toCrossedCocycle.map (AlgHom.mapValue (f : Λ →ₐ[k] Λ')) (mapValue_pointsAction σ _) :=
+  toCrossedCocycle_ofCrossedCocycle ..
 
 @[simp]
 theorem map_id (φ : ContinuousParameter σ Λ) : φ.map (.id k Λ) = φ :=
@@ -276,6 +287,13 @@ theorem comap_apply (φ : ContinuousParameter σ Λ) (f : V →ₜ* W) (v : V) :
     φ.comap f v = ⟨(φ (f v)).left, v⟩ := by
   simp [comap]
 
+/-- On crossed cocycles, restriction of parameters is restriction. -/
+@[simp]
+theorem toCrossedCocycle_comap (φ : ContinuousParameter σ Λ) (f : V →ₜ* W) :
+    (φ.comap f).toCrossedCocycle =
+      φ.toCrossedCocycle.comapOfEq (f : V →* W) (pointsAction_comp σ _ Λ).symm :=
+  toCrossedCocycle_ofCrossedCocycle ..
+
 @[simp]
 theorem comap_id (φ : ContinuousParameter σ Λ) : φ.comap (.id W) = φ :=
   -- `simp` does not identify `σ.comp (.id W)` with `σ`, so the lemma is used as a term.
@@ -290,6 +308,7 @@ theorem comap_comap (φ : ContinuousParameter σ Λ) (f : V →ₜ* W) (g : U �
     (congrArg left (comap_apply φ (f.comp g) u)).symm
 
 /-- Restriction commutes with change of coefficients. -/
+@[simp]
 theorem comap_map (φ : ContinuousParameter σ Λ) (f : V →ₜ* W) (g : Λ →A[k] Λ') :
     (φ.map g).comap f = (φ.comap f).map g :=
   ext fun v ↦ by simp
@@ -342,7 +361,7 @@ theorem map_smul [SeparatelyContinuousMul (LGroup σ Λ')] (f : Λ →A[k] Λ')
 theorem comap_smul (f : V →ₜ* W) [SeparatelyContinuousMul (LGroup (σ.comp (f : V →* W)) Λ)]
     (g : WithConv (H →ₐ[k] Λ)) (φ : ContinuousParameter σ Λ) :
     (g • φ).comap f = g • φ.comap f :=
-  toCrossedCocycle_injective (by simp [comap])
+  toCrossedCocycle_injective (by simp)
 
 end Conjugation
 
@@ -372,8 +391,8 @@ theorem mk_eq_mk_iff {φ ψ : ContinuousParameter σ Λ} :
     mk φ = mk ψ ↔ ∃ g : WithConv (H →ₐ[k] Λ), ∀ w, φ w = inl g * ψ w * (inl g)⁻¹ := by
   rw [mk, mk, ContinuousConjClasses.mk_eq_mk_iff]
   refine exists_congr fun g ↦ funext_iff.trans (forall_congr' fun w ↦ ?_)
-  rw [ContinuousParameter.splittingEquiv_apply, ContinuousParameter.splittingEquiv_apply]
-  rfl
+  rw [ContinuousParameter.splittingEquiv_apply, ContinuousParameter.splittingEquiv_apply,
+    toGroupExtension_inl]
 
 @[elab_as_elim]
 theorem induction_on {motive : ContinuousParameterClass σ Λ → Prop}
@@ -457,7 +476,9 @@ theorem comap_mk (f : V →ₜ* W) (φ : ContinuousParameter σ Λ) :
 @[simp]
 theorem comap_id (x : ContinuousParameterClass σ Λ) : comap (.id W) x = x := by
   induction x using induction_on with
-  | mk φ => exact (comap_mk _ φ).trans (congrArg mk φ.comap_id)
+  | mk φ =>
+    -- `simp` does not identify `σ.comp (.id W)` with `σ`, so the lemmas are used as terms.
+    exact (comap_mk _ φ).trans (congrArg mk φ.comap_id)
 
 @[simp]
 theorem comap_comap (f : V →ₜ* W) (g : U →ₜ* V) (x : ContinuousParameterClass σ Λ) :
@@ -470,13 +491,15 @@ theorem comap_comap (f : V →ₜ* W) (g : U →ₜ* V) (x : ContinuousParameter
     exact (congrArg mk (φ.comap_comap f g)).trans (comap_mk (f.comp g) φ).symm
 
 /-- Restriction commutes with change of coefficients. -/
+@[simp]
 theorem comap_map (f : V →ₜ* W) (g : Λ →A[k] Λ') (x : ContinuousParameterClass σ Λ) :
     comap f (map g x) = map g (comap f x) := by
   induction x using induction_on with
-  | mk φ => simp [ContinuousParameter.comap_map]
+  | mk φ => simp
 
 /-- Restriction along a homomorphism with dense range is injective on classes of parameters over a
-Hausdorff ring. -/
+Hausdorff ring, if multiplication in the L-group is separately continuous, for example if `σ` has
+open kernel. -/
 theorem comap_injective [T2Space Λ] [SeparatelyContinuousMul (LGroup σ Λ)] {f : V →ₜ* W}
     (hf : DenseRange f) : Function.Injective (comap (σ := σ) (Λ := Λ) f) := fun x y h ↦ by
   induction x using induction_on with | mk φ =>

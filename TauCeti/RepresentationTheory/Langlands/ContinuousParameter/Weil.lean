@@ -88,6 +88,8 @@ variable {ρ : Field.absoluteGaloisGroup F →* Aut H}
 
 /-- The restriction of a Galois parameter of a local field to the Weil group. -/
 def toWeilParameter (φ : GaloisParameter ρ Λ) : WeilParameter ρ Λ :=
+  -- The coercion of `⟨weilToAbsolute F, _⟩` to a homomorphism of groups is `weilToAbsolute F` by
+  -- definition, but not syntactically. So here and below the lemmas on `comap` are used as terms.
   φ.comap ⟨weilToAbsolute F, continuous_weilToAbsolute F⟩
 
 @[simp]
@@ -95,7 +97,14 @@ theorem toWeilParameter_apply (φ : GaloisParameter ρ Λ) (w : WeilGroup F) :
     φ.toWeilParameter w = ⟨(φ (weilToAbsolute F w)).left, w⟩ :=
   φ.comap_apply ⟨weilToAbsolute F, continuous_weilToAbsolute F⟩ w
 
+/-- The class of the restriction to the Weil group is the restriction of the class. -/
+theorem mk_toWeilParameter (φ : GaloisParameter ρ Λ) :
+    ContinuousParameterClass.mk φ.toWeilParameter =
+      ContinuousParameterClass.comap ⟨weilToAbsolute F, continuous_weilToAbsolute F⟩ (.mk φ) :=
+  (ContinuousParameterClass.comap_mk ⟨weilToAbsolute F, continuous_weilToAbsolute F⟩ φ).symm
+
 /-- Restriction to the Weil group commutes with change of coefficients. -/
+@[simp]
 theorem toWeilParameter_map {Λ' : Type*} [CommRing Λ'] [Algebra k Λ'] [TopologicalSpace Λ']
     (φ : GaloisParameter ρ Λ) (f : Λ →A[k] Λ') :
     toWeilParameter (φ.map f) = φ.toWeilParameter.map f :=

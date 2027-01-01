@@ -82,6 +82,8 @@ which is defined without the topology of `ℚ_ℓ`. -/
 example : ∃ φ : LParameter (1 : _ →* Aut (coordinateHopfAlgebra ℤ_[ℓ] 2))
       (⟨weilToAbsolute F, continuous_weilToAbsolute F⟩ : WeilGroup F →ₜ* _) ℚ_[ℓ],
     ∀ w, φ w = (pointsMulEquiv 2).symm (tameUnipotentParameter hℓ e c hf w) :=
+  -- The coercion of `⟨weilToAbsolute F, _⟩` to a homomorphism of groups is `weilToAbsolute F` by
+  -- definition, but not syntactically, so the lemmas are used as terms.
   ⟨LParameter.continuousParameterEquiv.symm (tameUnipotentWeilParameter hℓ e c hf), fun w ↦
     (LParameter.continuousParameterEquiv_symm_apply _ w).trans
       (tameUnipotentWeilParameter_left hℓ e c hf w)⟩
