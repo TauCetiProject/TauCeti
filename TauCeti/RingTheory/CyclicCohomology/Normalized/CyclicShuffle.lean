@@ -200,6 +200,15 @@ theorem shuffle_word {p q : ℕ} (n : ℕ) {u : List A} {v : List A'} (hu : u.le
     exists_liftVars_word (k := k) f g u v a b (normalizedHochschildChains k C n)
   rw [shuffle, h, shuffleVars_apply, ha, hu, hb, hv]
 
+/-- The shuffle product of two tensors. -/
+@[simp]
+theorem shuffle_tensor_tensor {p q : ℕ} (n : ℕ) (a : Fin (p + 1) → A) (a' : Fin (q + 1) → A') :
+    shuffle f g p q n (tensor k A p a) (tensor k A' q a') =
+      shuffleSum (ofFn (f ∘ Fin.tail a)) (ofFn (g ∘ Fin.tail a'))
+        (fun w ↦ word k C n (f (a 0) * g (a' 0) :: w)) := by
+  rw [tensor_eq_word, tensor_eq_word, shuffle_word f g n length_ofFn length_ofFn, map_ofFn,
+    map_ofFn]
+
 /-- An integer multiple of a bilinear map, evaluated at two chains. -/
 private theorem zsmul_apply_apply {M : Type*} [AddCommGroup M] [Module k M] {p q : ℕ} (n : ℤ)
     (φ : normalizedHochschildChains k A p →ₗ[k] normalizedHochschildChains k A' q →ₗ[k] M)
@@ -322,6 +331,16 @@ theorem cyclicShuffle_word {p q : ℕ} (n : ℕ) {u : List A} {v : List A'} (hu 
       (-1 : ℤ) ^ p • cyclicShuffleSum (f a) (u.map f) (g b) (v.map g)
         (fun w ↦ word k C (n + 1) (1 :: w)) := by
   rw [← cyclicShuffleAux_word f g n hu hv, cyclicShuffle, zsmul_apply_apply]
+
+/-- The cyclic shuffle product of two tensors. -/
+@[simp]
+theorem cyclicShuffle_tensor_tensor {p q : ℕ} (n : ℕ) (a : Fin (p + 1) → A)
+    (a' : Fin (q + 1) → A') :
+    cyclicShuffle f g p q n (tensor k A p a) (tensor k A' q a') =
+      (-1 : ℤ) ^ p • cyclicShuffleSum (f (a 0)) (ofFn (f ∘ Fin.tail a)) (g (a' 0))
+        (ofFn (g ∘ Fin.tail a')) (fun w ↦ word k C (n + 1) (1 :: w)) := by
+  rw [tensor_eq_word, tensor_eq_word, cyclicShuffle_word f g n length_ofFn length_ofFn, map_ofFn,
+    map_ofFn]
 
 /-- The cyclic shuffle product of chains of degrees `p` and `q` has degree `p + q + 2`. -/
 theorem cyclicShuffle_eq_zero_of_add_ne {p q n : ℕ} (h : p + q + 1 ≠ n)

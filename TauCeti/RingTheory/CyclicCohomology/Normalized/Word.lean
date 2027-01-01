@@ -60,7 +60,8 @@ def word (n : ℕ) (w : List A) : normalizedHochschildChains R A n :=
 /-- The chain of a word is the value of the multilinear map `tensor` at the list of its letters. -/
 theorem word_def (n : ℕ) (w : List A) : word R A n w = (tensor R A n).evalList w := (rfl)
 
-/-- The chain of the word of entries of a tuple is the tensor of the tuple. -/
+/-- The chain of the word of entries of a tuple is the tensor of the tuple. This is not a `simp`
+lemma, because `List.ofFn_succ` rewrites its left side; `simp` uses `word_cons_ofFn` instead. -/
 theorem word_ofFn {n : ℕ} (a : Fin (n + 1) → A) : word R A n (ofFn a) = tensor R A n a :=
   MultilinearMap.evalList_ofFn _ a
 
