@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Probability.Gibbs.Potential.Coding.Basic
 public import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Data.Finset.Update
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 
@@ -126,6 +127,29 @@ variable {Φ : Θ → Potential I E} {ρ : Measure E} {C : Set I} [DecidablePred
 theorem codingLogLik_eq_pseudoLogLik (ω : I → E) :
     codingLogLik Φ ρ C D θ ω = pseudoLogLik Φ ρ {i ∈ D | i ∈ C} θ ω := by
   rw [codingLogLik_def, pseudoLogLik_def]
+
+open scoped Finset in
+/-- If the two single-site densities at the observed spins in `C ∩ D` are at least `c`
+and differ by at most `c * δ`, the normalised sums of log densities differ by at most `δ`. -/
+theorem abs_inv_mul_codingLogLik_sub_le {α α' : Θ} {ω : I → E} {c δ : ℝ}
+    (hδ : 0 ≤ δ) (hα : ∀ i ∈ D, i ∈ C → c ≤ (Φ α).singleSiteDensity ρ i ω (ω i))
+    (hα' : ∀ i ∈ D, i ∈ C → c ≤ (Φ α').singleSiteDensity ρ i ω (ω i))
+    (h : ∀ i ∈ D, i ∈ C →
+      |(Φ α).singleSiteDensity ρ i ω (ω i) - (Φ α').singleSiteDensity ρ i ω (ω i)| ≤ c * δ) :
+    |(#{i ∈ D | i ∈ C} : ℝ)⁻¹ * codingLogLik Φ ρ C D α ω -
+      (#{i ∈ D | i ∈ C} : ℝ)⁻¹ * codingLogLik Φ ρ C D α' ω| ≤ δ := by
+  have hsum : |codingLogLik Φ ρ C D α ω - codingLogLik Φ ρ C D α' ω| ≤ #{i ∈ D | i ∈ C} * δ := by
+    rw [codingLogLik_def, codingLogLik_def, ← Finset.sum_sub_distrib, ← nsmul_eq_mul]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_card_nsmul _ _ _ fun i hi ↦ ?_)
+    obtain ⟨hiD, hiC⟩ := Finset.mem_filter.1 hi
+    rcases le_or_gt c 0 with hc | hc
+    · have heq := sub_eq_zero.mp (abs_nonpos_iff.mp
+        ((h i hiD hiC).trans (mul_nonpos_of_nonpos_of_nonneg hc hδ)))
+      rwa [heq, sub_self, abs_zero]
+    exact le_of_mul_le_mul_left ((Real.mul_abs_log_sub_log_le (hα i hiD hiC) (hα' i hiD hiC)).trans
+      (h i hiD hiC)) hc
+  rw [← mul_sub, abs_mul, abs_inv, Nat.abs_cast]
+  exact inv_mul_le_of_le_mul₀ (Nat.cast_nonneg _) hδ hsum
 
 /-- With every site a coding site, the coding log-likelihood is the pseudolikelihood. -/
 @[simp]

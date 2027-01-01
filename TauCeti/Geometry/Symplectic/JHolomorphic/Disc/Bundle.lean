@@ -29,13 +29,14 @@ restriction `TX|_C` of the tangent bundle of an almost complex manifold to a pse
 
 For `ξ ∈ E_b` the disc `pseudoholomorphicDisc (J b) t ξ : ℂ → E_b` (`TauCeti.pseudoholomorphicDisc`)
 is defined on the fibre itself, without choosing a frame. This file shows that these discs form one
-family over `B` which is jointly `C¹`. Let `B`, the bundle and `J` be of class `C^(n+2)`. Over a
-compact set `K` of base points there are one bound `c` for the first jets and one bound `t₀` for the
-rescaling factors such that, for `0 < t ≤ t₀` and `b` near `K`, the following holds
+family over `B`, jointly `C^n` for data of class `C^(n+2)`, `n ≠ 0`. Let `B`, the bundle and `J` be
+of class `C^(n+2)`. Over a compact set `K` of base points there are one bound `c` for the first jets
+and one bound `t₀` for the rescaling factors such that, for `0 < t ≤ t₀` and `b` near `K`, the
+following holds
 (`TauCeti.exists_pos_forall_contMDiffAt_pseudoholomorphicDisc`). For `‖ξ‖ ≤ c` the disc is `C¹` on
 the disc of radius `t / 2` and solves the Cauchy–Riemann equation there, with centre `0` and first
-jet `ξ`. If `n ≠ 0`, then for `‖ξ‖ < c` and `|z| < t / 2` the point `u_{b, ξ}(z)` is jointly `C¹` in
-`(b, ξ)` and `z`, and for fixed `z` it is `C^n` in `(b, ξ)`.
+jet `ξ`. If `n ≠ 0`, then for `‖ξ‖ < c` and `|z| < t / 2` the point `u_{b, ξ}(z)` is jointly `C^n`
+in `(b, ξ)` and `z`.
 
 ## Proof
 
@@ -188,8 +189,8 @@ section Local
 variable [FiniteDimensional ℂ F] [∀ b, FiniteDimensional ℂ (E b)]
 
 /-- The properties of the discs of the structure `J b` in the fibre at `b`, for first jets of norm
-at most `c`, and, if `n ≠ 0`, their regularity in all variables at first jets of norm less than `c`:
-jointly `C¹` in the base point, the first jet and the point, and `C^n` for a fixed point. -/
+at most `c`, and, if `n ≠ 0`, their joint `C^n` regularity in the base point, the first jet and the
+point at first jets of norm less than `c`. -/
 private structure IsDiscPoint (I : ModelWithCorners ℝ EB H) (J : ∀ b, E b → E b →L[ℝ] E b) (n : ℕ)
     (c t : ℝ) (b : B) : Prop where
   disc : ∀ ξ : E b, ‖ξ‖ ≤ c → ContDiffOn ℝ 1 (pseudoholomorphicDisc (J b) t ξ) (ball 0 (t / 2)) ∧
@@ -200,13 +201,10 @@ private structure IsDiscPoint (I : ModelWithCorners ℝ EB H) (J : ∀ b, E b �
     ∀ a : ℂ, ‖a‖ = 1 → ∀ z,
       pseudoholomorphicDisc (J b) t (a • ξ) z = pseudoholomorphicDisc (J b) t ξ (a * z)
   contMDiffAt : n ≠ 0 → ∀ ξ : E b, ‖ξ‖ < c → ∀ z ∈ ball (0 : ℂ) (t / 2),
-    ContMDiffAt ((I.prod 𝓘(ℝ, F)).prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) 1
+    ContMDiffAt ((I.prod 𝓘(ℝ, F)).prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) n
       (fun q : TotalSpace F E × ℂ ↦
         (⟨q.1.proj, pseudoholomorphicDisc (J q.1.proj) t q.1.snd q.2⟩ : TotalSpace F E))
-          (⟨b, ξ⟩, z) ∧
-    ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) n
-      (fun v : TotalSpace F E ↦
-        (⟨v.proj, pseudoholomorphicDisc (J v.proj) t v.snd z⟩ : TotalSpace F E)) ⟨b, ξ⟩
+          (⟨b, ξ⟩, z)
 
 omit [VectorBundle ℝ F E] [VectorBundle ℂ F E] [FiniteDimensional ℂ F] in
 /-- The properties `IsDiscPoint` persist for a smaller bound of the first jets. -/
@@ -321,12 +319,9 @@ private theorem exists_pos_eventually_isDiscPoint {n : ℕ} [IsManifold I (n + 2
     rw [ContinuousLinearEquiv.symm_apply_apply, ← funext (heq t ht ξ hξ)] at h
     refine ⟨h.1, h.2.1, fun z hz ↦ by rw [heq t ht ξ hξ z]; exact h.2.2 z hz, fun a ha z ↦ ?_⟩
     rw [heq t ht _ (by rwa [norm_smul, ha, one_mul]), heq t ht ξ hξ, map_smul, hrot a ha]
-  · have h1 : (1 : ℕ∞ω) ≤ n + 2 := one_le_two.trans le_add_self
-    have : IsManifold I 1 B := .of_le h1
-    have : ContMDiffVectorBundle 1 F E I := .of_le h1
-    have : IsManifold I n B := .of_le (n := (n + 2 : ℕ∞ω)) le_self_add
+  · have : IsManifold I n B := .of_le (n := (n + 2 : ℕ∞ω)) le_self_add
     have : ContMDiffVectorBundle n F E I := .of_le (n := (n + 2 : ℕ∞ω)) le_self_add
-    obtain ⟨hjoint, hfix⟩ := hsmooth ht.1 isOpen_ball hn
+    have hjoint := hsmooth ht.1 isOpen_ball hn
       (fun p hp ↦ (hcoord t ht p hp).1.mono (min_le_right _ _)) fun p hp ↦ (hcoord t ht p hp).2
     have hmem := mk_mem_prod hbr (show (trivializationAt F E b₀ ⟨b, ξ⟩).2 ∈ ball (0 : F) 1 by
       simpa only [Trivialization.continuousLinearEquivAt_apply] using
@@ -340,21 +335,15 @@ private theorem exists_pos_eventually_isDiscPoint {n : ℕ} [IsManifold I (n + 2
           (Iio_mem_nhds hξ)] with v ⟨_, _, _, _, hveq⟩ hvn z
       simpa only [Trivialization.continuousLinearEquivAt_apply,
         Trivialization.continuousLinearEquivAt_symm_apply] using hveq t ht v.snd hvn.le z
-    have hco₁ := (trivializationAt F E b₀).contMDiffAt_extChartAt_proj_prodMk_snd (IB := I)
-      (n := 1) (v := ⟨b, ξ⟩) hb hbc
     have hco := (trivializationAt F E b₀).contMDiffAt_extChartAt_proj_prodMk_snd (IB := I)
       (n := n) (v := ⟨b, ξ⟩) hb hbc
-    refine ⟨(trivializationAt F E b₀).contMDiffAt_of_eventuallyEq_mk_symm
+    exact (trivializationAt F E b₀).contMDiffAt_of_eventuallyEq_mk_symm
       ((contMDiffAt_proj E).comp _ contMDiffAt_fst) hb
       (((hjoint.contDiffAt (((isOpen_ball.prod isOpen_ball).prod isOpen_ball).mem_nhds
         (mk_mem_prod hmem hz))).contMDiffAt.comp ((⟨b, ξ⟩ : TotalSpace F E), z)
-          ((hco₁.comp ((⟨b, ξ⟩ : TotalSpace F E), z) contMDiffAt_fst).prodMk_space
+          ((hco.comp ((⟨b, ξ⟩ : TotalSpace F E), z) contMDiffAt_fst).prodMk_space
             contMDiffAt_snd)))
-      ((continuousAt_fst.eventually hv).mono fun q hq ↦ by rw [hq q.2]; rfl),
-      (trivializationAt F E b₀).contMDiffAt_of_eventuallyEq_mk_symm (contMDiffAt_proj E) hb
-      ((((hfix z hz).contDiffAt ((isOpen_ball.prod isOpen_ball).mem_nhds hmem)).contMDiffAt.comp
-        (⟨b, ξ⟩ : TotalSpace F E) hco))
-      (hv.mono fun v hv ↦ by rw [hv z]; rfl)⟩
+      ((continuousAt_fst.eventually hv).mono fun q hq ↦ by rw [hq q.2]; rfl)
 
 end Local
 
@@ -407,9 +396,8 @@ properties.
   and solves `∂ₛu + J b (u) ∂ₜu = 0` there; its centre is `0`
   (`TauCeti.pseudoholomorphicDisc_apply_zero`). Rotating the first jet rotates the parameter,
   `u_{b, a ξ}(z) = u_{b, ξ}(a z)` for `|a| = 1`.
-* If `n ≠ 0`, then `((b, ξ), z) ↦ (b, u_{b, ξ}(z))` is a `C¹` map into the total space, and for
-  fixed `z` the map `(b, ξ) ↦ (b, u_{b, ξ}(z))` of the total space is `C^n`, where `‖ξ‖ < c` and
-  `|z| < t / 2`. -/
+* If `n ≠ 0`, then `((b, ξ), z) ↦ (b, u_{b, ξ}(z))` is a `C^n` map into the total space, for
+  `‖ξ‖ < c` and `|z| < t / 2`. -/
 theorem exists_pos_forall_contMDiffAt_pseudoholomorphicDisc {n : ℕ} [IsManifold I (n + 2) B]
     [ContMDiffVectorBundle (n + 2) F E I] {J : ∀ b, E b → E b →L[ℝ] E b} {K : Set B}
     (hK : IsCompact K)
@@ -428,13 +416,10 @@ theorem exists_pos_forall_contMDiffAt_pseudoholomorphicDisc {n : ℕ} [IsManifol
         ∀ a : ℂ, ‖a‖ = 1 → ∀ z,
           pseudoholomorphicDisc (J b) t (a • ξ) z = pseudoholomorphicDisc (J b) t ξ (a * z)) ∧
       (n ≠ 0 → ∀ ξ : E b, ‖ξ‖ < c → ∀ z ∈ ball (0 : ℂ) (t / 2),
-        ContMDiffAt ((I.prod 𝓘(ℝ, F)).prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) 1
+        ContMDiffAt ((I.prod 𝓘(ℝ, F)).prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) n
           (fun q : TotalSpace F E × ℂ ↦
             (⟨q.1.proj, pseudoholomorphicDisc (J q.1.proj) t q.1.snd q.2⟩ : TotalSpace F E))
-          (⟨b, ξ⟩, z) ∧
-        ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) n
-          (fun v : TotalSpace F E ↦
-            (⟨v.proj, pseudoholomorphicDisc (J v.proj) t v.snd z⟩ : TotalSpace F E)) ⟨b, ξ⟩) := by
+          (⟨b, ξ⟩, z)) := by
   obtain ⟨c, hc, t₀, ht₀, h⟩ := exists_pos_forall_isDiscPoint hK hJ hJ0 hJJ
   exact ⟨c, hc, t₀, ht₀, h.mono fun b hb t ht ↦ ⟨(hb t ht).disc, (hb t ht).contMDiffAt⟩⟩
 
