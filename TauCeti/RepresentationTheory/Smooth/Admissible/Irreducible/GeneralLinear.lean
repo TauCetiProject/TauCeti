@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Levi
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
@@ -19,6 +20,7 @@ import TauCeti.RepresentationTheory.Smooth.Induction.Admissible
 import TauCeti.RepresentationTheory.Smooth.Jacquet.Contraction
 import TauCeti.RepresentationTheory.Smooth.Schur
 import TauCeti.RepresentationTheory.Smooth.UOperator.Finite
+import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Nonarchimedean
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence
@@ -114,10 +116,10 @@ private theorem exists_apply_blockCocharacter_eq_smul [IsAlgClosed k] [Uncountab
   rw [Subgroup.coe_mul, Subgroup.coe_mul, ht]
   exact (commute_blockCocharacter (leviProjection c F g).property ϖ s).eq
 
-omit [IsNonarchimedeanLocalField F] in
+omit [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
 /-- For a monotone ranking `c`, the diagonal matrices of uniformizer powers with decreasing
 exponents split the trace on `P_c` of a principal congruence subgroup. -/
-private theorem exists_eq_mul_forall_conj_mem [IsValuativeTopology F] [IsDiscreteValuationRing 𝒪[F]]
+private theorem exists_eq_mul_forall_conj_mem [IsDiscreteValuationRing 𝒪[F]]
     (hc : Monotone c) {r : ℕ} (hr : r ≠ 0) {π : 𝒪[F]} {ϖ : Fˣ} (hπ : (π : F) = ϖ)
     {C : Subgroup (blockTriangularGroup F c)}
     (hC : C = ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
@@ -369,8 +371,12 @@ private theorem isAdmissible_of_forall_coinvariantsKer_eq_top [IsAlgClosed k] [U
     (U := fun r ↦ (K r : Subgroup (GL I F)).subgroupOf (blockTriangularGroup F c))
     (fun U _ ↦ ?_) fun r ⟨hr, hA⟩ ↦ ?_
   · obtain ⟨W, hW, hWU⟩ := mem_nhds_subtype _ _ _ |>.1 U.mem_nhds_one
-    obtain ⟨r, hr, hA, hrW⟩ := exists_hasUnitProOrder_map_ker_map_quotientMk hq hW
-    exact ⟨r, ⟨hr, hA⟩, fun g hg ↦ hWU (hrW (Subgroup.mem_subgroupOf.1 hg))⟩
+    obtain ⟨W', hW'c, hW', hW'W⟩ :=
+      (GeneralLinear.hasCofinalUnitProOrder F I hq).exists_openSubgroup_subset hW
+    obtain ⟨r, hr, hrW⟩ :=
+      (hasBasis_nhds_one_map_ker_map_quotientMk I F).mem_iff.1 W'.mem_nhds_one
+    exact ⟨r, ⟨hr, hW'.mono_openSubgroup (H := K r) hW'c hrW⟩,
+      fun g hg ↦ hWU (hW'W (hrW (Subgroup.mem_subgroupOf.1 hg)))⟩
   let C : Subgroup (blockTriangularGroup F c) :=
     (K r : Subgroup (GL I F)).subgroupOf (blockTriangularGroup F c)
   have hKc : IsCompact (K r : Set (GL I F)) := isCompact_map_ker_map_quotientMk r

@@ -8,8 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.IwahoriFactorization
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
-public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
-import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.Order.Pi
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
@@ -35,9 +33,6 @@ centre of the Levi subgroup contains an element that is strictly positive for al
 * `TauCeti.hasBasis_nhds_one_map_ker_map_quotientMk`: the neighbourhood basis.
 * `TauCeti.isOpen_map_ker_map_quotientMk`, `TauCeti.isCompact_map_ker_map_quotientMk`: these
   subgroups are open, and compact over a nonarchimedean local field.
-* `TauCeti.exists_hasUnitProOrder_map_ker_map_quotientMk`: over a nonarchimedean local field,
-  there are arbitrarily small principal congruence subgroups whose pro-order is invertible in a
-  given semiring, provided that the order of the residue field is invertible there.
 * `TauCeti.eventually_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker`: conjugation by large
   multiples of a cocharacter contracts the block unitriangular matrices of a ranking along which its
   exponents strictly decrease.
@@ -194,20 +189,5 @@ theorem isCompact_map_ker_map_quotientMk [IsNonarchimedeanLocalField F] (r : ℕ
   have h := isCompact_iff_compactSpace.2 (HeckeRing.GLn.compactSpace_integralGL_integer F I)
   h.of_isClosed_subset (Subgroup.isClosed_of_isOpen _ (isOpen_map_ker_map_quotientMk r))
     (SetLike.coe_subset_coe.2 (Subgroup.map_le_range _ _))
-
-/-- Let `F` be a nonarchimedean local field and let the order of its residue field be invertible in
-`A`. Then every neighbourhood of `1` in `GL_m(F)` contains a principal congruence subgroup of
-positive level whose pro-order is invertible in `A`. -/
-theorem exists_hasUnitProOrder_map_ker_map_quotientMk [IsNonarchimedeanLocalField F] {A : Type*}
-    [Semiring A] (hq : IsUnit (Nat.card 𝓀[F] : A)) {s : Set (GL I F)} (hs : s ∈ 𝓝 1) :
-    ∃ r ≠ 0, HasUnitProOrder A ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk
-        (𝓂[F] ^ r))).ker.map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) ∧
-      ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
-        (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) : Set (GL I F)) ⊆ s := by
-  obtain ⟨U, hUc, hU, hUs⟩ :=
-    (GeneralLinear.hasCofinalUnitProOrder F I hq).exists_openSubgroup_subset hs
-  obtain ⟨r, hr, hrU⟩ := (hasBasis_nhds_one_map_ker_map_quotientMk I F).mem_iff.1 U.mem_nhds_one
-  exact ⟨r, hr, hU.mono_openSubgroup (H := ⟨_, isOpen_map_ker_map_quotientMk r⟩) hUc hrU,
-    hrU.trans hUs⟩
 
 end TauCeti
