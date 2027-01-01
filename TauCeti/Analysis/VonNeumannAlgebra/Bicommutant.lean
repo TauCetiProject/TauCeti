@@ -28,9 +28,10 @@ for a generated algebra it identifies the closure of the star algebra generated 
 original set (`VonNeumannAlgebra.image_ofCLM_adjoin_eq_closure`). Taking the star algebra
 first is essential for a set not closed under adjoints.
 
-An operator of a generated algebra is therefore a limit of elements of the star algebra at any two
-vectors simultaneously, so it preserves the closed subspaces of `H × H` that are stable under the
-diagonal action of the generators (`VonNeumannAlgebra.prodMk_apply_mem_of_mem_adjoin`).
+An operator of a generated algebra is a limit of elements of the star algebra at any two
+vectors simultaneously. If the generating set is closed under adjoints, the operator therefore
+preserves the closed subspaces of `H × H` that are stable under the diagonal action of the
+generators (`VonNeumannAlgebra.prodMk_apply_mem_of_mem_adjoin`).
 
 Since operator balls are weak operator compact, weak operator closedness makes every closed
 norm ball of a concrete von Neumann algebra weak operator compact.

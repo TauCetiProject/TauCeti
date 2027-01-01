@@ -105,7 +105,7 @@ theorem integral_smul_apply_mem_centerFiniteVectors (hu : π.IsUnitary)
   refine mem_centerFiniteVectors.2 ⟨(mem_lieSmoothVectors I π).2
     (((mem_lieSmoothVectors I π).1 hv).integral_smul_apply ν hj hc),
     isCenterFinite_iff.2 ⟨J, hJ, fun z hzJ ↦ ?_⟩⟩
-  obtain ⟨u', hu'⟩ := hu.exists_forall_inner_representation_eq
+  have hu' := hu.inner_representation_left
     (z : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G))
   have hint : Integrable (fun t ↦ c t • π (j t) v) ν :=
     (hc.smul ((hπ v).comp hj)).integrable_of_hasCompactSupport (.of_compactSpace _)
@@ -295,12 +295,15 @@ theorem dense_centerFiniteVectors (hu : π.IsUnitary) (hπ : ∀ v, Continuous f
     ((hTc.comp_clm (star A)).clm_comp (star R)) (fun v ↦ hR v ▸ hAs _)
     (IsSelfAdjoint.star_mul_self R).isSymmetric hN
   have hRu : R u = 0 := by
-    rw [← inner_self_eq_zero (𝕜 := ℂ), ← ContinuousLinearMap.adjoint_inner_right,
-      ← ContinuousLinearMap.star_eq_adjoint, ← mul_apply_eq_comp, hRR, inner_zero_right]
+    simpa [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right] using
+      congr(⟪u, $hRR⟫_ℂ)
   refine hAu ?_
-  rw [← ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.star_eq_adjoint T,
-    ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.star_eq_adjoint,
-    ← mul_apply_eq_comp, hRu, inner_zero_left]
+  calc ⟪u, A (star T (T u))⟫_ℂ = ⟪star A u, star T (T u)⟫_ℂ := by
+        rw [ContinuousLinearMap.star_eq_adjoint A, ContinuousLinearMap.adjoint_inner_left]
+    _ = ⟪R u, T u⟫_ℂ := by
+        rw [ContinuousLinearMap.star_eq_adjoint T, ContinuousLinearMap.adjoint_inner_right]
+        simp [R]
+    _ = 0 := by rw [hRu, inner_zero_left]
 
 end Density
 

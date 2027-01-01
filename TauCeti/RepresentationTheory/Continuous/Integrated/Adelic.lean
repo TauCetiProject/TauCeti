@@ -139,12 +139,10 @@ private theorem comp_lieIntegratedOperator_restrict_inl (h : Gf) (a : LieTestFun
         (continuous_restrict_apply hπ (.prodMk_left 1)) μ a =
       lieIntegratedOperator (π.restrict (.inl G Gf))
         (continuous_restrict_apply hπ (.prodMk_left 1)) μ a ∘L π (1, h) := by
-  let T : π.restrict (.inl G Gf) →ⁱL π.restrict (.inl G Gf) :=
-    ⟨π (1, h), fun g ↦ ContinuousLinearMap.ext fun v ↦ by
-      simp only [ContinuousLinearMap.comp_apply, restrict_apply, MonoidHom.inl_apply,
-        ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, one_mul, mul_one]⟩
-  simpa only [lieIntegratedOperator_eq_integratedOperatorCc] using
-    T.comp_integratedOperatorCc μ _ _ (LieTestFunction.toCompactlySupportedContinuousMap I G a)
+  simpa only [lieIntegratedOperator_eq_integratedOperatorCc,
+    toContinuousLinearMap_restrictInlIntertwiner] using
+    (π.restrictInlIntertwiner h).comp_integratedOperatorCc μ _ _
+      (LieTestFunction.toCompactlySupportedContinuousMap I G a)
 
 section SFinite
 
@@ -170,8 +168,7 @@ theorem adelicIntegratedOperator_tmul (a : LieTestFunction I G) (f : compactlySu
       (π.restrict (.inr G Gf))
       (continuous_restrict_apply hπ (.prodMk_right 1)) m _ v), ← integral_smul]
   refine integral_congr_ae (.of_forall fun h ↦ ?_)
-  have hπ' : π (g, h) v = π (g, 1) (π (1, h) v) := by rw [← mul_apply_eq_comp, ← map_mul]; simp
-  simp [mul_smul, hπ']
+  simp [mul_smul]
 
 /-- The two operators in `adelicIntegratedOperator_tmul` commute: `π(a ⊗ f) = π(f) ∘ π(a)`. -/
 theorem adelicIntegratedOperator_tmul' (a : LieTestFunction I G)

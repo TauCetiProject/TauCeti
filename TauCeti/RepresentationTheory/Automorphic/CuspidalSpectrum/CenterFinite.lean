@@ -35,7 +35,8 @@ for every `W`, by `Subgroup.hasConvolutionBounds_of_compactSpace`.
 
 ## Main results
 
-* `Subgroup.HasConvolutionBounds.dense_setOf_mem_centerFiniteVectors`: the density theorem.
+* `Subgroup.HasConvolutionBounds.dense_centerFiniteVectors_and_isKFinite_and_exists_mem_invariants`:
+  the density theorem.
 * `Subgroup.HasConvolutionBounds.exists_ideal_forall_centralAction_eq_zero`: the smooth vectors of
   an irreducible `W` are killed by one ideal of finite codimension.
 * `Subgroup.HasConvolutionBounds.exists_ideal_and_dense_of_le_cuspidalLp`: the two statements for an
@@ -64,14 +65,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
   [BoundarylessManifold I G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
-  {Gf : Type*} [TopologicalSpace Gf] [Group Gf] [NonarchimedeanGroup Gf] [LocallyCompactSpace Gf]
+  {Gf : Type*} [TopologicalSpace Gf] [Group Gf] [LocallyCompactSpace Gf]
   [SecondCountableTopology Gf] [T2Space Gf] [MeasurableSpace Gf] [BorelSpace Gf]
   {Γ : Subgroup (G × Gf)} [IsClosed (Γ : Set (G × Gf))]
   {ν : Measure (orbitRel.Quotient Γ (G × Gf))} [IsFiniteMeasure ν]
   [SMulInvariantMeasure (G × Gf)ᵐᵒᵖ (orbitRel.Quotient Γ (G × Gf)) ν]
   {μ : Measure (G × Gf)} [μ.IsHaarMeasure]
   {W : Submodule ℂ (Lp ℂ 2 ν)} [CompleteSpace W]
-  (hinv : ∀ g, ∀ u ∈ W, lpRightTranslation (G × Gf) ℂ ℂ 2 ν g u ∈ W)
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
@@ -81,7 +81,8 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 of `L²(Γ \ (G × Gf))` with convolution bounds, and let `K` be a compact subgroup of `G`. The vectors
 of `W` that are smooth for `G` and finite under the centre of the enveloping algebra, `K`-finite,
 and fixed by a compact open subgroup of `Gf` are dense in `W`. -/
-theorem HasConvolutionBounds.dense_setOf_mem_centerFiniteVectors
+theorem HasConvolutionBounds.dense_centerFiniteVectors_and_isKFinite_and_exists_mem_invariants
+    [NonarchimedeanGroup Gf] (hinv : ∀ g, ∀ u ∈ W, lpRightTranslation (G × Gf) ℂ ℂ 2 ν g u ∈ W)
     (h : Γ.HasConvolutionBounds μ W) (K : Subgroup G) [CompactSpace K] :
     let π := (lpRightTranslation (G × Gf) ℂ ℂ 2 ν).subrepresentation W hinv
     Dense {u : W | u ∈ centerFiniteVectors I (π.restrict (.inl G Gf)) ∧
@@ -90,7 +91,7 @@ theorem HasConvolutionBounds.dense_setOf_mem_centerFiniteVectors
         u ∈ ((π.restrict (.inr G Gf)).restrict (J : Subgroup Gf).subtype).invariants} :=
   have : LocallyPathConnectedSpace G := I.locallyPathConnectedSpace_of_chartedSpace G
   (isUnitary_lpRightTranslation.subrepresentation hinv
-    ).dense_setOf_mem_centerFiniteVectors_and_isKFinite
+    ).dense_centerFiniteVectors_and_isKFinite_and_exists_mem_invariants
     (continuous_subrepresentation_apply (continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top))
     (fun _ ↦ h.exists_isCompactOperator_apply_ne_zero hinv
       ((isOpen_connectedComponent.preimage continuous_fst).mem_nhds mem_connectedComponent)) K
@@ -98,9 +99,12 @@ theorem HasConvolutionBounds.dense_setOf_mem_centerFiniteVectors
 /-- **The centre of the enveloping algebra on an irreducible subspace.** Let `W` be a closed
 invariant subspace of `L²(Γ \ (G × Gf))` that has convolution bounds and is irreducible, where `G`
 has finitely many connected components. Then one ideal of finite codimension in the centre of the
-enveloping algebra of `ℂ ⊗ Lie(G)` kills all the smooth vectors of `W`. -/
+enveloping algebra of `ℂ ⊗ Lie(G)` kills all the smooth vectors of `W`. Here `Gf` need not be
+locally profinite. -/
 theorem HasConvolutionBounds.exists_ideal_forall_centralAction_eq_zero
-    [Finite (ConnectedComponents G)] (h : Γ.HasConvolutionBounds μ W)
+    [IsTopologicalGroup Gf] [Finite (ConnectedComponents G)]
+    (hinv : ∀ g, ∀ u ∈ W, lpRightTranslation (G × Gf) ℂ ℂ 2 ν g u ∈ W)
+    (h : Γ.HasConvolutionBounds μ W)
     (hirr : ((lpRightTranslation (G × Gf) ℂ ℂ 2 ν).subrepresentation W
       hinv).IsTopologicallyIrreducible) :
     ∃ J : Ideal (Subalgebra.center ℂ
@@ -122,9 +126,11 @@ ideal of finite codimension in the centre of the enveloping algebra of `ℂ ⊗ 
 smooth vectors of `W`, and for every compact subgroup `K` of `G` the smooth `K`-finite vectors fixed
 by a compact open subgroup of `Gf` are dense in `W`. -/
 theorem HasConvolutionBounds.exists_ideal_and_dense_of_le_cuspidalLp
-    [Finite (ConnectedComponents G)] [NeZero ν] {ι : Type*} {N : ι → Subgroup (G × Gf)}
+    [NonarchimedeanGroup Gf] [Finite (ConnectedComponents G)] [NeZero ν]
+    {ι : Type*} {N : ι → Subgroup (G × Gf)}
     [∀ i, LocallyCompactSpace (N i)] [∀ i, DiscreteTopology (Γ.subgroupOf (N i))]
     [∀ i, CompactSpace (N i ⧸ Γ.subgroupOf (N i))]
+    (hinv : ∀ g, ∀ u ∈ W, lpRightTranslation (G × Gf) ℂ ℂ 2 ν g u ∈ W)
     (h : Γ.HasConvolutionBounds μ (Γ.cuspidalLp ℂ 2 ν N ℂ)) (hW : W ≤ Γ.cuspidalLp ℂ 2 ν N ℂ)
     (hirr : ((lpRightTranslation (G × Gf) ℂ ℂ 2 ν).subrepresentation W
       hinv).IsTopologicallyIrreducible) :
@@ -139,7 +145,8 @@ theorem HasConvolutionBounds.exists_ideal_and_dense_of_le_cuspidalLp
         ∃ J : OpenSubgroup Gf, IsCompact (J : Set Gf) ∧
           u ∈ ((π.restrict (.inr G Gf)).restrict (J : Subgroup Gf).subtype).invariants} :=
   ⟨(h.mono hW).exists_ideal_forall_centralAction_eq_zero hinv hirr, fun K _ ↦
-    ((h.mono hW).dense_setOf_mem_centerFiniteVectors (I := I) hinv K).mono
+    ((h.mono hW).dense_centerFiniteVectors_and_isKFinite_and_exists_mem_invariants
+      (I := I) hinv K).mono
       (Set.ofPred_subset_ofPred.2 fun _ hu ↦ hu.imp_left fun h ↦ centerFiniteVectors_le h)⟩
 
 end Subgroup

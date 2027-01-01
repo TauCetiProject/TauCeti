@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
+public import TauCeti.Algebra.Lie.CompactRealForm.Basic
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Antipode
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Enveloping
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -32,8 +34,8 @@ element of `U(𝔤)` that kills a dense set of smooth vectors kills all of them.
 ## Main results
 
 * `ContRepresentation.IsUnitary.inner_lieDerivative_left`: the derived action is skew-adjoint.
-* `ContRepresentation.IsUnitary.exists_forall_inner_representation_eq`: each element of `U(𝔤)` has a
-  formal adjoint in `U(𝔤)`.
+* `ContRepresentation.IsUnitary.inner_representation_left`: the formal adjoint of the operator of
+  `u ∈ U(𝔤)` is the operator of the complex conjugate of the antipode of `u`.
 * `ContRepresentation.IsUnitary.isClosable_envelopingPMap`: the operator of `u` is closable.
 * `ContRepresentation.IsUnitary.representation_eq_zero_of_dense`: if `u` kills a dense set of smooth
   vectors, then it kills all smooth vectors.
@@ -49,7 +51,7 @@ public section
 
 noncomputable section
 
-open Manifold TauCeti.UniversalEnvelopingAlgebra
+open Manifold TauCeti TauCeti.UniversalEnvelopingAlgebra
 open scoped ContDiff InnerProductSpace Manifold TensorProduct
 
 namespace ContRepresentation
@@ -76,45 +78,31 @@ theorem IsUnitary.inner_lieDerivative_left (hu : π.IsUnitary) {v w : V}
     one_apply_eq_self] at h
   exact eq_neg_of_add_eq_zero_right (h.unique (hasDerivAt_const _ _))
 
-/-- Every element `u` of the enveloping algebra of `ℂ ⊗ 𝔤` has a formal adjoint for a unitary
-representation: an element `u'` with `⟪u v, w⟫ = ⟪v, u' w⟫` for all smooth vectors `v` and `w`. -/
-theorem IsUnitary.exists_forall_inner_representation_eq (hu : π.IsUnitary)
-    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G)) :
-    ∃ u' : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G),
-      ∀ v w : lieSmoothVectors I π,
-        ⟪(representation ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G) (lieSmoothVectors I π) u v : V),
-            (w : V)⟫_ℂ =
-          ⟪(v : V), representation ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G)
-            (lieSmoothVectors I π) u' w⟫_ℂ := by
-  induction u using induction_ι with
-  | ι x =>
-    induction x with
-    | tmul a X =>
-      refine ⟨.ι ℂ ((-star a) ⊗ₜ X), fun v w ↦ ?_⟩
-      have h := hu.inner_lieDerivative_left ((mem_lieSmoothVectors I π).1 v.property)
-        ((mem_lieSmoothVectors I π).1 w.property) X
-      simp only [representation_ι_apply, tmul_lie_lieSmoothVectors, Submodule.coe_smul,
-        coe_lieSmoothVectorsDerivative_apply, inner_smul_left, inner_smul_right, h]
-      simp
-    | add x y hx hy =>
-      obtain ⟨u', hu'⟩ := hx
-      obtain ⟨v', hv'⟩ := hy
-      exact ⟨u' + v', fun v w ↦ by
-        simp only [map_add, LinearMap.add_apply, Submodule.coe_add, inner_add_left,
-          inner_add_right, hu', hv']⟩
-  | algebraMap c =>
-    refine ⟨algebraMap ℂ _ (star c), fun v w ↦ ?_⟩
-    simp [inner_smul_left, inner_smul_right]
-  | add a b ha hb =>
-    obtain ⟨a', ha'⟩ := ha
-    obtain ⟨b', hb'⟩ := hb
-    exact ⟨a' + b', fun v w ↦ by
-      simp only [map_add, LinearMap.add_apply, Submodule.coe_add, inner_add_left,
-        inner_add_right, ha', hb']⟩
-  | mul a b ha hb =>
-    obtain ⟨a', ha'⟩ := ha
-    obtain ⟨b', hb'⟩ := hb
-    exact ⟨b' * a', fun v w ↦ by simp only [map_mul, mul_apply_eq_comp, ha', hb']⟩
+/-- **The formal adjoint of an enveloping algebra operator of a unitary representation**: on the
+smooth vectors, the adjoint of the operator of `u ∈ U(ℂ ⊗ 𝔤)` is the operator of the complex
+conjugate of the antipode of `u`. -/
+theorem IsUnitary.inner_representation_left (hu : π.IsUnitary)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G))
+    (v w : lieSmoothVectors I π) :
+    ⟪(representation ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G) (lieSmoothVectors I π) u v : V),
+        (w : V)⟫_ℂ =
+      ⟪(v : V), representation ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G) (lieSmoothVectors I π)
+        (UniversalEnvelopingAlgebra.mapSemilinear (tmulConj (LeftInvariantDerivation I G))
+          (isLieConjugation_tmulConj _).map_lie
+          (UniversalEnvelopingAlgebra.antipode ℂ u)) w⟫_ℂ := by
+  let P : lieSmoothVectors I π →ₗ⋆[ℂ] lieSmoothVectors I π →ₗ[ℂ] ℂ :=
+    (innerₛₗ ℂ).domRestrict₁₂ (lieSmoothVectors I π) (lieSmoothVectors I π)
+  have hP_apply (v w : lieSmoothVectors I π) : P v w = ⟪(v : V), (w : V)⟫_ℂ := by
+    rw [LinearMap.domRestrict₁₂_apply, innerₛₗ_apply_apply]
+  have hP (X : LeftInvariantDerivation I G) (v w : lieSmoothVectors I π) :
+      P ⁅(1 : ℂ) ⊗ₜ[ℝ] X, v⁆ w = -P v ⁅(1 : ℂ) ⊗ₜ[ℝ] X, w⁆ := by
+    simpa [hP_apply] using hu.inner_lieDerivative_left ((mem_lieSmoothVectors I π).1 v.property)
+      ((mem_lieSmoothVectors I π).1 w.property) X
+  have h := UniversalEnvelopingAlgebra.apply_representation_mapSemilinear _
+    (isLieConjugation_tmulConj _).map_lie P (apply_tmulConj_lie hP)
+    (UniversalEnvelopingAlgebra.antipode ℂ u) w v
+  rw [UniversalEnvelopingAlgebra.antipode_antipode, hP_apply, hP_apply] at h
+  rw [← inner_conj_symm, ← h, inner_conj_symm]
 
 variable (I π) in
 /-- The operator of an element `u` of the enveloping algebra of `ℂ ⊗ 𝔤` in a representation `π`,
@@ -156,12 +144,13 @@ continuous unitary representation, the operator of `u` on the smooth vectors has
 extension. -/
 theorem IsUnitary.isClosable_envelopingPMap [CompleteSpace V] (hu : π.IsUnitary)
     (hπ : ∀ v, Continuous fun g ↦ π g v) : (envelopingPMap I π u).IsClosable := by
-  obtain ⟨u', hu'⟩ := hu.exists_forall_inner_representation_eq u
-  have hd : Dense ((envelopingPMap I π u').domain : Set V) := dense_lieSmoothVectors π hπ
+  have hd : Dense ((envelopingPMap I π (UniversalEnvelopingAlgebra.mapSemilinear
+      (tmulConj (LeftInvariantDerivation I G)) (isLieConjugation_tmulConj _).map_lie
+      (UniversalEnvelopingAlgebra.antipode ℂ u))).domain : Set V) := dense_lieSmoothVectors π hπ
   refine (LinearPMap.adjoint_isClosed hd).isClosable.leIsClosable
     (LinearPMap.IsFormalAdjoint.le_adjoint hd (LinearPMap.IsFormalAdjoint.symm fun v w ↦ ?_))
   rw [envelopingPMap_apply, envelopingPMap_apply]
-  exact hu' ⟨v, _⟩ ⟨w, _⟩
+  exact hu.inner_representation_left u ⟨v, _⟩ ⟨w, _⟩
 
 /-- If `(v, y)` is a limit of pairs `(vₙ, u vₙ)` with all `vₙ` smooth, and `v` is smooth, then
 `u v = y`, for a strongly continuous unitary representation. -/

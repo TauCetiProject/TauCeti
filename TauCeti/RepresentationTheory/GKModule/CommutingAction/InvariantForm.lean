@@ -116,15 +116,8 @@ theorem comp_compl₂ (h : A.IsInvariantSesqForm P) (q : N.Hom M)
 /-- The adjoint of the operator of `x ∈ 𝔤` is the operator of the negative of its complex
 conjugate. -/
 theorem apply_tmulConj_lie (h : A.IsInvariantSesqForm P) (x : 𝔤) (v w : V) :
-    P ⁅tmulConj 𝔤₀ x, v⁆ w = -P v ⁅x, w⁆ := by
-  induction x with
-  | tmul c x =>
-    have hd (d : ℂ) (u : V) : ⁅d ⊗ₜ[ℝ] x, u⁆ = d • ⁅(1 : ℂ) ⊗ₜ[ℝ] x, u⁆ := by
-      rw [← smul_lie, ← TensorProduct.tmul_eq_smul_one_tmul]
-    rw [tmulConj_tmul, hd, hd c, LinearMap.map_smulₛₗ₂, map_smul, h.apply_one_tmul_lie, smul_neg,
-      starRingEnd_self_apply]
-  | add x y hx hy => rw [map_add, add_lie, add_lie, map_add, map_add, LinearMap.add_apply, hx, hy,
-      neg_add]
+    P ⁅tmulConj 𝔤₀ x, v⁆ w = -P v ⁅x, w⁆ :=
+  TauCeti.apply_tmulConj_lie h.apply_one_tmul_lie x v w
 
 /-- **The formal adjoint of an element of the enveloping algebra**: it is the complex conjugate of
 its antipode. -/
@@ -132,14 +125,9 @@ theorem apply_representation (h : A.IsInvariantSesqForm P)
     (u : _root_.UniversalEnvelopingAlgebra ℂ 𝔤) (v w : V) :
     P (representation ℂ 𝔤 V
         (mapSemilinear (tmulConj 𝔤₀) (isLieConjugation_tmulConj 𝔤₀).map_lie u) v) w =
-      P v (representation ℂ 𝔤 V (_root_.UniversalEnvelopingAlgebra.antipode ℂ u) w) := by
-  induction u using induction_ι ℂ 𝔤 generalizing v w with
-  | ι x =>
-    rw [mapSemilinear_ι, _root_.UniversalEnvelopingAlgebra.antipode_ι, representation_ι_apply,
-      h.apply_tmulConj_lie, map_neg, LinearMap.neg_apply, representation_ι_apply, map_neg]
-  | algebraMap r => simp [Module.algebraMap_end_apply]
-  | add a b ha hb => simp [ha, hb]
-  | mul a b ha hb => simp [ha, hb]
+      P v (representation ℂ 𝔤 V (_root_.UniversalEnvelopingAlgebra.antipode ℂ u) w) :=
+  _root_.UniversalEnvelopingAlgebra.apply_representation_mapSemilinear _ _ P
+    h.apply_tmulConj_lie u v w
 
 /-- The operators of the centre of `U(𝔤)` are stable under adjoints for an invariant form. -/
 theorem exists_apply_centralAction (h : A.IsInvariantSesqForm P) (z : Z) :
