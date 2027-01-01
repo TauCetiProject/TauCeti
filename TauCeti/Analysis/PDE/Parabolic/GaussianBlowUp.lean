@@ -94,9 +94,9 @@ private theorem complexGaussianHeatSolution_ofReal_eq (a t x : ℝ) :
     complexGaussianHeatSolution a t x =
       ((1 - 4 * a * t : ℝ) : ℂ) ^ ((-(1 / 2 : ℝ) : ℝ) : ℂ) *
         (exp (a * x ^ 2 / (1 - 4 * a * t)) : ℂ) := by
-  rw [complexGaussianHeatSolution_def, Complex.ofReal_exp]
-  push_cast
-  rfl
+  simp only [complexGaussianHeatSolution_def, Complex.ofReal_exp, Complex.ofReal_sub,
+    Complex.ofReal_one, Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.ofReal_neg,
+    Complex.ofReal_div, Complex.ofReal_pow]
 
 /-- The real part of the complex Gaussian solution with `z = a` real is the real Gaussian solution
 at every time, including `4 a t ≥ 1`. -/
@@ -123,6 +123,12 @@ private theorem one_sub_mul_mem_slitPlane (h : 4 * a * t < 1) :
 private theorem gaussianHeatSolution_eq_re_comp (a t : ℝ) :
     gaussianHeatSolution a t = Complex.reCLM ∘ complexGaussianHeatSolution a t :=
   funext fun x ↦ (re_complexGaussianHeatSolution_ofReal a t x).symm
+
+/-- A real multiple of the complex Gaussian solution with `z = a` has the corresponding real
+multiple of the real solution as its real part. -/
+private theorem re_ofReal_mul_complexGaussianHeatSolution (r a t x : ℝ) :
+    ((r : ℂ) * complexGaussianHeatSolution a t x).re = r * gaussianHeatSolution a t x := by
+  rw [Complex.re_ofReal_mul, re_complexGaussianHeatSolution_ofReal]
 
 /-- The solution is positive on the region `4 a t < 1`. -/
 theorem gaussianHeatSolution_pos (h : 4 * a * t < 1) (x : ℝ) :
@@ -165,10 +171,11 @@ theorem hasDerivAt_gaussianHeatSolution_space (a t x : ℝ) :
       (2 * a * x / (1 - 4 * a * t) * gaussianHeatSolution a t x) x := by
   have h := Complex.reCLM.hasFDerivAt.comp_hasDerivAt x
     (hasDerivAt_complexGaussianHeatSolution_space a t x)
-  rw [← gaussianHeatSolution_eq_re_comp, Complex.reCLM_apply,
-    show 2 * (a : ℂ) * x / (1 - 4 * a * t) = ((2 * a * x / (1 - 4 * a * t) : ℝ) : ℂ) by
-      push_cast; ring, Complex.re_ofReal_mul, re_complexGaussianHeatSolution_ofReal] at h
-  exact h
+  rw [← gaussianHeatSolution_eq_re_comp] at h
+  convert h using 1
+  rw [← re_ofReal_mul_complexGaussianHeatSolution, Complex.reCLM_apply]
+  push_cast
+  ring
 
 /-- The spatial second derivative
 `∂ₓ²G(t, x) = (2 a / (1 - 4 a t) + (2 a x / (1 - 4 a t))²) G(t, x)`. -/
@@ -176,13 +183,12 @@ theorem iteratedDeriv_two_gaussianHeatSolution (a t x : ℝ) :
     iteratedDeriv 2 (gaussianHeatSolution a t) x =
       (2 * a / (1 - 4 * a * t) + (2 * a * x / (1 - 4 * a * t)) ^ 2) *
         gaussianHeatSolution a t x := by
-  rw [gaussianHeatSolution_eq_re_comp, Complex.reCLM.iteratedDeriv_comp_left
-    (contDiff_complexGaussianHeatSolution a t (n := 2)).contDiffAt le_rfl, Complex.reCLM_apply,
-    iteratedDeriv_two_complexGaussianHeatSolution,
-    show 2 * (a : ℂ) / (1 - 4 * a * t) + (2 * a * x / (1 - 4 * a * t)) ^ 2 =
-      ((2 * a / (1 - 4 * a * t) + (2 * a * x / (1 - 4 * a * t)) ^ 2 : ℝ) : ℂ) by push_cast; ring,
-    Complex.re_ofReal_mul, Function.comp_apply, Complex.reCLM_apply,
-    re_complexGaussianHeatSolution_ofReal]
+  rw [← re_ofReal_mul_complexGaussianHeatSolution, gaussianHeatSolution_eq_re_comp,
+    Complex.reCLM.iteratedDeriv_comp_left
+      (contDiff_complexGaussianHeatSolution a t (n := 2)).contDiffAt le_rfl,
+    Complex.reCLM_apply, iteratedDeriv_two_complexGaussianHeatSolution]
+  push_cast
+  ring
 
 /-- **The heat equation.** On the region `4 a t < 1`, `∂ₜG(t, x) = ∂ₓ²G(t, x)`. -/
 theorem hasDerivAt_gaussianHeatSolution (h : 4 * a * t < 1) (x : ℝ) :

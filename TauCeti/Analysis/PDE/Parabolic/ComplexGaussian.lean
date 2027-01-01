@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
 import Mathlib.Analysis.Complex.RealDeriv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.PDE.HeatKernel.GaussWeierstrass
@@ -50,8 +51,8 @@ the imaginary axis, of diameter `‖z‖² / |Im z|`. Its initial value
 because `cos (a y²)` is not integrable at infinity
 (`TauCeti.not_integrableOn_Ioi_cos_mul_sq`); for a general `z` the same holds once
 `4 Re z · τ ≥ 1` (`TauCeti.PDE.not_integrable_heatKernel_mul_re_complexGaussianHeatSolution`). So
-for such steps the heat potential of `u(0, ·)` vanishes identically, while
-`u(τ, 0) = Re (1 - 4 z τ)^(-1/2) > 0`
+for such steps the heat potential of `u(0, ·)` vanishes identically, while, for `Im z ≠ 0` such as
+`z = a (1 + i)`, `u(τ, 0) = Re (1 - 4 z τ)^(-1/2) > 0`
 (`TauCeti.PDE.heatCauchyPotential_re_complexGaussianHeatSolution_eq_zero`,
 `TauCeti.PDE.exists_abs_le_mul_exp_ne_heatCauchyPotential`).
 
@@ -115,13 +116,11 @@ theorem norm_complexGaussianHeatSolution_le (hz : z.im ≠ 0) (t x : ℝ) :
   have hz0 : 0 < ‖z‖ := norm_pos_iff.2 fun h ↦ hz (by simp [h])
   -- `|Im z| = |Im (conj z · w)| ≤ ‖z‖ ‖w‖`: the line `1 - 4 z ℝ` stays `|Im z| / ‖z‖` from `0`.
   have hwz : |z.im| ≤ ‖z‖ * ‖w‖ := by
-    have him : ((starRingEnd ℂ) z * w).im = -z.im := by
-      simp only [hw, mul_sub, mul_one, mul_im, conj_re, conj_im, mul_re, ofReal_re, ofReal_im,
-        sub_im, re_ofNat, im_ofNat]
-      ring
-    calc |z.im| = |((starRingEnd ℂ) z * w).im| := by rw [him, abs_neg]
-      _ ≤ ‖(starRingEnd ℂ) z * w‖ := abs_im_le_norm _
-      _ = ‖z‖ * ‖w‖ := by rw [norm_mul, norm_conj]
+    have h := abs_im_le_norm_mul_norm_one_add_ofReal_mul (-4 * z) t
+    rw [show 1 + (t : ℂ) * (-4 * z) = w by rw [hw]; ring] at h
+    simp only [neg_mul, neg_im, mul_im, re_ofNat, im_ofNat, zero_mul, add_zero, abs_neg, abs_mul,
+      Nat.abs_ofNat, norm_neg, Complex.norm_mul, norm_ofNat] at h
+    linarith
   have hw0 : 0 < ‖w‖ := pos_of_mul_pos_right (hq.trans_le hwz) hz0.le
   rw [norm_complexGaussianHeatSolution, ← hw]
   refine mul_le_mul ?_ (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le (by positivity)
