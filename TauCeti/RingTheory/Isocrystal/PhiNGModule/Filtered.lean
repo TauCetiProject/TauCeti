@@ -763,6 +763,20 @@ theorem coe_deRhamAut (u : M.pst.endSubalgebraˣ) :
     (M.deRhamAut u : E →ₗ[K] E) = M.deRhamEnd u :=
   (rfl)
 
+@[simp]
+theorem deRhamAut_apply (u : M.pst.endSubalgebraˣ) (x : E) : M.deRhamAut u x = M.deRhamEnd u x :=
+  (rfl)
+
+@[simp]
+theorem coe_deRhamAut_symm (u : M.pst.endSubalgebraˣ) :
+    ((M.deRhamAut u).symm : E →ₗ[K] E) = M.deRhamEnd ↑u⁻¹ :=
+  (rfl)
+
+@[simp]
+theorem deRhamAut_symm_apply (u : M.pst.endSubalgebraˣ) (x : E) :
+    (M.deRhamAut u).symm x = M.deRhamEnd ↑u⁻¹ x :=
+  (rfl)
+
 /-- On submodules of the de Rham component, the action of `u⁻¹` undoes the action of `u`. -/
 theorem map_deRhamAut_inv_map_deRhamAut (u : M.pst.endSubalgebraˣ) (S : Submodule K E) :
     (S.map (M.deRhamAut u : E →ₗ[K] E)).map (M.deRhamAut u⁻¹ : E →ₗ[K] E) = S := by

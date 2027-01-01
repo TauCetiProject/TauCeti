@@ -270,6 +270,16 @@ theorem coe_linearEquivOfUnit_symm (u : M.endSubalgebraˣ) :
     ((M.linearEquivOfUnit u).symm : D →ₗ[L] D) = (↑u⁻¹ : M.endSubalgebra) :=
   (rfl)
 
+@[simp]
+theorem linearEquivOfUnit_apply (u : M.endSubalgebraˣ) (x : D) :
+    M.linearEquivOfUnit u x = (u : M.endSubalgebra).val x :=
+  (rfl)
+
+@[simp]
+theorem linearEquivOfUnit_symm_apply (u : M.endSubalgebraˣ) (x : D) :
+    (M.linearEquivOfUnit u).symm x = (↑u⁻¹ : M.endSubalgebra).val x :=
+  (rfl)
+
 theorem linearEquivOfUnit_mem_homSubmodule (u : M.endSubalgebraˣ) :
     (M.linearEquivOfUnit u : D →ₗ[L] D) ∈ M.homSubmodule M := by
   rw [coe_linearEquivOfUnit, mem_homSubmodule_iff, ← mem_endSubalgebra_iff]
