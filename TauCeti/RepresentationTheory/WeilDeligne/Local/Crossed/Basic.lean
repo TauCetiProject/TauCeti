@@ -27,9 +27,14 @@ for the geometric degree `deg`, which is `TauCeti.ClassFieldTheory.weilGeometric
 `TauCeti.RepresentationTheory.WeilDeligne.Crossed` defines such pairs for an arbitrary
 representation, cone and character. Here these data are the actual ones: the adjoint representation
 of `G(Λ) ⋊ Q` on `Λ ⊗ 𝔤`, the points of the scheme-theoretic nilpotent cone and the Tate character
-`w ↦ q ^ (-deg w)` of `W_K`, which is `TauCeti.GaloisRep.weilUnramifiedHom K q`. So the hypotheses
-of the general constructions hold. If `Q` is discrete, then `G(Λ)` acts on the parameters by gauge,
-`h • (c, N) = (h • c, Ad h N)`.
+`w ↦ q ^ (-deg w)` of `W_K`. So the hypotheses of the general constructions hold. If `Q` is
+discrete, then `G(Λ)` acts on the parameters by gauge, `h • (c, N) = (h • c, Ad h N)`.
+
+The order `q` is a unit of every `k`-algebra, so the Tate character is written here as the
+unramified homomorphism `TauCeti.GaloisRep.weilUnramifiedHom` of the unit
+`TauCeti.residueCardUnit`, with no hypothesis on `q`. By
+`TauCeti.ClassFieldTheory.weilTateCharacter_eq_weilUnramifiedHom_residueCardUnit` it is equal to
+`TauCeti.ClassFieldTheory.weilTateCharacter`.
 
 ## The cone condition is automatic
 

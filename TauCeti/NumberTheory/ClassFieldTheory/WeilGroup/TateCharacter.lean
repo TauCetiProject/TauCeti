@@ -50,6 +50,9 @@ discretized Weil group `W_K⁰` attached to `Δ` descends to `Δ`.
 * `TauCeti.ClassFieldTheory.weilTateCharacter_comp_weilTransfer`: the Tate character of `K`
   restricts to the Tate character of a finite separable extension of `K`, along an embedding into
   the separable closure of `K`.
+* `TauCeti.ClassFieldTheory.weilTateCharacter_eq_weilUnramifiedHom_residueCardUnit`: over an algebra
+  over a field of characteristic zero it is the character in the definition of
+  `TauCeti.LocalCrossedWeilDeligneParameter`.
 * `TauCeti.ClassFieldTheory.weilTateCharacter_padicInt`: over `ℤ_ℓ` the Tate character is the
   cyclotomic character.
 * `TauCeti.ClassFieldTheory.coe_weilAbsNorm_eq_weilTateCharacter`: over `ℝ` it is the Weil norm.
