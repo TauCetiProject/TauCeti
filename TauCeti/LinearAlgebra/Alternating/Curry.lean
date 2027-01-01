@@ -29,6 +29,12 @@ family with `x` in some slot (`AlternatingMap.map_eq_zero_of_curryLeft_eq_zero`)
 the components of its arguments along `x` (`AlternatingMap.map_add_smul_of_curryLeft_eq_zero`):
 this is how a form whose contraction with a vector field vanishes descends along that field.
 
+`AlternatingMap.interiorProduct` extends `AlternatingMap.curryLeft` to alternating maps in any
+number `p` of arguments: it has values in alternating maps in `p - 1` arguments and vanishes for
+`p = 0`. It serves recursions on the number of arguments that treat all degrees alike. Inserting the
+same vector twice gives zero (`AlternatingMap.interiorProduct_same`), and
+`AlternatingMap.interiorProductLinearMap` is the interior product as a linear map.
+
 Fixing the arguments of an alternating map `f` on `ι ⊕ κ` indexed by `ι` leaves an alternating map
 of the arguments indexed by `κ`, and this depends alternatingly on the fixed arguments:
 `AlternatingMap.currySum f` is the resulting alternating map with values in alternating maps, with
@@ -172,6 +178,68 @@ theorem forall_map_update_smul_iff_curryLeft_apply_smul (A : Type*) [SMul A M] [
       have h₂ : f (u₁ ∘ Equiv.swap 0 i) + a • f u₂ = 0 := by
         rw [hswap, ← smul_add, f.map_swap_add u₂ (Ne.symm hi), smul_zero]
       rw [← zero_add (f u₁), ← h₂, add_right_comm _ (a • f u₂), h₁, zero_add]
+
+section InteriorProduct
+
+variable {p : ℕ}
+
+/-- The interior product `x ↦ f (x, …)` of an alternating map `f` in any number `p` of arguments,
+with values in alternating maps in `p - 1` arguments. It is `AlternatingMap.curryLeft` in positive
+degree (`AlternatingMap.interiorProduct_succ`) and zero in degree zero
+(`AlternatingMap.interiorProduct_fin_zero`). -/
+def interiorProduct : {p : ℕ} → (M [⋀^Fin p]→ₗ[R] N) → M →ₗ[R] M [⋀^Fin (p - 1)]→ₗ[R] N
+  | 0, _ => 0
+  | _ + 1, f => f.curryLeft
+
+/-- The interior product of an alternating map in no argument is zero. -/
+@[simp]
+theorem interiorProduct_fin_zero (f : M [⋀^Fin 0]→ₗ[R] N) (x : M) : f.interiorProduct x = 0 := (rfl)
+
+/-- In positive degree, the interior product is `AlternatingMap.curryLeft`. -/
+@[simp]
+theorem interiorProduct_succ (f : M [⋀^Fin (p + 1)]→ₗ[R] N) :
+    f.interiorProduct = f.curryLeft := (rfl)
+
+/-- Inserting the same vector twice gives zero. -/
+@[simp]
+theorem interiorProduct_same (f : M [⋀^Fin p]→ₗ[R] N) (x : M) :
+    (f.interiorProduct x).interiorProduct x = 0 := by
+  rcases p with _ | _ | p
+  · rfl
+  · rfl
+  · exact f.curryLeft_same x
+
+@[simp]
+theorem interiorProduct_zero : (0 : M [⋀^Fin p]→ₗ[R] N).interiorProduct = 0 := by
+  cases p <;> rfl
+
+@[simp]
+theorem interiorProduct_add (f g : M [⋀^Fin p]→ₗ[R] N) :
+    (f + g).interiorProduct = f.interiorProduct + g.interiorProduct := by
+  cases p with
+  | zero => exact (add_zero 0).symm
+  | succ p => exact curryLeft_add f g
+
+@[simp]
+theorem interiorProduct_smul (c : R) (f : M [⋀^Fin p]→ₗ[R] N) :
+    (c • f).interiorProduct = c • f.interiorProduct := by
+  cases p with
+  | zero => exact (smul_zero c).symm
+  | succ p => exact curryLeft_smul c f
+
+/-- `AlternatingMap.interiorProduct` as a linear map. -/
+def interiorProductLinearMap :
+    (M [⋀^Fin p]→ₗ[R] N) →ₗ[R] M →ₗ[R] M [⋀^Fin (p - 1)]→ₗ[R] N where
+  toFun := interiorProduct
+  map_add' := interiorProduct_add
+  map_smul' := interiorProduct_smul
+
+/-- `AlternatingMap.interiorProductLinearMap` applies `AlternatingMap.interiorProduct`. -/
+@[simp]
+theorem interiorProductLinearMap_apply (f : M [⋀^Fin p]→ₗ[R] N) :
+    interiorProductLinearMap f = f.interiorProduct := (rfl)
+
+end InteriorProduct
 
 section CurrySum
 

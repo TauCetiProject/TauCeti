@@ -149,6 +149,16 @@ example : planeBivector.sharp (mvfderivDerivation 𝓘(ℝ, ℝ × ℝ) (ℝ × 
   rw [sharp_constWedge_mvfderivDerivation]
   norm_num
 
+/-- The Schouten bracket `[π, x]` of `π = ∂_x ∧ ∂_p` with the position coordinate is `-∂_p`, the
+negative of the Hamiltonian vector field `π♯dx`; with the opposite sign convention for the
+Schouten bracket it would be `∂_p`. -/
+example : degreeOneEquiv 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ)
+      (planeBivector.schoutenBracket ((degreeZeroEquiv 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ)).symm planeX)) =
+    -constVectorFieldSection ∞ ((0, 1) : ℝ × ℝ) := by
+  rw [degreeOneEquiv_schoutenBracket_two_zero, LinearEquiv.apply_symm_apply,
+    sharp_constWedge_mvfderivDerivation]
+  norm_num
+
 /-- The bivector field `∂_x ∧ ∂_p` on the plane is Poisson, as is every bivector field on a
 surface. -/
 theorem isPoisson_planeBivector : planeBivector.IsPoisson :=
