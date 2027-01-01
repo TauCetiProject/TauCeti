@@ -9,12 +9,11 @@ public import Mathlib.Algebra.Homology.Linear
 public import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
+public import TauCeti.CategoryTheory.Preadditive.Yoneda.Limits
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Basic
 import Mathlib.Algebra.Category.Grp.EpiMono
-import Mathlib.Algebra.Category.Grp.Ulift
 import Mathlib.Algebra.Homology.ShortComplex.Ab
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
-import TauCeti.CategoryTheory.Preadditive.Yoneda.Limits
 
 /-!
 # Čech complexes under a change of coefficients
@@ -73,6 +72,8 @@ scalar multiplies the induced map of Čech complexes by that scalar.
 * `TauCeti.CategoryTheory.quasiIso_cechAugmentation_comp_iff`: for an `F` which preserves
   homology and the products of the Čech complexes and reflects isomorphisms, the augmented Čech
   complex of `P ⋙ F` is exact exactly when that of `P` is.
+* `TauCeti.CategoryTheory.quasiIso_cechAugmentation_of_forall_preadditiveCoyoneda`: the augmented
+  Čech complex of `P` is exact if that of `Hom(G, P(-))` is for every object `G` of `A`.
 * `TauCeti.CategoryTheory.quasiIso_cechAugmentation_of_forall_comp`: the augmented Čech complex of
   `P` is exact if that of `P ⋙ F` is for all additive functors `F` to abelian groups which preserve
   products.
@@ -446,15 +447,14 @@ private lemma cechAugmentation₀_homFunctor [HasZeroObject A] {T : C} (hT : IsT
 
 variable {P}
 
-/-- **Čech acyclicity can be tested in abelian groups.** If the augmented Čech complex of `P ⋙ F`
-for the family `U` is exact for every additive functor `F` to abelian groups which preserves
-products, then so is that of `P`. The functors `F` need not be exact: it suffices to take the
-functors `Hom(G, -)` for all objects `G`, lifted to a universe with the products needed. -/
-theorem quasiIso_cechAugmentation_of_forall_comp [HasZeroObject A] [CategoryWithHomology A]
-    {T : C} (hT : IsTerminal T)
-    (h : ∀ (F : A ⥤ AddCommGrpCat.{max w v'}) [F.Additive]
-      [∀ J : Type w, PreservesLimitsOfShape (Discrete J) F],
-      QuasiIso (cechAugmentation U hT (P ⋙ F))) :
+/-- **Čech acyclicity can be tested on the functors `Hom(G, -)`.** If the augmented Čech complex of
+the presheaf of abelian groups `Hom(G, P(-))` for the family `U` is exact for every object `G` of
+the coefficient category, then so is that of `P`. The groups `Hom(G, P(X))` are lifted to a universe
+with the products needed. -/
+theorem quasiIso_cechAugmentation_of_forall_preadditiveCoyoneda [HasZeroObject A]
+    [CategoryWithHomology A] {T : C} (hT : IsTerminal T)
+    (h : ∀ G : A, QuasiIso (cechAugmentation U hT
+      (P ⋙ preadditiveCoyoneda.obj (op G) ⋙ AddCommGrpCat.uliftFunctor.{w}))) :
     QuasiIso (cechAugmentation U hT P) := by
   -- the argument of `HomologicalComplex.acyclic_of_isSeparating`, for a complex which need not be
   -- acyclic in degree `0`
@@ -462,7 +462,7 @@ theorem quasiIso_cechAugmentation_of_forall_comp [HasZeroObject A] [CategoryWith
     quasiIsoAt_cechAugmentation_zero_iff_isLimit]
   refine ⟨⟨Fork.IsLimit.ofExistsUnique fun s ↦ ?_⟩, fun n ↦ ?_⟩
   · -- in degree `0`, a morphism `G ⟶ Č⁰(U, P)` killed by the differential is a cocycle
-    have hs := (h (homFunctor s.pt)).quasiIsoAt 0
+    have hs := (h s.pt).quasiIsoAt 0
     have hinj := (homCochain_bijective U P s.pt 0).1
     obtain ⟨t, ht⟩ := exists_cechAugmentation₀_eq_of_d_eq_zero U hT _ hs (homCochain U P _ s.ι)
       (by rw [d_homCochain, KernelFork.condition s, homCochain_zero])
@@ -472,7 +472,7 @@ theorem quasiIso_cechAugmentation_of_forall_comp [HasZeroObject A] [CategoryWith
       (cechAugmentation₀_homFunctor ..).trans ((congrArg _ ht').trans ht.symm)
   · -- in positive degrees, the inclusion of the cocycles lifts along the differential
     let S := ((cechComplexFunctor U).obj P).sc' n (n + 1) (n + 2)
-    have hex := ((quasiIso_cechAugmentation_iff U hT _).1 (h (homFunctor S.cycles))).2 n
+    have hex := ((quasiIso_cechAugmentation_iff U hT _).1 (h S.cycles)).2 n
     rw [HomologicalComplex.exactAt_iff' _ n (n + 1) (n + 2) (by simp) (by simp)] at hex ⊢
     obtain ⟨y, hy⟩ := (ShortComplex.ab_exact_iff _).1 hex (homCochain U P _ S.iCycles)
       ((d_homCochain ..).trans ((congrArg _ S.iCycles_g).trans (homCochain_zero ..)))
@@ -481,6 +481,18 @@ theorem quasiIso_cechAugmentation_of_forall_comp [HasZeroObject A] [CategoryWith
       (homCochain_bijective U P _ (n + 1)).1 ((d_homCochain ..).symm.trans hy)
     have : IsSplitEpi S.toCycles := .mk' ⟨t, by simp [← cancel_mono S.iCycles, ht]⟩
     exact S.exact_iff_epi_toCycles.2 inferInstance
+
+/-- **Čech acyclicity can be tested in abelian groups.** If the augmented Čech complex of `P ⋙ F`
+for the family `U` is exact for every additive functor `F` to abelian groups which preserves
+products, then so is that of `P`. The functors `F` need not be exact: the functors `Hom(G, -)`
+suffice (`quasiIso_cechAugmentation_of_forall_preadditiveCoyoneda`). -/
+theorem quasiIso_cechAugmentation_of_forall_comp [HasZeroObject A] [CategoryWithHomology A]
+    {T : C} (hT : IsTerminal T)
+    (h : ∀ (F : A ⥤ AddCommGrpCat.{max w v'}) [F.Additive]
+      [∀ J : Type w, PreservesLimitsOfShape (Discrete J) F],
+      QuasiIso (cechAugmentation U hT (P ⋙ F))) :
+    QuasiIso (cechAugmentation U hT P) :=
+  quasiIso_cechAugmentation_of_forall_preadditiveCoyoneda U hT fun G ↦ h (homFunctor G)
 
 end HomFunctor
 
