@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Calculus.FrechetSubdifferential.Limiting
 import Mathlib.Analysis.Calculus.FDeriv.Norm
+import Mathlib.Analysis.InnerProductSpace.Completion
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.Topology.Algebra.SeparationQuotient.FiniteDimensional
+import TauCeti.Topology.Instances.EReal.Lipschitz
 
 /-!
 # Lipschitz continuity and the horizon subdifferential
@@ -24,15 +26,15 @@ nonempty and compact.
   `LipschitzOnWith.horizonSubdiff_eq_zero`: for a real function that is Lipschitz near a point of a
   finite-dimensional space, the limiting subdifferential at this point is nonempty and compact, and
   the horizon subdifferential is `{0}`.
-* `TauCeti.horizonSubdiff_subset_zero_of_eventually_norm_le`: if the regular subgradients of `f` at
-  the points `u` near `x` with `f u` near `f x` are bounded, then `f` has no nonzero horizon
-  subgradient at `x`.
+* `TauCeti.horizonSubdiff_subset_zero_of_eventually_norm_regularSubdiff_le`: if the regular
+  subgradients of `f` at the points `u` near `x` with `f u` near `f x` are bounded, then `f` has no
+  nonzero horizon subgradient at `x`.
 * `TauCeti.horizonSubdiff_subset_zero_iff`: in finite dimension, at a point `x` where `f` is finite,
   the horizon subdifferential contains no nonzero functional exactly when these regular
   subgradients are bounded.
-* `TauCeti.exists_lipschitzOnWith_of_eventually_norm_le`: in finite dimension, if these regular
-  subgradients are bounded, `f x` is finite and `f` is lower semicontinuous at the points near `x`,
-  then `f` is real-valued and Lipschitz near `x`.
+* `TauCeti.exists_lipschitzOnWith_of_eventually_norm_regularSubdiff_le`: in finite dimension, if
+  these regular subgradients are bounded, `f x` is finite and `f` is lower semicontinuous at the
+  points near `x`, then `f` is real-valued and Lipschitz near `x`.
 * `TauCeti.lipschitz_near_iff_horizonSubdiff_eq_zero`: the characterization of Lipschitz continuity.
 
 ## References
@@ -82,7 +84,7 @@ variable {f : E → EReal}
 
 /-- If the regular subgradients of `f` at the points `u` near `x` with `f u` near `f x` are
 bounded, then `f` has no nonzero horizon subgradient at `x`. -/
-theorem horizonSubdiff_subset_zero_of_eventually_norm_le {K : ℝ}
+theorem horizonSubdiff_subset_zero_of_eventually_norm_regularSubdiff_le {K : ℝ}
     (h : ∀ᶠ u in 𝓝 x ⊓ comap f (𝓝 (f x)), ∀ w ∈ regularSubdiff f u, ‖w‖ ≤ K) :
     horizonSubdiff f x ⊆ {0} := by
   intro v hv
@@ -98,7 +100,8 @@ near `x` is `{0}`. -/
 theorem LipschitzOnWith.horizonSubdiff_eq_zero [FiniteDimensional ℝ E] {g : E → ℝ} {K : ℝ≥0}
     {U : Set E} (hg : LipschitzOnWith K g U) (hU : U ∈ 𝓝 x) :
     TauCeti.horizonSubdiff (fun y ↦ (g y : EReal)) x = {0} := by
-  refine Subset.antisymm (TauCeti.horizonSubdiff_subset_zero_of_eventually_norm_le (K := K) ?_) ?_
+  refine Subset.antisymm
+    (TauCeti.horizonSubdiff_subset_zero_of_eventually_norm_regularSubdiff_le (K := K) ?_) ?_
   · filter_upwards [mem_inf_of_left (eventually_mem_nhds_iff.2 hU)] with u hu w hw
     exact TauCeti.norm_le_of_mem_clarkeSubdiff hu hg
       (TauCeti.regularSubdiff_coe_subset_clarkeSubdiff g u hw)
@@ -119,7 +122,8 @@ bounded. -/
 theorem horizonSubdiff_subset_zero_iff [FiniteDimensional ℝ E] (hb : f x ≠ ⊥) (ht : f x ≠ ⊤) :
     horizonSubdiff f x ⊆ {0} ↔
       ∃ K : ℝ, ∀ᶠ u in 𝓝 x ⊓ comap f (𝓝 (f x)), ∀ w ∈ regularSubdiff f u, ‖w‖ ≤ K := by
-  refine ⟨fun h ↦ ?_, fun ⟨K, hK⟩ ↦ horizonSubdiff_subset_zero_of_eventually_norm_le hK⟩
+  refine ⟨fun h ↦ ?_, fun ⟨K, hK⟩ ↦
+    horizonSubdiff_subset_zero_of_eventually_norm_regularSubdiff_le hK⟩
   have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ (StrongDual ℝ E)
   have := ProperSpace.of_locallyCompactSpace ℝ (E := StrongDual ℝ E)
   by_contra! hunb
@@ -167,15 +171,22 @@ private theorem exists_eventually_lt_and_norm_le {a K : ℝ} (ha : f x = a)
 
 section Penalty
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {T : E →L[ℝ] F}
-  {C K L a r ε ρ : ℝ} {y y' z : E}
+variable {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace ℝ F] {T : E →L[ℝ] F}
+  {C K L a r ε ρ : ℝ} {y y' : E}
 
 /-- If `‖z‖ ≤ C * ‖T z‖` for all `z` and `z ↦ f z + L * ‖T (z - y')‖` has a local minimum at a point
-`y` with `T (y - y') ≠ 0` where `f` is finite, then `f` has a regular subgradient `w` at `y` with
+`y` with `‖T (y - y')‖ ≠ 0` where `f` is finite, then `f` has a regular subgradient `w` at `y` with
 `L ≤ C * ‖w‖`. -/
 private theorem exists_mem_regularSubdiff_le_mul_norm (hT : ∀ z, ‖z‖ ≤ C * ‖T z‖)
-    (h : IsLocalMin (fun z ↦ f z + ((L * ‖T (z - y')‖ : ℝ) : EReal)) y) (hy : T (y - y') ≠ 0)
-    (hb : f y ≠ ⊥) (ht : f y ≠ ⊤) : ∃ w ∈ regularSubdiff f y, L ≤ C * ‖w‖ := by
+    (h : IsLocalMin (fun z ↦ f z + ((L * ‖T (z - y')‖ : ℝ) : EReal)) y)
+    (hy : ‖T (y - y')‖ ≠ 0) (hb : f y ≠ ⊥) (ht : f y ≠ ⊤) :
+    ∃ w ∈ regularSubdiff f y, L ≤ C * ‖w‖ := by
+  -- Pass to the separation quotient of `F`, whose norm is differentiable away from `0`.
+  have hmk (z : E) : ‖T z‖ = ‖(SeparationQuotient.mkCLM ℝ F ∘L T) z‖ :=
+    (SeparationQuotient.norm_mk (T z)).symm
+  simp only [hmk] at hT h hy
+  generalize SeparationQuotient.mkCLM ℝ F ∘L T = T at hT h hy
+  rw [norm_ne_zero_iff] at hy
   have hN : DifferentiableAt ℝ (‖·‖) (T (y - y')) :=
     (contDiffAt_norm ℝ hy).differentiableAt one_ne_zero
   have hd : HasFDerivAt (fun z ↦ ‖T (z - y')‖) ((fderiv ℝ (‖·‖) (T (y - y'))).comp T) y :=
@@ -200,15 +211,16 @@ private theorem norm_sub_eq_zero_of_isMinOn (hT : ∀ z, ‖z‖ ≤ C * ‖T z�
     (hy' : ‖T (y' - x)‖ ≤ ρ)
     (hmin : IsMinOn (fun z ↦ f z + ((L * ‖T (z - y')‖ : ℝ) : EReal)) {z | ‖T (z - x)‖ ≤ r} y) :
     ‖y - y'‖ = 0 := by
-  suffices h : T (y - y') = 0 from
-    le_antisymm ((hT _).trans_eq (by rw [h, norm_zero, mul_zero])) (norm_nonneg _)
+  suffices h : ‖T (y - y')‖ = 0 from
+    le_antisymm ((hT _).trans_eq (by rw [h, mul_zero])) (norm_nonneg _)
   by_contra hne
-  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hT _)) (norm_pos_iff.2 hne)
+  have hT₀ : 0 < ‖T (y - y')‖ := (norm_nonneg _).lt_of_ne' hne
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hT _)) hT₀
   have hL : 0 < L := (le_max_left _ _).trans_lt hKL
   have hr : 0 ≤ r := by
     refine le_of_mul_le_mul_left ?_ hL
     linarith [mul_nonneg hL.le ((norm_nonneg _).trans hy')]
-  have hpos : 0 < L * ‖T (y - y')‖ := mul_pos hL (norm_pos_iff.2 hne)
+  have hpos : 0 < L * ‖T (y - y')‖ := mul_pos hL hT₀
   have hle : f y + ((L * ‖T (y - y')‖ : ℝ) : EReal) ≤ ((a + L * ρ : ℝ) : EReal) := by
     refine (isMinOn_iff.1 hmin x (by simpa using hr)).trans ?_
     rw [hfx, ← EReal.coe_add, EReal.coe_le_coe_iff, ← neg_sub, map_neg, norm_neg]
@@ -236,39 +248,14 @@ private theorem norm_sub_eq_zero_of_isMinOn (hT : ∀ z, ‖z‖ ≤ C * ‖T z�
   have hK := hsub (by rw [hfy, EReal.coe_lt_coe_iff]; linarith) w hw
   exact ((le_max_right _ _).trans_lt hKL).not_ge (hLw.trans (mul_le_mul_of_nonneg_left hK hC))
 
-/-- A one-sided Lipschitz estimate with respect to `z ↦ ‖T z‖` on the region `‖T (z - x)‖ ≤ ρ` makes
-`f` real-valued and Lipschitz near `x`, when `f x` is finite. -/
-private theorem exists_lipschitzOnWith_of_forall_le_add {L : ℝ≥0} (hb : f x ≠ ⊥) (ht : f x ≠ ⊤)
-    (hρ : 0 < ρ) (h : ∀ y z, ‖T (y - x)‖ ≤ ρ → ‖T (z - x)‖ ≤ ρ →
-      f y ≤ f z + ((L * ‖T (z - y)‖ : ℝ) : EReal)) :
-    ∃ L : ℝ≥0, ∃ U ∈ 𝓝 x, ∃ g : E → ℝ, (∀ y ∈ U, f y = g y) ∧ LipschitzOnWith L g U := by
-  have hx : ‖T (x - x)‖ ≤ ρ := by simpa using hρ.le
-  have hreal (y : E) (hy : ‖T (y - x)‖ ≤ ρ) : f y = (f y).toReal := by
-    refine (EReal.coe_toReal (fun htop ↦ ?_) fun hbot ↦ ?_).symm
-    · have := h y x hy hx
-      rw [htop, top_le_iff, EReal.add_eq_top_iff_eq_top_left (EReal.coe_ne_bot _)
-        (EReal.coe_ne_top _)] at this
-      exact ht this
-    · have := h x y hx hy
-      rw [hbot, EReal.bot_add, le_bot_iff] at this
-      exact hb this
-  refine ⟨_, {z | ‖T (z - x)‖ ≤ ρ},
-    (by fun_prop : Continuous fun z ↦ ‖T (z - x)‖).continuousAt.eventually_le_const
-      (by simpa using hρ),
-    fun y ↦ (f y).toReal, hreal, LipschitzOnWith.of_le_add_mul' (L * ‖T‖) fun y hy z hz ↦ ?_⟩
-  have h := h y z hy hz
-  rw [hreal y hy, hreal z hz, ← EReal.coe_add, EReal.coe_le_coe_iff] at h
-  rw [dist_comm, dist_eq_norm, mul_assoc]
-  exact h.trans (by gcongr; exact T.le_opNorm _)
-
 end Penalty
 
 open SeparationQuotient in
 /-- In finite dimension, if `f x` is finite, `f` is lower semicontinuous at the points near `x` and
 its regular subgradients at the points `u` near `x` with `f u` near `f x` are bounded, then near
 `x` the function `f` is real-valued and Lipschitz. -/
-theorem exists_lipschitzOnWith_of_eventually_norm_le [FiniteDimensional ℝ E] (hb : f x ≠ ⊥)
-    (ht : f x ≠ ⊤) (hl : ∀ᶠ y in 𝓝 x, LowerSemicontinuousAt f y) {K : ℝ}
+theorem exists_lipschitzOnWith_of_eventually_norm_regularSubdiff_le [FiniteDimensional ℝ E]
+    (hb : f x ≠ ⊥) (ht : f x ≠ ⊤) (hl : ∀ᶠ y in 𝓝 x, LowerSemicontinuousAt f y) {K : ℝ}
     (hK : ∀ᶠ u in 𝓝 x ⊓ comap f (𝓝 (f x)), ∀ w ∈ regularSubdiff f u, ‖w‖ ≤ K) :
     ∃ L : ℝ≥0, ∃ U ∈ 𝓝 x, ∃ g : E → ℝ, (∀ y ∈ U, f y = g y) ∧ LipschitzOnWith L g U := by
   -- A map `T` onto a Euclidean space whose norm is equivalent to that of `E`.
@@ -282,15 +269,12 @@ theorem exists_lipschitzOnWith_of_eventually_norm_le [FiniteDimensional ℝ E] (
   obtain ⟨a, ha⟩ : ∃ a : ℝ, f x = a := ⟨_, (EReal.coe_toReal ht hb).symm⟩
   -- Choose the size `ε` of the variation of `f`, then the radius `r` of the region.
   obtain ⟨ε, hε, hεK⟩ := exists_eventually_lt_and_norm_le ha hl.self_of_nhds hK
-  have hreg := hl.and hεK
-  rw [hind.nhds_eq_comap] at hreg
-  obtain ⟨r, hr, hreg⟩ := (Metric.nhds_basis_closedBall.comap T).eventually_iff.1 hreg
-  have hball : T ⁻¹' Metric.closedBall (T x) r = {z | ‖T (z - x)‖ ≤ r} := by
-    ext z
-    rw [mem_preimage, mem_closedBall_iff_norm, ← map_sub, mem_ofPred]
-  have hW := hind.isCompact_preimage' (isCompact_closedBall (T x) r)
-    (hsurj.range_eq ▸ subset_univ _)
-  rw [hball] at hreg hW
+  obtain ⟨r, hr, hreg⟩ :=
+    (hind.basis_nhds Metric.nhds_basis_closedBall).eventually_iff.1 (hl.and hεK)
+  have hball : T ⁻¹' Metric.closedBall (T x) r = {z | ‖T (z - x)‖ ≤ r} :=
+    ext fun z ↦ by rw [mem_preimage, mem_closedBall_iff_norm, ← map_sub, mem_ofPred]
+  have hW := hind.isCompact_preimage' (isCompact_closedBall (T x) r) (by simp [hsurj.range_eq])
+  simp only [Function.comp_apply, hball] at hreg hW
   obtain ⟨L, hL⟩ := exists_gt (max (max 0 (C * K)) (3 * ε / r))
   obtain ⟨hKL, hLr⟩ := max_lt_iff.1 hL
   have hL₀ := (le_max_left _ _).trans_lt hKL
@@ -298,24 +282,32 @@ theorem exists_lipschitzOnWith_of_eventually_norm_le [FiniteDimensional ℝ E] (
   rw [div_lt_iff₀ hr] at hLr
   have hLρ : L * (ε / L) = ε := mul_div_cancel₀ _ hL₀.ne'
   -- For `y'` near `x`, the function `z ↦ f z + L * ‖T (z - y')‖` is minimal at `y'`.
-  refine exists_lipschitzOnWith_of_forall_le_add (T := T) (L := L) hb ht (div_pos hε hL₀)
-    fun y' z hy' hz ↦ ?_
-  have hsub : {z | ‖T (z - x)‖ ≤ ε / L} ⊆ {z | ‖T (z - x)‖ ≤ r} := fun z hz ↦
-    (mem_ofPred.1 hz).trans ((div_le_iff₀' hL₀).2 (by linarith))
+  suffices h : ∀ y' ∈ {z | ‖T (z - x)‖ ≤ ε / L}, ∀ z ∈ {z | ‖T (z - x)‖ ≤ ε / L},
+      f y' ≤ f z + ((L * ‖T (z - y')‖ : ℝ) : EReal) by
+    have hρ : ‖T (x - x)‖ < ε / L := by simpa using div_pos hε hL₀
+    refine ⟨L * ‖T‖₊, _,
+      (by fun_prop : Continuous fun z ↦ ‖T (z - x)‖).continuousAt.eventually_le_const hρ, _,
+      EReal.eq_coe_toReal_and_lipschitzOnWith_of_le_add_mul hρ.le hb ht fun y' hy' z hz ↦
+        (h y' hy' z hz).trans ?_⟩
+    rw [dist_comm, dist_eq_norm, NNReal.coe_mul, coe_nnNorm, mul_assoc]
+    gcongr
+    exact T.le_opNorm _
+  intro y' hy' z hz
+  have hρr : ε / L ≤ r := (div_le_iff₀' hL₀).2 (by linarith)
   have hφ : Continuous fun z ↦ ((L * ‖T (z - y')‖ : ℝ) : EReal) :=
     continuous_coe_real_ereal.comp (by fun_prop)
   have hlsc (z : E) (hz : ‖T (z - x)‖ ≤ r) :=
     (hreg hz).1.add' hφ.continuousAt.lowerSemicontinuousAt (EReal.continuousAt_add
       (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _)))
-  obtain ⟨y, hy, hmin⟩ := LowerSemicontinuousOn.exists_isMinOn ⟨z, hsub hz⟩ hW
+  obtain ⟨y, hy, hmin⟩ := LowerSemicontinuousOn.exists_isMinOn ⟨z, hz.trans hρr⟩ hW
     fun z hz ↦ (hlsc z hz).lowerSemicontinuousWithinAt _
   have hyy' := norm_sub_eq_zero_of_isMinOn hT ha (hreg hy).2.1 (hreg hy).2.2 hKL (by linarith)
     hLρ.le hy' hmin
   have hle : f y' + ((L * ‖T (y' - y')‖ : ℝ) : EReal) ≤ f y + ((L * ‖T (y - y')‖ : ℝ) : EReal) :=
     le_of_forall_lt fun c hc ↦ (Metric.inseparable_iff.2 ((dist_eq_norm y y').trans
-      hyy')).specializes.pure_le_nhds (hlsc y' (hsub hy') c hc)
+      hyy')).specializes.pure_le_nhds (hlsc y' (hy'.trans hρr) c hc)
   rw [sub_self, map_zero, norm_zero, mul_zero, EReal.coe_zero, add_zero] at hle
-  exact hle.trans (isMinOn_iff.1 hmin z (hsub hz))
+  exact hle.trans (isMinOn_iff.1 hmin z (hz.trans hρr))
 
 /-- **Lipschitz continuity and horizon subgradients.** Let `f` be lower semicontinuous at the points
 near a point `x` of a finite-dimensional space. Then `f` is real-valued and Lipschitz near `x`
@@ -333,7 +325,7 @@ theorem lipschitz_near_iff_horizonSubdiff_eq_zero [FiniteDimensional ℝ E]
     · rw [(eventuallyEq_of_mem hU hfg).horizonSubdiff_eq, hg.horizonSubdiff_eq_zero hU]
     · obtain ⟨hb, ht, -⟩ := mem_horizonSubdiff_iff.1 (h.ge (mem_singleton 0))
       obtain ⟨K, hK⟩ := (horizonSubdiff_subset_zero_iff hb ht).1 h.le
-      exact exists_lipschitzOnWith_of_eventually_norm_le hb ht hl hK
+      exact exists_lipschitzOnWith_of_eventually_norm_regularSubdiff_le hb ht hl hK
   refine ⟨hiff, fun h ↦ ?_⟩
   obtain ⟨K, U, hU, g, hfg, hg⟩ := hiff.2 h
   rw [(eventuallyEq_of_mem hU hfg).limitingSubdiff_eq]
