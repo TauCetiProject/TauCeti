@@ -72,6 +72,7 @@ section Map
 
 /-- The orbit map of `f m`, for a morphism `f : M → N` of representations, is the orbit map of `m`
 followed by `f`: a polynomial function on `N` is first pulled back along `f`. -/
+@[simp]
 theorem orbitCoordinates_map {R H M N : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
     [AddCommMonoid M] [Module R M] [Comodule R H M] [AddCommMonoid N] [Module R N]
     [Comodule R H N] (f : Hom R H M N) (m : M) :

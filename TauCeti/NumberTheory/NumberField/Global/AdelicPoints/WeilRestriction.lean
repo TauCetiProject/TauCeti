@@ -259,6 +259,20 @@ theorem finiteAdelicPointsContinuousMulEquiv_finiteDiagonal
   rw [AdelicPoints.finiteDiagonal_def, AdelicPoints.finiteDiagonal_def]
   exact pointsContinuousMulEquivOfBaseChange_mapValue_ofId _ _ x
 
+variable {H' : Type*} [CommRing H'] [HopfAlgebra E H'] in
+/-- The isomorphism `(Res_{E/F} G)(𝔸_F^f) ≃ G(𝔸_E^f)` carries the subgroup of rational points of
+`Res_{E/F} G` onto that of `G`. -/
+theorem map_range_finiteDiagonal_finiteAdelicPointsContinuousMulEquiv :
+    (AdelicPoints.finiteDiagonal (𝓞 F) F (WeilRestriction F E H')).range.map
+        (finiteAdelicPointsContinuousMulEquiv F E H').toMonoidHom =
+      (AdelicPoints.finiteDiagonal (𝓞 E) E H').range := by
+  have h : (finiteAdelicPointsContinuousMulEquiv F E H').toMonoidHom.comp
+      (AdelicPoints.finiteDiagonal (𝓞 F) F (WeilRestriction F E H')) =
+        (AdelicPoints.finiteDiagonal (𝓞 E) E H').comp (basePointsMulEquiv F E H').toMonoidHom :=
+    MonoidHom.ext finiteAdelicPointsContinuousMulEquiv_finiteDiagonal
+  rw [MonoidHom.map_range, h, MonoidHom.range_comp,
+    MonoidHom.range_eq_top.2 (basePointsMulEquiv F E H').surjective, ← MonoidHom.range_eq_map]
+
 /-- **Rational diagonal compatibility on infinite adeles.** -/
 theorem infinitePointsContinuousMulEquiv_infiniteDiagonal
     (x : WithConv (WeilRestriction F E H →ₐ[F] F)) :

@@ -82,12 +82,14 @@ theorem exists_mem_range_onPoints_iff_and_isClosed_range (e : GeneralLinear.Clos
           (algebraMap ℚ A ∘ w) = algebraMap ℚ A ∘ w) ∧
       IsClosed (range fun g ↦
         (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ (algebraMap ℚ ℝ ∘ w)) := by
-  obtain ⟨m, φ, w, hker, hcl⟩ := e.exists_ker_coord_eq_stabilizerHopfIdeal hH
+  obtain ⟨m, φ, w, hker, hcl⟩ := e.exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range hH
   refine ⟨m, φ, w, fun A _ _ g ↦ e.mem_range_onPoints_iff_mulVec_eq φ w hker g,
     GeneralLinear.isClosed_range_matrixHom_mulVec_of_isClosed_range_complex φ ?_⟩
-  convert GeneralLinear.isClosed_range_matrixHom_mulVec_of_isAlgClosed φ w hcl ℂ using 5
-  ext
-  simp
+  have hw : Complex.ofReal ∘ (algebraMap ℚ ℝ ∘ w) = algebraMap ℚ ℂ ∘ w := by
+    ext
+    simp
+  rw [hw]
+  exact GeneralLinear.isClosed_range_matrixHom_mulVec_of_isAlgClosed φ w hcl ℂ
 
 variable {e : GeneralLinear.ClosedImmersion ℚ H} {a : GL (Fin e.dim) ℝ}
   (hH : Coalgebra.IsLinearlyReductive.{0, v, 0} ℚ H)

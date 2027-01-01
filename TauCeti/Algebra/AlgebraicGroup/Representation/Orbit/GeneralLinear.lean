@@ -31,8 +31,9 @@ reductive.
 
 * `TauCeti.GeneralLinear.isClosed_range_matrixHom_mulVec_of_isAlgClosed`: closed orbits are closed
   in `Kᵐ`.
-* `TauCeti.GeneralLinear.ClosedImmersion.exists_ker_coord_eq_stabilizerHopfIdeal`: a linearly
-  reductive closed subgroup of `GLₙ` is the stabilizer of a vector of some `kᵐ` with closed orbit.
+* `TauCeti.GeneralLinear.ClosedImmersion.exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range`: a
+  linearly reductive closed subgroup of `GLₙ` is the stabilizer of a vector of some `kᵐ` with closed
+  orbit.
 
 ## References
 
@@ -66,26 +67,29 @@ theorem isClosed_range_matrixHom_mulVec_of_isAlgClosed {k : Type*} [CommRing k] 
   let _ : TopologicalSpace (K ⊗[k] (Fin m → k)) := moduleTopology K _
   have : IsModuleTopology K (K ⊗[k] (Fin m → k)) := ⟨rfl⟩
   let e := (TensorProduct.piScalarRight k K K (Fin m)).toContinuousLinearEquivOfIsModuleTopology
-  convert e.toHomeomorph.isClosed_image.2 (Comodule.isClosed_range_endOfPoint_tmul (K := K) hw)
   have hsurj : Function.Surjective fun g : GL (Fin n) K ↦
       (generalLinearToPoint (R := k) n g).ofConv := by
     simp_rw [← pointsMulEquiv_symm_apply]
     exact ofConv_surjective.comp (pointsMulEquiv (R := k) (A := K) n).symm.surjective
-  rw [← Set.range_comp, ← hsurj.range_comp]
-  refine congrArg Set.range (funext fun g ↦ ?_)
-  have h := piScalarRight_endOfPoint_corestrictStandardComodule φ g (1 ⊗ₜ[k] w)
-  rw [TensorProduct.piScalarRight_one_tmul] at h
-  simp only [Function.comp_apply, ContinuousLinearEquiv.coe_toHomeomorph, e,
-    LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology]
-  exact h.symm
+  -- In the coordinates `e` the vector `g • w` is the image of `1 ⊗ w` under the point named by `g`.
+  have he (g : GL (Fin n) K) :
+      (matrixHom φ K g : Matrix (Fin m) (Fin m) K) *ᵥ (algebraMap k K ∘ w) =
+        e (Comodule.endOfPoint (Fin m → k) (generalLinearToPoint (R := k) n g).ofConv
+          (1 ⊗ₜ[k] w)) := by
+    rw [LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
+      piScalarRight_endOfPoint_corestrictStandardComodule, TensorProduct.piScalarRight_one_tmul]
+  have h := e.toHomeomorph.isClosed_image.2 (Comodule.isClosed_range_endOfPoint_tmul (K := K) hw)
+  rw [← hsurj.range_comp, ← Set.range_comp] at h
+  simp_rw [he]
+  exact h
 
 /-- **Linearly reductive subgroups of `GLₙ` are stabilizers of vectors with closed orbit.** Let `e`
 be a closed immersion of a linearly reductive group `Spec H` over a field `k` into `GLₙ`. There are
 a representation `φ : O(GLₘ) → O(GLₙ)` of `GLₙ` on some `kᵐ` and a vector `w` of `kᵐ` such that
 the image of `Spec H` is the scheme-theoretic stabilizer of `w` and the orbit of `w` under `GLₙ` is
 closed. -/
-theorem ClosedImmersion.exists_ker_coord_eq_stabilizerHopfIdeal {k : Type u} [Field k] {H : Type v}
-    [CommRing H] [HopfAlgebra k H] (e : ClosedImmersion k H)
+theorem ClosedImmersion.exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range {k : Type u} [Field k]
+    {H : Type v} [CommRing H] [HopfAlgebra k H] (e : ClosedImmersion k H)
     (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) :
     ∃ (m : ℕ) (φ : coordinateHopfAlgebra k m →ₐc[k] coordinateHopfAlgebra k e.dim)
       (w : Fin m → k), letI := corestrictStandardComodule k m φ

@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeilRestricti
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.AlgebraicGroup.Reductive.WeilRestriction
 import TauCeti.GroupTheory.DoubleCoset.Map
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Functoriality
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Reductive
 
 /-!
@@ -52,19 +51,6 @@ open AdelicPoints
 variable {F E H : Type*} [Field F] [NumberField F] [Field E] [NumberField E] [Algebra F E]
   [CommRing H] [HopfAlgebra E H]
 
-/-- The isomorphism `(Res_{E/F} G)(𝔸_{F,f}) ≃ G(𝔸_{E,f})` carries the rational points of
-`Res_{E/F} G` onto those of `G`. -/
-theorem map_range_finiteDiagonal :
-    (finiteDiagonal (𝓞 F) F (WeilRestriction F E H)).range.map
-        (finiteAdelicPointsContinuousMulEquiv F E H).toMonoidHom =
-      (finiteDiagonal (𝓞 E) E H).range := by
-  have h : (finiteAdelicPointsContinuousMulEquiv F E H).toMonoidHom.comp
-      (finiteDiagonal (𝓞 F) F (WeilRestriction F E H)) =
-        (finiteDiagonal (𝓞 E) E H).comp (basePointsMulEquiv F E H).toMonoidHom :=
-    MonoidHom.ext finiteAdelicPointsContinuousMulEquiv_finiteDiagonal
-  rw [MonoidHom.map_range, h, MonoidHom.range_comp,
-    MonoidHom.range_eq_top.2 (basePointsMulEquiv F E H).surjective, ← MonoidHom.range_eq_map]
-
 variable {U : Subgroup (FiniteAdelicPoints (𝓞 F) F (WeilRestriction F E H))}
   {U' : Subgroup (FiniteAdelicPoints (𝓞 E) E H)}
 
@@ -75,7 +61,7 @@ noncomputable def classSetEquiv
     (hU : U.map (finiteAdelicPointsContinuousMulEquiv F E H).toMulEquiv = U') :
     ClassSet U ≃ ClassSet U' :=
   DoubleCoset.quotientCongr _ _ (finiteAdelicPointsContinuousMulEquiv F E H).toMulEquiv
-    map_range_finiteDiagonal hU
+    map_range_finiteDiagonal_finiteAdelicPointsContinuousMulEquiv hU
 
 /-- The bijection of class sets sends the class of a point of `Res_{E/F} G` to the class of the
 corresponding point of `G`. -/

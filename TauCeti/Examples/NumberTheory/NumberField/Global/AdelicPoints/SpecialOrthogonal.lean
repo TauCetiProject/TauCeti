@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.DetKernel.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Reductive
 import TauCeti.Algebra.AlgebraicGroup.ConstantForm.DetKernel.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 
 /-!
 # Example: the class number of the special orthogonal group of a rational quadratic form
@@ -32,62 +33,58 @@ open TauCeti.ConstantForm
 
 namespace TauCeti.SpecialOrthogonalExample
 
-variable {n : ℕ} (d : Fin n → ℚ)
+variable {n : ℕ} {d : Fin n → ℚ}
 
 /-- The matrix `diag(|d₁|^(-1/2), …, |dₙ|^(-1/2))`, for nonzero `dᵢ`. -/
-noncomputable def scaling {d : Fin n → ℚ} (hd : ∀ i, d i ≠ 0) : GL (Fin n) ℝ :=
+noncomputable def scaling (hd : ∀ i, d i ≠ 0) : GL (Fin n) ℝ :=
   GeneralLinearGroup.diagonal fun i ↦
     Units.mk0 (√|(d i : ℝ)|)⁻¹ (inv_ne_zero (Real.sqrt_ne_zero'.2 (by simpa using hd i)))
 
 /-- **Self-adjointness of the real points.** Let `a = diag(|d₁|^(-1/2), …, |dₙ|^(-1/2))`. Then
 `a SO(d)(ℝ) a⁻¹` is stable under transposition. -/
-theorem star_mem_map_conj_scaling {d : Fin n → ℚ} (hd : ∀ i, d i ≠ 0) {x : GL (Fin n) ℝ}
+theorem star_mem_map_conj_scaling (hd : ∀ i, d i ≠ 0) {x : GL (Fin n) ℝ}
     (hx : x ∈ (GeneralLinear.hopfIdealPointsSubgroup n (detKernelHopfIdeal ℚ n (diagonal d)) ℝ).map
       (MulAut.conj (scaling hd)).toMonoidHom) :
     star x ∈ (GeneralLinear.hopfIdealPointsSubgroup n (detKernelHopfIdeal ℚ n (diagonal d)) ℝ).map
       (MulAut.conj (scaling hd)).toMonoidHom := by
-  set a := scaling hd
-  let c : GL (Fin n) ℝ := GeneralLinearGroup.diagonal fun i ↦
-    Units.mk0 (d i : ℝ) (Rat.cast_ne_zero.2 (hd i))
-  -- In `GLₙ(ℝ)` the group consists of the `g` with `g c g* = c` and determinant `1`.
+  have hd' (i : Fin n) : (d i : ℝ) ≠ 0 := Rat.cast_ne_zero.2 (hd i)
+  let D : Matrix (Fin n) (Fin n) ℝ := diagonal fun i ↦ (d i : ℝ)⁻¹
+  have hD : IsUnit D := isUnit_diagonal.2 (Pi.isUnit_iff.2 fun i ↦ (inv_ne_zero (hd' i)).isUnit)
+  have hDinv : D⁻¹ = (diagonal d).map (algebraMap ℚ ℝ) := by
+    rw [diagonal_map (map_zero _)]
+    exact inv_eq_left_inv (by simp [D, diagonal_mul_diagonal, hd'])
+  -- In the coordinates given by `a` the form `D` becomes the diagonal matrix `s` of signs.
+  let s := star (((scaling hd)⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) * D *
+    (((scaling hd)⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)
+  have hs : s * s = 1 := by
+    have hsd : s = diagonal fun i ↦ |(d i : ℝ)| * (d i : ℝ)⁻¹ := by
+      have ha : (((scaling hd)⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) =
+          diagonal fun i ↦ √|(d i : ℝ)| := by
+        rw [scaling, ← map_inv, GeneralLinearGroup.coe_diagonal_apply]
+        simp
+      simp only [s, D, ha, star_eq_conjTranspose, diagonal_conjTranspose, star_trivial,
+        diagonal_mul_diagonal, mul_right_comm _ _ (√_), Real.mul_self_sqrt (abs_nonneg _)]
+    rw [hsd, diagonal_mul_diagonal, ← diagonal_one]
+    refine congrArg diagonal (funext fun i ↦ ?_)
+    grind [hd' i]
   have hmem (g : GL (Fin n) ℝ) :
-      g ∈ GeneralLinear.hopfIdealPointsSubgroup n (detKernelHopfIdeal ℚ n (diagonal d)) ℝ ↔
-        g * c * star g = c ∧ GeneralLinearGroup.det g = 1 := by
-    rw [mem_hopfIdealPointsSubgroup_detKernelHopfIdeal_iff, diagonal_map (map_zero _),
-      Units.ext_iff, Units.ext_iff]
-    simp [c, star_eq_conjTranspose]
-  have ha : star a = a := Units.ext (by simp [a, scaling, star_eq_conjTranspose])
-  -- The matrices `a² c a²` and `c⁻¹` are equal, because `|dᵢ|⁻¹ dᵢ |dᵢ|⁻¹ = dᵢ⁻¹`.
-  have hac : a * a * c * (a * a) = c⁻¹ := by
-    simp only [a, c, scaling, ← map_mul, ← map_inv]
-    refine congrArg _ (funext fun i ↦ Units.ext ?_)
-    have hi : (d i : ℝ) ≠ 0 := Rat.cast_ne_zero.2 (hd i)
-    simp [← mul_inv]
-    field_simp
-    simp
-  rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, hmem] at hx ⊢
-  obtain ⟨hxc, hdet⟩ := hx
-  simp only [star_mul, star_inv, star_star, ha] at hxc ⊢
-  constructor
-  · -- Invert `g c g* = c` for `g = a⁻¹ x a`.
-    have hinv : a * star x * a⁻¹ * c⁻¹ * (a⁻¹ * x * a) = c⁻¹ := by
-      nth_rw 1 [← hxc]
-      group
-    have hc : (a * a)⁻¹ * c⁻¹ * (a * a)⁻¹ = c := by
-      rw [← hac]
-      group
-    calc a⁻¹ * star x * a * c * (a * (x * a⁻¹))
-        = (a * a)⁻¹ * (a * star x * a⁻¹ * (a * a * c * (a * a)) * (a⁻¹ * x * a)) *
-            (a * a)⁻¹ := by group
-      _ = c := by rw [hac, hinv, hc]
-  · have hstar : GeneralLinearGroup.det (star x) = GeneralLinearGroup.det x :=
-      Units.ext (by simp [star_eq_conjTranspose])
-    simpa [hstar] using hdet
+      g ∈ (GeneralLinear.hopfIdealPointsSubgroup n (detKernelHopfIdeal ℚ n (diagonal d)) ℝ).map
+        (MulAut.conj (scaling hd)).toMonoidHom ↔
+      g ∈ unitaryGroupOf s ∧ (g : Matrix (Fin n) (Fin n) ℝ).det = 1 := by
+    rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply,
+      mem_hopfIdealPointsSubgroup_detKernelHopfIdeal_iff, ← hDinv,
+      ← conjTranspose_eq_transpose_of_trivial, ← star_eq_conjTranspose,
+      ← mem_unitaryGroupOf_iff' hD, ← mem_unitaryGroupOf_star_inv_mul_mul_inv_iff_of_mul_eq_mul
+        (P := scaling hd) (g' := g) (by simp [mul_assoc]), Units.val_mul, Units.val_mul,
+      det_units_conj']
+  rw [hmem] at hx ⊢
+  refine ⟨(star_mem_unitaryGroupOf_iff_of_mul_self_eq_one hs).2 hx.1, ?_⟩
+  rw [Units.coe_star, star_eq_conjTranspose, det_conjTranspose, hx.2, star_one]
 
 /-- **Finiteness of the class number of a special orthogonal group.** Let `d₁, …, dₙ` be nonzero
 rational numbers, and let `SO(d)` be the special orthogonal group of `diag(d₁, …, dₙ)`. Then
 `SO(d)(ℚ)\SO(d)(𝔸_f)/U` is finite for every open subgroup `U`. -/
-theorem finite_classSet {d : Fin n → ℚ} (hd : ∀ i, d i ≠ 0)
+theorem finite_classSet (hd : ∀ i, d i ≠ 0)
     {U : Subgroup (FiniteAdelicPoints ℤ ℚ (detKernelCoordinateHopfAlgebra ℚ n (diagonal d)))}
     (hU : IsOpen (U : Set (FiniteAdelicPoints ℤ ℚ
       (detKernelCoordinateHopfAlgebra ℚ n (diagonal d))))) : Finite (ClassSet U) := by
