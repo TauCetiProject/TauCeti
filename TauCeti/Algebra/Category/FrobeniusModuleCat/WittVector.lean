@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Operations
-public import TauCeti.RingTheory.WittVector.Truncated.FixedBasis
+public import TauCeti.RingTheory.WittVector.Truncated.FixedBasis.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.RingTheory.Jacobson.Ideal
 import TauCeti.Algebra.Module.Projective.Reduction.Basic
