@@ -64,7 +64,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   self-adjointness of the shape operator.
 * `eq_shapeOperator_iff`, `shapeOperator_eq_of_apply_eq`: the Weingarten equation determines the
   shape operator, which depends only on the value of the normal field at the point.
-* `contMDiffAt_secondFundamentalForm_apply`: regularity.
+* `contMDiffAt_secondFundamentalForm_apply`, `mdifferentiableAt_secondFundamentalForm_apply`:
+  regularity.
 
 ## References
 
@@ -474,5 +475,17 @@ theorem contMDiffAt_secondFundamentalForm_apply [IsManifold I 2 M] (hnk : n ≤ 
   rw [secondFundamentalForm_apply hfy hxy hYy, normalConnection_apply]
 
 end Regularity
+
+/-- The field `B (X, Y)` along a map which is `C³` at `x` is differentiable at `x` if the induced
+form is strong there, for a metric and a covariant derivative of class `C¹` and vector fields `X` of
+class `C¹` and `Y` of class `C²` at `x`. -/
+theorem mdifferentiableAt_secondFundamentalForm_apply [T2Space N] [IsManifold I 2 M]
+    [ContMDiffCovariantDerivative cov 1] (hk : k ≠ 0) (hf : ContMDiffAt I J 3 f x)
+    (hx : (g.inducedFormL I f x).IsInvertible) {X Y : Π y : M, TangentSpace I y}
+    (hX : CMDiffAt 1 (T% X) x) (hY : CMDiffAt 2 (T% Y) x) :
+    MDifferentiableAt I J.tangent
+      (fun y ↦ TotalSpace.mk' F (f y) (g.secondFundamentalForm I cov f y (X y) (Y y))) x :=
+  (contMDiffAt_secondFundamentalForm_apply (n := 1) (ENat.one_le_iff_ne_zero_withTop.2 hk)
+    (hf.of_le (by norm_num)) hx hX (hY.of_le one_add_one_eq_two.le)).mdifferentiableAt one_ne_zero
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
