@@ -35,13 +35,14 @@ Accordingly `π` is neither locally quasi-finite nor étale, which Mathlib's
 
 All names are in the namespace `TauCeti.AlgebraicGeometry.BoundaryPolynomialExample`.
 
-* `image_zeroLocus_X`: the projection maps `V(X)` onto `Spec R`.
+* `image_zeroLocus_X_eq_univ`: the projection maps `V(X)` onto `Spec R`.
 * `zeroLocus_X_ne_univ`: for nontrivial `R`, `V(X)` is a proper closed subset of `Spec R[X]`.
 * `image_zeroLocus_X_subset_zeroLocus_iff`: the image of `V(X)` lies in `V(h)` exactly when `h` is
   nilpotent.
 * `not_exists_ne_zero_image_zeroLocus_X_subset_zeroLocus`: over a reduced ring, no nonzero `h`
   has `V(h)` containing the image of `V(X)`.
-* `not_locallyQuasiFinite` and `not_etale`: for nontrivial `R`, the projection is neither locally
+* `not_locallyQuasiFinite_SpecMap_algebraMap_polynomial` and
+  `not_etale_SpecMap_algebraMap_polynomial`: for nontrivial `R`, the projection is neither locally
   quasi-finite nor étale.
 -/
 
@@ -58,7 +59,7 @@ variable (R : Type u) [CommRing R]
 /-- The projection `Spec R[X] ⟶ Spec R` maps the zero locus `V(X)` of the coordinate onto
 `Spec R`: every prime `p` of `R` is the image of the prime `p + (X)` of `R[X]`, the image of `p`
 under the zero section. -/
-theorem image_zeroLocus_X :
+theorem image_zeroLocus_X_eq_univ :
     Spec.map (CommRingCat.ofHom (algebraMap R R[X])) '' zeroLocus {X} = Set.univ := by
   refine (Set.image_congr fun q _ ↦ Spec.map_apply _ q).trans <|
     Set.eq_univ_of_forall fun p : PrimeSpectrum R ↦
@@ -79,7 +80,7 @@ exactly when `h` is nilpotent: that image is all of `Spec R`. -/
 theorem image_zeroLocus_X_subset_zeroLocus_iff {h : R} :
     Spec.map (CommRingCat.ofHom (algebraMap R R[X])) '' zeroLocus {X} ⊆ zeroLocus {h} ↔
       IsNilpotent h := by
-  rw [image_zeroLocus_X]
+  rw [image_zeroLocus_X_eq_univ]
   exact Set.univ_subset_iff.trans <| (zeroLocus_eq_univ_iff _).trans <|
     Set.singleton_subset_iff.trans mem_nilradical
 
@@ -94,7 +95,7 @@ theorem not_exists_ne_zero_image_zeroLocus_X_subset_zeroLocus [IsReduced R] :
 
 /-- Over a nontrivial ring, the affine line `Spec R[X] ⟶ Spec R` is not locally quasi-finite:
 `R[X]` is quasi-finite over `R` at no prime (`Polynomial.not_quasiFiniteAt`). -/
-theorem not_locallyQuasiFinite [Nontrivial R] :
+theorem not_locallyQuasiFinite_SpecMap_algebraMap_polynomial [Nontrivial R] :
     ¬ LocallyQuasiFinite (Spec.map (CommRingCat.ofHom (algebraMap R R[X]))) := by
   rw [HasRingHomProperty.Spec_iff (P := @LocallyQuasiFinite), CommRingCat.hom_ofHom,
     RingHom.quasiFinite_algebraMap]
@@ -104,9 +105,9 @@ theorem not_locallyQuasiFinite [Nontrivial R] :
 
 /-- Over a nontrivial ring, the affine line `Spec R[X] ⟶ Spec R` is not étale, although it is
 smooth of relative dimension one. -/
-theorem not_etale [Nontrivial R] :
+theorem not_etale_SpecMap_algebraMap_polynomial [Nontrivial R] :
     ¬ Etale (Spec.map (CommRingCat.ofHom (algebraMap R R[X]))) :=
-  fun _ ↦ not_locallyQuasiFinite R inferInstance
+  fun _ ↦ not_locallyQuasiFinite_SpecMap_algebraMap_polynomial R inferInstance
 
 -- Over a domain, every hypothesis of `exists_ne_zero_image_subset_zeroLocus` other than local
 -- quasi-finiteness holds for the projection and `V(X)`, and its conclusion fails; so the theorem
