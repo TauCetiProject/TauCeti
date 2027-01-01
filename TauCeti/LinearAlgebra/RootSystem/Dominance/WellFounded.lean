@@ -7,15 +7,29 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Dominance.Rational
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
+import Mathlib.Data.Int.Interval
+import Mathlib.Data.Pi.Interval
+import Mathlib.Order.WellFoundedSet
+import Mathlib.Tactic.Module
+import TauCeti.LinearAlgebra.RootSystem.Dominance.Coweight
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 
 /-!
 # Rational dominance is well founded on the dominant weights
 
-Let `P` be a reduced root datum with base `b`. The strict form of the rational dominance order
-`μ ≤_ℚ λ` (`RootPairing.Base.RatLE`) is well founded on the dominant weights
-(`RootPairing.Base.wellFounded_ratLE_ne_dominantChamber`): the pairing with the sum of the positive
-coroots is a nonnegative integer on a dominant weight, and it decreases along the strict order. The
-datum need not be semisimple.
+Let `P` be a root datum with base `b`. Only finitely many dominant weights lie below a given weight
+in the rational dominance order `μ ≤_ℚ λ` (`RootPairing.Base.RatLE`): the pairing with the sum of
+the positive coroots is monotone, and it bounds the pairings of a dominant weight with the simple
+coroots. Hence the strict form of the order is well founded on the dominant weights. The datum need
+not be semisimple.
+
+## Main results
+
+* `RootPairing.Base.finite_setOf_ratLE_mem_dominantChamber`: only finitely many dominant weights lie
+  below a given weight.
+* `RootPairing.Base.wellFounded_ratLE_ne_dominantChamber`: the strict order is well founded on the
+  dominant weights.
 
 ## References
 
@@ -29,27 +43,58 @@ open TauCeti
 namespace RootPairing.Base
 
 variable {ι M N : Type*} [Finite ι] [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
-  [P.IsReduced] (b : P.Base)
+  (b : P.Base)
 
-/-- **The strict rational dominance order is well founded on the dominant weights** of a reduced
-root datum. The pairing with the sum of the positive coroots is a nonnegative integer that decreases
-along it. -/
-theorem wellFounded_ratLE_ne_dominantChamber :
-    WellFounded fun x y : dominantChamber P b ↦ b.RatLE (x : M) y ∧ x ≠ y := by
+/-- **Only finitely many dominant weights lie below a given weight** in the rational dominance order
+of a root datum. The pairing with the sum of the positive coroots bounds the pairings of such a
+weight with the simple coroots, and these determine it, since it differs from the given weight by a
+rational combination of roots. -/
+theorem finite_setOf_ratLE_mem_dominantChamber (lam : M) :
+    {x ∈ dominantChamber P b | b.RatLE x lam}.Finite := by
+  classical
   have : Module.IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
   have : Module.IsReflexive ℤ N := .of_isPerfPair P.flip.toLinearMap
+  have : P.IsReduced := b.isReduced
   have : P.flip.IsReduced := P.instFlipIsReduced
-  let f (x : dominantChamber P b) : ℤ := P.toLinearMap x (twoWeylVector P.flip b.flip)
-  have hf (x : dominantChamber P b) : 0 ≤ f x := by
-    have h := sum_root_mem_posRootCone_of_subset P.flip b.flip subset_rfl
-    rw [← twoWeylVector_def] at h
-    exact P.flip.toLinearMap_apply_nonneg_of_mem_posRootCone (b := b.flip)
-      ((mem_dominantChamber P b x).mp x.property) h
-  refine Subrelation.wf (r := InvImage (· < ·) fun x ↦ (f x).toNat) (fun {x y} h ↦ ?_)
-    (InvImage.wf _ Nat.lt_wfRel.wf)
-  have h1 : f x < f y := h.1.toLinearMap_apply_lt (Subtype.coe_ne_coe.mpr h.2)
-    ((mem_openDominantChamber P.flip b.flip _).mp
-      (twoWeylVector_mem_openDominantChamber P.flip b.flip))
-  exact (Int.toNat_lt_toNat ((hf x).trans_lt h1)).mpr h1
+  let ρ := twoWeylVector P.flip b.flip
+  have hle {x : M} (hx : b.RatLE x lam) : P.toLinearMap x ρ ≤ P.toLinearMap lam ρ := by
+    refine b.ratLE_iff_forall_toLinearMap_apply_le.mp hx ρ fun i hi ↦ ?_
+    exact (coroot'_twoWeylVector P.flip b.flip hi).symm ▸ zero_le_two
+  refine Set.Finite.of_finite_image (f := fun x (i : b.support) ↦ P.coroot' i x)
+    ((Set.finite_Icc 0 fun _ : b.support ↦ P.toLinearMap lam ρ).subset ?_) ?_
+  · rintro _ ⟨x, ⟨hx, hxl⟩, rfl⟩
+    refine ⟨fun i ↦ (mem_dominantChamber P b x).mp hx i i.property, fun i ↦ le_trans ?_ (hle hxl)⟩
+    simp only [ρ, twoWeylVector_flip, map_sum]
+    exact Finset.single_le_sum (f := fun j ↦ P.toLinearMap x (P.coroot j))
+      (fun j hj ↦ coroot'_nonneg_of_mem_posRoots P b hx ((mem_posRootsFinset P b j).mp hj))
+      ((mem_posRootsFinset P b i).mpr (support_subset_posRoots P b i.property))
+  · intro x hx y hy hxy
+    obtain ⟨m, hm, hx⟩ := b.ratLE_iff.mp hx.2
+    obtain ⟨n, hn, hy⟩ := b.ratLE_iff.mp hy.2
+    have hspan : (m * n) • (x - y) ∈ P.rootSpan ℤ := by
+      have h {z : M} (hz : z ∈ posRootCone P b) : z ∈ P.rootSpan ℤ := by
+        simpa using P.sub_mem_rootSpan_of_rootLE (S := ℤ) b ((P.rootLE_zero_left_iff b z).mpr hz)
+      have := sub_mem (nsmul_mem (h hy) m) (nsmul_mem (h hx) n)
+      convert this using 1
+      module
+    have h0 := P.eq_zero_of_mem_rootSpan_of_forall_coroot'_eq_zero hspan
+      (P.coroot'_eq_zero_of_forall_mem_support b fun i hi ↦ by
+        rw [map_nsmul, map_sub, sub_eq_zero.mpr (congrFun hxy ⟨i, hi⟩), smul_zero])
+    rwa [← Nat.cast_smul_eq_nsmul ℤ, smul_eq_zero_iff_right
+      (Nat.cast_ne_zero.mpr (Nat.mul_pos hm hn).ne'), sub_eq_zero] at h0
+
+/-- **The strict rational dominance order is well founded on the dominant weights** of a root datum,
+since only finitely many of them lie below a given one. -/
+theorem wellFounded_ratLE_ne_dominantChamber :
+    WellFounded fun x y : dominantChamber P b ↦ b.RatLE (x : M) y ∧ x ≠ y := by
+  have : IsStrictOrder (dominantChamber P b) fun x y ↦ b.RatLE (x : M) y ∧ x ≠ y :=
+    { irrefl := fun x h ↦ h.2 rfl
+      trans := fun x y z h h' ↦ ⟨h.1.trans h'.1, fun hxz ↦
+        h'.2 (Subtype.ext (h'.1.antisymm (hxz ▸ h.1)))⟩ }
+  refine ⟨fun y ↦ (Set.WellFoundedOn.acc_iff_wellFoundedOn.out 1 3).mpr
+    (Set.Finite.wellFoundedOn ?_)⟩
+  rw [Relation.transGen_eq_self]
+  exact ((b.finite_setOf_ratLE_mem_dominantChamber (y : M)).preimage
+    Subtype.val_injective.injOn).subset fun x hx ↦ ⟨x.property, hx.1⟩
 
 end RootPairing.Base

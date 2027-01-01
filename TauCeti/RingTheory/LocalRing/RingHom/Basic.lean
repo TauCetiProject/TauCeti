@@ -35,14 +35,14 @@ is not needed when every unit of the target has finite order, for instance when 
 algebraic extension of a finite field; then it is enough that the kernel lies in the Jacobson
 radical (`RingHom.isLocalHom_of_isMulTorsion_units_of_ker_le_jacobson`).
 
+Together with Mathlib's kernel containment for unit-reflecting maps, this allows unit reflection
+to propagate through inverse systems with locally nilpotent transition kernels. Elementwise
+nilpotence suffices, without a uniform exponent.
+
 A homomorphism from a local ring to a nontrivial ring need not reflect units, but an element with
 the same image as a unit is a unit (`RingHom.isUnit_of_map_eq_map`). Hence, if a nonunit `p` of the
 source becomes a unit `π` in the target, an equation `π ^ a * f u = f b * π ^ e` with `u` a unit
 forces `e ≤ a` (`RingHom.le_of_zpow_mul_map_eq`).
-
-Together with Mathlib's kernel containment for unit-reflecting maps, this allows unit reflection
-to propagate through inverse systems with locally nilpotent transition kernels. Elementwise
-nilpotence suffices, without a uniform exponent.
 
 A surjective map out of a semilocal ring (one with finitely many maximal ideals) is surjective
 on units. This is the semilocal counterpart of Mathlib's

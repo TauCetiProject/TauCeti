@@ -40,10 +40,10 @@ the right factor of `π^l u` in `𝒢(O) π^l' 𝒢(O)`, and comparing the value
 `⟨l, χ⟩ ≤ ⟨l', w χ⟩ ≤ ⟨l', χ⟩`.
 
 The case `u = 1` gives the uniqueness of the Cartan decomposition, in
-`TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan`. The argument generalizes the
-comparison of leading weight-block minors that proves this case. Minors for arbitrary dominant
-degrees are needed because the weights of the leading weight-block minors do not span the cone of
-dominant characters.
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan`. Minors for arbitrary dominant degrees
+`η` are needed because the weights of the leading weight-block minors of
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Minor` need not span the cone of dominant
+characters.
 
 ## Main results
 

@@ -26,8 +26,8 @@ simple coroots are natural numbers
 `RootPairing.Base.ratLE_add_of_dominantIntegral`).
 
 The strict relation `<_ℚ` is well founded on the dominant weights
-(`RootPairing.Base.wellFounded_ratLE_ne_dominantChamber`), since the pairing with the sum of the
-positive coroots is a nonnegative integer that decreases along it. If `P` is semisimple and `M`
+(`RootPairing.Base.wellFounded_ratLE_ne_dominantChamber`), since only finitely many of them lie
+below a given weight. If `P` is semisimple and `M`
 contains the fundamental weights `ωᵢ`, every dominant weight `x ≠ 0` has the form `y + ωᵢ` with `y`
 dominant and `y <_ℚ x` (`RootPairing.Base.exists_sub_mem_dominantChamber`). This gives an induction
 principle (`RootPairing.Base.dominantChamber_induction`): a property holds for every dominant weight

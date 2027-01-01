@@ -27,16 +27,15 @@ Cartan decomposition
 
 Completeness of `O` and finiteness of the residue field are not needed.
 
-The proof uses the leading weight-block minors `Δ_a`, the regular functions on `𝒢` that are units
-exactly on the big cell `U⁻ T U`, and which have dominant weights `μ_a`.
-
-* *Existence.* Let `F` be the product of the minors `Δ_a`, each taken once for every weight vector
-  whose weight has number `a` (`Matrix.leadingBlockMinorProduct`). The values of `F` on the double
-  coset `𝒢(O) g 𝒢(O)` have bounded denominators, and by the Iwasawa decomposition they are not all
-  zero. Take a point where `F` has the least valuation. It lies in the big cell, so it is a product
-  `v t u`. By minimality and the two Iwasawa decompositions, for `U` and `U⁻`, the factors `v` and
-  `u` are integral. So `t` lies in the double coset, and minimality for the simple reflections makes
-  `t⁻¹` dominant up to a unit.
+* *Existence.* The proof uses the leading weight-block minors `Δ_a`, the regular functions on `𝒢`
+  that are units exactly on the big cell `U⁻ T U`, and which have dominant weights `μ_a`. Let `F` be
+  the product of the minors `Δ_a`, each taken once for every weight vector whose weight has number
+  `a` (`Matrix.leadingBlockMinorProduct`). The values of `F` on the double coset `𝒢(O) g 𝒢(O)` have
+  bounded denominators, and by the Iwasawa decomposition they are not all zero. Take a point where
+  `F` has the least valuation. It lies in the big cell, so it is a product `v t u`. By minimality
+  and the two Iwasawa decompositions, for `U` and `U⁻`, the factors `v` and `u` are integral. So `t`
+  lies in the double coset, and minimality for the simple reflections makes `t⁻¹` dominant up to a
+  unit.
 * *Uniqueness.* If `π^l' = k π^l k'`, then each of `l` and `l'` is below the other in the dominance
   order (`dominanceLE_of_torusPoints_zpow_mul_mem_doubleCoset`), so they are equal.
 
