@@ -9,7 +9,6 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Epsilon
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Theta
 import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Derivative
-import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Zeros
 import Mathlib.Analysis.Normed.Module.Connected
 
 /-!
@@ -154,15 +153,9 @@ theorem jacobiEpsilonTau_eq_of_modularLambda_eq {τ₁ τ₂ u : ℂ}
     (hu : nevilleTheta .n τ₁ u ≠ 0) : jacobiEpsilonTau τ₁ u = jacobiEpsilonTau τ₂ u := by
   have h₁ : 0 < τ₁.im := not_le.1 fun h ↦ hu (nevilleTheta_undef .n h u)
   let poles : Set ℂ := {z | nevilleTheta .n τ₁ z = 0}
-  have hcount : poles.Countable := by
-    refine (countable_range (fun mn : ℤ × ℤ ↦
-      2 * mn.1 * jacobiK τ₁ + (2 * mn.2 + 1) * τ₁ * jacobiK τ₁)).mono ?_
-    intro z hz
-    obtain ⟨m, n, hmn⟩ := (nevilleTheta_eq_zero_iff h₁ z).2.2.2.mp hz
-    exact ⟨(m, n), hmn.symm⟩
   have hopen : IsOpen polesᶜ := isOpen_ne_fun
     (differentiable_nevilleTheta .n τ₁).continuous continuous_const
-  have hconn := (hcount.isConnected_compl_of_one_lt_rank
+  have hconn := ((countable_setOf_nevilleTheta_eq_zero h₁ .n).isConnected_compl_of_one_lt_rank
     (by simp [Complex.rank_real_complex])).isPreconnected
   have hd₁ (z : ℂ) (hz : z ∈ polesᶜ) := (hasDerivAt_jacobiEpsilonTau hz).1
   have hd₂ (z : ℂ) (hz : z ∈ polesᶜ) :=

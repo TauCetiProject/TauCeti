@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.ModularCharacter
+public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 
 /-!
@@ -30,6 +31,11 @@ a compact set `K` meets every orbit, and the fundamental domain has
 measure at most `μ K`. So a second countable locally compact Hausdorff group with a cocompact
 discrete subgroup is unimodular.
 
+If instead `Λ \ T` is given a nonzero finite right invariant measure, for an arbitrary subgroup `Λ`,
+then every measurable character `T →* ℝ≥0` that is trivial on `Λ` is trivial. If the modular
+character of `T` is trivial on `Λ`, as it is when `Λ` is discrete and such a measure exists, this
+gives unimodularity of `T`, even when `Λ \ T` is not compact.
+
 ## Main statements
 
 * `MeasureTheory.IsFundamentalDomain.modularCharacter_eq_one_of_measure_ne_top`: a countable
@@ -39,6 +45,8 @@ discrete subgroup is unimodular.
   hypotheses the Haar measure is right invariant.
 * `Subgroup.modularCharacter_eq_one_of_compactSpace`: a second countable locally compact
   Hausdorff group with a discrete subgroup of compact quotient is unimodular.
+* `MonoidHom.eq_one_of_le_ker_of_isFiniteMeasure`: if `Λ \ T` has a nonzero finite right invariant
+  measure, then a measurable character `T →* ℝ≥0` that is trivial on `Λ` is trivial.
 
 ## Provenance
 
@@ -61,6 +69,63 @@ public section
 
 open MeasureTheory Measure Set
 open scoped NNReal ENNReal Pointwise
+
+/-- Let `Λ` be a subgroup of `T` such that `Λ \ T` has a nonzero finite right invariant measure.
+Then every measurable character `χ : T →* ℝ≥0` that is trivial on `Λ` is trivial.
+In particular `T` is unimodular if its modular character is trivial on `Λ`. -/
+theorem MonoidHom.eq_one_of_le_ker_of_isFiniteMeasure {T : Type*} [Group T] [MeasurableSpace T]
+    {χ : T →* ℝ≥0} (hχ : Measurable χ) {Λ : Subgroup T} (hΛ : Λ ≤ χ.ker)
+    (ν : Measure (MulAction.orbitRel.Quotient Λ T))
+    [SMulInvariantMeasure Tᵐᵒᵖ (MulAction.orbitRel.Quotient Λ T) ν] [IsFiniteMeasure ν]
+    [NeZero ν] : χ = 1 := by
+  have hχ0 (t : T) : 0 < χ t := ((Group.isUnit t).map χ).ne_zero.bot_lt
+  suffices h : ∀ t, χ t ≤ 1 by
+    ext t
+    have ht : 1 ≤ χ t := by simpa [map_inv, inv_le_one₀ (hχ0 t)] using h t⁻¹
+    simpa using (h t).antisymm ht
+  intro t
+  by_contra! ht
+  -- `χ` descends to a function `F` on `Λ \ T`, which right translation by `t` multiplies by `χ t`.
+  -- By invariance `{F ≤ a}` and `{F ≤ a * χ t}` have the same measure for every `a`, so the sets
+  -- `{F ≤ χ t ^ n}`, `n ∈ ℤ`, all have the same measure. Their union is `Λ \ T` and their
+  -- intersection is empty, so `ν = 0`.
+  obtain ⟨F, hF, hFχ⟩ := exists_measurable_quotient_mk_eq hχ (H := Λ) fun l x ↦ by
+    simp [Subgroup.smul_def, MonoidHom.mem_ker.1 (hΛ l.property)]
+  have hF0 (q) : 0 < F q := by
+    induction q using Quotient.inductionOn with | _ x
+    exact (hFχ x).symm ▸ hχ0 x
+  have hFt (q) : F (MulOpposite.op t • q) = F q * χ t := by
+    induction q using Quotient.inductionOn with | _ x
+    rw [MulAction.orbitRel.Quotient.smul_mk, hFχ, hFχ, op_smul_eq_mul, map_mul]
+  have hstep (a : ℝ≥0) : ν (F ⁻¹' Iic (a * χ t)) = ν (F ⁻¹' Iic a) := by
+    rw [← SMulInvariantMeasure.measure_preimage_smul (μ := ν) (MulOpposite.op t)
+      (hF measurableSet_Iic)]
+    congr 1
+    ext q
+    simp [hFt, mul_le_mul_iff_left₀ (hχ0 t)]
+  have hup (n : ℕ) : ν (F ⁻¹' Iic (χ t ^ n)) = ν (F ⁻¹' Iic 1) := by
+    induction n with
+    | zero => simp
+    | succ n ih => rw [pow_succ, hstep, ih]
+  have hdown (n : ℕ) : ν (F ⁻¹' Iic ((χ t)⁻¹ ^ n)) = ν (F ⁻¹' Iic 1) := by
+    induction n with
+    | zero => simp
+    | succ n ih => rw [← hstep, pow_succ, inv_mul_cancel_right₀ (hχ0 t).ne', ih]
+  have hunion : ⋃ n : ℕ, F ⁻¹' Iic (χ t ^ n) = univ :=
+    iUnion_eq_univ_iff.2 fun q ↦ (pow_unbounded_of_one_lt (F q) ht).imp fun _ ↦ le_of_lt
+  have hinter : ⋂ n : ℕ, F ⁻¹' Iic ((χ t)⁻¹ ^ n) = ∅ :=
+    iInter_eq_empty_iff.2 fun q ↦
+      (exists_pow_lt_of_lt_one (hF0 q) (inv_lt_one_of_one_lt₀ ht)).imp fun _ ↦ not_le_of_gt
+  have h1 := tendsto_measure_iUnion_atTop (μ := ν) (s := fun n : ℕ ↦ F ⁻¹' Iic (χ t ^ n))
+    fun _ _ hmn ↦ preimage_mono (Iic_subset_Iic.2 (pow_le_pow_right₀ ht.le hmn))
+  have h0 := tendsto_measure_iInter_atTop (μ := ν) (s := fun n : ℕ ↦ F ⁻¹' Iic ((χ t)⁻¹ ^ n))
+    (fun _ ↦ (hF measurableSet_Iic).nullMeasurableSet)
+    (fun _ _ hmn ↦ preimage_mono (Iic_subset_Iic.2
+      (pow_le_pow_of_le_one (by positivity) (inv_le_one_of_one_le₀ ht.le) hmn)))
+    ⟨0, measure_ne_top ν _⟩
+  simp only [Function.comp_def, hup, hunion] at h1
+  simp only [Function.comp_def, hdown, hinter, measure_empty] at h0
+  exact NeZero.ne ν (Measure.measure_univ_eq_zero.1 (tendsto_nhds_unique h1 h0))
 
 variable {T : Type*} [Group T] [TopologicalSpace T] [IsTopologicalGroup T] [LocallyCompactSpace T]
 

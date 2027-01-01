@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SemidirectProduct
-public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.Data.ZMod.Two
+import TauCeti.Data.ZMod.IntUnitsPower
+import TauCeti.GroupTheory.GroupAction.Involution
 
 /-!
 # Semidirect products by the cyclic group of order two
@@ -50,13 +51,15 @@ namespace TauCeti
 
 variable (G : Type*) [CommGroup G]
 
-/-- The action of `C₂` on a commutative group `G` whose generator acts by inversion. -/
+/-- The action of `C₂` on a commutative group `G` whose generator acts by inversion. It is
+`TauCeti.zpowMulAut` for the identification of `C₂` with `ℤˣ`. -/
 noncomputable def inversionAction : Multiplicative (ZMod 2) →* MulAut G :=
-  (zmodMonoidHomEquiv 2 _).symm ⟨MulEquiv.inv G, MulEquiv.ext fun _ ↦ by simp [sq]⟩
+  (zpowMulAut G).comp additiveIntUnitsAddEquiv.symm.toAddMonoidHom.toMultiplicativeLeft
 
 /-- The generator of `C₂` acts by inversion. -/
 @[simp]
-theorem inversionAction_ofAdd_one : inversionAction G (.ofAdd 1) = MulEquiv.inv G :=
-  zmodMonoidHomEquiv_symm_apply_ofAdd_one _
+theorem inversionAction_ofAdd_one : inversionAction G (.ofAdd 1) = MulEquiv.inv G := by
+  have h : additiveIntUnitsAddEquiv.symm 1 = .ofMul (-1) := by simp [AddEquiv.symm_apply_eq]
+  simp [inversionAction, h]
 
 end TauCeti

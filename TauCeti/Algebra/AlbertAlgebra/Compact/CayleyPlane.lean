@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlbertAlgebra.Compact.Determinant
 public import TauCeti.Algebra.Algebra.AutomorphismGroup
+public import TauCeti.Algebra.Jordan.Quadratic
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.AlbertAlgebra.Compact.Jordan
 import TauCeti.Algebra.Jordan.Basic
 
@@ -19,9 +21,10 @@ The **Cayley plane** `𝕆P²` is the set of idempotents of trace one in the com
 `𝕆P² = {A ∈ J | A ∘ A = A, T(A) = 1}`.
 
 Over `ℝ` these are the *rank-one projections* of `J`, the points of the octonionic projective
-plane. Classically, the group `F₄` of automorphisms of `J` acts on them transitively, with isotropy
-`Spin(9)` at the diagonal idempotent `diag(1, 0, 0)`; neither fact is proved here. This file sets
-up the algebraic side of that picture.
+plane. The group `F₄` of automorphisms of `J` acts transitively on these points.
+`TauCeti/Algebra/AlbertAlgebra/Compact/Transitivity.lean` proves transitivity over any real
+closed field. The identification of the isotropy group at `diag(1, 0, 0)` with `Spin(9)` over
+`ℝ` is not proved here.
 
 A trace-one idempotent has spur `S(A) = (T(A)² - T(A ∘ A)) / 2 = 0` and, by the cubic equation
 `A ∘ (A ∘ A) = T(A) • (A ∘ A) - S(A) • A + det A • 1`, determinant zero: its generic minimal
@@ -123,6 +126,17 @@ theorem spur_eq_zero_of_mem_cayleyPlane {A : CompactAlbertAlgebra R} (hA : A ∈
   rw [hA.1.eq, hA.2, one_pow, sub_self] at h
   have := congrArg (⅟(2 : R) * ·) h
   simpa [← mul_assoc] using this
+
+/-- The quadratic representation of a point of the Cayley plane is the rank-one projection
+onto that point for the trace form. -/
+@[simp]
+theorem quadratic_apply_of_mem_cayleyPlane {A : CompactAlbertAlgebra R} (hA : A ∈ cayleyPlane R)
+    (B : CompactAlbertAlgebra R) : Jordan.quadratic R A B = trace (A * B) • A := by
+  have h := mul_mul_self_add_two_smul_mul_mul A B
+  obtain ⟨hp, ht⟩ := mem_cayleyPlane.mp hA
+  rw [hp.eq, ht, spur_eq_zero_of_mem_cayleyPlane hA, mul_comm B A] at h
+  rw [Jordan.quadratic_apply, hp.eq]
+  linear_combination (norm := module) h
 
 /-- **A point of the Cayley plane has determinant zero**: the cubic equation
 `A ∘ (A ∘ A) = T(A) • (A ∘ A) - S(A) • A + det A • 1` reads `A = A + det A • 1` for an idempotent

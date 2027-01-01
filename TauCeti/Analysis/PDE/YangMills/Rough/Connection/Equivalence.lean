@@ -139,7 +139,7 @@ theorem IsTransport.trans {f : RoughBundle.Isomorphism.{w₁, w₂, w} P Q}
   have hg := (g.memWkpLoc_gauge p.2).mono (inf_le_right : f.cover p.1 ⊓ g.cover p.2 ≤ _)
   have hQ := (Q.memWkpLoc_transition (g.left p.2) (f.right p.1)).mono hle
   exact (((h' p.2).mono inf_le_right).mul_of_finrank ((D'.isGaugeTransformOn _ _).mono hle) hg hQ
-    hd).mul_of_finrank ((h p.1).mono inf_le_left) (hg.mul_of_finrank hQ hd)
+    hd).mul_of_finrank ((h p.1).mono inf_le_left) (.mul_of_critical one_le_two hd hg hQ)
       ((f.memWkpLoc_gauge p.1).mono inf_le_left) hd
 
 /-- In dimension `d ≥ 3`, transport along `f` is the same as transport along the intertwining maps
@@ -160,7 +160,8 @@ theorem isTransport_iff_isTransport_toIsomorphism {f : RoughBundle.Isomorphism.{
     have hQO := (Q.memWkpLoc_transition a (f.right k)).mono hQ
     have hfO := (f.memWkpLoc_gauge k).mono (inf_le_right : P.cover i ⊓ Q.cover a ⊓ _ ≤ _)
     refine ((((D'.isGaugeTransformOn _ _).mono hQ).mul_of_finrank ((h k).mono inf_le_right) hQO hfO
-      hd).mul_of_finrank ((D.isGaugeTransformOn _ _).mono hP) (hQO.mul_of_finrank hfO hd)
+      hd).mul_of_finrank ((D.isGaugeTransformOn _ _).mono hP)
+      (.mul_of_critical one_le_two hd hQO hfO)
       ((P.memWkpLoc_transition _ _).mono hP) hd).congr_ae ?_ .rfl .rfl
     refine (ae_restrict_iff' (Opens.isOpen _).measurableSet).2 ?_
     exact (hfT i a k).mono fun x hx h => (hx h.1.1 h.1.2 h.2).symm
@@ -180,7 +181,8 @@ private theorem exists_isTransport_toIsomorphism (D : S.ConnectionOn P)
     ∃ D' : S.ConnectionOn Q, D.IsTransport hT.toIsomorphism D' := by
   -- On `U i ∩ V a` the transported potential is `B i a = T i a · A i`.
   choose B hB using fun i a =>
-    exists_isGaugeTransformOn (hT.memWkpLoc i a).memWkpLoc_one_finrank le_rfl (D.potential i)
+    exists_isGaugeTransformOn (ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank one_le_two
+      (by omega) (hT.memWkpLoc i a)) le_rfl (D.potential i)
   -- For fixed `a` it does not depend on `i`, as `A i = O i j · A j` and `T i a * O i j = T j a`.
   have hBB (a : Q.ι) (i j : P.ι) : ∀ᵐ x ∂μ, x ∈ P.cover i ⊓ Q.cover a → x ∈ P.cover j ⊓ Q.cover a →
       B i a x = B j a x := by
@@ -397,24 +399,20 @@ theorem ae_curvatureNorm_ofPotential (hA : S.IsRoughPotential X A μ) (hd : 3 �
 
 /-- **Rough connections with a given global potential.** In dimension `d ≥ 3`, a rough connection
 with transition maps `O i j` and local potentials `A i` is equivalent to the one of the global
-potential `A` exactly when there are `T i ∈ G^{2,d/2}_loc(U i)` with `T i * O i j = T j` almost
-everywhere on `U i ∩ U j` and `A = T i · A i` on every `U i`. -/
+potential `A` exactly when its bundle has a gauge `T` over `X`, so that `T i * O i j = T j` almost
+everywhere on `U i ∩ U j`, with `A = T i · A i` on every `U i`. -/
 theorem isEquivalent_ofPotential_iff_exists (hA : S.IsRoughPotential X A μ)
     (hd : 3 ≤ finrank ℝ E) :
     D.IsEquivalent (ofPotential.{w₂} hA) ↔ ∃ T : D.bundle.ι → E → Matrix n n ℂ,
-      (∀ i, S.group.MemWkpLoc 2 (finrank ℝ E / 2) (D.bundle.cover i) (T i) μ) ∧
-      (∀ i j, ∀ᵐ x ∂μ, x ∈ D.bundle.cover i → x ∈ D.bundle.cover j →
-        T i x * D.bundle.transition i j x = T j x) ∧
+      D.bundle.IsGaugeOn X T ∧
       ∀ i, S.IsGaugeTransformOn (D.bundle.cover i) (T i) (D.connection.potential i) A μ := by
   rw [isEquivalent_iff_exists_isIntertwiner hd]
   constructor
   · rintro ⟨T, hT, h⟩
-    obtain ⟨hT₁, hT₂⟩ :=
-      (RoughBundle.isIntertwiner_trivial_iff (T := fun i => T i PUnit.unit)).1 hT
-    exact ⟨fun i => T i PUnit.unit, hT₁, hT₂, fun i =>
+    exact ⟨fun i => T i PUnit.unit, RoughBundle.isIntertwiner_trivial_iff.1 hT, fun i =>
       (h i PUnit.unit).mono (le_inf le_rfl (D.bundle.cover_le i))⟩
-  · rintro ⟨T, hT₁, hT₂, h⟩
-    exact ⟨fun i _ => T i, RoughBundle.isIntertwiner_trivial_iff.2 ⟨hT₁, hT₂⟩,
+  · rintro ⟨T, hT, h⟩
+    exact ⟨fun i _ => T i, RoughBundle.isIntertwiner_trivial_iff.2 hT,
       fun i _ => (h i).mono inf_le_left⟩
 
 /-- **Global potentials exist exactly on trivial bundles.** In dimension `d ≥ 3`, the bundle of a

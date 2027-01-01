@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.QRIteration
 public import TauCeti.LinearAlgebra.Matrix.LU
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.Algebra.Star.Unitary
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.QR
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.RCLike.Basic
@@ -48,6 +50,9 @@ the QR factorization is continuous up to phases (`TauCeti.exists_phase_tendsto_o
   `Matrix.IsLowerTriangular.tendsto_diagonalPowConj`: for `L` lower triangular and `d` with no
   vanishing entry except possibly the last, `D ^ k * L = M k * D ^ k`; if moreover the moduli of
   the entries of `d` decrease strictly, `M k` tends to the diagonal part of `L`.
+* `Matrix.IsLowerTriangular.norm_diagonalPowConj_sub_diagonal_diag_le`: if `‖d i‖ ≤ c * ‖d j‖`
+  for `j < i` and `c ≥ 0`, then `M k` is within `card n * ‖L‖ * c ^ k` of the diagonal part of `L`
+  in the spectral norm.
 * `TauCeti.IsQRIteration.isUpperTriangular_conjTranspose_accumulatedQ_mul`: `(P k)ᴴ * (X * M k)` is
   upper triangular, so `P k` is a unitary factor in a QR factorization of `X * M k`. This step is
   algebraic and holds over any commutative star domain, with no ordering of the entries of `d`.
@@ -160,6 +165,30 @@ theorem IsLowerTriangular.tendsto_diagonalPowConj [NormedField K] {L : Matrix n 
       rw [norm_div, div_lt_one ((norm_nonneg _).trans_lt (hd hij))]
       exact hd hij
     simpa [hij.ne'] using (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hlt).mul_const (L i j)
+
+open scoped Matrix.Norms.L2Operator in
+/-- If `L` is lower triangular, `c ≥ 0` and `‖d i‖ ≤ c * ‖d j‖` whenever `j < i`, then
+`diagonalPowConj d L k` is within `card n * (‖L‖ * c ^ k)` of the diagonal part of `L` in the
+spectral norm. -/
+theorem IsLowerTriangular.norm_diagonalPowConj_sub_diagonal_diag_le [Fintype n] {𝕜 : Type*}
+    [RCLike 𝕜] {L : Matrix n n 𝕜} (hL : L.IsLowerTriangular) {d : n → 𝕜} {c : ℝ} (hc : 0 ≤ c)
+    (hdc : ∀ i j, j < i → ‖d i‖ ≤ c * ‖d j‖) (k : ℕ) :
+    ‖diagonalPowConj d L k - diagonal L.diag‖ ≤ Fintype.card n * (‖L‖ * c ^ k) := by
+  have hentry (i j : n) : ‖(diagonalPowConj d L k - diagonal L.diag) i j‖ ≤ ‖L‖ * c ^ k := by
+    rw [Matrix.sub_apply, diagonalPowConj_apply, diagonal_apply]
+    rcases lt_trichotomy i j with hij | rfl | hij
+    · simp only [hij.ne, ite_false, hL (OrderDual.toDual_lt_toDual.mpr hij), mul_zero, sub_zero,
+        norm_zero]
+      positivity
+    · simp only [ite_true, diag_apply, sub_self, norm_zero]
+      positivity
+    · have hq : ‖d i / d j‖ ≤ c := by
+        rw [norm_div]
+        exact div_le_of_le_mul₀ (norm_nonneg _) hc (hdc i j hij)
+      rw [ite_eq_right hij.ne', ite_eq_right hij.ne', sub_zero, norm_mul, norm_pow, mul_comm]
+      gcongr
+      exact norm_apply_le_l2_opNorm L i j
+  exact Matrix.l2_opNorm_le_card_mul_of_norm_apply_le hentry
 
 end Matrix
 

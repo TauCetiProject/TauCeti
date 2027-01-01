@@ -25,6 +25,8 @@ each coordinate upward and then normalizing their sum.
 
 * `TauCeti.natCast_div_sum_mem_openStdSimplex`: for positive integers `k i`, the point
   `(k i / ∑ j, k j)ᵢ` lies in the open standard simplex.
+* `TauCeti.inv_natCast_mem_openStdSimplex` gives the uniform distribution as the special case
+  with all weights equal to one.
 * `TauCeti.stdSimplex_subset_closure_natCast_div_sum`: these points are dense in the standard
   simplex.
 * `TauCeti.openStdSimplex_subset_closure_natCast_div_sum`: in particular they are dense in the
@@ -46,6 +48,12 @@ theorem natCast_div_sum_mem_openStdSimplex {R ι : Type*} [Semifield R] [LinearO
     Nat.cast_pos.2 (sum_pos (fun i _ ↦ hk i) univ_nonempty)
   refine mem_openStdSimplex_iff_sum_eq_one.2 ⟨fun i ↦ div_pos (Nat.cast_pos.2 (hk i)) hN, ?_⟩
   rw [← sum_div, ← Nat.cast_sum, div_self hN.ne']
+
+/-- The uniform distribution on a nonempty finite type belongs to the open simplex. -/
+theorem inv_natCast_mem_openStdSimplex {R ι : Type*} [Semifield R] [LinearOrder R]
+    [IsStrictOrderedRing R] [Fintype ι] [Nonempty ι] :
+    (fun _ : ι ↦ (Fintype.card ι : R)⁻¹) ∈ openStdSimplex R ι := by
+  simpa using natCast_div_sum_mem_openStdSimplex (R := R) (k := fun _ : ι ↦ 1) (fun _ ↦ one_pos)
 
 /-- **The rational points with positive numerators are dense in the standard simplex**: every
 weight vector of `Convexity.StdSimplex ℝ ι`, boundary points included, is a limit of points

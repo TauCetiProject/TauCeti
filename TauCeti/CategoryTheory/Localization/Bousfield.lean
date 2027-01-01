@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.Reflective
 public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.CategoryTheory.Monad.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
@@ -56,7 +57,9 @@ they are local for.
   localization functor is determined up to isomorphism by its essential image.
 * `CategoryTheory.Functor.IsBousfieldLocalization.leftOrthogonal_essImage`: the kernel is the left
   orthogonal of the essential image.
-* `CategoryTheory.ObjectProperty.isLocalization_leftAdjoint_isLocal`: the reflector is a
+* `CategoryTheory.Adjunction.isLocalization_isLocal_of_ι`,
+  `CategoryTheory.ObjectProperty.isLocalization_leftAdjoint_isLocal` and
+  `CategoryTheory.ObjectProperty.isLocalization_reflector_isLocal`: the reflector is a
   localization.
 * `CategoryTheory.ObjectProperty.isLocal_iff_isIso_leftAdjoint_map` and
   `CategoryTheory.ObjectProperty.isLocal_iff_isIso_comp_ι_map`: the morphisms inverted by the
@@ -65,6 +68,8 @@ they are local for.
   satisfying the property, have isomorphic targets.
 * `CategoryTheory.ObjectProperty.isLocal_biproduct_π`: the projection of a biproduct to one summand
   is local if the other summands are left orthogonal.
+* `CategoryTheory.Adjunction.isColocal_essImage_iff`: a right adjoint inverts exactly the
+  morphisms colocal for the essential image of its left adjoint.
 * `CategoryTheory.Adjunction.isLocal_map`: left adjoints preserve local morphisms.
 
 ## References
@@ -78,6 +83,21 @@ they are local for.
 public section
 
 namespace CategoryTheory
+
+-- The right adjoint is not determined by the left side, so this is not a simp lemma.
+/-- A right adjoint inverts a morphism if and only if postcomposition with that morphism
+induces bijections on morphisms from every object in the essential image of its left adjoint. -/
+theorem Adjunction.isColocal_essImage_iff {C D : Type*} [Category* C] [Category* D]
+    {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) {X Y : D} (f : X ⟶ Y) :
+    F.essImage.isColocal f ↔ IsIso (G.map f) := by
+  rw [← F.isoClosure_eq_essImage, ObjectProperty.isoClosure_isColocal]
+  constructor
+  · intro hf
+    exact isIso_of_yoneda_map_bijective _ fun A ↦
+      (adj.comp_map_bijective_iff f A).2 (hf _ ⟨A, rfl⟩)
+  · rintro hf _ ⟨A, rfl⟩
+    exact (adj.comp_map_bijective_iff f A).1
+      (ObjectProperty.isColocal_of_isIso ⊤ (G.map f) A trivial)
 
 /-- If the right adjoint `G` of `F` sends the objects satisfying `Q` to objects satisfying `P`, then
 `F` sends the maps inducing bijections into the objects satisfying `P` to maps inducing bijections
@@ -108,13 +128,24 @@ theorem isLocal_iff_isIso_comp_ι_map {P : ObjectProperty C}
     P.isLocal f ↔ IsIso ((L ⋙ P.ι).map f) :=
   (isLocal_iff_isIso_leftAdjoint_map adj f).trans (isIso_iff_of_reflects_iso (L.map f) P.ι).symm
 
+/-- A left adjoint of the inclusion of `P` is a localization at the maps inducing bijections into
+the objects satisfying `P`. -/
+theorem _root_.CategoryTheory.Adjunction.isLocalization_isLocal_of_ι {P : ObjectProperty C}
+    {L : C ⥤ P.FullSubcategory} (adj : L ⊣ P.ι) : L.IsLocalization P.isLocal := by
+  have hι : P.ι.obj = FullSubcategory.obj := funext fun _ ↦ P.ι_obj
+  simpa only [hι, P.range_fullSubcategory_obj, Set.mem_ofPred_eq] using isLocalization_isLocal adj
+
 /-- The reflector to `P.FullSubcategory` is a localization at the maps inducing bijections into
 the objects satisfying `P`. -/
 instance isLocalization_leftAdjoint_isLocal (P : ObjectProperty C) [P.ι.IsRightAdjoint] :
-    P.ι.leftAdjoint.IsLocalization P.isLocal := by
-  have hι : P.ι.obj = FullSubcategory.obj := funext fun _ ↦ P.ι_obj
-  simpa only [hι, P.range_fullSubcategory_obj, Set.mem_ofPred_eq] using
-    isLocalization_isLocal (Adjunction.ofIsRightAdjoint P.ι)
+    P.ι.leftAdjoint.IsLocalization P.isLocal :=
+  (Adjunction.ofIsRightAdjoint P.ι).isLocalization_isLocal_of_ι
+
+/-- The chosen reflector to a reflective full subcategory `P.FullSubcategory` is a localization at
+the maps inducing bijections into the objects satisfying `P`. -/
+instance isLocalization_reflector_isLocal (P : ObjectProperty C) [Reflective P.ι] :
+    (reflector P.ι).IsLocalization P.isLocal :=
+  (reflectorAdjunction P.ι).isLocalization_isLocal_of_ι
 
 section NatTrans
 

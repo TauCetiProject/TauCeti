@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Distribution.Sobolev
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Conjugation
 public import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
+public import TauCeti.Analysis.InnerProductSpace.Complexification.Conj
 public import TauCeti.Analysis.LocallyConvex.PointwiseConvergence
+public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
@@ -43,6 +45,14 @@ the Bessel-potential spaces `H^{s,p}` for every real `s`, including negative ord
   Schwartz functions and from `Lᵖ` functions.
 * `TemperedDistribution.conjPostcompCLM_toTemperedDistribution_eq_self_iff`: `L` fixes an `Lᵖ`
   function as a distribution exactly when it fixes its values almost everywhere.
+* `TemperedDistribution.conjPostcompCLM_toTemperedDistribution_compLpₗᵢ_complexificationOfRealₗᵢ`:
+  an `Lᵖ` function with values in `V` is fixed by conjugation as a distribution with values in
+  `V_ℂ`.
+* `TemperedDistribution.toDistribution_conjPostcompCLM_apply`: on real test functions, `L u` is
+  `ψ ↦ L (u ψ)`.
+* `TemperedDistribution.complexificationOfRealₗᵢ_complexificationReCLM_toDistribution`: a tempered
+  distribution with values in a complexification `V_ℂ` that is fixed by conjugation maps real test
+  functions to vectors of `V`.
 * `TemperedDistribution.mapCLM_re_toDistribution`: on real test functions, the real part of a
   scalar tempered distribution `u` is `(u + conj u) / 2`.
 * `TemperedDistribution.fourier_conjPostcompCLM`, `TemperedDistribution.fourierInv_conjPostcompCLM`:
@@ -55,8 +65,8 @@ public section
 
 noncomputable section
 
-open scoped FourierTransform SchwartzMap ComplexConjugate
-open FourierTransform MeasureTheory
+open scoped Distributions FourierTransform SchwartzMap ComplexConjugate
+open FourierTransform MeasureTheory TauCeti WithLp
 
 namespace TemperedDistribution
 
@@ -87,6 +97,26 @@ theorem conjPostcompCLM_conjPostcompCLM {H : Type*} [NormedAddCommGroup H] [Norm
   ext φ
   simp
 
+/-- On a real test function `ψ`, the action of a conjugate-linear map `L` on tempered distributions
+is `(L u) ψ = L (u ψ)`, since `ψ` is fixed by conjugation. -/
+theorem toDistribution_conjPostcompCLM_apply {Ω : TopologicalSpace.Opens E} (L : F →L⋆[ℂ] G)
+    (u : 𝓢'(E, F)) (ψ : 𝓓(Ω, ℝ)) :
+    toDistribution Ω (conjPostcompCLM L u) ψ = L (toDistribution Ω u ψ) := by
+  rw [toDistribution_apply, toDistribution_apply, conjPostcompCLM_apply_apply,
+    TestFunction.toSchwartzMapCLM_postcompCLM, SchwartzMap.conjCLM_postcompCLM_ofRealCLM]
+
+/-- **The value of a real tempered distribution at a real test function is a real vector.** If a
+tempered distribution `u` with values in the complexification `V_ℂ` is fixed by conjugation, then
+for a real test function `ψ` the vector `u ψ` is the image of its real part, an element of `V`. -/
+theorem complexificationOfRealₗᵢ_complexificationReCLM_toDistribution {V : Type*}
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] {Ω : TopologicalSpace.Opens E}
+    {u : 𝓢'(E, WithLp 2 (Complexification V))}
+    (hu : conjPostcompCLM (complexificationConj V) u = u) (ψ : 𝓓(Ω, ℝ)) :
+    complexificationOfRealₗᵢ V (complexificationReCLM V (toDistribution Ω u ψ)) =
+      toDistribution Ω u ψ :=
+  complexificationOfRealₗᵢ_complexificationReCLM_of_complexificationConj_eq
+    (by rw [← toDistribution_conjPostcompCLM_apply, hu])
+
 /-- **The real part of a tempered distribution.** On the real test functions of an open set `Ω`,
 the real part of a scalar tempered distribution `u` is the restriction of `(u + conj u) / 2`, where
 `conj u` is `φ ↦ conj (u (conj φ))`. -/
@@ -95,13 +125,9 @@ theorem mapCLM_re_toDistribution (Ω : TopologicalSpace.Opens E) (u : 𝓢'(E, �
       toDistribution Ω ((2⁻¹ : ℂ) •
         (u + conjPostcompCLM (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap u)) := by
   ext φ
-  -- A real test function is fixed by the conjugation of Schwartz functions.
-  have hφ : SchwartzMap.conjCLM
-      (SchwartzMap.postcompCLM Complex.ofRealCLM (TestFunction.toSchwartzMapCLM ℝ φ)) =
-      SchwartzMap.postcompCLM Complex.ofRealCLM (TestFunction.toSchwartzMapCLM ℝ φ) := by
-    ext x
-    simp [SchwartzMap.conjCLM_apply]
-  simp [hφ, Complex.re_eq_add_conj]
+  -- A real test function is fixed by the conjugation of Schwartz functions
+  -- (`SchwartzMap.conjCLM_postcompCLM_ofRealCLM`).
+  simp [Complex.re_eq_add_conj]
   ring
 
 variable [MeasurableSpace E] [BorelSpace E] [CompleteSpace F] [CompleteSpace G]
@@ -145,6 +171,24 @@ theorem conjPostcompCLM_toTemperedDistribution_eq_self_iff [FiniteDimensional �
   rw [conjPostcompCLM_toTemperedDistribution_eq,
     Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
   exact ⟨fun h ↦ (L.coeFn_compLp' f).symm.trans h, fun h ↦ (L.coeFn_compLp' f).trans h⟩
+
+/-- **A function with real values is a real distribution.** For a real inner product space `V` and
+`f ∈ Lᵖ(E; V)`, the tempered distribution of `f`, read with values in the complexification `V_ℂ`,
+is fixed by conjugation. -/
+@[simp]
+theorem conjPostcompCLM_toTemperedDistribution_compLpₗᵢ_complexificationOfRealₗᵢ {V : Type*}
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] {μ : Measure E}
+    [μ.HasTemperateGrowth] {p : ENNReal} [Fact (1 ≤ p)] (f : Lp V p μ) :
+    conjPostcompCLM (complexificationConj V)
+        ((complexificationOfRealₗᵢ V).compLpₗᵢ p μ f : 𝓢'(E, WithLp 2 (Complexification V))) =
+      ((complexificationOfRealₗᵢ V).compLpₗᵢ p μ f : 𝓢'(E, WithLp 2 (Complexification V))) := by
+  rw [conjPostcompCLM_toTemperedDistribution_eq]
+  congr 1
+  refine Lp.ext ?_
+  filter_upwards [(complexificationConj V).coeFn_compLp
+      ((complexificationOfRealₗᵢ V).compLpₗᵢ p μ f),
+    (complexificationOfRealₗᵢ V).coeFn_compLpₗᵢ f] with x h₁ h₂
+  rw [h₁, h₂, complexificationOfRealₗᵢ_apply, complexificationConj_toLp_ofReal]
 
 end NormedSpace
 

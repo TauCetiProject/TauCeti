@@ -18,7 +18,7 @@ import TauCeti.MeasureTheory.Measure.AddCircle
 
 For `0 < s < 1`, the Fourier-coefficient Sobolev space `H^s` of the circle `AddCircle T` has an
 equivalent description by differences instead of Fourier coefficients: an element `a` of
-`H⁰ = L²` lies in `H^s` exactly when its **Gagliardo–Slobodeckij energy**
+`H⁰` lies in `H^s` exactly when its **Gagliardo–Slobodeckij energy**
 
 `∫ ‖τ_h a - a‖² / ‖h‖ ^ (1 + 2 s) dh`
 
@@ -30,7 +30,15 @@ squared `H⁰` norm plus a constant times the energy
 (`TauCeti.CircleSobolev.exists_norm_sq_le_slobodeckijEnergy`). So the squared `H⁰` norm plus the
 energy is equivalent to the squared `H^s` norm; the energy alone vanishes on constants.
 
-By Parseval's identity, the energy is `∑ₙ K(n) ‖aₙ‖²`, with the multiplier
+These statements are about families of coefficients in a complex normed space `E`: `H^s` consists of
+the families `(aₙ)` with `∑ₙ (1 + |n|) ^ (2 s) ‖aₙ‖² < ∞`, and `H⁰` of the square-summable ones. For
+`E = ℂ`, `H⁰` is identified with `L²` of the circle by the Fourier series
+(`TauCeti.CircleSobolev.toLpₗᵢ`). In general the square-summable families are not the Fourier
+coefficients of the `L²` functions with values in `E`. The statements on functions below are for
+`E = ℂ`.
+
+The rotation `τ_h` multiplies the coefficient `aₙ` by `e^{2πinh/T}`, so the energy is
+`∑ₙ K(n) ‖aₙ‖²`, with the multiplier
 `K(n) = ∫ |e^{2πinh/T} - 1|² / ‖h‖ ^ (1 + 2 s) dh`. This multiplier vanishes at `n = 0` and is
 comparable to `|n| ^ (2 s)` otherwise. The lower bound comes from the interval of `h` on which
 `|e^{2πinh/T} - 1| ≥ 1`. The upper bound uses `|e^{iθ} - 1| ≤ min |θ| 2`, splitting the integral
@@ -57,11 +65,12 @@ those at which `H^s` consists of continuous functions.
   at most the squared `H⁰` norm plus a constant times the energy.
 * `TauCeti.CircleSobolev.exists_inclusion_eq_iff_slobodeckijEnergy_ne_top`: for `0 < s < 1`, an
   element of `H⁰` lies in `H^s` exactly when its energy is finite.
-* `TauCeti.CircleSobolev.slobodeckijEnergy_eq_lintegral_lintegral`: the energy is the double
-  integral `∫∫ ‖g y - g x‖² / ‖y - x‖ ^ (1 + 2 s) dy dx` of any measurable representative `g`.
+* `TauCeti.CircleSobolev.slobodeckijEnergy_eq_lintegral_lintegral`: for `E = ℂ`, the energy is the
+  double integral `∫∫ ‖g y - g x‖² / ‖y - x‖ ^ (1 + 2 s) dy dx` of any measurable representative
+  `g`, where `dy` is Lebesgue measure and `dx` is the Haar probability measure.
 * `TauCeti.CircleSobolev.exists_toLpₗᵢ_inclusion_eq_comp_of_lipschitzWith`: for `0 < s < 1` and
-  `f` Lipschitz, `f ∘ u` lies in `H^s` for every `u ∈ H^s`, with energy at most `K²` times that
-  of `u`.
+  `f : ℂ → ℂ` `K`-Lipschitz, `f ∘ u` lies in `H^s` for every `u ∈ H^s`, with energy at most `K²`
+  times that of `u`.
 
 ## References
 
@@ -125,8 +134,9 @@ private theorem measurable_kernel_integrand (s : ℝ) (n : ℤ) :
   ((((AddCircle.fourier n).continuous.sub continuous_const).norm.pow 2).measurable.div
     (continuous_norm.measurable.pow_const _)).ennreal_ofReal
 
-/-- By Parseval's identity, the energy is the sum of the squared coefficient norms weighted by the
-multiplier. -/
+/-- The energy is the sum of the squared coefficient norms weighted by the multiplier: the squared
+`H⁰` norm is the sum of the squared coefficient norms, and `rotate h` multiplies the `n`-th
+coefficient by `e_n(h)`. -/
 private theorem slobodeckijEnergy_eq_tsum (s : ℝ) (a : CircleSobolev 0 E) :
     slobodeckijEnergy T s a = ∑' n, ENNReal.ofReal (‖a.coeff n‖ ^ 2) * kernel T s n := by
   have hpt (h : AddCircle T) : ENNReal.ofReal (‖rotate h a - a‖ ^ 2 / ‖h‖ ^ (1 + 2 * s)) =
@@ -379,8 +389,9 @@ theorem exists_slobodeckijEnergy_le (hs0 : 0 < s) (hs1 : s < 1) :
   gcongr
   exact kernel_le T hs0 hs1 n
 
-/-- **The Gagliardo–Slobodeckij characterization of `H^s`.** For `0 < s < 1`, an element of
-`H⁰ = L²` lies in `H^s` exactly when its energy of order `s` is finite. -/
+/-- **The Gagliardo–Slobodeckij characterization of `H^s`.** For `0 < s < 1`, an element of `H⁰`, a
+square-summable family of coefficients in `E`, lies in `H^s` exactly when its energy of order `s`
+is finite. For `E = ℂ`, `H⁰` is `L²` of the circle (`TauCeti.CircleSobolev.toLpₗᵢ`). -/
 theorem exists_inclusion_eq_iff_slobodeckijEnergy_ne_top (hs0 : 0 < s) (hs1 : s < 1)
     (a : CircleSobolev 0 E) :
     (∃ b : CircleSobolev s E, inclusion hs0.le b = a) ↔ slobodeckijEnergy T s a ≠ ∞ := by
@@ -402,8 +413,9 @@ theorem exists_inclusion_eq_iff_slobodeckijEnergy_ne_top (hs0 : 0 < s) (hs1 : s 
 
 /-! ### The energy as a double integral -/
 
-/-- The squared `H⁰` distance between `a` and its rotation by `h` is the integral of
-`‖g (x + h) - g x‖²`, for any representative `g` of the `L²` function of `a`. -/
+/-- For scalar coefficients, the squared `H⁰` distance between `a` and its rotation by `h` is the
+integral of `‖g (x + h) - g x‖²` for the Haar probability measure, for any representative `g` of the
+`L²` function of `a`. -/
 theorem enorm_rotate_sub_sq {a : CircleSobolev 0 ℂ} {g : AddCircle T → ℂ}
     (hg : toLpₗᵢ T a =ᵐ[haarAddCircle] g) (h : AddCircle T) :
     ‖rotate h a - a‖ₑ ^ 2 = ∫⁻ x, ‖g (x + h) - g x‖ₑ ^ 2 ∂haarAddCircle := by
@@ -418,9 +430,10 @@ theorem enorm_rotate_sub_sq {a : CircleSobolev 0 ℂ} {g : AddCircle T → ℂ}
   rw [← (toLpₗᵢ T).eNorm_map, Lp.eNorm_def, eLpNorm_congr_ae hae,
     eLpNorm_two_sq_eq_lintegral ((Lp.aestronglyMeasurable _).congr hae)]
 
-/-- The energy of order `s` of `a ∈ H⁰` is the double integral
+/-- For scalar coefficients, the energy of order `s` of `a ∈ H⁰` is the double integral
 `∫∫ ‖g y - g x‖² / ‖y - x‖ ^ (1 + 2 s) dy dx`, for any measurable representative `g` of the `L²`
-function of `a`. -/
+function of `a`. Here `dy` is Lebesgue measure, of total mass `T`, and `dx` is the Haar probability
+measure. -/
 theorem slobodeckijEnergy_eq_lintegral_lintegral {a : CircleSobolev 0 ℂ}
     {g : AddCircle T → ℂ} (hgm : Measurable g) (hg : toLpₗᵢ T a =ᵐ[haarAddCircle] g) (s : ℝ) :
     slobodeckijEnergy T s a = ∫⁻ x, ∫⁻ y, ‖g y - g x‖ₑ ^ 2 *

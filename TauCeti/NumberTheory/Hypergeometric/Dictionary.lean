@@ -340,6 +340,16 @@ theorem toParameters_α : D.toParameters.α = primitiveClasses D.A := (rfl)
 @[simp]
 theorem toParameters_β : D.toParameters.β = primitiveClasses D.B := (rfl)
 
+/-- The class `0` occurs in `α` as often as the index `1` occurs in `A`. -/
+theorem count_zero_toParameters_α [DecidableEq (AddCircle (1 : ℚ))] :
+    D.toParameters.α.count 0 = D.multOneA := by
+  simp [count_primitiveClasses]
+
+/-- The class `0` occurs in `β` as often as the index `1` occurs in `B`. -/
+theorem count_zero_toParameters_β [DecidableEq (AddCircle (1 : ℚ))] :
+    D.toParameters.β.count 0 = D.multOneB := by
+  simp [count_primitiveClasses]
+
 @[simp]
 theorem degree_toParameters : D.toParameters.degree = D.degree := by
   rw [← Parameters.card_α, toParameters_α, card_primitiveClasses, sum_map_totient_A]

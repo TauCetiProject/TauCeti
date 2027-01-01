@@ -57,6 +57,8 @@ odd.
 * `TauCeti.hasSum_ofReal_residueMajorantSummand`, `TauCeti.ofReal_residueMajorant`: the split
   along the residue classes modulo `m`.
 * `TauCeti.ofReal_residueMajorant_one`: the case `m = 1`.
+* `TauCeti.norm_nahmSummand_le_residueMajorantSummand`: a bound for the terms with nonnegative
+  exponent, uniform on a half-plane.
 * `TauCeti.norm_analyticNahmSum_le_residueMajorant_one`: the bound for the Nahm sum on horizontal
   lines.
 * `TauCeti.norm_analyticNahmSum_le_mul_residueMajorant`,
@@ -286,6 +288,23 @@ private theorem norm_analyticNahmSum_le_of_le_norm_qPochhammer (D : NahmDatum �
   exact Finset.prod_le_prod₀ (fun i _ ↦ mul_nonneg
     (qPochhammer_nonneg hx₁ (Real.exp_pos _).le hx₁ _) hc.le)
     fun i _ ↦ (mul_comm _ _).trans_le (h (n i))
+
+/-- **A bound high in the upper half-plane.** If the quadratic exponent is nonnegative at `n`, then
+the term of index `n` of the Nahm sum is bounded, on the whole half-plane `t ≤ 2π Im τ`, by the term
+of the residue majorant for `m = 1` at `t`. -/
+theorem norm_nahmSummand_le_residueMajorantSummand (D : NahmDatum ℝ ι) {n : ι → ℕ}
+    (hn : 0 ≤ quadraticExponent D.A D.B D.C fun i ↦ (n i : ℝ)) {t : ℝ} (ht : 0 < t) {τ : ℂ}
+    (hτ : t ≤ 2 * π * τ.im) : ‖nahmSummand D n τ‖ ≤ residueMajorantSummand D 1 n t := by
+  have hq : ‖cexp (2 * π * I * τ)‖ ≤ Real.exp (-t) := by
+    rw [Complex.norm_exp, Real.exp_le_exp]
+    simpa using hτ
+  have hρ : Real.exp (-t) ≤ 1 := Real.exp_le_one_iff.2 (neg_nonpos.2 ht.le)
+  rw [norm_nahmSummand, residueMajorantSummand_def]
+  simp only [Nat.cast_one, one_pow, one_mul, Nat.div_one]
+  exact div_le_div₀ (Real.exp_pos _).le (by gcongr)
+    (Finset.prod_pos fun i _ ↦ qPochhammer_exp_neg_pos ht _)
+    (Finset.prod_le_prod₀ (fun i _ ↦ (qPochhammer_exp_neg_pos ht _).le) fun i _ ↦
+      qPochhammer_le_norm_of_norm_le hq hρ hq hρ (n i))
 
 /-- **The Nahm sum on a horizontal line** is bounded by its value on the imaginary axis, which is
 the residue majorant for `m = 1`: `‖f(x + i y)‖ ≤ f(i y)`. -/

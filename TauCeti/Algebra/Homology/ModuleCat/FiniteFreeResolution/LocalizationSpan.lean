@@ -114,13 +114,9 @@ private lemma finite_homology_mappingCone_of_quasiIso {R : Type u} [CommRing R]
   have hex (i : ℤ) (hi : n - 1 < i) : (mappingCone χ).ExactAt i := by
     rw [exactAt_iff_isZero_homology]
     exact ((exactAt_iff_isZero_homology _ _).1 (hφ i (by lia))).of_iso (eH i)
-  have hZ := (TauCeti.Huber.IsPseudoCoherentOver.ker_d (mappingCone χ) (max bP bL) (n - 1)
+  have := TauCeti.Huber.IsPseudoCoherentOver.finite_homology (mappingCone χ) (max bP bL) (n - 1)
     (fun i _ ↦ have := (hterm i).1; have := (hterm i).2;
-      TauCeti.Huber.IsPseudoCoherentOver.of_projective) hex (n - 1) le_rfl).finite
-  have : Module.Finite R ((mappingCone χ).homology (n - 1)) :=
-    Module.Finite.of_surjective _
-      ((mappingCone χ).moduleCatKerHomologyClass_surjective (n := n - 1) (m := n - 1 + 1)
-        (by simp))
+      TauCeti.Huber.IsPseudoCoherentOver.of_projective) hex
   exact Module.Finite.equiv (eH (n - 1)).toLinearEquiv
 
 /-- Let `φ : P ⟶ M` be a map from a bounded above complex of finitely generated projective

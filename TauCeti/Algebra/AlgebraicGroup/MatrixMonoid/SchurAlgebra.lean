@@ -78,6 +78,10 @@ theorem basis_repr_apply (f : SchurAlgebra R ι d)
 
 instance : Module.Free R (SchurAlgebra R ι d) := Module.Free.of_basis (basis R ι d)
 
+instance : Module.Finite R (SchurAlgebra R ι d) :=
+  letI := monomialIndexFintype ι d
+  .of_basis (basis R ι d)
+
 /-- The rank of the Schur algebra equals the number of degree-`d` matrix monomials. -/
 @[simp]
 theorem finrank [StrongRankCondition R] :

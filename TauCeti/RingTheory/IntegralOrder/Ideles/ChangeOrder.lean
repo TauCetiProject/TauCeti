@@ -71,11 +71,10 @@ theorem eventually_baseChange_eq (hΛ : IsOrder F Λ) (hΓ : IsOrder F Γ) :
       Λ.baseChange (v.adicCompletionIntegers F) = Γ.baseChange (v.adicCompletionIntegers F) := by
   have hΛ' := isOrder_iff_isFullLattice.1 hΛ
   have hΓ' := isOrder_iff_isFullLattice.1 hΓ
-  filter_upwards [eventually_baseChange_le hΛ'.fg hΓ'.span_eq_top,
-    eventually_baseChange_le hΓ'.fg hΛ'.span_eq_top] with v h₁ h₂
+  filter_upwards [eventually_baseChange_eq_of_isFullLattice (K := F) Λ.toSubmodule Γ.toSubmodule]
+    with v hv
   refine Subalgebra.toSubmodule_injective ?_
-  rw [Subalgebra.toSubmodule_baseChange, Subalgebra.toSubmodule_baseChange]
-  exact h₁.antisymm h₂
+  rwa [Subalgebra.toSubmodule_baseChange, Subalgebra.toSubmodule_baseChange]
 
 omit [Algebra F B] [IsScalarTower A F B] in
 variable (F Λ) in

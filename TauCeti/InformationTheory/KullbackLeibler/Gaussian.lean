@@ -15,7 +15,9 @@ import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
+import TauCeti.InformationTheory.KullbackLeibler.InfinitePi
 import TauCeti.InformationTheory.KullbackLeibler.Pi
+import TauCeti.InformationTheory.KullbackLeibler.Variational
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -56,13 +58,19 @@ has positive definite covariance, the divergence is infinite in positive dimensi
 nondegenerate law charges no point, while the point mass is carried by one.
 
 The Gaussian sequence laws `⊗ⱼ N(θⱼ, ε²)` and `⊗ⱼ N(θ'ⱼ, ε²)` with `ε ≠ 0` and `θ - θ'`
-finitely supported have the same factors off the support, so their divergence is the finite sum
-of the coordinate divergences over the support (`TauCeti.klDiv_infinitePi`).
+finitely supported have the same factors off the support, so their divergence, the sum of the
+coordinate divergences (`TauCeti.klDiv_infinitePi`), is a finite sum over the support.
 
 ## Main statements
 
 * `Real.klDiv_gaussianReal_gaussianReal`: the relative entropy between real Gaussian laws.
 * `Real.klDiv_gaussianReal`: its case of a common variance.
+* `MeasureTheory.Integrable.ofReal_mul_integral_sub_le_klDiv_gaussianReal`: a lower bound for the
+  relative entropy of a probability measure with a first moment with respect to `N(a, v)`, linear in
+  its mean.
+* `Real.iInf_max_klDiv_gaussianReal`: for `v ≠ 0`, the infimum over probability measures `ξ` of the
+  larger of the relative entropies of `ξ` with respect to `N(a, v)` and `N(b, v)` is
+  `(a - b) ^ 2 / (8 v)`.
 * `TauCeti.klDiv_multivariateGaussian_smul_one`: the relative entropy between isotropic Gaussian
   laws on Euclidean space.
 * `TauCeti.klDiv_multivariateGaussian`: its case of a common variance.
@@ -167,6 +175,56 @@ theorem _root_.Real.klDiv_gaussianReal (a b : ℝ) {v : ℝ≥0} (hv : v ≠ 0) 
     klDiv (gaussianReal a v) (gaussianReal b v) = ENNReal.ofReal ((a - b) ^ 2 / (2 * v)) := by
   have hvR : (v : ℝ) ≠ 0 := by exact_mod_cast hv
   simpa [hvR] using Real.klDiv_gaussianReal_gaussianReal a b hv hv
+
+/-- **A lower bound for the relative entropy with respect to a Gaussian law.** Let `ξ` be a
+probability measure on `ℝ` with a first moment. For every slope `c`, the relative entropy of `ξ`
+with respect to `N(a, v)` is at least `c * ∫ x ∂ξ - (a * c + v * c ^ 2 / 2)`. This is the
+Donsker–Varadhan bound for the function `x ↦ c * x`, whose log-Laplace transform under `N(a, v)` is
+`a * c + v * c ^ 2 / 2`. -/
+theorem _root_.MeasureTheory.Integrable.ofReal_mul_integral_sub_le_klDiv_gaussianReal
+    {ξ : Measure ℝ} [IsProbabilityMeasure ξ] (hξ : Integrable id ξ) (a : ℝ) (v : ℝ≥0) (c : ℝ) :
+    ENNReal.ofReal (c * ∫ x, x ∂ξ - (a * c + v * c ^ 2 / 2)) ≤ klDiv ξ (gaussianReal a v) := by
+  have hmgf := congrFun (mgf_id_gaussianReal (μ := a) (v := v)) c
+  simp only [mgf, id_eq] at hmgf
+  have hle := ofReal_integral_sub_log_integral_exp_le_klDiv (hξ.const_mul c)
+    (integrable_exp_mul_gaussianReal (μ := a) (v := v) c)
+  simp only [id_eq] at hle
+  rwa [hmgf, log_exp, integral_const_mul] at hle
+
+/-- **Gaussian laws.** For a variance `v ≠ 0`, the infimum of
+`max (klDiv ξ N(a, v)) (klDiv ξ N(b, v))` over probability measures `ξ` is `(a - b) ^ 2 / (8 v)`.
+By `Real.klDiv_gaussianReal`, the midpoint `N((a + b) / 2, v)` has this value. -/
+theorem _root_.Real.iInf_max_klDiv_gaussianReal (a b : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
+    ⨅ (ξ : Measure ℝ) (_ : IsProbabilityMeasure ξ),
+        max (klDiv ξ (gaussianReal a v)) (klDiv ξ (gaussianReal b v)) =
+      ENNReal.ofReal ((a - b) ^ 2 / (8 * v)) := by
+  refine le_antisymm (iInf₂_le_of_le (gaussianReal ((a + b) / 2) v) inferInstance ?_)
+    (le_iInf₂ fun ξ _ ↦ ?_)
+  · rw [Real.klDiv_gaussianReal _ _ hv, Real.klDiv_gaussianReal _ _ hv]
+    refine max_le ?_ ?_ <;> refine (congrArg ENNReal.ofReal ?_).le <;> field_simp <;> ring
+  by_cases htop : max (klDiv ξ (gaussianReal a v)) (klDiv ξ (gaussianReal b v)) = ∞
+  · exact htop ▸ le_top
+  have ha : klDiv ξ (gaussianReal a v) ≠ ∞ := ne_top_of_le_ne_top htop (le_max_left _ _)
+  have hb : klDiv ξ (gaussianReal b v) ≠ ∞ := ne_top_of_le_ne_top htop (le_max_right _ _)
+  -- A finite relative entropy with respect to a Gaussian law gives a finite first moment.
+  have hexp : Integrable (fun x : ℝ ↦ rexp |x|) (gaussianReal a v) := by
+    simpa using integrable_exp_mul_abs (X := id) (t := 1)
+      (integrable_exp_mul_gaussianReal 1) (integrable_exp_mul_gaussianReal (-1))
+  have hξ : Integrable id ξ := (integrable_norm_iff (by fun_prop)).1
+    (integrable_of_integrable_exp_of_klDiv_ne_top (ae_of_all _ fun x ↦ abs_nonneg x) hexp ha)
+  rw [ENNReal.ofReal_le_iff_le_toReal htop, ENNReal.toReal_max ha hb]
+  -- Average the two lower bounds, for the slopes `c` and `-c`.
+  set c : ℝ := (b - a) / (2 * v)
+  have h₁ := (ENNReal.ofReal_le_iff_le_toReal ha).1
+    (hξ.ofReal_mul_integral_sub_le_klDiv_gaussianReal a v c)
+  have h₂ := (ENNReal.ofReal_le_iff_le_toReal hb).1
+    (hξ.ofReal_mul_integral_sub_le_klDiv_gaussianReal b v (-c))
+  have hc : (a - b) ^ 2 / (8 * v) = ((b - a) * c - v * c ^ 2) / 2 := by
+    simp only [c]
+    field_simp
+    ring
+  linarith [le_max_left (klDiv ξ (gaussianReal a v)).toReal (klDiv ξ (gaussianReal b v)).toReal,
+    le_max_right (klDiv ξ (gaussianReal a v)).toReal (klDiv ξ (gaussianReal b v)).toReal]
 
 /-- **Relative entropy between isotropic Gaussian laws.** On `EuclideanSpace ℝ ι`, for variances
 `u, v > 0`, `klDiv N(a, u • 1) N(b, v • 1)` is
@@ -322,12 +380,12 @@ theorem klDiv_infinitePi_gaussianReal_of_variance_ne_zero {ι : Type*} (θ θ' :
     klDiv (Measure.infinitePi fun j ↦ gaussianReal (θ j) v)
         (Measure.infinitePi fun j ↦ gaussianReal (θ' j) v) =
       ENNReal.ofReal ((∑ j ∈ hθ.toFinset, (θ j - θ' j) ^ 2) / (2 * v)) := by
-  rw [klDiv_infinitePi _ _ hθ.toFinset fun j hj ↦ ?_]
+  rw [klDiv_infinitePi, tsum_eq_sum (s := hθ.toFinset) fun j hj ↦ ?_]
   · simp_rw [Real.klDiv_gaussianReal _ _ hv]
     rw [← ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity, Finset.sum_div]
   · simp only [Set.Finite.mem_toFinset, Function.mem_support, Pi.sub_apply, ne_eq,
       not_not, sub_eq_zero] at hj
-    rw [hj]
+    rw [hj, klDiv_self]
 
 /-- For `ε ≠ 0`, the relative entropy between two Gaussian sequence laws `⊗ⱼ N(θⱼ, ε²)` and
 `⊗ⱼ N(θ'ⱼ, ε²)` whose means differ in finitely many coordinates is

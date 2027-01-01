@@ -113,7 +113,7 @@ theorem hasDerivAt_nahmPotential_add_smul_single [DecidableEq ι] (hA : A.IsSymm
   simp only [nahmPotential_add_smul_single hA]
   convert ((((hasDerivAt_id' t).mul_const ((A *ᵥ s) i)).add
     (((hasDerivAt_pow 2 t).mul_const (A i i)).div_const 2)).add
-    (((hasDerivAt_dilogExpNeg ht).comp_const_add (s i) t).sub_const
+    (((hasDerivAt_dilogExpNeg ht.ne').comp_const_add (s i) t).sub_const
       (dilogExpNeg (s i)))).const_add (nahmPotential A s) using 1
   push_cast
   ring

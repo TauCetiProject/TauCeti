@@ -72,7 +72,7 @@ open CategoryTheory MonoidalCategory
 
 namespace TauCeti
 
-universe v u₁ u₂
+universe v u₁ u₂ u₃
 
 namespace DGFunctor
 
@@ -357,6 +357,75 @@ theorem dgApp_dgComp {F G H : DGFunctor R C D} {p q n : ℤ} (η : DGHom R p F G
 theorem dgApp_dgId (F : DGFunctor R C D) (X : C) :
     dgApp R 0 X (dgId R F) = dgId R (F.toEnrichedFunctor.obj X) :=
   congrFun (congrArg Subtype.val ((homComplexData R).dgId_toDGCategory F)) X
+
+/-- Assemble a linear family of natural components into a linear map to a functor Hom complex. -/
+noncomputable def dgHomOfComponents {F G : DGFunctor R C D} {n : ℤ}
+    {M : Type u₃} [AddCommMonoid M] [Module R M]
+    (component : ∀ X : C, M →ₗ[R] DGHom R n (F.toEnrichedFunctor.obj X)
+      (G.toEnrichedFunctor.obj X))
+    (naturality : ∀ m, IsNatural fun X ↦ component X m) :
+    M →ₗ[R] DGHom R n F G :=
+  (dgHomEquiv R F G n).symm.toLinearMap ∘ₗ
+    LinearMap.codRestrict (natTransSubmodule F G n) (LinearMap.pi component)
+      fun m ↦ mem_natTransSubmodule.2 (naturality m)
+
+/-- Evaluating an assembled morphism recovers its prescribed component. -/
+@[simp]
+theorem dgApp_dgHomOfComponents {F G : DGFunctor R C D} {n : ℤ}
+    {M : Type u₃} [AddCommMonoid M] [Module R M]
+    (component : ∀ X : C, M →ₗ[R] DGHom R n (F.toEnrichedFunctor.obj X)
+      (G.toEnrichedFunctor.obj X))
+    (naturality : ∀ m, IsNatural fun X ↦ component X m) (m : M) (X : C) :
+    dgApp R n X (dgHomOfComponents R component naturality m) = component X m :=
+  dgApp_dgHomEquiv_symm_apply R _ X
+
+section OfComponents
+
+variable {A : Type u₃} [DGCategory R A]
+  (obj : A → DGFunctor R C D)
+  (component : ∀ {X Y : A} (n : ℤ) (Z : C), DGHom R n X Y →ₗ[R]
+    DGHom R n ((obj X).toEnrichedFunctor.obj Z) ((obj Y).toEnrichedFunctor.obj Z))
+  (naturality : ∀ {X Y : A} (n : ℤ) (f : DGHom R n X Y),
+    IsNatural fun Z ↦ component n Z f)
+  (map_differential : ∀ {X Y : A} (n : ℤ) (f : DGHom R n X Y) (Z : C),
+    component (n + 1) Z (dgDifferential R n f) = dgDifferential R n (component n Z f))
+  (map_id : ∀ (X : A) (Z : C), component 0 Z (dgId R X) =
+    dgId R ((obj X).toEnrichedFunctor.obj Z))
+  (map_comp : ∀ {X Y T : A} {p q n : ℤ} (f : DGHom R p X Y) (g : DGHom R q Y T)
+    (h : p + q = n) (Z : C), component n Z (dgComp R f g h) =
+      dgComp R (component p Z f) (component q Z g) h)
+
+-- The object projection reduces in the dependent formula for an evaluated map.
+/-- A DG functor into DG functors can be constructed from natural linear components whose
+differential, identity and composition laws hold pointwise. -/
+@[expose]
+noncomputable def ofDGMapComponents :
+    EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ) A (DGFunctor R C D) :=
+  EnrichedFunctor.ofDGMap obj (fun n ↦ dgHomOfComponents R (component n) (naturality n))
+    (fun n f ↦ dgHom_ext R fun Z ↦ by
+      simpa only [dgApp_dgDifferential, dgApp_dgHomOfComponents] using map_differential n f Z)
+    (fun X ↦ dgHom_ext R fun Z ↦ by
+      simpa only [dgApp_dgId, dgApp_dgHomOfComponents] using map_id X Z)
+    (fun f g h ↦ dgHom_ext R fun Z ↦ by
+      simpa only [dgApp_dgComp, dgApp_dgHomOfComponents] using map_comp f g h Z)
+
+/-- The object map of a DG functor assembled componentwise is the prescribed object map. -/
+@[simp]
+theorem ofDGMapComponents_obj (X : A) :
+    (ofDGMapComponents R obj component naturality map_differential map_id map_comp).obj X =
+      obj X :=
+  (rfl)
+
+/-- The homogeneous map of a DG functor assembled componentwise is the assembled morphism. -/
+@[simp]
+theorem dgMap_ofDGMapComponents {X Y : A} (n : ℤ) (f : DGHom R n X Y) :
+    (ofDGMapComponents R obj component naturality map_differential map_id map_comp).dgMap n f =
+      dgHomOfComponents R (component n) (naturality n) f := by
+  unfold ofDGMapComponents
+  generalize_proofs
+  rw [EnrichedFunctor.dgMap_ofDGMap] <;> assumption
+
+end OfComponents
 
 /-! ### Closed degree-zero morphisms
 

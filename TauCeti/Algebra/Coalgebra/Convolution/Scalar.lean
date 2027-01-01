@@ -95,6 +95,18 @@ theorem tensorCounitLeft_apply (f : WithConv (N →ₗ[R] C)) :
   ext m n
   simp [tensorCounitLeft, Algebra.smul_def]
 
+theorem _root_.Units.mulTensorUnits_one_right (u : (WithConv (M →ₗ[R] C))ˣ) :
+    u.mulTensorUnits (1 : (WithConv (N →ₗ[R] C))ˣ) =
+      Units.map (tensorCounitRight R C M N : _ →* _) u := by
+  apply Units.ext
+  simp
+
+theorem _root_.Units.mulTensorUnits_one_left (u : (WithConv (N →ₗ[R] C))ˣ) :
+    Units.mulTensorUnits (1 : (WithConv (M →ₗ[R] C))ˣ) u =
+      Units.map (tensorCounitLeft R C M N : _ →* _) u := by
+  apply Units.ext
+  simp
+
 end WithConv
 
 namespace TauCeti

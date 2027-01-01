@@ -39,7 +39,7 @@ example {S : Subring ℂ_[p]} (hS : IsRingOfIntegralElements S) :
 example {S : Subring ℂ_[p]} (hS : IsRingOfIntegralElements S) (ϖ : S)
     (hϖ : IsPseudoUniformizer (ϖ : ℂ_[p])) (hdvd : ϖ ^ p ∣ (p : S)) :
     Function.Bijective (TauCeti.frobeniusModPow p hdvd) :=
-  hS.bijective_frobeniusModPow hϖ hdvd
+  hS.bijective_frobeniusModPow hϖ.isUnit hdvd
 
 -- Roots modulo `ϖ p` have their error quotient in the actual plus ring.
 example {S : Subring ℂ_[p]} (hS : IsRingOfIntegralElements S) (ϖ : S)

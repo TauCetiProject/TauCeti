@@ -25,7 +25,8 @@ of every reduced word.
 
 The two sides of a braid move are themselves reduced words
 (`CoxeterSystem.isReduced_braidWord`); more generally an alternating word is reduced as long as
-its length is at most the Coxeter-matrix entry (`CoxeterSystem.isReduced_alternatingWord`).
+its length is at most the Coxeter-matrix entry (`CoxeterSystem.isReduced_alternatingWord`). In
+particular a word of two distinct letters is reduced (`CoxeterSystem.isReduced_pair_iff`).
 
 ## Implementation notes
 
@@ -201,6 +202,16 @@ words. -/
 theorem _root_.CoxeterSystem.isReduced_braidWord (i i' : B) :
     cs.IsReduced (braidWord M i i') :=
   cs.isReduced_alternatingWord (.inl le_rfl)
+
+/-- A word of two letters is reduced exactly when its letters are distinct. -/
+@[simp]
+theorem _root_.CoxeterSystem.isReduced_pair_iff {i i' : B} : cs.IsReduced [i, i'] ↔ i ≠ i' := by
+  refine ⟨fun h hii' => ?_, fun hii' => ?_⟩
+  · subst hii'
+    simp [CoxeterSystem.IsReduced, cs.wordProd_cons] at h
+  · simpa [alternatingWord] using
+      cs.isReduced_alternatingWord (i := i) (i' := i') (m := 2)
+        (by have := M.off_diagonal i i' hii'; omega)
 
 /-- Generators satisfying the braid relations extend uniquely to a function on the Coxeter
 group whose value on every reduced expression is the product of those generators. -/

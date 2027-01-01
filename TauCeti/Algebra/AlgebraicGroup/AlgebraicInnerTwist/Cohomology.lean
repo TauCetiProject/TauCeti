@@ -186,28 +186,28 @@ variable (S H) in
 noncomputable def ofPureFunctor : PureInnerTwist H L ⥤ AlgebraicInnerTwist S H where
   obj := ofPure S
   map a :=
-    { iso := PureInnerTwist.Hom.iso a
-      point := PureInnerTwist.Hom.point a
-      baseChangeMap_comp := PureInnerTwist.Hom.baseChangeMap_comp a
+    { iso := RigidInnerTwist.Hom.iso a
+      point := RigidInnerTwist.Hom.point a
+      baseChangeMap_comp := RigidInnerTwist.Hom.baseChangeMap_comp a
       smul_cocycle := by
         rw [ofPure_cocycle, ofPure_cocycle, ← AlgebraicCocycle.inflate_smul]
         congr 1
         ext1 σ
-        simpa using (PureInnerTwist.Hom.cocycle_eq a σ).symm }
-  map_id P := hom_ext (PureInnerTwist.id_point P)
-  map_comp a b := hom_ext (PureInnerTwist.comp_point a b)
+        simpa using (RigidInnerTwist.Hom.cocycle_eq a σ).symm }
+  map_id P := hom_ext (RigidInnerTwist.id_point P)
+  map_comp a b := hom_ext (RigidInnerTwist.comp_point a b)
 
 /-- The functor from pure inner twists does not change the point `g` of an isomorphism `(f, g)`. -/
 @[simp]
 theorem ofPureFunctor_map_point {P Q : PureInnerTwist H L} (a : P ⟶ Q) :
-    Hom.point ((ofPureFunctor S H).map a) = PureInnerTwist.Hom.point a :=
+    Hom.point ((ofPureFunctor S H).map a) = RigidInnerTwist.Hom.point a :=
   (rfl)
 
 /-- The functor from pure inner twists does not change the isomorphism `f` over `k` of an
 isomorphism `(f, g)`. -/
 @[simp]
 theorem ofPureFunctor_map_iso {P Q : PureInnerTwist H L} (a : P ⟶ Q) :
-    Hom.iso ((ofPureFunctor S H).map a) = PureInnerTwist.Hom.iso a :=
+    Hom.iso ((ofPureFunctor S H).map a) = RigidInnerTwist.Hom.iso a :=
   (rfl)
 
 variable (S H) in
@@ -235,7 +235,7 @@ theorem exists_ofPure_eq_iff [DiscreteTopology (L ≃ₐ[k] L)] :
     CrossedCocycle.nonabelianCocycleEquiv (fun _ _ ↦ by simp) c
   obtain ⟨form, iso, b, hb⟩ := P
   obtain rfl : AlgebraicCocycle.inflate S c = b := hc
-  refine ⟨⟨form, iso, z, fun σ ↦ ?_⟩, ?_⟩
+  refine ⟨.mk form iso z fun σ ↦ ?_, ?_⟩
   · obtain ⟨w, rfl⟩ := S.rightHom_surjective σ
     simpa [z] using hb w
   · have hz : z.toCrossedCocycle (fun _ _ ↦ by simp) = c := by ext1 σ; simp [z]

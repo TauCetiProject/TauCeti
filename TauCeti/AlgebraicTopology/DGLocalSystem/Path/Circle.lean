@@ -23,7 +23,7 @@ to a chain of paths whose boundary is the image of its attaching row. This file 
 chain for the circle.
 
 * The generator `e₁` of the `1`-cell goes to the `1`-chain `c_γ` of the initial segments of `γ`
-  (`TauCeti.loopCellPathChain`): minus the cone on the point chain `[γ]` along the contraction
+  (`TauCeti.loopCellPathChain`): the cone on the point chain `[γ]` along the contraction
   `TauCeti.MoorePathFrom.truncateHomotopy` of the based path space. Its boundary is `[γ] - [b]`
   (`TauCeti.cubicalChainModuleDifferential_loopCellPathChain`, from
   `TauCeti.cubicalChainModuleDifferential_cone_cubicalChainModulePoint`), and since loops act on
@@ -78,18 +78,18 @@ variable {B : Type*} [TopologicalSpace B] {b : B}
 
 variable (H : Type*) (R : Type*) [CommRing R]
 
-/-- The `1`-chain `c_γ` of the **initial segments of a Moore loop** `γ`, in `C_*(P_b B; R)`: minus
-the cone, along the contraction `TauCeti.MoorePathFrom.truncateHomotopy` of the based path space, on
+/-- The `1`-chain `c_γ` of the **initial segments of a Moore loop** `γ`, in `C_*(P_b B; R)`: the
+cone, along the contraction `TauCeti.MoorePathFrom.truncateHomotopy` of the based path space, on
 the point chain of `γ` read as a path from `b`. -/
 def loopCellPathChain (γ : MooreLoopSpace B b) : cubicalChainModule (MoorePathFrom B b) H R :=
-  -cubicalChainModuleCone R MoorePathFrom.truncateHomotopy
+  cubicalChainModuleCone R MoorePathFrom.truncateHomotopy
     (cubicalChainModulePoint _ H R (γ • MoorePathFrom.refl B b))
 
 variable {H R}
 
 /-- Unfold `TauCeti.loopCellPathChain`. -/
 theorem loopCellPathChain_def (γ : MooreLoopSpace B b) :
-    loopCellPathChain H R γ = -cubicalChainModuleCone R MoorePathFrom.truncateHomotopy
+    loopCellPathChain H R γ = cubicalChainModuleCone R MoorePathFrom.truncateHomotopy
       (cubicalChainModulePoint _ H R (γ • MoorePathFrom.refl B b)) :=
   (rfl)
 
@@ -97,14 +97,14 @@ theorem loopCellPathChain_def (γ : MooreLoopSpace B b) :
 theorem loopCellPathChain_mem (γ : MooreLoopSpace B b) :
     loopCellPathChain H R γ ∈ cubicalChainModuleGrading (MoorePathFrom B b) H R (-1) := by
   rw [loopCellPathChain_def, cubicalChainModulePoint_def, cubicalChainModuleCone_lof]
-  exact neg_mem (by simpa using cubicalChainModuleLof_mem (G := H) (n := 0 + 1) _)
+  simpa using cubicalChainModuleLof_mem (G := H) (n := 0 + 1) _
 
 /-- The augmentation of `c_γ` vanishes, since it is a `1`-chain. -/
 @[simp]
 theorem cubicalChainModuleAugmentation_loopCellPathChain (γ : MooreLoopSpace B b) :
     cubicalChainModuleAugmentation (MoorePathFrom B b) H R (loopCellPathChain H R γ) = 0 := by
-  rw [loopCellPathChain_def, cubicalChainModulePoint_def, cubicalChainModuleCone_lof, map_neg,
-    cubicalChainModuleAugmentation_lof_succ, neg_zero]
+  rw [loopCellPathChain_def, cubicalChainModulePoint_def, cubicalChainModuleCone_lof,
+    cubicalChainModuleAugmentation_lof_succ]
 
 /-- **The boundary of the initial segments of a loop**: `d c_γ = [γ] - [b]`, the difference of the
 point chains of `γ`, read as a path from `b`, and of the constant path. -/
@@ -113,8 +113,7 @@ theorem cubicalChainModuleDifferential_loopCellPathChain (γ : MooreLoopSpace B 
     cubicalChainModuleDifferential (MoorePathFrom B b) H R (loopCellPathChain H R γ) =
       cubicalChainModulePoint (MoorePathFrom B b) H R (γ • MoorePathFrom.refl B b) -
         cubicalChainModulePoint (MoorePathFrom B b) H R (MoorePathFrom.refl B b) := by
-  rw [loopCellPathChain_def, map_neg, cubicalChainModuleDifferential_cone_cubicalChainModulePoint,
-    neg_sub]
+  rw [loopCellPathChain_def, cubicalChainModuleDifferential_cone_cubicalChainModulePoint]
 
 /-- **The boundary of the initial segments of a loop is the image of the attaching row**:
 `d c_γ = ([γ] - [1]) · [b]`, since the point chain of a loop acts on `[b]` by concatenation in

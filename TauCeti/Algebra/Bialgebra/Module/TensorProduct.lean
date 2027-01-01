@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.TensorProduct.Module
 import TauCeti.Algebra.Group.Action.List
@@ -22,7 +23,10 @@ The original factor `R`-module structures are retained; `tensorEquiv` identifies
 with the native tensor action.
 
 `tensorEquiv` identifies the underlying `R`-module with the native tensor product; `tmul`
-constructs pure tensors. `tensorMap` tensors native `H`-linear intertwiners.
+constructs pure tensors. `tensorBasis` transports a pair of bases to a pure-tensor basis of the
+coproduct module, with coordinate formulas for pure tensors. `tensorMap` tensors native
+`H`-linear intertwiners. If these are the actions of `a` and `b` on the two factors, their tensor
+product is the action of `a ⊗ b` (`tensorEquiv_tensorMap_eq_tensorPairAction`).
 If `n` is in the `R`-span of a set `t`, then `m ⊗ n` is in the `H`-span of the tensors `m ⊗ n'` with
 `n' ∈ t` (`tmul_mem_span_image_left`), and likewise in the first factor
 (`tmul_mem_span_image_right`).
@@ -132,6 +136,28 @@ noncomputable def tmul (m : M) (n : N) : Tensor R H M N :=
 /-- The inverse underlying equivalence constructs pure tensors. -/
 @[simp] theorem tensorEquiv_symm_tmul (m : M) (n : N) :
     (tensorEquiv R H M N).symm (m ⊗ₜ[R] n) = tmul R H m n := by rfl
+
+/-- The pure-tensor basis of two modules, transported to the carrier with the coproduct action. -/
+noncomputable def tensorBasis {ι κ : Type*} (b : Module.Basis ι R M) (c : Module.Basis κ R N) :
+    Module.Basis (ι × κ) R (Tensor R H M N) :=
+  (b.tensorProduct c).map (tensorEquiv R H M N).symm
+
+/-- The coproduct tensor basis consists of pure tensors of the two original basis vectors. -/
+@[simp]
+theorem tensorBasis_apply {ι κ : Type*} (b : Module.Basis ι R M) (c : Module.Basis κ R N)
+    (p : ι × κ) :
+    tensorBasis R H b c p = tmul R H (b p.1) (c p.2) := by
+  rcases p with ⟨i, j⟩
+  simp [tensorBasis, Module.Basis.tensorProduct_apply]
+
+/-- The coordinates of a pure tensor are the products of its two factor coordinates. -/
+@[simp]
+theorem tensorBasis_repr_tmul {ι κ : Type*} (b : Module.Basis ι R M) (c : Module.Basis κ R N)
+    (x : M) (y : N) (p : ι × κ) :
+    (tensorBasis R H b c).repr (tmul R H x y) p = b.repr x p.1 * c.repr y p.2 := by
+  rw [tensorBasis, Module.Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm,
+    tensorEquiv_tmul, Module.Basis.tensorProduct_repr_tmul_apply]
+  simp only [smul_eq_mul, mul_comm]
 
 /-- Pure tensors are additive in the first factor. -/
 @[simp] theorem add_tmul (m m' : M) (n : N) :
@@ -326,6 +352,18 @@ noncomputable def tensorMap (f : M →ₗ[H] M') (g : N →ₗ[H] N') :
     tensorEquiv R H M' N' (tensorMap R H f g x) =
       TensorProduct.map (f.restrictScalars R) (g.restrictScalars R)
         (tensorEquiv R H M N x) := by rfl
+
+/-- If the `H`-linear endomorphisms `f` and `g` are the actions of elements `a` and `b` of `H` on
+modules `M` and `N`, then `f ⊗ g` is the action of `a ⊗ b` on `M ⊗ N`. -/
+theorem tensorEquiv_tensorMap_eq_tensorPairAction {a b : H} {f : M →ₗ[H] M} {g : N →ₗ[H] N}
+    (hf : ∀ m, f m = a • m) (hg : ∀ n, g n = b • n) (x : Tensor R H M N) :
+    tensorEquiv R H M N (tensorMap R H f g x) =
+      tensorPairAction R M N (a ⊗ₜ[R] b) (tensorEquiv R H M N x) := by
+  have hf' : f.restrictScalars R = Algebra.lsmul R R M a :=
+    LinearMap.ext fun m => by rw [LinearMap.restrictScalars_apply, hf, Algebra.lsmul_coe]
+  have hg' : g.restrictScalars R = Algebra.lsmul R R N b :=
+    LinearMap.ext fun n => by rw [LinearMap.restrictScalars_apply, hg, Algebra.lsmul_coe]
+  rw [tensorEquiv_tensorMap, hf', hg', tensorPairAction_tmul_eq_map]
 
 /-- A tensor intertwiner acts on pure tensors by its two component maps. -/
 @[simp] theorem tensorMap_tmul (f : M →ₗ[H] M') (g : N →ₗ[H] N') (m : M) (n : N) :

@@ -61,6 +61,8 @@ changed without any metrizability or countability assumption on the model fibre.
   countable measurable partition subordinate to atlas charts.
 * `TauCeti.aestronglyMeasurableSection_iUnion_iff`: measurability for a restriction to a countable
   union is tested on each set.
+* `TauCeti.aestronglyMeasurableSection_piecewise_iff`: a section glued from two sections along a
+  null-measurable set is measurable exactly when each of them is on its part.
 * `TauCeti.AEStronglyMeasurableSection.aestronglyMeasurable_norm`,
   `TauCeti.AEStronglyMeasurableSection.aestronglyMeasurable_inner`: fibre norms and fibre inner
   products of measurable sections are measurable.
@@ -126,6 +128,13 @@ theorem AEStronglyMeasurableSection.mono_measure (hs : AEStronglyMeasurableSecti
 theorem AEStronglyMeasurableSection.restrict (hs : AEStronglyMeasurableSection 𝕜 F μ s)
     (A : Set B) : AEStronglyMeasurableSection 𝕜 F (μ.restrict A) s :=
   hs.mono_measure Measure.restrict_le_self
+
+/-- A section that is a.e.-strongly measurable for two measures is so for their sum. -/
+theorem AEStronglyMeasurableSection.add_measure (hμ : AEStronglyMeasurableSection 𝕜 F μ s)
+    (hν : AEStronglyMeasurableSection 𝕜 F ν s) : AEStronglyMeasurableSection 𝕜 F (μ + ν) s :=
+  fun e _ ↦ by
+    rw [Measure.restrict_add]
+    exact (hμ e).add_measure (hν e)
 
 /-- A section almost everywhere equal to an a.e.-strongly measurable section is a.e.-strongly
 measurable. -/
@@ -371,6 +380,44 @@ theorem aestronglyMeasurableSection_iUnion_iff {ι : Type*} [Countable ι] {A : 
     fun h e _ ↦ ?_⟩
   rw [Measure.restrict_comm e.open_baseSet.measurableSet, aestronglyMeasurable_iUnion_iff]
   exact fun i ↦ by rw [← Measure.restrict_comm e.open_baseSet.measurableSet]; exact h i e
+
+omit [SecondCountableTopology B] in
+/-- The section equal to `s` on a null-measurable set `A` and to `t` off it is a.e.-strongly
+measurable exactly when `s` is so for `μ` restricted to `A` and `t` for `μ` restricted to `Aᶜ`. -/
+theorem aestronglyMeasurableSection_piecewise_iff {A : Set B} [DecidablePred (· ∈ A)]
+    (hA : NullMeasurableSet A μ) :
+    AEStronglyMeasurableSection 𝕜 F μ (A.piecewise s t) ↔
+      AEStronglyMeasurableSection 𝕜 F (μ.restrict A) s ∧
+        AEStronglyMeasurableSection 𝕜 F (μ.restrict Aᶜ) t := by
+  have h : AEStronglyMeasurableSection 𝕜 F μ (A.piecewise s t) ↔
+      ∀ b : Bool, AEStronglyMeasurableSection 𝕜 F (μ.restrict (cond b A Aᶜ))
+        (A.piecewise s t) := by
+    rw [← aestronglyMeasurableSection_iUnion_iff, ← union_eq_iUnion, union_compl_self,
+      Measure.restrict_univ]
+  have hs : ∀ᵐ x ∂μ.restrict A, A.piecewise s t x = s x :=
+    (ae_restrict_mem₀ hA).mono fun x hx ↦ piecewise_eq_of_mem A s t hx
+  have ht : ∀ᵐ x ∂μ.restrict Aᶜ, A.piecewise s t x = t x :=
+    (ae_restrict_mem₀ hA.compl).mono fun x hx ↦ piecewise_eq_of_notMem A s t hx
+  exact (h.trans (Bool.forall_bool.trans and_comm)).trans
+    (and_congr (aestronglyMeasurableSection_congr hs) (aestronglyMeasurableSection_congr ht))
+
+omit [SecondCountableTopology B] in
+/-- The section with constant coordinates `v` in a linear trivialization `e`, extended by zero off
+the base set of `e`, is a.e.-strongly measurable. The trivialization need not belong to the bundle
+atlas. -/
+theorem _root_.Bundle.Trivialization.aestronglyMeasurableSection_symmL
+    [SecondCountableTopologyEither B F] (e : Trivialization F (π F E)) [e.IsLinear 𝕜] (v : F) :
+    AEStronglyMeasurableSection 𝕜 F μ (fun x ↦ e.symmL 𝕜 x v) := by
+  classical
+  have h : (fun x ↦ e.symmL 𝕜 x v) =
+      e.baseSet.piecewise (fun x ↦ e.symm x v) (0 : ∀ x, E x) := by
+    funext x
+    by_cases hx : x ∈ e.baseSet
+    · rw [piecewise_eq_of_mem _ _ _ hx, e.symmL_apply hx]
+    · rw [piecewise_eq_of_notMem _ _ _ hx, e.symmL_apply_of_notMem hx, Pi.zero_apply]
+  rw [h, aestronglyMeasurableSection_piecewise_iff e.open_baseSet.measurableSet.nullMeasurableSet]
+  exact ⟨aestronglyMeasurableSection_restrict_symm e.open_baseSet.measurableSet e subset_rfl
+    aestronglyMeasurable_const, .zero 𝕜 F E _⟩
 
 end Normed
 

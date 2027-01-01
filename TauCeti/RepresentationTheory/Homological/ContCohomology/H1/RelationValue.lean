@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Action.ScalarAction
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Evaluation
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.JointEvaluation
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Module
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.CommutatorSpan
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.TieDefect
@@ -54,6 +54,9 @@ cocycle `z` vanishing at `γ`; every commutator `⁅g, γ⁆` acts trivially, an
 * `TauCeti.ContCohomology.H1.normalizedValue_apply`: `x_*(g) = (1 - ζ)⁻¹ • x(⁅g, γ⁆)`.
 * `TauCeti.ContCohomology.H1.normalizedValue_mk`: if `γ` acts by `ζ` with `ζ - 1` a unit, a
   cocycle vanishing at `γ` has the value `(1 - ζ)⁻¹ • x(⁅g, γ⁆)` at `g`.
+* `TauCeti.ContCohomology.H1.jointEval_eq_mk_zero_iff`: when `γ` acts by `ζ` with `ζ - 1` a
+  unit, the joint evaluation has a unique representative with first coordinate zero. Its
+  second coordinate is the normalised value at the second element.
 
 ## References
 
@@ -251,6 +254,16 @@ theorem H1.normalizedValue_mk (hζ : ∀ m : M, γ • m = ζ • m) (hu : IsUni
   have hu' : IsUnit (1 - ζ) := by simpa using hu.neg
   simp [H1.normalizedValue, (mem_Z1_iff.1 z.property).2.apply_commutatorElement_eq_smul hζ hz,
     smul_smul, Ring.inverse_mul_cancel _ hu']
+
+/-- If `γ` acts by the scalar `ζ` and `ζ - 1` is a unit, the representative of the joint value
+with first coordinate zero has second coordinate `H1.normalizedValue hζ g x`. -/
+theorem H1.jointEval_eq_mk_zero_iff (hζ : ∀ m : M, γ • m = ζ • m) (hu : IsUnit (ζ - 1))
+    (g : G) (x : H1 G M) (w : M) :
+    H1.jointEval γ g x = QuotientAddGroup.mk (0, w) ↔ w = H1.normalizedValue hζ g x := by
+  have hbij := bijective_smul_sub_of_smul_eq hζ hu
+  obtain ⟨z, ⟨hzClass, hzZero⟩, _⟩ := H1.existsUnique_apply_eq_zero hbij x
+  rw [← hzClass, H1.normalizedValue_mk hζ hu hzZero]
+  simpa only [hzZero] using H1.jointEval_mk_eq_mk_iff_of_injective hbij.injective g z w
 
 end NormalizedGroup
 

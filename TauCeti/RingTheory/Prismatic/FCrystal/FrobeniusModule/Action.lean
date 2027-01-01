@@ -32,7 +32,7 @@ public section
 
 open CategoryTheory
 open scoped ChangeOfRings
-open ModuleCat.ExtendScalars (coeffMap oneTmul smulLeft smulLeft_coeffMap smulLeft_oneTmul
+open ModuleCat.ExtendScalars (mapRingHom oneTmul smulLeft smulLeft_mapRingHom smulLeft_oneTmul
   span_range_oneTmul)
 
 universe u
@@ -68,9 +68,9 @@ theorem smulLeft_etaleModule_frobenius {B : Type u} [CommRing B] [MulSemiringAct
   have h : S.comp F = F.comp S :=
     LinearMap.ext_on_range (span_range_oneTmul (g.comp (algebraMap A L)) M.carrier) fun m ↦ by
       have hF : F (oneTmul (g.comp (algebraMap A L)) M.carrier m) =
-          coeffMap (algebraMap A L) g M.carrier (M.frobenius m) :=
+          mapRingHom (f := algebraMap A L) M.carrier g rfl (M.frobenius m) :=
         etaleModule_frobenius_oneTmul g hg M m
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, smulLeft_oneTmul, hF, smulLeft_coeffMap]
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, smulLeft_oneTmul, hF, smulLeft_mapRingHom]
   exact LinearMap.congr_fun h x
 
 end TauCeti.Prismatic.FCrystal.OverPrism

@@ -8,7 +8,9 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Cofree
 public import TauCeti.Algebra.HopfAlgebra.Integral
+import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
@@ -25,10 +27,16 @@ rational point `g ≠ 1` free: the differences `leftTranslationAlgEquiv g a - a`
 ideal (`TauCeti.HopfAlgebra.span_range_leftTranslationAlgEquiv_sub_eq_top`).
 
 A left invariant integral is invariant under these translations
-(`LinearMap.IsLeftInvariantIntegral.apply_leftTranslationAlgEquiv`). For a reduced group of finite
+(`LinearMap.IsLeftInvariantIntegral.apply_leftTranslationAlgEquiv`). More generally, its scalar
+extension is invariant under translation by a point with values in any commutative algebra
+(`LinearMap.IsLeftInvariantIntegral.baseChange_translatedAlgHom`,
+`LinearMap.IsLeftInvariantIntegral.baseChange_translate`). For a reduced group of finite
 type over a field, this compares the integrals of two functions when the translate of one of them
 differs from the other by a constant on geometric points
 (`LinearMap.IsLeftInvariantIntegral.apply_eq_add_of_forall_mul_apply_eq`).
+
+Left translations commute with right translations
+(`TauCeti.HopfAlgebra.leftTranslationAlgEquiv_rightTranslationAlgHom`).
 
 Right translation and conjugation by the same point are related by
 `(ρ_g f)(x (g y g⁻¹)) = f((x g) y)`
@@ -91,22 +99,73 @@ theorem lTensor_pointConjugationAlgHom_comul_rightTranslationAlgHom (g : WithCon
 
 end RightTranslation
 
+section BaseChange
+
+open scoped TensorProduct
+
+variable {R H S T : Type*} [CommSemiring R] [Semiring H] [_root_.Bialgebra R H]
+  [CommSemiring S] [Algebra R S] [CommSemiring T] [Algebra R T] {I : H →ₗ[R] R}
+
+/-- Integrating the function `x ↦ a(g x)` against a left invariant integral, for a point `g` with
+values in `S`, gives the integral of `a`. -/
+@[simp]
+theorem _root_.LinearMap.IsLeftInvariantIntegral.baseChange_translatedAlgHom
+    (hI : I.IsLeftInvariantIntegral) (g : H →ₐ[R] S) (a : H) :
+    Module.Dual.baseChange S I (g.translatedAlgHom a) = algebraMap R S (I a) := by
+  have h := LinearMap.tensorComponent_rTensor I g.toLinearMap (Coalgebra.comul a)
+  rw [(LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp hI).tensorComponent_comul,
+    LinearMap.tensorComponent_eq_restrictScalars_baseChange] at h
+  simpa [AlgHom.translatedAlgHom_apply, AlgHom.rTensor_toLinearMap_apply,
+    Algebra.algebraMap_eq_smul_one] using h
+
+/-- The scalar extension of a left invariant integral is invariant under translation by a point
+`g` with values in `T`, over a map `θ : S → T` of coefficient algebras. -/
+@[simp]
+theorem _root_.LinearMap.IsLeftInvariantIntegral.baseChange_translate
+    (hI : I.IsLeftInvariantIntegral) (θ : S →ₐ[R] T) (g : WithConv (H →ₐ[R] T)) (x : S ⊗[R] H) :
+    Module.Dual.baseChange T I (ComoduleAlgebra.translate θ g x) =
+      θ (Module.Dual.baseChange S I x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul s a =>
+    have h : θ s ⊗ₜ[R] (1 : H) = algebraMap T (T ⊗[R] H) (θ s) := by
+      simp [Algebra.TensorProduct.algebraMap_apply]
+    rw [ComoduleAlgebra.translate_tmul, h, ← Algebra.smul_def, map_smul,
+      hI.baseChange_translatedAlgHom]
+    simp [Algebra.smul_def, mul_comm]
+
+end BaseChange
+
 variable {R H : Type*} [CommSemiring R] [CommSemiring H] [_root_.HopfAlgebra R H]
 
 /-- Pullback by left translation by a base-valued point. -/
 noncomputable def leftTranslationAlgEquiv (g : WithConv (H →ₐ[R] R)) : H ≃ₐ[R] H :=
   (pointConjugationBialgEquiv g).toAlgEquiv.trans (rightTranslationAlgAut g)
 
+/-- Left translation is conjugation followed by right translation, on coordinate rings. -/
+theorem leftTranslationAlgEquiv_toAlgHom (g : WithConv (H →ₐ[R] R)) :
+    (leftTranslationAlgEquiv g).toAlgHom =
+      (rightTranslationAlgHom g).comp (pointConjugationAlgHom g) := by
+  rw [← pointConjugationBialgEquiv_toAlgHom, ← rightTranslationAlgAut_toAlgHom]
+  -- `leftTranslationAlgEquiv g` is by definition the `AlgEquiv.trans` of the two equivalences, and
+  -- the algebra map of a `trans` is the composite.
+  rfl
+
+/-- A homomorphism of affine groups commutes with left translation by a point and its image. -/
+theorem _root_.BialgHom.comp_leftTranslationAlgEquiv {K : Type*} [CommSemiring K]
+    [_root_.HopfAlgebra R K] (f : H →ₐc[R] K) (g : WithConv (K →ₐ[R] R)) :
+    f.toAlgHom.comp (leftTranslationAlgEquiv (BialgHom.mapDomain f g)).toAlgHom =
+      (leftTranslationAlgEquiv g).toAlgHom.comp f.toAlgHom := by
+  rw [leftTranslationAlgEquiv_toAlgHom, leftTranslationAlgEquiv_toAlgHom, ← AlgHom.comp_assoc,
+    f.comp_rightTranslationAlgHom, AlgHom.comp_assoc, f.comp_pointConjugationAlgHom_mapDomain,
+    AlgHom.comp_assoc]
+
 /-- The coordinate map of left translation is convolution of the constant translating
 point with the universal point. -/
 theorem toConv_leftTranslationAlgEquiv (g : WithConv (H →ₐ[R] R)) :
     toConv (leftTranslationAlgEquiv g).toAlgHom =
       AlgHom.mapValue (Algebra.ofId R H) g * toConv (AlgHom.id R H) := by
-  have hcomp : (leftTranslationAlgEquiv g).toAlgHom =
-      (rightTranslationAlgHom g).comp (pointConjugationAlgHom g) := by
-    rw [← pointConjugationBialgEquiv_toAlgHom, ← rightTranslationAlgAut_toAlgHom]
-    rfl
-  rw [hcomp, comp_pointConjugationAlgHom, toConv_rightTranslationAlgHom]
+  rw [leftTranslationAlgEquiv_toAlgHom, comp_pointConjugationAlgHom, toConv_rightTranslationAlgHom]
   simp [mul_assoc]
 
 /-- Left translation evaluates by applying the point to the first tensor factor of the
@@ -148,6 +207,21 @@ theorem toConv_comp_leftTranslationAlgEquiv {A : Type*} [CommSemiring A] [Algebr
   rw [map_mul, AlgHom.mapValue_mapValue_ofId] at h
   simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id] using h
 
+/-- **Left translation commutes with right translation.** The comultiplication of a left-translated
+function is the left translate, in the first variable, of its comultiplication:
+`(λ_g f)(x y) = f((g x) y)`. -/
+theorem map_leftTranslationAlgEquiv_id_comp_comulAlgHom (g : WithConv (H →ₐ[R] R)) :
+    (Algebra.TensorProduct.map (leftTranslationAlgEquiv g).toAlgHom (AlgHom.id R H)).comp
+        (_root_.Bialgebra.comulAlgHom R H) =
+      (_root_.Bialgebra.comulAlgHom R H).comp (leftTranslationAlgEquiv g).toAlgHom := by
+  apply toConv_injective
+  rw [_root_.AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.map_comp_includeLeft,
+    Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id,
+    toConv_comp_leftTranslationAlgEquiv g
+      (toConv (Algebra.TensorProduct.includeLeft : H →ₐ[R] TensorProduct R H H)),
+    toConv_comp_leftTranslationAlgEquiv g (toConv (_root_.Bialgebra.comulAlgHom R H)),
+    Bialgebra.comulPoint_eq_include_mul, mul_assoc]
+
 /-- Left translation by the identity point is the identity algebra automorphism. -/
 @[simp]
 theorem leftTranslationAlgEquiv_one :
@@ -177,6 +251,17 @@ theorem leftTranslationAlgEquiv_inv (g : WithConv (H →ₐ[R] R)) :
     leftTranslationAlgEquiv g⁻¹ = (leftTranslationAlgEquiv g)⁻¹ := by
   apply eq_inv_of_mul_eq_one_left
   rw [← leftTranslationAlgEquiv_mul, mul_inv_cancel, leftTranslationAlgEquiv_one]
+
+/-- Left translations commute with right translations. -/
+theorem leftTranslationAlgEquiv_rightTranslationAlgHom (g g' : WithConv (H →ₐ[R] R)) (h : H) :
+    leftTranslationAlgEquiv g (rightTranslationAlgHom g' h) =
+      rightTranslationAlgHom g' (leftTranslationAlgEquiv g h) := by
+  refine DFunLike.congr_fun (f := (leftTranslationAlgEquiv g).toAlgHom.comp
+    (rightTranslationAlgHom g')) (g := (rightTranslationAlgHom g').comp
+      (leftTranslationAlgEquiv g).toAlgHom) (toConv_injective ?_) h
+  rw [toConv_comp_leftTranslationAlgEquiv g (toConv (rightTranslationAlgHom g')),
+    comp_rightTranslationAlgHom (toConv (leftTranslationAlgEquiv g).toAlgHom),
+    toConv_leftTranslationAlgEquiv, toConv_rightTranslationAlgHom, mul_assoc]
 
 /-- Left translation by a base-valued point fixes a point valued in an algebra with injective
 structure map only when the translating point is the identity. Thus the left translation action

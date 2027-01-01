@@ -28,7 +28,7 @@ bound `4b`: `p_* = (μ_j⁰ υ₁ ^ n, z_*)` with `z_* = 7 (m / 2) + ⌊k / 2⌋
 * `AdmissibleData.mainExchangePair`, `AdmissibleData.signExchangePair`: the pairs `p_*`, `p_±`,
   with weights `negWeight_mainExchangePair`, `negWeight_signExchangePair`.
 
-## Attribution
+## References
 
 Adapts `New.Data.signPoint`, `New.Data.mainPairPoint` and `New.Data.exchangePair` in
 `grh/src/New/OneLift/ComparisonOperator/ThreeExchanges.lean` of
@@ -166,42 +166,41 @@ theorem hasWeightTamePart_zpow_mul_chiM_zpow (plus : Bool) (j : ℕ) :
       (W.υ.normOneRestriction ^ (-(D.signPoint plus : ℤ)) *
         D.chiM ^ (if plus then (j : ℤ) else -j)) := by
   have hυ := W.isSplitting.hasWeightTamePart_normOneRestriction (Q := D.auxiliaryPrimePlaces)
-  convert (hυ.zpow (-(D.signPoint plus : ℤ))).mul
-    (D.hasWeightTamePart_chiM.zpow (if plus then (j : ℤ) else -j)) using 1 <;>
-    funext w <;> cases plus <;> simp
+  simpa only [Pi.zero_apply, add_zero] using hυ.zpow_mul_of_weight_one
+    (D.hasWeightTamePart_chiM_zpow (if plus then (j : ℤ) else -j)) (-(D.signPoint plus : ℤ))
 
 /-- The pair `p_± = (υ₁ ^ (-z_±) χ_M ^ (±j), z_±)` of the first two exchanges, with `p₊` for
-`true` and `p₋` for `false`; see `hasWeightTamePart_zpow_mul_chiM_zpow`. -/
+`true` and `p₋` for `false`. -/
 def signExchangePair (plus : Bool) (j : ℕ) :
-    CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces (5 * 3 ^ D.e') (4 * D.b) where
-  character := W.υ.normOneRestriction ^ (-(D.signPoint plus : ℤ)) *
-    D.chiM ^ (if plus then (j : ℤ) else -j)
-  point := D.signPoint plus
-  apply_principal y hy := by
-    cases plus <;> simp [pow_apply, D.chiM_apply_eq_one hy,
-      W.υ.normOneRestriction_apply_of_mem_principalSubgroup y hy]
-  point_pos := (D.signPoint_mem_Icc plus).1
-  point_le := (D.signPoint_mem_Icc plus).2.trans
-    (D.chainLength_le_rank.trans (Nat.le_mul_of_pos_left _ (by decide)))
-  exists_presentation := ⟨fun _ ↦ D.signPoint plus,
-    fun w ↦ D.completedAuxiliaryResidueChar w ^ (if plus then (j : ℤ) else -j), fun _ ↦ by
-      have := (D.signPoint_mem_Icc plus).2
-      have := D.chainLength_le_cutoff.trans (by simpa using D.pow_x_le_b (n := 1) (by decide))
-      dsimp only; omega, by simpa using D.hasWeightTamePart_zpow_mul_chiM_zpow W plus j⟩
+    CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces (5 * 3 ^ D.e') (4 * D.b) :=
+  CriticalPair.ofWeightZero W.isSplitting.hasWeightTamePart_normOneRestriction
+    (D.hasWeightTamePart_chiM_zpow (if plus then (j : ℤ) else -j))
+    (fun y hy ↦ by
+      simp only [mul_apply, ContinuousMonoidHom.zpow_apply,
+        W.υ.normOneRestriction_apply_of_mem_principalSubgroup y hy, D.chiM_apply_eq_one hy,
+        one_zpow, mul_one])
+    (Nat.succ_le_iff.mp (D.signPoint_mem_Icc plus).1)
+    ((D.signPoint_mem_Icc plus).2.trans (D.chainLength_le_rank.trans (by omega)))
+    (by
+      have hb : x ≤ D.b := by simpa only [pow_one] using D.pow_x_le_b (n := 1) (by decide)
+      exact (D.signPoint_mem_Icc plus).2.trans
+        (D.chainLength_le_cutoff.trans (hb.trans (by omega))))
 
 /-- The point of `p_±` is `z_±`. -/
 @[simp] theorem signExchangePair_point (plus : Bool) (j : ℕ) :
-    (D.signExchangePair W plus j).point = D.signPoint plus := (rfl)
+    (D.signExchangePair W plus j).point = D.signPoint plus := by
+  rw [signExchangePair, CriticalPair.ofWeightZero_point]
 
 /-- The character of `p_±` is `υ₁ ^ (-z_±) χ_M ^ (±j)`. -/
 @[simp] theorem signExchangePair_character (plus : Bool) (j : ℕ) :
     (D.signExchangePair W plus j).character =
       W.υ.normOneRestriction ^ (-(D.signPoint plus : ℤ)) *
-        D.chiM ^ (if plus then (j : ℤ) else -j) := (rfl)
+        D.chiM ^ (if plus then (j : ℤ) else -j) := by
+  rw [signExchangePair, CriticalPair.ofWeightZero_character]
 
 /-- The pair `p_±` has weight `-z_±` at every place. -/
-theorem negWeight_signExchangePair (plus : Bool) (j : ℕ) :
-    (D.signExchangePair W plus j).negWeight = fun _ ↦ D.signPoint plus :=
-  CriticalPair.negWeight_eq_of_hasWeightTamePart _ (D.hasWeightTamePart_zpow_mul_chiM_zpow W plus j)
+@[simp] theorem negWeight_signExchangePair (plus : Bool) (j : ℕ) :
+    (D.signExchangePair W plus j).negWeight = fun _ ↦ D.signPoint plus := by
+  simp only [signExchangePair, CriticalPair.ofWeightZero_negWeight]
 
 end TauCeti.OneSidedBound.AdmissibleData

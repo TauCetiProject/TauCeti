@@ -26,7 +26,9 @@ Conversely, fibrewise maps `φ : R → P` and `ψ : R → Q` from a third bundle
 `r ↦ (φ r, ψ r)` into the fibre product, which is smooth exactly when `φ` and `ψ` are
 (`TauCeti.PrincipalBundle.FiberProd.contMDiff_fiberwiseMap_mk_iff`), and equivariant along
 `(ρ, χ) : K →* G × H` when `φ` is equivariant along `ρ` and `ψ` along `χ`
-(`TauCeti.PrincipalBundle.FiberProd.fiberwiseMap_mk_op_smul`).
+(`TauCeti.PrincipalBundle.FiberProd.fiberwiseMap_mk_op_smul`). In particular, fibre products of
+`C^n` equivalences of principal bundles are `C^n`
+(`TauCeti.PrincipalBundle.Equiv.contMDiff_fiberwiseMap_fiberProd`).
 -/
 
 public section
@@ -99,6 +101,39 @@ theorem contMDiff_fiberwiseMap_mk_iff :
   simp only [ManifoldTotalSpace.fiberwiseMap_eq]
   exact Bundle.Prod.contMDiff_iff (P := P) (Q := Q)
 
+/-- Pairing two total-space families over the same base, `x ↦ p x` in `P` and `x ↦ q x` in `Q`,
+each `C^n` at a point, is `C^n` there, as a family in the fibre product. This is
+`ContMDiffAt.totalSpaceMk_prodMk` for the fibrewise product. -/
+theorem _root_.ContMDiffAt.totalSpaceMk_fiberProdMk {M EM HM : Type*} [NormedAddCommGroup EM]
+    [NormedSpace 𝕜 EM] [TopologicalSpace HM] {IM : ModelWithCorners 𝕜 EM HM} [TopologicalSpace M]
+    [ChartedSpace HM M] {g : M → B} {p : ∀ x, P (g x)} {q : ∀ x, Q (g x)} {x₀ : M}
+    (hp : ContMDiffAt IM (IB.prod IG) n
+      (fun x ↦ ManifoldTotalSpace.homeomorph G P ⟨g x, p x⟩) x₀)
+    (hq : ContMDiffAt IM (IB.prod IH) n
+      (fun x ↦ ManifoldTotalSpace.homeomorph H Q ⟨g x, q x⟩) x₀) :
+    ContMDiffAt IM (IB.prod (IG.prod IH)) n
+      (fun x ↦ ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q) ⟨g x, mk (p x) (q x)⟩) x₀ :=
+  let : ∀ b, Zero (P b) := zeroFromOne (G := G)
+  let : ∀ b, Zero (Q b) := zeroFromOne (G := H)
+  hp.totalSpaceMk_prodMk (P := P) (Q := Q) hq
+
+/-- Pairing two total-space families over the same base, `x ↦ p x` in `P` and `x ↦ q x` in `Q`,
+each differentiable at a point, is differentiable there, as a family in the fibre product. This
+is `MDifferentiableAt.totalSpaceMk_prodMk` for the fibrewise product. -/
+theorem _root_.MDifferentiableAt.totalSpaceMk_fiberProdMk [ContMDiffFiberBundle 1 G P IB IG]
+    [ContMDiffFiberBundle 1 H Q IB IH] {M EM HM : Type*} [NormedAddCommGroup EM]
+    [NormedSpace 𝕜 EM] [TopologicalSpace HM] {IM : ModelWithCorners 𝕜 EM HM} [TopologicalSpace M]
+    [ChartedSpace HM M] {g : M → B} {p : ∀ x, P (g x)} {q : ∀ x, Q (g x)} {x₀ : M}
+    (hp : MDifferentiableAt IM (IB.prod IG)
+      (fun x ↦ ManifoldTotalSpace.homeomorph G P ⟨g x, p x⟩) x₀)
+    (hq : MDifferentiableAt IM (IB.prod IH)
+      (fun x ↦ ManifoldTotalSpace.homeomorph H Q ⟨g x, q x⟩) x₀) :
+    MDifferentiableAt IM (IB.prod (IG.prod IH))
+      (fun x ↦ ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q) ⟨g x, mk (p x) (q x)⟩) x₀ :=
+  let : ∀ b, Zero (P b) := zeroFromOne (G := G)
+  let : ∀ b, Zero (Q b) := zeroFromOne (G := H)
+  hp.totalSpaceMk_prodMk (P := P) (Q := Q) hq
+
 end Pair
 
 end TauCeti.PrincipalBundle.FiberProd
@@ -144,3 +179,27 @@ theorem fiberwiseMap_mk_op_smul {K : Type*} [Group K] {R : B → Type*}
       simp only [hφ, hψ, unop_op, MonoidHom.prod_apply, op_smul_mk]) (op k) x
 
 end TauCeti.PrincipalBundle.FiberProd
+
+namespace TauCeti.PrincipalBundle.Equiv
+
+variable [Group G] [Group H] {P' Q' : B → Type*}
+  [∀ b, MulAction Gᵐᵒᵖ (P b)] [∀ b, MulAction Hᵐᵒᵖ (Q b)]
+  [TopologicalSpace (TotalSpace G P')] [∀ b, TopologicalSpace (P' b)] [FiberBundle G P']
+  [∀ b, MulAction Gᵐᵒᵖ (P' b)]
+  [TopologicalSpace (TotalSpace H Q')] [∀ b, TopologicalSpace (Q' b)] [FiberBundle H Q']
+  [∀ b, MulAction Hᵐᵒᵖ (Q' b)]
+
+/-- **Fibre products of `C^n` equivalences are `C^n`**: the equivalence `(p, q) ↦ (φ p, ψ q)` is
+`C^n` when `φ` and `ψ` are. -/
+theorem contMDiff_fiberwiseMap_fiberProd {φ : Equiv G P P'} {ψ : Equiv H Q Q'}
+    (hφ : ContMDiff (IB.prod IG) (IB.prod IG) n
+      (fiberwiseMap (F := G) (F' := G) fun b ↦ φ.toEquiv b))
+    (hψ : ContMDiff (IB.prod IH) (IB.prod IH) n
+      (fiberwiseMap (F := H) (F' := H) fun b ↦ ψ.toEquiv b)) :
+    ContMDiff (IB.prod (IG.prod IH)) (IB.prod (IG.prod IH)) n
+      (fiberwiseMap (F := G × H) (F' := G × H) fun b ↦ (φ.fiberProd ψ).toEquiv b) :=
+  FiberProd.contMDiff_fiberwiseMap_mk_iff.2
+    ⟨hφ.fiberwiseMap_comp FiberProd.contMDiff_fiberwiseMap_fst,
+      hψ.fiberwiseMap_comp FiberProd.contMDiff_fiberwiseMap_snd⟩
+
+end TauCeti.PrincipalBundle.Equiv

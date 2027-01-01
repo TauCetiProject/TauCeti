@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Ring.Subsemiring.Defs
 
 /-!
-# Values of polynomials in subsemirings
+# Values of polynomials in subsemirings and submodules
 
 A polynomial with coefficients in a subsemiring takes values in that subsemiring at the points of
 the subsemiring. These are the one-variable counterparts of Mathlib's `MvPolynomial.eval₂_mem` and
@@ -21,6 +21,8 @@ a subalgebra.
 * `Polynomial.eval₂_mem`: if `x` and the images under `f` of the coefficients of `p` lie in `s`,
   then so does `p.eval₂ f x`.
 * `Polynomial.eval_mem`: if `x` and the coefficients of `p` lie in `s`, then so does `p.eval x`.
+* `Submodule.aeval_mem_of_pow_mem`: a submodule containing the powers of an algebra element
+  indexed by the support of a polynomial contains its evaluation.
 -/
 
 public section
@@ -42,3 +44,12 @@ theorem eval_mem {p : S[X]} {s : subS} (hs : ∀ i ∈ p.support, p.coeff i ∈ 
   eval₂_mem hs hx
 
 end Polynomial
+
+/-- If a submodule contains the powers of `x` indexed by the support of `p`, it contains
+the value of `p` at `x`. -/
+theorem Submodule.aeval_mem_of_pow_mem {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (M : Submodule R A) {x : A} (p : Polynomial R) (h : ∀ n ∈ p.support, x ^ n ∈ M) :
+    Polynomial.aeval x p ∈ M := by
+  rw [Polynomial.aeval_def, Polynomial.eval₂_eq_sum, Polynomial.sum_def]
+  simp_rw [← Algebra.smul_def]
+  exact M.sum_smul_mem _ h

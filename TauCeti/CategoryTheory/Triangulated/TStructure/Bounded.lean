@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Triangulated.Generators
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Heart
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Induced
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounds
+import TauCeti.CategoryTheory.Triangulated.TStructure.Comparison
 
 /-!
 # Bounded t-structures are determined by their hearts
@@ -25,15 +26,12 @@ We prove the stronger statement in which only one of the two t-structures is ass
 and the hearts are only assumed to be contained in one another: if `t` is bounded and
 `t.heart ≤ t'.heart`, then `t = t'`. The two inclusions `t.ge n ≤ t'.ge n` and
 `t.le n ≤ t'.le n` each use only one half of boundedness, and the reverse inclusions follow
-by orthogonality (`CategoryTheory.Triangulated.TStructure.isLE_iff_orthogonal` and
-`CategoryTheory.Triangulated.TStructure.isGE_iff_orthogonal`). These comparison
+by orthogonality (`CategoryTheory.Triangulated.TStructure.le_le_le_iff_ge_le_ge`). These comparison
 results do not use the octahedral axiom. In a triangulated category the truncation tower
 also gives a generation criterion for individual bounded objects.
 
 ## Main results
 
-* `CategoryTheory.Triangulated.TStructure.ext`: t-structures with the same aisles and coaisles
-  are equal.
 * `CategoryTheory.Triangulated.TStructure.ge_le_ge_of_heart_le`: if every object is bounded
   above for `t` and `t.heart ≤ t'.heart`, then `t.ge n ≤ t'.ge n`.
 * `CategoryTheory.Triangulated.TStructure.le_le_le_of_heart_le`: if every object is bounded
@@ -43,6 +41,8 @@ also gives a generation criterion for individual bounded objects.
   the same heart are equal.
 * `CategoryTheory.Triangulated.TStructure.onBounded_bounded`: the t-structure `t.onBounded` induced
   on the bounded objects of `t` is bounded.
+* `CategoryTheory.Triangulated.TStructure.prop_of_bounded_of_truncLT`: induction on the truncations
+  of a bounded object.
 * `CategoryTheory.Triangulated.TStructure.prop_of_bounded_of_truncGELT`: a class closed under
   isomorphisms and extensions contains a bounded object if it contains all its graded pieces.
 * `CategoryTheory.Triangulated.TStructure.bounded_le_triangEnvelope_heart`: the thick closure
@@ -63,15 +63,6 @@ open Limits Pretriangulated
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
-
-/-- Two t-structures with the same aisles `le n` and the same coaisles `ge n` are equal. -/
-@[ext]
-lemma ext {t t' : TStructure C} (hle : t.le = t'.le) (hge : t.ge = t'.ge) : t = t' := by
-  cases t
-  cases t'
-  cases hle
-  cases hge
-  rfl
 
 variable (t : TStructure C) {t' : TStructure C}
 
@@ -112,11 +103,8 @@ lemma ge_le_ge_of_heart_le (ht : ∀ X, t.minus X) (h : t.heart ≤ t'.heart) (n
     obtain ⟨A, B, hA, hB, f, g, δ, hT⟩ := t.exists_triangle X (n + k) (n + k + 1) rfl
     rw [t.le_iff_isLE] at hA
     rw [t.ge_iff_isGE] at hB
-    have hA₁ : t.IsLE (A⟦(1 : ℤ)⟧) (n + k + 1) :=
-      have := t.isLE_shift A (n + k) 1 (n + k - 1)
-      t.isLE_of_le _ (n + k - 1) _
     have hX₁ : t.IsLE X (n + k + 1) := t.isLE_of_le X (n + (k + 1 : ℕ)) _ (by push_cast; omega)
-    have : t.IsLE B (n + k + 1) := t.isLE₂ _ (rot_of_distTriang _ hT) _ hX₁ hA₁
+    have : t.IsLE B (n + k + 1) := t.isLE₃ _ hT _ (t.isLE_of_le A (n + k) _) hX₁
     have hB' : t'.IsGE B n :=
       have := (isLE_and_isGE_of_heart_le t h B (n + k + 1)).2
       t'.isGE_of_ge B n (n + k + 1)
@@ -151,30 +139,15 @@ lemma le_le_le_of_heart_le (ht : ∀ X, t.plus X) (h : t.heart ≤ t'.heart) (n 
     have hA' : t'.IsLE A n :=
       have := (isLE_and_isGE_of_heart_le t h A (n - k - 1)).1
       t'.isLE_of_le A (n - k - 1) n
-    have hA₁ : t.IsLE (A⟦(1 : ℤ)⟧) n :=
-      have := t.isLE_shift A (n - k - 1) 1 (n - k - 2)
-      t.isLE_of_le _ (n - k - 2) _
-    have : t.IsLE B n := t.isLE₂ _ (rot_of_distTriang _ hT) _ hX hA₁
+    have : t.IsLE B n := t.isLE₃ _ hT _ (t.isLE_of_le A (n - k - 1) _) hX
     exact t'.isLE₂ _ hT n hA' (ih B this hB)
 
 /-- A bounded t-structure `t` whose heart is contained in the heart of a t-structure `t'` is
 equal to `t'`. In particular two bounded t-structures with the same heart are equal
 (Bridgeland, the paragraph before Lemma 3.2). -/
-theorem eq_of_heart_le (ht : ∀ X, t.bounded X) (h : t.heart ≤ t'.heart) : t = t' := by
-  have hge := t.ge_le_ge_of_heart_le (fun X ↦ (ht X).2) h
-  have hle := t.le_le_le_of_heart_le (fun X ↦ (ht X).1) h
-  refine ext (funext fun n ↦ le_antisymm (hle n) fun X hX ↦ ?_)
-    (funext fun n ↦ le_antisymm (hge n) fun X hX ↦ ?_)
-  · -- An object `≤ n` for `t'` has no nonzero maps to objects `≥ n + 1` for `t`, which are
-    -- `≥ n + 1` for `t'`.
-    rw [t.le_iff_isLE, t.isLE_iff_orthogonal n (n + 1) rfl]
-    intro Y f hY
-    exact t'.zero_of_isLE_of_isGE f n (n + 1) (by omega) ⟨hX⟩
-      ⟨hge (n + 1) Y ((t.ge_iff_isGE Y _).2 hY)⟩
-  · rw [t.ge_iff_isGE, t.isGE_iff_orthogonal (n - 1) n (by omega)]
-    intro Y f hY
-    exact t'.zero_of_isLE_of_isGE f (n - 1) n (by omega)
-      ⟨hle (n - 1) Y ((t.le_iff_isLE Y _).2 hY)⟩ ⟨hX⟩
+theorem eq_of_heart_le (ht : ∀ X, t.bounded X) (h : t.heart ≤ t'.heart) : t = t' :=
+  eq_of_le_le_of_ge_le 0 (t.le_le_le_of_heart_le (fun X ↦ (ht X).1) h 0)
+    (t.ge_le_ge_of_heart_le (fun X ↦ (ht X).2) h (0 + 1))
 
 /-- The t-structure `t.onBounded` induced by `t` on its full subcategory of bounded objects is
 bounded: the t-bounds of an object for `t` are its t-bounds there. -/
@@ -184,6 +157,20 @@ lemma onBounded_bounded [IsTriangulated C] (X : t.bounded.FullSubcategory) :
   exact ⟨⟨a, (t.bounded.tStructure_isGE_iff t X a).2 ha⟩,
     ⟨b, (t.bounded.tStructure_isLE_iff t X b).2 hb⟩⟩
 
+/-- **Induction on truncations.** A class which contains zero and is closed under isomorphisms
+contains a bounded object `X` if it contains `τ^{< n + 1} X` whenever it contains `τ^{< n} X`. -/
+lemma prop_of_bounded_of_truncLT (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
+    [P.ContainsZero] {X : C} (hX : t.bounded X)
+    (hstep : ∀ n : ℤ, P ((t.truncLT n).obj X) → P ((t.truncLT (n + 1)).obj X)) : P X := by
+  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := hX
+  have H (n : ℤ) (hn : a ≤ n) : P ((t.truncLT n).obj X) := by
+    induction n, hn using Int.leInduction with
+    | base => exact P.prop_of_isZero (t.isZero_truncLT_obj_of_isGE a X)
+    | succ n _ ih => exact hstep n ih
+  have := (t.isLE_iff_isIso_truncLTι_app (max a b) _ rfl X).1
+    (t.isLE_of_le X b _ (le_max_right _ _))
+  exact P.prop_of_iso (asIso ((t.truncLTι (max a b + 1)).app X)) (H _ (by lia))
+
 variable [IsTriangulated C]
 
 /-- A class closed under isomorphisms and extensions contains a bounded object if it contains
@@ -191,17 +178,12 @@ each of the object's single-degree truncations. -/
 lemma prop_of_bounded_of_truncGELT (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
     [P.IsTriangulatedClosed₂] {X : C} (hX : t.bounded X)
     (h : ∀ i : ℤ, P ((t.truncGELT i (i + 1)).obj X)) : P X := by
-  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := hX
-  have H (n : ℤ) (hn : a ≤ n) : P ((t.truncLT (n + 1)).obj X) := by
-    induction n, hn using Int.leInduction with
-    | base =>
-      exact P.prop_of_iso (asIso ((t.truncGEπ a).app ((t.truncLT (a + 1)).obj X))).symm (h a)
-    | succ n _ ih =>
-      exact P.ext_of_isTriangulatedClosed₂ _
-        (t.triangleLTLTGELT_distinguished (n + 1) (n + 1 + 1) (by lia) X) ih (h (n + 1))
-  have := (t.isLE_iff_isIso_truncLTι_app (max a b) _ rfl X).1
-    (t.isLE_of_le X b _ (le_max_right _ _))
-  exact P.prop_of_iso (asIso ((t.truncLTι (max a b + 1)).app X)) (H _ (le_max_left _ _))
+  -- the truncation of `X` in a degree below its lower bound is zero
+  obtain ⟨a, _⟩ := hX.1
+  have : P.ContainsZero := ⟨_, (t.truncGE (a - 1)).map_isZero
+    (by simpa using t.isZero_truncLT_obj_of_isGE a X), h (a - 1)⟩
+  exact t.prop_of_bounded_of_truncLT P hX fun n hn ↦ P.ext_of_isTriangulatedClosed₂ _
+    (t.triangleLTLTGELT_distinguished n (n + 1) (by lia) X) hn (h n)
 
 /-- The thick closure of the heart contains every bounded object. -/
 lemma bounded_le_triangEnvelope_heart : t.bounded ≤ t.heart.triangEnvelope := by

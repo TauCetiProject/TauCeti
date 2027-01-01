@@ -13,6 +13,8 @@ import Mathlib.MeasureTheory.Group.FundamentalDomain
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.MeasureTheory.Measure.Prod.AESection
+import TauCeti.MeasureTheory.Measure.Prod.Translation
 
 /-!
 # The invariant measure of a suspension flow
@@ -43,6 +45,8 @@ it or almost disjoint from it.
 ## Main results
 
 * `TauCeti.suspensionMeasure_univ`: the total mass is `∫⁻ x, ENNReal.ofReal (r x) ∂μ`.
+* `TauCeti.IsSuspensionRoof.ofReal_integral_ne_zero`: the integral of an integrable roof is nonzero
+  in `ℝ≥0∞` when `μ ≠ 0`.
 * `TauCeti.vaddInvariantMeasure_suspensionMeasure`: the flow preserves the suspension measure, for
   an s-finite `μ` preserved by `T`.
 * `TauCeti.ergodicVAdd_suspensionMeasure_iff`, `TauCeti.ergodicVAdd_suspensionProbability_iff`: the
@@ -256,29 +260,19 @@ private theorem aeconst_of_ergodic [SFinite μ] (hT : Ergodic T μ) {B : Set (Su
   have hW : MeasurableSet (proj h ⁻¹' B) := measurable_proj hB
   -- Almost every vertical line is almost contained in or almost disjoint from the preimage of `B`.
   have hline : ∀ᵐ x ∂μ, (∀ᵐ s : ℝ, proj h (x, s) ∈ B) ∨ ∀ᵐ s : ℝ, proj h (x, s) ∉ B := by
-    have h₁ (t : ℝ) : ∀ᵐ p ∂μ.prod volume, (proj h (p.1, p.2 + t) ∈ B ↔ proj h p ∈ B) := by
+    have hshift (t : ℝ) : ∀ᵐ p ∂μ.prod volume, (proj h (p.1, p.2 + t) ∈ B) = (proj h p ∈ B) := by
       filter_upwards [(ae_suspensionMeasure_iff hTm).1 (hinv t).mem_iff] with p hp
-      rwa [← vadd_proj]
-    have h₂ : ∀ᵐ p ∂μ.prod volume, ∀ᵐ t : ℝ, (proj h (p.1, p.2 + t) ∈ B ↔ proj h p ∈ B) := by
-      refine (Measure.ae_ae_comm ?_).2 (.of_forall h₁)
-      have hm : Measurable fun a : (X × ℝ) × ℝ ↦ proj h (a.1.1, a.1.2 + a.2) := by fun_prop
-      exact (hm hB).iff (measurable_fst hW)
-    filter_upwards [Measure.ae_ae_of_ae_prod h₂] with x hx
-    obtain ⟨s, hs⟩ := hx.exists
-    rw [eventually_add_left_iff volume s (p := fun u ↦ (proj h (x, u) ∈ B ↔ proj h (x, s) ∈ B))]
-      at hs
-    by_cases hc : proj h (x, s) ∈ B
-    · exact .inl (hs.mono fun u hu ↦ hu.2 hc)
-    · exact .inr (hs.mono fun u hu ↦ mt hu.1 hc)
+      rw [← vadd_proj]
+      exact propext hp
+    obtain ⟨g, -, hg⟩ := Measurable.exists_measurable_ae_eq_comp_fst_of_forall_add
+      (F := fun p ↦ proj h p ∈ B) (measurable_mem.2 hW) hshift
+    filter_upwards [Measure.ae_ae_of_ae_prod hg] with x hx
+    by_cases hc : g x
+    · exact .inl (hx.mono fun s hs ↦ hs.mpr hc)
+    · exact .inr (hx.mono fun s hs ↦ hs.symm ▸ hc)
   -- The lines almost contained in the preimage of `B` form a `T`-invariant set.
   set A : Set X := {x | ∀ᵐ s : ℝ, proj h (x, s) ∈ B}
-  have hA : MeasurableSet A := by
-    have hAW : A = (fun x ↦ volume (Prod.mk x ⁻¹' (proj h ⁻¹' B)ᶜ)) ⁻¹' {0} := by
-      ext x
-      rw [mem_preimage, mem_singleton_iff, measure_eq_zero_iff_ae_notMem]
-      simp only [A, mem_ofPred_eq, mem_preimage, mem_compl_iff, not_not]
-    rw [hAW]
-    exact measurable_measure_prodMk_left hW.compl (measurableSet_singleton 0)
+  have hA : MeasurableSet A := measurableSet_setOfPred_ae hW
   have hTA : T ⁻¹' A = A := by
     ext x
     rw [mem_preimage, mem_ofPred_eq, mem_ofPred_eq,
@@ -336,6 +330,13 @@ theorem suspensionMeasure_univ_ne_zero [NeZero μ] :
   obtain ⟨x, hx⟩ := h0.exists
   exact (ENNReal.ofReal_pos.2 (h.pos x)).ne' hx
 
+/-- The integral of an integrable suspension roof over a nonzero measure is nonzero in `ℝ≥0∞`. It is
+the total mass of the suspension measure, by which `TauCeti.suspensionProbability` divides. -/
+theorem IsSuspensionRoof.ofReal_integral_ne_zero [NeZero μ] (h : IsSuspensionRoof T r)
+    (hr : Integrable r μ) : ENNReal.ofReal (∫ x, r x ∂μ) ≠ 0 := by
+  rw [← suspensionMeasure_univ_eq_ofReal_integral (h := h) hr]
+  exact suspensionMeasure_univ_ne_zero
+
 /-- For an integrable roof over a nonzero measure, the normalised suspension measure is a
 probability measure. -/
 theorem isProbabilityMeasure_suspensionProbability [NeZero μ] (hr : Integrable r μ) :
@@ -360,6 +361,16 @@ theorem ae_suspensionProbability (hr : Integrable r μ) :
     ae (suspensionProbability h μ) = ae (suspensionMeasure h μ) := by
   have := isFiniteMeasure_suspensionMeasure (h := h) hr
   exact Measure.ae_ennreal_smul_measure_eq (ENNReal.inv_ne_zero.2 (measure_ne_top _ _)) _
+
+/-- For an integrable roof, the suspension measure and its normalisation have the same a.e. strongly
+measurable functions. -/
+theorem aestronglyMeasurable_suspensionProbability_iff {E : Type*} [TopologicalSpace E]
+    (hr : Integrable r μ) {f : SuspensionSpace h → E} :
+    AEStronglyMeasurable f (suspensionProbability h μ) ↔
+      AEStronglyMeasurable f (suspensionMeasure h μ) := by
+  have hae := ae_suspensionProbability (h := h) hr
+  exact ⟨fun hf ↦ hf.mono_ac (Measure.ae_le_iff_absolutelyContinuous.1 hae.ge),
+    fun hf ↦ hf.mono_ac (Measure.ae_le_iff_absolutelyContinuous.1 hae.le)⟩
 
 /-- For an integrable roof and an s-finite measure `μ` preserved by `T`, the suspension flow is
 ergodic for the normalised suspension measure if and only if `T` is ergodic for `μ`. -/

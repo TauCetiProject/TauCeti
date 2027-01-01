@@ -241,6 +241,14 @@ theorem Hom.perfection_fromPerfectionStage {X Y : Scheme.{u}} (f : X ⟶ Y)
     fromPerfectionStage_comp_iterateFrobenius_self, Hom.perfection_fromPerfection,
     ← iterateFrobenius_naturality hX hY, fromPerfectionStage_comp_iterateFrobenius_self_assoc]
 
+/-- The perfection of the projection to the `n`-th stage is an isomorphism
+`(X^perf)^perf ≅ X^perf`. -/
+instance isIso_perfection_fromPerfectionStage (n : ℕ)
+    (hX' : (p : Γ(X.perfection p hX, ⊤)) = 0) :
+    IsIso ((X.fromPerfectionStage p hX n).perfection p hX' hX) := by
+  rw [fromPerfectionStage, Hom.perfection_comp]
+  infer_instance
+
 /-! ### The perfection is the limit of the tower -/
 
 /-- The projections of the perfection of `X` to the stages of the Frobenius tower, as a cone. It is

@@ -33,6 +33,9 @@ are the input to the Feit–Higman theorem, through Biggs's multiplicity formula
   of `y`.
 * `SimpleGraph.IsGeneralizedPolygon.isDistanceRegular`: a regular generalized polygon, such as one
   of order `(s, s)`, is distance-regular.
+* `SimpleGraph.IsGeneralizedPolygon.intersectionB_eq_ite`,
+  `SimpleGraph.IsGeneralizedPolygon.intersectionC_eq_ite`: the intersection numbers of a regular
+  generalized polygon.
 * `SimpleGraph.IsGeneralizedPolygon.isDistanceRegular_pointGraph_of_hasOrder`,
   `SimpleGraph.IsGeneralizedPolygon.isDistanceRegular_pointGraph`: the point graph and the line
   graph of a generalized polygon with an order, or of a thick one, are distance-regular.
@@ -114,6 +117,33 @@ theorem isDistanceRegular (hP : G.IsGeneralizedPolygon m) {k : ℕ} (hG : G.IsRe
     hP.card_adj_dist_eq_add_one_eq_ite, hP.card_adj_dist_eq_add_one_eq_ite, hG.degree_eq,
     hG.degree_eq, h]
   exact ⟨rfl, rfl⟩
+
+/-- The intersection numbers `c_i` of a `k`-regular generalized `m`-gon: `c_0 = 0`, `c_i = 1` for
+`0 < i < m`, and `c_m = k`. -/
+theorem intersectionC_eq_ite (hP : G.IsGeneralizedPolygon m) {k : ℕ}
+    (hG : G.IsRegularOfDegree k) {i : ℕ} (hi : i ≤ m) :
+    G.intersectionC i = if i = 0 then 0 else if i < m then 1 else k := by
+  have := hP.connected.nonempty
+  obtain ⟨x, y, rfl⟩ := exists_dist_eq_of_le_diam (hP.diam_eq.symm ▸ hi)
+  have hdr := hP.isDistanceRegular hG
+  rw [← hdr.card_adj_dist_eq_sub_one_eq_intersectionC,
+    ← card_adj_dist_add_one_eq_card_sub_one (hdr.connected.preconnected x y),
+    hP.card_adj_dist_add_one_eq_ite, hG.degree_eq]
+
+/-- The intersection numbers `b_i` of a `k`-regular generalized `m`-gon: `b_0 = k`, `b_i = k - 1`
+for `0 < i < m`, and `b_i = 0` for `i ≥ m`. -/
+theorem intersectionB_eq_ite (hP : G.IsGeneralizedPolygon m) {k : ℕ}
+    (hG : G.IsRegularOfDegree k) (i : ℕ) :
+    G.intersectionB i = if i = 0 then k else if i < m then k - 1 else 0 := by
+  have hdr := hP.isDistanceRegular hG
+  rcases le_or_gt i m with hi | hi
+  · have := hP.connected.nonempty
+    obtain ⟨x, y, rfl⟩ := exists_dist_eq_of_le_diam (hP.diam_eq.symm ▸ hi)
+    rw [← hdr.card_adj_dist_eq_add_one_eq_intersectionB, hP.card_adj_dist_eq_add_one_eq_ite,
+      hG.degree_eq]
+  · -- beyond the diameter both sides vanish
+    rw [intersectionB_eq_zero hdr.ediam_ne_top (hP.diam_eq.trans_le hi.le),
+      ite_eq_right (by omega), ite_eq_right (by omega)]
 
 /-! ### Counting at distance `2` -/
 

@@ -18,9 +18,7 @@ import TauCeti.RingTheory.HochschildHomology.Polynomial
 Let `k` be a commutative ring. The homology of the normalized Hochschild chains of `k[X]` is `k[X]`
 in degree zero and `k[X] dX` in degree one, by the isomorphisms `hkrZeroEquiv` and `hkrOneEquiv` for
 commutative algebras, and zero in the other degrees. The vanishing is transported from the
-Hochschild complex itself (`TauCeti.isZero_hochschildHomology_polynomial`), where the
-Hochschild–Kostant–Rosenberg theorem for `k[X]` is
-`TauCeti.formsToHochschildCommHomology_polynomial_bijective`.
+Hochschild complex itself (`TauCeti.isZero_hochschildHomology_polynomial`).
 
 Under `HH_0(k[X]/k) ≃ k[X]` and `HH_1(k[X]/k) ≃ Ω[k[X]⁄k] ≃ k[X]`, Connes' operator
 `B : HH_0 → HH_1` is the derivative `d/dX`. Its kernel therefore consists of the constant

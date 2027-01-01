@@ -30,6 +30,14 @@ element by its displacement
 (`AddMonoidHom.norm_le_inv_norm_natCast_mul_norm_apply_sub_of_sum_iterate_eq_zero`).
 The corresponding power displacement of an algebra automorphism is bounded by its first-step
 displacement (`AlgEquiv.norm_pow_apply_sub_le`).
+
+For an additive endomorphism of an ultrametric normed division ring,
+`AddMonoidHomClass.isometry_of_norm_div_sub_one_lt` gives an isometry when the ratio of
+the image of each nonzero element to that element differs from one by norm less than one.
+
+## References
+
+* Peter Scholze, *Étale cohomology of diamonds*, Lemma 21.17, p. 127.
 -/
 
 public section
@@ -101,6 +109,19 @@ theorem norm_le_inv_norm_natCast_mul_norm_apply_sub_of_sum_iterate_eq_zero
   exact (le_inv_mul_iff₀ (norm_pos_iff.mpr hd)).mpr hle
 
 end AddMonoidHom
+
+/-- An additive endomorphism of an ultrametric normed division ring is an isometry if
+`‖f x / x - 1‖ < 1` for every nonzero `x`. -/
+theorem AddMonoidHomClass.isometry_of_norm_div_sub_one_lt {K : Type*} [NormedDivisionRing K]
+    [IsUltrametricDist K] {F : Type*} [FunLike F K K] [AddMonoidHomClass F K K]
+    (f : F) (h : ∀ x, x ≠ 0 → ‖f x / x - 1‖ < 1) :
+    Isometry f := by
+  apply AddMonoidHomClass.isometry_of_norm
+  apply AddMonoidHomClass.norm_apply_of_norm_sub_lt
+  intro x hx
+  have hr := h x hx
+  rw [div_sub_one hx, norm_div, div_lt_iff₀ (norm_pos_iff.mpr hx), one_mul] at hr
+  exact hr
 
 namespace AlgEquiv
 

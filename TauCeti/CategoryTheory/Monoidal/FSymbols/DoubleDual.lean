@@ -64,6 +64,18 @@ def rotation {a a' c c' : ι} (ha : bar a = a') (hc : bar c = c') (b : ι) :
   (↑(h.scalar a')⁻¹ : R) •
     P.rotation a a' b c c' ⟨0, h.N_bar_self_unit_pos ha⟩ ⟨0, h.N_self_bar_unit_pos hc⟩
 
+/-- The matrix `Ρ^{abc}` in terms of `TauCeti.PreFSymbols.rotation`. The indices `i₀` and `k₀` are
+arbitrary, because the fusion spaces have rank one. -/
+theorem rotation_eq_smul {a a' c c' : ι} (ha : bar a = a') (hc : bar c = c') (b : ι)
+    (i₀ : Fin (N.N a' a N.unit)) (k₀ : Fin (N.N c c' N.unit)) :
+    h.rotation ha hc b = (↑(h.scalar a')⁻¹ : R) • P.rotation a a' b c c' i₀ k₀ := by
+  subst ha hc
+  obtain rfl : i₀ = ⟨0, h.N_bar_self_unit_pos rfl⟩ :=
+    Fin.ext (Nat.lt_one_iff.1 (i₀.isLt.trans_eq (h.N_bar_self_unit a)))
+  obtain rfl : k₀ = ⟨0, h.N_self_bar_unit_pos rfl⟩ :=
+    Fin.ext (Nat.lt_one_iff.1 (k₀.isLt.trans_eq (h.N_self_bar_unit c)))
+  rw [rotation]
+
 /-- The entries of `Ρ^{abc}`. -/
 theorem rotation_apply {a a' c c' : ι} (ha : bar a = a') (hc : bar c = c') (b : ι)
     (i₀ : Fin (N.N a' a N.unit)) (k₀ : Fin (N.N c c' N.unit)) (i : Fin (N.N a b c))
@@ -71,12 +83,7 @@ theorem rotation_apply {a a' c c' : ι} (ha : bar a = a') (hc : bar c = c') (b :
     h.rotation ha hc b i m = (↑(h.scalar a')⁻¹ : R) * ∑ k : Fin (N.N a' c b),
       P.Finv a' a b b ⟨c, i, k⟩ ⟨N.unit, i₀, N.unitLeft b⟩ *
         P.Finv a' c c' a' ⟨N.unit, k₀, N.unitRight a'⟩ ⟨b, k, m⟩ := by
-  subst ha hc
-  obtain rfl : i₀ = ⟨0, h.N_bar_self_unit_pos rfl⟩ :=
-    Fin.ext (Nat.lt_one_iff.1 (i₀.isLt.trans_eq (h.N_bar_self_unit a)))
-  obtain rfl : k₀ = ⟨0, h.N_self_bar_unit_pos rfl⟩ :=
-    Fin.ext (Nat.lt_one_iff.1 (k₀.isLt.trans_eq (h.N_self_bar_unit c)))
-  rw [rotation, Matrix.smul_apply, PreFSymbols.rotation_apply, smul_eq_mul]
+  rw [h.rotation_eq_smul ha hc b i₀ k₀, Matrix.smul_apply, PreFSymbols.rotation_apply, smul_eq_mul]
 
 /-- The matrix `D^{ab}_c` of the double dual on `S a ⊗ S b ⟶ S c`:
 `(s_{a'} s_{b'} s_c) / (s_a s_b s_{c'}) • Ρ^{abc} * Ρ^{bc'a'} * Ρ^{c'ab'}`, where `a'`, `b'` and
