@@ -69,11 +69,14 @@ private theorem exists_forall_wronskianCoeff_eq (n : ℤ) (ξ : Ω) :
     LaurentSeries.derivative S (m * val ξ ())), fun η ↦ ?_⟩
   have hm (a : S⸨X⸩) : a.coeff n = (m * a).coeff (-1) := by simp [m, HahnSeries.coeff_single_mul]
   have h := LaurentSeries.residuePairing_eq_neg_swap (R := S) (val η ()) (m * val ξ ())
-  rw [LaurentSeries.residuePairing_apply, LaurentSeries.residuePairing_apply, mul_assoc] at h
-  rw [Fintype.sum_unique, map_smul, map_add, LaurentSeries.residueProductPairing_apply,
-    LaurentSeries.residueProductPairing_apply, PUnit.default_eq_unit, h, wronskianCoeff, hm,
-    mul_sub, HahnSeries.coeff_sub, smul_eq_mul, mul_left_comm (val η ()),
-    mul_comm (val η ()), sub_eq_add_neg]
+  simp only [LaurentSeries.residuePairing_apply] at h
+  have hsplit : m * (LaurentSeries.derivative S (val ξ ()) * val η () -
+      val ξ () * LaurentSeries.derivative S (val η ())) =
+      val η () * (m * LaurentSeries.derivative S (val ξ ())) -
+        m * val ξ () * LaurentSeries.derivative S (val η ()) := by ring
+  simp only [wronskianCoeff, hm, hsplit, HahnSeries.coeff_sub, Fintype.sum_unique, map_smul,
+    map_add, LaurentSeries.residueProductPairing_apply, smul_eq_mul, PUnit.default_eq_unit, h]
+  rw [sub_eq_add_neg]
 
 variable [Invertible (2 : R)]
   (hρ : Continuous fun y : LaurentCoordinateAlgebra Unit R × LaurentCoordinateAlgebra Unit R ↦
@@ -102,15 +105,15 @@ private theorem wronskianCoeff_d_coord_d_coord (n i j : ℤ) :
       HahnSeries.single (-1 - (i + j + 2)) ((j - i : ℤ) : S) := by
     have hder (m : ℤ) : LaurentSeries.derivative S (HahnSeries.single m (1 : S)) =
         HahnSeries.single (m - 1) (m : S) := by simp
-    rw [hder, hder, HahnSeries.single_mul_single, HahnSeries.single_mul_single,
-      show -1 - i - 1 + (-1 - j) = -1 - (i + j + 2) by ring,
-      show -1 - i + (-1 - j - 1) = -1 - (i + j + 2) by ring, ← HahnSeries.single_sub]
+    have h₁ : -1 - i - 1 + (-1 - j) = -1 - (i + j + 2) := by ring
+    have h₂ : -1 - i + (-1 - j - 1) = -1 - (i + j + 2) := by ring
+    simp only [hder, HahnSeries.single_mul_single, h₁, h₂, ← HahnSeries.single_sub]
     congr 1
     push_cast
     ring
-  rw [hd, wronskianCoeff, CompletedDifferential.coeff_valueAt, CompletedDifferential.valueAt_d,
-    CompletedDifferential.valueAt_d, gradient_coord, gradient_coord, Pi.single_eq_same,
-    Pi.single_eq_same, hW, HahnSeries.coeff_single, map_smul, coeff_d_coord]
+  simp only [hd, wronskianCoeff, CompletedDifferential.coeff_valueAt]
+  simp only [CompletedDifferential.valueAt_d, gradient_coord, Pi.single_eq_same, hW,
+    HahnSeries.coeff_single, map_smul, coeff_d_coord]
   have hn : ((), -1 - n) = ((), i + j + 2) ↔ n = -1 - (i + j + 2) := by
     rw [Prod.mk.injEq, eq_self, true_and]
     omega

@@ -745,6 +745,17 @@ theorem ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical :
     exact bot_le
   · exact LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer _ (by omega)
 
+variable {b} in
+/-- **The centralizer of `e` is orthogonal to the positive nilradical**, for a principal triple
+`(2ρ^∨, e, f)` and every invariant form. -/
+theorem _root_.IsSl2Triple.apply_eq_zero_of_mem_ker_ad_e_of_mem_positiveNilradical
+    (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f)
+    {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤) {x y : 𝔤} (hx : x ∈ (ad K 𝔤 e).ker)
+    (hy : y ∈ positiveNilradical H b) : κ x y = 0 :=
+  hκ.apply_eq_zero_of_mem_ofEigenspaceAd_layer (i := 0) (j := 2) two_pos
+    (t.ker_ad_e_le_layer_zero hx)
+    (by rwa [ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical])
+
 /-- **The Drinfeld–Sokolov normal form.** Let `(2ρ^∨, e, f)` be a principal `sl₂` triple of a split
 semisimple Lie algebra `𝔤` with Borel subalgebra `𝔟` and positive nilradical `𝔫`, and let `δ` be a
 derivation of a commutative `K`-algebra `B`. Every connection `δ + f + v` with `v ∈ B ⊗ 𝔟` is

@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Current.HamiltonianReduction.Cotangent.Basic
 import TauCeti.Algebra.Lie.InvariantForm.Basic
-import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
 # The bracket of continuous differentials on opers and the isomonodromy algebroid
@@ -20,12 +18,12 @@ triple `(2ρ^∨, e, f)`. The continuous differentials on the space of the opers
 `d + (f + ∑ j, q_j(t) ⊗ p_j) dt` form a Lie–Rinehart algebra for the Drinfeld–Sokolov bracket. At an
 oper `q`, `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber` maps them onto the fibre
 `ker (∇ : 𝔤((t)) / 𝔫((t)) → 𝔤((t)) / 𝔟((t)))` of the isomonodromy algebroid, where
-`∇ x = x' + [A, x]`, and intertwines the anchors. This file shows that the map intertwines the
-brackets.
+`∇ x = x' + [A, x]`, and intertwines the anchors. This file computes the image of the bracket of two
+continuous differentials.
 
 A section of the isomonodromy algebroid is a family of classes of currents `x(q)`. The anchor sends
 it to the vector field `r = -∇ x`, for representatives tangent to the space of normal forms. The
-bracket of two sections `x` and `y` with the vector fields `r` and `s` is
+expected bracket of two sections `x` and `y` with the vector fields `r` and `s` is
 
 `-[x, y] + ∂_r y - ∂_s x`,
 
@@ -35,7 +33,9 @@ gauge action, and `x ↦ -∇ x` reverses the sign of the bracket of currents. T
 `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_completedKoszulBracket` says that the image of
 `[ξ, η]` is this class if `x` and `y` represent the images of `ξ` and `η`. The derivatives `∂_r y`
 and `∂_s x` are first-order variations of the representatives, along which they still represent `η`
-and `ξ`. The result does not depend on their choice.
+and `ξ`. The result does not depend on their choice. The Lie–Rinehart algebra of sections over the
+functions on the opers is not constructed here, and no comparison is made with the one of a single
+torsor in `TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Algebroid.Basic`.
 
 The formula is proved at the opers with coefficients in `K`. A function on the opers is determined
 by its values there (`TauCeti.LaurentCoordinateAlgebra.ext_of_forall_eval_eq`), and hence so is a
@@ -43,9 +43,10 @@ continuous differential.
 
 **Proof.** On the space of all connections, the gradient current of `{U, V}` is
 `[X, Y] + ∂_(∇ X) Y - ∂_(∇ Y) X` for the gradient currents `X` and `Y` of `U` and `V`
-(`TauCeti.CurrentAlgebra.differentialCurrent_completedKoszulBracket`). Let `U` and `V` be invariant
-extensions of functions `u` and `v` on the opers. Then `X = x + n` and `Y = y + m`, where `∇ x` and
-`∇ y` have values in `ker (ad e)` and `n` and `m` have values in `𝔫`. The bracket `{V, H_n}` with
+(`TauCeti.CurrentAlgebra.gradientCurrent_affinePoisson`). Let `U` and `V` be invariant extensions of
+functions `u` and `v` on the opers, and let `x` and `y` represent the images of `ξ = du` and
+`η = dv`, with `∇ x` and `∇ y` in `ker (ad e)`. These images are the classes of `-X` and `-Y`, so
+`X = -x + n` and `Y = -y + m`, where `n` and `m` have values in `𝔫`. The bracket `{V, H_n}` with
 the linear function `H_n` vanishes on the slice, since `V` is invariant, and its gradient current is
 `[Y, n] - ∂_(∇ n) Y`. So the terms with `n` and `m` cancel in the pairings with `ker (ad e)`, except
 for `[n, m]`, which is orthogonal to `ker (ad e)`. This proves the formula for `ξ = du` and
@@ -55,14 +56,12 @@ values of `ξ` and of `η`, so the criterion
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.eq_of_adConnection_mem_of_forall_baseChange_apply_eq`: a current `x` with
-  `∇ x` in `ker (ad e)((t))` is determined by its pairings with `ker (ad e)`.
 * `TauCeti.CurrentAlgebra.gradient_drinfeldSokolovOperPoisson`: the gradient of the
   Drinfeld–Sokolov bracket of two functions.
 * `TauCeti.CurrentAlgebra.valueAt_completedKoszulBracket_drinfeldSokolovOperPoisson`: the value at
   an oper of the bracket of two continuous differentials.
-* `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_completedKoszulBracket`: the map to the
-  algebroid fibre intertwines the brackets, for variable sections.
+* `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_completedKoszulBracket`: the image of
+  `[ξ, η]` in the algebroid fibre is the class of `-[x, y] + y₁ - x₁`, for variable sections.
 * `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_completedKoszulBracket_of_adConnection_eq_zero`:
   on the stabilizers of an oper the bracket is minus the bracket of currents.
 
@@ -106,63 +105,6 @@ section Sl2Triple
 
 variable {h : 𝔤} (t : IsSl2Triple h e f)
 
-include hκ t in
-/-- The residue pairing of a current `z` with the currents `x` for which `∇ x` has values in the
-centralizer of `e` is a combination of the pairings `κ(x, p j)`. The form `κ` need not be symmetric
-or nondegenerate. -/
-theorem exists_forall_residueProductPairing_eq_sum (z : currentAlgebra K 𝔤) :
-    ∃ u : ν → K⸨X⸩, ∀ x, ∇ x ∈ (ad K 𝔤 e).ker.baseChange K⸨X⸩ →
-      residueProductPairing K 𝔤 κ x z = ∑ j, LaurentSeries.residueProductPairing K
-        (κ.baseChange K⸨X⸩ x (1 ⊗ₜ (p j : 𝔤))) (u j) := by
-  obtain ⟨M, -, hM, -⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
-  -- modify `z` by a covariant derivative `∇ w`, with `w` in the range of `ad e`
-  obtain ⟨w, hw, hzw⟩ := t.exists_mem_range_ad_e_add_adConnection_mem_ker_ad_e
-    (relativeLaurentSeriesDerivation K K)
-    (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q) (i := M) (y := z)
-    (by rw [hM, Submodule.baseChange_top]; exact Submodule.mem_top)
-  rw [← vectorFieldDerivation_one] at hzw
-  obtain ⟨u, hu, -⟩ := Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange p hzw
-  refine ⟨u, fun x hx ↦ ?_⟩
-  obtain ⟨v, hv, -⟩ := Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange p hx
-  -- the centralizer of `e` is orthogonal to the range of `ad e`
-  have hpw (j : ν) : κ.baseChange K⸨X⸩ (1 ⊗ₜ (p j : 𝔤)) w = 0 := by
-    have hle : (ad K 𝔤 e).range.baseChange K⸨X⸩ ≤
-        LinearMap.ker (κ.baseChange K⸨X⸩ (1 ⊗ₜ (p j : 𝔤))) := by
-      refine Submodule.baseChange_le_iff_le_comap.2 ?_
-      rintro _ ⟨a, rfl⟩
-      have hp : ⁅(p j : 𝔤), e⁆ = 0 := by
-        rw [← lie_skew, neg_eq_zero]
-        exact (p j).property
-      have h : κ (p j) ⁅e, a⁆ = 0 := by
-        rw [← hκ.apply_lie_assoc, hp, map_zero, LinearMap.zero_apply]
-      simp [LinearMap.BilinForm.baseChange_tmul, h]
-    exact hle (Submodule.baseChange_mono _ inf_le_right hw)
-  have h : residueProductPairing K 𝔤 κ x (∇ w) = 0 := by
-    rw [← neg_eq_zero, ← residueProductPairing_adConnection_left hκ, hv, map_sum,
-      LinearMap.sum_apply]
-    refine Finset.sum_eq_zero fun j _ ↦ ?_
-    rw [residueProductPairing_apply_eq_coeff_baseChange, TensorProduct.tmul_eq_smul_one_tmul,
-      map_smul, LinearMap.smul_apply, hpw, smul_zero, HahnSeries.coeff_zero]
-  rw [← add_zero (residueProductPairing K 𝔤 κ x z), ← h, ← map_add, hu, map_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ residueProductPairing_tmul_right ..
-
-omit [FiniteDimensional K 𝔤] in
-include hκ hκb t in
-/-- A current `x` for which `∇ x` has values in the centralizer of `e` is determined by the pairings
-`κ(x, p j)`. -/
-theorem eq_of_adConnection_mem_of_forall_baseChange_apply_eq {x x' : currentAlgebra K 𝔤}
-    (hx : ∇ x ∈ (ad K 𝔤 e).ker.baseChange K⸨X⸩) (hx' : ∇ x' ∈ (ad K 𝔤 e).ker.baseChange K⸨X⸩)
-    (h : ∀ j, κ.baseChange K⸨X⸩ x (1 ⊗ₜ (p j : 𝔤)) = κ.baseChange K⸨X⸩ x' (1 ⊗ₜ (p j : 𝔤))) :
-    x = x' := by
-  have := Basis.linearEquiv_dual_iff_finiteDimensional.1 ⟨.ofBijective κ hκb⟩
-  refine CurrentAlgebra.ext K 𝔤 fun n ↦ hκb.injective (LinearMap.ext fun z ↦ ?_)
-  obtain ⟨u, hu⟩ := exists_forall_residueProductPairing_eq_sum hκ p t (q := q)
-    (HahnSeries.single (-1 - n) 1 ⊗ₜ z)
-  have hres : residueProductPairing K 𝔤 κ x (HahnSeries.single (-1 - n) 1 ⊗ₜ z) =
-      residueProductPairing K 𝔤 κ x' (HahnSeries.single (-1 - n) 1 ⊗ₜ z) := by
-    simp only [hu x hx, hu x' hx', h]
-  simpa [residueProductPairing_single_tmul_right] using hres
-
 /-- For fixed currents `w` and `z`, let `x` represent the image of `ξ` in the algebroid fibre, with
 `∇ x` in the centralizer of `e`. The residue pairing of `[x, w]` with `z` is a residue pairing with
 the value of `ξ`. -/
@@ -172,7 +114,8 @@ private theorem exists_forall_residueProductPairing_lie_eq_sum (w z : currentAlg
       (cotangentToAlgebroidFiber hκ hκb p hq t ξ).val = Submodule.Quotient.mk x →
       residueProductPairing K 𝔤 κ ⁅x, w⁆ z = ∑ j, LaurentSeries.residueProductPairing K
         (CompletedDifferential.valueAt q hq ξ j) (u j) := by
-  obtain ⟨u, hu⟩ := exists_forall_residueProductPairing_eq_sum hκ p t (q := q) ⁅w, z⁆
+  obtain ⟨u, hu⟩ := exists_forall_residueProductPairing_eq_sum hκ p t
+    (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q) ⁅w, z⁆
   refine ⟨-u, fun ξ x hx hxξ ↦ ?_⟩
   rw [(lieInvariant_residueProductPairing K 𝔤 hκ).apply_lie_assoc, hu x hx]
   simp [baseChange_apply_eq_neg_valueAt_of_cotangentToAlgebroidFiber_eq_mk hκ hκb p hq t hxξ]
@@ -196,60 +139,23 @@ local notation "𝔫ₜ" => Submodule.baseChange K⸨X⸩ (LieFiltration.layer
 
 variable (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f)
 
-section Gradient
-
-variable [Fintype ι] [DecidableEq ι]
-
-/-- **The infinitesimal equivariance of gradient currents**: at a connection of a slice in the
-direction of elements `a j` of the Borel subalgebra, and along the gauge transformation by a current
-`n` with values in `𝔫`, the gradient current `X` of a function which is invariant on the level set
-changes by `[X, n]`, up to a current which is orthogonal to the `a j`. -/
-theorem baseChange_differentialCurrentDeriv_adConnection_of_mem_normalizer
-    {a : ν → 𝔤} (ha : ∀ j, a j ∈ (LieFiltration.ofEigenspaceAd K
-      ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 0) (q : ν → K⸨X⸩)
+include t in
+/-- Let `X` be the gradient current at the oper with coordinates `q` of a function which is
+invariant on the level set. If `B - B'` has values in `𝔫`, the derivatives of the gradient current
+along `∇ B` and `∇ B'` differ by `[X, B - B']`, up to a current which is orthogonal to the `p j`. -/
+private theorem baseChange_differentialCurrentDeriv_adConnection_eq_add [Fintype ι] [DecidableEq ι]
     {g : LaurentCoordinateAlgebra ι K} (hg : g ∈ (affinePoisson c hκ hκs).normalizer
       (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f)))
-    {n : currentAlgebra K 𝔤} (hn : n ∈ 𝔫ₜ) (j : ν) :
-    κ.baseChange K⸨X⸩ (1 ⊗ₜ a j) (differentialCurrentDeriv c κ (sliceConnection f a q)
-        ((vectorFieldDerivation K 𝔤 1).adConnection (sliceConnection f a q) n) (d ι K g)) =
-      κ.baseChange K⸨X⸩ (1 ⊗ₜ a j) ⁅gradientCurrent c κ (sliceConnection f a q) g, n⁆ := by
-  classical
-  -- the bracket `{g, H_n}` vanishes on the level set, so it restricts to zero on the slice
-  have h0 : restrictSlice c κ f a (affinePoisson c hκ hκs g (hamiltonian c n)) = 0 := by
-    refine restrictSlice_eq_zero_of_mem_levelIdeal (b := b) c hκ ha ?_
-    rw [PoissonBracket.apply_mem_comm]
-    refine (mem_normalizer_levelIdeal_iff c hκ hκs).1 hg n (LieSubalgebra.mem_baseChange_iff.2 ?_)
-    rwa [← ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical]
-  have h := gradient_restrictSlice c κ f a (exists_isPoleBound q)
-    (affinePoisson c hκ hκs g (hamiltonian c n)) j
-  rw [h0, map_zero, Pi.zero_apply, ← differentialCurrent_d,
-    ← PoissonBracket.completedKoszulBracket_d_d _ (continuous_affinePoisson c hκ hκs),
-    differentialCurrent_completedKoszulBracket, differentialCurrentDeriv_d_hamiltonian,
-    differentialCurrent_d, differentialCurrent_d, gradientCurrent_hamiltonian, add_zero, map_sub,
-    eq_comm, sub_eq_zero] at h
-  exact h.symm
-
-include hκb t in
-/-- **Gradient currents and normal forms**: the gradient current at the oper with coordinates `q` of
-a function which is invariant on the level set differs by a current with values in `𝔫` from the
-currents `x` with the same pairings with the `p j` whose covariant derivative has values in
-`𝔟`. -/
-theorem gradientCurrent_sub_mem_baseChange_layer_two [DecidableEq ν]
-    {g : LaurentCoordinateAlgebra ι K} (hg : g ∈ (affinePoisson c hκ hκs).normalizer
-      (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f)))
-    {x : currentAlgebra K 𝔤} (hx : ∇ x ∈ 𝔟ₜ)
-    (hxg : ∀ j, κ.baseChange K⸨X⸩ x (1 ⊗ₜ (p j : 𝔤)) =
-      gradient q hq (restrictSlice c κ f (fun j ↦ (p j : 𝔤)) g) j) :
-    gradientCurrent c κ A_q g - x ∈ 𝔫ₜ := by
-  have hA := t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q
-  have h := sub_mem (adConnection_gradientCurrent_mem_baseChange_layer_zero c hκ hκs hκb.injective
-    hg ((mem_levelSet_iff_sub_mem_layer_zero b hκ hκb.injective).2 hA)) hx
-  rw [← map_sub, vectorFieldDerivation_one] at h
-  refine (t.mem_baseChange_layer_two_iff hA hκ hκb p.span_range_coe h).2 fun j ↦ ?_
-  rw [map_sub, LinearMap.sub_apply, hxg, (LinearMap.BilinForm.isSymm_baseChange K⸨X⸩ hκs).eq,
-    gradient_restrictSlice, sub_self]
-
-end Gradient
+    {B B' : currentAlgebra K 𝔤} (hB : B - B' ∈ 𝔫ₜ) (j : ν) :
+    κ.baseChange K⸨X⸩ (1 ⊗ₜ (p j : 𝔤)) (differentialCurrentDeriv c κ A_q (∇ B) (d ι K g)) =
+      κ.baseChange K⸨X⸩ (1 ⊗ₜ (p j : 𝔤)) (differentialCurrentDeriv c κ A_q (∇ B') (d ι K g)) +
+        κ.baseChange K⸨X⸩ (1 ⊗ₜ (p j : 𝔤)) ⁅gradientCurrent c κ A_q g, B - B'⁆ := by
+  rw [ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical,
+    ← LieSubalgebra.mem_baseChange_iff] at hB
+  rw [← baseChange_differentialCurrentDeriv_adConnection_of_mem_normalizer c hκ hκs
+      (fun j _ ↦ t.apply_eq_zero_of_mem_ker_ad_e_of_mem_positiveNilradical hκ (p j).property)
+      q hg hB,
+    ← map_add, ← differentialCurrentDeriv_add_direction, ← map_add, add_sub_cancel]
 
 /-- **The gradient of the Drinfeld–Sokolov bracket**: let `x` and `y` be currents with
 `∇ x = ∑ j, r j ⊗ p j` and `∇ y = ∑ j, s j ⊗ p j` whose pairings with the `p j` are the gradients of
@@ -275,39 +181,31 @@ theorem gradient_drinfeldSokolovOperPoisson [DecidableEq ν] {u v : LaurentCoord
   set V := extendSlice c hκb t p v
   have hu : restrictSlice c κ f (fun j ↦ (p j : 𝔤)) U = u := restrictSlice_extendSlice hκb t p u
   have hv : restrictSlice c κ f (fun j ↦ (p j : 𝔤)) V = v := restrictSlice_extendSlice hκb t p v
+  set X := gradientCurrent c κ A_q U with hX
+  set Y := gradientCurrent c κ A_q V with hY
+  have hA := t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q
   have hp (j : ν) := t.ker_ad_e_le_layer_zero (p j).property
   have hsum (a : ν → K⸨X⸩) : ∑ j, a j ⊗ₜ (p j : 𝔤) ∈ 𝔟ₜ :=
     sum_mem fun j _ ↦ Submodule.tmul_mem_baseChange_of_mem _ (hp j)
-  have hn := gradientCurrent_sub_mem_baseChange_layer_two hκ hκs c hκb p hq t hU (hx ▸ hsum r)
-    fun j ↦ (hxu j).trans (by rw [hu])
-  have hm := gradientCurrent_sub_mem_baseChange_layer_two hκ hκs c hκb p hq t hV (hy ▸ hsum s)
-    fun j ↦ (hyv j).trans (by rw [hv])
-  have hnm : κ.baseChange K⸨X⸩ (1 ⊗ₜ (p j : 𝔤))
-      ⁅gradientCurrent c κ A_q U - x, gradientCurrent c κ A_q V - y⁆ = 0 :=
+  have hn : X - x ∈ 𝔫ₜ :=
+    gradientCurrent_sub_mem_baseChange_layer_two hκ hκs c hκb p t hA hU (hx ▸ hsum r) fun j ↦ by
+      rw [hxu, ← hu, gradient_restrictSlice, hκs'.eq]
+  have hm : Y - y ∈ 𝔫ₜ :=
+    gradientCurrent_sub_mem_baseChange_layer_two hκ hκs c hκb p t hA hV (hy ▸ hsum s) fun j ↦ by
+      rw [hyv, ← hv, gradient_restrictSlice, hκs'.eq]
+  have hnm : κ.baseChange K⸨X⸩ (1 ⊗ₜ (p j : 𝔤)) ⁅X - x, Y - y⁆ = 0 :=
     hκ.baseChange_apply_eq_zero_of_mem_ofEigenspaceAd_layer (i := 0) (j := 2 + 2) (by norm_num)
       (Submodule.tmul_mem_baseChange_of_mem _ (hp j))
       (Submodule.lie_mem_baseChange (LieFiltration.lie_mem _) hn hm)
-  have hUn := baseChange_differentialCurrentDeriv_adConnection_of_mem_normalizer hκ hκs c hp q
-    hU hm j
-  have hVn := baseChange_differentialCurrentDeriv_adConnection_of_mem_normalizer hκ hκs c hp q
-    hV hn j
-  rw [← hu, ← hv, drinfeldSokolovOperPoisson_restrictSlice c hκ hκs hκb t p hU hV,
-    gradient_restrictSlice, valueDeriv_d_restrictSlice, valueDeriv_d_restrictSlice,
-    ← differentialCurrent_d,
-    ← PoissonBracket.completedKoszulBracket_d_d _ (continuous_affinePoisson c hκ hκs),
-    differentialCurrent_completedKoszulBracket, differentialCurrent_d, differentialCurrent_d,
-    ← hx, ← hy, hκs'.eq ⁅x, y⁆]
-  set X := gradientCurrent c κ A_q U
-  set Y := gradientCurrent c κ A_q V
-  have hD (B B' : currentAlgebra K 𝔤) (ζ : CompletedDifferential ι K) :
-      differentialCurrentDeriv c κ A_q (∇ B) ζ = differentialCurrentDeriv c κ A_q (∇ B') ζ +
-        differentialCurrentDeriv c κ A_q (∇ (B - B')) ζ := by
-    rw [← differentialCurrentDeriv_add_direction, ← map_add, add_sub_cancel]
   have hbr : ⁅X, Y⁆ = ⁅x, y⁆ - ⁅Y, X - x⁆ + ⁅X, Y - y⁆ - ⁅X - x, Y - y⁆ := by
     simp only [lie_sub, sub_lie, ← lie_skew Y X, ← lie_skew Y x]
     abel
-  rw [hD X x, hD Y y, hbr, map_sub, map_add, map_sub, map_add, map_sub, map_add, map_add, hUn, hVn,
-    hnm]
+  rw [← hu, ← hv, drinfeldSokolovOperPoisson_restrictSlice c hκ hκs hκb t p hU hV,
+    gradient_restrictSlice, valueDeriv_d_restrictSlice, valueDeriv_d_restrictSlice,
+    gradientCurrent_affinePoisson, ← hx, ← hy, hκs'.eq ⁅x, y⁆, ← hX, ← hY, hbr]
+  simp only [map_add, map_sub, hnm,
+    baseChange_differentialCurrentDeriv_adConnection_eq_add hκ hκs c p t hU hm,
+    baseChange_differentialCurrentDeriv_adConnection_eq_add hκ hκs c p t hV hn]
   ring
 
 /-- **The bracket of continuous differentials on the opers**: let `x` and `y` be currents whose
@@ -340,14 +238,16 @@ theorem valueAt_completedKoszulBracket_drinfeldSokolovOperPoisson
       (hz : -∇ z = ∑ j, a j ⊗ₜ (p j : 𝔤))
       (hzζ : (cotangentToAlgebroidFiber hκ hκb p hq t ζ).val = Submodule.Quotient.mk z) :
       z = Z ζ :=
-    eq_of_adConnection_mem_of_forall_baseChange_apply_eq hκ hκb p t (hmem hz) (hmem (hZ ζ))
-      fun j ↦ by rw [hpair hzζ, hpair (hZζ ζ)]
+    eq_of_cotangentToAlgebroidFiber_eq_mk hκ hκb p hq t (hmem hz) (hmem (hZ ζ)) hzζ (hZζ ζ)
   have hsnd {ζ : CompletedDifferential ν K} {z : currentAlgebra K 𝔤} {a : ν → K⸨X⸩}
       (ha : ∃ N, IsPoleBound a N) (hz : -∇ z = ∑ j, a j ⊗ₜ (p j : 𝔤))
       (hzζ : (cotangentToAlgebroidFiber hκ hκb p hq t ζ).val = Submodule.Quotient.mk z)
-      (u : LaurentCoordinateAlgebra ν K) := by
-    simpa using congrArg snd
-      (evalFirstOrder_eq_of_neg_adConnection_eq_sum_tmul hκ hκs c hκb p hq t ha hz hzζ u)
+      (u : LaurentCoordinateAlgebra ν K) :
+      (LaurentCoordinateAlgebra.evalFirstOrder q a hq ha u).snd =
+        eval q hq ((drinfeldSokolovOperPoisson c hκ hκs hκb t p).completedSharp
+          (continuous_drinfeldSokolovOperPoisson c hκ hκs hκb t p) ζ u) := by
+    rw [evalFirstOrder_eq_of_neg_adConnection_eq_sum_tmul hκ hκs c hκb p hq t ha hz hzζ, snd_add,
+      snd_inl, snd_inr, zero_add]
   have hcoeff (z : currentAlgebra K 𝔤) (n : ℤ) :
       (κ.baseChange K⸨X⸩ z (1 ⊗ₜ (p j : 𝔤))).coeff n =
         residueProductPairing K 𝔤 κ z (HahnSeries.single (-1 - n) 1 ⊗ₜ (p j : 𝔤)) := by
@@ -374,13 +274,13 @@ theorem valueAt_completedKoszulBracket_drinfeldSokolovOperPoisson
     rw [CompletedDifferential.valueAt_d, h, ← hcoeff]
     simp
 
-/-- **The map to the algebroid fibre intertwines the brackets.** Let `x` and `y` be currents whose
-classes are the images of `ξ` and `η` at the oper with coordinates `q`, and which are tangent to the
-space of normal forms, `-∇ x = ∑ j, r j ⊗ p j` and `-∇ y = ∑ j, s j ⊗ p j`. Let `y₁` be a
+/-- **The image of the bracket in the algebroid fibre.** Let `x` and `y` be currents whose classes
+are the images of `ξ` and `η` at the oper with coordinates `q`, and which are tangent to the space
+of normal forms, `-∇ x = ∑ j, r j ⊗ p j` and `-∇ y = ∑ j, s j ⊗ p j`. Let `y₁` be a
 first-order variation of `y` along `r`: to first order in `ε`, the class of `y + ε y₁` is the image
 of `η` at the oper with coordinates `q + ε r`. Similarly, let `x₁` be a first-order variation of `x`
-along `s`. Then the image of `[ξ, η]` is the class of `-[x, y] + y₁ - x₁`, which is the bracket of
-the sections `x` and `y` of the isomonodromy algebroid.
+along `s`. Then the image of `[ξ, η]` is the class of `-[x, y] + y₁ - x₁`, the value expected for
+the bracket of the sections `x` and `y` of the isomonodromy algebroid.
 
 The two conditions on `y₁` are the coefficients of `ε` in the characterization
 `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_eq_mk_iff` of the image at `q + ε r`. Such

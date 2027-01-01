@@ -176,6 +176,7 @@ theorem continuous_residueProductPairing_valueAt [TopologicalSpace R] (i : ι) (
 
 /-- The residue pairing of the value of the differential of the coordinate `q_(i,j)` with a tuple
 `u` of Laurent series is the coefficient of `X ^ j` in the component `i` of `u`. -/
+@[simp↓]
 theorem sum_residueProductPairing_valueAt_d_coord [Fintype ι] (u : ι → R⸨X⸩) (i : ι) (j : ℤ) :
     ∑ l, LaurentSeries.residueProductPairing R (valueAt q hq (d ι k (coord i j)) l) (u l) =
       (u i).coeff j := by

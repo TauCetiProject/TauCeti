@@ -41,7 +41,13 @@ the differentials of the coordinates, whose currents are constant. The general c
 ## Main results
 
 * `TauCeti.CurrentAlgebra.evalFirstOrder_adConnection_differentialCurrent`: the anchor.
+* `TauCeti.CurrentAlgebra.evalFirstOrder_adConnection_gradientCurrent`,
+  `TauCeti.CurrentAlgebra.evalConnection_affinePoisson`: the Hamiltonian vector field of a function
+  `f` is the covariant derivative of its gradient current `X`, and
+  `{f, g}(A) = Res κ(X' + [A, X], Y) dt` if `Y` is the gradient current of `g`.
 * `TauCeti.CurrentAlgebra.differentialCurrent_completedKoszulBracket`: the bracket.
+* `TauCeti.CurrentAlgebra.gradientCurrent_affinePoisson`: the gradient current of the affine Poisson
+  bracket of two functions.
 
 ## References
 
@@ -81,17 +87,16 @@ variable [AddCommGroup L] [Module k L] (b : Basis ι k L) (κ : LinearMap.BilinF
 (`TauCeti.CurrentAlgebra.differentialCurrent_d`). -/
 def differentialCurrent (A : 𝒞) :
     Ω →ₛₗ[(evalConnection b κ A : LaurentCoordinateAlgebra ι k →+* k)] 𝒞 where
-  toFun ξ := ∑ i, CompletedDifferential.valueAt (connectionCoordinates b κ A)
-    (exists_isPoleBound_connectionCoordinates b κ A) ξ i ⊗ₜ b i
-  map_add' ξ η := by simp [TensorProduct.add_tmul, Finset.sum_add_distrib]
+  toAddHom := (((b.baseChange k⸨X⸩).equivFun.symm.toLinearMap.restrictScalars k).comp
+    (CompletedDifferential.valueAt (connectionCoordinates b κ A)
+      (exists_isPoleBound_connectionCoordinates b κ A))).toAddHom
   map_smul' f ξ := by
-    simp [evalConnection_eq_eval b κ rfl (exists_isPoleBound_connectionCoordinates b κ A),
-      TensorProduct.smul_tmul', Finset.smul_sum]
+    simp [evalConnection_eq_eval b κ rfl (exists_isPoleBound_connectionCoordinates b κ A)]
 
 theorem differentialCurrent_apply (A : 𝒞) (ξ : Ω) :
     differentialCurrent b κ A ξ = ∑ i, CompletedDifferential.valueAt (connectionCoordinates b κ A)
-      (exists_isPoleBound_connectionCoordinates b κ A) ξ i ⊗ₜ b i :=
-  (rfl)
+      (exists_isPoleBound_connectionCoordinates b κ A) ξ i ⊗ₜ b i := by
+  simp [differentialCurrent, Basis.equivFun_symm_apply, TensorProduct.smul_tmul']
 
 /-- The current of the exact differential `dg` is the gradient current of `g`. -/
 @[simp]
@@ -101,32 +106,68 @@ theorem differentialCurrent_d [DecidableEq ι] (A : 𝒞) (g : LaurentCoordinate
 
 /-- **The derivative of the current of a continuous differential** `ξ` at the connection `d + A dt`
 in the direction `B`: the coefficient of `ε` in the current of `ξ` at `d + (A + ε B) dt`. -/
-def differentialCurrentDeriv (A B : 𝒞) : Ω →ₗ[k] 𝒞 where
-  toFun ξ := ∑ i, CompletedDifferential.valueDeriv (connectionCoordinates b κ A)
-    (exists_isPoleBound_connectionCoordinates b κ A) (connectionCoordinates b κ B)
-    (exists_isPoleBound_connectionCoordinates b κ B) ξ i ⊗ₜ b i
-  map_add' ξ η := by simp [TensorProduct.add_tmul, Finset.sum_add_distrib]
-  map_smul' r ξ := by simp [TensorProduct.smul_tmul', Finset.smul_sum]
+def differentialCurrentDeriv (A B : 𝒞) : Ω →ₗ[k] 𝒞 :=
+  (b.baseChange k⸨X⸩).equivFun.symm.toLinearMap.restrictScalars k ∘ₗ
+    CompletedDifferential.valueDeriv (connectionCoordinates b κ A)
+      (exists_isPoleBound_connectionCoordinates b κ A) (connectionCoordinates b κ B)
+      (exists_isPoleBound_connectionCoordinates b κ B)
 
 theorem differentialCurrentDeriv_apply (A B : 𝒞) (ξ : Ω) :
     differentialCurrentDeriv b κ A B ξ =
       ∑ i, CompletedDifferential.valueDeriv (connectionCoordinates b κ A)
         (exists_isPoleBound_connectionCoordinates b κ A) (connectionCoordinates b κ B)
-        (exists_isPoleBound_connectionCoordinates b κ B) ξ i ⊗ₜ b i :=
-  (rfl)
+        (exists_isPoleBound_connectionCoordinates b κ B) ξ i ⊗ₜ b i := by
+  simp [differentialCurrentDeriv, Basis.equivFun_symm_apply, TensorProduct.smul_tmul']
+
+/-- The components of the current of `ξ` in the basis `b` are those of the value of `ξ`. -/
+theorem equivFun_differentialCurrent (A : 𝒞) (ξ : Ω) :
+    (b.baseChange k⸨X⸩).equivFun (differentialCurrent b κ A ξ) =
+      CompletedDifferential.valueAt (connectionCoordinates b κ A)
+        (exists_isPoleBound_connectionCoordinates b κ A) ξ :=
+  (b.baseChange k⸨X⸩).equivFun.apply_symm_apply _
+
+/-- The components of the derivative of the current of `ξ` in the basis `b` are those of the
+derivative of the value of `ξ`. -/
+theorem equivFun_differentialCurrentDeriv (A B : 𝒞) (ξ : Ω) :
+    (b.baseChange k⸨X⸩).equivFun (differentialCurrentDeriv b κ A B ξ) =
+      CompletedDifferential.valueDeriv (connectionCoordinates b κ A)
+        (exists_isPoleBound_connectionCoordinates b κ A) (connectionCoordinates b κ B)
+        (exists_isPoleBound_connectionCoordinates b κ B) ξ :=
+  (b.baseChange k⸨X⸩).equivFun.apply_symm_apply _
 
 /-- The derivative of the current of a differential is additive in the direction. -/
 theorem differentialCurrentDeriv_add_direction (A B B' : 𝒞) (ξ : Ω) :
     differentialCurrentDeriv b κ A (B + B') ξ =
       differentialCurrentDeriv b κ A B ξ + differentialCurrentDeriv b κ A B' ξ := by
-  have h := CompletedDifferential.valueDeriv_add_direction _
-    (exists_isPoleBound_connectionCoordinates b κ A) _
-    (exists_isPoleBound_connectionCoordinates b κ B)
-    (exists_isPoleBound_connectionCoordinates b κ B')
-    (map_add (connectionCoordinates b κ) B B' ▸
-      exists_isPoleBound_connectionCoordinates b κ (B + B')) ξ
-  simp only [differentialCurrentDeriv_apply, map_add, h, Pi.add_apply, TensorProduct.add_tmul,
-    Finset.sum_add_distrib]
+  refine (b.baseChange k⸨X⸩).equivFun.injective ?_
+  simp only [map_add, equivFun_differentialCurrentDeriv]
+  exact CompletedDifferential.valueDeriv_add_direction ..
+
+/-- The derivative of the current of a differential is homogeneous in the direction. -/
+theorem differentialCurrentDeriv_smul_direction (c : k) (A B : 𝒞) (ξ : Ω) :
+    differentialCurrentDeriv b κ A (c • B) ξ = c • differentialCurrentDeriv b κ A B ξ := by
+  refine (b.baseChange k⸨X⸩).equivFun.injective ?_
+  simp only [LinearMapClass.map_smul_of_tower (b.baseChange k⸨X⸩).equivFun,
+    LinearMap.map_smul_of_tower, equivFun_differentialCurrentDeriv]
+  exact CompletedDifferential.valueDeriv_smul_direction ..
+
+/-- The derivative of the current of a differential is zero in the direction `0`. -/
+@[simp]
+theorem differentialCurrentDeriv_zero_direction (A : 𝒞) (ξ : Ω) :
+    differentialCurrentDeriv b κ A 0 ξ = 0 := by
+  simpa using differentialCurrentDeriv_smul_direction b κ 0 A 0 ξ
+
+/-- **The Leibniz rule** `∂_B (f x) = f(A) ∂_B x + (d_A f)(B) x` for the current `x` of a continuous
+differential. -/
+theorem differentialCurrentDeriv_smul (A B : 𝒞) (f : LaurentCoordinateAlgebra ι k) (ξ : Ω) :
+    differentialCurrentDeriv b κ A B (f • ξ) =
+      evalConnection b κ A f • differentialCurrentDeriv b κ A B ξ +
+        (evalFirstOrder b κ A B f).snd • differentialCurrent b κ A ξ := by
+  refine (b.baseChange k⸨X⸩).equivFun.injective ?_
+  simp only [map_add, LinearMapClass.map_smul_of_tower (b.baseChange k⸨X⸩).equivFun,
+    equivFun_differentialCurrentDeriv, equivFun_differentialCurrent, evalFirstOrder_def,
+    evalConnection_eq_eval b κ rfl (exists_isPoleBound_connectionCoordinates b κ A)]
+  exact CompletedDifferential.valueDeriv_smul ..
 
 /-- The current of the differential of a linear function is constant. -/
 @[simp]
@@ -164,8 +205,7 @@ variable [LieRing L] [LieAlgebra k L] (b : Basis ι k L) {κ : LinearMap.BilinFo
   (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
 
 /-- **The Hamiltonian vector field of a continuous differential is the covariant derivative of its
-current**: `f(A + ε (x' + [A, x])) = f(A) + ε (ρ♯ξ)(f)(A)` for the current `x` of `ξ`. For `ξ = dg`
-this is `TauCeti.CurrentAlgebra.evalFirstOrder_adConnection_gradientCurrent`. -/
+current**: `f(A + ε (x' + [A, x])) = f(A) + ε (ρ♯ξ)(f)(A)` for the current `x` of `ξ`. -/
 theorem evalFirstOrder_adConnection_differentialCurrent (A : 𝒞) (ξ : Ω)
     (f : LaurentCoordinateAlgebra ι k) :
     evalFirstOrder b κ A
@@ -185,11 +225,36 @@ theorem evalFirstOrder_adConnection_differentialCurrent (A : 𝒞) (ξ : Ω)
     rw [residueProductPairing_tmul_right, Pi.neg_apply, map_neg, connectionCoordinates_apply,
       LaurentSeries.residueProductPairing_apply, LaurentSeries.residueProductPairing_apply,
       mul_comm]
-  · rw [← evalConnection_eq_eval b κ rfl, ← PoissonBracket.apply_skew, map_neg,
-      ← hamiltonian_single_tmul b, evalConnection_affinePoisson_hamiltonian_hamiltonian,
-      ← LieDerivation.adConnection_apply,
-      residueProductPairing_single_tmul_right, one_mul, sub_sub_cancel, Pi.neg_apply,
-      HahnSeries.coeff_neg, coeff_connectionCoordinates]
+  · -- the coefficient of `ε` of a coordinate at `A + ε ∇ y` is `{H_y, q_(i,j)}(A)`
+    have h := congrArg snd (evalFirstOrder_vectorFieldDerivation_add_lie b hκ hκs A y (coord i j))
+    simp only [evalFirstOrder_coord, snd_add, snd_inl, snd_inr, zero_add] at h
+    rw [← evalConnection_eq_eval b κ rfl, ← PoissonBracket.apply_skew, map_neg, ← h,
+      ← LieDerivation.adConnection_apply]
+    simp only [Pi.neg_apply, HahnSeries.coeff_neg, coeff_connectionCoordinates]
+
+/-- **The Hamiltonian vector field of a function is the covariant derivative of its gradient
+current.** Let `X` be the gradient current of `f` at `d + A dt`. Then
+`g(A + ε (X' + [A, X])) = g(A) + ε {f, g}(A)` for every function `g`. For `f = H_x` this is
+`TauCeti.CurrentAlgebra.evalFirstOrder_vectorFieldDerivation_add_lie`. -/
+theorem evalFirstOrder_adConnection_gradientCurrent [DecidableEq ι] (A : currentAlgebra k L)
+    (f g : LaurentCoordinateAlgebra ι k) :
+    evalFirstOrder b κ A
+        ((vectorFieldDerivation k L 1).adConnection A (gradientCurrent b κ A f)) g =
+      inl (evalConnection b κ A g) + inr (evalConnection b κ A (affinePoisson b hκ hκs f g)) := by
+  simpa [PoissonBracket.completedSharp_d] using
+    evalFirstOrder_adConnection_differentialCurrent b hκ hκs A (d ι k f) g
+
+/-- **The affine Poisson bracket in terms of gradient currents**:
+`{f, g}(A) = Res κ(X' + [A, X], Y) dt`, where `X` and `Y` are the gradient currents of `f` and `g`
+at `d + A dt`. -/
+theorem evalConnection_affinePoisson [DecidableEq ι] (A : currentAlgebra k L)
+    (f g : LaurentCoordinateAlgebra ι k) :
+    evalConnection b κ A (affinePoisson b hκ hκs f g) = residueProductPairing k L κ
+      ((vectorFieldDerivation k L 1).adConnection A (gradientCurrent b κ A f))
+        (gradientCurrent b κ A g) := by
+  rw [← snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
+    evalFirstOrder_adConnection_gradientCurrent b hκ hκs]
+  simp
 
 /-- **The bracket of continuous differentials on the space of connections**: let `x` and `y` be the
 currents of `ξ` and `η` at `d + A dt`. Then the current of `[ξ, η]` is
@@ -205,8 +270,10 @@ theorem differentialCurrent_completedKoszulBracket (A : 𝒞) (ξ η : Ω) :
           (differentialCurrent b κ A η)) ξ := by
   classical
   let B := b.baseChange k⸨X⸩
-  have hB (v : ι → k⸨X⸩) (i : ι) : B.equivFun (∑ l, v l ⊗ₜ[k] b l) i = v i := by
-    simp [B, Finsupp.single_apply]
+  have hB (ζ : Ω) : B.equivFun (differentialCurrent b κ A ζ) = _ :=
+    equivFun_differentialCurrent b κ A ζ
+  have hB' (C : 𝒞) (ζ : Ω) : B.equivFun (differentialCurrentDeriv b κ A C ζ) = _ :=
+    equivFun_differentialCurrentDeriv b κ A C ζ
   -- the coefficients of `[x, y]` are residue pairings with the value of `ξ`
   have key (i : ι) (n : ℤ) (y : 𝒞) : ∃ u : ι → k⸨X⸩, ∀ ζ,
       (B.equivFun ⁅differentialCurrent b κ A ζ, y⁆ i).coeff n =
@@ -214,21 +281,26 @@ theorem differentialCurrent_completedKoszulBracket (A : 𝒞) (ξ η : Ω) :
           (exists_isPoleBound_connectionCoordinates b κ A) ζ l) (u l) := by
     refine ⟨fun l ↦ HahnSeries.single (-1 - n) 1 * B.equivFun ⁅(1 : k⸨X⸩) ⊗ₜ[k] b l, y⁆ i,
       fun ζ ↦ ?_⟩
-    have h (v : k⸨X⸩) (l : ι) : ⁅v ⊗ₜ[k] b l, y⁆ = v • ⁅(1 : k⸨X⸩) ⊗ₜ[k] b l, y⁆ := by
-      rw [← smul_lie, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-    rw [differentialCurrent_apply, sum_lie, map_sum, Finset.sum_apply, HahnSeries.coeff_sum]
+    have h (v : k⸨X⸩) (l : ι) : B.equivFun ⁅v ⊗ₜ[k] b l, y⁆ i =
+        v * B.equivFun ⁅(1 : k⸨X⸩) ⊗ₜ[k] b l, y⁆ i := by
+      simpa [TensorProduct.smul_tmul'] using
+        congrFun (congrArg B.equivFun (smul_lie v ((1 : k⸨X⸩) ⊗ₜ[k] b l) y)) i
+    simp only [differentialCurrent_apply, sum_lie, map_sum, Finset.sum_apply, HahnSeries.coeff_sum]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [h, map_smul, Pi.smul_apply, smul_eq_mul, LaurentSeries.residueProductPairing_apply,
-      mul_left_comm, HahnSeries.coeff_single_mul]
+    rw [h, LaurentSeries.residueProductPairing_apply, mul_left_comm, HahnSeries.coeff_single_mul]
     simp
-  have hsnd (ζ : Ω) (f : LaurentCoordinateAlgebra ι k) :=
-    congrArg snd (evalFirstOrder_adConnection_differentialCurrent b hκ hκs A ζ f)
-  simp only [evalFirstOrder_def, snd_add, snd_inl, snd_inr, zero_add,
-    evalConnection_eq_eval b κ rfl (exists_isPoleBound_connectionCoordinates b κ A)] at hsnd
+  have hsnd (ζ : Ω) (f : LaurentCoordinateAlgebra ι k) :
+      (LaurentCoordinateAlgebra.evalFirstOrder (connectionCoordinates b κ A)
+        (connectionCoordinates b κ ((vectorFieldDerivation k L 1).adConnection A
+          (differentialCurrent b κ A ζ))) (exists_isPoleBound_connectionCoordinates b κ A)
+        (exists_isPoleBound_connectionCoordinates b κ _) f).snd =
+      eval (connectionCoordinates b κ A) (exists_isPoleBound_connectionCoordinates b κ A)
+        ((affinePoisson b hκ hκs).completedSharp (continuous_affinePoisson b hκ hκs) ζ f) := by
+    rw [← evalFirstOrder_def, evalFirstOrder_adConnection_differentialCurrent b hκ hκs,
+      ← evalConnection_eq_eval b κ rfl, snd_add, snd_inl, snd_inr, zero_add]
   refine B.equivFun.injective (funext fun i ↦ HahnSeries.ext (funext fun n ↦ ?_))
-  rw [map_sub, map_add, Pi.sub_apply, Pi.add_apply, HahnSeries.coeff_sub, HahnSeries.coeff_add]
-  simp only [differentialCurrentDeriv_apply, hB]
-  rw [differentialCurrent_apply, hB]
+  simp only [map_sub, map_add, Pi.sub_apply, Pi.add_apply, HahnSeries.coeff_sub,
+    HahnSeries.coeff_add, hB, hB']
   refine PoissonBracket.coeff_valueAt_completedKoszulBracket _ _ _
     (φ := fun ξ η ↦
       (B.equivFun ⁅differentialCurrent b κ A ξ, differentialCurrent b κ A η⁆ i).coeff n)
@@ -237,8 +309,20 @@ theorem differentialCurrent_completedKoszulBracket (A : 𝒞) (ξ η : Ω) :
     exact ⟨-u, fun η ↦ by
       rw [← lie_skew, map_neg, Pi.neg_apply, HahnSeries.coeff_neg, hu]; simp⟩
   · -- the current of the differential of a linear function `H_x` is `x`
-    rw [← hB (CompletedDifferential.valueAt _ _ _), ← differentialCurrent_apply]
+    rw [← hB]
     simp [← hamiltonian_single_tmul b]
+
+/-- **The gradient current of the affine Poisson bracket** of two functions with the gradient
+currents `X` and `Y` at `d + A dt` is `[X, Y] + ∂_(∇ X) Y - ∂_(∇ Y) X`. -/
+theorem gradientCurrent_affinePoisson [DecidableEq ι] (A : 𝒞)
+    (f g : LaurentCoordinateAlgebra ι k) :
+    gradientCurrent b κ A (affinePoisson b hκ hκs f g) =
+      ⁅gradientCurrent b κ A f, gradientCurrent b κ A g⁆ +
+        differentialCurrentDeriv b κ A ((vectorFieldDerivation k L 1).adConnection A
+          (gradientCurrent b κ A f)) (d ι k g) -
+        differentialCurrentDeriv b κ A ((vectorFieldDerivation k L 1).adConnection A
+          (gradientCurrent b κ A g)) (d ι k f) := by
+  simpa using differentialCurrent_completedKoszulBracket b hκ hκs A (d ι k f) (d ι k g)
 
 end Bracket
 
