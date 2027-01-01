@@ -32,6 +32,8 @@ same heights, and `isConvexSeq_of_convexOn` accepts any such extension.
 ## Main results
 
 * `linearInterpolate_natCast`: the interpolation recovers the sequence at integers.
+* `strictMonoOn_linearInterpolate`: a strictly increasing sequence has a strictly increasing
+  interpolation on the nonnegative reals.
 * `lipschitzWith_linearInterpolate_iff`: the interpolation is `K`-Lipschitz exactly when
   consecutive terms of the sequence differ by at most `K`.
 * `linearInterpolate_comp_sub`: delaying the sequence by `d` steps, with its first term
@@ -112,6 +114,22 @@ theorem linearInterpolate_le_linearInterpolate {f g : ℕ → ℝ} {x : ℝ} (hx
 theorem linearInterpolate_mono {f g : ℕ → ℝ} (hfg : f ≤ g) {x : ℝ} (hx : 0 ≤ x) :
     linearInterpolate f x ≤ linearInterpolate g x :=
   linearInterpolate_le_linearInterpolate hx (hfg _) (hfg _)
+
+/-- The interpolation of a strictly increasing sequence is strictly increasing on the
+nonnegative reals. -/
+theorem strictMonoOn_linearInterpolate {f : ℕ → ℝ} (hf : StrictMono f) :
+    StrictMonoOn (linearInterpolate f) (Set.Ici 0) := by
+  intro x hx y _ hxy
+  rw [linearInterpolate_def, linearInterpolate_def]
+  have hd (n : ℕ) : 0 < f (n + 1) - f n := sub_pos.2 (hf n.lt_succ_self)
+  rcases (Nat.floor_mono hxy.le).eq_or_lt with h | h
+  · rw [← h]
+    gcongr
+    exact hd _
+  have h₁ : x - ⌊x⌋₊ < 1 := by linarith [Nat.lt_floor_add_one x]
+  have h₂ : 0 ≤ y - ⌊y⌋₊ := sub_nonneg.2 (Nat.floor_le (le_trans hx hxy.le))
+  have h₃ : f (⌊x⌋₊ + 1) ≤ f ⌊y⌋₊ := hf.monotone h
+  nlinarith [hd ⌊x⌋₊, hd ⌊y⌋₊]
 
 /-- If the values at the floor and ceiling of a nonnegative argument are both within
 `r` of `c`, so is the interpolated value. -/

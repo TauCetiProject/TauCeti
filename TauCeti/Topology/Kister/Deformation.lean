@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Kister.Stretch
+import TauCeti.Data.Set.Function
 
 /-!
 # Kister's theorem on self-embeddings of Euclidean space
@@ -125,8 +126,8 @@ private def Stage.next {m : ℕ} (S : Stage E m) : Stage E (m + 1) where
       map_zero := fun g => by rw [S.family.map_zero, S.fix_zero] }
   good g k hk := by
     rintro _ ⟨x, hx, rfl⟩
-    refine (S.isotopy g 1).toEquiv.mapsTo_of_forall_notMem_apply_eq (S.isotopy_spec.2.2.2.1 g 1)
-      (image_mono (closedBall_subset_closedBall (by exact_mod_cast hk))) ?_
+    refine ((S.isotopy g 1).injective.apply_mem_iff_of_eq_self (S.isotopy_spec.2.2.2.1 g 1)
+      (image_mono (closedBall_subset_closedBall (by exact_mod_cast hk))) _).2 ?_
     exact S.good g k (by omega) ⟨x, hx, rfl⟩
 
 variable (E) in
@@ -212,11 +213,7 @@ private theorem moving_at_zero (g : ZeroEmbedding E) (M : ℕ) (x : E) :
     moving g 0 M x = initial E g x := by
   induction M with
   | zero => rfl
-  | succ M ih =>
-    have h : step M 0 = 0 := step_eq_zero (by
-      have : (2 : ℝ)⁻¹ ^ M ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-      linarith)
-    rw [moving, ih, h, (stages E M).isotopy_zero_apply]
+  | succ M ih => rw [moving, ih, step_zero, (stages E M).isotopy_zero_apply]
 
 private theorem alpha_one_eq (g : ZeroEmbedding E) {x : E} {M : ℕ} (h : ‖x‖ ≤ M) :
     alpha g 1 x = (stages E M).family g x := by
@@ -239,15 +236,13 @@ private theorem range_alpha_one (g : ZeroEmbedding E) : range (alpha g 1) = rang
     rw [alpha_one_eq g (mem_closedBall_zero_iff.mp hx)]
     exact h
 
-/-- The radial family of a surjective embedding is surjective. -/
-private theorem surjective_initial (g : ZeroEmbedding E) (hg : Surjective g.val) :
-    Surjective (initial E g) := by
-  refine surjective_radial (stretch_zero g) (continuous_stretch.comp
-    (Continuous.prodMk_right g)) fun R => ?_
+/-- The radii of a surjective embedding are unbounded. -/
+private theorem exists_le_stretch (g : ZeroEmbedding E) (hg : Surjective g.val) (R : ℝ) :
+    ∃ s, 0 ≤ s ∧ R ≤ stretch g s := by
   have hK : IsCompact (closedBall (0 : E) (max R 0)) := isCompact_closedBall _ _
   have ho : IsOpenMap g.val := (ZeroEmbedding.toFamily E).isOpenMap g
   obtain ⟨m, hm⟩ := hK.elim_directed_cover (fun m : ℕ => g.val '' ball 0 m)
-      (fun m => ho _ isOpen_ball)
+    (fun m => ho _ isOpen_ball)
     (fun y _ => by
       obtain ⟨x, rfl⟩ := hg y
       obtain ⟨m, hm⟩ := exists_nat_gt ‖x‖
@@ -260,6 +255,13 @@ private theorem surjective_initial (g : ZeroEmbedding E) (hg : Surjective g.val)
   exact (closedBall_subset_image_iff (Nat.cast_nonneg m)
     g.val.continuous.continuousOn g.property.1.injOn g.property.2).mp
     (hm.trans (image_mono ball_subset_closedBall))
+
+/-- The radial family of a surjective embedding is surjective. -/
+private theorem surjective_initial (g : ZeroEmbedding E) (hg : Surjective g.val) :
+    Surjective (initial E g) :=
+  surjective_radial (stretch_zero g) (continuous_stretch.comp (Continuous.prodMk_right g))
+    (exists_le_stretch g hg)
+
 private theorem surjective_alpha (g : ZeroEmbedding E) (hg : Surjective g.val) {t : ℝ}
     (ht : t ≤ 1) :
     Surjective (alpha g t) := by
@@ -279,17 +281,8 @@ private theorem surjective_alpha (g : ZeroEmbedding E) (hg : Surjective g.val) {
   obtain ⟨M', hM'⟩ := exists_nat_ge ‖x‖
   refine ⟨x, ?_⟩
   rw [alpha_eq g t (M := max M M') (hM'.trans (by exact_mod_cast le_max_right _ _)), ← hx]
-  have key : ∀ k, M ≤ k → moving g t k x = moving g t M x := by
-    intro k hk
-    induction k, hk using Nat.le_induction with
-    | base => rfl
-    | succ k hk ih =>
-      have h0 : step k t = 0 := step_eq_zero (hM.trans (by
-        have : (2 : ℝ)⁻¹ ^ k ≤ (2 : ℝ)⁻¹ ^ M :=
-          pow_le_pow_of_le_one (by norm_num) (by norm_num) hk
-        linarith))
-      rw [moving, h0, (stages E k).isotopy_zero_apply, ih]
-  exact key _ (le_max_left _ _)
+  exact eq_of_step_eq_zero (u := fun k => moving g t k x)
+    (fun k h0 => by rw [moving, h0, (stages E k).isotopy_zero_apply]) hM (le_max_left _ _)
 
 /-- The radial isotopy from `initial E g` to the identity. -/
 private def beta (g : ZeroEmbedding E) (t : ℝ) (x : E) : E := radial (shrink g t) x
@@ -321,30 +314,14 @@ private theorem surjective_beta (g : ZeroEmbedding E) (hg : Surjective g.val) {t
   refine surjective_radial (shrink_zero_right g t) (continuous_shrink.comp
     (continuous_const.prodMk (continuous_const.prodMk continuous_id))) fun R => ?_
   obtain ⟨M, hM⟩ := exists_le_one_sub h
-  have hs := surjective_initial g hg
-  obtain ⟨u, hu⟩ := NormedSpace.sphere_nonempty (x := (0 : E)).mpr
-    (le_max_right (R + radiusAt g M) 0)
-  obtain ⟨x, hx⟩ := hs u
-  have hR : R + radiusAt g M ≤ stretch g ‖x‖ := by
-    have hn : ‖initial E g x‖ = stretch g ‖x‖ :=
-      norm_radial (stretch_zero g) (fun s _ => stretch_nonneg g s) x
-    rw [← hn, hx, mem_sphere_zero_iff_norm.mp hu]
-    exact le_max_left _ _
-  have heq : shrink g t ‖x‖ = interpolate g t (max M ⌈‖x‖⌉₊) ‖x‖ :=
-    shrink_eq g t ((Nat.le_ceil _).trans (by exact_mod_cast le_max_right _ _))
-  have hstab : ∀ k, M ≤ k → interpolate g t k ‖x‖ = interpolate g t M ‖x‖ := by
-    intro k hk
-    induction k, hk using Nat.le_induction with
-    | base => rfl
-    | succ k hk ih =>
-      have h0 : step k t = 0 := step_eq_zero (hM.trans (by
-        have : (2 : ℝ)⁻¹ ^ k ≤ (2 : ℝ)⁻¹ ^ M :=
-          pow_le_pow_of_le_one (by norm_num) (by norm_num) hk
-        linarith))
-      rw [interpolate, h0, zero_mul, add_zero, ih]
-  refine ⟨‖x‖, norm_nonneg _, ?_⟩
-  rw [heq, hstab _ (le_max_left _ _)]
-  have := stretch_sub_le_interpolate g t (M := M) (norm_nonneg x)
+  obtain ⟨s, hs, hR⟩ := exists_le_stretch g hg (R + radiusAt g M)
+  have hstab : interpolate g t (max M ⌈s⌉₊) s = interpolate g t M s :=
+    eq_of_step_eq_zero (u := fun k => interpolate g t k s)
+      (fun k h0 => by rw [interpolate, h0, zero_mul, add_zero]) hM (le_max_left _ _)
+  refine ⟨s, hs, ?_⟩
+  rw [shrink_eq g t (M := max M ⌈s⌉₊) ((Nat.le_ceil _).trans (by exact_mod_cast le_max_right _ _)),
+    hstab]
+  have := stretch_sub_le_interpolate g t (M := M) hs
   linarith
 
 /-- The limit family `alpha g 1`. -/
@@ -354,29 +331,25 @@ private def final : EmbeddingFamily E (ZeroEmbedding E) :=
     fun g => injective_alpha g 1, fun g => alpha_zero_right g 1⟩
 
 /-- `g` read in the coordinates of `alpha g 1`, which has the same image. -/
-private def reparam (g : ZeroEmbedding E) (x : E) : E := final.inv g (g.val x)
+private abbrev reparam (g : ZeroEmbedding E) (x : E) : E :=
+  final.pull (ZeroEmbedding.toFamily E) g x
 
-private theorem mem_range_final (g : ZeroEmbedding E) (x : E) : g.val x ∈ range (final g) := by
-  change g.val x ∈ range (alpha g 1)
-  rw [range_alpha_one]
-  exact mem_range_self x
+private theorem range_subset_final (g : ZeroEmbedding E) :
+    range (ZeroEmbedding.toFamily E g) ⊆ range (final g) :=
+  (range_alpha_one g).symm.subset
 
 private theorem alpha_reparam (g : ZeroEmbedding E) (x : E) : alpha g 1 (reparam g x) = g.val x :=
-  final.apply_inv (mem_range_final g x)
+  final.apply_pull range_subset_final g x
 
 private theorem continuous_reparam :
     Continuous fun w : ZeroEmbedding E × E => reparam w.1 w.2 :=
-  final.continuousOn_inv.comp_continuous
-    (continuous_fst.prodMk (ZeroEmbedding.toFamily E).continuous_uncurry)
-    fun w => mem_range_final w.1 w.2
+  final.continuous_pull range_subset_final
 
-private theorem reparam_zero (g : ZeroEmbedding E) : reparam g 0 = 0 := by
-  change final.inv g (g.val 0) = 0
-  rw [g.property.2, final.inv_zero]
+private theorem reparam_zero (g : ZeroEmbedding E) : reparam g 0 = 0 :=
+  final.pull_zero g
 
 private theorem bijective_reparam (g : ZeroEmbedding E) : Bijective (reparam g) := by
-  refine ⟨fun x y h => g.property.1 ?_, fun y => ?_⟩
-  · rw [← alpha_reparam, ← alpha_reparam, h]
+  refine ⟨final.injective_pull range_subset_final g, fun y => ?_⟩
   have : alpha g 1 y ∈ range g.val := range_alpha_one g ▸ mem_range_self y
   obtain ⟨x, hx⟩ := this
   exact ⟨x, injective_alpha g 1 (by rw [alpha_reparam, hx])⟩
@@ -466,9 +439,9 @@ private theorem radialFamily_eq_smul (g : ZeroEmbedding E) {x : E} (hx : ‖x‖
     simp [radialFamily, radial]
   have hxp : 0 < ‖x‖ := norm_pos_iff.mpr h0
   have h : stretch g ‖x‖ = radiusAt g 1 * ‖x‖ := by
-    rw [stretch_eq_sum g (M := 1) (by rw [Nat.cast_one]; exact hx.le), Finset.sum_range_one,
-      segment, Nat.cast_zero, sub_zero, min_eq_left hx.le, max_eq_right (norm_nonneg _), zero_add,
-      radiusAt_zero, sub_zero]
+    rw [stretch, max_eq_left (norm_nonneg x),
+      linearInterpolate_of_mem_Icc (n := 0) _ ⟨by simp, by simpa using hx.le⟩, radiusAt_zero]
+    simp [mul_comm]
   rw [radialFamily, radial, h, mul_div_cancel_right₀ _ hxp.ne']
 
 variable (E) in

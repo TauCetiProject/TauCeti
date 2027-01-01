@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Analysis.Normed.Module.RCLike.Real
 public import Mathlib.Topology.Order.Compact
+public import TauCeti.Topology.Constructions.ClippedProjection
+public import TauCeti.Topology.Separation.InvFunOn
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain.Parametrized
 
 /-!
@@ -36,6 +38,7 @@ the ball of radius `a`: the radius of the largest centred ball inside the image.
 noncomputable section
 
 open Set Topology Filter Metric Function
+open scoped Pointwise
 
 namespace TauCeti.Kister
 
@@ -95,73 +98,74 @@ theorem inv_zero (p : P) : e.inv p 0 = 0 := by
 /-- The set of pairs `(p, y)` with `y` in the range of the member `e p`. -/
 def graph : Set (P × E) := {w | w.2 ∈ range (e w.1)}
 
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
+theorem graph_eq_range : e.graph = range fun w : P × E => (w.1, e w.1 w.2) := by
+  ext ⟨p, y⟩
+  constructor
+  · rintro ⟨x, hx⟩
+    exact ⟨(p, x), Prod.ext rfl hx⟩
+  · rintro ⟨⟨q, x⟩, h⟩
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+    exact ⟨x, rfl⟩
+
 theorem isOpen_graph : IsOpen e.graph := by
-  have h : e.graph = (fun w : P × E => (w.1, e w.1 w.2)) '' univ := by
-    ext ⟨p, y⟩
-    constructor
-    · rintro ⟨x, hx⟩; exact ⟨(p, x), mem_univ _, Prod.ext rfl hx⟩
-    · rintro ⟨⟨q, x⟩, -, h⟩
-      obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-      exact ⟨x, rfl⟩
-  rw [h]
+  rw [graph_eq_range, ← image_univ]
   exact e.isOpen_image_uncurry isOpen_univ
 
 theorem continuousOn_inv : ContinuousOn (fun w : P × E => e.inv w.1 w.2) e.graph := by
-  rw [continuousOn_open_iff e.isOpen_graph]
-  intro t ht
-  have h : e.graph ∩ (fun w : P × E => e.inv w.1 w.2) ⁻¹' t =
-      (fun w : P × E => (w.1, e w.1 w.2)) '' (Prod.snd ⁻¹' t) := by
-    ext ⟨p, y⟩
-    constructor
-    · rintro ⟨hy, ht'⟩
-      exact ⟨(p, e.inv p y), ht', Prod.ext rfl (e.apply_inv hy)⟩
-    · rintro ⟨⟨q, x⟩, hx, h⟩
-      obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-      exact ⟨⟨x, rfl⟩, by rw [mem_preimage, e.inv_apply]; exact hx⟩
-  rw [h]
-  exact e.isOpen_image_uncurry (ht.preimage continuous_snd)
-
-private theorem isClosed_image_closedBall_of_nonneg {b : P → ℝ} (hb : Continuous b)
-    (hb0 : ∀ p, 0 ≤ b p) :
-    IsClosed {w : P × E | w.2 ∈ e w.1 '' closedBall 0 (b w.1)} := by
-  have hK : IsCompact (closedBall (0 : E) 1) := isCompact_closedBall _ _
-  have : CompactSpace (closedBall (0 : E) 1) := isCompact_iff_compactSpace.mp hK
-  have hc : IsClosed {w : (P × E) × closedBall (0 : E) 1 |
-      e w.1.1 (b w.1.1 • w.2.val) = w.1.2} :=
-    isClosed_eq (e.continuous_uncurry.comp
-      ((continuous_fst.comp continuous_fst).prodMk
-        ((hb.comp (continuous_fst.comp continuous_fst)).smul
-          (continuous_subtypeVal.comp continuous_snd))))
-      (continuous_snd.comp continuous_fst)
-  convert isClosedMap_fst_of_compactSpace _ hc using 1
-  ext ⟨p, y⟩
-  have h : closedBall (0 : E) (b p) = (fun u => b p • u) '' closedBall 0 1 := by
-    have h := smul_unitClosedBall_of_nonneg (E := E) (hb0 p)
-    exact h.symm
-  constructor
-  · rintro ⟨x, hx, hxy⟩
-    change x ∈ closedBall 0 (b p) at hx
-    rw [h] at hx
-    obtain ⟨u, hu, rfl⟩ := hx
-    exact ⟨((p, y), ⟨u, hu⟩), hxy, rfl⟩
-  · rintro ⟨⟨w, u⟩, hw, rfl⟩
-    change e p (b p • u.val) = y at hw
-    exact ⟨b p • u.val, h ▸ mem_image_of_mem _ u.property, hw⟩
+  rw [graph_eq_range]
+  exact continuous_snd.comp_continuousOn
+    (IsOpenMap.continuousOn_range_of_leftInverse
+      (f := fun w : P × E => (w.1, e w.1 w.2)) (finv := fun w => (w.1, e.inv w.1 w.2))
+      (fun _ => e.isOpen_image_uncurry) fun w => Prod.ext rfl (e.inv_apply w.1 w.2))
 
 theorem isClosed_image_closedBall {b : P → ℝ} (hb : Continuous b) :
     IsClosed {w : P × E | w.2 ∈ e w.1 '' closedBall 0 (b w.1)} := by
-  have h : {w : P × E | w.2 ∈ e w.1 '' closedBall 0 (b w.1)} = {w | 0 ≤ b w.1} ∩
-      {w | w.2 ∈ e w.1 '' closedBall 0 (max (b w.1) 0)} := by
-    ext w
+  have h : {w : P × E | w.2 ∈ e w.1 '' closedBall 0 (b w.1)} =
+      Prod.fst '' {w : (P × E) × E | ‖w.2‖ ≤ b w.1.1 ∧ e w.1.1 w.2 = w.1.2} := by
+    ext ⟨p, y⟩
     constructor
-    · rintro ⟨x, hx, hxw⟩
-      have h0 : 0 ≤ b w.1 := (norm_nonneg x).trans (mem_closedBall_zero_iff.mp hx)
-      exact ⟨h0, x, by rwa [max_eq_left h0], hxw⟩
-    · rintro ⟨h0 : 0 ≤ b w.1, hw⟩
-      rwa [mem_ofPred_eq, max_eq_left h0] at hw
+    · rintro ⟨x, hx, hxy⟩
+      exact ⟨((p, y), x), ⟨mem_closedBall_zero_iff.mp hx, hxy⟩, rfl⟩
+    · rintro ⟨⟨w, x⟩, ⟨hx, hxy⟩, rfl⟩
+      exact ⟨x, mem_closedBall_zero_iff.mpr hx, hxy⟩
   rw [h]
-  exact (isClosed_le continuous_const (hb.comp continuous_fst)).inter
-    (e.isClosed_image_closedBall_of_nonneg (hb.max continuous_const) fun _ => le_max_right _ _)
+  have hbc : Continuous fun w : (P × E) × E => b w.1.1 :=
+    hb.comp (continuous_fst.comp continuous_fst)
+  refine IsClosed.isClosed_image_fst_of_locally_subset_isCompact
+    ((isClosed_le continuous_snd.norm hbc).inter (isClosed_eq
+      (e.continuous_uncurry.comp ((continuous_fst.comp continuous_fst).prodMk continuous_snd))
+      (continuous_snd.comp continuous_fst))) fun x => ?_
+  refine ⟨{w : P × E | b w.1 < b x.1 + 1},
+    (isOpen_lt (hb.comp continuous_fst) continuous_const).mem_nhds (lt_add_one _),
+    closedBall 0 (b x.1 + 1), isCompact_closedBall _ _, fun w hw hwx => ?_⟩
+  exact mem_closedBall_zero_iff.mpr (hw.1.trans (le_of_lt hwx))
+
+/-- The family `h` read in the coordinates of `e`: the map `x ↦ (e p)⁻¹ (h p x)`. -/
+def pull (h : EmbeddingFamily E P) (p : P) (x : E) : E := e.inv p (h p x)
+
+variable {h : EmbeddingFamily E P}
+
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
+theorem apply_pull (hsub : ∀ p, range (h p) ⊆ range (e p)) (p : P) (x : E) :
+    e p (e.pull h p x) = h p x :=
+  e.apply_inv (hsub p (mem_range_self x))
+
+theorem continuous_pull (hsub : ∀ p, range (h p) ⊆ range (e p)) :
+    Continuous fun w : P × E => e.pull h w.1 w.2 :=
+  e.continuousOn_inv.comp_continuous (continuous_fst.prodMk h.continuous_uncurry)
+    fun w => hsub w.1 (mem_range_self w.2)
+
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
+theorem injective_pull (hsub : ∀ p, range (h p) ⊆ range (e p)) (p : P) :
+    Injective (e.pull h p) := fun x y hxy => by
+  have := congrArg (e p) hxy
+  rw [e.apply_pull hsub, e.apply_pull hsub] at this
+  exact h.injective p this
+
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
+theorem pull_zero (p : P) : e.pull h p 0 = 0 := by
+  rw [pull, h.map_zero, e.inv_zero]
 
 end EmbeddingFamily
 
@@ -175,10 +179,6 @@ section Radius
 
 variable [Nontrivial E] {k : E → E}
 
-omit [FiniteDimensional ℝ E] in
-theorem sphere_one_nonempty : (sphere (0 : E) 1).Nonempty :=
-  NormedSpace.sphere_nonempty.mpr zero_le_one
-
 omit [FiniteDimensional ℝ E] [Nontrivial E] in
 theorem innerRadius_le {a : ℝ} {x : E} (hx : ‖x‖ = a) : innerRadius k a ≤ ‖k x‖ := by
   have ha : 0 ≤ a := hx ▸ norm_nonneg x
@@ -186,15 +186,10 @@ theorem innerRadius_le {a : ℝ} {x : E} (hx : ‖x‖ = a) : innerRadius k a �
   · simp [innerRadius, sphere_eq_empty_of_subsingleton one_ne_zero]
   have hbdd : BddBelow ((fun u => ‖k (a • u)‖) '' sphere (0 : E) 1) :=
     ⟨0, by rintro _ ⟨u, -, rfl⟩; exact norm_nonneg _⟩
-  obtain ⟨u, hu, rfl⟩ : ∃ u ∈ sphere (0 : E) 1, x = a • u := by
-    rcases ha.lt_or_eq with h | h
-    · refine ⟨a⁻¹ • x, ?_, (smul_inv_smul₀ h.ne' x).symm⟩
-      rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, Real.norm_of_nonneg ha, hx,
-        inv_mul_cancel₀ h.ne']
-    · obtain ⟨u, hu⟩ := sphere_one_nonempty (E := E)
-      refine ⟨u, hu, ?_⟩
-      rw [← h, zero_smul]
-      exact norm_eq_zero.mp (hx.trans h.symm)
+  have h : x ∈ a • sphere (0 : E) 1 := by
+    rw [smul_sphere a (0 : E) zero_le_one, smul_zero, Real.norm_of_nonneg ha, mul_one]
+    exact mem_sphere_zero_iff_norm.mpr hx
+  obtain ⟨u, hu, rfl⟩ := Set.mem_smul_set.mp h
   exact csInf_le hbdd ⟨u, hu, rfl⟩
 
 omit [FiniteDimensional ℝ E] [Nontrivial E] in
@@ -209,7 +204,7 @@ theorem exists_innerRadius_eq {a : ℝ} (ha : 0 ≤ a) (hk : ContinuousOn k (clo
   have hc : IsCompact ((fun u => ‖k (a • u)‖) '' sphere (0 : E) 1) :=
     (isCompact_sphere _ _).image_of_continuousOn
       (hk.comp (continuous_const_smul a).continuousOn hm).norm
-  obtain ⟨u, hu, h⟩ := hc.sInf_mem (sphere_one_nonempty.image _)
+  obtain ⟨u, hu, h⟩ := hc.sInf_mem ((NormedSpace.sphere_nonempty.mpr zero_le_one).image _)
   refine ⟨a • u, ?_, h⟩
   rw [norm_smul, Real.norm_of_nonneg ha, mem_sphere_zero_iff_norm.mp hu, mul_one]
 
@@ -257,7 +252,7 @@ theorem closedBall_innerRadius_subset {a : ℝ} (ha : 0 ≤ a) (hk : ContinuousO
 theorem closedBall_subset_image_iff {a r : ℝ} (ha : 0 ≤ a)
     (hk : ContinuousOn k (closedBall 0 a)) (hi : InjOn k (closedBall 0 a)) (h0 : k 0 = 0) :
     closedBall 0 r ⊆ k '' closedBall 0 a ↔ r ≤ innerRadius k a := by
-  rcases lt_or_ge r 0 with hr | hr
+  rcases lt_or_ge r 0 with hr | _
   · exact ⟨fun _ => hr.le.trans (innerRadius_nonneg _),
       fun _ => by rw [closedBall_eq_empty.mpr hr]; exact empty_subset _⟩
   refine ⟨fun h => ?_, fun h => (closedBall_subset_closedBall h).trans
@@ -266,42 +261,22 @@ theorem closedBall_subset_image_iff {a r : ℝ} (ha : 0 ≤ a)
   rw [not_le] at hlt
   obtain ⟨x, hx, hkx⟩ := exists_innerRadius_eq ha hk
   have hxa : x ∈ closedBall (0 : E) a := mem_closedBall_zero_iff.mpr hx.le
-  have hr0 : 0 < r := lt_of_le_of_lt (innerRadius_nonneg _) hlt
-  have ha' : 0 < a := by
-    rcases ha.lt_or_eq with h' | h'
-    · exact h'
-    obtain ⟨u, hu⟩ := NormedSpace.sphere_nonempty (x := (0 : E)).mpr hr
-    obtain ⟨z, hz, hzu⟩ := h (sphere_subset_closedBall hu)
-    rw [← h', closedBall_zero, mem_singleton_iff] at hz
-    rw [hz, h0] at hzu
-    rw [← hzu, mem_sphere_zero_iff_norm, norm_zero] at hu
-    exact absurd hu.symm hr0.ne'
   let l : E → E := invFunOn k (closedBall 0 a)
   have hl : ∀ y ∈ ball (0 : E) r, l y ∈ closedBall 0 a ∧ k (l y) = y := fun y hy =>
     invFunOn_pos (h (ball_subset_closedBall hy))
-  have hli : InjOn l (ball 0 r) := fun y hy z hz e => by
-    rw [← (hl y hy).2, ← (hl z hz).2, e]
-  have hlc : ContinuousOn l (ball 0 r) := by
-    have : CompactSpace (closedBall (0 : E) a) :=
-      isCompact_iff_compactSpace.mp (isCompact_closedBall _ _)
-    have hemb : IsClosedEmbedding ((closedBall (0 : E) a).domRestrict k) :=
-      (continuousOn_iff_continuous_domRestrict.mp hk).isClosedEmbedding
-        (fun y z e => Subtype.ext (hi y.property z.property e))
-    rw [continuousOn_iff_continuous_domRestrict]
-    let m : ball (0 : E) r → closedBall (0 : E) a := fun y =>
-      ⟨l y.val, (hl y.val y.property).1⟩
-    have hm : Continuous m := by
-      rw [hemb.isInducing.continuous_iff]
-      exact continuous_subtypeVal.congr fun y => ((hl y.val y.property).2).symm
-    exact continuous_subtypeVal.comp hm
+  have hsubr : ball (0 : E) r ⊆ k '' closedBall 0 a := ball_subset_closedBall.trans h
+  have hli : InjOn l (ball 0 r) := (invFunOn_injOn_image k _).mono hsubr
+  have hlc : ContinuousOn l (ball 0 r) :=
+    (hk.continuousOn_invFunOn_image_of_isCompact (isCompact_closedBall _ _) Subset.rfl hi
+      (by simp)).mono hsubr
   have hopen : IsOpen (l '' ball 0 r) :=
     isOpen_ball.image_of_continuousOn_of_injOn (E := E) (F := E) hlc hli rfl
   have hsub : l '' ball 0 r ⊆ closedBall 0 a := image_subset_iff.mpr fun y hy => (hl y hy).1
   have hkxr : k x ∈ ball (0 : E) r := mem_ball_zero_iff.mpr (hkx.trans_lt hlt)
-  have hlx : l (k x) = x := hi (hl _ hkxr).1 hxa (hl _ hkxr).2
+  have hlx : l (k x) = x := hi.leftInvOn_invFunOn hxa
   have hint : x ∈ interior (closedBall (0 : E) a) :=
     interior_maximal hsub hopen ⟨k x, hkxr, hlx⟩
-  rw [interior_closedBall _ ha'.ne', mem_ball_zero_iff, hx] at hint
+  rw [interior_closedBall', mem_ball_zero_iff, hx] at hint
   exact lt_irrefl _ hint
 
 theorem innerRadius_strictMono {a b : ℝ} (ha : 0 ≤ a) (hab : a < b)
@@ -344,13 +319,5 @@ theorem continuous_innerRadius {P : Type*} [TopologicalSpace P] {k : P → E →
   refine (hk.comp_continuous hm fun w => ?_).norm
   change ‖a w.1 • w.2.val‖ ≤ a w.1
   rw [norm_smul, Real.norm_of_nonneg (ha0 _), mem_sphere_zero_iff_norm.mp w.2.property, mul_one]
-
-/-- A bijection which is the identity outside `S` preserves every set containing `S`. -/
-theorem _root_.Equiv.mapsTo_of_forall_notMem_apply_eq {α : Type*} (e : α ≃ α) {S T : Set α}
-    (h : ∀ y ∉ S, e y = y) (hST : S ⊆ T) : MapsTo e T T := by
-  intro y hy
-  by_contra hn
-  have h₁ : e (e y) = e y := h _ fun hs => hn (hST hs)
-  exact hn (by rwa [e.injective h₁])
 
 end TauCeti.Kister

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Convex.Sequence.Interpolation
 public import TauCeti.Topology.Kister.Isotopy
 public import Mathlib.Topology.CompactOpen
 public import Mathlib.Topology.UnitInterval
@@ -97,6 +98,23 @@ theorem step_antitone (m : ℕ) (t : ℝ) : step (m + 1) t ≤ step m t := by
   · rw [step_eq_zero h]; exact step_nonneg _ _
   · rw [step_eq_one h]; exact step_le_one _ _
 
+theorem step_zero (k : ℕ) : step k 0 = 0 :=
+  step_eq_zero (by
+    have : (2 : ℝ)⁻¹ ^ k ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+    linarith)
+
+/-- A sequence which changes only at steps where the ramp is nonzero is constant from step `M`
+on, for times before the `M`-th ramp starts. -/
+theorem eq_of_step_eq_zero {α : Type*} {u : ℕ → α} {t : ℝ} {M k : ℕ}
+    (hu : ∀ j, step j t = 0 → u (j + 1) = u j) (h : t ≤ 1 - (2 : ℝ)⁻¹ ^ M) (hk : M ≤ k) :
+    u k = u M := by
+  induction k, hk using Nat.le_induction with
+  | base => rfl
+  | succ k hk ih =>
+    refine (hu k (step_eq_zero (h.trans ?_))).trans ih
+    have : (2 : ℝ)⁻¹ ^ k ≤ (2 : ℝ)⁻¹ ^ M := pow_le_pow_of_le_one (by norm_num) (by norm_num) hk
+    linarith
+
 theorem exists_le_one_sub {t : ℝ} (ht : t < 1) : ∃ M : ℕ, t ≤ 1 - (2 : ℝ)⁻¹ ^ M := by
   obtain ⟨M, hM⟩ := exists_pow_lt_of_lt_one (sub_pos.mpr ht) (show (2 : ℝ)⁻¹ < 1 by norm_num)
   exact ⟨M, by linarith⟩
@@ -135,45 +153,32 @@ theorem closedBall_radiusAt_subset (g : ZeroEmbedding E) (i : ℕ) :
   closedBall_innerRadius_subset (Nat.cast_nonneg i) g.val.continuous.continuousOn
     g.property.1.injOn g.property.2
 
-/-- The contribution of the interval `[i, i + 1]` to `stretch g`. -/
-def segment (g : ZeroEmbedding E) (i : ℕ) (s : ℝ) : ℝ :=
-  (radiusAt g (i + 1) - radiusAt g i) * max 0 (min (s - i) 1)
-
-/-- The piecewise linear function sending each `m : ℕ` to `radiusAt g m`. -/
-def stretch (g : ZeroEmbedding E) (s : ℝ) : ℝ := ∑ i ∈ Finset.range ⌈s⌉₊, segment g i s
-
-omit [FiniteDimensional ℝ E] [Nontrivial E] in
-theorem segment_eq_zero (g : ZeroEmbedding E) {i : ℕ} {s : ℝ} (h : s ≤ i) : segment g i s = 0 := by
-  rw [segment, max_eq_left ((min_le_left _ _).trans (by linarith)), mul_zero]
-
-omit [FiniteDimensional ℝ E] [Nontrivial E] in
-theorem stretch_eq_sum (g : ZeroEmbedding E) {s : ℝ} {M : ℕ} (h : s ≤ M) :
-    stretch g s = ∑ i ∈ Finset.range M, segment g i s := by
-  refine Finset.sum_subset (Finset.range_subset_range.mpr (Nat.ceil_le.mpr h)) fun i _ hi => ?_
-  rw [Finset.mem_range, not_lt] at hi
-  exact segment_eq_zero g (Nat.ceil_le.mp hi)
+/-- The piecewise linear function sending each `m : ℕ` to `radiusAt g m`, and vanishing on the
+negative reals. -/
+def stretch (g : ZeroEmbedding E) (s : ℝ) : ℝ := linearInterpolate (radiusAt g) (max s 0)
 
 omit [Nontrivial E] in
 theorem continuous_stretch : Continuous fun w : ZeroEmbedding E × ℝ => stretch w.1 w.2 := by
-  refine continuous_iff_continuousAt.mpr fun w => ?_
-  obtain ⟨M, hM⟩ := exists_nat_gt w.2
-  have hc : Continuous fun v : ZeroEmbedding E × ℝ => ∑ i ∈ Finset.range M, segment v.1 i v.2 :=
-    continuous_finsetSum _ fun i _ =>
-      (((continuous_radiusAt (i + 1)).comp continuous_fst).sub
-        ((continuous_radiusAt i).comp continuous_fst)).mul
-        (continuous_const.max ((continuous_snd.sub continuous_const).min continuous_const))
-  refine hc.continuousAt.congr ?_
-  filter_upwards [(isOpen_lt continuous_snd continuous_const).mem_nhds hM] with v hv
-  exact (stretch_eq_sum v.1 (le_of_lt hv)).symm
+  have hc : Continuous fun w : ZeroEmbedding E × ℝ => max w.2 0 :=
+    continuous_snd.max continuous_const
+  have hI : LocallyFinite fun n : ℕ => Icc (n : ℝ) (n + 1) := fun x => by
+    refine ⟨Iio (x + 1), Iio_mem_nhds (lt_add_one x), (finite_Iic ⌈x + 1⌉₊).subset ?_⟩
+    rintro n ⟨y, hy, hyx⟩
+    exact Nat.cast_le.mp ((hy.1.trans hyx.le).trans (Nat.le_ceil _))
+  refine (hI.preimage_continuous hc).continuous
+    (eq_univ_of_forall fun w => mem_iUnion.mpr ⟨⌊max w.2 0⌋₊, ?_⟩)
+    (fun n => isClosed_Icc.preimage hc) fun n => ?_
+  · exact ⟨Nat.floor_le (le_max_right _ _), (Nat.lt_floor_add_one _).le⟩
+  have h : Continuous fun w : ZeroEmbedding E × ℝ =>
+      radiusAt w.1 n + (max w.2 0 - n) * (radiusAt w.1 (n + 1) - radiusAt w.1 n) :=
+    ((continuous_radiusAt n).comp continuous_fst).add ((hc.sub continuous_const).mul
+      (((continuous_radiusAt (n + 1)).comp continuous_fst).sub
+        ((continuous_radiusAt n).comp continuous_fst)))
+  exact h.continuousOn.congr fun w hw => linearInterpolate_of_mem_Icc _ hw
 
 omit [FiniteDimensional ℝ E] [Nontrivial E] in
 theorem stretch_natCast (g : ZeroEmbedding E) (m : ℕ) : stretch g m = radiusAt g m := by
-  rw [stretch_eq_sum g le_rfl]
-  have : ∀ i ∈ Finset.range m, segment g i m = radiusAt g (i + 1) - radiusAt g i := by
-    intro i hi
-    have h : (i : ℝ) + 1 ≤ m := by exact_mod_cast Finset.mem_range.mp hi
-    rw [segment, min_eq_right (by linarith), max_eq_right zero_le_one, mul_one]
-  rw [Finset.sum_congr rfl this, Finset.sum_range_sub (radiusAt g), radiusAt_zero, sub_zero]
+  rw [stretch, max_eq_left (Nat.cast_nonneg m), linearInterpolate_natCast]
 
 omit [FiniteDimensional ℝ E] [Nontrivial E] in
 theorem stretch_zero (g : ZeroEmbedding E) : stretch g 0 = 0 := by
@@ -181,24 +186,16 @@ theorem stretch_zero (g : ZeroEmbedding E) : stretch g 0 = 0 := by
 
 theorem stretch_strictMono (g : ZeroEmbedding E) {s s' : ℝ} (hs : 0 ≤ s) (h : s < s') :
     stretch g s < stretch g s' := by
-  obtain ⟨M, hM⟩ := exists_nat_gt s'
-  rw [stretch_eq_sum g (h.trans hM).le, stretch_eq_sum g hM.le]
-  have hd : ∀ i : ℕ, 0 ≤ radiusAt g (i + 1) - radiusAt g i := fun i =>
-    sub_nonneg.mpr (radiusAt_lt g i).le
-  refine Finset.sum_lt_sum (fun i _ => mul_le_mul_of_nonneg_left
-    (max_le_max le_rfl (min_le_min (by linarith) le_rfl)) (hd i)) ⟨⌊s⌋₊, ?_, ?_⟩
-  · rw [Finset.mem_range]
-    exact_mod_cast (Nat.floor_le hs).trans_lt (h.trans hM)
-  · refine mul_lt_mul_of_pos_left ?_ (sub_pos.mpr (radiusAt_lt g _))
-    have h₁ : (⌊s⌋₊ : ℝ) ≤ s := Nat.floor_le hs
-    have h₂ : s < ⌊s⌋₊ + 1 := Nat.lt_floor_add_one s
-    rw [min_eq_left (by linarith), max_eq_right (by linarith)]
-    exact lt_max_of_lt_right (lt_min (by linarith) (by linarith))
+  rw [stretch, stretch, max_eq_left hs, max_eq_left (hs.trans h.le)]
+  exact strictMonoOn_linearInterpolate (strictMono_nat_of_lt_succ (radiusAt_lt g)) hs
+    (hs.trans h.le) h
 
 omit [Nontrivial E] in
-theorem stretch_nonneg (g : ZeroEmbedding E) (s : ℝ) : 0 ≤ stretch g s :=
-  Finset.sum_nonneg fun i _ =>
-    mul_nonneg (sub_nonneg.mpr (monotone_radiusAt g i.le_succ)) (le_max_left _ _)
+theorem stretch_nonneg (g : ZeroEmbedding E) (s : ℝ) : 0 ≤ stretch g s := by
+  rw [stretch, linearInterpolate_def]
+  exact add_nonneg (innerRadius_nonneg _) (mul_nonneg
+    (sub_nonneg.mpr (Nat.floor_le (le_max_right s 0)))
+    (sub_nonneg.mpr (monotone_radiusAt g (Nat.le_succ _))))
 
 attribute [local irreducible] stretch radiusAt
 
@@ -332,11 +329,8 @@ theorem interpolate_at_zero (g : ZeroEmbedding E) {s : ℝ} (M : ℕ) :
     interpolate g 0 M s = stretch g s := by
   induction M with
   | zero => rfl
-  | succ M ih =>
-    have h : step M 0 = 0 := step_eq_zero (by
-      have : (2 : ℝ)⁻¹ ^ M ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-      linarith)
-    rw [interpolate, ih, h, zero_mul, add_zero]
+  | succ M ih => rw [interpolate, ih, step_zero, zero_mul, add_zero]
+
 
 omit [FiniteDimensional ℝ E] [Nontrivial E] in
 theorem interpolate_at_one (g : ZeroEmbedding E) {s : ℝ} (hs : 0 ≤ s) (M : ℕ) :

@@ -255,17 +255,16 @@ variable [FiniteDimensional ℝ E] {P : Type*} [TopologicalSpace P] (e : Embeddi
 
 /-- Conjugation of a map `radial f` by the member `e p`, extended by the identity outside the
 range of `e p`. -/
-def conj (p : P) (f : ℝ → ℝ) (y : E) : E :=
-  open Classical in
-  if y ∈ range (e p) then e p (radial f (e.inv p y)) else y
+def conj (p : P) (f : ℝ → ℝ) : E → E :=
+  Function.extend (e p) (e p ∘ radial f) id
 
 omit [FiniteDimensional ℝ E] in
-theorem conj_apply (p : P) (f : ℝ → ℝ) (x : E) : e.conj p f (e p x) = e p (radial f x) := by
-  rw [conj, ite_eq_left (mem_range_self x), e.inv_apply]
+theorem conj_apply (p : P) (f : ℝ → ℝ) (x : E) : e.conj p f (e p x) = e p (radial f x) :=
+  (e.injective p).extend_apply _ _ _
 
 omit [FiniteDimensional ℝ E] in
 theorem conj_of_notMem {p : P} (f : ℝ → ℝ) {y : E} (hy : y ∉ range (e p)) : e.conj p f y = y :=
-  ite_eq_right hy
+  Function.extend_apply' _ _ _ hy
 
 omit [FiniteDimensional ℝ E] in
 theorem conj_of_notMem_closedBall {p : P} {f : ℝ → ℝ} {B : ℝ} (hB : ∀ s, B ≤ s → f s = s)
@@ -317,7 +316,8 @@ theorem continuous_conj {Q : Type*} [TopologicalSpace Q] {g : Q → P} (hg : Con
         (fun q => h0 _) hi.domRestrict
     refine (e.continuous_uncurry.comp_continuousOn (hg.continuousOn.prodMk hr)).congr
       fun q hq => ?_
-    exact ite_eq_left (show y q ∈ range (e (g q)) from hq)
+    have h := e.conj_apply (g q) (ρ q) (e.inv (g q) (y q))
+    rwa [e.apply_inv (show y q ∈ range (e (g q)) from hq)] at h
   have h₂ : ContinuousOn (fun q => e.conj (g q) (ρ q) (y q)) O₂ :=
     hy.continuousOn.congr fun q hq =>
       e.conj_of_notMem_closedBall (B := B q) (fun s hs => hid q s hs) hq
