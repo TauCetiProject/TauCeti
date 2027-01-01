@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.RaisesDegree
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Triangular decomposition of matrices over the finite adeles
@@ -33,6 +35,11 @@ degree `≥ 0`, that is, are block triangular for the blocks of equal degree
 
 * `IsDedekindDomain.FiniteAdeleRing.exists_raisesDegree_mul_integralGL`: for every square matrix
   `Z` over `𝔸_f` there is `k ∈ GL_n(Ô)` such that `Z k` and `(Z k)⁻¹` have degree `≥ 0`.
+* `IsDedekindDomain.FiniteAdeleRing.exists_mem_range_integralGL_mul_mem_blockTriangularGroup`: every
+  element of `GL_n(𝔸_f)` is the product of an element of `GL_n(Ô)` and one of a given standard
+  parabolic subgroup `P(𝔸_f)`.
+* `IsDedekindDomain.FiniteAdeleRing.compactSpace_quotient_blockTriangularGroup`: the quotient
+  `GL_n(𝔸_f) ⧸ P(𝔸_f)` is compact if the local integer rings are.
 
 ## References
 
@@ -48,7 +55,7 @@ hermitian space. The proof here is independent: it goes through valuation pairs.
 
 public section
 
-open Matrix
+open Matrix TauCeti
 
 namespace IsDedekindDomain.FiniteAdeleRing
 
@@ -74,5 +81,38 @@ theorem exists_raisesDegree_mul_integralGL {ι : Type*} [Fintype ι] [DecidableE
     rw [integralGL_def, raisesDegree_zero_iff_blockTriangular]
     exact hk
   exact ⟨k, hb, hb.inv⟩
+
+/-- **The Iwasawa decomposition** for a standard parabolic subgroup of `GL_ι(𝔸_f)`: every `g` is
+`k * p` with `k ∈ GL_ι(Ô)` and `p` block upper triangular. -/
+theorem exists_mem_range_integralGL_mul_mem_blockTriangularGroup {ι α : Type*} [Fintype ι]
+    [DecidableEq ι] [LinearOrder α] (b : ι → α) (g : GL ι (FiniteAdeleRing R K)) :
+    ∃ k ∈ (integralGL K ι (R := R)).range, ∃ p ∈ blockTriangularGroup (FiniteAdeleRing R K) b,
+      g = k * p := by
+  have h := (isValuationPair_integralAdeles R K).exists_mem_range_map_mul_mem_blockTriangularGroup
+    b g
+  -- `(integralAdeles R K).toSubring` and `integralAdeles R K` have the same underlying subtype;
+  -- `Subalgebra.toSubring_subtype` identifies the inclusions.
+  rw [Subalgebra.toSubring_subtype] at h
+  rwa [integralGL_def]
+
+/-- **The partial flag varieties of `GL_ι` over the finite adeles are compact** if the local integer
+rings are, for instance over a number field: the quotient by a standard parabolic subgroup is
+compact. -/
+instance compactSpace_quotient_blockTriangularGroup {ι α : Type*} [Fintype ι] [DecidableEq ι]
+    [LinearOrder α] [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
+    (b : ι → α) :
+    CompactSpace (GL ι (FiniteAdeleRing R K) ⧸ blockTriangularGroup (FiniteAdeleRing R K) b) := by
+  refine QuotientGroup.compactSpace_of_isCompact_mul_eq_univ (isCompact_range_integralGL K ι) <|
+    Set.eq_univ_of_forall fun g ↦ ?_
+  obtain ⟨k, hk, p, hp, rfl⟩ := exists_mem_range_integralGL_mul_mem_blockTriangularGroup b g
+  exact Set.mul_mem_mul hk hp
+
+/-- The full flag variety of `GL_ι` over the finite adeles is compact if the local integer rings
+are. -/
+instance compactSpace_quotient_upperTriangularGroup {ι : Type*} [Fintype ι] [LinearOrder ι]
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] :
+    CompactSpace (GL ι (FiniteAdeleRing R K) ⧸ upperTriangularGroup ι (FiniteAdeleRing R K)) := by
+  rw [← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id]
+  infer_instance
 
 end IsDedekindDomain.FiniteAdeleRing
