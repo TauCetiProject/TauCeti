@@ -258,6 +258,11 @@ noncomputable def oddPlane : IntegralLattice (Fin 2 → ℚ) :=
 theorem oddPlane_form : oddPlane.form = hyperbolicPlane.form :=
   ofBasis_form _ _ _ _
 
+/-- The norm on the odd plane is twice the product of its coordinates. -/
+@[simp]
+theorem oddPlane_norm_apply (x : Fin 2 → ℚ) : oddPlane.norm x = 2 * x 0 * x 1 := by
+  rw [norm_apply, oddPlane_form, ← norm_apply, hyperbolicPlane_norm_apply]
+
 /-- In the coordinates `a = x₀` and `b = 2x₁`, the odd plane is the set of integral `(a, b)` with
 `a + b` even. -/
 @[simp]
@@ -294,6 +299,11 @@ theorem isUnimodular_oddPlane : oddPlane.IsUnimodular := by
     linarith
   · push_cast
     linarith
+
+/-- The odd plane has discriminant one. -/
+@[simp]
+theorem oddPlane_discriminant : oddPlane.discriminant = 1 :=
+  oddPlane.isUnimodular_iff_discriminant_eq_one.mp isUnimodular_oddPlane
 
 /-- The odd plane is nondegenerate. -/
 instance instIsNondegenerateOddPlane : oddPlane.IsNondegenerate :=
@@ -350,7 +360,7 @@ private theorem mem_oddPlane_carrier_negBasisVector :
 private theorem integralNorm_oddPlane_negBasisVector :
     oddPlane.integralNorm ⟨_, mem_oddPlane_carrier_negBasisVector⟩ = -1 := by
   apply Int.cast_injective (α := ℚ)
-  rw [integralNorm_cast, norm_apply, oddPlane_form, hyperbolicPlane_form_apply]
+  rw [integralNorm_cast, oddPlane_norm_apply]
   norm_num
 
 /-- The odd plane is odd: `(1, -1/2)` has norm `-1`. -/
@@ -364,13 +374,21 @@ theorem oddPlane_signature : oddPlane.signature = (1, 0, 1) :=
   (signature_eq_of_equivalent (L := oddPlane) (M := hyperbolicPlane)
     (by rw [oddPlane_form]; exact ⟨.refl _⟩)).trans hyperbolicPlane_signature
 
+/-- The signed determinant of the odd plane is `-1`. -/
+@[simp]
+theorem oddPlane_determinant : oddPlane.determinant = -1 := by
+  have h := congrArg (fun s : ℕ × ℕ × ℕ ↦ s.2.2) oddPlane_signature
+  simp only at h
+  rw [determinant_eq_neg_one_pow_sigNeg_mul_discriminant, h, oddPlane_discriminant]
+  norm_num
+
 /-- For `y` in an even lattice `Y` and `h` with integral coordinates `a = h₀` and `b = 2h₁`, if
 `(h, y)` has even norm for the form of `W ⊕ Y`, then `ab` is even. -/
 private theorem even_mul_of_norm_orthogonalSum_eq_two_mul {Y : IntegralLattice V}
     (hY : Y.IsEven) {h : Fin 2 → ℚ} {y : V} (hy : y ∈ Y.carrier) {a b z : ℤ} (ha : h 0 = a)
     (hb : 2 * h 1 = b) (hz : (oddPlane.orthogonalSum Y).norm (h, y) = 2 * z) : Even (a * b) := by
   obtain ⟨w, hw⟩ := hY.exists_norm_eq_two_mul ⟨y, hy⟩
-  rw [norm_orthogonalSum, norm_apply, oddPlane_form, hyperbolicPlane_form_apply] at hz
+  rw [norm_orthogonalSum, oddPlane_norm_apply] at hz
   simp only at hz hw
   refine ⟨z - w, ?_⟩
   have : (a : ℚ) * b = z - w + (z - w) := by rw [← ha, ← hb]; linarith
@@ -414,6 +432,17 @@ theorem oddPlaneSwap_apply (x : Fin 2 → ℚ) : oddPlaneSwap x = ![2 * x 1, x 0
   ext i
   fin_cases i <;> simp [oddPlane_form, hyperbolicPlane_form_apply] <;> ring
 
+/-- The swap of the odd plane is an involution in its isometry group. -/
+@[simp]
+theorem oddPlaneSwap_mul_self : oddPlaneSwap * oddPlaneSwap = 1 := by
+  ext x i
+  fin_cases i <;> simp [mul_div_cancel₀]
+
+/-- The swap of the odd plane is its own inverse. -/
+@[simp]
+theorem oddPlaneSwap_symm : oddPlaneSwap.symm = oddPlaneSwap :=
+  (Isometry.inv_def _).symm.trans (inv_eq_of_mul_eq_one_right oddPlaneSwap_mul_self)
+
 /-- An even lattice `N` with the form of `W ⊕ Y` which contains the even sublattice of `W ⊕ Y`.
 When `Y` is even and unimodular, these are the even sublattice itself and the even unimodular
 neighbours of the odd lattice `W ⊕ Y`. -/
@@ -436,7 +465,7 @@ private theorem IsEvenOverlatticeOfEvenSublattice.mem {Y : IntegralLattice V} (h
     (even_integralNorm_iff _ _).mpr ?_
   obtain ⟨w, hw⟩ := hY.exists_norm_eq_two_mul ⟨y, hy⟩
   refine ⟨2 * s * t + w, ?_⟩
-  rw [norm_orthogonalSum, norm_apply, oddPlane_form, hyperbolicPlane_form_apply]
+  rw [norm_orthogonalSum, oddPlane_norm_apply]
   simp only [hs, ht] at hw ⊢
   rw [hw]
   push_cast
