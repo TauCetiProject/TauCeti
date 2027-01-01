@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Ring.Semireal.Defs
 public import Mathlib.NumberTheory.NumberField.Units.Basic
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.Order.Filter.TendstoCofinite
 import Mathlib.NumberTheory.NumberField.Norm
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.NumberTheory.NumberField.Minpoly
@@ -164,6 +166,40 @@ theorem val_map_algebraMap_ringOfIntegers_subfield (F : Subfield K) (u : (𝓞 F
   rw [← val_unitsMap_algebraMap_ringOfIntegers_subfield]
   simp [← IsScalarTower.algebraMap_apply]
 
+/-- The inclusion of the integral units of a subfield into those of the ambient field is
+injective. -/
+theorem unitsMap_algebraMap_ringOfIntegers_subfield_injective (F : Subfield K) :
+    Function.Injective (Units.map (algebraMap (𝓞 F) (𝓞 K)).toMonoidHom) := by
+  intro a b h
+  apply NumberField.Units.coe_injective F
+  apply Subtype.ext
+  have h' := congrArg (fun x : (𝓞 K)ˣ ↦ (x : K)) h
+  simpa only [val_unitsMap_algebraMap_ringOfIntegers_subfield] using h'
+
+/-- The inclusion of the integral units of a subfield preserves negation. -/
+theorem unitsMap_algebraMap_ringOfIntegers_subfield_neg (F : Subfield K) (u : (𝓞 F)ˣ) :
+    Units.map (algebraMap (𝓞 F) (𝓞 K)).toMonoidHom (-u) =
+      -Units.map (algebraMap (𝓞 F) (𝓞 K)).toMonoidHom u := by
+  ext
+  simp
+
+/-- An integral unit of `K` whose value lies in the subfield `F` comes from an integral unit
+of `F`. -/
+theorem exists_unitsMap_algebraMap_ringOfIntegers_subfield_eq (F : Subfield K) (x : (𝓞 K)ˣ)
+    (hx : (x : K) ∈ F) :
+    ∃ η : (𝓞 F)ˣ, Units.map (algebraMap (𝓞 F) (𝓞 K)).toMonoidHom η = x := by
+  let y : F := ⟨x, hx⟩
+  have hy : IsIntegral ℤ y :=
+    (isIntegral_algebraMap_iff (A := F) (B := K)).1 (RingOfIntegers.isIntegral_coe (x : 𝓞 K))
+  let a : 𝓞 F := ⟨y, hy⟩
+  have ha : algebraMap (𝓞 F) (𝓞 K) a = (x : 𝓞 K) := by
+    apply NumberField.RingOfIntegers.ext
+    simp only [RingOfIntegers.coe_eq_algebraMap]
+    rw [← IsScalarTower.algebraMap_apply (𝓞 F) (𝓞 K) K,
+      IsScalarTower.algebraMap_apply (𝓞 F) F K]
+    rfl -- `a` was constructed from the underlying value of `x`.
+  exact (TauCeti.mem_range_iff_exists_units_map_eq (algebraMap (𝓞 F) (𝓞 K)) x).1 ⟨a, ha⟩
+
 end Coe
 
 section Torsion
@@ -214,6 +250,24 @@ theorem torsion_eq_one_or_neg_one_of_torsionOrder_eq_two (h : torsionOrder K = 2
   rcases mul_self_eq_one_iff.mp hx with hx | hx
   · exact .inl (Units.ext hx)
   · exact .inr (Units.ext hx)
+
+/-- In a semireal field, an integral unit whose square is `1` or `-1` is itself `1` or `-1`. -/
+theorem eq_one_or_neg_one_of_sq_eq_one_or_neg_one [IsSemireal K] (w : (𝓞 K)ˣ)
+    (hw : w ^ 2 = 1 ∨ w ^ 2 = -1) : w = 1 ∨ w = -1 := by
+  apply torsion_eq_one_or_neg_one_of_isSemireal ⟨w, ?_⟩
+  rw [torsion, CommGroup.mem_torsion]
+  refine isOfFinOrder_iff_pow_eq_one.2 ⟨4, by norm_num, ?_⟩
+  have h4 : w ^ 4 = (w ^ 2) ^ 2 := by rw [← pow_mul]
+  rw [h4]
+  rcases hw with h | h <;> rw [h]
+  · simp
+  · exact neg_one_sq
+
+/-- A totally real number field is semireal. -/
+theorem isSemireal_of_isTotallyReal (F : Type*) [Field F] [NumberField F] [IsTotallyReal F] :
+    IsSemireal F := by
+  obtain ⟨w⟩ : Nonempty (InfinitePlace F) := inferInstance
+  exact .of_ringHom (embedding_of_isReal (IsTotallyReal.isReal w))
 
 end Torsion
 
