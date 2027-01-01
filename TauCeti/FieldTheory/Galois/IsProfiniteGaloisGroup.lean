@@ -11,18 +11,23 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.FieldTheory.Galois.FiniteOrbit
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.GroupTheory.GroupAction.Effective
+import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.Topology.Algebra.GroupAction.Discrete
+import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
 # Profinite Galois groups
 
 This file axiomatizes an abstract profinite group `Γ` acting on a Galois field extension `Ω / K`
 as its Galois group with open point stabilizers (`TauCeti.IsProfiniteGaloisGroup Γ K Ω`), unifying
-`Gal(Ω/K)` (`IsProfiniteGaloisGroup.of_isGalois`) and its closed subgroups `H` acting over their
-  fixed
-fields `FixedPoints.intermediateField H` (`IsProfiniteGaloisGroup.of_isClosed`).
+`Gal(Ω/K)` (`IsProfiniteGaloisGroup.of_isGalois`), compact groups with separately continuous
+multiplication acting faithfully with open stabilizers over any field of invariants `K`
+(`IsProfiniteGaloisGroup.of_isOpen_stabilizer`), and
+the closed subgroups `H` of `Γ` acting over their fixed fields `FixedPoints.intermediateField H`
+(`IsProfiniteGaloisGroup.of_isClosed`).
 
 Every orbit map `g ↦ g • x` of a group with separately continuous multiplication and open
 stabilizer is locally constant. A map between such groups compatible with an injective map of
@@ -49,6 +54,12 @@ subgroup of the larger base field `L`, with index `[L : K]`, and it is an open e
   extension `Ω / K` as its Galois group with open stabilizers.
 * `TauCeti.IsProfiniteGaloisGroup.of_isGalois`: `Gal(Ω/K)` with its Krull topology satisfies
   `IsProfiniteGaloisGroup`.
+* `TauCeti.IsProfiniteGaloisGroup.of_isOpen_stabilizer`: if `IsGaloisGroup Γ K Ω` holds and
+  `Γ` is compact with separately continuous multiplication and open point stabilizers, then
+  `IsProfiniteGaloisGroup Γ K Ω` holds.
+* `TauCeti.IsProfiniteGaloisGroup.fixedPoints_of_isOpen_stabilizer`: a compact group with
+  separately continuous multiplication acting faithfully on a field with open point stabilizers
+  is its profinite Galois group over the fixed subfield.
 * `TauCeti.IsProfiniteGaloisGroup.of_isClosed`: a closed subgroup `H` of `Γ` satisfies
   `IsProfiniteGaloisGroup` over its fixed field `FixedPoints.intermediateField H`.
 * `TauCeti.IsProfiniteGaloisGroup.continuous_toAlgAut`,
@@ -120,23 +131,53 @@ instance of_isGalois {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] [IsGaloi
     IsProfiniteGaloisGroup Gal(Ω/K) K Ω where
   isOpen_stabilizer := stabilizer_isOpen_of_isIntegral
 
+/-- Let `Γ` be compact with separately continuous multiplication. Suppose `Γ` acts faithfully on
+a field `Ω` with field of invariants `K` and open point stabilizers. Then `Γ` is a profinite
+Galois group of `Ω / K`. In particular, `Ω / K` is Galois and the action homomorphism embeds `Γ`
+as a topological group in `Gal(Ω/K)`. -/
+theorem of_isOpen_stabilizer (Γ K Ω : Type*) [Group Γ] [TopologicalSpace Γ]
+    [SeparatelyContinuousMul Γ] [CompactSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
+    [MulSemiringAction Γ Ω] [hG : IsGaloisGroup Γ K Ω]
+    (h : ∀ x : Ω, IsOpen (stabilizer Γ x : Set Γ)) : IsProfiniteGaloisGroup Γ K Ω := by
+  let : FaithfulSMul Γ Ω := hG.faithful
+  have : TotallySeparatedSpace Γ := totallySeparatedSpace_of_isOpen_stabilizer h
+  have : IsGalois K Ω := Algebra.IsInvariant.isGalois_of_finite_orbit K (G := Γ) fun x ↦
+    (h x).finite_orbit
+  have he := isClosedEmbedding_of_smul_eq_smul_of_isOpen_stabilizer
+    stabilizer_isOpen_of_isIntegral h (toAlgAut Γ K Ω) fun g x ↦ by
+      simp [toAlgAut_apply, toAlgEquiv_apply]
+  have : IsTopologicalGroup Γ :=
+    Topology.IsInducing.isTopologicalGroup (toAlgAut Γ K Ω) he.isEmbedding.isInducing
+  exact { isOpen_stabilizer := h }
+
+/-- **Artin's theorem for profinite groups**. Let `Γ` be compact with separately continuous
+multiplication. If `Γ` acts faithfully on a field `Ω` with open point stabilizers, then it is
+the profinite Galois group of `Ω` over the fixed subfield. -/
+theorem fixedPoints_of_isOpen_stabilizer (Γ Ω : Type*) [Group Γ] [TopologicalSpace Γ]
+    [SeparatelyContinuousMul Γ] [CompactSpace Γ] [Field Ω] [MulSemiringAction Γ Ω]
+    [FaithfulSMul Γ Ω]
+    (h : ∀ x : Ω, IsOpen (stabilizer Γ x : Set Γ)) :
+    IsProfiniteGaloisGroup Γ (FixedPoints.subfield Γ Ω) Ω := by
+  -- The fixed ℤ-subalgebra and the fixed subfield have the same carrier of fixed points.
+  -- Both restrict the field operations and use the inclusion as algebra map.
+  have : IsGaloisGroup Γ (FixedPoints.subfield Γ Ω) Ω :=
+    TauCeti.FixedPoints.isGaloisGroup_subalgebra ℤ Ω Γ
+  exact of_isOpen_stabilizer Γ (FixedPoints.subfield Γ Ω) Ω h
+
 section Basic
 
 variable {Γ : Type*} (K : Type*) {Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω]
   [Algebra K Ω] [MulSemiringAction Γ Ω] [G : IsProfiniteGaloisGroup Γ K Ω]
 
 /-- A closed subgroup of a profinite Galois group `Γ` satisfies `IsProfiniteGaloisGroup` over its
-  fixed
-field. -/
+fixed field. -/
 instance of_isClosed (H : Subgroup Γ) [hH : IsClosed (H : Set Γ)] :
-    IsProfiniteGaloisGroup H (FixedPoints.intermediateField (F := K) (E := Ω) H) Ω where
-  isCompact_univ := (isCompact_iff_compactSpace.mp hH.isCompact).isCompact_univ
-  isOpen_stabilizer x := by
-    have h_eq : (stabilizer H x : Set H) = Subtype.val ⁻¹' (stabilizer Γ x : Set Γ) := by
-      ext g
-      simp only [SetLike.mem_coe, Set.mem_preimage, mem_stabilizer_iff, Subgroup.smul_def]
-    rw [h_eq]
-    exact (G.isOpen_stabilizer x).preimage continuous_subtypeVal
+    IsProfiniteGaloisGroup H (FixedPoints.intermediateField (F := K) (E := Ω) H) Ω := by
+  have : CompactSpace H := isCompact_iff_compactSpace.mp hH.isCompact
+  refine of_isOpen_stabilizer H (FixedPoints.intermediateField (F := K) (E := Ω) H) Ω ?_
+  intro x
+  rw [← stabilizer_subgroupOf]
+  exact Subgroup.subgroupOf_isOpen H _ (G.isOpen_stabilizer x)
 
 include G
 

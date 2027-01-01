@@ -16,6 +16,7 @@ public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.GroupTheory.GroupAction.Effective
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Action.Character
 import TauCeti.Topology.Algebra.MulAction.Discrete
+import TauCeti.Topology.LocallyConstant.SeparatesPoints
 
 /-!
 # Continuous actions on discrete spaces
@@ -41,6 +42,10 @@ For actions on discrete additive groups, the fixed-point subgroups over all open
 subgroups exhaust the group; the additive group need not be commutative. These results supply
 the openness and exhaustion properties used by the finite-quotient system for continuous
 cohomology.
+
+For a faithful action on any type with open point stabilizers, the orbit maps separate points
+of the group. With separately continuous multiplication this makes the group totally separated
+(`TauCeti.totallySeparatedSpace_of_isOpen_stabilizer`).
 
 When every point stabilizer is compact and open, every orbit of every point stabilizer is finite
 (`TauCeti.FiniteStabilizerOrbits.of_isCompact_of_isOpen`): it is the quotient of a compact group
@@ -148,6 +153,20 @@ theorem isLocallyConstant_smul_of_isOpen_stabilizer [SeparatelyContinuousMul G] 
   filter_upwards [(isOpenMap_mul_left g _ h).mem_nhds ⟨1, one_mem _, mul_one g⟩]
   rintro _ ⟨s, hs, rfl⟩
   rw [mul_smul, MulAction.mem_stabilizer_iff.1 hs]
+
+/-- A group with separately continuous multiplication that acts faithfully on a type with open
+point stabilizers is totally separated. The orbit maps are locally constant and separate points. -/
+theorem totallySeparatedSpace_of_isOpen_stabilizer [SeparatelyContinuousMul G]
+    [FaithfulSMul G X] (h : ∀ x : X, IsOpen (MulAction.stabilizer G x : Set G)) :
+    TotallySeparatedSpace G := by
+  apply LocallyConstant.totallySeparatedSpace_of_separatesPoints
+    (S := Set.range fun x : X ↦ (⟨fun g ↦ g • x,
+      isLocallyConstant_smul_of_isOpen_stabilizer (h x)⟩ : LocallyConstant G X))
+  intro g g' hne
+  obtain ⟨x, hx⟩ : ∃ x : X, g • x ≠ g' • x := by
+    by_contra! H
+    exact hne (FaithfulSMul.eq_of_smul_eq_smul H)
+  exact ⟨fun g : G ↦ g • x, ⟨_, Set.mem_range_self x, LocallyConstant.coe_mk _ _⟩, hx⟩
 
 /-- The fixing subgroup of a set `S` is closed when the stabilizer of every point of `S` is
 closed. -/

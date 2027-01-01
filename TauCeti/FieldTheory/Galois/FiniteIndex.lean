@@ -10,10 +10,12 @@ public import Mathlib.FieldTheory.Relrank
 public import TauCeti.FieldTheory.Galois.FixedField
 
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Galois.FiniteOrbit
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.GroupAction.Orbit.Finset
 import TauCeti.RingTheory.Invariant.Basic
+import TauCeti.RingTheory.Invariant.Minpoly
 
 /-!
 # Fixed fields of subgroups of finite index
@@ -136,20 +138,12 @@ the product of `X - y` over that orbit. -/
 theorem map_minpoly_fixedField_eq_prod_orbit (hx : (orbit U x).Finite) :
     (minpoly (fixedField U) x).map (algebraMap (fixedField U) M) =
       ∏ y ∈ hx.toFinset, (X - C y) := by
-  classical
-  obtain ⟨q, hq⟩ := (Polynomial.mem_lifts _).mp
-    (TauCeti.Algebra.IsInvariant.prod_X_sub_C_mem_lifts (A := fixedField U) (G := U)
-      fun u _ hy ↦ hx.mem_toFinset.mpr (mem_orbit_of_mem_orbit u (hx.mem_toFinset.mp hy)))
   have hint := isIntegral_fixedField_of_finite_orbit hx
   have hmonic : ((minpoly (fixedField U) x).map (algebraMap (fixedField U) M)).Monic :=
     (minpoly.monic hint).map _
-  -- the minimal polynomial divides the lift of the orbit product
-  have hqx : aeval x q = 0 := by
-    rw [aeval_def, ← eval_map, hq, eval_prod]
-    exact Finset.prod_eq_zero (hx.mem_toFinset.mpr (mem_orbit_self x)) (by simp)
-  have h₁ : (minpoly (fixedField U) x).map (algebraMap (fixedField U) M) ∣
-      ∏ y ∈ hx.toFinset, (X - C y) :=
-    hq ▸ Polynomial.map_dvd _ (minpoly.dvd _ x hqx)
+  -- the minimal polynomial divides the orbit product
+  have h₁ := TauCeti.Algebra.IsInvariant.map_minpoly_dvd_prod_orbit
+    (L := M) (G := U) (fixedField U) hx
   -- and each element of the orbit is a simple factor of the minimal polynomial
   have h₂ : ∏ y ∈ hx.toFinset, (X - C y) ∣
       (minpoly (fixedField U) x).map (algebraMap (fixedField U) M) := by
@@ -197,14 +191,11 @@ theorem natDegree_minpoly_eq_index_stabilizer [IsGalois K M] (x : M) :
     fixingSubgroup_adjoin_simple]
 
 /-- **Elements integral over a fixed field are separable over it**, whatever the
-characteristic: the minimal polynomial is a product of distinct linear factors. -/
+characteristic, since their orbits are finite. -/
 theorem isSeparable_fixedField_of_isIntegral (hx : IsIntegral (fixedField U) x) :
-    IsSeparable (fixedField U) x := by
-  classical
-  have hfin := finite_orbit_of_isIntegral_fixedField hx
-  rw [IsSeparable, ← separable_map (algebraMap (fixedField U) M),
-    map_minpoly_fixedField_eq_prod_orbit hfin]
-  exact separable_prod_X_sub_C_iff'.mpr fun _ _ _ _ h ↦ h
+    IsSeparable (fixedField U) x :=
+  TauCeti.Algebra.IsInvariant.isSeparable_of_finite_orbit (G := U) (fixedField U)
+    (finite_orbit_of_isIntegral_fixedField hx)
 
 variable (U) in
 /-- **Infinite Artin's theorem**: if `M` is algebraic over the fixed field `M^U` of a subgroup `U`
@@ -212,17 +203,9 @@ of `Aut_K(M)` (in particular whenever `M / K` is algebraic), then `M / M^U` is G
 element of `M` is integral over `M^U`, so its `U`-orbit is finite and its minimal polynomial over
 `M^U` splits as the separable product of `X - y` over that orbit. -/
 instance (priority := low) isGalois_fixedField_of_isAlgebraic
-    [Algebra.IsAlgebraic (fixedField U) M] : IsGalois (fixedField U) M where
-  to_normal :=
-    { isAlgebraic := Algebra.IsAlgebraic.isAlgebraic
-      splits' x := by
-        classical
-        have hfin := finite_orbit_of_isIntegral_fixedField
-          (U := U) (Algebra.IsIntegral.isIntegral x)
-        rw [map_minpoly_fixedField_eq_prod_orbit hfin]
-        exact Splits.prod fun y _ ↦ Splits.X_sub_C y }
-  to_isSeparable :=
-    ⟨fun x ↦ isSeparable_fixedField_of_isIntegral (Algebra.IsIntegral.isIntegral x)⟩
+    [Algebra.IsAlgebraic (fixedField U) M] : IsGalois (fixedField U) M :=
+  TauCeti.Algebra.IsInvariant.isGalois_of_finite_orbit (G := U) (fixedField U) fun x ↦
+    finite_orbit_of_isIntegral_fixedField (Algebra.IsIntegral.isIntegral x)
 
 end Orbit
 
