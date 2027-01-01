@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Martingale.ClassD
 public import TauCeti.Probability.Martingale.SquareIntegrable.Basic
 import TauCeti.MeasureTheory.Function.UniformIntegrable
-import TauCeti.Probability.Martingale.MaximalInequality.Basic
 
 /-!
 # Square-integrable martingales are of class D
@@ -67,7 +66,6 @@ theorem isClassD_sq_norm (hX : IsSquareIntegrable X ℱ μ) :
   refine uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top
     (G := fun ω ↦ (⨆ t, ‖X t ω‖ₑ) ^ 2) le_rfl ENNReal.one_ne_top
     (fun t ↦ (hsub.integrable t).aestronglyMeasurable)
-    ((hX.martingale.aemeasurable_iSup_eNorm_of_isRightContinuous (.of_forall hcont)).pow_const 2)
     hX.lintegral_iSup_eNorm_sq_lt_top fun t ↦ .of_forall fun ω ↦ ?_
   simpa [eNorm_pow] using pow_le_pow_left (le_iSup (fun t ↦ ‖X t ω‖ₑ) t) 2
 

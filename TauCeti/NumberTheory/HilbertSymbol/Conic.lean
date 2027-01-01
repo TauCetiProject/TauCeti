@@ -43,6 +43,10 @@ property of the Hilbert symbol of a local field, not of the conic sign over an a
 * `TauCeti.conicSymbol_eq_one_iff`, `TauCeti.conicSymbol_eq_neg_one_iff`: the defining property.
 * `TauCeti.conicSymbol_comm`: symmetry in the two coefficients.
 * `TauCeti.conicSymbol_map_eq_one`: ring homomorphisms preserve the sign `1`.
+* `TauCeti.conicSymbol_eq_one_of_isSquare_left`, `TauCeti.conicSymbol_eq_one_of_isSquare_right`:
+  over a field, a conic with a nonzero square coefficient has a point.
+* `TauCeti.conicSymbol_zero_left_eq_one_iff`, `TauCeti.conicSymbol_zero_right_eq_one_iff`: over a
+  field, a conic with one coefficient zero has a point exactly when the other is a nonzero square.
 * `TauCeti.conicSymbol_eq_one_iff_exists_eq_sq_sub_mul_sq`: the norm criterion.
 * `TauCeti.conicSymbol_eq_hilbertSymbol`: agreement with the norm-equation Hilbert symbol on units.
 * `TauCeti.pos_or_pos_of_conicSymbol_eq_one`: over an ordered ring, a conic with a point has a
@@ -130,6 +134,38 @@ end CommRing
 section Field
 
 variable {F : Type*} [Field F]
+
+/-- Over a field, the conic `r x² + s y² = 1` has a point when `s` is a nonzero square. -/
+theorem conicSymbol_eq_one_of_isSquare_right (r : F) {s : F} (hs0 : s ≠ 0) (hs : IsSquare s) :
+    conicSymbol F r s = 1 := by
+  obtain ⟨w, rfl⟩ := hs
+  have hw : w ≠ 0 := left_ne_zero_of_mul hs0
+  exact (conicSymbol_eq_one_iff _ _).mpr ⟨0, w⁻¹, by field_simp; ring⟩
+
+/-- Over a field, the conic `r x² + s y² = 1` has a point when `r` is a nonzero square. -/
+theorem conicSymbol_eq_one_of_isSquare_left {r : F} (s : F) (hr0 : r ≠ 0) (hr : IsSquare r) :
+    conicSymbol F r s = 1 := by
+  rw [conicSymbol_comm, conicSymbol_eq_one_of_isSquare_right s hr0 hr]
+
+/-- Over a field, the conic `s y² = 1`, with first coefficient zero, has a point exactly when `s` is
+a nonzero square. -/
+@[simp]
+theorem conicSymbol_zero_left_eq_one_iff {s : F} :
+    conicSymbol F 0 s = 1 ↔ s ≠ 0 ∧ IsSquare s := by
+  refine ⟨fun h ↦ ?_, fun ⟨hs0, hs⟩ ↦ conicSymbol_eq_one_of_isSquare_right 0 hs0 hs⟩
+  obtain ⟨x, y, h⟩ := (conicSymbol_eq_one_iff _ _).mp h
+  rw [zero_mul, zero_add] at h
+  have hy : y ≠ 0 := by rintro rfl; simp at h
+  refine ⟨left_ne_zero_of_mul_eq_one h, y⁻¹, ?_⟩
+  field_simp
+  exact h
+
+/-- Over a field, the conic `r x² = 1`, with second coefficient zero, has a point exactly when `r`
+is a nonzero square. -/
+@[simp]
+theorem conicSymbol_zero_right_eq_one_iff {r : F} :
+    conicSymbol F r 0 = 1 ↔ r ≠ 0 ∧ IsSquare r := by
+  rw [conicSymbol_comm, conicSymbol_zero_left_eq_one_iff]
 
 /-- **The norm criterion.** In a field with `2 ≠ 0` and for `s ≠ 0`, the conic
 `r x² + s y² = 1` has a point exactly when `s` is a norm `x² - r y²` from `F[√r]`. -/

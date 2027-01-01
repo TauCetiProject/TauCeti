@@ -334,6 +334,14 @@ theorem isCompl_sup_lieSubalgebraOfSubgroup_Nplus :
   have h := D.toPositive.isCompl_sup
   rwa [toPositive_cartan, toPositive_𝔞, toPositive_N] at h
 
+/-- `𝔤₀ ∩ 𝔫₊ = 0`. -/
+theorem disjoint_restrictedRootSpace_zero_lieSubalgebraOfSubgroup_Nplus :
+    Disjoint (D.𝔞.restrictedRootSpace 0)
+      (lieSubalgebraOfSubgroup (I := I) D.Nplus).toSubmodule := by
+  rw [D.lieSubalgebraOfSubgroup_Nplus_eq_positiveRestrictedRootSubalgebra D.regular_spec.2,
+    Submodule.toSubmodule_positiveRestrictedRootSubalgebra]
+  exact Submodule.disjoint_restrictedRootSpace_zero_positiveRestrictedRootSpace
+
 /-- **`(K, A, N₊)` is an Iwasawa triple.** -/
 theorem isIwasawaTriple_Nplus : IsIwasawaTriple I D.K D.A D.Nplus :=
   isIwasawaTriple_iff.2 ⟨D.toPositive, D.toPositive_K, D.toPositive_A, D.toPositive_N⟩
