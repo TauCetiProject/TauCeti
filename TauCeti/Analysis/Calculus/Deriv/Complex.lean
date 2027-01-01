@@ -7,16 +7,18 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Linear
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
 
 /-!
 # Real coordinate slices of complex-domain functions
 
-A real Fréchet derivative determines the derivatives of the horizontal and vertical slices, and
-the horizontal real-parameter shift `t ↦ (t : ℂ) + z` has derivative `1`
-(`TauCeti.hasDerivAt_ofReal_add`).
+A real Fréchet derivative determines the derivatives of the horizontal and vertical slices, for
+which the line derivatives along `1` and `i` already suffice, and the horizontal real-parameter
+shift `t ↦ (t : ℂ) + z` has derivative `1` (`TauCeti.hasDerivAt_ofReal_add`).
 -/
 
 public section
@@ -45,6 +47,26 @@ theorem hasDerivAt_im_slice (hP : HasFDerivAt P L z) :
     using HasFDerivAt.comp z.im hP h.hasFDerivAt
 
 end HasFDerivAt
+
+namespace HasLineDerivAt
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {P : ℂ → F} {P' : F} {z : ℂ}
+
+/-- The line derivative along the real axis is the derivative of the horizontal coordinate slice. -/
+theorem hasDerivAt_re_slice (hP : HasLineDerivAt ℝ P P' z 1) :
+    HasDerivAt (fun x : ℝ ↦ P ⟨x, z.im⟩) P' z.re := by
+  have h : HasLineDerivAt ℝ P P' (z.im * Complex.I + z.re • (1 : ℂ)) 1 := by
+    simpa [add_comm] using hP
+  simpa [Complex.mk_eq_add_mul_I, add_comm] using h.hasDerivAt_add_smul
+
+/-- The line derivative along the imaginary axis is the derivative of the vertical coordinate
+slice. -/
+theorem hasDerivAt_im_slice (hP : HasLineDerivAt ℝ P P' z Complex.I) :
+    HasDerivAt (fun y : ℝ ↦ P ⟨z.re, y⟩) P' z.im := by
+  have h : HasLineDerivAt ℝ P P' (z.re + z.im • Complex.I) Complex.I := by simpa using hP
+  simpa [Complex.mk_eq_add_mul_I] using h.hasDerivAt_add_smul
+
+end HasLineDerivAt
 
 namespace TauCeti
 

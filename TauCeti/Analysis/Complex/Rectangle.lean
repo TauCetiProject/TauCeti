@@ -26,6 +26,10 @@ rectangles.
   interior.
 * `Complex.mem_rectangle_iff`: membership in a rectangle given by its lower left and upper right
   corners.
+* `Complex.add_mul_I_mem_rectangle_iff`: membership of `x + y * I` in a rectangle, in terms of `x`
+  and `y`.
+* `Complex.rectangle_subset_rectangle`: a rectangle contains every rectangle whose two opposite
+  corners it contains.
 * `Complex.mem_Ioo_reProdIm_of_mem_rectangle`: a point of the rectangle off its frontier lies in
   the open rectangle.
 * `Complex.notMem_frontier_rectangle_of_mem_Ioo`: conversely, a point of the open rectangle is
@@ -40,6 +44,9 @@ rectangles.
 * `Complex.smul_integral_lineMap_of_im_eq`, `Complex.smul_integral_lineMap_of_re_eq`: the contour
   integral along a horizontal or vertical segment, parametrized over `[0, 1]`, as a real interval
   integral over the real or imaginary parts.
+* `ContinuousOn.intervalIntegrable_horizontal`, `ContinuousOn.intervalIntegrable_vertical`: a
+  function continuous on an axis-aligned product is integrable along horizontal and vertical
+  segments, for every locally finite measure on the line.
 -/
 
 public section
@@ -120,6 +127,18 @@ theorem interior_rectangle_nonempty (hre : z.re ≠ w.re) (him : z.im ≠ w.im) 
 theorem mem_rectangle_iff (hre : z.re ≤ w.re) (him : z.im ≤ w.im) {s : ℂ} :
     s ∈ Rectangle z w ↔ (z.re ≤ s.re ∧ s.re ≤ w.re) ∧ (z.im ≤ s.im ∧ s.im ≤ w.im) := by
   rw [Rectangle, mem_reProdIm, uIcc_of_le hre, uIcc_of_le him, mem_Icc, mem_Icc]
+
+/-- The point `x + y * I` lies in the rectangle with opposite corners `z` and `w` if and only if `x`
+lies between their real parts and `y` between their imaginary parts. -/
+@[simp]
+theorem add_mul_I_mem_rectangle_iff {x y : ℝ} :
+    (x + y * I : ℂ) ∈ Rectangle z w ↔ x ∈ [[z.re, w.re]] ∧ y ∈ [[z.im, w.im]] := by
+  simp [Rectangle, mem_reProdIm]
+
+/-- A closed rectangle contains the rectangle with opposite corners at any two of its points. -/
+theorem rectangle_subset_rectangle {u v : ℂ} (hu : u ∈ Rectangle z w) (hv : v ∈ Rectangle z w) :
+    Rectangle u v ⊆ Rectangle z w :=
+  fun _ hs ↦ ⟨uIcc_subset_uIcc hu.1 hv.1 hs.1, uIcc_subset_uIcc hu.2 hv.2 hs.2⟩
 
 /-- A point of the closed rectangle that is not on its frontier lies in the open rectangle. -/
 theorem mem_Ioo_reProdIm_of_mem_rectangle (hre : z.re ≤ w.re) (him : z.im ≤ w.im)
@@ -237,3 +256,28 @@ theorem smul_integral_lineMap_of_re_eq (f : ℂ → E) {u v : ℂ} (h : u.re = v
 end Integral
 
 end Complex
+
+namespace ContinuousOn
+
+open Complex
+
+variable {E : Type*} [NormedAddCommGroup E] {f : ℂ → E} {A B : Set ℝ} {μ : Measure ℝ}
+  [IsLocallyFiniteMeasure μ]
+
+/-- A function continuous on an axis-aligned product `A ×ℂ B` is integrable along its horizontal
+segments, for every locally finite measure on the line. -/
+theorem intervalIntegrable_horizontal (hf : ContinuousOn f (A ×ℂ B)) (hA : A.OrdConnected)
+    {x₁ x₂ y : ℝ} (hx₁ : x₁ ∈ A) (hx₂ : x₂ ∈ A) (hy : y ∈ B) :
+    IntervalIntegrable (fun x : ℝ ↦ f (x + y * I)) μ x₁ x₂ :=
+  (hf.comp (by fun_prop) fun _ hx ↦
+    ⟨by simpa using hA.uIcc_subset hx₁ hx₂ hx, by simpa using hy⟩).intervalIntegrable
+
+/-- A function continuous on an axis-aligned product `A ×ℂ B` is integrable along its vertical
+segments, for every locally finite measure on the line. -/
+theorem intervalIntegrable_vertical (hf : ContinuousOn f (A ×ℂ B)) (hB : B.OrdConnected)
+    {x y₁ y₂ : ℝ} (hx : x ∈ A) (hy₁ : y₁ ∈ B) (hy₂ : y₂ ∈ B) :
+    IntervalIntegrable (fun y : ℝ ↦ f (x + y * I)) μ y₁ y₂ :=
+  (hf.comp (by fun_prop) fun _ hy ↦
+    ⟨by simpa using hx, by simpa using hB.uIcc_subset hy₁ hy₂ hy⟩).intervalIntegrable
+
+end ContinuousOn
