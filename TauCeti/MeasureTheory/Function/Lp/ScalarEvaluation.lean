@@ -46,9 +46,9 @@ every `ι y ∘ f` already forces `f ∈ L∞(μ; X)` (`TauCeti.memLp_top_of_nor
 norms `X` by the Hahn–Banach theorem, which gives `TauCeti.eLpNorm_top_eq_iSup_strongDual_apply`
 and `TauCeti.memLp_top_iff_forall_strongDual_apply` for every a.e. strongly measurable `f`.
 
-For complex-valued scalar tests, `TauCeti.iSup_integral_norm_sq_eq_two_mul` compares the
-suprema of real and complex second moments when each complex second moment is twice that of its
-real part.
+Over `ℝ` or `ℂ`, `TauCeti.iSup_integral_norm_sq_eq_mul_iSup` compares the suprema of the second
+moments over the scalar and the real dual unit balls when each second absolute moment is a fixed
+multiple of the second moment of the real part.
 
 Over `ℝ` or `ℂ` the scalar tests also separate classes: two classes in `L^q(ν; X)` whose scalar
 tests `l ∘ F` agree for every `l ∈ X*` are equal (`MeasureTheory.Lp.eq_of_forall_compLp_eq`).
@@ -356,30 +356,34 @@ theorem memLp_top_iff_forall_strongDual_apply (hf : AEStronglyMeasurable f μ) :
 
 end RCLike
 
-section Complex
+section SecondMoment
 
-variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℂ E]
-  {μ : Measure Ω} {S : Ω → E}
+variable {Ω 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [SeminormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] {μ : Measure Ω} {S : Ω → E}
 
-/-- If every complex scalar projection has second absolute moment twice the second moment of
-its real part, then the supremum of the complex second moments over the dual unit ball is twice
-the supremum of the real second moments. No integrability assumption is needed. -/
-theorem iSup_integral_norm_sq_eq_two_mul
-    (h : ∀ f : StrongDual ℂ E, ∫ ω, ‖f (S ω)‖ ^ 2 ∂μ = 2 * ∫ ω, (f (S ω)).re ^ 2 ∂μ) :
-    (⨆ f : {f : StrongDual ℂ E // ‖f‖ ≤ 1}, ∫ ω, ‖f.val (S ω)‖ ^ 2 ∂μ) =
-      2 * ⨆ φ : {φ : StrongDual ℝ E // ‖φ‖ ≤ 1}, ∫ ω, φ.val (S ω) ^ 2 ∂μ := by
-  let e := (StrongDual.extendRCLikeₗᵢ (𝕜 := ℂ) (F := E)).toEquiv.subtypeEquiv
+/-- Let `c ≥ 0`. If every `𝕜`-linear scalar projection of `S` in the dual unit ball has second
+absolute moment `c` times the second moment of its real part, then the supremum of the second
+absolute moments over the dual unit ball is `c` times the supremum of the second moments of the
+real-linear projections. For the sum of a circular Gaussian series `c = 2`. No integrability
+assumption is needed. -/
+theorem iSup_integral_norm_sq_eq_mul_iSup {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ f : StrongDual 𝕜 E, ‖f‖ ≤ 1 →
+      ∫ ω, ‖f (S ω)‖ ^ 2 ∂μ = c * ∫ ω, RCLike.re (f (S ω)) ^ 2 ∂μ) :
+    (⨆ f : {f : StrongDual 𝕜 E // ‖f‖ ≤ 1}, ∫ ω, ‖f.val (S ω)‖ ^ 2 ∂μ) =
+      c * ⨆ φ : {φ : StrongDual ℝ E // ‖φ‖ ≤ 1}, ∫ ω, φ.val (S ω) ^ 2 ∂μ := by
+  let e := (StrongDual.extendRCLikeₗᵢ (𝕜 := 𝕜) (F := E)).toEquiv.subtypeEquiv
     (p := fun φ ↦ ‖φ‖ ≤ 1) (q := fun f ↦ ‖f‖ ≤ 1) (fun φ ↦ by
       rw [LinearEquiv.coe_toEquiv, LinearIsometryEquiv.coe_toLinearEquiv,
         LinearIsometryEquiv.norm_map])
-  rw [Real.mul_iSup_of_nonneg zero_le_two]
+  rw [Real.mul_iSup_of_nonneg hc]
   apply (e.iSup_congr _).symm
   intro φ
+  rw [h _ (e φ).property]
   simp only [e, Equiv.subtypeEquiv_apply, LinearEquiv.coe_toEquiv,
-    LinearIsometryEquiv.coe_toLinearEquiv, StrongDual.extendRCLikeₗᵢ_apply, h,
-    ← RCLike.re_to_complex, StrongDual.re_extendRCLike_apply]
+    LinearIsometryEquiv.coe_toLinearEquiv, StrongDual.extendRCLikeₗᵢ_apply,
+    StrongDual.re_extendRCLike_apply]
 
-end Complex
+end SecondMoment
 
 end TauCeti
 

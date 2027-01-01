@@ -31,9 +31,7 @@ finite moment, and with `v = 𝔼 ‖S‖²`
 `𝔼 exp (δ ‖S‖²) ≤ (1 - 2 δ v) ^ (-1/2)` for `0 ≤ δ` with `2 δ v < 1`.
 
 The space need not be complete. The exact set of exponents `δ` with a finite exponential square
-moment is determined in `TauCeti.Probability.IndependentSeries.GaussianExpSquare` for real
-coefficients and in `TauCeti.Probability.IndependentSeries.GaussianExpSquare.Complex` for circular
-ones.
+moment is determined in `TauCeti.Probability.IndependentSeries.GaussianExpSquare`.
 
 ## Main results
 
