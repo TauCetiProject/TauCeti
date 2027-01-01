@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.SmoothEquivalence.CentralCharacter.Basic
 public import TauCeti.Algebra.Lie.Current.ExtendedAffine.Center
-public import TauCeti.Algebra.Lie.Current.ExtendedAffine.Verma
+public import TauCeti.Algebra.Lie.Current.ExtendedAffine.Verma.Basic
 public import TauCeti.Algebra.Lie.Current.Sugawara.Degree
 public import TauCeti.Algebra.Lie.HighestWeight.Casimir
 import TauCeti.Algebra.Lie.Current.ExtendedAffine.Verma.Induced
@@ -57,8 +57,8 @@ Casimir operator of `ĝ'` on `M(λ, δ)`.
   through the central character.
 * `TauCeti.CurrentAlgebra.smoothCentralCharacterModules_extendedVermaModule`: so `M(λ, δ)` is an
   object of the category of smooth modules with this central character.
-* `TauCeti.CurrentAlgebra.limSmul_completedToExtended_sugawaraMode_zero`: `S₀` acts on the generator
-  by the Casimir scalar, at every level.
+* `TauCeti.CurrentAlgebra.limSmul_completedToExtended_sugawaraMode_zero_extendedVermaGenerator`:
+  `S₀` acts on the generator by the Casimir scalar, at every level.
 * `TauCeti.CurrentAlgebra.extendedVermaCentralCharacter_shiftedDegreeElement`: the value of the
   central character at `D'`.
 
@@ -85,60 +85,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace TauCeti.CurrentAlgebra
 
-/-! ### The constant currents -/
-
-section ConstantCurrents
-
-variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-  (Φ : LinearMap.BilinForm R L) (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a : R)
-
-local notation "c" => twoCocycleOfBilinear R L Φ hΦ hΦs
-local notation "UK'" =>
-  CentralQuotient R (toExtendedResidueExtension Φ hΦ hΦs (centralElement c)) a
-
-/-- The Lie algebra morphism `x ↦ x ⊗ 1` from `L` to `U'`: the residue cocycle vanishes on constant
-currents. -/
-private def constantCurrent : L →ₗ⁅R⁆ UK' where
-  toLinearMap := (toExtendedEnveloping Φ hΦ hΦs a).toLinearMap ∘ₗ envelopingι c a ∘ₗ
-    TensorProduct.mk R R⸨X⸩ L 1
-  map_lie' {x y} := by
-    have h := congrArg (toExtendedEnveloping Φ hΦ hΦs a)
-      (envelopingι_mul_sub_mul_residuePairing Φ hΦ hΦs a (1 ⊗ₜ x) (1 ⊗ₜ y))
-    have h0 : residuePairing R L Φ (1 ⊗ₜ x) (1 ⊗ₜ y) = 0 := by
-      simp [residuePairing_tmul, ← single_zero_one]
-    rw [h0, mul_zero, map_zero, add_zero, map_sub, map_mul, map_mul,
-      LieAlgebra.ExtendScalars.bracket_tmul, one_mul] at h
-    exact h.symm
-
-private theorem constantCurrent_apply (x : L) : constantCurrent Φ hΦ hΦs a x =
-    toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (1 ⊗ₜ x)) :=
-  (rfl)
-
-variable (N : Type*) [AddCommGroup N] [Module R N]
-  [Module (CentralQuotient R (toExtendedResidueExtension Φ hΦ hΦs
-    (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs))) a) N]
-  [IsScalarTower R (CentralQuotient R (toExtendedResidueExtension Φ hΦ hΦs
-    (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs))) a) N]
-
-/-- The `L`-module structure of a `U'`-module through the constant currents. -/
-@[instance_reducible]
-private def constantLieRingModule : LieRingModule L N :=
-  LieRingModule.compLieHom N ((AlgHom.toLieHom (Algebra.lsmul R R N)).comp
-    (constantCurrent Φ hΦ hΦs a))
-
-private theorem constantLie_def (x : L) (n : N) :
-    letI := constantLieRingModule Φ hΦ hΦs a N
-    ⁅x, n⁆ = toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (1 ⊗ₜ x)) • n :=
-  rfl
-
-private theorem constantLieModule :
-    letI := constantLieRingModule Φ hΦ hΦs a N
-    LieModule R L N :=
-  LieModule.compLieHom N ((AlgHom.toLieHom (Algebra.lsmul R R N)).comp
-    (constantCurrent Φ hΦ hΦs a))
-
-end ConstantCurrents
-
 section Borel
 
 universe u v
@@ -162,15 +108,17 @@ local notation "dU" => CentralQuotient.ι (toExtendedResidueExtension Φ hΦ hΦ
 /-- For the constant currents, the generator of `M(λ, δ)` is a highest weight vector of weight
 `λ`. -/
 private theorem isHighestWeightVector_extendedVermaGenerator :
-    letI := constantLieRingModule Φ hΦ hΦs a M
+    letI := constantCurrentLieRingModule Φ hΦ hΦs a M
     IsHighestWeightVector b lam v := by
-  let := constantLieRingModule Φ hΦ hΦs a M
+  let := constantCurrentLieRingModule Φ hΦ hΦs a M
   refine isHighestWeightVector_iff.2 ⟨extendedVermaGenerator_ne_zero, fun x ↦ ?_, fun x hx ↦ ?_⟩
-  · rw [constantLie_def, toExtendedEnveloping_envelopingι_one_tmul_smul_extendedVermaGenerator
-      ⟨(x : L), le_borelSubalgebra H b x.property⟩, borelCharacter_apply_of_mem_cartan _ _ _
-        x.property]
-  · rw [constantLie_def, toExtendedEnveloping_envelopingι_one_tmul_smul_extendedVermaGenerator
-      ⟨x, positiveNilradical_le_borelSubalgebra H b hx⟩,
+  · rw [constantCurrentLieRingModule_apply,
+      toExtendedEnveloping_envelopingι_one_tmul_smul_extendedVermaGenerator
+        ⟨(x : L), le_borelSubalgebra H b x.property⟩,
+      borelCharacter_apply_of_mem_cartan _ _ _ x.property]
+  · rw [constantCurrentLieRingModule_apply,
+      toExtendedEnveloping_envelopingι_one_tmul_smul_extendedVermaGenerator
+        ⟨x, positiveNilradical_le_borelSubalgebra H b hx⟩,
       borelCharacter_apply_of_mem_positiveNilradical _ _ _ hx, zero_smul]
 
 /-- **The top weight space of `M(λ, δ)` is a line.** A vector on which `d` acts by `δ` and the
@@ -178,8 +126,8 @@ constant currents `h ⊗ 1` with `h ∈ H` act by `λ` is a multiple of the gene
 theorem mem_span_extendedVermaGenerator {w : M} (hd : dU • w = δ • w)
     (hw : ∀ x : H, toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (1 ⊗ₜ (x : L))) • w =
       lam x • w) : w ∈ Submodule.span K {v} := by
-  let := constantLieRingModule Φ hΦ hΦs a M
-  have := constantLieModule Φ hΦ hΦs a M
+  let := constantCurrentLieRingModule Φ hΦ hΦs a M
+  have := constantCurrentLieModule Φ hΦ hΦs a M
   have hv := isHighestWeightVector_extendedVermaGenerator Φ hΦ hΦs a b lam δ
   -- The top `d`-eigenspace lies in the `L`-submodule generated by `v`, a highest weight module.
   have hwN : w ∈ LieSubmodule.lieSpan K L ({v} : Set M) := by
@@ -191,12 +139,13 @@ theorem mem_span_extendedVermaGenerator {w : M} (hd : dU • w = δ • w)
     induction l with
     | nil => simpa using LieSubmodule.subset_lieSpan (R := K) (L := L) (Set.mem_singleton v)
     | cons x l ih =>
-      rw [List.map_cons, List.prod_cons, mul_smul, ← constantLie_def]
+      rw [List.map_cons, List.prod_cons, mul_smul, ← constantCurrentLieRingModule_apply]
       exact LieSubmodule.lie_mem _ ih
   have hgen := isHighestWeightVector_generator hv
   have hmem : (⟨w, hwN⟩ : LieSubmodule.lieSpan K L ({v} : Set M)) ∈
       genWeightSpace (LieSubmodule.lieSpan K L ({v} : Set M)) (lam : H → K) :=
-    mem_genWeightSpace_of_forall_lie_eq_smul fun x ↦ Subtype.ext (hw x)
+    mem_genWeightSpace_of_forall_lie_eq_smul fun x ↦
+      Subtype.ext ((constantCurrentLieRingModule_apply Φ hΦ hΦs a M _ _).trans (hw x))
   rw [← LieSubmodule.mem_toSubmodule,
     genWeightSpace_eq_span_singleton_of_isHighestWeightVector_of_lieSpan_eq_top hgen
       (lieSpan_singleton_eq_top_of_lieSpan_eq rfl), Submodule.mem_span_singleton] at hmem
@@ -224,36 +173,49 @@ private theorem exists_limSmul_extendedVermaGenerator_eq (z : Subalgebra.center 
       ⟨(x : L), le_borelSubalgebra H b x.property⟩, borelCharacter_apply_of_mem_cartan _ _ _
         x.property, hr]
 
+/-- The scalar by which a central element of `Û'` acts on the generator of `M(λ, δ)`. -/
+private def extendedVermaCentralScalar (z : Subalgebra.center K Û') : K :=
+  (exists_limSmul_extendedVermaGenerator_eq Φ hΦ hΦs a b lam δ z).choose
+
+private theorem extendedVermaCentralScalar_smul (z : Subalgebra.center K Û') :
+    extendedVermaCentralScalar Φ hΦ hΦs a b lam δ z • v = ModuleTower.limSmul hM (z : Û') v :=
+  (exists_limSmul_extendedVermaGenerator_eq Φ hΦ hΦs a b lam δ z).choose_spec
+
 /-- **The central character of `M(λ, δ)`**: the algebra morphism from the center of `Û'` to `K`
 giving the scalar by which a central element acts on the extended Verma module. -/
 def extendedVermaCentralCharacter : Subalgebra.center K Û' →ₐ[K] K :=
   have hinj : Function.Injective fun r : K ↦ r • v :=
     smul_left_injective K extendedVermaGenerator_ne_zero
-  have hχ (z : Subalgebra.center K Û') :=
-    (exists_limSmul_extendedVermaGenerator_eq Φ hΦ hΦs a b lam δ z).choose_spec
   have hsmul (z : Subalgebra.center K Û') (r : K) : ModuleTower.limSmul hM (z : Û') (r • v) =
       r • ModuleTower.limSmul hM (z : Û') v := by
     rw [← algebraMap_smul UK' r v, ExtendedCompletedEnveloping.limSmul_smul_of_mem_center hM
       z.property, algebraMap_smul]
   AlgHom.ofLinearMap
-    { toFun z := (exists_limSmul_extendedVermaGenerator_eq Φ hΦ hΦs a b lam δ z).choose
+    { toFun := extendedVermaCentralScalar Φ hΦ hΦs a b lam δ
       map_add' z w := hinj <| by
         beta_reduce
-        rw [add_smul, hχ, hχ, hχ]
+        rw [add_smul, extendedVermaCentralScalar_smul, extendedVermaCentralScalar_smul,
+          extendedVermaCentralScalar_smul]
         exact ModuleTower.add_limSmul hM _ _ v
       map_smul' r z := hinj <| by
         beta_reduce
-        rw [RingHom.id_apply, smul_assoc, hχ, hχ]
+        rw [RingHom.id_apply, smul_assoc, extendedVermaCentralScalar_smul,
+          extendedVermaCentralScalar_smul]
         exact ModuleTower.smul_limSmul hM r _ v }
     (hinj <| by
-      refine (hχ 1).trans ?_
-      have h := ExtendedCompletedEnveloping.algebraMap_limSmul hM 1 v
-      simpa using h)
+      simp only [LinearMap.coe_mk, AddHom.coe_mk, extendedVermaCentralScalar_smul,
+        OneMemClass.coe_one, ExtendedCompletedEnveloping.one_limSmul, one_smul])
     (fun z w ↦ hinj <| by
-      refine (hχ (z * w)).trans ?_
-      refine (ExtendedCompletedEnveloping.mul_limSmul hM z w v).trans ?_
-      rw [← hχ w, hsmul, ← hχ z, smul_smul, mul_comm]
-      rfl)
+      simp only [LinearMap.coe_mk, AddHom.coe_mk]
+      rw [extendedVermaCentralScalar_smul, MulMemClass.coe_mul,
+        ExtendedCompletedEnveloping.mul_limSmul, ← extendedVermaCentralScalar_smul _ _ _ _ _ _ _ w,
+        hsmul, ← extendedVermaCentralScalar_smul _ _ _ _ _ _ _ z, smul_smul, mul_comm])
+
+/-- The central character at `z` is the scalar by which `z` acts on the generator. -/
+private theorem extendedVermaCentralCharacter_apply (z : Subalgebra.center K Û') :
+    extendedVermaCentralCharacter Φ hΦ hΦs a b lam δ z =
+      extendedVermaCentralScalar Φ hΦ hΦs a b lam δ z :=
+  rfl
 
 /-- **The center of `Û'` acts on `M(λ, δ)` through the central character.** -/
 @[simp]
@@ -261,9 +223,8 @@ theorem limSmul_extendedVermaModule_of_mem_center (z : Subalgebra.center K Û') 
     ModuleTower.limSmul hM (z : Û') w =
       extendedVermaCentralCharacter Φ hΦ hΦs a b lam δ z • w := by
   obtain ⟨u, rfl⟩ := exists_smul_extendedVermaGenerator_eq w
-  rw [ExtendedCompletedEnveloping.limSmul_smul_of_mem_center hM z.property, smul_comm]
-  exact congrArg (u • ·)
-    (exists_limSmul_extendedVermaGenerator_eq Φ hΦ hΦs a b lam δ z).choose_spec.symm
+  rw [ExtendedCompletedEnveloping.limSmul_smul_of_mem_center hM z.property,
+    ← extendedVermaCentralScalar_smul, extendedVermaCentralCharacter_apply, smul_comm]
 
 /-- **`M(λ, δ)` has a central character**: it is an object of the category of smooth `U'`-modules on
 which the center of `Û'` acts through `extendedVermaCentralCharacter`. -/
@@ -287,12 +248,12 @@ theorem extendedVermaCentralCharacter_eq_of_limSmul_eq {z : Subalgebra.center K 
 
 /-- **The Segal--Sugawara mode `S₀` acts on the generator of `M(λ, δ)` by the Casimir scalar**
 `⟨λ + ρ, λ + ρ⟩ - ⟨ρ, ρ⟩`, for every invariant form `Φ` and every central value. -/
-theorem limSmul_completedToExtended_sugawaraMode_zero :
+theorem limSmul_completedToExtended_sugawaraMode_zero_extendedVermaGenerator :
     ModuleTower.limSmul hM (completedToExtended Φ hΦ hΦs a (sugawaraMode Φ hΦ hΦs a 0)) v =
       casimirScalar b lam • v := by
   classical
-  let := constantLieRingModule Φ hΦ hΦs a M
-  have := constantLieModule Φ hΦ hΦs a M
+  let := constantCurrentLieRingModule Φ hΦ hΦs a M
+  have := constantCurrentLieModule Φ hΦ hΦs a M
   have hv := isHighestWeightVector_extendedVermaGenerator Φ hΦ hΦs a b lam δ
   set bs := Module.finBasis K L
   -- Restrict `M(λ, δ)` to `U`, where the action of `S₀` is a finite sum.
@@ -301,13 +262,13 @@ theorem limSmul_completedToExtended_sugawaraMode_zero :
         (ModuleCat.of UK' M)) :=
     smoothModules_restrictScalars (toExtendedEnveloping Φ hΦ hΦs a).toRingHom
       (fun n ↦ ⟨n, fun _ hx ↦ toExtendedEnveloping_mem_extendedOrderLeftIdeal hx⟩) hM
-  have hres (u : CentralQuotient K (centralElement c) a) :=
+  have hres (u : CentralQuotient K (centralElement c) a) (w : M) :=
     @ModuleCat.restrictScalars.smul_def _ _ _ _ (toExtendedEnveloping Φ hΦ hΦs a).toRingHom
-      (ModuleCat.of UK' M) u v
+      (ModuleCat.of UK' M) u w
   refine (ModuleTower.limSmul_restrictScalars hM (continuous_completedToExtended Φ hΦ hΦs a)
     (completedToExtended_toLimQuotients Φ hΦ hΦs a) hM' _ v).symm.trans ?_
-  refine (limSmul_sugawaraMode hM' bs 0 (N := 1) fun x hx ↦ ?_).trans ?_
-  · refine (hres _).trans ?_
+  refine (limSmul_sugawaraMode_zero_of_forall_smul_eq_zero hM' bs fun x hx ↦ ?_).trans ?_
+  · refine (hres _ _).trans ?_
     exact smul_extendedVermaGenerator_eq_zero_iff.2
       (extendedOrderLeftIdeal_le_extendedVermaLeftIdeal
         (toExtendedEnveloping_mem_extendedOrderLeftIdeal (by simpa using hx)))
@@ -323,11 +284,8 @@ theorem limSmul_completedToExtended_sugawaraMode_zero :
     LieModule.toEnd_apply_apply]
   rw [hsum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [show Finset.Ico (min ((0 : ℤ) + 1 - (1 : ℕ)) 0) (1 : ℕ) = {0} by decide,
-    Finset.sum_singleton, normalOrderedSummand_of_le le_rfl, sub_zero, single_zero_one]
-  refine (hres _).trans ?_
-  rw [constantLie_def, constantLie_def, smul_smul]
-  exact congrArg (· • v) (map_mul (toExtendedEnveloping Φ hΦ hΦs a) _ _)
+  rw [constantCurrentLieRingModule_apply, constantCurrentLieRingModule_apply]
+  exact (hres _ _).trans (congrArg _ (hres _ _))
 
 /-- **The central character at the shifted degree element.** If `Φ = k • κ_L` and
 `1 - 2 a k ≠ 0`, so that the level is not critical, the central element `D' = d - D_κ` of `Û'`, for
@@ -351,7 +309,7 @@ theorem extendedVermaCentralCharacter_shiftedDegreeElement {k : K} (h : Φ = k �
   refine congrArg₂ (· + ·) ((limSmul_toExtendedCompletedEnveloping hM _ v).trans
     ι_degreeElement_smul_extendedVermaGenerator) ?_
   refine (ModuleTower.smul_limSmul hM _ _ v).trans ?_
-  rw [limSmul_completedToExtended_sugawaraMode_zero]
+  rw [limSmul_completedToExtended_sugawaraMode_zero_extendedVermaGenerator]
 
 end Borel
 

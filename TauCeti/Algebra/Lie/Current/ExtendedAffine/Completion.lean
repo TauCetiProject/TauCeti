@@ -117,6 +117,13 @@ theorem limSmul_toExtendedCompletedEnveloping (b : UK') (m : M) :
   rw [coe_toExtendedCompletedEnveloping]
   exact ModuleTower.limSmul_toLimQuotients hM b m
 
+/-- The unit of `Û'` acts as the identity on a smooth module. -/
+@[simp]
+theorem ExtendedCompletedEnveloping.one_limSmul (m : M) :
+    ModuleTower.limSmul hM (1 : Û') m = m := by
+  rw [← map_one (toExtendedCompletedEnveloping Φ hΦ hΦs a), limSmul_toExtendedCompletedEnveloping,
+    one_smul]
+
 /-- On a smooth module, a scalar of `R` acts through `Û'` as it does through `U'`. -/
 theorem ExtendedCompletedEnveloping.algebraMap_limSmul (r : R) (m : M) :
     ModuleTower.limSmul hM (algebraMap R Û' r) m = algebraMap R UK' r • m :=
@@ -125,9 +132,8 @@ theorem ExtendedCompletedEnveloping.algebraMap_limSmul (r : R) (m : M) :
 /-- **Central elements of `Û'` act on smooth modules by `U'`-linear maps.** -/
 theorem ExtendedCompletedEnveloping.limSmul_smul_of_mem_center {z : Û'}
     (hz : z ∈ Subalgebra.center R Û') (b : UK') (m : M) :
-    ModuleTower.limSmul hM z (b • m) = b • ModuleTower.limSmul hM z m := by
-  rw [← limSmul_toExtendedCompletedEnveloping hM, ← limSmul_toExtendedCompletedEnveloping hM,
-    ← mul_limSmul, ← mul_limSmul, Subalgebra.mem_center_iff.1 hz]
+    ModuleTower.limSmul hM z (b • m) = b • ModuleTower.limSmul hM z m :=
+  ModuleTower.limSmul_smul_of_mem_center _ hM hz b m
 
 end Action
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Current.ExtendedAffine.Verma
+public import TauCeti.Algebra.Lie.Current.ExtendedAffine.Verma.Basic
 public import TauCeti.Algebra.Lie.Current.Positive
 import TauCeti.Algebra.Lie.Current.Coefficient
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Character
@@ -80,13 +80,6 @@ local notation "E'" => extendedResidueExtension Φ hΦ hΦs
 local notation "eE" => extendedResidueExtensionProdEquiv Φ hΦ hΦs
 local notation "∂" => vectorFieldExtensionDerivation Φ hΦ hΦs (single 1 1)
 
-/-- The constant term of a bracket of currents of nonnegative order is the bracket of the constant
-terms. -/
-private theorem coeff_zero_lie {u v : C} (hu : u ∈ orderSubmodule R L 0)
-    (hv : v ∈ orderSubmodule R L 0) :
-    coeff R L 0 ⁅u, v⁆ = ⁅coeff R L 0 u, coeff R L 0 v⁆ := by
-  simp [coeff_lie_eq_sum R L hu hv]
-
 /-- The current underlying a bracket in `ĝ'`, for elements written in the coordinates `(x, t)` of
 `x + t d`. -/
 private theorem proj_fst_symm_lie (y y' : E') :
@@ -119,16 +112,9 @@ private theorem centralCoordinateForm_fst_symm_lie (a : R) {y y' : E'}
   obtain ⟨p, rfl⟩ := (eE).surjective y
   obtain ⟨q, rfl⟩ := (eE).surjective y'
   rw [LinearEquiv.symm_apply_apply] at hy hy'
-  rw [lie_extendedResidueExtensionProdEquiv, LinearEquiv.symm_apply_apply, map_sub, map_add,
-    map_smul, map_smul, hd, hd, centralCoordinateForm_lie_eq_zero Φ hΦ hΦs a 0 _ (by simpa using hy)
-      _ (by simpa using hy')]
-  simp
-
-/-- The degree derivation preserves the currents of nonnegative order. -/
-private theorem vectorFieldDerivation_single_one_mem {u : C} (hu : u ∈ orderSubmodule R L 0) :
-    vectorFieldDerivation R L (single 1 1) u ∈ orderSubmodule R L 0 := by
-  simpa using vectorFieldDerivation_mem_orderSubmodule (P := 1)
-    (HahnSeries.orderTop_single_le (r := (1 : R))) hu
+  simp only [lie_extendedResidueExtensionProdEquiv, LinearEquiv.symm_apply_apply, map_sub, map_add,
+    map_smul, hd, smul_zero, add_zero, sub_zero]
+  exact centralCoordinateForm_lie_eq_zero Φ hΦ hΦs a 0 _ (by simpa using hy) _ (by simpa using hy')
 
 /-- The constant term of the current underlying a bracket in `ĝ'` is the bracket of the constant
 terms, for currents of nonnegative order: the degree derivation kills constant terms. -/
@@ -138,9 +124,9 @@ private theorem coeff_zero_proj_lie {y y' : E'}
     coeff R L 0 (ofTwoCocycle.proj c ((eE).symm ⁅y, y'⁆).1) =
       ⁅coeff R L 0 (ofTwoCocycle.proj c ((eE).symm y).1),
         coeff R L 0 (ofTwoCocycle.proj c ((eE).symm y').1)⁆ := by
-  rw [proj_fst_symm_lie, map_sub, map_add, map_smul, map_smul,
-    coeff_vectorFieldDerivation_single_one, coeff_vectorFieldDerivation_single_one, zero_smul,
-    zero_smul, smul_zero, smul_zero, sub_zero, add_zero, coeff_zero_lie hy hy']
+  simp only [proj_fst_symm_lie, map_sub, map_add, map_smul, coeff_vectorFieldDerivation_single_one,
+    zero_smul, smul_zero, sub_zero, add_zero]
+  exact coeff_zero_lie_of_mem_orderSubmodule_zero R L hy hy'
 
 /-- **The inducing subalgebra of an extended Verma module**: for a Lie subalgebra `B` of `L`, the
 elements `u + z K + t d` of the extended affine algebra for which `u` has nonnegative order and its
@@ -150,16 +136,19 @@ def extendedVermaSubalgebra (B : LieSubalgebra R L) : LieSubalgebra R E' where
   toSubmodule := (orderSubmodule R L 0 ⊓ B.toSubmodule.comap (coeff R L 0)).comap
     ((ofTwoCocycle.proj c).toLinearMap ∘ₗ LinearMap.fst R E R ∘ₗ (eE).symm.toLinearMap)
   lie_mem' {y y'} hy hy' := by
+    simp only [AddSubmonoid.mem_carrier, Submodule.mem_toAddSubmonoid, Submodule.mem_comap,
+      Submodule.mem_inf, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.fst_apply,
+      LieHom.coe_toLinearMap, LieSubalgebra.mem_toSubmodule] at hy hy' ⊢
     obtain ⟨h₁, h₂⟩ := hy
     obtain ⟨h₁', h₂'⟩ := hy'
+    have h0 : 0 ≤ (single (1 : ℤ) (1 : R)).orderTop :=
+      (WithTop.coe_le_coe.mpr zero_le_one).trans HahnSeries.orderTop_single_le
     refine ⟨?_, ?_⟩
-    · change ofTwoCocycle.proj c ((eE).symm ⁅y, y'⁆).1 ∈ orderSubmodule R L 0
-      rw [proj_fst_symm_lie]
+    · rw [proj_fst_symm_lie]
       exact sub_mem (add_mem (by simpa using lie_mem_orderSubmodule R L h₁ h₁')
-        (Submodule.smul_mem _ _ (vectorFieldDerivation_single_one_mem h₁')))
-        (Submodule.smul_mem _ _ (vectorFieldDerivation_single_one_mem h₁))
-    · change coeff R L 0 (ofTwoCocycle.proj c ((eE).symm ⁅y, y'⁆).1) ∈ B
-      rw [coeff_zero_proj_lie Φ hΦ hΦs h₁ h₁']
+        (Submodule.smul_mem _ _ (vectorFieldDerivation_mem_orderSubmodule_zero h0 h₁')))
+        (Submodule.smul_mem _ _ (vectorFieldDerivation_mem_orderSubmodule_zero h0 h₁))
+    · rw [coeff_zero_proj_lie Φ hΦ hΦs h₁ h₁']
       exact B.lie_mem h₂ h₂'
 
 variable {B : LieSubalgebra R L}
@@ -196,6 +185,9 @@ def extendedVermaCharacter (a : R) (χ : LieCharacter R B) (δ : R) :
           ⁅(⟨coeff R L 0 (ofTwoCocycle.proj c ((eE).symm y).1), y.property.2⟩ : B),
             ⟨coeff R L 0 (ofTwoCocycle.proj c ((eE).symm y').1), y'.property.2⟩⁆ :=
       Subtype.ext (coeff_zero_proj_lie Φ hΦ hΦs y.property.1 y'.property.1)
+    -- The value of the linear map in coordinates. The `codRestrict` term carries the membership
+    -- proof `y.property.2`, typed by unfolding `extendedVermaSubalgebra`, so the goal is not
+    -- type-correct at reducible transparency and `simp` cannot unfold it; `change` states it.
     change χ ⟨coeff R L 0 (ofTwoCocycle.proj c ((eE).symm ⁅(y : E'), (y' : E')⁆).1), _⟩ +
       (centralCoordinateForm Φ hΦ hΦs a ((eE).symm ⁅(y : E'), (y' : E')⁆).1 +
         δ * ((eE).symm ⁅(y : E'), (y' : E')⁆).2) = ⁅_, _⁆
@@ -263,10 +255,9 @@ private theorem mk_ι_sub_algebraMap (u : C) (z : TrivialLieModule R C R) (t r :
       algebraMap R UE' (r + (a * TrivialLieModule.equiv R C R z + δ * t))) =
       (toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a u) - algebraMap R UK' r) +
         t • (CentralQuotient.ι K' a (degreeElement Φ hΦ hΦs) - algebraMap R UK' δ) := by
-  rw [map_sub, AlgHom.commutes, ← CentralQuotient.ι_apply, map_add, map_smul,
-    ← toExtendedEnveloping_ι, ι_ofProd, map_add, AlgHom.commutes, map_add, map_add, mul_comm δ,
-    smul_sub, Algebra.smul_def t (algebraMap R UK' δ), ← map_mul _ t]
-  abel
+  simp only [map_sub, map_add, map_smul, ← CentralQuotient.ι_apply, ← toExtendedEnveloping_ι,
+    ι_ofProd, Algebra.algebraMap_eq_smul_one, map_one]
+  module
 
 /-- The left ideal defining `M(χ, δ)` is contained in the image in `U'` of the left ideal induced
 from the character of `P`. -/

@@ -51,6 +51,9 @@ form `κ` is the case `Φ = -κ`.
   `TauCeti.CurrentAlgebra.degreeElement`: the inclusion of `ĝ` and the adjoined element `d`.
 * `TauCeti.CurrentAlgebra.extendedResidueExtensionProdEquiv`: the coordinates `(x, t) ↦ x + t d`.
 * `TauCeti.CurrentAlgebra.toExtendedEnveloping`: the algebra map `U → U'`.
+* `TauCeti.CurrentAlgebra.constantCurrent`: the Lie algebra morphism `x ↦ x ⊗ 1` from `L` to `U'`,
+  and `TauCeti.CurrentAlgebra.constantCurrentLieRingModule`, the `L`-module structure it gives to
+  every `U'`-module.
 * `TauCeti.CurrentAlgebra.extendedEnvelopingOreEquiv`: the isomorphism `U' ≃ U[X; d]`.
 * `TauCeti.CurrentAlgebra.extendedLevelEnvelopingEquiv`: the level comparison for `U'`.
 
@@ -307,6 +310,51 @@ theorem toExtendedEnveloping_envelopingι_smul_toExtendedEnveloping_envelopingι
     (envelopingι_mul_sub_mul_residuePairing Φ hΦ hΦs a u u')
   rw [map_sub, map_mul, map_mul, map_add, AlgHom.commutes, sub_eq_iff_eq_add'] at h
   rw [smul_smul, h, add_smul, add_smul, mul_smul]
+
+/-! ### The constant currents -/
+
+/-- **The constant currents**: the Lie algebra morphism `x ↦ x ⊗ 1` from `L` to `U'`, as the
+residue cocycle vanishes on constant currents. -/
+def constantCurrent : L →ₗ⁅R⁆ UK' where
+  toLinearMap := (toExtendedEnveloping Φ hΦ hΦs a).toLinearMap ∘ₗ envelopingι c a ∘ₗ
+    TensorProduct.mk R R⸨X⸩ L 1
+  map_lie' {x y} := by
+    have h := congrArg (toExtendedEnveloping Φ hΦ hΦs a)
+      (envelopingι_mul_sub_mul_residuePairing Φ hΦ hΦs a (1 ⊗ₜ x) (1 ⊗ₜ y))
+    have h0 : residuePairing R L Φ (1 ⊗ₜ x) (1 ⊗ₜ y) = 0 := by
+      simp [residuePairing_tmul, ← single_zero_one]
+    rw [h0, mul_zero, map_zero, add_zero, map_sub, map_mul, map_mul,
+      LieAlgebra.ExtendScalars.bracket_tmul, one_mul] at h
+    exact h.symm
+
+@[simp]
+theorem constantCurrent_apply (x : L) : constantCurrent Φ hΦ hΦs a x =
+    toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (1 ⊗ₜ x)) :=
+  (rfl)
+
+variable (N) [Module R N]
+  [IsScalarTower R (CentralQuotient R (toExtendedResidueExtension Φ hΦ hΦs
+    (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs))) a) N]
+
+/-- The `L`-module structure of a `U'`-module `N` through the constant currents: `x ∈ L` acts as
+`x ⊗ 1`. It is not an instance, since `N` may carry other `L`-module structures. -/
+@[instance_reducible]
+def constantCurrentLieRingModule : LieRingModule L N :=
+  LieRingModule.compLieHom N ((AlgHom.toLieHom (Algebra.lsmul R R N)).comp
+    (constantCurrent Φ hΦ hΦs a))
+
+/-- For the `L`-module structure through the constant currents, `x ∈ L` acts as `x ⊗ 1`. -/
+theorem constantCurrentLieRingModule_apply (x : L) (n : N) :
+    letI := constantCurrentLieRingModule Φ hΦ hΦs a N
+    ⁅x, n⁆ = toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (1 ⊗ₜ x)) • n :=
+  (rfl)
+
+/-- The `L`-module structure of a `U'`-module through the constant currents is `R`-linear. -/
+theorem constantCurrentLieModule :
+    letI := constantCurrentLieRingModule Φ hΦ hΦs a N
+    LieModule R L N :=
+  LieModule.compLieHom N ((AlgHom.toLieHom (Algebra.lsmul R R N)).comp
+    (constantCurrent Φ hΦ hΦs a))
 
 end Enveloping
 
