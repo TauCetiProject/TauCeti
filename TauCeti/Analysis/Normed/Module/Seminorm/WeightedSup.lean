@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 
@@ -20,6 +21,9 @@ proviso this family is unbounded and its supremum is the junk value `⊥`.
 This is the common shape of the seminorms of spaces of functions defined by weighted bounds on
 their derivatives, such as symbol classes: `i` runs over the points, `L i` evaluates a derivative
 there and `w i` is the weight at that point.
+
+On a barrelled space, for instance a Fréchet space, the seminorm `weightedSup L w hw` is continuous
+if the maps `L i` are (`Seminorm.continuous_weightedSup`).
 -/
 
 public section
@@ -100,5 +104,19 @@ theorem weightedSup_le_iff {a : E} {C : ℝ} (hC : 0 ≤ C) :
     weightedSup L w hw a ≤ C ↔ ∀ i, ‖L i a‖ ≤ C * w i :=
   ⟨fun h i => (norm_le_weightedSup L w hw hL a i).trans
     (mul_le_mul_of_nonneg_right h (hw i).le), weightedSup_le L w hw hC⟩
+
+/-- **On a barrelled space the best constant is a continuous seminorm**, if the linear maps are
+continuous. This is a form of the theorem of Banach and Steinhaus. No estimate `‖L i a‖ ≤ C * w i`
+is assumed, since the junk value `⊥` is continuous. -/
+theorem continuous_weightedSup [TopologicalSpace E] [BarrelledSpace 𝕜 E]
+    (hc : ∀ i, Continuous (L i)) : Continuous (weightedSup L w hw) := by
+  by_cases hL : ∀ a, ∃ C, ∀ i, ‖L i a‖ ≤ C * w i
+  swap
+  · rw [weightedSup_eq_bot L w hw hL]
+    exact continuous_const
+  have hb := (bddAbove_range_smul_comp_normSeminorm_iff L w hw).2 hL
+  rw [weightedSup, Seminorm.coe_iSup_eq hb]
+  refine Seminorm.continuous_iSup _ (fun i ↦ ?_) hb
+  exact ((hc i).norm.div_const (w i)).congr fun a ↦ (smul_comp_normSeminorm_apply L w hw i a).symm
 
 end Seminorm

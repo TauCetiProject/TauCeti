@@ -42,6 +42,8 @@ matrices. Applied to an integral change of variables that reduces the form of th
   decomposition.
 * `TauCeti.RealSiegel.mul_mem_standardDomain_iff`: invariance under right translation by orthogonal
   matrices.
+* `TauCeti.RealSiegel.mem_standardDomain_iff_of_eq_smul`: invariance under multiplication by
+  scalars.
 * `TauCeti.RealSiegel.exists_isCompact_iwasawa_factors`: for `g = v * a * k` in
   `Σₙ(u, t)` with `t > 0`, the factor `k` and the conjugates `a⁻ᵉ * v * aᵉ` with `e ≤ N` stay in a
   compact subset of `GLₙ(ℝ)`.
@@ -113,6 +115,29 @@ theorem mul_mem_standardDomain_iff {k : GL (Fin n) ℝ}
   simp only [RCLike.ofReal_real_eq_id, id] at hg
   rw [mem_standardDomain_iff_of_eq hv ha hl hg, mem_standardDomain_iff_of_eq hv ha (mul_mem hl hk)
     (by rw [Units.val_mul, hg, Matrix.mul_assoc])]
+
+/-- A Siegel domain is invariant under multiplication by scalars. Negative scalars are allowed,
+since `-1` is an orthogonal matrix. -/
+theorem mem_standardDomain_iff_of_eq_smul {g' : GL (Fin n) ℝ} {c : ℝ}
+    (h : (g' : Matrix (Fin n) (Fin n) ℝ) = c • (g : Matrix (Fin n) (Fin n) ℝ)) :
+    g' ∈ standardDomain n u t ↔ g ∈ standardDomain n u t := by
+  rcases isEmpty_or_nonempty (Fin n) with hn | hn
+  · rw [Subsingleton.elim g' g]
+  have hc : c ≠ 0 := by
+    rintro rfl
+    exact GeneralLinearGroup.det_ne_zero g' (by simp [h])
+  obtain ⟨v, a, k, hv, ha, hk, hg⟩ := g.exists_eq_mul_diagonal_mul
+  simp only [RCLike.ofReal_real_eq_id, id] at hg
+  have hk' : (c / |c|) • k ∈ orthogonalGroup (Fin n) ℝ := by
+    have hsq : c / |c| * (c / |c|) = 1 := by
+      rw [div_mul_div_comm, abs_mul_abs_self, div_self (mul_ne_zero hc hc)]
+    rw [mem_orthogonalGroup_iff] at hk ⊢
+    rw [transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hsq, one_smul, hk]
+  rw [mem_standardDomain_iff_of_eq hv ha hk hg, mem_standardDomain_iff_of_eq (a := |c| • a) hv
+    (fun i ↦ mul_pos (abs_pos.2 hc) (ha i)) hk'
+    (by rw [h, hg, diagonal_smul, Matrix.mul_smul, Matrix.mul_smul, Matrix.smul_mul, smul_smul,
+      div_mul_cancel₀ _ (abs_ne_zero.2 hc)])]
+  simp [mul_div_mul_left _ _ (abs_ne_zero.2 hc)]
 
 /-- For `n ≤ 1` every standard Siegel domain is the whole group, whatever the bounds. In rank one
 this includes the negative scalars, through the orthogonal factor `-1`. -/

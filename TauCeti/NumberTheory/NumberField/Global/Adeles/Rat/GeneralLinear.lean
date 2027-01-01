@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteNorm
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
@@ -37,9 +38,12 @@ in `N`.
 * `TauCeti.AdelicGL.rationalSubgroup`: `GLₙ(ℚ)` as a subgroup of `GLₙ(ℝ) × GLₙ(𝔸_f)`.
 * `TauCeti.AdelicGL.unipotentRadical`: the unipotent radical of the maximal parabolic subgroup for
   a partition of the indices into two sets.
+* `TauCeti.AdelicGL.absDet`: the adelic absolute value of the determinant.
 
 ## Main results
 
+* `TauCeti.AdelicGL.absDet_eq_one_of_mem_rationalSubgroup`, `TauCeti.AdelicGL.continuous_absDet`:
+  the absolute value of the determinant is `1` on `GLₙ(ℚ)` and continuous.
 * `TauCeti.AdelicGL.exists_mul_mem_of_mem_unipotentRadical`: strong approximation for these
   unipotent radicals, with bounded real component.
 * `TauCeti.AdelicGL.discreteTopology_rationalSubgroup` and
@@ -94,6 +98,59 @@ theorem mem_unipotentRadical_iff {p : m → Prop} [DecidablePred p] {x : GL m �
     x ∈ unipotentRadical p ↔ x.1 ∈ unitriangularSubgroup (fun i ↦ decide (¬ p i)) ℝ ∧
       x.2 ∈ unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸ᶠ[ℤ, ℚ] :=
   Subgroup.mem_prod
+
+/-! ### The absolute value of the determinant -/
+
+variable (m) in
+/-- **The adelic absolute value of the determinant** on `GLₙ(ℝ) × GLₙ(𝔸_f)`: the product of the
+absolute values of the determinant at all places of `ℚ`. -/
+def absDet : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ] →* ℝ where
+  toFun x := |(x.1 : Matrix m m ℝ).det| * ‖(x.2 : Matrix m m 𝔸ᶠ[ℤ, ℚ]).det‖
+  map_one' := by simp
+  map_mul' x y := by simp [abs_mul, mul_mul_mul_comm]
+
+/-- The value of `absDet` in terms of the real and the finite component. -/
+theorem absDet_apply (x : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]) :
+    absDet m x = |(x.1 : Matrix m m ℝ).det| * ‖(x.2 : Matrix m m 𝔸ᶠ[ℤ, ℚ]).det‖ :=
+  (rfl)
+
+/-- On `GLₙ(ℝ) × GLₙ(ℤ̂)` only the real component contributes to `absDet`. -/
+theorem absDet_mk_of_mem_range_integralGL (g : GL m ℝ) {κ : GL m 𝔸ᶠ[ℤ, ℚ]}
+    (hκ : κ ∈ (integralGL (R := ℤ) ℚ m).range) :
+    absDet m (g, κ) = |(g : Matrix m m ℝ).det| := by
+  obtain ⟨k, rfl⟩ := hκ
+  have h := FiniteAdeleRing.norm_eq_one_of_mem_integralUnits
+    (det_map_mem_integralUnits (R := ℤ) (K := ℚ) k)
+  rw [GeneralLinearGroup.val_det_apply] at h
+  rw [absDet_apply, integralGL_def]
+  exact (congrArg _ h).trans (mul_one _)
+
+/-- **The product formula**: `absDet` is `1` on `GLₙ(ℚ)`. -/
+theorem absDet_eq_one_of_mem_rationalSubgroup {γ : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]}
+    (hγ : γ ∈ rationalSubgroup m) : absDet m γ = 1 := by
+  obtain ⟨γ, rfl⟩ := mem_rationalSubgroup_iff.1 hγ
+  have h₁ : (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ : Matrix m m ℝ).det =
+      algebraMap ℚ ℝ (γ : Matrix m m ℚ).det := (RingHom.map_det _ _).symm
+  have h₂ : (GeneralLinearGroup.map (algebraMap ℚ 𝔸ᶠ[ℤ, ℚ]) γ : Matrix m m 𝔸ᶠ[ℤ, ℚ]).det =
+      algebraMap ℚ 𝔸ᶠ[ℤ, ℚ] (γ : Matrix m m ℚ).det := (RingHom.map_det _ _).symm
+  rw [absDet_apply, h₁, h₂, FiniteAdeleRing.norm_algebraMap_int_rat]
+  exact mul_inv_cancel₀ (by simp [GeneralLinearGroup.det_ne_zero])
+
+/-- The absolute value of the determinant is positive. -/
+theorem absDet_pos (x : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]) : 0 < absDet m x := by
+  have h : absDet m x ≠ 0 := ((Group.isUnit x).map (absDet m)).ne_zero
+  exact lt_of_le_of_ne (mul_nonneg (abs_nonneg _) (FiniteAdeleRing.norm_nonneg _)) h.symm
+
+/-- The absolute value of the determinant is continuous. -/
+@[fun_prop]
+theorem continuous_absDet : Continuous (absDet m) := by
+  -- On the open subgroup `GLₙ(ℝ) × GLₙ(ℤ̂)` it is the absolute value of a real determinant.
+  have h : ContinuousOn (absDet m) (univ ×ˢ ((integralGL (R := ℤ) ℚ m).range : Set _)) := by
+    refine ContinuousOn.congr (f := fun x ↦ |(x.1 : Matrix m m ℝ).det|) ?_ fun x hx ↦
+      absDet_mk_of_mem_range_integralGL x.1 hx.2
+    exact (continuous_abs.comp (Units.continuous_val.comp continuous_fst).matrix_det).continuousOn
+  exact continuous_of_continuousAt_one _ <| h.continuousAt <|
+    (isOpen_univ.prod (isOpen_range_integralGL (R := ℤ) ℚ m)).mem_nhds ⟨mem_univ _, one_mem _⟩
 
 /-! ### Approximation by rational matrices -/
 

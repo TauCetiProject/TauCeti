@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Asymptotics.RapidDecay
 import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Order.Compact
+import TauCeti.Topology.UrysohnsLemma
 
 /-!
 # Heights on a topological group
@@ -36,6 +37,8 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
 ## Main definitions
 
 * `TauCeti.GroupHeight G`: heights on a topological group `G`.
+* `TauCeti.GroupHeight.instCommMonoid`: heights form a commutative monoid under pointwise
+  multiplication.
 * `TauCeti.GroupHeight.ofMonoidHom`: the height of a continuous homomorphism into a seminormed
   ring.
 * `TauCeti.GroupHeight.comp`: the pullback of a height along a continuous homomorphism.
@@ -65,11 +68,14 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
   product is comparable to its restriction to the first factor.
 * `TauCeti.GroupHeight.exists_forall_mem_mk_one_le`: in particular `K (x, 1) ≤ C * K (x, y)` for
   `y ∈ S`.
+* `TauCeti.GroupHeight.exists_forall_isCompact_setOf_le`: a locally compact σ-compact group has a
+  height with compact sublevel sets.
 -/
 
 public section
 
-open Asymptotics Filter Topology
+open Asymptotics Filter Set Topology
+open scoped Pointwise
 
 namespace TauCeti
 
@@ -199,6 +205,46 @@ theorem one_apply (x : G) : (1 : GroupHeight G) x = 1 :=
 
 instance instInhabited : Inhabited (GroupHeight G) :=
   ⟨1⟩
+
+/-- The pointwise product of two heights. It is at least as large as each factor. -/
+instance instMul : Mul (GroupHeight G) where
+  mul H H' :=
+    { toFun := fun x ↦ H x * H' x
+      continuous' := H.continuous.mul H'.continuous
+      one_le' := fun x ↦ one_le_mul_of_one_le_of_one_le (H.one_le x) (H'.one_le x)
+      exists_mul_le' := by
+        obtain ⟨C, hC, h⟩ := H.exists_mul_le
+        obtain ⟨C', -, h'⟩ := H'.exists_mul_le
+        refine ⟨C * C', fun x y ↦ (mul_le_mul (h x y) (h' x y) (H'.nonneg _) (mul_nonneg hC.le
+          (mul_nonneg (H.nonneg x) (H.nonneg y)))).trans_eq (by ring)⟩
+      exists_inv_le' := by
+        obtain ⟨C, N, hC, h⟩ := H.exists_inv_le
+        obtain ⟨C', N', hC', h'⟩ := H'.exists_inv_le
+        refine ⟨C * C', max N N', fun x ↦ (mul_le_mul
+          ((h x).trans (mul_le_mul_of_nonneg_left
+            (pow_le_pow_right₀ (H.one_le x) (le_max_left N N')) hC.le))
+          ((h' x).trans (mul_le_mul_of_nonneg_left
+            (pow_le_pow_right₀ (H'.one_le x) (le_max_right N N')) hC'.le))
+          (H'.nonneg _) (mul_nonneg hC.le (pow_nonneg (H.nonneg x) _))).trans_eq
+            (by rw [mul_pow]; ring)⟩ }
+
+@[simp]
+theorem mul_apply (H H' : GroupHeight G) (x : G) : (H * H') x = H x * H' x :=
+  (rfl)
+
+instance instCommMonoid : CommMonoid (GroupHeight G) where
+  mul_assoc _ _ _ := ext fun _ ↦ by simp [mul_assoc]
+  one_mul _ := ext fun _ ↦ by simp
+  mul_one _ := ext fun _ ↦ by simp
+  mul_comm _ _ := ext fun _ ↦ by simp [mul_comm]
+
+/-- A height is at most its product with another height on the left. -/
+theorem le_mul_left (H H' : GroupHeight G) (x : G) : H x ≤ (H' * H) x :=
+  le_mul_of_one_le_left (H.nonneg x) (H'.one_le x)
+
+/-- A height is at most its product with another height on the right. -/
+theorem le_mul_right (H H' : GroupHeight G) (x : G) : H x ≤ (H * H') x :=
+  le_mul_of_one_le_right (H.nonneg x) (H'.one_le x)
 
 /-- **The height of a continuous homomorphism** `ρ : G → R` into the multiplicative monoid of a
 seminormed ring, `x ↦ 1 + ‖ρ x‖ + ‖ρ x⁻¹‖`. For a matrix representation of `G` this is its
@@ -378,6 +424,103 @@ theorem hasModerateGrowth_of_compactSpace [CompactSpace G] (H H' : GroupHeight G
     HasModerateGrowth ⇑H ⇑H' := by
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn H'.continuous.continuousOn
   exact .of_bounded fun x ↦ hC x (Set.mem_univ x)
+
+/-! ### Heights with compact sublevel sets -/
+
+section Exhaustion
+
+variable [IsTopologicalGroup G]
+
+/-- The function `x ↦ K.find x` of a compact exhaustion `K` is at distance at most one from a
+continuous function. -/
+private theorem exists_continuousMap_find_le (K : CompactExhaustion G) :
+    ∃ l : C(G, ℝ), ∀ x, (K.find x : ℝ) ≤ l x + 1 ∧ l x ≤ K.find x := by
+  obtain ⟨ψ, -, hsupp, h01, hone, -⟩ := K.exists_monotone_cutoff
+  have hzero {n : ℕ} {x : G} (h : K.find x ≤ n) : 1 - ψ n x = 0 := by
+    rw [hone n (K.mem_iff_find_le.2 h), Pi.one_apply, sub_self]
+  have hsum (x : G) : ∑ᶠ n, (1 - ψ n x) = ∑ n ∈ Finset.range (K.find x), (1 - ψ n x) :=
+    finsum_eq_sum_of_support_subset _ fun n hn ↦ by
+      simpa using lt_of_not_ge fun h ↦ hn (hzero h)
+  refine ⟨⟨fun x ↦ ∑ᶠ n, (1 - ψ n x), continuous_finsum (fun n ↦ by fun_prop) fun x ↦
+    ⟨interior (K (K.find x + 1)),
+      isOpen_interior.mem_nhds (K.subset_interior_succ _ (K.mem_find x)),
+      (finite_Iic (K.find x)).subset ?_⟩⟩, fun x ↦ ?_⟩
+  · rintro n ⟨y, hy, hyx⟩
+    by_contra h
+    exact hy (hzero ((K.mem_iff_find_le.1 (interior_subset hyx)).trans (by simpa using h)))
+  · rw [ContinuousMap.coe_mk, hsum]
+    constructor
+    · rcases Nat.eq_zero_or_pos (K.find x) with h | h
+      · simp [h]
+      · obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero h.ne'
+        have h1 (n) (hn : n ∈ Finset.range m) : 1 - ψ n x = 1 := by
+          have hx : x ∉ tsupport (ψ n) := fun hx ↦ by
+            have := K.mem_iff_find_le.1 (interior_subset (hsupp n hx))
+            have := Finset.mem_range.1 hn
+            omega
+          rw [image_eq_zero_of_notMem_tsupport hx, sub_zero]
+        rw [hm, Finset.sum_range_succ, Finset.sum_congr rfl h1]
+        simpa using (h01 m x).2
+    · exact (Finset.sum_le_card_nsmul _ _ 1 fun n _ ↦ by linarith [(h01 n x).1]).trans (by simp)
+
+variable [WeaklyLocallyCompactSpace G] [SigmaCompactSpace G]
+
+variable (G) in
+/-- A compact exhaustion of a group in which each set contains the products and the inverses of the
+elements of the previous one. -/
+private theorem exists_compactExhaustion_mul_subset : ∃ K : CompactExhaustion G,
+    ∀ n, K n * K n ⊆ K (n + 1) ∧ (K n)⁻¹ ⊆ K (n + 1) := by
+  let E : CompactExhaustion G := default
+  have hnext (n : ℕ) (S : {S : Set G // IsCompact S}) : ∃ T : {T : Set G // IsCompact T},
+      S.val ∪ S.val * S.val ∪ S.val⁻¹ ∪ E n ⊆ interior T.val := by
+    obtain ⟨T, hT, h⟩ := exists_compact_superset
+      (((S.property.union (S.property.mul S.property)).union S.property.inv).union (E.isCompact n))
+    exact ⟨⟨T, hT⟩, h⟩
+  choose next h using hnext
+  let K (n : ℕ) : {S : Set G // IsCompact S} := Nat.rec ⟨∅, isCompact_empty⟩ next n
+  have hK (n : ℕ) : (K n).val ∪ (K n).val * (K n).val ∪ (K n).val⁻¹ ∪ E n ⊆
+      interior (K (n + 1)).val := h n (K n)
+  refine ⟨⟨fun n ↦ (K n).val, fun n ↦ (K n).property, fun n x hx ↦ hK n (by simp [hx]),
+    iUnion_eq_univ_iff.2 fun x ↦ ?_⟩, fun n ↦ ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩⟩
+  · obtain ⟨n, hn⟩ := E.exists_mem x
+    exact ⟨n + 1, interior_subset (hK n (.inr hn))⟩
+  · exact interior_subset (hK n (.inl (.inl (.inr hx))))
+  · exact interior_subset (hK n (.inl (.inr hx)))
+
+variable (G) in
+/-- **A locally compact σ-compact group has a height with compact sublevel sets.** It is the
+exponential of a continuous function that is subadditive up to a constant and is obtained from a
+compact exhaustion `K` with `K n * K n ⊆ K (n + 1)`. -/
+theorem exists_forall_isCompact_setOf_le :
+    ∃ H : GroupHeight G, ∀ R : ℝ, IsCompact {x | H x ≤ R} := by
+  obtain ⟨K, hK⟩ := exists_compactExhaustion_mul_subset G
+  obtain ⟨l, hl⟩ := exists_continuousMap_find_le K
+  have hmul (x y : G) : K.find (x * y) ≤ max (K.find x) (K.find y) + 1 :=
+    K.mem_iff_find_le.1 <| (hK _).1 <| mul_mem_mul (K.mem_iff_find_le.2 (le_max_left _ _))
+      (K.mem_iff_find_le.2 (le_max_right _ _))
+  have hinv (x : G) : K.find x⁻¹ ≤ K.find x + 1 :=
+    K.mem_iff_find_le.1 <| (hK _).2 <| Set.inv_mem_inv.2 (K.mem_find x)
+  have h0 (x : G) : 0 ≤ l x + 1 := (Nat.cast_nonneg _).trans (hl x).1
+  let H : GroupHeight G :=
+    { toFun := fun x ↦ Real.exp (l x + 1)
+      continuous' := by fun_prop
+      one_le' := fun x ↦ Real.one_le_exp (h0 x)
+      exists_mul_le' := ⟨Real.exp 2, fun x y ↦ by
+        rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
+        have h : (K.find (x * y) : ℝ) ≤ K.find x + K.find y + 1 := by
+          exact_mod_cast (hmul x y).trans (by omega)
+        linarith [(hl (x * y)).2, (hl x).1, (hl y).1]⟩
+      exists_inv_le' := ⟨Real.exp 2, 1, fun x ↦ by
+        rw [pow_one, ← Real.exp_add, Real.exp_le_exp]
+        have h : (K.find x⁻¹ : ℝ) ≤ K.find x + 1 := by exact_mod_cast hinv x
+        linarith [(hl x⁻¹).2, (hl x).1]⟩ }
+  refine ⟨H, fun R ↦ (K.isCompact ⌈Real.log R⌉₊).of_isClosed_subset
+    (isClosed_le H.continuous continuous_const) fun x hx ↦ K.mem_iff_find_le.2 ?_⟩
+  have hx' : Real.exp (l x + 1) ≤ R := hx
+  have h := (Real.le_log_iff_exp_le ((Real.exp_pos _).trans_le hx')).2 hx'
+  exact_mod_cast ((hl x).1.trans h).trans (Nat.le_ceil _)
+
+end Exhaustion
 
 end GroupHeight
 

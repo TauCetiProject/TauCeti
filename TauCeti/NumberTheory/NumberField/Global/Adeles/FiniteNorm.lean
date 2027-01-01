@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import Mathlib.RingTheory.FractionalIdeal.Norm
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
@@ -39,7 +40,10 @@ For a number field `K`, Mathlib computes the norm of the image of a nonzero `x �
   nonzero, equivalently positive.
 * `NumberField.FiniteAdeleRing.finprod_norm_units_pos`: `0 < ∏ᶠ v, ‖t_v‖` for a finite idele `t`.
 * `NumberField.FiniteAdeleRing.absNorm_toFractionalIdeal_eq_inv_finprod_norm`: the fractional ideal
-  of a finite idele `t` has absolute norm `(∏ᶠ v, ‖t_v‖)⁻¹`.
+  of a finite idele `t` has absolute norm `(∏ᶠ v, ‖t_v‖)⁻¹`. In terms of the norm on `𝔸_f` this is
+  `NumberField.FiniteAdeleRing.absNorm_toFractionalIdeal_eq_inv_norm`.
+* `NumberField.FiniteAdeleRing.norm_eq_one_of_mem_integralUnits`: a finite idele that is a unit at
+  every finite place has norm `1`.
 * `NumberField.FiniteAdeleRing.mem_finiteAdelicIdeal_iff_forall_norm_le`: a finite adele `x` lies in
   the adelic extension of the fractional ideal of `t` exactly when `‖x_v‖ ≤ ‖t_v‖` at every finite
   place `v`.
@@ -55,6 +59,8 @@ For a number field `K`, Mathlib computes the norm of the image of a nonzero `x �
   `NumberField.FiniteAdeleRing.norm_intCast`, `NumberField.FiniteAdeleRing.norm_natCast`,
   `NumberField.FiniteAdeleRing.norm_ofNat`: the norm of a rational number, an integer, a natural
   number or a numeral `q` is `|q|^{-[K : ℚ]}`.
+* `NumberField.FiniteAdeleRing.norm_algebraMap_int_rat`: `‖q‖ = |q|⁻¹` for the finite adeles of `ℚ`
+  over `ℤ`.
 
 ## Attribution
 
@@ -186,7 +192,34 @@ protected theorem norm_prod {ι : Type*} (s : Finset ι) (f : ι → 𝔸ᶠ[R, 
   | empty => rw [Finset.prod_empty, Finset.prod_empty, norm_one]
   | insert i s hi ih => rw [Finset.prod_insert hi, Finset.prod_insert hi, norm_mul, ih]
 
+/-- **The absolute norm of the fractional ideal of a finite idele** is the inverse of the norm of
+the idele. -/
+theorem absNorm_toFractionalIdeal_eq_inv_norm (t : 𝔸ᶠ[R, K]ˣ) :
+    (FractionalIdeal.absNorm (toFractionalIdeal t : FractionalIdeal R⁰ K) : ℝ) =
+      ‖(t : 𝔸ᶠ[R, K])‖⁻¹ := by
+  rw [absNorm_toFractionalIdeal_eq_inv_finprod_norm, norm_eq_finprod_of_unit]
+
+/-- A finite idele that is a unit at every finite place has norm `1`. -/
+theorem norm_eq_one_of_mem_integralUnits {t : 𝔸ᶠ[R, K]ˣ} (ht : t ∈ integralUnits R K) :
+    ‖(t : 𝔸ᶠ[R, K])‖ = 1 := by
+  rw [← inv_inj, ← absNorm_toFractionalIdeal_eq_inv_norm,
+    MonoidHom.mem_ker.1 (ker_toFractionalIdeal (R := R) (K := K) ▸ ht)]
+  simp
+
 end Dedekind
+
+/-- **The product formula for `ℚ`**, over the finite adeles for the Dedekind domain `ℤ`: the norm of
+a rational number `q` is `|q|⁻¹`. The version for the ring of integers of a number field is
+`NumberField.FiniteAdeleRing.norm_algebraMap_ratCast`. -/
+theorem norm_algebraMap_int_rat (q : ℚ) : ‖algebraMap ℚ 𝔸ᶠ[ℤ, ℚ] q‖ = |(q : ℝ)|⁻¹ := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · have : Nontrivial 𝔸ᶠ[ℤ, ℚ] := (algebraMap_injective (R := ℤ) ℚ Int.not_isField).nontrivial
+    simp
+  · have h := absNorm_toFractionalIdeal_eq_inv_norm (unitEmbedding ℤ ℚ (Units.mk0 q hq))
+    rw [toFractionalIdeal_unitEmbedding] at h
+    rw [← inv_inj, inv_inv]
+    refine h.symm.trans ?_
+    simp [FractionalIdeal.absNorm_span_singleton (R := ℤ) q]
 
 variable {K : Type*} [Field K] [NumberField K]
 
