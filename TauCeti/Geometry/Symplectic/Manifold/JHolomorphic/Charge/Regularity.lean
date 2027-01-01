@@ -292,8 +292,8 @@ theorem mvfderiv_toEndomorphism_apply_eq_zero (hf : ContMDiffAt I 𝓘(ℝ, ℂ)
 
 /-- **The tangent planes of the support at its points of differentiability are complex.** Let `x`
 be a point of the target of the chart `φ` at `y`, let `Z` be, near `φ⁻¹ x`, the zero set of a
-function `f : Y → ℂ` which is continuous there, and let `f ∘ φ⁻¹` vanish at `x` and be
-has surjective derivative there. Suppose that a positive cohomology assignment to
+function `f : Y → ℂ` which is continuous there, let `f` vanish at `φ⁻¹ x`, and let `f ∘ φ⁻¹`
+have surjective derivative at `x`. Suppose that a positive cohomology assignment to
 `Z` gives every disc `σ` near `φ⁻¹ x` a fixed integer times the zero charge of `f ∘ σ`. Then the
 kernel of the derivative of `f ∘ φ⁻¹` at `x` is stable under `J`, read in the chart. -/
 theorem fderiv_inChart_apply_eq_zero_of_charge_eq {x : E} (hx : x ∈ (extChartAt I y).target)
