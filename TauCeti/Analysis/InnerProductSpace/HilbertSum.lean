@@ -32,6 +32,9 @@ every summand is. For the ampliation `lp.ampliation ι 2 T` of a single operator
   `lp.isHilbertSum_single`, `lp.isHilbertSum_single_linearIsometryEquiv`: `lp E 2` is a Hilbert sum
   of the summands `E i` along the coordinate isometries `lp.singleLI 𝕜 E 2 i`, with identity
   synthesis map and equivalence.
+* `IsHilbertSum.completeSpace`: the summands of a Hilbert sum are complete.
+* `IsHilbertSum.topologicalClosure_iSup_range_eq_top`: the algebraic sum of the summands of a
+  Hilbert sum is dense, and `IsHilbertSum.topologicalClosure_iSup_eq_top`, the case of subspaces.
 * `lp.adjoint_mapCLM`: `(⊕ T i)† = ⊕ (T i)†`.
 * `lp.star_mapCLM`: the same identity for families of endomorphisms, stated with `star`.
 * `lp.isSelfAdjoint_mapCLM_iff`: `⊕ T i` is self-adjoint iff every `T i` is.
@@ -57,6 +60,40 @@ every summand is. For the ampliation `lp.ampliation ι 2 T` of a single operator
 public section
 
 open scoped ENNReal InnerProduct InnerProductSpace lp
+
+/-- The summands of a Hilbert sum are complete. -/
+theorem IsHilbertSum.completeSpace {ι 𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H]
+    [InnerProductSpace 𝕜 H] [CompleteSpace H] {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
+    [∀ i, InnerProductSpace 𝕜 (E i)] {V : ∀ i, E i →ₗᵢ[𝕜] H} (h : IsHilbertSum 𝕜 E V) (i : ι) :
+    CompleteSpace (E i) := by
+  classical
+  let e := h.linearIsometryEquiv
+  -- The `i`-th coordinate is a continuous left inverse of `V i`.
+  have hinv (x : E i) : lp.evalCLM 𝕜 E 2 i (e (V i x)) = x := by
+    rw [← h.linearIsometryEquiv_symm_apply_single, e.apply_symm_apply]
+    simp
+  have hcl : IsClosed (Set.range (V i)) :=
+    Function.LeftInverse.isClosed_range (f := fun y ↦ lp.evalCLM 𝕜 E 2 i (e y)) hinv
+      ((lp.evalCLM 𝕜 E 2 i).continuous.comp e.continuous) (V i).continuous
+  exact (V i).isometry.isUniformInducing.completeSpace hcl.isComplete
+
+/-- The algebraic sum of the summands of a Hilbert sum is dense. -/
+theorem IsHilbertSum.topologicalClosure_iSup_range_eq_top {ι 𝕜 H : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] {E : ι → Type*}
+    [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace 𝕜 (E i)] {V : ∀ i, E i →ₗᵢ[𝕜] H}
+    (h : IsHilbertSum 𝕜 E V) :
+    (⨆ i, LinearMap.range (V i).toLinearMap).topologicalClosure = ⊤ := by
+  have := h.completeSpace
+  rw [← h.OrthogonalFamily.range_linearIsometry, LinearMap.range_eq_top]
+  exact h.surjective_isometry
+
+/-- If a Hilbert space is the Hilbert sum of a family of subspaces, then the algebraic sum of the
+subspaces is dense. -/
+theorem IsHilbertSum.topologicalClosure_iSup_eq_top {ι 𝕜 H : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] {V : ι → Submodule 𝕜 H}
+    (h : IsHilbertSum 𝕜 (fun i ↦ V i) fun i ↦ (V i).subtypeₗᵢ) :
+    (⨆ i, V i).topologicalClosure = ⊤ := by
+  simpa using h.topologicalClosure_iSup_range_eq_top
 
 namespace lp
 
