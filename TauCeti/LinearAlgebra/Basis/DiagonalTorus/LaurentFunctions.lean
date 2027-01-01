@@ -27,7 +27,7 @@ identity between two Laurent expansions into an identity between their coefficie
 mechanism by which a weight is read off an expansion, and it is why the weight spaces of a
 rational representation of `GL n k` are what they are; the restriction of a rational function to
 the diagonal torus, which is where that argument starts, is in
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LaurentFunctions`.
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Laurent.Functions`.
 
 The value ring is a commutative ring throughout, except where separating characters forces an
 infinite field: over `𝔽₂` the torus has a single point and all characters coincide.
