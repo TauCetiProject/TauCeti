@@ -14,7 +14,6 @@ public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.PointTopology.Dynamic
 public import TauCeti.Topology.Algebra.PointTopology.Group
 public import TauCeti.Topology.Algebra.PointTopology.Separation
-import TauCeti.MeasureTheory.Measure.Haar.InnerAutomorphism
 import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.Modulus
@@ -111,7 +110,8 @@ theorem lintegral_unipotent_conj [MeasurableSpace (unipotent K l)] [BorelSpace (
   let g := Subgroup.inclusion parabolic_le_normalizer_unipotent p
   have h := mulEquivHaarChar_mul_lintegral_comp lam ((unipotent K l).normalizerConj g) fun n ↦ f n
   have h0 := mulEquivHaarChar_pos ((unipotent K l).normalizerConj g)
-  rw [← h, ← l.conjModulus_unipotent p, ← mulEquivHaarChar_normalizerConj_eq_conjModulus,
+  rw [← h, ← l.conjModulus_unipotent p, ← Subgroup.conjHaarChar_eq_conjModulus,
+    Subgroup.conjHaarChar_eq_mulEquivHaarChar,
     ENNReal.inv_mul_cancel_left (by exact_mod_cast h0.ne') ENNReal.coe_ne_top]
   simp [g]
 
@@ -119,15 +119,12 @@ open MeasureTheory.Measure in
 /-- **The points of a dynamic unipotent subgroup are a unimodular group.** -/
 theorem modularCharacter_unipotent_eq_one :
     (modularCharacter : unipotent K l →* ℝ≥0) = 1 := by
-  borelize ↥(unipotent K l)
   ext u : 1
   let p : parabolic K l := ⟨u, unipotent_le_parabolic u.property⟩
-  have h : (unipotent K l).normalizerConj (Subgroup.inclusion parabolic_le_normalizer_unipotent p) =
-      ContinuousAut.conj u := by
-    ext v : 2
-    simp [p]
-  rw [← MeasureTheory.mulEquivHaarChar_conj, ← h, mulEquivHaarChar_normalizerConj_eq_conjModulus,
-    conjModulus_unipotent, l.unipotentAdjointDet_eq_one_of_mem_unipotent u.property]
+  have h : Subgroup.inclusion Subgroup.le_normalizer u =
+      Subgroup.inclusion parabolic_le_normalizer_unipotent p := rfl
+  rw [← Subgroup.conjHaarChar_inclusion_eq_modularCharacter, Subgroup.conjHaarChar_eq_conjModulus,
+    h, conjModulus_unipotent, l.unipotentAdjointDet_eq_one_of_mem_unipotent u.property]
   simp
 
 section Monoid
