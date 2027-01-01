@@ -278,8 +278,8 @@ theorem baseChange (hf : IsParabolicSemiInvariant l f) (S : Type u) [CommRing S]
 
 end IsParabolicSemiInvariant
 
-/-- For an algebra `k` over `S`, a function on an affine group over `R` is separating over `k` if and
-only if its base change to `S` is. -/
+/-- For an algebra `k` over `S`, a function on an affine group over `R` is separating over `k` if
+and only if its base change to `S` is. -/
 @[simp]
 theorem isSeparatingOver_baseChange_iff {l : H →ₐc[R] LaurentPolynomial R} {f : H} {S : Type u}
     [CommRing S] [Algebra R S] {k : Type*} [CommRing k] [Algebra R k] [Algebra S k]

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Basi
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Cyclic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.ProjectiveOrbit
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FieldPoints
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
@@ -49,7 +50,8 @@ theorem every Borel subgroup fixes a point of the closed orbit, so `P(λ)` conta
 * `TauCeti.Cocharacter.IsParabolicSemiInvariant.isClosed_range_projectiveOrbitMap`: the orbit of the
   line of a semi-invariant function is closed.
 * `TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.isParabolicOverAlgClosed`: if there is a
-  separating semi-invariant function for `λ`, then `P(λ)` is a parabolic subgroup.
+  separating semi-invariant function for `λ`, then `P(λ)` is a parabolic subgroup of every connected
+  geometric fibre of `G`.
 
 ## References
 
@@ -180,10 +182,8 @@ theorem IsParabolicSemiInvariant.isClosed_range_projectiveOrbitMap
       l.cocharacterWeightProj M i m = g.ofConv (m₀ : H) • l.cocharacterWeightProj M i v :=
     hε ▸ hf.cocharacterWeightProj_cyclic_eq hn m hi
   have hvn : v ∈ l.cocharacterWeightSpace M n := by
-    have : l.cocharacterWeightProj M n v = v := Subtype.ext <| by
-      simpa only [Subcomodule.subtype_apply, l.cocharacterWeightProj_of_mem hn, v] using
-        l.map_cocharacterWeightProj M.subtype n v
-    exact this ▸ l.cocharacterWeightProj_mem n v
+    rw [l.cocharacterWeightSpace_eq_comap_of_injective M.subtype (Subcomodule.subtype_injective M)]
+    simpa [v] using hn
   have htop : l.cocharacterWeightProj M n m = g.ofConv (m₀ : H) • v := by
     rw [hproj n le_rfl, l.cocharacterWeightProj_of_mem hvn]
   have hun : Module.IsUnimodular k (l.cocharacterWeightProj M n m) :=

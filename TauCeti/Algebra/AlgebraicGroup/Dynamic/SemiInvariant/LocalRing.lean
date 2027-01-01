@@ -10,6 +10,7 @@ import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Integrality
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
+import TauCeti.RingTheory.LocalRing.Basic
 import TauCeti.RingTheory.Valuation.Dominates
 
 /-!
@@ -61,14 +62,12 @@ private theorem exists_conj_pointsHom_apply_notMem {L : Type*} [Field L] [IsAlgC
   have hE1 : ((extend L l P).ofConv h).eval 1 = u.ofConv h := by
     simpa using congrArg (fun x : WithConv (H →ₐ[R] L) ↦ x.ofConv h)
       (toConv_aeval_one_comp_extend P)
-  obtain ⟨b, hb⟩ : ∃ b, b ∉ V := by
-    by_contra! hc
-    exact hV (top_unique fun x _ ↦ hc x)
+  obtain ⟨b, hb⟩ := SetLike.exists_notMem_of_ne_top V hV
+    (Set.eq_univ_of_forall ValuationSubring.mem_top)
   -- The polynomial `a ↦ h(λ(a) u λ(a)⁻¹)` is not constant, so it takes the value `b`.
-  obtain ⟨a, ha⟩ := IsAlgClosed.exists_root ((extend L l P).ofConv h - C b) fun hd ↦ hh <| by
-    rw [← hE1, ← h0, sub_eq_iff_eq_add.mp (eq_C_of_degree_eq_zero hd)]
-    simp
-  replace ha : ((extend L l P).ofConv h).eval a = b := by simpa [sub_eq_zero] using ha
+  obtain ⟨a, ha⟩ := IsAlgClosed.eval_surjective (p := (extend L l P).ofConv h) (fun hd ↦ hh <| by
+    rw [← hE1, eq_C_of_natDegree_eq_zero hd, eval_C, h0]) b
+  beta_reduce at ha
   have ha0 : a ≠ 0 := by
     rintro rfl
     exact hb (by rw [← ha, ← coeff_zero_eq_eval_zero, h0]; exact hRV _)
@@ -89,9 +88,9 @@ theorem IsParabolicSemiInvariant.isSeparatingParabolicSemiInvariant_of_isLocalRi
   obtain ⟨V, hV⟩ := ValuationSubring.exists_dominates L R
   by_contra hu1
   by_cases hVtop : V = ⊤
-  · have : IsLocalHom (algebraMap R L) := ((local_hom_tfae _).out 1 5).mpr <| by
-      rw [maximalIdeal_eq_bot, ← RingHom.ker_eq_comap_bot,
-        ValuationSubring.top_dominates_iff.mp (hVtop ▸ hV)]
+  · have hker := ValuationSubring.top_dominates_iff.mp (hVtop ▸ hV)
+    have : IsLocalHom (algebraMap R L) :=
+      ⟨fun r hr ↦ (isUnit_iff_map_ne_zero _ hker.ge r).mpr hr.ne_zero⟩
     exact hu1 ((hsep L).eq_one_of_forall_apply_mul_eq hu h)
   let _ : Algebra R V :=
     ((algebraMap R L).codRestrict V hV.isCenteredAt.algebraMap_mem).toAlgebra

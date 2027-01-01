@@ -21,8 +21,8 @@ translation by `q ∈ G(k)` multiplies `f` by a constant, then `q ∈ P(λ)`
 
 A generic point `y` of `G` and its translate `y q` both lie in the big cell, say `y = u₁ p₁` and
 `y q = u₂ p₂` with `uᵢ ∈ U(-λ)` and `pᵢ ∈ P(λ)`. The hypothesis says that `u₁⁻¹ u₂` multiplies `f`
-by a constant, which is `1` since `f = 1` on `U(-λ)`. By the definition of a semi-invariant function
-`u₁ = u₂`, and `q = p₁⁻¹ p₂`.
+by a constant, which is `1` since `f = 1` on `U(-λ)`. Since `f` is separating
+(`TauCeti.Cocharacter.IsSeparatingOver`), `u₁ = u₂`, and `q = p₁⁻¹ p₂`.
 
 ## References
 
@@ -41,8 +41,8 @@ namespace TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant
 variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] [HopfAlgebra R H]
   {l : H →ₐc[R] LaurentPolynomial R} {f : H}
 
-/-- **The stabilizer of a semi-invariant function is the parabolic subgroup.** Let `f` be a
-separating parabolic semi-invariant function for the cocharacter `λ` of a smooth affine group `G`,
+/-- **The stabilizer of a separating semi-invariant function is the parabolic subgroup.** Let `f` be
+a separating parabolic semi-invariant function for the cocharacter `λ` of a smooth affine group `G`,
 connected over the algebraically closed field `k`. A point `q ∈ G(k)` such that right translation by
 `q` multiplies `f` by a constant `d` lies in `P(λ)(k)`. -/
 theorem mem_parabolic_of_forall_apply_mul_eq [Algebra.Smooth R H]

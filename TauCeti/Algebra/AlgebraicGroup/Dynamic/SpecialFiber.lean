@@ -5,13 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Iwasawa.Basic
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.RingTheory.Localization.FractionRing
+public import Mathlib.RingTheory.PrincipalIdealDomain
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
+public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Over
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.LocalRing
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Parabolic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.FieldExtension
+import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
 # Dynamic subgroups that are parabolic on the special fibre
@@ -24,10 +30,8 @@ special fibre is a parabolic subgroup of `G_κ`
 the generic fibre of `P(λ)` is then a parabolic subgroup of `G_K`. The group is not assumed to be
 reductive, and there is no hypothesis on the characteristics.
 
-For a reductive model of an unramified group over a nonarchimedean local field this reduces the
-hypothesis on `P(λ)` in the Iwasawa decomposition to a statement about the special fibre, which is a
-group over a finite field
-(`TauCeti.Cocharacter.integralPoints_mul_parabolic_eq_univ_of_isParabolic_residueField`).
+The application to the Iwasawa decomposition is in
+`TauCeti/Algebra/AlgebraicGroup/Dynamic/Iwasawa/SpecialFiber.lean`.
 
 For the proof, there is a function `f` on `G` that is a parabolic semi-invariant for `λ` and is
 separating over the algebraically closed extensions of `κ`, since `P(λ)` is parabolic there. Then it
@@ -39,12 +43,11 @@ so the geometric generic fibre of `P(λ)` is parabolic
 ## References
 
 * M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XXVI, for reductive groups.
-* F. Bruhat, J. Tits, *Groupes réductifs sur un corps local I*, Publ. Math. IHÉS 41 (1972), §4.4.
 -/
 
 public section
 
-open scoped Pointwise TensorProduct
+open scoped TensorProduct
 open WithConv TauCeti TauCeti.Cocharacter IsLocalRing
 
 universe u
@@ -103,8 +106,8 @@ theorem isParabolicOver_parabolicDefiningHopfIdeal_iff_residueField
     have hker : RingHom.ker (algebraMap R k) = maximalIdeal R :=
       eq_maximalIdeal (IsPrime.to_maximal_ideal
         ((RingHom.injective_iff_ker_eq_bot _).not.mp hk))
-    have : IsLocalHom (algebraMap R k) := ((local_hom_tfae _).out 1 5).mpr <| by
-      rw [maximalIdeal_eq_bot, ← RingHom.ker_eq_comap_bot, hker]
+    have : IsLocalHom (algebraMap R k) :=
+      ⟨fun r hr ↦ (isUnit_iff_map_ne_zero _ hker.ge r).mpr hr.ne_zero⟩
     exact isParabolicOverAlgClosed_of_isLocalHom hl k
 
 /-- **The generic fibre of `P(λ)` is parabolic if the special fibre is.** Let `R` be a local
@@ -122,22 +125,5 @@ theorem isParabolic_parabolicDefiningHopfIdeal_of_residueField
   rw [← baseChangeHopfIdeal_parabolicDefiningHopfIdeal]
   exact (((isParabolicOver_parabolicDefiningHopfIdeal_iff_residueField K l).mpr hl).baseChange
     K).isParabolic
-
-/-- **Iwasawa decomposition**, with a hypothesis on the special fibre only. Let `R` be a henselian
-discrete valuation ring with finite residue field `κ` and fraction field `K`, let `G` be a smooth
-affine group over `R` with connected fibres, and let `λ` be a cocharacter of `G` such that the
-special fibre of `P(λ)` is a parabolic subgroup of `G_κ`. Then `G(K) = G(R) P(λ)(K)`. -/
-theorem integralPoints_mul_parabolic_eq_univ_of_isParabolic_residueField
-    [IsDomain R] [IsDiscreteValuationRing R] [HenselianLocalRing R] [Finite (ResidueField R)]
-    (K : Type u) [Field K] [Algebra R K]
-    [IsFractionRing R K] [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
-    [ConnectedSpace (PrimeSpectrum (ResidueField R ⊗[R] H))] {l : H →ₐc[R] LaurentPolynomial R}
-    (hl : HopfIdeal.IsParabolic (ResidueField R) (.of _ (ResidueField R ⊗[R] H))
-      (parabolicDefiningHopfIdeal (l.baseChangeCocharacter (ResidueField R)))) :
-    (IntegralModel.integralPoints R K H : Set (WithConv (K ⊗[R] H →ₐ[K] K))) *
-      (parabolic K (l.baseChangeCocharacter K) : Set (WithConv (K ⊗[R] H →ₐ[K] K))) =
-        Set.univ :=
-  integralPoints_mul_parabolic_eq_univ K
-    ((isParabolicOver_parabolicDefiningHopfIdeal_iff_residueField K l).mpr hl)
 
 end TauCeti.Cocharacter
