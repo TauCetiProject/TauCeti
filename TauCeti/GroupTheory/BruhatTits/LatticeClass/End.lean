@@ -33,8 +33,10 @@ points towards the end in exactly one of its two directions.
 * `TauCeti.LatticeClass.graph_adj_iff_isToward_or_isToward` and
   `TauCeti.LatticeClass.IsToward.not_isToward`: every edge points towards the end in exactly one
   direction.
-* `TauCeti.LatticeClass.isToward_linearEquiv_smul_iff`: automorphisms with eigenvector `e` preserve
-  the relation.
+* `TauCeti.LatticeClass.isToward_linearEquiv_smul_iff`: a linear automorphism `g` carries the
+  relation for `e` to the relation for `g e`.
+* `TauCeti.LatticeClass.isToward_linearEquiv_smul_iff_of_apply_eq_smul`: automorphisms with
+  eigenvector `e` preserve the relation for `e`.
 
 ## References
 

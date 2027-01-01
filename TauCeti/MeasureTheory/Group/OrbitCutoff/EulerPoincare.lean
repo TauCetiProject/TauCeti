@@ -58,7 +58,8 @@ subgroup `H` acting trivially on `X`, is the volume of the set of `x ∈ H \ G` 
 * `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_eq_zero`: it vanishes when each vertex has
   a parent.
 * `TauCeti.integral_eulerPoincareFunction_eq_zero_of_measure_eq_top`: the integral is zero, by
-  convention, if the stabilizer of `v` has infinite volume and `v` has at least three neighbours.
+  convention, if the stabilizer of `v` has infinite volume and `v` has at least three, but finitely
+  many, neighbours.
 * `TauCeti.cutoffMeasure_setOf_apply_eq`: the volume of the set of elements carrying `v` to a given
   vertex is that of the set of elements carrying `(v, w)` to a given oriented edge, times the number
   of neighbours of `v`.
