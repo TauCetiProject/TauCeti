@@ -18,11 +18,11 @@ from `-d⟨f, θ⟩ + pr^* ω_V` on `G × (𝔪* × V)`, where `θ` is the left 
 checks the two extreme cases of the model.
 
 **Trivial stabilizer, the cotangent bundle.** For `H` trivial and `ν = 0`, the coadjoint
-stabilizer is `K = G`, so `𝔪 = 𝔤`, `𝔮 = 0` and `V = 0`: the model is `Y = G × 𝔤*`, with fibre map
-`f = id`, the primitive `λ = ⟨η, θ⟩` (`TauCeti.CotangentBundle.inducedLiouvilleForm`) and
-`Ω = -dλ`, the canonical form of `T*G` in the left trivialization
-(`TauCeti.CotangentBundle.inducedForm_id_zero`). At `(1, η)` the Maurer–Cartan form is the
-identity, and on tangent vectors `(ξ, a)` and `(ζ, b)`
+stabilizer is `K = G`, so `𝔪 = 𝔤` and `𝔮 = 0`. If moreover the slice `V` is zero, as for the zero
+section of `T*G`, the model is `Y = G × 𝔤*`, with fibre map `f = id`, the primitive `λ = ⟨η, θ⟩`
+(`TauCeti.CotangentBundle.inducedLiouvilleForm`) and `Ω = -dλ`, the canonical form of `T*G` in the
+left trivialization (`TauCeti.CotangentBundle.inducedForm_id_zero`). At `(1, η)` the Maurer–Cartan
+form is the identity, and on tangent vectors `(ξ, a)` and `(ζ, b)`
 
 `dλ((ξ, a), (ζ, b)) = a(ζ) - b(ξ) - η ⁅ξ, ζ⁆`
 
@@ -35,9 +35,11 @@ through the term `⟨ν, θ⟩` of the primitive the Kirillov–Kostant–Souria
 `Ω((ξ, a), (ζ, b)) = b(ξ) - a(ζ) + ν ⁅ξ, ζ⁆` at `(1, 0)`
 
 (`TauCeti.Examples.LocalModel.eval₂_inducedForm_const_add_one_zero`, the case `η = 0` of
-`TauCeti.Examples.LocalModel.eval₂_inducedForm_const_add_one`). For `ν ≠ 0` this translated
-cotangent bundle is not the model at the momentum value `ν`: there the coadjoint stabilizer of `ν`
-is `G_ν`, and the model is `G × (𝔤_ν* × V)`.
+`TauCeti.Examples.LocalModel.eval₂_inducedForm_const_add_one`). These formulas are proved for a Lie
+group modelled on a complete normed space, with `𝔤*` the continuous dual. For `ν ≠ 0` this
+translated cotangent bundle need not be the model at the momentum value `ν`: there the coadjoint
+stabilizer of `ν` is `G_ν`, and the model for trivial `H` is `G × (𝔤_ν* × V)`. The two agree when
+`𝔤_ν = 𝔤` and `V = 0`.
 
 **Full stabilizer, the quadratic model.** At a fixed point `p`, `H = K = G` and `𝔪 = 𝔮 = 0`. Let
 `G` act linearly on a symplectic vector space `(V, ω_V)` by linear symplectomorphisms, with
