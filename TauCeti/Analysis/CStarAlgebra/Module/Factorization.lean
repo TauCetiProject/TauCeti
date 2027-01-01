@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Action
+import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
+import TauCeti.Analysis.CStarAlgebra.CohenFactorization
 import TauCeti.Analysis.CStarAlgebra.Module.Semidef
 
 /-!
-# The special factorization of vectors in Hilbert C⋆-modules
+# Factorization of vectors in Hilbert C⋆-modules
 
 Every vector `x` of a complete Hilbert C⋆-module `E` over a possibly nonunital C⋆-algebra `A`
 factors uniquely as `x = ⟪y, y⟫_A • y`, and then `⟪y, y⟫_A = ⟪x, x⟫_A ^ (1 / 3)`. For a right
@@ -23,11 +25,18 @@ and `f_ε(u) = u / (u ^ 2 + ε ^ 2)` approximates `u ↦ u⁻¹` on the spectrum
 `f_ε` vanish at `0`, so only the nonunital continuous functional calculus is used. Completeness of
 `E` is needed for the limit to exist; uniqueness holds because any solution `y` is that limit.
 
+Cohen–Hewitt factorization gives a second decomposition `x = y a`, in which the coefficient has
+norm at most `1`, and the vector `y` lies in the closure of `x A` and arbitrarily close to `x`. It
+applies to Hilbert modules because the coefficient action on them is bounded and essential.
+
 ## Main declarations
 
 * `CStarModule.existsUnique_inner_self_smul_eq`: every `x` is `⟪y, y⟫_A • y` for a unique `y`.
 * `CStarModule.inner_self_eq_nnrpow_of_inner_self_smul_eq`: if `x = ⟪y, y⟫_A • y`, then
   `⟪y, y⟫_A = ⟪x, x⟫_A ^ (1 / 3)`.
+* `CStarModule.exists_norm_le_one_smul_eq`, `CStarModule.exists_norm_le_one_op_smul_eq`:
+  Cohen–Hewitt factorization `x = a • y` with `‖a‖ ≤ 1` and `y` close to `x`, and its form
+  `x = y a` for right modules.
 
 ## References
 
@@ -314,5 +323,39 @@ theorem existsUnique_inner_self_smul_eq (x : E) : ∃! y : E, inner A y y • y 
       (fun _ ↦ (Real.le_sqrt (norm_nonneg _) (by positivity)).mpr
         (norm_cfcₙ_smul_sub_sq_le_of_inner_self_eq hs hvv hsv Nat.one_div_pos_of_nat)) hb
   exact tendsto_nhds_unique (hlim hy's hy') (hlim hyy hsy)
+
+/-! ### Cohen–Hewitt factorization -/
+
+/-- **Cohen–Hewitt factorization in a Hilbert C⋆-module.** Every vector `x` of a complete Hilbert
+C⋆-module over a possibly nonunital C⋆-algebra factors as `x = a • y` with `‖a‖ ≤ 1`, where `y`
+lies in the closure of `A • x` and within any prescribed distance `ε` of `x`. -/
+theorem exists_norm_le_one_smul_eq (x : E) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (a : A) (y : E), ‖a‖ ≤ 1 ∧ y ∈ closure (Set.range fun b : A ↦ b • x) ∧ ‖y - x‖ < ε ∧
+      a • y = x := by
+  let _ : NormedSpace ℂ E := .ofCore (normedSpaceCore A)
+  let L : A →L[ℂ] E →L[ℂ] E := LinearMap.mkContinuous
+    { toFun := smulCLM
+      map_add' := fun a b ↦ ContinuousLinearMap.ext fun z ↦ by simp [CStarModule.add_smul]
+      map_smul' := fun c a ↦ ContinuousLinearMap.ext fun z ↦ by
+        simpa using (isScalarTower A E).smul_assoc c a z }
+    1 fun a ↦ (norm_smulCLM_le a).trans_eq (one_mul _).symm
+  have hL : ∀ (a : A) (z : E), L a z = a • z := fun a z ↦ smulCLM_apply a z
+  have hl := CStarAlgebra.increasingApproximateUnit A
+  have := hl.neBot
+  have hx : x ∈ L.essentialSubmodule := L.mem_essentialSubmodule_of_tendsto_apply <| by
+    simpa only [hL] using tendsto_smul hl.tendsto_mul_right x
+  simpa only [hL] using L.exists_norm_le_one_apply_eq_of_mem_essentialSubmodule
+    (fun a b z ↦ by simpa only [hL] using (semigroupAction A E).mul_smul a b z) hx hε
+
+/-- **Cohen–Hewitt factorization in a right Hilbert C⋆-module.** Every vector `x` factors as
+`x = y a` with `‖a‖ ≤ 1`, where `y` lies in the closure of `x A` and within any prescribed
+distance `ε` of `x`. -/
+theorem exists_norm_le_one_op_smul_eq {F : Type*} [NormedAddCommGroup F] [Module ℂ F]
+    [SMul Aᵐᵒᵖ F] [CStarModule Aᵐᵒᵖ F] [CompleteSpace F] (x : F) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (a : A) (y : F), ‖a‖ ≤ 1 ∧ y ∈ closure (Set.range fun b : A ↦ MulOpposite.op b • x) ∧
+      ‖y - x‖ < ε ∧ MulOpposite.op a • y = x := by
+  obtain ⟨a, y, ha, hy, hyx, hxy⟩ := exists_norm_le_one_smul_eq (A := Aᵐᵒᵖ) x hε
+  refine ⟨a.unop, y, (MulOpposite.norm_unop a).trans_le ha, ?_, hyx, hxy⟩
+  rwa [← MulOpposite.op_surjective.range_comp] at hy
 
 end CStarModule

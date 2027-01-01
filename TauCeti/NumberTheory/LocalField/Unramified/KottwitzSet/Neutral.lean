@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.GaloisCohomology
-public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Torus
+public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Torus.Basic
 
 /-!
 # The zero fibre of the Newton map for an unramified torus

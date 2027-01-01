@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.GroupoidObject
+public import TauCeti.CategoryTheory.Sites.GroupoidObject.Comp
 
 /-!
 # Homotopies between morphisms of groupoid objects
@@ -106,13 +106,9 @@ lemma symm_hom (η : Homotopy F F') : η.symm.hom = η.hom ≫ G'.i :=
 /-- The composite of two homotopies, which attaches to `x` the composite of `η x` followed by
 `θ x`. -/
 def trans (η : Homotopy F F') (θ : Homotopy F' F'') : Homotopy F F'' where
-  hom :=
-    { app U := ↾fun x ↦ G'.c (η.hom.app U x) (θ.hom.app U x) (by rw [t_hom, s_hom])
-      naturality U V f := by
-        ext x
-        simp [NatTrans.naturality_apply, G'.map_c] }
-  s_hom _ _ := (G'.s_c _ _ _).trans (η.s_hom _)
-  t_hom _ _ := (G'.t_c _ _ _).trans (θ.t_hom _)
+  hom := G'.compArrows η.hom θ.hom (by ext U x; simp)
+  s_hom _ _ := by simp
+  t_hom _ _ := by simp
   homR_c_hom U r := by
     have h₁ := G'.c_assoc (F.homR.app U r) (η.hom.app U (G.t.app U r)) (θ.hom.app U (G.t.app U r))
       (by rw [F.t_homR, s_hom]) (by rw [t_hom, s_hom])
@@ -122,13 +118,20 @@ def trans (η : Homotopy F F') (θ : Homotopy F' F'') : Homotopy F F'' where
       (F''.homR.app U r) (by rw [t_hom, s_hom]) (by rw [t_hom, F''.s_homR])
     simp only [η.homR_c_hom r] at h₁
     simp only [θ.homR_c_hom r] at h₂
+    simp only [compArrows_app_apply]
     exact h₁.symm.trans (h₂.trans h₃.symm)
 
-/-- The composite homotopy attaches to `x` the composite of the arrows `η x` and `θ x`. -/
+/-- The family of arrows of the composite homotopy is the composite of the families of arrows of
+`η` and `θ`. -/
 @[simp]
-lemma trans_hom_app_apply (η : Homotopy F F') (θ : Homotopy F' F'') {U : Cᵒᵖ} (x : G.X.obj U) :
-    (η.trans θ).hom.app U x = G'.c (η.hom.app U x) (θ.hom.app U x) (by rw [t_hom, s_hom]) :=
+lemma trans_hom (η : Homotopy F F') (θ : Homotopy F' F'') :
+    (η.trans θ).hom = G'.compArrows η.hom θ.hom (by ext U x; simp) :=
   (rfl)
+
+/-- The composite homotopy attaches to `x` the composite of the arrows `η x` and `θ x`. -/
+lemma trans_hom_app_apply (η : Homotopy F F') (θ : Homotopy F' F'') {U : Cᵒᵖ} (x : G.X.obj U) :
+    (η.trans θ).hom.app U x = G'.c (η.hom.app U x) (θ.hom.app U x) (by rw [t_hom, s_hom]) := by
+  simp
 
 end Homotopy
 

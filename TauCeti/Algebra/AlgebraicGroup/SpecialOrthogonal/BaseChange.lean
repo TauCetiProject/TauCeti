@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Basic
-import TauCeti.Algebra.AlgebraicGroup.ConstantForm.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.ConstantForm.DetKernel.Basic
 
 /-!
 # Base change of the special orthogonal group
@@ -48,8 +48,7 @@ needed to formulate geometric connectedness and reductivity of the `SOₙ` worke
 
 public section
 
-open CategoryTheory Matrix
-open scoped TensorProduct
+open CategoryTheory
 
 namespace TauCeti.SpecialOrthogonal
 
@@ -60,58 +59,15 @@ section Coordinate
 variable (R : Type u) (K : Type max u v) [CommRing R] [CommRing K] [Algebra R K]
 variable (n : ℕ)
 
-/-- The defining ideal is the span of the orthogonality relations and the determinant-one
-relation. -/
-private theorem definingHopfIdeal_toIdeal_eq_span_union :
-    (definingHopfIdeal R n).toIdeal =
-      Ideal.span (Orthogonal.relationSet R n ∪
-        {(GeneralLinear.determinantGroupLike R n :
-          GeneralLinear.coordinateHopfAlgebra R n) - 1}) := by
-  rw [definingHopfIdeal_toIdeal, Ideal.span_union]
-
 /-- The general-linear base-change isomorphism carries the base-changed special-orthogonal
 defining Hopf ideal onto the special-orthogonal defining Hopf ideal over the new base. -/
 private theorem map_baseChangeHopfIdeal_definingHopfIdeal :
     (CommHopfAlgCat.baseChangeHopfIdeal (K := K) (definingHopfIdeal R n)).map
         (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K n).hom.hom =
       definingHopfIdeal K n := by
-  refine CommHopfAlgCat.map_baseChangeHopfIdeal_of_toIdeal_eq_span
-    (definingHopfIdeal R n) (definingHopfIdeal K n)
-    (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K n)
-    (definingHopfIdeal_toIdeal_eq_span_union R n)
-    (definingHopfIdeal_toIdeal_eq_span_union K n) ?_
-  rw [Set.image_union]
-  congr 1
-  · ext x
-    constructor
-    · rintro ⟨_, hy, rfl⟩
-      obtain ⟨i, j, rfl⟩ := (ConstantForm.mem_relationSet_iff R n 1).mp hy
-      have hrel :
-          (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K n).hom.hom
-              (1 ⊗ₜ[R] ConstantForm.relationMatrix R n 1 i j) =
-            ConstantForm.relationMatrix K n 1 i j :=
-        ConstantForm.coordinateHopfAlgebraBaseChangeIso_hom_relationMatrix
-          (Matrix.map_one _ (map_zero _) (map_one _)) i j
-      dsimp only
-      rw [hrel]
-      exact ConstantForm.relationMatrix_mem_relationSet K n 1 i j
-    · intro hx
-      obtain ⟨i, j, rfl⟩ := (ConstantForm.mem_relationSet_iff K n 1).mp hx
-      have hrel :
-          (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K n).hom.hom
-              (1 ⊗ₜ[R] ConstantForm.relationMatrix R n 1 i j) =
-            ConstantForm.relationMatrix K n 1 i j :=
-        ConstantForm.coordinateHopfAlgebraBaseChangeIso_hom_relationMatrix
-          (Matrix.map_one _ (map_zero _) (map_one _)) i j
-      exact ⟨ConstantForm.relationMatrix R n 1 i j,
-        ConstantForm.relationMatrix_mem_relationSet R n 1 i j,
-        hrel⟩
-  · have hdet :=
-      GeneralLinear.coordinateHopfAlgebraBaseChangeIso_hom_determinantGroupLike R K n
-    simp only [Set.image_singleton, TensorProduct.tmul_sub,
-      ← Algebra.TensorProduct.one_def, map_sub, map_one]
-    congr 1
-    exact congrArg (fun x ↦ x - 1) hdet
+  rw [← ConstantForm.detKernelHopfIdeal_one, ← ConstantForm.detKernelHopfIdeal_one]
+  exact ConstantForm.map_baseChangeHopfIdeal_detKernelHopfIdeal
+    (Matrix.map_one _ (map_zero _) (map_one _))
 
 /-- Base change of the special-orthogonal coordinate Hopf algebra is canonically the
 special-orthogonal coordinate Hopf algebra over the new base. -/

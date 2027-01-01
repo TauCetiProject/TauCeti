@@ -83,6 +83,15 @@ theorem expect_eq_of_trans_eq_pure [MeasurableSingletonClass S] {v : S → ℝ} 
     (h : M.trans s a = PMF.pure t) : M.expect v s a = v t := by
   simp [expect, h, PMF.toMeasure_pure]
 
+/-- If the next state is `f x` for a random `x` with law `p`, the expected next value of `v` is the
+integral of `v (f x)` against `p`. -/
+theorem expect_eq_integral_of_trans_eq_map {X : Type*} [MeasurableSpace X] {v : S → ℝ} {s : S}
+    {a : A} {p : PMF X} {f : X → S} (h : M.trans s a = p.map f) (hf : Measurable f)
+    (hv : AEStronglyMeasurable v (M.trans s a).toMeasure) :
+    M.expect v s a = ∫ x, v (f x) ∂p.toMeasure := by
+  rw [h, ← PMF.toMeasure_map _ _ hf] at hv
+  rw [expect_eq_integral, h, ← PMF.toMeasure_map _ _ hf, integral_map hf.aemeasurable hv]
+
 /-- A bounded next-state value has expectation bounded by its sup norm. -/
 theorem abs_expect_le (v : BoundedFn S) (s : S) (a : A) :
     |M.expect v s a| ≤ ‖v‖ :=

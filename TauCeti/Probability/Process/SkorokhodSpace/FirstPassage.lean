@@ -79,10 +79,14 @@ probability is `1` if `P (0 < Y t)` does not tend to `0` as `t` decreases to `0`
   characterizing order properties.
 * `TauCeti.Cadlag.firstPassage_eq_zero_iff`: the passage time is zero exactly when the path exceeds
   the level at arbitrarily small positive times.
+* `TauCeti.Cadlag.firstPassage_ne_zero_of_apply_zero_lt`: a path that starts strictly below the
+  level does not pass it at time `0`.
 * `TauCeti.Cadlag.le_apply_firstPassage`: at a finite passage time the path is at least the level.
 * `TauCeti.Cadlag.apply_firstPassage`: without an upward jump at a finite passage time, a path that
   starts at most at the level is equal to the level there.
 * `TauCeti.Cadlag.runningSup_firstPassage`: at the passage time a path equals its running supremum.
+* `TauCeti.Cadlag.exists_mem_Icc_runningSup_eq`: a path equals its running supremum at some time
+  between any two times at which the running supremum differs.
 * `TauCeti.Cadlag.firstPassage_runningSup`: a path and its running supremum have the same passage
   times.
 * `TauCeti.Cadlag.monotone_firstPassage`, `TauCeti.Cadlag.isRightContinuous_firstPassage`:
@@ -206,6 +210,12 @@ theorem firstPassage_eq_zero_iff :
     obtain ⟨t, ht, hat⟩ := h r (ENNReal.coe_pos.1 hr)
     exact (firstPassage_le_of_lt_apply hat).not_gt ((ENNReal.coe_lt_coe.2 ht.2).trans hrτ)
 
+/-- A path that starts strictly below the level does not pass it at time `0`, by right
+continuity. -/
+theorem firstPassage_ne_zero_of_apply_zero_lt (h : x 0 < a) : firstPassage a x ≠ 0 := by
+  rw [Ne, firstPassage_eq_zero_iff, not_frequently]
+  exact ((x.isCadlag.isRightContinuous 0).eventually (gt_mem_nhds h)).mono fun _ ht ↦ ht.not_gt
+
 /-- A constant path above the level passes it at time `0`. -/
 @[simp] theorem firstPassage_const_of_lt (h : a < b) : firstPassage a (const b) = 0 :=
   firstPassage_eq_zero_of_lt_apply_zero (by simpa)
@@ -276,6 +286,17 @@ theorem firstPassage_le_of_lt_runningSup (h : a < x.runningSup t) : firstPassage
 theorem le_firstPassage_of_runningSup_le (h : x.runningSup t ≤ a) : t ≤ firstPassage a x :=
   le_firstPassage_iff.2 fun _ hs ↦ ENNReal.coe_le_coe.2 <|
     le_of_not_ge fun hst ↦ (hs.trans_le (x.le_runningSup hst)).not_ge h
+
+/-- Between two times at which the running supremum differs, there is a time at which the path
+equals its running supremum: the first passage above the smaller of the two values. -/
+theorem exists_mem_Icc_runningSup_eq {s : ℝ≥0} (h : x.runningSup s < x.runningSup t) :
+    ∃ r ∈ Icc s t, x.runningSup r = x r := by
+  have hle : firstPassage (x.runningSup s) x ≤ t := firstPassage_le_of_lt_runningSup h
+  exact ⟨(firstPassage (x.runningSup s) x).toNNReal,
+    ⟨ENNReal.le_toNNReal_of_coe_le (le_firstPassage_of_runningSup_le le_rfl)
+      (ne_top_of_le_ne_top ENNReal.coe_ne_top hle),
+      by simpa only [ENNReal.toNNReal_coe] using ENNReal.toNNReal_mono ENNReal.coe_ne_top hle⟩,
+    runningSup_firstPassage _ x⟩
 
 /-- A path and its running supremum pass every level at the same time. -/
 @[simp↓] theorem firstPassage_runningSup (a : ℝ) (x : Cadlag ℝ) :

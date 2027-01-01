@@ -8,13 +8,14 @@ module
 public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Order.PiLex
+public import TauCeti.Order.Pi
 
 /-!
 # Order properties on tuples
 
 This file complements `Mathlib.Order.Fin.Tuple` with results on `Fin.snoc`, on
-prepending `⊥` to a monotone tuple, and on factorizations of monotone tuples through intermediate
-tuples.
+prepending `⊥` to a monotone tuple, on factorizations of monotone tuples through intermediate
+tuples, and on permutations of the coordinates of triples.
 
 ## Main results
 
@@ -30,6 +31,9 @@ tuples.
   entries, the increasing-tuple form of `Fin.snoc`.
 * `OrderEmbedding.append`: two increasing tuples, one lying entirely below the other, joined into a
   single one, the increasing-tuple form of `Fin.append`.
+* `OrderIso.finThreeArrowIso`: functions on `Fin 3` are order equivalent to triples.
+* `OrderIso.permTriple`: a permutation of `Fin 3` permutes the coordinates of triples, as an order
+  isomorphism.
 * `TauCeti.monotoneFinEquivSigma`: monotone tuples of length `m` correspond to monotone tuples of
   length `m + 1` with first entry `⊥`, sorted by their last entry, by prepending `⊥`.
 * `TauCeti.IntermediateSteps e` records a monotone tuple and a monotone choice of positions in it
@@ -142,6 +146,68 @@ theorem natAddOrderEmb_trans_append : (Fin.natAddOrderEmb m).trans (a.append b h
 end Append
 
 end OrderEmbedding
+
+namespace OrderIso
+
+variable (α : Type*) [Preorder α]
+
+/-- Functions on `Fin 3` are order equivalent to triples. Mathlib has the version for `Fin 2`,
+`OrderIso.finTwoArrowIso`. -/
+def finThreeArrowIso : (Fin 3 → α) ≃o α × α × α :=
+  (Fin.consOrderIso fun _ ↦ α).symm.trans ((OrderIso.refl α).prodCongr (finTwoArrowIso α))
+
+/-- `OrderIso.finThreeArrowIso` reads off the three coordinates. -/
+@[simp]
+theorem finThreeArrowIso_apply (x : Fin 3 → α) : finThreeArrowIso α x = (x 0, x 1, x 2) :=
+  (rfl)
+
+/-- The inverse of `OrderIso.finThreeArrowIso` sends a triple to the corresponding vector. -/
+@[simp]
+theorem finThreeArrowIso_symm_apply (a : α × α × α) :
+    (finThreeArrowIso α).symm a = ![a.1, a.2.1, a.2.2] :=
+  (finThreeArrowIso α).symm_apply_eq.2 (by simp)
+
+/-- The permutation of the coordinates of triples which moves coordinate `t` to coordinate
+`σ t`. -/
+def permTriple (σ : Equiv.Perm (Fin 3)) : α × α × α ≃o α × α × α :=
+  (finThreeArrowIso α).symm.trans ((piCongrLeft' (fun _ ↦ α) σ).trans (finThreeArrowIso α))
+
+/-- The coordinate `t` of a permuted triple is the coordinate `σ⁻¹ t` of the original one, for a
+triple given as a function on `Fin 3`. -/
+theorem permTriple_mk (σ : Equiv.Perm (Fin 3)) (x : Fin 3 → α) :
+    permTriple α σ (x 0, x 1, x 2) = (x (σ.symm 0), x (σ.symm 1), x (σ.symm 2)) := by
+  simp only [← finThreeArrowIso_apply α x, permTriple, trans_apply, symm_apply_apply]
+  simp only [finThreeArrowIso_apply, piCongrLeft'_apply]
+
+/-- The coordinate `t` of a permuted triple is the coordinate `σ⁻¹ t` of the original one. -/
+@[simp]
+theorem permTriple_apply (σ : Equiv.Perm (Fin 3)) (a : α × α × α) :
+    permTriple α σ a = (![a.1, a.2.1, a.2.2] (σ.symm 0), ![a.1, a.2.1, a.2.2] (σ.symm 1),
+      ![a.1, a.2.1, a.2.2] (σ.symm 2)) :=
+  permTriple_mk α σ ![a.1, a.2.1, a.2.2]
+
+/-- The identity permutation fixes every triple. -/
+@[simp]
+theorem permTriple_refl : permTriple α (Equiv.refl (Fin 3)) = OrderIso.refl (α × α × α) :=
+  DFunLike.ext _ _ fun a ↦ by simp
+
+/-- The inverse of a permutation of the coordinates is given by the inverse permutation. -/
+@[simp]
+theorem permTriple_symm (σ : Equiv.Perm (Fin 3)) :
+    (permTriple α σ).symm = permTriple α σ.symm := by
+  simp only [permTriple, symm_trans, symm_symm, piCongrLeft'_symm, trans_assoc]
+
+/-- Permuting the coordinates by `σ` and then by `τ` permutes them by `σ.trans τ`. -/
+@[simp]
+theorem permTriple_trans (σ τ : Equiv.Perm (Fin 3)) :
+    (permTriple α σ).trans (permTriple α τ) = permTriple α (σ.trans τ) := by
+  refine DFunLike.ext _ _ fun a ↦ ?_
+  obtain ⟨x, rfl⟩ := (finThreeArrowIso α).surjective a
+  rw [trans_apply, finThreeArrowIso_apply, permTriple_mk, permTriple_mk α τ fun t ↦ x (σ.symm t),
+    permTriple_mk]
+  simp only [Equiv.symm_trans_apply]
+
+end OrderIso
 
 variable {α : Type*} {m : ℕ}
 

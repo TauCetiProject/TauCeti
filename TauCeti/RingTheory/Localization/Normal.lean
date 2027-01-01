@@ -8,7 +8,10 @@ module
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
+import TauCeti.RingTheory.Localization.Integral
 import TauCeti.RingTheory.Localization.TensorProduct
+import TauCeti.RingTheory.Regular.PrimePair
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Normal rings under isomorphisms and localization
@@ -27,6 +30,9 @@ of a tensor product. No Noetherian hypothesis is made.
   prime is integrally closed.
 * `IsLocalization.forall_isDomain_and_isIntegrallyClosed`: a localization of a normal ring is
   normal (Stacks, Lemma 10.37.13 (037C)).
+* `IsIntegrallyClosed.of_localizationAway_of_forall_dvd`: a ring is integrally closed if it is so
+  after inverting `x` and after inverting `y`, where `x` is a nonzerodivisor and `y` is a
+  nonzerodivisor modulo `x`.
 * `RingEquiv.forall_isDomain_and_isIntegrallyClosed`: normality is invariant under ring
   isomorphisms.
 * `TauCeti.forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed`: an integrally closed
@@ -65,6 +71,21 @@ theorem IsLocalization.forall_isDomain_and_isIntegrallyClosed {R : Type*} [CommR
     (IsLocalization.algEquiv (q.under R).primeCompl _ (Localization.AtPrime q)).toRingEquiv
   obtain ⟨_, _⟩ := hR (q.under R)
   exact ⟨e.symm.toMulEquiv.isDomain _, IsIntegrallyClosed.of_equiv e⟩
+
+/-- **Normality from two localizations.** Let `x` and `y` be elements of a commutative ring `R` such
+that `x` is a nonzerodivisor and `y` is a nonzerodivisor modulo `x`. If the localizations of `R`
+away from `x` and away from `y` are integrally closed, then so is `R`; for each of the three rings
+this means integrally closed in its total ring of fractions.
+For `y = 0` the hypothesis on `y` says that `x` is a unit. -/
+theorem IsIntegrallyClosed.of_localizationAway_of_forall_dvd {R S T : Type*} [CommRing R]
+    [CommRing S] [Algebra R S] [CommRing T] [Algebra R T] {x y : R} (hx : IsSMulRegular R x)
+    (hxy : ∀ c, x ∣ y * c → x ∣ c) [IsLocalization.Away x S] [IsLocalization.Away y T]
+    [IsIntegrallyClosed S] [IsIntegrallyClosed T] : IsIntegrallyClosed R := by
+  refine (isIntegrallyClosed_iff (FractionRing R)).mpr fun {f} hf ↦ ?_
+  obtain ⟨m, hm⟩ := IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral S (x := x) hf
+  obtain ⟨n, hn⟩ := IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral T (x := y) hf
+  exact (RingTheory.Sequence.isWeaklyRegular_pair_of_dvd_mul_left hx
+    hxy).mem_range_algebraMap_of_pow_mul_mem hm hn
 
 /-- **Normality is invariant under ring isomorphisms.** If every localization of `R` at a prime is
 an integrally closed domain and `R ≃+* S`, then so is every localization of `S` at a prime: along
