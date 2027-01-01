@@ -7,8 +7,8 @@ module
 
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Localization.BaseChange
-public import Mathlib.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Localization.Integral
+import TauCeti.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Localization.TensorProduct
 import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.Regular.RegularSequence
@@ -65,10 +65,8 @@ theorem IsLocalization.forall_isDomain_and_isIntegrallyClosed {R : Type*} [CommR
       IsDomain (Localization.AtPrime p) ∧ IsIntegrallyClosed (Localization.AtPrime p))
     (q : Ideal S) [q.IsPrime] :
     IsDomain (Localization.AtPrime q) ∧ IsIntegrallyClosed (Localization.AtPrime q) := by
-  have := IsLocalization.isLocalization_isLocalization_atPrime_isLocalization M
-    (Localization.AtPrime q) q
-  let e : Localization.AtPrime (q.under R) ≃+* Localization.AtPrime q :=
-    (IsLocalization.algEquiv (q.under R).primeCompl _ (Localization.AtPrime q)).toRingEquiv
+  let e := (M.algEquivAtPrimeOfLiesOver (Localization.AtPrime (q.under R))
+    (Localization.AtPrime q) (q.under R) q).toRingEquiv
   obtain ⟨_, _⟩ := hR (q.under R)
   exact ⟨e.symm.toMulEquiv.isDomain _, IsIntegrallyClosed.of_equiv e⟩
 
