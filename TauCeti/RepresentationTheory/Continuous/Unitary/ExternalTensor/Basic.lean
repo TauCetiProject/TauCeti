@@ -143,8 +143,9 @@ omit [CompleteSpace W] in
 unitary representation of `G` with a nonzero bounded intertwining map to the restriction of
 `π ⊠̂ ρ` to `G`, for `π` irreducible and unitary, is unitarily equivalent to `π`. The representation
 `ρ` is arbitrary. -/
-theorem IsTopologicallyIrreducible.unitarilyEquivalent_of_externalTensorCompletion_inl [Group G] [Monoid H]
-    {σ : ContRepresentation ℂ G X} {π : ContRepresentation ℂ G V} {ρ : ContRepresentation ℂ H W}
+theorem IsTopologicallyIrreducible.unitarilyEquivalent_of_externalTensorCompletion_inl
+    [Group G] [Monoid H] {σ : ContRepresentation ℂ G X} {π : ContRepresentation ℂ G V}
+    {ρ : ContRepresentation ℂ H W}
     (hirrσ : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
     (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
     {T : σ →ⁱL (π.externalTensorCompletion ρ).restrict (.inl G H)} (hT : T ≠ 0) :
@@ -175,8 +176,9 @@ omit [CompleteSpace V] in
 unitary representation of `H` with a nonzero bounded intertwining map to the restriction of
 `π ⊠̂ ρ` to `H`, for `ρ` irreducible and unitary, is unitarily equivalent to `ρ`. The representation
 `π` is arbitrary. -/
-theorem IsTopologicallyIrreducible.unitarilyEquivalent_of_externalTensorCompletion_inr [Monoid G] [Group H]
-    {τ : ContRepresentation ℂ H Y} {π : ContRepresentation ℂ G V} {ρ : ContRepresentation ℂ H W}
+theorem IsTopologicallyIrreducible.unitarilyEquivalent_of_externalTensorCompletion_inr
+    [Monoid G] [Group H] {τ : ContRepresentation ℂ H Y} {π : ContRepresentation ℂ G V}
+    {ρ : ContRepresentation ℂ H W}
     (hirrτ : τ.IsTopologicallyIrreducible) (hτ : τ.IsUnitary)
     (hirr : ρ.IsTopologicallyIrreducible) (hρ : ρ.IsUnitary)
     {T : τ →ⁱL (π.externalTensorCompletion ρ).restrict (.inr G H)} (hT : T ≠ 0) :
