@@ -13,7 +13,8 @@ public import TauCeti.Dynamics.Ergodic.MixingOfOrder
 
 Let `π` be a factor map from `T` on `(X, μ)` to `S` on `(Y, ν)`. If `T` is quasi-measure-preserving
 and `S` is measurable, then `π` pulls back the correlations of `S` to correlations of `T`:
-`ν (⋂ i, S^[n_i] ⁻¹' A_i) = μ (⋂ i, T^[n_i] ⁻¹' π ⁻¹' A_i)` for countably many measurable sets `A_i`
+`ν.real (⋂ i, S^[n_i] ⁻¹' A_i) = μ.real (⋂ i, T^[n_i] ⁻¹' π ⁻¹' A_i)`
+for countably many measurable sets `A_i`
 (`TauCeti.IsFactorMap.measureReal_iInter_preimage_iterate`). So mixing of every order passes to
 factors whose transformation `S` is measurable (`TauCeti.IsFactorMap.isMixingOfOrder`), in
 particular strong mixing (`TauCeti.IsFactorMap.mixingAlong_iterateMulAct`), and mixing of every
@@ -33,8 +34,9 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} 
 namespace IsFactorMap
 
 /-- **Correlations pull back along factor maps.** For a factor map from a quasi-measure-preserving
-`T` to a measurable `S` and countably many measurable sets `A i`, the measure of
-`⋂ i, S^[n i] ⁻¹' A i` is the measure of `⋂ i, T^[n i] ⁻¹' π ⁻¹' A i`. -/
+`T` to a measurable `S` and countably many measurable sets `A i`, the real-valued measure
+`ν.real` of `⋂ i, S^[n i] ⁻¹' A i` is the real-valued measure `μ.real` of
+`⋂ i, T^[n i] ⁻¹' π ⁻¹' A i`. -/
 theorem measureReal_iInter_preimage_iterate (h : IsFactorMap π T S μ ν)
     (hT : QuasiMeasurePreserving T μ μ) (hS : Measurable S) {ι : Type*} [Countable ι]
     (n : ι → ℕ) {A : ι → Set Y} (hA : ∀ i, MeasurableSet (A i)) :
