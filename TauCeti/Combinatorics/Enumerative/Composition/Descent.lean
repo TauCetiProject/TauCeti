@@ -8,12 +8,24 @@ module
 public import TauCeti.Combinatorics.Enumerative.Composition
 
 /-!
-# Recognizing descent compositions
+# Recognizing and cutting descent compositions
 
 The composition `Composition.ofDescentSet n D` of `n` with a given set `D` of descent positions is
 recognized by its interior boundaries (`Composition.ofDescentSet_eq_iff`). For `0 < n`, no descents
 give the composition `(n)` (`Composition.ofDescentSet_empty`). For every `n`, all the descents
 `0, …, n - 2` give `(1, …, 1)` (`Composition.ofDescentSet_range`).
+
+A nonempty word over a linear order has descent composition `(n)` exactly when it is weakly
+increasing (`Composition.ofDescentSet_descentSet_eq_single_iff`). If adjacent letters are
+distinct, this is equivalent to strict increase
+(`Composition.ofDescentSet_descentSet_eq_single_iff_strictMono_of_adjacent_ne`).
+
+At a cut after `m` letters, `Composition.restrictLeft_ofDescentSet` keeps the descent positions
+internal to the prefix, while `Composition.restrictRight_ofDescentSet` shifts those internal to
+the suffix back by `m`. For a word, these restrictions give the descent compositions of its
+prefix and suffix, whether or not the cut is a descent
+(`Composition.restrictLeft_ofDescentSet_descentSet` and
+`Composition.restrictRight_ofDescentSet_descentSet`).
 
 ## References
 
