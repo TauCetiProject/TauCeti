@@ -48,7 +48,9 @@ clutched by a matrix, by means of frames.
 ## Main results
 
 * `TauCeti.FiniteRankAtlas.pullbackMap_matrixClutchingPullbackInlIso_hom_comp`: the two
-  trivializations differ over `S` by the matrix.
+  trivializations differ over `S` by the matrix, and
+  `TauCeti.FiniteRankAtlas.pullbackMap_matrixClutchingPullbackInlIso_inv_comp`, the same for their
+  inverses.
 * `TauCeti.FiniteRankAtlas.nonempty_matrixClutching_iso_matrixClutching_iff`: when two matrices
   clutch isomorphic bundles.
 * `TauCeti.FiniteRankAtlas.exists_nonempty_matrixClutching_iso`: bundles that are trivial on the two
@@ -181,6 +183,19 @@ theorem pullbackMap_matrixClutchingPullbackInlIso_hom_comp (u : GL (Fin n) C(S, 
     (matrixClutchingData_iso_hom u).symm).trans
       (pullbackMap_clutchingInverseCompPullbackInlIso_hom_app_comp sq hm
         (matrixClutchingData m g u))
+
+/-- Over `S`, the matrix `u` carries coordinates over `A` to coordinates over `B`, for the inverses
+of the two trivializations of the bundle clutched by `u`. -/
+theorem pullbackMap_matrixClutchingPullbackInlIso_inv_comp (u : GL (Fin n) C(S, 𝕜)) :
+    pullbackMap m.hom (matrixClutchingPullbackInlIso sq hm u).inv ≫
+        (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq).hom.app
+          (matrixClutching sq hm u) =
+      trivialMatrixHom u.val ≫ pullbackMap g.hom (matrixClutchingPullbackInrIso sq hm u).inv :=
+  -- By unification, as for `pullbackMap_matrixClutchingPullbackInlIso_hom_comp`.
+  (pullbackMap_clutchingInverseCompPullbackInlIso_inv_app_comp sq hm
+    (matrixClutchingData m g u)).trans
+      (congrArg (· ≫ pullbackMap g.hom (matrixClutchingPullbackInrIso sq hm u).inv)
+        (matrixClutchingData_iso_hom u))
 
 /-- A bundle clutched by a matrix of size `n` has rank `n`. -/
 @[simp] theorem rank_matrixClutching (u : GL (Fin n) C(S, 𝕜)) :
