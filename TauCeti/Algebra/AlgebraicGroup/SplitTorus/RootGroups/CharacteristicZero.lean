@@ -8,9 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CharacteristicZero
-import TauCeti.Algebra.AlgebraicGroup.OneParameter.Exponential
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
-import TauCeti.Algebra.AlgebraicGroup.Representation.Tangent
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Lie
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
@@ -20,10 +18,11 @@ import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 # Root groups in characteristic zero
 
 Let `G` be an affine group of finite type over a field of characteristic zero, with a split maximal
-torus `T`. A vector `X` of `Lie G` of nonzero weight `α` for `T` is nilpotent in every
-representation of `G`, because a rational point of `T` multiplies it by a scalar that is not a root
-of unity. So `X` integrates to a homomorphism `x(a) = exp(a X)` from `𝔾ₐ` to `G`, and this is the
-only homomorphism of weight `α` whose differential sends the unit tangent vector to `X`.
+torus `T`. A vector `X` of `Lie G` of nonzero weight `α` for `T` acts nilpotently on every
+finite-dimensional representation of `G`, hence locally nilpotently on the coordinate ring, because a
+rational point of `T` multiplies it by a scalar that is not a root of unity. So `X` integrates to a
+homomorphism `x(a) = exp(a X)` from `𝔾ₐ` to `G`, and this is the only homomorphism of weight `α`
+whose differential sends the unit tangent vector to `X`.
 
 This determines the systems of root groups `x_i : 𝔾ₐ → G` for a root datum `P` on the characters of
 `T` (`TauCeti.SplitMaximalTorus.RootGroups`) through their root vectors `X_i`. A system is
@@ -76,24 +75,11 @@ theorem existsUnique_hasConjugationWeight (T : SplitMaximalTorus k H r)
   let χ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* kˣ :=
     (zpowersHom kˣ (Units.mk0 2 two_ne_zero)).comp
       (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) i).toMultiplicative
-  let t : WithConv (MonoidAlgebra k (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[k] k) :=
-    WithConv.toConv (DiagonalizableGroup.point χ)
-  have ht : t.ofConv (MonoidAlgebra.single (.ofAdd α) 1) = 2 ^ α i := by
-    simp [t, χ]
-  have hfin : ¬IsOfFinOrder ((2 : k) ^ α i) := fun h ↦ by
-    obtain ⟨m, hm, e⟩ := isOfFinOrder_iff_zpow_eq_one.mp h
-    exact not_isOfFinOrder_ofNat (R := k) (n := 2) (isOfFinOrder_iff_zpow_eq_one.mpr
-      ⟨α i * m, mul_ne_zero hi hm, by rwa [zpow_mul]⟩)
-  have hAd := (Derivation.adDerivation_mapDomain_of_mem_adjointWeightSpace T.coordinateMap.hom t
-    hX).trans (congrArg (· • X) ht)
-  let : Algebra ℚ H := ((algebraMap k H).comp (algebraMap ℚ k)).toAlgebra
-  let x := Bialgebra.expPointBialgHom X
-    (Derivation.exists_iterate_leftInvariantDerivation_eq_zero_of_adDerivation_eq_smul hfin hAd)
-  have hx : derivationComp (B := k) x (gaTangentLinearEquiv.symm 1) = X :=
-    Bialgebra.derivationComp_expPointBialgHom ..
-  refine ⟨CommHopfAlgCat.ofHom x, ⟨?_, hx⟩, fun y hy ↦ CommHopfAlgCat.Hom.ext ?_⟩
-  · exact BialgHom.hasConjugationWeight_iff_mem_adjointWeightSpace.mpr (hx.symm ▸ hX)
-  · exact BialgHom.eq_iff_derivationComp_gaTangentLinearEquiv_symm_one.mpr (hy.2.trans hx.symm)
+  have hχ : ¬IsOfFinOrder (χ (.ofAdd α)) := fun h ↦
+    (isOfFinOrder_zpow_iff.mp h).elim
+      (fun h2 ↦ not_isOfFinOrder_ofNat (R := k) (n := 2) (Units.isOfFinOrder_val.mpr h2)) hi
+  obtain ⟨x, hx, hx'⟩ := BialgHom.existsUnique_hasConjugationWeight χ hχ hX
+  exact ⟨CommHopfAlgCat.ofHom x, hx, fun y hy ↦ CommHopfAlgCat.hom_ext (hx' _ hy)⟩
 
 namespace RootGroups
 

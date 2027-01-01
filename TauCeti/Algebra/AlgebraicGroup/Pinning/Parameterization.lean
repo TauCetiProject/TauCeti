@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Groups
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CharacteristicZero
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Existence
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.CharacteristicZero
@@ -34,8 +34,11 @@ a parameterization of each simple root group.
 * `TauCeti.Pinning.derivationComp_simpleRootHom`: the differential of `x_α` sends the unit tangent
   vector to `X_α`.
 * `TauCeti.Pinning.eq_simpleRootHom_iff`: the characterization of `x_α`.
+* `TauCeti.Pinning.ext_simpleRootHom`: a pinning is determined by `T`, `B` and the `x_α`.
 * `TauCeti.SplitMaximalTorus.existsUnique_pinning_simpleRootHom_eq`: every family of
   parameterizations of the simple root groups comes from a unique pinning.
+* `TauCeti.SplitMaximalTorus.RootGroups.pinning_simpleRootHom`: the pinning given by a system of root
+  groups `x_i` has the `x_i` of the simple roots as its parameterizations.
 
 ## References
 
@@ -101,6 +104,17 @@ theorem simpleRootHom_surjective : Function.Surjective (p.simpleRootHom α).hom 
     rw [derivationComp_simpleRootHom]
     exact (LinearEquiv.map_ne_zero_iff _).mpr (p.rootVector_ne_zero α)
 
+/-- **A pinning is determined by its torus, its Borel subgroup and its parameterizations `x_α`.** The
+simple roots that index the parameterizations are read off from the torus and the Borel subgroup. -/
+theorem ext_simpleRootHom {P Q : Pinning k H r} (htorus : P.torus = Q.torus)
+    (hborel : P.borel = Q.borel)
+    (hroot : ∀ α (hP : P.torus.IsSimpleRoot P.borel α) (hQ : Q.torus.IsSimpleRoot Q.borel α),
+      P.simpleRootHom ⟨α, hP⟩ = Q.simpleRootHom ⟨α, hQ⟩) :
+    P = Q :=
+  ext_rootVector htorus hborel fun α hP hQ ↦
+    (Derivation.cotangentLinearEquiv (R := k) (B := k)).injective <| by
+      rw [← derivationComp_simpleRootHom, hroot α hP hQ, derivationComp_simpleRootHom]
+
 end Pinning
 
 namespace SplitMaximalTorus
@@ -130,6 +144,20 @@ theorem existsUnique_pinning_simpleRootHom_eq
       (LinearEquiv.map_ne_zero_iff _).mpr <|
         derivationComp_gaTangentLinearEquiv_symm_one_ne_zero _
           (derivationComp_injective_of_surjective _ (hsurj α hα))
+
+/-- **The pinning given by root groups is parameterized by them**: the parameterization of the root
+group of a simple root `α_i` that belongs to the pinning is the root group `x_i`. -/
+@[simp]
+theorem RootGroups.pinning_simpleRootHom {T : SplitMaximalTorus k H r} {ι Y : Type*} [AddCommGroup Y]
+    {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} {b : P.Base} {B : HopfIdeal k H}
+    (D : T.RootGroups P)
+    (hG : reductiveCommHopfAlgPropertyOver k (FiniteTypeCommHopfAlgCat.of k H))
+    (hBorel : B.IsBorelOver k H) (hT : B ≤ T.definingIdeal)
+    (hB : ∀ i, D.rootVector i ∈ B.lieSubalgebra ↔ b.IsPos i) (i : b.support) :
+    (D.pinning hG hBorel hT).simpleRootHom (D.pinningSimpleRootEquiv hG hBorel hT hB i) =
+      D.rootHom i := by
+  rw [eq_comm, Pinning.eq_simpleRootHom_iff, pinning_rootVector, LinearEquiv.apply_symm_apply,
+    rootVector_def]
 
 end SplitMaximalTorus
 

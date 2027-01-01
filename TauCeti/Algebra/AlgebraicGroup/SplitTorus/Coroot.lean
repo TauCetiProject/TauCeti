@@ -50,7 +50,7 @@ coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`. The image
 * `TauCeti.SplitMaximalTorus.cotangentLinearEquiv_symm_corootVector`: `H_i` differentiates a
   character `χ` of `T` to `⟨χ, α_i^∨⟩`.
 * `TauCeti.SplitMaximalTorus.isSl2Triple_corootVector`: vectors of the root spaces of `α_i` and
-  `-α_i` with bracket `H_i` form an `sl₂`-triple with `H_i`.
+  `-α_i` with bracket `H_i` form an `sl₂`-triple with `H_i`, if `2 ≠ 0` in the base ring.
 * `TauCeti.SplitMaximalTorus.adDerivation_mapDomain_mapValue_corootVector`: the torus `T` acts
   trivially on `H_i`.
 
@@ -258,16 +258,13 @@ theorem cotangentLinearEquiv_symm_corootVector (i : ι) :
     Derivation.cotangentLinearEquiv.symm (T.corootVector P i) =
       BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom
         (Algebra.linearMap ℤ R ∘ₗ P.coroot' i) := by
-  rw [LinearEquiv.symm_apply_eq, BialgHom.cotangentLinearEquiv_tangentVector,
-    corootVector_eq_derivationComp_coordinateMap]
-  congr 1
-  rw [LinearEquiv.eq_symm_apply]
-  refine LinearMap.ext fun χ ↦ ?_
-  have h : (BialgHom.id R _).cocharacter (P.toLinearMap.coweightCocharacter (P.coroot i))
-      (MonoidAlgebra.single (.ofAdd χ) 1) = LaurentPolynomial.T (P.coroot' i χ) := by simp
-  rw [DiagonalizableGroup.tangentLinearEquiv_apply, algEquivSelf_derivationComp_apply,
-    BialgHom.coe_toAlgHom, h, MultiplicativeGroup.tangentLinearEquiv_symm_apply_T]
-  simp
+  have h : P.toLinearMap.coweightCocharacter (P.coroot i) =
+      (P.coroot' i).toAddMonoidHom.toMultiplicative := by
+    ext χ
+    simp
+  rw [corootVector_def, cocharacter_def, h]
+  exact BialgHom.cotangentLinearEquiv_symm_derivationComp_cocharacter
+    (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom _
 
 /-- The coroot vector is nonzero if `2 ≠ 0` in the base ring. -/
 theorem corootVector_ne_zero (h2 : (2 : R) ≠ 0) (i : ι) : T.corootVector P i ≠ 0 := fun h ↦ h2 <| by

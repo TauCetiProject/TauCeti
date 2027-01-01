@@ -314,16 +314,6 @@ private theorem mul'_map_coeff_scaledPoint_mul (φ : MonoidAlgebra R X →ₗ[R]
   · simp [hk, coeff_pow]
   · simp [hk, coeff_pow, hkn]
 
-/-- The underlying linear map of a product of two points is their convolution product. -/
-private theorem ofConv_mul_toLinearMap
-    (g₁ g₂ : WithConv (H →ₐ[R] MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R)) :
-    (g₁ * g₂).ofConv.toLinearMap =
-      LinearMap.mul' R _ ∘ₗ
-        TensorProduct.map g₁.ofConv.toLinearMap g₂.ofConv.toLinearMap ∘ₗ Coalgebra.comul := by
-  have hb := _root_.AlgHom.toLinearMap_convMul g₁ g₂
-  rw [LinearMap.convMul_def] at hb
-  exact toConv_injective hb
-
 /-- The pairing of the product `t · x(a)` of the universal points with `φ ⊗ γₙ` is `φ * γₙ`. -/
 private theorem pairing_torus_mul_root (x : H →ₐc[R] SymmetricAlgebra R R)
     (π : H →ₐc[R] MonoidAlgebra R X) (φ : MonoidAlgebra R X →ₗ[R] R) (n : ℕ) :
@@ -342,7 +332,8 @@ private theorem pairing_torus_mul_root (x : H →ₐc[R] SymmetricAlgebra R R)
       LinearMap.mul' R R ∘ₗ TensorProduct.map (π.toCoalgHom.convPrecomp (toConv φ)).ofConv
         (x.toCoalgHom.convPrecomp (toConv (coeff R n))).ofConv :=
     TensorProduct.ext' fun a b ↦ by simp
-  rw [ofConv_mul_toLinearMap, LinearMap.convMul_def, ofConv_toConv]
+  rw [← ofConv_toConv (AlgHom.toLinearMap _), AlgHom.toLinearMap_convMul, LinearMap.convMul_def,
+    LinearMap.convMul_def, ofConv_toConv, ofConv_toConv, ofConv_toConv]
   simp only [← LinearMap.comp_assoc] at h ⊢
   rw [h]
 
@@ -377,7 +368,8 @@ private theorem pairing_root_mul_torus (x : H →ₐc[R] SymmetricAlgebra R R)
         Algebra.TensorProduct.includeLeft_apply, CoalgHom.convPrecomp_apply_ofConv,
         LinearMap.coe_ofClass, coe_toCoalgHom, LinearMap.mulLeft_apply]
       exact mul'_map_coeff_scaledPoint_mul φ α n (π b) (x a)
-  rw [ofConv_mul_toLinearMap, LinearMap.convMul_def, ofConv_toConv]
+  rw [← ofConv_toConv (AlgHom.toLinearMap _), AlgHom.toLinearMap_convMul, LinearMap.convMul_def,
+    LinearMap.convMul_def, ofConv_toConv, ofConv_toConv, ofConv_toConv]
   simp only [← LinearMap.comp_assoc] at h ⊢
   rw [h]
 

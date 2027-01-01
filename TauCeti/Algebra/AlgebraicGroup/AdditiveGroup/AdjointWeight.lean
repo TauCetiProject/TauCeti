@@ -93,14 +93,9 @@ theorem mem_adjointWeightSpace_pow (hx : x.HasConjugationWeight π α) {n : ℕ}
 the image of the differential of `x` lies in the weight space of `α` on `Lie G`. -/
 theorem range_dualCotangentMap_le (hx : x.HasConjugationWeight π α) :
     LinearMap.range (Derivation.dualCotangentMap x) ≤ Derivation.adjointWeightSpace π α := by
-  rintro _ ⟨y, rfl⟩
-  obtain ⟨c, rfl⟩ := ((Derivation.cotangentLinearEquiv (B := R)).symm.surjective.comp
-    gaTangentLinearEquiv.symm.surjective) y
-  -- The tangent vector with coordinate `c` is `c` times the unit tangent vector.
-  rw [Function.comp_apply, ← mul_one c, ← smul_eq_mul, map_smul, map_smul, map_smul]
-  refine Submodule.smul_mem _ c (pow_one α ▸ hx.mem_adjointWeightSpace_pow fun a ↦ ?_)
-  rw [Derivation.dualCotangentMap_apply_cotangentMap,
-    cotangentLinearEquiv_symm_gaTangentLinearEquiv_symm_apply_cotangentMap, smul_eq_mul, mul_one]
+  rw [range_dualCotangentMap_eq_span, Submodule.span_singleton_le_iff_mem]
+  exact pow_one α ▸ hx.mem_adjointWeightSpace_pow
+    (cotangentLinearEquiv_symm_derivationComp_apply_cotangentMap x)
 
 /-- Let a diagonalizable group act on a homomorphism `x : 𝔾ₐ → G` through the character `α`, and
 suppose that `x` induces a surjection on cotangent spaces, for instance that `x` is a closed

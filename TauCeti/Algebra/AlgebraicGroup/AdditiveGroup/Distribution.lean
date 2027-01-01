@@ -58,6 +58,9 @@ vector act on the representations of `G`.
 * `TauCeti.AdditiveGroup.toConv_coeff_mul_toConv_coeff`,
   `TauCeti.AdditiveGroup.toConv_coeff_one_pow`: the divided-power relations
   `γᵢ * γⱼ = (i + j choose i) γᵢ₊ⱼ` and `γ₁ ^ n = n! γₙ` in the convolution dual of `R[x]`.
+* `BialgHom.factorial_smul_convPrecomp_coeff` and `BialgHom.exists_coeff_eq_choose_smul`: the
+  consequences for a homomorphism `x : 𝔾ₐ → G`. Its coefficients are divided powers of the linear
+  one, and the functions `a ∘ x` are stable under divided derivatives.
 * `TauCeti.AdditiveGroup.toConv_coeff_mem_adjoin_iff`: `γₙ` is a polynomial in `γ₁` exactly when
   `n!` is invertible.
 * `TauCeti.AdditiveGroup.mem_distributions_iff_forall_ofConv_pow_eq_zero`: a functional is a
@@ -141,6 +144,35 @@ theorem toConv_coeff_one_pow (n : ℕ) :
   | succ n ih =>
     rw [pow_succ, ih, smul_mul_assoc, toConv_coeff_mul_toConv_coeff, smul_smul,
       Nat.choose_succ_self_right, Nat.factorial_succ, mul_comm]
+
+variable {R} in
+/-- **The coefficients of a homomorphism `x : 𝔾ₐ → G` are divided powers of its linear
+coefficient**: `n! (γₙ ∘ x) = (γ₁ ∘ x) ^ n` in the convolution algebra of the coordinate ring of
+`G`. -/
+theorem _root_.BialgHom.factorial_smul_convPrecomp_coeff {H : Type*} [Semiring H] [Bialgebra R H]
+    (x : H →ₐc[R] SymmetricAlgebra R R) (n : ℕ) :
+    n ! • x.toCoalgHom.convPrecomp (toConv (coeff R n)) =
+      x.toCoalgHom.convPrecomp (toConv (coeff R 1)) ^ n := by
+  rw [← map_pow, toConv_coeff_one_pow, map_nsmul]
+
+variable {R} in
+/-- **The functions on `𝔾ₐ` that extend to `G` are stable under divided derivatives**: for a
+homomorphism `x : 𝔾ₐ → G` and a function `a` on `G`, the divided derivative of order `d` of the
+polynomial `a ∘ x` is again of the form `b ∘ x`. -/
+theorem _root_.BialgHom.exists_coeff_eq_choose_smul {H : Type*} [Semiring H] [Bialgebra R H]
+    (x : H →ₐc[R] SymmetricAlgebra R R) (a : H) (d : ℕ) :
+    ∃ b : H, ∀ m, coeff R m (x b) = (m + d).choose m • coeff R (m + d) (x a) := by
+  refine ⟨TensorProduct.rid R H ((coeff R d ∘ₗ x.toCoalgHom.toLinearMap).lTensor H
+    (Coalgebra.comul (R := R) a)), fun m ↦ ?_⟩
+  have h := congrArg (fun z ↦ (x.toCoalgHom.convPrecomp z).ofConv a)
+    (toConv_coeff_mul_toConv_coeff R m d)
+  simp only [map_mul, map_nsmul, ofConv_smul, LinearMap.smul_apply, LinearMap.convMul_apply,
+    CoalgHom.convPrecomp_apply_ofConv, LinearMap.comp_apply, LinearMap.coe_ofClass,
+    BialgHom.coe_toCoalgHom] at h
+  rw [← h]
+  induction Coalgebra.comul (R := R) a with
+  | add c d hc hd => simp only [map_add, hc, hd]
+  | tmul c d => simp [mul_comm]
 
 /-- The coefficient functionals of the coordinate algebra of `𝔾ₐ` are linearly independent. -/
 theorem linearIndependent_toConv_coeff :

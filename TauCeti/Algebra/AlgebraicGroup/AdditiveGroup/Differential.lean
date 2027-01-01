@@ -136,6 +136,7 @@ theorem derivationComp_eq_smul (φ : H →ₐc[R] SymmetricAlgebra R R)
 /-- **The tangent vector of a homomorphism `φ : 𝔾ₐ → G`**, the image of the unit tangent vector of
 `𝔾ₐ`, as a functional on the cotangent space: its value at a function `a` on `G` is the linear
 coefficient of `a ∘ φ`. -/
+@[simp]
 theorem cotangentLinearEquiv_symm_derivationComp_apply_cotangentMap
     (φ : H →ₐc[R] SymmetricAlgebra R R) (a : H) :
     Derivation.cotangentLinearEquiv.symm
@@ -144,23 +145,6 @@ theorem cotangentLinearEquiv_symm_derivationComp_apply_cotangentMap
   rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
     algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply, smul_eq_mul,
     mul_one, BialgHom.coe_toAlgHom]
-
-/-- The image of the differential of a homomorphism `φ : 𝔾ₐ → G` on cotangent duals is spanned by
-the image of the unit tangent vector of `𝔾ₐ`. -/
-theorem range_dualCotangentMap_eq_span (φ : H →ₐc[R] SymmetricAlgebra R R) :
-    LinearMap.range (Derivation.dualCotangentMap φ) =
-      R ∙ Derivation.cotangentLinearEquiv.symm
-        (derivationComp (B := R) φ (gaTangentLinearEquiv.symm 1)) := by
-  rw [← Derivation.dualCotangentMap_cotangentLinearEquiv_symm, ← LinearMap.range_toSpanSingleton]
-  refine le_antisymm ?_ ?_
-  · rintro _ ⟨y, rfl⟩
-    obtain ⟨c, rfl⟩ := ((Derivation.cotangentLinearEquiv (B := R)).symm.surjective.comp
-      gaTangentLinearEquiv.symm.surjective) y
-    refine ⟨c, ?_⟩
-    rw [LinearMap.toSpanSingleton_apply, ← map_smul, ← map_smul, ← map_smul, smul_eq_mul, mul_one,
-      Function.comp_apply]
-  · rintro _ ⟨c, rfl⟩
-    exact Submodule.smul_mem _ c (LinearMap.mem_range_self _ _)
 
 /-- An injective additive one-parameter subgroup differential sends the unit tangent vector
 to a nonzero vector over every nontrivial coefficient algebra. -/
@@ -207,6 +191,23 @@ theorem range_derivationCompLieHom_eq_span (B : Type v) [CommRing B] [Algebra R 
     exact ⟨(gaTangentLinearEquiv (R := R) (B := B)).symm c,
       by rw [gaTangentLinearEquiv_symm_eq_smul_symm_one, map_smul,
         derivationCompLieHom_apply]⟩
+
+/-- The image of the differential of a homomorphism `φ : 𝔾ₐ → G` on cotangent duals is spanned by
+the image of the unit tangent vector of `𝔾ₐ`. -/
+theorem range_dualCotangentMap_eq_span (φ : H →ₐc[R] SymmetricAlgebra R R) :
+    LinearMap.range (Derivation.dualCotangentMap φ) =
+      R ∙ Derivation.cotangentLinearEquiv.symm
+        (derivationComp (B := R) φ (gaTangentLinearEquiv.symm 1)) := by
+  ext y
+  rw [LinearMap.mem_range, Derivation.cotangentLinearEquiv.symm.surjective.exists]
+  have h := SetLike.ext_iff.mp (range_derivationCompLieHom_eq_span R φ)
+    (Derivation.cotangentLinearEquiv y)
+  rw [LieSubalgebra.mem_toSubmodule, LieHom.mem_range, Submodule.mem_span_singleton] at h
+  simp only [derivationCompLieHom_apply] at h
+  simp only [Submodule.mem_span_singleton, Derivation.dualCotangentMap_cotangentLinearEquiv_symm,
+    LinearEquiv.symm_apply_eq]
+  refine h.trans (exists_congr fun c ↦ ?_)
+  rw [← LinearEquiv.symm_apply_eq, map_smul]
 
 /-- **The first divided-power operator of an additive one-parameter subgroup** is the action of its
 derivative, the image of the unit tangent vector under the differential. -/

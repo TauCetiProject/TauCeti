@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Sl2
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cotangent
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
@@ -111,6 +113,25 @@ theorem range_tangentVector :
   rw [mem_range_tangentVector_iff, LinearMap.mem_range,
     Derivation.cotangentLinearEquiv.symm.surjective.exists]
   simp only [Derivation.dualCotangentMap_cotangentLinearEquiv_symm, LinearEquiv.symm_apply_eq]
+
+/-- **The tangent vector of a cocharacter.** For an additive map `ψ : X → ℤ`, the differential of
+the cocharacter `𝔾ₘ → D(X) → G` of `ψ` sends the unit tangent vector of `𝔾ₘ` to the vector that
+differentiates each character `x` to `ψ x`. -/
+theorem cotangentLinearEquiv_symm_derivationComp_cocharacter (ψ : X →+ ℤ) :
+    Derivation.cotangentLinearEquiv.symm
+        (derivationComp (B := R) (π.cocharacter ψ.toMultiplicative)
+          (MultiplicativeGroup.tangentLinearEquiv.symm 1)) =
+      tangentVector π (Algebra.linearMap ℤ R ∘ₗ ψ.toIntLinearMap) := by
+  rw [LinearEquiv.symm_apply_eq, cotangentLinearEquiv_tangentVector, ← cocharacter_id_comp,
+    derivationComp_comp, LinearMap.comp_apply]
+  congr 1
+  rw [LinearEquiv.eq_symm_apply]
+  refine LinearMap.ext fun x ↦ ?_
+  have h : (BialgHom.id R _).cocharacter ψ.toMultiplicative (MonoidAlgebra.single (.ofAdd x) 1) =
+      LaurentPolynomial.T (ψ x) := by simp
+  rw [tangentLinearEquiv_apply, algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, h,
+    MultiplicativeGroup.tangentLinearEquiv_symm_apply_T]
+  simp
 
 /-- For a closed subgroup `D(X)` of `G`, the vector `tangentVector π c` of `Lie G` determines the
 additive map `c` of derivatives of the characters. -/

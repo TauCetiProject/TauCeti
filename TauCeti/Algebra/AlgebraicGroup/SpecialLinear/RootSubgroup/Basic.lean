@@ -184,6 +184,8 @@ theorem mapPointsFunctor_rootSubgroupCoordinateMap_app (hij : i ≠ j)
 
 /-- On points, the coordinate morphism of a root subgroup sends the parameter `a` to the elementary
 transvection `1 + a Eᵢⱼ`. -/
+-- `simp↓`: `simp` would otherwise first rewrite the argument by `BialgHom.mapDomain_apply`.
+@[simp↓]
 theorem pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap (hij : i ≠ j) {A : Type w} [CommRing A]
     [Algebra R A] (a : A) :
     pointsMulEquiv (R := R) (A := A) N ((rootSubgroupCoordinateMap (R := R) hij).hom.mapDomain

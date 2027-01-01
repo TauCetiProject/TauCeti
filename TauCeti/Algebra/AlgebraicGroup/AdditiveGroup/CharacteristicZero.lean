@@ -11,8 +11,11 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Distribution
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Defs
+import TauCeti.Algebra.AlgebraicGroup.OneParameter.Exponential
+import TauCeti.Algebra.AlgebraicGroup.Representation.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Convolution
-import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
+import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 
 /-!
 # Homomorphisms from the additive group in characteristic zero
@@ -41,6 +44,9 @@ differential zero, and its kernel is not trivial.
   `x : 𝔾ₐ → G` through the character `α` exactly when the tangent vector of `x` has weight `α`.
 * `BialgHom.surjective_of_ne_unitBialgHom_comp_counitBialgHom`: a nontrivial homomorphism
   `𝔾ₐ → G` is a closed immersion, over a field of characteristic zero.
+* `BialgHom.existsUnique_hasConjugationWeight`: over a field of characteristic zero, a vector of
+  `Lie G` of weight `α` for a diagonalizable group is the tangent vector of a unique homomorphism
+  `𝔾ₐ → G` of weight `α`, if `α` has infinite order at some rational point.
 
 ## References
 
@@ -59,30 +65,6 @@ section Semiring
 
 variable {R H : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
 
-/-- **The coefficients of a homomorphism `x : 𝔾ₐ → G` are divided powers of its linear
-coefficient**: `n! (γₙ ∘ x) = (γ₁ ∘ x) ^ n` in the convolution algebra of the coordinate ring of
-`G`. -/
-theorem factorial_smul_convPrecomp_coeff (x : H →ₐc[R] SymmetricAlgebra R R) (n : ℕ) :
-    n.factorial • x.toCoalgHom.convPrecomp (toConv (coeff R n)) =
-      x.toCoalgHom.convPrecomp (toConv (coeff R 1)) ^ n := by
-  rw [← map_pow, toConv_coeff_one_pow, map_nsmul]
-
-/-- **The functions on `𝔾ₐ` that extend to `G` are stable under divided derivatives**: for a
-homomorphism `x : 𝔾ₐ → G` and a function `a` on `G`, the divided derivative of order `d` of the
-polynomial `a ∘ x` is again of the form `b ∘ x`. -/
-theorem exists_coeff_eq_choose_smul (x : H →ₐc[R] SymmetricAlgebra R R) (a : H) (d : ℕ) :
-    ∃ b : H, ∀ m, coeff R m (x b) = (m + d).choose m • coeff R (m + d) (x a) := by
-  refine ⟨TensorProduct.rid R H ((coeff R d ∘ₗ x.toCoalgHom.toLinearMap).lTensor H
-    (Coalgebra.comul (R := R) a)), fun m ↦ ?_⟩
-  have h := congrArg (fun z ↦ (x.toCoalgHom.convPrecomp z).ofConv a)
-    (toConv_coeff_mul_toConv_coeff R m d)
-  simp only [map_mul, map_nsmul, ofConv_smul, LinearMap.smul_apply] at h
-  refine .trans ?_ h
-  rw [LinearMap.convMul_apply]
-  induction Coalgebra.comul (R := R) a with
-  | add c d hc hd => simp only [map_add, hc, hd]
-  | tmul c d => simp [mul_comm]
-
 /-- A homomorphism `𝔾ₐ → G` is determined by its linear coefficient, if the additive group of the
 base ring has no torsion. -/
 theorem eq_iff_forall_coeff_one_eq [HasUniqueDiv R] {x y : H →ₐc[R] SymmetricAlgebra R R} :
@@ -91,7 +73,7 @@ theorem eq_iff_forall_coeff_one_eq [HasUniqueDiv R] {x y : H →ₐc[R] Symmetri
   have h₁ : x.toCoalgHom.convPrecomp (toConv (coeff R 1)) =
       y.toCoalgHom.convPrecomp (toConv (coeff R 1)) := by
     ext a
-    exact h a
+    simpa using h a
   have h₂ := x.factorial_smul_convPrecomp_coeff n
   rw [h₁, ← y.factorial_smul_convPrecomp_coeff n] at h₂
   have h₃ := congrArg (fun z ↦ z.ofConv a) h₂
@@ -130,7 +112,7 @@ theorem hasConjugationWeight_iff_mem_adjointWeightSpace {X : Type*} [HopfAlgebra
   have hD : toConv (D ∘ₗ Bialgebra.cotangentMap R H) =
       x.toCoalgHom.convPrecomp (toConv (coeff R 1)) := by
     ext a
-    exact cotangentLinearEquiv_symm_derivationComp_apply_cotangentMap x a
+    simp [D]
   refine ⟨fun h ↦ pow_one α ▸ h.mem_adjointWeightSpace_pow
     (cotangentLinearEquiv_symm_derivationComp_apply_cotangentMap x), fun h ↦ ?_⟩
   rw [π.mem_adjointWeightSpace_iff_forall_convPrecomp, hD] at h
@@ -163,46 +145,29 @@ variable {k H : Type*} [Field k] [CharZero k]
 theorem surjective_of_coeff_ne_zero [Semiring H] [Bialgebra k H]
     (x : H →ₐc[k] SymmetricAlgebra k k) {n : ℕ} (hn : n ≠ 0) {a : H} (ha : coeff k n (x a) ≠ 0) :
     Function.Surjective x := by
-  classical
-  -- The degree `d ≥ 1` of the polynomial `a ∘ x`.
-  let S := ((monomialBasis k).repr (x a)).support
-  have hS (m : ℕ) : m ∈ S ↔ coeff k m (x a) ≠ 0 := by
-    simp [S, coeff_eq_coord]
-  have hne : S.Nonempty := ⟨n, (hS n).mpr ha⟩
-  obtain ⟨d, hd⟩ : ∃ d, S.max' hne = d + 1 :=
-    Nat.exists_eq_succ_of_ne_zero (by have := S.le_max' n ((hS n).mpr ha); lia)
-  have hc : coeff k (d + 1) (x a) ≠ 0 := (hS _).mp (hd ▸ S.max'_mem hne)
-  have hlt (m : ℕ) (hm : d + 1 < m) : coeff k m (x a) = 0 := by
-    by_contra h
-    have := S.le_max' m ((hS m).mpr h)
-    lia
-  -- The `d`-th divided derivative of `a ∘ x` is linear, and it is the restriction of a translate.
+  have hn' : (equivPolynomial (x a)).natDegree ≠ 0 := fun h ↦
+    (Polynomial.le_natDegree_of_ne_zero ((coeff_equivPolynomial k n _).trans_ne ha)).not_gt
+      (h ▸ hn.bot_lt)
+  obtain ⟨d, hd⟩ := Nat.exists_eq_succ_of_ne_zero hn'
+  -- The `d`-th divided derivative `p` of the polynomial `a ∘ x` of degree `d + 1` is linear.
   obtain ⟨b, hb⟩ := x.exists_coeff_eq_choose_smul a d
+  have hp (m : ℕ) : (equivPolynomial (x b)).coeff m =
+      (m + d).choose m • (equivPolynomial (x a)).coeff (m + d) := by
+    simp only [coeff_equivPolynomial, hb]
   have h₁ : coeff k 1 (x b) ≠ 0 := by
-    rw [hb, add_comm 1 d, add_comm d 1, Nat.choose_one_right, add_comm 1 d, nsmul_eq_mul]
-    exact mul_ne_zero (Nat.cast_ne_zero.mpr d.succ_ne_zero) hc
-  have hx : x b - algebraMap k _ (coeff k 0 (x b)) = coeff k 1 (x b) • ι k k 1 := by
-    rw [sub_eq_iff_eq_add']
-    refine (monomialBasis k).ext_elem fun m ↦ ?_
-    have h0 : coeff k m (1 : SymmetricAlgebra k k) = if 0 = m then 1 else 0 := by
-      rw [← pow_zero (ι k k 1), coeff_pow]
-    have h1 : coeff k m (ι k k 1) = if 1 = m then 1 else 0 := by
-      rw [← pow_one (ι k k 1), coeff_pow]
-    rw [← Module.Basis.coord_apply, ← Module.Basis.coord_apply, ← coeff_eq_coord, map_add,
-      Algebra.algebraMap_eq_smul_one, map_smul, map_smul, h0, h1]
-    match m with
-    | 0 => simp
-    | 1 => simp
-    | m + 2 => simp [hb, hlt (m + 2 + d) (by lia)]
-  have hι : ι k k 1 ∈ x.toAlgHom.range := by
-    have h : coeff k 1 (x b) • ι k k 1 ∈ x.toAlgHom.range :=
-      hx ▸ sub_mem ⟨b, rfl⟩ (algebraMap_mem _ _)
-    simpa [h₁] using Subalgebra.smul_mem _ h (coeff k 1 (x b))⁻¹
-  have h : x.toAlgHom.range = ⊤ := by
-    rw [eq_top_iff, ← adjoin_range_ι, Algebra.adjoin_le_iff]
-    rintro _ ⟨c, rfl⟩
-    simpa [← map_smul] using Subalgebra.smul_mem _ hι c
-  exact (AlgHom.range_eq_top _).mp h
+    rw [← coeff_equivPolynomial, hp, add_comm 1 d, Nat.choose_one_right, nsmul_eq_mul,
+      ← Nat.succ_eq_add_one, ← hd]
+    exact mul_ne_zero (Nat.cast_ne_zero.mpr hn')
+      (Polynomial.leadingCoeff_ne_zero.mpr fun h ↦ hn' (by simp [h]))
+  have hx : x b = coeff k 1 (x b) • ι k k 1 + algebraMap k _ (coeff k 0 (x b)) := by
+    refine equivPolynomial.injective ((Polynomial.eq_X_add_C_of_natDegree_le_one
+      (Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun m hm ↦ ?_)).trans ?_)
+    · rw [hp, Polynomial.coeff_eq_zero_of_natDegree_lt (by lia), smul_zero]
+    · simp [coeff_equivPolynomial, Polynomial.smul_eq_C_mul]
+  refine x.toAlgHom.surjective_of_ι_one_mem_range ?_
+  have h : coeff k 1 (x b) • ι k k 1 ∈ x.toAlgHom.range :=
+    eq_sub_of_add_eq hx.symm ▸ sub_mem ⟨b, rfl⟩ (algebraMap_mem _ _)
+  simpa [h₁] using Subalgebra.smul_mem _ h (coeff k 1 (x b))⁻¹
 
 /-- **A nontrivial homomorphism from `𝔾ₐ` is a closed immersion** over a field of characteristic
 zero. -/
@@ -222,6 +187,28 @@ theorem surjective_of_derivationComp_ne_zero [CommRing H] [Bialgebra k H]
     Function.Surjective x := by
   refine surjective_of_ne_unitBialgHom_comp_counitBialgHom fun h ↦ hx ?_
   rw [h, derivationComp_unitBialgHom_comp_counitBialgHom, LinearMap.zero_apply]
+
+/-- **Integration of weight vectors.** Let `G` be an affine group with finite-dimensional cotangent
+space over a field of characteristic zero, and let `D(M) → G` be a homomorphism from a
+diagonalizable group. Let `α` be a character whose value at some rational point `χ` of `D(M)` has
+infinite order. Then a vector `X` of `Lie G` of weight `α` is the tangent vector of exactly one
+homomorphism `x : 𝔾ₐ → G` of weight `α`, namely `x(a) = exp(a X)`. -/
+theorem existsUnique_hasConjugationWeight [CommRing H] [HopfAlgebra k H]
+    [Module.Finite k (Bialgebra.CotangentSpace k H)] {M : Type*} [CommGroup M]
+    {π : H →ₐc[k] MonoidAlgebra k M} {α : M} (χ : M →* kˣ) (hχ : ¬IsOfFinOrder (χ α))
+    {X : Derivation k H (Bialgebra.CounitAlgebra k H k)}
+    (hX : Derivation.cotangentLinearEquiv.symm X ∈ Derivation.adjointWeightSpace π α) :
+    ∃! x : H →ₐc[k] SymmetricAlgebra k k, x.HasConjugationWeight π α ∧
+      derivationComp (B := k) x (gaTangentLinearEquiv.symm 1) = X := by
+  have hAd := Derivation.adDerivation_mapDomain_of_mem_adjointWeightSpace π
+    (toConv (DiagonalizableGroup.point χ)) hX
+  rw [ofConv_toConv, DiagonalizableGroup.point_single_one] at hAd
+  let : Algebra ℚ H := ((algebraMap k H).comp (algebraMap ℚ k)).toAlgebra
+  have hx := Bialgebra.derivationComp_expPointBialgHom X
+    (Derivation.exists_iterate_leftInvariantDerivation_eq_zero_of_adDerivation_eq_smul
+      (Units.isOfFinOrder_val.not.mpr hχ) hAd)
+  exact ⟨_, ⟨hasConjugationWeight_iff_mem_adjointWeightSpace.mpr (hx.symm ▸ hX), hx⟩, fun y hy ↦
+    eq_iff_derivationComp_gaTangentLinearEquiv_symm_one.mpr (hy.2.trans hx.symm)⟩
 
 end Field
 

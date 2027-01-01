@@ -7,12 +7,15 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 public import TauCeti.Algebra.Lie.KacMoody.Pinning
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Root.Datum
+public import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Coroot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # The Lie algebra of a pinned reductive group
@@ -41,6 +44,8 @@ generate `Lie G`.
 * `TauCeti.SplitMaximalTorus.RootModel.lie_torusVector`: the action of `Lie T` on a root space.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isSl2Triple_of_mem_adjointWeightSpace`: every nonzero
   root vector belongs to an `sl₂`-triple whose semisimple element is the coroot.
+* `TauCeti.SplitMaximalTorus.RootModel.exists_forall_lie_eq_torusVector`: nonzero simple root vectors
+  extend to root vectors of all roots whose opposite brackets are the coroots.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isSl2Triple`: the `sl₂`-triple of a simple root
   vector.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isPinning`: the pinning of `Lie G`.
@@ -110,6 +115,17 @@ theorem lie_torusVector_torusVector (v w : X →ₗ[ℤ] R) :
   rw [torusVector_apply, torusVector_apply,
     BialgHom.lie_tangentVector_tangentVector (X := ULift.{u} (Fin r) →₀ ℤ)]
 
+/-- The coroot vectors of the root datum carried to the characters of the torus are the vectors of
+`Lie T` given by the coroots. -/
+theorem cotangentLinearEquiv_symm_corootVector_mapDual (i : ι) :
+    Derivation.cotangentLinearEquiv.symm
+        (T.corootVector (P.mapDual (.refl ι) M.characterEquiv) i) =
+      M.torusVector (Algebra.linearMap ℤ R ∘ₗ P.coroot' i) := by
+  rw [cotangentLinearEquiv_symm_corootVector, torusVector_apply]
+  congr 1
+  ext x
+  simp
+
 end TorusVector
 
 section Coroot
@@ -138,6 +154,52 @@ theorem exists_isSl2Triple_of_mem_adjointWeightSpace
     (fun χ ↦ by simpa [RootPairing.reflection_apply] using hg (M.characterEquiv.symm χ)) t hx hy
   refine ⟨y, hy, ?_⟩
   rwa [torusVector_apply, LinearMap.comp_assoc, ← hh]
+
+/-- **Simple root vectors extend to all roots.** In a reductive group over a field of
+characteristic zero, every family of nonzero vectors `e_i` in the simple root spaces extends to a
+family of vectors `z_i` in the root spaces of all roots `α_i` such that `[z_i, z_{-i}]` is the
+coroot `α_i^∨`, as a vector of `Lie T`. -/
+theorem exists_forall_lie_eq_torusVector
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (e : b.support → Dual k (Bialgebra.CotangentSpace k H))
+    (he : ∀ i : b.support, e i ∈ Derivation.adjointWeightSpace T.coordinateMap.hom
+      (.ofAdd (M.characterEquiv (P.root i))))
+    (he₀ : ∀ i, e i ≠ 0) :
+    ∃ z : ι → Dual k (Bialgebra.CotangentSpace k H),
+      (∀ i, z i ∈ Derivation.adjointWeightSpace T.coordinateMap.hom
+        (.ofAdd (M.characterEquiv (P.root i)))) ∧
+      (∀ i, ⁅z i, z (P.reflectionPerm i i)⁆ =
+        M.torusVector (Algebra.linearMap ℤ k ∘ₗ P.coroot' i)) ∧
+      ∀ i : b.support, z i = e i := by
+  classical
+  -- Extend the simple root vectors to a family of nonzero vectors in all root spaces.
+  have hx (i : ι) : ∃ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom
+      (.ofAdd (M.characterEquiv (P.root i))), x ≠ 0 ∧ ∀ h : i ∈ b.support, x = e ⟨i, h⟩ := by
+    by_cases h : i ∈ b.support
+    · exact ⟨e ⟨i, h⟩, he ⟨i, h⟩, he₀ _, fun _ ↦ rfl⟩
+    · obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+        (Derivation.mem_nontrivialAdjointWeights.mp (M.root_mem_nontrivialAdjointWeights i)).2
+      exact ⟨x, hx, hx₀, fun h' ↦ absurd h' h⟩
+  choose x hx hx₀ hxe using hx
+  choose y hy t using fun i ↦ M.exists_isSl2Triple_of_mem_adjointWeightSpace hH i (hx i) (hx₀ i)
+  -- Keep these vectors at the positive roots and use the lowering elements at the negative roots.
+  let z (i : ι) := if b.IsPos i then x i else y (P.reflectionPerm i i)
+  have hinv (i : ι) : P.reflectionPerm (P.reflectionPerm i i) (P.reflectionPerm i i) = i :=
+    TauCeti.reflectionPerm_self_involutive P i
+  have hpos (i : ι) : b.IsPos (P.reflectionPerm i i) ↔ ¬b.IsPos i :=
+    (isPos_reflectionPerm_self_iff_mem_negRoots P b i).trans (mem_negRoots P b i)
+  refine ⟨z, fun i ↦ ?_, fun i ↦ ?_, fun i ↦ ?_⟩
+  · by_cases h : b.IsPos i
+    · simpa only [z, ite_eq_left h] using hx i
+    · simpa only [z, ite_eq_right h, P.root_reflectionPerm_self, map_neg, neg_neg] using
+        hy (P.reflectionPerm i i)
+  · by_cases h : b.IsPos i
+    · simp only [z, ite_eq_left h, ite_eq_right ((hpos i).not.mpr (not_not.mpr h)), hinv]
+      exact (t i).lie_e_f
+    · simp only [z, ite_eq_right h, ite_eq_left ((hpos i).mpr h)]
+      rw [← lie_skew, (t _).lie_e_f, ← map_neg, P.coroot'_reflectionPerm_self, LinearMap.comp_neg,
+        neg_neg]
+  · simp only [z, ite_eq_left (b.isPos_of_mem_support i.property), hxe i i.property]
 
 end Coroot
 
