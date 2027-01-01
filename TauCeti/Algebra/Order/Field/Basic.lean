@@ -186,11 +186,25 @@ It records that if `P * q` is a positive natural number, then `1 / P ≤ q`
 (`TauCeti.one_div_le_of_pos_of_mul_eq_natCast`), and that `|a| ≤ b` gives `|a / b| ≤ 1`
 (`TauCeti.abs_div_le_one_of_abs_le`).
 
+It records that a family `u` between positive multiples of a positive family `w` has quotients
+`u i / w i` in one interval `[C⁻¹, C]` (`TauCeti.exists_forall_div_mem_Icc_inv`).
+
 It records the averaging inequality `a / b ≤ (a + a') / (b + b')` for `a ≤ c b` and `c b' ≤ a'`
 (`TauCeti.div_le_add_div_add`).
 
 It records that distinct numbers `1 / (m + 1)` and `1 / (n + 1)`, for natural `m` and `n`, are at
 least `1 / ((n + 1) (n + 2))` apart (`TauCeti.one_div_mul_le_abs_one_div_sub_one_div`).
+
+It records the product bound `a t / (r + 1) * (b r / (t + 1)) ≤ a b` for nonnegative `a, b, r, t`
+in a linearly ordered semifield, strict when `a` and `b` are positive
+(`TauCeti.mul_div_add_one_mul_mul_div_add_one_le_mul`,
+`TauCeti.mul_div_add_one_mul_mul_div_add_one_lt_mul`); for natural numbers it bounds the product of
+the two occupancy ratios of an Eulerian exterior power at the weight one above the least.
+
+It records that `K * (ε / (K + 1)) ≤ ε` for nonnegative `ε` and `K` (`TauCeti.mul_div_add_one_le`).
+
+It records that `n (1 / ((n + 1) c)) c < 1` for a natural number `n` and any `c`
+(`TauCeti.mul_one_div_mul_lt_one`).
 -/
 
 public section
@@ -874,6 +888,17 @@ theorem abs_div_le_one_of_abs_le {K : Type*} [Field K] [LinearOrder K] [IsStrict
   rw [abs_div, abs_of_nonneg hb]
   exact div_le_one_of_le₀ h hb
 
+/-- If `a * w i ≤ u i ≤ b * w i` for all `i`, with `0 < a` and `0 < w i`, then the quotients
+`u i / w i` lie in `[C⁻¹, C]` for a constant `C ≥ 1` that does not depend on `i`. -/
+theorem exists_forall_div_mem_Icc_inv {ι K : Type*} [Semifield K] [LinearOrder K]
+    [IsStrictOrderedRing K] {u w : ι → K} (hw : ∀ i, 0 < w i) {a b : K} (ha : 0 < a)
+    (hau : ∀ i, a * w i ≤ u i) (hub : ∀ i, u i ≤ b * w i) :
+    ∃ C ≥ 1, ∀ i, u i / w i ∈ Set.Icc C⁻¹ C :=
+  ⟨max 1 (max a⁻¹ b), le_max_left _ _, fun i ↦
+    ⟨(inv_le_of_inv_le₀ ha ((le_max_left _ _).trans (le_max_right _ _))).trans
+      ((le_div_iff₀ (hw i)).2 (hau i)),
+    ((div_le_iff₀ (hw i)).2 (hub i)).trans ((le_max_right _ _).trans (le_max_right _ _))⟩⟩
+
 /-- **An averaging inequality.** If `a ≤ c b` and `c b' ≤ a'` with `0 < b` and `0 ≤ b'`, then
 `a / b ≤ (a + a') / (b + b')`: adding to `(a, b)` a pair of ratio at least `c ≥ a / b` does not
 decrease the ratio. -/
@@ -902,6 +927,51 @@ theorem one_div_mul_le_abs_one_div_sub_one_div {K : Type*} [Field K] [LinearOrde
     refine le_trans ?_ (neg_le_abs _)
     rw [neg_sub, div_sub_div _ _ hn.ne' hm.ne', div_le_div_iff₀ (by positivity) (by positivity)]
     nlinarith [mul_pos hm hn, mul_nonneg hn.le (sub_nonneg.2 h1)]
+
+section ProductBound
+variable {K : Type*} [Semifield K] [LinearOrder K] [IsStrictOrderedRing K] {a b r t : K}
+
+/-- **The product bound for occupancy ratios.** For nonnegative `a, b, r, t` in a linearly ordered
+semifield, the product of `a t / (r + 1)` and `b r / (t + 1)` is at most `a b`. For natural numbers
+this bounds the product of the two occupancy ratios `R_a` and `R_b` by `h(v - 1) h(v + 1)`. -/
+theorem mul_div_add_one_mul_mul_div_add_one_le_mul (ha : 0 ≤ a) (hb : 0 ≤ b) (hr : 0 ≤ r)
+    (ht : 0 ≤ t) : a * t / (r + 1) * (b * r / (t + 1)) ≤ a * b := by
+  rw [div_mul_div_comm, div_le_iff₀ (by positivity)]
+  calc a * t * (b * r) = a * b * (r * t) := by ring
+    _ ≤ a * b * ((r + 1) * (t + 1)) := by gcongr <;> exact le_add_of_nonneg_right zero_le_one
+
+/-- **The strict product bound for occupancy ratios.** If `a` and `b` are positive and `r` and `t`
+are nonnegative, the product of `a t / (r + 1)` and `b r / (t + 1)` is less than `a b`. For natural
+numbers this bounds the product of the two occupancy ratios `R_a` and `R_b` strictly by
+`h(v - 1) h(v + 1)` when both histogram values are positive. -/
+theorem mul_div_add_one_mul_mul_div_add_one_lt_mul (ha : 0 < a) (hb : 0 < b) (hr : 0 ≤ r)
+    (ht : 0 ≤ t) : a * t / (r + 1) * (b * r / (t + 1)) < a * b := by
+  rw [div_mul_div_comm, div_lt_iff₀ (by positivity)]
+  calc a * t * (b * r) = a * b * (r * t) := by ring
+    _ < a * b * ((r + 1) * (t + 1)) := by
+      gcongr
+      exacts [lt_add_of_pos_right r one_pos, lt_add_of_pos_right t one_pos]
+
+end ProductBound
+
+/-- A nonnegative quantity `ε` is at least `K * (ε / (K + 1))` for `0 ≤ K`: dividing by `K + 1`
+absorbs the constant `K` without assuming `K ≠ 0`. -/
+theorem mul_div_add_one_le {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
+    {K ε : α} (hε : 0 ≤ ε) (hK : 0 ≤ K) : K * (ε / (K + 1)) ≤ ε := by
+  rw [mul_div_assoc', div_le_iff₀ (by positivity), mul_comm]
+  gcongr
+  exact le_add_of_nonneg_right zero_le_one
+
+/-- For a natural number `n` and any `c`, the value `ε = 1 / ((n + 1) c)` satisfies `n ε c < 1`.
+For `c ≠ 0` the left-hand side is `n / (n + 1)`, and for `c = 0` it is `0`. -/
+theorem mul_one_div_mul_lt_one {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (n : ℕ) (c : K) :
+    n * (1 / ((n + 1) * c)) * c < 1 := by
+  rcases eq_or_ne c 0 with hc | hc
+  · simp [hc]
+  rw [show n * (1 / ((n + 1) * c)) * c = (n / (n + 1) : K) by field_simp,
+    div_lt_iff₀ (by positivity)]
+  linarith
 
 end TauCeti
 

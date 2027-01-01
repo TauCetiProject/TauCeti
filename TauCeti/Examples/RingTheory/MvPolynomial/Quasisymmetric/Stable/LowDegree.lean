@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Enumerative.Composition.Descent
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Antipode
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Monomial
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Ribbon
@@ -17,6 +18,7 @@ monomial and fundamental bases `M_α` and `F_α`, of the inclusion `ι : Λ_R �
 Hopf structure, on the compositions of `n ≤ 3`. Only the checks of the Hall inner products and of
 the antipode are taken over a commutative ring.
 
+* the compositions of `2` and `3` with one descent are `(1,1)`, `(2,1)` and `(1,2)`;
 * `F_(2) = M_(2) + M_(1,1) = ι(h₂)` and `F_(1,1) = M_(1,1) = ι(e₂)`;
 * `⟨h₂, r_(2)⟩ = 1` and `⟨h₂, r_(1,1)⟩ = 0`, the coordinates of `ι(h₂) = F_(2)` at `F_(2)` and at
   `F_(1,1)`;
@@ -57,6 +59,18 @@ abbrev compositionTwoOne : Composition 3 := ⟨[2, 1], by simp, by simp⟩
 /-- The composition `(1, 2)` of `3`. -/
 abbrev compositionOneTwo : Composition 3 := ⟨[1, 2], by simp, by simp⟩
 
+/-- The composition of `2` with the descent `0` is `(1, 1)`. -/
+theorem ofDescentSet_two_zero : Composition.ofDescentSet 2 {0} = Composition.ones 2 :=
+  Composition.ofDescentSet_eq_iff.mpr (by decide)
+
+/-- The composition of `3` with the descent `1` is `(2, 1)`. -/
+theorem ofDescentSet_three_one : Composition.ofDescentSet 3 {1} = compositionTwoOne :=
+  Composition.ofDescentSet_eq_iff.mpr (by decide)
+
+/-- The composition of `3` with the descent `0` is `(1, 2)`. -/
+theorem ofDescentSet_three_zero : Composition.ofDescentSet 3 {0} = compositionOneTwo :=
+  Composition.ofDescentSet_eq_iff.mpr (by decide)
+
 /-- The four compositions `(3)`, `(2, 1)`, `(1, 2)` and `(1, 1, 1)` of `3`. -/
 private theorem univ_composition_three :
     (univ : Finset (Composition 3)) =
@@ -82,7 +96,7 @@ section CommSemiring
 variable (R : Type*) [CommSemiring R]
 
 /-- `F_(2) = M_(2) + M_(1,1)`. -/
-private theorem stableFundamentalQuasisymmetric_single_two :
+theorem stableFundamentalQuasisymmetric_single_two :
     stableFundamentalQuasisymmetric R (Composition.single 2 two_pos) =
       stableMonomialQuasisymmetric R (Composition.single 2 two_pos) +
         stableMonomialQuasisymmetric R (Composition.ones 2) := by
@@ -173,7 +187,7 @@ private theorem of_ones_one_mul_of_ones_one :
 /-- **The product rule for `F_(1) F_(1)`**: `F_(1) F_(1) = F_(2) + F_(1,1)`. In the monomial basis
 this is `M_(1) M_(1) = M_(2) + 2 M_(1,1)`, since `F_(1) = M_(1)`, `F_(2) = M_(2) + M_(1,1)` and
 `F_(1,1) = M_(1,1)`. -/
-example :
+theorem of_stableFundamentalQuasisymmetric_ones_one_mul_self :
     (of _ 1 (stableFundamentalQuasisymmetric R (Composition.ones 1)) *
         of _ 1 (stableFundamentalQuasisymmetric R (Composition.ones 1)) :
         QuasisymmetricFunction R) =

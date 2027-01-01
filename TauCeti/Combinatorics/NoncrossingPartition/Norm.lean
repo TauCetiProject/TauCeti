@@ -7,13 +7,16 @@ module
 
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import TauCeti.Combinatorics.NoncrossingPartition.Mobius
+import TauCeti.Combinatorics.NoncrossingPartition.Catalan
 
 /-!
-# Exponential bounds on noncrossing Möbius coefficients
+# Exponential bounds on noncrossing Möbius coefficients and moment–cumulant sums
 
 The blockwise Catalan formula bounds `‖μ(⊥, π)‖` by `4 ^ |s|`. Kreweras duality gives
 the same bound for `‖μ(π, ⊤)‖`. Together with Catalan enumeration, these estimates control
-the growth of free cumulants obtained by Möbius inversion.
+the growth of free cumulants obtained by Möbius inversion. Conversely, Catalan enumeration alone
+bounds the moments obtained from the moment–cumulant formula: if `‖c k‖ ≤ C ^ k` for `k ≥ 1`, then
+`‖∑_{π ∈ NC(s)} ∏_{B ∈ π} c #B‖ ≤ (4 C) ^ |s|`.
 
 ## References
 
@@ -53,5 +56,28 @@ theorem norm_mu_top_le {n : ℕ} (π : NoncrossingPartition (univ : Finset (Fin 
     ‖mu R π ⊤‖ ≤ (4 : ℝ) ^ n := by
   rw [mu_top_eq_mu_bot_kreweras]
   simpa using norm_mu_bot_le (R := R) (kreweras π)
+
+/-- **Growth of moment–cumulant sums.** If `‖c k‖ ≤ C ^ k` for every `k ≥ 1`, then the total
+weight of the moment–cumulant formula satisfies
+`‖∑_{π ∈ NC(s)} ∏_{B ∈ π} c #B‖ ≤ (4 * C) ^ #s`. -/
+theorem norm_sum_prod_le {c : ℕ → R} {C : ℝ} (hc : ∀ k, k ≠ 0 → ‖c k‖ ≤ C ^ k) (s : Finset α) :
+    ‖∑ π : NoncrossingPartition s, ∏ B ∈ π.val.parts, c #B‖ ≤ (4 * C) ^ #s := by
+  have hCn : 0 ≤ C ^ #s := by
+    rcases eq_or_ne #s 0 with hs | hs
+    · exact zero_le_one.trans_eq (by rw [hs, pow_zero])
+    · exact (norm_nonneg _).trans (hc _ hs)
+  have hterm (π : NoncrossingPartition s) : ‖∏ B ∈ π.val.parts, c #B‖ ≤ C ^ #s := by
+    calc ‖∏ B ∈ π.val.parts, c #B‖ ≤ ∏ B ∈ π.val.parts, C ^ #B :=
+          (Finset.norm_prod_le _ _).trans (prod_le_prod₀ (fun _ _ => norm_nonneg _) fun B hB =>
+            hc _ (π.val.nonempty_of_mem_parts hB).card_ne_zero)
+      _ = C ^ #s := by rw [prod_pow_eq_pow_sum, π.val.sum_card_parts]
+  calc _ ≤ ∑ _π : NoncrossingPartition s, C ^ #s :=
+        (norm_sum_le _ _).trans (sum_le_sum fun π _ => hterm π)
+    _ = (catalan #s : ℝ) * C ^ #s := by
+        rw [sum_const, card_univ, card_eq_catalan, nsmul_eq_mul]
+    _ ≤ 4 ^ #s * C ^ #s := by
+        gcongr
+        exact_mod_cast Nat.catalan_le_four_pow #s
+    _ = (4 * C) ^ #s := (mul_pow _ _ _).symm
 
 end TauCeti.NoncrossingPartition

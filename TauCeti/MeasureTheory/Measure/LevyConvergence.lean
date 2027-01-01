@@ -6,24 +6,31 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.LevyConvergence
+import Mathlib.Analysis.InnerProductSpace.Completion
 import Mathlib.MeasureTheory.Measure.Prokhorov
+import Mathlib.Topology.Algebra.SeparationQuotient.Section
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
+import TauCeti.MeasureTheory.Measure.Comap
 
 /-!
 # Existence of a law from convergent characteristic functions
 
-A pointwise limit of characteristic functions of probability measures on a finite-dimensional
-real inner product space is itself a characteristic function, provided it is continuous at zero.
-The representing probability measure is unique, and the original sequence converges weakly to it.
-In particular, constructing approximating laws and computing their characteristic-function limit
-suffices to construct a limiting law; a candidate measure need not be supplied in advance.
+A pointwise limit along a nontrivial countably generated filter of characteristic functions of
+probability measures on a weakly locally compact real semi-inner-product space (in particular,
+any finite-dimensional real inner product space) is itself a characteristic function, provided it
+is continuous at zero. There is a unique probability measure with that characteristic function to
+which the original family converges weakly. In particular, constructing approximating laws and
+computing their characteristic-function limit suffices to construct a limiting law; a candidate
+measure need not be supplied in advance.
+
+A finite measure on such a space is also determined by its characteristic function alone: this is
+`MeasureTheory.Measure.ext_of_charFun_of_secondCountable`, whose second-countability assumption is
+supplied by `SecondCountableTopology.of_locallyCompact_module ℝ E`.
 
 `exists_probabilityMeasure_of_tendsto_charFun` supplies this existence form of Lévy's continuity
 theorem. It complements Mathlib's `ProbabilityMeasure.tendsto_of_tendsto_charFun`, whose input
-already includes a limiting probability measure. The proof uses Mathlib's
-`isTightMeasureSet_of_tendsto_charFun` and `isCompact_closure_of_isTightMeasureSet` to obtain a
-weak cluster limit, identifies its characteristic function by bounded-continuous integration,
-and then applies Mathlib's convergence and characteristic-function uniqueness theorems.
+already includes a limiting probability measure and is restricted to sequences on normed spaces.
 
 `exists_finiteMeasure_of_tendsto_charFun` is the same statement for finite measures. The masses
 are the values of the characteristic functions at zero, so they converge; when the limit mass is
@@ -38,111 +45,139 @@ tend to zero.
 
 public section
 
-open MeasureTheory Filter Set BoundedContinuousFunction
-open scoped Topology
+open MeasureTheory Filter Set
+open scoped Topology RealInnerProductSpace
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [WeaklyLocallyCompactSpace E]
 
-/-- **Lévy's continuity theorem, including existence.** If the characteristic functions of a
-sequence of probability measures converge pointwise to a function continuous at zero, there is
-a unique probability measure with that characteristic function, and the sequence converges
-weakly to it. Continuity is required only at zero; normalization of the limit follows from the
-probability measures in the sequence. -/
-theorem exists_probabilityMeasure_of_tendsto_charFun {μ : ℕ → ProbabilityMeasure E}
-    {f : E → ℂ} (hf : ContinuousAt f 0)
-    (h : ∀ t, Tendsto (fun n ↦ charFun (μ n) t) atTop (𝓝 (f t))) :
-    ∃! μ₀ : ProbabilityMeasure E, charFun μ₀ = f ∧ Tendsto μ atTop (𝓝 μ₀) := by
-  have htight : IsTightMeasureSet (range (fun n ↦ (μ n : Measure E))) :=
-    isTightMeasureSet_of_tendsto_charFun hf h
-  have hcompact : IsCompact (closure (range μ)) :=
-    isCompact_closure_of_isTightMeasureSet (htight.subset (by
-      rintro - ⟨ν, ⟨n, rfl⟩, rfl⟩
-      exact mem_range_self n))
-  obtain ⟨μ₀, -, hcluster⟩ := hcompact (f := map μ atTop)
+/-- Lévy's continuity theorem (existence form) on the separation quotient of a weakly locally
+compact real semi-inner-product space, where the quotient is normed and finite-dimensional. -/
+private theorem exists_probabilityMeasure_of_tendsto_charFun_separationQuotient {ι : Type*}
+    {l : Filter ι} [l.IsCountablyGenerated] [l.NeBot] [MeasurableSpace (SeparationQuotient E)]
+    [BorelSpace (SeparationQuotient E)] {μ : ι → ProbabilityMeasure (SeparationQuotient E)}
+    {f : SeparationQuotient E → ℂ} (hf : ContinuousAt f 0)
+    (h : ∀ t, Tendsto (fun i ↦ charFun (μ i) t) l (𝓝 (f t))) :
+    ∃! μ₀ : ProbabilityMeasure (SeparationQuotient E), charFun μ₀ = f ∧ Tendsto μ l (𝓝 μ₀) := by
+  have : LocallyCompactSpace (SeparationQuotient E) :=
+    SeparationQuotient.isOpenQuotientMap_mk.locallyCompactSpace
+  have : FiniteDimensional ℝ (SeparationQuotient E) := .of_locallyCompactSpace ℝ
+  obtain ⟨u, hu⟩ := Filter.exists_seq_tendsto l
+  have hcomp (t : SeparationQuotient E) :
+      Tendsto (fun n ↦ charFun (μ (u n)) t) atTop (𝓝 (f t)) := (h t).comp hu
+  have htight : IsTightMeasureSet (range (fun n ↦ (μ (u n) : Measure (SeparationQuotient E)))) :=
+    isTightMeasureSet_of_tendsto_charFun hf hcomp
+  have hcompact : IsCompact (closure (range (μ ∘ u))) :=
+    isCompact_closure_of_isTightMeasureSet (by
+      convert htight using 1
+      exact (Set.range_comp' ProbabilityMeasure.toMeasure (μ ∘ u)).symm)
+  obtain ⟨μ₀, -, hcluster⟩ := hcompact (f := map (μ ∘ u) atTop)
     (tendsto_principal.mpr (.of_forall fun n ↦ subset_closure (mem_range_self n)))
   obtain ⟨U, hU, hlim⟩ := mapClusterPt_iff_ultrafilter.mp hcluster
-  have hchar : charFun μ₀ = f := by
-    funext t
-    have hint := (ProbabilityMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).mp hlim
-      (innerProbChar t)
-    simp only [← charFun_eq_integral_innerProbChar] at hint
-    exact tendsto_nhds_unique hint ((h t).mono_left hU)
-  refine ⟨μ₀, ⟨hchar, ProbabilityMeasure.tendsto_of_tendsto_charFun ?_⟩, ?_⟩
-  · simpa only [hchar] using h
-  · intro ν hν
-    exact ProbabilityMeasure.toMeasure_injective (Measure.ext_of_charFun (hν.1.trans hchar.symm))
+  have hchar : charFun μ₀ = f := funext fun t ↦
+    tendsto_nhds_unique (tendsto_charFun_apply_of_tendsto hlim (tendsto_const_nhds (x := t)))
+      ((hcomp t).mono_left hU)
+  exact existsUnique_of_exists_of_unique ⟨μ₀, hchar, tendsto_of_seq_tendsto fun v hv ↦
+    ProbabilityMeasure.tendsto_of_tendsto_charFun fun t ↦ by
+      simpa only [Function.comp_def, hchar] using (h t).comp hv⟩
+    fun _ _ h₁ h₂ ↦ tendsto_nhds_unique h₁.2 h₂.2
 
-/-- The case of positive limit mass in `exists_finiteMeasure_of_tendsto_charFun`: the normalized
-measures converge by the probability case. -/
-private theorem exists_finiteMeasure_of_tendsto_charFun_of_pos {μ : ℕ → FiniteMeasure E}
-    {f : E → ℂ} (hf : ContinuousAt f 0)
-    (h : ∀ t, Tendsto (fun n ↦ charFun (μ n) t) atTop (𝓝 (f t))) {m : NNReal} (hm : 0 < m)
-    (hmass : Tendsto (fun n ↦ (μ n).mass) atTop (𝓝 m)) :
-    ∃ μ₀ : FiniteMeasure E, charFun μ₀ = f ∧ Tendsto μ atTop (𝓝 μ₀) := by
-  have hne : ∀ᶠ n in atTop, μ n ≠ 0 := by
-    filter_upwards [hmass.eventually (lt_mem_nhds hm)] with n hn h0
-    simp [h0] at hn
-  have hnorm {n : ℕ} (hn : μ n ≠ 0) (t : E) :
-      charFun ((μ n).normalize : Measure E) t = ((μ n).mass : ℂ)⁻¹ * charFun (μ n) t := by
-    rw [FiniteMeasure.toMeasure_normalize_eq_of_ne_zero _ hn, charFun_smul_nnreal_measure,
-      NNReal.coe_inv, Complex.ofReal_inv]
-  obtain ⟨P, ⟨hP, hlim⟩, -⟩ := exists_probabilityMeasure_of_tendsto_charFun
-    (μ := fun n ↦ (μ n).normalize) (f := fun t ↦ (m : ℂ)⁻¹ * f t)
-    (continuousAt_const.mul hf) fun t ↦ by
-      refine (((((Complex.continuous_ofReal.comp NNReal.continuous_coe).tendsto _).comp
-        hmass).inv₀ (by simpa using hm.ne')).mul (h t)).congr' ?_
-      filter_upwards [hne] with n hn
-      rw [hnorm hn t, Function.comp_apply, Function.comp_apply]
-  have hmassm : (m • P.toFiniteMeasure).mass = m := by
-    apply ENNReal.coe_injective
-    simp [FiniteMeasure.ennreal_mass]
-  have hm0 : m • P.toFiniteMeasure ≠ 0 := by
-    rw [ne_eq, ← FiniteMeasure.mass_zero_iff, hmassm]
-    exact hm.ne'
-  refine ⟨m • P.toFiniteMeasure, funext fun t ↦ ?_, ?_⟩
-  · rw [FiniteMeasure.toMeasure_smul, charFun_smul_nnreal_measure,
-      ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure, hP]
-    field_simp [(by exact_mod_cast hm.ne' : (m : ℂ) ≠ 0)]
-  · refine FiniteMeasure.tendsto_of_tendsto_normalize_testAgainstNN_of_tendsto_mass ?_
-      (by rw [hmassm]; exact hmass)
-    convert hlim using 2
+variable [MeasurableSpace E] [BorelSpace E]
+
+/-- **Lévy's continuity theorem, including existence.** If the characteristic functions of a
+family of probability measures on a weakly locally compact real semi-inner-product space converge
+pointwise along a nontrivial countably generated filter to a function continuous at zero, there is
+a unique probability measure with that characteristic function to which the family converges
+weakly. Uniqueness from the characteristic function alone is
+`MeasureTheory.Measure.ext_of_charFun_of_secondCountable`, with second countability supplied by
+`SecondCountableTopology.of_locallyCompact_module ℝ E`. Continuity is required only at zero;
+normalization of the limit follows from the probability measures in the family. -/
+theorem exists_probabilityMeasure_of_tendsto_charFun {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] [l.NeBot] {μ : ι → ProbabilityMeasure E} {f : E → ℂ}
+    (hf : ContinuousAt f 0) (h : ∀ t, Tendsto (fun i ↦ charFun (μ i) t) l (𝓝 (f t))) :
+    ∃! μ₀ : ProbabilityMeasure E, charFun μ₀ = f ∧ Tendsto μ l (𝓝 μ₀) := by
+  borelize (SeparationQuotient E)
+  let s := SeparationQuotient.outCLM ℝ E
+  have hq_cont : Continuous (SeparationQuotient.mk (X := E)) := SeparationQuotient.continuous_mk
+  have hmap_qs (ν : Measure (SeparationQuotient E)) :
+      (ν.map s).map SeparationQuotient.mk = ν := by
+    rw [Measure.map_map hq_cont.measurable s.continuous.measurable,
+      SeparationQuotient.mk_comp_outCLM ℝ E, Measure.map_id]
+  have hmap_inv (ρ : ProbabilityMeasure E) : (ρ.map SeparationQuotient.mk).map s = ρ := by
     apply ProbabilityMeasure.toMeasure_injective
-    rw [FiniteMeasure.toMeasure_normalize_eq_of_ne_zero _ hm0, hmassm,
-      FiniteMeasure.toMeasure_smul, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
-      smul_smul, inv_mul_cancel₀ hm.ne', one_smul]
+    apply Measure.map_injective_of_isInducing SeparationQuotient.isInducing_mk
+    rw [ProbabilityMeasure.toMeasure_map, ProbabilityMeasure.toMeasure_map, hmap_qs]
+  have hchar_mk (ν : Measure E) (t : E) :
+      charFun (ν.map SeparationQuotient.mk) (SeparationQuotient.mk t) = charFun ν t := by
+    rw [charFun_apply, charFun_apply,
+      integral_map hq_cont.measurable.aemeasurable (Continuous.aestronglyMeasurable (by fun_prop))]
+    simp only [SeparationQuotient.inner_mk_mk]
+  have hchar_q (ν : Measure E) (v : SeparationQuotient E) :
+      charFun (ν.map SeparationQuotient.mk) v = charFun ν (s v) := by
+    conv_lhs => rw [← SeparationQuotient.mk_outCLM ℝ v]
+    exact hchar_mk ν (s v)
+  obtain ⟨ν₀, ⟨hν₀_char, hν₀_lim⟩, -⟩ :=
+    exists_probabilityMeasure_of_tendsto_charFun_separationQuotient
+      (μ := fun i ↦ (μ i).map SeparationQuotient.mk) (f := f ∘ s)
+      ((map_zero s ▸ hf : ContinuousAt f (s 0)).comp s.continuous.continuousAt) fun v ↦ by
+        simpa [ProbabilityMeasure.toMeasure_map, hchar_q] using h (s v)
+  refine existsUnique_of_exists_of_unique ⟨ν₀.map s, funext fun t ↦ ?_, ?_⟩
+    fun _ _ h₁ h₂ ↦ tendsto_nhds_unique h₁.2 h₂.2
+  · rw [ProbabilityMeasure.toMeasure_map, ← hchar_mk, hmap_qs, hν₀_char, Function.comp_apply]
+    exact tendsto_nhds_unique
+      (by simpa only [← hchar_q, hchar_mk] using h (s (SeparationQuotient.mk t))) (h t)
+  · exact ((ProbabilityMeasure.continuous_map s.continuous).tendsto ν₀ |>.comp hν₀_lim).congr
+      fun i ↦ hmap_inv (μ i)
 
 /-- **Lévy's continuity theorem for finite measures, including existence.** If the
-characteristic functions of a sequence of finite measures converge pointwise to a function
-continuous at zero, there is a unique finite measure with that characteristic function, and the
-sequence converges weakly to it. -/
-theorem exists_finiteMeasure_of_tendsto_charFun {μ : ℕ → FiniteMeasure E}
-    {f : E → ℂ} (hf : ContinuousAt f 0)
-    (h : ∀ t, Tendsto (fun n ↦ charFun (μ n) t) atTop (𝓝 (f t))) :
-    ∃! μ₀ : FiniteMeasure E, charFun μ₀ = f ∧ Tendsto μ atTop (𝓝 μ₀) := by
+characteristic functions of a family of finite measures on a weakly locally compact real
+semi-inner-product space converge pointwise along a nontrivial countably generated filter to a
+function continuous at zero, there is a unique finite measure with that characteristic function to
+which the family converges weakly. Uniqueness from the characteristic function alone is
+`MeasureTheory.Measure.ext_of_charFun_of_secondCountable`, with second countability supplied by
+`SecondCountableTopology.of_locallyCompact_module ℝ E`. -/
+theorem exists_finiteMeasure_of_tendsto_charFun {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] [l.NeBot] {μ : ι → FiniteMeasure E} {f : E → ℂ}
+    (hf : ContinuousAt f 0) (h : ∀ t, Tendsto (fun i ↦ charFun (μ i) t) l (𝓝 (f t))) :
+    ∃! μ₀ : FiniteMeasure E, charFun μ₀ = f ∧ Tendsto μ l (𝓝 μ₀) := by
+  refine existsUnique_of_exists_of_unique ?_ fun _ _ h₁ h₂ ↦ tendsto_nhds_unique h₁.2 h₂.2
   have hreal (ν : FiniteMeasure E) : (ν : Measure E).real univ = ν.mass := by
     simp [measureReal_def, ← FiniteMeasure.ennreal_mass]
   -- The masses are the values at zero of the characteristic functions.
-  set m := (f 0).re with hm_def
-  have hmass : Tendsto (fun n ↦ ((μ n).mass : ℝ)) atTop (𝓝 m) := by
-    have := (Complex.continuous_re.tendsto _).comp (h 0)
-    simpa [charFun_zero, hreal, Function.comp_def, ← hm_def] using this
-  have hm0 : 0 ≤ m := ge_of_tendsto' hmass fun n ↦ NNReal.coe_nonneg _
-  refine existsUnique_of_exists_of_unique ?_ fun ν ν' hν hν' ↦
-    FiniteMeasure.toMeasure_injective (Measure.ext_of_charFun (hν.1.trans hν'.1.symm))
-  rcases hm0.eq_or_lt with hm | hm
+  have hmass_re : Tendsto (fun i ↦ ((μ i).mass : ℝ)) l (𝓝 (f 0).re) := by
+    simpa [charFun_zero, hreal, Function.comp_def] using
+      (Complex.continuous_re.tendsto _).comp (h 0)
+  let m : NNReal := ⟨(f 0).re, ge_of_tendsto' hmass_re fun _ ↦ NNReal.coe_nonneg _⟩
+  have hmass : Tendsto (fun i ↦ (μ i).mass) l (𝓝 m) := NNReal.tendsto_coe.1 hmass_re
+  by_cases hm : m = 0
   · -- If the masses tend to zero, so do the measures and their characteristic functions.
-    have hmass0 : Tendsto (fun n ↦ ((μ n).mass : ℝ)) atTop (𝓝 0) := by rw [hm]; exact hmass
-    refine ⟨0, funext fun t ↦ ?_,
-      FiniteMeasure.tendsto_zero_of_tendsto_zero_mass (NNReal.tendsto_coe.1 hmass0)⟩
-    have h0 : Tendsto (fun n ↦ charFun (μ n : Measure E) t) atTop (𝓝 0) :=
+    have hmass0 : Tendsto (fun i ↦ (μ i).mass) l (𝓝 0) := hm ▸ hmass
+    refine ⟨0, funext fun t ↦ ?_, FiniteMeasure.tendsto_zero_of_tendsto_zero_mass hmass0⟩
+    have h0 : Tendsto (fun i ↦ charFun (μ i : Measure E) t) l (𝓝 0) :=
       tendsto_zero_iff_norm_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _)
-        (fun n ↦ (norm_charFun_le t).trans_eq (hreal (μ n))) hmass0)
+        (fun i ↦ (norm_charFun_le t).trans_eq (hreal (μ i))) (NNReal.tendsto_coe.2 hmass0))
     rw [FiniteMeasure.toMeasure_zero, charFun_zero_measure]
     exact tendsto_nhds_unique h0 (h t)
-  · exact exists_finiteMeasure_of_tendsto_charFun_of_pos hf h (m := ⟨m, hm0⟩)
-      (NNReal.coe_pos.1 hm) (NNReal.tendsto_coe.1 hmass)
+  · -- Positive limit mass: normalize to probability measures and rescale the limit.
+    have hne : ∀ᶠ i in l, μ i ≠ 0 :=
+      (hmass.eventually (lt_mem_nhds (pos_iff_ne_zero.2 hm))).mono fun i hi h0 ↦ by simp [h0] at hi
+    have hnorm {ν : FiniteMeasure E} (hν : ν ≠ 0) (t : E) :
+        charFun (ν.normalize : Measure E) t = (ν.mass : ℂ)⁻¹ * charFun ν t := by
+      rw [FiniteMeasure.toMeasure_normalize_eq_of_ne_zero _ hν, charFun_smul_nnreal_measure,
+        NNReal.coe_inv, Complex.ofReal_inv]
+    obtain ⟨P, ⟨hP, hlim⟩, -⟩ := exists_probabilityMeasure_of_tendsto_charFun
+      (μ := fun i ↦ (μ i).normalize) (f := fun t ↦ (m : ℂ)⁻¹ * f t)
+      (continuousAt_const.mul hf) fun t ↦
+        (((((Complex.continuous_ofReal.comp NNReal.continuous_coe).tendsto _).comp
+          hmass).inv₀ (by simpa using hm)).mul (h t)).congr'
+          (hne.mono fun i hi ↦ by simpa only [Function.comp_apply] using (hnorm hi t).symm)
+    refine ⟨m • P.toFiniteMeasure, funext fun t ↦ ?_, (hmass.smul
+        (((ProbabilityMeasure.toFiniteMeasure_isEmbedding E).continuous.tendsto P).comp hlim)).congr
+        fun i ↦ (μ i).self_eq_mass_smul_normalize.symm⟩
+    rw [FiniteMeasure.toMeasure_smul, charFun_smul_nnreal_measure,
+      ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure, hP]
+    field_simp [(by exact_mod_cast hm : (m : ℂ) ≠ 0)]
 
 end TauCeti

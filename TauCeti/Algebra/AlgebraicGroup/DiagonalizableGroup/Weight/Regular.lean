@@ -19,7 +19,8 @@ import TauCeti.LinearAlgebra.Submodule.EqOn
 Let `π : C → R[X]` be a surjective coalgebra morphism. This file proves that every element of `X`
 occurs as a weight of the regular comodule of `C` after corestriction along `π`. When `C` is the
 coordinate ring of an affine group `G` and `π` presents a closed diagonalizable subgroup `D(X)`,
-this says that every character of `D(X)` is a weight of `D(X)` on the functions on `G`.
+this says that the character of `D(X)` given by any `x : X` is a weight of `D(X)` on the functions
+on `G`.
 
 The weight submodules of the regular comodule determine `π`, which need not be surjective, because
 `π` sends a vector `c` of weight `x` to `ε(c) • x`. In particular, a homomorphism `D(X) → G` is
@@ -29,6 +30,9 @@ the regular representation are then finite in number, and with `x` all powers of
 
 ## Main results
 
+* `CoalgHom.exists_mem_weightSpace_regular_map_eq_single`: every index `x` lifts
+  to a vector of weight `x` in the regular comodule when the coalgebra morphism to `R[X]` is
+  surjective.
 * `TauCeti.DiagonalizableGroup.weightSpace_regular_ne_bot`: every index occurs as a weight of the
   regular comodule when the coalgebra morphism to `R[X]` is surjective.
 * `TauCeti.DiagonalizableGroup.eq_of_forall_weightSpace_self_eq`: a coalgebra morphism to `R[X]` is
@@ -39,6 +43,8 @@ the regular representation are then finite in number, and with `x` all powers of
   weights of the regular comodules.
 * `TauCeti.DiagonalizableGroup.single_mem_weightSpace`: on the functions on `D(Y)`, the basis
   element `y` has weight `q y` for the homomorphism `D(X) → D(Y)` given by `q : Y → X`.
+* `TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom`: the functions on `D(Y)` of
+  weight `x` are the linear combinations of the `y` with `q y = x`.
 * `BialgHom.eq_unitBialgHom_comp_counitBialgHom_of_finite`: for cancellative torsion-free `X`,
   every homomorphism from `D(X)` to a finite group scheme is trivial.
 -/
@@ -52,25 +58,37 @@ namespace TauCeti.DiagonalizableGroup
 variable {R C X : Type*} [CommSemiring R] [Nontrivial R] [AddCommMonoid C] [Module R C]
   [Coalgebra R C]
 
-/-- **Every index is a weight of the regular comodule.** If the coalgebra morphism `π : C → R[X]`
-is surjective, the regular comodule of `C` has a nonzero vector of weight `x` for every `x`. For a
-closed diagonalizable subgroup `D(X)` of an affine group `G`, every character of `D(X)` occurs as a
-weight of the functions on `G`. -/
-theorem weightSpace_regular_ne_bot (π : C →ₗc[R] MonoidAlgebra R X)
-    (hπ : Function.Surjective π) (x : X) : weightSpace C π x ≠ ⊥ := by
+omit [Nontrivial R] in
+/-- **Every index lifts to a weight vector of the regular comodule.** If the coalgebra morphism
+`π : C → R[X]` is surjective, every `x` is the image under `π` of a vector of weight `x` in the
+regular comodule of `C`. For a closed diagonalizable subgroup `D(X)` of an affine group `G`, the
+character of `D(X)` given by `x : X` extends to a function on `G` of weight `x`. -/
+theorem _root_.CoalgHom.exists_mem_weightSpace_regular_map_eq_single
+    (π : C →ₗc[R] MonoidAlgebra R X)
+    (hπ : Function.Surjective π) (x : X) :
+    ∃ c ∈ weightSpace C π x, π c = MonoidAlgebra.single x 1 := by
   let _ : Comodule R (MonoidAlgebra R X) C := Comodule.Corestrict (M := C) π
   -- `π` maps the weight space of `x` onto the weight space of `x` in the regular comodule of
   -- `R[X]`, which contains the monomial of `x`.
-  have h := π.toComoduleHom.weightSpace_eq_map_of_surjective
-    (fun y ↦ (hπ y).imp fun c hc ↦ (π.toComoduleHom_apply c).trans hc) x
-  intro hbot
-  rw [weightSpace_eq_comoduleWeightSpace] at hbot
-  rw [hbot, Submodule.map_bot] at h
   have hx : MonoidAlgebra.single x (1 : R) ∈
       Comodule.weightSpace R X (MonoidAlgebra R X) x := by
     simp [Comodule.mem_weightSpace]
-  rw [h, Submodule.mem_bot, MonoidAlgebra.single_eq_zero] at hx
-  exact one_ne_zero hx
+  rw [π.toComoduleHom.weightSpace_eq_map_of_surjective
+    (fun y ↦ (hπ y).imp fun c hc ↦ (π.toComoduleHom_apply c).trans hc) x] at hx
+  obtain ⟨c, hc, hπc⟩ := hx
+  rw [SetLike.mem_coe, ← weightSpace_eq_comoduleWeightSpace] at hc
+  exact ⟨c, hc, (π.toComoduleHom_apply c).symm.trans hπc⟩
+
+/-- **Every index is a weight of the regular comodule.** If the coalgebra morphism `π : C → R[X]`
+is surjective, the regular comodule of `C` has a nonzero vector of weight `x` for every `x`. For a
+closed diagonalizable subgroup `D(X)` of an affine group `G`, the character of `D(X)` given by any
+`x : X` occurs as a weight of the functions on `G`. -/
+theorem weightSpace_regular_ne_bot (π : C →ₗc[R] MonoidAlgebra R X)
+    (hπ : Function.Surjective π) (x : X) : weightSpace C π x ≠ ⊥ := by
+  obtain ⟨c, hc, hπc⟩ := π.exists_mem_weightSpace_regular_map_eq_single hπ x
+  refine (Submodule.ne_bot_iff _).mpr ⟨c, hc, ?_⟩
+  rintro rfl
+  exact one_ne_zero (MonoidAlgebra.single_eq_zero.mp (hπc.symm.trans (map_zero π)))
 
 omit [Nontrivial R] in
 /-- **A coalgebra morphism to `R[X]` is determined by the weights of the regular comodule.** For an
@@ -105,6 +123,25 @@ theorem single_mem_weightSpace {Y : Type*} [Monoid X] [Monoid Y] (q : Y →* X) 
   rw [← mul_one r, ← MonoidAlgebra.smul_single']
   refine Submodule.smul_mem _ r (mem_weightSpace.mpr ?_)
   simp
+
+omit [Nontrivial R] in
+/-- For the homomorphism `D(X) → D(Y)` given by `q : Y → X`, the functions on `D(Y)` of weight `x`
+are the linear combinations of the `y ∈ Y` with `q y = x`. -/
+theorem weightSpace_mapDomainBialgHom {Y : Type*} [Monoid X] [Monoid Y] (q : Y →* X) (x : X) :
+    weightSpace (MonoidAlgebra R Y) (MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom x =
+      MonoidAlgebra.supported R R (q ⁻¹' {x}) := by
+  refine le_antisymm ?_ ?_
+  · -- An element of weight `y` for `D(Y)` itself is a multiple of `y`.
+    rw [← CoalgHom.comp_id (MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom,
+      weightSpace_mapDomainBialgHom_comp, iSup₂_le_iff]
+    intro y hy f hf
+    rw [MonoidAlgebra.supported_eq_span_single,
+      ← CoalgHom.id_apply (R := R) (A := MonoidAlgebra R Y) f,
+      map_eq_counit_smul_single_of_mem_weightSpace _ hf]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨y, hy, rfl⟩)
+  · rw [MonoidAlgebra.supported_eq_span_single, Submodule.span_le]
+    rintro _ ⟨y, rfl, rfl⟩
+    exact single_mem_weightSpace q y 1
 
 section TrivialHom
 

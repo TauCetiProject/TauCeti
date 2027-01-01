@@ -60,9 +60,10 @@ compares partial sums of decreasingly sorted parts, and the sorted parts of a pa
 row lengths of its Young diagram.
 
 Reading the rows also describes containment: one diagram is contained in another exactly when
-each of its rows is shorter (`YoungDiagram.le_iff_forall_rowLen_le`), from which a diagram
-has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`), so that Young diagrams form a
-locally finite order.  Columns are monotone in
+each of its rows is no longer than the corresponding row of the other
+(`YoungDiagram.le_iff_forall_rowLen_le`).  A diagram has only finitely many sub-diagrams
+(`YoungDiagram.finite_Iic`), so that Young diagrams form a locally finite order.  Columns are
+monotone in
 containment as well (`YoungDiagram.colLen_le_of_le`), so the skew diagram `μ / ν` has
 `∑ⱼ (μ'ⱼ - ν'ⱼ)` cells (`YoungDiagram.sum_range_colLen_tsub_colLen`).  Every column of a diagram has
 positive height (`YoungDiagram.card_filter_colLen_eq_zero`), its columns of height `m + 1`
@@ -94,7 +95,9 @@ minus its row index; transposition negates it (`YoungDiagram.cellContent_swap`),
 sum of the contents of the cells (`YoungDiagram.sum_cellContent_transpose`), the product of
 `n + j - i` over the cells is the same whether the subtraction is truncated or not
 (`YoungDiagram.natCast_prod_cells_add_sub`), and `YoungDiagram.transposeCellsEquiv` identifies the
-cells of the transpose `μᵗ` with those of `μ` by the same swap of coordinates.  Deleting the first
+cells of the transpose `μᵗ` with those of `μ` by the same swap of coordinates.  Likewise
+`YoungDiagram.sdiffBotCellsEquiv` identifies the cells of the skew shape `μ / ⊥` with those of `μ`,
+and `YoungDiagram.sigmaRowCellsEquiv` enumerates the cells of `μ` row by row.  Deleting the first
 `q` rows gives `YoungDiagram.dropRows μ q`, whose membership, row lengths, and column lengths are
 described by `YoungDiagram.mem_dropRows`, `YoungDiagram.mem_dropRows_sub`,
 `YoungDiagram.rowLen_dropRows`, and `YoungDiagram.colLen_dropRows` (adapted from
@@ -458,12 +461,14 @@ theorem card_filter_le_sum_take_rowLens {α : Type*} [Fintype α] (lam : YoungDi
 theorem rowLen_le_of_le {μ ν : YoungDiagram} (h : ν ≤ μ) (i : ℕ) : ν.rowLen i ≤ μ.rowLen i :=
   le_of_forall_lt fun _ hj => mem_iff_lt_rowLen.mp (h (mem_iff_lt_rowLen.mpr hj))
 
-/-- A Young diagram is contained in another as soon as each of its rows is shorter. -/
+/-- A Young diagram is contained in another as soon as each of its rows is no longer than the
+corresponding row of the other. -/
 theorem le_of_forall_rowLen_le {μ ν : YoungDiagram} (h : ∀ i, ν.rowLen i ≤ μ.rowLen i) : ν ≤ μ := by
   rintro ⟨i, j⟩ hc
   exact mem_iff_lt_rowLen.mpr ((mem_iff_lt_rowLen.mp hc).trans_le (h i))
 
-/-- Containment of Young diagrams is containment of rows. -/
+/-- One Young diagram is contained in another exactly when each of its rows is no longer than the
+corresponding row of the other. -/
 theorem le_iff_forall_rowLen_le {μ ν : YoungDiagram} : ν ≤ μ ↔ ∀ i, ν.rowLen i ≤ μ.rowLen i :=
   ⟨fun h => rowLen_le_of_le h, le_of_forall_rowLen_le⟩
 
@@ -471,6 +476,10 @@ theorem le_iff_forall_rowLen_le {μ ν : YoungDiagram} : ν ≤ μ ↔ ∀ i, ν
 theorem card_cells_sdiff {μ ν : YoungDiagram} (h : ν ≤ μ) :
     (μ.cells \ ν.cells).card = μ.card - ν.card :=
   Finset.card_sdiff_of_subset (cells_subset_iff.mpr h)
+
+/-- A sub-diagram with at least as many cells is the whole diagram. -/
+theorem eq_of_le_of_card_le {μ ν : YoungDiagram} (h : μ ≤ ν) (hc : ν.card ≤ μ.card) : μ = ν :=
+  YoungDiagram.ext (Finset.eq_of_subset_of_card_le (cells_subset_iff.mpr h) hc)
 
 /-- A column of a sub-diagram is no longer than the corresponding column. -/
 theorem colLen_le_of_le {μ ν : YoungDiagram} (h : ν ≤ μ) (j : ℕ) : ν.colLen j ≤ μ.colLen j := by
@@ -740,6 +749,45 @@ theorem transposeCellsEquiv_apply (μ : YoungDiagram) (c : ↥μ.transpose.cells
 @[simp]
 theorem transposeCellsEquiv_symm_apply (μ : YoungDiagram) (c : ↥μ.cells) :
     μ.transposeCellsEquiv.symm c = ⟨(c : ℕ × ℕ).swap, mem_transpose.mpr c.property⟩ :=
+  (rfl)
+
+/-- The cells of the skew shape `μ / ⊥` are the cells of `μ`. -/
+def sdiffBotCellsEquiv (μ : YoungDiagram) :
+    ↥(μ.cells \ (⊥ : YoungDiagram).cells) ≃ ↥μ.cells :=
+  Equiv.subtypeEquivRight fun _ => by simp
+
+-- This lemma and the next are not `@[simp]`: `YoungDiagram.cells_bot` rewrites the type of the
+-- skew cells, so their left-hand sides are not in simp normal form.
+/-- `YoungDiagram.sdiffBotCellsEquiv` keeps the coordinates of a cell. -/
+theorem sdiffBotCellsEquiv_apply (μ : YoungDiagram)
+    (c : ↥(μ.cells \ (⊥ : YoungDiagram).cells)) :
+    μ.sdiffBotCellsEquiv c = ⟨c, (Finset.mem_sdiff.mp c.property).1⟩ :=
+  (rfl)
+
+/-- The inverse of `YoungDiagram.sdiffBotCellsEquiv` keeps the coordinates of a cell. -/
+theorem sdiffBotCellsEquiv_symm_apply (μ : YoungDiagram) (c : ↥μ.cells) :
+    μ.sdiffBotCellsEquiv.symm c = ⟨c, by simp⟩ :=
+  (rfl)
+
+/-- The cells of `μ`, enumerated row by row: position `j` in row `i` is the cell `(i, j)`. -/
+def sigmaRowCellsEquiv (μ : YoungDiagram) :
+    (Σ i : Fin (μ.colLen 0), Fin (μ.rowLen i)) ≃ ↥μ.cells where
+  toFun x := ⟨(x.1, x.2), mem_iff_lt_rowLen.mpr x.2.isLt⟩
+  invFun c := ⟨⟨c.val.1, μ.lt_colLen_zero_of_mem c.property⟩,
+    ⟨c.val.2, mem_iff_lt_rowLen.mp c.property⟩⟩
+
+/-- Position `j` in row `i` is the cell `(i, j)`. -/
+@[simp]
+theorem sigmaRowCellsEquiv_apply (μ : YoungDiagram)
+    (x : Σ i : Fin (μ.colLen 0), Fin (μ.rowLen i)) :
+    μ.sigmaRowCellsEquiv x = ⟨(x.1, x.2), mem_iff_lt_rowLen.mpr x.2.isLt⟩ :=
+  (rfl)
+
+/-- The cell `(i, j)` is at position `j` in row `i`. -/
+@[simp]
+theorem sigmaRowCellsEquiv_symm_apply (μ : YoungDiagram) (c : ↥μ.cells) :
+    μ.sigmaRowCellsEquiv.symm c = ⟨⟨c.val.1, μ.lt_colLen_zero_of_mem c.property⟩,
+      ⟨c.val.2, mem_iff_lt_rowLen.mp c.property⟩⟩ :=
   (rfl)
 
 /-- The Young diagram obtained by removing the first `q` rows of `μ`. -/

@@ -7,12 +7,9 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
-import Mathlib.MeasureTheory.Group.Integral
-import TauCeti.Analysis.Distribution.TestFunction.Translation
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
-import TauCeti.MeasureTheory.Integral.SegmentTranslation
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.ForwardDiff
+import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.MeasureTheory.Group.Integral
 
 /-!
 # Increments and difference quotients of weakly differentiable functions
@@ -46,13 +43,11 @@ derivative,
 
 ## Proof
 
-Fix a scalar test function `φ` on `V`. The function `Φ y = ∫ r in 0..1, φ (y - r • h)` is a test
-function on `Ω` with `∂_h Φ = φ - φ (· - h)`
-(`TauCeti.exists_testFunction_eq_intervalIntegral`). Testing the weak derivative with `Φ` and
-using translation invariance of `μ` gives
-`∫ φ x • (f (x + h) - f x) dx = ∫ Φ y • g y dy`, and Fubini's theorem with another translation
-rewrites the right side as `∫ φ x • ∫ r in 0..1, g (x + r • h) dx`. The fundamental lemma of the
-calculus of variations on `V` then gives the pointwise identity.
+The increment identity is the order-one case of
+`TauCeti.HasWeakIteratedLineDerivOn.fwdDiff_smul`. In order zero the resulting weak
+derivative relation means equality almost everywhere. The local translation estimate
+likewise specializes the iterated bound, since translation preserves the seminorm on
+the preimage of `Ω`.
 
 ## Main declarations
 
@@ -94,46 +89,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-! ### The increment identity -/
 
-/-- Testing the increment `f (· + h) - f` against a test function `φ` on `V` gives the same value
-as testing the integral of the weak derivative along the segment `[0, 1] h`. -/
-private theorem integral_smul_comp_add_sub_eq (hfg : HasWeakLineDerivOn μ Ω f g h)
-    (hVΩ : ∀ t ∈ Icc (0 : ℝ) 1, MapsTo (· + t • h) V Ω) (φ : 𝓓(V, ℝ)) :
-    ∫ x, φ x • (f (x + h) - f x) ∂μ = ∫ x, φ x • (∫ r in Ioc (0 : ℝ) 1, g (x + r • h)) ∂μ := by
-  have : CompleteSpace F := hfg.completeSpace
-  have hV0 : (V : Set E) ⊆ Ω := fun x hx => by simpa using hVΩ 0 (by simp) hx
-  have hV1 : MapsTo (· + h) V Ω := by simpa using hVΩ 1 (by simp)
-  have hf := hfg.locallyIntegrableOn
-  have hg := hfg.locallyIntegrableOn_deriv
-  have hKΩ : ∀ x ∈ tsupport (φ : E → ℝ), ∀ t ∈ Icc (0 : ℝ) 1, x + t • h ∈ Ω :=
-    fun x hx t ht => hVΩ t ht (φ.tsupport_subset hx)
-  -- The segment average `Φ` of `φ` is a test function on `Ω` with `∂_h Φ = φ - φ (· - h)`.
-  obtain ⟨Φ, hΦ⟩ := exists_testFunction_eq_intervalIntegral hVΩ φ
-  have hline (y : E) : lineDeriv ℝ (Φ : E → ℝ) y h = φ y - φ (y - h) := by
-    rw [show (Φ : E → ℝ) = fun y => ∫ t in (0 : ℝ)..1, φ (y - t • h) from funext hΦ]
-    simpa using (φ.continuous.hasLineDerivAt_intervalIntegral_comp_sub 0 1 y).lineDeriv
-  have hweak := hfg.integral_lineDeriv_smul_eq_neg_integral_smul Φ
-  simp only [hline] at hweak
-  -- Translation invariance moves the increment of `f` onto the test function.
-  have hφf : Integrable (fun x => φ x • f x) μ := φ.integrable_smul (hf.mono_set hV0)
-  have hφhf : Integrable (fun y => φ (y - h) • f y) μ := by
-    simpa using TestFunction.integrable_smul (translateTestFunction hV1 φ) hf
-  have hφfh : Integrable (fun x => φ x • f (x + h)) μ := by
-    simpa using hφhf.comp_add_right h
-  have htrans : ∫ x, φ x • f (x + h) ∂μ = ∫ y, φ (y - h) • f y ∂μ := by
-    simpa using integral_add_right_eq_self (μ := μ) (fun y => φ (y - h) • f y) h
-  have hleft : ∫ x, φ x • (f (x + h) - f x) ∂μ = ∫ y, Φ y • g y ∂μ := by
-    calc ∫ x, φ x • (f (x + h) - f x) ∂μ = ∫ x, φ x • f (x + h) ∂μ - ∫ x, φ x • f x ∂μ := by
-          rw [← integral_sub hφfh hφf]
-          simp only [smul_sub]
-      _ = -∫ y, (φ y - φ (y - h)) • f y ∂μ := by
-          rw [htrans, ← integral_sub hφhf hφf, ← integral_neg]
-          congr 1 with y
-          rw [sub_smul, neg_sub]
-      _ = ∫ y, Φ y • g y ∂μ := by rw [hweak, neg_neg]
-  rw [hleft]
-  simp only [hΦ]
-  exact φ.continuous.integral_intervalIntegral_comp_sub_smul_smul φ.hasCompactSupport hKΩ hg
-
 /-- **The fundamental theorem of calculus along lines for weak derivatives.** Let `g` be the weak
 derivative of `f` in the direction `h` on `Ω`. If the segments `x + [0, 1] h` starting at the
 points `x` of the open set `V` lie in `Ω`, then for almost every `x ∈ V`,
@@ -142,27 +97,12 @@ theorem HasWeakLineDerivOn.ae_restrict_comp_add_sub_eq_intervalIntegral
     (hfg : HasWeakLineDerivOn μ Ω f g h)
     (hVΩ : ∀ t ∈ Icc (0 : ℝ) 1, MapsTo (· + t • h) V Ω) :
     ∀ᵐ x ∂μ.restrict V, f (x + h) - f x = ∫ r in (0 : ℝ)..1, g (x + r • h) := by
-  have : CompleteSpace F := hfg.completeSpace
-  have hV0 : (V : Set E) ⊆ Ω := fun x hx => by simpa using hVΩ 0 (by simp) hx
-  have hV1 : MapsTo (· + h) V Ω := by simpa using hVΩ 1 (by simp)
-  have hf := hfg.locallyIntegrableOn
-  have hinc : LocallyIntegrableOn (fun x => f (x + h) - f x) V μ :=
-    (hf.comp_add_right_of_mapsTo hV1).sub (hf.mono_set hV0)
-  have hH := V.isOpen.isLocallyClosed.locallyIntegrableOn_setIntegral_comp_add_smul hVΩ
-    hfg.locallyIntegrableOn_deriv
-  have hzero := V.isOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero (hinc.sub hH)
-    fun ψ hψ hψc hψV => by
-      let φ : 𝓓(V, ℝ) := ⟨ψ, hψ, hψc, hψV⟩
-      have hφinc : Integrable (fun x => ψ x • (f (x + h) - f x)) μ := φ.integrable_smul hinc
-      have hφH : Integrable (fun x => ψ x • (∫ r in Ioc (0 : ℝ) 1, g (x + r • h))) μ :=
-        φ.integrable_smul hH
-      refine (integral_congr_ae (.of_forall fun x => ?_)).trans ((integral_sub hφinc hφH).trans
-        (sub_eq_zero.2 (integral_smul_comp_add_sub_eq hfg hVΩ φ)))
-      simp only [Pi.sub_apply, smul_sub]
-  rw [ae_restrict_iff' V.isOpen.measurableSet]
-  filter_upwards [hzero] with x hx hxV
-  rw [intervalIntegral.integral_of_le zero_le_one]
-  exact sub_eq_zero.1 (hx hxV)
+  have h₁ := (hasWeakIteratedLineDerivOn_one_iff (fun _ : Fin 1 => h)).2 hfg
+  rw [← Fin.snoc_init_self (fun _ : Fin 1 => h)] at h₁
+  have h₀ := h₁.fwdDiff_smul 1 (V := V) (by simpa using hVΩ)
+  have heq := ((hasWeakIteratedLineDerivOn_fin_zero_iff _).mp h₀).2.2
+  filter_upwards [heq.symm] with x hx
+  simpa only [one_smul, fwdDiff, intervalIntegral.integral_of_le zero_le_one] using hx
 
 /-- **The fundamental theorem of calculus along lines on the whole space.** If `g` is the weak
 derivative of `f` in the direction `h` on the whole space, then for almost every `x`,
@@ -192,36 +132,16 @@ on `Ω`, and let the segments `x + [0, 1] h` starting at the points `x` of the o
 theorem HasWeakLineDerivOn.eLpNorm_restrict_comp_add_sub_le (hfg : HasWeakLineDerivOn μ Ω f g h)
     (hVΩ : ∀ t ∈ Icc (0 : ℝ) 1, MapsTo (· + t • h) V Ω) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm (fun x => f (x + h) - f x) p (μ.restrict V) ≤ eLpNorm g p (μ.restrict Ω) := by
-  have hgm : AEStronglyMeasurable g (μ.restrict Ω) :=
-    hfg.locallyIntegrableOn_deriv.aestronglyMeasurable
-  have hT : AEStronglyMeasurable (fun z : E × ℝ => g (z.1 + z.2 • h))
-      ((μ.restrict V).prod (volume.restrict (Ioc (0 : ℝ) 1))) :=
-    hgm.comp_quasiMeasurePreserving (quasiMeasurePreserving_add_smul_prod hVΩ)
-  rw [eLpNorm_congr_ae (hfg.ae_restrict_comp_add_sub_eq_intervalIntegral hVΩ)]
-  simp only [intervalIntegral.integral_of_le zero_le_one]
-  rcases eq_or_ne p ∞ with rfl | hp_top
-  · -- At `p = ∞`, `g` is bounded by its essential supremum along almost every segment.
-    rw [eLpNorm_exponent_top hT.integral_prod_right', eLpNorm_exponent_top hgm]
-    refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
-    filter_upwards [Measure.ae_ae_of_ae_prod ((quasiMeasurePreserving_add_smul_prod hVΩ).ae
-      (ae_le_eLpNormEssSup (f := g) (μ := μ.restrict Ω)))] with x hx
-    calc ‖∫ r in Ioc (0 : ℝ) 1, g (x + r • h)‖ₑ ≤ ∫⁻ r in Ioc (0 : ℝ) 1, ‖g (x + r • h)‖ₑ :=
-          eNorm_integral_le_lintegral_eNorm _
-      _ ≤ ∫⁻ _ in Ioc (0 : ℝ) 1, eLpNormEssSup g (μ.restrict Ω) := lintegral_mono_ae hx
-      _ = eLpNormEssSup g (μ.restrict Ω) := by simp
-  · -- For finite `p`, Minkowski's integral inequality bounds the norm of the segment integral.
-    calc eLpNorm (fun x => ∫ r in Ioc (0 : ℝ) 1, g (x + r • h)) p (μ.restrict V)
-        ≤ ∫⁻ r in Ioc (0 : ℝ) 1, eLpNorm (fun x => g (x + r • h)) p (μ.restrict V) :=
-          eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top (F := fun x r => g (x + r • h)) hT hp
-            hp_top
-      _ ≤ ∫⁻ _ in Ioc (0 : ℝ) 1, eLpNorm g p (μ.restrict Ω) := by
-          refine setLIntegral_mono_ae aemeasurable_const (.of_forall fun r hr => ?_)
-          exact (eLpNorm_mono_measure _ (Measure.restrict_mono_set μ
-            (hVΩ r (Ioc_subset_Icc_self hr)).subset_preimage)).trans
-            (eLpNorm_comp_measurePreserving hgm
-              ((measurePreserving_add_right μ (r • h)).restrict_preimage_emb
-                (measurableEmbedding_addRight _) Ω)).le
-      _ = eLpNorm g p (μ.restrict Ω) := by simp
+  have h₁ := (hasWeakIteratedLineDerivOn_one_iff (fun _ : Fin 1 => h)).2 hfg
+  have hbound := h₁.eLpNorm_fwdDiff_iter_smul_restrict_le_of_forall 1 hp
+    (V := V) (S := V) (C := eLpNorm g p (μ.restrict Ω)) Subset.rfl (by simpa using hVΩ) (by
+      simp only [Nat.cast_one, one_smul]
+      intro s hs
+      exact (eLpNorm_mono_measure _ (Measure.restrict_mono_set μ
+        (hVΩ s hs).subset_preimage)).trans (eLpNorm_comp_add_right_restrict_preimage g _ Ω).le)
+  rw [Function.iterate_one] at hbound
+  unfold fwdDiff at hbound
+  simpa using hbound
 
 /-- **The translation estimate on the whole space.** If `g` is the weak derivative of `f` in the
 direction `h` on the whole space, then `‖f (· + h) - f‖_p ≤ ‖g‖_p` for every `1 ≤ p ≤ ∞`. -/
@@ -265,23 +185,11 @@ theorem integral_smul_inv_smul_sub_eq [μ.IsAddRightInvariant] {φ : E → ℝ}
     (v : E) (t : ℝ) :
     ∫ x, φ x • (t⁻¹ • (f (x + t • v) - f x)) ∂μ =
       ∫ y, (t⁻¹ * (φ (y - t • v) - φ y)) • f y ∂μ := by
-  have h₀ : Integrable (fun y => φ y • f y) μ :=
-    hf.integrable_smul_left_of_hasCompactSupport hφ hφc
   have h₁ : Integrable (fun y => φ (y - t • v) • f y) μ :=
     hf.integrable_smul_left_of_hasCompactSupport (hφ.comp (continuous_sub_right _))
       (hφc.comp_homeomorph (Homeomorph.subRight (t • v)))
-  have h₂ : Integrable (fun x => φ x • f (x + t • v)) μ := by
-    simpa using h₁.comp_add_right (t • v)
-  have h₃ : ∫ x, φ x • f (x + t • v) ∂μ = ∫ y, φ (y - t • v) • f y ∂μ := by
-    rw [← integral_add_right_eq_self (fun y => φ (y - t • v) • f y) (t • v)]
-    simp
-  calc ∫ x, φ x • (t⁻¹ • (f (x + t • v) - f x)) ∂μ
-      = t⁻¹ • (∫ x, φ x • f (x + t • v) ∂μ - ∫ x, φ x • f x ∂μ) := by
-        rw [← integral_sub h₂ h₀, ← integral_smul]
-        simp_rw [smul_comm (φ _) t⁻¹, smul_sub]
-    _ = ∫ y, (t⁻¹ * (φ (y - t • v) - φ y)) • f y ∂μ := by
-        rw [h₃, ← integral_sub h₁ h₀, ← integral_smul]
-        simp_rw [mul_smul, sub_smul]
+  simp_rw [smul_comm (φ _) t⁻¹, mul_smul, integral_smul,
+    Integrable.integral_smul_comp_add_sub_eq h₁]
 
 omit [μ.IsAddHaarMeasure] in
 /-- **Difference quotients converge to the distributional derivative.** If `f` is locally

@@ -52,6 +52,7 @@ of `p`; in particular `Polynomial.natDegree_one_sub_C_mul_X_le` shows that `1 - 
 most one, and `Polynomial.coeff_zero_prod_one_sub_C_mul_X` that a product of such factors has
 constant term one and so is nonzero over a nontrivial ring
 (`Polynomial.prod_one_sub_C_mul_X_ne_zero`).
+`Polynomial.natDegree_one_sub_X_pow_pow_le` bounds the degree of `(1 - X ^ N) ^ k` by `N * k`.
 `Polynomial.natDegree_sub_smul_le` lowers the degree of `q` below `n + 1` by subtracting the
 multiple of a polynomial `f` of degree `n + 1` that matches the coefficient of `X ^ (n + 1)`;
 `Polynomial.Monic.degree_sub_C_coeff_mul_lt` is its analogue over any ring for a monic `f` of any
@@ -181,6 +182,12 @@ theorem _root_.Polynomial.natDegree_one_sub_C_mul_X_pow {S : Type*} [Ring S] {a 
 theorem _root_.Polynomial.natDegree_one_sub_C_mul_X_le {S : Type*} [Ring S] (t : S) :
     (1 - C t * X).natDegree ≤ 1 :=
   (natDegree_one_sub_C_mul_le t X).trans natDegree_X_le
+
+/-- The polynomial `(1 - X ^ N) ^ k` has degree at most `N * k`. -/
+theorem _root_.Polynomial.natDegree_one_sub_X_pow_pow_le {S : Type*} [Ring S] (N k : ℕ) :
+    ((1 - X ^ N : S[X]) ^ k).natDegree ≤ N * k :=
+  mul_comm N k ▸ natDegree_pow_le_of_le k
+    ((natDegree_sub_le _ _).trans (max_le (by simp) (natDegree_X_pow_le N)))
 
 /-- Over a division ring, subtracting from a polynomial `q` of degree at most `n + 1` the multiple
 of a polynomial `f` of degree `n + 1` with the same coefficient of `X ^ (n + 1)` leaves degree at

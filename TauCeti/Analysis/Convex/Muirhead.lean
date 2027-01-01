@@ -42,6 +42,7 @@ because `x` is positive.
 
 ## Main statements
 
+* `TauCeti.muirheadSum_eq_sum_exp`: the exponential expansion for positive coordinates.
 * `TauCeti.convexOn_muirheadSum`: for positive `x`, the Muirhead sum is convex in the exponent.
 * `TauCeti.Majorizes.muirheadSum_le`: Muirhead's inequality.
 * `TauCeti.majorizes_iff_forall_muirheadSum_le`: Muirhead's theorem, with its converse.
@@ -77,6 +78,12 @@ theorem muirheadSum_eq_permanent (α x : ι → ℝ) :
     muirheadSum α x = Matrix.permanent (Matrix.of fun j i ↦ x j ^ α i) := by
   simp [muirheadSum_def, Matrix.permanent]
 
+/-- For positive `x`, the Muirhead sum is a sum of exponentials of linear forms in the exponent. -/
+theorem muirheadSum_eq_sum_exp {x : ι → ℝ} (hx : ∀ i, 0 < x i) (α : ι → ℝ) :
+    muirheadSum α x = ∑ σ : Equiv.Perm ι, exp (α ⬝ᵥ ((log ∘ x) ∘ σ)) := by
+  simp only [muirheadSum_def, dotProduct, Function.comp_apply, exp_sum,
+    rpow_def_of_pos (hx _), mul_comm]
+
 /-- The Muirhead sum with the zero exponent counts the permutations. -/
 @[simp]
 theorem muirheadSum_zero_left (x : ι → ℝ) : muirheadSum 0 x = (Fintype.card ι).factorial := by
@@ -110,11 +117,11 @@ theorem muirheadSum_const_right (α : ι → ℝ) {t : ℝ} (ht : 0 < t) :
 /-- For a positive vector `x`, the Muirhead sum `α ↦ muirheadSum α x` is convex. -/
 theorem convexOn_muirheadSum {x : ι → ℝ} (hx : ∀ i, 0 < x i) :
     ConvexOn ℝ Set.univ fun α ↦ muirheadSum α x := by
-  have hterm (σ : Equiv.Perm ι) : ConvexOn ℝ Set.univ fun α : ι → ℝ ↦ ∏ i, x (σ i) ^ α i := by
-    refine (convexOn_exp.comp_linearMap
-      (Fintype.linearCombination ℝ fun i ↦ log (x (σ i)))).congr fun α _ ↦ ?_
-    simp [Fintype.linearCombination_apply, exp_sum, rpow_def_of_pos (hx _), mul_comm]
-  simpa only [muirheadSum_def] using convexOn_sum convex_univ fun σ _ ↦ hterm σ
+  simp only [muirheadSum_eq_sum_exp hx]
+  refine convexOn_sum convex_univ fun σ _ ↦ ?_
+  refine (convexOn_exp.comp_linearMap
+    (Fintype.linearCombination ℝ ((log ∘ x) ∘ σ))).congr fun α _ ↦ ?_
+  simp [Fintype.linearCombination_apply, dotProduct]
 
 /-- **Muirhead's inequality.** If `α ≺ β`, then `muirheadSum α x ≤ muirheadSum β x` for every
 vector `x` with positive coordinates. -/
