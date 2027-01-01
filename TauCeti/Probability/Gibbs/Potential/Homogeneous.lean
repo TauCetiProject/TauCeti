@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Potential.Specification
+public import TauCeti.Probability.Gibbs.Potential.IntChain
 import TauCeti.Probability.Gibbs.Potential.Boundary
-import TauCeti.Probability.Gibbs.Potential.FiniteRange
 
 /-!
 # Homogeneous nearest-neighbour potentials on `ℤ`
@@ -66,20 +66,8 @@ variable {E : Type*}
 /-- The homogeneous nearest-neighbour potential on `ℤ` with one-site energy `φ₁` on `{i}`,
 bond energy `φ₂` on `{i, i + 1}` and zero energy on all other finite sets (Georgii, before
 Corollary (3.9)). -/
-def homogeneousPotential (φ₁ : E → ℝ) (φ₂ : E → E → ℝ) : Potential ℤ E where
-  toFun B ω :=
-    if h : B.Nonempty then
-      if B = {B.min' h} then φ₁ (ω (B.min' h))
-      else if B = {B.min' h, B.min' h + 1} then φ₂ (ω (B.min' h)) (ω (B.min' h + 1)) else 0
-    else 0
-  dependsOn' B ω η hωη := by
-    dsimp only
-    split_ifs with h h₁ h₂
-    · rw [hωη _ (B.min'_mem h)]
-    · rw [hωη _ (B.min'_mem h), hωη _ (Finset.mem_coe.2 <| (Finset.ext_iff.1 h₂ _).2 (by simp))]
-    · rfl
-    · rfl
-  toFun_empty' := by ext ω; simp
+def homogeneousPotential (φ₁ : E → ℝ) (φ₂ : E → E → ℝ) : Potential ℤ E :=
+  intChainPotential (fun _ ↦ φ₁) (fun _ ↦ φ₂)
 
 /-- The defining formula of `homogeneousPotential φ₁ φ₂`. -/
 theorem homogeneousPotential_apply (φ₁ : E → ℝ) (φ₂ : E → E → ℝ) (B : Finset ℤ) (ω : ℤ → E) :
@@ -88,52 +76,31 @@ theorem homogeneousPotential_apply (φ₁ : E → ℝ) (φ₂ : E → E → ℝ)
         if B = {B.min' h} then φ₁ (ω (B.min' h))
         else if B = {B.min' h, B.min' h + 1} then φ₂ (ω (B.min' h)) (ω (B.min' h + 1)) else 0
       else 0 :=
-  (rfl)
+  intChainPotential_apply (fun _ ↦ φ₁) (fun _ ↦ φ₂) B ω
 
 @[simp]
 theorem homogeneousPotential_singleton (φ₁ : E → ℝ) (φ₂ : E → E → ℝ) (i : ℤ) (ω : ℤ → E) :
     homogeneousPotential φ₁ φ₂ {i} ω = φ₁ (ω i) := by
-  simp [homogeneousPotential_apply]
+  exact intChainPotential_singleton (fun _ ↦ φ₁) (fun _ ↦ φ₂) i ω
 
 @[simp]
 theorem homogeneousPotential_pair (φ₁ : E → ℝ) (φ₂ : E → E → ℝ) (i : ℤ) (ω : ℤ → E) :
     homogeneousPotential φ₁ φ₂ {i, i + 1} ω = φ₂ (ω i) (ω (i + 1)) := by
-  have hne : ({i, i + 1} : Finset ℤ).Nonempty := ⟨i, by simp⟩
-  have hmin : ({i, i + 1} : Finset ℤ).min' hne = i := by
-    apply le_antisymm
-    · exact Finset.min'_le _ _ (by simp)
-    · rw [Finset.le_min'_iff]
-      intro j hj
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hj
-      omega
-  have hnot : ({i, i + 1} : Finset ℤ) ≠ {i} := by
-    intro h
-    have : i + 1 ∈ ({i} : Finset ℤ) := h ▸ (by simp)
-    simp at this
-  simp [homogeneousPotential_apply, hne, hmin, hnot]
+  exact intChainPotential_pair (fun _ ↦ φ₁) (fun _ ↦ φ₂) i ω
 
 /-- The energy of `homogeneousPotential φ₁ φ₂` vanishes on every finite set that is neither a
 singleton `{i}` nor a nearest-neighbour pair `{i, i + 1}`. -/
 theorem homogeneousPotential_eq_zero (φ₁ : E → ℝ) (φ₂ : E → E → ℝ) {B : Finset ℤ}
     (h₁ : ∀ i, B ≠ {i}) (h₂ : ∀ i, B ≠ {i, i + 1}) (ω : ℤ → E) :
     homogeneousPotential φ₁ φ₂ B ω = 0 := by
-  by_cases h : B.Nonempty
-  · simp [homogeneousPotential_apply, h, h₁ (B.min' h), h₂ (B.min' h)]
-  · simp [homogeneousPotential_apply, h]
+  exact intChainPotential_eq_zero (fun _ ↦ φ₁) (fun _ ↦ φ₂) h₁ h₂ ω
 
 /-- The energy of `homogeneousPotential φ₁ φ₂` vanishes on every finite set containing two sites
 at distance greater than `1`. -/
 theorem homogeneousPotential_eq_zero_of_one_lt_abs_sub (φ₁ : E → ℝ) (φ₂ : E → E → ℝ) {B : Finset ℤ}
     (h : ∃ i ∈ B, ∃ j ∈ B, (1 : ℤ) < |i - j|) (ω : ℤ → E) :
     homogeneousPotential φ₁ φ₂ B ω = 0 := by
-  refine homogeneousPotential_eq_zero φ₁ φ₂ (fun k hk ↦ ?_) (fun k hk ↦ ?_) ω
-  · obtain ⟨i, hi, j, hj, hij⟩ := h
-    rw [hk, Finset.mem_singleton] at hi hj
-    subst hi; subst hj
-    simp at hij
-  · obtain ⟨i, hi, j, hj, hij⟩ := h
-    rw [hk, Finset.mem_insert, Finset.mem_singleton] at hi hj
-    rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;> simp at hij
+  exact intChainPotential_eq_zero_of_one_lt_abs_sub (fun _ ↦ φ₁) (fun _ ↦ φ₂) h ω
 
 open scoped Pointwise in
 /-- A homogeneous nearest-neighbour potential on `ℤ` is translation invariant. -/
@@ -163,8 +130,7 @@ theorem homogeneousPotential_smul (φ₁ : E → ℝ) (φ₂ : E → E → ℝ) 
 /-- Every homogeneous nearest-neighbour potential on `ℤ` is absolutely summable. -/
 theorem isAbsSummable_homogeneousPotential (φ₁ : E → ℝ) (φ₂ : E → E → ℝ) :
     (homogeneousPotential φ₁ φ₂).IsAbsSummable :=
-  Potential.isAbsSummable_of_finiteRange_int (R := 1) fun _ _ h ↦
-    homogeneousPotential_eq_zero_of_one_lt_abs_sub φ₁ φ₂ h _
+  isAbsSummable_intChainPotential (fun _ ↦ φ₁) (fun _ ↦ φ₂)
 
 /-- The Hamiltonian of `homogeneousPotential φ₁ φ₂` on a nonempty interval `Icc a b` is the sum of
 `φ₁ (ω i)` over `i ∈ Icc a b` and `φ₂ (ω i) (ω (i + 1))` over `i ∈ Icc (a - 1) b`. -/
@@ -172,51 +138,12 @@ theorem hamiltonian_homogeneousPotential_Icc (φ₁ : E → ℝ) (φ₂ : E → 
     (hab : a ≤ b) (ω : ℤ → E) :
     (homogeneousPotential φ₁ φ₂).hamiltonian (Finset.Icc a b) ω =
       (∑ i ∈ Finset.Icc a b, φ₁ (ω i)) + ∑ i ∈ Finset.Icc (a - 1) b, φ₂ (ω i) (ω (i + 1)) := by
-  let S₁ : Finset (Finset ℤ) := (Finset.Icc a b).image fun i ↦ ({i} : Finset ℤ)
-  let S₂ : Finset (Finset ℤ) := (Finset.Icc (a - 1) b).image fun i ↦ ({i, i + 1} : Finset ℤ)
-  let P : Finset ℤ → Prop := fun B ↦ B ∈ {B : Finset ℤ | ¬Disjoint B (Finset.Icc a b)}
-  let T : Finset {B : Finset ℤ // P B} := (S₁ ∪ S₂).subtype P
-  rw [Potential.hamiltonian_def, tsum_eq_sum (s := T)]
-  · have hmem (B : Finset ℤ) (hB : B ∈ S₁ ∪ S₂) : P B := by
-      rcases Finset.mem_union.1 hB with hB | hB
-      · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hB
-        exact Finset.not_disjoint_iff.2 ⟨i, by simp, hi⟩
-      · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hB
-        rw [Finset.mem_Icc] at hi
-        by_cases hia : i = a - 1
-        · exact Finset.not_disjoint_iff.2 ⟨a, by simp [hia], Finset.mem_Icc.2 ⟨le_rfl, hab⟩⟩
-        · exact Finset.not_disjoint_iff.2 ⟨i, by simp, Finset.mem_Icc.2 ⟨by omega, hi.2⟩⟩
-    dsimp only [T]
-    rw [Finset.sum_subtype_of_mem (f := fun B ↦ homogeneousPotential φ₁ φ₂ B ω) hmem,
-      Finset.sum_union]
-    · congr 1
-      · rw [Finset.sum_image fun _ _ _ _ h ↦ Finset.singleton_injective h]
-        exact Finset.sum_congr rfl fun i _ ↦ homogeneousPotential_singleton φ₁ φ₂ i ω
-      · rw [Finset.sum_image]
-        · exact Finset.sum_congr rfl fun i _ ↦ homogeneousPotential_pair φ₁ φ₂ i ω
-        · intro i _ j _ h
-          dsimp only at h
-          have hi : i ∈ ({j, j + 1} : Finset ℤ) := h ▸ (by simp)
-          have hj : j ∈ ({i, i + 1} : Finset ℤ) := h.symm ▸ (by simp)
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hi hj
-          omega
-    · refine Finset.disjoint_left.2 fun B hB₁ hB₂ ↦ ?_
-      obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hB₁
-      obtain ⟨j, -, hj⟩ := Finset.mem_image.1 hB₂
-      have hcard := congrArg Finset.card hj
-      rw [Finset.card_singleton, Finset.card_pair (by omega : j ≠ j + 1)] at hcard
-      omega
-  · intro B hBT
-    refine homogeneousPotential_eq_zero φ₁ φ₂ (fun i hi ↦ hBT ?_) (fun i hi ↦ hBT ?_) ω
-    · obtain ⟨k, hkB, hkI⟩ := Finset.not_disjoint_iff.1 B.property
-      rw [hi, Finset.mem_singleton] at hkB
-      exact Finset.mem_subtype.2 (Finset.mem_union_left _
-        (Finset.mem_image.2 ⟨k, hkI, hkB ▸ hi.symm⟩))
-    · obtain ⟨k, hkB, hkI⟩ := Finset.not_disjoint_iff.1 B.property
-      rw [hi, Finset.mem_insert, Finset.mem_singleton] at hkB
-      rw [Finset.mem_Icc] at hkI
-      exact Finset.mem_subtype.2 (Finset.mem_union_right _
-        (Finset.mem_image.2 ⟨i, Finset.mem_Icc.2 (by omega), hi.symm⟩))
+  have hbonds : Finset.Icc a b ∪ (Finset.Icc a b).image (· - 1) = Finset.Icc (a - 1) b := by
+    ext i
+    simp [sub_eq_iff_eq_add]
+    omega
+  rw [← hbonds]
+  exact hamiltonian_intChainPotential (fun _ ↦ φ₁) (fun _ ↦ φ₂) (Finset.Icc a b) ω
 
 /-- The single-site Hamiltonian of `homogeneousPotential φ₁ φ₂` at `i` is
 `φ₁ (ω i) + φ₂ (ω (i - 1)) (ω i) + φ₂ (ω i) (ω (i + 1))`. -/

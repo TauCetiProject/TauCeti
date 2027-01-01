@@ -26,6 +26,10 @@ the weight `exp (-H_Λ)`, and a probability measure; as a sum over the spins `ζ
 `Λ`, it is `∑_ζ exp (-H_Λ(ζ ω_{Λᶜ})) / Z_Λ(ω) · δ_{ζ ω_{Λᶜ}}`, with `ζ ω_{Λᶜ}` the configuration
 `Function.updateFinset ω Λ ζ` (`TauCeti.Potential.gibbsDistribution_apply_eq_sum_updateFinset`).
 
+If a map `e` of the configurations is injective on the completions lying in `A`, sends them to
+completions lying in `B`, and lowers their energy by at least `c`, then
+`γ_Λ(A | ω) ≤ e^{-c} γ_Λ(B | ω)` (`TauCeti.Potential.gibbsDistribution_apply_le_of_injOn`).
+
 For an absolutely summable potential these laws form a quasilocal specification on the full shift
 (`TauCeti.Potential.gibbsSpecification`, `TauCeti.Potential.isQuasilocal_gibbsSpecification`):
 
@@ -219,6 +223,32 @@ theorem lintegral_gibbsDistribution (Λ : Finset I) (ω : I → S) (f : (I → S
         ENNReal.ofReal (Real.exp (-Φ.hamiltonian Λ x) / Φ.partitionFunction Λ ω) * f x := by
   rw [gibbsDistribution_eq_sum, lintegral_finsetSum_measure]
   simp only [lintegral_smul_measure, lintegral_dirac, smul_eq_mul]
+
+/-- **Energy comparison for the Gibbs distribution.** Suppose that `e` maps the completions of `ω`
+in `Λ` that lie in `A` injectively to completions that lie in `B`, and lowers the energy `H_Λ` by at
+least `c`. Then `γ_Λ(A | ω) ≤ e^{-c} γ_Λ(B | ω)`. This is the estimate behind Peierls-type
+arguments, where `e` flips the spins inside a contour. -/
+theorem gibbsDistribution_apply_le_of_injOn {Λ : Finset I} {ω : I → S} {A B : Set (I → S)}
+    {e : (I → S) → (I → S)} {c : ℝ}
+    (hmaps : MapsTo e (A ∩ {x | ∀ i ∉ Λ, x i = ω i}) (B ∩ {x | ∀ i ∉ Λ, x i = ω i}))
+    (hinj : InjOn e (A ∩ {x | ∀ i ∉ Λ, x i = ω i}))
+    (hH : ∀ x ∈ A, (∀ i ∉ Λ, x i = ω i) → Φ.hamiltonian Λ (e x) + c ≤ Φ.hamiltonian Λ x) :
+    Φ.gibbsDistribution Λ ω A ≤
+      ENNReal.ofReal (Real.exp (-c)) * Φ.gibbsDistribution Λ ω B := by
+  classical
+  have hA (x : I → S) : x ∈ (Λ.finite_setOf_forall_notMem_eq ω).toFinset.filter (· ∈ A) ↔
+      x ∈ A ∩ {x | ∀ i ∉ Λ, x i = ω i} := by simp [and_comm]
+  have hB (x : I → S) : x ∈ (Λ.finite_setOf_forall_notMem_eq ω).toFinset.filter (· ∈ B) ↔
+      x ∈ B ∩ {x | ∀ i ∉ Λ, x i = ω i} := by simp [and_comm]
+  simp only [gibbsDistribution_apply, indicator_apply, ← Finset.sum_filter, Finset.mul_sum]
+  refine Finset.sum_le_sum_of_injOn e (fun x hx y hy ↦ hinj ((hA x).1 hx) ((hA y).1 hy))
+    (Finset.image_subset_iff.2 fun x hx ↦ (hB _).2 (hmaps ((hA x).1 hx))) (fun x hx ↦ ?_)
+    fun _ _ _ ↦ zero_le
+  have hx := (hA x).1 hx
+  rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← mul_div_assoc, ← Real.exp_add]
+  refine ENNReal.ofReal_le_ofReal
+    (div_le_div_of_nonneg_right (Real.exp_le_exp.2 ?_) (Φ.partitionFunction_pos Λ ω).le)
+  linarith [hH x hx.1 hx.2]
 
 /-- **The Gibbs distribution as a sum over the spins in `Λ`.** The mass of a set `A` under
 `γ_Λ(· | ω)` is the sum over `ζ : Λ → S` of the Boltzmann weight of `ζ ω_{Λᶜ}` if it lies in `A`,
