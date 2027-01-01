@@ -11,6 +11,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.InformationTheory.Hamming
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Topology.MetricSpace.Bounded
+public import TauCeti.Data.Fintype.Pi
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Notation.Indicator
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
@@ -55,7 +56,9 @@ coordinate type along an equivalence, and evaluates a product with one factor fo
 and another for disagreements (`TauCeti.prod_ite_eq_pow_mul_pow_hammingDist`). Comparing a word
 to zero gives the factorization of weight monomials `X^(n - wt x) Y^(wt x)` over the coordinates.
 For set indicators, weight is cardinality and distance is the cardinality of the symmetric
-difference; the restriction `(B : Set ι).indicator x` of a word to a finite set `B` has weight at
+difference; likewise the graph of `x` has `hammingDist x y` elements outside the graph of `y`
+(`Function.card_finsetGraph_sdiff`).
+The restriction `(B : Set ι).indicator x` of a word to a finite set `B` has weight at
 most `#B`, and `Pi.single i a` has at most one nonzero coordinate, so its weight is at most `1`.
 The words of weight `1` are the words `Pi.single i a` with `a ≠ 0`
 (`TauCeti.hammingNorm_eq_one_iff_exists_eq_single`).
@@ -132,6 +135,15 @@ theorem hammingDist_indicator_one [DecidableEq ι] (s t : Finset ι) :
       NeZero.ne' (1 : A)]
 
 end Finset
+
+/-- The elements of the graph of `f` outside the graph of `g` are as many as the coordinates in
+which `f` and `g` differ. -/
+@[simp]
+theorem Function.card_finsetGraph_sdiff {ι A : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq A]
+    (f g : ι → A) : (f.finsetGraph \ g.finsetGraph).card = hammingDist f g := by
+  symm
+  refine Finset.card_nbij' (fun i ↦ (i, f i)) Prod.fst ?_ ?_ ?_ ?_ <;>
+    simp +contextual [Set.MapsTo, Set.LeftInvOn, Prod.ext_iff, eq_comm]
 
 /-- The Hamming weight of the indicator of the range of an injective family of coordinates is the
 number of members of the family. -/

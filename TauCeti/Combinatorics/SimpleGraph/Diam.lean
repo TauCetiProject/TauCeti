@@ -30,6 +30,7 @@ Spacing vertices evenly along such a shortest walk gives, for `r * m ≤ G.diam`
 * `SimpleGraph.dist_eq_two_of_diam_eq_two`: in a graph of diameter `2`, distinct nonadjacent
   vertices are at distance `2`.
 * `SimpleGraph.connected_of_diam_ne_zero`: a graph of nonzero diameter is connected.
+* `SimpleGraph.Iso.ediam_eq`, `SimpleGraph.Iso.diam_eq`: isomorphic graphs have the same diameter.
 -/
 
 public section
@@ -37,6 +38,15 @@ public section
 namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
+
+/-- Isomorphic graphs have the same extended diameter. -/
+theorem Iso.ediam_eq {W : Type*} {H : SimpleGraph W} (e : G ≃g H) : H.ediam = G.ediam := by
+  rw [ediam_eq_iSup_iSup_edist, ediam_eq_iSup_iSup_edist]
+  exact (e.toEquiv.iSup_congr fun u ↦ (e.toEquiv.iSup_congr fun v ↦ e.edist_eq u v).symm).symm
+
+/-- Isomorphic graphs have the same diameter. -/
+theorem Iso.diam_eq {W : Type*} {H : SimpleGraph W} (e : G ≃g H) : H.diam = G.diam :=
+  congrArg ENat.toNat e.ediam_eq
 
 /-- If `r * m ≤ G.diam` in a graph on a nonempty type, there is an indexed family of `m + 1`
 vertices `c i` with `G.dist (c i) (c j) = r * Nat.dist i j` for all `i` and `j`. The formula holds

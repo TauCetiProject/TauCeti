@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Fintype.Card
 public import TauCeti.Combinatorics.SetFamily.Sunflower
-public import TauCeti.Data.Fintype.Pi
+public import TauCeti.Combinatorics.SetFamily.Transversal
 import Mathlib.Data.Fintype.Powerset
 
 /-!
@@ -26,10 +26,10 @@ sets with at most `k` elements each contains a sunflower with `p` members.
   `p ≥ 1` the `p - 1 = 1! (p - 1) ^ 1` one-element sets `{0}, …, {p - 2}` have no `p` members at
   all.
 * The transversals of disjoint blocks. The sets with one element in each of the blocks `{i} × α`
-  (`TauCeti.Examples.Sunflower.transversals`) number `n ^ k` for `k` blocks of `n` elements, and a
-  sunflower of at least two of them has at most `n` members
-  (`TauCeti.Examples.Sunflower.card_le_of_isSunflower_of_subset_transversals`). So `k` blocks of
-  `p - 1` elements give `(p - 1) ^ k` sets with `k` elements each and no sunflower with `p`
+  (`TauCeti.transversalFamily`) number `n ^ k` for `k` blocks of `n` elements, and a sunflower of at
+  least two of them has at most `n` members
+  (`TauCeti.Examples.Sunflower.card_le_of_isSunflower_of_subset_transversalFamily`). So `k` blocks
+  of `p - 1` elements give `(p - 1) ^ k` sets with `k` elements each and no sunflower with `p`
   members, for `p ≥ 2`; for `k = 2` and `p = 3` these are four sets, below the bound
   `2! (3 - 1) ^ 2 = 8`.
 
@@ -113,26 +113,12 @@ open Function (finsetGraph finsetGraph_injective mem_finsetGraph)
 
 variable {ι α : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq α] [Fintype α]
 
-variable (ι α) in
-/-- The transversals of the disjoint blocks `{i} × α`, for `i : ι`: the sets with exactly one
-element in each block, which are the graphs `Function.finsetGraph f` of the maps `f : ι → α`. -/
-def transversals : Finset (Finset (ι × α)) := univ.image finsetGraph
-
-@[simp]
-theorem mem_transversals {A : Finset (ι × α)} :
-    A ∈ transversals ι α ↔ ∃ f : ι → α, f.finsetGraph = A := by
-  simp [transversals]
-
-/-- With `k` blocks of `n` elements each there are `n ^ k` transversals. -/
-@[simp]
-theorem card_transversals : #(transversals ι α) = Fintype.card α ^ Fintype.card ι := by
-  rw [transversals, card_image_of_injective _ finsetGraph_injective, card_univ, Fintype.card_fun]
-
 /-- A sunflower with at least two members, all of them transversals of blocks of `n` elements, has
 at most `n` members: two members that agree on a block have their common element of that block in
 the kernel, so all members agree there, and distinct transversals cannot agree on every block. -/
-theorem card_le_of_isSunflower_of_subset_transversals {S : Finset (Finset (ι × α))}
-    (hS : S.IsSunflower) (hSt : S ⊆ transversals ι α) (hS1 : 1 < #S) : #S ≤ Fintype.card α := by
+theorem card_le_of_isSunflower_of_subset_transversalFamily {S : Finset (Finset (ι × α))}
+    (hS : S.IsSunflower) (hSt : S ⊆ transversalFamily ι α) (hS1 : 1 < #S) :
+    #S ≤ Fintype.card α := by
   by_contra! hlt
   obtain ⟨Y, hY⟩ := isSunflower_iff.mp hS
   set T : Finset (ι → α) := {f | f.finsetGraph ∈ S} with hT
@@ -140,7 +126,7 @@ theorem card_le_of_isSunflower_of_subset_transversals {S : Finset (Finset (ι ×
     ext A
     simp only [mem_image, hT, mem_filter, mem_univ, true_and]
     refine ⟨by rintro ⟨f, hf, rfl⟩; exact hf, fun hA ↦ ?_⟩
-    obtain ⟨f, rfl⟩ := mem_transversals.mp (hSt hA)
+    obtain ⟨f, rfl⟩ := mem_transversalFamily.mp (hSt hA)
     exact ⟨f, hA, rfl⟩
   have hcard : #T = #S := by rw [← hTS, card_image_of_injective _ finsetGraph_injective]
   have hmem : ∀ f ∈ T, f.finsetGraph ∈ S := fun f hf ↦ (mem_filter.mp hf).2
@@ -164,30 +150,28 @@ theorem card_le_of_isSunflower_of_subset_transversals {S : Finset (Finset (ι ×
 
 /-- The transversals of blocks of `p - 1` elements contain no sunflower with `p` members, for
 `p ≥ 2`. -/
-theorem not_exists_isSunflower_subset_transversals {p : ℕ} (hp : 2 ≤ p)
+theorem not_exists_isSunflower_subset_transversalFamily {p : ℕ} (hp : 2 ≤ p)
     (hα : Fintype.card α = p - 1) :
-    ¬∃ S ⊆ transversals ι α, #S = p ∧ S.IsSunflower := by
+    ¬∃ S ⊆ transversalFamily ι α, #S = p ∧ S.IsSunflower := by
   rintro ⟨S, hSt, hSp, hS⟩
-  have := card_le_of_isSunflower_of_subset_transversals hS hSt (by omega)
+  have := card_le_of_isSunflower_of_subset_transversalFamily hS hSt (by omega)
   omega
 
 -- Taking one element from each of `k` disjoint blocks of `p - 1` elements gives `(p - 1) ^ k`
 -- sets with `k` elements each and without a sunflower with `p` members. Their number is at most
 -- the bound `k! (p - 1) ^ k` of the sunflower lemma, so the lemma does not apply to them.
 example {k p : ℕ} (hp : 2 ≤ p) :
-    (∀ A ∈ transversals (Fin k) (Fin (p - 1)), #A ≤ k) ∧
-      #(transversals (Fin k) (Fin (p - 1))) = (p - 1) ^ k ∧
-      #(transversals (Fin k) (Fin (p - 1))) ≤ k ! * (p - 1) ^ k ∧
-      ¬∃ S ⊆ transversals (Fin k) (Fin (p - 1)), #S = p ∧ S.IsSunflower := by
-  refine ⟨fun A hA ↦ ?_, by simp, ?_,
-    not_exists_isSunflower_subset_transversals hp (by simp)⟩
-  · obtain ⟨f, rfl⟩ := mem_transversals.mp hA
-    simp
-  · rw [card_transversals]
-    simpa using Nat.le_mul_of_pos_left _ (Nat.factorial_pos k)
+    (∀ A ∈ transversalFamily (Fin k) (Fin (p - 1)), #A ≤ k) ∧
+      #(transversalFamily (Fin k) (Fin (p - 1))) = (p - 1) ^ k ∧
+      #(transversalFamily (Fin k) (Fin (p - 1))) ≤ k ! * (p - 1) ^ k ∧
+      ¬∃ S ⊆ transversalFamily (Fin k) (Fin (p - 1)), #S = p ∧ S.IsSunflower := by
+  refine ⟨fun A hA ↦ by simp [card_eq_of_mem_transversalFamily hA], by simp, ?_,
+    not_exists_isSunflower_subset_transversalFamily hp (by simp)⟩
+  rw [card_transversalFamily]
+  simpa using Nat.le_mul_of_pos_left _ (Nat.factorial_pos k)
 
 -- For `k = 2` and `p = 3` these are four sets, below the bound `2! (3 - 1) ^ 2 = 8`.
-example : #(transversals (Fin 2) (Fin 2)) = 4 ∧ 4 < 2 ! * (3 - 1) ^ 2 := by
+example : #(transversalFamily (Fin 2) (Fin 2)) = 4 ∧ 4 < 2 ! * (3 - 1) ^ 2 := by
   simp [Nat.factorial]
 
 end Transversals
