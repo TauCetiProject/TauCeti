@@ -282,7 +282,6 @@ private theorem exists_equiv_weightEquiv_eq {R : Type u} [CommRing R]
     (p.comapOfIso_refl.trans p.reindex_refl.symm)
   refine ⟨e.autCongr (δ : Q.Aut), RootPairing.Base.map_eq_of_mem_basedAut <|
     he ▸ (RootPairing.Base.autCongr_mem_basedAut_map_iff e).mpr δ.property, AddEquiv.ext fun x ↦ ?_⟩
-  refine (RootPairing.Equiv.weightEquiv_autCongr_apply e _ x).trans ?_
   simp [he', hN]
 
 variable {R : Type u} [CommRing R] [IsNoetherianRing R] [IsDomain R] [CharZero R]

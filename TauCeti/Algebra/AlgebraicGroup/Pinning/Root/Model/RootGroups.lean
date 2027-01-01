@@ -9,9 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
-import TauCeti.Algebra.Group.Action.Faithful
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
-import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
 /-!
 # The based root datum realized by a system of root groups
@@ -52,16 +50,6 @@ variable {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {H : CommH
   (hconn : ∃ (E : Type u) (_ : Field E) (_ : Algebra R E),
     ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
 
-/-- The Weyl group of the root datum `P` is the Weyl group of the torus `T`: an element goes to its
-action on the character lattice, written multiplicatively. -/
-private noncomputable def weylGroupMulEquiv [P.IsReduced] :
-    P.weylGroup ≃* BialgHom.weylGroup T.coordinateMap.hom T.surjective :=
-  (P.weylGroup.equivMapOfInjective _ (MulDistribMulAction.toMulAut_multiplicative_injective
-    (A := ULift.{u} (Fin r) →₀ ℤ))).trans
-    (MulEquiv.subgroupCongr <| by
-      obtain ⟨E, _, _, _⟩ := hconn
-      exact D.weylGroup_eq_map_weylGroup E).symm
-
 variable {B : HopfIdeal R H} {b : P.Base}
   (hb : ∀ i, T.IsSimpleRoot B (P.root i) ↔ i ∈ b.support)
 
@@ -77,13 +65,10 @@ noncomputable def rootModel : T.RootModel B b :=
   { characterEquiv := .refl ℤ _
     range_root_eq := hroots.symm
     isSimpleRoot_root_iff := hb
-    weylGroupEquiv := (D.weylGroupMulEquiv hconn).symm
-    weylGroupEquiv_apply w x := by
-      obtain ⟨w, rfl⟩ := (D.weylGroupMulEquiv hconn).surjective w
-      rw [MulEquiv.symm_apply_apply]
-      -- The equivalence sends `w` to its action on `Multiplicative` of the character lattice, which
-      -- is by definition the action of `w` on the lattice.
-      rfl }
+    weylGroupEquiv := BialgHom.weylGroupEquiv (M := ULift.{u} (Fin r) →₀ ℤ) <| by
+      obtain ⟨E, _, _, _⟩ := hconn
+      exact D.weylGroup_eq_map_weylGroup_of_connectedSpace_fiber E
+    weylGroupEquiv_apply := BialgHom.weylGroupEquiv_smul (M := ULift.{u} (Fin r) →₀ ℤ) _ }
 
 /-- The realization of `(P, b)` identifies the character lattices by the identity. -/
 @[simp]
