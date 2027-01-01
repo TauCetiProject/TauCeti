@@ -178,6 +178,52 @@ its preimage, then invert the original scalar and arrow maps. -/
     e.symm.map i j x = (e.map (e.vertex.symm i) (e.vertex.symm j)).symm
       ((Arrow.Iso.ofEq (congrArg₂ T.arrowAt (back i) (back j))).map x) := (rfl)
 
+@[simp] theorem refl_trans : (refl S).trans e = e := (rfl)
+
+@[simp] theorem trans_refl : e.trans (refl T) = e := (rfl)
+
+/-- Composition of species isomorphisms is associative. -/
+theorem trans_assoc {μ : Type*} {V : Species.{u} μ} (g : U.Iso V) :
+    (e.trans f).trans g = e.trans (f.trans g) := (rfl)
+
+private theorem cast_scalar_heq {i i' : κ} (hi : i = i') :
+    RingEquiv.cast (R := T.D) hi ≍ RingEquiv.refl (T.D i) := by
+  cases hi
+  rfl
+
+private theorem cast_map_heq {i j i' j' : κ} (hi : i = i') (hj : j = j') :
+    (Arrow.Iso.ofEq (congrArg₂ T.arrowAt hi hj)).map ≍ AddEquiv.refl (T.M i j) := by
+  cases hi
+  cases hj
+  rw [Arrow.Iso.ofEq_map]
+  rfl
+
+@[simp] theorem symm_trans_self : e.symm.trans e = refl T := by
+  refine Iso.ext (Equiv.ext (fun i => e.vertex.apply_symm_apply i)) ?_ ?_
+  · apply Function.hfunext rfl
+    rintro i _ rfl
+    refine HEq.trans (heq_of_eq ?_) (cast_scalar_heq (T := T) (back i))
+    ext a
+    exact (e.scalar (e.vertex.symm i)).apply_symm_apply _
+  · apply Function.hfunext rfl
+    rintro i _ rfl
+    apply Function.hfunext rfl
+    rintro j _ rfl
+    refine HEq.trans (heq_of_eq ?_) (cast_map_heq (T := T) (back i) (back j))
+    ext x
+    exact (e.map (e.vertex.symm i) (e.vertex.symm j)).apply_symm_apply _
+
+@[simp] theorem symm_symm : e.symm.symm = e := by
+  calc
+    _ = e.symm.symm.trans (e.symm.trans e) := by rw [symm_trans_self, trans_refl]
+    _ = e := by rw [← trans_assoc, symm_trans_self, refl_trans]
+
+@[simp] theorem self_trans_symm : e.trans e.symm = refl S := by
+  simpa only [symm_symm] using e.symm.symm_trans_self
+
+@[simp] theorem refl_symm (S : Species.{u} ι) : (refl S).symm = refl S := by
+  simpa only [trans_refl] using (refl S).symm_trans_self
+
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
 /-- Both ranks are preserved, in source–target order. -/
