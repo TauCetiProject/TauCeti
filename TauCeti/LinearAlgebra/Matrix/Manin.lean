@@ -36,6 +36,8 @@ these are the coefficients of the relations for the inverse `∑ₐ uᵃ M ^ a` 
 
 ## Main results
 
+* `Matrix.IsManin.updateCol`, `Matrix.IsManin.scalar_add`: replacing a column by central elements or
+  adding a central scalar matrix gives a Manin matrix.
 * `Matrix.IsManin.isSymm_mul_transpose_mul`: a Manin matrix preserves symmetric tensors, that is
   `∑ⱼₗ Mᵢⱼ Mₖₗ sₗⱼ` is symmetric in `i, k` for every symmetric matrix `s`.
 * `Matrix.IsManin.isSymm_sum_antidiagonal`: the sums over `a + b = N` of `M ^ a * (M ^ b * s)ᵀ`
@@ -89,7 +91,37 @@ theorem IsManin.submatrix (hM : M.IsManin) (f : l → m) (g : o → n) :
   commute_col i k j := hM.commute_col (f i) (f k) (g j)
   cross i j k l := hM.cross (f i) (g j) (f k) (g l)
 
+/-- Replacing a column of a Manin matrix by a column of central elements gives a Manin matrix. -/
+theorem IsManin.updateCol [DecidableEq n] (hM : M.IsManin) (j : n) {v : m → R}
+    (hv : ∀ i x, Commute (v i) x) : (M.updateCol j v).IsManin where
+  commute_col i i' l := by
+    simp only [updateCol_apply]
+    split_ifs
+    exacts [hv _ _, hM.commute_col i i' l]
+  cross i l i' l' := by
+    simp only [updateCol_apply]
+    split_ifs
+    · rw [(hv i _).eq, sub_self]
+    · rw [(hv i _).eq, (hv i' _).eq, sub_self, sub_self]
+    · rw [← (hv i' _).eq, ← (hv i _).eq, sub_self, sub_self]
+    · exact hM.cross i l i' l'
+
 variable [Fintype n]
+
+/-- Adding a central scalar matrix to a Manin matrix gives a Manin matrix. -/
+theorem IsManin.scalar_add [DecidableEq n] {M : Matrix n n R} (hM : M.IsManin) {c : R}
+    (hc : ∀ x, Commute c x) : (scalar n c + M).IsManin := by
+  have hd (i j : n) (x : R) : Commute (scalar n c i j) x := by
+    rw [scalar_apply, diagonal_apply]
+    split_ifs
+    exacts [hc x, Commute.zero_left x]
+  have hcomm (i j i' j' : n) : (scalar n c + M) i j * (scalar n c + M) i' j' -
+      (scalar n c + M) i' j' * (scalar n c + M) i j = M i j * M i' j' - M i' j' * M i j := by
+    simp only [Matrix.add_apply, add_mul, mul_add, (hd i j _).eq, (hd i' j' (M i j)).eq]
+    abel
+  exact ⟨fun i i' j ↦
+      sub_eq_zero.1 ((hcomm i j i' j).trans (sub_eq_zero.2 (hM.commute_col i i' j))),
+    fun i j i' j' ↦ by rw [hcomm, hcomm, hM.cross i j i' j']⟩
 
 /-- A Manin matrix preserves symmetric tensors: if `s` is symmetric, then `∑ⱼₗ Mᵢⱼ Mₖₗ sₗⱼ` is
 symmetric in `i` and `k`. -/

@@ -26,7 +26,8 @@ pairwise commute over an arbitrary ring it lifts to a matrix over a commutative 
 (`Matrix.exists_isMulCommutative_subring_map_eq`), so `columnDet` is also alternating in columns
 (`Matrix.columnDet_eq_zero_of_column_eq`, `Matrix.columnDet_submatrix_eq_zero_of_not_injective`,
 `Matrix.columnDet_permute'`) and invariant under transposition
-(`Matrix.columnDet_transpose_of_commute`).
+(`Matrix.columnDet_transpose_of_commute`). An additive map satisfying the Leibniz rule is applied to
+a column determinant one column at a time (`Matrix.map_columnDet_of_leibniz`).
 
 See A. Chervov, G. Falqui and V. Rubtsov, *Algebraic properties of Manin matrices I*, §3.1.
 -/
@@ -124,6 +125,32 @@ theorem columnDet_succ_column_zero (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
   simp only [List.ofFn_succ, Fin.cons_zero, Fin.cons_succ, List.prod_cons,
     columnDet_apply, Fin.removeNth, submatrix_apply, Function.comp_apply, id_eq,
     Finset.mul_sum, Units.smul_def, mul_smul_comm]
+
+/-- **The product rule for the column determinant.** An additive map satisfying the Leibniz rule
+sends a column determinant to the sum of those in which it is applied to one of the columns. -/
+theorem map_columnDet_of_leibniz (D : R →+ R) (hD : ∀ a b, D (a * b) = D a * b + a * D b)
+    (A : Matrix (Fin n) (Fin n) R) :
+    D A.columnDet = ∑ k, (A.updateCol k fun i ↦ D (A i k)).columnDet := by
+  induction n with
+  | zero =>
+    have h := hD 1 1
+    simp_all
+  | succ n ih =>
+    have h₀ (i : Fin (n + 1)) : (A.updateCol 0 fun i ↦ D (A i 0)).submatrix i.succAbove Fin.succ =
+        A.submatrix i.succAbove Fin.succ := by
+      ext r s
+      simp
+    have h₁ (i : Fin (n + 1)) (k : Fin n) :
+        (A.updateCol k.succ fun i ↦ D (A i k.succ)).submatrix i.succAbove Fin.succ =
+          (A.submatrix i.succAbove Fin.succ).updateCol k
+            fun r ↦ D (A.submatrix i.succAbove Fin.succ r k) := by
+      ext r s
+      simp [updateCol_apply]
+    rw [Fin.sum_univ_succ]
+    simp only [columnDet_succ_column_zero, h₀, h₁, map_sum, map_zsmul, hD, ih, updateCol_self,
+      updateCol_ne (Fin.succ_ne_zero _).symm]
+    rw [Finset.sum_comm, ← Finset.sum_add_distrib]
+    simp only [← Finset.smul_sum, ← Finset.mul_sum, smul_add]
 
 /-- Expanding along the last column puts the selected entry on the right of its minor. -/
 theorem columnDet_succ_column_last (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
