@@ -49,7 +49,7 @@ member of the family. -/
 theorem exists_mem_forall_dvd {s : Finset ι} (hs : s.Nonempty) (f : ι → R) :
     ∃ i ∈ s, ∀ j ∈ s, f i ∣ f j :=
   haveI : Std.Total (α := R) (· ∣ ·) := ⟨ValuationRing.dvd_total⟩
-  Finset.exists_mem_forall_rel_of_total (· ∣ ·) hs f
+  s.exists_mem_forall_rel_of_total (· ∣ ·) hs f
 
 /-- In a semigroup with total divisibility, a finite nonempty family has a member divisible by
 every member of the family. This is the dual of `TauCeti.PreValuationRing.exists_mem_forall_dvd`. -/
@@ -57,7 +57,7 @@ theorem exists_mem_forall_dvd' {s : Finset ι} (hs : s.Nonempty) (f : ι → R) 
     ∃ i ∈ s, ∀ j ∈ s, f j ∣ f i :=
   haveI : Std.Total fun a b : R ↦ b ∣ a := ⟨fun a b ↦ ValuationRing.dvd_total b a⟩
   haveI : IsTrans R fun a b ↦ b ∣ a := ⟨fun _ _ _ h h' ↦ h'.trans h⟩
-  Finset.exists_mem_forall_rel_of_total (fun a b : R ↦ b ∣ a) hs f
+  s.exists_mem_forall_rel_of_total (fun a b : R ↦ b ∣ a) hs f
 
 /-- In a semigroup with total divisibility, a family indexed by a finite nonempty type has a
 member dividing every member of the family. -/

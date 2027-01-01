@@ -143,8 +143,8 @@ theorem exists_lexMin {α β γ : Type*} [LinearOrder β] [LinearOrder γ]
 
 /-- Under a total transitive relation `r`, a function on a nonempty finite set has a value related
 to all its values on the set. The relation need not be antisymmetric, as for divisibility. -/
-theorem exists_mem_forall_rel_of_total {ι α : Type*} (r : α → α → Prop) [Std.Total r]
-    [IsTrans α r] {s : Finset ι} (hs : s.Nonempty) (f : ι → α) :
+theorem exists_mem_forall_rel_of_total {ι α : Type*} (s : Finset ι) (r : α → α → Prop)
+    [Std.Total r] [IsTrans α r] (hs : s.Nonempty) (f : ι → α) :
     ∃ i ∈ s, ∀ j ∈ s, r (f i) (f j) := by
   have : Nonempty s := hs.to_subtype
   have : Std.Total (Function.swap r) := ⟨fun a b ↦ total_of r b a⟩
