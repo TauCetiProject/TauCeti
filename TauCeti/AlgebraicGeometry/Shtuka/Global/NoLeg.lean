@@ -38,7 +38,8 @@ the finite group that acts on level structures, see
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.faithful_ofBundle`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.full_ofBundle`: the constant shtuka functor is faithful
   over a nonempty base, and full over a connected affine base if the modifications are defined on
-  large enough opens;
+  large enough opens, in particular if there are no legs
+  (`TauCeti.AlgebraicGeometry.GlobalShtuka.full_ofBundle_of_isEmpty`);
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.isEquivalence_ofBundle`: it is an equivalence over a
   separably closed field if `X` is proper and there are no legs, and
   `TauCeti.AlgebraicGeometry.GlobalShtuka.mem_essImage_ofBundle_of_modification_eq_map`: with legs,
@@ -214,6 +215,12 @@ theorem full_ofBundle [PreconnectedSpace (PrimeSpectrum Ω)]
     refine ⟨ObjectProperty.homMk u, (forget ha c n y).map_injective
       (ModificationChain.hom_ext_of_app hU 0 ?_)⟩
     exact congr(($hu).hom.f)
+
+/-- If there are no legs, every morphism between constant shtukas over a connected `Spec Ω` comes
+from a morphism of the bundles. -/
+instance full_ofBundle_of_isEmpty [PreconnectedSpace (PrimeSpectrum Ω)] [IsEmpty I] :
+    (ofBundle ha c n y).Full :=
+  full_ofBundle fun _ ↦ inferInstance
 
 /-- **Automorphisms of the trivial shtuka.** Let `Ω` be a `k`-algebra with connected spectrum. If
 restriction of vector bundles to the opens on which the modifications are defined is faithful, for
