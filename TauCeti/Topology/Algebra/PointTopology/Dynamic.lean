@@ -32,6 +32,7 @@ is.
   `P(λ)(A)`, `Z(λ)(A)` and `U(λ)(A)` are closed in `G(A)`.
 * `BialgHom.locallyCompactSpace_unipotent`: `U(λ)(A)` is locally compact if the points of the
   coordinate ring of `U(λ)` are.
+* `BialgHom.locallyCompactSpace_parabolic`: the same for the dynamic parabolic `P(λ)`.
 -/
 
 public section
@@ -101,5 +102,14 @@ instance locallyCompactSpace_unipotent {R H A : Type*} [CommRing R] [CommRing H]
     LocallyCompactSpace (unipotent A l) := by
   rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
   exact locallyCompactSpace_quotientPointsSubgroup A (.of R H) l.unipotentDefiningHopfIdeal
+
+/-- The points of a dynamic parabolic subgroup are a locally compact subgroup of the ambient points
+if the points of its coordinate ring are a locally compact space. -/
+instance locallyCompactSpace_parabolic {R H A : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+    [CommRing A] [Algebra R A] [TopologicalSpace A] (l : H →ₐc[R] LaurentPolynomial R)
+    [LocallyCompactSpace (WithConv ((H ⧸ (parabolicDefiningHopfIdeal l).toIdeal) →ₐ[R] A))] :
+    LocallyCompactSpace (parabolic A l) := by
+  rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal]
+  exact locallyCompactSpace_quotientPointsSubgroup A (.of R H) (parabolicDefiningHopfIdeal l)
 
 end BialgHom
