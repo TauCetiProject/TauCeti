@@ -57,12 +57,6 @@ theorem add_mulLeft_apply_unit_eq_zero_iff (D : Derivation R A A) (a : A) (u : A
       Units.symm_mulLeftLinearEquiv_apply, Units.inv_mul, Derivation.coeFn_coe,
       Derivation.map_one_eq_zero, mul_zero]
 
-/-- Powers of `D - u⁻¹ D(u)` are powers of `D` conjugated by multiplication by `u`. -/
-theorem sub_mulLeft_inv_mul_pow (D : Derivation R A A) (u : Aˣ) (n : ℕ) :
-    (D.toLinearMap - LinearMap.mulLeft R ((↑u⁻¹ : A) * D u)) ^ n =
-      (u.mulLeftLinearEquiv R A).conjAlgEquiv R (D.toLinearMap ^ n) := by
-  rw [← conjAlgEquiv_mulLeftLinearEquiv_toLinearMap, map_pow]
-
 /-- If a rank-one operator `D + a` annihilates a unit `u`, then its `n`-th power is `D ^ n`
 conjugated by multiplication by `u`. -/
 theorem add_mulLeft_pow_of_apply_unit_eq_zero (D : Derivation R A A) {a : A} {u : Aˣ}
