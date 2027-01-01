@@ -208,17 +208,6 @@ theorem dense_iff_denseOnCompacts [NormalSpace X] [T2Space X] [TietzeExtension.{
     obtain ⟨_, ⟨g, hg, rfl⟩, hfg⟩ := h hK f.continuous.continuousOn hε
     exact ⟨g, hg, hfg⟩
 
-/-- A family with dense range in `C(X, Y)` approximates every continuous function uniformly on
-each compact set. -/
-theorem _root_.DenseRange.exists_dist_lt_of_isCompact {ι : Type*} {d : ι → C(X, Y)}
-    (hd : DenseRange d) (f : C(X, Y)) {K : Set X} (hK : IsCompact K) {ε : ℝ}
-    (hε : 0 < ε) : ∃ j, ∀ x ∈ K, dist (d j x) (f x) < ε := by
-  obtain ⟨_, ⟨j, rfl⟩, hj⟩ :=
-    (mem_closure_iff_nhds_basis
-      (nhds_basis_uniformity' Metric.uniformity_basis_dist.compactConvergenceUniformity
-        (x := f))).1 (hd f) (K, ε) ⟨hK, hε⟩
-  exact ⟨j, fun x hx ↦ (dist_comm _ _).trans_lt (hj x hx)⟩
-
 /-- **Finitely many test functions detect distances on a compact set.** Let `S` be a set of real
 functions that approximates every bounded continuous function uniformly on compact sets, let `K` be
 compact and let `V` be an entourage. Then there is a finite subset `F` of `S` such that for each
