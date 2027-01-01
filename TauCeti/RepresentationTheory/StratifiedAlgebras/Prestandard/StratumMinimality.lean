@@ -72,11 +72,12 @@ theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_properCostandard
   have : Epi π := inferInstanceAs (Epi (standardQuotientπ D.P j))
   let := s
   refine hs.isAdapted.supportedOn_of_hom_properCostandard_eq_zero
-    (fun _ _ k _ ↦ hι k) (fun _ _ _ _ ↦ inferInstance) ?_ (hs.hasFiniteFlag_P j) π ?_
+    (fun i _ _ ↦ (hι i).mono) (fun _ _ _ ↦ inferInstance) (fun _ _ _ k _ ↦ ⟨ι k, hι k⟩)
+    (fun _ _ _ _ _ ↦ inferInstance) ?_ (hs.hasFiniteFlag_P j) π ?_
   · intro k _ hk
     refine (D.supportedOn_le_supportedOn_iff _ _).mpr ?_ _ (hΔ k)
     exact fun i hi ↦ le_trans hi hk
-  · intro i hi f
+  · intro i _ hi f
     let := r
     exact zero_of_comp_mono (e i).some.inv
       (hom_standardQuotient_properCostandard_eq_zero hι

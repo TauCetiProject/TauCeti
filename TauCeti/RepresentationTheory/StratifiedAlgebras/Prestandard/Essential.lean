@@ -61,7 +61,8 @@ the essential order defined using ordinary costandards. -/
 theorem stratumEssentialLE_id : stratumEssentialLE D ι id = essentialLE D E :=
   stratumEssentialLE_id_of_same_support fun i j ↦
     h.isAdapted.exists_hom_properCostandard_ne_zero_iff j
-      (fun k _ ↦ hι k) (fun _ _ ↦ inferInstance) (fun _ ↦ le_antisymm) (h.hasFiniteFlag_P i)
+      (fun _ ↦ (hι j).mono) (fun k _ ↦ ⟨ι k, hι k⟩) (fun _ _ ↦ inferInstance)
+      (fun _ _ ↦ le_antisymm) (h.hasFiniteFlag_P i)
 
 /-- A partial order refines the essential order exactly when it is standardly stratified
 and gives the same standard-filtered class for the chosen exact structure. -/

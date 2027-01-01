@@ -12,8 +12,9 @@ import Mathlib.CategoryTheory.Linear.Basic
 /-!
 # Maps from standards to costandards
 
-All maps vanish between distinct strata of a preorder. With division standard
-endomorphisms the diagonal is the additive group of simple endomorphisms.
+For a family of injective envelopes, all maps vanish between distinct strata
+of a preorder. If the order is partial and the standards have division endomorphism
+rings, the diagonal Hom group is additively equivalent to the endomorphisms of the simple.
 -/
 
 public section
