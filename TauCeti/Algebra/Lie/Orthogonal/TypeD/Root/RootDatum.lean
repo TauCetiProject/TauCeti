@@ -219,11 +219,11 @@ theorem rootSpace_typeDDiagonalCartan_ne_bot_iff_exists_eq_typeDRootWeight
     obtain ⟨i, j, hij, hchi | hchi | hchi⟩ :=
       (rootSpace_typeDDiagonalCartan_ne_bot_iff chi hchi).mp hroot
     · obtain ⟨k, hk⟩ := exists_typeDRootWeight_eq_typeDWeightSub (K := K) n hn hij
-      exact ⟨k, hchi.trans (congrArg DFunLike.coe hk.symm)⟩
+      exact ⟨k, by rw [hchi, hk]⟩
     · obtain ⟨k, hk⟩ := exists_typeDRootWeight_eq_typeDWeightAdd (K := K) n hn hij
-      exact ⟨k, hchi.trans (congrArg DFunLike.coe hk.symm)⟩
+      exact ⟨k, by rw [hchi, hk]⟩
     · obtain ⟨k, hk⟩ := exists_typeDRootWeight_eq_neg_typeDWeightAdd (K := K) n hn hij
-      exact ⟨k, hchi.trans (congrArg DFunLike.coe hk.symm)⟩
+      exact ⟨k, by rw [hchi, hk, LinearMap.coe_neg]⟩
   · rintro ⟨k, rfl⟩
     exact rootSpace_typeDRootWeight_ne_bot (K := K) n hn k
 

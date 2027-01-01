@@ -57,7 +57,7 @@ theorem genWeightSpace_eq_weightSpace_of_injective {M' : Type*} [AddCommGroup M'
     genWeightSpace M χ = weightSpace M χ := by
   refine le_antisymm (fun m hm ↦ (mem_weightSpace χ m).mpr fun x ↦ hf ?_)
     (weightSpace_le_genWeightSpace M χ)
-  have hfm : f m ∈ weightSpace M' χ := h ▸ map_genWeightSpace_le f ⟨m, hm, rfl⟩
+  have hfm : f m ∈ weightSpace M' χ := h ▸ map_genWeightSpace_le f (LieSubmodule.mem_map_of_mem hm)
   rw [f.map_lie, map_smul, (mem_weightSpace χ _).mp hfm x]
 
 end TauCeti

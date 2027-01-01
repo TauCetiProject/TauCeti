@@ -28,14 +28,13 @@ divisors.
 
 ## Main results
 
-* `TauCeti.rootSpace_typeDDiagonalCartan_eq_weightSpace`: generalized root spaces are honest
-  simultaneous eigenspaces.
+* `TauCeti.rootSpace_typeDDiagonalCartan_eq_weightSpace`: over a reduced ring, generalized root
+  spaces are honest simultaneous eigenspaces.
+* `TauCeti.rootSpace_typeDDiagonalCartan_apply_eq_zero_of_isRegular`: over any commutative ring, an
+  entry of a generalized root vector vanishes when its weight difference from the root takes a
+  regular value.
 * `TauCeti.mem_rootSpace_typeDDiagonalCartan_iff`: without zero divisors, membership is
   equivalent to entrywise support on positions of the requested weight.
-
-The diagonal action on ambient matrix units reduces generalized root-space membership to ordinary
-eigenvector equations over a reduced ring, after which those equations become entrywise support
-conditions for the signed matrix weights.
 
 ## References
 
@@ -388,7 +387,7 @@ theorem rootSpace_typeDDiagonalCartan_eq_weightSpace
       LieModule.weightSpace (LieAlgebra.Orthogonal.typeD ι K) χ :=
   genWeightSpace_eq_weightSpace_of_injective
     (f := (LieAlgebra.Orthogonal.typeD ι K).incl'.restrictLie (typeDDiagonalCartan K ι))
-    Subtype.val_injective <|
+    (by simp) <|
     genWeightSpace_eq_weightSpace_of_maxGenEigenspace_eq_eigenspace (fun A μ => by
       rw [toEnd_typeDDiagonalCartan_matrix_eq_toLin_diagonal,
         maxGenEigenspace_toLin_diagonal_eq_eigenspace_of_isReduced]) χ
@@ -403,6 +402,17 @@ theorem typeDDiagonalCartan_lie_apply (A : typeDDiagonalCartan K ι)
   rw [lie_apply_of_isDiag (mem_typeDDiagonalCartan_iff_isDiag.mp A.property),
     typeDMatrixWeight_apply]
 
+/-- Reading off the `(a, b)` entry of a type-`D` matrix turns the action of the diagonal Cartan
+into scaling by the weight of that entry. -/
+private theorem entryLinearMap_comp_incl_typeDDiagonalCartan_lie (A : typeDDiagonalCartan K ι)
+    (Y : LieAlgebra.Orthogonal.typeD ι K) (a b : ι ⊕ ι) :
+    ((entryLinearMap K K a b).comp (LieAlgebra.Orthogonal.typeD ι K).incl.toLinearMap) ⁅A, Y⁆ =
+      typeDMatrixWeight a b A •
+        ((entryLinearMap K K a b).comp (LieAlgebra.Orthogonal.typeD ι K).incl.toLinearMap) Y := by
+  simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, LieSubalgebra.coe_incl,
+    entryLinearMap_apply, LieSubalgebra.coe_bracket_of_module, LieSubalgebra.coe_bracket,
+    smul_eq_mul, typeDDiagonalCartan_lie_apply]
+
 /-- An entry of a generalized root vector vanishes when its weight difference from the root is
 regular at some element of the diagonal Cartan. -/
 theorem rootSpace_typeDDiagonalCartan_apply_eq_zero_of_isRegular
@@ -411,11 +421,10 @@ theorem rootSpace_typeDDiagonalCartan_apply_eq_zero_of_isRegular
     (hX : X ∈ LieAlgebra.rootSpace (typeDDiagonalCartan K ι) chi)
     (a b : ι ⊕ ι) (A : typeDDiagonalCartan K ι)
     (hreg : IsRegular (typeDMatrixWeight a b A - chi A)) :
-    (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) a b = 0 := by
-  refine apply_eq_zero_of_mem_genWeightSpace hX A
-    ((entryLinearMap K K a b).comp (LieAlgebra.Orthogonal.typeD ι K).toSubmodule.subtype)
-    (fun Y => ?_) hreg.left.isSMulRegular
-  exact typeDDiagonalCartan_lie_apply A Y a b
+    (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) a b = 0 :=
+  apply_eq_zero_of_mem_genWeightSpace hX A
+    ((entryLinearMap K K a b).comp (LieAlgebra.Orthogonal.typeD ι K).incl.toLinearMap)
+    (fun Y => entryLinearMap_comp_incl_typeDDiagonalCartan_lie A Y a b) hreg.left.isSMulRegular
 
 /-- A type-`D` matrix supported on entries of weight `χ` belongs to the `χ` root space. -/
 theorem mem_rootSpace_typeDDiagonalCartan_of_forall
@@ -427,9 +436,9 @@ theorem mem_rootSpace_typeDDiagonalCartan_of_forall
   LieModule.weightSpace_le_genWeightSpace _ _ <|
     mem_weightSpace_of_forall_apply_eq_zero
       (φ := fun p : (ι ⊕ ι) × (ι ⊕ ι) =>
-        (entryLinearMap K K p.1 p.2).comp (LieAlgebra.Orthogonal.typeD ι K).toSubmodule.subtype)
-      (fun p A Y => typeDDiagonalCartan_lie_apply A Y p.1 p.2)
-      (fun _ hm => Subtype.ext (Matrix.ext fun a b => hm (a, b))) fun p => h p.1 p.2
+        (entryLinearMap K K p.1 p.2).comp (LieAlgebra.Orthogonal.typeD ι K).incl.toLinearMap)
+      (fun p A Y => entryLinearMap_comp_incl_typeDDiagonalCartan_lie A Y p.1 p.2)
+      (fun _ hm => Subtype.ext (Matrix.ext fun a b => by simpa using hm (a, b))) fun p => h p.1 p.2
 
 /-- For `[NoZeroDivisors K]`, a matrix in the split type-`D` Lie algebra belongs to the root space
 of `χ` exactly when all entries whose signed coordinate difference is not `χ` vanish. -/

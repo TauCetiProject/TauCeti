@@ -172,7 +172,7 @@ theorem mem_rootSpace_diagonalCartan_of_forall {χ : diagonalCartan R n → R} {
   LieModule.weightSpace_le_genWeightSpace _ _ <|
     mem_weightSpace_of_forall_apply_eq_zero (φ := fun p : n × n => entryLinearMap R R p.1 p.2)
       (fun p A Y => entryLinearMap_diagonalCartan_lie A Y p.1 p.2)
-      (fun _ hm => Matrix.ext fun a b => hm (a, b)) fun p => h p.1 p.2
+      (fun _ hm => Matrix.ext fun a b => by simpa using hm (a, b)) fun p => h p.1 p.2
 
 /-- An entry of a generalized root vector vanishes when its weight difference from the root is
 regular at some element of the diagonal Cartan subalgebra. No reducedness or domain hypothesis is
@@ -331,7 +331,7 @@ theorem exists_glWeightSub_eq_of_rootSpace_ne_bot [NoZeroDivisors R]
   push Not at hcon
   refine h (rootSpace_diagonalCartan_eq_bot fun a b hab => ?_)
   by_cases hab' : a = b
-  · exact hχ (by rw [← hab, hab', glWeightSub_self]; rfl)
+  · exact hχ (by rw [← hab, hab', LinearMap.coe_zero_iff, glWeightSub_self])
   · exact hcon a b hab' hab
 
 end TauCeti

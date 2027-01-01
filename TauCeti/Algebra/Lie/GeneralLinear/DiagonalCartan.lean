@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Weights.Cartan
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.Data.Fintype.Sort
+public import TauCeti.Algebra.Lie.Matrix.Diagonal
 
 import TauCeti.Algebra.Lie.Weights.Basic
 import TauCeti.Algebra.Lie.Weights.Eigenvector
@@ -48,12 +49,6 @@ here, and the Cartan subalgebra has to be produced by hand.
 
 * `TauCeti.instIsCartanSubalgebraDiagonalCartan`: `diagonalCartan R n` is a Cartan subalgebra.
 * `TauCeti.diagonalCartan_normalizer_eq_self`: the diagonal Cartan is self-normalizing.
-* `TauCeti.lie_eq_zero_of_isDiag`: two diagonal matrices have vanishing commutator.
-* `TauCeti.lie_apply_of_isDiag`: commutation with a diagonal matrix `A` is entrywise scaling, by
-  `A a a - A b b` in the `(a, b)` entry; `TauCeti.lie_apply_of_isDiag_right` is the version for
-  `⁅B, A⁆`.
-* `TauCeti.lie_single_of_isDiag`: for diagonal `A`, every multiple of the matrix unit `Eᵢⱼ`
-  satisfies the eigenvector equation of `ad A` with scalar the difference `A i i - A j j`.
 * `TauCeti.lie_lie_single_eq_smul_of_isDiag`: bracketing a vector satisfying `⁅A, v⁆ = c • v` for a
   diagonal matrix `A` with a multiple of a matrix unit `Eₚq` yields a vector satisfying the shifted
   equation with scalar `c + (A p p - A q q)` (an eigenvalue whenever the bracket is nonzero).
@@ -71,15 +66,15 @@ here, and the Cartan subalgebra has to be produced by hand.
 
 ## Implementation notes
 
-The Cartan subalgebra, coordinate, weight, and Lie-module results hold over an arbitrary
-commutative ring `R`; no field, characteristic, or algebraic closure hypothesis is used. The
-commutator formulas for diagonal matrices need neither a unit nor associativity, only
-`[NonUnitalNonAssocCommRing R]`. The index type `n` is finite, with a linear order additionally
-required for the height operator. The height
-operator `glHeightMatrix` requires only `[Zero R] [IntCast R]` (and `[AddCommGroupWithOne R]` for
-its expansion in diagonal matrix units), `glHeight` requires only `[Semiring R] [IntCast R]`, and
-`lie_glHeightMatrix_eq_smul` works over an arbitrary ring `R`. The self-normalizing argument needs
-only the single matrix unit `Eᵢᵢ` as a test element, and abelianness is `Matrix.commute_diagonal`.
+Every statement about weight spaces below comes from the commutator formulas for diagonal matrices
+in `TauCeti.Algebra.Lie.Matrix.Diagonal`. The Cartan subalgebra, coordinate, weight, and Lie-module
+results hold over an arbitrary commutative ring `R`; no field, characteristic, or algebraic closure
+hypothesis is used. The index type `n` is finite, with a linear order additionally required for the
+height operator. The height operator `glHeightMatrix` requires only `[Zero R] [IntCast R]` (and
+`[AddCommGroupWithOne R]` for its expansion in diagonal matrix units), `glHeight` requires only
+`[Semiring R] [IntCast R]`, and `lie_glHeightMatrix_eq_smul` works over an arbitrary ring `R`. The
+self-normalizing argument needs only the single matrix unit `Eᵢᵢ` as a test element, and abelianness
+is `TauCeti.lie_eq_zero_of_isDiag`.
 
 Mathlib does not register `LieRing.ofAssociativeRing` as a global instance, so, as in
 `Mathlib/Algebra/Lie/Matrix.lean`, it is a local instance here.
@@ -92,49 +87,6 @@ namespace TauCeti
 open Matrix
 
 attribute [local instance 100] LieRing.ofAssociativeRing
-
-/-! ### Commutators with diagonal matrices -/
-
-section Commutator
-
-variable {R : Type*} [NonUnitalNonAssocCommRing R] {n : Type*} [Fintype n]
-
-/-- Two diagonal matrices commute, so their commutator vanishes. -/
-theorem lie_eq_zero_of_isDiag {A B : Matrix n n R} (hA : A.IsDiag) (hB : B.IsDiag) :
-    ⁅A, B⁆ = 0 := by
-  classical
-  rw [← hA.diagonal_diag, ← hB.diagonal_diag]
-  exact (commute_diagonal _ _).lie_eq
-
-/-- Commutation with a diagonal matrix `A` is entrywise scaling: `⁅A, B⁆` has `(a, b)` entry
-`(A a a - A b b) * B a b`. Every statement about weight spaces of `gl n R` for the diagonal Cartan
-subalgebra ultimately comes from this formula. -/
-theorem lie_apply_of_isDiag {A : Matrix n n R} (hA : A.IsDiag) (B : Matrix n n R) (a b : n) :
-    ⁅A, B⁆ a b = (A a a - A b b) * B a b := by
-  classical
-  rw [← hA.diagonal_diag, Ring.lie_def]
-  simp only [Matrix.sub_apply, diagonal_mul, mul_diagonal, diagonal_apply_eq, sub_mul,
-    mul_comm (B a b)]
-
-/-- Commutation with a diagonal matrix `A` in the second argument is entrywise scaling by the
-reversed difference: `⁅B, A⁆` has `(a, b)` entry `(A b b - A a a) * B a b`. -/
-theorem lie_apply_of_isDiag_right {A : Matrix n n R} (hA : A.IsDiag) (B : Matrix n n R) (a b : n) :
-    ⁅B, A⁆ a b = (A b b - A a a) * B a b := by
-  rw [← neg_sub (A a a), neg_mul, ← lie_apply_of_isDiag hA, Ring.lie_def, Ring.lie_def,
-    ← neg_sub (A * B), Matrix.neg_apply]
-
-/-- For a diagonal matrix `A`, the matrix `c Eᵢⱼ` satisfies the eigenvector equation for
-commutation with `A`, with scalar the difference `A i i - A j j` of diagonal entries. This is the
-computation underlying `TauCeti.single_mem_rootSpace`. -/
-theorem lie_single_of_isDiag [DecidableEq n] {A : Matrix n n R} (hA : A.IsDiag) (i j : n) (c : R) :
-    ⁅A, single i j c⁆ = (A i i - A j j) • single i j c := by
-  ext a b
-  rw [lie_apply_of_isDiag hA, Matrix.smul_apply, smul_eq_mul, single_apply]
-  split_ifs with h
-  · rw [h.1, h.2]
-  · simp
-
-end Commutator
 
 section DiagonalCartan
 
@@ -308,8 +260,8 @@ theorem glWeightEquiv_apply (mu : n → R) (A : diagonalCartan R n) :
 /-- The tuple attached to a weight reads it off on the diagonal matrix units. -/
 @[simp]
 theorem glWeightEquiv_symm_apply (f : Module.Dual R (diagonalCartan R n)) (i : n) :
-    (glWeightEquiv R n).symm f i = f (diagonalCartanBasis R n i) :=
-  (diagonalCartanBasis R n).dualBasis_equivFun f i
+    (glWeightEquiv R n).symm f i = f (diagonalCartanBasis R n i) := by
+  rw [glWeightEquiv, LinearEquiv.symm_symm, Module.Basis.dualBasis_equivFun]
 
 /-- A vector has general-linear weight `μ` if and only if each diagonal matrix unit acts on it by
 the corresponding coordinate `μ i`. -/
@@ -396,13 +348,14 @@ noncomputable def glHeightMatrix : Matrix n n R :=
 /-- The diagonal entries of the height operator are the casts of its integer labels. -/
 @[simp]
 theorem glHeightMatrix_apply (i j : n) :
-    glHeightMatrix R n i j = if i = j then (glHeightLabel n i : R) else 0 :=
-  diagonal_apply _ i j
+    glHeightMatrix R n i j = if i = j then (glHeightLabel n i : R) else 0 := by
+  rw [glHeightMatrix, diagonal_apply]
 
 variable (R n) in
 /-- The height operator is diagonal. -/
-theorem isDiag_glHeightMatrix : (glHeightMatrix R n).IsDiag :=
-  isDiag_diagonal _
+theorem isDiag_glHeightMatrix : (glHeightMatrix R n).IsDiag := by
+  rw [glHeightMatrix]
+  exact isDiag_diagonal _
 
 end HeightMatrix
 
@@ -427,13 +380,14 @@ noncomputable def glHeight : Module.Dual R (n → R) :=
 
 /-- Height is the pairing of the tuple with the cast integer diagonal labels. -/
 theorem glHeight_apply (mu : n → R) :
-    glHeight R n mu = ∑ i, mu i * (glHeightLabel n i : R) := (rfl)
+    glHeight R n mu = ∑ i, mu i * (glHeightLabel n i : R) := by
+  simp [glHeight, dotProduct]
 
 /-- The height of a single-coordinate tuple. -/
 @[simp]
 theorem glHeight_single [DecidableEq n] (i : n) (c : R) :
-    glHeight R n (Pi.single i c) = c * (glHeightLabel n i : R) :=
-  single_dotProduct _ c i
+    glHeight R n (Pi.single i c) = c * (glHeightLabel n i : R) := by
+  simp [glHeight_apply, Pi.single_apply]
 
 end SemiringHeight
 

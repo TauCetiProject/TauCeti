@@ -414,7 +414,7 @@ theorem differenceRootGenerator_mem_rootSpace (i j : ι) :
     · subst a
       by_cases hjb : j = b
       · subst b
-        exact (hab (congrArg _ (typeDMatrixWeight_inl_inl i j))).elim
+        exact (hab (congrArg DFunLike.coe (typeDMatrixWeight_inl_inl i j))).elim
       · simp [differenceRootGenerator, differenceRootMatrix, Matrix.fromBlocks, hjb]
     · simp [differenceRootGenerator, differenceRootMatrix, Matrix.fromBlocks, hia]
   · simp [differenceRootGenerator, differenceRootMatrix, Matrix.fromBlocks]

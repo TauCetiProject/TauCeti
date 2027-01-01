@@ -12,10 +12,10 @@ import TauCeti.LinearAlgebra.Pi
 # Roots of the split even orthogonal Lie algebra
 
 This file classifies the nonzero roots of the split type-`D` Lie algebra relative to its diagonal
-Cartan. The coordinate-difference root `εᵢ - εⱼ` is spanned by the standard paired diagonal-block
-matrix, while `εᵢ + εⱼ` and `-εᵢ - εⱼ` are spanned by the standard skew matrices in the two
-off-diagonal blocks. Conversely, every nonzero function whose root space is nontrivial belongs
-to one of these three families.
+Cartan. When `2` is regular, the root space of `εᵢ - εⱼ`, for `i ≠ j`, is spanned by the standard
+paired diagonal-block matrix, while those of `εᵢ + εⱼ` and `-εᵢ - εⱼ` are spanned by the standard
+skew matrices in the two off-diagonal blocks. Over a ring without zero divisors, every nonzero
+function whose root space is nontrivial belongs to one of these three families.
 
 These line descriptions provide the concrete root spaces needed to describe the positive
 nilradical, construct a compatible Borel subalgebra, and match the resulting split Cartan data to
@@ -23,14 +23,16 @@ the abstract type-`D` root datum.
 
 ## Main results
 
+The first three results assume that `2` is regular and `i ≠ j`.
+
 * `TauCeti.TypeDStd.rootSpace_typeDWeightSub_eq_span`: the root space of `εᵢ - εⱼ` is the
   line through `differenceRootGenerator i j`.
 * `TauCeti.TypeDStd.rootSpace_typeDWeightAdd_eq_span`: the root space of `εᵢ + εⱼ` is the
   line through `sumRootGenerator i j`.
 * `TauCeti.TypeDStd.rootSpace_neg_typeDWeightAdd_eq_span`: the root space of `-εᵢ - εⱼ` is
   the line through `negSumRootGenerator i j`.
-* `TauCeti.TypeDStd.rootSpace_typeDDiagonalCartan_ne_bot_iff`: the three displayed families
-  exhaust the nonzero roots.
+* `TauCeti.TypeDStd.rootSpace_typeDDiagonalCartan_ne_bot_iff`: without zero divisors, the three
+  displayed families exhaust the nonzero roots.
 
 ## References
 
@@ -371,6 +373,52 @@ private theorem exists_entry_weight_eq_of_rootSpace_ne_bot [NoZeroDivisors K]
     exact hab ((mem_rootSpace_typeDDiagonalCartan_iff chi X).mp hX a b hne)
   exact ⟨X, a, b, hab, hweight⟩
 
+/-- A nonzero function on the diagonal Cartan with a nontrivial root space is `εᵢ - εⱼ`, `εᵢ + εⱼ`,
+or `-εᵢ - εⱼ` for two distinct coordinates. This is the forward direction of
+`TauCeti.TypeDStd.rootSpace_typeDDiagonalCartan_ne_bot_iff`. -/
+private theorem exists_eq_weight_of_rootSpace_ne_bot [NoZeroDivisors K]
+    (chi : typeDDiagonalCartan K ι → K) (hchi : chi ≠ 0)
+    (hroot : LieAlgebra.rootSpace (typeDDiagonalCartan K ι) chi ≠ ⊥) :
+    ∃ i j : ι, i ≠ j ∧
+      (chi = typeDWeightSub i j ∨ chi = typeDWeightAdd i j ∨
+        chi = -⇑(typeDWeightAdd i j)) := by
+  obtain ⟨X, a, b, hab, hweight⟩ := exists_entry_weight_eq_of_rootSpace_ne_bot chi hroot
+  have eq_zero_of_eq_neg_self {x : K} (h2 : (2 : K) ≠ 0) (hx : x = -x) : x = 0 := by
+    apply (mul_eq_zero.mp ?_).resolve_left h2
+    rw [two_mul]
+    exact eq_neg_iff_add_eq_zero.mp hx
+  rcases a with i | i <;> rcases b with j | j
+  · refine ⟨i, j, ?_, Or.inl ?_⟩
+    · intro hij
+      subst j
+      exact hchi (by rw [← hweight, LinearMap.coe_zero_iff, typeDMatrixWeight_self])
+    · simpa using hweight.symm
+  · refine ⟨i, j, ?_, Or.inr (Or.inl ?_)⟩
+    · intro hij
+      subst j
+      by_cases h2 : (2 : K) = 0
+      · refine hchi ?_
+        rw [← hweight, typeDMatrixWeight_inl_inr]
+        ext A
+        simp [typeDWeightAdd_apply, ← two_mul, h2]
+      · exact hab (eq_zero_of_eq_neg_self h2 (typeD.apply_inl_inr X i i))
+    · simpa using hweight.symm
+  · refine ⟨i, j, ?_, Or.inr (Or.inr ?_)⟩
+    · intro hij
+      subst j
+      by_cases h2 : (2 : K) = 0
+      · refine hchi ?_
+        rw [← hweight, typeDMatrixWeight_inr_inl]
+        ext A
+        simp [typeDWeightAdd_apply, ← two_mul, h2]
+      · exact hab (eq_zero_of_eq_neg_self h2 (typeD.apply_inr_inl X i i))
+    · simpa using hweight.symm
+  · refine ⟨j, i, ?_, Or.inl ?_⟩
+    · intro hij
+      subst j
+      exact hchi (by rw [← hweight, LinearMap.coe_zero_iff, typeDMatrixWeight_self])
+    · simpa using hweight.symm
+
 /-- **The nonzero roots of the split even orthogonal Lie algebra are exactly the type-`D` roots.**
 
 Over a commutative ring without zero divisors, a nonzero function on the diagonal Cartan, linear or
@@ -384,57 +432,20 @@ theorem rootSpace_typeDDiagonalCartan_ne_bot_iff [NoZeroDivisors K]
           chi = -⇑(typeDWeightAdd i j)) := by
   obtain ⟨A₀, hA₀⟩ := Function.ne_iff.mp hchi
   have : Nontrivial K := nontrivial_of_ne _ _ hA₀
-  constructor
-  · intro hroot
-    obtain ⟨X, a, b, hab, hweight⟩ := exists_entry_weight_eq_of_rootSpace_ne_bot chi hroot
-    have eq_zero_of_eq_neg_self {x : K} (h2 : (2 : K) ≠ 0) (hx : x = -x) : x = 0 := by
-      apply (mul_eq_zero.mp ?_).resolve_left h2
-      rw [two_mul]
-      exact eq_neg_iff_add_eq_zero.mp hx
-    rcases a with i | i <;> rcases b with j | j
-    · refine ⟨i, j, ?_, Or.inl ?_⟩
-      · intro hij
-        subst j
-        exact hchi (by rw [← hweight, typeDMatrixWeight_self]; rfl)
-      · simpa using hweight.symm
-    · refine ⟨i, j, ?_, Or.inr (Or.inl ?_)⟩
-      · intro hij
-        subst j
-        by_cases h2 : (2 : K) = 0
-        · refine hchi ?_
-          rw [← hweight, typeDMatrixWeight_inl_inr]
-          ext A
-          simp [typeDWeightAdd_apply, ← two_mul, h2]
-        · exact hab (eq_zero_of_eq_neg_self h2 (typeD.apply_inl_inr X i i))
-      · simpa using hweight.symm
-    · refine ⟨i, j, ?_, Or.inr (Or.inr ?_)⟩
-      · intro hij
-        subst j
-        by_cases h2 : (2 : K) = 0
-        · refine hchi ?_
-          rw [← hweight, typeDMatrixWeight_inr_inl]
-          ext A
-          simp [typeDWeightAdd_apply, ← two_mul, h2]
-        · exact hab (eq_zero_of_eq_neg_self h2 (typeD.apply_inr_inl X i i))
-      · simpa using hweight.symm
-    · refine ⟨j, i, ?_, Or.inl ?_⟩
-      · intro hij
-        subst j
-        exact hchi (by rw [← hweight, typeDMatrixWeight_self]; rfl)
-      · simpa using hweight.symm
-  · rintro ⟨i, j, hij, rfl | rfl | rfl⟩ <;>
-      intro hbot
-    · have hmem := differenceRootGenerator_mem_rootSpace (K := K) i j
-      rw [hbot] at hmem
-      exact differenceRootGenerator_ne_zero i j (by simpa using hmem)
-    · have hmem := sumRootGenerator_mem_rootSpace (K := K) i j
-      rw [hbot] at hmem
-      exact sumRootGenerator_ne_zero i j hij (by simpa using hmem)
-    · have hmem : negSumRootGenerator i j ∈
-          LieAlgebra.rootSpace (typeDDiagonalCartan K ι) (-⇑(typeDWeightAdd i j)) :=
-        negSumRootGenerator_mem_rootSpace i j
-      rw [hbot] at hmem
-      exact negSumRootGenerator_ne_zero i j hij (by simpa using hmem)
+  refine ⟨exists_eq_weight_of_rootSpace_ne_bot chi hchi, ?_⟩
+  rintro ⟨i, j, hij, rfl | rfl | rfl⟩ <;> intro hbot
+  · have hmem := differenceRootGenerator_mem_rootSpace (K := K) i j
+    rw [hbot] at hmem
+    exact differenceRootGenerator_ne_zero i j (by simpa using hmem)
+  · have hmem := sumRootGenerator_mem_rootSpace (K := K) i j
+    rw [hbot] at hmem
+    exact sumRootGenerator_ne_zero i j hij (by simpa using hmem)
+  · have hmem : negSumRootGenerator i j ∈
+        LieAlgebra.rootSpace (typeDDiagonalCartan K ι) (-⇑(typeDWeightAdd i j)) := by
+      rw [← LinearMap.coe_neg]
+      exact negSumRootGenerator_mem_rootSpace i j
+    rw [hbot] at hmem
+    exact negSumRootGenerator_ne_zero i j hij (by simpa using hmem)
 
 /-! ## Dimensions -/
 

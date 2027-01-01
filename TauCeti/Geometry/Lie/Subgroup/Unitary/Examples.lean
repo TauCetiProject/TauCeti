@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
 import Mathlib.LinearAlgebra.BilinearForm.Hom
 import Mathlib.LinearAlgebra.Complex.Module
 import TauCeti.Algebra.Group.Subgroup.ZPowers
-import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
+import TauCeti.Algebra.Lie.Matrix.Diagonal
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.UnitaryGroup.MaximalTorus
 import TauCeti.Analysis.Matrix.UnitaryGroup.Weyl

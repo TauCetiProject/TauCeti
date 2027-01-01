@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Weights.Killing
 public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Module.Torsion.Hom
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
@@ -328,13 +329,17 @@ variable {R : Type u} {L : Type v} [CommRing R] [LieRing L] [LieAlgebra R L]
   [LieRing.IsNilpotent L] {M : Type w} [AddCommGroup M] [Module R M] [LieRingModule L M]
   [LieModule R L M] {N : Type*} [AddCommGroup N] [Module R N]
 
-/-- **A linear map on which an element acts by a scalar vanishes on the other generalized weight
-spaces.** If `φ ⁅x, m⁆ = c • φ m` for every `m`, and `v` lies in the generalized weight space of
-`chi`, then `φ v` is killed by a power of `c - chi x`; so `φ v = 0` as soon as `c - chi x` is
-regular on the codomain. The main case is a linear functional: the hypothesis says that
-precomposition with the action of `x` scales `φ` by `c`, so that `φ` is an eigenvector of eigenvalue
-`-c` for the contragredient action `⁅x, φ⁆ = -(φ ∘ ⁅x, ·⁆)`. For a coordinate functional, it says
-that a coordinate of a generalized weight vector vanishes unless its weight matches `chi`. -/
+/-- **A linear map on which an element acts by a scalar vanishes on the generalized weight spaces
+whose weight differs from that scalar by a regular element.** If `φ ⁅x, m⁆ = c • φ m` for every `m`,
+and `v` lies in the generalized weight space of `chi`, then `φ v` is killed by a power of
+`c - chi x`; so `φ v = 0` as soon as `c - chi x` is regular on the codomain. It is not enough that
+`c - chi x` is nonzero.
+
+The main case is a linear functional: the hypothesis says that precomposition with the action of `x`
+scales `φ` by `c`, so that `φ` is an eigenvector of eigenvalue `-c` for the contragredient action
+`⁅x, φ⁆ = -(φ ∘ ⁅x, ·⁆)`. For a coordinate functional, the theorem says that a coordinate of a
+generalized weight vector vanishes if the weight of the coordinate differs from `chi` by a regular
+scalar at some `x`. -/
 theorem apply_eq_zero_of_mem_genWeightSpace {chi : L → R} {v : M} (hv : v ∈ genWeightSpace M chi)
     (x : L) (φ : M →ₗ[R] N) {c : R} (hφ : ∀ m, φ ⁅x, m⁆ = c • φ m)
     (hreg : IsSMulRegular N (c - chi x)) : φ v = 0 := by
@@ -347,9 +352,7 @@ theorem apply_eq_zero_of_mem_genWeightSpace {chi : L → R} {v : M} (hv : v ∈ 
       rw [pow_succ', mul_apply_eq_comp, LinearMap.sub_apply, map_sub, toEnd_apply_apply, hφ,
         LinearMap.smul_apply, one_apply_eq_self, map_smul, ih, pow_succ']
       module
-  refine hreg.pow k ?_
-  change (c - chi x) ^ k • φ v = (c - chi x) ^ k • (0 : N)
-  rw [← key k, hk, map_zero, smul_zero]
+  exact (hreg.pow k).right_eq_zero_of_smul (by rw [← key k, hk, map_zero])
 
 /-- **A linear map on which an element acts by a scalar reads off a generalized weight.** If
 `φ ⁅x, m⁆ = c • φ m` for every `m`, with `φ` taking values in a torsion-free module over a ring

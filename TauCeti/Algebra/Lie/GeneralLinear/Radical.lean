@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.Basic
-import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
+import TauCeti.Algebra.Lie.Matrix.Diagonal
 
 /-!
 # The radicals of `gl n K` and `sl n K`
@@ -31,8 +31,8 @@ soon as there are two indices, it is not solvable, so no solvable ideal reaches 
 
 The ideal-generation argument runs through matrix units, and only two brackets are needed.
 Bracketing against a diagonal matrix rescales a matrix unit,
-`⁅diagonal d, Eₚq c⁆ = Eₚq ((dₚ - d_q) c)` (`TauCeti.lie_single_of_isDiag`, from the diagonal Cartan
-subalgebra file), which extracts `Eₚq` from any diagonal element separating the indices `p` and `q`.
+`⁅diagonal d, Eₚq c⁆ = Eₚq ((dₚ - d_q) c)` (`TauCeti.lie_single_of_isDiag`), which extracts
+`Eₚq` from any diagonal element separating the indices `p` and `q`.
 Bracketing twice against `Eⱼᵢ` annihilates everything except one entry, `(ad Eⱼᵢ)² x = Eⱼᵢ (-2 xᵢⱼ)`
 (`Matrix.lie_single_lie_single_of_ne`), which extracts `Eⱼᵢ` from any element with a nonzero
 `(i, j)` entry (`TauCeti.single_mem_of_isUnit_apply`). A non-central matrix is either non-diagonal,

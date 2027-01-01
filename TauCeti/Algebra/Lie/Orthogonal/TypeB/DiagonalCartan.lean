@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
+public import Mathlib.Algebra.Lie.CartanSubalgebra
+public import Mathlib.LinearAlgebra.Dual.Basis
+public import TauCeti.Algebra.Lie.Matrix.Diagonal
 public import TauCeti.Algebra.Lie.Orthogonal.TypeB.Basic
+import Mathlib.Algebra.Ring.Regular
 
 /-!
 # The diagonal Cartan subalgebra of the split orthogonal Lie algebra of type B
@@ -104,8 +107,9 @@ theorem typeBDiagonalMatrix_apply (d : ι → K) (i j : Unit ⊕ ι ⊕ ι) :
   (rfl)
 
 /-- Every `diag(0, d, -d)` is a diagonal matrix. -/
-theorem isDiag_typeBDiagonalMatrix (d : ι → K) : (typeBDiagonalMatrix d).IsDiag :=
-  isDiag_diagonal _
+theorem isDiag_typeBDiagonalMatrix (d : ι → K) : (typeBDiagonalMatrix d).IsDiag := by
+  rw [typeBDiagonalMatrix]
+  exact isDiag_diagonal _
 
 end ZeroNeg
 

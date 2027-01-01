@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Sl2
 public import Mathlib.Data.Matrix.PEquiv
 public import TauCeti.Algebra.Lie.Presentation.Serre
-import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
+import TauCeti.Algebra.Lie.Matrix.Diagonal
 import TauCeti.Algebra.Lie.Sl2.WeightString
 import TauCeti.LinearAlgebra.Matrix.WeightSupport
 

@@ -113,20 +113,20 @@ private theorem exists_lieBasis_e_mem_of_cartan_mem
 private theorem exists_lieBasis_e_mem_of_root_inf_ne_bot
     (n : ℕ) (hn : 4 ≤ n)
     (I : LieIdeal K (LieAlgebra.Orthogonal.typeD (Fin n) K))
-    (chi : typeDDiagonalCartan K (Fin n) → K) (hchi : chi ≠ 0)
+    (chi : typeDDiagonalCartan K (Fin n) → K)
     (hcomp : I.restr (typeDDiagonalCartan K (Fin n)) ⊓
       LieAlgebra.rootSpace (typeDDiagonalCartan K (Fin n)) chi ≠ ⊥) :
     ∃ i, (lieBasis (K := K) n hn).e i ∈ I := by
   let H := typeDDiagonalCartan K (Fin n)
   let L := LieAlgebra.Orthogonal.typeD (Fin n) K
-  have hcomp' :
-      (I.restr H ⊓ LieAlgebra.rootSpace H chi).toSubmodule ≠ ⊥ := by
-    intro hbot
-    apply hcomp
-    exact LieSubmodule.toSubmodule_injective hbot
-  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hcomp'
+  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    ((LieSubmodule.toSubmodule_eq_bot _).not.mpr hcomp)
   have hxI : x ∈ I := hx.1
   have hxroot : x ∈ LieAlgebra.rootSpace H chi := hx.2
+  rcases eq_or_ne chi 0 with rfl | hchi
+  · let _ := (lieBasis (K := K) n hn).isCartanSubalgebra
+    rw [LieAlgebra.rootSpace_zero_eq, LieSubalgebra.mem_toLieSubmodule] at hxroot
+    exact exists_lieBasis_e_mem_of_cartan_mem n hn I hxI hxroot hx0
   obtain ⟨i, j, hij, hsub | hadd | hneg⟩ :=
     (rootSpace_typeDDiagonalCartan_ne_bot_iff (K := K) chi hchi).mp
       (fun hbot => hcomp (by simp [hbot]))
@@ -157,8 +157,7 @@ private theorem exists_lieBasis_e_mem_of_root_inf_ne_bot
   · subst chi
     -- The root-space classification is stated for the underlying submodule membership.
     change x ∈ (LieAlgebra.rootSpace H (-⇑(typeDWeightAdd i j))).toSubmodule at hxroot
-    rw [rootSpace_neg_typeDWeightAdd_eq_span
-        (IsRegular.of_ne_zero two_ne_zero) hij] at hxroot
+    rw [rootSpace_neg_typeDWeightAdd_eq_span (IsRegular.of_ne_zero two_ne_zero) hij] at hxroot
     have hgenI : negSumRootGenerator (K := K) i j ∈ I :=
       Submodule.mem_of_mem_span_singleton_of_ne_zero I.toSubmodule hxI hx0 hxroot
     let hdiag : H := typeDDiagonalEquiv (Pi.single i (-1) + Pi.single j (-1))
@@ -209,8 +208,8 @@ private theorem exists_lieBasis_e_mem_of_ne_bot
       rw [iSup_eq_bot]
       intro hα
       exact not_ne_iff.mp (hnone alpha hα)
-    obtain ⟨alpha, hα, hcomp⟩ := hex
-    exact exists_lieBasis_e_mem_of_root_inf_ne_bot n hn I alpha hα hcomp
+    obtain ⟨alpha, _, hcomp⟩ := hex
+    exact exists_lieBasis_e_mem_of_root_inf_ne_bot n hn I alpha hcomp
   · have hcart' : (I.restr H ⊓ H.toLieSubmodule).toSubmodule ≠ ⊥ :=
       fun hbot => hcart (LieSubmodule.toSubmodule_injective hbot)
     obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hcart'
