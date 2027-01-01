@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Legendre.EssentiallySmooth
-import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
 /-!
 # The entropy functions are of Legendre type
@@ -30,7 +32,8 @@ effective domains, and shows that they are of Legendre type (`TauCeti.IsLegendre
 * `TauCeti.isLegendre_exp`, `TauCeti.isLegendre_mul_log_sub_self`, `TauCeti.isLegendre_neg_log`,
   `TauCeti.isLegendre_neg_one_sub_log_neg`: the four functions are of Legendre type.
 * `TauCeti.closedProperConvex_exp`, `TauCeti.closedProperConvex_mul_log_sub_self`,
-  `TauCeti.closedProperConvex_neg_log`: these functions are closed, proper and convex.
+  `TauCeti.closedProperConvex_neg_log`, `TauCeti.closedProperConvex_neg_one_sub_log_neg`: the
+  four functions are closed, proper and convex.
 * `TauCeti.gradient_mul_log_sub_self`, `TauCeti.gradient_neg_log`: the gradients `log` and `-x⁻¹`.
 * `TauCeti.bijOn_gradient_mul_log_sub_self`, `TauCeti.bijOn_gradient_neg_log`: the gradients are
   bijections between the interiors of the effective domains.
@@ -53,7 +56,7 @@ namespace TauCeti
 
 /-- The conjugate of the exponential function is `y log y - y` on `[0, ∞)`, with value `0` at `0`,
 and `⊤` on `(-∞, 0)`. -/
-theorem fenchelConjugate_exp :
+@[simp] theorem fenchelConjugate_exp :
     fenchelConjugate (innerₗ ℝ) (fun x : ℝ ↦ (Real.exp x : EReal)) =
       fun y ↦ if y ∈ Ici (0 : ℝ) then ((y * Real.log y - y : ℝ) : EReal) else ⊤ := by
   funext y
@@ -79,8 +82,8 @@ theorem fenchelConjugate_exp :
   · rw [ite_eq_left (mem_Ici.2 hy.le)]
     refine le_antisymm (fenchelConjugate_le _ fun x ↦ ?_) ?_
     · suffices y * x - Real.exp x ≤ y * Real.log y - y by simpa using mod_cast this
-      have h := Real.add_one_le_exp (x - Real.log y)
-      rw [Real.exp_sub, Real.exp_log hy, le_div_iff₀ hy] at h
+      have h := Real.mul_log_sub_mul_log_ge (Real.exp_pos x) hy.le
+      rw [Real.log_exp] at h
       linarith
     · simpa [Real.exp_log hy] using hle (Real.log y)
 
@@ -97,6 +100,7 @@ theorem closedProperConvex_mul_log_sub_self :
   fenchelConjugate_exp ▸ closedProperConvex_exp.fenchelConjugate_innerₗ
 
 /-- The conjugate of the entropy function `x log x - x` on `[0, ∞)` is the exponential function. -/
+@[simp↓]
 theorem fenchelConjugate_mul_log_sub_self :
     fenchelConjugate (innerₗ ℝ) (fun x : ℝ ↦
         if x ∈ Ici (0 : ℝ) then ((x * Real.log x - x : ℝ) : EReal) else ⊤) =
@@ -107,7 +111,7 @@ theorem fenchelConjugate_mul_log_sub_self :
 
 /-- The exponential function is of Legendre type. -/
 theorem isLegendre_exp : IsLegendre fun x : ℝ ↦ (Real.exp x : EReal) :=
-  isLegendre_coe Real.differentiable_exp strictConvexOn_exp
+  Real.differentiable_exp.isLegendre_coe strictConvexOn_exp
 
 /-- The entropy function `x log x - x` on `[0, ∞)`, with value `⊤` on `(-∞, 0)`, is of Legendre
 type. -/
@@ -117,6 +121,7 @@ theorem isLegendre_mul_log_sub_self :
   fenchelConjugate_exp ▸ isLegendre_exp.fenchelConjugate closedProperConvex_exp
 
 /-- The gradient of the entropy function `x log x - x` at `x > 0` is `log x`. -/
+@[simp↓]
 theorem gradient_mul_log_sub_self {x : ℝ} (hx : 0 < x) :
     gradient (fun x : ℝ ↦
       (if x ∈ Ici (0 : ℝ) then ((x * Real.log x - x : ℝ) : EReal) else ⊤).toReal) x =
@@ -158,12 +163,10 @@ private theorem fenchelConjugate_sub_log_mul {a : ℝ} (ha : a ≠ 0) (b y : ℝ
     · split_ifs with hx
       · have hinner : innerₗ ℝ x y = y * x := by simp
         rw [hinner, ← EReal.coe_sub, EReal.coe_le_coe_iff]
-        have h := Real.log_le_sub_one_of_pos (mul_pos hy hx)
-        rw [Real.log_mul hy.ne' hx.ne'] at h
         have hyx : s * (a * x) = -(y * x) := by
           rw [hs]
           field_simp
-        linarith
+        linarith [Real.log_le_mul_sub_log_sub_one hx hy]
       · simp
     · -- The supremum is attained at the point `x` with `a * x = s⁻¹`.
       refine le_of_eq_of_le (congrArg _ ?_) (hle (inv_pos.2 hy))
@@ -182,6 +185,7 @@ private theorem fenchelConjugate_sub_log_mul {a : ℝ} (ha : a ≠ 0) (b y : ℝ
 
 /-- The conjugate of `-log` on `(0, ∞)`, with value `⊤` on `(-∞, 0]`, is `-1 - log (-y)` on
 `(-∞, 0)`, and `⊤` on `[0, ∞)`. -/
+@[simp↓]
 theorem fenchelConjugate_neg_log :
     fenchelConjugate (innerₗ ℝ)
         (fun x : ℝ ↦ if x ∈ Ioi (0 : ℝ) then ((-Real.log x : ℝ) : EReal) else ⊤) =
@@ -191,6 +195,7 @@ theorem fenchelConjugate_neg_log :
 
 /-- The conjugate of `-1 - log (-y)` on `(-∞, 0)`, with value `⊤` on `[0, ∞)`, is `-log` on
 `(0, ∞)`, and `⊤` on `(-∞, 0]`. -/
+@[simp↓]
 theorem fenchelConjugate_neg_one_sub_log_neg :
     fenchelConjugate (innerₗ ℝ)
         (fun y : ℝ ↦ if y ∈ Iio (0 : ℝ) then ((-1 - Real.log (-y) : ℝ) : EReal) else ⊤) =
@@ -209,10 +214,17 @@ theorem closedProperConvex_neg_log :
   · rw [congrFun fenchelConjugate_neg_one_sub_log_neg 1, ite_eq_left (mem_Ioi.2 one_pos)]
     exact EReal.coe_ne_top _
 
+/-- The conjugate of `-log`, equal to `-1 - log (-y)` on `(-∞, 0)` and `⊤` elsewhere, is closed,
+proper and convex. -/
+theorem closedProperConvex_neg_one_sub_log_neg :
+    ClosedProperConvex fun y : ℝ ↦
+      if y ∈ Iio (0 : ℝ) then ((-1 - Real.log (-y) : ℝ) : EReal) else ⊤ :=
+  fenchelConjugate_neg_log ▸ closedProperConvex_neg_log.fenchelConjugate_innerₗ
+
 /-- The function `-log` on `(0, ∞)`, with value `⊤` on `(-∞, 0]`, is of Legendre type. -/
 theorem isLegendre_neg_log :
     IsLegendre fun x : ℝ ↦ if x ∈ Ioi (0 : ℝ) then ((-Real.log x : ℝ) : EReal) else ⊤ :=
-  isLegendre_ite isOpen_Ioi nonempty_Ioi
+  isOpen_Ioi.isLegendre_ite nonempty_Ioi
     (fun _ hx ↦ (Real.differentiableAt_log (ne_of_gt hx)).neg.differentiableWithinAt)
     strictConcaveOn_log_Ioi.neg
 
@@ -223,6 +235,7 @@ theorem isLegendre_neg_one_sub_log_neg :
   fenchelConjugate_neg_log ▸ isLegendre_neg_log.fenchelConjugate closedProperConvex_neg_log
 
 /-- The gradient of `-log` at `x > 0` is `-x⁻¹`. -/
+@[simp↓]
 theorem gradient_neg_log {x : ℝ} (hx : 0 < x) :
     gradient (fun x : ℝ ↦
       (if x ∈ Ioi (0 : ℝ) then ((-Real.log x : ℝ) : EReal) else ⊤).toReal) x = -x⁻¹ := by

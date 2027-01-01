@@ -57,10 +57,9 @@ is the form of the condition used in the Gärtner–Ellis theorem of large devia
 * `TauCeti.isEssentiallySmooth_iff_tendsto_norm_gradient`: essential smoothness is steepness. One
   direction is `TauCeti.mem_interior_of_mem_subdifferential_of_tendsto_norm_gradient`, which holds
   on every complete real inner product space.
-* `TauCeti.isLegendre_ite`: a differentiable strictly convex function on a nonempty open set,
+* `IsOpen.isLegendre_ite`: a differentiable strictly convex function on a nonempty open set,
   extended by `⊤`, is of Legendre type. In particular so are differentiable strictly convex real
-  functions (`TauCeti.isLegendre_coe`) and `½ ‖·‖²` (`TauCeti.isLegendre_half_sq_norm`).
-* `TauCeti.gradient_toReal_ite`: extension by `⊤` does not change the gradient at interior points.
+  functions (`Differentiable.isLegendre_coe`) and `½ ‖·‖²` (`TauCeti.isLegendre_half_sq_norm`).
 
 ## References
 
@@ -373,18 +372,10 @@ section Ite
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {u : E → ℝ}
 
-/-- At an interior point of `Ω` the extension of `u` by `⊤` off `Ω` has the gradient of `u`. -/
-theorem gradient_toReal_ite [CompleteSpace E] {Ω : Set E} [DecidablePred (· ∈ Ω)] {x : E}
-    (hx : Ω ∈ 𝓝 x) :
-    gradient (fun y => (if y ∈ Ω then (u y : EReal) else ⊤).toReal) x = gradient u x := by
-  refine Filter.EventuallyEq.gradient_eq ?_
-  filter_upwards [hx] with y hy
-  rw [ite_eq_left hy, EReal.toReal_coe]
-
 /-- A function that is differentiable and strictly convex on a nonempty open set `Ω`, extended by
 `⊤` off `Ω`, is of Legendre type. -/
-theorem isLegendre_ite {Ω : Set E} [DecidablePred (· ∈ Ω)] (hΩ : IsOpen Ω) (hne : Ω.Nonempty)
-    (hd : DifferentiableOn ℝ u Ω) (hc : StrictConvexOn ℝ Ω u) :
+theorem _root_.IsOpen.isLegendre_ite {Ω : Set E} [DecidablePred (· ∈ Ω)] (hΩ : IsOpen Ω)
+    (hne : Ω.Nonempty) (hd : DifferentiableOn ℝ u Ω) (hc : StrictConvexOn ℝ Ω u) :
     IsLegendre fun x => if x ∈ Ω then (u x : EReal) else ⊤ := by
   have hint : interior {x | (if x ∈ Ω then (u x : EReal) else ⊤) ≠ ⊤} = Ω := by
     rw [setOf_ite_ne_top, hΩ.interior_eq]
@@ -403,15 +394,17 @@ theorem isLegendre_ite {Ω : Set E} [DecidablePred (· ∈ Ω)] (hΩ : IsOpen Ω
 
 /-- A differentiable strictly convex real function on a real inner product space is of Legendre
 type. -/
-theorem isLegendre_coe (hd : Differentiable ℝ u) (hc : StrictConvexOn ℝ univ u) :
+theorem _root_.Differentiable.isLegendre_coe (hd : Differentiable ℝ u)
+    (hc : StrictConvexOn ℝ univ u) :
     IsLegendre fun x => (u x : EReal) := by
   classical
-  simpa using isLegendre_ite isOpen_univ univ_nonempty hd.differentiableOn hc
+  simpa using isOpen_univ.isLegendre_ite univ_nonempty hd.differentiableOn hc
 
 /-- The function `½ ‖·‖²` is of Legendre type, on every real inner product space. -/
 theorem isLegendre_half_sq_norm : IsLegendre fun x : E => ((‖x‖ ^ 2 / 2 : ℝ) : EReal) := by
   have hd : Differentiable ℝ fun x : E => ‖x‖ ^ 2 := differentiable_id.norm_sq ℝ
-  refine isLegendre_coe (by simpa only [div_eq_mul_inv] using hd.mul_const (2 : ℝ)⁻¹) ?_
+  refine Differentiable.isLegendre_coe
+    (by simpa only [div_eq_mul_inv] using hd.mul_const (2 : ℝ)⁻¹) ?_
   refine StrongConvexOn.strictConvexOn (m := 1) (strongConvexOn_iff_convex.2 ?_) one_pos
   exact (convexOn_const 0 convex_univ).congr fun x _ => by ring
 
