@@ -167,16 +167,6 @@ theorem IsWeakLift.isWeakLift_iff_nonempty_equiv
   rw [← hρ, ← hτ, charpolyRev_eq_charpolyRev_iff rfl]
   exact charpoly_eq_of_isConj <| IsConj.units_val_iff.2 <| ht'.isConj ht
 
-omit [NumberField F] in
-/-- A homomorphism `r : G_F → GL_m(ℂ)` gives the matrices of the Artin representation on `ℂ ^ m`
-that it defines. -/
-private theorem val_apply_eq_toMatrix_ofFramed (r : Field.absoluteGaloisGroup F →ₜ* GL (Fin m) ℂ)
-    (σ : Field.absoluteGaloisGroup F) :
-    (r σ).val = LinearMap.toMatrix (Pi.basisFun ℂ (Fin m)) (Pi.basisFun ℂ (Fin m))
-      ((ArtinRep.ofContinuousRep (ContinuousRep.ofFramed r)).toRepresentation σ) := by
-  rw [ArtinRep.toRepresentation_ofContinuousRep, ContinuousRep.coe_toRepresentation,
-    ← ContinuousRep.coe_frame_apply, ContinuousRep.frame_pi_basisFun_ofFramed]
-
 /-- **A weak lift along `r : G_F → GL_m(ℂ)` determines `r` up to conjugation**: if `P` is a weak
 lift of `π` along `r`, then it is a weak lift of `π` along `r'` exactly if `r` and `r'` are
 conjugate. -/
@@ -184,8 +174,12 @@ theorem IsWeakLift.isWeakLift_iff_exists_conj
     (h : (ofContinuousMonoidHom n r).IsWeakLift (fun v ↦ GaloisRep.frobeniusSet {v}) π P) :
     (ofContinuousMonoidHom n r').IsWeakLift (fun v ↦ GaloisRep.frobeniusSet {v}) π P ↔
       ∃ g : GL (Fin m) ℂ, ∀ σ, r' σ = g * r σ * g⁻¹ := by
-  rw [h.isWeakLift_iff_nonempty_equiv (val_apply_eq_toMatrix_ofFramed r)
-    (val_apply_eq_toMatrix_ofFramed r'), ← ContinuousRep.nonempty_iso_ofFramed_iff]
+  have hmat (s : Field.absoluteGaloisGroup F →ₜ* GL (Fin m) ℂ) (σ) :
+      (s σ).val = LinearMap.toMatrix (Pi.basisFun ℂ (Fin m)) (Pi.basisFun ℂ (Fin m))
+        ((ArtinRep.ofContinuousRep (ContinuousRep.ofFramed s)).toRepresentation σ) := by
+    rw [ArtinRep.toRepresentation_ofContinuousRep, ContinuousRep.coe_toRepresentation,
+      ContinuousRep.toMatrix_ofFramed_apply]
+  rw [h.isWeakLift_iff_nonempty_equiv (hmat r) (hmat r'), ← ContinuousRep.nonempty_iso_ofFramed_iff]
   simp only [ArtinRep.toRepresentation_ofContinuousRep]
   exact ⟨fun ⟨e⟩ ↦ ⟨.ofEquiv e⟩, fun ⟨e⟩ ↦ ⟨e.toRepresentationEquiv⟩⟩
 
