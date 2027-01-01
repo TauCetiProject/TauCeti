@@ -237,6 +237,19 @@ theorem mem_pi_ideal {F : ∀ i, AlgFiltration (A i)} {k : ℕ} {x : ∀ i, A i}
     x ∈ (pi F).ideal k ↔ ∀ i, x i ∈ (F i).ideal k := by
   rw [pi_ideal, Ideal.mem_pi]
 
+/-- The product filtration commutes with images under products of surjective homomorphisms. -/
+theorem map_pi {B : ι → Type*} [∀ i, CommSemiring (B i)] (F : ∀ i, AlgFiltration (A i))
+    {f : ∀ i, A i →+* B i} (hf : ∀ i, Function.Surjective (f i)) :
+    (pi F).map (RingHom.pi fun i ↦ (f i).comp (Pi.evalRingHom A i)) =
+      pi fun i ↦ (F i).map (f i) := by
+  ext n y
+  have hpi : Function.Surjective (RingHom.pi fun i ↦ (f i).comp (Pi.evalRingHom A i)) :=
+    .piMap hf
+  simp only [mem_pi_ideal, map_ideal, Ideal.mem_map_iff_of_surjective _ hpi,
+    Ideal.mem_map_iff_of_surjective _ (hf _), Classical.skolem, funext_iff, RingHom.pi_apply,
+    RingHom.comp_apply, Pi.evalRingHom_apply]
+  exact exists_congr fun x ↦ forall_and.symm
+
 end Pi
 
 end AlgFiltration

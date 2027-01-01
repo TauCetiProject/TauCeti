@@ -62,8 +62,9 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
 * `TauCeti.exactSquare_of_isLocalization`: for a submonoid `M` of `R` such that `R → R₁` is an
   isomorphism modulo every `s ∈ M` and bijective on `M`-torsion, the square `R → R₁`,
   `M⁻¹R → M⁻¹R₁` is exact. `TauCeti.injective_algebraMap_prod_iff_injOn_torsion'` is the criterion
-  for exactness on the left, and `TauCeti.exists_algebraMap_add_algebraMap_eq` is a version of right
-  exactness for ideals.
+  for exactness on the left, `TauCeti.exists_algebraMap_eq_of_surjOn_torsion'` is exactness in the
+  middle, and `TauCeti.exists_algebraMap_add_algebraMap_eq` is a version of right exactness for
+  ideals.
 * `TauCeti.ExactSquare.surjective_patchingDifference`: the patching sequence of any module is
   exact on the right.
 * `TauCeti.ExactSquare.exact_patchingDiagonal_patchingDifference`: the patching sequence of any
@@ -386,16 +387,19 @@ theorem exists_algebraMap_add_algebraMap_eq (M : Submonoid R) [IsLocalization M 
   simp only [map_add, map_mul, ← IsScalarTower.algebraMap_apply] at hb hzs ⊢
   linear_combination hb - hzs
 
-/-- Middle exactness in `exactSquare_of_isLocalization`. Writing `b = x / s` with `s ∈ M`, the
-element `x` is corrected by a torsion element to become divisible by `s`, and the quotient is then
-corrected by a second torsion element. -/
-private theorem exists_algebraMap_eq_of_surjOn_torsion' (M : Submonoid R) [IsLocalization M R₂]
+/-- **Middle exactness** for the localization of `R → R₁` at a submonoid `M` of `R` (Stacks, Lemma
+15.93.6, for the powers of one element). Suppose that `R ⧸ (s) → R₁ ⧸ (s)` is injective for all
+`s ∈ M` and that every `M`-torsion element of `R₁` is the image of one of `R`. Then a pair of
+elements of `R₁` and `M⁻¹R` with the same image in `M⁻¹R₁` comes from `R`. -/
+theorem exists_algebraMap_eq_of_surjOn_torsion' (M : Submonoid R) [IsLocalization M R₂]
     [IsLocalization (Algebra.algebraMapSubmonoid R₁ M) L]
     (hi : ∀ s ∈ M, ∀ x, algebraMap R R₁ s ∣ algebraMap R R₁ x → s ∣ x)
     (ht : Set.SurjOn (algebraMap R R₁) (Submodule.torsion' R R M)
       (Submodule.torsion' R₁ R₁ (Algebra.algebraMapSubmonoid R₁ M)))
     {a : R₁} {b : R₂} (hab : algebraMap R₁ L a = algebraMap R₂ L b) :
     ∃ r : R, algebraMap R R₁ r = a ∧ algebraMap R R₂ r = b := by
+  -- We correct the numerator of `b` by a torsion element to make it divisible by the denominator,
+  -- and the quotient by a second torsion element.
   -- Write `b = x / s`; then `s a - x` is torsion in `R₁`.
   obtain ⟨⟨x, s, hs⟩, hx⟩ := IsLocalization.surj M b
   have hxL : algebraMap R₂ L b * algebraMap R L s = algebraMap R L x := by

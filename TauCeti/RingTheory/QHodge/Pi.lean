@@ -100,16 +100,6 @@ theorem map_naiveFiltration_pi (M : Submonoid (∀ i, D i)) [IsLocalization M K'
     (hπ : ∀ i, (naiveFiltration (F i) (c i)).map (π i) = F i) :
     (naiveFiltration (.pi F) c').map (RingHom.pi fun i ↦ (π i).comp (Pi.evalRingHom Q i)) =
       .pi F := by
-  ext n d
-  have hpi : Function.Surjective (RingHom.pi fun i ↦ (π i).comp (Pi.evalRingHom Q i)) :=
-    .piMap hsurj
-  rw [naiveFiltration_pi M hF hφD hc', AlgFiltration.map_ideal,
-    Ideal.mem_map_iff_of_surjective _ hpi]
-  have key (i : ι) (y : D i) : y ∈ (F i).ideal n ↔
-      ∃ x ∈ (naiveFiltration (F i) (c i)).ideal n, π i x = y := by
-    rw [← Ideal.mem_map_iff_of_surjective _ (hsurj i), ← AlgFiltration.map_ideal, hπ]
-  simp only [AlgFiltration.mem_pi_ideal, key, Classical.skolem, funext_iff,
-    RingHom.pi_apply, RingHom.comp_apply, Pi.evalRingHom_apply]
-  exact exists_congr fun x ↦ forall_and.symm
+  rw [naiveFiltration_pi M hF hφD hc', AlgFiltration.map_pi _ hsurj, funext hπ]
 
 end TauCeti.QHodge

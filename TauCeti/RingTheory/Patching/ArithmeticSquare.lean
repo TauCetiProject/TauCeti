@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Patching.ExactSquare
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Regular.NatCast
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # The arithmetic square
@@ -124,10 +125,9 @@ theorem intCast_dvd_of_primes [∀ p, IsAddTorsionFree (E p)]
     (h : ∀ (p : Nat.Primes) (x : R), ((p : ℕ) : E p) ∣ algebraMap R (E p) x → ((p : ℕ) : R) ∣ x)
     {n : ℤ} (hn : n ≠ 0) : ∀ x, (n : ∀ p, E p) ∣ algebraMap R (∀ p, E p) x → (n : R) ∣ x := by
   intro x hx
-  have h₁ := Int.cast_dvd_cast (α := ∀ p, E p) _ _ (Int.natAbs_dvd.2 (dvd_refl n))
-  have h₂ := Int.cast_dvd_cast (α := R) _ _ (Int.dvd_natAbs.2 (dvd_refl n))
-  rw [Int.cast_natCast] at h₁ h₂
-  exact h₂.trans (natCast_dvd_of_primes h (Int.natAbs_ne_zero.2 hn) x (h₁.trans hx))
+  rw [← Ideal.mem_span_singleton, Ideal.span_singleton_intCast_eq_natAbs,
+    Ideal.mem_span_singleton] at hx ⊢
+  exact natCast_dvd_of_primes h (Int.natAbs_ne_zero.2 hn) x hx
 
 section Localization
 
