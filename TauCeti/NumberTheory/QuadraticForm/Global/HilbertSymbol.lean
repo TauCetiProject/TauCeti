@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.HilbertSymbol.Basic
 public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
 import TauCeti.NumberTheory.HilbertSymbol.Henselian
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Bimultiplicativity
+import TauCeti.NumberTheory.LocalField.QuadraticForm.Norm.Conductor
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddValuation
 import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
@@ -50,6 +51,9 @@ invariant of a global form.
 * `TauCeti.hilbertSymbol_unitAtFinitePlace_mul_hilbertSymbol_eq_one_iff_isSquare`: at a finite place
   at which `2` is a unit, if `ββ'` is a local square, `β` has even valuation and `γγ'` has odd
   valuation, then `(β, γ)_v (β', γ')_v = 1` exactly when `β` is a local square.
+* `TauCeti.hilbertSymbol_unitAtFinitePlace_eq_one_of_valuation_sub_one_le`: at a finite place above
+  `2` at which `2` has even valuation, the localized symbol of two elements congruent to `1` modulo
+  `2` is `1`.
 * `TauCeti.hasFiniteMulSupport_hilbertSymbol_of_eventually_valued_eq_one`: the symbol of a family
   of elements of the completions that are almost all local units, with a localized global
   element, is `1` at all but finitely many finite places.
@@ -173,6 +177,46 @@ theorem hilbertSymbol_unitAtFinitePlace_mul_hilbertSymbol_eq_one_iff_isSquare
     ((isUnit_integer_adicCompletion_iff_valuation_eq_one (𝓞 K) v
       (by simp only [map_ofNat])).mpr h2)
     hsq hβ hγ
+
+/-- **The Hilbert symbol of elements congruent to `1` modulo `2`.** Let `v` be a finite place above
+`2` at which `2` has even valuation, such as a place above `2` in a quadratic field in which `2`
+ramifies. If `u, u' ∈ Kˣ` are congruent to `1` modulo `2` at `v`, then `(u, u')_v = 1`. This is
+`TauCeti.hilbertSymbol_eq_one_of_mem_unitFiltration` for global elements, since the images of `u`
+and `u'` lie in `U(K_v, v_{K_v}(2))`. -/
+theorem hilbertSymbol_unitAtFinitePlace_eq_one_of_valuation_sub_one_le
+    {v : HeightOneSpectrum (𝓞 K)} (hv : v.valuation K 2 < 1) (he : Even (log (v.valuation K 2)))
+    {u u' : Kˣ} (hu : v.valuation K ((u : K) - 1) ≤ v.valuation K 2)
+    (hu' : v.valuation K ((u' : K) - 1) ≤ v.valuation K 2) :
+    hilbertSymbol (v.unitAtFinitePlace u) (v.unitAtFinitePlace u') = 1 := by
+  let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+  have h2 : ((2 : ℕ) : v.adicCompletion K) ≠ 0 := by simp
+  have h20 : (2 : K) ≠ 0 := two_ne_zero
+  -- The dyadic level of `K_v` is the order `-log v(2)` of `2` at `v`.
+  have hlevel : (dyadicLevel (v.adicCompletion K) h2 : ℤ) = -log (v.valuation K 2) := by
+    have hmk : v.unitAtFinitePlace (Units.mk0 (2 : K) h20) =
+        Units.mk0 ((2 : ℕ) : v.adicCompletion K) h2 :=
+      Units.ext (by simp [unitAtFinitePlace_apply, map_ofNat])
+    have h := v.toAdd_normalizedValuation_unitAtFinitePlace (Units.mk0 (2 : K) h20)
+    rwa [hmk, toAdd_normalizedValuation_natCast, Valuation.ord_def, Units.val_mk0,
+      ← dyadicLevel_def] at h
+  have hmem {w : Kˣ} (hw : v.valuation K ((w : K) - 1) ≤ v.valuation K 2) :
+      v.unitAtFinitePlace w ∈
+        unitFiltration (v.adicCompletion K) (dyadicLevel (v.adicCompletion K) h2) := by
+    -- `v(w - 1) < 1`, so `w` is a unit at `v`.
+    have hw1 : v.valuation K w = 1 := by
+      simpa using (v.valuation K).map_one_add_of_lt (hw.trans_lt hv) (x := (w : K) - 1)
+    refine (v.mem_unitFiltration_adicCompletion_iff).2
+      ⟨(valued_unitAtFinitePlace v w).trans hw1, ?_⟩
+    calc Valued.v ((v.unitAtFinitePlace w : v.adicCompletion K) - 1)
+        = v.valuation K ((w : K) - 1) := by
+          rw [unitAtFinitePlace_apply, ← map_one (algebraMap K (v.adicCompletion K)), ← map_sub]
+          exact v.valuedAdicCompletion_eq_valuation' _
+      _ ≤ v.valuation K 2 := hw
+      _ = exp (-(dyadicLevel (v.adicCompletion K) h2 : ℤ)) := by
+          rw [hlevel, neg_neg, exp_log (by simp)]
+  refine hilbertSymbol_eq_one_of_mem_unitFiltration h2 ?_ (by omega) (hmem hu) (hmem hu')
+  rw [← Int.even_natCast, hlevel, even_neg]
+  exact he
 
 /-- **Finite support of the local symbols of almost-everywhere local units.** If `c_v ∈ K_vˣ` has
 valuation `1` at all but finitely many finite places `v`, then for `b ∈ Kˣ` the Hilbert symbol of
