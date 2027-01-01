@@ -1,0 +1,98 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Embedding
+import TauCeti.MeasureTheory.Function.Lp.Operator.Orbit
+
+/-!
+# Integrals of pullbacks of forms are bounded in Sobolev norm
+
+Let `u : W → M` be a map from a finite-dimensional space to a compact manifold and `μ` a measure on
+`W`. Suppose that the pullback along `u` of every continuous `k`-form `θ` on `M`, evaluated on fixed
+vectors `b` of `W`, is integrable. For `dim M < 2 s` this forces an estimate, by the closed graph
+theorem: `∫_W |(u^* θ)(b)| dμ ≤ C ‖θ‖_{H^s}` for a constant `C` independent of `θ`
+(`TauCeti.SquareChartPartition.exists_integral_norm_mpullback_apply_le`).
+
+The case in view is that of the parametrization of an unstable manifold of a Morse–Smale
+pseudo-gradient, along which continuous forms are integrable although the unstable manifold is not
+compact.
+
+## Main results
+
+* `TauCeti.SquareChartPartition.exists_integral_norm_mpullback_apply_le`: the estimate.
+
+## References
+
+* B. Helffer and J. Sjöstrand, *Puits multiples en mécanique semi-classique IV: étude du complexe
+  de Witten*, Comm. Partial Differential Equations **10** (1985), 245–340.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Filter MeasureTheory Module
+open scoped ContDiff Manifold Topology
+
+universe u
+
+namespace TauCeti.SquareChartPartition
+
+variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+  [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [CompactSpace M] {k : ℕ} {κ : Type*} [Fintype κ]
+  (P : SquareChartPartition κ 𝓘(ℝ, E) ((E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)
+    (fun x : M ↦ (TangentSpace 𝓘(ℝ, E) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x) →L[ℝ]
+      DensityBundle 𝓘(ℝ, E) M x))
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [MeasurableSpace W] {μ : Measure W}
+
+/-- **Integrals of pullbacks are bounded in Sobolev norm.** Let `u : W → M` be a map to a compact
+manifold and `b` vectors of `W`. If `(u^* θ)(b)` is integrable for every continuous `k`-form `θ` on
+`M` and `dim M < 2 s`, then `∫ |(u^* θ)(b)| ≤ C ‖θ‖_{H^s}` for a constant `C` and every smooth
+`k`-form `θ`. -/
+theorem exists_integral_norm_mpullback_apply_le {s : ℝ} (hs : finrank ℝ E < 2 * s) (u : W → M)
+    (b : Fin k → W)
+    (hint : ∀ θ : RoughForm 𝓘(ℝ, E) M ℝ k, IsSmoothForm 𝓘(ℝ, E) 0 θ →
+      Integrable (fun c ↦ mpullback 𝓘(ℝ, W) 𝓘(ℝ, E) u θ c b) μ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ θ : SmoothForm 𝓘(ℝ, E) M ℝ k,
+      ∫ c, ‖mpullback 𝓘(ℝ, W) 𝓘(ℝ, E) u θ.val c b‖ ∂μ ≤
+        C * ‖P.ofContMDiffSection s (SmoothBundleForm.toContMDiffSection θ)‖ := by
+  have hsmooth (w : P.sobolevSpace s) :
+      IsSmoothForm 𝓘(ℝ, E) 0 (P.continuousSection hs w : RoughForm 𝓘(ℝ, E) M ℝ k) :=
+    (isSmoothForm_def 0 _).2 (contMDiff_zero_iff.2
+      ((P.continuous_totalSpace_continuousSection hs).comp (Continuous.prodMk_right w)))
+  -- The value of the pullback of the continuous representative at `c`, on the vectors `b`.
+  -- The fibre of the bundle of forms at `u c` is by definition `E [⋀^Fin k]→L[ℝ] ℝ`, with the same
+  -- topology, since `TangentSpace 𝓘(ℝ, E) (u c)` is `E` and `Trivial M ℝ (u c)` is `ℝ`. So the
+  -- value of the section is evaluated, and shown to depend continuously on `w`, as a form on `E`.
+  let A (c : W) : P.sobolevSpace s →L[ℝ] ℝ :=
+    { toFun w := (P.continuousSection hs w (u c) : E [⋀^Fin k]→L[ℝ] ℝ)
+        fun i ↦ mfderiv 𝓘(ℝ, W) 𝓘(ℝ, E) u c (b i)
+      map_add' w w' := by rw [map_add, Pi.add_apply, add_apply]
+      map_smul' a w := by rw [map_smul, Pi.smul_apply, smul_apply, RingHom.id_apply]
+      cont := (ContinuousAlternatingMap.apply ℝ E ℝ _).continuous.comp
+        (P.continuous_continuousSection_apply hs (u c)) }
+  have hA (w : P.sobolevSpace s) (c : W) :
+      A c w = mpullback 𝓘(ℝ, W) 𝓘(ℝ, E) u (P.continuousSection hs w) c b :=
+    (mpullback_apply _ _ c b).symm
+  have hint' (w : P.sobolevSpace s) : MemLp (fun c ↦ A c w) 1 μ := by
+    simp only [memLp_one_iff_integrable, hA]
+    exact hint _ (hsmooth w)
+  refine ⟨‖orbitLpCLM A hint'‖, (orbitLpCLM A hint').opNorm_nonneg, fun θ ↦
+    le_trans (le_of_eq ?_) ((orbitLpCLM A hint').le_opNorm _)⟩
+  rw [L1.norm_eq_integral_norm]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_orbitLpCLM A hint'
+    (P.ofContMDiffSection s (SmoothBundleForm.toContMDiffSection θ))] with c hc
+  rw [hc, hA, P.continuousSection_ofContMDiffSection hs]
+  -- By definition a `RoughForm` is a section of the bundle of forms, so the function underlying the
+  -- smooth section of `θ` is used as a rough form here.
+  exact congrArg (fun B : RoughForm 𝓘(ℝ, E) M ℝ k ↦ ‖mpullback 𝓘(ℝ, W) 𝓘(ℝ, E) u B c b‖)
+    (funext fun x ↦ (SmoothBundleForm.toContMDiffSection_apply θ x).symm)
+
+end TauCeti.SquareChartPartition

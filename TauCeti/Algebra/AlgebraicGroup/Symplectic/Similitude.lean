@@ -111,6 +111,13 @@ theorem finiteTypeCoordinateHopfAlgebra_obj :
     (finiteTypeCoordinateHopfAlgebra R m).obj = coordinateHopfAlgebra R m :=
   ConstantFormSimilitude.finiteTypeCoordinateHopfAlgebra_obj R (m + m) (JFin m R)
 
+/-- The finite-type object is `coordinateHopfAlgebra R m`, bundled by
+`FiniteTypeCommHopfAlgCat.of`. -/
+theorem finiteTypeCoordinateHopfAlgebra_eq_of :
+    finiteTypeCoordinateHopfAlgebra R m =
+      FiniteTypeCommHopfAlgCat.of R (coordinateHopfAlgebra R m) :=
+  ObjectProperty.FullSubcategory.ext (finiteTypeCoordinateHopfAlgebra_obj R m)
+
 /-- **The symplectic similitude group scheme `GSp₂ₘ`** over `R`. -/
 noncomputable abbrev groupScheme := ConstantFormSimilitude.groupScheme R (m + m) (JFin m R)
 

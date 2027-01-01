@@ -10,8 +10,11 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Formation.FieldArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Reciprocity
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Restriction
 public import TauCeti.NumberTheory.ClassFieldTheory.LocalExistence.NormSubgroup
+import TauCeti.Algebra.Algebra.Units.Action
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgebraicClosure
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.ConjugateSubgroups
 import TauCeti.GroupTheory.Abelianization.Basic
+import TauCeti.GroupTheory.Transfer.Basic
 import TauCeti.RingTheory.Norm.Equiv
 
 /-!
@@ -57,6 +60,11 @@ diagram for the norm inside the formation of `K`
 (`TauCeti.ClassFieldTheory.ClassFormation.artinMap_groundNorm`). On ground levels, that norm is
 the field norm `N_{L/K}` (`TauCeti.ClassFieldTheory.groundNorm_layerRestriction_localFormationMap`).
 
+The absolute Artin map is also functorial for the inclusion `Kˣ → Lˣ`, which corresponds to the
+transfer `G_K → G_L^ab` (`transfer_eq_artinMap_unitsMap`). The proof is parallel, with the
+Artin–Tate diagram for the inclusion of levels
+(`TauCeti.ClassFieldTheory.ClassFormation.artinMap_groundInclusion`).
+
 The absolute Artin map is natural in the local field (`artinMap_congr`). A ring isomorphism
 `e : K ≃+* K'`, extended to the algebraic closures by `e'`, carries `Art_K(x)` to `Art_{K'}(e x)`.
 Conjugation by `e'` is determined only up to an inner automorphism of `G_{K'}`, which is
@@ -98,8 +106,12 @@ for instance from a completion of a number field to a concrete model such as `�
   subgroups.
 * `TauCeti.ClassFieldTheory.artinMap_norm`: the absolute local Artin map is functorial for the
   norm of a finite extension.
+* `TauCeti.ClassFieldTheory.transfer_eq_artinMap_unitsMap`: for a finite extension `L/K`, the
+  transfer `G_K → G_L^ab` corresponds to the inclusion `Kˣ → Lˣ`.
 * `TauCeti.ClassFieldTheory.artinMap_congr`: the absolute local Artin map is natural for
   isomorphisms of local fields.
+* `TauCeti.ClassFieldTheory.mk_eq_artinMap_smul`: for `L/K` normal, conjugation by `g ∈ G_K` on
+  `G_L^ab` corresponds to the action of the image of `g` in `Gal(L/K)` on `Lˣ`.
 
 ## References
 
@@ -284,7 +296,7 @@ theorem mem_normGroup_fixedField_iff (H : Subgroup Gal(M/K)) {u : Kˣ} {σ : Gal
   rw [← localArtinMap_eq_zero_iff K _ (ι.comp (IntermediateField.fixedField H).val),
     artinMap_restrict K _ _ u τ hτ, ← AlgHom.restrictNormalHom_restrictNormalHom, ← hστ,
     IntermediateField.restrictNormalHom_val, ofMul_eq_zero,
-    abelianization_of_restrictNormalHom_fixedField_eq_one_iff]
+    Subgroup.abelianization_of_restrictNormalHom_fixedField_eq_one_iff]
 
 /-- **The absolute local Artin map has dense image**: it reaches every finite quotient of
 `G_K^ab`, because every finite local Artin map is surjective. -/
@@ -373,6 +385,22 @@ theorem ker_artinMap_eq_iInf :
 
 /-! ### Norm functoriality -/
 
+variable {K} in
+/-- If `σ` represents the absolute Artin symbol of `x ∈ Kˣ` for the local class formation of `K`,
+then its class in `G_K ⧸ V` represents the Artin symbol of `x` in the layer `V ◁ G_K`. -/
+private theorem artinMap_localGroundEquiv_of_absoluteArtinMap_eq
+    (V : OpenNormalSubgroup (AbsoluteGaloisGroup K)) {x : Kˣ} (σ : (ofOpenNormal V).ground)
+    (hσ : (localClassFormation K).absoluteArtinMap
+        (unitsLevelEquiv (Algebra.ofId K (SeparableClosure K))
+          (fixedField_toSubgroup_top_eq_fieldRange K)
+          (Additive.ofMul x)) =
+      Additive.ofMul ((σ : AbsoluteGaloisGroup K) :
+        TopologicalAbelianization (AbsoluteGaloisGroup K))) :
+    (localClassFormation K).artinMap (ofOpenNormal V) (localGroundEquiv K V (Additive.ofMul x)) =
+      Additive.ofMul (Group.Abelianization.of (σ : (ofOpenNormal V).Gal)) := by
+  rw [← groundEquivOfOpenNormal_unitsLevelEquiv,
+    ← ClassFormation.abelianizationRestrict_absoluteArtinMap, hσ, abelianizationRestrict_mk]
+
 section Norm
 
 variable {K} (L : Type) [Field L] [Algebra K L] [FiniteDimensional K L]
@@ -415,13 +443,7 @@ private theorem abelianizationRestrict_absoluteArtinMap_normUnits
       (congrArg (T.groundNorm (unitsFormation K))
         (groundEquiv_localFormationLayerEquiv_localGroundEquiv K L iota V' _).symm)
   -- In the layer `V' ◁ G_L`, the finite Artin symbol of `x` is the class of `τ`.
-  have hL : (localClassFormation L).artinMap (ofOpenNormal V')
-        (localGroundEquiv L V' (Additive.ofMul x)) =
-      Additive.ofMul (Group.Abelianization.of
-        ((⟨τ, hτV'⟩ : (ofOpenNormal V').ground) : (ofOpenNormal V').Gal)) :=
-    (congrArg _ (groundEquivOfOpenNormal_unitsLevelEquiv L V' x).symm).trans
-      (((localClassFormation L).abelianizationRestrict_absoluteArtinMap V' _).symm.trans
-        ((congrArg _ hτ).trans (abelianizationRestrict_mk V' ⟨τ, hτV'⟩)))
+  have hL := artinMap_localGroundEquiv_of_absoluteArtinMap_eq V' ⟨τ, hτV'⟩ hτ
   -- Pass to the layer `V ◁ G_K`, apply the Artin-Tate norm diagram to `hNx`, and compare the two
   -- local class formations to reach `hL`.
   refine ((localClassFormation K).abelianizationRestrict_absoluteArtinMap V _).trans ?_
@@ -480,6 +502,130 @@ theorem artinMap_norm (x : Lˣ) (τ : Field.absoluteGaloisGroup L)
 
 end Norm
 
+/-! ### Functoriality for the transfer -/
+
+section Transfer
+
+variable {K} (L : Type) [Field L] [Algebra K L] [FiniteDimensional K L]
+  (iota : L →ₐ[K] SeparableClosure K) [ValuativeRel L] [TopologicalSpace L]
+  [IsNonarchimedeanLocalField L]
+
+/-- The transfer functoriality of the absolute Artin maps of the local class formations of `K` and
+`L`, read in the finite quotient of `G_L^ab` cut out by the inverse image of an open normal subgroup
+`V ≤ Gal(Kˢ/iota(L))` of `G_K`. -/
+private theorem abelianizationRestrict_absoluteArtinMap_unitsMap
+    (V : OpenNormalSubgroup (AbsoluteGaloisGroup K))
+    (hV : V ≤ (galoisSubgroup K L iota).toSubgroup) (x : Kˣ) (σ : AbsoluteGaloisGroup K)
+    (hσ : (localClassFormation K).absoluteArtinMap
+        (unitsLevelEquiv (Algebra.ofId K (SeparableClosure K))
+          (fixedField_toSubgroup_top_eq_fieldRange K)
+          (Additive.ofMul x)) =
+      Additive.ofMul (σ : TopologicalAbelianization (AbsoluteGaloisGroup K))) :
+    abelianizationRestrict (V.comap (localFormationHom K L iota)
+          (continuous_localFormationHom K L iota)) ((localClassFormation L).absoluteArtinMap
+        (unitsLevelEquiv (Algebra.ofId L (SeparableClosure L))
+          (fixedField_toSubgroup_top_eq_fieldRange L)
+          (Additive.ofMul (Units.map (algebraMap K L : K →* L) x)))) =
+      abelianizationRestrict (V.comap (localFormationHom K L iota)
+          (continuous_localFormationHom K L iota)) (Additive.ofMul (MonoidHom.transfer
+        ((QuotientGroup.mk' (commutator (AbsoluteGaloisGroup L)).topologicalClosure).comp
+          (MonoidHom.ofInjective (injective_localFormationHom K L iota)).symm.toMonoidHom) σ)) := by
+  let V' := V.comap (localFormationHom K L iota) (continuous_localFormationHom K L iota)
+  have T := layerRestriction_localFormationMap K L iota V hV
+  let e := localFormationLayerEquiv K L iota (ofOpenNormal V')
+  have hσV : σ ∈ (ofOpenNormal V).ground := by simp
+  -- In the ground level of the restricted layer, `x ∈ Kˣ` corresponds to its image in `Lˣ`.
+  have hx : e.groundEquiv
+      (localGroundEquiv L V' (Additive.ofMul (Units.map (algebraMap K L : K →* L) x))) =
+        T.groundInclusion (unitsFormation K) (localGroundEquiv K V (Additive.ofMul x)) :=
+    (groundEquiv_localFormationLayerEquiv_localGroundEquiv K L iota V' _).trans
+      (groundInclusion_layerRestriction_localFormationMap K L iota V hV _).symm
+  -- In the layer `V ◁ G_K`, the finite Artin symbol of `x` is the class of `σ`.
+  have hK := artinMap_localGroundEquiv_of_absoluteArtinMap_eq V ⟨σ, hσV⟩ hσ
+  -- Pass to the layer over `K` and apply the Artin-Tate diagram for the inclusion of levels.
+  refine ((localClassFormation L).abelianizationRestrict_absoluteArtinMap V' _).trans
+    ((congrArg ((localClassFormation L).artinMap (ofOpenNormal V'))
+      (groundEquivOfOpenNormal_unitsLevelEquiv L V' _)).trans
+        (e.galEquiv.abelianizationCongr.toAdditive.injective ?_))
+  refine (artinMap_localFormationLayerEquiv K L iota _ _).symm.trans ((congrArg _ hx).trans ?_)
+  exact ((localClassFormation K).artinMap_groundInclusion T _).trans ((congrArg _ hK).trans
+    (transferHom_layerRestriction_localFormationMap K L iota V hV ⟨σ, hσV⟩))
+
+/-- The transfer functoriality of the absolute Artin maps of the local class formations of `K` and
+`L`: the case of `transfer_eq_artinMap_unitsMap` in which `G_K` and `G_L` are the Galois groups of
+the separable closures. -/
+private theorem absoluteArtinMap_unitsMap (x : Kˣ) (σ : AbsoluteGaloisGroup K)
+    (hσ : (localClassFormation K).absoluteArtinMap
+        (unitsLevelEquiv (Algebra.ofId K (SeparableClosure K))
+          (fixedField_toSubgroup_top_eq_fieldRange K)
+          (Additive.ofMul x)) =
+      Additive.ofMul (σ : TopologicalAbelianization (AbsoluteGaloisGroup K))) :
+    (localClassFormation L).absoluteArtinMap
+        (unitsLevelEquiv (Algebra.ofId L (SeparableClosure L))
+          (fixedField_toSubgroup_top_eq_fieldRange L)
+          (Additive.ofMul (Units.map (algebraMap K L : K →* L) x))) =
+      Additive.ofMul (MonoidHom.transfer
+        ((QuotientGroup.mk' (commutator (AbsoluteGaloisGroup L)).topologicalClosure).comp
+          (MonoidHom.ofInjective (injective_localFormationHom K L iota)).symm.toMonoidHom) σ) := by
+  refine eq_of_forall_abelianizationRestrict_eq fun W ↦ ?_
+  -- As in `artinMap_norm`, instance search needs help with the zero-dimensionality of `G_K`.
+  have : T2Space (AbsoluteGaloisGroup K) := krullTopology_t2
+  have : WeaklyLocallyCompactSpace (AbsoluteGaloisGroup K) :=
+    ⟨fun _ ↦ ⟨Set.univ, isCompact_univ, Filter.univ_mem⟩⟩
+  -- The image of `W` in `G_K` is open, so it contains an open normal subgroup `V` of `G_K`.
+  obtain ⟨V, hV⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
+    (isOpenMap_localFormationHom K L iota _ W.isOpen) ⟨1, one_mem _, map_one _⟩
+  have hVW : V.comap (localFormationHom K L iota) (continuous_localFormationHom K L iota) ≤ W := by
+    intro τ hτ
+    obtain ⟨τ', hτ', h⟩ := hV hτ
+    exact injective_localFormationHom K L iota h ▸ hτ'
+  have T := LayerRefinement.ofOpenNormal hVW
+  rw [← T.quotientHom_abelianizationRestrict, ← T.quotientHom_abelianizationRestrict,
+    abelianizationRestrict_absoluteArtinMap_unitsMap L iota V (fun g hg ↦ ?_) x σ hσ]
+  obtain ⟨τ, -, rfl⟩ := hV hg
+  exact range_localFormationHom K L iota ▸ ⟨τ, rfl⟩
+
+/-- **Transfer functoriality of the absolute local Artin map.** Let `L/K` be a finite extension of
+nonarchimedean local fields, embedded in `Kˢ` by `iota`. The embedding
+`absoluteGaloisGroupExtend K L iota : G_L → G_K` has an image of finite index, so there is a
+transfer `G_K → G_L^ab`. If `σ ∈ G_K` represents the absolute Artin symbol of `x ∈ Kˣ`, then the
+transfer of `σ` is the absolute Artin symbol of `x` as an element of `Lˣ`. -/
+theorem transfer_eq_artinMap_unitsMap (x : Kˣ) (σ : Field.absoluteGaloisGroup K)
+    (hσ : (σ : Field.absoluteGaloisGroupAbelianization K) = artinMap K x) :
+    MonoidHom.transfer
+        ((QuotientGroup.mk' (commutator (Field.absoluteGaloisGroup L)).topologicalClosure).comp
+          (MonoidHom.ofInjective (injective_absoluteGaloisGroupExtend K L iota)).symm.toMonoidHom)
+        σ =
+      artinMap L (Units.map (algebraMap K L : K →* L) x) := by
+  -- On the separable closures the absolute Artin symbol of `x` is the restriction of `σ`.
+  rw [artinMap_apply, absoluteArtinMap_unitsMap L iota x _
+    ((localClassFormation K).absoluteArtinMap_eq_of_mk_eq_fieldArtinMap x σ hσ), toMul_ofMul]
+  -- Transport the transfer along the comparison of the two closures of `K`.
+  have h (τ : Field.absoluteGaloisGroup L) :
+      absoluteGaloisGroupRestrictEquiv K (absoluteGaloisGroupExtend K L iota τ) =
+        localFormationHom K L iota (absoluteGaloisGroupRestrictEquiv L τ) :=
+    (absoluteGaloisGroupRestrictEquiv_absoluteGaloisGroupExtend K L iota τ).trans
+      (localFormationHom_apply K L iota _).symm
+  refine (MonoidHom.transfer_comp_ofInjective_symm_apply
+    (injective_absoluteGaloisGroupExtend K L iota) (injective_localFormationHom K L iota)
+    (f := (absoluteGaloisGroupRestrictEquiv K).toMulEquiv.toMonoidHom)
+    (ϕ' := ((absoluteGaloisGroupRestrictEquiv L).symm.topologicalAbelianizationCongr :
+      _ →* _).comp (QuotientGroup.mk' (commutator (AbsoluteGaloisGroup L)).topologicalClosure))
+    ?_ ?_ ?_ σ).trans ?_
+  · exact QuotientGroup.mk_surjective.comp (absoluteGaloisGroupRestrictEquiv K).surjective
+  · refine fun g ↦ ⟨fun ⟨τ', hτ'⟩ ↦ ⟨(absoluteGaloisGroupRestrictEquiv L).symm τ',
+      (absoluteGaloisGroupRestrictEquiv K).injective ?_⟩, fun ⟨τ, hτ⟩ ↦ ⟨_, hτ ▸ (h τ).symm⟩⟩
+    exact ((h _).trans (congrArg _ (ContinuousMulEquiv.apply_symm_apply _ _))).trans hτ'
+  · intro τ τ' hτ
+    obtain rfl := injective_localFormationHom K L iota ((h τ).symm.trans hτ)
+    refine (ContinuousMulEquiv.topologicalAbelianizationCongr_mk _ _).trans ?_
+    rw [ContinuousMulEquiv.symm_apply_apply, QuotientGroup.mk'_apply]
+  · rw [MonoidHom.comp_assoc, MonoidHom.transfer_comp, MonoidHom.comp_apply,
+      MonoidHom.coe_ofClass]
+    simp
+
+end Transfer
+
 /-! ### Naturality in the local field -/
 
 section Congr
@@ -521,6 +667,40 @@ theorem artinMap_congr (e : K ≃+* K')
     eA.symm.normUnits_eq_map x
   rw [← hnorm, ← artinMap_norm K iota x σ hσ, hγ σ σ' hσσ', QuotientGroup.mk_mul,
     QuotientGroup.mk_mul, QuotientGroup.mk_inv, mul_inv_cancel_comm]
+
+/-- **The absolute local Artin map is equivariant.** Let `L` be a nonarchimedean local field, finite
+and normal over a field `K` and embedded in `Kˢ` by `ι`. If `τ ∈ G_L` represents the absolute Artin
+symbol of `x ∈ Lˣ`, then the conjugate of `τ` by `g ∈ G_K` represents the absolute Artin symbol of
+`h x`, for `h` the image of `g` in `Gal(L/K)`. -/
+theorem mk_eq_artinMap_smul {K L : Type} [Field K] [Field L] [ValuativeRel L] [TopologicalSpace L]
+    [IsNonarchimedeanLocalField L] [Algebra K L] [FiniteDimensional K L] [Normal K L]
+    (ι : L →ₐ[K] SeparableClosure K) (g : Field.absoluteGaloisGroup K)
+    {τ τ' : Field.absoluteGaloisGroup L} {x : Lˣ}
+    (hτ : (τ : Field.absoluteGaloisGroupAbelianization L) = artinMap L x)
+    (hτ' : absoluteGaloisGroupExtend K L ι τ' = g * absoluteGaloisGroupExtend K L ι τ * g⁻¹) :
+    (τ' : Field.absoluteGaloisGroupAbelianization L) =
+      artinMap L (ι.restrictNormalHom (absoluteGaloisGroupRestrictEquiv K g) • x) := by
+  -- `G_K` acts on the algebraic closure of `L` through its identification `ψ` with that of `K`.
+  let ψ := algebraicClosureRingEquiv K L ι
+  let a := Field.absoluteGaloisGroup.toAlgEquiv g
+  rw [← AlgEquiv.unitsMap_toRingEquiv]
+  refine artinMap_congr _ ((ψ.trans a.toRingEquiv).trans ψ.symm) (fun c ↦ ?_) x τ τ' (fun y ↦ ?_) hτ
+  · apply ψ.injective
+    simp only [RingEquiv.trans_apply, RingEquiv.apply_symm_apply, AlgEquiv.coe_toRingEquiv, ψ, a]
+    rw [algebraicClosureRingEquiv_algebraMap, algebraicClosureRingEquiv_algebraMap,
+      ι.restrictNormalHom_commutes]
+    -- `rw` does not reach this goal: `g` lies in `Field.absoluteGaloisGroup K`, which is
+    -- `Gal(AlgebraicClosure K/K)` by definition only, and `toAlgEquiv g` is `g`.
+    exact (coe_absoluteGaloisGroupRestrictEquiv_apply K _ (ι c)).symm
+  · have h (z) : Field.absoluteGaloisGroup.toAlgEquiv (absoluteGaloisGroupExtend K L ι τ') (a z) =
+        a (Field.absoluteGaloisGroup.toAlgEquiv (absoluteGaloisGroupExtend K L ι τ) z) := by
+      simpa only [map_mul, AlgEquiv.mul_apply] using DFunLike.congr_fun
+        (congrArg Field.absoluteGaloisGroup.toAlgEquiv (eq_mul_inv_iff_mul_eq.1 hτ')) z
+    apply ψ.injective
+    simp only [Field.absoluteGaloisGroup.toRingEquiv_apply, RingEquiv.trans_apply,
+      AlgEquiv.coe_toRingEquiv, RingEquiv.apply_symm_apply]
+    rw [← absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv,
+      ← absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv, RingEquiv.apply_symm_apply, h]
 
 end Congr
 

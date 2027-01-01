@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import TauCeti.InformationTheory.Hellinger.Integral
 
 /-!
@@ -34,6 +35,13 @@ the divergence behind Rényi differential privacy.
 * `toReal_renyiDiv`: for probability measures and `α ≥ 0`, the identity
   `(renyiDiv α P Q).toReal = log H / (α - 1)`, and `hellingerIntegral_eq_ofReal_exp`
   recovers the Hellinger integral from a finite divergence.
+* `ofReal_hellingerIntegral_sub_one_div_le_renyiDiv`: for `α ≤ 1` the divergence is at least
+  `(H - 1) / (α - 1)`, where `H` counts as `0` if it is infinite and the quotient as `0` if it is
+  negative.
+* `renyiDiv_eq_toENNReal_inv_mul_log`: for probability measures and `α > 0`, the divergence is
+  `(α - 1)⁻¹ * log H` with the extended logarithm, also where `H = 0` or `H = ∞`.
+* `one_sub_mul_toReal_renyiDiv`: the same identity without a quotient,
+  `(1 - α) * (renyiDiv α P Q).toReal = -log H`, valid at `α = 1` too.
 * `renyiDiv_le_iff_of_one_lt`, `renyiDiv_le_iff_of_lt_one`: for a finite bound `c`, the inequality
   `D_α(P ‖ Q) ≤ c` is equivalent to an upper bound on the Hellinger integral by `exp ((α - 1) c)`
   for `α > 1` if the integral is nonzero, and to a lower bound by it for `α < 1` if the integral is
@@ -51,6 +59,11 @@ the divergence behind Rényi differential privacy.
   exactly when `P = Q`.
 * `renyiDiv_eq_top_iff_mutuallySingular`: for `0 < α < 1` the divergence of finite measures is
   `∞` exactly when they are mutually singular.
+* `renyiDiv_eq_add_of_hellingerIntegral_eq_mul`: if the Hellinger integral of a pair of measures is
+  the product of those of two pairs of probability measures, its divergence is the sum of theirs.
+* `isProbabilityMeasure_inv_hellingerIntegral_smul_withDensity`: if the divergence of order `α ≠ 1`
+  of σ-finite measures is finite, `(H_α(P, Q))⁻¹ • Q.withDensity ((dP/dQ)^α)` is a probability
+  measure.
 
 ## References
 
@@ -164,6 +177,21 @@ theorem ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub {P Q : Measur
 
 variable {α : ℝ} {P Q : Measure X}
 
+/-- For orders `α ≤ 1` and arbitrary measures, the Rényi divergence is at least
+`(H - 1) / (α - 1)`, with `H` the Hellinger integral of order `α`, because `log x ≤ x - 1`.
+Here `ENNReal.toReal` replaces an infinite `H` by `0`, and `ENNReal.ofReal` replaces a negative
+quotient by `0`. For probability measures and `0 ≤ α < 1`, neither happens, since `H ≤ 1`, and the
+lower bound is the difference quotient at one of the Hellinger integral as a function of the order,
+since the integral of order one is then `1`. -/
+theorem ofReal_hellingerIntegral_sub_one_div_le_renyiDiv (hα : α ≤ 1) :
+    ENNReal.ofReal (((hellingerIntegral α P Q).toReal - 1) / (α - 1)) ≤ renyiDiv α P Q := by
+  by_cases h : renyiDiv α P Q = ∞
+  · exact h ▸ le_top
+  obtain ⟨h₀, htop⟩ := renyiDiv_ne_top_iff.mp h
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h₀ htop]
+  exact ENNReal.ofReal_le_ofReal (div_le_div_of_nonpos_of_le (sub_nonpos.mpr hα)
+    (Real.log_le_sub_one_of_pos (ENNReal.toReal_pos h₀ htop)))
+
 /-- For probability measures and `α ≥ 0`, the real number `log H / (α - 1)` is nonnegative, `H`
 being the Hellinger integral of order `α`: `H ≤ 1` for `α ≤ 1` and `H ≥ 1` for `α ≥ 1`. -/
 theorem log_toReal_hellingerIntegral_div_nonneg [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
@@ -188,6 +216,42 @@ theorem toReal_renyiDiv [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (hα :
   obtain ⟨h0, htop⟩ := not_or.mp h
   rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 htop,
     ENNReal.toReal_ofReal (log_toReal_hellingerIntegral_div_nonneg hα)]
+
+/-- For probability measures and an order `α > 0`, the Rényi divergence is `(α - 1)⁻¹ * log H` for
+`H` the Hellinger integral and `log` the extended logarithm, including the cases `H = 0` and
+`H = ∞`. At the order `1` both sides are the conventional value `0` of `renyiDiv`. -/
+theorem renyiDiv_eq_toENNReal_inv_mul_log [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    (hα : 0 < α) :
+    renyiDiv α P Q =
+      (((α - 1)⁻¹ : ℝ) * ENNReal.log (hellingerIntegral α P Q) : EReal).toENNReal := by
+  by_cases h0 : hellingerIntegral α P Q = 0
+  · -- The Hellinger integral of an order `α ≥ 1` does not vanish, since `P ≠ 0`.
+    have hα1 : α < 1 := by
+      by_contra! hα1
+      exact IsProbabilityMeasure.ne_zero P ((hellingerIntegral_eq_zero_iff_of_one_le hα1).1 h0)
+    rw [renyiDiv_eq_top_of_hellingerIntegral_eq_zero h0, h0, ENNReal.log_zero,
+      EReal.coe_mul_bot_of_neg (inv_lt_zero.2 (by linarith)), EReal.toENNReal_top]
+  by_cases htop : hellingerIntegral α P Q = ∞
+  · -- The Hellinger integral of an order `0 ≤ α ≤ 1` is finite.
+    have hα1 : 1 < α := by
+      by_contra! hα1
+      exact (hellingerIntegral_lt_top hα.le hα1).ne htop
+    rw [renyiDiv_eq_top_of_hellingerIntegral_eq_top htop, htop, ENNReal.log_top,
+      EReal.coe_mul_top_of_pos (inv_pos.2 (by linarith)), EReal.toENNReal_top]
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 htop, ENNReal.log_pos_real h0 htop,
+    ← EReal.coe_mul, EReal.real_coe_toENNReal, div_eq_inv_mul]
+
+/-- For probability measures and `α ≥ 0`, `(1 - α) D_α(P ‖ Q)`, with the divergence read as a real
+number, is `-log H` with `H` the Hellinger integral of order `α`. When the divergence is `∞` both
+sides are `0`. -/
+theorem one_sub_mul_toReal_renyiDiv [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    (hα : 0 ≤ α) :
+    (1 - α) * (renyiDiv α P Q).toReal = -Real.log (hellingerIntegral α P Q).toReal := by
+  rcases eq_or_ne α 1 with rfl | hα₁
+  · simp
+  rw [toReal_renyiDiv hα]
+  field_simp [sub_ne_zero.mpr hα₁]
+  ring
 
 /-- For probability measures and `α ≥ 0`, a finite Rényi divergence determines the Hellinger
 integral: `H = exp ((α - 1) D_α(P ‖ Q))`. -/
@@ -289,5 +353,79 @@ theorem renyiDiv_eq_zero_iff_hellingerIntegral_eq_one [IsProbabilityMeasure P]
 theorem renyiDiv_eq_zero_iff [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (hα0 : 0 < α)
     (hα1 : α ≠ 1) : renyiDiv α P Q = 0 ↔ P = Q := by
   rw [renyiDiv_eq_zero_iff_hellingerIntegral_eq_one hα0.le, hellingerIntegral_eq_one_iff hα0 hα1]
+
+/-- If the Rényi divergence of order `α ≠ 1` of `P` from `Q` is finite, for σ-finite measures, the
+geometric mean `Q.withDensity ((dP/dQ)^α)` has mass `H_α(P, Q)`, and dividing by it gives a
+probability measure. -/
+theorem isProbabilityMeasure_inv_hellingerIntegral_smul_withDensity [SigmaFinite P] [SigmaFinite Q]
+    (hα : α ≠ 1) (hD : renyiDiv α P Q ≠ ∞) :
+    IsProbabilityMeasure
+      ((hellingerIntegral α P Q)⁻¹ • Q.withDensity fun x ↦ P.rnDeriv Q x ^ α) := by
+  obtain ⟨h0, htop⟩ := renyiDiv_ne_top_iff.mp hD
+  constructor
+  rw [smul_apply, withDensity_apply _ .univ, Measure.restrict_univ, smul_eq_mul,
+    ← hellingerIntegral_eq_lintegral_rnDeriv_rpow
+      (lt_one_or_absolutelyContinuous_of_hellingerIntegral_ne_top hα htop),
+    ENNReal.inv_mul_cancel h0 htop]
+
+section Additivity
+
+variable {Y Z : Type*} [MeasurableSpace Y] [MeasurableSpace Z]
+
+/-- If the Hellinger integral of order `α` of a pair `P`, `Q` is the product of the Hellinger
+integrals of two pairs of probability measures, and the Rényi divergence of the first pair is
+infinite, then so is the Rényi divergence of `P` from `Q`. -/
+private lemma renyiDiv_eq_top_of_hellingerIntegral_eq_mul {P Q : Measure X} {P₁ Q₁ : Measure Y}
+    {P₂ Q₂ : Measure Z} [IsProbabilityMeasure P₁] [IsProbabilityMeasure Q₁]
+    [IsProbabilityMeasure P₂] [IsProbabilityMeasure Q₂]
+    (h : hellingerIntegral α P Q = hellingerIntegral α P₁ Q₁ * hellingerIntegral α P₂ Q₂)
+    (h₁ : renyiDiv α P₁ Q₁ = ∞) : renyiDiv α P Q = ∞ := by
+  -- The Hellinger integral of the first pair is `0`, and then so is the product, or `∞`, and then
+  -- the second factor is at least `1` and the product is `∞`.
+  rw [renyiDiv_eq_top_iff, h]
+  rcases renyiDiv_eq_top_iff.mp h₁ with ha | ha
+  · exact .inl (by rw [ha, zero_mul])
+  · -- An infinite Hellinger integral of probability measures forces `α < 0` or `α > 1`.
+    have h1 : 1 ≤ hellingerIntegral α P₂ Q₂ := by
+      rcases le_or_gt α 0 with hα | hα
+      · exact one_le_hellingerIntegral_of_nonpos hα
+      rcases le_or_gt α 1 with hα1 | hα1
+      · exact absurd ha (hellingerIntegral_lt_top hα.le hα1).ne
+      · exact one_le_hellingerIntegral hα1.le
+    exact .inr (by rw [ha, ENNReal.top_mul (zero_lt_one.trans_le h1).ne'])
+
+/-- If the Hellinger integral of order `α` of a pair `P`, `Q` is the product of the Hellinger
+integrals of two pairs of probability measures, then the Rényi divergence of `P` from `Q` is the
+sum of their Rényi divergences, for every real `α`. -/
+theorem renyiDiv_eq_add_of_hellingerIntegral_eq_mul {P Q : Measure X} {P₁ Q₁ : Measure Y}
+    {P₂ Q₂ : Measure Z} [IsProbabilityMeasure P₁] [IsProbabilityMeasure Q₁]
+    [IsProbabilityMeasure P₂] [IsProbabilityMeasure Q₂]
+    (h : hellingerIntegral α P Q = hellingerIntegral α P₁ Q₁ * hellingerIntegral α P₂ Q₂) :
+    renyiDiv α P Q = renyiDiv α P₁ Q₁ + renyiDiv α P₂ Q₂ := by
+  by_cases h₁ : renyiDiv α P₁ Q₁ = ∞
+  · rw [h₁, top_add, renyiDiv_eq_top_of_hellingerIntegral_eq_mul h h₁]
+  by_cases h₂ : renyiDiv α P₂ Q₂ = ∞
+  · rw [h₂, add_top, renyiDiv_eq_top_of_hellingerIntegral_eq_mul (h.trans (mul_comm _ _)) h₂]
+  -- Finite summands: the logarithm of the product is the sum of the logarithms.
+  obtain ⟨ha0, hatop⟩ := renyiDiv_ne_top_iff.mp h₁
+  obtain ⟨hb0, hbtop⟩ := renyiDiv_ne_top_iff.mp h₂
+  have h0 : hellingerIntegral α P Q ≠ 0 := by rw [h]; exact mul_ne_zero ha0 hb0
+  have htop : hellingerIntegral α P Q ≠ ∞ := by rw [h]; exact ENNReal.mul_ne_top hatop hbtop
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 htop,
+    renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top ha0 hatop,
+    renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top hb0 hbtop, h, ENNReal.toReal_mul,
+    Real.log_mul (ENNReal.toReal_pos ha0 hatop).ne' (ENNReal.toReal_pos hb0 hbtop).ne', add_div]
+  rcases le_or_gt 0 α with hα | hα
+  · exact ENNReal.ofReal_add (log_toReal_hellingerIntegral_div_nonneg hα)
+      (log_toReal_hellingerIntegral_div_nonneg hα)
+  -- For `α < 0` both Hellinger integrals are at least `1`, and all three terms are `0`.
+  have hle (H : ℝ≥0∞) (h1 : 1 ≤ H) (hH : H ≠ ∞) : Real.log H.toReal / (α - 1) ≤ 0 :=
+    div_nonpos_of_nonneg_of_nonpos
+      (Real.log_nonneg (by simpa using ENNReal.toReal_mono hH h1)) (by linarith)
+  have ha := hle _ (one_le_hellingerIntegral_of_nonpos (P := P₁) (Q := Q₁) hα.le) hatop
+  have hb := hle _ (one_le_hellingerIntegral_of_nonpos (P := P₂) (Q := Q₂) hα.le) hbtop
+  simp [ENNReal.ofReal_of_nonpos, ha, hb, add_nonpos ha hb]
+
+end Additivity
 
 end TauCeti

@@ -68,7 +68,8 @@ it gives `TauCeti.exists_isometryEquiv_of_forall_marked_distortion_lt`.
 ## References
 
 * T. K. Dey, Y. Wang, *Computational Topology for Data Analysis*, Cambridge University Press,
-  2022, Definition 6.3, p. 182.
+  2022, Definition 6.3, p. 182. The distortion there is half of `TauCeti.distortion`, and the
+  Gromov–Hausdorff distance is its infimum over correspondences, without a further factor `1 / 2`.
 * D. Burago, Y. Burago, S. Ivanov, *A Course in Metric Geometry*, AMS, 2001, Theorem 7.3.25.
 * J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, Section 5.
 * B. Kleiner and J. Lott, *Notes on Perelman's papers*, corrected 2013 version, Theorem 41.2,

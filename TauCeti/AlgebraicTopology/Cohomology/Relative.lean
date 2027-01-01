@@ -68,8 +68,10 @@ A map of pairs `(X, A) ⟶ (Y, B)` induces maps from the relative cochains and c
   lift to `X` of a cocycle of `b` (`TopPair.exists_cochain_of_singularCohomologyδ`).
 * `TopPair.isIso_singularCohomologyMap_map_of_isZero`: if `Hⁿ(X, A)` and `Hⁿ⁺¹(X, A)` vanish,
   restriction `Hⁿ(X) ⟶ Hⁿ(A)` is an isomorphism.
-* `TopPair.shortExact_singularCohomology_of_injective`: the long exact sequence of a pair splits
-  where relative cohomology injects into absolute cohomology.
+* `TopPair.shortExact_singularCohomology_of_injective` and
+  `TopPair.shortExact_singularCohomology_of_surjective`: the long exact sequence of a pair splits
+  where relative cohomology injects into absolute cohomology, and where restriction to the
+  subspace is surjective.
 * `TopPair.singularCohomologyπ_singularCohomologyMap_ofSubsetMap`: the map to absolute cohomology
   is natural under maps of pairs induced by continuous maps.
 * `TopPair.singularCohomologyChainCoefficientMap`: the change of chain coefficients
@@ -647,6 +649,27 @@ theorem shortExact_singularCohomology_of_injective {n : ℕ}
   exact { exact := P.singularCohomology_exact_space R k M n
           mono_f := ‹_›
           epi_g := (P.singularCohomology_exact_subspace R k M n (n + 1)).epi_f hδ }
+
+/-- **Splitting the long exact sequence of a pair by surjective restriction.** If restriction from
+the ambient space of `P = (X, A)` to the subspace is surjective on cohomology in degree `n`, and in
+degree `n - 1` when `n` is positive, then `0 → Hⁿ(X, A) → Hⁿ(X) → Hⁿ(A) → 0` is exact. -/
+theorem shortExact_singularCohomology_of_surjective {n : ℕ}
+    (h : Function.Surjective (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) P.map n))
+    (h' : ∀ m, m + 1 = n →
+      Function.Surjective (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) P.map m)) :
+    (ShortComplex.mk (P.singularCohomologyπ R k M n) (TopCat.singularCohomologyMap P.map n)
+      (P.singularCohomologyπ_comp_singularCohomologyMap R k M n)).ShortExact := by
+  have hmono : Mono (P.singularCohomologyπ R k M n) := by
+    cases n with
+    | zero => infer_instance
+    | succ m =>
+      have := (ModuleCat.epi_iff_surjective _).2 (h' m rfl)
+      -- The connecting morphism vanishes, since it is preceded by a surjective map to zero.
+      exact (P.singularCohomology_exact_relative R k M m (m + 1)).mono_g
+        (zero_of_epi_comp _ (P.singularCohomologyMap_comp_singularCohomologyδ R k M m (m + 1)))
+  exact { exact := P.singularCohomology_exact_space R k M n
+          mono_f := hmono
+          epi_g := (ModuleCat.epi_iff_surjective _).2 h }
 
 variable {P R k M}
 

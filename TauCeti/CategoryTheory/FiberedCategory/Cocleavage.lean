@@ -35,6 +35,8 @@ pseudofunctors.
   identity.
 * `CategoryTheory.Functor.Cocleavage.pushforwardComp'`: pushforward along a composite is the
   composite of the pushforwards, when `p.op` is fibred.
+* `CategoryTheory.Functor.Cocleavage.isEquivalence_pushforward`: pushforward along an isomorphism is
+  an equivalence, when `p.op` is fibred.
 * `CategoryTheory.Functor.Cocleavage.pushforwardIso`: the pushforward functors of two cocleavages
   are isomorphic, compatibly with the identity and composition isomorphisms.
 * `CategoryTheory.Functor.Cocleavage.pseudofunctor`: the covariant pseudofunctor
@@ -302,6 +304,14 @@ lemma pushforwardComp'_inv_app_fac :
   have := K.isCocartesian_hom_comp_hom f g fg h a
   rw [← Category.assoc]
   exact isoOfIsCocartesian_inv_fac fg (K.hom fg a) (K.hom f a ≫ K.hom g (K.obj f a))
+
+/-- For an opfibred functor, pushforward along an isomorphism of the base is an equivalence of
+fibres. -/
+instance isEquivalence_pushforward [IsIso f] : (K.pushforward f).IsEquivalence :=
+  (Equivalence.mk (K.pushforward f) (K.pushforward (CategoryTheory.inv f))
+    ((K.pushforwardId R).symm ≪≫ K.pushforwardComp' f (CategoryTheory.inv f) _ (IsIso.hom_inv_id f))
+    ((K.pushforwardComp' (CategoryTheory.inv f) f _ (IsIso.inv_hom_id f)).symm ≪≫
+      K.pushforwardId S)).isEquivalence_functor
 
 end pushforwardComp
 
