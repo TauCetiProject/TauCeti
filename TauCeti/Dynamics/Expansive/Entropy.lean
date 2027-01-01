@@ -13,17 +13,18 @@ import TauCeti.Dynamics.Expansive.Pressure.Basic
 /-!
 # Topological entropy of expansive maps
 
-An expansive homeomorphism `T` of a compact metric space, with expansive constant `δ`, has finite
-topological entropy, and its entropy is computed at any single scale `0 < ε ≤ δ`: it is the growth
-rate of the largest dynamical nets for the closed entourage `{p | dist p.1 p.2 ≤ ε}` (sets whose
-closed dynamical `ε`-balls are pairwise disjoint). The same holds for positively expansive
-continuous maps.
+An expansive homeomorphism `T` of a compact metric space, with expansive constant `δ > 0`, has
+topological entropy `< ⊤`. Entropy takes values in `EReal`: on a nonempty space it is then a real
+number, and on the empty space it is `⊥`. The entropy is computed at any single scale `0 < ε ≤ δ`:
+it is the growth rate of the largest dynamical nets for the closed entourage
+`{p | dist p.1 p.2 ≤ ε}` (sets whose closed dynamical `ε`-balls are pairwise disjoint). The same
+holds for positively expansive continuous maps.
 
 The entropy at a single scale is the case `φ = 0` of the pressure at a single scale
-(`TauCeti.IsExpansive.topologicalPressure_eq_netPressureEntourage`). Finiteness follows from the
-finite-window form of expansiveness (`TauCeti.IsExpansive.exists_window`): for `η > 0` there is `N`
-such that points `ε`-close at all times `|i| ≤ N` are `η`-close. Shifting a dynamical net for
-`{dist < η}` of length `n` back by `T ^ N` gives a dynamical net for `{dist ≤ ε}` of length
+(`TauCeti.IsExpansive.topologicalPressure_eq_netPressureEntourage`). The upper bound `< ⊤` follows
+from the finite-window form of expansiveness (`TauCeti.IsExpansive.exists_window`): for `η > 0`
+there is `N` such that points `ε`-close at all times `|i| ≤ N` are `η`-close. Shifting a dynamical
+net for `{dist < η}` of length `n` back by `T ^ N` gives a dynamical net for `{dist ≤ ε}` of length
 `n + 2 N` (`TauCeti.netMaxcard_le_netMaxcard_add_of_window`), and such a comparison bounds the
 entropy (`TauCeti.coverEntropy_lt_top_of_window`).
 
@@ -31,7 +32,7 @@ entropy (`TauCeti.coverEntropy_lt_top_of_window`).
 
 * `TauCeti.IsExpansive.coverEntropy_eq_netEntropyEntourage`: for an expansive homeomorphism and
   `0 < ε ≤ δ`, `coverEntropy T univ = netEntropyEntourage T univ {p | dist p.1 p.2 ≤ ε}`;
-* `TauCeti.IsExpansive.coverEntropy_lt_top`: an expansive homeomorphism has finite entropy;
+* `TauCeti.IsExpansive.coverEntropy_lt_top`: an expansive homeomorphism has entropy `< ⊤`;
 * `TauCeti.IsPositivelyExpansive.coverEntropy_eq_netEntropyEntourage`,
   `TauCeti.IsPositivelyExpansive.coverEntropy_lt_top`: the same for positively expansive maps.
 
@@ -64,8 +65,9 @@ theorem IsExpansive.coverEntropy_eq_netEntropyEntourage {T : Equiv.Perm X} {δ �
   simpa only [FunLike.coe_zero, topologicalPressure_zero, netPressureEntourage_zero] using
     h.topologicalPressure_eq_netPressureEntourage hT hT' 0 hε hεδ
 
-/-- **Expansive homeomorphisms have finite entropy.** An expansive homeomorphism of a compact
-metric space with a positive expansive constant has finite topological entropy. -/
+/-- **Expansive homeomorphisms have entropy `< ⊤`.** An expansive homeomorphism of a compact
+metric space with a positive expansive constant has topological entropy `< ⊤`. On the empty space
+the entropy is `⊥`. -/
 theorem IsExpansive.coverEntropy_lt_top {T : Equiv.Perm X} {δ : ℝ} (h : IsExpansive T δ)
     (hT : Continuous T) (hT' : Continuous T.symm) (hδ : 0 < δ) :
     coverEntropy T univ < ⊤ :=
@@ -86,8 +88,9 @@ theorem IsPositivelyExpansive.coverEntropy_eq_netEntropyEntourage {T : X → X} 
   simpa only [FunLike.coe_zero, topologicalPressure_zero, netPressureEntourage_zero] using
     h.topologicalPressure_eq_netPressureEntourage hT 0 hε hεδ
 
-/-- **Positively expansive maps have finite entropy.** A continuous positively expansive map of a
-compact metric space with a positive expansive constant has finite topological entropy. -/
+/-- **Positively expansive maps have entropy `< ⊤`.** A continuous positively expansive map of a
+compact metric space with a positive expansive constant has topological entropy `< ⊤`. On the empty
+space the entropy is `⊥`. -/
 theorem IsPositivelyExpansive.coverEntropy_lt_top {T : X → X} {δ : ℝ}
     (h : IsPositivelyExpansive T δ) (hT : Continuous T) (hδ : 0 < δ) :
     coverEntropy T univ < ⊤ :=
