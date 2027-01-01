@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Count
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Count.ChargeConjugation
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Equiv
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Equiv
 
@@ -19,11 +20,18 @@ linearizations are conjugate by isomorphisms which are complex linear for the co
 that orient the determinant lines. So the signed counts of `s` and `t` agree, for every
 perturbation: the count depends only on the smooth equivalence class of the `Spinᶜ` structure.
 
+Combined with charge conjugation, this gives the count of any `Spinᶜ` structure `t` smoothly
+equivalent to the charge conjugate of `s`:
+
+`count(t, -η) = (-1) ^ ((b₀ - b₁ + b₂⁺) / 2) · count(s, η)`.
+
 ## Main results
 
 * `TauCeti.OrthonormalFrameLift.Equiv.canonicalSign_monopoleConfigurationEquiv`: the canonical signs
   of `(A, ψ)` and `(φ_* A, Φ ψ)` agree.
 * `TauCeti.OrthonormalFrameLift.Equiv.canonicalMonopoleCount_eq`: the signed counts agree.
+* `TauCeti.OrthonormalFrameLift.Equiv.canonicalMonopoleCount_chargeConj`: the signed count of a
+  structure smoothly equivalent to the charge conjugate of `s`.
 
 ## References
 
@@ -154,5 +162,32 @@ theorem canonicalMonopoleCount_eq (η : SmoothForm I₀ X ℝ 2) :
   refine finsum_eq_of_bijective _ (φ.monopoleModuliEquiv o hQ b ρ hρ hφ hs ht
     (isMetricCompatible_leviCivitaConnection (M := X) I₀) η).bijective fun m ↦ ?_
   rw [φ.canonicalSign_monopoleModuliEquiv hφ hs ht hso hto hjo]
+
+section ChargeConj
+
+variable {W' : Type*} [NormedAddCommGroup W'] [InnerProductSpace ℂ W'] [FiniteDimensional ℂ W']
+  {ρ' : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W'}
+  {hρ' : ∀ v, LinearMap.adjoint (ρ' (ι Q v)) = -ρ' (ι Q v)}
+  (θ : W ≃ₗᵢ⋆[ℂ] W') (hθ : ∀ v w, θ (ρ (ι Q v) w) = ρ' (ι Q v) (θ w))
+  (ψ : s.chargeConj.Equiv t)
+  (hψ : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod IC) (𝓘(ℝ, CoordinateSpace n).prod IC) ∞
+    (fiberwiseMap (F := SpinC) (F' := SpinC) fun x ↦ ψ.toEquiv x))
+
+include θ hθ ψ hψ in
+/-- **The signed count of a structure equivalent to a charge conjugate.** If `ψ` is a smooth
+equivalence from the charge conjugate of `s` to `t`, then for every perturbation `η` the signed
+count of `t` with perturbation `-η` is `(-1) ^ ((b₀ - b₁ + b₂⁺) / 2)` times that of `s` with
+perturbation `η`. It combines `TauCeti.SpinCStructure.canonicalMonopoleCount_chargeConj` with
+`TauCeti.OrthonormalFrameLift.Equiv.canonicalMonopoleCount_eq`. -/
+theorem canonicalMonopoleCount_chargeConj (η : SmoothForm I₀ X ℝ 2) :
+    SpinCStructure.canonicalMonopoleCount o hQ b ρ' hρ' ht hto hjo (-η) =
+      ((finrank ℝ (deRhamCohomology I₀ X 0) - finrank ℝ (deRhamCohomology I₀ X 1) +
+          finrank ℝ ((harmonicForms oX (show 2 + 2 = 2 + 2 from rfl)).comap
+            (SmoothForm.selfDualForms oX).subtype) : ℤ) / 2).negOnePow *
+        SpinCStructure.canonicalMonopoleCount o hQ b ρ hρ hs hso hjo η := by
+  rw [← SpinCStructure.canonicalMonopoleCount_chargeConj hρ hρ' θ hθ hs hso hjo η]
+  exact (ψ.canonicalMonopoleCount_eq o hQ b ρ' hρ' hψ _ ht _ hto hjo (-η)).symm
+
+end ChargeConj
 
 end TauCeti.OrthonormalFrameLift.Equiv
