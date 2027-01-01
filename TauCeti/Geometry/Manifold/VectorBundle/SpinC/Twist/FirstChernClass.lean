@@ -33,10 +33,10 @@ For trivial `L` it is followed by the smooth equivalence `s ⊗ (X × U(1)) ≃ 
   and `s ⊗ L'` are smoothly equivalent exactly when `L` and `L'` have the same transition class.
 * `SpinCStructure.exists_contMDiff_twist_equiv_self_iff_circleBundleTransitionClass_eq_zero`:
   `s ⊗ L` and `s` are smoothly equivalent exactly when the transition class of `L` vanishes.
-* `TauCeti.SpinCStructure.exists_contMDiff_twist_equiv_twist_iff`: over a compact manifold, `s ⊗ L`
-  and `s ⊗ L'` are smoothly equivalent exactly when `c₁(L) = c₁(L')`.
-* `TauCeti.SpinCStructure.exists_contMDiff_twist_equiv_self_iff`: over a compact manifold, `s ⊗ L`
-  and `s` are smoothly equivalent exactly when `c₁(L) = 0`.
+* `TauCeti.SpinCStructure.exists_contMDiff_twist_equiv_twist_iff_lineFirstChernClass_eq`: over a
+  compact manifold, `s ⊗ L` and `s ⊗ L'` are smoothly equivalent exactly when `c₁(L) = c₁(L')`.
+* `TauCeti.SpinCStructure.exists_contMDiff_twist_equiv_self_iff_lineFirstChernClass_eq_zero`: over a
+  compact manifold, `s ⊗ L` and `s` are smoothly equivalent exactly when `c₁(L) = 0`.
 
 ## References
 
@@ -133,7 +133,7 @@ local notation "c₁[" L "]" =>
 class.** Over a compact manifold without boundary, the twists of `s` by smooth principal
 `U(1)`-bundles `L` and `L'` are smoothly equivalent exactly when `c₁(L) = c₁(L')` in `H²(M; ℤ)`.
 Torsion classes are included. -/
-theorem exists_contMDiff_twist_equiv_twist_iff :
+theorem exists_contMDiff_twist_equiv_twist_iff_lineFirstChernClass_eq :
     (∃ φ : (s.twist L).Equiv (s.twist L'), ContMDiff (IM.prod IC(n)) (IM.prod IC(n)) ∞
       (fiberwiseMap (F := SpinC(n)) (F' := SpinC(n)) fun x ↦ φ.toEquiv x)) ↔
       c₁[L] = c₁[L'] := by
@@ -144,7 +144,7 @@ theorem exists_contMDiff_twist_equiv_twist_iff :
 
 /-- **A twist of a `Spinᶜ` structure `s` is smoothly equivalent to `s` exactly when the first Chern
 class of the twisting line vanishes**, over a compact manifold without boundary. -/
-theorem exists_contMDiff_twist_equiv_self_iff :
+theorem exists_contMDiff_twist_equiv_self_iff_lineFirstChernClass_eq_zero :
     (∃ φ : (s.twist L).Equiv s, ContMDiff (IM.prod IC(n)) (IM.prod IC(n)) ∞
       (fiberwiseMap (F := SpinC(n)) (F' := SpinC(n)) fun x ↦ φ.toEquiv x)) ↔
       c₁[L] = 0 := by

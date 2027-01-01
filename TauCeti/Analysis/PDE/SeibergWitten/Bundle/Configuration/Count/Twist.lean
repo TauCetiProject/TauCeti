@@ -15,8 +15,8 @@ import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Count.Equiv
 Let `s` be a smooth `Spinᶜ` structure on a closed Riemannian four-manifold with a compatible almost
 complex structure, and let `L` be a smooth principal `U(1)`-bundle. Twists of `s` by circle bundles
 with the same first Chern class are smoothly equivalent
-(`TauCeti.SpinCStructure.exists_contMDiff_twist_equiv_twist_iff`), and smoothly equivalent `Spinᶜ`
-structures have the same signed count
+(`TauCeti.SpinCStructure.exists_contMDiff_twist_equiv_twist_iff_lineFirstChernClass_eq`), and
+smoothly equivalent `Spinᶜ` structures have the same signed count
 (`TauCeti.OrthonormalFrameLift.Equiv.canonicalMonopoleCount_eq`). So for every perturbation the
 signed count of `s ⊗ L` is a function of `c₁(L) ∈ H²(X; ℤ)`, the torsion part included. At
 `c₁(L) = 0` its value is the count of `s`.
@@ -128,7 +128,7 @@ theorem canonicalMonopoleCount_twist_eq_of_lineFirstChernClass_eq
         (fun x ↦ (s.fiberOrientation_twist _ x).trans (hso x)) hjo η =
       canonicalMonopoleCount o hQ b ρ hρ (contMDiff_fiberwiseMap_frameFiber_twist L' hs)
         (fun x ↦ (s.fiberOrientation_twist _ x).trans (hso x)) hjo η := by
-  obtain ⟨φ, hφ⟩ := (s.exists_contMDiff_twist_equiv_twist_iff I₀ L L').2 h
+  obtain ⟨φ, hφ⟩ := (s.exists_contMDiff_twist_equiv_twist_iff_lineFirstChernClass_eq I₀ L L').2 h
   exact φ.canonicalMonopoleCount_eq o hQ b ρ hρ hφ _ _ _ _ hjo η
 
 /-- **Twisting by a line with vanishing first Chern class does not change the signed count.** If
@@ -138,7 +138,7 @@ theorem canonicalMonopoleCount_twist_eq_of_lineFirstChernClass_eq_zero (h : c₁
     canonicalMonopoleCount o hQ b ρ hρ (contMDiff_fiberwiseMap_frameFiber_twist L hs)
         (fun x ↦ (s.fiberOrientation_twist _ x).trans (hso x)) hjo η =
       canonicalMonopoleCount o hQ b ρ hρ hs hso hjo η := by
-  obtain ⟨φ, hφ⟩ := (s.exists_contMDiff_twist_equiv_self_iff I₀ L).2 h
+  obtain ⟨φ, hφ⟩ := (s.exists_contMDiff_twist_equiv_self_iff_lineFirstChernClass_eq_zero I₀ L).2 h
   exact φ.canonicalMonopoleCount_eq o hQ b ρ hρ hφ _ hs _ hso hjo η
 
 end TauCeti.SpinCStructure
