@@ -9,12 +9,14 @@ public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.CentralTwist
+public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.GroupTheory.CrossedCocycle.Twist
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Separation
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
@@ -27,7 +29,9 @@ Restriction along a continuous homomorphism, continuous equivariant change of co
 twists by continuous crossed cocycles, central or not, preserve this subtype. When every action
 orbit map on the coefficient group is continuous, the subtype is stable under gauge and inherits the
 gauge action. If the action factors through a discrete group, gauge also preserves the crossed
-cocycles that are trivial on an open subgroup.
+cocycles that are trivial on an open subgroup. If the action factors through a homomorphism with
+open kernel, a crossed cocycle is continuous exactly when its restriction to this kernel is
+(`TauCeti.CrossedCocycle.continuous_kerHom_iff`).
 
 Without a topology on the coefficient group, a crossed cocycle on a topological group is locally
 constant if and only if its kernel is open
@@ -155,6 +159,24 @@ theorem exists_openSubgroup_smul {η : W →ₜ* Q} (h : K) {c : CrossedCocycle 
   simp [hU w hw.1, hV w hw.2]
 
 end OpenSubgroup
+
+section KerHom
+
+variable {Γ Q H : Type*} [Group Γ] [MulOneClass Q] [Group H] {β : Q →* MulAut H} {η : Γ →* Q}
+
+/-- If the kernel of `η` is open, a crossed cocycle is continuous exactly when its restriction to
+the kernel is continuous. -/
+theorem continuous_kerHom_iff [TopologicalSpace Γ] [SeparatelyContinuousMul Γ] [TopologicalSpace H]
+    [SeparatelyContinuousMul H] (hη : IsOpen (η.ker : Set Γ))
+    {c : CrossedCocycle (β.comp η)} : Continuous c.kerHom ↔ Continuous c := by
+  refine ⟨fun hc ↦ ?_, fun hc ↦
+    (hc.comp continuous_subtypeVal).congr fun n ↦ (c.kerHom_apply n).symm⟩
+  rw [η.ker.continuous_iff_forall_continuous_mul_of_isOpen hη]
+  intro x
+  refine (hc.mul_const (c x)).congr fun n ↦ ?_
+  simp [c.apply_mul, MonoidHom.mem_ker.mp n.property]
+
+end KerHom
 
 section LocallyConstant
 
