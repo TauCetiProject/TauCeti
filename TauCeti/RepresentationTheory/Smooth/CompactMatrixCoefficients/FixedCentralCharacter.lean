@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Semisimple
-import TauCeti.RepresentationTheory.Intertwining.Subgroup
 import TauCeti.RepresentationTheory.Subrepresentation.RelativeMaschke
 
 /-!
@@ -17,12 +16,12 @@ topological group `G` such that `H ⊔ Z(G)` has finite index in `G`. Assume tha
 subgroups of `H` form a neighbourhood basis of `1`. Let `σ` be a smooth representation of `G` whose
 restriction to `H` is compact, for instance a representation that is compact modulo the centre, if
 `H ∩ Z(G)` is compact
-(`Representation.HasCompactMatrixCoefficientsModCenter.comp_subtype`). If the centre of `G` is not
-compact, such a `σ` is usually not projective among the smooth representations of `G`. But it is
-projective among those on which the centre acts by a given character. This file proves that if the
-centre acts on `σ` and on a smooth representation `τ` through the same scalars, then maps from `σ`
-to a quotient of `τ` lift to `τ`. If the restriction of `σ` to `H` is admissible, then maps from a
-subrepresentation of `τ` to `σ` extend to `τ`.
+(`Representation.HasCompactMatrixCoefficientsModCenter.hasCompactMatrixCoefficients_comp_subtype`).
+If the centre of `G` is not compact, such a `σ` is usually not projective among the smooth
+representations of `G`. But it is projective among those on which the centre acts by a given
+character. This file proves that if the centre acts on `σ` and on a smooth representation `τ`
+through the same scalars, then maps from `σ` to a quotient of `τ` lift to `τ`. If the restriction of
+`σ` to `H` is admissible, then maps from a subrepresentation of `τ` to `σ` extend to `τ`.
 
 As a representation of `H`, `σ` has both properties. A lift or an extension which is equivariant
 under `H` is equivariant under `H ⊔ Z(G)`, since the centre acts by the same scalars on both sides.
@@ -71,12 +70,9 @@ theorem HasCompactMatrixCoefficients.exists_comp_eq_of_surjective_of_apply_eq_sm
   have : CharZero 𝕜 := AddMonoidWithOne.toCharZero
   obtain ⟨g, hg⟩ := HasCompactMatrixCoefficients.exists_comp_eq_of_surjective hH
     (p.res H.subtype) (by simpa using hp) (f.res H.subtype)
-  obtain ⟨g₁, hg₁⟩ := g.exists_forall_apply_eq_of_apply_eq_smul hσ hτ
-  obtain ⟨g', hg'⟩ := IntertwiningMap.exists_comp_comp_eq_of_isUnit_index
-    (H := H ⊔ Z) (Nat.cast_ne_zero.2 Subgroup.FiniteIndex.index_ne_zero).isUnit
-    (IntertwiningMap.id σ) p f g₁ fun w ↦ by
-      rw [IntertwiningMap.id_apply, hg₁]
-      simpa using congr($hg w)
+  obtain ⟨g', hg'⟩ := IntertwiningMap.exists_comp_comp_eq_of_apply_eq_smul
+    (Nat.cast_ne_zero.2 Subgroup.FiniteIndex.index_ne_zero).isUnit hσ hτ
+    (.id σ) p f g fun w ↦ by simpa using congr($hg w)
   exact ⟨g', IntertwiningMap.ext <| by
     simpa only [IntertwiningMap.comp_toLinearMap, IntertwiningMap.toLinearMap_id, LinearMap.comp_id]
       using congrArg IntertwiningMap.toLinearMap hg'⟩
@@ -96,12 +92,9 @@ theorem HasCompactMatrixCoefficients.exists_comp_eq_of_injective_of_apply_eq_smu
   have : CharZero 𝕜 := AddMonoidWithOne.toCharZero
   obtain ⟨g, hg⟩ := HasCompactMatrixCoefficients.exists_comp_eq_of_injective hH
     (i.res H.subtype) (by simpa using hi) (f.res H.subtype)
-  obtain ⟨g₁, hg₁⟩ := g.exists_forall_apply_eq_of_apply_eq_smul hτ hσ
-  obtain ⟨g', hg'⟩ := IntertwiningMap.exists_comp_comp_eq_of_isUnit_index
-    (H := H ⊔ Z) (Nat.cast_ne_zero.2 Subgroup.FiniteIndex.index_ne_zero).isUnit
-    i (IntertwiningMap.id σ) f g₁ fun w ↦ by
-      rw [IntertwiningMap.id_apply, hg₁]
-      simpa using congr($hg w)
+  obtain ⟨g', hg'⟩ := IntertwiningMap.exists_comp_comp_eq_of_apply_eq_smul
+    (Nat.cast_ne_zero.2 Subgroup.FiniteIndex.index_ne_zero).isUnit hτ hσ
+    i (.id σ) f g fun w ↦ by simpa using congr($hg w)
   exact ⟨g', IntertwiningMap.ext <| by
     simpa only [IntertwiningMap.comp_toLinearMap, IntertwiningMap.toLinearMap_id, LinearMap.id_comp]
       using congrArg IntertwiningMap.toLinearMap hg'⟩

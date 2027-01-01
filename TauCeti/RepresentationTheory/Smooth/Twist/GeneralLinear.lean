@@ -25,8 +25,9 @@ restriction of the other to `GL_n(F)°`.
 
 ## Main results
 
-* `Representation.isotypicComponentSubrepOfNormal_unitDetSubgroup_eq_top_iff`: the characterization
-  of the unramified twists of an irreducible smooth representation.
+* `isotypicComponentSubrepOfNormal_unitDetSubgroup_eq_top_iff_exists_equiv_charTwist`, in the
+  namespace `Representation`: the characterization of the unramified twists of an irreducible smooth
+  representation.
 
 ## References
 
@@ -58,8 +59,9 @@ and `σ` be irreducible representations of `GL_n(F)` over an uncountable algebra
 and let `σ` be smooth. Then `ρ` is its own isotypic component for the restriction of `σ` to
 `GL_n(F)°` exactly when it is equivalent to the twist of `σ` by a character that is trivial on
 `GL_n(F)°`. In both cases `ρ` is smooth. -/
-theorem isotypicComponentSubrepOfNormal_unitDetSubgroup_eq_top_iff {k V W : Type*} [Field k]
-    [IsAlgClosed k] [Uncountable k] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+theorem isotypicComponentSubrepOfNormal_unitDetSubgroup_eq_top_iff_exists_equiv_charTwist
+    {k V W : Type*} [Field k] [IsAlgClosed k] [Uncountable k] [AddCommGroup V] [Module k V]
+    [AddCommGroup W] [Module k W]
     {ρ : Representation k (GL ι F) V} [ρ.IsIrreducible]
     {σ : Representation k (GL ι F) W} [σ.IsIrreducible] [IsSmooth σ] :
     ρ.isotypicComponentSubrepOfNormal σ (unitDetSubgroup F ι) = ⊤ ↔

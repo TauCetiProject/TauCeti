@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.RelativeNorm
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RepresentationTheory.Intertwining.Subgroup
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
@@ -38,6 +39,8 @@ case of an extension of the identity of `W`.
   to a subgroup of finite index invertible in `k` is semisimple is itself semisimple.
 * `Representation.IntertwiningMap.exists_comp_comp_eq_of_isUnit_index`: an `H`-equivariant lift or
   extension of a `G`-equivariant map can be averaged to a `G`-equivariant one.
+* `Representation.IntertwiningMap.exists_comp_comp_eq_of_apply_eq_smul`: the same if only `H ⊔ Z`
+  has invertible index, for a subgroup `Z` that acts on both sides by the same scalars.
 
 ## References
 
@@ -83,6 +86,24 @@ theorem IntertwiningMap.exists_comp_comp_eq_of_isUnit_index {U V' U' : Type*}
           simp [p.isIntertwining, ← i.isIntertwining, hg, f.isIntertwining]
       simpa [hg] using h
     simp [hsum, ← Nat.cast_smul_eq_nsmul k, smul_smul, hc]
+
+/-- **Averaging an intertwining map modulo scalars.** Let `H` and `Z` be subgroups of `G` such that
+the index of `H ⊔ Z` is invertible in `k`, and let `Z`, for instance the centre, act on `ρ` and `ρ'`
+by the same scalars. If `g` is an `H`-equivariant map from `ρ` to `ρ'` such that `p ∘ g ∘ i` is a
+`G`-equivariant map `f`, for `G`-equivariant maps `i` to `ρ` and `p` from `ρ'`, then some
+`G`-equivariant map from `ρ` to `ρ'` has the same property. -/
+theorem IntertwiningMap.exists_comp_comp_eq_of_apply_eq_smul {U V' U' : Type*}
+    [CommSemiring k] [AddCommMonoid U] [Module k U] [AddCommMonoid V] [Module k V]
+    [AddCommMonoid V'] [Module k V'] [AddCommMonoid U'] [Module k U']
+    {α : Representation k G U} {ρ : Representation k G V} {ρ' : Representation k G V'}
+    {β : Representation k G U'} {H Z : Subgroup G} {ω : Z → k}
+    (hindex : IsUnit ((H ⊔ Z).index : k)) (hρ : ∀ (z : Z) v, ρ z v = ω z • v)
+    (hρ' : ∀ (z : Z) v, ρ' z v = ω z • v)
+    (i : IntertwiningMap α ρ) (p : IntertwiningMap ρ' β) (f : IntertwiningMap α β)
+    (g : IntertwiningMap (ρ.comp H.subtype) (ρ'.comp H.subtype)) (hg : ∀ u, p (g (i u)) = f u) :
+    ∃ g' : IntertwiningMap ρ ρ', p.comp (g'.comp i) = f := by
+  obtain ⟨g₁, hg₁⟩ := g.exists_forall_apply_eq_of_apply_eq_smul hρ hρ'
+  exact exists_comp_comp_eq_of_isUnit_index hindex i p f g₁ fun u ↦ by rw [hg₁, hg]
 
 /-- **Averaging a projection.** Let `W` be a subrepresentation of a representation of `G`, and `H` a
 subgroup of finite index invertible in `k`. If there is an `H`-equivariant linear projection onto

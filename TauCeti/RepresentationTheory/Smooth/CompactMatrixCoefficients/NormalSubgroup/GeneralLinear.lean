@@ -26,18 +26,18 @@ The restriction of `σ` to `GL_n(F)°` is compact and admissible. So every smoot
 `GL_n(F)` is the direct sum of its isotypic component for this restriction and a complement. If `𝕜`
 is algebraically closed and uncountable, such as `ℂ`, then the irreducible representations in the
 component are the twists of `σ` by unramified characters
-(`Representation.isotypicComponentSubrepOfNormal_unitDetSubgroup_eq_top_iff`). Moreover `σ` is
-projective and injective among the smooth representations with the same central character, if the
-centre acts on `σ` by scalars.
+(`isotypicComponentSubrepOfNormal_unitDetSubgroup_eq_top_iff_exists_equiv_charTwist`, in the
+namespace `Representation`). Moreover `σ` is projective and injective among the smooth
+representations with the same central character, if the centre acts on `σ` by scalars.
 
 The admissibility of the restriction holds over every field in which the cardinality of the residue
 field of `F` is not zero.
 
 ## Main results
 
-* `Representation.HasCompactMatrixCoefficientsModCenter.comp_unitDetSubgroup`,
-  `Representation.HasCompactMatrixCoefficientsModCenter.isAdmissible_comp_unitDetSubgroup`: the
-  restriction to `GL_n(F)°` is compact and admissible.
+* `hasCompactMatrixCoefficients_comp_unitDetSubgroup` and `isAdmissible_comp_unitDetSubgroup`, in
+  the namespace `Representation.HasCompactMatrixCoefficientsModCenter`: the restriction to
+  `GL_n(F)°` is compact and admissible.
 * `Representation.isCompl_isotypicComponentSubrepOfNormal_rejectOfNormal_generalLinear`: the
   splitting of the smooth representations of `GL_n(F)`.
 * `Representation.HasCompactMatrixCoefficientsModCenter.exists_comp_eq_of_surjective_generalLinear`,
@@ -64,11 +64,12 @@ namespace Representation
 
 /-- The restriction to `GL_n(F)°` of a representation of `GL_n(F)` that is compact modulo the centre
 is compact. -/
-instance HasCompactMatrixCoefficientsModCenter.comp_unitDetSubgroup {A V : Type*} [CommSemiring A]
-    [AddCommMonoid V] [Module A V] (ρ : Representation A (GL ι F) V)
+instance HasCompactMatrixCoefficientsModCenter.hasCompactMatrixCoefficients_comp_unitDetSubgroup
+    {A V : Type*} [CommSemiring A] [AddCommMonoid V] [Module A V] (ρ : Representation A (GL ι F) V)
     [HasCompactMatrixCoefficientsModCenter ρ] :
     HasCompactMatrixCoefficients (ρ.comp (unitDetSubgroup F ι).subtype) :=
-  comp_subtype (isOpen_unitDetSubgroup F ι) (isCompact_unitDetSubgroup_inf_center F ι)
+  hasCompactMatrixCoefficients_comp_subtype (isOpen_unitDetSubgroup F ι)
+    (isCompact_unitDetSubgroup_inf_center F ι)
 
 /-- The restriction to `GL_n(F)°` of an irreducible representation of `GL_n(F)` that is compact
 modulo the centre is admissible, over every field in which the cardinality of the residue field of

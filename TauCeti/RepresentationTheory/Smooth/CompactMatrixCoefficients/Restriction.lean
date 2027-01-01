@@ -22,10 +22,10 @@ modulo the centre is compact, because the map from `H` to the quotient of `G` by
 proper (`QuotientGroup.isProperMap_mk_comp_subtypeVal`).
 
 Suppose moreover that the compact open subgroups of `G` whose pro-order is invertible in the field
-of coefficients form a neighbourhood basis of `1`. If `H` has finite index modulo the centre and the
-centre acts by scalars, then the restriction of a finitely generated representation is finitely
-generated, so the restriction is admissible. It is reducible in general, also for an irreducible
-representation of `G`.
+of coefficients form a neighbourhood basis of `1`. If `H` has finite index modulo a subgroup that
+acts by scalars, for instance the centre, then the restriction of a finitely generated
+representation is finitely generated, so the restriction is admissible. It is reducible in general,
+also for an irreducible representation of `G`.
 
 For an irreducible representation `V` it is not necessary that the centre acts by scalars, if `H`
 has finite index modulo a finitely generated central subgroup `Z`, such as the powers of a scalar
@@ -35,10 +35,11 @@ many vectors then span a space containing `V^K`. So `V^K` is finite-dimensional,
 
 ## Main results
 
-* `Representation.HasCompactMatrixCoefficientsModCenter.comp_subtype`: the restriction to `H` of a
-  representation that is compact modulo the centre is compact.
+* `Representation.HasCompactMatrixCoefficientsModCenter.hasCompactMatrixCoefficients_comp_subtype`:
+  the restriction to `H` of a representation that is compact modulo the centre is compact.
 * `Representation.HasCompactMatrixCoefficientsModCenter.isAdmissible_comp_subtype`: this restriction
-  is admissible, if the representation is finitely generated and the centre acts by scalars.
+  is admissible, if the representation is finitely generated and `H` has finite index modulo a
+  subgroup that acts by scalars.
 * `Representation.HasCompactMatrixCoefficientsModCenter.isAdmissible_comp_subtype_of_isIrreducible`:
   it is admissible for an irreducible representation, if `H` has finite index modulo a finitely
   generated central subgroup.
@@ -58,8 +59,8 @@ namespace Representation
 
 /-- **The restriction of a representation that is compact modulo the centre is compact** on every
 open subgroup `H` that meets the centre in a compact subgroup. -/
-theorem HasCompactMatrixCoefficientsModCenter.comp_subtype {A G V : Type*} [CommSemiring A]
-    [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+theorem HasCompactMatrixCoefficientsModCenter.hasCompactMatrixCoefficients_comp_subtype
+    {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
     [AddCommMonoid V] [Module A V] {ρ : Representation A G V}
     [HasCompactMatrixCoefficientsModCenter ρ] {H : Subgroup G} (hH : IsOpen (H : Set G))
     (hHZ : IsCompact ((H ⊓ Subgroup.center G : Subgroup G) : Set G)) :
@@ -74,21 +75,21 @@ theorem HasCompactMatrixCoefficientsModCenter.comp_subtype {A G V : Type*} [Comm
     exact subset_closure ⟨h, by simpa [matrixCoefficient_apply] using hh, rfl⟩
 
 /-- **The restriction of a representation that is compact modulo the centre is admissible.** Let `H`
-be an open subgroup that meets the centre in a compact subgroup and has finite index modulo the
-centre. Suppose that the compact open subgroups of `G` whose pro-order is invertible in the field
-`k` form a neighbourhood basis of `1`. If a finitely generated representation over `k`, for instance
-an irreducible one, is compact modulo the centre and the centre acts by scalars, then its
-restriction to `H` is admissible. -/
+be an open subgroup that meets the centre in a compact subgroup and has finite index modulo a
+subgroup `Z`, for instance the centre. Suppose that the compact open subgroups of `G` whose
+pro-order is invertible in the field `k` form a neighbourhood basis of `1`. If a finitely generated
+representation over `k`, for instance an irreducible one, is compact modulo the centre and `Z` acts
+by scalars, then its restriction to `H` is admissible. -/
 theorem HasCompactMatrixCoefficientsModCenter.isAdmissible_comp_subtype {k G V : Type*} [Field k]
     [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [AddCommGroup V]
     [Module k V] {ρ : Representation k G V}
     [HasCompactMatrixCoefficientsModCenter ρ] [Module.Finite k[G] ρ.asModule]
     (hG : TauCeti.HasCofinalUnitProOrder k G) {H : Subgroup G} (hH : IsOpen (H : Set G))
     (hHZ : IsCompact ((H ⊓ Subgroup.center G : Subgroup G) : Set G))
-    [(H ⊔ Subgroup.center G).FiniteIndex]
-    (hρ : ∀ z ∈ Subgroup.center G, ∃ c : k, ∀ v, ρ z v = c • v) :
+    {Z : Subgroup G} [(H ⊔ Z).FiniteIndex] (hρ : ∀ z ∈ Z, ∃ c : k, ∀ v, ρ z v = c • v) :
     IsAdmissible (ρ.comp H.subtype) := by
-  have : HasCompactMatrixCoefficients (ρ.comp H.subtype) := comp_subtype hH hHZ
+  have : HasCompactMatrixCoefficients (ρ.comp H.subtype) :=
+    hasCompactMatrixCoefficients_comp_subtype hH hHZ
   have := ρ.finite_asModule_comp_subtype_of_forall_apply_eq_smul H hρ
   exact HasCompactMatrixCoefficients.isAdmissible (hG.openSubgroup ⟨H, hH⟩)
 
@@ -145,7 +146,8 @@ theorem HasCompactMatrixCoefficientsModCenter.isAdmissible_comp_subtype_of_isIrr
     (hHZ : IsCompact ((H ⊓ Subgroup.center G : Subgroup G) : Set G)) {Z : Subgroup G}
     (hZ : Z ≤ Subgroup.center G) [Group.FG Z] [(H ⊔ Z).FiniteIndex] :
     IsAdmissible (ρ.comp H.subtype) := by
-  have : HasCompactMatrixCoefficients (ρ.comp H.subtype) := comp_subtype hH hHZ
+  have : HasCompactMatrixCoefficients (ρ.comp H.subtype) :=
+    hasCompactMatrixCoefficients_comp_subtype hH hHZ
   refine .of_forall_le
     (p := fun K : OpenSubgroup G ↦ (K : Subgroup G) ≤ H ∧ IsCompact (K : Set G) ∧
       TauCeti.HasUnitProOrder k K)
