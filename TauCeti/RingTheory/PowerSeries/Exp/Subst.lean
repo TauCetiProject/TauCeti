@@ -14,6 +14,7 @@ import Mathlib.Algebra.Module.Rat
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Derivative
+import TauCeti.RingTheory.MvPowerSeries.Dvd
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
@@ -48,6 +49,9 @@ The universal case `exp (X₀ + X₁) = exp X₀ * exp X₁` in two variables is
   `ℚ`-algebra. We assume `0 ≤ 1` and that addition, multiplication by nonnegative elements
   and scaling by nonnegative rationals preserve the order.
 * `MvPowerSeries.pderiv_subst_exp`: the multivariate chain rule `∂ᵢ (exp g) = ∂ᵢ g · exp g`.
+* `MvPowerSeries.map_subst_exp`: the exponential commutes with coefficient homomorphisms.
+* `MvPowerSeries.exists_subst_exp_eq_map_C_mul`: over `A⟦X⟧`, the exponential is its value at
+  `X = 0` times a factor `1 + X W`.
 * `PowerSeries.derivative_subst_exp` and `PowerSeries.eq_subst_exp_of_derivative_eq_mul`: the
   chain rule `(exp g)′ = g′ exp g`, and its converse: a series `f` with constant coefficient one
   and `f′ = g′ f` is `exp g`. Here the coefficients of `g` lie in any algebra over the
@@ -146,6 +150,38 @@ theorem pderiv_subst_exp {S : Type*} [CommRing S] [Algebra A S] {g : MvPowerSeri
     exact substAlgHom_apply_eq_subst_map hg.const (exp A)
   rw [h, PowerSeries.pderiv_subst hg, PowerSeries.derivative_map, PowerSeries.derivative_exp,
     mul_comm]
+
+/-- The exponential of a substitutable series commutes with coefficient homomorphisms. -/
+theorem map_subst_exp {B : Type*} [CommRing B] [Algebra ℚ B] (φ : A →+* B) {g : MvPowerSeries σ A}
+    (hg : PowerSeries.HasSubst g) : map φ ((exp A).subst g) = (exp B).subst (map φ g) := by
+  rw [PowerSeries.map_subst hg, PowerSeries.map_exp]
+
+/-- The exponential of a power series `G` over `A⟦X⟧` without constant term is the exponential of
+the value of `G` at `X = 0`, times a factor `1 + X W`, where `W` has no constant term. -/
+theorem exists_subst_exp_eq_map_C_mul {G : MvPowerSeries σ (PowerSeries A)}
+    (hG : constantCoeff G = 0) :
+    ∃ W : MvPowerSeries σ (PowerSeries A), constantCoeff W = 0 ∧ (exp (PowerSeries A)).subst G =
+      map PowerSeries.C ((exp A).subst (map PowerSeries.constantCoeff G)) *
+        (1 + C PowerSeries.X * W) := by
+  have hcancel {f W : MvPowerSeries σ (PowerSeries A)} (h : f = C PowerSeries.X * W)
+      (hf : constantCoeff f = 0) : constantCoeff W = 0 := by
+    rw [h, map_mul, constantCoeff_C] at hf
+    exact PowerSeries.X_mul_cancel (hf.trans (mul_zero _).symm)
+  have hB : constantCoeff (map (PowerSeries.C (R := A)) (map PowerSeries.constantCoeff G)) = 0 := by
+    simp [hG]
+  obtain ⟨Y, hY⟩ := C_X_dvd_iff.2 (show map PowerSeries.constantCoeff
+    (G - map PowerSeries.C (map PowerSeries.constantCoeff G)) = 0 by ext; simp)
+  have hY0 : constantCoeff (C PowerSeries.X * Y) = 0 := by rw [← hY, map_sub, hG, hB, sub_zero]
+  have hE0 : constantCoeff ((exp (PowerSeries A)).subst (C PowerSeries.X * Y)) = 1 :=
+    (PowerSeries.constantCoeff_subst_of_constantCoeff_zero hY0 _).trans (by simp)
+  obtain ⟨W, hW⟩ := C_X_dvd_iff.2 (show map PowerSeries.constantCoeff
+    ((exp (PowerSeries A)).subst (C PowerSeries.X * Y) - 1) = 0 by
+      simp [map_subst_exp _ (.of_constantCoeff_zero hY0),
+        PowerSeries.subst_zero_eq_C_constantCoeff])
+  refine ⟨W, hcancel hW (by rw [map_sub, hE0, map_one, sub_self]), ?_⟩
+  rw [← hW, add_sub_cancel, map_subst_exp _ (.of_constantCoeff_zero (by simp [hG])),
+    ← PowerSeries.subst_exp_add (.of_constantCoeff_zero hB) (.of_constantCoeff_zero hY0), ← hY,
+    add_sub_cancel]
 
 /-- Given rescaled factorizations with substitutable exponents, rescaling a product of their
 powers multiplies the prefactors and exponentiates the multiplicity-weighted sum. The
