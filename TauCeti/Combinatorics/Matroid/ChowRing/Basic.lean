@@ -212,15 +212,6 @@ private theorem finsum_mem_subtype {N : Type*} [AddCommMonoid N] {i : α} (hi : 
       exact hi.not_isLoop (Flat.mem_bot.1 hF.1)
   rw [← hS, finsum_mem_image Subtype.val_injective.injOn]
 
-/-- A sum over the flats containing an element `i` of the ground set splits off the top flat. -/
-private theorem finsum_mem_eq_add_finsum_mem_ne_top [Finite M.Flat] {N : Type*}
-    [AddCommMonoid N] {i : α} (hi : i ∈ M.E) (f : M.Flat → N) :
-    ∑ᶠ F ∈ {F : M.Flat | i ∈ F}, f F = f ⊤ + ∑ᶠ F ∈ {F : M.Flat | i ∈ F ∧ F ≠ ⊤}, f F := by
-  have hS : {F : M.Flat | i ∈ F} = insert ⊤ {F : M.Flat | i ∈ F ∧ F ≠ ⊤} := by
-    ext F
-    by_cases hF : F = ⊤ <;> simp [hF, hi]
-  rw [hS, finsum_mem_insert _ (by simp) (toFinite _)]
-
 /-- The linear relation: for nonloops `i` and `j`, the sums of the classes `x_F` over the flats
 containing `i` and over the flats containing `j` agree. -/
 private theorem finsum_x_eq_finsum_x [Finite M.Flat] {i j : α} (hi : M.IsNonloop i)
@@ -231,8 +222,8 @@ private theorem finsum_x_eq_finsum_x [Finite M.Flat] {i j : α} (hi : M.IsNonloo
   rw [map_sub, sub_eq_zero, TauCeti.map_finsum_mem _ _ (toFinite _),
     TauCeti.map_finsum_mem _ _ (toFinite _)] at h
   simp only [mk_X] at h
-  rw [finsum_mem_eq_add_finsum_mem_ne_top hi.mem_ground,
-    finsum_mem_eq_add_finsum_mem_ne_top hj.mem_ground, ← finsum_mem_subtype hi x,
+  rw [Flat.finsum_mem_eq_add_finsum_mem_ne_top hi.mem_ground,
+    Flat.finsum_mem_eq_add_finsum_mem_ne_top hj.mem_ground, ← finsum_mem_subtype hi x,
     ← finsum_mem_subtype hj x, h]
 
 /-- The algebra map out of the polynomial ring sending `x_F` to `f F`, which descends to
@@ -257,8 +248,8 @@ noncomputable def lift [Finite M.Flat] {A : Type*} [CommRing A] [Algebra R A] (f
         TauCeti.map_finsum_mem _ _ (toFinite _)]
       simp only [liftAux, aeval_X]
       have h := hlin i j hi hj
-      rw [finsum_mem_eq_add_finsum_mem_ne_top hi.mem_ground,
-        finsum_mem_eq_add_finsum_mem_ne_top hj.mem_ground] at h
+      rw [Flat.finsum_mem_eq_add_finsum_mem_ne_top hi.mem_ground,
+        Flat.finsum_mem_eq_add_finsum_mem_ne_top hj.mem_ground] at h
       rw [finsum_mem_subtype hi f, finsum_mem_subtype hj f, add_left_cancel h, sub_self]) hp
 
 section lift

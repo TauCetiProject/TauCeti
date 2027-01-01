@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Action.Sum
 public import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Places.Under
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Tower
 public import TauCeti.NumberTheory.NumberField.PlacesOver.Ramification
 public import TauCeti.Order.Filter.TendstoCofinite
@@ -18,7 +19,8 @@ import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 # Restriction and local degrees of places
 
 For the weighted pullback of a divisor, each place upstairs contributes its local degree
-to the coefficient above the place below it. Restriction commutes with the Galois action
+to the coefficient above the place below it, `TauCeti.GlobalNumberFields.Place.under`.
+Restriction commutes with the Galois action
 and the weight is constant on orbits, including at the infinite places.
 The fibres of restriction are finite and the local degrees above each place sum to the
 extension degree (`mapDomain_localDegree`).
@@ -37,21 +39,6 @@ namespace TauCeti.GlobalNumberFields.Place
 
 variable {F K L : Type*} [Field F] [Field K] [Field L]
   [Algebra K L]
-
-variable (K) in
-/-- The place of the subfield below a given place. -/
-noncomputable def under : Place L → Place K :=
-  Sum.map (fun p ↦ p.under (𝓞 K)) (fun w ↦ w.comap (algebraMap K L))
-
-variable (K) in
-/-- Restriction of a finite place is the prime below it. -/
-@[simp] theorem under_inl (p : HeightOneSpectrum (𝓞 L)) :
-    under K (.inl p) = .inl (p.under (𝓞 K)) := (rfl)
-
-variable (K) in
-/-- Restriction of an infinite place is composition with the field map. -/
-@[simp] theorem under_inr (w : InfinitePlace L) :
-    under K (.inr w) = .inr (w.comap (algebraMap K L)) := (rfl)
 
 variable (L) in
 /-- The fibre over an infinite place consists of the infinite places lying over it. -/
