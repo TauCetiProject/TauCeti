@@ -26,7 +26,7 @@ over a number field follows from the case of `ℚ`.
 
 * `TauCeti.Algebra.WeilRestriction.classSetEquiv`: the class set of `Res_{E/F} G` for the level `U`
   is the class set of `G` for the image of `U`.
-* `TauCeti.AdelicPoints.finite_classSet_of_linearlyReductive`: finiteness of
+* `TauCeti.AdelicPoints.finite_classSet_of_linearlyReductive_of_weilRestriction`: finiteness of
   `G(F)\G(𝔸_{F,f})/U` for a linearly reductive group `G` over a number field `F`, if
   `a (Res_{F/ℚ} G)(ℝ) a⁻¹` is stable under transposition.
 
@@ -95,7 +95,7 @@ open _root_.TauCeti.Algebra (WeilRestriction)
 variable {F : Type} [Field F] [NumberField F] {G : FiniteTypeCommHopfAlgCat.{0, 0} F}
   {e : GeneralLinear.ClosedImmersion ℚ (WeilRestriction ℚ F G)} {a : GL (Fin e.dim) ℝ}
 
-/-- The case `R = 𝓞 F` of `finite_classSet_of_linearlyReductive`. -/
+/-- The case `R = 𝓞 F` of `finite_classSet_of_linearlyReductive_of_weilRestriction`. -/
 private theorem finite_classSet_ringOfIntegers
     (hG : linearlyReductiveCommHopfAlgProperty F G.obj)
     (ha : ∀ g ∈ (e.onPoints ℝ).range.map (MulAut.conj a).toMonoidHom,
@@ -124,7 +124,7 @@ closed immersion of the group `Res_{F/ℚ} G` over `ℚ` into `GLₙ`, and suppo
 `G(F)\G(𝔸_{F,f})/U` is finite for every open subgroup `U` of `G(𝔸_{F,f})`. The finite adeles are
 formed with a Dedekind domain `R` that is integral over `ℤ` with fraction field `F`, such as `𝓞 F`,
 or `ℤ` for `F = ℚ`. -/
-theorem finite_classSet_of_linearlyReductive
+theorem finite_classSet_of_linearlyReductive_of_weilRestriction
     (hG : linearlyReductiveCommHopfAlgProperty F G.obj)
     (ha : ∀ g ∈ (e.onPoints ℝ).range.map (MulAut.conj a).toMonoidHom,
       star g ∈ (e.onPoints ℝ).range.map (MulAut.conj a).toMonoidHom)
