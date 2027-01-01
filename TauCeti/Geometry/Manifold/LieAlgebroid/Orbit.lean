@@ -337,9 +337,9 @@ theorem isConnected_orbit (x : M) : IsConnected (A.orbit x) :=
   ⟨⟨x, A.mem_orbit_self x⟩, A.isPreconnected_orbit x⟩
 
 /-- **Every trajectory segment of the anchor of a section is one of a compactly supported section.**
-If the flow of `ρ(a)` from `x` is defined at time `t`, multiplying `a` by a cutoff function equal to
-`1` near the trajectory segment from `x` gives a compactly supported section `b` for which the flow
-of `ρ(b)` from `x` agrees with that of `ρ(a)` up to time `t`. -/
+If the flow of `ρ(a)` from `x` is defined at time `t`, there is a compactly supported section `b`
+for which the flow of `ρ(b)` from `x` agrees with that of `ρ(a)` at all times between `0` and
+`t`. -/
 theorem exists_isCompact_tsupport_flowOf_anchorField_eq [FiniteDimensional ℝ E]
     (a : Cₛ^∞⟮I; F, V⟯) {t : ℝ} {x : M} (ht : (t, x) ∈ flowDomain (A.anchorField a)) :
     ∃ b : Cₛ^∞⟮I; F, V⟯, IsCompact b.tsupport ∧
@@ -350,6 +350,7 @@ theorem exists_isCompact_tsupport_flowOf_anchorField_eq [FiniteDimensional ℝ E
   have hK : IsCompact ((fun s ↦ flowOf (A.anchorField a) s x) '' uIcc 0 t) :=
     isCompact_uIcc.image_of_continuousOn
       ((isMIntegralCurveOn_flowOf hv x).continuousOn.mono (uIcc_subset_setOf_mem_flowDomain ht))
+  -- Multiply `a` by a cutoff function equal to `1` near the trajectory segment.
   obtain ⟨χ, hχ, hχ1, hχc, -, -⟩ :=
     hK.exists_contMDiff_one_nhds_tsupport_subset I isOpen_univ (subset_univ _)
   obtain ⟨U, hU, hKU, hU1⟩ := mem_nhdsSet_iff_exists.1 hχ1

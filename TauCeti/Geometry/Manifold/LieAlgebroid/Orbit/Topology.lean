@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.WithTopology
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Orbit.Chart
+import Mathlib.Topology.DiscreteQuotient
 import TauCeti.Geometry.Manifold.ConstantRank.Image
 import TauCeti.Geometry.Manifold.Flow.SpanningFamily
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
@@ -155,16 +156,16 @@ theorem isOpen_orbit_orbitTopology (x : M) : IsOpen[A.orbitTopology] (A.orbit x)
     rw [hU]
     exact isOpen_empty
 
-/-- **Orbits are the connected components for the orbit topology.** A flow of a compactly supported
-section is continuous in time for the orbit topology, so all points of an orbit lie in one
-component; an orbit is also open and closed in the orbit topology. -/
+/-- **Orbits are the connected components for the orbit topology**: the orbit of `x`, as a subset of
+`M` with the orbit topology, is the connected component of `x`. -/
 theorem preimage_ofTopology_orbit_eq_connectedComponent [FiniteDimensional ℝ E] [T2Space M]
     [BoundarylessManifold I M] (x : M) :
     WithTopology.ofTopology ⁻¹' A.orbit x =
       connectedComponent (WithTopology.toTopology A.orbitTopology x) := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   refine Subset.antisymm (fun y hy ↦ ?_) ?_
-  · -- Each step of the orbit relation stays in one component.
+  · -- Each step of the orbit relation stays in one component, as the flow of a compactly supported
+    -- section is continuous in time for the orbit topology.
     have h : A.orbitRel ≤
         Setoid.ker fun z ↦ connectedComponent (WithTopology.toTopology A.orbitTopology z) :=
       A.orbitRel_le_iff.2 fun a t z ht ↦ Setoid.ker_def.2 <| connectedComponent_eq <| by
@@ -184,15 +185,16 @@ theorem preimage_ofTopology_orbit_eq_connectedComponent [FiniteDimensional ℝ E
     have hxy := Setoid.ker_def.1 (Setoid.le_def.1 h (A.mem_orbit_iff.1 hy))
     rw [WithTopology.toTopology_ofTopology] at hxy
     exact hxy ▸ mem_connectedComponent
-  · have hopen (z : M) : IsOpen (WithTopology.ofTopology (t := A.orbitTopology) ⁻¹' A.orbit z) :=
-      (WithTopology.isOpen_iff _).2 (A.isOpen_orbit_orbitTopology z)
-    -- The complement is open, as it contains the orbit of each of its points.
-    have hclosed : IsClosed (WithTopology.ofTopology (t := A.orbitTopology) ⁻¹' A.orbit x) :=
-      isOpen_compl_iff.1 <| isOpen_iff_forall_mem_open.2 fun y hy ↦
-        ⟨WithTopology.ofTopology ⁻¹' A.orbit (WithTopology.ofTopology y), fun z hz hzx ↦ hy <|
-          A.orbit_eq_iff.1 ((A.orbit_eq_iff.2 hz).symm.trans (A.orbit_eq_iff.2 hzx)),
-          hopen _, A.mem_orbit_self _⟩
-    exact IsClopen.connectedComponent_subset ⟨hclosed, hopen x⟩ (A.mem_orbit_self x)
+  · -- The orbits are the classes of a discrete quotient, hence closed.
+    have hrel (z : WithTopology M A.orbitTopology) :
+        {y | A.orbitRel.comap WithTopology.ofTopology z y} =
+          WithTopology.ofTopology ⁻¹' A.orbit (WithTopology.ofTopology z) :=
+      Set.ext fun _ ↦ A.mem_orbit_iff.symm
+    let S : DiscreteQuotient (WithTopology M A.orbitTopology) :=
+      ⟨A.orbitRel.comap WithTopology.ofTopology, fun z ↦ (congrArg IsOpen (hrel z)).mpr <|
+        (WithTopology.isOpen_iff _).2 (A.isOpen_orbit_orbitTopology (WithTopology.ofTopology z))⟩
+    exact ((S.isClopen_setOfPred_rel (WithTopology.toTopology A.orbitTopology x)
+      ).connectedComponent_subset (S.refl _)).trans (hrel _).subset
 
 /-- **Orbits are connected in the orbit topology.** This is stronger than
 `TauCeti.LieAlgebroid.isConnected_orbit`, as the orbit topology is finer than that of `M`. -/

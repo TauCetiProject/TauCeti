@@ -58,12 +58,12 @@ orbit through `x` is the connected component of `x`, with its smooth structure a
   values in an orbit, continuous for the orbit topology, is smooth into the orbit.
 * `TauCeti.LieAlgebroid.exists_diffeomorph_orbitManifold_of_mem`: the smooth structure does not
   depend on the base point of the orbit.
-* `TauCeti.LieAlgebroid.isLocalDiffeomorph_map_orbitManifold` and
+* `TauCeti.LieAlgebroid.isLocalDiffeomorph_map_orbitManifold_of_anchorDistribution_eq_top` and
   `TauCeti.LieAlgebroid.exists_diffeomorph_orbitManifold_tangent`: where the anchor is onto, the
   inclusion is a local diffeomorphism, and the orbits of the tangent algebroid are the connected
   components as open submanifolds.
-* `TauCeti.LieAlgebroid.subsingleton_orbitManifold`: where the anchor vanishes, the orbit is a
-  point.
+* `TauCeti.LieAlgebroid.subsingleton_orbitManifold_of_anchor_apply_eq_zero`: where the anchor
+  vanishes, the orbit is a point.
 
 ## References
 
@@ -124,7 +124,8 @@ theorem exists_isIntegralManifold_euclidean {k : ℕ} {x : M}
   have hinj (z : W) := (himm (q z) (d z).property).mfderiv_injective (by simp)
   refine ⟨W, d.symm ⟨0, hU0⟩, ψ ∘ q, ?_, ?_, hemb.comp d.toHomeomorph.isOpenEmbedding,
     isIntegralManifold_iff.2 ⟨⟨d.symm ⟨0, hU0⟩⟩, ?_, fun z ↦
-      ((hq z).range_mfderiv_comp (by simp)).trans (A.range_mfderiv_orderedFlowOf_anchorField_eq hc hk (hinj z))⟩⟩
+      ((hq z).range_mfderiv_comp (by simp)).trans
+        (A.range_mfderiv_orderedFlowOf_anchorField_eq hc hk (hinj z))⟩⟩
   · simp only [q, ψ, comp_apply, d.apply_symm_apply]
     exact congrFun (orderedFlowOf_zero _) x
   · rintro _ ⟨z, rfl⟩
@@ -272,7 +273,8 @@ theorem exists_diffeomorph_orbitManifold_of_mem {x y : M} (hy : y ∈ A.orbit x)
 /-! ### Orbits at points where the anchor is onto or zero -/
 
 /-- **Where the anchor is onto, the inclusion of the orbit is a local diffeomorphism.** -/
-theorem isLocalDiffeomorph_map_orbitManifold {x : M} (hx : A.anchorDistribution x = ⊤) :
+theorem isLocalDiffeomorph_map_orbitManifold_of_anchorDistribution_eq_top {x : M}
+    (hx : A.anchorDistribution x = ⊤) :
     IsLocalDiffeomorph (𝓡 (finrank ℝ (A.anchorDistribution x))) I ∞ (A.orbitManifold x).map := by
   refine (A.orbitManifold x).isImmersion.isLocalDiffeomorph ?_ (by simp)
   rw [finrank_euclideanSpace_fin, hx, finrank_top]
@@ -289,13 +291,13 @@ theorem exists_diffeomorph_orbitManifold_tangent {x : M} {U : Opens M}
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have hrange : range ((tangent I M).orbitManifold x).map = U := by
     rw [range_map_orbitManifold, orbit_tangent, hU]
-  exact ⟨((tangent I M).isLocalDiffeomorph_map_orbitManifold
+  exact ⟨((tangent I M).isLocalDiffeomorph_map_orbitManifold_of_anchorDistribution_eq_top
     (anchorDistribution_tangent x)).diffeomorphOfInjectiveOfRangeEq
       ((tangent I M).map_orbitManifold_injective x) hrange,
     IsLocalDiffeomorph.diffeomorphOfInjectiveOfRangeEq_apply_coe _ _ hrange⟩
 
 /-- **Where the anchor vanishes, the orbit is a point.** -/
-theorem subsingleton_orbitManifold {x : M} (hx : A.anchor x = 0) :
+theorem subsingleton_orbitManifold_of_anchor_apply_eq_zero {x : M} (hx : A.anchor x = 0) :
     Subsingleton (A.orbitManifold x).carrier := by
   have h (z) : (A.orbitManifold x).map z = x := by
     have hz := mem_range_self (f := (A.orbitManifold x).map) z
