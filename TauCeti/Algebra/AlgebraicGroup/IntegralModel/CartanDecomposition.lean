@@ -69,9 +69,13 @@ theorem integralPoints_mul_positiveSubmonoid_mul_integralPoints_eq_univ (h𝒢 :
   let φ := FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv
   have hφ : Function.Surjective φ :=
     fun a ↦ ⟨_, FiniteTypeCommHopfAlgCat.toBialgHom_inv_hom_apply 𝒢.genericFiberIso a⟩
+  have hψ : Function.Surjective (BialgHom.mapDomain (A := K) φ) := fun g ↦
+    ((BialgEquiv.mapDomainMulEquiv (_root_.CommHopfAlgCat.ofIso
+      ((ObjectProperty.ι _).mapIso 𝒢.genericFiberIso.symm))).surjective g).imp fun _ h ↦ by
+        rwa [BialgEquiv.mapDomainMulEquiv_apply,
+          FiniteTypeCommHopfAlgCat.toBialgHom_ofIso_ι_mapIso] at h
   rw [integralPoints_eq_map]
-  refine Subgroup.map_mul_positiveSubmonoid_mul_map_eq_univ (φ := (levi K _).subtype)
-    (fun g ↦ ⟨_, 𝒢.mapDomain_genericFiberIso_inv_hom g⟩)
+  refine Subgroup.map_mul_positiveSubmonoid_mul_map_eq_univ (φ := (levi K _).subtype) hψ
     (fun z ↦ ⟨⟨_, (mem_levi_iff_of_surjective φ hφ _ _).mp z.property⟩, rfl⟩) ?_
   rw [BialgHom.oppositeCocharacter_comp, ← BialgHom.unipotent_eq_comap_of_surjective φ hφ,
     ← BialgHom.unipotent_eq_comap_of_surjective φ hφ]
