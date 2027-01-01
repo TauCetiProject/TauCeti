@@ -1,0 +1,93 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.TameEigenspace
+public import TauCeti.Algebra.Ring.Hom
+public import TauCeti.Data.ZMod.Units
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+
+/-!
+# Complex conjugation on tame class components
+
+For an odd prime `p`, complex conjugation `c = σ_{-1}` acts on the tame component of
+index `i` for a faithful character by the sign `(-1)^i`. The fixed part is the sum of the even
+components and the anti-fixed part is the sum of the odd ones. These are
+integral statements over the p-adic integers, including for classes killed by a power of p.
+
+See R. Sharifi, *Iwasawa Theory*, §2.8 and §4.4.
+The sign projectors are the images of the group algebra identity
+`TauCeti.sum_filter_charIdempotent_eq_halfOneAdd` under the tame action.
+-/
+
+public noncomputable section
+
+open NumberField
+open scoped TensorProduct
+
+namespace TauCeti
+
+variable {p r : ℕ} [Fact p.Prime] [NeZero r] {K : Type*} [Field K] [NumberField K]
+  [IsCyclotomicExtension {p ^ r} ℚ K] {ω : (ZMod p)ˣ →* ℤ_[p]ˣ}
+
+/-- Complex conjugation acts on the tame component of index `i` by `(-1)^i`.
+Only the value of the character at `-1` matters here. -/
+theorem cyclotomicClassAction_neg_one_of_mem_cyclotomicClassEigenspace
+    (hω : ω (-1) ≠ 1) {i : ℤ}
+    {x : ℤ_[p] ⊗[ℤ] Additive (ClassGroup (𝓞 K))}
+    (hx : x ∈ cyclotomicClassEigenspace p r K ω i) :
+    cyclotomicClassAction ℤ_[p] (p ^ r) K (-1) x =
+      (((-1 : ℤ_[p]ˣ) ^ i : ℤ_[p]ˣ) : ℤ_[p]) • x := by
+  have hp : p ≠ 2 := by
+    intro he
+    have hu : (-1 : (ZMod p)ˣ) = 1 :=
+      Units.ext (by rw [Units.coe_neg_one, Units.val_one, ZMod.neg_one_eq_one_iff]; exact Or.inr he)
+    exact hω (by rw [hu, map_one])
+  rw [cyclotomicClassEigenspace_def, Representation.mem_charEigenspace_iff] at hx
+  simpa only [cyclotomicClassTameAction_neg_one hp, pow_apply,
+    map_neg_one_eq_neg_one_of_ne_one hω] using hx (-1)
+
+/-- The integral sign projector `(1 + ε c)/2` is the sum of the tame projectors
+of parity `ε`, even for `ε = 1` and odd for `ε = -1`. -/
+theorem sum_filter_cyclotomicClassProjector [Invertible (2 : ℤ_[p])]
+    (hω : Function.Injective ω)
+    {ε : ℤ_[p]} [DecidablePred fun i : ℕ ↦ (-1 : ℤ_[p]) ^ i = ε]
+    (hε : ε ^ 2 = 1) :
+    (∑ i ∈ (Finset.range (p - 1)).filter (fun i ↦ (-1 : ℤ_[p]) ^ i = ε),
+      cyclotomicClassProjector p r K ω i) =
+      halfOneAdd ℤ_[p] (ε • cyclotomicClassAction ℤ_[p] (p ^ r) K (-1)) := by
+  have hp : p ≠ 2 := by
+    rintro rfl
+    exact PadicInt.not_isUnit_two (isUnit_of_invertible _)
+  have hs := sum_range_charIdempotent_pow hω PadicInt.isUnit_natCard_units_zmod
+  rw [Nat.card_eq_fintype_card, ZMod.card_units] at hs
+  have hsign := map_neg_one_eq_neg_one_of_ne_one
+    (ZMod.map_units_neg_one_ne_one_of_injective (Fact.out : p.Prime).ne_one hp hω)
+  classical
+  have h := sum_filter_charIdempotent_eq_halfOneAdd (χ := (ω ^ ·)) hs neg_one_sq hε
+  simpa only [cyclotomicClassProjector_def, zpow_natCast (a := ω), pow_apply, hsign,
+    Units.val_pow_eq_pow_val, Units.coe_neg_one, map_sum, map_halfOneAdd, map_smul,
+    Representation.asAlgebraHom_single_one, cyclotomicClassTameAction_neg_one hp] using
+    congrArg (cyclotomicClassTameAction p r K).asAlgebraHom h
+
+/-- The plus and minus parts are the sums of the even and odd components, respectively.
+The summands are independent by `isInternal_cyclotomicClassEigenspace`. -/
+theorem eigenspace_cyclotomicClassAction_neg_one_eq_iSup (hp : p ≠ 2)
+    (hω : Function.Injective ω) {ε : ℤ_[p]} (hε : ε ^ 2 = 1) :
+    (cyclotomicClassAction ℤ_[p] (p ^ r) K (-1)).eigenspace ε =
+      ⨆ i ∈ Finset.range (p - 1), ⨆ (_ : (-1 : ℤ_[p]) ^ i = ε),
+        cyclotomicClassEigenspace p r K ω i := by
+  let _ := (PadicInt.isUnit_two hp).invertible
+  have hs := sum_range_charIdempotent_pow hω PadicInt.isUnit_natCard_units_zmod
+  rw [Nat.card_eq_fintype_card, ZMod.card_units] at hs
+  have hsign := map_neg_one_eq_neg_one_of_ne_one
+    (ZMod.map_units_neg_one_ne_one_of_injective (Fact.out : p.Prime).ne_one hp hω)
+  simpa only [cyclotomicClassEigenspace_def, zpow_natCast (a := ω), pow_apply, hsign,
+    Units.val_pow_eq_pow_val, Units.coe_neg_one, cyclotomicClassTameAction_neg_one hp] using
+    (cyclotomicClassTameAction p r K).eigenspace_eq_iSup_charEigenspace_of_sq_eq_one
+      (χ := (ω ^ ·)) hs neg_one_sq hε
+
+end TauCeti

@@ -35,7 +35,8 @@ isomorphisms of group schemes.
 * `CommHopfAlgCat.tensorProductCongr`: the tensor product of two isomorphisms, with
   `tensorProductCongr_refl`, `tensorProductCongr_symm` and `tensorProductCongr_trans`, and
   `tensorProductCongr_hom_comp_self_eq_id_iff`: `e ⊗ f` is an involution exactly when `e` and `f`
-  are. The construction and its basic API generalize those of
+  are. `includeLeft_comp_tensorProductCongr_hom` and `includeRight_comp_tensorProductCongr_hom`
+  describe it on the two factors. The construction and its basic API generalize those of
   `TauCeti.FiniteTypeCommHopfAlgCat.tensorProductCongr` to all of `CommHopfAlgCat R`; the
   finite-type isomorphism is defined as the lift of this one.
 -/
@@ -190,6 +191,22 @@ the bialgebra maps underlying the inverses of `e` and `f`. -/
 theorem tensorProductCongr_inv_hom (e : H ≅ H') (f : K ≅ K') :
     (tensorProductCongr e f).inv.hom = Bialgebra.TensorProduct.map e.inv.hom f.inv.hom :=
   CommHopfAlgCat.hom_ofHom _
+
+/-- A tensor product of isomorphisms carries the left inclusion to the left inclusion. -/
+@[reassoc (attr := simp)]
+theorem includeLeft_comp_tensorProductCongr_hom (e : H ≅ H') (f : K ≅ K') :
+    includeLeft H K ≫ (tensorProductCongr e f).hom = e.hom ≫ includeLeft H' K' := by
+  apply hom_ext
+  simp only [hom_comp, tensorProductCongr_hom_hom, hom_ofHom,
+    TauCeti.Bialgebra.TensorProduct.map_comp_includeLeft]
+
+/-- A tensor product of isomorphisms carries the right inclusion to the right inclusion. -/
+@[reassoc (attr := simp)]
+theorem includeRight_comp_tensorProductCongr_hom (e : H ≅ H') (f : K ≅ K') :
+    includeRight H K ≫ (tensorProductCongr e f).hom = f.hom ≫ includeRight H' K' := by
+  apply hom_ext
+  simp only [hom_comp, tensorProductCongr_hom_hom, hom_ofHom,
+    TauCeti.Bialgebra.TensorProduct.map_comp_includeRight]
 
 /-- The inverse of a tensor product of isomorphisms is the tensor product of the inverses. -/
 @[simp]

@@ -17,10 +17,16 @@ composite `F' ⋙ F` along `G`. An object of `F' ⊡ π₁ F G` is a triple `(a'
 law for pullbacks, in the (2,1)-category of categories: the analogue of Mathlib's
 `CategoryTheory.Limits.pullbackRightPullbackFstIso` for ordinary pullbacks.
 
+For the other leg and a functor `G' : C' ⥤ C`, the categorical pullback of the second projection
+`π₂ F G : F ⊡ G ⥤ C` along `G'` is equivalent to the categorical pullback of `F` along the composite
+`G' ⋙ G`. This is the analogue of Mathlib's `CategoryTheory.Limits.pullbackLeftPullbackSndIso`.
+
 ## Main declarations
 
 * `CategoryTheory.Limits.CategoricalPullback.pullbackRightPullbackFstEquiv`: the equivalence
   `F' ⊡ π₁ F G ≌ (F' ⋙ F) ⊡ G`.
+* `CategoryTheory.Limits.CategoricalPullback.pullbackLeftPullbackSndEquiv`: the equivalence
+  `π₂ F G ⊡ G' ≌ F ⊡ (G' ⋙ G)`.
 
 ## References
 
@@ -88,6 +94,51 @@ def pullbackRightPullbackFstEquiv : F' ⊡ (π₁ F G) ≌ (F' ⋙ F) ⊡ G wher
     simp only [Functor.comp_obj, Functor.comp_map, Iso.refl_hom, Functor.map_id,
       Category.id_comp, Category.comp_id]
     exact (Category.id_comp _).symm.trans (congrArg (· ≫ x.iso.hom) (F.map_id _).symm)))
+  functor_unitIso_comp x := hom_ext (Category.id_comp _) (Category.id_comp _)
+
+variable {C' : Type u₄} [Category.{v₄} C'] (G' : C' ⥤ C)
+
+/-- The pasting equivalence `π₂ F G ⊡ G' ≌ F ⊡ (G' ⋙ G)`. Its functor sends `((a, c, e), c', e')`
+to `(a, c', e ≪≫ G e')`, and its inverse sends `(a, c', e)` to `((a, G' c', e), c', 𝟙)`. -/
+-- The body is exposed, and the squares are glued by unification, for the reasons given for
+-- `pullbackRightPullbackFstEquiv`: here `x.iso` starts in `(π₂ F G).obj x.fst`, which is
+-- `x.fst.snd` only after unfolding `π₂`.
+@[expose, simps! functor_obj_fst functor_obj_snd functor_obj_iso functor_map_fst functor_map_snd
+  inverse_obj_fst_fst inverse_obj_fst_snd inverse_obj_fst_iso inverse_obj_snd inverse_obj_iso
+  inverse_map_fst_fst inverse_map_fst_snd inverse_map_snd]
+def pullbackLeftPullbackSndEquiv : (π₂ F G) ⊡ G' ≌ F ⊡ (G' ⋙ G) where
+  functor :=
+    { obj x := ⟨x.fst.fst, x.snd, x.fst.iso ≪≫ G.mapIso x.iso⟩
+      map f :=
+        { fst := f.fst.fst
+          snd := f.snd
+          w := by
+            calc
+              _ = (_ ≫ _) ≫ G.map _ := (Category.assoc _ _ _).symm
+              _ = (_ ≫ G.map f.fst.snd) ≫ _ := congrArg (· ≫ _) f.fst.w
+              _ = _ ≫ G.map (f.fst.snd ≫ _) :=
+                (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (G.map_comp _ _).symm)
+              _ = _ ≫ G.map (_ ≫ G'.map f.snd) := congrArg (fun g ↦ _ ≫ G.map g) f.w
+              _ = _ := (congrArg (_ ≫ ·) (G.map_comp _ _)).trans (Category.assoc _ _ _).symm } }
+  inverse :=
+    { obj x := ⟨⟨x.fst, G'.obj x.snd, x.iso⟩, x.snd, Iso.refl _⟩
+      map f :=
+        { fst := ⟨f.fst, G'.map f.snd, f.w⟩
+          snd := f.snd
+          w := (Category.comp_id _).trans (Category.id_comp _).symm } }
+  unitIso := NatIso.ofComponents
+    (fun x ↦ mkIso (mkIso (Iso.refl _) x.iso
+      ((congrArg (· ≫ _) (F.map_id _)).trans (Category.id_comp _))) (Iso.refl _)
+      (congrArg (x.iso.hom ≫ ·) (G'.map_id _).symm))
+    (fun f ↦ by
+      ext
+      · exact (Category.comp_id _).trans (Category.id_comp _).symm
+      · exact f.w
+      · exact (Category.comp_id _).trans (Category.id_comp _).symm)
+  counitIso := NatIso.ofComponents (fun x ↦ mkIso (Iso.refl _) (Iso.refl _) (by
+    simp only [Functor.comp_obj, Functor.comp_map, Iso.refl_hom, Functor.map_id,
+      Category.id_comp, Category.comp_id]
+    exact (Category.comp_id _).symm.trans (congrArg (x.iso.hom ≫ ·) (G.map_id _).symm)))
   functor_unitIso_comp x := hom_ext (Category.id_comp _) (Category.id_comp _)
 
 end CategoryTheory.Limits.CategoricalPullback

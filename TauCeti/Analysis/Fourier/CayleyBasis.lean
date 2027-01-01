@@ -9,6 +9,8 @@ public import TauCeti.Probability.Distributions.Cauchy.CayleyAngle
 import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Uniqueness
+import TauCeti.Basic.Complex.Basic
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Distributions.Cauchy.Basic
 import TauCeti.Probability.Distributions.Cauchy.PDF
 
@@ -38,6 +40,8 @@ trigonometric system, read on the line.
 * `TauCeti.memLp_cayleyRational`: `φ_n` is square integrable.
 * `TauCeti.orthonormal_cayleyRationalLp`, `TauCeti.span_cayleyRationalLp_closure_eq_top`: the
   classes are orthonormal, and their span is dense.
+* `TauCeti.integral_cayleyRational_mul_cayleyRational`: `∫ φ_m φ_n` is `1` if `m + n = -1`, and `0`
+  otherwise.
 * `TauCeti.exists_orthonormal_cayley`: the two statements together, with representatives.
 
 ## References
@@ -63,6 +67,33 @@ def cayleyRational (n : ℤ) (x : ℝ) : ℂ :=
 theorem cayleyRational_def (n : ℤ) (x : ℝ) :
     cayleyRational n x = (√π : ℂ)⁻¹ * ((1 + I * x) ^ n / (1 - I * x) ^ (n + 1)) :=
   (rfl)
+
+/-- `φ_0` is a multiple of the Cauchy kernel at `-i`. -/
+theorem cayleyRational_zero (t : ℝ) :
+    cayleyRational 0 t = (√π : ℂ)⁻¹ * I * ((t : ℂ) - -I)⁻¹ := by
+  have h : 1 - I * (t : ℂ) = -I * (t + I) := by
+    simpa using (neg_I_mul_add_mul_I 1 t).symm
+  simp [cayleyRational_def, h, mul_assoc, mul_comm I (_ + _)⁻¹]
+
+/-- The product of `φ_n` with the Cauchy kernel at `-i` is a multiple of `φ_0 φ_n`. -/
+theorem inv_sub_mul_cayleyRational (n : ℤ) (t : ℝ) :
+    ((t : ℂ) - -I)⁻¹ * cayleyRational n t =
+      -(√π : ℂ) * I * (cayleyRational 0 t * cayleyRational n t) := by
+  have hπ : (√π : ℂ) * (√π : ℂ)⁻¹ = 1 :=
+    mul_inv_cancel₀ (ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 Real.pi_pos))
+  rw [cayleyRational_zero]
+  linear_combination (((t : ℂ) - -I)⁻¹ * cayleyRational n t) * (I_sq * (√π : ℂ) * (√π : ℂ)⁻¹ - hπ)
+
+/-- The recurrence `φ_{n+1} = 2 i φ_n / (t + i) - φ_n`. -/
+theorem cayleyRational_add_one (n : ℤ) (t : ℝ) :
+    cayleyRational (n + 1) t =
+      2 * I * (((t : ℂ) - -I)⁻¹ * cayleyRational n t) - cayleyRational n t := by
+  have h₂ : 1 - I * (t : ℂ) ≠ 0 := ne_zero_of_re_pos (by simp)
+  have h₃ : 1 + I * (t : ℂ) ≠ 0 := ne_zero_of_re_pos (by simp)
+  have h₄ : (t : ℂ) - -I = I * (1 - I * t) := by linear_combination (t : ℂ) * I_sq
+  rw [cayleyRational_def, cayleyRational_def, zpow_add_one₀ h₂ (n + 1), zpow_add_one₀ h₃, h₄]
+  field_simp
+  ring
 
 /-- The functions `φ_n` are continuous: their denominators do not vanish on the line. -/
 @[fun_prop]
@@ -191,6 +222,16 @@ theorem orthonormal_cayleyRationalLp : Orthonormal ℂ cayleyRationalLp := by
   · subst hmn
     exact mul_left_cancel₀ (mul_ne_zero hπ (hone m)) h.symm
   · simpa [hπ, hone] using h.symm
+
+/-- The products of the functions `φ_n` integrate to `∫ φ_m φ_n = 1` if `m + n = -1`, and to `0`
+otherwise. -/
+theorem integral_cayleyRational_mul_cayleyRational (m n : ℤ) :
+    ∫ x, cayleyRational m x * cayleyRational n x = if m + n = -1 then 1 else 0 := by
+  have h := orthonormal_iff_ite.1 orthonormal_cayleyRationalLp (-m - 1) n
+  have hi := (L2.toLp_inner_of_ae_eq (𝕜 := ℂ) (memLp_cayleyRational (-m - 1))
+    (coeFn_cayleyRationalLp n)).symm.trans h
+  simpa only [RCLike.inner_apply, conj_cayleyRational, show -(-m - 1) - 1 = m by ring,
+    mul_comm, show -m - 1 = n ↔ m + n = -1 by omega] using hi
 
 /-- The classes of the functions `φ_n` span a dense subspace of `L²(ℝ)`. -/
 theorem span_cayleyRationalLp_closure_eq_top :

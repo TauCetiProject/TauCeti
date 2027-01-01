@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Topology.Connected.Basic
 
 /-!
@@ -62,6 +61,8 @@ open arc.
 * `TauCeti.exists_centeredArc_subset_of_mem_nhds` — every neighbourhood of `1` contains an arc
   about `1` of half-width at most `π`.
 * `Circle.continuousAt_arg` — the argument is continuous on the circle away from `-1`.
+* `Circle.exists_continuousOn_exp_eq` — `Circle.exp` has a section which is continuous away from a
+  given point.
 -/
 
 public section
@@ -187,6 +188,18 @@ theorem _root_.Circle.continuousAt_arg {z : Circle} (hz : z ≠ -1) :
   rw [← Circle.exp_arg z, h]
   ext1
   simp [Circle.coe_exp]
+
+/-- **The circle minus a point has a continuous logarithm.** For every point `w₀` of the circle
+there is a real function `l` with `Circle.exp (l w) = w` for all `w` which is continuous away from
+`w₀`. -/
+theorem _root_.Circle.exists_continuousOn_exp_eq (w₀ : Circle) :
+    ∃ l : Circle → ℝ, ContinuousOn l {w₀}ᶜ ∧ ∀ w, Circle.exp (l w) = w := by
+  -- Rotate `w₀` to `-1`, where the argument jumps.
+  refine ⟨fun w ↦ Complex.arg (w * (-w₀)⁻¹ : Circle) + Complex.arg (-w₀ : Circle), fun w hw ↦ ?_,
+    fun w ↦ by rw [Circle.exp_add, Circle.exp_arg, Circle.exp_arg, inv_mul_cancel_right]⟩
+  have h : w * (-w₀)⁻¹ ≠ -1 := by simpa [mul_inv_eq_iff_eq_mul] using hw
+  exact (((Circle.continuousAt_arg h).comp (f := fun w ↦ w * (-w₀)⁻¹) (by fun_prop)).add
+    continuousAt_const).continuousWithinAt
 
 /-! ## The open arcs between two points
 

@@ -290,28 +290,9 @@ theorem IsStandardGaussianLaw.isProbabilityMeasure {ν : Measure 𝕜}
   -- The projection along zero is a Dirac mass.
   exact ⟨by simpa using congrArg (fun m : Measure ℝ ↦ m Set.univ) (hν 0)⟩
 
-variable [BorelSpace 𝕜]
+section Moments
 
-/-- There is only one standard Gaussian law on `𝕜`. -/
-theorem IsStandardGaussianLaw.unique {μ ν : Measure 𝕜} (hμ : IsStandardGaussianLaw μ)
-    (hν : IsStandardGaussianLaw ν) : μ = ν := by
-  have := hμ.isProbabilityMeasure
-  have := hν.isProbabilityMeasure
-  exact ext_of_map_re_mul fun b ↦ by rw [hμ, hν]
-
-/-- Multiplication by a fixed scalar of norm one preserves a standard Gaussian law. -/
-theorem IsStandardGaussianLaw.map_const_mul {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν)
-    {a : 𝕜} (ha : ‖a‖ = 1) : ν.map (a * ·) = ν := by
-  refine IsStandardGaussianLaw.unique (fun b ↦ ?_) hν
-  -- Each real projection of the rotated law is the projection of `ν` along `b * a`.
-  have ha' : ‖a‖₊ = 1 := by ext; simpa using ha
-  rw [Measure.map_map (by fun_prop) (by fun_prop)]
-  simpa [Function.comp_def, mul_assoc, ha'] using hν (b * a)
-
-/-- A standard Gaussian law is field-symmetric: every scalar of norm one preserves it. -/
-theorem IsStandardGaussianLaw.symmetricLaw {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
-    SymmetricLaw 𝕜 (id : 𝕜 → 𝕜) ν := symmetricLaw_iff.2 fun a ha ↦
-  ⟨by fun_prop, aemeasurable_id, by simpa [smul_eq_mul] using hν.map_const_mul ha⟩
+variable [OpensMeasurableSpace 𝕜]
 
 /-- Every real projection of a standard Gaussian law has finite moments of all finite
 orders. -/
@@ -319,8 +300,9 @@ theorem IsStandardGaussianLaw.memLp_re_mul {ν : Measure 𝕜} (hν : IsStandard
     (a : 𝕜) {p : ℝ≥0∞} (hp : p ≠ ∞) : MemLp (fun z ↦ RCLike.re (a * z)) p ν := by
   have h := memLp_id_gaussianReal' (μ := 0)
     (v := ‖a‖₊ ^ 2 / (1 + ‖(RCLike.I : 𝕜)‖₊)) p hp
+  have hm : Measurable fun z : 𝕜 ↦ RCLike.re (a * z) := Continuous.measurable (by fun_prop)
   rw [← hν a] at h
-  exact (memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)).1 h
+  exact (memLp_map_measure_iff aestronglyMeasurable_id hm.aemeasurable).1 h
 
 /-- A standard Gaussian law has finite moments of all finite orders. -/
 theorem IsStandardGaussianLaw.memLp_id {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν)
@@ -337,12 +319,12 @@ theorem IsStandardGaussianLaw.integral_norm_sq {ν : Measure 𝕜} (hν : IsStan
   -- The second moment of each real projection is its Gaussian variance.
   have hproj (a : 𝕜) :
       ∫ z, RCLike.re (a * z) ^ 2 ∂ν = ‖a‖ ^ 2 / (1 + ‖(RCLike.I : 𝕜)‖) := by
-    have hm : AEMeasurable (fun z : 𝕜 ↦ RCLike.re (a * z)) ν := by fun_prop
+    have hm : Measurable fun z : 𝕜 ↦ RCLike.re (a * z) := Continuous.measurable (by fun_prop)
     have hvar := variance_of_integral_eq_zero (X := id) aemeasurable_id
       (by simp [integral_id_gaussianReal] : ∫ x, id x ∂gaussianReal 0
         (‖a‖₊ ^ 2 / (1 + ‖(RCLike.I : 𝕜)‖₊)) = 0)
     rw [variance_id_gaussianReal] at hvar
-    rw [← integral_map (f := fun x : ℝ ↦ x ^ 2) hm (by fun_prop), hν a]
+    rw [← integral_map (f := fun x : ℝ ↦ x ^ 2) hm.aemeasurable (by fun_prop), hν a]
     simpa using hvar.symm
   have hsq (z : 𝕜) : ‖z‖ ^ 2 = RCLike.re (1 * z) ^ 2 + RCLike.re (RCLike.I * z) ^ 2 := by
     rw [RCLike.norm_sq_eq_def, one_mul, RCLike.I_mul_re]
@@ -373,7 +355,8 @@ theorem IsStandardGaussianLaw.integral_id {ν : Measure 𝕜} (hν : IsStandardG
     ∫ z, z ∂ν = 0 := by
   -- Each real projection has the law of a centred real Gaussian.
   have hproj (a : 𝕜) : ∫ z, RCLike.re (a * z) ∂ν = 0 := by
-    rw [← integral_map (f := fun x : ℝ ↦ x) (by fun_prop) (by fun_prop), hν a]
+    have hm : Measurable fun z : 𝕜 ↦ RCLike.re (a * z) := Continuous.measurable (by fun_prop)
+    rw [← integral_map (f := fun x : ℝ ↦ x) hm.aemeasurable (by fun_prop), hν a]
     exact integral_id_gaussianReal
   have := hν.isProbabilityMeasure
   have hint : Integrable (fun z : 𝕜 ↦ z) ν := (hν.memLp_id ENNReal.one_ne_top).integrable le_rfl
@@ -382,6 +365,31 @@ theorem IsStandardGaussianLaw.integral_id {ν : Measure 𝕜} (hν : IsStandardG
     simpa using hproj 1
   · rw [← integral_im hint]
     simpa [RCLike.I_mul_re, integral_neg] using hproj RCLike.I
+
+end Moments
+
+variable [BorelSpace 𝕜]
+
+/-- There is only one standard Gaussian law on `𝕜`. -/
+theorem IsStandardGaussianLaw.unique {μ ν : Measure 𝕜} (hμ : IsStandardGaussianLaw μ)
+    (hν : IsStandardGaussianLaw ν) : μ = ν := by
+  have := hμ.isProbabilityMeasure
+  have := hν.isProbabilityMeasure
+  exact ext_of_map_re_mul fun b ↦ by rw [hμ, hν]
+
+/-- Multiplication by a fixed scalar of norm one preserves a standard Gaussian law. -/
+theorem IsStandardGaussianLaw.map_const_mul {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν)
+    {a : 𝕜} (ha : ‖a‖ = 1) : ν.map (a * ·) = ν := by
+  refine IsStandardGaussianLaw.unique (fun b ↦ ?_) hν
+  -- Each real projection of the rotated law is the projection of `ν` along `b * a`.
+  have ha' : ‖a‖₊ = 1 := by ext; simpa using ha
+  rw [Measure.map_map (by fun_prop) (by fun_prop)]
+  simpa [Function.comp_def, mul_assoc, ha'] using hν (b * a)
+
+/-- A standard Gaussian law is field-symmetric: every scalar of norm one preserves it. -/
+theorem IsStandardGaussianLaw.symmetricLaw {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
+    SymmetricLaw 𝕜 (id : 𝕜 → 𝕜) ν := symmetricLaw_iff.2 fun a ha ↦
+  ⟨by fun_prop, aemeasurable_id, by simpa [smul_eq_mul] using hν.map_const_mul ha⟩
 
 /-- The real standard normal law is a standard Gaussian law. -/
 @[simp]

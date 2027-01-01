@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.AsymptoticMap.Sign
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
 import TauCeti.Algebra.BigOperators.Ring.Int
 import TauCeti.Analysis.Fredholm.ClosedRange
+import TauCeti.Data.Matrix.OrientationChange
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ExponentIndependence
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.InfinitesimalTranslation
 
@@ -179,7 +180,7 @@ theorem IsConnectingTrajectory.exists_isRigid {x₀ x₁ : ℝ → F} {u : ℝ �
     (hsurj : Surjective (ω.floerSobolevOperator 2
       (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) u))
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞) :
-    ∃ w : AsymptoticMap ω H x₀ x₁, ⇑w = u ∧ w.IsRigid J p := by
+    ∃ w : AsymptoticMap ω H H x₀ x₁, ⇑w = u ∧ w.IsRigid J p := by
   let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   obtain ⟨r, hb⟩ := h.exists_closedBall
   have hK := isCompact_closedBall (0 : F) r
@@ -190,7 +191,7 @@ theorem IsConnectingTrajectory.exists_isRigid {x₀ x₁ : ℝ → F} {u : ℝ �
     le_rfl ENNReal.ofNat_ne_top hp.le hpt).1 hsurj
   have h1 := h.finrank_ker_floerSobolevOperator_eq_one hω hH hHper hJ hJper hJc hL hx₀ hnd₀ hx₁
     hnd₁ hμ hsurj hp.le hpt
-  let w : AsymptoticMap ω H x₀ x₁ := ⟨u, h.contDiff_nat 2, h.periodic, h.tendstoUniformly_atBot,
+  let w : AsymptoticMap ω H H x₀ x₁ := ⟨u, h.contDiff_nat 2, h.periodic, h.tendstoUniformly_atBot,
     h.tendstoUniformly_atTop, hδ₀, hδ₁⟩
   have := ((isFredholm_iff_finite_ker_coker _).1
     (w.isFredholm_floerSobolevOperator hω hH hHper hJ hJper hJc hL hx₀ hnd₀ hx₁ hnd₁
@@ -287,16 +288,12 @@ theorem signedFloerMatrix_eq_diagonal_mul_mul_diagonal
     (σ : ω.periodicOrbitsIn H K → ℤˣ)
     (ho : ∀ x y, o' x y = if σ x = σ y then o x y else -o x y) :
     ω.signedFloerMatrix K hp hpt hH₂ hJ₁ o' = diagonal (fun x ↦ (σ x : ℤ)) *
-      ω.signedFloerMatrix K hp hpt hH₂ hJ₁ o * diagonal fun x ↦ (σ x : ℤ) := by
-  ext x y
-  rw [mul_diagonal, diagonal_mul]
-  have ho' := ho x y
-  have hσσ : (σ y : ℤ) * σ y = 1 := by rw [← Units.val_mul, Int.units_mul_self, Units.val_one]
-  split_ifs at ho' with hσ
-  · rw [signedFloerMatrix_apply, signedFloerMatrix_apply, ho', hσ, mul_right_comm, hσσ, one_mul]
-  · rw [signedFloerMatrix_apply_of_eq_neg hω hHper hJper hJc hL hnd hreg hH hJ ho',
-      Int.units_ne_iff_eq_neg.1 hσ, Units.val_neg, neg_mul, neg_mul, mul_right_comm,
-      hσσ, one_mul]
+      ω.signedFloerMatrix K hp hpt hH₂ hJ₁ o * diagonal fun x ↦ (σ x : ℤ) :=
+  eq_diagonal_mul_mul_diagonal_of_apply_eq_ite σ σ fun x y ↦ by
+    have ho' := ho x y
+    split_ifs at ho' ⊢
+    · rw [signedFloerMatrix_apply, signedFloerMatrix_apply, ho']
+    · exact signedFloerMatrix_apply_of_eq_neg hω hHper hJper hJc hL hnd hreg hH hJ ho'
 
 end Regular
 
