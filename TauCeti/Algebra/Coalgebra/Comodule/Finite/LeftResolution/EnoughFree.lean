@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Free
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Split
 import TauCeti.Algebra.Coalgebra.Hom
+import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
 /-!
@@ -49,6 +50,9 @@ This property has two uses.
   tensor products and extension of scalars.
 * `CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules.of_exists_surjective`: a criterion for
   classes which are closed under retracts.
+* `CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules.of_dualCorestrict`: a criterion for
+  classes of comodules over a Hopf algebra which are closed under finite sums, by the duals of
+  finite subcoalgebras.
 * `CategoryTheory.ObjectProperty.containsEnoughFreeComodules_isProjective_iff`: the class of all
   comodules on finite projective modules contains enough free comodules if and only if `C` has split
   finite subcoalgebras.
@@ -177,6 +181,44 @@ theorem containsEnoughFreeComodules_isProjective_iff :
     (i.isProjective_corestrict_obj_iff _).mpr (isProjective_free R D (Fin n → R))⟩
 
 end CommSemiring
+
+section HopfAlgebra
+
+open Limits
+
+/-- **A criterion for Hopf algebras.** Let `H` be a Hopf algebra with bijective antipode, for
+example the coordinate ring of an affine group scheme `G`, and let `𝒲` be a class of `H`-comodules
+which is closed under finite sums. Suppose that every finitely generated submodule of `H` lies in
+the image of a coalgebra map `i : E → H` with a linear retraction, where `E` is finite and
+projective over `R`, such that `𝒲` contains the dual of the `H`-comodule `E`. For a group scheme `G`
+this is the dual of a representation of `G` on functions by right translation. Then `𝒲` contains
+enough free comodules. -/
+theorem ContainsEnoughFreeComodules.of_dualCorestrict {R : Type u} [CommRing R] {H : Type v}
+    [Semiring H] [HopfAlgebra R H] (hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H))
+    {𝒲 : ObjectProperty (FGComoduleCat.{u, v, max u v} R H)} [𝒲.IsClosedUnderFiniteProducts]
+    (h : ∀ N : Submodule R H, N.FG →
+      ∃ (E : Type v) (_ : AddCommMonoid E) (_ : Module R E) (_ : Coalgebra R E)
+        (_ : Module.Finite R E) (_ : Module.Projective R E) (i : E →ₗc[R] H) (r : H →ₗ[R] E),
+        Function.LeftInverse r i ∧ N ≤ LinearMap.range i.toLinearMap ∧ 𝒲 i.dualCorestrict) :
+    𝒲.ContainsEnoughFreeComodules := fun N hN ↦ by
+  let S := LinearEquiv.ofBijective _ hS
+  -- If the image of `E` contains `S⁻¹(N)`, then the image of `Coop E` under `S ∘ i` contains `N`.
+  obtain ⟨E, _, _, _, _, _, i, r, hr, hi, hE⟩ := h _ (hN.map S.symm.toLinearMap)
+  have := 𝒲.isClosedUnderIsomorphisms_of_isClosedUnderLimitsOfShape (Discrete PUnit.{1})
+  refine ⟨Coop E, _, _, _, inferInstance, inferInstance, i.antipodeComp,
+    (Coop.linearEquiv R E).symm.toLinearMap ∘ₗ r ∘ₗ S.symm.toLinearMap, fun x ↦ ?_,
+      fun x hx ↦ ?_, fun n ↦ ?_⟩
+  · have hx : S.symm (HopfAlgebra.antipode R (i x.val)) = i x.val := S.symm_apply_apply _
+    simp [hx, hr x.val]
+  · obtain ⟨e, he⟩ := hi ⟨x, hx, rfl⟩
+    exact ⟨Coop.mk e, (i.antipodeComp_apply _).trans (S.symm_apply_eq.mp he.symm).symm⟩
+  · have e : (corestrict i.antipodeComp).obj (free R (Coop E) (Fin n → R)) ≅
+        ⨁ fun _ : Fin n ↦ i.dualCorestrict :=
+      (corestrict _).mapIso (freePiIso R (Coop E) fun _ : Fin n ↦ R) ≪≫
+        (corestrict _).mapBiproduct _ ≪≫ biproduct.mapIso fun _ ↦ i.corestrictFreeOneIso
+    exact 𝒲.prop_of_iso e.symm <| 𝒲.prop_of_isLimit_fan (biproduct.isLimit _) fun _ ↦ hE
+
+end HopfAlgebra
 
 section TensorProduct
 

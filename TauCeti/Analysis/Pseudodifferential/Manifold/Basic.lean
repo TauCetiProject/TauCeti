@@ -67,9 +67,10 @@ values on compactly supported functions, and hence by its chart compressions.
 * `TauCeti.IsUniformlyProperlySupported P`: the family of operators `(Pᵢ)` is properly supported
   with compact sets chosen independently of `i`. A single operator is properly supported exactly
   when the family with this one member is uniformly properly supported
-  (`TauCeti.isProperlySupported_iff_isUniformlyProperlySupported_const`), and the sums, products
-  with smooth functions and transports by diffeomorphisms of properly supported operators are
-  derived from those of uniformly properly supported families.
+  (`TauCeti.isProperlySupported_iff_isUniformlyProperlySupported_const`), and the sums,
+  compositions (`TauCeti.IsUniformlyProperlySupported.comp`), products with smooth functions and
+  transports by diffeomorphisms of properly supported operators are derived from those of uniformly
+  properly supported families.
 * `TauCeti.IsProperlySupported.locallyFinite_setOf_mem_union_and_mulLeft_comp_comp_mulLeft_ne_zero`:
   for a properly supported `P` and compactly supported functions `gᵢ` with locally finite supports,
   only finitely many pieces `gᵢ P gⱼ` are nonzero near every compact set
@@ -312,6 +313,36 @@ theorem IsUniformlyProperlySupported.exists_hasCompactSupport_mulLeft_comp_comp_
     rw [h]
   · rw [image_eq_zero_of_notMem_tsupport hx, zero_mul, zero_mul]
 
+/-- **A uniformly properly supported family only sees its input on a compact set.** For a uniformly
+properly supported family `(Pᵢ)` and a compact set `K`, there is a compact set `K'`, the same for
+all `i`, such that `Pᵢ f` and `Pᵢ g` agree on `K` whenever `f` and `g` agree on `K'`. -/
+theorem IsUniformlyProperlySupported.exists_isCompact_forall_eqOn
+    (hP : IsUniformlyProperlySupported P) {K : Set M} (hK : IsCompact K) :
+    ∃ K' : Set M, IsCompact K' ∧ ∀ i, ∀ f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      EqOn f g K' → EqOn (P i f) (P i g) K := by
+  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
+  obtain ⟨K₁, hK₁, -, hP₂⟩ := hP K hK
+  -- `f - g` vanishes on the interior of `K'`, a neighbourhood of `K₁`.
+  obtain ⟨K', hK', hK₁K'⟩ := exists_compact_superset hK₁
+  refine ⟨K', hK', fun i f g hfg x hx ↦ ?_⟩
+  have h := hP₂ i (f - g) (Filter.mem_of_superset (isOpen_interior.mem_nhdsSet.2 hK₁K')
+    fun y hy ↦ by simp [hfg (interior_subset hy)]) x hx
+  simpa [sub_eq_zero] using h
+
+/-- **Composition.** The compositions `Pᵢ ∘ Qᵢ` of two uniformly properly supported families form a
+uniformly properly supported family. -/
+theorem IsUniformlyProperlySupported.comp (hP : IsUniformlyProperlySupported P)
+    (hQ : IsUniformlyProperlySupported Q) : IsUniformlyProperlySupported fun i ↦ P i ∘ₗ Q i := by
+  intro K hK
+  obtain ⟨K₁, hK₁, hQ₁, -⟩ := hQ K hK
+  obtain ⟨K₂, hK₂, hP₁, -⟩ := hP K₁ hK₁
+  obtain ⟨L, hL, hPL⟩ := hP.exists_isCompact_forall_eqOn hK
+  obtain ⟨K₄, hK₄, -, hQ₂⟩ := hQ L hL
+  refine ⟨K₂ ∪ K₄, hK₂.union hK₄,
+    fun i f hf ↦ (hP₁ i _ (hQ₁ i f hf)).trans subset_union_left, fun i f hf x hx ↦ ?_⟩
+  have hQf := hQ₂ i f (hf.filter_mono (nhdsSet_mono subset_union_right))
+  simpa using hPL i (Q i f) 0 (fun y hy ↦ by simpa using hQf y hy) hx
+
 /-- **Uniform proper support under a diffeomorphism.** Transporting a uniformly properly supported
 family on `M` to `N` along a diffeomorphism `Φ : N → M`, by conjugation `f ↦ (Pᵢ (f ∘ Φ⁻¹)) ∘ Φ`
 with the pullback, gives a uniformly properly supported family. -/
@@ -419,15 +450,10 @@ supported operator `P` and a compact set `K`, there is a compact set `K'` such t
 theorem IsProperlySupported.exists_isCompact_forall_eqOn (hP : IsProperlySupported P) {K : Set M}
     (hK : IsCompact K) :
     ∃ K' : Set M, IsCompact K' ∧ ∀ f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      EqOn f g K' → EqOn (P f) (P g) K := by
-  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
-  obtain ⟨K₁, hK₁, -, hP₂⟩ := hP K hK
-  -- `f - g` vanishes on the interior of `K'`, a neighbourhood of `K₁`.
-  obtain ⟨K', hK', hK₁K'⟩ := exists_compact_superset hK₁
-  refine ⟨K', hK', fun f g hfg x hx ↦ ?_⟩
-  have h := hP₂ (f - g) (Filter.mem_of_superset (isOpen_interior.mem_nhdsSet.2 hK₁K') fun y hy ↦ by
-    simp [hfg (interior_subset hy)]) x hx
-  simpa [sub_eq_zero] using h
+      EqOn f g K' → EqOn (P f) (P g) K :=
+  let ⟨K', hK', h⟩ :=
+    (hP.isUniformlyProperlySupported_const (ι := Unit)).exists_isCompact_forall_eqOn hK
+  ⟨K', hK', h ()⟩
 
 /-- **A properly supported operator localized on the left sees a compactly supported part of its
 input.** If `P` is properly supported and `f` is a compactly supported smooth function, there is a
@@ -459,16 +485,9 @@ theorem mulLeft_comp_comp_mulLeft_mul_of_mulLeft_comp_comp_mulLeft_eq
 /-- **Composition.** The composition of two properly supported operators is properly
 supported. -/
 theorem IsProperlySupported.comp (hP : IsProperlySupported P) (hQ : IsProperlySupported Q) :
-    IsProperlySupported (P ∘ₗ Q) := by
-  intro K hK
-  obtain ⟨K₁, hK₁, hQ₁, -⟩ := hQ K hK
-  obtain ⟨K₂, hK₂, hP₁, -⟩ := hP K₁ hK₁
-  obtain ⟨L, hL, hPL⟩ := hP.exists_isCompact_forall_eqOn hK
-  obtain ⟨K₄, hK₄, -, hQ₂⟩ := hQ L hL
-  refine ⟨K₂ ∪ K₄, hK₂.union hK₄, fun f hf ↦ (hP₁ _ (hQ₁ f hf)).trans subset_union_left,
-    fun f hf x hx ↦ ?_⟩
-  have hQf := hQ₂ f (hf.filter_mono (nhdsSet_mono subset_union_right))
-  simpa using hPL (Q f) 0 (fun y hy ↦ by simpa using hQf y hy) hx
+    IsProperlySupported (P ∘ₗ Q) :=
+  (hP.isUniformlyProperlySupported_const.comp (ι := Unit)
+    hQ.isUniformlyProperlySupported_const).isProperlySupported ()
 
 /-- A local operator, one such that `P f` vanishes at every point near which `f` vanishes, takes
 the same value at `x` on two functions that agree near `x`. -/

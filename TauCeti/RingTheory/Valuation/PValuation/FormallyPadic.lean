@@ -49,6 +49,9 @@ finite.
 * `TauCeti.exists_isPValuationOfType_iff`: **characterisation of formally p-adic fields**, `K`
   has a p-valuation of type `(e, f)` exactly when `γ` has no pole and `p` is not a unit of
   `ℤ[γK]`.
+* `TauCeti.range_kochenOperator_eq`: for `0 < f`, **the valuation ring of a henselian
+  p-valuation of type `(1, f)` is the image of the Kochen operator**, Prestel–Roquette's
+  Theorem 6.15 for `e = 1`.
 * `TauCeti.not_isPValuation_of_isAlgClosed`: an algebraically closed field has no p-valuation.
 
 ## References
@@ -119,6 +122,31 @@ theorem exists_isPValuationOfType_iff [CharZero K] (hp : p.Prime) (hf : 0 < f) :
     obtain ⟨V, hle, hV⟩ := Ideal.image_subset_nonunits_valuationSubring _
       (mt Ideal.span_singleton_eq_top.mp hu)
     exact ⟨V, (V.mem_nonunits_iff).mp (hV ⟨_, Ideal.subset_span rfl, map_natCast _ p⟩), hpole, hle⟩
+
+/-- **The valuation ring of a henselian unramified p-valuation is the image of the Kochen
+operator** (Prestel–Roquette, Theorem 6.15 for `e = 1`). Let `0 < f` and let `V` be a p-valuation
+of type `(1, f)` on `K`, so `p` is prime and `K` has characteristic `0`. Let `γ` be the Kochen
+operator of type `(1, f)`,
+`γ(x) = p⁻¹ * ((x ^ q - x) - (x ^ q - x)⁻¹)⁻¹` with `q = p ^ f`. If `V` is a henselian
+p-valuation of type `(1, f)` on `K`, then `V` is the set of values of `γ`. In particular the
+valuation ring is existentially definable in the language of rings. -/
+theorem range_kochenOperator_eq (hf : 0 < f)
+    (V : ValuationSubring K) [HenselianLocalRing V] (hV : IsPValuationOfType p 1 f V) :
+    Set.range (kochenOperator (p : K) 1 (p ^ f)) = (V : Set K) := by
+  have : CharZero K := (let ⟨_, hd⟩ := hV.exists_isPValuation; hd.charZero)
+  have hp := hV.prime
+  have hq : 1 < p ^ f := Nat.one_lt_pow hf.ne' hp.one_lt
+  have hmem : (p : V) ∈ maximalIdeal V :=
+    let ⟨_, hd⟩ := hV.exists_isPValuation
+    hd.natCast_mem_maximalIdeal
+  refine Set.Subset.antisymm ?_ ?_
+  · rintro _ ⟨x, rfl⟩
+    have h := ((isPValuationOfType_iff_forall_kochenOperator_mem (p := p) (e := 1) (f := f)
+      hp hf).mp hV).2 x
+    exact h.2
+  · exact (V.toSubring).subset_range_kochenOperator_of_mem_ideal (J := maximalIdeal V)
+      (a := (p : V)) (q := p ^ f) (by simpa using (Nat.cast_ne_zero.mpr hp.ne_zero : (p : K) ≠ 0))
+      hq hmem
 
 /-- **An algebraically closed field is not formally p-adic.** If `K` is algebraically closed,
 then no valuation subring of `K` is a p-valuation: its residue field is algebraically closed,
