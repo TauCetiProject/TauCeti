@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import Mathlib.RingTheory.RingHom.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
@@ -15,7 +13,6 @@ import Mathlib.RingTheory.Flat.EquationalCriterion
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Finiteness
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.RingTheory.Flat.Descent
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
@@ -52,11 +49,7 @@ smoothness, reducedness or finite-type hypotheses, and derives its basic consequ
   (`mapPointsFunctor_app_surjective_of_faithfullyFlat`).
 * The quotient map is an isogeny exactly when the subgroup is finite
   (`IsShortExact.isIsogeny_iff_moduleFinite`).
-* The quotient map is smooth exactly when the subgroup is smooth over the base
-  (`IsShortExact.smooth_iff_algebraSmooth`), and an extension of smooth groups is smooth
-  (`IsShortExact.algebraSmooth`). On group schemes, the quotient map is surjective
-  (`IsShortExact.surjective_hopfSpec_map`), and it is smooth exactly when the subgroup is
-  (`IsShortExact.smooth_hopfSpec_map_iff`).
+* On group schemes, the quotient map is surjective (`IsShortExact.surjective_hopfSpec_map`).
 * When `G` is finite projective over the base and `Q` is of finite type, the quotient map
   `G → Q` is finite locally free (`IsShortExact.moduleProjective`).
 * Short exact sequences are stable under arbitrary base change (`IsShortExact.baseChange`), and
@@ -81,9 +74,8 @@ smoothness, reducedness or finite-type hypotheses, and derives its basic consequ
 * `TauCeti.CommHopfAlgCat.IsShortExact.coinvariants_eq_range`: `O(Q) = O(G)^N`.
 * `TauCeti.CommHopfAlgCat.IsShortExact.ker_mapPointsFunctor_app_eq_range`: exactness on points.
 * `TauCeti.CommHopfAlgCat.IsShortExact.isIsogeny_iff_moduleFinite`: finite kernels and isogenies.
-* `TauCeti.CommHopfAlgCat.IsShortExact.smooth_iff_algebraSmooth`,
-  `TauCeti.CommHopfAlgCat.IsShortExact.algebraSmooth`: smoothness of the quotient map and of an
-  extension.
+* `TauCeti.CommHopfAlgCat.IsShortExact.surjective_hopfSpec_map`: the quotient map is a surjective
+  morphism of schemes.
 * `TauCeti.CommHopfAlgCat.IsShortExact.moduleProjective`: the quotient map of finite projective
   groups is finite locally free.
 * `TauCeti.CommHopfAlgCat.IsShortExact.baseChange`: base change of short exact sequences.
@@ -211,21 +203,6 @@ theorem moduleProjective [Algebra.FiniteType R Q] [Module.Projective R G] [Modul
     Module.FinitePresentation.of_finite_of_finitePresentation Q G
   exact Module.Flat.projective_of_finitePresentation
 
-/-- The quotient map `G → Q` of a short exact sequence is smooth exactly when the subgroup `N` is
-smooth over the base. -/
-theorem smooth_iff_algebraSmooth (h : IsShortExact p i) :
-    p.hom.toAlgHom.toRingHom.Smooth ↔ Algebra.Smooth R N := by
-  rw [_root_.CommHopfAlgCat.smooth_iff_algebraSmooth_quotient_kernelHopfIdeal p h.faithfullyFlat]
-  let e := (CommHopfAlgCat.ofIso h.kernelIso).toAlgEquiv
-  exact ⟨fun _ ↦ .of_equiv e, fun _ ↦ .of_equiv e.symm⟩
-
-/-- **An extension of smooth affine groups is smooth**: in a short exact sequence
-`1 → N → G → Q → 1`, if `N` and `Q` are smooth over the base, then so is `G`. -/
-theorem algebraSmooth (h : IsShortExact p i) [Algebra.Smooth R Q] [Algebra.Smooth R N] :
-    Algebra.Smooth R G :=
-  _root_.CommHopfAlgCat.algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal p h.faithfullyFlat
-    (.of_equiv (CommHopfAlgCat.ofIso h.kernelIso).toAlgEquiv.symm)
-
 /-- A short exact sequence of affine groups `1 → N → G → Q → 1` remains short exact after an
 arbitrary base change `R → T`. -/
 theorem baseChange (h : IsShortExact p i) (T : Type w) [CommRing T] [Algebra R T] :
@@ -250,15 +227,6 @@ theorem surjective_hopfSpec_map (h : IsShortExact p i) :
       ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map p.op).hom.hom.left := by
   rw [hopfSpec_map_hom_hom_left]
   exact ((AlgebraicGeometry.flat_and_surjective_SpecMap_iff _).mpr h.faithfullyFlat).2
-
-/-- The quotient map `G ⟶ Q` of a short exact sequence is a smooth morphism of schemes exactly when
-the subgroup `N` is smooth over the base. -/
-theorem smooth_hopfSpec_map_iff (h : IsShortExact p i) :
-    AlgebraicGeometry.Smooth
-        ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map p.op).hom.hom.left ↔
-      Algebra.Smooth R N := by
-  rw [hopfSpec_map_hom_hom_left, ← h.smooth_iff_algebraSmooth]
-  exact AlgebraicGeometry.HasRingHomProperty.Spec_iff (P := @AlgebraicGeometry.Smooth)
 
 end Scheme
 

@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Spin.Polarization.Split.Odd
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.LocalRing.Defs
 import TauCeti.Algebra.Central.End
+import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Determinant
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Isometry
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Split.Odd

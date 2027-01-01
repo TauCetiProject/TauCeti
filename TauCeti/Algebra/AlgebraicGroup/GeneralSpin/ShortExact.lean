@@ -13,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Scalar
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.FaithfullyFlat
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
 import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel.Smooth
 import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Smooth
 import TauCeti.Algebra.Bialgebra.FaithfullyFlat
