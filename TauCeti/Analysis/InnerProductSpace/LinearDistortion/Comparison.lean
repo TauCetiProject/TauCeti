@@ -46,6 +46,8 @@ Let `V`, `W`, `X` be oriented real inner product spaces of the same finite dimen
   distortion `1` changes neither distortion.
 * `Orientation.outerDistortion_le_ofReal_iff`, `Orientation.innerDistortion_le_iff`: the
   distortion inequalities `‖A‖ⁿ ≤ K J(A)` and `J(A) ≤ K ℓ(A)ⁿ`.
+* `Orientation.outerDistortion_le_ofReal_div_pow`: `q_O(A) ≤ (β / α)ⁿ` when `J(A) > 0` and
+  `α ‖v‖ ≤ ‖A v‖ ≤ β ‖v‖`.
 * `Orientation.innerDistortion_le_iff_forall_mul_norm_pow_le`: the second inequality tested on
   vectors, `J(A) ‖v‖ⁿ ≤ K ‖A v‖ⁿ`.
 * `Orientation.ofReal_innerDistortion_le_outerDistortion_pow`,
@@ -87,38 +89,19 @@ fails for two orientation-reversing maps, which have `q_O = 0` while their compo
 `q_O = 1`. -/
 theorem outerDistortion_comp_le (hn : 0 < n) (A : V →ₗ[ℝ] W) (B : W →ₗ[ℝ] X) :
     oV.outerDistortion oX (B ∘ₗ A) ≤ oW.outerDistortion oX B * oV.outerDistortion oW A := by
-  by_cases hBA : B ∘ₗ A = 0
-  · simp [hBA, oV.outerDistortion_zero oX hn]
-  have hA : A ≠ 0 := by rintro rfl; simp at hBA
-  have hB : B ≠ 0 := by rintro rfl; simp at hBA
+  refine oV.le_mul_of_orientedJacobian_pos_imp oW oX
+    (fun h ↦ h ▸ oV.outerDistortion_zero oX hn) (oV.outerDistortion_ne_zero oW)
+    (oW.outerDistortion_ne_zero oX) (oV.outerDistortion_of_nonpos oW)
+    (oW.outerDistortion_of_nonpos oX) fun hJA hJB ↦ ?_
   have hJ := oV.orientedJacobian_comp oW oX A B
-  by_cases hpos : 0 < oV.orientedJacobian oX (B ∘ₗ A)
-  · rcases lt_or_ge 0 (oW.orientedJacobian oX B) with hJB | hJB
-    · have hJA : 0 < oV.orientedJacobian oW A := by
-        rw [hJ] at hpos
-        exact pos_of_mul_pos_right hpos hJB.le
-      rw [oV.outerDistortion_of_pos oX hpos, oW.outerDistortion_of_pos oX hJB,
-        oV.outerDistortion_of_pos oW hJA,
-        ← ENNReal.ofReal_mul (div_nonneg (pow_nonneg (norm_nonneg _) n) hJB.le), hJ,
-        div_mul_div_comm, ← mul_pow]
-      exact ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right
-        (pow_le_pow_left₀ (norm_nonneg _) (by
-          rw [LinearMap.toContinuousLinearMap_comp]
-          exact ContinuousLinearMap.opNorm_comp_le _ _) n)
-        (mul_pos hJB hJA).le)
-    · rw [oW.outerDistortion_of_nonpos oX hJB hB,
-        ENNReal.top_mul (oV.outerDistortion_ne_zero oW hA)]
-      exact le_top
-  · rw [oV.outerDistortion_of_nonpos oX (not_lt.mp hpos) hBA]
-    rw [hJ, not_lt] at hpos
-    rcases le_or_gt (oW.orientedJacobian oX B) 0 with hJB | hJB
-    · rw [oW.outerDistortion_of_nonpos oX hJB hB,
-        ENNReal.top_mul (oV.outerDistortion_ne_zero oW hA)]
-    · have hJA : oV.orientedJacobian oW A ≤ 0 := by
-        by_contra h
-        exact (mul_pos hJB (not_le.mp h)).not_ge hpos
-      rw [oV.outerDistortion_of_nonpos oW hJA hA,
-        ENNReal.mul_top (oW.outerDistortion_ne_zero oX hB)]
+  rw [oV.outerDistortion_of_pos oX (hJ ▸ mul_pos hJB hJA), oW.outerDistortion_of_pos oX hJB,
+    oV.outerDistortion_of_pos oW hJA,
+    ← ENNReal.ofReal_mul (div_nonneg (pow_nonneg (norm_nonneg _) n) hJB.le), hJ,
+    div_mul_div_comm, ← mul_pow]
+  refine ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right
+    (pow_le_pow_left₀ (norm_nonneg _) ?_ n) (mul_pos hJB hJA).le)
+  rw [LinearMap.toContinuousLinearMap_comp]
+  exact ContinuousLinearMap.opNorm_comp_le _ _
 
 /-- **Submultiplicativity of the inner distortion**: `q_I(B ∘ A) ≤ q_I(B) q_I(A)` when
 `J(A) ≥ 0`. Some sign hypothesis is needed: a reflection `R` has `q_I(R) = 0`, while
@@ -269,6 +252,21 @@ theorem outerDistortion_le_ofReal_iff (hn : 0 < n) {K : ℝ} (hK : 0 ≤ K) {A :
   simp only [top_le_iff, ENNReal.ofReal_ne_top, false_iff, not_le]
   exact (mul_nonpos_of_nonneg_of_nonpos hK (not_lt.mp hJ)).trans_lt
     (pow_pos (LinearMap.norm_toContinuousLinearMap_pos hA) n)
+
+omit [FiniteDimensional ℝ W] [FiniteDimensional ℝ X] [Fact (finrank ℝ X = n)] in
+/-- If `J(A) > 0` and `α ‖v‖ ≤ ‖A v‖ ≤ β ‖v‖` for every `v`, then `q_O(A) ≤ (β / α)ⁿ`. -/
+theorem outerDistortion_le_ofReal_div_pow {A : V →ₗ[ℝ] W} {α β : ℝ}
+    (hJ : 0 < oV.orientedJacobian oW A) (hα : 0 < α) (hβ : 0 ≤ β)
+    (hlower : ∀ v, α * ‖v‖ ≤ ‖A v‖) (hupper : ∀ v, ‖A v‖ ≤ β * ‖v‖) :
+    oV.outerDistortion oW A ≤ ENNReal.ofReal ((β / α) ^ n) := by
+  have hdet : α ^ n ≤ oV.orientedJacobian oW A := by
+    rw [oV.orientedJacobian_eq_normDet_of_nonneg oW hJ.le]
+    simpa only [(Fact.out : finrank ℝ V = n)] using
+      A.pow_finrank_le_normDet_of_mul_norm_le hα.le hlower
+  rw [oV.outerDistortion_of_pos oW hJ, div_pow]
+  exact ENNReal.ofReal_le_ofReal (div_le_div₀ (pow_nonneg hβ n)
+    (pow_le_pow_left₀ (norm_nonneg _)
+      ((LinearMap.toContinuousLinearMap A).opNorm_le_bound hβ hupper) n) (pow_pos hα n) hdet)
 
 omit [FiniteDimensional ℝ X] [Fact (finrank ℝ X = n)] in
 /-- For real `K ≥ 0`, `q_I(A) ≤ K` exactly when `J(A) ≤ K ℓ(A)ⁿ`. -/

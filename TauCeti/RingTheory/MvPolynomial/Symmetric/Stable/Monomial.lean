@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MonomialProduct
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Monomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary.Monomial
 
 /-!
@@ -64,6 +65,8 @@ monomial coordinates of `m_μ m_ν`.
 
 * `TauCeti.stableSymmetricProj_stableMsymm_eq_zero_iff`: `m_μ` vanishes in `d` variables exactly
   when `μ` has more than `d` parts.
+* `TauCeti.eq_stableMsymm_add_sum`: the expansion `m_λ + ∑_{μ ◁ λ} a_μ m_μ` of a symmetric function
+  that is monic in `m_λ` and has all its other terms strictly dominated by `λ`.
 * `TauCeti.coe_stableSymmetricProj_eq_sum_smul_msymm`: a specialization has the monomial expansion
   of the symmetric function.
 * `TauCeti.coeff_stableSymmetricProj`, `TauCeti.stableMsymmBasis_repr_apply`: the monomial
@@ -222,6 +225,23 @@ index `μ`. -/
 theorem stableMsymmBasis_repr_stableMsymm (μ : n.Partition) :
     (stableMsymmBasis R n).repr (stableMsymm R μ) = Finsupp.single μ 1 := by
   rw [← stableMsymmBasis_apply, Module.Basis.repr_self]
+
+/-- **The expansion of a monic dominance-triangular symmetric function**: if `m_λ` has coefficient
+`1` in `f` and only `m_μ` with `μ` dominated by `λ` occur in `f`, then `f` is `m_λ` plus a
+combination of the `m_μ` with `μ` strictly dominated by `λ`. -/
+theorem eq_stableMsymm_add_sum {lam : n.Partition} {f : stableSymmetricSubmodule R n}
+    (h1 : (stableMsymmBasis R n).repr f lam = 1)
+    (h2 : ∀ μ, (stableMsymmBasis R n).repr f μ ≠ 0 → lam.Dominates μ) :
+    f = stableMsymm R lam + ∑ μ : {μ : n.Partition // lam.StrictlyDominates μ},
+      (stableMsymmBasis R n).repr f μ • stableMsymm R μ.val := by
+  conv_lhs => rw [← (stableMsymmBasis R n).sum_repr f]
+  simp only [stableMsymmBasis_apply]
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ lam), h1, one_smul,
+    Finset.sum_subtype_eq_sum_of_mem (Finset.univ.erase lam) (fun μ hμ ↦ ?_)
+      (fun μ ↦ (stableMsymmBasis R n).repr f μ • stableMsymm R μ) fun μ hμ hμ' ↦ ?_]
+  · simp_all [eq_comm]
+  · have : (stableMsymmBasis R n).repr f μ = 0 := by_contra fun h ↦ by simp_all [eq_comm]
+    rw [this, zero_smul]
 
 /-- **The monomial coordinates of a Schur function are the Kostka numbers**: the coordinate of
 `s_μ` at `m_ν` is `K_{μν}`. -/
