@@ -123,30 +123,6 @@ private theorem abs_add_seven_le_mul_analyticConductorAt (hM : 0 ≤ M)
     _ = 7 / 3 * (M + 2) ^ d.degree * d.analyticConductorAt (T * I) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right hW (d.analyticConductorAt_pos _).le
 
-/-- On `|Re s| ≤ 6` at heights `|Im s| ≤ |T| + 4`, the analytic conductor is at most
-`(7/3 (M + 8) (M + 2)) ^ n 𝔮(iT)`. -/
-private theorem analyticConductorAt_le_mul_analyticConductorAt (hM : 0 ≤ M)
-    (hR : ∀ μ ∈ d.gammaR, ‖μ‖ ≤ M) (hC : ∀ ν ∈ d.gammaC, ‖ν‖ ≤ M) {T : ℝ} {s : ℂ}
-    (hs : |s.re| ≤ 6) (ht : |s.im| ≤ |T| + 4) :
-    d.analyticConductorAt s ≤
-      (7 / 3 * (M + 8) * (M + 2)) ^ d.degree * d.analyticConductorAt (T * I) := by
-  have h2 := d.conductor_mul_height_pow_le hM hR hC (T * I)
-  simp only [mul_I_im, ofReal_re] at h2
-  set N : ℝ := (d.conductor : ℝ)
-  calc d.analyticConductorAt s
-      ≤ (6 + M + 2) ^ d.degree * N * (|s.im| + 3) ^ d.degree :=
-        d.analyticConductorAt_le (by norm_num) hM hR hC hs
-    _ ≤ (6 + M + 2) ^ d.degree * N * (7 / 3 * (|T| + 3)) ^ d.degree := by
-        gcongr
-        linarith [abs_nonneg T]
-    _ = (7 / 3 * (M + 8)) ^ d.degree * (N * (|T| + 3) ^ d.degree) := by
-        rw [show (6 + M + 2) = M + 8 by ring]
-        simp only [mul_pow]
-        ring
-    _ ≤ (7 / 3 * (M + 8)) ^ d.degree * ((M + 2) ^ d.degree * d.analyticConductorAt (T * I)) := by
-        gcongr
-    _ = _ := by simp only [mul_pow]; ring
-
 /-- Above the roots of the polar polynomial and off the poles of `γ`, the entire completion
 factors as `‖Λ⁺(s)‖ = ‖P(s)‖ N ^ (Re s / 2) ‖γ(s)‖ ‖L(s)‖`. -/
 private theorem norm_entireCompletion_eq_of_le_abs_im (hm : d.HasMeromorphicContinuation)
@@ -255,7 +231,8 @@ private theorem norm_entireCompletion_le_of_mem_closedBall (hm : d.HasMeromorphi
   have hLs : ‖d.continuedL s‖ ≤ KL * Z ^ e := by
     refine (hL s (by linarith [hσ.1]) ht₀).trans (mul_le_mul_of_nonneg_left
       (Real.rpow_le_rpow (d.analyticConductorAt_pos s).le
-        (analyticConductorAt_le_mul_analyticConductorAt hM hR hC hσ6 htT) he) ?_)
+        ((d.analyticConductorAt_le_pow_mul_analyticConductorAt_mul_I hM (h := 4) (by norm_num) hR hC
+          hσ6 htT).trans_eq (by ring)) he) ?_)
     exact (mul_nonneg_iff_of_pos_right (Real.rpow_pos_of_pos (d.analyticConductorAt_pos s) e)).1
       ((norm_nonneg _).trans (hL s (by linarith [hσ.1]) ht₀))
   have h3Z : 3 + |s.im| ≤ Z := by linarith
