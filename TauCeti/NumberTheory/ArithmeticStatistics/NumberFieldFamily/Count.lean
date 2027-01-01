@@ -54,8 +54,8 @@ fields.
 * `TauCeti.NumberFieldFamily.fieldCount_eq_sum_nrComplexPlaces`: the decomposition by signature,
   and `TauCeti.NumberFieldFamily.fieldCount_eq_add_fieldCount`: the splitting at discriminant `0`
   (`TauCeti.NumberFieldFamily.fieldCountSet_union` on counted sets).
-* `TauCeti.NumberFieldFamily.fieldCount_zero_eq_countLT`,
-  `TauCeti.NumberFieldFamily.fieldCount_neg_zero_eq_countLT` and
+* `TauCeti.NumberFieldFamily.fieldCount_zero_left_eq_countLT`,
+  `TauCeti.NumberFieldFamily.fieldCount_neg_zero_right_eq_countLT` and
   `TauCeti.NumberFieldFamily.fieldCount_neg_eq_countLT`: the strict counts of `isoFamily` at
   cutoff `X` are `N_n^+(P; X) = N_n(P; 0, X)`, `N_n^-(P; X) = N_n(P; -X, 0)` and
   `N_n(P; X) = N_n(P; -X, X)`.
@@ -185,7 +185,7 @@ theorem fieldCount_eq_add_fieldCount (hξ : ξ ≤ 0) (hη : 0 ≤ η) :
 
 /-- **Positive discriminants.** `N_n^+(P; X) = N_n(P; 0, X)` is the strict count at cutoff `X`
 of the classes of degree `n` satisfying `P` with `r₂` even. -/
-theorem fieldCount_zero_eq_countLT (X : ℝ) :
+theorem fieldCount_zero_left_eq_countLT (X : ℝ) :
     fieldCount n P 0 X =
       isoFamily.countLT {c | c.finrank = n ∧ P c ∧ Even c.nrComplexPlaces} X := by
   rw [fieldCount_def, isoFamily.countLT_eq_ncard]
@@ -201,7 +201,7 @@ theorem fieldCount_zero_eq_countLT (X : ℝ) :
 
 /-- **Negative discriminants.** `N_n^-(P; X) = N_n(P; -X, 0)` is the strict count at cutoff `X` of
 the classes of degree `n` satisfying `P` with `r₂` odd. -/
-theorem fieldCount_neg_zero_eq_countLT (X : ℝ) :
+theorem fieldCount_neg_zero_right_eq_countLT (X : ℝ) :
     fieldCount n P (-X) 0 =
       isoFamily.countLT {c | c.finrank = n ∧ P c ∧ Odd c.nrComplexPlaces} X := by
   rw [fieldCount_def, isoFamily.countLT_eq_ncard]
@@ -237,7 +237,7 @@ theorem fieldCount_odd_eq_zero (hξ : 0 ≤ ξ) :
 
 /-- **Negative discriminants are odd signatures.** `N_n(P; ξ, 0) = N_n(P ∧ r₂ odd; ξ, η)` for
 `0 ≤ η`; in particular `N_n(P; -X, 0) = N_n(P ∧ r₂ odd; -X, X)` for `0 ≤ X`. -/
-theorem fieldCount_zero_eq_fieldCount_odd (hη : 0 ≤ η) :
+theorem fieldCount_zero_right_eq_fieldCount_odd (hη : 0 ≤ η) :
     fieldCount n P ξ 0 = fieldCount n (fun c ↦ P c ∧ Odd c.nrComplexPlaces) ξ η := by
   rw [fieldCount_def, fieldCount_def]
   congr 1
@@ -258,7 +258,7 @@ theorem fieldCount_even_eq_zero (hη : η ≤ 0) :
 
 /-- **Positive discriminants are even signatures.** `N_n(P; 0, η) = N_n(P ∧ r₂ even; ξ, η)` for
 `ξ ≤ 0`; in particular `N_n(P; 0, X) = N_n(P ∧ r₂ even; -X, X)` for `0 ≤ X`. -/
-theorem fieldCount_zero_eq_fieldCount_even (hξ : ξ ≤ 0) :
+theorem fieldCount_zero_left_eq_fieldCount_even (hξ : ξ ≤ 0) :
     fieldCount n P 0 η = fieldCount n (fun c ↦ P c ∧ Even c.nrComplexPlaces) ξ η := by
   rw [fieldCount_def, fieldCount_def]
   congr 1
