@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Setoid.Partition
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.FubiniStudy
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Moduli
 import Mathlib.Geometry.Manifold.Metrizable
@@ -27,9 +28,10 @@ Let `S² = OnePoint ℂ` be the Riemann sphere, let `0 < a`, and let `J` be any 
 structure on `S² × S²` tamed by the equal-area split form `pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)`. This
 file proves Gromov's theorem that through every point of `S² × S²` passes a `J`-holomorphic sphere
 of each of the two ruling classes `A = [S² × pt]` and `B = [pt × S²]`
-(`TauCeti.exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_tames`), and that all `J`-holomorphic
+(`TauCeti.exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_pos`), and that all `J`-holomorphic
 spheres of these two classes are smoothly embedded
-(`TauCeti.isSmoothEmbedding_of_mk_mem_bidegreeMarkedSphereModuli`).
+(`TauCeti.isSmoothEmbedding_of_mk_mem_bidegreeMarkedSphereModuli`). So the spheres of each class
+partition `S² × S²` (`TauCeti.isPartition_setOf_range_mk_mem_bidegreeMarkedSphereModuli`).
 
 The proof is a continuity argument, for both classes at the same time. The product structure `J₀` is
 compatible with the split form, so the Cayley path joins it to `J` through tame structures
@@ -59,10 +61,12 @@ pseudoholomorphic spheres have components of degree at most zero.
 
 ## Main results
 
-* `TauCeti.exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_tames`: for `0 < a`, a sphere of
+* `TauCeti.exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_pos`: for `0 < a`, a sphere of
   each ruling class passes through every point.
 * `TauCeti.isSmoothEmbedding_of_mk_mem_bidegreeMarkedSphereModuli`: the spheres of the ruling
   classes are embedded.
+* `TauCeti.isPartition_setOf_range_mk_mem_bidegreeMarkedSphereModuli`: the images of the spheres of
+  a nonempty ruling class partition `S² × S²`.
 
 ## References
 
@@ -255,7 +259,7 @@ variable {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 
 `S² × S²` tamed by the split form `pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)` with `0 < a`, and let `(m, n)`
 be `(1, 0)` or `(0, 1)`. Then through every point of `S² × S²` passes a `J`-holomorphic sphere of
 bidegree `(m, n)`. -/
-theorem exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_tames (ha : 0 < a)
+theorem exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_pos (ha : 0 < a)
     (hJ : ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).Tames J)
     (hmn : m * n = 0) (hadd : m + n = 1) (x : OnePoint ℂ × OnePoint ℂ) :
     ∃ (u : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)) (z : OnePoint ℂ),
@@ -302,8 +306,28 @@ theorem isSmoothEmbedding_of_mk_mem_bidegreeMarkedSphereModuli
     (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n) :
     Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ u :=
   isSmoothEmbedding_of_forall_exists_mk_mem_bidegreeMarkedSphereModuli hJ hmn hadd
-    (exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_tames
+    (exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_pos
       (pos_of_mk_mem_bidegreeMarkedSphereModuli hJ hadd hu) hJ ((mul_comm n m).trans hmn)
       ((add_comm n m).trans hadd)) hu
+
+/-- **The spheres of a ruling class partition `S² × S²`.** Let `J` be an almost complex structure on
+`S² × S²` tamed by the split form `pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)`, and let `(m, n)` be `(1, 0)`
+or `(0, 1)`. If there is a `J`-holomorphic sphere of bidegree `(m, n)`, as is the case for `0 < a`,
+then through each point of `S² × S²` passes the image of exactly one of them. -/
+theorem isPartition_setOf_range_mk_mem_bidegreeMarkedSphereModuli
+    (hJ : ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).Tames J)
+    (hmn : m * n = 0) (hadd : m + n = 1) (hne : (bidegreeMarkedSphereModuli J m n).Nonempty) :
+    Setoid.IsPartition {L : Set (OnePoint ℂ × OnePoint ℂ) |
+      ∃ (u : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)) (z : OnePoint ℂ),
+        Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n ∧ range u = L} := by
+  have hemb (u : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)) (z : OnePoint ℂ) :=
+    isSmoothEmbedding_of_mk_mem_bidegreeMarkedSphereModuli (u := u) (z := z) hJ hmn hadd
+  refine ⟨fun ⟨u, _, _, h⟩ ↦ (range_nonempty u).ne_empty h, fun p ↦ ?_⟩
+  obtain ⟨u, z, hx, hzp⟩ := exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq hmn hemb hJ hadd hne p
+  have hp : p ∈ range u := ⟨z, hzp⟩
+  refine ⟨range u, ⟨⟨u, z, hx, rfl⟩, hp⟩, ?_⟩
+  rintro _ ⟨⟨v, w, hv, rfl⟩, hpv⟩
+  exact range_eq_range_of_mk_mem_bidegreeMarkedSphereModuli hmn hv hx (hemb _ _ hv) (hemb _ _ hx)
+    ⟨p, hpv, hp⟩
 
 end TauCeti

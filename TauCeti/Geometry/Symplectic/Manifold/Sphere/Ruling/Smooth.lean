@@ -476,7 +476,7 @@ include hJ hu hv
 `J` be an almost complex structure on `S² × S²` tamed by the split form
 `pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)`, and let `u` and `v` be `J`-holomorphic spheres of bidegree
 `(1, 0)` and `(0, 1)`; for `0 < a` such spheres exist, by
-`TauCeti.exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_tames`. Then there is a pair of
+`TauCeti.exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_pos`. Then there is a pair of
 transverse rulings `q, p : S² × S² → S²` such that
 
 * `q` is inverse to `u` along `u`, and `p` is inverse to `v` along `v`;
@@ -500,8 +500,8 @@ theorem exists_isTransverseRulingPair_of_mk_mem_bidegreeMarkedSphereModuli :
   have h₁' : (0 : ℤ) * 1 = 0 := zero_mul 1
   have h₂' : (0 : ℤ) + 1 = 1 := zero_add 1
   have ha := pos_of_mk_mem_bidegreeMarkedSphereModuli hJ h₂ hu
-  have hcov := exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_tames ha hJ h₁ h₂
-  have hcov' := exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_tames ha hJ h₁' h₂'
+  have hcov := exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_pos ha hJ h₁ h₂
+  have hcov' := exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_pos ha hJ h₁' h₂'
   have hemb (f : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)) (y : OnePoint ℂ) :=
     isSmoothEmbedding_of_mk_mem_bidegreeMarkedSphereModuli (u := f) (z := y) hJ h₁ h₂
   have hemb' (f : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)) (y : OnePoint ℂ) :=

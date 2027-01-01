@@ -14,7 +14,6 @@ import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Homological
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Prod.Difference
-import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
 import TauCeti.Analysis.Normed.Module.GeneralPosition
 import TauCeti.Analysis.Normed.Operator.Determinant
@@ -558,18 +557,6 @@ private theorem exists_isPerturbedPair {J : ℂ × ℂ → ℂ × ℂ →L[ℝ] 
       mapsTo_right := fun v hv z hz ↦
         hm₂ v (ball_subset_ball hle₂ hv) z (ball_subset_ball hle₂ hz) }⟩
 
-/-- By elliptic regularity, perturbed pseudoholomorphic discs are as smooth as the structure. -/
-private theorem contDiffOn_perturbation {J : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ} {u : ℂ → ℂ × ℂ} {a : ℂ}
-    {r c : ℝ} {Φ : ℂ × ℂ → ℂ → ℂ × ℂ} {Ω : Set (ℂ × ℂ)}
-    (h : IsCauchyRiemannPerturbation J u a r c Φ) (hΩ : IsOpen Ω) (hJ : ContDiffOn ℝ 4 J Ω)
-    (hsq : ∀ x ∈ Ω, ∀ v, J x (J x v) = -v) {v : ℂ × ℂ} (hv : v ∈ ball 0 r)
-    (hΦ : MapsTo (Φ v) (ball a r) Ω) : ContDiffOn ℝ 4 (Φ v) (ball a r) :=
-  contDiffOn_of_fderiv_apply_I_eq (ℓ := 4) isOpen_ball hΩ hJ
-    (fun _ hz ↦ ((h.contDiffAt hv hz).comp _
-      (contDiffAt_const.prodMk contDiffAt_id)).contDiffWithinAt) hΦ (fun _ hz ↦ hsq _ (hΦ hz))
-    fun z hz ↦ by
-      rw [eq_neg_of_add_eq_zero_left (h.cauchyRiemann v hv z hz), map_neg, hsq _ (hΦ hz), neg_neg]
-
 namespace IsPerturbedPair
 
 variable {J : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ} {u₁ u₂ : ℂ → ℂ × ℂ} {a b : ℂ} {r c₁ c₂ : ℝ}
@@ -577,11 +564,13 @@ variable {J : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ} {u₁ u₂ : ℂ �
 
 private theorem contDiffOn_left (h : IsPerturbedPair J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω) {v : ℂ × ℂ}
     (hv : v ∈ ball 0 r) : ContDiffOn ℝ 4 (Φ₁ v) (ball a r) :=
-  contDiffOn_perturbation h.left h.isOpen h.contDiffOn_structure h.sq_eq hv (h.mapsTo_left v hv)
+  h.left.contDiffOn_apply (ℓ := 4) h.isOpen h.contDiffOn_structure h.sq_eq hv
+    (h.mapsTo_left v hv)
 
 private theorem contDiffOn_right (h : IsPerturbedPair J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω) {v : ℂ × ℂ}
     (hv : v ∈ ball 0 r) : ContDiffOn ℝ 4 (Φ₂ v) (ball b r) :=
-  contDiffOn_perturbation h.right h.isOpen h.contDiffOn_structure h.sq_eq hv (h.mapsTo_right v hv)
+  h.right.contDiffOn_apply (ℓ := 4) h.isOpen h.contDiffOn_structure h.sq_eq hv
+    (h.mapsTo_right v hv)
 
 /-- An isolated intersection of two perturbed discs persists for nearby perturbations. -/
 private theorem eventually_exists_perturbedDiff_eq_zero

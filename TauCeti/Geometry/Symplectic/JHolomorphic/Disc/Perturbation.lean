@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.Floer.Graph.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Fibrewise
@@ -712,6 +713,18 @@ theorem differentiableAt (h : IsCauchyRiemannPerturbation J u a r c Φ) {v : V} 
     {z : ℂ} (hz : z ∈ ball a r) : DifferentiableAt ℝ (Φ v) z :=
   ((h.contDiffAt hv hz).comp z (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt one_ne_zero
 
+/-- **Elliptic regularity of the perturbed discs.** If `J` is of class `C^ℓ` on an open set `Ω`,
+with `J(x)² = -1` there, then the perturbed discs with values in `Ω` are of class `C^ℓ`. -/
+theorem contDiffOn_apply [FiniteDimensional ℝ V] (h : IsCauchyRiemannPerturbation J u a r c Φ)
+    {ℓ : ℕ∞} {Ω : Set V} (hΩ : IsOpen Ω) (hJ : ContDiffOn ℝ ℓ J Ω)
+    (hsq : ∀ x ∈ Ω, ∀ w, J x (J x w) = -w) {v : V} (hv : v ∈ ball 0 r)
+    (hΦ : MapsTo (Φ v) (ball a r) Ω) : ContDiffOn ℝ ℓ (Φ v) (ball a r) :=
+  contDiffOn_of_fderiv_apply_I_eq isOpen_ball hΩ hJ
+    (fun _ hz ↦ ((h.contDiffAt hv hz).comp _
+      (contDiffAt_const.prodMk contDiffAt_id)).contDiffWithinAt) hΦ (fun _ hz ↦ hsq _ (hΦ hz))
+    fun z hz ↦ by
+      rw [eq_neg_of_add_eq_zero_left (h.cauchyRiemann v hv z hz), map_neg, hsq _ (hΦ hz), neg_neg]
+
 /-- Away from the centre, the perturbed point moves in every direction. -/
 theorem surjective_fderiv [FiniteDimensional ℝ V] (h : IsCauchyRiemannPerturbation J u a r c Φ)
     (hc : 0 < c) {v : V} (hv : v ∈ ball 0 r) {z : ℂ} (hz : z ∈ ball a r) (hza : z ≠ a) :
@@ -732,7 +745,7 @@ theorem surjective_fderiv [FiniteDimensional ℝ V] (h : IsCauchyRiemannPerturba
 /-- Arbitrarily close to every perturbation there is an immersed one: the critical points of the
 perturbed discs depend on two real parameters, so if `dim V > 2` they are absent for a dense set of
 perturbations. The perturbed discs are assumed to be of class `C²`, which follows from elliptic
-regularity. -/
+regularity (`TauCeti.IsCauchyRiemannPerturbation.contDiffOn_apply`). -/
 theorem exists_mem_forall_fderiv_ne_zero
     (h : IsCauchyRiemannPerturbation J u a r c Φ) (hc : 0 < c) (hV : 2 < finrank ℝ V)
     (hΦ : ∀ v ∈ ball (0 : V) r, ContDiffOn ℝ 2 (Φ v) (ball a r)) {O : Set V} (hO : IsOpen O)

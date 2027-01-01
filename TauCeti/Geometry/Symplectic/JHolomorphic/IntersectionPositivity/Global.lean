@@ -228,6 +228,39 @@ private theorem frameCurve_props [FiniteDimensional ℝ E] {S : Type*} [Topologi
     (mem_univ _) ((hcd.contDiffAt (hBo.mem_nhds hz)).differentiableAt (by simp))
     Φ.differentiableAt Φ.symm.differentiableAt (by rw [hJ₁]; simp)
 
+/-- Two discs `u₁` and `u₂` in `ℂ²` with `u₁(a) = u₂(b)`, of class `C⁴` and holomorphic near `a` and
+`b` for an almost complex structure `K` of class `C⁴` which is `i` at the common point. -/
+private structure IsDiscPair (K : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ) (u₁ u₂ : ℂ → ℂ × ℂ) (a b : ℂ) :
+    Prop where
+  structure_contDiffAt : ContDiffAt ℝ 4 K (u₁ a)
+  structure_center (v : ℂ × ℂ) : K (u₁ a) v = Complex.I • v
+  sq_eq : ∀ᶠ x in 𝓝 (u₁ a), ∀ v, K x (K x v) = -v
+  contDiffAt_left : ContDiffAt ℝ 4 u₁ a
+  cauchyRiemann_left : ∀ᶠ z in 𝓝 a, fderiv ℝ u₁ z 1 + K (u₁ z) (fderiv ℝ u₁ z Complex.I) = 0
+  contDiffAt_right : ContDiffAt ℝ 4 u₂ b
+  cauchyRiemann_right : ∀ᶠ z in 𝓝 b, fderiv ℝ u₂ z 1 + K (u₂ z) (fderiv ℝ u₂ z Complex.I) = 0
+  apply_eq : u₁ a = u₂ b
+
+/-- At a coincidence, two pseudoholomorphic curves in dimension four read in charts and in a
+suitable complex frame are a pair of pseudoholomorphic discs in `ℂ²`. -/
+private theorem exists_isDiscPair_frameCurve [FiniteDimensional ℝ E] (hE : finrank ℝ E = 4)
+    {S₁ S₂ : Type*} [TopologicalSpace S₁] [ChartedSpace ℂ S₁] [IsManifold 𝓘(ℂ) ∞ S₁]
+    [TopologicalSpace S₂] [ChartedSpace ℂ S₂] [IsManifold 𝓘(ℂ) ∞ S₂] {f : S₁ → X} {g : S₂ → X}
+    (hf : ContMDiff 𝓘(ℝ, ℂ) I 1 f) (hJf : IsPseudoholomorphic (ofComplexManifold ℂ S₁) J f)
+    (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g) (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S₂) J g)
+    {a : S₁} {b : S₂} (hab : f a = g b) :
+    ∃ (Φ : (ℂ × ℂ) ≃L[ℝ] E) (K : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ),
+      (∀ v, J.toEndomorphism (f a) (Φ v) = Φ (Complex.I • v)) ∧
+      IsDiscPair K (frameCurve I (f a) Φ f a) (frameCurve I (f a) Φ g b)
+        (chartAt ℂ a a) (chartAt ℂ b b) := by
+  obtain ⟨Φ, hΦ⟩ := exists_frame (J := J) hE (f a)
+  have ha₀ := frameCurve_chartAt (I := I) (u := f) (x := a) Φ rfl
+  have hb₀ := frameCurve_chartAt (I := I) Φ hab.symm
+  obtain ⟨hK, hKi, hKK⟩ := pullbackEnd_frame_props (f a) hΦ
+  obtain ⟨hu₁, hCR₁⟩ := frameCurve_props hf hJf rfl Φ
+  obtain ⟨hu₂, hCR₂⟩ := frameCurve_props hg hJg hab.symm Φ
+  exact ⟨Φ, _, hΦ, ha₀ ▸ hK, ha₀ ▸ hKi, ha₀ ▸ hKK, hu₁, hCR₁, hu₂, hCR₂, ha₀.trans hb₀.symm⟩
+
 end Planar
 
 /-! ### The intersection index in the frame -/
@@ -333,6 +366,33 @@ private theorem eventually_frameCurve_sub_ne_zero {f : S₁ → X} {g : S₂ →
   filter_upwards [hsymm.eventually (hiso.and (hs.filter_mono nhdsWithin_le_nhds))] with q hq h
   exact hq.1 ((extChartAt I (f a)).injOn hq.2.1 hq.2.2 (Φ.symm.injective (sub_eq_zero.1 h)))
 
+/-- The intersection index of two pseudoholomorphic curves at an isolated coincidence is the local
+index, at an isolated zero, of the difference of a pair of pseudoholomorphic discs in `ℂ²`. -/
+private theorem exists_isDiscPair_and_intersectionIndex_eq (hE : finrank ℝ E = 4) (f : C(S₁, X))
+    (hf : ContMDiff 𝓘(ℝ, ℂ) I 1 f) (hJf : IsPseudoholomorphic (ofComplexManifold ℂ S₁) J f)
+    (g : C(S₂, X)) (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g)
+    (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S₂) J g) {a : S₁} {b : S₂} (hab : f a = g b)
+    (hiso : ∀ᶠ q in 𝓝[≠] (a, b), f q.1 ≠ g q.2) :
+    ∃ (Φ : (ℂ × ℂ) ≃L[ℝ] E) (K : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ) (G : C(ℂ × ℂ, ℂ × ℂ)),
+      IsDiscPair K (frameCurve I (f a) Φ f a) (frameCurve I (f a) Φ g b)
+        (chartAt ℂ a a) (chartAt ℂ b b) ∧
+      (∀ᶠ q in 𝓝 (chartAt ℂ a a, chartAt ℂ b b),
+        G q = frameCurve I (f a) Φ f a q.1 - frameCurve I (f a) Φ g b q.2) ∧
+      (∀ᶠ q in 𝓝[≠] (chartAt ℂ a a, chartAt ℂ b b), G q ≠ 0) ∧
+      ((complexHomologicalOrientation S₁).prod Complex.finrank_real_complex
+        (complexHomologicalOrientation S₂)).intersectionIndex
+          ((J.orientation hE).toHomologicalOrientation hE) (f.comp .fst) (g.comp .snd) (a, b) =
+        ((complexHomologicalOrientation ℂ).prod Complex.finrank_real_complex
+          (complexHomologicalOrientation ℂ)).localIndex
+            ((complexHomologicalOrientation ℂ).prod Complex.finrank_real_complex
+              (complexHomologicalOrientation ℂ)) G (chartAt ℂ a a, chartAt ℂ b b) := by
+  obtain ⟨Φ, K, hΦ, hK⟩ := exists_isDiscPair_frameCurve (J := J) hE hf hJf hg hJg hab
+  obtain ⟨G, hG, hGi⟩ := exists_eventuallyEq_and_intersectionIndex_eq (J := J) hE f g hab Φ hΦ
+  refine ⟨Φ, K, G, hK, hG, ?_, hGi⟩
+  filter_upwards [eventually_frameCurve_sub_ne_zero (I := I) f.continuous g.continuous hab Φ hiso,
+    hG.filter_mono nhdsWithin_le_nhds] with q hq hGq
+  rwa [hGq]
+
 /-! ### Positivity -/
 
 /-- **Positivity of intersections of pseudoholomorphic curves, singular branches included.** Let
@@ -348,22 +408,12 @@ theorem intersectionIndex_pos_of_isPseudoholomorphic (hE : finrank ℝ E = 4) (f
     0 < ((complexHomologicalOrientation S₁).prod Complex.finrank_real_complex
       (complexHomologicalOrientation S₂)).intersectionIndex
         ((J.orientation hE).toHomologicalOrientation hE) (f.comp .fst) (g.comp .snd) (a, b) := by
-  obtain ⟨Φ, hΦ⟩ := exists_frame (J := J) hE (f a)
-  obtain ⟨G, hG, hGi⟩ := exists_eventuallyEq_and_intersectionIndex_eq (J := J) hE f g hab Φ hΦ
+  obtain ⟨Φ, K, G, h, hG, hG0, hGi⟩ :=
+    exists_isDiscPair_and_intersectionIndex_eq hE f hf hJf g hg hJg hab hiso
   rw [hGi]
-  have ha₀ : frameCurve I (f a) Φ f a (chartAt ℂ a a) = Φ.symm (extChartAt I (f a) (f a)) :=
-    frameCurve_chartAt Φ rfl
-  have hb₀ : frameCurve I (f a) Φ g b (chartAt ℂ b b) = Φ.symm (extChartAt I (f a) (f a)) :=
-    frameCurve_chartAt Φ hab.symm
-  obtain ⟨hK, hKi, hKK⟩ := pullbackEnd_frame_props (f a) hΦ
-  obtain ⟨hu₁, hCR₁⟩ := frameCurve_props hf hJf rfl Φ
-  obtain ⟨hu₂, hCR₂⟩ := frameCurve_props hg hJg hab.symm Φ
-  refine localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann (by simp) _
-    (ha₀ ▸ hK.of_le (by norm_num)) (ha₀ ▸ hKi) (ha₀ ▸ hKK) hu₁ hCR₁ hu₂ hCR₂
-    (ha₀.trans hb₀.symm) hG ?_
-  filter_upwards [eventually_frameCurve_sub_ne_zero (I := I) f.continuous g.continuous hab Φ hiso,
-    hG.filter_mono nhdsWithin_le_nhds] with q hq hGq
-  rwa [hGq]
+  exact localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann (by simp) _
+    (h.structure_contDiffAt.of_le (by norm_num)) h.structure_center h.sq_eq h.contDiffAt_left
+    h.cauchyRiemann_left h.contDiffAt_right h.cauchyRiemann_right h.apply_eq hG hG0
 
 /-- **Critical branches meet with multiplicity.** Let `X` be a manifold of dimension four with a
 smooth almost complex structure `J`, and let `f` and `g` be `J`-holomorphic maps of class `C¹` from
@@ -378,22 +428,13 @@ theorem one_lt_intersectionIndex_of_isPseudoholomorphic (hE : finrank ℝ E = 4)
     1 < ((complexHomologicalOrientation S₁).prod Complex.finrank_real_complex
       (complexHomologicalOrientation S₂)).intersectionIndex
         ((J.orientation hE).toHomologicalOrientation hE) (f.comp .fst) (g.comp .snd) (a, b) := by
-  obtain ⟨Φ, hΦ⟩ := exists_frame (J := J) hE (f a)
-  obtain ⟨G, hG, hGi⟩ := exists_eventuallyEq_and_intersectionIndex_eq (J := J) hE f g hab Φ hΦ
+  obtain ⟨Φ, K, G, h, hG, hG0, hGi⟩ :=
+    exists_isDiscPair_and_intersectionIndex_eq hE f hf hJf g hg hJg hab hiso
   rw [hGi]
-  have ha₀ : frameCurve I (f a) Φ f a (chartAt ℂ a a) = Φ.symm (extChartAt I (f a) (f a)) :=
-    frameCurve_chartAt Φ rfl
-  have hb₀ : frameCurve I (f a) Φ g b (chartAt ℂ b b) = Φ.symm (extChartAt I (f a) (f a)) :=
-    frameCurve_chartAt Φ hab.symm
-  obtain ⟨hK, hKi, hKK⟩ := pullbackEnd_frame_props (f a) hΦ
-  obtain ⟨hu₁, hCR₁⟩ := frameCurve_props hf hJf rfl Φ
-  obtain ⟨hu₂, hCR₂⟩ := frameCurve_props hg hJg hab.symm Φ
-  refine one_lt_localIndex_of_eventually_eq_sub_of_cauchyRiemann (by simp) _
-    (ha₀ ▸ hK) (ha₀ ▸ hKi) (ha₀ ▸ hKK) hu₁ hCR₁ hu₂ hCR₂ (ha₀.trans hb₀.symm)
-    (fderiv_frameCurve_eq_zero g.continuous.continuousAt hcrit hab.symm Φ) hG ?_
-  filter_upwards [eventually_frameCurve_sub_ne_zero (I := I) f.continuous g.continuous hab Φ hiso,
-    hG.filter_mono nhdsWithin_le_nhds] with q hq hGq
-  rwa [hGq]
+  exact one_lt_localIndex_of_eventually_eq_sub_of_cauchyRiemann (by simp) _
+    h.structure_contDiffAt h.structure_center h.sq_eq h.contDiffAt_left h.cauchyRiemann_left
+    h.contDiffAt_right h.cauchyRiemann_right h.apply_eq
+    (fderiv_frameCurve_eq_zero g.continuous.continuousAt hcrit hab.symm Φ) hG hG0
 
 /-- **The sign of the intersection index of pseudoholomorphic curves.** The intersection index of
 two `J`-holomorphic curves in dimension four, for the complex orientations, is positive exactly at
@@ -453,12 +494,7 @@ theorem eventually_ne_of_eventually_isolated_of_isPseudoholomorphic (hE : finran
     {a : S₁} {b : S₂} (hab : f a = g b)
     (hiso : ∀ᶠ q in 𝓝[≠] (a, b), f q.1 = g q.2 → ∀ᶠ p in 𝓝[≠] q, f p.1 ≠ g p.2) :
     ∀ᶠ q in 𝓝[≠] (a, b), f q.1 ≠ g q.2 := by
-  obtain ⟨Φ, hΦ⟩ := exists_frame (J := J) hE (f a)
-  have ha₀ := frameCurve_chartAt (I := I) (u := f) (x := a) Φ rfl
-  have hb₀ := frameCurve_chartAt (I := I) Φ hab.symm
-  obtain ⟨hK, hKi, hKK⟩ := pullbackEnd_frame_props (f a) hΦ
-  obtain ⟨hu₁, hCR₁⟩ := frameCurve_props hf hJf rfl Φ
-  obtain ⟨hu₂, hCR₂⟩ := frameCurve_props hg hJg hab.symm Φ
+  obtain ⟨Φ, K, -, h⟩ := exists_isDiscPair_frameCurve (J := J) hE hf hJf hg hJg hab
   let e := (chartAt ℂ a).prod (chartAt ℂ b)
   have heab : (a, b) ∈ e.source := ⟨mem_chart_source ℂ a, mem_chart_source ℂ b⟩
   -- Near `(a, b)`, coincidences of the curves are coincidences of the curves read in charts.
@@ -475,8 +511,9 @@ theorem eventually_ne_of_eventually_isolated_of_isPseudoholomorphic (hE : finran
     rw [frameCurve, frameCurve, h₁, h₂, Φ.symm.injective.eq_iff]
     exact ⟨hq, (extChartAt I (f a)).injOn.eq_iff hq₁ hq₂⟩
   have hsymm := e.tendsto_symm_nhdsNE heab
-  have key := eventually_ne_of_eventually_isolated_of_cauchyRiemann (ha₀ ▸ hK) (ha₀ ▸ hKi)
-    (ha₀ ▸ hKK) hu₁ hCR₁ hu₂ hCR₂ (ha₀.trans hb₀.symm) (by
+  have key := eventually_ne_of_eventually_isolated_of_cauchyRiemann h.structure_contDiffAt
+    h.structure_center h.sq_eq h.contDiffAt_left h.cauchyRiemann_left h.contDiffAt_right
+    h.cauchyRiemann_right h.apply_eq (by
       filter_upwards [hsymm.eventually (hiso.and (hs.eventually_nhds.filter_mono
         nhdsWithin_le_nhds)), mem_nhdsWithin_of_mem_nhds (e.open_target.mem_nhds
           (e.map_source heab))] with q hq hqt heq

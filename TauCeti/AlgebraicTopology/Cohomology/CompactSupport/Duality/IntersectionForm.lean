@@ -172,13 +172,8 @@ theorem intersectionPairing_neg (h : p + p = n)
     (x y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
       (TopCat.of M)) :
     (-o).intersectionPairing hn h x y = -o.intersectionPairing hn h x y := by
-  have hc : (-o).intFundamentalClass hn = -o.intFundamentalClass hn := by
-    rw [intFundamentalClass_def, intFundamentalClass_def]
-    exact (congrArg _ (o.fundamentalClass_neg hn)).trans (map_neg _ _)
   have hy : ((-o).poincareDualEquiv hn h).symm y = -(o.poincareDualEquiv hn h).symm y := by
-    rw [LinearEquiv.symm_apply_eq, map_neg, poincareDualEquiv_apply, hc,
-      TopCat.singularCapLinearMap_apply, map_neg, ← TopCat.singularCapLinearMap_apply,
-      ← poincareDualEquiv_apply, LinearEquiv.apply_symm_apply, neg_neg]
+    simp [LinearEquiv.symm_apply_eq]
   rw [intersectionPairing_eq_singularKronecker, intersectionPairing_eq_singularKronecker, hy]
   simp
 

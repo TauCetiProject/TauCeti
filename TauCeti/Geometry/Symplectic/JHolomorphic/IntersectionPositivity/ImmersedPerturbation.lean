@@ -165,20 +165,12 @@ namespace IsInjectivePerturbation
 
 variable {ℓ : ℕ∞} {u : ℂ → V} {a : ℂ} {r c R : ℝ} {Φ : V → ℂ → V} {Ω : Set V}
 
-private theorem fderiv_apply_I (h : IsInjectivePerturbation ℓ J u a r c Φ Ω) {v : V}
-    (hv : v ∈ ball 0 r) {z : ℂ} (hz : z ∈ ball a r) :
-    fderiv ℝ (Φ v) z I = J (Φ v z) (fderiv ℝ (Φ v) z 1) := by
-  rw [eq_neg_of_add_eq_zero_left (h.cauchyRiemann v hv z hz), map_neg,
-    h.sq_eq _ (h.mapsTo v hv hz), neg_neg]
-
 /-- By elliptic regularity the perturbed discs are of class `C^ℓ`. -/
 private theorem contDiffOn_apply [FiniteDimensional ℝ V]
     (h : IsInjectivePerturbation ℓ J u a r c Φ Ω) {v : V} (hv : v ∈ ball 0 r) :
     ContDiffOn ℝ ℓ (Φ v) (ball a r) :=
-  contDiffOn_of_fderiv_apply_I_eq isOpen_ball h.isOpen h.contDiffOn_structure
-    (fun _ hz ↦ ((h.contDiffAt hv hz).comp _
-      (contDiffAt_const.prodMk contDiffAt_id)).contDiffWithinAt)
-    (h.mapsTo v hv) (fun _ hz ↦ h.sq_eq _ (h.mapsTo v hv hz)) fun _ hz ↦ h.fderiv_apply_I hv hz
+  h.toIsCauchyRiemannPerturbation.contDiffOn_apply h.isOpen h.contDiffOn_structure h.sq_eq hv
+    (h.mapsTo v hv)
 
 private theorem injective_fderiv (h : IsInjectivePerturbation ℓ J u a r c Φ Ω) {v : V}
     (hv : v ∈ ball 0 r) {z : ℂ} (hz : z ∈ ball a r) (h0 : fderiv ℝ (Φ v) z ≠ 0) :
