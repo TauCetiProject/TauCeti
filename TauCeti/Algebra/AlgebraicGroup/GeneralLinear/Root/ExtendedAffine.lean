@@ -162,6 +162,15 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_inr (w : Perm (Fin n)) :
       (Equiv.ulift.symm.permCongrHom w))).val.coweightEquiv.surjective x
   simp [RootPairing.coweightAffineHom_apply, Equiv.permCongr_apply]
 
+/-- A permutation is the image of its finite part. -/
+theorem diagonalExtendedAffineWeylGroupMulEquiv_inr_eq_weylGroupToExtendedAffine
+    (w : Perm (Fin n)) :
+    diagonalExtendedAffineWeylGroupMulEquiv.{u} n (SemidirectProduct.inr w) =
+      (diagonalRootDatum n).weylGroupToExtendedAffine
+        ((diagonalRootDatum n).extendedAffineWeylGroupToWeylGroup
+          (diagonalExtendedAffineWeylGroupMulEquiv n (SemidirectProduct.inr w))) := by
+  simp
+
 /-- The affine reflection at level `c` for the root indexed by `p = (i, j)` has
 coordinates `(c (e_i - e_j), swap i j)`. Taking level zero gives the finite simple
 reflections for consecutive coordinates. The highest root, from the first to the last
@@ -518,9 +527,9 @@ theorem isMinimalInFiniteCoset_diagonalExtendedAffineWeylGroupMulEquiv_iff
   let e := diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1)
   have hg : e g = P.cocharacterTranslation (.ofAdd fun i ↦ (g.left i.down).toAdd) *
       P.weylGroupToExtendedAffine (P.extendedAffineWeylGroupToWeylGroup (e (.inr g.right))) := by
-    calc e g = e (.inl g.left) * e (.inr g.right) := by
-          rw [← map_mul, SemidirectProduct.inl_left_mul_inr_right]
-      _ = _ := by simp [e, P]
+    rw [← diagonalExtendedAffineWeylGroupMulEquiv_inr_eq_weylGroupToExtendedAffine,
+      ← diagonalExtendedAffineWeylGroupMulEquiv_inl, ← map_mul,
+      SemidirectProduct.inl_left_mul_inr_right]
   have hinv (p : DiagonalRootIndex.{u} (n + 1)) : p ∈ inversions P (diagonalRootBase n)
       (P.extendedAffineWeylGroupToWeylGroup (e (.inr g.right)))⁻¹ ↔
         p.val.1.down < p.val.2.down ∧ g.right⁻¹ p.val.2.down < g.right⁻¹ p.val.1.down := by
@@ -571,9 +580,8 @@ theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq
           (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (.inl a)) := by
   let P := diagonalRootDatum.{u} (n + 1)
   let e := diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1)
-  have hfin (z : Perm (Fin (n + 1))) : e (.inr z) =
-      P.weylGroupToExtendedAffine (P.extendedAffineWeylGroupToWeylGroup (e (.inr z))) := by
-    simp [e, P]
+  have hfin (z : Perm (Fin (n + 1))) :=
+    diagonalExtendedAffineWeylGroupMulEquiv_inr_eq_weylGroupToExtendedAffine.{u} z
   have hmin : (diagonalRootBase n).IsMinimalInFiniteCoset (e (.inl a * .inr y)) :=
     isMinimalInFiniteCoset_diagonalExtendedAffineWeylGroupMulEquiv_iff.2 (by simpa using ⟨ha, hy⟩)
   rw [map_mul, hfin y, diagonalExtendedAffineWeylGroupMulEquiv_inl,

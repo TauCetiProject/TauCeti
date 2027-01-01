@@ -72,9 +72,9 @@ product of the double cosets of `τ⁻¹ t_r y` and `x t_m τ`. We have `t_r y x
 `γ` is nonincreasing for a suitable `τ`. The product of the double cosets then meets that of `c t_γ`
 for the Demazure product `c` of `τ⁻¹` and `y x τ`. A standard parabolic subgroup that contains `c`
 contains `τ⁻¹` and `y x τ`, hence `y x`, so `c` has full support if `y x` does. This exchange takes
-the place of the reduction along chains of alcoves in He's proof. The combinatorial part, with the
-definitions of `r`, `τ`, `γ` and `c`, is in
-`TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Shrunken`.
+the place of the reduction along chains of alcoves in He's proof. The vector `r` is the descent
+vector of `y⁻¹` (`Equiv.Perm.descentVector`). The combinatorial part, with the definitions of `τ`,
+`γ` and `c`, is in `TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Shrunken`.
 
 ## Main results
 
@@ -156,7 +156,9 @@ of `y⁻¹`. -/
 private theorem exists_mul_mul_mem_doubleCoset_demazureMul (hπ : π ∈ maximalIdeal O)
     (hu : u = algebraMap O L π) {m r γ : Fin n → Multiplicative ℤ} {τ : Perm (Fin n)}
     (hr : Antitone r) (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → r i ≠ r j) (hγ : Antitone γ)
-    (h : ∀ i, γ i = r (y (x (τ i))) * m (τ i)) :
+    (h : (inl r * inr y * (inr x * inl m * inr τ) :
+      PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)) =
+        inr (y * x * τ) * inl γ) :
     ∃ g ∈ I, m_(inr τ⁻¹ * inl r * inr y) * g * m_(inr x * inl m * inr τ) ∈
       𝒞 (m_(inr ((permCoxeterSystem n).demazureMul τ⁻¹ (y * x * τ)) * inl γ)) := by
   obtain ⟨g, hg, hc⟩ :=
@@ -168,10 +170,6 @@ private theorem exists_mul_mul_mem_doubleCoset_demazureMul (hπ : π ∈ maximal
       (by simpa using hr) (by simpa using hy) hg)
   obtain ⟨p', hp', q', hq', hc⟩ := mem_doubleCoset.1 hc
   refine ⟨q, hq, ?_⟩
-  have hw : (inl r * inr y * (inr x * inl m * inr τ) :
-      PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)) =
-        inr (y * x * τ) * inl γ := by
-    ext i <;> simp [h]
   have hmem := iwahoriWeylLift_inr_mul_mul_iwahoriWeylLift_mem_doubleCoset hπ hu
     ((permCoxeterSystem n).demazureMul τ⁻¹ (y * x * τ)) (w := inl γ) (by simpa using hγ)
     (fun i j hij h ↦ absurd hij (by simpa using h.not_gt)) hq'
@@ -182,7 +180,7 @@ private theorem exists_mul_mul_mem_doubleCoset_demazureMul (hπ : π ∈ maximal
       rw [← hpq, map_mul _ (inl r * inr y)]
       group
     _ = p⁻¹ * (m_(inr τ⁻¹) * g * m_(inr (y * x * τ))) * m_(inl γ) := by
-      rw [hw, map_mul]
+      rw [h, map_mul]
       group
     _ = _ := by rw [hc]; group
 
@@ -204,9 +202,9 @@ local notation "I" =>
 `w = x t_λ y` be shrunken in dominant normal form: `λ` is nonincreasing, not constant on the
 inversions of `y⁻¹`, and for all `i < j` with `x i < x j` the difference `λ i - λ j` is at least
 `1`, and at least `2` if `(i, j)` is an inversion of `y⁻¹`. Let `c` be the permutation
-`TauCeti.GeneralLinear.shrunkenFiniteFactor x y λ` and let `γ` be the nonincreasing vector
-`TauCeti.GeneralLinear.shrunkenCocharacter x y λ`. For every `b`, if `X_{c t_γ}(b)` is nonempty,
-then so is `X_w(b)`. -/
+`TauCeti.GeneralLinear.shrunkenComparisonFinitePart x y λ` and let `γ` be the nonincreasing vector
+`TauCeti.GeneralLinear.shrunkenComparisonCocharacter x y λ`. For every `b`, if `X_{c t_γ}(b)` is
+nonempty, then so is `X_w(b)`. -/
 theorem affineDeligneLusztigPoints_nonempty_of_shrunken
     (hσ : I ≤ (I).map (GeneralLinearGroup.map σ)) (hπ : π ∈ maximalIdeal O)
     (hu : u = algebraMap O L π) (hσu : σ u = u) (hlam : Antitone lam)
@@ -214,34 +212,36 @@ theorem affineDeligneLusztigPoints_nonempty_of_shrunken
     (hx : ∀ i j, i < j → x i < x j → (if y⁻¹ j < y⁻¹ i then 2 else 1) ≤ lam i - lam j)
     {b : GL (Fin (n + 1)) L}
     (hne : (affineDeligneLusztigPoints (GeneralLinearGroup.map σ) I b (iwahoriWeylLift u
-      (inr (shrunkenFiniteFactor x y lam) *
-        inl fun i ↦ .ofAdd (shrunkenCocharacter x y lam i)))).Nonempty) :
+      (inr (shrunkenComparisonFinitePart x y lam) *
+        inl fun i ↦ .ofAdd (shrunkenComparisonCocharacter x y lam i)))).Nonempty) :
     (affineDeligneLusztigPoints (GeneralLinearGroup.map σ) I b
       (iwahoriWeylLift u (inr x * inl (fun i ↦ .ofAdd (lam i)) * inr y))).Nonempty := by
-  let r := descentVector y
+  let r := y⁻¹.descentVector
   let m := lam - r
-  let τ := shrunkenSort x y lam
+  let τ := shrunkenFactorizationPerm x y lam
   have hr : Antitone fun i ↦ Multiplicative.ofAdd (r i) := fun _ _ hij ↦
-    Multiplicative.ofAdd_le.2 (antitone_descentVector y hij)
+    Multiplicative.ofAdd_le.2 (y⁻¹.antitone_descentVector hij)
   have hry (i j) (hij : i < j) (h : y⁻¹ j < y⁻¹ i) :
       Multiplicative.ofAdd (r i) ≠ Multiplicative.ofAdd (r j) :=
-    Multiplicative.ofAdd.injective.ne (descentVector_ne hij h)
+    Multiplicative.ofAdd.injective.ne (Perm.descentVector_ne hij h)
   have hmr : (fun i ↦ Multiplicative.ofAdd (m i)) * (fun i ↦ .ofAdd (r i)) =
       fun i ↦ .ofAdd (lam i) := by
     ext i
     simp [m]
   obtain ⟨g, hg, h⟩ := exists_mul_mul_mem_doubleCoset_demazureMul hπ hu (x := x) (τ := τ)
-    (m := fun i ↦ .ofAdd (m i)) (γ := fun i ↦ .ofAdd (shrunkenCocharacter x y lam i)) hr hry
-    (fun _ _ hij ↦ Multiplicative.ofAdd_le.2 (antitone_shrunkenCocharacter x y lam hij))
-    (fun i ↦ by rw [shrunkenCocharacter_apply, ofAdd_add])
-  rw [← shrunkenFiniteFactor_def] at h
+    (m := fun i ↦ .ofAdd (m i)) (γ := fun i ↦ .ofAdd (shrunkenComparisonCocharacter x y lam i))
+    hr hry
+    (fun _ _ hij ↦ Multiplicative.ofAdd_le.2 (antitone_shrunkenComparisonCocharacter x y lam hij))
+    (inl_mul_inr_mul_inr_mul_inl_mul_inr_shrunkenFactorizationPerm x y lam)
+  rw [← shrunkenComparisonFinitePart_def] at h
   refine affineDeligneLusztigPoints_nonempty_of_mul_mul_map hσ (fun j hj ↦ ?_) hg
     (x := iwahoriWeylLift u (inr τ⁻¹ * inl (fun i ↦ .ofAdd (r i)) * inr y))
     (s := iwahoriWeylLift u (inr x * inl (fun i ↦ .ofAdd (m i)) * inr τ)) ?_
   · rw [← hmr]
     exact mul_mul_mem_doubleCoset_inr_mul_inl_mul_inr hπ hu τ (m := fun i ↦ .ofAdd (m i))
-      (fun _ _ hij ↦ Multiplicative.ofAdd_le.2 (antitone_sub_descentVector hlam hy hij))
-      (fun i j hij h ↦ Multiplicative.ofAdd.injective.ne (sub_descentVector_ne hlam hy hx hij h))
+      (fun _ _ hij ↦ Multiplicative.ofAdd_le.2 (Perm.antitone_sub_descentVector hlam hy hij))
+      (fun i j hij h ↦ Multiplicative.ofAdd.injective.ne
+        (Perm.sub_descentVector_ne hlam hy hx hij h))
       hr hry hj
   · rwa [map_iwahoriWeylLift_of_apply_eq hσu,
       affineDeligneLusztigPoints_congr _ b (doubleCoset_eq_of_mem h)]
@@ -282,9 +282,9 @@ theorem affineDeligneLusztigPoints_nonempty_of_shrunken_of_isBasic
   refine affineDeligneLusztigPoints_nonempty_of_shrunken
     (map_map_algebraMap_iwahori_of_surjective hσ hφ).ge hπ hu (by rw [hu, hσ, hφπ]) hlam hy hx ?_
   exact (affineDeligneLusztigPoints_nonempty_iff_kottwitzInvariant_eq_of_isBasic hσ hφ hφπ hv
-    hvO hvπ hper hu (antitone_shrunkenCocharacter x y lam)
-    (fun J hJ ↦ hfull J (mul_mem_parabolic_of_shrunkenFiniteFactor_mem hJ)) hb).2
-      (by rwa [sum_shrunkenCocharacter])
+    hvO hvπ hper hu (antitone_shrunkenComparisonCocharacter x y lam)
+    (fun J hJ ↦ hfull J (mul_mem_parabolic_of_shrunkenComparisonFinitePart_mem hJ)) hb).2
+      (by rwa [sum_shrunkenComparisonCocharacter])
 
 end Basic
 

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.GroupTheory.Perm.Coxeter
 
 /-!
@@ -15,10 +14,6 @@ If every inversion of `v⁻¹` is an inversion of `u`, multiplying `u` by `v` ca
 exactly `length v` inversions. This is the inversion-set criterion for the corresponding
 weak-order relation. It is useful when a shuffle exchanges two blocks whose images under
 `u` are in reverse order, as in tableau straightening.
-
-Such a permutation `v` arises by sorting: if `m` and `r` are nonincreasing, then the stable sort of
-the vector `i ↦ r (u i) + m i` into nonincreasing order has this property
-(`Equiv.Perm.permCoxeterSystem_length_mul_sortDesc_add_length`).
 
 ## References
 
@@ -72,23 +67,5 @@ theorem permCoxeterSystem_length_mul_add_length_of_inversions (u v : Perm (Fin n
       (inversions_cancel_transposition h hiv) rfl
     simp only [mul_assoc, ← mul_assoc (transposition i), transposition_mul_self, one_mul] at he
     omega
-
-/-- Let `m` and `r` be nonincreasing. Right multiplication of `z` by the stable permutation that
-sorts the vector `i ↦ r (z i) + m i` into nonincreasing order cancels exactly the Coxeter length of
-this permutation, since all inversions of its inverse are inversions of `z`. -/
-theorem permCoxeterSystem_length_mul_sortDesc_add_length {α : Type*} [LinearOrder α] [Add α]
-    [AddLeftMono α] [AddRightMono α] {m r : Fin n → α} (hm : Antitone m) (hr : Antitone r)
-    (z : Perm (Fin n)) :
-    (permCoxeterSystem n).length (z * Tuple.sortDesc fun i ↦ r (z i) + m i) +
-        (permCoxeterSystem n).length (Tuple.sortDesc fun i ↦ r (z i) + m i) =
-      (permCoxeterSystem n).length z := by
-  refine permCoxeterSystem_length_mul_add_length_of_inversions _ _ fun i j hij h ↦ ?_
-  set β : Fin n → α := fun i ↦ r (z i) + m i
-  by_contra! hz
-  -- both entries of `β` agree, so the stable sort keeps their order
-  have hle : β i ≤ β j := by simpa using Tuple.antitone_sortDesc β h.le
-  have hge : β j ≤ β i := add_le_add (hr hz) (hm hij.le)
-  exact hij.not_ge ((Tuple.isStable_iff_imp β _).1 (Tuple.isStable_sortDesc β) (hge.antisymm hle)
-    h.le)
 
 end Equiv.Perm

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.DemazureProduct
+public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NormalForm
 
 /-!
 # Functions satisfying the recurrence of Deligne and Lusztig
@@ -21,12 +23,13 @@ simple affine reflections `s` and all `w`
 * `d(u w σ(u)⁻¹) = d(w)` for all `u` of length zero.
 
 The dimensions of the affine Deligne–Lusztig varieties `X_w(b)` have this property, for fixed `b`.
-This file proves two lower bounds for every such function. In the first one the factors of a product
-of additive length are exchanged: if `ℓ(v σ(u)) = ℓ(v) + ℓ(u)`, then
+This file proves two lower bounds for such a function. They assume that `T` is an additive monoid
+with one in which `a ↦ a + c` is monotone for all `c`, as in `ℕ ∪ {±∞}`. In the first bound the
+factors of a product of additive length are exchanged: if `ℓ(v σ(u)) = ℓ(v) + ℓ(u)`, then
 
 `d(v σ(u)) ≥ d(u v) + (ℓ(v) + ℓ(u) - ℓ(u v)) / 2`.
 
-In the second one `u` is replaced by `a u` for an element `a` of the finite Weyl group, and
+In the second bound `u` is replaced by `a u` for an element `a` of the finite Weyl group, and
 `u v = c t` for an element `c` of the finite Weyl group and an element `t` of minimal length in
 `W t`. If the lengths add up in `v σ(a u)` and in `a u`, then
 
@@ -55,6 +58,8 @@ would have to be shifted by half of the length.
 
 * `RootPairing.Base.IsDeligneLusztigRecurrence.exists_mul_add_le`: the first lower bound.
 * `RootPairing.Base.IsDeligneLusztigRecurrence.exists_demazureMul_add_le`: the second one.
+* `RootPairing.Base.IsDeligneLusztigRecurrence.exists_demazureMul_add_le_of_mem_dominantChamber`:
+  the second one for the factorizations of `x t_(m + r) y`, which occur for shrunken elements.
 
 ## References
 
@@ -339,6 +344,54 @@ theorem IsDeligneLusztigRecurrence.exists_demazureMul_add_le {B W : Type*} [Grou
   refine ⟨m' + m, by rw [ht]; omega, ?_⟩
   rw [Nat.cast_add, ← add_assoc]
   exact (add_le_add_left hle' _).trans hle
+
+/-- The image of an element of the finite Weyl group in the Iwahori–Weyl group. -/
+local notation "w_" x:max => P.weylGroupToExtendedAffine x
+
+/-- The translation by a cocharacter, in the Iwahori–Weyl group. -/
+local notation "t_" m:max => P.cocharacterTranslation (Multiplicative.ofAdd m)
+
+/-- The length on the finite Weyl group. -/
+local notation "ℓ₀" => CoxeterSystem.length (weylCoxeterSystem P b)
+
+/-- **Exchanging the two factors of `x t_(m + r) y`.** Let `d` satisfy the recurrence of Deligne and
+Lusztig for `σ`. Let `m` and `γ` be dominant, let `x` make every positive root orthogonal to `m`
+negative, and let `t_r y` have minimal length in its coset for the finite Weyl group. For an element
+`a` of the finite Weyl group consider `x t_(m + r) y = (x t_m σ(a)⁻¹) (σ(a) t_r y)`, and suppose
+that `σ⁻¹(t_r y) x t_m σ(a)⁻¹ = c t_γ` for an element `c` of the finite Weyl group. Then
+`d((a * c) t_γ) + k ≤ d(x t_(m + r) y)` for the Demazure product `a * c` and the natural number `k`
+with `2 k = ℓ(x t_(m + r) y) + ℓ(a) + ℓ(c) - ℓ((a * c) t_γ) - ℓ(a * c)`. -/
+theorem IsDeligneLusztigRecurrence.exists_demazureMul_add_le_of_mem_dominantChamber
+    (hd : b.IsDeligneLusztigRecurrence σ d) {m r γ : N} {x y a c : P.weylGroup}
+    (hm : m ∈ dominantChamber P.flip b.flip)
+    (hx : ∀ i, b.IsPos i → P.root' i m = 0 → ¬ b.IsPos (P.weylGroupToPerm x i))
+    (hy : b.IsMinimalInFiniteCoset (t_ r * w_ y)) (hγ : γ ∈ dominantChamber P.flip b.flip)
+    (hc : P.conjExtendedAffineWeylGroup (σ : P.Aut)⁻¹ (t_ r * w_ y) *
+      (w_ x * t_ m * w_(b.conjWeylGroup σ a⁻¹)) = w_ c * t_ γ) :
+    ∃ k : ℕ, ℓ (w_ x * t_ (m + r) * w_ y) + ℓ₀ a + ℓ₀ c =
+        2 * k + ℓ (w_((weylCoxeterSystem P b).demazureMul a c) * t_ γ) +
+          ℓ₀ ((weylCoxeterSystem P b).demazureMul a c) ∧
+      d (w_((weylCoxeterSystem P b).demazureMul a c) * t_ γ) + k ≤
+        d (w_ x * t_ (m + r) * w_ y) := by
+  have hσ : P.conjExtendedAffineWeylGroup σ (w_ a * P.conjExtendedAffineWeylGroup (σ : P.Aut)⁻¹
+      (t_ r * w_ y)) = w_(b.conjWeylGroup σ a⁻¹)⁻¹ * (t_ r * w_ y) := by
+    rw [← map_inv (b.conjWeylGroup σ), inv_inv, map_mul, ← weylGroupToExtendedAffine_conjWeylGroup,
+      map_inv, MulAut.apply_inv_self]
+  have hw : w_ x * t_ m * w_(b.conjWeylGroup σ a⁻¹) *
+      (w_(b.conjWeylGroup σ a⁻¹)⁻¹ * (t_ r * w_ y)) = w_ x * t_ (m + r) * w_ y := by
+    rw [ofAdd_add, map_mul, map_inv _ (b.conjWeylGroup σ a⁻¹)]
+    group
+  have key := hd.exists_demazureMul_add_le (weylCoxeterSystem P b)
+    (fun i ↦ by simpa using b.exists_inclusion_simple_eq_weylGroupToExtendedAffine_ofIdx i.property)
+    (fun x ↦ by
+      rw [(b.isMinimalInFiniteCoset_cocharacterTranslation
+        hγ).iwahoriWeylLength_weylGroupToExtendedAffine_mul, length_weylCoxeterSystem_eq]) a c hc
+  rw [hσ, hw] at key
+  refine key ?_
+  rw [← hw, hy.iwahoriWeylLength_mul_eq_add_of_mem_dominantChamber hm hx,
+    hy.iwahoriWeylLength_weylGroupToExtendedAffine_mul, ← map_inv, inv_inv,
+    ncard_inversions_conjWeylGroup, ← length_weylCoxeterSystem_eq,
+    b.iwahoriWeylLength_conjExtendedAffineWeylGroup (inv_mem σ.property)]
 
 end Bounds
 
