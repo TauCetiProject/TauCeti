@@ -723,11 +723,6 @@ lemma rowFiltrationSpectralSequenceFirstPageXIso_eq (p : ℤ) (s k : ℕ) (hp : 
 
 /-! ### The column filtration -/
 
-/-- A row of the flipped bicomplex is the corresponding column of the original bicomplex. -/
-def flipRowIso (p : ℕ) :
-    (((HomologicalComplex.eval C (down ℕ) p).mapHomologicalComplex (down ℕ)).obj K.flip) ≅ K.X p :=
-  Iso.refl _
-
 /-- The spectral sequence obtained by applying the row filtration to the flipped bicomplex. Its
 first page is the vertical homology of the original bicomplex. -/
 abbrev columnFiltrationSpectralSequence := K.flip.rowFiltrationSpectralSequence
@@ -738,7 +733,7 @@ def columnFiltrationSpectralSequenceFirstPageXIso (p k : ℕ) :
     (K.columnFiltrationSpectralSequence.page 2).X (-(k : ℤ) - 2 * p, p) ≅
       (K.X p).homology k :=
   K.flip.rowFiltrationSpectralSequenceFirstPageXIso (-(k : ℤ) - 2 * p) p k (by omega) ≪≫
-    HomologicalComplex.homologyMapIso (K.flipRowIso p) k
+    HomologicalComplex.homologyMapIso (K.flip.flipXIso p) k
 
 /-- The identification `HomologicalComplex₂.columnFiltrationSpectralSequenceFirstPageXIso` is that
 of the first page of the row filtration of `K.flip`, the rows of `K.flip` being the columns of
@@ -746,19 +741,7 @@ of the first page of the row filtration of `K.flip`, the rows of `K.flip` being 
 lemma columnFiltrationSpectralSequenceFirstPageXIso_eq (p k : ℕ) :
     K.columnFiltrationSpectralSequenceFirstPageXIso p k =
       K.flip.rowFiltrationSpectralSequenceFirstPageXIso (-(k : ℤ) - 2 * p) p k (by omega) ≪≫
-        HomologicalComplex.homologyMapIso (K.flipRowIso p) k :=
-  (rfl)
-
-/-- The identification of a row of the flipped bicomplex with a column of `K` is the identity in
-each degree. -/
-@[simp]
-lemma flipRowIso_hom_f (p q : ℕ) : (K.flipRowIso p).hom.f q = 𝟙 _ :=
-  (rfl)
-
-/-- The inverse of the identification of a row of the flipped bicomplex with a column of `K` is the
-identity in each degree. -/
-@[simp]
-lemma flipRowIso_inv_f (p q : ℕ) : (K.flipRowIso p).inv.f q = 𝟙 _ :=
+        HomologicalComplex.homologyMapIso (K.flip.flipXIso p) k :=
   (rfl)
 
 /-- The first page of the spectral sequence of the row filtration vanishes at `(p, s)` when

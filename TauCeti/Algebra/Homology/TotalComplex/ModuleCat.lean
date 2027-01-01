@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.TotalComplex
+public import TauCeti.Algebra.Homology.TotalComplex.Basic
 public import TauCeti.Algebra.Homology.TotalComplex.Product
 import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Module.Submodule.ISupRange
@@ -24,7 +25,14 @@ If both degrees are indexed by the same additive monoid, in which every element 
 decompositions as a sum of two others, then an element of the total complex has a component in each
 bidegree, given by the comparison map `HomologicalComplex₂.totalToTotalProduct` to the product total
 complex followed by a projection `HomologicalComplex₂.πTotalProduct`. The element is the sum of its
-components.
+components. Conversely a family of elements in all bidegrees gives an element of the total complex
+in every degree `n`, which depends only on the entries on the diagonal `p + q = n`
+(`HomologicalComplex₂.totalOfFamily`).
+
+## Main definitions
+
+* `HomologicalComplex₂.singleFamily`: the family with a single nonzero entry.
+* `HomologicalComplex₂.totalOfFamily`: the element of the total complex given by a family.
 
 ## Main results
 
@@ -33,9 +41,17 @@ components.
   bidegree has no component in another.
 * `HomologicalComplex₂.sum_ιTotal_πTotalProduct_totalToTotalProduct_apply`: an element of the total
   complex is the sum of its components.
-* `HomologicalComplex₂.sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply`: the components of a
-  sum of elements of the summands are these elements.
+* `HomologicalComplex₂.totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply`: the components of
+  the element given by a family are the entries of the family.
+* `HomologicalComplex₂.totalOfFamily_singleFamily`,
+  `HomologicalComplex₂.totalOfFamily_singleFamily_of_ne`: a family with a single entry gives the
+  image of that entry, or `0` in the degrees other than that of the entry.
+* `HomologicalComplex₂.total_map_totalOfFamily`: a map of bicomplexes acts on the entries of a
+  family.
 * `HomologicalComplex₂.total_ext_components`: an element is determined by its components.
+* `HomologicalComplex₂.totalOfFamily_surjective`, `HomologicalComplex₂.totalOfFamily_eq_iff`: every
+  element is given by a family, and two families give the same element exactly when they agree on
+  the diagonal.
 * `HomologicalComplex₂.total_map_totalToTotalProduct_f_πTotalProduct_apply`: the components of the
   image of an element under a map of bicomplexes.
 * `HomologicalComplex₂.total_d_totalToTotalProduct_f_πTotalProduct_down_apply`: the components of
@@ -101,20 +117,6 @@ theorem sum_ιTotal_πTotalProduct_totalToTotalProduct_apply (n : I) (x : (K.tot
         fun he ↦ hne (Subtype.ext he.symm), map_zero]
     · simp
 
-/-- The component of bidegree `(p, q)` of a sum of elements `t i j` of the summands of the total
-complex is `t p q`. -/
-theorem sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply (n : I) (t : ∀ p q, (K.X p).X q)
-    (p q : I) (h : p + q = n) :
-    (K.πTotalProduct c p q n h).hom ((K.totalToTotalProduct.f n).hom
-      (∑ i : Finset.antidiagonal n, (K.ιTotal c i.val.1 i.val.2 n
-        (Finset.mem_antidiagonal.1 i.property)).hom (t i.val.1 i.val.2))) = t p q := by
-  rw [map_sum, map_sum, Finset.sum_eq_single ⟨(p, q), Finset.mem_antidiagonal.2 h⟩]
-  · exact ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply ..
-  · rintro ⟨⟨p', q'⟩, h'⟩ - hne
-    exact K.πTotalProduct_totalToTotalProduct_ιTotal_apply_of_ne (Finset.mem_antidiagonal.1 h') _
-      (fun he ↦ hne (Subtype.ext he)) _
-  · simp
-
 variable {K} in
 /-- Two elements of the total complex with the same components are equal. -/
 theorem total_ext_components {n : I} {x y : (K.total c).X n}
@@ -141,6 +143,130 @@ theorem total_map_totalToTotalProduct_f_πTotalProduct_apply
   exact ConcreteCategory.congr_hom h' x
 
 end Components
+
+/-! ### Families of elements -/
+
+section SingleFamily
+
+variable [DecidableEq I₁] [DecidableEq I₂] (K : HomologicalComplex₂ (ModuleCat.{v} R) c₁ c₂)
+
+/-- The family with the single entry `a`, at `(i, q)`. -/
+def singleFamily (i : I₁) (q : I₂) (a : (K.X i).X q) : ∀ i q, (K.X i).X q :=
+  Pi.single i (Pi.single q a)
+
+/-- The entry of `HomologicalComplex₂.singleFamily` at its place. -/
+@[simp]
+lemma singleFamily_eq_same (i : I₁) (q : I₂) (a : (K.X i).X q) : K.singleFamily i q a i q = a := by
+  simp [singleFamily]
+
+/-- The other entries of `HomologicalComplex₂.singleFamily` vanish. -/
+@[simp]
+lemma singleFamily_eq_of_ne {i : I₁} {q : I₂} (a : (K.X i).X q) {i' : I₁} {q' : I₂}
+    (h : i' ≠ i ∨ q' ≠ q) : K.singleFamily i q a i' q' = 0 := by
+  by_cases hi : i' = i
+  · subst hi
+    simp [singleFamily, h.resolve_left (not_not_intro rfl)]
+  · simp [singleFamily, hi]
+
+end SingleFamily
+
+section Families
+
+variable {I : Type*} [AddMonoid I] [DecidableEq I] [Finset.HasAntidiagonal I] {c : ComplexShape I}
+  [c.TensorSigns] (K : HomologicalComplex₂ (ModuleCat.{v} R) c c)
+
+/-- The element of degree `n` of the total complex with the entries `z p q`, for `p + q = n`, of a
+family `z` of elements in all bidegrees. -/
+noncomputable def totalOfFamily (n : I) : (∀ p q, (K.X p).X q) →ₗ[R] (K.total c).X n where
+  toFun z := ∑ i : Finset.antidiagonal n,
+    (K.ιTotal c i.val.1 i.val.2 n (Finset.mem_antidiagonal.1 i.property)).hom (z i.val.1 i.val.2)
+  map_add' z w := by simp [Finset.sum_add_distrib]
+  map_smul' r z := by simp [Finset.smul_sum]
+
+/-- `HomologicalComplex₂.totalOfFamily` as a sum over the summands of the total complex. -/
+lemma totalOfFamily_apply (n : I) (z : ∀ p q, (K.X p).X q) :
+    K.totalOfFamily n z = ∑ i : Finset.antidiagonal n,
+      (K.ιTotal c i.val.1 i.val.2 n (Finset.mem_antidiagonal.1 i.property)).hom
+        (z i.val.1 i.val.2) := (rfl)
+
+/-- A family with a single entry gives the image of that entry in the total complex. -/
+@[simp]
+lemma totalOfFamily_singleFamily (n p q : I) (h : p + q = n) (a : (K.X p).X q) :
+    K.totalOfFamily n (K.singleFamily p q a) = (K.ιTotal c p q n h).hom a := by
+  rw [totalOfFamily_apply, Finset.sum_eq_single ⟨(p, q), Finset.mem_antidiagonal.2 h⟩]
+  · simp
+  · rintro ⟨⟨p', q'⟩, h'⟩ - hne
+    rw [K.singleFamily_eq_of_ne a, map_zero]
+    by_contra! hc
+    exact hne (Subtype.ext (Prod.ext hc.1 hc.2))
+  · simp
+
+/-- A family with a single entry outside the diagonal `p + q = n` gives the element `0` of degree
+`n`. -/
+@[simp]
+lemma totalOfFamily_singleFamily_of_ne {n p q : I} (h : p + q ≠ n) (a : (K.X p).X q) :
+    K.totalOfFamily n (K.singleFamily p q a) = 0 := by
+  rw [totalOfFamily_apply]
+  refine Finset.sum_eq_zero fun ⟨⟨p', q'⟩, h'⟩ _ ↦ ?_
+  rw [K.singleFamily_eq_of_ne a, map_zero]
+  by_contra! hc
+  exact h (hc.1 ▸ hc.2 ▸ Finset.mem_antidiagonal.1 h')
+
+/-- `HomologicalComplex₂.totalOfFamily` as a sum over the antidiagonal, with the inclusions of the
+summands extended by zero to all bidegrees. -/
+lemma totalOfFamily_eq_sum_antidiagonal (n : I) (z : ∀ p q, (K.X p).X q) :
+    K.totalOfFamily n z =
+      ∑ i ∈ Finset.antidiagonal n, (K.ιTotalOrZero c i.1 i.2 n).hom (z i.1 i.2) := by
+  rw [totalOfFamily_apply, ← Finset.sum_coe_sort (Finset.antidiagonal n)
+    fun i ↦ (K.ιTotalOrZero c i.1 i.2 n).hom (z i.1 i.2)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [K.ιTotalOrZero_eq _ _ _ _ (Finset.mem_antidiagonal.1 i.property)]
+
+/-- The component of bidegree `(p, q)`, for `p + q = n`, of the element of the total complex given
+by a family is the entry of the family at `(p, q)`. -/
+@[simp]
+lemma totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply (n : I)
+    (z : ∀ p q, (K.X p).X q) (p q : I) (h : p + q = n) :
+    (K.πTotalProduct c p q n h).hom ((K.totalToTotalProduct.f n).hom (K.totalOfFamily n z)) =
+      z p q := by
+  rw [totalOfFamily_apply, map_sum, map_sum,
+    Finset.sum_eq_single ⟨(p, q), Finset.mem_antidiagonal.2 h⟩]
+  · exact ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply ..
+  · rintro ⟨⟨p', q'⟩, h'⟩ - hne
+    exact K.πTotalProduct_totalToTotalProduct_ιTotal_apply_of_ne (Finset.mem_antidiagonal.1 h') _
+      (fun he ↦ hne (Subtype.ext he)) _
+  · simp
+
+variable {K} in
+/-- A map of bicomplexes sends the element of the total complex given by a family to the element
+given by the images of the entries. -/
+@[simp]
+lemma total_map_totalOfFamily {L : HomologicalComplex₂ (ModuleCat.{v} R) c c} (φ : K ⟶ L) (n : I)
+    (z : ∀ p q, (K.X p).X q) :
+    ((total.map φ c).f n).hom (K.totalOfFamily n z) =
+      L.totalOfFamily n fun p q ↦ ((φ.f p).f q).hom (z p q) :=
+  total_ext_components fun p q hpq ↦ by
+    rw [total_map_totalToTotalProduct_f_πTotalProduct_apply,
+      totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply,
+      totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply]
+
+/-- Every element of the total complex is given by a family of elements. -/
+lemma totalOfFamily_surjective (n : I) : Function.Surjective (K.totalOfFamily n) := by
+  intro x
+  refine ⟨fun p q ↦ if h : p + q = n then (K.πTotalProduct c p q n h).hom
+    ((K.totalToTotalProduct.f n).hom x) else 0, total_ext_components fun p q hpq ↦ ?_⟩
+  rw [totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply, dite_eq_left hpq]
+
+variable {K} in
+/-- Two families give the same element of degree `n` of the total complex exactly when they agree on
+the diagonal `p + q = n`. -/
+lemma totalOfFamily_eq_iff {n : I} {z w : ∀ p q, (K.X p).X q} :
+    K.totalOfFamily n z = K.totalOfFamily n w ↔ ∀ p q, p + q = n → z p q = w p q := by
+  refine ⟨fun h p q hpq ↦ ?_, fun h ↦ total_ext_components fun p q hpq ↦ by simp [h p q hpq]⟩
+  rw [← K.totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply n z p q hpq, h,
+    totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply]
+
+end Families
 
 /-- The component of bidegree `(p, q)` of the differential of an element of the total complex, for a
 first-quadrant bicomplex with homological differentials: it is `d_h` of the component of bidegree

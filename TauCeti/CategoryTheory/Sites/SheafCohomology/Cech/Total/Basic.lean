@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
-public import Mathlib.Algebra.Homology.HomologicalComplexLimits
+public import TauCeti.Algebra.Homology.HomologicalComplex.Products
 public import TauCeti.Algebra.Homology.TotalComplex.Additive
 public import TauCeti.Algebra.Homology.TotalComplex.Homotopy
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Coefficients
@@ -56,9 +56,6 @@ variable {C : Type u} [Category.{v} C] [HasFiniteProducts C]
   {A : Type u'} [Category.{v'} A] [Preadditive A] [HasZeroObject A]
   [HasProducts.{w} A]
   {ι κ : Type w} (U : ι → C) {V : κ → C}
-
-/-- Cochain complexes in a category with products have products, computed degreewise. -/
-instance hasProducts_cochainComplex : HasProducts.{w} (CochainComplex A ℤ) where
 
 variable (P : Cᵒᵖ ⥤ CochainComplex A ℤ)
 
@@ -116,12 +113,12 @@ lemma extendedCechRowIso_hom_comp_cechComplexMap
     simp only [← HomologicalComplex.comp_f_assoc, Iso.inv_hom_id,
       HomologicalComplex.id_f, Category.id_comp, Iso.inv_hom_id_assoc]
     have h := congrArg (fun f ↦ f.f n)
-      (cechComplexFunctorMapIso_hom_app_comp_cechComplexMap U
+      (cechComplexFunctorMap_app_comp_cechComplexMap U
         (HomologicalComplex.eval A (ComplexShape.up ℤ) q) P φ)
     simp only [HomologicalComplex.comp_f, Functor.mapHomologicalComplex_map_f,
       HomologicalComplex.eval_map] at h
     simp only [HomologicalComplex.comp_f, Category.assoc]
-    simpa only [Category.assoc] using congrArg (fun f ↦
+    simpa only [Category.assoc, cechComplexFunctorMapIso_hom] using congrArg (fun f ↦
       ((((cechComplexFunctor V).obj P).extendXIso ComplexShape.embeddingUpNat
         (i := n) rfl).hom.f q) ≫ f ≫
       (((cechComplexFunctor U).obj

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.AB
+import TauCeti.Algebra.Category.Grp.AB
 
 /-!
 # Exact filtered colimits, products and coproducts of modules with independent universes
@@ -54,8 +55,6 @@ of the coefficient ring. -/
 instance moduleCat_hasExactLimitsOfShape_discrete (R : Type u) [Ring R]
     (ι : Type w) [Small.{v} ι] [HasLimitsOfShape (Discrete ι) (ModuleCat.{v} R)] :
     HasExactLimitsOfShape (Discrete ι) (ModuleCat.{v} R) := by
-  have : HasExactLimitsOfShape (Discrete ι) AddCommGrpCat.{v} :=
-    HasExactLimitsOfShape.of_domain_equivalence _ (Discrete.equivalence (equivShrink.{v} ι)).symm
   have : PreservesLimitsOfShape (Discrete ι) (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}) :=
     preservesLimitsOfShape_of_equiv
       (Discrete.equivalence (equivShrink.{v} ι)).symm _
@@ -65,5 +64,11 @@ instance moduleCat_hasExactLimitsOfShape_discrete (R : Type u) [Ring R]
     { reflects := fun _ _ _ ↦ inferInstance }
   exact HasExactLimitsOfShape.domain_of_functor (C := ModuleCat.{v} R)
     (D := AddCommGrpCat.{v}) (Discrete ι) (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})
+
+/-- Products of modules indexed by types in a universe that embeds in the universe of the modules
+are exact, with no restriction on the universe of the coefficient ring. -/
+instance moduleCat_ab4StarOfSize (R : Type u) [Ring R] [UnivLE.{w, v}]
+    [HasProducts.{w} (ModuleCat.{v} R)] : AB4StarOfSize.{w} (ModuleCat.{v} R) where
+  ofShape _ := inferInstance
 
 end TauCeti

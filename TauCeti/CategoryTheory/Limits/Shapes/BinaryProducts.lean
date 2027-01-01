@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryProducts
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
+public import Mathlib.CategoryTheory.Subterminal
 
 /-!
 # Binary products with a terminal object and base change along projections
@@ -30,6 +31,8 @@ preserve epimorphisms whenever epimorphisms in `C` are stable under base change.
   factor is isomorphic to the original presheaf in a category with binary products.
 * `TauCeti.CategoryTheory.Limits.prod.restrictionIso`: in a category with binary products, two
   successive restrictions of a presheaf agree with restriction by the product.
+* `TauCeti.CategoryTheory.Limits.prod.restrictionHom`: the map from a presheaf `P` to its
+  restriction `P(Y ⨯ -)` along the projections `Y ⨯ X ⟶ X`.
 * `CategoryTheory.IsPullback.of_prod_snd_with_id`: `prod.map (𝟙 X) f` is the base change of `f`
   along `prod.snd : X ⨯ B ⟶ B`.
 * `CategoryTheory.Limits.preservesEpimorphisms_prod_functor_obj` and
@@ -134,6 +137,70 @@ lemma restrictionIso_hom_app (X : Cᵒᵖ) :
 lemma restrictionIso_inv_app (X : Cᵒᵖ) :
     (restrictionIso Y Z P).inv.app X = P.map (prod.associator Y Z X.unop).inv.op := by
   rfl
+
+/-- The map from a presheaf `P` to its restriction `P(Y ⨯ -)`, given by the projections
+`Y ⨯ X ⟶ X`. For a presheaf on the opens of a space it restricts sections over `X` to `Y ⊓ X`. -/
+def restrictionHom : P ⟶ (prod.functor.obj Y).op ⋙ P where
+  app X := P.map (prod.snd : Y ⨯ X.unop ⟶ X.unop).op
+  naturality _ _ f := by
+    simp only [Functor.comp_map, ← P.map_comp]
+    exact P.congr_map (Quiver.Hom.unop_inj (by simp))
+
+/-- The components of `restrictionHom` are induced by the second projections. -/
+@[simp]
+lemma restrictionHom_app (X : Cᵒᵖ) :
+    (restrictionHom Y P).app X = P.map (prod.snd : Y ⨯ X.unop ⟶ X.unop).op := by
+  rfl
+
+variable {Y Z} in
+/-- Restricting to `P(Z ⨯ -)` and then along a morphism `Y ⟶ Z` is restricting to `P(Y ⨯ -)`. -/
+@[reassoc (attr := simp)]
+lemma restrictionHom_comp_whiskerRight (h : Y ⟶ Z) :
+    restrictionHom Z P ≫ Functor.whiskerRight (NatTrans.op (prod.functor.map h)) P =
+      restrictionHom Y P := by
+  ext X
+  simp [← P.map_comp, ← op_comp]
+
+variable {P} in
+/-- `restrictionHom` is natural in the presheaf. -/
+@[reassoc]
+lemma restrictionHom_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
+    α ≫ restrictionHom Y Q =
+      restrictionHom Y P ≫ Functor.whiskerLeft (prod.functor.obj Y).op α := by
+  ext X
+  simp
+
+/-- The components of the map from a presheaf `P` to a product of restrictions `P(Y i ⨯ -)` are
+induced by the second projections. -/
+@[reassoc]
+lemma piLift_restrictionHom_app_comp_π {ι : Type*} (Y : ι → C)
+    [HasProduct fun i ↦ (prod.functor.obj (Y i)).op ⋙ P] (X : Cᵒᵖ) (i : ι) :
+    (Pi.lift fun i ↦ restrictionHom (Y i) P).app X ≫
+        (Pi.π (fun i ↦ (prod.functor.obj (Y i)).op ⋙ P) i).app X =
+      P.map (prod.snd : Y i ⨯ X.unop ⟶ X.unop).op := by
+  rw [← NatTrans.comp_app, Pi.lift_comp_π, restrictionHom_app]
+
+/-- For a presheaf `P` of sets with structure, the component at `i` of the restrictions of a section
+`x` to the products `Y i ⨯ X` is its restriction along the second projection. -/
+@[simp]
+lemma piLift_restrictionHom_app_π_apply {FA : A → A → Type*} {CA : A → Type*}
+    [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA] {ι : Type*} (Y : ι → C)
+    [HasProduct fun i ↦ (prod.functor.obj (Y i)).op ⋙ P] (X : Cᵒᵖ) (i : ι)
+    (x : ToType (P.obj X)) :
+    (Pi.π (fun i ↦ (prod.functor.obj (Y i)).op ⋙ P) i).app X
+        ((Pi.lift fun i ↦ restrictionHom (Y i) P).app X x) =
+      P.map (prod.snd : Y i ⨯ X.unop ⟶ X.unop).op x := by
+  rw [← ConcreteCategory.comp_apply, piLift_restrictionHom_app_comp_π]
+
+/-- For a subterminal object `Y`, such as any object of a thin category
+(`TauCeti.CategoryTheory.isSubterminal_of_isThin`), `restrictionHom Y P` is invertible over the
+objects `X` with a morphism to `Y`: these satisfy `Y ⨯ X ≅ X`. -/
+lemma isIso_restrictionHom_app {Y X : C} (hY : IsSubterminal Y) (f : X ⟶ Y) :
+    IsIso ((restrictionHom Y P).app (Opposite.op X)) := by
+  have : IsIso (prod.snd : Y ⨯ X ⟶ X) :=
+    ⟨prod.lift f (𝟙 X), prod.hom_ext (hY _ _) (by simp), prod.lift_snd _ _⟩
+  rw [restrictionHom_app]
+  infer_instance
 
 end TauCeti.CategoryTheory.Limits.prod
 

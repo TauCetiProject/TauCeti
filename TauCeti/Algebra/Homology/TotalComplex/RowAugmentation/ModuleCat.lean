@@ -106,27 +106,20 @@ theorem mem_range_homologyMap_totalRowAugmentation_iff (n : ℕ) (x : E.homology
       refine Eq.trans ?_ (K.totalRowAugmentation_f_apply ε hε (n + 1) y).symm
       rw [πTotalProductOrZero_eq]
   · rintro ⟨c, z, hc, hz, rfl⟩
-    have hy : (∑ i : Finset.antidiagonal (n + 1), (K.ιTotal (down ℕ) i.val.1 i.val.2 (n + 1)
-        (Finset.mem_antidiagonal.1 i.property)).hom (s i.val.1 • c i.val.1 i.val.2)) ∈
+    have hy : K.totalOfFamily (n + 1) (fun p q ↦ s p • c p q) ∈
         LinearMap.ker ((K.total (down ℕ)).d (n + 1) n).hom := by
       rw [LinearMap.mem_ker, ← K.sum_ιTotal_πTotalProduct_totalToTotalProduct_apply n
         (((K.total (down ℕ)).d (n + 1) n).hom _)]
       refine Finset.sum_eq_zero fun ⟨⟨p, q⟩, h⟩ _ ↦ ?_
       have h : p + q = n := Finset.mem_antidiagonal.1 h
       refine (congrArg _ ?_).trans (map_zero _)
-      rw [K.total_d_totalToTotalProduct_f_πTotalProduct_down_apply n p q h,
-        K.sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply _ (fun p q ↦ s p • c p q) _ _
-          (by omega),
-        K.sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply _ (fun p q ↦ s p • c p q) _ _
-          (by omega),
-        map_zsmul, map_zsmul, hc p q h, hs' p, neg_smul, smul_neg, mul_smul,
-        TauCeti.neg_one_pow_smul_neg_one_pow_smul, add_neg_cancel]
+      rw [K.total_d_totalToTotalProduct_f_πTotalProduct_down_apply n p q h]
+      simp [hc p q h, hs' p, mul_smul]
     refine ⟨HomologicalComplex.moduleCatKerHomologyClass _ (by simp) ⟨_, hy⟩, ?_⟩
     refine (HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ _ _).trans ?_
     congr 1
     refine Subtype.ext ?_
     refine (K.totalRowAugmentation_f_apply ε hε (n + 1) _).trans ?_
-    rw [K.sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply _ (fun p q ↦ s p • c p q) _ _
-      (by omega), hs, one_smul, hz]
+    rw [totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply, hs, one_smul, hz]
 
 end HomologicalComplex₂

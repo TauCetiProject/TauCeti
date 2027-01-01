@@ -61,14 +61,8 @@ theorem quasiIso_cechAugmentation_of_isFlasque_moduleCat {ι : Type u} [Finite �
   let G := forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}
   have : (TopCat.Sheaf.presheaf ((sheafCompose _ G).obj F)).IsFlasque :=
     TopCat.Presheaf.isFlasque_comp F.presheaf (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})
-  have hG := (quasiIso_cechAugmentation_iff U isTerminalTop _).1
+  exact (quasiIso_cechAugmentation_comp_iff U G isTerminalTop F.presheaf).1
     (quasiIso_cechAugmentation_of_isFlasque ((sheafCompose _ G).obj F) U hU)
-  refine (quasiIso_cechAugmentation_iff U isTerminalTop _).2
-    ⟨TauCeti.Topology.isSheafFor_ofArrows_of_iSup_eq_top U hU F, fun n ↦ ?_⟩
-  -- the forgetful functor carries the Čech complex of `F` to that of its underlying sheaf of
-  -- abelian groups, and detects exactness
-  have h := (hG.2 n).of_iso ((cechComplexFunctorMapIso U G).app F.presheaf).symm
-  exact (ShortComplex.exact_map_iff_of_faithful _ G).1 h
 
 end TopCat.Sheaf
 

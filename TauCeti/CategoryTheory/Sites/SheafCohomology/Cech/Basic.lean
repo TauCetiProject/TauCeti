@@ -888,6 +888,12 @@ which is killed by the Čech differential exactly when the family is compatible,
 def cechAugmentation₀ : P.obj (op T) ⟶ ((cechComplexFunctor U).obj P).X 0 :=
   (HomologicalComplex.singleObjXSelf _ 0 _).inv ≫ (cechAugmentation U hT P).f 0
 
+/-- `cechAugmentation₀` is the degree `0` component of the augmentation, whose source is `P(T)`. -/
+lemma cechAugmentation₀_eq_f_zero : cechAugmentation₀ U hT P = (cechAugmentation U hT P).f 0 := by
+  rw [cechAugmentation₀, CochainComplex.single₀ObjXSelf, Iso.refl_inv]
+  -- the identity is that of `((CochainComplex.single₀ A).obj Y).X 0`, which is `Y` by definition
+  exact Category.id_comp _
+
 /-- The degree-zero Čech augmentation commutes with morphisms of presheaves. -/
 @[reassoc, elementwise nosimp]
 theorem augmentation₀_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
@@ -895,6 +901,15 @@ theorem augmentation₀_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
       α.app (op T) ≫ cechAugmentation₀ U hT Q := by
   simpa [cechAugmentation₀] using
     congrArg (fun f ↦ f.f 0) (cechAugmentation_naturality U hT P α)
+
+/-- The degree-zero augmentations are compatible with the maps of Čech complexes induced by
+morphisms of families. -/
+@[reassoc (attr := simp)]
+theorem cechAugmentation₀_comp_cechComplexMap {κ : Type w} {V : κ → C}
+    (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) :
+    cechAugmentation₀ V hT P ≫ (cechComplexMap P φ).f 0 = cechAugmentation₀ U hT P := by
+  simpa [cechAugmentation₀, -cechAugmentation_comp_cechComplexMap] using
+    congrArg (fun f ↦ f.f 0) (cechAugmentation_comp_cechComplexMap hT P φ)
 
 /-- Projecting the degree-zero augmentation to a Čech factor is restriction to that factor. -/
 @[reassoc]
