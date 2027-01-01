@@ -35,8 +35,8 @@ displacement depending on `r` and `v_j`, and `v_j` by a displacement depending o
 map preserves volume (`TauCeti.HardSphere.addHaar_image_twoBodyMap`),
 the cover preserves the volume of sets inside the injectivity ball, and the fibre maps preserve
 volume since that of `X` is translation invariant. The contact states are treated separately: free
-motion backwards from the image of a contact state leads to a contact, so these images form a null
-set.
+motion backwards from the image of a contact state leads to a contact, so in positive dimension
+these images form a null set. In dimension zero the pair map is the identity.
 
 ## References
 
@@ -154,7 +154,8 @@ short lift and the cover. -/
 private noncomputable def relativeMap (ε s : ℝ) (r : X × E[d]) : X × E[d] :=
   Prod.map cover id (twoBodyMap ε s (shortLift r.1) r.2)
 
-/-- The relative states off contact whose relative motion stays below the injectivity radius. -/
+/-- The relative states `(r, u)` with `ε < ‖r‖` and `‖r‖ + s ‖u‖` below the injectivity radius. For
+`0 ≤ s`, the second condition keeps the relative motion below this radius up to time `s`. -/
 private def relativeDomain (d : ℕ) (X : Type*) [NormedAddCommGroup X] [ProperSpace X]
     [MeasureSpace X] [BorelSpace X] [FlatPositionSpace d X] (ε s : ℝ) : Set (X × E[d]) :=
   {r | ε < ‖r.1‖ ∧ ENNReal.ofReal (‖r.1‖ + s * ‖r.2‖) < radius d X}
@@ -210,7 +211,7 @@ private theorem volume_image_cover_prodMap {C : Set (E[d] × E[d])} (hC : Measur
     ((hmaps.prodMap (mapsTo_univ id univ)).mono_left hCU)
 
 /-- The two-body map, read on relative states in `X × E`, preserves the volume of the measurable
-sets of states off contact whose motion stays below the injectivity radius. -/
+subsets of `relativeDomain`. -/
 private theorem volume_image_relativeMap (hε : 0 ≤ ε) (hs : 0 ≤ s) {A : Set (X × E[d])}
     (hAU : A ⊆ relativeDomain d X ε s) (hA : MeasurableSet A) :
     volume (relativeMap ε s '' A) = volume A := by
@@ -361,7 +362,7 @@ private theorem piSplitAtSub_pairMap (hij : i ≠ j)
     · simp [skewMap, hk, pairMap_apply_of_ne _ _ k.property hk]
 
 /-- In relative coordinates, a configuration has its relative state in `relativeDomain` exactly
-when the pair is off contact and its relative motion stays below the injectivity radius. -/
+when `ε < ‖x_i − x_j‖` and `‖x_i − x_j‖ + s ‖v_i − v_j‖` is below the injectivity radius. -/
 private theorem piSplitAtSub_mem_relativeDomain_prod_iff (hij : i ≠ j) {Z : Fin N → X × E[d]} :
     MeasurableEquiv.piSplitAtSub hij Z ∈
         relativeDomain d X ε s ×ˢ (univ : Set ({k : Fin N // k ≠ i} → X × E[d])) ↔
@@ -396,8 +397,9 @@ theorem volume_pairMapDomain_inter_contact_normalVelocity_neg_eq_zero (hs : 0 �
   exact measure_mono_null (fun Z hZ ↦ hZ.2.1)
     (volume_pairContact_eq_zero hd (ofReal_lt_radius_of_mem_pairMapDomain hs hZ₀) hij)
 
-/-- The images under the pair map of the configurations with `i` and `j` at contact are null: free
-motion backwards from such an image leads to a contact. -/
+/-- In positive dimension and for `ε` below the injectivity radius, the images under the pair map of
+the configurations with `i` and `j` at distance `ε` are null: free motion backwards from such an
+image leads to a contact. -/
 private theorem volume_image_pairMap_contact_eq_zero (hd : 0 < d)
     (hρ : ENNReal.ofReal ε < radius d X) (hij : i ≠ j) (s : ℝ) :
     volume (pairMap (X := X) d ε s i j '' {Z | dist (Z i).1 (Z j).1 = ε}) = 0 := by
