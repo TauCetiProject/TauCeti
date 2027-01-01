@@ -16,7 +16,8 @@ Let `σ : A →+* B` be a ring homomorphism between algebras over `F` and `F'` w
 `LinearMap.restrictScalarsₛₗ`.
 
 A `σ`-semilinear map between algebras that sends `1` to `1` acts on scalars by `σ`
-(`LinearMap.map_algebraMap_of_map_one`).
+(`LinearMap.map_algebraMap_of_map_one`), and a semilinear map that sends `1` to `0` kills the
+scalars (`LinearMap.map_algebraMap_of_map_one_eq_zero`).
 -/
 
 public section
@@ -62,3 +63,10 @@ theorem LinearMap.map_algebraMap_of_map_one {R S A B : Type*} [CommSemiring R] [
     [Semiring A] [Semiring B] [Algebra R A] [Algebra S B] {σ : R →+* S} (f : A →ₛₗ[σ] B)
     (hf : f 1 = 1) (r : R) : f (algebraMap R A r) = algebraMap S B (σ r) := by
   rw [Algebra.algebraMap_eq_smul_one, f.map_smulₛₗ, hf, Algebra.algebraMap_eq_smul_one]
+
+/-- A semilinear map `f` on an algebra with `f 1 = 0` kills the scalars. For the differential of a
+differential graded algebra this is `TauCeti.IsDGAlgebra.map_algebraMap`. -/
+theorem LinearMap.map_algebraMap_of_map_one_eq_zero {R S A M : Type*} [CommSemiring R] [Semiring S]
+    [Semiring A] [AddCommMonoid M] [Algebra R A] [Module S M] {σ : R →+* S} (f : A →ₛₗ[σ] M)
+    (hf : f 1 = 0) (r : R) : f (algebraMap R A r) = 0 := by
+  rw [Algebra.algebraMap_eq_smul_one, f.map_smulₛₗ, hf, smul_zero]

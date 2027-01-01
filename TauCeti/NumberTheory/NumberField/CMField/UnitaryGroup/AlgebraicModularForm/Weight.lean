@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.AlgebraicWeight.Representation
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.FreeLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.InnerProduct
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
@@ -53,6 +54,8 @@ with a rational Gram matrix and integral structure.
   have at most `n` rows, and it is strongly continuous.
 * `TauCeti.CMType.span_range_prodSchurRep_unitaryAt_mulVec_eq_top`: the translates of a nonzero
   coordinate vector under `z ↦ ρ_{μ,e}(z)` span.
+* `TauCeti.FramedHermitianSpace.finrank_algebraicModularFormsOfLevel_schurWeightRep`: the
+  dimension of algebraic modular forms of weight `schurWeightRep` at an open free level.
 
 ## Provenance
 
@@ -242,5 +245,23 @@ theorem span_range_prodSchurRep_unitaryAt_mulVec_eq_top (Φ : CMType E) {n : ℕ
   simp only [unitaryAt_ofPlaces, DualWeylModule.coe_prodSchurRep_eq_kroneckerPi]
 
 end CMType
+
+/-- At an open level with trivial class stabilizers and trivial character, the dimension of the
+algebraic modular forms of weight `Φ.schurWeightRep n μ e` is the number of rational classes times
+the number of tuples of bounded semistandard tableaux of the diagrams `μ`. -/
+theorem FramedHermitianSpace.finrank_algebraicModularFormsOfLevel_schurWeightRep
+    [DecidableEq (InfinitePlace E)] {n : ℕ}
+    (V : FramedHermitianSpace E (1 : Fin n → ℤˣ)) (Φ : CMType E)
+    (μ : InfinitePlace E → YoungDiagram) (e : InfinitePlace E → ℤ)
+    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]
+    {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
+    (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E (Fin n))))
+    (hfree : ∀ g, mackeySubgroup g K V.finiteRationalPoints = ⊥) :
+    Module.finrank ℂ (V.algebraicModularFormsOfLevel (Φ.schurWeightRep n μ e) K 1) =
+      Nat.card (DoubleCoset.Quotient
+        (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n))) K) *
+        Fintype.card (∀ τ : InfinitePlace E, BoundedSSYT n (μ τ)) := by
+  rw [V.finrank_algebraicModularFormsOfLevel_eq_natCard_mul (Φ.schurWeightRep n μ e) hK hfree,
+    (DualWeylModule.WeylCoord.toCoords _ _).finrank_eq, Module.finrank_fintype_fun_eq_card]
 
 end TauCeti

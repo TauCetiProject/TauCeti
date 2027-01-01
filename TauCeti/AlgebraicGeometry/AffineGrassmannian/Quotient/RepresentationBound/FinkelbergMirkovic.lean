@@ -7,8 +7,13 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Induced
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RepresentationBound.Basic
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.SchubertVariety.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Fpqc
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
@@ -40,12 +45,14 @@ dynamic parabolic subgroup `P(-ψ)` of a cocharacter `ψ`. The relations between
 hypotheses of the theorems that use them, the statements about orbits: `G` is smooth and connected,
 the nontrivial adjoint weights are roots, `ψ` is positive on the simple roots, `D(M) → G` is a
 closed immersion, and the simple reflections are induced by elements of the Weyl group of `D(M)` in
-`G`.
+`G`. For a connected group with a system of root groups all of them except the positivity of `ψ`
+follow from the root groups.
 
 Under these hypotheses the bound contains the `L⁺G`-orbit of `t^lam` for every dominant `lam ≤ μ`.
 This is because the weights of `∇(ν)`, paired with a dominant coweight, lie between those of `w₀ ν`
-and `ν`. The relation to the closed Schubert variety of `μ`, the closure of the orbit of `t^μ`, is
-not treated here. For `GL_n` the bounds on the exterior powers of the standard representation are
+and `ν`. As the bound is closed, it also contains the closure of the orbit of `t^lam`, the affine
+Schubert variety of `lam`. Whether the bound of `μ` equals the affine Schubert variety of `μ` is not
+treated here. For `GL_n` the bounds on the exterior powers of the standard representation are
 studied in `TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.MinorBound`.
 
 ## Main definitions
@@ -61,11 +68,18 @@ studied in `TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.MinorBound`.
   `TauCeti.HopfAlgebra.finkelbergMirkovicBound_mono_of_rootLE`: the bound is monotone in `μ`.
 * `TauCeti.HopfAlgebra.isClosedSubfunctor_finkelbergMirkovicBound`: the bound is closed.
 * `TauCeti.HopfAlgebra.positiveLoopPerm_mem_finkelbergMirkovicBound_iff`: stability under `L⁺G`.
+* `TauCeti.HopfAlgebra.isConstantLoopStable_finkelbergMirkovicBound`: stability under constant
+  loops.
 * `TauCeti.HopfAlgebra.finkelbergMirkovicBound_eq_iInf_dual`: the definition by Weyl modules.
 * `TauCeti.HopfAlgebra.positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_iff`: the orbits of
   dominant cocharacters in the bound.
 * `TauCeti.HopfAlgebra.positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_of_rootLE`: the bound
   of `μ` contains the orbit of `t^lam` if `lam` is dominant and `lam ≤ μ`.
+* `TauCeti.HopfAlgebra.positiveLoopOrbitClosure_loopPoint_le_finkelbergMirkovicBound_of_rootLE`: it
+  then also contains the closure of this orbit.
+* `positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound_of_rootLE`, in the
+  namespace `TauCeti.SplitMaximalTorus.RootGroups`: the same for a group with a system of root
+  groups.
 
 ## References
 
@@ -185,6 +199,14 @@ theorem positiveLoopPerm_mem_finkelbergMirkovicBound_iff {A : ((CommAlgCat.{u} k
       z ∈ (finkelbergMirkovicBound b π ψ μ).obj A := by
   simp_rw [mem_finkelbergMirkovicBound_iff, positiveLoopPerm_mem_representationBound_iff]
 
+variable (b π ψ μ) in
+/-- The Finkelberg–Mirković bound is stable under constant loops. -/
+theorem isConstantLoopStable_finkelbergMirkovicBound {K : Type*} [Semiring K]
+    [_root_.Bialgebra k K] (π' : H →ₐc[k] K) :
+    IsConstantLoopStable π' (finkelbergMirkovicBound b π ψ μ) :=
+  isConstantLoopStable_of_forall_positiveLoopPerm_mem π' fun g _ hz ↦
+    (positiveLoopPerm_mem_finkelbergMirkovicBound_iff g).mpr hz
+
 attribute [local instance] Comodule.dual in
 /-- **The Finkelberg–Mirković bound in terms of Weyl modules.** Let the representations induced from
 the characters of the opposite Borel subgroup be finite-dimensional. For a dominant weight `ν` the
@@ -249,14 +271,9 @@ theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_iff :
     LinearMap.pairing_coweightCocharacter, neg_neg]
   refine forall₄_congr fun ν _ χ hχ ↦ ⟨fun h hne ↦ ?_, fun h y hy ↦ ?_⟩
   · -- Both `ν` and `w₀ ν` are weights of the induced representation.
-    obtain ⟨v, hv⟩ := BialgHom.isHighestWeight_iff.mp
-      ((BialgHom.isHighestWeight_iff_eq_of_le_oppositeParabolicInduced_of_ne_bot hχ le_rfl
-        hne).mpr rfl)
-    have hν : weightSpace (π.oppositeParabolicInduced ψ χ) π.toCoalgHom (.ofAdd ν) ≠ ⊥ :=
-      (Submodule.ne_bot_iff _).mpr ⟨v, hv.mem_weightSpace, hv.ne_zero⟩
-    have hν' :=
-      (BialgHom.weightSpace_ofAdd_smul_eq_bot_iff π hπ b hW (longestElement P b) ν).not.mpr hν
-    exact ⟨(h _ hν').1, (h _ hν).2⟩
+    have hw {y : M} (hy : y ∈ MulAction.orbit P.weylGroup ν) :=
+      h y (BialgHom.weightSpace_oppositeParabolicInduced_ne_bot_of_mem_orbit hπ hW hχ hne hy)
+    exact ⟨(hw (MulAction.mem_orbit _ _)).1, (hw (MulAction.mem_orbit_self _)).2⟩
   · have hne : π.oppositeParabolicInduced ψ χ ≠ ⊥ := fun h₀ ↦ hy <| by
       have : Subsingleton (π.oppositeParabolicInduced ψ χ) :=
         Submodule.subsingleton_iff_eq_bot.mpr (Subcomodule.toSubmodule_eq_bot.mpr h₀)
@@ -287,8 +304,52 @@ theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_of_rootLE
   (positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound hroot hψ hW hlam fun _ _ ↦ le_rfl).trans
     (finkelbergMirkovicBound_mono_of_rootLE π ψ h)
 
+/-- **The affine Schubert variety of `lam` lies in the Finkelberg–Mirković bound of `μ`**, under the
+standing hypotheses of this section, if `lam` is dominant and `μ - lam` is a sum of simple coroots:
+the closure of the orbit of `t^lam` satisfies the bounds of `μ`. In particular the affine Schubert
+variety of a dominant coweight `μ` lies in the Finkelberg–Mirković bound of `μ`. -/
+theorem positiveLoopOrbitClosure_loopPoint_le_finkelbergMirkovicBound_of_rootLE
+    (h : P.flip.rootLE b.flip lam μ) :
+    positiveLoopOrbitClosure (loopPoint k (π.cocharacter (P.coweightCocharacter lam))) ≤
+      finkelbergMirkovicBound b π ψ μ :=
+  (positiveLoopOrbitClosure_le_iff (isClosedSubfunctor_finkelbergMirkovicBound b π ψ μ)).mpr
+    (positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_of_rootLE hroot hψ hW hlam h)
+
 end Orbit
 
 end
 
 end TauCeti.HopfAlgebra
+
+/-! ### Groups with root groups -/
+
+open TauCeti.HopfAlgebra
+
+namespace TauCeti.SplitMaximalTorus.RootGroups
+
+universe u v w
+
+/-- **The affine Schubert variety of `lam` lies in the Finkelberg–Mirković bound of `μ`**, for a
+connected group of finite type over a field with a system of root groups, if the cocharacter `ψ`
+defining the bound is positive on the simple roots, `lam` is dominant and `μ - lam` is a sum of
+simple coroots. This is
+`positiveLoopOrbitClosure_loopPoint_le_finkelbergMirkovicBound_of_rootLE`, whose hypotheses on `G`
+follow from the root groups. -/
+theorem positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound_of_rootLE
+    {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+    [ConnectedSpace (PrimeSpectrum H)] {r : ℕ} {ι : Type v} [Finite ι] {Y : Type w}
+    [AddCommGroup Y] {T : SplitMaximalTorus k H r}
+    {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} [P.IsReduced] (D : T.RootGroups P) {b : P.Base}
+    {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
+    (hψ : ∀ i ∈ b.support, 0 < pairing (.ofAdd (P.root i)) ψ) {μ lam : Y}
+    (hlam : lam ∈ dominantChamber P.flip b.flip) (hle : P.flip.rootLE b.flip lam μ) :
+    positiveLoopOrbitClosure (loopPoint k (T.cocharacter P lam)) ≤
+      finkelbergMirkovicBound b T.coordinateMap.hom ψ μ := by
+  have := D.algebraSmooth
+  rw [T.cocharacter_def, ← coweightCocharacter_eq_toLinearMap]
+  exact positiveLoopOrbitClosure_loopPoint_le_finkelbergMirkovicBound_of_rootLE (P := P)
+    (hπ := T.surjective)
+    (fun _ hα ↦ (D.nontrivialAdjointWeights_subset_range_root hα).imp fun _ ↦ Eq.symm) hψ
+    (fun i _ ↦ D.exists_mem_weylGroup_reflection i) hlam hle
+
+end TauCeti.SplitMaximalTorus.RootGroups

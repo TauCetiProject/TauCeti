@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GaloisGerb.Weights
+public import TauCeti.RepresentationTheory.GaloisGerb.Weight.Basic
 public import Mathlib.Order.Filter.Finite
 import Mathlib.Algebra.Module.Torsion.Free
 

@@ -55,6 +55,8 @@ periodic under `σ` and the linear parts form a finite group
 
 ## Main results
 
+* `MonoidHom.exists_isNormTranslation_and`: two elements with admissible exponents have a common
+  one.
 * `MonoidHom.IsNormTranslation.newtonPoint_eq`: every admissible exponent computes the Newton point.
 * `MonoidHom.newtonPoint_mul_mul_inv`: covariance for twisted conjugation by periodic elements.
 * `MonoidHom.baseChange_newtonPoint_eq_newtonPoint_map`: functoriality, for elements with
@@ -192,6 +194,17 @@ variable (ρ σ) in
 theorem newtonPoint_one : ρ.newtonPoint σ 1 = 0 := by
   simpa using ρ.newtonPoint_of_eq_constVAdd (x := 0) (map_one σ) (by ext; simp)
 
+/-- **Common exponents.** If two elements have admissible exponents, possibly for different actions,
+then they have a common one. -/
+theorem exists_isNormTranslation_and {R R' H N' : Type*} [Ring R] [Module R N] [Ring R']
+    [Monoid H] [AddCommGroup N'] [Module R' N'] {ρ : G →* N ≃ᵃ[R] N} {ρ' : H →* N' ≃ᵃ[R'] N'}
+    {σ' : H →* H} {w' : H} (hw : ∃ n x, ρ.IsNormTranslation σ w n x)
+    (hw' : ∃ n x, ρ'.IsNormTranslation σ' w' n x) :
+    ∃ n x y, ρ.IsNormTranslation σ w n x ∧ ρ'.IsNormTranslation σ' w' n y := by
+  obtain ⟨n, x, h⟩ := hw
+  obtain ⟨m, y, h'⟩ := hw'
+  exact ⟨_, _, _, h.mul_right h'.ne_zero, mul_comm m n ▸ h'.mul_right h.ne_zero⟩
+
 /-- **Common exponents along a homomorphism.** Let `φ : G →* H` intertwine `σ` with `σ'`, and let
 the map `f` carry the translation part `ρ g 0` of each `g : G` to the translation part `ρ' (φ g) 0`
 of `φ g`. If `w` and `φ w` have admissible exponents, they have a common one, for which
@@ -202,16 +215,12 @@ theorem exists_isNormTranslation_and_map {R R' H N' : Type*} [Ring R] [Module R 
     (hf : ∀ g, f (ρ g 0) = ρ' (φ g) 0)
     (hw : ∃ n x, ρ.IsNormTranslation σ w n x) (hw' : ∃ n x, ρ'.IsNormTranslation σ' (φ w) n x) :
     ∃ n x, ρ.IsNormTranslation σ w n x ∧ ρ'.IsNormTranslation σ' (φ w) n (f x) := by
-  obtain ⟨n, x, h⟩ := hw
-  obtain ⟨m, y, h'⟩ := hw'
-  have hx := h.mul_right h'.ne_zero
-  have hy := h'.mul_right h.ne_zero
-  rw [mul_comm] at hy
-  have hxy : f (m • x) = n • y := by
-    have := hf (σ.twistedNorm (n * m) w)
+  obtain ⟨n, x, y, hx, hy⟩ := exists_isNormTranslation_and hw hw'
+  have hxy : f x = y := by
+    have := hf (σ.twistedNorm n w)
     rw [map_twistedNorm φ hφ, hx.map_twistedNorm_eq, hy.map_twistedNorm_eq] at this
     simpa using this
-  exact ⟨_, _, hx, by rwa [hxy]⟩
+  exact ⟨n, x, hx, by rwa [hxy]⟩
 
 /-- Two elements with admissible exponents and a common twisted norm `N_n(w) = N_n(w')`, `n ≠ 0`,
 have a common admissible exponent with the same translation vector. The exponent `n` itself need not
@@ -221,16 +230,14 @@ theorem exists_isNormTranslation_and_of_twistedNorm_eq {R : Type*} [Ring R] [Mod
     (hw' : ∃ n x, ρ.IsNormTranslation σ w' n x) (hn : n ≠ 0)
     (h : σ.twistedNorm n w = σ.twistedNorm n w') :
     ∃ m x, ρ.IsNormTranslation σ w m x ∧ ρ.IsNormTranslation σ w' m x := by
-  obtain ⟨n₁, x₁, h₁⟩ := hw
-  obtain ⟨n₂, x₂, h₂⟩ := hw'
-  -- The product of the three exponents is admissible for both elements.
-  have h₁' := (h₁.mul_right h₂.ne_zero).mul_right hn
-  have h₂' := (h₂.mul_right h₁.ne_zero).mul_right hn
-  have hN : σ.twistedNorm (n₁ * n₂ * n) w' = σ.twistedNorm (n₁ * n₂ * n) w := by
+  obtain ⟨m, x, y, h₁, h₂⟩ := exists_isNormTranslation_and hw hw'
+  -- The product of `n` with a common exponent is admissible for both elements.
+  have h₁' := h₁.mul_right hn
+  have h₂' := h₂.mul_right hn
+  have hN : σ.twistedNorm (m * n) w' = σ.twistedNorm (m * n) w := by
     rw [mul_comm]
     exact (twistedNorm_mul σ n _ w').trans <|
       (congrArg _ h.symm).trans (twistedNorm_mul σ n _ w).symm
-  rw [mul_comm n₂] at h₂'
   exact ⟨_, _, h₁', h₁'.ne_zero, h₂'.isPeriodicPt, hN ▸ h₁'.map_twistedNorm_eq⟩
 
 /-- Two elements with admissible exponents and a common twisted norm `N_n(w) = N_n(w')`, `n ≠ 0`,

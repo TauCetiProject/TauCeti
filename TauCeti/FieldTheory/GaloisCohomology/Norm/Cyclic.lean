@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
 public import TauCeti.FieldTheory.GaloisCohomology.Norm.One
-public import TauCeti.FieldTheory.Galois.Cyclic
+public import TauCeti.FieldTheory.Galois.Cyclic.Basic
 
 /-!
 # Odd cohomology of a quadratic norm-one torus
