@@ -12,7 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.WeilRestriction
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Functoriality
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Reductive
-import TauCeti.NumberTheory.NumberField.IntegralClosure
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 
 /-!
 # Class sets and restriction of scalars

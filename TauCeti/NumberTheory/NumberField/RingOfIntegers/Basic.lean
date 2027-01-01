@@ -20,10 +20,13 @@ import TauCeti.LinearAlgebra.Quotient.Basic
 
 Basic facts about tuples `y : ι → 𝓞 K` of algebraic integers and their images in `K`, about
 the integers inside the ring of integers of a number field: an algebraic integer that is rational
-is an integer, and about descent of integral elements along field extensions.
+is an integer, about descent of integral elements along field extensions, and about maps to `𝓞 K`
+from rings that are integral over `ℤ`.
 
 ## Main results
 
+* `NumberField.exists_algebra_ringOfIntegers`: a ring `R` that is integral over `ℤ` and
+  maps to `K` maps to `𝓞 K`, which is integral over `R`.
 * `NumberField.RingOfIntegers.coe_tuple_eq_zero_iff`: a tuple of algebraic integers is zero
   exactly when its image in `K` is zero.
 * `NumberField.RingOfIntegers.exists_intCast_eq_of_coe_mem_range`: an algebraic integer that is
@@ -43,6 +46,17 @@ is an integer, and about descent of integral elements along field extensions.
 -/
 
 public section
+
+open NumberField in
+/-- **Rings of algebraic integers map to `𝓞 K`.** Let `R` be a commutative ring that is integral
+over `ℤ`, with a homomorphism to a field `K`. This homomorphism factors through a homomorphism
+`R → 𝓞 K`, and `𝓞 K` is integral over `R`. -/
+theorem NumberField.exists_algebra_ringOfIntegers (K : Type*) [Field K] (R : Type*)
+    [CommRing R] [Algebra R K] [Algebra.IsIntegral ℤ R] :
+    ∃ _ : Algebra R (𝓞 K), IsScalarTower R (𝓞 K) K ∧ Algebra.IsIntegral R (𝓞 K) :=
+  let _ : Algebra R (𝓞 K) := (IsIntegralClosure.lift ℤ (𝓞 K) K : R →ₐ[ℤ] 𝓞 K).toRingHom.toAlgebra
+  ⟨inferInstance, .of_algebraMap_eq fun r ↦ (IsIntegralClosure.algebraMap_lift ℤ (𝓞 K) K r).symm,
+    .tower_top (R := ℤ)⟩
 
 namespace NumberField.RingOfIntegers
 
