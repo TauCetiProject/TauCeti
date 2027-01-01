@@ -73,6 +73,7 @@ any commutative ring and are stated at that level.
   alternating, over any commutative ring.
 * `LinearMap.BilinForm.nondegenerate_of_toMatrix_eq_J`: a finite basis in which `B` has matrix
   `Matrix.J` witnesses `B.Nondegenerate`.
+* `Matrix.isPerfPair_toBilin'_J`: the standard symplectic form is a perfect pairing.
 * `LinearMap.BilinForm.isPerfPair_of_toMatrix_eq_J`: a form with matrix `Matrix.J` in some basis
   is a perfect pairing, over any commutative ring.
 * `LinearMap.BilinForm.basis_toMatrix_mem_symplecticGroup_of_toMatrix_eq_J`: two symplectic bases
@@ -248,6 +249,11 @@ theorem isPerfPair_of_toMatrix_eq_J {l : Type*} [Fintype l] [DecidableEq l]
   refine b.isPerfPair_of_isUnit_det b B ?_
   rw [← toMatrix_eq_toMatrix₂, hb]
   exact Matrix.isUnit_det_J l R
+
+/-- The standard symplectic form on `R ^ (l ⊕ l)` is a perfect pairing. -/
+instance _root_.Matrix.isPerfPair_toBilin'_J {l : Type*} [Fintype l] [DecidableEq l] :
+    (Matrix.toBilin' (Matrix.J l R)).IsPerfPair :=
+  Matrix.isPerfPair_toBilin'_iff.2 ((Matrix.isUnit_iff_isUnit_det _).2 (Matrix.isUnit_det_J l R))
 
 /-- **Symplectic bases differ by a symplectic matrix.** If `B` has the standard symplectic matrix
 `Matrix.J` in two bases `b` and `c`, the change of basis matrix `b.toMatrix c` is symplectic. -/
