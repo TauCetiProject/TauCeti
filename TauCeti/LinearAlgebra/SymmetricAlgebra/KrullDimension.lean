@@ -76,9 +76,10 @@ theorem _root_.Ideal.height_symmetricAlgebra_eq_finrank_of_isMaximal
 
 /-- If the irrelevant ideal of the symmetric algebra of a vector space `M`, the ideal of elements
 with zero constant term, has finite height, then `M` is finite-dimensional. -/
-theorem finite_of_height_irrelevant_ne_top {k M : Type*} [Field k] [AddCommGroup M] [Module k M]
+theorem finite_of_height_irrelevant_ne_top {k M : Type*} [Field k] [AddCommMonoid M] [Module k M]
     (h : (HomogeneousIdeal.irrelevant (homogeneousSubmodule k M)).toIdeal.height ≠ ⊤) :
     Module.Finite k M := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
   by_contra hM
   refine h (ENat.eq_top_iff_forall_ge.2 fun n ↦ ?_)
   obtain ⟨v, hv⟩ := Module.exists_linearIndependent_nat_of_not_finite hM

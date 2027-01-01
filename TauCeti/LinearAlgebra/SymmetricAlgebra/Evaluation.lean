@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.Algebra.Polynomial.Module.Basic
-public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
+public import TauCeti.LinearAlgebra.Dual.DualMap
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.Algebra.Polynomial.Roots
@@ -83,6 +83,8 @@ time.
   function on `M`, that is an element of `S(M*)`, is determined by its values at the points of `M`.
 * `TauCeti.SymmetricAlgebra.exists_eq_lift_eval`: for a finite-dimensional vector space `M`, every
   `K`-valued point of `S(M*)` is the evaluation at a point of `M`.
+* `SymmetricAlgebra.lift_eval_map_dualMap`: evaluating a pulled-back polynomial function at `m`
+  is evaluating it at `f m`.
 * `SymmetricAlgebra.lift_flip_baseChange_injective`: polynomial functions separate the vectors of a
   scalar extension of a projective module.
 * `SymmetricAlgebra.lift_flip_baseChange_tensorComponentEquiv_symm`: algebra maps out of the
@@ -169,11 +171,19 @@ theorem exists_polynomial_eval_eq_lift_add_smul (p : SymmetricAlgebra R M) (f g 
     simp [φ, mul_comm]
   rw [← Polynomial.coe_aeval_eq_eval, ← hcomp, AlgHom.comp_apply]
 
+variable (R)
+
+/-- Evaluating the pullback of a polynomial function along `f` at `m` is evaluating the
+polynomial function at `f m`. -/
+-- Not `@[simp]`: `lift_map_apply` and `Module.Dual.eval_comp_dualMap` simplify the LHS.
+theorem lift_eval_map_dualMap {N : Type*} [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N) (m : M)
+    (p : SymmetricAlgebra R (Module.Dual R N)) :
+    lift (Module.Dual.eval R M m) (map R f.dualMap p) = lift (Module.Dual.eval R N (f m)) p := by
+  rw [lift_map_apply, Module.Dual.eval_comp_dualMap]
+
 section BaseChange
 
 open scoped TensorProduct
-
-variable (R)
 
 /-- If `M` is projective, a vector of the scalar extension `A ⊗[R] M` is determined by the values of
 the polynomial functions on `M` at it. -/
@@ -199,17 +209,13 @@ theorem lift_flip_baseChange_tensorComponentEquiv_symm {A : Type*} [CommSemiring
 /-- Evaluating the pullback of a polynomial function along `f` at a vector `z` of the scalar
 extension `A ⊗[R] M` is evaluating the polynomial function at the image of `z`. The value at `z` is
 the value of the algebra map that extends the coordinates `φ ↦ φ(z)`. -/
--- Not `@[simp]`: `lift_map_apply` simplifies the LHS to `lift (_ ∘ₗ f.dualMap) p`.
+-- Not `@[simp]`: `lift_map_apply` and `Module.Dual.flip_baseChange_comp_dualMap` simplify the LHS.
 theorem lift_flip_baseChange_map_dualMap {N A : Type*} [AddCommMonoid N] [Module R N]
     [CommSemiring A] [Algebra R A] (f : M →ₗ[R] N) (z : A ⊗[R] M)
     (p : SymmetricAlgebra R (Module.Dual R N)) :
     lift ((Module.Dual.baseChange A).flip z) (map R f.dualMap p) =
       lift ((Module.Dual.baseChange A).flip (f.baseChange A z)) p := by
-  rw [lift_map_apply]
-  congr 2
-  ext ψ
-  simpa [TauCeti.Module.Dual.baseChangeEvaluation_one_tmul, LinearMap.dualMap_apply'] using
-    (Module.Dual.baseChangeEvaluation_one_tmul_baseChange f ψ z).symm
+  rw [lift_map_apply, Module.Dual.flip_baseChange_comp_dualMap]
 
 variable {R} in
 /-- Evaluation of polynomial functions at a vector `z` of the scalar extension `A ⊗[R] M` is natural

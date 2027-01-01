@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Rees.PoissonBracket.Basic
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient.PDeriv
 
 /-!
 # Linear Poisson evaluation of the PBW Rees zero-fibre bracket

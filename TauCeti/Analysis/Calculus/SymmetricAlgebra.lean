@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient.PDeriv
 
 /-!
 # Directional and Fréchet derivatives of symmetric-algebra polynomial evaluations

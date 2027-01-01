@@ -15,6 +15,7 @@ import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.LinearAlgebra.Dual.Exp
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Exp
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 
 /-!

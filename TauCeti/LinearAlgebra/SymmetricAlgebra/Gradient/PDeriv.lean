@@ -7,16 +7,17 @@ module
 
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.PDeriv
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient.Basic
 
 /-!
 # The gradient of a symmetric tensor as a polynomial on the dual module
 
 Let `M` be a module over a commutative semiring `R`. Every element `p : SymmetricAlgebra R M`
 defines a polynomial function on the dual module `Module.Dual R M` via
-`ξ ↦ SymmetricAlgebra.lift ξ p`. Its gradient at `ξ` is `SymmetricAlgebra.gradient ξ p`, a vector
-of `M`, defined in `TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient.Basic` together with its
-calculation rules. It is natural in `M` (`SymmetricAlgebra.gradient_map`).
+`ξ ↦ SymmetricAlgebra.lift ξ p`. The formal gradient of the symmetric tensor `p`, evaluated at `ξ`,
+is the vector `SymmetricAlgebra.gradient ξ p` of `M`, defined in
+`TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient.Basic` together with its calculation rules. It
+depends on `p` itself and not only on the values of the function. It is natural in `M`
+(`SymmetricAlgebra.gradient_map`).
 
 Pairing `gradient ξ p` with any linear form `η : Module.Dual R M` recovers the directional
 derivative `SymmetricAlgebra.lift ξ (SymmetricAlgebra.pderiv η p)`. In the coordinates of a finite

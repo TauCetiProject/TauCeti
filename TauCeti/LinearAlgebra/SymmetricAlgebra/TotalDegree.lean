@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient.Basic
 
 A decomposition of a module indexed by an additive commutative monoid induces a grading
 of its symmetric algebra. The degree of a product is the sum of the original degrees of
-its factors, not its word length. The homogeneous pieces are the spans of such products.
+its factors, not its word length. The homogeneous pieces are the spans of such products. They are
+defined, and multiply, for degrees in any additive monoid.
 No basis, flatness, or positivity assumption is needed.
 
 This grading is used to compare homogeneous components under PBW symmetrization. The
@@ -40,7 +41,9 @@ namespace TauCeti.SymmetricAlgebra
 
 open _root_.SymmetricAlgebra
 
-variable {Γ R M : Type*} [AddCommMonoid Γ] [CommSemiring R]
+section WordSpan
+
+variable {Γ R M : Type*} [AddMonoid Γ] [CommSemiring R]
   [AddCommMonoid M] [Module R M] (ℳ : Γ → Submodule R M)
 
 /-- Products of homogeneous generators with total degree `n`, and their linear span. -/
@@ -100,7 +103,7 @@ theorem ι_mem_totalDegreeSubmodule_iff {n : Γ} {x : M} :
   · exact ι_mem_totalDegreeSubmodule ℳ
 
 /-- The lift of a linear map preserving generator degrees preserves total degrees. -/
-theorem totalDegreeSubmodule_le_comap_lift {Γ' A : Type*} [AddCommMonoid Γ']
+theorem totalDegreeSubmodule_le_comap_lift {Γ' A : Type*} [AddMonoid Γ']
     [CommSemiring A] [Algebra R A] (𝒜 : Γ' → Submodule R A)
     [SetLike.GradedMonoid 𝒜] (T : Γ →+ Γ') (f : M →ₗ[R] A)
     (hf : ∀ i, ∀ x ∈ ℳ i, f x ∈ 𝒜 (T i)) (n : Γ) :
@@ -108,7 +111,13 @@ theorem totalDegreeSubmodule_le_comap_lift {Γ' A : Type*} [AddCommMonoid Γ']
   TauCeti.GradedAlgebra.map_mem_of_mem_wordSpan (lift f) T
     (fun s => by simpa only [lift_ι_apply] using hf s.1 s.2 s.2.property) hx
 
-variable [DecidableEq Γ] [DirectSum.Decomposition ℳ]
+end WordSpan
+
+section Decomposition
+
+variable {Γ R M : Type*} [AddCommMonoid Γ] [CommSemiring R]
+  [AddCommMonoid M] [Module R M] (ℳ : Γ → Submodule R M)
+  [DecidableEq Γ] [DirectSum.Decomposition ℳ]
 
 private noncomputable def totalDegreeι : M →ₗ[R] ⨁ n, totalDegreeSubmodule ℳ n :=
   (DirectSum.lmap fun n =>
@@ -176,5 +185,7 @@ theorem coe_decompose_totalDegreeSubmodule_ι (x : M) (n : Γ) :
   (DirectSum.map_decompose_shift ℳ (totalDegreeSubmodule ℳ) (ι R M).toAddMonoidHom
     (fun i => i) Function.injective_id
     (fun _ _ hx => ι_mem_totalDegreeSubmodule ℳ hx) n x).symm
+
+end Decomposition
 
 end TauCeti.SymmetricAlgebra
