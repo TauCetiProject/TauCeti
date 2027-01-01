@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.MvPowerSeries.Expand
+import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
@@ -23,6 +24,7 @@ import TauCeti.RingTheory.MvPowerSeries.InverseFunction
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
 # Lubin–Tate series and Lubin–Tate interpolation
@@ -106,6 +108,8 @@ linear problem is the case `φ = id` and `d = π`, where completeness is not nee
   that the map is local.
 * `TauCeti.IsLubinTateSeries.map_eq_X_pow`: a Lubin–Tate series becomes `X ^ q` along every ring
   homomorphism that kills the maximal ideal.
+* `TauCeti.IsLubinTateSeries.C_dvd_subst_sub_pow`: substituting a Lubin–Tate series `g` lifts the
+  Frobenius, `p(g(X)) ≡ p(X) ^ q` modulo `π` for every power series `p`.
 * `TauCeti.IsLubinTateInterpolant.subst`: substitution of solutions for `g` and `h`, where
   `h(0) = 0`, into a solution for `f` and `g` in finitely many variables.
 * `TauCeti.IsSemilinearLubinTateInterpolant.map` and `TauCeti.IsLubinTateInterpolant.map`: change of
@@ -171,6 +175,24 @@ theorem IsLubinTateSeries.finite_residueField {π : O} {f : O⟦X⟧}
 theorem IsLubinTateSeries.hasSubst {π : O} {q : ℕ} {f : O⟦X⟧} (hf : IsLubinTateSeries π q f) :
     HasSubst f :=
   .of_constantCoeff_zero' hf.constantCoeff_eq_zero
+
+/-- **Substituting a Lubin–Tate series lifts the Frobenius.** If `g` is a Lubin–Tate series for the
+cardinality `q` of the residue field, and the maximal ideal is contained in `(π)`, then
+`p(g(X)) ≡ p(X) ^ q` modulo `π` for every power series `p`. -/
+theorem IsLubinTateSeries.C_dvd_subst_sub_pow {π π' : O} (hπ : maximalIdeal O ≤ Ideal.span {π})
+    {g : O⟦X⟧} (hg : IsLubinTateSeries π' (Nat.card (ResidueField O)) g) (p : O⟦X⟧) :
+    C π ∣ p.subst g - p ^ Nat.card (ResidueField O) := by
+  have := hg.finite_residueField
+  let _ := Fintype.ofFinite (ResidueField O)
+  have h : map (residue O) (p.subst g - p ^ Nat.card (ResidueField O)) = 0 := by
+    -- `PowerSeries.map` is by definition `MvPowerSeries.map` in one variable.
+    have hsub : map (residue O) (p.subst g) = (map (residue O) p).subst (map (residue O) g) :=
+      PowerSeries.map_subst hg.hasSubst p
+    rw [map_sub, hsub, map_pow, sub_eq_zero, hg.map_residue, Nat.card_eq_fintype_card,
+      ← expand_apply _ Fintype.card_ne_zero, FiniteField.PowerSeries.expand_card]
+  rw [C_dvd_iff_dvd_coeff]
+  exact fun n ↦ Ideal.mem_span_singleton.1 <| hπ <| (residue_eq_zero_iff _).1 <| by
+    rw [← coeff_map, h, map_zero]
 
 /-- `π X + X ^ q` is a Lubin–Tate series for `π` and `q`, when `π` lies in the maximal ideal and
 `q ≥ 2`. -/

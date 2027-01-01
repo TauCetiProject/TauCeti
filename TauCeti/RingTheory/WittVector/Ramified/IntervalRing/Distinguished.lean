@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.Distinguished
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Basic
 
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.Normed.Ring.Lipschitz
 import TauCeti.Analysis.Normed.Ring.Quotient.Principal
 import TauCeti.Analysis.Normed.Ring.Units
@@ -52,6 +53,8 @@ The divisor of `ξ` lies on the circle with exponent `ρ`: if `ρ ∉ [r, s]`, t
   `A⁺`, the exponent does not change when `ξ` is multiplied by a unit.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.frobenius`: the Frobenius divides the exponent
   by `q`.
+* `TauCeti.RamifiedWittVector.exists_pos_forall_isUnit_toIntervalRing`: if `x₀` is a unit of
+  `A`, then `x` is invertible on annuli with small exponents.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.isUnit_toIntervalRing`: `ξ` is invertible on annuli
   which do not contain its exponent.
 
@@ -297,6 +300,45 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_lt (h : IsDistinguish
       (norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 2 _).trans_lt
         (pow_lt_self_of_lt_one₀ hc.1 hc.2 one_lt_two))
 
+/-- **Witt vectors with dominant zeroth coordinate are units of `B_[r,s]`.** If `x₀` has an inverse
+`b` in `A` with `f(b) ^ r < c⁻¹` and `f(b) ^ s < c⁻¹`, then `x ∈ W(A⁺)` is a unit of
+`B_[r,s]`. -/
+theorem isUnit_toIntervalRing_of_coeff_zero_mul_eq_one {x : W A'} {b : A}
+    (hb : (x.coeff 0 : A) * b = 1) (hbr : f b ^ r < c⁻¹) (hbs : f b ^ s < c⁻¹) :
+    IsUnit (toIntervalRing hpow hπ hc hr hs hA' x) := by
+  -- `[x₀]` is the dominant term of `x = [x₀] + V y`
+  obtain ⟨y, hy⟩ : ∃ y, x = teichmuller (x.coeff 0) + (verschiebung ^ 1) y :=
+    ⟨_, by simpa using (sum_verschiebung_pow_teichmuller_add x 1).symm⟩
+  have hz : toIntervalRing hpow hπ hc hr hs hA' (teichmuller (x.coeff 0)) *
+      algebraMap Wᵇ B (boundedTeichmuller _ _ hπ b) = 1 := by
+    rw [toIntervalRing_teichmuller, ← map_mul, ← map_mul, hb, map_one, map_one]
+  rw [hy, map_add]
+  refine NormedRing.isUnit_add_of_norm_inv_mul_lt_one (.mk _ _ hz ((mul_comm _ _).trans hz)) ?_
+  rw [Units.inv_mk]
+  refine (norm_mul_le _ _).trans_lt <| (mul_le_mul_of_nonneg_left
+    (norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 1 _)
+      (norm_nonneg _)).trans_lt ?_
+  rw [pow_one, ← lt_div_iff₀ hc.1, one_div, norm_teichmuller_intervalRing]
+  exact max_lt hbr hbs
+
+omit hr hs in
+/-- If the zeroth coordinate of `x ∈ W(A⁺)` is a unit of `A`, then there is `R > 0` such that `x` is
+a unit of `B_[r,s]` for all exponents `r` and `s` smaller than `R`. -/
+theorem exists_pos_forall_isUnit_toIntervalRing {x : W A'} (hx : IsUnit (x.coeff 0 : A)) :
+    ∃ R > 0, ∀ {r s : ℝ} (hr : 0 < r) (hs : 0 < s), r < R → s < R →
+      IsUnit (toIntervalRing hpow hπ hc hr hs hA' x) := by
+  obtain ⟨b, hb⟩ := hx.exists_right_inv
+  -- `max (f b) 1 ^ σ` tends to `1 < c⁻¹` for `σ → 0`.
+  have hM : max (f b) 1 ≠ 0 := (one_pos.trans_le (le_max_right _ _)).ne'
+  have h := ((Real.continuous_const_rpow hM).tendsto 0).eventually_lt_const
+    (by rw [Real.rpow_zero]; exact (one_lt_inv₀ hc.1).2 hc.2 : max (f b) 1 ^ (0 : ℝ) < c⁻¹)
+  obtain ⟨R, hR, h⟩ := Metric.eventually_nhds_iff.1 h
+  have hlt (σ : ℝ) (hσ : 0 < σ) (hσR : σ < R) : f b ^ σ < c⁻¹ :=
+    (Real.rpow_le_rpow (apply_nonneg f b) (le_max_left _ _) hσ.le).trans_lt
+      (h (by rwa [Real.dist_0_eq_abs, abs_of_pos hσ]))
+  exact ⟨R, hR, fun hr hs hrR hsR ↦ isUnit_toIntervalRing_of_coeff_zero_mul_eq_one hpow hπ hc hr hs
+    hA' hb (hlt _ hr hrR) (hlt _ hs hsR)⟩
+
 /-- If the exponent `ρ` of `ξ` is larger than `r` and `s`, then `ξ` is a unit of `B_[r,s]`. -/
 private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguishedAt f c ρ ξ)
     (hrρ : r < ρ) (hsρ : s < ρ) : IsUnit (toIntervalRing hpow hπ hc hr hs hA' ξ) := by
@@ -312,20 +354,8 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguish
     rw [Real.inv_rpow h0.le, inv_lt_inv₀ (Real.rpow_pos_of_pos h0 σ) hc.1,
       ← h.map_coeff_zero_rpow]
     exact Real.rpow_lt_rpow_of_exponent_gt h0 h1 hσρ
-  -- `[ξ₀]` is the dominant term of `ξ = [ξ₀] + V y`
-  obtain ⟨y, hy⟩ : ∃ y, ξ = teichmuller (ξ.coeff 0) + (verschiebung ^ 1) y :=
-    ⟨_, by simpa using (sum_verschiebung_pow_teichmuller_add ξ 1).symm⟩
-  have hz : toIntervalRing hpow hπ hc hr hs hA' (teichmuller (ξ.coeff 0)) *
-      algebraMap Wᵇ B (boundedTeichmuller _ _ hπ b) = 1 := by
-    rw [toIntervalRing_teichmuller, ← map_mul, ← map_mul, hb, map_one, map_one]
-  rw [hy, map_add]
-  refine NormedRing.isUnit_add_of_norm_inv_mul_lt_one (.mk _ _ hz ((mul_comm _ _).trans hz)) ?_
-  rw [Units.inv_mk]
-  refine (norm_mul_le _ _).trans_lt <| (mul_le_mul_of_nonneg_left
-    (norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 1 _)
-      (norm_nonneg _)).trans_lt ?_
-  rw [pow_one, ← lt_div_iff₀ hc.1, one_div, norm_teichmuller_intervalRing]
-  exact max_lt (hlt hr hrρ) (hlt hs hsρ)
+  exact isUnit_toIntervalRing_of_coeff_zero_mul_eq_one hpow hπ hc hr hs hA' hb (hlt hr hrρ)
+    (hlt hs hsρ)
 
 /-- **The divisor of `ξ` lies on the circle whose exponent is that of `ξ`**: if `ξ` has exponent
 `ρ ∉ [r, s]`, then `ξ` is a unit of `B_[r,s]`. The order of `r` and `s` does not matter. -/

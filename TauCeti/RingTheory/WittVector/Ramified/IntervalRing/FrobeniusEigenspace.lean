@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Ring.Basic
-import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 
@@ -38,6 +38,8 @@ For `a = π` the eigenspace is determined in
   coefficient algebras preserve eigenvectors.
 * `TauCeti.RamifiedWittVector.mul_mem_frobeniusEigenspace`: products of eigenvectors are
   eigenvectors for the product of the eigenvalues.
+* `TauCeti.RamifiedWittVector.mul_mem_frobeniusEigenspace_iff`: on the fundamental annulus with
+  exponents in `[r, q r]`, division by an eigenvector without zeros on the boundary circle.
 * `TauCeti.RamifiedWittVector.norm_intervalRingRestrict_of_mem_frobeniusEigenspace`: an eigenvector
   attains its norm on the inner boundary circle.
 * `TauCeti.RamifiedWittVector.bijOn_intervalRingRestrict_frobeniusEigenspace`: eigenvectors extend
@@ -119,6 +121,36 @@ theorem mul_mem_frobeniusEigenspace {a a' : O} {b b' : B[hr, q*(hr.trans_le hrs)
     b * b' ∈ frobeniusEigenspace hpow hπ hc hr hrs (a * a') := by
   rw [mem_frobeniusEigenspace]
   simp only [map_mul, mem_frobeniusEigenspace.1 hb, mem_frobeniusEigenspace.1 hb']
+  exact mul_mul_mul_comm ..
+
+/-- If an eigenvector of the Frobenius on the fundamental annulus has no zero on the boundary
+circle, then its eigenvalue is invertible there. -/
+theorem isUnit_algebraMap_of_mem_frobeniusEigenspace {a : O} {b : B[hr, q*hr]}
+    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl a)
+    (hunit : IsUnit (boundaryRestrict hpow hπ hc hr b)) : IsUnit (algebraMap O B[hr, hr] a) := by
+  refine (algebraMap_intervalRing_eq_zero_or_isUnit a).elim (fun ha ↦ ?_) id
+  -- For the eigenvalue zero, `b` vanishes on the outer boundary circle and hence everywhere.
+  rw [mem_frobeniusEigenspace, ha, zero_mul] at hb
+  have hb₀ : b = 0 := eq_zero_of_intervalRingRestrict_eq_zero (≤q*hr) le_rfl
+    ((intervalRingFrobeniusEquiv hpow hπ hc hr hr).injective <| by
+      rw [intervalRingFrobeniusEquiv_apply, hb, map_zero])
+  rwa [ha, ← map_zero (boundaryRestrict hpow hπ hc hr), ← hb₀]
+
+/-- **Division by an eigenvector.** Let `b'` be an eigenvector of the Frobenius for the eigenvalue
+`a'` on the fundamental annulus, which has no zero on the boundary circle. Then `b' b` is an
+eigenvector for the eigenvalue `a' a` exactly when `b` is one for `a`. -/
+theorem mul_mem_frobeniusEigenspace_iff {a a' : O} {b b' : B[hr, q*hr]}
+    (hb' : b' ∈ frobeniusEigenspace hpow hπ hc hr le_rfl a')
+    (hunit : IsUnit (boundaryRestrict hpow hπ hc hr b')) :
+    b' * b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl (a' * a) ↔
+      b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl a := by
+  refine ⟨fun h ↦ ?_, mul_mem_frobeniusEigenspace hb'⟩
+  have ha' := isUnit_algebraMap_of_mem_frobeniusEigenspace hb' hunit
+  rw [boundaryRestrict_apply] at hunit
+  rw [mem_frobeniusEigenspace] at hb' h ⊢
+  refine (ha'.mul hunit).mul_left_cancel ?_
+  simp only [map_mul, hb'] at h
+  rw [h]
   exact mul_mul_mul_comm ..
 
 /-- Restriction to a smaller annulus maps eigenvectors of the Frobenius to eigenvectors. -/

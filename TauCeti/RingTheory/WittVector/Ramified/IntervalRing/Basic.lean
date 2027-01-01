@@ -517,6 +517,14 @@ elements by `coe_powerBoundedSubring_intervalRing`. -/
 theorem norm_toIntervalRing_le_one (x : W A') : ‖toIntervalRing hpow hπ hc hr hs hA' x‖ ≤ 1 := by
   simpa using norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 0 x
 
+/-- In `B_[r,s]` every `x ∈ W(A⁺)` agrees with `[x₀]` up to an error of norm at most `c`. -/
+theorem norm_toIntervalRing_sub_teichmuller_coeff_zero_le (x : W A') :
+    ‖toIntervalRing hpow hπ hc hr hs hA' x -
+      toIntervalRing hpow hπ hc hr hs hA' (teichmuller (x.coeff 0))‖ ≤ c := by
+  rw [← map_sub]
+  simpa only [pow_one] using hpow.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero hπ hc hr hs
+    hA' (n := 1) (x := x - teichmuller (x.coeff 0)) (by simp)
+
 /-- **Denominators.** Suppose that `A⁺` contains `{f < 1}`, and let `f(ϖ) < 1`. Every element of the
 ring of bounded vectors with `π` inverted becomes a bounded vector after multiplication by a power
 of `π`, and an integral one after further multiplication by the same power of `[ϖ]`. -/
