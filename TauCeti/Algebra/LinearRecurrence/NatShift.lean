@@ -170,9 +170,8 @@ theorem eq_sum_coeff_X_pow_mod_smul_of_aeval_funLeft_succ_eq_zero {K M : Type*} 
 
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] {u : ℕ → V} {r : ℕ}
 
-/-- If no scalar recurrence of order below `r` holds for a sequence, its first
-`r` translates are linearly independent. This holds for arbitrary vector-valued
-sequences, not only Markov parameters. -/
+/-- Let `u` take values in a vector space over a division ring. If `u` satisfies no scalar
+recurrence of order below `r`, its first `r` shifts `k ↦ u (k + i)` are linearly independent. -/
 theorem linearIndependent_shifts_of_le_recurrence_order
     (h : ∀ (d : ℕ) (a : Fin d → K), (∀ k, u (k + d) = ∑ j, a j • u (k + j)) → r ≤ d) :
     LinearIndependent K (fun i : Fin r ↦ fun k : ℕ ↦ u (k + i)) := by

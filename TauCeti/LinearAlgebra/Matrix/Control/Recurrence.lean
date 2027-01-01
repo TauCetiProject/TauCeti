@@ -12,17 +12,28 @@ public import TauCeti.LinearAlgebra.Matrix.Charpoly.Recurrence
 /-!
 # Shortest recurrences for Markov parameters
 
-A realization gives a common scalar recurrence for all the matrix entries by
-Cayley–Hamilton. Conversely, with exactly one output, each input gives a scalar
+The Markov parameters of a realization `(A, B, C)` are the matrices `M k = C * A ^ k * B`.
+By Cayley–Hamilton, their entries satisfy a common scalar recurrence.
+
+Conversely, with exactly one output, each input gives a scalar
 response sequence that serves as an initial state in the solution space of the
 recurrence. The state transition shifts the sequence forward and the output reads
 its zeroth term. With no outputs, the response matrices have no rows, so the
 zero matrices give a realization of any prescribed dimension. Transposition
 handles the cases of one input or no inputs.
 
-Thus the least recurrence order equals the least state dimension if either
-channel set is subsingleton. This includes the zero-state realization, and
-the other channel set need not be finite.
+## Main results
+
+Assume there is at most one input or at most one output. The other channel set may
+be infinite, and the state dimension may be zero.
+
+* `TauCeti.exists_mul_pow_mul_of_recurrence`: over a commutative semiring, a common scalar
+  recurrence of order `d` for a matrix sequence gives a realization with `d` states.
+* `TauCeti.isLeast_recurrence_order_of_isLeast_realization`: over a field, suppose the
+  sequence has a realization of least state dimension `r`. Then `r` is the least recurrence
+  order, the coefficients at order `r` are unique, and they are the negatives of the
+  coefficients of degrees below `r` in the characteristic polynomial of every minimal
+  state matrix.
 
 ## References
 
@@ -38,9 +49,8 @@ namespace TauCeti
 
 variable {R m p : Type*} {M : ℕ → Matrix p m R} {d : ℕ} {a : Fin d → R}
 
-/-- If there is at most one output, a common recurrence of order `d` gives a realization
-of dimension `d`. With exactly one output, the initial state for each input is its scalar
-response sequence. With no outputs, take all three matrices to be zero. -/
+/-- With at most one output and any set of inputs, a matrix sequence `M` satisfying a common
+recurrence of order `d` has a realization `C * A ^ k * B = M k` with `d` states. -/
 theorem exists_mul_pow_mul_of_recurrence_of_subsingleton_output [CommSemiring R]
     [Subsingleton p] (h : ∀ k, M (k + d) = ∑ j, a j • M (k + j)) :
     ∃ (A : Matrix (Fin d) (Fin d) R) (B : Matrix (Fin d) m R) (C : Matrix p (Fin d) R),

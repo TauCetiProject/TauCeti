@@ -82,8 +82,9 @@ theorem sum_coeff_charpolyRev_smul_pow_eq_zero (A : Matrix n n R) {m : ℕ}
   rw [show d + 1 - 1 - j = d - j by omega, coeff_charpolyRev_card_sub A hj, mul_smul_comm,
     ← pow_add, show m - d + j = m - (d - j) by omega]
 
-/-- **Cayley–Hamilton recurrence for Markov parameters.** This direction allows
-arbitrary input and output sets and does not require minimality. -/
+/-- For a `d × d` matrix `A`, the Markov parameters `M k = C * A ^ k * B` of `(A, B, C)`
+satisfy `M (k + d) = ∑ j : Fin d, -a_j • M (k + j)`, where `a_j` is the coefficient of
+`X ^ j` in `A.charpoly`. The input and output index sets are arbitrary. -/
 theorem mul_pow_mul_recurrence_charpoly {m p : Type*}
     (A : Matrix n n R) (B : Matrix n m R) (C : Matrix p n R) (k : ℕ) :
     C * A ^ (k + Fintype.card n) * B =
