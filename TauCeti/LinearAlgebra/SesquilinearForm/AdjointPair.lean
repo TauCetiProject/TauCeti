@@ -12,9 +12,11 @@ public import TauCeti.LinearAlgebra.Charpoly.Dual
 public import TauCeti.LinearAlgebra.Dimension.Submodule
 public import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Neg
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.Algebra.Polynomial.Inductions
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Generalized eigenspaces of adjoint and skew-adjoint endomorphisms
@@ -35,8 +37,8 @@ the range of `p(g)`. When `B` is right-separating, `g` is determined by `f`
 eigenspaces:
 
 * `B` pairs the generalized `μ`-eigenspace of `f` to zero against the generalized `ν`-eigenspace
-  of `g` whenever `μ - ν` is a unit (`LinearMap.IsAdjointPair.apply_eq_zero_of_mem_genEigenspace`),
-  and more generally kills `ker p(f) × ker q(g)` for coprime polynomials `p`, `q`;
+  of `g` whenever `μ - ν` is regular (`LinearMap.IsAdjointPair.apply_eq_zero_of_mem_genEigenspace`),
+  and kills `ker p(f) × ker q(g)` for coprime polynomials `p`, `q`;
 * when `B` is nondegenerate and `M` is Artinian, the kernel-range decomposition of a
   sufficiently high power of `g - μ` gives a nondegenerate pairing between the maximal
   generalized `μ`-eigenspaces of `f` and of `g`
@@ -48,6 +50,9 @@ eigenspaces:
   (`LinearMap.IsAdjointPair.apply_ne_zero_of_rootMultiplicity_eq_one`). For the dot product this
   says that a left and a right eigenvector of a simple eigenvalue of a square matrix are not
   orthogonal;
+* over a field, for an adjoint pair `f : V → W`, `g : W → V` of maps between two spaces with forms
+  which identify them with their duals, the vectors orthogonal to `ker g` form the range of `f`
+  (`LinearMap.IsAdjointPair.orthogonal_flip_ker`);
 * over a field, for nondegenerate `B` on a finite-dimensional space, `B` conjugates `g` to the
   transpose of `f` (`LinearMap.IsAdjointPair.conj_toDual_flip`). Hence `ker g` and `ker f` have
   the same dimension, so do all generalized eigenspaces of `f` and `g`
@@ -61,8 +66,8 @@ orthogonal Lie algebra. Its adjoint is `-f`, whose generalized `ν`-eigenspace i
 odd polynomial, `p(-X) = -p` (`LinearMap.IsSkewAdjoint.aeval_of_comp_neg_X_eq_neg`). Hence:
 
 * the generalized `μ`- and `ν`-eigenspaces of `f` are `B`-orthogonal unless `μ + ν = 0`
-  (when `μ + ν` is a unit; `LinearMap.IsSkewAdjoint.apply_eq_zero_of_mem_genEigenspace`), so for
-  `2 μ` a unit the generalized `μ`-eigenspace is isotropic; likewise the vectors killed by powers
+  (when `μ + ν` is regular; `LinearMap.IsSkewAdjoint.apply_eq_zero_of_mem_genEigenspace`), so for
+  `2 μ` regular the generalized `μ`-eigenspace is isotropic; likewise the vectors killed by powers
   of `p(f)` and of `q(f)` are `B`-orthogonal when `p` and `q(-X)` are coprime
   (`LinearMap.IsSkewAdjoint.apply_eq_zero_of_mem_maxGenEigenspace_aeval`);
 * for a bilinear form `B`, `f` preserves the `B`-orthogonal complement of every submodule it
@@ -266,16 +271,28 @@ theorem apply_eq_zero_of_isCoprime (h : IsAdjointPair B B f g) {p q : R[X]}
   rw [hw', ← h.aeval p, hv, LinearMap.map_zero₂]
 
 /-- `B` pairs the generalized `μ`-eigenspace of `f` to zero against the generalized
-`ν`-eigenspace of its adjoint `g` when `μ - ν` is a unit. -/
+`ν`-eigenspace of its adjoint `g` when `μ - ν` is regular on the target of `B`, for instance a
+unit, or nonzero if the target is torsion-free over a domain. -/
 theorem apply_eq_zero_of_mem_genEigenspace (h : IsAdjointPair B B f g) {μ ν : R}
-    (hμν : IsUnit (μ - ν)) {k l : ℕ∞} {v w : M} (hv : v ∈ f.genEigenspace μ k)
+    (hμν : IsSMulRegular M₂ (μ - ν)) {k l : ℕ∞} {v w : M} (hv : v ∈ f.genEigenspace μ k)
     (hw : w ∈ g.genEigenspace ν l) : B v w = 0 := by
-  obtain ⟨a, -, hv⟩ := Module.End.mem_genEigenspace.1 hv
-  obtain ⟨b, -, hw⟩ := Module.End.mem_genEigenspace.1 hw
-  refine h.apply_eq_zero_of_isCoprime ((isCoprime_X_sub_C_of_isUnit_sub hμν).pow (m := a) (n := b))
-    ?_ ?_
-  · simpa [Algebra.algebraMap_eq_smul_one] using hv
-  · simpa [Algebra.algebraMap_eq_smul_one] using hw
+  obtain ⟨a, -, ha⟩ := Module.End.mem_genEigenspace.1 hv
+  obtain ⟨b, -, hb⟩ := Module.End.mem_genEigenspace.1 hw
+  rw [mem_ker] at ha hb
+  clear hv hw
+  induction a generalizing v w b with
+  | zero => simp_all
+  | succ a iha =>
+    induction b generalizing w with
+    | zero => simp_all
+    | succ b ihb =>
+      -- By induction `B` vanishes on `(f v - μ • v, w)` and on `(v, g w - ν • w)`.
+      have h₁ := iha (by rwa [pow_succ, mul_apply_eq_comp] at ha) _ hb
+      have h₂ := ihb (by rwa [pow_succ, mul_apply_eq_comp] at hb)
+      simp only [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self, map_sub,
+        map_smul] at h₁ h₂
+      refine hμν.right_eq_zero_of_smul ?_
+      rw [sub_smul, ← sub_eq_zero.1 h₁, ← sub_eq_zero.1 h₂, h v w, sub_self]
 
 section Fitting
 
@@ -337,6 +354,25 @@ theorem apply_ne_zero_of_rootMultiplicity_eq_one (hB : B.SeparatingLeft)
   rw [show u = c • w from congrArg Subtype.val hc.symm, map_smul, hvw, smul_zero]
 
 end Simple
+
+/-- **The orthogonal complement of the kernel of an adjoint is the range.** Let `f : V → W` and
+`g : W → V` be adjoint for forms `B` on `V` and `C` on `W` over a field, `C (f x) y = B x (g y)`,
+such that `y ↦ B (·) y` is injective and `y ↦ C (·) y` maps `W` onto its dual. Then `C w y = 0` for
+all `y ∈ ker g` exactly when `w` lies in the range of `f`. The forms need not be symmetric. -/
+theorem orthogonal_flip_ker {K V W : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [AddCommGroup W] [Module K W] {B : LinearMap.BilinForm K V} {C : LinearMap.BilinForm K W}
+    {f : V →ₗ[K] W} {g : W →ₗ[K] V} (hB : Function.Injective B.flip)
+    (hC : Function.Surjective C.flip) (h : IsAdjointPair B C f g) :
+    BilinForm.orthogonal C.flip (ker g) = range f := by
+  -- `y ↦ C (·) y` maps the kernel of `g` onto that of the transpose of `f`.
+  have hker : (ker g).map C.flip = (range f).dualAnnihilator := by
+    rw [← ker_dualMap_eq_dualAnnihilator_range]
+    refine map_ker_eq_ker_of_comp_eq g hC hB (ext₂ fun y x ↦ ?_)
+    simpa only [comp_apply, dualMap_apply, BilinForm.flip_apply] using h x y
+  rw [← Subspace.dualAnnihilator_dualCoannihilator_eq (W := range f), ← hker]
+  ext w
+  simp only [BilinForm.mem_orthogonal_iff, Submodule.mem_dualCoannihilator, Submodule.mem_map,
+    forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
 
 section Field
 
@@ -412,9 +448,9 @@ theorem aeval_of_comp_neg_X_eq_neg (h : B.IsSkewAdjoint f) {p : R[X]} (hp : p.co
   rwa [hp, map_neg] at h'
 
 /-- For a skew-adjoint `f`, `B` pairs the generalized `μ`- and `ν`-eigenspaces of `f` to zero
-when `μ + ν` is a unit. -/
+when `μ + ν` is regular on the target of `B`. -/
 theorem apply_eq_zero_of_mem_genEigenspace (h : B.IsSkewAdjoint f) {μ ν : R}
-    (hμν : IsUnit (μ + ν)) {k l : ℕ∞} {v w : M} (hv : v ∈ f.genEigenspace μ k)
+    (hμν : IsSMulRegular M₂ (μ + ν)) {k l : ℕ∞} {v w : M} (hv : v ∈ f.genEigenspace μ k)
     (hw : w ∈ f.genEigenspace ν l) : B v w = 0 :=
   IsAdjointPair.apply_eq_zero_of_mem_genEigenspace (f := f) (g := -f) h (ν := -ν)
     (by simpa using hμν) hv (by simpa using hw)
@@ -440,10 +476,10 @@ theorem apply_eq_zero_of_mem_maxGenEigenspace_aeval (h : B.IsSkewAdjoint f) {p q
   · simpa using hv
   · simpa using hw
 
-/-- For a skew-adjoint `f` and `2 μ` a unit, `B` vanishes on the generalized `μ`-eigenspace of
-`f`. -/
+/-- For a skew-adjoint `f` and `2 μ` regular on the target of `B`, `B` vanishes on the generalized
+`μ`-eigenspace of `f`. -/
 theorem apply_eq_zero_of_mem_genEigenspace_self (h : B.IsSkewAdjoint f) {μ : R}
-    (hμ : IsUnit (2 * μ)) {k l : ℕ∞} {v w : M} (hv : v ∈ f.genEigenspace μ k)
+    (hμ : IsSMulRegular M₂ (2 * μ)) {k l : ℕ∞} {v w : M} (hv : v ∈ f.genEigenspace μ k)
     (hw : w ∈ f.genEigenspace μ l) : B v w = 0 :=
   h.apply_eq_zero_of_mem_genEigenspace (by rwa [← two_mul]) hv hw
 

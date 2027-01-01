@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Tree.Plane.STree.Bracketing
+public import TauCeti.Combinatorics.Tree.Plane.STree.Binary
+public import TauCeti.Combinatorics.Tree.Plane.STree.FussCatalan
 public import TauCeti.Combinatorics.Tree.Plane.STree.Path
 
 /-!
@@ -13,7 +14,13 @@ public import TauCeti.Combinatorics.Tree.Plane.STree.Path
 
 The two plane `{2}`-trees with `5` vertices and `3` leaves have the words `[2, 2, 0, 0, 0]` and
 `[2, 0, 2, 0, 0]`. This file computes their step sequences, their paths below the diagonal, which
-end at `(2, 2)`, and their bracketings `((xx)x)` and `(x(xx))`.
+end at `(2, 2)`, and their bracketings `((xx)x)` and `(x(xx))`. They are also the plane trees of the
+two binary trees with `2` internal nodes. There are `catalan 3 = 5` plane `{2}`-trees with `7`
+vertices and `4` leaves.
+
+For one outdegree `3`, the plane `{3}`-trees with `j = 2` and `j = 3` internal vertices number
+`fussCatalan 3 2 = 3` and `fussCatalan 3 3 = 12`, and there is no plane `{3}`-tree with `5`
+vertices. For one outdegree `1` there is one tree, a path, with each number of vertices.
 
 The other examples are boundary cases: a leaf is an `S`-tree for every `S`, also if `0 ∉ S`; the
 step `(0, 0)` occurs if `1 ∈ S`; `()` is not a bracketing, even if `0 ∈ S`; and there is no plane
@@ -52,6 +59,35 @@ example : leftTree.degrees.treeCodeToDiagPath = [(1, 0), (1, 0), (0, 1), (0, 1)]
 example : leftTree.bracketing = [lp, lp, x, x, rp, x, rp] ∧
     rightTree.bracketing = [lp, x, lp, x, x, rp, rp] := by
   simp [leftTree, rightTree]
+
+/-- The two binary trees with `2` internal nodes give the two plane `{2}`-trees with `5`
+vertices. -/
+example : (BinaryTree.node () (.node () .nil .nil) .nil).toPlaneTree = leftTree ∧
+    (BinaryTree.node () .nil (.node () .nil .nil)).toPlaneTree = rightTree := by
+  simp [leftTree, rightTree]
+
+/-- There are `catalan 3 = 5` plane `{2}`-trees with `7` vertices and `4` leaves. -/
+example : (sTrees {2} 7 4).ncard = 5 := by
+  rw [ncard_sTrees_two 3, catalan_three]
+
+/-- The three plane `{3}`-trees with two internal vertices have `7` vertices and `5` leaves. -/
+example : (sTrees {3} 7 5).ncard = 3 := by
+  rw [ncard_sTrees_singleton (k := 3) three_ne_zero 2, Nat.fussCatalan_def]
+  decide
+
+/-- There are `12` plane `{3}`-trees with three internal vertices. -/
+example : (sTrees {3} 10 7).ncard = 12 := by
+  rw [ncard_sTrees_singleton (k := 3) three_ne_zero 3, Nat.fussCatalan_def]
+  decide
+
+/-- There is no plane `{3}`-tree with `5` vertices. -/
+example (m : ℕ) : sTrees {3} 5 m = ∅ := by
+  rw [← Set.not_nonempty_iff_eq_empty, sTrees_singleton_nonempty_iff]
+  omega
+
+/-- The plane `{1}`-trees are the paths: there is one with each number of vertices. -/
+example (j : ℕ) : (sTrees {1} (j + 1) 1).ncard = 1 := by
+  simpa [Nat.fussCatalan_one_left] using ncard_sTrees_singleton (k := 1) one_ne_zero j
 
 /-- A leaf is always allowed: it is a `{2}`-tree. -/
 example : (leaf ()).IsSTree {2} := by

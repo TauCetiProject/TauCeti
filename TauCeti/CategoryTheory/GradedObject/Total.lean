@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import TauCeti.CategoryTheory.GradedObject.MonObj
+import TauCeti.CategoryTheory.Monoidal.Cofan
 
 /-!
 # The total object of a graded object is lax monoidal
@@ -14,13 +15,17 @@ public import TauCeti.CategoryTheory.GradedObject.MonObj
 For a monoidal category `C` with coproducts and an additive monoid `I`, the total object
 `GradedObject.total I C` sends a graded object `X` to the coproduct `∐ᵢ Xᵢ` of its components.
 When tensoring on either side preserves coproducts indexed by `I`, the tensor product
-`(∐ᵢ Xᵢ) ⊗ (∐ⱼ Yⱼ)` is the coproduct of the `Xᵢ ⊗ Yⱼ`, and sending the summand `Xᵢ ⊗ Yⱼ` to the
+`(∐ᵢ Xᵢ) ⊗ (∐ⱼ Yⱼ)` is the coproduct of the `Xᵢ ⊗ Yⱼ`. Suppose in addition that the hypotheses of
+Mathlib's convolution monoidal structure on `GradedObject I C` hold; they include that tensoring on
+either side preserves the initial object, which the unit laws of convolution need and which is not
+a case of the preceding assumption. Then sending the summand `Xᵢ ⊗ Yⱼ` to the
 summand of degree `i + j` of `X ⊗ Y` makes the total object a lax monoidal functor from graded
 objects (with the convolution tensor product) to `C`; its unit is the inclusion of `𝟙_ C` in
 degree `0`. When `C` is braided and `I` is commutative, the functor is lax braided.
 
-Consequently a (commutative) monoid object in graded objects, such as a graded algebra, has a
-(commutative) monoid object as its total object, through `CategoryTheory.Functor.mapMon` and
+Consequently a (commutative) monoid object in graded objects, such as a graded algebra, has under
+these hypotheses a (commutative) monoid object as its total object, through
+`CategoryTheory.Functor.mapMon` and
 `CategoryTheory.Functor.mapCommMon`: this is the direct-sum algebra underlying a graded
 algebra.
 
@@ -104,20 +109,16 @@ variable [∀ A : C, PreservesColimitsOfShape (Discrete I) (tensorLeft A)]
 of it given on each summand `Xᵢ ⊗ Yⱼ` by `φ i j`. -/
 def totalTensorDesc {X Y : GradedObject I C} {A : C} (φ : ∀ i j, X i ⊗ Y j ⟶ A) :
     (total I C).obj X ⊗ (total I C).obj Y ⟶ A :=
-  Cofan.IsColimit.desc (isColimitOfHasCoproductOfPreservesColimit
-      (tensorRight ((total I C).obj Y)) X) fun i ↦
-    Cofan.IsColimit.desc (isColimitOfHasCoproductOfPreservesColimit (tensorLeft (X i)) Y)
-      fun j ↦ φ i j
+  Cofan.IsColimit.desc (Cofan.isColimitTensor (coproductIsCoproduct X) (coproductIsCoproduct Y))
+    fun p ↦ φ p.1 p.2
 
 /-- On the summand `Xᵢ ⊗ Yⱼ`, `totalTensorDesc φ` is `φ i j`. -/
 @[reassoc (attr := simp)]
 lemma ιTotal_tensorHom_ιTotal_totalTensorDesc {X Y : GradedObject I C} {A : C}
     (φ : ∀ i j, X i ⊗ Y j ⟶ A) (i j : I) :
-    (ιTotal X i ⊗ₘ ιTotal Y j) ≫ totalTensorDesc φ = φ i j := by
-  rw [tensorHom_def', Category.assoc]
-  exact (congrArg (X i ◁ ιTotal Y j ≫ ·) (Cofan.IsColimit.fac
-      (isColimitOfHasCoproductOfPreservesColimit (tensorRight ((total I C).obj Y)) X) _ i)).trans
-    (Cofan.IsColimit.fac (isColimitOfHasCoproductOfPreservesColimit (tensorLeft (X i)) Y) _ j)
+    (ιTotal X i ⊗ₘ ιTotal Y j) ≫ totalTensorDesc φ = φ i j :=
+  Cofan.IsColimit.fac (Cofan.isColimitTensor (coproductIsCoproduct X) (coproductIsCoproduct Y))
+    (fun p ↦ φ p.1 p.2) (i, j)
 
 /-- Morphisms out of `(∐ᵢ Xᵢ) ⊗ (∐ⱼ Yⱼ)` agree as soon as they agree on every summand
 `Xᵢ ⊗ Yⱼ`. -/
@@ -125,8 +126,7 @@ lemma total_tensor_hom_ext {X Y : GradedObject I C} {A : C}
     {f g : (total I C).obj X ⊗ (total I C).obj Y ⟶ A}
     (h : ∀ i j, (ιTotal X i ⊗ₘ ιTotal Y j) ≫ f = (ιTotal X i ⊗ₘ ιTotal Y j) ≫ g) :
     f = g :=
-  whiskerRight_total_hom_ext fun i ↦ whiskerLeft_total_hom_ext fun j ↦ by
-    simpa only [tensorHom_def', Category.assoc] using h i j
+  Cofan.tensor_hom_ext (coproductIsCoproduct X) (coproductIsCoproduct Y) h
 
 /-- Morphisms out of `((∐ᵢ Xᵢ) ⊗ (∐ⱼ Yⱼ)) ⊗ (∐ₖ Zₖ)` agree as soon as they agree on every
 summand `(Xᵢ ⊗ Yⱼ) ⊗ Zₖ`. -/
@@ -134,17 +134,8 @@ lemma total_tensor_tensor_hom_ext {X Y Z : GradedObject I C} {A : C}
     {f g : ((total I C).obj X ⊗ (total I C).obj Y) ⊗ (total I C).obj Z ⟶ A}
     (h : ∀ i j k, ((ιTotal X i ⊗ₘ ιTotal Y j) ⊗ₘ ιTotal Z k) ≫ f =
       ((ιTotal X i ⊗ₘ ιTotal Y j) ⊗ₘ ιTotal Z k) ≫ g) :
-    f = g := by
-  refine Cofan.IsColimit.hom_ext (isColimitOfHasCoproductOfPreservesColimit
-    (tensorLeft _) Z) _ _ fun k ↦ ?_
-  refine Cofan.IsColimit.hom_ext (isColimitOfHasCoproductOfPreservesColimit
-    (tensorRight ((total I C).obj Y) ⋙ tensorRight (Z k)) X) _ _ fun i ↦ ?_
-  refine Cofan.IsColimit.hom_ext (isColimitOfHasCoproductOfPreservesColimit
-    (tensorLeft (X i) ⋙ tensorRight (Z k)) Y) _ _ fun j ↦ ?_
-  have hijk := h i j k
-  rw [tensorHom_def, tensorHom_def', comp_whiskerRight] at hijk
-  simp only [Category.assoc] at hijk
-  exact hijk
+    f = g :=
+  Cofan.tensor₃_hom_ext (coproductIsCoproduct X) (coproductIsCoproduct Y) (coproductIsCoproduct Z) h
 
 end Ext
 
@@ -269,7 +260,9 @@ private lemma total_right_unitality (X : GradedObject I C) :
 end Laws
 
 /-- The total object `X ↦ ∐ᵢ Xᵢ` is lax monoidal, when tensoring on either side preserves
-coproducts indexed by `I`. Its tensor map sends the summand `Xᵢ ⊗ Yⱼ` of `(∐ᵢ Xᵢ) ⊗ (∐ⱼ Yⱼ)` to
+coproducts indexed by `I` and the hypotheses of Mathlib's convolution monoidal structure on
+`GradedObject I C` hold, among them that tensoring on either side preserves the initial object.
+Its tensor map sends the summand `Xᵢ ⊗ Yⱼ` of `(∐ᵢ Xᵢ) ⊗ (∐ⱼ Yⱼ)` to
 the summand of degree `i + j` of `X ⊗ Y` (`ιTotal_tensorHom_ιTotal_total_μ`), and its unit is
 the inclusion of `𝟙_ C` in degree `0` (`total_ε`). -/
 -- A definition rather than an `instance` declaration, so that its body, which uses the private
@@ -316,7 +309,8 @@ variable [AddCommMonoid I] [BraidedCategory C]
   [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).flip.obj X₂)]
   [∀ (X₁ X₂ X₃ X₄ : GradedObject I C), HasTensor₄ObjExt X₁ X₂ X₃ X₄]
 
-/-- When `C` is braided and `I` is commutative, the total object is lax braided: on the summand
+/-- Under the hypotheses of `totalLaxMonoidal`, when `C` is braided and `I` is commutative, the
+total object is lax braided: on the summand
 `Xᵢ ⊗ Yⱼ`, both composites are the braiding `Xᵢ ⊗ Yⱼ ≅ Yⱼ ⊗ Xᵢ` followed by the inclusion into
 degree `i + j`. -/
 instance totalLaxBraided : (total I C).LaxBraided where

@@ -224,13 +224,13 @@ theorem exists_eLpNorm_value_le_mul_eLpNorm_value_of_caccioppoli :
   have hts : tsupport ψ ⊆ (Omega : Set (EuclideanSpace ℝ ι)) := (hψts.trans hρ'B).trans hball
   have hcpt : HasCompactSupport ψ :=
     (isCompact_closedBall x₀ ρ').of_isClosed_subset (isClosed_tsupport ψ) hψts
-  obtain ⟨M, hM, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
+  obtain ⟨M, -, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
   have hψM' : ∀ x ∈ Omega, |ψ x| ≤ M := fun x _ => hψM x
   have hgradM' : ∀ x ∈ Omega, ‖∇ ψ x‖ ≤ M := fun x _ => hgradM x
   -- The product `z = ψ w ∈ H¹₀(Ω)`.
-  set z := W1p.contDiffSMul ψ hψ hM hψM' hgradM' w
+  set z := W1p.contDiffSMul ψ hψ hψM' hgradM' w
   have hz : z ∈ w1p0Submodule mu Omega 2 :=
-    W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by simp) hψ hM hψM' hgradM' hcpt
+    W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by simp) hψ hψM' hgradM' hcpt
       hts w
   -- The cutoff term and the zeroth-order term are controlled on `B(x₀, ρ)`.
   obtain ⟨hY, hZ⟩ := setIntegral_cutoff_terms_le w hψ hψrange hψg (hψts.trans hρ'B) hball
@@ -242,14 +242,14 @@ theorem exists_eLpNorm_value_le_mul_eLpNorm_value_of_caccioppoli :
       (by
         have hmid : ρ' - r = (ρ - r) / 2 := by simp only [ρ']; ring
         rw [hG_def, hmid, div_div_eq_mul_div]
-        ring) (W1p.norm_gradient_contDiffSMul_sq_le hψ hM hψM' hgradM' w)
+        ring) (W1p.norm_gradient_contDiffSMul_sq_le hψ hψM' hgradM' w)
       ((hcacc ψ hψ hcpt hts).trans (add_le_add (mul_le_mul_of_nonneg_left hY (by positivity))
         (mul_le_mul_of_nonneg_left hZ (sq_nonneg L)))) hY
   have hsum : 0 ≤ (1 + K) / (ρ - r) + L := add_nonneg (by have := sub_pos.2 hrρ; positivity) hL
   calc eLpNorm (W1p.value w) q (mu.restrict (Metric.ball x₀ r))
       ≤ S * ‖W1p.gradient z‖ₑ :=
-        (W1p.eLpNorm_le_eLpNorm_value_contDiffSMul hψ hM hψM' hgradM' Filter.EventuallyEq.rfl
-          ((Metric.ball_subset_ball hrρ.le).trans hball) measurableSet_ball
+        (W1p.eLpNorm_le_eLpNorm_value_contDiffSMul hψ hψM' hgradM' Filter.EventuallyEq.rfl
+          ((Metric.ball_subset_ball hrρ.le).trans hball)
           (hψ1.mono Metric.ball_subset_closedBall) q).trans (hS z hz)
     _ ≤ S * ENNReal.ofReal ((4 * c₀ + 2) * ((1 + K) / (ρ - r) + L) * √I) := by
         gcongr
@@ -999,8 +999,8 @@ theorem exists_setAverage_rpow_rpow_inv_le_mul_setAverage_rpow_rpow_inv [Nonempt
       hmono (inv_nonneg.2 hs.le)).trans hH⟩
   have hmemp : MemLp (W1p.value u) (ENNReal.ofReal p) (mu.restrict (Metric.ball x₀ R)) :=
     hmemR.mono_exponent ((ENNReal.ofReal_le_ofReal hp2).trans_eq (ENNReal.ofReal_ofNat 2))
-  have hlim := tendsto_average_add_rpow (μ := mu.restrict (Metric.ball x₀ R)) hp hmemp
-    hu0R (fun k => by positivity) tendsto_one_div_add_atTop_nhds_zero_nat
+  have hlim := tendsto_average_add_rpow (μ := mu.restrict (Metric.ball x₀ R)) hp.le hmemp
+    tendsto_one_div_add_atTop_nhds_zero_nat
   exact ⟨(hδ 0).1, ge_of_tendsto'
     (((Real.continuousAt_rpow_const _ _ (Or.inr (inv_nonneg.2 hp.le))).tendsto.comp hlim).const_mul
       D) fun k => (hδ k).2⟩

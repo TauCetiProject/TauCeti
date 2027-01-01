@@ -219,6 +219,18 @@ theorem pointsMulEquiv_mapPointsFunctor_diagonalTorusCoordinateMap
   funext k
   exact torusCharacter_diagonalLiftWeight r _ k
 
+/-- The point formula `pointsMulEquiv_mapPointsFunctor_diagonalTorusCoordinateMap`, stated with
+precomposition by the coordinate map. -/
+theorem pointsMulEquiv_mapDomain_diagonalTorusCoordinateMap {A : Type v} [CommRing A] [Algebra R A]
+    (p : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] A)) :
+    pointsMulEquiv (r + 1) R (CommAlgCat.of R A)
+        ((diagonalTorusCoordinateMap r R).hom.mapDomain p) =
+      Matrix.GeneralLinearGroup.innerAut
+        (GeneralLinearGroup.diagonal (Fin.lastCases 1 (fun i ↦
+            SplitTorus.pointsMulEquiv p (ULift.up i)))) := by
+  have h := pointsMulEquiv_mapPointsFunctor_diagonalTorusCoordinateMap r R (CommAlgCat.of R A) p
+  rwa [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply] at h
+
 /-- The rank-`r` diagonal split torus as a morphism into `PGL_{r+1}`. -/
 def diagonalTorus :
     SplitTorus.groupScheme R (ULift.{u} (Fin r)) ⟶ groupScheme (r + 1) R :=

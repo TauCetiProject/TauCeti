@@ -20,6 +20,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 import TauCeti.LinearAlgebra.Matrix.Determinant.SeparatingRows
 import TauCeti.LinearAlgebra.Matrix.Rank.Block
+import TauCeti.LinearAlgebra.Matrix.Rank.ERank
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Span.UnitsSMul
 import TauCeti.RingTheory.Idempotents.Combination
@@ -87,8 +88,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   multiplication by the matrix.
 * `Matrix.rank_eq_card_iff_mulVec_injective` characterizes full column rank by injectivity of
   matrix-vector multiplication.
-* `Matrix.finite_of_mulVec_surjective`: a matrix whose `mulVec` is surjective has finitely many
-  rows.
+* `Matrix.finite_of_mulVec_surjective`: over a semiring with the rank condition, a matrix whose
+  `mulVec` is surjective has finitely many rows.
 * `Matrix.card_le_card_of_mul_eq_one`: over a semiring with the rank condition, a matrix with a left
   inverse has at least as many rows as columns.
 * `Matrix.mulVec_surjective_iff_linearIndependent_row`: over a field, `A.mulVec` is surjective
@@ -129,12 +130,15 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   `Matrix.OrthogonalIdempotents.rank_sum`: over a field, the ranks of `e` and `1 - e` add up to
   the size of the matrix, and the rank of a sum of orthogonal idempotent matrices is the sum of
   their ranks.
+* `Matrix.OrthogonalIdempotents.card_le_card`: there are at most `n` nonzero orthogonal idempotents
+  in the `n × n` matrices over a field.
 * `Matrix.OrthogonalIdempotents.rank_sum_smul`: over a field, the rank of a linear combination of
   orthogonal idempotent matrices is the sum of the ranks of those with nonzero coefficient.
 * `Matrix.rank_conjTranspose_of_field` and
   `Matrix.rank_mul_conjTranspose_self_sub_mul_conjTranspose_self_le`: over a field with a star ring
   structure, the conjugate transpose preserves the rank and `rank (X Xᴴ - Y Yᴴ) ≤ 2 * rank (X - Y)`.
-* `Matrix.rank_eq_zero_iff`: over a field, a matrix has rank zero exactly when it is zero.
+* `Matrix.rank_eq_zero_iff`: over a domain with the strong rank condition, a matrix with finitely
+  many columns has rank zero exactly when it is zero.
 * `Matrix.exists_eq_mul_fin_rank`: a rectangular matrix factors through `Fin A.rank`.
 * `Matrix.exists_eq_mul_of_rank_le` and `Matrix.rank_le_iff_exists_eq_mul`: a matrix has rank at
   most `r` exactly when it factors through `Fin r`.
@@ -642,13 +646,23 @@ end LeftInverse
 
 section FiniteRows
 
-/-- If `A.mulVec` is surjective, then `A` has finitely many rows: a finite-dimensional space
-cannot surject onto the infinite-dimensional space `m → K`. -/
-theorem finite_of_mulVec_surjective {K : Type*} [Field K] {m n : Type*} [Fintype n]
+/-- Over a semiring with the rank condition, if `A.mulVec` is surjective, then `A` has
+finitely many rows. -/
+theorem finite_of_mulVec_surjective {K : Type*} [Semiring K] [RankCondition K]
+    {m n : Type*} [Fintype n]
     (A : Matrix m n K) (h : Function.Surjective A.mulVec) : Finite m := by
-  have : Module.Finite K (m → K) := Module.Finite.of_surjective (mulVecLin A) h
   classical
-  exact (Pi.linearIndependent_single_one m K).finite
+  by_contra hn
+  let : Infinite m := not_finite_iff_infinite.mp hn
+  let f : Fin (Fintype.card n + 1) ↪ m := Fin.valEmbedding.trans (Infinite.natEmbedding m)
+  have hs : Function.Surjective (A.submatrix f (Equiv.refl n)).mulVec := by
+    intro b
+    obtain ⟨v, hv⟩ := h (Function.extend f b 0)
+    refine ⟨v, ?_⟩
+    rw [submatrix_mulVec_equiv, Equiv.refl_symm, Equiv.coe_refl, Function.comp_id, hv,
+      Function.extend_comp f.injective]
+  obtain ⟨C, hC⟩ := mulVec_surjective_iff_exists_right_inverse.mp hs
+  simpa using card_le_card_of_mul_eq_one hC
 
 /-- Over a field, `A.mulVec` is surjective exactly when the rows of `A` are linearly
 independent. -/
@@ -887,6 +901,13 @@ theorem finrank_range_mulVecLin_sub_mulVecLin {n R : Type*} [Fintype n] [Decidab
 
 end Conjugation
 
+/-- Over a domain with the strong rank condition, such as a commutative domain or a field, a matrix
+with finitely many columns has rank zero exactly when it is zero. -/
+@[simp]
+theorem rank_eq_zero_iff {R m n : Type*} [Ring R] [IsDomain R] [StrongRankCondition R] [Finite n]
+    {A : Matrix m n R} : A.rank = 0 ↔ A = 0 :=
+  rank_eq_zero_iff_of_eRank_ne_top (eRank_ne_top_of_finite_width A)
+
 variable {K : Type*} [Field K] {m n : Type*} [Finite n]
 
 section
@@ -910,13 +931,6 @@ theorem rank_add_le (A B : Matrix m n K) : (A + B).rank ≤ A.rank + B.rank := b
     (Submodule.finrank_add_le_finrank_add_finrank (LinearMap.range A.mulVecLin)
       (LinearMap.range B.mulVecLin))
   exact LinearMap.range_add_le A.mulVecLin B.mulVecLin
-
-/-- Over a field, a matrix has rank zero exactly when it is zero. -/
-@[simp]
-theorem rank_eq_zero_iff {A : Matrix m n K} : A.rank = 0 ↔ A = 0 := by
-  have := Fintype.ofFinite n
-  rw [← finrank_range_mulVecLin, Submodule.finrank_eq_zero, LinearMap.range_eq_bot,
-    ← mulVecLin_zero, mulVecLin_inj]
 
 /-- Over a field, if `P + e + Q = 1` then the ranks of `P`, `e` and `Q` add up to at least the
 size of the matrices. -/
@@ -1003,6 +1017,16 @@ theorem OrthogonalIdempotents.rank_sum [Fintype m] [DecidableEq m] {I : Type*}
     rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]
     exact IsIdempotentElem.rank_add (he.idem a) he.isIdempotentElem_sum
       (he.mul_sum_of_notMem ha) hqp
+
+/-- There are at most `n` nonzero orthogonal idempotents in the `n × n` matrices over a field. -/
+theorem OrthogonalIdempotents.card_le_card [Fintype m] [DecidableEq m] {I : Type*} [Fintype I]
+    {e : I → Matrix m m K} (he : OrthogonalIdempotents e) (h0 : ∀ i, e i ≠ 0) :
+    Fintype.card I ≤ Fintype.card m :=
+  calc Fintype.card I = ∑ _i : I, 1 := by simp
+    _ ≤ ∑ i, (e i).rank :=
+      Finset.sum_le_sum fun i _ ↦ Nat.one_le_iff_ne_zero.2 fun h ↦ h0 i (rank_eq_zero_iff.1 h)
+    _ = (∑ i, e i).rank := (OrthogonalIdempotents.rank_sum he _).symm
+    _ ≤ _ := rank_le_card_width _
 
 /-- The rank of a linear combination of orthogonal idempotent matrices over a field is the sum of
 the ranks of those with nonzero coefficient. -/

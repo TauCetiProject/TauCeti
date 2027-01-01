@@ -74,7 +74,8 @@ cocycles `a` and `b`
 * `CategoryTheory.CosimplicialObject.CupPairing.cup_assoc`: its associativity.
 * `CategoryTheory.CosimplicialObject.CupPairing.cupBilin`: for modules, the cup product as a
   bilinear map of cochains, with its Leibniz rule
-  `CategoryTheory.CosimplicialObject.CupPairing.d_cupBilin`, its associativity
+  `CategoryTheory.CosimplicialObject.CupPairing.d_cupBilin`, its naturality
+  `CategoryTheory.CosimplicialObject.CupPairing.cupBilin_naturality`, its associativity
   `CategoryTheory.CosimplicialObject.CupPairing.cupBilin_assoc` and its units
   `CategoryTheory.CosimplicialObject.CupPairing.cupBilin_unit_left` and
   `CategoryTheory.CosimplicialObject.CupPairing.cupBilin_unit_right`.
@@ -704,6 +705,25 @@ lemma cupBilin_apply_eq_cup (p q n : ℕ) (h : p + q = n)
     (b : ((alternatingCofaceMapComplex _).obj B).X q) :
     P.cupBilin p q n h a b = (P.cup p q n h).hom (a ⊗ₜ b) :=
   (rfl)
+
+/-- **Naturality of the bilinear cup product**: maps `f`, `g` and `h` of cosimplicial modules which
+carry the pairing `P` to the pairing `P'`, `h (P (a ⊗ b)) = P' (f a ⊗ g b)` in every degree, carry
+the cup product to the cup product, `h (a ⌣ b) = f a ⌣ g b`. -/
+lemma cupBilin_naturality {A' B' D' : CosimplicialObject (ModuleCat.{u} R)}
+    (P' : CupPairing A' B' D') (f : A ⟶ A') (g : B ⟶ B') (h : D ⟶ D')
+    (hP : ∀ (n : SimplexCategory) (a : A.obj n) (b : B.obj n),
+      (h.app n).hom ((P.μ n).hom (a ⊗ₜ[R] b)) =
+        (P'.μ n).hom ((f.app n).hom a ⊗ₜ[R] (g.app n).hom b))
+    (p q n : ℕ) (hn : p + q = n) (a : ((alternatingCofaceMapComplex _).obj A).X p)
+    (b : ((alternatingCofaceMapComplex _).obj B).X q) :
+    (((alternatingCofaceMapComplex _).map h).f n).hom (P.cupBilin p q n hn a b) =
+      P'.cupBilin p q n hn ((((alternatingCofaceMapComplex _).map f).f p).hom a)
+        ((((alternatingCofaceMapComplex _).map g).f q).hom b) := by
+  rw [cupBilin_apply, cupBilin_apply, alternatingCofaceMapComplex_map_f,
+    alternatingCofaceMapComplex_map_f, alternatingCofaceMapComplex_map_f]
+  refine (hP ⦋n⦌ _ _).trans (congrArg (P'.μ ⦋n⦌).hom (congrArg₂ (· ⊗ₜ[R] ·) ?_ ?_))
+  · exact ConcreteCategory.congr_hom (f.naturality _) a
+  · exact ConcreteCategory.congr_hom (g.naturality _) b
 
 /-- **Associativity of the bilinear cup product**: for cup pairings whose composites agree up to the
 associator in every degree, `(a ⌣₁ b) ⌣₂ c = a ⌣₄ (b ⌣₃ c)`. -/

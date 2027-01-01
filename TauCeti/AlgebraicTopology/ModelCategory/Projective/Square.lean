@@ -180,8 +180,7 @@ lemma isCofibrant_square_iff (S : Square C) :
   -- `hd` are maps out of the pushout of `S.f₁₃` and `S.f₁₂`.
   have hd : arrowLatchingMap (E.functor.obj S).hom =
       (pushout.desc S.f₃₄ S.f₂₄ S.fac.symm : pushout S.f₁₃ S.f₁₂ ⟶ S.X₄) :=
-    pushout.hom_ext ((inl_arrowLatchingMap _).trans (pushout.inl_desc _ _ _).symm)
-      ((inr_arrowLatchingMap _).trans (pushout.inr_desc _ _ _).symm)
+    arrowLatchingMap_def _
   calc
     IsCofibrant S ↔ Cofibration (E.functor.map (initial.to S)) := by
       rw [isCofibrant_iff, cofibration_iff, cofibrations_square_def, inverseImage_iff,

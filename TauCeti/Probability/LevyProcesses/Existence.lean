@@ -9,15 +9,15 @@ public import TauCeti.Probability.InfinitelyDivisible.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 public import TauCeti.Probability.LevyProcesses.Basic
 import Mathlib.MeasureTheory.Constructions.KolmogorovExtension
-import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.HasLawExists
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Algebra.Order.BigOperators.Sum.Spacings
-import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.CharFun
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.Independence.Process.PartialSums
 import TauCeti.Probability.InfinitelyDivisible.Existence
 import TauCeti.Probability.InfinitelyDivisible.Representation
+import TauCeti.Probability.LevyProcesses.PathLaw
 
 /-!
 # Existence in law of Lévy processes
@@ -42,6 +42,7 @@ times. Lévy's continuity theorem gives continuity in probability.
 * `TauCeti.exists_isLevyProcessInLaw`: for every triplet `T` there is a probability measure on
   `ℝ≥0 → ℝ` under which the coordinate process is a Lévy process in law whose law at time `1`
   has triplet `T`.
+* `TauCeti.existsUnique_isLevyProcessInLaw`: this measure is unique.
 * `TauCeti.IsInfinitelyDivisible.exists_isLevyProcessInLaw_map_one_eq`: the same for an infinitely
   divisible law in place of a triplet: every such law on `ℝ` is the law at time `1` of a Lévy
   process in law.
@@ -157,37 +158,6 @@ private theorem exists_grid_limit (T : LevyTriplet) :
       (isProjectiveLimit_projectiveLimit hF I).symm⟩, h0 I, hind I, ?_⟩⟩
   exact fun _ hs _ ht ↦ hlaw I _ (mem_insert_of_mem hs) _ (mem_insert_of_mem ht)
 
-/-- Shrinking intervals have increments converging weakly to zero, hence in probability.
-Using the ordered endpoints handles approach from either side. -/
-private theorem tendstoInMeasure_of_hasLevyTriplet_sub {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ} {T : LevyTriplet}
-    (hm : ∀ t, AEMeasurable (X t) P)
-    (h : ∀ s t, s ≤ t → HasLevyTriplet (P.map fun ω ↦ X t ω - X s ω) ((t - s) • T))
-    (t : ℝ≥0) : TendstoInMeasure P X (𝓝 t) (X t) := by
-  let D (s : ℝ≥0) (ω : Ω) := X (max s t) ω - X (min s t) ω
-  have hD (s) : AEMeasurable (D s) P := (hm _).sub (hm _)
-  have : IsProbabilityMeasure P := (Measure.isProbabilityMeasure_map_iff (hD t)).mp
-    (h _ _ min_le_max).isProbabilityMeasure
-  have hweak : TendstoInDistribution D (𝓝 t) (D t) (fun _ ↦ P) P := by
-    refine (tendstoInDistribution_iff_forall_seq_tendsto hD (hD t)).mpr fun u hu ↦
-      .of_tendsto_charFun (fun n ↦ hD (u n)) (hD t) fun v ↦ ?_
-    have hcf (s) := (h (min s t) (max s t) min_le_max).charFun_eq v
-    simp only [D, hcf, LevyTriplet.exponent_smul]
-    exact ((by fun_prop : Continuous fun s : ℝ≥0 ↦
-      Complex.exp (((max s t - min s t : ℝ≥0) : ℂ) * T.exponent v)).tendsto t).comp hu
-  refine tendstoInMeasure_iff_norm.mpr fun ε hε ↦ ?_
-  let A := {x : ℝ | ε ≤ ‖x‖}
-  have hA : IsClosed A := isClosed_le continuous_const continuous_norm
-  have hzero : P (D t ⁻¹' A) = 0 := by simp [D, A, Set.preimage, hε.not_ge]
-  have hlim := hweak.tendsto_measure_preimage_of_null_frontier (s := A)
-    (measure_mono_null (Set.preimage_mono hA.frontier_subset) hzero)
-  rw [hzero] at hlim
-  refine hlim.congr fun s ↦ congrArg P ?_
-  ext ω
-  rcases le_total s t with hst | hts
-  · simp [D, A, max_eq_right hst, min_eq_left hst, norm_sub_rev]
-  · simp [D, A, max_eq_left hts, min_eq_right hts]
-
 /-- **Existence in law of Lévy processes.** For every Lévy–Khintchine triplet `T` there is a
 probability measure `Q` on the path space `ℝ≥0 → ℝ`, with the product σ-algebra, under which the
 coordinate process `(ω ↦ ω t)_t` is a Lévy process in law whose law at time `1` has triplet
@@ -215,7 +185,11 @@ public theorem exists_isLevyProcessInLaw (T : LevyTriplet) :
       filter_upwards [h0] with ω hω using by simp [hω]
     simpa only [Measure.map_congr heq, tsub_zero] using hsub 0 t zero_le
   refine ⟨Q, hQ, ⟨measurable_pi_apply, h0, ?_, ?_,
-    tendstoInMeasure_of_hasLevyTriplet_sub (fun i ↦ (measurable_pi_apply i).aemeasurable) hsub⟩,
+    tendstoInMeasure_of_charFun_map_sub (φ := fun r u ↦ Complex.exp (r * T.exponent u))
+      (fun i ↦ (measurable_pi_apply i).aemeasurable)
+      (fun s t hst ↦ funext fun u ↦ by rw [(hsub s t hst).charFun_eq, LevyTriplet.exponent_smul])
+      fun u ↦ by simpa using (by fun_prop : Continuous fun r : ℝ≥0 ↦
+        Complex.exp (r * T.exponent u)).tendsto 0⟩,
     by simpa using heval 1⟩
   · -- Read all increments from the same finite vector, including repeated times.
     intro n t ht
@@ -228,6 +202,17 @@ public theorem exists_isLevyProcessInLaw (T : LevyTriplet) :
     rw [add_tsub_cancel_left] at h
     exact ⟨((measurable_pi_apply (s + t)).sub (measurable_pi_apply s)).aemeasurable,
       (measurable_pi_apply t).aemeasurable, h.measure_eq (heval t)⟩
+
+/-- **One path law for each triplet.** For every Lévy–Khintchine triplet `T` there is exactly one
+measure on the path space `ℝ≥0 → ℝ`, with the product σ-algebra, under which the coordinate process
+is a Lévy process in law whose law at time `1` has triplet `T`. It is a probability measure, by
+`TauCeti.IsLevyProcessInLaw.isProbabilityMeasure`. -/
+public theorem existsUnique_isLevyProcessInLaw (T : LevyTriplet) :
+    ∃! Q : Measure (ℝ≥0 → ℝ), IsLevyProcessInLaw (fun t ω ↦ ω t) Q ∧
+      HasLevyTriplet (Q.map fun ω ↦ ω 1) T := by
+  obtain ⟨Q, -, hQ, hQT⟩ := exists_isLevyProcessInLaw T
+  refine ⟨Q, ⟨hQ, hQT⟩, fun Q' ⟨hQ', hQT'⟩ ↦ ?_⟩
+  simpa only [Measure.map_id'] using hQ.eq_map_path_iff.2 ⟨hQ', hQT'.measure_eq hQT⟩
 
 /-- **Every infinitely divisible law is the law at time `1` of a Lévy process in law.** For an
 infinitely divisible law `ν` on `ℝ` there is a probability measure `Q` on the path space

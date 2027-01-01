@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Stack.FullyFaithful
 public import TauCeti.AlgebraicGeometry.Stack.Representable.SchemeProperty
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete.EssImage
+import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Representable properties of fully faithful morphisms
@@ -21,6 +23,9 @@ property `P` exactly when all these subsheaves are algebraic spaces with an incl
 satisfying `P`. This reduces questions about such morphisms, for instance immersions and
 monomorphisms, to subsheaves of the functors of points of schemes.
 
+Morphisms fully faithful on fibres can also be cancelled: if `f ≫ g` is representable and `g` is
+fully faithful on fibres, then `f` is the base change of `f ≫ g` along `g`, so it is representable.
+
 ## Main declarations
 
 In the namespace `TauCeti.AlgebraicGeometry.StackInGroupoids`:
@@ -31,6 +36,12 @@ In the namespace `TauCeti.AlgebraicGeometry.StackInGroupoids`:
   algebraic spaces.
 * `Hom.representableProperty_presheaf_iff_forall_essImage`: the criterion for a property of
   morphisms of schemes.
+
+In the namespace `TauCeti.AlgebraicGeometry`:
+
+* `IsRepresentableBySpaces.of_comp`: if `f ≫ g` is representable by algebraic spaces and `g` is
+  fully faithful on fibres, then `f` is representable by algebraic spaces;
+  `RepresentableProperty.of_comp` is the version for a property of morphisms of algebraic spaces.
 
 ## References
 
@@ -105,9 +116,10 @@ private lemma exists_presentation_essImage {f : Hom X Y} (hf : f.IsFiberwiseFull
   let φ₀ : (ofSheaf F).toSchPseudofunctor ⟶ Stack.twoFiberProduct.{u + 1, u} y f := E.inv
   have hφ₀ (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (φ₀.app S).toFunctor.IsEquivalence :=
     E.isEquivalence_inv_app S
+  -- By definition, `E.hom` is `p`.
   have hE : φ₀ ≫ q = ofSheafMap ι :=
     Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
-      (whiskerLeftIso φ₀ e.symm ≪≫ (α_ _ _ _).symm ≪≫ whiskerRightIso E.counit _ ≪≫ λ_ _)
+      (whiskerLeftIso φ₀ e.symm ≪≫ E.invCompCompIso _)
   exact ⟨F.property, φ₀, hφ₀, hE⟩
 
 /-- Let `f : X ⟶ Y` be fully faithful on fibres, and `P` a property of morphisms of algebraic spaces
@@ -148,5 +160,57 @@ theorem representableProperty_presheaf_iff_forall_essImage {Q : MorphismProperty
 end Hom
 
 end StackInGroupoids
+
+/-! ### Cancellation of fully faithful morphisms -/
+
+section Cancellation
+
+variable {X Y Z : StackInGroupoids.{u}}
+
+/-- If `g : Y ⟶ Z` is fully faithful on fibres, then `f : X ⟶ Y` is equivalent to the projection
+`Y ×_Z X ⟶ Y`, the base change of `f ≫ g` along `g`. -/
+private theorem exists_isFiberwiseEquiv_comp_fst_iso
+    {f : X.toSchPseudofunctor ⟶ Y.toSchPseudofunctor}
+    {g : Y.toSchPseudofunctor ⟶ Z.toSchPseudofunctor}
+    (hg : Hom.IsFiberwiseFullyFaithful g) :
+    ∃ κ : X.toSchPseudofunctor ⟶ Stack.twoFiberProduct.{u + 1, u} g (f ≫ g),
+      (∀ S, (κ.app S).toFunctor.IsEquivalence) ∧
+        Nonempty (f ≅ κ ≫ Stack.twoFiberProduct.fst.{u + 1, u} g (f ≫ g)) := by
+  let κ := Stack.twoFiberProduct.lift.{u + 1, u} g (f ≫ g) f (𝟙 _) (λ_ (f ≫ g)).symm
+  let q := Stack.twoFiberProduct.snd.{u + 1, u} g (f ≫ g)
+  have e : κ ≫ q ≅ 𝟙 _ := Stack.twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _
+  -- The second projection is fully faithful, as a base change of `g`, and `κ` is a section of it.
+  have hq := (Hom.isFiberwiseFullyFaithful_iff _).1
+    (twoFiberProduct.isFiberwiseFullyFaithful_snd (X := Y) (Y := X) (Z := Z) g (f ≫ g) hg)
+  have hq' (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (q.app S).toFunctor.IsEquivalence :=
+    { full := (hq S.as.unop).1
+      faithful := (hq S.as.unop).2
+      essSurj := ⟨fun x ↦ ⟨(κ.app S).toFunctor.obj x,
+        ⟨(Cat.Hom.toNatIso (Pseudofunctor.StrongTrans.isoApp e S)).app x⟩⟩⟩ }
+  refine ⟨κ, fun S ↦ ?_, ⟨(Stack.twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _).symm⟩⟩
+  let i : (κ.app S).toFunctor ⋙ (q.app S).toFunctor ≅ 𝟭 _ :=
+    Cat.Hom.toNatIso (Pseudofunctor.StrongTrans.isoApp e S)
+  have : ((κ.app S).toFunctor ⋙ (q.app S).toFunctor).IsEquivalence :=
+    Functor.isEquivalence_of_iso i.symm
+  exact Functor.isEquivalence_of_comp_right _ (q.app S).toFunctor
+
+/-- If `f ≫ g` is representable by algebraic spaces and `g` is fully faithful on fibres, then `f` is
+representable by algebraic spaces. -/
+theorem IsRepresentableBySpaces.of_comp {f : X.toSchPseudofunctor ⟶ Y.toSchPseudofunctor}
+    {g : Y.toSchPseudofunctor ⟶ Z.toSchPseudofunctor} (hfg : IsRepresentableBySpaces (f ≫ g))
+    (hg : Hom.IsFiberwiseFullyFaithful g) : IsRepresentableBySpaces f := by
+  obtain ⟨κ, _, ⟨e⟩⟩ := exists_isFiberwiseEquiv_comp_fst_iso (f := f) hg
+  exact (isRepresentableBySpaces_iff_of_sourceEquiv κ e).2 (hfg.baseChange g)
+
+/-- If `f ≫ g` has a representable property `P` and `g` is fully faithful on fibres, then `f` has
+the representable property `P`. -/
+theorem RepresentableProperty.of_comp {P : MorphismProperty SchemePresheaf.{u}}
+    {f : X.toSchPseudofunctor ⟶ Y.toSchPseudofunctor}
+    {g : Y.toSchPseudofunctor ⟶ Z.toSchPseudofunctor} (hfg : RepresentableProperty P (f ≫ g))
+    (hg : Hom.IsFiberwiseFullyFaithful g) : RepresentableProperty P f := by
+  obtain ⟨κ, _, ⟨e⟩⟩ := exists_isFiberwiseEquiv_comp_fst_iso (f := f) hg
+  exact (representableProperty_iff_of_sourceEquiv κ e).2 (hfg.baseChange g)
+
+end Cancellation
 
 end TauCeti.AlgebraicGeometry

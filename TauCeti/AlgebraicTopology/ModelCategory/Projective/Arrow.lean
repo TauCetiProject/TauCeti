@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.ModelCategory.Basic
 public import Mathlib.AlgebraicTopology.ModelCategory.IsCofibrant
 public import Mathlib.CategoryTheory.Limits.Comma
+public import TauCeti.CategoryTheory.MorphismProperty.FunctorCategory
 public import TauCeti.CategoryTheory.MorphismProperty.Latching.Arrow
 
 /-!

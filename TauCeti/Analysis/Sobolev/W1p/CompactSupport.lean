@@ -77,6 +77,8 @@ Neither `ψ` nor `w` need have compact support, so it applies to unbounded `Ω` 
 * `TauCeti.W1p.exists_top_value_gradient_ae_eq_mul_sub_const`: for a smooth `ψ` compactly
   supported in `Ω` and a constant `m`, the function `ψ (u - m)` extends by zero to `W^{1,p}(ℝⁿ)`
   with weak gradient `ψ ∇u + (u - m) ∇ψ`; value and gradient are both stated.
+* `TauCeti.W1p.exists_top_value_gradient_ae_eq_indicator_mul_sub_const`: the same for `ψ`
+  supported in `V ⊆ Ω`, with value and gradient written as indicators of `V`.
 
 ## References
 
@@ -107,18 +109,18 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
 Neither `ψ` nor `w` is assumed compactly supported: `w` is a limit of test functions on the whole
 space, and the cutoff carries each of them to a test function on `Ω`. -/
 theorem W1p.restrictL_contDiffSMul_mem_w1p0Submodule (hp : p ≠ (∞ : ℝ≥0∞)) {psi : E → ℝ}
-    (hpsi : ContDiff ℝ ∞ psi) {M : ℝ} (hM : 0 ≤ M)
+    (hpsi : ContDiff ℝ ∞ psi) {M : ℝ}
     (hpsiM : ∀ x ∈ (⊤ : Opens E), |psi x| ≤ M) (hgradM : ∀ x ∈ (⊤ : Opens E), ‖∇ psi x‖ ≤ M)
     (hts : tsupport psi ⊆ (Omega : Set E)) (w : W1p mu ⊤ p) :
-    W1p.restrictL le_top (W1p.contDiffSMul psi hpsi hM hpsiM hgradM w) ∈
+    W1p.restrictL le_top (W1p.contDiffSMul psi hpsi hpsiM hgradM w) ∈
       w1p0Submodule mu Omega p := by
   -- The functions with this property form a closed set containing every test function.
   have hclosed : IsClosed {v : W1p mu ⊤ p | W1p.restrictL le_top
-      (W1p.contDiffSMulL psi hpsi hM hpsiM hgradM v) ∈ w1p0Submodule mu Omega p} :=
+      (W1p.contDiffSMulL psi hpsi hpsiM hgradM v) ∈ w1p0Submodule mu Omega p} :=
     (w1p0Submodule mu Omega p).isClosed.preimage
-      ((W1p.restrictL le_top).comp (W1p.contDiffSMulL psi hpsi hM hpsiM hgradM)).continuous
+      ((W1p.restrictL le_top).comp (W1p.contDiffSMulL psi hpsi hpsiM hgradM)).continuous
   suffices htest : ∀ phi : 𝓓((⊤ : Opens E), ℝ), W1p.restrictL le_top
-      (W1p.contDiffSMulL psi hpsi hM hpsiM hgradM (W1p.ofTestFunctionₗ mu ⊤ p phi)) ∈
+      (W1p.contDiffSMulL psi hpsi hpsiM hgradM (W1p.ofTestFunctionₗ mu ⊤ p phi)) ∈
         w1p0Submodule mu Omega p by
     have hmem := w1p0Submodule_subset_of_isClosed hclosed
       (fun phi => by rw [mem_ofPred_eq]; exact htest phi) (W1p.mem_w1p0Submodule_top hp w)
@@ -141,7 +143,7 @@ theorem W1p.restrictL_contDiffSMul_mem_w1p0Submodule (hp : p ≠ (∞ : ℝ≥0�
       (testFunctionLp_apply_ae (mu := mu) p Phi).filter_mono hmono,
       testFunctionLp_apply_ae (mu := mu) p Psi] with x h1 h2 h3
     rw [h1, W1p.value_ofTestFunctionₗ, h2, W1p.value_ofTestFunctionₗ, h3, hPhi, hPsi]
-  rw [W1p.contDiffSMulL_apply, W1p.contDiffSMul_ofTestFunctionₗ hpsi hM hpsiM hgradM phi Phi hPhi,
+  rw [W1p.contDiffSMulL_apply, W1p.contDiffSMul_ofTestFunctionₗ hpsi hpsiM hgradM phi Phi hPhi,
     hres]
   exact W1p.ofTestFunctionₗ_mem_w1p0Submodule Psi
 
@@ -182,7 +184,7 @@ theorem W1p.mem_w1p0Submodule_of_isCompact (hp : p ≠ (∞ : ℝ≥0∞)) {u : 
     rw [hwdef, W1p.value_mk]
     exact coeFn_extendByZeroLpₗᵢ ℝ hnull hsub (W1p.value u)
   -- a smooth cutoff, equal to one on `K` and compactly supported inside `Ω`
-  obtain ⟨chi, M, hchi, -, hchi_one_nhds, _, hchi_ts, hM0, hchiM_all,
+  obtain ⟨chi, M, hchi, -, hchi_one_nhds, _, hchi_ts, -, hchiM_all,
     hchigradM_all⟩ := hK.exists_contDiff_cutoff_with_bounds Omega.isOpen hKO
   have hchi_one : ∀ x ∈ K, chi x = 1 := fun x hx => by
     have hx' : x ∈ chi ⁻¹' ({1} : Set ℝ) := interior_subset (hchi_one_nhds hx)
@@ -191,9 +193,9 @@ theorem W1p.mem_w1p0Submodule_of_isCompact (hp : p ≠ (∞ : ℝ≥0∞)) {u : 
   have hchigradM : ∀ x ∈ ((⊤ : Opens E) : Set E), ‖∇ chi x‖ ≤ M :=
     fun x _ => hchigradM_all x
   -- the cutoff leaves the extension unchanged
-  have hLw : W1p.contDiffSMul chi hchi hM0 hchiM hchigradM w = w := by
+  have hLw : W1p.contDiffSMul chi hchi hchiM hchigradM w = w := by
     refine W1p.ext_value (Lp.ext ?_)
-    filter_upwards [W1p.value_contDiffSMul_ae hchi hM0 hchiM hchigradM w, hvalw,
+    filter_upwards [W1p.value_contDiffSMul_ae hchi hchiM hchigradM w, hvalw,
       humu.filter_mono (ae_mono Measure.restrict_le_self)] with x h1 h2 h3
     rw [h1]
     by_cases hxK : x ∈ K
@@ -206,7 +208,7 @@ theorem W1p.mem_w1p0Submodule_of_isCompact (hp : p ≠ (∞ : ℝ≥0∞)) {u : 
         · rw [indicator_of_notMem hxO]
       rw [hzero, smul_zero]
   -- so the extension is a cutoff product, whose restriction to `Ω` is `u`
-  have hmem := W1p.restrictL_contDiffSMul_mem_w1p0Submodule hp hchi hM0 hchiM hchigradM hchi_ts w
+  have hmem := W1p.restrictL_contDiffSMul_mem_w1p0Submodule hp hchi hchiM hchigradM hchi_ts w
   have hwu : W1p.restrictL le_top w = u := W1p.restrictL_eq_of_value_ae_eq le_top (by
     filter_upwards [hvalw.filter_mono (ae_mono (Measure.restrict_mono hsub le_rfl)),
       ae_restrict_mem hmeas] with x h2 hx
@@ -221,44 +223,44 @@ theorem W1p.mem_w1p0Submodule_of_isCompact (hp : p ≠ (∞ : ℝ≥0∞)) {u : 
 turns a statement about `W^{1,p}(Ω)` into one about the test-function closure. -/
 theorem W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (hp : p ≠ (∞ : ℝ≥0∞))
     {psi : E → ℝ}
-    (hpsi : ContDiff ℝ ∞ psi) {M : ℝ} (hM : 0 ≤ M) (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M)
+    (hpsi : ContDiff ℝ ∞ psi) {M : ℝ} (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M)
     (hgradM : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ M) (hcpt : HasCompactSupport psi)
     (hts : tsupport psi ⊆ (Omega : Set E)) (u : W1p mu Omega p) :
-    W1p.contDiffSMul psi hpsi hM hpsiM hgradM u ∈ w1p0Submodule mu Omega p := by
+    W1p.contDiffSMul psi hpsi hpsiM hgradM u ∈ w1p0Submodule mu Omega p := by
   refine W1p.mem_w1p0Submodule_of_isCompact hp hcpt hts ?_
-  filter_upwards [W1p.value_contDiffSMul_ae hpsi hM hpsiM hgradM u] with x hx hxK
+  filter_upwards [W1p.value_contDiffSMul_ae hpsi hpsiM hgradM u] with x hx hxK
   rw [hx, image_eq_zero_of_notMem_tsupport hxK, zero_smul]
 
 /-- Multiplication by a smooth compactly supported cutoff inside `Ω` is a continuous linear map
 `W^{1,p}(Ω) → W^{1,p}_0(Ω)`, with the expected underlying function. -/
 theorem W1p.exists_clm_w1p0_apply_eq_contDiffSMul (hp : p ≠ (∞ : ℝ≥0∞)) {psi : E → ℝ}
-    (hpsi : ContDiff ℝ (⊤ : ℕ∞) psi) {M : ℝ} (hM : 0 ≤ M) (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M)
+    (hpsi : ContDiff ℝ (⊤ : ℕ∞) psi) {M : ℝ} (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M)
     (hgradM : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ M) (hcpt : HasCompactSupport psi)
     (hts : tsupport psi ⊆ (Omega : Set E)) :
     ∃ cutoff : W1p mu Omega p →L[ℝ] W1p0 mu Omega p, ∀ u : W1p mu Omega p,
-      (cutoff u : W1p mu Omega p) = W1p.contDiffSMul psi hpsi hM hpsiM hgradM u := by
-  refine ⟨ContinuousLinearMap.codRestrict (W1p.contDiffSMulL psi hpsi hM hpsiM hgradM)
+      (cutoff u : W1p mu Omega p) = W1p.contDiffSMul psi hpsi hpsiM hgradM u := by
+  refine ⟨ContinuousLinearMap.codRestrict (W1p.contDiffSMulL psi hpsi hpsiM hgradM)
       (w1p0Submodule mu Omega p).toSubmodule (fun u => ?_), fun u => ?_⟩
   · rw [W1p.contDiffSMulL_apply]
-    exact W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport hp hpsi hM hpsiM hgradM
+    exact W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport hp hpsi hpsiM hgradM
       hcpt hts u
   · simp only [ContinuousLinearMap.coe_codRestrict_apply, W1p.contDiffSMulL_apply]
 
 /-- Restricting to `V ≤ Ω` and taking values agrees with cutting off by a function equal to one
 on `V`, taking values on `Ω` and restricting to `V` in `Lᵖ`. -/
 theorem W1p.value_comp_restrictL_eq_comp_cutoff {V : Opens E} (hV : V ≤ Omega) {psi : E → ℝ}
-    (hpsi : ContDiff ℝ (⊤ : ℕ∞) psi) {M : ℝ} (hM : 0 ≤ M) (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M)
+    (hpsi : ContDiff ℝ (⊤ : ℕ∞) psi) {M : ℝ} (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M)
     (hgradM : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ M) (hOne : ∀ x ∈ (V : Set E), psi x = 1)
     (cutoff : W1p mu Omega p →L[ℝ] W1p0 mu Omega p)
     (cutoff_apply : ∀ u : W1p mu Omega p,
-      (cutoff u : W1p mu Omega p) = W1p.contDiffSMul psi hpsi hM hpsiM hgradM u)
+      (cutoff u : W1p mu Omega p) = W1p.contDiffSMul psi hpsi hpsiM hgradM u)
     (res : Lp ℝ p (mu.restrict (Omega : Set E)) →L[ℝ] Lp ℝ p (mu.restrict (V : Set E)))
     (hres : ∀ f, res f =ᵐ[mu.restrict (V : Set E)] f) :
     (W1p.value (mu := mu) (Omega := V) (p := p)).comp (W1p.restrictL hV) =
       (res.comp (W1p0.valueL (mu := mu) (Omega := Omega) (p := p))).comp cutoff := by
   ext u
   filter_upwards [W1p.value_restrictL_ae hV u, hres (W1p0.valueL (cutoff u)),
-    (W1p.value_contDiffSMul_ae hpsi hM hpsiM hgradM u).filter_mono
+    (W1p.value_contDiffSMul_ae hpsi hpsiM hgradM u).filter_mono
       (ae_mono (Measure.restrict_mono_set mu (SetLike.coe_subset_coe.mpr hV))),
     ae_restrict_mem V.isOpen.measurableSet] with x hleft hres hmul hx
   have hres' : (res (W1p.value (cutoff u : W1p mu Omega p)) : E → ℝ) x =
@@ -287,16 +289,16 @@ theorem W1p.testFunctionSMulComp_mem_w1p0Submodule (hp : p ≠ (∞ : ℝ≥0∞
 vanishes off `Ω`. -/
 theorem W1p.value_extendByZeroL_contDiffSMul_ae (hsub : Omega ≤ Omega') {psi : E → ℝ}
     (hpsi : ContDiff ℝ ∞ psi) {M : ℝ}
-    (hM : 0 ≤ M) (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M) (hgradM : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ M)
+    (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M) (hgradM : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ M)
     (u : W1p mu Omega p)
-    (hw : W1p.contDiffSMul psi hpsi hM hpsiM hgradM u ∈ w1p0Submodule mu Omega p) :
+    (hw : W1p.contDiffSMul psi hpsi hpsiM hgradM u ∈ w1p0Submodule mu Omega p) :
     ∀ᵐ x ∂mu.restrict Omega', W1p.value (W1p0.extendByZeroL hsub ⟨_, hw⟩ : W1p mu Omega' p) x =
       (Omega : Set E).indicator (fun y => psi y * W1p.value u y) x := by
   have hOmega := Omega.isOpen.measurableSet
   have h2 := coeFn_extendByZeroLpₗᵢ ℝ (μ := mu) hOmega.nullMeasurableSet
     (SetLike.coe_subset_coe.mpr hsub)
-    (W1p.value (W1p.contDiffSMul psi hpsi hM hpsiM hgradM u))
-  have h3 := (ae_restrict_iff' hOmega).1 (W1p.value_contDiffSMul_ae hpsi hM hpsiM hgradM u)
+    (W1p.value (W1p.contDiffSMul psi hpsi hpsiM hgradM u))
+  have h3 := (ae_restrict_iff' hOmega).1 (W1p.value_contDiffSMul_ae hpsi hpsiM hgradM u)
   filter_upwards [h2, ae_restrict_of_ae h3] with x hx2 hx3
   rw [W1p0.value_extendByZeroL, hx2]
   by_cases hxO : x ∈ (Omega : Set E)
@@ -308,17 +310,17 @@ with `ψ u ∈ W^{1,p}_0(Ω)`, the extension of `ψ u` by zero to an open `Ω' �
 `ψ ∇u + u ∇ψ` on `Ω` and `0` off `Ω`. -/
 theorem W1p.gradient_extendByZeroL_contDiffSMul_ae (hsub : Omega ≤ Omega') {psi : E → ℝ}
     (hpsi : ContDiff ℝ ∞ psi)
-    {M : ℝ} (hM : 0 ≤ M) (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M)
+    {M : ℝ} (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M)
     (hgradM : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ M) (u : W1p mu Omega p)
-    (hw : W1p.contDiffSMul psi hpsi hM hpsiM hgradM u ∈ w1p0Submodule mu Omega p) :
+    (hw : W1p.contDiffSMul psi hpsi hpsiM hgradM u ∈ w1p0Submodule mu Omega p) :
     ∀ᵐ x ∂mu.restrict Omega', W1p.gradient (W1p0.extendByZeroL hsub ⟨_, hw⟩ : W1p mu Omega' p) x =
       (Omega : Set E).indicator
         (fun y => psi y • W1p.gradient u y + W1p.value u y • ∇ psi y) x := by
   have hOmega := Omega.isOpen.measurableSet
   have h2 := coeFn_extendByZeroLpₗᵢ ℝ (μ := mu) hOmega.nullMeasurableSet
     (SetLike.coe_subset_coe.mpr hsub)
-    (W1p.gradient (W1p.contDiffSMul psi hpsi hM hpsiM hgradM u))
-  have h3 := (ae_restrict_iff' hOmega).1 (W1p.gradient_contDiffSMul_ae hpsi hM hpsiM hgradM u)
+    (W1p.gradient (W1p.contDiffSMul psi hpsi hpsiM hgradM u))
+  have h3 := (ae_restrict_iff' hOmega).1 (W1p.gradient_contDiffSMul_ae hpsi hpsiM hgradM u)
   filter_upwards [h2, ae_restrict_of_ae h3] with x hx2 hx3
   rw [W1p0.gradient_extendByZeroL, hx2]
   by_cases hxO : x ∈ (Omega : Set E)
@@ -335,7 +337,7 @@ theorem W1p.exists_top_value_gradient_ae_eq_on_of_isCompact (hp : p ≠ (∞ : E
     ∃ w : W1p mu ⊤ p, (∀ᵐ x ∂mu, x ∈ S → W1p.value w x = W1p.value u x) ∧
       ∀ᵐ x ∂mu, x ∈ S → W1p.gradient w x = W1p.gradient u x := by
   -- A smooth cutoff, equal to one near `S` and compactly supported in `Ω`.
-  obtain ⟨chi, M, hchi, -, hchi_one, hchi_cpt, hchi_ts, hM0, hchiM_all, hchigradM_all⟩ :=
+  obtain ⟨chi, M, hchi, -, hchi_one, hchi_cpt, hchi_ts, -, hchiM_all, hchigradM_all⟩ :=
     hS.exists_contDiff_cutoff_with_bounds Omega.isOpen hSO
   have hchiM : ∀ x ∈ (Omega : Set E), |chi x| ≤ M := fun x _ => hchiM_all x
   have hchigradM : ∀ x ∈ (Omega : Set E), ‖∇ chi x‖ ≤ M := fun x _ => hchigradM_all x
@@ -346,10 +348,10 @@ theorem W1p.exists_top_value_gradient_ae_eq_on_of_isCompact (hp : p ≠ (∞ : E
     refine ⟨hev.eq_of_nhds, ?_⟩
     rw [_root_.gradient, hev.fderiv_eq, fderiv_const_apply, map_zero]
   -- The cutoff product lies in `W^{1,p}_0(Ω)`, so it extends by zero to the whole space.
-  have hw0 := W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport hp hchi hM0 hchiM
+  have hw0 := W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport hp hchi hchiM
     hchigradM hchi_cpt hchi_ts u
-  have hval := W1p.value_extendByZeroL_contDiffSMul_ae le_top hchi hM0 hchiM hchigradM u hw0
-  have hgrad := W1p.gradient_extendByZeroL_contDiffSMul_ae le_top hchi hM0 hchiM hchigradM u hw0
+  have hval := W1p.value_extendByZeroL_contDiffSMul_ae le_top hchi hchiM hchigradM u hw0
+  have hgrad := W1p.gradient_extendByZeroL_contDiffSMul_ae le_top hchi hchiM hchigradM u hw0
   simp only [Opens.coe_top, Measure.restrict_univ] at hval hgrad
   refine ⟨(W1p0.extendByZeroL (p := p) (Omega := Omega) le_top ⟨_, hw0⟩).val, ?_, ?_⟩
   · filter_upwards [hval] with x hx hxS
@@ -368,14 +370,14 @@ theorem W1p.exists_top_value_gradient_ae_eq_mul_sub_const (hp : p ≠ (∞ : ℝ
     (hts : tsupport psi ⊆ (Omega : Set E)) (m : ℝ) :
     ∃ v : W1p mu ⊤ p, (∀ᵐ x ∂mu, W1p.value v x = psi x * (W1p.value u x - m)) ∧
       ∀ᵐ x ∂mu, W1p.gradient v x = psi x • W1p.gradient u x + (W1p.value u x - m) • ∇ psi x := by
-  obtain ⟨M, hM, hpsiM, hgradM⟩ := (hpsi.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
-  have hw := W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport hp hpsi hM
+  obtain ⟨M, -, hpsiM, hgradM⟩ := (hpsi.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
+  have hw := W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport hp hpsi
     (fun x _ => hpsiM x) (fun x _ => hgradM x) hcpt hts u
   let psiT : 𝓓((⊤ : Opens E), ℝ) := ⟨psi, hpsi, hcpt, subset_univ _⟩
   have hpsiT : (psiT : E → ℝ) = psi := TestFunction.coe_mk
   refine ⟨(W1p0.extendByZeroL le_top ⟨_, hw⟩ : W1p mu ⊤ p) -
     m • W1p.ofTestFunctionₗ mu ⊤ p psiT, ?_, ?_⟩
-  · have h1 := W1p.value_extendByZeroL_contDiffSMul_ae le_top hpsi hM (fun x _ => hpsiM x)
+  · have h1 := W1p.value_extendByZeroL_contDiffSMul_ae le_top hpsi (fun x _ => hpsiM x)
       (fun x _ => hgradM x) u hw
     have h2 := W1p.value_sub_ae (W1p0.extendByZeroL le_top ⟨_, hw⟩ : W1p mu ⊤ p)
       (m • W1p.ofTestFunctionₗ mu ⊤ p psiT)
@@ -388,7 +390,7 @@ theorem W1p.exists_top_value_gradient_ae_eq_mul_sub_const (hp : p ≠ (∞ : ℝ
     · rw [indicator_of_mem hx, mul_sub, mul_comm m]
     · rw [indicator_of_notMem hx, image_eq_zero_of_notMem_tsupport fun h => hx (hts h)]
       simp
-  · have h1 := W1p.gradient_extendByZeroL_contDiffSMul_ae le_top hpsi hM (fun x _ => hpsiM x)
+  · have h1 := W1p.gradient_extendByZeroL_contDiffSMul_ae le_top hpsi (fun x _ => hpsiM x)
       (fun x _ => hgradM x) u hw
     have h2 := W1p.gradient_sub_ae (W1p0.extendByZeroL le_top ⟨_, hw⟩ : W1p mu ⊤ p)
       (m • W1p.ofTestFunctionₗ mu ⊤ p psiT)
@@ -404,6 +406,25 @@ theorem W1p.exists_top_value_gradient_ae_eq_mul_sub_const (hp : p ≠ (∞ : ℝ
         gradient_of_notMem_tsupport hxK]
       simp
 
+/-- **The extended cutoff, as an indicator.** For `u ∈ W^{1,p}(Ω)`, `1 ≤ p < ∞`, a smooth `ψ`
+with compact support in `V ⊆ Ω` and a constant `m`, some `v ∈ W^{1,p}(ℝⁿ)` is `ψ (u - m)` on `V`
+and zero off `V`, with weak gradient `ψ ∇u + (u - m) ∇ψ` on `V` and zero off `V`. This is
+`TauCeti.W1p.exists_top_value_gradient_ae_eq_mul_sub_const` with the vanishing off `V` made
+explicit. -/
+theorem W1p.exists_top_value_gradient_ae_eq_indicator_mul_sub_const (hp : p ≠ (∞ : ℝ≥0∞))
+    (u : W1p mu Omega p) {V : Set E} (hVΩ : V ⊆ (Omega : Set E)) {psi : E → ℝ}
+    (hpsi : ContDiff ℝ ∞ psi) (hcpt : HasCompactSupport psi) (hts : tsupport psi ⊆ V) (m : ℝ) :
+    ∃ v : W1p mu ⊤ p,
+      (∀ᵐ x ∂mu, W1p.value v x = V.indicator (fun y => psi y * (W1p.value u y - m)) x) ∧
+      ∀ᵐ x ∂mu, W1p.gradient v x =
+        V.indicator (fun y => psi y • W1p.gradient u y + (W1p.value u y - m) • ∇ psi y) x := by
+  obtain ⟨v, hvv, hvg⟩ :=
+    W1p.exists_top_value_gradient_ae_eq_mul_sub_const hp u hpsi hcpt (hts.trans hVΩ) m
+  have hoff (x : E) (hx : x ∉ V) := eq_zero_and_gradient_eq_zero_of_notMem_tsupport
+    (notMem_subset hts hx)
+  exact ⟨v, hvv.mono fun x hx => by by_cases hxV : x ∈ V <;> simp [hx, hxV, hoff],
+    hvg.mono fun x hx => by by_cases hxV : x ∈ V <;> simp [hx, hxV, hoff]⟩
+
 /-- **Test functions with supports in a fixed compact set approximate a compactly supported
 Sobolev function.** Let `1 ≤ p < ∞`, let `v ∈ W^{1,p}(ℝⁿ)` have value vanishing almost
 everywhere outside a compact set `K`, and let `U ⊇ K` be open. There are a compact set `S ⊆ U`
@@ -416,19 +437,19 @@ theorem W1p.exists_isCompact_tendsto_ofTestFunctionₗ (hp : p ≠ (∞ : ℝ≥
     ∃ S : Set E, IsCompact S ∧ S ⊆ U ∧ ∃ φs : ℕ → 𝓓((⊤ : Opens E), ℝ),
       (∀ n, tsupport (φs n : E → ℝ) ⊆ S) ∧
         Tendsto (fun n ↦ W1p.ofTestFunctionₗ mu ⊤ p (φs n)) atTop (𝓝 v) := by
-  obtain ⟨θ, M, hθ, -, hθ1, hθc, hθU, hM, hθM, hθgM⟩ :=
+  obtain ⟨θ, M, hθ, -, hθ1, hθc, hθU, -, hθM, hθgM⟩ :=
     hK.exists_contDiff_cutoff_with_bounds hU hKU
   -- Test functions converging to `v`.
   obtain ⟨u, hu, hlim⟩ := mem_closure_iff_seq_limit.1 (W1p.denseRange_ofTestFunctionₗ_top
     (mu := mu) hp v)
   choose φs hφs using hu
   -- Multiplication by `θ` is continuous and fixes `v`, since `θ = 1` where `v ≠ 0`.
-  set Θ := W1p.contDiffSMulL (mu := mu) (Omega := ⊤) (p := p) θ hθ hM (fun x _ ↦ hθM x)
+  set Θ := W1p.contDiffSMulL (mu := mu) (Omega := ⊤) (p := p) θ hθ (fun x _ ↦ hθM x)
     (fun x _ ↦ hθgM x)
   have hΘv : Θ v = v := by
     refine W1p.ext_value (Lp.ext ?_)
     simp only [Θ, W1p.contDiffSMulL_apply]
-    filter_upwards [W1p.value_contDiffSMul_ae hθ hM (fun x _ ↦ hθM x) (fun x _ ↦ hθgM x) v,
+    filter_upwards [W1p.value_contDiffSMul_ae hθ (fun x _ ↦ hθM x) (fun x _ ↦ hθgM x) v,
       ae_restrict_of_ae hv] with x h1 h2
     rw [h1, smul_eq_mul]
     by_cases hxK : x ∈ K
@@ -443,6 +464,6 @@ theorem W1p.exists_isCompact_tendsto_ofTestFunctionₗ (hp : p ≠ (∞ : ℝ≥
   rw [hΘv] at h
   refine h.congr fun n ↦ ?_
   simp only [Function.comp_apply, Θ, W1p.contDiffSMulL_apply]
-  exact W1p.contDiffSMul_ofTestFunctionₗ hθ hM _ _ (φs n) (ψs n) rfl
+  exact W1p.contDiffSMul_ofTestFunctionₗ hθ _ _ (φs n) (ψs n) rfl
 
 end TauCeti

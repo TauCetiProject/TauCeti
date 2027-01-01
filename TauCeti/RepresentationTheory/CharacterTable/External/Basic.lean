@@ -20,19 +20,20 @@ Over an algebraically closed field whose characteristic divides neither group or
 irreducible representation of a finite product group `G × H` is equivalent to the external tensor
 product of the irreducible models `TauCeti.irreducibleRepresentation` in a unique pair of rows of
 the character tables of `G` and `H`. The representation being classified may have its carrier in
-any universe. The proof combines factorization of the character pairing with the count of
-conjugacy classes, using the existing completeness theorem for irreducible families. For
-arbitrary monoids, the classification of irreducible representations of a product by external
-tensor products is `FDRep.externalTensor_classification`.
+any universe. The proof counts pairwise inequivalent external tensor products and applies the
+completeness theorem for irreducible families. For arbitrary monoids, the classification of
+irreducible representations of a product by external tensor products is
+`FDRep.externalTensor_classification`.
 
 The same classification organizes the character table of `G × H`. Its rows correspond to pairs
 of rows of the tables of `G` and `H`, the row of `(i, j)` carrying the character
 `(g, h) ↦ χᵢ(g) χⱼ(h)`. Its columns correspond to pairs of conjugacy classes. Under these two
 relabellings the table of `G × H` is the Kronecker product of the two tables.
 
-Class functions of the two factors combine in the same way: for two characters, their external
-product `TauCeti.ClassFunction.externalProduct`, `(g, h) ↦ f(g) f'(h)`, is the character of the
-external tensor product.
+For representations on free modules over a commutative ring, the external product of their
+characters `TauCeti.ClassFunction.externalProduct`, `(g, h) ↦ f(g) f'(h)`, is the character of
+the external tensor product. For finite groups over a field, the pairing formula then follows
+from `TauCeti.ClassFunction.characterPairing_externalProduct`.
 
 ## Main definitions
 
@@ -43,8 +44,6 @@ external tensor product.
 
 * `TauCeti.ClassFunction.ofCharacter_externalTensor`: the class function of an external tensor
   product is the external product of the class functions of the factors.
-* `Representation.characterPairing_externalTensor`: the character pairing of external tensor
-  products is the product of the pairings of the factors.
 * `Representation.existsUnique_nonempty_equiv_externalTensor`: every irreducible representation
   of `G × H` is the external tensor product of the irreducible models in a unique pair of rows.
 * `TauCeti.irreducibleCharacter_irreducibleIndexProdEquiv_symm` and
@@ -77,40 +76,18 @@ open TauCeti
 
 namespace TauCeti.ClassFunction
 
-/-- The class function of an external tensor product of finite-dimensional representations is the
-external product of the class functions of the factors. -/
+/-- For representations on free modules of any rank, the class function of the external tensor
+product is the external product of the class functions of the factors. -/
 @[simp]
-theorem ofCharacter_externalTensor {k G H V W : Type*} [Field k] [Group G] [Group H]
-    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W] [FiniteDimensional k V]
-    [FiniteDimensional k W] (ρ : Representation k G V) (σ : Representation k H W) :
+theorem ofCharacter_externalTensor {k G H V W : Type*} [CommRing k] [Group G] [Group H]
+    [AddCommGroup V] [Module k V] [Module.Free k V] [AddCommGroup W] [Module k W] [Module.Free k W]
+    (ρ : Representation k G V) (σ : Representation k H W) :
     ofCharacter (ρ.externalTensor σ) = externalProduct (ofCharacter ρ) (ofCharacter σ) :=
   Subtype.ext (funext fun p => by simp)
 
 end TauCeti.ClassFunction
 
 namespace Representation
-
-section Pairing
-
-variable {k G H V W V' W' : Type*} [Field k] [Group G] [Group H] [Fintype G] [Fintype H]
-  [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
-  [AddCommGroup V'] [Module k V'] [AddCommGroup W'] [Module k W']
-  [FiniteDimensional k V] [FiniteDimensional k W]
-  [FiniteDimensional k V'] [FiniteDimensional k W']
-  (ρ : Representation k G V) (σ : Representation k H W)
-  (ρ' : Representation k G V') (σ' : Representation k H W')
-
-/-- The character pairing of external products factors as the product of the two pairings. -/
-theorem characterPairing_externalTensor :
-    ClassFunction.characterPairing (ClassFunction.ofCharacter (ρ.externalTensor σ))
-        (ClassFunction.ofCharacter (ρ'.externalTensor σ')) =
-      ClassFunction.characterPairing (ClassFunction.ofCharacter ρ) (ClassFunction.ofCharacter ρ') *
-        ClassFunction.characterPairing (ClassFunction.ofCharacter σ)
-          (ClassFunction.ofCharacter σ') := by
-  simp only [ClassFunction.ofCharacter_externalTensor,
-    ClassFunction.characterPairing_externalProduct]
-
-end Pairing
 
 section Classification
 

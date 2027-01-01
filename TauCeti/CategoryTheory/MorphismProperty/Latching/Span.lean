@@ -15,10 +15,10 @@ For a class `I` of morphisms of `C`, the `I`-latching maps of spans
 (`CategoryTheory.MorphismProperty.spanLatching`) are the maps of spans whose component at the vertex
 belongs to `I` and whose restrictions to both legs are `I`-latching maps of arrows.
 
-If `C` has pushouts, then a weak factorization system `(I, J)` on `C` induces one on
-`WalkingSpan ⥤ C`, whose left class consists of the `I`-latching maps and whose right class consists
-of the levelwise `J`-maps. This is the combinatorial part of the projective model structure on
-spans.
+If `C` has pushouts of the maps in `I`, then a weak factorization system `(I, J)` on `C` induces one
+on `WalkingSpan ⥤ C`, whose left class consists of the `I`-latching maps and whose right class
+consists of the levelwise `J`-maps. This is the combinatorial part of the projective model structure
+on spans.
 
 ## References
 
@@ -37,12 +37,12 @@ variable {C : Type u} [Category.{v} C]
 
 /-- The map of arrows from the left leg of `S` to the left leg of `T` induced by `φ : S ⟶ T`. -/
 abbrev spanLeftArrow {S T : WalkingSpan ⥤ C} (φ : S ⟶ T) :=
-  legArrow WalkingSpan.Hom.fst φ
+  NatTrans.mapArrow φ WalkingSpan.Hom.fst
 
 /-- The map of arrows from the right leg of `S` to the right leg of `T` induced by
 `φ : S ⟶ T`. -/
 abbrev spanRightArrow {S T : WalkingSpan ⥤ C} (φ : S ⟶ T) :=
-  legArrow WalkingSpan.Hom.snd φ
+  NatTrans.mapArrow φ WalkingSpan.Hom.snd
 
 end CategoryTheory
 
@@ -76,28 +76,20 @@ lemma spanLatching_iff (I : MorphismProperty C) [I.RespectsIso] {S T : WalkingSp
       (arrowLatching_iff _ _).2 ⟨h0, hR⟩⟩
 
 /-- Produce the component at `j` of a lift from a prescribed component at `i`. -/
-private lemma exists_lift_leg (I J : MorphismProperty C)
+private lemma exists_lift_of_hom (I J : MorphismProperty C)
     (hlift : ∀ {A B X Y : C} (i : A ⟶ B) (p : X ⟶ Y),
       I i → J p → HasLiftingProperty i p)
     {K : Type*} [Category* K] {i j : K} (f : i ⟶ j)
     {S T X Y : K ⥤ C} (φ : S ⟶ T) (π : X ⟶ Y)
-    (d : ArrowLatchingData (legArrow f φ)) (hd : I d.ι)
+    (d : ArrowLatchingData (NatTrans.mapArrow φ f)) (hd : I d.ι)
     (hπ : J.functorCategory K π) {a : S ⟶ X} {b : T ⟶ Y}
     (sq : CommSq a φ π b) (l : T.obj i ⟶ X.obj i)
     (hl : φ.app i ≫ l = a.app i) (hp : l ≫ π.app i = b.app i) :
     ∃ lj : T.obj j ⟶ X.obj j, φ.app j ≫ lj = a.app j ∧
       T.map f ≫ lj = l ≫ X.map f ∧ lj ≫ π.app j = b.app j := by
-  let φf := legArrow f φ
-  let πf := legArrow f π
-  let af := legArrow f a
-  let bf := legArrow f b
-  have sqf : CommSq af φf πf bf := by
-    constructor
-    apply CategoryTheory.Arrow.hom_ext
-    · exact congr_app sq.w i
-    · exact congr_app sq.w j
-  obtain ⟨r, hr₁, hr₂, hr₃⟩ := d.exists_lift af bf sqf l hl hp (hlift _ _ hd (hπ j))
-  exact ⟨r, hr₁, hr₂, hr₃⟩
+  -- By definition `F` sends `φ` to `NatTrans.mapArrow φ f`, with components `φ.app i`, `φ.app j`.
+  let F := Functor.mapArrowFunctor K C ⋙ (evaluation _ _).obj (CategoryTheory.Arrow.mk f)
+  exact d.exists_lift (F.map a) (F.map b) (F.map_commSq sq) l hl hp (hlift _ _ hd (hπ j))
 
 /-- If maps in `I` lift against maps in `J`, then `I`-latching maps of spans lift against
 levelwise `J`-maps. -/
@@ -115,9 +107,9 @@ lemma hasLiftingProperty_of_spanLatching (I J : MorphismProperty C)
       (π.app WalkingSpan.zero) (b.app WalkingSpan.zero) := ⟨congr_app sq.w WalkingSpan.zero⟩
   have : HasLiftingProperty (φ.app WalkingSpan.zero) (π.app WalkingSpan.zero) :=
     hlift _ _ h0 (hπ WalkingSpan.zero)
-  obtain ⟨lL, hfacL, hcommL, hpL⟩ := exists_lift_leg I J hlift WalkingSpan.Hom.fst
+  obtain ⟨lL, hfacL, hcommL, hpL⟩ := exists_lift_of_hom I J hlift WalkingSpan.Hom.fst
     φ π dL hdL hπ sq sq0.lift sq0.fac_left sq0.fac_right
-  obtain ⟨lR, hfacR, hcommR, hpR⟩ := exists_lift_leg I J hlift WalkingSpan.Hom.snd
+  obtain ⟨lR, hfacR, hcommR, hpR⟩ := exists_lift_of_hom I J hlift WalkingSpan.Hom.snd
     φ π dR hdR hπ sq sq0.lift sq0.fac_left sq0.fac_right
   let l : T ⟶ X := spanHomMk sq0.lift lL lR hcommL hcommR
   exact CommSq.HasLift.mk'
@@ -146,10 +138,16 @@ lemma spanLatching_le_functorCategory (I : MorphismProperty C) [I.IsStableUnderC
 
 /-- The projective factorization of a map of spans: factor the component at the vertex, and extend
 this factorization along each leg. -/
-private noncomputable def spanFactorization (I J : MorphismProperty C) [HasPushouts C]
+private noncomputable def spanFactorization (I J : MorphismProperty C) [I.HasPushouts]
     [HasFactorization I J] {S T : WalkingSpan ⥤ C} (φ : S ⟶ T) :
     MapFactorizationData I.spanLatching (J.functorCategory WalkingSpan) φ :=
   let hf := factorizationData I J (φ.app WalkingSpan.zero)
+  have h {j : WalkingSpan} (f : WalkingSpan.zero ⟶ j) :
+      HasPushout (CategoryTheory.Arrow.mk (S.map f)).hom hf.i :=
+    have : HasPushout hf.i (S.map f) := HasPushouts.hasPushout (P := I) _ hf.hi
+    hasPushout_symmetry hf.i (S.map f)
+  have := h WalkingSpan.Hom.fst
+  have := h WalkingSpan.Hom.snd
   let dL := arrowFactorizationOfLeft I J (spanLeftArrow φ) hf
   let dR := arrowFactorizationOfLeft I J (spanRightArrow φ) hf
   { Z := span dL.Z.hom dR.Z.hom
@@ -167,24 +165,25 @@ private noncomputable def spanFactorization (I J : MorphismProperty C) [HasPusho
     hi := ⟨hf.hi, dL.hi, dR.hi⟩
     hp := by rintro (_ | _ | _); exacts [hf.hp, dL.hp.2, dR.hp.2] }
 
-instance (I J : MorphismProperty C) [HasPushouts C] [HasFactorization I J] :
+instance (I J : MorphismProperty C) [I.HasPushouts] [HasFactorization I J] :
     HasFactorization I.spanLatching (J.functorCategory WalkingSpan) where
   nonempty_mapFactorizationData φ := ⟨spanFactorization I J φ⟩
 
-instance (I : MorphismProperty C) [HasPushouts C] [I.IsStableUnderRetracts] :
+instance (I : MorphismProperty C) [I.HasPushouts] [I.IsStableUnderRetracts] :
     I.spanLatching.IsStableUnderRetracts where
   of_retract h hψ := by
     refine ⟨I.of_retract (h.map ((evaluation WalkingSpan C).obj WalkingSpan.zero)) hψ.1,
       (I.arrowLatching).of_retract ?_ hψ.2.1, (I.arrowLatching).of_retract ?_ hψ.2.2⟩
-    -- Evaluating at a leg `f` sends a map `φ` of spans to `legArrow f φ` by definition.
+    -- Evaluating at a leg `f` sends a map `φ` of spans to `NatTrans.mapArrow φ f` by definition.
     · exact Retract.map h (Functor.mapArrowFunctor WalkingSpan C ⋙
         (evaluation _ _).obj (CategoryTheory.Arrow.mk WalkingSpan.Hom.fst)).mapArrow
     · exact Retract.map h (Functor.mapArrowFunctor WalkingSpan C ⋙
         (evaluation _ _).obj (CategoryTheory.Arrow.mk WalkingSpan.Hom.snd)).mapArrow
 
-/-- A weak factorization system `(I, J)` on `C` induces one on spans in `C`, whose left class
-consists of the `I`-latching maps and whose right class consists of the levelwise `J`-maps. -/
-instance (I J : MorphismProperty C) [HasPushouts C] [IsWeakFactorizationSystem I J] :
+/-- If `C` has pushouts of the maps in `I`, a weak factorization system `(I, J)` on `C` induces one
+on spans in `C`, whose left class consists of the `I`-latching maps and whose right class consists
+of the levelwise `J`-maps. -/
+instance (I J : MorphismProperty C) [I.HasPushouts] [IsWeakFactorizationSystem I J] :
     IsWeakFactorizationSystem I.spanLatching (J.functorCategory WalkingSpan) := by
   have := isStableUnderRetracts_left_of_wfs I J
   have := isStableUnderRetracts_right_of_wfs J I

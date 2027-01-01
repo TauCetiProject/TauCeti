@@ -33,9 +33,9 @@ At a zero `y`, write `x = yᵈ`. The Jacobian matrix of the clearing polynomials
 `Bₘ = diag(1 - x) (M + d diag(x / (1 - x)))`, and at the positive solution of a positive definite
 `A` the second factor is `d` times the positive definite matrix `A + diag(x / (1 - x))`.
 
-The Jacobian criterion (`TauCeti.isIntegral_of_isUnit_aeval_jacobian`) then shows that every
-coordinate of a coherent solution with `det Bₘ` a unit is integral over the field of definition of
-the signs, and that over a field the coordinates generate a finite extension
+The Jacobian criterion (`TauCeti.isSeparable_of_aeval_jacobian_mem_nonZeroDivisors`) then shows that
+every coordinate of a coherent solution with `det Bₘ` a unit is integral over the field of
+definition of the signs, and that over a field the coordinates generate a finite extension
 (`TauCeti.finiteDimensional_adjoin_range_of_det_nahmClearedMatrix_ne_zero`). This is how the
 coordinates of the solutions of the Nahm equations of a rational matrix are shown to be algebraic
 numbers. Multiplying the denominator `d` by `e` and replacing `y` by a tuple of `e`-th roots
@@ -55,6 +55,8 @@ transforms the clearing polynomials compatibly (`TauCeti.aeval_nahmClearingPolyn
 * `TauCeti.aeval_pderiv_nahmClearingPolynomial`: the cleared Jacobian matrix at a zero.
 * `TauCeti.nahmClearedMatrix_eq_smul`: for `M = d A` the cleared matrix is
   `d (diag(1 - yᵈ) A + diag(yᵈ))`.
+* `TauCeti.coord_ne_zero_of_det_nahmClearedMatrix_ne_zero`: a field solution of the equations
+  with total integer powers and nonsingular cleared matrix has no zero coordinates.
 * `TauCeti.aeval_jacobian_nahmClearingPolynomial`: the cleared Jacobian determinant, with its
   sign `(-1) ^ N`.
 * `TauCeti.isIntegral_of_isUnit_det_nahmClearedMatrix`: the coordinates of a coherent solution
@@ -200,6 +202,29 @@ theorem map_det_nahmClearedMatrix {T F : Type*} [CommRing T] [FunLike F S T]
     f (nahmClearedMatrix M d y).det = (nahmClearedMatrix M d (f ∘ y)).det := by
   rw [← map_nahmClearedMatrix, ← RingHom.coe_coe f, RingHom.map_det, RingHom.mapMatrix_apply]
 
+/-- For equations with total integer powers and arbitrary coefficients, a nonsingular
+cleared matrix forces all coordinates to be nonzero. A zero coordinate kills every
+monomial in which it occurs, so the corresponding matrix column vanishes. -/
+theorem coord_ne_zero_of_det_nahmClearedMatrix_ne_zero {K : Type*} [Field K]
+    {A : Matrix ι ι ℤ} {d : ℕ} {z : ι → K} {c : ι → K}
+    (he : ∀ i, 1 - z i ^ d = c i * ∏ j, z j ^ A i j)
+    (hd : (nahmClearedMatrix A d z).det ≠ 0) (j : ι) : z j ≠ 0 := by
+  intro hj
+  apply hd
+  apply det_eq_zero_of_column_eq_zero j
+  intro i
+  have h : (1 - z i ^ d) * (A i j : K) = 0 := by
+    by_cases ha : A i j = 0
+    · simp [ha]
+    · have hp : ∏ k, z k ^ A i k = 0 :=
+        Finset.prod_eq_zero (Finset.mem_univ j) ((zpow_eq_zero_iff ha).mpr hj)
+      rw [he, hp, mul_zero, zero_mul]
+  rw [nahmClearedMatrix_apply, h, zero_add]
+  split
+  · subst i
+    cases d <;> simp [hj]
+  · rfl
+
 /-- Evaluating the determinant of the cleared matrix of the variables at `y` gives the determinant
 of the cleared matrix of `y`. -/
 @[simp]
@@ -289,8 +314,8 @@ theorem isIntegral_of_isUnit_det_nahmClearedMatrix {K : Type*} [Field K] [Algebr
     (hB : IsUnit (nahmClearedMatrix M d fun k ↦ (y k : S)).det) (i : ι) :
     IsIntegral K (y i : S) := by
   have hy' i := (aeval_nahmClearingPolynomial_eq_zero_iff M d ε y i).mpr (hy i)
-  exact isIntegral_of_isUnit_aeval_jacobian hy'
-    ((isUnit_aeval_jacobian_nahmClearingPolynomial_iff M d ε hy').mpr hB) i
+  have hJ := (isUnit_aeval_jacobian_nahmClearingPolynomial_iff M d ε hy').mpr hB
+  exact (isSeparable_of_aeval_jacobian_mem_nonZeroDivisors hy' hJ.mem_nonZeroDivisors i).isIntegral
 
 /-- **Coherent solutions with nondegenerate cleared matrix generate finite extensions.** Over a
 field `L` containing `K`, the coordinates of a solution of the coherent equations with

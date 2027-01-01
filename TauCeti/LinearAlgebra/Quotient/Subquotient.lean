@@ -56,8 +56,15 @@ which elaborating the quotient directly fails instance search, such as the cyclo
 * `Submodule.Subquotient.exact_map_id_map_id`: for `r ≤ q ≤ p`, the sequence
   `q / r → p / r → p / q` is exact; `Submodule.Subquotient.map_injective_iff` and
   `Submodule.Subquotient.map_surjective_iff` complete it to a short exact sequence.
+* `Antitone.subquotient_induction`: a property of modules that holds for zero modules and passes
+  to extensions holds for `F i / F j` if it holds for the graded pieces of the decreasing
+  filtration `F` in between.
 * `Submodule.annihilator_subquotient`: the annihilator of `p / q` is the colon ideal of `q` and `p`,
   for any ring of scalars acting compatibly.
+* `Submodule.smul_mem_of_subquotient_equiv` and
+  `Submodule.smul_eq_zero_of_mem_mul_of_subquotient_equiv`: if `Q / P ≃ W`, a scalar killing `W`
+  maps `Q` into `P`, and the product `J * I` of an ideal `J` killing `P` and an ideal `I` killing
+  `W` kills `Q`.
 * `Submodule.infSubquotientEquivOfLeSup`: if `q ≤ p ≤ q ⊔ t`, then `(p ⊓ t) / (q ⊓ t) ≃ p / q`.
 * `Submodule.quotientSubquotientEquiv`: a subquotient of `q ⧸ r`, for `r` a submodule of `q`, is the
   subquotient of `M` cut out by the preimages in `q`.
@@ -349,6 +356,29 @@ end Lift
 
 end Subquotient
 
+section Span
+
+variable {R : Type*} (A : Type*) [Ring R] [Ring A] [SMul R A]
+  {M N : Type*} [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
+  [Module A N] [IsScalarTower R A N] (f : M →ₗ[R] N) (P Q : Submodule R M)
+
+/-- Send the class of `x` to that of `f x` in the subquotient of the two scalar spans.
+The ambient module can be larger than the span of the image of `f`. -/
+noncomputable def toSpanSubquotient :
+    P.Subquotient Q →ₗ[R] (span A (f '' P)).Subquotient (span A (f '' Q)) :=
+  Subquotient.map f (p' := (span A (f '' P)).restrictScalars R)
+    (q' := (span A (f '' Q)).restrictScalars R)
+    (fun x hx ↦ subset_span ⟨x, hx, rfl⟩) (fun x hx ↦ subset_span ⟨x, hx, rfl⟩)
+
+@[simp]
+theorem toSpanSubquotient_mk (x : P) :
+    toSpanSubquotient A f P Q (Quotient.mk x) =
+      Quotient.mk (⟨f x, subset_span ⟨x, x.property, rfl⟩⟩ : span A (f '' P)) := by
+  unfold toSpanSubquotient
+  apply Subquotient.map_mk
+
+end Span
+
 /-- **The annihilator of a subquotient.** A scalar kills `p / q` exactly when it maps `p` into `q`:
 the annihilator is the colon ideal of `q` and `p`, as `Submodule.annihilator_quotient` says for a
 quotient. The scalars may be any ring acting compatibly with `R`, such as a central subring. -/
@@ -360,6 +390,29 @@ theorem annihilator_subquotient {S : Type*} [Semiring S] [SMul S R] [Module S M]
   refine forall₂_congr fun x hx ↦ ?_
   rw [← LinearMap.map_smul_of_tower, mkQ_apply, Subquotient.mk_eq_zero_iff, coe_smul_of_tower,
     restrictScalars_mem]
+
+section AnnihilatorEquiv
+
+variable {S : Type*} [Semiring S] [SMul S R] [Module S M] [IsScalarTower S R M]
+  {W : Type*} [AddCommGroup W] [Module R W] [Module S W] [IsScalarTower S R W]
+  {P Q : Submodule R M}
+
+/-- If `Q / P ≃ W`, then a scalar killing `W` maps `Q` into `P`. -/
+theorem smul_mem_of_subquotient_equiv (e : Q.Subquotient P ≃ₗ[R] W) {a : S}
+    (ha : a ∈ Module.annihilator S W) {x : M} (hx : x ∈ Q) : a • x ∈ P := by
+  rw [← (e.restrictScalars S).annihilator_eq, annihilator_subquotient, mem_colon] at ha
+  exact ha x hx
+
+/-- If `Q / P ≃ W`, the ideal `J` kills `P` and the ideal `I` kills `W`, then `J * I` kills `Q`. -/
+theorem smul_eq_zero_of_mem_mul_of_subquotient_equiv (e : Q.Subquotient P ≃ₗ[R] W) {I J : Ideal S}
+    (hJ : ∀ a ∈ J, ∀ x ∈ P, a • x = 0) (hI : I ≤ Module.annihilator S W) {a : S} (ha : a ∈ J * I)
+    {x : M} (hx : x ∈ Q) : a • x = 0 := by
+  induction ha using Submodule.smul_induction_on' with
+  | smul a ha b hb =>
+    rw [smul_eq_mul, mul_smul, hJ a ha _ (smul_mem_of_subquotient_equiv e (hI hb) hx)]
+  | add a _ b _ ha hb => rw [add_smul, ha, hb, add_zero]
+
+end AnnihilatorEquiv
 
 /-- **Cutting a subquotient by a submodule.** If `q ≤ p ≤ q ⊔ t`, the inclusion of `p ⊓ t` in `p`
 induces an isomorphism `(p ⊓ t) / (q ⊓ t) ≃ p / q`. This is the second isomorphism theorem
@@ -453,3 +506,29 @@ theorem exists_surjective_quotSpanSingleton_subquotient
     simp [g]
 
 end Submodule
+
+/-- **Extension-closed properties of subquotients.** Let `F` be a decreasing filtration of a module
+indexed by integers, and `P` a property of modules that holds for zero modules and is closed under
+extensions. If `P` holds for the graded pieces `F k / F (k + 1)` with `i ≤ k < j`, it holds for
+`F i / F j`. -/
+theorem Antitone.subquotient_induction {R : Type*} {M : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] {F : ℤ → Submodule R M} (hF : Antitone F)
+    {P : (N : Type _) → [AddCommGroup N] → [Module R N] → Prop}
+    (zero : ∀ p q : Submodule R M, Subsingleton (p.Subquotient q) → P (p.Subquotient q))
+    (extension : ∀ (p q r p' q' r' : Submodule R M)
+      (f : p.Subquotient p' →ₗ[R] q.Subquotient q') (g : q.Subquotient q' →ₗ[R] r.Subquotient r'),
+      Function.Injective f → Function.Surjective g → Function.Exact f g →
+        P (p.Subquotient p') → P (r.Subquotient r') → P (q.Subquotient q'))
+    {i j : ℤ} (h : ∀ k, i ≤ k → k < j → P ((F k).Subquotient (F (k + 1)))) :
+    P ((F i).Subquotient (F j)) := by
+  open Submodule in
+  rcases le_total j i with hji | hij
+  · exact zero _ _ (Subquotient.subsingleton_iff.2 (hF hji))
+  induction j, hij using Int.leInduction with
+  | base => exact zero _ _ (Subquotient.subsingleton_iff.2 le_rfl)
+  | succ j hij ih =>
+    have hj : F (j + 1) ≤ F j := hF (by lia)
+    exact extension _ _ _ _ _ _ _ _ ((Subquotient.map_injective_iff _ _ _).2 (by simp))
+      ((Subquotient.map_surjective_iff _ _ _).2 (by simp))
+      (Subquotient.exact_map_id_map_id (hF hij) hj) (h j hij (by lia))
+      (ih fun k hik hkj ↦ h k hik (by lia))

@@ -54,7 +54,8 @@ We define the valuation spectrum `Spv A` following Wedhorn, *Adic Spaces*
   point whose basic open neighbourhoods all contain it.
 * `TauCeti.ValuationSpectrum.vle_of_specializes` and
   `TauCeti.ValuationSpectrum.vlt_of_specializes` : comparisons `w(f) ≤ w(s) ≠ 0` at a
-  specialization `w` of `v` hold at `v`, and strict comparisons at `v` persist at `w`.
+  specialization `w` of `v` hold at `v`, and strict comparisons `v(s) < v(f)` persist at `w` unless
+  `w(f) = w(s) = 0`.
 * `TauCeti.ValuationSpectrum.valuation_le_one_of_specializes` : a generization of a point bounded
   by `1` is bounded by `1`.
 * `TauCeti.ValuationSpectrum.quotientLift 𝔞 h` : Lift the implicitly inferred point `v` with
@@ -419,6 +420,16 @@ lemma valuation_lt_iff (v : Spv A) (x y : A) :
 lemma mem_basicOpen_iff_valuation (f s : A) (v : Spv A) :
     v ∈ basicOpen f s ↔ v.valuation f ≤ v.valuation s ∧ v.valuation s ≠ 0 := by
   rw [mem_basicOpen_iff, ← valuation_le_iff, ← valuation_le_iff, map_zero, nonpos_iff_eq_zero]
+
+/-- Comparison with a unit defines a closed strict inequality on the valuation spectrum. -/
+theorem isClosed_setOfPred_valuation_lt {b : A} (hb : IsUnit b) (a : A) :
+    IsClosed {v : Spv A | v.valuation a < v.valuation b} := by
+  rw [← isOpen_compl_iff]
+  convert isOpen_basicOpen b a using 1
+  ext v
+  simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_lt, mem_basicOpen_iff_valuation]
+  exact (and_iff_left_of_imp fun h ↦
+    ((pos_iff_ne_zero.mpr (hb.map v.valuation).ne_zero).trans_le h).ne').symm
 
 /-- The support of `v : Spv A` equals the support of its canonical valuation. -/
 lemma supp_eq_valuation_supp (v : Spv A) : v.supp = v.valuation.supp :=

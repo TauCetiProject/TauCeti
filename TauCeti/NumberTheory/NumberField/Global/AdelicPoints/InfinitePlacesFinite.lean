@@ -42,6 +42,11 @@ def rationalSubgroupOfInfinitePlacesFinite :
     Subgroup ((∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints R K H) :=
   (diagonal R K H).range.map (infinitePlacesFiniteContinuousMulEquiv R K H : _ →* _)
 
+theorem rationalSubgroupOfInfinitePlacesFinite_def :
+    rationalSubgroupOfInfinitePlacesFinite R K H =
+      (diagonal R K H).range.map (infinitePlacesFiniteContinuousMulEquiv R K H : _ →* _) :=
+  (rfl)
+
 theorem coe_rationalSubgroupOfInfinitePlacesFinite :
     (rationalSubgroupOfInfinitePlacesFinite R K H : Set _) =
       (infinitePlacesFiniteContinuousMulEquiv R K H) '' Set.range (diagonal R K H) := by

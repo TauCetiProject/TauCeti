@@ -1,0 +1,90 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.ReducedExponential
+public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen
+
+import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Analysis.Matrix.Accretive.Exponential
+import TauCeti.Analysis.Matrix.PrincipalMinorProd
+import TauCeti.Analysis.Matrix.Triangular.BlockStrictPart
+import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen.Splitting
+
+/-!
+# Flensted-Jensen's integral at the reduced exponential
+
+Let `l` be a doubled Harish-Chandra parameter for the signature `ε`, and let `ĝ` be the reduced
+exponential (`Matrix.reducedExp`) of a small matrix `Z`, taken for the ranking of the indices by
+`l`. It is obtained from `exp Z` by multiplying on the left and on the right by unipotent block
+diagonal matrices, which are triangular for `l` and for `-l`. Flensted-Jensen's integral transforms
+under such factors by characters of their diagonals, which are trivial here, so it has the same
+value at `ĝ` and at `exp Z`.
+
+## Main results
+
+* `TauCeti.DiscreteSeries.flenstedJensenIntegral_one_reducedExp`: the equality of the two values.
+
+## References
+
+* P. Nelson, A. Venkatesh, *The orbit method and analysis of automorphic forms*, Acta Math. 226
+  (2021), for coherent states and the asymptotics of matrix coefficients near the identity.
+* B. Sun, *Matrix coefficients of cohomologically induced representations*, Compositio Math. 143
+  (2007), for the integral formula.
+* The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
+  <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
+  (Apache 2.0, Copyright 2026 Anthropic, PBC): the statement corresponds to
+  `New.DiscreteSeries.flenstedJensen_reducedExp` in
+  `src/New/Appendix/DiscreteSeries/OneMinor.lean`.
+-/
+
+public section
+
+open scoped Matrix.Norms.Frobenius
+open Matrix NormedSpace TauCeti.Fock
+
+namespace TauCeti.DiscreteSeries
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} {l : ι → ℤ}
+
+/-- **Flensted-Jensen's integral at the reduced exponential.** Let the entries of the doubled
+parameter `l` be distinct and of one parity, and let `Z` be a complex matrix of Frobenius norm at
+most `1 / 20`. Then the integral of `l` with splitting matrix `1`
+(`TauCeti.DiscreteSeries.flenstedJensenIntegral`) has the same value at the reduced exponential of
+`Z` for the signature `ε` and the ranking `l` as at `exp Z`. -/
+theorem flenstedJensenIntegral_one_reducedExp (hl : l.Injective) (hpar : ∀ a b, Even (l a - l b))
+    {Z : Matrix ι ι ℂ} (hZ : ‖Z‖ ≤ 1 / 20) :
+    flenstedJensenIntegral ε l 1 (Z.reducedExp ε l) = flenstedJensenIntegral ε l 1 (exp Z) := by
+  rw [reducedExp_def]
+  set A := -Z.blockStrictUpperPart ε l with hA
+  set B := -Z.blockStrictUpperPart ε (OrderDual.toDual ∘ l) with hB
+  -- The two factors are block diagonal and strictly triangular for `l` and for `-l`.
+  have hAε : A ∈ blockDiagonalSubalgebra ε :=
+    (mem_blockDiagonalSubalgebra_iff_apply_eq_zero).2 fun i j hij ↦ by simp [hA, hij]
+  have hBε : B ∈ blockDiagonalSubalgebra ε :=
+    (mem_blockDiagonalSubalgebra_iff_apply_eq_zero).2 fun i j hij ↦ by simp [hB, hij]
+  have hAl : A.StrictBlockTriangular l := fun i j hij ↦ by simp [hA, hij.not_gt]
+  have hBl : B.StrictBlockTriangular (-l) := fun i j hij ↦ by
+    simp [hB, (neg_le_neg_iff.1 hij).not_gt]
+  -- They are entrywise dominated by `Z`.
+  have hA20 : ‖A‖ ≤ 1 / 20 := by
+    rw [hA, norm_neg]
+    exact (frobenius_norm_le_of_norm_le (norm_blockStrictUpperPart_apply_le Z ε _)).trans hZ
+  have hB20 : ‖B‖ ≤ 1 / 20 := by
+    rw [hB, norm_neg]
+    exact (frobenius_norm_le_of_norm_le (norm_blockStrictUpperPart_apply_le Z ε _)).trans hZ
+  have hexpε {M : Matrix ι ι ℂ} (hM : M ∈ blockDiagonalSubalgebra ε) :
+      exp M ∈ blockDiagonalSubalgebra ε :=
+    mem_blockDiagonalSubalgebra.2 (mem_blockDiagonalSubalgebra.1 hM).exp_left
+  have hlog := Real.log_two_gt_d9
+  rw [flenstedJensenIntegral_one_mul_mul hl hpar (hexpε hAε)
+    (BlockTriangular.exp fun i j hij ↦ hAl hij.le) (hexpε hBε)
+    (BlockTriangular.exp fun i j hij ↦ hBl hij.le)
+    (isStrictlyAccretive_exp (by linarith))
+    (isStrictlyAccretive_exp_mul_exp_mul_exp (by linarith)),
+    hAl.diagChar_normedSpace_exp_eq_one, hBl.diagChar_normedSpace_exp_eq_one, one_mul, one_mul]
+
+end TauCeti.DiscreteSeries

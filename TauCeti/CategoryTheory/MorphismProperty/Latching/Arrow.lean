@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.PullbackObjObj
-public import TauCeti.CategoryTheory.MorphismProperty.FunctorCategory
+public import TauCeti.CategoryTheory.MorphismProperty.Retract
 public import TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 import Mathlib.CategoryTheory.Limits.Comma
 
@@ -22,9 +22,10 @@ The relative latching map is the Leibniz pushout (`CategoryTheory.Functor.Pushou
 natural transformation `Arrow.leftToRight` and `φ`, for the evaluation bifunctor
 `𝟭 (Arrow C ⥤ C)`.
 
-If `C` has pushouts, then a weak factorization system `(I, J)` on `C` induces one on `Arrow C`,
-whose left class consists of the `I`-latching maps and whose right class consists of the levelwise
-`J`-maps. This is the combinatorial part of the projective model structure on `Arrow C`.
+If `C` has pushouts of the maps in `I`, then a weak factorization system `(I, J)` on `C` induces one
+on `Arrow C`, whose left class consists of the `I`-latching maps and whose right class consists of
+the levelwise `J`-maps. This is the combinatorial part of the projective model structure on
+`Arrow C`.
 
 ## References
 
@@ -65,39 +66,48 @@ noncomputable def arrowLatchingMap {f g : Arrow C} (φ : f ⟶ g)
   -- `ArrowLatchingData.ofHasPushout` and of the evaluation bifunctor.
   (ArrowLatchingData.ofHasPushout φ).ι
 
+/-- The relative latching map of `φ` is the map out of the pushout induced by `φ.right` and
+`g.hom`. -/
+lemma arrowLatchingMap_def {f g : Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
+    arrowLatchingMap φ = pushout.desc φ.right g.hom φ.w.symm := (rfl)
+
 @[simp, reassoc]
 lemma inl_arrowLatchingMap {f g : Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
-    pushout.inl f.hom φ.left ≫ arrowLatchingMap φ = φ.right :=
-  -- `arrowLatchingMap φ` is `pushout.desc φ.right g.hom _` by definition.
-  pushout.inl_desc _ _ _
+    pushout.inl f.hom φ.left ≫ arrowLatchingMap φ = φ.right := by
+  rw [arrowLatchingMap_def, pushout.inl_desc]
 
 @[simp, reassoc]
 lemma inr_arrowLatchingMap {f g : Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
-    pushout.inr f.hom φ.left ≫ arrowLatchingMap φ = g.hom :=
-  -- `arrowLatchingMap φ` is `pushout.desc φ.right g.hom _` by definition.
-  pushout.inr_desc _ _ _
+    pushout.inr f.hom φ.left ≫ arrowLatchingMap φ = g.hom := by
+  rw [arrowLatchingMap_def, pushout.inr_desc]
 
-/-- The map of arrows induced by a natural transformation along an index morphism `f : i ⟶ j`. -/
-abbrev legArrow {K : Type*} [Category* K] {i j : K} (f : i ⟶ j)
-    {S T : K ⥤ C} (φ : S ⟶ T) : Arrow.mk (S.map f) ⟶ Arrow.mk (T.map f) :=
-  Arrow.homMk (φ.app i) (φ.app j) (φ.naturality f).symm
+instance {W X Y Z : C} {a : W ⟶ X} {b : Y ⟶ Z} (l : W ⟶ Y) (r : X ⟶ Z) (w : l ≫ b = a ≫ r)
+    [HasPushout a l] : HasPushout (Arrow.mk a).hom (Arrow.homMk l r w : .mk a ⟶ .mk b).left :=
+  inferInstanceAs (HasPushout a l)
+
+@[simp, reassoc]
+lemma inl_arrowLatchingMap_homMk {W X Y Z : C} {a : W ⟶ X} {b : Y ⟶ Z} (l : W ⟶ Y) (r : X ⟶ Z)
+    (w : l ≫ b = a ≫ r) [HasPushout a l] :
+    pushout.inl a l ≫ arrowLatchingMap (Arrow.homMk l r w : .mk a ⟶ .mk b) = r :=
+  inl_arrowLatchingMap (Arrow.homMk l r w : .mk a ⟶ .mk b)
+
+@[simp, reassoc]
+lemma inr_arrowLatchingMap_homMk {W X Y Z : C} {a : W ⟶ X} {b : Y ⟶ Z} (l : W ⟶ Y) (r : X ⟶ Z)
+    (w : l ≫ b = a ≫ r) [HasPushout a l] :
+    pushout.inr a l ≫ arrowLatchingMap (Arrow.homMk l r w : .mk a ⟶ .mk b) = b :=
+  inr_arrowLatchingMap (Arrow.homMk l r w : .mk a ⟶ .mk b)
+
+/-- The map of arrows `S.map f ⟶ T.map f` which a natural transformation `φ : S ⟶ T` induces at a
+morphism `f` of the index category: the component at `f` of the image of `φ` under Mathlib's
+`Functor.mapArrowFunctor`. -/
+abbrev NatTrans.mapArrow {K : Type*} [Category* K] {S T : K ⥤ C} (φ : S ⟶ T) {i j : K}
+    (f : i ⟶ j) : Arrow.mk (S.map f) ⟶ Arrow.mk (T.map f) :=
+  ((Functor.mapArrowFunctor K C).map φ).app (Arrow.mk f)
 
 instance {K : Type*} [Category* K] {i j : K} (f : i ⟶ j)
     {S T : K ⥤ C} (φ : S ⟶ T) [HasPushout (S.map f) (φ.app i)] :
-    HasPushout (Arrow.mk (S.map f)).hom (legArrow f φ).left :=
+    HasPushout (Arrow.mk (S.map f)).hom (NatTrans.mapArrow φ f).left :=
   inferInstanceAs (HasPushout (S.map f) (φ.app i))
-
-@[simp, reassoc]
-lemma inl_arrowLatchingMap_legArrow {K : Type*} [Category* K] {i j : K} (f : i ⟶ j)
-    {S T : K ⥤ C} (φ : S ⟶ T) [HasPushout (S.map f) (φ.app i)] :
-    pushout.inl (S.map f) (φ.app i) ≫ arrowLatchingMap (legArrow f φ) = φ.app j :=
-  inl_arrowLatchingMap (legArrow f φ)
-
-@[simp, reassoc]
-lemma inr_arrowLatchingMap_legArrow {K : Type*} [Category* K] {i j : K} (f : i ⟶ j)
-    {S T : K ⥤ C} (φ : S ⟶ T) [HasPushout (S.map f) (φ.app i)] :
-    pushout.inr (S.map f) (φ.app i) ≫ arrowLatchingMap (legArrow f φ) = T.map f :=
-  inr_arrowLatchingMap (legArrow f φ)
 
 /-- The pushout square and the two triangles of a relative latching square, in terms of the
 components of `φ`. -/
@@ -198,18 +208,21 @@ lemma arrowLatching_le_arrow (I : MorphismProperty C) [I.IsStableUnderCobaseChan
   rw [← h₁]
   exact I.comp_mem _ _ (I.of_isPushout hd' hl) hd
 
-instance (I : MorphismProperty C) [HasPushouts C] [I.IsStableUnderRetracts] :
+instance (I : MorphismProperty C) [I.HasPushouts] [I.IsStableUnderRetracts] :
     I.arrowLatching.IsStableUnderRetracts where
   of_retract {f g x y} {φ ψ} h hψ := by
-    rw [arrowLatching_iff] at hψ ⊢
-    have hleft : I φ.left := I.of_retract (h.map CategoryTheory.Arrow.leftFunc) hψ.1
-    have hlat : I (arrowLatchingMap φ) := by
-      apply I.of_retract (g := arrowLatchingMap ψ) _ hψ.2
-      -- By definition, the Leibniz pushout with `Arrow.leftToRight` sends `φ` to
-      -- `arrowLatchingMap φ`.
-      exact Retract.map h ((𝟭 (CategoryTheory.Arrow C ⥤ C)).leibnizPushout.obj
-        (CategoryTheory.Arrow.mk CategoryTheory.Arrow.leftToRight))
-    exact ⟨hleft, hlat⟩
+    obtain ⟨hl, d, hd⟩ := hψ
+    have hleft : I φ.left := I.of_retract (h.map CategoryTheory.Arrow.leftFunc) hl
+    have : HasPushout φ.left f.hom := HasPushouts.hasPushout (P := I) _ hleft
+    have : HasPushout f.hom φ.left := hasPushout_symmetry _ _
+    let d' := ArrowLatchingData.ofHasPushout φ
+    let a := CategoryTheory.Arrow.mk (CategoryTheory.Arrow.leftToRight (C := C))
+    refine ⟨hleft, d', I.of_retract (g := d.ι)
+      { i := Functor.PushoutObjObj.mapArrowRight (f₁ := a) (f₂ := .mk φ) (f₂' := .mk ψ) d' d h.i
+        r := Functor.PushoutObjObj.mapArrowRight (f₁ := a) (f₂ := .mk ψ) (f₂' := .mk φ) d d' h.r
+        retract := ?_ } hd⟩
+    rw [Functor.PushoutObjObj.mapArrowRight_comp, h.retract,
+      Functor.PushoutObjObj.mapArrowRight_id]
 
 end CategoryTheory.MorphismProperty
 
@@ -274,9 +287,9 @@ lemma hasLiftingProperty_of_arrowLatching (I J : MorphismProperty C)
 into an `I`-latching map followed by a levelwise `J`-map: factor the induced map out of the
 pushout. -/
 @[expose]
-noncomputable def arrowFactorizationOfLeft (I J : MorphismProperty C) [HasPushouts C]
-    [HasFactorization I J] {f g : CategoryTheory.Arrow C} (φ : f ⟶ g)
-    (hf : MapFactorizationData I J φ.left) :
+noncomputable def arrowFactorizationOfLeft (I J : MorphismProperty C) [HasFactorization I J]
+    {f g : CategoryTheory.Arrow C} (φ : f ⟶ g) (hf : MapFactorizationData I J φ.left)
+    [HasPushout f.hom hf.i] :
     MapFactorizationData I.arrowLatching J.arrow φ :=
   have w : f.hom ≫ φ.right = hf.i ≫ hf.p ≫ g.hom := by rw [← Category.assoc, hf.fac, φ.w]
   let hk := factorizationData I J (pushout.desc φ.right (hf.p ≫ g.hom) w)
@@ -297,14 +310,18 @@ noncomputable def arrowFactorizationOfLeft (I J : MorphismProperty C) [HasPushou
       exact ⟨hf.hi, .ofIsPushout (.of_hasPushout f.hom hf.i) hk.i rfl rfl, hk.hi⟩
     hp := ⟨hf.hp, hk.hp⟩ }
 
-instance (I J : MorphismProperty C) [HasPushouts C] [HasFactorization I J] :
+instance (I J : MorphismProperty C) [I.HasPushouts] [HasFactorization I J] :
     HasFactorization I.arrowLatching J.arrow where
-  nonempty_mapFactorizationData φ :=
-    ⟨arrowFactorizationOfLeft I J φ (factorizationData I J φ.left)⟩
+  nonempty_mapFactorizationData {f g} φ := by
+    let hf := factorizationData I J φ.left
+    have : HasPushout hf.i f.hom := HasPushouts.hasPushout (P := I) _ hf.hi
+    have : HasPushout f.hom hf.i := hasPushout_symmetry _ _
+    exact ⟨arrowFactorizationOfLeft I J φ hf⟩
 
-/-- A weak factorization system `(I, J)` on `C` induces one on `Arrow C`, whose left class consists
-of the `I`-latching maps and whose right class consists of the levelwise `J`-maps. -/
-instance (I J : MorphismProperty C) [HasPushouts C] [IsWeakFactorizationSystem I J] :
+/-- If `C` has pushouts of the maps in `I`, a weak factorization system `(I, J)` on `C` induces one
+on `Arrow C`, whose left class consists of the `I`-latching maps and whose right class consists of
+the levelwise `J`-maps. -/
+instance (I J : MorphismProperty C) [I.HasPushouts] [IsWeakFactorizationSystem I J] :
     IsWeakFactorizationSystem I.arrowLatching J.arrow := by
   have := isStableUnderRetracts_left_of_wfs I J
   have := isStableUnderRetracts_right_of_wfs J I

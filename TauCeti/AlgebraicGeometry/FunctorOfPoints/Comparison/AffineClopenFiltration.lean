@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.Algebra.Category.CommAlgCat.Quotient
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.ClopenColimit
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.CategoryTheory.Yoneda
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 import TauCeti.CategoryTheory.Subfunctor.Basic
 
 /-!
@@ -49,8 +51,17 @@ of a pro-`p` subgroup on which a cocycle is required to be trivial
   `TauCeti.AffineClopenFiltration.ker_transition_eq`: the transition maps of the coordinate rings
   are the quotient maps by the idempotents.
 * `TauCeti.AffineClopenFiltration.exists_ι_apply_eq`: the pieces cover the union.
-* `TauCeti.AffineClopenFiltration.locallyOfFiniteType_union_hom`: the union is locally of finite
-  type if the pieces are of finite type.
+* `TauCeti.AffineClopenFiltration.exists_comp_ι_eq_unionPointsIso_hom_app_iff`: the points of the
+  union that factor through the piece `j` are the elements of the piece `j`.
+* `TauCeti.AffineClopenFiltration.property_union_hom`: a property of morphisms that is local at the
+  source passes from the pieces to the union.
+* `TauCeti.AffineClopenFiltration.locallyOfFiniteType_union_hom` and
+  `TauCeti.AffineClopenFiltration.locallyOfFinitePresentation_union_hom`: the union is locally of
+  finite type if the pieces are of finite type, and locally of finite presentation if the pieces are
+  finitely presented.
+* `TauCeti.AffineClopenFiltration.ι_mem_smoothLocus_iff`: the smooth locus of the union.
+* `TauCeti.AffineClopenFiltration.property_stratum_hom`: a property of morphisms that is local at
+  the source passes from the piece `j` to the stratum of `j`.
 * `TauCeti.AffineClopenFiltration.compactSpace_union_iff`: the union is quasi-compact exactly when
   one piece contains all the others.
 * `TauCeti.AffineClopenFiltration.mem_range_stratumι_iff`: the points of the stratum of `j` are the
@@ -289,19 +300,48 @@ instance (j : J) : Mono (E.ι j) :=
 instance [IsDirectedOrder J] (j : J) : IsClosedImmersion (E.ι j).left :=
   E.ι_left j ▸ inferInstanceAs (IsClosedImmersion (colimit.ι E.schemeDiagram j))
 
-/-- The union is locally of finite type if the pieces are of finite type. -/
-instance locallyOfFiniteType_union_hom [∀ j, Algebra.FiniteType R (E.coordinateRing j)] :
-    LocallyOfFiniteType E.union.hom := by
-  have := HasRingHomProperty.instIsZariskiLocalAtSource (P := @LocallyOfFiniteType)
-  refine (IsZariskiLocalAtSource.iff_of_openCover (P := @LocallyOfFiniteType)
+/-- A property of morphisms that is Zariski local at the source holds for the structure morphism of
+the union if it holds for the structure morphisms of the pieces. -/
+theorem property_union_hom (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtSource P]
+    (h : ∀ j, P ((algSpec (.of R)).obj (op (E.coordinateRing j))).hom) : P E.union.hom := by
+  refine (IsZariskiLocalAtSource.iff_of_openCover (P := P)
     (Scheme.IsLocallyDirected.openCover E.schemeDiagram)).2 fun (j : J) ↦ ?_
   -- The scheme underlying `E.union` is the colimit of `E.schemeDiagram`.
-  have h : (Scheme.IsLocallyDirected.openCover E.schemeDiagram).f j ≫ E.union.hom =
+  have hj : (Scheme.IsLocallyDirected.openCover E.schemeDiagram).f j ≫ E.union.hom =
       ((algSpec (.of R)).obj (op (E.coordinateRing j))).hom :=
     (congrArg (· ≫ E.union.hom) ((Scheme.IsLocallyDirected.openCover_f E.schemeDiagram j).trans
       (E.ι_left j).symm)).trans (Over.w (E.ι j))
-  rw [h]
-  exact AlgebraicGeometry.locallyOfFiniteType_algSpec_obj_hom R (E.coordinateRing j)
+  exact hj ▸ h j
+
+/-- The union is locally of finite type if the pieces are of finite type. -/
+instance locallyOfFiniteType_union_hom [∀ j, Algebra.FiniteType R (E.coordinateRing j)] :
+    LocallyOfFiniteType E.union.hom :=
+  have := HasRingHomProperty.instIsZariskiLocalAtSource (P := @LocallyOfFiniteType)
+  E.property_union_hom @LocallyOfFiniteType fun j ↦
+    AlgebraicGeometry.locallyOfFiniteType_algSpec_obj_hom R (E.coordinateRing j)
+
+/-- The union is locally of finite presentation if the pieces are finitely presented. -/
+instance locallyOfFinitePresentation_union_hom
+    [∀ j, Algebra.FinitePresentation R (E.coordinateRing j)] :
+    LocallyOfFinitePresentation E.union.hom :=
+  have := HasRingHomProperty.instIsZariskiLocalAtSource (P := @LocallyOfFinitePresentation)
+  E.property_union_hom @LocallyOfFinitePresentation fun j ↦ by
+    rw [algSpec_obj_hom]
+    exact locallyOfFinitePresentation_SpecMap_algebraMap R (E.coordinateRing j)
+
+/-- **The smooth locus of the union.** The structure morphism of the union is smooth at a point of
+the piece `j` exactly when the coordinate ring of `j` is smooth over `R` at the corresponding
+prime. -/
+theorem ι_mem_smoothLocus_iff [LocallyOfFinitePresentation E.union.hom] {j : J}
+    (x : PrimeSpectrum (E.coordinateRing j)) :
+    (E.ι j).left x ∈ E.union.hom.smoothLocus ↔ Algebra.IsSmoothAt R x.asIdeal := by
+  -- By definition, the piece is the spectrum of its coordinate ring over `Spec R`.
+  have h : (E.ι j).left ≫ E.union.hom = Spec.algebraMap R (E.coordinateRing j) := Over.w (E.ι j)
+  have hf : LocallyOfFinitePresentation ((E.ι j).left ≫ E.union.hom) := inferInstance
+  have : LocallyOfFinitePresentation (Spec.algebraMap R (E.coordinateRing j)) := h ▸ hf
+  have hx := SetLike.ext_iff.1 ((E.ι j).left.preimage_smoothLocus_eq E.union.hom) x
+  simp only [h] at hx
+  exact hx.trans (Scheme.Hom.mem_smoothLocus_specMap_algebraMap_iff R _ x)
 
 /-- The point of the union with values in `B` given by an element of the piece `j`. -/
 private noncomputable def point (j : J) {B : CommAlgCat.{u} R} (x : (E.piece j).toFunctor.obj B) :
@@ -405,6 +445,16 @@ theorem unionPointsIso_hom_app_apply [Nonempty J] {B : CommAlgCat.{u} R}
   -- By definition, the components of `E.unionPointsIso` are the maps `E.unionPoint`.
   E.unionPoint_eq x hj
 
+/-- The point of the union given by an element `x` factors through the piece `j` exactly when `x`
+lies in the piece `j`. -/
+theorem exists_comp_ι_eq_unionPointsIso_hom_app_iff [Nonempty J] {B : CommAlgCat.{u} R}
+    (x : (⨆ j, E.piece j).toFunctor.obj B) (j : J) :
+    (∃ g, g ≫ E.ι j = E.unionPointsIso.hom.app B x) ↔ x.val ∈ (E.piece j).obj B := by
+  refine ⟨fun ⟨g, hg⟩ ↦ ?_, fun hj ↦ ⟨_, (E.unionPointsIso_hom_app_apply x hj).symm⟩⟩
+  obtain ⟨y, hy⟩ := E.exists_point_eq_comp_ι j g
+  -- By definition, the components of `E.unionPointsIso` are the maps `E.unionPoint`.
+  exact (E.point_eq_point_iff _ _).1 (hy.trans hg) ▸ y.property
+
 omit [IsDirectedOrder J] in
 /-- A point of the piece `j` lies in a smaller piece `i` of the union when the element of `G` over
 the quotient by the corresponding prime lies in the subfunctor `i`. -/
@@ -500,11 +550,31 @@ instance isAffine_stratum (j : J) : IsAffine (E.stratum j).left :=
   -- `(E.stratum j).left` is the open subscheme on the clopen set `stratum E.schemeDiagram j`.
   Scheme.IsLocallyDirected.isAffineOpen_stratum E.schemeDiagram j
 
-/-- The strata are locally of finite type if the pieces are of finite type. -/
-instance locallyOfFiniteType_stratum_hom [∀ j, Algebra.FiniteType R (E.coordinateRing j)] (j : J) :
+/-- A property of morphisms that is Zariski local at the source holds for the structure morphism of
+the stratum of `j` if it holds for the structure morphism of the piece `j`. -/
+theorem property_stratum_hom (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtSource P] {j : J}
+    (h : P ((algSpec (.of R)).obj (op (E.coordinateRing j))).hom) : P (E.stratum j).hom := by
+  -- The stratum is an open subscheme of the piece `j`.
+  have hr : Set.range (E.stratumι j).left ⊆ Set.range (E.ι j).left :=
+    fun _ hy ↦ (mem_range_stratumι_iff.1 hy).1
+  rw [← Over.w (E.stratumι j), ← IsOpenImmersion.lift_fac _ _ hr, Category.assoc, Over.w (E.ι j)]
+  exact IsZariskiLocalAtSource.comp h (IsOpenImmersion.lift _ _ hr)
+
+/-- The stratum of `j` is locally of finite type if the piece `j` is of finite type. -/
+instance locallyOfFiniteType_stratum_hom (j : J) [Algebra.FiniteType R (E.coordinateRing j)] :
     LocallyOfFiniteType (E.stratum j).hom :=
-  -- By definition, `E.stratum j` is the open subscheme with the structure morphism of the union.
-  inferInstanceAs (LocallyOfFiniteType ((E.stratumOpens j).ι ≫ E.union.hom))
+  have := HasRingHomProperty.instIsZariskiLocalAtSource (P := @LocallyOfFiniteType)
+  E.property_stratum_hom @LocallyOfFiniteType <|
+    AlgebraicGeometry.locallyOfFiniteType_algSpec_obj_hom R (E.coordinateRing j)
+
+/-- The stratum of `j` is locally of finite presentation if the piece `j` is finitely presented. -/
+instance locallyOfFinitePresentation_stratum_hom (j : J)
+    [Algebra.FinitePresentation R (E.coordinateRing j)] :
+    LocallyOfFinitePresentation (E.stratum j).hom :=
+  have := HasRingHomProperty.instIsZariskiLocalAtSource (P := @LocallyOfFinitePresentation)
+  E.property_stratum_hom @LocallyOfFinitePresentation <| by
+    rw [algSpec_obj_hom]
+    exact locallyOfFinitePresentation_SpecMap_algebraMap R (E.coordinateRing j)
 
 /-- A point of the piece `j` lies in the stratum of `j` when the element of `G` over the quotient by
 the corresponding prime lies in none of the smaller subfunctors. -/

@@ -112,7 +112,7 @@ lemma isCofibrant_span_iff (S : WalkingSpan ⥤ C) :
   have h0 := hi WalkingSpan.zero
   -- Along each leg, the map from the initial span has initial objects as its source.
   have hleg {j : WalkingSpan} (f : WalkingSpan.zero ⟶ j) :
-      (cofibrations C).arrowLatching (legArrow f (initial.to S)) ↔
+      (cofibrations C).arrowLatching (NatTrans.mapArrow (initial.to S) f) ↔
         cofibrations C ((initial.to S).app WalkingSpan.zero) ∧ cofibrations C (S.map f) :=
     arrowLatching_iff_of_isInitial _ _ h0 (hi j)
   constructor

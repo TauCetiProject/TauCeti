@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Analysis.Normed.Operator.Compact.Pi
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Finite-basis reconstruction in `Lᵖ`
@@ -17,8 +18,10 @@ An `Lᵖ` function with finite-dimensional target is the sum of its scalar coord
 multiplied by the basis vectors. This transports `Module.Basis.sum_repr` through
 `ContinuousLinearMap.compLpL` and permits coordinatewise arguments about vector-valued operators.
 The same decomposition bounds the `Lᵖ` seminorm of a function by those of its coordinates, and that
-of a field of functionals by those of its values on the basis vectors
-(`Module.Basis.eLpNorm_le_sum_enorm_mul_eLpNorm_apply`). A function agrees almost everywhere with
+of a field of continuous linear maps by those of its values on the basis vectors
+(`Module.Basis.eLpNorm_le_sum_enorm_mul_eLpNorm_apply`), or by the coordinates of those values in a
+basis of the target (`Module.Basis.eLpNorm_le_sum_sum_enorm_mul_eLpNorm_coord_apply`). A function
+agrees almost everywhere with
 the sum assembled from almost-everywhere representatives of its coordinates
 (`Module.Basis.ae_eq_sum_smul_of_coord_ae_eq`). Applying a field of linear maps `V` to a field
 `u` expands in the same way: in `Lᵖ`, `x ↦ V x (u x)` is the sum of the Hölder products of the
@@ -26,6 +29,9 @@ coordinates of `u` with the fields `x ↦ V x (b i)` (`Module.Basis.eq_sum_smul_
 Consequently, an operator into `Lᵖ` with finite-dimensional target is compact as soon as each of
 its scalar projections is compact
 (`TauCeti.isCompactOperator_of_forall_isCompactOperator_compLpL_comp`).
+
+For a finite basis `b`, a field of linear maps whose values on the basis belong to `Lᵖ` can be
+assembled in `Lᵖ` using the coordinate functionals (`Module.Basis.memLp_sum_smulRight`).
 -/
 
 public section
@@ -101,19 +107,56 @@ theorem eLpNorm_le_sum_enorm_mul_eLpNorm_coord (b : Module.Basis ι 𝕜 F)
           hg).smul_const (b i)
       · rw [eNorm_smul, mul_comm]
 
-/-- The `Lᵖ` seminorm of a field of functionals on a space with a finite basis `b` is controlled
-by the `Lᵖ` seminorms of its values on the basis vectors, weighted by the norms of the coordinate
-functionals of `b`: these are the coordinates of the field in the dual basis. -/
-theorem eLpNorm_le_sum_enorm_mul_eLpNorm_apply (b : Module.Basis ι 𝕜 F)
-    {g : α → F →L[𝕜] 𝕜} (hg : AEStronglyMeasurable g μ) :
+/-- The `Lᵖ` seminorm of a field of continuous linear maps on a space with a finite basis `b` is
+controlled by the `Lᵖ` seminorms of its values on the basis vectors, weighted by the norms of the
+coordinate functionals of `b`. -/
+theorem eLpNorm_le_sum_enorm_mul_eLpNorm_apply {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] (b : Module.Basis ι 𝕜 F) {g : α → F →L[𝕜] G}
+    (hg : AEStronglyMeasurable g μ) :
     eLpNorm g p μ ≤
       ∑ i, ‖(b.coord i).toContinuousLinearMap‖ₑ * eLpNorm (fun x ↦ g x (b i)) p μ := by
-  classical
-  -- The dual basis of `b`, as continuous functionals.
-  let κ : Module.Basis ι 𝕜 (F →L[𝕜] 𝕜) := b.dualBasis.map LinearMap.toContinuousLinearMap
-  have hcoord (i : ι) (f : F →L[𝕜] 𝕜) : κ.coord i f = f (b i) := by
-    simp [κ, Module.Basis.coord_apply, Module.Basis.map_repr, Module.Basis.dualBasis_repr]
-  simpa [κ, hcoord] using κ.eLpNorm_le_sum_enorm_mul_eLpNorm_coord hg
+  have hsum : g = ∑ i, fun x ↦ (b.coord i).toContinuousLinearMap.smulRight (g x (b i)) := by
+    funext x
+    rw [Finset.sum_apply]
+    exact (b.sum_coord_smulRight (g x)).symm
+  have hterm (i : ι) :
+      eLpNorm (fun x ↦ (b.coord i).toContinuousLinearMap.smulRight (g x (b i))) p μ ≤
+        ‖(b.coord i).toContinuousLinearMap‖ₑ * eLpNorm (fun x ↦ g x (b i)) p μ := by
+    have hm : AEStronglyMeasurable
+        (fun x ↦ (b.coord i).toContinuousLinearMap.smulRight (g x (b i))) μ :=
+      (ContinuousLinearMap.smulRightL 𝕜 𝕜 𝕜 F G
+        (b.coord i).toContinuousLinearMap).continuous.comp_aestronglyMeasurable
+        (hg.apply_continuousLinearMap (b i))
+    refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' _ hm (Filter.Eventually.of_forall fun x ↦ ?_)
+    rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _),
+      ContinuousLinearMap.norm_smulRight_apply]
+  have htri : eLpNorm (∑ i : ι, fun x ↦ (b.coord i).toContinuousLinearMap.smulRight (g x (b i)))
+      p μ ≤ ∑ i : ι, eLpNorm (fun x ↦ (b.coord i).toContinuousLinearMap.smulRight (g x (b i)))
+        p μ := by
+    have hp1 : 1 ≤ p := Fact.out
+    exact eLpNorm_sum_le (ε' := F →L[𝕜] G) hp1
+  calc eLpNorm g p μ
+      = eLpNorm (∑ i : ι, fun x ↦ (b.coord i).toContinuousLinearMap.smulRight (g x (b i)))
+          p μ := congrArg (fun h ↦ eLpNorm h p μ) hsum
+    _ ≤ ∑ i : ι, eLpNorm (fun x ↦ (b.coord i).toContinuousLinearMap.smulRight (g x (b i)))
+          p μ := htri
+    _ ≤ ∑ i, ‖(b.coord i).toContinuousLinearMap‖ₑ * eLpNorm (fun x ↦ g x (b i)) p μ :=
+        Finset.sum_le_sum fun i _ ↦ hterm i
+
+/-- The `Lᵖ` seminorm of a field of continuous linear maps between spaces with finite bases `b` and
+`c` is controlled by the `Lᵖ` seminorms of its matrix entries `x ↦ c.coord j (g x (b i))`. -/
+theorem eLpNorm_le_sum_sum_enorm_mul_eLpNorm_coord_apply {G ι' : Type*}
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] [FiniteDimensional 𝕜 G] [Fintype ι']
+    (b : Module.Basis ι 𝕜 F) (c : Module.Basis ι' 𝕜 G)
+    {g : α → F →L[𝕜] G} (hg : AEStronglyMeasurable g μ) :
+    eLpNorm g p μ ≤
+      ∑ i, ∑ j, ‖(b.coord i).toContinuousLinearMap‖ₑ * ‖c j‖ₑ *
+        eLpNorm (fun x ↦ c.coord j (g x (b i))) p μ := by
+  refine (b.eLpNorm_le_sum_enorm_mul_eLpNorm_apply hg).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  refine (mul_le_mul_right
+    (c.eLpNorm_le_sum_enorm_mul_eLpNorm_coord (hg.apply_continuousLinearMap (b i))) _).trans_eq ?_
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ (mul_assoc _ _ _).symm
 
 /-- The `Lᵖ` norm of a field of functionals on a space with a finite basis `b` is at most a
 constant, the sum of the norms of the coordinate functionals of `b`, times the sum of the `Lᵖ`
@@ -154,17 +197,28 @@ theorem ae_eq_sum_smul_of_coord_ae_eq {R M : Type*} [Semiring R] [AddCommMonoid 
   simp only [← hz, Module.Basis.coord_apply, b.sum_repr]
 
 omit [Fact (1 ≤ p)] in
+/-- The field of linear maps assembled from `Lᵖ` values on a finite basis belongs to `Lᵖ`. -/
+theorem memLp_sum_smulRight {H : Type*} [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+    (b : Module.Basis ι 𝕜 F) {g : ι → α → H} (hg : ∀ i, MemLp (g i) p μ) :
+    MemLp (fun x ↦ ∑ i, (b.coord i).toContinuousLinearMap.smulRight (g i x)) p μ :=
+  memLp_finsetSum (f := fun i x ↦ (b.coord i).toContinuousLinearMap.smulRight (g i x))
+    Finset.univ fun i _ ↦
+      (ContinuousLinearMap.smulRightL 𝕜 𝕜 𝕜 F H (b.coord i).toContinuousLinearMap).comp_memLp'
+        (hg i)
+
+omit [Fact (1 ≤ p)] in
 /-- **Expanding a field of linear maps applied to a field in a finite basis.** Let `b` be a finite
-basis of `M` over `R`, and let `S` be an `R`-algebra. If `N ∈ Lᵖ` represents `x ↦ V x (u x)`, each
-`f i ∈ L^∞` represents the coordinate `x ↦ b.coord i (u x)`, read in `S`, and each `g i ∈ Lᵖ`
-represents `x ↦ V x (b i)`, then `N` is the sum of the Hölder products `f i • g i`. -/
+basis of `M` over `R`, let `S` be an `R`-algebra, and let `1/q + 1/r = 1/p`. If `N ∈ Lᵖ` represents
+`x ↦ V x (u x)`, each `f i ∈ L^q` represents the coordinate `x ↦ b.coord i (u x)`, read in `S`, and
+each `g i ∈ L^r` represents `x ↦ V x (b i)`, then `N` is the sum of the Hölder products
+`f i • g i`. -/
 theorem eq_sum_smul_of_ae_eq_apply {R S M H : Type*} [CommSemiring R] [NormedRing S]
     [Algebra R S] [AddCommMonoid M] [Module R M] [TopologicalSpace M] [NormedAddCommGroup H]
     [Module R H] [Module S H] [IsBoundedSMul S H] [IsScalarTower R S H]
-    (b : Module.Basis ι R M) {u : α → M} {V : α → M →L[R] H}
+    (b : Module.Basis ι R M) {q r : ℝ≥0∞} [q.HolderTriple r p] {u : α → M} {V : α → M →L[R] H}
     {N : Lp H p μ} (hN : N =ᵐ[μ] fun x ↦ V x (u x))
-    {f : ι → Lp S ∞ μ} (hf : ∀ i, f i =ᵐ[μ] fun x ↦ algebraMap R S (b.coord i (u x)))
-    {g : ι → Lp H p μ} (hg : ∀ i, g i =ᵐ[μ] fun x ↦ V x (b i)) :
+    {f : ι → Lp S q μ} (hf : ∀ i, f i =ᵐ[μ] fun x ↦ algebraMap R S (b.coord i (u x)))
+    {g : ι → Lp H r μ} (hg : ∀ i, g i =ᵐ[μ] fun x ↦ V x (b i)) :
     N = ∑ i, (f i • g i : Lp H p μ) := by
   refine Lp.ext ?_
   filter_upwards [hN, Lp.coeFn_finsetSum Finset.univ fun i ↦ (f i • g i : Lp H p μ),

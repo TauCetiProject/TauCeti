@@ -33,6 +33,9 @@ parity `n` has.
 * `isTopologicallyNilpotent_neg` : the same fact as a `simp` iff, mirroring `isPowerBounded_neg`.
 * `IsTopologicallyNilpotent.pow` : a positive power of a topologically nilpotent element is
   topologically nilpotent.
+* `IsTopologicallyNilpotent.exists_forall_lt_isTopologicallyNilpotent_mul_inv` : a topologically
+  nilpotent unit gives a tuple of units, indexed by a finite preorder, such that `s i / s j` is
+  topologically nilpotent for `i < j`.
 * `eventually_mul_pow_mem_of_isTopologicallyNilpotent`, and its `.exists` form: a topologically
   nilpotent element absorbs any fixed element into any neighbourhood of `0`.
 * `isTopologicallyNilpotent_pow_iff` : a positive power of an element is topologically nilpotent
@@ -41,6 +44,8 @@ parity `n` has.
   indiscrete.
 * `Prod.isTopologicallyNilpotent_iff` : an element of a product is topologically nilpotent exactly
   when both of its components are.
+* `TauCeti.isClosed_topologicalNilradical` : the topological nilradical is closed in a linearly
+  topologised commutative ring with continuous translations.
 * `IsTopologicallyNilpotent.mem_jacobson`, `topologicalNilradical_le_jacobson` : if an
   ideal that is a neighbourhood of `0` lies in the Jacobson radical (for instance, the ring is
   adically complete with respect to an open ideal), so does every topologically nilpotent element.
@@ -111,6 +116,20 @@ theorem IsTopologicallyNilpotent.pow {a : M} (ha : IsTopologicallyNilpotent a) {
     (tendsto_atTop_mono (fun m ↦ Nat.le_mul_of_pos_left m (Nat.pos_of_ne_zero hn)) tendsto_id)
   simpa only [IsTopologicallyNilpotent, Function.comp_def, id, pow_mul] using h
 
+/-- If there is a topologically nilpotent unit `x`, then on every finite preorder there is a tuple
+`s` of units such that `s i / s j` is topologically nilpotent for all `i < j`. Conjugation by the
+powers of the diagonal matrix with entries `s` then contracts the upper unitriangular matrices. -/
+theorem IsTopologicallyNilpotent.exists_forall_lt_isTopologicallyNilpotent_mul_inv {ι : Type*}
+    [Finite ι] [Preorder ι] {x : Mˣ} (hx : IsTopologicallyNilpotent (x : M)) :
+    ∃ s : ι → Mˣ, ∀ ⦃i j⦄, i < j → IsTopologicallyNilpotent ((s i * (s j)⁻¹ : Mˣ) : M) := by
+  refine ⟨fun i ↦ (x ^ (Set.Iio i).ncard)⁻¹, fun i j hij ↦ ?_⟩
+  have hlt := Set.ncard_lt_ncard (Set.Iio_ssubset_Iio hij)
+  have h : (x ^ (Set.Iio i).ncard)⁻¹ * ((x ^ (Set.Iio j).ncard)⁻¹)⁻¹ =
+      x ^ ((Set.Iio j).ncard - (Set.Iio i).ncard) := by
+    rw [inv_inv, inv_mul_eq_iff_eq_mul, pow_mul_pow_sub _ hlt.le]
+  rw [h, Units.val_pow_eq_pow_val]
+  exact hx.pow (Nat.sub_ne_zero_of_lt hlt)
+
 end Pow
 
 section Absorb
@@ -158,14 +177,19 @@ theorem isTopologicallyNilpotent_pow_iff {a : M} {m : ℕ} (hm : m ≠ 0) :
 
 end Absorb
 
+/-- One is topologically nilpotent exactly when it specializes to zero. -/
+theorem TauCeti.isTopologicallyNilpotent_one_iff_specializes {R : Type*} [MonoidWithZero R]
+    [TopologicalSpace R] : IsTopologicallyNilpotent (1 : R) ↔ (1 : R) ⤳ 0 := by
+  rw [specializes_iff_pure]
+  simp only [IsTopologicallyNilpotent, one_pow, Tendsto, Filter.map_const]
+
 /-- **`1` is not topologically nilpotent** in a topological ring whose topology is not indiscrete,
 for instance in a nonzero Hausdorff ring. -/
 theorem not_isTopologicallyNilpotent_one (R : Type*) [Ring R] [TopologicalSpace R]
     [SeparatelyContinuousAdd R] [SeparatelyContinuousMul R] [NontrivialTopology R] :
     ¬IsTopologicallyNilpotent (1 : R) := by
   intro h
-  have h1 : (1 : R) ⤳ 0 := specializes_iff_pure.mpr <| by
-    simpa only [IsTopologicallyNilpotent, one_pow, Tendsto, Filter.map_const] using h
+  have h1 := TauCeti.isTopologicallyNilpotent_one_iff_specializes.mp h
   -- translating and scaling `1 ⤳ 0` gives `x ⤳ y` for all `x` and `y`
   have hs (x y : R) : x ⤳ y := by
     simpa using (h1.map (continuous_const_mul (x - y))).map (continuous_add_const y)
@@ -191,6 +215,24 @@ end Prod
 section Jacobson
 
 variable {R : Type*} [CommRing R] [TopologicalSpace R]
+
+/-- The topological nilradical is closed in a linearly topologised commutative ring with
+continuous translations. -/
+theorem TauCeti.isClosed_topologicalNilradical [SeparatelyContinuousAdd R] [IsLinearTopology R R] :
+    IsClosed (topologicalNilradical R : Set R) := by
+  apply isClosed_of_closure_subset
+  intro x hx
+  apply IsTopologicallyNilpotent.mem_topologicalNilradical_iff.mpr
+  refine IsLinearTopology.hasBasis_ideal.tendsto_right_iff.mpr fun J hJ ↦ ?_
+  have hopen : IsOpen (J.radical : Set R) :=
+    J.radical.toAddSubgroup.isOpen_of_mem_nhds (mem_of_superset hJ Ideal.le_radical)
+  have hsub : (topologicalNilradical R : Set R) ⊆ J.radical := fun _ hy ↦
+    Ideal.mem_radical_iff.mpr
+      ((IsTopologicallyNilpotent.mem_topologicalNilradical_iff.mp hy).exists_pow_mem_of_mem_nhds hJ)
+  obtain ⟨m, hm⟩ := Ideal.mem_radical_iff.mp
+    (closure_minimal hsub (J.radical.toAddSubgroup.isClosed_of_isOpen hopen) hx)
+  filter_upwards [eventually_ge_atTop m] with n hn
+  exact J.mem_of_dvd (pow_dvd_pow x hn) hm
 
 /-- **Topologically nilpotent elements lie in the Jacobson radical** as soon as some ideal `I`
 that is a neighbourhood of `0` does, for instance when `I` is open and `R` is `I`-adically
@@ -291,5 +333,20 @@ theorem IsTopologicallyNilpotent.prod_one_sub_sub_one {K : Type*} [CommSemiring 
     simpa only [neg_one_mul] using ih.add (((ha.mul_left _).mul_right _).mul_left (-1))
 
 end MultisetProd
+
+section Inducing
+
+variable {M N F : Type*} [MonoidWithZero M] [MonoidWithZero N] [TopologicalSpace M]
+  [TopologicalSpace N] [FunLike F M N] [MonoidWithZeroHomClass F M N]
+
+/-- Along a homomorphism which induces the topology, an element is topologically nilpotent exactly
+when its image is. -/
+theorem _root_.Topology.IsInducing.isTopologicallyNilpotent_map_iff {φ : F}
+    (hφ : Topology.IsInducing φ)
+    {a : M} : IsTopologicallyNilpotent (φ a) ↔ IsTopologicallyNilpotent a := by
+  rw [IsTopologicallyNilpotent, IsTopologicallyNilpotent, hφ.tendsto_nhds_iff, map_zero]
+  simp only [Function.comp_def, map_pow]
+
+end Inducing
 
 end

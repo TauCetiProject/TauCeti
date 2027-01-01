@@ -197,6 +197,20 @@ variable {N : Type*} [AddCommGroup N]
 variable {rho : Representation ℤ (L ≃ₐ[k] L) M}
 variable {tau : Representation ℤ (L ≃ₐ[k] L) N}
 
+/-- Precomposition by an intertwiner commutes with the Galois action on points. -/
+@[simp] theorem _root_.Representation.IntertwiningMap.diagonalizablePointsAction_comp
+    (f : Representation.IntertwiningMap rho tau)
+    (σ : L ≃ₐ[k] L) (t : Multiplicative N →* Lˣ) :
+    rho.diagonalizablePointsAction σ (t.comp f.toLinearMap.toAddMonoidHom.toMultiplicative) =
+      (tau.diagonalizablePointsAction σ t).comp f.toLinearMap.toAddMonoidHom.toMultiplicative := by
+  apply MonoidHom.ext
+  intro m
+  apply Units.ext
+  simp only [Representation.coe_diagonalizablePointsAction_apply, MonoidHom.comp_apply,
+    AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
+    LinearMap.toAddMonoidHom_coe, Representation.IntertwiningMap.coe_toLinearMap]
+  rw [Representation.IntertwiningMap.isIntertwining rho tau f σ⁻¹]
+
 /-- The map of split group algebras induced by an equivariant exponent map commutes with
 the simultaneous Galois action on coefficients and exponents. -/
 @[simp]
@@ -351,3 +365,32 @@ theorem comul_groupAlgebraAction
       simp
 
 end TauCeti.GaloisDescent
+
+/-! ### Change of coefficients on diagonalizable points
+
+For the map of bands in Kottwitz (2014), §2.10, p. 10, postcompose with the map on units.
+The equivariance proof uses the evaluation formula as in the exponent change above.
+-/
+
+namespace Representation
+
+variable {M L L' : Type*} [AddCommGroup M] [CommSemiring L] [CommSemiring L']
+
+variable {k k' : Type*} [CommSemiring k] [CommSemiring k'] [Algebra k L] [Algebra k' L']
+
+/-- Postcomposition is equivariant for a pair of automorphisms that agree on coefficients
+through `φ` and induce the same action on the characters. For a change of Galois extension,
+take `σ` to be the restriction of `σ'`. -/
+theorem comp_diagonalizablePointsAction
+    (ρ : Representation ℤ (L ≃ₐ[k] L) M) (ρ' : Representation ℤ (L' ≃ₐ[k'] L') M)
+    (φ : L →* L') (σ : L ≃ₐ[k] L) (σ' : L' ≃ₐ[k'] L')
+    (hφ : ∀ a, φ (σ a) = σ' (φ a)) (hρ : ρ σ⁻¹ = ρ' σ'⁻¹)
+    (t : Multiplicative M →* Lˣ) :
+    (Units.map φ).comp (ρ.diagonalizablePointsAction σ t) =
+      ρ'.diagonalizablePointsAction σ' ((Units.map φ).comp t) := by
+  apply MonoidHom.ext
+  intro m
+  apply Units.ext
+  simp only [MonoidHom.comp_apply, Units.coe_map, coe_diagonalizablePointsAction_apply, hφ, hρ]
+
+end Representation

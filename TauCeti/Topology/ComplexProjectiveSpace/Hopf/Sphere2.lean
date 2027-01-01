@@ -50,7 +50,8 @@ vanishes.
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Example 4.45 (the Hopf
-  fibration and `π₃(S²) ≅ ℤ`) and Theorem 4.41 (the exact homotopy sequence of a fibration).
+  fibration `S³ → S²`), Theorem 4.41 (the exact homotopy sequence of a fibration) and Example 4.51
+  (`π_k(S³) ≅ π_k(S²)` for `k ≥ 3`, and `π₃(S²) ≅ ℤ`).
 * H. Hopf, *Über die Abbildungen der dreidimensionalen Sphäre auf die Kugelfläche*, Math. Ann.
   104 (1931), 637–665.
 -/
@@ -69,10 +70,12 @@ universe w
 open ComplexProjectiveSpace
 
 /-- **`π_k(S³) ≅ π_k(S²)` for `k ≥ 3`.** The Hopf map induces a bijection on the homotopy groups
-modelled on `I^N` for every finite type `N` with at least three elements, at every base point. -/
-theorem bijective_homotopyGroupMap_hopfSphere2 {N : Type*} [Finite N] (hN : 3 ≤ Nat.card N)
+modelled on `I^N` for every type `N` with `3 ≤ Nat.card N`, at every base point. Such a type is
+finite, since `Nat.card` of an infinite type is `0`. -/
+theorem bijective_homotopyGroupMap_hopfSphere2 {N : Type*} (hN : 3 ≤ Nat.card N)
     (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
     Function.Bijective (HomotopyGroup.map (N := N) hopfSphere2 (rfl : hopfSphere2 v = _)) := by
+  have : Finite N := Nat.finite_of_card_ne_zero (by omega)
   -- The exact sequence of the Hopf fibration indexes `π_{k+1}` by `Option (Fin k)`.
   obtain ⟨k, hk⟩ : ∃ k, Nat.card N = k + 1 := ⟨Nat.card N - 1, by omega⟩
   have : Nontrivial (Fin k) := Fin.nontrivial_iff_two_le.2 (by omega)
@@ -87,8 +90,8 @@ theorem bijective_homotopyGroupMap_hopfSphere2 {N : Type*} [Finite N] (hN : 3 �
     (homeomorphSphere2_mk v)).bijective.comp (bijective_homotopyGroupMap_mk v)
 
 /-- For `k ≥ 3`, the isomorphism `π_k(S³, v) ≃* π_k(S², h v)` induced by the Hopf map `h`, with
-`π_k` modelled on `I^N` for a finite type `N` of cardinality `k`. -/
-def hopfSphere2HomotopyGroupMulEquiv {N : Type*} [Finite N] [DecidableEq N] [Nonempty N]
+`π_k` modelled on `I^N` for a type `N` with `Nat.card N = k`. -/
+def hopfSphere2HomotopyGroupMulEquiv {N : Type*} [DecidableEq N] [Nonempty N]
     (hN : 3 ≤ Nat.card N) (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
     HomotopyGroup N (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) v ≃*
       HomotopyGroup N Sphere2 (hopfSphere2 v) :=
@@ -96,7 +99,7 @@ def hopfSphere2HomotopyGroupMulEquiv {N : Type*} [Finite N] [DecidableEq N] [Non
     (bijective_homotopyGroupMap_hopfSphere2 hN v)
 
 @[simp]
-theorem hopfSphere2HomotopyGroupMulEquiv_apply {N : Type*} [Finite N] [DecidableEq N] [Nonempty N]
+theorem hopfSphere2HomotopyGroupMulEquiv_apply {N : Type*} [DecidableEq N] [Nonempty N]
     (hN : 3 ≤ Nat.card N) (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1)
     (a : HomotopyGroup N (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) v) :
     hopfSphere2HomotopyGroupMulEquiv hN v a = HomotopyGroup.map hopfSphere2 rfl a :=

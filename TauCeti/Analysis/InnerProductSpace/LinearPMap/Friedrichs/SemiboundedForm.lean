@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.FormCore
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # The closed form of a symmetric operator bounded below
@@ -35,6 +36,13 @@ the limit of `⟪S xₙ, yₙ⟫_𝕜` (Kato, Chapter VI, §1.4, Theorem 1.17).
 * `LinearPMap.isLowerBound_friedrichsClosedForm`, `LinearPMap.isClosed_friedrichsClosedForm` and
   `LinearPMap.dense_domain_friedrichsClosedForm`.
 * `LinearPMap.operator_friedrichsClosedForm`: the closed form represents the Friedrichs extension.
+* `LinearPMap.mem_graph_friedrichsExtension_iff_mem_domain_closedForm_and_mem_graph_adjoint` and
+  `LinearPMap.mem_domain_friedrichsExtension_iff_mem_domain_closedForm_and_mem_domain_adjoint`: the
+  domain of the Friedrichs extension is the intersection of the form domain with the domain of the
+  adjoint `S†`, and the extension acts there as `S†`.
+* `LinearPMap.domain_friedrichsExtension_le_domain_friedrichsClosedForm`,
+  `LinearPMap.friedrichsClosedForm_form_eq_inner`: on the domain of the Friedrichs extension `T`,
+  the closed form is `q(x, v) = ⟪T x, v⟫_𝕜`.
 * `LinearPMap.IsFormCore.dense_toFormSpace`: a form core is dense in every form space.
 * `LinearPMap.mem_domain_friedrichsClosedForm_iff`: the form domain consists of the limits of
   sequences that are Cauchy for the form.
@@ -44,6 +52,8 @@ the limit of `⟪S xₙ, yₙ⟫_𝕜` (Kato, Chapter VI, §1.4, Theorem 1.17).
 ## References
 
 * T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapter VI, §1.3 and §1.4.
+* G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3,
+  Theorems 2.12 and 2.13.
 -/
 
 public section
@@ -100,6 +110,10 @@ theorem coe_mem_domain_friedrichsClosedForm (x : S.domain) :
   rw [domain_friedrichsClosedForm]
   exact ⟨toFriedrichsSpace hS x, friedrichsInclusion_toFriedrichsSpace hS x⟩
 
+/-- The domain of `S` lies in the domain of the closed form, as an inequality of subspaces. -/
+private theorem domain_le_friedrichsClosedForm : S.domain ≤ (friedrichsClosedForm hS).domain :=
+  fun x hx ↦ coe_mem_domain_friedrichsClosedForm hS ⟨x, hx⟩
+
 /-- `LinearPMap.friedrichsClosedFormDomainEquiv` sends the image of a vector `x` of the domain of
 `S` in the form completion to `x`. -/
 @[simp]
@@ -150,6 +164,59 @@ theorem operator_friedrichsClosedForm (hdense : Dense (S.domain : Set E)) :
   (SemiboundedForm.operator_ofModel _ _ _ _ _ (denseRange_friedrichsInclusion hS hdense)).trans
     (friedrichsExtension_eq_closedFormOperator hS hdense).symm
 
+/-- **The Friedrichs extension is the adjoint on the form domain.** A pair `(x, h)` lies on the
+graph of the Friedrichs extension of `S` exactly when `x` lies in the form domain of `S` and
+`(x, h)` lies on the graph of `S†`. -/
+theorem mem_graph_friedrichsExtension_iff_mem_domain_closedForm_and_mem_graph_adjoint
+    (hdense : Dense (S.domain : Set E)) {x h : E} :
+    (x, h) ∈ (friedrichsExtension hS hdense).graph ↔
+      x ∈ (friedrichsClosedForm hS).domain ∧ (x, h) ∈ S.adjoint.graph := by
+  rw [domain_friedrichsClosedForm, mem_graph_friedrichsExtension_iff]
+  constructor
+  · rintro ⟨u, hu, hform⟩
+    exact ⟨⟨u, hu⟩, le_graph_of_le (friedrichsExtension_le_adjoint hS hdense)
+      ((mem_graph_friedrichsExtension_iff hS hdense).2 ⟨u, hu, hform⟩)⟩
+  · rintro ⟨⟨u, rfl⟩, hadj⟩
+    refine ⟨u, rfl, fun v ↦ ?_⟩
+    -- Both sides are continuous in `v`, so it is enough to take `v` in the domain of `S`.
+    refine (denseRange_toFriedrichsSpace hS).induction_on v
+      (isClosed_eq (by fun_prop) (by fun_prop)) fun y ↦ ?_
+    obtain ⟨z, hz, hzh⟩ := S.adjoint.mem_graph_iff.1 hadj
+    simp only [ContinuousLinearMap.coe_coe] at hz hzh
+    rw [friedrichsForm_toFriedrichsSpace_right, friedrichsInclusion_toFriedrichsSpace, ← hzh,
+      adjoint_isFormalAdjoint hdense z y, hz]
+
+/-- **The domain of the Friedrichs extension** is the intersection of the form domain of `S` with
+the domain of `S†`. -/
+theorem mem_domain_friedrichsExtension_iff_mem_domain_closedForm_and_mem_domain_adjoint
+    (hdense : Dense (S.domain : Set E)) {x : E} :
+    x ∈ (friedrichsExtension hS hdense).domain ↔
+      x ∈ (friedrichsClosedForm hS).domain ∧ x ∈ S.adjoint.domain := by
+  simp only [mem_domain_iff, exists_and_left,
+    mem_graph_friedrichsExtension_iff_mem_domain_closedForm_and_mem_graph_adjoint]
+
+/-- The domain of the Friedrichs extension lies in the domain of the closed form. -/
+theorem domain_friedrichsExtension_le_domain_friedrichsClosedForm
+    (hdense : Dense (S.domain : Set E)) :
+    (friedrichsExtension hS hdense).domain ≤ (friedrichsClosedForm hS).domain := by
+  rw [← operator_friedrichsClosedForm hS hdense]
+  exact SemiboundedForm.domain_operator_le _ _
+
+/-- On the domain of the Friedrichs extension `T`, the closed form is the pairing with `T`:
+`q(x, v) = ⟪T x, v⟫_𝕜`. -/
+@[simp]
+theorem friedrichsClosedForm_form_eq_inner (hdense : Dense (S.domain : Set E))
+    (x : (friedrichsExtension hS hdense).domain) (v : (friedrichsClosedForm hS).domain) :
+    (friedrichsClosedForm hS).form
+        ⟨x, domain_friedrichsExtension_le_domain_friedrichsClosedForm hS hdense x.property⟩ v =
+      ⟪friedrichsExtension hS hdense x, (v : E)⟫_𝕜 := by
+  -- This is `SemiboundedForm.form_eq_inner_operator` for the operator of the closed form.
+  have hx : (x : E) ∈ ((friedrichsClosedForm hS).operator
+      (dense_domain_friedrichsClosedForm hS hdense)).domain :=
+    (operator_friedrichsClosedForm hS hdense).symm ▸ x.property
+  exact (SemiboundedForm.form_eq_inner_operator _ _ ⟨(x : E), hx⟩ v).trans <| by
+    rw [LinearPMap.congr_fun (operator_friedrichsClosedForm hS hdense) hx x.property]
+
 /-! ### Form cores -/
 
 /-- The form completion is isometric to the form space of the shift `1 - γ`. -/
@@ -191,32 +258,12 @@ theorem IsFormCore.dense_toFormSpace {D : Submodule 𝕜 E} (hD : IsFormCore hS 
 
 /-! ### Sequences that are Cauchy for the form -/
 
-omit [CompleteSpace E] in
-/-- The squared form distance of two vectors of the domain of `S` splits into its form part and its
-part in `E`. -/
-private theorem dist_toFriedrichsSpace_sq (x y : S.domain) :
-    dist (toFriedrichsSpace hS x) (toFriedrichsSpace hS y) ^ 2 =
-      (RCLike.re ⟪S (x - y), ((x - y : S.domain) : E)⟫_𝕜 - γ * ‖((x - y : S.domain) : E)‖ ^ 2) +
-        dist (x : E) y ^ 2 := by
-  rw [dist_eq_norm, dist_eq_norm, ← _root_.map_sub, norm_toFriedrichsSpace_sq, Submodule.coe_sub]
-  ring
-
-/-- A sequence of the domain of `S` converging to `x` in `E` and Cauchy for the form converges in
-the form completion to a vector over `x`. -/
-private theorem exists_tendsto_toFriedrichsSpace {s : ℕ → S.domain} {x : E}
-    (hsx : Tendsto (fun n ↦ (s n : E)) atTop (𝓝 x))
-    (hs : Tendsto (fun p : ℕ × ℕ ↦
-      RCLike.re ⟪S (s p.1 - s p.2), ((s p.1 - s p.2 : S.domain) : E)⟫_𝕜 -
-        γ * ‖((s p.1 - s p.2 : S.domain) : E)‖ ^ 2) atTop (𝓝 0)) :
-    ∃ u : FriedrichsSpace S γ hS, friedrichsInclusion hS u = x ∧
-      Tendsto (fun n ↦ toFriedrichsSpace hS (s n)) atTop (𝓝 u) := by
-  have hd := (hs.add ((cauchySeq_iff_tendsto_dist_atTop_0.1 hsx.cauchySeq).pow 2)).sqrt
-  simp only [← dist_toFriedrichsSpace_sq hS, Real.sqrt_sq dist_nonneg, zero_pow two_ne_zero,
-    add_zero, Real.sqrt_zero] at hd
-  obtain ⟨u, hu⟩ := cauchySeq_tendsto_of_complete
-    ((cauchySeq_iff_tendsto_dist_atTop_0 (u := fun n ↦ toFriedrichsSpace hS (s n))).2 hd)
-  refine ⟨u, tendsto_nhds_unique (((friedrichsInclusion hS).continuous.tendsto u).comp hu) ?_, hu⟩
-  simpa only [Function.comp_def, friedrichsInclusion_toFriedrichsSpace] using hsx
+/-- The domain of `S` is dense in every form space of the closed form. -/
+private theorem denseRange_toFormSpace_inclusion {α : ℝ}
+    (hα : (friedrichsClosedForm hS).IsAdmissibleShift α) :
+    DenseRange fun x : S.domain ↦ (friedrichsClosedForm hS).toFormSpace hα
+      (Submodule.inclusion (domain_le_friedrichsClosedForm hS) x) :=
+  ((isFormCore_domain hS).dense_toFormSpace hα).mono (Set.image_subset_range _ _)
 
 /-- **The domain of the closed form** (Kato, Chapter VI, §1.4, Theorem 1.17). A vector `x` of
 `E` lies in it exactly when it is the limit in `E` of a sequence `xₙ` of the domain of `S` that is
@@ -227,24 +274,10 @@ theorem mem_domain_friedrichsClosedForm_iff {x : E} :
         Tendsto (fun p : ℕ × ℕ ↦
           RCLike.re ⟪S (s p.1 - s p.2), ((s p.1 - s p.2 : S.domain) : E)⟫_𝕜 -
             γ * ‖((s p.1 - s p.2 : S.domain) : E)‖ ^ 2) atTop (𝓝 0) := by
-  rw [domain_friedrichsClosedForm, LinearMap.mem_range]
-  constructor
-  · rintro ⟨u, rfl⟩
-    obtain ⟨y, hy, hyu⟩ := mem_closure_iff_seq_limit.1 (denseRange_toFriedrichsSpace hS u)
-    choose s hs using hy
-    have hsu : Tendsto (fun n ↦ toFriedrichsSpace hS (s n)) atTop (𝓝 u) := by
-      simpa only [hs] using hyu
-    refine ⟨s, ?_, ?_⟩
-    · simpa only [Function.comp_def, friedrichsInclusion_toFriedrichsSpace,
-        ContinuousLinearMap.coe_coe] using ((friedrichsInclusion hS).continuous.tendsto u).comp hsu
-    · have hd := (cauchySeq_iff_tendsto_dist_atTop_0.1 hsu.cauchySeq).pow 2
-      rw [zero_pow two_ne_zero] at hd
-      refine squeeze_zero (fun p ↦ sub_nonneg.2 (hS.mul_norm_sq_le_re_inner _)) (fun p ↦ ?_) hd
-      rw [dist_toFriedrichsSpace_sq]
-      exact le_add_of_nonneg_right (sq_nonneg _)
-  · rintro ⟨s, hsx, hs⟩
-    obtain ⟨u, hu, -⟩ := exists_tendsto_toFriedrichsSpace hS hsx hs
-    exact ⟨u, hu⟩
+  obtain ⟨α, hα⟩ := (friedrichsClosedForm hS).exists_isAdmissibleShift
+  rw [(isClosed_friedrichsClosedForm hS).mem_domain_iff_exists_tendsto hα
+    (domain_le_friedrichsClosedForm hS) (denseRange_toFormSpace_inclusion hS hα) (-γ)]
+  simp only [Submodule.inclusion_apply, friedrichsClosedForm_form_coe, neg_mul, ← sub_eq_add_neg]
 
 /-- **The values of the closed form** (Kato, Chapter VI, §1.4, Theorem 1.17). If sequences `xₙ`
 and `yₙ` of the domain of `S` converge in `E` to `x` and `y` and are Cauchy for the form, then
@@ -261,18 +294,12 @@ theorem tendsto_inner_friedrichsClosedForm_form {s t : ℕ → S.domain}
         γ * ‖((t p.1 - t p.2 : S.domain) : E)‖ ^ 2) atTop (𝓝 0)) :
     Tendsto (fun n ↦ ⟪S (s n), (t n : E)⟫_𝕜) atTop
       (𝓝 ((friedrichsClosedForm hS).form x y)) := by
-  obtain ⟨u, hu, hsu⟩ := exists_tendsto_toFriedrichsSpace hS hsx hs
-  obtain ⟨v, hv, htv⟩ := exists_tendsto_toFriedrichsSpace hS hty ht
-  obtain rfl : friedrichsClosedFormDomainEquiv hS u = x :=
-    Subtype.ext ((coe_friedrichsClosedFormDomainEquiv hS u).trans hu)
-  obtain rfl : friedrichsClosedFormDomainEquiv hS v = y :=
-    Subtype.ext ((coe_friedrichsClosedFormDomainEquiv hS v).trans hv)
-  have hB : Continuous fun p : FriedrichsSpace S γ hS × FriedrichsSpace S γ hS ↦
-      friedrichsForm hS p.1 p.2 :=
-    ((friedrichsForm hS).continuous.comp continuous_fst).clm_apply continuous_snd
-  rw [friedrichsClosedForm_form_friedrichsClosedFormDomainEquiv]
-  refine ((hB.tendsto (u, v)).comp (hsu.prodMk_nhds htv)).congr fun n ↦ ?_
-  rw [Function.comp_apply, friedrichsForm_toFriedrichsSpace_left,
-    friedrichsInclusion_toFriedrichsSpace]
+  have h := (isClosed_friedrichsClosedForm hS).tendsto_form (-γ)
+    (f := fun n ↦ Submodule.inclusion (domain_le_friedrichsClosedForm hS) (s n))
+    (g := fun n ↦ Submodule.inclusion (domain_le_friedrichsClosedForm hS) (t n)) (x := x) (y := y)
+  simp only [← _root_.map_sub] at h
+  simp only [Submodule.inclusion_apply, friedrichsClosedForm_form_coe, neg_mul,
+    ← sub_eq_add_neg] at h
+  exact h hsx hs hty ht
 
 end LinearPMap

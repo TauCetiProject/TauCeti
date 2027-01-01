@@ -15,10 +15,10 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 
 A test function on a manifold `M` (a smooth compactly supported complex function,
 `TauCeti.LieTestFunction I M`) is continuous with compact support, hence square integrable for
-every measure that is finite on compact sets. This file forgets a test function to a compactly
-supported continuous function (`TauCeti.LieTestFunction.toCompactlySupportedContinuousMap`),
-defines its class in `L²(M, μ)` as a complex-linear map (`TauCeti.LieTestFunction.toL2`) through
-`CompactlySupportedContinuousMap.toLp`, computes the inner product of two classes
+every measure that is finite on compact sets. This file defines its class in `L²(M, μ)` as a
+complex-linear map (`TauCeti.LieTestFunction.toL2`) through
+`CompactlySupportedContinuousMap.toLp`, computes the inner product of a class with an element of
+`L²(M, μ)` (`TauCeti.LieTestFunction.inner_toL2_left`) and of two classes
 (`TauCeti.LieTestFunction.inner_toL2`), identifies the classes of the conjugate `ū`
 (`TauCeti.LieTestFunction.toL2_conj`) and of the composite `u ∘ Φ` with a measure-preserving
 diffeomorphism (`TauCeti.LieTestFunction.toL2_compDiffeomorph`), and shows that the map is
@@ -41,24 +41,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-variable (I M) in
-/-- A test function as a compactly supported continuous function, as a complex-linear map. -/
-def toCompactlySupportedContinuousMap : LieTestFunction I M →ₗ[ℂ] C_c(M, ℂ) where
-  toFun u := ⟨⟨u, u.continuous⟩, u.hasCompactSupport⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-/-- `toCompactlySupportedContinuousMap` does not change the underlying function. -/
-@[simp]
-theorem coe_toCompactlySupportedContinuousMap (u : LieTestFunction I M) :
-    ⇑(toCompactlySupportedContinuousMap I M u) = u :=
-  (rfl)
-
-/-- A test function is determined by the compactly supported continuous function it defines. -/
-theorem toCompactlySupportedContinuousMap_injective :
-    Function.Injective (toCompactlySupportedContinuousMap I M) :=
-  fun _ _ h ↦ ext fun x ↦ congr($h x)
-
 variable [MeasurableSpace M] [OpensMeasurableSpace M] (μ : Measure M) [IsFiniteMeasureOnCompacts μ]
 
 /-- The class in `L²(M, μ)` of a test function, as a complex-linear map. -/
@@ -72,8 +54,10 @@ theorem toL2_apply (u : LieTestFunction I M) :
   (rfl)
 
 /-- The class of a test function is almost everywhere equal to it. -/
-theorem coeFn_toL2 (u : LieTestFunction I M) : toL2 μ u =ᵐ[μ] (u : M → ℂ) :=
-  CompactlySupportedContinuousMap.coeFn_toLp ℂ _
+theorem coeFn_toL2 (u : LieTestFunction I M) : toL2 μ u =ᵐ[μ] (u : M → ℂ) := by
+  simpa only [toL2_apply, coe_toCompactlySupportedContinuousMap] using
+    CompactlySupportedContinuousMap.coeFn_toLp (p := 2) (μ := μ) ℂ
+      (toCompactlySupportedContinuousMap I M u)
 
 /-- The class of the conjugate `ū` of a test function is the conjugate of the class of `u`. -/
 @[simp]
@@ -84,13 +68,22 @@ theorem toL2_conj (u : LieTestFunction I M) :
     coeFn_toL2 μ u] with x h₁ h₂ h₃
   rw [h₁, h₂, Pi.star_apply, h₃, conj_apply, RCLike.star_def]
 
+/-- The `L²` inner product of the class of a test function `u` with any `v ∈ L²(M, μ)` is
+`∫ conj(u) v dμ`. -/
+theorem inner_toL2_left (u : LieTestFunction I M) (v : Lp ℂ 2 μ) :
+    ⟪toL2 μ u, v⟫_ℂ = ∫ x, conj (u x) * v x ∂μ := by
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_toL2 μ u] with x hu
+  rw [hu, RCLike.inner_apply, mul_comm]
+
 /-- The `L²` inner product of the classes of two test functions is `∫ conj(u) v dμ`. -/
 theorem inner_toL2 (u v : LieTestFunction I M) :
     ⟪toL2 μ u, toL2 μ v⟫_ℂ = ∫ x, conj (u x) * v x ∂μ := by
-  rw [L2.inner_def]
+  rw [inner_toL2_left]
   refine integral_congr_ae ?_
-  filter_upwards [coeFn_toL2 μ u, coeFn_toL2 μ v] with x hu hv
-  rw [hu, hv, RCLike.inner_apply, mul_comm]
+  filter_upwards [coeFn_toL2 μ v] with x hv
+  rw [hv]
 
 /-- A test function is determined by its class in `L²(M, μ)` when `μ` charges every nonempty open
 set. -/

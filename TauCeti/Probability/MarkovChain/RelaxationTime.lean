@@ -10,12 +10,14 @@ public import TauCeti.Probability.MarkovChain.DirichletForm
 public import TauCeti.Probability.MarkovChain.Mixing
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.Biorthogonal
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Probability.Kernel.Matrix.Spectral
 import TauCeti.Probability.Kernel.Reachability
 import TauCeti.Probability.MarkovChain.FundamentalMatrix
+import TauCeti.Probability.MarkovChain.Spectral.GapEigenvalue
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -46,11 +48,17 @@ every reversible chain with a positive stationary law, it gives `d(t) ≤ (1 - �
 and the upper bound on the mixing time.
 
 The same expansion shows that the variance of `P ^ t g` decays at least like `(1 - γ⋆) ^ (2 t)`,
-with equality for an eigenfunction of an eigenvalue of modulus `1 - γ⋆`; that every complex
-eigenvalue of a chain reversible for a law charging every state is real; and, comparing with the
-variational spectral gap `γ = Kernel.spectralGap κ π`, that `1 - γ` is the largest eigenvalue
-other than `1`. Since the eigenvalues `(1 + r) / 2` of the lazy chain are nonnegative, its
-absolute spectral gap is `γ / 2`.
+with equality for an eigenfunction of an eigenvalue of modulus `1 - γ⋆`; and that every complex
+eigenvalue of a chain reversible for a law charging every state is real.
+
+For a chain reversible with respect to a finite measure `π`, if some function has nonzero variance,
+the variational spectral gap `γ = Kernel.spectralGap κ π` is the least `l` for which some `f` of
+nonzero variance satisfies `f - P f = l f` at the states charged by `π`
+(`Kernel.IsReversible.isLeast_spectralGap`). For an irreducible chain on at least two states,
+reversible with respect to a probability measure `π`, this says that `1 - γ` is the largest real
+eigenvalue of `P` other than `1` (`Kernel.IsReversible.isGreatest_spectrum_diff_one`). Under the
+same hypotheses the absolute spectral gap of the lazy chain is `γ / 2`, since its eigenvalues
+`(1 + r) / 2` are nonnegative.
 
 ## Main declarations
 
@@ -75,8 +83,6 @@ absolute spectral gap is `γ / 2`.
   `Var_π (P ^ t g) ≤ (1 - γ⋆) ^ (2 t) Var_π g` and its sharpness.
 * `ProbabilityTheory.Kernel.IsReversible.spectrum_map_algebraMap_eq_image`: the complex spectrum of
   a chain reversible for a law charging every state is real.
-* `ProbabilityTheory.Kernel.IsReversible.isGreatest_spectrum_diff_one`: `1 - γ` is the largest
-  real eigenvalue other than `1`.
 * `ProbabilityTheory.Kernel.IsReversible.absSpectralGap_lazyKernel`: the lazy chain has absolute
   spectral gap `γ / 2`.
 
@@ -204,7 +210,8 @@ theorem IsReversible.tvDist_pow_apply_sq_le [Finite S] [IsMarkovKernel κ]
   classical
   have := Fintype.ofFinite S
   have hp (y : S) : 0 < π.real {y} := ENNReal.toReal_pos (hpos y).ne' (measure_ne_top _ _)
-  refine (tvDist_sq_le_measureReal_univ_mul_sum_sq_div _ _ fun y => (hpos y).ne').trans_eq ?_
+  refine (tvDist_sq_le_measureReal_univ_mul_sum_sq_div _ _ fun y hy =>
+    absurd hy (hpos y).ne').trans_eq ?_
   -- Detailed balance for `κ ^ t` and the Chapman–Kolmogorov equation for `κ ^ (t + t)`.
   have hdb (y : S) : ((κ ^ t) x).real {y} / π.real {y} = ((κ ^ t) y).real {x} / π.real {x} := by
     rw [div_eq_div_iff (hp y).ne' (hp x).ne']
@@ -264,26 +271,6 @@ private theorem exists_eq_sum_mul (hp : ∀ x, 0 < π.real {x})
         rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun y _ => by ring
 
-omit [MeasurableSingletonClass S] in
-/-- The inner product of two combinations of orthonormal eigenfunctions is the dot product of their
-coefficients. -/
-private theorem sum_sum_mul_mul_sum_mul
-    (horth : ∀ i j, ∑ x, f i x * f j x * π.real {x} = if i = j then 1 else 0) (a b : S → ℝ) :
-    ∑ x, (∑ i, a i * f i x) * (∑ j, b j * f j x) * π.real {x} = ∑ j, a j * b j := by
-  calc ∑ x, (∑ i, a i * f i x) * (∑ j, b j * f j x) * π.real {x}
-      = ∑ x, ∑ i, ∑ j, a i * b j * (f i x * f j x * π.real {x}) := by
-        refine Finset.sum_congr rfl fun x _ => ?_
-        rw [Finset.sum_mul_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [Finset.sum_mul]
-        exact Finset.sum_congr rfl fun j _ => by ring
-    _ = ∑ i, ∑ j, a i * b j * ∑ x, f i x * f j x * π.real {x} := by
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [Finset.sum_comm]
-        simp only [Finset.mul_sum]
-    _ = ∑ j, a j * b j := by simp [horth]
-
 /-- The variance of a combination of the eigenfunctions is the sum of the squares of its
 coefficients off the constant eigenfunction `f j₀ = 1`. -/
 private theorem variance_sum_mul [IsProbabilityMeasure π]
@@ -292,8 +279,10 @@ private theorem variance_sum_mul [IsProbabilityMeasure π]
     Var[fun x => ∑ j, a j * f j x; π] = ∑ j ∈ Finset.univ.erase j₀, a j ^ 2 := by
   set X : S → ℝ := fun x => ∑ j, a j * f j x
   have hmean : ∑ x, X x * π.real {x} = a j₀ := by
-    simpa [X, Pi.single_apply, hf₀] using sum_sum_mul_mul_sum_mul horth a (Pi.single j₀ 1)
-  have hsq : ∑ x, X x * X x * π.real {x} = ∑ j, a j * a j := sum_sum_mul_mul_sum_mul horth a a
+    simpa [X, Pi.single_apply, hf₀] using
+      TauCeti.sum_sum_mul_mul_sum_mul_mul_eq_sum horth a (Pi.single j₀ 1)
+  have hsq : ∑ x, X x * X x * π.real {x} = ∑ j, a j * a j :=
+    TauCeti.sum_sum_mul_mul_sum_mul_mul_eq_sum horth a a
   have hint : ∫ x, X x ∂π = a j₀ := by
     rw [integral_fintype Integrable.of_finite, ← hmean]
     simp [mul_comm]
@@ -415,51 +404,6 @@ private theorem exists_eq_of_mem_spectrum (hrev : κ.IsReversible π) (hp : ∀ 
         rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun x _ => by ring
     _ = 0 := by simp only [hc, zero_mul, Finset.sum_const_zero]
-
-/-- For an invariant law, the Dirichlet form of a combination of the eigenfunctions is
-`Σ_{j ≠ j₀} (1 - l j) (a j) ^ 2`. -/
-private theorem dirichletForm_sum_mul [IsMarkovKernel κ] [IsProbabilityMeasure π]
-    (hπ : κ.Invariant π)
-    (horth : ∀ i j, ∑ x, f i x * f j x * π.real {x} = if i = j then 1 else 0)
-    (heig : ∀ j, κ.transitionMatrix *ᵥ f j = l j • f j) {j₀ : S} (hl₀ : l j₀ = 1) (a : S → ℝ) :
-    κ.dirichletForm π (fun x => ∑ j, a j * f j x) =
-      ∑ j ∈ Finset.univ.erase j₀, (1 - l j) * a j ^ 2 := by
-  have hP := transitionMatrix_pow_mulVec_sum_mul heig 1 a
-  simp only [pow_one] at hP
-  rw [hπ.dirichletForm_eq_sum_sub_sum_mulVec, hP, sum_sum_mul_mul_sum_mul horth,
-    sum_sum_mul_mul_sum_mul horth, ← Finset.sum_sub_distrib,
-    ← Finset.add_sum_erase _ _ (Finset.mem_univ j₀), hl₀]
-  simp only [one_mul, sub_self, zero_add]
-  exact Finset.sum_congr rfl fun j _ => by ring
-
-/-- In an eigenbasis of a chain with invariant law `π`, the spectral gap is `1 - l j₁`, where
-`l j₁` is the largest eigenvalue of a nonconstant eigenfunction. -/
-private theorem spectralGap_eq_one_sub [IsMarkovKernel κ] [IsProbabilityMeasure π]
-    (hπ : κ.Invariant π) (hp : ∀ x, 0 < π.real {x})
-    (horth : ∀ i j, ∑ x, f i x * f j x * π.real {x} = if i = j then 1 else 0)
-    (heig : ∀ j, κ.transitionMatrix *ᵥ f j = l j • f j)
-    (hcompl : ∀ x y, ∑ j, f j x * f j y = if x = y then (π.real {x})⁻¹ else 0) {j₀ j₁ : S}
-    (hl₀ : l j₀ = 1) (hf₀ : f j₀ = 1) (hj₁ : j₁ ≠ j₀) (hmax : ∀ j ≠ j₀, l j ≤ l j₁) :
-    κ.spectralGap π = 1 - l j₁ := by
-  have hvar₁ : Var[f j₁; π] = 1 := variance_eigenfunction horth hf₀ hj₁
-  refine le_antisymm ?_ (le_spectralGap ⟨f j₁, by simp [hvar₁]⟩ fun g hg => ?_)
-  · -- The eigenfunction `f j₁` has Rayleigh quotient `1 - l j₁`.
-    have hf₁ : (fun x => ∑ j, (Pi.single j₁ 1 : S → ℝ) j * f j x) = f j₁ := by
-      funext x
-      simp [Pi.single_apply]
-    have hE : κ.dirichletForm π (f j₁) = 1 - l j₁ := by
-      rw [← hf₁, dirichletForm_sum_mul hπ horth heig hl₀,
-        Finset.sum_eq_single_of_mem j₁ (Finset.mem_erase.2 ⟨hj₁, Finset.mem_univ j₁⟩)
-          fun j _ hj => by simp [hj]]
-      simp
-    simpa [hvar₁, hE] using
-      spectralGap_le_dirichletForm_div_variance (κ := κ) (π := π) (f := f j₁) (by simp [hvar₁])
-  · -- Every Rayleigh quotient is at least `1 - l j₁`.
-    obtain ⟨a, rfl⟩ := exists_eq_sum_mul hp hcompl g
-    rw [le_div_iff₀ ((variance_nonneg _ _).lt_of_ne' hg), variance_sum_mul horth hf₀,
-      dirichletForm_sum_mul hπ horth heig hl₀, Finset.mul_sum]
-    exact Finset.sum_le_sum fun j hj => mul_le_mul_of_nonneg_right
-      (by linarith [hmax j (Finset.ne_of_mem_erase hj)]) (sq_nonneg _)
 
 end Eigenbasis
 
@@ -666,31 +610,6 @@ theorem IsReversible.mixingTime_le_floor_inv_absSpectralGap_mul_log (hrev : κ.I
   · rw [Nat.ceil_eq_zero.2 h, Nat.cast_zero]
     positivity
   · exact (Nat.ceil_lt_add_one h.le).le.trans hkey
-
-/-- For an irreducible Markov kernel reversible with respect to a probability measure `π`, on at
-least two states, `1 - γ` is the greatest real eigenvalue of the transition matrix other than `1`,
-where `γ = Kernel.spectralGap κ π` is the spectral gap. -/
-theorem IsReversible.isGreatest_spectrum_diff_one [Nontrivial S] (hrev : κ.IsReversible π) :
-    IsGreatest (spectrum ℝ κ.transitionMatrix \ {1}) (1 - κ.spectralGap π) := by
-  have hpos := hrev.invariant.apply_singleton_pos
-  have hp := hrev.invariant.measureReal_singleton_pos
-  obtain ⟨l, f, -, horth, heig, hdec, j₀, hl₀, hf₀⟩ := exists_orthonormal_eigenbasis κ π hrev hpos
-  have hcompl := sum_mul_eq_ite_of_pow_apply hp hdec
-  obtain ⟨j, hj⟩ := exists_ne j₀
-  obtain ⟨j₁, hj₁, hmax⟩ := Finset.exists_max_image (Finset.univ.erase j₀) l
-    ⟨j, Finset.mem_erase.2 ⟨hj, Finset.mem_univ j⟩⟩
-  have hj₁₀ : j₁ ≠ j₀ := Finset.ne_of_mem_erase hj₁
-  have hmax' (i : S) (hi : i ≠ j₀) : l i ≤ l j₁ :=
-    hmax i (Finset.mem_erase.2 ⟨hi, Finset.mem_univ i⟩)
-  rw [spectralGap_eq_one_sub hrev.invariant hp horth heig hcompl hl₀ hf₀ hj₁₀ hmax',
-    sub_sub_cancel]
-  refine ⟨⟨eigenvalue_mem_spectrum horth heig j₁, eigenvalue_ne_one horth heig hf₀ hj₁₀⟩, ?_⟩
-  rintro r ⟨hr, hr1⟩
-  obtain ⟨i, hi⟩ :=
-    exists_eq_of_mem_spectrum hrev hp hcompl heig (Matrix.algebraMap_mem_spectrum_map_iff.2 hr)
-  rw [Complex.coe_algebraMap, Complex.ofReal_inj] at hi
-  subst hi
-  exact hmax' i fun h => hr1 (Set.mem_singleton_iff.2 (by rw [h, hl₀]))
 
 /-- For an irreducible Markov kernel reversible with respect to a probability measure `π`, on at
 least two states, the lazy chain has absolute spectral gap `γ / 2`, where

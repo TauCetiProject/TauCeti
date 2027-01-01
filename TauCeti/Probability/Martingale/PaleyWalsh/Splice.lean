@@ -143,9 +143,8 @@ theorem map_bitPrefix_paleyWalshSpliceBits_eq_uniformOn (n m : ℕ)
     (hslaw : ∀ e : Fin m → Bool, ν (bitPrefix s m ⁻¹' {e}) = 2⁻¹ ^ m) :
     ((uniformOn Set.univ : Measure Bool).prod (μ.prod ν)).map
       (bitPrefix (paleyWalshSpliceBits n r s) (n + m + 1)) = uniformOn Set.univ := by
-  apply map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton
-    (measurable_paleyWalshSpliceBits n hr hs)
-  intro e
+  refine map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton
+    (fun i ↦ (measurable_paleyWalshSpliceBits n hr hs i).aemeasurable) fun e ↦ ?_
   rw [splice_prefix_preimage, Measure.prod_prod, Measure.prod_prod, hrlaw, hslaw]
   rw [uniformOn_univ]
   simp [pow_add, pow_succ, div_eq_mul_inv, mul_comm]

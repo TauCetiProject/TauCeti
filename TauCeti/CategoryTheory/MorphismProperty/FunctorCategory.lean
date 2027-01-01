@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Composition
-public import Mathlib.CategoryTheory.MorphismProperty.Retract
 
 /-!
 # Closure properties of levelwise morphism properties
 
 This file transports composition, cancellation and two-out-of-three from a morphism property to its
-componentwise versions on arrow and functor categories. It also proves closure under retracts for
-arrow categories; the version for functor categories is in
-`Mathlib.CategoryTheory.MorphismProperty.FunctorCategory`.
+componentwise versions on arrow and functor categories. Closure under retracts is in
+`TauCeti.CategoryTheory.MorphismProperty.Retract` for arrow categories and in
+`Mathlib.CategoryTheory.MorphismProperty.FunctorCategory` for functor categories.
 -/
 
 public section
@@ -46,11 +45,6 @@ instance (W W' : MorphismProperty C) [W.HasOfPrecompProperty W'] :
 
 instance (W : MorphismProperty C) [W.HasTwoOutOfThreeProperty] :
     W.arrow.HasTwoOutOfThreeProperty where
-
-instance (W : MorphismProperty C) [W.IsStableUnderRetracts] :
-    W.arrow.IsStableUnderRetracts where
-  of_retract h hw :=
-    ⟨W.of_retract (h.map Arrow.leftFunc) hw.1, W.of_retract (h.map Arrow.rightFunc) hw.2⟩
 
 instance (W : MorphismProperty C) [W.IsStableUnderComposition] (J : Type*) [Category* J] :
     (W.functorCategory J).IsStableUnderComposition where

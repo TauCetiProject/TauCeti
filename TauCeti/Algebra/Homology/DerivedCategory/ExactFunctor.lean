@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.Algebra.Homology.DerivedCategory.Plus
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TExact
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
@@ -27,6 +28,15 @@ homology sheaves. In particular `F.mapDerivedCategory.obj K` is zero exactly whe
 cohomology object of `K` (`CategoryTheory.Functor.isZero_mapDerivedCategory_obj_iff`), and for an
 object `X` of `C₁` placed in one degree it is zero exactly when `F.obj X` is
 (`CategoryTheory.Functor.isZero_mapDerivedCategory_singleFunctor_obj_iff`).
+
+The isomorphism by which Mathlib exhibits `F.mapDerivedCategory` as induced by `F` on complexes is
+`CategoryTheory.Functor.mapDerivedCategoryFactors`
+(`CategoryTheory.Functor.lifting_iso_mapDerivedCategory`).
+
+The derived essential image of a single object placed in degree `n` is detected by
+membership of that object in the essential image of `F`. The same test applies to a
+degreewise truncation via its cohomology object. These are the single-degree steps for
+the pullbacks in Scholze, *Étale cohomology of diamonds*, Proposition 14.16.
 
 Consequently `F.mapDerivedCategory` is `t`-exact for the canonical `t`-structures
 `DerivedCategory.TStructure.t` (`CategoryTheory.Functor.tExact_mapDerivedCategory`): it sends
@@ -47,6 +57,17 @@ derived category commutes with the original derived functor, and it is induced b
 the bounded below homotopy categories after localization. Taking homology commutes with it as well
 (`CategoryTheory.Functor.mapDerivedCategoryPlusCompHomologyFunctorIso`).
 
+If a family of exact functors between abelian categories jointly reflects isomorphisms,
+the induced functors on unbounded derived categories do too
+(`CategoryTheory.JointlyReflectIsomorphisms.mapDerivedCategory`).
+
+## References
+
+* Peter Scholze, Étale cohomology of diamonds, Proposition 17.3, p. 97, for the hyperdescent
+  application of joint reflection.
+* The Stacks Project, Tag 0DC7, for unbounded cohomological descent.
+* Mathlib, `JointlyReflectIsomorphisms.isIso_iff` and `DerivedCategory.isIso_iff`.
+
 The bounded below construction is adapted from Paul-Lez/HodgeConjecture, PR 184, commit
 8e2c6e031559b77a70734c30de60f6df95fc7eba,
 `HodgeConjecture/Mathlib/Algebra/Homology/DerivedCategory/ExactFunctorPlus.lean`.
@@ -64,6 +85,16 @@ variable {C₁ : Type*} [Category* C₁] [Abelian C₁] [HasDerivedCategory.{w�
 namespace CategoryTheory.Functor
 
 variable (F : C₁ ⥤ C₂) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+
+/-- The chosen isomorphism exhibiting `F.mapDerivedCategory` as induced by `F` on complexes is
+`CategoryTheory.Functor.mapDerivedCategoryFactors`. This computes the components of natural
+transformations obtained by `CategoryTheory.Localization.liftNatTrans` against
+`F.mapDerivedCategory`. -/
+@[simp]
+lemma lifting_iso_mapDerivedCategory :
+    Localization.Lifting.iso Q (HomologicalComplex.quasiIso C₁ (.up ℤ))
+      (F.mapHomologicalComplex (.up ℤ) ⋙ Q) F.mapDerivedCategory = F.mapDerivedCategoryFactors :=
+  rfl
 
 /-- The homology of the functor induced by an exact functor `F` on derived categories is `F`
 applied to homology. -/
@@ -106,6 +137,39 @@ lemma isZero_mapDerivedCategory_singleFunctor_obj_iff (X : C₁) (n : ℤ) :
     IsZero (F.mapDerivedCategory.obj ((singleFunctor C₁ n).obj X)) ↔ IsZero (F.obj X) :=
   ((F.mapDerivedCategorySingleFunctor n).app X).isZero_iff.trans
     ⟨IsZero.of_full_of_faithful_of_isZero (singleFunctor C₂ n) _, (singleFunctor C₂ n).map_isZero⟩
+
+/-- Every cohomology object of a complex in the derived essential image lies in the
+essential image of the original functor. -/
+theorem homology_mem_essImage_of_mem_mapDerivedCategory_essImage
+    {X : DerivedCategory C₂} (h : F.mapDerivedCategory.essImage X) (n : ℤ) :
+    F.essImage ((homologyFunctor C₂ n).obj X) := by
+  obtain ⟨Y, ⟨e⟩⟩ := h
+  exact ⟨(homologyFunctor C₁ n).obj Y,
+    ⟨((F.mapDerivedCategoryCompHomologyFunctorIso n).app Y).symm ≪≫
+      (homologyFunctor C₂ n).mapIso e⟩⟩
+
+/-- A complex concentrated in a single degree belongs to the derived essential image
+exactly when its coefficient object belongs to the original essential image. -/
+@[simp]
+theorem singleFunctor_mem_mapDerivedCategory_essImage_iff (A : C₂) (n : ℤ) :
+    F.mapDerivedCategory.essImage ((singleFunctor C₂ n).obj A) ↔ F.essImage A := by
+  constructor
+  · intro h
+    exact Functor.essImage.ofIso ((singleFunctorCompHomologyFunctorIso C₂ n).app A)
+      (F.homology_mem_essImage_of_mem_mapDerivedCategory_essImage h n)
+  · rintro ⟨B, ⟨e⟩⟩
+    exact ⟨(singleFunctor C₁ n).obj B,
+      ⟨(F.mapDerivedCategorySingleFunctor n).app B ≪≫ (singleFunctor C₂ n).mapIso e⟩⟩
+
+/-- For the canonical t-structure, membership of the degree `n` truncation in the
+derived essential image is tested by the degree `n` cohomology object placed in degree zero. -/
+theorem truncGETruncLT_mem_mapDerivedCategory_essImage_iff (X : DerivedCategory C₂) (n : ℤ) :
+    F.mapDerivedCategory.essImage
+      ((TStructure.t.truncGE n).obj ((TStructure.t.truncLT (n + 1)).obj X)) ↔
+      F.mapDerivedCategory.essImage ((singleFunctor C₂ 0).obj ((homologyFunctor C₂ n).obj X)) := by
+  rw [F.mapDerivedCategory.essImage.prop_iff_of_iso (truncGETruncLTIsoSingleFunctor X n),
+    F.singleFunctor_mem_mapDerivedCategory_essImage_iff,
+    F.singleFunctor_mem_mapDerivedCategory_essImage_iff]
 
 /-- The functor induced by an exact functor on derived categories is `t`-exact for the canonical
 `t`-structures: it preserves the complexes whose homology vanishes in degrees `> n`, and those
@@ -297,3 +361,20 @@ lemma isIso_mapDerivedCategory_app_Q_obj_iff (τ : F ⟶ G) (L : CochainComplex 
     isIso_Q_map_iff_quasiIso]
 
 end CategoryTheory.NatTrans
+
+namespace CategoryTheory.JointlyReflectIsomorphisms
+
+variable {I : Type*} {D : I → Type*} [∀ i, Category* (D i)] [∀ i, Abelian (D i)]
+  [∀ i, HasDerivedCategory.{w₂} (D i)] {F : ∀ i, C₁ ⥤ D i}
+  [∀ i, (F i).Additive] [∀ i, PreservesFiniteLimits (F i)] [∀ i, PreservesFiniteColimits (F i)]
+
+/-- If a family of exact functors between abelian categories jointly reflects isomorphisms,
+so does the family of induced functors on unbounded derived categories. -/
+lemma mapDerivedCategory (h : JointlyReflectIsomorphisms F) :
+    JointlyReflectIsomorphisms (fun i ↦ (F i).mapDerivedCategory) where
+  isIso f := by
+    refine (DerivedCategory.isIso_iff C₁ f).mpr fun n ↦ (h.isIso_iff _).mpr fun i ↦ ?_
+    exact (NatIso.isIso_map_iff ((F i).mapDerivedCategoryCompHomologyFunctorIso n) f).mp
+      ((DerivedCategory.isIso_iff (D i) ((F i).mapDerivedCategory.map f)).mp inferInstance n)
+
+end CategoryTheory.JointlyReflectIsomorphisms
