@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Dynamic
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MaximalAbelian
 import TauCeti.Analysis.Matrix.Exponential.Log
+import TauCeti.Geometry.Lie.Subgroup.DynamicUnipotent
 
 /-!
 # The Levi subgroups of a self-adjoint linear group
@@ -22,8 +23,6 @@ the Levi subgroup of every `X ∈ 𝔞`.
 
 ## Main results
 
-* `Subgroup.mem_linearLieAlgebra_dynamicLevi_iff`: the Lie algebra of the Levi subgroup of `X` is
-  the centralizer of `X` in the Lie algebra of `G`.
 * `Subgroup.star_mem_dynamicLevi`, `Subgroup.expUnit_smul_mem_dynamicLevi`: stability under
   transposition and the lines `t ↦ exp (t x)`.
 * `Subgroup.IsMaximalAbelianSymmetric.dynamicLevi`: `𝔞` is maximal abelian for the Levi subgroups
@@ -47,14 +46,6 @@ namespace Subgroup
 
 variable {m : Type*} [Fintype m] [DecidableEq m] {G : Subgroup (GL m ℝ)}
   {𝔞 : Submodule ℝ (Matrix m m ℝ)}
-
-/-- The Lie algebra of the Levi subgroup of `X` is the centralizer of `X` in that of `G`. -/
-theorem mem_linearLieAlgebra_dynamicLevi_iff {X Z : Matrix m m ℝ} :
-    Z ∈ (G.dynamicLevi X).linearLieAlgebra ↔ Z ∈ G.linearLieAlgebra ∧ Commute Z X := by
-  simp only [mem_linearLieAlgebra_iff, mem_dynamicLevi, forall_and, TauCeti.expUnit_coe]
-  exact and_congr_right fun _ ↦
-    ⟨fun h ↦ (TauCeti.forall_commute_exp_smul_iff.1 fun t ↦ (h t).symm).symm,
-      fun h t ↦ (h.smul_left t).exp_left⟩
 
 /-- The Levi subgroup of a symmetric matrix inherits stability under transposition. -/
 theorem star_mem_dynamicLevi (hstar : ∀ g ∈ G, star g ∈ G) {X : Matrix m m ℝ} (hX : X.IsSymm)

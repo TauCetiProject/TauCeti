@@ -46,8 +46,10 @@ sign at `n * H₀ * nᵀ` and at `H₀`. As the restricted roots of `L` are mult
 then conjugates the minimal parabolic subgroup `P_L` of `L` into `P`. By the Bruhat decomposition of
 `L`, and as only `1` and `s` in `W(Σ)` fix `Y`, `L = P_L ∪ P_L * k * P_L`, which gives the claim.
 
-That the reflections in the walls generate `W(Σ)` is a general fact on finite reflection groups
-(`Representation.closure_image_isChamberWall_eq_top`), so no base of the root system is chosen.
+That the reflections in the walls generate `W(Σ)`
+(`Subgroup.IsMaximalAbelianSymmetric.restrictedWeylGroup_le_of_isChamberWall`) is a general fact on
+finite reflection groups (`Representation.closure_image_isChamberWall_eq_top`), so no base of the
+root system is chosen.
 
 ## Main definitions
 
@@ -55,8 +57,6 @@ That the reflections in the walls generate `W(Σ)` is a general fact on finite r
 
 ## Main results
 
-* `Subgroup.IsMaximalAbelianSymmetric.restrictedWeylGroup_le_of_isChamberWall`: the reflections in
-  the walls of a chamber generate the Weyl group of the restricted roots.
 * `Subgroup.IsMaximalAbelianSymmetric.mk_mem_titsSystem_simple_iff`: the simple reflections.
 
 ## References
@@ -134,12 +134,24 @@ private theorem IsWallPoint.pos_of_mul_pos {H₀ Y H : 𝔞} {β : Dual ℝ 𝔞
   nlinarith [mul_pos (mul_self_pos.2 hc) hβ]
 
 omit h𝔞 in
-/-- The reflection in a restricted root lies in `W(Σ)`. -/
-private theorem rootReflection_mem {μ : Dual ℝ 𝔞} (hμ : μ ∈ G.restrictedRoots 𝔞) (hμ0 : μ ≠ 0) :
-    rootReflection hμ0 ∈ G.restrictedWeylGroup 𝔞 := by
-  obtain ⟨-, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
-  obtain ⟨hZG, hZμ⟩ := mem_restrictedRootSpace.1 hZ
-  exact reflection_mem_restrictedWeylGroup hμ0 hZG hZ0 hZμ
+/-- The reflection in the wall fixes the wall point. -/
+private theorem IsWallPoint.rootReflection_apply_self {H₀ Y : 𝔞} {β : Dual ℝ 𝔞}
+    (h : IsWallPoint G H₀ Y β) : rootReflection h.ne_zero Y = Y := by
+  rw [reflection_apply, h.apply_eq_zero, zero_smul, sub_zero]
+
+omit h𝔞 in
+/-- The reflection in the wall changes the sign of `β`. -/
+private theorem IsWallPoint.apply_rootReflection {H₀ Y : 𝔞} {β : Dual ℝ 𝔞}
+    (h : IsWallPoint G H₀ Y β) (v : 𝔞) : β (rootReflection h.ne_zero v) = -β v := by
+  rw [reflection_apply, map_sub, map_smul, LinearMap.BilinForm.apply_coroot h.ne_zero, smul_eq_mul]
+  ring
+
+omit h𝔞 in
+/-- The Lie algebra of a transpose-stable group is stable under transposition. -/
+private theorem transpose_mem_linearLieAlgebra_of_star_mem (hstar : ∀ g ∈ G, star g ∈ G)
+    (X : Matrix m m ℝ) (hX : X ∈ G.linearLieAlgebra) : Xᵀ ∈ G.linearLieAlgebra :=
+  mem_linearLieSubalgebra_iff.1
+    (transpose_mem_linearLieSubalgebra_l2_opNorm hstar (mem_linearLieSubalgebra_iff.2 hX))
 
 /-- **The elements of `W(Σ)` fixing a point of a wall on no other hyperplane** are the identity and
 the reflection in this wall. -/
@@ -157,17 +169,14 @@ private theorem eq_one_or_eq_rootReflection
       have h1 := (pos_iff_pos_of_mul_pos ((h.nonneg μ hμ).lt_of_ne (mul_ne_zero hμY h0.ne').symm)).2
         h0
       exact h.pos h𝔞 hH₀ hμv (by simpa [hvY] using h1)
-  have hs := rootReflection_mem h.mem h.ne_zero
+  have hs := reflection_mem_restrictedWeylGroup_of_mem_restrictedRoots h.ne_zero h.mem
   have hβw := h𝔞.apply_ne_zero (h𝔞.isRegularElement_restrictedWeylGroup_apply hstar hw hH₀) h.mem
   rcases lt_or_gt_of_ne (mul_ne_zero hβw (h𝔞.apply_ne_zero hH₀ h.mem)) with hlt | hgt
   · right
     have h1 := key (mul_mem hs hw)
-      (by rw [mul_apply_eq_comp, hwY, reflection_apply, h.apply_eq_zero, zero_smul, sub_zero])
-      (by rw [mul_apply_eq_comp, reflection_apply, map_sub, map_smul,
-            LinearMap.BilinForm.apply_coroot h.ne_zero, smul_eq_mul]
-          linarith)
-    rw [eq_inv_of_mul_eq_one_right h1]
-    exact LinearEquiv.ext fun x ↦ rfl
+      (by rw [mul_apply_eq_comp, hwY, h.rootReflection_apply_self])
+      (by rw [mul_apply_eq_comp, h.apply_rootReflection]; linarith)
+    rw [eq_inv_of_mul_eq_one_right h1, reflection_inv]
   · exact .inl (key hw hwY hgt)
 
 /-! ### The group `P` and the Levi subgroup of a wall point -/
@@ -181,29 +190,20 @@ private theorem minimalParabolic_le_dynamicParabolic_of_nonneg (hG : IsClosed (G
   obtain ⟨k, hk, H, hH, u, hu, rfl⟩ := (h𝔞.mem_minimalParabolic H₀.property).1 hg
   refine mul_mem (dynamicLevi_le_dynamicParabolic G _
     (h𝔞.mul_expUnit_mem_dynamicLevi Y.property hk hH)) ?_
-  -- `u = exp Z` with `Z` in the sum of the `𝔤_μ`, `μ H₀ > 0`.
-  obtain ⟨Z, hZ, rfl⟩ := (mem_dynamicUnipotent_iff_exists_expUnit hG
-    (mem_linearLieAlgebra_iff.2 fun t ↦ le_normalizer
-      (mem_linearLieAlgebra_iff.1 (h𝔞.mem_linearLieAlgebra H₀ H₀.property) t))).1 hu
-  have hN : (G.dynamicUnipotent (H₀ : Matrix m m ℝ)).linearLieSubalgebra.toSubmodule ≤
-      (G.dynamicParabolic (Y : Matrix m m ℝ)).linearLieSubalgebra.toSubmodule := by
-    rw [linearLieSubalgebra_dynamicUnipotent h𝔞.isSymm h𝔞.commute h𝔞.mem_linearLieAlgebra]
-    refine iSup₂_le fun μ hμ A hA ↦ ?_
-    rcases eq_or_ne A 0 with rfl | hA0
-    · exact zero_mem _
-    obtain ⟨hAG, hAμ⟩ := mem_restrictedRootSpace.1 hA
-    rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff]
-    refine mem_linearLieAlgebra_iff.2 fun t ↦ ?_
-    have hμr := mem_restrictedRoots_iff_exists.2 ⟨fun h0 ↦ by simp [h0] at hμ, A, hA, hA0⟩
-    rcases (h μ hμr hμ).eq_or_lt with h0 | h0
-    · exact dynamicLevi_le_dynamicParabolic G _ (mem_linearLieAlgebra_iff.1
-        (mem_linearLieAlgebra_dynamicLevi_iff.2 ⟨hAG,
-          ((apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hA hA0 Y).1 h0.symm).symm⟩) t)
-    · exact dynamicUnipotent_le_dynamicParabolic G _
-        (expUnit_smul_mem_dynamicUnipotent hAG h0 (hAμ Y) t)
-  have hZY := hN ((LieSubalgebra.mem_toSubmodule _).2 (mem_linearLieSubalgebra_iff.2 hZ))
-  rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff] at hZY
-  exact expUnit_mem_of_mem_linearLieAlgebra hZY
+  refine dynamicUnipotent_le_of_forall_restrictedRootSpace_le h𝔞.isSymm h𝔞.commute
+    h𝔞.mem_linearLieAlgebra hG (fun μ hμ A hA ↦ ?_) hu
+  rcases eq_or_ne A 0 with rfl | hA0
+  · exact zero_mem _
+  obtain ⟨hAG, hAμ⟩ := mem_restrictedRootSpace.1 hA
+  rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff]
+  refine mem_linearLieAlgebra_iff.2 fun t ↦ ?_
+  have hμr := mem_restrictedRoots_iff_exists.2 ⟨fun h0 ↦ by simp [h0] at hμ, A, hA, hA0⟩
+  rcases (h μ hμr hμ).eq_or_lt with h0 | h0
+  · exact dynamicLevi_le_dynamicParabolic G _ (mem_linearLieAlgebra_iff.1
+      (mem_linearLieAlgebra_dynamicLevi_iff.2 ⟨hAG,
+        ((apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hA hA0 Y).1 h0.symm).symm⟩) t)
+  · exact dynamicUnipotent_le_dynamicParabolic G _
+      (expUnit_smul_mem_dynamicUnipotent hAG h0 (hAμ Y) t)
 
 section
 
@@ -247,7 +247,7 @@ private theorem inv_mul_mul_mem_of_mem_conjStabilizer {a w : GL m ℝ}
     ⟨a, h𝔞.minimalParabolic_le H₀.property ha, haN⟩ (mem_subgroupOf.2 ha) (⟨w, hw, hwN⟩⁻¹)
   simpa [mem_subgroupOf] using h1
 
-include hG hstar hexp in
+include hG in
 /-- If `n ∈ N_K(𝔞)` and `β` has the same sign at `n * H₀ * nᵀ` and at `H₀`, then `n⁻¹` conjugates
 the minimal parabolic subgroup of the Levi subgroup of `Y` into `P`. -/
 private theorem inv_mul_mul_mem_minimalParabolic {Y : 𝔞} {β : Dual ℝ 𝔞}
@@ -255,38 +255,23 @@ private theorem inv_mul_mul_mem_minimalParabolic {Y : 𝔞} {β : Dual ℝ 𝔞}
     (hn : 0 < β (G.orthogonalNormalizerToLinearEquiv 𝔞 n H₀) * β H₀) {q : GL m ℝ}
     (hq : q ∈ (G.dynamicLevi (Y : Matrix m m ℝ)).minimalParabolic 𝔞 H₀) :
     (n : GL m ℝ)⁻¹ * q * n ∈ G.minimalParabolic 𝔞 H₀ := by
-  have hLG := dynamicLevi_le G (Y : Matrix m m ℝ)
-  have h𝔞L := h𝔞.dynamicLevi Y.property
-  have hnG := (mem_orthogonalNormalizer.1 n.property).1
-  obtain ⟨k, hk, H, hH, u, hu, rfl⟩ := (h𝔞L.mem_minimalParabolic H₀.property).1 hq
-  have hkM : k ∈ G.orthogonalCentralizer 𝔞 := by
-    obtain ⟨hkL, hkU, hkc⟩ := mem_orthogonalCentralizer.1 hk
-    exact mem_orthogonalCentralizer.2 ⟨hLG hkL, hkU, hkc⟩
-  -- `n` normalizes `M * exp 𝔞`.
-  have hkH : (n : GL m ℝ)⁻¹ * (k * TauCeti.expUnit H) * n ∈ G.minimalParabolic 𝔞 H₀ :=
-    h𝔞.inv_mul_mul_mem_of_mem_conjStabilizer hstar hexp
-      (mul_mem (orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀ hkM)
-        (expUnit_mem_minimalParabolic hH))
-      (mul_mem (orthogonalNormalizer_le_inf_conjStabilizer G 𝔞
-        (orthogonalCentralizer_le_orthogonalNormalizer G 𝔞 hkM)).2
-          (h𝔞.expUnit_mem_conjStabilizer hH)) hnG
-      (orthogonalNormalizer_le_inf_conjStabilizer G 𝔞 n.property).2
+  obtain ⟨hnG, hnU, -⟩ := mem_orthogonalNormalizer.1 n.property
   -- The roots of the Levi subgroup positive at `H₀` are positive at `n * H₀ * nᵀ`.
-  have hu' : u ∈ G.dynamicUnipotent (G.orthogonalNormalizerToLinearEquiv 𝔞 n H₀ : Matrix m m ℝ) :=
-    dynamicUnipotent_mono hLG _ <| (dynamicUnipotent_le_iff h𝔞L.isSymm h𝔞L.commute
-      h𝔞L.mem_linearLieAlgebra (isClosed_dynamicLevi hG _) H₀ _).2 (fun μ hμ h0 ↦ by
+  have hq' := minimalParabolic_mono (dynamicLevi_le G _) _ _ <|
+    ((h𝔞.dynamicLevi Y.property).minimalParabolic_le_iff (isClosed_dynamicLevi hG _) H₀
+      (G.orthogonalNormalizerToLinearEquiv 𝔞 n H₀)).2 (fun μ hμ h0 ↦ by
         obtain ⟨hμ0, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
         obtain ⟨hZL, hZμ⟩ := mem_restrictedRootSpace.1 hZ
         obtain ⟨hZG, hZY⟩ := mem_linearLieAlgebra_dynamicLevi_iff.1 hZL
         exact h.pos_of_mul_pos hn
           (mem_restrictedRoots_iff_exists.2 ⟨hμ0, Z, mem_restrictedRootSpace.2 ⟨hZG, hZμ⟩, hZ0⟩)
-          ((apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hZ hZ0 Y).2 hZY.symm) h0) hu
-  have hu'' : (n : GL m ℝ)⁻¹ * u * n ∈ G.dynamicUnipotent (H₀ : Matrix m m ℝ) := by
-    rw [orthogonalNormalizerToLinearEquiv_apply, coe_orthogonalNormalizerRepresentation_eq_smul,
-      dynamicUnipotent_smul (le_normalizer hnG), mem_conjAct_smul_iff] at hu'
-    exact hu'
-  convert mul_mem hkH (dynamicUnipotent_le_minimalParabolic G 𝔞 H₀ hu'') using 1
-  group
+          ((apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hZ hZ0 Y).2 hZY.symm) h0) hq
+  -- The group `P` of `n * H₀ * nᵀ` is `n * P * n⁻¹`.
+  have hP := minimalParabolic_smul (𝔞 := 𝔞) (H₀ := (H₀ : Matrix m m ℝ)) (le_normalizer hnG) hnU
+  rw [smul_eq_of_mem_orthogonalNormalizer n.property,
+    ← coe_orthogonalNormalizerRepresentation_eq_smul, ← orthogonalNormalizerToLinearEquiv_apply]
+    at hP
+  rwa [hP, mem_conjAct_smul_iff] at hq'
 
 include hG hstar hexp hcomp hH₀ in
 /-- Let `k ∈ N_K(𝔞)` act by the reflection in `β`, let `l ∈ G` commute with the wall point `Y`, and
@@ -300,9 +285,7 @@ private theorem mul_mem_doubleCoset_union {Y : 𝔞} {β : Dual ℝ 𝔞} (h : I
     (hl : l ∈ G.dynamicLevi (Y : Matrix m m ℝ)) :
     (∃ p ∈ G.minimalParabolic 𝔞 H₀, ∃ q ∈ G.minimalParabolic 𝔞 H₀, l * n = p * n * q) ∨
       ∃ p ∈ G.minimalParabolic 𝔞 H₀, ∃ q ∈ G.minimalParabolic 𝔞 H₀, l * n = p * (k * n) * q := by
-  have hstar' : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra := fun _ hX ↦
-    mem_linearLieSubalgebra_iff.1
-      (transpose_mem_linearLieSubalgebra_l2_opNorm hstar (mem_linearLieSubalgebra_iff.2 hX))
+  have hstar' := transpose_mem_linearLieAlgebra_of_star_mem hstar
   have hLG := dynamicLevi_le G (Y : Matrix m m ℝ)
   have hYs := h𝔞.isSymm Y Y.property
   have h𝔞L := h𝔞.dynamicLevi Y.property
@@ -318,7 +301,7 @@ private theorem mul_mem_doubleCoset_union {Y : 𝔞} {β : Dual ℝ 𝔞} (h : I
   have haY' : G.orthogonalNormalizerToLinearEquiv 𝔞 a' Y = Y := Subtype.ext <| by
     rw [orthogonalNormalizerToLinearEquiv_apply, coe_orthogonalNormalizerRepresentation_apply]
     exact (TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup haU _).2 haY
-  have hq' := h𝔞.inv_mul_mul_mem_minimalParabolic hG hstar hexp h n hn hq
+  have hq' := h𝔞.inv_mul_mul_mem_minimalParabolic hG h n hn hq
   -- `a` acts on `𝔞` by an element of `W(Σ)` fixing `Y`.
   rcases h𝔞.eq_one_or_eq_rootReflection hstar' hH₀ h
     (((h𝔞.linearComponentCondition_iff_range_eq hG hstar hexp).1 hcomp).le ⟨a', rfl⟩) haY'
@@ -345,7 +328,7 @@ private theorem mul_mul_mem_union {Y : 𝔞} {β : Dual ℝ 𝔞} (h : IsWallPoi
   have hkL : (k : GL m ℝ) ∈ G.dynamicLevi (Y : Matrix m m ℝ) := mem_dynamicLevi.2 ⟨hkG, by
     rw [← TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup hkU,
       ← coe_orthogonalNormalizerRepresentation_apply, ← orthogonalNormalizerToLinearEquiv_apply, hk,
-      reflection_apply, h.apply_eq_zero, zero_smul, sub_zero]⟩
+      h.rootReflection_apply_self]⟩
   obtain ⟨v, hv, l, hl, rfl⟩ := h𝔞.exists_dynamicUnipotent_mul_dynamicLevi_eq hG h hb
   have hv' : (k : GL m ℝ) * v * (k : GL m ℝ)⁻¹ ∈ G.minimalParabolic 𝔞 H₀ :=
     h𝔞.dynamicUnipotent_le_of_isWallPoint hG hH₀ h
@@ -356,8 +339,7 @@ private theorem mul_mul_mem_union {Y : 𝔞} {β : Dual ℝ 𝔞} (h : IsWallPoi
   rcases lt_or_gt_of_ne hβ with hlt | hgt
   · -- `β` has the same sign at `H₀` and at the point `k * n * H₀ * nᵀ * kᵀ`.
     have hkn : 0 < β (G.orthogonalNormalizerToLinearEquiv 𝔞 (k * n) H₀) * β H₀ := by
-      rw [map_mul, mul_apply_eq_comp, hk, reflection_apply, map_sub, map_smul,
-        LinearMap.BilinForm.apply_coroot h.ne_zero, smul_eq_mul]
+      rw [map_mul, mul_apply_eq_comp, hk, h.apply_rootReflection]
       linarith
     have hkk : (k : GL m ℝ) * k ∈ G.orthogonalCentralizer 𝔞 :=
       orthogonalNormalizerToLinearEquiv_eq_one_iff (k := k * k).1 <| by
@@ -408,47 +390,6 @@ private theorem exists_mul_eq_of_mem_conjStabilizer {w : GL m ℝ} (hw : w ∈ G
 
 /-! ### The Tits system -/
 
-/-- **The Weyl group is generated by the reflections in the walls of a chamber**: for a regular
-`H₀`, a group of automorphisms of `𝔞` containing the reflection in every restricted root whose
-kernel is a wall of the chamber of `H₀` contains `W(Σ)`. -/
-theorem restrictedWeylGroup_le_of_isChamberWall
-    (hstar : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra) {H₀ : 𝔞}
-    (hH₀ : G.IsRegularElement 𝔞 H₀) {W : Subgroup (𝔞 ≃ₗ[ℝ] 𝔞)}
-    (h : ∀ μ : G.restrictedRoots 𝔞, ∀ hμ : (μ : Dual ℝ 𝔞) ≠ 0,
-      TauCeti.IsChamberWall (fun ν : G.restrictedRoots 𝔞 ↦ (ν : Dual ℝ 𝔞)) H₀ μ →
-        reflection (LinearMap.BilinForm.apply_coroot
-          (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hμ) ∈ W) :
-    G.restrictedWeylGroup 𝔞 ≤ W := by
-  have := h𝔞.finite_restrictedWeylGroup hstar
-  have := (G.finite_restrictedRoots 𝔞).to_subtype
-  have hne (μ : G.restrictedRoots 𝔞) := (mem_restrictedRoots_iff_exists.1 μ.property).1
-  let s (μ : G.restrictedRoots 𝔞) : G.restrictedWeylGroup 𝔞 :=
-    ⟨rootReflection (hne μ), rootReflection_mem μ.property (hne μ)⟩
-  have htop := Representation.closure_image_isChamberWall_eq_top
-    (LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp (G.restrictedWeylGroup 𝔞).subtype)
-    (α := fun μ : G.restrictedRoots 𝔞 ↦ (μ : Dual ℝ 𝔞)) (x₀ := H₀) (s := s)
-    (B := (TauCeti.reTraceForm ℝ m m).restrict 𝔞) (TauCeti.posDef_reTraceForm_restrict 𝔞)
-    (fun μ ↦ ⟨_, LinearMap.BilinForm.apply_coroot
-      (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) (hne μ),
-      fun _ ↦ LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero
-        (TauCeti.isSymm_reTraceForm ℝ m m), by simp [s]⟩)
-    (fun w x hx hwx ↦ Subtype.ext <| h𝔞.eq_one_of_forall_pos hstar
-      ((isRegularElement_iff_forall_restrictedRoots_apply_ne_zero h𝔞.isSymm h𝔞.commute
-        h𝔞.mem_linearLieAlgebra x).2 fun μ hμ ↦ hx ⟨μ, hμ⟩) w.property fun μ _ h0 ↦ by
-          have hwx' : (w : 𝔞 ≃ₗ[ℝ] 𝔞) x = x := by simpa using hwx
-          rwa [hwx'])
-    fun μ ↦ h𝔞.apply_ne_zero hH₀ μ.property
-  intro w hw
-  have hle : closure (s '' {μ | TauCeti.IsChamberWall
-      (fun ν : G.restrictedRoots 𝔞 ↦ (ν : Dual ℝ 𝔞)) H₀ μ}) ≤
-        W.comap (G.restrictedWeylGroup 𝔞).subtype := by
-    rw [closure_le]
-    rintro _ ⟨μ, hμ, rfl⟩
-    exact h μ (hne μ) hμ
-  have h1 := mem_top (⟨w, hw⟩ : G.restrictedWeylGroup 𝔞)
-  rw [← htop] at h1
-  exact hle h1
-
 omit h𝔞 in
 /-- `w` acts on `𝔞` by the reflection in a restricted root whose kernel is a wall of the chamber of
 `H₀`. -/
@@ -467,6 +408,25 @@ private theorem exists_isWallPoint {H₀ : 𝔞} {β : G.restrictedRoots 𝔞}
   obtain ⟨Y, hY, hβY, hspan⟩ := TauCeti.isChamberWall_def.1 hβ
   exact ⟨Y, β.property, hβY, fun μ hμ ↦ TauCeti.mem_closedChamber.1 hY ⟨μ, hμ⟩,
     fun μ hμ h0 ↦ Submodule.mem_span_singleton.1 (hspan ⟨μ, hμ⟩ h0)⟩
+
+/-- The reflection in a wall is the action of an element of `N_K(𝔞)`. -/
+private theorem exists_isWallReflection
+    (hstar : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra) {H₀ : 𝔞} {β : G.restrictedRoots 𝔞}
+    (hβ0 : (β : Dual ℝ 𝔞) ≠ 0)
+    (hβ : TauCeti.IsChamberWall (fun ν : G.restrictedRoots 𝔞 ↦ (ν : Dual ℝ 𝔞)) H₀ β) :
+    ∃ k : G.orthogonalNormalizer 𝔞, G.orthogonalNormalizerToLinearEquiv 𝔞 k = rootReflection hβ0 ∧
+      IsWallReflection G H₀ (k : GL m ℝ) := by
+  obtain ⟨-, X, hX, hX0⟩ := mem_restrictedRoots_iff_exists.1 β.property
+  obtain ⟨hXG, hXβ⟩ := mem_restrictedRootSpace.1 hX
+  obtain ⟨-, k, -, -, hk⟩ := h𝔞.exists_orthogonalNormalizerRepresentation_eq_reflection hβ0
+    hXG (hstar X hXG) hX0 hXβ
+  refine ⟨k, LinearEquiv.toLinearMap_injective
+    ((coe_orthogonalNormalizerToLinearEquiv k).trans hk), β, hβ, fun H ↦ ?_⟩
+  have h1 := congrArg Subtype.val (LinearMap.congr_fun hk H)
+  rwa [coe_orthogonalNormalizerRepresentation_apply,
+    ← TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup
+      (mem_orthogonalNormalizer.1 k.property).2.1, LinearEquiv.coe_toLinearMap,
+    reflection_apply] at h1
 
 include hstar hexp in
 /-- The square of an element acting by the reflection in a wall lies in `P`. -/
@@ -564,9 +524,7 @@ private theorem closure_image_mk_eq_top :
     closure ((QuotientGroup.mk : _ → _ ⧸ ((G.minimalParabolic 𝔞 H₀).subgroupOf G).subgroupOf
       (𝔞.conjStabilizer.subgroupOf G)) '' {n | IsWallReflection G H₀ ((n : G) : GL m ℝ)}) = ⊤ := by
   have := h𝔞.normal_subgroupOf_subgroupOf (H₀ := H₀) hstar hexp
-  have hstar' : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra := fun _ hX ↦
-    mem_linearLieSubalgebra_iff.1
-      (transpose_mem_linearLieSubalgebra_l2_opNorm hstar (mem_linearLieSubalgebra_iff.2 hX))
+  have hstar' := transpose_mem_linearLieAlgebra_of_star_mem hstar
   intro _
   have hKN := orthogonalNormalizer_le_inf_conjStabilizer G 𝔞
   -- The classes of the elements of `N_K(𝔞)`.
@@ -575,28 +533,21 @@ private theorem closure_image_mk_eq_top :
     (QuotientGroup.mk' _).comp
       (((inclusion (hKN.trans inf_le_left)).codRestrict (𝔞.conjStabilizer.subgroupOf G))
         fun k ↦ mem_subgroupOf.2 (hKN k.property).2)
+  have hφ (k : G.orthogonalNormalizer 𝔞) :
+      φ k = QuotientGroup.mk ⟨⟨k, (hKN k.property).1⟩, mem_subgroupOf.2 (hKN k.property).2⟩ := by
+    simp [φ, inclusion]
   set S := closure ((QuotientGroup.mk : _ → _ ⧸ ((G.minimalParabolic 𝔞 H₀).subgroupOf G).subgroupOf
     (𝔞.conjStabilizer.subgroupOf G)) '' {n | IsWallReflection G H₀ ((n : G) : GL m ℝ)})
   have hker {k : G.orthogonalNormalizer 𝔞} (hk : G.orthogonalNormalizerToLinearEquiv 𝔞 k = 1) :
-      φ k = 1 :=
-    (QuotientGroup.eq_one_iff _).2 (mem_subgroupOf.2 (mem_subgroupOf.2
-      (orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀
-        (orthogonalNormalizerToLinearEquiv_eq_one_iff.1 hk))))
+      φ k = 1 := by
+    rw [hφ, QuotientGroup.eq_one_iff]
+    exact mem_subgroupOf.2 (mem_subgroupOf.2 (orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀
+      (orthogonalNormalizerToLinearEquiv_eq_one_iff.1 hk)))
   have hW : G.restrictedWeylGroup 𝔞 ≤
       (S.comap φ).map (G.orthogonalNormalizerToLinearEquiv 𝔞) := by
     refine h𝔞.restrictedWeylGroup_le_of_isChamberWall hstar' hH₀ fun β hβ0 hβ ↦ ?_
-    obtain ⟨-, X, hX, hX0⟩ := mem_restrictedRoots_iff_exists.1 β.property
-    obtain ⟨hXG, hXβ⟩ := mem_restrictedRootSpace.1 hX
-    obtain ⟨-, k, -, -, hk⟩ := h𝔞.exists_orthogonalNormalizerRepresentation_eq_reflection hβ0
-      hXG (hstar' X hXG) hX0 hXβ
-    refine mem_map.2 ⟨k, mem_comap.2 (subset_closure ⟨_, ⟨β, hβ, fun H ↦ ?_⟩, rfl⟩),
-      LinearEquiv.toLinearMap_injective ((coe_orthogonalNormalizerToLinearEquiv k).trans hk)⟩
-    have h1 := congrArg Subtype.val (LinearMap.congr_fun hk H)
-    rw [coe_orthogonalNormalizerRepresentation_apply,
-      ← TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup
-        (mem_orthogonalNormalizer.1 k.property).2.1, LinearEquiv.coe_toLinearMap,
-      reflection_apply] at h1
-    exact h1
+    obtain ⟨k, hk, hkβ⟩ := h𝔞.exists_isWallReflection hstar' hβ0 hβ
+    exact mem_map.2 ⟨k, mem_comap.2 (subset_closure ⟨_, hkβ, (hφ k).symm⟩), hk⟩
   refine eq_top_iff.2 fun c _ ↦ ?_
   induction c using QuotientGroup.induction_on with
   | H n =>
@@ -606,7 +557,8 @@ private theorem closure_image_mk_eq_top :
       ((h𝔞.linearComponentCondition_iff_range_eq hG hstar hexp).1 hcomp).le ⟨k, rfl⟩
     have h1 : φ (k'⁻¹ * k) = 1 := hker (by rw [map_mul, map_inv, hkk', inv_mul_cancel])
     rw [map_mul, map_inv, inv_mul_eq_one] at h1
-    have h2 : φ k = QuotientGroup.mk n := QuotientGroup.eq.2 <| by
+    have h2 : φ k = QuotientGroup.mk n := by
+      rw [hφ, QuotientGroup.eq]
       simpa [mem_subgroupOf, ← hka] using ha
     rw [← h2, ← h1]
     exact hk'
