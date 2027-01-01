@@ -79,11 +79,6 @@ private theorem mul_smul_mem_units_smul_iff {N : Submodule O V} {a : K} (c : Kˣ
     ((c : K) * a) • e ∈ c • N ↔ a • e ∈ N := by
   rw [mul_smul, Units.smul_def c N, smul_mem_pointwise_smul_iff₀ c.ne_zero]
 
-omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K] in
-private theorem maximalIdeal_smul_units_smul [IsLocalRing O] (c : Kˣ) (N : Submodule O V) :
-    maximalIdeal O • c • N = c • maximalIdeal O • N := by
-  rw [Units.smul_def c N, Units.smul_def, ideal_smul_pointwise_smul]
-
 /-- **Edges towards an end, in terms of representatives.** If `𝔪 L ⊊ M ⊊ L`, the edge from the class
 of `L` to the class of `M` points towards the end of `e` if and only if `M` contains a multiple of
 `e` outside `𝔪 L`. -/
@@ -97,8 +92,8 @@ theorem isToward_mk_mk_iff {L M : fullLattices O K V}
   -- The lattices `M` and `c M'` represent the same neighbour of the class of `L = c L'`.
   have h₃ : maximalIdeal O • ((c • L' : fullLattices O K V) : Submodule O V) <
       (c • M' : fullLattices O K V) := by
-    rw [SubMulAction.val_smul, SubMulAction.val_smul, maximalIdeal_smul_units_smul]
-    exact pointwise_smul_lt_pointwise_smul_iff.2 h₁'
+    rw [SubMulAction.val_smul, SubMulAction.val_smul]
+    exact (ideal_smul_pointwise_smul _ _ _).trans_lt (pointwise_smul_lt_pointwise_smul_iff.2 h₁')
   have h₄ : ((c • M' : fullLattices O K V) : Submodule O V) < (c • L' : fullLattices O K V) := by
     rw [SubMulAction.val_smul, SubMulAction.val_smul]
     exact pointwise_smul_lt_pointwise_smul_iff.2 h₂'
@@ -109,7 +104,9 @@ theorem isToward_mk_mk_iff {L M : fullLattices O K V}
   rw [coe_neighborEquiv_mk h₁ h₂, coe_neighborEquiv_mk h₃ h₄] at h
   refine ⟨c * a, ?_, ?_⟩
   · rwa [h, SubMulAction.val_smul, mul_smul_mem_units_smul_iff]
-  · rwa [SubMulAction.val_smul, maximalIdeal_smul_units_smul, mul_smul_mem_units_smul_iff]
+  · rw [SubMulAction.val_smul]
+    exact fun hc ↦ ha' <|
+      (mul_smul_mem_units_smul_iff c).1 ((ideal_smul_pointwise_smul _ _ _).le hc)
 
 omit [IsFractionRing O K] in
 /-- The relation depends only on the line spanned by `e`. -/
@@ -150,18 +147,6 @@ theorem isToward_linearEquiv_smul_iff_of_apply_eq_smul {g : V ≃ₗ[K] V} {c : 
   · obtain rfl : e = 0 := by simpa using hg
     simpa using isToward_linearEquiv_smul_iff (e := (0 : V)) (x := x) (y := y) g
   · rw [← isToward_smul_iff hc, ← hg, isToward_linearEquiv_smul_iff]
-
-/-- If `𝔪 L ⊊ M ⊊ L`, then `𝔪 M ⊊ 𝔪 L ⊊ M`, and `𝔪 L` is homothetic to `L`. -/
-private theorem exists_units_smul_lt_and_lt {L M : fullLattices O K V}
-    (h₁ : maximalIdeal O • (L : Submodule O V) < M) (h₂ : (M : Submodule O V) < L) :
-    ∃ π : Kˣ, maximalIdeal O • (M : Submodule O V) < (π • L : fullLattices O K V) ∧
-      ((π • L : fullLattices O K V) : Submodule O V) < M ∧
-        ∀ N : Submodule O V, maximalIdeal O • N = π • N := by
-  obtain ⟨-, π, -, -, h𝔪⟩ := Submodule.exists_units_maximalIdeal_smul_eq O K V
-  refine ⟨π, ?_, ?_, h𝔪⟩
-  · rw [h𝔪, SubMulAction.val_smul]
-    exact pointwise_smul_lt_pointwise_smul_iff.2 h₂
-  · rwa [SubMulAction.val_smul, ← h𝔪]
 
 /-- **Each vertex has exactly one neighbour towards a given end.** -/
 theorem existsUnique_isToward (hV : finrank K V = 2) (he : e ≠ 0) (x : LatticeClass O K V) :
@@ -213,7 +198,7 @@ theorem graph_adj_iff_isToward_or_isToward (he : e ≠ 0) :
   refine ⟨?_, fun h ↦ h.elim IsToward.adj fun h ↦ h.adj.symm⟩
   rw [graph_adj_iff]
   rintro ⟨L, M, rfl, rfl, h₁, h₂⟩
-  obtain ⟨π, h₃, h₄, h𝔪⟩ := exists_units_smul_lt_and_lt h₁ h₂
+  obtain ⟨π, h₃, h₄, h𝔪⟩ := exists_units_maximalIdeal_smul_lt_and_smul_lt h₁ h₂
   obtain ⟨a, ha, ha'⟩ :=
     IsFullLattice.exists_smul_mem_notMem_maximalIdeal_smul K he (L : Submodule O V)
   by_cases haM : a • e ∈ (M : Submodule O V)
@@ -226,7 +211,7 @@ theorem graph_adj_iff_isToward_or_isToward (he : e ≠ 0) :
 /-- An edge pointing towards an end points away from it when reversed. -/
 theorem IsToward.not_isToward (h : IsToward e x y) : ¬IsToward e y x := by
   obtain ⟨L, M, rfl, rfl, h₁, h₂, a, ha, ha'⟩ := h
-  obtain ⟨π, h₃, h₄, h𝔪⟩ := exists_units_smul_lt_and_lt h₁ h₂
+  obtain ⟨π, h₃, h₄, h𝔪⟩ := exists_units_maximalIdeal_smul_lt_and_smul_lt h₁ h₂
   rw [← mk_smul π L, isToward_mk_mk_iff h₃ h₄]
   rintro ⟨b, hb, hb'⟩
   refine ha' ?_

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.Algebra.Module.Lattice
 import Mathlib.RingTheory.Finiteness.Cofinite
+import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RingTheory.Valuation.FinsetDvd
 import TauCeti.RingTheory.Valuation.ValuationRing.Free
 
@@ -185,34 +186,20 @@ theorem IsFullLattice.exists_smul_mem_notMem_maximalIdeal_smul [IsFractionRing R
   have := IsLattice.free_of_valuationRing K L
   have : Module.Finite R L := .of_fg (IsLattice.fg K L)
   let b := Module.Free.chooseBasis R L
-  obtain ⟨r, hr, hrL⟩ := IsLattice.exists_ne_zero_smul_mem (K := K) L IsFullLattice.span_eq_top v
-  have hr' : algebraMap R K r ≠ 0 := (FaithfulSMul.algebraMap_eq_zero_iff R K).not.2 hr
-  let l : L := ⟨r • v, hrL⟩
-  have hl : l ≠ 0 := fun h ↦ smul_ne_zero hr' hv <| by
-    simpa [l, algebraMap_smul] using congrArg Subtype.val h
-  have : Nonempty (Module.Free.ChooseBasisIndex R L) :=
-    not_isEmpty_iff.1 fun _ ↦ hl (b.ext_elem isEmptyElim)
-  -- Divide a multiple `l` of `v` in `L` by a coordinate `c` dividing all its coordinates.
-  obtain ⟨i, hi⟩ := TauCeti.PreValuationRing.exists_forall_dvd (b.repr l)
-  choose d hd using hi
-  have hc : b.repr l i ≠ 0 := fun hc ↦ hl <| b.ext_elem fun j ↦ by simp [hd j, hc]
-  have hc' : algebraMap R K (b.repr l i) ≠ 0 := (FaithfulSMul.algebraMap_eq_zero_iff R K).not.2 hc
-  have hl' : b.repr l i • b.equivFun.symm d = l := b.ext_elem fun j ↦ by
-    rw [← b.equivFun_apply, map_smul, LinearEquiv.apply_symm_apply, Pi.smul_apply, smul_eq_mul,
-      ← hd]
-  have hav : ((algebraMap R K (b.repr l i))⁻¹ * algebraMap R K r) • v = b.equivFun.symm d := by
-    rw [mul_smul, inv_smul_eq_iff₀ hc', algebraMap_smul, algebraMap_smul, ← coe_smul, hl']
-  refine ⟨_, hav ▸ (b.equivFun.symm d).property, fun h ↦ ?_⟩
-  -- The `i`-th coordinate of the quotient is `1`, so the quotient is not in `𝔪 L`.
-  have hmem : b.equivFun.symm d ∈ maximalIdeal R • (⊤ : Submodule R L) := by
-    have hL : maximalIdeal R • L = (maximalIdeal R • (⊤ : Submodule R L)).map L.subtype := by
-      rw [map_smul'', map_subtype_top]
-    rw [hav, hL] at h
-    exact (Function.Injective.mem_set_image L.injective_subtype).1 h
-  have hdi : d i = 1 := mul_left_cancel₀ hc (by rw [← hd, mul_one])
-  have h1 : b.coord i (b.equivFun.symm d) ∈ maximalIdeal R • (⊤ : Submodule R R) :=
-    smul_top_le_comap_smul_top _ (b.coord i) hmem
-  rw [b.coord_apply, ← b.equivFun_apply, LinearEquiv.apply_symm_apply, hdi] at h1
-  simp at h1
+  -- Divide `v` by a coordinate so that all coordinates become integral and one of them is `1`.
+  obtain ⟨z, j, -, hz, hzv⟩ :=
+    TauCeti.ValuationRing.exists_eq_one_and_algebraMap_comp_eq_smul (R := R)
+      (x := (b.extendOfIsFullLattice K).repr v) (by simpa using hv)
+  have hr (i) : b.repr (b.equivFun.symm z) i = z i := by
+    rw [← b.equivFun_apply, LinearEquiv.apply_symm_apply]
+  have hl : ((b.extendOfIsFullLattice K).repr v j)⁻¹ • v = (b.equivFun.symm z : L) :=
+    (b.extendOfIsFullLattice K).ext_elem fun i ↦ by
+      rw [b.extendOfIsFullLattice_repr_coe K, hr, map_smul]
+      simpa using (congrFun hzv i).symm
+  refine ⟨_, hl ▸ (b.equivFun.symm z).property, ?_⟩
+  rw [hl, ← mem_smul_top_iff]
+  have hu : IsUnimodular R (b.equivFun.symm z) :=
+    isUnimodular_of_apply_eq_one (f := b.coord j) ((hr j).trans hz)
+  exact hu.notMem_smul_top (maximalIdeal.isMaximal R).ne_top
 
 end Submodule
