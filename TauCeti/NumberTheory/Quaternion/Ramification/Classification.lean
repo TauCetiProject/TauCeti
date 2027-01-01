@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Clifford
 import TauCeti.NumberTheory.LocalField.QuadraticForm.AnisotropicQuaternary
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
 import TauCeti.NumberTheory.QuadraticForm.Global.Isometry
+import TauCeti.NumberTheory.QuadraticForm.Global.NormForm
 import TauCeti.NumberTheory.Quaternion.Localization
 
 /-!
@@ -160,12 +161,7 @@ theorem nonempty_algEquiv_matrix_iff_forall_not_isRamifiedAt :
       (∀ v : HeightOneSpectrum (𝓞 F), ¬IsRamifiedAt a b v) ∧
         ∀ w : {w : InfinitePlace F // w.IsReal}, ¬IsRamifiedAtReal a b w := by
   let : Invertible (2 : F) := invertibleOfNonzero two_ne_zero
-  obtain ⟨e⟩ : Nonempty (ℍ[F,((1 : Fˣ) : F),((1 : Fˣ) : F)] ≃ₐ[F] Matrix (Fin 2) (Fin 2) F) :=
-    (hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix _ _).1 (hilbertSymbol_one_left 1)
-  have h : Nonempty (ℍ[F,(a : F),(b : F)] ≃ₐ[F] Matrix (Fin 2) (Fin 2) F) ↔
-      Nonempty (ℍ[F,(a : F),(b : F)] ≃ₐ[F] ℍ[F,((1 : Fˣ) : F),((1 : Fˣ) : F)]) :=
-    ⟨fun ⟨f⟩ ↦ ⟨f.trans e.symm⟩, fun ⟨f⟩ ↦ ⟨f.trans e⟩⟩
-  rw [h, nonempty_algEquiv_iff_forall_isRamifiedAt_iff]
-  simp [isRamifiedAt_def (a := 1), isRamifiedAtReal_def (a := 1)]
+  rw [← hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix, hilbertSymbol_eq_one_iff_forall_places]
+  simp only [not_isRamifiedAt_iff, not_isRamifiedAtReal_iff]
 
 end TauCeti.QuaternionAlgebra

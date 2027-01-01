@@ -114,6 +114,7 @@ noncomputable def unitsCentralizerSingletonEquiv :
 @[simp]
 theorem coe_unitsCentralizerSingletonEquiv_apply (w : Subgroup.centralizer {u}) :
     ((unitsCentralizerSingletonEquiv R u w : centralizer R {(u : A)}) : A) = (w : Aˣ) :=
+  -- as in the definition, `Submonoid.centralizer` and `centralizer R` have the same elements
   (val_unitsCentralizerEquiv_symm_apply_coe A u _).trans <|
     congrArg Units.val (TauCeti.ofConjAct_centralizerEquivStabilizer_apply u w)
 
@@ -187,10 +188,12 @@ centralizer of `t`, an `S`-subalgebra of `B`, for any subset `t` of the image `f
 noncomputable def centralizerMap (S : Type*) [CommSemiring S] [Algebra R S] [Algebra S B]
     [IsScalarTower R S B] (f : A →ₐ[R] B) {s : Set A} {t : Set B} (h : t ⊆ f '' s) :
     Subalgebra.centralizer R s →ₐ[R] Subalgebra.centralizer S t :=
+  -- by definition, `U.restrictScalars R` has the same underlying type as an `S`-subalgebra `U`
   (f.comp (Subalgebra.centralizer R s).val).codRestrict
     ((Subalgebra.centralizer S t).restrictScalars R) fun c ↦
-      Subalgebra.centralizer_le R _ _ h <| Subalgebra.map_centralizer_le_centralizer_image s f <|
-        Subalgebra.mem_map.2 ⟨c, c.property, rfl⟩
+      (Subalgebra.mem_restrictScalars R).2 <| (Subalgebra.mem_centralizer_iff S).2 fun y hy ↦ by
+        obtain ⟨x, hx, rfl⟩ := h hy
+        simp [← map_mul, (Subalgebra.mem_centralizer_iff R).1 c.property x hx]
 
 @[simp]
 theorem centralizerMap_apply_coe (S : Type*) [CommSemiring S] [Algebra R S] [Algebra S B]

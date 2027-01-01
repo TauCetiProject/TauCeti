@@ -82,6 +82,7 @@ theorem coe_baseChangeCentralizerAlgEquiv_centralizerMap
     (h.baseChangeCentralizerAlgEquiv S h₁ h₂ h₃ hM
       ((mapAlgHom F S c₁ c₂ c₃ h₁ h₂ h₃).centralizerMap S hx c) : Matrix (Fin 2) (Fin 2) S) =
       (h.centralizerAlgEquiv hM c : Matrix (Fin 2) (Fin 2) F).map (algebraMap F S) :=
+  -- as in the definition, `(Algebra.ofId F S).mapMatrix` is `Matrix.map` by `algebraMap F S`
   (congrArg Subtype.val <| (isBaseChange_mapAlgHom F S c₁ c₂ c₃ h₁ h₂
     h₃).centralizerSingletonAlgEquiv_centralizerMap (Algebra.isBaseChange_mapMatrix F S (Fin 2))
       (h.centralizerAlgEquiv hM) c).trans (AlgHom.centralizerMap_apply_coe S _ _ _)
@@ -277,11 +278,13 @@ theorem coe_baseChangeCentralizerMulEquiv_algebraMap (z : Sˣ)
     (hz : Units.map (algebraMap S ℍ[S,d₁,d₂,d₃] : S →* ℍ[S,d₁,d₂,d₃]) z ∈ Subgroup.centralizer
       {Units.map (mapAlgHom F S c₁ c₂ c₃ h₁ h₂ h₃ : ℍ[F,c₁,c₂,c₃] →* ℍ[S,d₁,d₂,d₃]) u}) :
     (h.baseChangeCentralizerMulEquiv S h₁ h₂ h₃ hg ⟨_, hz⟩ : GL (Fin 2) S) =
-      GeneralLinearGroup.scalar (Fin 2) z :=
-  Units.ext <| (h.coe_baseChangeCentralizerMulEquiv S h₁ h₂ h₃ hg ⟨_, hz⟩
-    (Subalgebra.coe_mem_centralizer_singleton_iff.2 hz)).trans <|
-      (congrArg Subtype.val ((h.baseChangeCentralizerAlgEquiv S h₁ h₂ h₃ hg).commutes z)).trans
-        (by simp [algebraMap_eq_diagonal, Pi.algebraMap_def])
+      GeneralLinearGroup.scalar (Fin 2) z := by
+  refine Units.ext <| (h.coe_baseChangeCentralizerMulEquiv S h₁ h₂ h₃ hg ⟨_, hz⟩
+    (Subalgebra.coe_mem_centralizer_singleton_iff.2 hz)).trans ?_
+  have key := congrArg Subtype.val ((h.baseChangeCentralizerAlgEquiv S h₁ h₂ h₃ hg).commutes z)
+  exact (congrArg (fun c ↦ (h.baseChangeCentralizerAlgEquiv S h₁ h₂ h₃ hg c :
+    Matrix (Fin 2) (Fin 2) S)) (Subtype.ext (by simp))).trans <|
+      key.trans (by simp [algebraMap_eq_diagonal, Pi.algebraMap_def])
 
 /-- The inverse isomorphism takes each scalar `z ∈ Sˣ` to itself. -/
 @[simp]
