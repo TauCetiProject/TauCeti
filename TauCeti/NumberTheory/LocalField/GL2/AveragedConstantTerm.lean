@@ -14,7 +14,9 @@ public import TauCeti.NumberTheory.LocalField.TateZeta.Basic
 public import TauCeti.NumberTheory.LocalField.Units.FormMeasure
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
+import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Iwasawa
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Topology
@@ -79,7 +81,7 @@ public section
 
 open HeckeRing.GLn MeasureTheory Measure Set Matrix ValuativeRel
 open Matrix.GeneralLinearGroup (upperRightHom)
-open scoped ENNReal NNReal Pointwise Topology
+open scoped ENNReal NNReal Pointwise
 
 namespace TauCeti
 
@@ -233,20 +235,10 @@ theorem continuous_averagedConstantTerm_diagonal [NormedSpace ℝ E] {f : GL (Fi
     Continuous fun t ↦
       (finTwoMeasure μ).averagedConstantTerm κ f (GeneralLinearGroup.diagonal t) := by
   obtain ⟨Y, hY, h⟩ := exists_isCompact_forall_inv_mul_diagonal_mul_mul_ne_zero hC hfC
-  have heq (t : Fin 2 → Fˣ) :
-      (finTwoMeasure μ).averagedConstantTerm κ f (GeneralLinearGroup.diagonal t) =
-        ∫ p in Y ×ˢ (univ : Set (integralGL 𝒪[F] F (Fin 2))),
-          f ((p.2 : GL (Fin 2) F)⁻¹ * (GeneralLinearGroup.diagonal t * p.1) * p.2)
-            ∂(finTwoMeasure μ).prod κ := by
-    rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun p hp ↦ by
-        by_contra hne
-        exact hp ⟨h t _ _ hne, mem_univ _⟩,
-      averagedConstantTerm_def, ← integral_prod_symm _
-        (integrable_inv_mul_diagonal_mul_mul μ κ hf hC hfC t)]
-  simp only [heq]
-  have : IsLocallyFiniteMeasure ((finTwoMeasure μ).prod κ) :=
-    isLocallyFiniteMeasure_of_isFiniteMeasureOnCompacts
-  refine continuous_parametric_integral_of_continuous ?_ (hY.prod isCompact_univ)
+  simp only [averagedConstantTerm_def,
+    ← integral_prod_symm _ (integrable_inv_mul_diagonal_mul_mul μ κ hf hC hfC _)]
+  refine continuous_integral_of_compact_support _ (hY.prod isCompact_univ) ?_
+    fun t p hne ↦ ⟨h t _ _ hne, mem_univ _⟩
   have := continuous_diagGL (ι := Fin 2) (k := F)
   fun_prop
 
@@ -268,20 +260,16 @@ private theorem iwasawaConstant_ne_zero_and_ne_top :
         η (integralGL 𝒪[F] F (Fin 2)) ≠ 0 ∧
       κ univ * ν ((integralGL 𝒪[F] F (Fin 2)).subgroupOf (diagonalTorus F 2)) * μ 𝒪[F] /
         η (integralGL 𝒪[F] F (Fin 2)) ≠ ∞ := by
-  have hK : IsOpen (integralGL 𝒪[F] F (Fin 2) : Set (GL (Fin 2) F)) :=
-    isOpen_integralGL_integer F (Fin 2)
+  have hK := isOpen_integralGL_integer F (Fin 2)
   have hK' := isCompact_integralGL_integer F (Fin 2)
-  have hT : IsOpen ((integralGL 𝒪[F] F (Fin 2)).subgroupOf (diagonalTorus F 2) :
-      Set (diagonalTorus F 2)) := hK.preimage continuous_subtypeVal
-  have hT' : IsCompact ((integralGL 𝒪[F] F (Fin 2)).subgroupOf (diagonalTorus F 2) :
-      Set (diagonalTorus F 2)) :=
-    (isClosed_diagonalTorus (k := F) (n := 2)).isClosedEmbedding_subtypeVal.isCompact_preimage hK'
-  exact ⟨ENNReal.div_ne_zero.2 ⟨mul_ne_zero
-      (mul_ne_zero (NeZero.ne _) (hT.measure_pos ν ⟨1, one_mem _⟩).ne')
-      (measure_integer_ne_zero μ), hK'.measure_lt_top.ne⟩,
-    ENNReal.div_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top (measure_ne_top _ _)
-      hT'.measure_lt_top.ne) (measure_integer_ne_top μ))
-        (hK.measure_pos η ⟨1, one_mem _⟩).ne'⟩
+  obtain ⟨hν₀, hν⟩ := ENNReal.toReal_ne_zero.1 <|
+    Subgroup.measureReal_subgroupOf_ne_zero hK hK' (isClosed_diagonalTorus (k := F) (n := 2)) ν
+  obtain ⟨hη₀, hη⟩ := ENNReal.toReal_ne_zero.1 <|
+    OpenSubgroup.measureReal_ne_zero ⟨integralGL 𝒪[F] F (Fin 2), hK⟩ hK' η
+  exact ⟨ENNReal.div_ne_zero.2
+      ⟨mul_ne_zero (mul_ne_zero (NeZero.ne _) hν₀) (measure_integer_ne_zero μ), hη⟩,
+    ENNReal.div_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top (measure_ne_top _ _) hν)
+      (measure_integer_ne_top μ)) hη₀⟩
 
 /-- **Orbital integrals at regular diagonal elements.** Let `f` be continuous and compactly
 supported modulo the centre, and let `γ = diag(t₀, t₁)` with `t₀ ≠ t₁`. The integral of

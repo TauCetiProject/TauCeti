@@ -159,9 +159,8 @@ theorem exists_isCompact_support_eulerPoincareFunction_subset_mul_center
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
   obtain ⟨C, hC, hζ⟩ := exists_isCompact_support_eulerPoincareFunction_subset hϖ v w
   refine ⟨C, hC, hζ.trans ?_⟩
-  rintro _ ⟨z, hz, c, hc, rfl⟩
-  have hz' := (Subgroup.zpowers_le.2 (scalar_mem_center ϖ)) hz
-  exact ⟨c, hc, z, hz', Subgroup.mem_center_iff.1 hz' c⟩
+  rw [Subgroup.set_mul_normal_comm]
+  exact mul_subset_mul_right (Subgroup.zpowers_le.2 (scalar_mem_center ϖ))
 
 end Support
 
