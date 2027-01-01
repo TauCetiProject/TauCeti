@@ -46,6 +46,8 @@ L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` from `GL₁` to `GL_n
   `(t, w) ↦ (φ(t, w), w)`.
 * `TauCeti.Langlands.LHom.generalLinearHom_comp_apply`: the matrix part of a composite.
 * `TauCeti.Langlands.LHom.generalLinearHom_smul_apply`: the matrix part of a conjugate.
+* `TauCeti.Langlands.LHom.generalLinearHom_congr_of_mul_inv_mem_ker`: the matrix part depends on
+  the element of `W` only modulo the kernel of the cocycle.
 * `TauCeti.Langlands.LHom.det_generalLinearHom_determinantZPow_apply`: `det ^ k` on points.
 * `TauCeti.Langlands.LHom.ofContinuousMonoidHom_comp`,
   `TauCeti.Langlands.LHom.comp_ofContinuousMonoidHom`,
@@ -146,6 +148,16 @@ theorem generalLinearHom_comap_apply {W' : Type*} [Group W'] [TopologicalSpace W
   rw [generalLinearHom_apply, generalLinearHom_apply]
   exact congrArg₂ (· * ·) (by rw [comap_hom]) (congrArg _ (φ.comap_cocycle_apply ι x.2))
 
+/-- **The matrix part and the kernel of the cocycle**: `φ(t, w)` depends on `w` only modulo the
+kernel of the cocycle of `φ`. For an L-homomorphism that is unramified at a place, this applies to
+two Frobenius elements that differ by inertia. -/
+theorem generalLinearHom_congr_of_mul_inv_mem_ker {w w' : W} (h : w * w'⁻¹ ∈ φ.cocycle.ker)
+    (t : GL (Fin n) E) : φ.generalLinearHom (t, w) = φ.generalLinearHom (t, w') := by
+  -- The quotient of the two sides is `φ(1, w * w'⁻¹) = 1`.
+  rw [← mul_inv_eq_one, ← map_inv, ← map_mul]
+  simp only [Prod.inv_mk, Prod.mk_mul_mk, mul_inv_cancel, generalLinearHom_apply,
+    CrossedCocycle.mem_ker.1 h, map_one, one_mul]
+
 /-! ### Homomorphisms from `W` -/
 
 /-- **The L-homomorphism of a continuous homomorphism `r : W → GL_m(E)`**, with trivial
@@ -170,6 +182,14 @@ theorem ofContinuousMonoidHom_hom (r : W →ₜ* GL (Fin m) E) :
 theorem ofContinuousMonoidHom_cocycle_apply (r : W →ₜ* GL (Fin m) E) (w : W) :
     (ofContinuousMonoidHom n r).cocycle w = (pointsMulEquiv m).symm (r w) := by
   simp [ofContinuousMonoidHom]
+
+/-- The kernel of the cocycle of the L-homomorphism of `r` is the kernel of `r`. -/
+@[simp]
+theorem ofContinuousMonoidHom_cocycle_ker (r : W →ₜ* GL (Fin m) E) :
+    (ofContinuousMonoidHom n r).cocycle.ker = r.ker := by
+  ext w
+  rw [CrossedCocycle.mem_ker, ofContinuousMonoidHom_cocycle_apply, EmbeddingLike.map_eq_one_iff]
+  exact MonoidHom.mem_ker.symm
 
 @[simp]
 theorem generalLinearHom_ofContinuousMonoidHom_apply (r : W →ₜ* GL (Fin m) E)
