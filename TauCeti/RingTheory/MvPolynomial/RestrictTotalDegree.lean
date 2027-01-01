@@ -16,6 +16,7 @@ public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Finrank
 public import TauCeti.LinearAlgebra.Basis.Pi
+import TauCeti.Algebra.Algebra.Operations
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Rename
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -648,14 +649,8 @@ theorem span_prod_aeval_X_le {σ R : Type*} [Fintype σ] [CommSemiring R] {p q :
     rw [← Submodule.map_span]
     exact Submodule.mem_map_of_mem (h _ ((Finsupp.le_degree i τ).trans hτ))
   have hprod : ∏ i, Polynomial.aeval (X (R := R) i) (q (τ i)) ∈ ∏ i,
-      Submodule.span R ((Polynomial.aeval (X (R := R) i)).toLinearMap '' (p '' Set.Iic (τ i))) := by
-    induction (Finset.univ : Finset σ) using Finset.induction_on with
-    | empty =>
-      rw [Finset.prod_empty, Finset.prod_empty]
-      exact Submodule.one_le.1 le_rfl
-    | insert i s hi ih =>
-      rw [Finset.prod_insert hi, Finset.prod_insert hi]
-      exact Submodule.mul_mem_mul (hmem i) ih
+      Submodule.span R ((Polynomial.aeval (X (R := R) i)).toLinearMap '' (p '' Set.Iic (τ i))) :=
+    Submodule.prod_mem_prod fun i _ ↦ hmem i
   rw [Submodule.prod_span] at hprod
   refine Submodule.span_mono ?_ hprod
   intro x hx

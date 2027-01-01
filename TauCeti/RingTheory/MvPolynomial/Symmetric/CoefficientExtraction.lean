@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Polynomial.Vieta
 import Mathlib.Algebra.Group.Pointwise.Set.BigOperators
 import Mathlib.Algebra.DirectSum.Internal
 import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+import TauCeti.Algebra.Algebra.Operations
 import TauCeti.RingTheory.AlgebraicIndependent.Basic
 import TauCeti.RingTheory.Polynomial.Vieta
 
@@ -165,6 +166,6 @@ theorem _root_.AlgebraicIndependent.map_prod_aeval_coeff_eq_zero [Fintype ι] {A
     simpa only [M, e, Finset.prod_const, Finset.card_univ] using
       aeval_coeff_mem_pow_span_esymm (K := K) (fun j ↦ hx j σ) (h_deg σ)
   simpa [Finset.prod_fn] using le_ker
-    (Finset.prod_hom_rel (r := fun f N ↦ f ∈ N) ⟨1, by simp⟩ fun σ _ _ ↦ mul_mem_mul (eval_mem σ))
+    (Submodule.prod_mem_prod fun σ _ ↦ eval_mem σ)
 
 end TauCeti

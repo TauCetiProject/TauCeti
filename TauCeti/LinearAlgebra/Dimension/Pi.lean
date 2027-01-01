@@ -7,12 +7,14 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.Ideal.Defs
+public import TauCeti.Algebra.Algebra.Operations
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.Algebra.BigOperators.Finset.SDiff
 import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
+import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!
 # The dimension of a finite product
@@ -43,8 +45,12 @@ least `Module.finrank F U - (Nat.card X - S.card)`
 (`Submodule.exists_mem_forall_notMem_apply_eq_zero_and_finrank_sub_le_card_filter_ne_zero`).
 For arbitrary `X`, restriction to a finite set bounds the dimension from above when it detects
 zero (`Submodule.finrank_le_card_of_forall_eq_zero`). For a finitely generated submodule,
-interpolating all point indicators gives the reverse bound
-(`Submodule.card_le_finrank_of_interpolation`).
+separating points with right-regular diagonal values gives the reverse bound
+(`Submodule.card_le_finrank_of_isRightRegular`), in particular by interpolating point indicators
+(`Submodule.card_le_finrank_of_interpolation`). For a finitely generated pointwise product
+submodule `∏ i ∈ s, U i` over an integral domain, it suffices that each point of `Y` admits one
+function from each factor, all nonzero there, whose zeros cover the other points of `Y`
+(`Finset.card_le_finrank_prod_of_forall_exists`).
 
 Over a division ring `K`, an injective linear map into `ι → K` whose values vanish outside `s`,
 from a space of dimension at least the number of elements of `s`, is onto the span of the
@@ -184,23 +190,63 @@ theorem finrank_le_card_of_forall_eq_zero
     (fun x : Y ↦ (LinearMap.proj (R := K) x.val).comp V.subtype) (by simpa using hlt)
   exact hv (Subtype.ext (h v v.property fun x hx ↦ h₀ ⟨x, hx⟩))
 
+/-- If each point of `Y` can be separated from the others by a function in `V` whose value
+there is right regular, the dimension of `V` is at least the size of `Y`. -/
+theorem card_le_finrank_of_isRightRegular [Module.Finite K V]
+    (h : ∀ y ∈ Y, ∃ f ∈ V, IsRightRegular (f y) ∧ ∀ x ∈ Y, x ≠ y → f x = 0) :
+    #Y ≤ Module.finrank K V := by
+  choose f hf hr hz using fun y : Y ↦ h y y.property
+  let v : Y → V := fun y ↦ ⟨f y, hf y⟩
+  have hi : LinearIndependent K v := by
+    refine .of_dual_eq_zero_of_not_lt_of_isRightRegular v
+      (fun y ↦ (LinearMap.proj (R := K) y.val).comp V.subtype) (fun _ ↦ (0 : ℕ)) ?_ ?_
+    · exact fun x y hxy _ ↦ hz y x x.property (Subtype.coe_injective.ne hxy)
+    · exact hr
+  simpa only [Fintype.card_coe] using hi.fintype_card_le_finrank
+
 /-- If each point indicator on a finite set extends to a member of a finitely generated
 function space, its dimension is at least the size of that set. -/
 theorem card_le_finrank_of_interpolation [DecidableEq X] [Module.Finite K V]
     (h : ∀ y ∈ Y, ∃ f ∈ V, ∀ x ∈ Y, f x = if x = y then 1 else 0) :
     #Y ≤ Module.finrank K V := by
-  choose f hf he using fun y : Y ↦ h y y.property
-  let v : Y → V := fun y ↦ ⟨f y, hf y⟩
-  have hi : LinearIndependent K v := by
-    refine .of_pairwise_dual_eq_zero_one v (fun y ↦ (LinearMap.proj (R := K) y.val).comp
-      V.subtype) ?_ ?_
-    · intro x y hxy
-      exact (he y x x.property).trans (ite_eq_right (fun e ↦ hxy (Subtype.ext e)))
-    · intro y
-      exact (he y y y.property).trans (ite_eq_left rfl)
-  simpa only [Fintype.card_coe] using hi.fintype_card_le_finrank
+  apply V.card_le_finrank_of_isRightRegular
+  intro y hy
+  obtain ⟨f, hf, he⟩ := h y hy
+  refine ⟨f, hf, ?_, fun x hx hxy ↦ (he x hx).trans (ite_eq_right hxy)⟩
+  rw [he y hy, ite_eq_left rfl]
+  exact isRegular_one.right
 
 end Submodule
+
+namespace Finset
+
+/-- Over an integral domain, suppose the submodule `∏ i ∈ s, U i` of `X → R` spanned by
+pointwise products of functions from the `U i` is finitely generated. Its dimension is at
+least the size of `Y` if each point of `Y` admits one function from each factor, all nonzero
+at that point, whose zero sets together cover the other points of `Y`.
+
+For the absolute bound in a cometric association scheme, the factors at `y` are differences
+between the first dual eigenvalue at the class of `(x, y)` and its values on the nonzero
+classes occurring in `Y`. No normalization of these differences is needed. -/
+theorem card_le_finrank_prod_of_forall_exists {X R ι : Type*}
+    [CommRing R] [IsDomain R]
+    (Y : Finset X) (s : Finset ι) (U : ι → Submodule R (X → R))
+    [Module.Finite R ↥(∏ i ∈ s, U i)]
+    (h : ∀ y ∈ Y, ∃ f : ι → X → R, (∀ i ∈ s, f i ∈ U i ∧ f i y ≠ 0) ∧
+      ∀ x ∈ Y, x ≠ y → ∃ i ∈ s, f i x = 0) :
+    #Y ≤ Module.finrank R ↥(∏ i ∈ s, U i) := by
+  apply Submodule.card_le_finrank_of_isRightRegular
+  intro y hy
+  obtain ⟨f, hf, hz⟩ := h y hy
+  refine ⟨∏ i ∈ s, f i, Submodule.prod_mem_prod fun i hi ↦ (hf i hi).1, ?_, ?_⟩
+  · rw [Finset.prod_apply]
+    exact (IsRegular.of_ne_zero (prod_ne_zero_iff.mpr fun i hi ↦ (hf i hi).2)).right
+  · intro x hx hxy
+    obtain ⟨i, hi, he⟩ := hz x hx hxy
+    rw [Finset.prod_apply]
+    exact prod_eq_zero hi he
+
+end Finset
 
 section Support
 
