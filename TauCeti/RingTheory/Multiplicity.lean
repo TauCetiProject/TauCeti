@@ -89,9 +89,9 @@ theorem IsLeftRegular.emultiplicity_mul_self_left {M : Type*} [Monoid M] {a : M}
   cases k with
   | zero => simp
   | succ k =>
-    rw [Nat.cast_add_one, ENat.add_le_add_iff_right ENat.one_ne_top, ← Nat.cast_add_one,
-      ← pow_dvd_iff_le_emultiplicity, ← pow_dvd_iff_le_emultiplicity, pow_succ',
-      ha.dvd_cancel_left]
+    have hdvd : a ^ (k + 1) ∣ a * b ↔ a ^ k ∣ b := by rw [pow_succ', ha.dvd_cancel_left]
+    rw [pow_dvd_iff_le_emultiplicity, pow_dvd_iff_le_emultiplicity] at hdvd
+    rw [hdvd, Nat.cast_add_one, ENat.add_le_add_iff_right ENat.one_ne_top]
 
 /-- If not every power `z ^ n` divides both `x` and `y` in a monoid `M`, then `(x, y)` factors
 as `(z ^ n * γ₀, z ^ n * γ₁)` with `γ₀` and `γ₁` not both divisible by `z`. -/

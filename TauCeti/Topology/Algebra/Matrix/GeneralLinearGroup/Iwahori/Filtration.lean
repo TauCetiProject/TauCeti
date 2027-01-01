@@ -108,6 +108,7 @@ theorem completeSpace_upperUnitriangularCongruenceSubgroup [IsTopologicalRing R]
       (((hasBasis_nhds_one_upperUnitriangularCongruenceSubgroup hadic).comap _).congr
         (fun _ ↦ Iff.rfl) fun k _ ↦ ?_)
     ext q
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, Subgroup.coe_mul, Subgroup.coe_inv]
     exact mul_inv_mem_iwahoriFiltration_iff
       (upperUnitriangularCongruenceSubgroup_le_iwahoriFiltration_zero q.1.property)
   -- Its image is the closed set `1 + 𝔓`.

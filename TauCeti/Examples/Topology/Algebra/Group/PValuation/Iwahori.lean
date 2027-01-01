@@ -71,8 +71,18 @@ theorem valuation_element (h3 : 2 + 1 < p) (a b c d : ℤ_[p]) (h : (mat a b c d
 /-- The upper unipotent matrix `u = (1, 1; 0, 1)`. -/
 noncomputable def upper (p : ℕ) [Fact p.Prime] : proPIwahori p := element 0 1 0 0 (by simp)
 
+@[simp]
+theorem coe_upper :
+    ((upper p : SL(2, ℤ_[p])) : Matrix (Fin 2) (Fin 2) ℤ_[p]) = !![1, 1; 0, 1] := by
+  simp [upper]
+
 /-- The lower unipotent matrix `l = (1, 0; p, 1)`. -/
 noncomputable def lower (p : ℕ) [Fact p.Prime] : proPIwahori p := element 0 0 1 0 (by simp)
+
+@[simp]
+theorem coe_lower :
+    ((lower p : SL(2, ℤ_[p])) : Matrix (Fin 2) (Fin 2) ℤ_[p]) = !![1, 0; (p : ℤ_[p]), 1] := by
+  simp [lower]
 
 theorem valuation_upper (h3 : 2 + 1 < p) : valuation h3 (upper p) = 2⁻¹ := by
   rw [upper, valuation_element,
@@ -98,16 +108,17 @@ theorem valuation_commutator (h3 : 2 + 1 < p) :
   have hcomm : ⁅upper p, lower p⁆ = element (1 + p) (-p) p (-1) (by simp; ring) := by
     rw [commutatorElement_def, mul_inv_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul]
     refine Subtype.ext (Subtype.ext ?_)
-    simp only [upper, lower, Subgroup.coe_mul, SpecialLinearGroup.coe_mul, coe_element]
+    simp only [Subgroup.coe_mul, SpecialLinearGroup.coe_mul, coe_upper, coe_lower, coe_element]
     ext i j
     fin_cases i <;> fin_cases j <;> simp <;> ring
   have hunit : IsUnit (1 + p : ℤ_[p]) := PadicInt.isUnit_one_add_of_dvd dvd_rfl
   have hp1 : emultiplicity (p : ℤ_[p]) p = 1 := by
     simpa using emultiplicity_pow_self_of_prime PadicInt.prime_p 1
-  rw [valuation_upper, valuation_lower, ENNReal.inv_two_add_inv_two, hcomm, valuation_element,
-    emultiplicity_of_isUnit_right PadicInt.prime_p.not_isUnit hunit,
-    emultiplicity_of_isUnit_right PadicInt.prime_p.not_isUnit isUnit_one.neg, emultiplicity_neg,
-    hp1]
-  simp
+  have ha : emultiplicity (p : ℤ_[p]) (1 + p) = 0 :=
+    emultiplicity_of_isUnit_right PadicInt.prime_p.not_isUnit hunit
+  have hd : emultiplicity (p : ℤ_[p]) (-1) = 0 :=
+    emultiplicity_of_isUnit_right PadicInt.prime_p.not_isUnit isUnit_one.neg
+  rw [valuation_upper, valuation_lower, ENNReal.inv_two_add_inv_two, hcomm, valuation_element]
+  simp [ha, hd, emultiplicity_neg, hp1]
 
 end TauCeti.Examples.PValuationIwahori

@@ -200,7 +200,7 @@ theorem det_sub_one_mem_of_mem_upperUnitriangularCongruenceSubgroup {g : GL m R}
     (hg : g ∈ upperUnitriangularCongruenceSubgroup m I) : (g : Matrix m m R).det - 1 ∈ I := by
   have h := UpperUnitriangularGroup.mem_iff.mp (map_mem_upperUnitriangularGroup_iff.mpr hg)
   rw [← Ideal.Quotient.mk_eq_one_iff_sub_mem, ← GeneralLinearGroup.val_det_apply,
-    ← GeneralLinearGroup.val_det_map]
+    ← GeneralLinearGroup.val_det_map, GeneralLinearGroup.val_det_apply]
   exact h.det_eq_one
 
 /-- If `R ⧸ I` has prime characteristic `p`, the reduction modulo `I` of the upper-unitriangular

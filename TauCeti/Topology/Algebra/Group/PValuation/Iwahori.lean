@@ -152,12 +152,15 @@ private theorem mem_centralizer_of_smul_eq {ϖ : R} (hϖ : ϖ ∈ nonZeroDivisor
   have hcz := congrArg (fun a : upperUnitriangularCongruenceSubgroup (Fin m) I ↦ a.val.val)
     (Subgroup.mem_centralizer_iff.mp hz c hc)
   refine Subtype.ext (Units.ext ?_)
-  simp only [Subgroup.coe_mul, Units.val_mul, hu] at hcz ⊢
-  rw [← sub_add_cancel z.val.val 1, ← hpn, mul_add, add_mul, mul_one, one_mul, add_left_inj,
-    mul_smul_comm, smul_mul_assoc] at hcz
+  have hz1 : z.val.val = 1 + ϖ • n := by rw [hpn, add_sub_cancel]
+  simp only [Subgroup.coe_mul, Units.val_mul, hz1, hu] at hcz ⊢
+  -- `c` commutes with `1 + ϖ n`, hence with `ϖ n`, hence with `n`
+  have hcn : ϖ • (c.val.val * n) = ϖ • (n * c.val.val) := by
+    simpa only [mul_add, add_mul, mul_one, one_mul, add_right_inj, mul_smul_comm,
+      smul_mul_assoc] using hcz
   have hcn : c.val.val * n = n * c.val.val :=
-    (isRegular_iff_mem_nonZeroDivisors.mpr hϖ).left.matrix hcz
-  rw [mul_add, add_mul, mul_one, one_mul, hcn]
+    (isRegular_iff_mem_nonZeroDivisors.mpr hϖ).left.matrix hcn
+  simp only [mul_add, add_mul, mul_one, one_mul, hcn]
 
 /-- An element `x` of level greater than `m` is approximated to any level by the `p`-th powers of
 elements which commute with everything that commutes with `x`. -/
@@ -191,8 +194,9 @@ private theorem exists_mem_centralizer_mul_inv_pow_mem [Fact p.Prime]
     rw [hprod, Subgroup.coe_mul, Subgroup.coe_inv,
       mul_inv_mem_iwahoriFiltration_iff
         (upperUnitriangularCongruenceSubgroup_le_iwahoriFiltration_zero (u' ^ p).property)]
+    have hle : k + 1 + m + 1 ≤ p * (k + 1) := by nlinarith
     have happrox := neg_mem (one_add_pow_sub_one_sub_smul_mem_iwahoriRadicalPow
-      (mem_span_singleton_self _) hmp k.succ_ne_zero hn)
+      (mem_span_singleton_self _) hle hn)
     rw [show k + 1 + m + 1 = k + 1 + 1 + m by ring] at happrox
     convert happrox using 1
     rw [hpn, Subgroup.coe_pow, Units.val_pow_eq_pow_val, hun]
@@ -229,10 +233,12 @@ noncomputable def iwahoriPValuation (hI : I = span {(p : R)}) (hadic : IsAdic I)
   min_le_mul_inv' g h := by
     have hmono : Monotone fun a : ℕ∞ ↦ (a : ℝ≥0∞) / m := fun _ _ hab ↦
       ENNReal.div_le_div_right (ENat.toENNReal_le.mpr hab) _
-    rw [← hmono.map_min]
+    rw [← hmono.map_min, Subgroup.coe_mul, Subgroup.coe_inv]
     exact hmono min_le_iwahoriDepth_mul_inv_sub_one
   add_le_commutator' g h := by
-    rw [ENNReal.div_add_div_same, ← ENat.toENNReal_add]
+    have hcoe : (⁅g, h⁆ : upperUnitriangularCongruenceSubgroup (Fin m) I).val = ⁅g.val, h.val⁆ :=
+      map_commutatorElement (Subgroup.subtype _) g h
+    rw [ENNReal.div_add_div_same, ← ENat.toENNReal_add, hcoe]
     gcongr
     exact add_le_iwahoriDepth_commutatorElement_sub_one
       (upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup g.property)
@@ -371,7 +377,8 @@ theorem isSaturated_iwahoriPValuationSL :
       MonoidHom.subgroupComap_apply_coe SpecialLinearGroup.toGL _ x, SpecialLinearGroup.coeToGL_det]
   have hdet1 : GeneralLinearGroup.det y.val = 1 := by
     rcases m.eq_zero_or_pos with rfl | hm
-    · exact Units.ext Matrix.det_isEmpty
+    · exact Units.ext (by
+        rw [GeneralLinearGroup.val_det_apply, Units.val_one, Matrix.det_isEmpty])
     have hmem : GeneralLinearGroup.scalar (Fin m) (GeneralLinearGroup.det y.val) ∈
         upperUnitriangularCongruenceSubgroup (Fin m) I := by
       refine mem_upperUnitriangularCongruenceSubgroup_iff.mpr ⟨fun i j hji ↦ ?_, fun i ↦ ?_⟩
@@ -412,6 +419,8 @@ theorem iwahoriPValuation_fin_two_apply {g : upperUnitriangularCongruenceSubgrou
     fin_cases i <;> fin_cases j <;> simp
   have hmono : Monotone fun e : ℕ∞ ↦ (e : ℝ≥0∞) / 2 := fun _ _ h ↦
     ENNReal.div_le_div_right (ENat.toENNReal_le.mpr h) _
+  have hmin (e f : ℕ∞) : ((min e f : ℕ∞) : ℝ≥0∞) / 2 = min ((e : ℝ≥0∞) / 2) ((f : ℝ≥0∞) / 2) :=
+    hmono.map_min
   have hdiag (e : ℕ∞) : ((2 * (e + 1) : ℕ∞) : ℝ≥0∞) / 2 = 1 + e := by
     rw [ENat.toENNReal_mul, ENat.toENNReal_add]
     simp [ENNReal.mul_div_right_comm, ENNReal.div_self, add_comm]
@@ -424,8 +433,8 @@ theorem iwahoriPValuation_fin_two_apply {g : upperUnitriangularCongruenceSubgrou
     | coe n => norm_cast
   have hmul (x : R) : emultiplicity (p : R) (p * x) = emultiplicity (p : R) x + 1 :=
     (isRegular_iff_mem_nonZeroDivisors.mpr hp0).left.emultiplicity_mul_self_left x
-  rw [iwahoriPValuation_apply, hg, hsub, iwahoriDepth_span_singleton_fin_two, hmul, hmul, hmul,
-    hlow, Nat.cast_ofNat, hmono.map_min, hmono.map_min, hmono.map_min, hdiag, hdiag, hoff, hoff]
+  rw [iwahoriPValuation_apply, hg, hsub, iwahoriDepth_span_singleton_fin_two]
+  simp only [hmul, hlow, Nat.cast_ofNat, hmin, hdiag, hoff]
 
 /-- **The `p`-valuation of the matrices in `SL₂(R)` which are upper unitriangular modulo `p`** at
 `(1 + pa, b; pc, 1 + pd)` is the minimum of `1 + v(a)`, `1/2 + v(b)`, `1/2 + v(c)` and
