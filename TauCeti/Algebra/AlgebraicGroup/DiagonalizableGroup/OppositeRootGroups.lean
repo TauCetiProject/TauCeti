@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.OppositeRootRelation
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 import TauCeti.Algebra.Group.RankOne.Gauss
+import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.RingTheory.AdjoinRoot.FaithfullyFlat
 
@@ -39,7 +40,8 @@ scalar leaves the points of `x` unchanged.
 
 * `BialgHom.HasConjugationWeight.hasOppositeRootRelation_of_eq_mul`: the relation from a point `n`.
 * `BialgHom.HasOppositeRootRelation.pairing_eq_neg`: conversely, if `x` and `y` have the weights `α`
-  and `β` and satisfy the relation over an infinite field, then `⟨β, ψ⟩ = -⟨α, ψ⟩` for every `ψ`.
+  and `β` and satisfy the relation over an infinite field, with a nonzero constant, and if `x` is
+  injective on the points over this field, then `⟨β, ψ⟩ = -⟨α, ψ⟩` for every `ψ`.
 
 ## References
 
@@ -197,8 +199,6 @@ theorem _root_.BialgHom.HasOppositeRootRelation.pairing_eq_neg {R H X F : Type*}
     (hxi : Function.Injective (x.mapDomain (A := F)))
     (hx : x.HasConjugationWeight π α) (hy : y.HasConjugationWeight π β)
     (ψ : X →* Multiplicative ℤ) : pairing β ψ = -pairing α ψ := by
-  have : Infinite Fˣ :=
-    unitsEquivNeZero.infinite_iff.mpr (Set.finite_singleton (0 : F)).infinite_compl.to_subtype
   refine eq_neg_of_add_eq_zero_right (Units.val_zpow_injective_of_infinite F (funext fun s ↦ ?_))
   dsimp only
   rw [zpow_add, zpow_zero]

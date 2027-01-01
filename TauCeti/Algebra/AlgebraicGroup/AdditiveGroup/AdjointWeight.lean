@@ -112,7 +112,8 @@ theorem mem_nontrivialAdjointWeights [Nontrivial R] (hx : x.HasConjugationWeight
   have h₀ := LinearMap.range_eq_bot.mp (le_bot_iff.mp (h ▸ hx.range_dualCotangentMap_le))
   have h₁ : (Derivation.cotangentLinearEquiv (B := R)).symm
       ((gaTangentLinearEquiv (R := R) (B := R)).symm 1) ≠ 0 := by simp
-  exact h₁ (x.dualCotangentMap_injective_of_surjective hxs (by rw [h₀, map_zero]; rfl))
+  exact h₁ (x.dualCotangentMap_injective_of_surjective hxs (by
+    rw [h₀, map_zero, LinearMap.zero_apply]))
 
 /-- Let a diagonalizable group act on a homomorphism `x : 𝔾ₐ → G` through the character `α`, and
 suppose that `x` induces a surjection on cotangent spaces, for instance that `x` is a closed

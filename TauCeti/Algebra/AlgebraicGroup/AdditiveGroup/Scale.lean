@@ -96,9 +96,9 @@ theorem scaleBialgHom_comp_injective {H : Type*} [Semiring H] [Bialgebra R H]
     {x : H →ₐc[R] SymmetricAlgebra R R} (hx : Function.Surjective x) :
     Function.Injective fun c : R ↦ (scaleBialgHom c).comp x := fun c d h ↦ by
   obtain ⟨a, ha⟩ := hx (ι R R 1)
-  have h₁ : coeff R 1 (ι R R 1) = 1 := by simpa using coeff_pow (R := R) 1 1
   have h := congrArg (coeff R 1) (DFunLike.congr_fun h a)
-  simpa only [BialgHom.comp_apply, ha, coeff_scaleBialgHom, h₁, pow_one, mul_one] using h
+  simpa only [BialgHom.comp_apply, ha, coeff_scaleBialgHom, coeff_ι, ite_true, pow_one,
+    mul_one] using h
 
 /-- **On points, `scaleBialgHom c` is `a ↦ c a`.** -/
 theorem mapDomain_scaleBialgHom_gaPointsMulEquiv_symm {A : Type v} [CommSemiring A] [Algebra R A]

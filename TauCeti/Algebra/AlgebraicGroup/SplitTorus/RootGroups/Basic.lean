@@ -42,7 +42,8 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
 * `TauCeti.SplitMaximalTorus.RootGroups.ext_rootPoints`: a system of root groups is determined by
   the `x_i` on points.
 * `TauCeti.SplitMaximalTorus.RootGroups.reflectionPerm_self_eq_of_hasOppositeRootRelation`: two root
-  groups which satisfy the relation of `SL₂` belong to opposite roots.
+  groups which satisfy the relation of `SL₂` over an infinite field, with a nonzero constant, belong
+  to opposite roots.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_inr`: the differential of `x_i` on dual-number
   points.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_range_mapValue_iff`: the point `x_i(b)` comes
