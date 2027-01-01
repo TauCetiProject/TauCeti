@@ -6,6 +6,7 @@ Authors: Robert
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Product
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
@@ -15,7 +16,8 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 
 Products of split tori are split over any commutative base ring: the product of their character
 groups is still finitely generated and torsion-free. After extending scalars to an algebraic
-closure, this also proves that products of tori over a field are tori.
+closure, this also proves that products of tori over a field are tori. By induction the same holds
+for the product of a finite family.
 -/
 
 public section
@@ -55,5 +57,28 @@ theorem torusCommHopfAlgProperty.tensorProduct (k : Type u) [Field k]
   exact (splitTorusCommHopfAlgProperty_iff _ _).1 <|
     (splitTorusCommHopfAlgProperty (AlgebraicClosure k)).prop_of_iso
       (FiniteTypeCommHopfAlgCat.baseChangeTensorProductIso (AlgebraicClosure k) H K).symm h
+
+/-- The product of a finite family of tori over a field is a torus. -/
+theorem torusCommHopfAlgProperty.iteratedTensorProduct {k : Type u} [Field k] {ι : Type*} [Finite ι]
+    {H : ι → FiniteTypeCommHopfAlgCat.{u, u} k} (hH : ∀ i, torusCommHopfAlgProperty k (H i)) :
+    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.iteratedTensorProduct k H) := by
+  have hbase (X : CommHopfAlgCat.{u} k) (e : X ≃ₐ[k] k) :
+      ∃ h, torusCommHopfAlgProperty k ⟨X, h⟩ := by
+    -- Every element of `X` is a scalar, so the counit is the given isomorphism.
+    have he : ⇑(Bialgebra.counitBialgHom k X) = e := funext fun x ↦ by
+      obtain ⟨c, rfl⟩ : ∃ c, algebraMap k X c = x := ⟨e x, e.injective (e.commutes _)⟩
+      rw [e.commutes, Bialgebra.counitBialgHom_apply, Bialgebra.counit_algebraMap,
+        Algebra.algebraMap_self_apply]
+    have hb : Function.Bijective (Bialgebra.counitBialgHom k X) := he ▸ e.bijective
+    exact ⟨(finiteTypeCommHopfAlgProperty_iff X).2 (.equiv inferInstance e.symm),
+      (torusCommHopfAlgProperty k).prop_of_iso
+        (ObjectProperty.isoMk _ (CommHopfAlgCat.isoMk (.ofBijective _ hb)).symm)
+        (splitTorusCommHopfAlgProperty_trivial k).torus⟩
+  obtain ⟨h, hP⟩ := CommHopfAlgCat.iteratedTensorProduct_induction k (fun i ↦ (H i).obj)
+    (P := fun X ↦ ∃ h, torusCommHopfAlgProperty k ⟨X, h⟩) hbase
+    (fun X Y ⟨hX, hPX⟩ ⟨hY, hPY⟩ ↦ ⟨_, tensorProduct k ⟨X, hX⟩ ⟨Y, hY⟩ hPX hPY⟩)
+    fun i ↦ ⟨(H i).property, hH i⟩
+  rwa [show FiniteTypeCommHopfAlgCat.iteratedTensorProduct k H = ⟨_, h⟩ from
+    ObjectProperty.FullSubcategory.ext (FiniteTypeCommHopfAlgCat.iteratedTensorProduct_obj k H)]
 
 end TauCeti
