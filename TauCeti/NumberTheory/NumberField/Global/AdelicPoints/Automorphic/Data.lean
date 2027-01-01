@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePlacesFinite
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ModerateGrowth
 public import TauCeti.Topology.Algebra.Group.Height
@@ -181,6 +182,44 @@ theorem hasModerateGrowth_comp_infinitePlacesFiniteContinuousMulEquiv_iff {V : T
   simpa only [Function.comp_def, height_infinitePlacesFiniteContinuousMulEquiv] using
     HasModerateGrowth.comp_surjective_iff (H := d.height) (f := f)
       (EquivLike.surjective (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H))
+
+/-! ### Homomorphisms of algebraic groups
+
+A homomorphism `G' → G` of affine groups is given by a homomorphism `φ : H → H'` of Hopf algebras.
+-/
+
+section Hom
+
+variable {H' : Type u} [CommRing H'] [HopfAlgebra K H']
+
+/-- **Heights under homomorphisms**: the height on `G(𝔸_K)`, pulled back along a homomorphism
+`G' → G`, is bounded by a polynomial in the height on `G'(𝔸_K)`. -/
+theorem hasModerateGrowth_height_mapDomain (d' : AutomorphicData K H') (φ : H →ₐc[K] H') :
+    HasModerateGrowth d'.height fun x ↦
+      d.height (fun w ↦ BialgHom.mapDomain φ (x.1 w), BialgHom.mapDomain φ x.2) := by
+  refine d'.hasModerateGrowth_comp_infinitePlacesFiniteContinuousMulEquiv_iff.1 ?_
+  simp only [← infinitePlacesFiniteContinuousMulEquiv_mapDomain,
+    height_infinitePlacesFiniteContinuousMulEquiv]
+  refine (AdelicPoints.hasModerateGrowth_height d'.embedding.surjective
+    (φ.comp d.embedding.coord)).of_norm_le fun x ↦ ?_
+  simp [AdelicPoints.height_def, BialgHom.mapDomain_comp]
+
+/-- Given a homomorphism `G' → G` and maximal compact subgroups `K'_w` of the groups `G'(K_w)`, the
+maximal compact subgroups `K_w` of the groups `G(K_w)` can be chosen to contain the images of the
+`K'_w`, with a given matrix embedding and a given integral model of `G`. -/
+theorem exists_forall_map_compactSubgroup_le (d' : AutomorphicData K H') (φ : H →ₐc[K] H') :
+    ∃ d₁ : AutomorphicData K H, d₁.embedding = d.embedding ∧ d₁.integralModel = d.integralModel ∧
+      ∀ w, (d'.compactSubgroup w).map (BialgHom.mapDomain φ) ≤ d₁.compactSubgroup w := by
+  have := d.integralModel.finiteType
+  have hφ (w : InfinitePlace K) :
+      IsCompact ((d'.compactSubgroup w).map (BialgHom.mapDomain (A := w.Completion) φ) :
+        Set (InfiniteLocalPoints K H w)) := by
+    rw [Subgroup.coe_map]
+    exact (d'.isCompact_compactSubgroup w).image (BialgHom.continuous_mapDomain φ)
+  choose L hL hLmax using fun w ↦ exists_le_maximal_isCompact_infiniteLocalPoints w (hφ w)
+  exact ⟨⟨d.embedding, d.integralModel, L, hLmax⟩, rfl, rfl, hL⟩
+
+end Hom
 
 end AutomorphicData
 

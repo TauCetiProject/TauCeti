@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Data
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePlacesFinite
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.LieGroup
+public import TauCeti.RepresentationTheory.Automorphic.Comap
 public import TauCeti.RepresentationTheory.Automorphic.Form
 import TauCeti.Algebra.Group.Subgroup.Conjugates
 
@@ -37,6 +38,8 @@ No reductivity is assumed; the classical theory is the case of a reductive group
 
 * `TauCeti.AdelicPoints.smoothFunctions`: the smooth functions of finite level on
   `∏_w G(K_w) × G(𝔸_{K,f})`.
+* `TauCeti.AdelicPoints.comapSmoothFunctions`: the pullback of these functions along a homomorphism
+  `G' → G`.
 * `TauCeti.AdelicPoints.AutomorphicData.automorphicForms`: the space of automorphic forms.
 * `TauCeti.AdelicPoints.AutomorphicData.automorphicFormsSubrepresentation`: the action of the
   normalizer of `K_∞` and of `G(𝔸_{K,f})` on it.
@@ -80,6 +83,44 @@ abbrev smoothFunctions :
     Subalgebra ℂ ((∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H → ℂ) :=
   adelicSmoothFunctions (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w)
     (FiniteAdelicPoints (𝓞 K) K H)
+
+variable {H' : Type*} [CommRing H'] [HopfAlgebra K H'] [Algebra.Smooth K H']
+
+/-- **Pullback along a homomorphism of groups.** A homomorphism `G' → G` of smooth affine groups,
+given by a homomorphism `φ` of Hopf algebras, pulls smooth functions of finite level on `G(𝔸_K)`
+back to `G'(𝔸_K)`. -/
+def comapSmoothFunctions (φ : H →ₐc[K] H') : smoothFunctions K H →ₐ[ℂ] smoothFunctions K H' :=
+  adelicSmoothFunctions.comap (mapInfinitePlaces φ)
+    ⟨BialgHom.mapDomain φ, BialgHom.continuous_mapDomain φ⟩
+
+theorem comapSmoothFunctions_def (φ : H →ₐc[K] H') :
+    comapSmoothFunctions φ = adelicSmoothFunctions.comap (mapInfinitePlaces φ)
+      ⟨BialgHom.mapDomain φ, BialgHom.continuous_mapDomain φ⟩ :=
+  (rfl)
+
+/-- On `G'(𝔸_K)`, the pullback is the composition with `G'(𝔸_K) → G(𝔸_K)`. -/
+@[simp]
+theorem comapSmoothFunctions_apply (φ : H →ₐc[K] H') (f : smoothFunctions K H)
+    (x : AdelicPoints (𝓞 K) K H') :
+    (comapSmoothFunctions φ f).val (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H' x) =
+      f.val (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H (BialgHom.mapDomain φ x)) := by
+  rw [infinitePlacesFiniteContinuousMulEquiv_mapDomain, comapSmoothFunctions_def,
+    adelicSmoothFunctions.comap_apply]
+  exact congrArg f.val (Prod.ext (funext fun w ↦ mapInfinitePlaces_apply φ _ w) rfl)
+
+@[simp]
+theorem comapSmoothFunctions_id :
+    comapSmoothFunctions (.id K H) = AlgHom.id ℂ (smoothFunctions K H) :=
+  AlgHom.ext fun f ↦ Subtype.ext <| funext <|
+    (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).surjective.forall.2 fun x ↦ by simp
+
+/-- Pulling back along `G'' → G'` and `G' → G` is pulling back along `G'' → G`. -/
+theorem comapSmoothFunctions_comp {H'' : Type*} [CommRing H''] [HopfAlgebra K H'']
+    [Algebra.Smooth K H''] (ψ : H' →ₐc[K] H'') (φ : H →ₐc[K] H') :
+    comapSmoothFunctions (ψ.comp φ) = (comapSmoothFunctions ψ).comp (comapSmoothFunctions φ) :=
+  AlgHom.ext fun f ↦ Subtype.ext <| funext <|
+    (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H'').surjective.forall.2 fun x ↦ by
+      simp [BialgHom.mapDomain_comp]
 
 end
 

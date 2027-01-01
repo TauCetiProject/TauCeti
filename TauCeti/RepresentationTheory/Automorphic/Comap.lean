@@ -21,7 +21,8 @@ its Levi quotient, and the map is inflation.
 The pullback `TauCeti.adelicSmoothFunctions.comap` is a homomorphism of complex algebras. It
 intertwines right translation by the image of `y` with right translation by `y`
 (`comap_rightTranslate`), and right differentiation along `dφ X` with right differentiation along
-`X` (`comap_derivedAction`, and `comap_lie` for the bracket of the Lie module).
+`X` (`comap_derivedAction`, and `comap_lie` for the bracket of the Lie module). Hence it intertwines
+the actions of the enveloping algebras (`comap_representation`).
 -/
 
 public section
@@ -173,6 +174,23 @@ theorem comap_lie (X : ℂ ⊗[ℝ] GroupLieAlgebra I' P) (f : adelicSmoothFunct
     comap φ ψ ⁅(φ.toMonoidHom.groupLieAlgebraMap I' I).toLinearMap.baseChange ℂ X, f⁆ =
       ⁅X, comap φ ψ f⁆ := by
   rw [lie_eq_derivedAction, lie_eq_derivedAction, comap_derivedAction]
+
+open TauCeti.UniversalEnvelopingAlgebra in
+/-- **Pullback intertwines the actions of the enveloping algebras**, along the homomorphism induced
+by the differential of `φ`. -/
+theorem comap_representation (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I' P))
+    (f : adelicSmoothFunctions I G D) :
+    comap φ ψ (representation ℂ _ (adelicSmoothFunctions I G D)
+        (UniversalEnvelopingAlgebra.map ℂ (φ.groupLieAlgebraLieHom.baseChange ℂ) u) f) =
+      representation ℂ _ (adelicSmoothFunctions I' P D') u (comap φ ψ f) := by
+  induction u using induction_ι generalizing f with
+  | ι X =>
+    rw [UniversalEnvelopingAlgebra.map_ι, representation_ι_apply, representation_ι_apply,
+      ← comap_lie, ← LieHom.coe_toLinearMap, LieHom.coe_baseChange,
+      ContMDiffMonoidMorphism.toLinearMap_groupLieAlgebraLieHom]
+  | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
+  | add a b ha hb => simp only [map_add, LinearMap.add_apply, ha, hb]
+  | mul a b ha hb => simp only [map_mul, mul_apply_eq_comp, ha, hb]
 
 end Group
 

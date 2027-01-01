@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.NormedAl
 public import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.Manifold
 import TauCeti.Geometry.Lie.RestrictScalars
 import TauCeti.Geometry.Manifold.Algebra.LieGroup
+import TauCeti.Geometry.Manifold.ContMDiff.Pi
 import TauCeti.Geometry.Manifold.ContMDiff.Pullback
 
 /-!
@@ -36,6 +37,8 @@ functions `TauCeti.AdelicTestFunction` on `G(K_∞) × G(𝔸_{K,f})`.
 
 * `TauCeti.AdelicPoints.infinitePointsModel`: the real model with corners of `G(K_∞)`.
 * `TauCeti.AdelicPoints.instChartedSpaceInfinitePoints`: the charts on `G(K_∞)`.
+* `TauCeti.AdelicPoints.mapInfinitePlaces`: the smooth homomorphism `∏_w G'(K_w) → ∏_w G(K_w)` given
+  by a homomorphism `G' → G` of smooth affine groups.
 
 ## Main results
 
@@ -195,5 +198,25 @@ theorem _root_.BialgHom.contMDiff_mapDomain_infinitePoints {H' : Type*} [CommRin
       (BialgHom.mapDomain (A := InfiniteAdeleRing K) φ) :=
   contMDiff_infinitePoints_iff_apply.2 fun w h ↦ by
     simpa only [BialgHom.mapDomain_apply_apply] using contMDiff_infinitePoints_apply w (φ h)
+
+section Map
+
+variable {H' : Type*} [CommRing H'] [HopfAlgebra K H'] [Algebra.Smooth K H']
+
+/-- The smooth homomorphism `∏_w G'(K_w) → ∏_w G(K_w)` given by a homomorphism `G' → G` of smooth
+affine groups, that is, by a homomorphism `φ` of Hopf algebras in the other direction. -/
+noncomputable def mapInfinitePlaces (φ : H →ₐc[K] H') :
+    ContMDiffMonoidMorphism (infinitePointsModel K H') (infinitePointsModel K H) ∞
+      (∀ w, InfiniteLocalPoints K H' w) (∀ w, InfiniteLocalPoints K H w) where
+  toMonoidHom := MonoidHom.piMap fun w ↦ BialgHom.mapDomain (A := w.Completion) φ
+  contMDiff_toFun := ContMDiff.piMap fun _ ↦ BialgHom.contMDiff_mapDomain ℝ φ
+
+@[simp]
+theorem mapInfinitePlaces_apply (φ : H →ₐc[K] H') (x : ∀ w, InfiniteLocalPoints K H' w)
+    (w : InfinitePlace K) :
+    mapInfinitePlaces φ x w = BialgHom.mapDomain (A := w.Completion) φ (x w) :=
+  (rfl)
+
+end Map
 
 end TauCeti.AdelicPoints
