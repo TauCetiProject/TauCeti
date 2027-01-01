@@ -73,10 +73,14 @@ the Turing jump `X'`, so `leftmostPath T` is computable in `X'`.
   infinite binary tree is an infinite path through it.
 * `TauCeti.SecondOrderArithmetic.isPi_one_isExtendable`: extendability in an `X`-computable binary
   tree is `Π⁰₁(X)`.
+* `TauCeti.SecondOrderArithmetic.isPi_two_isExtendable`: extendability in an `X`-computable tree
+  over a `Primcodable` alphabet is `Π⁰₂(X)`.
 * `TauCeti.SecondOrderArithmetic.computableIn_jump_leftmostPath`,
   `TauCeti.SecondOrderArithmetic.IsInfiniteTree.exists_isPath_turingReducible_jump`: relativized
   Kleene's basis theorem—every infinite `X`-computable binary tree has an `X'`-computable leftmost
   path.
+* `TauCeti.SecondOrderArithmetic.IsInfiniteTree.exists_isNatPath_turingReducible_jump_jump`: every
+  infinite finitely branching `X`-computable tree on `ℕ` has an `X''`-computable leftmost path.
 
 ## References
 
@@ -622,6 +626,202 @@ theorem IsInfiniteTree.exists_isPath_turingReducible_jump {X : Set ℕ} {T : Set
     (hT : IsInfiniteBinaryTree T) (hTc : TuringReducible (encodeTree T).oracle X.oracle) :
     ∃ f : ℕ → Bool, IsPath f T ∧ TuringReducible (pathSet f).oracle X.jump.oracle :=
   ⟨leftmostPath T, hT.isPath_leftmostPath, turingReducible_pathSet_leftmostPath_jump hTc⟩
+
+/-- Extendability in an `X`-computable tree over a `Primcodable` alphabet is a `Π⁰₂(X)`
+predicate. -/
+theorem isPi_two_isExtendable {α : Type*} [Primcodable α] {X : Set ℕ} {T : Set (List α)}
+    (hTc : TuringReducible (encodeTree T).oracle X.oracle) :
+    TauCeti.ArithmeticalHierarchy.IsPi X 2 (IsExtendable T) := by
+  have hmem : TauCeti.ArithmeticalHierarchy.IsSigma X 0 (· ∈ T) :=
+    turingReducible_encodeTree_iff.1 hTc
+  have hlen : TauCeti.ArithmeticalHierarchy.IsSigma X 0
+      (fun q : (List α × ℕ) × List α => q.2.length = q.1.2) :=
+    TauCeti.ArithmeticalHierarchy.isSigma_zero_iff.2
+      ⟨fun q => q.2.length == q.1.2,
+        (Primrec.beq.comp (Primrec.list_length.comp Primrec.snd)
+          (Primrec.snd.comp Primrec.fst)).computableIn,
+        fun _ => by simp⟩
+  have happ : TauCeti.ArithmeticalHierarchy.IsSigma X 0
+      (fun q : (List α × ℕ) × List α => q.1.1 ++ q.2 ∈ T) :=
+    hmem.preimage (Primrec.list_append.comp (Primrec.fst.comp Primrec.fst) Primrec.snd).computableIn
+  have hmat : TauCeti.ArithmeticalHierarchy.IsSigma X 1
+      (fun p : List α × ℕ => ∃ τ : List α, τ.length = p.2 ∧ p.1 ++ τ ∈ T) :=
+    (hlen.and happ).succ.exists
+  exact TauCeti.ArithmeticalHierarchy.isPi_succ_iff.mpr ⟨_, hmat, fun _ => isExtendable_iff⟩
+
+private noncomputable def leftmostNatPrefix (T : Set (List ℕ)) : ℕ → List ℕ
+  | 0 => []
+  | n + 1 =>
+    let σ := leftmostNatPrefix T n
+    σ ++ [open Classical in if h : ∃ a : ℕ, IsExtendable T (σ ++ [a]) then Nat.find h else 0]
+
+private noncomputable def leftmostNatPath (T : Set (List ℕ)) (n : ℕ) : ℕ :=
+  open Classical in
+  if h : ∃ a : ℕ, IsExtendable T (leftmostNatPrefix T n ++ [a]) then Nat.find h else 0
+
+private theorem leftmostNatPrefix_eq_initialSegment (T : Set (List ℕ)) (n : ℕ) :
+    leftmostNatPrefix T n = Descriptive.Tree.initialSegment (leftmostNatPath T) n := by
+  induction n with
+  | zero => rw [leftmostNatPrefix, Descriptive.Tree.initialSegment_zero]
+  | succ n ih =>
+    simp only [leftmostNatPrefix, Descriptive.Tree.initialSegment_succ, leftmostNatPath, ih]
+
+private theorem isExtendable_leftmostNatPrefix {T : Set (List ℕ)}
+    (hT : IsInfiniteTree T) (hfin : IsFinitelyBranching T) (n : ℕ) :
+    IsExtendable T (leftmostNatPrefix T n) := by
+  induction n with
+  | zero => exact hT.isExtendable_nil hfin
+  | succ n ih =>
+    classical
+    have hex : ∃ a : ℕ, IsExtendable T (leftmostNatPrefix T n ++ [a]) :=
+      hT.isTree.exists_isExtendable_append_singleton hfin ih
+    simpa [leftmostNatPrefix, hex] using Nat.find_spec hex
+
+private theorem leftmostNatPrefix_eq_iff {T : Set (List ℕ)}
+    (hT : IsInfiniteTree T) (hfin : IsFinitelyBranching T) {n : ℕ} {σ : List ℕ} :
+    σ = leftmostNatPrefix T n ↔
+      σ.length = n ∧ ∀ i < n,
+        IsExtendable T (σ.take (i + 1)) ∧
+        ∀ b < σ.getD i 0, ¬ IsExtendable T (σ.take i ++ [b]) := by
+  classical
+  constructor
+  · rintro rfl
+    have htake (k : ℕ) (hk : k ≤ n) :
+        (leftmostNatPrefix T n).take k = leftmostNatPrefix T k := by
+      rw [leftmostNatPrefix_eq_initialSegment, leftmostNatPrefix_eq_initialSegment]
+      refine List.ext_getElem (by simp [Nat.min_eq_left hk]) fun i hi₁ hi₂ => ?_
+      simp [Descriptive.Tree.getElem_initialSegment]
+    have hlen : (leftmostNatPrefix T n).length = n := by
+      rw [leftmostNatPrefix_eq_initialSegment, Descriptive.Tree.length_initialSegment]
+    refine ⟨hlen, fun i hi => ⟨?_, fun b hb => ?_⟩⟩
+    · rw [htake (i + 1) hi]
+      exact isExtendable_leftmostNatPrefix hT hfin (i + 1)
+    · rw [htake i hi.le]
+      have hex : ∃ a : ℕ, IsExtendable T (leftmostNatPrefix T i ++ [a]) :=
+        hT.isTree.exists_isExtendable_append_singleton hfin
+          (isExtendable_leftmostNatPrefix hT hfin i)
+      have hval : (leftmostNatPrefix T n).getD i 0 = Nat.find hex := by
+        rw [leftmostNatPrefix_eq_initialSegment,
+          List.getD_eq_getElem _ 0 (by simp [hi]),
+          Descriptive.Tree.getElem_initialSegment, leftmostNatPath, dite_eq_left hex]
+      exact Nat.find_min hex (hval ▸ hb)
+  · rintro ⟨hlen, hprop⟩
+    have htake : ∀ k ≤ n, σ.take k = leftmostNatPrefix T k := by
+      intro k hk
+      induction k with
+      | zero => simp [leftmostNatPrefix]
+      | succ k ih =>
+        have hk' : k ≤ n := Nat.le_of_succ_le hk
+        have hkn : k < σ.length := by omega
+        have hex : ∃ a : ℕ, IsExtendable T (leftmostNatPrefix T k ++ [a]) :=
+          hT.isTree.exists_isExtendable_append_singleton hfin
+            (isExtendable_leftmostNatPrefix hT hfin k)
+        have hstep : σ.take (k + 1) = σ.take k ++ [σ.getD k 0] := by
+          rw [List.take_add_one, List.getElem?_eq_getElem hkn, Option.toList_some,
+            List.getD_eq_getElem σ 0 hkn]
+        have hval : σ.getD k 0 = Nat.find hex := by
+          refine ((Nat.find_eq_iff hex).2 ⟨?_, ?_⟩).symm
+          · rw [← ih hk', ← hstep]
+            exact (hprop k hk).1
+          · intro b hb
+            rw [← ih hk']
+            exact (hprop k hk).2 b hb
+        rw [hstep, ih hk', hval]
+        simp only [leftmostNatPrefix, dite_eq_left hex]
+    simpa [List.take_of_length_le hlen.le] using htake n le_rfl
+
+private theorem isSigma_zero_isLeftmostNatPrefix {X : Set ℕ} {T : Set (List ℕ)}
+    (hExt : TauCeti.ArithmeticalHierarchy.IsSigma X.jump.jump 0 (IsExtendable T)) :
+    TauCeti.ArithmeticalHierarchy.IsSigma X.jump.jump 0
+      (fun q : ℕ × List ℕ => q.2.length = q.1.unpair.1 + 1 ∧
+        ∀ i < q.1.unpair.1 + 1,
+          IsExtendable T (q.2.take (i + 1)) ∧
+          ∀ b < q.2.getD i 0, ¬ IsExtendable T (q.2.take i ++ [b])) := by
+  have hnotExt : TauCeti.ArithmeticalHierarchy.IsSigma X.jump.jump 0
+      (fun σ => ¬ IsExtendable T σ) :=
+    TauCeti.ArithmeticalHierarchy.isSigma_not_iff.2
+      (TauCeti.ArithmeticalHierarchy.isPi_zero_iff.2 hExt)
+  have hf1 : Primrec fun q : ℕ × List ℕ => q.1.unpair.1 + 1 :=
+    Primrec.succ.comp (Primrec.fst.comp (Primrec.unpair.comp Primrec.fst))
+  have hlen : TauCeti.ArithmeticalHierarchy.IsSigma X.jump.jump 0
+      (fun q : ℕ × List ℕ => q.2.length = q.1.unpair.1 + 1) :=
+    TauCeti.ArithmeticalHierarchy.isSigma_zero_iff.2
+      ⟨fun q => q.2.length == q.1.unpair.1 + 1,
+        (Primrec.beq.comp (Primrec.list_length.comp Primrec.snd) hf1).computableIn,
+        fun _ => by simp⟩
+  have hcoord : TauCeti.ArithmeticalHierarchy.IsSigma X.jump.jump 0
+      (fun r : (ℕ × List ℕ) × ℕ =>
+        IsExtendable T (r.1.2.take (r.2 + 1)) ∧
+        ∀ b < r.1.2.getD r.2 0, ¬ IsExtendable T (r.1.2.take r.2 ++ [b])) :=
+    (hExt.preimage (Primrec.list_take.comp (Primrec.succ.comp Primrec.snd)
+        (Primrec.snd.comp Primrec.fst)).computableIn).and
+      ((hnotExt.preimage (Primrec.list_append.comp
+          (Primrec.list_take.comp (Primrec.snd.comp Primrec.fst)
+            (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)))
+          (Primrec.list_cons.comp Primrec.snd (Primrec.const []))).computableIn).forall_lt
+        ((Primrec.list_getD 0).comp (Primrec.snd.comp Primrec.fst) Primrec.snd).computableIn)
+  exact hlen.and (hcoord.forall_lt hf1.computableIn)
+
+private theorem isSigma_one_mem_encodeNatPath_leftmostNatPath {X : Set ℕ} {T : Set (List ℕ)}
+    (hT : IsInfiniteTree T) (hfin : IsFinitelyBranching T)
+    (hExt : TauCeti.ArithmeticalHierarchy.IsSigma X.jump.jump 0 (IsExtendable T)) :
+    TauCeti.ArithmeticalHierarchy.IsSigma X.jump.jump 1
+      (· ∈ encodeNatPath (leftmostNatPath T)) := by
+  have hval : TauCeti.ArithmeticalHierarchy.IsSigma X.jump.jump 0
+      (fun q : ℕ × List ℕ => q.2.getD q.1.unpair.1 0 = q.1.unpair.2) :=
+    TauCeti.ArithmeticalHierarchy.isSigma_zero_iff.2
+      ⟨fun q => q.2.getD q.1.unpair.1 0 == q.1.unpair.2,
+        (Primrec.beq.comp
+          ((Primrec.list_getD 0).comp Primrec.snd
+            (Primrec.fst.comp (Primrec.unpair.comp Primrec.fst)))
+          (Primrec.snd.comp (Primrec.unpair.comp Primrec.fst))).computableIn,
+        fun _ => by simp⟩
+  refine (((isSigma_zero_isLeftmostNatPrefix hExt).and hval).succ.exists).of_eq fun p => ?_
+  rw [mem_encodeNatPath_iff]
+  constructor
+  · rintro ⟨σ, ⟨hσlen, hσprop⟩, hσval⟩
+    have hσeq : σ = leftmostNatPrefix T (p.unpair.1 + 1) :=
+      (leftmostNatPrefix_eq_iff hT hfin).2 ⟨hσlen, hσprop⟩
+    rw [hσeq, leftmostNatPrefix_eq_initialSegment, List.getD_eq_getElem _ 0 (by simp),
+      Descriptive.Tree.getElem_initialSegment] at hσval
+    exact hσval
+  · intro hp
+    refine ⟨leftmostNatPrefix T (p.unpair.1 + 1),
+      (leftmostNatPrefix_eq_iff hT hfin).1 rfl, ?_⟩
+    rw [leftmostNatPrefix_eq_initialSegment, List.getD_eq_getElem _ 0 (by simp),
+      Descriptive.Tree.getElem_initialSegment, hp]
+
+/-- Every infinite finitely branching `X`-computable tree on `ℕ` has an infinite path whose
+graph is computable in the double Turing jump `X''`. -/
+theorem IsInfiniteTree.exists_isNatPath_turingReducible_jump_jump {X : Set ℕ} {T : Set (List ℕ)}
+    (hT : IsInfiniteTree T) (hfin : IsFinitelyBranching T)
+    (hTc : TuringReducible (encodeNatTree T).oracle X.oracle) :
+    ∃ f : ℕ → ℕ, IsNatPath f T ∧ TuringReducible (encodeNatPath f).oracle X.jump.jump.oracle := by
+  refine ⟨leftmostNatPath T, fun n => ?_, ?_⟩
+  · rw [← leftmostNatPrefix_eq_initialSegment]
+    exact (isExtendable_leftmostNatPrefix hT hfin n).mem
+  · have hExt : TauCeti.ArithmeticalHierarchy.IsSigma X.jump.jump 0 (IsExtendable T) :=
+      TauCeti.ArithmeticalHierarchy.isDelta_succ_iff_isSigma_zero_iterate_jump.1
+        (isPi_two_isExtendable hTc).delta_succ
+    have hsig := isSigma_one_mem_encodeNatPath_leftmostNatPath hT hfin hExt
+    have hnot : TauCeti.ArithmeticalHierarchy.IsSigma X.jump.jump 1
+        (fun p => p ∉ encodeNatPath (leftmostNatPath T)) := by
+      have hne : TauCeti.ArithmeticalHierarchy.IsSigma X.jump.jump 1
+          (fun q : ℕ × ℕ => q.2 ≠ q.1.unpair.2) :=
+        (TauCeti.ArithmeticalHierarchy.isSigma_zero_iff.2
+          ⟨fun q : ℕ × ℕ => !(q.2 == q.1.unpair.2),
+            (Primrec.not.comp (Primrec.beq.comp Primrec.snd
+              (Primrec.snd.comp (Primrec.unpair.comp Primrec.fst)))).computableIn,
+            fun _ => by simp⟩).succ
+      have hmem := hsig.preimage
+        (Primrec₂.natPair.comp (Primrec.fst.comp (Primrec.unpair.comp Primrec.fst))
+          Primrec.snd).computableIn
+      refine ((hne.and hmem).exists_nat).of_eq fun p => ?_
+      simp only [mem_encodeNatPath_iff, Nat.unpair_pair]
+      exact ⟨fun ⟨y, hy, hfy⟩ => by omega, fun h => ⟨leftmostNatPath T p.unpair.1, h, rfl⟩⟩
+    exact TauCeti.ArithmeticalHierarchy.isDelta_one_mem_iff_turingReducible.1
+      (TauCeti.ArithmeticalHierarchy.isDelta_iff.2
+        ⟨hsig, TauCeti.ArithmeticalHierarchy.isSigma_not_iff.1 hnot⟩)
 
 /-- Taking the even-indexed entries of `initialSegment h n` yields the length-`n / 2` initial
 segment of `fun i => h (2 * i)`. -/

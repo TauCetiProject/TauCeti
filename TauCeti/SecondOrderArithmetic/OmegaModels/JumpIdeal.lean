@@ -32,6 +32,9 @@ particular not `REC`—is a jump ideal.
   under `Set.jump`.
 * `TauCeti.ReverseMathematics.isJumpIdeal_iff_modelsProblem_tj`: `ω`-model characterization of
   `Problem.tj`.
+* `TauCeti.ReverseMathematics.modelsProblem_kl_iff_isJumpIdeal`,
+  `TauCeti.ReverseMathematics.isJumpIdeal_iff_modelsProblem_kl`: `ω`-model characterization of
+  `Problem.kl`.
 * `TauCeti.SecondOrderArithmetic.IsJumpIdeal.iterate_jump_mem`,
   `TauCeti.SecondOrderArithmetic.IsJumpIdeal.iterate_jump_mem_iff`: closure under finite iterated
   jumps.
@@ -231,5 +234,25 @@ open TauCeti.SecondOrderArithmetic
 theorem isJumpIdeal_iff_modelsProblem_tj {S : Set (Set ℕ)} :
     IsJumpIdeal S ↔ IsTuringIdeal S ∧ ModelsProblem S Problem.tj := by
   rw [isJumpIdeal_iff, modelsProblem_tj_iff]
+
+/-- A Turing ideal satisfies `Problem.kl` iff it is a jump ideal. -/
+theorem modelsProblem_kl_iff_isJumpIdeal {S : Set (Set ℕ)} (hS : IsTuringIdeal S) :
+    ModelsProblem S Problem.kl ↔ IsJumpIdeal S := by
+  refine ⟨fun h => isJumpIdeal_iff.2 ⟨hS, fun {A} hA => ?_⟩,
+    fun hJ => modelsProblem_iff.2 fun X hX hXS => ?_⟩
+  · obtain ⟨X, hX, hXA, hsol⟩ := Problem.codesJump_iff.1 Problem.kl_codesJump A
+    obtain ⟨Y, hY, hYS⟩ := modelsProblem_iff.1 h X hX (hS.mem_of_turingReducible hA hXA)
+    exact hS.mem_of_turingReducible (hS.join_mem hYS hA) (hsol Y hY)
+  · obtain ⟨T, hT, hfin, rfl⟩ := Problem.mem_instances_kl.1 hX
+    obtain ⟨f, hf, hred⟩ :=
+      hT.exists_isNatPath_turingReducible_jump_jump hfin (TuringReducible.refl _)
+    exact ⟨encodeNatPath f, Problem.encodeNatPath_mem_solutions_kl.2 ⟨hT, hfin, hf⟩,
+      hJ.mem_of_turingReducible (hJ.jump_mem (hJ.jump_mem hXS)) hred⟩
+
+/-- A collection of sets is a jump ideal iff it is a Turing ideal satisfying `Problem.kl`. -/
+theorem isJumpIdeal_iff_modelsProblem_kl {S : Set (Set ℕ)} :
+    IsJumpIdeal S ↔ IsTuringIdeal S ∧ ModelsProblem S Problem.kl :=
+  ⟨fun h => ⟨h.toIsTuringIdeal, (modelsProblem_kl_iff_isJumpIdeal h.toIsTuringIdeal).2 h⟩,
+   fun ⟨hT, hK⟩ => (modelsProblem_kl_iff_isJumpIdeal hT).1 hK⟩
 
 end TauCeti.ReverseMathematics
