@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Order.Hom.PowersetCard
+import TauCeti.LinearAlgebra.FreeModule.Smith.Subquotient
 
 /-!
 # Action and trace formulas in exterior-power bases
@@ -371,11 +372,8 @@ theorem ιMulti_eq_det_submatrix_smul (b : Basis I R M) (he : Function.Injective
   classical
   have hsum : v = fun j ↦ ∑ i, ((b.toMatrix v).submatrix e id).transpose j i • (b ∘ e) i := by
     ext1 j
-    have hsupp : (b.repr (v j)).support ⊆ Finset.univ.image e := fun i hi ↦ by
-      simpa using hv i j (Finsupp.mem_support_iff.1 hi)
-    conv_lhs => rw [← b.linearCombination_repr (v j), Finsupp.linearCombination_apply,
-      Finsupp.sum_of_support_subset _ hsupp _ (by simp), Finset.sum_image he.injOn]
-    simp [toMatrix_apply]
+    simpa [toMatrix_apply] using (b.sum_repr_smul_eq_self ⟨e, he⟩ (x := v j)
+      fun i hi ↦ not_not.mp (mt (hv i j) hi)).symm
   conv_lhs => rw [hsum]
   rw [exteriorPower.ιMulti_sum_smul, Matrix.det_transpose]
 
