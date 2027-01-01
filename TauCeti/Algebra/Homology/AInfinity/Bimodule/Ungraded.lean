@@ -213,6 +213,55 @@ theorem ungradedFamily_sub_last
   funext fun n => MultilinearMap.ext fun a => LinearMap.ext fun m =>
     ungradedFamily_apply_congr F (by simp) rfl (fun l => absurd l.isLt (by simp)) (fun _ => rfl) rfl
 
+/-- When no left input is taken first, the remaining components take all the left inputs. -/
+theorem ungradedFamily_sub_zero
+    (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N))) (i : ℕ) (b : Fin i → B) :
+    (fun n => F (i - (0 : Fin (i + 1))) n fun l => b ⟨(0 : Fin (i + 1)) + l, by omega⟩) =
+      fun n => F i n b :=
+  funext fun _ => MultilinearMap.ext fun _ => LinearMap.ext fun _ =>
+    ungradedFamily_apply_congr F rfl rfl (fun _ => congrArg b (Fin.ext (Nat.zero_add _)))
+      (fun _ => rfl) rfl
+
+/-- **The composite terms of operations with a differential in arity zero.** Let `L` be a family of
+operations with left inputs on `N` which, on the elements `Φ y`, are those of a family `F` on `Y`
+plus, with no left input, a differential `δ` with `Φ (δ (δ y)) = 0`:
+`L i b (Φ y) = Φ (F i b y) + [i = 0] Φ (δ y)`. Then the composite terms of `L` on `Φ y` are those of
+`F`, together with `F_i ∘ δ` (from the split with all the left inputs first) and `δ ∘ F_i` (from
+the split with none). -/
+theorem sum_comp_apply_of_apply_eq_add_ite {C Y : Type*} (L : (i : ℕ) → (Fin i → C) → N →ₗ[R] N)
+    (Φ : Y → N) (F : (i : ℕ) → (Fin i → C) → Y → Y) (δ : Y → Y)
+    (hL : ∀ i b y, L i b (Φ y) = Φ (F i b y) + if i = 0 then Φ (δ y) else 0)
+    (hδ : ∀ y, Φ (δ (δ y)) = 0) (i : ℕ) (b : Fin i → C) (y : Y) :
+    ∑ p : Fin (i + 1), L p (fun l => b ⟨l, by omega⟩)
+        (L (i - p) (fun l => b ⟨p + l, by omega⟩) (Φ y)) =
+      ∑ p : Fin (i + 1), Φ (F p (fun l => b ⟨l, by omega⟩)
+          (F (i - p) (fun l => b ⟨p + l, by omega⟩) y)) +
+        (Φ (F i b (δ y)) + Φ (δ (F i b y))) := by
+  have hp (p : Fin (i + 1)) : L p (fun l => b ⟨l, by omega⟩)
+        (L (i - p) (fun l => b ⟨p + l, by omega⟩) (Φ y)) =
+      Φ (F p (fun l => b ⟨l, by omega⟩) (F (i - p) (fun l => b ⟨p + l, by omega⟩) y)) +
+        ((if p = Fin.last i then Φ (F i b (δ y)) else 0) +
+          if p = 0 then Φ (δ (F i b y)) else 0) := by
+    rw [hL, map_add, hL, add_assoc, add_comm _ (L _ _ _)]
+    congr 2
+    · -- With all the left inputs first, the inner operation is `δ`.
+      by_cases h : p = Fin.last i
+      · subst h
+        rw [ite_eq_left (by simp), ite_eq_left rfl, hL, hδ, ite_self, add_zero]
+        rfl
+      · have := Fin.val_lt_last h
+        rw [ite_eq_right (by omega), ite_eq_right h, map_zero]
+    · -- With no left input first, the outer operation is `δ`.
+      by_cases h : p = 0
+      · subst h
+        rw [ite_eq_left (Fin.val_zero _), ite_eq_left rfl]
+        exact congrArg (fun z => Φ (δ z))
+          (congrFun (congrArg (F i) (funext fun l => congrArg b (Fin.ext (Nat.zero_add _)))) y)
+      · rw [ite_eq_right (Fin.val_ne_zero_iff.mpr h), ite_eq_right h]
+  rw [sum_congr rfl fun p _ => hp p, sum_add_distrib, sum_add_distrib, Finset.sum_ite_eq',
+    Finset.sum_ite_eq', ite_eq_left (mem_univ _), ite_eq_left (mem_univ _)]
+
 end Comp
 
 /-! ### Families vanishing on right units -/

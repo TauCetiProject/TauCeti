@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Hom.Ungraded
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.RightDG
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded.BarResolution.Functoriality
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
@@ -67,8 +68,9 @@ open Finset MulOpposite
 
 namespace TauCeti
 
-open UngradedAInfinityRightModuleHom (compMap compMap_apply relation relation_eq_compMap_add
-  relation_zero_zero_apply compMap_apply_of_map_add_one_eq_zero_right)
+open UngradedAInfinityRightModuleHom (compMap compMap_apply relation
+  relation_zero_right_eq_compMap_add relation_zero_zero_apply
+  compMap_apply_of_map_add_one_eq_zero_right)
 open UngradedBarCarrier
 
 variable {R A B M : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R B]
@@ -181,35 +183,12 @@ private theorem sum_barLeftAct_barLeftAct (i : ℕ) (b : Fin i → B)
           (fun n => Mm.act (i - p) n fun l => b ⟨p + l, by omega⟩)) x +
         mapFamily (relation (0 : UngradedAInfinityRightModule dA M)
           (0 : UngradedAInfinityRightModule dA M) fun n => Mm.act i n b) x := by
-  have hp (p : Fin (i + 1)) : Mm.barLeftAct p (fun l => b ⟨l, by omega⟩)
-        (Mm.barLeftAct (i - p) (fun l => b ⟨p + l, by omega⟩) x) =
-      mapFamily (compMap (fun n => Mm.act p n fun l => b ⟨l, by omega⟩)
-          (fun n => Mm.act (i - p) n fun l => b ⟨p + l, by omega⟩)) x +
-        ((if p = Fin.last i then mapFamily (fun n => Mm.act i n b)
-            ((0 : UngradedAInfinityRightModule dA M).barDifferential x) else 0) +
-          if p = 0 then (0 : UngradedAInfinityRightModule dA M).barDifferential
-            (mapFamily (fun n => Mm.act i n b) x) else 0) := by
-    rw [barLeftAct_eq, barLeftAct_eq, map_add, mapFamily_compMap, LinearMap.comp_apply, add_assoc]
-    congr 2
-    · by_cases h : p = Fin.last i
-      · subst h
-        simp
-      · have := Fin.val_lt_last h
-        rw [ite_eq_right h, ite_eq_right (by omega), map_zero]
-    · by_cases h : p = 0
-      · subst h
-        have hF : (fun n => Mm.act (i - (0 : Fin (i + 1))) n
-            fun l => b ⟨(0 : Fin (i + 1)) + l, by omega⟩) = fun n => Mm.act i n b :=
-          funext fun n => MultilinearMap.ext fun a => LinearMap.ext fun m =>
-            ungradedFamily_apply_congr Mm.act rfl rfl
-              (fun l => congrArg b (Fin.ext (Nat.zero_add _))) (fun _ => rfl) rfl
-        rw [ite_eq_left (Fin.val_zero _), ite_eq_left rfl, hF, map_add]
-        split_ifs <;>
-          simp [UngradedAInfinityRightModule.barDifferential_barDifferential _ hd]
-      · rw [ite_eq_right (Fin.val_ne_zero_iff.mpr h), ite_eq_right h]
-  rw [sum_congr rfl fun p _ => hp p, sum_add_distrib, sum_add_distrib, Finset.sum_ite_eq',
-    Finset.sum_ite_eq', ite_eq_left (mem_univ _), ite_eq_left (mem_univ _),
+  rw [sum_comp_apply_of_apply_eq_add_ite (fun i b => Mm.barLeftAct i b) (fun x => x)
+      (fun i b x => mapFamily (fun n => Mm.act i n b) x)
+      (0 : UngradedAInfinityRightModule dA M).barDifferential Mm.barLeftAct_eq
+      ((0 : UngradedAInfinityRightModule dA M).barDifferential_barDifferential hd),
     mapFamily_barDifferential_add]
+  simp only [mapFamily_compMap, LinearMap.comp_apply]
 
 include hd in
 /-- The left operations of the bar resolution satisfy the relations of a left `A∞` module. -/
@@ -322,13 +301,9 @@ private theorem comp_barAugmentationMap (i k : ℕ) (b : Fin i → B) (c : Fin k
   -- The terms in which all the left inputs are taken last are those of the relation of an extension
   -- for right modules.
   have hr := congr($(Mm.toRightModule.relation_extend hd (fun n => Mm.act i n b) k) c x)
-  rw [relation_eq_compMap_add, UngradedAInfinityRightModule.zero_act,
-    UngradedAInfinityRightModuleHom.compMap_zero_left, add_zero,
-    show relation Mm.toRightModule 0 (fun n => Mm.act i n b) =
-      fun k => compMap (fun n => Mm.act i n b) Mm.toRightModule.act k + relation 0 0
-        (fun n => Mm.act i n b) k from funext fun n => by
-      rw [relation_eq_compMap_add, UngradedAInfinityRightModule.zero_act,
-        UngradedAInfinityRightModuleHom.compMap_zero_left, add_zero], extend_add] at hr
+  rw [relation_zero_right_eq_compMap_add,
+    funext (relation_zero_right_eq_compMap_add Mm.toRightModule fun n => Mm.act i n b),
+    extend_add] at hr
   simp only [_root_.add_apply, LinearMap.add_apply] at hr
   have hs := sum_congr rfl fun p (_ : p ∈ univ) => hlt p
   rw [sum_add_distrib] at hs
@@ -339,11 +314,13 @@ private theorem comp_barAugmentationMap (i k : ℕ) (b : Fin i → B) (c : Fin k
     ungradedFamily_sub_last, ungradedFamily_sub_last, h0, Mm.act_zero_left]
   simp only [barAugmentationMap_apply, Mm.act_zero_left]
   simp only [barAugmentationMap_apply] at hs
-  have comb {u a v g r w x y : M} (h1 : u + v = w) (h3 : a + r = x + y + g) (h4 : g + g = 0) :
-      u + a + (v + g) + r = w + x + y := by
-    rw [← h1, show u + a + (v + g) + r = u + v + (a + r) + g by abel, h3,
-      show u + v + (x + y + g) + g = u + v + x + y + (g + g) by abel, h4, add_zero]
-  exact comb hs hr h2
+  -- By `hs`, the splits in which the inner family takes a left input give the extended composite
+  -- terms of `M`. By `hr`, the split in which the outer family takes all the left inputs, with the
+  -- terms in the right inputs, gives the remaining extended terms plus the composite `g` of `h2`.
+  -- The term `g` is also the split of `ungradedBimoduleComp Mm.act _` in which `Mm.act` takes all
+  -- the left inputs, and `g + g = 0` in characteristic two.
+  dsimp only [Fin.val_last, Fin.val_castSucc, Fin.eta] at hs hr h2 ⊢
+  linear_combination (norm := abel) hs + hr + h2
 
 /-- The **augmentation** `ε : Bar M → M` of the bar resolution of an `A∞` bimodule, the morphism of
 bimodules which applies the operations of `M` to a word followed by the right inputs. -/

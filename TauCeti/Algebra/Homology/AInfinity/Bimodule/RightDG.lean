@@ -93,8 +93,7 @@ private theorem stasheffLHS_eq (hF : ∀ i j, i ≠ 0 → j ≠ 0 → F i j = 0)
     · rw [compMap_apply_of_map_add_one_eq_zero_right _ _ fun k => by
         rw [hF _ _ (by simpa using hi) k.succ_ne_zero, _root_.zero_apply]]
       exact ungradedFamily_apply_congr F rfl rfl (fun l => l.elim0) (fun _ => rfl)
-        (ungradedFamily_apply_congr F rfl rfl
-          (fun l => congrArg b (Fin.ext (Nat.zero_add _))) (fun _ => rfl) rfl)
+        congr($(ungradedFamily_sub_zero F i b) 0 Fin.elim0 m)
     · rw [compMap_apply_of_map_add_one_eq_zero_left _ _ fun k => by
         rw [hF _ _ (by simpa using hi) k.succ_ne_zero, _root_.zero_apply]]
       exact ungradedFamily_apply_congr F rfl rfl (fun _ => rfl) (fun _ => rfl)

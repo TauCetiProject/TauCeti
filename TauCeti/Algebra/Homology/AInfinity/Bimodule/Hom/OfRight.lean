@@ -91,9 +91,7 @@ private theorem ungradedBimoduleComp_ofRightMap_left {N : Type*} [AddCommGroup N
     ofRightMap_apply_of_ne_zero φ (Fin.val_ne_zero_iff.mpr hp) _ _ _ _]
   refine sum_congr rfl fun q _ => ?_
   rw [ofRightMap_apply_of_eq_zero φ (Fin.val_zero _)]
-  congr 1
-  exact ungradedFamily_apply_congr F rfl rfl
-    (fun l => congrArg b (Fin.ext (Nat.zero_add _))) (fun _ => rfl) rfl
+  rw [congrFun (ungradedFamily_sub_zero F i b) q]
 
 /-- The composite terms of a family of bimodule components after a family with no left input. -/
 private theorem ungradedBimoduleComp_ofRightMap_right {N : Type*} [AddCommGroup N] [Module R N]

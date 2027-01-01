@@ -78,35 +78,6 @@ private theorem balancedTensorAct_tmul (hQ : Qm.IsRightDG)
   | zero => simp [balancedTensorAct, Subsingleton.elim b Fin.elim0]
   | succ i => simp [balancedTensorAct]
 
-/-- The composite terms of the operations of `Q ⊗_A V` on pure tensors. -/
-private theorem balancedTensorAct_comp_tmul (hQ : Qm.IsRightDG)
-    (hV : ∀ (a : A) (v : V), dV (a • v) = dA a • v + a • dV v) (hV₂ : ∀ v, dV (dV v) = 0) {i : ℕ}
-    (b : Fin i → B) (p : Fin (i + 1)) (q : Q) (v : V) :
-    balancedTensorAct hQ hV p (fun l => b ⟨l, by omega⟩)
-        (balancedTensorAct hQ hV (i - p) (fun l => b ⟨p + l, by omega⟩)
-          (BalancedTensorProduct.tmul R A q v)) =
-      BalancedTensorProduct.tmul R A (Qm.act p 0 (fun l => b ⟨l, by omega⟩) Fin.elim0
-          (Qm.act (i - p) 0 (fun l => b ⟨p + l, by omega⟩) Fin.elim0 q)) v +
-        ((if p = 0 then BalancedTensorProduct.tmul R A (Qm.act i 0 b Fin.elim0 q) (dV v) else 0) +
-          if p = Fin.last i then BalancedTensorProduct.tmul R A (Qm.act i 0 b Fin.elim0 q) (dV v)
-            else 0) := by
-  rw [balancedTensorAct_tmul, map_add, balancedTensorAct_tmul, add_assoc]
-  congr 1
-  congr 1
-  · by_cases hp : p = 0
-    · subst hp
-      rw [ite_eq_left (Fin.val_zero _), ite_eq_left rfl]
-      congr 1
-      exact ungradedFamily_apply_congr Qm.act rfl rfl
-        (fun l => congrArg b (Fin.ext (Nat.zero_add _))) (fun _ => rfl) rfl
-    · rw [ite_eq_right (Fin.val_ne_zero_iff.mpr hp), ite_eq_right hp]
-  · by_cases hp : p = Fin.last i
-    · subst hp
-      rw [ite_eq_left (by simp), ite_eq_left rfl, balancedTensorAct_tmul, hV₂]
-      simp
-    · have := Fin.val_lt_last hp
-      rw [ite_eq_right (by omega), ite_eq_right hp, map_zero]
-
 private theorem balancedTensorAct_stasheff (hQ : Qm.IsRightDG)
     (hV : ∀ (a : A) (v : V), dV (a • v) = dA a • v + a • dV v) (hV₂ : ∀ v, dV (dV v) = 0) (i : ℕ)
     (b : Fin i → B) (z : BalancedTensorProduct R A Q V) :
@@ -132,13 +103,17 @@ private theorem balancedTensorAct_stasheff (hQ : Qm.IsRightDG)
     have h := congrArg (BalancedTensorProduct.tmul R A · v) (Qm.stasheff_left i b q)
     simp only [BalancedTensorProduct.add_tmul, BalancedTensorProduct.zero_tmul,
       BalancedTensorProduct.sum_tmul] at h
-    rw [sum_congr rfl fun p _ => balancedTensorAct_comp_tmul hQ hV hV₂ b p q v,
-      ungradedStasheffDiff_apply_eq_map_of_apply_eq_map _ _ _ hT,
+    -- On `q ⊗ v`, the operations are those of `Q` on `q`, plus `dV` on `v` in arity zero.
+    rw [sum_comp_apply_of_apply_eq_add_ite (fun i b => balancedTensorAct hQ hV i b)
+      (fun y => BalancedTensorProduct.tmul R A y.1 y.2)
+      (fun i b y => (Qm.act i 0 b Fin.elim0 y.1, y.2)) (fun y => (y.1, dV y.2))
+      (fun i b y => balancedTensorAct_tmul hQ hV i b y.1 y.2)
+      (fun y => by rw [hV₂, BalancedTensorProduct.tmul_zero]) i b (q, v)]
+    dsimp only
+    rw [ungradedStasheffDiff_apply_eq_map_of_apply_eq_map _ _ _ hT,
       ungradedStasheffMul_apply_eq_map_of_apply_eq_map _ _ _ hT, LinearMap.flip_apply,
       LinearMap.flip_apply, BalancedTensorProduct.mk_apply, BalancedTensorProduct.mk_apply,
-      sum_add_distrib, sum_add_distrib, Finset.sum_ite_eq', Finset.sum_ite_eq',
-      ite_eq_left (mem_univ _), ite_eq_left (mem_univ _), add_self_eq_zero_of_charTwo R, add_zero,
-      h]
+      add_self_eq_zero_of_charTwo R, add_zero, h]
 
 variable (hQ : Qm.IsRightDG) (hV : ∀ (a : A) (v : V), dV (a • v) = dA a • v + a • dV v)
   (hV₂ : ∀ v, dV (dV v) = 0)

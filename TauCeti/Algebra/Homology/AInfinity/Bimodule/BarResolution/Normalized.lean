@@ -64,8 +64,8 @@ open Finset MulOpposite
 
 namespace TauCeti
 
-open UngradedAInfinityRightModuleHom (compMap compMap_apply compMap_zero_left relation
-  relation_eq_compMap_add relation_eq_zero relation_zero_zero_apply
+open UngradedAInfinityRightModuleHom (compMap compMap_apply relation relation_eq_zero
+  relation_zero_right_eq_compMap_add relation_zero_zero_apply
   compMap_apply_of_map_add_one_eq_zero_left compMap_apply_of_map_add_one_eq_zero_right)
 open UngradedAInfinityBimoduleHom (relationLHS relationLHS_def relationLHS_apply_of_semiconj
   relationLHS_eq_zero)
@@ -351,8 +351,8 @@ private theorem barAugmentation_map_eq_zero_of_mem_barDegenerate (i k : ℕ) (b 
       fun _ _ _ => by rw [ungradedBimoduleLeftFamily_apply, h0],
     ungradedBimoduleComp_eq_sum_compMap, Fin.sum_univ_castSucc, sum_eq_zero fun p _ => ?_, zero_add,
     ungradedFamily_sub_last, hact] at h
-  · rw [relation_eq_compMap_add, UngradedAInfinityRightModule.zero_act, compMap_zero_left,
-      add_zero, _root_.add_apply, LinearMap.add_apply, relation_zero_zero_apply, ← add_assoc]
+  · rw [relation_zero_right_eq_compMap_add, _root_.add_apply, LinearMap.add_apply,
+      relation_zero_zero_apply, ← add_assoc]
     exact h
   · have hp := p.isLt
     rw [compMap_apply_of_map_add_one_eq_zero_right _ _ fun n => by
