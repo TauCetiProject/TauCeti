@@ -38,6 +38,9 @@ splitting bases gives the F-symbols through the inverse transpose.
 
 ## Main results
 
+* `TauCeti.FusionBasis.splittingBasis_unitLeft` and
+  `TauCeti.FusionBasis.splittingBasis_unitRight`: the splitting basis vectors of the unit laws are
+  the inverse unitors.
 * `TauCeti.FusionBasis.splittingLeft_comp_left` and
   `TauCeti.FusionBasis.splittingRight_comp_right`: the splitting families are dual to the left and
   right families.
@@ -91,6 +94,26 @@ theorem eq_splittingBasis {a b c : ι} {ψ : Fin (N.N a b c) → (S c ⟶ S a �
     (h : ∀ i j, ψ i ≫ φ.basis a b c j = if i = j then 𝟙 (S c) else 0) :
     ψ = φ.splittingBasis hS a b c := by
   rw [splittingBasis, ← hS.eq_homToDual h]
+
+/-- The splitting basis vector of `S a ⟶ S u ⊗ S a` is the inverse left unitor. -/
+@[simp]
+theorem splittingBasis_unitLeft (a : ι) :
+    φ.splittingBasis hS N.unit a a (N.unitLeft a) =
+      (λ_ (S a)).inv ≫ (φ.unitIso.hom ▷ S a) := by
+  refine hS.hom_ext_of_basis (φ.basis N.unit a a) fun k ↦ ?_
+  obtain rfl := Subsingleton.elim (N.unitLeft a) k
+  rw [splittingBasis_comp_basis, ite_eq_left rfl]
+  simp [φ.basis_unitLeft]
+
+/-- The splitting basis vector of `S a ⟶ S a ⊗ S u` is the inverse right unitor. -/
+@[simp]
+theorem splittingBasis_unitRight (a : ι) :
+    φ.splittingBasis hS a N.unit a (N.unitRight a) =
+      (ρ_ (S a)).inv ≫ (S a ◁ φ.unitIso.hom) := by
+  refine hS.hom_ext_of_basis (φ.basis a N.unit a) fun k ↦ ?_
+  obtain rfl := Subsingleton.elim (N.unitRight a) k
+  rw [splittingBasis_comp_basis, ite_eq_left rfl]
+  simp [φ.basis_unitRight]
 
 section Families
 
