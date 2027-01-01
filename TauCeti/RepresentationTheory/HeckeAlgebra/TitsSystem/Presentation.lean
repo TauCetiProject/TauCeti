@@ -9,13 +9,14 @@ public import TauCeti.GroupTheory.Coxeter.Hecke.StandardBasis
 public import TauCeti.RepresentationTheory.HeckeAlgebra.TitsSystem.Basic
 import TauCeti.GroupTheory.Coxeter.Hecke.GroupAlgebra
 import TauCeti.GroupTheory.Coxeter.Matsumoto
+import TauCeti.GroupTheory.Coxeter.StrongExchange
 
 /-!
 # The Iwahori–Matsumoto presentation of the Hecke algebra of a Tits system
 
 Let `(B, N)` be a Tits system in a group `G` that commensurates `B`, with simple reflections `S` and
 Weyl group `W`, and let `T_w` be the indicator function of the Bruhat cell of `w ∈ W`. This file
-proves that, over every commutative ring `A`, the Hecke algebra of `(G, B)` is presented by the
+proves that, over every commutative semiring `A`, the Hecke algebra of `(G, B)` is presented by the
 generators `T_s`, for `s ∈ S`, subject to
 
 * the quadratic relations `T_s * T_s = (q_s - 1) T_s + q_s`, where `q_s = [B s B : B]`, and
@@ -23,9 +24,11 @@ generators `T_s`, for `s ∈ S`, subject to
 
 The presentation is stated as a universal property, `TauCeti.TitsSystem.heckeLift` together with
 `TauCeti.TitsSystem.heckeHom_ext`. In this form the numbers `q_s` may be different, and they need
-neither be invertible nor have square roots in `A`. If all of them are equal in `A` to the square of
-a unit `v`, then the algebra is the Iwahori–Hecke algebra `CoxeterMatrix.HeckeAlgebra` of `W` at the
-parameter `v - v⁻¹`. If all of them are `1` in `A`, it is the group algebra of `W`.
+neither be invertible nor have square roots in `A`.
+
+Now let `A` be a commutative ring. If all the `q_s` are equal in `A` to the square of a unit `v`,
+then the algebra is the Iwahori–Hecke algebra `CoxeterMatrix.HeckeAlgebra` of `W` at the parameter
+`v - v⁻¹`. If all of them are `1` in `A`, it is the group algebra of `W`.
 
 For the universal property, a family `f_s` satisfying the relations defines a linear map that sends
 `T_w` to the product of the `f_s` along a reduced expression of `w`, which is well defined by
@@ -51,6 +54,10 @@ Matsumoto's theorem. The multiplication rules for `T_s * T_w` show that this map
 * N. Iwahori and H. Matsumoto, *On some Bruhat decomposition and the structure of the Hecke rings of
   p-adic Chevalley groups*, Publ. Math. IHÉS 25 (1965), §3.
 * N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4--6*, Chapter IV, §2, Exercises 22--24.
+* The values along reduced words follow the construction of `CoxeterMatrix.HeckeAlgebra.Tw` in
+  `TauCeti.GroupTheory.Coxeter.Hecke.Basic`, and the comparison of bases in
+  `TauCeti.TitsSystem.heckeAlgebraEquiv` follows `CoxeterSystem.groupAlgebraEquiv` in
+  `TauCeti.GroupTheory.Coxeter.Hecke.GroupAlgebra`.
 -/
 
 public section
@@ -68,9 +75,9 @@ local prefix:100 "ℓ " => T.simpleGenerators.wordLength
 
 section Lift
 
-variable {T} {A : Type*} [CommRing A] {C : Type*} [Semiring C] [Algebra A C] {f : T.simple → C}
+variable {T} {A : Type*} [CommSemiring A] {C : Type*} [Semiring C] [Algebra A C] {f : T.simple → C}
   (hself : ∀ s : T.simple,
-    f s * f s = ((T.cellIndex s : A) - 1) • f s + algebraMap A C (T.cellIndex s : A))
+    f s * f s = ((T.cellIndex s - 1 : ℕ) : A) • f s + algebraMap A C (T.cellIndex s : A))
   (hbraid : ∀ s t, ((braidWord T.coxeterMatrix s t).map f).prod =
     ((braidWord T.coxeterMatrix t s).map f).prod)
 
@@ -99,12 +106,10 @@ private theorem mul_reducedValue_of_lt {s : T.simple} {w : T.WeylGroup} (h : ℓ
   obtain ⟨ω, hω, rfl⟩ := T.coxeterSystem.exists_isReduced w
   have hs : T.coxeterSystem.wordProd (s :: ω) = s * T.coxeterSystem.wordProd ω := by
     rw [CoxeterSystem.wordProd_cons, coxeterSystem_simple]
-  have hred : T.coxeterSystem.IsReduced (s :: ω) := by
-    have h₁ := T.wordLength_simple_mul_le s.property (T.coxeterSystem.wordProd ω)
-    have h₂ := hω.eq
-    rw [coxeterSystem_length] at h₂
-    rw [CoxeterSystem.IsReduced, hs, coxeterSystem_length, List.length_cons]
-    omega
+  have hred : T.coxeterSystem.IsReduced (s :: ω) :=
+    T.coxeterSystem.isReduced_cons_of_not_isLeftDescent
+      (by simpa only [CoxeterSystem.IsLeftDescent, coxeterSystem_simple, coxeterSystem_length,
+        not_lt] using h.le) hω rfl
   rw [← hs, reducedValue_wordProd hbraid hred, reducedValue_wordProd hbraid hω, List.map_cons,
     List.prod_cons]
 
@@ -152,9 +157,10 @@ private theorem liftLinear_mul (x y : T.subgroupB.HeckeFunctionAlgebra A) :
   rw [T.heckeT_wordProd A hω, key, reducedValue_wordProd hbraid hω]
 
 /-- **The universal property of the Hecke algebra of a Tits system.** A family `f`, indexed by the
-simple reflections, in an algebra over `A` that satisfies the quadratic relations with the
-parameters `q_s = [B s B : B]` and the braid relations of the Weyl group defines a homomorphism of
-algebras with `T_s ↦ f s`. -/
+simple reflections, in an algebra over a commutative semiring `A` that satisfies the quadratic
+relations with the parameters `q_s = [B s B : B]` and the braid relations of the Weyl group defines
+a homomorphism of algebras with `T_s ↦ f s`. The coefficient `q_s - 1` in the quadratic relation is
+a natural number. Over a ring it is the difference of `q_s` and `1`, by `Nat.cast_pred`. -/
 def heckeLift : T.subgroupB.HeckeFunctionAlgebra A →ₐ[A] C :=
   .ofLinearMap (liftLinear hbraid)
     (by rw [← T.heckeT_one A, liftLinear_heckeT, reducedValue_one])
@@ -252,6 +258,12 @@ theorem heckeGroupAlgebraEquiv_heckeT (w : T.WeylGroup) :
   rw [heckeGroupAlgebraEquiv, AlgEquiv.trans_apply, heckeAlgebraEquiv_symm_heckeT,
     CoxeterMatrix.HeckeAlgebra.standardBasis_apply, one_pow, one_smul,
     CoxeterSystem.groupAlgebraEquiv_Tw]
+
+/-- At `q = 1` the group element `w` corresponds to the indicator function `T_w`. -/
+@[simp]
+theorem heckeGroupAlgebraEquiv_symm_single (w : T.WeylGroup) :
+    (T.heckeGroupAlgebraEquiv hq).symm (MonoidAlgebra.single w 1) = T.heckeT A w := by
+  rw [AlgEquiv.symm_apply_eq, heckeGroupAlgebraEquiv_heckeT]
 
 end GroupAlgebra
 

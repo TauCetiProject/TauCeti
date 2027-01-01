@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Index
 public import TauCeti.GroupTheory.TitsSystem.WeylDistance
 public import TauCeti.GroupTheory.TitsSystem.Coxeter
 import Mathlib.Algebra.Group.Pointwise.Set.Card
+import TauCeti.GroupTheory.Coxeter.Length
 import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 
 /-!
@@ -59,11 +60,16 @@ are infinitely many. -/
 noncomputable def cellIndex (w : T.WeylGroup) : ℕ :=
   Nat.card (QuotientGroup.mk '' T.bruhatCell w : Set (G ⧸ T.subgroupB))
 
+/-- The number `q_w` is the cardinality of the image of the Bruhat cell of `w` in `G ⧸ B`. -/
+theorem cellIndex_def (w : T.WeylGroup) :
+    T.cellIndex w = Nat.card (QuotientGroup.mk '' T.bruhatCell w : Set (G ⧸ T.subgroupB)) :=
+  (rfl)
+
 /-- The number of left cosets in the Bruhat cell of `g` is the index of `B ∩ g B g⁻¹` in `B`. -/
 theorem cellIndex_eq_relIndex {w : T.WeylGroup} {g : G} (hg : g ∈ T.bruhatCell w) :
     T.cellIndex w = (ConjAct.toConjAct g • T.subgroupB).relIndex T.subgroupB := by
   have h := Subgroup.isCosetSystem_out_mul T.subgroupB T.subgroupB g
-  rw [cellIndex, T.bruhatCell_eq_doubleCoset hg, ← h.natCard_eq, h.natCard_eq_relIndex]
+  rw [cellIndex_def, T.bruhatCell_eq_doubleCoset hg, ← h.natCard_eq, h.natCard_eq_relIndex]
 
 /-- The cell of the identity is the single coset `B`. -/
 @[simp]
@@ -75,7 +81,7 @@ theorem cellIndex_one : T.cellIndex 1 = 1 := by
 theorem natCard_weylDist_eq (p : G ⧸ T.subgroupB) (w : T.WeylGroup) :
     Nat.card {q // T.weylDist p q = w} = T.cellIndex w := by
   induction p using QuotientGroup.induction_on with | _ g
-  rw [cellIndex, Nat.card_coe_set_eq, ← Set.ncard_smul_set g, ← T.setOf_weylDist_mk_eq,
+  rw [cellIndex_def, Nat.card_coe_set_eq, ← Set.ncard_smul_set g, ← T.setOf_weylDist_mk_eq,
     Set.ncard_ofPred]
 
 variable {T} in
@@ -113,15 +119,12 @@ expression of `w`. -/
 theorem cellIndex_wordProd {ω : List T.simple} (hω : T.coxeterSystem.IsReduced ω) :
     T.cellIndex (T.coxeterSystem.wordProd ω) =
       (ω.map fun s : T.simple ↦ T.cellIndex s).prod := by
-  induction ω with
-  | nil => simp
-  | cons s ω ih =>
-    rw [List.map_cons, List.prod_cons, ← ih (by simpa using hω.drop 1),
-      CoxeterSystem.wordProd_cons, coxeterSystem_simple,
-      cellIndex_mul (T.wordLength_simple_mul_wordProd_of_isReduced hω)]
+  simpa only [coxeterSystem_simple] using hω.map_wordProd_eq_prod_map T.cellIndex_one
+    fun _ _ h ↦ cellIndex_mul (by simpa only [coxeterSystem_length] using h)
 
-/-- **The Iwahori–Matsumoto index formula.** If the cell of every simple reflection consists of `q`
-cosets, then the cell of `w` consists of `q ^ ℓ w` cosets. -/
+/-- **The Iwahori–Matsumoto index formula.** If `q_s = q` for every simple reflection `s`, then
+`q_w = q ^ ℓ w` for every `w`. This includes the case `q = 0`, in which the cells of the simple
+reflections contain infinitely many cosets. -/
 theorem cellIndex_eq_pow {q : ℕ} (hq : ∀ s ∈ T.simple, T.cellIndex s = q) (w : T.WeylGroup) :
     T.cellIndex w = q ^ ℓ w := by
   obtain ⟨ω, hω, rfl⟩ := T.coxeterSystem.exists_isReduced w

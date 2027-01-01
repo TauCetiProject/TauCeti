@@ -191,14 +191,7 @@ reduced expression. -/
 theorem nilCoxeterT_wordProd {ω : List B} (hω : cs.IsReduced ω) :
     cs.nilCoxeterT R (cs.wordProd ω) = (ω.map (fun i => cs.nilCoxeterT R (cs.simple i))).prod := by
   classical
-  induction ω with
-  | nil => simp
-  | cons i ω ih =>
-    have hω' : cs.IsReduced ω := by simpa using hω.drop 1
-    have hlen : cs.length (cs.simple i * cs.wordProd ω) =
-        cs.length (cs.simple i) + cs.length (cs.wordProd ω) := by
-      rw [← cs.wordProd_cons, hω.eq, hω'.eq, List.length_cons, cs.length_simple, Nat.add_comm]
-    simp [cs.wordProd_cons, ← ih hω', hlen]
+  exact hω.map_wordProd_eq_prod_map (by simp) fun _ _ h => by simp [h]
 
 /-- The simple generators of the nilCoxeter algebra square to zero. -/
 theorem nilCoxeterT_simple_mul_self (i : B) :

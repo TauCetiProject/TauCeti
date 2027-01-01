@@ -45,6 +45,8 @@ reflection once the finite index and square inclusion are known.
 
 * `Subgroup.isHeckeFunction_indicator_doubleCoset`: the indicator of `K g K` is a Hecke function
   whenever `K ∩ g K g⁻¹` has finite index in `K`.
+* `Subgroup.isFiniteRelIndex_toConjAct_mul_smul`: the finiteness condition on `K g K` passes to
+  products `g h`.
 * `Subgroup.IsHeckeFunction.isFiniteRelIndex_of_ne_zero` shows that if a Hecke function is
   nonzero at `g`, then `K ∩ g K g⁻¹` has finite index in `K`.
 * `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset_one`: the indicator of `K 1 K` is the unit.
@@ -115,6 +117,17 @@ instance isFiniteRelIndex_toConjAct_one_smul (K : Subgroup G) :
   rw [map_one, one_smul]
   infer_instance
 
+/-- If `K ∩ g K g⁻¹` and `K ∩ h K h⁻¹` have finite index in `K`, then so does
+`K ∩ (g h) K (g h)⁻¹`. -/
+instance isFiniteRelIndex_toConjAct_mul_smul (K : Subgroup G) (g h : G)
+    [hg : (ConjAct.toConjAct g • K).IsFiniteRelIndex K]
+    [hh : (ConjAct.toConjAct h • K).IsFiniteRelIndex K] :
+    (ConjAct.toConjAct (g * h) • K).IsFiniteRelIndex K := by
+  rw [map_mul, mul_smul]
+  refine .trans (K := ConjAct.toConjAct g • K) ⟨?_⟩ hg
+  rw [relIndex_pointwise_smul]
+  exact hh.relIndex_ne_zero
+
 namespace HeckeFunctionAlgebra
 
 /-- The indicator function of a double coset `K g K` in `K.HeckeFunctionAlgebra A`, assuming
@@ -179,7 +192,7 @@ theorem indicatorDoubleCoset_mul_apply_of_isCosetSystem {g : G}
 commutative semiring, if the product of the double cosets `K g K` and `K h K` is exact. -/
 theorem indicatorDoubleCoset_mul_indicatorDoubleCoset_of_isExactMul {g h : G}
     [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] [(ConjAct.toConjAct h • K).IsFiniteRelIndex K]
-    [(ConjAct.toConjAct (g * h) • K).IsFiniteRelIndex K] (hgh : IsExactMul K g h) :
+    (hgh : IsExactMul K g h) :
     indicatorDoubleCoset K A g * indicatorDoubleCoset K A h = indicatorDoubleCoset K A (g * h) := by
   have hb := isCosetSystem_out_mul K K g
   ext x

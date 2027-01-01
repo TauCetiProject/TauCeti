@@ -369,12 +369,8 @@ instance instIsSMulApplyInt : IsSMulApply ℤ (K.HeckeFunctionAlgebra R) where
 
 /-- Over a commutative ring the Hecke functions form a ring. -/
 instance : Ring (K.HeckeFunctionAlgebra R) where
-  zsmul := (· • ·)
-  zsmul_zero' f := ext fun x ↦ by simp
-  zsmul_succ' n f := ext fun x ↦ by simp [add_mul]
-  zsmul_neg' n f := ext fun x ↦ by simp [Int.negSucc_eq, add_mul]
-  sub_eq_add_neg f f' := ext fun x ↦ by simp [sub_eq_add_neg]
-  neg_add_cancel f := ext fun x ↦ by simp
+  __ := (inferInstance : Semiring (K.HeckeFunctionAlgebra R))
+  __ := FunLike.addCommGroup
 
 end Ring
 

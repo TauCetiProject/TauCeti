@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 public import TauCeti.RingTheory.Valuation.Discrete.Order
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.Data.Setoid.Basic
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
@@ -34,7 +35,9 @@ The translation coordinates add up to the negative of the order of the determina
 (`Valuation.sum_toAdd_monomialToIwahoriWeyl_left`). Conjugation by a monomial matrix changes the
 valuations of the entries as its coordinates prescribe (`Valuation.conj_mem_map_iwahori_iff`). So
 the monomial matrices of length zero normalize the Iwahori subgroup
-(`Valuation.mem_normalizer_map_iwahori_of_iwahoriWeylLength_eq_zero`).
+(`Valuation.mem_normalizer_map_iwahori_of_iwahoriWeylLength_eq_zero`). For a surjective valuation,
+every monomial matrix becomes one with determinant of order zero after multiplication by such a
+matrix (`Valuation.exists_iwahoriWeylLength_eq_zero_and_mul_mem_ker_kottwitzHom`).
 
 For the normalizer quotient description, see Haines and Rapoport, *On parahoric subgroups*,
 Definition 7.
@@ -270,6 +273,27 @@ theorem mem_normalizer_map_iwahori_of_iwahoriWeylLength_eq_zero
   have := key (g := g⁻¹)
     (by rwa [_root_.map_inv, _root_.map_inv, RootPairing.Base.iwahoriWeylLength_inv]) hx
   simpa [mul_assoc] using this
+
+/-- **Reduction to determinants of order zero.** For a surjective valuation, every monomial matrix
+has a multiple, by a monomial matrix of length zero, whose determinant has order zero. -/
+theorem exists_iwahoriWeylLength_eq_zero_and_mul_mem_ker_kottwitzHom
+    [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
+    (hv : Function.Surjective v) (m : monomialGL K (n + 1)) :
+    ∃ h : monomialGL K (n + 1), (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (monomialToIwahoriWeyl v h)) = 0 ∧
+      ((m * h : monomialGL K (n + 1)) : GL (Fin (n + 1)) K) ∈
+        (GeneralLinearGroup.kottwitzHom v).ker := by
+  let E := (diagonalRootDatum.{u} (n + 1)).componentAlcoveStabilizerMulEquiv (diagonalRootBase n)
+  let D := diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1)
+  obtain ⟨x, hx⟩ := E.surjective (D (monomialToIwahoriWeyl v m))
+  obtain ⟨h, hh⟩ := v.monomialToIwahoriWeyl_surjective hv (D.symm (E (.inr x.right))⁻¹)
+  refine ⟨h, ?_, v.coe_monomialGL_mem_ker_kottwitzHom_iff.2
+    ((coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff.{u} _).1 ?_)⟩
+  · rw [hh, MulEquiv.apply_symm_apply, RootPairing.Base.iwahoriWeylLength_inv,
+      RootPairing.Base.iwahoriWeylLength_mulEquiv, SemidirectProduct.left_inr,
+      CoxeterSystem.length_one]
+  · rw [_root_.map_mul, _root_.map_mul, hh, MulEquiv.apply_symm_apply, ← hx]
+    simp [E]
 
 /-- The kernel of the coordinate map is the intersection of the monomial normalizer with
 the Iwahori subgroup. -/

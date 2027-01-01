@@ -91,9 +91,9 @@ theorem standardBasis_mul_standardBasis {u w : W}
 reduced expression of `w`. -/
 theorem standardBasis_wordProd {ω : List B} (hω : cs.IsReduced ω) :
     standardBasis v cs (cs.wordProd ω) =
-      (ω.map fun i => standardBasis v cs (cs.simple i)).prod := by
-  simp only [standardBasis_apply, hω.eq, Tw_wordProd hω, length_simple, pow_one, Tw_simple]
-  simpa [Function.comp_def] using List.smul_prod (ω.map (T M ((v : R) - ↑v⁻¹))) v
+      (ω.map fun i => standardBasis v cs (cs.simple i)).prod :=
+  hω.map_wordProd_eq_prod_map (standardBasis_one v cs)
+    fun _ _ h => (standardBasis_mul_standardBasis v cs h).symm
 
 /-- Every standard basis vector is invertible. -/
 theorem isUnit_standardBasis (w : W) : IsUnit (standardBasis v cs w) := by

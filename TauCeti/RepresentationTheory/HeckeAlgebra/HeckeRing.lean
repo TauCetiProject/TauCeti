@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.HeckeRing.Degree
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.DoubleCoset
 
@@ -22,6 +23,9 @@ The isomorphism is the composite of `Subgroup.HeckeFunctionAlgebra.toLevelAlgEqu
 comparison `TauCeti.HeckeAlgebraLevel.toHeckeRingAlgEquiv` of the Hecke algebra
 `H(G, K; A) = End_G(A[G ⧸ K])` of level `K` with the Hecke ring.
 
+The degree homomorphism of the Hecke ring becomes an algebra homomorphism `𝓗(G, K; A) → A`, with
+value at the indicator of `K g K` the number `[K : K ∩ g K g⁻¹]` of left cosets in `K g K`.
+
 On the `K`-invariants of a representation, the right action of the double coset of `g` is the Hecke
 operator of the indicator of `K g⁻¹ K`.
 
@@ -32,11 +36,14 @@ For a locally profinite group, the corner forms of these isomorphisms are in
 
 * `Subgroup.HeckeFunctionAlgebra.toHeckeRingAlgEquiv K A`: the isomorphism
   `𝓗(G, K; A) ≃ₐ[A] 𝕋 (⊤ : Submonoid G) K A`.
+* `Subgroup.HeckeFunctionAlgebra.deg K A`: the degree homomorphism `𝓗(G, K; A) →ₐ[A] A`.
 
 ## Main results
 
 * `Subgroup.HeckeFunctionAlgebra.toHeckeRingAlgEquiv_indicatorDoubleCoset`: the indicator of `K g K`
   goes to the double coset of `g`.
+* `Subgroup.HeckeFunctionAlgebra.deg_indicatorDoubleCoset`: the degree of the indicator of `K g K`
+  is the number of left cosets in `K g K`.
 * `TauCeti.HeckeAlgebraLevel.toHeckeRingAlgEquiv_toLevelAlgEquiv`: the isomorphism is the composite
   through the Hecke algebra of level `K`.
 * `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset_mul_indicatorDoubleCoset`: the convolution of
@@ -54,7 +61,7 @@ public section
 noncomputable section
 
 open DoubleCoset TauCeti
-open scoped HeckeCosetModule
+open scoped HeckeCosetModule Pointwise
 
 namespace Subgroup.HeckeFunctionAlgebra
 
@@ -126,6 +133,29 @@ theorem toHeckeRingAlgEquiv_symm_single_mk (g : G) (c : A) :
 theorem toHeckeRingAlgEquiv_symm_apply (T : 𝕋 (⊤ : Submonoid G) K A) (x : G) :
     (toHeckeRingAlgEquiv K A).symm T x = T (HeckeCoset.mk K K ⟨x, Submonoid.mem_top x⟩) := by
   rw [← toHeckeRingAlgEquiv_apply_mk, AlgEquiv.apply_symm_apply]
+
+variable (K A) in
+/-- **The degree homomorphism** on Hecke functions: the degree `LeftCosetModule.deg` of the
+double-coset Hecke ring, under the isomorphism `Subgroup.HeckeFunctionAlgebra.toHeckeRingAlgEquiv`.
+It sends the indicator of `K g K` to the number of left cosets in `K g K`. -/
+def deg : K.HeckeFunctionAlgebra A →ₐ[A] A where
+  __ := (LeftCosetModule.deg (⊤ : Submonoid G) K A).comp (toHeckeRingAlgEquiv K A : _ →+* _)
+  commutes' a := by simp [HeckeCosetModule.algebraMap_eq_single]
+
+/-- The degree of the element of the Hecke ring given by a Hecke function is the degree of the
+function. -/
+@[simp]
+theorem _root_.LeftCosetModule.deg_toHeckeRingAlgEquiv (f : K.HeckeFunctionAlgebra A) :
+    LeftCosetModule.deg (⊤ : Submonoid G) K A (toHeckeRingAlgEquiv K A f) = deg K A f :=
+  (rfl)
+
+/-- The degree of the indicator of `K g K` is the number `[K : K ∩ g K g⁻¹]` of left cosets in
+`K g K`. -/
+@[simp]
+theorem deg_indicatorDoubleCoset (g : G) :
+    deg K A (indicatorDoubleCoset K A g) = ((ConjAct.toConjAct g • K).relIndex K : A) := by
+  rw [← LeftCosetModule.deg_toHeckeRingAlgEquiv]
+  simp
 
 /-- **The convolution of two double-coset indicators** takes at `x` the value
 `m(K g₁ K, K g₂ K; K x K)`, Shimura's multiplicity. -/
