@@ -29,6 +29,9 @@ every matrix in `Σ₀(I)`, including the local matrices of the action on residu
   `TauCeti.MvPowerSeries.AnalyticWeight`, shows that restriction to a disc preserves the kernel of
   the partial theta operator when no `σⱼ(π)` is a zero divisor.
 
+`AnalyticWeight.iterate_restrictedPDeriv_automorphyFactor_refineDiscs` gives the
+derivative scaling law between coarse and fine residue-disc charts.
+
 ## References
 
 * K. Buzzard, *On p-adic families of automorphic forms*, §7.
@@ -124,6 +127,26 @@ theorem iterate_restrictedPDeriv_automorphyFactor_toDiscs (i : Fin k) (l : ℕ)
         ((restrictedPDeriv i)^[l] f) a := by
   simp only [RestrictedAutomorphyFactor.toDiscs_apply, automorphyFactor_slash_sigma0Chart_apply,
     iterate_restrictedPDeriv_restrictedAffine]
+
+/-- Taking `l` derivatives in the selected coordinate of a refining chart
+multiplies the restriction of the coarse chart derivative by `σ i π' ^ l`.
+The representatives satisfy the quotient section laws `hs` and `hs'`.
+The weight maps use a commutative base ring `O`, complete ultrametric coefficients with
+`‖(1 : R)‖ = 1`, and radii `0 < r i < 1`. Here `hI` puts `I` in the Jacobson radical,
+and `hσ` and `hσI` bound `‖σ i x‖` by one on `O` and by `r i` on `I`. -/
+theorem iterate_restrictedPDeriv_automorphyFactor_refineDiscs (π' : O)
+    (hs : ∀ a, Ideal.Quotient.mk (Ideal.span {π}) (s a) = a)
+    (s' : O ⧸ Ideal.span {π * π'} → O)
+    (hs' : ∀ b, Ideal.Quotient.mk (Ideal.span {π * π'}) (s' b) = b)
+    (i : Fin k) (l : ℕ)
+    (f : O ⧸ Ideal.span {π} → IsRestricted.subring (R := R) (fun _ : Fin k ↦ (1 : ℝ)))
+    (b : O ⧸ Ideal.span {π * π'}) :
+    (restrictedPDeriv i)^[l]
+        ((κ.automorphyFactor (hI := hI) hσ hσI hr).refineDiscs π' s hs s' hs' f b) =
+      σ i π' ^ l • (κ.automorphyFactor (hI := hI) hσ hσI hr).refineDiscs π' s hs s' hs'
+        (fun a ↦ (restrictedPDeriv i)^[l] (f a)) b := by
+  simp only [RestrictedAutomorphyFactor.refineDiscs_apply, sigma0RefineChart_def,
+    automorphyFactor_slash_sigma0Chart_apply, iterate_restrictedPDeriv_restrictedAffine]
 
 /-- **Restriction to a residue disc preserves the kernel of `∂ᵢˡ`** when no `σⱼ(π)` is a zero
 divisor: a function on the closed unit polydisc is killed by `∂ᵢˡ` exactly when its restriction
