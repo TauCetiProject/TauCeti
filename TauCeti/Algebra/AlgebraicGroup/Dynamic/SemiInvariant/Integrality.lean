@@ -18,14 +18,18 @@ import TauCeti.RingTheory.Valuation.ValuationRing.Scaling
 # An integrality criterion for points of the opposite unipotent subgroup
 
 Let `V` be a valuation ring with algebraically closed fraction field `L`, let `λ` be a cocharacter
-of a smooth affine group `G`, and let `f` be a separating parabolic semi-invariant function for
-`λ`. If `u ∈ U(-λ)(L)` is such that `f(x u) ∈ V` for all `x ∈ G(V)`, then `u ∈ G(V)`
+of a smooth affine group `G`, and let `f` be a parabolic semi-invariant function for `λ`. Suppose
+that `f` is separating over the residue field `κ` of `V`
+(`TauCeti.Cocharacter.IsSeparatingOver`), that is, only the trivial element of `U(-λ)(κ)` fixes `f`
+under right translation. If `u ∈ U(-λ)(L)` is such that `f(x u) ∈ V` for all `x ∈ G(V)`, then
+`u ∈ G(V)` (`TauCeti.Cocharacter.IsParabolicSemiInvariant.exists_mapValue_eq`). In particular this
+holds if `f` is a separating parabolic semi-invariant function
 (`TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.exists_mapValue_eq`).
 
 For the proof consider the family `u(a) = λ(a)⁻¹ u λ(a)`, which extends to `a = 0` with `u(0) = 1`.
 If `u` is not integral, let `t` be the scalar with largest valuation such that the family
 `e(s) = u(t s)` is integral. It is in the maximal ideal, and the reduction of `e` over the residue
-field `κ` of `V` is not constant, because some coefficient of `e` of positive degree is `1`. On the
+field `κ` is not constant, because some coefficient of `e` of positive degree is `1`. On the
 other hand, `f(x u(a))` is a polynomial in `a` for `x ∈ G(V)`; its values at the units of `V` are
 integral by hypothesis, so its coefficients are integral. Hence `f(x e(s)) = f(x u(t s))` is
 congruent to `f(x)` modulo the maximal ideal, for all `x`. As `G(V) → G(κ)` is surjective, the
@@ -49,11 +53,11 @@ variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] [HopfAlgebra R H]
   {V L : Type u} [CommRing V] [IsDomain V] [ValuationRing V] [Field L]
   [Algebra V L] [IsFractionRing V L] [Algebra R V] [Algebra R L] [IsScalarTower R V L]
 
-/-- Under the hypothesis of `IsSeparatingParabolicSemiInvariant.exists_mapValue_eq`, the function
+/-- Under the hypothesis of `IsParabolicSemiInvariant.exists_mapValue_eq`, the function
 `a ↦ f(x u(a))` for the family `u(a) = λ(a)⁻¹ u λ(a)`, with `u(0) = 1`, is a polynomial with
 coefficients in `V`. -/
-private theorem IsSeparatingParabolicSemiInvariant.exists_polynomial [Infinite (ResidueField V)]
-    {l : H →ₐc[R] LaurentPolynomial R} {f : H} (hf : IsSeparatingParabolicSemiInvariant l f)
+private theorem IsParabolicSemiInvariant.exists_polynomial [Infinite (ResidueField V)]
+    {l : H →ₐc[R] LaurentPolynomial R} {f : H} (hf : IsParabolicSemiInvariant l f)
     {u : WithConv (H →ₐ[R] L)} (hu : u ∈ unipotent L l.oppositeCocharacter)
     (h : ∀ x : WithConv (H →ₐ[R] V),
       (AlgHom.mapValue (IsScalarTower.toAlgHom R V L) x * u).ofConv f ∈
@@ -152,11 +156,12 @@ private theorem exists_scaled_family [IsAlgClosed L] [Algebra.FiniteType R H]
   exact conj_mem_unipotent (levi_le_parabolic (pointsHom_mem_levi _)) hu
 
 /-- **Integrality criterion.** Let `V` be a valuation ring with algebraically closed fraction field
-`L`, and `f` a separating parabolic semi-invariant function for the cocharacter `λ` of a smooth
-affine group `G`. If `u ∈ U(-λ)(L)` satisfies `f(x u) ∈ V` for all `x ∈ G(V)`, then `u` comes from
-`G(V)`. -/
-theorem IsSeparatingParabolicSemiInvariant.exists_mapValue_eq [IsAlgClosed L] [Algebra.Smooth R H]
-    {l : H →ₐc[R] LaurentPolynomial R} {f : H} (hf : IsSeparatingParabolicSemiInvariant l f)
+`L` and residue field `κ`, and let `f` be a parabolic semi-invariant function for the cocharacter
+`λ` of a smooth affine group `G` that is separating over `κ`. If `u ∈ U(-λ)(L)` satisfies
+`f(x u) ∈ V` for all `x ∈ G(V)`, then `u` comes from `G(V)`. -/
+theorem IsParabolicSemiInvariant.exists_mapValue_eq [IsAlgClosed L] [Algebra.Smooth R H]
+    {l : H →ₐc[R] LaurentPolynomial R} {f : H} (hf : IsParabolicSemiInvariant l f)
+    (hsep : IsSeparatingOver (ResidueField V) l f)
     {u : WithConv (H →ₐ[R] L)} (hu : u ∈ unipotent L l.oppositeCocharacter)
     (h : ∀ x : WithConv (H →ₐ[R] V),
       (AlgHom.mapValue (IsScalarTower.toAlgHom R V L) x * u).ofConv f ∈
@@ -179,7 +184,7 @@ theorem IsSeparatingParabolicSemiInvariant.exists_mapValue_eq [IsAlgClosed L] [A
     rw [← hs, ← hQ0, ← eval_map_apply, ← eval_map_apply, map_mul, (residue_eq_zero_iff t).mpr ht,
       zero_mul, map_zero]
   have hone (s : Vˣ) : AlgHom.mapValue (IsScalarTower.toAlgHom R V (ResidueField V)) (e s) = 1 := by
-    refine hf.eq_one_of_forall_apply_mul_eq (unipotent_le_comap _ (heu s)) fun x ↦ ?_
+    refine hsep.eq_one_of_forall_apply_mul_eq (unipotent_le_comap _ (heu s)) fun x ↦ ?_
     obtain ⟨x, rfl⟩ := AlgHom.mapValue_surjective
       (HenselianLocalRing.comp_surjective_of_smooth_of_algebra (S := V)) x
     rw [← map_mul]
@@ -198,5 +203,19 @@ theorem IsSeparatingParabolicSemiInvariant.exists_mapValue_eq [IsAlgClosed L] [A
     simp [eval_map_apply, h2]
   have := congrArg (fun p ↦ p.coeff n₀) ((mul_eq_zero.mp hzero).resolve_left X_ne_zero)
   simp [h1, coeff_C, hn₀.ne'] at this
+
+/-- **Integrality criterion** for a separating parabolic semi-invariant function `f`. Let `V` be a
+valuation ring with algebraically closed fraction field `L`. If `u ∈ U(-λ)(L)` satisfies
+`f(x u) ∈ V` for all `x ∈ G(V)`, then `u` comes from `G(V)`. -/
+theorem IsSeparatingParabolicSemiInvariant.exists_mapValue_eq [IsAlgClosed L] [Algebra.Smooth R H]
+    {l : H →ₐc[R] LaurentPolynomial R} {f : H} (hf : IsSeparatingParabolicSemiInvariant l f)
+    {u : WithConv (H →ₐ[R] L)} (hu : u ∈ unipotent L l.oppositeCocharacter)
+    (h : ∀ x : WithConv (H →ₐ[R] V),
+      (AlgHom.mapValue (IsScalarTower.toAlgHom R V L) x * u).ofConv f ∈
+        Set.range (algebraMap V L)) :
+    ∃ v : WithConv (H →ₐ[R] V), AlgHom.mapValue (IsScalarTower.toAlgHom R V L) v = u :=
+  -- This makes the residue field of `V` algebraically closed, so that `f` is separating over it.
+  have : IsAbsolutelyIntegrallyClosed V := .of_isIntegrallyClosed_of_isAlgClosed (K := L)
+  hf.toIsParabolicSemiInvariant.exists_mapValue_eq (hf.isSeparatingOver _) hu h
 
 end TauCeti.Cocharacter

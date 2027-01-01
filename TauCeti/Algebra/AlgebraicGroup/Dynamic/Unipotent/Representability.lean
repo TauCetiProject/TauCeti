@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
 
@@ -34,6 +35,10 @@ subgroup exactly when it kills the coefficient ideal (`BialgHom.mem_unipotent_if
 Conjugation grades the functions on the group by weights. For this grading, multiplication by a
 point of the dynamic unipotent subgroup is triangular
 (`TauCeti.Cocharacter.ofConv_mul_coeff_conjugationAlgHom_sub_mem`).
+
+Over an algebraically closed field `L`, the conjugates of a nontrivial point of the dynamic
+unipotent subgroup by the points of `l` do not all take values in a given proper subset of `L`
+(`TauCeti.Cocharacter.exists_conj_pointsHom_apply_notMem`).
 
 ## References
 
@@ -187,6 +192,39 @@ theorem _root_.TauCeti.Cocharacter.coeff_zero_extend_of_mem_unipotent
       algebraMap R A (Coalgebra.counit h) := by
   rw [coeff_extend, Int.natCast_zero, conjugationCoeff_apply]
   exact ofConv_coeff_zero_conjugationAlgHom_of_mem_unipotent hg h
+
+open Polynomial in
+/-- **The conjugates of a unipotent point are unbounded.** Let `S` be a proper subset of an
+algebraically closed field `L`, for example a proper valuation subring. If `u ∈ U(λ)(L)` is not `1`,
+then for some `a ∈ Lˣ` the point `λ(a) u λ(a)⁻¹` has a coordinate outside `S`. -/
+theorem _root_.TauCeti.Cocharacter.exists_conj_pointsHom_apply_notMem {L : Type*} [Field L]
+    [IsAlgClosed L] [Algebra R L] {l : H →ₐc[R] LaurentPolynomial R} {S : Set L}
+    (hS : S ≠ Set.univ) {u : WithConv (H →ₐ[R] L)} (hu : u ∈ unipotent L l) (hu1 : u ≠ 1) :
+    ∃ a : Lˣ, ∃ h : H, (pointsHom L l a * u * (pointsHom L l a)⁻¹).ofConv h ∉ S := by
+  by_cases hRS : ∀ r, algebraMap R L r ∈ S
+  swap
+  · obtain ⟨r, hr⟩ := not_forall.mp hRS
+    exact ⟨1, algebraMap R H r, by simpa using hr⟩
+  let P : parabolic L l := ⟨u, unipotent_le_parabolic hu⟩
+  have h0 (h : H) : ((extend L l P).ofConv h).coeff 0 = algebraMap R L (Coalgebra.counit h) :=
+    coeff_zero_extend_of_mem_unipotent hu h
+  obtain ⟨h, hh⟩ : ∃ h, u.ofConv h ≠ algebraMap R L (Coalgebra.counit h) := by
+    by_contra! hc
+    exact hu1 (by ext h; simpa using hc h)
+  have hE1 : ((extend L l P).ofConv h).eval 1 = u.ofConv h := by
+    simpa using congrArg (fun x : WithConv (H →ₐ[R] L) ↦ x.ofConv h)
+      (toConv_aeval_one_comp_extend P)
+  obtain ⟨b, hb⟩ := (Set.ne_univ_iff_exists_notMem S).mp hS
+  -- The polynomial `a ↦ h(λ(a) u λ(a)⁻¹)` is not constant, so it takes the value `b`.
+  obtain ⟨a, ha⟩ := IsAlgClosed.eval_surjective (p := (extend L l P).ofConv h) (fun hd ↦ hh <| by
+    rw [← hE1, eq_C_of_natDegree_eq_zero hd, eval_C, h0]) b
+  beta_reduce at ha
+  have ha0 : a ≠ 0 := by
+    rintro rfl
+    exact hb (by rw [← ha, ← coeff_zero_eq_eval_zero, h0]; exact hRS _)
+  refine ⟨Units.mk0 a ha0, h, ?_⟩
+  rw [← toConv_aeval_unit_comp_extend P]
+  simpa [ha] using hb
 
 /-- **Multiplication by a unipotent point is triangular for the weights of conjugation.** Let
 `cₙ(h)` be the `n`-th coefficient of universal conjugation. For `g ∈ P(l)(A)` and `u ∈ U(l)(A)`, the
