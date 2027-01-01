@@ -15,8 +15,10 @@ import TauCeti.Algebra.Ring.Semireal
 /-!
 # The Archimedean criterion and compactness in polynomial rings
 
-For generators `g : κ → MvPolynomial ι ℝ`, `K(g)` (`TauCeti.basicClosedSet g`) is the basic
-closed semi-algebraic set `{x | g₁(x) ≥ 0, …, g_k(x) ≥ 0}`. Every element of the generated
+For generators `g : κ → MvPolynomial ι ℝ`, `K(g)` (`TauCeti.basicClosedSet g`) is the set
+`{x | ∀ j, 0 ≤ g j (x)}` of points where every member of the family `g` is nonnegative; for a
+finite family this is the basic closed semi-algebraic set of Schmüdgen, (12.3). For a finite
+family `g : Fin k → MvPolynomial ι ℝ`, every element of the generated
 quadratic module `Q(g)` (`TauCeti.quadraticModuleOf g`) or of the generated preprime `P(g)`
 (`TauCeti.preprimeOf g`) is nonnegative on `K(g)` (`TauCeti.eval_nonneg_of_mem_quadraticModuleOf`
 and `TauCeti.eval_nonneg_of_mem_preprimeOf`), and `K(g)` is exactly the set of points where
@@ -58,8 +60,9 @@ namespace TauCeti
 
 variable {ι : Type*}
 
-/-- The basic closed semi-algebraic set `K(g) = {x | g₁(x) ≥ 0, …, g_k(x) ≥ 0}`
-(Schmüdgen, (12.3)). -/
+/-- The set `K(g) = {x | ∀ j, 0 ≤ g j (x)}` of points where every member of the family `g` is
+nonnegative; for a finite family this is the basic closed semi-algebraic set of Schmüdgen,
+(12.3). -/
 def basicClosedSet {κ : Type*} (g : κ → MvPolynomial ι ℝ) : Set (ι → ℝ) :=
   {x | ∀ j, 0 ≤ eval x (g j)}
 
@@ -73,8 +76,9 @@ theorem mem_basicClosedSet {κ : Type*} {g : κ → MvPolynomial ι ℝ} {x : ι
 
 /-- With no generators, `K` is the whole space. -/
 @[simp]
-theorem basicClosedSet_fin_zero (g : Fin 0 → MvPolynomial ι ℝ) : basicClosedSet g = Set.univ :=
-  Set.eq_univ_of_forall fun _ j => j.elim0
+theorem basicClosedSet_of_isEmpty {κ : Type*} [IsEmpty κ] (g : κ → MvPolynomial ι ℝ) :
+    basicClosedSet g = Set.univ :=
+  Set.eq_univ_of_forall fun _ j => isEmptyElim j
 
 /-- Every element of `Q(g)` is nonnegative on `K(g)`. -/
 theorem eval_nonneg_of_mem_quadraticModuleOf {x : ι → ℝ} (hx : x ∈ basicClosedSet g)
