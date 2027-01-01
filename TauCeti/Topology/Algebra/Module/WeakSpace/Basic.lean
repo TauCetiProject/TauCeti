@@ -22,7 +22,8 @@ scalars the real parts of these values suffice
 (`TauCeti.tendsto_toWeakSpace_iff_forall_re_eval_tendsto`). This lets
 weak convergence be used without unfolding the definition of `WeakSpace` as a `WeakBilin` space;
 for instance, continuous linear maps preserve weak convergence
-(`ContinuousLinearMap.tendsto_toWeakSpace_comp`).
+(`ContinuousLinearMap.tendsto_toWeakSpace_comp`). They also preserve relative weak compactness
+(`IsCompact.closure_toWeakSpace_image`).
 No injectivity of the duality pairing is needed, since the weak topology is induced by the
 evaluations. Sequential closedness of an image `toWeakSpace 𝕜 E '' s` likewise translates directly
 to closure of `s` under limits of weakly convergent sequences
@@ -79,6 +80,17 @@ theorem _root_.ContinuousLinearMap.tendsto_toWeakSpace_comp {F : Type*} [AddComm
     Tendsto (fun n ↦ toWeakSpace 𝕜 F (L (u n))) l (𝓝 (toWeakSpace 𝕜 F (L x))) :=
   tendsto_toWeakSpace_iff_forall_eval_tendsto.2 fun ℓ ↦
     tendsto_toWeakSpace_iff_forall_eval_tendsto.1 h (ℓ.comp L)
+
+/-- A continuous linear map sends relatively weakly compact sets to relatively weakly compact
+sets. -/
+theorem _root_.IsCompact.closure_toWeakSpace_image {F : Type*} [AddCommMonoid F] [Module 𝕜 F]
+    [TopologicalSpace F] [R1Space (WeakSpace 𝕜 F)] {S : Set E}
+    (hS : IsCompact (closure (toWeakSpace 𝕜 E '' S))) (L : E →L[𝕜] F) :
+    IsCompact (closure (toWeakSpace 𝕜 F '' (L '' S))) := by
+  refine (hS.image (WeakSpace.map L).continuous).closure_of_subset ?_
+  rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
+  exact ⟨_, subset_closure (Set.mem_image_of_mem _ hx),
+    (WeakSpace.map_apply L _).trans (by rw [LinearEquiv.symm_apply_apply])⟩
 
 /-- Weak convergence in a product of topological modules implies coordinatewise weak convergence. -/
 theorem tendsto_toWeakSpace_pi_apply {ι α : Type*} {F : ι → Type*}
