@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Basic
 import TauCeti.Analysis.MvPolynomial.Approximation
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
-import TauCeti.MeasureTheory.Function.Lp.UniformApproximation
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 
 /-!
 # Density of polynomials in `W^{1,p}` of a bounded Lipschitz domain

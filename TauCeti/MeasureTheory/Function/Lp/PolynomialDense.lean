@@ -54,8 +54,8 @@ theorem MemLp.exists_polynomial_eLpNorm_sub_lt {μ : Measure ℝ} {a b : ℝ}
     (by
       rintro - ⟨P, rfl⟩
       exact P.continuous.aestronglyMeasurable)
-    (fun g hg δ hδ ↦ by
-      obtain ⟨P, hP⟩ := exists_polynomial_near_of_continuousOn a b g hg.continuousOn δ hδ
+    (fun g δ hδ ↦ by
+      obtain ⟨P, hP⟩ := exists_polynomial_near_of_continuousOn a b g g.continuous.continuousOn δ hδ
       refine ⟨_, ⟨P, rfl⟩, ae_restrict_of_forall_mem measurableSet_Icc fun x hx ↦ ?_⟩
       rw [dist_comm, Real.dist_eq]
       exact hP x hx) hp hε

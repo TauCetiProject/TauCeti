@@ -47,8 +47,8 @@ theorem MeasureTheory.MemLp.exists_mvPolynomial_eLpNorm_sub_lt {ι : Type*} [Fin
     (by
       rintro - ⟨q, rfl⟩
       exact (q.contDiff_polynomialEvalₗ (n := 0)).continuous.aestronglyMeasurable)
-    (fun g hg δ hδ ↦ by
+    (fun g δ hδ ↦ by
       obtain ⟨s, hs, hgs⟩ :=
-        denseOnCompacts_iff.1 denseOnCompacts_polynomialEvalₗ hK hg.continuousOn hδ
+        denseOnCompacts_iff.1 denseOnCompacts_polynomialEvalₗ hK g.continuous.continuousOn hδ
       exact ⟨s, hs, ae_restrict_of_forall_mem hK.measurableSet hgs⟩) hp hε
   exact ⟨q, hq⟩

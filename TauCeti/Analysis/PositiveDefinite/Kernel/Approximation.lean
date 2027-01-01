@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
-public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Universal
 import TauCeti.MeasureTheory.Function.Lp.UniformApproximation
 
@@ -96,8 +96,8 @@ theorem IsUniversalKernel.exists_rkhs_eLpNorm_sub_le [CompactSpace X] [NormalSpa
     ∃ h : H, Continuous h ∧ eLpNorm (g - ⇑h) p μ ≤ ε := by
   obtain ⟨-, ⟨hhc, h, rfl⟩, hh⟩ := hg.exists_mem_eLpNorm_sub_lt_of_forall_ae_dist_lt
     (S := {f | Continuous f ∧ ∃ h : H, ⇑h = f}) (fun f hf ↦ hf.1.aestronglyMeasurable)
-    (fun f hf δ hδ ↦ by
-      obtain ⟨h, hhc, hh⟩ := hk.exists_rkhs_forall_norm_sub_lt isCompact_univ ⟨f, hf⟩ hδ
+    (fun f δ hδ ↦ by
+      obtain ⟨h, hhc, hh⟩ := hk.exists_rkhs_forall_norm_sub_lt isCompact_univ f.toContinuousMap hδ
       refine ⟨h, ⟨hhc, h, rfl⟩, ae_of_all _ fun x ↦ ?_⟩
       rw [dist_eq_norm]
       exact hh x trivial) hp hε
