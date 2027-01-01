@@ -373,6 +373,15 @@ theorem select_cons {k : ℕ} {X : Fin (k + 1) → Type*} (b : Bool) (ω : Fin k
   ext i
   refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp [select_apply]
 
+/-- In a commutative group, the sum of the coordinates of the box vertex `select ω y⁰ y¹` is the
+sum of the coordinates of `y⁰` plus the shift `ω · (y¹ - y⁰)`: the vertex is the point `ω` of the
+cube with base point `∑ i, y⁰ i` and steps `y¹ i - y⁰ i`. -/
+theorem sum_select_eq_sum_add_shift_sub [Fintype ι] {G : Type*} [AddCommGroup G] (ω : ι → Bool)
+    (y₀ y₁ : ι → G) : ∑ i, select ω y₀ y₁ i = ∑ i, y₀ i + shift ω (y₁ - y₀) := by
+  rw [shift_apply, ← sum_add_distrib]
+  refine sum_congr rfl fun i _ ↦ ?_
+  cases h : ω i <;> simp [select_apply, h]
+
 end Select
 
 end TauCeti.DiscreteCube
