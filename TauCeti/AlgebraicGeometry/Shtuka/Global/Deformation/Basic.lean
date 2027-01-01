@@ -215,6 +215,17 @@ def lastIso (D : DeformationDatum (n := n) h hi) :
       (D.snd.bundle (Fin.last m)).obj :=
   (CategoricalPullback.π₂ _ _).mapIso D.iso
 
+/-! The next four lemmas compute `chainIso` and `lastIso` for data given by their fields. They are
+not `simp` lemmas, since the results below are stated in terms of `chainIso` and `lastIso`. -/
+
+theorem chainIso_hom (D : DeformationDatum (n := n) h hi) : D.chainIso.hom = D.iso.hom.fst := (rfl)
+
+theorem chainIso_inv (D : DeformationDatum (n := n) h hi) : D.chainIso.inv = D.iso.inv.fst := (rfl)
+
+theorem lastIso_hom (D : DeformationDatum (n := n) h hi) : D.lastIso.hom = D.iso.hom.snd := (rfl)
+
+theorem lastIso_inv (D : DeformationDatum (n := n) h hi) : D.lastIso.inv = D.iso.inv.snd := (rfl)
+
 /-- The two isomorphisms of a deformation datum agree on the restriction of the last bundle. -/
 @[reassoc]
 theorem lastBundleIso_hom_comp_chainIso_hom_app_last (D : DeformationDatum (n := n) h hi) :
@@ -278,8 +289,6 @@ theorem map_hom_app_zero_comp_lastIso_hom {D D' : DeformationDatum (n := n) h hi
 
 /-- A morphism of deformation data from a morphism of shtukas over `S₀` and a compatible morphism of
 chains over `S`. -/
--- Exposed, since its components are `φ` and `u` by definition.
-@[expose]
 def homMk {D D' : DeformationDatum (n := n) h hi} (φ : D.fst ⟶ D'.fst) (u : D.snd ⟶ D'.snd)
     (h₁ : φ.hom.hom ≫ D'.chainIso.hom =
       D.chainIso.hom ≫ (ModificationChain.pullback (baseChangeMap f i) h).map u)
@@ -287,8 +296,7 @@ def homMk {D D' : DeformationDatum (n := n) h hi} (φ : D.fst ⟶ D'.fst) (u : D
       D'.lastIso.hom = D.lastIso.hom ≫ u.app (Fin.last m)) : D ⟶ D' where
   fst := φ
   snd := u
-  -- In a `by` block, since `chainIso` and `lastIso` are not exposed.
-  w := by exact CategoricalPullback.hom_ext h₁ h₂
+  w := CategoricalPullback.hom_ext h₁ h₂
 
 @[simp] theorem homMk_fst {D D' : DeformationDatum (n := n) h hi} (φ : D.fst ⟶ D'.fst)
     (u : D.snd ⟶ D'.snd) (h₁) (h₂) : (homMk φ u h₁ h₂).fst = φ := (rfl)

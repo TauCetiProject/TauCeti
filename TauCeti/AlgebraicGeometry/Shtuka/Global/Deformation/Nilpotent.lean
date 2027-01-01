@@ -18,18 +18,22 @@ nilpotent ideal sheaf. We compare global shtukas over `S` and over `S₀`.
   global shtukas over `S` is determined by its restriction to `S₀`
   (`TauCeti.AlgebraicGeometry.GlobalShtuka.faithful_baseChange_of_isNilpotent`). In particular an
   automorphism which is the identity over `S₀` is the identity. Thus shtukas have no infinitesimal
-  automorphisms, which is the statement that the diagonal of the stack of shtukas is unramified.
-  This differs from vector bundles on `X`, which usually have infinitesimal automorphisms.
+  automorphisms, which is the infinitesimal form of the unramifiedness of the diagonal of the stack
+  of shtukas. This differs from vector bundles on `X`, which usually have infinitesimal
+  automorphisms.
 * *Shtukas without legs.* If the modifications are isomorphisms on all of `S × X`, base change to
   `S₀` is an equivalence of categories, for every `X`
   (`TauCeti.AlgebraicGeometry.GlobalShtuka.isEquivalence_baseChange_of_isNilpotent`). Hence shtukas
-  without legs deform uniquely, which is the infinitesimal lifting criterion for the stack of these
-  shtukas to be étale over `k`.
+  without legs deform uniquely, which is the lifting property that makes the stack of these shtukas
+  formally étale over `k`.
 
 Rigidity needs the condition on `X`. For `X = Spec k` the graph of a leg is all of `S × X`, so that
 there is no condition on the modification at the leg, and a shtuka with one leg is a pair of vector
-bundles `E₀` and `E₁ ≅ Frob_S^* E₀` on `S`. An automorphism `1 + ε` of `E₀` with `ε ^ q = 0` and its
-Frobenius twist, which is the identity, then give a nontrivial automorphism of the shtuka.
+bundles `E₀` and `E₁ ≅ Frob_S^* E₀` on `S`. Let the ideal sheaf `I` of `S₀` satisfy `I ^ q = 0`, and
+let `ε ≠ 0` be an endomorphism of `E₀ = 𝒪_S^n` whose matrix has entries in `I`. The Frobenius twist
+of `1 + ε` is the identity, since it raises the entries of `ε` to the `q`-th power. So `1 + ε` on
+`E₀` and the identity on `E₁` form a nontrivial automorphism of the shtuka, which is the identity
+over `S₀`.
 
 Both results are first proved when the `q`-power Frobenius of `S` factors as `r ≫ i`. Then the last
 bundle of a shtuka over `S` is determined by the restriction of its first bundle to `S₀`. For
@@ -39,6 +43,7 @@ legs. In general a power of Frobenius factors through `i`.
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.faithful_baseChange_of_comp_eq`,
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.faithful_baseChange_of_comp_eq_pow`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.faithful_baseChange_of_isNilpotent`: rigidity;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.isEquivalence_baseChange_of_comp_eq`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.isEquivalence_baseChange_of_comp_eq_pow`,
@@ -78,6 +83,8 @@ theorem app_last_eq_of_baseChange_map_eq (hr : r ≫ i = qPowerFrobeniusOver k a
     φ.hom.hom.app (Fin.last m) = ψ.hom.hom.app (Fin.last m) := by
   have e₀ : (FiniteLocallyFreeSheaf.pullback (baseChangeMap f i)).map (φ.hom.hom.app 0) =
       (FiniteLocallyFreeSheaf.pullback (baseChangeMap f i)).map (ψ.hom.hom.app 0) :=
+    -- The components of the base change of a morphism are the pullbacks of its components, by
+    -- definition.
     congr(($e).hom.hom.app 0)
   rw [← cancel_epi (lastBundleIso hr E).hom, ← lastBundleIso_hom_naturality, e₀,
     lastBundleIso_hom_naturality]
@@ -104,7 +111,7 @@ theorem faithful_baseChange_of_eq_qPowerFrobeniusOver_pow {c' : I₀ → Fin m}
     (baseChange (ha := ha) (n := n) φ h).Faithful := by
   induction s generalizing φ x with
   | zero =>
-    obtain rfl : φ = 𝟙 S := hφ
+    obtain rfl : φ = 𝟙 S := hφ.trans (congrArg End.asHom (pow_zero _))
     exact faithful_baseChange_of_comp_eq (Category.comp_id _) h fun _ ↦ inferInstance
   | succ s ih =>
     -- The product in `End S` is the composition in the other order, by definition.
@@ -120,15 +127,13 @@ theorem faithful_baseChange_of_eq_qPowerFrobeniusOver_pow {c' : I₀ → Fin m}
     exact Functor.Faithful.of_iso (baseChangeComp (c := c) (x := x) (c' := c)
       (x' := fun j ↦ qPowerFrobeniusOver k a ha S ≫ x j) (c'' := c') (x'' := x') _ _ _ _)
 
-/-- **Rigidity of global shtukas.** Let `X` be separated and smooth of relative dimension one over
-the finite field `k` and let `i : S₀ ⟶ S` be a closed immersion over `k` with nilpotent ideal sheaf.
-A morphism of global shtukas over `S` is determined by its base change to `S₀`. In particular a
-global shtuka has no infinitesimal automorphisms. -/
-theorem faithful_baseChange_of_isNilpotent (i : S₀ ⟶ S) [IsClosedImmersion i.left]
-    (hI : IsNilpotent i.left.ker)
+/-- Let `X` be separated and smooth of relative dimension one over `k`. If an iterate of the
+`q`-power Frobenius of `S` is a composite `r ≫ i`, base change of global shtukas along `i` is
+faithful. -/
+theorem faithful_baseChange_of_comp_eq_pow {s : ℕ}
+    (hr : r ≫ i = (End.of (qPowerFrobeniusOver k a ha S) ^ s).asHom)
     (h : ∀ j, legsCompl c₀ x₀ j ≤ baseChangeMap f i ⁻¹ᵁ legsCompl c x j) :
     (baseChange (ha := ha) (n := n) i h).Faithful := by
-  obtain ⟨s, r, hr, -⟩ := exists_comp_eq_qPowerFrobeniusOver_pow_of_isNilpotent ha i hI
   have h' := legsCompl_eq_preimage_of_comp_eq (x := x₀) c₀ r fun _ ↦ rfl
   let R := baseChange (ha := ha) (n := n) (c := c₀) (x := x₀) (c' := c₀)
     (x' := fun j ↦ r ≫ x₀ j) r fun j ↦ (h' j).le
@@ -139,6 +144,17 @@ theorem faithful_baseChange_of_isNilpotent (i : S₀ ⟶ S) [IsClosedImmersion i
   have : (baseChange (ha := ha) (n := n) i h ⋙ R).Faithful :=
     Functor.Faithful.of_iso (baseChangeComp r i h _).symm
   exact .of_comp _ R
+
+/-- **Rigidity of global shtukas.** Let `X` be separated and smooth of relative dimension one over
+the finite field `k` and let `i : S₀ ⟶ S` be a closed immersion over `k` with nilpotent ideal sheaf.
+A morphism of global shtukas over `S` is determined by its base change to `S₀`. In particular a
+global shtuka has no infinitesimal automorphisms. -/
+theorem faithful_baseChange_of_isNilpotent (i : S₀ ⟶ S) [IsClosedImmersion i.left]
+    (hI : IsNilpotent i.left.ker)
+    (h : ∀ j, legsCompl c₀ x₀ j ≤ baseChangeMap f i ⁻¹ᵁ legsCompl c x j) :
+    (baseChange (ha := ha) (n := n) i h).Faithful :=
+  have ⟨_, _, hr, _⟩ := exists_comp_eq_qPowerFrobeniusOver_pow_of_isNilpotent ha i hI
+  faithful_baseChange_of_comp_eq_pow hr h
 
 end Rigidity
 
@@ -186,6 +202,8 @@ theorem isEquivalence_baseChange_of_comp_eq (hr : r ≫ i = qPowerFrobeniusOver 
       (lastBundleIso hi E).symm
     refine (exists_baseChange_iso_iff hr h hi E).mpr ⟨C, u, Iso.refl _, ?_⟩
     rw [hu]
+    -- The last bundle of the pullback of `C` is the pullback of the prescribed bundle, by
+    -- definition.
     exact (Iso.hom_inv_id _).trans (CategoryTheory.Functor.map_id _ _).symm⟩
 
 /-- Base change of global shtukas without legs along an iterate of the `q`-power Frobenius of `S` is
@@ -198,7 +216,7 @@ theorem isEquivalence_baseChange_of_eq_qPowerFrobeniusOver_pow {c' : I₀ → Fi
     (baseChange (ha := ha) (n := n) φ h).IsEquivalence := by
   induction s generalizing φ with
   | zero =>
-    obtain rfl : φ = 𝟙 S := hφ
+    obtain rfl : φ = 𝟙 S := hφ.trans (congrArg End.asHom (pow_zero _))
     exact isEquivalence_baseChange_of_comp_eq (Category.comp_id _) (Category.id_comp _) h hU hU'
   | succ s ih =>
     -- The product in `End S` is the composition in the other order, by definition.
