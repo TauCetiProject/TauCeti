@@ -64,8 +64,10 @@ off `TensorProduct.toMatrix_map`, which Mathlib states over a commutative ring.
 ## Main results
 
 * `Representation.matrixCoefficient`: the function `g ↦ ξ (ρ g x)`.
-* `Representation.matrixCoefficient_conj`: invariance under conjugation by an element that fixes
-  the linear form and the vector.
+* `Representation.matrixCoefficient_conj_of_eq_smul`: invariance under conjugation by an element
+  `k` with `ξ ∘ ρ k = c • ξ` and `ρ k x = c • x` for a scalar `c`.
+* `Representation.matrixCoefficient_conj`: the special case of an element that fixes the linear
+  form and the vector.
 * `Representation.matrixCoefficient_conj_const`: the same for simultaneous conjugation of tuples.
 * `Representation.IntertwiningMap.matrixCoefficient_dualMap`: the matrix coefficients of the
   transpose of an intertwining map.
@@ -226,14 +228,23 @@ theorem matrixCoefficient_prod {ρ : Representation R G V} {σ : Representation 
   rw [Pi.add_apply, IntertwiningMap.matrixCoefficient_dualMap,
     IntertwiningMap.matrixCoefficient_dualMap, ← matrixCoefficient_add_right, ← hx]
 
+/-- If `ξ ∘ ρ k = c • ξ` and `ρ k x = c • x` for the same scalar `c`, then conjugation by `k` does
+not change the matrix coefficient. -/
+theorem matrixCoefficient_conj_of_eq_smul (ρ : Representation R G V) {ξ : Module.Dual R V} {x : V}
+    {k : G} {c : R} (hξ : ξ ∘ₗ ρ k = c • ξ) (hx : ρ k x = c • x) (g : G) :
+    ρ.matrixCoefficient ξ x (k * g * k⁻¹) = ρ.matrixCoefficient ξ x g := by
+  have hx' : x = c • ρ k⁻¹ x := by
+    rw [← map_smul, ← hx, inv_self_apply]
+  have h := LinearMap.congr_fun hξ (ρ g (ρ k⁻¹ x))
+  conv_rhs => rw [matrixCoefficient_apply, hx']
+  simpa [matrixCoefficient_apply] using h
+
 /-- If `k` fixes the linear form and the vector, then conjugation by `k` does not change the
 matrix coefficient. -/
 theorem matrixCoefficient_conj (ρ : Representation R G V) {ξ : Module.Dual R V} {x : V} {k : G}
     (hξ : ξ ∘ₗ ρ k = ξ) (hx : ρ k x = x) (g : G) :
-    ρ.matrixCoefficient ξ x (k * g * k⁻¹) = ρ.matrixCoefficient ξ x g := by
-  have hx' : ρ k⁻¹ x = x := by
-    simpa using congrArg (ρ k⁻¹) hx.symm
-  rw [matrixCoefficient_mul_right ρ ξ x hx', matrixCoefficient_mul_left ρ ξ x hξ]
+    ρ.matrixCoefficient ξ x (k * g * k⁻¹) = ρ.matrixCoefficient ξ x g :=
+  ρ.matrixCoefficient_conj_of_eq_smul (c := 1) (by rwa [one_smul]) (by rwa [one_smul]) g
 
 /-- If the diagonal element of `h` fixes the linear form and the vector, then simultaneous
 conjugation of a tuple by `h` does not change the matrix coefficient. -/
