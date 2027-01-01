@@ -256,15 +256,6 @@ theorem fiberSubgroup_inf (f : α → ι) (g : α → κ) :
   ext σ
   simp [Subgroup.mem_inf, Prod.ext_iff, forall_and]
 
-/-- The intersection of the subgroup of permutations preserving a colouring `c` with the
-conjugate by `σ` of the subgroup preserving `c'` is exactly the subgroup preserving
-`(c x, c' (σ.symm x))`. -/
-theorem fiberSubgroup_inf_map_conj {κ κ' : Type*} (c : α → κ) (c' : α → κ')
-    (σ : Equiv.Perm α) :
-    fiberSubgroup c ⊓ (fiberSubgroup c').map (MulAut.conj σ).toMonoidHom =
-      fiberSubgroup fun x ↦ (c x, c' (σ.symm x)) := by
-  rw [fiberSubgroup_map_conj (g := fun x ↦ c' (σ.symm x)) σ (by simp), fiberSubgroup_inf]
-
 /-- **A map whose fibers are `{a}` and at most one other makes the fiber subgroup a point
 stabilizer.**  If `f` separates `a` from every other point and identifies all the others with one
 another, then a permutation preserves the fibers of `f` exactly when it fixes `a`: the fiber `{a}`
