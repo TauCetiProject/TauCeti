@@ -58,6 +58,12 @@ In the namespace `TauCeti.adelicSmoothFunctions`:
 * `isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_ofCharacter`,
   `multiplicity_automorphicFormsAction_ofCharacter_eq_one`: a character of the automorphic quotient
   of moderate growth is an automorphic representation, of multiplicity one.
+* `isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_height_change`: automorphic
+  representations do not change when the height is replaced by a polynomially equivalent one.
+* `mem_jointInvariants_automorphicFormsAction_iff`,
+  `isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_of_isTrivial`,
+  `multiplicity_automorphicFormsAction_eq_one_of_isTrivial`: the jointly invariant automorphic forms
+  are the constants, and the trivial representation is automorphic, of multiplicity one.
 * `isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_iff_existsUnique`: for commutative
   groups there are no other automorphic representations, if the projection of `Γ` to `D` has finite
   index modulo every open subgroup of `D`.
@@ -192,6 +198,19 @@ theorem automorphicFormsGKSubmodule_height_change {H' : GroupHeight (G × D)}
   SetLike.ext fun f ↦ by
     simp only [mem_automorphicFormsGKSubmodule,
       IsAutomorphicForm.height_change H.nonneg H'.nonneg h h']
+
+/-- **Polynomially equivalent heights define the same automorphic representations.** -/
+theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_height_change
+    {W : Type*} [AddCommGroup W] [Module ℂ W]
+    [LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) W] [LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) W]
+    {P : GKModule ((Lie.complexAd I G).comp K.subtype) W} {B : P.CommutingAction D}
+    {H' : GroupHeight (G × D)} (h : HasModerateGrowth H' H) (h' : HasModerateGrowth H H') :
+    B.IsIrreducibleAdmissibleSubquotientOf (automorphicFormsAction hK H Γ) ↔
+      B.IsIrreducibleAdmissibleSubquotientOf (automorphicFormsAction hK H' Γ) := by
+  have e := automorphicFormsGKSubmodule_height_change (hK := hK) (Γ := Γ) h h'
+  rw [automorphicFormsAction_def, automorphicFormsAction_def]
+  exact ⟨fun ⟨hi, ha, hs⟩ ↦ ⟨hi, ha, hs.of_le _ e.le⟩,
+    fun ⟨hi, ha, hs⟩ ↦ ⟨hi, ha, hs.of_le _ e.ge⟩⟩
 
 end AutomorphicForms
 
@@ -542,5 +561,51 @@ theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_iff_existsUn
     mem_range_realization_automorphicFormsGKSubmodule, isAutomorphicForm_characterUnit_iff]
 
 end Characters
+
+/-! ### The trivial representation -/
+
+section Trivial
+
+variable [ContinuousConstSMul (ConjAct D) D] {hK H Γ}
+
+/-- **The automorphic forms invariant under the joint action are the constant functions.** -/
+theorem mem_jointInvariants_automorphicFormsAction_iff
+    {f : (automorphicFormsGKSubmodule hK H Γ).toLieSubmodule} :
+    f ∈ (automorphicFormsAction hK H Γ).jointInvariants ↔
+      ∃ c : ℂ, algebraMap ℂ (adelicSmoothFunctions I G D) c = f.val.val := by
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  rw [← realization_apply]
+  exact mem_jointInvariants_iff_exists_algebraMap_eq
+    (r := realization (automorphicFormsGKSubmodule hK H Γ))
+    (realization_injective _) (realization_submodule_ρ _) realization_automorphicFormsAction_ρ
+    (connectedComponentOfOne_sup_range_subtype_eq_top hK)
+
+variable {W : Type*} [AddCommGroup W] [Module ℂ W]
+  [LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) W] [LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) W]
+  {P : GKModule ((Lie.complexAd I G).comp K.subtype) W} {B : P.CommutingAction D}
+  [LieModule.IsTrivial (ℂ ⊗[ℝ] GroupLieAlgebra I G) W] [P.ρ.IsTrivial] [B.ρ.IsTrivial]
+
+/-- **The trivial representation has multiplicity one** in the space of automorphic forms. By
+`TauCeti.adelicSmoothFunctions.mem_jointInvariants_automorphicFormsAction_iff` it occurs as the
+constant functions. -/
+theorem multiplicity_automorphicFormsAction_eq_one_of_isTrivial (h : Module.finrank ℂ W = 1) :
+    (automorphicFormsAction hK H Γ).multiplicity B = 1 := by
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  exact multiplicity_eq_one_of_isTrivial (r := realization (automorphicFormsGKSubmodule hK H Γ))
+    (realization_injective _) (realization_submodule_ρ _) realization_automorphicFormsAction_ρ
+    (connectedComponentOfOne_sup_range_subtype_eq_top hK) h
+      (mem_range_realization_automorphicFormsGKSubmodule.2 .one)
+
+/-- **The trivial representation is automorphic**: a one-dimensional joint module with trivial
+actions is an irreducible admissible subquotient of the space of automorphic forms. -/
+theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_of_isTrivial
+    (h : Module.finrank ℂ W = 1) :
+    B.IsIrreducibleAdmissibleSubquotientOf (automorphicFormsAction hK H Γ) :=
+  isIrreducibleAdmissibleSubquotientOf_of_isTrivial
+    (r := realization (automorphicFormsGKSubmodule hK H Γ))
+    (realization_injective _) (realization_submodule_ρ _) realization_automorphicFormsAction_ρ h
+      (mem_range_realization_automorphicFormsGKSubmodule.2 .one)
+
+end Trivial
 
 end TauCeti.adelicSmoothFunctions

@@ -43,6 +43,8 @@ translation.
   forms.
 * `TauCeti.adelicSmoothFunctions.isAutomorphicForm_iff_mem_smoothAutomorphicForms_and_isGFinite`:
   the automorphic forms are the `K`-finite smooth automorphic forms.
+* `TauCeti.adelicSmoothFunctions.IsAutomorphicForm.representation`: the enveloping algebra preserves
+  automorphic forms.
 * `TauCeti.adelicSmoothFunctions.IsAutomorphicForm.lie`,
   `TauCeti.adelicSmoothFunctions.lie_mem_cuspForms`: the Lie algebra preserves automorphic forms and
   cusp forms.
@@ -186,6 +188,25 @@ theorem IsAutomorphicForm.lie (hf : IsAutomorphicForm Γ C.fixedSubgroup H f)
   have h := (kFiniteFunctions I D C.fixedSubgroup.subtype).lie_mem (x := X)
     (mem_kFiniteFunctions.2 hf.2)
   exact mem_kFiniteFunctions.1 h
+
+section EnvelopingAlgebra
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- **The enveloping algebra preserves automorphic forms** on a real reductive group. -/
+theorem IsAutomorphicForm.representation (hf : IsAutomorphicForm Γ C.fixedSubgroup H f)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
+    IsAutomorphicForm Γ C.fixedSubgroup H
+      (UniversalEnvelopingAlgebra.representation ℂ _ (adelicSmoothFunctions I G D) u f) := by
+  rw [isAutomorphicForm_iff_mem_smoothAutomorphicForms_and_isGFinite C] at hf ⊢
+  refine ⟨representation_mem_smoothAutomorphicForms hf.1 u, ?_⟩
+  rw [← mem_kFiniteFunctions] at hf ⊢
+  have h := map_representation ℂ _ _ _ (kFiniteFunctions I D C.fixedSubgroup.subtype).incl u
+    ⟨f, hf.2⟩
+  rw [LieSubmodule.incl_apply, LieSubmodule.incl_apply] at h
+  exact h ▸ Subtype.property _
+
+end EnvelopingAlgebra
 
 omit [ContinuousConstSMul (ConjAct D) D] in
 /-- **The Lie algebra preserves cusp forms.** -/
