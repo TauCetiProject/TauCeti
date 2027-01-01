@@ -103,6 +103,9 @@ theorem isLocalizedModule_extendRestrictScalarsAdj_unit_app (M : ModuleCat.{max 
     rwa [show (algebraMap A B).toAlgebra = ‹Algebra A B› from Algebra.algebra_ext _ _ fun _ ↦ rfl]
   generalize algebraMap A B = f at hB ⊢
   let : Algebra A B := f.toAlgebra
+  have hunit : ((extendRestrictScalarsAdj f).unit.app M).hom = TensorProduct.mk A B M 1 :=
+    LinearMap.ext (extendRestrictScalarsAdj_unit_app_apply f M)
+  rw [hunit]
   exact (isLocalizedModule_iff_isBaseChange U B (TensorProduct.mk A B M 1)).2
     (TensorProduct.isBaseChange A M B)
 
@@ -115,8 +118,9 @@ theorem isIso_extendRestrictScalarsAdj_unit_app_iff (M : ModuleCat.{max w v} A) 
   have h := IsLocalizedModule.bijective_iff_forall_isUnit U
     ((extendRestrictScalarsAdj (algebraMap A B)).unit.app M).hom
   simp only [Module.End.isUnit_iff, Subtype.forall] at h
-  rw [ConcreteCategory.isIso_iff_bijective]
-  exact h
+  rw [ConcreteCategory.isIso_iff_bijective, h]
+  exact forall₂_congr fun s _ ↦
+    iff_of_eq (congrArg Function.Bijective (funext (Module.algebraMap_end_apply A A M s)))
 
 end IsLocalization
 

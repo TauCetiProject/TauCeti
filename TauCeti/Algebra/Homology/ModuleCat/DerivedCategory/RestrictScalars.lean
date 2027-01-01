@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
+public import Mathlib.Algebra.Homology.DerivedCategory.Linear
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
 
@@ -23,6 +24,10 @@ identities and composites satisfy the unit and associativity laws of a pseudofun
 Let `S` be an algebra over a commutative ring `R`. If an `S`-module `M` has a compatible
 `R`-action, derived restriction takes its stalk in degree `i` to the stalk of the
 given `R`-module in degree `i`, naturally in `M`.
+
+For a homomorphism `f : A →+* B` of commutative rings, derived restriction of scalars sends
+multiplication by `f a` to multiplication by `a`
+(`RingHom.restrictScalars_mapDerivedCategory_map_smul_id`).
 -/
 
 public section
@@ -223,3 +228,37 @@ lemma restrictScalarsAlgebraMapMapDerivedCategorySingleIso_hom_naturality
     (congrArg f.hom (restrictScalarsAlgebraMapIso_hom_apply (R := R) (S := S) M x).symm)
 
 end ModuleCat
+
+namespace RingHom
+
+variable {A : Type u₁} {B : Type u₂} [CommRing A] [CommRing B]
+  [HasDerivedCategory.{w₁} (ModuleCat.{v} A)] [HasDerivedCategory.{w₂} (ModuleCat.{v} B)]
+  (f : A →+* B)
+
+/-- Derived restriction of scalars along `f : A →+* B` sends multiplication by `f a` on an object
+of `D(B)` to multiplication by `a`. -/
+theorem restrictScalars_mapDerivedCategory_map_smul_id (X : DerivedCategory (ModuleCat.{v} B))
+    (a : A) :
+    (ModuleCat.restrictScalars.{v} f).mapDerivedCategory.map (f a • 𝟙 X) = a • 𝟙 _ := by
+  let G := ModuleCat.restrictScalars.{v} f
+  -- On complexes, restriction sends multiplication by `f a` to multiplication by `a`.
+  have hG (K : CochainComplex (ModuleCat.{v} B) ℤ) :
+      (G.mapHomologicalComplex (.up ℤ)).map (f a • 𝟙 K) = a • 𝟙 _ := by
+    ext n x
+    simp only [G, Functor.mapHomologicalComplex_map_f, HomologicalComplex.smul_f_apply,
+      HomologicalComplex.id_f, ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply,
+      LinearMap.id_apply]
+    exact (ModuleCat.restrictScalars.smul_def f a x).symm
+  have hQ (K : CochainComplex (ModuleCat.{v} B) ℤ) :
+      G.mapDerivedCategory.map (f a • 𝟙 (Q.obj K)) = a • 𝟙 _ := by
+    rw [← cancel_mono (G.mapDerivedCategoryFactors.hom.app K), ← Q.map_id, ← Q.map_smul,
+      G.mapDerivedCategoryFactors_hom_naturality, hG, Q.map_smul, Q.map_id]
+    simp
+  -- Every object of `D(B)` is isomorphic to a complex.
+  let e := Q.objObjPreimageIso X
+  have hX : f a • 𝟙 X = e.inv ≫ (f a • 𝟙 (Q.obj (Q.objPreimage X))) ≫ e.hom := by
+    simp
+  rw [hX, Functor.map_comp, Functor.map_comp, hQ, Linear.smul_comp, Linear.comp_smul,
+    Category.id_comp, ← Functor.map_comp, e.inv_hom_id, CategoryTheory.Functor.map_id]
+
+end RingHom
