@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.Basic
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.Index
 public import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.GroupAction.ConjAct
@@ -153,10 +154,7 @@ theorem Subgroup.relIndex_conjAct_inv_of_inv_mem_doubleCoset {G : Type*} [Group 
   obtain ⟨a, ha, b, hb, h⟩ := hτ g
   have hmap : (ConjAct.toConjAct g⁻¹ • K).map (τ : G →* G) =
       ConjAct.toConjAct (τ g⁻¹) • K.map (τ : G →* G) := by
-    rw [conjAct_smul_eq_map, conjAct_smul_eq_map, map_map, map_map]
-    congr 1
-    ext x
-    simp
+    rw [conjAct_smul_eq_map, map_map_conj, ← conjAct_smul_eq_map, MonoidHom.coe_ofClass]
   rw [← relIndex_map_map_of_injective (f := (τ : G →* G)) _ _ τ.injective, hmap, hK, h,
     map_mul, map_mul, mul_smul, mul_smul, hself hb]
   nth_rw 2 [← hself ha]

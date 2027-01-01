@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.RepresentationTheory.HeckeOperator.Adjoint
 import TauCeti.RepresentationTheory.HeckeOperator.Pullback
 import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 
@@ -86,7 +87,7 @@ theorem hasSphericalCharacter_comp_mulEquiv_dualCharacter_iff (τ : G ≃* G)
       heckeOp (π.comp (τ : G →* G)) K f v = π.heckeOp K (compInv K A f) v := by
     have hf : ⇑f = compInv K A f ∘ (τ : G →* G) := by
       ext g
-      simpa using (f.isHeckeFunction.apply_map_inv_of_doubleCoset τ hτ g).symm
+      simpa using (f.isHeckeFunction.apply_map_inv_of_inv_mem_doubleCoset τ hτ g).symm
     have h := heckeOperator_comp_apply (ρ := π) (K := K) (f := compInv K A f) (τ : G →* G)
       (QuotientGroup.mk_surjective.comp τ.surjective)
       (fun g k hk ↦ (compInv K A f).isHeckeFunction.mul_right g hk) hv
@@ -128,19 +129,9 @@ private theorem HasSphericalCharacter.of_pairing (h : π.HasSphericalCharacter K
     rw [mem_weightSpace_comp_subgroup_subtype_one_iff] at hw hT ⊢
     intro k hk
     rw [map_sub, map_smul, hw k hk, hT k hk]
-  · -- Both `B v ([K g K] w)` and `B ([K g⁻¹ K] v) w` are multiples of `B v (g w)`.
-    have hv' := mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv
-    have hw' := mem_weightSpace_comp_subgroup_subtype_one_iff.1 hw
-    have hadj : B v (σ.doubleCosetOperator K g w) = B (π.doubleCosetOperator K g⁻¹ v) w := by
-      have h₁ := σ.map_doubleCosetOperator_apply (B v).toAddMonoidHom (g := g) (fun k hk ↦ by
-        simpa [hv' k hk] using hB k v (σ g w)) hw
-      have h₂ := π.map_doubleCosetOperator_apply (B.flip w).toAddMonoidHom (g := g⁻¹) (fun k hk ↦ by
-        simpa [hw' k hk] using hB k (π g⁻¹ v) w) hv
-      have h₃ : B (π g⁻¹ v) w = B v (σ g w) := by simpa using (hB g (π g⁻¹ v) w).symm
-      refine h₁.trans (Eq.trans ?_ h₂.symm)
-      rw [hdeg]
-      simp [h₃]
-    rw [dualCharacter_apply, compInv_indicatorDoubleCoset, sub_eq_add_neg, map_add, hadj,
+  · have hadj := sesqForm_doubleCosetOperator_left_eq_right_inv hB (hdeg g⁻¹) hv hw
+    rw [inv_inv] at hadj
+    rw [dualCharacter_apply, compInv_indicatorDoubleCoset, sub_eq_add_neg, map_add, ← hadj,
       h.2 _ v hv, map_smul, LinearMap.smul_apply, ← map_smul, ← map_add, add_neg_cancel, map_zero]
 
 /-- **The spherical characters of two representations in duality.** Let `B` be an invariant pairing
