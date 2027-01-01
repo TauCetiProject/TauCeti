@@ -196,12 +196,8 @@ theorem isIrreducibleAdmissibleSubquotientOf_iff_existsUnique_heckeCharacter
     B.IsIrreducibleAdmissibleSubquotientOf A ↔
       ∃! χ : HeckeCharacter K,
         (characterUnit (toSmoothCharacter χ) : adelicSmoothFunctions _ _ _) ∈ r.range ∧
-          ∃ q : ((GKModule.trivial ((Lie.complexAd 𝓘(ℝ, mixedEmbedding.mixedSpace K)
-            (mixedEmbedding.mixedSpace K)ˣ).comp j) ℂ).twist
-              (pairCharacter j (toSmoothCharacter χ))).Hom N,
-            (ofCharacter (pairCharacter j (toSmoothCharacter χ))
-              (adelicSmoothFunctions.finitePart (toSmoothCharacter χ))).ρ.IsIntertwiningMap B.ρ
-                q.toLieModuleHom.toLinearMap ∧ Function.Bijective q := by
+          (ofCharacter (pairCharacter j (toSmoothCharacter χ))
+            (adelicSmoothFunctions.finitePart (toSmoothCharacter χ))).IsEquivalent B := by
   -- Finiteness under the finite ideles comes from the finiteness of the class group.
   have hfin (v) : A.ρ.IsGFinite v := isGFinite_of_mem_leftInvariant hr hC hD hj
     finiteIndex_map_snd_principalMixedSubgroup_sup (h𝔤 v) (hinv v)

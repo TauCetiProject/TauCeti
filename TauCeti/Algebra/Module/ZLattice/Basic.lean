@@ -82,6 +82,9 @@ lattice (`TauCeti.summable_pi_int_iff_summable_span`).
 * `ZLattice.instDiscreteTopologySpanSingleton`: the `ℤ`-span of a single vector in a real normed
   space is discrete.
 * `IsZLattice.of_le`: a discrete subgroup containing a full lattice is a full lattice.
+* `IsZLattice.of_le_comap`: a discrete subgroup containing the image of a full lattice under a
+  surjective linear map is a full lattice.
+* `IsZLattice.of_finrank_eq`: a discrete subgroup of rank `dim E` is a full lattice.
 * `IsZLattice.of_relIndex_ne_zero`: a discrete subgroup of finite index in a full lattice is a
   full lattice.
 * `IsZLattice.relIndex_ne_zero_of_le`: a full lattice has finite index in every discrete subgroup
@@ -395,6 +398,29 @@ theorem of_le {K : Type*} [NormedField K] {E : Type*} [NormedAddCommGroup E] [No
     {L₁ L₂ : Submodule ℤ E} [DiscreteTopology L₁] [IsZLattice K L₁] [DiscreteTopology L₂]
     (h : L₁ ≤ L₂) : IsZLattice K L₂ :=
   ⟨eq_top_iff.2 (IsZLattice.span_top (K := K) (L := L₁) ▸ Submodule.span_mono h)⟩
+
+/-- A discrete subgroup containing the image of a full lattice under a surjective linear map is a
+full lattice. -/
+theorem of_le_comap {K : Type*} [NormedField K] {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace K E] [NormedAddCommGroup F] [NormedSpace K F]
+    {L : Submodule ℤ E} [DiscreteTopology L] [IsZLattice K L] {L' : Submodule ℤ F}
+    [DiscreteTopology L'] {f : E →ₗ[K] F} (hf : Function.Surjective f)
+    (h : L ≤ L'.comap (f.restrictScalars ℤ)) : IsZLattice K L' := by
+  refine ⟨top_unique ?_⟩
+  rw [← LinearMap.range_eq_top.2 hf, LinearMap.range_eq_map,
+    ← IsZLattice.span_top (K := K) (L := L), Submodule.map_span, Submodule.span_le]
+  rintro _ ⟨v, hv, rfl⟩
+  exact Submodule.subset_span (h hv)
+
+/-- A discrete subgroup whose rank is the dimension of the ambient space is a full lattice. The
+converse is `ZLattice.rank`. -/
+theorem of_finrank_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {L : Submodule ℤ E} [DiscreteTopology L]
+    (h : finrank ℤ L = finrank ℝ E) : IsZLattice ℝ L := by
+  have hL : DiscreteTopology (Submodule.span ℤ (L : Set E)) := by rwa [Submodule.span_eq]
+  refine ⟨Submodule.eq_top_of_finrank_eq ?_⟩
+  rw [← h, ← Set.finrank, Real.finrank_eq_int_finrank_of_discrete hL, Set.finrank,
+    Submodule.span_eq]
 
 /-- A discrete subgroup of finite index in a full lattice is a full lattice. -/
 theorem of_relIndex_ne_zero {K : Type*} [NormedField K] [CharZero K] {E : Type*}

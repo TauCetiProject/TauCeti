@@ -10,9 +10,9 @@ public import Mathlib.Analysis.Convex.Measure
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Algebra.Module.ZLattice.Dual
-public import TauCeti.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
+import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 import TauCeti.Algebra.Module.ZLattice.BilinFormDual
 import TauCeti.Analysis.InnerProductSpace.Gram.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
@@ -46,6 +46,9 @@ Lebesgue measure `μ s / covolume L μ` for every Haar measure `μ`
 (`ZLattice.volume_image_eq_measure_div_covolume`): the coordinates carry `μ` to `covolume L μ` times
 Lebesgue measure. This reduces volume estimates for `L` to estimates for `ℤⁿ ⊆ ℝⁿ`.
 
+The covolume of a full sublattice `L₁ ≤ L₂` is `[L₂ : L₁] * covolume L₂`, for every Haar measure
+(`ZLattice.covolume_eq_relIndex_mul_covolume`).
+
 The covolume is antitone in the lattice: a full sublattice has covolume at least that of the
 ambient lattice, for every Haar measure (`ZLattice.covolume_le_covolume_of_le`). Applied to the
 `ℤ`-span of a real basis `b` made of lattice vectors, this bounds the covolume of a full lattice by
@@ -72,6 +75,8 @@ dilates of the unit ball, shows that a full lattice in a real normed space of di
   continuous linear automorphism `A` is `|det A|⁻¹ * covolume L`.
 * `ZLattice.volume_image_eq_measure_div_covolume`: the image of `s` under the coordinates of a
   `ℤ`-basis of `L` has Lebesgue measure `μ s / covolume L μ`.
+* `ZLattice.covolume_eq_relIndex_mul_covolume`: a full sublattice `L₁ ≤ L₂` has
+  `covolume L₁ μ = [L₂ : L₁] * covolume L₂ μ`.
 * `ZLattice.covolume_le_covolume_of_le`: a full sublattice `L₁ ≤ L₂` has
   `covolume L₂ μ ≤ covolume L₁ μ`.
 * `ZLattice.covolume_le_abs_det_mul_measureReal`: a real basis `b` of lattice vectors has
@@ -153,6 +158,39 @@ theorem _root_.ZLattice.volume_image_eq_measure_div_covolume (L : Submodule ℤ 
     measureReal_def, ENNReal.ofReal_toReal hfin.ne, mul_comm,
     ENNReal.mul_div_cancel_right (ZSpan.measure_fundamentalDomain_ne_zero _) hfin.ne]
 
+/-- **The covolume of a sublattice is the index times the covolume of the lattice**, for any Haar
+measure. The discrete `ℤ`-submodule `L₂` is full because it contains `L₁`. This is Mathlib's
+`ZLattice.covolume_div_covolume_eq_relIndex'` without an inner product and for an arbitrary Haar
+measure. -/
+theorem _root_.ZLattice.covolume_eq_relIndex_mul_covolume {L₁ L₂ : Submodule ℤ E}
+    [DiscreteTopology L₁] [IsZLattice ℝ L₁] [DiscreteTopology L₂] (h : L₁ ≤ L₂)
+    (μ : Measure E := by volume_tac) [μ.IsAddHaarMeasure] :
+    ZLattice.covolume L₁ μ =
+      L₁.toAddSubgroup.relIndex L₂.toAddSubgroup * ZLattice.covolume L₂ μ := by
+  classical
+  have : IsZLattice ℝ L₂ := IsZLattice.of_le h
+  let b₂ := Free.chooseBasis ℤ L₂
+  let b₁ : Basis (Free.ChooseBasisIndex ℤ L₂) ℤ L₁ := (Free.chooseBasis ℤ L₁).reindex <|
+    Fintype.equivOfCardEq <| by
+      rw [← finrank_eq_card_chooseBasisIndex, ← finrank_eq_card_chooseBasisIndex,
+        ZLattice.rank ℝ L₁, ZLattice.rank ℝ L₂]
+  -- Both covolumes are determinants relative to the real basis given by `b₂`.
+  have h₂ : ((↑) ∘ b₂ : _ → E) = b₂.ofZLatticeBasis ℝ L₂ := by
+    ext i
+    simp
+  let v (j : Free.ChooseBasisIndex ℤ L₂) : L₂ := ⟨b₁ j, h (SetLike.coe_mem _)⟩
+  have hv : (b₂.ofZLatticeBasis ℝ L₂).det ((↑) ∘ b₁) = ((b₂.det v : ℤ) : ℝ) := by
+    rw [Basis.det_apply, Basis.det_apply, Int.cast_det]
+    congr 1
+    ext i j
+    rw [Matrix.map_apply, Basis.toMatrix_apply, Basis.toMatrix_apply]
+    exact b₂.ofZLatticeBasis_repr_apply ℝ L₂ (v j) i
+  have hi : L₁.toAddSubgroup.relIndex L₂.toAddSubgroup = (b₂.det v).natAbs :=
+    AddSubgroup.relIndex_eq_natAbs_det L₁.toAddSubgroup L₂.toAddSubgroup h b₁ b₂
+  rw [ZLattice.covolume_eq_det_mul_measureReal L₁ μ b₁ (b₂.ofZLatticeBasis ℝ L₂),
+    ZLattice.covolume_eq_det_mul_measureReal L₂ μ b₂ (b₂.ofZLatticeBasis ℝ L₂), h₂,
+    Basis.det_self, abs_one, one_mul, hi, hv, Nat.cast_natAbs, Int.cast_abs]
+
 /-- **The covolume is antitone in the lattice.** If a full lattice `L₁` is contained in a discrete
 `ℤ`-submodule `L₂`, then `covolume L₂ μ ≤ covolume L₁ μ` for any Haar measure `μ`. The submodule
 `L₂` is then full as well. -/
@@ -160,31 +198,14 @@ theorem _root_.ZLattice.covolume_le_covolume_of_le {L₁ L₂ : Submodule ℤ E}
     [IsZLattice ℝ L₁] [DiscreteTopology L₂] (h : L₁ ≤ L₂) (μ : Measure E := by volume_tac)
     [μ.IsAddHaarMeasure] :
     ZLattice.covolume L₂ μ ≤ ZLattice.covolume L₁ μ := by
-  have : IsZLattice ℝ L₂ :=
-    ⟨eq_top_iff.2 (IsZLattice.span_top (K := ℝ) (L := L₁) ▸ span_mono h)⟩
-  -- A fundamental parallelepiped of `L₂` is disjoint from its translates by the nonzero vectors
-  -- of `L₁`, so it is no larger than a fundamental domain of `L₁`.
-  let b₂ := (Free.chooseBasis ℤ L₂).ofZLatticeBasis ℝ L₂
-  have h₁ := ZLattice.isAddFundamentalDomain (Free.chooseBasis ℤ L₁) μ
-  rw [ZLattice.covolume_eq_measure_fundamentalDomain L₁ μ h₁,
-    ZLattice.covolume_eq_measure_fundamentalDomain L₂ μ
-      (ZLattice.isAddFundamentalDomain (Free.chooseBasis ℤ L₂) μ), measureReal_def,
-    measureReal_def]
-  refine ENNReal.toReal_mono (ZSpan.fundamentalDomain_isBounded _).measure_lt_top.ne ?_
-  have : MeasurableVAdd L₁ E := (inferInstance : MeasurableVAdd L₁.toAddSubgroup E)
-  refine h₁.measure_le_of_aedisjoint_vadd
-    (ZSpan.fundamentalDomain_measurableSet b₂).nullMeasurableSet
-    fun g hg ↦ Disjoint.aedisjoint <| Set.disjoint_left.2 ?_
-  rintro _ ⟨x, hx, rfl⟩ hgx
-  -- Both `0` and `g`, viewed in the `ℤ`-span of `b₂`, translate `x` into the parallelepiped.
-  have hg₂ : (g : E) ∈ span ℤ (Set.range b₂) := by
-    rw [Basis.ofZLatticeBasis_span]
-    exact h g.property
-  have hx₀ : (0 : span ℤ (Set.range b₂)) +ᵥ x ∈ ZSpan.fundamentalDomain b₂ := by
-    rwa [zero_vadd]
-  have hg₀ := (ZSpan.exist_unique_vadd_mem_fundamentalDomain b₂ x).unique
-    (y₁ := ⟨g, hg₂⟩) hgx hx₀
-  exact hg (Subtype.ext (congrArg Subtype.val hg₀ :))
+  have : IsZLattice ℝ L₂ := IsZLattice.of_le h
+  have h₁ := ZLattice.covolume_eq_relIndex_mul_covolume h μ
+  -- The index is nonzero because the covolume of `L₁` is positive.
+  have h₀ : L₁.toAddSubgroup.relIndex L₂.toAddSubgroup ≠ 0 := fun h₀ ↦
+    (ZLattice.covolume_pos L₁ μ).ne' (by rw [h₁, h₀, Nat.cast_zero, zero_mul])
+  rw [h₁]
+  exact le_mul_of_one_le_left (ZLattice.covolume_pos L₂ μ).le
+    (Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 h₀))
 
 omit [FiniteDimensional ℝ E] in
 /-- If a finite real basis `b` of `E` consists of vectors of a discrete `ℤ`-submodule `L`, then the

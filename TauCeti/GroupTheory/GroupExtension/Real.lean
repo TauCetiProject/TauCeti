@@ -8,7 +8,7 @@ module
 public import TauCeti.GroupTheory.GroupExtension.Cyclic
 public import TauCeti.FieldTheory.Galois.Complex
 import TauCeti.GroupTheory.GroupExtension.LiftSquare
-import TauCeti.Analysis.Complex.Sqrt.OfReal
+import TauCeti.Analysis.RCLike.Sqrt
 
 /-!
 # The square of a lift of complex conjugation
@@ -50,15 +50,16 @@ theorem exists_neg_real_sq_of_isEmpty_splitting
   by_contra! h
   have h0 : r ≠ 0 := fun hz ↦ (χ d).ne_zero (by rw [hr, hz, Complex.ofReal_zero])
   have hp := lt_of_le_of_ne h h0.symm
-  obtain ⟨a, ha⟩ := χ.surjective (Complex.ofRealSqrtUnit hp)
+  obtain ⟨a, ha⟩ := χ.surjective (RCLike.ofRealSqrtUnit ℂ hp)
   have hc : S.conjAct e a = a := by
     apply χ.injective
     apply Units.ext
-    rw [hχ, ha, ← Complex.star_def, ← Units.coe_star, Complex.star_ofRealSqrtUnit]
+    rw [hχ, ha, ← Complex.star_def, ← Units.coe_star, RCLike.star_ofRealSqrtUnit]
   have hsquare : a ^ 2 = d := by
     apply χ.injective
     apply Units.ext
-    rw [map_pow, Units.val_pow_eq_pow_val, ha, pow_two, Complex.ofRealSqrtUnit_mul_self, hr]
+    rw [map_pow, Units.val_pow_eq_pow_val, ha, pow_two, RCLike.ofRealSqrtUnit_mul_self,
+      RCLike.ofReal_eq_complex_ofReal, hr]
   have heq : S.inl a ^ 2 = e ^ 2 := by rw [← map_pow, hsquare, hd]
   have hec : Commute e (S.inl a) := by
     rw [commute_iff_eq, ← mul_inv_eq_iff_eq_mul, ← S.inl_conjAct_comm, hc]
