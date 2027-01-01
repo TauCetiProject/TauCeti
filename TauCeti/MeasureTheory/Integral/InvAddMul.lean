@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.Real.Sqrt.Image
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!

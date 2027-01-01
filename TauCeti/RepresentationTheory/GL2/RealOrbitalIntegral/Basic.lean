@@ -292,8 +292,8 @@ theorem exists_map_skewCoord_orbitalMeasure_center (ν : Measure (Subgroup.cente
   obtain ⟨y, rfl⟩ := isConj_iff.1 hwg.symm
   have := MeasureTheory.Subgroup.hasOrbitCutoff_of_isMulCommutative Subgroup.isClosed_center ν
   have := isInvInvariant_of_isMulRightInvariant ν
-  rw [orbitalMeasure_conj_of_le_centralizer μ ν (Subgroup.center_le_centralizer {ofC w})
-    (Subgroup.center_le_centralizer {y})]
+  rw [orbitalMeasure_conj_of_mem_centralizer μ ν (Subgroup.center_le_centralizer {ofC w})
+    (Subgroup.centralizer_center.ge (Subgroup.mem_top y))]
   have hp : 0 < √(-(y * ofC w * y⁻¹ : G).val.discr) := sqrt_pos.2 (neg_pos.2 hg)
   generalize √(-(y * ofC w * y⁻¹ : G).val.discr) = s at hw hp ⊢
   have him : (w : ℂ).im = s / 2 := by rw [hw]
