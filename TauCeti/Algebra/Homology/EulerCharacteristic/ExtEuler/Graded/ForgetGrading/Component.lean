@@ -39,12 +39,8 @@ theorem gradedExtForgetComponent_bijective_of_subsingleton_ne :
     Function.Bijective (gradedExtForgetComponent.{w, w'} 𝒜 X Y n q) := by
   classical
   let F := GradedExt.{w} (shift 𝒜) X Y n
-  have hcomponent (j : ℤ) (hj : j ≠ q) : Subsingleton (F j) := by
-    have : Subsingleton (Ext.{w} X ((shiftFunctor j).obj Y) n) := by
-      rw [shiftFunctor_obj]
-      exact hdiag j hj.symm
-    exact (extLinearEquivOfIso k (Iso.refl X)
-      ((shiftPowIso 𝒜 j).app Y) n).injective.subsingleton
+  have hcomponent (j : ℤ) (hj : j ≠ q) : Subsingleton (F j) :=
+    subsingleton_gradedExt_iff_subsingleton_ext_shiftObj.mpr (hdiag j hj.symm)
   let e := (TauCeti.DirectSum.componentLinearEquiv (R := k) F q hcomponent).symm.trans
     (LinearEquiv.ofBijective (gradedExtForget 𝒜 X Y n) hforget)
   convert e.bijective using 1
