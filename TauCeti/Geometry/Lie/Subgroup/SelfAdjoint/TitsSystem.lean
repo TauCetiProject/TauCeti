@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ComponentCondition
 public import TauCeti.Algebra.Group.Units.Conjugation
 public import TauCeti.GroupTheory.TitsSystem.Basic
 public import TauCeti.RepresentationTheory.ReflectingHyperplane.Wall
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Bruhat
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Chamber
@@ -94,12 +95,6 @@ omit h𝔞 in
 private abbrev rootReflection {μ : Dual ℝ 𝔞} (hμ : μ ≠ 0) : 𝔞 ≃ₗ[ℝ] 𝔞 :=
   reflection (LinearMap.BilinForm.apply_coroot
     (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hμ)
-
-omit h𝔞 in
-/-- Conjugation by `w` determines the image of `H`. -/
-private theorem eq_of_semiconjBy {w : GL m ℝ} {H A B : 𝔞}
-    (hA : SemiconjBy (w : Matrix m m ℝ) H A) (hB : SemiconjBy (w : Matrix m m ℝ) H B) : A = B :=
-  Subtype.ext ((Units.mul_left_inj w).1 (hA.eq.symm.trans hB.eq))
 
 /-- `Y` lies in the closed chamber of `H₀` and on the kernel of the restricted root `β`, and the
 restricted roots vanishing at `Y` are multiples of `β`. This is the condition of
@@ -298,7 +293,8 @@ private theorem mul_mem_doubleCoset_union {Y : 𝔞} {β : Dual ℝ 𝔞} (h : I
   obtain ⟨haG, haY⟩ := mem_dynamicLevi.1 haL
   let a' : G.orthogonalNormalizer 𝔞 := ⟨a, mem_orthogonalNormalizer.2 ⟨haG, haU, ha𝔞⟩⟩
   have haY' : G.orthogonalNormalizerToLinearEquiv 𝔞 a' Y = Y :=
-    eq_of_semiconjBy (semiconjBy_orthogonalNormalizerToLinearEquiv a' Y) haY
+    Subtype.ext <| (semiconjBy_orthogonalNormalizerToLinearEquiv a' Y).right_unique haY
+      a.isUnit.isRegular.right
   have hq' := h𝔞.inv_mul_mul_mem_minimalParabolic hG h n hn hq
   -- `a` acts on `𝔞` by an element of `W(Σ)` fixing `Y`.
   rcases h𝔞.eq_one_or_eq_rootReflection hstar' hH₀ h
@@ -454,7 +450,8 @@ private theorem IsWallReflection.exists_notMem {w : GL m ℝ} (h : IsWallReflect
   set c := (TauCeti.reTraceForm ℝ m m).coroot (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic
     (β : Dual ℝ 𝔞)
   have hβc : (β : Dual ℝ 𝔞) c = 2 := LinearMap.BilinForm.apply_coroot hβ0
-  have h2 := congrArg (β : Dual ℝ 𝔞) (eq_of_semiconjBy (hwc c c.property) (hwβ c))
+  have h2 := congrArg (β : Dual ℝ 𝔞) <| Subtype.ext <|
+    (hwc c c.property).right_unique (hwβ c) w.isUnit.isRegular.right
   rw [reflection_apply_self, map_neg, hβc] at h2
   norm_num at h2
 
@@ -472,7 +469,8 @@ private theorem IsWallReflection.mul_mul_mem {r w b : GL m ℝ} (h : IsWallRefle
   obtain ⟨n, c, hc, -, rfl, -⟩ :=
     h𝔞.exists_mul_eq_of_mem_conjStabilizer hstar hexp (H₀ := H₀) hw hwN
   have hk' : G.orthogonalNormalizerToLinearEquiv 𝔞 k = rootReflection hY.ne_zero :=
-    LinearEquiv.ext fun H ↦ eq_of_semiconjBy (hk H) (hrβ H)
+    LinearEquiv.ext fun H ↦ Subtype.ext <|
+      (hk H).right_unique (hrβ H) (Units.isUnit _).isRegular.right
   rcases h𝔞.mul_mul_mem_union hG hstar hexp hcomp hH₀ hY hk' n (mul_mem ha hb) with
     ⟨p, hp, q, hq, he⟩ | ⟨p, hp, q, hq, he⟩
   · refine .inl ⟨p, hp, ((n * c : GL m ℝ)⁻¹ * a * (n * c))⁻¹ * (c⁻¹ * q * c),
