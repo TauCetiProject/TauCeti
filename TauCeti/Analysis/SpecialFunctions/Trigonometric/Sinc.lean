@@ -19,7 +19,8 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 `sinc` is real analytic, hence smooth, since it is the slope `dslope sin 0` of the analytic
 function `sin`. Away from the origin its derivative is `cos x / x - sin x / x²`
-(`Real.hasDerivAt_sinc_of_ne_zero`).
+(`Real.hasDerivAt_sinc_of_ne_zero`). The quotient `cos x / sinc x` is analytic on `(-π, π)`
+(`Real.analyticAt_cos_div_sinc`).
 
 `sinc` is nonnegative on `[-π, π]`, complementing Mathlib's `Real.sinc_pos` on `(-π, π)`, is at
 least `2 / π` on `[-π / 2, π / 2]` by Jordan's inequality (`Real.two_div_pi_le_sinc`), and its
@@ -72,6 +73,11 @@ namespace Real
 @[fun_prop]
 theorem analyticAt_sinc (x : ℝ) : AnalyticAt ℝ sinc x := by
   simpa only [sinc_eq_dslope] using (analyticAt_sin (x := x)).dslope 0
+
+/-- The quotient `cos t / sinc t` is analytic on `(-π, π)`, including at the origin. -/
+theorem analyticAt_cos_div_sinc {t : ℝ} (ht : |t| < π) :
+    AnalyticAt ℝ (fun u => cos u / sinc u) t :=
+  analyticAt_cos.div (analyticAt_sinc t) (sinc_pos ht).ne'
 
 /-- The function `sinc` is smooth, indeed analytic. -/
 @[fun_prop]
