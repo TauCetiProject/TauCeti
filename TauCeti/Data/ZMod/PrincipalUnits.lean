@@ -48,11 +48,13 @@ same reduction differ by a principal unit whose `n`-th power is `1`.
   has `p ^ k` elements.
 * `ZMod.pow_eq_one_of_unitsMap_eq_one`: for every natural number `l`, a unit of
   `ZMod (l ^ (a + 1))` congruent to one modulo `l` has `l ^ a`-th power `1`.
-* `ZMod.existsUnique_pow_eq_of_unitsMap_eq_one`: for `p ≠ 0` and `n` coprime to `p`, a unit of
+* `ZMod.existsUnique_pow_eq_of_unitsMap_eq_one`: for `n` coprime to `p`, a unit of
   `ZMod (p ^ (k + 1))` congruent to one modulo `p` has a unique `n`-th root among the units
   congruent to one modulo `p`.
 * `ZMod.isSquare_of_unitsMap_eq_one`: for odd `p`, a unit of `ZMod (p ^ (k + 1))` congruent to one
   modulo `p` is a square.
+* `ZMod.pow_eq_one_of_unitsMap_div_eq_one`: if `p ^ 2 ∣ N`, every unit modulo `N` that is `1` modulo
+  `N / p` has `p`-th power `1`.
 * `ZMod.isSquare_of_unitsMap_div_eq_one`: for odd `p` with `p ^ 2 ∣ N`, every unit modulo `N` that
   is `1` modulo `N / p` is a square.
 * `ZMod.natCard_nthRoots_prime_pow_eq_natCard_nthRoots`: for a prime `p`, `n` coprime to `p` and
@@ -98,12 +100,16 @@ theorem pow_eq_one_of_unitsMap_eq_one {l a : ℕ} {h : l ∣ l ^ (a + 1)}
   simpa [U] using ((intCast_eq_intCast_iff_dvd_sub 1 (U ^ l ^ a) (l ^ (a + 1))).2
     (by simpa using h2)).symm
 
-/-- **`n`-th roots of units congruent to one modulo `p`.** If `p ≠ 0` and `n` is coprime to `p`,
-every unit of `ZMod (p ^ (k + 1))` congruent to one modulo `p` has exactly one `n`-th root
-among the units congruent to one modulo `p`. -/
-theorem existsUnique_pow_eq_of_unitsMap_eq_one {p k n : ℕ} (hp : p ≠ 0) (hn : n.Coprime p)
+/-- **`n`-th roots of units congruent to one modulo `p`.** If `n` is coprime to `p`, every unit
+of `ZMod (p ^ (k + 1))` congruent to one modulo `p` has exactly one `n`-th root among the units
+congruent to one modulo `p`. -/
+theorem existsUnique_pow_eq_of_unitsMap_eq_one {p k n : ℕ} (hn : n.Coprime p)
     {h : p ∣ p ^ (k + 1)} {u : (ZMod (p ^ (k + 1)))ˣ} (hu : unitsMap h u = 1) :
     ∃! v : (ZMod (p ^ (k + 1)))ˣ, unitsMap h v = 1 ∧ v ^ n = u := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · -- A number coprime to `0` is `1`.
+    obtain rfl := (Nat.coprime_zero_right n).1 hn
+    exact ⟨u, ⟨hu, pow_one u⟩, fun v hv ↦ (pow_one v).symm.trans hv.2⟩
   have hcop : (Nat.card (unitsMap h).ker).Coprime n := by
     rw [card_ker_unitsMap_pow_succ hp k h]
     exact (hn.pow_right k).symm
@@ -117,15 +123,15 @@ of `ZMod (p ^ (k + 1))` whose reduction to `ZMod p` is `1` is a square of a unit
 theorem isSquare_of_unitsMap_eq_one {p k : ℕ} (hp : Odd p)
     {h : p ∣ p ^ (k + 1)} {u : (ZMod (p ^ (k + 1)))ˣ} (hu : unitsMap h u = 1) : IsSquare u := by
   obtain ⟨v, ⟨-, hv⟩, -⟩ :=
-    existsUnique_pow_eq_of_unitsMap_eq_one hp.pos.ne' (Nat.coprime_two_left.2 hp) hu
+    existsUnique_pow_eq_of_unitsMap_eq_one (Nat.coprime_two_left.2 hp) hu
   exact ⟨v, by rw [← hv, sq]⟩
 
-/-- **Units that are `1` modulo `N / p` are squares.** For odd `p` with `p ^ 2 ∣ N`, every unit
-modulo `N` whose reduction modulo `N / p` is `1` is a square of a unit. -/
-theorem isSquare_of_unitsMap_div_eq_one {N p : ℕ} (hp : Odd p) (hN : p ^ 2 ∣ N) {h : N / p ∣ N}
-    {u : (ZMod N)ˣ} (hu : unitsMap h u = 1) : IsSquare u := by
-  -- `u ^ p = 1`, because `N / p` divides `u - 1` and `p`, which divides `N / p`, divides
-  -- `1 + u + ⋯ + u ^ (p - 1)`. So `u` has odd order, hence is a square.
+/-- **Units that are `1` modulo `N / p` have `p`-th power `1`.** If `p ^ 2 ∣ N`, every unit modulo
+`N` whose reduction modulo `N / p` is `1` has `p`-th power `1`. -/
+theorem pow_eq_one_of_unitsMap_div_eq_one {N p : ℕ} (hN : p ^ 2 ∣ N) {h : N / p ∣ N}
+    {u : (ZMod N)ˣ} (hu : unitsMap h u = 1) : u ^ p = 1 := by
+  -- `N / p` divides `u - 1`, and `p`, which divides `N / p`, divides `1 + u + ⋯ + u ^ (p - 1)`.
+  -- So `N` divides the product `u ^ p - 1`.
   have hpN : p ∣ N := (dvd_pow_self p two_ne_zero).trans hN
   have hpNp : p ∣ N / p := (Nat.dvd_div_iff_mul_dvd hpN).mpr (by rwa [← sq])
   have hmul : p * (N / p) = N := Nat.mul_div_cancel' hpN
@@ -134,11 +140,17 @@ theorem isSquare_of_unitsMap_div_eq_one {N p : ℕ} (hp : Odd p) (hN : p ^ 2 ∣
     simpa [unitsMap_val] using congrArg Units.val hu
   have h2 : (p : ZMod N) ∣ ∑ i ∈ Finset.range p, (u : ZMod N) ^ i * 1 ^ (p - 1 - i) :=
     dvd_geom_sum₂_self ((Nat.cast_dvd_cast hpNp).trans h1)
-  have hup : u ^ p = 1 := by
-    have h3 := mul_dvd_mul h2 h1
-    rw [geom_sum₂_mul, one_pow, ← Nat.cast_mul, hmul, natCast_self, zero_dvd_iff, sub_eq_zero] at h3
-    exact Units.ext (by simpa using h3)
-  exact TauCeti.isSquare_of_odd_orderOf (hp.of_dvd_nat (orderOf_dvd_of_pow_eq_one hup))
+  have h3 := mul_dvd_mul h2 h1
+  rw [geom_sum₂_mul, one_pow, ← Nat.cast_mul, hmul, natCast_self, zero_dvd_iff, sub_eq_zero] at h3
+  exact Units.ext (by simpa using h3)
+
+/-- **Units that are `1` modulo `N / p` are squares.** For odd `p` with `p ^ 2 ∣ N`, every unit
+modulo `N` whose reduction modulo `N / p` is `1` is a square of a unit. -/
+theorem isSquare_of_unitsMap_div_eq_one {N p : ℕ} (hp : Odd p) (hN : p ^ 2 ∣ N) {h : N / p ∣ N}
+    {u : (ZMod N)ˣ} (hu : unitsMap h u = 1) : IsSquare u :=
+  -- The order of `u` divides `p`, so it is odd.
+  TauCeti.isSquare_of_odd_orderOf <|
+    hp.of_dvd_nat (orderOf_dvd_of_pow_eq_one (pow_eq_one_of_unitsMap_div_eq_one hN hu))
 
 /-- **Hensel's lemma for `n`-th roots, as a count.** For `n` coprime to the prime `p`, an integer
 `a` prime to `p` and `k ≠ 0`, reduction modulo `p` is a bijection from the `n`-th roots of `a`
@@ -165,8 +177,7 @@ theorem natCard_nthRoots_prime_pow_eq_natCard_nthRoots {p n k : ℕ} [Fact p.Pri
   · -- Two `n`-th roots of `a` with the same reduction differ by a principal unit `w` with
     -- `w ^ n = 1`, which is `1` by uniqueness of principal `n`-th roots.
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
-    have huniq := existsUnique_pow_eq_of_unitsMap_eq_one (Fact.out : p.Prime).ne_zero hn (map_one _)
-      (h := hdvd)
+    have huniq := existsUnique_pow_eq_of_unitsMap_eq_one hn (map_one _) (h := hdvd)
     have hw : (hunit y (hπ y hy)).unit * (hunit x (hπ x hx)).unit⁻¹ = 1 := by
       refine huniq.unique ⟨?_, ?_⟩ ⟨map_one _, one_pow n⟩
       · rw [map_mul, map_inv, mul_inv_eq_one]

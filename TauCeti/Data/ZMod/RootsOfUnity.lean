@@ -142,7 +142,7 @@ noncomputable def rootsOfUnityPrimePowEquivUnits :
     ⟨(injective_iff_map_eq_one _).2 fun a ha ↦ Subtype.ext <| by
       -- A root of unity reducing to `1` is the unique principal `(p - 1)`-th root of `1`.
       obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne r)
-      exact (existsUnique_pow_eq_of_unitsMap_eq_one hp.out.ne_zero
+      exact (existsUnique_pow_eq_of_unitsMap_eq_one
         ((Nat.coprime_self_sub_left hp.out.one_le).2 (Nat.coprime_one_left p)) (map_one _)).unique
         ⟨ha, (mem_rootsOfUnity _ _).1 a.property⟩ ⟨map_one _, one_pow _⟩,
     fun b ↦ (exists_mem_rootsOfUnity_unitsMap_eq p r b).elim fun a ha ↦ ⟨⟨a, ha.1⟩, ha.2⟩⟩

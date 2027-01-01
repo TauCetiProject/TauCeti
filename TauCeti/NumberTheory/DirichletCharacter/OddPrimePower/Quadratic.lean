@@ -26,14 +26,14 @@ since the product of two nonsquares is a square, it takes the value `-1` at ever
 so it is the Legendre character.
 
 The descent is proved for characters of order dividing two with values in any commutative monoid
-with zero, and the classification for values in any commutative ring. Every result in this file
-assumes that `p` is an odd prime, and none of them holds for all powers of `2`: there are four
-quadratic characters modulo `8`.
+with zero, and the classification for values in any commutative ring. The descent holds for every
+odd `p`; every other result in this file assumes that `p` is an odd prime. None of the results holds
+for all powers of `2`: there are four quadratic characters modulo `8`.
 
 ## Main results
 
-* `DirichletCharacter.factorsThrough_prime_of_sq_eq_one`: for an odd prime `p`, a character of
-  order dividing two at level `p ^ k`, `k ≠ 0`, factors through `p`.
+* `DirichletCharacter.factorsThrough_prime_of_sq_eq_one`: for odd `p`, a character of order
+  dividing two at level `p ^ k`, `k ≠ 0`, factors through `p`.
 * `DirichletCharacter.conductor_eq_one_or_eq_prime_of_sq_eq_one`: for an odd prime `p`, its
   conductor is `1` or `p`.
 * `DirichletCharacter.isQuadratic_iff_eq_one_or_eq_changeLevel_quadraticChar`: the classification
@@ -68,16 +68,15 @@ section Descent
 
 variable [CommMonoidWithZero R] {p k : ℕ}
 
-/-- **Descent to the prime.** For an odd prime `p` and `k ≠ 0`, a character of level `p ^ k`
+/-- **Descent to the base.** For odd `p`, prime or not, and `k ≠ 0`, a character of level `p ^ k`
 whose square is trivial factors through `p`: it is trivial on the units reducing to `1` modulo
 `p`, which are squares. -/
-theorem factorsThrough_prime_of_sq_eq_one (hp : p.Prime) (hp2 : p ≠ 2) (hk : k ≠ 0)
+theorem factorsThrough_prime_of_sq_eq_one (hp : _root_.Odd p) (hk : k ≠ 0)
     (χ : DirichletCharacter R (p ^ k)) (hχ : χ ^ 2 = 1) : χ.FactorsThrough p := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  have : NeZero (p ^ (k + 1)) := ⟨pow_ne_zero _ hp.ne_zero⟩
+  have : NeZero (p ^ (k + 1)) := ⟨pow_ne_zero _ hp.pos.ne'⟩
   refine (factorsThrough_iff_ker_unitsMap (dvd_pow_self p k.succ_ne_zero)).mpr fun u hu ↦ ?_
-  obtain ⟨v, rfl⟩ := ZMod.isSquare_of_unitsMap_eq_one (hp.odd_of_ne_two hp2)
-    (MonoidHom.mem_ker.mp hu)
+  obtain ⟨v, rfl⟩ := ZMod.isSquare_of_unitsMap_eq_one hp (MonoidHom.mem_ker.mp hu)
   refine MonoidHom.mem_ker.mpr (Units.ext ?_)
   rw [MulChar.coe_toUnitHom, Units.val_one, Units.val_mul, map_mul, ← sq,
     ← MulChar.pow_apply' χ two_ne_zero, hχ, MulChar.one_apply_coe]
@@ -89,7 +88,8 @@ theorem conductor_dvd_prime_of_sq_eq_one (hp : p.Prime) (hp2 : p ≠ 2)
   rcases eq_or_ne k 0 with rfl | hk
   · exact χ.conductor_dvd_level.trans (by simp)
   have : NeZero (p ^ k) := ⟨pow_ne_zero _ hp.ne_zero⟩
-  exact conductor_dvd_of_mem_conductorSet χ (factorsThrough_prime_of_sq_eq_one hp hp2 hk χ hχ)
+  exact conductor_dvd_of_mem_conductorSet χ
+    (factorsThrough_prime_of_sq_eq_one (hp.odd_of_ne_two hp2) hk χ hχ)
 
 /-- The conductor of a character of order dividing two at level `p ^ k`, for an odd prime `p`, is
 `1` or `p`. -/
@@ -117,7 +117,8 @@ theorem isQuadratic_iff_eq_one_or_eq_changeLevel_quadraticChar (hp2 : p ≠ 2) (
   refine ⟨fun hχ ↦ ?_, ?_⟩
   · rcases eq_or_ne k 0 with rfl | hk
     · exact Or.inl (level_one' χ (pow_zero p))
-    obtain ⟨hd, ψ, rfl⟩ := factorsThrough_prime_of_sq_eq_one hp hp2 hk χ hχ.sq_eq_one
+    obtain ⟨hd, ψ, rfl⟩ :=
+      factorsThrough_prime_of_sq_eq_one (hp.odd_of_ne_two hp2) hk χ hχ.sq_eq_one
     rcases (MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar ψ).mp
       ((isQuadratic_changeLevel_iff hd).mp hχ) with rfl | rfl
     · exact Or.inl (changeLevel_one hd)

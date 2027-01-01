@@ -13,9 +13,9 @@ import TauCeti.NumberTheory.DirichletCharacter.Basic
 /-!
 # The odd part of a primitive quadratic conductor is squarefree
 
-If an odd prime `p` divides `N` at least twice, then every unit modulo `N` that is `1` modulo
-`N / p` is a square (`ZMod.isSquare_of_unitsMap_div_eq_one`): its `p`-th power is `1`, and `p` is
-odd.
+If `p` is odd and `p ^ 2` divides `N`, then every unit modulo `N` that is `1` modulo `N / p` is a
+square (`ZMod.isSquare_of_unitsMap_div_eq_one`): its `p`-th power is `1`
+(`ZMod.pow_eq_one_of_unitsMap_div_eq_one`), and `p` is odd.
 
 A character whose square is trivial is therefore trivial on the kernel of reduction to `N / p`,
 so it factors through `N / p`. For a primitive such character, no odd prime divides the level
@@ -29,7 +29,7 @@ monoid with zero, and specialised to quadratic characters with values in a commu
 ## Main results
 
 * `DirichletCharacter.factorsThrough_div_of_sq_eq_one`: a character of order dividing two at a
-  level divisible by `p ^ 2`, for an odd prime `p`, factors through `N / p`.
+  level divisible by `p ^ 2`, for odd `p`, factors through `N / p`.
 * `DirichletCharacter.IsPrimitive.factorization_le_one_of_sq_eq_one`: an odd prime divides the
   level of a primitive character of order dividing two at most once.
 * `DirichletCharacter.IsPrimitive.squarefree_ordCompl_two_of_sq_eq_one`,
@@ -50,14 +50,18 @@ namespace DirichletCharacter
 
 variable {R : Type*} [CommMonoidWithZero R] {N : ℕ}
 
-/-- A character of order dividing two at a nonzero level divisible by `p ^ 2`, for an odd prime
-`p`, factors through `N / p`. -/
-theorem factorsThrough_div_of_sq_eq_one [NeZero N] (χ : DirichletCharacter R N)
-    (hχ : χ ^ 2 = 1) {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hN : p ^ 2 ∣ N) :
+/-- A character of order dividing two at a level `N` divisible by `p ^ 2`, for odd `p`, factors
+through `N / p`. -/
+theorem factorsThrough_div_of_sq_eq_one (χ : DirichletCharacter R N)
+    (hχ : χ ^ 2 = 1) {p : ℕ} (hp : _root_.Odd p) (hN : p ^ 2 ∣ N) :
     χ.FactorsThrough (N / p) := by
+  rcases eq_or_ne N 0 with rfl | hN0
+  · rw [Nat.zero_div]
+    exact FactorsThrough.same_level χ
+  have : NeZero N := ⟨hN0⟩
   have hd : N / p ∣ N := Nat.div_dvd_of_dvd ((dvd_pow_self p two_ne_zero).trans hN)
   refine (factorsThrough_iff_ker_unitsMap hd).mpr fun u hu ↦ ?_
-  obtain ⟨y, rfl⟩ := ZMod.isSquare_of_unitsMap_div_eq_one (hp.odd_of_ne_two hp2) hN hu
+  obtain ⟨y, rfl⟩ := ZMod.isSquare_of_unitsMap_div_eq_one hp hN hu
   apply Units.ext
   rw [MulChar.coe_toUnitHom, Units.val_one, Units.val_mul, map_mul, ← sq]
   simpa only [MulChar.pow_apply' χ two_ne_zero, MulChar.one_apply y.isUnit] using
@@ -75,7 +79,7 @@ theorem IsPrimitive.factorization_le_one_of_sq_eq_one {χ : DirichletCharacter R
   have hp2N : p ^ 2 ∣ N := (hp.pow_dvd_iff_le_factorization hN).mpr (by omega)
   have hlt := (factorsThrough_div_iff_factorization_conductor_lt hp
     ((dvd_pow_self p two_ne_zero).trans hp2N) χ).mp
-    (χ.factorsThrough_div_of_sq_eq_one hsq hp hp2 hp2N)
+    (χ.factorsThrough_div_of_sq_eq_one hsq (hp.odd_of_ne_two hp2) hp2N)
   rw [(isPrimitive_def χ).mp hχ] at hlt
   exact lt_irrefl _ hlt
 
