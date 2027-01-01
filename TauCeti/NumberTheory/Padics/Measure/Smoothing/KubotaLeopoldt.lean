@@ -40,7 +40,8 @@ local notation "Λ" => completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ
 
 /-- Under the canonical identification with the completed group algebra, clearing the zeta
 pseudomeasure by `[u] - 1` gives the completed group algebra image of the intrinsic numerator. -/
-theorem _root_.Units.completedGroupAlgebra_mul_kubotaLeopoldtPseudomeasure (u : ℤ_[p]ˣ) :
+theorem _root_.Units.algebraMap_completedGroupAlgebraOf_sub_one_mul_kubotaLeopoldtPseudomeasure
+    (u : ℤ_[p]ˣ) :
     let f : Λ →+* FractionRing Λ := algebraMap Λ (FractionRing Λ)
     let e : FractionRing D(ℤ_[p]ˣ, ℤ_[p]) ≃+* FractionRing Λ :=
       IsFractionRing.ringEquivOfRingEquiv (A := D(ℤ_[p]ˣ, ℤ_[p])) (B := Λ)
@@ -57,14 +58,9 @@ theorem _root_.Units.completedGroupAlgebra_mul_kubotaLeopoldtPseudomeasure (u : 
 theorem unitCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero_of_odd
     {κ : ℤ_[p]ˣ →ₜ* ℤ_[p]} (hκ : κ ≠ 1) (hodd : κ (-1) = -1) :
     κ.unitCharacterEval hκ (kubotaLeopoldtPseudomeasure p) = 0 := by
-  let coeHom : ℤ_[p] →ₜ* ℚ_[p] :=
-    ⟨PadicInt.Coe.ringHom.toMonoidHom, PadicInt.isEmbedding_coe_ringHom.continuous⟩
-  let χ := coeHom.comp κ
-  have hodd' : χ (-1) ≠ 1 := by
-    change ((κ (-1) : ℤ_[p]) : ℚ_[p]) ≠ 1
-    norm_num [hodd]
-  have hχ : χ ≠ 1 := fun h => hodd' (by simp [h])
-  rw [← χ.extendedPseudoCharacterEval_eq_unitCharacterEval κ hχ hκ (fun _ => rfl)]
-  exact χ.extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero _ _ hχ hodd'
+  have hneg : κ (-1) ≠ 1 := by norm_num [hodd]
+  rw [κ.unitCharacterEval_eq_div hκ hneg, numerator_kubotaLeopoldtPseudomeasure,
+    Units.padicIntrinsicNumerator_neg_one, ← ContinuousMonoidHom.characterIntegralAlgHom_apply]
+  simp only [map_zero, PadicInt.coe_zero, zero_div]
 
 end TauCeti
