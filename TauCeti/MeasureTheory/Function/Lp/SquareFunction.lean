@@ -45,11 +45,19 @@ sum of functions peaking at one point.
   `|⟪f, g⟫| ≤ K ∫ S f · S' g` with `‖S' g‖_q ≤ C ‖g‖_q`.
 * `TauCeti.enorm_inner_sum_le_mul_lintegral_tsum_enorm_sq_rpow`: the pairing bound.
 * `TauCeti.eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow`: the reverse square function inequality.
-* `TauCeti.enorm_sum_inner_le_lintegral_sum_enorm_sq_rpow_mul`: the pairing bound for two finite
-  families of `L²` functions, by Cauchy–Schwarz at every point.
+* `TauCeti.lintegral_mul_le_eLpNorm_mul_eLpNorm`: Hölder's inequality for `ℝ≥0∞`-valued functions,
+  in terms of `eLpNorm`.
+* `TauCeti.enorm_sum_integral_inner_le_lintegral_sum_enorm_sq_rpow_mul`: the pairing bound for two
+  finite families of functions, by Cauchy–Schwarz at every point, and
+  `TauCeti.enorm_sum_inner_le_lintegral_sum_enorm_sq_rpow_mul`, its form for elements of `L²`.
 * `TauCeti.enorm_sum_inner_le_lintegral_tsum_enorm_sq_rpow_mul` and
   `TauCeti.eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_tendsto`: the same for two families `Bᵢ`,
   `B'ᵢ` with `⟪f, g⟫ = ∑ᵢ ⟪Bᵢ f, B'ᵢ g⟫`, which allows weighted blocks.
+* `TauCeti.tendsto_eLpNorm_tsum_compl_enorm_sq_rpow`: for `p < ∞`, the tails of a square function
+  with finite `Lᵖ` seminorm tend to zero, and
+  `TauCeti.summable_of_forall_eLpNorm_sum_le_mul_eLpNorm_sum_enorm_sq_rpow`: a series in `Lᵖ` whose
+  finite sums are bounded by their square functions converges unconditionally as soon as its
+  square function has finite `Lᵖ` seminorm.
 * `TauCeti.eLpNorm_top_tsum_enorm_sq_rpow_sum_le`: the `L^∞` bound for the square function of a
   sum of lacunary pieces.
 * `TauCeti.not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_sq_rpow`: lacunary pieces defeat
@@ -117,6 +125,18 @@ theorem enorm_inner_sum_le_mul_lintegral_tsum_enorm_sq_rpow [DecidableEq ι]
           (ENNReal.tsum_sum_mul_le_of_card_le W hWL hWL' _ _)
     _ = _ := lintegral_const_mul' _ _ (by finiteness)
 
+/-- **Hölder's inequality** `∫ u v ≤ ‖u‖_p ‖v‖_q` for functions with values in `ℝ≥0∞` and Hölder
+conjugate exponents `p` and `q`, including `1` and `∞`. -/
+theorem lintegral_mul_le_eLpNorm_mul_eLpNorm {p q : ℝ≥0∞} [p.HolderConjugate q] {u v : α → ℝ≥0∞}
+    (hu : AEMeasurable u μ) (hv : AEMeasurable v μ) :
+    ∫⁻ x, u x * v x ∂μ ≤ eLpNorm u p μ * eLpNorm v q μ := by
+  have h := eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm_of_pos (μ := μ) (p := p) (q := q)
+    (r := 1) (fun a b : ℝ≥0∞ ↦ a * b) 1 (f := u) (g := v)
+    (fun _ _ ↦ (hu.mul hv).aestronglyMeasurable) (ae_of_all _ fun x ↦ by simp) zero_lt_one
+  rw [eLpNorm_one_eq_lintegral_eNorm (f := fun x ↦ u x * v x)
+    (hu.mul hv).aestronglyMeasurable] at h
+  simpa only [eNorm_eq_self, one_mul] using h
+
 /-- **The reverse square function inequality by duality, for an abstract pairing bound.** On any
 measure space, let `p` and `q` be Hölder conjugate, let `f ∈ L²(μ, F)`, and let `S f` and `S' g`,
 for `g ∈ L²(μ, F)`, be a.e.-measurable functions with `‖S' g‖_q ≤ C ‖g‖_q`. If
@@ -138,15 +158,6 @@ theorem eLpNorm_le_mul_mul_eLpNorm_of_enorm_inner_le {p q : ℝ≥0∞} [p.Holde
   by_contra! hlt
   obtain ⟨c, -, hXc, hcf⟩ := ENNReal.lt_iff_exists_real_btwn.1 hlt
   obtain ⟨g, hg, hcg⟩ := Lp.exists_eLpNorm_le_one_and_lt_re_inner (𝕜 := 𝕜) (q' := q) f hcf
-  -- Hölder's inequality and the bound on `S'` at the exponent `q` for `g`.
-  have hHolder : ∫⁻ x, Sf x * S' g x ∂μ ≤ eLpNorm Sf p μ * eLpNorm (S' g) q μ := by
-    have h := eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm_of_pos (μ := μ) (p := p) (q := q)
-      (r := 1) (fun a b : ℝ≥0∞ ↦ a * b) 1 (f := Sf) (g := S' g)
-      (fun _ _ ↦ (hSf.mul (hS' g)).aestronglyMeasurable)
-      (ae_of_all _ fun x ↦ by simp) zero_lt_one
-    rw [eLpNorm_one_eq_lintegral_eNorm (f := fun x ↦ Sf x * S' g x)
-      (hSf.mul (hS' g)).aestronglyMeasurable] at h
-    simpa only [eNorm_eq_self, one_mul] using h
   refine hXc.not_ge ?_
   calc ENNReal.ofReal c ≤ ‖⟪f, g⟫_𝕜‖ₑ := by
         rw [← ofReal_norm]
@@ -154,7 +165,9 @@ theorem eLpNorm_le_mul_mul_eLpNorm_of_enorm_inner_le {p q : ℝ≥0∞} [p.Holde
     _ ≤ K * ∫⁻ x, Sf x * S' g x ∂μ := hpair g
     _ ≤ K * (eLpNorm Sf p μ * (C * 1)) := by
         gcongr
-        exact hHolder.trans (by gcongr; exact (hC g).trans (by gcongr))
+        -- Hölder's inequality and the bound on `S'` at the exponent `q` for `g`.
+        exact (lintegral_mul_le_eLpNorm_mul_eLpNorm hSf (hS' g)).trans
+          (by gcongr; exact (hC g).trans (by gcongr))
     _ = K * C * eLpNorm Sf p μ := by ring
 
 /-- **The reverse square function inequality by duality.** On any measure space, let `Bᵢ` be
@@ -186,26 +199,35 @@ theorem eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow [DecidableEq ι] [Countable ι
 
 /-! ### Two families of operators -/
 
-/-- **The pairing bound for two finite families.** For `uᵢ, vᵢ ∈ L²(μ, F)` and a finite set `t`
-of indices, `|∑_{i ∈ t} ⟪uᵢ, vᵢ⟫| ≤ ∫ (∑_{i ∈ t} ‖uᵢ‖²)^{1/2} (∑_{i ∈ t} ‖vᵢ‖²)^{1/2}`. -/
-theorem enorm_sum_inner_le_lintegral_sum_enorm_sq_rpow_mul (u v : ι → Lp F 2 μ) (t : Finset ι) :
-    ‖∑ i ∈ t, ⟪u i, v i⟫_𝕜‖ₑ ≤
+/-- **The pairing bound for two finite families of functions.** For almost everywhere strongly
+measurable `uᵢ, vᵢ : α → F` and a finite set `t` of indices,
+`|∑_{i ∈ t} ∫ ⟪uᵢ, vᵢ⟫| ≤ ∫ (∑_{i ∈ t} ‖uᵢ‖²)^{1/2} (∑_{i ∈ t} ‖vᵢ‖²)^{1/2}`. -/
+theorem enorm_sum_integral_inner_le_lintegral_sum_enorm_sq_rpow_mul {u v : ι → α → F}
+    {t : Finset ι} (hu : ∀ i ∈ t, AEStronglyMeasurable (u i) μ)
+    (hv : ∀ i ∈ t, AEStronglyMeasurable (v i) μ) :
+    ‖∑ i ∈ t, ∫ x, ⟪u i x, v i x⟫_𝕜 ∂μ‖ₑ ≤
       ∫⁻ x, (∑ i ∈ t, ‖u i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ) * (∑ i ∈ t, ‖v i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ) ∂μ := by
-  have hmeas : ∀ i, AEMeasurable (fun x ↦ ‖u i x‖ₑ * ‖v i x‖ₑ) μ :=
-    fun i ↦ (Lp.aestronglyMeasurable _).eNorm.mul (Lp.aestronglyMeasurable _).eNorm
-  calc ‖∑ i ∈ t, ⟪u i, v i⟫_𝕜‖ₑ
+  calc ‖∑ i ∈ t, ∫ x, ⟪u i x, v i x⟫_𝕜 ∂μ‖ₑ
       ≤ ∑ i ∈ t, ∫⁻ x, ‖u i x‖ₑ * ‖v i x‖ₑ ∂μ :=
-        (eNorm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ by
-          rw [L2.inner_def]
-          exact (eNorm_integral_le_lintegral_eNorm _).trans
+        (eNorm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦
+          (eNorm_integral_le_lintegral_eNorm _).trans
             (lintegral_mono fun x ↦ eNorm_inner_le_eNorm _ _))
     _ = ∫⁻ x, ∑ i ∈ t, ‖u i x‖ₑ * ‖v i x‖ₑ ∂μ :=
-        (lintegral_finsetSum' _ fun i _ ↦ hmeas i).symm
+        (lintegral_finsetSum' _ fun i hi ↦ (hu i hi).eNorm.mul (hv i hi).eNorm).symm
     _ ≤ _ := lintegral_mono fun x ↦ by
         -- Cauchy–Schwarz on `t` at every point.
         have h := ENNReal.inner_le_Lp_mul_Lq t (fun i ↦ ‖u i x‖ₑ) (fun i ↦ ‖v i x‖ₑ)
           Real.HolderConjugate.two_two
         simpa only [ENNReal.rpow_two, one_div] using h
+
+/-- **The pairing bound for two finite families.** For `uᵢ, vᵢ ∈ L²(μ, F)` and a finite set `t`
+of indices, `|∑_{i ∈ t} ⟪uᵢ, vᵢ⟫| ≤ ∫ (∑_{i ∈ t} ‖uᵢ‖²)^{1/2} (∑_{i ∈ t} ‖vᵢ‖²)^{1/2}`. -/
+theorem enorm_sum_inner_le_lintegral_sum_enorm_sq_rpow_mul (u v : ι → Lp F 2 μ) (t : Finset ι) :
+    ‖∑ i ∈ t, ⟪u i, v i⟫_𝕜‖ₑ ≤
+      ∫⁻ x, (∑ i ∈ t, ‖u i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ) * (∑ i ∈ t, ‖v i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ) ∂μ := by
+  simp only [L2.inner_def]
+  exact enorm_sum_integral_inner_le_lintegral_sum_enorm_sq_rpow_mul
+    (fun i _ ↦ Lp.aestronglyMeasurable (u i)) fun i _ ↦ Lp.aestronglyMeasurable (v i)
 
 /-- **The pairing bound for two families of operators.** For bounded operators `Bᵢ` and `B'ᵢ` on
 `L²(μ, F)` and a finite set `t` of indices, `|∑_{i ∈ t} ⟪Bᵢ f, B'ᵢ g⟫| ≤ ∫ S f · S' g`, where
@@ -246,6 +268,81 @@ theorem eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_tendsto [Countable ι]
       rw [one_mul]
       exact le_of_tendsto' ((continuous_eNorm.tendsto _).comp (ht g))
         fun N ↦ enorm_sum_inner_le_lintegral_tsum_enorm_sq_rpow_mul B B' (t N) f g
+
+/-! ### Convergence of series with a finite square function -/
+
+/-- **The tails of a finite square function vanish.** Let `p < ∞` and let `gᵢ` be countably many
+functions whose square function `(∑ᵢ ‖gᵢ‖²)^{1/2}` has finite `Lᵖ` seminorm. Then the `Lᵖ` seminorm
+of the square function of the `gᵢ` with `i ∉ s` tends to zero as the finite set `s` increases. -/
+theorem tendsto_eLpNorm_tsum_compl_enorm_sq_rpow [Countable ι] {ε : Type*} [TopologicalSpace ε]
+    [ContinuousENorm ε] {g : ι → α → ε} (hg : ∀ i, AEStronglyMeasurable (g i) μ) {p : ℝ≥0∞}
+    (hp_top : p ≠ ∞)
+    (hfin : eLpNorm (fun x ↦ (∑' i, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ ≠ ∞) :
+    Tendsto (fun s : Finset ι ↦
+      eLpNorm (fun x ↦ (∑' i : {i // i ∉ s}, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ) atTop (𝓝 0) := by
+  have hm (s : Finset ι) :
+      AEMeasurable (fun x ↦ (∑' i : {i // i ∉ s}, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) μ :=
+    (AEMeasurable.tsum fun i : {i // i ∉ s} ↦ (hg i).eNorm.pow_const 2).pow_const _
+  have hm' : AEMeasurable (fun x ↦ (∑' i, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) μ :=
+    (AEMeasurable.tsum fun i ↦ (hg i).eNorm.pow_const 2).pow_const _
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp [eLpNorm_exponent_zero (hm _).aestronglyMeasurable]
+  have hp : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
+  have hfin' : ∫⁻ x, ((∑' i, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) ^ p.toReal ∂μ ≠ ∞ := by
+    simpa only [eNorm_eq_self] using
+      (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hp_top hfin.lt_top).ne
+  -- Dominated convergence for the `p`-th powers.
+  have hlim := tendsto_lintegral_filter_of_dominated_convergence' (μ := μ) (l := atTop)
+    (F := fun (s : Finset ι) x ↦ ((∑' i : {i // i ∉ s}, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) ^ p.toReal)
+    (f := fun _ ↦ 0) _ (.of_forall fun s ↦ (hm s).pow_const _)
+    (.of_forall fun s ↦ .of_forall fun x ↦ by
+      gcongr
+      exact tsum_comp_le_tsum_of_injective Subtype.val_injective fun i ↦ ‖g i x‖ₑ ^ 2)
+    hfin' ?_
+  · have h := ((ENNReal.continuous_rpow_const (y := 1 / p.toReal)).tendsto _).comp hlim
+    simp only [lintegral_zero, ENNReal.zero_rpow_of_pos (one_div_pos.2 hp)] at h
+    refine h.congr fun s ↦ ?_
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top (hm s).aestronglyMeasurable]
+    simp only [Function.comp_apply, eNorm_eq_self]
+  · filter_upwards [ae_lt_top' (hm'.pow_const _) hfin'] with x hx
+    have hx' : ∑' i, ‖g i x‖ₑ ^ 2 ≠ ∞ := fun h ↦ by
+      simp [h, ENNReal.top_rpow_of_pos hp] at hx
+    have h := (((ENNReal.continuous_rpow_const (y := 2⁻¹)).tendsto _).comp
+      (ENNReal.tendsto_tsum_compl_atTop_zero hx'))
+    simpa [Function.comp_def, hp] using ((ENNReal.continuous_rpow_const (y := p.toReal)).tendsto
+      _).comp h
+
+/-- **Unconditional convergence from a square function bound.** Let `1 ≤ p < ∞` and let `gᵢ` be
+countably many elements of `Lᵖ(μ, E)` whose finite sums satisfy
+`‖∑_{i ∈ t} gᵢ‖_p ≤ C ‖(∑_{i ∈ t} ‖gᵢ‖²)^{1/2}‖_p`. If the square function `(∑ᵢ ‖gᵢ‖²)^{1/2}` has
+finite `Lᵖ` seminorm, then `∑ᵢ gᵢ` converges unconditionally in `Lᵖ(μ, E)`. -/
+theorem summable_of_forall_eLpNorm_sum_le_mul_eLpNorm_sum_enorm_sq_rpow [Countable ι]
+    {E : Type*} [NormedAddCommGroup E] [CompleteSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp_top : p ≠ ∞) {g : ι → Lp E p μ} {C : ℝ≥0}
+    (hC : ∀ t : Finset ι, eLpNorm (∑ i ∈ t, g i : Lp E p μ) p μ ≤
+      C * eLpNorm (fun x ↦ (∑ i ∈ t, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ)
+    (hfin : eLpNorm (fun x ↦ (∑' i, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ ≠ ∞) :
+    Summable g := by
+  classical
+  have hg (i : ι) : AEStronglyMeasurable (g i) μ := Lp.aestronglyMeasurable (g i)
+  have hlim := ENNReal.Tendsto.const_mul (a := C)
+    (tendsto_eLpNorm_tsum_compl_enorm_sq_rpow hg hp_top hfin) (Or.inr ENNReal.coe_ne_top)
+  rw [mul_zero] at hlim
+  refine summable_iff_vanishing_norm.2 fun ε hε ↦ ?_
+  obtain ⟨s, hs⟩ := (hlim.eventually_lt_const (ENNReal.ofReal_pos.2 hε)).exists
+  refine ⟨s, fun t ht ↦ ?_⟩
+  rw [← ENNReal.ofReal_lt_ofReal_iff hε, ofReal_norm, Lp.eNorm_def]
+  refine ((hC t).trans ?_).trans_lt hs
+  gcongr
+  refine eLpNorm_mono_eNorm_ae
+    ((Finset.aemeasurable_fun_sum _ fun i _ ↦ (hg i).eNorm.pow_const 2).pow_const
+      _).aestronglyMeasurable (.of_forall fun x ↦ ?_)
+  simp only [eNorm_eq_self]
+  gcongr
+  -- The indices in `t` are among those outside `s`.
+  rw [← Finset.sum_subtype_of_mem (p := (· ∉ s)) (fun i ↦ ‖g i x‖ₑ ^ 2)
+    fun i hi ↦ Finset.disjoint_left.1 ht hi]
+  exact _root_.sum_le_tsum _
 
 /-! ### Failure of the reverse inequality at `p = ∞` for lacunary data -/
 
