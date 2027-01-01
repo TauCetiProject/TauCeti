@@ -85,4 +85,15 @@ theorem eq_sum_neg_one_pow_length_smul_of_eq_sum {M : Type*} [AddCommGroup M]
   have hle := length_le_length_of_boundaries_subset (Finset.mem_filter.1 hα).2
   rw [smul_smul, ← pow_add, Nat.add_sub_of_le hle]
 
+/-- A composition coarsens a concatenation exactly when each restriction coarsens
+the corresponding piece. The cut itself need not be a boundary. -/
+theorem boundaries_subset_append_iff {m : ℕ} {ε : Composition (m + n)}
+    {α : Composition m} {β : Composition n} :
+    ε.boundaries ⊆ (α.append β).boundaries ↔
+      (restrictLeft ε).boundaries ⊆ α.boundaries ∧ (restrictRight ε).boundaries ⊆ β.boundaries := by
+  refine ⟨fun hs ↦ ⟨boundaries_restrictLeft_subset hs, boundaries_restrictRight_subset hs⟩, ?_⟩
+  rintro ⟨hl, hr⟩ j hj
+  exact boundaries_append_subset_boundaries_append hl hr
+    ((mem_boundaries_restrictLeft_append_restrictRight_iff _).mpr (Or.inl hj))
+
 end Composition

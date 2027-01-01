@@ -7,7 +7,8 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.Bruhat.Path
 public import TauCeti.GroupTheory.Coxeter.Geometric.Reflection.Basic
-public import TauCeti.Combinatorics.Enumerative.Composition
+public import TauCeti.Combinatorics.Enumerative.Composition.Descent
+import TauCeti.Combinatorics.Enumerative.Composition.Refinement
 
 /-!
 # Descent compositions of directed Bruhat paths
@@ -35,39 +36,29 @@ noncomputable def rootLabel (h : cs.IsBruhatPath u v p) (i : Fin p.length) :
     cs.posGeometricRoots :=
   cs.posGeometricRootsEquiv.symm ⟨p.get i, h.isReflection (List.get_mem ..)⟩
 
+/-- The root label is the inverse image of the edge reflection under the root bijection. -/
+theorem rootLabel_def (h : cs.IsBruhatPath u v p) (i : Fin p.length) :
+    h.rootLabel i = cs.posGeometricRootsEquiv.symm ⟨p.get i, h.isReflection (List.get_mem ..)⟩ :=
+  (rfl)
+
 /-- The label recovers the reflection at that position. -/
 @[simp] theorem reflectionOfRoot_rootLabel (h : cs.IsBruhatPath u v p) (i : Fin p.length) :
     cs.reflectionOfRoot (h.rootLabel i) = p.get i := by
-  rw [rootLabel, cs.reflectionOfRoot_posGeometricRootsEquiv_symm]
+  rw [rootLabel_def, cs.reflectionOfRoot_posGeometricRootsEquiv_symm]
 
 /-- Labels on two paths agree exactly when the corresponding right reflections agree. -/
-theorem rootLabel_eq_iff {x y : W} (h : cs.IsBruhatPath u v p) (g : cs.IsBruhatPath x y q)
+@[simp] theorem rootLabel_eq_iff {x y : W} (h : cs.IsBruhatPath u v p) (g : cs.IsBruhatPath x y q)
     (i : Fin p.length) (j : Fin q.length) :
     h.rootLabel i = g.rootLabel j ↔ p.get i = q.get j := by
-  rw [rootLabel, rootLabel, Equiv.apply_eq_iff_eq, Subtype.mk.injEq]
+  rw [rootLabel_def, rootLabel_def, Equiv.apply_eq_iff_eq, Subtype.mk.injEq]
 
 /-- Consecutive root labels are distinct, since traversing the same reflection twice
 would return to an earlier vertex. -/
 theorem rootLabel_ne (h : cs.IsBruhatPath u v p) {i j : Fin p.length}
     (hij : (j : ℕ) = i + 1) : h.rootLabel i ≠ h.rootLabel j := by
-  have hn : p.IsChain (· ≠ ·) := by
-    clear hij i j
-    induction p generalizing u with
-    | nil => simp
-    | cons a p ih =>
-      rw [isBruhatPath_cons] at h
-      cases p with
-      | nil => simp
-      | cons b p =>
-        refine List.isChain_cons_cons.mpr ⟨?_, ih h.2⟩
-        rintro rfl
-        have ha := (cs.bruhatStep_mul_right_iff.mp h.1).1
-        have hb := (cs.isBruhatPath_cons.mp h.2).1.length_lt
-        rw [mul_assoc, ha.mul_self, mul_one] at hb
-        exact h.1.length_lt.not_ge hb.le
   rw [Ne, rootLabel_eq_iff]
   simpa only [List.get_eq_getElem, hij] using
-    List.isChain_iff_getElem.mp hn i (by omega)
+    List.isChain_iff_getElem.mp h.isChain_ne i (by omega)
 
 variable (h : cs.IsBruhatPath u v p) (o : LinearOrder cs.posGeometricRoots)
 
@@ -80,13 +71,21 @@ noncomputable def descentComposition (h : cs.IsBruhatPath u v p)
   let _ := o.toLT
   Composition.ofDescentSet p.length (TauCeti.descentSet h.rootLabel)
 
+/-- The descent set uses the chosen order on positive roots. -/
+theorem descentComposition_eq_ofDescentSet :
+    let _ := o
+    let _ := o.toLT
+    h.descentComposition o =
+      Composition.ofDescentSet p.length (TauCeti.descentSet h.rootLabel) :=
+  (rfl)
+
 /-- Interior partial sums record exactly the drops in the sequence of roots. -/
 theorem castSucc_mem_boundaries_descentComposition {i j : Fin p.length}
     (hij : (j : ℕ) = i + 1) :
     j.castSucc ∈ (h.descentComposition o).boundaries ↔ o.lt (h.rootLabel j) (h.rootLabel i) := by
   let _ := o
   let _ := o.toLT
-  rw [descentComposition, Composition.castSucc_mem_boundaries_ofDescentSet hij,
+  rw [descentComposition_eq_ofDescentSet, Composition.castSucc_mem_boundaries_ofDescentSet hij,
     TauCeti.mem_descentSet_iff_lt hij]
 
 /-- Refining the descent composition is equivalent to strict increase within each block,
@@ -96,20 +95,9 @@ theorem boundaries_descentComposition_subset_iff (α : Composition p.length) :
       ∀ ⦃i j⦄, i < j → α.index i = α.index j → o.lt (h.rootLabel i) (h.rootLabel j) := by
   let _ := o
   let _ := o.toLT
-  rw [descentComposition, α.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le]
-  constructor
-  · intro hw i j hij he
-    let k : Fin p.length := ⟨i + 1, by omega⟩
-    have hik : i ≤ k := Fin.le_def.mpr (Nat.le_succ _)
-    have hkj : k ≤ j := Fin.le_def.mpr hij
-    have hek := le_antisymm (α.index_mono hik) ((α.index_mono hkj).trans_eq he.symm)
-    exact @lt_of_lt_of_le _ o.toPreorder _ _ _
-      (@lt_of_le_of_ne _ o.toPartialOrder _ _ (hw hik hek) (h.rootLabel_ne rfl))
-      (hw hkj (hek.symm.trans he))
-  · intro hs i j hij he
-    rcases hij.eq_or_lt with rfl | hlt
-    · exact o.le_refl _
-    · exact @le_of_lt _ o.toPreorder _ _ (hs hlt he)
+  rw [descentComposition_eq_ofDescentSet]
+  exact α.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt_of_adjacent_ne
+    fun _ _ hij ↦ h.rootLabel_ne hij
 
 /-- A nonempty path has a single part exactly when all labels are increasing. -/
 theorem descentComposition_eq_single_iff (hp : 0 < p.length) :
@@ -140,45 +128,49 @@ theorem castSucc_mem_boundaries_cast_descentComposition {n : ℕ} (e : p.length 
 
 variable (hpq : cs.IsBruhatPath u v (p ++ q))
 
+/-- The label at a position in the prefix agrees with its label in the full path. -/
+@[simp] theorem rootLabel_append_left (k : Fin p.length) :
+    hpq.rootLabel ((k.castAdd q.length).cast List.length_append.symm) =
+      (cs.isBruhatPath_append.mp hpq).1.rootLabel k := by
+  rw [rootLabel_eq_iff]
+  simp only [List.get_eq_getElem,
+    Fin.val_cast, Fin.val_castAdd, List.getElem_append_left k.isLt]
+
+/-- The label at a position in the suffix agrees with its label in the full path. -/
+@[simp] theorem rootLabel_append_right (k : Fin q.length) :
+    hpq.rootLabel ((Fin.natAdd p.length k).cast List.length_append.symm) =
+      (cs.isBruhatPath_append.mp hpq).2.rootLabel k := by
+  rw [rootLabel_eq_iff]
+  simp only [List.get_eq_getElem,
+    Fin.val_cast, Fin.val_natAdd, List.getElem_append_right (Nat.le_add_right _ _),
+    Nat.add_sub_cancel_left]
+
 /-- Cutting the descent composition at the length of a prefix recovers the descent
 composition of that prefix, whether or not the cut is a descent. -/
 @[simp] theorem restrictLeft_descentComposition_append :
     Composition.restrictLeft ((hpq.descentComposition o).cast List.length_append) =
       ((cs.isBruhatPath_append.mp hpq).1.descentComposition o) := by
-  refine Composition.eq_of_forall_castSucc_mem_boundaries_iff fun i j hij ↦ ?_
-  rw [Composition.mem_boundaries_restrictLeft_iff,
-    or_iff_right (by simpa only [Fin.val_castSucc] using j.isLt.ne : (j.castSucc : ℕ) ≠ p.length),
-    castSucc_mem_boundaries_descentComposition _ _ hij]
-  have hlt := hpq.castSucc_mem_boundaries_cast_descentComposition o List.length_append
-    (i := i.castAdd q.length) (j := j.castAdd q.length) hij
-  refine hlt.trans ?_
-  have hl (k : Fin p.length) :
-      hpq.rootLabel ((k.castAdd q.length).cast List.length_append.symm) =
-        (cs.isBruhatPath_append.mp hpq).1.rootLabel k := by
-    rw [rootLabel_eq_iff]
-    simp only [List.get_eq_getElem,
-      Fin.val_cast, Fin.val_castAdd, List.getElem_append_left k.isLt]
-  rw [hl, hl]
+  let _ := o
+  let _ := o.toLT
+  rw [descentComposition_eq_ofDescentSet, Composition.cast_ofDescentSet,
+    ← TauCeti.descentSet_comp_cast List.length_append.symm,
+    Composition.restrictLeft_ofDescentSet_descentSet,
+    descentComposition_eq_ofDescentSet]
+  exact congrArg (fun f ↦ Composition.ofDescentSet _ (TauCeti.descentSet f))
+    (funext hpq.rootLabel_append_left)
 
 /-- The right piece of a path composition records the descents internal to the suffix. -/
 @[simp] theorem restrictRight_descentComposition_append :
     Composition.restrictRight ((hpq.descentComposition o).cast List.length_append) =
       ((cs.isBruhatPath_append.mp hpq).2.descentComposition o) := by
-  refine Composition.eq_of_forall_castSucc_mem_boundaries_iff fun i j hij ↦ ?_
-  rw [Composition.mem_boundaries_restrictRight_iff,
-    or_iff_right (by simp [hij] : (j.castSucc : ℕ) ≠ 0),
-    castSucc_mem_boundaries_descentComposition _ _ hij]
-  have hlt := hpq.castSucc_mem_boundaries_cast_descentComposition o List.length_append
-    (i := Fin.natAdd p.length i) (j := Fin.natAdd p.length j) (by simp [hij, add_assoc])
-  refine hlt.trans ?_
-  have hr (k : Fin q.length) :
-      hpq.rootLabel ((Fin.natAdd p.length k).cast List.length_append.symm) =
-        (cs.isBruhatPath_append.mp hpq).2.rootLabel k := by
-    rw [rootLabel_eq_iff]
-    simp only [List.get_eq_getElem,
-      Fin.val_cast, Fin.val_natAdd, List.getElem_append_right (Nat.le_add_right _ _),
-      Nat.add_sub_cancel_left]
-  rw [hr, hr]
+  let _ := o
+  let _ := o.toLT
+  rw [descentComposition_eq_ofDescentSet, Composition.cast_ofDescentSet,
+    ← TauCeti.descentSet_comp_cast List.length_append.symm,
+    Composition.restrictRight_ofDescentSet_descentSet,
+    descentComposition_eq_ofDescentSet]
+  exact congrArg (fun f ↦ Composition.ofDescentSet _ (TauCeti.descentSet f))
+    (funext hpq.rootLabel_append_right)
 
 /-- Allowed descents split independently across a cut at a block boundary. -/
 theorem boundaries_descentComposition_subset_append_iff
@@ -186,12 +178,7 @@ theorem boundaries_descentComposition_subset_append_iff
     ((hpq.descentComposition o).cast List.length_append).boundaries ⊆ (α.append β).boundaries ↔
       ((cs.isBruhatPath_append.mp hpq).1.descentComposition o).boundaries ⊆ α.boundaries ∧
       ((cs.isBruhatPath_append.mp hpq).2.descentComposition o).boundaries ⊆ β.boundaries := by
-  rw [← hpq.restrictLeft_descentComposition_append o,
-    ← hpq.restrictRight_descentComposition_append o]
-  refine ⟨fun hs ↦ ⟨Composition.boundaries_restrictLeft_subset hs,
-    Composition.boundaries_restrictRight_subset hs⟩, ?_⟩
-  rintro ⟨hl, hr⟩ j hj
-  exact Composition.boundaries_append_subset_boundaries_append hl hr
-    ((Composition.mem_boundaries_restrictLeft_append_restrictRight_iff _).mpr (Or.inl hj))
+  rw [Composition.boundaries_subset_append_iff, restrictLeft_descentComposition_append,
+    restrictRight_descentComposition_append]
 
 end CoxeterSystem.IsBruhatPath

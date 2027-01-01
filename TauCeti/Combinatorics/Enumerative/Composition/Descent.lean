@@ -53,4 +53,27 @@ theorem ofDescentSet_range (n : ℕ) : ofDescentSet n (Finset.range (n - 1)) = o
     simp only [boundaries_ones, Finset.mem_range, Finset.mem_univ, iff_true]
     omega
 
+variable {m : ℕ} {L : Type*} [LT L] [DecidableLT L]
+
+/-- Cutting a word's descent composition on the left retains the descents of its prefix. -/
+@[simp] theorem restrictLeft_ofDescentSet_descentSet (u : Fin (m + n) → L) :
+    restrictLeft (ofDescentSet (m + n) (TauCeti.descentSet u)) =
+      ofDescentSet m (TauCeti.descentSet (u ∘ Fin.castAdd n)) := by
+  symm
+  refine ofDescentSet_eq_iff.mpr fun i j hij ↦ ?_
+  rw [TauCeti.mem_descentSet_comp_castAdd, and_iff_right (by omega),
+    mem_boundaries_restrictLeft_iff, or_iff_right (show (j.castSucc : ℕ) ≠ m from j.isLt.ne)]
+  exact (castSucc_mem_boundaries_ofDescentSet (i := i.castAdd n) (k := j.castAdd n) hij).symm
+
+/-- Cutting a word's descent composition on the right retains the descents of its suffix. -/
+@[simp] theorem restrictRight_ofDescentSet_descentSet (u : Fin (m + n) → L) :
+    restrictRight (ofDescentSet (m + n) (TauCeti.descentSet u)) =
+      ofDescentSet n (TauCeti.descentSet (u ∘ Fin.natAdd m)) := by
+  symm
+  refine ofDescentSet_eq_iff.mpr fun i j hij ↦ ?_
+  rw [TauCeti.mem_descentSet_comp_natAdd, mem_boundaries_restrictRight_iff,
+    or_iff_right (by simp [hij] : (j.castSucc : ℕ) ≠ 0)]
+  exact (castSucc_mem_boundaries_ofDescentSet (i := Fin.natAdd m i) (k := Fin.natAdd m j)
+    (by simp [hij, add_assoc])).symm
+
 end Composition
