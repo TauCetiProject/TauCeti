@@ -19,8 +19,8 @@ with framing `n` gives the complement with framing `n + 1`. This file proves the
 statement for the type `D` structures over the torus algebra that Lipshitz, Ozsváth and Thurston
 compute from simplified bases of the knot Floer complex
 (`TauCeti.SimplifiedKnotComplex.typeD`): in characteristic two, the box tensor product of the type
-`DA` bimodule of `τ_m` with the structure of framing `n` is homotopy equivalent to the structure of
-framing `n + 1`, for every integer `n`.
+`DA` bimodule of `τ_m` with the structure of framing `n` deformation retracts onto the structure of
+framing `n + 1`, so the two are homotopy equivalent, for every integer `n`.
 
 The box tensor product has the generators `p ⊗ ξ b` at `ι₀`, and `r ⊗ ξ b` and `q ⊗ x` at `ι₁`, for
 the elements `b` of the basis of the knot complex and the generators `x` of the chains. Write the
@@ -36,7 +36,7 @@ generators `r ⊗ ξ b` in the horizontally simplified basis `η`.
   its last generator. If `2τ ≤ n`, the generator `r ⊗ η₀` is added to the end of the unstable chain.
   In both cases its length changes from `|n - 2τ|` to `|n + 1 - 2τ|`.
 
-The homotopy equivalence does all these cancellations at once. Morphisms, homotopies and type `D`
+The deformation retraction does all these cancellations at once. Morphisms, homotopies and type `D`
 structures are written as matrices over the torus algebra with one coordinate matrix over the ground
 ring for each idempotent and chord, and the coordinate matrices are products of the change of basis
 with `0`-`1` matrices of relations between the generators (`Matrix.ofRel`). Each equation then
@@ -50,9 +50,9 @@ part of this file.
 
 ## Main results
 
-* `TauCeti.SimplifiedKnotComplex.nonempty_homotopyEquiv_typeD_add_one_torusMeridianTwistBoxTypeD`:
+* `SimplifiedKnotComplex.nonempty_deformationRetract_typeD_add_one_torusMeridianTwistBoxTypeD`:
   the Dehn twist along the meridian raises the framing of a knot complement by one.
-* `TauCeti.SimplifiedKnotComplex.nonempty_homotopyEquiv_typeD_unknot_torusMeridianTwistBoxTypeD`:
+* `SimplifiedKnotComplex.nonempty_deformationRetract_typeD_unknot_torusMeridianTwistBoxTypeD`:
   the case of the unknot, whose complements are the framed solid tori.
 
 ## References
@@ -351,9 +351,10 @@ private theorem torH_mem_morphisms (W : Matrix K G R) :
     simp [torH, tor, twisted_idem_p, twisted_idem_q, twisted_idem_r]
 
 /-- A pair of morphisms `F` and `P` and a homotopy `H` for the relabelled box tensor product give a
-homotopy equivalence with the box tensor product itself. That `F` is a cycle follows from the other
-equations, by `TauCeti.TypeDStructure.morphismDifferential_eq_zero_of_mul_eq_idMorphism`. -/
-private theorem nonempty_homotopyEquiv_of_twisted
+deformation retraction of the box tensor product itself onto `N'`. That `F` is a cycle follows from
+the other equations, by
+`TauCeti.TypeDStructure.morphismDifferential_eq_zero_of_mul_eq_idMorphism`. -/
+private theorem nonempty_deformationRetract_of_twisted
     {F : Matrix (G ⊕ K') (G ⊕ G ⊕ K) (matchedSummand R genusOne.pair 1)}
     (hF : F ∈ N'.morphisms (twisted h₀ h₁))
     {P : Matrix (G ⊕ G ⊕ K) (G ⊕ K') (matchedSummand R genusOne.pair 1)}
@@ -363,7 +364,7 @@ private theorem nonempty_homotopyEquiv_of_twisted
     (hdP : (twisted h₀ h₁).morphismDifferential N' P = 0) (hFP : F * P = N'.idMorphism)
     (hdH : (twisted h₀ h₁).morphismDifferential (twisted h₀ h₁) H =
       P * F + torOne G (G ⊕ K)) :
-    Nonempty (N'.HomotopyEquiv (torusMeridianTwistBoxTypeD N)) := by
+    Nonempty (N'.DeformationRetract (torusMeridianTwistBoxTypeD N)) := by
   rw [← idMorphism_twisted h₀ h₁] at hdH
   have hd := isUngradedDGAlgebra_matchedSummandDifferential (R := R) (M := genusOne.pair) 1
   have hι (s : Set.range genusOne.pair) :
@@ -376,7 +377,7 @@ private theorem nonempty_homotopyEquiv_of_twisted
   have hM : torusMeridianTwistBoxTypeD N = (twisted h₀ h₁).reindex (boxEquiv h₀ h₁) := by
     ext <;> simp [twisted]
   rw [hM]
-  exact ⟨TypeDStructure.HomotopyEquiv.reindex ⟨F, hF, P, hP,
+  exact ⟨TypeDStructure.DeformationRetract.reindex ⟨F, hF, P, hP,
     TypeDStructure.morphismDifferential_eq_zero_of_mul_eq_idMorphism hd hι hF hdP hFP hdPF, hdP,
     hFP, H, hH, hdH⟩ (boxEquiv h₀ h₁)⟩
 
@@ -826,13 +827,14 @@ include hlen hpair in
 /-- **The Dehn twist along the meridian raises the framing of a knot complement by one.** Suppose
 that the horizontal arrows have positive lengths and pair off every element of the basis `η` other
 than `η₀`, as for the horizontally simplified basis of a knot Floer complex. Then, in every framing
-`n` and over a ring of characteristic two, the type `D` structure with framing `n + 1` is homotopy
-equivalent to the box tensor product of the type `DA` bimodule of the Dehn twist along the meridian
-with the type `D` structure with framing `n`, by morphisms `F` and `P` with `F P = 1` and a
+`n` and over a ring of characteristic two, the type `D` structure with framing `n + 1` is a
+deformation retract of, hence homotopy equivalent to, the box tensor product of the type `DA`
+bimodule of the Dehn twist along the meridian with the type `D` structure with framing `n`, by
+morphisms `F` and `P` with `F P = 1` and a
 homotopy `K` with `∂K = P F + 1`. -/
-theorem nonempty_homotopyEquiv_typeD_add_one_torusMeridianTwistBoxTypeD :
-    Nonempty ((C.typeD (n + 1)).HomotopyEquiv (torusMeridianTwistBoxTypeD (C.typeD n))) :=
-  nonempty_homotopyEquiv_of_twisted (C.typeD_idem_inl n) (C.typeD_idem_inr n)
+theorem nonempty_deformationRetract_typeD_add_one_torusMeridianTwistBoxTypeD :
+    Nonempty ((C.typeD (n + 1)).DeformationRetract (torusMeridianTwistBoxTypeD (C.typeD n))) :=
+  nonempty_deformationRetract_of_twisted (C.typeD_idem_inl n) (C.typeD_idem_inr n)
     (torF_mem_morphisms _ _ (C.typeD_idem_inl _) (C.typeD_idem_inr _) _ _ _)
     (torG_mem_morphisms _ _ (C.typeD_idem_inl _) (C.typeD_idem_inr _) _ _ _)
     (torH_mem_morphisms _ _ _) (C.morphismDifferential_framingProj n hlen hpair)
@@ -846,11 +848,11 @@ variable (R : Type*) [CommRing R] [CharP R 2]
 
 /-- **The Dehn twist on framed solid tori.** The Dehn twist along the meridian takes the type `D`
 structure of the complement of the unknot with framing `n`, a solid torus, to the one with framing
-`n + 1`, up to homotopy equivalence. The unknot has no arrows, so nothing is assumed. -/
-theorem nonempty_homotopyEquiv_typeD_unknot_torusMeridianTwistBoxTypeD (n : ℤ) :
-    Nonempty (((unknot R).typeD (n + 1)).HomotopyEquiv
+`n + 1`, up to deformation retraction. The unknot has no arrows, so nothing is assumed. -/
+theorem nonempty_deformationRetract_typeD_unknot_torusMeridianTwistBoxTypeD (n : ℤ) :
+    Nonempty (((unknot R).typeD (n + 1)).DeformationRetract
       (torusMeridianTwistBoxTypeD ((unknot R).typeD n))) :=
-  (unknot R).nonempty_homotopyEquiv_typeD_add_one_torusMeridianTwistBoxTypeD n (fun h ↦ h.elim)
+  (unknot R).nonempty_deformationRetract_typeD_add_one_torusMeridianTwistBoxTypeD n (fun h ↦ h.elim)
     ⟨fun x y _ ↦ Subsingleton.elim x y,
       fun _ ↦ ⟨.inr (), rfl⟩⟩
 

@@ -74,13 +74,13 @@ on matrices entrywise.
   (`TauCeti.TypeDStructure.reindex`); relabelling matrices along the same equivalences preserves
   morphisms (`TauCeti.TypeDStructure.reindex_mem_morphisms_reindex_iff`), the identity morphism
   (`TauCeti.TypeDStructure.idMorphism_reindex`) and the differential of morphisms
-  (`TauCeti.TypeDStructure.morphismDifferential_reindex`), hence homotopy equivalences
-  (`TauCeti.TypeDStructure.HomotopyEquiv.reindex`).
-* **Homotopy equivalences.** A homotopy equivalence from `N` to `N'`
-  (`TauCeti.TypeDStructure.HomotopyEquiv`) consists of cycles `F` from `N` to `N'` and `P` back
-  with `F * P = 1` and a morphism `H` of `N'` with `∂H = P * F + 1`. They compose
-  (`TauCeti.TypeDStructure.HomotopyEquiv.trans`), and every `N` is homotopy equivalent to itself
-  (`TauCeti.TypeDStructure.HomotopyEquiv.refl`).
+  (`TauCeti.TypeDStructure.morphismDifferential_reindex`), hence deformation retractions
+  (`TauCeti.TypeDStructure.DeformationRetract.reindex`).
+* **Deformation retractions.** A deformation retraction of `N'` onto `N`
+  (`TauCeti.TypeDStructure.DeformationRetract`), a homotopy equivalence, consists of cycles `F`
+  from `N` to `N'` and `P` back with `F * P = 1` and a morphism `H` of `N'` with `∂H = P * F + 1`.
+  They compose (`TauCeti.TypeDStructure.DeformationRetract.trans`) and include the identity
+  (`TauCeti.TypeDStructure.DeformationRetract.refl`).
 * **Iterates of `δ¹`.** The coefficient of `z` in `δᵏ x` is the sum over the paths
   `x = r 0, …, r k = z` of `coeff (r 0) (r 1) ⊗ ⋯ ⊗ coeff (r (k-1)) (r k)` in the `k`-th tensor
   power of `A` over `R` (`TauCeti.TypeDStructure.iteratedCoeff`), with `δ⁰` the identity, `δ¹` the
@@ -114,9 +114,10 @@ one and so does not apply to an ungraded differential algebra.
 * `TauCeti.TypeDStructure.cone`: the mapping cone of a homomorphism.
 * `TauCeti.TypeDStructure.restrict`: the restriction to generators closed under `δ¹`.
 * `TauCeti.TypeDStructure.reindex`: the relabelling of the generators along an equivalence.
-* `TauCeti.TypeDStructure.HomotopyEquiv`: homotopy equivalences of type `D` structures, with
-  `TauCeti.TypeDStructure.HomotopyEquiv.refl`, `TauCeti.TypeDStructure.HomotopyEquiv.trans` and
-  `TauCeti.TypeDStructure.HomotopyEquiv.reindex`.
+* `TauCeti.TypeDStructure.DeformationRetract`: deformation retractions of type `D` structures,
+  with `TauCeti.TypeDStructure.DeformationRetract.refl`,
+  `TauCeti.TypeDStructure.DeformationRetract.trans` and
+  `TauCeti.TypeDStructure.DeformationRetract.reindex`.
 * `TauCeti.TypeDStructure.boxTensor`, `TauCeti.TypeDStructure.boxDifferential`: the box tensor
   product with a right module and its differential, and
   `TauCeti.TypeDStructure.boxTensorDifferential`: the differential restricted to `M ⊗ N`.
@@ -713,14 +714,15 @@ theorem morphismDifferential_reindex (e₁ : Z ≃ Z') (F : Matrix X Z A) :
 
 end Reindex
 
-/-! ### Homotopy equivalences -/
+/-! ### Deformation retractions -/
 
-section HomotopyEquiv
+section DeformationRetract
 
-/-- A **homotopy equivalence** from `N` to `N'`, exhibiting `N` as a deformation retract of `N'`:
+/-- A **deformation retraction** of `N'` onto `N`, exhibiting `N` as a deformation retract of `N'`:
 cycles `hom` from `N` to `N'` and `inv` back with `hom * inv = 1`, and a morphism `homotopy` from
-`N'` to itself with `∂ homotopy = inv * hom + 1`. -/
-structure HomotopyEquiv [DecidableEq X] [DecidableEq X'] (N : TypeDStructure d ι X)
+`N'` to itself with `∂ homotopy = inv * hom + 1`. In particular `hom` is a homotopy equivalence with
+homotopy inverse `inv`. -/
+structure DeformationRetract [DecidableEq X] [DecidableEq X'] (N : TypeDStructure d ι X)
     (N' : TypeDStructure d ι X') where
   /-- The morphism from `N` to `N'`. -/
   hom : Matrix X X' A
@@ -744,13 +746,13 @@ structure HomotopyEquiv [DecidableEq X] [DecidableEq X'] (N : TypeDStructure d �
   morphismDifferential_homotopy :
     morphismDifferential N' N' homotopy = inv * hom + N'.idMorphism
 
-namespace HomotopyEquiv
+namespace DeformationRetract
 
 variable (N) in
-/-- The identity homotopy equivalence of `N`, with the zero homotopy, when the `ι s` are idempotent
-cycles. -/
+/-- The identity deformation retraction of `N`, with the zero homotopy, when the `ι s` are
+idempotent cycles. -/
 def refl [CharP R 2] [DecidableEq X] (hidem : ∀ s, IsIdempotentElem (ι s))
-    (hι : ∀ s, d (ι s) = 0) : HomotopyEquiv N N where
+    (hι : ∀ s, d (ι s) = 0) : DeformationRetract N N where
   hom := N.idMorphism
   hom_mem := idMorphism_mem_morphisms N hidem
   inv := N.idMorphism
@@ -764,11 +766,26 @@ def refl [CharP R 2] [DecidableEq X] (hidem : ∀ s, IsIdempotentElem (ι s))
     rw [map_zero, idMorphism_mul (idMorphism_mem_morphisms N hidem),
       add_self_eq_zero_of_charTwo R]
 
-/-- The composite of homotopy equivalences `f` from `N` to `N'` and `g` from `N'` to `N''`, with the
-homotopy `g.inv * f.homotopy * g.hom + g.homotopy`. -/
+variable (N) in
+@[simp]
+theorem refl_hom [CharP R 2] [DecidableEq X] (hidem : ∀ s, IsIdempotentElem (ι s))
+    (hι : ∀ s, d (ι s) = 0) : (refl N hidem hι).hom = N.idMorphism := (rfl)
+
+variable (N) in
+@[simp]
+theorem refl_inv [CharP R 2] [DecidableEq X] (hidem : ∀ s, IsIdempotentElem (ι s))
+    (hι : ∀ s, d (ι s) = 0) : (refl N hidem hι).inv = N.idMorphism := (rfl)
+
+variable (N) in
+@[simp]
+theorem refl_homotopy [CharP R 2] [DecidableEq X] (hidem : ∀ s, IsIdempotentElem (ι s))
+    (hι : ∀ s, d (ι s) = 0) : (refl N hidem hι).homotopy = 0 := (rfl)
+
+/-- The composite of deformation retractions `f` of `N'` onto `N` and `g` of `N''` onto `N'`, with
+the homotopy `g.inv * f.homotopy * g.hom + g.homotopy`. -/
 def trans [CharP R 2] [DecidableEq X] [DecidableEq X'] [DecidableEq X'']
-    (hd : IsUngradedDGAlgebra d) (f : HomotopyEquiv N N') (g : HomotopyEquiv N' N'') :
-    HomotopyEquiv N N'' where
+    (hd : IsUngradedDGAlgebra d) (f : DeformationRetract N N') (g : DeformationRetract N' N'') :
+    DeformationRetract N N'' where
   hom := f.hom * g.hom
   hom_mem := mul_mem_morphisms f.hom_mem g.hom_mem
   inv := g.inv * f.inv
@@ -794,10 +811,26 @@ def trans [CharP R 2] [DecidableEq X] [DecidableEq X'] [DecidableEq X'']
       ← add_assoc (g.inv * g.hom), add_self_eq_zero_of_charTwo R, zero_add]
     simp only [Matrix.mul_assoc]
 
-/-- **Relabelling preserves homotopy equivalences**: relabelling the morphisms and the homotopy of a
-homotopy equivalence `f` from `N` to `N'` along `e` gives one from `N` to `N'.reindex e`. -/
-def reindex [DecidableEq X] [DecidableEq X'] [DecidableEq X''] (f : HomotopyEquiv N N')
-    (e : X' ≃ X'') : HomotopyEquiv N (N'.reindex e) where
+@[simp]
+theorem trans_hom [CharP R 2] [DecidableEq X] [DecidableEq X'] [DecidableEq X'']
+    (hd : IsUngradedDGAlgebra d) (f : DeformationRetract N N') (g : DeformationRetract N' N'') :
+    (f.trans hd g).hom = f.hom * g.hom := (rfl)
+
+@[simp]
+theorem trans_inv [CharP R 2] [DecidableEq X] [DecidableEq X'] [DecidableEq X'']
+    (hd : IsUngradedDGAlgebra d) (f : DeformationRetract N N') (g : DeformationRetract N' N'') :
+    (f.trans hd g).inv = g.inv * f.inv := (rfl)
+
+@[simp]
+theorem trans_homotopy [CharP R 2] [DecidableEq X] [DecidableEq X'] [DecidableEq X'']
+    (hd : IsUngradedDGAlgebra d) (f : DeformationRetract N N') (g : DeformationRetract N' N'') :
+    (f.trans hd g).homotopy = g.inv * f.homotopy * g.hom + g.homotopy :=
+  (rfl)
+
+/-- **Relabelling preserves deformation retractions**: relabelling the morphisms and the homotopy of
+a deformation retraction `f` of `N'` onto `N` along `e` gives one of `N'.reindex e` onto `N`. -/
+def reindex [DecidableEq X] [DecidableEq X'] [DecidableEq X''] (f : DeformationRetract N N')
+    (e : X' ≃ X'') : DeformationRetract N (N'.reindex e) where
   hom := Matrix.reindex (.refl X) e f.hom
   hom_mem := by
     simpa using (reindex_mem_morphisms_reindex_iff (N := N) (.refl X) e).2 f.hom_mem
@@ -823,9 +856,25 @@ def reindex [DecidableEq X] [DecidableEq X'] [DecidableEq X''] (f : HomotopyEqui
     ext x y
     simp [Matrix.mul_apply]
 
-end HomotopyEquiv
+@[simp]
+theorem reindex_hom [DecidableEq X] [DecidableEq X'] [DecidableEq X''] (f : DeformationRetract N N')
+    (e : X' ≃ X'') : (f.reindex e).hom = Matrix.reindex (.refl X) e f.hom :=
+  (rfl)
 
-end HomotopyEquiv
+@[simp]
+theorem reindex_inv [DecidableEq X] [DecidableEq X'] [DecidableEq X''] (f : DeformationRetract N N')
+    (e : X' ≃ X'') : (f.reindex e).inv = Matrix.reindex e (.refl X) f.inv :=
+  (rfl)
+
+@[simp]
+theorem reindex_homotopy [DecidableEq X] [DecidableEq X'] [DecidableEq X'']
+    (f : DeformationRetract N N') (e : X' ≃ X'') :
+    (f.reindex e).homotopy = Matrix.reindex e e f.homotopy :=
+  (rfl)
+
+end DeformationRetract
+
+end DeformationRetract
 
 /-! ### The box tensor product -/
 
