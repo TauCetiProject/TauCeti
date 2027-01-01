@@ -110,6 +110,9 @@ over `s`, then its integral over any measurable part of `s` disjoint from the fi
   product with the indicator of `B`.
 * `MeasureTheory.IntegrableOn.hasSum_setIntegral_Ioc`: along an unbounded monotone sequence `u`,
   the integrals over the intervals `(u n, u (n + 1)]` add up to the integral over `(u 0, ∞)`.
+* `MeasureTheory.integrable_iff_summable_of_forall_mem_eq`,
+  `MeasureTheory.hasSum_integral_of_forall_mem_eq`: integration of a function that is constant on
+  each set of a countable measurable partition.
 * `MeasureTheory.setIntegral_sub_const`: on a set `s` of finite measure,
   `∫_s (f - c) = ∫_s f - μ(s) • c`.
 * `MeasureTheory.setIntegral_mul_le_mul_setIntegral_abs`: the pairing of an integrable `f` on `Ω`
@@ -640,6 +643,37 @@ theorem setIntegral_Ioc_add_setIntegral_Ioc {α E : Type*} [LinearOrder α] [Top
   rw [← setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
     (hf.mono_set (Ioc_subset_Ioc_right hbc)) (hf.mono_set (Ioc_subset_Ioc_left hab)),
     Ioc_union_Ioc_eq_Ioc hab hbc]
+
+/-- A function with the constant value `c i` on the set `S i`, for each set of a countable
+measurable partition into sets of finite measure, is integrable exactly when the sum of the `‖c i‖`,
+weighted by the measures of the sets, converges. -/
+theorem integrable_iff_summable_of_forall_mem_eq {X ι E : Type*} [MeasurableSpace X]
+    [Countable ι] [NormedAddCommGroup E] {μ : Measure X} {S : ι → Set X} {f : X → E} {c : ι → E}
+    (hm : ∀ i, MeasurableSet (S i)) (hd : Pairwise (Disjoint on S)) (hU : ⋃ i, S i = univ)
+    (hfin : ∀ i, μ (S i) ≠ ∞) (hf : ∀ i, ∀ x ∈ S i, f x = c i) :
+    Integrable f μ ↔ Summable fun i ↦ μ.real (S i) * ‖c i‖ := by
+  have hon (i : ι) : IntegrableOn f (S i) μ :=
+    (integrableOn_const (hfin i)).congr_fun (fun x hx ↦ (hf i x hx).symm) (hm i)
+  have hint (i : ι) : ∫ x in S i, ‖f x‖ ∂μ = μ.real (S i) * ‖c i‖ := by
+    rw [setIntegral_congr_fun (g := fun _ ↦ ‖c i‖) (hm i) fun x hx ↦ congrArg norm (hf i x hx),
+      setIntegral_const, smul_eq_mul]
+  rw [← integrableOn_univ, ← hU]
+  simp only [← hint]
+  exact ⟨fun h ↦ (hasSum_integral_iUnion hm hd h.norm).summable,
+    integrableOn_iUnion_of_summable_integral_norm hon⟩
+
+/-- The integral of an integrable function with the constant value `c i` on the set `S i`, for each
+set of a countable measurable partition, is the sum of the `c i`, weighted by the measures of the
+sets. -/
+theorem hasSum_integral_of_forall_mem_eq {X ι E : Type*} [MeasurableSpace X] [Countable ι]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure X} {S : ι → Set X}
+    {f : X → E} {c : ι → E} (hm : ∀ i, MeasurableSet (S i)) (hd : Pairwise (Disjoint on S))
+    (hU : ⋃ i, S i = univ) (hf : ∀ i, ∀ x ∈ S i, f x = c i) (hi : Integrable f μ) :
+    HasSum (fun i ↦ μ.real (S i) • c i) (∫ x, f x ∂μ) := by
+  have h := hasSum_integral_iUnion hm hd hi.integrableOn
+  rw [hU, setIntegral_univ] at h
+  refine h.congr_fun fun i ↦ ?_
+  rw [setIntegral_congr_fun (hm i) (hf i), setIntegral_const]
 
 /-- For a monotone sequence `u` that is not bounded above, the integrals of `f` over the intervals
 `(u n, u (n + 1)]` add up to its integral over `(u 0, ∞)`. The measure may charge points. -/
