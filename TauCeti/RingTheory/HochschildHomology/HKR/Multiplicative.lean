@@ -92,13 +92,23 @@ private theorem hochschildChainsMap_hochschildShuffle_antisymmetrizedHochschildC
           rfl).hom ∘ₗ
             (TensorProduct.mk k (hochschildChains k A A n) (hochschildChains k A A 1)).flip
               (s₀ ⊗ₜ[k] tprod k ![x])
+  -- `F` unfolds to the left-hand side only definitionally: the composition, `flip` and
+  -- `TensorProduct.mk` do not simplify, because the terms of the complexes are the modules of
+  -- chains only by definition
+  have hFapply (c : hochschildChains k A A n) : F c =
+      hochschildChainsMap (Algebra.TensorProduct.lmul' k : A ⊗[k] A →ₐ[k] A)
+        (Algebra.TensorProduct.lmul' k : A ⊗[k] A →ₐ[k] A).toLinearMap (n + 1)
+          (((hochschildShuffle k A A).f (n + 1)).hom
+            ((ιTensorObj (hochschildChainComplex k A A) (hochschildChainComplex k A A) n 1 (n + 1)
+              rfl).hom (c ⊗ₜ[k] (s₀ ⊗ₜ[k] tprod k ![x])))) :=
+    rfl
   have hF (c : Fin n → A) : F (r₀ ⊗ₜ[k] tprod k c) =
       (-1 : ℤ) ^ n • hochschildSignedInsertion k n x ((r₀ * s₀) ⊗ₜ[k] tprod k c) := by
     have hμ (r : Fin (n + 1)) : (Algebra.TensorProduct.lmul' k : A ⊗[k] A →ₐ[k] A) ∘
         r.insertNth (α := fun _ ↦ A ⊗[k] A) (1 ⊗ₜ[k] ![x] 0) (fun i ↦ c i ⊗ₜ[k] 1) =
           r.insertNth (α := fun _ ↦ A) x c :=
       (Fin.insertNth_eq_iff.2 ⟨by simp, by ext i; simp [Fin.removeNth_apply]⟩).symm
-    rw [hochschildSignedInsertion_tmul_tprod, Finset.smul_sum]
+    rw [hFapply, hochschildSignedInsertion_tmul_tprod, Finset.smul_sum]
     -- not a rewrite, since the terms of the complexes are the modules of chains only by definition
     refine (congrArg (hochschildChainsMap (Algebra.TensorProduct.lmul' k : A ⊗[k] A →ₐ[k] A)
       (Algebra.TensorProduct.lmul' k : A ⊗[k] A →ₐ[k] A).toLinearMap (n + 1))
@@ -106,6 +116,7 @@ private theorem hochschildChainsMap_hochschildShuffle_antisymmetrizedHochschildC
           (Finset.sum_congr rfl fun r _ ↦ (map_zsmul _ _ _).trans ?_))
     rw [hochschildChainsMap_tmul_tprod, hμ, AlgHom.toLinearMap_apply,
       Algebra.TensorProduct.lmul'_apply_tmul, pow_add, mul_smul]
+  rw [← hFapply]
   refine (congrArg F (antisymmetrizedHochschildChain_apply r₀ a)).trans ?_
   rw [antisymmetrizedHochschildChain_snoc, antisymmetrizedHochschildChain_apply]
   simp only [map_sum, map_zsmul_unit, hF, Finset.smul_sum, smul_comm _ ((-1 : ℤ) ^ n)]

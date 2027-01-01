@@ -529,12 +529,15 @@ theorem hochschildSimplicial_map_toMk₁_op_tmul_tprod {q : ℕ} (i : Fin (q + 1
       have h := hochschildSimplicial_map_σ_comp_op_tmul_tprod (Fin.last (q + 1)) (ih 0)
         (c := Pi.mulSingle 0 (a 0)) <|
         Fin.insertNth_eq_iff.2 ⟨by simp, by ext j; simp [Fin.removeNth_apply, Pi.mulSingle_apply]⟩
-      rwa [SimplexCategory.σ_comp_toMk₁_of_le _ _ (by simp [Fin.le_def])] at h
+      rw [SimplexCategory.σ_comp_toMk₁_of_le _ _ (by simp [Fin.le_def]), ← Fin.succ_castSucc,
+        Fin.castSucc_zero] at h
+      exact h
     | succ i =>
       have h := hochschildSimplicial_map_σ_comp_op_tmul_tprod 0 (ih i)
         (c := Pi.mulSingle i.succ (a 0)) <|
         Fin.insertNth_eq_iff.2 ⟨by simp, by ext j; simp [Fin.removeNth_apply, Pi.mulSingle_apply]⟩
-      rwa [SimplexCategory.σ_comp_toMk₁_of_lt _ _ (by simp [Fin.lt_def])] at h
+      rw [SimplexCategory.σ_comp_toMk₁_of_lt _ _ (by simp [Fin.lt_def]), Fin.succ_castSucc] at h
+      exact h
 
 end Simplicial
 

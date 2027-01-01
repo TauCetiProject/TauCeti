@@ -348,11 +348,13 @@ lemma ιTensorObj_shuffle_f_one_one :
     ιTensorObj ((alternatingFaceMapComplex C).obj A) ((alternatingFaceMapComplex C).obj B)
         1 1 2 rfl ≫ (shuffle A B).f 2 =
       ((A.σ 1 ⊗ₘ B.σ 0) - (A.σ 0 ⊗ₘ B.σ 1) : A _⦋1⦌ ⊗ B _⦋1⦌ ⟶ A _⦋2⦌ ⊗ B _⦋2⦌) := by
-  have h (i : Fin 2) : SimplexCategory.toMk₁ (i.rev.succ.castSucc) = SimplexCategory.σ i := by
-    ext j; fin_cases i <;> fin_cases j <;> rfl
-  rw [ιTensorObj_shuffle_f_one_right, Fin.sum_univ_two, sub_eq_neg_add]
-  simpa [SimplicialObject.σ] using congrArg₂
-    (fun f g ↦ -(A.σ 0 ⊗ₘ B.map f.op) + (A.σ 1 ⊗ₘ B.map g.op)) (h 1) (h 0)
+  have h₀ : SimplexCategory.toMk₁ ((0 : Fin 2).succ.castSucc) = SimplexCategory.σ 1 := by
+    ext j; fin_cases j <;> rfl
+  have h₁ : SimplexCategory.toMk₁ ((1 : Fin 2).succ.castSucc) = SimplexCategory.σ 0 := by
+    ext j; fin_cases j <;> rfl
+  rw [ιTensorObj_shuffle_f_one_right, Fin.sum_univ_two, h₀, h₁, Fin.val_zero, Fin.val_one,
+    add_zero, pow_one, neg_one_smul, pow_succ, pow_one, neg_one_mul, neg_neg, one_smul,
+    neg_add_eq_sub, SimplicialObject.σ_def B 0, SimplicialObject.σ_def B 1]
 
 section Braiding
 
