@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Sym.Content
+public import TauCeti.Data.Sym.Basic
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.Algebra.Group.Action.End
 
@@ -44,12 +44,15 @@ theorem stabilizer_eq_fiberSubgroup {α ι : Type*} (I : α → ι) :
   rw [MulAction.mem_stabilizer_iff, smul_eq_comp, Equiv.Perm.inv_def,
     comp_symm_eq_self_iff_mem_fiberSubgroup]
 
-/-- Two words have equal content exactly when one is a place permutation of the other. -/
-theorem content_eq_iff_mem_orbit {ι : Type*} {n : ℕ} {I J : Fin n → ι} :
-    Sym.content I = Sym.content J ↔ J ∈ MulAction.orbit (Equiv.Perm (Fin n)) I := by
-  rw [Sym.content_eq_content_iff, MulAction.mem_orbit_iff]
-  refine exists_congr fun σ ↦ ?_
-  rw [smul_eq_iff_eq_inv_smul]
-  simp only [funext_iff, smul_apply, Equiv.Perm.inv_def, Equiv.symm_symm, Function.comp_apply]
+/-- Two words have equal letter counts exactly when one is a place permutation of the other. -/
+theorem sum_single_eq_iff_mem_orbit {ι : Type*} {n : ℕ} {I J : Fin n → ι} :
+    (∑ t, Finsupp.single (I t) 1 : ι →₀ ℕ) = ∑ t, Finsupp.single (J t) 1 ↔
+      J ∈ MulAction.orbit (Equiv.Perm (Fin n)) I := by
+  rw [Sym.sum_single_eq_sum_single_iff_exists_perm, MulAction.mem_orbit_iff]
+  constructor
+  · rintro ⟨σ, h⟩
+    exact ⟨σ⁻¹, by rw [smul_eq_comp, inv_inv, h]⟩
+  · rintro ⟨σ, h⟩
+    exact ⟨σ⁻¹, by rw [← smul_eq_comp, h]⟩
 
 end TauCeti.TensorWord

@@ -33,8 +33,6 @@ in the resolution calculation; no faithfulness or projectivity is assumed here.
 
 public section
 
-open Sym (degree_content)
-
 noncomputable section
 
 namespace TauCeti.KLR.BlockCyclotomicModule

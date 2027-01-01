@@ -30,8 +30,6 @@ only the direct-sum decomposition into degrees requires homogeneous parameters.
 
 public section
 
-open Sym (content)
-
 noncomputable section
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra

@@ -33,8 +33,6 @@ families is a separate assertion.
 
 public section
 
-open Sym (content)
-
 noncomputable section
 
 open MvPolynomial

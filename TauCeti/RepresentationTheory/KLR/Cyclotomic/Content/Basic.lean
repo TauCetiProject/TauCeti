@@ -34,8 +34,6 @@ Everything holds over every commutative ring and for all parameters.
 
 public section
 
-open Sym (content support_content)
-
 noncomputable section
 
 namespace TauCeti.KLR

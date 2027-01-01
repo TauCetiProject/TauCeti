@@ -41,8 +41,6 @@ work over arbitrary commutative rings and for all parameter families.
 
 public section
 
-open Sym (content content_append content_eq_single_iff)
-
 noncomputable section
 
 open scoped TensorProduct

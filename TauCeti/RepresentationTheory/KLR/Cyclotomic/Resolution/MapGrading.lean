@@ -40,8 +40,6 @@ shift corrects the crossing weight by `4d_c β_c`, and the sum of the two shifts
 
 public section
 
-open Sym (content apply_eq_of_content_eq_single sum_comp_eq_weight_of_content_eq)
-
 noncomputable section
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra

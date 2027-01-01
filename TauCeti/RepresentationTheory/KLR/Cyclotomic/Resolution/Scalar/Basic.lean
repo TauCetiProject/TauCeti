@@ -30,8 +30,6 @@ differential; this file does not assert injectivity of the differential itself.
 
 public section
 
-open Sym (content)
-
 noncomputable section
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra

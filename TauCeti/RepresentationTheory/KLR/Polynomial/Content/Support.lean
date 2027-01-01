@@ -25,8 +25,6 @@ commutative coefficient ring.
 
 public section
 
-open Sym (content)
-
 noncomputable section
 
 namespace TauCeti.KLR

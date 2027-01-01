@@ -57,8 +57,6 @@ for homogeneous parameters (`gradedInductionSequenceIso`). For `m = 1` this is
 
 public section
 
-open Sym (content)
-
 noncomputable section
 
 open CategoryTheory

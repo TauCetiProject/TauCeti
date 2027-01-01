@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Hecke
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.WeightIdempotent
 public import TauCeti.RingTheory.Idempotents.Hom
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.Data.Finsupp.Multiset
 import TauCeti.RepresentationTheory.OfMulAction.Stabilizer
 import TauCeti.RingTheory.Idempotents.Projective
 
@@ -42,7 +43,6 @@ open scoped TensorProduct
 namespace TauCeti
 
 open _root_.MulAction TensorWord
-open Sym (content existsUnique_monotone_content)
 open PiTensorProduct (reindexRepresentation_piTensorProduct_apply)
 
 namespace SchurAlgebra
@@ -53,6 +53,7 @@ variable {ι : Type*} {n : ℕ} {R M : Type*} [CommRing R] [Fintype ι]
   [AddCommMonoid M] [Module R M] (b : Basis ι R M)
 
 local notation "S" => SchurAlgebra R ι n
+local notation "wt[" I "]" => (∑ t, Finsupp.single (I t) 1 : ι →₀ ℕ)
 
 section
 
@@ -66,11 +67,11 @@ local notation "Φ" => equivTensorCentralizer R n b
 /-- On tensor space the weight idempotent keeps just the words with the prescribed
 multiplicities. This includes the zero operator for weights of the wrong degree. -/
 theorem equivTensorCentralizer_weightIdempotent_apply (α : ι →₀ ℕ) (J : Fin n → ι) :
-    (Φ (weightIdempotent R ι n α)).val (B J) = if content J = α then B J else 0 := by
+    (Φ (weightIdempotent R ι n α)).val (B J) = if wt[J] = α then B J else 0 := by
   apply (B).repr.injective
   ext I
   rw [repr_equivTensorCentralizer_apply, weightIdempotent_apply_homogeneousWordMonomial]
-  by_cases h : content J = α
+  by_cases h : wt[J] = α
   · rw [ite_eq_left h, Basis.repr_self_apply]
     grind
   · rw [ite_eq_right h, map_zero, zero_apply]
@@ -80,7 +81,7 @@ theorem equivTensorCentralizer_weightIdempotent_apply (α : ι →₀ ℕ) (J : 
 @[simp]
 theorem equivTensorCentralizer_weightIdempotent_tprod (α : ι →₀ ℕ) (J : Fin n → ι) :
     (Φ (weightIdempotent R ι n α)).val (⨂ₜ[R] i, b (J i)) =
-      if content J = α then (⨂ₜ[R] i, b (J i)) else 0 := by
+      if wt[J] = α then (⨂ₜ[R] i, b (J i)) else 0 := by
   simpa only [Basis.piTensorProduct_apply] using
     equivTensorCentralizer_weightIdempotent_apply b α J
 
@@ -138,7 +139,7 @@ theorem tprod_mem_youngInvariants (I : Fin n → ι) :
     (⨂ₜ[R] i, b (I i)) ∈ youngInvariants b I := by
   simpa only [Basis.piTensorProduct_apply] using basis_mem_youngInvariants b I
 
-local notation "e[" I "]" => weightIdempotent R ι n (content I)
+local notation "e[" I "]" => weightIdempotent R ι n wt[I]
 local notation "Q[" I "]" => (Ideal.span {e[I]} : Ideal S)
 
 /-- Evaluation at a word, restricted to the left ideal cut out by its weight. -/
@@ -168,7 +169,7 @@ private theorem weightEvaluation_injective (I : Fin n → ι) :
     Function.Injective (weightEvaluation b I) := by
   let := tensorModule n b
   intro a c h
-  have he := (orthogonalIdempotents_weightIdempotent R ι n).idem (content I)
+  have he := (orthogonalIdempotents_weightIdempotent R ι n).idem wt[I]
   have heval : (Φ a.val).val (B I) = (Φ c.val).val (B I) := by
     simpa only [coe_weightEvaluation_apply] using congrArg Subtype.val h
   apply Subtype.ext
@@ -176,8 +177,8 @@ private theorem weightEvaluation_injective (I : Fin n → ι) :
   apply Subtype.ext
   apply (B).ext
   intro J
-  by_cases hj : content I = content J
-  · obtain ⟨σ, rfl⟩ := content_eq_iff_mem_orbit.mp hj
+  by_cases hj : wt[I] = wt[J]
+  · obtain ⟨σ, rfl⟩ := sum_single_eq_iff_mem_orbit.mp hj
     rw [← reindexRepresentation_piTensorProduct_apply]
     simp only [equivTensorCentralizer_reindexRepresentation_apply, heval]
   · have zero (x : Q[I]) : (Φ x.val).val (B J) = 0 := by
@@ -235,7 +236,7 @@ theorem projective_youngInvariants (I : Fin n → ι) :
     Module.Projective S (youngInvariants b I) := by
   let := tensorModule n b
   have :=
-    ((orthogonalIdempotents_weightIdempotent R ι n).idem (content I)).projective_span_singleton
+    ((orthogonalIdempotents_weightIdempotent R ι n).idem wt[I]).projective_span_singleton
   exact Module.Projective.of_equiv' (weightProjectiveEquivYoungInvariants b I)
 
 open scoped Pointwise
@@ -249,7 +250,7 @@ noncomputable def youngInvariantsHomEquiv (I : Fin n → ι) :
     (youngInvariants b I →ₗ[S] N) ≃ₗ[R] ↥(e[I] • (⊤ : Submodule R N)) := by
   letI := tensorModule n b
   exact ((weightProjectiveEquivYoungInvariants b I).symm.congrLeft (M := N) R).trans
-    (((orthogonalIdempotents_weightIdempotent R ι n).idem (content I)).spanSingletonHomEquivSMulTop)
+    (((orthogonalIdempotents_weightIdempotent R ι n).idem wt[I]).spanSingletonHomEquivSMulTop)
 
 /-- The representing vector is the pure tensor indexed by the chosen word. -/
 @[simp]
@@ -280,9 +281,12 @@ end
 theorem exists_monotone_weightProjective_equiv [LinearOrder ι] {α : ι →₀ ℕ}
     (hα : α.degree = n) :
     letI := tensorModule n b
-    ∃ I : Fin n → ι, Monotone I ∧ content I = α ∧
+    ∃ I : Fin n → ι, Monotone I ∧ wt[I] = α ∧
       Nonempty ((Ideal.span {weightIdempotent R ι n α} : Ideal S) ≃ₗ[S] youngInvariants b I) := by
-  obtain ⟨I, ⟨hm, hc⟩, _⟩ := existsUnique_monotone_content hα
+  obtain ⟨J, hJ⟩ := (Finsupp.exists_sum_single_eq_iff (ι := Fin n) α).mpr (by simpa using hα)
+  obtain ⟨I, hm, he⟩ := Sym.exists_monotone_ofFn_eq (Sym.ofFn J)
+  have hc := (Sym.sum_single_eq_sum_single_iff.mpr he).trans hJ
+  clear hJ
   subst α
   exact ⟨I, hm, rfl, ⟨weightProjectiveEquivYoungInvariants b I⟩⟩
 

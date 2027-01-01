@@ -37,8 +37,6 @@ The pieces then also have Laurent-series support
 
 public section
 
-open Sym (content)
-
 noncomputable section
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra
