@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.ConstantTerm.WeylInvariance
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Normalizer
 import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.Data.Int.ToNat
 import TauCeti.RepresentationTheory.HeckeAlgebra.ConstantTerm
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.OrderOfVanishing.Basic
@@ -233,18 +234,9 @@ theorem finsum_apply_torusPoints_eq_zpow_mul_of_conj (f : Subgroup.HeckeFunction
     have := subsingleton_of_zero_eq_one (isUnit_zero_iff.mp (hq ▸ q.isUnit))
     exact Subsingleton.elim _ _
   obtain ⟨d, hd⟩ := (D.even_sum_dotProduct_coordinateRoot_sub hϖ h hn hl).two_dvd
-  have hd' := Int.toNat_sub_toNat_neg d
-  have key := D.pow_mul_finsum_apply_torusPoints_eq_of_conj f hϖ h hn hl (j := (-d).toNat)
-    (k := d.toNat) (by rw [hd', hd])
-  have hqd : q ^ d.toNat = q ^ (-d).toNat * q ^ d := by
-    rw [← zpow_natCast, ← zpow_natCast, ← _root_.zpow_add]
-    congr 1
-    linarith
-  rw [hd, Int.mul_ediv_cancel_left _ two_ne_zero]
-  refine (q ^ (-d).toNat).isUnit.mul_right_injective ?_
-  simp only
-  rw [← mul_assoc, ← Units.val_mul, ← hqd, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val, hq,
-    key]
+  rw [hd, Int.mul_ediv_cancel_left _ two_ne_zero, Units.eq_zpow_mul_iff_pow_toNat_mul_eq, hq]
+  exact D.pow_mul_finsum_apply_torusPoints_eq_of_conj f hϖ h hn hl
+    (by rw [Int.toNat_sub_toNat_neg, hd])
 
 /-- **Weyl invariance of the normalized Satake transform of a Chevalley group.** Write `S_f(l)` for
 the sum of `f (T(ϖ ^ l) * u)` over `u ∈ U ⧸ U(R)`. If `r` is a unit of the coefficients with

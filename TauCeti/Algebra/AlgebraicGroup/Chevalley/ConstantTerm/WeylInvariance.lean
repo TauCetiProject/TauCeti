@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Weyl
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.UnipotentOrbit
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.GroupTheory.GroupAction.Orbit.OrbitalSum
 import TauCeti.LinearAlgebra.Basis.DiagonalTorus.RegularPoint
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
@@ -166,10 +167,7 @@ private theorem rpow_mul_tsum_kernel_simpleReflection_of_forall_ne_one
     rw [← map_mul, Units.inv_mul, map_one]
   have key (x : ℝ≥0∞) : (ennAbs O K (a⁻¹ : Kˣ) * x) ^ (1 / 2 : ℝ) * ennAbs O K a =
       (ennAbs O K a * x) ^ (1 / 2 : ℝ) := by
-    have hsq : ennAbs O K a = (ennAbs O K a ^ 2) ^ (1 / 2 : ℝ) := by
-      rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-      norm_num
-    conv_lhs => rw [hsq]
+    conv_lhs => rw [← ENNReal.sq_rpow_one_half (ennAbs O K a)]
     rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
       show ennAbs O K (a⁻¹ : Kˣ) * x * ennAbs O K a ^ 2 =
         ennAbs O K (a⁻¹ : Kˣ) * ennAbs O K a * (ennAbs O K a * x) by ring, ha', one_mul]

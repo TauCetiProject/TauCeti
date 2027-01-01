@@ -272,11 +272,13 @@ theorem prod_posRootsFinset_simpleReflectionTorusParameter {A : Type v} [CommRin
   have hi := t.simpleIndex_mem_support (ht := ht) i
   rw [← Finset.mul_prod_erase _ _ ((mem_posRootsFinset _ _ _).mpr
     (support_subset_posRoots _ _ hi)), torusCharacter_simpleReflectionTorusParameter_simpleRoot]
-  refine congrArg _ (Finset.prod_equiv
-    ((t.rationalRootSystem ht).reflectionPerm (t.simpleIndex ht i))
-    (fun γ ↦ (reflectionPerm_mem_posRootsFinset_erase_iff _ _ hi γ).symm) fun γ _ ↦ ?_)
-  rw [torusCharacter_simpleReflectionTorusParameter_coordinateRoot,
-    reflectionPerm_rationalRootSystem]
+  simp_rw [torusCharacter_simpleReflectionTorusParameter_coordinateRoot,
+    ← reflectionPerm_rationalRootSystem]
+  -- the reindexing rule is stated for sums
+  have key := congrArg Additive.toMul (sum_posRootsFinset_erase_comp_reflectionPerm _ _ hi
+    fun γ ↦ Additive.ofMul (g (torusCharacter s (D.coordinateRoot γ))))
+  simp only [toMul_sum, toMul_ofMul] at key
+  rw [key]
 
 /-- **Weyl invariance is tested on simple reflections.** A function of torus parameters that is
 invariant under the simple reflections takes the same value at `s` and `s'` whenever an element of

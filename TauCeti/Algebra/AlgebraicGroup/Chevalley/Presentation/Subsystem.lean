@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.OrderedProduct
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Commutator
 import TauCeti.Algebra.Group.Subgroup.OrderedProduct
 import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
 
 /-!
 # Root-set subgroups of Steinberg's presented group
@@ -195,23 +196,6 @@ theorem range_steinbergRootSubgroup_le_normalizer_steinbergSubsystemSubgroup {ε
 
 /-! ## Collection for the roots of positive degree -/
 
-/-- For roots `α`, `β` of positive degree, a root `δ = jα + kβ` with `j, k > 0` has degree larger
-than those of `α` and `β`. -/
-private theorem max_lt_degree_of_root_eq_nsmul_add (degree : (Fin t.rank → ℤ) →+ ℚ)
-    {α β δ : Fin t.numRoots} {j k : ℕ}
-    (hα : 0 < degree ((t.simplyConnectedRootDatum ht).root α))
-    (hβ : 0 < degree ((t.simplyConnectedRootDatum ht).root β)) (hj : 0 < j) (hk : 0 < k)
-    (hδ : (t.rationalRootSystem ht).root δ =
-      j • (t.rationalRootSystem ht).root α + k • (t.rationalRootSystem ht).root β) :
-    max (degree ((t.simplyConnectedRootDatum ht).root α))
-        (degree ((t.simplyConnectedRootDatum ht).root β)) <
-      degree ((t.simplyConnectedRootDatum ht).root δ) := by
-  have hj' : (1 : ℚ) ≤ j := by exact_mod_cast hj
-  have hk' : (1 : ℚ) ≤ k := by exact_mod_cast hk
-  rw [(t.root_rationalRootSystem_eq_nsmul_add_nsmul_iff ht α β δ j k).mp hδ, map_add, map_nsmul,
-    map_nsmul, nsmul_eq_mul, nsmul_eq_mul, max_lt_iff]
-  constructor <;> nlinarith
-
 /-- **Ordered products in a root-set subgroup of Steinberg's presented group.** Let `S` be a set of
 roots that contains every root `jα + kβ` with `α, β ∈ S` and `j, k > 0`, and suppose that the roots
 of `S` have positive degree for a degree map on integral weights. Then every element of `Û_S` is a
@@ -258,19 +242,6 @@ theorem mem_steinbergSubsystemSubgroup_iff_exists_list_prod_of_closed {S : Set (
       rw [map_add, map_zero] at h
       linarith [hS₀ r hr, hS₀ s hs]) u v]
     exact Subgroup.one_mem _
-
-/-- A set of roots of positive degree that contains, with a root, every root of larger degree is
-closed under sums with positive coefficients. -/
-theorem mem_of_root_eq_nsmul_add_of_degree {S : Set (Fin t.numRoots)}
-    (degree : (Fin t.rank → ℤ) →+ ℚ)
-    (hS₀ : ∀ γ ∈ S, 0 < degree ((t.simplyConnectedRootDatum ht).root γ))
-    (hS : ∀ γ ∈ S, ∀ δ, degree ((t.simplyConnectedRootDatum ht).root γ) <
-      degree ((t.simplyConnectedRootDatum ht).root δ) → δ ∈ S) :
-    ∀ α ∈ S, ∀ β ∈ S, ∀ (δ : Fin t.numRoots) (j k : ℕ), 0 < j → 0 < k →
-      (t.rationalRootSystem ht).root δ =
-        j • (t.rationalRootSystem ht).root α + k • (t.rationalRootSystem ht).root β → δ ∈ S :=
-  fun α hα β hβ δ _ _ hj hk h ↦ hS β hβ δ <| (le_max_right _ _).trans_lt <|
-    max_lt_degree_of_root_eq_nsmul_add degree (hS₀ α hα) (hS₀ β hβ) hj hk h
 
 /-- **Ordered products for the roots of positive degree.** If `S` is the set of roots of positive
 degree for a degree map on integral weights, every element of `Û_S` is a product
