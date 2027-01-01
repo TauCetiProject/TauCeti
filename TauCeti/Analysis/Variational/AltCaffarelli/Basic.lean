@@ -22,18 +22,21 @@ The *Alt–Caffarelli energy* of a real function `u` on a set `D`, with paramete
 `∫_D (|∇u|² + Q² 1_{u > 0}) ∈ [0, ∞]`
 
 (`TauCeti.altCaffarelliEnergy`), written with the pointwise gradient, as is meaningful for
-functions differentiable almost everywhere such as locally Lipschitz ones. Its stationary points
-under inner variations are the weak solutions of the one-phase Bernoulli free boundary problem: `u`
-is harmonic where it is positive, and `|∇u| = Q` on the free boundary `∂{u > 0}`.
+functions differentiable almost everywhere such as locally Lipschitz ones. It is the energy of the
+one-phase Bernoulli free boundary problem, which asks that `u` be harmonic where it is positive and
+that `|∇u| = Q` on the free boundary `∂{u > 0}`. Stationarity under inner variations is the integral
+identity below; it is not claimed here to imply either of these two conditions.
 
-The indicator function of `{u > 0}` is discontinuous, so the free boundary cannot be varied through
-outer variations `u + tφ`. Along the inner variations `u ∘ Ψ_t`, `Ψ_t x = x + t ξ(x)`, it is
-transported, and for a locally Lipschitz `u` of finite energy the first variation exists and is
+The indicator function of `{u > 0}` is discontinuous, so the volume term of the energy need not be
+differentiable along outer variations `u + tφ`. Inner variations `u ∘ Ψ_t`, `Ψ_t x = x + t ξ(x)`,
+transport this indicator function, and for a locally Lipschitz `u` of finite energy on an open set
+`D` the first inner variation along a `C¹` field `ξ` with compact support in `D` exists and is
 
 `∫_D (2 ⟪∇u, Dξ ∇u⟫ - (|∇u|² + Q² 1_{u > 0}) div ξ)`
 
-(`TauCeti.hasFirstInnerVariation_altCaffarelliEnergy`). Hence `u` is stationary on an open set
-exactly when this integral vanishes for every smooth field `ξ` with compact support there
+(`TauCeti.hasFirstInnerVariation_altCaffarelliEnergy`). Hence a locally Lipschitz `u` is stationary
+on an open set exactly when the integral over that set vanishes for every smooth field `ξ` with
+compact support there
 (`TauCeti.isInnerVariationStationaryOn_altCaffarelliEnergy_iff`).
 
 ## References
@@ -86,16 +89,10 @@ private theorem density_nonneg (Q : ℝ) (v : E → ℝ) (x : E) :
     0 ≤ ‖fderiv ℝ v x‖ ^ 2 + Q ^ 2 * indicator {y | 0 < v y} 1 x :=
   add_nonneg (sq_nonneg _) (mul_nonneg (sq_nonneg _) (indicator_nonneg (by simp) _))
 
-end Energy
-
-/-! ### The first inner variation -/
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {Q : ℝ} {u : E → ℝ} {ξ : E → E} {D Ω : Set E}
-
 /-- A function locally Lipschitz on an open set has finite Alt–Caffarelli energy on its compact
 subsets. -/
-theorem altCaffarelliEnergy_ne_top_of_locallyLipschitzOn (hΩ : IsOpen Ω)
+theorem altCaffarelliEnergy_ne_top_of_locallyLipschitzOn [OpensMeasurableSpace E]
+    [IsFiniteMeasureOnCompacts (volume : Measure E)] {Ω : Set E} (hΩ : IsOpen Ω)
     (hu : LocallyLipschitzOn Ω u) {S : Set E} (hS : IsCompact S) (hSΩ : S ⊆ Ω) :
     altCaffarelliEnergy Q u S ≠ ⊤ := by
   obtain ⟨K, hK⟩ := hu.exists_forall_norm_fderiv_le_of_isCompact (𝕜 := ℝ) hΩ hS hSΩ
@@ -108,9 +105,16 @@ theorem altCaffarelliEnergy_ne_top_of_locallyLipschitzOn (hΩ : IsOpen Ω)
   rw [setLIntegral_const]
   exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hS.measure_lt_top.ne
 
+end Energy
+
+/-! ### The first inner variation -/
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {Q : ℝ} {u : E → ℝ} {ξ : E → E} {D Ω : Set E}
+
 /-- The two terms of the Alt–Caffarelli density are integrable where the energy is finite. -/
-private theorem integrableOn_of_altCaffarelliEnergy_ne_top (hD : IsOpen D) (hu : ContinuousOn u D)
-    (hfin : altCaffarelliEnergy Q u D ≠ ⊤) :
+private theorem integrableOn_of_altCaffarelliEnergy_ne_top (hD : MeasurableSet D)
+    (hu : ContinuousOn u D) (hfin : altCaffarelliEnergy Q u D ≠ ⊤) :
     IntegrableOn (fun x ↦ ‖fderiv ℝ u x‖ ^ 2) D ∧
       IntegrableOn (fun x ↦ Q ^ 2 * indicator {y | 0 < u y} 1 x) D := by
   have h₁ : AEStronglyMeasurable (fun x ↦ ‖fderiv ℝ u x‖ ^ 2) (volume.restrict D) :=
@@ -118,7 +122,7 @@ private theorem integrableOn_of_altCaffarelliEnergy_ne_top (hD : IsOpen D) (hu :
   have h₂ : AEStronglyMeasurable (fun x ↦ Q ^ 2 * indicator {y | 0 < u y} (1 : E → ℝ) x)
       (volume.restrict D) :=
     (aestronglyMeasurable_const.indicator₀ (nullMeasurableSet_lt aemeasurable_const
-      (hu.aemeasurable hD.measurableSet))).const_mul _
+      (hu.aemeasurable hD))).const_mul _
   have hsum : IntegrableOn
       (fun x ↦ ‖fderiv ℝ u x‖ ^ 2 + Q ^ 2 * indicator {y | 0 < u y} 1 x) D :=
     (lintegral_ofReal_ne_top_iff_integrable (h₁.add h₂)
@@ -162,17 +166,19 @@ theorem hasFirstInnerVariation_altCaffarelliEnergy (hD : IsOpen D) (hu : Locally
       (∫ x in D, (2 * ⟪∇ u x, fderiv ℝ ξ x (∇ u x)⟫ -
         (‖∇ u x‖ ^ 2 + Q ^ 2 * indicator {y | 0 < u y} 1 x) *
           LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap)) := by
-  obtain ⟨hi₁, hi₂⟩ := integrableOn_of_altCaffarelliEnergy_ne_top hD hu.continuousOn hfin
+  obtain ⟨hi₁, hi₂⟩ :=
+    integrableOn_of_altCaffarelliEnergy_ne_top hD.measurableSet hu.continuousOn hfin
   have hξD' : support ξ ⊆ D := (subset_tsupport ξ).trans hξD
   have hF := contDiff_norm_sq_dual (E := E)
   -- The gradient term is an energy `∫ F(Du)`; the volume term is transported by `Ψ_t`.
   have e₁ := eventually_integrableOn_comp_innerVariation hD hF hu hi₁ hξ hξc hξD
-  have e₂ := eventually_integrableOn_comp_add_smul hD.measurableSet hi₂ hξ hξc hξD'
+  have e₂ := eventually_integrableOn_comp_add_smul hi₂ hξ hξc hξD'
   have d₁ := hasDerivAt_integral_comp_innerVariation_of_integrableOn hD hF hu hi₁ hξ hξc hξD
-  have d₂ := hasDerivAt_setIntegral_comp_add_smul hD.measurableSet hi₂ hξ hξc hξD'
+  have d₂ := hasDerivAt_setIntegral_comp_add_smul hi₂ hξ hξc hξD'
   refine .of_integral (μ := volume) (f := fun t x ↦ ‖fderiv ℝ (u ∘ fun y ↦ y + t • ξ y) x‖ ^ 2 +
       Q ^ 2 * indicator {y | 0 < u y} 1 (x + t • ξ x))
-    (Eventually.of_forall fun t ↦ rfl) (fun t x ↦ density_nonneg Q (u ∘ fun y ↦ y + t • ξ y) x)
+    (Eventually.of_forall fun t ↦ rfl) (Eventually.of_forall fun t ↦
+      Eventually.of_forall (density_nonneg Q (u ∘ fun y ↦ y + t • ξ y)))
     (by filter_upwards [e₁, e₂] with t h₁ h₂ using h₁.add h₂) ?_
   refine ((d₁.add d₂).congr_deriv ?_).congr_of_eventuallyEq ?_
   · have hDξ : Continuous (fderiv ℝ ξ) := hξ.continuous_fderiv one_ne_zero

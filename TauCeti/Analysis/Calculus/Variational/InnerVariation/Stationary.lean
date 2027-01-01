@@ -54,8 +54,7 @@ variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The energy `𝓔` has first inner variation `δ` at `u` along the vector field `ξ`, on the set `D`:
 for `Ψ_t x = x + t • ξ x` the energy `𝓔 (u ∘ Ψ_t) D` is finite for all small `t`, and its
-derivative at `t = 0` is `δ`. The variation is taken along `u ∘ Ψ_t`; along `u ∘ Ψ_t⁻¹` it has the
-opposite sign. -/
+derivative at `t = 0` is `δ`. The variation is taken along `u ∘ Ψ_t`, not along `u ∘ Ψ_t⁻¹`. -/
 def HasFirstInnerVariation (𝓔 : (E → Y) → Set E → ℝ≥0∞) (u : E → Y) (ξ : E → E) (D : Set E)
     (δ : ℝ) : Prop :=
   (∀ᶠ t : ℝ in 𝓝 0, 𝓔 (u ∘ fun x ↦ x + t • ξ x) D ≠ ⊤) ∧
@@ -95,24 +94,25 @@ then the first inner variation is the derivative at `t = 0` of the real integral
 theorem of_integral [MeasurableSpace E] {μ : Measure E} {f : ℝ → E → ℝ}
     (h𝓔 : ∀ᶠ t : ℝ in 𝓝 0,
       𝓔 (u ∘ fun x ↦ x + t • ξ x) D = ∫⁻ x in D, ENNReal.ofReal (f t x) ∂μ)
-    (hf : ∀ t x, 0 ≤ f t x) (hint : ∀ᶠ t : ℝ in 𝓝 0, IntegrableOn (f t) D μ)
+    (hf : ∀ᶠ t : ℝ in 𝓝 0, 0 ≤ᵐ[μ.restrict D] f t) (hint : ∀ᶠ t : ℝ in 𝓝 0, IntegrableOn (f t) D μ)
     (hderiv : HasDerivAt (fun t ↦ ∫ x in D, f t x ∂μ) δ 0) : HasFirstInnerVariation 𝓔 u ξ D δ := by
   have h : ∀ᶠ t : ℝ in 𝓝 0,
       𝓔 (u ∘ fun x ↦ x + t • ξ x) D = ENNReal.ofReal (∫ x in D, f t x ∂μ) := by
-    filter_upwards [h𝓔, hint] with t h₁ h₂
-    rw [h₁, ofReal_integral_eq_lintegral_ofReal h₂ (Eventually.of_forall (hf t))]
+    filter_upwards [h𝓔, hf, hint] with t h₁ h₀ h₂
+    rw [h₁, ofReal_integral_eq_lintegral_ofReal h₂ h₀]
   refine ⟨h.mono fun t ht ↦ ht ▸ ENNReal.ofReal_ne_top, hderiv.congr_of_eventuallyEq ?_⟩
-  filter_upwards [h] with t ht
-  rw [ht, ENNReal.toReal_ofReal (integral_nonneg (hf t))]
+  filter_upwards [h, hf] with t ht h₀
+  rw [ht, ENNReal.toReal_ofReal (integral_nonneg_of_ae h₀)]
 
 end HasFirstInnerVariation
 
-/-- If inner variations along `ξ` do not move `u`, as for a constant map or for `ξ = 0`, then the
-first inner variation is `0` as soon as the energy of `u` is finite. -/
-theorem hasFirstInnerVariation_zero_of_comp_eq (hu : ∀ t : ℝ, (u ∘ fun x ↦ x + t • ξ x) = u)
-    (hfin : 𝓔 u D ≠ ⊤) : HasFirstInnerVariation 𝓔 u ξ D 0 := by
-  simpa only [hasFirstInnerVariation_iff, hu] using
-    ⟨Eventually.of_forall fun _ ↦ hfin, hasDerivAt_const _ _⟩
+/-- If small inner variations along `ξ` do not move `u`, as for a constant map or for `ξ = 0`, then
+the first inner variation is `0` as soon as the energy of `u` is finite. -/
+theorem hasFirstInnerVariation_zero_of_comp_eq
+    (hu : ∀ᶠ t : ℝ in 𝓝 0, (u ∘ fun x ↦ x + t • ξ x) = u) (hfin : 𝓔 u D ≠ ⊤) :
+    HasFirstInnerVariation 𝓔 u ξ D 0 :=
+  ⟨hu.mono fun t ht ↦ by rwa [ht], (hasDerivAt_const 0 (𝓔 u D).toReal).congr_of_eventuallyEq
+    (hu.mono fun t ht ↦ by simp only [ht])⟩
 
 /-- **The first inner variation of `∫ F(Du)`.** For a nonnegative `C¹` integrand `F`, a locally
 Lipschitz map `u` on an open set `D` with `F(Du)` integrable on `D`, and a `C¹` vector field `ξ`
@@ -127,7 +127,7 @@ theorem hasFirstInnerVariation_lintegral_fderiv {G : Type*} [NormedAddCommGroup 
     HasFirstInnerVariation (fun v A ↦ ∫⁻ x in A, ENNReal.ofReal (F (fderiv ℝ v x)) ∂μ) u ξ D
       (∫ x in D, (fderiv ℝ F (fderiv ℝ u x) ((fderiv ℝ u x).comp (fderiv ℝ ξ x)) -
         F (fderiv ℝ u x) * LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap) ∂μ) :=
-  .of_integral (Eventually.of_forall fun _ ↦ rfl) (fun _ _ ↦ hF₀ _)
+  .of_integral (.of_forall fun _ ↦ rfl) (.of_forall fun _ ↦ .of_forall fun _ ↦ hF₀ _)
     (eventually_integrableOn_comp_innerVariation hD hF hu hint hξ hξc hξD)
     (hasDerivAt_integral_comp_innerVariation_of_integrableOn hD hF hu hint hξ hξc hξD)
 
@@ -173,6 +173,6 @@ theorem isInnerVariationStationaryOn_const_iff {y : Y} :
     IsInnerVariationStationaryOn 𝓔 (fun _ : E ↦ y) Ω ↔
       ∀ D : Set E, IsOpen D → IsCompact (closure D) → closure D ⊆ Ω → 𝓔 (fun _ ↦ y) D ≠ ⊤ :=
   ⟨fun h _ hD hDc hDΩ ↦ h.ne_top hD hDc hDΩ, fun h _ _ _ D hD hDc hDΩ _ ↦
-    hasFirstInnerVariation_zero_of_comp_eq (fun _ ↦ rfl) (h D hD hDc hDΩ)⟩
+    hasFirstInnerVariation_zero_of_comp_eq (.of_forall fun _ ↦ rfl) (h D hD hDc hDΩ)⟩
 
 end TauCeti

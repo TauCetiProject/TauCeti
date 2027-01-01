@@ -26,8 +26,8 @@ first inner variation of its Alt–Caffarelli energy `∫ (|∇u|² + Q² 1_{u >
 
 (`TauCeti.hasFirstInnerVariation_altCaffarelliEnergy_halfSpace`): moving the positivity set,
 on which the energy density is `λ² + Q²`, contributes `λ² + Q²` times the flux of `ξ` through the
-free boundary, and the change of the gradient contributes `-2 λ²` times it. So `u` is stationary
-under inner variations exactly when `λ = Q`
+free boundary, and the change of the gradient contributes `-2 λ²` times it. So, for `Q ≥ 0`, `u`
+is stationary under inner variations exactly when `λ = Q`
 (`TauCeti.isInnerVariationStationaryOn_altCaffarelliEnergy_halfSpace_iff`), which is the free
 boundary condition `|∇u| = Q` of the one-phase Bernoulli problem. In coordinates this is the
 statement for `λ xᵢ⁺` on Euclidean space (`TauCeti.altCaffarelli_halfSpace_stationary_iff`).
