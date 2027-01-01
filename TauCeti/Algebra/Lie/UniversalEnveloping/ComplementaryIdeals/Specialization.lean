@@ -33,6 +33,8 @@ For the centre and the derived ideal of a reductive Lie algebra this is
 ## Main results
 
 * `TauCeti.UniversalEnvelopingAlgebra.specializationOfIsCompl_ι`: the value on a generator.
+* `TauCeti.UniversalEnvelopingAlgebra.specializationOfIsCompl_envelopingEquivOfIsCompl_symm_tmul`:
+  the specialization is `ζ ⊗ id` on `U(L) ≃ Sym(I) ⊗ U(J)`.
 * `UniversalEnvelopingAlgebra.specializationOfIsCompl_map_incl_right`: the specialization is a
   retraction of the inclusion `U(J) → U(L)`; in particular it is surjective.
 * `TauCeti.UniversalEnvelopingAlgebra.restrictScalars_specializationOfIsCompl_ι_left_smul`: `I` acts
@@ -50,6 +52,7 @@ universe u v w
 namespace TauCeti.UniversalEnvelopingAlgebra
 
 open _root_.UniversalEnvelopingAlgebra
+open scoped TensorProduct
 
 variable (R : Type u) {L : Type v} [CommRing R] [LieRing L] [LieAlgebra R L]
   (I J : LieIdeal R L) (h : IsCompl I J) [IsLieAbelian I] (ζ : Module.Dual R I)
@@ -100,6 +103,19 @@ theorem specializationOfIsCompl_ι_right (d : J) :
     specializationOfIsCompl R I J h ζ (ι R (d : L)) = ι R d := by
   rw [specializationOfIsCompl_ι, LieIdeal.prodEquivOfIsCompl_symm_apply_right, map_zero, map_zero,
     zero_add]
+
+-- Not a `simp` lemma: `simp` first rewrites the argument by
+-- `UniversalEnvelopingAlgebra.envelopingEquivOfIsCompl_symm_tmul`.
+/-- `TauCeti.UniversalEnvelopingAlgebra.specializationOfIsCompl` is `ζ ⊗ id` on
+`U(L) ≃ Sym(I) ⊗ U(J)`: it sends the pure tensor `a ⊗ u` to `ζ(a) • u`, for the extension of `ζ` to
+`Sym(I)`. -/
+theorem specializationOfIsCompl_envelopingEquivOfIsCompl_symm_tmul (a : SymmetricAlgebra R I)
+    (u : UJ) :
+    specializationOfIsCompl R I J h ζ ((envelopingEquivOfIsCompl R I J h).symm (a ⊗ₜ[R] u)) =
+      SymmetricAlgebra.lift ζ a • u := by
+  rw [specializationOfIsCompl, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+    AlgEquiv.apply_symm_apply, AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+    AlgEquiv.toAlgHom_apply, Algebra.TensorProduct.lid_tmul]
 
 /-- `TauCeti.UniversalEnvelopingAlgebra.specializationOfIsCompl` is a retraction of the inclusion
 `U(J) → U(L)`. -/

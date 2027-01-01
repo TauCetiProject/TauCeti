@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+public import TauCeti.Algebra.Lie.Reductive.Enveloping.Center
 public import TauCeti.Algebra.Lie.Reductive.WithCentralWeight
 public import TauCeti.Algebra.Lie.UniversalEnveloping.ComplementaryIdeals.Specialization
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
@@ -47,6 +48,8 @@ such as the Bernstein–Gelfand–Gelfand complex of the derived ideal, into com
 
 * `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom_ι`: the value on a generator `x`, the scalar
   `ζ` of its central component plus its component in the derived ideal.
+* `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom_reductiveEnveloping_symm_tmul`:
+  `centralWeightHom ζ` is `ζ ⊗ id` on `U(L) ≃ Sym(z(L)) ⊗ U([L, L])`.
 * `UniversalEnvelopingAlgebra.centralWeightHom_map_incl_derivedSeries`: `centralWeightHom ζ` is a
   retraction of the inclusion `U([L, L]) → U(L)`; in particular it is surjective.
 * `TauCeti.UniversalEnvelopingAlgebra.restrictScalars_centralWeightHom_ι_center_smul`: the centre
@@ -65,7 +68,7 @@ public section
 
 open LieAlgebra CategoryTheory
 
-open scoped DirectSum
+open scoped DirectSum TensorProduct
 
 universe u v w x
 
@@ -126,6 +129,18 @@ derived ideal. -/
 theorem centralWeightHom_ι_derivedSeries (d : derivedSeries K L 1) :
     centralWeightHom K L ζ (ι K (d : L)) = ι K d := by
   rw [centralWeightHom, specializationOfIsCompl_ι_right]
+
+-- Not a `simp` lemma: `simp` first rewrites the argument by
+-- `UniversalEnvelopingAlgebra.reductiveEnveloping_symm_tmul`.
+/-- `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom ζ` is `ζ ⊗ id` on
+`U(L) ≃ Sym(z(L)) ⊗ U([L, L])`: it sends the pure tensor `a ⊗ u` to `ζ(a) • u`, for the extension
+of `ζ` to `Sym(z(L))`. -/
+theorem centralWeightHom_reductiveEnveloping_symm_tmul (a : SymmetricAlgebra K (center K L))
+    (u : UD) :
+    centralWeightHom K L ζ ((reductiveEnveloping K L).symm (a ⊗ₜ[K] u)) =
+      SymmetricAlgebra.lift ζ a • u := by
+  rw [centralWeightHom, reductiveEnveloping_def,
+    specializationOfIsCompl_envelopingEquivOfIsCompl_symm_tmul]
 
 /-- `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom ζ` is a retraction of the inclusion
 `U([L, L]) → U(L)`. -/

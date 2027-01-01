@@ -47,7 +47,12 @@ augmented complex is exact in degree zero.
   `TauCeti.IsDominantIntegral.reductiveBGGComplexXIso_hom_apply` and
   `TauCeti.IsDominantIntegral.reductiveBGGComplexXIso_inv_apply` on components.
 
-The target of the augmentation is `L(ζ, lam)` by `TauCeti.reductiveIrreducibleQuotientIso`.
+The target of the augmentation is `L(ζ, lam)` by `TauCeti.reductiveIrreducibleQuotientIso`. In the
+coordinates `reductiveBGGComplexXIso`, the differential and the augmentation on the summands
+`M(ζ, w·lam)` are `TauCeti.IsDominantIntegral.reductiveBGGComplex_d_lof` and
+`TauCeti.IsDominantIntegral.reductiveBGGAugmentation_hom_lof`; on arbitrary elements they are
+`TauCeti.IsDominantIntegral.reductiveBGGComplex_d_hom_apply` and
+`TauCeti.IsDominantIntegral.reductiveBGGAugmentation_hom_apply`.
 
 ## Main results
 
@@ -193,6 +198,100 @@ theorem IsDominantIntegral.reductiveBGGComplexXIso_inv_apply (hlam : IsDominantI
   rw [LinearEquiv.eq_symm_apply, ← hlam.reductiveBGGComplexXIso_hom_apply hε i,
     Iso.inv_hom_id_apply]
 
+/-- `TauCeti.WithCentralWeight.of` commutes with the inclusions of the summands, componentwise. -/
+private theorem of_lof_apply {i : ℕ} [DecidableEq (IsKilling.rootSystem H).weylGroup]
+    (w u : {w // (weylCoxeterSystem (IsKilling.rootSystem H) b).length w = i})
+    (c : VermaModule b (dotAction (IsKilling.rootSystem H) b w lam)) :
+    letI (μ : Dual K H) := asModule K L (ReductiveVermaModule b ζ μ)
+    WithCentralWeight.of ζ (DirectSum.lof UD _ (fun u : {u //
+        (weylCoxeterSystem (IsKilling.rootSystem H) b).length u = i} ↦
+        VermaModule b (dotAction (IsKilling.rootSystem H) b u lam)) w c u) =
+      DirectSum.lof UL _ (fun u : {u //
+        (weylCoxeterSystem (IsKilling.rootSystem H) b).length u = i} ↦
+        ReductiveVermaModule b ζ (dotAction (IsKilling.rootSystem H) b u lam)) w
+        (WithCentralWeight.of ζ c) u := by
+  let (μ : Dual K H) := asModule K L (ReductiveVermaModule b ζ μ)
+  rcases eq_or_ne w u with rfl | hwu
+  · rw [DirectSum.lof_apply, DirectSum.lof_apply]
+  · rw [DirectSum.lof_eq_of, DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ hwu.symm,
+      DirectSum.of_eq_of_ne _ _ _ hwu.symm, map_zero]
+
+/-- The inverse of `TauCeti.IsDominantIntegral.reductiveBGGComplexXIso` on the summand `M(ζ, w·lam)`
+is the inverse of `TauCeti.WithCentralWeight.of` into the summand `M(w·lam)`, after the
+identifications `TauCeti.IsDominantIntegral.reductiveBGGComplex_X` and
+`TauCeti.IsDominantIntegral.bggComplex_X` of the terms. -/
+theorem IsDominantIntegral.reductiveBGGComplexXIso_inv_lof (hlam : IsDominantIntegral b lam)
+    (hε : (weylCoxeterSystem (IsKilling.rootSystem H) b).IsBalancedSign ε) {i : ℕ}
+    [DecidableEq (IsKilling.rootSystem H).weylGroup]
+    (w : {w // (weylCoxeterSystem (IsKilling.rootSystem H) b).length w = i})
+    (m : ReductiveVermaModule b ζ (dotAction (IsKilling.rootSystem H) b w lam)) :
+    letI (μ : Dual K H) := asModule K L (ReductiveVermaModule b ζ μ)
+    (eqToHom (hlam.bggComplex_X hε i)).hom ((eqToHom (hlam.reductiveBGGComplex_X hε i)).hom
+        ((hlam.reductiveBGGComplexXIso hε i).inv (DirectSum.lof UL _ _ w m))) =
+      DirectSum.lof UD _ (fun u : {u //
+          (weylCoxeterSystem (IsKilling.rootSystem H) b).length u = i} ↦
+          VermaModule b (dotAction (IsKilling.rootSystem H) b u lam)) w
+        ((WithCentralWeight.of ζ).symm m) := by
+  let (μ : Dual K H) := asModule K L (ReductiveVermaModule b ζ μ)
+  refine DirectSum.ext fun u ↦ ?_
+  rw [reductiveBGGComplexXIso_inv_apply, LinearEquiv.symm_apply_eq, of_lof_apply,
+    LinearEquiv.apply_symm_apply]
+
+/-- The differential of the BGG complex of `L` out of degree `i + 1` on an element `y`, read in the
+direct sums of `TauCeti.IsDominantIntegral.reductiveBGGComplex_X` and
+`TauCeti.IsDominantIntegral.bggComplex_X`: the differential `TauCeti.bggDifferential` of the derived
+ideal. -/
+theorem IsDominantIntegral.reductiveBGGComplex_d_hom_apply (hlam : IsDominantIntegral b lam)
+    (hε : (weylCoxeterSystem (IsKilling.rootSystem H) b).IsBalancedSign ε) {i : ℕ}
+    (y : (hlam.reductiveBGGComplex ζ hε).X (i + 1)) :
+    (eqToHom (hlam.bggComplex_X hε i)).hom ((eqToHom (hlam.reductiveBGGComplex_X hε i)).hom
+        (((hlam.reductiveBGGComplex ζ hε).d (i + 1) i).hom y)) =
+      bggDifferential b lam ε i ((eqToHom (hlam.bggComplex_X hε (i + 1))).hom
+        ((eqToHom (hlam.reductiveBGGComplex_X hε (i + 1))).hom y)) := by
+  have h : (hlam.reductiveBGGComplex ζ hε).d (i + 1) i ≫ eqToHom (hlam.reductiveBGGComplex_X hε i) ≫
+      (ModuleCat.restrictScalars.{max u v} (centralWeightHom K L ζ : UL →+* UD)).map
+        (eqToHom (hlam.bggComplex_X hε i)) =
+      eqToHom (hlam.reductiveBGGComplex_X hε (i + 1)) ≫
+        (ModuleCat.restrictScalars.{max u v} (centralWeightHom K L ζ : UL →+* UD)).map
+          (eqToHom (hlam.bggComplex_X hε (i + 1))) ≫
+        (ModuleCat.restrictScalars.{max u v} (centralWeightHom K L ζ : UL →+* UD)).map
+          (ModuleCat.ofHom (bggDifferential b lam ε i)) := by
+    simp [reductiveBGGComplex_d, bggComplex_d, eqToHom_map]
+  have hy := ConcreteCategory.congr_hom h y
+  simp only [ConcreteCategory.comp_apply, ModuleCat.restrictScalars.map_apply] at hy
+  -- `hy` is the claim by definition: restriction of scalars does not change the underlying types,
+  -- and the underlying map of `ModuleCat.ofHom f` is `f`.
+  exact hy
+
+/-- The differential of the BGG complex of `L` on the summand `M(ζ, w·lam)`, in the coordinates
+`TauCeti.IsDominantIntegral.reductiveBGGComplexXIso`: the sum over the elements `u ≤ w` one shorter
+than `w` of `ε u w` times the transition map `M(ζ, w·lam) → M(ζ, u·lam)`, the transition map
+`TauCeti.VermaModule.dotTransition` of the derived ideal read through
+`TauCeti.WithCentralWeight.of`. -/
+@[simp]
+theorem IsDominantIntegral.reductiveBGGComplex_d_lof (hlam : IsDominantIntegral b lam)
+    (hε : (weylCoxeterSystem (IsKilling.rootSystem H) b).IsBalancedSign ε) {i : ℕ}
+    [DecidableEq (IsKilling.rootSystem H).weylGroup]
+    (w : {w // (weylCoxeterSystem (IsKilling.rootSystem H) b).length w = i + 1})
+    (m : ReductiveVermaModule b ζ (dotAction (IsKilling.rootSystem H) b w lam)) :
+    letI (μ : Dual K H) := asModule K L (ReductiveVermaModule b ζ μ)
+    (hlam.reductiveBGGComplexXIso hε i).hom (((hlam.reductiveBGGComplex ζ hε).d (i + 1) i).hom
+        ((hlam.reductiveBGGComplexXIso hε (i + 1)).inv (DirectSum.lof UL _ _ w m))) =
+      ∑ u ∈ (weylCoxeterSystem (IsKilling.rootSystem H) b).bruhatLevel w i,
+        (ε u w : ℤ) • DirectSum.lof UL _ (fun u : {u //
+          (weylCoxeterSystem (IsKilling.rootSystem H) b).length u = i} ↦
+          ReductiveVermaModule b ζ (dotAction (IsKilling.rootSystem H) b u lam)) u
+          (WithCentralWeight.of ζ (VermaModule.dotTransition b lam u w
+            ((WithCentralWeight.of ζ).symm m))) := by
+  let (μ : Dual K H) := asModule K L (ReductiveVermaModule b ζ μ)
+  refine DirectSum.ext fun u ↦ ?_
+  rw [reductiveBGGComplexXIso_hom_apply, reductiveBGGComplex_d_hom_apply,
+    reductiveBGGComplexXIso_inv_lof, bggDifferential_lof]
+  simp only [DirectSum.sum_apply, map_sum]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  rw [← map_zsmul (DirectSum.lof UD _ _ x), ← map_zsmul (DirectSum.lof UL _ _ x),
+    ← map_zsmul (WithCentralWeight.of ζ), of_lof_apply]
+
 /-! ### The augmentation -/
 
 /-- **The augmentation of the BGG complex of `L`**, from its term of degree zero onto `L(lam)` with
@@ -218,6 +317,44 @@ theorem IsDominantIntegral.reductiveBGGAugmentation_eq (hlam : IsDominantIntegra
         (hlam.bggAugmentation hε) :=
   eq_of_heq ((heq_of_eq (by rw [reductiveBGGAugmentation])).trans
     (eqToHom_comp_heq _ (hlam.reductiveBGGComplex_X hε 0)).symm)
+
+/-- The augmentation of the BGG complex of `L` on an element `y` of its term of degree zero, read in
+the direct sums of `TauCeti.IsDominantIntegral.reductiveBGGComplex_X` and
+`TauCeti.IsDominantIntegral.bggComplex_X`: the component of `y` in `M(1·lam)`, followed by the
+chosen embedding in `M(lam)` and the projection `M(lam) → L(lam)`. -/
+theorem IsDominantIntegral.reductiveBGGAugmentation_hom_apply (hlam : IsDominantIntegral b lam)
+    (hε : (weylCoxeterSystem (IsKilling.rootSystem H) b).IsBalancedSign ε)
+    (y : (hlam.reductiveBGGComplex ζ hε).X 0) :
+    (hlam.reductiveBGGAugmentation ζ hε).hom y = irreducibleQuotientMk b lam
+      (VermaModule.dotHom b lam 1 (DirectSum.component UD _ _ ⟨1, CoxeterSystem.length_one _⟩
+        ((eqToHom (hlam.bggComplex_X hε 0)).hom
+          ((eqToHom (hlam.reductiveBGGComplex_X hε 0)).hom y)))) := by
+  simp only [hlam.reductiveBGGAugmentation_eq, ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.restrictScalars.map_apply]
+  -- Restriction of scalars does not change the underlying types.
+  exact hlam.bggAugmentation_hom_apply hε _
+
+/-- The augmentation of the BGG complex of `L` on the summand `M(ζ, 1·lam)` of its term of degree
+zero, in the coordinates `TauCeti.IsDominantIntegral.reductiveBGGComplexXIso`: the chosen embedding
+in `M(lam)` followed by the projection `M(lam) → L(lam)`, on the underlying element of `M(1·lam)`.
+Read in `L(ζ, lam)` through `TauCeti.reductiveIrreducibleQuotientIso`, it is the image of this
+element under `TauCeti.WithCentralWeight.of` (`TauCeti.reductiveIrreducibleQuotientIso_hom_apply`).
+-/
+@[simp]
+theorem IsDominantIntegral.reductiveBGGAugmentation_hom_lof (hlam : IsDominantIntegral b lam)
+    (hε : (weylCoxeterSystem (IsKilling.rootSystem H) b).IsBalancedSign ε)
+    [DecidableEq (IsKilling.rootSystem H).weylGroup]
+    (m : ReductiveVermaModule b ζ (dotAction (IsKilling.rootSystem H) b 1 lam)) :
+    letI (μ : Dual K H) := asModule K L (ReductiveVermaModule b ζ μ)
+    (hlam.reductiveBGGAugmentation ζ hε).hom ((hlam.reductiveBGGComplexXIso hε 0).inv
+      (DirectSum.lof UL _ (fun u : {u //
+        (weylCoxeterSystem (IsKilling.rootSystem H) b).length u = 0} ↦
+          ReductiveVermaModule b ζ (dotAction (IsKilling.rootSystem H) b u lam))
+        ⟨1, CoxeterSystem.length_one _⟩ m)) =
+      irreducibleQuotientMk b lam
+        (VermaModule.dotHom b lam 1 ((WithCentralWeight.of ζ).symm m)) := by
+  rw [hlam.reductiveBGGAugmentation_hom_apply, reductiveBGGComplexXIso_inv_lof,
+    DirectSum.component.lof_self]
 
 /-- The augmentation of the BGG complex of `L` vanishes on the image of the differential out of
 degree one, so that the augmented complex `ChainComplex.augment` can be formed. -/
