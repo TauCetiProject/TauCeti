@@ -14,6 +14,7 @@ public import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.FieldTheory.Galois.OpenSubgroup
+import TauCeti.RingTheory.FiniteType.Generators
 import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
@@ -233,20 +234,9 @@ theorem exists_finiteDimensional_forall_coeff_mem [Algebra.FiniteType k H]
     {μ : baseChange (K := K) H ⟶ CommHopfAlgCat.of K (LaurentPolynomial K)}
     (hμ : ∀ (h : H) n, IsIntegral k ((μ.hom (1 ⊗ₜ h)).coeff n)) :
     ∃ (F : IntermediateField k K) (s : Set H), FiniteDimensional k F ∧ Algebra.adjoin k s = ⊤ ∧
-      ∀ h ∈ s, ∀ n, (μ.hom (1 ⊗ₜ h)).coeff n ∈ F := by
-  classical
-  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := H)
-  let S : Finset K := s.biUnion fun h ↦ (μ.hom (1 ⊗ₜ h)).coeff.frange
-  have hS : ∀ x ∈ S, IsIntegral k x := fun x hx ↦ by
-    obtain ⟨h, -, hx⟩ := Finset.mem_biUnion.mp hx
-    obtain ⟨n, rfl⟩ := (Finsupp.mem_frange.mp hx).2
-    exact hμ h n
-  refine ⟨IntermediateField.adjoin k (S : Set K), s,
-    IntermediateField.finiteDimensional_adjoin hS, hs, fun h hh n ↦ ?_⟩
-  by_cases hn : (μ.hom (1 ⊗ₜ h)).coeff n = 0
-  · exact hn ▸ zero_mem _
-  · exact IntermediateField.subset_adjoin _ _ (Finset.mem_biUnion.mpr
-      ⟨h, hh, Finsupp.mem_frange.mpr ⟨hn, n, rfl⟩⟩)
+      ∀ h ∈ s, ∀ n, (μ.hom (1 ⊗ₜ h)).coeff n ∈ F :=
+  Algebra.FiniteType.exists_finiteDimensional_forall_apply_mem
+    (fun h : H ↦ (μ.hom (1 ⊗ₜ h)).coeff) hμ
 
 /-- Over an integral field extension, the stabilizer of a cocharacter class of a finite-type
 group is open in the Krull topology. -/

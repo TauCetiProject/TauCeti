@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cocharacter
-public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.DiagonalizableHom
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Hom.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Basic
 import Mathlib.RingTheory.FiniteStability
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
@@ -64,14 +63,6 @@ universe u
 
 namespace SlopeProtorus
 
-/-- Conjugation commutes with regarding a cocharacter as a homomorphism from the slope protorus. -/
-theorem character_comp_smul {k L H : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L]
-    [CommSemiring H] [HopfAlgebra k H] (q : ℚ) (g : GaloisPoints k H L)
-    (l : L ⊗[k] H →ₐc[L] LaurentPolynomial L) :
-    (character L q).comp (g • l) = g • (character L q).comp l := by
-  rw [GaloisPoints.smul_cocharacter_def, BialgHom.conjCocharacter_def,
-    GaloisPoints.smul_diagonalizableHom_def, BialgHom.comp_assoc]
-
 variable {k K M H : Type u} [Field k] [Field K] [IsAlgClosed K] [Algebra k K] [Field M]
   [IsAlgClosed M] [Algebra k M] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
 
@@ -103,7 +94,7 @@ theorem mapScalars_surjective (ι : K →ₐ[k] M) :
     · exact zero_mem _
   obtain ⟨f₀, hf₀⟩ := (BialgHom.exists_mapScalars_eq_iff ι.injective).2 hcoeff
   exact ⟨.mk f₀, by
-    rw [DiagonalizableHomClasses.mapScalars_mk, hf₀, character_comp_smul, hf,
+    rw [DiagonalizableHomClasses.mapScalars_mk, hf₀, GaloisPoints.comp_smul_bialgHom, hf,
       DiagonalizableHomClasses.mk_smul]⟩
 
 /-- **The conjugacy classes of homomorphisms `D → G` over two algebraically closed extensions of `k`

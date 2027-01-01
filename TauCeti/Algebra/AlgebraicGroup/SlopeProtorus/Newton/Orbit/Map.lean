@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Kernel
-public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.OrbitSpace
+public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Orbit.Space
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 import TauCeti.NumberTheory.LocalField.Unramified.Completion.AlgebraicClosure
 
@@ -87,7 +87,7 @@ morphism of `b`. -/
 theorem newtonHom_mul_mul_mapValue_inv_eq_smul (b g : WithConv (H →ₐ[E] Breve E)) :
     newtonHom (g * b * (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E) g)⁻¹) =
       GaloisPoints.equiv E H (Breve E) g • newtonHom b := by
-  rw [newtonHom_mul_mul_mapValue_inv, GaloisPoints.smul_diagonalizableHom_def,
+  rw [newtonHom_mul_mul_mapValue_inv, GaloisPoints.smul_bialgHom_def,
     GaloisPoints.baseChangeEquiv_apply, MulEquiv.symm_apply_apply]
 
 namespace KottwitzSet
@@ -124,7 +124,7 @@ theorem frobenius_smul_newtonClass (x : KottwitzSet E H) :
   have h : newtonHom (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E) b) =
       GaloisPoints.equiv E H (Breve E) b⁻¹ • newtonHom b := by
     rw [newtonHom_mapValue_frobenius_eq_comp_pointConjugationBialgEquiv_inv,
-      GaloisPoints.smul_diagonalizableHom_def, GaloisPoints.baseChangeEquiv_apply,
+      GaloisPoints.smul_bialgHom_def, GaloisPoints.baseChangeEquiv_apply,
       MulEquiv.symm_apply_apply]
   rw [newtonClass_mk, DiagonalizableHomClasses.smul_mk, mapScalars_frobenius_newtonHom, h,
     DiagonalizableHomClasses.mk_smul]

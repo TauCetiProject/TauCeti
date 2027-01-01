@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Hom.Action
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.ScalarMap
 public import Mathlib.FieldTheory.Normal.Defs
 import Mathlib.FieldTheory.KrullTopology
 import Mathlib.RingTheory.FiniteStability
-import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.RingTheory.FiniteType.Generators
 import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
@@ -23,8 +21,9 @@ import TauCeti.RingTheory.FiniteType.PointSeparation
 Let `G = Spec H` be an affine group over `k`, let `X` be a commutative group, and let `D(X)` be the
 diagonalizable group with character group `X`. For a commutative `k`-algebra `L`, the group `G(L)`
 acts by conjugation on the homomorphisms `D(X)_L → G_L`, which are given by their coordinate maps
-`L ⊗[k] H →ₐc[L] L[X]`. This file studies the set `TauCeti.DiagonalizableHomClasses k H X L` of the
-conjugacy classes. For `X = ℤ` these are the conjugacy classes of cocharacters of `G_L`.
+`L ⊗[k] H →ₐc[L] L[X]` (see `TauCeti.GaloisPoints.smul_bialgHom_def`). This file studies the set
+`TauCeti.DiagonalizableHomClasses k H X L` of the conjugacy classes. For `X = ℤ` these are the
+conjugacy classes of cocharacters of `G_L`.
 
 The conjugacy classes are functorial in `G` and in the `k`-algebra `L`. In particular `Gal(L/k)`
 acts on them, and it fixes the classes of the homomorphisms defined over `k`. If `L` is an algebraic
@@ -37,7 +36,6 @@ specialized along a homomorphism `A → L`, which exists by the Nullstellensatz.
 
 ## Main definitions
 
-* The action of `TauCeti.GaloisPoints k H L` by conjugation on the homomorphisms `D(X)_L → G_L`.
 * `TauCeti.DiagonalizableHomClasses k H X L`: the set of conjugacy classes.
 * `TauCeti.DiagonalizableHomClasses.map`, `TauCeti.DiagonalizableHomClasses.mapScalars`:
   functoriality in `G` and in `L`.
@@ -68,27 +66,8 @@ namespace TauCeti
 
 namespace GaloisPoints
 
-variable {k L M H H' X : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L]
-  [CommSemiring M] [Algebra k M] [CommSemiring H] [HopfAlgebra k H]
-  [CommSemiring H'] [HopfAlgebra k H'] [CommMonoid X]
-
-/-- The group `G(L)` acts on the homomorphisms `D(X)_L → G_L` by conjugation. -/
-noncomputable instance : SMul (GaloisPoints k H L) (L ⊗[k] H →ₐc[L] MonoidAlgebra L X) where
-  smul g f := f.comp (HopfAlgebra.pointConjugationBialgEquiv (baseChangeEquiv k L H g)).toBialgHom
-
-/-- The action of `G(L)` on the homomorphisms `D(X)_L → G_L` is conjugation. -/
-theorem smul_diagonalizableHom_def (g : GaloisPoints k H L)
-    (f : L ⊗[k] H →ₐc[L] MonoidAlgebra L X) :
-    g • f = f.comp
-      (HopfAlgebra.pointConjugationBialgEquiv (baseChangeEquiv k L H g)).toBialgHom :=
-  (rfl)
-
-noncomputable instance :
-    MulAction (GaloisPoints k H L) (L ⊗[k] H →ₐc[L] MonoidAlgebra L X) where
-  one_smul f := BialgHom.coe_toAlgHom_injective <| by
-    simp [smul_diagonalizableHom_def]
-  mul_smul g g' f := BialgHom.coe_toAlgHom_injective <| by
-    simp [smul_diagonalizableHom_def, HopfAlgebra.pointConjugationAlgHom_mul, AlgHom.comp_assoc]
+variable {k L M H X : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L]
+  [CommSemiring M] [Algebra k M] [CommSemiring H] [HopfAlgebra k H] [CommMonoid X]
 
 /-- The point of `G` with values in `L[X]` given by a homomorphism `D(X)_L → G_L`. -/
 private noncomputable def toPoint (f : L ⊗[k] H →ₐc[L] MonoidAlgebra L X) :
@@ -122,7 +101,7 @@ private theorem toPoint_smul (g : GaloisPoints k H L) (f : L ⊗[k] H →ₐc[L]
         AlgHom.mapValue (structureMap k L X) ((equiv k H L).symm g) := by
     ext h : 2
     simp [structureMap]
-  rw [toPoint, smul_diagonalizableHom_def, HopfAlgebra.toConv_comp_pointConjugationBialgEquiv,
+  rw [toPoint, smul_bialgHom_def, HopfAlgebra.toConv_comp_pointConjugationBialgEquiv,
     map_mul, map_mul, map_inv, hg, toPoint]
 
 private theorem toPoint_mapScalars (ι : L →ₐ[k] M) (f : L ⊗[k] H →ₐc[L] MonoidAlgebra L X) :
@@ -142,18 +121,6 @@ theorem mapScalars_smul (ι : L →ₐ[k] M) (g : GaloisPoints k H L)
     simp
   simp only [toPoint_mapScalars, toPoint_smul, map_mul, map_inv, h, AlgHom.mapValue_mapValue,
     mapAlgHom_comp_structureMap]
-
-/-- The composite of a conjugate `g • f` with a homomorphism `G → G'` over `k` is the conjugate of
-the composite of `f` by the image of `g`. -/
-theorem smul_diagonalizableHom_comp (φ : H' →ₐc[k] H) (g : GaloisPoints k H L)
-    (f : L ⊗[k] H →ₐc[L] MonoidAlgebra L X) :
-    (g • f).comp (Bialgebra.TensorProduct.map (.id L L) φ) =
-      map L φ g • f.comp (Bialgebra.TensorProduct.map (.id L L) φ) := by
-  rw [smul_diagonalizableHom_def, smul_diagonalizableHom_def, baseChangeEquiv_map]
-  refine BialgHom.coe_toAlgHom_injective ?_
-  simpa [AlgHom.comp_assoc] using congrArg (f.toAlgHom.comp ·)
-    (BialgHom.comp_pointConjugationAlgHom_mapDomain
-      (Bialgebra.TensorProduct.map (.id L L) φ) (baseChangeEquiv k L H g)).symm
 
 /-- **Descent of conjugacy.** Let `L` be an algebraically closed field and `G` of finite type. If
 the extensions of scalars of two homomorphisms `D(X)_L → G_L` to some nonzero `L`-algebra `M` are
@@ -189,30 +156,6 @@ theorem exists_smul_eq_of_smul_mapScalars_eq {k L M H X : Type*} [CommRing k] [F
     rw [mapScalars_smul, hy, BialgHom.mapScalars_mapScalars, BialgHom.mapScalars_mapScalars, hij, h]
   exact ⟨mapValue H q y, by
     simpa [mapScalars_smul, hqj] using congrArg (BialgHom.mapScalars q) hA⟩
-
-section Central
-
-variable {k L H X : Type*} [CommSemiring k] [CommRing L] [Algebra k L] [CommRing H]
-  [HopfAlgebra k H] [CommMonoid X] (g : GaloisPoints k H L) {f : L ⊗[k] H →ₐc[L] MonoidAlgebra L X}
-
-/-- Conjugation fixes the central homomorphisms. -/
-theorem smul_diagonalizableHom_eq_self_of_isCentralPoint
-    (hf : HopfAlgebra.IsCentralPoint (toConv f.toAlgHom)) : g • f = f := by
-  refine BialgHom.coe_toAlgHom_injective ?_
-  rw [smul_diagonalizableHom_def, BialgHom.comp_toAlgHom,
-    HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
-  exact hf.comp_pointConjugationAlgHom_eq_self _
-
-/-- A conjugate of a homomorphism is central exactly when the homomorphism is. -/
-@[simp]
-theorem isCentralPoint_smul_diagonalizableHom_iff :
-    HopfAlgebra.IsCentralPoint (toConv (g • f).toAlgHom) ↔
-      HopfAlgebra.IsCentralPoint (toConv f.toAlgHom) := by
-  rw [← HopfAlgebra.isCentralPoint_mapDomain_bialgEquiv_iff
-    (HopfAlgebra.pointConjugationBialgEquiv (baseChangeEquiv k L H g)) (toConv f.toAlgHom),
-    BialgHom.mapDomain_apply, smul_diagonalizableHom_def, BialgHom.comp_toAlgHom, ofConv_toConv]
-
-end Central
 
 end GaloisPoints
 
@@ -267,29 +210,25 @@ theorem mk_smul (g : GaloisPoints k H L) (f : L ⊗[k] H →ₐc[L] MonoidAlgebr
 coordinate map `φ`. -/
 noncomputable def map (φ : H' →ₐc[k] H) :
     DiagonalizableHomClasses k H X L → DiagonalizableHomClasses k H' X L :=
-  MulActionHom.orbitRelQuotientMap (σ := GaloisPoints.map L φ)
-    ⟨fun f ↦ f.comp (Bialgebra.TensorProduct.map (.id L L) φ),
-      GaloisPoints.smul_diagonalizableHom_comp φ⟩
+  GaloisPoints.mapBialgHomQuotient φ
 
 /-- The image of the class of `f` is the class of the composite of `f` with `G → G'`. -/
 @[simp]
 theorem map_mk (φ : H' →ₐc[k] H) (f : L ⊗[k] H →ₐc[L] MonoidAlgebra L X) :
     map φ (mk f) = mk (f.comp (Bialgebra.TensorProduct.map (.id L L) φ)) :=
-  MulActionHom.orbitRelQuotientMap_mk _ f
+  GaloisPoints.mapBialgHomQuotient_mk φ f
 
 /-- The identity of `G` induces the identity on conjugacy classes. -/
 @[simp]
-theorem map_id (c : DiagonalizableHomClasses k H X L) : map (.id k H) c = c := by
-  induction c with
-  | h f => rw [map_mk, TauCeti.Bialgebra.TensorProduct.map_id, BialgHom.comp_id]
+theorem map_id (c : DiagonalizableHomClasses k H X L) : map (.id k H) c = c :=
+  congrFun (GaloisPoints.mapBialgHomQuotient_id k L H _) c
 
 /-- The map on conjugacy classes respects composition of homomorphisms. -/
 @[simp]
 theorem map_map {H'' : Type*} [CommSemiring H''] [HopfAlgebra k H''] (φ : H' →ₐc[k] H)
     (ψ : H'' →ₐc[k] H') (c : DiagonalizableHomClasses k H X L) :
-    map ψ (map φ c) = map (φ.comp ψ) c := by
-  induction c with
-  | h f => simp only [map_mk, TauCeti.Bialgebra.TensorProduct.map_id_comp, BialgHom.comp_assoc]
+    map ψ (map φ c) = map (φ.comp ψ) c :=
+  (GaloisPoints.mapBialgHomQuotient_comp φ ψ c).symm
 
 /-- Extension of scalars of conjugacy classes along a homomorphism `ι : L → M` of `k`-algebras. -/
 noncomputable def mapScalars (ι : L →ₐ[k] M) :
@@ -377,11 +316,10 @@ end Functoriality
 
 /-- A homomorphism is conjugate to a central one exactly when they are equal. -/
 theorem mk_eq_mk_iff_of_isCentralPoint {k H X L : Type*} [CommSemiring k] [CommRing L] [Algebra k L]
-    [CommRing H] [HopfAlgebra k H] [CommMonoid X] {f f' : L ⊗[k] H →ₐc[L] MonoidAlgebra L X}
-    (hf' : HopfAlgebra.IsCentralPoint (toConv f'.toAlgHom)) : mk f = mk f' ↔ f = f' := by
-  rw [mk_eq_mk_iff]
-  simp [smul_eq_iff_eq_inv_smul,
-    GaloisPoints.smul_diagonalizableHom_eq_self_of_isCentralPoint _ hf']
+    [CommSemiring H] [HopfAlgebra k H] [CommMonoid X] {f f' : L ⊗[k] H →ₐc[L] MonoidAlgebra L X}
+    (hf' : HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv f'.toAlgHom)) :
+    mk f = mk f' ↔ f = f' :=
+  GaloisPoints.quotientMk_eq_quotientMk_iff_of_isCentralPoint hf'
 
 /-! ### Algebraic and algebraically closed extensions -/
 
@@ -410,17 +348,6 @@ theorem mapScalars_eq_mapScalars_of_forall_smul_eq {k H X L M : Type*} [Field k]
   obtain ⟨σ, rfl⟩ := AlgHom.exists_comp_eq_of_normal ι' ι
   rw [← mapScalars_smul, hc]
 
-/-- An embedding of `F` into an algebraically closed field extends to the algebraic closure
-of `F`. -/
-private theorem exists_algebraicClosure_comp_eq {k F M : Type*} [Field k] [Field F] [Algebra k F]
-    [Field M] [IsAlgClosed M] [Algebra k M] (j : F →ₐ[k] M) :
-    ∃ J : AlgebraicClosure F →ₐ[k] M,
-      J.comp (IsScalarTower.toAlgHom k F (AlgebraicClosure F)) = j := by
-  let := j.toRingHom.toAlgebra
-  have : IsScalarTower k F M := .of_algebraMap_eq fun x ↦ (j.commutes x).symm
-  let J : AlgebraicClosure F →ₐ[F] M := IsAlgClosed.lift
-  exact ⟨J.restrictScalars k, AlgHom.ext J.commutes⟩
-
 /-- **Comparison of classes over two extensions of `k`.** Let `L` be a normal extension of `k`, `F`
 any extension of `k`, and `G` of finite type. Let `c` be a class over `L` fixed by `Gal(L/k)`, and
 `d` a class over `F`. If `c` and `d` agree over some field `M` containing `L` and `F`, then they
@@ -437,8 +364,9 @@ theorem mapScalars_eq_mapScalars_of_isAlgClosed {k H X L F M M' : Type*} [Field 
   let j₀ : F →ₐ[k] Ω := IsScalarTower.toAlgHom k F Ω
   let κ : M →ₐ[k] AlgebraicClosure M := IsScalarTower.toAlgHom k M _
   obtain ⟨J, hJ⟩ : ∃ J : Ω →ₐ[k] AlgebraicClosure M, J.comp j₀ = κ.comp j :=
-    exists_algebraicClosure_comp_eq (κ.comp j)
-  obtain ⟨J', hJ'⟩ : ∃ J' : Ω →ₐ[k] M', J'.comp j₀ = j' := exists_algebraicClosure_comp_eq j'
+    IsAlgClosed.surjective_domRestrict_of_isAlgebraic (κ.comp j)
+  obtain ⟨J', hJ'⟩ : ∃ J' : Ω →ₐ[k] M', J'.comp j₀ = j' :=
+    IsAlgClosed.surjective_domRestrict_of_isAlgebraic j'
   let ι₀ : L →ₐ[k] Ω := IsAlgClosed.lift
   -- `J` is injective on classes, so `c` and `d` agree over `Ω`.
   have h₀ : mapScalars ι₀ c = mapScalars j₀ d := mapScalars_injective J <| by
@@ -454,25 +382,17 @@ theorem isOpen_stabilizer {k H X L : Type*} [Field k] [Field L] [Algebra k L]
     [Algebra.IsIntegral k L] [CommSemiring H] [HopfAlgebra k H] [Algebra.FiniteType k H]
     [CommMonoid X] (c : DiagonalizableHomClasses k H X L) :
     IsOpen (MulAction.stabilizer Gal(L/k) c : Set Gal(L/k)) := by
-  classical
   induction c with | h f
-  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := H)
-  let S : Finset L := s.biUnion fun h ↦ (f (1 ⊗ₜ h)).coeff.frange
-  have := IntermediateField.finiteDimensional_adjoin (K := k) (S := (S : Set L))
-    fun x _ ↦ Algebra.IsIntegral.isIntegral x
-  refine Subgroup.isOpen_mono (fun σ hσ ↦ ?_)
-    (IntermediateField.adjoin k (S : Set L)).fixingSubgroup_isOpen
+  obtain ⟨F, s, _, hs, hF⟩ := Algebra.FiniteType.exists_finiteDimensional_forall_apply_mem
+    (fun h : H ↦ (f (1 ⊗ₜ h)).coeff) fun _ _ ↦ Algebra.IsIntegral.isIntegral (R := k) _
+  refine Subgroup.isOpen_mono (fun σ hσ ↦ ?_) F.fixingSubgroup_isOpen
   rw [MulAction.mem_stabilizer_iff, smul_mk]
   congr 1
   -- `σ` fixes the coefficients of `f` at the generators `h` of the coordinate algebra.
   refine BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext_ring <|
     AlgHom.ext_of_adjoin_eq_top hs fun h hh ↦ ?_
   ext x
-  by_cases hx : (f (1 ⊗ₜ h)).coeff x = 0
-  · simp [hx]
-  · simpa using (IntermediateField.mem_fixingSubgroup_iff _ _).1 hσ _
-      (IntermediateField.subset_adjoin _ _ (Finset.mem_biUnion.2
-        ⟨h, hh, Finsupp.mem_frange.2 ⟨hx, x, rfl⟩⟩))
+  simpa using (IntermediateField.mem_fixingSubgroup_iff _ _).1 hσ _ (hF h hh x)
 
 end DiagonalizableHomClasses
 
