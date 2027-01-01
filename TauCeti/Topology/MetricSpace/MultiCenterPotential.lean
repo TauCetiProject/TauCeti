@@ -20,23 +20,58 @@ at infinity use only the triangle inequality. In particular they apply in Euclid
 three-space with origin `o`, where the leading coefficient is half the number of centres.
 -/
 
-@[expose] public section
+public section
 
-namespace Metric
+namespace Finset
 
-variable {X : Type*} [PseudoMetricSpace X]
+variable {X : Type*}
+
+section Dist
+
+variable [Dist X]
 
 /-- The Gibbons–Hawking potential with constant term `c` and centres `s`.
 Geometrically it is used away from the centres. Division by zero gives zero in Lean. -/
-noncomputable def multiCentrePotential (s : Finset X) (c : ℝ) (x : X) : ℝ :=
+noncomputable def multiCenterPotential (s : Finset X) (c : ℝ) (x : X) : ℝ :=
   c + ∑ p ∈ s, 1 / (2 * dist x p)
+
+/-- The potential is the background constant plus the sum of the pole terms. -/
+theorem multiCenterPotential_def (s : Finset X) (c : ℝ) (x : X) :
+    s.multiCenterPotential c x = c + ∑ p ∈ s, 1 / (2 * dist x p) := (rfl)
+
+/-- Without centres only the background constant remains. -/
+@[simp] theorem multiCenterPotential_empty (c : ℝ) (x : X) :
+    (∅ : Finset X).multiCenterPotential c x = c := by
+  simp [multiCenterPotential_def]
+
+/-- A single centre gives the potential of the Taub–NUT model. -/
+@[simp] theorem multiCenterPotential_singleton (p : X) (c : ℝ) (x : X) :
+    ({p} : Finset X).multiCenterPotential c x = c + 1 / (2 * dist x p) := by
+  simp [multiCenterPotential_def]
+
+/-- Isolate the singular term at a new centre from the remaining potential. -/
+theorem multiCenterPotential_insert [DecidableEq X] (s : Finset X) {p : X} (hp : p ∉ s)
+    (c : ℝ) (x : X) :
+    (insert p s).multiCenterPotential c x = 1 / (2 * dist x p) + s.multiCenterPotential c x := by
+  rw [multiCenterPotential_def, sum_insert hp, add_left_comm, multiCenterPotential_def]
+
+end Dist
+
+variable [PseudoMetricSpace X]
+
+/-- The background constant bounds the potential from below, even at a centre. -/
+theorem le_multiCenterPotential (s : Finset X) (c : ℝ) (x : X) :
+    c ≤ s.multiCenterPotential c x := by
+  rw [multiCenterPotential_def]
+  exact le_add_of_nonneg_right (sum_nonneg fun _ _ ↦
+    div_nonneg zero_le_one (mul_nonneg zero_le_two dist_nonneg))
 
 /-- Outside the ball containing the centres, each pole contributes at least
 one quarter of the reciprocal radius, provided the evaluation point avoids the poles. -/
-theorem le_multiCentrePotential (s : Finset X) (c : ℝ) (o x : X)
+theorem add_card_div_le_multiCenterPotential (s : Finset X) (c : ℝ) (o x : X)
     (hs : ∀ p ∈ s, dist p o ≤ dist x o) (hx : ∀ p ∈ s, 0 < dist x p) :
-    c + s.card / (4 * dist x o) ≤ multiCentrePotential s c x := by
-  unfold multiCentrePotential
+    c + s.card / (4 * dist x o) ≤ s.multiCenterPotential c x := by
+  rw [multiCenterPotential_def]
   apply add_le_add_right
   calc
     _ = ∑ _p ∈ s, 1 / (4 * dist x o) := by
@@ -47,13 +82,13 @@ theorem le_multiCentrePotential (s : Finset X) (c : ℝ) (o x : X)
 
 /-- Beyond twice the radius of the centres, the error in replacing all poles by
 one pole at `o` is bounded by the first radial moment times the inverse square radius. -/
-theorem abs_multiCentrePotential_sub_le (s : Finset X) (c : ℝ) (o x : X)
+theorem abs_multiCenterPotential_sub_le (s : Finset X) (c : ℝ) (o x : X)
     (hs : ∀ p ∈ s, 2 * dist p o ≤ dist x o) :
-    |multiCentrePotential s c x - (c + s.card / (2 * dist x o))| ≤
+    |s.multiCenterPotential c x - (c + s.card / (2 * dist x o))| ≤
       (∑ p ∈ s, dist p o) / dist x o ^ 2 := by
   have hcard : (s.card : ℝ) / (2 * dist x o) = ∑ _p ∈ s, 1 / (2 * dist x o) := by
     rw [Finset.sum_const, nsmul_eq_mul, ← mul_div_assoc, mul_one]
-  rw [multiCentrePotential, add_sub_add_left_eq_sub, hcard, ← Finset.sum_sub_distrib,
+  rw [multiCenterPotential_def, add_sub_add_left_eq_sub, hcard, ← Finset.sum_sub_distrib,
     Finset.sum_div]
   refine (Finset.abs_sum_le_sum_abs ..).trans (Finset.sum_le_sum fun p hp ↦ ?_)
   have h := hs p hp
@@ -68,4 +103,4 @@ theorem abs_multiCentrePotential_sub_le (s : Finset X) (c : ℝ) (o x : X)
       linarith [dist_triangle_right x p o, dist_nonneg (x := x) (y := p)]
     simp [← hxo, hxp]
 
-end Metric
+end Finset
