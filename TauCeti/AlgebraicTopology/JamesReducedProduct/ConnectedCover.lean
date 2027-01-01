@@ -8,10 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Homotopy.NConnectedCover
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.Connectivity
 public import TauCeti.Topology.Homotopy.MappingPath.LoopSpace
-import TauCeti.AlgebraicTopology.Sphere.Freudenthal
-import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Loop
-import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Suspension
 
 /-!
 # Connected covers of the stages of the James reduced product
@@ -40,15 +37,21 @@ at least `c ≥ 1`, and that `n + 2 ≤ (r + 1) c`. Then `J_r W → Ω P` is an 
 Since taking loops commutes with taking homotopy fibres, `j_r` lifts to a map
 `J_r W⟨n⟩ → Ω(ΣW⟨n + 1⟩)` to the loop space of the `(n + 1)`-connected cover of `ΣW`, compatible
 with the projections and with the inclusions of the stages. It is `((r + 1) c - 1)`-connected, for
-every `n` and `r`, and its loop map `Ω(J_r W⟨n⟩) → Ω²(ΣW⟨n + 1⟩)` is `((r + 1) c - 2)`-connected. So
-the spaces `Ω(J_r W⟨n⟩)` filter the double loop space `Ω²(ΣW⟨n + 1⟩)`, with connectivity growing
-linearly in `r`.
+every `n` and `r`. When `(r + 1) c ≥ 2`, its loop map `Ω(J_r W⟨n⟩) → Ω²(ΣW⟨n + 1⟩)` is
+`((r + 1) c - 2)`-connected. So the spaces `Ω(J_r W⟨n⟩)` approximate the double loop space
+`Ω²(ΣW⟨n + 1⟩)`, with connectivity growing linearly in `r`.
 
-For `W = Sᵈ`, `d ≥ 2`, and `n = d`, the space `Ω P` is an Eilenberg--Mac Lane space `K(ℤ, d)`, and
+For `W = Sᵈ`, `d ≥ 2`, and `n = d`, the space `Ω P` is an Eilenberg--Mac Lane space `K(ℤ, d)`
+(`TauCeti.ReducedSuspension.isEilenbergMacLaneSpace_loopSpace_killHomotopyGroups_sphere`), and
 `J_r Sᵈ⟨d⟩` for `r ≥ 1` is the homotopy fibre of a map `J_r Sᵈ → K(ℤ, d)` which is an isomorphism on
 `π_d`. For `S²` it is the `2`-connected cover of `J_r S²`, and `Ω(J_r S²⟨2⟩) → Ω²(ΣS²⟨3⟩)` is
 `2 r`-connected. Many authors write `X⟨m⟩` for the `(m - 1)`-connected cover of `X`; the last two
 covers are then `J_r S²⟨3⟩` and `S³⟨4⟩`.
+
+The fibre of `J_r S² → K(ℤ, 2)` and the map from its loop space to the double loop space of the
+`3`-connected cover of `S³` are due, for `r = 2ᵐ - 1`, to Angelini-Knoll and Quigley, who index
+covers as in this file. Land, Mathew, Meier and Tamme use the looped stages `Ω(J_r S²) → Ω²S³`, for
+`r = pᵐ - 1`, in the same way to construct Thom spectra.
 
 ## Main declarations
 
@@ -66,14 +69,18 @@ covers are then `J_r S²⟨3⟩` and `S³⟨4⟩`.
 * `TauCeti.JamesReducedProduct.isNConnected_filtrationConnectedCoverLoopMap`,
   `TauCeti.JamesReducedProduct.isNConnected_loopMap_filtrationConnectedCoverLoopMap`: the
   connectivity of `J_r W⟨n⟩ → Ω(ΣW⟨n + 1⟩)` and of its loop map.
-* `TauCeti.JamesReducedProduct.isEilenbergMacLaneSpace_loopSpace_killHomotopyGroups_sphere`: for the
-  sphere, the target `Ω P` is a `K(ℤ, d)`.
 
 ## References
 
 * I. M. James, *Reduced product spaces*, Ann. of Math. (2) 62 (1955), 170–197.
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 4.3 for connected covers and Section 4.J for the James reduced product.
+* G. Angelini-Knoll, J. D. Quigley, *A homological approach to chromatic complexity of algebraic
+  K-theory*, arXiv:1908.09164v3, Construction 2.1, for the cover of `J_r S²` and the
+  map from its loop space to `Ω²S³⟨3⟩`, and Lemma 2.2, for the Thom spectra.
+* M. Land, A. Mathew, L. Meier, G. Tamme, *Purity in chromatically localized algebraic K-theory*,
+  J. Amer. Math. Soc. 37 (2024), 1011–1040, the construction before Lemma 4.15, for the
+  looped stages.
 -/
 
 public section
@@ -167,6 +174,12 @@ theorem filtrationConnectedCoverBasepoint_val (r : ℕ) :
     (filtrationConnectedCoverBasepoint u hu n r).val =
       (⟨1, one_mem_filtration r⟩, .const I (Path.refl _)) :=
   MappingPathFiber.ofFiber_val _ _ _
+
+/-- The base point of `J_r W⟨n⟩` lies over the empty word. -/
+theorem filtrationConnectedCoverProj_basepoint (r : ℕ) :
+    filtrationConnectedCoverProj u hu n r (filtrationConnectedCoverBasepoint u hu n r) =
+      ⟨1, one_mem_filtration r⟩ := by
+  simp
 
 /-- The map `J_r W⟨n⟩ → J_s W⟨n⟩`, `r ≤ s`, induced by the inclusion of the stages. -/
 def filtrationConnectedCoverMap {r s : ℕ} (h : r ≤ s) :
@@ -291,31 +304,30 @@ theorem isNConnected_filtrationLoopMap (hc₁ : 1 ≤ c) (r : ℕ) :
   (MooreLoopSpace.homotopyEquivPath _).isWeakHomotopyEquivalence.isNConnected_comp_iff.2
     (isNConnected_jamesMap_comp_subtypeVal u hu hc hc₁ r)
 
-/-- The map `J_r W → Ω P` is `(n + 1)`-connected when `n + 2 ≤ (r + 1) c`. -/
-theorem isNConnected_filtrationPostnikovMap {n r : ℕ} (hr : n + 2 ≤ (r + 1) * c) :
-    (filtrationPostnikovMap u hu n r).IsNConnected (n + 1) :=
+/-- The map `J_r W → Ω P` is `m`-connected when `m ≤ n + 1` and `m + 1 ≤ (r + 1) c`. -/
+theorem isNConnected_filtrationPostnikovMap {n r m : ℕ} (hm : m ≤ n + 1)
+    (hr : m + 1 ≤ (r + 1) * c) : (filtrationPostnikovMap u hu n r).IsNConnected m :=
   have h := isNConnected_filtrationLoopMap u hu hc
     (Nat.pos_of_mul_pos_left (a := r + 1) (by omega)) r
-  ((isNConnected_killHomotopyGroupsIncl (n + 2) (TopCat.of (ReducedSuspension W w₀))
-    ReducedSuspension.basepoint).loopMap rfl).comp (h.mono (by omega))
+  (((isNConnected_killHomotopyGroupsIncl (n + 2) (TopCat.of (ReducedSuspension W w₀))
+    ReducedSuspension.basepoint).loopMap rfl).mono hm).comp (h.mono (by omega))
 
-/-- **The map `J_r W → Ω P` is an isomorphism on `π_k` for `k ≤ n`** when `n + 2 ≤ (r + 1) c`. -/
-theorem bijective_homotopyGroupMap_filtrationPostnikovMap {n r : ℕ} (hr : n + 2 ≤ (r + 1) * c)
-    {k : ℕ} (hk : k ≤ n) :
+/-- **The map `J_r W → Ω P` is an isomorphism on `π_k`** for `k ≤ n` with `k + 2 ≤ (r + 1) c`. -/
+theorem bijective_homotopyGroupMap_filtrationPostnikovMap {n r k : ℕ} (hk : k ≤ n)
+    (hr : k + 2 ≤ (r + 1) * c) :
     Function.Bijective (HomotopyGroup.map (N := Fin k) (filtrationPostnikovMap u hu n r)
       (filtrationPostnikovMap_one u hu n r)) :=
-  have h := isNConnected_filtrationPostnikovMap u hu hc hr
+  have h := isNConnected_filtrationPostnikovMap u hu hc (Nat.succ_le_succ hk) hr
   (HomotopyGroup.bijective_map_congr rfl rfl _).1
-    ⟨h.map_injective (Fin k) (by simpa using by omega) _,
-      h.map_surjective (Fin k) (by simpa using by omega) _⟩
+    ⟨h.map_injective (Fin k) (by simp) _, h.map_surjective (Fin k) (by simp) _⟩
 
-/-- **The space `J_r W⟨n⟩` is `n`-connected** when `n + 2 ≤ (r + 1) c`: its homotopy groups `π_k`
-are trivial for `k ≤ n`, including `k = 0`, at every point. -/
-theorem subsingleton_homotopyGroup_filtrationConnectedCover {n r : ℕ} (hr : n + 2 ≤ (r + 1) * c)
-    (z : FiltrationConnectedCover u hu n r) {k : ℕ} (hk : k ≤ n) :
+/-- **The homotopy group `π_k(J_r W⟨n⟩)` is trivial** for `k ≤ n` with `k + 2 ≤ (r + 1) c`,
+including `k = 0`, at every point. So `J_r W⟨n⟩` is `n`-connected when `n + 2 ≤ (r + 1) c`. -/
+theorem subsingleton_homotopyGroup_filtrationConnectedCover {n r k : ℕ} (hk : k ≤ n)
+    (hr : k + 2 ≤ (r + 1) * c) (z : FiltrationConnectedCover u hu n r) :
     Subsingleton (π_ k (FiltrationConnectedCover u hu n r) z) :=
-  ((ContinuousMap.isNConnected_iff_forall_mappingPathFiber _ (n + 1)).1
-    (isNConnected_filtrationPostnikovMap u hu hc hr) _).2 z k (Nat.lt_succ_of_le hk)
+  ((ContinuousMap.isNConnected_iff_forall_mappingPathFiber _ (k + 1)).1
+    (isNConnected_filtrationPostnikovMap u hu hc (Nat.succ_le_succ hk) hr) _).2 z k k.lt_succ_self
 
 /-- **The connected covers of the stages approximate `Ω(ΣW⟨n + 1⟩)`**: the map
 `J_r W⟨n⟩ → Ω(ΣW⟨n + 1⟩)` is `((r + 1) c - 1)`-connected, for every `n` and `r`. -/
@@ -346,19 +358,19 @@ theorem isNConnected_loopMap_filtrationConnectedCoverLoopMap (n : ℕ) {r : ℕ}
   rw [show (r + 1) * c - 1 = (r + 1) * c - 2 + 1 by omega] at h
   exact h.loopMap _
 
-/-- The space `J_r W⟨n⟩` is path-connected when `n + 2 ≤ (r + 1) c`. -/
-theorem pathConnectedSpace_filtrationConnectedCover {n r : ℕ} (hr : n + 2 ≤ (r + 1) * c) :
+/-- The space `J_r W⟨n⟩` is path-connected when `(r + 1) c ≥ 2`. -/
+theorem pathConnectedSpace_filtrationConnectedCover (n : ℕ) {r : ℕ} (hr : 2 ≤ (r + 1) * c) :
     PathConnectedSpace (FiltrationConnectedCover u hu n r) :=
   (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero
     (filtrationConnectedCoverBasepoint u hu n r)).2
-    (subsingleton_homotopyGroup_filtrationConnectedCover u hu hc hr _ n.zero_le)
+    (subsingleton_homotopyGroup_filtrationConnectedCover u hu hc n.zero_le hr _)
 
-/-- The loop space `Ω(J_r W⟨n⟩)` is path-connected when `n ≥ 1` and `n + 2 ≤ (r + 1) c`. -/
+/-- The loop space `Ω(J_r W⟨n⟩)` is path-connected when `n ≥ 1` and `(r + 1) c ≥ 3`. -/
 theorem pathConnectedSpace_loopSpace_filtrationConnectedCover {n r : ℕ} (hn : 1 ≤ n)
-    (hr : n + 2 ≤ (r + 1) * c) (z : FiltrationConnectedCover u hu n r) :
+    (hr : 3 ≤ (r + 1) * c) (z : FiltrationConnectedCover u hu n r) :
     PathConnectedSpace (Ω (FiltrationConnectedCover u hu n r) z) :=
   (pathConnectedSpace_loopSpace_iff_subsingleton_pi1 z).2
-    (subsingleton_homotopyGroup_filtrationConnectedCover u hu hc hr z hn)
+    (subsingleton_homotopyGroup_filtrationConnectedCover u hu hc hn hr z)
 
 end Connectivity
 
@@ -381,49 +393,30 @@ theorem bijective_homotopyGroupMap_filtrationConnectedCoverProj {W : Type u} [To
 
 section Sphere
 
-variable {ι : Type u} [Fintype ι] {n : ℕ}
-
-/-- **For a sphere the target of `J_r Sᵈ → Ω P` is a `K(ℤ, d)`**: for `d = n + 2` and the Postnikov
-section `P` of `ΣSᵈ` which keeps the homotopy groups up to dimension `d + 1`, the loop space `Ω P`
-is an Eilenberg--Mac Lane space `K(ℤ, d)`, since `π_{d+1}(ΣSᵈ) ≅ π_d(Sᵈ) ≅ ℤ` by suspension. -/
-theorem isEilenbergMacLaneSpace_loopSpace_killHomotopyGroups_sphere (h : Fintype.card ι = n + 3)
-    (x : sphere (0 : EuclideanSpace ℝ ι) 1) :
-    IsEilenbergMacLaneSpace (Multiplicative ℤ) (n + 2)
-      (Ω (killHomotopyGroups (n + 4) (TopCat.of (ReducedSuspension _ x))
-          ReducedSuspension.basepoint)
-        (killHomotopyGroupsIncl (n + 4) _ _ ReducedSuspension.basepoint)) (Path.refl _) := by
-  have hm := ReducedSuspension.isNConnected_meridian_sphere (n := n + 2) h x (by omega)
-  refine (isEilenbergMacLaneSpace_killHomotopyGroups (n + 3) (TopCat.of (ReducedSuspension _ x)) _
-    fun k _ hk ↦ ReducedSuspension.subsingleton_homotopyGroup_sphere (n := n + 2) h x
-      (by omega)).loopSpace.of_mulEquiv ?_
-  exact (MulEquiv.ofBijective (HomotopyGroup.suspension _ x (n + 1))
-    ⟨HomotopyGroup.injective_suspension hm (by omega),
-      HomotopyGroup.surjective_suspension hm (by omega)⟩).symm.trans <|
-    AddEquiv.toMultiplicative
-      (homotopyGroupSphereAddEquivOfFinrankEq (finrank_euclideanSpace.trans h) x)
-
-variable {d : ℕ} (h : Fintype.card ι = d + 1)
+variable {ι : Type u} [Fintype ι] {d : ℕ} (h : Fintype.card ι = d + 1)
   (u : C(sphere (0 : EuclideanSpace ℝ ι) 1, ℝ≥0)) (hu : ∀ w, u w = 0 ↔ w = spherePolePoint h)
 
-/-- **The homotopy groups of `J_r Sᵈ → Ω P`**, `d ≥ 2`, `r ≥ 1`, for the Postnikov section `P` of
-`ΣSᵈ` which keeps the homotopy groups up to dimension `d + 1`, so that `Ω P` is a `K(ℤ, d)`: the map
-is an isomorphism on `π_k` for `k ≤ d`. -/
-theorem bijective_homotopyGroupMap_filtrationPostnikovMap_sphere (hd : 2 ≤ d) {r : ℕ} (hr : 1 ≤ r)
-    {k : ℕ} (hk : k ≤ d) :
-    Function.Bijective (HomotopyGroup.map (N := Fin k) (filtrationPostnikovMap u hu d r)
-      (filtrationPostnikovMap_one u hu d r)) := by
+/-- **The homotopy groups of `J_r Sᵈ → Ω P`**, for the Postnikov section `P` of `ΣSᵈ` which keeps
+the homotopy groups up to dimension `n + 1`: the map is an isomorphism on `π_k` for `k ≤ n` with
+`k + 2 ≤ (r + 1) d`. For `n = d ≥ 2`, where `Ω P` is a `K(ℤ, d)`, and `r ≥ 1` these are all
+`k ≤ d`. -/
+theorem bijective_homotopyGroupMap_filtrationPostnikovMap_sphere {n r k : ℕ} (hk : k ≤ n)
+    (hr : k + 2 ≤ (r + 1) * d) :
+    Function.Bijective (HomotopyGroup.map (N := Fin k) (filtrationPostnikovMap u hu n r)
+      (filtrationPostnikovMap_one u hu n r)) := by
   let _ := sphereSpaceCWComplex h
   exact bijective_homotopyGroupMap_filtrationPostnikovMap u hu
-    (fun _ _ ↦ le_of_spherePolePoint_notMem_openCell h) (by nlinarith) hk
+    (fun _ _ ↦ le_of_spherePolePoint_notMem_openCell h) hk hr
 
-/-- **The space `J_r Sᵈ⟨d⟩` is `d`-connected** for `d ≥ 2` and `r ≥ 1`. For `S²` it is the homotopy
-fibre of a map `J_r S² → K(ℤ, 2)` which is an isomorphism on `π₂`, and is `2`-connected. -/
-theorem subsingleton_homotopyGroup_filtrationConnectedCover_sphere (hd : 2 ≤ d) {r : ℕ}
-    (hr : 1 ≤ r) (z : FiltrationConnectedCover u hu d r) {k : ℕ} (hk : k ≤ d) :
-    Subsingleton (π_ k (FiltrationConnectedCover u hu d r) z) := by
+/-- **The homotopy group `π_k(J_r Sᵈ⟨n⟩)` is trivial** for `k ≤ n` with `k + 2 ≤ (r + 1) d`. For
+`n = d = 2` and `r ≥ 1` these are all `k ≤ 2`, so the homotopy fibre `J_r S²⟨2⟩` of
+`J_r S² → K(ℤ, 2)` is `2`-connected. -/
+theorem subsingleton_homotopyGroup_filtrationConnectedCover_sphere {n r k : ℕ} (hk : k ≤ n)
+    (hr : k + 2 ≤ (r + 1) * d) (z : FiltrationConnectedCover u hu n r) :
+    Subsingleton (π_ k (FiltrationConnectedCover u hu n r) z) := by
   let _ := sphereSpaceCWComplex h
   exact subsingleton_homotopyGroup_filtrationConnectedCover u hu
-    (fun _ _ ↦ le_of_spherePolePoint_notMem_openCell h) (by nlinarith) z hk
+    (fun _ _ ↦ le_of_spherePolePoint_notMem_openCell h) hk hr z
 
 /-- The map `J_r Sᵈ⟨n⟩ → Ω(ΣSᵈ⟨n + 1⟩)` is `((r + 1) d - 1)`-connected. For `S²` it is
 `(2 r + 1)`-connected. -/

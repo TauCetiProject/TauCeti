@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Homotopy.KillHomotopyGroups
 public import TauCeti.AlgebraicTopology.Sphere.Suspension
 public import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Basic
+import TauCeti.AlgebraicTopology.EilenbergMacLane.LoopSpace
 import TauCeti.AlgebraicTopology.Homotopy.Freudenthal
 import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 import TauCeti.Topology.CWComplex.Classical.Sphere.Subtype
@@ -31,6 +33,9 @@ in degree `2n - 1` for `n = 2`, is the surjection `ℤ → ℤ/2`.
 * `TauCeti.ReducedSuspension.isNConnected_meridian_sphere`: the map of meridians `Sⁿ → Ω(ΣSⁿ)` is
   `(2n - 1)`-connected.
 * `TauCeti.ReducedSuspension.subsingleton_homotopyGroup_sphere`: `ΣSⁿ` is `n`-connected.
+* `TauCeti.ReducedSuspension.isEilenbergMacLaneSpace_loopSpace_killHomotopyGroups_sphere`: for
+  `d ≥ 2`, the loop space of the Postnikov section of `ΣSᵈ` which keeps the homotopy groups up to
+  dimension `d + 1` is a `K(ℤ, d)`.
 * `TauCeti.bijective_sphereSuspensionHom`, `TauCeti.surjective_sphereSuspensionHom`: **the
   Freudenthal suspension theorem for spheres**.
 
@@ -79,6 +84,25 @@ theorem ReducedSuspension.subsingleton_homotopyGroup_sphere {ι : Type*} [Fintyp
     rw [← subsingleton_homotopyGroup_loopSpace_iff, ← meridian_basepoint (x₀ := x)]
     exact ((isNConnected_meridian_sphere h x (by omega)).map_surjective (Fin j)
       (by simpa using by omega) x).subsingleton
+
+/-- **The loop space of a Postnikov section of `ΣSᵈ` is a `K(ℤ, d)`**: for `d = n + 2` and the
+Postnikov section `P` of `ΣSᵈ` which keeps the homotopy groups up to dimension `d + 1`, the loop
+space `Ω P` is an Eilenberg--Mac Lane space `K(ℤ, d)`, since `π_{d+1}(ΣSᵈ) ≅ π_d(Sᵈ) ≅ ℤ` by
+suspension. -/
+theorem ReducedSuspension.isEilenbergMacLaneSpace_loopSpace_killHomotopyGroups_sphere {ι : Type*}
+    [Fintype ι] (h : Fintype.card ι = n + 3) (x : sphere (0 : EuclideanSpace ℝ ι) 1) :
+    IsEilenbergMacLaneSpace (Multiplicative ℤ) (n + 2)
+      (Ω (killHomotopyGroups (n + 4) (TopCat.of (ReducedSuspension _ x)) basepoint)
+        (killHomotopyGroupsIncl (n + 4) _ _ basepoint)) (Path.refl _) := by
+  have hm := isNConnected_meridian_sphere (n := n + 2) h x (by omega)
+  refine (isEilenbergMacLaneSpace_killHomotopyGroups (n + 3) (TopCat.of (ReducedSuspension _ x)) _
+    fun k _ hk ↦ subsingleton_homotopyGroup_sphere (n := n + 2) h x
+      (by omega)).loopSpace.of_mulEquiv ?_
+  exact (MulEquiv.ofBijective (HomotopyGroup.suspension _ x (n + 1))
+    ⟨HomotopyGroup.injective_suspension hm (by omega),
+      HomotopyGroup.surjective_suspension hm (by omega)⟩).symm.trans <|
+    AddEquiv.toMultiplicative
+      (homotopyGroupSphereAddEquivOfFinrankEq (finrank_euclideanSpace.trans h) x)
 
 variable [NeZero n]
 

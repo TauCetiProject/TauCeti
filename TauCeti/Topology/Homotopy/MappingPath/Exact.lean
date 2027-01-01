@@ -156,6 +156,12 @@ private theorem proj_comp_replacementIncl (b : B) :
       (Homeomorph.Set.preimageSingleton_symm_apply_coe _ b _)).trans
         (MappingPathFiber.endpointHomeomorph_val p.hom b z))
 
+omit [Finite N] in
+private theorem fiberι_comp_replacementFiberHomeomorph_symm (b : B) :
+    ((replacement p).fiberι b).hom.comp (replacementFiberHomeomorph p b).symm.toContinuousMap =
+      replacementIncl p b :=
+  ContinuousMap.ext fun z ↦ fiberι_apply _ b ((replacementFiberHomeomorph p b).symm z)
+
 private theorem bijective_map_incl :
     Function.Bijective (HomotopyGroup.map (N := N) (MappingPathSpace.incl p.hom)
       (replacementBasepoint_val p e).symm) :=
@@ -489,26 +495,6 @@ end TopCat.Hom
 
 namespace TauCeti.MappingPathFiber
 
-section Incl
-
-variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] (f : C(X, Y)) (y : Y)
-
-/-- The inclusion of the homotopy fibre of `f` in the mapping-path space of `f`, as the fibre of the
-endpoint fibration. -/
-private def endpointFiberIncl : C(MappingPathFiber f y, MappingPathSpace f) :=
-  ((_root_.TopCat.ofHom (MappingPathSpace.endpoint f)).fiberι y).hom.comp
-    (endpointHomeomorph f y).toContinuousMap
-
-private theorem proj_comp_endpointFiberIncl :
-    (MappingPathSpace.proj f).comp (endpointFiberIncl f y) = proj f y :=
-  ContinuousMap.ext fun z ↦ (congrArg (MappingPathSpace.proj f)
-    (TopCat.Hom.fiberι_apply (_root_.TopCat.ofHom (MappingPathSpace.endpoint f)) y
-      (endpointHomeomorph f y z))).trans <| by
-        rw [MappingPathSpace.proj_apply, proj_apply]
-        exact congrArg Prod.fst (endpointHomeomorph_val f y z)
-
-end Incl
-
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] (f : C(X, Y)) {y : Y}
   (e : MappingPathFiber f y)
 
@@ -533,23 +519,21 @@ theorem bijective_homotopyGroupMap_proj {n : ℕ} (h₁ : Subsingleton (π_ n Y 
           exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero e).1 hF
     exact (HomotopyGroup.bijective_map_congr rfl rfl hx).1
       ⟨hp.map_injective (Fin 0) (by simp) e, hp.map_surjective (Fin 0) (by simp) e⟩
-  -- The homotopy fibre is the fibre of the endpoint fibration `p : MappingPathSpace f → Y`, and the
+  -- The homotopy fibre is the fibre of the endpoint fibration `MappingPathSpace f → Y`, and the
   -- source projection of `MappingPathSpace f` is a weak homotopy equivalence.
-  let p : _root_.TopCat.of (MappingPathSpace f) ⟶ .of Y :=
-    _root_.TopCat.ofHom (MappingPathSpace.endpoint f)
-  let h : MappingPathFiber f y ≃ₜ p.fiber y := endpointHomeomorph f y
-  have hi : Function.Bijective (HomotopyGroup.map (N := Fin (m + 1)) (endpointFiberIncl f y)
-      (TopCat.Hom.fiberι_apply p y (h e))) :=
-    HomotopyGroup.map_comp_map_of_comp_eq (g := (p.fiberι y).hom) (f := h.toContinuousMap)
-      (h := endpointFiberIncl f y) rfl (TopCat.Hom.fiberι_apply p y (h e)) rfl _ ▸
+  let p : _root_.TopCat.of X ⟶ .of Y := _root_.TopCat.ofHom f
+  let h : MappingPathFiber f y ≃ₜ p.replacement.fiber y := (p.replacementFiberHomeomorph y).symm
+  have hi : Function.Bijective (HomotopyGroup.map (N := Fin (m + 1)) (p.replacementIncl y)
+      (rfl : p.replacementIncl y e = (h e).val)) :=
+    HomotopyGroup.map_comp_map_of_comp_eq (p.fiberι_comp_replacementFiberHomeomorph_symm y)
+      (TopCat.Hom.fiberι_apply p.replacement y (h e)) rfl rfl ▸
         (bijective_homotopyGroupMap_fiberι_of_mem_serreFibrations
           (MappingPathSpace.mem_serreFibrations_endpoint f) h₁ h₂ (h e)).comp
             (h.isWeakHomotopyEquivalence.bijective (m + 1) e)
-  have hx' : MappingPathSpace.proj f (h e).val = x :=
-    (congrArg (MappingPathSpace.proj f) (TopCat.Hom.fiberι_apply p y (h e))).symm.trans
-      ((DFunLike.congr_fun (proj_comp_endpointFiberIncl f y) e).trans hx)
-  rw [← HomotopyGroup.map_comp_map_of_comp_eq (proj_comp_endpointFiberIncl f y) hx'
-    (TopCat.Hom.fiberι_apply p y (h e)) hx]
+  have hr : (MappingPathSpace.proj f).comp (p.replacementIncl y) = proj f y :=
+    p.proj_comp_replacementIncl y
+  have hx' : MappingPathSpace.proj f (h e).val = x := (DFunLike.congr_fun hr e).trans hx
+  rw [← HomotopyGroup.map_comp_map_of_comp_eq hr hx' rfl hx]
   exact ((HomotopyGroup.bijective_map_congr rfl rfl hx').1
     ((MappingPathSpace.isWeakHomotopyEquivalence_proj f).bijective (m + 1) _)).comp hi
 
@@ -560,16 +544,19 @@ the image of the fundamental group of the homotopy fibre in the fundamental grou
 is the kernel of the homomorphism induced by `f`. -/
 theorem range_fundamentalGroupMap_proj_eq_ker :
     (FundamentalGroup.map (proj f y) e).range = (FundamentalGroup.map f (proj f y e)).ker := by
-  -- The homotopy fibre is the fibre of the endpoint fibration `p : MappingPathSpace f → Y`, and the
-  -- source projection `q : MappingPathSpace f → X` is a homotopy equivalence with `f ∘ q ≃ p`.
-  let p : _root_.TopCat.of (MappingPathSpace f) ⟶ .of Y :=
-    _root_.TopCat.ofHom (MappingPathSpace.endpoint f)
+  -- The homotopy fibre is the fibre of the endpoint fibration `MappingPathSpace f → Y`, and the
+  -- source projection `q : MappingPathSpace f → X` is a homotopy equivalence with `f ∘ q` homotopic
+  -- to the endpoint fibration.
+  let p : _root_.TopCat.of X ⟶ .of Y := _root_.TopCat.ofHom f
   let q : C(MappingPathSpace f, X) := MappingPathSpace.proj f
-  let h : MappingPathFiber f y ≃ₜ p.fiber y := endpointHomeomorph f y
-  have hp : TopCat.serreFibrations p :=
+  let h : MappingPathFiber f y ≃ₜ p.replacement.fiber y := (p.replacementFiberHomeomorph y).symm
+  have hp : TopCat.serreFibrations p.replacement :=
     MappingPathSpace.mem_serreFibrations_endpoint f
-  let i : C(MappingPathFiber f y, MappingPathSpace f) := (p.fiberι y).hom.comp h.toContinuousMap
-  have hr : q.comp i = proj f y := proj_comp_endpointFiberIncl f y
+  let i : C(MappingPathFiber f y, MappingPathSpace f) :=
+    (p.replacement.fiberι y).hom.comp h.toContinuousMap
+  have hr : q.comp i = proj f y :=
+    (congrArg q.comp (p.fiberι_comp_replacementFiberHomeomorph_symm y)).trans
+      (p.proj_comp_replacementIncl y)
   -- The endpoint fibration is exact at `π₁` of the mapping-path space, and `h` is onto on `π₁`.
   have hi : (FundamentalGroup.map i e).range = (FundamentalGroup.map (f.comp q) (i e)).ker := by
     rw [(MappingPathSpace.comp_proj_homotopic_endpoint f).ker_fundamentalGroupMap,
