@@ -52,13 +52,10 @@ theorem cotraceFamily_le_of_hasFiniteFlag_quotient {s : Set I}
     (hu : ∀ j ∈ s, ∃ u : W j ⟶ E j, Mono u) :
     Module.cotraceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(E j)) (E i) ≤ K := by
   have hz : costandardι E i ≫ ModuleCat.ofHom K.mkQ = 0 := by
-    refine hK.hom_eq_zero_of_tgt ?_ _
-    intro Z hZ g
-    obtain ⟨j, hj, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff W).mp hZ
-    obtain ⟨u, hu⟩ := hu j hj
+    refine hK.hom_eq_zero_of_subobjects (P := E) (fun j hj _ ↦ hu j hj) ?_ _
+    intro j hj _
     have := hE j hj
-    exact (comp_eq_zero_iff_of_mono (e.hom ≫ u)).mp
-      (costandard_hom_eq_zero E i j (hs j hj) _)
+    exact costandard_hom_eq_zero E i j (hs j hj)
   rw [← Submodule.ker_mkQ K, LinearMap.le_ker_iff_comp_subtype_eq_zero]
   simpa only [ModuleCat.hom_comp, costandardι_hom, ModuleCat.hom_ofHom,
     ModuleCat.hom_zero] using congrArg ModuleCat.Hom.hom hz

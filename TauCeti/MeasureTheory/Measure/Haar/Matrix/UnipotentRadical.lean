@@ -25,7 +25,9 @@ strictly block upper triangular matrices. The homeomorphism `X ↦ 1 + X` from `
 additive Haar measure to Haar measure. Indeed, in the coordinate `u - 1`, left translation by `u`
 is the affine map `X ↦ u X + (u - 1)`, whose linear part has determinant `1`. Conjugation by a
 block upper triangular `p` is the linear map `Ad(p)` in this coordinate, so it multiplies Haar
-measure by `|det(Ad(p) | 𝔫)|`.
+measure by the module of `det(Ad(p) | 𝔫)`, the factor by which multiplication by this element of `F`
+scales additive Haar measure on `F`. The module of `a` is `|a|` over `ℝ` and over nonarchimedean
+local fields, for the normalized absolute value, and `|a|²` over `ℂ`.
 
 ## Main results
 
@@ -87,11 +89,12 @@ theorem isHaarMeasure_map_unitriangularHomeomorph_symm {m α : Type*} [Fintype m
   exact {}
 
 /-- **Conjugation by a parabolic subgroup scales the Haar measure of its unipotent radical** by the
-modulus of the determinant of the adjoint action on the Lie algebra: for block upper triangular `p`,
+module of the determinant of the adjoint action on the Lie algebra: for block upper triangular `p`,
 the automorphism `u ↦ p u p⁻¹` of the block upper unitriangular group has Haar factor
-`|det(Ad(p) | 𝔫)|`. Over a nonarchimedean local field `TauCeti.conjModulus_unitriangularSubgroup`
-computes the same factor, without measures, as the rational number given by indices of compact open
-subgroups. -/
+`distribHaarChar F (det(Ad(p) | 𝔫))`. This is `|det(Ad(p) | 𝔫)|` over `ℝ` and over nonarchimedean
+local fields, and its square over `ℂ`. Over a nonarchimedean local field
+`TauCeti.conjModulus_unitriangularSubgroup` computes the same factor, without measures, as the
+rational number given by indices of compact open subgroups. -/
 theorem mulEquivHaarChar_normalizerConj_unitriangularSubgroup {m α : Type*} [Fintype m]
     [DecidableEq m] [LinearOrder α] {F : Type*} [Field F] [TopologicalSpace F] [IsTopologicalRing F]
     [LocallyCompactSpace F] [SecondCountableTopology F] {b : m → α}

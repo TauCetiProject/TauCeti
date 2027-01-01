@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
 
 /-!
@@ -26,6 +27,11 @@ In these terms the two hexagons are identities between products of three matrice
 (`TauCeti.PreRSymbols.hexagonForwardAt_iff_mul` and
 `TauCeti.PreRSymbols.hexagonReverseAt_iff_mul`). A change of fusion basis multiplies both sides of
 such an identity by the same matrices.
+
+The F-matrices are invertible, so a hexagon determines the R-matrices in its left side from those in
+its right side: `R^{af}` for the fusion channels `f` of `b` and `c`
+(`TauCeti.PreRSymbols.R_eq_of_hexagonForwardAt`), and `R^{ec}` for the fusion channels `e` of `a`
+and `b` (`TauCeti.PreRSymbols.R_eq_of_hexagonReverseAt`).
 
 ## References
 
@@ -119,5 +125,39 @@ theorem hexagonReverseAt_iff_mul (a b c : ι) :
     rwa [braidTensorLeft, braidWhiskerLeft, braidWhiskerRight,
       mul_blockDiagonal'_one_kronecker_mul_apply,
       blockDiagonal'_kronecker_one_mul_mul_blockDiagonal'_kronecker_one_apply] at h'
+
+variable {X} {Y : PreRSymbols P} {a b c : ι}
+
+/-- **The forward hexagon determines the R-matrices at the channels of `b ⊗ c`.** If `X` and `Y`
+satisfy the forward hexagon at `a, b, c` and have the same matrices `R^{ab}` and `R^{ac}`, then they
+have the same matrices `R^{af}` for every `f` with `N_{bc}^f ≠ 0`. -/
+theorem R_eq_of_hexagonForwardAt (hX : X.HexagonForwardAt a b c) (hY : Y.HexagonForwardAt a b c)
+    (hb : X.R a b = Y.R a b) (hc : X.R a c = Y.R a c) {f : ι} (hf : N.N b c f ≠ 0) :
+    X.R a f = Y.R a f := by
+  funext d
+  have h : P.F a b c d * X.braidTensorRight a b c d * P.F b c a d =
+      P.F a b c d * Y.braidTensorRight a b c d * P.F b c a d := by
+    rw [(X.hexagonForwardAt_iff_mul a b c).mp hX, (Y.hexagonForwardAt_iff_mul a b c).mp hY]
+    simp only [braidWhiskerRight_eq, braidWhiskerLeft_eq, hb, hc]
+  have h' := mul_right_injective_of_inv _ _ (P.Finv_mul_F a b c d)
+    (mul_left_injective_of_inv _ _ (P.F_mul_Finv b c a d) h)
+  rw [braidTensorRight_eq, braidTensorRight_eq, blockDiagonal'_one_kronecker_inj] at h'
+  exact h' f (Fin.pos_iff_nonempty.mp (Nat.pos_of_ne_zero hf))
+
+/-- **The reverse hexagon determines the R-matrices at the channels of `a ⊗ b`.** If `X` and `Y`
+satisfy the reverse hexagon at `a, b, c` and have the same matrices `R^{ac}` and `R^{bc}`, then they
+have the same matrices `R^{ec}` for every `e` with `N_{ab}^e ≠ 0`. -/
+theorem R_eq_of_hexagonReverseAt (hX : X.HexagonReverseAt a b c) (hY : Y.HexagonReverseAt a b c)
+    (ha : X.R a c = Y.R a c) (hb : X.R b c = Y.R b c) {e : ι} (he : N.N a b e ≠ 0) :
+    X.R e c = Y.R e c := by
+  funext d
+  have h : P.Finv a b c d * X.braidTensorLeft a b c d * P.Finv c a b d =
+      P.Finv a b c d * Y.braidTensorLeft a b c d * P.Finv c a b d := by
+    rw [(X.hexagonReverseAt_iff_mul a b c).mp hX, (Y.hexagonReverseAt_iff_mul a b c).mp hY]
+    simp only [braidWhiskerRight_eq, braidWhiskerLeft_eq, ha, hb]
+  have h' := mul_right_injective_of_inv _ _ (P.F_mul_Finv a b c d)
+    (mul_left_injective_of_inv _ _ (P.Finv_mul_F c a b d) h)
+  rw [braidTensorLeft_eq, braidTensorLeft_eq, blockDiagonal'_one_kronecker_inj] at h'
+  exact h' e (Fin.pos_iff_nonempty.mp (Nat.pos_of_ne_zero he))
 
 end TauCeti.PreRSymbols

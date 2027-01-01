@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.Lattice.SpecialLinearTwo.Basic
 public import TauCeti.NumberTheory.Modular
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
-import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
+import TauCeti.MeasureTheory.Group.ModularCharacter.SpecialLinearGroup
 
 /-!
 # The covolume of `SL(2, ℤ)` in `SL(2, ℝ)`

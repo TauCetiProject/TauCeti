@@ -43,23 +43,6 @@ namespace TauCeti.AdelicPoints
 
 open IntegralModel (SIntegerModel)
 
-/-- The integral points of the standard model of `SLₙ` have image `SLₙ(ℤ)` in `SLₙ(ℝ)`. -/
-private theorem map_map_globalPoints_specialLinear (n : ℕ) :
-    (((SIntegerModel.specialLinear ℚ n (∅ : Set (HeightOneSpectrum ℤ))).globalPoints ∅
-      subset_rfl).map (rationalToReal ℚ (SpecialLinear.coordinateHopfAlgebra ℚ n))).map
-        (SpecialLinear.pointsContinuousMulEquiv ℚ ℝ n : _ →* Matrix.SpecialLinearGroup (Fin n) ℝ) =
-      (Matrix.SpecialLinearGroup.map (n := Fin n) (Int.castRingHom ℝ)).range := by
-  have h : (SpecialLinear.pointsContinuousMulEquiv ℚ ℝ n :
-        _ →* Matrix.SpecialLinearGroup (Fin n) ℝ).comp
-          (rationalToReal ℚ (SpecialLinear.coordinateHopfAlgebra ℚ n)) =
-      (Matrix.SpecialLinearGroup.map (algebraMap ℚ ℝ)).comp
-        (SpecialLinear.pointsMulEquiv (A := ℚ) ℚ n : _ →* Matrix.SpecialLinearGroup (Fin n) ℚ) :=
-    MonoidHom.ext fun g ↦ (SpecialLinear.pointsContinuousMulEquiv_apply n _).trans
-      (pointsMulEquiv_rationalToReal ℚ n g)
-  rw [Subgroup.map_map, h, ← Subgroup.map_map, SIntegerModel.map_globalPoints_specialLinear_empty,
-    ← MonoidHom.range_comp, Matrix.SpecialLinearGroup.map_comp_map,
-    RingHom.ext_int (RingHom.comp _ _)]
-
 /-- **Arithmetic subgroups of `SLₙ(ℚ)` are lattices in `SLₙ(ℝ)`.** -/
 theorem IsSArithmetic.isLattice_map_rationalToReal_specialLinear {n : ℕ}
     {Γ : Subgroup (WithConv (SpecialLinear.coordinateHopfAlgebra ℚ n →ₐ[ℚ] ℚ))}
@@ -70,9 +53,14 @@ theorem IsSArithmetic.isLattice_map_rationalToReal_specialLinear {n : ℕ}
     (Γ.map (rationalToReal ℚ (SpecialLinear.coordinateHopfAlgebra ℚ n))).IsLattice μ := by
   have hcomm := hΓ.commensurable <| (SIntegerModel.specialLinear ℚ n
     (∅ : Set (HeightOneSpectrum ℤ))).isSArithmetic_globalPoints subset_rfl
+  have h : (SpecialLinear.pointsContinuousMulEquiv ℚ ℝ n :
+        WithConv (SpecialLinear.coordinateHopfAlgebra ℚ n →ₐ[ℚ] ℝ) →*
+          Matrix.SpecialLinearGroup (Fin n) ℝ) = SpecialLinear.pointsMulEquiv (A := ℝ) ℚ n := by
+    ext1 g
+    exact SpecialLinear.pointsContinuousMulEquiv_apply n g
   rw [(hcomm.map (rationalToReal ℚ (SpecialLinear.coordinateHopfAlgebra ℚ n))).isLattice_iff,
-    ← (SpecialLinear.pointsContinuousMulEquiv ℚ ℝ n).isLattice_map_iff (ν := Measure.haar),
-    map_map_globalPoints_specialLinear]
+    ← (SpecialLinear.pointsContinuousMulEquiv ℚ ℝ n).isLattice_map_iff (ν := Measure.haar), h,
+    map_map_rationalToReal_globalPoints_specialLinear_empty, RingHom.ext_int (RingHom.comp _ _)]
   exact Matrix.SpecialLinearGroup.isLattice_range_map_intCast Measure.haar
 
 end TauCeti.AdelicPoints

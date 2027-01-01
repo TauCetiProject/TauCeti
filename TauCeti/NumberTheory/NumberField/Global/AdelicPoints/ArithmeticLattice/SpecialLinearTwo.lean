@@ -89,10 +89,6 @@ private theorem isCompact_ker_realPointsToPSL2 :
   rw [h, Subgroup.coe_map]
   exact Matrix.SpecialLinearGroup.isCompact_center.image realPointsSL2.symm.continuous
 
-/-- The rational points of `SL₂`, as the group `SL(2, ℚ)`. -/
-private noncomputable abbrev rationalPointsSL2 : WithConv (coordSL2 →ₐ[ℚ] ℚ) ≃* SL(2, ℚ) :=
-  SpecialLinear.pointsMulEquiv ℚ 2
-
 /-- The integral points `SL₂(ℤ)` of the standard model of `SL₂`, inside `SL₂(ℚ)`. -/
 private noncomputable def globalPointsSL2 : Subgroup (WithConv (coordSL2 →ₐ[ℚ] ℚ)) :=
   (SIntegerModel.specialLinear ℚ 2 (∅ : Set (HeightOneSpectrum ℤ))).globalPoints ∅ subset_rfl
@@ -102,34 +98,14 @@ private theorem isSArithmetic_globalPointsSL2 :
   (SIntegerModel.specialLinear ℚ 2
     (∅ : Set (HeightOneSpectrum ℤ))).isSArithmetic_globalPoints subset_rfl
 
-private theorem map_globalPointsSL2 :
-    globalPointsSL2.map (rationalPointsSL2 : _ →* SL(2, ℚ)) =
-      (Matrix.SpecialLinearGroup.map (Int.castRingHom ℚ)).range := by
-  rw [globalPointsSL2, ← algebraMap_int_eq]
-  exact SIntegerModel.map_globalPoints_specialLinear_empty
-
 /-- The image of `SL₂(ℤ)` in `PSL(2, ℝ)` is `PSL(2, ℤ)`. -/
 private theorem map_globalPointsSL2_realPointsToPSL2 :
     (globalPointsSL2.map (AdelicPoints.rationalToReal ℚ coordSL2)).map
       realPointsToPSL2.toMonoidHom = psl2zToPSL2R.range := by
-  -- On `SL₂(ℚ)` the map to `PSL(2, ℝ)` is the inclusion into `SL(2, ℝ)` followed by the projection.
-  have happly (g : WithConv (coordSL2 →ₐ[ℚ] ℚ)) :
-      realPointsToPSL2 (AdelicPoints.rationalToReal ℚ coordSL2 g) =
-        QuotientGroup.mk
-          (Matrix.SpecialLinearGroup.map (algebraMap ℚ ℝ) (rationalPointsSL2 g)) := by
-    rw [realPointsToPSL2_apply, SpecialLinear.pointsContinuousMulEquiv_apply,
-      AdelicPoints.pointsMulEquiv_rationalToReal]
-  have hcomp : realPointsToPSL2.toMonoidHom.comp (AdelicPoints.rationalToReal ℚ coordSL2) =
-      ((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).comp
-        (Matrix.SpecialLinearGroup.map (algebraMap ℚ ℝ))).comp
-          (rationalPointsSL2 : _ →* SL(2, ℚ)) :=
-    MonoidHom.ext fun g ↦ by simpa using happly g
-  rw [Subgroup.map_map, hcomp, ← Subgroup.map_map,
-    map_globalPointsSL2, ← MonoidHom.range_comp,
-    ← range_sl2zToPSL2R_eq_range_psl2zToPSL2R]
-  congr 1
-  ext g : 1
-  simp [Matrix.SpecialLinearGroup.map_intCast_coe (algebraMap ℚ ℝ) g]
+  rw [realPointsToPSL2_toMonoidHom, ← Subgroup.map_map, globalPointsSL2,
+    show realPointsSL2.toMulEquiv = _ from SpecialLinear.coe_pointsContinuousMulEquiv 2,
+    AdelicPoints.map_map_rationalToReal_globalPoints_specialLinear_empty,
+    RingHom.ext_int (RingHom.comp _ _), range_psl2zToPSL2R_eq_map_range]
 
 end TauCeti
 

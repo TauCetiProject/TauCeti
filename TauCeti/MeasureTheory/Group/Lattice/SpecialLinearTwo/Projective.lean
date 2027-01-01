@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.Matrix.ProjectiveSpecialLinearT
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
-import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
+import TauCeti.MeasureTheory.Group.ModularCharacter.SpecialLinearGroup
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
