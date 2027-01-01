@@ -17,9 +17,9 @@ least `k` of the p-values are at most `α k / m`. Its false discovery rate is th
 discovery proportion `|R ∩ I₀| / max(|R|, 1)`, where `R` is the rejection set and `I₀` the set of
 true null hypotheses, of cardinality `m₀`.
 
-If the null p-values are valid and the p-values are weakly positively regression dependent on `I₀`,
-then the false discovery rate is at most `α m₀ / m`. If each null p-value is uniform on `[0, 1]` and
-independent of the family of all the others, it is equal to `α m₀ / m`.
+For `α ≥ 0`, the false discovery rate is at most `α m₀ / m` if the null p-values are valid and
+the p-values are weakly positively regression dependent on `I₀`. For `α ∈ [0, 1]`, the rate equals
+`α m₀ / m` if each null p-value is uniform on `[0, 1]` and independent of the family of the others.
 
 ## Main statements
 
@@ -114,8 +114,8 @@ theorem bh_fdr_le [IsZeroOrProbabilityMeasure μ] (hp : AEMeasurable p μ) (hα 
       exact mul_le_of_le_one_right (by positivity) ((htel m).trans (div_le_one_of_le₀
         (measureReal_mono Set.inter_subset_right) measureReal_nonneg))
 
-/-- The contribution of one uniform p-value that is independent of the others to the false discovery
-rate is `α / m`. -/
+/-- For `α ∈ [0, 1]`, a uniform null p-value independent of the others contributes `α / m` to the
+false discovery rate. -/
 private theorem sum_inv_mul_measureReal_bh_eq [IsProbabilityMeasure μ] (hp : AEMeasurable p μ)
     (hα : α ∈ Set.Icc (0 : ℝ) 1) {i : Fin m}
     (hunif : ∀ t ∈ Set.Icc (0 : ℝ) 1, μ.real {ω | p ω i ≤ t} = t)
