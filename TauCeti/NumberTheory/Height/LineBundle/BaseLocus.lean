@@ -76,18 +76,19 @@ theorem InvertibleSheaf.exists_sectionsHeight_le_add_of_mk_eq_weilHeight (L : In
   obtain ⟨C₁, -, hC₁⟩ := (L.tensorProduct M).exists_sectionsHeight_le_add K Ω hu
     fun p : ι × Fin m ↦ (InvertibleSheaf.tensorProductObjIso L M).inv.app ⊤
       (Scheme.Modules.tmulRight L.obj (t p.2) (s p.1))
-  have hadd : HeightClass.mk (fun x ↦ h x + M.sectionsHeight K t x.val) =
+  have hadd : HeightClass.mk (h + fun x ↦ M.sectionsHeight K t x.val) =
       HeightClass.mk fun x : Points (R := Ω) (X ↘ Spec (.of K)) ↦
         (L.tensorProduct M).sectionsHeight K u x.val := by
     rw [← weilHeight_mk K Ω _ hu, LineBundleClass.mk_tensorProduct, ofMul_mul, map_add, ← hh,
       weilHeight_mk K Ω M ht, ← Submodule.Quotient.mk_add]
-    rfl
   obtain ⟨C₂, hC₂⟩ := HeightClass.mk_eq_mk_iff.mp hadd
   refine ⟨C₁ + C₂, fun x hx ↦ ?_⟩
   have h₁ := hC₁ x
+  have h₂ := (abs_le.mp (hC₂ x)).1
+  rw [Pi.add_apply] at h₂
   rw [InvertibleSheaf.sectionsHeight_tensorProduct K hx
     ((TopologicalSpace.Opens.iSup_eq_top_iff_forall_exists_mem _).mp ht _)] at h₁
-  linarith [(abs_le.mp (hC₂ x)).1]
+  linarith
 
 /-- **Weil heights are bounded below off the base locus.** Every height function `h` of a line
 bundle `L` is bounded below on the points of `X` with values in `Ω` that do not lie in the base

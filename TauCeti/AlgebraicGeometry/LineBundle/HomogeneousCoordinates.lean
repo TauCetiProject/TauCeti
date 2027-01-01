@@ -365,8 +365,7 @@ theorem ΓSpecIso_hom_comp_ne_zero_iff {K : Type u} [Field K] {x : Spec (.of K) 
       (Scheme.ΓSpecIso (.of K)).inv ((Scheme.ΓSpecIso (.of K)).hom (v i)) := by simpa using h
   refine Function.ne_iff.trans (exists_congr fun i ↦ ?_)
   rw [Pi.zero_apply, ← h'.preimage_nonvanishingLocus_eq_top_iff i]
-  exact ⟨fun hi ↦ (hi.ge (TopologicalSpace.Opens.mem_top _) :),
-    fun hi ↦ Scheme.preimage_eq_top_of_closedPoint_mem _ hi⟩
+  exact IsLocalRing.closed_point_mem_iff.symm.trans (Scheme.Hom.mem_preimage ..)
 
 /-- If the sections have no common zero, the loci where the homogeneous coordinates of a point
 `x : T ⟶ X` are invertible cover `T`. -/
