@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
-import TauCeti.Algebra.Group.Submonoid.Units.Commutative
+import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.RingTheory.Adjoin.Unit
 
 /-!

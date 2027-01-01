@@ -31,9 +31,9 @@ general, if `E` is the Lie algebra of a maximal torus `T` of the group `Aˣ`, it
 the Weyl integration formula for `Aˣ`. Replacing `Ad(t)⁻¹` by `Ad(t)` multiplies it by
 `± det (Ad(t) | A ⧸ E)`, which is a sign if `E` is commutative and `Aˣ` is reductive.
 
-Let `K` be a field and `A` finite-dimensional. If `E` is commutative and `D(t) ≠ 0`, then `E` is the
-centralizer of `t`, and `A` is the direct sum of `E` and the image of `a ↦ t a - a t`, as a bimodule
-over `E`. The elements of `Aˣ` that conjugate `t` to an element of `T` are those that normalize `T`.
+Let `K` be a field and `A ⧸ E` finite-dimensional. If `E` is commutative and `D(t) ≠ 0`, then `E` is
+the centralizer of `t`, and `A` is the direct sum of `E` and the image of `a ↦ t a - a t`, as a
+bimodule over `E`. The elements of `Aˣ` that conjugate `t` to an element of `T` are those that normalize `T`.
 
 ## Main definitions
 
@@ -44,16 +44,17 @@ over `E`. The elements of `Aˣ` that conjugate `t` to an element of `T` are thos
 
 * `Subalgebra.weylDiscriminant_ne_zero_iff`: over a field, if `A ⧸ E` is finite-dimensional, then
   `D(t) ≠ 0` exactly when `t a - a t ∈ E` implies `a ∈ E`.
+* `Subalgebra.weylDiscriminant_conj`: over a field, if `E` is commutative, then conjugate elements
+  of `T` have the same discriminant.
 
-If `E` is commutative and `A` finite-dimensional over a field:
+If `E` is commutative and `A ⧸ E` finite-dimensional over a field:
 
 * `Subalgebra.exists_bimodule_projection`: if `D(t) ≠ 0` for some `t`, there is a projection of `A`
   onto `E` that is linear over `E` on both sides.
 * `Subalgebra.det_add_mulLeft_sub_mulRight_mul_algebraNorm`: for a projection `P` onto `E`, the
-  determinant of `a ↦ P a + (t a - a t)` is `D(t) N_A(t) / N_E(t)`.
+  determinant of `a ↦ P a + (t a - a t)` is `D(t) N_A(t) / N_E(t)`, if `A` is finite-dimensional.
 * `Subalgebra.mem_normalizer_units_of_weylDiscriminant_ne_zero`: if `D(t) ≠ 0`, the elements that
   conjugate `t` into `T` normalize `T`.
-* `Subalgebra.weylDiscriminant_conj`: conjugate elements of `T` have the same discriminant.
 
 ## References
 
@@ -135,31 +136,33 @@ end Regular
 
 section Projection
 
-variable [Field K] [Algebra K A] [FiniteDimensional K A] (E : Subalgebra K A)
+variable [Field K] [Algebra K A] (E : Subalgebra K A)
 
 /-- If `E` is commutative and some element of `T` has nonzero discriminant, then there is a
 projection of `A` onto `E` that is linear over `E` on both sides. -/
-theorem exists_bimodule_projection [IsMulCommutative E] {t : E.toSubmonoid.units}
-    (ht : E.weylDiscriminant t ≠ 0) :
+theorem exists_bimodule_projection [FiniteDimensional K (A ⧸ E.toSubmodule)] [IsMulCommutative E]
+    {t : E.toSubmonoid.units} (ht : E.weylDiscriminant t ≠ 0) :
     ∃ P : A →ₗ[K] E, (∀ e : E, P e = e) ∧ (∀ (e : E) (a : A), P (e * a) = e * P a) ∧
       ∀ (a : A) (e : E), P (a * e) = P a * e := by
   let δ : A →ₗ[K] A := LinearMap.mulLeft K (t : Aˣ).val - LinearMap.mulRight K (t : Aˣ).val
   have hδ (a : A) : δ a = (t : Aˣ).val * a - a * (t : Aˣ).val := rfl
   have hcomm (e : E) : (t : Aˣ).val * e = e * (t : Aˣ).val :=
     setLike_mul_comm (s := E) (E.val_mem_of_mem_units t.property) e.property
-  have hker : LinearMap.ker δ = E.toSubmodule := by
-    ext a
-    rw [LinearMap.mem_ker, hδ, sub_eq_zero]
-    exact ⟨fun h ↦ E.mem_of_commute_of_weylDiscriminant_ne_zero ht (commute_iff_eq _ _ |>.2 h),
-      fun h ↦ hcomm ⟨a, h⟩⟩
+  have hδE {a : A} (ha : a ∈ E) : δ a = 0 := by rw [hδ, hcomm ⟨a, ha⟩, sub_self]
+  have hreg := (E.weylDiscriminant_ne_zero_iff t).1 ht
   have hdisj : Disjoint E.toSubmodule (LinearMap.range δ) := by
     rw [Submodule.disjoint_def]
     rintro _ h ⟨a, rfl⟩
-    rw [← LinearMap.mem_ker, hker]
-    exact (E.weylDiscriminant_ne_zero_iff t).1 ht a h
-  have h : IsCompl E.toSubmodule (LinearMap.range δ) :=
-    (Submodule.isCompl_iff_disjoint _ _ (by
-      rw [← hker, add_comm, LinearMap.finrank_range_add_finrank_ker])).2 hdisj
+    exact hδE (hreg a h)
+  -- The map that `δ` induces on `A ⧸ E` is injective, hence surjective.
+  have hle : E.toSubmodule ≤ E.toSubmodule.comap δ := fun _ ha ↦
+    Submodule.mem_comap.2 (hδE ha ▸ E.toSubmodule.zero_mem)
+  have hinj : LinearMap.ker (E.toSubmodule.mapQ E.toSubmodule δ hle) = ⊥ := by
+    rw [Submodule.ker_mapQ, ← LinearMap.le_ker_iff_map, Submodule.ker_mkQ]
+    exact hreg
+  have h : IsCompl E.toSubmodule (LinearMap.range δ) := by
+    refine ⟨hdisj, codisjoint_iff.2 ((Submodule.map_mkQ_eq_top _ _).1 ?_)⟩
+    rw [← Submodule.range_mapQ _ _ δ hle, ← LinearMap.ker_eq_bot_iff_range_eq_top, hinj]
   -- `E` and `E.toSubmodule` are the same module by definition, so this is a map to `E`.
   let P : A →ₗ[K] E := E.toSubmodule.projectionOnto _ h
   have hP (e : E) (a : A) : P (e + δ a) = e := by
@@ -179,8 +182,8 @@ theorem exists_bimodule_projection [IsMulCommutative E] {t : E.toSubmonoid.units
 
 /-- For a projection `P` of `A` onto the commutative subalgebra `E` and `t ∈ T`, the determinant of
 `a ↦ P a + (t a - a t)` is `D(t) N_A(t) / N_E(t)`. -/
-theorem det_add_mulLeft_sub_mulRight_mul_algebraNorm [IsMulCommutative E] {P : A →ₗ[K] E}
-    (hP : ∀ e : E, P e = e) (t : E.toSubmonoid.units) :
+theorem det_add_mulLeft_sub_mulRight_mul_algebraNorm [FiniteDimensional K A] [IsMulCommutative E]
+    {P : A →ₗ[K] E} (hP : ∀ e : E, P e = e) (t : E.toSubmonoid.units) :
     LinearMap.det (E.val.toLinearMap ∘ₗ P +
         (LinearMap.mulLeft K (t : Aˣ).val - LinearMap.mulRight K (t : Aˣ).val)) *
         Algebra.norm K (E.unitsHom t) =
@@ -244,19 +247,28 @@ end Conjugation
 
 section Commutative
 
-variable [Field K] [Algebra K A] [FiniteDimensional K A] {E : Subalgebra K A} [IsMulCommutative E]
-  {t t' : E.toSubmonoid.units} {n : Aˣ}
+variable [Field K] [Algebra K A] {E : Subalgebra K A} [FiniteDimensional K (A ⧸ E.toSubmodule)]
+  [IsMulCommutative E] {t t' : E.toSubmonoid.units} {n : Aˣ}
 
 /-- If `E` is commutative and `n` conjugates an element of `T` with nonzero discriminant to an
 element of `T`, then conjugation by `n` stabilizes `E`. -/
 theorem mem_conjStabilizer_of_weylDiscriminant_ne_zero (ht : E.weylDiscriminant t ≠ 0)
     (hn : n * t * n⁻¹ = (t' : Aˣ)) : n ∈ E.toSubmodule.conjStabilizer := by
-  rw [← inv_mem_iff, Submodule.mem_conjStabilizer_iff_forall_mul_mul_inv_mem]
-  refine fun a ha ↦ E.mem_of_commute_of_weylDiscriminant_ne_zero ht ?_
-  have h : (n * t * n⁻¹ : Aˣ).val * a = a * (n * t * n⁻¹ : Aˣ).val :=
-    hn ▸ setLike_mul_comm (s := E) (E.val_mem_of_mem_units t'.property) ha
-  rw [commute_iff_eq]
-  simpa [mul_assoc] using congrArg (fun b ↦ (n⁻¹ : Aˣ).val * b * n) h
+  have hle : E.toSubmodule ≤ E.toSubmodule.comap (Units.conjLinear K n⁻¹) := fun a ha ↦ by
+    refine E.mem_of_commute_of_weylDiscriminant_ne_zero ht ?_
+    have h : (n * t * n⁻¹ : Aˣ).val * a = a * (n * t * n⁻¹ : Aˣ).val :=
+      hn ▸ setLike_mul_comm (s := E) (E.val_mem_of_mem_units t'.property) ha
+    rw [commute_iff_eq, Units.conjLinear_apply]
+    simpa [mul_assoc] using congrArg (fun b ↦ (n⁻¹ : Aˣ).val * b * n) h
+  have hinv (a : A) : Units.conjLinear K n⁻¹ (Units.conjLinear K n a) = a := by
+    simp [Units.conjLinear_apply, mul_assoc]
+  -- The surjective map that conjugation by `n⁻¹` induces on `A ⧸ E` is injective.
+  have hker : LinearMap.ker (E.toSubmodule.mapQ E.toSubmodule _ hle) = ⊥ := by
+    rw [LinearMap.ker_eq_bot_iff_range_eq_top, Submodule.range_mapQ,
+      LinearMap.range_eq_top.2 fun a ↦ ⟨_, hinv a⟩, Submodule.map_top, Submodule.range_mkQ]
+  rw [Submodule.ker_mapQ, ← LinearMap.le_ker_iff_map, Submodule.ker_mkQ] at hker
+  exact Submodule.mem_conjStabilizer_iff.2
+    ⟨fun a ha ↦ hker (Submodule.mem_comap.2 ((hinv a).symm ▸ ha)), fun _ ha ↦ hle ha⟩
 
 /-- If `E` is commutative and `n` conjugates an element of `T` with nonzero discriminant to an
 element of `T`, then `n` normalizes `T`. -/
@@ -264,10 +276,15 @@ theorem mem_normalizer_units_of_weylDiscriminant_ne_zero (ht : E.weylDiscriminan
     (hn : n * t * n⁻¹ = (t' : Aˣ)) : n ∈ Subgroup.normalizer (E.toSubmonoid.units : Set Aˣ) :=
   E.conjStabilizer_le_normalizer_units (mem_conjStabilizer_of_weylDiscriminant_ne_zero ht hn)
 
+omit [FiniteDimensional K (A ⧸ E.toSubmodule)] in
 /-- If `E` is commutative, elements of `T` that are conjugate in `Aˣ` have the same Weyl
 discriminant. -/
 theorem weylDiscriminant_conj (hn : n * t * n⁻¹ = (t' : Aˣ)) :
     E.weylDiscriminant t' = E.weylDiscriminant t := by
+  by_cases hfin : FiniteDimensional K (A ⧸ E.toSubmodule)
+  swap
+  · rw [weylDiscriminant_def, weylDiscriminant_def, LinearMap.det_eq_one_of_not_module_finite hfin,
+      LinearMap.det_eq_one_of_not_module_finite hfin]
   by_cases ht : E.weylDiscriminant t = 0
   · by_contra h
     have ht' : E.weylDiscriminant t' ≠ 0 := ht ▸ h
@@ -313,8 +330,8 @@ end RegularConjugates
 /-- If `E` is commutative, an element of `T` is regular exactly when its Weyl discriminant is not
 zero. -/
 @[simp]
-theorem coe_mem_regularConjugates [Field K] [Algebra K A] [FiniteDimensional K A]
-    {E : Subalgebra K A} [IsMulCommutative E] {t : E.toSubmonoid.units} :
+theorem coe_mem_regularConjugates [Field K] [Algebra K A] {E : Subalgebra K A}
+    [IsMulCommutative E] {t : E.toSubmonoid.units} :
     (t : Aˣ) ∈ E.regularConjugates ↔ E.weylDiscriminant t ≠ 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ mem_regularConjugates.2 ⟨t, h, 1, by simp⟩⟩
   obtain ⟨s, hs, x, hx⟩ := mem_regularConjugates.1 h

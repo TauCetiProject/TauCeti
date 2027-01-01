@@ -308,7 +308,7 @@ private theorem conjProdFormula_of_normed {P : A →ₗ[K] E}
     simp only [θ, Ring.inverse_unit, E.coe_unitsHom]
   refine ⟨Θ, fun p ↦ ⟨rfl, hτ p⟩,
     (isOpenEmbedding_unitsProdHom.comp hU.isOpenEmbedding_subtypeVal
-      ).isLocalHomeomorph_of_hasStrictFDerivAt isOpenEmbedding_unitsProdHom hΘθ
+      ).isLocalHomeomorph_of_hasStrictFDerivAt isOpenEmbedding_unitsProdHom.isEmbedding hΘθ
         fun p ↦ hθ p p.property, ?_⟩
   -- The Jacobian for the Haar measure is `|D(t)|`.
   intro _ _ μ _ G hG

@@ -262,7 +262,7 @@ theorem setLIntegral_mul_eq_lintegral_tsum_fiber_of_hasStrictFDerivAt (hι : IsO
     ∫⁻ p in U, δ p * g p ∂μ = ∫⁻ q, ∑' p : Θ ⁻¹' {q}, g p ∂μ := by
   have : CompleteSpace B := FiniteDimensional.completeSpace K B
   have hloc := (hι.comp hU.isOpenEmbedding_subtypeVal).isLocalHomeomorph_of_hasStrictFDerivAt
-    hι hΘ fun p ↦ hθ p p.property
+    hι.isEmbedding hΘ fun p ↦ hθ p p.property
   have : ProperSpace B := FiniteDimensional.proper K B
   have : SecondCountableTopology H := hι.isEmbedding.secondCountableTopology
   have hδ' : Measurable fun p ↦ (δ p : ℝ≥0∞) := hδ.coe_nnreal_ennreal
