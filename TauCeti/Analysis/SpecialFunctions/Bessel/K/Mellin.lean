@@ -64,11 +64,12 @@ private theorem besselK_mul_exp_neg_eq_integral {t : ℂ} {x : ℝ} (ht : -1 < t
       ring
     rw [← he]
     ring
-  rw [besselK_eq_kummerU (t + 1 / 2) (ofReal_ne_zero.mpr hx.ne'),
-    show t + 1 / 2 + 1 / 2 = t + 1 by ring,
-    show 2 * (t + 1 / 2) + 1 = 2 * t + 2 by ring,
-    kummerU_eq_integral ht1 hx2, show t + 1 - 1 = t by ring,
-    show 2 * t + 2 - (t + 1) - 1 = t by ring, ← hshift]
+  have hparam : t + 1 / 2 + 1 / 2 = t + 1 := by ring
+  have hparam' : 2 * (t + 1 / 2) + 1 = 2 * t + 2 := by ring
+  have hleft : t + 1 - 1 = t := by ring
+  have hright : 2 * t + 2 - (t + 1) - 1 = t := by ring
+  rw [besselK_eq_kummerU (t + 1 / 2) (ofReal_ne_zero.mpr hx.ne'), hparam, hparam']
+  rw [kummerU_eq_integral ht1 hx2, hleft, hright, ← hshift]
   simp only [div_eq_mul_inv]
   ring
 
@@ -102,7 +103,8 @@ private theorem cpow_mul_besselK_mul_exp_neg_eq_integral {s t : ℂ} {a y : ℝ}
   ring
 
 -- The Laplace and beta prefactors share a Gamma factor and opposite powers of the rate.
-private theorem besselK_mellin_prefactor {b s t : ℂ} (hb : b ≠ 0) (hG : Gamma (t + 1) ≠ 0) :
+private theorem sqrt_pi_mul_cpow_div_Gamma_mul_eq_div_Gamma_mul_cpow {b s t : ℂ}
+    (hb : b ≠ 0) (hG : Gamma (t + 1) ≠ 0) :
     ((Real.sqrt Real.pi : ℂ) * b ^ (t + 1 / 2) / Gamma (t + 1)) *
         (Gamma (s + t + 1) * (b ^ (-(s + t + 1)) *
           (Gamma (t + 1) * Gamma (s - t) / Gamma (s + 1)))) =
@@ -181,10 +183,13 @@ private theorem hasMellin_besselK_mul_exp_neg_mul_of_neg_one_lt {a : ℝ} (ha : 
           hp hr hpos hnorm]
       _ = _ := by
         rw [hBetaIntegral]
-        exact besselK_mellin_prefactor (ofReal_ne_zero.mpr hb.ne') (Gamma_ne_zero_of_re_pos ht1)
+        exact sqrt_pi_mul_cpow_div_Gamma_mul_eq_div_Gamma_mul_cpow
+          (ofReal_ne_zero.mpr hb.ne') (Gamma_ne_zero_of_re_pos ht1)
 
 /-- At a nonnegative rate, the exponential times the modified Bessel function of order
-`t + 1/2` has the stated Mellin value at `s + 1/2` on `-Re s - 1 < Re t < Re s`. -/
+`t + 1/2` has the stated Mellin value at `s + 1/2` on `-Re s - 1 < Re t < Re s`.
+At zero rate, the Bessel kernel and the Gamma quotient both vanish under the library's
+conventions for the Bessel function at zero and division by zero. -/
 theorem hasMellin_besselK_mul_exp_neg_mul {a : ℝ} (ha : 0 ≤ a) {s t : ℂ}
     (hp : 0 < (s + t + 1).re) (hts : t.re < s.re) :
     HasMellin (fun y : ℝ ↦

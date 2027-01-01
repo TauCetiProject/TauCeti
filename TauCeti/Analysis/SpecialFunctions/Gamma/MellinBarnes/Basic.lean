@@ -17,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
@@ -61,6 +62,10 @@ sequences (`max (-Re a, -Re b) < σ < min (Re c, Re d)`).
   `s` with `0 < Re s < Re a` and equals `Γ(s) Γ(a - s) / Γ(a)` there.
 * `Complex.integrableOn_cpow_mul_one_add_cpow_neg`, `Complex.integral_cpow_mul_one_add_cpow_neg`:
   the same Beta integral as an integrable function and a set integral on `(0, ∞)`.
+* `integrableOn_norm_cpow_mul_one_add_cpow_mul_rpow`: integrability of the weighted beta norm
+  for a real scale.
+* `integral_cpow_mul_one_add_cpow_mul_mul_one_add_cpow_neg`: the weighted second-kind beta
+  integral for a complex scale.
 * `Complex.hasMellin_one_add_mul_cpow_neg`: the dilated form, the Mellin transform of
   `(1 + x t)^{-a}` for `t > 0` is `t^{-s} Γ(s) Γ(a - s) / Γ(a)`.
 * `Complex.integral_norm_cpow_mul_one_add_mul_cpow_neg`: the norm of the Mellin integrand of
@@ -179,11 +184,7 @@ theorem integrableOn_norm_cpow_mul_one_add_cpow_mul_rpow (b : ℝ) {p q w : ℂ}
   simp only [← h]
   have hscale : (b * (1 + u)) ^ (-w.re) =
       b ^ (-w.re) * (1 + u) ^ (-w.re) := by
-    rcases le_or_gt 0 b with hb | hb
-    · exact Real.mul_rpow hb hu1.le
-    · rw [Real.rpow_def_of_neg (mul_neg_of_neg_of_pos hb hu1), Real.rpow_def_of_neg hb,
-        Real.rpow_def_of_pos hu1, Real.log_mul hb.ne hu1.ne', add_mul, Real.exp_add]
-      ring
+    rw [mul_comm b, Real.mul_rpow_of_nonneg_left hu1.le, mul_comm]
   rw [hscale]
   ring
 
