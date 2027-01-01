@@ -219,7 +219,7 @@ theorem contDiff_boost_of_isSphericalFunction (hφ : diagonalSubgroup.IsSpherica
 
 /-! ### The radial equation -/
 
-/-- For `P` twice differentiable at `cosh t`, the second derivative at `s = 0` of
+/-- For `P` of class `C²` at `cosh t`, the second derivative at `s = 0` of
 `P (cosh s cosh t + sinh s sinh t x)`. -/
 private theorem deriv_deriv_comp_cosh_add_sinh {P : ℝ → ℂ} {t : ℝ}
     (hP : ContDiffAt ℝ 2 P (Real.cosh t)) (x : ℝ) :
@@ -295,7 +295,7 @@ private theorem integral_re_entryA_sq_sq [IsProbabilityMeasure ν] [ν.IsMulLeft
   linarith
 
 /-- The second derivative at `s = 0` of the functional equation of a spherical function `φ`, written
-with `F(s) = φ(b_s)` and `P(cosh s) = F(s)`. -/
+with `F(s) = φ(b_s)` and `P(x) = F(arcosh x)`, assuming `P` is of class `C²` at `cosh t`. -/
 private theorem deriv_deriv_boost_zero_mul
     (hφ : diagonalSubgroup.IsSphericalFunction ν φ) {t : ℝ}
     (hP : ContDiffAt ℝ 2 (fun x ↦ φ (boost (Real.arcosh x))) (Real.cosh t)) :

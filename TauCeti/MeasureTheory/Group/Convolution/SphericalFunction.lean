@@ -215,8 +215,7 @@ variable [IsTopologicalGroup G] [OpensMeasurableSpace G] {K : Subgroup G} {ν : 
 
 /-- **The averaging measure of a spherical function can be taken invariant.** For compact `K`, a
 function that is spherical for some measure on `K` is spherical for every left invariant probability
-measure `ν'` on `K`. Both sides of `∫ k, φ (x * k * y) ∂ν' = φ x * φ y` are the mean of
-`φ (x * k * k' * y)` over `K × K`. -/
+measure `ν'` on `K`. -/
 theorem of_isMulLeftInvariant (hK : IsCompact (K : Set G)) (hφ : K.IsSphericalFunction ν φ)
     (ν' : Measure K) [IsProbabilityMeasure ν'] [ν'.IsMulLeftInvariant] :
     K.IsSphericalFunction ν' φ where

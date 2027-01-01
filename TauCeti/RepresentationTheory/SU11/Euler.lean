@@ -290,7 +290,7 @@ theorem rotation_mem_diagonalSubgroup (α : ℝ) : rotation α ∈ diagonalSubgr
   entryB_rotation α
 
 /-- The off-diagonal entry is a proper function on `SU(1,1)`: the elements whose off-diagonal entry
-has norm at most `R` form a compact set, a closed subset of the image of a box of Euler angles. -/
+has norm at most `R` form a compact set. -/
 theorem isCompact_setOf_norm_entryB_le (R : ℝ) : IsCompact {g : SU11 | ‖g.entryB‖ ≤ R} := by
   refine .of_isClosed_subset (((isCompact_Icc (a := (0 : ℝ)) (b := 2 * π)).prod
     ((isCompact_Icc (a := (0 : ℝ)) (b := 2 * arsinh R)).prod
