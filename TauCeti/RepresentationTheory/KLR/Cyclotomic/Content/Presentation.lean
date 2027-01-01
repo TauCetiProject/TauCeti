@@ -97,7 +97,8 @@ theorem lift_compress_mkAlgHom (x :
     lift h hE hΛ ((isIdempotentElem_mkAlgHom_contentIdempotent _).compress
       (CyclotomicQuiverHeckeAlgebra.mkAlgHom x)) = QuiverHeckeAlgebra.lift E Y Ψ h x := by
   rw [← strandProjection_apply, lift, strandProjection, AlgHom.comp_apply,
-    IsIdempotentElem.restrictCorner_compressAlgHom, CyclotomicQuiverHeckeAlgebra.lift_mkAlgHom]
+    IsIdempotentElem.compressAlgHom_apply, IsIdempotentElem.restrictCorner_compress,
+    CyclotomicQuiverHeckeAlgebra.lift_mkAlgHom]
 
 /-- The lift computes on the bundled strand projection. -/
 @[simp↓]
