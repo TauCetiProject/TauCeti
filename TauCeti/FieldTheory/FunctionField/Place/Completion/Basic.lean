@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Filtration
 public import Mathlib.Topology.Algebra.Valued.WithVal
 public import Mathlib.RingTheory.AdicCompletion.Noetherian
+import TauCeti.Topology.Algebra.Valued.Nonarchimedean
 
 /-!
 # Completion at a place
@@ -220,10 +221,7 @@ of the filtration around `x`. -/
 theorem exists_forall_sub_mem_completionPlace_filtration_mem {x : P.Completion}
     {U : Set P.Completion} (hU : U ∈ 𝓝 x) :
     ∃ b : ℤ, ∀ y, y - x ∈ P.completionPlace.filtration b → y ∈ U := by
-  obtain ⟨γ, hγ⟩ := Valued.mem_nhds.1 hU
-  obtain ⟨c, hc0, hc⟩ : ∃ c : ℤᵐ⁰, c ≠ 0 ∧ ∀ y, Valued.v (y - x) < c → y ∈ U :=
-    ⟨MonoidWithZeroHom.ValueGroup₀.embedding γ.val, by simp,
-      fun y hy ↦ hγ ((Valuation.restrict_lt_iff_lt_embedding _).2 hy)⟩
+  obtain ⟨c, hc0, hc⟩ := Valued.exists_forall_valued_sub_lt_mem hU
   refine ⟨1 - WithZero.log c, fun y hy ↦ hc y ?_⟩
   rw [mem_filtration_iff, completionPlace_valuation] at hy
   refine hy.trans_lt ?_

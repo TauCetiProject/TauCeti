@@ -38,7 +38,9 @@ embeddings into `K_v`-domains, and the topological enhancement of the semi-local
 
 * `TauCeti.denseRange_algebraMap_pi_liesOver`: `L` is dense in `∏_{w ∣ v} L_w`.
 * `TauCeti.exists_algHom_adicCompletion_eq`: a `K`-algebra map from `L` to a `K_v`-algebra that
-  is a domain extends to the completion `L_w` at some place `w` above `v`.
+  is a domain extends to the completion `L_w` at some place `w` above `v`, and
+  `TauCeti.exists_eq_of_forall_algHom_adicCompletion_algebraMap_eq`: both the place and the
+  extension are unique.
 
 ## Topology
 
@@ -154,6 +156,43 @@ theorem exists_algHom_adicCompletion_eq {M : Type*} [CommRing M] [IsDomain M] [A
     simp [f, v.adicCompletionSemilocalEquiv_symm_algebraMap (K := K) (B := 𝒪 L) (L := L) x]
   rw [this, hf]
   rfl
+
+variable {L v} in
+attribute [local instance] Fintype.ofFinite in
+/-- **The extension of an embedding of `L` to a completion above `v` is unique.** Let `M` be a
+nontrivial `K_v`-algebra. If `K_v`-algebra maps `L_w → M` and `L_{w'} → M`, for places `w` and
+`w'` above `v`, agree on `L`, then `w = w'` and the two maps are equal. -/
+theorem exists_eq_of_forall_algHom_adicCompletion_algebraMap_eq {M : Type*} [Semiring M]
+    [Nontrivial M] [Algebra (v.adicCompletion K) M] {w w' : HeightOneSpectrum (𝒪 L)}
+    [hw : w.asIdeal.LiesOver v.asIdeal] [hw' : w'.asIdeal.LiesOver v.asIdeal]
+    {φ : w.adicCompletion L →ₐ[v.adicCompletion K] M}
+    {φ' : w'.adicCompletion L →ₐ[v.adicCompletion K] M}
+    (h : ∀ x : L, φ (algebraMap L (w.adicCompletion L) x) =
+      φ' (algebraMap L (w'.adicCompletion L) x)) :
+    ∃ hw : w = w', ∀ x, φ x = φ' (hw ▸ x) := by
+  classical
+  let := Algebra.compHom M (algebraMap K (v.adicCompletion K))
+  have : IsScalarTower K (v.adicCompletion K) M := .of_algebraMap_eq fun _ ↦ rfl
+  -- `φ` and `φ'` agree after the projections from `∏_{w ∣ v} L_w ≃ K_v ⊗[K] L`.
+  let e := v.adicCompletionSemilocalEquiv K (𝒪 L) L
+  let P (i : {w : HeightOneSpectrum (𝒪 L) // w.asIdeal.LiesOver v.asIdeal}) :=
+    Pi.evalAlgHom (v.adicCompletion K)
+      (fun i : {w : HeightOneSpectrum (𝒪 L) // w.asIdeal.LiesOver v.asIdeal} ↦
+        i.val.adicCompletion L) i
+  have key : (φ.comp (P ⟨w, hw⟩)).comp e.toAlgHom = (φ'.comp (P ⟨w', hw'⟩)).comp e.toAlgHom := by
+    refine Algebra.TensorProduct.ext (Subsingleton.elim _ _) (AlgHom.ext fun x ↦ ?_)
+    simpa [e, P] using h x
+  have key' (y : (i : {w : HeightOneSpectrum (𝒪 L) // w.asIdeal.LiesOver v.asIdeal}) →
+      i.val.adicCompletion L) : φ (y ⟨w, hw⟩) = φ' (y ⟨w', hw'⟩) := by
+    obtain ⟨z, rfl⟩ := e.surjective y
+    exact DFunLike.congr_fun key z
+  obtain rfl : w = w' := by
+    by_contra hne
+    have := key' (Pi.single ⟨w, hw⟩ 1)
+    rw [Pi.single_eq_same, Pi.single_eq_of_ne (fun h ↦ hne (congrArg Subtype.val h).symm), map_one,
+      map_zero] at this
+    exact one_ne_zero this
+  exact ⟨rfl, fun x ↦ by simpa using key' (Pi.single ⟨w, hw⟩ x)⟩
 
 variable [TopologicalSpace (v.adicCompletion K ⊗[K] L)]
   [IsModuleTopology (v.adicCompletion K) (v.adicCompletion K ⊗[K] L)]

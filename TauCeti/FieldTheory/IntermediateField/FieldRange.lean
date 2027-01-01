@@ -33,6 +33,8 @@ different embeddings `f` induce different structures, so none can be registered 
 * `AlgHom.finiteDimensional_of_fieldRange`, `AlgHom.isSeparable_of_fieldRange`, and
   `AlgHom.linearIndependent_fieldRange`: finiteness and separability over the range transfer to
   the source, and linear independence over the source transfers to the range.
+* `AlgHom.finiteDimensional_of_fieldRange_le`: `K` is finite over `F` when `f.fieldRange` lies in an
+  intermediate field finite over `F`.
 * `AlgHom.finSepDegree_fieldRange` and `AlgHom.finInsepDegree_fieldRange`: the
   same for the separable and inseparable degrees. These are the `f.fieldRange` cases of the
   general transports in `TauCeti.FieldTheory.SeparableDegree`, which is where a caller holding
@@ -88,6 +90,13 @@ theorem finiteDimensional_of_fieldRange (f : K →ₐ[F] L) [Algebra K L]
   Module.Finite.of_equiv_equiv f.equivFieldRange.toRingEquiv.symm (RingEquiv.refl L) <| by
     ext z
     simp [h]
+
+/-- **Finiteness of the source of a field embedding from a bound on its range.** If the range of
+`f : K →ₐ[F] L` lies in an intermediate field `E` finite over `F`, then `K` is finite over `F`. -/
+theorem finiteDimensional_of_fieldRange_le {E : IntermediateField F L} [FiniteDimensional F E]
+    (f : K →ₐ[F] L) (h : f.fieldRange ≤ E) : FiniteDimensional F K :=
+  .of_injective ((IntermediateField.inclusion h).comp f.equivFieldRange.toAlgHom).toLinearMap
+    ((IntermediateField.inclusion h).comp f.equivFieldRange.toAlgHom).injective
 
 /-- **The separable degree above the range of a field embedding equals the one above its
 source.** The `f.fieldRange` case of `Field.finSepDegree_eq_of_surjective`. -/

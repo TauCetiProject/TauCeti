@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LinearlyReductive
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.Cover
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.Projective
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.TensorProduct
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FiniteType
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Transport
@@ -133,8 +134,7 @@ theorem tensorPowRetractHull_baseChange_obj (hH : IsLinearlyReductive.{u, v, u} 
     (A : Type u) [CommRing A] [Algebra k A] :
     tensorPowRetractHull ((baseChange k H A).obj U) = isProjective A (A ⊗[k] H) := by
   refine le_antisymm (tensorPowRetractHull_le_iff.mpr ?_) fun M hM ↦ ?_
-  · -- The carrier of `(baseChange k H A).obj U` is `A ⊗[k] U` by definition.
-    exact (isProjective_iff _).mpr (inferInstanceAs (Module.Projective A (A ⊗[k] U)))
+  · exact isProjective_baseChange_obj A (isProjective_eq_top k H ▸ trivial)
   · obtain ⟨V, ⟨r⟩⟩ := hH.exists_retract_baseChange M hM
     exact (tensorPowRetractHull _).prop_of_retract r <|
       tensorPowRetractHull_obj (baseChange k H A) (hH.tensorPowRetractHull_eq_top hU ▸ trivial)

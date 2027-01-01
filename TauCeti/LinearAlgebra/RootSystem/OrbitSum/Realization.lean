@@ -632,10 +632,10 @@ variable {b : P.Base} {b₂ : P₂.Base} {σ : P.Aut} {τ : P₂.Aut}
 
 /-- **Transport an orbit-sum realization along an intertwining based equivalence.** -/
 noncomputable def map : P₂.OrbitSumRealization b₂ τ :=
-  let e_idx := foldedIndicesCongr e (e.indexEquiv_apply_of_weightEquiv_comp_weightMap hw)
+  have hidx := e.toHom.indexEquiv_apply_of_weightMap_comp (e.coe_weightEquiv ▸ hw)
+  let e_idx := foldedIndicesCongr e hidx
   let f_fix := e.weightEquiv.fixedSubmoduleCongr hw
   let eqv := F.pairing.equivMapDual e_idx f_fix
-  have hidx := e.indexEquiv_apply_of_weightEquiv_comp_weightMap hw
   { pairing := F.pairing.mapDual e_idx f_fix, base := F.base.map eqv
     rootSystem := inferInstance, reduced := eqv.isReduced
     crystallographic := eqv.toHom.isValuedIn ℤ
@@ -662,7 +662,7 @@ noncomputable def map : P₂.OrbitSumRealization b₂ τ :=
 /-- The canonical based equivalence from `F.pairing` to `(F.map e hw hb).pairing`. -/
 noncomputable def mapEquiv : F.pairing.Equiv (F.map e hw hb).pairing :=
   F.pairing.equivMapDual
-    (foldedIndicesCongr e (e.indexEquiv_apply_of_weightEquiv_comp_weightMap hw))
+    (foldedIndicesCongr e (e.toHom.indexEquiv_apply_of_weightMap_comp (e.coe_weightEquiv ▸ hw)))
     (e.weightEquiv.fixedSubmoduleCongr hw)
 
 @[simp] theorem coe_weightMap_mapEquiv (x : LinearMap.fixedSubmodule σ.weightMap) :
@@ -676,7 +676,7 @@ noncomputable def mapEquiv : F.pairing.Equiv (F.map e hw hb).pairing :=
     (F.mapEquiv e hw hb).indexEquiv ⟨P.orbitSum σ i, P.orbitSum_mem_foldedIndices σ i⟩ =
       ⟨P₂.orbitSum τ (e.indexEquiv i), P₂.orbitSum_mem_foldedIndices τ (e.indexEquiv i)⟩ :=
   Subtype.ext <| (F.coe_indexEquiv_mapEquiv e hw hb _).trans
-    (weightMap_orbitSum e (e.indexEquiv_apply_of_weightEquiv_comp_weightMap hw) i)
+    (weightMap_orbitSum e (e.toHom.indexEquiv_apply_of_weightMap_comp (e.coe_weightEquiv ▸ hw)) i)
 @[simp] theorem coe_indexEquiv_mapEquiv_symm (v : P₂.foldedIndices τ) :
     ((F.mapEquiv e hw hb).indexEquiv.symm v : M) = e.weightEquiv.symm (v : M₂) := by
   simp [mapEquiv, map]

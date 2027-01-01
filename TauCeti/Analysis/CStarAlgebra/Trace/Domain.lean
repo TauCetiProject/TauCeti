@@ -64,6 +64,7 @@ Dixmier 1963, Lemme 3, p. 226:
   extension, which is real on self-adjoint elements
   (`TauCeti.IsTrace.linearMap_apply_of_isSelfAdjoint`) and equals `τ` on `𝔪_τ⁺`
   (`TauCeti.IsTrace.linearMap_apply_of_mem_finitePart`).
+* `TauCeti.IsTrace.linearMap_comp`: the linear extension of a pullback `τ ∘ φ`.
 * `TauCeti.IsTrace.linearMap_star_mul_comm`, `TauCeti.IsTrace.linearMap_mul_comm`: traciality
   of the extension.
 * `TauCeti.IsTrace.linearMap_star`: `τ(z⋆) = conj τ(z)` on `𝔪_τ`.
@@ -466,6 +467,23 @@ theorem eq_linearMap (hτ : IsTrace τ) {f : domain τ →ₗ[ℂ] ℂ}
     f = hτ.linearMap :=
   LinearMap.ext_on Submodule.span_span_coe_preimage fun _ hz ↦
     (hf _ hz).trans (hτ.linearMap_apply_of_mem_finitePart hz).symm
+
+open scoped _root_.CStarAlgebra in
+/-- **The linear extension of a pullback.** For a star homomorphism `φ`, the linear extension of
+`τ ∘ φ` is that of `τ`, composed with `φ : 𝔪_{τ ∘ φ} → 𝔪_τ`. -/
+theorem linearMap_comp {A F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
+    (hτ : IsTrace τ) (φ : F) (x : domain (τ ∘ φ)) :
+    (hτ.comp φ).linearMap x = hτ.linearMap ⟨φ x, map_mem_domain φ x.property⟩ := by
+  let φ' : domain (τ ∘ φ) →ₗ[ℂ] domain τ :=
+    (φ : A →ₗ[ℂ] B).restrict fun _ hy ↦ map_mem_domain φ hy
+  have hφ' (y : domain (τ ∘ φ)) : φ' y = ⟨φ y, map_mem_domain φ y.property⟩ :=
+    LinearMap.restrict_apply _ y
+  have h : hτ.linearMap ∘ₗ φ' = (hτ.comp φ).linearMap := (hτ.comp φ).eq_linearMap fun y hy ↦ by
+    rw [LinearMap.comp_apply, hφ', Function.comp_apply]
+    exact hτ.linearMap_apply_of_mem_finitePart <|
+      mem_finitePart.2 ⟨map_nonneg φ (mem_finitePart.1 hy).1, (mem_finitePart.1 hy).2⟩
+  rw [← h, LinearMap.comp_apply, hφ']
 
 /-- **The linear extension of a trace.** A trace extends uniquely to a complex-linear functional
 on its domain `𝔪_τ`, a two-sided ideal with `𝔪_τ ∩ B₊ = 𝔪_τ⁺` (`TauCeti.IsTrace.domainIdeal`,

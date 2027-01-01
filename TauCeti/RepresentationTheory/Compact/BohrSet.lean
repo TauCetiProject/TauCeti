@@ -86,6 +86,10 @@ theorem unitaryBohrSet_eq_iInter :
 theorem unitaryBohrSet_mono (h : ρ ≤ ρ') : unitaryBohrSet π ρ ⊆ unitaryBohrSet π ρ' :=
   fun _ hx i ↦ (hx i).trans (h i)
 
+/-- Bohr sets grow with their widths, as a monotone map. -/
+theorem monotone_unitaryBohrSet : Monotone (unitaryBohrSet π) :=
+  fun _ _ ↦ unitaryBohrSet_mono
+
 /-- The Bohr set of the empty family is the whole group. -/
 @[simp]
 theorem unitaryBohrSet_of_isEmpty [IsEmpty ι] : unitaryBohrSet π ρ = Set.univ := by

@@ -172,8 +172,8 @@ operators. -/
 theorem mem_sqIntegrable_positiveTrace_compactOperatorIdeal_iff {T : compactOperatorIdeal ℂ H} :
     T ∈ sqIntegrable (positiveTrace ∘ (compactOperatorIdeal ℂ H).starAlgHom) ↔
       (T : H →L[ℂ] H) ∈ ((hilbertSchmidt ℂ).operatorGauge H H).finiteSubmodule := by
-  rw [← mem_sqIntegrable_positiveTrace_iff, mem_sqIntegrable, mem_sqIntegrable]
-  simp
+  rw [mem_sqIntegrable_comp, mem_sqIntegrable_positiveTrace_iff,
+    TwoSidedIdeal.starAlgHom_apply]
 
 /-- The domain of the canonical trace on `K(H)` is the trace class. -/
 theorem mem_domain_positiveTrace_compactOperatorIdeal_iff {T : compactOperatorIdeal ℂ H} :
@@ -193,19 +193,9 @@ theorem linearMap_positiveTrace_compactOperatorIdeal
     (T : domain (positiveTrace ∘ (compactOperatorIdeal ℂ H).starAlgHom)) :
     isTrace_positiveTrace_compactOperatorIdeal.linearMap T =
       ((T : compactOperatorIdeal ℂ H) : H →L[ℂ] H).trace := by
-  have hmem (S : domain (positiveTrace ∘ (compactOperatorIdeal ℂ H).starAlgHom)) :
-      ((S : compactOperatorIdeal ℂ H) : H →L[ℂ] H) ∈
-        ((traceClass ℂ).operatorGauge H H).finiteSubmodule :=
-    mem_domain_positiveTrace_compactOperatorIdeal_iff.1 S.property
-  let f : domain (positiveTrace ∘ (compactOperatorIdeal ℂ H).starAlgHom) →ₗ[ℂ] ℂ :=
-    { toFun S := ((S : compactOperatorIdeal ℂ H) : H →L[ℂ] H).trace
-      map_add' S S' := trace_add (hmem S) (hmem S')
-      map_smul' c S := trace_smul c ((S : compactOperatorIdeal ℂ H) : H →L[ℂ] H) }
-  have hf : f = isTrace_positiveTrace_compactOperatorIdeal.linearMap :=
-    isTrace_positiveTrace_compactOperatorIdeal.eq_linearMap fun S hS ↦ by
-      have hS₀ : (0 : H →L[ℂ] H) ≤ S := (mem_finitePart.1 hS).1
-      simpa [f] using (nonneg_iff_isPositive.1 hS₀).trace_eq_toReal_positiveTrace
-  exact (LinearMap.congr_fun hf T).symm
+  refine (isTrace_positiveTrace.linearMap_comp _ T).trans ?_
+  rw [linearMap_positiveTrace]
+  exact congrArg ContinuousLinearMap.trace (TwoSidedIdeal.starAlgHom_apply ..)
 
 /-- The canonical trace on `K(H)` is densely defined: it is finite on the positive finite-rank
 operators, which are dense. -/

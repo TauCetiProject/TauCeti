@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.SobolevPairing
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.AlternatingForm
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Form
 
 /-!
 # Pairings of Sobolev forms with harmonic forms
@@ -113,13 +114,11 @@ theorem eq_zero_of_harmonicPairing_eq_zero {s : ℝ} {α : ι → harmonicForms 
   let ℓ : harmonicForms o hkl →ₗ[ℝ] ℝ :=
     (P.sobolevMetricPairing P gram (add_neg_cancel s).ge
       (P.ofContMDiffSection s (SmoothBundleForm.toContMDiffSection θ))).toLinearMap ∘ₗ
-        P.ofContMDiffSection (-s) ∘ₗ
-          (SmoothBundleForm.toContMDiffSectionEquiv I₀ ℝ (Trivial M ℝ) k).toLinearMap ∘ₗ
-            Submodule.subtype _
+        P.ofSmoothForm (-s) ∘ₗ Submodule.subtype _
   have hℓ (β : harmonicForms o hkl) : ℓ β =
       ∫ x, alternatingFormInner (TangentSpace I₀ x) k (θ.val x) (β.val.val x)
         ∂riemannianVolume I₀ M := by
-    simp [ℓ, SmoothBundleForm.toContMDiffSectionEquiv_apply]
+    simp [ℓ]
   -- It vanishes on the `α i`, hence on all harmonic forms, and so on `θ`.
   have hℓ₀ : ℓ = 0 := LinearMap.ext_on_range hα fun i ↦ by
     rw [hℓ, ← P.harmonicPairing_ofContMDiffSection_apply s, h]
