@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 public import TauCeti.AlgebraicGeometry.FiniteEtale.FrobeniusCover.Galois
+public import TauCeti.AlgebraicGeometry.FiniteEtale.FrobeniusCover.Pullback
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Limits
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
@@ -29,12 +30,16 @@ Frobenius in the second factor is `TauCeti.FiniteEtaleScheme.externalProduct`.
 ## Main definitions
 
 * `TauCeti.FiniteEtaleScheme.externalProductPi`: the external product of covers `U i` of the `X i`,
-  with its projections `TauCeti.FiniteEtaleScheme.externalProductPiProj`.
+  with its projections `TauCeti.FiniteEtaleScheme.externalProductPiProj` to the `U i`, and
+  `TauCeti.FiniteEtaleScheme.externalProductPiπ` to the base changes of the `U i` as covers with
+  partial Frobenius maps.
 
 ## Main results
 
 * `TauCeti.FiniteEtaleScheme.isLimitExternalProductPi`: the external product of the `U i` is their
   product over `k`.
+* `TauCeti.FiniteEtaleScheme.isLimitExternalProductPiπ`: the external product of the `U i` is the
+  product of their base changes in the category of covers with partial Frobenius maps.
 * `TauCeti.FiniteEtaleScheme.isPullback_externalProductPiProj_projCompl`: an external product is the
   product of one of the covers and of the external product of the others.
 * `TauCeti.FiniteEtaleScheme.eq_empty_or_eq_univ_of_externalProductPi_act_preimage_eq_self`:
@@ -76,6 +81,13 @@ private noncomputable def externalProductPiCoverπ (i : ι) :
     externalProductPiCover c U ⟶ (pullback (c.proj i).left).obj (U i) :=
   Pi.π _ i
 
+/-- In finite étale covers of the product of the `X i`, the external product of the covers `U i` is
+a product of their base changes. -/
+private noncomputable def isLimitExternalProductPiCoverπ :
+    IsLimit (Fan.mk (externalProductPiCover c U) (externalProductPiCoverπ c U)) :=
+  -- By definition, this is the fan of the projections `Pi.π` of a product `∏ᶜ`.
+  productIsProduct _
+
 /-- The projections of the external product of covers `U i` to the `U i`, as a fan of schemes over
 `k`. -/
 private noncomputable def externalProductPiFan : Fan fun i ↦ Over.mk ((U i).obj.hom ≫ (X i).hom) :=
@@ -113,7 +125,7 @@ of their base changes. -/
 private noncomputable def isLimitExternalProductPiCover :
     IsLimit (Fan.mk (externalProductPiCover c U).obj fun i ↦ (externalProductPiCoverπ c U i).hom) :=
   Fan.isLimitMapConeEquiv _ _ _ (isLimitOfPreserves (finiteEtaleSchemeProperty c.pt.left).ι
-    (productIsProduct fun i ↦ (pullback (c.proj i).left).obj (U i)))
+    (isLimitExternalProductPiCoverπ c U))
 
 variable {c}
 
@@ -189,6 +201,44 @@ theorem externalProductPi_act_mulSingle_proj_of_ne [DecidableEq ι]
   rw [externalProductPi_act_proj, Pi.mulSingle_eq_of_ne hij, toAdd_one, pow_zero]
   -- The remaining factor is the morphism underlying the identity of `U i` over `k`.
   exact Category.comp_id _
+
+section Pullback
+
+variable (U : ∀ i, FiniteEtaleScheme (X i).left)
+
+/-- The projection of the external product of covers `U i` to the base change of `U i`, as a
+morphism of covers with partial Frobenius maps. -/
+noncomputable def externalProductPiπ (i : ι) :
+    externalProductPi ha hc U ⟶ (pullbackFrobeniusCover ha hc i).obj (U i) where
+  hom := externalProductPiCoverπ c U i
+  comm n :=
+    -- By definition, `externalProductPiProj ha hc U i` is `externalProductPiCoverπ c U i` followed
+    -- by the projection of the base change, and a tuple acts on the base change by `pullbackAct`.
+    act_comp_hom_left_eq_comp_pullbackAct ha hc i _ <|
+      (externalProductPi_act_proj ha hc U n i).trans (Category.assoc _ _ _)
+
+/-- The projection of an external product to the base change of `U i`, followed by the projection of
+the base change, is the projection to `U i`. -/
+-- The reassociated lemma is not a simp lemma, as `simp` proves it from this one.
+@[simp, reassoc]
+theorem externalProductPiπ_hom_left_fst (i : ι) :
+    (externalProductPiπ ha hc U i).hom.hom.left ≫ pullbackFst (c.proj i).left (U i) =
+      externalProductPiProj ha hc U i :=
+  -- This composite is the definition of `externalProductPiProj`, see `externalProductPiFan`.
+  (rfl)
+
+/-- **The external product is a product of covers with partial Frobenius maps**, namely of the base
+changes of the covers `U i` of the `X i`. -/
+noncomputable def isLimitExternalProductPiπ :
+    IsLimit (Fan.mk (externalProductPi ha hc U) (externalProductPiπ ha hc U)) :=
+  have := reflectsLimitsOfShape_of_reflectsIsomorphisms (G := FrobeniusCover.forget ha hc)
+    (J := Discrete ι)
+  -- By definition, forgetting the partial Frobenius maps takes `externalProductPi` to
+  -- `externalProductPiCover` and `externalProductPiπ` to `externalProductPiCoverπ`.
+  isLimitOfReflects (FrobeniusCover.forget ha hc) <| (Fan.isLimitMapConeEquiv _ _ _).symm <|
+    isLimitExternalProductPiCoverπ c U
+
+end Pullback
 
 section SplitAt
 
