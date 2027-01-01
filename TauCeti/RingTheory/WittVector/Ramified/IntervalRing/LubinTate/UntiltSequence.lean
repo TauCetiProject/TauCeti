@@ -51,8 +51,8 @@ is the uniqueness in the description of untilts as sections of `O(1)` up to unit
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.span_teichmullerSeries_eq`: the zero locus of `Θ(y)` is that of `ξ`,
-  if `s < ρ < q r`.
+* `TauCeti.RamifiedWittVector.span_singleton_teichmullerSeries_eq`: the zero locus of `Θ(y)` is
+  that of `ξ`, if `s < ρ < q r`.
 * `TauCeti.RamifiedWittVector.toIntervalRing_distinguishedElement_dvd_teichmullerSeries`: the
   section `Θ(y)` is a multiple of `ξ` on every annulus.
 * `TauCeti.RamifiedWittVector.associated_distinguishedElement_iff_exists_units`: the sections of
@@ -129,8 +129,8 @@ private theorem associated_teichmullerSeries_toIntervalRing (h : IsDistinguished
 
 /-- **The zero locus of the section `Θ(y)` of `O(1)` is that of `ξ`**: the two functions generate
 the same ideal of `B_[r,q s]`, if the exponent `ρ` of `ξ` satisfies `s < ρ < q r`. -/
-theorem span_teichmullerSeries_eq (h : IsDistinguishedAt f c ρ ξ) (hrs : r ≤ s) (hsρ : s < ρ)
-    (hρr : ρ < q * r) :
+theorem span_singleton_teichmullerSeries_eq (h : IsDistinguishedAt f c ρ ξ) (hrs : r ≤ s)
+    (hsρ : s < ρ) (hρr : ρ < q * r) :
     span {Θ[hr, q*(hr.trans_le hrs)] (ε .X : A)} = span {ι[hr, q*(hr.trans_le hrs)] ξ} :=
   have h := associated_teichmullerSeries_toIntervalRing hA' hlog h hrs hsρ hρr
   le_antisymm (Ideal.span_singleton_le_span_singleton.2 h.symm.dvd)
@@ -268,7 +268,7 @@ private theorem frobeniusEigenspaceMk_distinguishedElement_surjective_aux
     (h : IsDistinguishedAt f c ρ ξ) (hrρ : r < ρ) (hρr : ρ < q * r) {m : ℕ} (hm : 0 < m) :
     Function.Surjective (frobeniusEigenspaceMk hpow hπ hc hr le_rfl
       (span {ι[hr, q*(hr.trans_le le_rfl)] ξ}) (π * π ^ m)) := by
-  rw [← span_teichmullerSeries_eq hA' hlog h le_rfl hrρ hρr]
+  rw [← span_singleton_teichmullerSeries_eq hA' hlog h le_rfl hrρ hρr]
   refine frobeniusEigenspaceMk_surjective (teichmullerSeries_mem_frobeniusEigenspace _)
     (isUnit_intervalRingRestrict_teichmullerSeries hA' hlog h hrρ hρr) ?_
   simpa only [boundaryFrobenius_apply, boundaryRestrict_apply] using

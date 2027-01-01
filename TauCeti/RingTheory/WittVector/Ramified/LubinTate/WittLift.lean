@@ -145,7 +145,7 @@ theorem isDistinguished_wittLift {k : O⟦X⟧} (hk : constantCoeff k = π) :
   exact isDistinguished_algebraMap
 
 /-- **The distinguished element of a Lubin–Tate series** `g = X k` and of a homomorphism
-`ε : O⟦X⟧ → A`: the lift `ξ = λ(k)` of `k`. It is the quotient of `F(u)` by `u = λ(X)`
+`ε : O⟦X⟧ → A`: the lift `ξ = λ(k)` of `k`. It satisfies `F(u) = u ξ` for `u = λ(X)`
 (`frobenius_wittLift_X`). -/
 def distinguishedElement : W A :=
   hg.wittLift ε (PowerSeries.mk fun n ↦ coeff (n + 1) g)
@@ -157,7 +157,7 @@ theorem distinguishedElement_eq_wittLift {k : O⟦X⟧} (hk : g = X * k) :
     PowerSeries.ext fun n ↦ by rw [PowerSeries.coeff_mk, hk, coeff_succ_X_mul]
   rw [distinguishedElement, h]
 
-/-- The element `ξ` is the quotient of `F(u)` by `u = λ(X)`. -/
+/-- The element `ξ` satisfies `F(u) = u ξ` for `u = λ(X)`. -/
 theorem frobenius_wittLift_X :
     frobenius (hg.wittLift ε X) = hg.wittLift ε X * hg.distinguishedElement ε := by
   rw [frobenius_wittLift, subst_X hg.hasSubst, distinguishedElement, ← map_mul,

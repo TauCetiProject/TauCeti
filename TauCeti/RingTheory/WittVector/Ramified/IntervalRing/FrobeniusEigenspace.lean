@@ -189,7 +189,8 @@ theorem frobeniusEigenspaceMul_injective {ϑ : B[hr, q*(hr.trans_le hrs)]} {a' :
     (hϑ : ϑ ∈ frobeniusEigenspace hpow hπ hc hr hrs a')
     (hreg : ϑ ∈ nonZeroDivisors B[hr, q*(hr.trans_le hrs)]) (a : O) :
     Function.Injective (frobeniusEigenspaceMul hϑ a) := fun _ _ h ↦
-  Subtype.ext <| (mul_cancel_left_mem_nonZeroDivisors hreg).1 (congrArg Subtype.val h)
+  Subtype.ext <| (mul_cancel_left_mem_nonZeroDivisors hreg).1 <| by
+    simpa only [coe_frobeniusEigenspaceMul] using congrArg Subtype.val h
 
 variable (hpow hπ hc hr hrs) in
 /-- Reduction modulo an ideal `I` of `B_[r,q s]`, as an `O`-linear map on the eigenspace for `a`. -/
@@ -216,7 +217,7 @@ theorem exact_frobeniusEigenspaceMul_frobeniusEigenspaceMk {ϑ : B[hr, q*(hr.tra
   · rw [frobeniusEigenspaceMk_apply, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at hb
     obtain ⟨d, hd⟩ := hb
     exact ⟨⟨d, (mul_mem_frobeniusEigenspace_iff hϑ hreg).1 (hd ▸ b.property)⟩,
-      Subtype.ext hd.symm⟩
+      Subtype.ext ((coe_frobeniusEigenspaceMul hϑ _).trans hd.symm)⟩
   · rintro ⟨d, rfl⟩
     rw [frobeniusEigenspaceMk_apply, Ideal.Quotient.eq_zero_iff_mem, coe_frobeniusEigenspaceMul]
     exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self ϑ)
