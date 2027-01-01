@@ -13,7 +13,7 @@ import Mathlib.RingTheory.Nilpotent.Lemmas
 /-!
 # Analytic topological rings
 
-A commutative topological ring `A` is *analytic* (`TauCeti.IsAnalyticRing A`) when its
+A commutative topological semiring `A` is *analytic* (`TauCeti.IsAnalyticRing A`) when its
 topologically nilpotent elements, those `t` with `tⁿ → 0`, generate the unit ideal. Since the unit
 ideal is finitely generated, finitely many topologically nilpotent elements then suffice
 (`TauCeti.isAnalyticRing_iff_exists_finset`).
@@ -34,7 +34,8 @@ no continuous ring homomorphism to a nonzero discrete ring, such as a field with
 * `TauCeti.isAnalyticRing_iff_exists_finset`: finitely many of them generate it.
 * `TauCeti.isAnalyticRing_iff_forall_ideal`: the unit ideal is the only ideal containing every
   topologically nilpotent element.
-* `TauCeti.IsAnalyticRing.of_isUnit`: a ring with a topologically nilpotent unit is analytic.
+* `IsTopologicallyNilpotent.isAnalyticRing_of_isUnit`: a ring with a topologically nilpotent unit
+  is analytic.
 * `TauCeti.IsAnalyticRing.map`: analyticity passes along continuous ring homomorphisms.
 * `TauCeti.not_isAnalyticRing_of_discreteTopology`: a nonzero discrete ring is not analytic.
 
@@ -50,10 +51,10 @@ public section
 
 namespace TauCeti
 
-variable (A : Type*) [CommRing A] [TopologicalSpace A]
+variable (A : Type*) [CommSemiring A] [TopologicalSpace A]
 
-/-- A commutative topological ring is *analytic* when its topologically nilpotent elements generate
-the unit ideal. -/
+/-- A commutative topological semiring is *analytic* when its topologically nilpotent elements
+generate the unit ideal. -/
 def IsAnalyticRing : Prop :=
   Ideal.span {t : A | IsTopologicallyNilpotent t} = ⊤
 
@@ -80,19 +81,19 @@ theorem isAnalyticRing_iff_forall_ideal :
   refine ⟨fun h I hI ↦ top_le_iff.1 (h ▸ Ideal.span_le.2 hI), fun h ↦ h _ fun t ht ↦ ?_⟩
   exact Ideal.subset_span ht
 
-namespace IsAnalyticRing
-
 /-- A ring with a topologically nilpotent unit is analytic. -/
-theorem of_isUnit {t : A} (ht : IsTopologicallyNilpotent t) (hu : IsUnit t) :
-    IsAnalyticRing A :=
+theorem _root_.IsTopologicallyNilpotent.isAnalyticRing_of_isUnit {t : A}
+    (ht : IsTopologicallyNilpotent t) (hu : IsUnit t) : IsAnalyticRing A :=
   Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ht) hu
+
+namespace IsAnalyticRing
 
 /-- The zero ring is analytic. -/
 theorem of_subsingleton [Subsingleton A] : IsAnalyticRing A :=
   Subsingleton.elim _ _
 
 /-- Analyticity passes along continuous ring homomorphisms. -/
-theorem map {B : Type*} [CommRing B] [TopologicalSpace B] (h : IsAnalyticRing A) (f : A →+* B)
+theorem map {B : Type*} [CommSemiring B] [TopologicalSpace B] (h : IsAnalyticRing A) (f : A →+* B)
     (hf : Continuous f) : IsAnalyticRing B := by
   rw [isAnalyticRing_iff, eq_top_iff, ← Ideal.map_top f, ← h, Ideal.map_span]
   exact Ideal.span_mono <| Set.image_subset_iff.2 fun t ht ↦ ht.map hf

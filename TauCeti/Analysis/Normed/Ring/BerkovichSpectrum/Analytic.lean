@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.ResidueField
 public import TauCeti.Topology.Algebra.Ring.Analytic
 
-import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.TrivialPoint
 
 /-!
 # Analytic seminormed rings and their Berkovich spectra
@@ -32,15 +32,11 @@ A point takes a value less than `1` on every topologically nilpotent element
 the forward implications. Conversely, if the topologically nilpotent elements lie in a maximal
 ideal `p`, every element outside `p` has norm at least `1`, since an element of norm less than `1`
 is topologically nilpotent. So the seminorm that is `0` on `p` and `1` off `p` is dominated by the
-norm: it is a point of `M(A)`, the trivial point `TauCeti.Spectrum.trivialPoint` at `p`, whose
+norm: it is a point of `M(A)`, the trivial point `Ideal.trivialSpectrumPoint` at `p`, whose
 values all lie in `{0, 1}` and whose completed residue field is discrete.
 
 ## Main definitions and results
 
-* `TauCeti.Spectrum.trivialPoint`: the point that is `0` on a prime ideal `p` and `1` off it,
-  when every element outside `p` has norm at least `1`.
-* `TauCeti.Spectrum.apply_lt_one_of_isTopologicallyNilpotent`: points are less than `1` on
-  topologically nilpotent elements.
 * `TauCeti.exists_spectrum_forall_apply_eq_zero_or_eq_one_of_not_isAnalyticRing`: a ring that is
   not analytic has a point whose values all lie in `{0, 1}`.
 * `TauCeti.isAnalyticRing_iff_forall_exists_isTopologicallyNilpotent_apply_ne_zero`,
@@ -57,55 +53,7 @@ values all lie in `{0, 1}` and whose completed residue field is discrete.
 
 public section
 
-open Filter Topology
-
 namespace TauCeti
-
-namespace Spectrum
-
-/-- A point of the Berkovich spectrum takes a value less than `1` on every topologically nilpotent
-element. -/
-theorem apply_lt_one_of_isTopologicallyNilpotent {A : Type*} [SeminormedRing A] (x : Spectrum A)
-    {t : A} (ht : IsTopologicallyNilpotent t) : x t < 1 := by
-  have h : Tendsto (fun n : ℕ ↦ x t ^ n) atTop (𝓝 0) :=
-    squeeze_zero (fun n ↦ pow_nonneg (apply_nonneg x t) n)
-      (fun n ↦ (map_pow x t n).symm ▸ x.apply_le_norm (t ^ n))
-      (tendsto_zero_iff_norm_tendsto_zero.1 ht)
-  exact (abs_lt.1 (tendsto_pow_atTop_nhds_zero_iff.1 h)).2
-
-variable {A : Type*} [SeminormedCommRing A]
-
-/-- The *trivial point* at a prime ideal `p`: the multiplicative seminorm that is `0` on `p` and
-`1` off `p`. It is dominated by the norm, hence a point of the Berkovich spectrum, as soon as every
-element outside `p` has norm at least `1`. -/
-noncomputable def trivialPoint (p : Ideal A) [p.IsPrime] (hp : ∀ a ∉ p, 1 ≤ ‖a‖) :
-    Spectrum A where
-  toMulRingSeminorm := by
-    classical exact (1 : MulRingSeminorm (A ⧸ p)).comp (Ideal.Quotient.mk p)
-  apply_le_norm' a := by
-    by_cases ha : a ∈ p
-    · simp [MulRingSeminorm.comp_apply, Ideal.Quotient.eq_zero_iff_mem.2 ha]
-    · have hne : Ideal.Quotient.mk p a ≠ 0 := fun h ↦ ha (Ideal.Quotient.eq_zero_iff_mem.1 h)
-      simpa [MulRingSeminorm.comp_apply, hne] using hp a ha
-
-variable {p : Ideal A} [p.IsPrime] {hp : ∀ a ∉ p, 1 ≤ ‖a‖} {a : A}
-
-/-- The trivial point at `p` vanishes on `p`. -/
-@[simp]
-theorem trivialPoint_apply_of_mem (ha : a ∈ p) : trivialPoint p hp a = 0 := by
-  rw [← coe_toMulRingSeminorm]
-  simp [trivialPoint, MulRingSeminorm.comp_apply, Ideal.Quotient.eq_zero_iff_mem.2 ha]
-
-/-- The trivial point at `p` is `1` off `p`. -/
-@[simp]
-theorem trivialPoint_apply_of_notMem (ha : a ∉ p) : trivialPoint p hp a = 1 := by
-  rw [← coe_toMulRingSeminorm]
-  have hne : Ideal.Quotient.mk p a ≠ 0 := fun h ↦ ha (Ideal.Quotient.eq_zero_iff_mem.1 h)
-  simp [trivialPoint, MulRingSeminorm.comp_apply, hne]
-
-end Spectrum
-
-open Spectrum
 
 variable {A : Type*} [SeminormedCommRing A]
 
@@ -121,10 +69,11 @@ theorem exists_spectrum_forall_apply_eq_zero_or_eq_one_of_not_isAnalyticRing
   have hp (a : A) (ha : a ∉ p) : 1 ≤ ‖a‖ := by
     by_contra! h1
     exact ha (hmem a (tendsto_pow_atTop_nhds_zero_of_norm_lt_one h1))
-  refine ⟨trivialPoint p hp, fun t ht ↦ trivialPoint_apply_of_mem (hmem t ht), fun a ↦ ?_⟩
+  refine ⟨p.trivialSpectrumPoint hp, fun t ht ↦ Ideal.trivialSpectrumPoint_apply_of_mem (hmem t ht),
+    fun a ↦ ?_⟩
   by_cases ha : a ∈ p
-  · exact .inl (trivialPoint_apply_of_mem ha)
-  · exact .inr (trivialPoint_apply_of_notMem ha)
+  · exact .inl (Ideal.trivialSpectrumPoint_apply_of_mem ha)
+  · exact .inr (Ideal.trivialSpectrumPoint_apply_of_notMem ha)
 
 /-- A seminormed ring is analytic if and only if every point of its Berkovich spectrum is nonzero
 on some topologically nilpotent element. -/
@@ -134,8 +83,7 @@ theorem isAnalyticRing_iff_forall_exists_isTopologicallyNilpotent_apply_ne_zero 
   · by_contra! hx
     have hker := isAnalyticRing_iff_forall_ideal.1 h x.toMulRingSeminorm.ker fun t ht ↦
       x.toMulRingSeminorm.mem_ker.2 (by simpa using hx t ht)
-    have h1 : (1 : A) ∈ x.toMulRingSeminorm.ker := hker ▸ Submodule.mem_top
-    simp [MulRingSeminorm.mem_ker] at h1
+    exact x.toMulRingSeminorm.isPrime_ker.ne_top hker
   · by_contra hA
     obtain ⟨x, hx, -⟩ := exists_spectrum_forall_apply_eq_zero_or_eq_one_of_not_isAnalyticRing hA
     obtain ⟨t, ht, hxt⟩ := h x
@@ -162,7 +110,7 @@ theorem isAnalyticRing_iff_forall_exists_one_lt_norm_residueField :
   refine ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨a, ha0, ha1⟩ := isAnalyticRing_iff_forall_exists_apply_pos_lt_one.1 h x
     refine ⟨(x.toMulRingSeminorm.residueMap a)⁻¹, ?_⟩
-    rw [norm_inv, MulRingSeminorm.norm_residueMap, coe_toMulRingSeminorm]
+    rw [norm_inv, MulRingSeminorm.norm_residueMap, Spectrum.coe_toMulRingSeminorm]
     exact (one_lt_inv₀ ha0).2 ha1
   · by_contra hA
     obtain ⟨x, -, hx⟩ := exists_spectrum_forall_apply_eq_zero_or_eq_one_of_not_isAnalyticRing hA
@@ -173,7 +121,7 @@ theorem isAnalyticRing_iff_forall_exists_one_lt_norm_residueField :
       refine x.toMulRingSeminorm.denseRange_residueMap_div.induction_on z
         ((isClosed_eq continuous_norm continuous_const).union
           (isClosed_eq continuous_norm continuous_const)) fun c ↦ ?_
-      simp only [norm_div, MulRingSeminorm.norm_residueMap, coe_toMulRingSeminorm]
+      simp only [norm_div, MulRingSeminorm.norm_residueMap, Spectrum.coe_toMulRingSeminorm]
       rcases hx c.1 with h1 | h1 <;> rcases hx c.2 with h2 | h2 <;> simp [h1, h2]
     rcases hz01 with h0 | h0 <;> linarith
 

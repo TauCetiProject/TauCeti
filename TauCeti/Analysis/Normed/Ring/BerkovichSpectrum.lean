@@ -12,6 +12,7 @@ public import Mathlib.Topology.ContinuousMap.Basic
 -- Supplies metrizability of the second countable spectrum of a separable ring.
 public import Mathlib.Topology.Metrizable.Urysohn
 public import Mathlib.Topology.Order.Compact
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Analysis.Normed.Ring.Completion
 
 import TauCeti.Analysis.Normed.Group.Seminorm
@@ -41,6 +42,8 @@ it directly.
   `TauCeti.Spectrum.not_exists_apply_eq_norm_of_isNilpotent`: spectrum points vanish on
   nilpotents and are invariant under nilpotent perturbations.
 * `TauCeti.Spectrum.apply_le_gelfandRadius`: every point is at most the Gelfand radius.
+* `TauCeti.Spectrum.apply_lt_one_of_isTopologicallyNilpotent`: every point is less than `1` on
+  topologically nilpotent elements.
 * `TauCeti.Spectrum.apply_le_of_forall_norm_pow_le`: a bound `‖aⁿ‖ ≤ C cⁿ` for all `n` bounds the
   value at `a` of every point by `c`.
 * `TauCeti.Spectrum.apply_eq_of_forall_norm_pow_le`: such bounds for a unit with `c` and for its
@@ -318,6 +321,12 @@ theorem uniformContinuous (x : Spectrum A) : UniformContinuous x :=
 /-- A point of the Berkovich spectrum is continuous. -/
 protected theorem continuous (x : Spectrum A) : Continuous x :=
   x.lipschitzWith_one.continuous
+
+/-- A point of the Berkovich spectrum takes a value less than `1` on every topologically nilpotent
+element. -/
+theorem apply_lt_one_of_isTopologicallyNilpotent (x : Spectrum A) {t : A}
+    (ht : IsTopologicallyNilpotent t) : x t < 1 :=
+  (abs_lt.1 (tendsto_pow_atTop_nhds_zero_iff.1 (ht.map x.continuous))).2
 
 /-- Evaluation on a dense family is a closed embedding of the spectrum. -/
 theorem isClosedEmbedding_eval_of_denseRange {ι : Type*} {u : ι → A} (hu : DenseRange u) :

@@ -11,7 +11,6 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Algebra.Ring.TransferInstance
 public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
-public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.Analysis.Normed.Ring.Basic
 public import TauCeti.Topology.Algebra.Ring.Analytic
@@ -516,8 +515,8 @@ variable (A) in
 ideal, since `T` (for `r < 1`) or `T⁻¹` (for `r > 1`) is a topologically nilpotent unit. -/
 theorem isAnalyticRing (hr : r ≠ 1) : IsAnalyticRing (WeightedLaurentCompletion A r) := by
   rcases hr.lt_or_gt with hr1 | hr1
-  · exact .of_isUnit (isTopologicallyNilpotent_T hr1) (Units.isUnit _)
-  · exact .of_isUnit (isTopologicallyNilpotent_T_inv hr1) (Units.isUnit _)
+  · exact (isTopologicallyNilpotent_T hr1).isAnalyticRing_of_isUnit (Units.isUnit _)
+  · exact (isTopologicallyNilpotent_T_inv hr1).isAnalyticRing_of_isUnit (Units.isUnit _)
 
 /-- **Uniqueness.** Two continuous ring maps out of `A((T))_r` into a Hausdorff ring that agree on
 `A` and on `T` are equal, since the Laurent polynomials are dense. -/
