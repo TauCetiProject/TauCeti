@@ -21,8 +21,10 @@ invertible pro-order. Applying that comparison twice turns smooth bidual evaluat
 `U`-fixed vectors into ordinary bidual evaluation on `Vᵁ`.
 
 When one such subgroup exists, the smooth dual separates points of a smooth representation on a
-projective module (`Representation.exists_smoothDual_apply_ne_zero`). Over a field, if such
-subgroups form a neighbourhood basis, evaluation into the smooth bidual is bijective exactly for
+module whose points are separated by linear forms
+(`Representation.smoothDualEval_injective_of_injective_eval`), for instance on a projective module
+(`Representation.exists_smoothDual_apply_ne_zero`). Over a field, if such subgroups form a
+neighbourhood basis, evaluation into the smooth bidual is bijective exactly for
 admissible representations (`Representation.smoothDualEval_bijective_iff_isAdmissible`). In the
 category of smooth representations, this says that the unit of the smooth duality adjunction is an
 isomorphism exactly at the admissible representations
@@ -130,16 +132,33 @@ theorem smoothDualEval_invariantsMap_bijective_iff :
 
 end Invariants
 
+/-- If linear forms separate the points of a smooth representation, so do smooth linear forms,
+provided the group has a compact open subgroup of invertible pro-order. -/
+theorem smoothDualEval_injective_of_injective_eval (hV : Function.Injective (Dual.eval A V))
+    {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder A U₀) :
+    Function.Injective ρ.smoothDualEval := by
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
+  obtain ⟨U, hUc, hU, hUv⟩ := exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors ρ hU₀ hA
+    (IsSmooth.mem_smoothVectors (ρ := ρ) v)
+  have : CompactSpace U := isCompact_iff_compactSpace.mp hUc
+  -- On the vectors fixed by `U`, smooth bidual evaluation is evaluation into the algebraic bidual.
+  let x : invariants (ρ.comp U.toSubgroup.subtype) := ⟨v, fun u ↦ hUv u u.property⟩
+  have hx : (ρ.smoothDualEval.res U.toSubgroup.subtype).invariantsMap
+      (W := ρ.smoothDual.dual.smoothVectors.toSubmodule) x = 0 := Subtype.ext (by
+    rw [IntertwiningMap.coe_invariantsMap_apply, IntertwiningMap.coe_res, ZeroMemClass.coe_zero]
+    exact hv)
+  have h := ρ.smoothBidualInvariantsEquiv_eval U hU x
+  rw [hx, map_zero] at h
+  refine hV ((LinearMap.ext fun f ↦ ?_).trans (map_zero _).symm)
+  simpa only [Dual.eval_apply, LinearMap.domRestrict_apply, LinearMap.zero_apply] using
+    (LinearMap.congr_fun h (f.domRestrict _)).symm
+
 /-- The smooth dual of a smooth representation on a projective module separates points if there is a
 compact open subgroup of invertible pro-order. -/
 theorem smoothDualEval_injective [Module.Projective A V] {U₀ : OpenSubgroup G}
     (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder A U₀) :
-    Function.Injective ρ.smoothDualEval := by
-  refine (injective_iff_map_eq_zero ρ.smoothDualEval).2 fun v hv ↦ ?_
-  by_contra hv0
-  obtain ⟨l, hl⟩ := ρ.exists_smoothDual_apply_ne_zero hU₀ hA hv0
-  rw [← smoothDualEval_apply_coe, hv] at hl
-  exact hl (by simp)
+    Function.Injective ρ.smoothDualEval :=
+  ρ.smoothDualEval_injective_of_injective_eval (eval_apply_injective A) hU₀ hA
 
 /-- A smooth representation over a commutative ring is isomorphic to its smooth bidual by
 evaluation exactly when its fixed module under each compact open subgroup of invertible pro-order
