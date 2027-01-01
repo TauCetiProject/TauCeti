@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Complex.ValueDistribution.Proximity.Basic
 public import TauCeti.Analysis.Complex.PowerSeries.Holonomic.Span
 public import TauCeti.FieldTheory.RatFunc.Degree
 import TauCeti.Analysis.Complex.PowerSeries.Holonomic.RankBound
-import TauCeti.FieldTheory.RatFunc.Laurent.Degree
+import TauCeti.FieldTheory.RatFunc.Degree.Span
 
 /-!
 # Field structure of the spans `W` and `V` and bounds for the dimension of `V`
@@ -27,7 +27,8 @@ consequences for `W` and `V`:
 
 * `W` is a field: being a domain of finite dimension over `ℚ(p)`, it contains the inverse in
   `ℚ⸨X⸩` of each of its elements.
-* A basis of `W` over `ℚ(p)` spans `V` over `ℚ(X)`, as `V = ℚ(X) W`. Hence
+* A basis of `W` over `ℚ(p)` spans `V` over `ℚ(X)`, as `V = ℚ(X) W`
+  (`TauCeti.span_range_basis_integralHolonomicSpan_adjoin`). Hence
   `dim_{ℚ(X)} V ≤ dim_{ℚ(p)} W ≤ B`, and `V` is a field as well.
 * With `n = max (deg p.num) (deg p.denom) = [ℚ(X) : ℚ(p)]`, at most `n B` elements of `V` are
   linearly independent over `ℚ(p)`. If `χ` has integral coefficients, then `V = W`, and at most `B`
@@ -40,8 +41,6 @@ dimension `4` over `ℚ(p)`, whereas `B ≤ e * log (5 / 2) / log 2 < 4`.
 
 ## Main results
 
-* `TauCeti.span_range_basis_integralHolonomicSpan_adjoin`: a basis of `W` over `ℚ(p)` spans `V`
-  over `ℚ(X)`.
 * `TauCeti.inv_mem_integralHolonomicSpan_adjoin` and
   `TauCeti.inv_mem_integralHolonomicSpan_ratFunc`: `W` and `V` are closed under inversion in `ℚ⸨X⸩`.
 * `TauCeti.finite_integralHolonomicSpan_ratFunc`: `V` is finite-dimensional over `ℚ(X)`.
@@ -66,47 +65,6 @@ namespace TauCeti
 
 variable {U : Set ℂ} {χ : ℚ⟦X⟧} {hχ : HasSubst χ} {p : RatFunc ℚ} {pSeries : ℚ⟦X⟧} {φ : ℂ → ℂ}
   {R : ℝ}
-
-/-! ### From `W` to `V` -/
-
-/-- **A basis of `W` spans `V`.** For a rational function `p`, a basis over `ℚ(p)` of the
-`ℚ(p)`-span `W(U, χ, p)` of `H(U, χ, ℤ)` spans its `ℚ(X)`-span `V(U, χ, ℤ)` over `ℚ(X)`. -/
-theorem span_range_basis_integralHolonomicSpan_adjoin (p : RatFunc ℚ) {ι : Type*}
-    (b : Module.Basis ι ℚ⟮(p : ℚ⸨X⸩)⟯ (integralHolonomicSpan ℚ⟮(p : ℚ⸨X⸩)⟯ U hχ)) :
-    Submodule.span (RatFunc ℚ) (Set.range fun i ↦ (b i : ℚ⸨X⸩)) =
-      Subalgebra.toSubmodule (integralHolonomicSpan (RatFunc ℚ) U hχ) := by
-  rw [← span_integralHolonomicSpan_adjoin p]
-  refine le_antisymm (Submodule.span_mono (Set.range_subset_iff.2 fun i ↦ (b i).property))
-    (Submodule.span_le.2 fun x hx ↦ ?_)
-  -- `x` is a `ℚ(p)`-linear combination of the `b i`, and `ℚ(p)` acts on `ℚ⸨X⸩` through `ℚ(X)`
-  have hx' : x ∈ Submodule.span ℚ⟮(p : ℚ⸨X⸩)⟯ (Set.range fun i ↦ (b i : ℚ⸨X⸩)) := by
-    have h := Submodule.mem_map_of_mem
-      (f := (integralHolonomicSpan ℚ⟮(p : ℚ⸨X⸩)⟯ U hχ).val.toLinearMap)
-      (b.span_eq ▸ Submodule.mem_top (x := (⟨x, hx⟩ : integralHolonomicSpan _ U hχ)))
-    rwa [Submodule.map_span, ← Set.range_comp] at h
-  clear hx
-  induction hx' using Submodule.span_induction with
-  | mem y hy => exact Submodule.subset_span hy
-  | zero => exact zero_mem _
-  | add _ _ _ _ h₁ h₂ => exact add_mem h₁ h₂
-  | smul c y _ h =>
-    obtain ⟨r, hr⟩ := p.range_algebraMap_adjoin_le ⟨c, rfl⟩
-    rw [Algebra.smul_def, ← hr, ← Algebra.smul_def]
-    exact Submodule.smul_mem _ r h
-
-/-- If `W(U, χ, p)` is finite-dimensional over `ℚ(p)`, then `V(U, χ, ℤ)` is finite-dimensional over
-`ℚ(X)`, of dimension at most that of `W(U, χ, p)`. -/
-theorem finite_and_finrank_integralHolonomicSpan_ratFunc_le
-    (hW : Module.Finite ℚ⟮(p : ℚ⸨X⸩)⟯ (integralHolonomicSpan ℚ⟮(p : ℚ⸨X⸩)⟯ U hχ)) :
-    Module.Finite (RatFunc ℚ) (integralHolonomicSpan (RatFunc ℚ) U hχ) ∧
-      Module.finrank (RatFunc ℚ) (integralHolonomicSpan (RatFunc ℚ) U hχ) ≤
-        Module.finrank ℚ⟮(p : ℚ⸨X⸩)⟯ (integralHolonomicSpan ℚ⟮(p : ℚ⸨X⸩)⟯ U hχ) := by
-  have h := span_range_basis_integralHolonomicSpan_adjoin p
-    (Module.finBasis ℚ⟮(p : ℚ⸨X⸩)⟯ (integralHolonomicSpan ℚ⟮(p : ℚ⸨X⸩)⟯ U hχ))
-  refine ⟨?_, ?_⟩
-  · exact FiniteDimensional.of_subalgebra_toSubmodule (h ▸ .span_of_finite _ (Set.finite_range _))
-  · rw [← Subalgebra.finrank_toSubmodule, ← h]
-    exact (finrank_range_le_card _).trans_eq (Fintype.card_fin _)
 
 /-! ### Consequences of the holonomic rank bound -/
 
@@ -136,8 +94,8 @@ theorem finite_integralHolonomicSpan_ratFunc (hp : ¬∃ c, p = RatFunc.C c)
     (hφ : DifferentiableOn ℂ φ (ball 0 R)) (hφU : MapsTo φ (ball 0 R) U) (hφ0 : φ 0 = 0)
     (hRφ : 1 < R * ‖deriv φ 0‖) :
     Module.Finite (RatFunc ℚ) (integralHolonomicSpan (RatFunc ℚ) U hχ) :=
-  (finite_and_finrank_integralHolonomicSpan_ratFunc_le
-    (finite_integralHolonomicSpan_adjoin hp hreg hpU hpχ hχ₁ hφ hφU hφ0 hRφ)).1
+  have := finite_integralHolonomicSpan_adjoin hp hreg hpU hpχ hχ₁ hφ hφU hφ0 hRφ
+  (finite_and_finrank_integralHolonomicSpan_le p.range_algebraMap_adjoin_le).1
 
 /-- **`V` is a field.** Under the hypotheses of `TauCeti.finite_integralHolonomicSpan_ratFunc`, the
 span `V(U, χ, ℤ)` of `H(U, χ, ℤ)` over `ℚ(X)` contains the inverse in `ℚ⸨X⸩` of each of its
@@ -166,9 +124,10 @@ theorem finrank_integralHolonomicSpan_ratFunc_le (hp : ¬∃ c, p = RatFunc.C c)
     (Module.finrank (RatFunc ℚ) (integralHolonomicSpan (RatFunc ℚ) U hχ) : ℝ) ≤
       Real.exp 1 * ValueDistribution.proximity (fun z ↦ p.eval (algebraMap ℚ ℂ) (φ z)) ⊤ R /
         Real.log (R * ‖deriv φ 0‖) := by
-  have hW := finite_integralHolonomicSpan_adjoin (hχ := hχ) hp hreg hpU hpχ hχ₁ hφ.differentiableOn
+  have := finite_integralHolonomicSpan_adjoin (hχ := hχ) hp hreg hpU hpχ hχ₁ hφ.differentiableOn
     (hφU.mono_left ball_subset_closedBall) hφ0 hRφ
-  exact (Nat.cast_le.2 (finite_and_finrank_integralHolonomicSpan_ratFunc_le hW).2).trans
+  exact (Nat.cast_le.2
+    (finite_and_finrank_integralHolonomicSpan_le p.range_algebraMap_adjoin_le).2).trans
     (finrank_integralHolonomicSpan_adjoin_le hp hreg hpU hpχ hχ₁ hφ hφU hφ0 hRφ)
 
 /-- **The dimension bound for `V(U, χ, ℤ)` over `ℚ(p)`.** Under the hypotheses of
