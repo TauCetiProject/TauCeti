@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Topology.Maps.DomRestrict
+public import Mathlib.Topology.IsLocalHomeomorph
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
@@ -34,6 +35,10 @@ and is the identity on a neighbourhood of the points of `S` outside `s`, then `i
 `C^n` on all of `S` (`ContDiffOn.contDiffOn_invFunOn_of_bijOn`). Pointwise, the inverse
 `invFunOn f s` of a map injective on a neighbourhood `s` of `x`, with invertible strict derivative
 `f'` at `x`, has strict derivative `f'⁻¹` at `f x` (`HasStrictFDerivAt.hasStrictFDerivAt_invFunOn`).
+
+The same applies to a map between spaces `X` and `Y` that are openly embedded in `E` and `F`, such
+as groups of units: if it is given in these coordinates by a map with invertible strict derivatives,
+it is a local homeomorphism (`Topology.IsOpenEmbedding.isLocalHomeomorph_of_hasStrictFDerivAt`).
 -/
 
 public section
@@ -72,6 +77,25 @@ theorem HasStrictFDerivAt.hasStrictFDerivAt_invFunOn {f : E → F} {f' : E ≃L[
     {x : E} (hf : HasStrictFDerivAt f (f' : E →L[𝕜] F) x) (hs : s ∈ 𝓝 x) (hinj : InjOn f s) :
     HasStrictFDerivAt (invFunOn f s) (f'.symm : F →L[𝕜] E) (f x) :=
   hf.to_local_left_inverse (eventually_of_mem hs fun _ hy ↦ hinj.leftInvOn_invFunOn hy)
+
+/-- A map `Φ : X → Y` that is given by `f`, in the coordinates of open embeddings `ι : X → E` and
+`κ : Y → F`, is a local homeomorphism if `f` has an invertible strict derivative at every point of
+the range of `ι`. -/
+theorem Topology.IsOpenEmbedding.isLocalHomeomorph_of_hasStrictFDerivAt {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {ι : X → E} {κ : Y → F} (hι : IsOpenEmbedding ι)
+    (hκ : IsOpenEmbedding κ) {Φ : X → Y} {f : E → F} {f' : X → E ≃L[𝕜] F}
+    (hΦ : ∀ x, κ (Φ x) = f (ι x)) (hf : ∀ x, HasStrictFDerivAt f (f' x : E →L[𝕜] F) (ι x)) :
+    IsLocalHomeomorph Φ := by
+  have hfι : IsLocalHomeomorphOn f (range ι) := by
+    refine IsLocalHomeomorphOn.mk _ _ ?_
+    rintro _ ⟨x, rfl⟩
+    refine ⟨(hf x).toOpenPartialHomeomorph f, (hf x).mem_toOpenPartialHomeomorph_source,
+      fun _ _ ↦ ?_⟩
+    rw [HasStrictFDerivAt.toOpenPartialHomeomorph_coe]
+  have hcomp : IsLocalHomeomorph (κ ∘ Φ) := by
+    rw [show κ ∘ Φ = f ∘ ι from funext hΦ, isLocalHomeomorph_iff_isLocalHomeomorphOn_univ]
+    exact hfι.comp hι.isLocalHomeomorph.isLocalHomeomorphOn fun x _ ↦ mem_range_self x
+  exact hcomp.of_comp hκ.isLocalHomeomorph (hκ.isEmbedding.continuous_iff.2 hcomp.continuous)
 
 end StrictFDeriv
 

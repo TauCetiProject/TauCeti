@@ -10,10 +10,12 @@ public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.Norm.Defs
+public import TauCeti.Algebra.Algebra.Subalgebra.Units
+public import TauCeti.Algebra.Group.Units.Conjugation
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import TauCeti.Algebra.Algebra.Bilinear
+import TauCeti.Algebra.Algebra.Subalgebra.Normalizer
 import TauCeti.LinearAlgebra.Determinant.Quotient
-import TauCeti.RingTheory.Adjoin.Unit
 
 /-!
 # The Weyl discriminant of a torus in the units of an algebra
@@ -27,7 +29,7 @@ group of the units of `A` that lie in `E` together with their inverse. For `t �
 For `A` the matrix algebra and `E` the diagonal matrices this is `∏_{i ≠ j} (1 - tᵢ / tⱼ)`. In
 general, if `E` is the Lie algebra of a maximal torus `T` of the group `Aˣ`, it is the Jacobian in
 the Weyl integration formula for `Aˣ`. Replacing `Ad(t)⁻¹` by `Ad(t)` multiplies it by
-`± det (Ad(t) | A ⧸ E)`, which is a sign if `Aˣ` is reductive.
+`± det (Ad(t) | A ⧸ E)`, which is a sign if `E` is commutative and `Aˣ` is reductive.
 
 If `E` is commutative and `D(t) ≠ 0`, then `E` is the centralizer of `t`, and `A` is the direct sum
 of `E` and the image of `a ↦ t a - a t`, as a bimodule over `E`. The elements of `Aˣ` that conjugate
@@ -37,18 +39,22 @@ of `E` and the image of `a ↦ t a - a t`, as a bimodule over `E`. The elements 
 
 * `Subalgebra.WeylGroup`: the quotient `N(T) ⧸ T`.
 * `Subalgebra.weylDiscriminant`: the Weyl discriminant.
+* `Subalgebra.regularConjugates`: the conjugates of the `t ∈ T` with `D(t) ≠ 0`.
 
 ## Main results
 
 * `Subalgebra.weylDiscriminant_ne_zero_iff`: `D(t) ≠ 0` exactly when `t a - a t ∈ E` implies
   `a ∈ E`.
+
+If `E` is commutative:
+
 * `Subalgebra.exists_bimodule_projection`: if `D(t) ≠ 0` for some `t`, there is a projection of `A`
   onto `E` that is linear over `E` on both sides.
 * `Subalgebra.det_add_mulLeft_sub_mulRight_mul_norm`: for a projection `P` onto `E`, the determinant
   of `a ↦ P a + (t a - a t)` is `D(t) N_A(t) / N_E(t)`.
-* `Subalgebra.mem_normalizer_units_of_weylDiscriminant_ne_zero` and
-  `Subalgebra.weylDiscriminant_conj_ne_zero`: if `D(t) ≠ 0`, the elements that conjugate `t` into
-  `T` normalize `T`, and the conjugates have nonzero discriminant.
+* `Subalgebra.mem_normalizer_units_of_weylDiscriminant_ne_zero`: if `D(t) ≠ 0`, the elements that
+  conjugate `t` into `T` normalize `T`.
+* `Subalgebra.weylDiscriminant_conj`: conjugate elements of `T` have the same discriminant.
 
 ## References
 
@@ -62,13 +68,6 @@ namespace Subalgebra
 
 variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
 
-/-- An element of a subalgebra `E` of a finite-dimensional algebra has its inverse in `E`. -/
-theorem mem_units_iff_val_mem [FiniteDimensional K A] (E : Subalgebra K A) {x : Aˣ} :
-    x ∈ E.toSubmonoid.units ↔ (x : A) ∈ E := by
-  refine ⟨fun h ↦ h.1, fun h ↦ ⟨h, ?_⟩⟩
-  have hle : Algebra.adjoin K {(x : A)} ≤ E := Algebra.adjoin_le (by simpa using h)
-  exact hle (Units.inv_mem_adjoin x (IsIntegral.of_finite K _))
-
 /-- The **Weyl group** `N(T) ⧸ T` of the group `T` of the units of `E`. -/
 abbrev WeylGroup (E : Subalgebra K A) : Type _ :=
   Subgroup.normalizer (E.toSubmonoid.units : Set Aˣ) ⧸
@@ -77,11 +76,6 @@ abbrev WeylGroup (E : Subalgebra K A) : Type _ :=
 section Discriminant
 
 variable (E : Subalgebra K A) (t : E.toSubmonoid.units)
-
-/-- Left multiplication by an element of `E` preserves `E`. -/
-theorem le_comap_mulLeft {x : A} (hx : x ∈ E) :
-    E.toSubmodule ≤ E.toSubmodule.comap (LinearMap.mulLeft K x) :=
-  fun _ ha ↦ E.mul_mem hx ha
 
 /-- For `t ∈ E` with inverse in `E`, the map `1 - Ad(t)⁻¹` preserves `E`. -/
 theorem le_comap_id_sub_mulLeftRight :
@@ -156,7 +150,8 @@ theorem exists_bimodule_projection [IsMulCommutative E] {t : E.toSubmonoid.units
   have hker : LinearMap.ker δ = E.toSubmodule := by
     ext a
     rw [LinearMap.mem_ker, hδ, sub_eq_zero]
-    exact ⟨fun h ↦ E.mem_of_commute_of_weylDiscriminant_ne_zero ht h, fun h ↦ hcomm ⟨a, h⟩⟩
+    exact ⟨fun h ↦ E.mem_of_commute_of_weylDiscriminant_ne_zero ht (commute_iff_eq _ _ |>.2 h),
+      fun h ↦ hcomm ⟨a, h⟩⟩
   have hdisj : Disjoint E.toSubmodule (LinearMap.range δ) := by
     rw [Submodule.disjoint_def]
     rintro _ h ⟨a, rfl⟩
@@ -181,14 +176,6 @@ theorem exists_bimodule_projection [IsMulCommutative E] {t : E.toSubmonoid.units
       simp only [hδ, add_mul, sub_mul, mul_assoc, hcomm, MulMemClass.coe_mul]
     rw [this, hP, hP]
 
-/-- The norm from `A` of an element of `E` is its norm from `E` times the determinant of left
-multiplication on `A ⧸ E`. -/
-theorem norm_coe_eq_mul_det_mapQ_mulLeft (e : E) :
-    Algebra.norm K (e : A) = Algebra.norm K e *
-      LinearMap.det (E.toSubmodule.mapQ E.toSubmodule _ (E.le_comap_mulLeft e.property)) :=
-  LinearMap.det_eq_det_mul_det E.toSubmodule (LinearMap.mulLeft K (e : A))
-    (E.le_comap_mulLeft e.property)
-
 /-- For a projection `P` of `A` onto the commutative subalgebra `E` and `t ∈ T`, the determinant of
 `a ↦ P a + (t a - a t)` is `D(t) N_A(t) / N_E(t)`. -/
 theorem det_add_mulLeft_sub_mulRight_mul_norm [IsMulCommutative E] {P : A →ₗ[K] E}
@@ -201,71 +188,122 @@ theorem det_add_mulLeft_sub_mulRight_mul_norm [IsMulCommutative E] {P : A →ₗ
   have hle : E.toSubmodule ≤ E.toSubmodule.comap
       (LinearMap.mulLeft K (t : Aˣ).val - LinearMap.mulRight K (t : Aˣ).val) :=
     fun _ ha ↦ E.sub_mem (E.mul_mem ht ha) (E.mul_mem ha ht)
+  have hmul : E.toSubmodule ≤ E.toSubmodule.comap (LinearMap.mulLeft K (t : Aˣ).val) :=
+    fun _ ↦ E.mul_mem ht
   have hmapQ : E.toSubmodule.mapQ E.toSubmodule _ hle =
-      E.toSubmodule.mapQ E.toSubmodule _ (E.le_comap_mulLeft ht) ∘ₗ
+      E.toSubmodule.mapQ E.toSubmodule _ hmul ∘ₗ
         E.toSubmodule.mapQ E.toSubmodule _ (E.le_comap_id_sub_mulLeftRight t) := by
     rw [← Submodule.mapQ_comp]
     congr 1
     ext a
     simp [mul_sub, mul_assoc]
+  -- The norm from `A` is the norm from `E` times the determinant on `A ⧸ E`.
+  have hnorm : Algebra.norm K (t : Aˣ).val = Algebra.norm K (⟨(t : Aˣ), ht⟩ : E) *
+      LinearMap.det (E.toSubmodule.mapQ E.toSubmodule _ hmul) := by
+    have hres : (LinearMap.mulLeft K (t : Aˣ).val).restrict hmul =
+        LinearMap.mulLeft K (⟨(t : Aˣ), ht⟩ : E) := LinearMap.ext fun _ ↦ Subtype.ext (by simp)
+    rw [Algebra.norm_apply, Algebra.norm_apply, TauCeti.Algebra.lmul_eq_mulLeft,
+      TauCeti.Algebra.lmul_eq_mulLeft, LinearMap.det_eq_det_mul_det E.toSubmodule _ hmul, hres]
   rw [add_comm, LinearMap.det_add_eq_det_mapQ (p := E.toSubmodule)
       (fun a ha ↦ sub_eq_zero.2 (setLike_mul_comm (s := E) ht ha)) (fun a ↦ (P a).property)
       (fun a ha ↦ congrArg Subtype.val (hP ⟨a, ha⟩)) hle, hmapQ,
-    LinearMap.det_comp, ← weylDiscriminant_def, E.norm_coe_eq_mul_det_mapQ_mulLeft ⟨_, ht⟩]
+    LinearMap.det_comp, ← weylDiscriminant_def, hnorm]
   ring
 
 end Projection
 
-section Normalizer
+section Conjugation
 
-variable [FiniteDimensional K A] (E : Subalgebra K A)
+variable {E : Subalgebra K A} {t t' : E.toSubmonoid.units} {n : Aˣ}
 
-variable [IsMulCommutative E] {t t' : E.toSubmonoid.units} {n : Aˣ}
+/-- The Weyl discriminant is invariant under conjugation by the units that stabilize `E`. -/
+theorem weylDiscriminant_conj_of_mem_conjStabilizer (hn : n ∈ E.toSubmodule.conjStabilizer)
+    (h : n * t * n⁻¹ = (t' : Aˣ)) : E.weylDiscriminant t' = E.weylDiscriminant t := by
+  let e : A ≃ₗ[K] A := DistribMulAction.toLinearEquiv K A (ConjAct.toConjAct n)
+  have he (a : A) : e a = n * a * (n⁻¹ : Aˣ) := by simp [e, ConjAct.units_smul_def]
+  have he' (a : A) : e.symm a = (n⁻¹ : Aˣ) * a * n := by
+    rw [LinearEquiv.symm_apply_eq, he]
+    simp [mul_assoc]
+  have hmap : E.toSubmodule.map (e : A →ₗ[K] A) = E.toSubmodule := by
+    rw [Submodule.mem_conjStabilizer_iff] at hn
+    refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun a ha ↦ ?_) fun a ha ↦
+      ⟨e.symm a, ?_, e.apply_symm_apply a⟩
+    · simpa [he] using hn.1 a ha
+    · simpa [he'] using hn.2 a ha
+  rw [weylDiscriminant_def, weylDiscriminant_def]
+  refine Eq.trans (congrArg _ (Submodule.linearMap_qext _ (LinearMap.ext fun a ↦ ?_)))
+    (LinearMap.det_conj _ (Submodule.Quotient.equiv E.toSubmodule E.toSubmodule e hmap))
+  simp [he, he', ← h, mul_assoc]
+
+variable [FiniteDimensional K A] [IsMulCommutative E]
 
 /-- If `E` is commutative and `n` conjugates an element of `T` with nonzero discriminant to an
-element of `T`, then conjugation by `n⁻¹` preserves `E`. -/
-theorem inv_mul_mul_mem_of_weylDiscriminant_ne_zero (ht : E.weylDiscriminant t ≠ 0)
-    (hn : n * t * n⁻¹ = (t' : Aˣ)) {a : A} (ha : a ∈ E) : (n⁻¹ : Aˣ) * a * n ∈ E := by
-  refine E.mem_of_commute_of_weylDiscriminant_ne_zero ht ?_
-  have h : Commute (n * t * n⁻¹ : Aˣ).val a :=
+element of `T`, then conjugation by `n` stabilizes `E`. -/
+theorem mem_conjStabilizer_of_weylDiscriminant_ne_zero (ht : E.weylDiscriminant t ≠ 0)
+    (hn : n * t * n⁻¹ = (t' : Aˣ)) : n ∈ E.toSubmodule.conjStabilizer := by
+  rw [← inv_mem_iff, Submodule.mem_conjStabilizer_iff_forall_mul_mul_inv_mem]
+  refine fun a ha ↦ E.mem_of_commute_of_weylDiscriminant_ne_zero ht ?_
+  have h : (n * t * n⁻¹ : Aˣ).val * a = a * (n * t * n⁻¹ : Aˣ).val :=
     hn ▸ setLike_mul_comm (s := E) (E.val_mem_of_mem_units t'.property) ha
-  have h' := congrArg (fun b ↦ (n⁻¹ : Aˣ).val * b * n) h.eq
-  simpa [Commute, SemiconjBy, mul_assoc] using h'
-
-/-- If `E` is commutative, the conjugates in `T` of an element with nonzero discriminant have
-nonzero discriminant. -/
-theorem weylDiscriminant_conj_ne_zero (ht : E.weylDiscriminant t ≠ 0)
-    (hn : n * t * n⁻¹ = (t' : Aˣ)) : E.weylDiscriminant t' ≠ 0 := by
-  have key {a : A} (ha : a ∈ E) := E.inv_mul_mul_mem_of_weylDiscriminant_ne_zero ht hn ha
-  refine (E.weylDiscriminant_ne_zero_iff t').2 fun a ha ↦ ?_
-  have h1 : (n⁻¹ : Aˣ) * a * n ∈ E := (E.weylDiscriminant_ne_zero_iff t).1 ht _ <| by
-    have h2 := key ha
-    rw [← hn] at h2
-    simpa [mul_sub, sub_mul, mul_assoc] using h2
-  -- Conjugation by `n⁻¹` is injective on `E`, hence surjective.
-  let c : E →ₗ[K] E := (LinearMap.mulLeftRight K ((n⁻¹ : Aˣ).val, n.val)).restrict
-    (p := E.toSubmodule) (q := E.toSubmodule) fun _ ↦ key
-  have hc (b : E) : (c b : A) = (n⁻¹ : Aˣ) * b * n := rfl
-  have hinj : Function.Injective c := fun b b' h ↦ by
-    have h := congrArg Subtype.val h
-    rw [hc, hc] at h
-    exact Subtype.ext (n⁻¹.isUnit.mul_left_cancel (n.isUnit.mul_right_cancel h))
-  obtain ⟨b, hb⟩ := LinearMap.injective_iff_surjective.1 hinj ⟨_, h1⟩
-  have hb := congrArg Subtype.val hb
-  rw [hc] at hb
-  exact n⁻¹.isUnit.mul_left_cancel (n.isUnit.mul_right_cancel hb) ▸ b.property
+  rw [commute_iff_eq]
+  simpa [mul_assoc] using congrArg (fun b ↦ (n⁻¹ : Aˣ).val * b * n) h
 
 /-- If `E` is commutative and `n` conjugates an element of `T` with nonzero discriminant to an
 element of `T`, then `n` normalizes `T`. -/
 theorem mem_normalizer_units_of_weylDiscriminant_ne_zero (ht : E.weylDiscriminant t ≠ 0)
-    (hn : n * t * n⁻¹ = (t' : Aˣ)) : n ∈ Subgroup.normalizer (E.toSubmonoid.units : Set Aˣ) := by
-  have hn' : n⁻¹ * t' * n⁻¹⁻¹ = (t : Aˣ) := by rw [← hn]; group
-  have ht' := E.weylDiscriminant_conj_ne_zero ht hn
-  refine Subgroup.mem_normalizer_iff.2 fun e ↦ ⟨fun he ↦ ?_, fun he ↦ ?_⟩ <;>
-    rw [mem_units_iff_val_mem] at he ⊢
-  · simpa using E.inv_mul_mul_mem_of_weylDiscriminant_ne_zero ht' hn' he
-  · simpa [mul_assoc] using E.inv_mul_mul_mem_of_weylDiscriminant_ne_zero ht hn he
+    (hn : n * t * n⁻¹ = (t' : Aˣ)) : n ∈ Subgroup.normalizer (E.toSubmonoid.units : Set Aˣ) :=
+  mem_normalizer_units_of_forall_conj_mem <|
+    Submodule.mem_conjStabilizer_iff_forall_mul_mul_inv_mem.1
+      (mem_conjStabilizer_of_weylDiscriminant_ne_zero ht hn)
 
-end Normalizer
+/-- If `E` is commutative, elements of `T` that are conjugate in `Aˣ` have the same Weyl
+discriminant. -/
+theorem weylDiscriminant_conj (hn : n * t * n⁻¹ = (t' : Aˣ)) :
+    E.weylDiscriminant t' = E.weylDiscriminant t := by
+  by_cases ht : E.weylDiscriminant t = 0
+  · by_contra h
+    have ht' : E.weylDiscriminant t' ≠ 0 := ht ▸ h
+    have hn' : n⁻¹ * t' * n⁻¹⁻¹ = (t : Aˣ) := by rw [← hn]; group
+    exact h (weylDiscriminant_conj_of_mem_conjStabilizer
+      (mem_conjStabilizer_of_weylDiscriminant_ne_zero ht' hn') hn').symm
+  · exact weylDiscriminant_conj_of_mem_conjStabilizer
+      (mem_conjStabilizer_of_weylDiscriminant_ne_zero ht hn) hn
+
+end Conjugation
+
+section RegularConjugates
+
+variable {E : Subalgebra K A}
+
+/-- The **regular set** of the torus `T` of the units of `E`: the elements of `Aˣ` that are
+conjugate to an element of `T` with nonzero Weyl discriminant. -/
+def regularConjugates (E : Subalgebra K A) : Set Aˣ :=
+  Group.conjugatesOfSet ((↑) '' {t : E.toSubmonoid.units | E.weylDiscriminant t ≠ 0})
+
+/-- An element is regular for `T` if it is `x⁻¹ t x` for some `x` and some `t ∈ T` with nonzero
+discriminant. -/
+theorem mem_regularConjugates {y : Aˣ} :
+    y ∈ E.regularConjugates ↔
+      ∃ t : E.toSubmonoid.units, E.weylDiscriminant t ≠ 0 ∧ ∃ x : Aˣ, x⁻¹ * t * x = y := by
+  rw [regularConjugates, Group.mem_conjugatesOfSet_iff, Set.exists_mem_image]
+  refine exists_congr fun t ↦ and_congr_right fun _ ↦ isConj_iff.trans ?_
+  exact ⟨fun ⟨x, hx⟩ ↦ ⟨x⁻¹, by rw [inv_inv, hx]⟩, fun ⟨x, hx⟩ ↦ ⟨x⁻¹, by rw [inv_inv, hx]⟩⟩
+
+/-- The regular set is invariant under conjugation. -/
+theorem mem_regularConjugates_iff_of_isConj {y y' : Aˣ} (h : IsConj y y') :
+    y ∈ E.regularConjugates ↔ y' ∈ E.regularConjugates := by
+  simp only [regularConjugates, Group.mem_conjugatesOfSet_iff]
+  exact exists_congr fun a ↦ and_congr_right fun _ ↦ ⟨fun ha ↦ ha.trans h, fun ha ↦ ha.trans h.symm⟩
+
+/-- If `E` is commutative, an element of `T` is regular exactly when its Weyl discriminant is not
+zero. -/
+@[simp]
+theorem coe_mem_regularConjugates [FiniteDimensional K A] [IsMulCommutative E]
+    {t : E.toSubmonoid.units} : (t : Aˣ) ∈ E.regularConjugates ↔ E.weylDiscriminant t ≠ 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ mem_regularConjugates.2 ⟨t, h, 1, by simp⟩⟩
+  obtain ⟨s, hs, x, hx⟩ := mem_regularConjugates.1 h
+  exact (weylDiscriminant_conj (n := x⁻¹) (by rwa [inv_inv])).trans_ne hs
+
+end RegularConjugates
 
 end Subalgebra

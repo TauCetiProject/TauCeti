@@ -10,9 +10,9 @@ public import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitalIntegral
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.MeasureTheory.Integral.LocalHomeomorph
-import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.NumberTheory.LocalField.WeylIntegration.Local
 import TauCeti.Topology.Algebra.Algebra.Units
+import TauCeti.Topology.Algebra.Algebra.WeylDiscriminant
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
@@ -35,22 +35,17 @@ statement covers both, so orbital integrals on `GL₂(K)` and on `Aˣ` can be co
 There is no hypothesis on `E` beyond commutativity: if `D` vanishes identically, both sides are
 zero. Nor does `Aˣ` have to be unimodular, or `K` to have characteristic zero.
 
-For the proof, let `P : A → E` be a projection that is linear over `E`. By
-`Subalgebra.exists_isLocalHomeomorph_conj_prod`, the map `(x, t) ↦ (x⁻¹ t x, P (x g))` is a local
-homeomorphism with Jacobian `|D(t)|` where `P (x g)` is a unit. The group `Aˣ` is a countable
-disjoint union of sets on each of which this holds for some `g`, and which are invariant under `T`.
-On each of them the quotient by `T` is expressed by an orbit cutoff, and the formula follows by
-integration along the fibres of the map, which are described by the cosets of `T` in `N(T)`.
-
-## Main definitions
-
-* `Subalgebra.regularConjugates`: the set `R`.
+For the proof, suppose that `D` does not vanish identically, and let `P : A → E` be a projection
+that is linear over `E`. By `Subalgebra.exists_isLocalHomeomorph_conj_prod`, the map
+`(x, t) ↦ (x⁻¹ t x, P (x g))` is a local homeomorphism with Jacobian `|D(t)|` where `P (x g)` is a
+unit and `D(t) ≠ 0`. The group `Aˣ` is a countable disjoint union of sets, invariant under `T`, on
+each of which `P (x g)` is a unit for some `g`. On each of them the quotient by `T` is expressed by
+an orbit cutoff, and the formula follows by integration along the fibres of the map, which are
+described by the cosets of `T` in `N(T)`.
 
 ## Main results
 
-* `Subalgebra.isOpen_regularConjugates`: the set `R` is open.
-* `Subalgebra.isOpen_units_subgroupOf_normalizer`: if `D` does not vanish identically, `T` is open
-  in its normalizer.
+* `Subalgebra.isOpen_regularConjugates`: the set `R = Subalgebra.regularConjugates E` is open.
 * `Subalgebra.lintegral_weylDiscriminant_mul_lintegral_orbitalMeasure`: the Weyl integration
   formula.
 
@@ -67,92 +62,13 @@ open scoped ENNReal NNReal
 
 namespace Subalgebra
 
-section Algebra
-
-variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
-
-/-- The **regular set** of the torus `T` of the units of `E`: the elements of `Aˣ` that are
-conjugate to an element of `T` with nonzero Weyl discriminant. -/
-def regularConjugates (E : Subalgebra K A) : Set Aˣ :=
-  {y | ∃ t : E.toSubmonoid.units, E.weylDiscriminant t ≠ 0 ∧ IsConj (t : Aˣ) y}
-
-/-- An element is regular for `T` if it is `x⁻¹ t x` for some `x` and some `t ∈ T` with nonzero
-discriminant. -/
-theorem mem_regularConjugates {E : Subalgebra K A} {y : Aˣ} :
-    y ∈ E.regularConjugates ↔
-      ∃ t : E.toSubmonoid.units, E.weylDiscriminant t ≠ 0 ∧ ∃ x : Aˣ, x⁻¹ * t * x = y := by
-  refine exists_congr fun t ↦ and_congr_right fun _ ↦ isConj_iff.trans ?_
-  exact ⟨fun ⟨x, hx⟩ ↦ ⟨x⁻¹, by rw [inv_inv, hx]⟩, fun ⟨x, hx⟩ ↦ ⟨x⁻¹, by rw [inv_inv, hx]⟩⟩
-
-/-- The units of a commutative subalgebra form a commutative group. -/
-instance isMulCommutative_units (E : Subalgebra K A) [IsMulCommutative E] :
-    IsMulCommutative E.toSubmonoid.units :=
-  .of_setLike_mul_comm fun _ ha _ hb ↦ Units.ext (setLike_mul_comm (s := E) ha.1 hb.1)
-
-/-- If `E` is commutative, `T` is contained in the centralizer of each of its elements. -/
-theorem units_le_centralizer (E : Subalgebra K A) [IsMulCommutative E]
-    (t : E.toSubmonoid.units) : E.toSubmonoid.units ≤ Subgroup.centralizer {(t : Aˣ)} :=
-  fun _ hx ↦ Subgroup.mem_centralizer_singleton_iff.2 (setLike_mul_comm hx t.property)
-
-end Algebra
-
-variable {K A : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K] [Ring A] [Algebra K A] [FiniteDimensional K A]
-  [TopologicalSpace A] [IsModuleTopology K A]
-  {E : Subalgebra K A} [IsMulCommutative E]
-
-omit [IsMulCommutative E] in
-private theorem isOpen_setOf_isUnit : IsOpen {e : E | IsUnit e} := by
-  have : IsModuleTopology K E := inferInstanceAs (IsModuleTopology K E.toSubmodule)
-  exact (IsModuleTopology.isOpenUnits K E).isOpenEmbedding_unitsVal.isOpen_range
-
-/-- If the Weyl discriminant does not vanish identically, the torus `T` is open in its normalizer.
--/
-theorem isOpen_units_subgroupOf_normalizer {t : E.toSubmonoid.units}
-    (ht : E.weylDiscriminant t ≠ 0) :
-    IsOpen (E.toSubmonoid.units.subgroupOf
-      (Subgroup.normalizer (E.toSubmonoid.units : Set Aˣ)) :
-        Set (Subgroup.normalizer (E.toSubmonoid.units : Set Aˣ))) := by
-  obtain ⟨P, hP, hPl, hPr⟩ := E.exists_bimodule_projection ht
-  have : IsTopologicalRing A := IsModuleTopology.isTopologicalRing K A
-  have : IsModuleTopology K E := inferInstanceAs (IsModuleTopology K E.toSubmodule)
-  have : ContinuousAdd E := IsModuleTopology.toContinuousAdd K E
-  have : ContinuousSMul K E := IsModuleTopology.toContinuousSMul K E
-  have hPc : Continuous P := IsModuleTopology.continuous_of_linearMap P
-  -- An element `n` of the normalizer lies in `T` if `P n` is a unit.
-  let N := Subgroup.normalizer (E.toSubmonoid.units : Set Aˣ)
-  have hsub : {n : N | IsUnit (P (n : Aˣ).val)} ⊆ E.toSubmonoid.units.subgroupOf N := by
-    intro n hn
-    let t' : E.toSubmonoid.units := ⟨n * t * (n : Aˣ)⁻¹,
-      (Subgroup.mem_normalizer_iff.1 n.property t).1 t.property⟩
-    have hnt : (n : Aˣ).val * (t : Aˣ).val = (t' : Aˣ).val * (n : Aˣ).val := by
-      rw [← Units.val_mul, ← Units.val_mul]
-      simp [t']
-    have h1 := hPr (n : Aˣ) ⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩
-    have h2 := hPl ⟨(t' : Aˣ), E.val_mem_of_mem_units t'.property⟩ (n : Aˣ)
-    have h3 : (⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩ : E) =
-        ⟨(t' : Aˣ), E.val_mem_of_mem_units t'.property⟩ := by
-      refine hn.mul_left_cancel ((h1.symm.trans ((congrArg P hnt).trans h2)).trans ?_)
-      exact Subtype.ext (setLike_mul_comm (s := E) (Subtype.property _) (Subtype.property _))
-    rw [SetLike.mem_coe, Subgroup.mem_subgroupOf, mem_units_iff_val_mem]
-    refine E.mem_of_commute_of_weylDiscriminant_ne_zero ht ?_
-    exact (congrArg (fun e : E ↦ (e : A) * (n : Aˣ).val) h3).trans hnt.symm
-  refine Subgroup.isOpen_of_mem_nhds _ (g := 1) (Filter.mem_of_superset ?_ hsub)
-  refine (isOpen_setOf_isUnit.preimage (hPc.comp
-    (Units.continuous_val.comp continuous_subtypeVal))).mem_nhds ?_
-  simpa using (hP 1).symm ▸ isUnit_one
-
-omit [ValuativeRel K] [IsNonarchimedeanLocalField K] [IsMulCommutative E] in
-/-- The torus `T` is closed in `Aˣ`. -/
-theorem isClosed_units [IsTopologicalRing K] [T2Space K] :
-    IsClosed (E.toSubmonoid.units : Set Aˣ) := by
-  have h : (E.toSubmonoid.units : Set Aˣ) = Units.val ⁻¹' (E.toSubmodule : Set A) :=
-    Set.ext fun _ ↦ E.mem_units_iff_val_mem
-  exact h ▸ E.toSubmodule.isClosed_of_isModuleTopology.preimage Units.continuous_val
-
 section Fibre
 
 variable {K A : Type*} [Field K] [Ring A] [Algebra K A] {E : Subalgebra K A}
+
+private theorem isUnit_map_one {P : A →ₗ[K] E} (hP : ∀ e : E, P e = e) : IsUnit (P 1) := by
+  rw [← OneMemClass.coe_one E, hP]
+  exact isUnit_one
 
 private theorem coe_projection_smul_mul {P : A →ₗ[K] E}
     (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) (s : E.toSubmonoid.units) (x : Aˣ) (g : A) :
@@ -179,7 +95,7 @@ private theorem exists_out_inv_mul_eq_smul {t t₁ : E.toSubmonoid.units}
     (ht₁ : E.weylDiscriminant t₁ ≠ 0) {x x₁ : Aˣ} (h : x⁻¹ * t * x = x₁⁻¹ * t₁ * x₁) :
     ∃ (c : E.WeylGroup) (s : E.toSubmonoid.units), (c.out : Aˣ)⁻¹ * x₁ = s • x := by
   have hn : x * x₁⁻¹ ∈ Subgroup.normalizer (E.toSubmonoid.units : Set Aˣ) := by
-    refine E.mem_normalizer_units_of_weylDiscriminant_ne_zero (t' := t) ht₁ ?_
+    refine mem_normalizer_units_of_weylDiscriminant_ne_zero (t' := t) ht₁ ?_
     calc x * x₁⁻¹ * t₁ * (x * x₁⁻¹)⁻¹ = x * (x₁⁻¹ * t₁ * x₁) * x⁻¹ := by group
       _ = x * (x⁻¹ * t * x) * x⁻¹ := by rw [h]
       _ = _ := by group
@@ -226,7 +142,7 @@ private theorem tsum_fiber_eq {P : A →ₗ[K] E}
       (mul_left_cancel (mul_right_cancel h1)))))
   let j (c : m ⁻¹' C) : Θ ⁻¹' {(x₁⁻¹ * t₁ * x₁, p)} :=
     ⟨⟨(τ c • m c, t c), by
-      refine ⟨?_, E.weylDiscriminant_conj_ne_zero ht₁ rfl⟩
+      refine ⟨?_, (weylDiscriminant_conj (n := (τ c : Aˣ) * (c.val.out : Aˣ)⁻¹) rfl).trans_ne ht₁⟩
       rw [show P ((τ c • m c : Aˣ) * g) = ⟨(p : Aˣ), E.val_mem_of_mem_units p.property⟩ from
         Subtype.ext (hmu c c.property)]
       exact (E.unitsEquivUnitsType p).isUnit⟩, by
@@ -249,10 +165,15 @@ private theorem tsum_fiber_eq {P : A →ₗ[K] E}
     calc (p * (u (m c))⁻¹) • m c = (p * (s * p)⁻¹) • s • z.val.val.1 := by rw [hus, ← hc]
       _ = z.val.val.1 := by rw [smul_smul]; simp
   rw [← hj.tsum_eq hsupp, ← tsum_congr fun c ↦ ?_, tsum_subtype (m ⁻¹' C) fun c ↦ β (τ c • m c)]
-  · rfl
+  · exact tsum_congr fun c ↦ indicator_comp_right m (g := fun x ↦ β ((p * (u x)⁻¹) • x))
   · exact (indicator_of_mem ((hC _ _).2 c.property) β).symm
 
 end Fibre
+
+variable {K A : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K] [Ring A] [Algebra K A] [FiniteDimensional K A]
+  [TopologicalSpace A] [IsModuleTopology K A]
+  {E : Subalgebra K A} [IsMulCommutative E]
 
 private theorem topologicalProperties (K A : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K] [Ring A] [Algebra K A] [FiniteDimensional K A]
@@ -268,14 +189,14 @@ theorem isOpen_regularConjugates : IsOpen E.regularConjugates := by
   obtain ⟨t, ht, x, rfl⟩ := mem_regularConjugates.1 hy
   obtain ⟨P, hP, hPl, -⟩ := E.exists_bimodule_projection ht
   obtain ⟨_, _, _, _⟩ := topologicalProperties K A
-  have : LocallyCompactSpace E.toSubmonoid.units := isClosed_units.locallyCompactSpace
+  have : LocallyCompactSpace E.toSubmonoid.units := E.isClosed_units.locallyCompactSpace
   borelize Aˣ
   obtain ⟨Θ, hΘ, hloc, -⟩ := exists_isLocalHomeomorph_conj_prod hPl x⁻¹.val
     ((haar : Measure Aˣ).prod (haar : Measure E.toSubmonoid.units))
   have hopen := (isOpenMap_fst.comp hloc.isOpenMap).isOpen_range
   refine Filter.mem_of_superset (hopen.mem_nhds ⟨⟨(x, t), ?_, ht⟩, (hΘ _).1⟩) ?_
   · rw [Units.mul_inv]
-    exact (hP 1).symm ▸ isUnit_one
+    exact isUnit_map_one hP
   · rintro _ ⟨z, rfl⟩
     exact mem_regularConjugates.2 ⟨z.val.2, z.property.2, z.val.1, (hΘ z).1.symm⟩
 
@@ -291,12 +212,13 @@ private theorem exists_partition [MeasurableSpace Aˣ] [BorelSpace Aˣ] {P : A �
   obtain ⟨_, _, _, _⟩ := topologicalProperties K A
   let V (g : Aˣ) : Set Aˣ := {x | IsUnit (P (x * g))}
   have hV (g : Aˣ) : IsOpen (V g) :=
-    isOpen_setOf_isUnit.preimage ((IsModuleTopology.continuous_of_linearMap
-      (P ∘ₗ LinearMap.mulRight K g.val)).comp Units.continuous_val)
+    E.isOpenUnits.isOpenEmbedding_unitsVal.isOpen_range.preimage
+      ((IsModuleTopology.continuous_of_linearMap (P ∘ₗ LinearMap.mulRight K g.val)).comp
+        Units.continuous_val)
   obtain ⟨g, hg⟩ := isLindelof_univ.indexed_countable_subcover V hV fun x _ ↦
     mem_iUnion.2 ⟨x⁻¹, by
       rw [mem_ofPred_eq, Units.mul_inv]
-      exact (hP 1).symm ▸ isUnit_one⟩
+      exact isUnit_map_one hP⟩
   have hVs (g : Aˣ) (s : E.toSubmonoid.units) (x : Aˣ) : s • x ∈ V g ↔ x ∈ V g := by
     rw [mem_ofPred_eq, coe_projection_smul_mul hPl]
     exact (E.unitsEquivUnitsType s).isUnit_units_mul _
@@ -327,17 +249,16 @@ private theorem measurable_mul_conj_mul {f b : Aˣ → ℝ≥0∞} (hf : Measura
     (by fun_prop : Continuous _).measurable
   exact (hδ.comp measurable_snd).mul ((hf.comp hconj).mul (hb.comp measurable_fst))
 
-/-- The left-hand side of the Weyl integration formula as an integral over `Aˣ × T`. -/
-private theorem lintegral_mul_lintegral_orbitalMeasure_eq
-    (hβ : Measurable (ν.orbitCutoff : Aˣ → ℝ≥0∞)) {f : Aˣ → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ t : E.toSubmonoid.units, (normalizedAbsoluteValue K (E.weylDiscriminant t) : ℝ≥0) *
-        ∫⁻ y, f y ∂μ.orbitalMeasure ν (E.units_le_centralizer t) ∂ν =
-      ∫⁻ q : Aˣ × E.toSubmonoid.units, (normalizedAbsoluteValue K (E.weylDiscriminant q.2) : ℝ≥0) *
-        (f (q.1⁻¹ * q.2 * q.1) * ν.orbitCutoff q.1) ∂μ.prod ν := by
+omit [μ.IsHaarMeasure] [ν.IsHaarMeasure] in
+/-- The orbital integral at `t`, multiplied by `|D(t)|`, as an integral over `Aˣ`. -/
+private theorem mul_lintegral_orbitalMeasure_eq (hβ : Measurable (ν.orbitCutoff : Aˣ → ℝ≥0∞))
+    {f : Aˣ → ℝ≥0∞} (hf : Measurable f) (t : E.toSubmonoid.units) :
+    (normalizedAbsoluteValue K (E.weylDiscriminant t) : ℝ≥0) *
+        ∫⁻ y, f y ∂μ.orbitalMeasure ν ((Subgroup.le_centralizer _).trans
+          (Subgroup.centralizer_le (singleton_subset_iff.2 t.property))) =
+      ∫⁻ x, (normalizedAbsoluteValue K (E.weylDiscriminant t) : ℝ≥0) *
+        (f (x⁻¹ * t * x) * ν.orbitCutoff x) ∂μ := by
   obtain ⟨_, _, _, _⟩ := topologicalProperties K A
-  have : LocallyCompactSpace E.toSubmonoid.units := isClosed_units.locallyCompactSpace
-  rw [lintegral_prod_symm' _ (measurable_mul_conj_mul hf hβ)]
-  refine lintegral_congr fun t ↦ ?_
   have hft : Measurable fun x : Aˣ ↦ f (x⁻¹ * t * x) :=
     hf.comp (by fun_prop : Continuous _).measurable
   rw [lintegral_orbitalMeasure _ _ _ hf.aemeasurable, cutoffMeasure_def,
@@ -347,8 +268,7 @@ private theorem lintegral_mul_lintegral_orbitalMeasure_eq
 /-- The Weyl integration formula for the part of `Aˣ × T` that lies over a `T`-invariant set `C` on
 which `P (x g)` is a unit, with the quotient `T ∖ Aˣ` expressed by the cutoff `β`. -/
 private theorem exists_lintegral_eq_of_isUnit {P : A →ₗ[K] E}
-    (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) {g : A}
-    [Countable E.WeylGroup]
+    (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) {g : A} [Countable E.WeylGroup]
     {β : Aˣ → ℝ≥0∞} (hβ : IsOrbitCutoff ν β) {C : Set Aˣ} (hCm : MeasurableSet C)
     (hC : ∀ (s : E.toSubmonoid.units) (x : Aˣ), s • x ∈ C ↔ x ∈ C)
     (hCg : ∀ x ∈ C, IsUnit (P (x * g))) {f : Aˣ → ℝ≥0∞} (hf : Measurable f) :
@@ -358,10 +278,9 @@ private theorem exists_lintegral_eq_of_isUnit {P : A →ₗ[K] E}
       (∀ y ∉ E.regularConjugates, H y = 0) ∧
       ∀ (t : E.toSubmonoid.units) (x : Aˣ), E.weylDiscriminant t ≠ 0 →
         H (x⁻¹ * t * x) = f (x⁻¹ * t * x) *
-          ∑' c : E.WeylGroup,
-          C.indicator 1 ((c.out : Aˣ)⁻¹ * x) := by
+          ∑' c : E.WeylGroup, C.indicator 1 ((c.out : Aˣ)⁻¹ * x) := by
   obtain ⟨_, _, _, _⟩ := topologicalProperties K A
-  have : LocallyCompactSpace E.toSubmonoid.units := isClosed_units.locallyCompactSpace
+  have : LocallyCompactSpace E.toSubmonoid.units := E.isClosed_units.locallyCompactSpace
   obtain ⟨Θ, hΘ, hloc, hform⟩ := exists_isLocalHomeomorph_conj_prod hPl g (μ.prod ν)
   let G (q : Aˣ × E.toSubmonoid.units) : ℝ≥0∞ := f (q.1⁻¹ * q.2 * q.1) * C.indicator β q.1
   have hG : Measurable G := by
@@ -380,7 +299,8 @@ private theorem exists_lintegral_eq_of_isUnit {P : A →ₗ[K] E}
         (hΘ z.val).1.symm.trans (congrArg Prod.fst z.property)⟩)⟩
     simp
   · have hex (x) (hx : x ∈ C) : ∃ u : E.toSubmonoid.units, (u : Aˣ).val = P (x * g) :=
-      ⟨E.unitsEquivUnitsType.symm (hCg x hx).unit, rfl⟩
+      ⟨E.unitsEquivUnitsType.symm (hCg x hx).unit, by
+        rw [Submonoid.val_unitsEquivUnitsType_symm_apply_coe, IsUnit.unit_spec]⟩
     choose! u hu using hex
     have hG' (p) (z : Θ ⁻¹' {(x⁻¹ * t * x, p)}) :
         G z.val = f (x⁻¹ * t * x) * C.indicator β z.val.val.1 :=
@@ -402,28 +322,25 @@ private theorem exists_lintegral_eq_of_isUnit {P : A →ₗ[K] E}
         hβ.lintegral_smul]
     · simp only [indicator_of_notMem hc, lintegral_zero]
 
-/-- **The Weyl integration formula** for the group `T` of the units of a commutative subalgebra `E`
-of a finite-dimensional algebra `A` over a nonarchimedean local field. For measurable `f ≥ 0`, the
-integral over `T` of `|D(t)|` times the orbital integral of `f` at `t` is the integral of `f` over
-the regular conjugates of `T`, multiplied by the order of the Weyl group `N(T) ⧸ T`. The measure on
-`T ∖ Aˣ` in the orbital integral is the quotient of the Haar measures `μ` and `ν`. If `D` vanishes
-identically, both sides are zero, also when the Weyl group is infinite. -/
-theorem lintegral_weylDiscriminant_mul_lintegral_orbitalMeasure {f : Aˣ → ℝ≥0∞}
+/-- The Weyl integration formula for a measurable function. -/
+private theorem lintegral_mul_lintegral_orbitalMeasure_of_measurable {f : Aˣ → ℝ≥0∞}
     (hf : Measurable f) :
     ∫⁻ t : E.toSubmonoid.units, (normalizedAbsoluteValue K (E.weylDiscriminant t) : ℝ≥0) *
-        ∫⁻ y, f y ∂μ.orbitalMeasure ν (E.units_le_centralizer t) ∂ν =
-      ENat.card E.WeylGroup *
-          ∫⁻ y in E.regularConjugates, f y ∂μ := by
+        ∫⁻ y, f y ∂μ.orbitalMeasure ν ((Subgroup.le_centralizer _).trans
+          (Subgroup.centralizer_le (singleton_subset_iff.2 t.property))) ∂ν =
+      ENat.card E.WeylGroup * ∫⁻ y in E.regularConjugates, f y ∂μ := by
   by_cases hD : ∃ t : E.toSubmonoid.units, E.weylDiscriminant t ≠ 0
   swap
   · push Not at hD
     have hR : E.regularConjugates = ∅ :=
-      eq_empty_of_forall_notMem fun y ⟨t, ht, _⟩ ↦ ht (hD t)
+      eq_empty_of_forall_notMem fun y hy ↦ by
+        obtain ⟨t, ht, -⟩ := mem_regularConjugates.1 hy
+        exact ht (hD t)
     simp [hD, hR]
   obtain ⟨t₀, ht₀⟩ := hD
   obtain ⟨P, hP, hPl, -⟩ := E.exists_bimodule_projection ht₀
   obtain ⟨_, _, _, _⟩ := topologicalProperties K A
-  have : IsClosed (E.toSubmonoid.units : Set Aˣ) := isClosed_units
+  have : IsClosed (E.toSubmonoid.units : Set Aˣ) := E.isClosed_units
   have : LocallyCompactSpace E.toSubmonoid.units := this.locallyCompactSpace
   have : HasOrbitCutoff ν Aˣ := MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed ν
   have := QuotientGroup.countable_of_isOpen (isOpen_units_subgroupOf_normalizer ht₀)
@@ -432,9 +349,8 @@ theorem lintegral_weylDiscriminant_mul_lintegral_orbitalMeasure {f : Aˣ → ℝ
   obtain ⟨C, g, hCm, hC, hCg, hCu⟩ := exists_partition hP hPl
   choose H hHm hHeq hH0 hH using fun n ↦
     exists_lintegral_eq_of_isUnit μ ν hPl hβ (hCm n) (hC n) (hCg n) hf
-  have hsum (y : Aˣ) : ∑' n, H n y = E.regularConjugates.indicator (fun y ↦
-      ENat.card E.WeylGroup *
-          f y) y := by
+  have hsum (y : Aˣ) : ∑' n, H n y = E.regularConjugates.indicator
+      (fun y ↦ ENat.card E.WeylGroup * f y) y := by
     by_cases hy : y ∈ E.regularConjugates
     · rw [indicator_of_mem hy]
       obtain ⟨t, ht, x, rfl⟩ := mem_regularConjugates.1 hy
@@ -447,7 +363,8 @@ theorem lintegral_weylDiscriminant_mul_lintegral_orbitalMeasure {f : Aˣ → ℝ
   calc _ = ∫⁻ q : Aˣ × E.toSubmonoid.units,
         (normalizedAbsoluteValue K (E.weylDiscriminant q.2) : ℝ≥0) *
           (f (q.1⁻¹ * q.2 * q.1) * β q.1) ∂μ.prod ν := by
-        exact lintegral_mul_lintegral_orbitalMeasure_eq μ ν hβ.measurable hf
+        rw [lintegral_prod_symm' _ (measurable_mul_conj_mul hf hβ.measurable)]
+        exact lintegral_congr (mul_lintegral_orbitalMeasure_eq μ ν hβ.measurable hf)
     _ = ∑' n, ∫⁻ q : Aˣ × E.toSubmonoid.units,
         (normalizedAbsoluteValue K (E.weylDiscriminant q.2) : ℝ≥0) *
           (f (q.1⁻¹ * q.2 * q.1) * (C n).indicator β q.1) ∂μ.prod ν := by
@@ -460,6 +377,43 @@ theorem lintegral_weylDiscriminant_mul_lintegral_orbitalMeasure {f : Aˣ → ℝ
     _ = _ := by
         simp only [hsum]
         rw [lintegral_indicator isOpen_regularConjugates.measurableSet, lintegral_const_mul _ hf]
+
+/-- **The Weyl integration formula** for the group `T` of the units of a commutative subalgebra `E`
+of a finite-dimensional algebra `A` over a nonarchimedean local field. For `f ≥ 0`, the integral
+over `T` of `|D(t)|` times the orbital integral of `f` at `t` is the integral of `f` over the
+regular conjugates of `T`, multiplied by the order of the Weyl group `N(T) ⧸ T`. The measure on
+`T ∖ Aˣ` in the orbital integral is the quotient of the Haar measures `μ` and `ν`. If `D` vanishes
+identically, both sides are zero, also when the Weyl group is infinite. The function `f` only has to
+be almost everywhere measurable on the set of the regular conjugates. -/
+theorem lintegral_weylDiscriminant_mul_lintegral_orbitalMeasure {f : Aˣ → ℝ≥0∞}
+    (hf : AEMeasurable f (μ.restrict E.regularConjugates)) :
+    ∫⁻ t : E.toSubmonoid.units, (normalizedAbsoluteValue K (E.weylDiscriminant t) : ℝ≥0) *
+        ∫⁻ y, f y ∂μ.orbitalMeasure ν ((Subgroup.le_centralizer _).trans
+          (Subgroup.centralizer_le (singleton_subset_iff.2 t.property))) ∂ν =
+      ENat.card E.WeylGroup * ∫⁻ y in E.regularConjugates, f y ∂μ := by
+  obtain ⟨_, _, _, _⟩ := topologicalProperties K A
+  have : LocallyCompactSpace E.toSubmonoid.units := E.isClosed_units.locallyCompactSpace
+  have : IsClosed (E.toSubmonoid.units : Set Aˣ) := E.isClosed_units
+  have : HasOrbitCutoff ν Aˣ := MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed ν
+  have hβ := (isOrbitCutoff_orbitCutoff (X := Aˣ) ν).measurable
+  -- On `R` the function `f` agrees with a measurable function outside a measurable null set `M`.
+  let M := toMeasurable (μ.restrict E.regularConjugates) {y | f y ≠ hf.mk f y}
+  have hMm : MeasurableSet M := measurableSet_toMeasurable _ _
+  have hM : μ.restrict E.regularConjugates M = 0 := (measure_toMeasurable _).trans hf.ae_eq_mk
+  have h1 : Measurable (M.indicator (1 : Aˣ → ℝ≥0∞)) := measurable_one.indicator hMm
+  -- By the formula for the indicator of `M`, almost every orbital measure does not charge `M`.
+  have h0 := lintegral_mul_lintegral_orbitalMeasure_of_measurable μ ν h1
+  rw [lintegral_indicator_one hMm, hM, mul_zero, lintegral_eq_zero_iff (by
+    simp only [mul_lintegral_orbitalMeasure_eq μ ν hβ h1]
+    exact (measurable_mul_conj_mul h1 hβ).lintegral_prod_left')] at h0
+  refine Eq.trans (lintegral_congr_ae ?_)
+    ((lintegral_mul_lintegral_orbitalMeasure_of_measurable μ ν hf.measurable_mk).trans ?_)
+  · filter_upwards [h0] with t ht
+    rcases mul_eq_zero.1 ht with h | h
+    · rw [h, zero_mul, zero_mul]
+    · rw [lintegral_indicator_one hMm] at h
+      rw [lintegral_congr_ae (measure_mono_null (subset_toMeasurable _ _) h)]
+  · rw [lintegral_congr_ae hf.ae_eq_mk]
 
 end Formula
 

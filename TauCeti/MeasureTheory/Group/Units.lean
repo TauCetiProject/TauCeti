@@ -35,8 +35,6 @@ open sets of `Kˣ`, the topological conditions of a Haar measure.
 * `Units.map_val_comap_val`: `(μ.comap Units.val).map Units.val = μ`.
 * `Units.integral_comap_val`, `Units.integrable_comap_val_iff`: integrals and integrability over
   `Kˣ` against `μ.comap Units.val` are those over `K` against `μ`.
-* `MeasurableEmbedding.isMulLeftInvariant_comap`: the pullback of an invariant measure along a
-  homomorphism from a group to a monoid is left-invariant.
 * `Units.isMulLeftInvariant_comap_val`: the pullback of a measure invariant under multiplication
   by units is left-invariant.
 * `Units.isFiniteMeasureOnCompacts_comap_val_withDensity`,
@@ -47,27 +45,6 @@ open sets of `Kˣ`, the topological conditions of a Haar measure.
 public section
 
 open MeasureTheory Measure Set Topology
-
-/-- **Pulling back an invariant measure to a group of units.** Let `ι` be a homomorphism from a
-group to a monoid that is a measurable embedding. The pullback along `ι` of a measure that is
-invariant under left multiplication by the values of `ι` is left invariant. -/
-theorem MeasurableEmbedding.isMulLeftInvariant_comap {G M : Type*} [Group G] [MeasurableSpace G]
-    [Monoid M] [MeasurableSpace M] [MeasurableMul M] {ι : G →* M} (hι : MeasurableEmbedding ι)
-    {μ : Measure M} (h : ∀ g : G, μ.map (ι g * ·) = μ) : (μ.comap ι).IsMulLeftInvariant where
-  map_mul_left_eq_self g := by
-    have hg : Measurable (g * · : G → G) := hι.measurable_comp_iff.1 <| by
-      simpa [Function.comp_def] using (measurable_const_mul (ι g)).comp hι.measurable
-    ext S hS
-    have himage : ι '' ((g * ·) ⁻¹' S) = (ι g * ·) ⁻¹' (ι '' S) := by
-      ext y
-      constructor
-      · rintro ⟨u, hu, rfl⟩
-        exact ⟨g * u, hu, map_mul ι g u⟩
-      · rintro ⟨v, hv, hvy⟩
-        refine ⟨g⁻¹ * v, by simpa using hv, ?_⟩
-        rw [map_mul, hvy, ← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]
-    rw [Measure.map_apply hg hS, hι.comap_apply, hι.comap_apply, himage,
-      ← Measure.map_apply (measurable_const_mul _) (hι.measurableSet_image.2 hS), h g]
 
 namespace Units
 
@@ -84,6 +61,32 @@ theorem map_val_comap_val_of_ae_isUnit {M : Type*} [Monoid M] [MeasurableSpace M
   -- `IsUnit x` says that `x` is the value of some unit
   filter_upwards [h] with x ⟨u, hu⟩
   exact ⟨u, hu⟩
+
+/-- **Pulling back an invariant measure to the units.** The pullback to `Mˣ` of a measure on a
+monoid `M` that is invariant under multiplication by units from the left is left invariant. If the
+pullback is undefined, it is the zero measure. -/
+theorem isMulLeftInvariant_comap_val {M : Type*} [Monoid M] [MeasurableSpace M] [MeasurableMul M]
+    {μ : Measure M} (h : ∀ b : Mˣ, μ.map ((b : M) * ·) = μ) :
+    (μ.comap Units.val).IsMulLeftInvariant where
+  map_mul_left_eq_self b := by
+    have hv : Measurable (val : Mˣ → M) := comap_measurable _
+    have hb : Measurable (b * · : Mˣ → Mˣ) := measurable_comap_iff.2 <| by
+      simpa [Function.comp_def] using (measurable_const_mul (b : M)).comp hv
+    by_cases hc : Function.Injective (val : Mˣ → M) ∧
+        ∀ s, MeasurableSet s → NullMeasurableSet ((val : Mˣ → M) '' s) μ
+    · ext S hS
+      have himage : val '' ((b * ·) ⁻¹' S) = ((b : M) * ·) ⁻¹' (val '' S) := by
+        ext y
+        constructor
+        · rintro ⟨u, hu, rfl⟩
+          exact ⟨b * u, hu, rfl⟩
+        · rintro ⟨v, hv, hvy⟩
+          refine ⟨b⁻¹ * v, by simpa using hv, ?_⟩
+          rw [val_mul, hvy, ← mul_assoc, ← val_mul, inv_mul_cancel, val_one, one_mul]
+      rw [map_apply hb hS, comap_apply₀ _ _ hc.1 hc.2 (hb hS).nullMeasurableSet,
+        comap_apply₀ _ _ hc.1 hc.2 hS.nullMeasurableSet, himage,
+        ← map_apply₀ (measurable_const_mul _).aemeasurable (by rw [h b]; exact hc.2 S hS), h b]
+    · rw [comap_undef hc, Measure.map_zero]
 
 end Monoid
 
@@ -110,11 +113,6 @@ theorem integrable_comap_val_iff [NullSingletonClass μ] {g : K → E} :
   have h := measurableEmbedding_val₀.integrable_map_iff (μ := μ.comap Units.val) (g := g)
   rw [map_val_comap_val, Function.comp_def] at h
   exact h.symm
-
-/-- The pullback to `Kˣ` of a measure invariant under multiplication by units is left invariant. -/
-theorem isMulLeftInvariant_comap_val [MeasurableMul K] (h : ∀ b : Kˣ, μ.map ((b : K) * ·) = μ) :
-    (μ.comap Units.val).IsMulLeftInvariant :=
-  measurableEmbedding_val₀.isMulLeftInvariant_comap (ι := coeHom K) h
 
 end GroupWithZero
 

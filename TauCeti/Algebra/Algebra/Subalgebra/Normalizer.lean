@@ -22,7 +22,8 @@ units of `A` which lie in `C` together with their inverses. This file compares t
 
 When `C` is finite-dimensional over a field `k`, conjugation by `x` maps `C` into itself exactly
 when it stabilizes `C` (`Submodule.mem_stabilizer_iff_forall_smul_mem`, for the conjugation action
-of `ConjAct Aˣ`), so conjugation by `x⁻¹` then maps `C` into itself as well. When moreover `C` is a
+of `ConjAct Aˣ`), so conjugation by `x⁻¹` then maps `C` into itself as well, and `x`
+normalizes the group of units of `C`. When moreover `C` is a
 field, its nonzero elements are its units, and `x` normalizes `C` exactly when it normalizes the
 group of units of `C` (`Subalgebra.mem_normalizer_units_iff`). This is the comparison between a
 nonsplit Cartan subalgebra of `End_k V` and the corresponding nonsplit Cartan subgroup of
@@ -31,6 +32,8 @@ Cartan subalgebras, which are not fields.
 
 ## Main results
 
+* `Subalgebra.mem_normalizer_units_of_forall_conj_mem`: a unit that conjugates a finite-dimensional
+  subalgebra into itself normalizes its units.
 * `Subalgebra.mem_normalizer_units_iff`: a unit normalizes a finite-dimensional field subalgebra
   exactly when it normalizes its units.
 
@@ -47,6 +50,27 @@ open Pointwise
 namespace Subalgebra
 
 variable {k A : Type*} [Field k] [Ring A] [Algebra k A]
+
+/-- If conjugation by a unit `x` of `A` maps a finite-dimensional subalgebra `C` into itself, then
+`x` normalizes the group of units of `C`. -/
+theorem mem_normalizer_units_of_forall_conj_mem {C : Subalgebra k A} [FiniteDimensional k C]
+    {x : Aˣ} (h : ∀ c ∈ C, (x : A) * c * ↑x⁻¹ ∈ C) :
+    x ∈ Subgroup.normalizer (C.toSubmonoid.units : Set Aˣ) := by
+  -- conjugation by `x` maps the finite-dimensional `C` into, hence onto, itself; so it stabilizes
+  -- `C`, and conjugation by `x⁻¹` maps `C` into itself too
+  have hx : ConjAct.toConjAct x ∈ MulAction.stabilizer (ConjAct Aˣ) (toSubmodule C) :=
+    Submodule.mem_stabilizer_iff_forall_smul_mem.mpr fun c hc ↦ by
+      simpa [ConjAct.units_smul_def] using h c hc
+  have hinv (c : A) (hc : c ∈ C) : ↑x⁻¹ * c * x ∈ C := by
+    simpa [ConjAct.units_smul_def] using
+      Submodule.mem_stabilizer_iff_forall_smul_mem.mp (inv_mem hx) c hc
+  refine Subgroup.mem_normalizer_iff.mpr fun u ↦ ?_
+  simp only [Submonoid.mem_units_iff, Units.val_mul, mul_inv_rev, inv_inv]
+  refine ⟨fun hu ↦ ⟨?_, ?_⟩, fun hu ↦ ⟨?_, ?_⟩⟩
+  · simpa [mul_assoc] using h _ hu.1
+  · simpa [mul_assoc] using h _ hu.2
+  · simpa [mul_assoc] using hinv _ hu.1
+  · simpa [mul_assoc] using hinv _ hu.2
 
 /-- **Normalizing a field subalgebra is normalizing its units.** A unit `x` of `A` normalizes the
 group of units of a finite-dimensional subalgebra `C` which is a field exactly when conjugation by
@@ -65,21 +89,6 @@ theorem mem_normalizer_units_iff {C : Subalgebra k A} (hC : IsField C) [FiniteDi
       simpa [hcd] using congrArg Subtype.val (hC.mul_comm d ⟨c, hc⟩)
     let u : Aˣ := ⟨c, d, hcd, hdc⟩
     exact ((Subgroup.mem_normalizer_iff.mp hx u).mp ⟨hc, d.property⟩).1
-  · intro h
-    -- conjugation by `x` maps the finite-dimensional `C` into, hence onto, itself; so it stabilizes
-    -- `C`, and conjugation by `x⁻¹` maps `C` into itself too
-    have hx : ConjAct.toConjAct x ∈ MulAction.stabilizer (ConjAct Aˣ) (toSubmodule C) :=
-      Submodule.mem_stabilizer_iff_forall_smul_mem.mpr fun c hc ↦ by
-        simpa [ConjAct.units_smul_def] using h c hc
-    have hinv (c : A) (hc : c ∈ C) : ↑x⁻¹ * c * x ∈ C := by
-      simpa [ConjAct.units_smul_def] using
-        Submodule.mem_stabilizer_iff_forall_smul_mem.mp (inv_mem hx) c hc
-    refine Subgroup.mem_normalizer_iff.mpr fun u ↦ ?_
-    simp only [Submonoid.mem_units_iff, Units.val_mul, mul_inv_rev, inv_inv]
-    refine ⟨fun hu ↦ ⟨?_, ?_⟩, fun hu ↦ ⟨?_, ?_⟩⟩
-    · simpa [mul_assoc] using h _ hu.1
-    · simpa [mul_assoc] using h _ hu.2
-    · simpa [mul_assoc] using hinv _ hu.1
-    · simpa [mul_assoc] using hinv _ hu.2
+  · exact mem_normalizer_units_of_forall_conj_mem
 
 end Subalgebra

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+public import TauCeti.Algebra.Algebra.Subalgebra.Units
 import TauCeti.Topology.Algebra.Field
 import TauCeti.Topology.Algebra.Group.Units.CompactQuotient
 import TauCeti.Topology.Algebra.IsOpenUnits
@@ -27,12 +28,18 @@ If `D` is a finite-dimensional division algebra over a locally compact Hausdorff
 `K` with continuous inversion, and `t` is a unit of `K` with `t ^ n → 0`, then `Dˣ` is compact
 modulo the powers of the scalar `t`.
 
+In a finite-dimensional algebra over a topological field, the same holds for every subalgebra `E`
+with the subspace topology, and if the field is Hausdorff, the units of `E` are closed in the units
+of the algebra.
+
 ## Main results
 
 * `IsModuleTopology.isOpenUnits`: a finite algebra over a commutative ring with open units has open
   units.
 * `IsModuleTopology.compactSpace_units_quotient_zpowers`: `Dˣ ⧸ t ^ ℤ` is compact for a
   finite-dimensional division algebra `D` over such a field and a unit `t` with `t ^ n → 0`.
+* `Subalgebra.isOpenUnits`, `Subalgebra.isClosed_units`: a subalgebra of a finite-dimensional
+  algebra has open units, and its group of units is closed.
 -/
 
 public section
@@ -103,3 +110,23 @@ theorem compactSpace_units_quotient_zpowers (K D : Type*) [Field K] [Topological
     (ht.map (φ := algebraMap K D) (continuous_algebraMap K D))
 
 end IsModuleTopology
+
+namespace Subalgebra
+
+variable {K A : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [Ring A] [Algebra K A]
+  [FiniteDimensional K A] [TopologicalSpace A] [IsModuleTopology K A] (E : Subalgebra K A)
+
+/-- A subalgebra of a finite-dimensional algebra over a topological field with open units has open
+units, for the subspace topology. -/
+theorem isOpenUnits [IsOpenUnits K] : IsOpenUnits E :=
+  have : IsModuleTopology K E := inferInstanceAs (IsModuleTopology K E.toSubmodule)
+  IsModuleTopology.isOpenUnits K E
+
+/-- The group of units of a subalgebra of a finite-dimensional algebra over a Hausdorff topological
+field is closed in the group of units of the algebra. -/
+theorem isClosed_units [T2Space K] : IsClosed (E.toSubmonoid.units : Set Aˣ) := by
+  have h : (E.toSubmonoid.units : Set Aˣ) = Units.val ⁻¹' (E.toSubmodule : Set A) :=
+    Set.ext fun _ ↦ E.mem_units_iff_val_mem
+  exact h ▸ E.toSubmodule.isClosed_of_isModuleTopology.preimage Units.continuous_val
+
+end Subalgebra

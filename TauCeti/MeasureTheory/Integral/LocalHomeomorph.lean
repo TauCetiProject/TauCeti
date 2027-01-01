@@ -46,6 +46,27 @@ public section
 open Filter Function MeasureTheory Set Topology
 open scoped ENNReal
 
+/-- A Lindelöf space is a countable disjoint union of Borel sets on which a given local
+homeomorphism restricts to a measurable embedding. -/
+private theorem IsLocalHomeomorph.exists_disjoint_cover_measurableEmbedding {X Y : Type*}
+    [TopologicalSpace X] [LindelofSpace X] [TopologicalSpace Y] [MeasurableSpace X] [BorelSpace X]
+    [MeasurableSpace Y] [BorelSpace Y] {f : X → Y} (hf : IsLocalHomeomorph f) :
+    ∃ W : ℕ → Set X, (∀ n, MeasurableSet (W n)) ∧ Pairwise (Disjoint on W) ∧ ⋃ n, W n = univ ∧
+      ∀ n, MeasurableEmbedding ((W n).domRestrict f) := by
+  rcases isEmpty_or_nonempty X with hX | hX
+  · refine ⟨fun _ ↦ ∅, fun _ ↦ .empty, fun _ _ _ ↦ disjoint_bot_left, Subsingleton.elim _ _,
+      fun _ ↦ ⟨injective_of_subsingleton _, measurable_of_empty _, fun {s} _ ↦ ?_⟩⟩
+    rw [Subsingleton.elim s ∅, image_empty]
+    exact .empty
+  choose U hU hmem hinj using hf.isLocallyInjective
+  obtain ⟨W, hW, hd, hcov, hsub⟩ := TauCeti.exists_disjoint_measurableSet_cover_of_mem_nhds
+    univ_nonempty isLindelof_univ U (fun x _ ↦ (hU x).mem_nhds (hmem x))
+    (fun x _ ↦ (hU x).measurableSet)
+  refine ⟨W, hW, hd, univ_subset_iff.1 hcov, fun n ↦ ?_⟩
+  obtain ⟨x, _, hx⟩ := hsub n
+  have he := hf.isOpenMap.isOpenEmbedding_domRestrict hf.continuous.continuousOn (hU x) (hinj x)
+  exact he.measurableEmbedding.comp ((hW n).measurableEmbedding_inclusion hx)
+
 /-- Change of variables for a local homeomorphism from a Lindelöf Borel space. The nonnegative
 integrand `f` need not be measurable. -/
 theorem IsLocalHomeomorph.lintegral_map {α β : Type*} [TopologicalSpace α]
@@ -53,18 +74,9 @@ theorem IsLocalHomeomorph.lintegral_map {α β : Type*} [TopologicalSpace α]
     [MeasurableSpace β] [BorelSpace β] {q : α → β} (hq : IsLocalHomeomorph q)
     (μ : Measure α) (f : β → ℝ≥0∞) :
     ∫⁻ y, f y ∂μ.map q = ∫⁻ x, f (q x) ∂μ := by
-  rcases isEmpty_or_nonempty α with hα | hα
-  · simp [μ.eq_zero_of_isEmpty]
-  choose U hU hmem hinj using hq.isLocallyInjective
-  obtain ⟨W, hw, hd, hcov, hsub⟩ := TauCeti.exists_disjoint_measurableSet_cover_of_mem_nhds
-    univ_nonempty isLindelof_univ U (fun x _ ↦ (hU x).mem_nhds (hmem x))
-    (fun x _ ↦ (hU x).measurableSet)
+  obtain ⟨W, hw, hd, hcov, hlocal⟩ := hq.exists_disjoint_cover_measurableEmbedding
   have hsum : Measure.sum (fun n ↦ μ.restrict (W n)) = μ := by
-    rw [← Measure.restrict_iUnion hd hw, univ_subset_iff.mp hcov, Measure.restrict_univ]
-  have hlocal (n : ℕ) : MeasurableEmbedding ((W n).domRestrict q) := by
-    obtain ⟨x, _, hx⟩ := hsub n
-    have he := hq.isOpenMap.isOpenEmbedding_domRestrict hq.continuous.continuousOn (hU x) (hinj x)
-    exact he.measurableEmbedding.comp ((hw n).measurableEmbedding_inclusion hx)
+    rw [← Measure.restrict_iUnion hd hw, hcov, Measure.restrict_univ]
   conv_lhs => rw [← hsum, Measure.map_sum hq.continuous.measurable.aemeasurable,
     lintegral_sum_measure]
   conv_rhs => rw [← hsum, lintegral_sum_measure]
@@ -131,17 +143,8 @@ of a Lindelöf space form a measurable function. -/
 theorem IsLocalHomeomorph.measurable_tsum_fiber [TopologicalSpace X] [BorelSpace X]
     [LindelofSpace X] [TopologicalSpace Y] [BorelSpace Y] {f : X → Y} (hf : IsLocalHomeomorph f)
     {g : X → ℝ≥0∞} (hg : Measurable g) : Measurable fun y ↦ ∑' x : f ⁻¹' {y}, g x := by
-  rcases isEmpty_or_nonempty X with hX | hX
-  · simp
-  choose U hU hmem hinj using hf.isLocallyInjective
-  obtain ⟨W, hW, hd, hcov, hsub⟩ := TauCeti.exists_disjoint_measurableSet_cover_of_mem_nhds
-    univ_nonempty isLindelof_univ U (fun x _ ↦ (hU x).mem_nhds (hmem x))
-    (fun x _ ↦ (hU x).measurableSet)
+  obtain ⟨W, -, hd, hcov, he⟩ := hf.exists_disjoint_cover_measurableEmbedding
   have hsum (y : Y) : ∑' x : f ⁻¹' {y}, g x = ∑' n, ∑' x : ↥(W n ∩ f ⁻¹' {y}), g x := by
-    rw [← tsum_fiber_iUnion f g W hd y, univ_subset_iff.mp hcov, univ_inter]
+    rw [← tsum_fiber_iUnion f g W hd y, hcov, univ_inter]
   simp only [hsum]
-  refine Measurable.tsum fun n ↦ ?_
-  obtain ⟨x, _, hx⟩ := hsub n
-  have he := hf.isOpenMap.isOpenEmbedding_domRestrict hf.continuous.continuousOn (hU x) (hinj x)
-  exact (he.measurableEmbedding.comp
-    ((hW n).measurableEmbedding_inclusion hx)).measurable_tsum_fiber_of_domRestrict hg
+  exact .tsum fun n ↦ (he n).measurable_tsum_fiber_of_domRestrict hg
