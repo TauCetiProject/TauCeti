@@ -37,7 +37,7 @@ chart of the Fredholm determinant line. Conversely, if the block map of some `T`
 * `LinearMap.injective_coprod_smulRight_prod`: the block map `(h, r) ↦ (D h + r • c, ℓ h)` is
   injective when `ker D` lies in the line through `v`, `φ ∘ D = 0`, `ℓ v = 1` and `φ c = 1`.
 * `LinearMap.bijective_coprod_smulRight_prod`: the block map `(h, r) ↦ (D h + r • c, ℓ h)` is
-  bijective under the same hypotheses.
+  bijective when `ker D` is the line through `v`, `range D = ker φ`, `ℓ v = 1` and `φ c = 1`.
 * `LinearMap.eq_neg_mul_of_injective_coprod_smulRight_prod`: if the block map of `T` is injective
   and `T u = a • c` with `ℓ u = 1`, then every solution of `T h + r • c = 0` has `r = -(ℓ h * a)`.
 * `LinearMap.bijective_of_bijective_coprod_smulRight_prod`: a map whose block map is bijective

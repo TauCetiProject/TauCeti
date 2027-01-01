@@ -318,9 +318,10 @@ theorem exists_analyticEigenbasis_of_strictMono [LinearOrder ι] (b : Basis ι �
   obtain ⟨ψ, hbase, hderiv, hnear, huniq⟩ := b.exists_analyticEigenbasis hA heig.injective
   have hcont (k : ι) : ContinuousAt (fun B ↦ (ψ k B).2) A :=
     (hnear.self_of_nhds.2.1 k).1.continuousAt.snd
-  have hU : IsOpen {x : ι → ℝ | StrictMono x} := TauCeti.isOpen_setOf_strictAnti (Y := ℝᵒᵈ)
+  have h₀ : StrictMono (fun k ↦ (ψ k A).2) := by simpa [hbase] using heig
   have hord : ∀ᶠ B in 𝓝 A, StrictMono (fun k ↦ (ψ k B).2) :=
-    (continuousAt_pi.2 hcont).preimage_mem_nhds (hU.mem_nhds (by simpa [hbase] using heig))
+    ((h₀.strictMonoOn Set.univ).eventually_of_tendsto Set.finite_univ fun k _ ↦ hcont k).mono
+      fun _ h ↦ strictMonoOn_univ.1 h
   refine ⟨ψ, hbase, hderiv, ?_, huniq⟩
   filter_upwards [hnear, hord] with B hB hBord
   exact ⟨hBord, hB.2⟩
