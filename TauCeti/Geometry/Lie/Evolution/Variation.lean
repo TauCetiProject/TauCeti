@@ -18,7 +18,6 @@ import TauCeti.Analysis.Calculus.FDeriv.DifferenceQuotient
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Geometry.Lie.Adjoint.Smooth
-import TauCeti.Geometry.Lie.Evolution.Continuity
 import TauCeti.Geometry.Lie.Evolution.Regularity
 import TauCeti.Geometry.Lie.FundamentalVectorField.Right
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
@@ -174,8 +173,8 @@ private theorem eventually_forall_norm_chartField_sub_lt
   exact ⟨hp, hpr⟩
 
 /-- If between the times `s` and `t` the solution for the coefficient `a` stays in the chart at `1`,
-with velocity there `ε`-close to `q c` after division by `q`, then it moves in the chart by
-`q ∫ c`, up to an error `|q| ε |t - s|`. -/
+and its velocity there, divided by `q`, is `ε`-close to `c`, then it moves in the chart by `q ∫ c`,
+up to an error `|q| ε |t - s|`. -/
 private theorem norm_extChartAt_rightEvolution_sub_le {a : ℝ → E} (ha : ContDiff ℝ 1 a)
     (hcc : Continuous c) {s t q ε : ℝ} (hq : q ≠ 0)
     (h : ∀ u ∈ uIcc s t, rightEvolution I G a s u ∈ (chartAt H (1 : G)).source ∧
@@ -215,8 +214,7 @@ private theorem hasMFDerivAt_rightEvolution_param_of_forall_eq_zero
     rw [show c = fun u ↦ fderiv ℝ (fun p : ℝ × ℝ ↦ d p.1 p.2) (r₀, u) (1, 0) from
       funext fun u ↦ (hc u).unique (hasDerivAt_slice_left
         (u := fun p : ℝ × ℝ ↦ d p.1 p.2) (hd.differentiable one_ne_zero (r₀, u)))]
-    exact ((hd.continuous_fderiv one_ne_zero).comp
-      (continuous_const.prodMk continuous_id)).clm_apply continuous_const
+    exact continuous_fderiv_apply_slice_right hd r₀ (1, 0)
   have hder : HasDerivAt (fun r ↦ extChartAt I (1 : G) (rightEvolution I G (d r) s t))
       (∫ u in s..t, c u) r₀ := by
     refine hasDerivAt_iff_isLittleO.2 (Asymptotics.isLittleO_iff.2 fun ε hε ↦ ?_)
@@ -249,7 +247,7 @@ private theorem hasMFDerivAt_rightEvolution_param_of_forall_eq_zero
 algebra, jointly `C¹` in `r` and the time at the points `(r₀, u)` for `u` between `s` and `t`, with
 `d r₀ u = 0` and `∂_r d r₀ u = c u` there. Then `r ↦ rightEvolution I G (d r) s t`, whose value at
 `r₀` is `1`, has at `r₀` the velocity `∫ u in s..t, c u`. -/
-theorem hasMFDerivAt_rightEvolution_param_of_eq_zero [LieGroup I 1 G] {s t : ℝ}
+theorem hasMFDerivAt_rightEvolution_param_of_eq_zero {s t : ℝ}
     (hd : ∀ u ∈ uIcc s t, ContDiffAt ℝ 1 (uncurry d) (r₀, u)) (hd₀ : ∀ u ∈ uIcc s t, d r₀ u = 0)
     (hc : ∀ u ∈ uIcc s t, HasDerivAt (fun r ↦ d r u) (c u) r₀) :
     HasMFDerivAt 𝓘(ℝ, ℝ) I (fun r ↦ rightEvolution I G (d r) s t) r₀
@@ -291,10 +289,11 @@ theorem contDiffAt_adjointContinuousLinearMap_rightEvolution_inv_apply {F : Type
     [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞} (hn : 1 ≤ n) {a : ℝ → E} {s : ℝ} {τ : F → ℝ}
     {b : F → E} {x : F} (ha : ∀ u ∈ uIcc s (τ x), ContDiffAt ℝ n a u) (hτ : ContDiffAt ℝ n τ x)
     (hb : ContDiffAt ℝ n b x) :
+    -- `Ad g` is an endomorphism of `GroupLieAlgebra I G`, which is the model space `E` by
+    -- definition. The derivatives are taken in `E`.
     ContDiffAt ℝ n (fun y ↦ show E from
       Lie.adjointContinuousLinearMap (I := I) (rightEvolution I G a s (τ y))⁻¹ (b y)) x := by
   have : ContMDiffMul I (n + 1) G := ContMDiffMul.of_le (n := ∞) (by exact_mod_cast le_top)
-  have : LieGroup I 1 G := LieGroup.of_le (n := ∞) (by simp)
   have : LieGroup I n G := LieGroup.of_le (n := ∞) (by exact_mod_cast le_top)
   have hg : ContMDiffAt 𝓘(ℝ, F) I n (fun y ↦ rightEvolution I G a s (τ y)) x :=
     ContMDiffAt.comp (g := fun p : ℝ × ℝ ↦ rightEvolution I G a p.1 p.2) x
@@ -353,7 +352,6 @@ theorem hasMFDerivAt_rightEvolution_param {a : ℝ → ℝ → E} {a₀ c : ℝ 
           (rightEvolution I G a₀ s u)⁻¹ (c u) : E) (rightEvolution I G a₀ s t))) := by
   subst ha₀
   have : ContMDiffMul I 2 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
-  have : LieGroup I 1 G := LieGroup.of_le (n := ∞) (by simp)
   let g : ℝ → G := rightEvolution I G (a r₀) s
   have har := isCompact_uIcc.eventually_forall_contDiffAt_apply (by simp) ha
   have har₀ := har.self_of_nhds
@@ -378,7 +376,9 @@ theorem hasMFDerivAt_rightEvolution_param {a : ℝ → ℝ → E} {a₀ c : ℝ 
       rightEvolution I G (a r) s t = g t * rightEvolution I G (d r) s t := by
     filter_upwards [har] with r hr
     have h := rightEvolution_add (I := I) (G := G) har₀ fun u hu ↦ (hr u hu).sub (har₀ u hu)
-    rwa [show a r₀ + (fun u ↦ a r u - a r₀ u) = a r from add_sub_cancel (a r₀) (a r)] at h
+    have hsum : a r₀ + (fun u ↦ a r u - a r₀ u) = a r := by
+      simpa only [Pi.sub_def] using add_sub_cancel (a r₀) (a r)
+    rwa [hsum] at h
   have h₁ : rightEvolution I G (d r₀) s t = 1 :=
     (congrArg (fun b : ℝ → E ↦ rightEvolution I G b s t) (funext hd₀ : d r₀ = 0)).trans
       (rightEvolution_zero s t)
@@ -420,7 +420,6 @@ theorem mfderiv_rightEvolution_param_apply {F : Type*} [NormedAddCommGroup F] [N
         (∫ u in s..t, Lie.adjointContinuousLinearMap (I := I) (rightEvolution I G (a x₀) s u)⁻¹
           (fderiv ℝ (fun x ↦ a x u) x₀ v : E) : E) (rightEvolution I G (a x₀) s t) := by
   have : ContMDiffMul I ((1 : ℕ∞) + 1) G := ContMDiffMul.of_le (n := ∞) (by norm_num)
-  have : LieGroup I 1 G := LieGroup.of_le (n := ∞) (by simp)
   have hx₀ : x₀ + (0 : ℝ) • v = x₀ := by rw [zero_smul, add_zero]
   have hΦ : MDifferentiableAt 𝓘(ℝ, F) I (fun x ↦ rightEvolution I G (a x) s t)
       (x₀ + (0 : ℝ) • v) := by

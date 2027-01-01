@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.Evolution
 import TauCeti.Analysis.Calculus.ContDiff.SmoothClamp
-import TauCeti.Geometry.Lie.Evolution.Continuity
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
@@ -17,9 +16,11 @@ import TauCeti.Topology.Order.Interval.Basic
 /-!
 # Local smooth dependence of the right evolution on its data
 
-The right evolution `TauCeti.rightEvolution I G a s t` of a curve `a` in the Lie algebra of a group
-`G`, the solution of `g' = dR_g (a t)` with `g s = 1`, only depends on the values of `a` between the
-times `s` and `t` (`TauCeti.rightEvolution_congr`). So it is regular in a parameter `x`, and in the
+Let `G` be a group modelled on a complete real normed space. The right evolution
+`TauCeti.rightEvolution I G a s t` of a `C¹` curve `a` in the Lie algebra of `G` is the solution of
+`g' = dR_g (a t)` with `g s = 1`. Completeness of the model space is what makes this solution exist
+for all times. It only depends on the values of `a` between the times `s` and `t`
+(`TauCeti.rightEvolution_congr`). So it is regular in a parameter `x`, and in the
 two times, at a point `(x₀, s, t)` as soon as the family of coefficients `a x` is regular at the
 points `(x₀, u)` for `u` between `s` and `t`. This is the local form of
 `TauCeti.contMDiff_rightEvolution_param`, which assumes regularity for all parameters and times. It
@@ -48,7 +49,7 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I 1 G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
 
 section Parameter
 
@@ -103,10 +104,11 @@ private theorem exists_contMDiff_forall_rightEvolution_eq [ContMDiffMul I 2 G] {
       (fun u hu ↦ hθq u hu ▸ hax u) fun u hu ↦ ?_
     simp only [hθq u hu]
 
-/-- **Local smooth dependence of the right evolution on a parameter and the times.** Let `a x` be a
-family of curves in the Lie algebra, indexed by a boundaryless Banach manifold `N` and jointly
-`C^n`, `1 ≤ n`, at the points `(x₀, u)` for `u` between `s` and `t`. If multiplication in the group
-is `C^(n + 1)`, then `(x, s, t) ↦ rightEvolution I G (a x) s t` is `C^n` at `(x₀, s, t)`. -/
+/-- **Local smooth dependence of the right evolution on a parameter and the times.** Let `G` be a
+group modelled on a complete real normed space, and let `a x` be a family of curves in its Lie
+algebra, indexed by a boundaryless Banach manifold `N` and jointly `C^n`, `1 ≤ n`, at the points
+`(x₀, u)` for `u` between `s` and `t`. If multiplication in the group is `C^(n + 1)`, then
+`(x, s, t) ↦ rightEvolution I G (a x) s t` is `C^n` at `(x₀, s, t)`. -/
 theorem contMDiffAt_rightEvolution_param {n : ℕ∞} (hn : 1 ≤ n) [IsManifold J n N]
     [ContMDiffMul I (n + 1) G]
     (ha : ∀ u ∈ uIcc s t, ContMDiffAt (J.prod 𝓘(ℝ)) 𝓘(ℝ, E) n (uncurry a) (x₀, u)) :
@@ -140,9 +142,10 @@ theorem contMDiffAt_rightEvolution_param {n : ℕ∞} (hn : 1 ≤ n) [IsManifold
 
 end Parameter
 
-/-- **Local smooth dependence of the right evolution on the times.** If a curve `a` in the Lie
-algebra is `C^n`, `1 ≤ n`, at every point between `s` and `t`, and multiplication in the group is
-`C^(n + 1)`, then `(s, t) ↦ rightEvolution I G a s t` is `C^n` at `(s, t)`. -/
+/-- **Local smooth dependence of the right evolution on the times.** Let `G` be a group modelled on
+a complete real normed space. If a curve `a` in its Lie algebra is `C^n`, `1 ≤ n`, at every point
+between `s` and `t`, and multiplication in the group is `C^(n + 1)`, then
+`(s, t) ↦ rightEvolution I G a s t` is `C^n` at `(s, t)`. -/
 theorem contMDiffAt_rightEvolution {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffMul I (n + 1) G] {a : ℝ → E}
     {s t : ℝ} (ha : ∀ u ∈ uIcc s t, ContDiffAt ℝ n a u) :
     ContMDiffAt (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) I n (fun p : ℝ × ℝ ↦ rightEvolution I G a p.1 p.2) (s, t) :=

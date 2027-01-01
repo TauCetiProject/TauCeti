@@ -85,22 +85,17 @@ theorem IsAdTensorialForm.contDiff_apply_mfderiv_one
     ContMDiffAt.comp t₀ (ManifoldTotalSpace.contMDiffAt_fiberCoord (IB := IB) (IF := IG) hb) (hL t₀)
   refine (hg.inv.contDiffAt_adjointContinuousLinearMap.clm_apply
     (α.contDiffAt_apply_mfderiv_one hσ)).congr_of_eventuallyEq ?_
-  filter_upwards [hmem.eventually_nhds] with u hu
+  filter_upwards [hmem] with u hu
   refine hα.apply_eq_adjointContinuousLinearMap_apply (g u)
-    (op_fiberCoord_smul_preferredSection hu.self_of_nhds) _ _ (Fin.forall_fin_one.2 ?_)
-  -- Both velocities project to the velocity of the path, as `σ` lies over it near `u`.
-  have hσu : MDifferentiableAt 𝓘(ℝ, ℝ) (IB.prod IG) σ u :=
-    MDifferentiableAt.comp u (((contMDiffOn_preferredSection (n := 1) b₀).contMDiffAt
-      ((trivializationAt G P b₀).open_baseSet.mem_nhds hu.self_of_nhds)).mdifferentiableAt
-        one_ne_zero) (hπ.mdifferentiable (by simp) u)
-  have hev : (proj G P ∘ σ) =ᶠ[𝓝 u] (proj G P ∘ L) :=
-    hu.mono fun v hv ↦ proj_preferredSection hv
+    (op_fiberCoord_smul_preferredSection hu) _ _ (Fin.forall_fin_one.2 ?_)
+  -- Both velocities project to the velocity of the path, as `σ` is its image under a section.
+  have hs : MDifferentiableAt IB (IB.prod IG) (preferredSection G P b₀) (proj G P (L u)) :=
+    ((contMDiffOn_preferredSection (n := 1) b₀).contMDiffAt
+      ((trivializationAt G P b₀).open_baseSet.mem_nhds hu)).mdifferentiableAt one_ne_zero
   have h₁ := mfderiv_comp_apply u (ManifoldTotalSpace.mdifferentiableAt_proj (IB := IB) (IF := IG)
     (L u)) (hL.mdifferentiable hn0 u) (1 : ℝ)
-  have h₂ := mfderiv_comp_apply u (ManifoldTotalSpace.mdifferentiableAt_proj (IB := IB) (IF := IG)
-    (σ u)) hσu (1 : ℝ)
-  -- The derivatives of `proj ∘ σ` and `proj ∘ L` take values in tangent spaces at points which are
-  -- only propositionally equal, so they are compared in the model space `EB`.
-  exact h₁.symm.trans ((congrArg (fun D : ℝ →L[ℝ] EB ↦ D 1) hev.mfderiv_eq).symm.trans h₂)
+  have h₂ := mfderiv_comp_apply u hs (hπ.mdifferentiable (by simp) u) (1 : ℝ)
+  exact h₁.symm.trans ((mfderiv_proj_mfderiv_preferredSection hu _).symm.trans
+    (congrArg (mfderiv (IB.prod IG) IB (proj G P) (σ u)) h₂.symm))
 
 end TauCeti.PrincipalBundle

@@ -28,7 +28,8 @@ the value at `L t` of the fundamental vector field of minus the period of `α` a
 lift, `TauCeti.PrincipalBundle.horizontalPeriod A α γ s t p₀`
 (`TauCeti.PrincipalBundle.IsConnectionForm.hasMFDerivAt_horizontalLift_add_smul`). More generally,
 the transport for a family `A r` of connection forms, whose values on the velocity of the horizontal
-lift `L` for `A r₀` are jointly `C¹` in `r` near `r₀` and the time, has at `r₀` the velocity
+lift `L` for `A r₀` are jointly `C¹` in `r` and the time at `r₀` and the times between `s` and `t`,
+has at `r₀` the velocity
 `-(∫ u in s..t, ∂_r (A r) (L' u))♯ (L t)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.hasMFDerivAt_horizontalLift_param`).
 
@@ -37,9 +38,9 @@ The horizontal lift for `A r` is `L t · g_r t`, where `g_r` is the right evolut
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`). This
 curve is zero at `r = r₀`, as `L` is horizontal for `A r₀`, so the velocity of `r ↦ g_r t` at `r₀`
 is the integral of its derivative in `r`
-(`TauCeti.hasMFDerivAt_rightEvolution_param_of_eq_zero`). For the line `A + r α`
-these curves are `u ↦ -r α (L' u)`, which are `C¹` for a `C²` path although `L'` is only known to be
-continuous, because `α` is tensorial
+(`TauCeti.hasMFDerivAt_rightEvolution_param_of_eq_zero`). For fixed `r` the curve is `C¹` for a `C²`
+path, although `L'` is only known to be continuous: `L` is horizontal for `A r₀`, so the curve is
+`u ↦ -α (L' u)` for `α = A r - A r₀`, which is tensorial
 (`TauCeti.PrincipalBundle.IsAdTensorialForm.contDiff_apply_mfderiv_one`).
 
 ## Main results
@@ -116,12 +117,11 @@ variable [CompleteSpace EG]
 
 /-- **The first variation of parallel transport.** Let `A r` be one-forms with `A r₀ = A₀` which are
 connection forms for `r` near `r₀`, and let `L` be the horizontal lift for `A₀` of a `C²` path `γ`
-through `p₀` at time `s`. Suppose that the values `A r (L' u)` are jointly `C¹` in `r` and `u`, for
-`r` in a neighbourhood `U` of `r₀` and all times `u`, with derivative `c u` in `r` at `r₀` for `u`
-between `s` and `t`. Then the parallel transport of `p₀` along `γ` from time `s` to time `t` for
-`A r` has at `r = r₀` the velocity `-(∫ u in s..t, c u)♯` at `L t`, for the fundamental vector field
-`ξ♯` of a Lie algebra element `ξ`. If `p₀` does not lie over `γ s`, then the lifts are constant and
-both sides vanish.
+through `p₀` at time `s`. Suppose that the values `A r (L' u)` are jointly `C¹` in `r` and `u` at
+the points `(r₀, u)` for `u` between `s` and `t`, with derivative `c u` in `r` there. Then the
+parallel transport of `p₀` along `γ` from time `s` to time `t` for `A r` has at `r = r₀` the
+velocity `-(∫ u in s..t, c u)♯` at `L t`, for the fundamental vector field `ξ♯` of a Lie algebra
+element `ξ`. If `p₀` does not lie over `γ s`, then the lifts are constant and both sides vanish.
 
 For a tensorial one-form `α`, the values `α (L' u)` are `C¹` in `u` by
 `TauCeti.PrincipalBundle.IsAdTensorialForm.contDiff_apply_mfderiv_one`. -/
@@ -129,9 +129,10 @@ theorem hasMFDerivAt_horizontalLift_param
     {A : ℝ → SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
     {A₀ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {r₀ t : ℝ} {c : ℝ → EG}
     (hA : ∀ᶠ r in 𝓝 r₀, IsConnectionForm (A r)) (hA₀ : A r₀ = A₀)
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {U : Set ℝ} (hU : U ∈ 𝓝 r₀)
-    (hAL : ContDiffOn ℝ 1 (fun p : ℝ × ℝ ↦ (A p.1).val (horizontalLift A₀ γ s p₀ p.2)
-      ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (horizontalLift A₀ γ s p₀) p.2 1]) (U ×ˢ univ))
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hAL : ∀ u ∈ uIcc s t, ContDiffAt ℝ 1 (fun p : ℝ × ℝ ↦
+      (A p.1).val (horizontalLift A₀ γ s p₀ p.2)
+        ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (horizontalLift A₀ γ s p₀) p.2 1]) (r₀, u))
     (hc : ∀ u ∈ uIcc s t, HasDerivAt (fun r ↦ (A r).val (horizontalLift A₀ γ s p₀ u)
       ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (horizontalLift A₀ γ s p₀) u 1]) (c u) r₀) :
     HasMFDerivAt 𝓘(ℝ, ℝ) (IB.prod IG) (fun r ↦ horizontalLift (A r) γ s p₀ t) r₀
@@ -141,34 +142,39 @@ theorem hasMFDerivAt_horizontalLift_param
   by_cases hp₀ : proj G P p₀ = γ s
   case neg => exact hasMFDerivAt_horizontalLift_param_of_proj_ne hp₀ hc
   have : ContMDiffMul IG 2 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
-  have : LieGroup IG 1 G := LieGroup.of_le (n := ∞) (by simp)
   have hA' := hA.self_of_nhds
   set σ := horizontalLift (A r₀) γ s p₀
   have hσ : ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) 1 σ :=
     hA'.contMDiff_horizontalLift (n := 1) (hγ.of_le (by norm_num))
   -- The horizontal lift for `A r` is `σ · g_r` for the right evolution `g_r` of `a r`.
   let a : ℝ → ℝ → EG := fun r u ↦ -(A r).val (σ u) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ u 1]
-  have ha {r : ℝ} (hr : U ∈ 𝓝 r) (u : ℝ) : ContDiffAt ℝ 1 (uncurry a) (r, u) :=
-    (hAL.contDiffAt (prod_mem_nhds hr univ_mem)).neg
-  have ha₀ (u : ℝ) : a r₀ u = 0 := by
+  have hσ₀ (u : ℝ) : (A r₀).val (σ u) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ u 1] = 0 := by
     have h := apply_curveVelocity_horizontalLift_eq_zero (A r₀) γ s p₀ u
-    rw [Manifold.curveVelocity_apply, ← Matrix.vec_single_eq_const] at h
-    exact neg_eq_zero.2 h
+    rwa [Manifold.curveVelocity_apply, ← Matrix.vec_single_eq_const] at h
+  have ha₀ (u : ℝ) : a r₀ u = 0 := neg_eq_zero.2 (hσ₀ u)
+  -- As `σ` is horizontal for `A r₀`, the coefficient `a r` is given by the tensorial one-form
+  -- `A r - A r₀`. So it is `C¹` for all times.
+  have hproj := hA'.proj_horizontalLift hγ hp₀
+  have ha {r : ℝ} (hr : IsConnectionForm (A r)) : ContDiff ℝ 1 (a r) := by
+    have har : a r = fun u ↦
+        -(A r - A r₀).val (σ u) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ u 1] := funext fun u ↦ by
+      simp only [a, Submodule.coe_sub, Pi.sub_apply, sub_apply, hσ₀, sub_zero]
+    rw [har]
+    exact ((hr.isAdTensorialForm_sub hA').contDiff_apply_mfderiv_one (n := 1) le_rfl hσ
+      ((hγ.congr hproj).of_le (by norm_num))).neg
   have hlift : ∀ᶠ r in 𝓝 r₀,
       horizontalLift (A r) γ s p₀ t = op (rightEvolution IG G (a r) s t) • σ t := by
-    filter_upwards [hA, eventually_mem_nhds_iff.2 hU] with r hAr hr
+    filter_upwards [hA] with r hAr
     have h := hAr.horizontalLift_op_smul_eq_op_rightEvolution_smul
-      (hσ.mdifferentiable one_ne_zero) (hA'.proj_horizontalLift hγ hp₀) (a := a r)
-      (contDiff_iff_contDiffAt.2 fun u ↦ (ha hr u).comp u (contDiff_prodMk_right r).contDiffAt)
-      (fun _ ↦ rfl) s 1
+      (hσ.mdifferentiable one_ne_zero) hproj (a := a r) (ha hAr) (fun _ ↦ rfl) s 1
     rw [op_one, one_smul, show σ s = p₀ from horizontalLift_self (A r₀) γ s p₀] at h
     simpa using congrFun h t
   -- `a r₀ = 0`, so `g_r t` is `1` at `r₀`, with velocity the integral of `∂_r a = -c`.
   have h₁ : rightEvolution IG G (a r₀) s t = 1 :=
     (congrArg (fun b : ℝ → EG ↦ rightEvolution IG G b s t) (funext ha₀ : a r₀ = 0)).trans
       (rightEvolution_zero s t)
-  have hg := hasMFDerivAt_rightEvolution_param_of_eq_zero (I := IG) (G := G)
-    (fun u _ ↦ ha hU u) (fun u _ ↦ ha₀ u) (fun u hu ↦ (hc u hu).fun_neg)
+  have hg := hasMFDerivAt_rightEvolution_param_of_eq_zero (I := IG) (G := G) (d := a)
+    (fun u hu ↦ (hAL u hu).neg) (fun u _ ↦ ha₀ u) (fun u hu ↦ (hc u hu).fun_neg)
   rw [intervalIntegral.integral_neg] at hg
   exact (hg.op_smul_of_eq_one h₁ (mdifferentiableAt_orbit (IB := IB) (IG := IG) (n := ∞) (by simp)
     (σ t) 1)).congr_of_eventuallyEq_abuse hlift
@@ -207,13 +213,13 @@ theorem hasMFDerivAt_horizontalLift_add_smul
   rw [hperiod]
   refine hasMFDerivAt_horizontalLift_param (A := fun r : ℝ ↦ A + r • α)
     (.of_forall fun r ↦ hA.add_isAdTensorialForm (hα.smul r)) (by rw [zero_smul, add_zero]) hγ
-    univ_mem ?_ fun u _ ↦ ?_
+    (fun u _ ↦ ?_) fun u _ ↦ ?_
   · have h : ContDiff ℝ 1 fun p : ℝ × ℝ ↦
         (A + p.1 • α).val (σ p.2) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ p.2 1] := by
       simp only [hval]
       exact contDiff_fst.smul
         ((hα.contDiff_apply_mfderiv_one (n := 1) le_rfl hσ hπ).comp contDiff_snd)
-    exact h.contDiffOn
+    exact h.contDiffAt
   · exact (((hasDerivAt_id' (0 : ℝ)).smul_const _).congr_deriv
       (one_smul ℝ _)).congr_of_eventuallyEq (.of_forall fun r ↦ hval r u)
 
