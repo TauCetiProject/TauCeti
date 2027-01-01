@@ -46,8 +46,6 @@ the character in the Levi subgroup is the diagonal copy of `GL_c`.
 
 ## Main declarations
 
-* `TauCeti.transvection_mem_unitriangularSubgroup`: transvections that are block upper
-  unitriangular, for any ranking of the indices.
 * `Matrix.adjacentBlockTrace`: the sum of the traces of the blocks just above the diagonal.
 * `TauCeti.BlockUpperUnitriangularGroup.submatrix_coe_mul_of_covBy`: adjacent blocks of a product
   are the sums of the adjacent blocks of the factors.
@@ -149,19 +147,6 @@ end Matrix
 namespace TauCeti
 
 variable {n ι R : Type*} [Fintype n] [DecidableEq n] [Fintype ι] [LinearOrder ι] [CommRing R]
-
-omit [Fintype ι] in
-/-- A transvection whose off-diagonal entry lies in a block column strictly later than its block row
-is block upper unitriangular. -/
-theorem transvection_mem_unitriangularSubgroup {m : Type*} [Fintype m] [DecidableEq m] {b : m → ι}
-    {p q : m} (hpq : b p < b q) (h : p ≠ q) (t : R) :
-    GeneralLinearGroup.transvection p q h t ∈ unitriangularSubgroup b R := by
-  rw [mem_unitriangularSubgroup, blockUnitriangular_iff]
-  refine ⟨by simpa using blockTriangular_transvection (b := b) hpq.le t, fun x y hxy ↦ ?_⟩
-  have hxy' : ¬(p = x ∧ q = y) := by
-    rintro ⟨rfl, rfl⟩
-    exact hpq.ne hxy
-  simp [transvection, hxy']
 
 namespace BlockUpperUnitriangularGroup
 

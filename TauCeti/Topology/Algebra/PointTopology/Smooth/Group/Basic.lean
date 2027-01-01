@@ -26,19 +26,6 @@ open scoped TauCeti.PointTopology
 
 namespace BialgHom
 
-/-- The map induced on convolution points is open if and only if the map induced on the underlying
-algebra-valued points is. -/
-theorem isOpenMap_mapDomain_iff {k R A B : Type*} [CommSemiring k] [CommSemiring R] [Algebra k R]
-    [TopologicalSpace R] [Semiring A] [Semiring B] [Bialgebra k A] [Bialgebra k B]
-    (φ : A →ₐc[k] B) :
-    IsOpenMap (mapDomain (A := R) φ) ↔ IsOpenMap fun x : B →ₐ[k] R ↦ x.comp (φ : A →ₐ[k] B) := by
-  let eA := (isHomeomorph_ofConv (k := k) (A := A) (R := R)).homeomorph _
-  let eB := (isHomeomorph_ofConv (k := k) (A := B) (R := R)).homeomorph _
-  have hcomm : eA ∘ mapDomain (A := R) φ = (fun x : B →ₐ[k] R ↦ x.comp (φ : A →ₐ[k] B)) ∘ eB := by
-    funext x
-    simp only [Function.comp_apply, eA, eB, IsHomeomorph.homeomorph_apply, mapDomain_apply]
-  rw [← eA.comp_isOpenMap_iff, hcomm, eB.comp_isOpenMap_iff']
-
 /-- A smooth map of commutative bialgebras induces an open map on convolution points valued
 in a complete nontrivially normed field algebra over the base ring. -/
 theorem isOpenMap_mapDomain_of_smooth {k K A B : Type*} [CommRing k]

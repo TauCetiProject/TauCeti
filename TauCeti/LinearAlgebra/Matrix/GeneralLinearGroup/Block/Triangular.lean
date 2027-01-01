@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
@@ -45,6 +46,8 @@ standard subgroups of `GL n R` cut out by entry conditions.
 
 * `TauCeti.comap_generalLinearGroupMap_unitriangularSubgroup`: along an injective ring
   homomorphism, a matrix is block upper unitriangular exactly when its image is.
+* `TauCeti.transvection_mem_unitriangularSubgroup`: a transvection with its off-diagonal entry in a
+  strictly later block column is block upper unitriangular.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
 * `TauCeti.conj_mem_unitriangularSubgroup`,
@@ -183,6 +186,17 @@ theorem comap_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing 
     blockUnitriangular_map_iff f hf]
 
 variable {lev}
+
+/-- A transvection whose off-diagonal entry lies in a block column strictly later than its block row
+is block upper unitriangular. -/
+theorem transvection_mem_unitriangularSubgroup {p q : n} (hpq : lev p < lev q) (h : p ≠ q) (t : R) :
+    GeneralLinearGroup.transvection p q h t ∈ unitriangularSubgroup lev R := by
+  rw [mem_unitriangularSubgroup, blockUnitriangular_iff]
+  refine ⟨by simpa using blockTriangular_transvection (b := lev) hpq.le t, fun x y hxy ↦ ?_⟩
+  have hxy' : ¬(p = x ∧ q = y) := by
+    rintro ⟨rfl, rfl⟩
+    exact hpq.ne hxy
+  simp [transvection, hxy']
 
 /-- A transported triangular basis change preserves block unitriangularity. -/
 theorem _root_.RingHom.blockUnitriangular_map_conj {S : Type*} [Semiring S]

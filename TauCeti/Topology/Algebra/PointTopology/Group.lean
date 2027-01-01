@@ -68,6 +68,8 @@ its adelic points.
   algebra, change of coefficients along a map with dense range has dense range.
 * `BialgHom.isEmbedding_mapDomain_of_surjective`: a surjection of coordinate bialgebras induces
   an embedding of point spaces.
+* `BialgHom.isOpenMap_mapDomain_iff`: a map of bialgebras is open on groups of points if and only if
+  it is open on the underlying algebra homomorphisms.
 * `BialgHom.isClosedEmbedding_mapDomain_of_surjective`: a closed immersion of affine groups induces
   a closed embedding of groups of points over a T1 ring.
 * `ContinuousAlgEquiv.mapValueContinuousMulEquiv`: change of coefficients along an isomorphism of
@@ -176,6 +178,17 @@ theorem BialgHom.isEmbedding_mapDomain_of_surjective (φ : H₁ →ₐc[k] H₂)
   rw [← isHomeomorph_ofConv.isEmbedding.of_comp_iff, ofConv_comp_mapDomain]
   exact (isEmbedding_comap_of_surjective (φ : H₁ →ₐ[k] H₂) hφ).comp
     isHomeomorph_ofConv.isEmbedding
+
+/-- Precomposition with a bialgebra map is open on convolution points if and only if it is open on
+the underlying algebra homomorphisms. -/
+theorem BialgHom.isOpenMap_mapDomain_iff (φ : H₁ →ₐc[k] H₂) :
+    IsOpenMap (mapDomain (A := R) φ) ↔
+      IsOpenMap fun f : H₂ →ₐ[k] R ↦ f.comp (φ : H₁ →ₐ[k] H₂) := by
+  let e₁ := (isHomeomorph_ofConv (k := k) (A := H₁) (R := R)).homeomorph _
+  let e₂ := (isHomeomorph_ofConv (k := k) (A := H₂) (R := R)).homeomorph _
+  have h : e₁ ∘ mapDomain (A := R) φ = (fun f : H₂ →ₐ[k] R ↦ f.comp (φ : H₁ →ₐ[k] H₂)) ∘ e₂ :=
+    ofConv_comp_mapDomain φ
+  rw [← e₁.comp_isOpenMap_iff, h, e₂.comp_isOpenMap_iff']
 
 /-- Postcomposition with a continuous algebra map `ψ : R → R'` of coefficients is a continuous
 homomorphism from the points with values in `R` to those with values in `R'`. -/

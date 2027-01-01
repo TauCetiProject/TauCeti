@@ -11,10 +11,10 @@ public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
 public import Mathlib.LinearAlgebra.Dual.Defs
-import Mathlib.Algebra.Polynomial.Basis
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.RingTheory.Noetherian.Basic
+import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import TauCeti.Algebra.Module.Torsion.Domain
 import TauCeti.LinearAlgebra.LinearMap.TransferProduct
@@ -334,11 +334,9 @@ theorem eq_zero_of_forall_dual_eventually_pow_apply_eq_zero {T : Module.End k V}
   -- The vectors `T ^ n x` are linearly dependent: otherwise some `l` is `1` on all of them.
   obtain ⟨p, hp, hpx⟩ : ∃ p : k[X], p ≠ 0 ∧ Polynomial.aeval T p x = 0 := by
     by_contra! hx
-    have hli : LinearIndependent k fun n : ℕ ↦ (T ^ n) x := by
-      have h := (Polynomial.basisMonomials k).linearIndependent.map'
-        ((LinearMap.applyₗ x).comp (Polynomial.aeval (R := k) T).toLinearMap)
-        (LinearMap.ker_eq_bot'.2 fun p hp ↦ by_contra fun h0 ↦ hx p h0 hp)
-      simpa [Function.comp_def, ← Polynomial.X_pow_eq_monomial] using h
+    have hli : LinearIndependent k fun n : ℕ ↦ (T ^ n) x :=
+      (Polynomial.linearIndependent_powers_iff_aeval T x).2 fun p hp ↦
+        by_contra fun h0 ↦ hx p h0 hp
     obtain ⟨l, hl⟩ := hli.exists_linearMap_forall_apply_eq (fun _ ↦ (1 : k))
     obtain ⟨n, hn⟩ := (h l).exists
     exact one_ne_zero ((hl n).symm.trans hn)

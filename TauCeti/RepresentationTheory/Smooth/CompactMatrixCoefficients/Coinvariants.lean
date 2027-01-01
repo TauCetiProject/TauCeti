@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Coinvariants.Restriction
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 import TauCeti.LinearAlgebra.End.OrbitSpan
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
@@ -15,8 +16,10 @@ import TauCeti.Topology.Algebra.Group.Quotient.Compact
 /-!
 # Coinvariants of representations that are compact modulo the centre
 
-Let `ρ` be a smooth representation of a topological group `G` on a vector space `V`, whose matrix
-coefficients are compactly supported modulo the centre of `G`. Let `N` be a subgroup of `G` and `a`
+Let `ρ` be a smooth representation of a Hausdorff topological group `G` on a vector space `V`, whose
+matrix coefficients are compactly supported modulo the centre of `G`. Suppose that the compact open
+subgroups of `G` whose pro-order is invertible in the coefficients form a neighbourhood basis of
+`1`. Let `N` be a subgroup of `G` and `a`
 an element that normalizes `N` and contracts it, in the following sense: conjugation by the powers
 of `a` contracts some `u ≠ 1`, and every element of `G` close to `1` is a product `n * y` with `n`
 in `N` such that all the conjugates of `y` by the powers of `a⁻¹` are close to `1`. The example is
@@ -78,8 +81,8 @@ theorem HasCompactMatrixCoefficientsModCenter.coinvariantsKer_comp_subtype_eq_to
   have hS' : S.comap (ρ a) = S := by
     conv_lhs => rw [← hS]
     exact Submodule.comap_map_eq_of_injective (ρ.apply_bijective a).1 S
-  have hT : Function.Injective (S.mapQ S (ρ a) hS'.ge) := by
-    rw [← LinearMap.ker_eq_bot, Submodule.ker_mapQ, hS', Submodule.mkQ_map_self]
+  have hT : Function.Injective (S.mapQ S (ρ a) hS'.ge) :=
+    (Submodule.mapQ_injective_iff _ _ _ _).2 hS'.le
   rw [← Submodule.Quotient.mk_eq_zero]
   refine Module.End.eq_zero_of_forall_dual_eventually_pow_apply_eq_zero hT fun l ↦ ?_
   -- Average over a compact open subgroup `K` contained in `N * Stab (a ^ n v)` for all `n`.

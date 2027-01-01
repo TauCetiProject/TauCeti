@@ -12,8 +12,8 @@ public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Coinvariants
-import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import TauCeti.Topology.Algebra.PointTopology.Dynamic
+import TauCeti.Topology.Algebra.PointTopology.Dynamic.LocalField
 import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
@@ -22,7 +22,8 @@ import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
 Let `G` be a smooth affine group over a ring with a homomorphism to a nonarchimedean local field
 `E`, and let `ρ` be a smooth representation of `G(E)` on a vector space `V` whose matrix
-coefficients are compactly supported modulo the centre. For every cocharacter `λ` of `G` with
+coefficients are compactly supported modulo the centre. Suppose that the compact open subgroups of
+`G(E)` whose pro-order is invertible in the coefficients form a neighbourhood basis of `1`. For every cocharacter `λ` of `G` with
 nontrivial `U(λ)(E)`, the coinvariants of `V` under `U(λ)(E)` are zero: for a unit `t` of `E` whose
 powers tend to `0`, conjugation by `λ(t)` contracts `U(λ)(E)`, and near the identity `G(E)` is the
 product of `U(λ)(E)` and `P(-λ)(E)`, on which the conjugates by powers of `λ(t)⁻¹` stay close to the
@@ -63,9 +64,7 @@ theorem HasCompactMatrixCoefficientsModCenter.coinvariantsKer_unipotent_eq_top
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
   let t : Eˣ := Units.mk0 (π : E) (by simpa using hπ.ne_zero)
   have ht : Tendsto (fun n : ℕ ↦ ((t ^ n : Eˣ) : E)) atTop (𝓝 0) := by
-    have hπ' := (isAdic_maximalIdeal E).isTopologicallyNilpotent_of_mem
-      ((IsLocalRing.mem_maximalIdeal _).2 hπ.not_isUnit)
-    simpa [t, IsTopologicallyNilpotent] using hπ'.map (φ := 𝒪[E].subtype) continuous_subtypeVal
+    simpa [t, IsTopologicallyNilpotent] using hπ.isTopologicallyNilpotent_coe
   obtain ⟨⟨u, hu⟩, hu1⟩ := Subgroup.ne_bot_iff_exists_ne_one.1 hl
   refine coinvariantsKer_comp_subtype_eq_top hG (a := pointsHom E l t) (u := u)
     (parabolic_le_normalizer_unipotent (levi_le_parabolic (pointsHom_mem_levi t)))

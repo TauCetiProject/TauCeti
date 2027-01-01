@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.IwahoriFactorization
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Block
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Coinvariants
 import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.CompactInduction
@@ -83,10 +82,8 @@ theorem HasCompactMatrixCoefficientsModCenter.coinvariantsKer_unitriangularSubgr
   · refine hbasis.tendsto_right_iff.2 fun r _ ↦ ?_
     obtain ⟨n₀, h₀⟩ := (ha r).exists_pow_mul_mul_inv_mem _ hu
     filter_upwards [eventually_ge_atTop n₀] with n hn
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-    have h := Set.pow_mul_mul_inv_mem_of_forall
-      (Subgroup.mem_positiveSubmonoid_iff.1 (ha r).mem_positiveSubmonoid).1 m _ h₀
-    simpa [pow_add, mul_assoc] using (Subgroup.mem_inf.1 h).1
+    exact (Set.pow_mul_mul_inv_mem_of_le
+      (Subgroup.mem_positiveSubmonoid_iff.1 (ha r).mem_positiveSubmonoid).1 hn h₀).1
   · obtain ⟨r, hr, hrW⟩ := hbasis.mem_iff.1 hW
     have hJ : 𝓂[F] ^ r ≤ Ring.jacobson 𝒪[F] :=
       (Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge
@@ -104,7 +101,8 @@ variable {H : Subgroup (GL I F)} [CompactSpace (H ⧸ (Subgroup.center (GL I F))
 
 /-- Let `H` be a subgroup of `GL_m(F)` that is compact modulo the centre. An admissible
 representation `V` of `GL_m(F)` that embeds into `c-Ind_H σ` satisfies `V(N) = V` for the unipotent
-radical `N` of every proper standard parabolic subgroup. -/
+radical `N` of every proper standard parabolic subgroup. In the coefficient field the order of the
+residue field of `F` is assumed to be nonzero. -/
 theorem coinvariantsKer_unitriangularSubgroup_eq_top_of_injective_compactInduction
     [IsAdmissible ρ] (hF : IsUnit (Nat.card 𝓀[F] : k))
     (j : IntertwiningMap ρ σ.compactInduction.toRepresentation) (hj : Function.Injective j)
@@ -116,8 +114,11 @@ theorem coinvariantsKer_unitriangularSubgroup_eq_top_of_injective_compactInducti
 
 /-- **The Jacquet modules of an admissible compactly induced representation are zero.** Let `H` be a
 subgroup of `GL_m(F)` that is compact modulo the centre, such that `c-Ind_H σ` is admissible. Then
-its coinvariants for the unipotent radical of every proper standard parabolic subgroup are zero. For
-`GL_2(F)` and an irreducible `c-Ind_H σ` this says that `c-Ind_H σ` is cuspidal. -/
+its coinvariants for the unipotent radical of every proper standard parabolic subgroup are zero. In
+the coefficient field the order of the residue field of `F` is assumed to be nonzero. For `GL_2(F)`
+and an irreducible `c-Ind_H σ` this is cuspidality in the sense of Bushnell and Henniart, that is,
+`V_N = 0` for the group `N` of the upper unitriangular matrices. It is not a statement about
+`Representation.IsCuspidal`, which refers to all parabolic subgroups of an algebraic group. -/
 theorem subsingleton_coinvariants_unitriangularSubgroup_compactInduction
     [IsAdmissible (V := σ.compactInduction.toSubmodule) σ.compactInduction.toRepresentation]
     (hF : IsUnit (Nat.card 𝓀[F] : k)) {b : I → β} {i i' : I} (hi : b i < b i') :
