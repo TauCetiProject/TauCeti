@@ -47,9 +47,10 @@ invariant Hermitian form.
   map is the lift of the composite.
 * `TauCeti.UniversalEnvelopingAlgebra.map_surjective_of_surjective`: surjective Lie maps induce
   surjective enveloping-algebra maps.
-* `UniversalEnvelopingAlgebra.map_representation_of_map_lie`: a linear map intertwining
-  Lie actions along a Lie homomorphism `f` intertwines the enveloping-algebra actions along
-  `map f`.
+* `UniversalEnvelopingAlgebra.map_representation_map_of_map_lie`: a linear map intertwining the
+  Lie actions through two Lie homomorphisms `g` and `f` intertwines the enveloping-algebra actions
+  through `map g` and `map f`. `UniversalEnvelopingAlgebra.map_representation_of_map_lie` is the
+  case in which `g` is the identity.
 * `TauCeti.UniversalEnvelopingAlgebra.map_injective_of_leftInverse` and
   `TauCeti.UniversalEnvelopingAlgebra.map_surjective_of_rightInverse`: split morphisms remain split
   after passing to enveloping algebras.
@@ -320,24 +321,35 @@ theorem mapEquiv_trans (e : LieEquiv R L M) (d : LieEquiv R M N) :
 section Representation
 
 variable {R}
-variable {V : Type*} {W : Type*} [AddCommGroup V] [Module R V] [LieRingModule L V]
-  [LieModule R L V] [AddCommGroup W] [Module R W] [LieRingModule M W] [LieModule R M W]
+variable {V : Type*} {W : Type*} [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+  [LieRingModule M W] [LieModule R M W]
 
-/-- **Linear maps intertwining Lie actions along a Lie homomorphism intertwine the
-enveloping-algebra actions.** If `T : V → W` satisfies `T ⁅x, v⁆ = ⁅f x, T v⁆` for a Lie
-homomorphism `f : L → M`, then `T (u • v) = map f u • T v` for every `u ∈ U(L)`: the elements of
-`U(L)` for which this holds contain the canonical Lie generators and are closed under the algebra
-operations. -/
-theorem _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie
-    (f : LieHom R L M) (T : V →ₗ[R] W)
-    (hT : ∀ (x : L) (v : V), T ⁅x, v⁆ = ⁅f x, T v⁆)
+/-- **Linear maps intertwining Lie actions through two Lie homomorphisms intertwine the
+enveloping-algebra actions.** If `T : V → W` satisfies `T ⁅g x, v⁆ = ⁅f x, T v⁆` for Lie
+homomorphisms `g : L → N` and `f : L → M`, then `T (map g u • v) = map f u • T v` for every
+`u ∈ U(L)`: the elements of `U(L)` for which this holds contain the canonical Lie generators and are
+closed under the algebra operations. -/
+theorem _root_.UniversalEnvelopingAlgebra.map_representation_map_of_map_lie [LieRingModule N V]
+    [LieModule R N V] (g : LieHom R L N) (f : LieHom R L M) (T : V →ₗ[R] W)
+    (hT : ∀ (x : L) (v : V), T ⁅g x, v⁆ = ⁅f x, T v⁆)
     (u : _root_.UniversalEnvelopingAlgebra R L) (v : V) :
-    T (representation R L V u v) = representation R M W (map R f u) (T v) := by
+    T (representation R N V (map R g u) v) = representation R M W (map R f u) (T v) := by
   induction u using induction_ι generalizing v with
-  | ι x => rw [map_ι, representation_ι_apply, representation_ι_apply, hT]
+  | ι x => rw [map_ι, map_ι, representation_ι_apply, representation_ι_apply, hT]
   | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
   | add a b ha hb => simp only [map_add, LinearMap.add_apply, ha, hb]
   | mul a b ha hb => simp only [map_mul, mul_apply_eq_comp, ha, hb]
+
+/-- **Linear maps intertwining Lie actions along a Lie homomorphism intertwine the
+enveloping-algebra actions.** If `T : V → W` satisfies `T ⁅x, v⁆ = ⁅f x, T v⁆` for a Lie
+homomorphism `f : L → M`, then `T (u • v) = map f u • T v` for every `u ∈ U(L)`. -/
+theorem _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie [LieRingModule L V]
+    [LieModule R L V] (f : LieHom R L M) (T : V →ₗ[R] W)
+    (hT : ∀ (x : L) (v : V), T ⁅x, v⁆ = ⁅f x, T v⁆)
+    (u : _root_.UniversalEnvelopingAlgebra R L) (v : V) :
+    T (representation R L V u v) = representation R M W (map R f u) (T v) := by
+  simpa using _root_.UniversalEnvelopingAlgebra.map_representation_map_of_map_lie LieHom.id f T hT
+    u v
 
 end Representation
 
