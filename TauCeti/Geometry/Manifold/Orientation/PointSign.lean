@@ -187,8 +187,7 @@ otherwise. -/
 theorem orientationAt_ofPointSign (σ : M → ℤˣ) (x : M) :
     (ofPointSign (ι := ι) I σ).orientationAt x =
       if σ x = 1 then positiveOrientation else -positiveOrientation := by
-  rw [ofPointSign, orientationAt_ofVectorBundleOrientation]
-  rfl
+  rw [ofPointSign, orientationAt_ofVectorBundleOrientation, VectorBundleOrientation.coe_mk]
 
 /-- The point signs of `ofPointSign I σ` are `σ`. -/
 @[simp]
