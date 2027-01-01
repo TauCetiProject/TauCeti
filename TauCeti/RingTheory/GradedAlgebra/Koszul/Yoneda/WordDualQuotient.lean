@@ -11,10 +11,11 @@ public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Strand
 /-!
 # Presenting diagonal right Ext by full-word functionals
 
-A functional on the whole tensor word restricts to the quadratic strand. The kernel
-of this restriction consists of pullbacks along the tuple of adjacent multiplication
-maps. Taking the quotient first for any coefficient gives the right dual of the strand.
-For the head of a right Koszul algebra this computes diagonal self-Ext in positive length.
+Assume the degree-zero ring is semisimple. Restricting full-word functionals to the quadratic
+strand has kernel the pullbacks along the tuple of adjacent multiplication maps. For any
+initial coefficient module, the quotient of these functionals by the pullbacks is the right
+dual of the strand. For the head of a right Koszul algebra this computes diagonal self-Ext
+in positive length.
 This computation needs no choice of dual bases or finiteness of the letter module.
 
 Adapted from the unpublished KoszulStrandQuotient by The Tau Ceti contributors.
@@ -44,16 +45,16 @@ local notation "H" => G.rightAugmentationModule
 local notation "B₀" => headCoefficient G
 
 /-- Positive diagonal right self-Ext as the full-word dual modulo dual faces. -/
-def wordQuotientEquivExt (n : ℕ) :
-    wordQuotient G B₀ n ≃ₗ[k] Ext.{w} H ((H).shiftObj (n + 1 : ℕ)) (n + 1) :=
-  (wordQuotientEquivStrandDual G B₀ n).trans (strandDualEquivExt G h (n + 1))
+def wordDualQuotientEquivExt (n : ℕ) :
+    wordDualQuotient G B₀ n ≃ₗ[k] Ext.{w} H ((H).shiftObj (n + 1 : ℕ)) (n + 1) :=
+  (wordDualQuotientEquivStrandDual G B₀ n).trans (strandDualEquivExt G h (n + 1))
 
 /-- The class of a representative is computed by restriction along the syzygy inclusion. -/
-theorem wordQuotientEquivExt_mk (n : ℕ)
+theorem wordDualQuotientEquivExt_mk (n : ℕ)
     (f : (word G B₀ (n + 1)).space →ₗ[S₀ᵐᵒᵖ] S₀) :
-    wordQuotientEquivExt G h n (Submodule.Quotient.mk f) =
+    wordDualQuotientEquivExt G h n (Submodule.Quotient.mk f) =
       dualEquivExt G h (n + 1) (f.comp (wordInclusion G h (n + 1))) := by
-  rw [wordQuotientEquivExt, LinearEquiv.trans_apply, strandDualEquivExt_apply]
+  rw [wordDualQuotientEquivExt, LinearEquiv.trans_apply, strandDualEquivExt_apply]
   apply congrArg (dualEquivExt G h (n + 1))
   ext x
   simp

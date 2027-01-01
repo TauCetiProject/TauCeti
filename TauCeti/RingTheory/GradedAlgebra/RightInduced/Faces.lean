@@ -18,7 +18,9 @@ import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 
 At each stage combine the previous obstruction tensored with a final letter and the
 multiplication of the last two letters. The kernel of the resulting right-linear map
-is the full quadratic strand when the degree-zero ring is semisimple.
+is the full quadratic strand when the degree-zero ring is semisimple. Under this hypothesis,
+`wordDualQuotientEquivStrandDual` identifies the right dual of the strand with full-word
+functionals modulo pullbacks along the face map.
 
 Adapted from the unpublished KoszulStrandFaces and KoszulStrandQuotient
 by The Tau Ceti contributors.
@@ -43,8 +45,9 @@ attribute [local instance 100] BalancedTensorProduct.rightModule
 local notation "S₀" => G.piece 0
 local notation "V" => G.piece 1
 
-/-- Tensor with a homogeneous double letter as the last factor. -/
-abbrev doubled (B : Coefficient k S₀) : Coefficient k S₀ where
+/-- The coefficient module `B ⊗_{A₀} A₂` obtained by appending the degree-two piece.
+Multiplying the last two letters of `(B ⊗ A₁) ⊗ A₁` lands in this module. -/
+abbrev snocPieceTwo (B : Coefficient k S₀) : Coefficient k S₀ where
   space := ModuleCat.of k (BalancedTensorProduct k S₀ B.space (G.piece 2))
   right := BalancedTensorProduct.rightModule S₀ᵐᵒᵖ
   tower := BalancedTensorProduct.rightIsScalarTower S₀ᵐᵒᵖ
@@ -58,7 +61,7 @@ abbrev Coefficient.prod {R : Type u} [Ring R] [Algebra k R]
 
 /-- The right-linear final multiplication on a tensor word with arbitrary prefix. -/
 def lastFaceRight (B : Coefficient k S₀) :
-    (snocLetter G (snocLetter G B)).space →ₗ[S₀ᵐᵒᵖ] (doubled G B).space where
+    (snocLetter G (snocLetter G B)).space →ₗ[S₀ᵐᵒᵖ] (snocPieceTwo G B).space where
   toFun := lastFace G B.space
   map_add' := map_add _
   map_smul' := lastFace_op_smul G B.space
@@ -73,7 +76,7 @@ def lastFaceRight (B : Coefficient k S₀) :
 In length one the zero obstruction takes values in the coefficient module. -/
 @[expose] def faceTarget (B : Coefficient k S₀) : ℕ → Coefficient k S₀
   | 0 => B
-  | n + 1 => Coefficient.prod (snocLetter G (faceTarget B n)) (doubled G (word G B n))
+  | n + 1 => Coefficient.prod (snocLetter G (faceTarget B n)) (snocPieceTwo G (word G B n))
 
 /-- All adjacent equations on words of length `n + 1`, as a single right-linear map. -/
 def faces (B : Coefficient k S₀) : (n : ℕ) →
@@ -93,8 +96,19 @@ theorem faces_succ (B : Coefficient k S₀) (n : ℕ) :
 
 /-- Full-word functionals modulo the image of the dual faces, the covariant defect of
 `faces` at the regular right module. -/
-abbrev wordQuotient (B : Coefficient k S₀) (n : ℕ) :=
+abbrev wordDualQuotient (B : Coefficient k S₀) (n : ℕ) :=
   LinearMap.covariantDefect k (faces G B n) S₀
+
+private theorem mem_ker_faces_succ (B : Coefficient k S₀) (n : ℕ)
+    (x : (word G B (n + 2)).space) :
+    x ∈ ((faces G B (n + 1)).restrictScalars k).ker ↔
+      rTensorRight k V S₀ᵐᵒᵖ (faces G B n) x = 0 ∧ lastFace G (word G B n).space x = 0 := by
+  rw [faces_succ, LinearMap.mem_ker, LinearMap.restrictScalars_apply]
+  -- The successor target has the product carrier of `Coefficient.prod`.
+  -- Expose its two coordinates and the componentwise zero.
+  change (rTensorRight k V S₀ᵐᵒᵖ (faces G B n) x, lastFaceRight G (word G B n) x) =
+    (0, 0) ↔ _
+  rw [lastFaceRight_apply, Prod.mk.injEq]
 
 variable [IsSemisimpleRing (G.piece 0)]
 
@@ -112,11 +126,13 @@ theorem ker_faces (B : Coefficient k S₀) : ∀ n,
   | 0 => by rw [faces_zero, quadraticStrand_one]; simp
   | n + 1 => by
     rw [quadraticStrand_succ_succ, ← ker_faces B n]
+    -- The strand uses the module on the recursive word, while `ker_snoc` uses the
+    -- balanced tensor module on the same word with its last letter exposed.
     erw [← ker_snoc G (B := word G B (n + 1))
       (D := faceTarget G B n) (faces G B n)]
-    rw [faces_succ]
     ext x
-    exact Prod.ext_iff
+    rw [mem_ker_faces_succ, Submodule.mem_inf, LinearMap.mem_ker,
+      LinearMap.restrictScalars_apply, LinearMap.mem_ker]
 
 /-- The kernel over the opposite base identifies with the right strand itself. -/
 theorem ker_faces_eq_rightStrand (B : Coefficient k S₀) (n : ℕ) :
@@ -125,16 +141,16 @@ theorem ker_faces_eq_rightStrand (B : Coefficient k S₀) (n : ℕ) :
   rw [mem_rightStrand, ← ker_faces, LinearMap.ker_restrictScalars, Submodule.restrictScalars_mem]
 
 /-- Restriction to a quadratic strand presents its right dual as a cokernel. -/
-def wordQuotientEquivStrandDual (B : Coefficient k S₀) (n : ℕ) :
-    wordQuotient G B n ≃ₗ[k] strandDual G B (n + 1) := by
+def wordDualQuotientEquivStrandDual (B : Coefficient k S₀) (n : ℕ) :
+    wordDualQuotient G B n ≃ₗ[k] strandDual G B (n + 1) := by
   letI := Module.injective_of_isSemisimpleRing S₀ᵐᵒᵖ S₀
   exact (LinearMap.cokernelEquivDualKer (S := k) (I := S₀) (faces G B n)).trans
     (LinearEquiv.congrLeft S₀ k (LinearEquiv.ofEq _ _ (ker_faces_eq_rightStrand G B n)))
 
 /-- The quotient comparison evaluates a representative on the underlying word. -/
-@[simp] theorem wordQuotientEquivStrandDual_mk_apply (B : Coefficient k S₀) (n : ℕ)
+@[simp] theorem wordDualQuotientEquivStrandDual_mk_apply (B : Coefficient k S₀) (n : ℕ)
     (f : (word G B (n + 1)).space →ₗ[S₀ᵐᵒᵖ] S₀) (x : rightStrand G B (n + 1)) :
-    wordQuotientEquivStrandDual G B n (Submodule.Quotient.mk f) x = f x.val := by
-  simp [wordQuotientEquivStrandDual]
+    wordDualQuotientEquivStrandDual G B n (Submodule.Quotient.mk f) x = f x.val := by
+  simp [wordDualQuotientEquivStrandDual]
 
 end TauCeti.InternalGrading.RightInduced
