@@ -33,7 +33,9 @@ subgroup of a second countable locally compact Hausdorff group, such a cutoff ex
 `TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete`.
 
 With bi-invariant ambient Haar and unimodular centralizer Haar, the resulting orbital
-measure is invariant under conjugation. Scaling the centralizer Haar measure by a
+measure is invariant under conjugation. For the quotient by the centre it does not change if the
+representative `γ` is conjugated (`MeasureTheory.Measure.orbitalMeasure_center_conj`).
+Scaling the centralizer Haar measure by a
 positive finite scalar scales the orbital measure by its inverse. For a discrete subgroup `Γ` of
 `H`, the orbital measure of `Γ ∖ G` is `vol(Γ ∖ H)` times that of `H ∖ G`. Integrating against this
 measure gives the unweighted orbital integral. Its support in `G` is the closure of
@@ -156,6 +158,14 @@ theorem orbitalMeasure_smul (c : ℝ≥0∞) :
   simp only [orbitalMeasure_eq_map, cutoffMeasure_smul]
   exact Measure.map_smul _ (by fun_prop)
 
+/-- A nonnegative orbital integral as an integral over the group, weighted by the chosen cutoff. -/
+theorem lintegral_orbitalMeasure_eq_lintegral_mul [HasOrbitCutoff ν G] {f : G → ℝ≥0∞}
+    (hf : Measurable f) :
+    ∫⁻ z, f z ∂μ.orbitalMeasure ν hH = ∫⁻ x, ν.orbitCutoff x * f (x⁻¹ * γ * x) ∂μ := by
+  rw [lintegral_orbitalMeasure _ _ _ hf.aemeasurable, cutoffMeasure_def,
+    lintegral_withDensity_eq_lintegral_mul _ ν.isOrbitCutoff_orbitCutoff.measurable (by fun_prop)]
+  simp only [Pi.mul_apply]
+
 variable [SFinite μ] [SFinite ν] [ν.IsInvInvariant] [HasOrbitCutoff ν G]
 
 /-- Scaling the subgroup Haar by `c` scales orbital measure by `c⁻¹`. -/
@@ -200,6 +210,21 @@ theorem orbitalMeasure_conj [μ.IsMulLeftInvariant] (y : G) :
     (F := fun x : G ↦ x⁻¹ * (y * γ * y⁻¹) * x) (by fun_prop)
     (conj_smul_eq_of_le_centralizer (Subgroup.map_conj_le_centralizer hH y))
   simpa [orbitalMeasure_eq_map, e, Function.comp_def, mul_assoc] using hdist.map_eq.symm
+
+/-- Conjugating the representative does not change the orbital measure for the quotient by the
+centre, as conjugation fixes the centre. -/
+theorem orbitalMeasure_center_conj [μ.IsMulLeftInvariant] (ν : Measure (Subgroup.center G))
+    [SFinite ν] [ν.IsInvInvariant] [HasOrbitCutoff ν G] (γ y : G) :
+    μ.orbitalMeasure ν (Subgroup.center_le_centralizer {y * γ * y⁻¹}) =
+      μ.orbitalMeasure ν (Subgroup.center_le_centralizer {γ}) := by
+  have h := identDistrib_cutoffMeasure_comp (ν := ν) (μ := μ) (.id ν)
+    (measurePreserving_mul_left μ y)
+    (fun z x ↦ by
+      simp only [Subgroup.smul_def, smul_eq_mul, id, ← mul_assoc,
+        Subgroup.mem_center_iff.1 z.property])
+    (F := fun x : G ↦ x⁻¹ * (y * γ * y⁻¹) * x) (by fun_prop)
+    (conj_smul_eq_of_le_centralizer (Subgroup.center_le_centralizer {y * γ * y⁻¹}))
+  simpa [orbitalMeasure_eq_map, Function.comp_def, mul_assoc] using h.map_eq.symm
 
 end MeasurableGroup
 

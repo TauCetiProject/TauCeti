@@ -94,16 +94,8 @@ theorem lintegral_finTwoMeasure_diagonal_conj (t : Fin 2 → Fˣ) (f : GL (Fin 2
         ∂finTwoMeasure μ =
       ((normalizedAbsoluteValue F ((t 1 / t 0 : Fˣ) : F) : ℝ≥0) : ℝ≥0∞) *
         ∫⁻ n, f n ∂finTwoMeasure μ := by
-  have h (x : F) : GeneralLinearGroup.diagonal t * upperRightHom x *
-      (GeneralLinearGroup.diagonal t)⁻¹ = upperRightHom (((t 0 / t 1 : Fˣ) : F) * x) := by
-    rw [GeneralLinearGroup.upperRightHom_conj_of_upperTriangular (by simp)]
-    simp
-  rw [lintegral_finTwoMeasure_coe μ f, lintegral_finTwoMeasure_coe μ fun g ↦
-    f (GeneralLinearGroup.diagonal t * g * (GeneralLinearGroup.diagonal t)⁻¹)]
-  simp only [h]
-  rw [lintegral_comp_mul_left_addHaar μ (Units.ne_zero _) fun x ↦ f (upperRightHom x),
-    ← inv_div (t 1) (t 0), Units.val_inv_eq_inv_val, map_inv₀, NNRat.cast_inv,
-    ENNReal.coe_inv (coe_normalizedAbsoluteValue_ne_zero (Units.ne_zero _)), inv_inv]
+  rw [UpperUnitriangularGroup.lintegral_finTwoMeasure_diagonal_conj,
+    distribHaarChar_eq_normalizedAbsoluteValue]
 
 /-- For `γ = diag(t₀, t₁)` with `t₀ ≠ t₁`, the substitution `n⁻¹ γ n = γ n'` multiplies integrals
 over `N` by `|1 - t₁ / t₀|⁻¹`. -/
@@ -115,11 +107,8 @@ theorem lintegral_finTwoMeasure_inv_mul_diagonal_mul {t : Fin 2 → Fˣ} (ht : t
   have h₀ : 1 - ((t 1 / t 0 : Fˣ) : F) ≠ 0 := by
     rw [sub_ne_zero, ← Units.val_one, Units.val_injective.ne_iff, ne_comm, Ne, div_eq_one]
     exact ht.symm
-  rw [lintegral_finTwoMeasure_coe μ fun g ↦ f (g⁻¹ * GeneralLinearGroup.diagonal t * g),
-    lintegral_finTwoMeasure_coe μ fun g ↦ f (GeneralLinearGroup.diagonal t * g)]
-  simp only [upperRightHom_inv_mul_diagonal_mul]
-  exact lintegral_comp_mul_left_addHaar μ h₀ fun x ↦
-    f (GeneralLinearGroup.diagonal t * upperRightHom x)
+  rw [UpperUnitriangularGroup.lintegral_finTwoMeasure_inv_mul_diagonal_mul μ
+    (Units.val_mk0 h₀), distribHaarChar_eq_normalizedAbsoluteValue, Units.val_mk0]
 
 variable (κ : Measure (integralGL 𝒪[F] F (Fin 2))) [κ.IsHaarMeasure]
   (ν : Measure (diagonalTorus F 2)) [ν.IsHaarMeasure]
