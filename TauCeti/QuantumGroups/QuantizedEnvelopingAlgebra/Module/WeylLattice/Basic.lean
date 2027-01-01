@@ -37,9 +37,9 @@ For every `v`, `V_A(λ) = Σ_μ V_A(λ)_μ` with `V_A(λ)_μ = V_A(λ) ∩ V(λ)
 A vector of `V_A(λ)` has weight `ν` exactly when every `K_y ∈ U_A` acts on it by `v^⟨ν, y⟩`
 (`coe_weylLattice_mem_weightSpace_iff`).
 
-For every `v`, `V_A(λ) = U_A^- · v_λ` (`mem_weylLattice_iff_negative`): the span of the vectors
-`F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ) v_λ` is stable under the generators of `U_A`, by Lusztig's formula for
-`Eᵢ^(a) Fᵢ^(b)`.
+For every `v`, `V_A(λ) = U_A^- · v_λ` (`mem_weylLattice_iff_negative`), and `V_A(λ)` is the span of
+the vectors `F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ) v_λ` (`restrictScalars_weylLattice_eq_span`): that span is
+stable under the generators of `U_A`, by Lusztig's formula for `Eᵢ^(a) Fᵢ^(b)`.
 
 When `v` is not a root of unity:
 
@@ -262,6 +262,20 @@ private theorem weylLattice_le_span_word :
       fun i n => by rw [simpleToralBinomial_def]; exact hsimple i 0 n,
       fun y c n => htorus (toralBinomial_mem_integralFormTorus D y c n)⟩) hx
     (Submodule.subset_span ⟨[], by simp [word]⟩)
+
+variable (D K lam) in
+/-- **`V_A(λ)` is spanned by the words in the `Fᵢ^(n)` on `v_λ`** over `A = ℤ[v, v⁻¹]`, for
+every `v`. -/
+theorem restrictScalars_weylLattice_eq_span :
+    (weylLattice D K lam).restrictScalars ℤ[T;T⁻¹] = Submodule.span ℤ[T;T⁻¹]
+      (Set.range fun l : List (ι × ℕ) => (l.map fun p =>
+        quantumDividedPower (v ^ D.symmetrizer p.1) (f D v p.1) p.2).prod •
+          highestVector D v lam) := by
+  refine le_antisymm weylLattice_le_span_word (Submodule.span_le.2 ?_)
+  rintro _ ⟨l, rfl⟩
+  refine smul_mem_weylLattice (list_prod_mem fun x hx => ?_) highestVector_mem_weylLattice
+  obtain ⟨p, -, rfl⟩ := List.mem_map.1 hx
+  exact quantumDividedPower_f_mem_integralForm p.1 p.2
 
 /-- **`V_A(λ) = U_A^- · v_λ`**, for every `v`: the elements of `V_A(λ)` are the `x v_λ` with `x` in
 the negative part `U_A^-` of the integral form. -/
@@ -496,11 +510,7 @@ theorem restrictScalars_weylLattice_eq_span_normalizedF :
         quantumDividedPower (v ^ D.symmetrizer p.1) (normalizedF D v p.1) p.2).prod •
           highestVector D v lam) := by
   rw [← Set.image_univ, span_image_normalizedF_word, Set.image_univ]
-  refine le_antisymm weylLattice_le_span_word (Submodule.span_le.2 ?_)
-  rintro _ ⟨l, rfl⟩
-  refine smul_mem_weylLattice (list_prod_mem fun x hx => ?_) highestVector_mem_weylLattice
-  obtain ⟨p, -, rfl⟩ := List.mem_map.1 hx
-  exact quantumDividedPower_f_mem_integralForm p.1 p.2
+  exact restrictScalars_weylLattice_eq_span D K lam
 
 /-- Let `g : V(λ) → V(μ)` be semilinear along `σ : K → K`, where `σ` preserves the image of
 `A = ℤ[v, v⁻¹]`, and along `τ : U → U`. If `g` maps the highest vector into `V_A(μ)` and `τ` maps

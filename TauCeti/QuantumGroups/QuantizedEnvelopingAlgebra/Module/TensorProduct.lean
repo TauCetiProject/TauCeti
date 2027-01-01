@@ -33,7 +33,10 @@ divided powers of `Eᵢ` and `Fᵢ` is computed when the quantum factorial is in
 
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_tmul`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_smul_tmul`,
-  `TauCeti.QuantizedEnvelopingAlgebra.k_smul_tmul`: the action of the generators.
+  `TauCeti.QuantizedEnvelopingAlgebra.k_smul_tmul`: the action of the generators. The versions
+  `TauCeti.QuantizedEnvelopingAlgebra.tensorAction_e`,
+  `TauCeti.QuantizedEnvelopingAlgebra.tensorAction_f` and
+  `TauCeti.QuantizedEnvelopingAlgebra.tensorAction_k` are identities of operators on `M ⊗ N`.
 * `TauCeti.QuantizedEnvelopingAlgebra.tmul_mem_weightSpace`: `M_λ ⊗ N_μ ⊆ (M ⊗ N)_(λ+μ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.map_tensorEquiv_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.finrank_weightSpace_tensor`: for type-1
@@ -83,6 +86,24 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 local notation "U" => QuantizedEnvelopingAlgebra D q
 
 /-! ### The action of the generators -/
+
+/-- `Eᵢ` acts on `M ⊗ N` as `Eᵢ ⊗ 1 + Kᵢ ⊗ Eᵢ`. -/
+theorem tensorAction_e (i : ι) : tensorAction K U M N (e D q i) =
+    tensorPairAction K M N (e D q i ⊗ₜ[K] (1 : U) + simpleK D q i ⊗ₜ[K] e D q i) := by
+  refine LinearMap.ext fun x => ?_
+  rw [tensorAction_apply, ← Bialgebra.comulAlgHom_apply, bialgebra_comulAlgHom, comulAlgHom_e]
+
+/-- `Fᵢ` acts on `M ⊗ N` as `Fᵢ ⊗ Kᵢ⁻¹ + 1 ⊗ Fᵢ`. -/
+theorem tensorAction_f (i : ι) : tensorAction K U M N (f D q i) =
+    tensorPairAction K M N (f D q i ⊗ₜ[K] simpleKInv D q i + (1 : U) ⊗ₜ[K] f D q i) := by
+  refine LinearMap.ext fun x => ?_
+  rw [tensorAction_apply, ← Bialgebra.comulAlgHom_apply, bialgebra_comulAlgHom, comulAlgHom_f]
+
+/-- `K_y` acts on `M ⊗ N` as `K_y ⊗ K_y`. -/
+theorem tensorAction_k (y : Y) : tensorAction K U M N (k D q y) =
+    tensorPairAction K M N (k D q y ⊗ₜ[K] k D q y) := by
+  refine LinearMap.ext fun x => ?_
+  rw [tensorAction_apply, ← Bialgebra.comulAlgHom_apply, bialgebra_comulAlgHom, comulAlgHom_k]
 
 /-- `Eᵢ (m ⊗ n) = Eᵢ m ⊗ n + Kᵢ m ⊗ Eᵢ n`. -/
 @[simp] theorem e_smul_tmul (i : ι) (m : M) (n : N) :

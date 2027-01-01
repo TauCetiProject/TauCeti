@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ChevalleyTwist
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.Basic
+public import TauCeti.RepresentationTheory.Crystal.Basis.WordLattice
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
@@ -24,7 +26,8 @@ It is stable under Lusztig's integral form `U_A`, which contains the divided pow
 `R`-span of `V_A(λ)_μ`. When `v` is not a root of unity this piece is finitely generated, and it is
 free if `R` is a principal ideal domain which embeds into `K`.
 
-For every `v`, `V_R(λ)` is the span over `R` of the words in the `fᵢ^(n)` on the highest vector.
+For every `v`, `V_R(λ)` is the span over `R` of the words in the `Fᵢ^(n)` on the highest vector, and
+also of the words in the `fᵢ^(n)`.
 
 ## Main definitions and results
 
@@ -39,6 +42,10 @@ For every `v`, `V_R(λ)` is the span over `R` of the words in the `fᵢ^(n)` on 
 * `TauCeti.QuantizedEnvelopingAlgebra.fg_weylLatticeOver_inf_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.free_weylLatticeOver_inf_weightSpace`: they are finitely
   generated, and free over a principal ideal domain.
+* `TauCeti.QuantizedEnvelopingAlgebra.weylLatticeOver_eq_wordLattice`: the description of `V_R(λ)`
+  by the `Fᵢ^(n)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_chevalleyTwist_weylLatticeOver`: the description of its
+  image in the Chevalley twist of `V(λ)` by the `Eᵢ^(n)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.weylLatticeOver_eq_span_normalizedF`: the description of
   `V_R(λ)` by the `fᵢ^(n)`.
 
@@ -156,6 +163,33 @@ theorem weylLatticeOver_inf_weightSpace_eq_span (mu : X) :
   exact h.trans (le_antisymm (iSup₂_le hS) (le_iSup₂_of_le mu rfl le_rfl))
 
 variable [Algebra ℤ[T;T⁻¹] R] [IsScalarTower ℤ[T;T⁻¹] R K]
+
+/-- **`V_R(λ)` is the `R`-span of the words in the `Fᵢ^(n)` on `v_λ`**, for every `v`. -/
+theorem weylLatticeOver_eq_wordLattice :
+    weylLatticeOver D K lam R = wordLattice R (fun k : ι × ℕ =>
+      Algebra.lsmul K K (IrreducibleIntegrable D v lam)
+        (quantumDividedPower (v ^ D.symmetrizer k.1) (f D v k.1) k.2)) (highestVector D v lam) := by
+  have := IsScalarTower.to₁₂₄ ℤ[T;T⁻¹] R K (IrreducibleIntegrable D v lam)
+  rw [weylLatticeOver_def, ← Submodule.coe_restrictScalars ℤ[T;T⁻¹] (weylLattice D K lam),
+    restrictScalars_weylLattice_eq_span D K lam, Submodule.span_span_of_tower, wordLattice_def]
+  refine congrArg (fun g => Submodule.span R (Set.range g)) (funext fun l => ?_)
+  rw [← Algebra.lsmul_apply K K, map_list_prod, List.map_map, Function.comp_def]
+
+/-- The image of `V_R(λ)` in the Chevalley twist of `V(λ)` is the `R`-span of the words in the
+`Eᵢ^(n)` on `v_λ`, for every `v`. -/
+theorem map_chevalleyTwist_weylLatticeOver
+    [Module R (ChevalleyTwist D v (IrreducibleIntegrable D v lam))]
+    [IsScalarTower R K (ChevalleyTwist D v (IrreducibleIntegrable D v lam))] :
+    (weylLatticeOver D K lam R).map
+        ((chevalleyTwist D v (IrreducibleIntegrable D v lam)).toLinearMap.restrictScalars R) =
+      wordLattice R (fun k : ι × ℕ =>
+        Algebra.lsmul K K (ChevalleyTwist D v (IrreducibleIntegrable D v lam))
+          (quantumDividedPower (v ^ D.symmetrizer k.1) (e D v k.1) k.2))
+        (chevalleyTwist D v _ (highestVector D v lam)) := by
+  rw [weylLatticeOver_eq_wordLattice]
+  refine map_wordLattice _ fun k w => ?_
+  rw [Algebra.lsmul_apply, Algebra.lsmul_apply, LinearEquiv.coe_toLinearMap, smul_chevalleyTwist,
+    map_quantumDividedPower, chevalleyInvolution_e]
 
 /-- **`V_R(λ)` is the `R`-span of the words in the `fᵢ^(n)` on `v_λ`**, for every `v`. -/
 theorem weylLatticeOver_eq_span_normalizedF :
