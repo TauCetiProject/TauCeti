@@ -51,8 +51,12 @@ coweights, for instance of the geometric conjugacy class of a cocharacter of a r
   modulo the span of the roots.
 * `RootPairing.dominantRepresentative_neg`: the representative of `-x` is `-w₀` applied to that of
   `x`.
+* `RootPairing.dominantRepresentative_dominantRepresentative_of_range_reflection_subset`: passing
+  first to the dominant representative for a root pairing with fewer reflections, such as that of a
+  Levi subgroup, does not change the dominant representative.
 * `RootPairing.rootLE_dominantRepresentative`: an integral weight lies below its dominant
-  representative.
+  representative. `RootPairing.rootConeLE_dominantRepresentative` is the version for cone dominance
+  over an ordered field, for every weight.
 * `RootPairing.isGreatest_toLinearMap_image_orbit`: for a dominant weight `x`, the value
   `⟨x, y'⟩` at the dominant representative `y'` of a coweight `y` is the largest value of `y` on the
   Weyl orbit of `x`.
@@ -70,6 +74,18 @@ public section
 open MulAction TauCeti TensorProduct
 
 namespace RootPairing
+
+/-- If every reflection of the root pairing `Q` is a reflection of `P`, the Weyl orbits for `Q` lie
+in the Weyl orbits for `P`. -/
+theorem orbit_weylGroup_subset_of_range_reflection_subset {ι κ R M N : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
+    {Q : RootPairing κ R M N} (h : Set.range Q.reflection ⊆ Set.range P.reflection) (x : M) :
+    orbit Q.weylGroup x ⊆ orbit P.weylGroup x := by
+  rintro _ ⟨w, rfl⟩
+  refine (weylGroup.smul_mem_iff_of_forall_mapsTo (fun i y hy ↦ ?_) w).mpr (mem_orbit_self x)
+  obtain ⟨j, hj⟩ := h ⟨i, rfl⟩
+  rw [← hj]
+  exact mem_orbit_of_mem_orbit (weylGroup.ofIdx P j) hy
 
 variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] [Finite ι] [IsDomain R] [IsOrderedAddMonoid R]
@@ -138,6 +154,16 @@ theorem dominantRepresentative_dominantRepresentative (x : M) :
 theorem dominantRepresentative_weylGroup_smul (w : P.weylGroup) (x : M) :
     P.dominantRepresentative b (w • x) = P.dominantRepresentative b x :=
   dominantRepresentative_eq_iff.mpr (mem_orbit x w)
+
+/-- **Passing through a root pairing with fewer reflections** on the same spaces, such as the root
+pairing of a Levi subgroup: the dominant representative of a weight for `P` is that of its dominant
+representative for `Q`. -/
+theorem dominantRepresentative_dominantRepresentative_of_range_reflection_subset {κ : Type*}
+    [Finite κ] {Q : RootPairing κ R M N} [Q.IsCrystallographic] [Q.IsReduced]
+    (h : Set.range Q.reflection ⊆ Set.range P.reflection) (c : Q.Base) (x : M) :
+    P.dominantRepresentative b (Q.dominantRepresentative c x) = P.dominantRepresentative b x :=
+  dominantRepresentative_eq_iff.mpr <|
+    orbit_weylGroup_subset_of_range_reflection_subset h x (Q.dominantRepresentative_mem_orbit c x)
 
 /-- The dominant representative of `0` is `0`. -/
 @[simp]
@@ -227,6 +253,16 @@ theorem dominantRepresentative_sub_self_mem_rootSpan {x : M} (hint : x ∈ P.fli
   P.sub_mem_rootSpan_of_rootLE b (rootLE_dominantRepresentative b hint)
 
 end Integral
+
+/-- **Every weight lies below its dominant representative** in cone dominance, over an ordered
+field. The integral form is `RootPairing.rootLE_dominantRepresentative`. -/
+theorem rootConeLE_dominantRepresentative {ι 𝕜 M N : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup M] [Module 𝕜 M] [AddCommGroup N] [Module 𝕜 N] [Finite ι]
+    {P : RootPairing ι 𝕜 M N} [P.IsCrystallographic] [P.IsReduced] (b : P.Base) (x : M) :
+    P.rootConeLE b x (P.dominantRepresentative b x) := by
+  obtain ⟨w, hw⟩ := mem_orbit_iff.mp (mem_orbit_symm.mp (P.dominantRepresentative_mem_orbit b x))
+  simpa only [hw] using P.rootConeLE_weylGroup_smul_of_mem_dominantChamber b
+    (P.dominantRepresentative_mem_dominantChamber b x) w
 
 section Pairing
 

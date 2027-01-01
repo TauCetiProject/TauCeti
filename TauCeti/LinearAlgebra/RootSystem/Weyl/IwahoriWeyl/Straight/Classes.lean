@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.BasicClass
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Levi
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Levi.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Basic
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Face

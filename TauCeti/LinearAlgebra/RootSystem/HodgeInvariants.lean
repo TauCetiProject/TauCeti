@@ -84,6 +84,8 @@ datum, that is, the action for the quasi-split inner form.
 * `RootPairing.Base.hodgeDiamond_mem_invariants`,
   `RootPairing.Base.hodgeDiamond_mem_dominantChamber`: the rational invariant is fixed by `Γ` and
   dominant.
+* `RootPairing.Base.rootConeLE_dominantRepresentative_smoothAverage_hodgeDiamond`: the dominant
+  representative of the `Γ`-average of `x` is at most `x^◇`.
 * `RootPairing.Base.baseChangeHom_autFlip_smul_hodgeDiamond_eq_self`: the same invariance for the
   automorphisms of the extended dual root pairing.
 * `RootPairing.Base.baseChange_mkQ_hodgeDiamond`: `δ (x^◇)` is the average of `x^♯`, and
@@ -509,6 +511,41 @@ theorem hodgeDiamond_mem_dominantChamber [Module.Free ℤ M] [Module.Finite ℤ 
     tmul_mem_dominantChamber_baseChange_iff _ _ one_pos, dualGaloisRepresentation_apply,
     ← dominantRepresentative_smul_of_mem_basedAut _ _ (dualGaloisAction_preserves_dualBase hμ σ)]
   exact dominantRepresentative_mem_dominantChamber _ _ _
+
+/-- **The average of a cocharacter and its rational Hodge invariant**, for an action preserving the
+base: the dominant representative of the `Γ`-average of `x` is at most the `Γ`-average `x^◇` of the
+dominant representative of `x`. -/
+theorem rootConeLE_dominantRepresentative_smoothAverage_hodgeDiamond [Module.Free ℤ M]
+    [Module.Finite ℤ M] (x : N) :
+    (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ)
+      ((P.flip.baseChange ℚ).dominantRepresentative (b.flip.baseChange ℚ)
+        (((P.dualGaloisRepresentation μ).baseChange ℚ).smoothAverage (hasUnitProOrder_of_algebra ℚ)
+          (1 ⊗ₜ x))) (b.hodgeDiamond μ x) := by
+  set ρ := (P.dualGaloisRepresentation μ).baseChange ℚ
+  set c := b.flip.baseChange ℚ
+  obtain ⟨w, hw⟩ := (P.flip.baseChange ℚ).dominantRepresentative_mem_orbit c
+    (ρ.smoothAverage (hasUnitProOrder_of_algebra ℚ) (1 ⊗ₜ x))
+  set x' := P.flip.dominantRepresentative b.flip x
+  -- Both averages are finite averages over the same quotient of `Γ`.
+  let H := ρ.stabilizer (1 ⊗ₜ x) ⊓ ρ.stabilizer (1 ⊗ₜ x')
+  have hH : IsOpen (H : Set Γ) :=
+    (IsSmooth.isOpen_stabilizer _).inter (IsSmooth.isOpen_stabilizer _)
+  have := H.quotient_finite_of_isOpen hH
+  have := Fintype.ofFinite (Γ ⧸ H)
+  rw [← hw, hodgeDiamond, ρ.smoothAverage_apply_of_le _ hH inf_le_left,
+    ρ.smoothAverage_apply_of_le _ hH inf_le_right, rootConeLE_iff_sub_mem_hull,
+    finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, Ring.inverse_eq_inv']
+  simp only [smul_comm w (_ : ℚ), Finset.smul_sum (r := w), ← smul_sub, ← Finset.sum_sub_distrib]
+  refine PointedCone.smul_mem _ (by positivity) (sum_mem fun q _ ↦ ?_)
+  -- The translates of `x'` are the dominant representatives of those of `x`.
+  have hq : ρ q.out (1 ⊗ₜ x') = (P.flip.baseChange ℚ).dominantRepresentative c
+      (w • ρ q.out (1 ⊗ₜ x)) := by
+    rw [dominantRepresentative_weylGroup_smul, baseChange_apply, LinearMap.baseChange_tmul,
+      LinearMap.baseChange_tmul, dominantRepresentative_baseChange_tmul _ _ zero_le_one,
+      dualGaloisRepresentation_apply, dualGaloisRepresentation_apply,
+      ← dominantRepresentative_smul_of_mem_basedAut _ _ (dualGaloisAction_preserves_dualBase hμ _)]
+  rw [hq, ← rootConeLE_iff_sub_mem_hull]
+  exact rootConeLE_dominantRepresentative c _
 
 /-- **The rational Hodge invariant of the inverse cocharacter**: `(-x)^◇ = -w₀ x^◇`. -/
 theorem hodgeDiamond_neg (x : N) :
