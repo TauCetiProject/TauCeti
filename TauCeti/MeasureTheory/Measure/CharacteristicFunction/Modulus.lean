@@ -72,12 +72,14 @@ function (`MeasureTheory.Measure.norm_charFun_abs`).
 The characteristic function of `μ` near `0` controls the bounded second moment of the symmetrized
 law. The function `x ↦ min 1 ((x - c) ^ 2)` is integrable against a finite measure
 (`TauCeti.integrable_min_one_sq_sub`), and `(x, y) ↦ min 1 ((x - y) ^ 2)` is integrable against a
-product of finite measures (`TauCeti.integrable_prod_min_one_sq_sub`). The iterated integral
-`∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ` equals `∫ w, min 1 (w ^ 2) ∂ρ`
-(`TauCeti.integral_integral_min_one_sq_sub_eq`). For a probability measure `μ` on `ℝ` and
+product of finite measures (`TauCeti.integrable_prod_min_one_sq_sub`). The bounded second moment
+`TauCeti.boundedDiffMoment μ = ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ`
+equals `∫ w, min 1 (w ^ 2) ∂ρ`
+(`TauCeti.boundedDiffMoment_eq_integral_map_sub_prod`). For a probability measure `μ` on `ℝ` and
 `0 < r ≤ 1`,
-`∫ w, min 1 (w ^ 2) ∂ρ ≤ 14 r⁻² ∫ u in 0..1, (1 - ‖charFun μ (r * u)‖ ^ 2) ∂u`
-(`TauCeti.integral_min_one_sq_map_sub_prod_le`). For finitely many probability measures `ρ i` on a
+`boundedDiffMoment μ ≤ 14 r⁻² ∫ u in 0..1, (1 - ‖charFun μ (r * u)‖ ^ 2) ∂u`
+(`TauCeti.boundedDiffMoment_le_integral_one_sub_norm_charFun_sq`).
+For finitely many probability measures `ρ i` on a
 real inner product space, if `‖∏ i, charFun (ρ i) u‖ ≥ 1 / 2`, then
 `∑ i, (1 - ‖charFun (ρ i) u‖ ^ 2) ≤ 2` (`TauCeti.sum_one_sub_norm_charFun_sq_le`). Together these
 control the total dispersion of a family through the characteristic functions near `0`.
@@ -354,6 +356,18 @@ theorem _root_.Finset.prod_norm_charFun_le_setAverage_exp {ι : Type*} [IsProbab
 
 /-! ### Bounded second moment of the symmetrized law -/
 
+/-- The bounded second moment of the difference of two independent samples of `μ`. -/
+noncomputable def boundedDiffMoment (μ : Measure ℝ) : ℝ :=
+  ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ
+
+/-- Unfolding `boundedDiffMoment`. -/
+theorem boundedDiffMoment_def (μ : Measure ℝ) :
+    boundedDiffMoment μ = ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ := (rfl)
+
+/-- `boundedDiffMoment μ` is nonnegative. -/
+theorem boundedDiffMoment_nonneg (μ : Measure ℝ) : 0 ≤ boundedDiffMoment μ :=
+  integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ le_min zero_le_one (sq_nonneg _)
+
 /-- The bounded squared distance to a point is integrable against a finite measure. -/
 theorem integrable_min_one_sq_sub {μ : Measure ℝ} [IsFiniteMeasure μ] (c : ℝ) :
     Integrable (fun x : ℝ ↦ min 1 ((x - c) ^ 2)) μ :=
@@ -403,12 +417,20 @@ private theorem integral_one_sub_sinc_map_sub_prod {μ : Measure ℝ} [IsProbabi
   intro u _
   exact (one_sub_norm_charFun_sq_eq_integral (μ := μ) (r * u)).symm
 
+/-- `boundedDiffMoment μ` is the integral of `min 1 (w ^ 2)` against the symmetrized law. -/
+theorem boundedDiffMoment_eq_integral_map_sub_prod {μ : Measure ℝ} [IsFiniteMeasure μ] :
+    boundedDiffMoment μ =
+      ∫ w, min 1 (w ^ 2) ∂((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2) := by
+  rw [boundedDiffMoment, integral_map (by fun_prop) (by fun_prop),
+    integral_prod_symm _ integrable_prod_min_one_sq_sub]
+
 /-- For a probability measure `μ` on `ℝ` and `0 < r ≤ 1`, the bounded second moment of the
 symmetrized law of `μ` (the difference of two independent samples) is controlled by the
 characteristic function of `μ` on `[0, r]`. -/
-theorem integral_min_one_sq_map_sub_prod_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {r : ℝ}
+theorem boundedDiffMoment_le_integral_one_sub_norm_charFun_sq {μ : Measure ℝ}
+    [IsProbabilityMeasure μ] {r : ℝ}
     (hr : 0 < r) (hr1 : r ≤ 1) :
-    ∫ w, min 1 (w ^ 2) ∂((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2) ≤
+    boundedDiffMoment μ ≤
       (14 * r⁻¹ ^ 2) * ∫ u in (0 : ℝ)..1, (1 - ‖charFun μ (r * u)‖ ^ 2) := by
   let ρ : Measure ℝ := (μ.prod μ).map fun p ↦ p.1 - p.2
   have : IsProbabilityMeasure ρ := inferInstanceAs (IsProbabilityMeasure
@@ -438,15 +460,8 @@ theorem integral_min_one_sq_map_sub_prod_le {μ : Measure ℝ} [IsProbabilityMea
     have := mul_le_mul_of_nonneg_left (Real.min_one_sq_le_mul_one_sub_sinc (r * w))
       (sq_nonneg r⁻¹)
     linarith
-  rw [← hswap, ← integral_const_mul]
+  rw [boundedDiffMoment_eq_integral_map_sub_prod, ← hswap, ← integral_const_mul]
   exact integral_mono hi1 (hi2.const_mul _) hpt
-
-/-- The iterated integral of `min 1 ((x - y) ^ 2)` is the integral against the symmetrized law. -/
-theorem integral_integral_min_one_sq_sub_eq {μ : Measure ℝ} [IsFiniteMeasure μ] :
-    (∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ) =
-      ∫ w, min 1 (w ^ 2) ∂((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2) := by
-  rw [integral_map (by fun_prop) (by fun_prop),
-    integral_prod_symm _ integrable_prod_min_one_sq_sub]
 
 /-- If the product of the characteristic functions of finitely many probability measures has
 modulus at least `1 / 2` at `u`, then `∑ i ∈ s, (1 - ‖charFun (ρ i) u‖ ^ 2) ≤ 2`. -/
