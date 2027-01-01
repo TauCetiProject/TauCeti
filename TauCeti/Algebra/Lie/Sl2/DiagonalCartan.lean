@@ -205,30 +205,25 @@ theorem slTwoWeight_add_nsmul (t : R) (j : ℕ) :
 
 variable (R)
 
-/-- **The diagonal matrices are a Cartan subalgebra of `sl₂`**: they are abelian, and they are
-self-normalizing because `ad h` scales the off-diagonal entries by `±2`. -/
-instance slTwoDiagonalCartan_isCartan [NoZeroDivisors R] [NeZero (2 : R)] :
+/-- **The diagonal matrices are a Cartan subalgebra of `sl₂`** when `2` is regular: they are
+abelian, and they are self-normalizing by the rank-one case of
+`TauCeti.specialLinearDiagonalCartan_normalizer_eq_self`. -/
+instance slTwoDiagonalCartan_isCartan [h2 : Fact (IsRegular (2 : R))] :
     (slTwoDiagonalCartan R).IsCartanSubalgebra where
   nilpotent := inferInstance
   self_normalizing := by
-    refine le_antisymm (fun x hx ↦ ?_) (LieSubalgebra.le_normalizer _)
-    have hh := singleSubSingle_mem_slTwoDiagonalCartan (1 : R)
-    have hlie := mem_slTwoDiagonalCartan_iff_isDiag.mp
-      ((LieSubalgebra.mem_normalizer_iff' _ x).mp hx _ hh)
-    have hentry {i j : Fin 2} (hij : i ≠ j) :
-        (⁅SpecialLinear.singleSubSingle (0 : Fin 2) 1 (1 : R), x⁆ :
-          SpecialLinear.sl (Fin 2) R).val i j = 0 := hlie hij
-    have h01 := hentry (zero_ne_one' (Fin 2))
-    have h10 := hentry (one_ne_zero' (Fin 2))
-    rw [val_lie_of_mem_slTwoDiagonalCartan hh, val_one_one_eq_neg_val_zero_zero,
-      val_singleSubSingle_zero_zero] at h01 h10
-    have h01' : x.val 0 1 = 0 :=
-      (mul_eq_zero.mp (by linear_combination h01 : (2 : R) * x.val 0 1 = 0)).resolve_left
-        two_ne_zero
-    have h10' : x.val 1 0 = 0 :=
-      (mul_eq_zero.mp (by linear_combination -h10 : (2 : R) * x.val 1 0 = 0)).resolve_left
-        two_ne_zero
-    exact mem_slTwoDiagonalCartan_iff_isDiag.mpr (Matrix.isDiag_fin_two_iff.mpr ⟨h01', h10'⟩)
+    have h : slTwoDiagonalCartan R = specialLinearDiagonalCartan 1 R := LieSubalgebra.ext _ _
+      fun x ↦ mem_slTwoDiagonalCartan_iff_isDiag.trans
+        (mem_specialLinearDiagonalCartan_iff 1 R x).symm
+    rw [h]
+    exact specialLinearDiagonalCartan_normalizer_eq_self 1 R (.inr h2.out)
+
+/-- Over a ring without zero divisors, nonvanishing of `2` supplies the regularity needed by
+`TauCeti.slTwoDiagonalCartan_isCartan`. -/
+instance (priority := low) slTwoDiagonalCartan_isCartan_of_noZeroDivisors
+    [NoZeroDivisors R] [NeZero (2 : R)] : (slTwoDiagonalCartan R).IsCartanSubalgebra :=
+  have : Fact (IsRegular (2 : R)) := ⟨IsRegular.of_ne_zero' (NeZero.ne (2 : R))⟩
+  inferInstance
 
 /-- **The diagonal Cartan of `sl₂` is split over every commutative ring**: `e`, `f` and `h` are
 simultaneous eigenvectors spanning `sl₂`, so no algebraic closure is needed for the root
