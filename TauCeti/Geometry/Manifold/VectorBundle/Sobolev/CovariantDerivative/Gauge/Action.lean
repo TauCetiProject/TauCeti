@@ -170,14 +170,26 @@ theorem sobolevCovariantDerivativeCLM_mul (a b : SobolevEndomorphismField C hr) 
         actL C hs D (EndOperation.leftMulOneForm E F V)
           (inclusion C hs hr ((lt_add_one s).le.trans h) a)
           ((cov.hom cov).sobolevCovariantDerivativeCLM C D h (toSobolev C hr b)) := by
-  rw [toSobolev_mul, actL_apply_eq_flip, actL_apply, toSobolev_inclusion, toSobolev_inclusion]
+  rw [toSobolev_mul, actL_apply_eq_flip, actL_apply_eq_flip, toSobolev_inclusion,
+    toSobolev_inclusion]
   refine sobolevCovariantDerivativeCLM_sobolevBilinOfFinrankLtTwoMulL C C C D D D (fun φ ψ ↦ ?_)
-    hr hs h _ _
+    hs h _ _
   ext x X v
   have hcomp : ⇑(((ContMDiffSection.compSection 𝓘(ℝ, E) ∞ F V F V F V).clmApply φ).clmApply ψ) =
       fun y ↦ φ y ∘L ψ y := funext fun y ↦ by simp
   have := hom_comp cov cov cov ψ.mdifferentiableAt φ.mdifferentiableAt (x := x) X
   simpa [hcomp] using congr($this v)
+
+/-- The identity field is parallel: `∇1 = 0`. -/
+theorem sobolevCovariantDerivativeCLM_one :
+    (cov.hom cov).sobolevCovariantDerivativeCLM C D h
+      (toSobolev C hr (1 : SobolevEndomorphismField C hr)) = 0 := by
+  have hid : ⇑(ContMDiffSection.clmId 𝓘(ℝ, E) F ∞ V) =
+      fun y ↦ ContinuousLinearMap.id ℝ (V y) := funext fun y ↦ ContMDiffSection.clmId_apply y
+  have h0 : (cov.hom cov).smoothCovariantDerivative (ContMDiffSection.clmId 𝓘(ℝ, E) F ∞ V) = 0 := by
+    ext x X v
+    simp [hid]
+  rw [toSobolev_one, sobolevCovariantDerivativeCLM_ofContMDiffSection, h0, map_zero]
 
 /-- **The gauge transform of a connection of class `H^s`.** Let `g` be an automorphism of `V` of
 class `H^r`, `s + 1 ≤ r`, and `a ∈ H^s(T*M ⊗ End V)` with `dim M < 2 s`. The transform of the
@@ -220,20 +232,12 @@ private theorem rightMul_inv_rightMul (g : (SobolevEndomorphismField C hr)ˣ) (h
   rw [← actL_mul_rev D (EndOperation.hom_comp_rev EndOperation.rightMul_comp_rev), ← map_mul,
     Units.mul_inv, map_one, rightMul_one]
 
-/-- The identity field is parallel: `∇1 = 0`. -/
-theorem sobolevCovariantDerivativeCLM_one :
-    (cov.hom cov).sobolevCovariantDerivativeCLM C D h
-      (toSobolev C hr (1 : SobolevEndomorphismField C hr)) = 0 := by
-  -- `∇1 = ∇(1 · 1) = ∇1 + ∇1`.
-  have := cov.sobolevCovariantDerivativeCLM_mul D hs h (1 : SobolevEndomorphismField C hr) 1
-  rwa [map_one, rightMul_one, leftMul_one, mul_one, left_eq_add] at this
-
 /-- The identity acts trivially: `1 · a = a`. -/
 @[simp]
 theorem sobolevGaugeTransform_one (a : D.sobolevSpace s) :
     cov.sobolevGaugeTransform D hs h (1 : (SobolevEndomorphismField C hr)ˣ) a = a := by
   rw [sobolevGaugeTransform_def, inv_one, Units.val_one,
-    cov.sobolevCovariantDerivativeCLM_one D hs h, sub_zero, map_one, leftMul_one, rightMul_one]
+    cov.sobolevCovariantDerivativeCLM_one D h, sub_zero, map_one, leftMul_one, rightMul_one]
 
 /-- The gauge transform is a left action: `(g₁ g₂) · a = g₁ · (g₂ · a)`. -/
 theorem sobolevGaugeTransform_mul (g₁ g₂ : (SobolevEndomorphismField C hr)ˣ)
@@ -316,9 +320,9 @@ theorem sobolevCovariantDerivativeCLM_actL (g : SobolevEndomorphismField C hr)
         actL C hs B (EndOperation.evalOneForm E F V)
           (inclusion C hs hr ((lt_add_one s).le.trans h) g)
           (cov.sobolevCovariantDerivativeCLM A B h u) := by
-  rw [actL_apply, actL_apply, toSobolev_inclusion]
+  rw [actL_apply, actL_apply_eq_flip, toSobolev_inclusion]
   refine sobolevCovariantDerivativeCLM_sobolevBilinOfFinrankLtTwoMulL C A A D B B (fun φ σ ↦ ?_)
-    hr hs h _ _
+    hs h _ _
   ext x X
   have happly : ⇑(((EndOperation.eval 𝓘(ℝ, E) ∞ F V).clmApply φ).clmApply σ) =
       fun y ↦ φ y (σ y) := funext fun y ↦ by simp

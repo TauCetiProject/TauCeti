@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Algebra
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.BesselPotential
 
 /-!
 # The Leibniz rule for products of Sobolev sections
@@ -15,10 +15,10 @@ Let `V₁`, `V₂`, `V₃` be vector bundles with smooth connections `∇₁`, `
 manifold `M`, and let `Q : V₁ × V₂ → V₃` be a smooth fibrewise bilinear map. Suppose that smooth
 sections satisfy the Leibniz rule
 
-`∇₃ (Q(σ, τ)) = L(∇₁ σ, τ) + R(σ, ∇₂ τ)`
+`∇₃ (Q(σ, τ)) = L(∇₁ σ, τ) + R(∇₂ τ, σ)`
 
 for smooth fibrewise bilinear maps `L : (T*M ⊗ V₁) × V₂ → T*M ⊗ V₃` and
-`R : V₁ × (T*M ⊗ V₂) → T*M ⊗ V₃`. For `dim M < 2 s` and `s + 1 ≤ r`, the bilinear maps induced on
+`R : (T*M ⊗ V₂) × V₁ → T*M ⊗ V₃`. For `dim M < 2 s` and `s + 1 ≤ r`, the bilinear maps induced on
 Sobolev sections (`TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL`) satisfy the same
 rule in `H^s(T*M ⊗ V₃)`, for sections of `V₁` and `V₂` of class `H^r`.
 
@@ -40,6 +40,20 @@ open TauCeti.SquareChartPartition (sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSec
 open scoped Manifold ContDiff
 
 namespace CovariantDerivative
+
+/-- The operator norm on bilinear maps, the instance that is found by unification. Instance search
+does not reach it inside the spaces of trilinear maps below. -/
+local instance instNormedAddCommGroupCLMCLM {E F G : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
+    [NormedSpace ℝ G] : NormedAddCommGroup (F →L[ℝ] E →L[ℝ] G) :=
+  ContinuousLinearMap.toNormedAddCommGroup
+
+/-- The companion of `CovariantDerivative.instNormedAddCommGroupCLMCLM` for scalar
+multiplication. -/
+local instance instNormedSpaceCLMCLM {E F G : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
+    [NormedSpace ℝ G] : NormedSpace ℝ (F →L[ℝ] E →L[ℝ] G) :=
+  ContinuousLinearMap.toNormedSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -80,28 +94,30 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {Q : Cₛ^∞⟮𝓘(ℝ, E); F₁ →L[ℝ] F₂ →L[ℝ] F₃, fun x : M ↦ V₁ x →L[ℝ] V₂ x →L[ℝ] V₃ x⟯}
   {L : Cₛ^∞⟮𝓘(ℝ, E); (E →L[ℝ] F₁) →L[ℝ] F₂ →L[ℝ] E →L[ℝ] F₃, fun x : M ↦
     (TangentSpace 𝓘(ℝ, E) x →L[ℝ] V₁ x) →L[ℝ] V₂ x →L[ℝ] TangentSpace 𝓘(ℝ, E) x →L[ℝ] V₃ x⟯}
-  {R : Cₛ^∞⟮𝓘(ℝ, E); F₁ →L[ℝ] (E →L[ℝ] F₂) →L[ℝ] E →L[ℝ] F₃, fun x : M ↦
-    V₁ x →L[ℝ] (TangentSpace 𝓘(ℝ, E) x →L[ℝ] V₂ x) →L[ℝ] TangentSpace 𝓘(ℝ, E) x →L[ℝ] V₃ x⟯}
+  {R : Cₛ^∞⟮𝓘(ℝ, E); (E →L[ℝ] F₂) →L[ℝ] F₁ →L[ℝ] E →L[ℝ] F₃, fun x : M ↦
+    (TangentSpace 𝓘(ℝ, E) x →L[ℝ] V₂ x) →L[ℝ] V₁ x →L[ℝ] TangentSpace 𝓘(ℝ, E) x →L[ℝ] V₃ x⟯}
   {r s : ℝ}
 
 /-- **Leibniz rule for a fibrewise bilinear map on Sobolev sections.** Let `Q : V₁ × V₂ → V₃`,
-`L : (T*M ⊗ V₁) × V₂ → T*M ⊗ V₃` and `R : V₁ × (T*M ⊗ V₂) → T*M ⊗ V₃` be smooth fibrewise bilinear
-maps with `∇₃ (Q(σ, τ)) = L(∇₁ σ, τ) + R(σ, ∇₂ τ)` for smooth sections. If `dim M < 2 s` and
-`s + 1 ≤ r`, then `∇₃ (Q(u, v)) = L(∇₁ u, v) + R(u, ∇₂ v)` in `H^s(T*M ⊗ V₃)` for `u ∈ H^r(V₁)` and
+`L : (T*M ⊗ V₁) × V₂ → T*M ⊗ V₃` and `R : (T*M ⊗ V₂) × V₁ → T*M ⊗ V₃` be smooth fibrewise bilinear
+maps with `∇₃ (Q(σ, τ)) = L(∇₁ σ, τ) + R(∇₂ τ, σ)` for smooth sections. If `dim M < 2 s` and
+`s + 1 ≤ r`, then `∇₃ (Q(u, v)) = L(∇₁ u, v) + R(∇₂ v, u)` in `H^s(T*M ⊗ V₃)` for `u ∈ H^r(V₁)` and
 `v ∈ H^r(V₂)`. -/
 theorem sobolevCovariantDerivativeCLM_sobolevBilinOfFinrankLtTwoMulL
     (hQ : ∀ (σ : Cₛ^∞⟮𝓘(ℝ, E); F₁, V₁⟯) (τ : Cₛ^∞⟮𝓘(ℝ, E); F₂, V₂⟯),
       cov₃.smoothCovariantDerivative ((Q.clmApply σ).clmApply τ) =
         (L.clmApply (cov₁.smoothCovariantDerivative σ)).clmApply τ +
-          (R.clmApply σ).clmApply (cov₂.smoothCovariantDerivative τ))
-    (hr : finrank ℝ E < 2 * r) (hs : finrank ℝ E < 2 * s) (h : s + 1 ≤ r)
+          (R.clmApply (cov₂.smoothCovariantDerivative τ)).clmApply σ)
+    (hs : finrank ℝ E < 2 * s) (h : s + 1 ≤ r)
     (u : A₁.sobolevSpace r) (v : A₂.sobolevSpace r) :
     cov₃.sobolevCovariantDerivativeCLM A₃ B₃ h
-        (A₁.sobolevBilinOfFinrankLtTwoMulL A₂ A₃ Q hr u v) =
+        (A₁.sobolevBilinOfFinrankLtTwoMulL A₂ A₃ Q (hs.trans (by linarith)) u v) =
       B₁.sobolevBilinOfFinrankLtTwoMulL A₂ B₃ L hs (cov₁.sobolevCovariantDerivativeCLM A₁ B₁ h u)
           (A₂.inclusion ((lt_add_one s).le.trans h) v) +
-        A₁.sobolevBilinOfFinrankLtTwoMulL B₂ B₃ R hs (A₁.inclusion ((lt_add_one s).le.trans h) u)
-          (cov₂.sobolevCovariantDerivativeCLM A₂ B₂ h v) := by
+        B₂.sobolevBilinOfFinrankLtTwoMulL A₁ B₃ R hs (cov₂.sobolevCovariantDerivativeCLM A₂ B₂ h v)
+          (A₁.inclusion ((lt_add_one s).le.trans h) u) := by
+  have hsr : s ≤ r := (lt_add_one s).le.trans h
+  have hr : finrank ℝ E < 2 * r := hs.trans (by linarith)
   -- Both sides are continuous in `(u, v)`, and agree on smooth sections.
   refine congrFun (((A₁.denseRange_ofContMDiffSection r).prodMap
     (A₂.denseRange_ofContMDiffSection r)).equalizer
@@ -109,10 +125,19 @@ theorem sobolevCovariantDerivativeCLM_sobolevBilinOfFinrankLtTwoMulL
       (A₁.sobolevBilinOfFinrankLtTwoMulL A₂ A₃ Q hr p.1 p.2))
     (h := fun p ↦
       B₁.sobolevBilinOfFinrankLtTwoMulL A₂ B₃ L hs (cov₁.sobolevCovariantDerivativeCLM A₁ B₁ h p.1)
-          (A₂.inclusion ((lt_add_one s).le.trans h) p.2) +
-        A₁.sobolevBilinOfFinrankLtTwoMulL B₂ B₃ R hs (A₁.inclusion ((lt_add_one s).le.trans h) p.1)
-          (cov₂.sobolevCovariantDerivativeCLM A₂ B₂ h p.2))
-    (by fun_prop) (by fun_prop) (funext fun p ↦ ?_)) (u, v)
+          (A₂.inclusion hsr p.2) +
+        B₂.sobolevBilinOfFinrankLtTwoMulL A₁ B₃ R hs
+          (cov₂.sobolevCovariantDerivativeCLM A₂ B₂ h p.2) (A₁.inclusion hsr p.1))
+    ((cov₃.sobolevCovariantDerivativeCLM A₃ B₃ h).continuous.comp
+      (A₁.sobolevBilinOfFinrankLtTwoMulL A₂ A₃ Q hr).continuous₂)
+    (((B₁.sobolevBilinOfFinrankLtTwoMulL A₂ B₃ L hs).continuous₂.comp
+      ((cov₁.sobolevCovariantDerivativeCLM A₁ B₁ h).continuous.prodMap
+        (A₂.inclusion hsr).continuous)).add
+      ((B₂.sobolevBilinOfFinrankLtTwoMulL A₁ B₃ R hs).continuous₂.comp
+        (((cov₂.sobolevCovariantDerivativeCLM A₂ B₂ h).continuous.prodMap
+          (A₁.inclusion hsr).continuous).comp continuous_swap)))
+    (funext fun p ↦ ?_)) (u, v)
+  obtain ⟨σ, τ⟩ := p
   simp only [Function.comp_apply, Prod.map_apply,
     sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection,
     sobolevCovariantDerivativeCLM_ofContMDiffSection,
