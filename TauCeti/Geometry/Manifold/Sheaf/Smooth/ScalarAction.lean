@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.Geometry.Manifold.Sheaf.Smooth
+public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Basic
 import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 import TauCeti.Geometry.Manifold.ContMDiffMap.SubtypeVal
 import TauCeti.Geometry.Manifold.Sheaf.Smooth.Restrict
@@ -16,18 +17,25 @@ import TauCeti.Geometry.Manifold.Sheaf.Smooth.Restrict
 
 Pointwise multiplication by a global smooth scalar function `g : C^∞⟮IM, M; 𝓘(𝕜), 𝕜⟯` defines a
 sheaf endomorphism `TauCeti.smoothSheafAddCommGroup.smulEnd IM V g` of the abelian sheaf
-`smoothSheafAddCommGroup IM 𝓘(𝕜, V) M V` of smooth `V`-valued functions on a manifold `M`.
+`smoothSheafAddCommGroup IM 𝓘(𝕜, V) M V` of smooth `V`-valued functions on a manifold `M`. On a real
+manifold, multiplication by a smooth real function is likewise an endomorphism
+`TauCeti.smoothSheafModule.smulEnd` of the sheaf of modules `TauCeti.smoothSheafModule I M 𝕜 V`.
 
 ## Main definitions
 
 * `TauCeti.smoothSheafAddCommGroup.smulEnd`: pointwise scalar multiplication of smooth
   vector-valued sections by a global smooth scalar function.
+* `TauCeti.smoothSheafModule.smulEnd`: the same for the sheaf of modules of smooth functions and a
+  global smooth real function.
 
 ## Main results
 
 * `TauCeti.smoothSheafAddCommGroup.smulEnd_hom_app_apply` and
   `TauCeti.smoothSheafAddCommGroup.smulEnd_hom_app_eq_of_eqOn`: sectionwise pointwise evaluation
   and locality of `smulEnd IM V g`.
+* `TauCeti.smoothSheafModule.sectionsEquiv_smulEnd_hom_app_apply`: sectionwise pointwise evaluation
+  of `smulEnd I 𝕜 V g` for the sheaf of modules; `TauCeti.smoothSheafModule.smulEnd_add`,
+  `smulEnd_zero`, `smulEnd_sum` and `smulEnd_one` are its algebraic laws.
 * `TauCeti.smoothSheafAddCommGroup.smulEnd_add`,
   `TauCeti.smoothSheafAddCommGroup.smulEnd_zero`,
   `TauCeti.smoothSheafAddCommGroup.smulEnd_sum`, and
@@ -45,7 +53,7 @@ public noncomputable section
 open CategoryTheory Opposite TopologicalSpace
 open scoped ContDiff Manifold
 
-universe u
+universe u v
 
 namespace TauCeti.smoothSheafAddCommGroup
 
@@ -163,3 +171,69 @@ theorem smulEnd_one :
 end ScalarField
 
 end TauCeti.smoothSheafAddCommGroup
+
+namespace TauCeti.smoothSheafModule
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
+  (I : ModelWithCorners ℝ E H) {M : Type u} [TopologicalSpace M] [ChartedSpace H M]
+  (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  (V : Type v) [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedSpace ℝ V] [IsScalarTower ℝ 𝕜 V]
+
+/-- Pointwise multiplication by a global smooth real function on the smooth functions on `W`. -/
+private def smulSections (g : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) (W : Opens M) :
+    smoothSections I 𝕜 V W →ₗ[𝕜] smoothSections I 𝕜 V W where
+  toFun f := ⟨fun x ↦ g x.val • f.val x, mem_smoothSections_iff.2 <|
+    (g.contMDiff.comp contMDiff_subtypeVal).smul (mem_smoothSections_iff.1 f.property)⟩
+  map_add' _ _ := Subtype.ext (funext fun _ ↦ smul_add _ _ _)
+  map_smul' _ _ := Subtype.ext (funext fun _ ↦ smul_comm _ _ _)
+
+/-- Pointwise multiplication by a global smooth real function `g`, as an endomorphism of the sheaf
+of modules `smoothSheafModule I M 𝕜 V`. -/
+def smulEnd (g : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) : smoothSheafModule I M 𝕜 V ⟶ smoothSheafModule I M 𝕜 V :=
+  ObjectProperty.homMk
+    { app W := ModuleCat.ofHom <| (sectionsEquiv I 𝕜 V W.unop).symm.toLinearMap ∘ₗ
+        smulSections I 𝕜 V g W.unop ∘ₗ (sectionsEquiv I 𝕜 V W.unop).toLinearMap
+      naturality _ _ h := by
+        ext f
+        refine smoothSheafModule.ext fun x ↦ ?_
+        simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom]
+        rw [← Quiver.Hom.op_unop h, sectionsEquiv_map]
+        simpa [smulSections] using
+          congrArg (g x.val • ·) (congrFun (sectionsEquiv_map h.unop f) x) }
+
+/-- Evaluating `smulEnd I 𝕜 V g` at a section over `W` multiplies pointwise by `g`. -/
+theorem sectionsEquiv_smulEnd_hom_app_apply (g : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) (W : Opens (TopCat.of M))
+    (f : (smoothSheafModule I M 𝕜 V).obj.obj (op W)) (x : W) :
+    (sectionsEquiv I 𝕜 V W (((smulEnd I 𝕜 V g).hom.app (op W)).hom f)).val x =
+      g x.val • (sectionsEquiv I 𝕜 V W f).val x := by
+  simp [smulEnd, smulSections]
+
+/-- Pointwise multiplication by `g₁ + g₂` is the sum of the corresponding sheaf endomorphisms. -/
+theorem smulEnd_add (g₁ g₂ : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) :
+    smulEnd I 𝕜 V (g₁ + g₂) = smulEnd I 𝕜 V g₁ + smulEnd I 𝕜 V g₂ :=
+  Sheaf.hom_ext <| NatTrans.ext <| funext fun ⟨W⟩ ↦ by
+    ext f
+    refine smoothSheafModule.ext fun x ↦ ?_
+    simp [smulEnd, smulSections, add_smul]
+
+/-- Multiplication by the zero smooth function is the zero sheaf endomorphism. -/
+@[simp]
+theorem smulEnd_zero : smulEnd I 𝕜 V (0 : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) = 0 := by
+  simpa using smulEnd_add I 𝕜 V (0 : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) 0
+
+/-- Pointwise multiplication by a finite sum of smooth functions is the sum of the corresponding
+sheaf endomorphisms. -/
+theorem smulEnd_sum {ι : Type*} (s : Finset ι) (g : ι → C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) :
+    smulEnd I 𝕜 V (∑ i ∈ s, g i) = ∑ i ∈ s, smulEnd I 𝕜 V (g i) :=
+  map_sum (AddMonoidHom.mk' (smulEnd I 𝕜 V) (smulEnd_add I 𝕜 V)) g s
+
+/-- Multiplication by the constant smooth function `1` is the identity sheaf endomorphism. -/
+@[simp]
+theorem smulEnd_one :
+    smulEnd I 𝕜 V (1 : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) = 𝟙 (smoothSheafModule I M 𝕜 V) :=
+  Sheaf.hom_ext <| NatTrans.ext <| funext fun ⟨W⟩ ↦ by
+    ext f
+    refine smoothSheafModule.ext fun x ↦ ?_
+    simp [smulEnd, smulSections]
+
+end TauCeti.smoothSheafModule

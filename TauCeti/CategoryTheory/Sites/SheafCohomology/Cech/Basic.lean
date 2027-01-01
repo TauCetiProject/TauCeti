@@ -888,9 +888,10 @@ which is killed by the Čech differential exactly when the family is compatible,
 def cechAugmentation₀ : P.obj (op T) ⟶ ((cechComplexFunctor U).obj P).X 0 :=
   (HomologicalComplex.singleObjXSelf _ 0 _).inv ≫ (cechAugmentation U hT P).f 0
 
-/-- `cechAugmentation₀` is the degree `0` component of the augmentation. -/
-lemma cechAugmentation₀_def : cechAugmentation₀ U hT P =
-    (HomologicalComplex.singleObjXSelf _ 0 _).inv ≫ (cechAugmentation U hT P).f 0 := (rfl)
+/-- `cechAugmentation₀` is the degree `0` component of the augmentation, whose source is `P(T)`. -/
+lemma cechAugmentation₀_eq_f_zero : cechAugmentation₀ U hT P = (cechAugmentation U hT P).f 0 := by
+  rw [cechAugmentation₀, CochainComplex.single₀ObjXSelf, Iso.refl_inv]
+  exact Category.id_comp _
 
 /-- The degree-zero Čech augmentation commutes with morphisms of presheaves. -/
 @[reassoc, elementwise nosimp]

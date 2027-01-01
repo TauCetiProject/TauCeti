@@ -13,8 +13,8 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Basic
 import Mathlib.Algebra.Category.Grp.EpiMono
 import Mathlib.Algebra.Category.Grp.Ulift
 import Mathlib.Algebra.Homology.ShortComplex.Ab
-import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
+import TauCeti.CategoryTheory.Preadditive.Yoneda.Limits
 
 /-!
 # Čech complexes under a change of coefficients
@@ -53,9 +53,12 @@ scalar multiplies the induced map of Čech complexes by that scalar.
 
 * `TauCeti.CategoryTheory.cechComplexFunctorMap_app_f_π`: its factors are the images
   under `F` of the projections of the products.
-* `TauCeti.CategoryTheory.cechComplexFunctorMap_app_natTrans`: it is natural in the functor `F`.
+* `TauCeti.CategoryTheory.cechComplexFunctorMap_app_natTrans`: it is natural in the functor `F`,
+  and so is its inverse (`TauCeti.CategoryTheory.cechComplexFunctorMapIso_inv_app_natTrans`).
 * `TauCeti.CategoryTheory.map_cechAugmentation_f_zero_comp_cechComplexFunctorMap`:
-  it carries the image of the ordinary Čech augmentation to the augmentation for `P ⋙ F`.
+  it carries the image of the ordinary Čech augmentation to the augmentation for `P ⋙ F`. The same
+  holds for `TauCeti.CategoryTheory.cechAugmentation₀`
+  (`TauCeti.CategoryTheory.map_cechAugmentation₀_comp_cechComplexFunctorMap`).
 * `TauCeti.CategoryTheory.map_cechAugmentation_comp_cechComplexFunctorMap`: the same for the
   augmentations as cochain maps from single complexes.
 * `TauCeti.CategoryTheory.cechComplexFunctorMap_app_comp_cechComplexMap`: it commutes
@@ -197,6 +200,16 @@ theorem map_cechAugmentation_f_zero_comp_cechComplexFunctorMap
   exact (Category.assoc _ _ _).trans <| (_ ≫= h₁).trans <|
     (F.map_comp _ _).symm.trans <| h₂.trans h₃.symm
 
+/-- The coefficient comparison carries the image of the degree-zero augmentation
+`cechAugmentation₀` of `P` to that of `P ⋙ F`. -/
+@[reassoc]
+theorem map_cechAugmentation₀_comp_cechComplexFunctorMap
+    [HasZeroObject A] [HasZeroObject B] {T : C} (hT : IsTerminal T) (P : Cᵒᵖ ⥤ A) :
+    F.map (cechAugmentation₀ U hT P) ≫ ((cechComplexFunctorMap U F).app P).f 0 =
+      cechAugmentation₀ U hT (P ⋙ F) := by
+  rw [cechAugmentation₀_eq_f_zero, cechAugmentation₀_eq_f_zero]
+  exact map_cechAugmentation_f_zero_comp_cechComplexFunctorMap U F hT P
+
 /-- Applying the coefficient functor to the Čech augmentation and then the coefficient comparison is
 the augmentation for the mapped presheaf, under the comparison
 `HomologicalComplex.singleMapHomologicalComplex` of single complexes. -/
@@ -264,6 +277,21 @@ def cechComplexFunctorMapIso :
 theorem cechComplexFunctorMapIso_hom :
     (cechComplexFunctorMapIso U F).hom = cechComplexFunctorMap U F := by
   simp only [cechComplexFunctorMapIso, asIso_hom]
+
+/-- The inverse of `cechComplexFunctorMapIso` is natural in the coefficient functor. -/
+@[reassoc]
+theorem cechComplexFunctorMapIso_inv_app_natTrans {G : A ⥤ B} [G.Additive]
+    [∀ n : ℕ, PreservesLimitsOfShape (Discrete (Fin (n + 1) → ι)) G] (τ : F ⟶ G) (P : Cᵒᵖ ⥤ A) :
+    (cechComplexFunctorMapIso U F).inv.app P ≫
+        (NatTrans.mapHomologicalComplex τ _).app ((cechComplexFunctor U).obj P) =
+      (cechComplexFunctor U).map (Functor.whiskerLeft P τ) ≫
+        (cechComplexFunctorMapIso U G).inv.app P := by
+  have sq : CommSq ((cechComplexFunctorMapIso U F).app P).hom
+      ((NatTrans.mapHomologicalComplex τ _).app ((cechComplexFunctor U).obj P))
+      ((cechComplexFunctor U).map (Functor.whiskerLeft P τ))
+      ((cechComplexFunctorMapIso U G).app P).hom :=
+    ⟨by simpa using (cechComplexFunctorMap_app_natTrans U F τ P).symm⟩
+  exact sq.horiz_inv.w
 
 /-- The inverse of `cechComplexFunctorMapIso` commutes with refinement maps. -/
 @[reassoc]
@@ -383,15 +411,6 @@ omit [HasProducts.{w} A] in
 private lemma homFunctor_map_up {G X Y : A} (f : X ⟶ Y) (x : G ⟶ X) :
     (homFunctor.{w} G).map f (ULift.up x) = ULift.up (x ≫ f) := rfl
 
-omit [HasProducts.{w} A] in
-private instance preservesLimitsOfShape_homFunctor (G : A) (J : Type w) :
-    PreservesLimitsOfShape (Discrete J) (homFunctor.{w} G) := by
-  have : PreservesLimitsOfShape (Discrete J) (homFunctor.{w} G ⋙ forget _) :=
-    -- the underlying functor to types is the lift of `coyoneda.obj (op G)`, by definition
-    inferInstanceAs (PreservesLimitsOfShape (Discrete J)
-      (coyoneda.obj (op G) ⋙ CategoryTheory.uliftFunctor.{w}))
-  exact preservesLimitsOfShape_of_reflects_of_preserves _ (forget _)
-
 variable (P : Cᵒᵖ ⥤ A) (G : A)
 
 /-- The Čech cochain of `Hom(G, P)` given by a morphism from `G` to a term of `Č(U, P)`. -/
@@ -407,42 +426,39 @@ private lemma homCochain_bijective (n : ℕ) : Function.Bijective (homCochain U 
 private lemma d_homCochain {i j : ℕ} (x : G ⟶ ((cechComplexFunctor U).obj P).X i) :
     ((cechComplexFunctor U).obj (P ⋙ homFunctor.{w} G)).d i j (homCochain U P G x) =
       homCochain U P G (x ≫ ((cechComplexFunctor U).obj P).d i j) :=
-  ConcreteCategory.congr_hom (((cechComplexFunctorMap U (homFunctor.{w} G)).app P).comm i j)
-    (ULift.up x)
+  (ConcreteCategory.congr_hom (((cechComplexFunctorMap U (homFunctor.{w} G)).app P).comm i j)
+    (ULift.up x)).trans <|
+      congrArg (ConcreteCategory.hom (((cechComplexFunctorMap U (homFunctor.{w} G)).app P).f j))
+        (homFunctor_map_up _ x)
 
 private lemma homCochain_zero (n : ℕ) :
     homCochain U P G (0 : G ⟶ ((cechComplexFunctor U).obj P).X n) = 0 :=
+  -- `ULift.up 0` is by definition the zero of the lifted group
   map_zero (((cechComplexFunctorMap U (homFunctor.{w} G)).app P).f n).hom
 
 private lemma cechAugmentation₀_homFunctor [HasZeroObject A] {T : C} (hT : IsTerminal T)
     (s : G ⟶ P.obj (op T)) :
     cechAugmentation₀ U hT (P ⋙ homFunctor.{w} G) (ULift.up s) =
-      homCochain U P G (s ≫ cechAugmentation₀ U hT P) := by
-  -- the isomorphism in `cechAugmentation₀_def` is an identity by definition
-  have h₀ : cechAugmentation₀ U hT P = (cechAugmentation U hT P).f 0 :=
-    (cechAugmentation₀_def U hT P).trans (Category.id_comp _)
-  have h₁ : cechAugmentation₀ U hT (P ⋙ homFunctor.{w} G) =
-      (cechAugmentation U hT (P ⋙ homFunctor.{w} G)).f 0 :=
-    (cechAugmentation₀_def U hT _).trans (Category.id_comp _)
-  exact (ConcreteCategory.congr_hom h₁ (ULift.up s)).trans <|
-    (ConcreteCategory.congr_hom (map_cechAugmentation_f_zero_comp_cechComplexFunctorMap U
-      (homFunctor.{w} G) hT P) (ULift.up s)).symm.trans
-        (congrArg (fun a ↦ homCochain U P G (s ≫ a)) h₀).symm
+      homCochain U P G (s ≫ cechAugmentation₀ U hT P) :=
+  (ConcreteCategory.congr_hom (map_cechAugmentation₀_comp_cechComplexFunctorMap U
+    (homFunctor.{w} G) hT P) (ULift.up s)).symm.trans <|
+      congrArg (ConcreteCategory.hom (((cechComplexFunctorMap U (homFunctor.{w} G)).app P).f 0))
+        (homFunctor_map_up _ s)
 
 variable {P}
 
 /-- **Čech acyclicity can be tested in abelian groups.** If the augmented Čech complex of `P ⋙ F`
 for the family `U` is exact for every additive functor `F` to abelian groups which preserves
 products, then so is that of `P`. The functors `F` need not be exact: it suffices to take the
-functors `Hom(G, -)` for all objects `G`, lifted to a universe with the products needed. This is the
-argument of `HomologicalComplex.acyclic_of_isSeparating`, for a complex which need not be acyclic in
-degree `0`. -/
+functors `Hom(G, -)` for all objects `G`, lifted to a universe with the products needed. -/
 theorem quasiIso_cechAugmentation_of_forall_comp [HasZeroObject A] [CategoryWithHomology A]
     {T : C} (hT : IsTerminal T)
     (h : ∀ (F : A ⥤ AddCommGrpCat.{max w v'}) [F.Additive]
       [∀ J : Type w, PreservesLimitsOfShape (Discrete J) F],
       QuasiIso (cechAugmentation U hT (P ⋙ F))) :
     QuasiIso (cechAugmentation U hT P) := by
+  -- the argument of `HomologicalComplex.acyclic_of_isSeparating`, for a complex which need not be
+  -- acyclic in degree `0`
   rw [quasiIso_cechAugmentation_iff, ← quasiIsoAt_cechAugmentation_zero_iff,
     quasiIsoAt_cechAugmentation_zero_iff_isLimit]
   refine ⟨⟨Fork.IsLimit.ofExistsUnique fun s ↦ ?_⟩, fun n ↦ ?_⟩

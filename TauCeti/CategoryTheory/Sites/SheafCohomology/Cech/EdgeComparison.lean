@@ -146,18 +146,7 @@ lemma cechRowCoaugmentation_comp_d :
   have hτ : ε.augmentationι ≫ Functor.whiskerLeft K τ = 0 := by
     ext Y
     simp [τ, NatTrans.augmentationι_app]
-  -- the comparison of coefficients is natural in the functor, here for the differential `G 0 ⟶ G 1`
-  have h : (cechComplexFunctorMapIso U (G 0)).inv.app K ≫
-      (NatTrans.mapHomologicalComplex τ _).app ((cechComplexFunctor U).obj K) =
-        (cechComplexFunctor U).map (Functor.whiskerLeft K τ) ≫
-          (cechComplexFunctorMapIso U (G 1)).inv.app K := by
-    have := cechComplexFunctorMap_app_natTrans U (G 0) τ K
-    rw [← cechComplexFunctorMapIso_hom, ← cechComplexFunctorMapIso_hom] at this
-    have sq : CommSq ((cechComplexFunctorMapIso U (G 0)).app K).hom
-      ((NatTrans.mapHomologicalComplex τ _).app ((cechComplexFunctor U).obj K))
-      ((cechComplexFunctor U).map (Functor.whiskerLeft K τ))
-      ((cechComplexFunctorMapIso U (G 1)).app K).hom := ⟨this.symm⟩
-    exact sq.horiz_inv.w
+  have h := cechComplexFunctorMapIso_inv_app_natTrans U (G 0) τ K
   simp only [cechRowCoaugmentation, Category.assoc, flipXIso_hom_comp_flip_d]
   rw [reassoc_of% h, ← Functor.map_comp_assoc, hτ, Functor.map_zero, zero_comp]
 
@@ -235,12 +224,9 @@ lemma rowCoaugmentation_cechAugmentation₀_comp_cechComplexFunctorMapIso_hom_ap
         (cechComplexFunctorMapIso U (HomologicalComplex.eval A (ComplexShape.up ℕ) q)).hom.app K =
       cechAugmentation U hT (K ⋙ HomologicalComplex.eval A (ComplexShape.up ℕ) q) := by
   refine HomologicalComplex.from_single_hom_ext ?_
-  -- the isomorphism in `cechAugmentation₀_def` is the identity of `K(T)` by definition
-  have h₀ : (cechAugmentation₀ U hT K).f q = ((cechAugmentation U hT K).f 0).f q :=
-    congrArg (fun f ↦ f.f q) ((cechAugmentation₀_def U hT K).trans (Category.id_comp _))
-  rw [HomologicalComplex.comp_f, rowCoaugmentation_f_zero, h₀, ← HomologicalComplex.eval_map,
-    cechComplexFunctorMapIso_hom]
-  exact map_cechAugmentation_f_zero_comp_cechComplexFunctorMap U
+  rw [HomologicalComplex.comp_f, rowCoaugmentation_f_zero, ← HomologicalComplex.eval_map,
+    cechComplexFunctorMapIso_hom, ← cechAugmentation₀_eq_f_zero]
+  exact map_cechAugmentation₀_comp_cechComplexFunctorMap U
     (HomologicalComplex.eval A (ComplexShape.up ℕ) q) hT K
 
 end Preadditive

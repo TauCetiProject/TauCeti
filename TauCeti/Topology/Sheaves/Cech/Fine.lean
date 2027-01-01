@@ -24,17 +24,16 @@ A sheaf partition of unity `η i : F ⟶ F` subordinate to `U` makes `F` a retra
 its restrictions to the members of `U` (`TopCat.Sheaf.IsPartitionOfUnity.retractPiRestrict`), and
 such retracts are acyclic for `U`
 (`TauCeti.CategoryTheory.quasiIso_cechAugmentation_of_retract_pi`). In terms of cochains this is the
-contraction `(h c)_{i₀ ⋯ iₙ} = ∑ₖ η k (c_{k i₀ ⋯ iₙ})`. The argument is that of
-`TauCeti.smoothSheafModule.quasiIso_cechAugmentation` for the sheaf of smooth functions, where the
-retract `TauCeti.smoothSheafModule.retractPiRestrict` sums functions pointwise; for a general fine
-sheaf the sum is formed by gluing sections.
+contraction `(h c)_{i₀ ⋯ iₙ} = ∑ₖ η k (c_{k i₀ ⋯ iₙ})`. The sheaf of smooth functions is an example
+(`TauCeti.smoothSheafModule.quasiIso_cechAugmentation`).
 
 The space, the index type of the cover and the sections may live in different universes, as long as
 the products of sections over the cover exist.
 
-With `TauCeti.CategoryTheory.homologyIsoHomologyCechComplex`, a resolution by fine sheaves which is
-exact over the finite intersections of the members of `U` computes the Čech cohomology of the
-resolved sheaf for `U`.
+If the coefficient category is abelian and its products indexed by `Fin (n + 1) → ι` are exact,
+where `ι` indexes `U`, for instance for modules over a ring, then a resolution by fine sheaves which
+is exact over the finite intersections of the members of `U` computes the Čech cohomology of the
+resolved sheaf for `U` (`TauCeti.CategoryTheory.homologyIsoHomologyCechComplex`).
 
 ## Main results
 

@@ -67,10 +67,9 @@ to the members of `U`
 (`TopCat.Sheaf.IsPartitionOfUnity.retractPiRestrict`). For sections `x i` of `F` over `U i ∩ W`, the
 section `η i (x i)` vanishes near the points of `W` outside the support of `η i`, so it extends by
 zero to `W`, and the extensions form a locally finite family with a sum over `W`. If the `x i` are
-the restrictions of a section over `W`, the sum is that section. This follows
-`TauCeti.smoothSheafModule.retractPiRestrict`, the case of the sheaf of smooth functions and a
-smooth partition of unity, where the sum is formed pointwise; here it is formed by gluing
-morphisms into the sections, so that `F` may take values in any preadditive category.
+the restrictions of a section over `W`, the sum is that section. For smooth functions and a smooth
+partition of unity `ρ` it is the function `∑ᵢ ρ i • xᵢ`, formed pointwise. In general it is formed
+by gluing morphisms into the sections, so that `F` may take values in any preadditive category.
 
 ## Main definitions
 
@@ -473,7 +472,7 @@ theorem IsPartitionOfUnity.retractPiRestrict_i_comp_π (hη : F.IsPartitionOfUni
 /-- For a sheaf of sets with structure, the component at `i` of the inclusion of `retractPiRestrict`
 sends a section over `W` to its restriction to `U i ∩ W`. -/
 @[simp]
-theorem IsPartitionOfUnity.retractPiRestrict_i_app_π {FC : C → C → Type*} {CC : C → Type*}
+theorem IsPartitionOfUnity.retractPiRestrict_i_app_π_apply {FC : C → C → Type*} {CC : C → Type*}
     [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC]
     (hη : F.IsPartitionOfUnity U η) (W : Opens X) (t : ToType (F.obj.obj (op W))) (i : ι) :
     (Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) i).app (op W)

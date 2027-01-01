@@ -114,10 +114,7 @@ variable {B : Type u'} [Category.{v'} B] [Preadditive B] [HasZeroObject B] [Cate
 
 /-- **Retracts of products of restrictions are acyclic.** Let `C` be thin. If `P` is a retract of
 the product `∏ᵢ P(U i × -)` of its restrictions to the members of `U`, then the augmented Čech
-complex of `P` for `U` is exact. Products need not be exact in the coefficient category: exactness
-can be tested in abelian groups (`quasiIso_cechAugmentation_of_forall_comp`), where they are, and
-each `P(U i × -)` is acyclic for `U`, since `U i` is itself a member of `U`
-(`quasiIso_cechAugmentation_prod_of_hom`).
+complex of `P` for `U` is exact. Products need not be exact in the coefficient category.
 
 This is the Čech form of the acyclicity of fine sheaves. For an open cover `U` of a space and a
 sheaf of modules over a sheaf of rings with a partition of unity `ψ i` subordinate to `U`, the
@@ -127,6 +124,8 @@ retract. -/
 theorem quasiIso_cechAugmentation_of_retract_pi [Quiver.IsThin C] (P : Cᵒᵖ ⥤ B)
     (h : Retract P (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ P)) :
     QuasiIso (cechAugmentation U hT P) :=
+  -- exactness can be tested in abelian groups, where products are exact, and each `P(U i × -)` is
+  -- acyclic for `U`, since `U i` is itself a member of `U`
   quasiIso_cechAugmentation_of_forall_comp U hT fun F _ _ ↦ by
     let G := (Functor.whiskeringRight Cᵒᵖ B AddCommGrpCat.{max w v'}).obj F
     refine quasiIso_cechAugmentation_of_retract U hT _ (h.map G) ?_

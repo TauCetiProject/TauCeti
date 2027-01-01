@@ -39,6 +39,8 @@ sheaf is fine and has no higher sheaf cohomology
 
 * `SmoothPartitionOfUnity.isPartitionOfUnity_smoothSheafAddCommGroup`: a subordinate smooth
   partition of unity induces a sheaf partition of unity on `smoothSheafAddCommGroup I 𝓘(ℝ, V) M V`.
+* `SmoothPartitionOfUnity.isPartitionOfUnity_smoothSheafModule`: the same for the sheaf of modules
+  `TauCeti.smoothSheafModule I M 𝕜 V`.
 * `TauCeti.smoothSheafAddCommGroup.isFine` and
   `TauCeti.smoothSheafAddCommGroup.subsingleton_H_of_pos`: fineness and global positive-degree
   cohomology vanishing on Hausdorff, `σ`-compact finite-dimensional smooth real manifolds.
@@ -129,6 +131,31 @@ theorem isPartitionOfUnity_smoothSheafAddCommGroup (ρ : SmoothPartitionOfUnity 
     rw [← hsum_app, ← TauCeti.smoothSheafAddCommGroup.smulEnd_sum,
       TauCeti.smoothSheafAddCommGroup.smulEnd_hom_app_eq_of_eqOn I V hEq,
       TauCeti.smoothSheafAddCommGroup.smulEnd_one, TopCat.Sheaf.id_app]
+
+/-- A smooth partition of unity `ρ` subordinate to an open family `U` induces a sheaf partition of
+unity on the sheaf of modules `TauCeti.smoothSheafModule I M 𝕜 V` by pointwise multiplication. -/
+theorem isPartitionOfUnity_smoothSheafModule (ρ : SmoothPartitionOfUnity ι I M)
+    (hρ : ρ.IsSubordinate fun i ↦ (U i : Set M)) (𝕜 : Type*) [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] (V : Type v) [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedSpace ℝ V]
+    [IsScalarTower ℝ 𝕜 V] :
+    (TauCeti.smoothSheafModule I M 𝕜 V).IsPartitionOfUnity U
+      (fun i ↦ TauCeti.smoothSheafModule.smulEnd I 𝕜 V (ρ i)) := by
+  refine TopCat.Sheaf.isPartitionOfUnity_iff.2
+    ⟨complSupport ρ, sup_complSupport_eq_top hρ, fun i W hW ↦ ?_, fun x ↦ ?_⟩
+  · ext f
+    refine TauCeti.smoothSheafModule.ext fun y ↦ ?_
+    rw [TauCeti.smoothSheafModule.sectionsEquiv_smulEnd_hom_app_apply,
+      image_eq_zero_of_notMem_tsupport (f := ρ i) (hW y.property)]
+    simp
+  · obtain ⟨N, hxN, s, hs, hsum⟩ := exists_local_finset ρ x
+    refine ⟨N, hxN, s, hs, fun W hW ↦ ?_⟩
+    ext f
+    refine TauCeti.smoothSheafModule.ext fun y ↦ ?_
+    simp only [ModuleCat.hom_sum, LinearMap.sum_apply, map_sum, Submodule.coe_sum,
+      Finset.sum_apply]
+    refine (Finset.sum_congr rfl fun i _ ↦
+      TauCeti.smoothSheafModule.sectionsEquiv_smulEnd_hom_app_apply I 𝕜 V (ρ i) W f y).trans ?_
+    rw [← Finset.sum_smul, hsum hW y, one_smul, ModuleCat.hom_id, LinearMap.id_apply]
 
 end SmoothPartitionOfUnity
 
