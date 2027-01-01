@@ -15,9 +15,11 @@ import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.Order.Group.Finite
 import TauCeti.Topology.Algebra.Module.Complement
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Order.OpenInterval
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.LocallyConvex.HahnBanach
+import Mathlib.Data.Set.Function
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
@@ -33,12 +35,13 @@ and a nonempty bounded convex set C ⊆ A that is relatively open in A. The main
 that if an integer combination of the indicators of finitely many cells is the indicator of a
 compact convex set K, then the same combination of the signs (-1) ^ dim is 1 if K is
 nonempty and 0 otherwise. The argument is an induction on the dimension of the ambient space:
-slicing by the level sets of a nonzero linear functional turns the cells into cells of one
-dimension less, and a one-variable counting argument along the line of levels recovers the
-alternating sum. The Euler relation follows because the relative interiors of the nonempty
-exposed faces of a polytope partition it, and each of them is a cell whose dimension is that of
-the face. The ambient space need not be finite-dimensional: a polytope lies in the
-finite-dimensional span of its extreme points, a complemented subspace onto which the polytope
+a nonempty slice lowers the dimension of a cell by one if the slicing functional is
+nonconstant on it. A constant cell keeps its dimension at its only level. A one-variable
+counting argument along the line of levels recovers the alternating sum. The relative
+interiors of the nonempty exposed faces partition the polytope, and each is a cell of the
+same dimension as its face. The ambient space need not be finite-dimensional: a polytope
+lies in the finite-dimensional span of its extreme points, a complemented subspace onto which
+the polytope
 and its faces are projected.
 
 ## Main results
@@ -289,25 +292,6 @@ private theorem jump_ind_Ioo (hε0 : 0 < ε)
   norm_num
 
 end OneVariable
-
-
-section Main
-
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- The preimage of a compact set under a slice map is compact. -/
-private theorem isCompact_slice [FiniteDimensional ℝ V]
-    (f : V →L[ℝ] ℝ) (e : V) (t : ℝ) {K : Set V} (hK : IsCompact K) :
-    IsCompact (slice f e t K) := by
-  have hclosed : IsClosed (slice f e t K) := hK.isClosed.preimage (continuous_sliceMap f e t)
-  have hbdd : IsBounded (slice f e t K) := by
-    obtain ⟨K0, hK0⟩ :=
-      AffineMap.antilipschitzWith_of_finiteDimensional (injective_sliceMap f e t)
-    exact hK0.isBounded_preimage hK.isBounded
-  exact Metric.isCompact_of_isClosed_isBounded hclosed hbdd
-
-end Main
 
 
 section PreimageCell
@@ -571,7 +555,9 @@ private theorem euler_cells_aux : ∀ m : ℕ,
           (hcell i) _ (AffineSubspace.coe_comap _ _) i.property)
         (slice f e t K)
         (hKc.affine_preimage _)
-        (isCompact_slice f e t hKk)
+        ((ContinuousAffineMap.isClosedEmbedding_of_injective
+            (f := ⟨sliceMap f e t, continuous_sliceMap f e t⟩)
+            (injective_sliceMap f e t)).isCompact_preimage hKk)
         (sum_indicator_slice C n K hsum f e t)
       -- rewrite the subtype sum as a sum over all indices of n i * hw i t
       have hsub : ∑ i : ι', n i *
@@ -711,10 +697,9 @@ private theorem sum_exposed_eq_one {K : Set E} (hK : IsConvexPolytope K) (hne : 
   obtain ⟨P, hP⟩ := Submodule.ClosedComplemented.of_finiteDimensional S
   have hleft : ∀ F ⊆ K, ((↑) '' (P '' F) : Set E) = F := by
     intro F hF
-    rw [Set.image_image]
-    exact (Set.image_congr fun x hx =>
-      ContinuousLinearMap.coe_apply_of_proj hP (hKS (hF hx))).trans
-      (Set.image_id' F)
+    have hInv : Set.LeftInvOn ((↑) : S → E) P F :=
+      fun _ hx => ContinuousLinearMap.coe_apply_of_proj hP (hKS (hF hx))
+    exact hInv.image_image' Subset.rfl
   have hK' : IsConvexPolytope (P '' K) := by
     exact hK.image (P : E →ₗ[ℝ] S).toAffineMap
   have hdim : ∀ G : Set S, finrank ℝ (vectorSpan ℝ ((↑) '' G : Set E)) =
@@ -740,8 +725,8 @@ private theorem sum_exposed_eq_one {K : Set E} (hK : IsConvexPolytope K) (hne : 
     simp only [Set.Finite.mem_toFinset, exposedFaces, Set.mem_ofPred_eq] at hF
     exact hleft F hF.1.subset
   · intro G _
-    rw [Set.image_image]
-    simp [hP]
+    have hInv : Set.LeftInvOn P ((↑) : S → E) G := fun y _ => hP y
+    exact hInv.image_image' Subset.rfl
   · intro F hF
     simp only [Set.Finite.mem_toFinset, exposedFaces, Set.mem_ofPred_eq] at hF
     rw [← hdim (P '' F), hleft F hF.1.subset]

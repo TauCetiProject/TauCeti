@@ -14,7 +14,6 @@ public import Mathlib.Geometry.Convex.Polytope.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
 public import TauCeti.Geometry.Convex.Polytope.Defs
-public import TauCeti.Analysis.Convex.Exposed.Face
 import Mathlib.Analysis.Convex.Between
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
@@ -22,7 +21,6 @@ import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
 import TauCeti.Geometry.Convex.ConvexSpace.Module
 import TauCeti.Analysis.Convex.Polyhedron.Face
-import TauCeti.Analysis.Convex.MinkowskiCaratheodory
 
 /-!
 # Convex polytopes and their vertices
@@ -195,11 +193,6 @@ theorem of_isExposed (hP : IsConvexPolytope P) (hF : IsExposed ℝ P F) : IsConv
 theorem finite_setOf_isExposed (hP : IsConvexPolytope P) : {F | IsExposed ℝ P F}.Finite :=
   hP.finite_setOf_convex_isExtreme.subset fun _ hF => ⟨hF.convex hP.convex, hF.isExtreme⟩
 
-/-- The minimal exposed face of a polytope at one of its points is exposed. -/
-theorem isExposed_minExposedFace (hK : IsConvexPolytope P) {x : E} (hx : x ∈ P) :
-    IsExposed ℝ P (P.minExposedFace x) :=
-  hK.finite_setOf_isExposed.isExposed_minExposedFace hx
-
 variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
 
 /-- A convex polytope is compact. -/
@@ -213,12 +206,6 @@ variable [T2Space E] [FiniteDimensional ℝ E]
 theorem isConvexPolyhedron (hP : IsConvexPolytope P) : IsConvexPolyhedron P := by
   obtain ⟨S, hS, rfl⟩ := isConvexPolytope_iff.mp hP
   exact hS.isConvexPolyhedron_convexHull
-
-/-- A point lies in the relative interior of its minimal exposed face of a polytope. -/
-theorem mem_intrinsicInterior_minExposedFace
-    (hK : IsConvexPolytope P) (x : E) :
-    x ∈ intrinsicInterior ℝ (P.minExposedFace x) :=
-  hK.isConvexPolyhedron.mem_intrinsicInterior_minExposedFace x
 
 /-- Every point of a polytope lies in the relative interior of exactly one exposed face. -/
 theorem existsUnique_mem_intrinsicInterior_isExposed

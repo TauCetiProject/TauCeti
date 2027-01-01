@@ -325,8 +325,8 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
   [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] [FiniteDimensional ℝ E] {P : Set E}
 
 /-- A point lies in the relative interior of its minimal exposed face of a convex polyhedron.
-For a point outside the polyhedron, the defining intersection is empty and the face is
-the whole space. -/
+For a point outside the polyhedron, the family in the defining intersection is empty,
+so the intersection is the whole space. -/
 theorem mem_intrinsicInterior_minExposedFace
     (hP : IsConvexPolyhedron P) (x : E) :
     x ∈ intrinsicInterior ℝ (P.minExposedFace x) := by
@@ -351,12 +351,7 @@ theorem existsUnique_mem_intrinsicInterior_isExposed
   rintro G ⟨hG, hxG⟩
   have hxGF : x ∈ G := intrinsicInterior_subset hxG
   have hFG : P.minExposedFace x ⊆ G := hG.minExposedFace_subset hxGF
-  have hGFK : IsExposed ℝ P (G ∩ P.minExposedFace x) := by
-    simpa using IsExposed.inter_inter hG hF
-  have hinter : IsExposed ℝ G (G ∩ P.minExposedFace x) := by
-    simpa using hGFK.inter_of_subset hG.subset
-  have heq : G ∩ P.minExposedFace x = G :=
-    hinter.eq_of_mem_intrinsicInterior ⟨hxGF, P.mem_minExposedFace x⟩ hxG
-  exact Subset.antisymm (heq ▸ inter_subset_right) hFG
+  exact ((hF.mono hG.subset hFG).eq_of_mem_intrinsicInterior
+    (P.mem_minExposedFace x) hxG).symm
 
 end TauCeti.IsConvexPolyhedron

@@ -145,8 +145,8 @@ end Face
 section MinExposedFace
 
 /-- The *minimal exposed face* of `K` at `x`: the intersection of all exposed subsets of `K`
-that contain `x`. For a point of a convex polyhedron it is the unique exposed face whose
-relative interior contains the point
+that contain `x`. For a point of a convex polyhedron in a finite-dimensional Hausdorff real
+topological vector space, it is the unique exposed face whose relative interior contains the point
 (`TauCeti.IsConvexPolyhedron.existsUnique_mem_intrinsicInterior_isExposed`). -/
 def minExposedFace {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
     (K : Set X) (x : X) : Set X :=
@@ -175,7 +175,7 @@ theorem mem_minExposedFace_iff {X : Type*} [AddCommGroup X] [Module ℝ X] [Topo
 theorem _root_.IsExposed.minExposedFace_subset {X : Type*} [AddCommGroup X] [Module ℝ X]
     [TopologicalSpace X] {K F : Set X} {x : X} (hF : IsExposed ℝ K F)
     (hxF : x ∈ F) : K.minExposedFace x ⊆ F :=
-  fun _ hy => mem_iInter₂.1 hy F ⟨hF, hxF⟩
+  fun _ hy => mem_minExposedFace_iff.mp hy F hF hxF
 
 /-- If a set has finitely many exposed subsets, the minimal exposed face at a point of the set
 is itself exposed. -/
