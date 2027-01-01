@@ -45,6 +45,8 @@ along `e D`, for a scalar `e ∈ S` of square zero.
 
 * `TauCeti.CurrentAlgebra.sugawaraOuterDerivationHom_ofCompletedDifferential`: a derivation which
   represents `θ ξ`.
+* `TauCeti.CurrentAlgebra.mkQ_lie_eq_sugawaraOuterDerivationHom`: a derivation which represents
+  `θ [ξ, η]`.
 * `TauCeti.CurrentAlgebra.sugawaraOuterDerivationHom_completedD_coord`: the value at `dq_j`.
 * `TauCeti.CurrentAlgebra.characterDeformation_comp_sugawaraOperHom_of_mkQ_eq`: the first-order
   motion of a central character along `θ ξ`.
@@ -128,6 +130,19 @@ theorem sugawaraOuterDerivationHom_ofCompletedDifferential (ξ : CompletedDiffer
         (tendsto_sugawaraOperLift hΦ hΦs h) ξ) := by
   rw [sugawaraOuterDerivationHom, completedCotangentToOuterDerivation_eq_mkQ _ _ _ _
     (levelSpecialization_sugawaraOperLift hΦ hΦs h), ContinuousLinearEquiv.symm_apply_apply]
+
+/-- If `D` and `E` represent `θ ξ` and `θ η`, their commutator represents `θ [ξ, η]`. -/
+theorem mkQ_lie_eq_sugawaraOuterDerivationHom {ξ η : CompletedDifferential Unit K}
+    {D E : continuousDerivationLieAlgebra K Û}
+    (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation K Û) =
+      sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ ξ))
+    (hE : (LieIdeal.mkQ _ E : ContinuousOuterDerivation K Û) =
+      sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ η)) :
+    (LieIdeal.mkQ _ ⁅D, E⁆ : ContinuousOuterDerivation K Û) =
+      sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ
+        ((ρ).completedKoszulBracket hρ ξ η)) := by
+  rw [LieHom.map_lie, hD, hE, ← LieHom.map_lie,
+    PoissonBracket.ofCompletedDifferential_lie_ofCompletedDifferential]
 
 /-- **The value of `θ` at `dq_j`** is the class of the completed Witt vector field
 `t^{-j-1} d/dt`, up to the scalar `(6 / dim L) a⁻¹`. -/

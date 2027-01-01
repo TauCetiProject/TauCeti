@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.Norm.Defs
+public import Mathlib.RingTheory.Trace.Defs
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 import Mathlib.Algebra.Group.Pi.Units
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
@@ -53,7 +54,8 @@ field component above it.
 
 Over a field `k`, a finite reduced `k`-algebra `Q` has dimension the sum of the dimensions of its
 residue fields (`IsArtinianRing.sum_finrank_quotient_maximalSpectrum`), and the norm of `x ∈ Q` is
-the product of the norms of its components (`IsArtinianRing.norm_eq_prod_norm_quotient`).
+the product of the norms of its components (`IsArtinianRing.norm_eq_prod_norm_quotient`); its trace
+is the sum of the traces of its components (`IsArtinianRing.trace_eq_sum_trace_quotient`).
 -/
 
 public section
@@ -291,6 +293,16 @@ theorem norm_eq_prod_norm_quotient (x : Q) :
     Algebra.norm k x = ∏ m : MaximalSpectrum Q, Algebra.norm k (Ideal.Quotient.mk m.asIdeal x) := by
   have : IsArtinianRing Q := .of_finite k Q
   rw [← Algebra.norm_eq_of_algEquiv ((equivPi Q).restrictScalars k), TauCeti.Algebra.norm_pi]
+  simp only [AlgEquiv.coe_restrictScalars, equivPi_apply]
+
+omit [IsArtinianRing Q] in
+/-- The trace of an element `x` of a finite reduced algebra `Q` over a field `k` is the sum of
+the traces of its components `x mod m` in the residue fields `Q ⧸ m`. -/
+theorem trace_eq_sum_trace_quotient (x : Q) :
+    Algebra.trace k Q x =
+      ∑ m : MaximalSpectrum Q, Algebra.trace k (Q ⧸ m.asIdeal) (Ideal.Quotient.mk m.asIdeal x) := by
+  have : IsArtinianRing Q := .of_finite k Q
+  rw [← Algebra.trace_eq_of_algEquiv ((equivPi Q).restrictScalars k), TauCeti.Algebra.trace_pi]
   simp only [AlgEquiv.coe_restrictScalars, equivPi_apply]
 
 end Field

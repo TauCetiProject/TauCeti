@@ -18,7 +18,9 @@ Over a commutative ring `R`, the image of a Lie algebra `L` under
 assumption on this map is needed.
 
 * `TauCeti.UniversalEnvelopingAlgebra.induction_ι` gives induction on the generators and
-  scalars. If `L` is finite as a module, `U(L)` is of finite type as an algebra.
+  scalars, and `TauCeti.UniversalEnvelopingAlgebra.induction_mul_ι` gives induction by right
+  multiplication by generators. If `L` is finite as a module, `U(L)` is of finite type as an
+  algebra.
 * `Submodule.ι_mem_of_mem_lieSpan` and
   `TauCeti.UniversalEnvelopingAlgebra.mem_center_iff_forall_lie_ι` describe how Lie
   generation interacts with left ideals and how to test centrality on generators.
@@ -65,6 +67,24 @@ theorem induction_ι {p : U → Prop}
     (fun a b _ _ => add a b) (fun a b _ _ => mul a b) (adjoin_range_ι R L ▸ Algebra.mem_top)
   rintro _ ⟨x, rfl⟩
   exact ι x
+
+/-- Induction on elements of `U(L)` by right multiplication: a property which holds for `1` and is
+preserved by sums, by scalars and by right multiplication by the Lie generators holds for every
+element. -/
+@[elab_as_elim]
+theorem induction_mul_ι {p : U → Prop} (one : p 1) (add : ∀ u v, p u → p v → p (u + v))
+    (smul : ∀ (r : R) u, p u → p (r • u)) (mul_ι : ∀ u (x : L), p u → p (u * ι R x)) (u : U) :
+    p u := by
+  -- Right multiplication by `u` preserves the property; apply this to `1`.
+  suffices h : ∀ v, p v → p (v * u) by simpa using h 1 one
+  induction u using induction_ι with
+  | ι x => exact fun v ↦ mul_ι v x
+  | algebraMap r =>
+    intro v hv
+    rw [← Algebra.commutes, ← Algebra.smul_def]
+    exact smul r v hv
+  | add a b ha hb => exact fun v hv ↦ by simpa only [mul_add] using add _ _ (ha v hv) (hb v hv)
+  | mul a b ha hb => exact fun v hv ↦ by simpa only [mul_assoc] using hb _ (ha v hv)
 
 variable {R L}
 

@@ -27,11 +27,11 @@ Two points `a`, `b` of the plane lie in the same connected component of the comp
 set `K` **exactly when** the *Borsuk map* `z ↦ (z - a) / (z - b)` admits a continuous logarithm on
 `K`. `TauCeti/Analysis/Complex/ContinuousLog/Basic.lean` introduces the predicate
 `TauCeti.HasContinuousLogOn` and proves the implication that needs no duality — a logarithm exists
-as soon as the two points are joined inside `Kᶜ` (`TauCeti.hasContinuousLogOn_sub_div_sub`) — and
-records the converse as the missing input. This file proves the converse,
-`TauCeti.mem_connectedComponentIn_of_hasContinuousLogOn`, and reads the resulting equivalence off
-as **Janiszewski's theorem**: two bounded closed sets whose intersection is preconnected, neither of
-which separates `a` from `b`, have a union that does not separate them either.
+as soon as the two points are joined inside `Kᶜ` (`TauCeti.hasContinuousLogOn_sub_div_sub`). This
+file proves the converse, `TauCeti.mem_connectedComponentIn_of_hasContinuousLogOn`, and reads the
+resulting equivalence off as **Janiszewski's theorem**: two bounded closed sets whose intersection
+is preconnected, neither of which separates `a` from `b`, have a union that does not separate them
+either.
 
 ## The argument
 
@@ -85,7 +85,8 @@ zero-free continuous function through `Complex.exp` is supplied by Mathlib's
 ## Janiszewski's second theorem
 
 The same logarithms give the companion statement: if `S` and `T` are closed and connected and their
-intersection is bounded but **not** connected, then `S ∪ T` separates the plane. Split `S ∩ T` into
+intersection is bounded but **not** preconnected, that is nonempty and disconnected, then `S ∪ T`
+separates the plane. Split `S ∩ T` into
 two disjoint closed pieces `P ∋ a` and `Q ∋ b`; the frontier `Z` of a thin neighbourhood of `P` is a
 compact set missing `S ∩ T` that separates `a` from `b`, so by Borsuk's theorem the Borsuk map of
 `a` and `b` has no continuous logarithm on `Z`. If the complement of `S ∪ T` were connected, one
@@ -112,14 +113,17 @@ Taking for `b` a point far to the left of a bounded closed set `K`, Borsuk's the
   sets do not together separate the plane, the Borsuk map of two of their common points has a
   continuous logarithm on every compact set missing their intersection.
 * `TauCeti.not_isPreconnected_compl_union_of_not_isPreconnected_inter` — **Janiszewski's second
-  theorem**: two closed connected sets with bounded disconnected intersection separate the plane.
+  theorem**: two closed connected sets whose intersection is bounded and not preconnected (so it is
+  nonempty) together separate the plane.
 * `TauCeti.hasContinuousLogOn_sub_iff_notMem_filledHull` — a point lies outside the filled hull of a
   bounded closed set exactly when the map to it has a continuous logarithm there.
 
 ## References
 
-* K. Borsuk, *Über Schnitte der euklidischen Räume*, Math. Ann. **106** (1932), 239–248.
-* S. Janiszewski, *Sur les coupures du plan faites par les continus*, Prace Mat.-Fiz. **26** (1913).
+* K. Borsuk, *Über Schnitte der n-dimensionalen Euklidischen Räume*, Math. Ann. **106** (1932),
+  239–248.
+* Z. Janiszewski, *O rozcinaniu płaszczyzny przez kontinua* (*Sur les coupures du plan faites par
+  des continus*), Prace Mat.-Fiz. **26** (1913), Theorems A and B.
 * R. B. Burckel, *An Introduction to Classical Complex Analysis I*, §4.
 * J. R. Munkres, *Topology*, §61–63.
 -/

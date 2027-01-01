@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.OfMulCoalgHom
-public import TauCeti.Algebra.Bialgebra.TensorProduct
+public import TauCeti.Algebra.Bialgebra.Tensor.Product
 public import TauCeti.Algebra.Coalgebra.Convolution.Conjugation
 import Mathlib.RingTheory.Bialgebra.GroupLike
 

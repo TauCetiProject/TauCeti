@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Reduced
 public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
+import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Points
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Reduced
 
 /-!
 # Zariski closures of subgroups of rational points
@@ -223,12 +224,6 @@ instance smooth_ofPointSubgroup [LocallyOfFiniteType G.X.hom] :
     Smooth (((ofPointSubgroup H).val : Grp (Over (Spec (.of K)))).X.hom) :=
   GroupScheme.smooth_of_isReduced _
 
-/-- The closure subgroup of a proper group scheme is proper over the field. -/
-instance isProper_ofPointSubgroup [IsProper G.X.hom] :
-    IsProper (((ofPointSubgroup H).val : Grp (Over (Spec (.of K)))).X.hom) := by
-  rw [← Over.w (ofPointSubgroup H).val.arrow.hom.hom]
-  infer_instance
-
 /-- A rational point factors through the closure subgroup if and only if its underlying point
 lies in the Zariski closure. -/
 theorem exists_comp_ofPointSubgroup_arrow_iff {p : 𝟙_ (Over (Spec (.of K))) ⟶ G.X} :
@@ -270,24 +265,10 @@ theorem ofPointSubgroup_le_iff (P : ClosedSubgroupScheme G) :
     rw [Grp.comp_hom_hom] at hg
     rw [← Over.pointValue_comp, Category.assoc, hg, hq]
   · intro h
-    let i := P.val.arrow.hom.hom
-    have hi : (pointClosure H : Set G.X.left) ⊆ Set.range i.left :=
+    have hi : (pointClosure H : Set G.X.left) ⊆ Set.range P.val.arrow.hom.hom.left :=
       closure_minimal (by rintro _ ⟨p, hp, rfl⟩; exact h p hp)
-        (IsClosedImmersion.isClosedEmbedding i.left).isClosed_range
-    have hker : i.left.ker ≤ (closureInclusion H).left.ker := by
-      rw [ker_closureInclusion]
-      refine Scheme.IdealSheafData.le_support_iff_le_vanishingIdeal.mp ?_
-      apply SetLike.coe_subset_coe.mp
-      rwa [Scheme.Hom.support_ker,
-        (IsClosedImmersion.isClosedEmbedding i.left).isClosed_range.closure_eq]
-    let f := closedImmersionOverLift i (closureHom H).hom.hom hker
-    have hf : f ≫ i = (closureHom H).hom.hom := closedImmersionOverLift_comp _ _ _
-    have : Mono i := Over.mono_of_mono_left i
-    have : IsMonHom f := by
-      constructor <;> rw [← cancel_mono i] <;>
-        simp only [Category.assoc, IsMonHom.one_hom, IsMonHom.mul_hom,
-          tensorHom_comp_tensorHom_assoc, hf]
-    rw [ofPointSubgroup, coe_mk]
-    exact Subobject.mk_le_of_comm (Grp.homMk (A := closureGrp H) f) (by ext1; exact hf)
+        (IsClosedImmersion.isClosedEmbedding P.val.arrow.hom.hom.left).isClosed_range
+    exact le_iff_ker_le.2 (Scheme.Hom.ker_le_ker_of_range_subset _ _
+      ((range_ofPointSubgroup_arrow H).trans_subset hi))
 
 end TauCeti.ClosedSubgroupScheme
