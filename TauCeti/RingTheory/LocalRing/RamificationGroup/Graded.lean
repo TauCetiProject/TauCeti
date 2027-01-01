@@ -68,6 +68,8 @@ faithful then `G_0` is cyclic.
 
 ## Main results
 
+* `TauCeti.smul_pow_sub_sub_nsmul_mem`: for a monoid acting on a ring, if `σ - 1` maps the ring
+  into an ideal `I` and `I` into an ideal `J`, then `σ ^ m x - x ≡ m (σ x - x)` modulo `J`.
 * `TauCeti.IsLocalRing.commutator_ramificationGroup_le` and
   `TauCeti.IsLocalRing.isMulCommutative_ramificationGroupGraded`: for `i ≥ 1`,
   `[G_i, G_i] ≤ G_{i+1}`, so the graded piece `G_i / G_{i+1}` is commutative.
@@ -153,6 +155,36 @@ open IsLocalRing Polynomial
 
 namespace TauCeti
 
+/-! ### The first-order expansion of powers of a ring automorphism -/
+
+section FirstOrder
+
+variable {G : Type*} [Monoid G] {S : Type*} [Ring S] [MulSemiringAction G S]
+
+/-- If `σ - 1` maps `S` into an ideal `I` and `I` into an ideal `J`, then the powers of `σ` act to
+first order like multiples of `σ`: `σ ^ m x - x ≡ m (σ x - x)` modulo `J`. -/
+theorem smul_pow_sub_sub_nsmul_mem {I J : Ideal S} {σ : G}
+    (hI : ∀ x : S, σ • x - x ∈ I) (hJ : ∀ y ∈ I, σ • y - y ∈ J) (m : ℕ) (x : S) :
+    σ ^ m • x - x - m • (σ • x - x) ∈ J := by
+  -- Every power of `σ` moves `x` by an element of `I`.
+  have hy (k : ℕ) : σ ^ k • x - x ∈ I := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', mul_smul, ← sub_add_sub_cancel _ (σ ^ k • x)]
+      exact add_mem (hI _) ih
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have hsplit : σ ^ (m + 1) • x - x - (m + 1) • (σ • x - x) =
+        (σ ^ m • x - x - m • (σ • x - x)) + (σ • (σ ^ m • x - x) - (σ ^ m • x - x)) := by
+      simp only [pow_succ', mul_smul, smul_sub, add_nsmul, one_nsmul]
+      abel
+    rw [hsplit]
+    exact add_mem ih (hJ _ (hy m))
+
+end FirstOrder
+
 namespace IsLocalRing
 
 /-! ### Positive depth over a local ring -/
@@ -186,31 +218,12 @@ theorem smul_sub_mem_maximalIdeal_pow_of_mem_ramificationGroup {n k : ℕ} {σ :
     · rw [smul_add, (by ring : σ • a + σ • b - (a + b) = (σ • a - a) + (σ • b - b))]
       exact add_mem ha hb
 
-omit [IsLocalRing S] in
-/-- If `σ - 1` maps `S` into an ideal `I` and `I` into a smaller ideal `J`, then the powers of `σ`
-act to first order like multiples of `σ`: `σ ^ m x - x ≡ m (σ x - x)` modulo `J`. -/
-private theorem smul_pow_sub_sub_nsmul_mem_of_le {I J : Ideal S} (hJI : J ≤ I) {σ : G}
-    (hI : ∀ x : S, σ • x - x ∈ I) (hJ : ∀ y ∈ I, σ • y - y ∈ J) (m : ℕ) (x : S) :
-    σ ^ m • x - x - m • (σ • x - x) ∈ J := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    have hy : σ ^ m • x - x ∈ I := by
-      simpa using add_mem (hJI ih) (nsmul_mem (hI x) m)
-    have hsplit : σ ^ (m + 1) • x - x - (m + 1) • (σ • x - x) =
-        (σ ^ m • x - x - m • (σ • x - x)) + (σ • (σ ^ m • x - x) - (σ ^ m • x - x)) := by
-      simp only [pow_succ', mul_smul, smul_sub, add_nsmul, one_nsmul]
-      abel
-    rw [hsplit]
-    exact add_mem ih (hJ _ hy)
-
 /-- At positive depth the powers of `σ ∈ G_{n+1}` act to first order like multiples of `σ`:
 `σ ^ m x - x ≡ m (σ x - x)` modulo `𝔪 ^ (n + 3)`. -/
-private theorem smul_pow_sub_sub_nsmul_mem {n : ℕ} {σ : G}
+private theorem smul_pow_sub_sub_nsmul_mem_maximalIdeal_pow {n : ℕ} {σ : G}
     (hσ : σ ∈ ramificationGroup G S (n + 1 : ℕ)) (m : ℕ) (x : S) :
     σ ^ m • x - x - m • (σ • x - x) ∈ maximalIdeal S ^ (n + 3) :=
-  smul_pow_sub_sub_nsmul_mem_of_le (Ideal.pow_le_pow_right (by omega))
-    (mem_ramificationGroup_natCast_iff.mp hσ)
+  smul_pow_sub_sub_nsmul_mem (mem_ramificationGroup_natCast_iff.mp hσ)
     (fun _ hy ↦ Ideal.pow_le_pow_right (by omega)
       (smul_sub_mem_maximalIdeal_pow_of_mem_ramificationGroup hσ hy)) m x
 
@@ -274,7 +287,7 @@ theorem pow_mem_ramificationGroup_of_charP (p : ℕ) [CharP (ResidueField S) p] 
   have hpd : p • (σ • x - x) ∈ maximalIdeal S ^ (n + 3) := by
     rw [nsmul_eq_mul, pow_succ']
     exact Ideal.mul_mem_mul hp (mem_ramificationGroup_natCast_iff.mp hσ x)
-  simpa using add_mem (smul_pow_sub_sub_nsmul_mem hσ p x) hpd
+  simpa using add_mem (smul_pow_sub_sub_nsmul_mem_maximalIdeal_pow hσ p x) hpd
 
 /-- At positive depth, `σ ∈ G_i` lies in `G_{i+1}` as soon as some power `σ ^ m` does, for an
 exponent `m` that is nonzero in the residue field. -/
@@ -289,7 +302,7 @@ theorem mem_ramificationGroup_add_one_of_pow_mem {i : ℤ} (hi : 0 < i) {σ : G}
     rwa [← residue_ne_zero_iff_isUnit, map_natCast]
   refine (Ideal.unit_mul_mem_iff_mem _ hu).mp ?_
   rw [← nsmul_eq_mul]
-  simpa using sub_mem (hpow x) (smul_pow_sub_sub_nsmul_mem hσ m x)
+  simpa using sub_mem (hpow x) (smul_pow_sub_sub_nsmul_mem_maximalIdeal_pow hσ m x)
 
 /-- **In residue characteristic `p` every element of a positive-depth graded piece `G_i / G_{i+1}`
 satisfies `x ^ p = 1`**, by `TauCeti.IsLocalRing.pow_mem_ramificationGroup_of_charP`. -/
@@ -735,7 +748,7 @@ theorem mem_ramificationGroup_one_of_tameCharacter_eq_one_of_pow_mem
   refine (Ideal.unit_mul_mem_iff_mem _ hu).mp ?_
   rw [← nsmul_eq_mul]
   simpa using sub_mem ((mem_ramificationGroup_natCast_iff (n := 1)).mp hpow x)
-    (smul_pow_sub_sub_nsmul_mem_of_le (Ideal.pow_le_self two_ne_zero) hI hJ m x)
+    (smul_pow_sub_sub_nsmul_mem hI hJ m x)
 
 /-- **An involution in inertia has tame character `-1`.** If `G` acts faithfully and `σ ∈ G_0`
 satisfies `σ ^ 2 = 1` and `σ ≠ 1`, then `θ_0(σ) = -1`. No hypothesis on the residue extension or
