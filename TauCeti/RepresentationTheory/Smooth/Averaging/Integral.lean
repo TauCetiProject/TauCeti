@@ -96,12 +96,10 @@ theorem setIntegral_apply_apply_eq_measureReal_smul_smoothAverage [SeparatelyCon
     have hpre : (· * (k : G)) ⁻¹' (K : Set G) = K := by
       ext g
       exact K.mul_mem_cancel_right k.property
-    have h := (MeasurableEquiv.mulRight (k : G)).restrict_map μ K
-    rw [MeasurableEquiv.coe_mulRight, map_mul_right_eq_self, hpre] at h
-    have h2 := integral_map_equiv (MeasurableEquiv.mulRight (k : G)) (μ := μ.restrict K)
-      fun g ↦ φ (ρ g v)
-    rw [MeasurableEquiv.coe_mulRight, ← h] at h2
-    simpa [J] using h2.symm
+    have h := (measurePreserving_mul_right μ (k : G)).setIntegral_preimage_emb
+      (measurableEmbedding_mulRight (k : G)) (fun g ↦ φ (ρ g v)) K
+    rw [hpre] at h
+    simpa [J] using h
   have hconst (w : V) (hw : ∀ k : K, ρ k w = w) : J w = μ.real K • φ w := by
     have h : Set.EqOn (fun g ↦ φ (ρ g w)) (fun _ ↦ φ w) K :=
       fun g hg ↦ congrArg φ (hw ⟨g, hg⟩)
