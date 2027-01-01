@@ -590,16 +590,17 @@ theorem deRhamMap_smul [Algebra F K] [Algebra F Ω] [IsScalarTower F L Ω] [IsSc
     (haf : ∀ (g : G) (x : D), (a • f) (g • x) = g • (a • f) x) :
     M.deRhamMap M' (a • f) haf = a • M.deRhamMap M' f hf :=
   (eq_deRhamMap haf fun x ↦ by
-    have h : SemilinearTensor.tmul L (1 : Ω) (a • f x) =
-        algebraMap F Ω a • SemilinearTensor.tmul L 1 (f x) :=
-      (SemilinearTensor.equiv L Ω D' Ω).injective <| by
-        rw [map_smul, SemilinearTensor.equiv_tmul, SemilinearTensor.equiv_tmul,
-          ← algebraMap_smul L a (f x), TensorProduct.tmul_smul,
-          IsScalarTower.algebraMap_apply F L Ω, algebraMap_smul Ω (algebraMap F L a)]
+    -- Move `a` across the tensor product, from `D'` to the coefficient `1 : Ω`.
+    have h (y : D') : SemilinearTensor.tmul L (1 : Ω) (a • y) =
+        algebraMap F Ω a • SemilinearTensor.tmul L 1 y := by
+      rw [← algebraMap_smul L a y, SemilinearTensor.tmul_smul, algebraMap_smul,
+        ← SemilinearTensor.smul_tmul_left, ← SemilinearTensor.smul_tmul_left]
+      simp [Algebra.smul_def]
+    -- Turn `a` into a scalar of `K` so that it passes through the base change.
     rw [LinearMap.smul_apply, h, map_smul, comparison_tmul_deRhamMap (M := M) (M' := M') hf,
       ← algebraMap_smul K a (M.deRhamMap M' f hf), LinearMap.baseChange_smul,
-      LinearMap.smul_apply, IsScalarTower.algebraMap_apply F K Ω,
-      algebraMap_smul Ω (algebraMap F K a)]).symm
+      LinearMap.smul_apply]
+    simp only [algebraMap_smul]).symm
 
 variable [SMulCommClass G F L] [Module F D'] [IsScalarTower F L D']
 
