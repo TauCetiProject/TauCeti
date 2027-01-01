@@ -112,10 +112,7 @@ private theorem exists_cocharacter_le_lieSubalgebra_unipotentDefiningHopfIdeal
           (g v) = g (Comodule.differential (R := k) (H := H) (M := V) x v)) →
         ∀ n, ∀ v ∈ l.weightFiltration V n, g v ∈ l.weightFiltration V n := by
   have := hV.finite
-  have : IsFaithful k 𝔤 V :=
-    (LieModule.isFaithful_iff k 𝔤 V).mpr <| by
-      rw [Comodule.toEnd_eq_differential]
-      exact hV.differential_injective
+  have := hV.isFaithful_differentialLieModule
   have hsup {r : ℕ} (T : SplitMaximalTorus k H.obj r) (y) : ⨆ n : ℤ, (toEnd k 𝔤 V
       (BialgHom.cocharacterTangent (X := ULift.{u} (Fin r) →₀ ℤ)
         T.coordinateMap.hom y)).eigenspace (n : k) = ⊤ := by

@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Algebra.Lie.Engel
+import Mathlib.Algebra.Lie.LieTheorem
 public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.Lie.Nilradical
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.LowerCentralSeries
 import TauCeti.Algebra.Lie.NilpotentExtension
 import TauCeti.Algebra.Lie.Solvable.NilpotentAction
 import TauCeti.Algebra.Lie.TraceForm
+import TauCeti.Algebra.Lie.Weights.Basic
 import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
@@ -28,8 +31,11 @@ By Engel's theorem, every nonzero finite-dimensional module therefore has a nonz
 derived algebra kills. This is the part of Lie's theorem that holds over a field that is not
 algebraically closed.
 
-In the other direction, over any base ring, a Lie algebra acting faithfully on `V` which stabilizes
-every submodule stable under a subalgebra `U`, for which `V` is a nilpotent `U`-module, is solvable.
+In the other direction, let `U` be a solvable Lie algebra acting triangularizably on a
+finite-dimensional space `V`, for instance over an algebraically closed field. By Lie's theorem `V`
+has a full flag of `U`-submodules. If a Lie algebra `L` acting on `V` stabilizes every
+`U`-submodule, then the derived algebra of `L` acts nilpotently, and `L` is solvable if it acts
+faithfully.
 
 Let `x` be an element of a solvable Lie algebra over a field of characteristic zero which acts
 nilpotently on a finite-dimensional representation. Together with the derived algebra it spans an
@@ -44,9 +50,10 @@ infinite-dimensional representation the trace form vanishes, because traces are 
   vector that all brackets kill.
 * `TauCeti.derivedSeries_le_nilradical_of_isSolvable`: the derived algebra of a finite-dimensional
   solvable Lie algebra is contained in the nilradical.
-* `TauCeti.isSolvable_of_forall_lie_mem_of_isNilpotent`: a Lie algebra acting faithfully on `V` and
-  stabilizing every submodule stable under a subalgebra `U`, for which `V` is a nilpotent
-  `U`-module, is solvable.
+* `TauCeti.isNilpotent_derivedSeries_of_forall_lie_mem`: if `L` stabilizes every `U`-submodule of a
+  triangularizable module over a solvable Lie algebra `U`, then its derived algebra acts
+  nilpotently.
+* `TauCeti.isSolvable_of_forall_lie_mem`: if moreover `L` acts faithfully, then it is solvable.
 * `IsNilpotent.traceForm_eq_zero_of_isSolvable`: in characteristic zero, an element acting
   nilpotently is orthogonal to a solvable Lie algebra for the trace form.
 
@@ -98,60 +105,91 @@ theorem derivedSeries_le_nilradical_of_isSolvable [IsSolvable L] [FiniteDimensio
   exact LieIdeal.le_nilradical K L _
     ((LieIdeal.isNilpotent_iff_isNilpotent_ambient _).mpr this)
 
-/-- Let `L` act faithfully on `V`, let `U` be a Lie subalgebra of `L` such that `V` is a nilpotent
-`U`-module, and let `M` be a Lie subalgebra which stabilizes every submodule of `V` that `U`
-stabilizes. Then `M` is solvable. -/
-theorem isSolvable_of_forall_lie_mem_of_isNilpotent {R L V : Type*} [CommRing R] [LieRing L]
-    [LieAlgebra R L] [AddCommGroup V] [Module R V] [LieRingModule L V] [LieModule R L V]
-    [IsFaithful R L V] {U M : LieSubalgebra R L} [LieModule.IsNilpotent U V]
-    (h : ∀ W : Submodule R V, (∀ u ∈ U, ∀ w ∈ W, ⁅u, w⁆ ∈ W) → ∀ m ∈ M, ∀ w ∈ W, ⁅m, w⁆ ∈ W) :
-    IsSolvable M := by
-  -- Let `W i` be the lower central series of `V` as a `U`-module. Modulo `W (i + 1)`, every vector
-  -- of `W i` is an eigenvector of `M`. So the derived algebra of `M` maps `W i` into `W (i + 1)`,
-  -- and by induction the `(j + 1)`-st derived algebra maps `W i` into `W (i + j + 1)`.
-  let W (i : ℕ) : Submodule R V := (lowerCentralSeries R U V i).toSubmodule
-  have hW : Antitone W := fun _ _ hij ↦ antitone_lowerCentralSeries R U V hij
-  have hU (i : ℕ) {u : L} (hu : u ∈ U) {w : V} (hw : w ∈ W i) : ⁅u, w⁆ ∈ W (i + 1) := by
-    have := LieSubmodule.lie_mem_lie (LieSubmodule.mem_top (R := R) (L := U) (⟨u, hu⟩ : U)) hw
-    rwa [← lowerCentralSeries_succ, LieSubalgebra.coe_bracket_of_module,
-      ← LieSubmodule.mem_toSubmodule] at this
-  have hWM (i : ℕ) (m : M) {w : V} (hw : w ∈ W i) : ⁅m, w⁆ ∈ W i := by
-    rw [LieSubalgebra.coe_bracket_of_module]
-    exact h (W i) (fun u hu w hw ↦ hW i.le_succ (hU i hu hw)) m m.property w hw
-  have hsc (i : ℕ) (m : M) {w : V} (hw : w ∈ W i) :
-      ∃ a : R, ∃ w' ∈ W (i + 1), ⁅m, w⁆ = a • w + w' := by
-    obtain ⟨_, ha, w', hw', heq⟩ := Submodule.mem_sup.mp <|
-      h ((R ∙ w) ⊔ W (i + 1)) (fun u hu z hz ↦ Submodule.mem_sup_right <| hU i hu <|
-        (sup_le ((Submodule.span_singleton_le_iff_mem _ _).mpr hw) (hW i.le_succ) : _ ≤ W i) hz)
-        m m.property w (Submodule.mem_sup_left (Submodule.mem_span_singleton_self w))
-    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp ha
-    exact ⟨a, w', hw', by rw [LieSubalgebra.coe_bracket_of_module, heq]⟩
-  have key (j : ℕ) : ∀ i, ∀ x ∈ derivedSeries R M (j + 1), ∀ w ∈ W i, ⁅x, w⁆ ∈ W (i + j + 1) := by
-    induction j with
-    | zero =>
-      intro i
-      rw [derivedSeries_def, derivedSeriesOfIdeal_succ]
-      refine LieIdeal.lie_mem_of_mem_lie fun a _ b _ w hw ↦ ?_
-      obtain ⟨α, w₁, hw₁, ha⟩ := hsc i a hw
-      obtain ⟨β, w₂, hw₂, hb⟩ := hsc i b hw
-      have : ⁅⁅a, b⁆, w⁆ = (β • w₁ + ⁅a, w₂⁆) - (α • w₂ + ⁅b, w₁⁆) := by
-        simp only [lie_lie, ha, hb, lie_add, lie_smul, smul_add, smul_comm α β w]
-        abel
-      rw [this]
-      exact sub_mem (add_mem (Submodule.smul_mem _ _ hw₁) (hWM _ a hw₂))
-        (add_mem (Submodule.smul_mem _ _ hw₂) (hWM _ b hw₁))
-    | succ j ih =>
-      intro i
-      rw [derivedSeries_def, derivedSeriesOfIdeal_succ]
-      refine LieIdeal.lie_mem_of_mem_lie fun a ha b hb w hw ↦ ?_
-      rw [lie_lie]
-      exact hW (by omega : i + (j + 1) + 1 ≤ i + j + 1 + j + 1)
-        (sub_mem (ih _ a ha _ (ih i b hb w hw)) (ih _ b hb _ (ih i a ha w hw)))
-  obtain ⟨n, hn⟩ := LieModule.IsNilpotent.nilpotent R U V
-  refine IsSolvable.mk (R := R) (k := n + 1) ((LieSubmodule.eq_bot_iff _).mpr fun x hx ↦ ?_)
-  refine IsFaithful.injective_toEnd (R := R) (M := V) (LinearMap.ext fun v ↦ ?_)
-  have := hW (show n ≤ 0 + n + 1 by omega) (key n 0 x hx v (by simp [W]))
-  simpa [W, hn] using this
+section Triangularizable
+
+variable {U V : Type*} [LieRing U] [LieAlgebra K U] [IsSolvable U] [AddCommGroup V] [Module K V]
+  [LieRingModule U V] [LieModule K U V] [IsTriangularizable K U V] [LieRingModule L V]
+  [LieModule K L V] [FiniteDimensional K V]
+
+/-- Let `U` be a solvable Lie algebra acting triangularizably on `V`, and let `L` stabilize every
+`U`-submodule of `V`. Above every proper `U`-submodule `W` there is a larger one which the derived
+algebra of `L` maps into `W`. -/
+private theorem exists_gt_forall_lie_mem_of_ne_top
+    (h : ∀ W : LieSubmodule K U V, ∀ x : L, ∀ w ∈ W, ⁅x, w⁆ ∈ W) {W : LieSubmodule K U V}
+    (hW : W ≠ ⊤) : ∃ W' > W, ∀ x ∈ derivedSeries K L 1, ∀ w ∈ W', ⁅x, w⁆ ∈ W := by
+  -- By Lie's theorem `V ⧸ W` contains an eigenvector of `U`. Let `v` be a representative.
+  have : Nontrivial (V ⧸ W) := Submodule.Quotient.nontrivial_iff.mpr (by simpa using hW)
+  have hsurj := LieSubmodule.Quotient.surjective_mk' W
+  have := (LieSubmodule.Quotient.mk' W).isTriangularizable_of_surjective hsurj
+  obtain ⟨χ, hχ⟩ := exists_nontrivial_weightSpace_of_isSolvable K U (V ⧸ W)
+  obtain ⟨⟨v', hv⟩, hv0⟩ := exists_ne (0 : weightSpace (V ⧸ W) χ)
+  obtain ⟨v, rfl⟩ := hsurj v'
+  have hv (u : U) : ⁅u, LieSubmodule.Quotient.mk' W v⁆ = χ u • LieSubmodule.Quotient.mk' W v :=
+    (mem_weightSpace _ _).mp hv u
+  let P : LieSubmodule K U (V ⧸ W) :=
+    { K ∙ LieSubmodule.Quotient.mk' W v with
+      lie_mem := fun {u w} hw ↦ by
+        obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hw
+        rw [lie_smul, hv]
+        exact Submodule.smul_mem _ _ <| Submodule.smul_mem _ _ <|
+          Submodule.mem_span_singleton_self _ }
+  let W' := P.comap (LieSubmodule.Quotient.mk' W)
+  have hmem {w : V} : w ∈ W' ↔ ∃ a : K, w - a • v ∈ W := by
+    rw [LieSubmodule.mem_comap]
+    refine Submodule.mem_span_singleton.trans (exists_congr fun a ↦ ?_)
+    rw [← LieSubmodule.Quotient.mk_eq_zero, map_sub, map_smul, sub_eq_zero, eq_comm]
+  have hvW' : v ∈ W' := hmem.mpr ⟨1, by simp⟩
+  refine ⟨W', lt_of_le_of_ne (fun w hw ↦ hmem.mpr ⟨0, by simpa using hw⟩) fun hWW' ↦
+    hv0 (Subtype.ext ((LieSubmodule.Quotient.mk_eq_zero W).mpr (hWW' ▸ hvW'))), ?_⟩
+  rw [derivedSeries_def, derivedSeriesOfIdeal_succ]
+  refine LieIdeal.lie_mem_of_mem_lie (W := W'.toSubmodule) (W' := W.toSubmodule)
+    fun x _ y _ w hw ↦ ?_
+  -- The elements `x` and `y` of `L` map `v` to multiples of `v` modulo `W`.
+  obtain ⟨c, hw⟩ := hmem.mp hw
+  obtain ⟨a, hx⟩ := hmem.mp (h W' x v hvW')
+  obtain ⟨b, hy⟩ := hmem.mp (h W' y v hvW')
+  have heq : ⁅⁅x, y⁆, w⁆ = ⁅⁅x, y⁆, w - c • v⁆ + c • ((⁅x, ⁅y, v⁆ - b • v⁆ + b • (⁅x, v⁆ - a • v)) -
+      (⁅y, ⁅x, v⁆ - a • v⁆ + a • (⁅y, v⁆ - b • v))) := by
+    simp only [lie_sub, lie_smul, smul_sub, smul_comm a b v, lie_lie, smul_add]
+    abel
+  rw [heq]
+  exact add_mem (h W _ _ hw) (Submodule.smul_mem _ _ (sub_mem
+    (add_mem (h W _ _ hy) (Submodule.smul_mem _ _ hx))
+    (add_mem (h W _ _ hx) (Submodule.smul_mem _ _ hy))))
+
+/-- Let `U` be a solvable Lie algebra over a field of characteristic zero which acts
+triangularizably on a finite-dimensional space `V`. If a Lie algebra `L` acting on `V` stabilizes
+every `U`-submodule of `V`, then the derived algebra of `L` acts nilpotently on `V`. -/
+theorem isNilpotent_derivedSeries_of_forall_lie_mem
+    (h : ∀ W : LieSubmodule K U V, ∀ x : L, ∀ w ∈ W, ⁅x, w⁆ ∈ W) :
+    LieModule.IsNilpotent (derivedSeries K L 1) V := by
+  let D := derivedSeries K L 1
+  -- A maximal `U`-submodule contained in the upper central series of `V` for `D` is all of `V`.
+  obtain ⟨W, -, hW⟩ := exists_maximal_ge_of_wellFoundedGT (α := LieSubmodule K U V)
+    (fun W ↦ ∃ i, ∀ w ∈ W, w ∈ (⊥ : LieSubmodule K D V).ucs i) ⊥ ⟨0, by simp⟩
+  obtain ⟨i, hi⟩ := hW.prop
+  refine (isNilpotent_iff_exists_ucs_eq_top K).mpr ⟨i, eq_top_iff.mpr fun v _ ↦ hi v ?_⟩
+  by_contra hv
+  obtain ⟨W', hWW', hW'⟩ := exists_gt_forall_lie_mem_of_ne_top h (W := W) fun hW ↦
+    hv (hW ▸ LieSubmodule.mem_top v)
+  refine hWW'.not_ge (hW.le_of_ge ⟨i + 1, fun w hw ↦ ?_⟩ hWW'.le)
+  rw [LieSubmodule.ucs_succ, LieSubmodule.mem_normalizer]
+  exact fun x ↦ hi _ (hW' x x.property w hw)
+
+/-- Let `U` be a solvable Lie algebra over a field of characteristic zero which acts
+triangularizably on a finite-dimensional space `V`. A Lie algebra which acts faithfully on `V` and
+stabilizes every `U`-submodule of `V` is solvable. -/
+theorem isSolvable_of_forall_lie_mem [IsFaithful K L V]
+    (h : ∀ W : LieSubmodule K U V, ∀ x : L, ∀ w ∈ W, ⁅x, w⁆ ∈ W) : IsSolvable L := by
+  have := isNilpotent_derivedSeries_of_forall_lie_mem h
+  have : IsFaithful K (derivedSeries K L 1) V := (isFaithful_iff' ..).mpr fun x hx ↦
+    Subtype.ext ((isFaithful_iff' ..).mp ‹IsFaithful K L V› x hx)
+  have := LieModule.isNilpotent_of_isFaithful K (derivedSeries K L 1) V
+  obtain ⟨k, hk⟩ := IsSolvable.solvable K (derivedSeries K L 1)
+  rw [LieIdeal.derivedSeries_eq_bot_iff] at hk
+  exact IsSolvable.mk (R := K) (k := k + 1) (by rwa [derivedSeries_def, derivedSeriesOfIdeal_add])
+
+end Triangularizable
 
 /-- **A nilpotently acting element of a solvable Lie algebra is orthogonal to the whole algebra**
 for the trace form of a representation in characteristic zero. On an infinite-dimensional
