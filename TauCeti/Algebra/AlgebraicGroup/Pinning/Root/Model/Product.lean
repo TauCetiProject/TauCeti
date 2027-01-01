@@ -64,7 +64,7 @@ public section
 noncomputable section
 
 open CategoryTheory CommHopfAlgCat
-open TauCeti.CommHopfAlgCat (piPointsEquivOfIso piPointsEquivOfIso_apply quotientPointsSubgroup)
+open TauCeti.CommHopfAlgCat (quotientPointsSubgroup)
 
 namespace TauCeti.SplitMaximalTorus.RootModel
 
@@ -318,10 +318,12 @@ variable {φ} {ι' X' Y' : κ → Type*} [∀ k, AddCommGroup (X' k)] [∀ k, Ad
   {M' : ∀ k, (p' k).torus.RootModel (p' k).borel (b' k)} {M}
   {g : ∀ k, (P k).Equiv (P' k)} {e : ∀ k, H k ≅ H' k}
 
+variable {φ' : (∀ k, ULift.{u} (Fin (r k)) →₀ ℤ) ≃+ (ULift.{u} (Fin n) →₀ ℤ)} in
 /-- **Products of pinned isomorphisms are pinned.** If every `e k` is pinned over the equivalence
-`g k` of root data, then the product of the `e k` is pinned over the orthogonal sum of the `g k`. -/
+`g k` of root data, then the product of the `e k` is pinned over the orthogonal sum of the `g k`.
+The character lattices of the two product tori can have different presentations `φ` and `φ'`. -/
 theorem IsPinnedIso.pi (he : ∀ k, (M k).IsPinnedIso (M' k) (g k) (e k)) :
-    (pinningPi M φ).IsPinnedIso (pinningPi M' φ) (RootPairing.Equiv.pi g)
+    (pinningPi M φ).IsPinnedIso (pinningPi M' φ') (RootPairing.Equiv.pi g)
       (iteratedTensorProductMapIso R e) := by
   refine isPinnedIso_iff_forall.2 ⟨?_, fun f ↦ ?_, fun i j hij ↦ ?_⟩
   · refine (iteratedTensorProductPointsMulEquiv R (.of R _) H).injective (funext fun k ↦ ?_)
@@ -350,7 +352,7 @@ theorem IsPinnedIso.pi (he : ∀ k, (M k).IsPinnedIso (M' k) (g k) (e k)) :
     have hj' : (g k).indexEquiv i ∈ (b' k).support :=
       (RootPairing.Base.mem_support_pi_iff b').1 (hij' ▸ j.property)
     rw [pinningPi_simpleRootVector M φ k ⟨i, hi'⟩ _ rfl,
-      pinningPi_simpleRootVector M' φ k ⟨_, hj'⟩ _ hij',
+      pinningPi_simpleRootVector M' φ' k ⟨_, hj'⟩ _ hij',
       ← (he k).dualCotangentMap_simpleRootVector ⟨i, hi'⟩ ⟨_, hj'⟩ rfl, ← LinearMap.comp_apply,
       ← LinearMap.comp_apply, ← Derivation.dualCotangentMap_comp,
       ← Derivation.dualCotangentMap_comp, ← _root_.CommHopfAlgCat.hom_comp,

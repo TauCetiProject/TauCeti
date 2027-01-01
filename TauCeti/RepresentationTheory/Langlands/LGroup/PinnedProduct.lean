@@ -30,7 +30,7 @@ acting on every factor, and the L-group `D'(K) ⋊ Γ` is the fibre product over
 Over a domain of characteristic zero, such as `ℤ`, every pinned isomorphism `D' ≅ ∏ k, D k` over an
 equivariant equivalence of root data is equivariant
 (`TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.piAction_hom_comp`). So
-`TauCeti.CommHopfAlgCat.piPointsEquivOfIso` is equivariant on points, and
+`CommHopfAlgCat.piPointsEquivOfIso` is equivariant on points, and
 `TauCeti.Langlands.LGroup.piContinuousMulEquivOfIso` describes the L-group. Its existence is not
 proved here.
 
@@ -51,9 +51,8 @@ proved here.
 public section
 
 open CategoryTheory SemidirectProduct TauCeti.SplitMaximalTorus TauCeti.SplitMaximalTorus.RootModel
-open CommHopfAlgCat (iteratedTensorProduct)
-open TauCeti.CommHopfAlgCat (piPointsEquivOfIso piPointsEquivOfIso_pointsAction pointsAction
-  quotientPointsSubgroup)
+open CommHopfAlgCat (iteratedTensorProduct piPointsEquivOfIso)
+open TauCeti.CommHopfAlgCat (piPointsEquivOfIso_pointsAction pointsAction quotientPointsSubgroup)
 
 namespace TauCeti.Langlands
 

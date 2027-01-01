@@ -383,7 +383,7 @@ over `W` of the L-groups of the factors. -/
 def piEquivOfIso : LGroup τ K ≃* piFiberProduct fun i ↦ pointsAction (σ i) K :=
   (congrOfIso K e h).symm.trans (piEquiv σ K)
 
-/-- The isomorphism with the fibre product is `TauCeti.CommHopfAlgCat.piPointsEquivOfIso` on the
+/-- The isomorphism with the fibre product is `CommHopfAlgCat.piPointsEquivOfIso` on the
 points and the identity on `W`. -/
 @[simp]
 theorem coe_piEquivOfIso_apply (x : LGroup τ K) :
