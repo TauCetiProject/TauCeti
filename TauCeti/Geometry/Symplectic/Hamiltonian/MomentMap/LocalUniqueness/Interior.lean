@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Section
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Tangent.Lattice
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset

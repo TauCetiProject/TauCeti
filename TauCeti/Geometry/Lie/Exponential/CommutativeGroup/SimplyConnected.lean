@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Basic
 public import Mathlib.Topology.Covering.Basic
 public import Mathlib.Topology.Homotopy.Lifting
 import Mathlib.Topology.Covering.Quotient
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Tangent.Lattice
 import TauCeti.Topology.Homotopy.Covering
 
 /-!

@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity.Orbifo
 public import TauCeti.Geometry.Toric.Delzant.VertexCone
 import TauCeti.Analysis.Convex.DualHull
 import TauCeti.Analysis.Convex.LocalToGlobal.ExtremePoints
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Tangent.Lattice
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.AffineSpan

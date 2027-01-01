@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.InvariantDifferential
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Holomorphic.Basic
-public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
+public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Tangent.Lattice
 public import TauCeti.Topology.Separation.TypeTags
 import TauCeti.Geometry.Lie.Exponential.Classification
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic

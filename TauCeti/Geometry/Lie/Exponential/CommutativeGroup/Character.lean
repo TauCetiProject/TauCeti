@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Commutative
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import TauCeti.Analysis.SpecialFunctions.Complex.UnitaryAddChar
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Tangent.Lattice
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
