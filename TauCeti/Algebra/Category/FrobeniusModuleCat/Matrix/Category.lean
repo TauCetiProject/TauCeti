@@ -226,7 +226,7 @@ theorem gaugeIso_trans_gaugeIso (A : MatrixDifferenceSystem σ) (G H : GL (Fin A
   simp
 
 /-- Gauging a system by its own matrix `A` gives the system with matrix `σ(A)`. -/
-@[simp] theorem gauge_self_matrix (A : MatrixDifferenceSystem σ) :
+@[simp] theorem gauge_self (A : MatrixDifferenceSystem σ) :
     A.gauge A.matrix = ⟨A.size, Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
       Matrix _ _ R →* Matrix _ _ R) A.matrix⟩ :=
   -- By definition, `A.gauge A.matrix` is the system with matrix `σ(A) * A * A⁻¹`.
@@ -243,7 +243,7 @@ theorem nonempty_iso_map_iterate {k : ℕ} (A : GL (Fin k) R) (n : ℕ) :
     obtain ⟨e⟩ := ih (Units.map (RingHom.mapMatrix (m := Fin k) σ : Matrix _ _ R →* Matrix _ _ R) A)
     rw [Function.iterate_succ_apply]
     let X : MatrixDifferenceSystem σ := ⟨k, A⟩
-    exact ⟨X.gaugeIso A ≪≫ eqToIso (gauge_self_matrix X) ≪≫ e⟩
+    exact ⟨X.gaugeIso A ≪≫ eqToIso (gauge_self X) ≪≫ e⟩
 
 /-- Independent gauges of the source and target carry a horizontal matrix to a horizontal
 matrix between the gauged systems. -/

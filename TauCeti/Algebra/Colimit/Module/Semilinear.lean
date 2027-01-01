@@ -420,15 +420,15 @@ public theorem isSMulRegular {w : R} (hw : ∀ n, IsSMulRegular M (σ^[n] w)) :
     ← Function.iterate_add_apply] at hk
   exact mk_eq_mk_iff.mpr ⟨k, hw (k + (i + j)) hk⟩
 
-/-- Let `R → S` induce an isomorphism between the colimits of `R` along `σ` and of `S` along `τ`,
-and let `F` be a `σ`-semilinear endomorphism of `M`. If `1 ⊗ m = 0` in `S ⊗ M`, then `m` is killed
-by an iterate of `F`. -/
-public theorem _root_.Function.Semiconj.exists_iterate_eq_zero_of_one_tmul_eq_zero
-    {R S M : Type*} [CommSemiring R] [Semiring S] [Algebra R S] [AddCommMonoid M] [Module R M]
-    {σ : R →+* R} {τ : S →+* S}
+/-- If `R → S` induces an isomorphism between the colimits of `R` along `σ` and of `S` along `τ`,
+then `S ⊗ M` maps to the perfection of a `σ`-semilinear endomorphism `F` of `M`, by
+`s ⊗ x ↦ F⁻ᵏ (t • Fᵏ x)` for every `t : R` that lifts `τᵏ s`. -/
+private theorem exists_addMonoidHom_tmul_eq {R S M : Type*} [CommSemiring R] [Semiring S]
+    [Algebra R S] [AddCommMonoid M] [Module R M] {σ : R →+* R} {τ : S →+* S}
     (h : Semiconj (algebraMap R S) σ τ)
-    (hbij : Bijective (RingHom.IterateColimit.map σ τ (algebraMap R S) h)) (F : M →ₛₗ[σ] M) {m : M}
-    (hm : (1 : S) ⊗ₜ[R] m = 0) : ∃ n : ℕ, F^[n] m = 0 := by
+    (hbij : Bijective (RingHom.IterateColimit.map σ τ (algebraMap R S) h)) (F : M →ₛₗ[σ] M) :
+    ∃ Ψ : S ⊗[R] M →+ F.Perfection, ∀ {s : S} {k : ℕ} {t : R}, τ^[k] s = algebraMap R S t →
+      ∀ x : M, Ψ (s ⊗ₜ x) = mk F k (t • F^[k] x) := by
   -- The value `F⁻ⁿ (r • Fⁿ x)` depends only on `x` and the element `τ⁻ⁿ r` of the colimit.
   have hmk {n k : ℕ} {r t : R} (hrt : algebraMap R S (σ^[k] r) = algebraMap R S (σ^[n] t))
       (x : M) : mk F n (r • F^[n] x) = mk F k (t • F^[k] x) := by
@@ -456,15 +456,25 @@ public theorem _root_.Function.Semiconj.exists_iterate_eq_zero_of_one_tmul_eq_ze
           refine congrArg₂ _ (hψ ?_ x).symm (hψ ?_ x).symm
           · rw [hlift (hr s), add_comm]
           · rw [hlift (hr s')] }
-  have hψm : ψ 1 m = 0 := by
-    refine (TensorProduct.liftAddHom_tmul ψ (fun a s x ↦ ?_) 1 m).symm.trans
-      ((congrArg _ hm).trans (map_zero _))
-    refine (hψ (k := n s) (t := σ^[n s] a * r s) ?_ x).trans ?_
-    · rw [Algebra.smul_def, iterate_map_mul, map_mul, h.iterate_right, hr]
-    · exact congrArg _ (by rw [TauCeti.iterate_map_smulₛₗ F, smul_smul, mul_comm])
-  have h₀ := hψ (s := 1) (k := 0) (t := 1) (by simp) m
-  rw [iterate_zero_apply, one_smul, mk_zero] at h₀
-  exact of_eq_zero_iff.1 (h₀.symm.trans hψm)
+  refine ⟨TensorProduct.liftAddHom ψ fun a s x ↦ ?_, fun ht x ↦
+    (TensorProduct.liftAddHom_tmul ψ _ _ x).trans (hψ ht x)⟩
+  refine (hψ (k := n s) (t := σ^[n s] a * r s) ?_ x).trans ?_
+  · rw [Algebra.smul_def, iterate_map_mul, map_mul, h.iterate_right, hr]
+  · exact congrArg _ (by rw [TauCeti.iterate_map_smulₛₗ F, smul_smul, mul_comm])
+
+/-- Let `R → S` induce an isomorphism between the colimits of `R` along `σ` and of `S` along `τ`,
+and let `F` be a `σ`-semilinear endomorphism of `M`. If `1 ⊗ m = 0` in `S ⊗ M`, then `m` is killed
+by an iterate of `F`. -/
+public theorem _root_.Function.Semiconj.exists_iterate_eq_zero_of_one_tmul_eq_zero
+    {R S M : Type*} [CommSemiring R] [Semiring S] [Algebra R S] [AddCommMonoid M] [Module R M]
+    {σ : R →+* R} {τ : S →+* S}
+    (h : Semiconj (algebraMap R S) σ τ)
+    (hbij : Bijective (RingHom.IterateColimit.map σ τ (algebraMap R S) h)) (F : M →ₛₗ[σ] M) {m : M}
+    (hm : (1 : S) ⊗ₜ[R] m = 0) : ∃ n : ℕ, F^[n] m = 0 := by
+  obtain ⟨Ψ, hΨ⟩ := exists_addMonoidHom_tmul_eq h hbij F
+  have h₀ := hΨ (s := 1) (k := 0) (t := 1) (by simp) m
+  rw [hm, map_zero, iterate_zero_apply, one_smul, mk_zero] at h₀
+  exact of_eq_zero_iff.1 h₀.symm
 
 end Perfection
 end LinearMap

@@ -54,9 +54,9 @@ radius.
   over `(S', τ)` descends to a finite free one.
 * `TauCeti.FrobeniusModuleCat.isEquivalence_extendScalarsFiniteProjective_of_bijective`: scalar
   extension along `f` is an equivalence on finite projective Frobenius modules.
-* `TauCeti.FrobeniusModuleCat.map_extendScalars_surjective_iff`,
-  `TauCeti.FrobeniusModuleCat.shortExact_map_extendScalarsFiniteProjective_iff`: it preserves and
-  reflects surjections and short exact sequences.
+* `TauCeti.FrobeniusModuleCat.extendScalars_map_hom_f_surjective_iff`,
+  `TauCeti.FrobeniusModuleCat.shortExact_map_extendScalarsFiniteProjective_map_ι_forget_iff`:
+  it preserves and reflects surjections and short exact sequences.
 
 ## References
 
@@ -136,9 +136,8 @@ isomorphism of colimits along `σ` and `τ`, then `m ↦ 1 ⊗ m` is a bijection
 theorem bijOn_oneTmul_fixedPoints (M : FrobeniusModuleCat σ) :
     Set.BijOn (oneTmul f M.carrier) (fixedPoints M.frobenius)
       (fixedPoints ((extendScalars f h).obj M).frobenius) :=
-  Semiconj.bijOn_fixedPoints (F := M.frobenius.toAddMonoidHom)
-    (F' := ((extendScalars f h).obj M).frobenius)
-    (J := (oneTmul f M.carrier).toAddMonoidHom)
+  Semiconj.bijOn_fixedPoints (F := M.frobenius) (F' := ((extendScalars f h).obj M).frobenius)
+    (J := oneTmul f M.carrier)
     (fun m ↦ (extendScalars_frobenius_oneTmul f h M m).symm)
     (fun _ hm ↦ exists_iterate_frobenius_eq_zero h hf M hm)
     (exists_iterate_frobenius_eq_oneTmul h hf.surjective M)
@@ -146,7 +145,7 @@ theorem bijOn_oneTmul_fixedPoints (M : FrobeniusModuleCat σ) :
 /-! ### The equivalence of categories -/
 
 /-- Scalar extension is bijective on morphisms from the unit object. -/
-private theorem map_extendScalars_tensorUnit_bijective (M : FrobeniusModuleCat σ) :
+private theorem extendScalars_map_tensorUnit_bijective (M : FrobeniusModuleCat σ) :
     Bijective ((extendScalars f h).map : (𝟙_ (FrobeniusModuleCat σ) ⟶ M) → _) := by
   let e := (extendScalarsεIso f h).symm.homFromEquiv (Z := (extendScalars f h).obj M) |>.trans
     (tensorUnitHomEquiv ((extendScalars f h).obj M))
@@ -162,7 +161,7 @@ private theorem map_extendScalars_tensorUnit_bijective (M : FrobeniusModuleCat �
   rw [← Equiv.comp_bijective _ e, he]
   exact hb.bijective.comp (tensorUnitHomEquiv M).bijective
 
-private theorem map_extendScalarsFiniteProjective_bijective
+private theorem extendScalarsFiniteProjective_map_bijective
     (M N : (isFiniteProjective σ).FullSubcategory) :
     Bijective ((extendScalarsFiniteProjective f h).map : (M ⟶ N) → _) := by
   have hunit (P : (isFiniteProjective σ).FullSubcategory) :
@@ -174,7 +173,7 @@ private theorem map_extendScalarsFiniteProjective_bijective
         (extendScalars f h).map ∘ (isFiniteProjective σ).fullyFaithfulι.homEquiv :=
       funext fun g : 𝟙_ _ ⟶ P ↦ extendScalarsFiniteProjective_map_hom f h g
     rw [← Equiv.comp_bijective _ (isFiniteProjective τ).fullyFaithfulι.homEquiv, hι]
-    exact (map_extendScalars_tensorUnit_bijective h hf P.obj).comp
+    exact (extendScalars_map_tensorUnit_bijective h hf P.obj).comp
       (isFiniteProjective σ).fullyFaithfulι.homEquiv.bijective
   let F := extendScalarsFiniteProjective f h
   exact ⟨(F.map_injective_iff_tensorUnit (ᘁM) M N).2 (hunit _).injective,
@@ -219,9 +218,9 @@ over `(S', τ)`. This functor is braided monoidal. -/
 theorem isEquivalence_extendScalarsFiniteProjective_of_bijective :
     (extendScalarsFiniteProjective f h).IsEquivalence := by
   have : (extendScalarsFiniteProjective f h).Faithful :=
-    ⟨fun {M N} ↦ (map_extendScalarsFiniteProjective_bijective h hf M N).injective⟩
+    ⟨fun {M N} ↦ (extendScalarsFiniteProjective_map_bijective h hf M N).injective⟩
   have : (extendScalarsFiniteProjective f h).Full :=
-    ⟨fun {M N} ↦ (map_extendScalarsFiniteProjective_bijective h hf M N).surjective⟩
+    ⟨fun {M N} ↦ (extendScalarsFiniteProjective_map_bijective h hf M N).surjective⟩
   refine { essSurj := ⟨fun N ↦ ?_⟩ }
   have := (isFiniteProjective_iff.mp N.property).1
   have := (isFiniteProjective_iff.mp N.property).2
@@ -236,8 +235,8 @@ theorem isEquivalence_extendScalarsFiniteProjective_of_bijective :
 
 /-- If `f` induces an isomorphism of colimits along `σ` and `τ`, a morphism to a finitely
 generated Frobenius module is surjective if and only if its scalar extension along `f` is. -/
-theorem map_extendScalars_surjective_iff {M N : FrobeniusModuleCat σ} [Module.Finite S N.carrier]
-    (g : M ⟶ N) :
+theorem extendScalars_map_hom_f_surjective_iff {M N : FrobeniusModuleCat σ}
+    [Module.Finite S N.carrier] (g : M ⟶ N) :
     Surjective ((extendScalars f h).map g).hom.f ↔ Surjective g.hom.f := by
   refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
   · have hR (n : ℕ) (x : M.carrier) : g.hom.f (M.frobenius^[n] x) = N.frobenius^[n] (g.hom.f x) :=
@@ -273,19 +272,20 @@ theorem map_extendScalars_surjective_iff {M N : FrobeniusModuleCat σ} [Module.F
 directions**: a sequence of finite projective Frobenius modules over `(S, σ)` is short exact, on
 underlying modules, if and only if its scalar extension along `f` is. If scalar extension along `σ`
 and `τ` is exact, these sequences are the conflations of `finiteProjectiveExactStructure`. -/
-theorem shortExact_map_extendScalarsFiniteProjective_iff
+theorem shortExact_map_extendScalarsFiniteProjective_map_ι_forget_iff
     (T : ShortComplex (isFiniteProjective σ).FullSubcategory) :
     ((T.map (extendScalarsFiniteProjective f h)).map
       ((isFiniteProjective τ).ι ⋙ forget τ)).ShortExact ↔
         (T.map ((isFiniteProjective σ).ι ⋙ forget σ)).ShortExact := by
-  refine ⟨fun hT ↦ ?_, shortExact_map_extendScalarsFiniteProjective f h⟩
+  refine ⟨fun hT ↦ ?_, shortExact_map_extendScalarsFiniteProjective_map_ι_forget f h⟩
   have := isEquivalence_extendScalarsFiniteProjective_of_bijective h hf
   have := (isFiniteProjective_iff.mp T.X₂.property).1
   have := (isFiniteProjective_iff.mp T.X₂.property).2
   have := (isFiniteProjective_iff.mp T.X₃.property).1
   have := (isFiniteProjective_iff.mp T.X₃.property).2
   have hg : Surjective T.g.hom.hom.f :=
-    (map_extendScalars_surjective_iff h hf T.g.hom).1 ((ModuleCat.epi_iff_surjective _).1 hT.epi_g)
+    (extendScalars_map_hom_f_surjective_iff h hf T.g.hom).1
+      ((ModuleCat.epi_iff_surjective _).1 hT.epi_g)
   -- Compare `T` with the short exact sequence defined by the kernel `K` of `T.g`.
   obtain ⟨K, i, w, hK, hK', ⟨s⟩⟩ := exists_finite_projective_kernel_of_surjective T.g.hom hg
   let T' : ShortComplex (isFiniteProjective σ).FullSubcategory :=

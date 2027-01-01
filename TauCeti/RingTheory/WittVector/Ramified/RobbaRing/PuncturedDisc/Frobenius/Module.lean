@@ -48,10 +48,10 @@ element of `ℛ` into `B_(0,r]`. Hence `B_(0,r]` and `ℛ` have the same colimit
 * `TauCeti.RamifiedWittVector.isEquivalence_extendScalarsFiniteProjective_extendedRobbaRingOf`,
   `TauCeti.RamifiedWittVector.isEquivalence_extendScalarsFiniteProjective_puncturedDiscRestrict`:
   base change from `B_(0,r]` to `ℛ`, and to a smaller punctured disc, is an equivalence.
-* `TauCeti.RamifiedWittVector.shortExact_map_extendScalarsFiniteProjective_extendedRobbaRingOf_iff`,
-  `TauCeti.RamifiedWittVector.shortExact_map_puncturedDiscFrobeniusModuleFunctor_iff`: base
-  change from `B_(0,r]` to `ℛ`, and the equivalence above, preserve and reflect short exact
-  sequences.
+* `shortExact_map_extendScalarsFiniteProjective_extendedRobbaRingOf_map_ι_forget_iff`,
+  `shortExact_map_puncturedDiscFrobeniusModuleFunctor_map_ι_forget_iff`: base change from `B_(0,r]`
+  to `ℛ`, and the equivalence above, preserve and reflect short exact sequences of underlying
+  modules.
 
 ## References
 
@@ -164,19 +164,19 @@ noncomputable instance (hr : 0 < r) :
 
 /-- Base change from `B_(0,r]` to `ℛ` preserves and reflects the short exact sequences of finite
 projective Frobenius modules. -/
-theorem shortExact_map_extendScalarsFiniteProjective_extendedRobbaRingOf_iff (hr : 0 < r)
-    (T : ShortComplex (PuncturedDiscFrobeniusModule hpow hπ hc hr)) :
+theorem shortExact_map_extendScalarsFiniteProjective_extendedRobbaRingOf_map_ι_forget_iff
+    (hr : 0 < r) (T : ShortComplex (PuncturedDiscFrobeniusModule hpow hπ hc hr)) :
     ((T.map (extendScalarsFiniteProjective _
       (ExtendedRobbaRing.of_comp_puncturedDiscFrobeniusInv hpow hπ hc hr))).map
         (ObjectProperty.ι _ ⋙ forget _)).ShortExact ↔
       (T.map (ObjectProperty.ι _ ⋙ forget _)).ShortExact :=
-  shortExact_map_extendScalarsFiniteProjective_iff _
+  shortExact_map_extendScalarsFiniteProjective_map_ι_forget_iff _
     (ExtendedRobbaRing.iterateColimitMap_bijective hpow hπ hc hr) T
 
 /-- **Passage from Frobenius modules over `B_(0,r]` to Frobenius modules over `ℛ` is exact in both
 directions**: this equivalence preserves and reflects short exact sequences of underlying
 modules. -/
-theorem shortExact_map_puncturedDiscFrobeniusModuleFunctor_iff (hr : 0 < r)
+theorem shortExact_map_puncturedDiscFrobeniusModuleFunctor_map_ι_forget_iff (hr : 0 < r)
     (T : ShortComplex (PuncturedDiscFrobeniusModule hpow hπ hc hr)) :
     ((T.map (puncturedDiscFrobeniusModuleFunctor hpow hπ hc hr)).map
         (ObjectProperty.ι _ ⋙ forget _)).ShortExact ↔
@@ -186,7 +186,8 @@ theorem shortExact_map_puncturedDiscFrobeniusModuleFunctor_iff (hr : 0 < r)
     (ExtendedRobbaRing.of_comp_puncturedDiscFrobeniusInv hpow hπ hc hr))).mapNatIso
       (reverseFiniteProjectiveInverseCompForgetIso
         (σ := (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc).toRingEquiv)))).trans
-    (shortExact_map_extendScalarsFiniteProjective_extendedRobbaRingOf_iff hpow hπ hc hr T)
+    (shortExact_map_extendScalarsFiniteProjective_extendedRobbaRingOf_map_ι_forget_iff
+      hpow hπ hc hr T)
 
 /-! ### Change of the radius -/
 

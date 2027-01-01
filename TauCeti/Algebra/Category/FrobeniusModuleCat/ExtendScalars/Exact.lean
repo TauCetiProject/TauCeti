@@ -138,7 +138,7 @@ theorem shortExact_map_extendScalars_of_projective
 /-- Scalar extension along any ring map commuting with the endomorphisms preserves the short exact
 sequences of finite projective linearized modules, since these split on underlying modules. No
 flatness is needed, so short exactness is stated for the underlying modules. -/
-theorem shortExact_map_extendScalarsFiniteProjective
+theorem shortExact_map_extendScalarsFiniteProjective_map_ι_forget
     {T : ShortComplex (isFiniteProjective σ).FullSubcategory}
     (hT : (T.map ((isFiniteProjective σ).ι ⋙ forget σ)).ShortExact) :
     ((T.map (extendScalarsFiniteProjective f h)).map

@@ -73,8 +73,9 @@ theorem iterate_map_sum [AddCommMonoid M] [AddMonoidHomClass F M M] (f : F) {ι 
 element of `ker J` is killed by an iterate of `F`, and every element of `M'` is carried into the
 image of `J` by an iterate of `F'`, then `J` is a bijection from the fixed points of `F` to those
 of `F'`. -/
-theorem _root_.Function.Semiconj.bijOn_fixedPoints {M M' : Type*} [AddGroup M] [AddGroup M']
-    {F : M →+ M} {F' : M' → M'} {J : M →+ M'} (hJ : Function.Semiconj J F F')
+theorem _root_.Function.Semiconj.bijOn_fixedPoints {M M' E H : Type*} [AddGroup M] [AddGroup M']
+    [FunLike E M M] [AddMonoidHomClass E M M] [FunLike H M M'] [AddMonoidHomClass H M M']
+    {F : E} {F' : M' → M'} {J : H} (hJ : Function.Semiconj J F F')
     (hinj : ∀ m, J m = 0 → ∃ n : ℕ, F^[n] m = 0) (hsurj : ∀ x, ∃ (n : ℕ) (m : M), F'^[n] x = J m) :
     Set.BijOn J (Function.fixedPoints F) (Function.fixedPoints F') := by
   refine ⟨hJ.mapsTo_fixedPoints, fun m hm m' hm' hmm' ↦ ?_, fun x hx ↦ ?_⟩
