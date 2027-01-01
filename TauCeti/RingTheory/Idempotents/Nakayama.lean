@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Jacobson.Radical
 
+import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.RingTheory.Nakayama
 import TauCeti.RingTheory.Ideal.Extended
 
@@ -17,6 +18,10 @@ An idempotent endomorphism `e` of a finitely generated module `M` over a not nec
 commutative ring `A` whose image lies in `I • M`, for an ideal `I` in the Jacobson radical, is
 zero: applying `e` to `range e ≤ I • M` gives `range e ≤ I • range e`, and Nakayama's lemma, in the
 form of Mathlib's `Submodule.FG.eq_bot_of_le_jacobson_smul`, concludes.
+
+For idempotents `a` and `b` of a module-finite algebra `A` over a commutative ring `R`, with
+`a A b ⊆ I A` for an ideal `I` of `R` in the Jacobson radical, this applies to the idempotent
+endomorphism `x ↦ a x b` of `A`, so `a A b = 0`.
 
 Let `T` be a not necessarily commutative algebra over a commutative ring `S`, `J` an ideal of `S`
 in the Jacobson radical, and `e` an idempotent of `T` whose summand `e T` is a finitely generated
@@ -31,6 +36,9 @@ need `T` to be commutative.
 
 * `IsIdempotentElem.eq_zero_of_range_le_smul_top`: an idempotent endomorphism of a finitely
   generated module with image in `I • ⊤`, for `I` in the Jacobson radical, is zero.
+* `IsIdempotentElem.mul_mul_eq_zero_of_forall_mem_smul_top`: in a module-finite `R`-algebra `A`,
+  idempotents `a` and `b` with `a A b ⊆ I A`, for `I` in the Jacobson radical of `R`, satisfy
+  `a A b = 0`.
 * `IsIdempotentElem.exists_smul_eq_mul_of_mul_sub_smul_mem`: in a not necessarily commutative
   `S`-algebra `T`, an idempotent `e` with `e T` finitely generated over `S` and
   `e T ⊆ S e + JT`, for `J` in the Jacobson radical of `S`, has `e T = S e`.
@@ -54,6 +62,21 @@ theorem IsIdempotentElem.eq_zero_of_range_le_smul_top {A M : Type*} [Ring A] [Ad
     rw [LinearMap.range_eq_map]
     exact Module.Finite.fg_top.map e
   exact LinearMap.range_eq_bot.mp (Submodule.FG.eq_bot_of_le_jacobson_smul hfg hN)
+
+/-- If `a` and `b` are idempotents of a module-finite `R`-algebra `A` and `a A b ⊆ I A`, for an
+ideal `I` of `R` in the Jacobson radical, then `a A b = 0`. -/
+theorem IsIdempotentElem.mul_mul_eq_zero_of_forall_mem_smul_top {R A : Type*} [CommRing R] [Ring A]
+    [Algebra R A] [Module.Finite R A] {I : Ideal R} (hI : I ≤ Ring.jacobson R) {a b : A}
+    (ha : IsIdempotentElem a) (hb : IsIdempotentElem b)
+    (h : ∀ x, a * x * b ∈ I • (⊤ : Submodule R A)) (x : A) : a * x * b = 0 := by
+  let u := LinearMap.mulLeftRight R (a, b)
+  have hu (y : A) : u y = a * y * b := LinearMap.mulLeftRight_apply a b y
+  have hidem : IsIdempotentElem u := LinearMap.ext fun y ↦ by
+    rw [mul_apply_eq_comp, hu, hu, ← mul_assoc, ← mul_assoc, ha.eq, mul_assoc _ b b, hb.eq]
+  have h0 : u = 0 := hidem.eq_zero_of_range_le_smul_top hI <| by
+    rintro _ ⟨y, rfl⟩
+    exact hu y ▸ h y
+  rw [← hu, h0, LinearMap.zero_apply]
 
 /-- **Nakayama's lemma for an idempotent.** Let `T` be a not necessarily commutative `S`-algebra,
 `J` an ideal of `S` in the Jacobson radical, and `e` an idempotent of `T` such that `e T` is a

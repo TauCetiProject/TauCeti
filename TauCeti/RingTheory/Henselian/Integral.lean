@@ -46,6 +46,8 @@ pairs by their finite algebras, and by their integral algebras.
 * `Function.Surjective.surjOn_isIdempotentElem_of_henselianRing`: over a Henselian local ring,
   idempotents lift along a surjective map of algebras out of an integral algebra, when the
   maximal ideal acts by zero on the target.
+  `Function.Surjective.surjOn_isIdempotentElem_ringHom_of_henselianRing` is the version for ring
+  homomorphisms.
 * `Ideal.henselianRing_map_of_isIntegral`: if `(R, I)` is Henselian and `S` is an integral
   `R`-algebra, then `(S, IS)` is Henselian.
 * `TauCeti.isLocalRing_of_isDomain_of_isIntegral_of_henselianRing`: a domain integral over a
@@ -435,6 +437,20 @@ theorem _root_.Function.Surjective.surjOn_isIdempotentElem_of_henselianRing
   intro b (hb : IsIdempotentElem b)
   obtain ⟨x, rfl⟩ := hπ b
   exact exists_isIdempotentElem_eq_of_isIntegral hB π (Algebra.IsIntegral.isIntegral x) hb
+
+/-- **Idempotents lift along a surjective ring homomorphism out of an integral algebra over a
+Henselian local ring** that kills the maximal ideal. This is
+`Function.Surjective.surjOn_isIdempotentElem_of_henselianRing` for a target that is not given as an
+`R`-algebra. -/
+theorem _root_.Function.Surjective.surjOn_isIdempotentElem_ringHom_of_henselianRing
+    {C : Type*} [Ring C] [Algebra.IsIntegral R A] {f : A →+* C} (hf : Function.Surjective f)
+    (hker : ∀ r ∈ maximalIdeal R, f (algebraMap R A r) = 0) :
+    Set.SurjOn f {e | IsIdempotentElem e} {e | IsIdempotentElem e} := by
+  let : Algebra R C := (f.comp (algebraMap R A)).toAlgebra' fun r c ↦ by
+    obtain ⟨a, rfl⟩ := hf c
+    rw [RingHom.comp_apply, ← map_mul, Algebra.commutes, map_mul]
+  let g : A →ₐ[R] C := { f with commutes' := fun _ ↦ rfl }
+  exact Function.Surjective.surjOn_isIdempotentElem_of_henselianRing (π := g) hker hf
 
 end Noncommutative
 
