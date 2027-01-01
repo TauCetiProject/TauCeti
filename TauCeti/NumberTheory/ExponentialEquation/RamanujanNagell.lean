@@ -217,12 +217,14 @@ private lemma lucas_seven (n : ℕ) :
       5 * 2 ^ n * V n ^ 4 + V n ^ 6) := by
     rw [mul_comm 7 n, lucasU_mul]
     congr 1
-    simp [lucasU_of_two_le, lucasU_zero, lucasU_one]
+    simp only [Nat.reduceLeDiff, lucasU_of_two_le, Nat.add_one_sub_one, Std.le_refl, lucasU_one,
+      mul_one, tsub_self, lucasU_zero, mul_zero, sub_zero, Nat.reduceSub]
     ring
   have hv : V (7 * n) = -7 * ((2 : ℤ) ^ n) ^ 3 * V n + 14 * ((2 : ℤ) ^ n) ^ 2 * V n ^ 3 -
       7 * 2 ^ n * V n ^ 5 + V n ^ 7 := by
     rw [mul_comm 7 n, lucasV_mul]
-    simp [lucasV_of_two_le, lucasV_zero, lucasV_one]
+    simp only [Nat.reduceLeDiff, lucasV_of_two_le, Nat.add_one_sub_one, Std.le_refl, lucasV_one,
+      tsub_self, lucasV_zero, Nat.reduceSub, Int.reduceNeg, neg_mul]
     ring
   constructor
   · linear_combination 64 * hu +
