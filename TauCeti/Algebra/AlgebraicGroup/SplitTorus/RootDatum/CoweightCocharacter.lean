@@ -64,9 +64,7 @@ theorem pairing_ofAdd_root_reflectionPerm_of_pairing_eq_zero
     (hi : DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = 0) (j : ι) :
     DiagonalizableGroup.pairing (.ofAdd (P.root (P.reflectionPerm i j))) ψ =
       DiagonalizableGroup.pairing (.ofAdd (P.root j)) ψ := by
-  rw [P.root_reflectionPerm, P.reflection_apply_root, ofAdd_sub, ofAdd_zsmul,
-    DiagonalizableGroup.pairing_div_left, DiagonalizableGroup.pairing_zpow_left, hi, mul_zero,
-    sub_zero]
+  simp [P.reflection_apply_root, hi]
 
 /-- **A cocharacter which is positive on the simple roots is regular**: it pairs to a nonzero
 integer with every root. -/

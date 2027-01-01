@@ -29,8 +29,9 @@ condition `T ⊆ K` is the inclusion `I ≤ T.definingIdeal`. The coordinate map
   followed by that of `K` in `G` is the inclusion of `T` in `G`.
 * `TauCeti.SplitMaximalTorus.definingIdeal_codRestrict`: the Hopf ideal of `T` in `K`.
 * `TauCeti.SplitMaximalTorus.cocharacter_codRestrict_comp` and
-  `TauCeti.SplitMaximalTorus.mapDomain_mkQuotient_corootPoints_codRestrict`: the cocharacters and
-  the coroots of `T` in `K` are those of `T` in `G`.
+  `TauCeti.SplitMaximalTorus.mapDomain_mkQuotient_corootPoints_codRestrict`: for a fixed
+  root datum `P` on the character lattice of `T`, the cocharacters of `T` and the homomorphisms
+  `α_i^∨ : 𝔾ₘ → T` that `P` gives are compatible with the inclusion of `K` in `G`.
 * `TauCeti.SplitMaximalTorus.comapOfIso_baseChange_codRestrict`: compatibility with base change.
 
 ## References
@@ -86,6 +87,8 @@ theorem mkQuotient_comp_codRestrict_coordinateMap :
 
 /-- The inclusion of `T` in `K` followed by the inclusion of `K` in `G` is the inclusion of `T` in
 `G`, as an identity of bialgebra homomorphisms. -/
+-- `simp↓`, since `simp` would otherwise first rewrite the homomorphism underlying `mkQuotient`.
+@[simp↓]
 theorem hom_codRestrict_coordinateMap_comp :
     (T.codRestrict hI).coordinateMap.hom.comp (CommHopfAlgCat.mkQuotient H I).hom =
       T.coordinateMap.hom := by
@@ -108,7 +111,8 @@ variable {A : Type*} [CommRing A] [Algebra R A]
 
 /-- A point of `T`, regarded as a point of `K` and then of `G`, is that point of `T` regarded as a
 point of `G`. -/
--- Not `@[simp]`: `simp` rewrites the homomorphism underlying `mkQuotient` first.
+-- `simp↓`, since `simp` would otherwise first rewrite the homomorphism underlying `mkQuotient`.
+@[simp↓]
 theorem mapDomain_mkQuotient_codRestrict
     (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] A)) :
     (CommHopfAlgCat.mkQuotient H I).hom.mapDomain
@@ -120,21 +124,24 @@ variable {ι : Type v} {Y : Type w} [AddCommGroup Y] (P : RootDatum ι (ULift.{u
 
 /-- The cocharacter of `T` given by a coweight, as a cocharacter of `K`, composes with the inclusion
 of `K` in `G` to the corresponding cocharacter of `G`. -/
--- Not `@[simp]`: `simp` rewrites the homomorphism underlying `mkQuotient` first.
+-- `simp↓`, since `simp` would otherwise first rewrite the homomorphism underlying `mkQuotient`.
+@[simp↓]
 theorem cocharacter_codRestrict_comp (y : Y) :
     ((T.codRestrict hI).cocharacter P y).comp (CommHopfAlgCat.mkQuotient H I).hom =
       T.cocharacter P y := by
   rw [cocharacter_def, BialgHom.cocharacter_comp, hom_codRestrict_coordinateMap_comp,
     cocharacter_def]
 
-/-- The coroots of `K` on points are those of `G`. -/
--- Not `@[simp]`: `simp` rewrites the homomorphism underlying `mkQuotient` first.
+/-- Let `P` be a root datum on the character lattice of `T`. On points, the homomorphism `𝔾ₘ → K`
+given by a coroot of `P`, followed by the inclusion of `K` in `G`, is the homomorphism `𝔾ₘ → G`
+given by this coroot. The roots of `P` need not be roots of `K`. -/
+-- `simp↓`, since `simp` would otherwise first rewrite the homomorphism underlying `mkQuotient`.
+@[simp↓]
 theorem mapDomain_mkQuotient_corootPoints_codRestrict (i : ι) (c : Aˣ) :
     (CommHopfAlgCat.mkQuotient H I).hom.mapDomain ((T.codRestrict hI).corootPoints P i c) =
       T.corootPoints P i c := by
-  rw [corootPoints_def, corootPoints_def, ← cocharacter_codRestrict_comp T hI,
-    Cocharacter.pointsHom_apply, Cocharacter.pointsHom_apply, BialgHom.mapDomain_comp,
-    MonoidHom.comp_apply]
+  rw [corootPoints_def, corootPoints_def, ← Cocharacter.pointsHom_comp,
+    cocharacter_codRestrict_comp]
 
 end Points
 
@@ -152,8 +159,7 @@ theorem comapOfIso_baseChange_codRestrict :
           (T.definingIdeal_baseChange S).symm) := by
   ext1
   refine CommHopfAlgCat.mkQuotient_hom_ext ?_
-  rw [mkQuotient_comp_codRestrict_coordinateMap, comapOfIso_coordinateMap,
-    baseChange_coordinateMap, baseChange_coordinateMap, ← Category.assoc, ← Category.assoc,
+  simp only [comapOfIso_coordinateMap, baseChange_coordinateMap, ← Category.assoc,
     CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIso_hom, ← CommHopfAlgCat.baseChangeMap_comp,
     mkQuotient_comp_codRestrict_coordinateMap]
 

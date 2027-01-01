@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.ClosedSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
-public import TauCeti.LinearAlgebra.RootSystem.Restrict
 
 /-!
 # Root groups of closed subgroups
@@ -109,7 +108,8 @@ theorem mkQuotient_comp_codRestrict_rootHom (i : {i // p i}) :
   CommHopfAlgCat.mkQuotient_comp_liftQuotient _ _ _
 
 /-- The point `x_i(a)` of `K` is the point `x_i(a)` of `G`. -/
--- Not `@[simp]`: `simp` rewrites the homomorphism underlying `mkQuotient` first.
+-- `simp↓`, since `simp` would otherwise first rewrite the homomorphism underlying `mkQuotient`.
+@[simp↓]
 theorem mapDomain_mkQuotient_rootPoints_codRestrict {A : Type*} [CommRing A] [Algebra R A]
     (i : {i // p i}) (a : Multiplicative A) :
     (CommHopfAlgCat.mkQuotient H I).hom.mapDomain
