@@ -172,16 +172,21 @@ theorem _root_.Ideal.pointMultiplicity_eq_of_algEquiv {τ : Type*}
   let Q : Ideal T := RingHom.ker (ε : T →+* K)
   have : P.IsPrime := RingHom.ker_isPrime _
   have : Q.IsPrime := RingHom.ker_isPrime _
-  -- The preimage of an ideal under two maps is its preimage under the composite.
+  -- In both kernel computations, the underlying ring maps of toAlgHom and mkₐ are
+  -- definitionally algebraMap and mk. Comapping along their composite is definitionally
+  -- the iterated comap, since membership tests the image under the two maps in order.
   have hP : (P.comap (algebraMap _ S)).comap (Ideal.Quotient.mk I) = vanishingIdeal K {_} :=
     AlgHom.comap_ker_eq_vanishingIdeal_singleton ((IsScalarTower.toAlgHom K _ S).comp
       (Ideal.Quotient.mkₐ K I)) (ε.comp (e : S →ₐ[K] T))
   have hQ : (Q.comap (algebraMap _ T)).comap (Ideal.Quotient.mk J) = vanishingIdeal K {_} :=
     AlgHom.comap_ker_eq_vanishingIdeal_singleton ((IsScalarTower.toAlgHom K _ T).comp
       (Ideal.Quotient.mkₐ K J)) ε
+  -- AlgHom.comp applies its factors successively, so the points inferred in hP and hQ
+  -- reduce to the coordinate functions on the left of funext ha and funext hb.
   rw [← funext ha, ← funext hb]
   refine (I.pointMultiplicity_eq_finrank_localization_of_isLocalization M P hP).trans
     (.trans ?_ (J.pointMultiplicity_eq_finrank_localization_of_isLocalization N Q hQ).symm)
+  -- The coercion of e in P is e.toAlgHom, so comap_ker gives precisely the kernel in P.
   exact (Localization.localAlgEquiv P Q e
     (AlgHom.comap_ker ε e.toAlgHom).symm).toLinearEquiv.finrank_eq
 
