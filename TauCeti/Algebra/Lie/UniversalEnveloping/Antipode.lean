@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.Lie.UniversalEnveloping
 public import Mathlib.Algebra.Ring.Subring.MulOpposite
 public import Mathlib.RingTheory.Binomial
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Algebra.Module.Rat
 public import TauCeti.Algebra.Polynomial.Smeval.Basic
 public import TauCeti.RingTheory.DividedPowers.Associative
@@ -45,6 +46,9 @@ property of the enveloping algebra is used here.
   multiplication.
 * `UniversalEnvelopingAlgebra.antipode_antipode`: the antipode is involutive.
 * `UniversalEnvelopingAlgebra.antipode_mem_center`: the antipode maps the centre into itself.
+* `UniversalEnvelopingAlgebra.apply_representation_mapSemilinear`: for a sesquilinear pairing of Lie
+  modules under which a semilinear map `f` of Lie algebras is skew-adjoint, the adjoint of the image
+  of `u` under `f` is the antipode of `u`.
 * `UniversalEnvelopingAlgebra.antipode_dividedPower` and
   `UniversalEnvelopingAlgebra.antipode_ringChoose`: over `ℚ`, the antipode passes through a
   divided power and through a generalized binomial coefficient.
@@ -306,6 +310,34 @@ theorem centerAntipode_symm : (centerAntipode (L := L) R).symm = centerAntipode 
 theorem centerAntipode_centerAntipode (z : Subalgebra.center R (UniversalEnvelopingAlgebra R L)) :
     centerAntipode R (centerAntipode R z) = z :=
   Subtype.ext (antipode_antipode R _)
+
+section Adjoint
+
+variable {R} {S : Type*} [CommRing S] {σ : R →+* S} {σ' : S →+* R}
+  [RingHomCompTriple σ σ' (RingHom.id R)] {M : Type*} [LieRing M] [LieAlgebra S M]
+  {V W N : Type*} [AddCommGroup V] [Module S V] [LieRingModule M V] [LieModule S M V]
+  [AddCommGroup W] [Module R W] [LieRingModule L W] [LieModule R L W] [AddCommGroup N] [Module R N]
+
+open TauCeti.UniversalEnvelopingAlgebra (representation representation_ι_apply) in
+/-- **The adjoint of an element of the enveloping algebra is given by the antipode.** Let
+`f : L → M` be a semilinear map of Lie algebras preserving brackets, and let `P` be a sesquilinear
+pairing of an `M`-module with an `L`-module such that `P ⁅f x, v⁆ w = -P v ⁅x, w⁆` for `x ∈ L`. Then
+`P (f(u) v) w = P v (u' w)` for `u ∈ U(L)` with antipode `u'`. -/
+theorem apply_representation_mapSemilinear (f : L →ₛₗ[σ] M) (hf : ∀ x y, f ⁅x, y⁆ = ⁅f x, f y⁆)
+    (P : V →ₛₗ[σ'] W →ₗ[R] N) (hP : ∀ x v w, P ⁅f x, v⁆ w = -P v ⁅x, w⁆)
+    (u : UniversalEnvelopingAlgebra R L) (v : V) (w : W) :
+    P (representation S M V (mapSemilinear f hf u) v) w =
+      P v (representation R L W (antipode R u) w) := by
+  induction u using TauCeti.UniversalEnvelopingAlgebra.induction_ι R L generalizing v w with
+  | ι x =>
+    rw [mapSemilinear_ι, antipode_ι, representation_ι_apply, hP, map_neg, LinearMap.neg_apply,
+      representation_ι_apply, map_neg]
+  | algebraMap r =>
+    simp [Module.algebraMap_end_apply, RingHomCompTriple.comp_apply (σ₁₂ := σ) (σ₂₃ := σ')]
+  | add a b ha hb => simp [ha, hb]
+  | mul a b ha hb => simp [ha, hb]
+
+end Adjoint
 
 section DividedPowers
 

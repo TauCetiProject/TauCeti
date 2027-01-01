@@ -78,6 +78,8 @@ https://github.com/lsernau/grh-lean).
 
 public section
 
+open scoped ContRepresentation
+
 namespace ContRepresentation
 
 section StrongContinuity

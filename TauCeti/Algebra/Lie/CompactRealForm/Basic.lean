@@ -81,6 +81,8 @@ complex subalgebra, and `-B(x, ω y)` is bilinear rather than Hermitian.
   conjugate of a (compact) conjugation by a Lie automorphism is a (compact) conjugation.
 * `TauCeti.isLieConjugation_tmulConj`: the conjugation of a complexification `ℂ ⊗[ℝ] L₀` is a
   conjugation of Lie algebras.
+* `TauCeti.apply_tmulConj_lie`: if `L₀` acts by skew operators for a sesquilinear form, then the
+  adjoint of the operator of `x ∈ ℂ ⊗[ℝ] L₀` is that of the negative of its conjugate.
 
 ## References
 
@@ -410,6 +412,23 @@ theorem isLieConjugation_tmulConj : IsLieConjugation (tmulConj L₀) where
         rw [LieAlgebra.ExtendScalars.bracket_tmul, tmulConj_tmul, tmulConj_tmul, tmulConj_tmul,
           LieAlgebra.ExtendScalars.bracket_tmul, map_mul]
   involutive := tmulConj_involutive L₀
+
+variable {L₀} in
+/-- Let `P` be a sesquilinear form on a module over the complexification of a real Lie algebra `L₀`,
+and suppose that `L₀` acts by skew operators. Then the adjoint of the operator of `x ∈ ℂ ⊗[ℝ] L₀` is
+the operator of the negative of its complex conjugate. -/
+theorem apply_tmulConj_lie {V N : Type*} [AddCommGroup V] [Module ℂ V]
+    [LieRingModule (ℂ ⊗[ℝ] L₀) V] [LieModule ℂ (ℂ ⊗[ℝ] L₀) V] [AddCommGroup N] [Module ℂ N]
+    {P : V →ₗ⋆[ℂ] V →ₗ[ℂ] N}
+    (hP : ∀ (x : L₀) (v w : V), P ⁅(1 : ℂ) ⊗ₜ[ℝ] x, v⁆ w = -P v ⁅(1 : ℂ) ⊗ₜ[ℝ] x, w⁆)
+    (x : ℂ ⊗[ℝ] L₀) (v w : V) : P ⁅tmulConj L₀ x, v⁆ w = -P v ⁅x, w⁆ := by
+  induction x with
+  | tmul c x =>
+    have hd (d : ℂ) (u : V) : ⁅d ⊗ₜ[ℝ] x, u⁆ = d • ⁅(1 : ℂ) ⊗ₜ[ℝ] x, u⁆ := by
+      rw [← smul_lie, ← TensorProduct.tmul_eq_smul_one_tmul]
+    rw [tmulConj_tmul, hd, hd c, LinearMap.map_smulₛₗ₂, map_smul, hP, smul_neg,
+      starRingEnd_self_apply]
+  | add x y hx hy => simp only [map_add, add_lie, LinearMap.add_apply, hx, hy, neg_add]
 
 /-- **A real Lie algebra is the real form of its complexification fixed by `tmulConj`**, through
 `x ↦ 1 ⊗ x`, with inverse the real part. -/
