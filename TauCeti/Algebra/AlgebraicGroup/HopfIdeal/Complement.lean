@@ -116,7 +116,7 @@ invariant under `N` form a Hopf algebra by the flatness assumptions, for instanc
 represents the quotient `G/N`. A closed subgroup `L` is a complement of `N` exactly when
 `L → G → G/N` is an isomorphism. -/
 theorem isComplement_iff_isIso_coinvariantsι_comp_mkQuotient {H : CommHopfAlgCat.{u} R}
-    {I J : HopfIdeal R H} [Module.Flat R H] [Module.Flat R I.coinvariants]
+    {I J : HopfIdeal R H} [Module.Flat R H]
     [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)] (hI : I.IsNormal) :
     I.IsComplement J ↔
       IsIso (CommHopfAlgCat.coinvariantsι hI ≫ CommHopfAlgCat.mkQuotient H J) := by
