@@ -15,6 +15,7 @@ import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.RingTheory.Artinian.Torsion
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 import TauCeti.RingTheory.Localization.FiniteDimensional
+import TauCeti.RingTheory.Localization.FractionRing
 import TauCeti.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Norm.NonZeroDivisors
 import TauCeti.RingTheory.NormTrace.BaseChange
@@ -233,7 +234,7 @@ section BaseRing
 
 variable {A K B L B₀ : Type*} [CommRing A] [IsNoetherianRing A] [Ring.KrullDimLE 1 A]
   [IsLocalRing A] [Field K] [Algebra A K] [IsFractionRing A K] [CommRing B]
-  [Algebra A B] [Module.Finite A B] [Field L] [Algebra B L] [IsFractionRing B L] [Algebra K L]
+  [Algebra A B] [Module.Finite A B] [Field L] [Algebra B L] [Algebra K L]
   [Algebra A L] [IsScalarTower A K L] [IsScalarTower A B L] [CommSemiring B₀] [Algebra B₀ B]
   (S : Submonoid B₀) [IsLocalization S B] [Algebra B₀ L] [IsScalarTower B₀ B L]
   (R : MaximalSpectrum B → Type*) [∀ m, CommRing (R m)] [∀ m, Nontrivial (R m)]
@@ -264,6 +265,17 @@ theorem ordFrac_norm_eq_finprod_of_isLocalization {r : L} (hr : r ≠ 0) :
   have (m : MaximalSpectrum B) : IsScalarTower B (R m) L := .of_algebraMap_eq' <|
     IsLocalization.ringHom_ext S <| RingHom.ext fun x ↦ by
       simp +zetaDelta [RingHom.algebraMap_toAlgebra, ← IsScalarTower.algebraMap_apply]
+  -- `L` is also the fraction field of `B`: an element of `B` that vanishes in `L` vanishes in each
+  -- `R m`, so `B` embeds in `L`, and any `R m` is a localization of `B` with fraction field `L`.
+  have hB : Function.Injective (algebraMap B L) := (injective_iff_map_eq_zero _).mpr fun b hb ↦
+    eq_zero_of_localization b fun J _ ↦ by
+      rw [IsScalarTower.algebraMap_apply B (R ⟨J, ‹_›⟩) L,
+        map_eq_zero_iff _ (IsFractionRing.injective (R ⟨J, ‹_›⟩) L)] at hb
+      simpa [RingHom.algebraMap_toAlgebra] using hb
+  have : IsDomain B := hB.isDomain _
+  obtain ⟨m⟩ : Nonempty (MaximalSpectrum B) := inferInstance
+  have : IsFractionRing B L := IsFractionRing.of_isLocalization_of_isFractionRing
+    m.asIdeal.primeCompl (R m) L m.asIdeal.primeCompl_le_nonZeroDivisors
   exact ordFrac_norm_eq_finprod R hr
 
 end BaseRing

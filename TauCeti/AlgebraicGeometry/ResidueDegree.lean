@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.SurjectiveOnStalks
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.ResidueField
@@ -32,7 +33,9 @@ isomorphism. The residue degree of the morphism `Spec L ⟶ Spec K` of a field e
 `[L : K]` (`residueDegree_SpecMap_algebraMap`). The comparison
 `finrank_residueField_stalk` computes this degree from the residue field of the local ring with
 any compatible base-field algebra structure, and `residueDegree_eq_finrank_residueField` computes
-it through any local ring isomorphic to the source stalk compatibly with the stalk map. These facts
+it through any local ring isomorphic to the source stalk compatibly with the stalk map. For an
+affine open of the target with affine preimage, `residueDegree_eq_finrank_of_isLocalization`
+computes it in any localization of the coordinate ring at the prime of the point. These facts
 supply the residue-field weights used in degree and pushforward constructions. The comparison
 `toNat_length_residueField_eq_residueDegree` expresses the same degree as the natural-number
 truncation of the length of `κ(x)` over the local ring of its image; it also applies to a point
@@ -180,6 +183,43 @@ theorem residueDegree_eq_finrank_residueField (f : X ⟶ Y) (x : X) {T : Type u}
     (e.symm : _ →+* T) (IsLocalRing.ResidueField.map (f.stalkMap x).hom (IsLocalRing.residue _ a))
   rw [IsLocalRing.ResidueField.map_residue, IsLocalRing.ResidueField.map_residue, ← he]
   simp
+
+/-- Let `U` be an affine open of `Y` containing `g y` whose preimage `g⁻¹ U` is affine, and let `T`
+be a localization of `Γ(X, g⁻¹ U)` at the prime of `y`. Let `T` also be an algebra over `𝒪_{Y, g y}`
+such that the two structures agree on sections of `U`: the germ at `g y` of a section `r` and its
+pullback `g^* r` have the same image in `T`. Then `𝒪_{Y, g y} → T` is a local homomorphism, and the
+residue degree of `g` at `y` is the `Module.finrank` of the extension of residue fields it induces;
+both are `0` when that extension is infinite. -/
+theorem residueDegree_eq_finrank_of_isLocalization (g : X ⟶ Y) {U : Y.Opens}
+    (hU : IsAffineOpen U) (hV : IsAffineOpen (g ⁻¹ᵁ U)) (y : X) (hy : g y ∈ U)
+    {T : Type u} [CommRing T] [IsLocalRing T] [Algebra (Y.presheaf.stalk (g y)) T]
+    [Algebra Γ(X, g ⁻¹ᵁ U) T]
+    [IsLocalization.AtPrime T (hV.primeIdealOf ⟨y, g.mem_preimage.mpr hy⟩).asIdeal]
+    (hT : ∀ r, algebraMap (Y.presheaf.stalk (g y)) T (Y.presheaf.germ U (g y) hy r) =
+      algebraMap Γ(X, g ⁻¹ᵁ U) T (g.app U r)) :
+    ∃ _ : IsLocalHom (algebraMap (Y.presheaf.stalk (g y)) T), g.residueDegree y =
+      Module.finrank (IsLocalRing.ResidueField (Y.presheaf.stalk (g y)))
+        (IsLocalRing.ResidueField T) := by
+  let := Y.presheaf.algebra_section_stalk ⟨g y, hy⟩
+  have := hU.isLocalization_stalk ⟨g y, hy⟩
+  let := X.presheaf.algebra_section_stalk ⟨y, g.mem_preimage.mpr hy⟩
+  have := hV.isLocalization_stalk ⟨y, g.mem_preimage.mpr hy⟩
+  let e := IsLocalization.algEquiv (hV.primeIdealOf ⟨y, g.mem_preimage.mpr hy⟩).asIdeal.primeCompl T
+    (X.presheaf.stalk y)
+  have hcomp : (e : T →+* X.presheaf.stalk y).comp (algebraMap (Y.presheaf.stalk (g y)) T) =
+      (g.stalkMap y).hom := by
+    refine IsLocalization.ringHom_ext (hU.primeIdealOf ⟨g y, hy⟩).asIdeal.primeCompl
+      (RingHom.ext fun r ↦ ?_)
+    simp only [RingHom.comp_apply, RingHom.coe_coe]
+    rw [show algebraMap Γ(Y, U) (Y.presheaf.stalk (g y)) r = Y.presheaf.germ U (g y) hy r from
+      congr($(Y.presheaf.stalk_open_algebraMap ⟨g y, hy⟩) r), hT, AlgEquiv.commutes,
+      Scheme.Hom.germ_stalkMap_apply]
+    exact congr($(X.presheaf.stalk_open_algebraMap ⟨y, g.mem_preimage.mpr hy⟩) (g.app U r))
+  have : IsLocalHom ((e : T →+* X.presheaf.stalk y).comp (algebraMap (Y.presheaf.stalk (g y)) T)) :=
+    hcomp ▸ inferInstance
+  have hloc := isLocalHom_of_comp (algebraMap (Y.presheaf.stalk (g y)) T)
+    (e : T →+* X.presheaf.stalk y)
+  exact ⟨hloc, g.residueDegree_eq_finrank_residueField y e.toRingEquiv fun a ↦ congr($hcomp a)⟩
 
 /-- A morphism which is an isomorphism over an open `U` of its target has residue degree one at
 every point lying over `U`. -/

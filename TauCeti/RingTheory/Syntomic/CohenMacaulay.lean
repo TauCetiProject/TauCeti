@@ -50,7 +50,7 @@ theorem isCohenMacaulay_localization (p : Ideal A) [p.IsPrime] :
   obtain ⟨ι, σ, _, _, P, hP⟩ := hA.exists_presentation
   have hdim : P.dimension = n := by
     rw [_root_.Algebra.Presentation.dimension, hP, Nat.add_sub_cancel]
-  apply P.isCohenMacaulay_localization (by omega)
+  apply P.isCohenMacaulay_localization
   rw [hdim]
   exact ringKrullDim_le_of_field n k A
 

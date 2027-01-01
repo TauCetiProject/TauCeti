@@ -82,43 +82,6 @@ namespace Scheme.Hom
 variable (g : X ⟶ Y) [IsFinite g] [IsIntegral X] [IsIntegral Y] [IsDominant g]
 
 omit [IsFinite g] [IsIntegral X] [IsIntegral Y] [IsDominant g] in
-/-- Let `U` be an affine open of `Y` containing `g y` whose preimage `g⁻¹ U` is affine, and let `T`
-be a localization of `Γ(X, g⁻¹ U)` at the prime of `y`. Let `T` also be an algebra over `𝒪_{Y, g y}`
-such that the two structures agree on sections of `U`: the germ at `g y` of a section `r` and its
-pullback `g^* r` have the same image in `T`. Then `𝒪_{Y, g y} → T` is a local homomorphism, and the
-residue degree of `g` at `y` is the `Module.finrank` of the extension of residue fields it induces;
-both are `0` when that extension is infinite. -/
-private lemma residueDegree_eq_finrank_of_isLocalization {U : Y.Opens} (hU : IsAffineOpen U)
-    (hV : IsAffineOpen (g ⁻¹ᵁ U)) (y : X) (hy : g y ∈ U) {T : Type u} [CommRing T] [IsLocalRing T]
-    [Algebra (Y.presheaf.stalk (g y)) T] [Algebra Γ(X, g ⁻¹ᵁ U) T]
-    [IsLocalization.AtPrime T (hV.primeIdealOf ⟨y, g.mem_preimage.mpr hy⟩).asIdeal]
-    (hT : ∀ r, algebraMap (Y.presheaf.stalk (g y)) T (Y.presheaf.germ U (g y) hy r) =
-      algebraMap Γ(X, g ⁻¹ᵁ U) T (g.app U r)) :
-    ∃ _ : IsLocalHom (algebraMap (Y.presheaf.stalk (g y)) T), g.residueDegree y =
-      Module.finrank (IsLocalRing.ResidueField (Y.presheaf.stalk (g y)))
-        (IsLocalRing.ResidueField T) := by
-  let := Y.presheaf.algebra_section_stalk ⟨g y, hy⟩
-  have := hU.isLocalization_stalk ⟨g y, hy⟩
-  let := X.presheaf.algebra_section_stalk ⟨y, g.mem_preimage.mpr hy⟩
-  have := hV.isLocalization_stalk ⟨y, g.mem_preimage.mpr hy⟩
-  let e := IsLocalization.algEquiv (hV.primeIdealOf ⟨y, g.mem_preimage.mpr hy⟩).asIdeal.primeCompl T
-    (X.presheaf.stalk y)
-  have hcomp : (e : T →+* X.presheaf.stalk y).comp (algebraMap (Y.presheaf.stalk (g y)) T) =
-      (g.stalkMap y).hom := by
-    refine IsLocalization.ringHom_ext (hU.primeIdealOf ⟨g y, hy⟩).asIdeal.primeCompl
-      (RingHom.ext fun r ↦ ?_)
-    simp only [RingHom.comp_apply, RingHom.coe_coe]
-    rw [show algebraMap Γ(Y, U) (Y.presheaf.stalk (g y)) r = Y.presheaf.germ U (g y) hy r from
-      congr($(Y.presheaf.stalk_open_algebraMap ⟨g y, hy⟩) r), hT, AlgEquiv.commutes,
-      Scheme.Hom.germ_stalkMap_apply]
-    exact congr($(X.presheaf.stalk_open_algebraMap ⟨y, g.mem_preimage.mpr hy⟩) (g.app U r))
-  have : IsLocalHom ((e : T →+* X.presheaf.stalk y).comp (algebraMap (Y.presheaf.stalk (g y)) T)) :=
-    hcomp ▸ inferInstance
-  have hloc := isLocalHom_of_comp (algebraMap (Y.presheaf.stalk (g y)) T)
-    (e : T →+* X.presheaf.stalk y)
-  exact ⟨hloc, g.residueDegree_eq_finrank_residueField y e.toRingEquiv fun a ↦ congr($hcomp a)⟩
-
-omit [IsFinite g] [IsIntegral X] [IsIntegral Y] [IsDominant g] in
 /-- The comparison of one term of the local projection formula. Let `U` be an affine open of `Y`
 containing `g y` whose preimage `g⁻¹ U` is affine, `B` a localization of `Γ(X, g⁻¹ U)`, and `m` a
 maximal ideal of `B` extended from the prime of `y`. Let `B` also be an algebra over `𝒪_{Y, g y}`

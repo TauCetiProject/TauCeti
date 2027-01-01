@@ -74,14 +74,11 @@ theorem ordFrac_norm_eq_finprod_primesOver {r : L} (hr : r ≠ 0) :
   let _ : Algebra A B := localizationAlgebra p.primeCompl B₀
   have : IsScalarTower A₀ A B := isScalarTower_localizationAlgebra p.primeCompl B₀
   have : Module.Finite A B := Module.Finite.of_isLocalization A₀ B₀ p.primeCompl
-  have : IsDomain B := IsLocalization.isDomain_of_le_nonZeroDivisors B hS
   have : IsLocalRing A := IsLocalization.AtPrime.isLocalRing A p
   let _ : Algebra B L :=
     IsLocalization.localizationAlgebraOfSubmonoidLe B L _ (nonZeroDivisors B₀) hS
   have : IsScalarTower B₀ B L :=
     IsLocalization.localization_isScalarTower_of_submonoid_le B L _ (nonZeroDivisors B₀) hS
-  have : IsFractionRing B L :=
-    IsFractionRing.isFractionRing_of_isLocalization (algebraMapSubmonoid B₀ p.primeCompl) B L hS
   have : IsScalarTower A₀ B L := .to₁₃₄ A₀ B₀ B L
   have : IsScalarTower A B L := .of_algebraMap_eq' <| IsLocalization.ringHom_ext p.primeCompl <| by
     simp only [RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq]

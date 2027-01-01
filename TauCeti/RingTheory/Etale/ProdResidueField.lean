@@ -96,7 +96,7 @@ variable [IsDomain A]
 /-- If `A` is a local domain, every localization of `A × κ(A)` at a prime is a domain. -/
 theorem isDomain_localization_prod_residueField (q : Ideal (A × ResidueField A)) [q.IsPrime] :
     IsDomain (Localization.AtPrime q) := by
-  obtain ⟨P, _, -, ⟨f⟩⟩ | ⟨P, _, -, ⟨f⟩⟩ :=
+  obtain ⟨P, _, -, f, -⟩ | ⟨P, _, -, f, -⟩ :=
     q.exists_ringEquiv_localization_atPrime_prod (Localization.AtPrime q) <;>
     exact f.toMulEquiv.isDomain
 
@@ -105,7 +105,7 @@ localization of `A × κ(A)` at a prime is integrally closed. -/
 theorem isIntegrallyClosed_localization_prod_residueField [IsIntegrallyClosed A]
     (q : Ideal (A × ResidueField A)) [q.IsPrime] :
     IsIntegrallyClosed (Localization.AtPrime q) := by
-  obtain ⟨P, _, -, ⟨f⟩⟩ | ⟨P, _, -, ⟨f⟩⟩ :=
+  obtain ⟨P, _, -, f, -⟩ | ⟨P, _, -, f, -⟩ :=
     q.exists_ringEquiv_localization_atPrime_prod (Localization.AtPrime q) <;>
     exact (isIntegrallyClosed_of_isLocalization _ P.primeCompl
       P.primeCompl_le_nonZeroDivisors).of_equiv f.symm
