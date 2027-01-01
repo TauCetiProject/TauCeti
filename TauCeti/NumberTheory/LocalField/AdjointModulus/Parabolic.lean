@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 public import TauCeti.NumberTheory.LocalField.AdjointModulus.ModularCharacter
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.AdjointDeterminant
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Descent
 
 /-!
 # The modular character of a parabolic subgroup over a local field
@@ -32,17 +31,17 @@ The modular character of `P(E)` is `|det (Ad p | Lie P)|_E` by
 character of the upper triangular Borel subgroup of `GL₂(E)` is `|a / d|_E` at `diag(a, d)`.
 
 When `k` is perfect, for instance of characteristic zero, the unipotent radical of `P` over `k` is
-such a subgroup `N`. When `k` is imperfect, the existence of `N` is a hypothesis: it is not proved
-here, and it can fail when `G` is not reductive, already for `P = G`.
+such a subgroup `N`. In that case the formula holds for every reduced affine group of finite type
+over `k` in place of `P`, by the theorem
+`modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_unipotentRadical` in the namespace
+`TauCeti.LocalIntegration`. When `k` is imperfect, the existence of `N` is a hypothesis: it is not
+proved here, and it can fail when `G` is not reductive, already for `P = G`.
 
 ## Main declarations
 
 * `TauCeti.LocalIntegration.
     modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_of_baseChangeHopfIdeal_eq`:
   the modular character of `P(E)`, for a given `N`.
-* `TauCeti.LocalIntegration.
-    modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_unipotentRadical`:
-  the case of a perfect field `k`, with `N` the unipotent radical over `k`.
 
 ## References
 
@@ -83,19 +82,5 @@ theorem modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_of_baseChangeHop
   have : Algebra.Smooth E (E ⊗[k] FiniteTypeCommHopfAlgCat.quotient G P) := .baseChange k _ E
   rw [modularCharacter_eq_adjointModulus, adjointModulus_apply,
     hP.det_adjointRepresentation_eq_of_baseChangeHopfIdeal_eq hG hN hrad]
-
-/-- **The modular character of a parabolic subgroup** over a nonarchimedean local field `E` is
-`|det (Ad p | Lie R_u(P))|_E`, for a parabolic subgroup `P` of a smooth connected affine group over
-a perfect field `k` with a homomorphism to `E`, for instance `k = E` of characteristic zero. -/
-theorem modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_unipotentRadical
-    [PerfectField k] (hP : HopfIdeal.IsParabolic k G.obj P)
-    (hG : geometricallyConnectedCommHopfAlgProperty k G.obj)
-    (p : WithConv (FiniteTypeCommHopfAlgCat.quotient G P →ₐ[k] E)) :
-    Measure.modularCharacter p =
-      (normalizedAbsoluteValue E (LinearMap.det
-        ((FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal
-          (FiniteTypeCommHopfAlgCat.quotient G P)).adjointRepresentation E p)) : ℝ≥0) :=
-  modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_of_baseChangeHopfIdeal_eq hP hG _
-    (FiniteTypeCommHopfAlgCat.baseChangeHopfIdeal_unipotentRadicalDefiningIdeal_of_perfectField _) p
 
 end TauCeti.LocalIntegration
