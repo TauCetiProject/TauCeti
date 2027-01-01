@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Connected
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Degree
+public import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.FilteredColimit
 import TauCeti.Algebra.CharP.Frobenius.Basic
@@ -43,8 +44,9 @@ loci (`TauCeti.wittTypeLeIdeal_unit_le_ker_iff`).
 The degree is compatible with base change, so it is a natural transformation from the lattice
 functor to the functor `A ↦ LocallyConstant (Spec A) ℤ` represented by the discrete space `ℤ`, and
 it cuts the lattice functor into open and closed pieces of constant degree. The bounded piece
-`Gr_{≤μ}` lies in the piece of degree `∑ i, μ i`. That the pieces of constant degree are connected
-is proved in `TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Components`.
+`Gr_{≤μ}` lies in the piece of degree `∑ i, μ i`. On perfect `k`-algebras, for `n ≥ 1` and a base
+ring `k` such that the locus `p = 0` in `Spec k` is connected, the pieces of constant degree are
+connected; this is proved in `TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Components`.
 
 In rank one, over a perfect ring `A`, the degree is a bijection: the Witt vector affine Grassmannian
 of the multiplicative group is the discrete space `ℤ`. Equivalently, sending a unit of `W(A)[1/p]`
@@ -88,6 +90,8 @@ perfect, and it fails over other reduced rings: over `A = 𝔽_p(t)` the lattice
   in `Gr_{≤μ}` have degree `∑ i, μ i`.
 * `TauCeti.AffineGrassmannian.wittOrd_surjective`, `TauCeti.AffineGrassmannian.ker_wittOrd`: the
   short exact sequence above.
+* `TauCeti.AffineGrassmannian.wittDegree_surjective`: for `n ≥ 1` every locally constant integer
+  valued function is the degree of a lattice.
 * `TauCeti.AffineGrassmannian.wittDegree_bijective_fin_one`: the classification of lattices of rank
   one over a perfect ring.
 
@@ -359,6 +363,15 @@ theorem wittDegree_diagonal (k : Fin n → ℤ)
     rw [awayNatCastBaseChange_diagonal _ _ _ (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)),
       degree_diagonal (WittVector.irreducible p), LocallyConstant.coe_const, Function.const_apply]
 
+/-- The `i`-th lattice of the standard chain has constant degree `n - 1 - i`, the number of indices
+after `i`. -/
+@[simp]
+theorem wittDegree_standardChain (i : Fin n)
+    (hξ : IsUnit (algebraMap (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) p)) :
+    wittDegree (standardChain hξ i) = LocallyConstant.const _ (i.rev : ℤ) := by
+  rw [standardChain_def, wittDegree_diagonal, Finset.sum_boole, Finset.filter_lt_eq_Ioi,
+    Fin.card_Ioi, Fin.val_rev, Nat.sub_right_comm, Nat.sub_sub]
+
 /-- **Nested lattices of the same degree are equal**, over every coefficient ring, perfect or
 not. -/
 theorem eq_of_le_of_wittDegree_eq {Λ Λ' : (wittLatticeFunctor p n).obj A} (h : Λ ≤ Λ')
@@ -566,11 +579,6 @@ section PerfectAlgebra
 variable {k : Type v} [CommRing k]
   {S : (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory}
 
-variable (S) in
-/-- The ring underlying a perfect `k`-algebra `S`, as a reduced ring with `p = 0`. -/
-abbrev reducedFpAlgebraOfPerfect : (isReducedFpAlgebra.{u} p).FullSubcategory :=
-  ⟨CommRingCat.of S.obj, isReducedFpAlgebra_iff.mpr ⟨inferInstance, S.property.natCast_eq_zero⟩⟩
-
 variable (p n k) in
 /-- **The degree map on perfect `k`-algebras**: the degree of Witt vector lattices, as a natural map
 from the Witt vector affine Grassmannian to locally constant integer valued functions. This is
@@ -580,6 +588,15 @@ noncomputable def perfectAlgebraWittDegreeHom :
       FunctorOfPoints.Perfect.locallyConstantFunctor p k ℤ :=
   Functor.whiskerLeft (CommAlgCat.perfectForgetToRing p k ⋙
     ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra) (wittDegreeHom p n)
+
+variable (p n k) in
+/-- The degree map on perfect `k`-algebras is the restriction of
+`TauCeti.AffineGrassmannian.wittDegreeHom` along the functor to reduced rings. -/
+theorem perfectAlgebraWittDegreeHom_def :
+    perfectAlgebraWittDegreeHom.{u, v} p n k = Functor.whiskerLeft
+      (CommAlgCat.perfectForgetToRing p k ⋙
+        ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra) (wittDegreeHom p n) :=
+  (rfl)
 
 /-- The degree over a perfect `k`-algebra `S` is that over the reduced ring `S`. -/
 @[simp↓]
@@ -740,6 +757,29 @@ theorem wittOrd_surjective : Function.Surjective (wittOrd (p := p) (A := A)) := 
       if d.toAdd (PrimeSpectrum.comap φ ⊥) = a then (hK.unit ^ a).val else 0,
     Finset.sum_ite_eq, ite_eq_left (by simp), Units.val_one, map_one, mul_one]
 
+variable (n) in
+/-- Every locally constant integer valued function is the order of the determinant of a matrix in
+`GL_n(W(A)[1/p])`, for `n ≥ 1`. -/
+theorem exists_wittOrd_det_eq [NeZero n] (d : LocallyConstant (PrimeSpectrum A.obj) ℤ) :
+    ∃ g : GL (Fin n) (Localization.Away (p : 𝕎 A.obj)), (wittOrd g.det).toAdd = d :=
+  let ⟨g, hg⟩ := (wittOrd_surjective.comp GeneralLinearGroup.det_surjective) (.ofAdd d)
+  ⟨g, congrArg Multiplicative.toAdd hg⟩
+
+/-- Every locally constant integer valued function is the degree of a lattice, for `n ≥ 1`. -/
+theorem wittDegree_surjective [NeZero n] :
+    Function.Surjective (wittDegree : (wittLatticeFunctor p n).obj A → _) := fun d ↦
+  let ⟨g, hg⟩ := exists_wittOrd_det_eq n d
+  ⟨g • standard _ _ _, by
+    rw [wittDegree_GL_smul_eq_wittOrd_det_add, hg, wittDegree_standard, add_zero]⟩
+
+/-- Every locally constant integer valued function on the spectrum of a perfect `k`-algebra is the
+degree of a lattice, for `n ≥ 1`. -/
+theorem perfectAlgebraWittDegreeHom_app_surjective [NeZero n] {k : Type v} [CommRing k]
+    (S : (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory) :
+    Function.Surjective ((perfectAlgebraWittDegreeHom p n k).app S) := fun d ↦
+  let ⟨Λ, hΛ⟩ := wittDegree_surjective (A := reducedFpAlgebraOfPerfect S) d
+  ⟨Λ, (perfectAlgebraWittDegreeHom_app_apply Λ).trans hΛ⟩
+
 section Perfect
 
 variable [PerfectRing A.obj p]
@@ -758,9 +798,7 @@ the degree is a bijection from the lattices in `W(A)[1/p]` to the locally consta
 functions on `Spec A`. -/
 theorem wittDegree_bijective_fin_one :
     Function.Bijective (wittDegree : (wittLatticeFunctor p 1).obj A → _) :=
-  ⟨wittDegree_injective_fin_one, fun d ↦
-    let ⟨_, hu⟩ := wittOrd_surjective (.ofAdd d)
-    ⟨_, by rw [← toAdd_wittOrd, hu, toAdd_ofAdd]⟩⟩
+  ⟨wittDegree_injective_fin_one, wittDegree_surjective⟩
 
 /-- Over a perfect ring `A`, every lattice in `W(A)[1/p]` is `u W(A)` for an invertible element `u`
 of `W(A)[1/p]`. In particular it is free. -/

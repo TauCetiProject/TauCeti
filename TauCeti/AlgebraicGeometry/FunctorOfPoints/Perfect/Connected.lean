@@ -77,6 +77,17 @@ noncomputable abbrev locallyConstantFunctor (p : ℕ) (R : Type u) [CommRing R] 
   ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat R) CommRingCat ⋙
     PrimeSpectrum.locallyConstantFunctor.{w, v} T
 
+/-- A map `φ : S ⟶ A` of perfect algebras acts on locally constant functions by composition with
+`Spec A → Spec S`. Not a simp lemma: simp already reaches the right-hand side through
+`PrimeSpectrum.locallyConstantFunctor_map_apply`. -/
+theorem locallyConstantFunctor_map_apply_apply {T : Type v} {S A : PerfectFpAlgCat.{w} p R}
+    (φ : S ⟶ A) (g : LocallyConstant (PrimeSpectrum S.obj) T) (q : PrimeSpectrum A.obj) :
+    DFunLike.coe (F := LocallyConstant (PrimeSpectrum A.obj) T)
+      ((locallyConstantFunctor p R T).map φ g) q =
+        g (PrimeSpectrum.comap (φ.hom.hom : S.obj →+* A.obj) q) :=
+  PrimeSpectrum.locallyConstantFunctor_map_apply_apply
+    ((forget₂ (CommAlgCat R) CommRingCat).map φ.hom) g q
+
 /-! ### Linked points -/
 
 /-- Two points `x` and `y` of `F` over `A` are linked if they are equivalent under the equivalence
@@ -90,7 +101,8 @@ def Linked (F : PerfectFpAlgCat.{w} p R ⥤ Type v) {A : PerfectFpAlgCat.{w} p R
 
 namespace Linked
 
-variable {F G : PerfectFpAlgCat.{w} p R ⥤ Type v} {A S : PerfectFpAlgCat.{w} p R} {x y z : F.obj A}
+variable {F G : PerfectFpAlgCat.{w} p R ⥤ Type v} {A B S : PerfectFpAlgCat.{w} p R}
+  {x y z : F.obj A}
 
 @[refl]
 protected theorem refl (x : F.obj A) : Linked F x x :=
@@ -111,18 +123,24 @@ theorem map_map [ConnectedSpace (PrimeSpectrum S.obj)] (z : F.obj S) (φ ψ : S 
 
 /-- Linked points are related by every equivalence relation that relates any two specializations of
 a family over an algebra with connected spectrum. -/
-theorem of_equivalence {r : F.obj A → F.obj A → Prop} (hxy : Linked F x y) (hr : Equivalence r)
+protected theorem elim {r : F.obj A → F.obj A → Prop} (hxy : Linked F x y) (hr : Equivalence r)
     (h : ∀ (S : PerfectFpAlgCat.{w} p R) [ConnectedSpace (PrimeSpectrum S.obj)]
       (z : F.obj S) (φ ψ : S ⟶ A), r (F.map φ z) (F.map ψ z)) : r x y := by
-  induction hxy with
-  | rel _ _ h' => obtain ⟨S, _, z, φ, ψ, rfl, rfl⟩ := h'; exact h S z φ ψ
-  | refl x => exact hr.refl x
-  | symm _ _ _ ih => exact hr.symm ih
-  | trans _ _ _ _ _ ih ih' => exact hr.trans ih ih'
+  have := hr.isEquiv
+  refine Relation.eqvGen_le (r' := r) ?_ x y hxy
+  rintro _ _ ⟨S, _, z, φ, ψ, rfl, rfl⟩
+  exact h S z φ ψ
+
+/-- Linked points stay linked after base change along a map `f : A ⟶ B`. -/
+protected theorem map (h : Linked F x y) (f : A ⟶ B) : Linked F (F.map f x) (F.map f y) :=
+  h.elim (r := fun x y ↦ Linked F (F.map f x) (F.map f y))
+    ⟨fun _ ↦ .refl _, .symm, .trans⟩ fun S _ z φ ψ ↦ by
+      rw [← Functor.map_comp_apply, ← Functor.map_comp_apply]
+      exact map_map z (φ ≫ f) (ψ ≫ f)
 
 /-- A natural map sends linked points to linked points. -/
 protected theorem app (h : Linked F x y) (f : F ⟶ G) : Linked G (f.app A x) (f.app A y) :=
-  h.of_equivalence (r := fun x y ↦ Linked G (f.app A x) (f.app A y))
+  h.elim (r := fun x y ↦ Linked G (f.app A x) (f.app A y))
     ⟨fun _ ↦ .refl _, .symm, .trans⟩ fun S _ z φ ψ ↦ by
       rw [NatTrans.naturality_apply, NatTrans.naturality_apply]
       exact map_map _ φ ψ
@@ -130,13 +148,14 @@ protected theorem app (h : Linked F x y) (f : F ⟶ G) : Linked G (f.app A x) (f
 /-- A natural map to locally constant functions takes the same value at linked points. -/
 theorem app_eq {F : PerfectFpAlgCat.{w} p R ⥤ Type (max w v)} {x y : F.obj A} {T : Type v}
     (h : Linked F x y) (d : F ⟶ locallyConstantFunctor p R T) : d.app A x = d.app A y :=
-  h.of_equivalence (r := fun x y ↦ d.app A x = d.app A y)
+  h.elim (r := fun x y ↦ d.app A x = d.app A y)
     ⟨fun _ ↦ rfl, .symm, .trans⟩ fun S _ z φ ψ ↦ by
       rw [NatTrans.naturality_apply, NatTrans.naturality_apply]
       refine LocallyConstant.ext fun q ↦ ?_
       -- Both sides are values of the locally constant function `d.app S z` on `Spec S`.
-      exact LocallyConstant.apply_eq_of_preconnectedSpace (X := PrimeSpectrum S.obj)
-        (d.app S z) _ _
+      exact (locallyConstantFunctor_map_apply_apply φ _ q).trans <|
+        (LocallyConstant.apply_eq_of_preconnectedSpace _ _ _).trans
+          (locallyConstantFunctor_map_apply_apply ψ _ q).symm
 
 end Linked
 
@@ -153,7 +172,7 @@ def levelSubfunctor : Subfunctor F where
   map φ x hx := by
     rw [Set.mem_ofPred_eq] at hx
     rw [Set.mem_preimage, Set.mem_ofPred_eq, NatTrans.naturality_apply, hx]
-    exact LocallyConstant.ext fun _ ↦ rfl
+    exact LocallyConstant.ext fun q ↦ locallyConstantFunctor_map_apply_apply φ (.const _ a) q
 
 variable {d a} {A : PerfectFpAlgCat.{w} p R} {x y : F.obj A}
 
@@ -168,11 +187,11 @@ theorem Linked.levelSubfunctor (h : Linked F x y)
     Linked (levelSubfunctor d a).toFunctor ⟨x, hx⟩ ⟨y, hy⟩ := by
   rcases subsingleton_or_nontrivial A.obj with hA | hA
   · -- There is only one map to the zero ring, so linked points over it are equal.
-    obtain rfl : x = y := h.of_equivalence eq_equivalence fun S _ z φ ψ ↦ by
+    obtain rfl : x = y := h.elim eq_equivalence fun S _ z φ ψ ↦ by
       rw [show φ = ψ from ObjectProperty.hom_ext _ (CommAlgCat.hom_ext (AlgHom.ext fun _ ↦
         Subsingleton.elim _ _))]
     exact .refl _
-  refine (h.of_equivalence (r := fun x y ↦ d.app A x = d.app A y ∧
+  refine (h.elim (r := fun x y ↦ d.app A x = d.app A y ∧
     ∀ hx hy, Linked (Perfect.levelSubfunctor d a).toFunctor ⟨x, hx⟩ ⟨y, hy⟩)
     ⟨fun x ↦ ⟨rfl, fun _ _ ↦ .refl _⟩, fun h ↦ ⟨h.1.symm, fun hx hy ↦ (h.2 hy hx).symm⟩,
       fun h h' ↦ ⟨h.1.trans h'.1, fun hx hz ↦
@@ -183,8 +202,8 @@ theorem Linked.levelSubfunctor (h : Linked F x y)
     rw [mem_levelSubfunctor, NatTrans.naturality_apply] at hx
     let q : PrimeSpectrum A.obj := Classical.arbitrary _
     refine LocallyConstant.ext fun r ↦ ?_
-    exact (LocallyConstant.apply_eq_of_preconnectedSpace (X := PrimeSpectrum S.obj) (d.app S z)
-      _ _).trans (LocallyConstant.congr_fun hx q)
+    exact (LocallyConstant.apply_eq_of_preconnectedSpace (X := PrimeSpectrum S.obj) _ _ _).trans <|
+      (locallyConstantFunctor_map_apply_apply φ _ q).symm.trans (LocallyConstant.congr_fun hx q)
   exact map_map (F := (Perfect.levelSubfunctor d a).toFunctor) ⟨z, hz⟩ φ ψ
 
 end Level
@@ -229,12 +248,16 @@ theorem existsUnique_app_eq_map (hR : IsConnected (PrimeSpectrum.zeroLocus {(p :
       PrimeSpectrum.ext ((PrimeSpectrum.comap_asIdeal_eq_ker _ r).trans hφ)
     have hdK : d.app K (F.map φ x) = d.app K (F.map (hI.to K) (x₀ (dx q))) := by
       rw [NatTrans.naturality_apply, NatTrans.naturality_apply, hx₀]
-      exact LocallyConstant.ext fun r ↦ congrArg dx (hq r)
+      exact LocallyConstant.ext fun r ↦ (locallyConstantFunctor_map_apply_apply φ dx r).trans <|
+        (congrArg dx (hq r)).trans
+          (locallyConstantFunctor_map_apply_apply (hI.to K) (.const _ (dx q)) r).symm
     have hg := (h hK _ _ hdK).app_eq g
     rw [NatTrans.naturality_apply, NatTrans.naturality_apply] at hg
     exact (congrArg gx (hq ⊥)).symm.trans <|
-      (LocallyConstant.congr_fun hg (⊥ : PrimeSpectrum K.obj)).trans <|
-        (g₀ (dx q)).apply_eq_of_preconnectedSpace _ _
+      (locallyConstantFunctor_map_apply_apply φ gx ⊥).symm.trans <|
+        (LocallyConstant.congr_fun hg (⊥ : PrimeSpectrum K.obj)).trans <|
+          (locallyConstantFunctor_map_apply_apply (hI.to K) (g₀ (dx q)) ⊥).trans <|
+            (g₀ (dx q)).apply_eq_of_preconnectedSpace _ _
   · have := LocallyConstant.congr_fun (hc I (x₀ a)) q₀
     rw [hx₀] at this
     exact this.symm
@@ -256,22 +279,25 @@ theorem existsUnique_app_eq_const (hR : IsConnected (PrimeSpectrum.zeroLocus {(p
   refine ⟨c PUnit.unit, hc, fun t ht ↦ ?_⟩
   exact congr_fun (hc' (fun _ ↦ t) ht) PUnit.unit
 
-/-- **The pieces are connected.** Let `d` be as in
-`TauCeti.FunctorOfPoints.Perfect.existsUnique_app_eq_map`, and let `a : D`. Every natural map from
-the piece of `F` where `d` is equal to `a` to locally constant functions is constant, with a unique
-value. So the pieces of `F` defined by `d` are its connected components. -/
+/-- **The pieces are connected.** Let `d` be a natural map from `F` to locally constant functions
+with values in `D`, and let `a : D` be such that the constant function `a` is a value of `d` over
+every algebra, and such that two points over a perfect field at which `d` is equal to `a` are
+linked. If the locus `p = 0` in `Spec R` is connected, every natural map from the piece of `F` where
+`d` is equal to `a` to locally constant functions is constant, with a unique value. For `d` as in
+`TauCeti.FunctorOfPoints.Perfect.existsUnique_app_eq_map` this applies to every `a`, so the pieces
+of `F` defined by `d` are its connected components. -/
 theorem existsUnique_levelSubfunctor_app_eq_const
     (hR : IsConnected (PrimeSpectrum.zeroLocus {(p : R)}))
     {d : F ⟶ locallyConstantFunctor p R D} {a : D}
     (hd : ∀ S : PerfectFpAlgCat.{u} p R, ∃ x : F.obj S, d.app S x = LocallyConstant.const _ a)
     (h : ∀ ⦃K : PerfectFpAlgCat.{u} p R⦄, IsField K.obj → ∀ x y : F.obj K,
-      d.app K x = d.app K y → Linked F x y)
+      d.app K x = LocallyConstant.const _ a → d.app K y = LocallyConstant.const _ a → Linked F x y)
     (g : (levelSubfunctor d a).toFunctor ⟶ locallyConstantFunctor p R T) :
     ∃! t : T, ∀ (S : PerfectFpAlgCat.{u} p R) (x : (levelSubfunctor d a).toFunctor.obj S),
       g.app S x = LocallyConstant.const _ t :=
   existsUnique_app_eq_const (F := (levelSubfunctor d a).toFunctor) hR
     (fun S ↦ let ⟨x, hx⟩ := hd S; ⟨⟨x, hx⟩⟩)
-    (fun _ hK x y ↦ (h hK x.val y.val (x.property.trans y.property.symm)).levelSubfunctor
+    (fun _ hK x y ↦ (h hK x.val y.val x.property y.property).levelSubfunctor
       x.property y.property) g
 
 end Components

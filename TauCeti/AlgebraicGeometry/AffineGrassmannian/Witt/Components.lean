@@ -8,10 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Degree
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.LoopGroup
 import TauCeti.Algebra.Category.CommAlgCat.Perfect.AffineLine
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DieudonneDeterminant
 import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.MapEquiv
-import TauCeti.RingTheory.WittVector.Teichmuller.Basic
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -31,8 +31,12 @@ functions with values in a set `T` is a unique function `ℤ → T` of the degre
 `p = 0` in `Spec k` is connected, which holds for instance for a field of characteristic `p`, and
 for `ℤ`.
 
-The general criterion is `TauCeti.FunctorOfPoints.Perfect.existsUnique_app_eq_map`: it suffices that
-two points of the same degree over a perfect field `K` are joined by families over connected bases.
+The general criterion is `TauCeti.FunctorOfPoints.Perfect.existsUnique_app_eq_map`. It has two
+requirements. Every constant function has to be the degree of a point, which holds since every
+locally constant function is (`TauCeti.AffineGrassmannian.wittLoopDegreeHom_app_surjective`,
+`TauCeti.AffineGrassmannian.perfectAlgebraWittDegreeHom_app_surjective`,
+`TauCeti.AffineGrassmannian.wittFlagsDegreeHom_app_surjective`). And two points of the same degree
+over a perfect field `K` have to be joined by finitely many families over connected bases.
 The points of the affine Grassmannian and the flag variety over `K` come from loops, so only loops
 have to be joined (`TauCeti.AffineGrassmannian.linked_wittLoopGL_of_wittOrd_det_eq`). If
 `ord (det h) = ord (det h')`, then `h⁻¹ h'` is a product of elementary matrices `1 + c Eᵢⱼ` over the
@@ -165,11 +169,9 @@ private theorem linked_mul_diagonal (j : Fin n) {w : 𝕎 K} (hw : IsUnit w)
   · have : CharP S.obj p := S.property.charP_of_nontrivial
     have hx : IsUnit (1 + WittVector.teichmuller p t *
         WittVector.map (ι.hom.hom : K →+* S.obj) (w - 1)) := by
-      rw [WittVector.isUnit_iff_isUnit_coeff_zero, ← WittVector.constantCoeff_apply, map_add,
-        map_one, map_mul, WittVector.constantCoeff_apply, WittVector.constantCoeff_apply,
-        WittVector.teichmuller_coeff_zero, WittVector.map_coeff, ← WittVector.constantCoeff_apply,
-        map_sub, map_one, WittVector.constantCoeff_apply]
-      simpa using ht
+      rw [WittVector.isUnit_iff_isUnit_coeff_zero]
+      simpa [WittVector.add_coeff_zero, WittVector.mul_coeff_zero, WittVector.sub_coeff_zero]
+        using ht
     refine ⟨GeneralLinearGroup.diagonal (Pi.mulSingle j
       (hx.map (algebraMap (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)))).unit), fun φ hφ ↦ ?_⟩
     have hφt : Localization.awayNatCastMap p (WittVector.map (φ.hom.hom : S.obj →+* K))
@@ -179,30 +181,23 @@ private theorem linked_mul_diagonal (j : Fin n) {w : 𝕎 K} (hw : IsUnit w)
           (1 + WittVector.teichmuller p (φ.hom.hom t) * (w - 1)) := by
       have hw₁ := map_map_eq_of_comp_eq_id hφ
         (algebraMap (𝕎 K) (Localization.Away (p : 𝕎 K)) (w - 1))
-      rw [Localization.awayNatCastMap_algebraMap] at hw₁
-      rw [map_add, map_mul, map_add, map_mul, hw₁, map_one, map_one,
-        Localization.awayNatCastMap_algebraMap, WittVector.map_teichmuller, map_add, map_mul,
-        map_one, RingHom.coe_coe]
-    rw [GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_map (map_zero _), ← hφt]
-    congr 1
-    funext a
-    rcases eq_or_ne a j with rfl | ha
-    · simp
-    · simp [ha]
-  · rw [GeneralLinearGroup.coe_diagonal_apply]
-    congr 1
-    funext a
-    rcases eq_or_ne a j with rfl | ha
-    · simp [hd]
-    · simp [ha]
+      rw [Localization.awayNatCastMap_algebraMap, Localization.awayNatCastMap_algebraMap] at hw₁
+      simp only [Localization.awayNatCastMap_algebraMap, map_add, map_mul, map_one,
+        WittVector.map_teichmuller, RingHom.coe_coe, hw₁]
+    rw [GeneralLinearGroup.coe_diagonal_apply,
+      ← Pi.mulSingle_op (fun _ ↦ Units.val) (fun _ ↦ Units.val_one),
+      Matrix.map_diagonal_mulSingle (map_zero _) (map_one _), IsUnit.unit_spec, hφt]
+  · rw [GeneralLinearGroup.coe_diagonal_apply,
+      ← Pi.mulSingle_op (fun _ ↦ Units.val) (fun _ ↦ Units.val_one), ← hd]
+    simp
 
 /-- **Loops over a perfect field whose determinants have the same order are linked.** If
-`ord (det h) = ord (det h')`, then `h⁻¹ h'` is the product of an elementary matrix over the field
-`W(K)[1/p]` and a diagonal matrix with one entry in `W(K)ˣ` and all others `1`. -/
-theorem linked_wittLoopGL_of_wittOrd_det_eq {hK' : isReducedFpAlgebra p (CommRingCat.of K)}
+`ord (det h) = ord (det h')`, then `h` and `h'` are joined by finitely many families of loops over
+algebras with connected spectrum. -/
+theorem linked_wittLoopGL_of_wittOrd_det_eq
     {h h' : GL (Fin n) (Localization.Away (p : 𝕎 K))}
-    (H : wittOrd (A := ⟨CommRingCat.of K, hK'⟩) h.det =
-      wittOrd (A := ⟨CommRingCat.of K, hK'⟩) h'.det) :
+    (H : wittOrd (A := reducedFpAlgebraOfPerfect ⟨.of k K, hK⟩) h.det =
+      wittOrd (A := reducedFpAlgebraOfPerfect ⟨.of k K, hK⟩) h'.det) :
     Linked (wittLoopGL.{w} p k n ⋙ forget GrpCat) (A := ⟨.of k K, hK⟩) h h' := by
   have : PerfectRing K p := hK.perfectRing
   have : CharP K p := hK.charP_of_nontrivial
@@ -210,6 +205,9 @@ theorem linked_wittLoopGL_of_wittOrd_det_eq {hK' : isReducedFpAlgebra p (CommRin
   | inl _ => rw [Subsingleton.elim h h']
   | inr hn =>
   obtain ⟨j⟩ := hn
+  -- By Gaussian elimination over the field `W(K)[1/p]`, the loop `h⁻¹ h'` is a product of elementary
+  -- matrices and a diagonal matrix with one entry `d` and all others `1`. By the hypothesis on the
+  -- determinants, `d` comes from `W(K)ˣ`.
   let := IsFractionRing.toField (𝕎 K) (K := Localization.Away (p : 𝕎 K))
   -- The matrices by which one can multiply without leaving the class of `h`, for all `h`, form a
   -- group `U`.
@@ -225,7 +223,7 @@ theorem linked_wittLoopGL_of_wittOrd_det_eq {hK' : isReducedFpAlgebra p (CommRin
   have hdet : d = h.det⁻¹ * h'.det := by
     have h1 := MonoidHom.mem_ker.1 (elementarySubgroup_le_ker_det he)
     simpa [h1] using (congrArg GeneralLinearGroup.det hd).symm
-  have hker : d ∈ (wittOrd (p := p) (A := ⟨CommRingCat.of K, hK'⟩)).ker := by
+  have hker : d ∈ (wittOrd (A := reducedFpAlgebraOfPerfect ⟨.of k K, hK⟩)).ker := by
     rw [hdet, MonoidHom.mem_ker, map_mul, map_inv, H, inv_mul_cancel]
   rw [ker_wittOrd] at hker
   obtain ⟨w, hw⟩ := hker
@@ -248,6 +246,13 @@ noncomputable def wittLoopDegreeHom :
     wittLoopGL.{w} p k n ⋙ forget GrpCat ⟶ locallyConstantFunctor p k ℤ :=
   wittLoopToLattice p k n ≫ perfectAlgebraWittDegreeHom p n k
 
+variable (p k n) in
+/-- The degree of a loop is the composition of the projection to the affine Grassmannian with the
+degree map. -/
+theorem wittLoopDegreeHom_def :
+    wittLoopDegreeHom.{w} p k n = wittLoopToLattice p k n ≫ perfectAlgebraWittDegreeHom p n k :=
+  (rfl)
+
 /-- The degree of a loop is the order of its determinant. -/
 @[simp↓]
 theorem wittLoopDegreeHom_app_apply (h : GL (Fin n) (Localization.Away (p : 𝕎 S.obj))) :
@@ -267,6 +272,14 @@ noncomputable def wittFlagsDegreeHom (i : Fin n) :
     (wittFlags.{w} p k n).toFunctor ⟶ locallyConstantFunctor p k ℤ :=
   (wittFlags p k n).ι ≫ FunctorToTypes.pi.π _ i ≫ perfectAlgebraWittDegreeHom p n k
 
+variable (p k n) in
+/-- The degree of a flag for the index `i` is the composition of the `i`-th projection to the affine
+Grassmannian with the degree map. -/
+theorem wittFlagsDegreeHom_def (i : Fin n) :
+    wittFlagsDegreeHom.{w} p k n i =
+      (wittFlags p k n).ι ≫ FunctorToTypes.pi.π _ i ≫ perfectAlgebraWittDegreeHom p n k :=
+  (rfl)
+
 /-- The degree of a flag for the index `i` is the degree of its `i`-th lattice. -/
 @[simp↓]
 theorem wittFlagsDegreeHom_app_apply (i : Fin n) (Λ : (wittFlags p k n).toFunctor.obj S) :
@@ -283,12 +296,8 @@ theorem wittFlagsDegreeHom_app_wittLoopToFlags (i : Fin n)
         LocallyConstant.const _ (i.rev : ℤ) := by
   refine (wittFlagsDegreeHom_app_apply _ _).trans ?_
   rw [coe_wittLoopToFlags_app_apply]
-  refine (wittDegree_GL_smul_eq_wittOrd_det_add (A := reducedFpAlgebraOfPerfect S) h _).trans ?_
-  rw [standardChain_def, wittDegree_diagonal]
-  congr 2
-  rw [Finset.sum_boole, Finset.filter_lt_eq_Ioi, Fin.card_Ioi, Fin.val_rev]
-  congr 1
-  omega
+  exact (wittDegree_GL_smul_eq_wittOrd_det_add (A := reducedFpAlgebraOfPerfect S) h _).trans
+    (congrArg _ (wittDegree_standardChain i _))
 
 /-- The degrees of a flag for two indices `i` and `j` differ by the constant `j - i`. -/
 theorem wittDegree_wittFlags_eq_add_const (i j : Fin n) (Λ : (wittFlags p k n).toFunctor.obj S) :
@@ -297,22 +306,16 @@ theorem wittDegree_wittFlags_eq_add_const (i j : Fin n) (Λ : (wittFlags p k n).
         LocallyConstant.const _ (j - i : ℤ) :=
   wittDegree_eq_iff.mpr fun K _ _ _ φ ↦ by
     obtain ⟨g, hg⟩ := isStandardChain_iff.1 (mem_wittFlags.1 Λ.property φ)
-    rw [add_apply, wittDegree_comap_bot, ← hg i, ← hg j,
-      degree_GL_smul (Submonoid.powers (p : 𝕎 K)), degree_GL_smul (Submonoid.powers (p : 𝕎 K)) g
-        (standardChain _ j), standardChain_def, standardChain_def,
-      degree_diagonal (WittVector.irreducible p), degree_diagonal (WittVector.irreducible p)]
-    simp only [Finset.sum_boole, Finset.filter_lt_eq_Ioi, Fin.card_Ioi, LocallyConstant.coe_const,
-      Function.const_apply]
+    have hK := isReducedFpAlgebra_of_charP (p := p) (A := K)
+    -- Over `K`, the degree of the `l`-th lattice is a constant independent of `l` plus `n - 1 - l`.
+    have hdeg (l : Fin n) := LocallyConstant.congr_fun
+      ((wittDegree_eq_const_degree hK _).symm.trans <|
+        (wittDegree_GL_smul_eq_wittOrd_det_add (A := ⟨CommRingCat.of K, hK⟩) g _).trans
+          (congrArg _ (wittDegree_standardChain l
+            (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))))) ⊥
+    simp only [hg, add_apply, LocallyConstant.coe_const, Function.const_apply, Fin.val_rev] at hdeg
+    rw [add_apply, wittDegree_comap_bot, hdeg, hdeg, LocallyConstant.coe_const, Function.const_apply]
     omega
-
-variable (k n) in
-/-- Every locally constant integer valued function is the order of the determinant of a loop. -/
-theorem exists_wittOrd_det_eq [NeZero n] (S : PerfectFpAlgCat.{w} p k)
-    (a : LocallyConstant (PrimeSpectrum S.obj) ℤ) :
-    ∃ h : GL (Fin n) (Localization.Away (p : 𝕎 S.obj)),
-      (wittOrd (A := reducedFpAlgebraOfPerfect S) h.det).toAdd = a := by
-  obtain ⟨u, hu⟩ := wittOrd_surjective (A := reducedFpAlgebraOfPerfect S) (.ofAdd a)
-  exact ⟨GeneralLinearGroup.diagonal (Pi.mulSingle 0 u), by simp [hu]⟩
 
 end Degree
 
@@ -328,8 +331,7 @@ theorem linked_of_wittLoopDegreeHom_eq (hK : IsField K.obj)
     (H : (wittLoopDegreeHom p k n).app K h = (wittLoopDegreeHom p k n).app K h') :
     Linked (wittLoopGL.{w} p k n ⋙ forget GrpCat) h h' := by
   obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
-  refine linked_wittLoopGL_of_wittOrd_det_eq (hK' := (reducedFpAlgebraOfPerfect _).property)
-    (Multiplicative.toAdd.injective ?_)
+  refine linked_wittLoopGL_of_wittOrd_det_eq (Multiplicative.toAdd.injective ?_)
   exact (wittLoopDegreeHom_app_apply _).symm.trans (H.trans (wittLoopDegreeHom_app_apply _))
 
 /-- Two lattices of the same degree over a perfect field are linked in the affine Grassmannian. -/
@@ -366,21 +368,16 @@ variable (S : PerfectFpAlgCat.{w} p k)
 /-- Every locally constant integer valued function is the degree of a loop. -/
 theorem wittLoopDegreeHom_app_surjective [NeZero n] :
     Function.Surjective ((wittLoopDegreeHom p k n).app S) := fun a ↦
-  let ⟨h, hh⟩ := exists_wittOrd_det_eq k n S a
+  let ⟨h, hh⟩ := exists_wittOrd_det_eq (A := reducedFpAlgebraOfPerfect S) n a
   ⟨h, (wittLoopDegreeHom_app_apply h).trans hh⟩
-
-/-- Every locally constant integer valued function is the degree of a lattice. -/
-theorem perfectAlgebraWittDegreeHom_app_surjective [NeZero n] :
-    Function.Surjective ((perfectAlgebraWittDegreeHom p n k).app S) := fun a ↦
-  let ⟨h, hh⟩ := wittLoopDegreeHom_app_surjective (n := n) S a
-  ⟨(wittLoopToLattice p k n).app S h, hh⟩
 
 /-- Every locally constant integer valued function is the degree of a flag. -/
 theorem wittFlagsDegreeHom_app_surjective (i : Fin n) :
     Function.Surjective ((wittFlagsDegreeHom p k n i).app S) :=
   fun a : LocallyConstant (PrimeSpectrum S.obj) ℤ ↦
   have := Fin.neZero i
-  let ⟨h, hh⟩ := exists_wittOrd_det_eq k n S (a - LocallyConstant.const _ (i.rev : ℤ))
+  let ⟨h, hh⟩ := exists_wittOrd_det_eq (A := reducedFpAlgebraOfPerfect S) n
+    (a - LocallyConstant.const _ (i.rev : ℤ))
   ⟨(wittLoopToFlags p k n).app S h, (wittFlagsDegreeHom_app_wittLoopToFlags i h).trans <|
     (congrArg (· + LocallyConstant.const _ (i.rev : ℤ)) hh).trans (sub_add_cancel _ _)⟩
 
@@ -412,7 +409,7 @@ theorem existsUnique_levelSubfunctor_wittLoopDegreeHom_app_eq_const [NeZero n]
       (h : (levelSubfunctor (wittLoopDegreeHom p k n) d).toFunctor.obj S),
       g.app S h = LocallyConstant.const _ t :=
   existsUnique_levelSubfunctor_app_eq_const hk (fun S ↦ wittLoopDegreeHom_app_surjective S _)
-    (fun _ hK _ _ ↦ linked_of_wittLoopDegreeHom_eq hK) g
+    (fun _ hK _ _ h h' ↦ linked_of_wittLoopDegreeHom_eq hK (h.trans h'.symm)) g
 
 /-- **The connected components of the Witt vector affine Grassmannian of `GL_n` are indexed by `ℤ`,
 through the degree.** If the locus `p = 0` in `Spec k` is connected, every natural map from the
@@ -439,7 +436,7 @@ theorem existsUnique_perfectAlgebraWittDegreeSubfunctor_app_eq_const [NeZero n]
   rw [← levelSubfunctor_perfectAlgebraWittDegreeHom]
   exact existsUnique_levelSubfunctor_app_eq_const hk
     (fun S ↦ perfectAlgebraWittDegreeHom_app_surjective S _)
-    (fun _ hK _ _ ↦ linked_of_perfectAlgebraWittDegreeHom_eq hK)
+    (fun _ hK _ _ h h' ↦ linked_of_perfectAlgebraWittDegreeHom_eq hK (h.trans h'.symm))
 
 /-- **The connected components of the Witt vector affine flag variety of `GL_n` are indexed by `ℤ`,
 through the degree.** If the locus `p = 0` in `Spec k` is connected, every natural map from the
@@ -463,7 +460,7 @@ theorem existsUnique_levelSubfunctor_wittFlagsDegreeHom_app_eq_const (i : Fin n)
       (Λ : (levelSubfunctor (wittFlagsDegreeHom p k n i) d).toFunctor.obj S),
       g.app S Λ = LocallyConstant.const _ t :=
   existsUnique_levelSubfunctor_app_eq_const hk (fun S ↦ wittFlagsDegreeHom_app_surjective S i _)
-    (fun _ hK _ _ ↦ linked_of_wittFlagsDegreeHom_eq hK i) g
+    (fun _ hK _ _ h h' ↦ linked_of_wittFlagsDegreeHom_eq hK i (h.trans h'.symm)) g
 
 end Components
 

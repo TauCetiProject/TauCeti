@@ -603,7 +603,7 @@ theorem isDomain_perfection_obj {A : CommAlgCat.{w} R} (hA : (Ideal.span {(p : A
 
 /-- The spectrum of the perfection of `A` is homeomorphic to the closed subset `p = 0` of the
 spectrum of `A`. -/
-noncomputable def primeSpectrumPerfectionObjHomeomorph (A : CommAlgCat.{w} R) :
+noncomputable def _root_.CommAlgCat.primeSpectrumPerfectionObjHomeomorph (A : CommAlgCat.{w} R) :
     PrimeSpectrum ((perfection p R).obj A).obj ≃ₜ PrimeSpectrum.zeroLocus {(p : A)} :=
   have hq : Function.Surjective (Ideal.Quotient.mk (Ideal.span {(p : A)})) :=
     Ideal.Quotient.mk_surjective
@@ -616,10 +616,10 @@ noncomputable def primeSpectrumPerfectionObjHomeomorph (A : CommAlgCat.{w} R) :
       (PrimeSpectrum.isClosedEmbedding_comap_of_surjective _ _ hq).isEmbedding.toHomeomorph.trans
         (Homeomorph.setCongr hr)
 
-/-- The homeomorphism `primeSpectrumPerfectionObjHomeomorph` sends a prime ideal of the perfection
+/-- The homeomorphism `CommAlgCat.primeSpectrumPerfectionObjHomeomorph` sends a prime ideal of the perfection
 of `A` to its preimage under the canonical map from `A`. -/
 @[simp]
-theorem mem_primeSpectrumPerfectionObjHomeomorph_apply {A : CommAlgCat.{w} R}
+theorem _root_.CommAlgCat.mem_primeSpectrumPerfectionObjHomeomorph_apply {A : CommAlgCat.{w} R}
     {q : PrimeSpectrum ((perfection p R).obj A).obj} {a : A} :
     a ∈ (primeSpectrumPerfectionObjHomeomorph A q).val.asIdeal ↔
       dsimp% ((perfectionAdjunction p R).unit.app A).hom a ∈ q.asIdeal :=
