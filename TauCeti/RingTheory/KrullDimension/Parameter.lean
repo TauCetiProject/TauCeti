@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Jacobson.Artinian
 public import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.KrullDimension.FiniteType
 
 /-!
@@ -97,9 +98,9 @@ theorem ringKrullDim_quotient_le_one_of_mem_minimalPrimes_sup (k : Type*) {A : T
   -- `p` is minimal over `t` in `A ⧸ q`, so it has height at most one there by Krull's principal
   -- ideal theorem, and this height is the dimension, as the spectrum of `A ⧸ q` is irreducible
   have hmin : p.map (Ideal.Quotient.mk q) ∈ (span {Ideal.Quotient.mk q t}).minimalPrimes := by
-    rw [← Set.image_singleton, ← map_span, minimalPrimes_map_of_surjective Quotient.mk_surjective,
-      mk_ker, sup_comm]
-    exact Set.mem_image_of_mem _ h
+    have := map_quotientMk_mem_minimalPrimes_map (R := A) (I := span {t}) (K := q) (P := p)
+      (by rwa [Algebra.algebraMap_self, map_id, sup_comm])
+    rwa [map_span, Set.image_singleton, Quotient.algebraMap_eq] at this
   rw [← TauCeti.height_eq_ringKrullDim_of_isMaximal k (p.map (Ideal.Quotient.mk q))]
   exact_mod_cast height_le_one_of_isPrincipal_of_mem_minimalPrimes _ _ hmin
 

@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
+import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # Minimal primes of a larger ideal
@@ -63,9 +64,9 @@ theorem mem_minimalPrimes_of_lt_of_mem_minimalPrimes_sup_span_singleton
       (le_comap_map.trans (comap_mono h)).trans hq.le
   have : (q.map (Quotient.mk I)).IsPrime := map_isPrime_of_surjective hf hker
   have hp' : p.map (Quotient.mk I) ∈ (span (insert (Quotient.mk I x) ∅)).minimalPrimes := by
-    rw [insert_empty_eq, ← Set.image_singleton, ← map_span, minimalPrimes_map_of_surjective hf,
-      mk_ker, sup_comm]
-    exact Set.mem_image_of_mem _ hp
+    have := map_quotientMk_mem_minimalPrimes_map (R := R) (I := span {x}) (K := I) (P := p)
+      (by rwa [Algebra.algebraMap_self, map_id, sup_comm])
+    rwa [map_span, Set.image_singleton, Quotient.algebraMap_eq, ← insert_empty_eq] at this
   have h := mem_minimalPrimes_span_of_mem_minimalPrimes_span_insert hlt _ ∅ hp' ∅
     (Set.empty_subset _) (Set.empty_subset _)
   rw [span_empty] at h

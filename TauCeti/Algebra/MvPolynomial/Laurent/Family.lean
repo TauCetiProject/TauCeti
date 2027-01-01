@@ -276,7 +276,9 @@ theorem isRegularAtIsolatedPoints_span_range [Finite ι] (hι : Nat.card ι ≤ 
       rw [Ne, FaithfulSMul.algebraMap_eq_zero_iff, single_zero_X_sub_algebraMap]
       exact single_ne_zero.mpr (Polynomial.X_sub_C_ne_zero ε)
     rw [Ideal.map_bot, isSMulRegular_quotient_iff_mem_of_smul_mem]
-    exact fun x hx ↦ (mul_eq_zero.mp hx).resolve_left hne
+    intro x hx
+    rw [Ideal.mem_bot, smul_eq_mul, mul_eq_zero] at hx
+    exact Ideal.mem_bot.mpr (hx.resolve_left hne)
   have : IsRegularRing (LaurentRing k[X] K) := isRegularRing
   refine Ideal.isRegularAtIsolatedPoints_span_range h ?_
   refine le_trans ?_ (ringKrullDim_succ_le_of_surjective (specialize (K := K) ε).toRingHom
@@ -355,16 +357,6 @@ theorem familyPoint_mem_minimalPrimes_of_torusMultiplicity_ne_top {ε : k} {x : 
   · rw [Ideal.span_singleton_le_iff_mem, mem_familyPoint, single_zero_X_sub_algebraMap]
     simp
   · rwa [← torusMultiplicity_specialize]
-
-/-- Over an algebraically closed field and in finitely many variables, if `h_ε` has finitely many
-zeros, each of them is an isolated point of the fibre over `ε`. -/
-theorem familyPoint_mem_minimalPrimes_of_finite [IsAlgClosed k] [Finite K] {ε : k}
-    (hfin : {x : K → kˣ | ∀ j, aeval x (specialize ε (h j)) = 0}.Finite) {x : K → kˣ}
-    (hx : ∀ j, aeval x (specialize ε (h j)) = 0) :
-    (familyPoint ε x).asIdeal ∈ (Ideal.span (Set.range h) ⊔
-      Ideal.span {single 0 Polynomial.X - algebraMap k _ ε}).minimalPrimes :=
-  familyPoint_mem_minimalPrimes_of_torusMultiplicity_ne_top hx
-    (torusMultiplicity_ne_top_of_finite hfin x)
 
 variable [IsAlgClosed k] [Finite ι]
 

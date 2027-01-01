@@ -108,7 +108,9 @@ theorem localMultiplicity_map_of_surjective {B : Type*} [CommRing B] {f : A →+
     (Submodule.quotEquivOfEq _ _ hcomap).trans <|
       ((Algebra.linearMap A B).quotientComapEquivOfSupEqTop _ (by rw [hrange, top_sup_eq])).trans
         (Submodule.Quotient.restrictScalarsEquiv A (I.map f))
-  rw [localMultiplicity_eq_length_localizedModule, localMultiplicity_eq_length_localizedModule,
+  have hq : q.comap f = ⟨q.asIdeal.under A, inferInstance⟩ := PrimeSpectrum.ext <| by
+    simp only [PrimeSpectrum.comap_asIdeal, under_def, RingHom.algebraMap_toAlgebra]
+  rw [hq, localMultiplicity_eq_length_localizedModule, localMultiplicity_eq_length_localizedModule,
     ← Module.length_localizedModule_under_of_surjective (B ⧸ I.map f) hf q.asIdeal]
   exact IsLocalizedModule.length_eq_length_localizedModule (q.asIdeal.under A).primeCompl
     (LocalizedModule.mkLinearMap (q.asIdeal.under A).primeCompl (B ⧸ I.map f) ∘ₗ e.toLinearMap)

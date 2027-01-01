@@ -11,7 +11,6 @@ public import Mathlib.Topology.Instances.ENat
 public import TauCeti.Algebra.MvPolynomial.Laurent.FiniteType
 public import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 public import TauCeti.RingTheory.Length.LocalMultiplicity
-public import TauCeti.RingTheory.Length.Quotient
 import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.Algebra.MvPolynomial.Laurent.KrullDimension
 import TauCeti.LinearAlgebra.Span.Range
@@ -221,24 +220,17 @@ theorem torusMultiplicity_map_algEquiv {K' : Type*} (e : LaurentRing k K ≃ₐ[
     (f : ι → LaurentRing k K) {x : K' → kˣ} {y : K → kˣ}
     (hxy : (aeval x).comp e.toAlgHom = aeval y) :
     torusMultiplicity (fun j ↦ e (f j)) x = torusMultiplicity f y := by
-  -- Stated for `e.toRingEquiv.toRingHom`, the form `Localization.localRingEquiv` expects.
-  have hcomap :
-      (torusIdeal x).comap e.toRingEquiv.toRingHom = torusIdeal y := by
+  have hker : RingHom.ker e.toRingEquiv.toRingHom = ⊥ :=
+    (RingHom.injective_iff_ker_eq_bot _).mp e.injective
+  have hpt : PrimeSpectrum.comap e.toRingEquiv.toRingHom ⟨torusIdeal x, inferInstance⟩ =
+      ⟨torusIdeal y, inferInstance⟩ := by
     ext p
     simp [← hxy]
-  -- The isomorphism `e` induces one of the local rings at `y` and at `x`, which carries
-  -- the ideal of `f` to the ideal of `e ∘ f`.
-  let φ := Localization.localRingEquiv (torusIdeal y) (torusIdeal x) e.toRingEquiv hcomap.symm
-  have hJ : (Ideal.span (Set.range fun j ↦ e (f j))).map
-        (algebraMap _ (Localization.AtPrime (torusIdeal x))) =
-      ((Ideal.span (Set.range f)).map
-        (algebraMap _ (Localization.AtPrime (torusIdeal y)))).map (φ : _ →+* _) := by
-    rw [Ideal.map_map, Ideal.map_span, Ideal.map_span, ← Set.range_comp, ← Set.range_comp]
-    congr 2
-    ext j
-    simp [φ, Localization.localRingHom_to_map]
-  rw [torusMultiplicity_def, torusMultiplicity_def, hJ]
-  exact Ideal.length_quotient_map_ringEquiv _ φ
+  have h := Ideal.localMultiplicity_map_of_surjective (f := e.toRingEquiv.toRingHom) e.surjective
+    (Ideal.span (Set.range f)) ⟨torusIdeal x, inferInstance⟩
+  rw [hker, sup_bot_eq, hpt, Ideal.map_span, ← Set.range_comp] at h
+  rw [torusMultiplicity_eq_localMultiplicity, torusMultiplicity_eq_localMultiplicity, ← h]
+  simp [Function.comp_def]
 
 /-- **Multiplicities add along a product.** For a system of at most as many Laurent polynomials
 as variables, replacing the member `f j` by a product `g * g'` adds the multiplicities at every
