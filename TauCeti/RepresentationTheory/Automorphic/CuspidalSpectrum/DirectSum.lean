@@ -18,14 +18,14 @@ import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 Let `G` be the archimedean group, assumed reductive for the direct sum decompositions, and `D` the
 group of finite adelic points, `Γ` a closed subgroup of `G × D`, and `ν` a nonzero finite right
 invariant measure on `Γ \ (G × D)`. Suppose that the cuspidal subspace of `L²(Γ \ (G × D), ν)` has
-convolution bounds, in the sense of `Subgroup.HasConvolutionBounds`; this is so if `Γ \ (G × D)` is
-compact. By the theorem of Gelfand and Piatetski-Shapiro the cuspidal subspace is then a *Hilbert*
-direct sum of closed irreducible subrepresentations. This file treats the vectors of that space that
-come from functions finite under the maximal compact subgroup `K` and the centre of the enveloping
-algebra, which make up the subspace `automorphicLp I Γ 2 ν K`. Those in the cuspidal subspace are
-the classes of the square-integrable functions satisfying all conditions on a cusp form except the
-growth condition. Under the same hypothesis their space is the *algebraic* direct sum of its
-intersections with the irreducible subrepresentations.
+convolution bounds for a Haar measure on `G × D`, in the sense of `Subgroup.HasConvolutionBounds`;
+this is so if `Γ \ (G × D)` is compact. By the theorem of Gelfand and Piatetski-Shapiro the cuspidal
+subspace is then a *Hilbert* direct sum of closed irreducible subrepresentations. This file treats
+the vectors of that space that come from functions finite under the maximal compact subgroup `K` and
+the centre of the enveloping algebra, which make up the subspace `automorphicLp I Γ 2 ν K`. Those in
+the cuspidal subspace are the classes of the square-integrable functions satisfying all conditions
+on a cusp form except the growth condition. Under the same hypothesis their space is the *algebraic*
+direct sum of its intersections with the irreducible subrepresentations.
 
 Two facts are behind this. The orthogonal projection to a closed invariant subspace commutes with
 right translation, so it preserves the space of classes. And each class `u` in that space satisfies

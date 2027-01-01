@@ -56,8 +56,9 @@ operator is `ContRepresentation.integratedOperatorL1`.
 * `ContRepresentation.continuous_comp_integratedOperatorCc`: `h ↦ π h ∘ π(f)` is continuous in the
   operator norm for a left-invariant measure.
 * `ContRepresentation.isCompactOperator_integratedOperatorCc_of_forall_nhds`: if `π(f)` is compact
-  for some nonzero `f ≥ 0` supported in each neighbourhood of `1`, then it is compact for every `f`,
-  formed with any left-invariant measure.
+  for some nonzero `f ≥ 0` supported in each neighbourhood of `1`, formed with a measure that is
+  positive on nonempty open sets, then it is compact for every `f`, formed with any left-invariant
+  measure.
 * `ContRepresentation.IsUnitary.adjoint_integratedOperatorCc`: `π(f)† = π(f^*)` for a unitary
   representation and an inversion-invariant measure.
 * `ContRepresentation.integratedOperatorCc_mem`: on a Hilbert space, `π(f)` lies in every von
@@ -243,9 +244,10 @@ theorem continuous_comp_integratedOperatorCc (m : Measure G)
   by_contra hg'
   exact hg (by simp [ht, hsupp hh hg', hsupp (mem_of_mem_nhds hhN) hg'])
 
-/-- **Compactness of all integrated operators from compactness near `1`.** Suppose that every
-neighbourhood of `1` contains the support of some nonzero continuous `f ≥ 0` of compact support for
-which `v ↦ ∫ g, f g • π g v ∂μ` is a compact operator. Then `π(φ)` is a compact operator for every
+/-- **Compactness of all integrated operators from compactness near `1`.** Let the measure `μ` be
+finite on compact sets and positive on nonempty open sets. Suppose that every neighbourhood of `1`
+contains the support of some nonzero continuous `f ≥ 0` of compact support for which
+`v ↦ ∫ g, f g • π g v ∂μ` is a compact operator. Then `π(φ)` is a compact operator for every
 continuous `φ` of compact support: it is a norm limit of operators `(∫ f)⁻¹ • π(f) ∘ π(φ)`. The
 measure `m` defining `π(φ)` is left invariant, and need not be `μ`. -/
 theorem isCompactOperator_integratedOperatorCc_of_forall_nhds (μ : Measure G)

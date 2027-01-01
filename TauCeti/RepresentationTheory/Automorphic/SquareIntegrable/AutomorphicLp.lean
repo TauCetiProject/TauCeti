@@ -439,6 +439,7 @@ private theorem levelOperator_apply_comm {Γ' : Subgroup (G × D)} [IsClosed (Γ
 
 variable [NeZero ν]
 
+omit [T2Space G] in
 /-- Let the left `Γ`-invariant function `F` of level `J` represent `u`. Then integrating
 `y ↦ u (Γ x y)` against `β ⊗ e_J` is convolving `F` with `β` in the archimedean variable. -/
 private theorem integral_levelTestFunction_mul_mk (J : OpenSubgroup D) (hJ : IsCompact (J : Set D))
@@ -448,6 +449,7 @@ private theorem integral_levelTestFunction_mul_mk (J : OpenSubgroup D) (hJ : IsC
     ∫ y, AdelicTestFunction.toFunction I G D (levelTestFunction J hJ β) y *
       u (Quotient.mk (orbitRel Γ (G × D)) (x * y)) ∂(haar : Measure G).prod haar =
         ∫ y, β y * F (x.1 * y, x.2) ∂haar := by
+  have := I.t1Space G
   have hu' : (fun x ↦ u (Quotient.mk (orbitRel Γ (G × D)) x)) =ᵐ[(haar : Measure G).prod haar] F :=
     ((Γ.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure _ ν).ae_eq_comp hu).trans
       (.of_forall fun x ↦ TauCeti.MulAction.apply_out_mk_of_smul_invariant (G := Γ) (F := F)
