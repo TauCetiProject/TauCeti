@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Gauge.Stabilizer
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.StabilizerAction
+import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
 # One-forms of class `H^s` fixed by the stabilizer of a connection
@@ -86,9 +87,10 @@ omit [IG.Boundaryless] in
 `Θ` fixes it. -/
 theorem mem_sobolevStabilizerInvariants {a : B.sobolevSpace s} :
     a ∈ sobolevStabilizerInvariants hΘ B s ↔
-      ∀ u ∈ gaugeStabilizer Θ, sobolevGaugeTransform hΘ B s u a = a :=
-  ⟨fun h u hu ↦ (sobolevStabilizerRepresentation_apply hΘ B s ⟨u, hu⟩ a).symm.trans (h ⟨u, hu⟩),
-    fun h u ↦ (sobolevStabilizerRepresentation_apply hΘ B s u a).trans (h u u.property)⟩
+      ∀ u ∈ gaugeStabilizer Θ, sobolevGaugeTransform hΘ B s u a = a := by
+  simp only [sobolevStabilizerInvariants, Representation.mem_invariants,
+    ContRepresentation.toRepresentation_apply, sobolevStabilizerRepresentation_apply,
+    Subtype.forall]
 
 omit [IG.Boundaryless] in
 /-- A smooth one-form is fixed by the stabilizer of `Θ` in `H^s` if and only if its pullbacks by the

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.OrbitType
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge
-import TauCeti.Geometry.Lie.Subgroup.Conjugate
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Holonomy
 import TauCeti.GroupTheory.GroupAction.ConjAct.HomCentralizer
 
@@ -154,25 +153,11 @@ theorem flatModuliStabilizerType_mk_eq_flatModuliStabilizerType_mk_iff_of_gaugeS
       gaugeStabilizer A.val = gaugeStabilizer A'.val := by
   have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   have : CompleteSpace EB := FiniteDimensional.completeSpace ℝ EB
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   have hA' := ((mem_flatConnectionForms_iff hβ).1 A'.property).1
   refine ⟨fun ht ↦ ?_, fun ht ↦ ?_⟩
   · rw [flatModuliStabilizerType_mk hβ x₀ A', flatModuliStabilizerType_mk_eq_mk_iff] at ht
     obtain ⟨g, hg⟩ := ht
-    have hle : (evalGaugeStabilizer A.val x₀).range ≤ (evalGaugeStabilizer A'.val x₀).range := by
-      rintro _ ⟨u, rfl⟩
-      exact ⟨⟨u, h u.property⟩, by simp⟩
-    have hK : IsCompact ((evalGaugeStabilizer A'.val x₀).range : Set G) := by
-      rw [hA'.range_evalGaugeStabilizer]
-      exact (Set.isClosed_centralizer _).isCompact
-    have heq := Lie.eq_of_le_of_map_conj_eq_map_conj (I := IG) hK hle (g := 1) (g' := g)
-      (by simpa [MulAut.one_def] using hg)
-    refine le_antisymm h fun u hu ↦ ?_
-    obtain ⟨v, hv⟩ := heq.ge ⟨⟨u, hu⟩, rfl⟩
-    have huv : (v : gaugeGroup G P IB IG) = u :=
-      hA'.eq_of_mem_gaugeStabilizer_of_apply_eq (h v.property) hu (x₀ := x₀) (by simpa using hv)
-    exact huv ▸ v.property
+    exact hA'.gaugeStabilizer_eq_of_le_of_range_evalGaugeStabilizer_eq_map_conj h hg
   · rw [flatModuliStabilizerType_mk, flatModuliStabilizerType_mk, range_evalGaugeStabilizer_eq_map,
       range_evalGaugeStabilizer_eq_map, ht]
 

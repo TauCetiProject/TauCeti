@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.GroupTheory.GroupAction.Basic
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.Topology.Algebra.MulAction
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
 # Fixed points in an orbit space
@@ -24,8 +25,6 @@ the largest isotropy type occurring in the model.
 
 ## Main results
 
-* `MulAction.mk_eq_mk_iff_of_mem_fixedPoints`: a point with the orbit of a fixed point is this
-  point.
 * `MulAction.isEmbedding_mk_fixedPoints`: the fixed points embed into the orbit space.
 * `MulAction.isOpenEmbedding_codRestrict_mk_fixedPoints`: given an open embedding of `X / G` into
   `M`, the fixed points embed as an open subset into the subset of `M` which they fill.
@@ -35,18 +34,9 @@ the largest isotropy type occurring in the model.
 
 public section
 
-open MulAction Set Topology
+open MulAction Set Topology TauCeti.MulAction
 
-variable {G X : Type*} [Group G] [MulAction G X]
-
-/-- A point with the same orbit as a fixed point is this fixed point. -/
-theorem MulAction.mk_eq_mk_iff_of_mem_fixedPoints {x y : X} (hx : x ∈ fixedPoints G X) :
-    (Quotient.mk'' y : orbitRel.Quotient G X) = Quotient.mk'' x ↔ y = x := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
-  obtain ⟨g, hg⟩ := orbitRel_apply.1 (Quotient.exact h)
-  exact hg.symm.trans (hx g)
-
-variable [TopologicalSpace X] [ContinuousConstSMul G X]
+variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X] [ContinuousConstSMul G X]
 
 /-- **The fixed points of an action by homeomorphisms embed into the orbit space.** -/
 theorem MulAction.isEmbedding_mk_fixedPoints :

@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sob
 import TauCeti.Geometry.Symplectic.AtiyahBott.Harmonic
 import TauCeti.Geometry.Symplectic.Invariants
 import TauCeti.Geometry.Symplectic.Manifold.SubspaceChart.Restrict
+import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
 # The symplectic local model of an orbit-type stratum
@@ -160,7 +161,7 @@ one-forms and whose restriction to the smooth one-forms the stabilizer of `Θ` p
 is nondegenerate on the invariant harmonic one-forms, since the stabilizer acts on the harmonic
 one-forms by uniformly bounded operators. -/
 private theorem eq_zero_of_forall_mem_sobolevInvariantHarmonicOneForms_apply_eq_zero
-    {Ω : B.sobolevSpace s →L[ℝ] B.sobolevSpace s →L[ℝ] ℝ}
+    {Ω : LinearMap.BilinForm ℝ (B.sobolevSpace s)}
     (hΩ : ∀ a ∈ sobolevHarmonicOneForms hΘ B s, Ω a a = 0)
     (hnd : ∀ a ∈ sobolevHarmonicOneForms hΘ B s,
       (∀ b ∈ sobolevHarmonicOneForms hΘ B s, Ω a b = 0) → a = 0)
@@ -173,7 +174,11 @@ private theorem eq_zero_of_forall_mem_sobolevInvariantHarmonicOneForms_apply_eq_
     (h : ∀ b ∈ sobolevInvariantHarmonicOneForms hΘ B s, Ω a b = 0) : a = 0 := by
   obtain ⟨ha₁, ha₂⟩ := (mem_sobolevInvariantHarmonicOneForms hΘ B).1 ha
   obtain ⟨C, hC⟩ := exists_forall_norm_sobolevGaugeTransform_le hΘ B s
-  have hρ := sobolevStabilizerRepresentation_apply hΘ B s
+  have hρ (u : gaugeStabilizer Θ) (b : B.sobolevSpace s) :
+      ((sobolevStabilizerRepresentation hΘ B s).toRepresentation :
+          Representation ℝ (gaugeStabilizer Θ) (B.sobolevSpace s)) u b =
+        sobolevGaugeTransform hΘ B s u b := by
+    rw [ContRepresentation.toRepresentation_apply, sobolevStabilizerRepresentation_apply]
   have hsm (u : gaugeStabilizer Θ) (η : adTensorialForms G P I₀ IG 1) :=
     (hρ u _).trans
       (sobolevGaugeTransform_ofContMDiffSection_of_mem_gaugeStabilizer hΘ B s u.property η)
@@ -181,10 +186,11 @@ private theorem eq_zero_of_forall_mem_sobolevInvariantHarmonicOneForms_apply_eq_
     (ρ := (sobolevStabilizerRepresentation hΘ B s).toRepresentation) hΩ hnd
     (fun u b hb ↦ ?_) (fun u b hb c hc ↦ ?_)
     (fun u b _ ↦ (congrArg norm (hρ u b)).trans_le (hC u u.property b)) ha₁
-    (fun u ↦ (hρ u a).trans ((mem_sobolevStabilizerInvariants hΘ B).1 ha₂ u u.property))
+    ((Representation.mem_invariants _ a).2 fun u ↦
+      (hρ u a).trans ((mem_sobolevStabilizerInvariants hΘ B).1 ha₂ u u.property))
     fun b hb hbρ ↦ h b ((mem_sobolevInvariantHarmonicOneForms hΘ B).2
       ⟨hb, (mem_sobolevStabilizerInvariants hΘ B).2 fun u hu ↦
-        (hρ ⟨u, hu⟩ b).symm.trans (hbρ ⟨u, hu⟩)⟩)
+        (hρ ⟨u, hu⟩ b).symm.trans ((Representation.mem_invariants _ b).1 hbρ ⟨u, hu⟩)⟩)
   · obtain ⟨η, hη, rfl⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 hb
     exact (mem_sobolevHarmonicOneForms hΘ B).2 ⟨_,
       (gaugePullback_mem_adHarmonicOneForms_iff_of_mem_gaugeStabilizer hΘ _
@@ -204,7 +210,10 @@ theorem eq_zero_of_forall_sobolevInvariantHarmonicOneForms_sobolevAtiyahBottForm
     (v : sobolevInvariantHarmonicOneForms hΘ B s)
     (hv : ∀ w : sobolevInvariantHarmonicOneForms hΘ B s, sobolevAtiyahBottForm hκ o B hs v w = 0) :
     v = 0 := by
+  -- The bilinear form `toBilinForm` of the continuous form evaluates as it, by
+  -- `ContinuousLinearMap.toBilinForm_apply`, which holds by `rfl`.
   refine Subtype.ext <| eq_zero_of_forall_mem_sobolevInvariantHarmonicOneForms_apply_eq_zero hΘ B
+    (Ω := (sobolevAtiyahBottForm hκ o B hs).toBilinForm)
     (fun a _ ↦ sobolevAtiyahBottForm_self hκ o B hs hκs a) (fun a ha h ↦ congrArg Subtype.val <|
       eq_zero_of_forall_sobolevHarmonicOneForms_sobolevAtiyahBottForm_eq_zero hΘ B hκ o hκs hs hκ'
         ⟨a, ha⟩ fun w ↦ h w w.property) (fun u _ η ζ ↦ ?_) v.property fun w hw ↦ hv ⟨w, hw⟩

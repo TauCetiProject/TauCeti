@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.SubspaceChart
-import TauCeti.Geometry.Manifold.MFDeriv.Opens
-import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 
 /-!
 # Restriction of symplectic charts by a subspace
@@ -58,6 +56,16 @@ private theorem mem_restrictSource {U : Set X} {hU : IsOpen U} {y : ℋ} :
 /-- The restricted domain is contained in the domain. -/
 private theorem restrictSource_le {U : Set X} (hU : IsOpen U) : D.restrictSource hU ≤ D.source :=
   fun _ hy ↦ (D.mem_restrictSource.1 hy).1
+
+/-- The range of the restricted map is the part of the range in the open set. -/
+private theorem range_comp_inclusion {U : Set X} (hU : IsOpen U) :
+    range (D ∘ Opens.inclusion (D.restrictSource_le hU)) = U ∩ range D := by
+  ext a
+  constructor
+  · rintro ⟨y, rfl⟩
+    exact ⟨(D.mem_restrictSource.1 y.property).2, _, rfl⟩
+  · rintro ⟨ha, y, rfl⟩
+    exact ⟨⟨y, D.mem_restrictSource.2 ⟨y.property, ha⟩⟩, rfl⟩
 
 /-- The derivative of the restricted map. -/
 private theorem mfderiv_comp_inclusion {U : Set X} (hU : IsOpen U) (y : D.restrictSource hU)
@@ -114,12 +122,7 @@ def restrict {U : Set X} (hU : IsOpen U) (h0 : 0 ∈ U) (hS : U ∩ S = U ∩ S'
       obtain ⟨N, hN, hr⟩ := D.exists_range_eq
       refine ⟨N ∩ U, Filter.inter_mem hN (hU.mem_nhds h0), ?_⟩
       rw [inter_assoc, ← hS, inter_left_comm, ← hr]
-      ext a
-      constructor
-      · rintro ⟨y, rfl⟩
-        exact ⟨(D.mem_restrictSource.1 y.property).2, _, rfl⟩
-      · rintro ⟨ha, y, rfl⟩
-        exact ⟨⟨y, D.mem_restrictSource.2 ⟨y.property, ha⟩⟩, rfl⟩
+      exact D.range_comp_inclusion hU
     map_zero' := D.map_zero
     mfderiv_zero_apply v := (D.mfderiv_comp_inclusion hU _ v).trans (D.mfderiv_zero_apply v)
     isSymplectic_form := by
@@ -151,13 +154,9 @@ theorem restrict_apply (y : (D.restrict hU h0 hS).source) :
 
 /-- The range of the restriction to `U` is the part of the range in `U`. -/
 @[simp]
-theorem range_restrict : range (D.restrict hU h0 hS) = U ∩ range D := by
-  ext a
-  constructor
-  · rintro ⟨y, rfl⟩
-    exact ⟨((D.mem_restrict_source hU h0 hS).1 y.property).2, _, rfl⟩
-  · rintro ⟨ha, y, rfl⟩
-    exact ⟨⟨y, (D.mem_restrict_source hU h0 hS).2 ⟨y.property, ha⟩⟩, rfl⟩
+theorem range_restrict : range (D.restrict hU h0 hS) = U ∩ range D :=
+  -- The restriction is the chart composed with the inclusion of its domain.
+  D.range_comp_inclusion hU
 
 include D in
 /-- **Small symplectic charts.** If `S` has a symplectic chart at `0`, then every neighbourhood `N`

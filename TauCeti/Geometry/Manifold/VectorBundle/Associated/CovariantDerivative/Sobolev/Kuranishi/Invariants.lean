@@ -120,11 +120,19 @@ private def harmonicRepresentative : adCohomologyOne hβ hΘ →ₗ[ℝ] B.sobol
   B.ofContMDiffSection s ∘ₗ adTensorialOneFormsEquivSection.toLinearMap ∘ₗ
     Submodule.subtype _ ∘ₗ (adHarmonicOneFormsEquiv hβ hΘ hF).symm.toLinearMap
 
+/-- The harmonic representative of a class in `H¹_Θ(ad P)`, as a one-form of class `H^s`. -/
+private theorem harmonicRepresentative_apply (c : adCohomologyOne hβ hΘ) :
+    harmonicRepresentative hΘ B s hβ hF c = B.ofContMDiffSection s (adTensorialOneFormsEquivSection
+      ((adHarmonicOneFormsEquiv hβ hΘ hF).symm c : adTensorialForms G P I₀ IG 1)) :=
+  rfl
+
 /-- A class is determined by its harmonic representative in `H^s`. -/
 private theorem harmonicRepresentative_injective :
-    Injective (harmonicRepresentative hΘ B s hβ hF) :=
-  (B.ofContMDiffSection_injective s).comp <| adTensorialOneFormsEquivSection.injective.comp <|
-    Subtype.val_injective.comp (adHarmonicOneFormsEquiv hβ hΘ hF).symm.injective
+    Injective (harmonicRepresentative hΘ B s hβ hF) := fun c c' h ↦ by
+  rw [harmonicRepresentative_apply, harmonicRepresentative_apply,
+    (B.ofContMDiffSection_injective s).eq_iff, adTensorialOneFormsEquivSection.injective.eq_iff,
+    Subtype.coe_inj] at h
+  exact (adHarmonicOneFormsEquiv hβ hΘ hF).symm.injective h
 
 /-- The harmonic representatives of the invariant classes are the invariant harmonic one-forms. -/
 private theorem map_harmonicRepresentative_invariants :
@@ -134,7 +142,8 @@ private theorem map_harmonicRepresentative_invariants :
     ofContMDiffSection_adHarmonicOneFormsEquiv_symm_mem_sobolevStabilizerInvariants_iff
       (s := s) hΘ B hβ hF (c := c)
   ext a
-  rw [Submodule.mem_map, mem_sobolevInvariantHarmonicOneForms, mem_sobolevHarmonicOneForms]
+  simp_rw [Submodule.mem_map, harmonicRepresentative_apply]
+  rw [mem_sobolevInvariantHarmonicOneForms, mem_sobolevHarmonicOneForms]
   constructor
   · rintro ⟨c, hc, rfl⟩
     exact ⟨⟨_, ((adHarmonicOneFormsEquiv hβ hΘ hF).symm c).property, rfl⟩, (hiff c).2 hc⟩
@@ -159,7 +168,9 @@ theorem coe_invariantsEquivSobolevInvariantHarmonicOneForms
     (c : (adCohomologyOne.stabilizerRep hβ hΘ).invariants) :
     (invariantsEquivSobolevInvariantHarmonicOneForms hΘ B s hβ hF c : B.sobolevSpace s) =
       B.ofContMDiffSection s (adTensorialOneFormsEquivSection
-        ((adHarmonicOneFormsEquiv hβ hΘ hF).symm c.val : adTensorialForms G P I₀ IG 1)) :=
-  (rfl)
+        ((adHarmonicOneFormsEquiv hβ hΘ hF).symm c.val : adTensorialForms G P I₀ IG 1)) := by
+  rw [invariantsEquivSobolevInvariantHarmonicOneForms, LinearEquiv.trans_apply,
+    LinearEquiv.coe_ofEq_apply, Submodule.coe_equivMapOfInjective_apply,
+    harmonicRepresentative_apply]
 
 end TauCeti.AssociatedBundle

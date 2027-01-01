@@ -34,6 +34,8 @@ equivariant maps and invariant subsets live in
   the orbit of the chosen representative `Quotient.out`.
 * `TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq`: two points have the same
   orbit class exactly when one is a translate of the other.
+* `TauCeti.MulAction.mk_eq_mk_iff_of_mem_fixedPoints`: a point with the orbit of a fixed point is
+  this point.
 * `TauCeti.MulAction.exists_smul_out_eq`: every point of an orbit is a translate of the chosen
   representative `Quotient.out` of that orbit.
 * `TauCeti.MulAction.injOn_quotientMk_slice`: if the slice map `(g, s) ↦ g • σ s` is injective
@@ -184,6 +186,14 @@ lemma MulAction.transversalEquivOrbitRelQuotient_symm_mk_mem_orbit {s : Set X}
 lemma MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq {x y : X} :
     Quotient.mk (MulAction.orbitRel G X) x = Quotient.mk _ y ↔ ∃ g : G, g • x = y := by
   rw [eq_comm, Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
+
+/-- A point with the same orbit as a fixed point is this fixed point. -/
+theorem MulAction.mk_eq_mk_iff_of_mem_fixedPoints {x y : X}
+    (hx : x ∈ MulAction.fixedPoints G X) :
+    (Quotient.mk'' y : MulAction.orbitRel.Quotient G X) = Quotient.mk'' x ↔ y = x := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
+  obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact h)
+  exact hg.symm.trans (hx g)
 
 /-- Equality of bottom-subgroup orbit classes is equality of representatives. -/
 @[simp]

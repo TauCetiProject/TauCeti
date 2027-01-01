@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.Continuous.Intertwining
 
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.InvariantForm.Invariants
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -96,7 +97,7 @@ unbounded.
 * `TauCeti.SymplecticForm.isSymplectic_invariants_of_isBounded_range`: the fixed vectors of a
   symplectic representation of any group by a bounded set of operators form a symplectic subspace.
 * `TauCeti.SymplecticForm.eq_zero_of_forall_mem_invariants_apply_eq_zero`: the same for a
-  finite-dimensional stable subspace of a normed space with a continuous alternating form.
+  finite-dimensional stable subspace of a normed space with an alternating bilinear form.
 
 ## References
 
@@ -333,8 +334,10 @@ theorem isSymplectic_invariants_of_isBounded_range {ρ : ContRepresentation ℝ 
     closure_minimal (by rintro _ ⟨g, rfl⟩; exact h g) hC k.property.1
   have hinv : ρ.toRepresentation.invariants = π.toRepresentation.invariants := by
     ext v
+    simp only [Representation.mem_invariants, ContRepresentation.toRepresentation_apply]
     refine ⟨fun hv ↦ hS (C := {T | T v = v}) (isClosed_eq (by fun_prop) continuous_const) hv,
       fun hv g ↦ ?_⟩
+    -- The unit of `S` given by `ρ g` acts through `π` as `ρ g`.
     exact hv ⟨ρ.toMonoidHom.toHomUnits g, subset_closure ⟨g, rfl⟩, subset_closure ⟨g⁻¹, rfl⟩⟩
   rw [hinv]
   refine isSymplectic_invariants hπ fun k u v ↦ hS (C := {T | ω (T u) (T v) = ω u v}) ?_
@@ -342,20 +345,20 @@ theorem isSymplectic_invariants_of_isBounded_range {ρ : ContRepresentation ℝ 
   let Ω : E →L[ℝ] E →L[ℝ] ℝ := LinearMap.toContinuousBilinearMap ω.toBilinForm
   exact isClosed_eq (f := fun T : E →L[ℝ] E ↦ Ω (T u) (T v)) (by fun_prop) continuous_const
 
-/-- **Nondegeneracy on the fixed vectors in a finite-dimensional subspace.** Let `Ω` be a continuous
-bilinear form on a normed space `X`, possibly infinite-dimensional, which is alternating and
+/-- **Nondegeneracy on the fixed vectors in a finite-dimensional subspace.** Let `Ω` be a bilinear
+form on a normed space `X`, possibly infinite-dimensional, which is alternating and
 nondegenerate on a finite-dimensional subspace `ℋ`. Let a group act linearly on `X`, and suppose
 that it preserves `ℋ`, and that on `ℋ` it preserves `Ω` and acts by uniformly bounded operators.
 Then `Ω` is nondegenerate on the fixed vectors in `ℋ`. -/
 theorem eq_zero_of_forall_mem_invariants_apply_eq_zero {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] {Ω : X →L[ℝ] X →L[ℝ] ℝ} {ℋ : Submodule ℝ X} [FiniteDimensional ℝ ℋ]
+    [NormedSpace ℝ X] {Ω : LinearMap.BilinForm ℝ X} {ℋ : Submodule ℝ X} [FiniteDimensional ℝ ℋ]
     (hΩ : ∀ v ∈ ℋ, Ω v v = 0) (hnd : ∀ v ∈ ℋ, (∀ w ∈ ℋ, Ω v w = 0) → v = 0)
     {ρ : Representation ℝ G X} (hℋ : ∀ g, ∀ v ∈ ℋ, ρ g v ∈ ℋ)
     (hρ : ∀ g, ∀ v ∈ ℋ, ∀ w ∈ ℋ, Ω (ρ g v) (ρ g w) = Ω v w) {C : ℝ}
     (hC : ∀ g, ∀ v ∈ ℋ, ‖ρ g v‖ ≤ C * ‖v‖) {v : X} (hv : v ∈ ℋ) (hvρ : v ∈ ρ.invariants)
     (h : ∀ w ∈ ℋ, w ∈ ρ.invariants → Ω v w = 0) : v = 0 := by
   let σ : SymplecticForm ℋ :=
-    { toBilinForm := Ω.toBilinForm.restrict ℋ
+    { toBilinForm := Ω.restrict ℋ
       isAlt a := hΩ a a.property
       nondegenerate := .ofSeparatingLeft fun a ha ↦
         Subtype.ext (hnd a a.property fun w hw ↦ ha ⟨w, hw⟩) }
@@ -366,14 +369,19 @@ theorem eq_zero_of_forall_mem_invariants_apply_eq_zero {X : Type*} [NormedAddCom
     refine ContinuousLinearMap.opNorm_le_bound _ (le_max_right _ _) fun a ↦ ?_
     rw [Representation.toContRepresentation_apply]
     exact (hC g a a.property).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+  have hπ (g : G) (a : ℋ) : (π g a : X) = ρ g a := Subrepresentation.coe_toRepresentation_apply ..
   have hσ : σ.IsSymplectic π.invariants := by
     rw [← π.toContRepresentation_toRepresentation]
     refine isSymplectic_invariants_of_isBounded_range hb fun g a b ↦ ?_
     rw [Representation.toContRepresentation_apply, Representation.toContRepresentation_apply]
+    -- `σ` is the restriction of `Ω` to `ℋ`.
+    change Ω (π g a : X) (π g b) = Ω a b
+    rw [hπ, hπ]
     exact hρ g a a.property b b.property
   exact congrArg Subtype.val <| Submodule.disjoint_def.1 (isSymplectic_iff_disjoint.1 hσ) ⟨v, hv⟩
-    (fun g ↦ Subtype.ext (hvρ g)) (mem_orthogonal_iff'.2 fun b hb ↦
-      h b b.property fun g ↦ congrArg Subtype.val (hb g))
+    ((π.mem_invariants _).2 fun g ↦ Subtype.ext ((hπ g _).trans ((ρ.mem_invariants v).1 hvρ g)))
+    (mem_orthogonal_iff'.2 fun b hb ↦ h b b.property <| (ρ.mem_invariants _).2 fun g ↦
+      (hπ g b).symm.trans (congrArg Subtype.val ((π.mem_invariants b).1 hb g)))
 
 end Bounded
 
