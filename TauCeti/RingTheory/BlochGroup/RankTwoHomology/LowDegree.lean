@@ -145,7 +145,7 @@ instance epi_map_torusToGL_two [Infinite F] :
   obtain ⟨z, hz⟩ := mem_range_groupHomologyMap_of_epi_map_configurationMap_one (n := 1)
     (zeroHom F) hi (fun p q h ↦ by
       obtain ⟨rfl, rfl⟩ : p = 0 ∧ q = 0 := by omega
-      exact exact_homologyDifferential_two_one_projectiveLine k F) h₀ hy
+      exact exact_homologyDifferential_two_one_projectiveLine_one k F) h₀ hy
   -- both maps of coefficients are the identity of `k`
   have hid : (Rep.Hom.hom (Rep.isIntertwiningMap_trivial (R := k) k
       (GL2Borel.torusToGL F)).toRes).toLinearMap =
@@ -363,6 +363,7 @@ theorem rankTwoH2Equiv_fst (y : H2 (Rep.trivial ℤ (GL (Fin 2) F) ℤ)) :
 
 /-- **Stabilization from `GL₁`**: on the classes coming from `H₂(Fˣ, ℤ) ≃ ⋀²Fˣ` along
 `a ↦ diag(a, 1)`, the isomorphism is the inclusion of the first component. -/
+@[simp]
 theorem rankTwoH2Equiv_map_inl (z : H2 (Rep.trivial ℤ Fˣ ℤ)) :
     rankTwoH2Equiv F (map ((GL2Borel.torusToGL F).comp (MonoidHom.inl Fˣ Fˣ))
       (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ _).toRes 2 z) =
@@ -399,6 +400,7 @@ theorem rankTwoH2Equiv_snd_eq_zero_iff {y : H2 (Rep.trivial ℤ (GL (Fin 2) F) �
 /-- **Naturality in the field.** For a homomorphism `f : F →+* K` of infinite fields, the
 isomorphisms carry the map `H₂(GL₂(F), ℤ) → H₂(GL₂(K), ℤ)` to the product of the maps
 `⋀²Fˣ → ⋀²Kˣ` and `K₂(F) → K₂(K)` induced by `f`. -/
+@[simp]
 theorem rankTwoH2Equiv_map {K : Type} [Field K] [Infinite K] (f : F →+* K)
     (y : H2 (Rep.trivial ℤ (GL (Fin 2) F) ℤ)) :
     rankTwoH2Equiv K (map (Matrix.GeneralLinearGroup.map f)

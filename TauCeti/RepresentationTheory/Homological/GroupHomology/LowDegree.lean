@@ -34,6 +34,7 @@ to the restricted sequence and retains the quotient-group action.
 * `TauCeti.groupHomology.inhomogeneousChainsToCoinvariants`: the quotient map `A ⟶ A_G`, as a chain
   map from the inhomogeneous chains of `A` to `A_G` placed in degree `0`.
 * `TauCeti.groupHomology.cycles₁Single`: the `1`-cycle `a [g]`, for `a` fixed by `g`.
+* `Group.IsAbelianization.h1AddEquiv`: `H₁(G, ℤ) ≃+ A`, for an abelianization `f : G →* A`.
 
 ## Main results
 
@@ -189,6 +190,33 @@ theorem isZero_H1_of_forall_exists_zpow_eq [A.IsTrivial] (m : ℤ) (hG : ∀ g :
     rw [← ofMul_toMul x, ← hg, map_zpow, ofMul_zpow, TensorProduct.smul_tmul, hA,
       TensorProduct.tmul_zero]
   | add x y hx hy => rw [hx, hy, add_zero]
+
+/-- **First integral homology is the abelianization**: if `f : G →* A` exhibits `A` as an
+abelianization of `G`, then `H₁(G, ℤ) ≃+ A`, by `[g] ↦ f g`. -/
+noncomputable def _root_.Group.IsAbelianization.h1AddEquiv {G A : Type} [Group G] [Group A]
+    {f : G →* A} (hf : Group.IsAbelianization f) :
+    H1 (Rep.trivial ℤ G ℤ) ≃+ Additive A :=
+  (H1AddEquivOfIsTrivial (Rep.trivial ℤ G ℤ)).trans
+    ((TensorProduct.rid ℤ _).toAddEquiv.trans hf.mulEquiv.toAdditive)
+
+/-- The identification of `H₁(G, ℤ)` with an abelianization `f : G →* A` sends the class of the
+cycle `m [g]` to `f g ^ m`. -/
+@[simp]
+theorem _root_.Group.IsAbelianization.h1AddEquiv_H1π_single {G A : Type} [Group G] [Group A]
+    {f : G →* A} (hf : Group.IsAbelianization f) (g : G) (m : ℤ) :
+    hf.h1AddEquiv (H1π _ ((cycles₁IsoOfIsTrivial (Rep.trivial ℤ G ℤ)).inv (Finsupp.single g m))) =
+      Additive.ofMul (f g ^ m) := by
+  rw [Group.IsAbelianization.h1AddEquiv, AddEquiv.trans_apply, H1AddEquivOfIsTrivial_single]
+  simp
+
+/-- The inverse of the identification of `H₁(G, ℤ)` with an abelianization `f : G →* A` sends `f g`
+to the class of the cycle `[g]`. -/
+@[simp]
+theorem _root_.Group.IsAbelianization.h1AddEquiv_symm_ofMul {G A : Type} [Group G] [Group A]
+    {f : G →* A} (hf : Group.IsAbelianization f) (g : G) :
+    hf.h1AddEquiv.symm (Additive.ofMul (f g)) =
+      H1π _ ((cycles₁IsoOfIsTrivial (Rep.trivial ℤ G ℤ)).inv (Finsupp.single g 1)) := by
+  rw [AddEquiv.symm_apply_eq, hf.h1AddEquiv_H1π_single, zpow_one]
 
 section Chains
 
