@@ -46,6 +46,9 @@ group: it is `Subgroup.Commensurable.of_isCompact_of_isOpen`.
   `TauCeti.IntegralModel.SIntegerModel.isCompact_productLevel`,
   `TauCeti.IntegralModel.SIntegerModel.isCompact_productLevel_iff`: openness and compactness of a
   product level.
+* `TauCeti.IntegralModel.SIntegerModel.productLevel_mul_productLevel_eq_univ`: decompositions
+  `G(K_v) = U_v Q_v` at all places `v` give `G(𝔸_{K,f}) = (∏_v U_v) (∏_v Q_v)`, if `U_v` contains
+  the integral points at almost all places.
 * `TauCeti.IntegralModel.SIntegerModel.openProductLevel`: the product level of a family of open
   subgroups `U_v` which are the integral points at almost all places, as an open subgroup.
 * `TauCeti.IntegralModel.SIntegerModel.restrictedProductOfLevelsContinuousMulEquiv`: the
@@ -76,7 +79,7 @@ group: it is `Subgroup.Commensurable.of_isCompact_of_isOpen`.
 public section
 
 open IsDedekindDomain Filter
-open scoped RestrictedProduct Topology
+open scoped Pointwise RestrictedProduct Topology
 
 namespace TauCeti
 
@@ -250,6 +253,44 @@ theorem isCompact_productLevel_iff (hS : S.Finite) {U : ∀ v, Subgroup (LocalPo
       (∀ v, IsCompact (U v : Set (LocalPoints R K H v))) ∧ ∀ᶠ v in cofinite, U v ≤ M.level v := by
   rw [← M.comap_integralSubgroupOf_level hS, ← isCompact_integralSubgroupOf_iff M.isOpen_level]
   exact (M.restrictedProductContinuousMulEquiv hS).toHomeomorph.isCompact_preimage
+
+/-- **Assembling local decompositions.** Let `U_v` and `Q_v` be subgroups of `G(K_v)` such that
+`G(K_v) = U_v Q_v` for all `v`. If at almost all `v` the subgroup `U_v` contains the restricting
+subgroup `M.level v` of an integral model `M` away from a set `S` of places, then
+`G(𝔸_{K,f}) = (∏_v U_v) (∏_v Q_v)`. The set `S` may be infinite, and nothing is assumed about the
+integrality of the subgroups `Q_v`. -/
+theorem productLevel_mul_productLevel_eq_univ {U Q : ∀ v, Subgroup (LocalPoints R K H v)}
+    (hMU : ∀ᶠ v in cofinite, M.level v ≤ U v)
+    (hUQ : ∀ v, (U v : Set (LocalPoints R K H v)) * (Q v : Set (LocalPoints R K H v)) = Set.univ) :
+    (productLevel U : Set (FiniteAdelicPoints R K H)) *
+      (productLevel Q : Set (FiniteAdelicPoints R K H)) = Set.univ := by
+  refine Set.eq_univ_of_forall fun g ↦ ?_
+  -- At the places where `g` already lies in `U_v` the second factor is chosen to be `1`.
+  have h (v : HeightOneSpectrum R) : ∃ q ∈ Q v, finiteLocalProjection R K H v g * q⁻¹ ∈ U v ∧
+      (finiteLocalProjection R K H v g ∈ U v → q = 1) := by
+    by_cases hg : finiteLocalProjection R K H v g ∈ U v
+    · exact ⟨1, one_mem _, by simpa using hg, fun _ ↦ rfl⟩
+    · obtain ⟨k, hk, q, hq, hkq⟩ := (hUQ v).ge (Set.mem_univ (finiteLocalProjection R K H v g))
+      exact ⟨q, hq, by simpa [← hkq] using hk, fun h ↦ absurd h hg⟩
+  choose q hq hqU hq1 using h
+  -- Hence these factors are the components of an adelic point.
+  have := M.finiteType
+  obtain ⟨N⟩ := nonempty (K := K) (H := H) (∅ : Set (HeightOneSpectrum R))
+  let y : Πʳ v, [LocalPoints R K H v, N.level v] := ⟨q, by
+    filter_upwards [hMU, M.eventually_finiteLocalProjection_mem_level g] with v hv hg
+    rw [hq1 v (hv hg)]
+    exact one_mem _⟩
+  have hy (v : HeightOneSpectrum R) :
+      finiteLocalProjection R K H v
+        ((N.restrictedProductContinuousMulEquiv Set.finite_empty).symm y) = q v :=
+    N.finiteLocalProjection_restrictedProductContinuousMulEquiv_symm Set.finite_empty y v
+  refine ⟨g * ((N.restrictedProductContinuousMulEquiv Set.finite_empty).symm y)⁻¹,
+    mem_productLevel.mpr fun v ↦ ?_, _, mem_productLevel.mpr fun v ↦ ?_,
+    inv_mul_cancel_right _ _⟩
+  · rw [map_mul, map_inv, hy]
+    exact hqU v
+  · rw [hy]
+    exact hq v
 
 section OpenSubgroup
 

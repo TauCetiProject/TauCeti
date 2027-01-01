@@ -14,10 +14,10 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Iwasawa.SpreadingOut
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.FieldExtension
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HopfIdeal
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel.SpreadingOut
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
-import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
-import TauCeti.RingTheory.Smooth.Generic
+import TauCeti.RingTheory.DedekindDomain.SInteger.AdicCompletion
 
 /-!
 # The Iwasawa decomposition at almost all places
@@ -35,15 +35,16 @@ integral if and only if `u` and `z` are
 (`SIntegerModel.exists_finset_forall_mul_mem_localPoints_iff`). In other words
 `M(𝒪_v) ∩ P(λ)(K_v) = (M(𝒪_v) ∩ U(λ)(K_v)) (M(𝒪_v) ∩ Z(λ)(K_v))`.
 
-These integrality statements allow one to assemble local decompositions into an adelic one. If
-subgroups `U_v ≤ G(K_v)` contain the integral points at almost all `v`, and if
-`G(K_v) = U_v P(λ)(K_v)` at every `v`, then `G(𝔸_{K,f}) = (∏_v U_v) P(λ)(𝔸_{K,f})`
-(`SIntegerModel.productLevel_mul_parabolic_eq_univ`). By the local result only finitely many of the
-hypotheses on the `U_v` have to be checked
+Local decompositions can be assembled into an adelic one. Let `U_v ≤ G(K_v)` be subgroups that
+contain the restricting subgroups `M.level v` at almost all `v`. These are the integral points
+`M(𝒪_v)` for `v ∉ S`, and all of `G(K_v)` for `v ∈ S`. If `G(K_v) = U_v P(λ)(K_v)` at every `v`,
+then `G(𝔸_{K,f}) = (∏_v U_v) P(λ)(𝔸_{K,f})`. This is a general fact about products of subgroups
+(`SIntegerModel.productLevel_mul_productLevel_eq_univ`). By the local result only finitely many of
+the hypotheses on the `U_v` have to be checked
 (`SIntegerModel.exists_finset_forall_productLevel_mul_parabolic_eq_univ`).
 
-For the local result, the model becomes smooth and `λ` extends to it after a finite enlargement of
-`S`, and the Iwasawa decomposition over discrete valuation rings spreads out from `K`
+For the local result, `λ` extends to the model after a finite enlargement of `S`, and the Iwasawa
+decomposition over discrete valuation rings spreads out from `K`
 (`TauCeti.Cocharacter.exists_ne_zero_forall_exists_mapValue_mul_eq`).
 
 ## Main results
@@ -54,10 +55,7 @@ For the local result, the model becomes smooth and `λ` extends to it after a fi
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_mul_mem_localPoints_iff`,
   `TauCeti.IntegralModel.SIntegerModel.eventually_mul_mem_level_iff`: integrality of the factors of
   a point of the parabolic subgroup.
-* `TauCeti.AdelicPoints.mem_parabolic_iff_forall_finiteLocalProjection`: a finite adelic point lies
-  in `P(λ)` exactly when all its local components do.
-* `TauCeti.IntegralModel.SIntegerModel.productLevel_mul_parabolic_eq_univ`,
-  `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_productLevel_mul_parabolic_eq_univ`:
+* `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_productLevel_mul_parabolic_eq_univ`:
   the Iwasawa decomposition of the finite adelic points.
 
 ## References
@@ -79,58 +77,9 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [A
   [IsFractionRing R K] {H : Type u} [CommRing H] [HopfAlgebra K H]
   {S : Set (HeightOneSpectrum R)} {l : H →ₐc[K] LaurentPolynomial K}
 
-/-- A finite adelic point lies in the dynamic parabolic subgroup `P(l)` exactly when all its local
-components do. -/
-theorem AdelicPoints.mem_parabolic_iff_forall_finiteLocalProjection {x : FiniteAdelicPoints R K H} :
-    x ∈ parabolic (FiniteAdeleRing R K) l ↔
-      ∀ v, finiteLocalProjection R K H v x ∈ parabolic (v.adicCompletion K) l := by
-  simp only [l.mem_parabolic_iff_toIdeal_le_ker, IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker]
-  refine ⟨fun h v a ha ↦ ?_, fun h a ha ↦ FiniteAdeleRing.ext K fun v ↦ ?_⟩
-  · simpa using congrArg (· v) (h ha)
-  · simpa using h v ha
-
 namespace IntegralModel.SIntegerModel
 
 variable (M : SIntegerModel R K H S)
-
-/-- **Assembling local Iwasawa decompositions.** Let `U_v ≤ G(K_v)` be subgroups which contain the
-restricting subgroups of an integral model at almost all `v`. If `G(K_v) = U_v P(l)(K_v)` for all
-`v`, then `G(𝔸_{K,f}) = (∏_v U_v) P(l)(𝔸_{K,f})`. -/
-theorem productLevel_mul_parabolic_eq_univ {U : ∀ v, Subgroup (LocalPoints R K H v)}
-    (hUM : ∀ᶠ v in cofinite, M.level v ≤ U v)
-    (hU : ∀ v, (U v : Set (LocalPoints R K H v)) *
-      (parabolic (v.adicCompletion K) l : Set (LocalPoints R K H v)) = Set.univ) :
-    (productLevel U : Set (FiniteAdelicPoints R K H)) *
-      (parabolic (FiniteAdeleRing R K) l : Set (FiniteAdelicPoints R K H)) = Set.univ := by
-  refine Set.eq_univ_of_forall fun g ↦ ?_
-  -- At the places where `g` already lies in `U_v` the parabolic factor is chosen to be `1`.
-  have h (v : HeightOneSpectrum R) : ∃ p ∈ parabolic (v.adicCompletion K) l,
-      finiteLocalProjection R K H v g * p⁻¹ ∈ U v ∧
-        (finiteLocalProjection R K H v g ∈ U v → p = 1) := by
-    by_cases hg : finiteLocalProjection R K H v g ∈ U v
-    · exact ⟨1, one_mem _, by simpa using hg, fun _ ↦ rfl⟩
-    · obtain ⟨k, hk, p, hp, hkp⟩ := (hU v).ge (Set.mem_univ (finiteLocalProjection R K H v g))
-      exact ⟨p, hp, by simpa [← hkp] using hk, fun h ↦ absurd h hg⟩
-  choose p hp hpU hp1 using h
-  -- Hence these factors are the components of an adelic point.
-  have : Algebra.FiniteType K H :=
-    .equiv inferInstance (M.genericFiberEquiv : K ⊗[S.integer K] M.coord ≃ₐ[K] H)
-  obtain ⟨N⟩ := nonempty (K := K) (H := H) (∅ : Set (HeightOneSpectrum R))
-  let y : Πʳ v, [LocalPoints R K H v, N.level v] := ⟨p, by
-    filter_upwards [hUM, M.eventually_finiteLocalProjection_mem_level g] with v hv hg
-    rw [hp1 v (hv hg)]
-    exact one_mem _⟩
-  have hy (v : HeightOneSpectrum R) :
-      finiteLocalProjection R K H v
-        ((N.restrictedProductContinuousMulEquiv Set.finite_empty).symm y) = p v :=
-    N.finiteLocalProjection_restrictedProductContinuousMulEquiv_symm Set.finite_empty y v
-  refine ⟨g * ((N.restrictedProductContinuousMulEquiv Set.finite_empty).symm y)⁻¹,
-    mem_productLevel.mpr fun v ↦ ?_, _,
-    mem_parabolic_iff_forall_finiteLocalProjection.mpr fun v ↦ ?_, inv_mul_cancel_right _ _⟩
-  · rw [map_mul, map_inv, hy]
-    exact hpU v
-  · rw [hy]
-    exact hp v
 
 /-- **Integral points are in good position with respect to `P(l)` at almost all places.** For any
 integral model `M` of `G` away from `S` and all `v ∉ S` outside a finite set, the product `u z` of
@@ -168,11 +117,10 @@ section Iwasawa
 
 variable [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)]
 
-/-- The Iwasawa decomposition at almost all places for a smooth model over which the cocharacter is
+/-- The Iwasawa decomposition at almost all places for a model over which the cocharacter is
 defined. -/
 private theorem exists_finset_forall_localPoints_mul_parabolic_eq_univ_aux
-    [Algebra.FiniteType K H] [Algebra.Smooth (S.integer K) M.coord]
-    [ConnectedSpace (PrimeSpectrum H)]
+    [Algebra.Smooth K H] [ConnectedSpace (PrimeSpectrum H)]
     (hl : HopfIdeal.IsParabolic K (.of K H) (parabolicDefiningHopfIdeal l))
     {m : M.coord →ₐc[S.integer K] LaurentPolynomial (S.integer K)}
     (hm : m.baseChangeCocharacter K = l.comp M.genericFiberEquiv.toBialgHom) :
@@ -189,6 +137,8 @@ private theorem exists_finset_forall_localPoints_mul_parabolic_eq_univ_aux
         (HopfIdeal.kerOfSurjective_eq_bot_iff _ he).mpr e.injective, sup_bot_eq]
     rw [hm, hP]
     exact (hl.isParabolicOver.comapOfIso (_root_.CommHopfAlgCat.isoMk e)).isParabolic
+  have : Algebra.Smooth K (K ⊗[S.integer K] M.coord) :=
+    .of_equiv (e : K ⊗[S.integer K] M.coord ≃ₐ[K] H).symm
   have : ConnectedSpace (PrimeSpectrum (K ⊗[S.integer K] M.coord)) :=
     (PrimeSpectrum.homeomorphOfRingEquiv
       (e : K ⊗[S.integer K] M.coord ≃ₐ[K] H).toRingEquiv).connectedSpace_iff.mpr inferInstance
@@ -198,16 +148,14 @@ private theorem exists_finset_forall_localPoints_mul_parabolic_eq_univ_aux
       (K := K) (a := a) (by simpa using ha)
   refine ⟨S₀, fun v hv₀ hv ↦ Set.eq_univ_of_forall fun g ↦ ?_⟩
   let O := v.adicCompletionIntegers K
-  let _ : Algebra (S.integer K) O := ((algebraMap (S.integer K) (v.adicCompletion K)).codRestrict O
-    fun x ↦ (v.mem_adicCompletionIntegersSubalgebra K hv).mp
-      (Subalgebra.algebraMap_mem _ x)).toAlgebra
-  have : IsScalarTower (S.integer K) O (v.adicCompletion K) := .of_algebraMap_eq fun _ ↦ rfl
+  let := v.adicCompletionIntegersAlgebra K hv
+  have := v.isScalarTower_adicCompletionIntegersAlgebra K hv
   obtain ⟨w, q, hq, hwq⟩ := h O (v.adicCompletion K) (hS₀ v hv₀) (e.restrictPointsMulEquiv _ g)
   refine ⟨(e.restrictPointsMulEquiv _).symm (AlgHom.mapValue (IsScalarTower.toAlgHom _ O _) w), ?_,
     (e.restrictPointsMulEquiv _).symm q, ?_, ?_⟩
   · exact (M.mem_localPoints_iff_restrictPointsMulEquiv_mem_range v hv
       (φ := IsScalarTower.toAlgHom _ O _) (FaithfulSMul.algebraMap_injective O _)
-      (by ext; simp [O])).mpr ⟨w, (MulEquiv.apply_symm_apply _ _).symm⟩
+      (v.range_toAlgHom_adicCompletionIntegers K hv)).mpr ⟨w, (MulEquiv.apply_symm_apply _ _).symm⟩
   · refine (e.restrictPointsMulEquiv_mem_parabolic_iff hm).mp ?_
     simpa using hq
   · exact (e.restrictPointsMulEquiv _).injective (by simpa using hwq)
@@ -222,20 +170,12 @@ theorem exists_finset_forall_localPoints_mul_parabolic_eq_univ [Algebra.Smooth K
     ∃ S₀ : Finset (HeightOneSpectrum R), ∀ v ∉ S₀, ∀ hv : v ∉ S,
       (M.localPoints v hv : Set (LocalPoints R K H v)) *
         (parabolic (v.adicCompletion K) l : Set (LocalPoints R K H v)) = Set.univ := by
-  classical
-  have : Algebra.Smooth K (K ⊗[S.integer K] M.coord) :=
-    .of_equiv (M.genericFiberEquiv : K ⊗[S.integer K] M.coord ≃ₐ[K] H).symm
-  obtain ⟨r, hr, hsm⟩ := exists_ne_zero_forall_smooth_tensorProduct (S.integer K) M.coord K
-  obtain ⟨S₁, hS₁⟩ := M.exists_finset_exists_baseChangeCocharacter_enlarge l
-  obtain ⟨S₂, hS₂⟩ := exists_finset_forall_isUnit_algebraMap_integer (R := R) (K := K) (a := r)
-    (by simpa using hr)
+  obtain ⟨S₀, hS₀⟩ := M.exists_finset_exists_baseChangeCocharacter_enlarge l
   refine M.exists_finset_forall_localPoints_of_enlarge (P := fun v U ↦
     (U : Set (LocalPoints R K H v)) *
       (parabolic (v.adicCompletion K) l : Set (LocalPoints R K H v)) = Set.univ)
-    (S₁ ∪ S₂) fun T hT _ _ ↦ ?_
-  rw [Finset.coe_union, Set.union_subset_iff] at hT
-  obtain ⟨m, hm⟩ := hS₁ T hT.1
-  have : Algebra.Smooth (T.integer K) (M.enlarge T).coord := hsm (T.integer K) (hS₂ T hT.2)
+    S₀ fun T hT _ _ ↦ ?_
+  obtain ⟨m, hm⟩ := hS₀ T hT
   exact (M.enlarge T).exists_finset_forall_localPoints_mul_parabolic_eq_univ_aux hl hm
 
 /-- **The Iwasawa decomposition at almost all places**, for the restricting subgroups of an integral
@@ -266,8 +206,15 @@ theorem exists_finset_forall_productLevel_mul_parabolic_eq_univ [Algebra.Smooth 
       (productLevel U : Set (FiniteAdelicPoints R K H)) *
         (parabolic (FiniteAdeleRing R K) l : Set (FiniteAdelicPoints R K H)) = Set.univ := by
   have h := eventually_cofinite.mp (M.eventually_level_mul_parabolic_eq_univ hl)
-  refine ⟨h.toFinset, fun U hUM hU ↦ M.productLevel_mul_parabolic_eq_univ
-    (h.subset fun v hv ↦ of_not_not fun hv' ↦ hv (hUM v (h.mem_toFinset.not.mpr hv'))) fun v ↦ ?_⟩
+  refine ⟨h.toFinset, fun U hUM hU ↦ ?_⟩
+  have hP : parabolic (FiniteAdeleRing R K) l =
+      productLevel fun v ↦ parabolic (v.adicCompletion K) l := by
+    ext x
+    simp only [mem_productLevel, ← quotientPointsSubgroup_parabolicDefiningHopfIdeal]
+    exact mem_quotientPointsSubgroup_iff_forall_finiteLocalProjection (H := .of K H) _
+  rw [hP]
+  refine M.productLevel_mul_productLevel_eq_univ (h.subset fun v hv ↦
+    of_not_not fun hv' ↦ hv (hUM v (h.mem_toFinset.not.mpr hv'))) fun v ↦ ?_
   by_cases hv : v ∈ h.toFinset
   · exact hU v hv
   · -- Outside the finite set the decomposition holds for `M.level v`, hence for `U v`.

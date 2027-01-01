@@ -182,18 +182,11 @@ variable {S : Set (HeightOneSpectrum R)} {M : SIntegerModel R K H S}
 /-- **The integral points of a reductive model are hyperspecial** at every place outside `S`. -/
 theorem IsReductive.isHyperspecial_localPoints (hM : M.IsReductive) {v : HeightOneSpectrum R}
     (hv : v ∉ S) : IsHyperspecial (M.localPoints v hv) := by
-  let : Algebra (S.integer K) (v.adicCompletionIntegers K) :=
-    ((algebraMap (S.integer K) (v.adicCompletion K)).codRestrict (v.adicCompletionIntegers K)
-      fun x ↦ (v.mem_adicCompletionIntegersSubalgebra K hv).1
-        ((v.adicCompletionIntegersSubalgebra K hv).algebraMap_mem x)).toAlgebra
-  have : IsScalarTower (S.integer K) (v.adicCompletionIntegers K) (v.adicCompletion K) :=
-    .of_algebraMap_eq fun _ ↦ rfl
-  have hrange : (IsScalarTower.toAlgHom (S.integer K) (v.adicCompletionIntegers K)
-      (v.adicCompletion K)).range = v.adicCompletionIntegersSubalgebra K hv := by
-    ext x
-    simp
+  let := v.adicCompletionIntegersAlgebra K hv
+  have := v.isScalarTower_adicCompletionIntegersAlgebra K hv
   have hsmooth := ((isReductive_iff M).1 hM).1
-  rw [← M.pointsIn_toSmoothModel_eq_localPoints hsmooth hv, ← hrange, isHyperspecial_iff]
+  rw [← M.pointsIn_toSmoothModel_eq_localPoints hsmooth hv,
+    ← v.range_toAlgHom_adicCompletionIntegers K hv, isHyperspecial_iff]
   exact SmoothModel.isHyperspecialSubgroup_map_pointsIn_range _ _
     (M.toSmoothModel_coord hsmooth ▸ (isReductive_def M).1 hM)
 

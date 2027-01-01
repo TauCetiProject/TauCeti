@@ -16,20 +16,20 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Iwasawa.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.SpreadingOut
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.FieldExtension
 import TauCeti.RingTheory.Smooth.GeometricallyIntegral
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
+import TauCeti.RingTheory.Smooth.Generic
 
 /-!
 # The Iwasawa decomposition over almost all discrete valuation rings
 
-Let `G` be a smooth affine group over a domain `A` with fraction field `K`, for example the ring of
-`S`-integers of a number field, and let `λ` be a cocharacter of `G`. Suppose that the generic fibre
-`G_K` is connected and that `P(λ)` is a parabolic subgroup of `G_K`. Then for some nonzero `a : A`
-the Iwasawa decomposition `G(E) = G(O) P(λ)(E)` holds for every henselian discrete valuation ring
-`O` over `A` with finite residue field and fraction field `E` in which `a` is a unit
-(`TauCeti.Cocharacter.exists_ne_zero_forall_exists_mapValue_mul_eq`).
+Let `G` be an affine group of finite type over a domain `A` with fraction field `K`, for example the
+ring of `S`-integers of a number field, and let `λ` be a cocharacter of `G`. Suppose that the
+generic fibre `G_K` is smooth and connected and that `P(λ)` is a parabolic subgroup of `G_K`. Then
+for some nonzero `a : A` the Iwasawa decomposition `G(E) = G(O) P(λ)(E)` holds for every henselian
+discrete valuation ring `O` over `A` with finite residue field and fraction field `E` in which `a`
+is a unit (`TauCeti.Cocharacter.exists_ne_zero_forall_exists_mapValue_mul_eq`).
 
-The hypothesis on `P(λ)` concerns only the field `K`. It is not necessary to know that `P(λ)` is a
-parabolic subgroup of the fibres of `G` over the residue fields: the decomposition over `O` is
+The hypotheses on `G` and `P(λ)` concern only the field `K`. It is not necessary to know that `P(λ)`
+is a parabolic subgroup of the fibres of `G` over the residue fields: the decomposition over `O` is
 deduced from a separating parabolic semi-invariant function
 (`TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.exists_mapValue_ofId_mul_eq`), and such a
 function on `G_K` spreads out to `G_O` for almost all `O`
@@ -53,13 +53,14 @@ namespace TauCeti.Cocharacter
 variable {A : Type u} [CommRing A] {H : Type u} [CommRing H] [HopfAlgebra A H]
   {l : H →ₐc[A] LaurentPolynomial A}
 
-/-- **The Iwasawa decomposition spreads out.** Let `G` be a smooth affine group over a domain `A`
-with fraction field `K`, with connected generic fibre, and let `λ` be a cocharacter of `G` such that
-`P(λ)` is a parabolic subgroup of `G_K`. There is a nonzero `a : A` such that `G(E) = G(O) P(λ)(E)`
-for every henselian discrete valuation ring `O` over `A` with finite residue field and fraction
-field `E` in which `a` is a unit. -/
-theorem exists_ne_zero_forall_exists_mapValue_mul_eq [Algebra.Smooth A H] (K : Type u) [Field K]
-    [Algebra A K] [IsFractionRing A K] [ConnectedSpace (PrimeSpectrum (K ⊗[A] H))]
+/-- **The Iwasawa decomposition spreads out.** Let `G` be an affine group of finite type over a
+domain `A` with fraction field `K`, with smooth connected generic fibre, and let `λ` be a
+cocharacter of `G` such that `P(λ)` is a parabolic subgroup of `G_K`. There is a nonzero `a : A`
+such that `G(E) = G(O) P(λ)(E)` for every henselian discrete valuation ring `O` over `A` with finite
+residue field and fraction field `E` in which `a` is a unit. -/
+theorem exists_ne_zero_forall_exists_mapValue_mul_eq [Algebra.FiniteType A H] (K : Type u) [Field K]
+    [Algebra A K] [IsFractionRing A K] [Algebra.Smooth K (K ⊗[A] H)]
+    [ConnectedSpace (PrimeSpectrum (K ⊗[A] H))]
     (hl : HopfIdeal.IsParabolic K (.of K (K ⊗[A] H))
       (parabolicDefiningHopfIdeal (l.baseChangeCocharacter K))) :
     ∃ a : A, a ≠ 0 ∧ ∀ (O E : Type u) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
@@ -70,21 +71,21 @@ theorem exists_ne_zero_forall_exists_mapValue_mul_eq [Algebra.Smooth A H] (K : T
   have : IsDomain A := (IsFractionRing.injective A K).isDomain
   let L := AlgebraicClosure K
   have : FaithfulSMul A L := .trans A K L
-  have : IsDomain (L ⊗[A] H) := by
-    have hc := geometricallyConnectedCommHopfAlgProperty.of_connectedSpace K
-      (.of K (K ⊗[A] H))
-    have : ConnectedSpace (PrimeSpectrum (L ⊗[A] H)) :=
-      (PrimeSpectrum.homeomorphOfRingEquiv
-        (Algebra.TensorProduct.cancelBaseChange A K L L H).toRingEquiv).connectedSpace_iff.mp
-        (geometricallyConnectedCommHopfAlgProperty.baseChange K L _ hc).connectedSpace
-    have : IsReduced (L ⊗[A] H) := isReduced_of_smooth L _
-    exact CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace L (.of L (L ⊗[A] H))
-  obtain ⟨a₁, ha₁, hdom⟩ := exists_ne_zero_forall_isDomain_tensorProduct.{u} (A := A) (B := H) L
+  have := connectedSpace_primeSpectrum_tensorProduct_of_isScalarTower A K L H
+  have : Algebra.Smooth L (L ⊗[A] H) :=
+    .of_equiv (Algebra.TensorProduct.cancelBaseChange A K L L H)
+  have : IsDomain (L ⊗[A] H) :=
+    CommHopfAlgCat.isDomain_of_smooth_of_connectedSpace L (.of L (L ⊗[A] H))
+  obtain ⟨r, hr, hsm⟩ := exists_ne_zero_forall_smooth_tensorProduct A H K
+  obtain ⟨a₁, ha₁, hdom⟩ := exists_ne_zero_forall_isDomain_tensorProduct.{u} (A := A) (B := H) K L
   obtain ⟨f, hf⟩ := exists_isSeparatingParabolicSemiInvariant _ hl.isParabolicOver
   obtain ⟨a₂, ha₂, hsep⟩ := hf.exists_ne_zero_forall_baseChange
-  refine ⟨a₁ * a₂, mul_ne_zero ha₁ ha₂, fun O E _ _ _ _ _ _ _ _ _ _ _ ha g ↦ ?_⟩
-  rw [map_mul, IsUnit.mul_iff] at ha
-  obtain ⟨f', hf'⟩ := hsep O ha.2
+  refine ⟨r * (a₁ * a₂), mul_ne_zero hr (mul_ne_zero ha₁ ha₂),
+    fun O E _ _ _ _ _ _ _ _ _ _ _ ha g ↦ ?_⟩
+  simp only [map_mul, IsUnit.mul_iff] at ha
+  obtain ⟨hrO, ha₁O, ha₂O⟩ := ha
+  have := hsm O hrO
+  obtain ⟨f', hf'⟩ := hsep O ha₂O
   -- The fibres of `G` over `O` are connected.
   have hconn {k : Type u} [Field k] [Algebra O k] :
       ConnectedSpace (PrimeSpectrum (k ⊗[O] (O ⊗[A] H))) := by
@@ -92,7 +93,7 @@ theorem exists_ne_zero_forall_exists_mapValue_mul_eq [Algebra.Smooth A H] (K : T
     have : IsScalarTower A O k := .of_algebraMap_eq fun _ ↦ rfl
     have := hdom k (by
       rw [IsScalarTower.algebraMap_apply A O k]
-      exact (ha.1.map _).ne_zero)
+      exact (ha₁O.map _).ne_zero)
     have := (Algebra.TensorProduct.cancelBaseChange A O k k H).toMulEquiv.isDomain
     infer_instance
   have := hconn (k := E)

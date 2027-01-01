@@ -20,6 +20,8 @@ since `K → 𝔸_K` is injective. This needs `𝔸_K` nontrivial, which holds f
 
 ## Main declarations
 
+* `TauCeti.AdelicPoints.mem_quotientPointsSubgroup_iff_forall_finiteLocalProjection`: a finite
+  adelic point lies in the closed subgroup cut out by `I` exactly when all its local components do.
 * `TauCeti.AdelicPoints.diagonal_mem_quotientPointsSubgroup_iff`: a rational point lies in the
   adelic points cut out by `I` exactly when it lies in the rational points cut out by `I`.
 * `TauCeti.AdelicPoints.comap_diagonal_quotientPointsSubgroup`,
@@ -38,7 +40,26 @@ namespace TauCeti
 namespace AdelicPoints
 
 variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
-  [IsFractionRing R K] {H : _root_.CommHopfAlgCat.{u} K} [Nontrivial (AdeleRing R K)]
+  [IsFractionRing R K] {H : _root_.CommHopfAlgCat.{u} K}
+
+/-- A finite adelic point lies in the closed subgroup scheme cut out by a Hopf ideal `I` exactly
+when all its local components do. -/
+theorem mem_quotientPointsSubgroup_iff_forall_finiteLocalProjection (I : HopfIdeal K H)
+    {x : FiniteAdelicPoints R K H} :
+    x ∈ quotientPointsSubgroup H I (CommAlgCat.of K (FiniteAdeleRing R K)) ↔
+      ∀ v, finiteLocalProjection R K H v x ∈
+        quotientPointsSubgroup H I (CommAlgCat.of K (v.adicCompletion K)) := by
+  refine (mem_quotientPointsSubgroup_iff H I (CommAlgCat.of K (FiniteAdeleRing R K)) x).trans
+    (.trans ?_ (forall_congr' fun v ↦ (mem_quotientPointsSubgroup_iff H I
+      (CommAlgCat.of K (v.adicCompletion K)) (finiteLocalProjection R K H v x)).symm))
+  constructor
+  · intro h v a ha
+    simpa using congr($(h a ha) v)
+  · intro h a ha
+    refine FiniteAdeleRing.ext K fun v ↦ ?_
+    simpa using h v a ha
+
+variable [Nontrivial (AdeleRing R K)]
 
 /-- A rational point lies in the adelic points of the closed subgroup scheme cut out by a Hopf
 ideal `I` exactly when it lies in its rational points. -/

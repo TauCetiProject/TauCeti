@@ -54,8 +54,9 @@ The comparison of two completions along an extension `w ∣ v` is
   modulo an ideal contained in `v` has every representative invertible in `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.isUnit_natCast_adicCompletionIntegers_iff`: a natural
   number is a unit of `𝒪_v` exactly when its image in `R` does not belong to `v`.
-* `exists_finset_forall_isUnit_algebraMap_adicCompletionIntegers` (in the same namespace): a
-  nonzero element of `K` is a unit of `𝒪_v` for all `v` outside a finite set.
+* `exists_finset_forall_isUnit_algebraMap_adicCompletionIntegers` (in the same namespace): an
+  element of a ring `A` with nonzero image in `K` maps to a unit of `𝒪_v` for all `v` outside a
+  finite set for which `𝒪_v` is compatibly an `A`-algebra.
 * `exists_span_algebraMap_adicCompletionIntegers_eq_maximalIdeal_pow` (in the same namespace): a
   nonzero element of `R` generates a power of the maximal ideal of `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.map_asIdeal_adicCompletionIntegers`: `v` generates the

@@ -233,33 +233,15 @@ theorem exists_finset_exists_baseChangeCocharacter_enlarge (M : SIntegerModel R 
           m.baseChangeCocharacter K = l.comp (M.enlarge T).genericFiberEquiv.toBialgHom := by
   classical
   obtain ⟨t, ht⟩ := (Algebra.FiniteType.out : (⊤ : Subalgebra (S.integer K) M.coord).FG)
-  let P : M.coord →ₐ[S.integer K] LaurentPolynomial K :=
-    (((l : H →ₐ[K] LaurentPolynomial K).comp
-      (M.genericFiberEquiv : K ⊗[S.integer K] M.coord →ₐ[K] H)).restrictScalars _).comp
-      Algebra.TensorProduct.includeRight
   -- The finitely many coefficients of `l` on generators of the model are integral at almost all
   -- places.
   obtain ⟨S₀, hS₀⟩ := Finset.exists_finset_forall_subset_integer (R := R)
-    (t.biUnion fun a ↦ (P a).coeff.finite_range.toFinset)
+    (t.biUnion fun a ↦ (l (M.genericFiberEquiv (1 ⊗ₜ a))).coeff.finite_range.toFinset)
   refine ⟨S₀, fun T hT _ _ ↦ ?_⟩
-  let φ : LaurentPolynomial (T.integer K) →ₐ[S.integer K] LaurentPolynomial K :=
-    (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId (T.integer K) K)).restrictScalars _
-  have hfun : ⇑φ = AddMonoidAlgebra.map (algebraMap (T.integer K) K : T.integer K →+ K) := by
-    ext p n
-    simp [φ, Algebra.ofId_apply]
-  have hφ : Function.Injective φ :=
-    hfun ▸ AddMonoidAlgebra.map_injective _ (FaithfulSMul.algebraMap_injective (T.integer K) K)
-  have hP : ⊤ ≤ φ.range.comap P := by
-    rw [← ht, Algebra.adjoin_le_iff]
-    intro a ha
-    rw [Subalgebra.coe_comap, Set.mem_preimage, AlgHom.coe_range, hfun, AddMonoidAlgebra.range_map]
-    exact fun n ↦ ⟨⟨_, hS₀ T hT (Finset.mem_biUnion.mpr
-      ⟨a, ha, (P a).coeff.finite_range.mem_toFinset.mpr (Set.mem_range_self n)⟩)⟩, rfl⟩
-  obtain ⟨f, hf⟩ := (AlgHom.mem_mrange_mapValue_iff hφ (f := .toConv P)).mpr fun _ ↦ hP trivial
-  have hf (a : M.coord) : φ (f.ofConv a) = P a := by simpa using congr(($hf).ofConv a)
-  obtain ⟨m, hm⟩ := BialgHom.exists_baseChangeCocharacter_comp_eq (K := T.integer K)
-    (FaithfulSMul.algebraMap_injective (T.integer K) K)
-    (l.comp M.genericFiberEquiv.toBialgHom) f.ofConv hf
+  obtain ⟨m, hm⟩ := BialgHom.exists_baseChangeCocharacter_comp_eq_of_adjoin_eq_top
+    (K := T.integer K) (FaithfulSMul.algebraMap_injective (T.integer K) K)
+    (l.comp M.genericFiberEquiv.toBialgHom) ht fun a ha n ↦ ⟨⟨_, hS₀ T hT <|
+      Finset.mem_biUnion.mpr ⟨a, ha, (Set.Finite.mem_toFinset _).mpr (Set.mem_range_self n)⟩⟩, rfl⟩
   refine ⟨m, ?_⟩
   let E := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv (S.integer K) (T.integer K) M.coord K
   have key (x : K ⊗[T.integer K] (T.integer K ⊗[S.integer K] M.coord)) :
@@ -268,6 +250,9 @@ theorem exists_finset_exists_baseChangeCocharacter_enlarge (M : SIntegerModel R 
     rwa [BialgHom.comp_apply, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom,
       BialgEquiv.coe_toBialgHom, BialgEquiv.symm_apply_apply] at h
   rw [enlarge_genericFiberEquiv]
+  -- The coordinate algebra of `M.enlarge T` is `𝒪_{K,T} ⊗[𝒪_{K,S}] 𝓗` by definition
+  -- (`enlarge_coord`). This is used here and for the type of `m`, since an equality of bundled Hopf
+  -- algebras cannot be rewritten in the type of a homomorphism.
   exact DFunLike.ext _ _ key
 
 end Enlarge

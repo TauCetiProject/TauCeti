@@ -86,7 +86,7 @@ private theorem exists_ne_zero_forall_reductive_baseChange_aux (K : Type u) [Fie
     hL.geometricallyConnected.connectedSpace
   have : IsDomain (L ⊗[A] H) := CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace L
     (FiniteTypeCommHopfAlgCat.baseChange (K := L) H).obj
-  obtain ⟨a₁, ha₁, hdom⟩ := exists_ne_zero_forall_isDomain_tensorProduct (A := A) (B := H) L
+  obtain ⟨a₁, ha₁, hdom⟩ := exists_ne_zero_forall_isDomain_tensorProduct (A := A) (B := H) K L
   obtain ⟨D⟩ := FaithfulTraceDatum.nonempty_of_reductive hL
   obtain ⟨A', hA', ⟨D'⟩⟩ := D.exists_fg_nonempty
   have : Algebra.FiniteType A A' := A'.fg_iff_finiteType.mp hA'

@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Basic
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FieldPoints
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # The stabilizer of a separating parabolic semi-invariant function
@@ -51,9 +50,8 @@ theorem mem_parabolic_of_forall_apply_mul_eq [Algebra.Smooth R H]
     [ConnectedSpace (PrimeSpectrum (k ⊗[R] H))] {q : WithConv (H →ₐ[R] k)} (d : k)
     (h : ∀ x : WithConv (H →ₐ[R] k), (x * q).ofConv f = d * x.ofConv f) :
     q ∈ parabolic k l := by
-  have : IsReduced (k ⊗[R] H) := isReduced_of_smooth k _
   have : IsDomain (k ⊗[R] H) :=
-    CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace k (.of k (k ⊗[R] H))
+    CommHopfAlgCat.isDomain_of_smooth_of_connectedSpace k (.of k (k ⊗[R] H))
   -- A generic point `y` and its translate `y q` are both in the big cell.
   let L := AlgebraicClosure (FractionRing (k ⊗[R] H))
   let y₀ : k ⊗[R] H →ₐ[k] L := IsScalarTower.toAlgHom k _ L

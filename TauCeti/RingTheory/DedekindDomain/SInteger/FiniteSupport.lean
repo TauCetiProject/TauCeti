@@ -18,8 +18,10 @@ for all `S` containing a suitable finite set of places
 (`Finset.exists_finset_forall_subset_integer`), since each element of `K` is integral away from
 finitely many places (`IsDedekindDomain.HeightOneSpectrum.Support.finite`).
 
-Applied to the inverse of a nonzero element, this shows that the element is a unit of the
-`S`-integers for all such `S` (`IsDedekindDomain.exists_finset_forall_isUnit_algebraMap_integer`).
+Applied to the inverse of a nonzero element, this shows the following. If `a` is an element of a
+ring `A` with nonzero image in `K`, then `a` maps to a unit of the `S`-integers for all such `S` for
+which the `S`-integers are compatibly an `A`-algebra
+(`IsDedekindDomain.exists_finset_forall_isUnit_algebraMap_integer`).
 -/
 
 public section

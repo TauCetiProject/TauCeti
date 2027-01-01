@@ -25,7 +25,6 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Stabilizer
 import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Affine
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.Henselian.SmoothSection
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import TauCeti.RingTheory.Valuation.Dominates
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 
@@ -95,12 +94,7 @@ private theorem IsSeparatingParabolicSemiInvariant.exists_inv_mul_mapValue_mem_p
     ∃ y : WithConv (H →ₐ[R] κ),
       h⁻¹ * AlgHom.mapValue (IsScalarTower.toAlgHom R κ k) y ∈ parabolic k l := by
   have := Fintype.ofFinite κ
-  have hc := geometricallyConnectedCommHopfAlgProperty.of_connectedSpace κ
-    (.of κ (κ ⊗[R] H))
-  have : ConnectedSpace (PrimeSpectrum (k ⊗[R] H)) :=
-    (PrimeSpectrum.homeomorphOfRingEquiv
-      (Algebra.TensorProduct.cancelBaseChange R κ k k H).toRingEquiv).connectedSpace_iff.mp
-      (geometricallyConnectedCommHopfAlgProperty.baseChange κ k _ hc).connectedSpace
+  have := connectedSpace_primeSpectrum_tensorProduct_of_isScalarTower R κ k H
   let φ : k →ₐ[R] k := (FiniteField.frobeniusAlgHom κ k).restrictScalars R
   let σ : k ≃ₐ[R] k := (FiniteField.frobeniusAlgEquiv κ k (ringExpChar k)).restrictScalars R
   have hσ : (σ : k →ₐ[R] k) = φ := by ext; simp [σ, φ]
@@ -212,8 +206,7 @@ theorem IsSeparatingParabolicSemiInvariant.exists_mapValue_ofId_mul_eq [IsDomain
   -- The coordinate rings of `G` and of its special fibre are domains.
   have {k : Type u} [Field k] [Algebra R k] [ConnectedSpace (PrimeSpectrum (k ⊗[R] H))] :
       IsDomain (k ⊗[R] H) :=
-    have : IsReduced (k ⊗[R] H) := isReduced_of_smooth k _
-    CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace k (.of k (k ⊗[R] H))
+    CommHopfAlgCat.isDomain_of_smooth_of_connectedSpace k (.of k (k ⊗[R] H))
   have : Module.Flat R H := inferInstance
   have hinj : Function.Injective (Algebra.TensorProduct.includeRight : H →ₐ[R] K ⊗[R] H) :=
     Algebra.TensorProduct.includeRight_injective (IsFractionRing.injective R K)
