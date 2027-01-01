@@ -80,6 +80,7 @@ From these axioms this file derives:
 
 * `TauCeti.IsLieGroupoid`: smooth Lie groupoid predicate on `C` and `Quiver.Total C`.
 * `TauCeti.IsLieGroupoid.inverseDiffeomorph`: groupoid inversion as a `C^∞` diffeomorphism.
+* `TauCeti.IsLieGroupoid.unitMap`: the unit map `x ↦ 1_x` as a bundled smooth map.
 * `TauCeti.IsLieGroupoid.composablePairsChartedSpace`: transverse fibre-product manifold atlas on
   composable pairs.
 * `TauCeti.IsLieGroupoid.shearLeftDiffeomorph`: left-division diffeomorphism `(a, b) ↦ (a, a ≫ b)`
@@ -293,6 +294,15 @@ include I J in
 /-- The target projection of a Lie groupoid is an open map. -/
 theorem isOpenMap_target : IsOpenMap (Quiver.Total.right : Quiver.Total C → C) :=
   (isSubmersion_target I J C).isOpenMap
+
+/-- The unit map `x ↦ 1_x` of a Lie groupoid, bundled as a smooth map. -/
+@[expose]
+def unitMap : C^∞⟮I, C; J, Quiver.Total C⟯ :=
+  ⟨fun x ↦ ⟨x, x, 𝟙 x⟩, contMDiff_unit⟩
+
+@[simp]
+theorem unitMap_apply (x : C) : unitMap I J C x = ⟨x, x, 𝟙 x⟩ :=
+  (rfl)
 
 /-- The unit map `x ↦ ⟨x, x, 𝟙 x⟩` is a smooth embedding of the object manifold into the arrow
 manifold, because the source projection is a smooth left inverse. -/

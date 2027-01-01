@@ -12,6 +12,7 @@ import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Curry
+import TauCeti.MeasureTheory.Function.Lp.Duality
 
 /-!
 # The nonlinear forcing in the dual Strichartz space
@@ -31,6 +32,11 @@ We obtain a jointly measurable representative of the `L²` curve from
 `MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_prod_ae_ae_eq` and use
 `MeasureTheory.curryLp` to return to the iterated space required by the retarded integral.
 The estimates apply to arbitrary representatives of that forcing.
+
+Along a solution on `[0, T)` the representative exists on every `(0, t]` with `t < T`
+(`TauCeti.IsNLSSolution.exists_ae_eq_powerNonlinearity`). Pairing it with a Schwartz function shows
+that the nonlinear term of the weak formulation is integrable on `(0, t]`
+(`TauCeti.IsNLSSolution.integrableOn_integral_inner_powerNonlinearity`).
 
 ## References
 
@@ -163,3 +169,52 @@ theorem eNorm_sub_le_of_ae_eq_powerNonlinearity [SFinite ρ] (hα : 0 < α)
   · exact eLpNorm_prod_le_of_ae_eq hrq hg.aestronglyMeasurable hgv
 
 end TauCeti.NLS
+
+/-! ### The nonlinear term of a solution -/
+
+namespace TauCeti
+
+open Set NLS
+open scoped InnerProductSpace SchwartzMap
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ α T t : ℝ} {u : ℝ → Lp ℂ 2 (volume : Measure E)}
+
+local notation "R" => ENNReal.ofReal (α + 2)
+local notation "Q" => ENNReal.ofReal (strichartzExponent E α)
+
+/-- **Dual Strichartz forcing of a solution.** For `α > 0` in dimension `d ≥ 1` with `dα ≤ 4`, the
+power nonlinearity along a solution on `[0, T)` is represented in `L^{q'}(0, t; L^{(α+2)'})` for
+every `t < T`. -/
+theorem IsNLSSolution.exists_ae_eq_powerNonlinearity (hu : IsNLSSolution μ α T u) (hα : 0 < α)
+    (hE : 0 < finrank ℝ E) (hd : finrank ℝ E * α ≤ 4) (ht : t < T) :
+    ∃ Φ : Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent
+        (volume.restrict (Ioc 0 t)),
+      ∀ᵐ s ∂volume.restrict (Ioc 0 t), ∀ᵐ x ∂volume,
+        Φ s x = Semilinear.powerNonlinearity μ (α + 1) (u s x) := by
+  have hc : ContinuousOn u (Ioc 0 t) :=
+    hu.continuousOn.mono fun _ hs ↦ ⟨hs.1.le, hs.2.trans_lt ht⟩
+  have hmix := hu.eLpNorm_eLpNorm_lt_top t ht
+  rw [restrict_Ico_eq_restrict_Ioc] at hmix
+  exact NLS.exists_ae_eq_powerNonlinearity μ hα hE hd (fun _ ↦ measure_ne_top _ _)
+    (hc.aestronglyMeasurable measurableSet_Ioc) hmix
+
+/-- **The nonlinear term of a solution is locally integrable in time up to the mass-critical
+power.** For `α > 0` in dimension `d ≥ 1` with `dα ≤ 4`, a solution on `[0, T)` and a Schwartz
+function `φ`, the pairing `s ↦ ∫ ⟪φ(x), g(u(s, x))⟫ dx` of the weak formulation is integrable on
+`(0, t]` for every `t < T`. -/
+theorem IsNLSSolution.integrableOn_integral_inner_powerNonlinearity
+    (hu : IsNLSSolution μ α T u) (hα : 0 < α) (hE : 0 < finrank ℝ E)
+    (hd : finrank ℝ E * α ≤ 4) (φ : 𝓢(E, ℂ)) (ht : t < T) :
+    IntegrableOn (fun s ↦ ∫ x, ⟪φ x, Semilinear.powerNonlinearity μ (α + 1) ((u s : E → ℂ) x)⟫_ℂ)
+      (Ioc 0 t) := by
+  obtain ⟨Φ, hΦ⟩ := hu.exists_ae_eq_powerNonlinearity hα hE hd ht
+  have : (R).HolderConjugate (R).conjExponent :=
+    .conjExponent (one_le_two.trans (two_lt_ofReal_add_two hα).le)
+  -- Pairing with `φ ∈ L^{α+2}` maps `L^{q'}(0, t; L^{(α+2)'})` to `L^{q'}(0, t) ⊆ L¹(0, t)`.
+  refine (((φ.memLp R (ENNReal.HolderConjugate.ne_zero R (R).conjExponent)).memLp_integral_inner
+    (𝕜 := ℂ) Φ).integrable (ENNReal.one_le_conjExponent _)).congr ?_
+  filter_upwards [hΦ] with s hΦs
+  exact integral_congr_ae (hΦs.mono fun x hx ↦ congrArg (inner ℂ (φ x)) hx)
+
+end TauCeti

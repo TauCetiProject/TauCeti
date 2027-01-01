@@ -8,9 +8,12 @@ module
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Ideal.Span
+public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Nilpotent.Defs
+public import Mathlib.RingTheory.Nilpotent.Lemmas
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.Data.ZMod.Ideal
 
 /-!
 # Nilpotence of `p` modulo a power of `p`
@@ -27,6 +30,8 @@ is needed. For `p = 2` these say that the units of `ℤ/2^{k+1}` are exactly the
 * `ZMod.isUnit_natCast_mul_add`: `p c + u` is a unit in `ℤ/p^n` when `u` is.
 * `ZMod.not_isUnit_natCast_mul`: `p c` is not a unit in a nontrivial `ℤ/p^n`.
 * `ZMod.natCast_self_pow_ne_zero`: `p ≠ 0` in `ℤ/p^n` for `1 < p` and `1 < n`.
+* `ZMod.ker_castHom_le_nilradical`: for `m ∣ n ∣ m ^ k`, every element of the kernel of the
+  reduction `ℤ/n → ℤ/m` is nilpotent; for instance the kernel of `ℤ/p^k → ℤ/p`.
 -/
 
 public section
@@ -64,5 +69,13 @@ theorem natCast_self_pow_ne_zero (hp : 1 < p) (hn : 1 < n) : (p : ZMod (p ^ n)) 
 /-- In `ℤ/p²ℤ` the class of `p` squares to zero. -/
 theorem natCast_mul_self_eq_zero (p : ℕ) : (p : ZMod (p ^ 2)) * p = 0 := by
   rw [← sq]; exact natCast_pow_eq_zero_of_le p le_rfl
+
+/-- **The reduction `ℤ/n → ℤ/m` has a nil kernel when `n ∣ m ^ k`.** For `m ∣ n` with
+`n ∣ m ^ k`, every element of the kernel of `ZMod.castHom` is nilpotent: the kernel is generated
+by `m` (`ZMod.ker_castHom_eq_span`), and `m ^ k = 0` in `ℤ/n`. The main case is `ℤ/p^k → ℤ/p`. -/
+theorem ker_castHom_le_nilradical {m n k : ℕ} (hm : m ∣ n) (hn : n ∣ m ^ k) :
+    RingHom.ker (castHom hm (ZMod m)) ≤ nilradical (ZMod n) := by
+  rw [ker_castHom_eq_span hm, Ideal.span_singleton_le_iff_mem, mem_nilradical]
+  exact ⟨k, by rw [← Nat.cast_pow, natCast_eq_zero_iff]; exact hn⟩
 
 end ZMod

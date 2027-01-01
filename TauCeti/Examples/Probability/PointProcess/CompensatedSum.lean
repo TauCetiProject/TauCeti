@@ -146,7 +146,8 @@ theorem exists_not_stronglyAdapted_setIntegral_sub_setIntegral :
       (∀ s ω z, h s ω z = 0 ∨ h s ω z = 1) ∧
       ¬ StronglyAdapted ℱ (fun (t : ℝ≥0) ω ↦ ∫ p in Ioc 0 t ×ˢ univ, h p.1 ω p.2 ∂N ω -
         ∫ p in Ioc 0 t ×ˢ univ, h p.1 ω p.2 ∂nnvolume.prod 0) := by
-  obtain ⟨V, hV⟩ := exists_not_measurableSet_of_continuum_le (X := ℝ) Cardinal.mk_real.ge
+  obtain ⟨V, hV⟩ := exists_not_measurableSet_of_continuum_lt_two_power (X := ℝ)
+    (Cardinal.mk_real ▸ Cardinal.cantor _)
   refine ⟨_, _, exceptionalMeasure V, fun _ ω ↦ ({ω} : Set ℝ).indicator 1,
     isFilteredPoissonRandomMeasure_exceptionalMeasure V,
     stronglyMeasurable_predictable_indicator_singleton,
