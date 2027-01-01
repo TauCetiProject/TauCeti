@@ -31,7 +31,6 @@ identification through which Tate duality for local and global fields relates th
 
 * `TauCeti.FiniteTateTwist.toInternalHom`: the equivariant map `ℤ/n(i) → Hom(ℤ/n(j), ℤ/n(k))` for
   `i + j = k`.
-* `TauCeti.FiniteTateTwist.toKummerCoeff`: the equivariant map `ℤ/n(1) → μₙ`.
 * `TauCeti.FiniteTateTwist.toKummerDual`: the equivariant map `ℤ/n(i) → Hom(ℤ/n(j), μₙ)` for
   `i + j = 1`.
 * `TauCeti.FiniteTateTwist.invariantsEquivKummerDual`: the induced isomorphism on `H⁰`.
@@ -90,22 +89,6 @@ theorem toInternalHom_bijective (h : i + j = k) :
     simp
 
 variable [NeZero (n : K)]
-
-variable (K n) in
-/-- The identification `ℤ/n(1) = μₙ`, as an equivariant homomorphism. -/
-def toKummerCoeff : FiniteTateTwist K n 1 →+[AbsoluteGaloisGroup K] KummerCoeff K n :=
-  { (oneEquiv (ZMod n) (KummerCoeff K n)).symm.toAddMonoidHom with
-    map_smul' := oneEquiv_symm_smul }
-
-/-- The map `ℤ/n(1) → μₙ` is the inverse of `TauCeti.tensorZPow.oneEquiv`. -/
-@[simp]
-theorem toKummerCoeff_apply (x : FiniteTateTwist K n 1) :
-    toKummerCoeff K n x = (oneEquiv (ZMod n) (KummerCoeff K n)).symm x :=
-  (rfl)
-
-/-- The equivariant map `ℤ/n(1) → μₙ` is bijective. -/
-theorem toKummerCoeff_bijective : Function.Bijective (toKummerCoeff K n) :=
-  (oneEquiv (ZMod n) (KummerCoeff K n)).symm.bijective
 
 /-- **The Kummer dual of `ℤ/n(j)` is `ℤ/n(i)` for `i + j = 1`**, as Galois modules: an element `x`
 of `ℤ/n(i)` corresponds to the homomorphism `ℤ/n(j) → μₙ = ℤ/n(1)`, `y ↦ x * y`. -/

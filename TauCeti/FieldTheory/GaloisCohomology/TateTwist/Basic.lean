@@ -48,6 +48,7 @@ action on every `ℤ/n(j)` is then trivial.
 ## Main definitions
 
 * `TauCeti.FiniteTateTwist`: the discrete Galois module `ℤ/n(j)`.
+* `TauCeti.FiniteTateTwist.toKummerCoeff`: the equivariant map `ℤ/n(1) → μₙ`.
 * `IsPrimitiveRoot.tateTwistTrivialization`: the primitive-root trivialization
   `τ_{ζ,j} : ℤ/n ≃ ℤ/n(j)`, induced by the trivialization
   `IsPrimitiveRoot.kummerCoeffTrivialization` of `μₙ`.
@@ -60,6 +61,8 @@ action on every `ℤ/n(j)` is then trivial.
 ## Main results
 
 * `TauCeti.FiniteTateTwist.natCard_eq`: `ℤ/n(j)` has `n` elements, for `n` invertible in `K`.
+* `TauCeti.FiniteTateTwist.apply_val_smul`: in a trivialization of `μₙ`, an automorphism `g` acts on
+  `ℤ/n(j)` as `g ^ j` acts on `μₙ`.
 * `TauCeti.FiniteTateTwist.smul_eq_modularCyclotomicCharacter_zpow_smul`: the Galois action on
   `ℤ/n(j)` is the `j`-th power of the cyclotomic character, for `n` invertible in `K`.
 * `IsPrimitiveRoot.smul_finiteTateTwist_eq_self`: the action is trivial when `ζ ∈ K`.
@@ -150,6 +153,15 @@ theorem smul_eq_zpow_smul {g : AbsoluteGaloisGroup K} {u : (ZMod n)ˣ}
     g • x = u ^ j • x :=
   (smul_def g x).trans (congr_eq_zpow_smul h x)
 
+/-- **In a trivialization `e` of `μₙ`, an automorphism `g` acts on `ℤ/n(j)` as `g ^ j` acts on
+`μₙ`**: if `x` has coordinate `r`, the coordinate `r'` of `g • x` satisfies `e r' = g ^ j • e r`. -/
+theorem apply_val_smul (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n) (g : AbsoluteGaloisGroup K)
+    (x : FiniteTateTwist K n j) : e ((g • x).val e) = g ^ j • e (x.val e) := by
+  have hg : DistribMulAction.toLinearEquiv (ZMod n) (KummerCoeff K n) g ^ j =
+      DistribMulAction.toLinearEquiv (ZMod n) (KummerCoeff K n) (g ^ j) :=
+    (map_zpow (DistribMulAction.toModuleAut (ZMod n) (KummerCoeff K n)) g j).symm
+  rw [smul_def, apply_val_congr_apply, hg, DistribMulAction.toLinearEquiv_apply]
+
 /-- **`ℤ/n(j)` is a discrete Galois module**: the action of `G_K` is continuous for the discrete
 topology, for every `n` and `j`. -/
 instance : ContinuousSMul (AbsoluteGaloisGroup K) (FiniteTateTwist K n j) :=
@@ -205,6 +217,23 @@ theorem oneEquiv_symm_smul [NeZero (n : K)] (g : AbsoluteGaloisGroup K)
     (oneEquiv (ZMod n) (KummerCoeff K n)).symm (g • x) =
       g • (oneEquiv (ZMod n) (KummerCoeff K n)).symm x := by
   rw [LinearEquiv.symm_apply_eq, oneEquiv_smul, LinearEquiv.apply_symm_apply]
+
+variable (K n) in
+/-- The identification `ℤ/n(1) = μₙ`, as an equivariant homomorphism. -/
+def toKummerCoeff [NeZero (n : K)] :
+    FiniteTateTwist K n 1 →+[AbsoluteGaloisGroup K] KummerCoeff K n :=
+  { (oneEquiv (ZMod n) (KummerCoeff K n)).symm.toAddMonoidHom with
+    map_smul' := oneEquiv_symm_smul }
+
+/-- The map `ℤ/n(1) → μₙ` is the inverse of `TauCeti.tensorZPow.oneEquiv`. -/
+@[simp]
+theorem toKummerCoeff_apply [NeZero (n : K)] (x : FiniteTateTwist K n 1) :
+    toKummerCoeff K n x = (oneEquiv (ZMod n) (KummerCoeff K n)).symm x :=
+  (rfl)
+
+/-- The equivariant map `ℤ/n(1) → μₙ` is bijective. -/
+theorem toKummerCoeff_bijective [NeZero (n : K)] : Function.Bijective (toKummerCoeff K n) :=
+  (oneEquiv (ZMod n) (KummerCoeff K n)).symm.bijective
 
 /-- The multiplication `ℤ/n(i) × ℤ/n(j) → ℤ/n(i + j)` is equivariant. -/
 @[simp]

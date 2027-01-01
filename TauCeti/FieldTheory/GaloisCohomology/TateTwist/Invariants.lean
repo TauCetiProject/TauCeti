@@ -40,8 +40,6 @@ a generator of `μₙ`, that is, a trivialization `e : ℤ/n ≃ μₙ`: the ele
 
 ## Main results
 
-* `TauCeti.FiniteTateTwist.apply_val_smul`: in a trivialization of `μₙ`, an automorphism `g` acts on
-  `ℤ/n(j)` as `g ^ j` acts on `μₙ`.
 * `TauCeti.FiniteTateTwist.mem_H0_iff`: an element of `ℤ/n(j)` is invariant exactly when the
   corresponding root of unity is fixed by `g ^ j` for all `g`.
 * `TauCeti.FiniteTateTwist.natCard_H0_eq_gcd`: `#H⁰(K, ℤ/n(j)) = gcd(n, w_j(K))` when `W_j(K)` is
@@ -63,15 +61,6 @@ namespace TauCeti.FiniteTateTwist
 open ContCohomology tensorZPow
 
 variable {K : Type*} [Field K] {n : ℕ} {j : ℤ}
-
-/-- **In a trivialization `e` of `μₙ`, an automorphism `g` acts on `ℤ/n(j)` as `g ^ j` acts on
-`μₙ`**: if `x` has coordinate `r`, the coordinate `r'` of `g • x` satisfies `e r' = g ^ j • e r`. -/
-theorem apply_val_smul (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n) (g : AbsoluteGaloisGroup K)
-    (x : FiniteTateTwist K n j) : e ((g • x).val e) = g ^ j • e (x.val e) := by
-  have hg : DistribMulAction.toLinearEquiv (ZMod n) (KummerCoeff K n) g ^ j =
-      DistribMulAction.toLinearEquiv (ZMod n) (KummerCoeff K n) (g ^ j) :=
-    (map_zpow (DistribMulAction.toModuleAut (ZMod n) (KummerCoeff K n)) g j).symm
-  rw [smul_def, apply_val_congr_apply, hg, DistribMulAction.toLinearEquiv_apply]
 
 /-- **`ℤ/n(j)` is the `n`-torsion of `ℚ/ℤ(j)`**: a trivialization `e` of `μₙ` identifies `ℤ/n(j)`
 with the group of roots of unity killed by `n`. The element with coordinate `r` with respect to `e`
