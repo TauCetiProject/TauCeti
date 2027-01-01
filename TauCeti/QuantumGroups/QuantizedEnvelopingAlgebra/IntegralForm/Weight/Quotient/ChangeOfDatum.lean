@@ -314,20 +314,13 @@ theorem IsWeightGrading.isSimpleModule_iff_of_specializedFormMap [DecidableEq X'
       IsSimpleModule (IntegralFormBaseChange D' R) P := by
   constructor <;> intro h
   · have := IsSimpleModule.nontrivial (IntegralFormBaseChange D R) M
-    have := e.symm.toEquiv.nontrivial
-    let g : M →ₛₗ[(specializedFormMap R φ).toRingHom] P :=
-      { toFun := e, map_add' := map_add e, map_smul' := hφ }
-    have hg (N : Submodule (IntegralFormBaseChange D' R) P) (p : P) :
-        e.symm p ∈ N.comap g ↔ p ∈ N := by
-      -- By definition, `g m = e m`.
-      have hp : g (e.symm p) = p := e.apply_symm_apply p
-      rw [Submodule.mem_comap, hp]
-    refine (isSimpleModule_iff _ _).mpr ⟨fun N => ?_⟩
-    refine (eq_bot_or_eq_top (N.comap g)).imp (fun h => ?_) fun h => ?_
-    · refine (Submodule.eq_bot_iff _).mpr fun p hp => ?_
-      have hp' := (hg N p).mpr hp
-      rwa [h, Submodule.mem_bot, LinearEquiv.map_eq_zero_iff] at hp'
-    · exact (Submodule.eq_top_iff').mpr fun p => (hg N p).mp (h ▸ Submodule.mem_top)
+    refine isSimpleModule_iff_toSpanSingleton_surjective.mpr
+      ⟨e.symm.toEquiv.nontrivial, fun p hp p' => ?_⟩
+    obtain ⟨u, hu⟩ := IsSimpleModule.toSpanSingleton_surjective (IntegralFormBaseChange D R)
+      (e.symm.map_ne_zero_iff.mpr hp) (e.symm p')
+    refine ⟨specializedFormMap R φ u, ?_⟩
+    rw [LinearMap.toSpanSingleton_apply] at hu ⊢
+    rw [← e.apply_symm_apply p, ← hφ, hu, e.apply_symm_apply]
   · have := IsSimpleModule.nontrivial (IntegralFormBaseChange D' R) P
     have := e.toEquiv.nontrivial
     refine (isSimpleModule_iff _ _).mpr ⟨fun N => ?_⟩

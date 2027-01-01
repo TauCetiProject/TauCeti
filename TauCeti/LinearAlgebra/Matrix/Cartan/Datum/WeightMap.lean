@@ -31,12 +31,9 @@ variable {ι X Y X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup 
 /-- The map `φ^*` is injective on each coset of the root lattice of `D'`. -/
 theorem injOn_weightMap_rootCoset (c : X' ⧸ Submodule.span ℤ (Set.range D'.root)) :
     Set.InjOn φ.weightMap (D'.rootCoset ⁻¹' {c}) := fun x hx x' hx' h => by
-  obtain ⟨a, ha⟩ := (Finsupp.mem_span_range_iff_exists_finsupp).mp
-    (D'.rootCoset_eq_rootCoset_iff.mp (hx.trans hx'.symm))
-  rw [← Finsupp.linearCombination_apply] at ha
-  have h0 : Finsupp.linearCombination ℤ D.root a = 0 := by
-    rw [← φ.weightMap_linearCombination_root, ha, map_sub, h, sub_self]
-  rw [linearIndependent_iff.mp D.linearIndependent_root a h0, map_zero] at ha
-  exact sub_eq_zero.mp ha.symm
+  have hd := Submodule.range_ker_disjoint (f := φ.weightMap) (v := D'.root)
+    (by simpa [Function.comp_def] using D.linearIndependent_root)
+  exact sub_eq_zero.mp (LinearMap.disjoint_ker.mp hd _
+    (D'.rootCoset_eq_rootCoset_iff.mp (hx.trans hx'.symm)) (by rw [map_sub, h, sub_self]))
 
 end TauCeti.CartanDatum.Hom

@@ -102,7 +102,7 @@ private theorem mem_span_integrableRelations_of_map_mem (hq : q ≠ 0)
       (hx : ∀ y, k D' q y * map φ q x = q ^ D'.pairing β y • (map φ q x * k D' q y))
       (r : QuantizedEnvelopingAlgebra D' q) :
       ∃ w ∈ J, r * map φ q x - map φ q w ∈ weightLeftIdeal D' q lam := by
-    obtain ⟨w, hw⟩ := exists_sub_map_mem_weightLeftIdeal φ (lam + β) r
+    obtain ⟨w, hw⟩ := exists_sub_map_mem_weightLeftIdeal φ hq (lam + β) r
     exact ⟨w * x, J.smul_mem w hxJ, by
       simpa only [map_mul, sub_mul] using mul_mem_weightLeftIdeal hx hw⟩
   have key (x' : QuantizedEnvelopingAlgebra D' q)
