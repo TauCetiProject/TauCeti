@@ -74,6 +74,8 @@ smooth representative, whatever the regularity of the metric.
   vectors are the causal vectors pairing negatively with one, or with every, future timelike vector.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isOpen_setOf_isFutureTimelike`: the
   future-directed timelike vectors form an open subset of the tangent bundle.
+* `TauCeti.Manifold.LorentzianMetric.isOpen_setOf_isTimelike`: the timelike vectors form an open
+  subset of the tangent bundle.
 * `TauCeti.Manifold.LorentzianMetric.TimelikeVectorField.exists_contMDiff_equiv` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.exists_contMDiff_mk_eq`: on a Hausdorff
   σ-compact manifold, every timelike vector field is equivalent to a `C^∞` one, so every time
@@ -528,16 +530,22 @@ end Smooth
 
 /-! ### Time orientations as continuous choices of time cones -/
 
+/-- **The timelike vectors form an open subset of the tangent bundle**, for a metric of any class
+`C^k`, continuous metrics included. -/
+theorem isOpen_setOf_isTimelike :
+    IsOpen {p : TangentBundle I M | (g p.proj).toBilinForm.IsTimelike p.snd} := by
+  simp only [LinearMap.BilinForm.isTimelike_iff, ContinuousLinearMap.toBilinForm_apply]
+  refine isOpen_lt (continuous_iff_continuousAt.2 fun p ↦ (continuousWithinAt_univ _ _).1 ?_)
+    continuous_const
+  simpa only [val_apply] using g.val.continuousWithinAt_apply_along (F := TotalSpace.proj)
+    continuous_id.continuousWithinAt continuous_id.continuousWithinAt
+
 /-- The set of points of an open set where a vector field continuous on this set is timelike is
 open. -/
 theorem isOpen_inter_setOf_isTimelike {U : Set M} (hU : IsOpen U) {S : (x : M) → TangentSpace I x}
     (hS : ContinuousOn (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (S x)) U) :
-    IsOpen (U ∩ {x | (g x).toBilinForm.IsTimelike (S x)}) := by
-  simp only [LinearMap.BilinForm.isTimelike_iff, ContinuousLinearMap.toBilinForm_apply]
-  refine ContinuousOn.isOpen_inter_preimage (f := fun x ↦ g x (S x) (S x)) (t := Iio 0)
-    (fun x hx ↦ ?_) hU isOpen_Iio
-  have hSx := hS.continuousAt (hU.mem_nhds hx)
-  simpa only [val_apply] using (g.val.continuousAt_apply hSx hSx).continuousWithinAt
+    IsOpen (U ∩ {x | (g x).toBilinForm.IsTimelike (S x)}) :=
+  hS.isOpen_inter_preimage hU g.isOpen_setOf_isTimelike
 
 namespace TimeOrientation
 
