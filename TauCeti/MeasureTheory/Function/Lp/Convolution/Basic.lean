@@ -69,6 +69,10 @@ is in `TauCeti.MeasureTheory.Integral.Dilation`.
 * `MeasureTheory.Lp.coeFn_addConvolutionL`: its values are represented almost everywhere by the
   pointwise convolution `k ⋆ f`.
 * `MeasureTheory.Lp.norm_addConvolutionL_apply_le`: Young's inequality `‖k ⋆ f‖_p ≤ ‖k‖₁ ‖f‖_p`.
+  `MeasureTheory.Lp.norm_addConvolutionL_toL1_le` bounds the norm of the operator `f ↦ k ⋆ f` by
+  `∫ ‖k‖`.
+* `MeasureTheory.Lp.addConvolutionL_translateLp`: convolution commutes with translations, for every
+  `1 ≤ p ≤ ∞`.
 * `MeasureTheory.Lp.compLpL_addConvolutionL`: convolution commutes with postcomposition by a
   continuous linear map between Banach spaces.
 * `TauCeti.addConvolutionL_toL1_eq_integral_smul_translateLp`: for `p < ∞` and a real or complex
@@ -242,13 +246,20 @@ theorem coeFn_addConvolutionL (k : Lp 𝕜 1 μ) (f : Lp X p μ) :
   rw [addConvolutionL_apply]
   exact MemLp.coeFn_toLp _
 
+/-- The convolution of the class of an integrable `k` with `f ∈ Lᵖ` is represented almost everywhere
+by `x ↦ ∫ t, k(t) • f(x - t) dμ(t)`. -/
+theorem coeFn_addConvolutionL_toL1 {k : G → 𝕜} (hk : Integrable k μ) (f : Lp X p μ) :
+    addConvolutionL μ p (hk.toL1 k) f =ᵐ[μ] k ⋆[lsmul 𝕜 𝕜, μ] (f : G → X) := by
+  rw [← convolution_congr _ hk.coeFn_toL1 EventuallyEq.rfl]
+  exact coeFn_addConvolutionL _ _
+
 /-- The convolution of the classes of an integrable `k` and of `f ∈ Lᵖ` is represented almost
 everywhere by `x ↦ ∫ t, k(t) • f(x - t) dμ(t)`. -/
 theorem coeFn_addConvolutionL_toL1_toLp {k : G → 𝕜} (hk : Integrable k μ) {f : G → X}
     (hf : MemLp f p μ) :
     addConvolutionL μ p (hk.toL1 k) (hf.toLp f) =ᵐ[μ] k ⋆[lsmul 𝕜 𝕜, μ] f := by
-  rw [← convolution_congr _ hk.coeFn_toL1 hf.coeFn_toLp]
-  exact coeFn_addConvolutionL _ _
+  rw [← convolution_congr _ EventuallyEq.rfl hf.coeFn_toLp]
+  exact coeFn_addConvolutionL_toL1 hk _
 
 /-- **Young's inequality** for an `L¹` kernel: `‖k ⋆ f‖_p ≤ ‖k‖₁ ‖f‖_p`. -/
 theorem norm_addConvolutionL_apply_le (k : Lp 𝕜 1 μ) (f : Lp X p μ) :
@@ -258,6 +269,13 @@ theorem norm_addConvolutionL_apply_le (k : Lp 𝕜 1 μ) (f : Lp X p μ) :
 /-- Convolution has norm at most one as a bilinear map. -/
 theorem norm_addConvolutionL_le : ‖addConvolutionL (𝕜 := 𝕜) (X := X) μ p‖ ≤ 1 :=
   LinearMap.mkContinuous₂_norm_le _ zero_le_one _
+
+/-- **Young's inequality** for the operator of convolution with an integrable kernel `k`: its norm
+on `Lᵖ` is at most `∫ ‖k‖`. -/
+theorem norm_addConvolutionL_toL1_le {k : G → 𝕜} (hk : Integrable k μ) :
+    ‖addConvolutionL (X := X) μ p (hk.toL1 k)‖ ≤ ∫ t, ‖k t‖ ∂μ :=
+  opNorm_le_bound _ (by positivity) fun f ↦ (norm_addConvolutionL_apply_le _ f).trans_eq <| by
+    rw [L1.norm_of_fun_eq_integral_norm]
 
 end NontriviallyNormedField
 
@@ -275,6 +293,21 @@ theorem compLpL_addConvolutionL {𝕜 Y : Type*} [NontriviallyNormedField 𝕜] 
   filter_upwards [T.coeFn_compLpL (addConvolutionL μ p k f), coeFn_addConvolutionL k f,
     coeFn_addConvolutionL k (T.compLpL p μ f), ae_convolutionExistsAt k f] with x h₁ h₂ h₃ hx
   rw [h₁, h₂, h₃, hTf, T.convolution_lsmul_comp_comm hx]
+
+/-- Convolution on an additive commutative group commutes with translations:
+`k ⋆ f(· + h) = (k ⋆ f)(· + h)`. -/
+theorem addConvolutionL_translateLp {H 𝕜 : Type*} [AddCommGroup H] [MeasurableSpace H]
+    [MeasurableAdd₂ H] [MeasurableNeg H] {ν : Measure H} [SFinite ν] [ν.IsAddRightInvariant]
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 X] [SMulCommClass ℝ 𝕜 X] (k : Lp 𝕜 1 ν) (h : H)
+    (f : Lp X p ν) :
+    addConvolutionL ν p k (ν.translateLp p h f) = ν.translateLp p h (addConvolutionL ν p k f) := by
+  refine Lp.ext ?_
+  have hf := coeFn_addConvolutionL k (ν.translateLp p h f)
+  rw [convolution_congr _ EventuallyEq.rfl (Measure.coeFn_translateLp h f)] at hf
+  refine hf.trans (.symm ((Measure.coeFn_translateLp h _).trans ?_))
+  refine ((measurePreserving_add_right ν h).quasiMeasurePreserving.ae_eq_comp
+    (coeFn_addConvolutionL k f)).trans (.of_forall fun x ↦ ?_)
+  simp only [Function.comp_apply, convolution_def, add_sub_right_comm]
 
 section CommGroup
 
