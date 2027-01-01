@@ -29,7 +29,7 @@ second factor are obtained by tensoring module maps and evaluating.
 * `TensorProduct.uncurry_flip_add_uncurry_flip`: the additivity of the evaluation.
 * `TensorProduct.homTensorHomMap_map_restrictScalars_tmul`: on a pure input, a tensor of
   maps over two semirings can be evaluated one factor at a time.
-* `LinearMap.exists_rTensor_apply_of_finite`: evaluation produces every equivariant map into
+* `AddMonoidHom.exists_rTensor_apply_of_finite`: evaluation produces every equivariant map into
   a tensor product with a projective second factor.
 -/
 
@@ -98,17 +98,17 @@ theorem uncurry_flip_add_uncurry_flip {f : A →ₗ[R] B} {g : B →ₗ[R] C} {r
 
 end TensorProduct
 
-namespace LinearMap
+namespace AddMonoidHom
 
-open TensorProduct
+open TensorProduct LinearMap
 
 variable {k A M P Y : Type*} [CommSemiring k] [Semiring A]
-  [AddCommMonoid M] [Module k M] [Module A M]
+  [AddCommMonoid M] [Module A M]
   [AddCommMonoid P] [Module k P] [Module A P] [SMulCommClass A k P]
   [AddCommMonoid Y] [Module k Y] [Module.Finite A M]
 
 private theorem exists_rTensor_apply_of_finite_of_free [Module.Free k Y]
-    (u : M →ₗ[k] P ⊗[k] Y)
+    (u : M →+ P ⊗[k] Y)
     (h : ∀ (a : A) m, u (a • m) = (DistribSMul.toLinearMap k P a).rTensor Y (u m)) :
     ∃ t : (M →ₗ[A] P) ⊗[k] Y, ∀ m : M,
       ((applyₗ' (R := A) (M := M) (M₂ := P) k m).rTensor Y) t = u m := by
@@ -132,19 +132,21 @@ private theorem exists_rTensor_apply_of_finite_of_free [Module.Free k Y]
   simpa only [finsuppLinearMap_apply_apply_apply, v, LinearMap.coe_mk, AddHom.coe_mk] using
     DFunLike.congr_fun (LinearMap.congr_fun hf m) i
 
-/-- An intertwiner into a tensor product with a projective second factor, acted on only by the
-base semiring, is a finite sum of intertwiners tensored with vectors when the source is
-finitely generated. -/
+/-- An additive map from a finitely generated `A`-module into `P ⊗[k] Y` that intertwines the
+`A`-action on the source with the action on the first factor is a finite sum of `A`-linear maps
+tensored with vectors when `Y` is projective over `k`. The source needs no `k`-module structure. -/
 theorem exists_rTensor_apply_of_finite [Module.Projective k Y]
-    (u : M →ₗ[k] P ⊗[k] Y)
+    (u : M →+ P ⊗[k] Y)
     (h : ∀ (a : A) m, u (a • m) = (DistribSMul.toLinearMap k P a).rTensor Y (u m)) :
     ∃ t : (M →ₗ[A] P) ⊗[k] Y, ∀ m : M,
       ((applyₗ' (R := A) (M := M) (M₂ := P) k m).rTensor Y) t = u m := by
   obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective k Y›
-  obtain ⟨t, ht⟩ := exists_rTensor_apply_of_finite_of_free (s.lTensor P ∘ₗ u) (by
-    intro a m
-    rw [comp_apply, comp_apply, h, lTensor_rTensor_comm])
+  obtain ⟨t, ht⟩ := exists_rTensor_apply_of_finite_of_free (A := A)
+    ((s.lTensor P).toAddMonoidHom.comp u) (by
+      intro a m
+      simp only [AddMonoidHom.comp_apply, toAddMonoidHom_coe, h, lTensor_rTensor_comm])
   refine ⟨(Finsupp.linearCombination k (_root_.id : Y → Y)).lTensor _ t, fun m ↦ ?_⟩
-  rw [← lTensor_rTensor_comm, ht, comp_apply, ← lTensor_comp_apply, hs, lTensor_id_apply]
+  rw [← lTensor_rTensor_comm, ht, AddMonoidHom.comp_apply, toAddMonoidHom_coe,
+    ← lTensor_comp_apply, hs, lTensor_id_apply]
 
-end LinearMap
+end AddMonoidHom

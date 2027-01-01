@@ -137,11 +137,11 @@ private theorem _root_.LinearMap.liftExternalRight
     ∃ t : P ⊗[k] (N →ₗ[B] Q), ∀ n : N, (evB n).lTensor P t = u (m ⊗ₜ[k] n) := by
   let v := (TensorProduct.comm k P Q).toLinearMap ∘ₗ u.restrictScalars k ∘ₗ
     TensorProduct.mk k M N m
-  obtain ⟨t, ht⟩ := LinearMap.exists_rTensor_apply_of_finite (A := B) v (by
+  obtain ⟨t, ht⟩ := v.toAddMonoidHom.exists_rTensor_apply_of_finite (A := B) (by
     intro b n
     have h := u.map_smul ((1 : A) ⊗ₜ[k] b) (m ⊗ₜ[k] n)
     rw [tmul_smul_tmul, one_smul] at h
-    simp only [v, LinearMap.comp_apply,
+    simp only [LinearMap.toAddMonoidHom_coe, v, LinearMap.comp_apply,
       LinearEquiv.coe_toLinearMap, LinearMap.restrictScalars_apply,
       TensorProduct.mk_apply, h]
     rw [BialgebraModule.smul_eq_tensorPairAction]
@@ -149,7 +149,7 @@ private theorem _root_.LinearMap.liftExternalRight
       (AlgebraTensorModule.smul_eq_lsmul_rTensor b _))
   refine ⟨TensorProduct.comm k _ _ t, fun n ↦ ?_⟩
   rw [LinearMap.lTensor_comm, ht]
-  simp only [v, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+  simp only [LinearMap.toAddMonoidHom_coe, v, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.restrictScalars_apply, TensorProduct.mk_apply, TensorProduct.comm_comm]
 
 variable [Module.Projective k (N →ₗ[B] Q)]
@@ -158,22 +158,19 @@ private theorem _root_.LinearMap.liftExternalBoth (u : M ⊗[k] N →ₗ[C] P �
     ∃ t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q), ∀ (m : M) (n : N),
       (evB n).lTensor P ((evA m).rTensor _ t) = u (m ⊗ₜ[k] n) := by
   choose v hv using u.liftExternalRight
-  let w : M →ₗ[k] P ⊗[k] (N →ₗ[B] Q) :=
+  let w : M →+ P ⊗[k] (N →ₗ[B] Q) :=
     { toFun := v
+      map_zero' := ext_lTensor_apply fun n ↦ by rw [hv, zero_tmul, map_zero, map_zero]
       map_add' := fun x y ↦ ext_lTensor_apply fun n ↦ by
-        rw [map_add, hv, hv, hv, add_tmul, map_add]
-      map_smul' := fun r x ↦ ext_lTensor_apply fun n ↦ by
-        rw [RingHom.id_apply, map_smul, hv, hv, ← LinearMap.restrictScalars_apply k u,
-          ← smul_tmul', map_smul, LinearMap.restrictScalars_apply] }
-  obtain ⟨t, ht⟩ := LinearMap.exists_rTensor_apply_of_finite (A := A) w (by
+        rw [map_add, hv, hv, hv, add_tmul, map_add] }
+  obtain ⟨t, ht⟩ := w.exists_rTensor_apply_of_finite (A := A) (by
     intro a m
     apply ext_lTensor_apply
     intro n
     have h := u.map_smul (a ⊗ₜ[k] (1 : B)) (m ⊗ₜ[k] n)
     rw [tmul_smul_tmul, one_smul] at h
-    rw [LinearMap.lTensor_rTensor_comm]
-    simp only [w, LinearMap.coe_mk, AddHom.coe_mk, hv, h]
-    rw [BialgebraModule.smul_eq_tensorPairAction]
+    have hw (x : M) : (evB n).lTensor P (w x) = u (x ⊗ₜ[k] n) := hv x n
+    rw [LinearMap.lTensor_rTensor_comm, hw, hw, h, BialgebraModule.smul_eq_tensorPairAction]
     exact (BialgebraModule.tensorPairAction_tmul_one k P Q a _).trans
       (AlgebraTensorModule.smul_eq_lsmul_rTensor a _))
   exact ⟨t, fun m n ↦ by rw [ht]; exact hv m n⟩
