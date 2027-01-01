@@ -7,7 +7,12 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
+public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.PiTopology
+public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
+import Mathlib.Data.Set.Card.Arithmetic
+import TauCeti.Combinatorics.Enumerative.Partition.FiniteSupport
 import TauCeti.RingTheory.PowerSeries.WeightedFamily
 
 /-!
@@ -27,6 +32,10 @@ of the cycle index theorem.
 
 * `TauCeti.Partition.finsum_mem_fst_mul_eq`: a sum over the partitions `μ` with `|μ| * d = m`.
 * `TauCeti.Partition.hasProd_mk_sum_partition`: the expansion of the product.
+* `TauCeti.Partition.hasProd_mk_natCard_partitionFamily`: the case `c i μ = 1`, in which the
+  coefficients are the numbers of families of each size.
+* `TauCeti.Partition.mk_natCard_partitionFamily_ne_mul_expand`: the factor of one index `x`, split
+  off from the generating function of those numbers.
 
 ## References
 
@@ -88,5 +97,43 @@ theorem hasProd_mk_sum_partition {ι R : Type*} [CommSemiring R] [TopologicalSpa
     have hk : 0 < k := Nat.pos_of_ne_zero (left_ne_zero_of_mul h0)
     exact ⟨(Nat.le_mul_of_pos_left _ hk).trans hn,
       (Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero (hd i))).trans hn, Set.mem_univ _⟩
+
+/-- The generating function of the numbers of families of partitions is the product over `i` of the
+series `∑ μ, X ^ (|μ| * d i)`, the partition series in `X ^ d i`. -/
+theorem hasProd_mk_natCard_partitionFamily {ι R : Type*} [CommRing R] [TopologicalSpace R]
+    {d : ι → ℕ} (hd : ∀ i, d i ≠ 0) (hfin : ∀ n, {i | d i ≤ n}.Finite) :
+    HasProd (fun i ↦ PowerSeries.expand (d i) (hd i) (Nat.Partition.partCountGenFun (1 : R)))
+      (PowerSeries.mk fun n ↦ (Nat.card {Φ : ι → Σ k, Nat.Partition k //
+        {i | (Φ i).1 ≠ 0}.Finite ∧ ∑ᶠ i, (Φ i).1 * d i = n} : R)) := by
+  convert hasProd_mk_sum_partition (R := R) (c := fun _ _ ↦ 1) hd hfin fun _ _ _ ↦ rfl using 1
+  · ext i n
+    simp [PowerSeries.coeff_expand]
+  · ext n
+    have := finite_partitionFamily hd n (hfin n)
+    have h := Nat.cast_finsum_mem (M := R) (Set.toFinite {Φ : ι → Σ k, Nat.Partition k |
+      {i | (Φ i).1 ≠ 0}.Finite ∧ ∑ᶠ i, (Φ i).1 * d i = n}) fun _ ↦ 1
+    rw [finsum_one, ← Nat.card_coe_set_eq] at h
+    simpa [Set.coe_ofPred] using h
+
+/-- **Splitting off one partition of a family.** The generating function of the numbers of families
+of partitions indexed by `ι` is the one for the families indexed by the elements other than `x`,
+multiplied by the partition series in `X ^ d x`. -/
+theorem mk_natCard_partitionFamily_ne_mul_expand {ι R : Type*} [CommRing R] {d : ι → ℕ}
+    (hd : ∀ i, d i ≠ 0) (hfin : ∀ n, {i | d i ≤ n}.Finite) (x : ι) :
+    PowerSeries.mk (fun n ↦ (Nat.card {Φ : {i // i ≠ x} → Σ k, Nat.Partition k //
+        {i | (Φ i).1 ≠ 0}.Finite ∧ ∑ᶠ i, (Φ i).1 * d i.val = n} : R)) *
+      PowerSeries.expand (d x) (hd x) (Nat.Partition.partCountGenFun 1) =
+    PowerSeries.mk fun n ↦ (Nat.card {Φ : ι → Σ k, Nat.Partition k //
+      {i | (Φ i).1 ≠ 0}.Finite ∧ ∑ᶠ i, (Φ i).1 * d i = n} : R) := by
+  let _ : TopologicalSpace R := ⊥
+  have : DiscreteTopology R := ⟨rfl⟩
+  have hx : IsCompl {i | i ≠ x} {x} := by
+    rw [← Set.compl_singleton_eq]
+    exact isCompl_compl.symm
+  exact (HasProd.mul_isCompl
+    (f := fun i ↦ PowerSeries.expand (d i) (hd i) (Nat.Partition.partCountGenFun (1 : R))) hx
+    (hasProd_mk_natCard_partitionFamily (fun i : {i // i ≠ x} ↦ hd i.val) fun n ↦
+      (hfin n).preimage Subtype.val_injective.injOn)
+    (hasProd_unique _)).unique (hasProd_mk_natCard_partitionFamily hd hfin)
 
 end TauCeti.Partition
