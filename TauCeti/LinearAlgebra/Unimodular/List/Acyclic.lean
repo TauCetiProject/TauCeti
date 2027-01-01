@@ -56,6 +56,8 @@ smaller one `X`.
 * `TauCeti.HasStableRangeLE.isWordExactAt_unimodularListsIn_pair`: the lists in the union of
   `Rⁿ + d` and `Rⁿ + d + e` completed by `w` are exact in the degrees `p` with
   `p + |w| + r ≤ n + 1`.
+* `TauCeti.HasStableRangeLE.isWordExactAt_unimodularListsIn_of_isComplemented`: the theorem for the
+  lists in a free direct summand of rank `n`.
 * `TauCeti.HasStableRangeLE.isWordExactAt_unimodularListsIn_pi`: the theorem for lists of columns
   `ι → R` with prescribed coordinates in a part of `ι`, unimodular over the opposite ring.
 
@@ -427,6 +429,21 @@ theorem HasStableRangeLE.isWordExactAt_unimodularListsIn_pair (hR : HasStableRan
     (f ∘ₗ (ULift.moduleEquiv.{_, _, u} (R := R)).toLinearMap) (by simpa) (by simpa) w' p
     (by rwa [hw]) using 3
   simp [ULift.ext_iff]
+
+/-- **Van der Kallen's acyclicity theorem for a free direct summand.** Let `R` be a ring of Bass
+stable range at most `r`, let `K` be a free direct summand of rank `n` of a module `M`, and let `w`
+be a list of vectors of `M`, not necessarily in `K`. The lists `x` of vectors of `K` for which
+`x, w` is unimodular in `M` are exact in every degree `p` with `p + |w| + r ≤ n`. -/
+theorem HasStableRangeLE.isWordExactAt_unimodularListsIn_of_isComplemented
+    (hR : HasStableRangeLE R r) {M : Type*} [AddCommGroup M] [Module R M] {K : Submodule R M}
+    (hK : IsComplemented K) (b : Module.Basis (Fin n) R K) (w : List M) {p : ℕ}
+    (hp : p + w.length + r ≤ n) :
+    IsWordExactAt k (unimodularListsIn R (K : Set M) w) p := by
+  obtain ⟨K', hK'⟩ := hK
+  refine isWordExactAt_unimodularListsIn_of_equiv
+    ((K.prodEquivOfIsCompl K' hK').symm.trans (b.equivFun.prodCongr (LinearEquiv.refl R K')))
+    (fun x ↦ ?_) (hR.isWordExactAt_unimodularListsIn k 0 _ (by simpa using hp))
+  simp
 
 /-- **Van der Kallen's acyclicity theorem for lists of columns.** Let `R` be a ring of Bass stable
 range at most `r`, and let the index type `ι` be the disjoint union of a finite type `m` and a type
