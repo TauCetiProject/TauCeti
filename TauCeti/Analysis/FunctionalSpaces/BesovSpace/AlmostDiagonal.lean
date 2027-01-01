@@ -224,6 +224,27 @@ theorem exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le
     exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq (φ := φ) _ a hblock ha
   exact ⟨V, hV ▸ hU, hVn.trans han⟩
 
+/-- **Reconstruction from pieces with rapidly decaying blocks.** Let `gₖ` be `Lᵖ` functions with
+`‖Δⱼ gₖ‖ ≤ C 2^{-M |j - k|} cₖ`, where `M = ⌊|s|⌋ + 1`. If `2^{ks} cₖ` is dominated by a sequence
+`w ∈ ℓ^q`, then `∑ₖ gₖ` converges in the tempered distributions to an element of `B^s_{p,q}`, of
+norm at most a constant multiple of `C ‖w‖`. This is
+`TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le` with an integral
+decay rate, for pieces whose size is given without the weight. -/
+theorem exists_hasSum_toDistr_and_norm_le_of_norm_littlewoodPaleyBlock_le_mul
+    {C : ℝ} (hC : 0 ≤ C) (s : ℝ) (g : ℕ → Lp F p (volume : Measure E)) {c : ℕ → ℝ}
+    (hg : ∀ j k : ℕ, ∃ x : Lp F p (volume : Measure E),
+      littlewoodPaleyBlock F φ j (g k : 𝓢'(E, F)) = x ∧
+        ‖x‖ ≤ C * 2 ^ (-((⌊|s|⌋₊ + 1 : ℕ) * |(j : ℝ) - k|)) * c k)
+    (w : lp (fun _ : ℕ ↦ ℝ) q) (hw : ∀ k : ℕ, 2 ^ (s * k) * c k ≤ w k) :
+    ∃ v : BesovSpace F φ s p q, HasSum (fun k ↦ (g k : 𝓢'(E, F))) v.toDistr ∧
+      ‖v‖ ≤ C * (∑' d : ℤ, ((2 : ℝ) ^ (|s| - (⌊|s|⌋₊ + 1 : ℕ))) ^ d.natAbs) * ‖w‖ := by
+  refine exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le
+    (by exact_mod_cast Nat.lt_floor_add_one |s|) hC _ w fun j k ↦ ?_
+  obtain ⟨x, hx, hxn⟩ := hg j k
+  refine ⟨x, hx, (mul_le_mul_of_nonneg_left hxn (by positivity)).trans ?_⟩
+  rw [mul_left_comm]
+  exact mul_le_mul_of_nonneg_left (hw k) (by positivity)
+
 /-- **Almost diagonal operators are bounded on Besov spaces.** Let `T` be a continuous linear map
 of tempered distributions, `N` a real number with `|s| < N` and `u ∈ B^s_{p,q}`. If every block
 `Δⱼ T Δₖ u` is an `Lᵖ` function of norm at most `K 2^{-N |j - k|} ‖Δₖ u‖_p`, then `T u` lies in
