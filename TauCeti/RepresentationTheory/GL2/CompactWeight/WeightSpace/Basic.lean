@@ -45,6 +45,9 @@ scalars `(k - ℓ) (k + ℓ - 2) / 4` and `(k + ℓ) (k - ℓ - 2) / 4`, those o
 * `TauCeti.GKModule.HasCompactWeights.lie_compactCartanX_lie_compactCartanY`,
   `TauCeti.GKModule.HasCompactWeights.lie_compactCartanY_lie_compactCartanX`: the scalars by which
   `X_c Y_c` and `Y_c X_c` act on a compact weight space.
+* `HasCompactWeights.exists_compactWeightSpace_ne_bot_and_lie_compactCartanY_eq_zero`, in the
+  namespace `TauCeti.GKModule`: a nonzero module with compact weights has a weight `m ≥ 0` with
+  `m ≤ 1` or `Y_c = 0` on the weight space of `m`.
 
 ## References
 
@@ -250,6 +253,29 @@ theorem lie_compactCartanY_lie_compactCartanX {k : ℂ}
     rw [leibniz_lie, lie_compactCartanX_compactCartanY, h.lie_compactCartanH hv]
   rw [← sub_eq_iff_eq_add'.2 hXY, h.lie_compactCartanX_lie_compactCartanY hc hv]
   module
+
+/-- **A weight that is at most `1` or killed by `Y_c`.** A nonzero module with compact weights has a
+weight `m ≥ 0` such that, if `m ≥ 2`, then `Y_c` kills the vectors of weight `m`. -/
+theorem exists_compactWeightSpace_ne_bot_and_lie_compactCartanY_eq_zero [Nontrivial V] :
+    ∃ m : ℕ, M.compactWeightSpace m ≠ ⊥ ∧
+      (2 ≤ m → ∀ v ∈ M.compactWeightSpace m, ⁅compactCartanY, v⁆ = 0) := by
+  classical
+  have hex : ∃ m : ℕ, M.compactWeightSpace m ≠ ⊥ := by
+    by_contra! hall
+    have hall' (ℓ : ℤ) : M.compactWeightSpace ℓ = ⊥ := by
+      obtain ⟨n, rfl | rfl⟩ := ℓ.eq_nat_or_neg
+      · exact hall n
+      · refine (Submodule.eq_bot_iff _).2 fun v hv ↦ ?_
+        have := ρ_orthogonalDiagonalReflection_mem_compactWeightSpace hv
+        rw [neg_neg, hall, Submodule.mem_bot] at this
+        rw [← M.ρ_orthogonalDiagonalReflection_ρ_orthogonalDiagonalReflection v, this, map_zero]
+    have := h.iSup_compactWeightSpace_eq_top
+    simp [hall'] at this
+  -- The least weight `m ≥ 0` has this property, because `Y_c` lowers weights by `2`.
+  refine ⟨Nat.find hex, Nat.find_spec hex, fun hm v hv ↦ ?_⟩
+  have := lie_compactCartanY_mem_compactWeightSpace hv
+  rwa [show (Nat.find hex : ℤ) - 2 = (Nat.find hex - 2 : ℕ) by omega,
+    not_not.1 (Nat.find_min hex (by omega : Nat.find hex - 2 < _)), Submodule.mem_bot] at this
 
 end HasCompactWeights
 

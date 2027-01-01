@@ -11,10 +11,12 @@ public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Regularity
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 import Mathlib.Analysis.InnerProductSpace.Trace
 
 /-!
@@ -92,6 +94,7 @@ form `B_x : T_xM × T_xM → T_{f x}N` (`TauCeti.immersionSecondFundamentalFormA
 * `TauCeti.contMDiffAt_immersionMeanCurvatureVector`,
   `TauCeti.contMDiff_immersionMeanCurvatureVector`: `H` is `C^k` along a `C^{k+2}` immersion,
   including at boundary and corner points of the source.
+* `TauCeti.continuous_norm_immersionMeanCurvatureVector`: `|H|` is continuous for a `C²` immersion.
 
 ## References
 
@@ -537,5 +540,29 @@ theorem contMDiff_immersionMeanCurvatureVector (hf : ContMDiff I J (k + 1 + 1) f
   fun y ↦ contMDiffAt_immersionMeanCurvatureVector (hf y) (hinj y)
 
 end Regularity
+
+section Continuity
+
+variable [IsManifold J ∞ N] [T2Space N]
+  [IsContMDiffRiemannianBundle I 1 E (fun y : M ↦ TangentSpace I y)]
+  [IsContMDiffRiemannianBundle J 0 F (fun y : N ↦ TangentSpace J y)]
+  {cov : CovariantDerivative J F (TangentSpace J : N → Type _)} [ContMDiffCovariantDerivative cov 0]
+  {f : M → N}
+
+/-- The norm of the mean curvature vector of a `C²` immersion is continuous. -/
+theorem continuous_norm_immersionMeanCurvatureVector (hf : ContMDiff I J 2 f)
+    (hinj : ∀ y, Function.Injective (mfderiv I J f y)) :
+    Continuous fun y ↦ ‖immersionMeanCurvatureVector (I := I) cov f y‖ := by
+  have : IsManifold I (0 + 1 + 1) M := by
+    simpa only [zero_add, one_add_one_eq_two] using (inferInstance : IsManifold I 2 M)
+  have : IsContMDiffRiemannianBundle I (0 + 1) E (fun z : M ↦ TangentSpace I z) := by
+    simpa only [zero_add] using
+      (inferInstance : IsContMDiffRiemannianBundle I 1 E (fun z : M ↦ TangentSpace I z))
+  have : IsContinuousRiemannianBundle F (TangentSpace J : N → Type _) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := 0)
+  exact (contMDiff_immersionMeanCurvatureVector (k := 0) (cov := cov)
+    (by simpa only [zero_add, one_add_one_eq_two] using hf) hinj).continuous.norm_bundle
+
+end Continuity
 
 end TauCeti

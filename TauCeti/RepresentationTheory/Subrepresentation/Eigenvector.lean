@@ -26,6 +26,11 @@ it is a nonzero subrepresentation. It suffices that the vector is an eigenvector
 generators: the elements of a monoid having a given vector as an eigenvector form a submonoid, and
 in a group they form the subgroup `Representation.eigenSubgroup`.
 
+An eigenvector of a single operator `ρ g` need not span a subrepresentation. If `ρ` is semisimple,
+however, some equivariant projection onto an irreducible subrepresentation does not vanish on it, so
+the eigenvalues of `ρ g` are those of `g` on the irreducible subrepresentations
+(`Representation.hasEigenvalue_iff_exists_isIrreducible`).
+
 ## Main definitions
 
 * `Representation.lineSubrepresentation`: the line through a common eigenvector, as a
@@ -49,6 +54,8 @@ in a group they form the subgroup `Representation.eigenSubgroup`.
   eigenvectors.
 * `Representation.exists_basis_forall_apply_eq_smul`: such a representation has a basis of
   common eigenvectors.
+* `Representation.hasEigenvalue_iff_exists_isIrreducible`: the eigenvalues of an operator of a
+  semisimple representation are those on the irreducible subrepresentations.
 -/
 
 public section
@@ -172,6 +179,32 @@ theorem isSemisimpleRepresentation_of_span_eq_top {S : Set V}
   refine Submodule.mem_iSup_of_mem ⟨_, isAtom_lineSubrepresentation ρ (hS v hv) hv0⟩ ?_
   rw [toSubmodule_lineSubrepresentation]
   exact Submodule.mem_span_singleton_self v
+
+/-! ### Eigenvalues of one operator -/
+
+omit ρ in
+/-- An operator `ρ g` of a semisimple representation, possibly of infinite dimension, has exactly
+the eigenvalues of `g` on the irreducible subrepresentations. -/
+theorem hasEigenvalue_iff_exists_isIrreducible {ρ : Representation k G V}
+    [ρ.IsSemisimpleRepresentation] {g : G} {α : k} :
+    End.HasEigenvalue (ρ g) α ↔ ∃ τ : Subrepresentation ρ,
+      τ.toRepresentation.IsIrreducible ∧ End.HasEigenvalue (τ.toRepresentation g) α := by
+  refine ⟨fun h ↦ ?_, fun ⟨τ, _, h⟩ ↦ ?_⟩
+  · obtain ⟨v, hv⟩ := h.exists_hasEigenvector
+    -- Project onto a complement of a maximal subrepresentation `C` that does not contain `v`.
+    obtain ⟨C, hC, hvC⟩ := Subrepresentation.exists_isCoatom_notMem (ρ := ρ) hv.2
+    obtain ⟨τ, hτ⟩ := exists_isCompl C
+    have hc := Subrepresentation.isCompl_toSubmodule.2 hτ.symm
+    refine ⟨τ, isIrreducible_toRepresentation_of_isAtom (hτ.symm.isAtom_iff_isCoatom.2 hC),
+      End.hasEigenvalue_of_hasEigenvector (x := τ.toSubmodule.projectionOnto C.toSubmodule hc v)
+        ⟨End.mem_eigenspace_iff.2 ?_, fun h0 ↦
+          hvC ((Submodule.projectionOnto_apply_eq_zero_iff hc).1 h0)⟩⟩
+    rw [← (Subrepresentation.isIntertwiningMap_projectionOnto hτ.symm).isIntertwining,
+      hv.apply_eq_smul, map_smul]
+  · obtain ⟨v, hv⟩ := h.exists_hasEigenvector
+    refine End.hasEigenvalue_of_hasEigenvector (x := (v : V))
+      ⟨End.mem_eigenspace_iff.2 ?_, fun h0 ↦ hv.2 (Subtype.ext h0)⟩
+    simpa using congrArg Subtype.val hv.apply_eq_smul
 
 /-! ### Eigenbases of semisimple representations of commutative monoids -/
 

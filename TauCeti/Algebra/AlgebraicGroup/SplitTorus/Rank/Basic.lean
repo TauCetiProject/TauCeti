@@ -6,13 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
+import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.QuotientGroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
+import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
+import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Product
@@ -50,6 +55,8 @@ For diagonalizable groups with finitely generated character group:
   `D(X)` if `r` is at most the rank of `X`.
 * `TauCeti.splitRank_monoidAlgebra`: over a nontrivial commutative ring, the split rank of `D(X)` is
   the rank of `X`. In particular, the split rank of `𝔾ₘ^r` is `r`.
+* `TauCeti.splitTorusCommHopfAlgProperty.injective_of_surjective_of_splitRank_le`: a closed
+  immersion of split tori is an isomorphism if the ranks allow it.
 
 For affine groups of finite type, over a nontrivial commutative ring:
 
@@ -59,6 +66,10 @@ For affine groups of finite type, over a nontrivial commutative ring:
   rank.
 * `TauCeti.splitRank_le_of_surjective`: the split rank of a closed subgroup is at most the split
   rank of the group.
+* `TauCeti.splitRank_le_splitRank_baseChange`: the split rank does not decrease under base change to
+  a nontrivial algebra.
+* `TauCeti.Comodule.IsFaithful.splitRank_baseChange_le`: a faithful representation over one
+  faithfully flat extension bounds the split rank over every extension.
 * `TauCeti.splitRank_generalLinear`: the split rank of `GL_n` is `n`.
 * `TauCeti.splitRank_tensorProduct`: over a field, the split rank of a product is the sum of the
   split ranks.
@@ -76,7 +87,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-universe u
+universe u v w
 
 /-- **The split rank** of an affine group `G = Spec H`: the largest `r` for which the split torus
 `𝔾ₘ^r` is a closed subgroup of `G`, that is, for which there is a surjective morphism from `H` to
@@ -160,6 +171,33 @@ theorem splitRank_monoidAlgebra (k X : Type*) [CommRing k] [Nontrivial k] [CommG
   exact le_antisymm (csSup_le' hub)
     (le_csSup ⟨_, hub⟩ (MonoidAlgebra.exists_surjective_bialgHom_of_le_finrank k le_rfl))
 
+open CategoryTheory in
+/-- A closed immersion `S' → S` of split tori, on coordinates a surjection, is an isomorphism if the
+split rank of `S` is at most that of `S'`. The base is an arbitrary commutative ring. -/
+theorem splitTorusCommHopfAlgProperty.injective_of_surjective_of_splitRank_le {k : Type u}
+    [CommRing k] {H K : FiniteTypeCommHopfAlgCat.{u, u} k} (hH : splitTorusCommHopfAlgProperty k H)
+    (hK : splitTorusCommHopfAlgProperty k K) {φ : H.obj →ₐc[k] K.obj}
+    (hφ : Function.Surjective φ) (hr : splitRank k H.obj ≤ splitRank k K.obj) :
+    Function.Injective φ := by
+  obtain ⟨m, ⟨a⟩⟩ := (splitTorusCommHopfAlgProperty_iff k _).1 hH
+  obtain ⟨n, ⟨b⟩⟩ := (splitTorusCommHopfAlgProperty_iff k _).1 hK
+  cases subsingleton_or_nontrivial k
+  · have := Module.subsingleton k H.obj
+    exact Function.injective_of_subsingleton _
+  let a' : MonoidAlgebra k (SplitTorus.characterGroup (ULift.{u} (Fin m))) ≃ₐc[k] H.obj :=
+    CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso a)
+  let b' : K.obj ≃ₐc[k] MonoidAlgebra k (SplitTorus.characterGroup (ULift.{u} (Fin n))) :=
+    CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso b).symm
+  rw [← a'.splitRank_congr, b'.splitRank_congr, splitRank_monoidAlgebra,
+    splitRank_monoidAlgebra] at hr
+  have : Module.Free ℤ (Additive (SplitTorus.characterGroup (ULift.{u} (Fin m)))) :=
+    .of_equiv (AddEquiv.additiveMultiplicative (ULift.{u} (Fin m) →₀ ℤ)).symm.toIntLinearEquiv
+  have h := MonoidAlgebra.injective_of_bialgHom_surjective_of_finrank_le
+    (f := b'.toBialgHom.comp (φ.comp a'.toBialgHom))
+    (b'.surjective.comp (hφ.comp a'.surjective)) hr
+  exact (Function.Injective.of_comp_iff b'.injective _).1
+    ((Function.Injective.of_comp_iff' _ a'.bijective).1 h)
+
 section Ring
 
 variable {k H : Type u} [CommRing k] [CommRing H] [HopfAlgebra k H]
@@ -230,6 +268,15 @@ theorem splitRank_le_of_surjective {K : Type u} [CommRing K] [HopfAlgebra k K]
   obtain ⟨g, hg⟩ := le_splitRank_iff.1 (le_refl (splitRank k K))
   exact le_splitRank_iff.2 ⟨g.comp f, hg.comp hf⟩
 
+/-- **Split tori after base change.** The split rank of an affine group of finite type does not
+decrease under base change to a nontrivial commutative algebra: a closed split torus stays one. It
+can increase, for a torus that splits only over an extension. -/
+theorem splitRank_le_splitRank_baseChange (K : Type max u v) [CommRing K]
+    [Nontrivial K] [Algebra k K] : splitRank k H ≤ splitRank K (K ⊗[k] H) := by
+  have : Nontrivial k := (algebraMap k K).domain_nontrivial
+  obtain ⟨f, hf⟩ := le_splitRank_iff.1 (le_refl (splitRank k H))
+  exact le_splitRank_iff.2 ⟨_, BialgHom.monoidAlgebraBaseChange_surjective K hf⟩
+
 /-- **The split rank of `GL_n` is `n`**, over every nontrivial commutative ring. -/
 @[simp]
 theorem splitRank_generalLinear [Nontrivial k] (n : ℕ) :
@@ -241,6 +288,42 @@ theorem splitRank_generalLinear [Nontrivial k] (n : ℕ) :
     rwa [finrank_additive_multiplicative_finsupp, Fintype.card_ulift, Fintype.card_fin] at this
 
 end Ring
+
+/-- **A faithful representation over an extension bounds the split rank over every extension.** Let
+`G` be an affine group over a commutative ring `k`, and let `L` and `K` be commutative `k`-algebras,
+with `L` faithfully flat. If `G` has a faithful representation on a free `L`-module `V` of finite
+rank, then the split rank of `G` over `K` is at most the rank of `V`. -/
+theorem Comodule.IsFaithful.splitRank_baseChange_le {k H : Type u} [CommRing k] [CommRing H]
+    [HopfAlgebra k H] {L : Type max u w} [CommRing L] [Algebra k L] [Module.FaithfullyFlat k L]
+    {V : Type max u w} [AddCommMonoid V] [Module L V] [Comodule L (L ⊗[k] H) V]
+    (hV : IsFaithful (k := L) (H := L ⊗[k] H) (V := V)) (K : Type max u v) [CommRing K]
+    [Algebra k K] : splitRank K (K ⊗[k] H) ≤ finrank L V := by
+  cases subsingleton_or_nontrivial K
+  · exact (splitRank_eq_zero_of_subsingleton K _).trans_le (Nat.zero_le _)
+  have := hV.finiteType
+  have : Algebra.FiniteType k H := .of_finiteType_tensorProduct_of_faithfullyFlat L
+  -- Compare both sides over a residue field `F` of `K ⊗[k] L`.
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal (K ⊗[k] L)
+  let F := (K ⊗[k] L) ⧸ m
+  let _ : Field F := Ideal.Quotient.field m
+  let _ : Algebra L F :=
+    ((Ideal.Quotient.mkₐ k m).comp Algebra.TensorProduct.includeRight).toAlgebra
+  have : IsScalarTower k L F := .of_algebraMap_eq fun x ↦
+    (((Ideal.Quotient.mkₐ k m).comp Algebra.TensorProduct.includeRight).commutes x).symm
+  calc splitRank K (K ⊗[k] H) ≤ splitRank F (F ⊗[K] (K ⊗[k] H)) :=
+        splitRank_le_splitRank_baseChange F
+    _ = splitRank F (F ⊗[L] (L ⊗[k] H)) :=
+        ((Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K H F).trans
+          (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k L H F).symm).splitRank_congr
+    _ ≤ finrank F (F ⊗[L] V) := by
+        let _ := Comodule.baseChange (R := L) (H := L ⊗[k] H) (M := V) F
+        have := hV.finite
+        exact (IsFaithful.baseChange.{max u w, v} (K := F) hV).splitRank_le
+    _ = finrank L V := by
+        obtain ⟨_, b, -⟩ := isFaithful_def.mp hV
+        have : Module.Free L V := .of_basis b
+        have : Nontrivial L := (algebraMap L F).domain_nontrivial
+        exact finrank_baseChange
 
 /-- **The split rank of a product** of two affine groups of finite type over a field is the sum of
 the split ranks. This fails over `k × k`: the group that is `𝔾ₘ` over the first factor and trivial
