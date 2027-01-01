@@ -64,7 +64,8 @@ on the completion. Non-degeneracy and the finiteness statements hold for all of 
 
 * P. Mondal, *How many zeroes? Counting the number of solutions of systems of polynomials via
   geometry at infinity*, CMS/CAIMS Books in Mathematics 2, Springer, 2021 (arXiv:1806.05346),
-  Proposition 3.20 and Claim 3.21.1.
+  Proposition 3.20 and Claim 3.21.1 of arXiv version 1 (Proposition VII.26 and Claim VII.27.1 of
+  version 5).
 -/
 
 public section
@@ -190,7 +191,7 @@ private theorem finite_setOf_aeval_eq_zero_and_aeval_single_eq [Finite K] {f : �
   -- That weight is a positive multiple of a primitive one, with the same initial forms.
   obtain ⟨d, ν, hd, hν, hdν⟩ := exists_eq_zsmul_isPrimitive hw
   refine hβ ν hν ⟨branchLeadingCoeff φ, fun j ↦ ?_⟩ ?_
-  · rw [← initialForm_zsmul hd, ← hdν]
+  · rw [← initialForm_zsmul_left hd, ← hdν]
     exact aeval_initialForm_eq_zero_of_apply_eq_zero φ (hφ (some j))
   · rwa [hdν, Finsupp.weight_smul_left, smul_eq_mul, mul_eq_zero_iff_left hd.ne'] at hwβ
 

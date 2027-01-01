@@ -191,8 +191,9 @@ theorem finrank_vectorSpan_image_realLatticeMap {n : ℕ} {ν : Fin (n + 1) → 
     · simpa using hker v.property
     · simpa using congrFun (congrArg Subtype.val hv) l
   have himage : vectorSpan ℝ (realLatticeMap A '' F) =
-      (vectorSpan ℝ F).map (realLatticeMap A) :=
-    ((realLatticeMap A).toAffineMap.map_vectorSpan (s := F)).symm
+      (vectorSpan ℝ F).map (realLatticeMap A) := by
+    simpa only [LinearMap.coe_toAffineMap, LinearMap.toAffineMap_linear] using
+      ((realLatticeMap A).toAffineMap.map_vectorSpan (s := F)).symm
   rw [himage]
   exact (LinearEquiv.ofBijective _ ⟨hinj, LinearMap.submoduleMap_surjective _ _⟩).finrank_eq.symm
 

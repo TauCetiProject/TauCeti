@@ -112,7 +112,8 @@ theorem transposeLattice_le_iff {L₁ : (ι → ℝ) →L[ℝ] (κ → ℝ)} {L�
   · -- `∑ᵢ nᵢ (L₁)ᵢ = ∑ₖ (n N)ₖ (L₂)ₖ`.
     rintro ⟨N, hN⟩ v ⟨n, hn⟩
     exact ⟨n ᵥ* N, fun w ↦ by
-      rw [hn, hN]; exact dotProduct_map_intCast_mulVec n N (L₂ w)⟩
+      rw [hn, hN]
+      simpa only [dotProduct] using dotProduct_map_intCast_mulVec n N (L₂ w)⟩
 
 /-- **Two bases of one lattice differ by an element of `GL(ι, ℤ)`.** If the injective linear map
 `L` and the linear map `L'` have the same transpose lattice `Lᵀ ℤ^ι = L'ᵀ ℤ^ι`, then `L' = M L`

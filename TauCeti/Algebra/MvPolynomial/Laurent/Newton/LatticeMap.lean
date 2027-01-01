@@ -41,7 +41,7 @@ the images of the lower faces for `ν`.
 
 * P. Mondal, *How many zeroes? Counting the number of solutions of systems of polynomials via
   geometry at infinity*, CMS/CAIMS Books in Mathematics 2, Springer, 2021 (arXiv:1806.05346),
-  §3.4.
+  §3.4 of arXiv version 1 (§VII.4 of version 5).
 -/
 
 public section
@@ -73,12 +73,14 @@ theorem aeval_mapDomain_latticeMap [Fintype K'] {S : Type*} [CommSemiring S] [Al
     (A : K' → K → ℤ) (x : K' → Sˣ) (f : LaurentRing R K) :
     aeval x (mapDomain (latticeMap A) f) = aeval (fun i ↦ ∏ l, x l ^ A l i) f := by
   classical
-  refine DFunLike.congr_fun (aeval_unique
-    ((aeval (R := R) x).comp (mapDomainAlgHom R R (latticeMap A))) _ fun i ↦ ?_) f
-  have h : (latticeMap A (Finsupp.single i 1)).prod (fun l n ↦ x l ^ n) = ∏ l, x l ^ A l i := by
-    rw [Finsupp.prod_fintype _ _ (by simp)]
-    simp [Finsupp.single_apply]
-  simp [X_def, h]
+  have h : (aeval (R := R) x).comp (mapDomainAlgHom R R (latticeMap A)) =
+      aeval fun i ↦ ∏ l, x l ^ A l i := by
+    refine aeval_unique _ _ fun i ↦ ?_
+    have hi : (latticeMap A (Finsupp.single i 1)).prod (fun l n ↦ x l ^ n) = ∏ l, x l ^ A l i := by
+      rw [Finsupp.prod_fintype _ _ (by simp)]
+      simp [Finsupp.single_apply]
+    simp [X_def, hi]
+  simpa only [AlgHom.comp_apply, mapDomainAlgHom_apply] using DFunLike.congr_fun h f
 
 variable {f : LaurentRing R K} {A : K' → K → ℤ}
 

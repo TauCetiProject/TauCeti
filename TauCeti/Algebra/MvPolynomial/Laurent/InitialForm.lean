@@ -45,7 +45,7 @@ without zero divisors the initial form of a product is the product of the initia
 * `TauCeti.LaurentRing.initialForm_eq_single_of_forall_lt`: if a single exponent of `f` has least
   weight, the initial form is the monomial of `f` at that exponent, so it vanishes at no point of
   the torus (`TauCeti.LaurentRing.aeval_initialForm_ne_zero_of_forall_lt`).
-* `TauCeti.LaurentRing.initialForm_zsmul`: a positive multiple of a weight has the same initial
+* `TauCeti.LaurentRing.initialForm_zsmul_left`: a positive multiple of a weight has the same initial
   forms.
 * `TauCeti.LaurentRing.eventually_initialForm_nsmul_add_eq`: the initial form for `μ` of the
   initial form for `ν` is the initial form for `N ν + μ`, for all large `N`.
@@ -214,7 +214,7 @@ theorem initialForm_initialForm (f : LaurentRing R K) :
   minHomogPart_of_mem _ (minHomogPart_mem _ f)
 
 /-- Multiplying the weight by a positive integer does not change the initial form. -/
-theorem initialForm_zsmul {d : ℤ} (hd : 0 < d) (ν : K → ℤ) (f : LaurentRing R K) :
+theorem initialForm_zsmul_left {d : ℤ} (hd : 0 < d) (ν : K → ℤ) (f : LaurentRing R K) :
     initialForm (d • ν) f = initialForm ν f := by
   classical
   ext α

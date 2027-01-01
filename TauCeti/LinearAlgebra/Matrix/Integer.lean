@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Integer
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.BigOperators.Field
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Integer matrices: clearing denominators and real linear maps
@@ -45,8 +46,8 @@ its real extension `TauCeti.realLatticeMap A : ℝ^ι → ℝ^κ`.
   `M = c • A` in a division ring of characteristic zero.
 * `Matrix.isSymm_of_map_intCast_eq_smul`: an integer matrix that is a scalar multiple of a
   symmetric matrix is symmetric.
-* `TauCeti.latticeMap_eq_mulVecLin`: `latticeMap A` is Mathlib's `Matrix.mulVecLin` of `A`, read on
-  finitely supported vectors.
+* `TauCeti.latticeMap_eq_toLin`: `latticeMap A` is Mathlib's `Matrix.toLin` of `A` for the standard
+  bases of the finitely supported vectors.
 * `TauCeti.realLatticeMap_eq_mulVecLin`: `realLatticeMap A` is Mathlib's `Matrix.mulVecLin` of the
   real cast of `A`.
 * `TauCeti.det_realLatticeMap`: the determinant of `realLatticeMap A` is that of `A`.
@@ -146,21 +147,23 @@ variable {ι κ : Type*} [Fintype ι]
 of the integers `∑ i, A k i * α i`. Its source and target are the exponent lattices `ι →₀ ℤ` and
 `κ →₀ ℤ` of Laurent rings. -/
 noncomputable def latticeMap [Finite κ] (A : κ → ι → ℤ) : (ι →₀ ℤ) →+ (κ →₀ ℤ) :=
-  ((Finsupp.linearEquivFunOnFinite ℤ ℤ κ).symm.toLinearMap ∘ₗ (Matrix.of A).mulVecLin ∘ₗ
-    (Finsupp.linearEquivFunOnFinite ℤ ℤ ι).toLinearMap).toAddMonoidHom
+  letI := Classical.typeDecidableEq ι
+  (Matrix.toLin Finsupp.basisSingleOne Finsupp.basisSingleOne (Matrix.of A)).toAddMonoidHom
 
-/-- `latticeMap A` is Mathlib's linear map `Matrix.mulVecLin` of the integer matrix with rows `A k`,
-read on finitely supported vectors. -/
-theorem latticeMap_eq_mulVecLin [Finite κ] (A : κ → ι → ℤ) :
-    latticeMap A =
-      ((Finsupp.linearEquivFunOnFinite ℤ ℤ κ).symm.toLinearMap ∘ₗ (Matrix.of A).mulVecLin ∘ₗ
-        (Finsupp.linearEquivFunOnFinite ℤ ℤ ι).toLinearMap).toAddMonoidHom :=
-  (rfl)
+/-- `latticeMap A` is Mathlib's linear map `Matrix.toLin` of the integer matrix with rows `A k`, for
+the standard bases of the finitely supported vectors. -/
+theorem latticeMap_eq_toLin [Finite κ] [DecidableEq ι] (A : κ → ι → ℤ) :
+    latticeMap A = (Matrix.toLin Finsupp.basisSingleOne Finsupp.basisSingleOne
+      (Matrix.of A)).toAddMonoidHom := by
+  rw [latticeMap, Subsingleton.elim (Classical.typeDecidableEq ι) ‹DecidableEq ι›]
 
 @[simp]
 theorem latticeMap_apply [Finite κ] (A : κ → ι → ℤ) (α : ι →₀ ℤ) (k : κ) :
     latticeMap A α k = ∑ i, A k i * α i := by
-  simp [latticeMap, Matrix.mulVec, dotProduct]
+  classical
+  have := Fintype.ofFinite κ
+  rw [latticeMap_eq_toLin, LinearMap.toAddMonoidHom_coe, Matrix.toLin_basisSingleOne_apply]
+  simp [Module.Basis.equivFun_symm_apply, Finsupp.single_apply, Matrix.mulVec, dotProduct]
 
 /-- The weight for `μ` of the image of an exponent under an integer matrix `A` is the weight of the
 exponent for the row vector `μ * A`. -/
@@ -190,8 +193,9 @@ theorem realLatticeMap_apply (A : κ → ι → ℤ) (y : ι → ℝ) (k : κ) :
 /-- The weight for `μ` of the image of a point under the real linear map of an integer matrix `A` is
 the weight of the point for the row vector `μ * A`. -/
 theorem sum_mul_realLatticeMap [Fintype κ] (A : κ → ι → ℤ) (μ : κ → ℤ) (y : ι → ℝ) :
-    ∑ k, (μ k : ℝ) * realLatticeMap A y k = ∑ i, ((μ ᵥ* Matrix.of A) i : ℝ) * y i :=
-  Matrix.dotProduct_map_intCast_mulVec μ (Matrix.of A) y
+    ∑ k, (μ k : ℝ) * realLatticeMap A y k = ∑ i, ((μ ᵥ* Matrix.of A) i : ℝ) * y i := by
+  simpa only [realLatticeMap_eq_mulVecLin, Matrix.mulVecLin_apply, dotProduct] using
+    Matrix.dotProduct_map_intCast_mulVec μ (Matrix.of A) y
 
 /-- The determinant of the linear map of a square integer matrix is the determinant of the
 matrix. -/
