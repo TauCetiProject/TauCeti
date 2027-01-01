@@ -14,6 +14,7 @@ import TauCeti.Analysis.SpecificLimits.MaxOneSubPow
 import TauCeti.MeasureTheory.Measure.IntegerSlabs
 import TauCeti.Probability.Cdf
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Digits
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.NaturalMeasure
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SelfSimilarMeasure
 
 /-!
@@ -38,6 +39,7 @@ interval in `[0, 1]`.
 * `TauCeti.cdf_biasedBinary_sub_le`: the increase over a dyadic interval of length `2⁻ⁿ` is at most
   `max p (1 - p) ^ n`.
 * `TauCeti.nullSingletonClass_biasedBinary`: for `0 < p < 1` the law has no atoms.
+* `TauCeti.biasedBinary_half`: for `p = 1 / 2` the law is the uniform distribution on `[0, 1]`.
 
 ## References
 
@@ -47,7 +49,7 @@ interval in `[0, 1]`.
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped unitInterval
+open scoped ENNReal unitInterval
 
 namespace TauCeti
 
@@ -200,5 +202,25 @@ theorem nullSingletonClass_biasedBinary (h0 : 0 < p) (h1 : p < 1) :
   rw [← Measure.measureReal_Ioc_eq_cdf_sub _ (by gcongr; linarith)]
   exact measureReal_mono (singleton_subset_iff.2
     ⟨(div_lt_iff₀ (by positivity)).2 hlt, (le_div_iff₀ (by positivity)).2 hge⟩)
+
+/-- **The binary digits of a uniform random number.** If the binary digits of a number are
+independent and each is `0` or `1` with probability `1 / 2`, the number is uniformly distributed in
+`[0, 1]`. -/
+theorem biasedBinary_half : biasedBinary unitInterval.half = volume.restrict (Icc 0 1) := by
+  have h := (isCodingMap_ofDigits one_lt_two).isSelfSimilarMeasure_map_infinitePi
+    Ber((0 : Fin 2), 1, unitInterval.half)
+  rw [← biasedBinary_def] at h
+  have hhalf : unitInterval.toNNReal unitInterval.half = 2⁻¹ := by
+    ext
+    simp
+  have hw : (fun i ↦ Ber((0 : Fin 2), 1, unitInterval.half) {i}) =
+      fun i ↦ ((digitIFS one_lt_two).ratio i : ℝ≥0∞) ^ (1 : ℝ) := by
+    ext i
+    rw [bernoulliMeasure_def, unitInterval.symm_half, hhalf]
+    fin_cases i <;> simp
+  rw [hw] at h
+  simpa [hausdorffMeasure_real] using
+    h.eq_inv_smul_hausdorffMeasure_restrict (isAttractor_digitIFS one_lt_two)
+      (by simp [hausdorffMeasure_real])
 
 end TauCeti
