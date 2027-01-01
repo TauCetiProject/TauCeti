@@ -9,11 +9,8 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Boundary
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
 
-import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
-import Mathlib.Combinatorics.SimpleGraph.Init
 import Mathlib.Tactic.TypeStar
 import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Boundary.Vertex
-import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Pure
 import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Ridge
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Vertex
 import TauCeti.Geometry.Manifold.Instances.Comap.Basic
@@ -24,9 +21,9 @@ import TauCeti.Geometry.Manifold.Instances.Comap.Basic
 A point in the realization of a combinatorial manifold maps to a boundary point under a
 local homeomorphism into a space charted by a real model with corners exactly when its barycentric
 support is a face of the combinatorial boundary. Stellar placement makes the point a vertex, where
-the boundary criterion applies in the pulled-back charts. In positive dimension the criterion
-amounts to lying in a ridge with exactly one top-dimensional coface. On a surface these ridges are
-the edges incident to exactly one triangle.
+the boundary criterion applies in the pulled-back charts. Equivalently, in dimension `n` the
+support must lie in a face with `n` vertices and exactly one top-dimensional coface. The boundary
+is void in dimension zero. On a surface these faces are the edges incident to exactly one triangle.
 
 ## Main results
 
@@ -71,26 +68,15 @@ theorem IsCombinatorialManifold.isBoundaryPoint_iff_support_mem_manifoldBoundary
       Function.comp_apply, he]
   exact hboundary.symm.trans ((hL.isBoundaryPoint_vertex_iff I v).trans hsupport)
 
-/-- In positive dimension, the image of `x` is a boundary point exactly when its support is
-contained in a ridge that lies in exactly one top-dimensional face. -/
+/-- The image of `x` is a boundary point exactly when its support is contained in a face with
+`n` vertices and exactly one top-dimensional coface. -/
 theorem IsCombinatorialManifold.isBoundaryPoint_iff_support_subset_boundary_ridge
-    (hK : IsCombinatorialManifold K.toPreAbstractSimplicialComplex (n + 1))
+    (hK : IsCombinatorialManifold K.toPreAbstractSimplicialComplex n)
     (I : ModelWithCorners ℝ E H) (hp : IsLocalHomeomorph p) (x : Realization K) :
     I.IsBoundaryPoint (p x) ↔
-      ∃ σ ∈ K, x.val.support ⊆ σ ∧ σ.card = n + 1 ∧
-        {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 2}.ncard = 1 := by
-  rw [hK.isBoundaryPoint_iff_support_mem_manifoldBoundary I hp x]
-  constructor
-  · intro hx
-    obtain ⟨σ, hσ, hsub, hcard⟩ :=
-      hK.isCombinatorialManifold_manifoldBoundary.isPure.exists_coface hx
-    exact ⟨σ, manifoldBoundary_le hσ, hsub, hcard, hK.ncard_cofaces_eq_one hcard hσ⟩
-  · rintro ⟨σ, hσ, hsub, hcard, hcount⟩
-    have hσbd : σ ∈ manifoldBoundary K.toPreAbstractSimplicialComplex := by
-      by_contra hσbd
-      have htwo := hK.ncard_cofaces_eq_two hσ hcard hσbd
-      exact OfNat.one_ne_ofNat 2 (hcount.symm.trans htwo)
-    exact (manifoldBoundary K.toPreAbstractSimplicialComplex).isRelLowerSet_faces.mem_of_le
-      hσbd hsub (support_nonempty K x)
+      ∃ σ ∈ K, x.val.support ⊆ σ ∧ σ.card = n ∧
+        {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1}.ncard = 1 :=
+  (hK.isBoundaryPoint_iff_support_mem_manifoldBoundary I hp x).trans
+    (hK.mem_manifoldBoundary_iff_exists_boundary_ridge (support_nonempty K x))
 
 end PreAbstractSimplicialComplex
