@@ -163,6 +163,26 @@ theorem blockTriangularGroup_le_blockCongruenceSubgroup :
       rw [mem_blockTriangularGroup_iff.mp hg h]
       exact zero_mem K, fun _ _ _ ↦ Submodule.mem_top⟩
 
+/-- Every block upper unitriangular matrix lies in `P_lev(J, K)`, for all ideals `J` and `K`. -/
+theorem unitriangularSubgroup_le_blockCongruenceSubgroup :
+    unitriangularSubgroup lev R ≤ blockCongruenceSubgroup lev J K := fun g hg ↦ by
+  rw [mem_unitriangularSubgroup] at hg
+  rw [mem_blockCongruenceSubgroup_iff]
+  exact ⟨fun i j h ↦ by simp [hg.blockTriangular h],
+    fun i j h ↦ by simp [hg.apply_of_eq h]⟩
+
+/-- For `K ≤ J`, the block lower unitriangular elements of `P_lev(⊤, K)` lie in `P_lev(J, K)`:
+their entries below the diagonal blocks lie in `K`, and their diagonal blocks are identity
+matrices. -/
+theorem unitriangularSubgroup_toDual_inf_le_blockCongruenceSubgroup (hKJ : K ≤ J) :
+    unitriangularSubgroup (OrderDual.toDual ∘ lev) R ⊓ blockCongruenceSubgroup lev ⊤ K ≤
+      blockCongruenceSubgroup lev J K := fun g hg ↦ by
+  obtain ⟨hN, hNK⟩ := Subgroup.mem_inf.mp hg
+  rw [mem_unitriangularSubgroup] at hN
+  rw [mem_blockCongruenceSubgroup_iff_of_le le_top] at hNK
+  rw [mem_blockCongruenceSubgroup_iff_of_le hKJ]
+  exact ⟨hNK.1, fun i j h ↦ by simp [hN.apply_of_eq (congrArg OrderDual.toDual h)]⟩
+
 /-- The block congruence subgroup `P_lev(J, K)` has finite index in `GL_m(R)` when `R ⧸ (K ⊓ J)` is
 finite: it contains the kernel of reduction modulo `K ⊓ J`. -/
 instance finiteIndex_blockCongruenceSubgroup [Finite (R ⧸ K ⊓ J)] :

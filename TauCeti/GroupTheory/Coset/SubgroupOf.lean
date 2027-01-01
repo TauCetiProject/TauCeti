@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.GroupAction.Quotient
-import TauCeti.Algebra.Group.Subgroup.Map
+public import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.GroupTheory.Coset.Basic
 
@@ -50,17 +50,23 @@ namespace Subgroup
 
 variable {G : Type*} [Group G]
 
-/-- The map `H ⧸ K.subgroupOf H → G ⧸ K` induced by the inclusion of a subgroup `H` of `G`. -/
-def quotientSubgroupOfToQuotient (K H : Subgroup G) (q : H ⧸ K.subgroupOf H) : G ⧸ K :=
-  Quotient.map' (fun h : H ↦ (h : G)) (fun a b h ↦ by
-    rw [QuotientGroup.leftRel_apply] at h ⊢
-    simpa [mem_subgroupOf] using h) q
+/-- The map `H ⧸ K.subgroupOf H → G ⧸ K` induced by the inclusion of a subgroup `H` of `G`: the
+case of the inclusion `H.subtype` in `TauCeti.QuotientGroup.mapComap`, as `K.subgroupOf H` is by
+definition `K.comap H.subtype`. -/
+def quotientSubgroupOfToQuotient (K H : Subgroup G) : H ⧸ K.subgroupOf H → G ⧸ K :=
+  TauCeti.QuotientGroup.mapComap H.subtype K
+
+/-- The induced map is `TauCeti.QuotientGroup.mapComap` along the inclusion of `H`. The two sides
+have the same type because `K.subgroupOf H` is by definition `K.comap H.subtype`. -/
+theorem quotientSubgroupOfToQuotient_eq_mapComap (K H : Subgroup G) :
+    quotientSubgroupOfToQuotient K H = TauCeti.QuotientGroup.mapComap H.subtype K :=
+  (rfl)
 
 /-- The induced map sends the coset of `h` to the coset of `h`. -/
 @[simp]
 theorem quotientSubgroupOfToQuotient_apply_mk (K H : Subgroup G) (h : H) :
     quotientSubgroupOfToQuotient K H (h : H ⧸ K.subgroupOf H) = ((h : G) : G ⧸ K) :=
-  (rfl)
+  TauCeti.QuotientGroup.mapComap_mk H.subtype K h
 
 /-- The induced map is compatible with the projections `H → H ⧸ K.subgroupOf H` and `G → G ⧸ K`. -/
 theorem quotientSubgroupOfToQuotient_comp_mk (K H : Subgroup G) :
@@ -70,11 +76,8 @@ theorem quotientSubgroupOfToQuotient_comp_mk (K H : Subgroup G) :
 
 /-- The map `H ⧸ K.subgroupOf H → G ⧸ K` is injective. -/
 theorem quotientSubgroupOfToQuotient_injective (K H : Subgroup G) :
-    Function.Injective (quotientSubgroupOfToQuotient K H) := by
-  intro a b
-  induction a using QuotientGroup.induction_on with | _ a
-  induction b using QuotientGroup.induction_on with | _ b
-  simp [QuotientGroup.eq, mem_subgroupOf]
+    Function.Injective (quotientSubgroupOfToQuotient K H) :=
+  TauCeti.QuotientGroup.injective_mapComap H.subtype K
 
 /-- **The fibres of the projection `G ⧸ M → G ⧸ H`** for `M ≤ H`: the fibre over the coset of `k` is
 the translate by `k` of the image of `H ⧸ M`. -/
