@@ -28,8 +28,8 @@ coefficients are integral over `O`.
 * `TauCeti.Determinant.isIntegral_coeff_charpoly`: the characteristic polynomial of an integral
   element has integral coefficients.
 
-For the determinant of matrices these are `Matrix.charpoly_dvd_charpoly_aeval_comp` and
-`Matrix.isIntegral_charpoly_coeff`.
+`Matrix.charpoly_dvd_charpoly_aeval_comp` and `Matrix.isIntegral_charpoly_coeff` are deduced from
+these for the determinant of matrices.
 
 ## References
 
