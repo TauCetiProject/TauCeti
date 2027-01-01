@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Products
 public import Mathlib.Algebra.Category.ModuleCat.Projective
-public import Mathlib.Algebra.Ring.Shrink
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.RingTheory.Finiteness.Basic
@@ -35,8 +33,6 @@ as an object of `ModuleCat`.
   finitely generated, respectively projective, module is finitely generated, respectively
   projective. An instance states both for the class `TauCeti.finiteProjectiveModules`.
 * `ModuleCat.projective_of_linearEquiv`: a module linearly equivalent to the ring is projective.
-* `ModuleCat.exists_retract_coproduct_shrink`: every projective module in `ModuleCat.{v} R`
-  (when `R` is `v`-small) is a retract of a coproduct of copies of `Shrink.{v} R`.
 -/
 
 public section
@@ -100,27 +96,3 @@ the preimage of `1` is a basis. -/
 theorem ModuleCat.projective_of_linearEquiv {M : ModuleCat.{u} R} (e : M ≃ₗ[R] R) :
     Projective M :=
   ModuleCat.projective_of_free ((Module.Basis.singleton Unit R).map e.symm)
-
-/-- Every projective module `P` in `ModuleCat.{v} R` (with `[Small.{v} R]`) is a retract of a
-coproduct of copies of the regular module `Shrink.{v} R`. -/
-theorem ModuleCat.exists_retract_coproduct_shrink [Small.{v} R]
-    (P : ModuleCat.{v} R) [Projective P] :
-    ∃ (c : Limits.Cofan (fun _ : P ↦ ModuleCat.of R (Shrink.{v} R))),
-      Nonempty (Limits.IsColimit c) ∧ Nonempty (Retract P c.pt) := by
-  classical
-  let X : P → ModuleCat.{v} R := fun _ ↦ ModuleCat.of R (Shrink.{v} R)
-  let c : Limits.Cofan X := ModuleCat.coproductCocone X
-  have hc : Limits.IsColimit c := ModuleCat.coproductCoconeIsColimit X
-  let e := Shrink.linearEquiv.{v} R R
-  let φ (p : P) : X p ⟶ P := ModuleCat.ofHom
-    { toFun x := e x • p
-      map_add' x y := by rw [map_add, add_smul]
-      map_smul' r x := by rw [map_smul, smul_assoc, RingHom.id_apply] }
-  let π : c.pt ⟶ P := Limits.Cofan.IsColimit.desc hc φ
-  have hπ : Epi π := by
-    refine (ModuleCat.epi_iff_surjective π).mpr fun p ↦ ⟨c.inj p (e.symm 1), ?_⟩
-    have hfac : π (c.inj p (e.symm 1)) = φ p (e.symm 1) :=
-      ConcreteCategory.congr_hom (Limits.Cofan.IsColimit.fac hc φ p) (e.symm 1)
-    rw [hfac]
-    simp [φ]
-  exact ⟨c, ⟨hc⟩, ⟨⟨Projective.factorThru (𝟙 P) π, π, Projective.factorThru_comp _ _⟩⟩⟩

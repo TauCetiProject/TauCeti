@@ -177,23 +177,9 @@ most `n + 1` as an `R`-module. -/
 theorem hasProjectiveDimensionLE_restrictScalars_quotient (hx : x ∈ nonZeroDivisors R) (n : ℕ)
     (L : ModuleCat.{v} (R ⧸ span {x})) [HasProjectiveDimensionLE L n] :
     HasProjectiveDimensionLE ((restrictScalars.{v} (Ideal.Quotient.mk (span {x}))).obj L)
-      (n + 1) := by
-  induction n generalizing L with
-  | zero =>
-    have : Projective L := projective_iff_hasProjectiveDimensionLT_one.mpr ‹_›
-    exact hasProjectiveDimensionLT_restrictScalars_of_projective hx L
-  | succ n ih =>
-    -- Dimension shifting along a projective presentation `0 → K → P → L → 0` over `R ⧸ (x)`,
-    -- which restriction of scalars carries to a short exact sequence over `R`.
-    have hS := L.shortExact_projectiveShortComplex
-    have : HasProjectiveDimensionLE L.projectiveShortComplex.X₁ n :=
-      hS.hasProjectiveDimensionLT_X₁ (n + 1) inferInstance ‹_›
-    have hSR := hS.map_of_exact (restrictScalars.{v} (Ideal.Quotient.mk (span {x})))
-    have : HasProjectiveDimensionLT
-        (L.projectiveShortComplex.map (restrictScalars.{v} (Ideal.Quotient.mk (span {x})))).X₂ 2 :=
-      hasProjectiveDimensionLT_restrictScalars_of_projective hx L.projectiveShortComplex.X₂
-    exact hSR.hasProjectiveDimensionLT_X₃ (n + 2) (ih _)
-      (hasProjectiveDimensionLT_of_ge _ 2 (n + 3) (by omega))
+      (n + 1) :=
+  (restrictScalars.{v} (Ideal.Quotient.mk (span {x}))).hasProjectiveDimensionLE_obj_add
+    (fun P _ ↦ hasProjectiveDimensionLT_restrictScalars_of_projective hx P) n L
 
 /-- **Change of rings for projective dimension**, for an `R`-module with a compatible
 `R ⧸ (x)`-module structure: if its projective dimension over `R ⧸ (x)` is at most `n`, then its

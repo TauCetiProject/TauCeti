@@ -9,18 +9,20 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import TauCeti.RingTheory.GlobalDimension
 public import TauCeti.RingTheory.TwoSidedIdeal.Quotient
+import Mathlib.Algebra.Category.ModuleCat.AB
 import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 import Mathlib.Algebra.Category.ModuleCat.Ext.DimensionShifting
 import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.Algebra.Ring.Shrink
-import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
-import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Homology.Ext.Map.DegreeZero
 import TauCeti.Algebra.Homology.Ext.Map.Descent
 import TauCeti.Algebra.Homology.Ext.Map.Injective
+import TauCeti.Algebra.Homology.Ext.Presentation
 import TauCeti.Algebra.Homology.Ext.Retract
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
+import TauCeti.CategoryTheory.Projective.Separator
 
 /-!
 # Projective and idempotent two-sided ideals: projective dimension and Ext
@@ -67,75 +69,37 @@ variable {A : Type u} [Ring A] (J : TwoSidedIdeal A)
 
 /-! ### Auxiliary presentations -/
 
-/-- Canonical surjection `Shrink A → Shrink (A ⧸ J)` as an `A`-linear map into the restriction of
-scalars of `Shrink (A ⧸ J)`. -/
-private noncomputable def shrinkQuotientMkLinearMap [Small.{v} A] :
-    haveI : Small.{v} (A ⧸ J) := small_of_surjective (Quotient.mk_surjective J)
-    Shrink.{v} A →ₗ[A]
-      (ModuleCat.restrictScalars.{v} (Quotient.mkRingHom J)).obj
-        (ModuleCat.of (A ⧸ J) (Shrink.{v} (A ⧸ J))) := by
-  haveI : Small.{v} (A ⧸ J) := small_of_surjective (Quotient.mk_surjective J)
-  let eA := Shrink.linearEquiv.{v} A A
-  let eB := Shrink.linearEquiv.{v} (A ⧸ J) (A ⧸ J)
-  exact
-    { toFun x := (eB.symm (Quotient.mkRingHom J (eA x)) : Shrink.{v} (A ⧸ J))
-      map_add' x y := by
-        rw [map_add, map_add, map_add]
+/-- The restriction of scalars of `Shrink (A ⧸ J)` is the quotient of `A` by the left ideal
+underlying `J`. -/
+private noncomputable def restrictScalarsShrinkQuotientEquiv [Small.{v} (A ⧸ J)] :
+    (ModuleCat.restrictScalars.{v} (Quotient.mkRingHom J)).obj
+      (ModuleCat.of (A ⧸ J) (Shrink.{v} (A ⧸ J))) ≃ₗ[A] A ⧸ J.asIdeal :=
+  { (Shrink.linearEquiv.{v} (A ⧸ J) (A ⧸ J)).toAddEquiv with
+    map_smul' a x := by
+      have h (y : A ⧸ J.asIdeal) : Ideal.Quotient.mk J.asIdeal a * y = a • y := by
+        obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
         rfl
-      map_smul' a x := by
-        rw [RingHom.id_apply, map_smul, smul_eq_mul, map_mul, ← smul_eq_mul, map_smul]
-        rfl }
+      refine ((Shrink.linearEquiv.{v} (A ⧸ J) (A ⧸ J)).map_smul (Quotient.mkRingHom J a) x).trans ?_
+      rw [smul_eq_mul, Quotient.coe_mkRingHom, ← Quotient.idealQuotientMk_asIdeal_eq_mk]
+      exact h _ }
 
-private lemma shrinkQuotientMkLinearMap_apply [Small.{v} A] (x : Shrink.{v} A) :
-    haveI : Small.{v} (A ⧸ J) := small_of_surjective (Quotient.mk_surjective J)
-    (Quotient.mkRingHom J).restrictScalarsSemilinearMap
-      (ModuleCat.of (A ⧸ J) (Shrink.{v} (A ⧸ J))) (shrinkQuotientMkLinearMap.{u, v} J x) =
-      (Shrink.linearEquiv.{v} (A ⧸ J) (A ⧸ J)).symm
-        (Quotient.mkRingHom J (Shrink.linearEquiv.{v} A A x)) := by
-  rw [RingHom.restrictScalarsSemilinearMap_apply]
-  rfl
+/-- The presentation `0 ⟶ J ⟶ A ⟶ A ⧸ J ⟶ 0` of left `A`-modules, transported to
+`ModuleCat.{v} A`. -/
+private noncomputable abbrev quotientPresentation [Small.{v} A] [Small.{v} (A ⧸ J)] :
+    ShortComplex (ModuleCat.{v} A) :=
+  ModuleCat.shortComplexOfConj (Shrink.linearEquiv.{v} A J.asIdeal) (Shrink.linearEquiv.{v} A A)
+    (restrictScalarsShrinkQuotientEquiv.{u, v} J) J.asIdeal.subtype J.asIdeal.mkQ
+    (LinearMap.exact_subtype_mkQ J.asIdeal).linearMap_comp_eq_zero
 
-private lemma shrinkQuotientMkLinearMap_surjective [Small.{v} A] :
-    Function.Surjective (shrinkQuotientMkLinearMap.{u, v} J) := by
-  have : Small.{v} (A ⧸ J) := small_of_surjective (Quotient.mk_surjective J)
-  intro y
-  let eA := Shrink.linearEquiv.{v} A A
-  let eB := Shrink.linearEquiv.{v} (A ⧸ J) (A ⧸ J)
-  let M := ModuleCat.of (A ⧸ J) (Shrink.{v} (A ⧸ J))
-  let r := (Quotient.mkRingHom J).restrictScalarsSemilinearMap M
-  obtain ⟨a, ha⟩ := Quotient.mk_surjective J (eB (r y))
-  refine ⟨eA.symm a, ?_⟩
-  have h1 : r (shrinkQuotientMkLinearMap.{u, v} J (eA.symm a)) = r y := by
-    rw [shrinkQuotientMkLinearMap_apply, eA.apply_symm_apply, Quotient.coe_mkRingHom, ha,
-      eB.symm_apply_apply]
-  exact ((Quotient.mkRingHom J).restrictScalarsSemilinearMap_apply M _).symm.trans
-    (h1.trans ((Quotient.mkRingHom J).restrictScalarsSemilinearMap_apply M y))
+private lemma shortExact_quotientPresentation [Small.{v} A] [Small.{v} (A ⧸ J)] :
+    (quotientPresentation.{u, v} J).ShortExact :=
+  ModuleCat.shortComplexOfConj_shortExact _ _ _ _ _ (LinearMap.exact_subtype_mkQ J.asIdeal)
+    J.asIdeal.injective_subtype J.asIdeal.mkQ_surjective
 
-private noncomputable def kerShrinkQuotientMkLinearEquiv [Small.{v} A] :
-    LinearMap.ker (shrinkQuotientMkLinearMap.{u, v} J) ≃ₗ[A] J := by
-  haveI : Small.{v} (A ⧸ J) := small_of_surjective (Quotient.mk_surjective J)
-  let eA := Shrink.linearEquiv.{v} A A
-  let eB := Shrink.linearEquiv.{v} (A ⧸ J) (A ⧸ J)
-  let M := ModuleCat.of (A ⧸ J) (Shrink.{v} (A ⧸ J))
-  let r := (Quotient.mkRingHom J).restrictScalarsSemilinearMap M
-  have hmap : (LinearMap.ker (shrinkQuotientMkLinearMap.{u, v} J)).map eA.toLinearMap =
-      J.asIdeal := by
-    ext a
-    simp only [Submodule.mem_map, LinearMap.mem_ker, LinearEquiv.coe_toLinearMap]
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      have hx' := congrArg r hx
-      rw [shrinkQuotientMkLinearMap_apply, map_zero, map_eq_zero_iff _ eB.symm.injective,
-        Quotient.coe_mkRingHom, Quotient.eq_zero_iff_mem] at hx'
-      exact mem_asIdeal.mpr hx'
-    · intro ha
-      refine ⟨eA.symm a, ?_, eA.apply_symm_apply a⟩
-      have h0 : r (shrinkQuotientMkLinearMap.{u, v} J (eA.symm a)) = 0 := by
-        rw [shrinkQuotientMkLinearMap_apply, eA.apply_symm_apply, Quotient.coe_mkRingHom,
-          Quotient.eq_zero_iff_mem.mpr (mem_asIdeal.mp ha), map_zero]
-      exact ((Quotient.mkRingHom J).restrictScalarsSemilinearMap_apply M _).symm.trans h0
-  exact ((eA.submoduleMap (LinearMap.ker (shrinkQuotientMkLinearMap.{u, v} J))).trans
-    (LinearEquiv.ofEq _ _ hmap)).trans J.asIdealLinearEquiv.symm
+private instance [Small.{v} A] [Small.{v} (A ⧸ J)] :
+    Projective (quotientPresentation.{u, v} J).X₂ :=
+  have : Module.Projective A (Shrink.{v} A) := .of_equiv (Shrink.linearEquiv.{v} A A).symm
+  inferInstanceAs (Projective (ModuleCat.of A (Shrink.{v} A)))
 
 /-! ### Statement 1: Projective dimension under restriction of scalars -/
 
@@ -151,12 +115,11 @@ private lemma hasProjectiveDimensionLE_one_restrictScalars_regular [Small.{v} A]
       ((ModuleCat.restrictScalars.{v} (Quotient.mkRingHom J)).obj
         (ModuleCat.of (A ⧸ J) (Shrink.{v} (A ⧸ J)))) 1 := by
   have : Small.{v} (A ⧸ J) := small_of_surjective (Quotient.mk_surjective J)
-  have : Module.Projective A (Shrink.{v} A) := .of_equiv (Shrink.linearEquiv.{v} A A).symm
-  have : Module.Projective A (LinearMap.ker (shrinkQuotientMkLinearMap.{u, v} J)) :=
-    .of_equiv (kerShrinkQuotientMkLinearEquiv.{u, v} J).symm
-  rw [(shrinkQuotientMkLinearMap.{u, v} J).hasProjectiveDimensionLE_succ_iff_ker
-    (shrinkQuotientMkLinearMap_surjective.{u, v} J) 0]
-  exact (projective_iff_hasProjectiveDimensionLE_zero _).mp inferInstance
+  have : Module.Projective A (Shrink.{v} J.asIdeal) :=
+    .of_equiv (J.asIdealLinearEquiv.trans (Shrink.linearEquiv.{v} A J.asIdeal).symm)
+  exact ((shortExact_quotientPresentation.{u, v} J).hasProjectiveDimensionLT_X₃_iff 0
+    inferInstance).mpr (projective_iff_hasProjectiveDimensionLT_one.mp
+      (inferInstanceAs (Projective (ModuleCat.of A (Shrink.{v} J.asIdeal)))))
 
 /-- If `J` is projective as a left `A`-module, then every projective `(A ⧸ J)`-module has
 projective dimension at most `1` as a left `A`-module. -/
@@ -166,13 +129,12 @@ theorem hasProjectiveDimensionLE_one_restrictScalars_of_projective [Small.{v} A]
       ((ModuleCat.restrictScalars.{v} (Quotient.mkRingHom J)).obj P) 1 := by
   have : Small.{v} (A ⧸ J) := small_of_surjective (Quotient.mk_surjective J)
   let F := ModuleCat.restrictScalars.{v} (Quotient.mkRingHom J)
-  obtain ⟨c, ⟨hc⟩, ⟨ret⟩⟩ := ModuleCat.exists_retract_coproduct_shrink P
-  have hB : HasProjectiveDimensionLE (F.obj (ModuleCat.of (A ⧸ J) (Shrink.{v} (A ⧸ J)))) 1 :=
-    hasProjectiveDimensionLE_one_restrictScalars_regular J
-  have hcF : HasProjectiveDimensionLT (F.obj c.pt) 2 :=
+  let G := ModuleCat.of (A ⧸ J) (Shrink.{v} (A ⧸ J))
+  have : HasProjectiveDimensionLT (F.obj (∐ fun _ : G ⟶ P ↦ G)) 2 :=
     hasProjectiveDimensionLT_of_isColimit_cofan
-      (isColimitCofanMkObjOfIsColimit F _ c.inj hc) 2 fun _ ↦ hB
-  exact (ret.map F).hasProjectiveDimensionLT 2
+      (isColimitCofanMkObjOfIsColimit F _ _ (coproductIsCoproduct fun _ : G ⟶ P ↦ G)) 2
+      fun _ ↦ hasProjectiveDimensionLE_one_restrictScalars_regular J
+  exact (((ModuleCat.isSeparator (A ⧸ J)).retractSigma P).map F).hasProjectiveDimensionLT 2
 
 /-- **Dlab–Ringel Appendix, Statement 1 (bound form).** If `J` is projective as a left `A`-module
 and an `(A ⧸ J)`-module `X` has projective dimension at most `n`, then `X` has projective dimension
@@ -182,20 +144,8 @@ theorem hasProjectiveDimensionLE_restrictScalars [Small.{v} A] (n : ℕ)
     HasProjectiveDimensionLE
       ((ModuleCat.restrictScalars.{v} (Quotient.mkRingHom J)).obj X) (n + 1) := by
   have : Small.{v} (A ⧸ J) := small_of_surjective (Quotient.mk_surjective J)
-  induction n generalizing X with
-  | zero =>
-    have : Projective X := projective_iff_hasProjectiveDimensionLT_one.mpr ‹_›
-    exact hasProjectiveDimensionLE_one_restrictScalars_of_projective J X
-  | succ n ih =>
-    let F := ModuleCat.restrictScalars.{v} (Quotient.mkRingHom J)
-    have hS := X.shortExact_projectiveShortComplex
-    have : HasProjectiveDimensionLE X.projectiveShortComplex.X₁ n :=
-      hS.hasProjectiveDimensionLT_X₁ (n + 1) inferInstance ‹_›
-    have hP : HasProjectiveDimensionLT (F.obj X.projectiveShortComplex.X₂) 2 :=
-      hasProjectiveDimensionLE_one_restrictScalars_of_projective J X.projectiveShortComplex.X₂
-    have hP' : HasProjectiveDimensionLT (X.projectiveShortComplex.map F).X₂ (n + 3) :=
-      hasProjectiveDimensionLT_of_ge (F.obj X.projectiveShortComplex.X₂) 2 (n + 3) (by omega)
-    exact (hS.map_of_exact F).hasProjectiveDimensionLT_X₃ (n + 2) (ih _) hP'
+  exact (ModuleCat.restrictScalars.{v} (Quotient.mkRingHom J)).hasProjectiveDimensionLE_obj_add
+    (fun P _ ↦ hasProjectiveDimensionLE_one_restrictScalars_of_projective J P) n X
 
 /-- **Dlab–Ringel Appendix, Statement 1.** If `J` is projective as a left `A`-module, then every
 `(A ⧸ J)`-module `X` satisfies `pd_A X ≤ pd_{A ⧸ J} X + 1`. -/
@@ -261,32 +211,15 @@ theorem asIdeal_mul_self_iff_forall_subsingleton_linearMap :
     refine le_antisymm Ideal.mul_le_right ?_
     let K : Submodule A J.asIdeal := J.asIdeal • (⊤ : Submodule A J.asIdeal)
     let Q := J.asIdeal ⧸ K
-    let ψ := Quotient.lift J (Ideal.Quotient.mk J.asIdeal).toNonUnitalRingHom
-      (fun _ ha ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (mem_asIdeal.mpr ha))
-    let φ : A ⧸ J →+* A ⧸ J.asIdeal :=
-      { toFun := ψ
-        map_zero' := map_zero ψ
-        map_one' := by
-          rw [← Quotient.mk_one J]
-          exact (Quotient.lift_mk J _ _ (1 : A)).trans (map_one (Ideal.Quotient.mk J.asIdeal))
-        map_add' := map_add ψ
-        map_mul' := map_mul ψ }
-    let : Module (A ⧸ J) Q := Module.compHom Q φ
+    let : Module (A ⧸ J) Q := (inferInstance : Module (A ⧸ J.asIdeal) Q)
     let X := ModuleCat.of (A ⧸ J) Q
     let f : J →ₗ[A] (ModuleCat.restrictScalars.{u} (Quotient.mkRingHom J)).obj X :=
       { toFun x := (Submodule.Quotient.mk (J.asIdealLinearEquiv x) : Q)
         map_add' x y := by rw [map_add, Submodule.Quotient.mk_add]; rfl
         map_smul' a x := by
-          let y : (ModuleCat.restrictScalars.{u} (Quotient.mkRingHom J)).obj X :=
-            (Submodule.Quotient.mk (J.asIdealLinearEquiv x) : Q)
-          refine Eq.trans ?_
-            (ModuleCat.restrictScalars.smul_def (Quotient.mkRingHom J) a y).symm
-          have hφ : φ (Quotient.mkRingHom J a) = Ideal.Quotient.mk J.asIdeal a := by
-            rw [Quotient.coe_mkRingHom]
-            exact Quotient.lift_mk J _ _ a
-          rw [map_smul]
-          exact (Module.Quotient.mk_smul_mk (I := J.asIdeal) (M := J.asIdeal) a
-            (J.asIdealLinearEquiv x)).symm.trans (congrArg (· • _) hφ.symm) }
+          rw [map_smul, ← Module.Quotient.mk_smul_mk, Quotient.idealQuotientMk_asIdeal_eq_mk,
+            ← Quotient.coe_mkRingHom]
+          exact (ModuleCat.restrictScalars.smul_def (Quotient.mkRingHom J) (M := X) a _).symm }
     have hf : f = 0 := (h X).elim f 0
     intro x hx
     have hfx : Submodule.Quotient.mk (p := K) (J.asIdealLinearEquiv ⟨x, mem_asIdeal.mp hx⟩) = 0 :=
@@ -342,24 +275,16 @@ private lemma subsingleton_ext_restrictScalars_regular [Small.{v} A]
   let F := ModuleCat.restrictScalars.{v} (Quotient.mkRingHom J)
   cases n with
   | zero =>
-    have : Module.Projective A (Shrink.{v} A) := .of_equiv (Shrink.linearEquiv.{v} A A).symm
-    let q := shrinkQuotientMkLinearMap.{u, v} J
-    have hS : q.shortComplexKer.ShortExact :=
-      q.shortExact_shortComplexKer (shrinkQuotientMkLinearMap_surjective.{u, v} J)
-    refine subsingleton_of_forall_eq 0 fun e ↦ ?_
-    have hzero : (Ext.mk₀ q.shortComplexKer.g).comp e (zero_add 1) = 0 :=
-      Ext.eq_zero_of_projective _
-    obtain ⟨α, rfl⟩ := Ext.contravariant_sequence_exact₃ hS (F.obj Y) e hzero (n₀ := 0) rfl
-    obtain ⟨g, rfl⟩ := (Ext.mk₀_bijective _ _).2 α
-    have hg : g = 0 := by
-      have hlin : g.hom.comp (kerShrinkQuotientMkLinearEquiv.{u, v} J).symm.toLinearMap = 0 :=
-        linearMap_eq_zero_of_mul_self_eq J hJ (fun a ha y ↦
-          ModuleCat.restrictScalars.smul_eq_zero_of_map_eq_zero (f := Quotient.mkRingHom J)
-            ((Quotient.coe_mkRingHom J ▸ Quotient.eq_zero_iff_mem.mpr ha)) y) _
-      ext x
-      have hx := LinearMap.congr_fun hlin (kerShrinkQuotientMkLinearEquiv.{u, v} J x)
-      simpa using hx
-    simp [hg]
+    -- Every map from `J` into the `(A ⧸ J)`-module `Y` is zero, so it extends by zero to `A`.
+    refine subsingleton_of_forall_eq 0
+      ((shortExact_quotientPresentation.{u, v} J).ext_eq_zero_of_exists_f_comp_eq fun g ↦ ⟨0, ?_⟩)
+    let e := J.asIdealLinearEquiv.trans (Shrink.linearEquiv.{v} A J.asIdeal).symm
+    have hg : g.hom.comp e.toLinearMap = 0 :=
+      linearMap_eq_zero_of_mul_self_eq J hJ (fun a ha y ↦
+        ModuleCat.restrictScalars.smul_eq_zero_of_map_eq_zero (f := Quotient.mkRingHom J)
+          ((Quotient.coe_mkRingHom J ▸ Quotient.eq_zero_iff_mem.mpr ha)) y) _
+    ext x
+    simpa using (LinearMap.congr_fun hg (e.symm x)).symm
   | succ n =>
     have : HasProjectiveDimensionLE (F.obj (ModuleCat.of (A ⧸ J) (Shrink.{v} (A ⧸ J)))) 1 :=
       hasProjectiveDimensionLE_one_restrictScalars_regular J
@@ -375,12 +300,13 @@ theorem subsingleton_ext_restrictScalars_of_projective [Small.{v} A]
       ((ModuleCat.restrictScalars.{v} (Quotient.mkRingHom J)).obj Y) (n + 1)) := by
   have : Small.{v} (A ⧸ J) := small_of_surjective (Quotient.mk_surjective J)
   let F := ModuleCat.restrictScalars.{v} (Quotient.mkRingHom J)
-  obtain ⟨c, ⟨hc⟩, ⟨ret⟩⟩ := ModuleCat.exists_retract_coproduct_shrink P
+  let G := ModuleCat.of (A ⧸ J) (Shrink.{v} (A ⧸ J))
   have := subsingleton_ext_restrictScalars_regular J hJ Y n
-  have hcop : Subsingleton (Ext.{w'} (F.obj c.pt) (F.obj Y) (n + 1)) :=
-    (Ext.coproductAddEquiv (isColimitCofanMkObjOfIsColimit F _ c.inj hc)
+  have : Subsingleton (Ext.{w'} (F.obj (∐ fun _ : G ⟶ P ↦ G)) (F.obj Y) (n + 1)) :=
+    (Ext.coproductAddEquiv
+      (isColimitCofanMkObjOfIsColimit F _ _ (coproductIsCoproduct fun _ : G ⟶ P ↦ G))
       (F.obj Y) (n + 1)).subsingleton_congr.mpr inferInstance
-  exact (ret.map F).subsingleton_ext (F.obj Y) (n + 1)
+  exact (((ModuleCat.isSeparator (A ⧸ J)).retractSigma P).map F).subsingleton_ext (F.obj Y) (n + 1)
 
 /-- **Dlab–Ringel Appendix, Statement 3.** If `J` is an idempotent two-sided ideal that is
 projective as a left `A`-module, then restriction of scalars along `A →+* A ⧸ J` induces a
@@ -410,7 +336,7 @@ theorem bijective_mapExtAddHom_restrictScalars [Small.{v} A]
   | more n _ ih =>
     have hS := X.shortExact_projectiveShortComplex
     have hB : Function.Bijective (hS.extClass.precomp Y (add_comm 1 (n + 1))) :=
-      hS.extClass_precomp_bijective_of_projective Y (add_comm 1 (n + 1))
+      precomp_extClass_bijective hS Y n
     have hA : Function.Bijective
         ((hS.map_of_exact F).extClass.precomp (F.obj Y) (add_comm 1 (n + 1))) :=
       (hS.map_of_exact F).extClass_precomp_bijective (F.obj Y) (add_comm 1 (n + 1))

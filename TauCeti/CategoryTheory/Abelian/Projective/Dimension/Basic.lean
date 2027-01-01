@@ -30,6 +30,10 @@ projectives, preserves and reflects strict projective-dimension bounds
 (`CategoryTheory.Functor.hasProjectiveDimensionLT_obj_iff`) and hence preserves projective
 dimension (`CategoryTheory.Functor.projectiveDimension_obj`).
 
+An exact functor out of an abelian category with enough projectives that sends projective objects
+to objects of projective dimension at most `d` raises projective dimension by at most `d`
+(`CategoryTheory.Functor.hasProjectiveDimensionLE_obj_add`).
+
 In an abelian category with enough projectives, every object has projective dimension at most one
 if and only if every subobject of a projective object is projective. This is the hereditary
 condition, expressed using Mathlib's existing projective-dimension predicate.
@@ -253,6 +257,33 @@ instance (X : C) [HasProjectiveDimensionLE X 1] :
     Projective (Projective.kernelShortComplex X).X₁ :=
   projective_iff_hasProjectiveDimensionLT_one.2
     ((Projective.kernelShortComplex_shortExact X).hasProjectiveDimensionLT_X₁ 1 inferInstance ‹_›)
+
+variable {C} in
+/-- If an exact functor `F` sends every projective object to an object of projective dimension at
+most `d`, and the source has enough projectives, then `F` sends objects of projective dimension at
+most `n` to objects of projective dimension at most `n + d`. -/
+theorem Functor.hasProjectiveDimensionLE_obj_add {D : Type*} [Category* D] [Abelian D]
+    (F : C ⥤ D) [PreservesFiniteLimits F] [PreservesFiniteColimits F] {d : ℕ}
+    (hF : ∀ (P : C) [Projective P], HasProjectiveDimensionLE (F.obj P) d)
+    (n : ℕ) (X : C) [HasProjectiveDimensionLE X n] :
+    HasProjectiveDimensionLE (F.obj X) (n + d) := by
+  let := F.additive_of_preserves_binary_products
+  induction n generalizing X with
+  | zero =>
+    have : Projective X := projective_iff_hasProjectiveDimensionLT_one.mpr ‹_›
+    rw [zero_add]
+    exact hF X
+  | succ n ih =>
+    -- Shift dimension along the image by `F` of the presentation `0 ⟶ ker π ⟶ P ⟶ X ⟶ 0`.
+    have hS := Projective.kernelShortComplex_shortExact X
+    have : HasProjectiveDimensionLE (Projective.kernelShortComplex X).X₁ n :=
+      hS.hasProjectiveDimensionLT_X₁ (n + 1) inferInstance ‹_›
+    have : HasProjectiveDimensionLT (F.obj (Projective.kernelShortComplex X).X₂) (d + 1) :=
+      hF (Projective.kernelShortComplex X).X₂
+    rw [Nat.add_right_comm n 1 d]
+    exact (hS.map_of_exact F).hasProjectiveDimensionLT_X₃ (n + d + 1) (ih _)
+      (hasProjectiveDimensionLT_of_ge
+        (F.obj (Projective.kernelShortComplex X).X₂) (d + 1) (n + d + 2) (by lia))
 
 /-- Every object has projective dimension at most one precisely when every monomorphism into a
 projective object has projective source. -/
