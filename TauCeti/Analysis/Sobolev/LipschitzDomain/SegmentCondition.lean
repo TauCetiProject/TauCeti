@@ -20,6 +20,9 @@ chart normal and mollified at a radius `r` with `(L + 1) r ≤ s`, is thus smoot
 near the centre of the chart, and its values only see `Ω`. Near a given point of the cylinder there
 are such translations and bumps with radii tending to zero
 (`Set.IsLipschitzChart.exists_opens_exists_seq_closedBall_add_subset`).
+For approximation from inside the domain, the shift must move even the boundary points
+into the open set. This local version on the closure is
+`Set.IsLipschitzDomain.exists_eventually_mapsTo_add_smul`.
 
 ## References
 
@@ -102,5 +105,34 @@ theorem IsLipschitzChart.exists_opens_exists_seq_closedBall_add_subset
   refine h.mem_of_dist_add_smul_le hx.1 (hρC (mem_ball.2 (by linarith))) (hρC (mem_ball.2 ?_))
     le_rfl hz
   linarith [dist_triangle z (x + s k • n) x₀, dist_triangle (x + s k • n) x x₀, hs k, hrs k]
+
+/-- Near each point of the closure of a Lipschitz domain there is a direction in which
+all sufficiently small positive translations move the local closed region into the domain.
+At an interior point we can take the zero direction. -/
+theorem IsLipschitzDomain.exists_eventually_mapsTo_add_smul (h : Omega.IsLipschitzDomain E)
+    {x : F} (hx : x ∈ closure Omega) :
+    ∃ (U : Set F) (v : F), IsOpen U ∧ x ∈ U ∧
+      ∀ᶠ t : ℝ in 𝓝[>] 0, MapsTo (· + t • v) (closure Omega ∩ U) Omega := by
+  by_cases hi : x ∈ Omega
+  · exact ⟨Omega, 0, h.isOpen, hi, .of_forall fun t y hy ↦ by simpa using hy.2⟩
+  obtain ⟨e, γ, K, a, b, hc, hxC⟩ :=
+    isLipschitzDomain_iff_exists_mem_normalCylinder.mp h x
+      ⟨hx, fun hm ↦ hi (interior_subset hm)⟩
+  let v := e.linearIsometryEquiv.symm (WithLp.toLp 2 ((1 : ℝ), (0 : E)))
+  let f : F × ℝ → WithLp 2 (ℝ × E) := fun z ↦ e (z.1 + z.2 • v)
+  have hf : Continuous f := e.continuous.comp (continuous_fst.add (continuous_snd.smul
+    continuous_const))
+  obtain ⟨U, I, hU, hxU, hI, h0I, hsub⟩ := mem_nhds_prod_iff'.mp
+    (((isOpen_normalCylinder a b).preimage hf).mem_nhds
+      (x := (x, (0 : ℝ))) (by simpa [f] using hxC))
+  refine ⟨U, v, hU, hxU, ?_⟩
+  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (hI.mem_nhds h0I)]
+    with t ht htI
+  rintro y ⟨hy, hyU⟩
+  have hyC : e y ∈ normalCylinder a b := by
+    simpa [f] using hsub (mk_mem_prod hyU h0I)
+  apply (hc.mem_iff (hsub (mk_mem_prod hyU htI) : f (y, t) ∈ normalCylinder a b)).mpr
+  simpa [v, e.map_add_smul] using
+    ((hc.mem_closure_iff hyC).mp hy).trans_lt (lt_add_of_pos_right _ (mem_Ioi.mp ht))
 
 end Set
