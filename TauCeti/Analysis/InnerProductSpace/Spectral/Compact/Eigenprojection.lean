@@ -116,12 +116,8 @@ theorem norm_sub_sum_smul_starProjection_eigenspace (hT : IsStarNormal T)
 absolute values of its eigenvalues. -/
 theorem norm_eq_iSup_norm_hasEigenvalue (hT : IsStarNormal T) (hc : IsCompactOperator T) :
     ‖T‖ = ⨆ μ : {μ : ℂ // HasEigenvalue (T : Module.End ℂ E) μ}, ‖(μ : ℂ)‖ := by
-  have hge (μ : {μ : ℂ // HasEigenvalue (T : Module.End ℂ E) μ}) : ‖(μ : ℂ)‖ ≤ ‖T‖ := by
-    simpa using T.norm_le_norm_sub_sum_smul_starProjection_eigenspace μ.property
-      (Finset.notMem_empty (μ : ℂ))
-  refine le_antisymm ?_ (Real.iSup_le hge (norm_nonneg _))
-  exact hT.norm_le_of_forall_hasEigenvalue hc (Real.iSup_nonneg fun _ ↦ norm_nonneg _)
-    fun μ hμ ↦ le_ciSup ⟨‖T‖, Set.forall_mem_range.2 hge⟩ ⟨μ, hμ⟩
+  simpa using (hT.norm_sub_sum_smul_starProjection_eigenspace hc ∅).trans
+    (Equiv.iSup_congr (Equiv.subtypeEquivRight (by simp)) fun _ ↦ rfl)
 
 /-- **The spectral theorem for compact normal operators**, as an expansion in operator norm: a
 compact normal operator `T` on a complex Hilbert space is the unconditionally convergent sum
