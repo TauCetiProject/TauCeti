@@ -41,8 +41,9 @@ file defines the joint law of input and output, the output law and the informati
   set is the sum of the masses over the set.
 * `TauCeti.isProbabilityMeasure_jointMeasure`: for an input law and a channel, the joint law is
   a probability measure.
-* `TauCeti.jointMeasure_real_preimage_fst`, `TauCeti.jointMeasure_real_preimage_snd`: the
-  marginals of the joint law are the input law and the output law.
+* `TauCeti.jointMeasure_real_preimage_fst_singleton`,
+  `TauCeti.jointMeasure_real_preimage_snd_singleton`: the marginals of the joint law are the input
+  law and the output law.
 * `TauCeti.mul_outputLaw_le_of_log_le_informationDensity`: if `log γ ≤ i(a; b)` and
   `0 < W a b`, then `γ * q b ≤ W a b`.
 
@@ -185,7 +186,7 @@ section marginals
 variable [Fintype A] [Fintype B] [MeasurableSpace A] [MeasurableSpace B]
 
 /-- The first marginal of the joint law is the input law. -/
-theorem jointMeasure_real_preimage_fst [MeasurableSingletonClass A] {p : A → ℝ}
+theorem jointMeasure_real_preimage_fst_singleton [MeasurableSingletonClass A] {p : A → ℝ}
     (hp : ∀ a, 0 ≤ p a) {W : A → B → ℝ} (hW : IsChannel W) (a : A) :
     (jointMeasure p W).real (Prod.fst ⁻¹' {a}) = p a := by
   classical
@@ -194,7 +195,7 @@ theorem jointMeasure_real_preimage_fst [MeasurableSingletonClass A] {p : A → �
   simp [Set.indicator_apply, Fintype.sum_prod_type, ← mul_sum, hW.sum_eq_one]
 
 /-- The second marginal of the joint law is the output law. -/
-theorem jointMeasure_real_preimage_snd [MeasurableSingletonClass B] {p : A → ℝ}
+theorem jointMeasure_real_preimage_snd_singleton [MeasurableSingletonClass B] {p : A → ℝ}
     (hp : ∀ a, 0 ≤ p a) {W : A → B → ℝ} (hW : ∀ a b, 0 ≤ W a b) (b : B) :
     (jointMeasure p W).real (Prod.snd ⁻¹' {b}) = outputLaw p W b := by
   classical
