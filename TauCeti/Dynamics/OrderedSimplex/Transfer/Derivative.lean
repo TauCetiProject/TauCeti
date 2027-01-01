@@ -7,13 +7,10 @@ module
 
 public import TauCeti.Dynamics.OrderedSimplex.Transfer.Basic
 
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.FDeriv.Comp
-import Mathlib.Analysis.Calculus.FDeriv.Congr
-import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Complex.OperatorNorm
 import Mathlib.Analysis.Normed.Group.FunctionSeries
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.UniformLimitsDeriv
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Dynamics.OrderedSimplex.Contraction
 import TauCeti.Topology.Algebra.InfiniteSum.PiProd
 
@@ -74,10 +71,6 @@ private theorem hasFDerivWithinAt_exp_wordDelay_mul (u : List (ℕ × Fin d)) (s
       (Eventually.of_forall fun y => (Complex.ofRealCLM_apply _).symm) (by simp)
   exact (hc.const_mul (-s)).cexp.mul ((hf _ hux).hasFDerivWithinAt.comp x hF (mapsTo_wordMap u))
 
-private theorem norm_exp_neg_mul_wordDelay (u : List (ℕ × Fin d)) (s : ℂ) (x : Fin d → ℝ) :
-    ‖Complex.exp (-s * wordDelay u x)‖ = Real.exp (-s.re * wordDelay u x) := by
-  simp [Complex.norm_exp]
-
 private theorem norm_wordTermDeriv_le (u : List (ℕ × Fin d)) (s : ℂ)
     (f : (Fin d → ℝ) → ℂ) {x : Fin d → ℝ} (hx : x ∈ orderedSimplex d) :
     ‖wordTermDeriv u s f x‖ ≤
@@ -87,37 +80,27 @@ private theorem norm_wordTermDeriv_le (u : List (ℕ × Fin d)) (s : ℂ)
           (8 * ((d : ℝ) + 1) ^ 2) * ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) ^ u.length *
             ‖fderivWithin ℝ f (orderedSimplex d) (wordMap u x)‖) := by
   set C : ℝ := 2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)))
-  have hC : 0 ≤ C := (norm_nonneg _).trans (norm_fderivWithin_wordDelay_le u hx)
-  rw [← norm_exp_neg_mul_wordDelay u s x]
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
-  set e := Complex.exp (-s * wordDelay u x)
-  have happ : wordTermDeriv u s f x v =
-      e * fderivWithin ℝ f (orderedSimplex d) (wordMap u x)
-          (fderivWithin ℝ (wordMap u) (orderedSimplex d) x v) +
-        f (wordMap u x) *
-          (e * ((-s) * (fderivWithin ℝ (wordDelay u) (orderedSimplex d) x v : ℂ))) := by
-    simp [wordTermDeriv, e, smul_eq_mul]
   have h₁ :
-      ‖fderivWithin ℝ f (orderedSimplex d) (wordMap u x)
-        (fderivWithin ℝ (wordMap u) (orderedSimplex d) x v)‖ ≤
+      ‖(fderivWithin ℝ f (orderedSimplex d) (wordMap u x)).comp
+        (fderivWithin ℝ (wordMap u) (orderedSimplex d) x)‖ ≤
       ‖fderivWithin ℝ f (orderedSimplex d) (wordMap u x)‖ *
-        (((8 * ((d : ℝ) + 1) ^ 2) * ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) ^ u.length) * ‖v‖)
-            := by
-    refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-    gcongr
-    exact (ContinuousLinearMap.le_opNorm _ _).trans
-      (mul_le_mul_of_nonneg_right (norm_fderivWithin_wordMap_le u hx) (norm_nonneg _))
-  have h₂ : ‖fderivWithin ℝ (wordDelay u) (orderedSimplex d) x v‖ ≤ C * ‖v‖ :=
-    (ContinuousLinearMap.le_opNorm _ _).trans
-      (mul_le_mul_of_nonneg_right (norm_fderivWithin_wordDelay_le u hx) (norm_nonneg _))
-  rw [happ]
+        ((8 * ((d : ℝ) + 1) ^ 2) * ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) ^ u.length) := by
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    exact mul_le_mul_of_nonneg_left (norm_fderivWithin_wordMap_le u hx) (norm_nonneg _)
+  have h₂ :
+      ‖Complex.ofRealCLM.comp (fderivWithin ℝ (wordDelay u) (orderedSimplex d) x)‖ ≤ C := by
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    rw [Complex.ofRealCLM_norm, one_mul]
+    exact norm_fderivWithin_wordDelay_le u hx
+  unfold wordTermDeriv
   refine (norm_add_le _ _).trans ?_
-  simp only [norm_mul, norm_neg, Complex.norm_real]
+  simp only [norm_smul, norm_neg, Complex.norm_exp_mul_ofReal, Complex.neg_re]
   calc
-    _ ≤ ‖e‖ * (‖fderivWithin ℝ f (orderedSimplex d) (wordMap u x)‖ *
-          (((8 * ((d : ℝ) + 1) ^ 2) * ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) ^ u.length) *
-              ‖v‖)) +
-        ‖f (wordMap u x)‖ * (‖e‖ * (‖s‖ * (C * ‖v‖))) := by gcongr
+    _ ≤ Real.exp (-s.re * wordDelay u x) *
+          (‖fderivWithin ℝ f (orderedSimplex d) (wordMap u x)‖ *
+            ((8 * ((d : ℝ) + 1) ^ 2) * ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) ^ u.length)) +
+        ‖f (wordMap u x)‖ * (Real.exp (-s.re * wordDelay u x) * (‖s‖ * C)) := by
+      gcongr
     _ = _ := by ring
 
 private theorem continuousOn_wordTermDeriv (u : List (ℕ × Fin d)) (s : ℂ)
@@ -190,7 +173,9 @@ private theorem hasFDerivWithinAt_tsum_exp_wordDelay_mul {s : ℂ} (hs : 1 < s.r
   · intro y hy
     exact (summable_norm_exp_wordDelay_mul hs hK₀ m hy).of_norm.hasSum
 
-/-- The common bounds and the explicit derivative of an iterate of the transfer operator. -/
+/-- For `1 < Re s`, the iterates of the transfer operator preserve `C¹` functions on the ordered
+simplex, and the derivative within the simplex is the series of the derivatives `wordTermDeriv`
+of the terms of all words. -/
 private theorem transferOp_iterate_derivative {s : ℂ} (hs : 1 < s.re)
     {f : (Fin d → ℝ) → ℂ} (hf : ContDiffOn ℝ 1 f (orderedSimplex d)) (m : ℕ) :
     ContDiffOn ℝ 1 ((transferOp d s)^[m] f) (orderedSimplex d) ∧
@@ -221,8 +206,8 @@ private theorem transferOp_iterate_derivative {s : ℂ} (hs : 1 < s.re)
   · rw [contDiffOn_zero]
     exact hcont.congr fun w hw => hfd w hw
 
-/-- The derivative of an iterate of the transfer operator satisfies the two-norm inequality with
-explicit constants. -/
+/-- For `1 < Re s`, on the ordered simplex, the derivative of an iterate of the transfer operator
+satisfies the two-norm inequality with explicit constants. -/
 theorem norm_fderivWithin_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re)
     {f : (Fin d → ℝ) → ℂ} (hf : ContDiffOn ℝ 1 f (orderedSimplex d)) (m : ℕ)
     {w : Fin d → ℝ} (hw : w ∈ orderedSimplex d) :
@@ -244,13 +229,13 @@ theorem norm_fderivWithin_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re)
       ‖Complex.exp (-s * wordDelay (List.ofFn u) w) * f (wordMap (List.ofFn u) w)‖ =
         e u * ‖f (wordMap (List.ofFn u) w)‖ := by
     intro u
-    rw [norm_mul, norm_exp_neg_mul_wordDelay]
+    rw [norm_mul, Complex.norm_exp_mul_ofReal, Complex.neg_re]
   have hn₁ : ∀ u : Fin m → ℕ × Fin d,
       ‖Complex.exp (-s * wordDelay (List.ofFn u) w) *
         (‖fderivWithin ℝ f (orderedSimplex d) (wordMap (List.ofFn u) w)‖ : ℂ)‖ =
         e u * ‖fderivWithin ℝ f (orderedSimplex d) (wordMap (List.ofFn u) w)‖ := by
     intro u
-    rw [norm_mul, norm_exp_neg_mul_wordDelay, Complex.norm_real, norm_norm]
+    rw [norm_mul, Complex.norm_exp_mul_ofReal, Complex.neg_re, Complex.norm_real, norm_norm]
   have hs₀ : Summable fun u : Fin m → ℕ × Fin d => e u * ‖f (wordMap (List.ofFn u) w)‖ :=
     (summable_norm_exp_wordDelay_mul hs hK₀ m hw).congr hn₀
   have hs₁ : Summable fun u : Fin m → ℕ × Fin d =>
@@ -275,13 +260,9 @@ theorem norm_fderivWithin_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re)
     refine h.trans_eq ?_
     dsimp [e, C, D, ρ]
     ring
-  have hsum := (hs₀.mul_left (C * ‖s‖)).add (hs₁.mul_left (D * ρ ^ m))
-  have hsn : Summable fun u : Fin m → ℕ × Fin d => ‖wordTermDeriv (List.ofFn u) s f w‖ :=
-    Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hle hsum
   rw [(transferOp_iterate_derivative hs hf m).2 w hw]
-  refine (norm_tsum_le_tsum_norm hsn).trans ((hsn.tsum_le_tsum hle hsum).trans_eq ?_)
-  rw [(hs₀.mul_left (C * ‖s‖)).tsum_add (hs₁.mul_left (D * ρ ^ m)), tsum_mul_left,
-    tsum_mul_left]
+  exact tsum_of_norm_bounded
+    ((hs₀.hasSum.mul_left (C * ‖s‖)).add (hs₁.hasSum.mul_left (D * ρ ^ m))) hle
 
 /-- **The Ionescu-Tulcea–Marinescu inequality.** For `Re s > 1`, the iterates of the transfer
 operator preserve continuously differentiable functions on the ordered simplex. Their derivatives

@@ -349,8 +349,8 @@ theorem norm_transferOp_iterate_le_of_bound {s : ℂ} (hs : 1 < s.re) {f : (Fin 
   rw [heq]
   exact (norm_tsum_le_tsum_norm hsum).trans hle
 
-/-- On the ordered simplex, the real weight of a word is at most the product of bounds for its
-letters. -/
+/-- For `0 ≤ σ`, on the ordered simplex, the real weight of a word is at most the product
+of bounds for its letters. -/
 theorem exp_neg_mul_wordDelay_le_prod {σ : ℝ} (hσ : 0 ≤ σ) (u : List (ℕ × Fin d))
     {x : Fin d → ℝ} (hx : x ∈ orderedSimplex d) :
     Real.exp (-σ * wordDelay u x) ≤
@@ -365,8 +365,8 @@ theorem exp_neg_mul_wordDelay_le_prod {σ : ℝ} (hσ : 0 ≤ σ) (u : List (ℕ
     exact mul_le_mul hbranch (ih (branchMap_mem_orderedSimplex a hx)) (Real.exp_pos _).le
       (by positivity)
 
-/-- Iterates of the transfer operator at a real parameter, applied to a bounded real function, are
-given by a real series over words. -/
+/-- For `1 < σ`, on the ordered simplex, iterates of the transfer operator at the real parameter
+`σ`, applied to a bounded real function, are given by a real series over words. -/
 theorem transferOp_iterate_ofReal {σ : ℝ} (hσ : 1 < σ)
     {h : (Fin d → ℝ) → ℝ} {K : ℝ} (hh : ∀ y ∈ orderedSimplex d, ‖h y‖ ≤ K)
     (m : ℕ) {w : Fin d → ℝ} (hw : w ∈ orderedSimplex d) :
@@ -382,8 +382,8 @@ theorem transferOp_iterate_ofReal {σ : ℝ} (hσ : 1 < σ)
     rw [Complex.ofReal_mul, Complex.ofReal_exp, Complex.ofReal_mul, Complex.ofReal_neg]
   rw [tsum_congr hterm, ← Complex.ofReal_tsum]
 
-/-- Iterates of the transfer operator are dominated by the iterates at the real part of the
-parameter, applied to the norm of a bounded function. -/
+/-- For `1 < Re s`, on the ordered simplex, iterates of the transfer operator are dominated by the
+iterates at the real part of the parameter, applied to the norm of a bounded function. -/
 theorem norm_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re) {f : (Fin d → ℝ) → ℂ} {C : ℝ}
     (hf : ∀ y ∈ orderedSimplex d, ‖f y‖ ≤ C) (m : ℕ) {w : Fin d → ℝ}
     (hw : w ∈ orderedSimplex d) :
