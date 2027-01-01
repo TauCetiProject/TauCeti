@@ -176,16 +176,16 @@ theorem tendsto_probabilityMeasure_of_forall_le_liminf_lintegral {X γ : Type*} 
   · exact tendsto_bot
   refine ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.2 <|
     BoundedContinuousFunction.tendsto_integral_of_forall_integral_le_liminf_integral fun f hf ↦ ?_
-  have hint (ν : Measure X) : ∫ x, f x ∂ν = (∫⁻ x, f.nnrealPart x ∂ν).toReal :=
-    integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hf) f.continuous.aestronglyMeasurable
-  have hbdd (ν : ProbabilityMeasure X) : ∫⁻ x, f.nnrealPart x ∂(ν : Measure X) ≤ ‖f‖₊ :=
-    calc ∫⁻ x, f.nnrealPart x ∂(ν : Measure X) ≤ ∫⁻ _, ‖f‖₊ ∂(ν : Measure X) :=
-          lintegral_mono fun x ↦ ENNReal.coe_le_coe.2 <| Real.toNNReal_le_iff_le_coe.2 <|
-            (le_abs_self _).trans (f.norm_coe_le_norm x)
-      _ = ‖f‖₊ := by simp
+  have hint (ν : Measure X) : ∫ x, f x ∂ν = (∫⁻ x, f.nnrealPart x ∂ν).toReal := by
+    simp only [BoundedContinuousFunction.nnrealPart_coeFn_eq, Function.comp_apply,
+      ENNReal.ofNNReal_toNNReal]
+    exact integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hf) f.continuous.aestronglyMeasurable
+  have hbdd (ν : ProbabilityMeasure X) :
+      ∫⁻ x, f.nnrealPart x ∂(ν : Measure X) ≤ edist 0 f.nnrealPart := by
+    simpa using f.nnrealPart.lintegral_le_edist_mul (ν : Measure X)
   simp only [hint]
-  rw [ENNReal.liminf_toReal_eq ENNReal.coe_ne_top (.of_forall fun i ↦ hbdd (μs i))]
-  exact ENNReal.toReal_mono (ne_top_of_le_ne_top (ENNReal.coe_ne_top (r := ‖f‖₊))
+  rw [ENNReal.liminf_toReal_eq (edist_ne_top _ _) (.of_forall fun i ↦ hbdd (μs i))]
+  exact ENNReal.toReal_mono (ne_top_of_le_ne_top (edist_ne_top _ _)
     (liminf_le_of_frequently_le' (.of_forall fun i ↦ hbdd (μs i)))) (h _)
 
 /-- The inequality of `TauCeti.le_liminf_lintegral_of_tendsto_probabilityMeasure` for a weakly

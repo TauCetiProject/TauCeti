@@ -12,17 +12,17 @@ public import TauCeti.MeasureTheory.Measure.Contiguity
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Tilted
-import TauCeti.Probability.Distributions.Gaussian.Transforms
-import TauCeti.Statistics.Asymptotic.LimitsOfExperiments.LeCamFirst
+import TauCeti.Statistics.Asymptotic.LimitsOfExperiments.LeCam.First
 
 /-!
 # Le Cam's third lemma
 
 Let `P n`, `Q n` be probability measures on measurable spaces `Ω n`, and let `X n` be random
-elements of a metric space, defined on `Ω n`. Le Cam's third lemma computes the limit law of `X n`
+elements of a topological space on `Ω n`. Le Cam's third lemma computes the limit law of `X n`
 under `Q n` from the limit law of the pair `(X n, dQ n / dP n)` under `P n`. If this pair converges
 in law to `(Z, V)`, defined on a probability space with measure `μ`, and `Q` is contiguous with
 respect to `P`, then `V` is a probability density with respect to `μ`, up to its values on a null
@@ -78,7 +78,7 @@ variable {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {l : F
 
 section General
 
-variable {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+variable {E : Type*} [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
 
 /-- **Le Cam's third lemma along a filter.** Let `(X i, dQ i / dP i)` converge in law under `P i` to
 `(Z, V)`, a pair defined on a space with probability measure `μ`. If `V μ` is a probability measure,
@@ -96,26 +96,29 @@ theorem tendstoInDistribution_withDensity_of_rnDeriv {X : ∀ i, Ω i → E}
   refine ⟨hX, hZ, tendsto_probabilityMeasure_of_forall_le_liminf_lintegral fun f ↦ ?_⟩
   simp only [Measure.coe_toProbabilityMeasure]
   have hf : Measurable fun x ↦ (f x : ℝ≥0∞) := f.continuous.measurable.coe_nnreal_ennreal
-  -- Fatou's lemma for the weakly convergent laws of the pairs and the integrand `v⁺ f(x)`.
-  have hcont : Continuous fun p : E × ℝ ↦ ((p.2.toNNReal * f p.1 : ℝ≥0) : ℝ≥0∞) :=
-    ENNReal.continuous_coe.comp (by fun_prop)
-  have hfatou := le_liminf_lintegral_of_tendsto_probabilityMeasure hcont.lowerSemicontinuous
-    h.tendsto
-  simp only [Measure.coe_toProbabilityMeasure, ENNReal.coe_mul] at hfatou
-  have hlim : ∫⁻ p, (p.2.toNNReal : ℝ≥0∞) * f p.1 ∂μ.map (fun ω ↦ (Z ω, V ω)) =
+  -- Fatou's lemma for the weakly convergent laws of `v⁺ f(x)`.
+  have hcont : Continuous fun p : E × ℝ ↦ (p.2.toNNReal * f p.1 : ℝ≥0) :=
+    by fun_prop
+  have hg := h.continuous_comp hcont
+  have hfatou := le_liminf_lintegral_of_tendsto_probabilityMeasure
+    ENNReal.continuous_coe.lowerSemicontinuous hg.tendsto
+  simp only [Measure.coe_toProbabilityMeasure,
+    lintegral_map' ENNReal.continuous_coe.measurable.aemeasurable hg.aemeasurable_limit,
+    lintegral_map' ENNReal.continuous_coe.measurable.aemeasurable (hg.forall_aemeasurable _),
+    Function.comp_apply, ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal] at hfatou
+  have hlim : ∫⁻ ω, ENNReal.ofReal (V ω) * f (Z ω) ∂μ =
       ∫⁻ x, f x ∂(μ.withDensity fun ω ↦ ENNReal.ofReal (V ω)).map Z := by
-    rw [lintegral_map' (by fun_prop) hZV, lintegral_map' hf.aemeasurable hZ]
+    rw [lintegral_map' hf.aemeasurable hZ]
     exact (lintegral_withDensity_eq_lintegral_mul₀ hVm (hf.comp_aemeasurable hZV.fst)).symm
-  have hle (i : ι) : ∫⁻ p, (p.2.toNNReal : ℝ≥0∞) * f p.1
-      ∂(P i).map (fun ω ↦ (X i ω, ((Q i).rnDeriv (P i) ω).toReal)) ≤
-        ∫⁻ x, f x ∂(Q i).map (X i) := by
+  have hle (i : ι) : ∫⁻ ω, ENNReal.ofReal ((Q i).rnDeriv (P i) ω).toReal * f (X i ω) ∂P i ≤
+      ∫⁻ x, f x ∂(Q i).map (X i) := by
     have hXi := h.forall_aemeasurable i
-    rw [lintegral_map' (by fun_prop) hXi, lintegral_map' hf.aemeasurable (hX i)]
-    calc ∫⁻ ω, (((Q i).rnDeriv (P i) ω).toReal.toNNReal : ℝ≥0∞) * f (X i ω) ∂P i
+    rw [lintegral_map' hf.aemeasurable (hX i)]
+    calc ∫⁻ ω, ENNReal.ofReal ((Q i).rnDeriv (P i) ω).toReal * f (X i ω) ∂P i
         = ∫⁻ ω, (Q i).rnDeriv (P i) ω * f (X i ω) ∂P i := by
           refine lintegral_congr_ae ?_
           filter_upwards [(Q i).rnDeriv_ne_top (P i)] with ω hω
-          exact congrArg (· * _) (ENNReal.ofReal_toReal hω)
+          rw [ENNReal.ofReal_toReal hω]
       _ = ∫⁻ ω, f (X i ω) ∂(P i).withDensity ((Q i).rnDeriv (P i)) :=
           (lintegral_withDensity_eq_lintegral_mul₀ (Measure.measurable_rnDeriv _ _).aemeasurable
             (hf.comp_aemeasurable hXi.fst)).symm
@@ -143,9 +146,7 @@ theorem IsContiguous.isProbabilityMeasure_withDensity {Ω : ℕ → Type*} [∀ 
     have h0 := Measure.ae_nonneg_of_tendsto_likelihoodRatioLaw hlim
     rw [Measure.coe_toProbabilityMeasure] at h0
     exact ae_of_ae_map hV h0
-  refine ⟨?_⟩
-  rw [withDensity_apply _ .univ, setLIntegral_univ, ← ofReal_integral_eq_lintegral_ofReal
-    (.of_integral_ne_zero (by rw [hmean]; exact one_ne_zero)) hnn, hmean, ENNReal.ofReal_one]
+  exact TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal hnn hmean
 
 /-- **Le Cam's third lemma.** Let `Q` be contiguous with respect to `P`, and let
 `(X n, dQ n / dP n)` converge in law under `P n` to `(Z, V)`, a pair defined on a space with
@@ -226,10 +227,8 @@ theorem tendstoInDistribution_centralSequence [Fintype k] [DecidableEq k] {I : M
       Real.exp (⟪h, Δ i ω⟫ - ⟪h, I.toEuclideanLin h⟫ / 2)) l 0) :
     TendstoInDistribution Δ l id Q (multivariateGaussian (I.toEuclideanLin h) I) := by
   have hcov (x y : EuclideanSpace ℝ k) :
-      cov[fun z ↦ ⟪x, z⟫, fun z ↦ ⟪y, z⟫; multivariateGaussian 0 I] = ⟪x, I.toEuclideanLin y⟫ := by
-    rw [← covarianceBilin_apply_eq_cov IsGaussian.memLp_two_id,
-      covarianceBilin_multivariateGaussian hI]
-    exact (Matrix.inner_toEuclideanCLM I x y).symm
+      cov[fun z ↦ ⟪x, z⟫, fun z ↦ ⟪y, z⟫; multivariateGaussian 0 I] = ⟪x, I.toEuclideanLin y⟫ :=
+    HasLaw.id.covariance_inner_multivariateGaussian hI x y
   set c := ⟪h, I.toEuclideanLin h⟫ / 2 with hc
   -- The joint limit of the central sequence and the likelihood ratios.
   have hjoint : TendstoInDistribution (fun i ω ↦ (Δ i ω, ((Q i).rnDeriv (P i) ω).toReal)) l
