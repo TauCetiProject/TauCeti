@@ -173,6 +173,22 @@ theorem mapFiberIso_mapFiberIso_fst_eq {x : Spec (.of Ω) ⟶ Limits.pullback p 
   rwa [mapFiberIso_comp (Limits.pullback.fst p g) p rfl rfl rfl rfl,
     mapFiberIso_comp (Limits.pullback.fst p g) p rfl rfl rfl rfl] at h'
 
+/-- The image in `Spec k` of an étale path of `X_K` is constant if the ends of the path have the
+same image in `Spec K`. -/
+theorem mapFiberIso_mapFiberIso_fst_eq_refl {x x₀ : Spec (.of Ω) ⟶ Limits.pullback p g}
+    {x' x₀' : Spec (.of Ω) ⟶ X} {y : Spec (.of Ω) ⟶ Spec (.of k)}
+    (h : x₀ ≫ Limits.pullback.snd p g = x ≫ Limits.pullback.snd p g)
+    (hx : x ≫ Limits.pullback.fst p g = x') (hy : x' ≫ p = y)
+    (hx₀ : x₀ ≫ Limits.pullback.fst p g = x₀') (hy₀ : x₀' ≫ p = y) (γ : fiber x₀ ≅ fiber x) :
+    mapFiberIso p hy₀ hy (mapFiberIso (Limits.pullback.fst p g) hx₀ hx γ) = Iso.refl _ := by
+  have hz : (x ≫ Limits.pullback.snd p g) ≫ g = y := by
+    rw [Category.assoc, ← Limits.pullback.condition, reassoc_of% hx, hy]
+  rw [mapFiberIso_mapFiberIso rfl hx₀ hx hy₀ hy (by rw [reassoc_of% hx₀, hy₀])
+      (by rw [reassoc_of% hx, hy]),
+    ← mapFiberIso_mapFiberIso Limits.pullback.condition.symm h rfl hz hz,
+    Subsingleton.elim (mapFiberIso (Limits.pullback.snd p g) h rfl γ) (Iso.refl _),
+    mapFiberIso_refl]
+
 /-- **The composite `π₁(X_K) → π₁(X) → π₁(Spec k)` is trivial**, for `K` separably closed. -/
 @[simp]
 theorem mapAutFiber_mapAutFiber_fst {x : Spec (.of Ω) ⟶ Limits.pullback p g}
@@ -243,6 +259,22 @@ theorem rationalPointSection_eq_conj
     exact mapFiberIso_trans _ hx (Limits.pullbackSection_fst p g _ _) hx _ _
   rw [hδ]
   exact mapAutFiberSection_eq_conj p a _ _ hy (mapFiberIso_mapFiberIso_fst_eq p g hx hy _ _ γ γ') σ
+
+/-- Let the base point be a `K`-valued point `x` of `X_K` over the identity of `Spec K`. Then
+`s_a σ` is the image under `a` of the loop `σ` of `Spec k`, transported along the image in `X` of
+the étale path `γ`. -/
+theorem rationalPointSection_apply {x : Spec (.of K) ⟶ Limits.pullback p g}
+    {x' x₀ : Spec (.of K) ⟶ X} (hx : x ≫ Limits.pullback.fst p g = x') (hy : x' ≫ p = g)
+    (hx₂ : x ≫ Limits.pullback.snd p g = 𝟙 _) (hx₀ : g ≫ a = x₀)
+    (γ : fiber (Limits.pullbackSection p g (g ≫ a)
+      (by rw [Category.assoc, ha, Category.comp_id])) ≅ fiber x) (σ : Aut (fiber g)) :
+    rationalPointSection p g a ha hx hy γ σ =
+      (mapFiberIso (Limits.pullback.fst p g) ((Limits.pullbackSection_fst p g _ _).trans hx₀) hx
+        γ).conjAut (mapAutFiber a hx₀ σ) := by
+  subst hx₀
+  rw [rationalPointSection_def, mapAutFiberSection_apply,
+    mapFiberIso_mapFiberIso_fst_eq_refl p g ((Limits.pullbackSection_snd p g _ _).trans hx₂.symm)]
+  congr 2
 
 end RationalPoint
 
