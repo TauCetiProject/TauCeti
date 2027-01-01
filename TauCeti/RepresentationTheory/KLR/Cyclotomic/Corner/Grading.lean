@@ -77,6 +77,12 @@ theorem sequenceCornerGrading_piece (d : ℤ) :
   rw [sequenceCornerGrading, InternalGrading.mem_submodule_piece,
     InternalGrading.ofDecomposition_piece, mem_sequenceCornerGradedPiece_iff]
 
+/-- The restricted word-degree spans form an internal direct sum of the corner. -/
+theorem isInternal_sequenceCornerGradedPiece :
+    DirectSum.IsInternal (sequenceCornerGradedPiece P Λ i j) := by
+  rw [← funext (sequenceCornerGrading_piece P Λ i j)]
+  exact (sequenceCornerGrading P Λ i j).isInternal
+
 end Grading
 
 private abbrev cornerProj :=
@@ -111,16 +117,11 @@ theorem map_baseChange_sequenceCornerGradedPiece (d : ℤ) :
 
 variable [DirectSum.Decomposition (gradedPiece P n Λ)]
 
-private theorem isInternal_sequenceCornerGradedPiece :
-    DirectSum.IsInternal (sequenceCornerGradedPiece P Λ i j) := by
-  rw [← funext (sequenceCornerGrading_piece P Λ i j)]
-  exact (sequenceCornerGrading P Λ i j).isInternal
-
 /-- Extension of scalars commutes with taking a degree of a cyclotomic sequence corner. -/
 def sequenceCornerPieceBaseChangeEquiv (d : ℤ) :
     k' ⊗[k] sequenceCornerGradedPiece P Λ i j d ≃ₗ[k']
       sequenceCornerGradedPiece P' Λ i j d :=
-  (isInternal_sequenceCornerGradedPiece (P := P) (Λ := Λ) i j).summandBaseChangeEquiv
+  (isInternal_sequenceCornerGradedPiece P Λ i j).summandBaseChangeEquiv
     (baseChangeSequenceCornerEquiv hP j i) (map_baseChange_sequenceCornerGradedPiece i j hP d)
 
 /-- On pure tensors the degreewise comparison agrees with the full corner comparison. -/

@@ -73,6 +73,15 @@ instance instProjectiveSequenceCornerPiece (d : ℤ) :
 
 end Grading
 
+/-- The word-degree spans of a cyclotomic sequence corner over a field have finite
+Laurent support whenever the ambient spans form a direct sum. -/
+theorem hasFiniteLaurentSupport_sequenceCornerGradedPiece {K : Type*} [Field K]
+    (Q : Parameters A K) (Λ : I → ℕ) {n : ℕ} (i j : Fin n → I)
+    [DirectSum.Decomposition (gradedPiece Q n Λ)] :
+    HasFiniteLaurentSupport K (fun d ↦ sequenceCornerGradedPiece Q Λ i j d) := by
+  rw [← funext (sequenceCornerGrading_piece Q Λ i j)]
+  exact (sequenceCornerGrading Q Λ i j).hasFiniteLaurentSupport
+
 variable [Fact P.IsHomogeneous]
 
 private local instance : Fact (Parameters.universalHomogeneous A).IsHomogeneous :=
@@ -109,14 +118,13 @@ theorem rankAtStalk_sequenceCornerPiece_eq (P' : Parameters A k') [Fact P'.IsHom
 of the field and of the homogeneous parameters. -/
 theorem gradedDimension_sequenceCorner_eq {K K' : Type*} [Field K] [Field K']
     (Q : Parameters A K) (Q' : Parameters A K') [Fact Q.IsHomogeneous] [Fact Q'.IsHomogeneous] :
-    gradedDimension K (fun d ↦ (sequenceCornerGrading Q Λ i j).piece d)
-        (sequenceCornerGrading Q Λ i j).hasFiniteLaurentSupport =
-      gradedDimension K' (fun d ↦ (sequenceCornerGrading Q' Λ i j).piece d)
-        (sequenceCornerGrading Q' Λ i j).hasFiniteLaurentSupport := by
+    gradedDimension K (fun d ↦ sequenceCornerGradedPiece Q Λ i j d)
+        (hasFiniteLaurentSupport_sequenceCornerGradedPiece Q Λ i j) =
+      gradedDimension K' (fun d ↦ sequenceCornerGradedPiece Q' Λ i j d)
+        (hasFiniteLaurentSupport_sequenceCornerGradedPiece Q' Λ i j) := by
   ext d
   rw [coeff_gradedDimension, coeff_gradedDimension]
   apply congrArg Nat.cast
-  rw [sequenceCornerGrading_piece, sequenceCornerGrading_piece]
   simpa only [Module.rankAtStalk_eq_finrank_of_isDomain] using
     rankAtStalk_sequenceCornerPiece_eq Q Λ i j Q' d ⊥ ⊥
 
