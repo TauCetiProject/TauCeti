@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ReducedBasis
 import Mathlib.Analysis.Convex.Measure
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Order.Module.Pointwise
-import TauCeti.Analysis.Convex.Gauge.StarConvex
+import TauCeti.Analysis.Convex.Gauge.Basic
 import TauCeti.Analysis.Convex.Star
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.LocallyConvex.Absorbent
