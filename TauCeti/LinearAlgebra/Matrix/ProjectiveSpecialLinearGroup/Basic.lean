@@ -187,12 +187,18 @@ namespace Subgroup
 
 variable (H : Subgroup SL(2, ℤ))
 
+/-- The preimage of the projective image of a modular subgroup is obtained by adjoining
+the center of `SL(2, ℤ)`. -/
+@[simp]
+theorem comap_map_sl2zToPSL2R : (H.map sl2zToPSL2R).comap sl2zToPSL2R = H.withCenter := by
+  rw [comap_map_eq, sl2zToPSL2R_ker, withCenter_def]
+
 /-- **The arithmetic index of a modular subgroup.** The image of `H ≤ SL(2, ℤ)` in `PSL(2, ℝ)`
 has index `[SL(2, ℤ) : ±H]` in the image of `SL(2, ℤ)`, since `sl2zToPSL2R` has kernel `{±I}`. -/
 theorem relIndex_map_sl2zToPSL2R :
     (H.map sl2zToPSL2R).relIndex psl2zToPSL2R.range = H.withCenter.index := by
-  rw [← TauCeti.range_sl2zToPSL2R_eq_range_psl2zToPSL2R, ← index_comap, comap_map_eq,
-    sl2zToPSL2R_ker, withCenter_def]
+  rw [← TauCeti.range_sl2zToPSL2R_eq_range_psl2zToPSL2R, ← index_comap,
+    comap_map_sl2zToPSL2R]
 
 /-- Adjoining `-1` does not change the image in `PSL(2, ℝ)`: the image of `±H` is that of `H`,
 since `sl2zToPSL2R` has kernel `{±I}`. -/
