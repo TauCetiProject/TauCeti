@@ -148,42 +148,20 @@ theorem exists_norm_integral_toSphere_cexp_le :
         C * (1 + ‖ξ‖) ^ (-(((Module.finrank ℝ E : ℝ) - 1) / 2)) := by
   set M : ℝ := ((volume : Measure E).toSphere univ).toReal
   have hM : 0 ≤ M := ENNReal.toReal_nonneg
-  have hnorm (ξ : E) :
-      ‖∫ y : sphere (0 : E) 1,
-          cexp (((-(2 * π * ⟪ξ, (y : E)⟫) : ℝ) : ℂ) * I) ∂(volume : Measure E).toSphere‖ =
-        M * ‖besselZonal (Module.finrank ℝ E) ((2 * π * ‖ξ‖ : ℝ) : ℂ) 1‖ := by
-    have heq :
-        (fun y : sphere (0 : E) 1 ↦ cexp (((-(2 * π * ⟪ξ, (y : E)⟫) : ℝ) : ℂ) * I)) =
-        (fun y : sphere (0 : E) 1 ↦ cexp (I * ((-(2 * π) : ℝ) : ℂ) * ⟪ξ, (y : E)⟫)) := by
-      funext y
-      congr 1
-      push_cast
-      ring
-    rw [heq, integral_toSphere_exp_inner]
-    have hz : besselZonal (Module.finrank ℝ E) ((-(2 * π) : ℝ) : ℂ) ‖ξ‖ =
-        besselZonal (Module.finrank ℝ E) ((2 * π * ‖ξ‖ : ℝ) : ℂ) 1 := by
-      rw [Complex.ofReal_mul (2 * π) ‖ξ‖, ← besselZonal_mul_right, mul_one,
-        ← besselZonal_neg_left]
-      congr 1
-      push_cast
-      ring
-    rw [hz, norm_mul, Complex.norm_real, Real.norm_of_nonneg ENNReal.toReal_nonneg]
-  rcases lt_or_ge (Module.finrank ℝ E) 2 with hd | hd
-  · refine ⟨M, hM, fun ξ ↦ ?_⟩
-    have hd1 : (Module.finrank ℝ E : ℝ) ≤ 1 := by
-      exact_mod_cast (by omega : Module.finrank ℝ E ≤ 1)
-    rw [hnorm]
-    exact mul_le_mul_of_nonneg_left
-      ((norm_besselZonal_le_one _ (by simp) _).trans
-        (Real.one_le_rpow (by linarith [norm_nonneg ξ]) (by linarith))) hM
-  obtain ⟨C, hC0, hC⟩ := exists_norm_besselZonal_le (Module.finrank ℝ E)
+  obtain ⟨C, hC0, hC⟩ := exists_norm_integral_uniformSphereMeasure_cexp_le (E := E)
   refine ⟨M * C, mul_nonneg hM hC0, fun ξ ↦ ?_⟩
-  have hd' : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hd
-  rw [hnorm, mul_assoc M C]
-  refine mul_le_mul_of_nonneg_left ((hC (2 * π * ‖ξ‖) (by positivity)).trans
-    (mul_le_mul_of_nonneg_left ?_ hC0)) hM
-  apply Real.rpow_le_rpow_of_nonpos (by positivity)
-  · nlinarith [Real.two_le_pi, norm_nonneg ξ]
-  · linarith
+  have heq :
+      (fun y : sphere (0 : E) 1 ↦ cexp (((-(2 * π * ⟪ξ, (y : E)⟫) : ℝ) : ℂ) * I)) =
+      (fun y : sphere (0 : E) 1 ↦ cexp (I * ((-(2 * π) : ℝ) : ℂ) * ⟪ξ, (y : E)⟫)) := by
+    funext y
+    congr 1
+    push_cast
+    ring
+  rw [heq, integral_toSphere_exp_inner,
+    besselZonal_finrank_eq_integral_uniformSphereMeasure, norm_mul, Complex.norm_real,
+    Real.norm_of_nonneg ENNReal.toReal_nonneg, mul_assoc]
+  have hc := hC ξ
+  rw [heq] at hc
+  exact mul_le_mul_of_nonneg_left hc hM
 
 end TauCeti

@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Uniform.Sphere.PolarAngle
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
 # Spherical caps and ball growth of the uniform measure on the sphere
 
-In dimension `d ≥ 2`, the uniform probability on the unit sphere assigns to a cap of height
+In every dimension `d`, the uniform probability on the unit sphere assigns to a cap of height
 `h > 0` a mass of at most a constant times `h ^ ((d - 1) / 2)`. Consequently every closed ball
 of radius `ρ`, with arbitrary centre in the ambient space, meets the sphere in mass at most
 a constant times `ρ ^ (d - 1)`. Together with the decay of the Fourier transform, this gives the
@@ -39,42 +41,6 @@ namespace TauCeti.Probability
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-private theorem density_le_cap_weight {p t : ℝ} (ht : t ∈ Ico (0 : ℝ) 1) :
-    (1 - t ^ 2) ^ p ≤ (2 : ℝ) ^ |p| * (1 - t) ^ p := by
-  have h₁ : 0 < 1 - t := by linarith [ht.2]
-  have hlow : 1 - t ≤ 1 - t ^ 2 := by nlinarith [mul_nonneg ht.1 (sub_nonneg.2 ht.2.le)]
-  have hupp : 1 - t ^ 2 ≤ 2 * (1 - t) := by nlinarith [sq_nonneg (1 - t)]
-  rcases le_total 0 p with hp | hp
-  · calc (1 - t ^ 2) ^ p ≤ (2 * (1 - t)) ^ p :=
-          Real.rpow_le_rpow (by linarith) hupp hp
-      _ = (2 : ℝ) ^ |p| * (1 - t) ^ p := by
-          rw [Real.mul_rpow (by norm_num) h₁.le, abs_of_nonneg hp]
-  · calc (1 - t ^ 2) ^ p ≤ (1 - t) ^ p :=
-          Real.rpow_le_rpow_of_nonpos h₁ hlow hp
-      _ ≤ (2 : ℝ) ^ |p| * (1 - t) ^ p :=
-          le_mul_of_one_le_left (Real.rpow_nonneg h₁.le _)
-            (Real.one_le_rpow (by norm_num) (abs_nonneg p))
-
-private theorem lintegral_cap_weight {p h : ℝ} (hp : -1 < p) (hh : 0 < h) :
-    ∫⁻ t in Ioo (1 - h) 1, ENNReal.ofReal ((1 - t) ^ p) =
-      ENNReal.ofReal (h ^ (p + 1) / (p + 1)) := by
-  have hle : 1 - h ≤ 1 := by linarith
-  have hi : IntervalIntegrable (fun u : ℝ ↦ u ^ p) volume 0 h :=
-    intervalIntegral.intervalIntegrable_rpow' hp
-  have hi' : IntervalIntegrable (fun t : ℝ ↦ (1 - t) ^ p) volume (1 - h) 1 := by
-    simpa using (hi.comp_sub_left 1).symm
-  have hint : IntegrableOn (fun t : ℝ ↦ (1 - t) ^ p) (Ioo (1 - h) 1) :=
-    (hi'.1).mono_set Ioo_subset_Ioc_self
-  rw [← ofReal_integral_eq_lintegral_ofReal hint]
-  · congr 1
-    rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hle,
-      intervalIntegral.integral_comp_sub_left (fun u : ℝ ↦ u ^ p) 1]
-    simp only [sub_self, sub_sub_cancel]
-    rw [integral_rpow (Or.inl hp), Real.zero_rpow (by linarith)]
-    ring
-  · filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-    exact Real.rpow_nonneg (by linarith [ht.2]) _
 
 private theorem uniformSphereMeasure_cap_le_of_le_one (hd : 2 ≤ Module.finrank ℝ E)
     {η : E} (hη : ‖η‖ = 1) {h : ℝ} (hh : 0 < h) (hh1 : h ≤ 1) :
@@ -113,7 +79,11 @@ private theorem uniformSphereMeasure_cap_le_of_le_one (hd : 2 ≤ Module.finrank
         rw [mul_assoc]
         have ht' : 1 - h ≤ t := ht.1
         have ht0 : t ∈ Ico (0 : ℝ) 1 := ⟨by linarith, ht.2.2⟩
-        exact mul_le_mul_of_nonneg_left (density_le_cap_weight ht0) hc.le
+        have hcomp : (1 - t ^ 2) ^ p ≤ (2 : ℝ) ^ |p| * (1 - t) ^ p :=
+          rpow_le_two_rpow_abs_mul (x := 1 - t) (y := 1 - t ^ 2)
+            (by nlinarith [mul_nonneg ht0.1 (sub_nonneg.2 ht0.2.le), ht0.2])
+            (by nlinarith [sq_nonneg (1 - t)])
+        exact mul_le_mul_of_nonneg_left hcomp hc.le
     _ ≤ ∫⁻ t in Ico (1 - h) 1,
           ENNReal.ofReal K * ENNReal.ofReal ((1 - t) ^ p) :=
         lintegral_mono_set fun t ht ↦ ⟨ht.1, ht.2.2⟩
@@ -123,14 +93,12 @@ private theorem uniformSphereMeasure_cap_le_of_le_one (hd : 2 ≤ Module.finrank
           Measure.restrict_congr_set Ioo_ae_eq_Ico.symm]
     _ ≤ ENNReal.ofReal ((c * (2 : ℝ) ^ |p| / (((d : ℝ) - 1) / 2) + 1) *
           h ^ (((d : ℝ) - 1) / 2)) := by
-        rw [lintegral_cap_weight hp hh, ← ENNReal.ofReal_mul hK]
+        rw [lintegral_ofReal_sub_rpow_Ioo hp (show 1 - h ≤ 1 by linarith), sub_sub_cancel,
+            ← ENNReal.ofReal_mul hK]
         apply ENNReal.ofReal_le_ofReal
         rw [show p + 1 = ((d : ℝ) - 1) / 2 by dsimp [p]; ring, add_mul, one_mul]
         dsimp [K]
-        have hh' : 0 ≤ h ^ (((d : ℝ) - 1) / 2) := by positivity
-        suffices c * (2 : ℝ) ^ |p| * (h ^ (((d : ℝ) - 1) / 2) / (((d : ℝ) - 1) / 2)) =
-            c * (2 : ℝ) ^ |p| / (((d : ℝ) - 1) / 2) * h ^ (((d : ℝ) - 1) / 2) by linarith
-        ring
+        exact (le_of_eq (by ring)).trans (le_add_of_nonneg_right (by positivity))
 
 private theorem uniformSphereMeasure_cap_le_of_pos (hd : 2 ≤ Module.finrank ℝ E)
     {η : E} (hη : ‖η‖ = 1)
@@ -163,17 +131,25 @@ private theorem uniformSphereMeasure_cap_le_of_pos (hd : 2 ≤ Module.finrank �
           have hone : 1 ≤ h ^ (((d : ℝ) - 1) / 2) := Real.one_le_rpow hh1.le hα.le
           nlinarith
 
-/-- **Mass of a spherical cap.** In dimension `d ≥ 2`, for a unit vector `η` and any `h : ℝ`, the
+/-- **Mass of a spherical cap.** In any dimension `d`, for a unit vector `η` and any `h : ℝ`, the
 uniform measure of the cap of points `y` with `1 - h ≤ ⟪η, y⟫` is at most a constant depending
 only on `d` times `h ^ ((d - 1) / 2)`. For `h < 0` the cap is empty. -/
-theorem uniformSphereMeasure_cap_le (hd : 2 ≤ Module.finrank ℝ E) {η : E} (hη : ‖η‖ = 1)
-    (h : ℝ) :
+theorem uniformSphereMeasure_cap_le {η : E} (hη : ‖η‖ = 1) (h : ℝ) :
     uniformSphereMeasure E {y : sphere (0 : E) 1 | 1 - h ≤ ⟪η, (y : E)⟫} ≤
       ENNReal.ofReal
         ((polarConstant (Module.finrank ℝ E) *
           (2 : ℝ) ^ |((Module.finrank ℝ E : ℝ) - 3) / 2| /
           (((Module.finrank ℝ E : ℝ) - 1) / 2) + 1) *
           h ^ (((Module.finrank ℝ E : ℝ) - 1) / 2)) := by
+  rcases lt_or_ge (Module.finrank ℝ E) 2 with hd | hd
+  · rcases Nat.eq_zero_or_pos (Module.finrank ℝ E) with h0 | h1
+    · have : Subsingleton E := Module.finrank_zero_iff.mp h0
+      simp
+    · have h1' : Module.finrank ℝ E = 1 := by omega
+      have : Nontrivial E := Module.nontrivial_of_finrank_pos h1
+      simp only [h1', Nat.cast_one, sub_self, zero_div, div_zero, Real.rpow_zero, zero_add,
+        mul_one, ENNReal.ofReal_one]
+      exact prob_le_one
   rcases lt_trichotomy h 0 with hneg | rfl | hpos
   · have hempty : {y : sphere (0 : E) 1 | 1 - h ≤ ⟪η, (y : E)⟫} = ∅ := by
       ext y
@@ -202,10 +178,10 @@ theorem uniformSphereMeasure_cap_le (hd : 2 ≤ Module.finrank ℝ E) {η : E} (
     linarith
   · exact uniformSphereMeasure_cap_le_of_pos hd hη hpos
 
-/-- **Ball growth of the uniform sphere measure.** In dimension `d ≥ 2`, the uniform measure of
+/-- **Ball growth of the uniform sphere measure.** In any dimension `d`, the uniform measure of
 the points of the unit sphere in a closed ball of radius `ρ` about any point of the ambient
 space is at most a constant depending only on `d` times `ρ ^ (d - 1)`. -/
-theorem uniformSphereMeasure_closedBall_le (hd : 2 ≤ Module.finrank ℝ E) (x : E) (ρ : ℝ) :
+theorem uniformSphereMeasure_closedBall_le (x : E) (ρ : ℝ) :
     uniformSphereMeasure E {y : sphere (0 : E) 1 | (y : E) ∈ closedBall x ρ} ≤
       ENNReal.ofReal
         ((polarConstant (Module.finrank ℝ E) *
@@ -233,9 +209,13 @@ theorem uniformSphereMeasure_closedBall_le (hd : 2 ≤ Module.finrank ℝ E) (x 
       dsimp only [mem_ofPred_eq]
       nlinarith
     refine (measure_mono hsub).trans
-      ((uniformSphereMeasure_cap_le hd (hnorm y₀) (2 * ρ ^ 2)).trans_eq ?_)
+      ((uniformSphereMeasure_cap_le (hnorm y₀) (2 * ρ ^ 2)).trans_eq ?_)
     congr 1
     set d := Module.finrank ℝ E
+    have hd : 1 ≤ d := by
+      have : Nontrivial E := ⟨⟨(y₀ : E), 0, fun h ↦ by
+        simpa [h] using norm_eq_of_mem_sphere y₀⟩⟩
+      exact Module.finrank_pos
     have hpow : (2 * ρ ^ 2) ^ (((d : ℝ) - 1) / 2) =
         (2 : ℝ) ^ (((d : ℝ) - 1) / 2) * ρ ^ (d - 1) := by
       rw [Real.mul_rpow (by norm_num) (by positivity), ← Real.rpow_natCast ρ 2,
@@ -247,13 +227,28 @@ theorem uniformSphereMeasure_closedBall_le (hd : 2 ≤ Module.finrank ℝ E) (x 
     rw [hpow]
     ring
 
-/-- **Ball growth of surface measure.** In dimension `d ≥ 2`, the surface measure of the unit
+/-- **Ball growth of surface measure.** In any dimension `d`, the surface measure of the unit
 sphere assigns to every closed ambient ball of radius `ρ` mass at most a constant times
 `ρ ^ (d - 1)`, independently of the centre. -/
-theorem exists_toSphere_closedBall_le (hd : 2 ≤ Module.finrank ℝ E) :
+theorem exists_toSphere_closedBall_le :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (x : E) (ρ : ℝ),
       ((volume : Measure E).toSphere {y : sphere (0 : E) 1 | (y : E) ∈ closedBall x ρ}) ≤
         ENNReal.ofReal (C * ρ ^ (Module.finrank ℝ E - 1)) := by
+  rcases lt_or_ge (Module.finrank ℝ E) 2 with hd | hd
+  · set M : ℝ := ((volume : Measure E).toSphere univ).toReal
+    refine ⟨M, ENNReal.toReal_nonneg, fun x ρ ↦ ?_⟩
+    set S : Set (sphere (0 : E) 1) := {y | (y : E) ∈ closedBall x ρ}
+    rcases S.eq_empty_or_nonempty with hS | ⟨y₀, _⟩
+    · rw [hS, measure_empty]
+      exact bot_le
+    · have : Nontrivial E := ⟨⟨(y₀ : E), 0, fun h ↦ by
+        simpa [h] using norm_eq_of_mem_sphere y₀⟩⟩
+      have hpos : 0 < Module.finrank ℝ E := Module.finrank_pos
+      have hd1 : Module.finrank ℝ E - 1 = 0 := by omega
+      rw [hd1, pow_zero, mul_one]
+      dsimp only [M]
+      rw [ENNReal.ofReal_toReal (measure_ne_top _ _)]
+      exact measure_mono (subset_univ _)
   set d := Module.finrank ℝ E
   let A : ℝ := 2 * Real.pi ^ ((d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2)
   let B : ℝ := (polarConstant d * (2 : ℝ) ^ |((d : ℝ) - 3) / 2| / (((d : ℝ) - 1) / 2) + 1) *
@@ -276,7 +271,7 @@ theorem exists_toSphere_closedBall_le (hd : 2 ≤ Module.finrank ℝ E) :
       exact hρ.trans_le dist_nonneg
     rw [hempty, measure_empty]
     exact bot_le
-  have hb := uniformSphereMeasure_closedBall_le hd x ρ
+  have hb := uniformSphereMeasure_closedBall_le (E := E) x ρ
   rw [uniformSphereMeasure_apply] at hb
   have hA0 : ENNReal.ofReal A ≠ 0 := (ENNReal.ofReal_pos.2 hA).ne'
   have := (ENNReal.div_le_iff hA0 ENNReal.ofReal_ne_top).1 hb

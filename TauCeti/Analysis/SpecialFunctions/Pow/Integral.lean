@@ -94,6 +94,8 @@ leaving the Sobolev space.
   number `k` and `0 ≤ a`.
 * `TauCeti.lintegral_ofReal_sub_pow_Ioo`:
   `∫⁻ t in (a, b), (b - t) ^ k = (b - a) ^ (k + 1) / (k + 1)` for a natural number `k` and `a ≤ b`.
+* `TauCeti.lintegral_ofReal_sub_rpow_Ioo`:
+  `∫⁻ t in (a, b), (b - t) ^ s = (b - a) ^ (s + 1) / (s + 1)` for real `s > -1` and `a ≤ b`.
 * `TauCeti.lintegral_Ici_ofReal_sub`: `∫⁻ s in [x, ∞), (y - s)⁺ = ((y - x)⁺)² / 2`.
 * `TauCeti.lintegral_Icc_ofReal_sub_sq`: `∫⁻ x in [c - a, c + a], (x - c) ^ 2 = (2 a ^ 3 / 3)⁺`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi`: `∫⁻ t in (0, ∞), t ^ s = ∞`, for every `s`.
@@ -221,6 +223,16 @@ theorem lintegral_ofReal_sub_pow_Ioo (k : ℕ) {a b : ℝ} (hab : a ≤ b) :
     (s := Ioo 0 (b - a)) measurableSet_Ioo (f := fun t ↦ ENNReal.ofReal (t ^ k)) (by fun_prop)
   rwa [preimage_const_sub_Ioo, sub_sub_cancel, sub_zero,
     lintegral_ofReal_pow_Ioo k (sub_nonneg.2 hab)] at h
+
+/-- The lower integral of `(b - t) ^ s` over `(a, b)` for a real exponent `s > -1` is
+`(b - a) ^ (s + 1) / (s + 1)`: the reflection of `TauCeti.lintegral_ofReal_rpow_Ioo`. -/
+theorem lintegral_ofReal_sub_rpow_Ioo {s : ℝ} (hs : -1 < s) {a b : ℝ} (hab : a ≤ b) :
+    ∫⁻ t in Ioo a b, ENNReal.ofReal ((b - t) ^ s) =
+      ENNReal.ofReal ((b - a) ^ (s + 1) / (s + 1)) := by
+  have h := (Measure.measurePreserving_sub_left volume b).setLIntegral_comp_preimage
+    (s := Ioo 0 (b - a)) measurableSet_Ioo (f := fun t ↦ ENNReal.ofReal (t ^ s)) (by fun_prop)
+  rwa [preimage_const_sub_Ioo, sub_sub_cancel, sub_zero,
+    lintegral_ofReal_rpow_Ioo hs (sub_nonneg.2 hab)] at h
 
 /-- The area of the triangle `{x ≤ s < t < y}`: `∫_{s ≥ x} (y - s)⁺ ds = ((y - x)⁺)² / 2`. The
 integrand vanishes on `[y, ∞)`, so this is the case `k = 1` of

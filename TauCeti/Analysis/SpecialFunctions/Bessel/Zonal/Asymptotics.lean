@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Sphere
 public import TauCeti.Probability.Distributions.Uniform.Sphere.PolarAngle
 import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Bound
 import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.JY
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
 # Asymptotics and decay of zonal Bessel functions
@@ -180,10 +181,8 @@ theorem exists_norm_besselZonal_le (n : ℕ) :
             mul_le_mul_of_nonneg_left (hA z hz0) (by positivity)
         _ = K * z ^ (-α) := by rw [hKdef]; ring
     have hcompare : z ^ (-α) ≤ (2 : ℝ) ^ α * (1 + z) ^ (-α) := by
-      refine (Real.rpow_le_rpow_of_nonpos (show 0 < (1 + z) / 2 by positivity)
-        (show (1 + z) / 2 ≤ z by linarith) (show -α ≤ 0 by linarith)).trans_eq ?_
-      rw [Real.div_rpow h1z.le (by norm_num), Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 2),
-        div_inv_eq_mul, mul_comm]
+      simpa only [abs_neg, abs_of_pos hα] using
+        rpow_le_two_rpow_abs_mul (x := 1 + z) (y := z) (p := -α) (by linarith) (by linarith)
     calc ‖besselZonal n (z : ℂ) 1‖ ≤ K * z ^ (-α) := hbound
       _ ≤ max K 1 * ((2 : ℝ) ^ α * (1 + z) ^ (-α)) :=
         mul_le_mul (le_max_left _ _) hcompare (by positivity) (le_max_of_le_left hK)
