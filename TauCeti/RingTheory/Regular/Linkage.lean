@@ -170,11 +170,10 @@ private theorem exists_det_mul_sub_mem (f x : Fin n → R) (A : Matrix (Fin n) (
       (L.f k).hom (((koszulComplex.map Aᵀ.mulVecLin hg).f k).hom z) - y • z := rfl
   have hcomm : D ≫ Q.π = 0 := by
     refine HomologicalComplex.to_single_hom_ext (ModuleCat.hom_ext (LinearMap.ext fun z ↦ ?_))
-    -- `⋀⁰ Aᵀ` is the identity, as `exteriorPower.zeroEquiv` is natural. `map_f_hom_apply` is
-    -- applied as a term: `z` is an element of `⋀⁰ Rᵐ⁺¹` only after unfolding `Q.complex`.
+    -- `⋀⁰ Aᵀ` is the identity by `map_f_zero`, applied as a term: rewriting with it gives an
+    -- ill-typed goal, as the degree-zero terms of `K(f)` and `K(x)` are only definitionally equal.
     have hz : ((koszulComplex.map Aᵀ.mulVecLin hg).f 0).hom z = z :=
-      (koszulComplex.map_f_hom_apply _ hg 0 z).trans ((exteriorPower.zeroEquiv R _).injective
-        (LinearMap.congr_fun (exteriorPower.zeroEquiv_naturality _) z))
+      congr(($(koszulComplex.map_f_zero Aᵀ.mulVecLin hg)).hom z).trans (ModuleCat.id_apply _ z)
     rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply, hD, map_sub, map_smul,
       hz, HomologicalComplex.zero_f, ModuleCat.hom_zero, LinearMap.zero_apply]
     exact sub_eq_zero.2 (hL z)
