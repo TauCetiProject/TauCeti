@@ -35,7 +35,7 @@ for real or complex scalars, homotopy invariant; a homotopy equivalence therefor
 isomorphism. As for the additive pullback, no hypothesis on the map, such as properness, is needed.
 
 Over a compact normal base and for real or complex scalars, every class is `[E] - n` for a bundle
-`E` and a natural number `n` (`TauCeti.TopologicalKZero.exists_eq_of_sub_natCast`).
+`E` and a natural number `n` (`TauCeti.TopologicalKZero.exists_eq_sub_natCast`).
 
 ## Main definitions
 
@@ -222,7 +222,7 @@ theorem of_trivial_const (n : ℕ) :
 
 /-- Over a compact normal base, in particular a compact Hausdorff base, every class in `K⁰` of real
 or complex bundles is the difference of the class of a bundle and a natural number. -/
-theorem exists_eq_of_sub_natCast {𝕜 : Type v} [RCLike 𝕜] [CompactSpace X] [NormalSpace X]
+theorem exists_eq_sub_natCast {𝕜 : Type v} [RCLike 𝕜] [CompactSpace X] [NormalSpace X]
     (a : TopologicalKZero 𝕜 X) :
     ∃ (A : FiniteRankAtlas 𝕜 X) (n : ℕ), a = SplitK0.of A - n := by
   obtain ⟨A, D, rfl⟩ := SplitK0.exists_eq_sub a

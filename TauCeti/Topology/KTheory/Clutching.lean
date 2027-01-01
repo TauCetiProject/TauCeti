@@ -159,8 +159,8 @@ theorem exact_pullback_prod_pullback_sub_of_isPushout (sq : IsPushout m g i j)
   simp only [sub_apply, sub_eq_zero, AddMonoidHom.comp_apply, AddMonoidHom.coe_fst,
     AddMonoidHom.coe_snd]
   refine ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨E, n, rfl⟩ := exists_eq_of_sub_natCast a
-    obtain ⟨F, k, rfl⟩ := exists_eq_of_sub_natCast b
+  · obtain ⟨E, n, rfl⟩ := exists_eq_sub_natCast a
+    obtain ⟨F, k, rfl⟩ := exists_eq_sub_natCast b
     obtain ⟨D, N, hE, hF⟩ := exists_of_pullback_eq_add_of_isPushout sq hm
       (E := whitneySum E (trivial 𝕜 A (.const A k))) (F := whitneySum F (trivial 𝕜 B (.const B n)))
       (by

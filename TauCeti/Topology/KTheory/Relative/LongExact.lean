@@ -311,16 +311,21 @@ theorem connectingOfBijOn_pullback (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
   exact congrArg (connecting n hY hZ hZY) (excisionAddEquiv_symm_pullback _ k hk _ hbij z)
 
 /-- Exactness at `K⁻ⁿ(X, Z)` up to excision: `K⁻ⁿ(X, Y) → K⁻ⁿ(X, Z) → K⁻ⁿ(W, V)` is exact. -/
-theorem exact_mapOfSubset_pullback_of_bijOn (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
-    (hZY : Z ⊆ Y) (k : C(W, Y)) (hk : Set.MapsTo k V (Subtype.val ⁻¹' Z))
+theorem exact_mapOfSubset_pullback_of_bijOn (n : ℕ) (hZ : IsClosed Z) (hZY : Z ⊆ Y)
+    (k : C(W, Y)) (hk : Set.MapsTo k V (Subtype.val ⁻¹' Z))
     (hbij : Set.BijOn k Vᶜ (Subtype.val ⁻¹' Z)ᶜ) :
     Function.Exact (mapOfSubset 𝕜 (relativeCubeBoundary_mono hZY))
       (pullback 𝕜 n ((ContinuousMap.subtypeVal Y).comp k) ((Set.mapsTo_preimage _ Z).comp hk)) := by
-  have : CompactSpace Y := isCompact_iff_compactSpace.1 hY.isCompact
+  -- `Y` is the union of `Z` and the image of `W`.
+  have hY : IsCompact Y := by
+    rw [← Subtype.coe_image_univ Y, ← Set.compl_subset_iff_union.1 hbij.surjOn.subset_range,
+      Set.image_union, Subtype.image_preimage_coe, Set.inter_eq_right.2 hZY]
+    exact hZ.isCompact.union ((isCompact_range k.continuous).image continuous_subtypeVal)
+  have : CompactSpace Y := isCompact_iff_compactSpace.1 hY
   have hb := (pullback_bijective_of_bijOn (𝕜 := 𝕜) n k hk
     (hZ.preimage continuous_subtypeVal) hbij).1
   intro z
-  rw [← exact_mapOfSubset_pullback n hY hZ hZY z, ← map_eq_zero_iff _ hb]
+  rw [← exact_mapOfSubset_pullback n hY.isClosed hZ hZY z, ← map_eq_zero_iff _ hb]
   exact Iff.of_eq (congrArg (· = 0)
     (pullback_pullback 𝕜 n (.subtypeVal Y) (Set.mapsTo_preimage _ Z) k hk z).symm)
 

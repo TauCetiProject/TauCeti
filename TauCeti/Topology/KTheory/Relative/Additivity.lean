@@ -92,7 +92,7 @@ private theorem eq_zero_of_forall_pullback_eq_zero (n : ℕ) (hZ : IsClosed Z)
       have hk : Set.BijOn k (V i)ᶜ (Subtype.val ⁻¹' Y s)ᶜ :=
         ⟨fun x hx ↦ (hb.mapsTo hx).2, fun x hx y hy h ↦ hb.injOn hx hy (congrArg Subtype.val h),
           fun x hx ↦ (hb.surjOn ⟨x.property, hx⟩).imp fun p hp ↦ ⟨hp.1, Subtype.ext hp.2⟩⟩
-      obtain ⟨w, rfl⟩ := (exact_mapOfSubset_pullback_of_bijOn n (isClosed_union_iUnion_range hZ _)
+      obtain ⟨w, rfl⟩ := (exact_mapOfSubset_pullback_of_bijOn n
         (isClosed_union_iUnion_range hZ s) hs k ((hf i).mono_right Set.subset_union_left) hk y).1
           ((pullback_mapOfSubset 𝕜 n Set.subset_union_left (f i) (hf i) y).symm.trans (hz i))
       exact ⟨w, (mapOfSubset_mapOfSubset _ _ w).symm⟩
