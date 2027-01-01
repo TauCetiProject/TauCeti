@@ -27,8 +27,8 @@ illustrate `MeasureTheory.Measure.tendsto_cond_offspring_prefix` and its hypothe
   words of length `n` and sum `n - 1`, and its first letter is `0` with probability exactly `½` for
   every `n ≥ 2`, which is also the probability before conditioning.
 * The law `½ δ₀ + ½ δ₁`, of mean `½`: the first conditioned number is `0` with probability `1 / n`,
-  which tends to `0` and not to `½`. The conditioning event has probability `n / 2 ^ n`. So the mean
-  of the offspring law has to be `1`.
+  which tends to `0` and not to `½`. The conditioning event has probability `n / 2 ^ n`. So the
+  limit can fail when the mean of the offspring law is not `1`.
 * A critical law with `ν {k}` proportional to `k ^ (-5/2)` for `k ≥ 2`: its second moment is
   infinite, and the theorems apply to it.
 
@@ -122,7 +122,7 @@ example {ℓ : ℕ} (y : Fin ℓ → ℕ) :
       unitInterval.half_ne_one 1) y
   simpa only [offspringSpan_geometricMeasure_half, one_mul, geometricMeasure_half_singleton] using h
 
-/-! ### Criticality is needed -/
+/-! ### The limit can fail for a law that is not critical -/
 
 /-- For the offspring law `½ δ₀ + ½ δ₁`, the sum of `n` offspring numbers is `k` with probability
 `n.choose k / 2 ^ n`. For `k = n - 1` this is `n / 2 ^ n`: the conditioning event is exponentially
