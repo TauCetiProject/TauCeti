@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.Distributions.Bernoulli.LikelihoodRatio
 import TauCeti.InformationTheory.Hellinger.Kakutani
-import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.Distributions.Bernoulli.Injective
 import TauCeti.Probability.Martingale.DensityProcess.InfinitePi
 import TauCeti.Probability.ProductMeasure.AlmostEverywhere
 import TauCeti.Probability.StrongLaw
@@ -54,9 +54,7 @@ have different parameters. -/
 theorem infinitePi_bernoulliMeasure_mutuallySingular_iff {ι : Type*} [Infinite ι] :
     infinitePi (fun _ : ι ↦ Ber(true, false, p)) ⟂ₘ
       infinitePi (fun _ : ι ↦ Ber(true, false, q)) ↔ p ≠ q := by
-  rw [infinitePi_const_mutuallySingular_iff, not_iff_not]
-  refine ⟨fun h ↦ Subtype.ext ?_, fun h ↦ h ▸ rfl⟩
-  simpa [measureReal_bernoulliMeasure_singleton] using congrArg (fun m ↦ m.real {true}) h
+  simp
 
 /-- If the coins have different parameters, the likelihood ratio of the first `n` tosses, of the
 coin of parameter `p` to that of parameter `q`, tends to `0` almost surely for the latter. -/
@@ -88,7 +86,9 @@ theorem ae_tendsto_prod_bernoulliLikelihoodRatio_top (hpq : p ≠ q) :
   filter_upwards [ae_tendsto_prod_bernoulliLikelihoodRatio_zero hpq.symm,
     ae_forall_eval_infinitePi fun _ ↦ ae_bernoulliLikelihoodRatio_ne_zero p q] with x hx hx0
   -- The likelihood ratio is the inverse of the one with the two coins exchanged.
-  have hinv (t : Bool) := inv_bernoulliLikelihoodRatio hpq.symm t
+  have hinv (t : Bool) : (bernoulliLikelihoodRatio q p t)⁻¹ = bernoulliLikelihoodRatio p q t :=
+    inv_bernoulliLikelihoodRatio (not_and_or.1 fun h ↦ hpq (h.2.trans h.1.symm))
+      (not_and_or.1 fun h ↦ hpq (h.2.trans h.1.symm)) t
   have hx' := (continuous_inv.tendsto _).comp hx
   rw [ENNReal.inv_zero] at hx'
   refine hx'.congr fun n ↦ ?_

@@ -134,8 +134,10 @@ theorem setLIntegral_one_bot_and_not_absolutelyContinuous {Ω : Type*}
     (∀ n s, MeasurableSet[(⊥ : Filtration ℕ ‹MeasurableSpace Ω›) n] s →
         μ s = ∫⁻ _ in s, 1 ∂ν) ∧
       ∫⁻ _, limsup (fun _ : ℕ ↦ (1 : ℝ≥0∞)) atTop ∂ν = μ Set.univ ∧ ¬ μ ≪ ν := by
-  refine ⟨fun _ s hs ↦ ?_, by simp, fun hac ↦ ?_⟩
-  · rcases MeasurableSpace.measurableSet_bot_iff.1 hs with rfl | rfl <;> simp
+  refine ⟨fun n s hs ↦ ?_, by simp, fun hac ↦ ?_⟩
+  · have hbot (n : ℕ) : (⊥ : Filtration ℕ ‹MeasurableSpace Ω›) n = ⊥ := Filtration.const_apply n
+    rw [hbot] at hs
+    rcases MeasurableSpace.measurableSet_bot_iff.1 hs with rfl | rfl <;> simp
   · exact IsProbabilityMeasure.ne_zero μ (eq_zero_of_absolutelyContinuous_of_mutuallySingular hac h)
 
 end MeasureTheory.Measure.MutuallySingular
@@ -155,14 +157,16 @@ example {p q : I} (hpq : p ≠ q) :
 -- equal to the density `μ.rnDeriv ν`.
 example {Ω : Type*} [MeasurableSpace Ω] {μ ν : Measure Ω} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (h : μ ≪ ν) : (∀ᵐ ω ∂μ, μ.rnDeriv ν ω < ∞) ∧ ∫⁻ ω, μ.rnDeriv ν ω ∂ν = μ Set.univ := by
-  have hX (_ : ℕ) (s : Set Ω) (_ : MeasurableSet s) : μ s = ∫⁻ ω in s, μ.rnDeriv ν ω ∂ν :=
+  let ℱ : Filtration ℕ ‹MeasurableSpace Ω› := Filtration.const ℕ _ le_rfl
+  have hconst (n : ℕ) : ℱ n = ‹MeasurableSpace Ω› := Filtration.const_apply n
+  have hℱ : ⨆ n, ℱ n = ‹MeasurableSpace Ω› := by simp only [hconst, iSup_const]
+  have hm (n : ℕ) : Measurable[ℱ n] (μ.rnDeriv ν) := by
+    rw [hconst]
+    exact measurable_rnDeriv μ ν
+  have hX (n : ℕ) (s : Set Ω) (_ : MeasurableSet[ℱ n] s) : μ s = ∫⁻ ω in s, μ.rnDeriv ν ω ∂ν :=
     (setLIntegral_rnDeriv h s).symm
-  have hℱ : ⨆ n, Filtration.const ℕ ‹MeasurableSpace Ω› le_rfl n = ‹MeasurableSpace Ω› :=
-    iSup_const
   constructor
-  · simpa using (absolutelyContinuous_iff_ae_limsup_lt_top hℱ
-      (fun _ ↦ measurable_rnDeriv μ ν) hX).1 h
-  · simpa using (absolutelyContinuous_iff_lintegral_limsup_eq hℱ
-      (fun _ ↦ measurable_rnDeriv μ ν) hX).1 h
+  · simpa using (absolutelyContinuous_iff_ae_limsup_lt_top hℱ hm hX).1 h
+  · simpa using (absolutelyContinuous_iff_lintegral_limsup_eq hℱ hm hX).1 h
 
 end TauCeti.Examples.DensityProcess

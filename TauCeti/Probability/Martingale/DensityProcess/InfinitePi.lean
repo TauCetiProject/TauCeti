@@ -66,7 +66,7 @@ private theorem infinitePi_apply_eq_setLIntegral_prod_Iic [∀ n, IsProbabilityM
     (hμ : ∀ n, μ n = (ν n).withDensity (f n)) (n : ℕ) (s : Set (∀ n, X n))
     (hs : MeasurableSet[Filtration.piLE n] s) :
     infinitePi μ s = ∫⁻ x in s, ∏ i ∈ Iic n, f i (x i) ∂infinitePi ν := by
-  rw [Filtration.piLE_eq_comap_frestrictLe] at hs
+  rw [Filtration.piLE_eq_comap_frestrictLe, Preorder.frestrictLe] at hs
   exact infinitePi_apply_eq_setLIntegral_prod (fun i _ ↦ hf i) (fun i _ ↦ hμ i) hs
 
 /-- **Convergence of likelihood ratios.** Let the `μ n` be probability measures. If `μ n` has
