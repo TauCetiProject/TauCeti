@@ -193,8 +193,8 @@ theorem apply_mem_coinvariantsKer_of_forall_lt
   -- Since `N'(F)` maps into the unipotent radical of `V(J)`, this passes to the image of `π`.
   refine coinvariantsKer_map_le (ρ.comp K.unipotentRadicalPoints.subtype)
     (ρ' := σ.comp J.unipotentRadicalPoints.subtype)
-    (fun n ↦ ⟨_, HopfIdeal.quotientPointsMap_mem_unipotentRadicalPoints hp
-      ⟨n, hle n.property⟩ n.property⟩) π
+    (fun n ↦ ⟨_, HopfIdeal.quotientPointsMap_mem_quotientPointsSubgroup_unipotentRadical hp
+      ⟨n.val, hle n.property⟩ n.property⟩) π
     (fun n x ↦ h K hKp hIK ⟨n, hle n.property⟩ n.property x) (Submodule.mem_map_of_mem ?_)
   rw [(Coinvariants.subsingleton_iff _).mp (hV K hKp hIK)]
   exact Submodule.mem_top
@@ -380,7 +380,7 @@ theorem exists_isCuspidal_injective_hom_normalizedParabolicInd [ValuativeRel F]
   obtain ⟨M, p, hL⟩ :=
     FiniteTypeCommHopfAlgCat.exists_isLeviQuotient (FiniteTypeCommHopfAlgCat.quotient G I)
   obtain ⟨σ, f, h⟩ := exists_isCuspidal_injective_hom_twistedParabolicInd.{a, u, w} hI hX hL
-    hL.quotientPointsMap_surjective (Subgroup.isSmoothCharacter_modulusChar
+    (hL.quotientPointsMap_surjective F) (Subgroup.isSmoothCharacter_modulusChar
       I.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints
       (CharP.char_is_prime 𝓀[F] ℓ).one_lt
       (I.exists_conjModulus_unipotentRadicalPoints_apply_eq_zpow ℓ) r)

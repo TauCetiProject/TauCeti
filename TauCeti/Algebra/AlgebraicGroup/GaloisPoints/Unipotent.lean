@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.AdditiveSection
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.CentralSeries
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Coconnected
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.FieldExtension
 import TauCeti.FieldTheory.GaloisCohomology.AdditiveHilbert90
 
 /-!
@@ -28,10 +29,11 @@ the coordinate in `𝔾ₐ` of a cocycle is a coboundary by the additive Hilbert
 by a one-parameter subgroup of `U` that is defined over `k`.
 
 Consequently a quotient homomorphism `G → Q` of affine groups over `k` whose kernel is unipotent and
-of finite type is surjective on rational points, by the criterion
-`TauCeti.CommHopfAlgCat.IsShortExact.mapDomain_surjective_of_subsingleton_galoisH1` for smooth
-kernels with trivial `H¹`. For a Levi quotient of a parabolic subgroup `P`, whose kernel is the
-unipotent radical, this says that `P(k) → M(k)` is surjective.
+of finite type is surjective on `L`-points for every field `L` over `k`, algebraic or not, by the
+criterion
+`TauCeti.CommHopfAlgCat.IsShortExact.mapDomain_surjective_of_subsingleton_galoisH1_baseChange` for
+smooth kernels with trivial `H¹`. For a Levi quotient of a parabolic subgroup `P`, whose kernel is
+the unipotent radical, this says that `P(L) → M(L)` is surjective.
 
 In characteristic `p` the first statement can fail for the constant group `ℤ/p`, whose cohomology
 is `k/{a ^ p - a}` for `L` separably closed. The second fails for the Frobenius `𝔾ₐ → 𝔾ₐ` over an
@@ -42,7 +44,7 @@ imperfect field, whose kernel is the unipotent group `α_p`.
 * `TauCeti.unipotentCommHopfAlgProperty.subsingleton_nonabelianH1`: the first Galois cohomology of a
   unipotent group in characteristic zero is trivial.
 * `CommHopfAlgCat.Hom.mapDomain_surjective_of_unipotent_kernel`: quotient homomorphisms with
-  unipotent kernel are surjective on rational points in characteristic zero.
+  unipotent kernel are surjective on points over every field extension in characteristic zero.
 
 ## References
 
@@ -138,23 +140,26 @@ end TauCeti.unipotentCommHopfAlgProperty
 
 namespace CommHopfAlgCat.Hom
 
-universe u
+universe u w
 
 variable {k : Type u} [Field k] [CharZero k]
 
 open TauCeti in
-/-- **Quotients by unipotent groups are surjective on rational points** in characteristic zero. Let
-`f` be the coordinate map of a homomorphism `G → Q` of affine groups. If `f` is injective, so that
-`G → Q` is a quotient homomorphism, and the kernel of `G → Q` is unipotent and of finite type, then
-`G(k) → Q(k)` is surjective. -/
+/-- **Quotients by unipotent groups are surjective on points over fields** in characteristic zero.
+Let `f` be the coordinate map of a homomorphism `G → Q` of affine groups over `k`. If `f` is
+injective, so that `G → Q` is a quotient homomorphism, and the kernel of `G → Q` is unipotent and of
+finite type, then `G(L) → Q(L)` is surjective for every field `L` over `k`, algebraic or not. For
+`L = k` these are the rational points. -/
 theorem mapDomain_surjective_of_unipotent_kernel {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ K)
     [Algebra.FiniteType k (CommHopfAlgCat.quotient K (kernelHopfIdeal f))]
     (hf : Function.Injective f.hom)
-    (hker : unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient K (kernelHopfIdeal f))) :
-    Function.Surjective (BialgHom.mapDomain (A := k) f.hom) :=
+    (hker : unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient K (kernelHopfIdeal f)))
+    (L : Type w) [Field L] [Algebra k L] :
+    Function.Surjective (BialgHom.mapDomain (A := L) f.hom) :=
+  have := charZero_of_injective_algebraMap (algebraMap k L).injective
   have := HopfAlgebra.smooth_of_charZero k (CommHopfAlgCat.quotient K (kernelHopfIdeal f))
-  have := hker.subsingleton_nonabelianH1 (SeparableClosure k)
+  have := (hker.baseChange (K := L)).subsingleton_nonabelianH1 (SeparableClosure L)
   (isShortExact_mkQuotient_kernelHopfIdeal f
-    (f.faithfullyFlat_of_injective hf)).mapDomain_surjective_of_subsingleton_galoisH1
+    (f.faithfullyFlat_of_injective hf)).mapDomain_surjective_of_subsingleton_galoisH1_baseChange L
 
 end CommHopfAlgCat.Hom

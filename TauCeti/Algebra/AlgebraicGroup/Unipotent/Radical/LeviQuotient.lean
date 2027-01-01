@@ -27,8 +27,8 @@ images in `P` of parabolic subgroups of `M` are parabolic subgroups of `G`, by
 `TauCeti/Algebra/AlgebraicGroup/Parabolic/Quotient.lean`.
 
 A closed subgroup of `G` that is cut out by a Hopf ideal `I` is the group
-`P = FiniteTypeCommHopfAlgCat.quotient G I`. For it the rational points are also described as a
-subgroup of `G(F)`.
+`P = FiniteTypeCommHopfAlgCat.quotient G I`. For it the points `P(A)` with values in an `F`-algebra
+`A` are also described as a subgroup of `G(A)`.
 
 ## Main definitions
 
@@ -42,9 +42,9 @@ subgroup of `G(F)`.
 * `TauCeti.FiniteTypeCommHopfAlgCat.IsLeviQuotient.smooth_kernel`: the kernel of `P → M` is smooth.
 * `TauCeti.FiniteTypeCommHopfAlgCat.IsLeviQuotient.mapDomain_surjective`,
   `TauCeti.FiniteTypeCommHopfAlgCat.IsLeviQuotient.quotientPointsMap_surjective`: the map
-  `P(F) → M(F)` is surjective if `F` has characteristic zero.
+  `P(L) → M(L)` is surjective for every field `L` over `F`, if `F` has characteristic zero.
 * `TauCeti.FiniteTypeCommHopfAlgCat.IsLeviQuotient.ker_quotientPointsMap`: the kernel of
-  `P(F) → M(F)` is `R_u(P)(F)`.
+  `P(A) → M(A)` is `R_u(P)(A)`, for every `F`-algebra `A`.
 * `TauCeti.FiniteTypeCommHopfAlgCat.exists_isLeviQuotient`: every group `P` has a Levi quotient.
 * `TauCeti.FiniteTypeCommHopfAlgCat.IsLeviQuotient.existsUnique_comp_iff`,
   `TauCeti.FiniteTypeCommHopfAlgCat.IsLeviQuotient.existsUnique_iso`: the universal property of a
@@ -61,7 +61,7 @@ open CategoryTheory
 
 namespace TauCeti.FiniteTypeCommHopfAlgCat
 
-universe u
+universe u w
 
 variable {F : Type u} [Field F] {P M : FiniteTypeCommHopfAlgCat.{u, u} F}
 
@@ -114,31 +114,36 @@ theorem smooth_kernel (hp : IsLeviQuotient p) : smoothCommHopfAlgProperty F
   (smoothCommHopfAlgProperty_iff _).mpr
     ((smoothUnipotentCommHopfAlgProperty_iff _ _).mp hp.smoothUnipotent_kernel).1
 
-/-- **Levi quotients are surjective on rational points** in characteristic zero: if `P → M` is a
-Levi quotient, then `P(F) → M(F)` is surjective. -/
-theorem mapDomain_surjective [CharZero F] (hp : IsLeviQuotient p) :
-    Function.Surjective (BialgHom.mapDomain (A := F) p.hom) :=
+/-- **Levi quotients are surjective on points over fields** in characteristic zero: if `P → M` is a
+Levi quotient, then `P(L) → M(L)` is surjective for every field `L` over `F`. -/
+theorem mapDomain_surjective [CharZero F] (hp : IsLeviQuotient p) (L : Type w) [Field L]
+    [Algebra F L] : Function.Surjective (BialgHom.mapDomain (A := L) p.hom) :=
   p.mapDomain_surjective_of_unipotent_kernel hp.injective
     ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
-      hp.smoothUnipotent_kernel).2
+      hp.smoothUnipotent_kernel).2 L
 
 section ClosedSubgroup
 
 variable {G : FiniteTypeCommHopfAlgCat.{u, u} F} {I : HopfIdeal F G}
   {p : M.obj ⟶ CommHopfAlgCat.quotient G.obj I}
 
-/-- Let `P` be the closed subgroup of `G` that `I` cuts out. The kernel of the map `P(F) → M(F)`
-given by a Levi quotient consists of the rational points of the unipotent radical of `P`. -/
-theorem ker_quotientPointsMap (hp : IsLeviQuotient (P := quotient G I) p) :
-    (CommHopfAlgCat.quotientPointsMap F p).ker = I.unipotentRadicalPoints.subgroupOf _ := by
+/-- Let `P` be the closed subgroup of `G` that `I` cuts out. The kernel of the map `P(A) → M(A)`
+given by a Levi quotient consists of the `A`-points of the unipotent radical of `P`, for every
+`F`-algebra `A`. For `A = F` they are `I.unipotentRadicalPoints`. -/
+theorem ker_quotientPointsMap (hp : IsLeviQuotient (P := quotient G I) p) (A : Type w) [CommRing A]
+    [Algebra F A] : (CommHopfAlgCat.quotientPointsMap A p).ker =
+      (CommHopfAlgCat.quotientPointsSubgroup G.obj I.unipotentRadical
+        (CommAlgCat.of F A)).subgroupOf _ := by
   rw [CommHopfAlgCat.ker_quotientPointsMap, hp.kernelHopfIdeal_eq, ← HopfIdeal.unipotentRadical_def]
 
-/-- **Levi quotients of closed subgroups are surjective on rational points** in characteristic zero:
-if `P → M` is a Levi quotient of the closed subgroup `P` of `G` that `I` cuts out, then
-`P(F) → M(F)` is surjective, for `P(F)` realised as a subgroup of `G(F)`. -/
-theorem quotientPointsMap_surjective [CharZero F] (hp : IsLeviQuotient (P := quotient G I) p) :
-    Function.Surjective (CommHopfAlgCat.quotientPointsMap F p) :=
-  (CommHopfAlgCat.quotientPointsMap_surjective_iff p).mpr hp.mapDomain_surjective
+/-- **Levi quotients of closed subgroups are surjective on points over fields** in characteristic
+zero: if `P → M` is a Levi quotient of the closed subgroup `P` of `G` that `I` cuts out, then
+`P(L) → M(L)` is surjective for every field `L` over `F`, for `P(L)` realised as a subgroup of
+`G(L)`. -/
+theorem quotientPointsMap_surjective [CharZero F] (hp : IsLeviQuotient (P := quotient G I) p)
+    (L : Type w) [Field L] [Algebra F L] :
+    Function.Surjective (CommHopfAlgCat.quotientPointsMap L p) :=
+  (CommHopfAlgCat.quotientPointsMap_surjective_iff p).mpr (hp.mapDomain_surjective L)
 
 end ClosedSubgroup
 

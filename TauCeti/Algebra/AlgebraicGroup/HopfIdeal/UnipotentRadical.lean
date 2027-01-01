@@ -52,9 +52,9 @@ unipotent radical of a Borel subgroup enters the definition of horospherical sub
   `TauCeti.HopfIdeal.normal_unipotentRadicalPoints_subgroupOf` and
   `TauCeti.HopfIdeal.unipotentRadicalPoints_conjugate`: the rational points of `R_u(B)` are normal
   in those of `B`, and compatible with conjugation.
-* `TauCeti.HopfIdeal.quotientPointsMap_mem_unipotentRadicalPoints`: for a quotient homomorphism
-  `B → M`, the unipotent radical of the inverse image of `Q ⊆ M` maps into the unipotent radical of
-  `Q`, on rational points.
+* `TauCeti.HopfIdeal.quotientPointsMap_mem_quotientPointsSubgroup_unipotentRadical`: for a quotient
+  homomorphism `B → M`, the unipotent radical of the inverse image of `Q ⊆ M` maps into the
+  unipotent radical of `Q`, on points with values in any algebra.
 
 ## References
 
@@ -299,15 +299,18 @@ instance normal_unipotentRadicalPoints_subgroupOf (B : HopfIdeal k G) :
     B.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints
 
 /-- Let `B → M` be a quotient homomorphism from a closed subgroup `B` of `G`, and let `B'` be the
-inverse image in `B` of a closed subgroup `Q` of `M`. The map `B(k) → M(k)` takes the rational
-points of `R_u(B')` into those of `R_u(Q)`. -/
-theorem quotientPointsMap_mem_unipotentRadicalPoints {M : FiniteTypeCommHopfAlgCat.{u, u} k}
+inverse image in `B` of a closed subgroup `Q` of `M`. For every `k`-algebra `A`, the map
+`B(A) → M(A)` takes the `A`-points of `R_u(B')` into those of `R_u(Q)`. -/
+theorem quotientPointsMap_mem_quotientPointsSubgroup_unipotentRadical {A : Type*} [CommRing A]
+    [Algebra k A] {M : FiniteTypeCommHopfAlgCat.{u, u} k}
     {B : HopfIdeal k G} {p : M.obj ⟶ CommHopfAlgCat.quotient G.obj B}
     (hp : Function.Injective p.hom) {J : HopfIdeal k M}
-    (g : CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of k k))
-    (hg : g.val ∈ HopfIdeal.unipotentRadicalPoints (G := G) ((J.map p.hom).comapOfSurjective
-      (CommHopfAlgCat.mkQuotient G.obj B).hom (CommHopfAlgCat.mkQuotient_surjective _ _))) :
-    CommHopfAlgCat.quotientPointsMap k p g ∈ J.unipotentRadicalPoints := by
+    (g : CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of k A))
+    (hg : g.val ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj (HopfIdeal.unipotentRadical (G := G)
+      ((J.map p.hom).comapOfSurjective (CommHopfAlgCat.mkQuotient G.obj B).hom
+        (CommHopfAlgCat.mkQuotient_surjective _ _))) (CommAlgCat.of k A)) :
+    CommHopfAlgCat.quotientPointsMap A p g ∈
+      CommHopfAlgCat.quotientPointsSubgroup M.obj J.unipotentRadical (CommAlgCat.of k A) := by
   have hJ : (J.map p.hom).comap p.hom = J := SetLike.ext fun x ↦ mem_comap.trans
     (mem_map_iff_of_faithfullyFlat p.hom (p.faithfullyFlat_of_injective hp))
   have hle := unipotentRadical_comap_le (Q := M) (G := FiniteTypeCommHopfAlgCat.quotient G B)
