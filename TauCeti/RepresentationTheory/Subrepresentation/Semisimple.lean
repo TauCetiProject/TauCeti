@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Subrepresentation
 import Mathlib.RingTheory.Jacobson.Semiprimary
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Triangular
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
@@ -65,6 +66,8 @@ modules over the group algebra, carried across the supremum by
   out of a semisimple representation has a section.
 * `Representation.IntertwiningMap.exists_comp_eq_of_injective`: an intertwining map extends along an
   injective intertwining map into a semisimple representation.
+* `Representation.IntertwiningMap.exists_comp_comp_eq_self`: an intertwining map `f` between
+  semisimple representations has a pseudo-inverse, an intertwining map `g` with `f ∘ g ∘ f = f`.
 * `Representation.IntertwiningMap.isSemisimpleRepresentation_range`: the range of an intertwining
   map out of a semisimple representation is semisimple.
 * `Representation.Equiv.isSemisimpleRepresentation_iff`: an equivalence of representations
@@ -147,11 +150,26 @@ theorem Representation.IntertwiningMap.exists_comp_eq_of_injective {U : Type*} [
     [Module k U] {σ : Representation k G V} {τ : Representation k G U}
     [ρ.IsSemisimpleRepresentation] (f : σ.IntertwiningMap ρ) (hf : Function.Injective f)
     (g : σ.IntertwiningMap τ) : ∃ h : ρ.IntertwiningMap τ, h.comp f = g := by
-  obtain ⟨h, hh⟩ := IsSemisimpleModule.extension_property (equivLinearMapAsModule σ ρ f) hf
-    (equivLinearMapAsModule σ τ g)
+  have hf' : Function.Injective (equivLinearMapAsModule σ ρ f) := fun x y hxy ↦ by
+    rw [equivLinearMapAsModule_apply, equivLinearMapAsModule_apply] at hxy
+    -- `σ.asModule` and `ρ.asModule` are type synonyms of the spaces on which `hf` is stated.
+    exact hf hxy
+  obtain ⟨h, hh⟩ :=
+    IsSemisimpleModule.extension_property _ hf' (equivLinearMapAsModule σ τ g)
   obtain ⟨h, rfl⟩ := (equivLinearMapAsModule ρ τ).surjective h
   exact ⟨h, (equivLinearMapAsModule σ τ).injective
     ((equivLinearMapAsModule_comp h f).trans hh)⟩
+
+/-- **Intertwining maps between semisimple representations have pseudo-inverses**: for such a map
+`f` there is an intertwining map `g` in the opposite direction with `f ∘ g ∘ f = f`. -/
+theorem Representation.IntertwiningMap.exists_comp_comp_eq_self {U : Type*} [AddCommGroup U]
+    [Module k U] {σ : Representation k G U} [ρ.IsSemisimpleRepresentation]
+    [σ.IsSemisimpleRepresentation] (f : ρ.IntertwiningMap σ) :
+    ∃ g : σ.IntertwiningMap ρ, f.comp (g.comp f) = f := by
+  obtain ⟨g, hg⟩ := (equivLinearMapAsModule ρ σ f).exists_comp_comp_eq_self
+  obtain ⟨g, rfl⟩ := (equivLinearMapAsModule σ ρ).surjective g
+  refine ⟨g, (equivLinearMapAsModule ρ σ).injective ?_⟩
+  rw [equivLinearMapAsModule_comp, equivLinearMapAsModule_comp, hg]
 
 /-- **The image of a semisimple representation is semisimple.** The range of an intertwining map
 out of a semisimple representation carries a semisimple representation. -/

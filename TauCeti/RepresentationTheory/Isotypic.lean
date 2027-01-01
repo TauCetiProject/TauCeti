@@ -547,20 +547,10 @@ theorem exists_intertwiningMap_apply_ne_zero_of_isotypicComponent_eq_top
     ⟨⟨v, mem_reject_iff.2 hv'⟩, 0, fun h ↦ hv congr(($h : V))⟩
   obtain ⟨g, hg⟩ := exists_ne_zero_of_isotypicComponent_eq_top
     (isotypicComponent_eq_top_of_injective (σ := σ) R.subtype R.subtype_injective h)
-  -- Its image in `ρ` embeds into `σ`, and this embedding extends to a map from `ρ` to `σ`. But all
-  -- maps from `ρ` to `σ` vanish on `R`.
-  let g' := R.subtype.comp g
-  let p := g'.codRestrict g'.range fun w ↦ ⟨w, rfl⟩
-  obtain ⟨s, hs⟩ := p.exists_comp_eq_id_of_surjective
-    fun ⟨_, w, hw⟩ ↦ ⟨w, Subtype.ext ((g'.codRestrict_apply_coe _ _ w).trans hw)⟩
-  have hp (w : W) : (p w : V) = g w :=
-    (g'.codRestrict_apply_coe _ _ w).trans (by simp [g'])
-  obtain ⟨q, hq⟩ := g'.range.subtype.exists_comp_eq_of_injective g'.range.subtype_injective s
+  -- As a map to `ρ` it has a pseudo-inverse `q` from `ρ` to `σ`, which vanishes on `R`.
+  obtain ⟨q, hq⟩ := (R.subtype.comp g).exists_comp_comp_eq_self
   refine hg (IntertwiningMap.ext <| LinearMap.ext fun w ↦ Subtype.ext ?_)
-  have h0 : q (p w : V) = 0 := hp w ▸ mem_reject_iff.1 (g w).property q
-  have h1 : p (s (p w)) = p w := by simpa using congr($hs (p w))
-  rw [← hq, IntertwiningMap.comp_apply, Subrepresentation.coe_subtype, h0, map_zero] at h1
-  exact (hp w).symm.trans congr(($h1 : V)).symm
+  simpa [mem_reject_iff.1 (g w).property q] using congr($hq.symm w)
 
 /-- **The restriction of an irreducible representation to a factor is the sum of the images of any
 `σ` that maps nontrivially to it.** Let `τ` be an irreducible representation of a monoid `G'` which

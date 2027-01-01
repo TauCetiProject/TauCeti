@@ -8,8 +8,6 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
-import TauCeti.RepresentationTheory.GFinite
-import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # Irreducible representations with a common constituent on a normal subgroup
@@ -84,12 +82,10 @@ private theorem exists_equiv_charTwist_of_ne_zero [IsAlgClosed k] {σ : Represen
   have : Nontrivial E.toSubmodule :=
     ⟨⟨F, mem_cyclicSubrepresentation_self F⟩, 0, fun h ↦ hF congr(($h : _))⟩
   have hcomm (g h : G) : Commute (E.toRepresentation g) (E.toRepresentation h) := by
-    have hN : (h * g)⁻¹ * (g * h) ∈ N := QuotientGroup.eq.1 <| by
-      simpa using IsMulCommutative.is_comm.comm (h : G ⧸ N) g
+    have hN : τ (g * h) = τ (h * g) := τ.apply_eq_of_coe_eq N _ _ <| by
+      simpa using IsMulCommutative.is_comm.comm (g : G ⧸ N) h
     refine LinearMap.ext fun x ↦ Subtype.ext ?_
-    have hx := congr(τ (h * g) $(hτN _ hN x))
-    rw [← mul_apply_eq_comp (τ _), ← map_mul, mul_inv_cancel_left, map_mul, map_mul] at hx
-    simpa only [mul_apply_eq_comp, Subrepresentation.coe_toRepresentation_apply] using hx
+    simpa using congr($hN x)
   obtain ⟨χ, x, hx, hχ⟩ :=
     TauCeti.exists_unitHom_jointEigenvector_of_pairwise_commute_of_isAlgClosed (K := k)
       (V := E.toSubmodule) E.toRepresentation fun g h _ ↦ hcomm g h
@@ -124,10 +120,8 @@ theorem exists_ne_zero_comp_subtype_iff_exists_equiv_charTwist [IsAlgClosed k]
   refine ⟨fun ⟨f, hf⟩ ↦ exists_equiv_charTwist_of_ne_zero hσ hπ hf, fun ⟨χ, hχ, ⟨e⟩⟩ ↦ ?_⟩
   have := IsIrreducible.nontrivial (ρ := σ) inferInstance
   obtain ⟨w, hw⟩ := exists_ne (0 : W)
-  refine ⟨⟨e.toLinearMap, fun n ↦ LinearMap.ext fun w ↦ ?_⟩, fun h ↦ hw ?_⟩
-  · have h := IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap (n : G) w
-    rw [charTwist_apply_apply, MonoidHom.mem_ker.1 (hχ n.property), Units.val_one, one_smul] at h
-    simpa using h
-  · exact (map_eq_zero_iff e e.injective).1 congr($h w)
+  rw [← charTwist_comp_subtype_of_le_ker χ σ hχ]
+  exact ⟨e.toIntertwiningMap.res N.subtype, fun h ↦
+    hw ((map_eq_zero_iff e e.injective).1 (by simpa using congr($h w)))⟩
 
 end Representation

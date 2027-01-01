@@ -14,7 +14,6 @@ import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.GroupTheory.Commensurable
-import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
@@ -115,15 +114,9 @@ theorem isProperMap_mk_comp_subtypeVal {G : Type*} [Group G] [TopologicalSpace G
     (Subgroup.quotientSubgroupOfToQuotient_comp_mk N H).symm
   have hopen : IsOpenMap ι := .of_comp continuous_mk mk_surjective
     (hcomp ▸ isOpenMap_coe.comp hH.isOpenMap_subtypeVal)
-  -- The image of `H` is closed, since the open subgroup `H` acts on its complement.
   have hclosed : IsClosed (range ι) := by
-    rw [← (isQuotientMap_mk N).isClosed_preimage, ← isOpen_compl_iff]
-    convert hH.mul_right (t := ((mk : G → G ⧸ N) ⁻¹' range ι)ᶜ) using 1
-    refine Subset.antisymm (fun g hg ↦ ⟨1, H.one_mem, g, hg, one_mul g⟩) ?_
-    rintro _ ⟨h, hh, g, hg, rfl⟩ ⟨x, hx⟩
-    obtain ⟨x, rfl⟩ := mk_surjective x
-    refine hg ⟨(⟨h, hh⟩⁻¹ * x : H), ?_⟩
-    simpa [ι, QuotientGroup.eq, mul_assoc] using hx
+    rw [← mk_surjective.range_comp, ← hcomp, range_comp, Subtype.range_coe]
+    exact (OpenSubgroup.isClopen_image_mk (N := N) ⟨H, hH⟩).isClosed
   have hc : IsCompact ((N.subgroupOf H : Subgroup H) : Set H) := by
     convert (H.isClosed_of_isOpen hH).isClosedEmbedding_subtypeVal.isCompact_preimage hHN using 1
     ext h

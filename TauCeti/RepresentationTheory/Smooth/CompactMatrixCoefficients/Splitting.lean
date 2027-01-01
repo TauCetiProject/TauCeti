@@ -13,8 +13,10 @@ public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Semi
 
 Let `𝕜` be a star-ordered field, for instance `ℚ`, `ℝ` or `ℂ`, let `G` be a topological group whose
 compact open subgroups form a neighbourhood basis of `1`, and let `σ` be an admissible compact
-representation of `G`, that is, one whose matrix coefficients have compact support. For instance `σ`
-can be an irreducible compact representation, since these are admissible
+representation of `G`. Compact means that `σ` is smooth and that its matrix coefficients with
+respect to smooth linear forms have compact support, admissible that the vectors fixed by a compact
+open subgroup form a finite-dimensional space. For instance `σ` can be an irreducible compact
+representation, since these are admissible
 (`Representation.HasCompactMatrixCoefficients.isAdmissible`). Every smooth representation `ρ` of `G`
 on a space `V` is the direct sum of two subrepresentations,
 

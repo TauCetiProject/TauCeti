@@ -27,7 +27,8 @@ subrepresentation of `τ` to `σ` extend to `τ`.
 As a representation of `H`, `σ` has both properties. A lift or an extension which is equivariant
 under `H` is equivariant under `H ⊔ Z(G)`, since the centre acts by the same scalars on both sides.
 It can then be averaged over the finite set `G ⧸ (H ⊔ Z(G))`. Instead of the centre one can take any
-subgroup that acts by scalars.
+subgroup that acts by scalars. Of the smoothness of `τ` only that of its restriction to `H` is used,
+so that `H` need not be open.
 
 ## Main results
 
@@ -58,12 +59,14 @@ variable {𝕜 G U U' W : Type*} [Field 𝕜] [StarRing 𝕜] [PartialOrder 𝕜
 /-- **Lifting for a fixed central character.** Let `H` and `Z` be subgroups of `G`, for instance `Z`
 the centre, such that `H ⊔ Z` has finite index and the compact open subgroups of `H` form a
 neighbourhood basis of `1`. Let `σ` be a representation of `G` whose restriction to `H` is compact,
-and `p : τ → τ'` a surjective intertwining map from a smooth representation `τ` on which `Z` acts by
-the same scalars as on `σ`. Then every intertwining map from `σ` to `τ'` lifts to `τ`. -/
+and `p : τ → τ'` a surjective intertwining map from a representation `τ` that is smooth on `H`, for
+instance a smooth one, and on which `Z` acts by the same scalars as on `σ`. Then every intertwining
+map from `σ` to `τ'` lifts to `τ`. -/
 theorem HasCompactMatrixCoefficients.exists_comp_eq_of_surjective_of_apply_eq_smul
     (hH : TauCeti.HasCofinalUnitProOrder 𝕜 H)
-    (hσ : ∀ (z : Z) w, σ z w = ω z • w) (hτ : ∀ (z : Z) v, τ z v = ω z • v) [IsSmooth τ]
-    (p : IntertwiningMap τ τ') (hp : Function.Surjective p) (f : IntertwiningMap σ τ') :
+    (hσ : ∀ (z : Z) w, σ z w = ω z • w) (hτ : ∀ (z : Z) v, τ z v = ω z • v)
+    [IsSmooth (τ.comp H.subtype)] (p : IntertwiningMap τ τ') (hp : Function.Surjective p)
+    (f : IntertwiningMap σ τ') :
     ∃ g : IntertwiningMap σ τ, p.comp g = f := by
   have : CharZero 𝕜 := AddMonoidWithOne.toCharZero
   obtain ⟨g, hg⟩ := HasCompactMatrixCoefficients.exists_comp_eq_of_surjective hH
@@ -81,13 +84,14 @@ theorem HasCompactMatrixCoefficients.exists_comp_eq_of_surjective_of_apply_eq_sm
 /-- **Extension for a fixed central character.** Let `H` and `Z` be subgroups of `G`, for instance
 `Z` the centre, such that `H ⊔ Z` has finite index and the compact open subgroups of `H` form a
 neighbourhood basis of `1`. Let `σ` be a representation of `G` whose restriction to `H` is compact
-and admissible, and `i : τ' → τ` an injective intertwining map to a smooth representation `τ` on
-which `Z` acts by the same scalars as on `σ`. Then every intertwining map from `τ'` to `σ` extends
-to `τ`. -/
+and admissible, and `i : τ' → τ` an injective intertwining map to a representation `τ` that is
+smooth on `H`, for instance a smooth one, and on which `Z` acts by the same scalars as on `σ`. Then
+every intertwining map from `τ'` to `σ` extends to `τ`. -/
 theorem HasCompactMatrixCoefficients.exists_comp_eq_of_injective_of_apply_eq_smul
     [IsAdmissible (σ.comp H.subtype)] (hH : TauCeti.HasCofinalUnitProOrder 𝕜 H)
-    (hσ : ∀ (z : Z) w, σ z w = ω z • w) (hτ : ∀ (z : Z) v, τ z v = ω z • v) [IsSmooth τ]
-    (i : IntertwiningMap τ' τ) (hi : Function.Injective i) (f : IntertwiningMap τ' σ) :
+    (hσ : ∀ (z : Z) w, σ z w = ω z • w) (hτ : ∀ (z : Z) v, τ z v = ω z • v)
+    [IsSmooth (τ.comp H.subtype)] (i : IntertwiningMap τ' τ) (hi : Function.Injective i)
+    (f : IntertwiningMap τ' σ) :
     ∃ g : IntertwiningMap τ σ, g.comp i = f := by
   have : CharZero 𝕜 := AddMonoidWithOne.toCharZero
   obtain ⟨g, hg⟩ := HasCompactMatrixCoefficients.exists_comp_eq_of_injective hH

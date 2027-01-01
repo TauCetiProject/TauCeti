@@ -140,14 +140,34 @@ theorem rejectOfNormal_eq_of_equiv {W' : Type*} [AddCommMonoid W'] [Module k W']
   Subrepresentation.toSubmodule_injective congr(($(reject_eq_of_equiv _ e)).toSubmodule)
 
 /-- Twisting `σ` by a character that is trivial on `N` does not change the isotypic component. -/
+@[simp]
 theorem isotypicComponentSubrepOfNormal_charTwist {χ : G →* kˣ} (hχ : N ≤ χ.ker) :
     ρ.isotypicComponentSubrepOfNormal (charTwist χ σ) N = ρ.isotypicComponentSubrepOfNormal σ N :=
   ρ.isotypicComponentSubrepOfNormal_eq_of_equiv (.ofEq (charTwist_comp_subtype_of_le_ker χ σ hχ))
 
 /-- Twisting `σ` by a character that is trivial on `N` does not change the reject. -/
+@[simp]
 theorem rejectOfNormal_charTwist {χ : G →* kˣ} (hχ : N ≤ χ.ker) :
     ρ.rejectOfNormal (charTwist χ σ) N = ρ.rejectOfNormal σ N :=
   ρ.rejectOfNormal_eq_of_equiv (.ofEq (charTwist_comp_subtype_of_le_ker χ σ hχ))
+
+variable {ρ} in
+/-- An irreducible representation `ρ` is its own isotypic component for the restriction of `σ` to
+`N` exactly when there is a nonzero `N`-equivariant map from `σ` to `ρ`. Over a semiring,
+irreducible means that `ρ` has exactly two subrepresentations. -/
+theorem isotypicComponentSubrepOfNormal_eq_top_iff [IsSimpleOrder (Subrepresentation ρ)] :
+    ρ.isotypicComponentSubrepOfNormal σ N = ⊤ ↔
+      ∃ f : IntertwiningMap (σ.comp N.subtype) (ρ.comp N.subtype), f ≠ 0 := by
+  have hbot : ρ.isotypicComponentSubrepOfNormal σ N = ⊥ ↔
+      ∀ f : IntertwiningMap (σ.comp N.subtype) (ρ.comp N.subtype), f = 0 := by
+    rw [← Subrepresentation.toSubmodule_injective.eq_iff,
+      toSubmodule_isotypicComponentSubrepOfNormal, Subrepresentation.toSubmodule_bot,
+      ← le_bot_iff, isotypicComponent_le_iff]
+    simp [IntertwiningMap.ext_iff, LinearMap.range_eq_bot]
+  have htop : ρ.isotypicComponentSubrepOfNormal σ N = ⊤ ↔
+      ρ.isotypicComponentSubrepOfNormal σ N ≠ ⊥ :=
+    ⟨fun h ↦ h ▸ top_ne_bot, (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left⟩
+  rw [htop, Ne, hbot, not_forall]
 
 end CommSemiring
 
@@ -155,20 +175,6 @@ section Irreducible
 
 variable {k G V W : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V] [AddCommGroup W]
   [Module k W] {ρ : Representation k G V} {σ : Representation k G W} {N : Subgroup G} [N.Normal]
-
-/-- An irreducible representation `ρ` is its own isotypic component for the restriction of `σ` to
-`N` exactly when there is a nonzero `N`-equivariant map from `σ` to `ρ`. -/
-theorem isotypicComponentSubrepOfNormal_eq_top_iff [ρ.IsIrreducible] :
-    ρ.isotypicComponentSubrepOfNormal σ N = ⊤ ↔
-      ∃ f : IntertwiningMap (σ.comp N.subtype) (ρ.comp N.subtype), f ≠ 0 := by
-  have := IsIrreducible.nontrivial (ρ := ρ) inferInstance
-  refine ⟨fun h ↦ exists_ne_zero_of_isotypicComponent_eq_top <| Submodule.eq_top_iff'.2 fun v ↦
-    (mem_isotypicComponentSubrepOfNormal ρ σ N).1 (h ▸ Subrepresentation.mem_top), ?_⟩
-  rintro ⟨f, hf⟩
-  refine (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun h ↦ hf ?_
-  refine IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)
-  exact Subrepresentation.mem_bot.1 <|
-    h ▸ (mem_isotypicComponentSubrepOfNormal ρ σ N).2 (apply_mem_isotypicComponent f w)
 
 /-- **The irreducible representations in the component of `σ` are its twists.** Let `N` be a normal
 subgroup of `G` with commutative quotient, and `σ` and `ρ` irreducible representations over an

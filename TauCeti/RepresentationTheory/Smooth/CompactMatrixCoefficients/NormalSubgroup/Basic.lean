@@ -28,8 +28,8 @@ summands are stable under `G` (`Representation.isotypicComponentSubrepOfNormal`,
 summand commute with all `G`-equivariant maps, and form an idempotent of the smooth centre of `G`.
 So the category of smooth representations of `G` is the product of two subcategories. Suppose that
 `𝕜` is algebraically closed, `σ` is irreducible, `G ⧸ N` is commutative, and `N` has finite index
-modulo the centre, which acts by scalars. Then the irreducible objects of the first subcategory are
-the twists of `σ` by the characters of `G` that are trivial on `N`
+modulo the centre, which acts by scalars. Then an irreducible smooth representation is in the first
+subcategory exactly when it is a twist of `σ` by a character of `G` that is trivial on `N`
 (`Representation.isotypicComponentSubrepOfNormal_eq_top_iff_exists_equiv_charTwist`).
 
 ## Main definitions
@@ -41,8 +41,8 @@ the twists of `σ` by the characters of `G` that are trivial on `N`
 
 ## Main results
 
-* `Representation.isCompl_isotypicComponentSubrepOfNormal_rejectOfNormal`: a smooth representation
-  is the direct sum of the two subrepresentations.
+* `Representation.isCompl_isotypicComponentSubrepOfNormal_rejectOfNormal`: a representation that is
+  smooth on `N` is the direct sum of the two subrepresentations.
 * `Representation.isotypicProjectorOfNormal_eq_one_iff`,
   `Representation.isotypicProjectorOfNormal_eq_zero_iff`: the projection is the identity, or zero,
   exactly when the first, or the second, summand is everything.
@@ -63,17 +63,17 @@ namespace Representation
 variable {𝕜 G V W : Type*} [Field 𝕜] [StarRing 𝕜] [PartialOrder 𝕜] [StarOrderedRing 𝕜]
   [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommGroup V] [Module 𝕜 V] [AddCommGroup W] [Module 𝕜 W]
-  (ρ : Representation 𝕜 G V) [IsSmooth ρ] (σ : Representation 𝕜 G W)
-  {N : Subgroup G} [N.Normal]
+  (ρ : Representation 𝕜 G V) (σ : Representation 𝕜 G W) {N : Subgroup G} [N.Normal]
+  [IsSmooth (ρ.comp N.subtype)]
   [HasCompactMatrixCoefficients (σ.comp N.subtype)] [IsAdmissible (σ.comp N.subtype)]
   (hN : TauCeti.HasCofinalUnitProOrder 𝕜 N)
 
 include hN in
 /-- **The isotypic component of a representation that is compact on a normal subgroup splits off.**
 Let `σ` be a representation of `G` whose restriction to the normal subgroup `N` is compact and
-admissible, where the compact open subgroups of `N` form a neighbourhood basis of `1`. Every smooth
-representation of `G` is the direct sum of the isotypic component and the reject of this
-restriction, which are subrepresentations for `G`. -/
+admissible, where the compact open subgroups of `N` form a neighbourhood basis of `1`. Every
+representation of `G` that is smooth on `N`, for instance every smooth one, is the direct sum of the
+isotypic component and the reject of this restriction, which are subrepresentations for `G`. -/
 theorem isCompl_isotypicComponentSubrepOfNormal_rejectOfNormal :
     IsCompl (ρ.isotypicComponentSubrepOfNormal σ N) (ρ.rejectOfNormal σ N) := by
   rw [← Subrepresentation.isCompl_toSubmodule, toSubmodule_isotypicComponentSubrepOfNormal,
@@ -81,8 +81,9 @@ theorem isCompl_isotypicComponentSubrepOfNormal_rejectOfNormal :
     Subrepresentation.isCompl_toSubmodule]
   exact HasCompactMatrixCoefficients.isCompl_isotypicComponentSubrep_reject hN
 
-/-- **The projection of a smooth representation `ρ` of `G` onto the isotypic component** of the
-restriction of `σ` to `N` along the reject, as an endomorphism of the representation `ρ` of `G`. -/
+/-- **The projection of a representation `ρ` of `G` that is smooth on `N` onto the isotypic
+component** of the restriction of `σ` to `N` along the reject, as an endomorphism of the
+representation `ρ` of `G`. -/
 noncomputable def isotypicProjectorOfNormal : IntertwiningMap ρ ρ :=
   ⟨(isotypicProjector (ρ.comp N.subtype) (σ.comp N.subtype) hN).toLinearMap, fun g ↦
     LinearMap.ext fun v ↦ (isotypicProjector_apply_eq_iff hN).2
@@ -97,10 +98,11 @@ theorem isotypicProjectorOfNormal_apply (v : V) :
   (rfl)
 
 variable {ρ} in
-/-- **The projection commutes with every intertwining map** between smooth representations of
-`G`. -/
+/-- **The projection commutes with every intertwining map** between representations of `G`
+that are smooth on `N`. -/
 theorem IntertwiningMap.map_isotypicProjectorOfNormal {V' : Type*} [AddCommGroup V']
-    [Module 𝕜 V'] {ρ' : Representation 𝕜 G V'} [IsSmooth ρ'] (f : IntertwiningMap ρ ρ') (v : V) :
+    [Module 𝕜 V'] {ρ' : Representation 𝕜 G V'} [IsSmooth (ρ'.comp N.subtype)]
+    (f : IntertwiningMap ρ ρ') (v : V) :
     f (ρ.isotypicProjectorOfNormal σ hN v) = ρ'.isotypicProjectorOfNormal σ hN (f v) := by
   simpa using (f.res N.subtype).map_isotypicProjector (σ := σ.comp N.subtype) hN v
 
@@ -132,6 +134,7 @@ theorem isotypicProjectorOfNormal_eq_of_equiv {W' : Type*} [AddCommGroup W'] [Mo
     simp [isotypicProjector_eq_of_equiv hN e]
 
 /-- Twisting `σ` by a character that is trivial on `N` does not change the projection. -/
+@[simp]
 theorem isotypicProjectorOfNormal_charTwist {χ : G →* 𝕜ˣ}
     [HasCompactMatrixCoefficients ((charTwist χ σ).comp N.subtype)]
     [IsAdmissible ((charTwist χ σ).comp N.subtype)] (hχ : N ≤ χ.ker) :
@@ -152,9 +155,9 @@ variable {𝕜 G W : Type*} [Field 𝕜] [StarRing 𝕜] [PartialOrder 𝕜] [St
   [HasCompactMatrixCoefficients (σ.comp N.subtype)] [IsAdmissible (σ.comp N.subtype)]
   (hN : HasCofinalUnitProOrder 𝕜 N)
 
-/-- **The idempotent of the smooth centre of a representation that is compact on a normal
-subgroup** `N`: it acts on every smooth representation of `G` as the projection onto the isotypic
-component of the restriction of `σ` to `N`. -/
+/-- **The idempotent of the smooth centre of a representation** `σ` whose restriction to a normal
+subgroup `N` is compact and admissible: it acts on every smooth representation of `G` as the
+projection onto the isotypic component of the restriction of `σ` to `N`. -/
 noncomputable def isotypicIdempotentOfNormal : SmoothCenter.{w} 𝕜 G :=
   .of
     { app V := ObjectProperty.homMk (Rep.ofHom (V.obj.ρ.isotypicProjectorOfNormal σ hN))
@@ -188,6 +191,7 @@ theorem isotypicIdempotentOfNormal_eq_of_equiv {W' : Type*} [AddCommGroup W'] [M
 
 /-- Twisting `σ` by a character that is trivial on `N` does not change the idempotent, so it is
 attached to the class of `σ` up to such twists. -/
+@[simp]
 theorem isotypicIdempotentOfNormal_charTwist {χ : G →* 𝕜ˣ}
     [HasCompactMatrixCoefficients ((charTwist χ σ).comp N.subtype)]
     [IsAdmissible ((charTwist χ σ).comp N.subtype)] (hχ : N ≤ χ.ker) :

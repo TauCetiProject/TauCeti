@@ -113,6 +113,11 @@ This is the kernel of the valuation of the determinant. -/
 noncomputable def unitDetSubgroup : Subgroup (GL ι F) :=
   ((normalizedValuation F).comp det).ker
 
+variable (F ι) in
+/-- `unitDetSubgroup F ι` is the kernel of the valuation of the determinant. -/
+theorem unitDetSubgroup_def : unitDetSubgroup F ι = ((normalizedValuation F).comp det).ker :=
+  (rfl)
+
 @[simp]
 theorem mem_unitDetSubgroup {g : GL ι F} :
     g ∈ unitDetSubgroup F ι ↔ normalizedValuation F (det g) = 1 :=
@@ -131,7 +136,7 @@ instance isMulCommutative_quotient_unitDetSubgroup :
 variable (F ι) in
 /-- The elements of `GL_n(F)` whose determinant is a unit form an open subgroup. -/
 theorem isOpen_unitDetSubgroup : IsOpen (unitDetSubgroup F ι : Set (GL ι F)) := by
-  rw [unitDetSubgroup, MonoidHom.coe_ker]
+  rw [unitDetSubgroup_def, MonoidHom.coe_ker]
   exact (isOpen_discrete {1}).preimage
     ((continuous_normalizedValuation F).comp GeneralLinearGroup.continuous_det)
 
