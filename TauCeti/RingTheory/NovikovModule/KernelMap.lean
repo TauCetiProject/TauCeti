@@ -56,6 +56,8 @@ the periods is assumed.
   has finite outputs.
 * `TauCeti.NovikovModule.kernelComp_assoc`: composing kernels with finite outputs is associative.
 * `TauCeti.NovikovModule.kernelMap_kernelMap`: composition of maps is composition of kernels.
+* `TauCeti.NovikovModule.kernelMap_comp_eq_zero_iff`: a composite of two maps vanishes exactly when
+  the composite kernel does.
 * `TauCeti.NovikovModule.kernelMap_add`, `TauCeti.NovikovModule.kernelMap_zero`: the map is
   additive in the kernel.
 * `TauCeti.NovikovModule.kernelMap_sub_kernelMap`: a kernel homotopy between two kernels gives a
@@ -468,6 +470,17 @@ theorem kernelMap_comp {C'' : ℝ}
     (hmmfin' : ∀ p₁, kernelComp m m' p₁ ∈ NovikovModule R F₂) :
     kernelMap hm' hmfin' ∘ₗ kernelMap hm hmfin = kernelMap hmm' hmmfin' :=
   LinearMap.ext (kernelMap_kernelMap hm hmfin hm' hmfin' hmm' hmmfin')
+
+/-- **A composite of kernel maps vanishes exactly when the composite kernel does.** If the two
+kernels are equal, this turns the equation `d ∘ d = 0` for a differential given by counts of
+trajectories into the vanishing of its matrix coefficients. -/
+theorem kernelMap_comp_eq_zero_iff :
+    kernelMap hm' hmfin' ∘ₗ kernelMap hm hmfin = 0 ↔ kernelComp m m' = 0 := by
+  rw [kernelMap_comp hm hmfin hm' hmfin' (C'' := C + C') (fun p₁ p₂ h ↦ by
+      linarith [potential_le_of_kernelComp_ne_zero (hm p₁) (hm' · p₂) h])
+      fun p₁ ↦ kernelComp_mem hm' hmfin' (hmfin p₁),
+    ← kernelMap_zero (F₁ := F₁) (F₀ := F₂) (C := 0) (fun _ _ h ↦ (h rfl).elim)
+      fun _ ↦ zero_mem _, kernelMap_inj]
 
 end Comp
 

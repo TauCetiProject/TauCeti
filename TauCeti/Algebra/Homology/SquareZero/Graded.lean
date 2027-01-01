@@ -53,6 +53,8 @@ up to coboundaries on cocycles induce the same product on cohomology
 * `LinearMap.cocycles`, `LinearMap.coboundaries`: the degree-`i` cocycles and coboundaries of a
   linear endomorphism with respect to a family of homogeneous pieces.
 * `LinearMap.cohomology`: the degree-`i` cohomology.
+* `LinearMap.cohomologyEquivOfEqZero`: the cohomology of the zero endomorphism is the homogeneous
+  piece.
 * `LinearMap.cohomologyProduct`: the product on cohomology induced by a bilinear map obeying the
   Leibniz rule.
 * `LinearMap.cohomologyMap`: the map on cohomology induced by a degree-preserving linear map
@@ -171,6 +173,28 @@ theorem cohomology_mk_eq_zero_iff_of_eq_zero (h : D = 0) {a : D.cocycles G i} :
   subst h
   rw [cohomology_mk_eq_zero_iff, coboundaries, Submodule.map_zero, Submodule.mem_bot,
     ZeroMemClass.coe_eq_zero]
+
+variable (G i) in
+/-- The degree-`i` cohomology of a zero endomorphism is the whole homogeneous piece `G i`: every
+element of it is a cocycle, and only `0` is a coboundary. -/
+def cohomologyEquivOfEqZero (h : D = 0) : D.cohomology G i ≃ₗ[R] G i :=
+  (Submodule.quotEquivOfEqBot _ ((Submodule.eq_bot_iff _).2 fun _ ha ↦
+    (cohomology_mk_eq_zero_iff_of_eq_zero h).1 ((Submodule.Quotient.mk_eq_zero _).2 ha))).trans
+    (LinearEquiv.ofEq _ _ (by rw [cocycles, h, ker_zero, top_inf_eq]))
+
+/-- `LinearMap.cohomologyEquivOfEqZero` sends the class of a cocycle to the cocycle itself. -/
+@[simp]
+theorem coe_cohomologyEquivOfEqZero_mk (h : D = 0) (a : D.cocycles G i) :
+    (cohomologyEquivOfEqZero G i h (Submodule.Quotient.mk a) : M) = a :=
+  (rfl)
+
+/-- The inverse of `LinearMap.cohomologyEquivOfEqZero` sends an element of the homogeneous piece to
+its class, as a cocycle of the zero endomorphism. -/
+@[simp]
+theorem cohomologyEquivOfEqZero_symm_apply (h : D = 0) (x : G i) :
+    (cohomologyEquivOfEqZero G i h).symm x =
+      Submodule.Quotient.mk ⟨x, mem_cocycles_iff.2 ⟨by rw [h, LinearMap.zero_apply], x.property⟩⟩ :=
+  (cohomologyEquivOfEqZero G i h).symm_apply_eq.2 (Subtype.ext rfl)
 
 end Ring
 
