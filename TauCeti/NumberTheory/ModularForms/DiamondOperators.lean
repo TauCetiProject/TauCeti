@@ -136,40 +136,11 @@ open CongruenceSubgroup
 
 namespace TauCeti
 
-/-- Pointwise formula for the translated-and-transported modular form underlying
-`diamondOpAux`. -/
-private lemma mcast_translate_apply (k : ℤ) (g : ↥(Gamma0 N))
-    (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) (z : ℍ) :
-    (ModularForm.mcast rfl (ModularForm.translate f (mapGL ℝ (g : SL(2, ℤ))))
-      (Gamma1_map_inv_conjAct_eq g).symm) z = (⇑f ∣[k] mapGL ℝ (g : SL(2, ℤ))) z :=
-  (ModularForm.mcast_apply rfl (ModularForm.translate f (mapGL ℝ (g : SL(2, ℤ))))
-    (Gamma1_map_inv_conjAct_eq g).symm z).trans (congr_fun (ModularForm.coe_translate f _) z)
-
-/-- Pointwise formula for the translated-and-transported cusp form underlying
-`diamondOpCuspAux`. -/
-private lemma cusp_mcast_translate_apply (k : ℤ) (g : ↥(Gamma0 N))
-    (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) (z : ℍ) :
-    (CuspForm.mcast rfl (CuspForm.translate f (mapGL ℝ (g : SL(2, ℤ))))
-      (Gamma1_map_inv_conjAct_eq g).symm) z = (⇑f ∣[k] mapGL ℝ (g : SL(2, ℤ))) z :=
-  (CuspForm.mcast_apply rfl (CuspForm.translate f (mapGL ℝ (g : SL(2, ℤ))))
-    (Gamma1_map_inv_conjAct_eq g).symm z).trans (congr_fun (CuspForm.coe_translate f _) z)
-
--- The diamond operator at a chosen representative: for `g ∈ Gamma0 N`, translation by
--- `mapGL ℝ g` lands at the conjugated level, which `Gamma1_map_inv_conjAct_eq` identifies
--- with the original one.
+-- The diamond operator at a chosen representative in the normalizer of `Γ₁(N)`.
 private noncomputable def diamondOpAux (k : ℤ) (g : ↥(Gamma0 N)) :
-    ModularForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] ModularForm ((Gamma1 N).map (mapGL ℝ)) k where
-  toFun f :=
-    ModularForm.mcast rfl (ModularForm.translate f (mapGL ℝ (g : SL(2, ℤ))))
-      (Gamma1_map_inv_conjAct_eq g).symm
-  map_add' f₁ f₂ := by
-    ext z
-    exact congr_fun (SlashAction.add_slash k (mapGL ℝ (g : SL(2, ℤ))) ⇑f₁ ⇑f₂) z
-  map_smul' c f := by
-    refine ModularForm.ext fun z ↦ ((mcast_translate_apply k g (c • f) z).trans ?_).trans
-      (congrArg (fun w : ℂ ↦ c • w) (mcast_translate_apply k g f z)).symm
-    rw [FunLike.coe_smul, ModularForm.smul_slash]
-    simp
+    ModularForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] ModularForm ((Gamma1 N).map (mapGL ℝ)) k :=
+  ModularForm.normalizerSlashₗ (g := mapGL ℝ (g : SL(2, ℤ))) (by simp)
+    (mapGL_mem_normalizer_Gamma1_map ℝ g)
 
 /-- Slash-transport for `Γ₁(N)`-invariant functions: if `f` is invariant under
 `(Gamma1 N).map (mapGL ℝ)` and `Gamma0Map N g₁ = Gamma0Map N g₂`, then
@@ -186,9 +157,10 @@ lemma slash_eq_of_Gamma0Map_eq {k : ℤ} {f : UpperHalfPlane → ℂ}
 -- The diamond operator depends only on the `Gamma0Map` value.
 private theorem diamondOpAux_eq_of_Gamma0Map_eq (k : ℤ) (g₁ g₂ : ↥(Gamma0 N))
     (heq : Gamma0Map N g₁ = Gamma0Map N g₂) : diamondOpAux k g₁ = diamondOpAux k g₂ := by
-  ext f z
-  exact congr_fun (slash_eq_of_Gamma0Map_eq
-    (fun _ hγ ↦ SlashInvariantFormClass.slash_action_eq f _ hγ) g₁ g₂ heq) z
+  ext f : 1
+  apply DFunLike.coe_injective
+  simpa only [diamondOpAux, ModularForm.coe_normalizerSlashₗ] using
+    slash_eq_of_Gamma0Map_eq (fun _ hγ ↦ SlashInvariantFormClass.slash_action_eq f _ hγ) g₁ g₂ heq
 
 /-- The diamond operator `⟨d⟩` on modular forms for `Gamma1 N`, indexed by
 `d : (ZMod N)ˣ`. -/
@@ -208,16 +180,16 @@ theorem coe_diamondOp (k : ℤ) (d : (ZMod N)ˣ) (g : ↥(Gamma0 N))
     (hg : (Gamma0Map N).toHomUnits g = d) (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) :
     ⇑(diamondOp k d f) = ⇑f ∣[k] mapGL ℝ (g : SL(2, ℤ)) := by
   rw [diamondOp_eq_diamondOpAux k d g hg]
-  exact funext (mcast_translate_apply k g f)
+  exact ModularForm.coe_normalizerSlashₗ _ _ f
 
 /-- The diamond operator at `1` is the identity. -/
 @[simp]
 theorem diamondOp_one (k : ℤ) : diamondOp (N := N) k 1 = LinearMap.id := by
   rw [diamondOp_eq_diamondOpAux k 1 1 (map_one _)]
-  ext f z
-  -- state the unfolded slash of the coercion so `slash_one` applies
-  change (⇑f ∣[k] mapGL ℝ (1 : SL(2, ℤ))) z = f z
-  simp only [map_one, SlashAction.slash_one]
+  ext f : 1
+  apply DFunLike.coe_injective
+  rw [diamondOpAux, ModularForm.coe_normalizerSlashₗ, LinearMap.id_apply]
+  rw [Subgroup.coe_one, map_one, SlashAction.slash_one]
 
 /-- Diamond operators compose: `⟨d₁ * d₂⟩ = ⟨d₁⟩ ∘ ⟨d₂⟩`. -/
 theorem diamondOp_mul (k : ℤ) (d₁ d₂ : (ZMod N)ˣ) :
@@ -226,11 +198,10 @@ theorem diamondOp_mul (k : ℤ) (d₁ d₂ : (ZMod N)ˣ) :
   obtain ⟨g₂, hg₂⟩ := Gamma0Map_toHomUnits_surjective (N := N) d₂
   rw [diamondOp_eq_diamondOpAux k (d₁ * d₂) (g₂ * g₁) (by simp [map_mul, hg₁, hg₂, mul_comm]),
     diamondOp_eq_diamondOpAux k d₁ g₁ hg₁, diamondOp_eq_diamondOpAux k d₂ g₂ hg₂]
-  ext f z
-  -- state the unfolded slash of the coercion so `slash_mul` applies
-  change (⇑f ∣[k] mapGL ℝ ((g₂ : SL(2, ℤ)) * (g₁ : SL(2, ℤ)))) z =
-    ((⇑f ∣[k] mapGL ℝ (g₂ : SL(2, ℤ))) ∣[k] mapGL ℝ (g₁ : SL(2, ℤ))) z
-  rw [map_mul, SlashAction.slash_mul]
+  ext f : 1
+  apply DFunLike.coe_injective
+  simp only [LinearMap.comp_apply, diamondOpAux, ModularForm.coe_normalizerSlashₗ]
+  rw [Subgroup.coe_mul, map_mul, SlashAction.slash_mul]
 
 /-- The diamond operator as a monoid homomorphism `(ZMod N)ˣ →* Module.End ℂ (...)`. -/
 noncomputable def diamondOpHom (k : ℤ) :
@@ -246,26 +217,18 @@ lemma diamondOpHom_apply (k : ℤ) (d : (ZMod N)ˣ) :
 -- Auxiliary form of the cusp-form diamond operator: translation by a fixed
 -- `Γ₀(N)`-representative, before descending to the `Γ₀(N)/Γ₁(N)`-quotient.
 private noncomputable def diamondOpCuspAux (k : ℤ) (g : ↥(Gamma0 N)) :
-    CuspForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] CuspForm ((Gamma1 N).map (mapGL ℝ)) k where
-  toFun f :=
-    CuspForm.mcast rfl (CuspForm.translate f (mapGL ℝ (g : SL(2, ℤ))))
-      (Gamma1_map_inv_conjAct_eq g).symm
-  map_add' f₁ f₂ := by
-    ext z
-    exact congr_fun (SlashAction.add_slash k (mapGL ℝ (g : SL(2, ℤ))) ⇑f₁ ⇑f₂) z
-  map_smul' c f := by
-    refine CuspForm.ext fun z ↦ ((cusp_mcast_translate_apply k g (c • f) z).trans ?_).trans
-      (congrArg (fun w : ℂ ↦ c • w) (cusp_mcast_translate_apply k g f z)).symm
-    rw [FunLike.coe_smul, ModularForm.smul_slash]
-    simp
+    CuspForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] CuspForm ((Gamma1 N).map (mapGL ℝ)) k :=
+  CuspForm.normalizerSlashₗ (g := mapGL ℝ (g : SL(2, ℤ))) (by simp)
+    (mapGL_mem_normalizer_Gamma1_map ℝ g)
 
 -- Well-definedness for the cusp-form diamond operator.
 private theorem diamondOpCuspAux_eq_of_Gamma0Map_eq (k : ℤ) (g₁ g₂ : ↥(Gamma0 N))
     (heq : Gamma0Map N g₁ = Gamma0Map N g₂) :
     diamondOpCuspAux k g₁ = diamondOpCuspAux k g₂ := by
-  ext f z
-  exact congr_fun (slash_eq_of_Gamma0Map_eq
-    (fun _ hγ ↦ SlashInvariantFormClass.slash_action_eq f _ hγ) g₁ g₂ heq) z
+  ext f : 1
+  apply DFunLike.coe_injective
+  simpa only [diamondOpCuspAux, CuspForm.coe_normalizerSlashₗ] using
+    slash_eq_of_Gamma0Map_eq (fun _ hγ ↦ SlashInvariantFormClass.slash_action_eq f _ hγ) g₁ g₂ heq
 
 /-- The cusp-form diamond operator indexed by `d : (ZMod N)ˣ`. -/
 noncomputable def diamondOpCusp (k : ℤ) (d : (ZMod N)ˣ) :
@@ -285,16 +248,16 @@ theorem coe_diamondOpCusp (k : ℤ) (d : (ZMod N)ˣ) (g : ↥(Gamma0 N))
     (hg : (Gamma0Map N).toHomUnits g = d) (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
     ⇑(diamondOpCusp k d f) = ⇑f ∣[k] mapGL ℝ (g : SL(2, ℤ)) := by
   rw [diamondOpCusp_eq_diamondOpCuspAux k d g hg]
-  exact funext (cusp_mcast_translate_apply k g f)
+  exact CuspForm.coe_normalizerSlashₗ _ _ f
 
 /-- The cusp diamond operator at `1` is the identity. -/
 @[simp]
 theorem diamondOpCusp_one (k : ℤ) : diamondOpCusp (N := N) k 1 = LinearMap.id := by
   rw [diamondOpCusp_eq_diamondOpCuspAux k 1 1 (map_one _)]
-  ext f z
-  -- state the unfolded slash of the coercion so `slash_one` applies
-  change (⇑f ∣[k] mapGL ℝ (1 : SL(2, ℤ))) z = f z
-  simp only [map_one, SlashAction.slash_one]
+  ext f : 1
+  apply DFunLike.coe_injective
+  rw [diamondOpCuspAux, CuspForm.coe_normalizerSlashₗ, LinearMap.id_apply,
+    Subgroup.coe_one, map_one, SlashAction.slash_one]
 
 /-- Cusp diamond operators compose multiplicatively. -/
 theorem diamondOpCusp_mul (k : ℤ) (d₁ d₂ : (ZMod N)ˣ) :
@@ -304,11 +267,10 @@ theorem diamondOpCusp_mul (k : ℤ) (d₁ d₂ : (ZMod N)ˣ) :
   rw [diamondOpCusp_eq_diamondOpCuspAux k (d₁ * d₂) (g₂ * g₁)
       (by simp [map_mul, hg₁, hg₂, mul_comm]),
     diamondOpCusp_eq_diamondOpCuspAux k d₁ g₁ hg₁, diamondOpCusp_eq_diamondOpCuspAux k d₂ g₂ hg₂]
-  ext f z
-  -- state the unfolded slash of the coercion so `slash_mul` applies
-  change (⇑f ∣[k] mapGL ℝ ((g₂ : SL(2, ℤ)) * (g₁ : SL(2, ℤ)))) z =
-    ((⇑f ∣[k] mapGL ℝ (g₂ : SL(2, ℤ))) ∣[k] mapGL ℝ (g₁ : SL(2, ℤ))) z
-  rw [map_mul, SlashAction.slash_mul]
+  ext f : 1
+  apply DFunLike.coe_injective
+  simp only [LinearMap.comp_apply, diamondOpCuspAux, CuspForm.coe_normalizerSlashₗ]
+  rw [Subgroup.coe_mul, map_mul, SlashAction.slash_mul]
 
 /-- The cusp-form diamond operator as a monoid homomorphism. -/
 noncomputable def diamondOpCuspHom (k : ℤ) :
@@ -447,10 +409,12 @@ theorem mem_modFormCharSpace_iff_nebentypus (k : ℤ) (χ₀ : (ZMod N)ˣ →* �
   refine ⟨fun h g ↦ ?_, fun h d ↦ ?_⟩
   · have hd := h ((Gamma0Map N).toHomUnits g)
     rw [diamondOpHom_apply, diamondOp_eq_diamondOpAux k _ g rfl] at hd
-    exact congr_arg (⇑· : ModularForm _ k → _) hd
+    simpa only [diamondOpAux, ModularForm.coe_normalizerSlashₗ, FunLike.coe_smul] using
+      congr_arg (⇑· : ModularForm _ k → _) hd
   · obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective (N := N) d
     rw [diamondOpHom_apply, diamondOp_eq_diamondOpAux k d g hg, ← hg]
-    exact ModularForm.ext (congr_fun (h g))
+    apply DFunLike.coe_injective
+    simpa only [diamondOpAux, ModularForm.coe_normalizerSlashₗ, FunLike.coe_smul] using h g
 
 /-- **A matrix of `Γ₀(N)` whose lower-right entry is `1` modulo a divisor `M` acts trivially on
 `M_k(Γ₁(N), χ)` when `χ` is pulled back from a character modulo `M`**: its nebentypus value is
@@ -479,10 +443,12 @@ theorem mem_cuspFormCharSpace_iff_nebentypus (k : ℤ) (χ₀ : (ZMod N)ˣ →* 
   refine ⟨fun h g ↦ ?_, fun h d ↦ ?_⟩
   · have hd := h ((Gamma0Map N).toHomUnits g)
     rw [diamondOpCuspHom_apply, diamondOpCusp_eq_diamondOpCuspAux k _ g rfl] at hd
-    exact congr_arg (⇑· : CuspForm _ k → _) hd
+    simpa only [diamondOpCuspAux, CuspForm.coe_normalizerSlashₗ, FunLike.coe_smul] using
+      congr_arg (⇑· : CuspForm _ k → _) hd
   · obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective (N := N) d
     rw [diamondOpCuspHom_apply, diamondOpCusp_eq_diamondOpCuspAux k d g hg, ← hg]
-    exact CuspForm.ext (congr_fun (h g))
+    apply DFunLike.coe_injective
+    simpa only [diamondOpCuspAux, CuspForm.coe_normalizerSlashₗ, FunLike.coe_smul] using h g
 
 /-- **Powers of cusp forms with nebentypus.** For `n ≠ 0`, the `n`-th power of a cusp form
 `f ∈ S_k(Γ₁(N), χ)` is a cusp form in `S_{n k}(Γ₁(N), χ ^ n)`. -/
@@ -737,6 +703,16 @@ theorem diamondOp_coe_cuspForm (k : ℤ) (d : (ZMod N)ˣ)
   refine DFunLike.coe_injective ?_
   rw [coe_diamondOp k d g hg, ModularFormClass.coe_modularForm,
     ModularFormClass.coe_modularForm, coe_diamondOpCusp k d g hg]
+
+/-- The natural-number diamond operators commute with the coercion `S_k(Γ) → M_k(Γ)`. -/
+@[simp]
+theorem diamondOpNat_coe_cuspForm (k : ℤ) (n : ℕ) (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
+    diamondOpNat k n (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) =
+      (diamondOpCuspNat k n f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) := by
+  by_cases h : n.Coprime N
+  · rw [diamondOpNat_of_coprime k h, diamondOpCuspNat_of_coprime k h, diamondOp_coe_cuspForm]
+  · rw [diamondOpNat_of_not_coprime k h, diamondOpCuspNat_of_not_coprime k h,
+      LinearMap.zero_apply, LinearMap.zero_apply, ← CuspForm.toModularFormₗ_eq_coe, map_zero]
 
 /-- **A cusp form is a `χ`-form exactly when the modular form underlying it is.** Membership in
 either character space is the same family of diamond eigenvalue equations, and the coercion is

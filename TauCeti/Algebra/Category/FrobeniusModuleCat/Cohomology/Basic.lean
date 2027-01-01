@@ -66,6 +66,8 @@ Horizontal isomorphisms induce fixed-ring-linear equivalences on `ker (F - 1)` a
 * `TauCeti.FrobeniusModuleCat.homologyZeroIso_hom_naturality` and
   `TauCeti.FrobeniusModuleCat.homologyOneIso_inv_naturality`: these identifications are natural
   in the linearized Frobenius module.
+* `TauCeti.FrobeniusModuleCat.isZero_cochainComplex_homology_of_frobeniusSubOne_surjective`: if
+  `F - 1` is surjective, then the cohomology vanishes outside degree `0`.
 * `TauCeti.FrobeniusModuleCat.frobeniusSubOne_injective_iff_of_iso` and
   `TauCeti.FrobeniusModuleCat.frobeniusSubOne_surjective_iff_of_iso` show that injectivity and
   surjectivity of `F - 1` are preserved by horizontal isomorphisms.
@@ -434,6 +436,14 @@ theorem isZero_cochainComplex_homology_of_frobeniusSubOne_bijective (n : ℤ)
     IsZero (M.cochainComplex.homology n) :=
   M.fixedRingFrobenius.isZero_subOneComplex_homology_of_sub_one_bijective
     ComplexShape.up_rel_zero_one n (M.frobeniusSubOne_def ▸ h)
+
+variable {M} in
+/-- If `F - 1` is surjective, then the Frobenius cohomology vanishes outside degree `0`. -/
+theorem isZero_cochainComplex_homology_of_frobeniusSubOne_surjective
+    (h : Function.Surjective M.frobeniusSubOne) {n : ℤ} (hn : n ≠ 0) :
+    IsZero (M.cochainComplex.homology n) :=
+  M.fixedRingFrobenius.isZero_subOneComplex_homology_of_sub_one_surjective
+    ComplexShape.up_rel_zero_one n hn (M.frobeniusSubOne_def ▸ h)
 
 /-- The Frobenius cohomology in degree `0` is the module `ker (F - 1)` of Frobenius-fixed
 vectors. -/

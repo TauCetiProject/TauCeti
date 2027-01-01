@@ -37,9 +37,10 @@ weighted by the Birkhoff sums `S_n φ`
 
 The operator is positive, so the norm of `L^n` is that of the function `L^n 1`
 (`TauCeti.norm_ruelleOperator_pow`), and it satisfies `L ((g ∘ σ) f) = g (L f)`
-(`TauCeti.ruelleOperator_comp_sftShift_mul`). If `L` has a strictly positive eigenfunction for the
-eigenvalue `r`, then `r > 0` and `c r^n ≤ L^n 1 ≤ C r^n` for some `c, C > 0`
-(`TauCeti.exists_mul_pow_le_ruelleOperator_pow_one`).
+(`TauCeti.ruelleOperator_comp_sftShift_mul`,
+`TauCeti.ruelleOperator_pow_comp_sftShift_iterate_mul` for the iterates). If `L` has a strictly
+positive eigenfunction for the eigenvalue `r`, then `r > 0` and `c r^n ≤ L^n 1 ≤ C r^n` for some
+`c, C > 0` (`TauCeti.exists_mul_pow_le_ruelleOperator_pow_one`).
 
 For `θ ∈ [0, 1)`, the functions that are Lipschitz for `d_θ x y = θ ^ min {k | x k ≠ y k}`, a metric
 for `0 < θ` and a pseudometric for `θ = 0`, are those with `|f x - f y| ≤ K θ ^ m` whenever `x` and
@@ -300,17 +301,24 @@ theorem norm_ruelleOperator_pow (n : ℕ) :
 theorem norm_ruelleOperator : ‖ruelleOperator A φ‖ = ‖ruelleOperator A φ 1‖ := by
   simpa using norm_ruelleOperator_pow φ 1
 
+/-- The iterates of the Ruelle operator are linear over functions pulled back along the iterates of
+the shift: `L^n ((g ∘ σ^n) f) = g (L^n f)`. -/
+theorem ruelleOperator_pow_comp_sftShift_iterate_mul (n : ℕ) :
+    (ruelleOperator A φ ^ n) (g.comp ⟨(sftShift A)^[n], continuous_sftShift.iterate n⟩ * f) =
+      g * (ruelleOperator A φ ^ n) f := by
+  ext x
+  simp only [mul_apply, ruelleOperator_pow_apply, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun y hy ↦ ?_
+  simp only [Finite.mem_toFinset, mem_preimage, mem_singleton_iff] at hy
+  simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, hy]
+  ring
+
 /-- The Ruelle operator is linear over functions pulled back along the shift:
 `L ((g ∘ σ) f) = g (L f)`. -/
 theorem ruelleOperator_comp_sftShift_mul :
     ruelleOperator A φ (g.comp ⟨sftShift A, continuous_sftShift⟩ * f) =
       g * ruelleOperator A φ f := by
-  ext x
-  simp only [mul_apply, ruelleOperator_apply_eq_sum_preimage, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun y hy ↦ ?_
-  simp only [Finite.mem_toFinset, mem_preimage, mem_singleton_iff] at hy
-  simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, hy]
-  ring
+  simpa using ruelleOperator_pow_comp_sftShift_iterate_mul φ f g 1
 
 /-! ### Growth of the iterates for a positive eigenfunction -/
 
