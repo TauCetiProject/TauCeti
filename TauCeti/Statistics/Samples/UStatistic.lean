@@ -12,6 +12,7 @@ public import TauCeti.Statistics.Estimation.Unbiased
 import Mathlib.Data.Fin.Tuple.Embedding
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Probability.HasLaw
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
@@ -130,9 +131,7 @@ theorem uStatistic_two_mul (g : E → ℝ) (x : Fin n → E) :
       ((∑ i, g (x i)) ^ 2 - ∑ i, g (x i) ^ 2) := by
   rw [uStatistic_two_eq_sum_offDiag fun a b ↦ g a * g b]
   congr 1
-  rw [eq_sub_iff_add_eq', sq, Finset.sum_mul_sum, ← Finset.sum_product',
-    ← Finset.diag_union_offDiag, Finset.sum_union (Finset.disjoint_diag_offDiag _), Finset.sum_diag]
-  simp only [sq]
+  rw [Finset.sq_sum_eq_sum_sq_add_sum_offDiag, add_sub_cancel_left]
 
 /-- The U-statistic as the finite average `𝔼 f, h (x ∘ f)` over the embeddings
 `f : Fin m ↪ Fin n`; there are `n.descFactorial m` of them (`Fintype.card_embedding_eq`). For

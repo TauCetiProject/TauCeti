@@ -8,11 +8,13 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Statistics.Samples.UStatistic
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.CentralLimitTheorem.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.StrongLaw
 import TauCeti.Statistics.Asymptotic.UStatistics.Projection
@@ -129,8 +131,7 @@ theorem tendstoInDistribution_uStatistic_two_sum_mul (P : Measure X) [IsProbabil
   set ν := Measure.infinitePi fun _ : ℕ ↦ P
   have hres (n : ℕ) : MeasurePreserving (fun (ω : ℕ → X) (i : Fin n) ↦ ω i) ν
       (Measure.pi fun _ ↦ P) :=
-    Measure.infinitePi_eq_pi (fun _ : Fin n ↦ P) ▸
-      measurePreserving_infinitePi_comp_of_injective (fun _ ↦ P) Fin.val_injective
+    measurePreserving_infinitePi_pi_comp_of_injective (fun _ ↦ P) Fin.val_injective
   have hev (i : ℕ) : MeasurePreserving (fun ω : ℕ → X ↦ ω i) ν P :=
     measurePreserving_eval_infinitePi (fun _ : ℕ ↦ P) i
   -- The central limit theorem for the vector of the normalized sums, on `ℕ → X`.
@@ -246,6 +247,23 @@ theorem integral_eq_zero_of_tendsto_eLpNorm_sub_sum [IsFiniteMeasure P]
   have := tendsto_nhds_unique (tendsto_const_nhds.congr' hfin) (hzero ▸ hlim)
   exact (mul_eq_zero.1 this).resolve_left hj
 
+/-- An L² limit of symmetric finite expansions is symmetric almost everywhere. -/
+private theorem ae_swap_eq_of_tendsto_eLpNorm_sub_sum
+    (hexp : Tendsto (fun N ↦ eLpNorm (fun z : X × X ↦
+      h z.1 z.2 - ∑ j ∈ range N, lam j * φ j z.1 * φ j z.2) 2 (P.prod P)) atTop (𝓝 0)) :
+    ∀ᵐ z ∂(P.prod P), h z.2 z.1 = h z.1 z.2 := by
+  by_cases hP : SFinite P
+  case neg => simp [Measure.prod_eq_zero_of_not_sfinite hP]
+  have hlim : TendstoInMeasure (P.prod P)
+      (fun N z ↦ ∑ j ∈ range N, lam j * φ j z.1 * φ j z.2) atTop (uncurry h) := by
+    refine tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero (hexp.congr fun N ↦ ?_)
+    rw [eLpNorm_sub_comm]
+    simp only [Pi.sub_def, uncurry_def]
+  have hswap := hlim.comp_of_measure_preimage_le
+    (measurePreserving_swap (μ := P) (ν := P)).measure_preimage_le
+  refine tendstoInMeasure_ae_unique (hswap.congr_left fun N ↦ .of_forall fun z ↦ ?_) hlim
+  simp only [comp_apply, Prod.fst_swap, Prod.snd_swap, mul_right_comm]
+
 /-- The remainders of the expansion of a degenerate kernel are degenerate in both variables. -/
 private theorem ae_integral_sub_sum_eq_zero [IsFiniteMeasure P]
     (hdeg : ∀ᵐ x ∂P, ∫ y, h x y ∂P = 0) (hφ : ∀ j, lam j ≠ 0 → MemLp (φ j) 2 P)
@@ -271,22 +289,7 @@ private theorem ae_integral_sub_sum_eq_zero [IsFiniteMeasure P]
     exact (integral_sub hxi (integrable_finsetSum _ fun j _ ↦ hint (φ · x) j)).trans
       (by simp only [uncurry_apply_pair, hx, hsum (φ · x), sub_zero])
   refine ⟨hfst, ?_⟩
-  -- The kernel is symmetric almost everywhere, as a limit of symmetric kernels.
-  have hsymm : ∀ᵐ z ∂(P.prod P), h z.2 z.1 = h z.1 z.2 := by
-    have hlim : TendstoInMeasure (P.prod P)
-        (fun N z ↦ ∑ j ∈ range N, lam j * φ j z.1 * φ j z.2) atTop (uncurry h) := by
-      refine tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero (hexp.congr fun N ↦ ?_)
-      rw [eLpNorm_sub_comm]
-      simp only [Pi.sub_def, uncurry_def]
-    have hswap : TendstoInMeasure (P.prod P) (fun N ↦ (fun z : X × X ↦
-        ∑ j ∈ range N, lam j * φ j z.1 * φ j z.2) ∘ Prod.swap) atTop (uncurry h ∘ Prod.swap) :=
-      fun ε hε ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hlim ε hε)
-        (fun _ ↦ zero_le)
-      fun N ↦ (measure_mono fun z hz ↦ by
-        simpa only [Set.mem_preimage, Set.mem_ofPred_eq, comp_apply] using hz).trans
-          ((measurePreserving_swap (μ := P) (ν := P)).measure_preimage_le _)
-    refine tendstoInMeasure_ae_unique (hswap.congr_left fun N ↦ .of_forall fun z ↦ ?_) hlim
-    simp only [comp_apply, Prod.fst_swap, Prod.snd_swap, mul_right_comm]
+  have hsymm := ae_swap_eq_of_tendsto_eLpNorm_sub_sum hexp
   filter_upwards [hfst, Measure.ae_ae_of_ae_prod hsymm] with y hy hys
   rw [← hy]
   refine integral_congr_ae (hys.mono fun x hx ↦ ?_)
@@ -323,7 +326,7 @@ private theorem tendstoInDistribution_uStatistic_sum_range
   have hG : HasLaw (fun ω ↦ WithLp.toLp 2 fun i : s ↦ Zs i ω)
       (multivariateGaussian 0 (Matrix.of fun i j : s ↦ cov[φ i, φ j; P])) μ' := by
     rw [hcov, multivariateGaussian_zero_one]
-    exact (HasLaw.mk (by fun_prop) map_pi_eq_stdGaussian).fun_comp
+    exact TauCeti.Probability.measurePreserving_toLp_pi_gaussianReal.hasLaw.fun_comp
       ((hZs.precomp Subtype.val_injective).hasLaw_pi fun i : s ↦ hZlaw i)
   have hsq (i : s) : ∫ x, φ i x ^ 2 ∂P = 1 := by
     simpa only [sq, ite_true] using horth i i (hs i) (hs i)
