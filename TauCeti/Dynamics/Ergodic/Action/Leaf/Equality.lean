@@ -33,7 +33,7 @@ namespace TauCeti
 variable {X G Y : Type*} [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X]
   [SecondCountableTopology X] [MeasurableSpace X] [BorelSpace X]
   [StandardBorelSpace X] [Nonempty X]
-  [Group G] [TopologicalSpace G] [MulAction G X] {V : Subgroup G} [IsTopologicalGroup V] [T2Space V]
+  [Group G] [TopologicalSpace G] [MulAction G X] {V : Subgroup G} [IsTopologicalGroup V]
   [LocallyCompactSpace V] [SecondCountableTopology V] [MeasurableSpace V] [BorelSpace V]
   [ContinuousSMul V X] [MeasurableSpace Y] [StandardBorelSpace Y] {μ : Measure X}
   (A : ExpandingAction μ V) (m : Measure V) [m.IsHaarMeasure]
@@ -41,7 +41,7 @@ variable {X G Y : Type*} [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X
 
 include hfree
 
-omit [LocallyCompactSpace X] [T2Space X] [T2Space V] in
+omit [LocallyCompactSpace X] [T2Space X] in
 include A in
 /-- If the leaf action is almost everywhere free, the conditional measures are
 Haar exactly when the full leaf group preserves the measure. This does not require
@@ -71,6 +71,8 @@ theorem leaf_entropy_bound_and_equality [IsProbabilityMeasure μ] [Nonempty Y]
       ENNReal.ofReal (Real.log A.haarChar.toReal) ↔ Measure.HasNormalizedLeafConditionals m η) ∧
     (conditionalLabelEntropy μ (η.label ∘ A.T) η.label =
       ENNReal.ofReal (Real.log A.haarChar.toReal) ↔ SMulInvariantMeasure V X μ) := by
+  obtain ⟨_, hx⟩ := hfree.exists
+  have : T2Space V := T2Space.of_injective_continuous hx (continuous_id.smul continuous_const)
   obtain ⟨hle, he⟩ :=
     conditionalLabelEntropy_le_log_haarChar_and_eq_iff_sameFineLaw A m η hfree hinc
   have hfull : SameFineLaw A m η ↔ Measure.HasNormalizedLeafConditionals m η := by

@@ -38,14 +38,13 @@ variable {X H G E ι : Type*} [TopologicalSpace X] [T2Space X] [LocallyCompactSp
   [Group H] [TopologicalSpace H] [MulAction H X] {V : Subgroup H}
   [IsTopologicalGroup V] [LocallyCompactSpace V]
   [SecondCountableTopology V] [MeasurableSpace V] [BorelSpace V] [ContinuousSMul V X]
-  [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G]
+  [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SigmaCompactSpace G] [MulAction G X] [ContinuousSMul G X]
   [IsPretransitive G X] [∀ x : X, DiscreteTopology (stabilizer G x)]
   [NormedRing E] [NormedAlgebra ℝ E] [Fintype ι]
   {μ : Measure X} [IsProbabilityMeasure μ] {A : ExpandingAction μ V}
   (F : FullStableAction A G) (C : SplitCoordinates F.D E ι) (hscale : ∀ i, C.scale i ≠ -1)
 
-omit [T2Space G] in
 include C hscale in
 /-- **Full stable entropy.** Suppose the contracting transformation is ergodic
 and no split scale is `-1`. A split linear action on a transitive space with
@@ -69,13 +68,12 @@ theorem FullStableAction.contracting_subordinate_entropy (hT : Ergodic A.T.symm 
     (C.measurable_scalar L) (C.scalar_mem_Icc L hsmall) (C.stableCoordinateOn_scalar L ha ha1 hrate)
     (fun x _ y _ ↦ hmesh x y)
 
-omit [T2Space G] in
 include C hscale in
 /-- Suppose the action is transitive with discrete stabilizers, the contracting
 transformation is ergodic and no split scale is `-1`.
 The log Haar factor of the full stable group bounds the total entropy.
 Equality is equivalent to invariance under this group. -/
-theorem FullStableAction.measureEntropy_le_log_haarChar_and_eq_iff [T2Space V]
+theorem FullStableAction.measureEntropy_le_log_haarChar_and_eq_iff
     (hT : Ergodic A.T.symm μ) :
     TauCeti.measureEntropy μ A.T.symm ≤ ENNReal.ofReal (Real.log A.haarChar.toReal) ∧
     (TauCeti.measureEntropy μ A.T.symm = ENNReal.ofReal (Real.log A.haarChar.toReal) ↔
@@ -83,6 +81,8 @@ theorem FullStableAction.measureEntropy_le_log_haarChar_and_eq_iff [T2Space V]
   have := polishSpace_of_weaklyLocallyCompactSpace X
   have := nonempty_of_isProbabilityMeasure μ
   obtain ⟨η, hinc, he⟩ := F.contracting_subordinate_entropy C hscale hT
+  have : T2Space G := C.isEmbedding.t2Space
+  have : T2Space V := F.isClosedEmbedding_ι.isEmbedding.t2Space
   have (x : X) := discreteTopology_stabilizer_of_continuous_injective
     F.isClosedEmbedding_ι.continuous F.isClosedEmbedding_ι.injective F.ι_smul x
   have hf := A.ae_smul_left_injective (Filter.Eventually.of_forall fun x ↦ inferInstance)

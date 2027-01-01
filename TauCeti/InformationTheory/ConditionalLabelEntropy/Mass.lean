@@ -13,8 +13,9 @@ public import TauCeti.Probability.Kernel.Invariance
 # Conditional measures and masses of labels
 
 * `conditionalMeasure` evaluates the disintegration at the observed label.
-* `MeasurePreserving.conditionalMeasure_equivariant` describes how an invariant partition
-  transports its conditional laws.
+* `MeasurePreserving.conditionalMeasure_equivariant` describes how a measure-preserving map
+  transports conditional laws when the source label and the target label pulled back to the
+  source have the same atoms.
 * `conditionalMass` is the probability of the observed atom under this measure.
 * `conditionalLabelEntropy_eq_lintegral_mass` computes conditional entropy as the mean
   information of that mass. It applies to labels with uncountably many values.
@@ -76,18 +77,21 @@ theorem ae_ae_conditionalMeasure_eq [MeasurableEq Y] (ha : Measurable a) (μ : M
 
 section
 
-variable [MeasurableEq Y] {T : X → X}
+variable {X' Y' : Type*} [MeasurableSpace X'] [StandardBorelSpace X'] [Nonempty X']
+  [MeasurableEq Y] [MeasurableSpace Y'] [MeasurableEq Y']
+  {ν : Measure X'} [IsFiniteMeasure ν] {T : X → X'} {a' : X' → Y'}
 
-/-- If a measure-preserving map preserves and reflects equality of labels,
-it sends almost every conditional measure to the conditional measure at the image point. -/
+/-- Let `T` preserve finite measures between standard Borel spaces. Suppose the measurable
+labels `a` and `a'` take values in spaces with measurable diagonals. If `a` and `a' ∘ T` have
+the same atoms, then `T` sends almost every conditional measure given `a` to the conditional
+measure given `a'` at the image point. -/
 theorem _root_.MeasureTheory.MeasurePreserving.conditionalMeasure_equivariant
-    (hT : MeasurePreserving T μ μ) (ha : Measurable a)
-    (hi : ∀ x y, a (T y) = a (T x) ↔ a y = a x) :
-    ∀ᵐ x ∂μ, (conditionalMeasure μ a x).map T = conditionalMeasure μ a (T x) := by
-  have hb := ha.comp hT.measurable
-  have hp : MeasurePreserving (a ∘ T) μ (μ.map a) := ⟨hb, by rw [← Measure.map_map ha
-    hT.measurable, hT.map_eq]⟩
-  have he := factorDisintegration_map_ae_eq hp hT.measurable ha rfl
+    (hT : MeasurePreserving T μ ν) (ha : Measurable a) (ha' : Measurable a')
+    (hi : ∀ x y, a' (T y) = a' (T x) ↔ a y = a x) :
+    ∀ᵐ x ∂μ, (conditionalMeasure μ a x).map T = conditionalMeasure ν a' (T x) := by
+  have hp := (ha'.measurePreserving ν).comp hT
+  have hb := hp.measurable
+  have he := factorDisintegration_map_ae_eq hp hT.measurable ha' rfl
   simp only [hT.map_eq] at he
   have hk := Kernel.Invariant.ae_eq (hb.invariant_factorDisintegration_comap μ)
     (ha.invariant_factorDisintegration_comap μ)
@@ -95,7 +99,7 @@ theorem _root_.MeasureTheory.MeasurePreserving.conditionalMeasure_equivariant
       filter_upwards [ae_ae_conditionalMeasure_eq ha μ] with x hx
       rw [conditionalMeasure_def] at hx
       simp only [Kernel.comap_apply]
-      exact hx.mono fun y hy ↦ congrArg (factorDisintegration (a ∘ T) μ) ((hi x y).mpr hy))
+      exact hx.mono fun y hy ↦ congrArg (factorDisintegration (a' ∘ T) μ) ((hi x y).mpr hy))
     (by
       filter_upwards [ae_ae_conditionalMeasure_eq hb μ] with x hx
       rw [conditionalMeasure_def] at hx

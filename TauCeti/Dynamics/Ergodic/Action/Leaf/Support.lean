@@ -31,7 +31,7 @@ variable {X G H Y : Type*} [Group G] [TopologicalSpace G] [MulAction G X] {V : S
 
 variable [MeasurableSpace X] [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X]
   [SecondCountableTopology X] [BorelSpace X]
-  [IsTopologicalGroup V] [T2Space V] [LocallyCompactSpace V]
+  [IsTopologicalGroup V] [LocallyCompactSpace V]
   [SecondCountableTopology V] [MeasurableSpace V] [BorelSpace V] [ContinuousSMul V X]
   [MeasurableSpace Y] [StandardBorelSpace Y] {μ : Measure X} [IsProbabilityMeasure μ]
   (A : ExpandingAction μ V) (η : SubordinatePartition H μ W Y)

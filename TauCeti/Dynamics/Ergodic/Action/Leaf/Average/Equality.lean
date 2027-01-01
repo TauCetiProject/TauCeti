@@ -28,7 +28,7 @@ namespace TauCeti
 variable {X G Y : Type*} [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X]
   [SecondCountableTopology X] [MeasurableSpace X] [BorelSpace X]
   [StandardBorelSpace X] [Nonempty X]
-  [Group G] [TopologicalSpace G] [MulAction G X] {V : Subgroup G} [IsTopologicalGroup V] [T2Space V]
+  [Group G] [TopologicalSpace G] [MulAction G X] {V : Subgroup G} [IsTopologicalGroup V]
   [LocallyCompactSpace V] [SecondCountableTopology V] [MeasurableSpace V] [BorelSpace V]
   [ContinuousSMul V X] [MeasurableSpace Y] [StandardBorelSpace Y]
   {μ : Measure X} [IsFiniteMeasure μ]
@@ -41,6 +41,11 @@ include hfree
 the fine-label laws implies that the Haar leaf average equals the original measure. -/
 theorem leafAverage_eq_of_sameFineLaw (hinc : η.Increasing A.T) (he : SameFineLaw A m η) :
     Measure.leafAverage μ m η.label = μ := by
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · rw [Measure.leafAverage_def, Measure.bind_zero_left]
+  have : NeZero μ := ⟨hμ⟩
+  obtain ⟨_, hx⟩ := hfree.exists
+  have : T2Space V := T2Space.of_injective_continuous hx (continuous_id.smul continuous_const)
   let κ := Measure.leafKernel m η.measurable_label
   have hκ : ∀ᵐ x ∂μ, IsProbabilityMeasure (κ x) := by
     rw [Measure.coe_leafKernel]

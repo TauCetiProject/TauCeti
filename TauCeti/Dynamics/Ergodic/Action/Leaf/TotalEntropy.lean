@@ -27,7 +27,7 @@ namespace TauCeti
 variable {X G Y : Type*} [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X]
   [SecondCountableTopology X] [MeasurableSpace X] [BorelSpace X]
   [Group G] [TopologicalSpace G] [MulAction G X] {V : Subgroup G}
-  [IsTopologicalGroup V] [T2Space V] [LocallyCompactSpace V] [SecondCountableTopology V]
+  [IsTopologicalGroup V] [LocallyCompactSpace V] [SecondCountableTopology V]
   [MeasurableSpace V] [BorelSpace V] [ContinuousSMul V X]
   [MeasurableSpace Y] [StandardBorelSpace Y] [Nonempty Y]
   {μ : Measure X} [IsProbabilityMeasure μ] (A : ExpandingAction μ V)

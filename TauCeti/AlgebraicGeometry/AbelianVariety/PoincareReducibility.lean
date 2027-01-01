@@ -11,19 +11,23 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.PointSubgroupClosure
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Kernel
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.GaloisAction
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.KernelPoints
+import TauCeti.AlgebraicGeometry.AbelianVariety.Image
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Complement
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
 import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Divisibility
-import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Finite
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.PairingKernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Surjective
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
-import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
-import TauCeti.AlgebraicGeometry.RationalPoint.Finite.AlgClosed
+import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Slice
 
@@ -36,6 +40,17 @@ generally a finite homomorphism of abelian varieties. This file constructs an ab
 (`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isClosedImmersion_isIsogeny_prod`). In particular
 `B` is an isogeny factor of `A`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogenyFactor_of_isFinite`).
+
+Dually, a surjective homomorphism `f : A ⟶ B` has a section up to isogeny, a homomorphism
+`s : B ⟶ A` with `f ∘ s = [n]` for some `n ≠ 0`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.exists_comp_eq_mulBy_of_surjective`), so that `B` is
+again an isogeny factor of `A`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogenyFactor_of_surjective`).
+
+It follows that `Hom(A, B) = 0` exactly when `Hom(B, A) = 0`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.forall_eq_one_comm`), and that in this case a
+homomorphism to `A × B` that is surjective onto both factors is surjective
+(`TauCeti.AlgebraicGeometry.AbelianVariety.surjective_toSchemeHom_of_forall_eq_one`).
 
 ## The proof
 
@@ -57,6 +72,11 @@ conjugates under the automorphisms of `L / K`, say `m`, and each of them satisfi
 and is fixed by the automorphisms, so it is defined over `K`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.exists_comp_eq_pow_of_baseChange_comp_eq`). The field
 `K` need not be perfect.
+
+For a surjective homomorphism `f : A ⟶ B` over an algebraically closed field, a complement of an
+abelian subvariety on which `f` vanishes still maps onto `B`. By induction on the dimension there is
+an abelian subvariety of `A` which `f` maps to `B` by an isogeny, and a quasi-inverse of that
+isogeny is the section. The case of a general field follows by the same sum of conjugates.
 
 ## References
 
@@ -162,17 +182,7 @@ end Orthogonal
 
 section Sum
 
-variable {A B C : AbelianVariety K} (i : B ⟶ A) (j : C ⟶ A)
-
-/-- The addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, on points. -/
-private lemma comp_toOverHom_fst_comp_mul_snd_comp {T : Over (Spec (.of K))}
-    (x : T ⟶ (prod B C).toOver) :
-    x ≫ Hom.toOverHom ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)) =
-      ((x ≫ Hom.toOverHom (prod.fst B C)) ≫ Hom.toOverHom i) *
-        ((x ≫ Hom.toOverHom (prod.snd B C)) ≫ Hom.toOverHom j) := by
-  simp only [Hom.toOverHom_mul, Hom.toOverHom_comp, MonObj.comp_mul, Category.assoc]
-
-variable [IsAlgClosed K]
+variable {A B C : AbelianVariety K} (i : B ⟶ A) (j : C ⟶ A) [IsAlgClosed K]
 
 /-- Over an algebraically closed field, the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is
 finite if `j` is a monomorphism and only finitely many rational points `b` of `B` satisfy
@@ -182,41 +192,17 @@ theorem isFinite_toSchemeHom_fst_comp_mul_snd_comp [Mono (Hom.toOverHom j)]
       ∃ c : 𝟙_ (Over (Spec (.of K))) ⟶ C.toOver,
         c ≫ Hom.toOverHom j = b ≫ Hom.toOverHom i}.Finite) :
     IsFinite (Hom.toSchemeHom ((prod.fst B C ≫ i) * (prod.snd B C ≫ j))) := by
-  let φ : prod B C ⟶ A := (prod.fst B C ≫ i) * (prod.snd B C ≫ j)
-  change IsFinite (Hom.toSchemeHom φ)
-  have hproper := isProper_toSchemeHom φ
-  rw [toSchemeHom_eq_hom_hom_hom_hom_left] at hproper ⊢
-  -- It suffices that the kernel of `φ` has finitely many points.
-  refine (Grp.isFinite_iff_isFinite_kernel φ.hom.hom).mpr ?_
-  have : IsProper (kernel φ.hom.hom).X.hom :=
-    MorphismProperty.of_isPullback (GroupScheme.isPullback_kernel_left φ.hom.hom) hproper
-  let b (y : 𝟙_ (Over (Spec (.of K))) ⟶ (kernel φ.hom.hom).X) :=
-    (y ≫ (kernel.ι φ.hom.hom).hom.hom) ≫ Hom.toOverHom (prod.fst B C)
-  let c (y : 𝟙_ (Over (Spec (.of K))) ⟶ (kernel φ.hom.hom).X) :=
-    (y ≫ (kernel.ι φ.hom.hom).hom.hom) ≫ Hom.toOverHom (prod.snd B C)
-  have hbc (y) : (b y ≫ Hom.toOverHom i) * (c y ≫ Hom.toOverHom j) = 1 := by
-    rw [← comp_toOverHom_fst_comp_mul_snd_comp, toOverHom_eq_forget₂Grp_map,
-      CommGrp.forget₂Grp_map_hom, Category.assoc, GroupScheme.kernel_ι_comp_hom, MonObj.comp_one]
-  have := h.to_subtype
-  -- A point of the kernel is determined by its first component, as `j` is a monomorphism.
-  have : Finite (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk (kernel φ.hom.hom).X.hom) := by
-    -- `Over.mk X.hom` is `X` by eta; `isFinite_of_finite_points` needs the instance for `Over.mk`.
-    change Finite (𝟙_ (Over (Spec (.of K))) ⟶ (kernel φ.hom.hom).X)
-    refine Finite.of_injective (β := {b : 𝟙_ (Over (Spec (.of K))) ⟶ B.toOver |
-      ∃ c : 𝟙_ (Over (Spec (.of K))) ⟶ C.toOver, c ≫ Hom.toOverHom j = b ≫ Hom.toOverHom i})
-      (fun y ↦ ⟨b y, (c y)⁻¹, ?_⟩) fun y y' hy ↦ ?_
-    · rw [GrpObj.inv_comp, ← eq_inv_of_mul_eq_one_left (hbc y)]
-    · have h₁ : b y = b y' := congrArg Subtype.val hy
-      have h₂ : c y = c y' := by
-        rw [← cancel_mono (Hom.toOverHom j)]
-        have h₃ := (hbc y).trans (hbc y').symm
-        rw [h₁] at h₃
-        exact mul_left_cancel h₃
-      rw [← cancel_mono (kernel.ι φ.hom.hom).hom.hom, ← cancel_mono (eqToHom (prod_toOver B C))]
-      ext1
-      · simpa [b] using h₁
-      · simpa [c] using h₂
-  exact Scheme.Hom.isFinite_of_finite_points _
+  -- A point `x = (b, c)` with `i b + j c = 0` is determined by `b`, as `j` is a monomorphism.
+  refine isFinite_toSchemeHom_of_finite_setOf_comp_eq_one _ (Set.Finite.of_injOn
+    (f := fun x ↦ x ≫ Hom.toOverHom (prod.fst B C)) (fun x hx ↦ ?_) (fun x hx y hy hxy ↦ ?_) h)
+  · rw [Set.mem_ofPred_eq, comp_toOverHom_fst_comp_mul_snd_comp] at hx
+    exact ⟨(x ≫ Hom.toOverHom (prod.snd B C))⁻¹, by
+      rw [GrpObj.inv_comp, ← eq_inv_of_mul_eq_one_left hx]⟩
+  · rw [Set.mem_ofPred_eq, comp_toOverHom_fst_comp_mul_snd_comp] at hx hy
+    have h₁ : x ≫ Hom.toOverHom (prod.fst B C) = y ≫ Hom.toOverHom (prod.fst B C) := hxy
+    refine prod.toOver_hom_ext h₁ ?_
+    rw [← cancel_mono (Hom.toOverHom j)]
+    exact mul_left_cancel ((h₁ ▸ hx).trans hy.symm)
 
 /-- Over an algebraically closed field, the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is
 surjective if for some `n ≠ 0` it takes the value `n a` for every rational point `a` of `A`: the
@@ -259,8 +245,9 @@ private theorem exists_isClosedImmersion_isIsogeny_prod_of_isAlgClosed [IsAlgClo
   refine ⟨_, j, hj, (isIsogeny_iff _).mpr ⟨?_, ?_⟩⟩
   · -- The points of `B` which `i` maps to `C(K) ⊆ Z` lie in the finite group `K(i^* c)`.
     have : IsFinite (Hom.toOverHom i).left := hi
-    have := GroupScheme.finite_pairingKernel_of_isAmple B.toOver
-      (hc.pullback (Hom.toOverHom i).left)
+    have : Finite (pairingKernel (LineBundleClass.pullback (Hom.toOverHom i).left c) (𝟙_ _)) :=
+      GroupScheme.finite_pairingKernel_of_isRelativelyAmple B.toOver
+        ((hc.pullback (Hom.toOverHom i).left).isRelativelyAmple _) (𝟙 _)
     refine isFinite_toSchemeHom_fst_comp_mul_snd_comp i j ((Set.toFinite (pairingKernel
       (LineBundleClass.pullback (Hom.toOverHom i).left c) (𝟙_ _) : Set _)).subset ?_)
     rintro b ⟨q, hq⟩
@@ -302,11 +289,102 @@ theorem exists_isClosedImmersion_isIsogeny_prod (i : B ⟶ A)
       IsIsogeny ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)) :=
   (exists_isClosedImmersion_isIsogeny_prod_iff i).mpr (exists_comp_eq_mulBy_of_isFinite i hi)
 
+/-- The case of an algebraically closed field of `exists_comp_eq_mulBy_of_surjective`. -/
+private theorem exists_comp_eq_mulBy_of_surjective_of_isAlgClosed [IsAlgClosed K] (f : A ⟶ B)
+    [Surjective (Hom.toSchemeHom f)] : ∃ (s : B ⟶ A) (n : ℤ), n ≠ 0 ∧ s ≫ f = mulBy B n := by
+  induction hd : A.dim using WellFoundedLT.induction generalizing A with
+  | _ d ih =>
+  by_cases hfin : IsFinite (Hom.toSchemeHom f)
+  · -- A finite `f` is an isogeny.
+    have hf : IsIsogeny f := (isIsogeny_iff f).mpr ⟨hfin, inferInstance⟩
+    obtain ⟨s, -, hs⟩ := hf.exists_comp_eq_mulBy_deg
+    exact ⟨s, _, Int.natCast_ne_zero.mpr (deg_pos hf).ne', hs⟩
+  · -- Otherwise `f` vanishes on some `C ≠ 0`, and is still surjective on a complement `D` of `C`.
+    obtain ⟨C, j, hj, hC, hjf⟩ := exists_isClosedImmersion_comp_eq_one_of_not_isFinite f hfin
+    obtain ⟨D, k, -, hφ⟩ := exists_isClosedImmersion_isIsogeny_prod j inferInstance
+    have h : ((prod.fst C D ≫ j) * (prod.snd C D ≫ k)) ≫ f = prod.snd C D ≫ k ≫ f := by
+      rw [Hom.mul_comp, Category.assoc, Category.assoc, hjf, Hom.comp_one, _root_.one_mul]
+    have : Surjective (Hom.toSchemeHom (k ≫ f)) := by
+      have := hφ.surjective
+      have hs : Surjective (Hom.toSchemeHom (((prod.fst C D ≫ j) * (prod.snd C D ≫ k)) ≫ f)) := by
+        rw [Hom.toSchemeHom_comp]
+        infer_instance
+      rw [h, Hom.toSchemeHom_comp] at hs
+      exact .of_comp (Hom.toSchemeHom (prod.snd C D)) _
+    obtain ⟨s, n, hn, hs⟩ := ih _ ((dim_lt_dim_prod_right hC D).trans_eq (hφ.dim_eq.trans hd))
+      (k ≫ f) rfl
+    exact ⟨s ≫ k, n, hn, by rw [Category.assoc, hs]⟩
+
+/-- A surjective homomorphism `f : A ⟶ B` of abelian varieties over a field has a section up to
+isogeny: a homomorphism `s : B ⟶ A` with `f ∘ s` multiplication by an integer `n ≠ 0`. -/
+theorem exists_comp_eq_mulBy_of_surjective (f : A ⟶ B) [Surjective (Hom.toSchemeHom f)] :
+    ∃ (s : B ⟶ A) (n : ℤ), n ≠ 0 ∧ s ≫ f = mulBy B n := by
+  let L := AlgebraicClosure K
+  have : Surjective (Hom.toSchemeHom (Hom.baseChange f L)) :=
+    (baseChange_property_iff f L @Surjective).mpr
+      (MorphismProperty.overPullbackMap _ (Hom.toOverHom f) ‹_›)
+  obtain ⟨s, n, hn, hs⟩ := exists_comp_eq_mulBy_of_surjective_of_isAlgClosed (Hom.baseChange f L)
+  obtain ⟨s₀, m, hm, h⟩ := exists_comp_eq_pow_of_comp_baseChange_eq
+    (hs.trans (baseChange_mulBy B L n).symm)
+  refine ⟨s₀, n * m, mul_ne_zero hn (Nat.cast_ne_zero.mpr hm), ?_⟩
+  rw [h, mulBy_eq_zpow, mulBy_eq_zpow, zpow_mul, zpow_natCast]
+
 /-- An abelian variety `B` with a finite homomorphism to an abelian variety `A` over a field, for
 instance an abelian subvariety of `A`, is an isogeny factor of `A`. -/
 theorem isIsogenyFactor_of_isFinite (i : B ⟶ A)
     (hi : IsFinite (Hom.toSchemeHom i)) : IsIsogenyFactor B A := by
   obtain ⟨C, j, -, h⟩ := exists_isClosedImmersion_isIsogeny_prod i hi
   exact h.isIsogenyFactor_of_prod
+
+/-- The target `B` of a surjective homomorphism `A ⟶ B` of abelian varieties over a field is an
+isogeny factor of `A`. -/
+theorem isIsogenyFactor_of_surjective (f : A ⟶ B) [Surjective (Hom.toSchemeHom f)] :
+    IsIsogenyFactor B A := by
+  obtain ⟨s, n, hn, h⟩ := exists_comp_eq_mulBy_of_surjective f
+  obtain ⟨C, j, -, hφ⟩ := exists_isClosedImmersion_isIsogeny_prod_of_comp_eq_mulBy hn h
+  exact hφ.isIsogenyFactor_of_prod
+
+/-! ### Pairs of abelian varieties without nonzero homomorphisms -/
+
+/-- If every homomorphism `A ⟶ B` is zero, then so is every homomorphism `B ⟶ A`. -/
+private theorem eq_one_of_forall_eq_one (h : ∀ f : A ⟶ B, f = 1) (g : B ⟶ A) : g = 1 := by
+  -- The image `I` of `g` has a retraction `r : A ⟶ I` and a section `s : I ⟶ B` up to isogeny.
+  obtain ⟨r, n, hn, hr⟩ := exists_comp_eq_mulBy_of_isFinite (imageι g) inferInstance
+  obtain ⟨s, m, hm, hs⟩ := exists_comp_eq_mulBy_of_surjective (toImage g)
+  have hI : (image g).dim = 0 := by
+    by_contra hI
+    refine mulBy_ne_one hI (mul_ne_zero hm hn) ?_
+    rw [mulBy_mul, ← hr, ← hs, Category.assoc, ← Category.assoc r, h (r ≫ s), Hom.one_comp,
+      Hom.comp_one]
+  have hι : imageι g = 1 := ((isZero_iff_dim_eq_zero _).mpr hI).eq_of_src _ _
+  exact (toImage_imageι g).symm.trans (by rw [hι, Hom.comp_one])
+
+/-- There is no nonzero homomorphism `A ⟶ B` exactly when there is none `B ⟶ A`. -/
+theorem forall_eq_one_comm : (∀ f : A ⟶ B, f = 1) ↔ ∀ g : B ⟶ A, g = 1 :=
+  ⟨eq_one_of_forall_eq_one, eq_one_of_forall_eq_one⟩
+
+/-- If every homomorphism `S ⟶ T` is zero, then a homomorphism to `S × T` that is surjective onto
+both factors is surjective. -/
+theorem surjective_toSchemeHom_of_forall_eq_one {S T : AbelianVariety K} (hST : ∀ f : S ⟶ T, f = 1)
+    (i : B ⟶ S.prod T) [Surjective (Hom.toSchemeHom (i ≫ prod.fst S T))]
+    [Surjective (Hom.toSchemeHom (i ≫ prod.snd S T))] : Surjective (Hom.toSchemeHom i) := by
+  have hTS : ∀ f : T ⟶ S, f = 1 := forall_eq_one_comm.mp hST
+  -- Sections `s` and `t` up to isogeny of the two components give a homomorphism `S × T ⟶ B`
+  -- whose composition with `i` is `[m] × [n]`.
+  obtain ⟨s, m, hm, hs⟩ := exists_comp_eq_mulBy_of_surjective (i ≫ prod.fst S T)
+  obtain ⟨t, n, hn, ht⟩ := exists_comp_eq_mulBy_of_surjective (i ≫ prod.snd S T)
+  have hcomp : ((prod.fst S T ≫ s) * (prod.snd S T ≫ t)) ≫ i =
+      prod.lift (prod.fst S T ≫ mulBy S m) (prod.snd S T ≫ mulBy T n) := by
+    refine prod.hom_ext ?_ ?_
+    · rw [prod.lift_fst, Category.assoc, Hom.mul_comp, Category.assoc, Category.assoc, hs,
+        hTS (t ≫ _), Hom.comp_one, _root_.mul_one]
+    · rw [prod.lift_snd, Category.assoc, Hom.mul_comp, Category.assoc, Category.assoc, ht,
+        hST (s ≫ _), Hom.comp_one, _root_.one_mul]
+  have hiso : IsIsogeny (((prod.fst S T ≫ s) * (prod.snd S T ≫ t)) ≫ i) := by
+    rw [hcomp, ← cartesianMonoidalCategory_tensorHom]
+    exact (isIsogeny_mulBy S hm).tensorHom (isIsogeny_mulBy T hn)
+  have := hiso.surjective
+  rw [Hom.toSchemeHom_comp] at this
+  exact Surjective.of_comp (Hom.toSchemeHom ((prod.fst S T ≫ s) * (prod.snd S T ≫ t))) _
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

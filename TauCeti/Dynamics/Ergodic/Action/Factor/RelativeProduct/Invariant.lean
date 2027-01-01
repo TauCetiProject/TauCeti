@@ -10,12 +10,13 @@ public import TauCeti.Dynamics.Ergodic.Action.Factor.RelativeProduct
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
-# Relative products of an invariant measure
+# Transport of relative self-joinings
 
-Suppose `T` preserves a finite measure and `a (T x) = a (T y)` holds exactly when
-`a x = a y`. Then `Prod.map T T` preserves the relative product over the label `a`.
-For a probability measure, this product is the law of two points sampled
-independently given their common label.
+Let `T` preserve finite measures between standard Borel spaces. Suppose the measurable
+labels `a` and `a'` take values in spaces with measurable diagonals. If `a` and `a' ∘ T` have
+the same atoms, `Prod.map T T` sends the relative self-joining over `a` to that over `a'`.
+For probability measures, each joining is the law of two points sampled independently
+given their common label.
 -/
 
 public section
@@ -24,18 +25,22 @@ open MeasureTheory ProbabilityTheory
 
 namespace TauCeti
 
-variable {X Y : Type*} [MeasurableSpace X] [StandardBorelSpace X] [Nonempty X]
-  [MeasurableSpace Y] [MeasurableEq Y] {μ : Measure X} [IsFiniteMeasure μ]
-  {T : X → X} {a : X → Y}
+variable {X X' Y Y' : Type*} [MeasurableSpace X] [StandardBorelSpace X] [Nonempty X]
+  [MeasurableSpace X'] [StandardBorelSpace X'] [Nonempty X']
+  [MeasurableSpace Y] [MeasurableEq Y] [MeasurableSpace Y'] [MeasurableEq Y']
+  {μ : Measure X} [IsFiniteMeasure μ] {ν : Measure X'} [IsFiniteMeasure ν]
+  {T : X → X'} {a : X → Y} {a' : X' → Y'}
 
-/-- The relative product over an invariant partition is invariant. -/
+/-- Suppose two measurable labels take values in spaces with measurable diagonals.
+A measure-preserving map between finite standard Borel measure spaces transports the relative
+self-joinings if the source label and the pullback of the target label have the same atoms. -/
 theorem _root_.MeasureTheory.MeasurePreserving.relativeSelfJoining_measurePreserving
-    (hT : MeasurePreserving T μ μ) (ha : Measurable a)
-    (hi : ∀ x y, a (T y) = a (T x) ↔ a y = a x) :
-    MeasurePreserving (Prod.map T T) (relativeSelfJoining a μ) (relativeSelfJoining a μ) := by
-  rw [relativeSelfJoining_eq_compProd ha]
+    (hT : MeasurePreserving T μ ν) (ha : Measurable a) (ha' : Measurable a')
+    (hi : ∀ x y, a' (T y) = a' (T x) ↔ a y = a x) :
+    MeasurePreserving (Prod.map T T) (relativeSelfJoining a μ) (relativeSelfJoining a' ν) := by
+  rw [relativeSelfJoining_eq_compProd ha, relativeSelfJoining_eq_compProd ha']
   refine hT.compProd hT.measurable ?_
-  filter_upwards [MeasurePreserving.conditionalMeasure_equivariant hT ha hi] with x hx
+  filter_upwards [hT.conditionalMeasure_equivariant ha ha' hi] with x hx
   exact ⟨hT.measurable, by simpa only [conditionalMeasure_def, Kernel.comap_apply] using hx⟩
 
 end TauCeti
