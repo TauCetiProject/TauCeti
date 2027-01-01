@@ -40,6 +40,29 @@ def differentialOperatorsSubring : Subring (M →ₗ[R] M) where
 theorem mem_differentialOperatorsSubring (D : M →ₗ[R] M) :
     D ∈ differentialOperatorsSubring R A M ↔ ∃ m, D ∈ differentialOperators R A M M m := Iff.rfl
 
+/-- The `R`-subalgebra of finite-order differential endomorphisms of a module `M`, upgrading
+`differentialOperatorsSubring` to a `Subalgebra R (Module.End R M)`. -/
+def differentialOperatorsSubalgebra : Subalgebra R (Module.End R M) where
+  toSubsemiring := (differentialOperatorsSubring R A M).toSubsemiring
+  algebraMap_mem' r := ⟨0, by
+    rw [Module.algebraMap_end_eq_smul_id]
+    exact Submodule.smul_mem _ r
+      (LinearMap.restrictScalars_mem_differentialOperators_zero (LinearMap.id : M →ₗ[A] M))⟩
+
+/-- Membership in `differentialOperatorsSubalgebra` is existence of a finite order. -/
+@[simp]
+theorem mem_differentialOperatorsSubalgebra (D : Module.End R M) :
+    D ∈ differentialOperatorsSubalgebra R A M ↔ ∃ m, D ∈ differentialOperators R A M M m :=
+  Iff.rfl
+
+/-- The underlying subsemiring of `differentialOperatorsSubalgebra` is that of
+`differentialOperatorsSubring`. -/
+@[simp]
+theorem toSubsemiring_differentialOperatorsSubalgebra :
+    (differentialOperatorsSubalgebra R A M).toSubsemiring =
+      (differentialOperatorsSubring R A M).toSubsemiring :=
+  (rfl)
+
 end FiniteOrder
 
 end TauCeti

@@ -171,18 +171,11 @@ theorem continuous_ofSmoothFamily :
       C(P, C^n⟮I, M; J, N⟯) := fun f ↦ ContMDiffMap.manifoldWeakWhitneyCurry f.adjoint
   have hc : @Continuous _ _ jointWeakWhitneyTopology ContinuousMap.compactOpen c :=
     ContMDiffMap.continuous_manifoldWeakWhitneyCurry.comp continuous_induced_dom
-  let _ : LocallyCompactSpace H' := I'.locallyCompactSpace
-  let _ : LocallyCompactSpace P := ChartedSpace.locallyCompactSpace H' P
-  have he : Continuous (fun q : SmoothFamily (I := I) (I' := I') (J := J) (P := P) (M := M)
-      (N := N) (n := n) × P ↦ (c q.1) q.2) :=
-    ContinuousEval.continuous_eval.comp ((hc.comp continuous_fst).prodMk continuous_snd)
-  apply ContinuousMap.continuous_of_continuous_uncurry
-  apply continuous_weakWhitney_iff.mpr
-  refine he.congr fun ⟨f, p⟩ ↦ ?_
-  apply ContMDiffMap.ext
-  intro x
-  simp only [c, ContMDiffMap.manifoldWeakWhitneyCurry_apply, SmoothFamily.ofSmoothFamily_apply,
-    coe_toContMDiffMap, SmoothFamily.adjoint_apply, Function.uncurry_apply_pair]
+  -- Postcomposition with the embedding `Diff(M, N) → C^n(M, N)` is an embedding.
+  refine (ContinuousMap.isEmbedding_postcomp ⟨toContMDiffMap, continuous_toContMDiffMap⟩
+    isEmbedding_toContMDiffMap).continuous_iff.mpr (hc.congr fun f ↦ ?_)
+  refine ContinuousMap.ext fun p ↦ ContMDiffMap.ext fun x ↦ ?_
+  simp [c]
 
 /-- Compact-open convergence on smooth families is coarser than joint weak Whitney convergence
 of their adjoints. -/

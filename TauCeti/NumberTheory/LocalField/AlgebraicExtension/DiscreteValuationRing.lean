@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
+import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 
 /-!
 # Discrete valuation rings of an algebraic extension of a local field
@@ -15,9 +17,9 @@ Let `K` be a nonarchimedean local field and `M` an algebraic extension of `K`. A
 valuation
 ring `S` with fraction field `M` which lies over `𝒪[K]` through a local homomorphism defines a
 valuation on `M` whose restriction to `K` has valuation ring `𝒪[K]`
-(`TauCeti.isEquiv_comap_valuation_maximalIdeal_of_isLocalHom`). Since the valuation of `K`
-extends uniquely to `M` (`TauCeti.algebraicExtensionValuation_isEquiv`), the valuation of `S` is the
-extended valuation, and in particular `S` lies inside `𝒪[M]`.
+(`Valuation.Integers.isEquiv_comap_of_isLocalHom`).
+Since the valuation of `K` extends uniquely to `M` (`TauCeti.algebraicExtensionValuation_isEquiv`),
+the valuation of `S` is the extended valuation, and in particular `S` lies inside `𝒪[M]`.
 
 This is what lets a statement phrased with an abstract discrete valuation ring dominating `𝒪[K]`,
 such as potential good reduction, be read over the ring of integers of an algebraic extension.
@@ -53,7 +55,9 @@ relation on `M` extending that of `K`. -/
 theorem isEquiv_valuation_maximalIdeal_of_isLocalHom [ValuativeRel M] [ValuativeExtension K M]
     (h : (algebraMap S M).comp (algebraMap 𝒪[K] S) = (algebraMap K M).comp (algebraMap 𝒪[K] K)) :
     ((IsDiscreteValuationRing.maximalIdeal S).valuation M).IsEquiv (valuation M) :=
-  algebraicExtensionValuation_isEquiv (isEquiv_comap_valuation_maximalIdeal_of_isLocalHom h)
+  algebraicExtensionValuation_isEquiv
+    ((Valuation.integer.integers (valuation K)).isEquiv_comap_of_isLocalHom
+      (IsDiscreteValuationRing.integers_valuation_maximalIdeal M) h)
     (ValuativeRel.isEquiv ((valuation M).comap (algebraMap K M)) (valuation K))
 
 /-- **A discrete valuation ring dominating `𝒪[K]` lies in `𝒪[M]`.** Every element of a discrete

@@ -119,6 +119,12 @@ def scale (g : SiegelParabolic E) : ℝ := g.right.2
 
 theorem scale_def (g : SiegelParabolic E) : g.scale = (g.right.2 : ℝ) := (rfl)
 
+/-- An element with scaling factor `1` is the product of a Heisenberg translation and a rotation. -/
+theorem eq_inl_mul_inr_of_scale_eq_one {g : SiegelParabolic E} (hs : g.scale = 1) :
+    g = .inl g.left * .inr (g.right.1, 1) := by
+  have hr : g.right = (g.right.1, 1) := Prod.ext rfl (Subtype.ext ((scale_def g).symm.trans hs))
+  rw [← hr, SemidirectProduct.inl_left_mul_inr_right]
+
 theorem scale_pos (g : SiegelParabolic E) : 0 < g.scale := g.right.2.property
 
 /-- Heisenberg translations have scaling factor `1`. -/
@@ -185,6 +191,28 @@ theorem inr_smul (U : E ≃ₗᵢ[ℂ] E) (s : {s : ℝ // 0 < s}) (p : E × ℂ
     (SemidirectProduct.inr (U, s) : SiegelParabolic E) • p =
       (((s : ℝ) : ℂ) • U p.1, ((s : ℝ) : ℂ) ^ 2 * p.2) := by
   simp [smul_def]
+
+/-- The action of an element `n U` of `M ⬝ N`: rotate the horizontal coordinate by `U`, then
+translate by `n`. -/
+theorem inl_mul_inr_smul (n : SiegelHeisenberg E) (U : E ≃ₗᵢ[ℂ] E) (w : E × ℂ) :
+    (.inl n * .inr (U, 1) : SiegelParabolic E) • w = n • (U w.1, w.2) := by
+  simp [mul_smul]
+
+/-- If the horizontal part `a` of an element `(a, t) U` of `M ⬝ N` is of the form `u₀ - U u₀`, a
+Heisenberg translation conjugates the element to `(0, τ) U`. -/
+theorem exists_inl_of_sub_mul_inr_smul_of_smul_eq (U : E ≃ₗᵢ[ℂ] E) (u₀ : E) (t : ℝ) :
+    ∃ τ : ℝ, ∀ w : E × ℂ,
+      (.inl (.of (u₀ - U u₀) t) * .inr (U, 1) : SiegelParabolic E) •
+        SiegelHeisenberg.of u₀ 0 • w = SiegelHeisenberg.of u₀ 0 • (U w.1, w.2 + τ) := by
+  obtain ⟨τ, hτ⟩ : ∃ τ : ℝ, SiegelHeisenberg.of (u₀ - U u₀) t * .of (U u₀) 0 =
+      .of u₀ 0 * .of 0 τ := by
+    simp_rw [← inv_mul_eq_iff_eq_mul, SiegelHeisenberg.inv_of, SiegelHeisenberg.of_mul_of]
+    exact ⟨_, SiegelHeisenberg.of_inj.2 ⟨by abel, rfl⟩⟩
+  refine ⟨τ, fun w ↦ ?_⟩
+  have h1 : ((U (SiegelHeisenberg.of u₀ 0 • w).1, (SiegelHeisenberg.of u₀ 0 • w).2) : E × ℂ) =
+      SiegelHeisenberg.of (U u₀) 0 • (U w.1, w.2) := by
+    simp [SiegelHeisenberg.of_smul]
+  rw [inl_mul_inr_smul, h1, smul_smul, hτ, mul_smul, SiegelHeisenberg.of_zero_smul]
 
 /-- **The parabolic group scales the height**: the element `(n, U, s)` multiplies
 `ρ(u, v) = Im v - ‖u‖²` by `s²`. In particular Heisenberg translations and rotations preserve
@@ -254,8 +282,7 @@ theorem smul_zero_I_eq_iff {g : SiegelParabolic E} :
     have hn : g.left = 1 := by
       rw [smul_def, hs] at h
       exact IsCancelSMul.eq_one_of_smul (x := ((0, I) : E × ℂ)) (by simpa using h)
-    refine SemidirectProduct.ext hn ?_
-    exact Prod.ext rfl (Subtype.ext ((scale_def g).symm.trans hs))
+    exact (eq_inl_mul_inr_of_scale_eq_one hs).trans (by rw [hn, map_one, one_mul])
   · intro h
     rw [h]
     simp

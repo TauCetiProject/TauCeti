@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Gamma
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # A compensated exponential power integral
@@ -27,6 +28,8 @@ moments are recovered from stretched-exponential characteristic functions.
   `TauCeti.integrableOn_rpow_neg_mul_one_sub_exp_neg_mul_rpow`: the corresponding scaled integral
   and its integrability, for a nonnegative scale.
 * `TauCeti.gamma_one_sub_div_div_pos`: the Gamma constant is positive.
+* `TauCeti.lintegral_Ioi_rpow_neg_div_Gamma_mul_one_sub_exp`: for `1 < α < 2` and `0 ≤ c`, the
+  integral of `1 - exp (-c x)` against `x ^ (-α) / Gamma (-α)` is `α c ^ (α - 1)`.
 -/
 
 public section
@@ -234,5 +237,36 @@ theorem integrableOn_rpow_neg_mul_one_sub_exp_neg_mul_rpow {p q s : ℝ} (hs : 0
   refine Integrable.of_integral_ne_zero ?_
   rw [integral_Ioi_rpow_neg_mul_one_sub_exp_neg_mul_rpow hs.le hq hqp]
   exact (mul_pos (rpow_pos_of_pos hs q) (gamma_one_sub_div_div_pos hq hqp)).ne'
+
+/-- For `1 < α < 2` and `0 ≤ c`, the integral of `1 - exp (-c x)` against the density
+`x ^ (-α) / Gamma (-α)` on `(0, ∞)` is `α c ^ (α - 1)`, the derivative of `c ^ α`. The density is
+`x` times that of the Lévy measure of the spectrally positive stable process with Laplace exponent
+`c ^ α`. -/
+theorem lintegral_Ioi_rpow_neg_div_Gamma_mul_one_sub_exp {α c : ℝ} (hα : α ∈ Ioo 1 2)
+    (hc : 0 ≤ c) :
+    ∫⁻ x in Ioi 0, ENNReal.ofReal (x ^ (-α) / Real.Gamma (-α)) *
+        ENNReal.ofReal (1 - exp (-(c * x))) =
+      ENNReal.ofReal (α * c ^ (α - 1)) := by
+  have hq : 0 < α - 1 := by linarith [hα.1]
+  have hq1 : α - 1 < 1 := by linarith [hα.2]
+  have hΓ : 0 < Real.Gamma (-α) :=
+    Real.Gamma_pos_of_mem_Ioo (n := 1) (by constructor <;> push_cast <;> linarith)
+  have key := integral_Ioi_rpow_neg_mul_one_sub_exp_neg_mul_rpow hc hq hq1
+  have hint := integrableOn_rpow_neg_mul_one_sub_exp_neg_mul_rpow hc hq hq1
+  simp only [rpow_one, sub_add_cancel, div_one] at key hint
+  have hdens : ∀ x ∈ Ioi (0 : ℝ), 0 ≤ x ^ (-α) / Real.Gamma (-α) := fun x hx ↦
+    div_nonneg (rpow_nonneg (le_of_lt hx) _) hΓ.le
+  rw [setLIntegral_congr_fun measurableSet_Ioi fun x hx ↦ (ENNReal.ofReal_mul (hdens x hx)).symm,
+    ← ofReal_integral_eq_lintegral_ofReal]
+  · simp_rw [div_mul_eq_mul_div]
+    rw [integral_div, key, show 1 - (α - 1) = 2 - α by ring,
+      Real.Gamma_two_sub (by linarith) hα.1.ne']
+    congr 1
+    field_simp
+  · simp_rw [div_mul_eq_mul_div]
+    exact hint.div_const _
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
+    exact mul_nonneg (hdens x hx) (sub_nonneg.2 (exp_le_one_iff.2
+      (neg_nonpos.2 (mul_nonneg hc (le_of_lt hx)))))
 
 end TauCeti

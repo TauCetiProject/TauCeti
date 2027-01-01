@@ -10,8 +10,11 @@ public import TauCeti.Geometry.Diffeomorphism.SmoothFamily.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 public import TauCeti.Geometry.Manifold.ContMDiffMap.WeakWhitney.Evaluation
 public import TauCeti.KnotTheory.SmoothCircle
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import Mathlib.Analysis.Calculus.Deriv.Abs
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Topology.Circle.Metric
 
 /-!
 # Circle counterexamples for smooth families of diffeomorphisms
@@ -83,38 +86,12 @@ theorem absRotationFamily_notMem_range_ofSmoothFamily :
     simpa only [Diffeomorph.ofSmoothFamily_apply] using h
   have hjoint : ContMDiff (𝓘(ℝ).prod (𝓡 1)) (𝓡 1) ∞
       (fun z : ℝ × Circle ↦ absRotationFamily z.1 z.2) := hf.congr fun z ↦ (hval z).symm
-  have hcircle : ContMDiff 𝓘(ℝ) (𝓡 1) ∞ (fun t ↦ absRotationFamily t 1) :=
-    hjoint.comp (contMDiff_id.prodMk contMDiff_const)
-  have hcomplex : ContDiff ℝ ∞ (fun t : ℝ ↦ ((Circle.exp |t| : Circle) : ℂ)) := by
-    have h := (contMDiff_coe_sphere (E := ℂ) (n := 1)).comp hcircle
-    rw [contDiff_iff_contDiffAt]
-    intro t
-    exact h.contDiff.contDiffAt.congr_of_eventuallyEq (.of_forall fun s ↦ by
-      simp only [absRotationFamily_apply, mul_one]
-      -- Circle multiplication is multiplication of the underlying complex numbers.
-      rfl)
-  let g : ℝ → ℂ := fun t ↦ ((Circle.exp |t| : Circle) : ℂ)
-  have hd : HasDerivAt g (deriv g 0) 0 := (hcomplex.differentiable (by simp) 0).hasDerivAt
-  have hright : HasDerivWithinAt g Complex.I (Ici 0) 0 := by
-    have h := (TauCeti.hasDerivAt_coe_circleExp 0).hasDerivWithinAt (s := Ici 0)
-    have h' : HasDerivWithinAt g (Complex.I * ↑(Circle.exp 0)) (Ici 0) 0 :=
-      h.congr_of_mem (fun x hx ↦ by simp [g, abs_of_nonneg hx, Circle.coe_exp]) self_mem_Ici
-    simpa only [g, Circle.exp_zero, Circle.coe_one, mul_one] using h'
-  have hleft : HasDerivWithinAt g (-Complex.I) (Iic 0) 0 := by
-    have h₀ := (TauCeti.hasDerivAt_coe_circleExp (-0)).scomp (0 : ℝ)
-      (hasDerivAt_neg (x := (0 : ℝ)))
-    have h₁ : HasDerivAt (fun t : ℝ ↦ ((Circle.exp (-t) : Circle) : ℂ)) (-Complex.I) 0 := by
-      simpa only [Function.comp_def, neg_zero, Circle.exp_zero, Circle.coe_one, mul_one,
-        mul_neg, neg_one_smul] using h₀
-    have h₂ := h₁.hasDerivWithinAt (s := Iic 0)
-    exact h₂.congr_of_mem (fun x hx ↦ by simp [g, abs_of_nonpos hx, Complex.exp_neg])
-      self_mem_Iic
-  have hri : deriv g 0 = Complex.I :=
-    (uniqueDiffWithinAt_Ici 0).eq_deriv (Ici 0) hd.hasDerivWithinAt hright
-  have hli : deriv g 0 = -Complex.I :=
-    (uniqueDiffWithinAt_Iic 0).eq_deriv (Iic 0) hd.hasDerivWithinAt hleft
-  have him := congrArg Complex.im (hri.symm.trans hli)
-  norm_num at him
+  have hcircle : ContMDiff 𝓘(ℝ) (𝓡 1) ∞ (Circle.exp ∘ abs) :=
+    (hjoint.comp (contMDiff_id.prodMk (contMDiff_const (c := (1 : Circle))))).congr fun t ↦ by simp
+  -- The circle exponential is a local diffeomorphism, so `|t|` would be smooth.
+  have hexp : IsLocalDiffeomorph 𝓘(ℝ) (𝓡 1) ∞ Circle.exp := fun t ↦ isLocalDiffeomorphAt_circleExp t
+  exact not_differentiableAt_abs_zero
+    (((hexp.comp_contMDiff_iff continuous_abs).1 hcircle).contDiff.differentiable (by simp) 0)
 
 /-- The smooth phase `sin ((k+1)θ) / (k+1)`, represented on the whole circle by the imaginary
 part of `θ^(k+1)` divided by `k+1`. -/
@@ -133,11 +110,7 @@ private theorem contMDiff_oscillatingPhase (k : ℕ) :
 private theorem oscillatingPhase_exp (k : ℕ) (t : ℝ) :
     oscillatingPhase k (Circle.exp t) =
       Real.sin (((k + 1 : ℕ) : ℝ) * t) / ((k + 1 : ℕ) : ℝ) := by
-  rw [oscillatingPhase, ← Circle.exp_natCast_mul]
-  simp only [Circle.coe_exp, Complex.exp_mul_I, Complex.add_im, Complex.mul_im,
-    Complex.I_re, Complex.I_im, mul_zero, mul_one, add_zero]
-  rw [← Complex.ofReal_cos, ← Complex.ofReal_sin]
-  simp only [Complex.ofReal_re, Complex.ofReal_im, zero_add]
+  rw [oscillatingPhase, ← Circle.exp_natCast_mul, Circle.coe_exp, Complex.exp_ofReal_mul_I_im]
 
 /-- The oscillating family `(θ,z) ↦ exp (i sin ((k+1)θ) / (k+1)) z`. -/
 private noncomputable def oscillatingRotationFamily (k : ℕ) :
@@ -195,14 +168,6 @@ private theorem ofSmoothFamily_circleIdentity :
   -- The identity family is constantly the identity diffeomorphism.
   rfl
 
-private theorem dist_exp_zero_exp_phase_le (a : ℝ) :
-    dist (Circle.exp 0) (Circle.exp a) ≤ |a| := by
-  rw [Circle.exp_zero]
-  -- The circle metric is the metric on the underlying complex numbers.
-  change dist ((1 : Circle) : ℂ) ((Circle.exp a : Circle) : ℂ) ≤ |a|
-  rw [Circle.coe_one, Circle.coe_exp, dist_comm, dist_eq_norm]
-  simpa only [mul_comm, Real.norm_eq_abs] using Real.norm_exp_I_mul_ofReal_sub_one_le (x := a)
-
 private theorem tendsto_oscillatingPhaseMap :
     Tendsto (fun k ↦ oscillatingPhaseMap k) atTop (𝓝 (ContinuousMap.const Circle 1)) := by
   let _ : UniformSpace Circle := PseudoMetricSpace.toUniformSpace
@@ -215,7 +180,10 @@ private theorem tendsto_oscillatingPhaseMap :
   rw [← Circle.exp_zero]
   have hk' : 1 / ((k + 1 : ℕ) : ℝ) < ε := by
     simpa only [Nat.cast_add, Nat.cast_one] using hk
-  exact (dist_exp_zero_exp_phase_le _).trans_lt ((abs_oscillatingPhase_le k θ).trans_lt hk')
+  have hdist :
+      dist (Circle.exp 0) (Circle.exp (oscillatingPhase k θ)) ≤ |oscillatingPhase k θ| := by
+    simpa [Real.dist_eq] using lipschitzWith_one_circleExp.dist_le_mul 0 (oscillatingPhase k θ)
+  exact hdist.trans_lt ((abs_oscillatingPhase_le k θ).trans_lt hk')
 
 /-- The oscillating families tend to the identity in the compact-open topology on
 `C(Circle, Diff(Circle))`. -/
@@ -274,14 +242,11 @@ private noncomputable def circleTestCurve :
     C^∞⟮𝓘(ℝ), ℝ; (𝓡 1).prod (𝓡 1), Circle × Circle⟯ :=
   ⟨fun t ↦ (Circle.exp t, 1), contMDiff_circleExp.prodMk contMDiff_const⟩
 
-private noncomputable def circleCoe : C^∞⟮𝓡 1, Circle; 𝓘(ℝ, ℂ), ℂ⟯ :=
-  ⟨Subtype.val, contMDiff_coe_sphere⟩
-
 /-- The scalar test of a map on the product along `t ↦ (exp (it), 1)`. -/
 private noncomputable def scalarTest
     (f : C^∞⟮(𝓡 1).prod (𝓡 1), Circle × Circle; 𝓡 1, Circle⟯) :
     C^∞⟮𝓘(ℝ), ℝ; 𝓘(ℝ, ℂ), ℂ⟯ :=
-  (circleCoe.comp f).comp circleTestCurve
+  ((coeSphereMap (E := ℂ) (n := 1) (m := ∞)).comp f).comp circleTestCurve
 
 /-- The scalar test of an adjoint along `t ↦ (exp (it), 1)`. -/
 private noncomputable def adjointTest
@@ -294,8 +259,9 @@ private theorem continuous_scalarTest :
     Continuous (scalarTest : C^∞⟮(𝓡 1).prod (𝓡 1), Circle × Circle; 𝓡 1, Circle⟯ →
       C^∞⟮𝓘(ℝ), ℝ; 𝓘(ℝ, ℂ), ℂ⟯) := by
   have h₁ : Continuous (fun f :
-      C^∞⟮(𝓡 1).prod (𝓡 1), Circle × Circle; 𝓡 1, Circle⟯ ↦ circleCoe.comp f) :=
-    ContMDiffMap.continuous_postcomp_manifoldWeakWhitney circleCoe
+      C^∞⟮(𝓡 1).prod (𝓡 1), Circle × Circle; 𝓡 1, Circle⟯ ↦
+      (coeSphereMap (E := ℂ) (n := 1) (m := ∞)).comp f) :=
+    ContMDiffMap.continuous_postcomp_manifoldWeakWhitney coeSphereMap
   have h₂ : Continuous (fun f :
       C^∞⟮(𝓡 1).prod (𝓡 1), Circle × Circle; 𝓘(ℝ, ℂ), ℂ⟯ ↦
       f.comp circleTestCurve) := by
@@ -322,9 +288,10 @@ private theorem adjointTest_oscillating_deriv (k : ℕ) :
     convert h using 1
     · funext t
       -- Evaluate the two compositions, then identify the adjoint.
-      change circleCoe ((oscillatingRotationFamily k).adjoint (Circle.exp t, 1)) = _
+      change coeSphereMap (E := ℂ) (n := 1) (m := ∞)
+        ((oscillatingRotationFamily k).adjoint (Circle.exp t, 1)) = _
       rw [Diffeomorph.SmoothFamily.adjoint_apply]
-      rfl
+      exact coeSphereMap_apply _
     · simp
   simp only [fderiv_eq_smul_deriv, h'.deriv, one_smul]
 
@@ -335,9 +302,10 @@ private theorem adjointTest_identity_deriv :
     convert (hasDerivAt_const (0 : ℝ) (1 : ℂ)) using 1
     funext t
     -- Evaluate the identity adjoint on the test curve.
-    change circleCoe (circleIdentitySmoothFamily.adjoint (Circle.exp t, 1)) = 1
+    change coeSphereMap (E := ℂ) (n := 1) (m := ∞)
+      (circleIdentitySmoothFamily.adjoint (Circle.exp t, 1)) = 1
     rw [Diffeomorph.SmoothFamily.adjoint_apply]
-    rfl
+    exact coeSphereMap_apply _
   simp only [fderiv_eq_smul_deriv, h.deriv, smul_zero]
 
 /-- Smooth families of self-diffeomorphisms of the circle. -/

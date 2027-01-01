@@ -106,6 +106,15 @@ theorem sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer
   rw [sobolevGaugeTransform, (gaugeTransform_zero_eq_zero_iff hΘ).2 hu, LinearEquiv.map_zero,
     LinearMap.map_zero, add_zero]
 
+/-- An element `u` of the stabilizer of `Θ` acts on smooth one-forms by `Φ_{u⁻¹}^*`. -/
+theorem sobolevGaugeTransform_ofContMDiffSection_of_mem_gaugeStabilizer
+    {u : gaugeGroup G P 𝓘(ℝ, E) IG} (hu : u ∈ gaugeStabilizer Θ)
+    (η : adTensorialForms G P 𝓘(ℝ, E) IG 1) :
+    sobolevGaugeTransform hΘ B s u (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) =
+      B.ofContMDiffSection s (adTensorialOneFormsEquivSection (gaugePullback u⁻¹ η)) := by
+  rw [sobolevGaugeTransform_ofContMDiffSection, gaugeTransform_eq_gaugePullback_inv_add,
+    (gaugeTransform_zero_eq_zero_iff hΘ).2 hu, add_zero]
+
 /-- A smooth gauge transformation acts continuously on the connections of class `H^s`. -/
 theorem continuous_sobolevGaugeTransform (u : gaugeGroup G P 𝓘(ℝ, E) IG) :
     Continuous (sobolevGaugeTransform hΘ B s u) :=

@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.BaseChange
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.SchurElement
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Specht
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Complex
 
@@ -14,13 +12,11 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.Complex
 # The seminormal characters at parameter one
 
 This file identifies the character of the seminormal block of a partition `ν` at parameter one,
-as a representation of the symmetric group, with the integer Specht character `χ^ν`, over every
-field of characteristic zero. The seminormal matrices are rational, so the character is computed
-over `ℚ`, where the seminormal block is the Specht module
-(`TauCeti.TypeAHeckeAlgebra.spechtEquivSeminormalBlock`). Together with
-`TauCeti.TypeAHeckeAlgebra.finrank_range_seminormalCentralIdempotent_of_character_eq_sum`, this
-computes the dimensions of the images of the central Young idempotents on finite-dimensional
-modules whose characters are multiplicity-free sums of Specht characters.
+as a representation of the symmetric group, with the integer Specht character `χ^ν` cast into
+the coefficient field. The same nonvanishing of the integers from `1` to `n` that defines the
+block gives its equivalence with the Specht module over that field
+(`TauCeti.TypeAHeckeAlgebra.spechtEquivSeminormalBlock`), so `TauCeti.spechtChar_cast` applies
+directly. In characteristic zero the nonvanishing is automatic.
 
 ## Main results
 
@@ -43,27 +39,17 @@ namespace TauCeti.TypeAHeckeAlgebra
 
 section One
 
-variable {K : Type*} [Field K] [CharZero K] {n : ℕ}
+variable {K : Type*} [Field K] {n : ℕ}
 
-/-- **Young's seminormal form has the Specht character.** Over a field of characteristic zero, the
-seminormal block of a partition `ν` at parameter one, as a representation of the symmetric group,
-has the integer Specht character `χ^ν`. -/
+/-- **Young's seminormal form has the Specht character.** Whenever the seminormal block of `ν`
+is defined at parameter one, its symmetric-group character is the cast of `χ^ν`. -/
 @[simp]
-theorem character_groupRepresentationEquiv_seminormalBlockRep_one (ν : n.Partition)
-    (σ : Equiv.Perm (Fin n)) :
-    (groupRepresentationEquiv (permCoxeterSystem n) inv_one.symm (seminormalBlockRep
-      (additiveContent_sq_ne_zero_of_eq_inv (R := K) inv_one.symm) ν)).character σ =
-      spechtChar ν σ := by
-  have hℚ := additiveContent_sq_ne_zero_of_eq_inv (R := ℚ) (m := n) inv_one.symm
-  have h1 : algebraMap ℚ K ((1 : ℚˣ) : ℚ) = ((1 : Kˣ) : K) := by simp
-  have hchar := congrFun (char_iso (spechtEquivSeminormalBlock ℚ ν hℚ)) σ
-  have hs : (spechtChar ν σ : ℚ) =
-      LinearMap.trace ℚ _ ((spechtModule (R := ℚ) ν).ρ σ) := by
-    rw [spechtChar_cast, FDRep.character]
-  simp only [character, groupRepresentationEquiv_apply, trace_seminormalBlockRep,
-    seminormalCharacter_apply] at hchar ⊢
-  rw [← map_Tw _ h1, seminormalPiEquiv_map h1 hℚ, ← AddMonoidHom.map_trace (algebraMap ℚ K),
-    ← hchar, ← hs, map_intCast]
+theorem character_groupRepresentationEquiv_seminormalBlockRep_one
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent (((1 : Kˣ) : K) ^ 2) d ≠ 0)
+    (ν : n.Partition) (σ : Equiv.Perm (Fin n)) :
+    (groupRepresentationEquiv (permCoxeterSystem n) inv_one.symm
+      (seminormalBlockRep hn ν)).character σ = spechtChar ν σ := by
+  rw [spechtChar_cast, char_iso (spechtEquivSeminormalBlock K ν hn)]
 
 /-- Over `ℂ`, the class function of the seminormal block of a partition at parameter one is the
 character of the complex Specht module. -/
