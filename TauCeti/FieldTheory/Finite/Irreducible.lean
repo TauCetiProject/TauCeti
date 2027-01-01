@@ -32,11 +32,11 @@ when reading off cycle types of Galois groups by reduction modulo primes.
   prescribed positive degree over a finite field.
 * `TauCeti.exists_monic_irreducible_natDegree_eq_ne_X`: such a polynomial can be chosen distinct
   from `X`.
-* `Polynomial.mem_normalizedFactors_X_pow_card_pow_sub_X_iff`: for `n ≠ 0`, the normalized factors
-  of `X ^ q ^ n - X` are the monic irreducible polynomials whose degree divides `n`.
 * `Polynomial.gcd_X_pow_card_pow_sub_X_eq_prod`: for `f ≠ 0`, `gcd (X ^ q ^ i - X) f` is the
   product of the monic irreducible factors of `f` whose degree divides `i`, when these have no
   duplicates.
+* `Polynomial.mem_normalizedFactors_X_pow_card_pow_sub_X_iff`: for `n ≠ 0`, the normalized factors
+  of `X ^ q ^ n - X` are the monic irreducible polynomials whose degree divides `n`.
 * `Irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank`: an irreducible polynomial over a
   field has a root in every finite field extension whose degree its degree divides.
 * `Irreducible.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank`: when moreover `p.coeff 0 ≠ 0`,
