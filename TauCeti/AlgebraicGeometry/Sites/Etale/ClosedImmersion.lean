@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
+import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Lifting
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
+import TauCeti.AlgebraicGeometry.Sites.Etale.DirectImage.BaseChange
+import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback.Conservative
 
 /-!
 # Direct image along a closed immersion on the small étale site
@@ -25,6 +29,10 @@ change along `i`, as a functor from étale `X`-schemes to étale `Z`-schemes.
   is the trace of an open subscheme `W` of `U ×_X V`, and `W ⟶ U` and `W ⟶ V` induce the given
   morphism.
 
+For coefficients in a suitable concrete Grothendieck abelian category, `i_*` is also exact. This is
+checked after inverse image to `Z`, where `i^* i_* = 1`, and to the open complement of `Z`, where
+direct images from `Z` vanish.
+
 An étale sheaf `F` on `X` is *supported on `Z`* if the unit `F ⟶ i_* i^* F` is an isomorphism. These
 sheaves form the essential image of `i_*`.
 
@@ -34,6 +42,10 @@ sheaves form the essential image of `i_*`.
   `AlgebraicGeometry.Scheme.Hom.isCoverDense_smallEtaleBaseChange`: base change along a closed
   immersion is locally full and cover-dense.
 * `AlgebraicGeometry.Scheme.Hom.fullyFaithfulSmallEtalePushforward`: `i_*` is fully faithful.
+* `AlgebraicGeometry.Scheme.Hom.shortExact_map_smallEtalePushforward_of_isClosedImmersion`: direct
+  image along a closed immersion is exact.
+* `AlgebraicGeometry.Scheme.Hom.preservesFiniteColimits_smallEtalePushforward_of_isClosedImmersion`:
+  the same result, as an instance.
 * `CategoryTheory.Sheaf.IsSupportedOn`: sheaves supported on a closed subscheme.
 * `CategoryTheory.Sheaf.isSupportedOn_iff_mem_essImage`: these are the sheaves in the essential
   image of `i_*`.
@@ -184,6 +196,51 @@ noncomputable def fullyFaithfulSmallEtalePushforward : (i.smallEtalePushforward 
   .ofFullyFaithful _
 
 end FullyFaithful
+
+section DirectImage
+
+variable [IsClosedImmersion i]
+  {A : Type*} [Category.{u} A] [Abelian A] [IsGrothendieckAbelian.{u} A]
+  {FA : A → A → Type*} {CD : A → Type u}
+  [∀ M N, FunLike (FA M N) (CD M) (CD N)] [ConcreteCategory.{u} A FA]
+  [PreservesLimits (CategoryTheory.forget A)]
+  [(CategoryTheory.forget A).ReflectsIsomorphisms]
+  [PreservesFilteredColimitsOfSize.{u, u} (CategoryTheory.forget A)]
+  [∀ S : Scheme.{u}, (smallEtaleTopology S).HasSheafCompose (CategoryTheory.forget A)]
+
+include FA CD
+
+/-- **Direct image along a closed immersion is exact**: `i_*` sends short exact sequences of étale
+sheaves on `Z` to short exact sequences on `X`. -/
+theorem shortExact_map_smallEtalePushforward_of_isClosedImmersion
+    {T : ShortComplex (Sheaf (smallEtaleTopology Z) A)} (hT : T.ShortExact) :
+    (T.map (i.smallEtalePushforward A)).ShortExact := by
+  let V : X.Opens := ⟨(Set.range i)ᶜ, i.isClosedEmbedding.isClosed_range.isOpen_compl⟩
+  have hV : IsCompl (Set.range i) (Set.range V.ι) := by
+    rw [Scheme.Opens.range_ι]
+    exact isCompl_compl
+  have h (F : Sheaf (smallEtaleTopology Z) A) :
+      IsZero ((V.ι.smallEtalePullback A).obj ((i.smallEtalePushforward A).obj F)) :=
+    V.ι.isZero_smallEtalePullback_smallEtalePushforward_obj i hV.disjoint F
+  rw [V.ι.shortExact_iff_shortExact_map_smallEtalePullback i hV.symm.sup_eq_top]
+  constructor
+  · have : IsIso ((T.map (i.smallEtalePushforward A)).map (V.ι.smallEtalePullback A)).f :=
+      (h T.X₁).isIso (h T.X₂) _
+    exact (ShortComplex.Splitting.ofIsIsoOfIsZero _ this (h T.X₃)).shortExact
+  · exact ShortComplex.shortExact_of_iso
+      (T.mapNatIso (asIso (i.smallEtaleAdjunction A).counit)).symm hT
+
+/-- Direct image along a closed immersion preserves finite colimits of étale sheaves. As a right
+adjoint it also preserves finite limits, so it is an exact functor. -/
+instance preservesFiniteColimits_smallEtalePushforward_of_isClosedImmersion :
+    PreservesFiniteColimits (i.smallEtalePushforward A) :=
+  have h : PreservesFiniteLimits (i.smallEtalePushforward A) ∧
+      PreservesFiniteColimits (i.smallEtalePushforward A) :=
+    ((i.smallEtalePushforward A).exact_tfae.out 1 4).1 fun _ hT ↦
+      i.shortExact_map_smallEtalePushforward_of_isClosedImmersion hT
+  h.2
+
+end DirectImage
 
 end AlgebraicGeometry.Scheme.Hom
 

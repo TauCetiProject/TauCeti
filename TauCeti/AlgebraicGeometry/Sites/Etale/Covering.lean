@@ -81,8 +81,7 @@ variable {S}
 /-- A sheaf on the small étale site of the empty scheme is zero. -/
 theorem isZero_sheaf_smallEtaleTopology_of_isEmpty [IsEmpty S] {A : Type*} [Category* A]
     [HasZeroMorphisms A] (F : Sheaf (smallEtaleTopology S) A) : IsZero F :=
-  (IsZero.iff_id_eq_zero F).2
-    ((Sheaf.isTerminalOfEqTop (smallEtaleTopology_eq_top_of_isEmpty S) F).hom_ext _ _)
+  (Sheaf.isTerminalOfEqTop (smallEtaleTopology_eq_top_of_isEmpty S) F).isZero
 
 /-- A sieve on an object `X` of the small étale site of `S` is a covering sieve if and only if
 every point of `X.left` is the image of a point under one of the morphisms of the sieve. -/

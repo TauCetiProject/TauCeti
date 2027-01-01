@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.OpenClosed
 public import TauCeti.Examples.AlgebraicGeometry.Sites.Etale.ExtensionByZero
+import TauCeti.RingTheory.Spectrum.Prime.Polynomial
 
 /-!
 # The open-closed sequence for the origin of the affine line
@@ -38,12 +39,10 @@ instance : IsClosedImmersion (i k) :=
 
 /-- The image of `Spec k` in `𝔸¹` is the complement of `𝔾_m`. -/
 lemma isCompl_range_i_range_j : IsCompl (Set.range (i k)) (Set.range (j k)) := by
-  have hi : Set.range (i k) = PrimeSpectrum.zeroLocus {(X : k[X])} := by
-    refine (range_comap_of_surjective _ (evalRingHom (0 : k))
-      fun a ↦ ⟨C a, eval_C⟩).trans ?_
-    rw [ker_evalRingHom, C_0, sub_zero, PrimeSpectrum.zeroLocus_span]
-  rw [hi, range_j, PrimeSpectrum.basicOpen_eq_zeroLocus_compl]
-  exact isCompl_compl
+  have hi : Set.range (i k) = (PrimeSpectrum.basicOpen (X : k[X]) : Set (PrimeSpectrum k[X]))ᶜ :=
+    (range_comap_evalRingHom_zero k).trans (by ext; simp)
+  rw [hi, range_j]
+  exact isCompl_compl.symm
 
 /-- The sequence `0 ⟶ j_! j^* Λ ⟶ Λ ⟶ i_* i^* Λ ⟶ 0` for the constant sheaf `Λ` on `𝔸¹`. -/
 theorem shortExact_constantSheaf :

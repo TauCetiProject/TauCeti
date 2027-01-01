@@ -325,9 +325,7 @@ theorem isZero_smallEtalePullback_smallEtalePushforward_obj {U X Z : Scheme.{u}}
     (F : Sheaf (smallEtaleTopology Z) A) :
     IsZero ((j.smallEtalePullback A).obj ((i.smallEtalePushforward A).obj F)) := by
   let P : Scheme.{u} := pullback j i
-  have : IsEmpty P := ⟨fun (x : P) ↦ Set.disjoint_left.mp hij
-    ⟨(pullback.snd j i : P ⟶ Z) x, rfl⟩ ⟨(pullback.fst j i : P ⟶ U) x, by
-      rw [← Scheme.Hom.comp_apply, pullback.condition, Scheme.Hom.comp_apply]⟩⟩
+  have : IsEmpty P := Scheme.isEmpty_pullback j i hij.symm
   have h : IsZero (((pullback.snd j i).smallEtalePullback A).obj F) :=
     isZero_sheaf_smallEtaleTopology_of_isEmpty (S := P) _
   exact (((pullback.fst j i).smallEtalePushforward A).map_isZero h).of_iso

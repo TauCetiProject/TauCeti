@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ExtensionByZero
-import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 import TauCeti.AlgebraicGeometry.Sites.Etale.DirectImage.BaseChange
 import TauCeti.AlgebraicGeometry.Sites.Etale.GeometricPoint
 import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback.Conservative
@@ -50,10 +49,6 @@ morphisms in which the functors involved exist.
   supported on `Z`, and conversely if `Z` is the complement of `U`.
 * `AlgebraicGeometry.Scheme.Hom.not_isSupportedOn_constantSheaf`: a nonzero constant sheaf is not
   supported on `Z` if `U` is nonempty.
-* `AlgebraicGeometry.Scheme.Hom.shortExact_map_smallEtalePushforward_of_isClosedImmersion`: direct
-  image along a closed immersion is exact.
-* `AlgebraicGeometry.Scheme.Hom.preservesFiniteColimits_smallEtalePushforward_of_isClosedImmersion`:
-  the same result, as an instance.
 
 ## References
 
@@ -227,50 +222,5 @@ theorem shortExact_openClosedShortComplex (F : Sheaf (smallEtaleTopology X) A) :
       (j.isZero_smallEtalePullback_smallEtaleExtensionByZero_obj i hij.disjoint _) this).shortExact
 
 end Exact
-
-section DirectImage
-
-variable {X Z : Scheme.{u}} (i : Z ⟶ X) [IsClosedImmersion i]
-  {A : Type*} [Category.{u} A] [Abelian A] [IsGrothendieckAbelian.{u} A]
-  {FA : A → A → Type*} {CD : A → Type u}
-  [∀ M N, FunLike (FA M N) (CD M) (CD N)] [ConcreteCategory.{u} A FA]
-  [PreservesLimits (CategoryTheory.forget A)]
-  [(CategoryTheory.forget A).ReflectsIsomorphisms]
-  [PreservesFilteredColimitsOfSize.{u, u} (CategoryTheory.forget A)]
-  [∀ S : Scheme.{u}, (smallEtaleTopology S).HasSheafCompose (CategoryTheory.forget A)]
-
-include FA CD
-
-/-- **Direct image along a closed immersion is exact**: `i_*` sends short exact sequences of étale
-sheaves on `Z` to short exact sequences on `X`. -/
-theorem shortExact_map_smallEtalePushforward_of_isClosedImmersion
-    {T : ShortComplex (Sheaf (smallEtaleTopology Z) A)} (hT : T.ShortExact) :
-    (T.map (i.smallEtalePushforward A)).ShortExact := by
-  let V : X.Opens := ⟨(Set.range i)ᶜ, i.isClosedEmbedding.isClosed_range.isOpen_compl⟩
-  have hV : IsCompl (Set.range i) (Set.range V.ι) := by
-    rw [Scheme.Opens.range_ι]
-    exact isCompl_compl
-  have h (F : Sheaf (smallEtaleTopology Z) A) :
-      IsZero ((V.ι.smallEtalePullback A).obj ((i.smallEtalePushforward A).obj F)) :=
-    V.ι.isZero_smallEtalePullback_smallEtalePushforward_obj i hV.disjoint F
-  rw [V.ι.shortExact_iff_shortExact_map_smallEtalePullback i hV.symm.sup_eq_top]
-  constructor
-  · have : IsIso ((T.map (i.smallEtalePushforward A)).map (V.ι.smallEtalePullback A)).f :=
-      (h T.X₁).isIso (h T.X₂) _
-    exact (ShortComplex.Splitting.ofIsIsoOfIsZero _ this (h T.X₃)).shortExact
-  · exact ShortComplex.shortExact_of_iso
-      (T.mapNatIso (asIso (i.smallEtaleAdjunction A).counit)).symm hT
-
-/-- Direct image along a closed immersion preserves finite colimits of étale sheaves. As a right
-adjoint it also preserves finite limits, so it is an exact functor. -/
-instance preservesFiniteColimits_smallEtalePushforward_of_isClosedImmersion :
-    PreservesFiniteColimits (i.smallEtalePushforward A) :=
-  have h : PreservesFiniteLimits (i.smallEtalePushforward A) ∧
-      PreservesFiniteColimits (i.smallEtalePushforward A) :=
-    ((i.smallEtalePushforward A).exact_tfae.out 1 4).1 fun _ hT ↦
-      i.shortExact_map_smallEtalePushforward_of_isClosedImmersion hT
-  h.2
-
-end DirectImage
 
 end AlgebraicGeometry.Scheme.Hom
