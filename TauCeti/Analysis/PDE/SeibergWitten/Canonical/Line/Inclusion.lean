@@ -60,6 +60,8 @@ for the unit section `ν e` of the canonical line.
   derivative of `α` has the Hilbert–Schmidt norm of the projected derivative of `P χ`.
 * `TauCeti.SeibergWitten.IsCanonicalLineInclusion.norm_covariantDerivative_sq_le`: so the
   derivative of `α` is bounded by the projected derivative of `P χ`.
+* `TauCeti.SeibergWitten.IsCanonicalLineInclusion.exists_apply_eq`: the canonical component of a
+  positive spinor lies in the image of the line.
 * `TauCeti.SeibergWitten.IsCanonicalLineInclusion.exists_contMDiff_apply_eq`: a smooth positive
   spinor `χ` defines a smooth section `α` of the line with `ν α = P χ`.
 * `TauCeti.SeibergWitten.norm_covariantDBar_le_sqrt_sum_norm_sq`: the Dirac equation bounds
@@ -326,8 +328,20 @@ private theorem proj_apply_eq_apply_inner_smul_add_inner_smul {y : M} {e : L y} 
   conv_lhs => rw [← Complex.re_add_im ⟪_, _⟫_ℂ]
   rw [add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
 
+variable [IsContMDiffRiemannianBundle I ∞ F' L]
+
+include hQ hρ h₂ hΩ hκJ hPκ hν in
+/-- The canonical component `P s` of a positive spinor `s` lies in the image of the Hermitian line
+`L` under the inclusion `ν`. -/
+theorem IsCanonicalLineInclusion.exists_apply_eq (hL : covL.IsHermitianLine JL) {y : M} {s : V y}
+    (hs : κ y s ∈ positiveHalfSpinors o ρ) : ∃ a, ν y a = P y s := by
+  have : Nontrivial (L y) := Module.nontrivial_of_finrank_pos (R := ℝ) (by
+    rw [hL.finrank_fiber y]
+    norm_num)
+  obtain ⟨e, he⟩ := exists_norm_eq (L y) zero_le_one
+  exact ⟨_, (proj_apply_eq_apply_inner_smul_add_inner_smul hQ hρ h₂ hkl hΩ hκJ hPκ hν he hs).symm⟩
+
 variable [FiniteDimensional ℝ E] [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V]
-  [IsContMDiffRiemannianBundle I ∞ F' L]
 
 include hQ hρ h₂ hΩ hκJ hPκ hν in
 /-- **A smooth positive spinor defines a smooth section of the line.** If `ν` includes the
@@ -341,11 +355,7 @@ theorem IsCanonicalLineInclusion.exists_contMDiff_apply_eq (hL : covL.IsHermitia
   -- Near every point the line has a smooth section of unit length.
   have hloc := VectorBundle.exists_contMDiff_section_norm_eq_one I F' L
     (by rw [hL.finrank_eq_two]; norm_num)
-  have hex (y : M) : ∃ a, ν y a = P y (χ y) := by
-    obtain ⟨e, -, N, -, hyN, he₁⟩ := hloc y
-    exact ⟨_, (proj_apply_eq_apply_inner_smul_add_inner_smul hQ hρ h₂ hkl hΩ hκJ hPκ hν
-      (he₁ y hyN) (hχP y)).symm⟩
-  choose α hα using hex
+  choose α hα using fun y ↦ hν.exists_apply_eq hQ hρ h₂ hkl hΩ hκJ hPκ hL (hχP y)
   refine ⟨α, fun x ↦ ?_, hα⟩
   -- Near `x`, `α` is given by the formula in a local unit section `e`.
   obtain ⟨e, he, N, hN, hxN, he₁⟩ := hloc x
