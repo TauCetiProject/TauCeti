@@ -184,6 +184,11 @@ theorem e_eq_none_of_ε_eq_zero (h : ∀ y, 0 ≤ c.ε i y) (hx : c.ε i x = 0) 
   Option.eq_none_iff_forall_ne_some.2 fun y hy =>
     (zero_lt_one.trans_le (le_add_of_nonneg_left (h y))).ne' ((c.ε_of_e_eq_some hy).trans hx)
 
+/-- If `φᵢ` has no negative values, then `fᵢ x` is not defined when `φᵢ x = 0`. -/
+theorem f_eq_none_of_φ_eq_zero (h : ∀ y, 0 ≤ c.φ i y) (hx : c.φ i x = 0) : c.f i x = none :=
+  Option.eq_none_iff_forall_ne_some.2 fun y hy =>
+    (zero_lt_one.trans_le (le_add_of_nonneg_left (h y))).ne' ((c.φ_of_f_eq_some hy).trans hx)
+
 /-- No raising operator fixes an element, since it changes the weight by a simple root. -/
 theorem e_ne_some_self : c.e i x ≠ some x := fun h =>
   D.linearIndependent_root.ne_zero i (by simpa using c.wt_of_e_eq_some h)
@@ -229,6 +234,18 @@ theorem eq_zero_or_φ_eq_of_iterate_f_eq_some {u v : B} {a : ℕ} (hu : 0 ≤ c.
       exact le_add_of_nonneg_left hu
     exact Or.inl (Nat.le_zero.1 (by exact_mod_cast hle))
   · exact Or.inr (by rw [← c.φ_of_iterate_f_eq_some h, hv, zero_add])
+
+/-- If `eᵢᵃ u = v`, `0 ≤ φᵢ u`, and `εᵢ v = 0` or `φᵢ v = 0`, then `a = 0` or `εᵢ u = a`. -/
+theorem eq_zero_or_ε_eq_of_iterate_e_eq_some {u v : B} {a : ℕ} (hu : 0 ≤ c.φ i u)
+    (hv : c.ε i v = 0 ∨ c.φ i v = 0) (h : Option.iterate (c.e i) a u = some v) :
+    a = 0 ∨ c.ε i u = a := by
+  rw [c.iterate_e_eq_some_iff] at h
+  rcases hv with hv | hv
+  · exact Or.inr (by rw [c.ε_of_iterate_f_eq_some h, hv, zero_add])
+  · have hle : (a : WithBot ℤ) ≤ 0 := by
+      rw [← hv, ← c.φ_of_iterate_f_eq_some h]
+      exact le_add_of_nonneg_left hu
+    exact Or.inl (Nat.le_zero.1 (by exact_mod_cast hle))
 
 /-- **Generation by lowering operators.** Suppose that the raising operators of a crystal lower a
 function `r` with values in the natural numbers, and that `u` is the only element that every raising

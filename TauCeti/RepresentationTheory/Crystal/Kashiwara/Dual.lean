@@ -290,15 +290,6 @@ theorem toHom_dual (ψ : StrictIso c₁ c₂) : ψ.dual.toHom = ψ.toHom.dual :=
 
 end StrictIso
 
-/-! ### Powers of the raising operators -/
-
-/-- If `eᵢᵃ u = v`, `0 ≤ φᵢ u`, and `εᵢ v = 0` or `φᵢ v = 0`, then `a = 0` or `εᵢ u = a`. -/
-theorem eq_zero_or_ε_eq_of_iterate_e_eq_some (c : KashiwaraCrystal D B) {i : ι} {u v : B} {a : ℕ}
-    (hu : 0 ≤ c.φ i u) (hv : c.ε i v = 0 ∨ c.φ i v = 0)
-    (h : Option.iterate (c.e i) a u = some v) : a = 0 ∨ c.ε i u = a := by
-  simpa using c.dual.eq_zero_or_φ_eq_of_iterate_f_eq_some (i := i) (u := u) (v := v)
-    (by simpa using hu) (by simpa using hv.symm) (by simpa using h)
-
 /-! ### Seminormality -/
 
 /-- **The dual of a seminormal crystal is seminormal**: its `eᵢ`- and `fᵢ`-strings are the
