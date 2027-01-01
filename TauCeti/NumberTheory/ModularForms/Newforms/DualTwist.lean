@@ -33,30 +33,7 @@ namespace HeckeRing.GL2.Newform
 
 open TauCeti UpperHalfPlane
 
-variable {N M : ℕ} [NeZero N] [NeZero M] {k : ℤ}
-
-/-- Twisting both newforms by the same character preserves and reflects equality
-of their underlying functions, even across levels. -/
-theorem coe_primitiveTwist_eq_iff (f : Newform N k) (g : Newform M k)
-    {L : ℕ} [NeZero L] (ψ : DirichletCharacter ℂ L) :
-    ⇑(f.primitiveTwist ψ).toCuspForm = ⇑(g.primitiveTwist ψ).toCuspForm ↔
-      ⇑f.toCuspForm = ⇑g.toCuspForm := by
-  have twist {A B : ℕ} [NeZero A] [NeZero B] {a : Newform A k} {b : Newform B k}
-      (χ : DirichletCharacter ℂ L) (h : ⇑a.toCuspForm = ⇑b.toCuspForm) :
-      ⇑(a.primitiveTwist χ).toCuspForm = ⇑(b.primitiveTwist χ).toCuspForm := by
-    obtain rfl := (level_eq_and_coe_eq_of_forall_notMem_qExpansion_coeff_eq a b (S := ∅)
-      fun _ _ _ _ ↦ by rw [h]).1
-    rw [Newform.ext (DFunLike.coe_injective h)]
-  refine ⟨fun h ↦ ?_, twist ψ⟩
-  simpa only [coe_primitiveTwist_primitiveTwist_inv] using twist ψ⁻¹ h
-
-/-- Two primitive twists coincide exactly when the quotient character is a self-twist. -/
-theorem coe_primitiveTwist_eq_iff_div_mem_innerTwists (f : Newform N k)
-    (ψ φ : PrimitiveDirichletCharacter) :
-    ⇑(f.primitiveTwist ψ.character).toCuspForm = ⇑(f.primitiveTwist φ.character).toCuspForm ↔
-      SemidirectProduct.mk (ψ / φ) 1 ∈ f.innerTwists := by
-  rw [mk_one_mem_innerTwists_iff, ← coe_primitiveTwist_eq_iff _ f φ.character,
-    coe_primitiveTwist_primitiveTwist_character, div_mul_cancel]
+variable {N : ℕ} [NeZero N] {k : ℤ}
 
 /-- Self-duality up to the specified primitive twist. Equality compares the functions
 on the upper half-plane since the primitive twist has its own level. -/
@@ -119,9 +96,11 @@ theorem isSelfDualUpToTwist_iff_mul_mem_innerTwists (f : Newform N k)
     div_inv_eq_mul]
 
 /-- Every newform is self-dual up to the primitive inverse nebentypus. -/
+@[simp]
 theorem isSelfDualUpToTwist_of_inv_dirichletLift (f : Newform N k) :
-    f.IsSelfDualUpToTwist (PrimitiveDirichletCharacter.of f.dirichletLift⁻¹) := by
-  rw [isSelfDualUpToTwist_iff, coe_primitiveTwist_character_of,
+    f.IsSelfDualUpToTwist (PrimitiveDirichletCharacter.of f.dirichletLift)⁻¹ := by
+  rw [← PrimitiveDirichletCharacter.of_inv, isSelfDualUpToTwist_iff,
+    coe_primitiveTwist_character_of,
     coe_primitiveTwist_dirichletLift_inv]
 
 /-- The twist realizing the contragredient is unique precisely when the newform
@@ -129,7 +108,6 @@ has no nontrivial quadratic self-twist. -/
 theorem existsUnique_isSelfDualUpToTwist_iff (f : Newform N k) :
     (∃! ψ, f.IsSelfDualUpToTwist ψ) ↔ ¬ f.HasQuadraticSelfTwist := by
   have h₀ := f.isSelfDualUpToTwist_of_inv_dirichletLift
-  rw [PrimitiveDirichletCharacter.of_inv] at h₀
   constructor
   · intro hu h
     obtain ⟨L, hL, χ, hχ⟩ := f.hasQuadraticSelfTwist_iff.mp h
