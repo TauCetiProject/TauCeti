@@ -119,7 +119,7 @@ theorem hilbertSchmidtEnergy_starProjection (U : Submodule 𝕜 E) [CompleteSpac
     U.starProjection.hilbertSchmidtEnergy b = ENat.card ι' := by
   rw [Submodule.starProjection, hilbertSchmidtEnergy_comp_coisometry _ _
     (fun x ↦ by simp [Submodule.adjoint_orthogonalProjectionOnto]) b c,
-    ← comp_id U.subtypeL, hilbertSchmidtEnergy_isometry_comp _ (fun _ ↦ rfl),
+    ← comp_id U.subtypeL, hilbertSchmidtEnergy_isometry_comp _ (fun _ ↦ by simp),
     hilbertSchmidtEnergy_id]
 
 /-- The orthogonal projection onto a complete subspace `U` is Hilbert–Schmidt exactly when `U` is

@@ -45,31 +45,7 @@ open scoped RealInnerProductSpace ENNReal
 
 namespace ProbabilityTheory.IsGaussian
 
-variable {ι : Type*}
-
-/-- If `∑ (q i - 1)² < ∞`, the reals `q i` are bounded above. -/
-private theorem exists_le_of_summable_sq_sub_one {q : ι → ℝ}
-    (hq : Summable fun i ↦ (q i - 1) ^ 2) : ∃ K, ∀ i, q i ≤ K :=
-  ⟨2 + ∑' i, (q i - 1) ^ 2, fun i ↦ by
-    nlinarith [hq.le_tsum i fun j _ ↦ sq_nonneg (q j - 1), sq_nonneg (q i - 3 / 2)]⟩
-
-/-- If `∑ (q i - 1)² < ∞` and every `q i` is positive, the reals `q i` are bounded away from `0`:
-all but finitely many are at least `1 / 2`. -/
-private theorem exists_inv_le_of_summable_sq_sub_one {q : ι → ℝ} (hpos : ∀ i, 0 < q i)
-    (hq : Summable fun i ↦ (q i - 1) ^ 2) : ∃ K, ∀ i, (q i)⁻¹ ≤ K := by
-  have hev : ∀ᶠ i in cofinite, (q i - 1) ^ 2 < 1 / 4 :=
-    hq.tendsto_cofinite_zero.eventually (gt_mem_nhds (by norm_num))
-  set F := (eventually_cofinite.1 hev).toFinset
-  have hinv (j : ι) : 0 ≤ (q j)⁻¹ := (inv_pos.2 (hpos j)).le
-  refine ⟨2 + ∑ j ∈ F, (q j)⁻¹, fun i ↦ ?_⟩
-  have hsum : 0 ≤ ∑ j ∈ F, (q j)⁻¹ := Finset.sum_nonneg fun j _ ↦ hinv j
-  by_cases hi : i ∈ F
-  · linarith [Finset.single_le_sum (fun j _ ↦ hinv j) hi]
-  · have hlt : (q i - 1) ^ 2 < 1 / 4 := by simpa [F] using hi
-    have : (q i)⁻¹ ≤ 2 := inv_le_of_inv_le₀ two_pos (by nlinarith)
-    linarith
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+variable {ι H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
 
 /-- Let `R₁` and `R₂` be operators with `R₁ (b i) = √(a₁ i) • b i` and
 `R₂ (b i) = √(a₂ i) • b i` in a Hilbert basis `b`, with `a₁ i, a₂ i > 0`. For every `S` with
@@ -99,13 +75,12 @@ private theorem hilbertSchmidtEnergy_ne_top_iff_of_apply_self_eq_smul (b : Hilbe
     Submodule.starProjection_eq_self_iff.2 fun u hu ↦ by rw [hinj u hu, inner_zero_left]
   have hT (i : ι) : (S ∘L adjoint S - R₁.kerᗮ.starProjection) (b i) =
       (a₂ i / a₁ i - 1) • b i := by
-    rw [sub_apply, comp_apply, b.adjoint_apply_self_of_apply_self_eq_smul hSb,
-      starRingEnd_apply, star_trivial, map_smul, hSb, smul_smul, Real.mul_self_sqrt (hq i), hP,
-      sub_smul, one_smul]
+    rw [sub_apply, comp_apply, b.adjoint_apply_self_of_apply_self_eq_smul hSb, hP]
+    simp [hSb, smul_smul, Real.mul_self_sqrt (hq i), sub_smul]
   have hnorm (i : ι) :
       ‖(a₂ i / a₁ i - 1) • b i‖ₑ ^ 2 = ENNReal.ofReal ((a₂ i / a₁ i - 1) ^ 2) := by
-    rw [← ofReal_norm, norm_smul, b.orthonormal.1 i, mul_one,
-      ← ENNReal.ofReal_pow (norm_nonneg _), Real.norm_eq_abs, sq_abs]
+    rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+    simp [norm_smul, b.orthonormal.1 i]
   simp_rw [hilbertSchmidtEnergy_def, hT, hnorm]
   refine ⟨fun h ↦ ?_, fun h ↦ h.tsum_ofReal_ne_top⟩
   simpa [ENNReal.toReal_ofReal (sq_nonneg _)] using ENNReal.summable_toReal h
@@ -136,16 +111,23 @@ theorem equivalent_iff_of_diagonal (μ ν : Measure H) [IsGaussian μ] [IsGaussi
     simp_rw [Real.norm_eq_abs, sq_abs, real_inner_comm]
   rw [equivalent_iff_feldmanHajek μ ν b]
   refine ⟨fun ⟨_, hm, S, hS, _, hHS⟩ ↦ ⟨(key S hS).1 hHS, hmem.1 hm⟩, fun ⟨hs, hm⟩ ↦ ?_⟩
-  -- The ratios `a₂ i / a₁ i` are bounded above and away from `0`, so the ranges agree.
-  obtain ⟨K, hK⟩ := exists_le_of_summable_sq_sub_one hs
-  obtain ⟨K', hK'⟩ := exists_inv_le_of_summable_sq_sub_one (fun i ↦ div_pos (ha₂ i) (ha₁ i)) hs
+  -- The ratios `a₂ i / a₁ i` tend to `1`, so they are bounded above and away from `0`, and the
+  -- ranges agree.
+  have hev : ∀ᶠ i in cofinite, (a₂ i / a₁ i - 1) ^ 2 < 1 / 4 :=
+    hs.tendsto_cofinite_zero.eventually (gt_mem_nhds (by norm_num))
+  have hbdd : IsBoundedUnder (· ≤ ·) cofinite fun i ↦ a₂ i / a₁ i :=
+    ⟨2, hev.mono fun i h ↦ show a₂ i / a₁ i ≤ 2 by nlinarith⟩
+  have hbdd' : IsBoundedUnder (· ≤ ·) cofinite fun i ↦ (a₂ i / a₁ i)⁻¹ :=
+    ⟨2, hev.mono fun i h ↦ inv_le_of_inv_le₀ two_pos (show 2⁻¹ ≤ a₂ i / a₁ i by nlinarith)⟩
+  obtain ⟨K, hK⟩ := hbdd.bddAbove_range_of_cofinite
+  obtain ⟨K', hK'⟩ := hbdd'.bddAbove_range_of_cofinite
   have hrange : C₁.sqrtRange = C₂.sqrtRange := by
     refine le_antisymm ((hC₁.sqrtRange_le_sqrtRange_iff_of_apply_self_eq_smul b hC₂ h₁ h₂).2
       ⟨K', fun i ↦ ?_⟩) ((hC₂.sqrtRange_le_sqrtRange_iff_of_apply_self_eq_smul b hC₁ h₂ h₁).2
       ⟨K, fun i ↦ ?_⟩)
-    · have := hK' i
+    · have : (a₂ i / a₁ i)⁻¹ ≤ K' := hK' ⟨i, rfl⟩
       rwa [inv_div, div_le_iff₀ (ha₂ i)] at this
-    · have := hK i
+    · have : a₂ i / a₁ i ≤ K := hK ⟨i, rfl⟩
       rwa [div_le_iff₀ (ha₁ i)] at this
   obtain ⟨S, ⟨hS, hSK⟩, -⟩ := existsUnique_eq_comp_of_range_le_range
     (by simpa only [sqrtRange_def] using hrange.ge)

@@ -83,8 +83,8 @@ private theorem equivalent_iff_of_centeredCovariance_eq_smul_of_pos {μ ν : Mea
     rw [← mul_def]
     exact R.kerᗮ.isIdempotentElem_starProjection.eq
   have hT : (√r • P) ∘L adjoint (√r • P) - P = (r - 1) • P := by
-    rw [map_smulₛₗ, (isSelfAdjoint_starProjection _).adjoint_eq, smul_comp, comp_smul, hPP,
-      smul_smul, starRingEnd_apply, star_trivial, Real.mul_self_sqrt hr.le, sub_smul, one_smul]
+    rw [map_smulₛₗ, (isSelfAdjoint_starProjection _).adjoint_eq, smul_comp, comp_smul, hPP]
+    simp [smul_smul, Real.mul_self_sqrt hr.le, sub_smul]
   have hfin : FiniteDimensional ℝ R.kerᗮ ↔ FiniteDimensional ℝ C.sqrtRange := by
     refine ⟨fun _ ↦ Submodule.finiteDimensional_of_le C.sqrtRange_le_orthogonal_ker, fun _ ↦ ?_⟩
     rw [← topologicalClosure_sqrtRange,
@@ -94,8 +94,7 @@ private theorem equivalent_iff_of_centeredCovariance_eq_smul_of_pos {μ ν : Mea
       r = 1 ∨ FiniteDimensional ℝ C.sqrtRange := by
     rw [← hfin, ← hilbertSchmidtEnergy_starProjection_ne_top_iff _ b, hilbertSchmidtEnergy_smul,
       ne_eq, ENNReal.mul_eq_top]
-    simp [sub_eq_zero]
-    tauto
+    simp [sub_eq_zero, or_iff_not_imp_left, P]
   rw [equivalent_iff_feldmanHajek μ ν b, hrange, eq_self, true_and]
   refine and_congr_right fun _ ↦ ⟨fun ⟨S, hS, hSK', hS2⟩ ↦ ?_, fun h ↦ ⟨_, hfactor, hSK, ?_⟩⟩
   · obtain rfl := eq_of_comp_eq_comp_of_forall_mem_orthogonal_ker (hS.symm.trans hfactor) hSK' hSK
@@ -173,10 +172,10 @@ theorem equivalent_map_smul_iff (μ : Measure H) [IsGaussian μ] (hμ : ∫ x, x
     · -- The image is a point mass, with covariance `0`, so the ranges of the square roots differ.
       obtain ⟨_, b, -⟩ := exists_hilbertBasis ℝ H
       rw [equivalent_iff_feldmanHajek μ _ b, hC]
-      simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_smul,
-        sqrtRange_zero, zero_ne_one, zero_eq_neg, one_ne_zero, or_self, iff_false, not_and]
-      intro h
-      exact (hdim (h ▸ inferInstance)).elim
+      simp only [zero_pow two_ne_zero, zero_smul, sqrtRange_zero]
+      refine iff_of_false (fun h ↦ hdim ?_) (by norm_num)
+      rw [h.1]
+      infer_instance
     · have hmean : ∫ x, x ∂μ - ∫ x, x ∂(μ.map (c • ·)) = 0 := by
         rw [integral_map (f := fun x ↦ x) hmeas.aemeasurable aestronglyMeasurable_id,
           integral_smul, hμ, smul_zero, sub_zero]

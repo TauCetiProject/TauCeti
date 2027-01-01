@@ -160,24 +160,19 @@ theorem mem_sqrtRange_iff_summable_of_apply_self_eq_smul (ha : ∀ i, 0 < a i)
     y ∈ C.sqrtRange ↔ Summable fun i ↦ ‖⟪b i, y⟫_𝕜‖ ^ 2 / a i := by
   have hC : IsSelfAdjoint C := b.isSelfAdjoint_of_apply_self_eq_smul hCb
   -- In the basis `b`, `C^{1/2}` multiplies the `i`-th coordinate by `√(a i)`.
-  have hcoord (x : E) (i : ι) : ⟪b i, cfc Real.sqrt C x⟫_𝕜 = √(a i) * ⟪b i, x⟫_𝕜 := by
-    have hself : adjoint (cfc Real.sqrt C) = cfc Real.sqrt C := IsSelfAdjoint.cfc.adjoint_eq
-    rw [← adjoint_inner_left, hself, hC.cfc_apply_of_apply_eq_smul _ (hCb i),
-      inner_smul_left, conj_ofReal]
+  have hcoord (x : E) (i : ι) : ⟪b i, cfc Real.sqrt C x⟫_𝕜 = √(a i) * ⟪b i, x⟫_𝕜 :=
+    hC.inner_cfc_apply_of_apply_eq_smul (hCb i) Real.sqrt x
   have hsqrt (i : ι) : (√(a i) : 𝕜) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (ha i))
   refine ⟨?_, fun hs ↦ ?_⟩
   · intro hy
     obtain ⟨x, rfl⟩ := mem_sqrtRange_iff.1 hy
     refine (b.summable_norm_inner_sq x).congr fun i ↦ ?_
     symm
-    rw [hcoord, norm_mul, norm_ofReal, abs_of_nonneg (Real.sqrt_nonneg _), mul_pow,
-      Real.sq_sqrt (ha i).le, mul_div_cancel_left₀ _ (ha i).ne']
+    simp [hcoord, mul_pow, Real.sq_sqrt (ha i).le, (ha i).ne']
   · -- The preimage has the coordinates `⟪b i, y⟫ / √(a i)`, which are square summable.
     have hmem : Memℓp (fun i ↦ (√(a i) : 𝕜)⁻¹ * ⟪b i, y⟫_𝕜) 2 := by
       refine memℓp_gen (hs.congr fun i ↦ ?_)
-      rw [ENNReal.toReal_ofNat, Real.rpow_two, norm_mul, norm_inv, norm_ofReal,
-        abs_of_nonneg (Real.sqrt_nonneg _), mul_pow, inv_pow, Real.sq_sqrt (ha i).le,
-        inv_mul_eq_div]
+      simp [mul_pow, Real.sq_sqrt (ha i).le, div_eq_inv_mul]
     refine mem_sqrtRange_iff.2
       ⟨b.repr.symm ⟨_, hmem⟩, b.repr.injective (lp.ext (funext fun i ↦ ?_))⟩
     rw [HilbertBasis.repr_apply_apply, HilbertBasis.repr_apply_apply, hcoord,

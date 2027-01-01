@@ -189,22 +189,24 @@ theorem isSelfAdjoint_of_apply_self_eq_smul [CompleteSpace E] {T : E →L[𝕜] 
 
 /-- The quadratic form of an operator `T` that multiplies every basis vector `b j` by a real
 scalar `t j` is `re ⟪T x, x⟫ = ∑ t i ‖⟪b i, x⟫‖²`. -/
-theorem hasSum_re_inner_apply_self_of_apply_self_eq_smul [CompleteSpace E] {T : E →L[𝕜] E}
+theorem hasSum_re_inner_apply_self_of_apply_self_eq_smul {T : E →L[𝕜] E}
     {t : ι → ℝ} (hT : ∀ j, T (b j) = (t j : 𝕜) • b j) (x : E) :
     HasSum (fun i ↦ t i * ‖⟪b i, x⟫_𝕜‖ ^ 2) (RCLike.re ⟪T x, x⟫_𝕜) := by
+  have := b.completeSpace
   have h := (b.hasSum_inner_mul_inner (T x) x).mapL (RCLike.reCLM : 𝕜 →L[ℝ] ℝ)
   rw [RCLike.reCLM_apply] at h
   convert h using 1
   funext i
   rw [← ContinuousLinearMap.adjoint_inner_right,
     (b.isSelfAdjoint_of_apply_self_eq_smul hT).adjoint_eq, hT, inner_smul_right, mul_assoc,
-    ← inner_conj_symm x (b i), RCLike.conj_mul, ← RCLike.ofReal_pow, ← RCLike.ofReal_mul,
-    RCLike.ofReal_re]
+    ← inner_conj_symm x (b i), RCLike.conj_mul]
+  norm_cast
 
 /-- An operator that multiplies every basis vector `b j` by a nonnegative real scalar `t j` is
 positive. -/
-theorem isPositive_of_apply_self_eq_smul [CompleteSpace E] {T : E →L[𝕜] E} {t : ι → ℝ}
+theorem isPositive_of_apply_self_eq_smul {T : E →L[𝕜] E} {t : ι → ℝ}
     (ht : ∀ j, 0 ≤ t j) (hT : ∀ j, T (b j) = (t j : 𝕜) • b j) : T.IsPositive :=
+  have := b.completeSpace
   ContinuousLinearMap.isPositive_def'.2 ⟨b.isSelfAdjoint_of_apply_self_eq_smul hT, fun x ↦
     (b.hasSum_re_inner_apply_self_of_apply_self_eq_smul hT x).nonneg fun i ↦
       mul_nonneg (ht i) (sq_nonneg _)⟩
