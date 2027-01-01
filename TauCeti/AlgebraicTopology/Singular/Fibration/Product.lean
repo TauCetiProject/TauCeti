@@ -530,6 +530,30 @@ def serreSpectralSequenceFstSecondPageXIsoTensorOfRelCWComplex (k q : ℕ)
     pageTwoHomologyIso (C := C) F R k q pq (pq.1 + q, pq.2) hb hb ha (by dsimp only; lia) ≪≫
     whiskerRightIso ((serreSpectralSequence C (𝟙 B) R).iso 2 3 (pq.1 + q, pq.2)) _
 
+variable (C) in
+/-- Over a relative CW complex, the second-page comparison sends a cycle class to the
+class of its image under the first-page comparison tensored with fibre homology. -/
+lemma homologyπ_comp_serreSpectralSequenceFstSecondPageXIsoTensorOfRelCWComplex_hom (k q : ℕ)
+    [Module.Flat R (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj F)]
+    (pq : ℤ × ℤ) (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -(q + k : ℕ))
+    (c : ((serreSpectralSequence C (fst B F) R).page 2).cycles pq ⟶
+      ((serreSpectralSequence C (𝟙 B) R).page 2).cycles (pq.1 + q, pq.2) ⊗
+        ((singularHomologyFunctor _ q).obj (ModuleCat.of R R)).obj F)
+    (hc : c ≫ (((serreSpectralSequence C (𝟙 B) R).page 2).iCycles (pq.1 + q, pq.2) ▷ _) =
+      ((serreSpectralSequence C (fst B F) R).page 2).iCycles pq ≫
+        (serreSpectralSequenceFstFirstPageXIsoTensor F C R k q pq hb ha (pq.1 + q, pq.2) hb
+          (by dsimp only; lia)).hom) :
+    ((serreSpectralSequence C (fst B F) R).page 2).homologyπ pq ≫
+        ((serreSpectralSequence C (fst B F) R).iso 2 3 pq).hom ≫
+          (serreSpectralSequenceFstSecondPageXIsoTensorOfRelCWComplex C F R k q pq hb ha).hom =
+      c ≫ ((((serreSpectralSequence C (𝟙 B) R).page 2).homologyπ (pq.1 + q, pq.2) ≫
+        ((serreSpectralSequence C (𝟙 B) R).iso 2 3 (pq.1 + q, pq.2)).hom) ▷ _) := by
+  rw [serreSpectralSequenceFstSecondPageXIsoTensorOfRelCWComplex, Iso.trans_hom, Iso.symm_hom,
+    Iso.hom_inv_id_assoc, Iso.trans_hom,
+    reassoc_of% homologyπ_comp_pageTwoHomologyIso_hom (C := C) F R k q pq
+      (pq.1 + q, pq.2) hb hb ha (by dsimp only; lia) c hc, whiskerRightIso_hom,
+    comp_whiskerRight]
+
 variable [Topology.CWComplex (univ : Set B)]
 
 variable (B) in
@@ -578,11 +602,9 @@ lemma homologyπ_comp_serreSpectralSequenceFstSecondPageXIsoTensor_hom (k q : �
           (serreSpectralSequenceIdSecondPageXIsoSingularHomology R k (pq.1 + q, pq.2) hb
             (by dsimp only; lia)).hom) ▷ _) := by
   rw [serreSpectralSequenceFstSecondPageXIsoTensor, Iso.trans_hom,
-    serreSpectralSequenceFstSecondPageXIsoTensorOfRelCWComplex, Iso.trans_hom, Iso.symm_hom,
-    Category.assoc, Iso.hom_inv_id_assoc, Iso.trans_hom, Category.assoc,
-    reassoc_of% homologyπ_comp_pageTwoHomologyIso_hom (C := univ) F R k q pq
-      (pq.1 + q, pq.2) hb hb ha (by dsimp only; lia) c hc, whiskerRightIso_hom,
-    whiskerRightIso_hom, comp_whiskerRight, comp_whiskerRight]
+    reassoc_of% homologyπ_comp_serreSpectralSequenceFstSecondPageXIsoTensorOfRelCWComplex_hom
+      univ F R k q pq hb ha c hc, whiskerRightIso_hom, comp_whiskerRight,
+    comp_whiskerRight, comp_whiskerRight, Category.assoc]
 
 end SecondPage
 

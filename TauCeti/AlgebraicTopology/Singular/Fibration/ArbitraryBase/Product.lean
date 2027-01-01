@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.SpectralObject.Finrank
 public import TauCeti.AlgebraicTopology.Singular.Fibration.ArbitraryBase
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Product
 
@@ -134,44 +133,5 @@ lemma cokernelArbitraryBaseSerreSpectralObjectFstAbutmentFiltrationMapIso_hom (k
         (arbitraryBaseSerreSpectralSequenceFstSecondPageXIsoTensor B F R k q (m - b, b) hb
           (by dsimp only; lia)).hom :=
   (rfl)
-
-/-- The Serre filtration gives the Künneth rank formula for any two spaces over a field,
-without any finiteness assumptions on their homology. -/
-theorem rank_singularHomology_tensor_unit_of_field (K : Type u) [Field K] (n : ℕ) :
-    Module.rank K (((singularHomologyFunctor (ModuleCat.{u} K) n).obj (ModuleCat.of K K)).obj
-      (B ⊗ F)) =
-      ∑ x ∈ Finset.antidiagonal n,
-        Module.rank K (((singularHomologyFunctor (ModuleCat.{u} K) x.1).obj
-          (ModuleCat.of K K)).obj B) *
-        Module.rank K (((singularHomologyFunctor (ModuleCat.{u} K) x.2).obj
-          (ModuleCat.of K K)).obj F) := by
-  -- `Hₙ(B × F; K)` is the abutment of the Serre spectral object in degree `-n`.
-  refine (arbitraryBaseSerreAbutmentIso (p := fst B F) mem_serreFibrations_fst K n
-    ).toLinearEquiv.rank_eq.symm.trans ?_
-  rw [((fst B F).arbitraryBaseSerreSpectralObject K).rank_abutment_eq_sum
-      (a := -1) (b := n) (by lia)
-      (isZero_arbitraryBaseSerreSpectralObject_abutmentFiltration (fst B F) K (by lia) _)
-      (isIso_arbitraryBaseSerreSpectralObject_abutmentFiltrationι
-        mem_serreFibrations_fst K n le_rfl),
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  -- The graded piece `F_a / F_{a-1}`, the cokernel at `a - 1 ∈ [-1, n)`, is `H_a(B) ⊗ H_{n-a}(F)`.
-  refine Finset.sum_nbij' (fun j ↦ (j + 1).toNat) (fun a ↦ (a : ℤ) - 1) ?_ ?_ ?_ ?_ ?_
-  · intro j hj
-    simp only [Finset.mem_Ico, Finset.mem_range] at hj ⊢
-    lia
-  · intro a ha
-    simp only [Finset.mem_Ico, Finset.mem_range] at ha ⊢
-    lia
-  · intro j hj
-    simp only [Finset.mem_Ico] at hj
-    lia
-  · intro a _
-    lia
-  intro j hj
-  simp only [Finset.mem_Ico] at hj
-  obtain ⟨a, rfl⟩ : ∃ a : ℕ, j = a - 1 := ⟨(j + 1).toNat, by lia⟩
-  rw [(cokernelArbitraryBaseSerreSpectralObjectFstAbutmentFiltrationMapIso B F K a (n - a) _ _ rfl
-      (by lia)).toLinearEquiv.rank_eq, show ((a : ℤ) - 1 + 1).toNat = a by lia]
-  exact rank_tensorProduct'
 
 end TopCat

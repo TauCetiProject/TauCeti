@@ -474,6 +474,20 @@ instance free_singularHomology_tensor_unit (n : ℕ) :
   .of_equiv (((singularHomologyFunctor (ModuleCat.{w} k) n).mapIso
     (λ_ (ModuleCat.of k k))).app (X ⊗ Y)).toLinearEquiv
 
+/-- With coefficients in the ring itself, the Künneth rank formula for spaces with free
+homology requires no finiteness assumptions. -/
+theorem rank_singularHomology_tensor_unit [Nontrivial k] (n : ℕ) :
+    Module.rank k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj
+      (ModuleCat.of k k)).obj (X ⊗ Y)) =
+      ∑ x ∈ Finset.antidiagonal n,
+        Module.rank k (((singularHomologyFunctor (ModuleCat.{w} k) x.1).obj
+          (ModuleCat.of k k)).obj X) *
+          Module.rank k (((singularHomologyFunctor (ModuleCat.{w} k) x.2).obj
+            (ModuleCat.of k k)).obj Y) :=
+  (((singularHomologyFunctor (ModuleCat.{w} k) n).mapIso
+    (λ_ (ModuleCat.of k k))).app (X ⊗ Y)).toLinearEquiv.rank_eq.symm.trans
+      (rank_singularHomology_tensor X Y (ModuleCat.of k k) (ModuleCat.of k k) n)
+
 end FreeUnit
 
 section Span
