@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.Subgroup.Center
+public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.Group.Subgroup.Finite
+import Mathlib.Data.Nat.Prime.Basic
 
 /-!
 # Homomorphisms with central range and actions on the center
@@ -14,7 +17,8 @@ public import Mathlib.GroupTheory.Subgroup.Center
 A group homomorphism whose range lies in the center of its target has values that commute with
 every element of the target. An action on a group by automorphisms restricts to an action on its
 center, because the center is a characteristic subgroup. The conjugacy class of an element is
-nontrivial exactly when the element is not central.
+nontrivial exactly when the element is not central. A subgroup of order at most two is centralized
+by every element that normalizes it.
 
 ## Main definitions
 
@@ -24,6 +28,8 @@ nontrivial exactly when the element is not central.
 
 * `TauCeti.commute_of_range_le_center`: a value of a homomorphism with central range commutes with
   every element.
+* `Subgroup.commute_of_mem_of_card_dvd_two`: an element `h` of a subgroup of order at most two
+  commutes with `g` as soon as its conjugate by `g` is in the subgroup.
 * `ConjClasses.mk_mem_noncenter_iff`: the class of `g` is noncentral exactly when `g` is not
   central.
 * `MonoidHom.coe_centerAction_apply`: the action on the center is the restriction of the action.
@@ -41,6 +47,23 @@ theorem commute_of_range_le_center {F N B : Type*} [Group N] [Group B] [FunLike 
   (hf ⟨n, rfl⟩).comm x
 
 end TauCeti
+
+namespace Subgroup
+
+/-- **Subgroups of order at most two are central in their normalizer.** If `H` has order `1` or `2`
+and the conjugate of `h ∈ H` by `g` is again in `H`, then `h` commutes with `g`. -/
+theorem commute_of_mem_of_card_dvd_two {G : Type*} [Group G] {H : Subgroup G}
+    (hH : Nat.card H ∣ 2) {g h : G} (hh : h ∈ H) (hconj : g * h * g⁻¹ ∈ H) : Commute h g := by
+  rcases eq_or_ne h 1 with rfl | h1
+  · exact Commute.one_left g
+  -- Both `h` and its conjugate are the nontrivial element of `H`.
+  have h2 := ((Nat.dvd_prime Nat.prime_two).mp hH).resolve_left fun hcard ↦
+    h1 (mem_bot.mp (eq_bot_of_card_eq H hcard ▸ hh))
+  have key := ((Nat.card_eq_two_iff' (1 : H)).mp h2).unique (y₁ := ⟨_, hconj⟩) (y₂ := ⟨h, hh⟩)
+    (by simpa [Subtype.ext_iff] using h1) (by simpa [Subtype.ext_iff] using h1)
+  exact (mul_inv_eq_iff_eq_mul.mp (congrArg Subtype.val key)).symm
+
+end Subgroup
 
 namespace ConjClasses
 

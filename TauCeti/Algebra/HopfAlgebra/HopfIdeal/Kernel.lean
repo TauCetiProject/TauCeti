@@ -45,6 +45,9 @@ in particular over fields, where every module is flat.
   by the kernel to the codomain.
 * `TauCeti.HopfIdeal.isReduced_quotient_kerOfSurjective`: the kernel quotient is reduced when
   the codomain is.
+* `TauCeti.HopfIdeal.moduleFinite_quotient_kerOfSurjective` and
+  `TauCeti.HopfIdeal.moduleFree_quotient_kerOfSurjective`: the kernel quotient is a finite, or a
+  free, module when the codomain is.
 * `TauCeti.HopfIdeal.kerOfSurjective_mkBialgHom`: the kernel of the quotient morphism by `I`
   is `I`.
 * `TauCeti.HopfIdeal.ofIsHopfIdeal`: a two-sided ideal satisfying Mathlib's `Ideal.IsHopfIdeal`,
@@ -284,6 +287,18 @@ is. -/
 theorem isReduced_quotient_kerOfSurjective [IsReduced K] (f : H →ₐc[R] K)
     (hf : Function.Surjective f) : IsReduced (H ⧸ (kerOfSurjective f hf).toIdeal) :=
   isReduced_of_injective (kerLiftBialgHom f hf) (kerLiftBialgHom_bijective f hf).injective
+
+/-- The quotient by the Hopf-ideal kernel of a surjective morphism is a finite module when the
+codomain is. -/
+instance moduleFinite_quotient_kerOfSurjective [Module.Finite R K] (f : H →ₐc[R] K)
+    (hf : Function.Surjective f) : Module.Finite R (H ⧸ (kerOfSurjective f hf).toIdeal) :=
+  .equiv (kerLiftBialgEquiv f hf).toAlgEquiv.toLinearEquiv.symm
+
+/-- The quotient by the Hopf-ideal kernel of a surjective morphism is a free module when the
+codomain is. -/
+instance moduleFree_quotient_kerOfSurjective [Module.Free R K] (f : H →ₐc[R] K)
+    (hf : Function.Surjective f) : Module.Free R (H ⧸ (kerOfSurjective f hf).toIdeal) :=
+  .of_equiv (kerLiftBialgEquiv f hf).toAlgEquiv.toLinearEquiv.symm
 
 /-- The Hopf-ideal kernel of the quotient morphism by `I` is `I`. -/
 @[simp]

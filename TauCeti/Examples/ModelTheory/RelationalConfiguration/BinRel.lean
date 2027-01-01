@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Data.Finset.Sort
-import Mathlib.Logic.Equiv.Fintype
 import TauCeti.ModelTheory.RelationalConfiguration.BinRel
 
 /-!
@@ -15,10 +13,9 @@ import TauCeti.ModelTheory.RelationalConfiguration.BinRel
 The action of `S∞ = Equiv.Perm ℕ` on binary relations on `ℕ` is jointly continuous, and the
 linear orders form a compact invariant subset, on which every subgroup of `S∞` acts jointly
 continuously. The orbit closure of a relation under a subgroup is compact, and the subgroup acts on
-it jointly continuously. The orbit closure of the order of `ℕ` under the full
-permutation group is the space of all linear orders: a finite set with a given linear order embeds
-in `ℕ` as an order, and a permutation of `ℕ` extends the embedding. A transposition moves
-every linear order of `ℕ`, so the full permutation group fixes none of them.
+it jointly continuously. The orbit closure of the order of `ℕ` under the full permutation group is
+the space of all linear orders. A transposition moves every linear order of `ℕ`, so the full
+permutation group fixes none of them.
 
 These are the cases of a countable set with no structure, in the empty language. They are stated
 for the full permutation group `⊤`, not for an automorphism group.
@@ -44,23 +41,8 @@ example (H : Subgroup (Equiv.Perm ℕ)) (r : BinRel ℕ) : ContinuousSMul H (orb
 -- Under the full permutation group, the orbit closure of the order of `ℕ` is the space of all
 -- linear orders.
 example : (orbitClosure (⊤ : Subgroup (Equiv.Perm ℕ)) (ofLT ℕ) : Set (BinRel ℕ)) =
-    linearOrders ℕ := by
-  refine orbitClosure_eq_linearOrders ofLT_mem_linearOrders fun F s hs => ?_
-  have hemb (α : Type) [LinearOrder α] [Finite α] : ∃ e : α → ℕ, StrictMono e :=
-    (nonempty_orderEmbedding_of_finite_infinite α ℕ).elim fun e => ⟨e, e.strictMono⟩
-  have := mem_linearOrders.1 hs
-  -- `F`, ordered by `s`, embeds into `ℕ`, and a permutation undoes the embedding
-  have : IsStrictTotalOrder F fun x y => s x y = true :=
-    Subtype.val_injective.isStrictTotalOrder_onFun fun x y => s x y = true
-  let _ : LinearOrder F := linearOrderOfSTO fun x y : F => s x y = true
-  obtain ⟨e, he⟩ := hemb F
-  obtain ⟨g, hg⟩ := Equiv.Perm.exists_extending_pair e Subtype.val he.injective
-    Subtype.val_injective
-  refine ⟨⟨g, Subgroup.mem_top g⟩, fun x hx y hy => ?_⟩
-  have hginv (z : F) : g⁻¹ z = e z := Equiv.Perm.inv_eq_iff_eq.2 (hg z).symm
-  have hlt : e ⟨x, hx⟩ < e ⟨y, hy⟩ ↔ s x y = true := he.lt_iff_lt
-  rw [Subgroup.coe_mk, BinRel.smul_apply, ofLT_apply, hginv ⟨x, hx⟩, hginv ⟨y, hy⟩]
-  simp [hlt]
+    linearOrders ℕ :=
+  orbitClosure_top_eq_linearOrders ofLT_mem_linearOrders
 
 -- A transposition moves every linear order of `ℕ`, so the full permutation group fixes none.
 example (r : BinRel ℕ) (hr : r ∈ linearOrders ℕ) : Equiv.swap 0 1 • r ≠ r := by

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Norm
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Reciprocity
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.BaseChange
@@ -39,6 +40,8 @@ Artin map, `χ` is replaced by `χ⁻¹`.
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_comp_relativeGlobalWeilTransition`:
   compatibility with the transition maps; the form for the inverse is
   `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_symm_comp_relativeGlobalWeilTransition`.
+* `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_normPow`: the Hecke character `|·| ^ s`
+  corresponds to the norm quasicharacter `‖·‖ ^ (-s)`.
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_ofArtin`: the quasicharacter of the Hecke
   character attached to a character of `Gal(L/K)`.
 
@@ -137,6 +140,17 @@ theorem relativeGlobalWeilHomEquiv_symm_comp_relativeGlobalWeilTransition (M : T
   rw [MulEquiv.symm_apply_eq,
     ← relativeGlobalWeilHomEquiv_comp_relativeGlobalWeilTransition (L := L),
     MulEquiv.apply_symm_apply]
+
+/-- **The Hecke character `|·| ^ s` corresponds to the norm quasicharacter `‖·‖ ^ (-s)`** of
+`W_{L/K}`. The sign comes from the normalization of the norm of `W_{L/K}`, which is `|c|⁻¹` at an
+element with image `c` in `C_K`. -/
+@[simp]
+theorem relativeGlobalWeilHomEquiv_normPow (s : ℂ) :
+    relativeGlobalWeilHomEquiv K L ℂˣ (HeckeCharacter.normPow K s) =
+      relativeGlobalWeilNormPow K L (-s) :=
+  ContinuousMonoidHom.ext fun w ↦ by
+    rw [relativeGlobalWeilHomEquiv_apply, relativeGlobalWeilNormPow_of_transfer_eq (-s)
+      (ideleClassExtension_relativeGlobalWeilToIdeleClass w).symm, neg_neg]
 
 open scoped IsMulCommutative in
 /-- **Characters of an abelian Galois group on the Weil group.** If `L/K` is abelian, the Hecke
