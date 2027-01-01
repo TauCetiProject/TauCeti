@@ -72,6 +72,7 @@ odd degree, in particular to the real quadratic fields.
   `TauCeti.NumberField.two_le_sq_norm_apply`: over a field with one infinite place, a complex
   embedding sends units to the unit circle and nonzero non-units on or outside the circle of
   radius `√2`.
+* `Rat.RingOfIntegers.units_eq_one_or`: the units of `𝓞 ℚ` are `1` and `-1`.
 -/
 
 public section
@@ -313,3 +314,13 @@ theorem two_le_sq_norm_apply (hK : Fintype.card (InfinitePlace K) = 1) {c : 𝓞
   · exact hN
 
 end TauCeti.NumberField
+
+namespace Rat.RingOfIntegers
+
+/-- The units of `𝓞 ℚ` are `1` and `-1`. -/
+theorem units_eq_one_or (u : (𝓞 ℚ)ˣ) : u = 1 ∨ u = -1 := by
+  rcases isUnit_iff.mp u.isUnit with h | h
+  · exact .inl (Units.ext (RingOfIntegers.ext (by simpa using h)))
+  · exact .inr (Units.ext (RingOfIntegers.ext (by simpa using h)))
+
+end Rat.RingOfIntegers

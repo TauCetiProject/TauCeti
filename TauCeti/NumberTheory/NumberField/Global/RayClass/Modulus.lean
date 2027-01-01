@@ -63,6 +63,10 @@ away from a finite set of primes.
 * `TauCeti.GlobalNumberFields.Modulus.spanNat_pow_finitePart` identifies the finite part of
   `(pⁿ)` with `(p)ⁿ` for nonzero `p`, and `IsCoprime.spanNat_pow_finitePart` says that it is coprime
   to every ideal coprime to `(p)`.
+* `TauCeti.GlobalNumberFields.Modulus.isCoprime_span_natCast_spanNat_finitePart_iff`: the ideal
+  `(p)` is coprime to the finite part of `(n)` exactly when `p` and `n` are coprime.
+* `TauCeti.GlobalNumberFields.Modulus.isCoprime_one_finitePart`: every ideal is coprime to the
+  finite part of the trivial modulus.
 * `TauCeti.GlobalNumberFields.Modulus.wellFounded_dvd_and_ne`: strict divisibility of moduli is
   well founded.
 * `TauCeti.GlobalNumberFields.Modulus.mem_support_iff`: membership in the support is divisibility
@@ -358,6 +362,11 @@ def one (K : Type*) [Field K] [NumberField K] : Modulus K where
   rw [mem_support_iff, one_finitePart]
   simpa only [Finset.notMem_empty, iff_false, ← Ideal.one_eq_top] using v.prime.not_dvd_one
 
+/-- Every ideal is coprime to the finite part of the trivial modulus, which is the unit ideal. -/
+theorem isCoprime_one_finitePart (I : Ideal (𝓞 K)) : IsCoprime I (one K).finitePart := by
+  rw [one_finitePart, ← Ideal.one_eq_top]
+  exact isCoprime_one_right
+
 theorem one_dvd (𝔪 : Modulus K) : one K ∣ 𝔪 :=
   dvd_iff.mpr ⟨by rw [one_finitePart, ← Ideal.one_eq_top]; exact _root_.one_dvd _, by simp⟩
 
@@ -426,6 +435,12 @@ theorem _root_.IsCoprime.spanNat_pow_finitePart {p : ℕ} [NeZero p] {I : Ideal 
     IsCoprime (spanNat K (p ^ n)).finitePart I := by
   rw [Modulus.spanNat_pow_finitePart]
   exact hcop.pow_left
+
+/-- The ideal `(p)` is coprime to the finite part of the modulus `(n)` exactly when the natural
+numbers `p` and `n` are coprime. -/
+theorem isCoprime_span_natCast_spanNat_finitePart_iff {p n : ℕ} [NeZero n] :
+    IsCoprime (Ideal.span {(p : 𝓞 K)}) (spanNat K n).finitePart ↔ p.Coprime n := by
+  rw [spanNat_finitePart, Ideal.isCoprime_span_singleton_iff, RingOfIntegers.isCoprime_natCast]
 
 /-- The infinite part of `spanNat K n` is empty. -/
 @[simp]

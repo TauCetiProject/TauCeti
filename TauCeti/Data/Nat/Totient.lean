@@ -27,6 +27,7 @@ positive powers of any `n > 1` are strictly increasing.
 * `TauCeti.Nat.totient_prime_pow_eq_one_iff`: for a prime `p`, `φ(p ^ k) = 1` iff `k = 0`, or
   `p = 2` and `k = 1`.
 * `TauCeti.Nat.totient_le_two_iff`: `φ(n) ≤ 2` iff `n ∈ {0, 1, 2, 3, 4, 6}`.
+* `TauCeti.Nat.one_lt_totient_iff`: `1 < φ(n)` iff `n > 2`.
 * `TauCeti.Nat.mod_eq_one_or_eq_sub_one_of_totient_le_two`: when `φ(m) ≤ 2`, the only residues
   modulo `m` prime to `m` are `1` and `m - 1`.
 * `Nat.cast_totient_mul_prod_primeFactors`: Mathlib's `Nat.totient_mul_prod_primeFactors`,
@@ -95,6 +96,16 @@ theorem totient_le_two_iff {n : ℕ} :
     exact absurd (hdvd 9 (Dvd.dvd.mul_left (Dvd.dvd.mul_right (Nat.pow_dvd_pow 3 hb) _) _))
       (by decide)
   interval_cases a <;> interval_cases b <;> revert h <;> decide
+
+/-- The totient of `n` exceeds one exactly when `n > 2`: `φ(0) = 0` and `φ(1) = φ(2) = 1`, while
+for `n > 2` the totient is positive and even. -/
+theorem one_lt_totient_iff {n : ℕ} : 1 < n.totient ↔ 2 < n := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · by_contra hn
+    interval_cases n <;> simp_all
+  · obtain ⟨k, hk⟩ := Nat.totient_even h
+    have := Nat.totient_pos.mpr (by omega : 0 < n)
+    omega
 
 /-- When `φ(m) ≤ 2`, the only residues modulo `m` prime to `m` are `1` and `-1`: by
 `TauCeti.Nat.totient_le_two_iff`, `m` is one of `0, 1, 2, 3, 4, 6`. For `m = 0` the only `n` prime

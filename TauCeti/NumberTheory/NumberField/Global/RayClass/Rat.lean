@@ -11,10 +11,12 @@ public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Exact
 
 import Mathlib.NumberTheory.NumberField.Units.Basic
+import TauCeti.NumberTheory.NumberField.Units.Basic
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Data.ZMod.Units
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Integral
+import TauCeti.NumberTheory.NumberField.Global.RayClass.PurelyFinite
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
@@ -72,6 +74,12 @@ and a class with positive sign is determined by its residue.
   a nonzero integral ideal prime to `n` is its absolute norm modulo `n`, up to sign.
 * `TauCeti.GlobalNumberFields.two_mul_card_rayClassGroup_spanNat_rat`: for `n > 2`, the ray
   class group modulo `(n)` has order `φ(n) / 2`.
+* `TauCeti.GlobalNumberFields.unitsCongruenceSubgroup_spanNat_rat_eq_bot` and
+  `TauCeti.GlobalNumberFields.subsingleton_rayClassGroup_spanNat_rat`: for `n > 2` only the unit
+  `1` is congruent to one modulo `(n)`, and for `φ(n) ≤ 2` the ray class group modulo `(n)` is
+  trivial.
+* `TauCeti.GlobalNumberFields.subsingleton_rayClassGroup_one_rat`: the ray class group of `ℚ` for
+  the trivial modulus is trivial.
 * `TauCeti.GlobalNumberFields.mem_support_rat_iff`,
   `TauCeti.GlobalNumberFields.image_absNorm_support_rat`, and
   `TauCeti.GlobalNumberFields.isPrimeTo_span_natCast_support_iff`: finite prime support of
@@ -203,12 +211,10 @@ private theorem zmodUnitsToRayClass_injective : Function.Injective (zmodUnitsToR
     (by rw [ratModulus_infinitePart]; exact Finset.mem_singleton_self _)
   -- The only positive integer unit of `ℚ` is `1`.
   have hv1 : v = 1 := by
-    rcases Rat.RingOfIntegers.isUnit_iff.mp v.isUnit with h | h
-    · exact Units.ext (RingOfIntegers.ext h)
-    · -- The real embedding of `ℚ` is the identity on rationals, so `hpos` reads `0 < v`.
-      rw [RingOfIntegers.coe_eq_algebraMap] at h
+    obtain rfl | rfl := Rat.RingOfIntegers.units_eq_one_or v
+    · rfl
+    · -- The real embedding of `ℚ` is the identity on rationals, so `hpos` reads `0 < -1`.
       norm_num at hpos
-      linarith
   rw [hv1, map_one, map_one] at hv
   exact (Units.mapEquiv _).injective (hv.1.symm.trans (map_one _).symm)
 
@@ -416,6 +422,38 @@ theorem two_mul_card_rayClassGroup_spanNat_rat [NeZero n] (h2 : 2 < n) :
     2 * Nat.card (RayClassGroup (Modulus.spanNat ℚ n)) = n.totient := by
   rw [Nat.card_congr (ratSpanNatEquivZMod n).toEquiv,
     ZMod.two_mul_card_units_quotient_zpowers_neg_one h2]
+
+/-- **No unit of `ℤ` other than `1` is congruent to one modulo `(n)`** once `n > 2`: the other
+unit `-1` would force `n ∣ 2`. -/
+theorem unitsCongruenceSubgroup_spanNat_rat_eq_bot [NeZero n] (h2 : 2 < n) :
+    unitsCongruenceSubgroup (Modulus.spanNat ℚ n) = ⊥ := by
+  refine (Subgroup.eq_bot_iff_forall _).mpr fun u hu ↦ ?_
+  obtain rfl | rfl := Rat.RingOfIntegers.units_eq_one_or u
+  · rfl
+  · -- `-1` is congruent to one only if `2 ∈ (n)`, that is `n ∣ 2`.
+    have h := ((neg_one_mem_unitsCongruenceSubgroup_iff _).mp hu).1
+    rw [Modulus.spanNat_finitePart, Ideal.mem_span_singleton, ← Nat.cast_ofNat,
+      RingOfIntegers.natCast_dvd_natCast] at h
+    have := Nat.le_of_dvd two_pos h
+    omega
+
+/-- **The ray class group of `ℚ` modulo `(n)` is trivial when `φ(n) ≤ 2`**, that is for
+`n ∈ {1, 2, 3, 4, 6}`: it is `(ZMod n)ˣ ⧸ {±1}`, and `(ZMod n)ˣ ⊆ {±1}`. -/
+theorem subsingleton_rayClassGroup_spanNat_rat [NeZero n] (h : n.totient ≤ 2) :
+    Subsingleton (RayClassGroup (Modulus.spanNat ℚ n)) := by
+  rw [← Finite.card_le_one_iff_subsingleton]
+  rcases le_or_gt n 2 with h2 | h2
+  · -- For `n ≤ 2` already `(ZMod n)ˣ` is trivial.
+    rw [Nat.card_congr (ratSpanNatEquivZMod n).toEquiv]
+    refine (Nat.card_le_card_of_surjective _ QuotientGroup.mk_surjective).trans ?_
+    rw [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
+    interval_cases n <;> simp_all
+  · have := two_mul_card_rayClassGroup_spanNat_rat h2
+    omega
+
+/-- The ray class group of `ℚ` for the trivial modulus, the class group of `ℤ`, is trivial. -/
+instance subsingleton_rayClassGroup_one_rat : Subsingleton (RayClassGroup (Modulus.one ℚ)) :=
+  Modulus.spanNat_one (K := ℚ) ▸ subsingleton_rayClassGroup_spanNat_rat (n := 1) (by simp)
 
 /-- The finite part of `ratModulus n hn` has absolute norm `n`. -/
 -- Not a `simp` lemma: `ratModulus_finitePart` and `Ideal.absNorm_span_singleton` rewrite the LHS.
