@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.Covers
+public import TauCeti.Combinatorics.Young.SkewTableau.Covers
 public import TauCeti.Combinatorics.Young.SkewTableau.Slide.Restrict
-
-import TauCeti.Order.Grade
 
 /-!
 # The local rule of jeu de taquin
@@ -40,8 +38,6 @@ empty, the highest is a column with two cells, and both middle ones have one cel
 
 * `TauCeti.SkewSemistandardYoungTableau.splitShape_slide_covBy`: a slide removes one cell from every
   split shape.
-* `TauCeti.SkewSemistandardYoungTableau.splitShape_covBy_succ_iff`: the letters that add one cell to
-  the split shapes are those that occur once.
 * `TauCeti.SkewSemistandardYoungTableau.covBy_and_covBy_splitShape_slide_iff`: the local rule.
 
 ## References
@@ -66,13 +62,6 @@ open YoungDiagram
 
 variable {inner outer : YoungDiagram} (T : SkewSemistandardYoungTableau inner outer)
   {b : ℕ × ℕ} {j : ℕ}
-
-/-- The split shape at `j + 1` covers the split shape at `j` in Young's lattice exactly when the
-letter `j` occurs once. -/
-@[simp]
-theorem splitShape_covBy_succ_iff : T.splitShape j ⋖ T.splitShape (j + 1) ↔ T.content j = 1 := by
-  rw [(T.monotone_splitShape (Nat.le_add_right j 1)).covBy_iff_grade_eq_add_one, grade_eq_card,
-    grade_eq_card, card_splitShape_succ, Nat.add_left_cancel_iff]
 
 /-- **A slide removes one cell from every split shape**: the split shape of a skew tableau covers
 that of its slide at the same cutoff. -/

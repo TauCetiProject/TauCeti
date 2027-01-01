@@ -48,8 +48,8 @@ rows of the growth diagram, given by row lengths, are `(1), (1,1), (2,1), (2,2)`
 
 ## Main results
 
-* `TauCeti.SkewSemistandardYoungTableau.exists_slideSeq_succ_eq_slide`: each tableau of the
-  sequence is a slide of the one before.
+* `TauCeti.SkewSemistandardYoungTableau.exists_slideSeq_succ_eq_slide`: for
+  `k < inner.card` the tableau at `k + 1` is a slide of the one at `k`.
 * `TauCeti.SkewSemistandardYoungTableau.slideSeq_of_card_le`: the sequence ends in the
   rectification.
 * `TauCeti.SkewStandardYoungTableau.slideGrowth_zero_left`,
@@ -93,8 +93,8 @@ variable {inner outer : YoungDiagram} {j k : ℕ}
 
 /-- **The slides of a skew tableau `T` in the order given by a standard tableau `R`** of the shape
 of its inner diagram. The term at `k` is obtained from `T` by `k` inward slides, into the cells of
-the inner diagram with the `k` largest labels of `R`, in decreasing order of the labels. For `k`
-beyond the number of these cells the term is the last tableau reached, of straight shape. -/
+the inner diagram with the `k` largest labels of `R`, in decreasing order of the labels. For
+`inner.card ≤ k` the term is the last tableau reached, of straight shape. -/
 noncomputable def slideSeq {inner outer : YoungDiagram}
     (T : SkewSemistandardYoungTableau inner outer) (R : StandardYoungTableau inner) :
     ℕ → Σ inner outer, SkewSemistandardYoungTableau inner outer
@@ -119,8 +119,9 @@ theorem slideSeq_succ (h : 0 < inner.card) (k : ℕ) :
       (R.restrict (R.isCorner_maxCell h) (R.apply_maxCell h)) k := by
   rw [slideSeq, dite_eq_left h]
 
-/-- **Each tableau of the sequence is a slide of the one before**: the slide number `k + 1` goes
-into the cell `c` whose label in `R` is the largest one apart from the `k` labels already used. -/
+/-- **For `k < inner.card` the tableau at `k + 1` is a slide of the one at `k`.** The slide goes
+into the cell `c` of the inner diagram whose label in `R` is the largest one apart from the `k`
+labels already used. -/
 theorem exists_slideSeq_succ_eq_slide {c : ℕ × ℕ} (hc : c ∈ inner)
     (hk : (R ⟨c, hc⟩ : ℕ) + k + 1 = inner.card) :
     ∃ hb : (T.slideSeq R k).1.IsCorner c,
@@ -184,6 +185,7 @@ theorem slideSeq_fst (k : ℕ) : (T.slideSeq R k).1 =
     · rw [slideSeq, dite_eq_right h, SkewStandardYoungTableau.initialDiagram_eq_outer _ (by omega)]
 
 /-- **The sequence of slides ends in the rectification**, whatever the order of the slides. -/
+@[simp]
 theorem slideSeq_of_card_le (h : inner.card ≤ k) : T.slideSeq R k = ⟨⊥, T.rectify⟩ := by
   have hfst := T.slideSeq_fst R k
   have hT := T.reflTransGen_inwardSlide_slideSeq R k
@@ -249,8 +251,8 @@ theorem slideGrowth_covBy_succ_right_iff :
     T.slideGrowth R k j ⋖ T.slideGrowth R k (j + 1) ↔ T.content j = 1 := by
   rw [slideGrowth_def, slideGrowth_def, splitShape_covBy_succ_iff, content_slideSeq]
 
-/-- Two consecutive rows of the growth diagram consist of the split shapes of a tableau with the
-content of `T` and of a slide of this tableau. -/
+/-- For `k < inner.card` the rows `k` and `k + 1` of the growth diagram consist of the split shapes
+of a tableau with the content of `T` and of a slide of this tableau. -/
 private theorem exists_slideGrowth_eq (hk : k < inner.card) :
     ∃ (inner' outer' : YoungDiagram) (S : SkewSemistandardYoungTableau inner' outer') (b : ℕ × ℕ)
       (hb : inner'.IsCorner b), S.content = T.content ∧
@@ -264,16 +266,18 @@ private theorem exists_slideGrowth_eq (hk : k < inner.card) :
   exact ⟨_, _, _, _, hb, T.content_slideSeq R k, T.slideGrowth_def R k,
     fun j => by rw [slideGrowth_def, h]⟩
 
-/-- **Each slide removes one cell** from every diagram of the growth diagram. -/
+/-- **Each slide removes one cell** from every diagram of the growth diagram: for `k < inner.card`
+the diagram at `(k, j)` covers the one at `(k + 1, j)` in Young's lattice. -/
 theorem slideGrowth_succ_left_covBy (hk : k < inner.card) (j : ℕ) :
     T.slideGrowth R (k + 1) j ⋖ T.slideGrowth R k j := by
   obtain ⟨_, _, S, b, hb, -, h, h'⟩ := T.exists_slideGrowth_eq R hk
   rw [h, h']
   exact S.splitShape_slide_covBy hb j
 
-/-- **The local rule for a letter that occurs once** in a semistandard skew tableau: the diagrams
-strictly between those at `(k + 1, j)` and `(k, j + 1)` in the growth diagram are exactly the
-diagrams at `(k, j)` and `(k + 1, j + 1)`, which may coincide. -/
+/-- **The local rule for a letter that occurs once** in a semistandard skew tableau: for
+`k < inner.card` and a letter `j` that occurs once, the diagrams strictly between those at
+`(k + 1, j)` and `(k, j + 1)` in the growth diagram are exactly the diagrams at `(k, j)` and
+`(k + 1, j + 1)`, which may coincide. -/
 theorem covBy_and_covBy_slideGrowth_iff (hk : k < inner.card) (hj : T.content j = 1)
     (κ : YoungDiagram) :
     T.slideGrowth R (k + 1) j ⋖ κ ∧ κ ⋖ T.slideGrowth R k (j + 1) ↔
@@ -338,7 +342,8 @@ theorem card_slideGrowth (k j : ℕ) : (T.slideGrowth R k j).card =
     simp
   simp [slideGrowth_def, hfilter]
 
-/-- **Each slide removes one cell** from every diagram of the growth diagram. -/
+/-- **Each slide removes one cell** from every diagram of the growth diagram: for `k < inner.card`
+the diagram at `(k, j)` covers the one at `(k + 1, j)` in Young's lattice. -/
 theorem slideGrowth_succ_left_covBy (hk : k < inner.card) (j : ℕ) :
     T.slideGrowth R (k + 1) j ⋖ T.slideGrowth R k j :=
   T.toSemistandard.slideGrowth_succ_left_covBy R hk j
