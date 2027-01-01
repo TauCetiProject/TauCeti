@@ -433,9 +433,10 @@ theorem innerExpression_smulRight (hU : (U.1, U.2.2) ∈ e.domain)
     e.innerExpression U ζ (ζ.smulRight Y) = 0 := by
   rw [innerExpression_apply, ← materialSymbol_apply, soundCovector_materialSymbol hU hζ]
 
-/-- **The inner expression in the direction of `r`.** On a derivative `η ⊗ r`, where
-`r = (1, -(c / ρ) N, 0)` is the vector of the covector `ζ` and `η` is any covector, the inner
-expression is `2 η (1, v - c N)`: it differentiates along the null generator. -/
+/-- **The inner expression in the direction of `r`.** Let the state be admissible and let the
+covector `ζ` have nonzero spatial part. On a derivative `η ⊗ r`, where `r = (1, -(c / ρ) N, 0)` is
+the vector of `ζ` and `η` is any covector, the inner expression is `2 η (1, v - c N)`: it
+differentiates along the null generator. -/
 theorem innerExpression_smulRight_soundVector (hU : (U.1, U.2.2) ∈ e.domain)
     (hζ : ζ.comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0)
     (η : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :

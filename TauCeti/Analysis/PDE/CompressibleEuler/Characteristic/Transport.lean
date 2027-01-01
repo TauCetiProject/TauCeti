@@ -58,8 +58,9 @@ on all of `C`.
   transverse derivative of a solution.
 * `TauCeti.CompressibleEuler.EquationOfState.IsSolution.eqOn_iteratedLieDerivWithin`: the transverse
   derivatives are determined by their values on one point of each generator.
-* `TauCeti.CompressibleEuler.isTransverseConormal_characteristicHypersurface`: the hypersurface
-  `{φ = 0}`, with conormal `dφ`.
+* `TauCeti.CompressibleEuler.isTransverseConormal_characteristicHypersurface`: the part
+  `t₀ ≤ t` of the hypersurface `{φ = 0}` has the conormal `dφ` if the spatial part of `dφ` does not
+  vanish on it.
 
 ## References
 
@@ -76,8 +77,9 @@ open scoped ContDiff RealInnerProductSpace
 
 namespace TauCeti.CompressibleEuler
 
-/-- The differential of `φ` is a conormal of the hypersurface `{φ = 0}`, normalized by every vector
-field `u` with `dφ(u) = 1`. -/
+/-- If `φ` is `C¹` on an open set `W` and the spatial part of `dφ` does not vanish on the part
+`t₀ ≤ t` of `{φ = 0}` in `W`, then `dφ` is a conormal of this part, normalized by every vector field
+`u` with `dφ(u) = 1` on it. -/
 theorem isTransverseConormal_characteristicHypersurface {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {t₀ : ℝ} {W : Set (ℝ × E)} {φ : ℝ × E → ℝ} {u : ℝ × E → ℝ × E}
     (hW : IsOpen W) (hφ : ContDiffOn ℝ 1 φ W)
@@ -120,7 +122,8 @@ private theorem soundCovector_residual_smulRight_soundVector
   simp only [inner_add_right, real_inner_smul_right, real_inner_smul_left, hN]
   ring
 
-/-- The derivative of `ℓ · ℰ(V, A)` in the state `V`, at `U` and in the direction `Y`. -/
+/-- The derivative of `ℓ · ℰ(V, A)` in the state `V`, at an admissible state `U` and in the
+direction `Y`. -/
 private theorem hasDerivAt_soundCovector_residual (hU : (U.1, U.2.2) ∈ e.domain)
     (N : EuclideanSpace ℝ (Fin n)) (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
     (A : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
@@ -138,9 +141,9 @@ private theorem hasDerivAt_soundCovector_residual (hU : (U.1, U.2.2) ∈ e.domai
   simpa only [Function.comp_def, LinearMap.coe_toContinuousLinearMap'] using
     (LinearMap.toContinuousLinearMap (e.soundCovector U N)).hasFDerivAt.comp_hasDerivAt (0 : ℝ) hres
 
-/-- **The variation of the symbol in the kernel direction.** At a covector `ζ` with nonzero
-spatial part, for every variation `Y = (r', y, σ)` of the state, `ℓ` applied to the variation of the
-symbol on `r = (1, -(c / ρ) N, 0)` is `2 (ζ (0, y) - |ζ'| dc(r', σ))`. -/
+/-- **The variation of the symbol in the kernel direction.** At an admissible state and a covector
+`ζ` with nonzero spatial part, for every variation `Y = (r', y, σ)` of the state, `ℓ` applied to the
+variation of the symbol on `r = (1, -(c / ρ) N, 0)` is `2 (ζ (0, y) - |ζ'| dc(r', σ))`. -/
 theorem soundCovector_residualVariation_smulRight_soundVector (hU : (U.1, U.2.2) ∈ e.domain)
     (hζ : ζ.comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0)
     (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
@@ -194,8 +197,8 @@ theorem riccatiCoefficient_def (e : EquationOfState) (U : ℝ × EuclideanSpace 
       ‖ζ.comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ *
         (e.soundSpeed (U.1, U.2.2) / U.1 + deriv (fun ρ ↦ e.soundSpeed (ρ, U.2.2)) U.1) := (rfl)
 
-/-- **The quadratic coefficient is `|ζ'| ρ⁻¹ ∂_ρ (ρ c)`.** It vanishes for the laws with `ρ c`
-constant in the density. -/
+/-- **The quadratic coefficient is `|ζ'| ρ⁻¹ ∂_ρ (ρ c)`** at an admissible state. It vanishes for
+the laws with `ρ c` constant in the density. -/
 theorem riccatiCoefficient_eq_deriv (hU : (U.1, U.2.2) ∈ e.domain)
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     e.riccatiCoefficient U ζ =
@@ -209,8 +212,9 @@ theorem riccatiCoefficient_eq_deriv (hU : (U.1, U.2.2) ∈ e.domain)
   rw [riccatiCoefficient_def, hmul.deriv, h.deriv]
   field_simp
 
-/-- The variation of the symbol in the direction `r` on `r` itself is `-2` times the quadratic
-coefficient. This is the genuine nonlinearity of the sound waves. -/
+/-- At an admissible state and a covector with nonzero spatial part, the variation of the symbol in
+the direction `r` on `r` itself is `-2` times the quadratic coefficient. This is the genuine
+nonlinearity of the sound waves. -/
 theorem soundCovector_residualVariation_soundVector (hU : (U.1, U.2.2) ∈ e.domain)
     (hζ : ζ.comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0) :
     e.soundCovector U (waveNormal ζ) (e.residualVariation U (e.soundVector U (waveNormal ζ))
@@ -349,7 +353,8 @@ theorem transportCoefficient_def (e : EquationOfState)
           e.soundCovector (U p) (waveNormal (ζ p)) (e.residualVariation (U p)
             (e.soundVector (U p) (waveNormal (ζ p))) (fderivWithin ℝ U D p))) / 2 := (rfl)
 
-/-- The vector `r` of a sound-null hypersurface is differentiable. -/
+/-- The vector `r` of a sound-null hypersurface is differentiable at the points of the hypersurface
+where the field is differentiable and its state is admissible. -/
 theorem IsSoundNullHypersurface.differentiableWithinAt_soundVector
     (h : e.IsSoundNullHypersurface U C D u ζ) (hU : DifferentiableWithinAt ℝ U D p)
     (hmU : ((U p).1, (U p).2.2) ∈ e.domain) (hp : p ∈ C) :
@@ -374,7 +379,8 @@ theorem IsSoundNullHypersurface.innerExpression_fderivWithin_congr
   exact sub_eq_zero.1 hz
 
 /-- **The inner expression of a multiple `f r` of `r`** is `f (ℓ · ℰ(D r)) + 2 D f (L)`, with
-`L = (1, v - c N)` the null generator. So the inner expression of the equations for `f r` is an
+`L = (1, v - c N)` the null generator, at the points of the hypersurface where `f` and the field are
+differentiable and the state is admissible. So the inner expression of the equations for `f r` is an
 ordinary differential equation for `f` along the generators. -/
 theorem IsSoundNullHypersurface.innerExpression_fderivWithin_smul_soundVector
     (h : e.IsSoundNullHypersurface U C D u ζ) {f : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}

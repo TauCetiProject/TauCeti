@@ -21,7 +21,7 @@ be tangent to the boundary.
 
 The iterates of this operation are the higher derivatives of `g` along `u`. They obey the
 Leibniz rule for the pairing of a field of operators with a map, and taking the full derivative
-commutes with them up to the derivative of `u`:
+commutes with them up to the derivative of `u`, where the second derivative of `g` is symmetric:
 
     D (L_u g) = L_u (D g) + D g ∘ D u.
 

@@ -28,8 +28,9 @@ sets of `u` in the time slices, pointing toward increasing `u`.
 * `TauCeti.CompressibleEuler.norm_mul_inner_waveNormal`: the spatial part of `ζ` is `|ζ'| ⟪N, ·⟫`.
 * `TauCeti.CompressibleEuler.waveNormal_eq_normalize`: if `ζ (0, w) = ⟪g, w⟫`, the wave normal is
   `g / |g|`.
-* `TauCeti.CompressibleEuler.contDiffAt_waveNormal`: the wave normal is a smooth function of the
-  covector, hence continuous along continuous families of covectors (`ContinuousOn.waveNormal`).
+* `TauCeti.CompressibleEuler.contDiffAt_waveNormal`: the wave normal is a smooth function of
+  covectors with nonzero spatial part, hence continuous along continuous families of such covectors
+  (`ContinuousOn.waveNormal`).
 
 ## References
 

@@ -33,8 +33,9 @@ solution on a subset `D₀` dense in `D` is a classical solution on `D`.
 * `TauCeti.CompressibleEuler.EquationOfState.residual`: the residual, a linear map in the
   derivative.
 * `TauCeti.CompressibleEuler.EquationOfState.residualL`,
-  `TauCeti.CompressibleEuler.EquationOfState.residualVariation`: the residual as a smooth function
-  of the state with values in continuous linear maps, and its derivative.
+  `TauCeti.CompressibleEuler.EquationOfState.residualVariation`: the residual as a function of
+  the state with values in continuous linear maps, smooth on the admissible states, and its
+  derivative.
 * `TauCeti.CompressibleEuler.EquationOfState.materialSymbol`: the symbol in material form.
 * `TauCeti.CompressibleEuler.EquationOfState.isSolution_iff_residual`: on a set of unique
   differentiability, classical solutions are the `C¹` admissible fields of zero residual.
@@ -169,8 +170,9 @@ theorem contDiffOn_residualL :
   exact (((hP.mul contDiffOn_const).add (hS.mul contDiffOn_const)).div hfst hρ).smul
     contDiffOn_const
 
-/-- The derivative of the residual in the state: `e.residualVariation U Y A` is the derivative at
-`U` in the direction `Y` of `V ↦ e.residual V A`. -/
+/-- The derivative of the residual in the state, defined as the Fréchet derivative of `residualL` at
+`U`. At an admissible state `U`, `e.residualVariation U Y A` is the derivative at `U` in the
+direction `Y` of `V ↦ e.residual V A`, by `hasFDerivAt_residual`. -/
 noncomputable def residualVariation (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
     (ℝ × EuclideanSpace ℝ (Fin n) × ℝ) →L[ℝ]
       ((ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ) →L[ℝ]

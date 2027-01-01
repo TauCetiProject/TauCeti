@@ -34,7 +34,7 @@ with an open set on one side of it.
   `TauCeti.CompressibleEuler.characteristicHypersurface`,
   `TauCeti.CompressibleEuler.characteristicWedge`: the sets `𝓔`, `C` and the wedge.
 * `TauCeti.CompressibleEuler.span_tangentConeAt_characteristicHypersurface`: the tangent space
-  of `C` is `ker dφ`, also at points of the edge.
+  of `C` is `ker dφ` where the spatial part of `dφ` is nonzero, also at points of the edge.
 * `TauCeti.CompressibleEuler.apply_eq_of_hasFDerivWithinAt_characteristicHypersurface`: derivatives
   within `C` are unique on `ker dφ`, also at points of the edge.
 * `TauCeti.CompressibleEuler.EquationOfState.innerExpression_fderivWithin_eq`:

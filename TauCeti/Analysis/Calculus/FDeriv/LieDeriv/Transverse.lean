@@ -403,7 +403,8 @@ theorem IsTransverseConormal.iteratedLieDerivWithin_fderivWithin_of_vanish
       ContinuousLinearMap.compL_apply, Nat.cast_succ]
     module
 
-/-- If `g` vanishes to order `k + 1` on `C`, then `L_u^k (D g) = ζ ⊗ L_u^(k+1) g` on `C`. -/
+/-- If `g` vanishes to order `k + 1` on `C`, then `L_u^k (D g) = ζ ⊗ L_u^(k+1) g` on `C`. The points
+of the region `s` are limits of interior points. -/
 theorem IsTransverseConormal.iteratedLieDerivWithin_fderivWithin_eq_smulRight
     (hζ : IsTransverseConormal C u ζ) (hs : UniqueDiffOn ℝ s) (hsi : s ⊆ closure (interior s))
     (hC : C ⊆ s) (hg : ContDiffOn ℝ (k + 1 : ℕ) g s) (hu : ContDiffOn ℝ k u s)
