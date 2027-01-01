@@ -619,7 +619,7 @@ theorem exists_scottZhang (hp : p ≠ ⊤) (hk : 0 < k) (σ : ℝ) :
   obtain ⟨C, hC, happrox⟩ :=
     exists_sum_rpow_le_of_isScottZhangNodeFunctional (n := n) hp hk σ
   refine ⟨C, hC, fun M hσ hM ↦ ?_⟩
-  obtain ⟨I, L, hL, hIL, hproj, -, hzero⟩ := M.exists_scottZhangProjection (p := p) hk hp
+  obtain ⟨I, L, hL, hIL, hproj, -, hzero, -⟩ := M.exists_scottZhangProjection (p := p) hk hp ∅
   refine ⟨(M.lagrangeSubmoduleW1p k M.domainOpens p).subtypeL ∘L I, fun u ↦ (I u).property,
     fun v hv ↦ congrArg Subtype.val (hproj ⟨v, hv⟩), fun u hu ↦ (hzero u hu).2, fun s hs u ↦ ?_⟩
   -- `I u` is the Sobolev version of the Lagrange function with nodal values `L_a u`.

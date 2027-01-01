@@ -31,7 +31,9 @@ form `a(w, v) = ∫_Ω ⟪A ∇w, ∇v⟫` this file proves:
   with `Tr = Tr_{i,a}`;
 * `TauCeti.SimplicialMesh.energyFormH1_sub_eq_sum_sub_of_continuousOn`: if `v` is represented by a
   function continuous on the closed mesh domain, such as a finite element function, that function
-  replaces its traces, and the jumps are the polynomials `TauCeti.SimplicialMesh.normalFluxJump`.
+  replaces its traces, and the jumps are the polynomials `TauCeti.SimplicialMesh.normalFluxJump`;
+* `TauCeti.SimplicialMesh.energyFormH1_sub_eq_sum_sub_of_eqOn_zero`: if moreover that function
+  vanishes outside a set `S` of cells, the sums run over `S` only.
 
 Here `(i, a)` runs over the oriented facets, the facet `F_{i,a}` of the cell `i` opposite its
 vertex `a`, `Tr_{i,a} v` is the trace on `F_{i,a}` of the restriction of `v` to `K_i`, and the
@@ -207,5 +209,39 @@ theorem energyFormH1_sub_eq_sum_sub_of_continuousOn {d : ℕ} [NeZero d] (M : Si
         (ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 hle) hw))
     refine integral_congr_ae (htr.mono fun x hx ↦ ?_)
     simp only [hx, polynomialEvalₗ_normalFluxJump]
+
+/-- **The residual representation for a test function supported on some cells.** In the setting of
+`TauCeti.SimplicialMesh.energyFormH1_sub_eq_sum_sub_of_continuousOn`, if the continuous
+representative `v` of the test function vanishes on every closed cell outside a set `S` of cells,
+only the cells of `S` and their facets contribute:
+`a(u - u_h, w) = ∑_{i ∈ S} ∫_{K_i} (f + div(D_i ∇q_i)) v -`
+`½ ∑_{i ∈ S} ∑_a ∫_{F_{i,a}} [D ∇q]_{i,a} v`. -/
+theorem energyFormH1_sub_eq_sum_sub_of_eqOn_zero {d : ℕ} [NeZero d] (M : SimplicialMesh d)
+    {A : EuclideanSpace ℝ (Fin d) → Matrix (Fin d) (Fin d) ℝ}
+    {D : Fin M.numCells → Matrix (Fin d) (Fin d) ℝ} {q : Fin M.numCells → MvPolynomial (Fin d) ℝ}
+    (hAD : ∀ i, ∀ x ∈ (M.cell i).cellOpen, A x = D i)
+    {f : Lp ℝ 2 (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))}
+    {u uh : W1p volume M.domainOpens 2}
+    (hu : ∀ w : W1p0 volume M.domainOpens 2,
+      energyFormH1 A 0 0 u (w : W1p volume M.domainOpens 2) = dirichletForcing f w)
+    (huh : ∀ i, W1p.value uh =ᵐ[volume.restrict (M.cell i).closedInterior]
+      polynomialEvalₗ (Fin d) (q i))
+    {v : EuclideanSpace ℝ (Fin d) → ℝ} (hv : ContinuousOn v M.domain)
+    {w : W1p0 volume M.domainOpens 2}
+    (hw : W1p.value (w : W1p volume M.domainOpens 2) =ᵐ[volume.restrict M.domainOpens] v)
+    {S : Finset (Fin M.numCells)} (hS : ∀ i ∉ S, EqOn v 0 (M.cell i).closedInterior) :
+    energyFormH1 A 0 0 (u - uh) (w : W1p volume M.domainOpens 2) =
+      (∑ i ∈ S, ∫ x in (M.cell i).closedInterior, (f x + polynomialEvalₗ (Fin d)
+          (polyDivergence ((D i).map C *ᵥ polyGradient (q i))) x) * v x) -
+        1 / 2 * ∑ i ∈ S, ∑ a, ∫ x in ((M.cell i).faceOpposite a).closedInterior,
+          polynomialEvalₗ (Fin d) (M.normalFluxJump D q i a) x * v x ∂μHE[d - 1] := by
+  rw [M.energyFormH1_sub_eq_sum_sub_of_continuousOn hAD hu huh hv hw]
+  refine congrArg₂ (fun s t ↦ s - 1 / 2 * t) (Finset.sum_subset (Finset.subset_univ S) ?_).symm
+    (Finset.sum_subset (Finset.subset_univ S) ?_).symm
+  · intro i _ hi
+    exact setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [hS i hi hx]
+  · intro i _ hi
+    refine Finset.sum_eq_zero fun a _ ↦ setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ ?_
+    simp [hS i hi ((M.cell i).closedInterior_faceOpposite_subset_closedInterior a hx)]
 
 end TauCeti.SimplicialMesh

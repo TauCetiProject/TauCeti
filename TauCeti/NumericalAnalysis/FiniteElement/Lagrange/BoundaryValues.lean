@@ -64,8 +64,8 @@ theorem eqOn_zero_frontier_of_mem_w1p0Submodule (v : M.lagrangeSpace k)
   | succ n =>
     have h₁ := W1p.ofExponentLE_mem_w1p0Submodule (Fact.out : 1 ≤ p) hv
     rw [← W1p.ofExponentLEL_apply, M.ofExponentLEL_lagrangeEquivW1p] at h₁
-    obtain ⟨I, -, -, -, hI, -, h0⟩ :=
-      M.exists_scottZhangProjection (k := k + 1) (p := 1) k.succ_pos ENNReal.one_ne_top
+    obtain ⟨I, -, -, -, hI, -, h0, -⟩ :=
+      M.exists_scottZhangProjection (k := k + 1) (p := 1) k.succ_pos ENNReal.one_ne_top ∅
     have h := (h0 _ ((M.coe_lagrangeEquivW1p_of_le (p := 1) k.le_succ v).symm ▸ h₁)).1
     rwa [hI, LinearEquiv.symm_apply_apply] at h
 
