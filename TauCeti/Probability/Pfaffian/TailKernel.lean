@@ -165,8 +165,8 @@ theorem hasDerivAt_tailSkewKernel_zero_one (hfd : Differentiable ℝ f) (hgd : D
   have h := ((((hasDerivAt_const y (tailTranslate g x)).inner ℝ hF).add
     ((hasDerivAt_const y (tailTranslate f x)).inner ℝ hG)).add
       (((hf.hasDerivAt_integral_Ioi y).const_sub γ).const_mul (g x))).div_const 2
+  simp only [tailSkewKernel_apply_zero_one, tailSkewKernel_apply_zero_zero]
   refine h.congr_deriv ?_
-  rw [tailSkewKernel_apply_zero_zero]
   simp
 
 /-- The closed form of the lower right entry without its jump has the upper right entry as its
@@ -191,6 +191,7 @@ theorem continuous_tailSkewKernel_zero_one (γ : ℝ) :
     Continuous fun p : ℝ × ℝ ↦ tailSkewKernel f g γ p.1 p.2 0 1 := by
   have hF := hf.continuous_tailTranslate
   have hG := hg.continuous_tailTranslate
+  simp only [tailSkewKernel_apply_zero_one]
   exact ((((hG.comp continuous_fst).inner (hF.comp continuous_snd)).add
     ((hF.comp continuous_fst).inner (hG.comp continuous_snd))).add
       ((hg.continuous.comp continuous_fst).mul
@@ -278,8 +279,9 @@ include hf hg
 continuous. -/
 theorem continuous_tailSkewKernel_zero_zero (hf' : SuperexponentialDecay (deriv f))
     (hg' : SuperexponentialDecay (deriv g)) (γ : ℝ) :
-    Continuous fun p : ℝ × ℝ ↦ tailSkewKernel f g γ p.1 p.2 0 0 :=
-  ((((hg.continuous_tailTranslate.comp continuous_fst).inner
+    Continuous fun p : ℝ × ℝ ↦ tailSkewKernel f g γ p.1 p.2 0 0 := by
+  simp only [tailSkewKernel_apply_zero_zero]
+  exact ((((hg.continuous_tailTranslate.comp continuous_fst).inner
     (hf'.continuous_tailTranslate.comp continuous_snd)).add
       ((hf.continuous_tailTranslate.comp continuous_fst).inner
         (hg'.continuous_tailTranslate.comp continuous_snd))).add

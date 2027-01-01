@@ -988,8 +988,10 @@ theorem exists_abs_edgeHermiteFunction_le (s : ℝ) :
 /-! ### Derivatives at the edge -/
 
 /-- The edge-rescaled Hermite functions are differentiable. -/
-theorem differentiable_edgeHermiteFunction (k n : ℕ) : Differentiable ℝ (edgeHermiteFunction k n) :=
-  fun σ ↦ ((hasDerivAt_hermiteFunction_add_div k _ _ σ).const_mul _).differentiableAt
+theorem differentiable_edgeHermiteFunction (k n : ℕ) :
+    Differentiable ℝ (edgeHermiteFunction k n) := by
+  rw [funext (edgeHermiteFunction_def k n)]
+  exact fun σ ↦ ((hasDerivAt_hermiteFunction_add_div k _ _ σ).const_mul _).differentiableAt
 
 /-- **The Hermite equation at the edge**: the edge-rescaled Hermite function `φ` of index `k` at the
 centre `√(2n)` satisfies `φ''(σ) = (σ + σ² / (4 n^{2/3}) + (n - k - 1/2) / n^{1/3}) φ(σ)`. For `k`
@@ -1002,8 +1004,9 @@ theorem hasDerivAt_deriv_edgeHermiteFunction (k n : ℕ) (σ : ℝ) :
     simpa [h0] using hasDerivAt_const σ (0 : ℝ)
   have hd : deriv (edgeHermiteFunction k n) = fun σ ↦ 2 ^ (-(1 / 4 : ℝ)) *
       (n : ℝ) ^ ((1 : ℝ) / 12) * (deriv (hermiteFunction k)
-        (√(2 * n) + σ / (√2 * (n : ℝ) ^ ((1 : ℝ) / 6))) / (√2 * (n : ℝ) ^ ((1 : ℝ) / 6))) :=
-    funext fun σ ↦ ((hasDerivAt_hermiteFunction_add_div k _ _ σ).const_mul _).deriv
+        (√(2 * n) + σ / (√2 * (n : ℝ) ^ ((1 : ℝ) / 6))) / (√2 * (n : ℝ) ^ ((1 : ℝ) / 6))) := by
+    rw [funext (edgeHermiteFunction_def k n)]
+    exact funext fun σ ↦ ((hasDerivAt_hermiteFunction_add_div k _ _ σ).const_mul _).deriv
   rw [hd]
   refine ((hasDerivAt_deriv_hermiteFunction_add_div k _ _ σ).const_mul _).congr_deriv ?_
   have h13 : (n : ℝ) ^ (1 / 3 : ℝ) = ((n : ℝ) ^ ((1 : ℝ) / 6)) ^ 2 := by
@@ -1152,7 +1155,8 @@ private theorem TendstoExpTail.deriv_edgeHermiteFunction {k : ℕ → ℕ}
   have hE (n : ℕ) (t : ℝ) : deriv (edgeHermiteFunction (k n) n) t =
       -∫ x in Ioi t, edgeCoeff (k n) n x * edgeHermiteFunction (k n) n x := by
     rw [(superexponentialDecay_deriv_edgeHermiteFunction (k n) n).integral_Ioi_of_hasDerivAt
-      (hS.superexponentialDecay n) (hasDerivAt_deriv_edgeHermiteFunction (k n) n), neg_neg]
+      (hS.superexponentialDecay n) (by
+        simpa only [edgeCoeff] using hasDerivAt_deriv_edgeHermiteFunction (k n) n), neg_neg]
   rw [funext hA, funext fun n ↦ funext (hE n)]
   exact (hS.integral_Ioi (by norm_num)).neg
 

@@ -393,7 +393,11 @@ theorem StronglyMeasurable.integral_Ioi {α E : Type*} [LinearOrder α] [Topolog
     [OpensMeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure α} [SFinite μ]
     {f : α → E} (hf : StronglyMeasurable f) :
     StronglyMeasurable fun x ↦ ∫ y in Ioi x, f y ∂μ := by
-  simp only [← integral_indicator measurableSet_Ioi]
+  -- the integrand on `(x, ∞)` is the slice at `x` of a function on the product
+  have h (x y : α) :
+      (Ioi x).indicator f y = {p : α × α | p.1 < p.2}.indicator (f ∘ Prod.snd) (x, y) := by
+    simp only [indicator_apply, mem_Ioi, mem_ofPred_eq, Function.comp_apply]
+  simp only [← integral_indicator measurableSet_Ioi, h]
   exact ((hf.comp_measurable measurable_snd).indicator measurableSet_lt').integral_prod_right'
 
 /-- **Fundamental theorem of calculus on a half-line, with integrable primitive.** If `f` is
