@@ -42,6 +42,8 @@ choice of roots of unity, and neither does the definition here.
 
 * `TauCeti.PadicTateTwistTwo.eq_lift`: the universal property, uniqueness of `lift`;
   `TauCeti.PadicTateTwistTwo.addMonoidHom_ext` is the corresponding extensionality lemma.
+* `TauCeti.PadicTateTwistTwo.map_bijective_of_isSepClosed`: an extension of a separably closed field
+  to a domain induces a bijection on `ℤ_p(2)`.
 * `TauCeti.PadicTateTwistTwo.galois_smul_tmul`: the Galois action is diagonal.
 * `TauCeti.PadicTateTwistTwo.smul_eq_cyclotomicCharacter_sq_smul`: it is multiplication by the
   square of the cyclotomic character.
@@ -196,6 +198,24 @@ theorem map_map (g : Ω' →* Ω'') (f : Ω →* Ω') (z : PadicTateTwistTwo p �
 /-- The map induced on `ℤ_p(2)` is continuous. -/
 theorem continuous_map (f : Ω →* Ω') : Continuous (map (p := p) f) :=
   IsModuleTopology.continuous_of_linearMap _
+
+/-- If `f` induces a bijection on `ℤ_p(1)`, then it induces one on `ℤ_p(2)`. -/
+theorem map_bijective {f : Ω →* Ω'}
+    (hf : Function.Bijective (TateModule.map (p := p) (Units.map f).toAdditive)) :
+    Function.Bijective (map (p := p) f) := by
+  let e := LinearEquiv.ofBijective (TateModule.mapLinearMap (p := p) (Units.map f).toAdditive) <| by
+    rwa [funext (TateModule.mapLinearMap_apply _)]
+  have h : map (p := p) f =
+      ((equivTensorProduct p Ω).trans ((TensorProduct.congr e e).trans
+        (equivTensorProduct p Ω').symm)).toLinearMap :=
+    LinearMap.toAddMonoidHom_injective <| addMonoidHom_ext fun x y ↦ by simp [e]
+  rw [h]
+  exact LinearEquiv.bijective _
+
+/-- An extension of a separably closed field to a domain induces a bijection on `ℤ_p(2)`. -/
+theorem map_bijective_of_isSepClosed {Ω Ω' : Type*} [Field Ω] [IsSepClosed Ω] [CommRing Ω']
+    [IsDomain Ω'] (f : Ω →+* Ω') : Function.Bijective (map (p := p) (f : Ω →* Ω')) :=
+  map_bijective (PadicTateTwist.map_bijective_of_isSepClosed f)
 
 /-- The `ℤ_p`-linear equivalence `ℤ_p(2) ≃ ℤ_p(2)` induced by an isomorphism `e : Ω ≃* Ω'`. -/
 def mapEquiv (e : Ω ≃* Ω') : PadicTateTwistTwo p Ω ≃ₗ[ℤ_[p]] PadicTateTwistTwo p Ω' :=

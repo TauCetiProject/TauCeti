@@ -59,6 +59,8 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
   (`TauCeti.TateModule.exact_levelMap`).
 * `TauCeti.TateModule.mem_range_map_iff`: if each level map `A[pⁿ] → B[pⁿ]` has finite kernel, a
   point of `T_p B` comes from `T_p A` exactly when each of its components comes from `A[pⁿ]`.
+* `TauCeti.TateModule.map_bijective_of_injective`: an injective homomorphism whose image contains
+  the `p`-power torsion induces a bijection on Tate modules.
 * `TauCeti.TateModule.continuous_iff`: a map into the Tate module is continuous exactly when
   all its finite-level components are locally constant.
 * `TauCeti.TateModule.continuous_map_apply`: a family of homomorphisms moving each torsion point
@@ -331,6 +333,23 @@ theorem mem_range_map_iff (f : A →+ B) [∀ n, Finite (levelMap (p := p) f n).
         (fun n ↦ levelMap f n) (levelMap_tateModuleTransition f) (fun n ↦ proj n x)
         (proj_succ x) hx fun n ↦ Set.finite_coe_iff.1 ((levelMap f n).finite_fiber (proj n x))
     exact ⟨mk y hcompat, ext fun n ↦ by simpa only [proj_map, proj_mk] using hy n⟩
+
+/-- **An injective homomorphism whose image contains the `p`-power torsion** induces a bijection on
+Tate modules. -/
+theorem map_bijective_of_injective {f : A →+ B} (hf : Function.Injective f)
+    (hrange : ∀ (n : ℕ) (b : B), p ^ n • b = 0 → b ∈ f.range) :
+    Function.Bijective (map (p := p) f) := by
+  have hlevel (n : ℕ) : Function.Injective (levelMap (p := p) f n) := fun x y h ↦
+    Subtype.ext (hf (by simpa only [levelMap_apply] using congrArg Subtype.val h))
+  have (n : ℕ) : Finite (levelMap (p := p) f n).ker := by
+    rw [(AddMonoidHom.ker_eq_bot_iff _).2 (hlevel n)]
+    infer_instance
+  refine ⟨map_injective_of_injective hf, fun x ↦ (mem_range_map_iff f x).2 fun n ↦ ?_⟩
+  have hmem : p ^ n • (proj n x : B) = 0 :=
+    AddSubgroup.torsionBy.nsmul_iff.1 (proj n x).property
+  obtain ⟨a, ha⟩ := hrange n (proj n x) hmem
+  have han : p ^ n • a = 0 := hf (by rw [map_nsmul, ha, map_zero]; exact hmem)
+  exact ⟨⟨a, AddSubgroup.torsionBy.nsmul_iff.2 han⟩, Subtype.ext (by simpa using ha)⟩
 
 variable {C : Type*} [AddCommGroup C] {f : A →+ B} {g : B →+ C}
 

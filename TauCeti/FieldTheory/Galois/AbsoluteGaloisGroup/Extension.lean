@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.SeparableClosure
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.FieldTheory.Galois.Restriction
@@ -60,6 +61,10 @@ cohomological operations along `L/K` are indexed by.
   isomorphism onto `σ.fieldRange.fixingSubgroup` followed by the inclusion.
 * `AlgHom.range_absoluteGaloisGroupMap_eq_fixingSubgroup`: along every embedding `τ : Kˢ → Lˢ`
   with `τ ∘ σ` the inclusion of `L`, the image of `G_L → G_K` is `σ.fieldRange.fixingSubgroup`.
+* `AlgHom.range_absoluteGaloisGroupMap_eq_fixingSubgroup_separableClosure`: for an extension `L/K`
+  which need not embed in `Kˢ`, the image of `G_L → G_K` along `τ : Kˢ → Lˢ` is the fixing subgroup
+  of the separable closure of `K` in `L`, which `τ` identifies with a subfield of `Kˢ`
+  (`AlgHom.exists_algHom_separableClosure`).
 * `TauCeti.exists_mem_fixingSubgroup_absoluteGaloisGroupEquivFixingSubgroup_eq_conj`: if a ring
   isomorphism `e : Lᵃˡᵍ ≃+* Kᵃˡᵍ` extends `σ`, conjugation by `e` agrees with the fixing-subgroup
   model up to conjugation by an element of `G_K` fixing `σ(L)`.
@@ -447,6 +452,40 @@ theorem _root_.AlgHom.range_absoluteGaloisGroupMap_eq_fixingSubgroup
       (congrArg g (hσ x)).trans <| (g.commutes x).trans (hσ x).symm
   · exact (absoluteGaloisGroupMap_eq_iff τ).2 fun x ↦
       (e.restrictScalarsAutCongr_symm_apply_apply L _ _).trans (congrArg (τ <| h ·) (he x))
+
+variable {K L} in
+/-- An embedding `τ : Kˢ → Lˢ` over `K` identifies the separable closure of `K` in `L` with a
+subfield of `Kˢ`. -/
+theorem _root_.AlgHom.exists_algHom_separableClosure
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure L) :
+    ∃ σ : separableClosure K L →ₐ[K] SeparableClosure K, ∀ x, τ (σ x) = algebraMap L _ x := by
+  obtain ⟨σ, hσ⟩ := AlgHom.exists_comp_eq_of_isSepClosed_of_isSeparable τ
+    ((IsScalarTower.toAlgHom K L (SeparableClosure L)).comp (separableClosure K L).val)
+  exact ⟨σ, fun x ↦ DFunLike.congr_fun hσ x⟩
+
+variable {K L} in
+/-- **The image of `G_L` in `G_K` for an extension which need not be separable** is the fixing
+subgroup of the separable closure of `K` in `L`, embedded in `Kˢ` by the map `σ` which corresponds
+to the inclusion in `Lˢ` under `τ : Kˢ → Lˢ`. -/
+theorem _root_.AlgHom.range_absoluteGaloisGroupMap_eq_fixingSubgroup_separableClosure
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
+    {σ : separableClosure K L →ₐ[K] SeparableClosure K}
+    (hσ : ∀ x, τ (σ x) = algebraMap L _ x) :
+    (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range =
+      σ.fieldRange.fixingSubgroup := by
+  ext h
+  rw [IntermediateField.mem_fixingSubgroup_iff]
+  refine (AlgHom.mem_range_absoluteGaloisGroupMap_iff τ).trans ⟨?_, fun hh x ⟨y, hy⟩ ↦ ?_⟩
+  · rintro hh _ ⟨x, rfl⟩
+    exact hh _ ⟨x, (hσ x).symm⟩
+  · have hsep : IsSeparable K y := by
+      have : IsSeparable K (τ x) :=
+        (isSeparable_map_iff τ τ.injective).2 (Algebra.IsSeparable.isSeparable K x)
+      rw [← hy] at this
+      exact (isSeparable_map_iff (IsScalarTower.toAlgHom K L (SeparableClosure L))
+        (algebraMap L (SeparableClosure L)).injective).1 this
+    refine hh x ⟨⟨y, mem_separableClosure_iff.2 hsep⟩, τ.injective ?_⟩
+    exact (hσ _).trans hy
 
 variable {K}
 

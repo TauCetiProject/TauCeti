@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.Module.Torsion.TateModule
@@ -19,6 +20,7 @@ import TauCeti.FieldTheory.KrullTopology
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.RootsOfUnity.PPower
+import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 
@@ -69,6 +71,8 @@ When all the `ℓ`-power roots of unity exist, each factor is noncanonically `�
 * `TauCeti.PadicTateTwist.instCompactSpace`: for nonzero `p`, `ℤ_p(1)` is compact over a domain.
 * `TauCeti.PadicTateTwist.subsingleton_of_expChar`: over a reduced ring of exponential
   characteristic `p`, `ℤ_p(1) = 0`.
+* `TauCeti.PadicTateTwist.map_bijective_of_isSepClosed`: an extension of a separably closed field to
+  a domain induces a bijection on `ℤ_p(1)`.
 * `TauCeti.PadicTateTwist.nonempty_linearEquiv`: when `K` has enough `p`-power roots of unity,
   `ℤ_p(1)` is noncanonically linearly equivalent to `ℤ_p`.
 * `TauCeti.PadicTateTwist.exists_span_singleton_eq_top`: in that case `ℤ_p(1)` has a generator.
@@ -469,6 +473,30 @@ theorem smul_eq_cyclotomicCharacter_smul {K : Type*} [CommRing K] [IsDomain K] [
   simp
 
 end Galois
+
+section IsSepClosed
+
+/-- **`ℤ_p(1)` does not change under an extension of a separably closed field** `Ω` to a domain
+`Ω'`, because `Ω` contains the roots of unity of `Ω'`. This includes the case that `p` is the
+characteristic, where both sides vanish. -/
+theorem map_bijective_of_isSepClosed {p : ℕ} {Ω Ω' : Type*} [Field Ω] [IsSepClosed Ω]
+    [CommRing Ω'] [IsDomain Ω'] (f : Ω →+* Ω') :
+    Function.Bijective (TateModule.map (p := p) (Units.map (f : Ω →* Ω')).toAdditive) := by
+  obtain rfl | hp := eq_or_ne p 0
+  · exact ⟨fun x y _ ↦ Subsingleton.elim x y, fun y ↦ ⟨0, Subsingleton.elim _ y⟩⟩
+  let := f.toAlgebra
+  refine TateModule.map_bijective_of_injective
+    (fun x y h ↦ Units.map_injective f.injective h) fun n b hb ↦ ?_
+  have hfin : IsOfFinOrder ((b.toMul : Ω'ˣ) : Ω') :=
+    isOfFinOrder_iff_pow_eq_one.2 ⟨p ^ n, pow_pos hp.pos n, by
+      rw [← Units.val_pow_eq_pow_val, ← toMul_nsmul, hb, toMul_zero, Units.val_one]⟩
+  obtain ⟨a, ha⟩ := hfin.mem_range_algebraMap_of_isSepClosed Ω
+  have ha0 : a ≠ 0 := by
+    rintro rfl
+    exact b.toMul.ne_zero (ha.symm.trans (map_zero _))
+  exact ⟨.ofMul (Units.mk0 a ha0), Additive.toMul.injective (Units.ext ha)⟩
+
+end IsSepClosed
 
 end PadicTateTwist
 
