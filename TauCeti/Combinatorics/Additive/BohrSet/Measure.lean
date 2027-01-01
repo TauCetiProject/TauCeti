@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Additive.BohrSet.Basic
+public import Mathlib.Combinatorics.Additive.CovBySMul
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
@@ -32,11 +33,10 @@ enters only through translation invariance.
 
 ## Main results
 
-* `TauCeti.BohrSet.exists_finset_subset_biUnion_vadd_chordSet`: a set on which every frequency `ψ`
+* `TauCeti.BohrSet.exists_finset_subset_vadd_chordSet`: a set on which every frequency `ψ`
   takes values in a disc of radius `r ψ` is covered by `∏ ψ, (1 + 2 r ψ / w ψ) ^ 2` translates.
-* `TauCeti.BohrSet.exists_finset_biUnion_vadd_chordSet_eq_univ` and
-  `TauCeti.BohrSet.exists_finset_chordSet_smul_subset`: the cases of the whole group and of a
-  dilate.
+* `TauCeti.BohrSet.covByVAdd_univ_chordSet` and `TauCeti.BohrSet.covByVAdd_chordSet_smul`: the
+  cases of the whole group and of a dilate, stated with Mathlib's relation `CovByVAdd`.
 * `TauCeti.BohrSet.inv_prod_le_measureReal_chordSet` and
   `TauCeti.BohrSet.inv_pow_le_measureReal_chordSet`: lower bounds for the measure of a chord set, in
   terms of the widths and in terms of the rank and a lower bound for the widths.
@@ -63,13 +63,13 @@ variable {G : Type*} [AddGroup G] [TopologicalSpace G]
 values in a disc of radius `r ψ`. Then `A` is covered by at most `∏ ψ, (1 + 2 r ψ / w ψ) ^ 2`
 translates of the chord set of `B` by points of `A`, where `w ψ` is the width at `ψ`. A width may
 be zero if the corresponding radius is; the factor of `ψ` is then `1`. -/
-theorem exists_finset_subset_biUnion_vadd_chordSet (B : BohrSet G) {A : Set G}
+theorem exists_finset_subset_vadd_chordSet (B : BohrSet G) {A : Set G}
     {c : AddChar G Circle → ℂ} {r : AddChar G Circle → ℝ}
     (hr0 : ∀ ψ ∈ B.frequencies, B.width ψ = 0 → r ψ = 0)
     (hA : ∀ x ∈ A, ∀ ψ ∈ B.frequencies, ‖(ψ x : ℂ) - c ψ‖ ≤ r ψ) :
     ∃ F : Finset G, (F : Set G) ⊆ A ∧
       (#F : ℝ) ≤ ∏ ψ ∈ B.frequencies, (1 + 2 * r ψ / B.width ψ) ^ 2 ∧
-      A ⊆ ⋃ a ∈ F, a +ᵥ B.chordSet := by
+      A ⊆ (F : Set G) +ᵥ B.chordSet := by
   classical
   obtain rfl | ⟨x₀, hx₀⟩ := A.eq_empty_or_nonempty
   · exact ⟨∅, by simp, by simpa using Finset.prod_nonneg fun _ _ ↦ sq_nonneg _, by simp⟩
@@ -92,8 +92,8 @@ theorem exists_finset_subset_biUnion_vadd_chordSet (B : BohrSet G) {A : Set G}
     · simp [h, hr0 ψ ψ.property h]
     · simp [w, h]
   · obtain ⟨a, ha, hxa⟩ := hF x hx
-    refine Set.mem_iUnion₂.2 ⟨a, ha, Set.mem_vadd_set_iff_neg_vadd_mem.2 ?_⟩
-    rw [vadd_eq_add, neg_add_mem_chordSet_iff]
+    refine Set.mem_vadd.2 ⟨a, ha, -a + x, ?_, by simp⟩
+    rw [neg_add_mem_chordSet_iff]
     intro ψ hψ
     by_cases h : B.width ψ = 0
     · have hx' := hA x hx ψ hψ
@@ -104,23 +104,20 @@ theorem exists_finset_subset_biUnion_vadd_chordSet (B : BohrSet G) {A : Set G}
 
 /-- The whole group is covered by at most `∏ ψ, (1 + 2 / w ψ) ^ 2` translates of the chord set of a
 Bohr set with positive widths `w ψ`. -/
-theorem exists_finset_biUnion_vadd_chordSet_eq_univ {B : BohrSet G} (hB : ∀ ψ, 0 < B.ewidth ψ) :
-    ∃ F : Finset G, (#F : ℝ) ≤ ∏ ψ ∈ B.frequencies, (1 + 2 / B.width ψ : ℝ) ^ 2 ∧
-      ⋃ a ∈ F, a +ᵥ B.chordSet = Set.univ := by
-  obtain ⟨F, -, hcard, hF⟩ := B.exists_finset_subset_biUnion_vadd_chordSet (A := Set.univ)
+theorem covByVAdd_univ_chordSet {B : BohrSet G} (hB : ∀ ψ, 0 < B.ewidth ψ) :
+    CovByVAdd G (∏ ψ ∈ B.frequencies, (1 + 2 / B.width ψ : ℝ) ^ 2) Set.univ B.chordSet := by
+  obtain ⟨F, -, hcard, hF⟩ := B.exists_finset_subset_vadd_chordSet (A := Set.univ)
     (c := 0) (r := 1) (fun ψ hψ h ↦ absurd h ((width_pos_iff hψ).2 (hB ψ)).ne') (by simp)
-  exact ⟨F, by simpa using hcard, Set.univ_subset_iff.1 hF⟩
+  exact ⟨F, by simpa using hcard, hF⟩
 
 /-- The chord set of the dilate `ρ • B` is covered by at most `(1 + 2 ρ) ^ (2 * rank B)` translates
 of the chord set of `B`. The widths may be zero. -/
-theorem exists_finset_chordSet_smul_subset (ρ : ℝ≥0) (B : BohrSet G) :
-    ∃ F : Finset G, (F : Set G) ⊆ (ρ • B).chordSet ∧
-      (#F : ℝ) ≤ (1 + 2 * ρ : ℝ) ^ (2 * B.rank) ∧
-      (ρ • B).chordSet ⊆ ⋃ a ∈ F, a +ᵥ B.chordSet := by
-  obtain ⟨F, hFA, hcard, hF⟩ := B.exists_finset_subset_biUnion_vadd_chordSet
+theorem covByVAdd_chordSet_smul (ρ : ℝ≥0) (B : BohrSet G) :
+    CovByVAdd G ((1 + 2 * ρ : ℝ) ^ (2 * B.rank)) (ρ • B).chordSet B.chordSet := by
+  obtain ⟨F, -, hcard, hF⟩ := B.exists_finset_subset_vadd_chordSet
     (A := (ρ • B).chordSet) (c := 1) (r := fun ψ ↦ ρ * B.width ψ)
     (fun ψ _ h ↦ by simp [h]) fun x hx ↦ mem_chordSet_smul.1 hx
-  refine ⟨F, hFA, hcard.trans ?_, hF⟩
+  refine ⟨F, hcard.trans ?_, hF⟩
   rw [pow_mul, ← card_frequencies, ← Finset.prod_const]
   refine Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun ψ _ ↦ ?_
   rw [← mul_assoc, mul_div_assoc]
@@ -139,11 +136,8 @@ variable [MeasurableSpace G] [MeasurableAdd G] {μ : Measure G} [μ.IsAddLeftInv
 widths `w ψ`. -/
 theorem measure_univ_le_mul_measure_chordSet (hB : ∀ ψ, 0 < B.ewidth ψ) :
     μ Set.univ ≤
-      ENNReal.ofReal (∏ ψ ∈ B.frequencies, (1 + 2 / B.width ψ : ℝ) ^ 2) * μ B.chordSet := by
-  obtain ⟨F, hcard, hF⟩ := exists_finset_biUnion_vadd_chordSet_eq_univ hB
-  refine (measure_le_card_mul_of_subset_biUnion_vadd hF.ge).trans ?_
-  gcongr
-  simpa using ENNReal.ofReal_le_ofReal hcard
+      ENNReal.ofReal (∏ ψ ∈ B.frequencies, (1 + 2 / B.width ψ : ℝ) ^ 2) * μ B.chordSet :=
+  (covByVAdd_univ_chordSet hB).measure_le
 
 /-- The chord set of a Bohr set with positive widths has positive measure for every nonzero
 translation-invariant measure. -/
@@ -177,11 +171,8 @@ theorem inv_pow_le_measureReal_chordSet [IsProbabilityMeasure μ] {w : ℝ≥0} 
 /-- For a translation-invariant measure, scaling the widths of a Bohr set by `ρ` multiplies the
 measure of its chord set by at most `(1 + 2 ρ) ^ (2 * rank B)`. -/
 theorem measure_chordSet_smul_le (ρ : ℝ≥0) (B : BohrSet G) :
-    μ (ρ • B).chordSet ≤ ENNReal.ofReal ((1 + 2 * ρ : ℝ) ^ (2 * B.rank)) * μ B.chordSet := by
-  obtain ⟨F, -, hcard, hF⟩ := exists_finset_chordSet_smul_subset ρ B
-  refine (measure_le_card_mul_of_subset_biUnion_vadd hF).trans ?_
-  gcongr
-  simpa using ENNReal.ofReal_le_ofReal hcard
+    μ (ρ • B).chordSet ≤ ENNReal.ofReal ((1 + 2 * ρ : ℝ) ^ (2 * B.rank)) * μ B.chordSet :=
+  (covByVAdd_chordSet_smul ρ B).measure_le
 
 /-- **The doubling bound for Bohr sets.** For a translation-invariant measure, doubling the widths
 of a Bohr set multiplies the measure of its chord set by at most `25 ^ rank B`. If the chord set has
