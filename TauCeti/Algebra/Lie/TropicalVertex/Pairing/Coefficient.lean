@@ -62,7 +62,8 @@ theorem mapDomainAddSubmonoidAlgHom_charTwistAlgHom_mapRingHom_action [Decidable
     mapDomainAddSubmonoidAlgHom R' P.degreeMap.toAddMonoidHom hT
         (charTwistAlgHom χ (mapRingHom Q φ (action d ρ Q hQ x.val a))) =
       action e ρ' Q' hQ'
-        (P.liftAddHom (P.coeffCharacter φ (χ.comp (AddSubmonoid.inclusion hQ).toMultiplicative)) x)
+        (liftAddHom P.degreeMap
+          (P.coeffCharacter φ (χ.comp (AddSubmonoid.inclusion hQ).toMultiplicative)) x)
         (mapDomainAddSubmonoidAlgHom R' P.degreeMap.toAddMonoidHom hT
           (charTwistAlgHom χ (mapRingHom Q φ a))) := by
   induction x using characterSubalgebra_induction_on with
