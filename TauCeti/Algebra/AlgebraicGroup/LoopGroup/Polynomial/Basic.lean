@@ -75,6 +75,8 @@ the functor of left cosets `TauCeti.CategoryTheory.cosetPresheaf`, not a quotien
 * `TauCeti.HopfAlgebra.comap_range_positiveLoopToLoop_app`: the square is a pullback.
 * `TauCeti.HopfAlgebra.polynomialLoopCosetToLoopCoset_app_injective`: the comparison of coset
   functors is injective.
+* `TauCeti.HopfAlgebra.polynomialLoopCosetToLoopCoset_app_bijective_iff`: it is bijective at `R`
+  exactly when every formal loop over `R` is a polynomial loop times a positive formal loop.
 * `TauCeti.HopfAlgebra.comap_congruenceSubgroup_span_X_pow`: `L_poly⁺G(R) ∩ K_N(R)` is the kernel
   of reduction modulo `t ^ N` on `G(R[t])`.
 * `TauCeti.HopfAlgebra.constantPositivePolynomialLoop_comp_positivePolynomialLoopEvalZero`:
@@ -359,11 +361,24 @@ theorem mk_mem_range_polynomialLoopCosetToLoopCoset_app_iff (R : CommAlgCat.{w} 
     induction x using cosetPresheaf.induction_on with | h p =>
     rw [polynomialLoopCosetToLoopCoset_app_mk, cosetPresheaf.mk_eq_mk_iff] at hx
     obtain ⟨q, hq⟩ := hx
-    exact ⟨p, q, by rw [hq, mul_inv_cancel_left]⟩
+    exact ⟨p, q, eq_inv_mul_iff_mul_eq.1 hq⟩
   · rintro ⟨p, q, rfl⟩
     refine ⟨cosetPresheaf.mk _ _ p, ?_⟩
     rw [polynomialLoopCosetToLoopCoset_app_mk, cosetPresheaf.mk_mul_of_mem]
     exact ⟨q, rfl⟩
+
+/-- **Bijectivity on cosets is loop factorization.** The comparison
+`G(R[t, t⁻¹]) / G(R[t]) → G(R⸨t⸩) / G(R⟦t⟧)` is bijective exactly when every formal loop over `R` is
+the product of a polynomial loop and a positive formal loop. -/
+theorem polynomialLoopCosetToLoopCoset_app_bijective_iff (R : CommAlgCat.{w} k) :
+    Function.Bijective ((polynomialLoopCosetToLoopCoset.{u, v, w, w'} k H).app R) ↔
+      ∀ g : (loopGroup k H).obj R, ∃ (p : (polynomialLoopGroup k H).obj R)
+        (q : (positiveLoopGroup k H).obj R),
+        (polynomialLoopToLoop k H).app R p * (positiveLoopToLoop k H).app R q = g := by
+  refine ⟨fun h g ↦ ?_, fun h ↦ ⟨polynomialLoopCosetToLoopCoset_app_injective _ _ _, fun x ↦ ?_⟩⟩
+  · exact (mk_mem_range_polynomialLoopCosetToLoopCoset_app_iff.{u, v, w, w'} k H R g).1 (h.2 _)
+  · induction x using CategoryTheory.cosetPresheaf.induction_on with | h g =>
+    exact (mk_mem_range_polynomialLoopCosetToLoopCoset_app_iff k H R g).2 (h g)
 
 end PolynomialLoopGroups
 

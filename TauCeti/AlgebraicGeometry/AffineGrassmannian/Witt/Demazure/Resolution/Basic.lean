@@ -44,7 +44,9 @@ not be projective.
 The points of `D_μ` over a fixed lattice `Λ` are the Demazure filtrations of `W(A)ⁿ ⧸ Λ`
 (`TauCeti.ProjectiveLattice.DemazureSublattice.fiberEquiv`). For a fixed module `Q` over the Witt
 vectors, the functor of Demazure filtrations of the base changes of `Q` is
-`TauCeti.AffineGrassmannian.wittDemazureFunctor`.
+`TauCeti.AffineGrassmannian.wittDemazureFunctor`. On perfect algebras, the fibre of `D_μ → Gr_{≤μ}`
+over a point `Λ` of `Gr_{≤μ}(A)` is this functor for `Q = W(A)ⁿ ⧸ Λ`
+(`TauCeti.AffineGrassmannian.isFiber_perfectAlgebraWittDemazureResolutionToSchubert`).
 
 On the perfect algebras over a commutative ring, `D_μ` is a perfect scheme
 (`TauCeti.AffineGrassmannian.isLocallyCorepresentable_perfectAlgebraWittDemazureResolution`). After

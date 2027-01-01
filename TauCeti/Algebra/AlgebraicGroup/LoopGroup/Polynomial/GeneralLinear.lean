@@ -30,7 +30,6 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 namespace TauCeti.GeneralLinear
 
 open TauCeti.HopfAlgebra
-open TauCeti.CategoryTheory (cosetPresheaf)
 
 variable {k : Type u} {K : Type w} [CommRing k] [Field K] [Algebra k K] (n : ℕ)
 
@@ -68,11 +67,8 @@ theorem exists_polynomialLoop_mul_positiveLoop_generalLinear
 `GLₙ` over a coefficient field. -/
 theorem polynomialLoopCosetToLoopCoset_app_bijective_generalLinear :
     Function.Bijective ((polynomialLoopCosetToLoopCoset.{u, u, w, w'} k
-      (coordinateHopfAlgebra k n)).app (CommAlgCat.of k K)) := by
-  refine ⟨polynomialLoopCosetToLoopCoset_app_injective _ _ _, ?_⟩
-  intro x
-  induction x using cosetPresheaf.induction_on with | h g =>
-  exact (mk_mem_range_polynomialLoopCosetToLoopCoset_app_iff _ _ _ g).2
-    (exists_polynomialLoop_mul_positiveLoop_generalLinear n g)
+      (coordinateHopfAlgebra k n)).app (CommAlgCat.of k K)) :=
+  (polynomialLoopCosetToLoopCoset_app_bijective_iff _ _ _).2
+    (exists_polynomialLoop_mul_positiveLoop_generalLinear n)
 
 end TauCeti.GeneralLinear
