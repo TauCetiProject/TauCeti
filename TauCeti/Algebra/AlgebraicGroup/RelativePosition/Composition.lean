@@ -312,7 +312,7 @@ theorem hasRelativePosition_iff_exists_weylGroup_smul_eq {g : WithConv (H →ₐ
       ∃ w : P.flip.weylGroup, w • μ = ν := by
   have := b.flip.isReduced
   have := P.flip.finite_weylGroup_of_base b.flip
-  exact iff_exists_weylGroup_smul_eq_of_mem_dominantChamber (b := b.flip)
+  exact iff_exists_weylGroup_smul_eq_of_forall_mem_dominantChamber (b := b.flip)
     (fun w y ↦ (hasRelativePosition_coweightCocharacter_smul_iff hW w y).mpr)
     (fun _ hx _ hy ↦ eq_of_hasRelativePosition_of_mem_dominantChamber hroots hW hx hy) hμ
 

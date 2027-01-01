@@ -305,7 +305,7 @@ theorem hasRelativePosition_iff_exists_weylGroup_smul_eq [P.IsReduced] (D : T.Ro
   obtain ⟨b⟩ := P.nonempty_base_int
   have := b.flip.isReduced
   have := P.flip.finite_weylGroup_of_base b.flip
-  exact iff_exists_weylGroup_smul_eq_of_mem_dominantChamber (b := b.flip)
+  exact iff_exists_weylGroup_smul_eq_of_forall_mem_dominantChamber (b := b.flip)
     (fun w y ↦ (D.hasRelativePosition_cocharacter_weylGroup_smul_iff w y).mpr)
     (fun _ hx _ hy ↦ D.eq_of_hasRelativePosition_of_mem_dominantChamber hx hy) hgμ
 
