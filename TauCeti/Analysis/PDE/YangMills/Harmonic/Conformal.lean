@@ -98,6 +98,23 @@ private theorem bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_comp
 variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω Ω' : Opens E}
   {A : E → E →L[ℝ] S.NormedLieAlgebra} {F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} {Φ : E → E}
 
+omit [μ.IsAddHaarMeasure] in
+variable (μ A) in
+/-- The inverse `Ψ` of a conformal bijection `Φ`, with the properties needed to apply to `Ψ` what is
+known for `Φ`: pulling the potential `A` back by `Φ` and then by `Ψ` gives back `A`. -/
+private theorem exists_inverse_comp_fderiv_ae_eq (hΦ : ContDiffOn ℝ 2 Φ Ω')
+    (hconf : ∀ x ∈ (Ω' : Set E), IsConformalMap (fderiv ℝ Φ x)) (hbij : BijOn Φ Ω' Ω) :
+    ∃ Ψ : E → E, ContDiffOn ℝ 2 Ψ Ω ∧ (∀ y ∈ (Ω : Set E), IsConformalMap (fderiv ℝ Ψ y)) ∧
+      BijOn Ψ Ω Ω' ∧
+      (fun y => (A (Φ (Ψ y)) ∘L fderiv ℝ Φ (Ψ y)) ∘L fderiv ℝ Ψ y) =ᵐ[μ.restrict Ω] A := by
+  obtain ⟨e, rfl, hes, het, he', hec⟩ := hΦ.exists_openPartialHomeomorph_of_isConformalMap
+    two_ne_zero Ω'.isOpen rfl hconf hbij
+  have hbij' : BijOn e.symm Ω Ω' := het ▸ hes ▸ e.symm.bijOn
+  refine ⟨e.symm, he', hec, hbij', (ae_restrict_mem Ω.isOpen.measurableSet).mono fun y hy => ?_⟩
+  exact e.comp_fderiv_comp_fderiv_symm A (het.ge hy)
+    ((hΦ.differentiableOn two_ne_zero).differentiableAt (Ω'.isOpen.mem_nhds (hbij'.mapsTo hy)))
+    ((he'.differentiableOn two_ne_zero).differentiableAt (Ω.isOpen.mem_nhds hy))
+
 /-! ### The Yang–Mills equation -/
 
 /-- Conformal invariance of the weak equation for an injective change of variables. -/
@@ -177,15 +194,8 @@ theorem isHarmonicYangMills_comp_fderiv_iff_of_isConformalMap (hd : finrank ℝ 
     S.IsHarmonicYangMills Ω' (fun x => A (Φ x) ∘L fderiv ℝ Φ x) μ ↔
       S.IsHarmonicYangMills Ω A μ := by
   refine ⟨fun h => ?_, fun h => h.comp_fderiv_of_isConformalMap hd hΦ hconf hbij.mapsTo⟩
-  obtain ⟨e, rfl, hes, het, he', hec⟩ := hΦ.exists_openPartialHomeomorph_of_isConformalMap
-    two_ne_zero Ω'.isOpen rfl hconf hbij
-  refine (h.comp_fderiv_of_isConformalMap hd he' hec (het ▸ hes ▸ e.symm.mapsTo)).congr_ae
-    ((ae_restrict_mem Ω.isOpen.measurableSet).mono fun y hy => ?_)
-  have hy' : y ∈ e.target := het ▸ hy
-  exact e.comp_fderiv_comp_fderiv_symm A hy'
-    ((hΦ.differentiableOn two_ne_zero).differentiableAt
-      (Ω'.isOpen.mem_nhds (hes ▸ e.map_target hy')))
-    ((he'.differentiableOn two_ne_zero).differentiableAt (Ω.isOpen.mem_nhds hy))
+  obtain ⟨Ψ, hΨ, hΨc, hΨb, hA⟩ := exists_inverse_comp_fderiv_ae_eq μ A hΦ hconf hbij
+  exact (h.comp_fderiv_of_isConformalMap hd hΨ hΨc hΨb.mapsTo).congr_ae hA
 
 /-! ### The energy -/
 
@@ -213,16 +223,9 @@ theorem energy_comp_fderiv_of_isConformalMap (hd : finrank ℝ E = 4) (hΦ : Con
     (hconf : ∀ x ∈ (Ω' : Set E), IsConformalMap (fderiv ℝ Φ x)) (hbij : BijOn Φ Ω' Ω) :
     S.energy Ω' (fun x => A (Φ x) ∘L fderiv ℝ Φ x) μ = S.energy Ω A μ := by
   refine le_antisymm (energy_comp_fderiv_le hd hΦ hconf hbij) ?_
-  obtain ⟨e, rfl, hes, het, he', hec⟩ := hΦ.exists_openPartialHomeomorph_of_isConformalMap
-    two_ne_zero Ω'.isOpen rfl hconf hbij
-  refine (energy_congr_ae ((ae_restrict_mem Ω.isOpen.measurableSet).mono fun y hy => ?_)).trans_le
-    (energy_comp_fderiv_le (A := fun x => A (e x) ∘L fderiv ℝ e x) hd he' hec
-      (het ▸ hes ▸ e.symm.bijOn))
-  have hy' : y ∈ e.target := het ▸ hy
-  exact (e.comp_fderiv_comp_fderiv_symm A hy'
-    ((hΦ.differentiableOn two_ne_zero).differentiableAt
-      (Ω'.isOpen.mem_nhds (hes ▸ e.map_target hy')))
-    ((he'.differentiableOn two_ne_zero).differentiableAt (Ω.isOpen.mem_nhds hy))).symm
+  obtain ⟨Ψ, hΨ, hΨc, hΨb, hA⟩ := exists_inverse_comp_fderiv_ae_eq μ A hΦ hconf hbij
+  exact (energy_congr_ae hA.symm).trans_le
+    (energy_comp_fderiv_le (A := fun x => A (Φ x) ∘L fderiv ℝ Φ x) hd hΨ hΨc hΨb)
 
 /-! ### Inversions -/
 
