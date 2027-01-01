@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # Rational points of a diagonalizable group act on weight spaces by characters
@@ -60,14 +61,9 @@ theorem ofConv_mul_mapDomain_apply_of_mem_weightSpace {R C X A : Type*}
     (t : WithConv (MonoidAlgebra R X →ₐ[R] A)) :
     (g * BialgHom.mapDomain π t).ofConv c =
       g.ofConv c * t.ofConv (MonoidAlgebra.single x 1) := by
-  have hc' : (π : C →ₐ[R] MonoidAlgebra R X).toLinearMap.lTensor C (Coalgebra.comul (R := R) c) =
-      c ⊗ₜ[R] MonoidAlgebra.single x 1 := by
-    rw [mem_weightSpace, Comodule.instSelf_coact] at hc
-    -- The linear maps that underlie `π` as a morphism of algebras and of coalgebras agree by
-    -- definition.
-    rw [LinearMap.lTensor_def]
-    exact hc
-  rw [BialgHom.mapDomain_apply, ← toConv_ofConv g, AlgHom.convMul_toConv_comp_apply, hc',
+  rw [mem_weightSpace, Comodule.instSelf_coact, π.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
+    ← LinearMap.lTensor_def] at hc
+  rw [BialgHom.mapDomain_apply, ← toConv_ofConv g, AlgHom.convMul_toConv_comp_apply, hc,
     Algebra.TensorProduct.lift_tmul]
 
 /-- **Functions of weight `1` are invariant under translation.** For a homomorphism `D(X) → G` of

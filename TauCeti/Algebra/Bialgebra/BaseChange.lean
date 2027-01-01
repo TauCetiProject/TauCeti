@@ -287,8 +287,8 @@ noncomputable def baseChangeTowerBialgEquiv :
       have h := cancelBaseChange_apply_eq_baseChangeTowerAlgEquiv k L H K
       exact (h _).trans ((map_mul _ x y).trans (congrArg₂ _ (h x) (h y)).symm) }
 
+-- This is not `@[simp]`: the `simp` lemmas on values are stated for the equivalence of bialgebras.
 /-- The coalgebra equivalence underlying the scalar-extension tower comparison. -/
-@[simp]
 theorem baseChangeTowerBialgEquiv_toCoalgEquiv :
     (baseChangeTowerBialgEquiv k L H K).toCoalgEquiv =
       Coalgebra.TensorProduct.cancelBaseChange k L K K H :=

@@ -19,6 +19,8 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 import TauCeti.Algebra.Coalgebra.Hom
+import TauCeti.CategoryTheory.Linear.LinearFunctor
+import TauCeti.LinearAlgebra.TensorProduct.Retraction
 
 /-!
 # Quotients by central diagonalizable subgroups and their representations
@@ -194,9 +196,11 @@ theorem existsUnique_comp_iff {D : Type*} [Semiring D] [Bialgebra R D] {f : D �
     exact comp_eq_unitBialgHom_comp_counitBialgHom_iff.mp
       h.comp_eq_unitBialgHom_comp_counitBialgHom (g d)
   · obtain ⟨r, hr⟩ := h.exists_leftInverse
-    -- The tensor product of algebra homomorphisms is, as a map, that of the linear maps.
-    have hinj : Function.Injective (Algebra.TensorProduct.map (i : B →ₐ[R] C) (i : B →ₐ[R] C)) :=
-      (Coalgebra.TensorProduct.leftInverse_map (i := i.toCoalgHom) (r := r) hr hr).injective
+    have hr' : Function.LeftInverse r (i : B →ₐ[R] C).toLinearMap := by
+      rwa [← i.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap, CoalgHom.coe_toLinearMap]
+    have hinj : Function.Injective (Algebra.TensorProduct.map (i : B →ₐ[R] C) (i : B →ₐ[R] C)) := by
+      rw [← AlgHom.coe_toLinearMap, Algebra.TensorProduct.toLinearMap_map]
+      exact (TensorProduct.AlgebraTensorModule.leftInverse_map hr' hr').injective
     have hfi (d : D) : f d ∈ (i : B →ₐ[R] C).range := by
       simpa using h.mem_weightSpace_one_iff.mp (hf d)
     exact ⟨f.codRestrictOfInjectiveTensor i hinj hfi,
@@ -390,12 +394,9 @@ instance : h.invariantsFunctor.{u, v, w, x, y}.Additive :=
   Functor.additive_of_comp_faithful h.invariantsFunctor (corestrict i.toCoalgHom)
 
 /-- The functor of invariants is linear. -/
-instance : h.invariantsFunctor.{u, v, w, x, y}.Linear R where
-  map_smul f r :=
-    have := Functor.linear_of_iso R h.invariantsFunctorCompCorestrictIso.symm
-    (corestrict i.toCoalgHom).map_injective <|
-      ((h.invariantsFunctor ⋙ corestrict i.toCoalgHom).map_smul r f).trans
-        ((corestrict i.toCoalgHom).map_smul r _).symm
+instance : h.invariantsFunctor.{u, v, w, x, y}.Linear R :=
+  have := Functor.linear_of_iso R h.invariantsFunctorCompCorestrictIso.symm
+  Functor.linear_of_comp_faithful R h.invariantsFunctor (corestrict i.toCoalgHom)
 
 /-- The functor of invariants preserves linearly split exact sequences. -/
 theorem isLinearlySplitExact_invariantsFunctor_map {U V W : FGComoduleCat.{u, v, w} R C} {f : U ⟶ V}
