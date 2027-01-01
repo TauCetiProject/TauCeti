@@ -66,9 +66,10 @@ theorem exists_pairing_ofAdd_root_eq_zero_iff {b : P.Base}
   have hnonneg (j : ι) (hj : 0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root j)) ψ) :
       0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root j)) (P.coweightCocharacter (-y)) := by
     rw [hpair, neg_nonneg]
-    simp only [DiagonalizableGroup.pairing_def] at hψ hj
     exact hy.root'_nonpos_of_isPos <| (mem_posRoots P b j).mp <|
-      P.mem_posRoots_of_map_root_nonneg b (f := AddMonoidHom.toMultiplicative.symm ψ) hψ hj
+      P.mem_posRoots_of_map_root_nonneg b (f := AddMonoidHom.toMultiplicative.symm ψ)
+        (by simpa [DiagonalizableGroup.pairing_def] using hψ)
+        (by simpa [DiagonalizableGroup.pairing_def] using hj)
   refine ⟨P.coweightCocharacter (-y), fun j ↦ ?_, hnonneg, fun j hj ↦ ?_⟩
   · rw [hpair, neg_eq_zero, hy.root'_eq_zero_iff]
     refine ⟨fun hj ↦ ?_, ?_⟩
@@ -94,8 +95,9 @@ theorem exists_forall_mem_posRoots_pairing_comp_nonneg (b : P.Base)
   obtain ⟨w, -, hw⟩ := exists_forall_commute_and_map_smul_root_nonneg b
     (AddMonoidHom.toMultiplicative.symm ψ)
   refine ⟨w, fun j hj ↦ ?_⟩
-  rw [DiagonalizableGroup.pairing_def]
-  exact map_nonneg_of_mem_posRootCone (AddMonoidHom.toMultiplicative.symm (ψ.comp _))
+  simpa [DiagonalizableGroup.pairing_def] using map_nonneg_of_mem_posRootCone
+    (AddMonoidHom.toMultiplicative.symm (ψ.comp
+      (MulDistribMulAction.toMulAut P.Aut (Multiplicative M) w).toMonoidHom))
     (fun i hi ↦ by simpa [Subgroup.smul_def] using hw i hi)
     (root_mem_posRootCone_of_mem_posRoots P b hj)
 

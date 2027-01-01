@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl.Basic
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FieldPoints
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.Reduction
@@ -84,6 +85,40 @@ namespace TauCeti.SplitMaximalTorus.RootGroups
 
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} {r : ℕ} {ι : Type v} {Y : Type w}
   [AddCommGroup Y]
+
+/-! ### Points over large algebraically closed fields -/
+
+/-- A point of an `R`-algebra `H` over an algebraically closed field comes from a point over an
+algebraically closed field in the universe of `H`, namely an algebraic closure of a residue field
+of `H`. -/
+private theorem exists_algHom_comp_eq {R : Type*} {H : Type u} {F : Type*} [CommRing R]
+    [CommRing H] [Algebra R H] [Field F] [IsAlgClosed F] [Algebra R F] (g : H →ₐ[R] F) :
+    ∃ (E : Type u) (_ : Field E) (_ : IsAlgClosed E) (_ : Algebra R E) (x : H →ₐ[R] E)
+      (θ : E →ₐ[R] F), θ.comp x = g := by
+  let 𝔭 := RingHom.ker (g : H →+* F)
+  have : 𝔭.IsPrime := RingHom.ker_isPrime _
+  let _ : Algebra 𝔭.ResidueField F := g.residueEmbedding.toRingHom.toAlgebra
+  have : IsScalarTower R 𝔭.ResidueField F := .of_algHom g.residueEmbedding
+  let φ : AlgebraicClosure 𝔭.ResidueField →ₐ[𝔭.ResidueField] F := IsAlgClosed.lift
+  have hφ : (φ.restrictScalars R).comp (IsScalarTower.toAlgHom R 𝔭.ResidueField _) =
+      g.residueEmbedding := AlgHom.ext fun y ↦ by
+    rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply, IsScalarTower.toAlgHom_apply, φ.commutes,
+      AlgHom.algebraMap_toAlgebra_apply]
+  exact ⟨_, inferInstance, inferInstance, inferInstance,
+    (IsScalarTower.toAlgHom R 𝔭.ResidueField _).comp (IsScalarTower.toAlgHom R H _),
+    φ.restrictScalars R, by rw [← AlgHom.comp_assoc, hφ, g.residueEmbedding_comp]⟩
+
+/-- If `Spec (F ⊗ H)` is connected for a field `F`, then so is `Spec (E ⊗ H)` for every subfield
+`E` of `F` over the base ring. -/
+private theorem connectedSpace_of_algHom {R H E F : Type*} [CommRing R] [CommRing H] [Algebra R H]
+    [Field E] [Algebra R E] [Field F] [Algebra R F] [ConnectedSpace (PrimeSpectrum (F ⊗[R] H))]
+    (θ : E →ₐ[R] F) : ConnectedSpace (PrimeSpectrum (E ⊗[R] H)) := by
+  let _ : Algebra E F := θ.toRingHom.toAlgebra
+  have : IsScalarTower R E F := .of_algHom θ
+  let e := Algebra.TensorProduct.cancelBaseChange R E E F H
+  let ι : E ⊗[R] H →ₐ[E] F ⊗[E] (E ⊗[R] H) := Algebra.TensorProduct.includeRight
+  exact (e.toRingEquiv.toRingHom.comp ι.toRingHom).connectedSpace_primeSpectrum_of_injective
+    (e.injective.comp (Algebra.TensorProduct.includeRight_injective (algebraMap E F).injective))
 
 section FiniteType
 
@@ -226,7 +261,7 @@ theorem closure_parabolic_union_range_weylElement_eq_top (b : P.Base)
     refine eq_top_iff.mpr fun g _ ↦ ?_
     rw [mem_levi_iff, conjugate_apply, genericPoint_eq_pointsHom,
       BialgHom.pointsHom_cocharacter_one, one_mul, inv_one, mul_one]
-  rw [← top_le_iff, ← hlevi, D.levi_cocharacter_eq_range_sup_iSup_range_of_isAlgClosed E 1]
+  rw [← top_le_iff, ← hlevi, D.levi_cocharacter_eq_range_sup_iSup_range_of_algebra E 1]
   refine sup_le ?_ (iSup₂_le fun j _ ↦ ?_)
   · rintro _ ⟨t, rfl⟩
     exact hK (levi_le_parabolic (T.coordinateMap.hom.mapDomain_mem_levi_cocharacter ψ t))
@@ -270,7 +305,7 @@ private theorem levi_subset {i : ι} (hi : 0 < pairing (.ofAdd (P.root i)) ψ)
         D.weylElement i (1 : Eˣ) • (parabolic E (T.coordinateMap.hom.cocharacter ψ) :
           Set (WithConv (H →ₐ[R] E))) := by
   refine .trans (SetLike.coe_subset_coe.mpr ?_) (D.range_sup_range_sup_range_subset ?_ ?_)
-  · rw [D.levi_cocharacter_eq_range_sup_iSup_range_of_isAlgClosed E ψ']
+  · rw [D.levi_cocharacter_eq_range_sup_iSup_range_of_algebra E ψ']
     refine sup_le_sup le_rfl (iSup₂_le fun j hj ↦ ?_)
     obtain rfl | rfl := h0 j hj
     exacts [le_sup_left, le_sup_right]
@@ -474,35 +509,13 @@ theorem exists_mapValue_mul_mul_eq_of_isAlgClosed [P.IsReduced]
     ∃ w, ∃ p ∈ parabolic F (T.coordinateMap.hom.cocharacter ψ⁻¹),
       ∃ q ∈ parabolic F (T.coordinateMap.hom.cocharacter ψ),
         AlgHom.mapValue (Algebra.ofId R F) (rep w) * (p * q) = g := by
-  -- The point `g` comes from a point over an algebraic closure `E` of a residue field of `H`.
-  let 𝔭 := RingHom.ker (g.ofConv : H →+* F)
-  have : 𝔭.IsPrime := RingHom.ker_isPrime _
-  let E := AlgebraicClosure 𝔭.ResidueField
-  let f : 𝔭.ResidueField →ₐ[R] F := g.ofConv.residueEmbedding
-  let _ : Algebra 𝔭.ResidueField F := f.toRingHom.toAlgebra
-  have : IsScalarTower R 𝔭.ResidueField F := .of_algHom f
-  let θ : E →ₐ[R] F := (IsAlgClosed.lift : E →ₐ[𝔭.ResidueField] F).restrictScalars R
-  let _ : Algebra E F := θ.toRingHom.toAlgebra
-  have : IsScalarTower R E F := .of_algHom θ
-  -- The ring `E ⊗ H` is a subring of the connected ring `F ⊗ H`.
-  have : ConnectedSpace (PrimeSpectrum (E ⊗[R] H)) :=
-    ((Algebra.TensorProduct.cancelBaseChange R E E F H).toRingEquiv.toRingHom.comp
-      (Algebra.TensorProduct.includeRight :
-        E ⊗[R] H →ₐ[E] F ⊗[E] (E ⊗[R] H)).toRingHom).connectedSpace_primeSpectrum_of_injective
-      ((Algebra.TensorProduct.cancelBaseChange R E E F H).injective.comp
-        (Algebra.TensorProduct.includeRight_injective (algebraMap E F).injective))
-  let x : H →ₐ[R] E := IsScalarTower.toAlgHom R H E
-  have hx : AlgHom.mapValue θ (WithConv.toConv x) = g := by
-    ext h
-    -- On the residue field `θ` is `f`, and `f` sends the class of `h` to `g h`.
-    have hf := DFunLike.congr_fun g.ofConv.residueEmbedding_comp h
-    rw [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply] at hf
-    simpa [θ, x, f, IsScalarTower.algebraMap_apply H 𝔭.ResidueField E,
-      RingHom.algebraMap_toAlgebra] using hf
+  obtain ⟨E, _, _, _, x, θ, hx⟩ := exists_algHom_comp_eq g.ofConv
+  have := connectedSpace_of_algHom (H := H) θ
   obtain ⟨w, p, hp, q, hq, h⟩ :=
     D.exists_mapValue_mul_mul_eq_of_isAlgClosed_small E hrep ψ (.toConv x)
   refine ⟨w, _, parabolic_le_comap θ hp, _, parabolic_le_comap θ hq, ?_⟩
-  rw [← hx, ← h, map_mul, map_mul, AlgHom.mapValue_mapValue_ofId]
+  rw [← map_mul, ← AlgHom.mapValue_mapValue_ofId θ, ← map_mul, h, AlgHom.mapValue_apply,
+    WithConv.ofConv_toConv, hx, WithConv.toConv_ofConv]
 
 end IsAlgClosed
 
