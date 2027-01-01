@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.Torus.Even
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Centralizer
+import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
@@ -90,35 +91,22 @@ theorem exists_eq_diagonal_torusCharacter_of_isDiag {A : Type w} [CommRing A] [A
     Units.ext (mul_rev_eq_one_of_splitForm_diagonal_mulVec hform i)
   let s : ULift.{u} (Fin (l / 2)) → Aˣ := fun k ↦ d (Fin.castLE (Nat.div_le_self l 2) k.down)
   -- The entries away from the middle.
-  have key (i : Fin l) (hi : i ≠ i.rev) :
+  have key (i : Fin l) (hi : i.rev ≠ i) :
       d i = torusCharacter s (diagonalTorusWeight.{u} l i) := by
-    by_cases h : (i : ℕ) < l / 2
-    · obtain ⟨k, rfl⟩ : ∃ k : Fin (l / 2), Fin.castLE (Nat.div_le_self l 2) k = i :=
-        ⟨⟨i, h⟩, Fin.ext rfl⟩
-      exact (torusCharacter_diagonalTorusWeight_castLE l s k).symm
-    · have hlt : (i.rev : ℕ) < l / 2 := by
-        have h1 := Fin.val_rev i
-        have h2 : (i : ℕ) ≠ i.rev := fun e ↦ hi (Fin.ext e)
-        omega
-      obtain ⟨k, hk⟩ : ∃ k : Fin (l / 2), Fin.castLE (Nat.div_le_self l 2) k = i.rev :=
-        ⟨⟨i.rev, hlt⟩, Fin.ext rfl⟩
-      have hinv : d i.rev = (d i)⁻¹ := eq_inv_of_mul_eq_one_right (hpair i)
-      have hs : s (ULift.up k) = d i.rev := congrArg d hk
-      have h := torusCharacter_diagonalTorusWeight_rev_castLE l s k
-      rw [hk, Fin.rev_rev] at h
-      rw [h, hs, hinv, inv_inv]
+    rcases Fin.exists_castLE_eq_or_rev_castLE_eq_or_rev_eq i with ⟨k, rfl⟩ | ⟨k, rfl⟩ | h
+    · exact (torusCharacter_diagonalTorusWeight_castLE l s k).symm
+    · rw [torusCharacter_diagonalTorusWeight_rev_castLE]
+      exact eq_inv_of_mul_eq_one_right (hpair _)
+    · exact absurd h hi
   refine ⟨s, congrArg _ (funext fun i ↦ ?_)⟩
-  by_cases hi : i = i.rev
+  by_cases hi : i.rev = i
   · -- The middle entry: both diagonal matrices have determinant one.
     have hprod : ∏ j, d j = ∏ j, torusCharacter s (diagonalTorusWeight.{u} l j) := Units.ext (by
       rw [Units.coe_prod, Units.coe_prod, hdet, prod_torusCharacter_diagonalTorusWeight])
     have herase : ∏ j ∈ Finset.univ.erase i, d j =
-        ∏ j ∈ Finset.univ.erase i, torusCharacter s (diagonalTorusWeight.{u} l j) := by
-      refine Finset.prod_congr rfl fun j hj ↦ key j fun h ↦ Finset.ne_of_mem_erase hj ?_
-      have e1 := congrArg Fin.val hi
-      have e2 := congrArg Fin.val h
-      rw [Fin.val_rev] at e1 e2
-      exact Fin.ext (by omega)
+        ∏ j ∈ Finset.univ.erase i, torusCharacter s (diagonalTorusWeight.{u} l j) :=
+      Finset.prod_congr rfl fun j hj ↦ key j fun h ↦
+        Finset.ne_of_mem_erase hj (Fin.eq_of_eq_rev_of_eq_rev h.symm hi.symm)
     rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), herase,
       ← Finset.mul_prod_erase _ (fun j ↦ torusCharacter s (diagonalTorusWeight.{u} l j))
         (Finset.mem_univ i)] at hprod

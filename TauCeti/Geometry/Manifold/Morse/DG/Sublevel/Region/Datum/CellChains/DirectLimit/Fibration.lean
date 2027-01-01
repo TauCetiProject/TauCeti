@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectLimit
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectMap.Fibration
+public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.Fibration.TotalSpace
 
 /-!
 # The fibration comparison of a direct limit of regions
@@ -23,12 +24,14 @@ On the region `Wₙ` the comparison is the composite
 
 where `Z'` is the Moore-path replacement of `p`, the first map is the fibration comparison of the DG
 Morse datum on `Wₙ` (`TauCeti.DGMorseRegionDatum.CellChains.homotopyPullbackHomologyMap`), and the
-second is induced by the projection. Direct maps are maps of total spaces, so these composites are
-compatible with the direct maps of the `jₙ` and induce a map
-`TauCeti.DGMorseRegionDatum.CellChains.directLimitFibrationHomologyMap` on the direct limit. It is
-natural in `Z`, and compatible with the maps of direct limits induced by maps over `Y` between two
-sequences of regions. In particular, the isomorphism between the direct limits for two choices of DG
-Morse data and cell chains carries one comparison to the other.
+second is induced by the projection. The composite is the map
+`TauCeti.DGMorseRegionDatum.CellChains.totalSpaceHomologyMap` of the datum. These maps are
+compatible with the direct maps of the `jₙ`
+(`TauCeti.DGMorseRegionDatum.CellChains.directHomologyMap_app_totalSpaceHomologyMap`) and induce a
+map `TauCeti.DGMorseRegionDatum.CellChains.directLimitFibrationHomologyMap` on the direct limit. It
+is natural in `Z`, and compatible with the maps of direct limits induced by maps over `Y` between
+two sequences of regions. In particular, the isomorphism between the direct limits for two choices
+of DG Morse data and cell chains carries one comparison to the other.
 
 Whether it is an isomorphism depends on the sequence and on `p`: the spaces `Wₙ ×_Y Z'` have to
 exhaust `Z` in homology. For the finite approximations of the free loop space of a closed Riemannian
@@ -83,30 +86,24 @@ variable (Γ : ∀ n, (D n).CellChains) (h : ∀ n, (D n).IsSublevelRegion)
 
 /-- **The fibration comparison of a direct limit of regions.** For a map `p : Z → Y`, this is the
 map from the direct limit of the DG Morse homologies of the regions `W n`, with coefficients in the
-DG local system of `p` at `y₀`, to the homology of `Z`. On `W n` it is the comparison with the
-homology of the homotopy pullback of `p` along `φ n`, followed by the projection to `Z`
+DG local system of `p` at `y₀`, to the homology of `Z`. On `W n` it is the map to the homology of
+`Z` of the DG Morse datum
 (`toDirectLimitHomology_app_directLimitFibrationHomologyMap`). -/
 def directLimitFibrationHomologyMap :
     (directLimitHomology Γ h j (-m)).obj (fibrationLocalSystem k p y₀) ⟶
       ((normalizedCubicalChainComplex k).obj (TopCat.of Z)).homology m :=
   directLimitHomologyDescApp
-    (fun n ↦ (Γ n).homotopyPullbackHomologyMap p m ≫
-      homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom
-        ((MooreReplacement.proj p).comp
-          (ContinuousMap.pullbackSnd (φ n) (MooreReplacement.endpoint p))))) m)
-    fun _ ↦ directHomologyMap_app_homotopyPullbackHomologyMap_comp_proj _ _ _ _ p m
+    (fun n ↦ (Γ n).totalSpaceHomologyMap p m)
+    fun _ ↦ directHomologyMap_app_totalSpaceHomologyMap _ _ _ _ p m
 
-/-- On a region, the fibration comparison of the direct limit is the comparison of the DG Morse
-datum with the homology of the homotopy pullback of `p`, followed by the map induced by the
-projection to `Z`. -/
+/-- On a region, the fibration comparison of the direct limit is the map from the DG Morse homology
+of the datum to the homology of the total space `Z`
+(`TauCeti.DGMorseRegionDatum.CellChains.totalSpaceHomologyMap`). -/
 @[reassoc (attr := simp)]
 theorem toDirectLimitHomology_app_directLimitFibrationHomologyMap (n : ℕ) :
     (toDirectLimitHomology Γ h j (-m) n).app (fibrationLocalSystem k p y₀) ≫
         directLimitFibrationHomologyMap Γ h j p m =
-      (Γ n).homotopyPullbackHomologyMap p m ≫
-        homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom
-          ((MooreReplacement.proj p).comp
-            (ContinuousMap.pullbackSnd (φ n) (MooreReplacement.endpoint p))))) m :=
+      (Γ n).totalSpaceHomologyMap p m :=
   toDirectLimitHomology_app_descApp _ _ n
 
 /-- **Naturality in maps over `Y`** of the fibration comparison: for a map `l : Z → Z'` over `Y`,
@@ -123,16 +120,9 @@ theorem directLimitHomology_map_directLimitFibrationHomologyMap {Z' : Type} [Top
   have H := (toDirectLimitHomology Γ h j (-m) n).naturality_assoc
     (fibrationLocalSystemMap k (b := y₀) l hl) (directLimitFibrationHomologyMap Γ h j q m)
   rw [Functor.comp_map, homologyFunctor_map] at H
-  have hl' : ((MooreReplacement.proj q).comp (ContinuousMap.pullbackSnd (φ n)
-      (MooreReplacement.endpoint q))).comp (MooreReplacementPullback.mapOver (φ n) l hl) =
-      l.comp ((MooreReplacement.proj p).comp
-        (ContinuousMap.pullbackSnd (φ n) (MooreReplacement.endpoint p))) :=
-    ContinuousMap.ext fun y ↦ by simp
   rw [← H, toDirectLimitHomology_app_directLimitFibrationHomologyMap,
     toDirectLimitHomology_app_directLimitFibrationHomologyMap_assoc,
-    homologyMap_complexFunctor_map_homotopyPullbackHomologyMap_assoc]
-  simp only [← homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp]
-  rw [hl']
+    homologyMap_complexFunctor_map_totalSpaceHomologyMap]
 
 end Comparison
 
@@ -163,7 +153,7 @@ theorem directLimitHomologyMap_app_directLimitFibrationHomologyMap
   rw [← NatTrans.comp_app_assoc, toDirectLimitHomology_comp_map, NatTrans.comp_app_assoc,
     toDirectLimitHomology_app_directLimitFibrationHomologyMap,
     toDirectLimitHomology_app_directLimitFibrationHomologyMap,
-    directHomologyMap_app_homotopyPullbackHomologyMap_comp_proj]
+    directHomologyMap_app_totalSpaceHomologyMap]
 
 end Map
 

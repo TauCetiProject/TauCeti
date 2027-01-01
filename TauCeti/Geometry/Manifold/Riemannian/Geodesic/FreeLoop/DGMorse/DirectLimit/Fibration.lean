@@ -27,9 +27,10 @@ The theorem is the one for DG Morse cell systems over every commutative ring
 isomorphism between the two definitions of the DG Morse homology
 (`TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctorIsoCellSystem`). What is particular to DG
 Morse systems is the description of the comparison map on the finite approximations `Wₙ` in terms of
-the maps `TauCeti.Manifold.FreeLoopDGMorseSystem.toHomology`: it is the fibration comparison of the
-DG Morse datum on `Wₙ` for the chosen cell chains (`TauCeti.DGMorseRegionDatum.latourCellChains`),
-followed by the projection to `Z`.
+the maps `TauCeti.Manifold.FreeLoopDGMorseSystem.toHomology`: it is the map to the homology of `Z`
+of the DG Morse datum on `Wₙ`
+(`TauCeti.DGMorseRegionDatum.CellChains.totalSpaceHomologyMap`) for the chosen cell chains
+(`TauCeti.DGMorseRegionDatum.latourCellChains`).
 
 ## Main definitions
 
@@ -86,8 +87,7 @@ variable
 from the DG Morse homology of the free loop space, with coefficients in the DG local system of `p`
 at `γ₀`, to the homology of `Z`. It is the comparison for the cell system of `S`
 (`TauCeti.Manifold.FreeLoopDGMorseCellSystem.fibrationHomologyMap`). On a finite approximation `Wₙ`
-it is the comparison with the homology of the homotopy pullback of `p` along the closed broken
-geodesics, followed by the projection to `Z`
+it is the map to the homology of `Z` of the DG Morse datum on `Wₙ`
 (`TauCeti.Manifold.FreeLoopDGMorseSystem.toHomology_app_fibrationHomologyMap`). -/
 def fibrationHomologyMap :
     (S.homologyFunctor m).obj (fibrationLocalSystem k p γ₀) ⟶
@@ -103,16 +103,13 @@ theorem homologyFunctorIsoCellSystem_hom_app_fibrationHomologyMap :
   (rfl)
 
 open scoped Classical in
-/-- On a finite approximation, the fibration comparison of the free loop space is the comparison of
-the DG Morse datum with the homology of the homotopy pullback of `p` along the closed broken
-geodesics, followed by the map induced by the projection to `Z`. -/
+/-- On a finite approximation, the fibration comparison of the free loop space is the map from the
+DG Morse homology of the datum to the homology of the total space `Z`
+(`TauCeti.DGMorseRegionDatum.CellChains.totalSpaceHomologyMap`). -/
 @[reassoc (attr := simp)]
 theorem toHomology_app_fibrationHomologyMap (n : ℕ) :
     (S.toHomology n m).app (fibrationLocalSystem k p γ₀) ≫ S.fibrationHomologyMap p m =
-      (S.datum n).latourCellChains.homotopyPullbackHomologyMap p m ≫
-        homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom
-          ((MooreReplacement.proj p).comp
-            (ContinuousMap.pullbackSnd _ (MooreReplacement.endpoint p))))) m := by
+      (S.datum n).latourCellChains.totalSpaceHomologyMap p m := by
   rw [← homologyFunctorIsoCellSystem_hom_app_fibrationHomologyMap, ← NatTrans.comp_app_assoc,
     toHomology_comp_homologyFunctorIsoCellSystem_hom,
     toDirectLimitHomology_app_directLimitFibrationHomologyMap]

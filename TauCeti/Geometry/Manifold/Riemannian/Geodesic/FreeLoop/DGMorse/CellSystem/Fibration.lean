@@ -38,9 +38,11 @@ composite
 `HMₘ(Wₙ; C_*(fibre of p)) → Hₘ(Wₙ ×_{𝓛M} Z') → Hₘ(Z)`,
 
 where `Z'` is the Moore-path replacement of `p` by a fibration and `Wₙ` maps to `𝓛M` by closed
-broken geodesics. The first map is an isomorphism by the fibration theorem for a region of a closed
-manifold. When `p` maps to the component of `γ₀`, the homotopy pullbacks to the `Wₙ` are those to
-the whole energy carriers (`TauCeti.Manifold.freeLoopRegionPullbackIso`), whose homologies have
+broken geodesics. This composite is the map
+`TauCeti.DGMorseRegionDatum.CellChains.totalSpaceHomologyMap` of the DG Morse datum on `Wₙ`. The
+first map is an isomorphism by the fibration theorem for a region of a closed manifold. When `p`
+maps to the component of `γ₀`, the homotopy pullbacks to the `Wₙ` are those to the whole energy
+carriers (`TauCeti.Manifold.freeLoopRegionPullbackIso`), whose homologies have
 colimit `Hₘ(Z') ≅ Hₘ(Z)`, because compact families of loops are approximated by closed broken
 geodesics (`TauCeti.Manifold.isColimitMapCoconeCubicalHomologyPullbackCyclicDiscreteEnergyCocone`).
 
@@ -209,7 +211,8 @@ theorem isIso_fibrationHomologyMap (hp : ∀ z, p z ∈ pathComponent γ₀) :
     q fun n ↦ ?_
   have hq : q.hom = homologyMap ((normalizedCubicalChainComplex k).map
       (TopCat.ofHom (MooreReplacement.proj p))) m := isoOfQuasiIsoAt_hom _ _
-  rw [toDirectLimitHomology_app_directLimitFibrationHomologyMap, TopCat.ofHom_comp,
+  rw [toDirectLimitHomology_app_directLimitFibrationHomologyMap,
+    ← homotopyPullbackHomologyMap_comp_homologyMap_proj_comp_pullbackSnd, TopCat.ofHom_comp,
     Functor.map_comp, homologyMap_comp, ← Category.assoc, ← stageHomologyIso_hom_comp_ι, ← hq]
   -- The object in the middle is the apex of the cocone in one factor and the homology of the
   -- replacement in the other. They agree by definition only, so `rw [Category.assoc]` fails here.
