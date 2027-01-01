@@ -7,8 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
 public import Mathlib.Algebra.Category.Ring.Colimits
-import TauCeti.AlgebraicGeometry.Over.Opens.Product
-import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.Order.Interval.Set.Directed
 
 /-!
@@ -16,9 +14,7 @@ import TauCeti.Order.Interval.Set.Directed
 
 Over an affine base, any limit of affine schemes in the slice is affine
 (`CategoryTheory.Limits.Cone.isAffine_left_of_isLimit`), and so is any product that exists
-(`AlgebraicGeometry.isAffine_pi_left`). Hence, over an affine base, finite intersections of inverse
-images of affine opens along morphisms with affine joint morphism are affine
-(`AlgebraicGeometry.IsAffineOpen.iInf_preimage`).
+(`AlgebraicGeometry.isAffine_pi_left`).
 
 Global sections of an affine limit cone form a colimit cocone of rings
 (`CategoryTheory.Functor.isColimitΓMapCoconeOfIsLimit`). The comparison between such a cone
@@ -53,25 +49,6 @@ instance AlgebraicGeometry.isAffine_pi_left {X : Scheme.{u}} [IsAffine X] {ι : 
   have (i : Discrete ι) : IsAffine ((Discrete.functor V).obj i).left :=
     inferInstanceAs (IsAffine (V i.as).left)
   exact Cone.isAffine_left_of_isLimit _ (productIsProduct V)
-
-/-- **Intersections of inverse images of affine opens.** Let `f i : X ⟶ Y i` be finitely many
-morphisms over an affine scheme `S` whose joint morphism `X ⟶ ∏ᶜ Y` is affine, for instance a closed
-immersion. For affine opens `U i` of the schemes `Y i`, the intersection of the inverse images of
-the `U i` is an affine open of `X`. -/
-theorem AlgebraicGeometry.IsAffineOpen.iInf_preimage {S : Scheme.{u}} [IsAffine S]
-    {ι : Type*} [Finite ι] {X : Over S} {Y : ι → Over S} (f : ∀ i, X ⟶ Y i)
-    [IsAffineHom (Pi.lift f).left] {U : ∀ i, (Y i).left.Opens} (hU : ∀ i, IsAffineOpen (U i)) :
-    IsAffineOpen (⨅ i, (f i).left ⁻¹ᵁ U i) := by
-  -- It is the inverse image of an open of the product, which is the product of the `U i`.
-  have h : (Pi.lift f).left ⁻¹ᵁ (⨅ i, (Pi.π Y i).left ⁻¹ᵁ U i) = ⨅ i, (f i).left ⁻¹ᵁ U i := by
-    have := Fintype.ofFinite ι
-    simp only [← Finset.inf_univ_eq_iInf, Scheme.Hom.preimage_finset_inf,
-      ← Scheme.Hom.comp_preimage, ← Over.comp_left, Pi.lift_comp_π]
-  have (j : Discrete ι) :
-      IsAffine ((Discrete.functor fun i ↦ Over.mk ((U i).ι ≫ (Y i).hom)).obj j).left := hU j.as
-  have hW : IsAffineOpen (⨅ i, (Pi.π Y i).left ⁻¹ᵁ U i) :=
-    Cone.isAffine_left_of_isLimit _ (Scheme.isLimitFanOverOpens (productIsProduct Y) U)
-  exact h ▸ hW.preimage _
 
 namespace CategoryTheory.Functor
 

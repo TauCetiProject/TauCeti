@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 import TauCeti.AlgebraicGeometry.LineBundle.Power.Sections
-import TauCeti.AlgebraicGeometry.Limits.Affine.Basic
+import TauCeti.AlgebraicGeometry.Over.Opens.Product
 import TauCeti.CategoryTheory.Limits.MorphismProperty
 
 /-!
