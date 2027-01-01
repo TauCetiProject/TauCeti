@@ -10,6 +10,7 @@ public import TauCeti.Topology.VectorBundle.Projectivization.WhitneySum
 public import TauCeti.Topology.VectorBundle.Thom.FiberwiseEquiv
 public import TauCeti.Topology.VectorBundle.Thom.Prod
 import TauCeti.Topology.VectorBundle.Projectivization.Isomorphism
+import TauCeti.Topology.VectorBundle.Subbundle.HermitianSum
 import TauCeti.Topology.VectorBundle.Thom.RankZero
 
 /-!
@@ -214,9 +215,7 @@ private theorem stiefelWhitneyClass_one_eq_eulerClass (hF : finrank ℝ F = 1)
     span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top 1 ?_
   rw [singularCohomologyMap_projHom_stiefelWhitneyClass_one hF, modTwoLineClass_eq hu,
     ← eulerClass_cast, (hu.isFiberGenerator_cast (finrank_fin_fun ℝ)).eq (finrank_fin_fun ℝ) hv']
-  exact (ConcreteCategory.comp_apply _ _ _).symm.trans
-    ((ConcreteCategory.congr_hom (eulerClass_thomPairMapOfFiberwise hφ 1) v).trans
-      (ConcreteCategory.comp_apply _ _ _))
+  exact eulerClass_thomPairMapOfFiberwise_apply hφ 1 v
 
 /-- The top Stiefel–Whitney class and the mod `2` Euler class agree for a bundle `E` of rank `m + 2`
 with a line subbundle `W`, provided they agree on bundles of rank `m + 1`: `E ≃ W ⊕ Wᗮ`, the top
@@ -242,27 +241,8 @@ private theorem stiefelWhitneyClass_eq_eulerClass_of_hasLocalSubbundleFrames {m 
     stiefelWhitneyClass F E V (m + 1 + 1) =
       eulerClass (ModuleCat.of (ZMod 2) (ZMod 2)) (ZMod 2) (ModuleCat.of (ZMod 2) (ZMod 2)) F E
         (m + 1 + 1) v := by
-  -- Regard `W` and `Wᗮ` as vector bundles, and `E` as isomorphic to `W ⊕ Wᗮ`.
-  let := subbundleTopology F (F' := Fin 1 → ℝ) W
-  let := hW.fiberBundle
-  have := hW.vectorBundle
-  have := continuousFiberNorm_subbundle F (Fin 1 → ℝ) W
-  have hWc : HasLocalSubbundleFrames F (Fin (m + 1)) fun x ↦ (W x)ᗮ := by
-    simpa [hF] using hW.orthogonal
-  let := subbundleTopology F (F' := Fin (m + 1) → ℝ) fun x ↦ (W x)ᗮ
-  let := hWc.fiberBundle
-  have := hWc.vectorBundle
-  have := continuousFiberNorm_subbundle F (Fin (m + 1) → ℝ) fun x ↦ (W x)ᗮ
-  have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin 1)) = finrank ℝ (Fin 1 → ℝ)) := ⟨by simp⟩
-  have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin (m + 1))) = finrank ℝ (Fin (m + 1) → ℝ)) :=
-    ⟨by simp⟩
-  have : Fact (finrank ℝ V = finrank ℝ ((Fin 1 → ℝ) × (Fin (m + 1) → ℝ))) :=
-    ⟨by simp [(Fact.out : finrank ℝ V = finrank ℝ F), hF, add_comm]⟩
-  have (x : B) : FiniteDimensional ℝ (E x) := VectorBundle.finiteDimensional ℝ F E x
-  obtain ⟨Φ, -, hΦ⟩ := exists_continuousLinearEquiv_hermitianSum_of_isCompl
-    (fun x ↦ (W x).isCompl_orthogonal)
-    (isEmbedding_totalSpace_subbundle F (Fin 1 → ℝ) W).continuous
-    (isEmbedding_totalSpace_subbundle F (Fin (m + 1) → ℝ) fun x ↦ (W x)ᗮ).continuous
+  -- `E` is isomorphic to `W ⊕ Wᗮ`, with `Wᗮ` of rank `m + 1`.
+  refine hW.hermitianSum_orthogonal_induction (m := m + 1) (by omega) V fun Φ hΦ ↦ ?_
   -- The mod `2` Thom classes of `W` and `Wᗮ`, in degrees `1` and `m + 1`, and their product.
   obtain ⟨v₁, hv₁⟩ := exists_isFiberGenerator (Fin 1 → ℝ) (fun x ↦ W x) (finrank_fin_fun ℝ)
   obtain ⟨v₂, hv₂⟩ :=
@@ -275,16 +255,13 @@ private theorem stiefelWhitneyClass_eq_eulerClass_of_hasLocalSubbundleFrames {m 
   -- The class `v` of `E` is carried to the product of the classes of `W` and `Wᗮ`.
   have hvc := (hv.thomPairMapOfFiberwise (E' := HermitianSum ℝ (fun x ↦ W x) fun x ↦ (W x)ᗮ)
     (g := ContinuousMap.id B) hΦ).eq hk hc
-  have he := (ConcreteCategory.congr_hom (eulerClass_thomPairMapOfFiberwise_id
-    (R := ModuleCat.of (ZMod 2) (ZMod 2)) (k := ZMod 2) (M := ModuleCat.of (ZMod 2) (ZMod 2))
-    hΦ (m + 1 + 1)) v).symm.trans (ConcreteCategory.comp_apply _ _ _)
-  rw [hvc, ← ConcreteCategory.comp_apply, eulerClass_thomPairMapOfFiberwise_id,
-    eulerClass_thomPairCup] at he
+  have he := eulerClass_thomPairMapOfFiberwise_id_apply hΦ (m + 1 + 1) v
+  rw [hvc, eulerClass_thomPairMapOfFiberwise_id_apply, eulerClass_thomPairCup] at he
   -- In the Whitney sum formula for `W ⊕ Wᗮ` only the term `w₁(W) w_{m+1}(Wᗮ)` survives.
   rw [← stiefelWhitneyClass_eq_of_continuousLinearEquiv hΦ,
     stiefelWhitneyClass_hermitianSum_of_finrank_eq (V₁ := EuclideanSpace ℝ (Fin 1))
       (V₂ := EuclideanSpace ℝ (Fin (m + 1))) (finrank_fin_fun ℝ) (finrank_fin_fun ℝ)
-      (add_comm 1 (m + 1)), he]
+      (add_comm 1 (m + 1)), ← he]
   exact congrArg₂ (fun x y ↦ (TopCat.of B).singularCup (ZMod 2) (λ_ _).inv (λ_ _).hom 1 (m + 1)
       (m + 1 + 1) (add_comm 1 (m + 1)) x y)
     (stiefelWhitneyClass_one_eq_eulerClass (V := EuclideanSpace ℝ (Fin 1)) (finrank_fin_fun ℝ) hv₁)
@@ -313,9 +290,7 @@ private theorem stiefelWhitneyClass_eq_eulerClass_of_isFiberGenerator {r : ℕ}
     hF (hL.hasLocalSubbundleFrames 0) ih
     (hv.thomPairMapOfFiberwise (E' := (f : X → B) *ᵖ E) (g := f)
       (φ := fun _ ↦ ContinuousLinearEquiv.refl ℝ _) hφ)]
-  exact (ConcreteCategory.comp_apply _ _ _).symm.trans
-    ((ConcreteCategory.congr_hom (eulerClass_thomPairMapOfFiberwise hφ (m + 1 + 1)) v).trans
-      (ConcreteCategory.comp_apply _ _ _))
+  exact eulerClass_thomPairMapOfFiberwise_apply hφ (m + 1 + 1) v
 
 /-- In rank `0` both `w₀(E)` and the Euler class of a class restricting to generators on the fibres
 are `1`: the fibre pairs are `(pt, ∅)`, so the Euler class takes a unit value, `1`, at every point
@@ -366,6 +341,6 @@ theorem stiefelWhitneyClass_finrank_eq_zero_of_forall_ne_zero {s : ∀ b, E b}
     (existsUnique_isThomClass_of_subsingleton_units (F := F) (E := E) (ZMod 2)).exists
   rw [stiefelWhitneyClass_finrank_eq_eulerClass hu,
     eulerClass_eq_zero_of_forall_ne_zero F E hs hs₀]
-  rfl
+  simp
 
 end TauCeti
