@@ -72,18 +72,8 @@ exactly when they do so in the space of all functions on `G × D`. -/
 theorem isGFinite_rightTranslate_iff {f : adelicSmoothFunctions I G D} :
     (rightTranslate I G D).IsGFinite f ↔
       (Representation.rightRegular ℂ (G × D) ℂ).IsGFinite f.val := by
-  have hW (y : G × D) : (adelicSmoothFunctions I G D).toSubmodule ≤
-      (adelicSmoothFunctions I G D).toSubmodule.comap (Representation.rightRegular ℂ _ ℂ y) :=
-    fun f hf ↦ by
-      rw [Submodule.mem_comap, Representation.rightRegular_eq_funLeft]
-      exact comp_mul_right_mem hf y
-  have h : rightTranslate I G D =
-      (Representation.rightRegular ℂ (G × D) ℂ).subrepresentation _ hW := by
-    refine MonoidHom.ext fun y ↦ LinearMap.ext fun f ↦ Subtype.ext <| funext fun p ↦ ?_
-    rw [rightTranslate_apply]
-    exact (Representation.rightRegular_apply (k := ℂ) y f.val p).symm
-  rw [h]
-  exact Representation.isGFinite_subrepresentation_iff _ hW f
+  rw [rightTranslate_eq_subrepresentation]
+  exact Representation.isGFinite_subrepresentation_iff _ _ f
 
 end Monoid
 

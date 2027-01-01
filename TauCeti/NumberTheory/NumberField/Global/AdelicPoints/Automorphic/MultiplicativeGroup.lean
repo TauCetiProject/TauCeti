@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Polynomial.Laurent.Smooth
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Character
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.MultiplicativeGroup
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.ExponentialPolynomial
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Torus
 import TauCeti.RepresentationTheory.Automorphic.OneDimensional
 import TauCeti.RepresentationTheory.RightRegular
@@ -176,14 +177,11 @@ theorem hasModerateGrowth_logIdeleNorm :
   have hlog : ‖(logIdeleNorm K).val p‖ = |Real.log (ideleNorm x : ℝ≥0)| := by
     rw [logIdeleNorm_apply, toIdeleClass_apply, ideleClassNorm_mk, Complex.norm_real,
       Real.norm_eq_abs]
-  have h1 := Real.log_le_sub_one_of_pos h0
-  have h2 := Real.log_le_sub_one_of_pos (inv_pos.2 h0)
-  rw [Real.log_inv] at h2
-  have h3 := inv_pos.2 h0
-  have h4 : |Real.log (ideleNorm x : ℝ≥0)| ≤ (ideleNorm x : ℝ≥0) + ((ideleNorm x : ℝ≥0) : ℝ)⁻¹ :=
-    abs_le.2 ⟨by linarith, by linarith⟩
+  have hle : |Real.log (ideleNorm x : ℝ≥0)| ≤ (ideleNorm x : ℝ≥0) + ((ideleNorm x : ℝ≥0) : ℝ)⁻¹ := by
+    simpa [Real.rpow_neg_one, add_comm] using
+      Real.abs_log_le_inv_mul_rpow_add_rpow h0.le one_pos
   rw [hlog]
-  refine h4.trans ?_
+  refine hle.trans ?_
   simpa only [Pi.add_apply, GroupLike.characterValue_inv, map_inv, characterValue_groupLikeT, ← hx,
     Units.val_inv_eq_inv_val, NNReal.coe_inv] using Real.le_norm_self _
 

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Analysis.SpecialFunctions.Exp.NNRealUnits
 import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
@@ -125,14 +126,11 @@ theorem isOpenQuotientMap_ideleClassNorm : IsOpenQuotientMap (ideleClassNorm (K 
 /-- The logarithm of the idele class norm is a quotient map to the real line. -/
 theorem isQuotientMap_log_ideleClassNorm : Topology.IsQuotientMap
     fun c : IdeleClassGroup (𝓞 K) K ↦ Real.log (ideleClassNorm c : ℝ≥0) := by
-  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
-  let e (t : ℝ) : ℝ≥0ˣ := Units.mk0 (Real.exp t).toNNReal (Real.toNNReal_pos.2 (Real.exp_pos t)).ne'
-  have he : Continuous e := Units.isEmbedding_val₀.continuous_iff.2
-    (continuous_real_toNNReal.comp Real.continuous_exp)
-  refine .of_inverse (f := fun t ↦ ideleClassNormSection K w (e t))
-    ((ideleClassNormSection K w).continuous.comp he) continuous_log_ideleClassNorm fun t ↦ ?_
-  rw [ideleClassNorm_ideleClassNormSection, Units.val_mk0, Real.coe_toNNReal _ (Real.exp_pos t).le,
-    Real.log_exp]
+  convert (Homeomorph.ofAdd.symm.isQuotientMap.comp
+    NNReal.expUnits.symm.toHomeomorph.isQuotientMap).comp
+      (isOpenQuotientMap_ideleClassNorm (K := K)).isQuotientMap using 1
+  ext c
+  simp
 
 /-! ### The norm quotient -/
 

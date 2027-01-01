@@ -259,7 +259,7 @@ private theorem HasGeneralizedCentralCharacter.mem_range_exponentialPolynomial
   -- The translates of `f` have a joint eigenvector `v`, whose character `η` must be `χ`.
   obtain ⟨η, ⟨v, hvW⟩, hv0, hv⟩ :=
     exists_unitHom_jointEigenvector_of_pairwise_commute_of_isAlgClosed W.toRepresentation
-      fun x y _ ↦ (show Commute x y from mul_comm x y).map _
+      fun x y _ ↦ (Commute.all x y).map _
   have hv0 : v ≠ 0 := fun h ↦ hv0 (Subtype.ext h)
   have hv (y x : A) : v (x * y) = η y * v x := by
     simpa [ρ] using congrFun (congrArg Subtype.val (hv y)) x
