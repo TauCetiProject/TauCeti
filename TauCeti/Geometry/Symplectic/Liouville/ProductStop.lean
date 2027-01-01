@@ -78,7 +78,8 @@ theorem relativeLiouvilleSkeleton_empty_prod_inter_frontier_eq_empty :
   have : CompleteSpace (E × F) := FiniteDimensional.completeSpace ℝ _
   have : CompleteSpace E := .fst_of_prod (X := F)
   have : CompleteSpace F := .snd_of_prod (α := E)
-  obtain ⟨hX, hY⟩ := h.contMDiff_of_interior_prodVectorField_eq hXY
+  obtain ⟨hX, hY⟩ :=
+    Manifold.contMDiff_prodVectorField_iff.1 (h.contMDiff_of_interior_eq hXY)
   rwa [liouvilleSkeleton_prodVectorField (hX.of_le (by simp)) (hY.of_le (by simp)),
     ← relativeLiouvilleSkeleton_empty (Z := X), ← relativeLiouvilleSkeleton_empty (Z := Y)]
 
