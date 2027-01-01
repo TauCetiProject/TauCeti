@@ -51,6 +51,7 @@ coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cy
 * `IsPrimitiveRoot.isUnit_intCast_add_intCast_mul_toInteger_iff_of_four`: `a + b i` is a unit
   exactly when `a² + b² = 1`;
 * `TauCeti.finrank_eq_two_of_isCyclotomicExtension_four`: `[K : ℚ] = 2`;
+* `TauCeti.isQuadraticExtension_of_isCyclotomicExtension_four`: `ℚ(i)` is quadratic over `ℚ`;
 * `TauCeti.card_infinitePlace_eq_one_of_four`: `K` has a single infinite place;
 * `TauCeti.exists_intCast_add_intCast_mul_I_eq_of_four`,
   `TauCeti.exists_apply_eq_intCast_add_intCast_mul_I_of_four`: every complex embedding maps
@@ -120,6 +121,12 @@ theorem finrank_eq_two_of_isCyclotomicExtension_four
   rw [IsCyclotomicExtension.Rat.finrank 4 K]
   decide
 
+/-- The fourth cyclotomic field `ℚ(i)` is a quadratic extension of `ℚ`. -/
+instance isQuadraticExtension_of_isCyclotomicExtension_four
+    {K : Type*} [Field K] [CharZero K] [IsCyclotomicExtension {4} ℚ K] :
+    Algebra.IsQuadraticExtension ℚ K :=
+  ⟨finrank_eq_two_of_isCyclotomicExtension_four⟩
+
 /-- The fourth cyclotomic field `ℚ(i)` has a single infinite place. -/
 theorem card_infinitePlace_eq_one_of_four {K : Type*} [Field K] [NumberField K]
     [IsCyclotomicExtension {4} ℚ K] : Fintype.card (InfinitePlace K) = 1 := by
@@ -169,8 +176,6 @@ theorem trace_ratCast_add_ratCast_mul_of_four [CharZero K] [IsCyclotomicExtensio
   have htrace : Algebra.trace ℚ K ζ = 0 := by
     simpa only [hζ.coe_toInteger] using _root_.NumberField.trace_gen_eq_zero
       (GaussianRationals.minpoly_eq_X_sq_sub_C hζ.minpoly_toInteger_eq_X_sq_add_one)
-  let : Algebra.IsQuadraticExtension ℚ K :=
-    ⟨TauCeti.finrank_eq_two_of_isCyclotomicExtension_four⟩
   simpa only [eq_ratCast, htrace, mul_zero, zero_add] using
     Algebra.IsQuadraticExtension.trace_algebraMap_add_algebraMap_mul ℚ K b a ζ
 
