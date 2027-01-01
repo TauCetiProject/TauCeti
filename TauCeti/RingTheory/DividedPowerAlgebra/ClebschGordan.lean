@@ -89,8 +89,10 @@ curve, the Weil pairing identifies `det(H)` with `ℤ_p(1)`, so this twist is th
   `TauCeti.DividedPowerAlgebra.clebschGordanTwist_comp_map_eq_det_zpow_smul`: equivariance, with
   the action of an automorphism `g` of a free module of rank two on the twist by `det(g)^{-j}`.
 * `TauCeti.TensorPower.symmetricTensorsClebschGordanTwist R M a b j`: the twisted map on invariant
-  tensors, with `TauCeti.TensorPower.symmetricTensorsClebschGordanTwist_apply` and
-  `TauCeti.TensorPower.symmetricTensorsClebschGordanTwist_comp_map`.
+  tensors, with `TauCeti.TensorPower.symmetricTensorsClebschGordanTwist_apply`,
+  `TauCeti.TensorPower.rid_lTensor_symmetricTensorsClebschGordanTwist`,
+  `TauCeti.TensorPower.symmetricTensorsClebschGordanTwist_comp_map` and
+  `TauCeti.TensorPower.symmetricTensorsClebschGordanTwist_comp_map_eq_det_zpow_smul`.
 
 ## References
 
@@ -459,11 +461,20 @@ theorem clebschGordanTwist_comp_map {N : Type*} [AddCommGroup N] [Module R N]
   refine LinearMap.ext fun t ↦ ?_
   have h := LinearMap.congr_fun (clebschGordan_comp_map a b j g.toLinearMap)
     (t ⊗ₜ ⟨dp R j (e 1), dp_mem_homogeneousSubmodule j (e 1)⟩)
-  simp only [LinearMap.comp_apply, TensorProduct.map_tmul, mapHomogeneousSubmodule_dp] at h
+  simp only [LinearMap.comp_apply, TensorProduct.map_tmul, ← LinearEquiv.exteriorPower_toLinearMap,
+    mapHomogeneousSubmodule_dp, LinearEquiv.coe_toLinearMap] at h
   rw [LinearMap.comp_apply, LinearMap.comp_apply, clebschGordanTwist_apply a b j e,
     clebschGordanTwist_apply a b j (e.trans (g.exteriorPower 2)), TensorProduct.map_tmul,
-    LinearEquiv.coe_toLinearMap, tensorZPow.congr_trivialization, ← h]
-  rfl
+    LinearEquiv.coe_toLinearMap, tensorZPow.congr_trivialization, LinearEquiv.trans_apply, ← h]
+
+/-- An automorphism `g` of a free module of rank two acts on `det(M)^{⊗(-j)}` by `det(g) ^ (-j)`. -/
+private theorem toLinearMap_tensorZPow_congr_exteriorPower_two [Module.Free R M] (j : ℕ)
+    (g : M ≃ₗ[R] M) : (tensorZPow.congr (-j) (g.exteriorPower 2)).toLinearMap =
+      ((LinearEquiv.det g ^ (-j : ℤ) : Rˣ) : R) • LinearMap.id :=
+  LinearMap.ext fun f ↦ by
+    rw [LinearEquiv.coe_toLinearMap, tensorZPow.congr_eq_det_zpow_smul,
+      LinearEquiv.det_exteriorPower_of_nonempty_linearEquiv g two_pos, Units.smul_def,
+      LinearMap.smul_apply, LinearMap.id_apply]
 
 /-- **The general linear group acts on the determinant twist through the determinant**: for an
 automorphism `g` of a free module `M` of rank two, the Clebsch–Gordan map with determinant twist
@@ -475,17 +486,8 @@ theorem clebschGordanTwist_comp_map_eq_det_zpow_smul [Module.Free R M] (a b j : 
       ((LinearEquiv.det g ^ (-j : ℤ) : Rˣ) : R) •
         (LinearMap.rTensor _ (TensorProduct.map (mapHomogeneousSubmodule g.toLinearMap (a + j))
           (mapHomogeneousSubmodule g.toLinearMap (b + j))) ∘ₗ clebschGordanTwist R M a b j) := by
-  have hdet : LinearEquiv.det (g.exteriorPower 2) = LinearEquiv.det g :=
-    Units.ext <| by
-      rw [LinearEquiv.coe_det, LinearEquiv.coe_det, LinearEquiv.exteriorPower_toLinearMap,
-        LinearMap.det_exteriorPower_map_two]
-  have hcongr : (tensorZPow.congr (-j) (g.exteriorPower 2)).toLinearMap =
-      ((LinearEquiv.det g ^ (-j : ℤ) : Rˣ) : R) • LinearMap.id :=
-    LinearMap.ext fun f ↦ by
-      rw [LinearEquiv.coe_toLinearMap, tensorZPow.congr_eq_det_zpow_smul, hdet, Units.smul_def,
-        LinearMap.smul_apply, LinearMap.id_apply]
-  rw [clebschGordanTwist_comp_map, hcongr, TensorProduct.map_smul_right, LinearMap.smul_comp,
-    LinearMap.rTensor_def]
+  rw [clebschGordanTwist_comp_map, toLinearMap_tensorZPow_congr_exteriorPower_two,
+    TensorProduct.map_smul_right, LinearMap.smul_comp, LinearMap.rTensor_def]
 
 end DeterminantTwist
 
@@ -633,6 +635,27 @@ theorem symmetricTensorsClebschGordanTwist_apply (a b j : ℕ) (e : R ≃ₗ[R] 
     LinearMap.rTensor_tmul, ← symmetricTensorMap_dp,
     symmetricTensorsClebschGordan_symmetricTensorMap_tmul]
 
+/-- **The Clebsch–Gordan map on invariant tensors is recovered from its determinant twist** by
+contracting the factor `det(M)^{⊗(-j)}` with the image of `y ∈ TSym^j(⋀²M)` in `det(M)^{⊗j}`. -/
+theorem rid_lTensor_symmetricTensorsClebschGordanTwist (a b j : ℕ)
+    (x : symmetricTensors R M (a + b)) (y : symmetricTensors R (⋀[R]^2 M) j) :
+    TensorProduct.rid R _ (LinearMap.lTensor _
+        ((tensorZPow.dualEquiv R (⋀[R]^2 M) j).toLinearMap.flip
+          (tensorZPow.tensorPowerEquiv R _ j y))
+        (symmetricTensorsClebschGordanTwist R M a b j x)) =
+      symmetricTensorsClebschGordan R M a b j (x ⊗ₜ y) := by
+  obtain ⟨t, rfl⟩ := (symmetricTensorMap_bijective (a + b)).surjective x
+  obtain ⟨s, rfl⟩ := (symmetricTensorMap_bijective j).surjective y
+  rw [symmetricTensorsClebschGordanTwist_symmetricTensorMap,
+    symmetricTensorsClebschGordan_symmetricTensorMap_tmul, ← rid_lTensor_clebschGordanTwist,
+    coe_symmetricTensorMap_apply, ← _root_.DividedPowerAlgebra.tensorZPowEquiv_apply]
+  -- contracting the twist commutes with Roby's comparison on the other factors
+  generalize clebschGordanTwist R M a b j t = w
+  induction w using TensorProduct.inductionOn with
+  | tmul u v => simp only [LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, TensorProduct.rid_tmul,
+      map_smul]
+  | add w w' hw hw' => simp only [map_add, hw, hw']
+
 /-- **Equivariance of the Clebsch–Gordan map with determinant twist on invariant tensors**: it
 commutes with the maps induced by a linear equivalence `g : M ≃ N` of projective modules, which
 acts on `det(M)^{⊗(-j)}` through `⋀²g`. -/
@@ -664,6 +687,20 @@ theorem symmetricTensorsClebschGordanTwist_comp_map {N : Type*} [AddCommGroup N]
       (clebschGordanTwist R N a b j), h, LinearMap.comp_apply,
     symmetricTensorsClebschGordanTwist_symmetricTensorMap]
   exact LinearMap.congr_fun hcomm (clebschGordanTwist R M a b j t)
+
+/-- **The general linear group acts on the determinant twist through the determinant**, on
+invariant tensors: for an automorphism `g` of a free module `M` of rank two, the Clebsch–Gordan
+map with determinant twist intertwines the action of `g` on `TSym^{a+b}(M)` with `det(g) ^ (-j)`
+times its action on `TSym^{a+j}(M) ⊗ TSym^{b+j}(M)`. -/
+theorem symmetricTensorsClebschGordanTwist_comp_map_eq_det_zpow_smul [Module.Free R M]
+    (a b j : ℕ) (g : M ≃ₗ[R] M) :
+    symmetricTensorsClebschGordanTwist R M a b j ∘ₗ mapSymmetricTensors g.toLinearMap (a + b) =
+      ((LinearEquiv.det g ^ (-j : ℤ) : Rˣ) : R) •
+        (LinearMap.rTensor _ (TensorProduct.map (mapSymmetricTensors g.toLinearMap (a + j))
+          (mapSymmetricTensors g.toLinearMap (b + j))) ∘ₗ
+            symmetricTensorsClebschGordanTwist R M a b j) := by
+  rw [symmetricTensorsClebschGordanTwist_comp_map, toLinearMap_tensorZPow_congr_exteriorPower_two,
+    TensorProduct.map_smul_right, LinearMap.smul_comp, LinearMap.rTensor_def]
 
 end DeterminantTwist
 

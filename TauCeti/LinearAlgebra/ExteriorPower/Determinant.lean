@@ -58,8 +58,10 @@ contraction `(⋀ᵖ M)* ⊗ ⋀ᵖ M → R` is onto because `⋀ᵖ M` is inver
 * `Matrix.det_exteriorSquareFinThree`: the case `n = 3`, `r = 2`, for the exterior square
   `Matrix.exteriorSquareFinThree` of a `3 × 3` matrix: its determinant is `(det A)²`.
 * `LinearMap.det_exteriorPower_map`: the same for an endomorphism of a free module.
-* `LinearMap.det_exteriorPower_map_two`: an endomorphism of a free module whose second exterior
-  power is free of rank one, that is, of rank two, acts on it with its determinant.
+* `LinearMap.det_exteriorPower_map_of_nonempty_linearEquiv` and
+  `LinearEquiv.det_exteriorPower_of_nonempty_linearEquiv`: for `0 < r`, an endomorphism of a free
+  module whose `r`-th exterior power is free of rank one, that is, of rank `r`, acts on it with
+  its determinant.
 * `LinearMap.projectiveDet_exteriorPower_map`: the same for an endomorphism of a finite projective
   module of constant rank.
 * `LinearMap.span_projectiveDet_comp_eq_top`: the determinants of the endomorphisms of `Rᵖ`
@@ -207,24 +209,19 @@ theorem det_exteriorPower_map [Module.Free R M] (f : M →ₗ[R] M) {r : ℕ} (h
     have := Module.Finite.finite_basis (b.exteriorPower r)
     exact not_finite (Set.powersetCard (Module.Free.ChooseBasisIndex R M) r)
 
-/-- An endomorphism `f` of a free module `M` whose determinant line `⋀²M` is free of rank one, that
-is, of a free module of rank two, acts on `⋀²M` with determinant `det f`. -/
-theorem det_exteriorPower_map_two [Module.Free R M] [Nonempty (R ≃ₗ[R] ⋀[R]^2 M)]
-    (f : M →ₗ[R] M) : LinearMap.det (exteriorPower.map 2 f) = LinearMap.det f := by
+/-- An endomorphism `f` of a free module `M` whose `r`-th exterior power `⋀ʳM` is free of rank one,
+for `0 < r`, that is, of a free module of rank `r`, acts on `⋀ʳM` with determinant `det f`. -/
+theorem det_exteriorPower_map_of_nonempty_linearEquiv [Module.Free R M] {r : ℕ}
+    [Nonempty (R ≃ₗ[R] ⋀[R]^r M)] (f : M →ₗ[R] M) (hr : 0 < r) :
+    LinearMap.det (exteriorPower.map r f) = LinearMap.det f := by
   nontriviality R
-  rw [det_exteriorPower_map f two_pos]
+  rw [det_exteriorPower_map f hr]
   by_cases hM : Module.Finite R M
-  · obtain ⟨e⟩ := ‹Nonempty (R ≃ₗ[R] ⋀[R]^2 M)›
-    -- `⋀²M` has rank `(finrank R M).choose 2 = 1`, so `M` has rank two
-    have h1 : (finrank R M).choose 2 = 1 := by
+  · obtain ⟨e⟩ := ‹Nonempty (R ≃ₗ[R] ⋀[R]^r M)›
+    -- `⋀ʳM` has rank `(finrank R M).choose r = 1`, so `M` has rank `r`
+    have h1 : (finrank R M).choose r = 1 := by
       rw [← exteriorPower.finrank_eq, ← e.finrank_eq, Module.finrank_self]
-    have h2 : finrank R M = 2 := by
-      rcases Nat.lt_or_ge (finrank R M) 3 with h | h
-      · interval_cases finrank R M <;> simp_all
-      · have h3 := Nat.choose_le_choose 2 h
-        rw [h1] at h3
-        exact absurd h3 (by decide)
-    rw [h2, Nat.choose_self, pow_one]
+    rw [(Nat.choose_eq_one_iff.1 h1).resolve_left hr.ne', Nat.choose_self, pow_one]
   · rw [det_eq_one_of_not_module_finite hM, one_pow]
 
 /-- **The Sylvester–Franke theorem** for finite projective modules: for `0 < r`, an endomorphism
@@ -288,3 +285,18 @@ theorem span_projectiveDet_comp_eq_top [Module.Finite R M] [Module.Projective R 
   exact hpair θ m
 
 end LinearMap
+
+namespace LinearEquiv
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- An automorphism `g` of a free module `M` whose `r`-th exterior power `⋀ʳM` is free of rank one,
+for `0 < r`, acts on `⋀ʳM` with determinant `det g`, as a unit. -/
+theorem det_exteriorPower_of_nonempty_linearEquiv [Module.Free R M] {r : ℕ}
+    [Nonempty (R ≃ₗ[R] ⋀[R]^r M)] (g : M ≃ₗ[R] M) (hr : 0 < r) :
+    LinearEquiv.det (g.exteriorPower r) = LinearEquiv.det g :=
+  Units.ext <| by
+    rw [coe_det, coe_det, exteriorPower_toLinearMap,
+      LinearMap.det_exteriorPower_map_of_nonempty_linearEquiv _ hr]
+
+end LinearEquiv
