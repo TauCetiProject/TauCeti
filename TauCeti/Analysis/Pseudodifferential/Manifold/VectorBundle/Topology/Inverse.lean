@@ -10,8 +10,6 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Inverse
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
 public import Mathlib.Topology.Algebra.IsOpenUnits
 import Mathlib.Algebra.DirectSum.Internal
-import TauCeti.Analysis.Normed.Operator.Banach
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Fredholm
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Compact
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Composition
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Elliptic
@@ -47,9 +45,10 @@ All are in the namespace `TauCeti.sectionClassicalPseudodifferentialOperators`.
 
 ## The argument
 
-Bijectivity on smooth sections is bijectivity of the extension `H⁰(M; E) → H^{-m}(M; F)`
-(`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevExtension_bijective_iff`), an open condition
-since the extension is continuous in the operator for the operator norm. The operators of order `0`
+Bijectivity on smooth sections is an open condition on elliptic operators, since the dimensions
+of the kernel and of the cokernel can only drop near an elliptic operator
+(`isOpen_setOf_isSectionClassicalElliptic_and_injective` and
+`isOpen_setOf_isSectionClassicalElliptic_and_surjective`). The operators of order `0`
 form a ring with a complete metrizable topology for which composition is jointly continuous, and
 inversion in such a ring is continuous as soon as the units form a neighbourhood of `1`
 (`IsOpenUnits.of_isUnit_mem_nhds_one`). In order `m`, if `Q x` is inverse to `P x`, then
@@ -76,7 +75,7 @@ public section
 
 noncomputable section
 
-open Bundle Filter Module OpenPartialHomeomorph Set TauCeti Topology
+open Bundle Filter TauCeti Topology
 open scoped ContDiff Manifold Distributions
 
 namespace TauCeti.sectionClassicalPseudodifferentialOperators
@@ -100,19 +99,10 @@ and remainder seminorms of the local symbols. -/
 theorem isOpen_setOf_isSectionClassicalElliptic_and_bijective :
     IsOpen {P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
       (F := F) m | IsSectionClassicalElliptic m P.val ∧ Function.Bijective P.val} := by
-  obtain ⟨_, _, ψ, ρ, hψ, hρ, hρψ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := V) (V := E)
-  obtain ⟨_, _, φ, χ, hφ, hχ, hχφ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := W) (V := F)
-  have hc := continuous_sectionChartSobolevExtension (V := V) (E := E) (W := W) (F := F) (m := m)
-    (hρ := hρ) (b := finBasis ℂ V) (he' := fun i ↦ IsManifold.chart_mem_maximalAtlas _) (φ := φ)
-    (hχ := hχ) (b' := finBasis ℂ W) (s := 0) (q := 0 - m) hψ hρψ le_rfl
-  convert isOpen_setOf_isSectionClassicalElliptic.inter
-    (ContinuousLinearMap.isOpen_setOfPred_isInvertible.preimage hc) using 1
-  ext P
-  refine and_congr_right fun hPe ↦ ?_
-  rw [mem_preimage, mem_ofPred_eq, ContinuousLinearMap.isInvertible_iff_bijective,
-    hPe.sectionChartSobolevExtension_bijective_iff P.property hψ hρψ hφ hχφ]
+  refine isOpen_iff_mem_nhds.2 fun P₀ ⟨hP₀, hb⟩ ↦ ?_
+  filter_upwards [isOpen_setOf_isSectionClassicalElliptic_and_injective.mem_nhds ⟨hP₀, hb.1⟩,
+    isOpen_setOf_isSectionClassicalElliptic_and_surjective.mem_nhds ⟨hP₀, hb.2⟩] with P hi hs
+  exact ⟨hi.1, hi.2, hs.2⟩
 
 /-- The classical pseudodifferential operators on the sections of `E`, by their order. -/
 local notation "Ψ" => sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)

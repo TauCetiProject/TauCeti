@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Torus.Averaging.UniformBound
 public import TauCeti.Analysis.SpecialFunctions.Pow.CompactSupport
 import TauCeti.MeasureTheory.Integral.Lebesgue.ShellSum
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # Periodic averaging with decaying windows

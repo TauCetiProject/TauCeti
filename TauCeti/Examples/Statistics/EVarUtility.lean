@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Statistics.EValue.Class
 public import TauCeti.Statistics.EValue.Utility.Log
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Convex.Mul
+import TauCeti.Analysis.Convex.ENNReal
 import TauCeti.Data.EReal.Inv
 
 /-!
@@ -25,6 +27,9 @@ import TauCeti.Data.EReal.Inv
   is not the minimum of `log x` and `log N`.
 * The tangent inequality fails for the logarithm at `y = 0` and `x > 0`, where its right side is
   `-∞ + ∞ = -∞`. The example is `x = 1`.
+* Utilities are concave with weights in `ℝ≥0∞`, which are the weights used for the convexity of a
+  class of e-variables. The functions of a class whose utility at a point is at least `u` form a
+  convex set.
 -/
 
 public section
@@ -112,5 +117,14 @@ example : boundedLog 1 one_pos 1 = ((-Real.log 2 : ℝ) : EReal) := by
 
 example : ¬ log 1 ≤ log 0 + log.deriv 0 * (((1 : ℝ≥0∞) : EReal) - (0 : ℝ≥0∞)) := by
   simp
+
+/-! ### Concavity with weights in `ℝ≥0∞` -/
+
+example (U : EVarUtility) : ConcaveOn ℝ≥0∞ univ U := ENNReal.concaveOn_iff.2 U.concaveOn
+
+example {𝓧 : Type*} [MeasurableSpace 𝓧] {𝓔 : Set (𝓧 → ℝ≥0∞)} (h𝓔 : IsEVarClass 𝓔)
+    (U : EVarUtility) (ω : 𝓧) (u : EReal) : Convex ℝ≥0∞ {X ∈ 𝓔 | u ≤ U (X ω)} := by
+  refine ENNReal.convex_iff.2 (ConcaveOn.convex_ge ⟨ENNReal.convex_iff.1 h𝓔.convex, ?_⟩ u)
+  exact fun X _ Y _ a b ha hb hab ↦ U.concaveOn.2 (mem_univ _) (mem_univ _) ha hb hab
 
 end TauCeti.Examples.EVarUtility

@@ -95,6 +95,7 @@ theorem toSubmodule_sectionClassicalPseudodifferentialRealOrderAlgebra_eq_iSup_e
     Subalgebra.toSubmodule (sectionClassicalPseudodifferentialRealOrderAlgebra n M V E) =
       ⨆ c : UnitAddCircle, sectionExponentClassPseudodifferentialOperators c := by
   simp_rw [toSubmodule_sectionClassicalPseudodifferentialRealOrderAlgebra,
+    sectionClassicalPseudodifferentialRealOrderOperators_eq_iSup,
     sectionExponentClassPseudodifferentialOperators_eq_iSup]
   rw [iSup_comm]
   simp

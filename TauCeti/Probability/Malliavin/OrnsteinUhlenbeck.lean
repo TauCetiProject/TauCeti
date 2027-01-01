@@ -136,6 +136,13 @@ theorem ouPseudoInverse_map_smul (c : ℝ) (F : Lp ℝ 2 P) :
     ouPseudoInverse W P (c • F) = c • ouPseudoInverse W P F := by
   simp only [ouPseudoInverse_def, map_smul, smul_comm _ c, tsum_const_smul'', smul_neg]
 
+/-- `P_t F` depends only on the conditional expectation of `F` given `W`. -/
+@[simp]
+theorem ouSemigroup_toL2_condExp [IsFiniteMeasure P] (hW : isonormalSigma W ≤ mΩ)
+    (t : ℝ) (F : Lp ℝ 2 P) :
+    ouSemigroup W P t (toL2 P (P[F | isonormalSigma W])) = ouSemigroup W P t F := by
+  simp only [ouSemigroup_def, chaosProj_toL2_condExp hW]
+
 end Norm
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
@@ -168,6 +175,21 @@ theorem ouSemigroup_of_mem_wienerChaos (hW : IsIsonormal W P) {n : ℕ} {F : Lp 
     (hF : F ∈ wienerChaos W P n) (t : ℝ) : ouSemigroup W P t F = Real.exp (-(n * t)) • F := by
   rw [ouSemigroup_def]
   exact hW.tsum_smul_chaosProj_of_mem_wienerChaos (fun m ↦ Real.exp (-(m * t))) hF
+
+/-- **The Ornstein–Uhlenbeck semigroup on Wick exponentials.** `P_t` maps the Wick exponential of
+`h` to that of `e⁻ᵗ h`, for every real `t`. -/
+theorem ouSemigroup_toL2_wickExp (hW : IsIsonormal W P) (t : ℝ) (h : H) :
+    ouSemigroup W P t (toL2 P (wickExp W h)) = toL2 P (wickExp W (Real.exp (-t) • h)) := by
+  have hs := (hW.hasSum_toL2_wickPower_div_factorial (Real.exp (-t) • h)).tsum_eq
+  simp only [← wickExp_def] at hs
+  rw [ouSemigroup_def, ← hs]
+  refine tsum_congr fun n ↦ ?_
+  have hpow : toL2 P (wickPower W n (Real.exp (-t) • h)) =
+      Real.exp (-(n * t)) • toL2 P (wickPower W n h) := by
+    rw [← toL2_smul, toL2_congr_ae (hW.wickPower_smul_ae_eq n (Real.exp (-t)) h),
+      ← Real.exp_natCast_mul, mul_neg]
+    simp only [Pi.smul_def, smul_eq_mul]
+  rw [hW.chaosProj_toL2_wickExp, hpow, smul_comm]
 
 /-- `P_0` is the identity on the functionals of `W`, and only there. -/
 theorem ouSemigroup_zero_eq_self_iff (hW : IsIsonormal W P) {F : Lp ℝ 2 P} :
@@ -425,6 +447,35 @@ theorem ouPseudoInverse_spec (hW : IsIsonormal W P) {F : Lp ℝ 2 P} (hF : F ∈
         ouPseudoInverse W P (ouGenerator W P F) = F - toL2 P (fun _ ↦ ∫ ω, F ω ∂P)) :=
   ⟨hW.ouPseudoInverse_mem_ouGeneratorDom F, hW.ouGenerator_ouPseudoInverse hF,
     hW.ouPseudoInverse_ouGenerator⟩
+
+/-- `P_t` is `1`-Lipschitz on `L²(P)` for `t ≥ 0`. -/
+theorem lipschitzWith_ouSemigroup (hW : IsIsonormal W P) {t : ℝ} (ht : 0 ≤ t) :
+    LipschitzWith 1 (ouSemigroup W P t) :=
+  LipschitzWith.mk_one fun F G ↦ by
+    have h := hW.ouSemigroup_map_add ht (F - G) G
+    rw [sub_add_cancel] at h
+    rw [dist_eq_norm, dist_eq_norm, h, add_sub_cancel_right]
+    exact hW.norm_ouSemigroup_le ht _
+
+open ProbabilityTheory
+
+variable {ι : Type*} [Fintype ι]
+
+/-- Along an orthonormal family, pulling back a function of the coordinates of `ℝⁿ` commutes with
+the chaos semigroups. -/
+theorem ouSemigroup_compMeasurePreserving (hW : IsIsonormal W P) {k : ι → H}
+    (hk : Orthonormal ℝ k) (t : ℝ)
+    (g : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι))) :
+    ouSemigroup W P t (Lp.compMeasurePreservingₗᵢ ℝ (wVec W k)
+        ((hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k)) g) =
+      Lp.compMeasurePreservingₗᵢ ℝ (wVec W k)
+        ((hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k))
+        (ouSemigroup (fun v x : EuclideanSpace ℝ ι ↦ ⟪v, x⟫) (stdGaussian _) t g) := by
+  have hV := (hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k)
+  set K : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι)) →ₗᵢ[ℝ] Lp ℝ 2 P :=
+    Lp.compMeasurePreservingₗᵢ ℝ (wVec W k) hV
+  rw [ouSemigroup_def, ouSemigroup_def, K.isometry.isClosedEmbedding.map_tsum]
+  simp only [K, hW.chaosProj_compMeasurePreserving hk, map_smul]
 
 end IsIsonormal
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
+public import TauCeti.Topology.Algebra.Module.BilinearForm.Pullback
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Representative
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -16,9 +17,14 @@ import TauCeti.Topology.Algebra.Module.BilinearForm
 
 Let `f : Q → M` be a smooth embedding and `g` a smooth Riemannian metric on `M`. This file
 defines the metric `f.inducedMetric g` induced on `Q`, the **tangential part**
-`f.tangentialPart g q : T_(f q) M → T_q Q`, which sends an ambient tangent vector `w` to the
-tangent vector of `Q` whose image under `df_q` is the `g`-orthogonal projection of `w` onto the
-tangent image, and the **normal part** `w ↦ w - df_q (P w)`. The tangential part is a left inverse
+`P = f.tangentialPart g q : T_(f q) M → T_q Q` and the **normal part** `w ↦ w - df_q (P w)`. They
+are `ContinuousLinearMap.rangeCoord` and `ContinuousLinearMap.orthogonalComplementProjection` for
+the form `g` and the map `df_q`. If the form induced on `T_q Q` is invertible as a map into the
+continuous dual, then `P w` is the tangent vector of `Q` whose image under `df_q` is the
+`g`-orthogonal projection of `w` onto the tangent image; otherwise `P` is `0` by definition.
+
+The model space of `Q` has finite dimension in the results of this file, which makes every induced
+form invertible. Then the tangential part is a left inverse
 of `df_q` (`TauCeti.SmoothEmbedding.tangentialPart_mfderiv`), the normal part is `g`-orthogonal to
 the tangent image (`TauCeti.SmoothEmbedding.inner_normalPart_mfderiv`), and both parts are smooth
 on the pulled-back ambient tangent bundle (`TauCeti.SmoothEmbedding.contMDiff_tangentialPart` and
@@ -57,28 +63,47 @@ theorem inducedMetric_inner_apply (q : Q) (u w : TangentSpace I q) :
 theorem isInvertible_inducedMetric_inner (q : Q) : ((f.inducedMetric g).inner q).IsInvertible :=
   ContinuousLinearMap.isInvertible_of_pos ((f.inducedMetric g).pos q)
 
+/-- The induced metric is the pullback of `g` along the differential, as a continuous form. -/
+theorem inducedMetric_inner_eq (q : Q) :
+    (f.inducedMetric g).inner q =
+      (ContinuousLinearMap.precomp ℝ (mfderiv I J f q)).comp
+        ((g.inner (f q)).comp (mfderiv I J f q)) :=
+  ContMDiffRiemannianMetric.pullback_inner_eq _ _ _ _ q
+
+/-- The pullback of the form `g` along the differential of `f` is invertible as a map into the
+continuous dual. This is the hypothesis of the lemmas on `ContinuousLinearMap.rangeCoord` and
+`ContinuousLinearMap.orthogonalComplementProjection` for the tangential and the normal part. -/
+theorem isInvertible_pullback_inner (q : Q) :
+    ((ContinuousLinearMap.precomp ℝ (mfderiv I J f q)).comp
+      ((g.inner (f q)).comp (mfderiv I J f q))).IsInvertible :=
+  f.inducedMetric_inner_eq g q ▸ f.isInvertible_inducedMetric_inner g q
+
 /-- The tangential part `P w` of an ambient tangent vector `w` along `f`: the tangent vector of
-`Q` whose image under `df_q` is the `g`-orthogonal projection of `w` onto the tangent image. -/
+`Q` whose image under `df_q` is the `g`-orthogonal projection of `w` onto the tangent image, if the
+form induced on `T_q Q` is invertible as a map into the continuous dual, and `0` otherwise. The form
+is invertible if the model space of `Q` has finite dimension. -/
 def tangentialPart (q : Q) : TangentSpace J (f q) →L[ℝ] TangentSpace I q :=
-  ((f.inducedMetric g).inner q).inverse.comp
-    (((ContinuousLinearMap.compL ℝ E V ℝ).flip (mfderiv I J f q)).comp (g.inner (f q)))
+  (g.inner (f q)).rangeCoord (mfderiv I J f q)
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ Q] in
+/-- The tangential part along `f` is `ContinuousLinearMap.rangeCoord` for the form `g` and the
+differential of `f`. -/
+theorem tangentialPart_def (q : Q) :
+    f.tangentialPart g q = (g.inner (f q)).rangeCoord (mfderiv I J f q) :=
+  (rfl)
 
 theorem tangentialPart_apply (q : Q) (w : TangentSpace J (f q)) :
     f.tangentialPart g q w =
-      ((f.inducedMetric g).inner q).inverse ((g.inner (f q) w).comp (mfderiv I J f q)) :=
-  -- `comp_apply`, `flip_apply` and `compL_apply` hold by `rfl` but cannot be applied here: the
-  -- tangent-space instances do not unify with the model-space instances they expect.
-  (rfl)
+      ((f.inducedMetric g).inner q).inverse ((g.inner (f q) w).comp (mfderiv I J f q)) := by
+  rw [tangentialPart_def, ContinuousLinearMap.rangeCoord_apply, inducedMetric_inner_eq]
 
 /-- The induced metric pairs the tangential part of `w` with `u` as `g` pairs `w` with `df_q u`. -/
 theorem inducedMetric_inner_tangentialPart_left (q : Q) (w : TangentSpace J (f q))
     (u : TangentSpace I q) :
     (f.inducedMetric g).inner q (f.tangentialPart g q w) u =
-      g.inner (f q) w (mfderiv I J f q u) := by
-  rw [tangentialPart_apply, (f.isInvertible_inducedMetric_inner g q).self_apply_inverse]
-  -- The remaining goal is `comp_apply`, which holds by `rfl` but cannot be rewritten with here: the
-  -- tangent-space instances do not unify with the model-space instances it expects.
-  rfl
+      g.inner (f q) w (mfderiv I J f q u) :=
+  (f.inducedMetric_inner_apply g q _ u).trans
+    (ContinuousLinearMap.apply_rangeCoord_left (f.isInvertible_pullback_inner g q) w u)
 
 /-- The induced metric pairs `e` with the tangential part of `w` as `g` pairs `df_q e` with `w`. -/
 theorem inducedMetric_inner_tangentialPart_right (q : Q) (e : TangentSpace I q)
@@ -90,27 +115,32 @@ theorem inducedMetric_inner_tangentialPart_right (q : Q) (e : TangentSpace I q)
 /-- The tangential part is a left inverse of the differential of `f`. -/
 @[simp]
 theorem tangentialPart_mfderiv (q : Q) (u : TangentSpace I q) :
-    f.tangentialPart g q (mfderiv I J f q u) = u := by
-  rw [tangentialPart_apply]
-  -- The `g`-pairings of `df_q u` with the tangent image are the induced pairings of `u`.
-  have h : (g.inner (f q) (mfderiv I J f q u)).comp (mfderiv I J f q) =
-      (f.inducedMetric g).inner q u :=
-    ContinuousLinearMap.ext fun w ↦ (f.inducedMetric_inner_apply g q u w).symm
-  rw [h, (f.isInvertible_inducedMetric_inner g q).inverse_apply_self]
+    f.tangentialPart g q (mfderiv I J f q u) = u :=
+  ContinuousLinearMap.rangeCoord_apply_self (f.isInvertible_pullback_inner g q) u
 
-/-- The normal part `w - df_q (P w)` of an ambient tangent vector `w` along `f`. -/
+/-- The normal part `w - df_q (P w)` of an ambient tangent vector `w` along `f`, with `P w` its
+tangential part. It is `w` itself if the form induced on `T_q Q` is not invertible. -/
 def normalPart (q : Q) : TangentSpace J (f q) →L[ℝ] TangentSpace J (f q) :=
-  ContinuousLinearMap.id ℝ (TangentSpace J (f q)) - (mfderiv I J f q).comp (f.tangentialPart g q)
+  (g.inner (f q)).orthogonalComplementProjection (mfderiv I J f q)
 
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ Q] in
+/-- The normal part along `f` is `ContinuousLinearMap.orthogonalComplementProjection` for the form
+`g` and the differential of `f`. -/
+theorem normalPart_def (q : Q) :
+    f.normalPart g q = (g.inner (f q)).orthogonalComplementProjection (mfderiv I J f q) :=
+  (rfl)
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ Q] in
 theorem normalPart_apply (q : Q) (w : TangentSpace J (f q)) :
     f.normalPart g q w = w - mfderiv I J f q (f.tangentialPart g q w) :=
-  (rfl)
+  ContinuousLinearMap.orthogonalComplementProjection_apply w
 
 /-- The normal part vanishes on the tangent image. -/
 @[simp]
 theorem normalPart_mfderiv (q : Q) (u : TangentSpace I q) :
-    f.normalPart g q (mfderiv I J f q u) = 0 := by
-  rw [normalPart_apply, tangentialPart_mfderiv, sub_self]
+    f.normalPart g q (mfderiv I J f q u) = 0 :=
+  ContinuousLinearMap.orthogonalComplementProjection_apply_self
+    (f.isInvertible_pullback_inner g q) u
 
 /-- The tangential part vanishes on normal parts. -/
 @[simp]
@@ -120,8 +150,9 @@ theorem tangentialPart_normalPart (q : Q) (w : TangentSpace J (f q)) :
 
 /-- The normal part is `g`-orthogonal to the tangent image. -/
 theorem inner_normalPart_mfderiv (q : Q) (w : TangentSpace J (f q)) (u : TangentSpace I q) :
-    g.inner (f q) (f.normalPart g q w) (mfderiv I J f q u) = 0 := by
-  rw [← inducedMetric_inner_tangentialPart_left, tangentialPart_normalPart, map_zero, zero_apply]
+    g.inner (f q) (f.normalPart g q w) (mfderiv I J f q u) = 0 :=
+  ContinuousLinearMap.apply_orthogonalComplementProjection_left_eq_zero
+    (f.isInvertible_pullback_inner g q) w u
 
 /-- The tangential part along `f` is smooth on the pulled-back ambient tangent bundle. -/
 theorem contMDiff_tangentialPart :
@@ -130,8 +161,9 @@ theorem contMDiff_tangentialPart :
         (⟨p.proj, f.tangentialPart g p.proj p.snd⟩ : TangentBundle I Q)) :=
   have : IsManifold I (∞ + 1) Q := .of_le (n := ∞) (by simp)
   have : IsManifold J (∞ + 1) M := .of_le (n := ∞) (by simp)
-  f.contMDiff_inverse_comp_mfderiv (m := ∞) (by simp) (f.inducedMetric g).contMDiff
-    (f.isInvertible_inducedMetric_inner g) g.contMDiff
+  (f.contMDiff_inverse_comp_mfderiv (m := ∞) (by simp) (f.inducedMetric g).contMDiff
+    (f.isInvertible_inducedMetric_inner g) g.contMDiff).congr fun p ↦
+      congrArg (TotalSpace.mk p.proj) (f.tangentialPart_apply g p.proj p.snd)
 
 /-- The normal part along `f` is smooth on the pulled-back ambient tangent bundle. -/
 theorem contMDiff_normalPart :
@@ -143,7 +175,8 @@ theorem contMDiff_normalPart :
   have : IsManifold J (∞ + 1) M := .of_le (n := ∞) (by simp)
   (Bundle.Pullback.contMDiff_iff f f.contMDiff).2 ⟨contMDiff_proj _,
     f.contMDiff_of_eq_sub_mfderiv_inverse (m := ∞) (by simp) (f.inducedMetric g).contMDiff
-      (f.isInvertible_inducedMetric_inner g) g.contMDiff _ fun _ _ ↦ rfl⟩
+      (f.isInvertible_inducedMetric_inner g) g.contMDiff (fun q v ↦ f.normalPart g q v) fun q v ↦ by
+        rw [normalPart_apply, tangentialPart_apply]⟩
 
 /-! ### Restriction to an open subset of the source -/
 

@@ -52,7 +52,8 @@ open CategoryTheory Topology
 namespace TauCeti.BasedTopologicalSpace
 
 /-- The product of based spaces with the compactly generated topology, based at the pair of the
-basepoints. -/
+basepoints. Its underlying set is all of `X × Y`; for the product of two subsets see
+`TauCeti.kelleyProd`. -/
 @[expose, implicit_reducible]
 def kelleyProd (X Y : BasedTopologicalSpace.{u}) : BasedTopologicalSpace.{u} where
   carrier := KelleyProd X.carrier Y.carrier

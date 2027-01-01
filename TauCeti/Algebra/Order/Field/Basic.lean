@@ -135,6 +135,8 @@ An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C
 * `TauCeti.one_add_sum_inv_pos`, `TauCeti.inv_le_one_add_sum_inv`: for nonnegative `x i`,
   `0 < 1 + ∑ i ∈ s, (x i)⁻¹` and `(x j)⁻¹ ≤ 1 + ∑ i ∈ s, (x i)⁻¹` for `j ∈ s`.
 * `TauCeti.nonneg_of_le_div_pow`: `0 ≤ A` from `0 ≤ a` and `a ≤ A / t ^ k` with `0 < t`.
+* `TauCeti.div_two_le_mul_one_sub_mul_div_two`: for a nonnegative step with `η * K ≤ 1`,
+  the sufficient decrease coefficient is at least `η / 2`.
 * `TauCeti.div_mul_add_mul_div_le_half`: `ε / (2 K) * a + b * (ε / (2 K)) ≤ ε / 2` when
   `0 ≤ ε`, `0 < K` and `a + b ≤ K`.
 * `TauCeti.mul_le_half_of_le_div`: `a * x ≤ r / 2` for `0 ≤ a`, `0 ≤ r` and
@@ -189,6 +191,11 @@ It records the averaging inequality `a / b ≤ (a + a') / (b + b')` for `a ≤ c
 
 It records that distinct numbers `1 / (m + 1)` and `1 / (n + 1)`, for natural `m` and `n`, are at
 least `1 / ((n + 1) (n + 2))` apart (`TauCeti.one_div_mul_le_abs_one_div_sub_one_div`).
+
+It records that `K * (ε / (K + 1)) ≤ ε` for nonnegative `ε` and `K` (`TauCeti.mul_div_add_one_le`).
+
+It records that `n (1 / ((n + 1) c)) c < 1` for a natural number `n` and any `c`
+(`TauCeti.mul_one_div_mul_lt_one`).
 -/
 
 public section
@@ -218,6 +225,13 @@ theorem abs_mul_mul_le_half_mul_add_sq_of_abs_le {R : Type*} [Field R] [LinearOr
     _ ≤ C * ((u ^ 2 + v ^ 2) / 2) :=
       mul_le_mul_of_nonneg_left hquad ((abs_nonneg A).trans hA)
     _ = _ := by ring
+
+/-- For a nonnegative step size `η` with `η * K ≤ 1`, the sufficient decrease coefficient
+`η * (1 - η * K / 2)` is at least half the step size. -/
+theorem div_two_le_mul_one_sub_mul_div_two {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {η K : 𝕜} (hη : 0 ≤ η) (hηK : η * K ≤ 1) :
+    η / 2 ≤ η * (1 - η * K / 2) := by
+  linarith only [mul_le_mul_of_nonneg_left hηK hη]
 
 /-- For `0 < p ≤ q` and `2 ≤ q²`, the ratio `q / (q² - 1)` is at most `2 / p`. -/
 theorem div_sq_sub_one_le_two_div {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
@@ -893,6 +907,25 @@ theorem one_div_mul_le_abs_one_div_sub_one_div {K : Type*} [Field K] [LinearOrde
     refine le_trans ?_ (neg_le_abs _)
     rw [neg_sub, div_sub_div _ _ hn.ne' hm.ne', div_le_div_iff₀ (by positivity) (by positivity)]
     nlinarith [mul_pos hm hn, mul_nonneg hn.le (sub_nonneg.2 h1)]
+
+/-- A nonnegative quantity `ε` is at least `K * (ε / (K + 1))` for `0 ≤ K`: dividing by `K + 1`
+absorbs the constant `K` without assuming `K ≠ 0`. -/
+theorem mul_div_add_one_le {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
+    {K ε : α} (hε : 0 ≤ ε) (hK : 0 ≤ K) : K * (ε / (K + 1)) ≤ ε := by
+  rw [mul_div_assoc', div_le_iff₀ (by positivity), mul_comm]
+  gcongr
+  exact le_add_of_nonneg_right zero_le_one
+
+/-- For a natural number `n` and any `c`, the value `ε = 1 / ((n + 1) c)` satisfies `n ε c < 1`.
+For `c ≠ 0` the left-hand side is `n / (n + 1)`, and for `c = 0` it is `0`. -/
+theorem mul_one_div_mul_lt_one {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (n : ℕ) (c : K) :
+    n * (1 / ((n + 1) * c)) * c < 1 := by
+  rcases eq_or_ne c 0 with hc | hc
+  · simp [hc]
+  rw [show n * (1 / ((n + 1) * c)) * c = (n / (n + 1) : K) by field_simp,
+    div_lt_iff₀ (by positivity)]
+  linarith
 
 end TauCeti
 

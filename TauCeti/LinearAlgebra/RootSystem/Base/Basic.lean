@@ -38,6 +38,8 @@ automorphisms of root pairings.
   automorphism group. `RootPairing.Base.map_eq_of_forall_mem_support` says an automorphism
   permuting the simple roots fixes the base, and `RootPairing.Base.mem_support_indexEquiv_iff` says
   it preserves simple-root membership in both directions.
+* `RootPairing.Base.map_eq_of_indexEquiv_apply`: an equivalence of root pairings that matches the
+  simple roots of two bases carries one base to the other.
 -/
 
 public section
@@ -117,6 +119,22 @@ theorem indexEquiv_mem_support_of_apply_eq {b : P.Base} {σ : P.Aut}
   have hij : (d i : ι) = j := congrArg Subtype.val hi
   rw [← hij, hπ]
   exact (d (π i)).property
+
+/-- An equivalence of root pairings that restricts to a bijection from the simple roots of `b` to
+those of `c` carries `b` to `c`. -/
+theorem map_eq_of_indexEquiv_apply {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} {b : P.Base} {c : Q.Base}
+    {e : P.Equiv Q} (σ : b.support ≃ c.support) (h : ∀ i : b.support, e.indexEquiv i = σ i) :
+    b.map e = c := by
+  classical
+  refine ext ?_
+  rw [support_map_eq]
+  ext j
+  rw [Finset.mem_image]
+  refine ⟨?_, fun hj ↦ ⟨σ.symm ⟨j, hj⟩, (σ.symm ⟨j, hj⟩).property, by simp [h]⟩⟩
+  rintro ⟨i, hi, rfl⟩
+  rw [h ⟨i, hi⟩]
+  exact (σ ⟨i, hi⟩).property
 
 /-- An automorphism carrying every simple root of `b` to a simple root fixes `b`. -/
 theorem map_eq_of_forall_mem_support {b : P.Base} {u : P.Aut}

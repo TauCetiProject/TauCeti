@@ -15,7 +15,9 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import TauCeti.Analysis.Convex.Segment.Basic
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Topology.Path.Extend.Basic
 
 /-!
@@ -156,12 +158,31 @@ not belong to any particular application.
   `∫ t in a..b, f t`.
 * `Path.intervalIntegral_extend_fract`: over `[0, 1]`, a loop read at the fractional part of the
   time has the same integrals as the loop itself.
+* `IntervalIntegrable.locallyIntegrableOn_Ici_iff`: changing the endpoint of a half-line preserves
+  local integrability if the function is integrable between the endpoints. This adapts a lemma
+  from B. Braams’s `lean-SFIT`, `SFIT/Laplace/Substitution.lean`.
 -/
 
 public section
 
 open MeasureTheory Set
 open scoped ComplexConjugate
+
+/-- If `f` is integrable between `a` and `b`, in either order, then `f` is locally integrable on
+`[a, ∞)` if and only if it is locally integrable on `[b, ∞)`. -/
+theorem IntervalIntegrable.locallyIntegrableOn_Ici_iff {E : Type*} [TopologicalSpace E]
+    [ENormedAddMonoid E] [TopologicalSpace.PseudoMetrizableSpace E] {f : ℝ → E} {μ : Measure ℝ}
+    [NullSingletonClass μ] {a b : ℝ} (hf : IntervalIntegrable f μ a b) :
+    LocallyIntegrableOn f (Ici a) μ ↔ LocallyIntegrableOn f (Ici b) μ := by
+  have key {a b : ℝ} (hf : IntervalIntegrable f μ a b) (hb : LocallyIntegrableOn f (Ici b) μ) :
+      LocallyIntegrableOn f (Ici a) μ := by
+    refine locallyIntegrableOn_Ici_of_integrableOn_Icc fun T hT ↦
+      (integrableOn_congr_set_ae Ioc_ae_eq_Icc).1
+        ((intervalIntegrable_iff_integrableOn_Ioc_of_le hT).1 ?_)
+    rcases le_total T b with hTb | hbT
+    · exact hf.mono_set (uIcc_subset_uIcc_left (mem_uIcc_of_le hT hTb))
+    · exact hf.trans (hb.integrableOn_uIcc_of_Ici hbT).intervalIntegrable
+  exact ⟨key hf.symm, key hf⟩
 
 /-- A nondecreasing integrand gives a supporting line for its primitive at either endpoint,
 even if the integrand has a jump there. -/
@@ -798,6 +819,23 @@ theorem integral_eq_zero_of_forall_lt {E : Type*} [NormedAddCommGroup E] [Normed
   filter_upwards [Measure.ae_ne μ a] with t hta ht
   rw [uIoc_of_ge hb] at ht
   exact hF t (lt_of_le_of_ne ht.2 hta)
+
+/-- Let `s` be an interval with greatest point `b`, and let `μ` vanish on singletons.
+For `x ∈ s`, integrating over `Ici x` against the restriction of `μ` to `s` with density
+`ENNReal.ofReal ∘ w` gives the interval integral of `max (w t) 0 • φ t` from `x` to `b`. -/
+theorem setIntegral_Ici_withDensity_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} [NullSingletonClass μ] {s : Set ℝ} {w : ℝ → ℝ} {b x : ℝ}
+    (hs : s.OrdConnected) (hb : IsGreatest s b) (hw : AEMeasurable w (μ.restrict s))
+    (hx : x ∈ s) (φ : ℝ → E) :
+    ∫ t in Ici x, φ t ∂(μ.restrict s).withDensity (fun t => ENNReal.ofReal (w t)) =
+      ∫ t in x..b, max (w t) 0 • φ t ∂μ := by
+  have hIcc : Icc x b ⊆ s := hs.out hx hb.1
+  have hIci : Ici x ∩ s = Icc x b :=
+    Subset.antisymm (fun t ht => ⟨ht.1, hb.2 ht.2⟩) fun t ht => ⟨ht.1, hIcc ht⟩
+  rw [restrict_withDensity measurableSet_Ici, Measure.restrict_restrict measurableSet_Ici, hIci,
+    TauCeti.MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul
+      (hw.mono_measure (Measure.restrict_mono hIcc le_rfl)) φ,
+    intervalIntegral.integral_of_le (hb.2 hx), ← integral_Icc_eq_integral_Ioc]
 
 /-- For a measure vanishing on singletons, integrating from `a` on the right half-line
 agrees with the interval integral to any `T ≥ a` beyond which the integrand vanishes. -/

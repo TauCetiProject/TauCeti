@@ -39,7 +39,8 @@ the two-sheeted `ℍ^± = GL(2, ℝ) ⧸ ℝ^× · SO(2)` of `TauCeti.UpperLower
 ## Main declarations
 
 * `TauCeti.UpperHalfPlane.stabilizer_I_eq_similitudeSubgroup`: the stabilizer of `i` is
-  `ℝ^× · O(2)`.
+  `ℝ^× · O(2)`; `TauCeti.UpperHalfPlane.mem_stabilizer_I_iff_exists_orthogonalGroup` is the same
+  with Mathlib's group `Matrix.orthogonalGroup (Fin 2) ℝ`.
 * `TauCeti.UpperHalfPlane.symmetricSpaceHomeomorph`: the equivariant homeomorphism
   `GL(2, ℝ) ⧸ ℝ^× · O(2) ≃ₜ ℍ`, `g ↦ g • i`.
 
@@ -93,6 +94,15 @@ theorem stabilizer_I_eq_similitudeSubgroup :
     simpa using key (-1) (by norm_num) (by linarith)
   · rw [gl_smul_I_eq_I_iff_of_pos hpos]
     simpa using key 1 (by norm_num) (by linarith)
+
+/-- The stabilizer of `i` in `GL(2, ℝ)` is `ℝ^× · O(2)`, with `O(2)` Mathlib's
+`Matrix.orthogonalGroup (Fin 2) ℝ`. -/
+theorem mem_stabilizer_I_iff_exists_orthogonalGroup {g : GL (Fin 2) ℝ} :
+    g ∈ MulAction.stabilizer (GL (Fin 2) ℝ) UpperHalfPlane.I ↔
+      ∃ r : ℝˣ, ∃ k ∈ orthogonalGroup (Fin 2) ℝ,
+        (g : Matrix (Fin 2) (Fin 2) ℝ) = (r : ℝ) • k := by
+  rw [stabilizer_I_eq_similitudeSubgroup,
+    mem_generalLinear_similitudeSubgroup_iff_exists_orthogonalGroup]
 
 /-- **The upper half-plane is the symmetric space of `GL(2, ℝ)`**: the orbit map `g ↦ g • i` of
 `UpperHalfPlane.glAction` induces a homeomorphism `GL(2, ℝ) ⧸ ℝ^× · O(2) ≃ₜ ℍ`. It is the
