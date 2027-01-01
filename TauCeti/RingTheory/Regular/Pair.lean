@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
+public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.Operations
 
 import TauCeti.RingTheory.Ideal.Span.Pair
@@ -33,6 +35,13 @@ element of a weakly regular pair may be replaced by a divisor
 Over a Noetherian local ring, a pair `a, b` extending `f` to a weakly regular sequence `f, a, b`
 stays weakly regular modulo every power of `f`
 (`RingTheory.Sequence.IsWeaklyRegular.isWeaklyRegular_quotSMulTop_pow`).
+
+For a submodule `N ⊆ M` and `s ∈ M`, suppose that `r s ∈ N` for finitely many scalars `r` with no
+common torsion in `M`. If a localization of `N` has a weakly regular pair in the radical of the
+ideal `{r | r s ∈ N}`, then `s` lies in `N` after multiplication by a denominator of that
+localization (`RingTheory.Sequence.IsWeaklyRegular.exists_smul_mem_range_of_mem_radical_map_colon`).
+This is the algebraic step of Hartogs extension at a point of a scheme whose local ring contains a
+regular pair.
 
 This file also records `TauCeti.eq_zero_or_isSMulRegular_quotSMulTop_pow` (extending regularity
 of `p` on `M ⧸ zⁿ M` to include the degenerate case `p = 0`) and
@@ -297,3 +306,84 @@ theorem LinearMap.comap_span_pow_pair_smul_top_le {F : Type*} [AddCommGroup F] [
       exact ⟨m, u' + t • m', by module⟩
 
 end Pow
+
+section Extension
+
+variable {R S N' : Type*} [CommRing R] [CommRing S] [Algebra R S]
+  [AddCommGroup N'] [Module R N'] [Module S N'] [IsScalarTower R S N']
+
+/-- The scalars `t` such that the equations `t uₖ = vₖ x` have a common solution `x` form an ideal:
+if all elements of an ideal `I` of `R` have this property, so do all elements of `I S`. -/
+private theorem TauCeti.exists_forall_smul_eq_smul_of_mem_map {I : Ideal R} {ι : Type*}
+    {u : ι → N'} {v : ι → S} (h : ∀ r ∈ I, ∃ x : N', ∀ k, r • u k = v k • x) {t : S}
+    (ht : t ∈ I.map (algebraMap R S)) : ∃ x : N', ∀ k, t • u k = v k • x := by
+  induction ht using Submodule.span_induction with
+  | mem _ hr =>
+    obtain ⟨r, hr, rfl⟩ := hr
+    simpa only [algebraMap_smul] using h r hr
+  | zero => exact ⟨0, fun k ↦ by rw [zero_smul, smul_zero]⟩
+  | add t t' _ _ ht ht' =>
+    obtain ⟨x, hx⟩ := ht
+    obtain ⟨x', hx'⟩ := ht'
+    exact ⟨x + x', fun k ↦ by rw [add_smul, smul_add, hx, hx']⟩
+  | smul c t _ ht =>
+    obtain ⟨x, hx⟩ := ht
+    exact ⟨c • x, fun k ↦ by rw [smul_assoc, hx, smul_comm]⟩
+
+/-- **Extension at a localization with a regular pair.** Let `f : N → M` be an injective map of
+`R`-modules and `s ∈ M`, and let `I = {r | r s ∈ f(N)}`. Suppose that `I` contains a finite set `F`
+such that no nonzero element of `M` is killed by `F`. Let `N'` be the localization of `N` at a
+submonoid `W` of `R`, and let `S` be an `R`-algebra acting on `N'`, for instance the localization of
+`R` at `W`. If the radical of `I S` contains a weakly regular pair `a, b` on `N'`, then
+`w s ∈ f(N)` for some `w ∈ W`. -/
+theorem RingTheory.Sequence.IsWeaklyRegular.exists_smul_mem_range_of_mem_radical_map_colon
+    {N M : Type*} [AddCommGroup N] [Module R N] [AddCommGroup M] [Module R M]
+    (W : Submonoid R) (g : N →ₗ[R] N') [IsLocalizedModule W g]
+    {f : N →ₗ[R] M} (hf : Function.Injective f) {s : M} (F : Finset R)
+    (hF : ∀ r ∈ F, r • s ∈ LinearMap.range f) (hF' : ∀ t : M, (∀ r ∈ F, r • t = 0) → t = 0)
+    {a b : S} (h : IsWeaklyRegular N' [a, b])
+    (ha : a ∈ (((LinearMap.range f).colon {s}).map (algebraMap R S)).radical)
+    (hb : b ∈ (((LinearMap.range f).colon {s}).map (algebraMap R S)).radical) :
+    ∃ w ∈ W, w • s ∈ LinearMap.range f := by
+  obtain ⟨n, hn⟩ := ha
+  obtain ⟨m, hm⟩ := hb
+  -- There is `x : N'` which plays the role of `aⁿ s`: if `i s = f z`, then `aⁿ z = i x`.
+  obtain ⟨x, hx⟩ := TauCeti.exists_forall_smul_eq_smul_of_mem_map
+    (u := fun k : {k : R × N // f k.2 = k.1 • s} ↦ g k.val.2)
+    (v := fun k ↦ algebraMap R S k.val.1) (fun r hr ↦ by
+      obtain ⟨y, hy⟩ := Submodule.mem_colon_singleton.1 hr
+      refine ⟨g y, fun ⟨⟨i, z⟩, hz⟩ ↦ ?_⟩
+      rw [algebraMap_smul, ← map_smul, ← map_smul]
+      exact congrArg g (hf (by rw [map_smul, map_smul, hz, hy, smul_comm]))) hn
+  -- Hence `bᵐ x` is divisible by `aⁿ`, and so is `x`, since `bᵐ` is regular modulo `aⁿ`.
+  obtain ⟨y, hy⟩ := TauCeti.exists_forall_smul_eq_smul_of_mem_map
+    (u := fun _ : Unit ↦ x) (v := fun _ ↦ a ^ n) (fun r hr ↦ by
+      obtain ⟨y, hy⟩ := Submodule.mem_colon_singleton.1 hr
+      exact ⟨g y, fun _ ↦ by rw [hx ⟨(r, y), hy⟩, algebraMap_smul]⟩) hm
+  obtain ⟨c, -, hc⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1
+    (TauCeti.isSMulRegular_quotSMulTop_iff.1 (h.isSMulRegular_quotSMulTop_pow n m) x y (hy ()).symm)
+  -- So `c : N'` plays the role of `s`: if `i s = f z`, then `z = i c`. Write `w c = z`.
+  have hc' (i : R) (z : N) (hz : f z = i • s) : g z = i • c :=
+    ((isWeaklyRegular_cons_iff N' a [b]).1 h).1.pow n <|
+      (hx ⟨(i, z), hz⟩).trans (by rw [algebraMap_smul, ← hc, smul_comm])
+  obtain ⟨⟨z, w⟩, hz⟩ := IsLocalizedModule.surj W g c
+  have key (r : R) : ∃ v : W, r ∈ F → v.val • r • (w.val • s - f z) = 0 := by
+    by_cases hr : r ∈ F
+    swap
+    · exact ⟨1, fun h ↦ absurd h hr⟩
+    obtain ⟨e, he⟩ := hF r hr
+    obtain ⟨v, hv⟩ := (IsLocalizedModule.eq_iff_exists W g (x₁ := w.val • e) (x₂ := r • z)).1 <| by
+      rw [map_smul, map_smul, hc' r e he, ← hz, Submonoid.smul_def, smul_comm]
+    refine ⟨v, fun _ ↦ ?_⟩
+    rw [smul_sub r, smul_comm r, ← he, ← map_smul, ← map_smul, smul_sub, ← map_smul, ← map_smul,
+      sub_eq_zero]
+    exact congrArg f hv
+  choose v hv using key
+  -- The product of these elements kills `w s - f z`.
+  refine ⟨(∏ r ∈ F, v r : W) * w.val, mul_mem (SetLike.coe_mem _) w.property,
+    ((∏ r ∈ F, v r : W) : R) • z, (sub_eq_zero.1 (hF' _ fun r hr ↦ ?_)).symm⟩
+  obtain ⟨d, hd⟩ := Finset.dvd_prod_of_mem v hr
+  rw [map_smul, mul_smul, ← smul_sub, smul_comm, hd, mul_comm (v r), Submonoid.coe_mul, mul_smul,
+    hv r hr, smul_zero]
+
+end Extension
