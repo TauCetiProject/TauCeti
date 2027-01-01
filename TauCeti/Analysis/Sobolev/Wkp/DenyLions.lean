@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Normed.Module.Quotient
-import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 
 /-!
 # The Deny–Lions lemma from compactness
@@ -36,10 +35,11 @@ On a preconnected open subset `Ω` of `EuclideanSpace ℝ ι`, the kernel `N` is
 top seminorm `TauCeti.Wkp.quotientSeminorm m` are equivalent norms. On a nonempty bounded `Ω`, the
 projection form becomes a continuous linear map `π` from `W^{m+1,p}(Ω)` to the polynomial functions
 of degree at most `m` that recovers each polynomial from its Sobolev class and satisfies
-`‖u - π u‖_{m+1,p} ≤ C * |u|_{m+1,p}`. Preconnectedness cannot be dropped: on a bounded open set
-that is not preconnected, a function equal to `0` on one piece and `1` on the other has vanishing
-gradient but is not almost everywhere equal to a constant, and the quotient norm modulo constants is
-not bounded by any multiple of the top seminorm.
+`‖u - π u‖_{m+1,p} ≤ C * |u|_{m+1,p}`. Preconnectedness cannot be dropped: on an open set of
+finite measure that is not preconnected, a function equal to `0` on one piece and `1` on the other
+has vanishing top seminorm but is not almost everywhere a polynomial of degree at most `m`
+(`TauCeti.Wkp.exists_seminorm_top_eq_zero_and_notMem_polynomialClasses_of_not_isPreconnected`),
+so the quotient norm is not bounded by any multiple of the top seminorm.
 
 The argument is Peetre's compact-error estimate in its quotient form,
 `ContinuousLinearMap.exists_norm_quotientMk_ker_le_of_compact_estimate`, and in its projection form,
@@ -63,10 +63,9 @@ The corresponding statements on bounded Lipschitz domains are in
 * `TauCeti.Wkp.exists_polynomialProjection_norm_sub_le_of_isCompactOperator`: on a nonempty bounded
   preconnected domain, a continuous linear projection onto the polynomials of degree at most `m`
   whose error is bounded by the top seminorm.
-* `TauCeti.Wkp.exists_seminorm_one_eq_zero_and_notMem_polynomialClasses_of_not_isPreconnected`,
-  `TauCeti.Wkp.not_exists_norm_le_quotientSeminorm_of_not_isPreconnected`: on a domain that is not
-  preconnected, the top seminorm vanishes on a non-constant function and the Deny–Lions bound
-  fails.
+* `TauCeti.Wkp.not_exists_norm_le_quotientSeminorm_of_not_isPreconnected`: on an open set of
+  finite measure that is not preconnected, for every `m` and `1 ≤ p ≤ ∞`, no constant bounds the
+  quotient norm on `W^{m+1,p}(Ω) ⧸ polynomialClasses (m + 1) m` by the descended top seminorm.
 
 ## References
 
@@ -222,56 +221,27 @@ theorem exists_polynomialProjection_norm_sub_le_of_isCompactOperator
 
 /-! ### Preconnectedness is needed -/
 
-/-- **A gradient-free Sobolev function that is not a constant.** If the open set `Ω` has finite
-measure and is not preconnected, some `u ∈ W^{1,p}(Ω)` has vanishing top seminorm `|u|_{1,p}` but
-does not agree almost everywhere with a constant. For a splitting of `Ω` into disjoint nonempty
-open pieces, the function equal to `1` on one piece and to `0` on the other is one. So
-`TauCeti.Wkp.seminorm_top_eq_zero_iff` and `TauCeti.Wkp.ker_iteratedGradientL` need
-preconnectedness already for `m = 0`. -/
-theorem exists_seminorm_one_eq_zero_and_notMem_polynomialClasses_of_not_isPreconnected
-    [IsFiniteMeasure (ν.restrict (Ω : Set (EuclideanSpace ℝ ι)))]
-    (hc : ¬IsPreconnected (Ω : Set (EuclideanSpace ℝ ι))) :
-    ∃ u : Wkp ν Ω p 1, seminorm 1 1 le_rfl u = 0 ∧ u ∉ polynomialClasses 1 0 := by
-  by_contra! h
-  -- Otherwise every `u` with vanishing gradient is a constant, which would give a
-  -- Poincaré–Wirtinger inequality with the constant `∞`.
-  refine W1p.not_exists_forall_exists_eLpNorm_value_sub_le_of_not_isPreconnected (mu := ν)
-    (p := p) hc ⟨⊤, fun u => ?_⟩
-  by_cases hg : W1p.gradient u = 0
-  · -- View `u` as an element of `W^{1,p}(Ω)`, which is `W1p` up to unfolding.
-    obtain ⟨v, hval, hgrad⟩ : ∃ v : Wkp ν Ω p 1,
-        W1p.value v = W1p.value u ∧ W1p.gradient v = W1p.gradient u := ⟨u, rfl, rfl⟩
-    obtain ⟨q, hq, hv⟩ := mem_polynomialClasses_iff.1 <| h v (by
-      rw [seminorm_succ_self_apply, iteratedGradient_zero, hgrad, hg, norm_zero])
-    obtain ⟨c, rfl⟩ := (mem_polynomialsDegLE_zero_iff ι).1 hq
-    rw [value_one, hval] at hv
-    refine ⟨c, le_of_eq_of_le ?_ zero_le⟩
-    rw [← eLpNorm_zero (ε := ℝ) (p := p) (μ := ν.restrict Ω)]
-    exact eLpNorm_congr_ae (hv.mono fun x hx => sub_eq_zero.2 hx)
-  · exact ⟨0, by rw [ENNReal.top_mul (by simpa using hg)]; exact le_top⟩
-
-/-- **Preconnectedness is needed in the Deny–Lions lemma.** If the open set `Ω` is bounded and
-not preconnected, no constant `C` bounds the quotient norm on
-`W^{1,p}(Ω) ⧸ polynomialClasses 1 0` by `C` times the descended top seminorm, for any
+/-- **Preconnectedness is needed in the Deny–Lions lemma.** If the open set `Ω` has finite measure
+and is not preconnected, then for every `m` no constant `C` bounds the quotient norm on
+`W^{m+1,p}(Ω) ⧸ polynomialClasses (m + 1) m` by `C` times the descended top seminorm, for any
 `1 ≤ p ≤ ∞`. The class of the function of
-`TauCeti.Wkp.exists_seminorm_one_eq_zero_and_notMem_polynomialClasses_of_not_isPreconnected` has
-positive quotient norm and vanishing top seminorm. This happens even when forgetting the gradient
-is compact, as it is on two disjoint intervals, so the hypothesis of preconnectedness in
+`TauCeti.Wkp.exists_seminorm_top_eq_zero_and_notMem_polynomialClasses_of_not_isPreconnected` has
+positive quotient norm and vanishing top seminorm. This happens even when forgetting the top
+derivative is compact, as it is on two disjoint intervals, so the hypothesis of preconnectedness in
 `TauCeti.Wkp.exists_norm_le_quotientSeminorm_of_isCompactOperator` cannot be dropped. -/
 theorem not_exists_norm_le_quotientSeminorm_of_not_isPreconnected
-    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι)))
-    (hc : ¬IsPreconnected (Ω : Set (EuclideanSpace ℝ ι))) :
-    ¬∃ C : ℝ, ∀ x : Wkp ν Ω p 1 ⧸ polynomialClasses 1 0, ‖x‖ ≤ C * quotientSeminorm 0 x := by
+    [IsFiniteMeasure (ν.restrict (Ω : Set (EuclideanSpace ℝ ι)))]
+    (hc : ¬IsPreconnected (Ω : Set (EuclideanSpace ℝ ι))) (m : ℕ) :
+    ¬∃ C : ℝ, ∀ x : Wkp ν Ω p (m + 1) ⧸ polynomialClasses (m + 1) m,
+      ‖x‖ ≤ C * quotientSeminorm m x := by
   rintro ⟨C, hC⟩
-  have : IsFiniteMeasure (ν.restrict (Ω : Set (EuclideanSpace ℝ ι))) :=
-    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
   obtain ⟨u, hu0, hu⟩ :=
-    exists_seminorm_one_eq_zero_and_notMem_polynomialClasses_of_not_isPreconnected (ν := ν)
-      (p := p) hc
+    exists_seminorm_top_eq_zero_and_notMem_polynomialClasses_of_not_isPreconnected (mu := ν)
+      (p := p) hc m
   have h := hC (Submodule.Quotient.mk u)
   rw [quotientSeminorm_mk, hu0, mul_zero] at h
   refine hu ?_
-  rw [← SetLike.mem_coe, ← (isClosed_polynomialClasses hb 1 0).closure_eq]
+  rw [← SetLike.mem_coe, ← (isClosed_polynomialClasses (m + 1) m).closure_eq]
   exact QuotientAddGroup.norm_mk_eq_zero_iff_mem_closure.1 (le_antisymm h (norm_nonneg _))
 
 end Polynomial

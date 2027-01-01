@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Wkp.DenyLions
 public import TauCeti.Examples.Analysis.PDE.Neumann.TwoIntervals
 import TauCeti.Analysis.Normed.Module.Quotient
+import TauCeti.Analysis.Sobolev.Wkp.Compactness
 import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 
 /-!
@@ -166,13 +167,8 @@ theorem isCompactOperator_lowerOrderL_and_not_exists_norm_le_quotientSeminorm {p
     IsCompactOperator (lowerOrderL (mu := volume) (Omega := twoIntervals) (p := p) 0) ∧
       ¬∃ C : ℝ, ∀ x : Wkp volume twoIntervals p 1 ⧸ polynomialClasses 1 0,
         ‖x‖ ≤ C * quotientSeminorm 0 x :=
-  ⟨by
-    -- `lowerOrderL 0` is the value map of `W1p`, which `Wkp … 1` unfolds to.
-    have h : ⇑(lowerOrderL (mu := volume) (Omega := twoIntervals) (p := p) 0) =
-        fun u => W1p.value u := funext fun u => by rw [lowerOrderL_apply, lowerOrder_zero]
-    rw [h]
-    exact isCompactOperator_value_twoIntervals,
-    not_exists_norm_le_quotientSeminorm_of_not_isPreconnected isBounded_twoIntervals
-      not_isPreconnected_twoIntervals⟩
+  ⟨isCompactOperator_lowerOrderL_of_isCompactOperator_w1pValue
+      isCompactOperator_value_twoIntervals 0,
+    not_exists_norm_le_quotientSeminorm_of_not_isPreconnected not_isPreconnected_twoIntervals 0⟩
 
 end TauCeti.Examples.TwoIntervalsStep
