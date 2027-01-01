@@ -7,7 +7,6 @@ module
 public import TauCeti.Probability.Distributions.Stable.LevyMeasure.Triplet
 public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
 public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Zero
-public import TauCeti.Probability.Distributions.Pareto.Basic
 public import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 /-!
 # Triplet calculations for the spectrally positive stable law

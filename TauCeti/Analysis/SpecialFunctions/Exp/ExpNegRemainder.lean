@@ -10,10 +10,10 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 # The second-order exponential remainder
 For real `y, r`, `expNegRemainder y r = exp (-y r) - 1 + y r`. We record its defining equation,
 nonnegativity, one-sided linear bound, quadratic bound on `|y r| ≤ 1`, symmetry, scaling identity
-`expNegRemainder (B * y) (r / B) = expNegRemainder y r`, joint continuity and monotonicity in `y`.
-Against the centred law of an offspring variable, the integral of `expNegRemainder` is the
-generating-function defect `f (1 - u) - (1 - u)` divided by `1 - u`, where `f` is the offspring
-generating function. -/
+`expNegRemainder (B * y) (r / B) = expNegRemainder y r` for `B ≠ 0`, joint continuity and
+monotonicity in `y` on `[0, ∞)`. For an offspring law of mean one and `0 < u < 1`, the integral of
+`expNegRemainder (-log (1 - u)) (k - 1)` under the law is the generating-function defect
+`f (1 - u) - (1 - u)` divided by `1 - u`, where `f` is the offspring generating function. -/
 public section
 noncomputable section
 open Set

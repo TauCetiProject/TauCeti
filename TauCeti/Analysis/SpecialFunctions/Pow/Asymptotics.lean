@@ -14,7 +14,6 @@ import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Topology.Order.Monotone.JointContinuity
 
 /-!
 # Power-law asymptotics
@@ -216,11 +215,6 @@ finite-energy solution has no energy on a ball. Letting the inner radius `r` ten
 every `δ > 0` some `r ∈ (0, b]` has `C (r / b)^α < δ` (`Real.exists_mem_Ioc_mul_div_rpow_lt`);
 this is how energy is shown not to concentrate at a point.
 
-## Moving-point limits of powers
-
-If `F · y` is eventually monotone near `c` and converges pointwise to `s ↦ s ^ p` near `c`, then
-`F (x j) (nidx j) → c ^ p` whenever `x j → c` and `nidx j` tends to the index filter
-(`TauCeti.tendsto_comp_nhds_of_monotoneOn_rpow`).
 -/
 
 public section
@@ -841,19 +835,6 @@ theorem eventually_forall_mem_Icc_rpow_of_forall_ge_rpow_one_div {J : ℝ} {P : 
   obtain ⟨x₀, hx₀⟩ := eventually_atTop.mp (h hJ)
   filter_upwards [eventually_gt_atTop 1, eventually_ge_atTop x₀] with y hy hy₀ x hx
   exact hx₀ x (hy₀.trans hx.1) y (pos_and_rpow_one_div_le_of_mem_Icc_rpow hy hx).2
-
-/-- **Moving-point limit with a power limit.** If `F · y` is eventually monotone on `I ∈ 𝓝 c`,
-`F s y → s ^ p` eventually near `c`, `x j → c` and `nidx j` tends to the index filter `l'`, then
-`F (x j) (nidx j) → c ^ p`. -/
-theorem tendsto_comp_nhds_of_monotoneOn_rpow {ι κ : Type*} {l : Filter ι} {l' : Filter κ}
-    {F : ℝ → κ → ℝ} {I : Set ℝ} {c p : ℝ} (hc : 0 < c) (hI : I ∈ 𝓝 c)
-    (hmono : ∀ᶠ y in l', MonotoneOn (F · y) I)
-    (hpoint : ∀ᶠ s in 𝓝 c, Tendsto (F s) l' (𝓝 (s ^ p)))
-    {x : ι → ℝ} {nidx : ι → κ} (hx : Tendsto x l (𝓝 c)) (hn : Tendsto nidx l l') :
-    Tendsto (fun j => F (x j) (nidx j)) l (𝓝 (c ^ p)) := by
-  have hg : ContinuousAt (fun s : ℝ => s ^ p) c := Real.continuousAt_rpow_const c p (Or.inl hc.ne')
-  exact tendsto_comp_nhds_of_monotoneOn (t := c) (g := fun s : ℝ => s ^ p) (F := F) (I := I)
-    hI hmono hg hpoint hx hn
 
 end TauCeti
 

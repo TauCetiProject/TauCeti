@@ -21,8 +21,8 @@ below at `-n` (`Real.eventually_max_neg_eq`).
 
 The closed-interval cutoff `Real.truncate c` is `x` on `[-c, c]` and `0` outside. Its branch
 simp lemmas, absolute-value bounds, behaviour under reflection and dilation
-(`Real.truncate_neg`, `Real.truncate_mul`, `Real.truncate_mul_div`), measurability and continuity
-away from `|x| = c` support
+(`Real.truncate_neg`, `Real.truncate_mul`, `Real.truncate_mul_abs_div`), measurability and
+continuity away from `|x| = c` support
 truncated moments, the three-series theorem and (at level one) Lévy–Khintchine triplets. On
 `[0, ∞)` it is the indicator of `(0, c]` (`Real.truncate_eq_indicator_Ioc_of_nonneg`), the form
 used for measures without negative jumps. At level one it differs by at most `min 1 (x ^ 2)` both
@@ -131,12 +131,15 @@ theorem truncate_mul (c a x : ℝ) : truncate c (a * x) = a * truncate (c / |a|)
   · simp
   · simp only [truncate_apply, abs_mul, le_div_iff₀' (abs_pos.2 ha), mul_ite, mul_zero]
 
-/-- Dividing a truncation by a positive level: `truncate (c * B) x / B = truncate c (x / B)`. -/
-theorem truncate_mul_div {c B x : ℝ} (hB : 0 < B) :
-    truncate (c * B) x / B = truncate c (x / B) := by
-  have hX : x = B * (x / B) := by field_simp [hB.ne']
-  rw [hX, truncate_mul, abs_of_pos hB, show c * B / B = c by field_simp [hB.ne']]
-  field_simp [hB.ne']
+/-- Dividing a truncation by a level: `truncate (c * |B|) x / B = truncate c (x / B)`. -/
+theorem truncate_mul_abs_div (c B x : ℝ) :
+    truncate (c * |B|) x / B = truncate c (x / B) := by
+  rcases eq_or_ne B 0 with rfl | hB
+  · simp
+  · have hBabs : |B| ≠ 0 := (abs_pos.mpr hB).ne'
+    have hX : x = B * (x / B) := by field_simp [hB]
+    rw [hX, truncate_mul, show c * |B| / |B| = c by field_simp [hBabs]]
+    field_simp [hB]
 
 /-- The difference of the truncations at two levels, as the product of `x` with a difference of
 indicators. -/

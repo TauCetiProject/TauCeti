@@ -93,8 +93,10 @@ the moments and the extinction of the process.
   `MeasureTheory.Measure.integral_pow_gwKernel` is the same identity at a point of `ℝ` or `ℂ`.
 * `TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero`,
   `TauCeti.Probability.iterate_pgf_zero_mem_Ico`,
-  `TauCeti.Probability.one_sub_iterate_pgf_zero_pos`: for an offspring law of nonzero mean,
-  `f s < 1` for `|s| < 1`, the iterates `f^[n] 0` lie in `[0, 1)`, and `1 - f^[n] 0` is positive.
+  `TauCeti.Probability.one_sub_iterate_pgf_zero_pos`,
+  `TauCeti.Probability.one_sub_iterate_pgf_zero_le_one`: for an offspring law of nonzero mean,
+  `f s < 1` for `|s| < 1`, the iterates `f^[n] 0` lie in `[0, 1)`, and `1 - f^[n] 0` is positive
+  and at most one.
 
 ## References
 
@@ -369,6 +371,12 @@ theorem _root_.TauCeti.Probability.iterate_pgf_zero_mem_Ico [IsProbabilityMeasur
 theorem _root_.TauCeti.Probability.one_sub_iterate_pgf_zero_pos [IsProbabilityMeasure ν]
     (hm : ν.offspringMean ≠ 0) (n : ℕ) : 0 < 1 - (pgf id ν)^[n] 0 :=
   sub_pos.2 (iterate_pgf_zero_mem_Ico hm n).2
+
+/-- For a probability offspring law, the survival probabilities `s j = 1 - f^[j] 0` are at most
+one. -/
+theorem _root_.TauCeti.Probability.one_sub_iterate_pgf_zero_le_one [IsProbabilityMeasure ν]
+    (j : ℕ) : 1 - (pgf id ν)^[j] 0 ≤ 1 := by
+  have h := (iterate_pgf_zero_mem_Icc (ν := ν) j).1; linarith
 
 /-- The generation kernel of the Galton–Watson process with offspring law `ν`: from a generation
 of `n` individuals, each of whom has offspring independently with law `ν`, the next generation has

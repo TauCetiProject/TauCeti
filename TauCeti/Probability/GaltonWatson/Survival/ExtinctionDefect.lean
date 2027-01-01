@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 public import TauCeti.Probability.GaltonWatson.OffspringSum.Stable
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Laplace
 public import TauCeti.Analysis.SpecialFunctions.Log.Limits
+import TauCeti.Topology.Order.Monotone.JointContinuity
 /-!
 # The generating-function defect and its Laplace limit
 If the centered sums divided by an eventually positive norming `B n` converge to
@@ -74,14 +75,14 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hQstable : IsStableLawWithIndex α Q := by
     simpa only [Q] using isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩
   let : IsProbabilityMeasure Q := hQstable.isProbabilityMeasure
-  have hhiid := isIndependentIdenticallyDistributed_centered_infinitePi (ν := ν)
+  have hhiid := isIndependentIdenticallyDistributed_sub_one_infinitePi (ν := ν)
   have hindep : iIndepFun X P := by simpa only [P, X] using hhiid.iIndepFun
   have hident : ∀ i, IdentDistrib (X i) (X 0) P P := fun i => by
     simpa only [P, X] using hhiid.identDistrib i 0
-  have hconvQ := tendstoInDistribution_sum_centered_infinitePi (ν := ν) (Q := Q)
+  have hconvQ := tendstoInDistribution_sum_sub_one_infinitePi (ν := ν) (Q := Q)
     (by simpa only [Q] using hconv)
   have hBtop : Tendsto B atTop atTop :=
-    tendsto_norming_atTop_centered_infinitePi hQstable.not_isDegenerate hB
+    tendsto_norming_atTop_sub_one_infinitePi hQstable.not_isDegenerate hB
       (by simpa only [Q] using hconv)
   have hX0int : Integrable (X 0) P :=
     iIndepFun.integrable_of_tendstoInDistribution (a := B) (b := fun _ : ℕ => (0 : ℝ))
@@ -111,9 +112,10 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   let z : ℕ → ℝ := fun n => -B n * Real.log (1 - y / B n)
   have hzlim : Tendsto z atTop (𝓝 y) := TauCeti.tendsto_neg_mul_log_one_sub_div hBtop
   have hTz : Tendsto (fun n : ℕ => T n (z n)) atTop (𝓝 (y ^ α)) := by
-    exact TauCeti.tendsto_comp_nhds_of_monotoneOn_rpow (F := fun z n => T n z) hy
-      (Ioi_mem_nhds hy) hTmono ((eventually_gt_nhds hy).mono fun z hz => hphi z hz)
-      hzlim tendsto_id
+    exact TauCeti.tendsto_comp_nhds_of_monotoneOn (t := y) (g := fun s : ℝ => s ^ α)
+      (F := fun z n => T n z) (I := Set.Ioi (0 : ℝ)) (Ioi_mem_nhds hy) hTmono
+      (Real.continuousAt_rpow_const y α (Or.inl hy.ne'))
+      ((eventually_gt_nhds hy).mono fun z hz => hphi z hz) hzlim tendsto_id
   -- Stage 4: identify the defect with the truncated Laplace integral and pass to the limit.
   have hDeq : ∀ᶠ n : ℕ in atTop, (n : ℝ) * ν.pgfDefect (y / B n) = (1 - y / B n) * T n (z n) := by
     filter_upwards [hu_event, hB] with n hn hBpos

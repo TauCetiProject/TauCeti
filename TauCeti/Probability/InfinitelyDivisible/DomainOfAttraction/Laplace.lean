@@ -9,7 +9,6 @@ public import TauCeti.Probability.Distributions.Stable.Classification
 public import TauCeti.Probability.Moments.IntegrableExpMul
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.MeasureTheory.Function.TendstoInDistribution
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.TruncatedMoments
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Moments
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
@@ -50,7 +49,9 @@ private theorem ae_div_mul_indicator_eq_sub_truncate_div {Ω : Type*} [Measurabl
   have hMpos : 0 < M := lt_trans zero_lt_one hM1
   have hBpos : 0 < B n := lt_of_lt_of_le zero_lt_one hn; filter_upwards [hlower] with ω hlow
   have hRlow : -M ≤ X 0 ω / B n := neg_le_div_of_lower_bound hlow hn hM1 hMlow
-  rw [Real.truncate_mul_div hBpos]; by_cases hgt : M < X 0 ω / B n
+  have htrunc : Real.truncate (M * B n) (X 0 ω) / B n = Real.truncate M (X 0 ω / B n) := by
+    simpa only [abs_of_pos hBpos] using Real.truncate_mul_abs_div M (B n) (X 0 ω)
+  rw [htrunc]; by_cases hgt : M < X 0 ω / B n
   · have htr0 : Real.truncate M (X 0 ω / B n) = 0 :=
       Real.truncate_of_lt_abs (by rwa [abs_of_pos (lt_trans hMpos hgt)])
     rw [indicator_of_mem (mem_Ioi.mpr hgt), htr0]; simp
@@ -192,8 +193,8 @@ private theorem ae_abs_expNegRemainder_div_sub_mul_cutoff_le {Ω : Type*} [Measu
   have hRlow : -M ≤ X 0 ω / B n := neg_le_div_of_lower_bound hlow hn hM1 hMlow
   have hscalar := abs_expNegRemainder_sub_mul_cutoff_le hy hδ1 hM1 hyδ hRlow χ hχ01
     hχplateau
-  have htrunc : Real.truncate (δ * B n) (X 0 ω) / B n = Real.truncate δ (X 0 ω / B n) :=
-    Real.truncate_mul_div hBpos
+  have htrunc : Real.truncate (δ * B n) (X 0 ω) / B n = Real.truncate δ (X 0 ω / B n) := by
+    simpa only [abs_of_pos hBpos] using Real.truncate_mul_abs_div δ (B n) (X 0 ω)
   have hnear_eq : ((Icc (-δ) δ).indicator (fun r : ℝ => r ^ 2) (X 0 ω / B n)) =
       (Real.truncate (δ * B n) (X 0 ω) / B n) ^ 2 := by
     rw [htrunc, Real.truncate_def]; by_cases hmem : X 0 ω / B n ∈ Icc (-δ) δ <;> simp [hmem]

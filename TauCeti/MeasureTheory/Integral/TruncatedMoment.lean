@@ -48,7 +48,8 @@ may be infinite. Without that hypothesis it still tends to the second moment whe
   `L₀ x + x² μ {|y| > x} = ∫_0^x 2 t μ {|y| > t} dt`.
 * `TauCeti.truncSecondMoment_map_sub`: the truncated second moment of a translate.
 * `TauCeti.truncSecondMoment_map_mul`: the truncated second moment of a dilation.
-* `TauCeti.tendsto_truncSecondMoment_nhdsGT_zero`: it tends to `0` at `0⁺` if `y²` is integrable.
+* `TauCeti.tendsto_truncSecondMoment_nhdsGT_zero`: it tends to `0` at `0⁺` if `y²` is integrable
+  on some symmetric interval `[-r, r]` with `r > 0`.
 -/
 
 public section
@@ -326,9 +327,10 @@ theorem truncSecondMoment_map_mul (μ : Measure ℝ) (a x : ℝ) :
     rw [hpre, show (fun y : ℝ => (a * y) ^ 2) = fun y => a ^ 2 * y ^ 2 by funext y; ring,
       integral_const_mul]
 
-/-- The truncated second moment tends to `0` at `0⁺` when `y²` is integrable on `[-1, 1]`. -/
-theorem tendsto_truncSecondMoment_nhdsGT_zero (μ : Measure ℝ)
-    (hint : IntegrableOn (fun r : ℝ => r ^ 2) (Icc (-1 : ℝ) 1) μ) :
+/-- The truncated second moment tends to `0` at `0⁺` when `y²` is integrable on `[-r, r]` for
+some `r > 0`. -/
+theorem tendsto_truncSecondMoment_nhdsGT_zero (μ : Measure ℝ) {r : ℝ} (hr : 0 < r)
+    (hint : IntegrableOn (fun y : ℝ => y ^ 2) (Icc (-r) r) μ) :
     Tendsto (fun c : ℝ => truncSecondMoment μ c) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
   simp_rw [truncSecondMoment_def]
   have hmem : ∀ᵐ x ∂μ, ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), x ∈ Icc (-c) c ↔ x ∈ ({0} : Set ℝ) := by
@@ -342,10 +344,10 @@ theorem tendsto_truncSecondMoment_nhdsGT_zero (μ : Measure ℝ)
         have hc' : c < |x| := hc
         linarith [abs_le.mpr ⟨h.1, h.2⟩, hc']
       simp [hnot, hx]
-  have hsub : ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), Icc (-c) c ⊆ Icc (-1 : ℝ) 1 := by
+  have hsub : ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), Icc (-c) c ⊆ Icc (-r) r := by
     filter_upwards [(tendsto_id.mono_left nhdsWithin_le_nhds).eventually
-      (eventually_lt_nhds zero_lt_one)] with c hc
-    have hc' : c < 1 := hc
+      (eventually_lt_nhds hr)] with c hc
+    have hc' : c < r := hc
     exact fun x hx => ⟨by linarith [hx.1, hc'], by linarith [hx.2, hc']⟩
   have h := hint.tendsto_setIntegral_of_eventually_mem_iff (l := 𝓝[>] (0 : ℝ))
     measurableSet_Icc (Eventually.of_forall fun _ => measurableSet_Icc)
