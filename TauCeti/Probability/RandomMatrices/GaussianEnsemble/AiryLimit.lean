@@ -69,8 +69,8 @@ theorem tendsto_hermiteKernel_edge (σ₀ σ₀' : ℝ) :
       (atTop ×ˢ 𝓝 (σ₀, σ₀')) (𝓝 (airyKernel σ₀ σ₀')) := by
   have hφ := tendstoExpTail_edgeHermiteFunction_self
   have hχ := tendstoExpTail_edgeHermiteFunction_pred
-  have h := ((hχ.tendsto_inner one_half_pos one_half_pos hφ σ₀ σ₀').add
-    (hφ.tendsto_inner one_half_pos one_half_pos hχ σ₀ σ₀')).div_const 2
+  have h := ((hχ.tendsto_inner_tailTranslate_tailTranslate one_half_pos one_half_pos hφ σ₀ σ₀').add
+    (hφ.tendsto_inner_tailTranslate_tailTranslate one_half_pos one_half_pos hχ σ₀ σ₀')).div_const 2
   rw [← airyKernel_eq_inner_tailTranslate, add_self_div_two] at h
   simpa only [rpow_mul_hermiteKernel_edge_eq_inner] using h
 

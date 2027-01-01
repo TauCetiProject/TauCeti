@@ -1147,11 +1147,11 @@ private theorem TendstoExpTail.deriv_edgeHermiteFunction {k : ℕ → ℕ}
       atTop := by
   have hS := h.edgeCoeff_mul hk
   have hA (t : ℝ) : deriv Real.airyAi t = -∫ x in Ioi t, x * Real.airyAi x := by
-    rw [superexponentialDecay_deriv_airyAi.integral_Ioi_eq_neg
+    rw [superexponentialDecay_deriv_airyAi.integral_Ioi_of_hasDerivAt
       (by simpa using superexponentialDecay_airyAi.id_smul) Real.hasDerivAt_deriv_airyAi, neg_neg]
   have hE (n : ℕ) (t : ℝ) : deriv (edgeHermiteFunction (k n) n) t =
       -∫ x in Ioi t, edgeCoeff (k n) n x * edgeHermiteFunction (k n) n x := by
-    rw [(superexponentialDecay_deriv_edgeHermiteFunction (k n) n).integral_Ioi_eq_neg
+    rw [(superexponentialDecay_deriv_edgeHermiteFunction (k n) n).integral_Ioi_of_hasDerivAt
       (hS.superexponentialDecay n) (hasDerivAt_deriv_edgeHermiteFunction (k n) n), neg_neg]
   rw [funext hA, funext fun n ↦ funext (hE n)]
   exact (hS.integral_Ioi (by norm_num)).neg

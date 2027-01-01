@@ -339,7 +339,8 @@ private theorem tendsto_tailSkewKernel_zero_one (ha : 0 < a) (hb : 0 < b)
     Tendsto (fun p : ι × (ℝ × ℝ) ↦ tailSkewKernel (F p.1) (G p.1) (Γ p.1) p.2.1 p.2.2 0 1)
       (l ×ˢ 𝓝 (x, y)) (𝓝 (tailSkewKernel f g γ x y 0 1)) := by
   simp only [tailSkewKernel_apply_zero_one]
-  exact (((hG.tendsto_inner hb ha hF x y).add (hF.tendsto_inner ha hb hG x y)).add
+  exact (((hG.tendsto_inner_tailTranslate_tailTranslate hb ha hF x y).add
+    (hF.tendsto_inner_tailTranslate_tailTranslate ha hb hG x y)).add
     ((hG.tendsto_fst x y).mul ((hΓ.comp Filter.tendsto_fst).sub
       ((hF.integral_Ioi ha).tendsto_snd x y)))).div_const 2
 
@@ -354,8 +355,9 @@ private theorem tendsto_tailSkewKernel_one_one_add_sign (ha : 0 < a) (hb : 0 < b
   have hGi := hG.integral_Ioi hb
   simp only [tailSkewKernel_apply_one_one, sub_add_cancel]
   exact ((((hΓ.comp Filter.tendsto_fst).mul ((hGi.tendsto_snd x y).sub (hGi.tendsto_fst x y))).add
-    ((hGi.tendsto_fst x y).mul (hFi.tendsto_snd x y))).sub (hGi.tendsto_inner hb ha hF x y)).sub
-      (hFi.tendsto_inner ha hb hG x y) |>.div_const 2
+    ((hGi.tendsto_fst x y).mul (hFi.tendsto_snd x y))).sub
+      (hGi.tendsto_inner_tailTranslate_tailTranslate hb ha hF x y)).sub
+      (hFi.tendsto_inner_tailTranslate_tailTranslate ha hb hG x y) |>.div_const 2
 
 /-- **Locally uniform convergence of the upper left entry.** If `F n → f` and `G n → g`, each
 with a common exponential tail, and if the derivatives converge in the same way, `(F n)' → f'` and
@@ -371,7 +373,8 @@ theorem tendstoLocallyUniformly_tailSkewKernel_zero_zero (ha : 0 < a) (hb : 0 < 
       (fun p ↦ tailSkewKernel f g γ p.1 p.2 0 0) l := by
   simp only [tailSkewKernel_apply_zero_zero]
   exact tendstoLocallyUniformly_of_forall_tendsto_prod_nhds fun p ↦
-    (((hG.tendsto_inner hb ha' hF' p.1 p.2).add (hF.tendsto_inner ha hb' hG' p.1 p.2)).add
+    (((hG.tendsto_inner_tailTranslate_tailTranslate hb ha' hF' p.1 p.2).add
+      (hF.tendsto_inner_tailTranslate_tailTranslate ha hb' hG' p.1 p.2)).add
       ((hG.tendsto_fst p.1 p.2).mul (hF.tendsto_snd p.1 p.2))).div_const 2
 
 /-- **Locally uniform convergence of the other entries.** If `F n → f` and `G n → g`, each with a

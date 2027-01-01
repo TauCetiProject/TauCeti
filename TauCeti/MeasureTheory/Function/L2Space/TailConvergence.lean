@@ -24,8 +24,8 @@ this form.
 
 * `TauCeti.TendstoExpTail.tailTranslate`: for a positive rate, the curves of translates in
   `L²(0, ∞)` converge with a common exponential tail of the same rate.
-* `TauCeti.TendstoExpTail.tendsto_inner`: for positive rates, the inner products of the
-  translates of two families converge jointly in the index and the two points.
+* `TauCeti.TendstoExpTail.tendsto_inner_tailTranslate_tailTranslate`: for positive rates, the
+  inner products of the translates of two families converge jointly in the index and the two points.
 -/
 
 public section
@@ -57,8 +57,8 @@ protected theorem tailTranslate (ha : 0 < a) (h : TendstoExpTail a F f l) :
 exponential tails of positive rates `a` and `b`, then `⟪F n (· + x'), G n (· + y')⟫` in `L²(0, ∞)`,
 the integral `∫₀^∞ F n (t + x') G n (t + y') dt`, tends to `⟪f(· + x), g(· + y)⟫` as `n → l` and
 `(x', y') → (x, y)`. -/
-theorem tendsto_inner (ha : 0 < a) (hb : 0 < b) (hF : TendstoExpTail a F f l)
-    (hG : TendstoExpTail b G g l) (x y : ℝ) :
+theorem tendsto_inner_tailTranslate_tailTranslate (ha : 0 < a) (hb : 0 < b)
+    (hF : TendstoExpTail a F f l) (hG : TendstoExpTail b G g l) (x y : ℝ) :
     Tendsto (fun p : ι × (ℝ × ℝ) ↦
       ⟪TauCeti.tailTranslate (F p.1) p.2.1, TauCeti.tailTranslate (G p.1) p.2.2⟫)
       (l ×ˢ 𝓝 (x, y)) (𝓝 ⟪TauCeti.tailTranslate f x, TauCeti.tailTranslate g y⟫) :=
