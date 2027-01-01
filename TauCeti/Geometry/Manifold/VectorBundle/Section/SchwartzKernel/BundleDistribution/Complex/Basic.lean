@@ -122,6 +122,7 @@ theorem realKernelCLM_apply (K : BundleDistribution (I.prod J) (M × N) PKC KerC
 
 /-- The real kernel of `K` takes the value `K (φ ⊗ t)` on the real product of the tests `φ` and
 `t`. -/
+@[simp]
 theorem realKernelCLM_dualDensityProd (K : BundleDistribution (I.prod J) (M × N) PKC KerC)
     (φ : DualDensityTest I M F V) (t : BundleTest J G W) :
     realKernelCLM I J F V G W K (φ.dualDensityProd t) = K (φ.dualDensityProdComplex t) := by

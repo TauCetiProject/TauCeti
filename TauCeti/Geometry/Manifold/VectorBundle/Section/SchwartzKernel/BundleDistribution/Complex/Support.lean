@@ -105,39 +105,29 @@ omit [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)] in
 @[simp]
 theorem dsupport_realKernelCLM (K : BundleDistribution (I.prod J) (M × N) PKC KerC) :
     dsupport (realKernelCLM I J F V G W K) = dsupport K := by
-  -- The comparison maps between the tests of the two coefficient bundles act on the fibres, so they
-  -- do not enlarge supports.
-  have h₁ : ⇑(realKernelCLM I J F V G W K) =
-      ((2 : ℝ) • ⇑K) ∘ toKernelCoeffComplexCLM I J F V G W :=
-    funext fun τ ↦ realKernelCLM_apply K τ
-  have h₂ : ⇑K = ((2⁻¹ : ℝ) • ⇑(realKernelCLM I J F V G W K)) ∘
-      ofKernelCoeffComplexCLM I J F V G W := funext fun τ ↦ by
-    rw [Function.comp_apply, Pi.smul_apply, realKernelCLM_apply,
-      toKernelCoeffComplexCLM_ofKernelCoeffComplexCLM, smul_eq_mul,
+  -- The comparison maps between the tests of the two coefficient bundles are actions of bundle
+  -- maps, whose transposes do not enlarge supports.
+  have h : K = (2⁻¹ : ℝ) • (ofKernelCoeffComplexCLM I J F V G W).precompCompactConvergenceCLM ℝ
+      (realKernelCLM I J F V G W K) := by
+    ext τ
+    rw [_root_.smul_apply, ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
+      realKernelCLM_apply, toKernelCoeffComplexCLM_ofKernelCoeffComplexCLM, smul_eq_mul,
       inv_mul_cancel_left₀ two_ne_zero]
   refine Subset.antisymm ?_ ?_
-  · rw [h₁]
-    refine (dsupport_comp_subset_dsupport _ fun τ ↦ closure_mono fun p hp h ↦ hp ?_).trans
-      (dsupport_smul_subset _ _)
-    rw [toKernelCoeffComplexCLM_apply, h, ContinuousLinearMap.zero_comp]
-  · conv_lhs => rw [h₂]
-    refine (dsupport_comp_subset_dsupport _ fun τ ↦ closure_mono fun p hp h ↦ hp ?_).trans
-      (dsupport_smul_subset _ _)
-    rw [ofKernelCoeffComplexCLM_apply, h, ContinuousLinearMap.zero_comp]
+  · have h' : realKernelCLM I J F V G W K =
+        (2 : ℝ) • (toKernelCoeffComplexCLM I J F V G W).precompCompactConvergenceCLM ℝ K := by
+      ext τ
+      rw [realKernelCLM_apply, _root_.smul_apply,
+        ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, smul_eq_mul]
+    rw [h', FunLike.coe_smul, toKernelCoeffComplexCLM_eq_precompCLM, precompCLM_eq_mapCLM]
+    exact (dsupport_smul_subset _ _).trans
+      (dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ K)
+  · conv_lhs => rw [h, FunLike.coe_smul, ofKernelCoeffComplexCLM_eq_precompCLM,
+      precompCLM_eq_mapCLM]
+    exact (dsupport_smul_subset _ _).trans
+      (dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ _)
 
 /-! ### Cut-offs -/
-
-/-- Multiplying the product `φ ⊗ t` by `(x, y) ↦ f x * g y` gives `(f φ) ⊗ (g t)`. -/
-theorem _root_.TauCeti.BundleTest.smulLeftCLM_mulProd_dualDensityProdComplex
-    (f : C^∞⟮I, M; ℝ⟯) (g : C^∞⟮J, N; ℝ⟯) (φ : DualDensityTest I M F V) (t : BundleTest J G W) :
-    smulLeftCLM (f.mulProd g) (φ.dualDensityProdComplex t) =
-      (smulLeftCLM f φ).dualDensityProdComplex (smulLeftCLM g t) := by
-  rw [dualDensityProdComplex_eq_smul, dualDensityProdComplex_eq_smul,
-    ← smulLeftCLM_mulProd_dualDensityProd, map_smul]
-  congr 1
-  refine BundleTest.ext fun p ↦ ?_
-  rw [smulLeftCLM_apply, toKernelCoeffComplexCLM_apply, toKernelCoeffComplexCLM_apply,
-    smulLeftCLM_apply, ContinuousLinearMap.smul_comp]
 
 /-- **The kernel of a cut-off operator.** Multiplying the complex Schwartz kernel `K` by
 `(x, y) ↦ f x * g y` cuts off the operator with kernel `K` to `t ↦ f · A_K (g t)`. -/

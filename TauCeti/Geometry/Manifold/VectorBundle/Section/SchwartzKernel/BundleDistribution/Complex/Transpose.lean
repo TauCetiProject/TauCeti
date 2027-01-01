@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DensityTranspose
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.DualDensityTest.Complex
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DensityTranspose.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.BundleDistribution.Complex.Support
 
 /-!
@@ -43,11 +42,10 @@ the kernel theorem for complex bundles uses.
 * `TauCeti.BundleDistribution.transposeKernelComplex_constSMulCLM`: transposition is complex-linear.
 * `TauCeti.BundleDistribution.dsupport_transposeKernelComplex`: the support of `Kᵗ` is the swap of
   the support of `K`.
-* `ContinuousLinearMap.IsDensityTranspose.complexTranspose`: the density transpose of a
-  complex-linear operator `B` between bundle tests, as a complex-linear operator from the tests of
-  `Vᵈ` to those of `Wᵈ`.
-  Its Schwartz kernel is the transposed kernel of that of `B`
-  (`sectionSchwartzKernelDistributionComplex_complexTranspose`, in the same namespace).
+* `sectionSchwartzKernelDistributionComplex_complexTranspose`, in the namespace
+  `ContinuousLinearMap.IsDensityTranspose`: the Schwartz kernel of the complex density transpose
+  (`ContinuousLinearMap.IsDensityTranspose.complexTranspose`) of a complex-linear operator `B`
+  between bundle tests is the transposed kernel of that of `B`.
 
 ## References
 
@@ -201,7 +199,7 @@ theorem eq_transposeKernelComplex_iff {K : BundleDistribution (I.prod J) (M × N
 /-- The transpose in terms of the tests of `W` and the dual-density tests of `V`:
 `⟨A_{Kᵗ} φ, t⟩ = ⟨A_K t, φ⟩`, where `t` is read as a dual-density test of `Hom_ℂ(W, ℂ ⊗ |Λ|_N)` and
 `φ` as a test of `Hom_ℂ(V, ℂ ⊗ |Λ|_M)`. -/
-theorem sectionKernelOperatorComplex_transposeKernelComplex_symm_apply_symm
+theorem sectionKernelOperatorComplex_transposeKernelComplex_apply_complexDualEquiv_symm
     (K : BundleDistribution (I.prod J) (M × N) PKC KerC) (φ : DualDensityTest I M F V)
     (t : BundleTest J G W) :
     sectionKernelOperatorComplex J I G' Wᵈ F' Vᵈ (transposeKernelComplex K)
@@ -246,6 +244,13 @@ theorem transposeKernelComplex_constSMulCLM (c : ℂ)
       DualDensityTest.complexDoubleDualEquiv_precompCLM_fiberSMulCLM,
       dualDensityProdComplex_smul_eq_precompCLM_fiberSMulCLM]).symm
 
+/-- The transposed kernel of a real multiple is the multiple of the transposed kernel. -/
+@[simp]
+theorem transposeKernelComplex_smul (c : ℝ) (K : BundleDistribution (I.prod J) (M × N) PKC KerC) :
+    transposeKernelComplex (c • K) = c • transposeKernelComplex K :=
+  (eq_transposeKernelComplex_iff.2 fun ψ φ ↦ by
+    rw [_root_.smul_apply, _root_.smul_apply, transposeKernelComplex_dualDensityProdComplex]).symm
+
 /-- The transposed kernel of zero is zero. -/
 @[simp]
 theorem transposeKernelComplex_zero :
@@ -258,8 +263,8 @@ theorem transposeKernelComplex_injective :
       (W := W)) := fun K K' h ↦
   sectionKernelOperatorComplex_injective <| ContinuousLinearMap.ext fun t ↦ by
     ext φ
-    rw [← sectionKernelOperatorComplex_transposeKernelComplex_symm_apply_symm K, h,
-      sectionKernelOperatorComplex_transposeKernelComplex_symm_apply_symm]
+    rw [← sectionKernelOperatorComplex_transposeKernelComplex_apply_complexDualEquiv_symm K, h,
+      sectionKernelOperatorComplex_transposeKernelComplex_apply_complexDualEquiv_symm]
 
 /-- **The support of the transposed kernel** is the swap of the support of the kernel: `(y, x)` lies
 in the support of `Kᵗ` exactly when `(x, y)` lies in the support of `K`. -/
@@ -289,7 +294,7 @@ theorem dsupport_transposeKernelComplex (K : BundleDistribution (I.prod J) (M ×
 
 end TauCeti.BundleDistribution
 
-/-! ### Density transposes of complex-linear operators -/
+/-! ### Kernels of density transposes of complex-linear operators -/
 
 namespace ContinuousLinearMap.IsDensityTranspose
 
@@ -341,44 +346,6 @@ variable {E' H' N : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [F
   [ContMDiffVectorBundle ∞ G W J]
   {B : BundleTest J G W →L[ℂ] BundleTest I F V}
   {B' : DualDensityTest I M F V →L[ℝ] DualDensityTest J N G W}
-
-omit [FiniteDimensional ℂ F] [∀ x, ContinuousSMul ℂ (V x)] [∀ y, ContinuousSMul ℂ (W y)] in
-/-- **A density transpose of a complex-linear operator is complex-linear** for the complex
-structures of the dual-density tests, on which a complex number `c` acts by precomposition with the
-fibrewise multiplication by `c`. -/
-theorem apply_precompCLM_fiberSMulCLM (h : (B.restrictScalars ℝ).IsDensityTranspose B') (c : ℂ)
-    (φ : DualDensityTest I M F V) :
-    B' (precompCLM (contMDiff_fiberSMulCLM F V c) φ) =
-      precompCLM (contMDiff_fiberSMulCLM G W c) (B' φ) := by
-  refine BundleTest.ext_integralDensity fun t ↦ ?_
-  have h' := isDensityTranspose_iff.1 h φ (c • t)
-  simp only [coe_restrictScalars', map_smul, smul_apply_of_normedAlgebra] at h'
-  rw [isDensityTranspose_iff.1 h]
-  simpa only [precompCLM_apply, comp_apply, fiberSMulCLM_apply, coe_restrictScalars'] using h'.symm
-
-/-- **The complex density transpose.** Let `B` be a complex-linear operator from the tests of `W` to
-those of `V` whose underlying real-linear operator has a density transpose `B'`,
-`∫ (B' φ) (t) = ∫ φ (B t)`. This is the same transpose as a complex-linear operator from the tests
-of `Hom_ℂ(V, ℂ ⊗ |Λ|_M)` to those of `Hom_ℂ(W, ℂ ⊗ |Λ|_N)`: its value at `φ` has real part
-`B' (Re φ)` (`ContinuousLinearMap.IsDensityTranspose.complexDualEquiv_complexTranspose`). -/
-def complexTranspose (h : (B.restrictScalars ℝ).IsDensityTranspose B') :
-    BundleTest I F' Vᵈ →L[ℂ] BundleTest J G' (ComplexDual J W) where
-  toFun φ := complexDualEquiv.symm (B' (complexDualEquiv φ))
-  map_add' φ φ' := by simp only [map_add]
-  map_smul' c φ := by
-    rw [RingHom.id_apply, ContinuousLinearEquiv.symm_apply_eq, complexDualEquiv_smul,
-      complexDualEquiv_smul, h.apply_precompCLM_fiberSMulCLM,
-      ContinuousLinearEquiv.apply_symm_apply]
-  cont := complexDualEquiv.symm.continuous.comp (B'.continuous.comp complexDualEquiv.continuous)
-
-omit [FiniteDimensional ℂ F] in
-/-- The real part of the complex density transpose at `φ` is the density transpose at the real part
-of `φ`. -/
-@[simp]
-theorem complexDualEquiv_complexTranspose (h : (B.restrictScalars ℝ).IsDensityTranspose B')
-    (φ : BundleTest I F' Vᵈ) :
-    complexDualEquiv (h.complexTranspose φ) = B' (complexDualEquiv φ) :=
-  complexDualEquiv.apply_symm_apply _
 
 /-- The complex Schwartz kernel of the complex density transpose of `B`
 (`ContinuousLinearMap.IsDensityTranspose.complexTranspose`) is the transposed kernel of the complex
