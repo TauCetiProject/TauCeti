@@ -223,8 +223,16 @@ theorem quasiIso_relativeQuadraticPairingComplexMap (α : Arrow.mk f ⟶ Arrow.m
       QuasiIso (J.quadraticPairingComplexMap (J.formDualComplexMap φ)) := by
     obtain ⟨e, rfl⟩ := hφ
     exact J.quasiIso_quadraticPairingComplexMap_formDualComplexMap e
-  -- The map of relative complexes is the map of mapping cones given by a square with these sides.
-  exact @homotopyCofiber.quasiIso_mapArrowHom _ _ _ _ _ _ _ _ _ _ _ _ _ _ (h hl) (h hr)
+  -- The map of relative complexes is defined as the map of mapping cones given by the square `β`.
+  let β : Arrow.mk (J.quadraticPairingComplexMap (J.formDualComplexMap f)) ⟶
+      Arrow.mk (J.quadraticPairingComplexMap (J.formDualComplexMap f₁)) :=
+    Arrow.homMk (J.quadraticPairingComplexMap (J.formDualComplexMap α.left))
+      (J.quadraticPairingComplexMap (J.formDualComplexMap α.right)) (by
+        simp only [Arrow.mk_hom, ← quadraticPairingComplexMap_comp, ← formDualComplexMap_comp,
+          Arrow.w_mk])
+  have : QuasiIso β.left := h hl
+  have : QuasiIso β.right := h hr
+  exact homotopyCofiber.quasiIso_mapArrowHom _ _ _ β
 
 /-- Relative symmetrization is natural in maps of pairs. -/
 @[reassoc (attr := simp)]

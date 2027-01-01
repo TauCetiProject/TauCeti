@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Involution.Poincare.Pair
-import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Iso
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Elementary
 import TauCeti.GroupTheory.Congruence.Quotient
 import TauCeti.Algebra.Homology.Involution.Poincare.Gluing
 import TauCeti.GroupTheory.Congruence.Submonoid

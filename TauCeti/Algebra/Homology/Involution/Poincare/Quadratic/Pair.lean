@@ -381,7 +381,7 @@ theorem exists_boundary_eq_orthogonalSum_neg {X Y : J.QuadraticPoincareComplex n
   refine SymmetricPoincarePair.isRelativePoincare_biprod_desc
     (X := X.symmetrize) (Y := (-Y).symmetrize) e _ ?_
   exact (J.homologyδ_homologyMap_relativeSymmetrization _ _ η).trans <| (congrArg _ hη).trans <|
-    eq_of_heq (congr_arg_heq (·.form) (X.symmetrize_orthogonalSum (-Y)))
+    X.homologyMap_symmetrization_orthogonalSum_form (-Y)
 
 /-- For every quadratic Poincaré complex `X`, the orthogonal sum `X ⊕ (-X)` is the boundary of a
 Poincaré pair whose target is the underlying complex of `X`. -/

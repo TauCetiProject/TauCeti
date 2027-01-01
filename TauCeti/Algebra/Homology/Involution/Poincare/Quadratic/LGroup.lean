@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Involution.Poincare.LGroup
 public import TauCeti.Algebra.Homology.Involution.Poincare.Quadratic.Pair
-import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Iso
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Elementary
 import TauCeti.GroupTheory.Congruence.Quotient
 import TauCeti.GroupTheory.Congruence.Submonoid
 
