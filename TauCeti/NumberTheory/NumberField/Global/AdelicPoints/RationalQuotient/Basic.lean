@@ -40,9 +40,9 @@ multiplication, and right translation by `g` is the action of `MulOpposite.op g`
   `MeasureTheory.Measure.smulInvariantMeasure_rationalSubgroupOfNormOne`: right Haar measures on
   `G(𝔸_K)` and on `G(𝔸_K)^1` are invariant under left multiplication by `G(K)`.
 * `MeasureTheory.Measure.exists_unique_quotientMeasure_range_diagonal`,
-  `MeasureTheory.Measure.exists_unique_quotientMeasure_rationalSubgroupOfNormOne`: the invariant measures on
-  `G(K)\G(𝔸_K)` and `G(K)\G(𝔸_K)^1`, characterized by unfolding and equal to the image of Haar
-  measure on any fundamental domain.
+  `MeasureTheory.Measure.exists_unique_quotientMeasure_rationalSubgroupOfNormOne`: existence and
+  uniqueness of the invariant measures on `G(K)\G(𝔸_K)` and `G(K)\G(𝔸_K)^1` that satisfy the
+  unfolding formula.
 
 ## References
 
@@ -110,8 +110,7 @@ instance _root_.MeasureTheory.Measure.smulInvariantMeasure_quotientMeasure_range
 /-- **The invariant measure on `G(K)\G(𝔸_K)`**, for an affine group `G` of finite type over a number
 field `K` and a right Haar measure `μ` on `G(𝔸_K)`. There is exactly one right invariant measure `ρ`
 on `G(K)\G(𝔸_K)`, finite on compact sets, with `∫ f dμ = ∫_{G(K)\G(𝔸_K)} ∑_{γ ∈ G(K)} f(γ g) dρ` for
-every compactly supported continuous `f`. It is the image of the restriction of `μ` to any
-fundamental domain, by `MeasureTheory.IsFundamentalDomain.projection_respects_measure`. -/
+every compactly supported continuous `f`. The proof takes `ρ = Measure.count.quotientMeasure μ`. -/
 theorem _root_.MeasureTheory.Measure.exists_unique_quotientMeasure_range_diagonal :
     ∃! ρ : Measure (orbitRel.Quotient (diagonal (𝓞 K) K H).range (AdelicPoints (𝓞 K) K H)),
       IsFiniteMeasureOnCompacts ρ ∧
@@ -148,8 +147,7 @@ instance
 number field `K` and a right Haar measure `μ` on `G(𝔸_K)^1`, which is the same as a left Haar
 measure. There is exactly one right invariant measure `ρ` on `G(K)\G(𝔸_K)^1`, finite on compact
 sets, with `∫ f dμ = ∫_{G(K)\G(𝔸_K)^1} ∑_{γ ∈ G(K)} f(γ g) dρ` for every compactly supported
-continuous `f`. It is the image of the restriction of `μ` to any fundamental domain, by
-`MeasureTheory.IsFundamentalDomain.projection_respects_measure`. -/
+continuous `f`. The proof takes `ρ = Measure.count.quotientMeasure μ`. -/
 theorem _root_.MeasureTheory.Measure.exists_unique_quotientMeasure_rationalSubgroupOfNormOne :
     ∃! ρ : Measure (orbitRel.Quotient (rationalSubgroupOfNormOne K H) (normOne K H)),
       IsFiniteMeasureOnCompacts ρ ∧

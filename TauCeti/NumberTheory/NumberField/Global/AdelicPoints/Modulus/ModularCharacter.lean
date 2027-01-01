@@ -69,8 +69,8 @@ Haar measure on any of them is right invariant.
 * `TauCeti.AdelicPoints.modularCharacter_diagonal_eq_one`,
   `TauCeti.AdelicPoints.modularCharacter_normOne_eq_one`: it is trivial on `G(K)`, and
   `G(𝔸_K)^1` is unimodular.
-* `MeasureTheory.Measure.isMulRightInvariant_normOne`: Haar measures on `G(𝔸_K)^1` are right
-  invariant.
+* `MeasureTheory.Measure.isMulRightInvariant_adelicPointsNormOne`: Haar measures on `G(𝔸_K)^1`
+  are right invariant.
 * `TauCeti.AdelicPoints.modularCharacter_infinitePoints_eq_one`,
   `TauCeti.AdelicPoints.modularCharacter_finiteAdelicPoints_eq_one`,
   `TauCeti.AdelicPoints.modularCharacter_adelicPoints_eq_one`: for `G` connected reductive these
@@ -207,8 +207,9 @@ theorem rationalSubgroupOfNormOne_le_ker_modularCharacter :
 
 /-- Every Haar measure on `G(𝔸_K)^1` is right invariant, for every affine group `G` of finite type
 over a number field `K`. -/
-instance _root_.MeasureTheory.Measure.isMulRightInvariant_normOne
-    [MeasurableSpace (normOne K H)] [BorelSpace (normOne K H)] (μ : Measure (normOne K H)) [μ.IsHaarMeasure] : μ.IsMulRightInvariant :=
+instance _root_.MeasureTheory.Measure.isMulRightInvariant_adelicPointsNormOne
+    [MeasurableSpace (normOne K H)] [BorelSpace (normOne K H)] (μ : Measure (normOne K H))
+    [μ.IsHaarMeasure] : μ.IsMulRightInvariant :=
   Measure.isMulRightInvariant_of_modularCharacter_eq_one μ modularCharacter_normOne_eq_one
 
 /-! ### Reductive groups -/

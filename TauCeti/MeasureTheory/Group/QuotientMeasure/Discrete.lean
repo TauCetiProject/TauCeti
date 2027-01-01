@@ -60,7 +60,7 @@ Every nonzero finite right invariant measure on `Γ \ G` is the quotient measure
   on `Γ \ G` is reproduced by left multiplication by a random element of `G` whose law is
   compatible with `Γ`.
 * `Subgroup.exists_unique_quotientMeasure_count`: if the modular character of `G` is trivial on `Γ`,
-  the quotient measure of a right Haar measure is the unique right invariant measure on `Γ \ G`,
+  then for each right Haar measure on `G` there is a unique right invariant measure on `Γ \ G`,
   finite on compact sets, for which the unfolding formula holds.
 * `Subgroup.quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientLeftRel`:
   inversion carries the quotient measure on `Γ \ G` to that on `G ⧸ Γ`.
