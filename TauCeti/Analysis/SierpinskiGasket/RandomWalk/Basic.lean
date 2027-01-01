@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 public import TauCeti.Probability.MarkovChain.Reachability
 public import TauCeti.Probability.Process.HittingTime.Disjoint
+import TauCeti.Combinatorics.ElectricalNetwork.GreenFunction
 
 /-!
 # The simple random walk on the level graphs of the Sierpiński gasket
@@ -59,6 +60,8 @@ generation `n` of the Galton–Watson process whose offspring law is
   edge at every step.
 * `TauCeti.SierpinskiGasket.ae_walkLaw_disjointHits_levelSet_self`: watched on all the vertices of
   its own level, the walk makes its successive disjoint hits at the times `0, 1, 2, …`.
+* `TauCeti.SierpinskiGasket.ae_walkLaw_forall_disjointHits_levelSet_ne_top`: watched on the
+  vertices of any level, the walk almost surely has infinitely many disjoint hits.
 * `TauCeti.SierpinskiGasket.isStoppingTime_crossingTime`: the crossing time is a stopping time.
 * `TauCeti.SierpinskiGasket.ae_walkLaw_crossingTime_zero` and
   `TauCeti.SierpinskiGasket.map_crossingTime_zero`: on the triangle the crossing time from `p₀`
@@ -188,6 +191,20 @@ theorem ae_walkLaw_disjointHits_levelSet_self (x : ↥(vertices n)) :
     ∀ᵐ ω ∂walkLaw n x, ∀ k, disjointHits (levelSet n n) ω k = k := by
   filter_upwards [ae_walkLaw_forall_apply_succ_ne x] with ω hω
   exact disjointHits_eq_natCast (fun k ↦ by simp) hω
+
+/-- **Every disjoint hit exists.** The walk on the level-`n` graph is recurrent and is at each of
+the corners infinitely often. So almost surely it has infinitely many disjoint hits of `V_m`, from
+any starting point and for any `m`. -/
+theorem ae_walkLaw_forall_disjointHits_levelSet_ne_top (m : ℕ) (x : ↥(vertices n)) :
+    ∀ᵐ ω ∂walkLaw n x, ∀ k, disjointHits (levelSet m n) ω k ≠ ⊤ := by
+  have := (levelNetwork n).isIrreducible_walk (connected_levelNetwork n).preconnected
+    (ElectricalNetwork.isLocallyFiniteNetwork_of_finite _).tsum_ofReal_cond_ne_top
+  rw [walkLaw_def]
+  have hrec := ((levelNetwork n).isPositiveRecurrent_walk x).isRecurrent
+  filter_upwards [hrec.ae_forall_infinite_setOf_eq (Measure.dirac x)] with ω hω
+  exact disjointHits_ne_top_of_infinite (cornerVertex_mem_levelSet m n 0)
+    (cornerVertex_mem_levelSet m n 1) (by simp [Subtype.ext_iff, corner_injective.eq_iff])
+    (hω _) (hω _)
 
 /-! ### The crossing time -/
 
