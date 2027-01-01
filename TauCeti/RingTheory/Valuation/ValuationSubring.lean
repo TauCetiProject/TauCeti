@@ -80,6 +80,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
   is nonzero and divides all the others in `O`.
 * `ValuationSubring.eq_of_le_of_nonunits_le`: a valuation subring equals any valuation subring
   dominating it.
+* `ValuationSubring.exists_mem_mul_eq_one_iff`: an element of `A` has a multiple in `A` equal to
+  `1` exactly when it lies outside the maximal ideal.
 * `ValuationSubring.coe_mem_iff_of_le`: a nonzero element lies in a coarsening `S` of `A` exactly
   when it lies in `A` or is a unit of `S`.
 * `ValuationSubring.mem_sup_iff`: the elements of `A ⊔ B` are the products `a * b` with `a ∈ A` and
@@ -174,6 +176,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
 * `ValuationSubring.relIndex_leAddSubgroup_mul`: for `x`, `y` in `A` with `y ≠ 0`, the relative
   index of `{z | v z ≤ v (x y)}` in `A` is the product of those of `{z | v z ≤ v x}` and
   `{z | v z ≤ v y}`.
+* `ValuationSubring.relIndex_leAddSubgroup_pow`: the index for a nonzero uniformizer power
+  is the corresponding power of the residue field cardinality.
 * `ValuationSubring.residue_pow_eq_self_iff`: the residue of `x ∈ A` satisfies `x ^ q = x`
   exactly when `|x ^ q - x| < 1`.
 * `ValuationSubring.forall_pow_eq_self_residueField_iff`: the identity `x ^ q = x` holds on the
@@ -446,6 +450,14 @@ theorem mul_mem_nonunits_left (A : ValuationSubring K) {y s : K} (hs : s ∈ A)
     (hy : y ∈ A.nonunits) : s * y ∈ A.nonunits := by
   rw [mul_comm]
   exact A.mul_mem_nonunits_right hy hs
+
+/-- For an element `u` of a valuation subring `A`, some multiple of `u` by an element of `A` equals
+`1` exactly when `u` is a unit of `A`, that is, when `u` is not in the maximal ideal. -/
+theorem exists_mem_mul_eq_one_iff (A : ValuationSubring K) (u : A) :
+    (∃ a ∈ A, a * (u : K) = 1) ↔ u ∉ maximalIdeal A := by
+  rw [notMem_maximalIdeal, isUnit_iff_exists_inv']
+  exact ⟨fun ⟨a, ha, h⟩ ↦ ⟨⟨a, ha⟩, Subtype.ext h⟩,
+    fun ⟨b, hb⟩ ↦ ⟨b, b.property, congrArg Subtype.val hb⟩⟩
 
 section Comap
 
@@ -1109,6 +1121,24 @@ theorem relIndex_leAddSubgroup_mul {K : Type*} [Field K] (A : ValuationSubring K
   congr 1
   rw [← AddSubgroup.relIndex_map_map_of_injective (A.valuation.leAddSubgroup (A.valuation x))
     (A.valuation.leAddSubgroup 1) hf, hmap, hmap, one_mul]
+
+/-- The additive index of the subgroup of elements of valuation at most that of `ϖ ^ n`
+is the `n`th power of the residue field cardinality for a nonzero uniformizer `ϖ`. -/
+theorem relIndex_leAddSubgroup_pow {K : Type*} [Field K] (A : ValuationSubring K)
+    {ϖ : K} (hϖ_lt : A.valuation ϖ < 1)
+    (hϖ_max : ∀ x : K, A.valuation x < 1 → A.valuation x ≤ A.valuation ϖ)
+    (hϖ_ne : ϖ ≠ 0) (n : ℕ) :
+    (A.valuation.leAddSubgroup (A.valuation (ϖ ^ n))).relIndex A.toSubring.toAddSubgroup =
+      Nat.card (IsLocalRing.ResidueField A) ^ n := by
+  have hpos : 0 < A.valuation ϖ := by simp [pos_iff_ne_zero, hϖ_ne]
+  induction n with
+  | zero => rw [pow_zero, map_one, relIndex_leAddSubgroup_one, pow_zero]
+  | succ n ih =>
+    have hn : A.valuation (ϖ ^ n) ≤ 1 := by
+      rw [map_pow]
+      exact pow_le_one₀ hpos.le hϖ_lt.le
+    rw [pow_succ, A.relIndex_leAddSubgroup_mul hn hϖ_lt.le hϖ_ne, ih,
+      A.relIndex_leAddSubgroup_eq_card_residueField hϖ_lt hϖ_max, pow_succ]
 
 /-- The residue of `x ∈ A` satisfies `x ^ q = x` exactly when `|x ^ q - x| < 1`. -/
 theorem residue_pow_eq_self_iff {K : Type*} [Field K] (A : ValuationSubring K) (x : A) (q : ℕ) :

@@ -43,6 +43,8 @@ level `m ≥ 1`.
   last coordinate off a filtered product or sum over `s ×ˢ t ×ˢ u` with a conjunctive predicate.
 * `Finset.prod_prod_filter_eq_prod_pow_card`, `Finset.sum_sum_filter_eq_sum_card_nsmul`: a product
   or sum over `k` of filtered products or sums over `i` counts, for each `i`, the `k` selecting it.
+* `Finset.prod_prod_filter_of_existsUnique`, `Finset.sum_sum_filter_of_existsUnique`: if exactly one
+  `k` selects each `i`, the result is the product or sum over all `i`.
 * `Finset.prod_ite_one_eq_pow`, `Finset.sum_ite_zero_eq_nsmul`: multiplying (or summing) a constant
   gated by `p` over `s` raises it to (or scales it by) `#{i ∈ s | p i}`.
 * `Finset.prod_ite_eq_pow_card_mul`, `Finset.sum_ite_eq_card_nsmul_add`: a two-valued product or
@@ -55,6 +57,13 @@ level `m ≥ 1`.
 * `Finset.prod_apply_min_min_eq_prod_filter_lt`, `Finset.sum_apply_min_min_eq_sum_filter_lt`: a
   product or sum over intervals `(s i, t i]` truncated at `T`, whose factors at degenerate intervals
   are trivial, only involves the intervals with `s i < min (t i) T`.
+
+## References
+
+* `Finset.sum_sum_filter_of_existsUnique` generalizes a step in the proof of `cdSubst_sum_cdWord` in
+  `EnumerativeCombinatorics/Permutation/CDIndex/BetaDescent.lean` of
+  AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa.
 -/
 
 public section
@@ -222,6 +231,22 @@ theorem prod_prod_filter_eq_prod_pow_card {ι κ M : Type*} [CommMonoid M] (s : 
   simpa only [bipartiteAbove, bipartiteBelow, prod_const] using
     prod_prod_bipartiteAbove_eq_prod_prod_bipartiteBelow (s := s) (t := t)
       (r := fun k i ↦ p i k) fun _ i ↦ f i
+
+/-- If exactly one `k ∈ s` selects each index `i ∈ t`, in the sense that `p i k` holds, then the
+product over `k ∈ s` of the products of `f` over the indices selected by `k` is the product of `f`
+over `t`. For instance, `p` can be an equivalence relation and `s` a system of representatives of
+its classes. -/
+@[to_additive /-- If exactly one `k ∈ s` selects each index `i ∈ t`, in the sense that `p i k`
+holds, then the sum over `k ∈ s` of the sums of `f` over the indices selected by `k` is the sum of
+`f` over `t`. For instance, `p` can be an equivalence relation and `s` a system of representatives
+of its classes. -/]
+theorem prod_prod_filter_of_existsUnique {ι κ M : Type*} [CommMonoid M] (s : Finset κ)
+    (t : Finset ι) (f : ι → M) (p : ι → κ → Prop) [∀ i, DecidablePred (p i)]
+    (h : ∀ i ∈ t, ∃! k, k ∈ s ∧ p i k) :
+    ∏ k ∈ s, ∏ i ∈ t with p i k, f i = ∏ i ∈ t, f i := by
+  rw [prod_prod_filter_eq_prod_pow_card]
+  refine prod_congr rfl fun i hi ↦ ?_
+  rw [card_eq_one_iff_existsUnique.2 (by simpa only [mem_filter] using h i hi), pow_one]
 
 /-- For an injective ranking `o : ι → α` into a linear order, the product over the closed initial
 segment `{j // o j ≤ o k}` equals `f k` times the product over the strict initial segment
