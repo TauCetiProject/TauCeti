@@ -221,19 +221,14 @@ theorem spaXAdicSpace_obj (h : (spaYPresheaf P ϖ).IsSheaf) :
 /-- The quotient `𝒳` is analytic when `𝒪_𝒴` is a sheaf and `R` is perfect of characteristic `p`. -/
 theorem isAnalytic_spaXAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     (spaXAdicSpace P hI h).IsAnalytic := by
-  classical
-  choose V y himm hbase using exists_isOpenImmersion_ofRestrict_comp_quotientPreAdicHom h
-  let U (x : spaXPreAdicSpace P hI h) := (spaYAdicSpace P hI h).restrict (V x)
-  let f (x : spaXPreAdicSpace P hI h) : U x ⟶ spaXAdicSpace P hI h :=
-    ObjectProperty.homMk
-      ((spaYPreAdicSpace P hI).ofRestrict (V x).isOpenEmbedding ≫ quotientPreAdicHom P hI h)
-  let (x : spaXPreAdicSpace P hI h) : PreAdicSpace.IsOpenImmersion (f x).hom := himm x
-  exact AdicSpace.IsAnalytic.of_jointly_surjective f
-    (fun x ↦ by
-      let W : TopologicalSpace.Opens (spaYAdicSpace P hI h).obj := V x
-      exact AdicSpace.IsAnalytic.of_hom
-        ((spaYAdicSpace P hI h).ofRestrict W) (isAnalytic_spaYAdicSpace hI h))
-    (fun x ↦ ⟨x, y x, hbase x⟩)
+  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, spaXAdicSpace_obj, Set.eq_univ_iff_forall]
+  intro x
+  let hq := isColimitQuotientPresheafedCofork P hI
+  have hφ := nonwanderingSet_spaYFrobenius_base P hI
+  obtain ⟨y, rfl⟩ := (PreAdicSpace.isOpenQuotientMap_toCyclicQuotient_base hq h hφ).surjective x
+  have hy := (isAnalytic_spaYAdicSpace hI h).mem_analyticPoints y
+  exact Set.mem_preimage.mp <|
+    (PreAdicSpace.preimage_analyticPoints_toCyclicQuotient hq h hφ).symm ▸ hy
 
 variable (P hI) in
 /-- **Witt Frobenius as an endomorphism of the adic space `𝒴`**: the morphism of pre-adic spaces

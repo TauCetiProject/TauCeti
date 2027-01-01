@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.PreAdicSpace
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.CyclicQuotient
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyTate
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.PeriodWindow
 
 import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.IntervalRing
@@ -69,6 +70,8 @@ affinoid subspaces.
 * `TauCeti.FarguesFontaine.isSheafy_ramifiedSpaYPreAdicSpace`: `𝒪_𝒴` is a sheaf.
 * `TauCeti.FarguesFontaine.isAdic_ramifiedSpaYPreAdicSpace` and
   `TauCeti.FarguesFontaine.isAdic_ramifiedSpaXPreAdicSpace`: `𝒴` and `X = 𝒴 / φ^ℤ` are adic spaces.
+* `TauCeti.FarguesFontaine.isAnalytic_ramifiedSpaYAdicSpace` and
+  `TauCeti.FarguesFontaine.isAnalytic_ramifiedSpaXAdicSpace`: `𝒴` and `X` are analytic.
 * `TauCeti.FarguesFontaine.isOpenImmersion_ofRestrict_comp_ramifiedQuotientPreAdicHom` and
   `TauCeti.FarguesFontaine.exists_isWanderingOpen_ramifiedQuotientPreAdicHom_base_eq`: wandering
   opens of `𝒴` are charts of `X`, and they cover it.
@@ -187,6 +190,18 @@ def ramifiedSpaYAdicSpace : AdicSpace.{v} :=
 theorem ramifiedSpaYAdicSpace_obj :
     (ramifiedSpaYAdicSpace P hI hπ hR).obj = ramifiedSpaYPreAdicSpace P hI :=
   (rfl)
+
+/-- **The adic space `𝒴` is analytic.** -/
+theorem isAnalytic_ramifiedSpaYAdicSpace : (ramifiedSpaYAdicSpace P hI hπ hR).IsAnalytic := by
+  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, ramifiedSpaYAdicSpace_obj,
+    Set.eq_univ_iff_forall]
+  intro y
+  have hy : ramifiedSpaYInclusion π ϖ y ∈ (ramifiedSpaPreAdicSpace P hI).analyticPoints := by
+    rw [analyticPoints_presentationLimitPreAdicSpace]
+    exact Set.mem_preimage.mpr ((ramifiedSpaYInclusion_apply_val ϖ y).symm ▸
+      ramifiedSpaY_subset_spaAnalytic hI y.property)
+  exact PreAdicSpace.preimage_analyticPoints_subset
+    ((ramifiedSpaPreAdicSpace P hI).ofRestrict (isOpenEmbedding_ramifiedSpaYInclusion π ϖ)) hy
 
 /-- The period domain `𝒴` as a ringed space, forgetting the topology on sections. -/
 abbrev ramifiedSpaYRingSheafedSpace : SheafedSpace.{_, _, v} CommRingCat.{v} :=
@@ -333,6 +348,15 @@ def ramifiedSpaXAdicSpace : AdicSpace.{v} :=
 theorem ramifiedSpaXAdicSpace_obj :
     (ramifiedSpaXAdicSpace P hI hπ hR).obj = ramifiedSpaXPreAdicSpace P hI hπ hR :=
   (rfl)
+
+/-- **The Fargues–Fontaine curve `X` is analytic**, because `𝒴` is. -/
+theorem isAnalytic_ramifiedSpaXAdicSpace : (ramifiedSpaXAdicSpace P hI hπ hR).IsAnalytic := by
+  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, ramifiedSpaXAdicSpace_obj,
+    Set.eq_univ_iff_forall]
+  intro x
+  obtain ⟨y, rfl⟩ := (PreAdicSpace.isOpenQuotientMap_toCyclicQuotient_base _ h𝒴 _).surjective x
+  rw [← Set.mem_preimage, PreAdicSpace.preimage_analyticPoints_toCyclicQuotient]
+  exact (isAnalytic_ramifiedSpaYAdicSpace P hI hπ hR.surjective).mem_analyticPoints y
 
 /-! ### The quotient in `(Adic)` -/
 

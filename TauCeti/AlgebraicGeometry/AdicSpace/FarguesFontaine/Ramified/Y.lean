@@ -54,6 +54,8 @@ The last four results and the scaling of windows are for the `(π, [ϖ])`-adic t
 `R` and a bijective `q`-th power map of `R`.
 
 * `TauCeti.FarguesFontaine.isOpen_val_preimage_ramifiedSpaY` : `𝒴` is open in the adic spectrum.
+* `TauCeti.FarguesFontaine.ramifiedSpaY_subset_spaAnalytic` : the points of `𝒴` are analytic, for
+  the `(π, [ϖ])`-adic topology.
 * `TauCeti.FarguesFontaine.rationalSubset_annulusNumerators_eq_image_ramifiedSpaYWindow` : the
   window of `𝒴` from `r` to `s`, for `r ≠ 0`, is a rational subset of `Spa(W_π(R), W_π(R))`.
 * `TauCeti.FarguesFontaine.iSup_ramifiedSpaYWindow` : the windows `[c ^ (-n), c ^ n]` exhaust `𝒴`,
@@ -181,6 +183,14 @@ variable (π) in
 /-- `𝒴` is contained in `Spa(W_π(R), W_π(R))`. -/
 theorem ramifiedSpaY_subset_spa (ϖ : R) : ramifiedSpaY π ϖ ⊆ spa (⊤ : Subring (W R)) :=
   fun v hv ↦ ((mem_ramifiedSpaY_iff ϖ v).mp hv).1
+
+/-- **`𝒴` consists of analytic points** of `Spa(W_π(R), W_π(R))`, for the `(π, [ϖ])`-adic
+topology. -/
+theorem ramifiedSpaY_subset_spaAnalytic [IsTopologicalRing (RamifiedWittVector π R)] {ϖ : R}
+    (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π R) π, teichmuller ϖ})) :
+    ramifiedSpaY π ϖ ⊆ spaAnalytic (⊤ : Subring (W R)) := fun v hv ↦
+  (mem_spaAnalytic_iff _ _).mpr ⟨hv.1, (isAnalyticPoint_iff_not_le_supp_of_isAdic hI v).mpr
+    fun h ↦ hv.2.1 (h (Ideal.subset_span (by simp)))⟩
 
 variable (π) in
 /-- The inclusion of `𝒴` into `Spa(W_π(R), W_π(R))`, as a morphism of topological spaces. -/

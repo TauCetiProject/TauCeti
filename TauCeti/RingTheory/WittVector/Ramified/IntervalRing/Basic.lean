@@ -698,7 +698,7 @@ theorem toIntervalRing_map_inclusion {A₁ A' : Subalgebra O A}
     toIntervalRing hpow hπ hc hr hs hA' (map (Subalgebra.inclusion hle) x) =
       toIntervalRing hpow hπ hc hr hs
         (fun a ↦ by simpa using hA' (Subalgebra.inclusion hle a)) x :=
-  toIntervalRing_map hpow hπ hc hr hs hA' (Subalgebra.inclusion hle) (fun _ ↦ rfl) x
+  toIntervalRing_map hpow hπ hc hr hs hA' (Subalgebra.inclusion hle) (fun _ ↦ by simp) x
 
 end Integral
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.PowMul
 public import Mathlib.RingTheory.Localization.Away.Basic
-public import TauCeti.Algebra.Algebra.Tower.AlgebraMap
+public import TauCeti.Algebra.Algebra.Tower
 
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.RingTheory.Localization.Defs

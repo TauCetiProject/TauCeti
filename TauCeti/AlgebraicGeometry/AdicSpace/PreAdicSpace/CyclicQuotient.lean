@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Analytic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Descent
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.CyclicQuotient
 
@@ -58,6 +58,8 @@ The main examples are the adic Fargues–Fontaine curves `𝒴 / φ^ℤ`
 * `TauCeti.PreAdicSpace.isLocallyAffinoid_cyclicQuotient`,
   `TauCeti.PreAdicSpace.isAdic_cyclicQuotient`: the quotient of a locally affinoid space is locally
   affinoid, and that of an adic space is an adic space.
+* `TauCeti.PreAdicSpace.preimage_analyticPoints_toCyclicQuotient`: a point is analytic exactly when
+  its image in the quotient is.
 
 ## References
 
@@ -264,6 +266,20 @@ theorem isLocallyAffinoid_cyclicQuotient (hX' : isLocallyAffinoid X) :
 theorem isAdic_cyclicQuotient (hX' : isLocallyAffinoid X) :
     isAdic (cyclicQuotient hq hX hφ) :=
   isAdic_iff.mpr ⟨isSheafy_cyclicQuotient hq hX hφ, isLocallyAffinoid_cyclicQuotient hq hX hφ hX'⟩
+
+/-- **A point of `X` is analytic exactly when its image in the quotient is.** -/
+@[simp]
+theorem preimage_analyticPoints_toCyclicQuotient :
+    (toCyclicQuotient hq hX hφ).base ⁻¹' (cyclicQuotient hq hX hφ).analyticPoints =
+      X.analyticPoints := by
+  ext x
+  -- both spaces agree near `x` with a chart on a wandering open
+  obtain ⟨V, hV, hx⟩ := notMem_nonwanderingSet_iff.mp (hφ ▸ Set.notMem_empty x)
+  lift V to Opens X using hV.isOpen
+  have := isOpenImmersion_ofRestrict_comp_toCyclicQuotient hq hX hφ hV
+  exact Set.ext_iff.mp ((preimage_analyticPoints_of_isOpenImmersion
+    (X.ofRestrict V.isOpenEmbedding ≫ toCyclicQuotient hq hX hφ)).trans
+      (preimage_analyticPoints_of_isOpenImmersion (X.ofRestrict V.isOpenEmbedding)).symm) ⟨x, hx⟩
 
 /-! ### The quotient as a ringed space -/
 

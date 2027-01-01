@@ -83,7 +83,7 @@ theorem norm_toIntervalRing_bounds (hrs : r ≤ s) (x : RamifiedWittVector (p : 
   have hs := hr.trans_le hrs
   have hc' : c < 1 := by exact_mod_cast hc.2
   have he : (f : K → ℝ) ∘ IsScalarTower.toAlgHom O B K = fun a ↦ (v (algebraMap B K a) : ℝ) :=
-    funext hf
+    funext fun a ↦ by simpa using hf a
   rw [toIntervalRing_apply, norm_algebraMap_intervalRing, WittVector.norm_algebraMap_intervalRing,
     coe_mapBounded, gaussNorm_map, gaussNorm_map]
   rw [he, gaussNorm_eq_gaussValuation_rpow_inv_rpow hq hv hc' hr,

@@ -399,7 +399,8 @@ theorem hasDenominatorPower_annulusNumerators_intervalRing (P : PairOfDefinition
     [CommRing S] [Algebra B S] [IsLocalization.Away s₀ S] : P.HasDenominatorPower T s₀ S := by
   refine P.hasDenominatorPower_annulusNumerators ?_ S
   rw [Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_insert _ _))
-    (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit]
+    (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit,
+    Submodule.top_coe]
   exact Filter.univ_mem
 
 /-- A ring containing the fractions `t / s₀` contains `[ϖ] ^ b / π ^ a` and `π ^ a' / [ϖ] ^ b'`. -/
