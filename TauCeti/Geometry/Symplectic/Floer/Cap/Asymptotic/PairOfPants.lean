@@ -110,6 +110,8 @@ therefore has area `area κ₀ + area κ₁ + ∫_S u^* φ`
   at height `0` of an input end has a smooth cap when the asymptotic loop is contractible.
 * `TauCeti.Floer.exists_isSmoothBasedCap_pairOfPantsInputLoop_of_contMDiff`: the input loops of a
   smooth map of the whole plane have smooth based caps.
+* `TauCeti.Floer.hasLoopLimit_comp_endChart_of_contMDiffAt`: the loops of a map `C¹` at the centre
+  of an input end converge in `C¹` to the constant loop there.
 * `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy`: the integrals over
   the output end converge to the change of area of the glued cap.
 * `TauCeti.Floer.RawCap.area_transportAlong_pairOfPantsOutputHomotopy`,
@@ -547,6 +549,29 @@ theorem exists_isSmoothBasedCap_pairOfPantsInputLoop_of_contMDiff {u : ℝ × �
     (tendsto_comp_endChart_of_continuousAt hu.continuous.continuousAt) (Path.Homotopic.refl _)
 
 end InputLoop
+
+section LoopLimit
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
+
+/-- **The loops of a map `C¹` at the centre of an input end converge in `C¹`.** Let `u` be a map of
+the pair of pants into a boundaryless manifold which is `C¹` on `S` and at the centre `c_q` of an
+input end `q`, as a map which extends across a capped puncture. Then the loops of `u` along the end
+`q` converge in `C¹` to the constant loop at `u(c_q)`. -/
+theorem hasLoopLimit_comp_endChart_of_contMDiffAt {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {q : Puncture} (hq : q ≠ .inf)
+    (hc : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 u (Complex.equivRealProdCLM q.endCenter)) :
+    HasLoopLimit I (u ∘ endChart q) fun _ ↦ u (Complex.equivRealProdCLM q.endCenter) := by
+  -- In a chart `Φ` at `u(c_q)` the loops converge in `C¹` to the constant loop at `Φ(u(c_q))`.
+  obtain ⟨Φ, hΦ, hs, hv⟩ := exists_partialDiffeomorph_eventually_forall_mem_and_norm_le hc
+  have h := HasLoopLimit.of_partialDiffeomorph (contMDiffOn_comp_endChart_of_ne_inf hu hq)
+    contDiff_const (fun _ ↦ rfl) (fun _ ↦ Φ.map_source hΦ) hs hv
+  rwa [show (Φ.symm ∘ fun _ : ℝ ↦ Φ (u (Complex.equivRealProdCLM q.endCenter))) = fun _ ↦ _ from
+    funext fun _ ↦ Φ.left_inv hΦ] at h
+
+end LoopLimit
 
 section Area
 

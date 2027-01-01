@@ -141,6 +141,8 @@ The convergence hypotheses follow from uniform convergence of the end loops to c
   `TauCeti.Floer.OrbitCapClass.pantsGlue_pairOfPantsHom_eq_of_continuous`: gluing caps along the
   seamed pair of pants, and so the class of a pair of pants, is constant along a continuous family
   of maps with fixed asymptotic loops.
+* `TauCeti.Floer.SphericalCapClass.pairOfPantsGlue_congr`: the cap class glued along a map depends
+  only on the values of the map on `S`.
 
 ## References
 
@@ -957,6 +959,52 @@ theorem pantsGlue_pairOfPantsHom_eq_of_continuous {u : I → ℝ × ℝ → X}
     hγ₀ Hγ₀ hγ₁ Hγ₁ hγ Hγ (fun _ ↦ d₀)
     ((Path.continuous_uncurry_iff.2 d₀.continuous).comp continuous_snd) (fun _ ↦ d₁)
     ((Path.continuous_uncurry_iff.2 d₁.continuous).comp continuous_snd)
+
+/-- **The cap class glued along a map of the pair of pants depends only on the values of the map on
+`S`.** If `u` and `u'` agree on `S`, then gluing cap classes of `γ₀` and `γ₁` along `u` and along
+`u'` gives the same cap class of `γ`. The continuity and convergence of `u'`, which follow from
+those of `u`, are arguments because the statement involves them. -/
+theorem pairOfPantsGlue_congr {u' : ℝ × ℝ → X}
+    (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hγ₀ : ∀ t : unitInterval, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hu' : ContinuousOn u' thricePuncturedSphereReal)
+    (h'γ₀ : ∀ t : unitInterval, Tendsto (u' ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (h'γ₁ : ∀ t : unitInterval, Tendsto (u' ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (h'γ : ∀ t : unitInterval, Tendsto (u' ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (h : EqOn u u' thricePuncturedSphereReal) (κ₀ : SphericalCapClass ω c γ₀)
+    (κ₁ : SphericalCapClass ω c γ₁) :
+    pairOfPantsGlue hu hγ₀ hγ₁ hγ κ₀ κ₁ = pairOfPantsGlue hu' h'γ₀ h'γ₁ h'γ κ₀ κ₁ := by
+  -- The family which is `u` at the parameter `0` and `u'` at all others is constant on `S`, so it
+  -- is continuous there, and the glued cap class is constant along it.
+  obtain ⟨U, hU, rfl, rfl⟩ : ∃ U : unitInterval → ℝ × ℝ → X,
+      (∀ μ, EqOn u (U μ) thricePuncturedSphereReal) ∧ U 0 = u ∧ U 1 = u' := by
+    classical
+    refine ⟨fun μ ↦ if μ = 0 then u else u', fun μ ↦ ?_, ite_eq_left rfl, ite_eq_right one_ne_zero⟩
+    by_cases hμ : μ = 0
+    · simpa [hμ] using eqOn_refl u _
+    · simpa [hμ] using h
+  have hin {q : Puncture} (hq : q ≠ .inf) {z : X} {t : ℝ}
+      (hz : Tendsto (U 0 ∘ endChart q) (atTop ×ˢ 𝓝 t) (𝓝 z)) (μ : unitInterval) :
+      Tendsto (fun z : unitInterval × ℝ × ℝ ↦ U z.1 (endChart q z.2)) (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 t))
+        (𝓝 z) := by
+    refine (hz.comp tendsto_snd).congr' ?_
+    filter_upwards [tendsto_snd.eventually (tendsto_fst.eventually (eventually_ge_atTop 0))]
+      with w hw
+    exact hU w.1 (endChart_mem_thricePuncturedSphereReal_of_nonneg hq hw _)
+  have hout (μ t : unitInterval) :
+      Tendsto (fun z : unitInterval × ℝ × ℝ ↦ U z.1 (endChart .inf z.2))
+        (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t)) := by
+    refine ((hγ t).comp tendsto_snd).congr' ?_
+    filter_upwards [tendsto_snd.eventually (tendsto_fst.eventually (eventually_le_atBot 0))]
+      with w hw
+    exact hU w.1 (endChart_inf_mem_thricePuncturedSphereReal_of_nonpos hw _)
+  rw [pairOfPantsGlue_def, pairOfPantsGlue_def]
+  exact pantsGlue_pairOfPantsHom_eq_of_continuous
+    ((hu.comp continuousOn_snd mapsTo_snd_prod).congr fun z hz ↦ (hU z.1 hz.2).symm)
+    (fun μ t ↦ hin (by decide) (hγ₀ t) μ) (fun μ t ↦ hin (by decide) (hγ₁ t) μ) hout hu hγ₀ hγ₁ hγ
+    hu' h'γ₀ h'γ₁ h'γ κ₀ κ₁
 
 end SphericalCapClass
 

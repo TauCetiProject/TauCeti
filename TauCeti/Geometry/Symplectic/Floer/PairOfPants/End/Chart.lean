@@ -102,7 +102,9 @@ The sign-normalized charts and their Hamiltonians are developed in
   the longitudinal direction to zero
   (`TauCeti.Floer.perturbationPullback_endChart_stdComplexLineReal_of_le`)
   and the angular direction to `H_q(t)` for periodic `H_q`
-  (`TauCeti.Floer.perturbationPullback_endChart_stdComplexLineImag_of_le`).
+  (`TauCeti.Floer.perturbationPullback_endChart_stdComplexLineImag_of_le`); along the end lift
+  itself it sends `v` to `Im v · H_q(t)`
+  (`TauCeti.Floer.apply_cylindricalEndLift_of_eq_smul_endAngularForm`).
 * `TauCeti.Floer.contDiffAt_comp_positiveEndCoord`: a `Cⁿ` function on the cylinder of period one
   in `t`, read in the positive end coordinates, is `Cⁿ` away from the center of the end.
 * `TauCeti.Floer.contDiffAt_fst_positiveEndCoord`,
@@ -885,6 +887,18 @@ theorem perturbationPullback_endChart (q : Puncture) (v : ℝ × ℝ) :
   funext z x
   rw [pairOfPantsEndComponent_def, Complex.equivRealProdCLM_symm_apply, ← Complex.mk_eq_add_mul_I]
 
+/-- On an end `q` on which `K` is `h(t) dt` beyond the height `T₀`, with `h` of period one, the
+pullback of `K` along the end lift sends `v` to `Im v · h(t)`. -/
+theorem apply_cylindricalEndLift_of_eq_smul_endAngularForm {X : Type*}
+    {K : ℂ → X → ℂ →L[ℝ] ℝ} {h : ℝ → X → ℝ} {q : Puncture} {T₀ : ℝ}
+    (hK : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = h (q.endCoord w).im x • q.endAngularForm w)
+    (hh : Periodic h 1) {z : ℂ} (hz : T₀ ≤ q.endSign * z.re) (x : X) (v : ℂ) :
+    K (q.cylindricalEndLift z) x (deriv q.cylindricalEndLift z * v) = v.im * h z.im x := by
+  rw [hK _ x (by rwa [re_endCoord_cylindricalEndLift]), smul_apply,
+    endAngularForm_cylindricalEndLift, apply_im_endCoord_cylindricalEndLift hh, smul_eq_mul,
+    mul_comm]
+
 /-- Where `K = H_q(t) dt` on the end `q`, its pullback along the end chart sends `∂_t` to
 `H_q(t)`. -/
 theorem perturbationPullback_endChart_stdComplexLineImag_of_le {X : Type*}
@@ -900,12 +914,9 @@ theorem perturbationPullback_endChart_stdComplexLineImag_of_le {X : Type*}
     apply Complex.ext <;> simp [stdComplexLineImag_eq]
   rw [perturbationPullback_endChart_eq_cylindricalEndLift K, hI]
   beta_reduce
-  obtain ⟨k, hk⟩ := q.exists_endCoord_cylindricalEndLift (Complex.equivRealProdCLM.symm ζ)
-  have hre : (q.endCoord (q.cylindricalEndLift (Complex.equivRealProdCLM.symm ζ))).re = ζ.1 := by
-    simp [hk]
-  rw [hKH _ x (by rwa [hre]), smul_apply, endAngularForm_cylindricalEndLift,
-    hk, smul_eq_mul, Complex.I_im, mul_one]
-  simpa using congrFun (hH.int_mul k ζ.2) x
+  rw [apply_cylindricalEndLift_of_eq_smul_endAngularForm hKH hH
+    (by simpa [Complex.equivRealProdCLM_symm_apply] using hζ), Complex.I_im, one_mul]
+  simp [Complex.equivRealProdCLM_symm_apply]
 
 /-- Where `K = H_q(t) dt` on the end `q`, its pullback along the end chart sends `∂_s` to `0`. -/
 theorem perturbationPullback_endChart_stdComplexLineReal_of_le {X : Type*}

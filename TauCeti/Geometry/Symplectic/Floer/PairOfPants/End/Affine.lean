@@ -37,8 +37,9 @@ the asymptotic analysis of their ends.
 * The end chart of `0` moved by `A` is the end lift `z ↦ c + a φ₀(z)` of the input end with centre
   `c` and scale `a` (`TauCeti.Floer.realChart_add_mul_endChart_zero`,
   `TauCeti.Floer.realChart_add_mul_positiveEndChart_zero`, and as maps
-  `TauCeti.Floer.realChart_add_mul_comp_positiveEndChart_zero`). The end chart `φ'_q` moved by a
-  real translation `w ↦ c + 1 w` is the translate `ζ ↦ φ'_q(ζ) + (c, 0)`
+  `TauCeti.Floer.realChart_add_mul_comp_positiveEndChart_zero`); for `c = 0` and `a = 1` it is the
+  end chart of `0` (`TauCeti.Floer.realChart_zero_add_one_mul_cylindricalEndLift_zero`). The end
+  chart `φ'_q` moved by a real translation `w ↦ c + 1 w` is the translate `ζ ↦ φ'_q(ζ) + (c, 0)`
   (`TauCeti.Floer.realChart_ofReal_add_one_mul_comp_positiveEndChart`).
 * The moved positive end chart `A ∘ φ'_q` is holomorphic
   (`TauCeti.Floer.isComplexLinearMap_fderiv_realChart_add_mul_comp_positiveEndChart`), with
@@ -175,6 +176,13 @@ theorem realChart_add_mul_endChart_zero (c a : ℂ) (z : ℝ × ℝ) :
     realChart (fun w ↦ c + a * w) (endChart .zero z) =
       realChart (fun z ↦ c + a * Puncture.zero.cylindricalEndLift z) z := by
   rw [realChart_apply, realChart_apply, equivRealProdCLM_symm_endChart]
+
+/-- The end lift `z ↦ 0 + 1 φ₀(z)` of the input end with centre `0` and scale `1` is the end chart
+of `0`. -/
+theorem realChart_zero_add_one_mul_cylindricalEndLift_zero :
+    realChart (fun z ↦ (0 : ℂ) + 1 * Puncture.zero.cylindricalEndLift z) = endChart .zero := by
+  funext z
+  rw [← realChart_add_mul_endChart_zero, TauCeti.Complex.realChart_zero_add_one_mul]
 
 /-- The positive end chart of `0` moved by `w ↦ c + a w` is the end lift `z ↦ c + a φ₀(z)` of the
 input end with centre `c` and scale `a`. -/
