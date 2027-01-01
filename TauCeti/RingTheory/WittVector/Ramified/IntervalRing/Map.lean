@@ -441,6 +441,14 @@ theorem intervalRingComm_algebraMap (x : Wᵇ) :
     intervalRingComm hpow hπ hc hr hs (algebraMap Wᵇ B x) = algebraMap Wᵇ _ x :=
   intervalRingExtend_algebraMap _ x
 
+/-- The isomorphism `B_[r,s] ≃ B_[s,r]` is the identity on integral Witt vectors. -/
+@[simp]
+theorem intervalRingComm_toIntervalRing {A' : Subalgebra O A} {hA' : ∀ a ∈ A', f a ≤ 1}
+    (x : W A') :
+    intervalRingComm hpow hπ hc hr hs (toIntervalRing hpow hπ hc hr hs hA' x) =
+      toIntervalRing hpow hπ hc hs hr hA' x := by
+  rw [toIntervalRing_apply, intervalRingComm_algebraMap, toIntervalRing_apply]
+
 /-- The isomorphism `B_[r,s] ≃ B_[s,r]` is isometric. -/
 @[simp]
 theorem norm_intervalRingComm (x : B) : ‖intervalRingComm hpow hπ hc hr hs x‖ = ‖x‖ :=
@@ -461,6 +469,13 @@ theorem intervalRingComm_intervalRingComm (x : B) :
 theorem intervalRingComm_symm :
     (intervalRingComm hpow hπ hc hr hs).symm = intervalRingComm hpow hπ hc hs hr :=
   AlgEquiv.ext fun x ↦ (AlgEquiv.symm_apply_eq _).2 (intervalRingComm_intervalRingComm x).symm
+
+/-- For equal exponents, the isomorphism `B_[r,r] ≃ B_[r,r]` is the identity. -/
+@[simp]
+theorem intervalRingComm_self : intervalRingComm hpow hπ hc hr hr = .refl :=
+  AlgEquiv.ext <| RingHom.congr_fun <| intervalRing_ringHom_ext hpow hπ hc hr hr
+    (g := (intervalRingComm hpow hπ hc hr hr : _ →+* _)) (h := .id _)
+    continuous_intervalRingComm continuous_id fun x ↦ by simp
 
 end Comm
 

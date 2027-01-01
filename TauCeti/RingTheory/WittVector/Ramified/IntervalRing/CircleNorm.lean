@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.TeichmullerMonomial
 
-import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.PowMul
+import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.Analysis.Normed.Ring.Quotient.Principal
+import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -32,7 +34,8 @@ increase with `ρ` if `i ≥ 0` and decrease with `ρ` if `i ≤ 0`, independent
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.norm_mul_intervalRing_self`: the norm of `B_[r,r]` is multiplicative.
+* `TauCeti.RamifiedWittVector.IntervalLocalization.instNormMulClass`: the norm on a circle is
+  multiplicative, before completion and hence also on `B_[r,r]`.
 * `TauCeti.RamifiedWittVector.isDomain_intervalRing`: `B_[r,s]` is an integral domain.
 * `TauCeti.RamifiedWittVector.circleAbs_teichmullerMonomial`: the absolute value of `πⁱ [a]` is
   `f(a) c ^ (i / ρ)`; `TauCeti.RamifiedWittVector.circleAbs_teichmuller`,
@@ -41,6 +44,10 @@ increase with `ρ` if `i ≥ 0` and decrease with `ρ` if `i ≤ 0`, independent
 * `TauCeti.RamifiedWittVector.isNonarchimedean_circleAbs`: the absolute values are nonarchimedean.
 * `TauCeti.RamifiedWittVector.norm_eq_max_circleAbs_rpow`: the norm of `B_[r,s]` is the maximum of
   the absolute values at the endpoints, raised to the powers `r` and `s`.
+* `TauCeti.RamifiedWittVector.exists_mul_norm_le_norm_mul_intervalRing`: multiplication by a nonzero
+  element of `B_[r,s]` is bounded below.
+* `TauCeti.RamifiedWittVector.isClosed_span_singleton_intervalRing`: principal ideals of `B_[r,s]`
+  are closed.
 
 ## References
 
@@ -74,60 +81,66 @@ local notation "τ" => boundedTeichmuller (π := π) (f := f)
   (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
   (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ
 
-/-- **The norm on a circle is multiplicative** if the seminorm of the coefficient algebra is. -/
-theorem norm_mul_intervalRing_self (x y : IntervalRing hpow hπ hc hr hr) :
-    ‖x * y‖ = ‖x‖ * ‖y‖ := by
-  induction x, y using Completion.induction_on₂ with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | ih x y =>
-    obtain ⟨v, m, hv⟩ := exists_algebraMap_self_pow_mul_coe_eq x
-    obtain ⟨w, n, hw⟩ := exists_algebraMap_self_pow_mul_coe_eq y
+/-- **The norm on a circle is multiplicative** if the seminorm of the coefficient algebra is. So the
+norm of the completion `B_[r,r]` is multiplicative, too. -/
+instance IntervalLocalization.instNormMulClass :
+    NormMulClass (IntervalLocalization hpow hπ hc hr hr) where
+  norm_mul x y := by
+    obtain ⟨x, m, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (algebraMap O Wᵇ π) x
+    obtain ⟨y, n, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (algebraMap O Wᵇ π) y
     have hbdd (z : Wᵇ) : HasGaussNorm f c r (z : W A) :=
       hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ z.property hc.1.le hc.2.le hr.le
-    have h : ‖algebraMap Wᵇ (IntervalRing hpow hπ hc hr hr) (v * w)‖ =
-        ‖algebraMap Wᵇ (IntervalRing hpow hπ hc hr hr) v‖ *
-          ‖algebraMap Wᵇ (IntervalRing hpow hπ hc hr hr) w‖ := by
-      simp only [norm_algebraMap_intervalRing, max_self, Subalgebra.coe_mul]
-      exact gaussNorm_mul hπ hc.1.le hc.2.le hr.le (hbdd v) (hbdd w)
-    rw [map_mul, ← hv, ← hw, mul_mul_mul_comm, mul_assoc] at h
-    simp only [norm_algebraMap_self_pow_mul_intervalRing] at h
-    refine mul_left_cancel₀ (mul_pos (pow_pos hc.1 m) (pow_pos hc.1 n)).ne' ?_
-    linear_combination h
+    have hmn : Submonoid.pow (algebraMap O Wᵇ π) m * Submonoid.pow (algebraMap O Wᵇ π) n =
+        Submonoid.pow (algebraMap O Wᵇ π) (m + n) :=
+      Subtype.ext (by simp only [Submonoid.pow_apply, Submonoid.coe_mul, pow_add])
+    rw [← IsLocalization.mk'_mul, hmn]
+    simp only [Submonoid.pow_apply, IntervalLocalization.norm_mk', max_self, Subalgebra.coe_mul]
+    rw [gaussNorm_mul hπ hc.1.le hc.2.le hr.le (hbdd x) (hbdd y), pow_add, mul_div_mul_comm]
 
-private theorem isNonarchimedean_norm_intervalRingRestrict_rpow (ρ : Icc r s) :
-    IsNonarchimedean fun x : B ↦
-      ‖intervalRingRestrict hpow hπ hc hr hs ρ.property.1 le_rfl ρ.property.2 x‖ ^ (ρ : ℝ)⁻¹ :=
-  IsNonarchimedean.rpow (fun x y ↦ by rw [map_add]; exact IsUltrametricDist.norm_add_le_max _ _)
-    (fun _ ↦ norm_nonneg _) (inv_pos.2 (hr.trans_le ρ.property.1)).le
+/-- The norm on a circle, as an absolute value, is nonarchimedean. -/
+private theorem isNonarchimedean_toAbsoluteValue_norm : IsNonarchimedean
+    (IsAbsoluteValue.toAbsoluteValue (norm : IntervalRing hpow hπ hc hr hr → ℝ)) := fun x y ↦ by
+  simpa only [IsAbsoluteValue.toAbsoluteValue_apply] using IsUltrametricDist.norm_add_le_max x y
+
+/-- Restriction to a circle is injective, as a ring homomorphism. -/
+private theorem injective_coe_intervalRingRestrict (ρ : Icc r s) : Function.Injective
+    (RingHomClass.toRingHom (intervalRingRestrict hpow hπ hc hr hs ρ.property.1 le_rfl
+      ρ.property.2)) := by
+  simpa only [RingHom.coe_coe] using
+    intervalRingRestrict_injective ρ.property.1 le_rfl ρ.property.2
 
 /-- **The absolute value on `B_[r,s]` for the exponent `ρ ∈ [r, s]`**, normalized to extend `f`: the
 norm of the restriction to the circle with exponent `ρ`, raised to the power `1 / ρ`. -/
-noncomputable def circleAbs (ρ : Icc r s) : AbsoluteValue B ℝ where
-  toFun x := ‖intervalRingRestrict hpow hπ hc hr hs ρ.property.1 le_rfl ρ.property.2 x‖ ^ (ρ : ℝ)⁻¹
-  map_mul' x y := by
-    rw [map_mul, norm_mul_intervalRing_self, Real.mul_rpow (norm_nonneg _) (norm_nonneg _)]
-  nonneg' x := by positivity
-  eq_zero' x := by
-    have hρ := hr.trans_le ρ.property.1
-    rw [Real.rpow_eq_zero (norm_nonneg _) (inv_pos.2 hρ).ne', norm_eq_zero]
-    exact ⟨eq_zero_of_intervalRingRestrict_eq_zero ρ.property.1 ρ.property.2,
-      fun h ↦ by rw [h, map_zero]⟩
-  add_le' _ _ := (isNonarchimedean_norm_intervalRingRestrict_rpow ρ).add_le fun _ ↦ by positivity
+noncomputable def circleAbs (ρ : Icc r s) : AbsoluteValue B ℝ :=
+  ((IsAbsoluteValue.toAbsoluteValue (norm : IntervalRing hpow hπ hc (hr.trans_le ρ.property.1)
+    (hr.trans_le ρ.property.1) → ℝ)).nonarchRpow
+      isNonarchimedean_toAbsoluteValue_norm (inv_pos.2 (hr.trans_le ρ.property.1))).comp
+        (injective_coe_intervalRingRestrict ρ)
 
 /-- The defining equation of `circleAbs`. -/
 theorem circleAbs_def (ρ : Icc r s) (x : B) : circleAbs ρ x =
-    ‖intervalRingRestrict hpow hπ hc hr hs ρ.property.1 le_rfl ρ.property.2 x‖ ^ (ρ : ℝ)⁻¹ :=
-  (rfl)
+    ‖intervalRingRestrict hpow hπ hc hr hs ρ.property.1 le_rfl ρ.property.2 x‖ ^ (ρ : ℝ)⁻¹ := by
+  rw [circleAbs, AbsoluteValue.comp_apply, AbsoluteValue.nonarchRpow_apply,
+    IsAbsoluteValue.toAbsoluteValue_apply, RingHom.coe_coe]
 
 /-- The norm of the restriction to a circle is a power of the absolute value. -/
 theorem circleAbs_rpow (ρ : Icc r s) (x : B) : circleAbs ρ x ^ (ρ : ℝ) =
     ‖intervalRingRestrict hpow hπ hc hr hs ρ.property.1 le_rfl ρ.property.2 x‖ := by
   rw [circleAbs_def, Real.rpow_inv_rpow (norm_nonneg _) (hr.trans_le ρ.property.1).ne']
 
+/-- Restriction to a subinterval preserves the absolute values for the exponents in it. -/
+@[simp]
+theorem circleAbs_intervalRingRestrict {r' s' : ℝ} (h₁ : r ≤ r') (h₁₂ : r' ≤ s') (h₂ : s' ≤ s)
+    (ρ : Icc r' s') (x : B) :
+    circleAbs ρ (intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ x) =
+      circleAbs ⟨ρ, h₁.trans ρ.property.1, ρ.property.2.trans h₂⟩ x := by
+  rw [circleAbs_def, circleAbs_def, intervalRingRestrict_intervalRingRestrict]
+
 /-- The absolute values on `B_[r,s]` are nonarchimedean. -/
 theorem isNonarchimedean_circleAbs (ρ : Icc r s) :
     IsNonarchimedean (circleAbs ρ : AbsoluteValue B ℝ) :=
-  isNonarchimedean_norm_intervalRingRestrict_rpow ρ
+  AbsoluteValue.isNonarchimedean_comp (AbsoluteValue.isNonarchimedean_nonarchRpow _ _ _)
+    (injective_coe_intervalRingRestrict ρ)
 
 /-- **The absolute value of a Teichmüller monomial** `πⁱ [a]` is `f(a) c ^ (i / ρ)`. -/
 @[simp]
@@ -136,8 +149,7 @@ theorem circleAbs_teichmullerMonomial (ρ : Icc r s) (i : ℤ) (a : A) :
   have hρ := hr.trans_le ρ.property.1
   rw [circleAbs_def, intervalRingRestrict_teichmullerMonomial, norm_teichmullerMonomial, max_self,
     Real.mul_rpow (zpow_nonneg hc.1.le i) (Real.rpow_nonneg (apply_nonneg f a) _),
-    Real.rpow_rpow_inv (apply_nonneg f a) hρ.ne', mul_comm, ← Real.rpow_intCast,
-    ← Real.rpow_intCast, ← Real.rpow_mul hc.1.le, ← Real.rpow_mul hc.1.le, mul_comm (i : ℝ)]
+    Real.rpow_rpow_inv (apply_nonneg f a) hρ.ne', Real.rpow_zpow_comm hc.1.le, mul_comm]
 
 /-- The absolute values extend `f` along the Teichmüller map. -/
 @[simp]
@@ -158,18 +170,19 @@ instance isDomain_intervalRing : IsDomain (IntervalRing hpow hπ hc hr hs) := by
   wlog hrs : r ≤ s generalizing r s
   · have := this (hr := hs) (hs := hr) (le_of_not_ge hrs)
     exact (intervalRingComm hpow hπ hc hr hs).toMulEquiv.isDomain
-  let v : AbsoluteValue (IntervalRing hpow hπ hc hr hs) ℝ := circleAbs ⟨r, left_mem_Icc.2 hrs⟩
-  have h1 : v 1 = 1 := by
-    simpa using circleAbs_teichmullerMonomial (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
-      (hs := hs) ⟨r, left_mem_Icc.2 hrs⟩ 0 1
-  have : Nontrivial (IntervalRing hpow hπ hc hr hs) := ⟨1, 0, fun h ↦ by simp [h] at h1⟩
-  have : NoZeroDivisors (IntervalRing hpow hπ hc hr hs) := ⟨fun {x y} h ↦ by
-    rw [← v.eq_zero, ← v.eq_zero, ← mul_eq_zero, ← map_mul, h, map_zero]⟩
-  exact NoZeroDivisors.to_isDomain _
+  -- restriction embeds the ring into `B_[r,r]`, whose norm is multiplicative
+  have h1 : ‖(1 : IntervalRing hpow hπ hc hr hr)‖ = 1 := by
+    simpa using norm_teichmullerMonomial (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
+      (hs := hr) 0 1
+  have : Nontrivial (IntervalRing hpow hπ hc hr hr) := ⟨1, 0, fun h ↦ by simp [h] at h1⟩
+  have : IsDomain (IntervalRing hpow hπ hc hr hr) := NoZeroDivisors.to_isDomain _
+  exact (intervalRingRestrict_injective le_rfl le_rfl hrs).isDomain
+    (intervalRingRestrict hpow hπ hc hr hs le_rfl le_rfl hrs)
 
 /-- The absolute values are bounded by powers of the norm. -/
-theorem circleAbs_le_norm_rpow (ρ : Icc r s) (x : B) : circleAbs ρ x ≤ ‖x‖ ^ (ρ : ℝ)⁻¹ :=
-  Real.rpow_le_rpow (norm_nonneg _) (norm_intervalRingRestrict_le ..)
+theorem circleAbs_le_norm_rpow (ρ : Icc r s) (x : B) : circleAbs ρ x ≤ ‖x‖ ^ (ρ : ℝ)⁻¹ := by
+  rw [circleAbs_def]
+  exact Real.rpow_le_rpow (norm_nonneg _) (norm_intervalRingRestrict_le ..)
     (inv_pos.2 (hr.trans_le ρ.property.1)).le
 
 /-- **The norm of `B_[r,s]`** is determined by the absolute values for the exponents `r` and `s`. -/
@@ -179,5 +192,29 @@ theorem norm_eq_max_circleAbs_rpow (hrs : r ≤ s) (x : B) :
   (norm_eq_max_norm_intervalRingRestrict le_rfl hrs hrs le_rfl x).trans
     (congrArg₂ max (circleAbs_rpow ⟨r, left_mem_Icc.2 hrs⟩ x).symm
       (circleAbs_rpow ⟨s, right_mem_Icc.2 hrs⟩ x).symm)
+
+/-- Multiplication by a nonzero element of `B_[r,s]` is bounded below. -/
+theorem exists_mul_norm_le_norm_mul_intervalRing {y : B} (hy : y ≠ 0) :
+    ∃ C > 0, ∀ x, C * ‖x‖ ≤ ‖x * y‖ := by
+  wlog hrs : r ≤ s generalizing r s
+  · obtain ⟨C, hC, h⟩ := this ((intervalRingComm hpow hπ hc hr hs).map_ne_zero_iff.2 hy)
+      (le_of_not_ge hrs)
+    exact ⟨C, hC, fun x ↦ by simpa [← map_mul] using h (intervalRingComm hpow hπ hc hr hs x)⟩
+  have hy' (ρ : Icc r s) (a : ℝ) : 0 < circleAbs ρ y ^ a :=
+    Real.rpow_pos_of_pos ((circleAbs ρ).pos hy) a
+  have hC := lt_min (hy' ⟨r, left_mem_Icc.2 hrs⟩ r) (hy' ⟨s, right_mem_Icc.2 hrs⟩ s)
+  refine ⟨_, hC, fun x ↦ ?_⟩
+  simp only [norm_eq_max_circleAbs_rpow hrs, map_mul, Real.mul_rpow (AbsoluteValue.nonneg _ _)
+    (AbsoluteValue.nonneg _ _), mul_max_of_nonneg _ _ hC.le, mul_comm (min _ _)]
+  exact max_le_max (mul_le_mul_of_nonneg_left (min_le_left _ _) (by positivity))
+    (mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity))
+
+/-- **Principal ideals of `B_[r,s]` are closed** if the seminorm of the coefficient algebra is
+multiplicative. -/
+theorem isClosed_span_singleton_intervalRing (y : B) : IsClosed (Ideal.span {y} : Set B) := by
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp
+  obtain ⟨C, hC, h⟩ := exists_mul_norm_le_norm_mul_intervalRing hy
+  exact isClosed_span_singleton_of_bound hC fun a ↦ by simpa only [mul_comm y a] using h a
 
 end TauCeti.RamifiedWittVector

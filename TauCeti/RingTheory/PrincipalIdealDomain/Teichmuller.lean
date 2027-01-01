@@ -12,9 +12,10 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.RingTheory.PrincipalIdealDomain
 
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Data.Finset.DenselyOrdered
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.Units.Hom
+import TauCeti.Algebra.Order.AbsoluteValue.Basic
+import TauCeti.Data.Finset.Jumps
 import TauCeti.RingTheory.PrincipalIdealDomain.Basic
 
 /-!
@@ -24,10 +25,11 @@ Let `R` be a commutative ring with a unit `u` and a multiplicative map `τ : K �
 such as the Teichmüller map of a ring of Witt vectors over `K`. We give a criterion for `R` to be a
 principal ideal ring. Its assumptions say that `R` looks like the ring of functions on a closed
 annulus with parameter `u`: there are two nonarchimedean absolute values `v` and `w` of `R`, one
-for each boundary circle, which agree on the `τ(a)`; the finite sums of monomials `uⁱ τ(a)` with
-`i ∈ ℤ` are dense for `v` and `w`; and principal ideals are closed for `v` and `w`. The map `τ` need
-not be additive. It is enough that the defect `τ(a) - τ(b) - τ(a - b)` is smaller than `τ(a)` and
-`τ(b)` by a factor `|u|`, as for Teichmüller representatives.
+for each boundary circle, which agree on the `τ(a)`; and for the topology of the single norm
+`x ↦ max (v x) (w x)`, the finite sums of monomials `uⁱ τ(a)` with `i ∈ ℤ` are dense and principal
+ideals are closed. The map `τ` need not be additive. It is enough that the defect
+`τ(a) - τ(b) - τ(a - b)` has absolute value at most `|u| max(|τ(a)|, |τ(b)|)`, for `v` and for `w`,
+as for Teichmüller representatives.
 
 ## The proof
 
@@ -46,12 +48,12 @@ Then `m(y) ≤ m(z) ≤ n(z) < n(y)`, and `z` is the remainder. Otherwise, repea
 
 ## Main definitions
 
-* `TauCeti.unitMonomial`: the monomial `uⁱ τ(a)`.
-* `TauCeti.IsTeichmullerAbs`: the compatibility of a nonarchimedean absolute value with `u` and `τ`.
+* `Units.unitMonomial`: the monomial `uⁱ τ(a)`.
+* `Units.IsTeichmullerAbs`: the compatibility of a nonarchimedean absolute value with `u` and `τ`.
 
 ## Main results
 
-* `TauCeti.IsTeichmullerAbs.isPrincipalIdealRing`: the criterion described above.
+* `Units.IsTeichmullerAbs.isPrincipalIdealRing`: the criterion described above.
 
 ## References
 
@@ -63,93 +65,106 @@ rings of analytic functions on annuli over Witt vectors are principal ideal doma
   Astérisque 406 (2018), Chapter 2.
 -/
 
-namespace TauCeti
+namespace Units
 
-open Set
+section Monomial
 
-variable {R K : Type*} [CommRing R] [Field K]
+variable {R K : Type*} [CommMonoidWithZero R] [MonoidWithZero K]
 
 /-- The **monomial** `uⁱ τ(a)`, for a unit `u` of `R`, a multiplicative map `τ : K → R`, an exponent
 `i : ℤ` and a coefficient `a : K`. -/
 public def unitMonomial (u : Rˣ) (τ : K →*₀ R) (i : ℤ) (a : K) : R := ((u ^ i : Rˣ) : R) * τ a
 
+variable {u : Rˣ} {τ : K →*₀ R}
+
+/-- The defining equation of `unitMonomial`. -/
+public theorem unitMonomial_def (i : ℤ) (a : K) :
+    u.unitMonomial τ i a = ((u ^ i : Rˣ) : R) * τ a := (rfl)
+
+@[simp]
+public theorem unitMonomial_zero_left (a : K) : u.unitMonomial τ 0 a = τ a := by
+  simp [unitMonomial_def]
+
+@[simp]
+public theorem unitMonomial_zero_right (i : ℤ) : u.unitMonomial τ i 0 = 0 := by
+  simp [unitMonomial_def]
+
+@[simp]
+public theorem unitMonomial_one_right (i : ℤ) : u.unitMonomial τ i 1 = ((u ^ i : Rˣ) : R) := by
+  simp [unitMonomial_def]
+
+/-- The product of two monomials is `uⁱ τ(a) * uʲ τ(b) = uⁱ⁺ʲ τ(a b)`. -/
+public theorem unitMonomial_mul_unitMonomial (i j : ℤ) (a b : K) :
+    u.unitMonomial τ i a * u.unitMonomial τ j b = u.unitMonomial τ (i + j) (a * b) := by
+  simp only [unitMonomial_def, zpow_add, Units.val_mul, map_mul]
+  exact mul_mul_mul_comm _ _ _ _
+
+/-- The monomial `uⁱ τ(a)` with `a ≠ 0` is invertible, with inverse `u⁻ⁱ τ(a⁻¹)`. -/
+public theorem unitMonomial_mul_unitMonomial_neg_inv {K : Type*} [GroupWithZero K] {τ : K →*₀ R}
+    (i : ℤ) {a : K} (ha : a ≠ 0) : u.unitMonomial τ i a * u.unitMonomial τ (-i) a⁻¹ = 1 := by
+  rw [unitMonomial_mul_unitMonomial]
+  simp [ha]
+
+end Monomial
+
+/-- The value of a monomial `uⁱ τ(a)` for an absolute value `v` is `v(u)ⁱ v(τ(a))`. -/
+public theorem _root_.AbsoluteValue.apply_unitMonomial {R K S : Type*} [CommSemiring R]
+    [MonoidWithZero K] [DivisionRing S] [PartialOrder S] {u : Rˣ} {τ : K →*₀ R}
+    (v : AbsoluteValue R S) (i : ℤ) (a : K) : v (u.unitMonomial τ i a) = v u ^ i * v (τ a) := by
+  rcases subsingleton_or_nontrivial R
+  · simp [Subsingleton.elim _ (0 : R)]
+  · rw [unitMonomial_def, map_mul, map_units_zpow]
+
 /-- A nonarchimedean absolute value `v` with `v u < 1` is a **Teichmüller absolute value** for the
 unit `u` and the multiplicative map `τ : K → R` if no term of a finite sum `∑ᵢ uⁱ τ(dᵢ)` is larger
 than the sum and if `τ` is additive up to the factor `v u`. The main example is a Gauss norm on a
 ring of Witt vectors over `K` with the uniformizer inverted, where `τ` is the Teichmüller map. -/
-public structure IsTeichmullerAbs (u : Rˣ) (τ : K →*₀ R) (v : AbsoluteValue R ℝ) : Prop where
+public structure IsTeichmullerAbs {R K : Type*} [CommRing R] [Ring K] (u : Rˣ) (τ : K →*₀ R)
+    (v : AbsoluteValue R ℝ) : Prop where
   /-- The absolute value is nonarchimedean. -/
   isNonarchimedean : IsNonarchimedean v
   /-- The unit `u` has absolute value less than one. -/
   apply_unit_lt_one : v u < 1
   /-- No term of a finite sum of monomials with different exponents is larger than the sum. -/
   apply_monomial_le_apply_sum (d : ℤ →₀ K) (i : ℤ) :
-    v (unitMonomial u τ i (d i)) ≤ v (d.sum (unitMonomial u τ))
+    v (u.unitMonomial τ i (d i)) ≤ v (d.sum (u.unitMonomial τ))
   /-- The map `τ` is additive up to the factor `v u`. -/
   apply_sub_sub_le (a b : K) : v (τ a - τ b - τ (a - b)) ≤ v u * max (v (τ a)) (v (τ b))
 
-variable {u : Rˣ} {τ : K →*₀ R} {v w : AbsoluteValue R ℝ}
+end Units
+
+namespace TauCeti
+
+open Set
+open Units (unitMonomial unitMonomial_def unitMonomial_zero_right unitMonomial_mul_unitMonomial
+  unitMonomial_mul_unitMonomial_neg_inv IsTeichmullerAbs)
+
+variable {R K : Type*} [CommRing R]
+
+section IsTeichmullerAbs
+
+variable [Ring K] {u : Rˣ} {τ : K →*₀ R} {v : AbsoluteValue R ℝ}
 
 local notation "t" => unitMonomial u τ
 
-/-- The defining equation of `unitMonomial`. -/
-public theorem unitMonomial_def (i : ℤ) (a : K) : t i a = ((u ^ i : Rˣ) : R) * τ a := (rfl)
-
-@[simp]
-public theorem unitMonomial_zero_right (i : ℤ) : t i 0 = 0 := by simp [unitMonomial_def]
-
-/-- The product of two monomials is `uⁱ τ(a) * uʲ τ(b) = uⁱ⁺ʲ τ(a b)`. -/
-public theorem unitMonomial_mul_unitMonomial (i j : ℤ) (a b : K) :
-    t i a * t j b = t (i + j) (a * b) := by
-  simp only [unitMonomial_def, zpow_add, Units.val_mul, map_mul]
-  ring
-
-private theorem unitMonomial_mul_inv (i : ℤ) {a : K} (ha : a ≠ 0) : t i a * t (-i) a⁻¹ = 1 := by
-  rw [unitMonomial_mul_unitMonomial]
-  simp [ha, unitMonomial_def]
-
-private theorem apply_unit_pos [Nontrivial R] : 0 < v u := v.pos_iff.2 u.ne_zero
-
-/-- The absolute value of a monomial. -/
-private theorem apply_unitMonomial [Nontrivial R] (i : ℤ) (a : K) :
-    v (t i a) = v u ^ i * v (τ a) := by
-  rw [unitMonomial_def, map_mul, map_units_zpow]
-
-namespace IsTeichmullerAbs
-
 /-! ### Finite sums of monomials -/
 
-private theorem sum_eq {d : ℤ →₀ K} {T : Finset ℤ} (h : d.support ⊆ T) :
+private theorem sum_unitMonomial_eq {d : ℤ →₀ K} {T : Finset ℤ} (h : d.support ⊆ T) :
     d.sum t = ∑ i ∈ T, t i (d i) :=
   Finsupp.sum_of_support_subset _ h _ fun _ _ ↦ unitMonomial_zero_right _
 
-private theorem apply_sub_le_max (hv : IsTeichmullerAbs u τ v) (x y : R) :
-    v (x - y) ≤ max (v x) (v y) := by
-  simpa [sub_eq_add_neg] using hv.isNonarchimedean x (-y)
-
-/-- A small change does not decrease the absolute value. -/
-private theorem apply_le_apply_sub (hv : IsTeichmullerAbs u τ v) {x y : R} (h : v y < v x) :
-    v x ≤ v (x - y) := by
-  have h1 := hv.isNonarchimedean (x - y) y
-  rw [sub_add_cancel] at h1
-  exact (le_max_iff.1 h1).resolve_right h.not_ge
-
-private theorem apply_finset_sum_le (hv : IsTeichmullerAbs u τ v) {ι : Type*} {T : Finset ι}
-    {g : ι → R} {M : ℝ} (hM : 0 ≤ M) (h : ∀ i ∈ T, v (g i) ≤ M) : v (∑ i ∈ T, g i) ≤ M :=
-  Finset.sum_induction g (fun x ↦ v x ≤ M)
-    (fun _ _ hx hy ↦ (hv.isNonarchimedean _ _).trans (max_le hx hy)) (by simpa) h
-
 /-- Finite sums of monomials are additive up to the factor `v u`. -/
-private theorem apply_sum_sub_le (hv : IsTeichmullerAbs u τ v) {d e : ℤ →₀ K} {M : ℝ}
+private theorem apply_sum_sub_sum_sub_le (hv : IsTeichmullerAbs u τ v) {d e : ℤ →₀ K} {M : ℝ}
     (hd : v (d.sum t) ≤ M) (he : v (e.sum t) ≤ M) :
     v (d.sum t - e.sum t - (d - e).sum t) ≤ v u * M := by
   classical
   have hM : 0 ≤ M := (v.nonneg _).trans hd
-  rw [sum_eq (T := d.support ∪ e.support) Finset.subset_union_left,
-    sum_eq (T := d.support ∪ e.support) Finset.subset_union_right,
-    sum_eq (T := d.support ∪ e.support) Finsupp.support_sub, ← Finset.sum_sub_distrib,
+  rw [sum_unitMonomial_eq (T := d.support ∪ e.support) Finset.subset_union_left,
+    sum_unitMonomial_eq (T := d.support ∪ e.support) Finset.subset_union_right,
+    sum_unitMonomial_eq (T := d.support ∪ e.support) Finsupp.support_sub, ← Finset.sum_sub_distrib,
     ← Finset.sum_sub_distrib]
-  refine hv.apply_finset_sum_le (mul_nonneg (v.nonneg _) hM) fun i _ ↦ ?_
+  refine hv.isNonarchimedean.apply_sum_le_of_forall_le (by simpa using mul_nonneg (v.nonneg _) hM)
+    fun i _ ↦ ?_
   have hi : t i (d i) - t i (e i) - t i ((d - e) i) =
       ((u ^ i : Rˣ) : R) * (τ (d i) - τ (e i) - τ (d i - e i)) := by
     simp only [unitMonomial_def, sub_apply]
@@ -160,7 +175,31 @@ private theorem apply_sum_sub_le (hv : IsTeichmullerAbs u τ v) {d e : ℤ →�
   exact mul_le_mul_of_nonneg_left (max_le ((hv.apply_monomial_le_apply_sum d i).trans hd)
     ((hv.apply_monomial_le_apply_sum e i).trans he)) (v.nonneg _)
 
+/-- A finite sum of monomials that approximates `x` is at most as large as the bound for `x`. -/
+private theorem apply_sum_le (hv : IsTeichmullerAbs u τ v) {δ M : ℝ} (hδ1 : δ ≤ 1) {x : R}
+    (hx : v x ≤ M) {d : ℤ →₀ K} (h : v (x - d.sum t) ≤ δ * M) : v (d.sum t) ≤ M := by
+  rw [← sub_sub_cancel x (d.sum t)]
+  exact (hv.isNonarchimedean.sub_le_max v.map_neg _ _).trans
+    (max_le hx (h.trans (mul_le_of_le_one_left ((v.nonneg x).trans hx) hδ1)))
+
+/-- If `x` and `y` are approximated by finite sums of monomials up to an error `δ M`, then so is
+`x - y` by the sum with the differences of the coefficients. -/
+private theorem apply_sub_sub_sum_sub_le (hv : IsTeichmullerAbs u τ v) {δ M : ℝ} (hδ : v u ≤ δ)
+    (hδ1 : δ ≤ 1) {x y : R} {d e : ℤ →₀ K} (hx : v x ≤ M) (hxd : v (x - d.sum t) ≤ δ * M)
+    (hy : v y ≤ M) (hye : v (y - e.sum t) ≤ δ * M) : v (x - y - (d - e).sum t) ≤ δ * M := by
+  have hM := (v.nonneg x).trans hx
+  have h := apply_sum_sub_sum_sub_le hv (apply_sum_le hv hδ1 hx hxd) (apply_sum_le hv hδ1 hy hye)
+  rw [show x - y - (d - e).sum t = (x - d.sum t - (y - e.sum t)) +
+    (d.sum t - e.sum t - (d - e).sum t) by ring]
+  exact (hv.isNonarchimedean _ _).trans (max_le
+    ((hv.isNonarchimedean.sub_le_max v.map_neg _ _).trans (max_le hxd hye))
+    (h.trans (mul_le_mul_of_nonneg_right hδ hM)))
+
 end IsTeichmullerAbs
+
+variable [Field K] {u : Rˣ} {τ : K →*₀ R} {v w : AbsoluteValue R ℝ}
+
+local notation "t" => unitMonomial u τ
 
 /-! ### Elements with leading terms in a set of exponents -/
 
@@ -193,30 +232,17 @@ private theorem monomial (hδ : 0 ≤ δ) {i : ℤ} (hi : i ∈ J) {a : K} (h : 
 
 variable (hv : IsTeichmullerAbs u τ v) (hδ : v u ≤ δ) (hδ1 : δ ≤ 1)
 
-include hv hδ1 in
-private theorem apply_sum_le (hx : v x ≤ M) {d : ℤ →₀ K} (h : v (x - d.sum t) ≤ δ * M) :
-    v (d.sum t) ≤ M := by
-  rw [← sub_sub_cancel x (d.sum t)]
-  exact (hv.apply_sub_le_max _ _).trans
-    (max_le hx (h.trans (mul_le_of_le_one_left ((v.nonneg x).trans hx) hδ1)))
-
 include hv hδ hδ1
 
 private theorem sub (hx : IsLed u τ v J δ M x) (hy : IsLed u τ v J δ M y) :
     IsLed u τ v J δ M (x - y) := by
   classical
-  have hM := hx.nonneg
   obtain ⟨hx, d, hd, hxd⟩ := hx
   obtain ⟨hy, e, he, hye⟩ := hy
-  refine ⟨(hv.apply_sub_le_max x y).trans (max_le hx hy), d - e, ?_, ?_⟩
-  · refine (Finset.coe_subset.2 Finsupp.support_sub).trans ?_
-    simpa using ⟨hd, he⟩
-  · have h := hv.apply_sum_sub_le (apply_sum_le hv hδ1 hx hxd) (apply_sum_le hv hδ1 hy hye)
-    rw [show x - y - (d - e).sum t = (x - d.sum t - (y - e.sum t)) +
-      (d.sum t - e.sum t - (d - e).sum t) by ring]
-    exact (hv.isNonarchimedean _ _).trans (max_le
-      ((hv.apply_sub_le_max _ _).trans (max_le hxd hye))
-      (h.trans (mul_le_mul_of_nonneg_right hδ hM)))
+  refine ⟨(hv.isNonarchimedean.sub_le_max v.map_neg x y).trans (max_le hx hy), d - e, ?_,
+    apply_sub_sub_sum_sub_le hv hδ hδ1 hx hxd hy hye⟩
+  refine (Finset.coe_subset.2 Finsupp.support_sub).trans ?_
+  simpa using ⟨hd, he⟩
 
 private theorem add (hx : IsLed u τ v J δ M x) (hy : IsLed u τ v J δ M y) :
     IsLed u τ v J δ M (x + y) := by
@@ -240,7 +266,7 @@ private theorem mul (hx : IsLed u τ v J δ M x) (hy : IsLed u τ v J' δ M' y)
   have hSe := apply_sum_le hv hδ1 hy hye
   rw [show x * y = (d.sum t * e.sum t + (x - d.sum t) * y) + d.sum t * (y - e.sum t) by ring]
   refine add hv hδ hδ1 (add hv hδ hδ1 ?_ (of_le hδ1 hMM ?_)) (of_le hδ1 hMM ?_)
-  · rw [IsTeichmullerAbs.sum_eq subset_rfl, IsTeichmullerAbs.sum_eq subset_rfl,
+  · rw [sum_unitMonomial_eq subset_rfl, sum_unitMonomial_eq subset_rfl,
       Finset.sum_mul_sum]
     refine sum hv hδ hδ1 hMM fun i hi ↦ sum hv hδ hδ1 hMM fun j hj ↦ ?_
     rw [unitMonomial_mul_unitMonomial]
@@ -262,18 +288,11 @@ private theorem monomial_mul (hx : IsLed u τ v J δ M x) {i : ℤ} {a : K}
 are small. -/
 private theorem apply_monomial_le_of_notMem (hx : IsLed u τ v J δ M x) {d : ℤ →₀ K}
     (hd : v (x - d.sum t) ≤ δ * M) {i : ℤ} (hi : i ∉ J) : v (t i (d i)) ≤ δ * M := by
-  have hM := hx.nonneg
   obtain ⟨hx, e, he, hxe⟩ := hx
   have hei : e i = 0 := by simpa using mt (@he i) hi
-  have h := hv.apply_sum_sub_le (apply_sum_le hv hδ1 hx hd) (apply_sum_le hv hδ1 hx hxe)
-  have h1 := hv.apply_monomial_le_apply_sum (d - e) i
-  rw [sub_apply, hei, sub_zero] at h1
-  refine h1.trans ?_
-  rw [show (d - e).sum t = (x - e.sum t - (x - d.sum t)) -
-    (d.sum t - e.sum t - (d - e).sum t) by ring]
-  exact (hv.apply_sub_le_max _ _).trans (max_le
-    ((hv.apply_sub_le_max _ _).trans (max_le hxe hd))
-    (h.trans (mul_le_mul_of_nonneg_right hδ hM)))
+  have h := apply_sub_sub_sum_sub_le hv hδ hδ1 hx hd hx hxe
+  rw [sub_self, zero_sub, v.map_neg] at h
+  simpa [hei] using (hv.apply_monomial_le_apply_sum (d - e) i).trans h
 
 end IsLed
 
@@ -313,9 +332,10 @@ private theorem exists_isLed_sub_mul (hv : IsTeichmullerAbs u τ v) (hw : IsTeic
       rintro x ⟨hxM, d, hdJ, hxd⟩
       obtain ⟨j, hj⟩ : ∃ j, e * j = k + n := ⟨e * (k + n), hee _⟩
       have hq : v (t j (d j)) ≤ M :=
-        (hv.apply_monomial_le_apply_sum d j).trans (IsLed.apply_sum_le hv hδ1 hxM hxd)
+        (hv.apply_monomial_le_apply_sum d j).trans (apply_sum_le hv hδ1 hxM hxd)
       have h1 : IsLed u τ v {i | e * i < k + n} δ M (x - t j (d j)) := by
-        refine ⟨(hv.apply_sub_le_max _ _).trans (max_le hxM hq), d.erase j, fun i hi ↦ ?_, ?_⟩
+        refine ⟨(hv.isNonarchimedean.sub_le_max v.map_neg _ _).trans (max_le hxM hq), d.erase j,
+          fun i hi ↦ ?_, ?_⟩
         · simp only [Finsupp.support_erase, Finset.coe_erase, mem_sdiff, mem_singleton_iff] at hi
           have h := hdJ hi.1
           have hij : e * i ≠ e * j := fun h ↦ hi.2 (by rw [← hee i, h, hee])
@@ -355,9 +375,11 @@ private theorem apply_le_mul_of_isLed (hv : IsTeichmullerAbs u τ v) (hw : IsTei
   have hdv := hdv.trans (min_le_left _ _)
   have hsum : w (d.sum t) ≤ w x := by
     rw [← sub_sub_cancel x (d.sum t)]
-    exact (hw.apply_sub_le_max _ _).trans (max_le le_rfl (hdw.trans (min_le_right _ _)))
+    exact (hw.isNonarchimedean.sub_le_max w.map_neg _ _).trans
+      (max_le le_rfl (hdw.trans (min_le_right _ _)))
   have h : v (d.sum t) ≤ max (δ * M) (C * w x) := by
-    refine hv.apply_finset_sum_le (le_max_of_le_left (mul_pos hδ0 hM).le) fun i _ ↦ ?_
+    refine hv.isNonarchimedean.apply_sum_le_of_forall_le
+      (by simpa using Or.inl (mul_pos hδ0 hM).le) fun i _ ↦ ?_
     by_cases hi : i ∈ J
     · exact le_max_of_le_right ((hC i hi _).trans (mul_le_mul_of_nonneg_left
         ((hw.apply_monomial_le_apply_sum d i).trans hsum) hC0))
@@ -382,7 +404,7 @@ private theorem exists_isLed_lt (hv : IsTeichmullerAbs u τ v) (hw : IsTeichmull
   have hv0 : 0 < v z := v.pos_iff.2 (w.pos_iff.1 (hδM.trans_lt hlt))
   -- a small change of `z` for `w` does not change its value
   have hwq {q : R} (hq : w (q * y) ≤ δ * M) : w z ≤ C * v (z - q * y) := by
-    have h1 : w z ≤ w (z - q * y) := hw.apply_le_apply_sub (hq.trans_lt hlt)
+    have h1 := (hw.isNonarchimedean.sub_eq_left_of_lt w.map_neg (hq.trans_lt hlt)).ge
     exact h1.trans (apply_le_mul_of_isLed hw hv hδw hδ0 hδ1.le
       hd.symm hC0 hC
       (hz.sub hw hδw hδ1.le (.of_le hδ1.le hz.nonneg hq)) (hlt.trans_le h1))
@@ -416,14 +438,14 @@ exponent. -/
 private theorem apply_unitMonomial_eq_zpow_mul [Nontrivial R] (hτ : ∀ a, v (τ a) = w (τ a)) (i : ℤ)
     (a : K) : v (t i a) = (v u / w u) ^ i * w (t i a) := by
   have hw0 : w u ^ i ≠ 0 := zpow_ne_zero _ (w.ne_zero_iff.2 u.ne_zero)
-  rw [apply_unitMonomial, apply_unitMonomial, hτ, div_zpow, ← mul_assoc, div_mul_cancel₀ _ hw0]
+  rw [v.apply_unitMonomial, w.apply_unitMonomial, hτ, div_zpow, ← mul_assoc, div_mul_cancel₀ _ hw0]
 
 section Comparison
 
 variable [Nontrivial R] (huv : w u ≤ v u) (hτ : ∀ a, v (τ a) = w (τ a))
 
 include huv in
-private theorem one_le_div_apply_unit : 1 ≤ v u / w u := (one_le_div apply_unit_pos).2 huv
+private theorem one_le_div_apply_unit : 1 ≤ v u / w u := (one_le_div (w.pos u.ne_zero)).2 huv
 
 include huv hτ
 
@@ -468,7 +490,7 @@ private theorem apply_le_one_of_isLed_sub_one (hv : IsTeichmullerAbs u τ v)
 include hw hb hgy in
 private theorem apply_le_apply_unitMonomial_inv : w y ≤ w (t (-m) b⁻¹) := by
   have h : y = t (-m) b⁻¹ * (t m b * y) := by
-    linear_combination -y * unitMonomial_mul_inv (u := u) (τ := τ) m hb
+    linear_combination -y * unitMonomial_mul_unitMonomial_neg_inv (u := u) (τ := τ) m hb
   rw [h, map_mul]
   exact (mul_le_of_le_one_right (w.nonneg _) (apply_le_one_of_isLed_sub_one hw hgy))
 
@@ -479,15 +501,15 @@ private theorem exists_isLed_and_isLed (hM : 0 < M) (hxv : v x ≤ M)
     (hxw : w x ≤ w (t (-m) b⁻¹) * M) :
     ∃ q, IsLed u τ v {i | i < 0} δ M (x - q * y) ∧
       IsLed u τ w {i | -m ≤ i} δ (w (t (-m) b⁻¹) * M) (x - q * y) := by
-  have hδ0 : 0 < δ := apply_unit_pos.trans_le hδv
+  have hδ0 : 0 < δ := (v.pos u.ne_zero).trans_le hδv
   have hδw := huv.trans hδv
-  have hinv := unitMonomial_mul_inv (u := u) (τ := τ) m hb
+  have hinv := unitMonomial_mul_unitMonomial_neg_inv (u := u) (τ := τ) m hb
   obtain ⟨q₁, -, hq₁, h₁⟩ := exists_isLed_sub_mul hv hw hδv hδw hδ0 hδ1.le hd (.inl rfl) 0
     (fun i a hi ↦ apply_unitMonomial_le_of_nonneg huv hτ (by omega) a)
     (hy.mono fun i ↦ by simp) hM hxv
   have hx₁ : w (t m b * (x - q₁ * y)) ≤ M := by
     have h : w (x - q₁ * y) ≤ w (t (-m) b⁻¹) * M := by
-      refine (hw.apply_sub_le_max _ _).trans (max_le hxw ?_)
+      refine (hw.isNonarchimedean.sub_le_max w.map_neg _ _).trans (max_le hxw ?_)
       rw [map_mul, mul_comm]
       exact mul_le_mul (apply_le_apply_unitMonomial_inv hw hb hgy) hq₁.1 (w.nonneg _) (w.nonneg _)
     rw [map_mul]
@@ -522,9 +544,9 @@ private theorem exists_isLed_lt_right (hzv : IsLed u τ v {i | i < 0} δ M z)
     (hlt : δ * M < v z) (hle : w z ≤ δ * (w (t (-m) b⁻¹) * M)) :
     ∃ q M', v (q * y) ≤ δ * M ∧ IsLed u τ w {i | -m ≤ i} δ M' (z - q * y) ∧
       δ * M' < w (z - q * y) := by
-  have hδ0 : 0 < δ := apply_unit_pos.trans_le hδv
+  have hδ0 : 0 < δ := (v.pos u.ne_zero).trans_le hδv
   have hδw := huv.trans hδv
-  have hinv := unitMonomial_mul_inv (u := u) (τ := τ) m hb
+  have hinv := unitMonomial_mul_unitMonomial_neg_inv (u := u) (τ := τ) m hb
   have hρ0 := one_pos.trans_le (one_le_div_apply_unit huv)
   have hg : 0 < v (t m b) := v.pos_iff.2 (left_ne_zero_of_mul_eq_one hinv)
   have hsmall : w (t m b * z) * v (t m b * y) ≤ δ * (v (t m b) * M) := by
@@ -572,9 +594,9 @@ private theorem exists_isLed_lt_and_isLed_lt (hzv : IsLed u τ v {i | i < 0} δ 
     obtain ⟨q, M', hq, h'⟩ := exists_isLed_lt_right hv hw huv hτ hδv hδ1 hd hy hb hgy hzv hv'
       (not_lt.1 hw')
     exact ⟨q, M, M', ⟨hzv.sub hv hδv hδ1.le (.of_le hδ1.le hzv.nonneg hq),
-      hv'.trans_le (hv.apply_le_apply_sub (hq.trans_lt hv'))⟩, h'⟩
+      hv'.trans_eq (hv.isNonarchimedean.sub_eq_left_of_lt v.map_neg (hq.trans_lt hv')).symm⟩, h'⟩
   · have hw' := h.resolve_left hv'
-    obtain ⟨q, M', hq, h₁, h₂⟩ := exists_isLed_lt hv hw hδv hδw (apply_unit_pos.trans_le hδv) hδ1
+    obtain ⟨q, M', hq, h₁, h₂⟩ := exists_isLed_lt hv hw hδv hδw ((v.pos u.ne_zero).trans_le hδv) hδ1
       hd (.inl rfl) 0 (fun i a hi ↦ apply_unitMonomial_le_of_nonneg huv hτ (by omega) a)
       (hy.mono fun i ↦ by simp) (zpow_nonneg hρ0.le m)
       (fun i hi a ↦ apply_unitMonomial_le_zpow_mul' huv hτ hi a) hzw hw' (by
@@ -583,7 +605,7 @@ private theorem exists_isLed_lt_and_isLed_lt (hzv : IsLed u τ v {i | i < 0} δ 
           (w.nonneg _))
     exact ⟨q, M', _, ⟨h₁.mono fun i ↦ by simp, h₂⟩,
       hzw.sub hw hδw hδ1.le (.of_le hδ1.le hzw.nonneg hq),
-      hw'.trans_le (hw.apply_le_apply_sub (hq.trans_lt hw'))⟩
+      hw'.trans_eq (hw.isNonarchimedean.sub_eq_left_of_lt w.map_neg (hq.trans_lt hw')).symm⟩
 
 /-- **Division with remainder**, in normalized form: every `x` is congruent modulo `y` to `0` or to
 an element whose leading exponent for `v` is negative and whose leading exponent for `w` is at
@@ -593,10 +615,10 @@ private theorem exists_remainder
     ∃ q, x - q * y = 0 ∨ ∃ M₁ M₂,
       (IsLed u τ v {i | i < 0} δ M₁ (x - q * y) ∧ δ * M₁ < v (x - q * y)) ∧
         IsLed u τ w {i | -m ≤ i} δ M₂ (x - q * y) ∧ δ * M₂ < w (x - q * y) := by
-  have hδ0 : 0 < δ := apply_unit_pos.trans_le hδv
+  have hδ0 : 0 < δ := (v.pos u.ne_zero).trans_le hδv
   set G := w (t (-m) b⁻¹)
   have hG : 0 < G := w.pos_iff.2 fun h ↦ by
-    simpa [h] using unitMonomial_mul_inv (u := u) (τ := τ) m hb
+    simpa [h] using unitMonomial_mul_unitMonomial_neg_inv (u := u) (τ := τ) m hb
   by_contra! H
   obtain ⟨M, hM, hxv, hxw⟩ : ∃ M > 0, v x ≤ M ∧ w x ≤ G * M :=
     ⟨max 1 (max (v x) (w x / G)), by positivity, by simp,
@@ -632,15 +654,6 @@ end Normalized
 
 /-! ### Leading exponents -/
 
-/-- Finitely many numbers less than `M` are at most `δ M` for some `δ < 1`. -/
-private theorem exists_forall_le_mul {ι : Type*} {δ₀ : ℝ} (hδ₀ : δ₀ < 1) (hM : 0 < M)
-    (T : Finset ι) (g : ι → ℝ) : ∃ δ, δ₀ ≤ δ ∧ δ < 1 ∧ ∀ i ∈ T, g i < M → g i ≤ δ * M := by
-  obtain ⟨δ, hδ, hδ1⟩ := Finset.exists_between
-    (Finset.insert_nonempty δ₀ ((T.filter fun i ↦ g i < M).image fun i ↦ g i / M))
-    (Finset.singleton_nonempty 1) (by simpa [hδ₀] using fun i _ h ↦ (div_lt_one hM).2 h)
-  exact ⟨δ, (hδ _ (by simp)).le, hδ1 1 (by simp), fun i hi h ↦ ((div_lt_iff₀ hM).1
-    (hδ _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (by simp_all))))).le⟩
-
 /-- For a finite approximation `∑ᵢ uⁱ τ(dᵢ)` of `z ≠ 0`, there is a last term in the direction
 `e = ±1` that has the absolute value of `z`. After division by this term, all other terms of `z` lie
 in the opposite direction, up to small errors. -/
@@ -653,17 +666,22 @@ private theorem exists_leading [Nontrivial R] (hv : IsTeichmullerAbs u τ v) {e 
   have hu1 := hv.apply_unit_lt_one
   have hlt : v (z - d.sum t) < v z := hzd.trans_lt (mul_lt_of_lt_one_left hz0 hu1)
   have hsum : v (d.sum t) = v z := by
-    refine le_antisymm (IsLed.apply_sum_le hv hu1.le le_rfl hzd) ?_
-    simpa using hv.apply_le_apply_sub hlt
+    simpa using hv.isNonarchimedean.sub_eq_left_of_lt v.map_neg hlt
   -- the terms that are smaller than `z` are uniformly smaller
-  obtain ⟨δ, hδu, hδ1, hδ⟩ := exists_forall_le_mul hu1 hz0 d.support fun i ↦ v (t i (d i))
+  obtain ⟨m, hum, hmz, hm⟩ := (d.support.image fun i ↦ v (t i (d i))).exists_left_gap
+    (mul_lt_of_lt_one_left hz0 hu1)
+  obtain ⟨δ, rfl⟩ : ∃ δ, δ * v z = m := ⟨m / v z, div_mul_cancel₀ m hz0.ne'⟩
+  have hδu : v u ≤ δ := (lt_of_mul_lt_mul_right hum hz0.le).le
+  have hδ1 : δ < 1 := lt_of_mul_lt_mul_right (by rwa [one_mul]) hz0.le
+  have hδ (i : ℤ) (hi : i ∈ d.support) (h : v (t i (d i)) < v z) : v (t i (d i)) ≤ δ * v z :=
+    (hm _ (Finset.mem_image_of_mem _ hi) h).le
   have hle (i : ℤ) : v (t i (d i)) ≤ v z := (hv.apply_monomial_le_apply_sum d i).trans_eq hsum
   have hT : (d.support.filter fun i ↦ v (t i (d i)) = v z).Nonempty := by
-    by_contra! hT
-    refine (hv.apply_finset_sum_le (mul_pos (hu0.trans_le hδu) hz0).le fun i hi ↦
-      hδ i hi ((hle i).lt_of_ne fun h ↦ ?_)).not_gt ?_
-    · exact Finset.notMem_empty i (hT ▸ Finset.mem_filter.2 ⟨hi, h⟩)
-    · exact (mul_lt_of_lt_one_left hz0 hδ1).trans_eq hsum.symm
+    have hd : d.support.Nonempty := Finsupp.support_nonempty_iff.2 fun h ↦
+      hz0.ne (by simpa [h] using hsum)
+    obtain ⟨i, hi, h⟩ := hv.isNonarchimedean.finset_image_add_of_nonempty (fun i ↦ t i (d i)) hd
+    rw [← sum_unitMonomial_eq subset_rfl, hsum] at h
+    exact ⟨i, Finset.mem_filter.2 ⟨hi, (hle i).antisymm h⟩⟩
   obtain ⟨n, hn, hmax⟩ := Finset.exists_max_image _ (fun i ↦ e * i) hT
   have hnz := (Finset.mem_filter.1 hn).2
   have hdn : d n ≠ 0 := fun h ↦ hz0.ne (by simpa [h] using hnz)
@@ -671,7 +689,7 @@ private theorem exists_leading [Nontrivial R] (hv : IsTeichmullerAbs u τ v) {e 
     refine (hle i).lt_of_ne fun h ↦ hi.not_ge (hmax i (Finset.mem_filter.2 ⟨?_, h⟩))
     exact Finsupp.mem_support_iff.2 fun h0 ↦ hz0.ne (by simpa [h0] using h)
   refine ⟨n, hdn, hnz, hlt', δ, hδ1, hδu, ?_⟩
-  have hinv := unitMonomial_mul_inv (u := u) (τ := τ) n hdn
+  have hinv := unitMonomial_mul_unitMonomial_neg_inv (u := u) (τ := τ) n hdn
   have hδ0 := hu0.trans_le hδu
   have hrest : IsLed u τ v {i | e * i < e * n} δ (v z) (z - t n (d n)) := by
     rw [← Finsupp.add_sum_erase d n _ (Finset.mem_filter.1 hn).1] at hzd
@@ -714,7 +732,7 @@ private theorem exists_leading_pair [Nontrivial R] (hv : IsTeichmullerAbs u τ v
       ∀ J δ M, w u ≤ δ → δ ≤ 1 → IsLed u τ w J δ M z → δ * M < w z → m ∈ J := by
   have hρ := one_le_div_apply_unit huv
   obtain ⟨d, hdv, hdw⟩ := hd z (min (v u * v z) (w u * w z)) (lt_min
-    (mul_pos apply_unit_pos (v.pos_iff.2 hz)) (mul_pos apply_unit_pos (w.pos_iff.2 hz)))
+    (mul_pos (v.pos u.ne_zero) (v.pos hz)) (mul_pos (w.pos u.ne_zero) (w.pos hz)))
   replace hdv := hdv.trans (min_le_left _ _)
   replace hdw := hdw.trans (min_le_right _ _)
   obtain ⟨n, hn0, hn, hn', δ₁, hδ₁, hδ₁v, h₁⟩ := exists_leading hv (.inl rfl) hz hdv
@@ -744,7 +762,7 @@ private theorem exists_sub_mul_eq_zero_or [Nontrivial R] (hv : IsTeichmullerAbs 
       (IsLed u τ v {i | i < n} δ M₁ (x - q * y) ∧ δ * M₁ < v (x - q * y)) ∧
         IsLed u τ w {i | m ≤ i} δ M₂ (x - q * y) ∧ δ * M₂ < w (x - q * y) := by
   have hδw := huv.trans hδv
-  have hinv := unitMonomial_mul_inv (u := u) (τ := τ) n ha
+  have hinv := unitMonomial_mul_unitMonomial_neg_inv (u := u) (τ := τ) n ha
   have hg : t (n - m) (b⁻¹ * a) * (t (-n) a⁻¹ * y) = t (-m) b⁻¹ * y := by
     rw [← mul_assoc, unitMonomial_mul_unitMonomial, mul_assoc, mul_inv_cancel₀ ha, mul_one]
     congr 2
@@ -770,9 +788,10 @@ end Division
 
 /-- **A criterion for principal ideal rings.** Let `v` and `w` be Teichmüller absolute values of `R`
 for the unit `u` and the multiplicative map `τ : K → R` from a field `K`. Suppose that `v` and `w`
-agree on the image of `τ`, that finite sums of monomials `uⁱ τ(a)` are dense for `v` and `w`, and
-that principal ideals are closed for `v` and `w`. Then `R` is a principal ideal ring. -/
-public theorem IsTeichmullerAbs.isPrincipalIdealRing (hv : IsTeichmullerAbs u τ v)
+agree on the image of `τ`. Suppose also that, for the topology of the single norm
+`x ↦ max (v x) (w x)`, finite sums of monomials `uⁱ τ(a)` are dense and principal ideals are closed:
+approximations are for `v` and `w` at once. Then `R` is a principal ideal ring. -/
+public theorem _root_.Units.IsTeichmullerAbs.isPrincipalIdealRing (hv : IsTeichmullerAbs u τ v)
     (hw : IsTeichmullerAbs u τ w) (hτ : ∀ a, v (τ a) = w (τ a))
     (hd : ∀ (x : R) (ε : ℝ), 0 < ε →
       ∃ d : ℤ →₀ K, v (x - d.sum t) ≤ ε ∧ w (x - d.sum t) ≤ ε)

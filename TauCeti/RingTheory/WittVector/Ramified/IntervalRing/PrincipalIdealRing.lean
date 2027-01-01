@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.PrincipalIdealDomain.Teichmuller
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.CircleNorm
-
-import TauCeti.RingTheory.PrincipalIdealDomain.Teichmuller
 
 /-!
 # The rings of relative period annuli over a field are principal ideal domains
@@ -31,10 +30,8 @@ is not finitely generated.
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.exists_mul_norm_le_norm_mul_intervalRing`: multiplication by a nonzero
-  element of `B_[r,s]` is bounded below.
-* `TauCeti.RamifiedWittVector.isClosed_span_singleton_intervalRing`: principal ideals of `B_[r,s]`
-  are closed.
+* `TauCeti.RamifiedWittVector.isTeichmullerAbs_circleAbs`: the absolute values on `B_[r,s]` satisfy
+  the assumptions of the criterion on a single absolute value, for every coefficient ring.
 * `TauCeti.RamifiedWittVector.isPrincipalIdealRing_intervalRing`: `B_[r,s]` is a principal ideal
   ring. It is a domain by `TauCeti.RamifiedWittVector.isDomain_intervalRing`.
 
@@ -56,70 +53,28 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
   [Fact (π ∈ nonZeroDivisors O)] {F : Type*} {c r s : ℝ}
 
-section Closed
+section Comparison
 
-variable {A : Type*} [CommRing A] [Algebra O A] [FunLike F A ℝ] [MulRingSeminormClass F A ℝ] {f : F}
-  {hpow : IsPowMul f} {hπ : algebraMap O A π = 0} {hc : c ∈ Ioo 0 1} {hr : 0 < r} {hs : 0 < s}
+variable {A : Type*} [CommRing A] [Algebra O A] [FunLike F A ℝ] {f : F} {hpow : IsPowMul f}
+  {hπ : algebraMap O A π = 0} {hc : c ∈ Ioo 0 1} {hr : 0 < r} {hs : 0 < s}
 
-/-- Multiplication by a nonzero element of `B_[r,s]` is bounded below. -/
-theorem exists_mul_norm_le_norm_mul_intervalRing {y : IntervalRing hpow hπ hc hr hs} (hy : y ≠ 0) :
-    ∃ C > 0, ∀ x, C * ‖x‖ ≤ ‖x * y‖ := by
-  wlog hrs : r ≤ s generalizing r s
-  · obtain ⟨C, hC, h⟩ := this ((intervalRingComm hpow hπ hc hr hs).map_ne_zero_iff.2 hy)
-      (le_of_not_ge hrs)
-    exact ⟨C, hC, fun x ↦ by simpa [← map_mul] using h (intervalRingComm hpow hπ hc hr hs x)⟩
-  let v (ρ : Icc r s) : AbsoluteValue (IntervalRing hpow hπ hc hr hs) ℝ := circleAbs ρ
-  have hv (ρ : Icc r s) (a : ℝ) : 0 < v ρ y ^ a := Real.rpow_pos_of_pos ((v ρ).pos hy) a
-  refine ⟨_, lt_min (hv ⟨r, left_mem_Icc.2 hrs⟩ r) (hv ⟨s, right_mem_Icc.2 hrs⟩ s), fun x ↦ ?_⟩
-  rw [norm_eq_max_circleAbs_rpow hrs, norm_eq_max_circleAbs_rpow hrs, map_mul, map_mul,
-    Real.mul_rpow (AbsoluteValue.nonneg _ _) (AbsoluteValue.nonneg _ _),
-    Real.mul_rpow (AbsoluteValue.nonneg _ _) (AbsoluteValue.nonneg _ _), mul_comm,
-    max_mul_of_nonneg _ _ (lt_min (hv _ r) (hv _ s)).le]
-  exact max_le_max (mul_le_mul_of_nonneg_left (min_le_left _ _) (by positivity))
-    (mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity))
-
-/-- **Principal ideals of `B_[r,s]` are closed** if the seminorm of the coefficient algebra is
-multiplicative. -/
-theorem isClosed_span_singleton_intervalRing (y : IntervalRing hpow hπ hc hr hs) :
-    IsClosed (Ideal.span {y} : Set (IntervalRing hpow hπ hc hr hs)) := by
-  rcases eq_or_ne y 0 with rfl | hy
-  · simp
-  obtain ⟨C, hC⟩ := antilipschitzWith_iff_exists_mul_le_norm (f := AddMonoidHom.mulRight y) |>.2
-    (exists_mul_norm_le_norm_mul_intervalRing hy)
-  convert hC.isClosed_range (uniformContinuous_mul_right' y)
-  ext x
-  simp [Ideal.mem_span_singleton', eq_comm]
-
-end Closed
-
-variable {K : Type*} [Field K] [Algebra O K] [FunLike F K ℝ] [MulRingSeminormClass F K ℝ] {f : F}
-  {hpow : IsPowMul f} {hπ : algebraMap O K π = 0} {hc : c ∈ Ioo 0 1} {hr : 0 < r} {hs : 0 < s}
-
-local notation "q" => Nat.card (ResidueField O)
 local notation "B" => IntervalRing (f := f) hpow hπ hc hr hs
 local notation "t" => teichmullerMonomial (f := f) hpow hπ hc hr hs
 local notation "u" => intervalRingUniformizer (f := f) hpow hπ hc hr hs
-
-variable (hpow hπ hc hr hs) in
-/-- The Teichmüller map `a ↦ [a]` to `B_[r,s]`. -/
-private noncomputable def teichmullerHom : K →*₀ B where
-  toFun := t 0
-  map_zero' := teichmullerMonomial_zero_right 0
-  map_one' := by simp
-  map_mul' a b := by rw [teichmullerMonomial_mul_teichmullerMonomial, add_zero]
-
 local notation "τ" => teichmullerHom (f := f) hpow hπ hc hr hs
 
-private theorem teichmullerHom_apply (a : K) : τ a = t 0 a := rfl
-
-private theorem unitMonomial_teichmullerHom : unitMonomial u τ = t := by
+/-- The monomials `uⁱ τ(a)` for the unit `u = π` and the Teichmüller map `τ` of `B_[r,s]` are the
+Teichmüller monomials `πⁱ [a]`. -/
+@[simp]
+theorem unitMonomial_teichmullerHom [RingSeminormClass F A ℝ] :
+    Units.unitMonomial u τ = t := by
   ext i a
-  rw [unitMonomial_def, teichmullerHom_apply, intervalRingUniformizer_zpow_mul_teichmullerMonomial,
-    add_zero]
+  rw [Units.unitMonomial_def, teichmullerHom_apply, teichmullerMonomial_def]
 
-/-- The absolute values on `B_[r,s]` satisfy the assumptions of the division algorithm. -/
-private theorem isTeichmullerAbs_circleAbs (ρ : Icc r s) :
-    IsTeichmullerAbs u τ (circleAbs ρ) where
+/-- **The absolute values on `B_[r,s]` are Teichmüller absolute values** for the unit `π` and the
+Teichmüller map. -/
+theorem isTeichmullerAbs_circleAbs [MulRingSeminormClass F A ℝ] (ρ : Icc r s) :
+    Units.IsTeichmullerAbs u τ (circleAbs ρ) where
   isNonarchimedean := isNonarchimedean_circleAbs ρ
   apply_unit_lt_one := by
     rw [coe_intervalRingUniformizer, circleAbs_algebraMap_self]
@@ -135,12 +90,21 @@ private theorem isTeichmullerAbs_circleAbs (ρ : Icc r s) :
   apply_sub_sub_le a b := by
     have hρ := inv_pos.2 (hr.trans_le ρ.property.1)
     rw [coe_intervalRingUniformizer, circleAbs_algebraMap_self]
-    simp only [teichmullerHom_apply, circleAbs_def, map_sub,
+    simp only [teichmullerHom_apply, ← teichmullerMonomial_zero_left, circleAbs_def, map_sub,
       intervalRingRestrict_teichmullerMonomial]
     rw [← Real.rpow_max (norm_nonneg _) (norm_nonneg _) hρ.le,
       ← Real.mul_rpow hc.1.le (le_max_of_le_left (norm_nonneg _))]
     exact Real.rpow_le_rpow (norm_nonneg _)
       (norm_teichmullerMonomial_sub_teichmullerMonomial_sub_le 0 a b) hρ.le
+
+end Comparison
+
+variable {K : Type*} [Field K] [Algebra O K] [FunLike F K ℝ] [MulRingSeminormClass F K ℝ] {f : F}
+  {hpow : IsPowMul f} {hπ : algebraMap O K π = 0} {hc : c ∈ Ioo 0 1} {hr : 0 < r} {hs : 0 < s}
+
+local notation "q" => Nat.card (ResidueField O)
+local notation "B" => IntervalRing (f := f) hpow hπ hc hr hs
+local notation "t" => teichmullerMonomial (f := f) hpow hπ hc hr hs
 
 /-- The case `r ≤ s` of `isPrincipalIdealRing_intervalRing`. -/
 private theorem isPrincipalIdealRing_intervalRing_of_le
@@ -149,7 +113,7 @@ private theorem isPrincipalIdealRing_intervalRing_of_le
   let σ : Icc r s := ⟨s, right_mem_Icc.2 hrs⟩
   refine (isTeichmullerAbs_circleAbs (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr) (hs := hs)
     ρ).isPrincipalIdealRing (isTeichmullerAbs_circleAbs σ)
-    (fun a ↦ by simp [teichmullerHom_apply]) (fun x ε hε ↦ ?_) fun x y h ↦ ?_
+    (fun a ↦ by simp) (fun x ε hε ↦ ?_) fun x y h ↦ ?_
   · obtain ⟨T, d, hd, h⟩ := exists_norm_sub_sum_teichmullerMonomial_lt hK x
       (lt_min (Real.rpow_pos_of_pos hε r) (Real.rpow_pos_of_pos hε s))
     refine ⟨Finsupp.onFinset T d fun i hi ↦ by_contra (hi <| hd i ·), ?_⟩
