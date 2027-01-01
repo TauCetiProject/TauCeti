@@ -49,6 +49,8 @@ open subgroup are dense.
 * `ContRepresentation.exists_norm_locallyConstantIntegratedOperator_normalizedIndicator_sub_lt`:
   for `G` locally profinite and `m` a Haar measure, `π(e_J) v` is as close to `v` as we like for
   some `J`.
+* `ContRepresentation.locallyConstantIntegratedOperator_apply_mem_invariants`: `π(f)` takes values
+  in `V^K` if `f` is left invariant under a subgroup `K`.
 * `ContRepresentation.locallyConstantIntegratedOperator_normalizedIndicator_comp`,
   `ContRepresentation.locallyConstantIntegratedOperator_comp_normalizedIndicator`:
   `π(e_J) ∘ π(f) = π(f)` if `f` is left invariant under `J`, and `π(f) ∘ π(e_J) = π(f)` if it is
@@ -147,16 +149,23 @@ theorem locallyConstantIntegratedOperator_normalizedIndicator_apply (v : V) :
   rw [integral_indicator J.isOpen.measurableSet, integral_smul, setAverage_eq, hunit,
     RCLike.real_smul_eq_coe_smul (K := 𝕜)]
 
+/-- If `f` is left invariant under a subgroup `K`, then `π(f)` takes values in the `K`-fixed
+vectors. -/
+theorem locallyConstantIntegratedOperator_apply_mem_invariants {K : Subgroup G}
+    {f : compactlySupported 𝕜 G 𝕜}
+    (hf : ∀ u ∈ K, ∀ x, (f : LocallyConstant G 𝕜) (u * x) = (f : LocallyConstant G 𝕜) x) (v : V) :
+    locallyConstantIntegratedOperator π hπ m f v ∈ (π.restrict K.subtype).invariants := by
+  simp only [mem_invariants_restrict, locallyConstantIntegratedOperator_eq_integratedOperatorCc]
+  exact fun u hu ↦ apply_integratedOperatorCc_eq_self π hπ m (measurePreserving_mul_left m u)
+    (fun g ↦ by simpa using hf u hu g) v
+
 /-- **The normalized indicator of `J` acts by a projection onto the `J`-fixed vectors.** -/
 theorem isProj_locallyConstantIntegratedOperator_normalizedIndicator :
     LinearMap.IsProj (π.restrict (J : Subgroup G).subtype).invariants
       (locallyConstantIntegratedOperator π hπ m
         (HeckeAlgebra.normalizedIndicator _ J hJ h).toCompactlySupported) where
-  map_mem v := by
-    simp only [mem_invariants_restrict, locallyConstantIntegratedOperator_eq_integratedOperatorCc]
-    exact fun u hu ↦ apply_integratedOperatorCc_eq_self π hπ m
-      (measurePreserving_mul_left m u) (fun g ↦ by
-        simpa using HeckeAlgebra.normalizedIndicator_apply_mul_left h hu g) v
+  map_mem := locallyConstantIntegratedOperator_apply_mem_invariants π hπ m fun _ hu g ↦
+    HeckeAlgebra.normalizedIndicator_apply_mul_left h hu g
   map_id v hv := by
     rw [mem_invariants_restrict] at hv
     rw [locallyConstantIntegratedOperator_normalizedIndicator_apply,
@@ -172,10 +181,8 @@ theorem locallyConstantIntegratedOperator_normalizedIndicator_comp
         (HeckeAlgebra.normalizedIndicator _ J hJ h).toCompactlySupported ∘L
       locallyConstantIntegratedOperator π hπ m f = locallyConstantIntegratedOperator π hπ m f := by
   ext v
-  refine (isProj_locallyConstantIntegratedOperator_normalizedIndicator π hπ m h).map_id _ ?_
-  simp only [mem_invariants_restrict, locallyConstantIntegratedOperator_eq_integratedOperatorCc]
-  exact fun u hu ↦ apply_integratedOperatorCc_eq_self π hπ m (measurePreserving_mul_left m u)
-    (fun g ↦ by simpa using hf u hu g) v
+  exact (isProj_locallyConstantIntegratedOperator_normalizedIndicator π hπ m h).map_id _
+    (locallyConstantIntegratedOperator_apply_mem_invariants π hπ m hf v)
 
 /-- If `f` is right invariant under `J`, then `π(f) ∘ π(e_J) = π(f)`. -/
 theorem locallyConstantIntegratedOperator_comp_normalizedIndicator [T2Space G]

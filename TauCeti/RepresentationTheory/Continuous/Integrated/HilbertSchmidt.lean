@@ -13,7 +13,6 @@ import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
 import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 import TauCeti.Analysis.OperatorIdeal.Family.Carrier
 import TauCeti.Analysis.OperatorIdeal.Family.HilbertSchmidt.Identity
-import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Examples
 import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
 
 /-!

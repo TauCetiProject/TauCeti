@@ -7,10 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.Unitary.CharacterIndependence
 import Mathlib.RingTheory.Finiteness.Cofinite
-import TauCeti.NumberTheory.HeckeRing.Commensurated
 import TauCeti.RepresentationTheory.HeckeAlgebra.Convolution
-import TauCeti.RepresentationTheory.HeckeAlgebra.Level
-import TauCeti.Topology.Algebra.Group.FiniteType
 
 /-!
 # Comparing traces up to a multiple of the value at the identity
@@ -22,13 +19,15 @@ support acts on each of them. This file proves that the value `f(1)` is not a co
 characters of the `πᵢ` with integral coefficients: if `∑ᵢ cᵢ tr πᵢ(f) = z f(1)` for every `f`, with
 a convergent series, and the nonzero `cᵢ` are bounded away from `0`, then `z = 0`.
 
-This is a step in the comparison of two trace formulas. For matching functions on `GL(2)` and on the
-unit group of a quaternion algebra the elliptic terms agree, and what is left is an identity
-`∑ᵢ tr πᵢ(f) - a f(1) = ∑ⱼ tr ρⱼ(f) - b f(1)` for functions `f` on the group of points away from
-finitely many places. Here `a` and `b` are the contributions of the central elements, a volume times
-a value of the test function at the remaining places. The results below give `a = b`, and by
-independence of characters the two families then contain the same irreducible unitary
-representations with the same multiplicities.
+This is a step in the comparison of two trace formulas. Consider the quotients by the centre of
+`GL(2)` and of the unit group of a quaternion algebra, that is, representations with trivial central
+character. For matching functions the elliptic terms agree, and what is left is an identity
+`∑ᵢ tr πᵢ(f) - a f(1) = ∑ⱼ tr ρⱼ(f) - b f(1)` for locally constant functions `f` with compact
+support on the group of points of the quotient away from finitely many places. Here `a` and `b` are
+the contributions of the identity element, a volume times a value of the test function at the
+remaining places. The results below give `a = b`, and by independence of characters the two families
+then contain the same irreducible unitary representations with the same multiplicities. Functions
+that transform by a nontrivial character of the centre are not covered here.
 
 The bound on the coefficients is needed. For the noncompact unimodular group `𝒪ˣ ⋉ F` of a
 nonarchimedean local field `F`, the Plancherel formula expresses `f(1)` by the characters of
@@ -96,8 +95,8 @@ variable [∀ i, NormedSpace 𝕜 (H i)] {π : ∀ i, ContRepresentation 𝕜 G 
 
 omit [T2Space G] [MeasurableSpace G] [BorelSpace G] in
 /-- If the only function in a subspace of finite codimension of the space of `J`-bi-invariant
-functions is zero, then `G` is compact: the indicators of the double cosets of `J` are linearly
-independent, so `J \ G / J` is finite. -/
+functions is zero, then `G` is compact: the `J`-bi-invariant functions form a finite-dimensional
+space. -/
 private theorem compactSpace_of_coFG
     {S : Submodule 𝕜 (LinearMap.range (toCompactlySupported (A := 𝕜) J hJ))}
     (hS : Submodule.CoFG (M := LinearMap.range (toCompactlySupported (A := 𝕜) J hJ)) S)
@@ -106,9 +105,7 @@ private theorem compactSpace_of_coFG
     (hS.of_le fun f hf ↦ (Submodule.mem_bot 𝕜).2 (h0 f hf))
   have : Module.Finite 𝕜 ((J : Subgroup G).HeckeFunctionAlgebra 𝕜) :=
     .equiv (LinearEquiv.ofInjective _ (toCompactlySupported_injective J hJ)).symm
-  have := IsHeckeTriple.top_of_isCompact_of_isOpen hJ J.isOpen
-  have := finite_doubleCoset_of_finite (J : Subgroup G) 𝕜
-  exact (J : Subgroup G).compactSpace_of_finite_doubleCoset J hJ hJ
+  exact compactSpace_of_finite 𝕜 J hJ
 
 /-- The `J`-bi-invariant functions that act by zero in a representation form a subspace of finite
 codimension, if the vectors fixed by `J` form a finite-dimensional space `W`: such a function acts
@@ -122,13 +119,12 @@ private theorem coFG_ker_comp_subtype (i : ι)
   have hP := isProj_locallyConstantIntegratedOperator_normalizedIndicator (π i) (hπ i) m hJu
   set B := LinearMap.range (toCompactlySupported (A := 𝕜) J hJ)
   have hB (f : B) := (mem_range_toCompactlySupported_iff J hJ _).1 f.property
-  have hl (f : B) := locallyConstantIntegratedOperator_normalizedIndicator_comp (π i) (hπ i) m hJu
-    (hB f).1
   have hr (f : B) := locallyConstantIntegratedOperator_comp_normalizedIndicator (π i) (hπ i) m hJu
     (hB f).2
   set W := ((π i).restrict (J : Subgroup G).subtype).invariants
   set Φ := locallyConstantIntegratedOperator (π i) (hπ i) m ∘ₗ B.subtype
-  have hmem f v : Φ f v ∈ W := congr($(hl f) v) ▸ hP.map_mem _
+  have hmem f v : Φ f v ∈ W :=
+    locallyConstantIntegratedOperator_apply_mem_invariants (π i) (hπ i) m (hB f).1 v
   let F : B →ₗ[𝕜] W →ₗ[𝕜] W :=
     { toFun f := (Φ f).toLinearMap.restrict fun v _ ↦ hmem f v
       map_add' f f' := by ext; simp
@@ -154,13 +150,10 @@ private theorem coFG_iInf_ker_comp_subtype
     exact coFG_ker_comp_subtype m hJ hπ i
   by_cases hi : ((π i).restrict (J : Subgroup G).subtype).invariants = ⊥
   · refine le_top.trans_eq (LinearMap.ker_eq_top.2 (LinearMap.ext fun f ↦ ?_)).symm
-    have hJu := HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply 𝕜 m J hJ
     ext v
-    have h := (isProj_locallyConstantIntegratedOperator_normalizedIndicator (π i) (hπ i) m
-      hJu).map_mem (locallyConstantIntegratedOperator (π i) (hπ i) m f v)
-    rw [hi, Submodule.mem_bot, ← ContinuousLinearMap.comp_apply,
-      locallyConstantIntegratedOperator_normalizedIndicator_comp _ _ m hJu
-        ((mem_range_toCompactlySupported_iff J hJ _).1 f.property).1] at h
+    have h := locallyConstantIntegratedOperator_apply_mem_invariants (π i) (hπ i) m
+      ((mem_range_toCompactlySupported_iff J hJ _).1 f.property).1 v
+    rw [hi, Submodule.mem_bot] at h
     simpa using h
   · exact sInf_le ⟨i, hi, rfl⟩
 
