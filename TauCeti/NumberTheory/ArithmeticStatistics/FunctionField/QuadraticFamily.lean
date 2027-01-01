@@ -5,15 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.RatFunc.AsPolynomial
-public import Mathlib.RingTheory.AdjoinRoot
+public import TauCeti.FieldTheory.FunctionField.Quadratic
 public import TauCeti.RingTheory.Polynomial.Monic.Squarefree
-import Mathlib.FieldTheory.KummerPolynomial
-import Mathlib.RingTheory.Polynomial.RationalRoot
-import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-import TauCeti.Algebra.Polynomial.Squarefree.Basic
-import TauCeti.FieldTheory.Kummer.Quadratic
-import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.FieldTheory.Finite.EulerCriterion
 
 /-!
 # Quadratic function fields of a fixed squarefree degree
@@ -23,13 +17,9 @@ extension of the rational function field `K(t)` is `L_f = K(t)[y] / (y² - f)` f
 polynomial `f ∈ K[t]` (`TauCeti.exists_squarefree_sq_eq_of_finrank_ratFunc_eq_two`). This file
 sets up the family of such `f` of degree exactly `n` up to the ambiguity of that description.
 
-* `Polynomial.quadraticPoly f` is `y² - f` over `K(t)` and `Polynomial.QuadraticFunctionField f` is
-  `L_f = AdjoinRoot (y² - f)`, a `K(t)`-algebra of dimension two. It is a field exactly when `f` is
-  not a square, in particular when `f` has odd degree (`Polynomial.irreducible_quadraticPoly`).
-  For `h = 0` this is the algebra `TauCeti.HyperellipticCurve.Model.FunctionField` of the model
-  `y² = f`; that carrier fixes a genus bound on `deg f` and writes the equation as `Y² + h Y - f`,
-  whereas the family here is indexed by `f` alone, in the Kummer form `Y² - f` that the
-  isomorphism criterion `TauCeti.nonempty_algEquiv_adjoinRoot_X_sq_sub_C_iff` is stated for.
+* `Polynomial.QuadraticFunctionField f` is `L_f = K(t)[y] / (y² - f)`, set up in
+  `TauCeti.FieldTheory.FunctionField.Quadratic`; it is a field when `f` has odd degree
+  (`Polynomial.irreducible_quadraticPoly`).
 * `TauCeti.QuadraticFamily K n` is the set `P_n = Polynomial.squarefreePolysOfDegree K n` modulo
   `f ~ u² f` for `u ∈ Kˣ` (`TauCeti.QuadraticFamily.squareClassSetoid`), the family `S_n` of
   Ellenberg–Venkatesh–Westerland.
@@ -37,7 +27,8 @@ sets up the family of such `f` of degree exactly `n` up to the ambiguity of that
   constant (`Polynomial.nonempty_algEquiv_quadraticFunctionField_iff`), so the classes of
   `QuadraticFamily K n` are exactly the isomorphism classes of the `L_f` with `f ∈ P_n`
   (`TauCeti.QuadraticFamily.mk_eq_mk_iff_nonempty_algEquiv`). For odd `n` every `L_f` is a field,
-  so `S_n` parametrizes quadratic extensions of `K(t)`.
+  so `S_n` parametrizes quadratic extensions of `K(t)`. Functions on `S_n` are defined with
+  `TauCeti.QuadraticFamily.lift`, and `TauCeti.QuadraticFamily.ind` is its induction principle.
 
 Over a finite field `𝔽_q` with `q` odd, each class has exactly `(q - 1) / 2` representatives
 (`TauCeti.QuadraticFamily.natCard_fiber`), so averages over `S_n` are averages over `P_n`, and
@@ -56,80 +47,12 @@ public section
 
 open Polynomial
 
-namespace Polynomial
-
-variable {K : Type*} [Field K]
-
-/-- The polynomial `y² - f` over the rational function field `K(t)`, for `f ∈ K[t]`. -/
-noncomputable def quadraticPoly (f : K[X]) : (RatFunc K)[X] :=
-  X ^ 2 - C (algebraMap K[X] (RatFunc K) f)
-
-/-- The defining formula of `Polynomial.quadraticPoly`. -/
-theorem quadraticPoly_def (f : K[X]) :
-    quadraticPoly f = X ^ 2 - C (algebraMap K[X] (RatFunc K) f) := (rfl)
-
-theorem monic_quadraticPoly (f : K[X]) : (quadraticPoly f).Monic :=
-  monic_X_pow_sub_C _ two_ne_zero
-
-@[simp]
-theorem natDegree_quadraticPoly (f : K[X]) : (quadraticPoly f).natDegree = 2 :=
-  natDegree_X_pow_sub_C _
-
-/-- `y² - f` is irreducible over `K(t)` exactly when `f` is not a square in `K[t]`. -/
-theorem irreducible_quadraticPoly_iff {f : K[X]} :
-    Irreducible (quadraticPoly f) ↔ ¬IsSquare f := by
-  rw [quadraticPoly, irreducible_X_pow_sub_C_iff_of_prime Nat.prime_two,
-    ← IsIntegrallyClosedIn.isSquare_algebraMap_iff (A := RatFunc K)]
-  simp only [IsSquare, sq, ne_eq, not_exists]
-  exact ⟨fun h b hb ↦ h b hb.symm, fun h b hb ↦ h b hb.symm⟩
-
-/-- **`y² - f` is irreducible for `f` of odd degree**, since a square has even degree. -/
-theorem irreducible_quadraticPoly {f : K[X]} (hf : Odd f.natDegree) :
-    Irreducible (quadraticPoly f) := by
-  refine irreducible_quadraticPoly_iff.mpr fun ⟨g, hg⟩ ↦ ?_
-  rcases eq_or_ne g 0 with rfl | hg0
-  · simp_all
-  · rw [hg, natDegree_mul hg0 hg0] at hf
-    exact Nat.not_even_iff_odd.mpr hf ⟨_, rfl⟩
-
-/-- The quadratic `K(t)`-algebra `L_f = K(t)[y] / (y² - f)`. It is a field when `f` is not a square
-(`Polynomial.irreducible_quadraticPoly_iff`); the instance `AdjoinRoot.instField` applies once the
-irreducibility is supplied as a `Fact`. -/
-abbrev QuadraticFunctionField (f : K[X]) : Type _ :=
-  AdjoinRoot (quadraticPoly f)
-
-/-- The generator `y` of `L_f` is a square root of `f`. -/
-theorem root_quadraticPoly_sq (f : K[X]) :
-    AdjoinRoot.root (quadraticPoly f) ^ 2 =
-      algebraMap (RatFunc K) (QuadraticFunctionField f) (algebraMap K[X] (RatFunc K) f) := by
-  rw [AdjoinRoot.algebraMap_eq]
-  exact root_X_pow_sub_C_pow 2 _
-
-/-- `L_f` is a quadratic extension: it has dimension two over `K(t)`. -/
-@[simp]
-theorem finrank_quadraticFunctionField (f : K[X]) :
-    Module.finrank (RatFunc K) (QuadraticFunctionField f) = 2 := by
-  rw [(AdjoinRoot.powerBasis' (monic_quadraticPoly f)).finrank, AdjoinRoot.powerBasis'_dim,
-    natDegree_quadraticPoly]
-
-/-- **Isomorphism criterion for quadratic function fields.** Away from characteristic two, for
-squarefree `f, g ∈ K[t]` the algebras `K(t)[y] / (y² - f)` and `K(t)[y] / (y² - g)` are
-`K(t)`-isomorphic if and only if `g = u² f` for some nonzero constant `u`. -/
-theorem nonempty_algEquiv_quadraticFunctionField_iff [NeZero (2 : K)] {f g : K[X]}
-    (hf : Squarefree f) (hg : Squarefree g) :
-    Nonempty (QuadraticFunctionField f ≃ₐ[RatFunc K] QuadraticFunctionField g) ↔
-      ∃ u : Kˣ, g = C ((u : K) ^ 2) * f := by
-  have : NeZero (2 : RatFunc K) := NeZero.nat_of_injective (n := 2)
-    (f := algebraMap K (RatFunc K)) (algebraMap K (RatFunc K)).injective
-  have hinj := IsFractionRing.injective K[X] (RatFunc K)
-  rw [← hf.isSquare_mul_iff_exists_eq_C_sq_mul hg,
-    ← IsIntegrallyClosedIn.isSquare_algebraMap_iff (A := RatFunc K), map_mul]
-  exact TauCeti.nonempty_algEquiv_adjoinRoot_X_sq_sub_C_iff
-    ((map_ne_zero_iff _ hinj).mpr hf.ne_zero) ((map_ne_zero_iff _ hinj).mpr hg.ne_zero)
-
-end Polynomial
-
 namespace TauCeti
+
+/-- Multiplying by `u²` and then by `v²` is multiplying by `(v u)²`. -/
+private theorem C_sq_mul_C_sq_mul {K : Type*} [Field K] (u v : Kˣ) (f : K[X]) :
+    C ((v : K) ^ 2) * (C ((u : K) ^ 2) * f) = C (((v * u : Kˣ) : K) ^ 2) * f := by
+  rw [← mul_assoc, ← C_mul, ← mul_pow, Units.val_mul]
 
 variable (K : Type*) [Field K] (n : ℕ)
 
@@ -139,10 +62,8 @@ constant `u` and the other is `f`: the orbits of the squares `(Kˣ)²` acting on
 def QuadraticFamily.squareClassSetoid : Setoid (squarefreePolysOfDegree K n) where
   r f g := ∃ u : Kˣ, (g : K[X]) = C ((u : K) ^ 2) * f
   iseqv.refl _ := ⟨1, by simp⟩
-  iseqv.symm := fun ⟨u, hu⟩ ↦ ⟨u⁻¹, by
-    rw [hu, ← mul_assoc, ← C_mul, ← mul_pow, Units.inv_mul, one_pow, C_1, one_mul]⟩
-  iseqv.trans := fun ⟨u, hu⟩ ⟨v, hv⟩ ↦ ⟨v * u, by
-    rw [hv, hu, ← mul_assoc, ← C_mul, ← mul_pow, Units.val_mul]⟩
+  iseqv.symm := fun ⟨u, hu⟩ ↦ ⟨u⁻¹, by rw [hu, C_sq_mul_C_sq_mul, inv_mul_cancel]; simp⟩
+  iseqv.trans := fun ⟨u, hu⟩ ⟨v, hv⟩ ↦ ⟨v * u, by rw [hv, hu, C_sq_mul_C_sq_mul]⟩
 
 /-- **The family `S_n` of quadratic function fields of degree `n`.** The squarefree polynomials
 `f ∈ K[t]` of degree `n` up to multiplication by the squares of `Kˣ`. A class `[f]` stands for the
@@ -162,6 +83,29 @@ def mk (f : squarefreePolysOfDegree K n) : QuadraticFamily K n :=
 
 theorem mk_surjective : Function.Surjective (mk : squarefreePolysOfDegree K n → _) :=
   Quotient.mk_surjective
+
+/-- **Induction on `S_n`.** To prove a statement for every class, prove it for the class `[f]` of
+each squarefree polynomial `f` of degree `n`. -/
+@[elab_as_elim]
+theorem ind {motive : QuadraticFamily K n → Prop} (h : ∀ f, motive (mk f))
+    (x : QuadraticFamily K n) : motive x :=
+  Quotient.ind h x
+
+/-- A function on `S_n` defined by a function `φ` on squarefree polynomials of degree `n` that
+takes the same value on `f` and `u² f` for every `u ∈ Kˣ`. -/
+def lift {β : Sort*} (φ : squarefreePolysOfDegree K n → β)
+    (h : ∀ (f g : squarefreePolysOfDegree K n) (u : Kˣ), (g : K[X]) = C ((u : K) ^ 2) * f →
+      φ f = φ g) :
+    QuadraticFamily K n → β :=
+  Quotient.lift φ fun f g ⟨u, hu⟩ ↦ h f g u hu
+
+/-- `TauCeti.QuadraticFamily.lift φ h` takes the value `φ f` on the class `[f]`. -/
+@[simp]
+theorem lift_mk {β : Sort*} (φ : squarefreePolysOfDegree K n → β)
+    (h : ∀ (f g : squarefreePolysOfDegree K n) (u : Kˣ), (g : K[X]) = C ((u : K) ^ 2) * f →
+      φ f = φ g)
+    (f : squarefreePolysOfDegree K n) : lift φ h (mk f) = φ f :=
+  (rfl)
 
 /-- Two squarefree polynomials have the same class exactly when one is a square constant times the
 other. -/
@@ -195,22 +139,17 @@ theorem two_mul_natCard_fiber [NeZero (2 : K)] (x : QuadraticFamily K n) :
     ⟨⟨C ((s : Kˣ) : K) * f, (C_mul_mem_squarefreePolysOfDegree_iff (s : Kˣ).ne_zero).mpr
       f.property⟩, by
       obtain ⟨u, hu⟩ := s.property
-      exact mk_eq_mk_iff.mpr ⟨u⁻¹, by
-        rw [← hu, powMonoidHom_apply, ← mul_assoc, ← C_mul, ← Units.val_pow_eq_pow_val,
-          ← Units.val_mul, ← mul_pow, inv_mul_cancel, one_pow, Units.val_one, C_1, one_mul]⟩⟩
+      exact (mk_eq_mk_iff.mpr ⟨u, by simp [← hu]⟩).symm⟩
   have hφ : Function.Bijective φ := by
     refine ⟨fun s t hst ↦ Subtype.ext (Units.ext (C_injective (mul_right_cancel₀ hf0 ?_))), ?_⟩
     · exact congrArg (fun g : {g // mk g = mk f} ↦ (g.val : K[X])) hst
     · rintro ⟨g, hg⟩
       obtain ⟨u, hu⟩ := mk_eq_mk_iff.mp hg.symm
       exact ⟨⟨u ^ 2, u, rfl⟩, Subtype.ext (Subtype.ext (by simp [φ, hu]))⟩
-  -- The squares have index two: the kernel of squaring is `{± 1}`.
+  -- The squares have index two.
   have hchar : ringChar K ≠ 2 := fun h ↦ two_ne_zero (α := K) (by
     simpa [h] using CharP.cast_eq_zero K (ringChar K))
-  have hker := Subgroup.card_ker_mul_card_range (powMonoidHom 2 : Kˣ →* Kˣ)
-  rw [← rootsOfUnity_eq_ker, (IsPrimitiveRoot.neg_one (ringChar K) hchar).card_rootsOfUnity,
-    Nat.card_units] at hker
-  rw [← Nat.card_eq_of_bijective φ hφ, hker]
+  rw [← Nat.card_eq_of_bijective φ hφ, FiniteField.two_mul_natCard_range_powMonoidHom_two hchar]
 
 /-- **Every class of `S_n` has `(q - 1) / 2` representatives** in `P_n`, for `q` odd. -/
 theorem natCard_fiber [NeZero (2 : K)] (x : QuadraticFamily K n) :
@@ -245,8 +184,8 @@ theorem exists_monic_mk_eq_iff {f : squarefreePolysOfDegree K n} :
       f.property⟩, ?_, mk_eq_mk_iff.mpr ⟨Units.mk0 b hb0, ?_⟩⟩
     · rw [Monic, leadingCoeff_mul, leadingCoeff_C, hb]
       field_simp
-    · rw [Units.val_mk0, ← mul_assoc, ← C_mul, ← mul_pow, mul_inv_cancel₀ hb0, one_pow, C_1,
-        one_mul]
+    · rw [← mul_assoc, ← C_mul, ← mul_pow, Units.val_mk0, mul_inv_cancel₀ hb0]
+      simp
 
 end QuadraticFamily
 
