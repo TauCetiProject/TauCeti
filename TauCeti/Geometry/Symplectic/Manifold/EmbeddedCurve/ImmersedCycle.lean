@@ -207,8 +207,9 @@ theorem isGoodCycle_and_injective_and_disjoint_of_isGoodClass
   have hgood : IsGoodCycle BJ (J.canonicalClass G' hE) A (fun i ↦ cl (u i)) m δ
       (fun i ↦ (toFinite {p | y p ∈ range (u i)}).toFinset) := by
     refine isGoodCycle_of_isRegularSimpleCurve hm (fun {i j} hij ↦
-      intersectionForm_mapFundamentalClass_nonneg_of_range_ne hE _ (hu i) (hJu i) (himm i) _ (hu j)
-        (hJu j) (himm j) (hne.ne hij)) hreg (fun i ↦ ?_) (fun i hneg ↦ ?_) hsum (fun p ↦ ?_) hdim
+      intersectionForm_mapFundamentalClass_nonneg_of_range_ne hE _ (hu i) (hJu i)
+        (hs i).exists_apply_ne _ (hu j) (hJu j) (hs j).exists_apply_ne (hne.ne hij)) hreg
+      (fun i ↦ ?_) (fun i hneg ↦ ?_) hsum (fun p ↦ ?_) hdim
     · rw [← ncard_eq_toFinset_card]
       exact hind i
     · obtain ⟨hinj, hex⟩ := (hs i).injective_and_range_mem_exceptionalImages_of_apply_self_neg
@@ -218,8 +219,8 @@ theorem isGoodCycle_and_injective_and_disjoint_of_isGoodClass
     · simpa using hcov p
   obtain rfl : δ = 0 := funext hgood.singularity_eq_zero
   refine ⟨hgood, fun i ↦ (hδ i).1 rfl, fun i j hij ↦ ?_⟩
-  exact (intersectionForm_mapFundamentalClass_eq_zero_iff_of_range_ne hE _ (hu i) (hJu i) (himm i) _
-    (hu j) (hJu j) (himm j) (hne.ne hij)).1
+  exact (intersectionForm_mapFundamentalClass_eq_zero_iff_of_range_ne hE _ (hu i) (hJu i)
+    (hs i).exists_apply_ne _ (hu j) (hJu j) (hs j).exists_apply_ne (hne.ne hij)).1
       (hgood.apply_eq_zero (HomologicalOrientation.isSymm_intersectionForm _ hE rfl) hij)
 
 /-- **Cycles of simple immersed curves in the canonical class are disjoint and embedded.** On a
@@ -242,11 +243,11 @@ theorem isCanonicalCycle_and_injective_and_disjoint_of_sum_eq_canonicalClass
   choose δ hreg hδ using fun i ↦
     (hs i).exists_isRegularSimpleCurve hE G' (hu i) (hJu i) (himm i) (hind i)
   have hcan := isCanonicalCycle_of_isRegularSimpleCurve hm (fun {i j} hij ↦
-    intersectionForm_mapFundamentalClass_nonneg_of_range_ne hE _ (hu i) (hJu i) (himm i) _ (hu j)
-      (hJu j) (himm j) (hne.ne hij)) hreg hsum
+    intersectionForm_mapFundamentalClass_nonneg_of_range_ne hE _ (hu i) (hJu i)
+      (hs i).exists_apply_ne _ (hu j) (hJu j) (hs j).exists_apply_ne (hne.ne hij)) hreg hsum
   exact ⟨hcan, fun i ↦ (hδ i).1 (hcan.singularity_eq_zero hreg i), fun i j hij ↦
-    (intersectionForm_mapFundamentalClass_eq_zero_iff_of_range_ne hE _ (hu i) (hJu i) (himm i) _
-      (hu j) (hJu j) (himm j) (hne.ne hij)).1
+    (intersectionForm_mapFundamentalClass_eq_zero_iff_of_range_ne hE _ (hu i) (hJu i)
+      (hs i).exists_apply_ne _ (hu j) (hJu j) (hs j).exists_apply_ne (hne.ne hij)).1
         (hcan.apply_eq_zero_of_ne (HomologicalOrientation.isSymm_intersectionForm _ hE rfl) hij)⟩
 
 end SmoothAlmostComplexStructure

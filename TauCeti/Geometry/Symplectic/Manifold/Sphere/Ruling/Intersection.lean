@@ -25,8 +25,9 @@ and transversally.
 **The intersection number.** For maps `u, v : S² → S² × S²`,
 `u_*[S²] · v_*[S²] = deg (pr₁ ∘ u) deg (pr₂ ∘ v) + deg (pr₂ ∘ u) deg (pr₁ ∘ v)`
 (`TauCeti.HomologicalOrientation.intersectionForm_prod_mapFundamentalClass_eq`), which is `1` for
-spheres of bidegrees `(1, 0)` and `(0, 1)`. For smooth maps these degrees are the mapping degrees
-(`ContMDiff.degree_complexHomologicalOrientation_eq_degree`) which define the bidegree.
+spheres of bidegrees `(1, 0)` and `(0, 1)`, embedded or not. For smooth maps these degrees are the
+mapping degrees (`ContMDiff.degree_complexHomologicalOrientation_eq_degree`) which define the
+bidegree.
 
 **Positivity.** The number of common points of two distinct embedded pseudoholomorphic curves, with
 multiplicities, is their intersection number, up to a sign depending on the orientation. So two
@@ -37,6 +38,12 @@ so that the statements are symmetric in the two rulings.
 
 ## Main results
 
+* `TauCeti.comp_ne_of_mk_mem_bidegreeMarkedSphereModuli`: a sphere of one ruling class does not
+  factor through one of the other.
+* `TauCeti.abs_intersectionForm_mapFundamentalClass_eq_of_mk_mem_bidegreeMarkedSphereModuli`:
+  spheres of bidegrees `(m, n)` and `(p, q)` have intersection number `±(m q + n p)`.
+* `TauCeti.abs_intersectionForm_mapFundamentalClass_eq_one_of_mk_mem_bidegreeMarkedSphereModuli`:
+  spheres of the two ruling classes have intersection number `±1`.
 * `TauCeti.existsUnique_mem_range_inter_range_of_mk_mem_bidegreeMarkedSphereModuli`: embedded
   spheres of the two ruling classes have exactly one common point.
 * `TauCeti.isCompl_range_mfderiv_of_mk_mem_bidegreeMarkedSphereModuli`: they are transverse there.
@@ -85,71 +92,96 @@ private theorem degree_comp_toContinuousMap_of_mk_mem
   simpa only [ContinuousMap.coe_comp, ContinuousMap.fst_apply, ContinuousMap.snd_apply,
     NonconstantMap.coe_toContinuousMap] using (mk_mem_bidegreeMarkedSphereModuli_iff.1 hu).2.2
 
-/-- Embedded pseudoholomorphic spheres of bidegrees `(1, 0)` and `(0, 1)` have distinct images,
-since the first component of the second sphere is null-homotopic and that of the first sphere is
-not, and they have intersection number one. -/
-private theorem range_ne_and_abs_intersectionForm_homologyClass_eq_one
-    (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J 1 0)
-    (hv : Quotient.mk _ (v, w) ∈ bidegreeMarkedSphereModuli J 0 1)
-    {f g : SmoothEmbedding 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)}
-    (hf : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J f)
-    (hg : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J g) (hfu : ⇑f = u)
-    (hgv : ⇑g = v) :
-    range f ≠ range g ∧
-      |(HomologicalOrientation.prod Complex.finrank_real_complex hoS hoS).intersectionForm
-        finrank_real_complex_prod rfl
-        (EmbeddedPseudoholomorphicCurve.ofSmoothEmbedding f hf).homologyClass
-        (EmbeddedPseudoholomorphicCurve.ofSmoothEmbedding g hg).homologyClass| = 1 := by
-  have hus := (mk_mem_bidegreeMarkedSphereModuli_iff.1 hu).1
-  have hvs := (mk_mem_bidegreeMarkedSphereModuli_iff.1 hv).1
+/-- **A sphere of one ruling class does not factor through one of the other.** For any almost
+complex structure on `S² × S²`, a pseudoholomorphic sphere `u` of bidegree `(m, n)`, where `(m, n)`
+is `(1, 0)` or `(0, 1)`, is not of the form `v ∘ σ` for a continuous map `σ : S² → S²` and a sphere
+`v` of bidegree `(n, m)`: one of the two components of `v` is null-homotopic, while the same
+component of `u` is not. The spheres need not be embedded. -/
+theorem comp_ne_of_mk_mem_bidegreeMarkedSphereModuli (hmn : m * n = 0) (hadd : m + n = 1)
+    (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n)
+    (hv : Quotient.mk _ (v, w) ∈ bidegreeMarkedSphereModuli J n m)
+    (σ : C(OnePoint ℂ, OnePoint ℂ)) : v ∘ σ ≠ u := by
+  intro h
+  have hus := (mk_mem_bidegreeMarkedSphereModuli_iff.1 hu).1.of_le (m := 1) (by simp)
+  have hvs := (mk_mem_bidegreeMarkedSphereModuli_iff.1 hv).1.of_le (m := 1) (by simp)
   obtain ⟨hu₁, hu₂⟩ := degree_comp_toContinuousMap_of_mk_mem hu
   obtain ⟨hv₁, hv₂⟩ := degree_comp_toContinuousMap_of_mk_mem hv
-  set C := EmbeddedPseudoholomorphicCurve.ofSmoothEmbedding f hf
-  set D := EmbeddedPseudoholomorphicCurve.ofSmoothEmbedding g hg
-  constructor
-  · intro h
-    -- Otherwise `u` is a reparametrization of `v`, whose first component is null-homotopic.
-    let σ : C(OnePoint ℂ, OnePoint ℂ) := ⟨C.reparam D h, (C.reparam D h).continuous⟩
-    have hσ : ContinuousMap.fst.comp u.toContinuousMap =
-        (ContinuousMap.fst.comp v.toContinuousMap).comp σ := ContinuousMap.ext fun x ↦
-      congrArg Prod.fst ((congrFun hfu x).symm.trans
-        ((C.toFun_reparam D h x).symm.trans (congrFun hgv _)))
+  -- A component `π` of `u` has degree zero if the same component of `v` has.
+  have key (π : C(OnePoint ℂ × OnePoint ℂ, OnePoint ℂ))
+      (hπ : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℂ) 1 π)
+      (h0 : degree oS oS (π.comp v.toContinuousMap) = 0) :
+      degree oS oS (π.comp u.toContinuousMap) = 0 := by
+    have hσ : π.comp u.toContinuousMap = (π.comp v.toContinuousMap).comp σ :=
+      ContinuousMap.ext fun x ↦ congrArg π (congrFun h x).symm
     have hn := ((ContMDiff.degree_onePoint_eq_zero_iff_nullhomotopic
-      (u := ContinuousMap.fst.comp v.toContinuousMap)
-      (contMDiff_fst.comp (hvs.of_le (by simp)))).1 hv₁).comp_left σ
+      (u := π.comp v.toContinuousMap) (hπ.comp hvs)).1 h0).comp_left σ
     rw [← hσ] at hn
-    have h0 := (ContMDiff.degree_onePoint_eq_zero_iff_nullhomotopic
-      (u := ContinuousMap.fst.comp u.toContinuousMap)
-      (contMDiff_fst.comp (hus.of_le (by simp)))).2 hn
-    exact one_ne_zero (hu₁.symm.trans h0)
-  · have hCu : C.toContinuousMap = u.toContinuousMap :=
-      ContinuousMap.ext fun x ↦ (congrFun C.coe_toContinuousMap x).trans (congrFun hfu x)
-    have hDv : D.toContinuousMap = v.toContinuousMap :=
-      ContinuousMap.ext fun x ↦ (congrFun D.coe_toContinuousMap x).trans (congrFun hgv x)
-    let e : OnePoint ℂ ≃ₜ TopCat.sphere.{0} 2 :=
-      (onePointEquivSphereOfFinrankEq (ι := Fin (2 + 1)) (V := ℂ) (by simp)).trans
-        Homeomorph.ulift.symm
-    -- The homological degrees of the components are their mapping degrees.
-    have hd (g : C(OnePoint ℂ, OnePoint ℂ)) (hg : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 g) :
-        (hoS).degree hoS Complex.finrank_real_complex g = degree oS oS g :=
-      hg.degree_complexHomologicalOrientation_eq_degree g.continuous.isProperMap
-    have hus' : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 u := hus.of_le (by simp)
-    have hvs' : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 v := hvs.of_le (by simp)
-    rw [EmbeddedPseudoholomorphicCurve.homologyClass_def,
-      EmbeddedPseudoholomorphicCurve.homologyClass_def, hCu, hDv]
-    refine (congrArg abs (HomologicalOrientation.intersectionForm_prod_mapFundamentalClass_eq hoS
-      hoS Complex.finrank_real_complex Complex.finrank_real_complex e e hoS hoS
-      Complex.finrank_real_complex Complex.finrank_real_complex u.toContinuousMap
-      v.toContinuousMap)).trans ?_
-    rw [hd _ (contMDiff_fst.comp hus'), hd _ (contMDiff_snd.comp hvs'),
-      hd _ (contMDiff_snd.comp hus'), hd _ (contMDiff_fst.comp hvs'), hu₁, hu₂, hv₁, hv₂]
+    exact (ContMDiff.degree_onePoint_eq_zero_iff_nullhomotopic
+      (u := π.comp u.toContinuousMap) (hπ.comp hus)).2 hn
+  rcases mul_eq_zero.1 hmn with rfl | rfl
+  · have := hu₂.symm.trans (key _ contMDiff_snd hv₂)
+    omega
+  · have := hu₁.symm.trans (key _ contMDiff_fst hv₁)
+    omega
+
+/-- **The intersection number of two spheres of given bidegrees.** For any almost complex structure
+on `S² × S²`, pseudoholomorphic spheres `u` and `v` of bidegrees `(m, n)` and `(p, q)` satisfy
+`|u_*[S²] · v_*[S²]| = |m q + n p|` for either orientation of `S² × S²`. The spheres need not be
+embedded. -/
+theorem abs_intersectionForm_mapFundamentalClass_eq_of_mk_mem_bidegreeMarkedSphereModuli
+    (o : HomologicalOrientation (OnePoint ℂ × OnePoint ℂ) (ℂ × ℂ) 4) {p q : ℤ}
+    (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n)
+    (hv : Quotient.mk _ (v, w) ∈ bidegreeMarkedSphereModuli J p q) :
+    |o.intersectionForm finrank_real_complex_prod rfl
+      ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+        Complex.finrank_real_complex u.toContinuousMap)
+      ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+        Complex.finrank_real_complex v.toContinuousMap)| = |m * q + n * p| := by
+  have hus := (mk_mem_bidegreeMarkedSphereModuli_iff.1 hu).1.of_le (m := 1) (by simp)
+  have hvs := (mk_mem_bidegreeMarkedSphereModuli_iff.1 hv).1.of_le (m := 1) (by simp)
+  obtain ⟨hu₁, hu₂⟩ := degree_comp_toContinuousMap_of_mk_mem hu
+  obtain ⟨hv₁, hv₂⟩ := degree_comp_toContinuousMap_of_mk_mem hv
+  let e : OnePoint ℂ ≃ₜ TopCat.sphere.{0} 2 :=
+    (onePointEquivSphereOfFinrankEq (ι := Fin (2 + 1)) (V := ℂ) (by simp)).trans
+      Homeomorph.ulift.symm
+  -- The homological degrees of the components are their mapping degrees.
+  have hd (g : C(OnePoint ℂ, OnePoint ℂ)) (hg : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 g) :
+      (hoS).degree hoS Complex.finrank_real_complex g = degree oS oS g :=
+    hg.degree_complexHomologicalOrientation_eq_degree g.continuous.isProperMap
+  rw [HomologicalOrientation.abs_intersectionForm_eq
+    (HomologicalOrientation.prod Complex.finrank_real_complex hoS hoS) finrank_real_complex_prod]
+  refine (congrArg abs (HomologicalOrientation.intersectionForm_prod_mapFundamentalClass_eq hoS
+    hoS Complex.finrank_real_complex Complex.finrank_real_complex e e hoS hoS
+    Complex.finrank_real_complex Complex.finrank_real_complex u.toContinuousMap
+    v.toContinuousMap)).trans ?_
+  rw [hd _ (contMDiff_fst.comp hus), hd _ (contMDiff_snd.comp hvs),
+    hd _ (contMDiff_snd.comp hus), hd _ (contMDiff_fst.comp hvs), hu₁, hu₂, hv₁, hv₂]
+
+/-- **The two ruling classes have intersection number one.** For any almost complex structure on
+`S² × S²`, pseudoholomorphic spheres `u` and `v` of bidegrees `(m, n)` and `(n, m)`, where `(m, n)`
+is `(1, 0)` or `(0, 1)`, satisfy `|u_*[S²] · v_*[S²]| = 1` for either orientation of `S² × S²`. The
+spheres need not be embedded. -/
+theorem abs_intersectionForm_mapFundamentalClass_eq_one_of_mk_mem_bidegreeMarkedSphereModuli
+    (o : HomologicalOrientation (OnePoint ℂ × OnePoint ℂ) (ℂ × ℂ) 4) (hmn : m * n = 0)
+    (hadd : m + n = 1) (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n)
+    (hv : Quotient.mk _ (v, w) ∈ bidegreeMarkedSphereModuli J n m) :
+    |o.intersectionForm finrank_real_complex_prod rfl
+      ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+        Complex.finrank_real_complex u.toContinuousMap)
+      ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+        Complex.finrank_real_complex v.toContinuousMap)| = 1 := by
+  rw [abs_intersectionForm_mapFundamentalClass_eq_of_mk_mem_bidegreeMarkedSphereModuli o hu hv]
+  rcases mul_eq_zero.1 hmn with rfl | rfl
+  · obtain rfl : n = 1 := by omega
+    norm_num
+  · obtain rfl : m = 1 := by omega
     norm_num
 
 open EmbeddedPseudoholomorphicCurve in
-/-- Embedded spheres of bidegrees `(1, 0)` and `(0, 1)` meet in one point, transversally. -/
-private theorem existsUnique_and_isCompl_of_one_zero
-    (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J 1 0)
-    (hv : Quotient.mk _ (v, w) ∈ bidegreeMarkedSphereModuli J 0 1)
+/-- Embedded spheres of the two ruling classes meet in one point, transversally. -/
+private theorem existsUnique_and_isCompl (hmn : m * n = 0) (hadd : m + n = 1)
+    (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n)
+    (hv : Quotient.mk _ (v, w) ∈ bidegreeMarkedSphereModuli J n m)
     (hue : Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ u)
     (hve : Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ v) :
     (∃! x, x ∈ range u ∩ range v) ∧ ∀ s t, u s = v t →
@@ -157,14 +189,27 @@ private theorem existsUnique_and_isCompl_of_one_zero
         ((mfderiv 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) v t).range : Submodule ℝ (ℂ × ℂ)) := by
   obtain ⟨hus, huh, -⟩ := mk_mem_bidegreeMarkedSphereModuli_iff.1 hu
   obtain ⟨hvs, hvh, -⟩ := mk_mem_bidegreeMarkedSphereModuli_iff.1 hv
-  obtain ⟨hne, h1⟩ := range_ne_and_abs_intersectionForm_homologyClass_eq_one hu hv
-    (f := ⟨⟨u, hus⟩, hue⟩) (g := ⟨⟨v, hvs⟩, hve⟩) huh hvh rfl rfl
+  let C := ofSmoothEmbedding ⟨⟨u, hus⟩, hue⟩ huh
+  let D := ofSmoothEmbedding ⟨⟨v, hvs⟩, hve⟩ hvh
+  have hne : range C.toFun ≠ range D.toFun := fun h ↦
+    comp_ne_of_mk_mem_bidegreeMarkedSphereModuli hmn hadd hu hv
+      ⟨C.reparam D h, (C.reparam D h).continuous⟩ (funext (C.toFun_reparam D h))
+  let o := (J.orientation finrank_real_complex_prod).toHomologicalOrientation
+    finrank_real_complex_prod
+  have h1 : |o.intersectionForm finrank_real_complex_prod rfl C.homologyClass D.homologyClass| =
+      1 := by
+    have hCu : C.toContinuousMap = u.toContinuousMap :=
+      ContinuousMap.ext (congrFun C.coe_toContinuousMap)
+    have hDv : D.toContinuousMap = v.toContinuousMap :=
+      ContinuousMap.ext (congrFun D.coe_toContinuousMap)
+    rw [homologyClass_def, homologyClass_def, hCu, hDv]
+    exact abs_intersectionForm_mapFundamentalClass_eq_one_of_mk_mem_bidegreeMarkedSphereModuli o
+      hmn hadd hu hv
   have := ChartedSpace.secondCountable_of_sigmaCompact (ℂ × ℂ) (OnePoint ℂ × OnePoint ℂ)
   exact ⟨existsUnique_mem_range_inter_range_of_abs_intersectionForm_homologyClass_eq_one
       _ finrank_real_complex_prod _ _ hne h1, fun s t hst ↦
     isCompl_range_mfderiv_of_abs_intersectionForm_homologyClass_le_one
-      (ofSmoothEmbedding ⟨⟨u, hus⟩, hue⟩ huh) finrank_real_complex_prod _
-      (ofSmoothEmbedding ⟨⟨v, hvs⟩, hve⟩ hvh) hne h1.le (a := s) (b := t) hst⟩
+      C finrank_real_complex_prod _ D hne h1.le (a := s) (b := t) hst⟩
 
 /-- **Embedded spheres of the two ruling classes meet exactly once.** For any almost complex
 structure `J` on `S² × S²`, an embedded `J`-holomorphic sphere of bidegree `(m, n)` and one of
@@ -174,13 +219,8 @@ theorem existsUnique_mem_range_inter_range_of_mk_mem_bidegreeMarkedSphereModuli 
     (hv : Quotient.mk _ (v, w) ∈ bidegreeMarkedSphereModuli J n m)
     (hue : Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ u)
     (hve : Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ v) :
-    ∃! x, x ∈ range u ∩ range v := by
-  rcases mul_eq_zero.1 hmn with rfl | rfl
-  · obtain rfl : n = 1 := by omega
-    rw [inter_comm]
-    exact (existsUnique_and_isCompl_of_one_zero hv hu hve hue).1
-  · obtain rfl : m = 1 := by omega
-    exact (existsUnique_and_isCompl_of_one_zero hu hv hue hve).1
+    ∃! x, x ∈ range u ∩ range v :=
+  (existsUnique_and_isCompl hmn hadd hu hv hue hve).1
 
 /-- **Embedded spheres of the two ruling classes are transverse.** For any almost complex structure
 `J` on `S² × S²`, the tangent planes of an embedded `J`-holomorphic sphere of bidegree `(m, n)` and
@@ -193,11 +233,7 @@ theorem isCompl_range_mfderiv_of_mk_mem_bidegreeMarkedSphereModuli (hmn : m * n 
     (hve : Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ v) {s t : OnePoint ℂ}
     (hst : u s = v t) :
     IsCompl ((mfderiv 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) u s).range : Submodule ℝ (ℂ × ℂ))
-      ((mfderiv 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) v t).range : Submodule ℝ (ℂ × ℂ)) := by
-  rcases mul_eq_zero.1 hmn with rfl | rfl
-  · obtain rfl : n = 1 := by omega
-    exact ((existsUnique_and_isCompl_of_one_zero hv hu hve hue).2 t s hst.symm).symm
-  · obtain rfl : m = 1 := by omega
-    exact (existsUnique_and_isCompl_of_one_zero hu hv hue hve).2 s t hst
+      ((mfderiv 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) v t).range : Submodule ℝ (ℂ × ℂ)) :=
+  (existsUnique_and_isCompl hmn hadd hu hv hue hve).2 s t hst
 
 end TauCeti
