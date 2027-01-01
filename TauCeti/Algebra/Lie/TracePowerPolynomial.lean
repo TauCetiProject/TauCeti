@@ -6,12 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.Algebra.Lie.TraceForm
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.HilbertIdeal
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
+import Mathlib.Algebra.Module.Rat
+import TauCeti.Algebra.Lie.Dual
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
+import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.Nilpotent
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.RingTheory.Derivation.Determinant
@@ -78,6 +83,13 @@ restriction theorem and of the Harish-Chandra isomorphism.
 * `TauCeti.isNilpotent_toEnd_of_forall_lift_eval_eq_zero`: over a field of characteristic zero, if
   every invariant polynomial function with zero constant term vanishes at `x`, then `x` acts
   nilpotently on every finite-dimensional module, by the trace criterion.
+* `TauCeti.finiteDimensional_of_nondegenerate_traceForm`: a Lie algebra with a nondegenerate trace
+  form is finite-dimensional.
+* `TauCeti.ι_mem_radical_of_commute_toEnd`: a criterion for an element of `L` to be nilpotent modulo
+  an ideal of `S(L)` containing the invariants without constant term, for `L` with a nondegenerate
+  trace form.
+* `TauCeti.ι_mem_radical_of_sup_eq_top`: this holds for all elements of `L`, if `L` is the sum of a
+  commuting subspace and a subspace orthogonal to it and contained in the ideal.
 
 ## References
 
@@ -336,6 +348,150 @@ theorem isNilpotent_toEnd_of_forall_lift_eval_eq_zero (M : Type*) [AddCommGroup 
   have hirr := HomogeneousIdeal.mem_irrelevant_of_mem _ hm
     (tracePowerPolynomial_mem_homogeneousSubmodule (R := K) (L := L) (M := M) m)
   exact mem_irrelevant_iff_algebraMapInv_eq_zero.mp hirr
+
+omit [CharZero K] in
+/-- The trace form of an infinite-dimensional module vanishes, so if it is nondegenerate the Lie
+algebra is zero. -/
+private theorem eq_zero_of_nondegenerate_traceForm {M : Type*} [AddCommGroup M] [Module K M]
+    [LieRingModule L M] [LieModule K L M] (hM : (LieModule.traceForm K L M).Nondegenerate)
+    (hfin : ¬ FiniteDimensional K M) (x : L) : x = 0 :=
+  hM.1 x fun y ↦ by
+    rw [LieModule.traceForm_apply_apply, LinearMap.trace_eq_zero_of_not_finite hfin,
+      LinearMap.zero_apply]
+
+omit [CharZero K] in
+/-- A Lie algebra with a module whose trace form is nondegenerate is finite-dimensional. -/
+theorem finiteDimensional_of_nondegenerate_traceForm {M : Type*} [AddCommGroup M] [Module K M]
+    [LieRingModule L M] [LieModule K L M] (hM : (LieModule.traceForm K L M).Nondegenerate) :
+    FiniteDimensional K L := by
+  by_cases hfin : FiniteDimensional K M
+  swap
+  · have := subsingleton_of_forall_eq 0 (eq_zero_of_nondegenerate_traceForm hM hfin)
+    infer_instance
+  -- The Lie algebra acts faithfully.
+  exact .of_injective (LieModule.toEnd K L M).toLinearMap <|
+    (injective_iff_map_eq_zero _).2 fun y hy ↦ hM.1 y fun z ↦ by
+      rw [LieModule.traceForm_apply_apply, show LieModule.toEnd K L M y = 0 from hy,
+        LinearMap.zero_comp, map_zero]
+
+/-- Modulo an ideal of `S(L)` containing the invariants without constant term, the generic action
+matrix is nilpotent, once its entries are carried from `L*` to `L` by an isomorphism of Lie
+modules. -/
+private theorem isNilpotent_map_genericActionMatrix {M : Type*} [AddCommGroup M] [Module K M]
+    [FiniteDimensional K M] [LieRingModule L M] [LieModule K L M] {I : Ideal (SymmetricAlgebra K L)}
+    (hI : (lieInvariants K L L).symmetricAlgebraHilbertIdeal ≤ I) (e : L ≃ₗ⁅K,L⁆ Dual K L)
+    {κ : Type*} [Fintype κ] [DecidableEq κ] (c : Basis κ K M) :
+    IsNilpotent ((genericActionMatrix K L c).map
+      ((Ideal.Quotient.mkₐ K I).comp (SymmetricAlgebra.map K (e.symm : Dual K L →ₗ[K] L)))) := by
+  have : HasUniqueDiv (SymmetricAlgebra K L ⧸ I) :=
+    letI := Module.compHom (SymmetricAlgebra K L ⧸ I) (algebraMap ℚ K)
+    .of_module_rat _
+  refine ⟨_, map_genericActionMatrix_pow_card_eq_zero _ c fun j hj _ ↦ ?_⟩
+  refine Ideal.Quotient.eq_zero_iff_mem.2 (hI ?_)
+  refine Subalgebra.mem_symmetricAlgebraHilbertIdeal_of_mem
+    (e.symm.map_mem_lieInvariants_iff.2 (tracePowerPolynomial_mem_lieInvariants j)) ?_
+  rw [RingHom.coe_coe, SymmetricAlgebra.algebraMapInv_map]
+  exact mem_irrelevant_iff_algebraMapInv_eq_zero.1 <| HomogeneousIdeal.mem_irrelevant_of_mem _ hj
+    (tracePowerPolynomial_mem_homogeneousSubmodule j)
+
+omit [CharZero K] in
+/-- Scalars act on the image of `L` in a quotient of `S(L)` through `L`. -/
+private theorem algebraMap_mul_mk_ι (I : Ideal (SymmetricAlgebra K L)) (a : K) (v : L) :
+    algebraMap K (SymmetricAlgebra K L ⧸ I) a * Ideal.Quotient.mk I (ι K L v) =
+      Ideal.Quotient.mk I (ι K L (a • v)) := by
+  rw [← Algebra.smul_def, map_smul, ← Ideal.Quotient.mkₐ_eq_mk K, map_smul]
+
+/-- **A nilpotence criterion modulo invariants.** Let `M` be a Lie module with nondegenerate trace
+form `B`, and let `I` be an ideal of `S(L)` containing the invariants without constant term and a
+subspace `W` of `L`. If `x` acts on `M` by an operator commuting with those of the elements of `Wᗮ`,
+then `x` is nilpotent modulo `I`.
+
+Identify `L` with `L*` by `B`. Modulo `I`, the generic action matrix is nilpotent, as the
+trace-power polynomials vanish, and it commutes with the matrix of `x`. So the product of the two
+matrices is nilpotent, and its trace is `x`. -/
+theorem ι_mem_radical_of_commute_toEnd (M : Type*) [AddCommGroup M]
+    [Module K M] [LieRingModule L M] [LieModule K L M]
+    (hM : (LieModule.traceForm K L M).Nondegenerate) {I : Ideal (SymmetricAlgebra K L)}
+    (hI : (lieInvariants K L L).symmetricAlgebraHilbertIdeal ≤ I) {W : Submodule K L}
+    (hW : ∀ w ∈ W, ι K L w ∈ I) {x : L}
+    (hx : ∀ y ∈ (LieModule.traceForm K L M).orthogonal W,
+      Commute (LieModule.toEnd K L M x) (LieModule.toEnd K L M y)) :
+    ι K L x ∈ I.radical := by
+  classical
+  obtain rfl | hx0 := eq_or_ne x 0
+  · simp
+  have : FiniteDimensional K M := by_contra fun h ↦
+    hx0 (eq_zero_of_nondegenerate_traceForm hM h x)
+  have := finiteDimensional_of_nondegenerate_traceForm hM
+  let B := LieModule.traceForm K L M
+  let e := B.lieModuleEquivDual hM (LieModule.traceForm_lieInvariant K L M)
+  let c := Free.chooseBasis K M
+  let ψ : SymmetricAlgebra K (Dual K L) →ₐ[K] SymmetricAlgebra K L ⧸ I :=
+    (Ideal.Quotient.mkₐ K I).comp (SymmetricAlgebra.map K (e.symm : Dual K L →ₗ[K] L))
+  let f (p q : Free.ChooseBasisIndex K M) : Dual K L := Matrix.entryLinearMap K K p q ∘ₗ
+    (LinearMap.toMatrix c c).toLinearMap ∘ₗ (LieModule.toEnd K L M).toLinearMap
+  let A := (genericActionMatrix K L c).map ψ
+  have hAf (p q) : A p q = Ideal.Quotient.mk I (ι K L (e.symm (f p q))) :=
+    show ψ (ι K _ (f p q)) = _ by simp [ψ]
+  let t := LinearMap.toMatrix c c (LieModule.toEnd K L M x)
+  let X := t.map (algebraMap K (SymmetricAlgebra K L ⧸ I))
+  -- The generic action matrix is nilpotent modulo `I`.
+  have hA : IsNilpotent A := isNilpotent_map_genericActionMatrix hI e c
+  -- It commutes with the matrix of `x`, since the entries of the commutator come from `W`.
+  have hXA : Commute X A := by
+    ext p q
+    have hmem : e.symm (∑ r, t p r • f r q - ∑ r, t r q • f p r) ∈ W := by
+      rw [← LinearMap.BilinForm.orthogonal_orthogonal hM
+        (LieModule.traceForm_isSymm K L M).isRefl W]
+      intro y hy
+      have hxy := congrArg (fun g ↦ LinearMap.toMatrix c c g p q) (hx y hy).eq
+      simp only [Module.End.mul_eq_comp, LinearMap.toMatrix_comp c c c, Matrix.mul_apply] at hxy
+      -- Orthogonality to `y` is by definition the vanishing of `B y`.
+      change B y _ = 0
+      rw [LieModule.traceForm_comm, B.apply_lieModuleEquivDual_symm_apply]
+      simp [f, t, hxy, mul_comm]
+    simpa only [Matrix.mul_apply, X, Matrix.map_apply, hAf, mul_comm _ (algebraMap K _ _),
+      algebraMap_mul_mk_ι, map_sub, map_sum, map_smul, sub_eq_zero] using
+      Ideal.Quotient.eq_zero_iff_mem.2 (hW _ hmem)
+  -- The trace of the product of the two matrices is `x`.
+  have htr : (X * A).trace = Ideal.Quotient.mk I (ι K L x) := by
+    have hx' : e.symm (∑ p, ∑ r, t p r • f r p) = x := by
+      rw [LieModuleEquiv.symm_apply_eq]
+      ext y
+      simp [f, t, e, B, LieModule.traceForm_apply_apply, LinearMap.trace_eq_matrix_trace K c,
+        LinearMap.toMatrix_comp c c c, Matrix.trace, Matrix.mul_apply]
+    simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, X, Matrix.map_apply, hAf,
+      algebraMap_mul_mk_ι]
+    simp only [← map_sum, ← map_smul, hx']
+  obtain ⟨n, hn⟩ := htr ▸ Matrix.isNilpotent_trace_of_isNilpotent (hXA.isNilpotent_mul_left hA)
+  exact ⟨n, Ideal.Quotient.eq_zero_iff_mem.1 (by rw [map_pow, hn])⟩
+
+/-- **Nilpotence modulo invariants and a complement of a commuting subspace.** Let `M` be a
+Lie module with nondegenerate trace form, and let `L = W + 𝔞` for subspaces `W` and `𝔞` orthogonal
+to each other, with the elements of `𝔞` acting on `M` by commuting operators. Then every element of
+`L` is nilpotent modulo every ideal of `S(L)` containing `W` and the invariants without constant
+term. -/
+theorem ι_mem_radical_of_sup_eq_top (M : Type*) [AddCommGroup M]
+    [Module K M] [LieRingModule L M] [LieModule K L M]
+    (hM : (LieModule.traceForm K L M).Nondegenerate) {I : Ideal (SymmetricAlgebra K L)}
+    (hI : (lieInvariants K L L).symmetricAlgebraHilbertIdeal ≤ I) {W 𝔞 : Submodule K L}
+    (hW : ∀ w ∈ W, ι K L w ∈ I) (htop : W ⊔ 𝔞 = ⊤)
+    (hort : ∀ w ∈ W, ∀ a ∈ 𝔞, LieModule.traceForm K L M w a = 0)
+    (hcomm : ∀ a ∈ 𝔞, ∀ b ∈ 𝔞, Commute (LieModule.toEnd K L M a) (LieModule.toEnd K L M b))
+    (x : L) : ι K L x ∈ I.radical := by
+  have hspan (y : L) := Submodule.mem_sup.1 (htop ▸ Submodule.mem_top (x := y))
+  obtain ⟨w, hw, a, ha, rfl⟩ := hspan x
+  rw [map_add]
+  refine add_mem (Ideal.le_radical (hW w hw)) <|
+    ι_mem_radical_of_commute_toEnd M hM hI hW fun y hy ↦ ?_
+  -- The component in `W` of an element orthogonal to `W` is orthogonal to everything.
+  obtain ⟨w', hw', b, hb, rfl⟩ := hspan y
+  suffices w' = 0 by rw [this, zero_add]; exact hcomm a ha b hb
+  refine hM.1 w' fun z ↦ ?_
+  obtain ⟨u, hu, c, hc, rfl⟩ := hspan z
+  have h : LieModule.traceForm K L M u (w' + b) = 0 := hy u hu
+  rw [map_add, hort u hu b hb, add_zero, LieModule.traceForm_comm] at h
+  rw [map_add, h, hort w' hw' c hc, add_zero]
 
 end Nilpotent
 
