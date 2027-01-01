@@ -77,7 +77,9 @@ Montgomery coordinate of a singular point. The condition on the singular point i
 * `TauCeti.Montgomery.toProj_mem_range_projectiveX_iff`: `(r : 1)` lies in the image of the
   projective `x`-coordinate exactly when `(r³ + A r² + r) / B` is a square and `r² ≠ 1` or
   `2 (A + 2 r) ≠ 0`; for an elliptic model,
-  `TauCeti.Montgomery.toProj_mem_range_projectiveX_iff_isSquare` drops the second condition.
+  `TauCeti.Montgomery.toProj_mem_range_projectiveX_iff_isSquare` drops the second condition, and
+  `TauCeti.Montgomery.isElliptic_model_of_forall_toProj_mem_range_projectiveX` shows that, when
+  `2 ≠ 0`, it can be dropped for every `r` only if the model is elliptic.
 * `TauCeti.Montgomery.cross_coordinates_zsmul_eq_zero_iff` and
   `TauCeti.Montgomery.cross_eq_zero_iff_zsmul_eq_zero_of_cross_coordinates_eq_zero`: the coordinate
   pairs of `[m] Q` and `[n] Q` (or arbitrary nonzero representatives of them) have vanishing cross
@@ -308,6 +310,25 @@ theorem toProj_mem_range_projectiveX_iff_isSquare [(model A B).IsElliptic] (hB :
   by_contra! h
   refine hA ?_
   linear_combination (A - 2 * r) * (mul_eq_zero.mp h.2).resolve_left h₂ + 4 * h.1
+
+/-- **The square condition alone forces ellipticity.** Over a field with `2 ≠ 0`, let `B ≠ 0`. If
+`(r : 1)` is the projective `x`-coordinate of a native point whenever `(r³ + A r² + r) / B` is a
+square in `K`, then the model is elliptic: otherwise this fails at the coordinate `r = -A / 2` of
+the singular point. This is the converse of `toProj_mem_range_projectiveX_iff_isSquare`. -/
+theorem isElliptic_model_of_forall_toProj_mem_range_projectiveX (h₂ : (2 : K) ≠ 0) (hB : B ≠ 0)
+    (h : ∀ r : K, IsSquare ((r ^ 3 + A * r ^ 2 + r) / B) →
+      Pair.toProj ⟨r, 1⟩ (Pair.ne_zero_iff.mpr (.inr one_ne_zero)) ∈
+        Set.range (projectiveX A hB)) :
+    (model A B).IsElliptic := by
+  refine isElliptic_model_iff_ne_zero.mpr ⟨h₂, hB, fun hA ↦ ?_⟩
+  obtain ⟨r, rfl⟩ : ∃ r, A = -2 * r := ⟨-A / 2, by field_simp⟩
+  have hr : r ^ 2 = 1 := by
+    refine mul_left_cancel₀ (mul_ne_zero h₂ h₂) ?_
+    linear_combination hA
+  have hr₀ : r ^ 3 + -2 * r * r ^ 2 + r = 0 := by linear_combination -r * hr
+  have hs := h r (by rw [hr₀, zero_div]; exact .zero)
+  rw [toProj_mem_range_projectiveX_iff] at hs
+  exact hs.2.elim (· hr) (· (by ring))
 
 variable [DecidableEq K]
 
