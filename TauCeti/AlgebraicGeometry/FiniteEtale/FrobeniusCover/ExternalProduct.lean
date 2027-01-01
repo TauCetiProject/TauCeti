@@ -81,6 +81,13 @@ private noncomputable def externalProductPiCoverπ (i : ι) :
     externalProductPiCover c U ⟶ (pullback (c.proj i).left).obj (U i) :=
   Pi.π _ i
 
+/-- In finite étale covers of the product of the `X i`, the external product of the covers `U i` is
+a product of their base changes. -/
+private noncomputable def isLimitExternalProductPiCoverπ :
+    IsLimit (Fan.mk (externalProductPiCover c U) (externalProductPiCoverπ c U)) :=
+  -- By definition, this is the fan of the projections `Pi.π` of a product `∏ᶜ`.
+  productIsProduct _
+
 /-- The projections of the external product of covers `U i` to the `U i`, as a fan of schemes over
 `k`. -/
 private noncomputable def externalProductPiFan : Fan fun i ↦ Over.mk ((U i).obj.hom ≫ (X i).hom) :=
@@ -118,7 +125,7 @@ of their base changes. -/
 private noncomputable def isLimitExternalProductPiCover :
     IsLimit (Fan.mk (externalProductPiCover c U).obj fun i ↦ (externalProductPiCoverπ c U i).hom) :=
   Fan.isLimitMapConeEquiv _ _ _ (isLimitOfPreserves (finiteEtaleSchemeProperty c.pt.left).ι
-    (productIsProduct fun i ↦ (pullback (c.proj i).left).obj (U i)))
+    (isLimitExternalProductPiCoverπ c U))
 
 variable {c}
 
@@ -217,6 +224,7 @@ the base change, is the projection to `U i`. -/
 theorem externalProductPiπ_hom_left_fst (i : ι) :
     (externalProductPiπ ha hc U i).hom.hom.left ≫ pullbackFst (c.proj i).left (U i) =
       externalProductPiProj ha hc U i :=
+  -- This composite is the definition of `externalProductPiProj`, see `externalProductPiFan`.
   (rfl)
 
 /-- **The external product is a product of covers with partial Frobenius maps**, namely of the base
@@ -225,8 +233,10 @@ noncomputable def isLimitExternalProductPiπ :
     IsLimit (Fan.mk (externalProductPi ha hc U) (externalProductPiπ ha hc U)) :=
   have := reflectsLimitsOfShape_of_reflectsIsomorphisms (G := FrobeniusCover.forget ha hc)
     (J := Discrete ι)
+  -- By definition, forgetting the partial Frobenius maps takes `externalProductPi` to
+  -- `externalProductPiCover` and `externalProductPiπ` to `externalProductPiCoverπ`.
   isLimitOfReflects (FrobeniusCover.forget ha hc) <| (Fan.isLimitMapConeEquiv _ _ _).symm <|
-    productIsProduct fun i ↦ (pullback (c.proj i).left).obj (U i)
+    isLimitExternalProductPiCoverπ c U
 
 end Pullback
 

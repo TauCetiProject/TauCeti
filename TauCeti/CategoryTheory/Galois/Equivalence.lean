@@ -156,37 +156,6 @@ namespace CategoryTheory.Iso
 
 variable {C : Type u₁} [Category.{u₂} C] {F F' : C ⥤ FintypeCat.{w}}
 
-/-- **Change of base point.** A natural isomorphism `γ : F ≅ F'` of functors to finite sets, such
-as a path between two fibre functors, identifies
-`functorToContAction F` with `functorToContAction F'` followed by restriction along conjugation by
-`γ`, `Aut F ≃ₜ* Aut F'`. The component at `X` is the bijection `γ.app X` of fibres, which is
-equivariant because `γ.conjAut σ` has component `γ.app X ⁻¹ ≫ σ.app X ≫ γ.app X` at `X`. -/
-noncomputable def functorToContActionIso (γ : F ≅ F') :
-    functorToContAction F ≅
-      functorToContAction F' ⋙ ContAction.res _ γ.continuousConjAut.toContinuousMonoidHom :=
-  NatIso.ofComponents
-    (fun X ↦ ObjectProperty.isoMk _ (Action.mkIso (γ.app X) fun σ ↦ by
-      -- Mathlib's `functorToAction` has no lemma for the action of `σ` on a fibre, which is
-      -- `σ.asIso.hom.app X` by definition; `ContAction.res` acts through `γ.continuousConjAut`.
-      change σ.asIso.hom.app X ≫ γ.hom.app X =
-        γ.hom.app X ≫ (γ.continuousConjAut σ).asIso.hom.app X
-      simp [conjAut_apply]))
-    fun f ↦ by
-      ext : 2
-      exact γ.hom.naturality f
-
-/-- The component of `γ.functorToContActionIso` at `X` is `γ.app X` on the fibres. -/
-@[simp]
-lemma functorToContActionIso_hom_app_hom_hom (γ : F ≅ F') (X : C) :
-    (γ.functorToContActionIso.hom.app X).hom.hom = γ.hom.app X :=
-  (rfl)
-
-/-- The inverse component of `γ.functorToContActionIso` at `X` is `γ.inv.app X` on the fibres. -/
-@[simp]
-lemma functorToContActionIso_inv_app_hom_hom (γ : F ≅ F') (X : C) :
-    (γ.functorToContActionIso.inv.app X).hom.hom = γ.inv.app X :=
-  (rfl)
-
 section Comp
 
 variable {D : Type u₃} [Category.{u₄} D] {P : D ⥤ C} {F' : D ⥤ FintypeCat.{w}} {G : Type*}
@@ -225,5 +194,31 @@ lemma compFunctorToContActionResIso_inv_app_hom_hom (Y : D) :
   (rfl)
 
 end Comp
+
+/-- **Change of base point.** A natural isomorphism `γ : F ≅ F'` of functors to finite sets, such
+as a path between two fibre functors, identifies
+`functorToContAction F` with `functorToContAction F'` followed by restriction along conjugation by
+`γ`, `Aut F ≃ₜ* Aut F'`. The component at `X` is the bijection `γ.app X` of fibres, which is
+equivariant because `γ.conjAut σ` has component `γ.app X ⁻¹ ≫ σ.app X ≫ γ.app X` at `X`. This is the
+case `P = 𝟭 C` of `compFunctorToContActionResIso`. -/
+noncomputable def functorToContActionIso (γ : F ≅ F') :
+    functorToContAction F ≅
+      functorToContAction F' ⋙ ContAction.res _ γ.continuousConjAut.toContinuousMonoidHom :=
+  -- Composition with `𝟭 C` and restriction along the identity of `Aut F` change neither the finite
+  -- sets nor the actions, by definition.
+  compFunctorToContActionResIso (P := 𝟭 C) γ (.id _) γ.continuousConjAut.toContinuousMonoidHom
+    fun σ _ y ↦ by simpa using γ.conjAut_smul_hom_app σ y
+
+/-- The component of `γ.functorToContActionIso` at `X` is `γ.app X` on the fibres. -/
+@[simp]
+lemma functorToContActionIso_hom_app_hom_hom (γ : F ≅ F') (X : C) :
+    (γ.functorToContActionIso.hom.app X).hom.hom = γ.hom.app X :=
+  (rfl)
+
+/-- The inverse component of `γ.functorToContActionIso` at `X` is `γ.inv.app X` on the fibres. -/
+@[simp]
+lemma functorToContActionIso_inv_app_hom_hom (γ : F ≅ F') (X : C) :
+    (γ.functorToContActionIso.inv.app X).hom.hom = γ.inv.app X :=
+  (rfl)
 
 end CategoryTheory.Iso

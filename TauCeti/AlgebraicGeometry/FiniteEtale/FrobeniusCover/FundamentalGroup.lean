@@ -222,6 +222,8 @@ theorem exists_frobeniusCover_equivalence_contAction {Ω : ι → Type u} [∀ i
     (.piCongrRight fun i ↦ (γ i).continuousConjAut)
   have hθ (σ) (i : ι) : θ σ i = (γ i).conjAut (autFrobeniusCoverFiberEquivPi ha hc z σ i) := by
     simp [θ]
+  -- By definition, the functor of this equivalence is given by restriction along `θ.symm`, see
+  -- `functorToContActionEquivOfContinuousMulEquiv_functor`.
   refine ⟨functorToContActionEquivOfContinuousMulEquiv _ θ.symm, fun i ↦
     ⟨Iso.compFunctorToContActionResIso (pullbackFrobeniusCoverCompFiberIso ha hc i z ≪≫ γ i)
       θ.symm.toContinuousMonoidHom (ContinuousMonoidHom.proj i) fun τ U y ↦ ?_⟩⟩
