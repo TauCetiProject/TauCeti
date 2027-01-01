@@ -94,7 +94,8 @@ private theorem walkLaw_one_real_hittingAfter_eq (t : ℕ) :
   refine h.trans ?_
   have : SigmaFinite ((geometricMeasure unitInterval.half).map (· + 1)) :=
     IsFiniteMeasure.toSigmaFinite _
-  rw [← measureReal_def, bind_convolutionPower_crossingLaw_real_singleton, Finset.sum_range_succ']
+  rw [← measureReal_def, Measure.bind_convolutionPower_real_singleton two_pos ae_two_le_crossingLaw,
+    Finset.sum_range_succ']
   simp only [hsucc, hzero, zero_mul, add_zero]
 
 /-- `ℙ(η = 2) = 1/8`, `ℙ(η = 3) = 3/32` and `ℙ(η = 4) = 11/128` for the time `η` that the walk on

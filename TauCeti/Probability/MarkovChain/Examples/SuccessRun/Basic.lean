@@ -137,6 +137,6 @@ theorem _root_.MeasureTheory.Measure.hasLaw_hittingAfter_one_successRunChain (hp
       ((geometricMeasure (σ p)).map fun n : ℕ => ((n + 1 : ℕ) : WithTop ℕ))
       (markovChainLaw ν (successRunChain p)) :=
   Measure.hasLaw_hittingAfter_one_geometricMeasure ν (measurableSet_singleton 0) (by simpa using hp)
-    (by simp)
+    (by simp) (by simp)
 
 end TauCeti.Probability
