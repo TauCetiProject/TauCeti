@@ -39,6 +39,7 @@ other indices, with the same equations; its flats are flats of `A`
 * `TauCeti.Arrangement.complement`: the set of points on no hyperplane.
 * `TauCeti.Arrangement.IntersectionPoset`: the intersection poset, with its least element
   `TauCeti.Arrangement.IntersectionPoset.space`, which is `⊥` for its `OrderBot` instance.
+* `TauCeti.Arrangement.IsCentral`: all the hyperplanes have a common point.
 * `TauCeti.Arrangement.charPoly`: the characteristic polynomial.
 
 Whitney's formula, which expresses `χ_A` as a sum over sets of indices, is in
@@ -290,6 +291,47 @@ noncomputable instance [Finite ι] : LocallyFiniteOrder A.IntersectionPoset := b
   classical
   exact Fintype.toLocallyFiniteOrder
 
+/-! ### Central arrangements -/
+
+/-- An arrangement is *central* when all of its hyperplanes have a common point. -/
+def IsCentral (A : Arrangement K ι d) : Prop :=
+  ∃ p, ∀ i, p ∈ A.hyperplane i
+
+/-- An arrangement is central exactly when there is a point on all of its hyperplanes. -/
+theorem isCentral_iff_exists (A : Arrangement K ι d) : A.IsCentral ↔ ∃ p, ∀ i, p ∈ A.hyperplane i :=
+  -- Unfolds the definition of IsCentral.
+  Iff.rfl
+
+/-- A finite arrangement is central exactly when the flat of all its indices is nonempty. -/
+theorem isCentral_iff_nonempty_flat_univ [Fintype ι] (A : Arrangement K ι d) :
+    A.IsCentral ↔ (A.flat univ).Nonempty :=
+  ⟨fun ⟨p, hp⟩ ↦ ⟨p, mem_flat.2 fun i _ ↦ mem_hyperplane.1 (hp i)⟩,
+    fun ⟨p, hp⟩ ↦ ⟨p, fun i ↦ mem_hyperplane.2 (mem_flat.1 hp i (mem_univ i))⟩⟩
+
+/-- A common point of the hyperplanes lies in every flat. -/
+theorem mem_flat_of_forall_mem_hyperplane (A : Arrangement K ι d) {B : Finset ι} {p : d → K}
+    (hp : ∀ i, p ∈ A.hyperplane i) : p ∈ A.flat B :=
+  mem_flat.2 fun _ _ ↦ mem_hyperplane.1 (hp _)
+
+/-- Every intersection of hyperplanes of a central arrangement is nonempty. -/
+theorem IsCentral.nonempty_flat (hA : A.IsCentral) (B : Finset ι) : (A.flat B).Nonempty :=
+  let ⟨_, hp⟩ := hA
+  ⟨_, mem_flat_of_forall_mem_hyperplane A hp⟩
+
+/-- A common point of all the hyperplanes lies in every flat. -/
+theorem IntersectionPoset.mem_of_forall_mem_hyperplane {p : d → K} (hp : ∀ i, p ∈ A.hyperplane i)
+    (X : A.IntersectionPoset) : p ∈ ofDual X.val := by
+  obtain ⟨B, hB⟩ := IntersectionPoset.exists_flat_eq X
+  rw [← hB]
+  exact mem_flat_of_forall_mem_hyperplane A hp
+
+/-- The intersection of two flats of a central arrangement is nonempty. -/
+theorem nonempty_inter_of_isCentral (hA : A.IsCentral) (X Y : A.IntersectionPoset) :
+    (ofDual X.val ∩ ofDual Y.val).Nonempty := by
+  obtain ⟨p, hp⟩ := (isCentral_iff_exists A).1 hA
+  exact ⟨p, IntersectionPoset.mem_of_forall_mem_hyperplane hp X,
+    IntersectionPoset.mem_of_forall_mem_hyperplane hp Y⟩
+
 end Semiring
 
 section Field
@@ -310,6 +352,34 @@ theorem charPoly_def [DecidableEq A.IntersectionPoset] :
         Polynomial.X ^ Module.finrank K (vectorSpan K (ofDual X.val)) := by
   unfold charPoly
   congr!
+
+/-! ### Hyperplanes are nonempty -/
+
+omit [Finite ι] in
+/-- Over a field, every hyperplane of an arrangement is nonempty. -/
+theorem hyperplane_nonempty (A : Arrangement K ι d) (i : ι) : (A.hyperplane i).Nonempty := by
+  classical
+  obtain ⟨j, hj⟩ := Function.ne_iff.1 (A.normal_ne_zero i)
+  refine ⟨Pi.single j (A.offset i / A.normal i j), ?_⟩
+  simp [dotProduct_single, mul_div_cancel₀ (A.offset i) hj]
+
+variable {A} in
+omit [Finite ι] in
+/-- The dimension of a flat is at most the dimension of the ambient space. -/
+theorem finrank_vectorSpan_le_card (X : A.IntersectionPoset) :
+    Module.finrank K (vectorSpan K (ofDual X.val)) ≤ Fintype.card d :=
+  (Submodule.finrank_mono (le_top : vectorSpan K (ofDual X.val) ≤ ⊤)).trans_eq
+    ((finrank_top _ _).trans (Module.finrank_fintype_fun_eq_card K))
+
+variable {A} in
+omit [Finite ι] in
+/-- The whole space, as an element of the intersection poset, has dimension `Fintype.card d`. -/
+theorem finrank_vectorSpan_space :
+    Module.finrank K (vectorSpan K (ofDual (IntersectionPoset.space A).val)) = Fintype.card d := by
+  rw [IntersectionPoset.val_space, ofDual_toDual,
+    AffineSubspace.vectorSpan_eq_top_of_affineSpan_eq_top K _ _
+      (AffineSubspace.span_univ K _ _),
+    finrank_top, Module.finrank_fintype_fun_eq_card]
 
 end Field
 
