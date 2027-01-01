@@ -31,7 +31,9 @@ extends to every Banach space `X` isomorphic to a closed subspace of a quotient 
 * `ContinuousLinearMap.hasTensorExtension_of_antilipschitz_quotient_Lp`: the extension exists when
   some `J : X → Lʳ(ν) ⧸ N` is `L`-antilipschitz;
 * `ContinuousLinearMap.norm_tensorExtension_le_of_antilipschitz_quotient_Lp`: it has norm at most
-  `L ‖J‖ ‖T‖`, which is `‖J‖ ‖J⁻¹‖ ‖T‖` for an isomorphism `J` onto a closed subspace.
+  `L ‖J‖ ‖T‖`, which is `‖J‖ ‖J⁻¹‖ ‖T‖` for an isomorphism `J` onto a closed subspace;
+* `ContinuousLinearMap.norm_tensorExtension_of_linearIsometry_quotient_Lp`: it has norm `‖T‖` when
+  `X` is nonzero and embeds isometrically into `Lʳ(ν) ⧸ N`.
 
 ## Implementation notes
 
@@ -151,6 +153,22 @@ theorem norm_tensorExtension_le_of_antilipschitz_quotient_Lp (hpr : p ≤ r)
         gcongr
         exact ((hasTensorExtension_Lp ν hpr hrq hq T).norm_tensorExtension_quotient_le N hp).trans
           (norm_tensorExtension_Lp_le hpr hrq hq T)
+
+/-- For `1 ≤ p ≤ r ≤ q < ∞`, if a nonzero Banach space `X` embeds isometrically into the quotient
+of some `Lʳ(ν)` by a closed subspace `N`, the extension of a bounded operator `T : Lᵖ(μ) → L^q(ρ)`
+to `X` has norm `‖T‖`. -/
+theorem norm_tensorExtension_of_linearIsometry_quotient_Lp [CompleteSpace X] [Nontrivial X]
+    (hpr : p ≤ r) (hrq : r ≤ q) (hq : q ≠ ∞) (i : X →ₗᵢ[𝕜] Lp 𝕜 r ν ⧸ N)
+    (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ρ) : ‖T.tensorExtension X‖ = ‖T‖ := by
+  have hi : AntilipschitzWith 1 i.toContinuousLinearMap := by
+    simpa only [i.coe_toContinuousLinearMap] using i.antilipschitzWith
+  refine le_antisymm ?_
+    (hasTensorExtension_of_antilipschitz_quotient_Lp hpr hrq hq hi T).norm_le_norm_tensorExtension
+  calc ‖T.tensorExtension X‖ ≤ (1 : ℝ≥0) * ‖i.toContinuousLinearMap‖ * ‖T‖ :=
+        norm_tensorExtension_le_of_antilipschitz_quotient_Lp hpr hrq hq hi T
+    _ ≤ ‖T‖ := by
+        rw [NNReal.coe_one, one_mul]
+        exact mul_le_of_le_one_left (norm_nonneg T) i.norm_toContinuousLinearMap_le
 
 end Subquotient
 
