@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Dynamics.Flow.OrbitCylinder
+public import TauCeti.Dynamics.Flow.Stable
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Manifold
@@ -20,12 +22,22 @@ is `C¹`, every integral curve of `J₀ X_H` converging at both ends gives a Flo
 the constant loops at its limits. Neither compactness of `M`, weak exactness of `ω` nor smallness of
 `H` is needed.
 
+In terms of the flow `φ` of a field `X` with `J₀ X_H = ε X`, `ε > 0`, the time-independent Floer
+trajectories between the constant loops at `p` and `q` are the cylinders `(s, t) ↦ φ (ε s) y`
+(`Flow.orbitCylinder`) over the points `y` of `Wᵘ(p) ∩ Wˢ(q)`.
+
 ## Main results
 
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.isMIntegralCurve_of_forall_apply_eq`: a
   time-independent Floer trajectory is an integral curve of `J₀ X_H`.
 * `TauCeti.SmoothTwoForm.Tames.isFloerTrajectory_comp_fst`: an integral curve of `J₀ X_H` which
   converges at both ends is a Floer trajectory.
+* `TauCeti.SmoothTwoForm.Tames.isFloerTrajectory_orbitCylinder`: the cylinder over a connecting
+  orbit is a Floer trajectory.
+* `TauCeti.SmoothTwoForm.IsFloerTrajectory.eq_orbitCylinder`,
+  `TauCeti.SmoothTwoForm.IsFloerTrajectory.mem_unstableSet_inter_stableSet`: a time-independent
+  Floer trajectory is the cylinder over the orbit of its value at the origin, and this orbit
+  connects its ends.
 
 ## References
 
@@ -60,6 +72,18 @@ theorem IsFloerTrajectory.isMIntegralCurve_of_forall_apply_eq {x₀ x₁ : ℝ �
       |>.mdifferentiable one_ne_zero) s, ?_⟩
   exact (isComplexLinearMap_perturbedMFDeriv_comp_fst_iff.1 (hu.isComplexLinearMap (s, 0))).trans
     (J₀.almostComplexStructureAt_apply _ _)
+
+variable {X : (x : M) → TangentSpace I x} {ε : ℝ} {φ : _root_.Flow ℝ M}
+
+/-- The cylinder over an orbit of `X`, run at speed `ε`, is made of integral curves of
+`J₀ X_H = ε X`. -/
+private theorem isMIntegralCurve_mul
+    (hXH : ∀ x, J₀ x (ω.hamiltonianVectorField H x) = ε • X x)
+    (hφ : ∀ y, IsMIntegralCurve (φ · y) X) (y : M) :
+    IsMIntegralCurve (fun s ↦ φ (ε * s) y) fun x ↦ J₀ x (ω.hamiltonianVectorField H x) := by
+  have h := (hφ y).comp_mul ε
+  simp only [Function.comp_def, mul_comm _ ε] at h
+  rwa [funext hXH]
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
 
@@ -96,5 +120,57 @@ theorem Tames.isFloerTrajectory_comp_fst (hJ : ω.Tames J₀) (hH : ContMDiff I 
   rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ hnonneg),
     hω.lintegral_floerEnergyDensity_comp_fst hH hγ₁ hmono hp hq]
   exact ENNReal.ofReal_lt_top
+
+/-- **Cylinders over connecting orbits are Floer trajectories.** Let `ω` tame `J₀`, `H` be `C¹`, and
+let `φ` be the flow of a field `X` with `J₀ X_H = ε X`, `ε > 0`. If the orbit of `y` runs from `p`
+to `q`, the cylinder over it, run at speed `ε`, is a Floer trajectory of `H` between the constant
+loops at `p` and `q`. -/
+theorem Tames.isFloerTrajectory_orbitCylinder (hJ : ω.Tames J₀) (hH : ContMDiff I 𝓘(ℝ) 1 H)
+    (hε : 0 < ε) (hXH : ∀ x, J₀ x (ω.hamiltonianVectorField H x) = ε • X x)
+    (hφ : ∀ y, IsMIntegralCurve (φ · y) X) {p q y : M}
+    (hy : y ∈ φ.unstableSet p ∩ φ.stableSet q) :
+    IsFloerTrajectory ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) (fun _ ↦ p) (fun _ ↦ q)
+      (φ.orbitCylinder ε y) :=
+  φ.coe_orbitCylinder ε y ▸
+    hJ.isFloerTrajectory_comp_fst hH (isMIntegralCurve_mul hXH hφ y)
+      ((Flow.mem_unstableSet.1 hy.1).comp (tendsto_id.const_mul_atBot hε))
+      ((Flow.mem_stableSet.1 hy.2).comp (tendsto_id.const_mul_atTop hε))
+
+variable [T2Space M]
+
+/-- **Time-independent Floer trajectories are cylinders over orbits.** Let `J₀ X_H = ε X`, and let
+`φ` be the flow of `X`. A time-independent Floer trajectory of `H` for `J₀` is the cylinder over an
+orbit of `φ`, run at speed `ε`. -/
+theorem IsFloerTrajectory.eq_orbitCylinder (hω : ω.IsNondegenerate) (hH : ContMDiff I 𝓘(ℝ) 2 H)
+    (hXH : ∀ x, J₀ x (ω.hamiltonianVectorField H x) = ε • X x)
+    (hφ : ∀ y, IsMIntegralCurve (φ · y) X) {x₀ x₁ : ℝ → M} {u : C(ℝ × ℝ, M)}
+    (hu : IsFloerTrajectory ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) x₀ x₁ u)
+    (h : ∀ s t, u (s, t) = u (s, 0)) : u = φ.orbitCylinder ε (u (0, 0)) := by
+  ext z
+  have heq := isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless (t₀ := 0)
+    (hω.contMDiff_apply_hamiltonianVectorField J₀ (n := 1) (by simp)
+      (by rwa [one_add_one_eq_two]))
+    (hu.isMIntegralCurve_of_forall_apply_eq h) (isMIntegralCurve_mul hXH hφ (u (0, 0))) (by simp)
+  rw [Flow.orbitCylinder_apply, ← Prod.mk.eta (p := z), h]
+  exact congrFun heq z.1
+
+/-- **The orbit under a time-independent Floer trajectory connects its ends.** Let `J₀ X_H = ε X`,
+`ε > 0`, and let `φ` be the flow of `X`. The orbit of the value at the origin of a time-independent
+Floer trajectory of `H` for `J₀` runs from the value at `0` of its left end to that of its right
+end. -/
+theorem IsFloerTrajectory.mem_unstableSet_inter_stableSet (hω : ω.IsNondegenerate)
+    (hH : ContMDiff I 𝓘(ℝ) 2 H) (hε : 0 < ε)
+    (hXH : ∀ x, J₀ x (ω.hamiltonianVectorField H x) = ε • X x)
+    (hφ : ∀ y, IsMIntegralCurve (φ · y) X) {x₀ x₁ : ℝ → M} {u : C(ℝ × ℝ, M)}
+    (hu : IsFloerTrajectory ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) x₀ x₁ u)
+    (h : ∀ s t, u (s, t) = u (s, 0)) :
+    u (0, 0) ∈ φ.unstableSet (x₀ 0) ∩ φ.stableSet (x₁ 0) := by
+  have hflow (s : ℝ) : u (ε⁻¹ * s, 0) = φ s (u (0, 0)) := by
+    refine (DFunLike.congr_fun (hu.eq_orbitCylinder hω hH hXH hφ h) _).trans ?_
+    rw [Flow.orbitCylinder_apply, mul_inv_cancel_left₀ hε.ne']
+  exact ⟨Flow.mem_unstableSet.2 (((hu.tendsto_apply_atBot 0).comp
+      (tendsto_id.const_mul_atBot (inv_pos.2 hε))).congr hflow),
+    Flow.mem_stableSet.2 (((hu.tendsto_apply_atTop 0).comp
+      (tendsto_id.const_mul_atTop (inv_pos.2 hε))).congr hflow)⟩
 
 end TauCeti.SmoothTwoForm

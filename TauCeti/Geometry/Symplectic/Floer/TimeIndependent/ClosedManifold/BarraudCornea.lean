@@ -12,8 +12,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification.Barr
 import TauCeti.Geometry.Manifold.Morse.DG.Pullback
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Smul
 import TauCeti.Geometry.Manifold.Morse.ScalarComposition
-import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.ClosedManifold.TrajectorySpace
 import TauCeti.Geometry.Symplectic.Hamiltonian.ConstantOrbit.Manifold
+import TauCeti.Geometry.Symplectic.Hamiltonian.Gradient
 
 /-!
 # The Barraud–Cornea cocycle of a small autonomous Hamiltonian is the Morse cocycle
@@ -48,11 +48,17 @@ These statements are in the namespace `TauCeti.SmoothTwoForm.HasTimeIndependentF
 
 The orbits are graded by any function `ind` that agrees with the grading of the critical points of
 `-H`. No transversality is assumed. The hypotheses hold for `ε H` and all small `ε > 0`, if `H` is
-Morse and `J₀ X_H` is a pseudo-gradient adapted to `-H`
-(`TauCeti.SmoothTwoForm.Tames.exists_pos_forall_hasTimeIndependentFloerTrajectories_and_isAdapted`).
+Morse and `J₀ X_H` is a pseudo-gradient adapted to `-H`, by
+`Tames.exists_pos_forall_hasTimeIndependentFloerTrajectories_smul_and_isAdaptedPseudoGradient`.
 The field `J₀ X_{ε H} = ε J₀ X_H` is not itself adapted to `-ε H` for `ε ≠ 1`, since the linear part
 of an adapted field at a critical point has the eigenvalues `±1`; this is why the field `X` and the
 speed `ε` are kept apart.
+
+That `J₀ X_H` is a positive multiple of an adapted field is a condition on `H`, and not only on `J₀`
+and `ε`. By the same normalization of the linear part, `J₀ X_H = ε X` forces the Hessian of `H` at
+every critical point to have determinant `±ε²ⁿ` in a symplectic basis, where `2n` is the dimension
+of `M`. A generic Morse function does not satisfy this, and neither do its multiples, so the
+comparison for an arbitrary small Morse Hamiltonian is not covered here.
 
 ## Main definitions
 
@@ -167,10 +173,9 @@ theorem autonomousLevelPath_brokenTrajectorySpaceHomeomorph
       ∀ i, c i ≠ contractibleLoopAction ω.val (fun _ ↦ H) x)
     {p q : M} {x₀ x₁ : ℝ → M} (hp : (fun _ ↦ p) = x₀) (hq : (fun _ ↦ q) = x₁)
     (hdense : Ioo ((-H) q) ((-H) p) ⊆ closure (range c))
-    (hdense' : Ioo (contractibleLoopAction ω.val (fun _ ↦ H) x₁)
-      (contractibleLoopAction ω.val (fun _ ↦ H) x₀) ⊆ closure (range c))
     (w : hX.morseBrokenTrajectorySpace c p q) :
-    hJ.autonomousLevelPath hωe hH hc hnd hdense'
+    hJ.autonomousLevelPath hωe hH hc hnd
+        ((Ioo_contractibleLoopAction_eq_of_const_eq hωe hp hq).trans_subset hdense)
         (hti.brokenTrajectorySpaceHomeomorph c hJ hωe hH hε hXH hX hp hq w) =
       (hX.morseLevelPath hf (subset_closure_range_domRestrict_preimage isOpen_Ioo hdense)
         (inclusion (IsAdaptedPseudoGradient.morseBrokenTrajectorySpace_subset _ _) w)).map
@@ -213,7 +218,7 @@ def floerChainSystem
       (hti.const_orbitEquivCriticalPoints hJ.isNondegenerate hH x)
       (hti.const_orbitEquivCriticalPoints hJ.isNondegenerate hH y)))
     fun _ _ _ u v ↦ hti.brokenTrajectorySpaceHomeomorph_morseBrokenTrajectorySpaceComp hJ hωe hH
-      hε hXH hX hc _ _ _ _ u v
+      hε hXH hX hc _ _ _ u v
 
 /-- The chains of the Floer chain system are the push-forwards of the Morse chains along the
 homeomorphisms of trajectory spaces. -/
@@ -298,21 +303,6 @@ section Cocycle
 variable {Y : Type*} [TopologicalSpace Y] {θ : C(C(AddCircle (1 : ℝ), M), Y)} {y₀ : Y}
   (hθ : ∀ p : criticalPoints 𝓘(ℝ, E) (-H), θ.comp ContinuousMap.const' (p : M) = y₀)
 
-omit [CompactSpace M] [Fintype (criticalPoints 𝓘(ℝ, E) (-H))]
-  [Fintype (contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1)] in
-include hti hJ hH hθ in
-/-- If `θ` sends the constant loops at the critical points to `y₀`, it sends the loops of all
-orbits to `y₀`. -/
-theorem apply_orbitCircleLoop_eq
-    (x : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1) :
-    θ (orbitCircleLoop x) = y₀ := by
-  have hx : orbitCircleLoop x = ContinuousMap.const'
-      (hti.orbitEquivCriticalPoints hJ.isNondegenerate hH x : M) :=
-    AddCircle.continuousMap_ext_coe fun t ↦ (orbitCircleLoop_coe x t).trans
-      (congrFun (hti.const_orbitEquivCriticalPoints hJ.isNondegenerate hH x) t).symm
-  rw [hx]
-  exact hθ _
-
 /-- **The Floer cocycle is the Morse cocycle on the constant loops.** The Barraud–Cornea cocycle of
 the Floer moduli spaces of `H`, for the image of a Morse chain system `S` and evaluated through a
 map `θ` of the free loop space, has at the orbits `x` and `y` the entry of the Barraud–Cornea
@@ -324,7 +314,7 @@ theorem autonomousBarraudCorneaCocycle_floerChainSystem_m
     (hJ.autonomousBarraudCorneaCocycle hωe hH
         (hti.ne_contractibleLoopAction hJ.isNondegenerate hH hωe hc) hnd
         (hti.Ioo_contractibleLoopAction_subset hJ.isNondegenerate hH hωe hdense)
-        (hti.apply_orbitCircleLoop_eq hJ hH hθ)
+        (hti.apply_orbitCircleLoop_eq hJ.isNondegenerate hH hθ)
         (hti.floerChainSystem hJ hωe hH hε hXH hX hc hind S)).m x y =
       (hX.barraudCorneaCocycle hf hdense hθ hc S).m
         (hti.orbitEquivCriticalPoints hJ.isNondegenerate hH x)
@@ -336,7 +326,7 @@ theorem autonomousBarraudCorneaCocycle_floerChainSystem_m
   refine congrArg (cubicalChainSumMap R · _) (ContinuousMap.ext fun w ↦ MooreLoopSpace.ext ?_)
   refine (toMoorePath_floerLoopEvaluation ..).trans <| (congrArg (MoorePath.map θ)
     (hti.autonomousLevelPath_brokenTrajectorySpaceHomeomorph hJ hωe hH hε hXH hX hf hnd _ _ _
-      (hdense _ _) _ w)).trans ?_
+      (hdense _ _) w)).trans ?_
   rw [MoorePath.map_map]
   exact (IsAdaptedPseudoGradient.toMoorePath_morseLoopEvaluation ..).symm
 
@@ -354,7 +344,7 @@ theorem autonomousBarraudCorneaCocycle_floerChainSystem_m_eq_loopChainMap
     (hJ.autonomousBarraudCorneaCocycle hωe hH
         (hti.ne_contractibleLoopAction hJ.isNondegenerate hH hωe hc) hnd
         (hti.Ioo_contractibleLoopAction_subset hJ.isNondegenerate hH hωe hdense)
-        (hti.apply_orbitCircleLoop_eq hJ hH (θ := θ) fun p ↦
+        (hti.apply_orbitCircleLoop_eq hJ.isNondegenerate hH (θ := θ) fun p ↦
           (DFunLike.congr_fun hcomp (p : M)).trans ((congrArg ψ (hθ₀ p)).trans hψ))
         (hti.floerChainSystem hJ hωe hH hε hXH hX hc hind S)).m x y =
       loopChainMap R ψ hψ ((hX.barraudCorneaCocycle hf hdense hθ₀ hc S).m
@@ -380,12 +370,17 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [T2Space M] {ω : SmoothTwoForm 𝓘(ℝ, E) M} {H : M → ℝ}
   {J₀ : SmoothAlmostComplexStructure 𝓘(ℝ, E) M}
 
-/-- **Small autonomous Hamiltonians satisfy the hypotheses of the comparison.** Let `H` be a Morse
-function on a closed weakly exact symplectic manifold, and let `J₀ X_H` be a pseudo-gradient adapted
-to `-H`, where `ω` tames `J₀`. For small `ε > 0` the Floer trajectories of `ε H` are
-time-independent and its contractible one-periodic orbits are nondegenerate. Moreover `-ε H` is a
-Morse function, to which the field `J₀ X_H` is adapted, and `J₀ X_{ε H} = ε J₀ X_H`. -/
-theorem Tames.exists_pos_forall_hasTimeIndependentFloerTrajectories_and_isAdapted
+/-- **The hypotheses of the comparison hold for small multiples of a Morse function `H` with adapted
+`J₀ X_H`.** Let `H` be a Morse function on a closed weakly exact symplectic manifold, and let
+`J₀ X_H` be a pseudo-gradient adapted to `-H`, where `ω` tames `J₀`. For small `ε > 0` the Floer
+trajectories of `ε H` are time-independent and its contractible one-periodic orbits are
+nondegenerate. Moreover `-ε H` is a Morse function, to which the field `J₀ X_H` is adapted, and
+`J₀ X_{ε H} = ε J₀ X_H`.
+
+The adaptedness of `J₀ X_H` is a condition on `H`, which a generic Morse function does not satisfy
+for any `J₀`: it forces the Hessian of `H` at every critical point to have determinant `±1` in a
+symplectic basis. -/
+theorem Tames.exists_pos_forall_hasTimeIndependentFloerTrajectories_smul_and_isAdaptedPseudoGradient
     (hJ : ω.Tames J₀) (hωe : IsWeaklyExact ω.val) (hf : IsMorse 𝓘(ℝ, E) (-H))
     (hX : IsAdaptedPseudoGradient (-H) fun x ↦ J₀ x (ω.hamiltonianVectorField H x)) :
     ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →

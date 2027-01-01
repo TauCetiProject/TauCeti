@@ -66,7 +66,7 @@ structure IsRecordEmbedding (φ : _root_.Flow ℝ X) (f : X → ℝ) (A : Y → 
   /-- The map of the spaces is an embedding. -/
   isEmbedding : IsEmbedding e
   /-- The map of the ends is injective. -/
-  injective : Injective a
+  end_injective : Injective a
   /-- The embedding carries the orbit of a point onto the orbit of its image. -/
   exists_flow_eq_iff : ∀ {x x'}, (∃ t, φ' t (e x) = x') ↔ ∃ t, e (φ t x) = x'
   /-- The embedding preserves the functions on the spaces. -/
@@ -92,7 +92,7 @@ include h
 /-- The image of a chain of orbits is a chain of orbits. -/
 theorem isOrbitChain_comp {k : ℕ} {y : Fin (k + 1) → Y} {z : Fin k → X}
     (hyz : IsOrbitChain R y z) : IsOrbitChain R' (a ∘ y) (e ∘ z) where
-  ne j := h.injective.ne (hyz.ne j)
+  ne j := h.end_injective.ne (hyz.ne j)
   rel j := h.rel (hyz.rel j)
 
 /-- A chain with at least one orbit in the target is the image of a chain in the source. -/
@@ -106,8 +106,8 @@ theorem exists_isOrbitChain_comp_eq {k : ℕ} (hk : k ≠ 0) {y' : Fin (k + 1) �
   choose u v z hR hu hv hz using fun j ↦ h.exists_of_rel (hyz.rel j)
   refine ⟨y, z, ⟨fun j hj ↦ hyz.ne j ?_, fun j ↦ ?_⟩, funext hy, funext hz⟩
   · rw [← hy, ← hy, hj]
-  · rw [h.injective ((hy j.castSucc).trans (hu j).symm),
-      h.injective ((hy j.succ).trans (hv j).symm)]
+  · rw [h.end_injective ((hy j.castSucc).trans (hu j).symm),
+      h.end_injective ((hy j.succ).trans (hv j).symm)]
     exact hR j
 
 /-! ### Images of families on the levels -/
@@ -145,14 +145,9 @@ theorem mapRecord_concatLevelRecords (hp : a p = p') (hq : a q = q') (hr : a r =
     (v : c ⁻¹' Ioo (A q) (A r) → X) :
     h.mapRecord hp hq (concatLevelRecords c hcr u v) =
       concatLevelRecords c hcr' (h.mapRecord hp hr u) (h.mapRecord hr hq v) := by
-  have hA : A' r' = A r := by rw [← hr, h.end_eq]
-  funext i
-  have hi' := (h.preimage_Ioo_eq hp hq).subset i.property
-  rcases lt_or_gt_of_ne (hcr i) with hi | hi
-  · exact (congrArg e (concatLevelRecords_of_gt hcr u v (i := ⟨i, hi'⟩) hi)).trans
-      (concatLevelRecords_of_gt hcr' (h.mapRecord hp hr u) (h.mapRecord hr hq v) (hA ▸ hi)).symm
-  · exact (congrArg e (concatLevelRecords_of_lt hcr u v (i := ⟨i, hi'⟩) hi)).trans
-      (concatLevelRecords_of_lt hcr' (h.mapRecord hp hr u) (h.mapRecord hr hq v) (hA ▸ hi)).symm
+  obtain rfl : A' ∘ a = A := funext h.end_eq
+  subst hp hq hr
+  exact comp_concatLevelRecords hcr u v e
 
 /-! ### Images of records -/
 
@@ -163,7 +158,7 @@ theorem image_mapRecord_brokenRecords (hp : a p = p') (hq : a q = q') :
   refine Subset.antisymm ?_ fun w' hw' ↦ ?_
   · rintro _ ⟨w, hw, rfl⟩
     obtain ⟨hpq, k, y, z, hyz, rfl, rfl, hw⟩ := mem_brokenRecords.1 hw
-    refine mem_brokenRecords.2 ⟨h.injective.ne hpq, k, _, _, h.isOrbitChain_comp hyz, rfl, rfl,
+    refine mem_brokenRecords.2 ⟨h.end_injective.ne hpq, k, _, _, h.isOrbitChain_comp hyz, rfl, rfl,
       fun i ↦ ?_⟩
     obtain ⟨hf, j, t, ht⟩ := hw ⟨i, (h.preimage_Ioo_eq rfl rfl).subset i.property⟩
     exact ⟨(h.apply_eq _).trans hf, j, h.exists_flow_eq_iff.2 ⟨t, congrArg e ht⟩⟩
@@ -174,8 +169,8 @@ theorem image_mapRecord_brokenRecords (hp : a p = p') (hq : a q = q') :
       (hw i).imp_right (Exists.imp fun _ ↦ h.exists_flow_eq_iff.1)
     have hlev := h.preimage_Ioo_eq (c := c) (p := p) (q := q) rfl rfl
     refine ⟨fun i ↦ φ (t ⟨i, hlev.superset i.property⟩) (z (j ⟨i, hlev.superset i.property⟩)),
-      mem_brokenRecords.2 ⟨ne_of_apply_ne a hpq, k, y, z, hyz, h.injective h0, h.injective hl,
-        fun i ↦ ⟨?_, _, _, rfl⟩⟩, funext fun i ↦ ht i⟩
+      mem_brokenRecords.2 ⟨ne_of_apply_ne a hpq, k, y, z, hyz, h.end_injective h0,
+        h.end_injective hl, fun i ↦ ⟨?_, _, _, rfl⟩⟩, funext fun i ↦ ht i⟩
     rw [← h.apply_eq, ht, hf]
 
 /-- **The records of single orbits of the target are the images of those of the source.** -/
@@ -185,13 +180,13 @@ theorem image_mapRecord_unbrokenRecords (hp : a p = p') (hq : a q = q') :
   refine Subset.antisymm ?_ fun w' hw' ↦ ?_
   · rintro _ ⟨w, hw, rfl⟩
     obtain ⟨hpq, x, hx, hw⟩ := mem_unbrokenRecords.1 hw
-    refine mem_unbrokenRecords.2 ⟨h.injective.ne hpq, e x, h.rel hx, fun i ↦ ?_⟩
+    refine mem_unbrokenRecords.2 ⟨h.end_injective.ne hpq, e x, h.rel hx, fun i ↦ ?_⟩
     obtain ⟨hf, t, ht⟩ := hw ⟨i, (h.preimage_Ioo_eq rfl rfl).subset i.property⟩
     exact ⟨(h.apply_eq _).trans hf, h.exists_flow_eq_iff.2 ⟨t, congrArg e ht⟩⟩
   · obtain ⟨hpq, x', hx', hw⟩ := mem_unbrokenRecords.1 hw'
     obtain ⟨y, z, x, hx, hy, hz, rfl⟩ := h.exists_of_rel hx'
-    obtain rfl := h.injective hy
-    obtain rfl := h.injective hz
+    obtain rfl := h.end_injective hy
+    obtain rfl := h.end_injective hz
     choose hf t ht using fun i ↦ (hw i).imp_right h.exists_flow_eq_iff.1
     have hlev := h.preimage_Ioo_eq (c := c) (p := y) (q := z) rfl rfl
     refine ⟨fun i ↦ φ (t ⟨i, hlev.superset i.property⟩) x,

@@ -8,11 +8,9 @@ module
 public import TauCeti.Dynamics.Flow.BrokenOrbit.RecordEmbedding
 public import TauCeti.Dynamics.Flow.OrbitCylinder
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace
+public import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.ClosedManifold.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification
-import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
-import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.ClosedManifold.Basic
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Trajectory
-import TauCeti.Geometry.Symplectic.Hamiltonian.Gradient
 
 /-!
 # The compactified Floer moduli spaces of a small autonomous Hamiltonian
@@ -37,6 +35,12 @@ match the boundaries, and the composition maps
 `brokenTrajectorySpaceHomeomorph_morseBrokenTrajectorySpaceComp`). These declarations are in the
 namespace `TauCeti.SmoothTwoForm.HasTimeIndependentFloerTrajectories`.
 
+The existence of such an `X` is a condition on `H`, and not only on `J₀` and `ε`. The linear part of
+an adapted field at a critical point `p` has the eigenvalues `±1`, so `J₀ X_H = ε X` forces the
+Hessian of `H` at `p` to have determinant `±ε²ⁿ` in a symplectic basis, where `2n` is the dimension
+of `M`. In particular the absolute value of this determinant is the same at all critical points. A
+generic Morse function does not satisfy this, and neither do its multiples.
+
 For the spaces of unbroken trajectories, see
 `TauCeti.Geometry.Symplectic.Floer.TimeIndependent.ClosedManifold.TrajectorySpace`. The passage to
 broken trajectories uses only that points and orbits embed in loops and cylinders
@@ -44,10 +48,6 @@ broken trajectories uses only that points and orbits embed in loops and cylinder
 
 ## Main definitions
 
-* `TauCeti.SmoothTwoForm.HasTimeIndependentFloerTrajectories`: all Floer trajectories of an
-  autonomous Hamiltonian are time-independent.
-* `TauCeti.SmoothTwoForm.HasTimeIndependentFloerTrajectories.orbitEquivCriticalPoints`: the
-  bijection of the contractible one-periodic orbits with the critical points.
 * `TauCeti.SmoothTwoForm.HasTimeIndependentFloerTrajectories.brokenTrajectorySpaceHomeomorph`: the
   homeomorphism from the Morse to the Floer trajectory spaces.
 * `TauCeti.SmoothTwoForm.Tames.autonomousBrokenTrajectorySpaceComp`: the composition maps of the
@@ -75,159 +75,16 @@ section Flow
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M]
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
+  {ω : SmoothTwoForm I M} {H : M → ℝ} {J₀ : SmoothAlmostComplexStructure I M}
 
-/-- All Floer trajectories of the autonomous Hamiltonian `H` for the almost complex structure `J₀`
-are **time-independent**: `u(s, t)` does not depend on `t`. -/
-def HasTimeIndependentFloerTrajectories (ω : SmoothTwoForm I M) (H : M → ℝ)
-    (J₀ : SmoothAlmostComplexStructure I M) : Prop :=
-  ∀ ⦃x₀ x₁ : ℝ → M⦄ ⦃u : ℝ × ℝ → M⦄,
-    IsFloerTrajectory ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) x₀ x₁ u →
-      ∀ s t, u (s, t) = u (s, 0)
-
-variable {ω : SmoothTwoForm I M} {H : M → ℝ} {J₀ : SmoothAlmostComplexStructure I M}
-
-/-- The Floer trajectories of `H` are time-independent when `u(s, t) = u(s, 0)` for all of them. -/
-theorem hasTimeIndependentFloerTrajectories_iff :
-    ω.HasTimeIndependentFloerTrajectories H J₀ ↔ ∀ ⦃x₀ x₁ : ℝ → M⦄ ⦃u : ℝ × ℝ → M⦄,
-      IsFloerTrajectory ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) x₀ x₁ u →
-        ∀ s t, u (s, t) = u (s, 0) :=
-  Iff.rfl
+/-- The levels between the actions of two constant loops are those between the values of `-H`. -/
+theorem floerLevels_eq_of_const_eq {ι : Type*} {c : ι → ℝ} (hωe : IsWeaklyExact ω.val)
+    {p q : M} {x₀ x₁ : ℝ → M} (hp : (fun _ ↦ p) = x₀) (hq : (fun _ ↦ q) = x₁) :
+    floerLevels ω (fun _ ↦ H) c x₀ x₁ = c ⁻¹' Ioo ((-H) q) ((-H) p) :=
+  congrArg (c ⁻¹' ·) (Ioo_contractibleLoopAction_eq_of_const_eq hωe hp hq)
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
-
-/-- **Small autonomous Hamiltonians have time-independent Floer trajectories**, on a closed weakly
-exact symplectic manifold. -/
-theorem Tames.exists_pos_forall_hasTimeIndependentFloerTrajectories_smul [CompactSpace M]
-    (hJ : ω.Tames J₀) (hωe : IsWeaklyExact ω.val) (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H) :
-    ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ → ω.HasTimeIndependentFloerTrajectories (ε • H) J₀ := by
-  obtain ⟨ε₀, hε₀, h⟩ := hJ.exists_pos_forall_apply_eq_of_isFloerTrajectory_smul hωe hH
-  exact ⟨ε₀, hε₀, fun ε hε hεle _ _ _ hu ↦ (h ε hε hεle hu).2.2⟩
-
-namespace HasTimeIndependentFloerTrajectories
-
-variable (hti : ω.HasTimeIndependentFloerTrajectories H J₀)
-include hti
-
-/-- If the Floer trajectories of `H` are time-independent, the contractible one-periodic orbits of
-`H` are the constant loops at its critical points: the stationary cylinder over an orbit is a Floer
-trajectory. -/
-theorem contractiblePeriodicSolutions_eq_image (hω : ω.IsNondegenerate)
-    (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H) :
-    contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1 =
-      (fun p _ ↦ p) '' criticalPoints I H := by
-  refine Subset.antisymm (fun x hx ↦ ?_) ?_
-  · have hper := contractiblePeriodicSolutions_subset hx
-    have hx₀ : x = fun _ ↦ x 0 := funext fun t ↦ hti (isFloerTrajectory_comp_snd hω
-      (H := fun _ ↦ H) (J := fun _ ↦ J₀.almostComplexStructureAt)
-      ((hH.comp contMDiff_snd).of_le (by simp)) hper
-      ((mem_contractiblePeriodicSolutions_iff_exists_isCap
-        ((hω.contMDiff_hamiltonianVectorField (by simp) (by simpa using hH)).comp contMDiff_snd)
-          hper).1 hx)) 0 t
-    rw [hx₀] at hper ⊢
-    refine ⟨x 0, (hω.isMIntegralCurve_const_hamiltonianVectorField_smul_iff one_ne_zero).1 ?_, rfl⟩
-    rw [one_smul]
-    exact (mem_periodicSolutions_const_iff.1 hper).1
-  · rintro _ ⟨p, hp, rfl⟩
-    simpa only [one_smul] using
-      hω.const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul one_ne_zero hp
-
-/-- **The contractible orbits are the critical points.** If the Floer trajectories of `H` are
-time-independent, a contractible one-periodic orbit of `H` is constant at a critical point, which is
-also a critical point of `-H`, the function whose Morse trajectories are the Floer trajectories of
-`H`. The bijection sends an orbit to its value. -/
-def orbitEquivCriticalPoints (hω : ω.IsNondegenerate) (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H) :
-    contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1 ≃
-      criticalPoints I (-H) where
-  toFun x := ⟨x.val 0, by
-    obtain ⟨p, hp, hx⟩ := (hti.contractiblePeriodicSolutions_eq_image hω hH).subset x.property
-    rw [← hx, criticalPoints_neg]
-    exact hp⟩
-  invFun p := ⟨fun _ ↦ p, (hti.contractiblePeriodicSolutions_eq_image hω hH).superset
-    ⟨p, criticalPoints_neg.subset p.property, rfl⟩⟩
-  left_inv x := Subtype.ext <| by
-    obtain ⟨p, -, hx⟩ := (hti.contractiblePeriodicSolutions_eq_image hω hH).subset x.property
-    exact funext fun t ↦ (congrFun hx 0).symm.trans (congrFun hx t)
-  right_inv _ := rfl
-
-variable (hω : ω.IsNondegenerate) (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H)
-
-/-- The critical point of an orbit is its value at time `0`. -/
-@[simp]
-theorem coe_orbitEquivCriticalPoints_apply
-    (x : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1) :
-    (hti.orbitEquivCriticalPoints hω hH x : M) = x.val 0 :=
-  (rfl)
-
-/-- The orbit of a critical point is the constant loop. -/
-@[simp]
-theorem coe_orbitEquivCriticalPoints_symm_apply (p : criticalPoints I (-H)) :
-    ((hti.orbitEquivCriticalPoints hω hH).symm p).val = fun _ ↦ (p : M) :=
-  (rfl)
-
-/-- An orbit is the constant loop at its critical point. -/
-theorem const_orbitEquivCriticalPoints
-    (x : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1) :
-    (fun _ ↦ (hti.orbitEquivCriticalPoints hω hH x : M)) = x.val :=
-  congrArg Subtype.val ((hti.orbitEquivCriticalPoints hω hH).symm_apply_apply x)
-
-/-- The action of an orbit is the value of `-H` at its critical point. -/
-theorem contractibleLoopAction_eq (hωe : IsWeaklyExact ω.val)
-    (x : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1) :
-    contractibleLoopAction ω.val (fun _ ↦ H) x =
-      (-H) (hti.orbitEquivCriticalPoints hω hH x) := by
-  rw [← hti.const_orbitEquivCriticalPoints hω hH x, hωe.contractibleLoopAction_const_autonomous,
-    Pi.neg_apply]
-
-include hω hH in
-/-- Levels that avoid the critical values of `-H` avoid the actions of the orbits. -/
-theorem ne_contractibleLoopAction (hωe : IsWeaklyExact ω.val) {ι : Type*} {c : ι → ℝ}
-    (hc : ∀ i (p : criticalPoints I (-H)), c i ≠ (-H) p) :
-    ∀ x ∈ contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1,
-      ∀ i, c i ≠ contractibleLoopAction ω.val (fun _ ↦ H) x := fun x hx i ↦ by
-  rw [hti.contractibleLoopAction_eq hω hH hωe ⟨x, hx⟩]
-  exact hc i _
-
-include hω hH in
-/-- Levels that are dense between the critical values of `-H` are dense between the actions of the
-orbits. -/
-theorem Ioo_contractibleLoopAction_subset (hωe : IsWeaklyExact ω.val) {s : Set ℝ}
-    (hs : ∀ p q : criticalPoints I (-H), Ioo ((-H) q) ((-H) p) ⊆ s)
-    (x y : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1) :
-    Ioo (contractibleLoopAction ω.val (fun _ ↦ H) y)
-      (contractibleLoopAction ω.val (fun _ ↦ H) x) ⊆ s := by
-  rw [hti.contractibleLoopAction_eq hω hH hωe, hti.contractibleLoopAction_eq hω hH hωe]
-  exact hs _ _
-
-end HasTimeIndependentFloerTrajectories
-
-variable {X : (x : M) → TangentSpace I x} {ε : ℝ} {φ : _root_.Flow ℝ M}
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- The cylinder over an orbit of `X`, run at speed `ε`, is made of integral curves of
-`J₀ X_H = ε X`. -/
-private theorem isMIntegralCurve_mul
-    (hXH : ∀ x, J₀ x (ω.hamiltonianVectorField H x) = ε • X x)
-    (hφ : ∀ y, IsMIntegralCurve (φ · y) X) (y : M) :
-    IsMIntegralCurve (fun s ↦ φ (ε * s) y) fun x ↦ J₀ x (ω.hamiltonianVectorField H x) := by
-  have h := (hφ y).comp_mul ε
-  simp only [Function.comp_def, mul_comm _ ε] at h
-  rwa [funext hXH]
-
-/-- **Time-independent Floer trajectories are cylinders over orbits.** Let `J₀ X_H = ε X`, and let
-`φ` be the flow of `X`. A time-independent Floer trajectory of `H` for `J₀` is the cylinder over an
-orbit of `φ`, run at speed `ε`. -/
-theorem IsFloerTrajectory.eq_orbitCylinder (hω : ω.IsNondegenerate) (hH : ContMDiff I 𝓘(ℝ) 2 H)
-    (hXH : ∀ x, J₀ x (ω.hamiltonianVectorField H x) = ε • X x)
-    (hφ : ∀ y, IsMIntegralCurve (φ · y) X) {x₀ x₁ : ℝ → M} {u : C(ℝ × ℝ, M)}
-    (hu : IsFloerTrajectory ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) x₀ x₁ u)
-    (h : ∀ s t, u (s, t) = u (s, 0)) : u = φ.orbitCylinder ε (u (0, 0)) := by
-  ext z
-  have heq := isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless (t₀ := 0)
-    (hω.contMDiff_apply_hamiltonianVectorField J₀ (n := 1) (by simp)
-      (by rwa [one_add_one_eq_two]))
-    (hu.isMIntegralCurve_of_forall_apply_eq h) (isMIntegralCurve_mul hXH hφ (u (0, 0))) (by simp)
-  rw [Flow.orbitCylinder_apply, ← Prod.mk.eta (p := z), h]
-  exact congrFun heq z.1
+  {X : (x : M) → TangentSpace I x} {ε : ℝ} {φ : _root_.Flow ℝ M}
 
 /-- **Orbits of `J₀ X_H` are Floer trajectories of `H`.** Let `ω` be weakly exact and tame `J₀`, let
 all Floer trajectories of the autonomous Hamiltonian `H` for `J₀` be time-independent, and let `φ`
@@ -248,7 +105,7 @@ theorem HasTimeIndependentFloerTrajectories.isRecordEmbedding_orbitCylinder
         (fun _ ↦ J₀.almostComplexStructureAt) x₀ x₁)
       (fun p _ ↦ p) (φ.orbitCylinder ε) where
   isEmbedding := φ.isEmbedding_orbitCylinder ε
-  injective _ _ h := congrFun h 0
+  end_injective _ _ h := congrFun h 0
   exists_flow_eq_iff {x x'} := by
     simp only [Flow.translationFlow_orbitCylinder]
     exact (mul_left_surjective₀ hε.ne').exists (p := fun t ↦ φ.orbitCylinder ε (φ t x) = x')
@@ -257,28 +114,20 @@ theorem HasTimeIndependentFloerTrajectories.isRecordEmbedding_orbitCylinder
     simp only [Flow.orbitCylinder_apply, mul_zero, Flow.map_zero_apply]
     exact hωe.contractibleLoopAction_const_autonomous x
   end_eq := hωe.contractibleLoopAction_const_autonomous
-  rel {p q y} hy := mem_floerTrajectorySpace.2 <| φ.coe_orbitCylinder ε y ▸
-    hJ.isFloerTrajectory_comp_fst (hH.of_le (by norm_num)) (isMIntegralCurve_mul hXH hφ y)
-      ((Flow.mem_unstableSet.1 hy.1).comp (tendsto_id.const_mul_atBot hε))
-      ((Flow.mem_stableSet.1 hy.2).comp (tendsto_id.const_mul_atTop hε))
+  rel hy := mem_floerTrajectorySpace.2 <|
+    hJ.isFloerTrajectory_orbitCylinder (hH.of_le (by norm_num)) hε hXH hφ hy
   exists_of_rel {x₀ x₁ u} hu := by
     have hu := mem_floerTrajectorySpace.1 hu
-    have h := hti hu
-    have hcyl := hu.eq_orbitCylinder hJ.isNondegenerate hH hXH hφ h
-    have hflow (s : ℝ) : u (ε⁻¹ * s, 0) = φ s (u (0, 0)) := by
-      refine (DFunLike.congr_fun hcyl _).trans ?_
-      rw [Flow.orbitCylinder_apply, mul_inv_cancel_left₀ hε.ne']
+    have h := hasTimeIndependentFloerTrajectories_iff.1 hti hu
     -- The ends are constant loops, since the loops `u(s, ·)` converging to them are.
     have h₀ (t : ℝ) : x₀ t = x₀ 0 := tendsto_nhds_unique (hu.tendsto_apply_atBot t)
       ((hu.tendsto_apply_atBot 0).congr fun s ↦ (h s t).symm)
     have h₁ (t : ℝ) : x₁ t = x₁ 0 := tendsto_nhds_unique (hu.tendsto_apply_atTop t)
       ((hu.tendsto_apply_atTop 0).congr fun s ↦ (h s t).symm)
     exact ⟨x₀ 0, x₁ 0, u (0, 0),
-      ⟨Flow.mem_unstableSet.2 (((hu.tendsto_apply_atBot 0).comp
-          (tendsto_id.const_mul_atBot (inv_pos.2 hε))).congr hflow),
-        Flow.mem_stableSet.2 (((hu.tendsto_apply_atTop 0).comp
-          (tendsto_id.const_mul_atTop (inv_pos.2 hε))).congr hflow)⟩,
-      funext fun t ↦ (h₀ t).symm, funext fun t ↦ (h₁ t).symm, hcyl.symm⟩
+      hu.mem_unstableSet_inter_stableSet hJ.isNondegenerate hH hε hXH hφ h,
+      funext fun t ↦ (h₀ t).symm, funext fun t ↦ (h₁ t).symm,
+      (hu.eq_orbitCylinder hJ.isNondegenerate hH hXH hφ h).symm⟩
 
 end Flow
 
@@ -320,14 +169,6 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [T2Space M] {ω : SmoothTwoForm 𝓘(ℝ, E) M} {H : M → ℝ}
   {J₀ : SmoothAlmostComplexStructure 𝓘(ℝ, E) M} {ι : Type*} {c : ι → ℝ}
 
-omit [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M] in
-/-- The levels between the actions of two constant loops are those between the values of `-H`. -/
-theorem floerLevels_eq_of_const_eq (hωe : IsWeaklyExact ω.val)
-    {p q : M} {x₀ x₁ : ℝ → M} (hp : (fun _ ↦ p) = x₀) (hq : (fun _ ↦ q) = x₁) :
-    floerLevels ω (fun _ ↦ H) c x₀ x₁ = c ⁻¹' Ioo ((-H) q) ((-H) p) := by
-  rw [← hp, ← hq, floerLevels, hωe.contractibleLoopAction_const_autonomous,
-    hωe.contractibleLoopAction_const_autonomous, Pi.neg_apply, Pi.neg_apply]
-
 namespace HasTimeIndependentFloerTrajectories
 
 variable (hti : ω.HasTimeIndependentFloerTrajectories H J₀) (hJ : ω.Tames J₀)
@@ -344,7 +185,10 @@ pseudo-gradient adapted to `-H` with `J₀ X_H = ε X`, `ε > 0`. The space of b
 `X` from `p` to `q` is homeomorphic to the compactified moduli space of Floer trajectories of `H`
 from the constant loop at `p` to the constant loop at `q`. The record `w` of a broken trajectory
 corresponds to the family of the cylinders over the orbits of the points `w i`, run at speed
-`ε`. -/
+`ε`.
+
+The hypotheses on `X` restrict `H`: they force `|det Hess H(p)| = ε²ⁿ` in a symplectic basis at
+every critical point `p`, where `2n` is the dimension of `M`. -/
 noncomputable def brokenTrajectorySpaceHomeomorph (hp : (fun _ ↦ p) = x₀)
     (hq : (fun _ ↦ q) = x₁) :
     hX.morseBrokenTrajectorySpace c p q ≃ₜ floerBrokenTrajectorySpace ω (fun _ ↦ H)
@@ -367,6 +211,7 @@ private theorem coe_brokenTrajectorySpaceHomeomorph_eq_mapRecord (hp : (fun _ �
 
 /-- On the level `i`, the Floer trajectory of the record `w` is the cylinder over the orbit of
 `w i`. -/
+@[simp]
 theorem brokenTrajectorySpaceHomeomorph_apply (hp : (fun _ ↦ p) = x₀)
     (hq : (fun _ ↦ q) = x₁) (w : hX.morseBrokenTrajectorySpace c p q)
     (i : floerLevels ω (fun _ ↦ H) c x₀ x₁) (z : ℝ × ℝ) :
@@ -377,6 +222,7 @@ theorem brokenTrajectorySpaceHomeomorph_apply (hp : (fun _ ↦ p) = x₀)
 
 /-- On the level `i`, the broken trajectory of a record `w` of Floer trajectories is the value of
 `w i` at the origin. -/
+@[simp]
 theorem brokenTrajectorySpaceHomeomorph_symm_apply (hp : (fun _ ↦ p) = x₀)
     (hq : (fun _ ↦ q) = x₁) (w : floerBrokenTrajectorySpace ω (fun _ ↦ H)
       (fun _ ↦ J₀.almostComplexStructureAt) c x₀ x₁) (i : c ⁻¹' Ioo ((-H) q) ((-H) p)) :
@@ -411,8 +257,6 @@ a critical point `q` is the composite, at the constant loop at `q`, of the Floer
 factors. -/
 theorem brokenTrajectorySpaceHomeomorph_morseBrokenTrajectorySpaceComp
     (hc : ∀ i (p : criticalPoints 𝓘(ℝ, E) (-H)), c i ≠ (-H) p)
-    (hc' : ∀ x ∈ contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1,
-      ∀ i, c i ≠ contractibleLoopAction ω.val (fun _ ↦ H) x)
     {p q r : criticalPoints 𝓘(ℝ, E) (-H)}
     {x y z : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1}
     (hp : (fun _ ↦ (p : M)) = x.val) (hq : (fun _ ↦ (q : M)) = y.val)
@@ -420,7 +264,8 @@ theorem brokenTrajectorySpaceHomeomorph_morseBrokenTrajectorySpaceComp
     (v : hX.morseBrokenTrajectorySpace c q r) :
     hti.brokenTrajectorySpaceHomeomorph c hJ hωe hH hε hXH hX hp hr
         (hX.morseBrokenTrajectorySpaceComp hc p q r (u, v)) =
-      hJ.autonomousBrokenTrajectorySpaceComp hωe hH hc' x y z
+      hJ.autonomousBrokenTrajectorySpaceComp hωe hH
+        (hti.ne_contractibleLoopAction hJ.isNondegenerate hH hωe hc) x y z
         (hti.brokenTrajectorySpaceHomeomorph c hJ hωe hH hε hXH hX hp hq u,
           hti.brokenTrajectorySpaceHomeomorph c hJ hωe hH hε hXH hX hq hr v) :=
   Subtype.ext <| by
