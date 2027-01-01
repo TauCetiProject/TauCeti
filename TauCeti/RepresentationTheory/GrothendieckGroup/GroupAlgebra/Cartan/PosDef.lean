@@ -11,11 +11,11 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Hom
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Cartan.Nonsingular
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.Module.Equiv.Basic
-import TauCeti.RepresentationTheory.AsModule.Projective
 import TauCeti.RepresentationTheory.AsModule.Projective.BaseChange
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.CharacterTable.BlockRepresentation
 import TauCeti.RepresentationTheory.CharacterTable.Completeness
+import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.ProjectiveCover
 import TauCeti.RepresentationTheory.GroupAlgebra.ProjectiveLift
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Semisimple
 import TauCeti.RepresentationTheory.OfModule
@@ -52,8 +52,12 @@ modules `P i` into irreducibles. If `k` has characteristic `p`, extend scalars t
 projective `O[G]`-modules, and the dimension of `Hom` between two of these is the same over `F` as
 over an algebraic closure `K` of the fraction field of `O`. So it is computed over the semisimple
 algebra `K[G]`, and the entries of `M` are the multiplicities of the irreducible characters in the
-characters of the projective lifts. When the decomposition matrix `D` is defined,
-`TauCeti.cartanMatrix_eq_transpose_mul_decompositionMatrix` gives `C = Dᵀ D` for it.
+characters of the projective lifts.
+
+If `k` is the residue field of a complete discrete valuation ring `O`, and both `k` and a field `K`
+over `O` in which `|G|` is invertible split `G`, then
+`TauCeti.cartanMatrix_eq_transpose_mul_decompositionMatrix` gives `C = Dᵀ D` for the decomposition
+matrix `D`.
 
 ## Main results
 
@@ -112,14 +116,11 @@ end AlgClosed
 
 variable {k G : Type u} [Field k] [Group G] [Finite G] [Fintype (ConjClasses G)]
 
-/-- **Dimensions of Hom spaces between projective representations.** Let `k` be a field, `G` a
-finite group and `(ρ i)` finite-dimensional representations of `G` over `k`, projective over `k[G]`.
-There is a matrix `M` of natural numbers, with rows indexed by the conjugacy classes of `G`, such
-that `dim_k Hom_G(ρ i, ρ j)` is the `(i, j)` entry of `Mᵀ M`. The rows of `M` correspond to the
-irreducible characters of `G` in characteristic zero, and its entries are their multiplicities in
-the characters of lifts of the `ρ i` to characteristic zero. -/
-theorem exists_finrank_intertwiningMap_eq_sum_mul_of_projective {ι : Type*} {V : ι → Type u}
-    [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)] [∀ i, FiniteDimensional k (V i)]
+/-- `Representation.exists_finrank_intertwiningMap_eq_sum_mul_of_projective` for representations in
+the universe of `k` and `G`. -/
+private theorem exists_finrank_intertwiningMap_eq_sum_mul_of_projective_aux {ι : Type*}
+    {V : ι → Type u} [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
+    [∀ i, FiniteDimensional k (V i)]
     (ρ : ∀ i, Representation k G (V i)) [∀ i, Module.Projective k[G] (ρ i).asModule] :
     ∃ M : Matrix (ConjClasses G) ι ℕ, ∀ i j,
       Module.finrank k (IntertwiningMap (ρ i) (ρ j)) = ∑ c, M c i * M c j := by
@@ -173,12 +174,21 @@ section Hom
 
 variable {k G : Type u} [Field k] [Group G] [Finite G]
 
-/-- **Dimensions of Hom spaces between projective modules.** Let `(P i)` be finitely generated
-projective modules over `k[G]`, for a field `k` and a finite group `G`. There is a matrix `M` of
-natural numbers, with rows indexed by the conjugacy classes of `G`, such that `dim_k Hom(P i, P j)`
-is the `(i, j)` entry of `Mᵀ M`. -/
-theorem exists_finrank_linearMap_eq_sum_mul_of_projective [Fintype (ConjClasses G)] {ι : Type*}
-    (P : ι → Type u) [∀ i, AddCommGroup (P i)] [∀ i, Module k (P i)] [∀ i, Module k[G] (P i)]
+omit [Finite G] in
+/-- The dimension of a space of linear maps over `k[G]` depends only on the isomorphism classes of
+the two modules. -/
+private theorem finrank_linearMap_congr {P P' Q Q' : Type*} [AddCommGroup P] [Module k[G] P]
+    [AddCommGroup P'] [Module k[G] P'] [AddCommGroup Q] [Module k Q] [Module k[G] Q]
+    [IsScalarTower k k[G] Q] [AddCommGroup Q'] [Module k Q'] [Module k[G] Q']
+    [IsScalarTower k k[G] Q'] (e : P ≃ₗ[k[G]] P') (f : Q ≃ₗ[k[G]] Q') :
+    Module.finrank k (P →ₗ[k[G]] Q) = Module.finrank k (P' →ₗ[k[G]] Q') :=
+  (LinearEquiv.homCongrRight k f).finrank_eq.trans (e.congrLeft _ k).finrank_eq
+
+/-- `TauCeti.exists_finrank_linearMap_eq_sum_mul_of_projective` for modules in the universe of `k`
+and `G`. -/
+private theorem exists_finrank_linearMap_eq_sum_mul_of_projective_aux [Fintype (ConjClasses G)]
+    {ι : Type*} (P : ι → Type u) [∀ i, AddCommGroup (P i)] [∀ i, Module k (P i)]
+    [∀ i, Module k[G] (P i)]
     [∀ i, IsScalarTower k k[G] (P i)] [∀ i, Module.Finite k[G] (P i)]
     [∀ i, Module.Projective k[G] (P i)] :
     ∃ M : Matrix (ConjClasses G) ι ℕ, ∀ i j,
@@ -187,20 +197,16 @@ theorem exists_finrank_linearMap_eq_sum_mul_of_projective [Fintype (ConjClasses 
   let ρ (i : ι) := _root_.Representation.ofModule' (k := k) (G := G) (P i)
   let e (i : ι) : (ρ i).asModule ≃ₗ[k[G]] P i := Representation.ofModule'AsModuleEquiv (P i)
   have (i : ι) : Module.Projective k[G] (ρ i).asModule := .of_equiv (e i).symm
-  obtain ⟨M, hM⟩ := _root_.Representation.exists_finrank_intertwiningMap_eq_sum_mul_of_projective ρ
+  obtain ⟨M, hM⟩ :=
+    _root_.Representation.exists_finrank_intertwiningMap_eq_sum_mul_of_projective_aux ρ
   refine ⟨M, fun i j ↦ ?_⟩
   rw [← hM, (_root_.Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq,
-    (LinearEquiv.homCongrRight k (e j)).finrank_eq]
-  exact ((e i).congrLeft _ k).finrank_eq.symm
+    finrank_linearMap_congr (e i) (e j)]
 
-/-- **The dimension of `Hom` between projective modules is symmetric**:
-`dim_k Hom(P, Q) = dim_k Hom(Q, P)` for finitely generated projective modules over the group algebra
-of a finite group over any field. This fails for arbitrary modules: over a
-field of characteristic `3`, let `N` be the nonsplit extension of the trivial module of `S₃` by the
-sign module, with the trivial module as quotient. Then `Hom(N, k)` has dimension `1` but
-`Hom(k, N) = 0`. -/
-theorem finrank_linearMap_comm_of_projective (P Q : Type u) [AddCommGroup P] [Module k P]
-    [Module k[G] P] [IsScalarTower k k[G] P] [Module.Finite k[G] P] [Module.Projective k[G] P]
+/-- `TauCeti.finrank_linearMap_comm_of_projective` for modules in the universe of `k` and `G`. -/
+private theorem finrank_linearMap_comm_of_projective_aux (P Q : Type u) [AddCommGroup P]
+    [Module k P] [Module k[G] P] [IsScalarTower k k[G] P] [Module.Finite k[G] P]
+    [Module.Projective k[G] P]
     [AddCommGroup Q] [Module k Q] [Module k[G] Q] [IsScalarTower k k[G] Q] [Module.Finite k[G] Q]
     [Module.Projective k[G] Q] :
     Module.finrank k (P →ₗ[k[G]] Q) = Module.finrank k (Q →ₗ[k[G]] P) := by
@@ -209,7 +215,7 @@ theorem finrank_linearMap_comm_of_projective (P Q : Type u) [AddCommGroup P] [Mo
   let I := {X : ModuleCat.{u} k[G] // Module.Finite k[G] X ∧ Module.Projective k[G] X}
   have (X : I) : Module.Finite k[G] X.val := X.property.1
   have (X : I) : Module.Projective k[G] X.val := X.property.2
-  obtain ⟨M, hM⟩ := exists_finrank_linearMap_eq_sum_mul_of_projective (k := k) (G := G)
+  obtain ⟨M, hM⟩ := exists_finrank_linearMap_eq_sum_mul_of_projective_aux (k := k) (G := G)
     fun X : I ↦ X.val
   have hPQ := hM ⟨ModuleCat.of k[G] P, ‹_›, ‹_›⟩ ⟨ModuleCat.of k[G] Q, ‹_›, ‹_›⟩
   have hQP := hM ⟨ModuleCat.of k[G] Q, ‹_›, ‹_›⟩ ⟨ModuleCat.of k[G] P, ‹_›, ‹_›⟩
@@ -220,6 +226,68 @@ theorem finrank_linearMap_comm_of_projective (P Q : Type u) [AddCommGroup P] [Mo
   obtain rfl : ‹Module k Q› = ModuleCat.moduleOfAlgebraModule (ModuleCat.of k[G] Q) :=
     (ModuleCat.moduleOfAlgebraModule_of Q).symm
   exact hPQ.trans ((Finset.sum_congr rfl fun c _ ↦ mul_comm _ _).trans hQP.symm)
+
+/-- **Dimensions of Hom spaces between projective modules.** Let `(P i)` be finitely generated
+projective modules over `k[G]`, for a field `k` and a finite group `G`. There is a matrix `M` of
+natural numbers, with rows indexed by the conjugacy classes of `G`, such that `dim_k Hom(P i, P j)`
+is the `(i, j)` entry of `Mᵀ M`. -/
+theorem exists_finrank_linearMap_eq_sum_mul_of_projective [Fintype (ConjClasses G)] {ι : Type*}
+    (P : ι → Type*) [∀ i, AddCommGroup (P i)] [∀ i, Module k (P i)] [∀ i, Module k[G] (P i)]
+    [∀ i, IsScalarTower k k[G] (P i)] [∀ i, Module.Finite k[G] (P i)]
+    [∀ i, Module.Projective k[G] (P i)] :
+    ∃ M : Matrix (ConjClasses G) ι ℕ, ∀ i j,
+      Module.finrank k (P i →ₗ[k[G]] P j) = ∑ c, M c i * M c j := by
+  have (i : ι) := Module.Finite.small.{u} k[G] (P i)
+  let e (i : ι) := Shrink.linearEquiv.{u} k[G] (P i)
+  have (i : ι) := Module.Finite.equiv (e i).symm
+  have (i : ι) : IsScalarTower k k[G] (Shrink.{u} (P i)) :=
+    (equivShrink (P i)).symm.isScalarTower k k[G]
+  obtain ⟨M, hM⟩ := exists_finrank_linearMap_eq_sum_mul_of_projective_aux (k := k) (G := G)
+    fun i ↦ Shrink.{u} (P i)
+  exact ⟨M, fun i j ↦ by rw [← hM, finrank_linearMap_congr (e i) (e j)]⟩
+
+/-- **The dimension of `Hom` between projective modules is symmetric**:
+`dim_k Hom(P, Q) = dim_k Hom(Q, P)` for finitely generated projective modules over the group algebra
+of a finite group over any field. This fails for arbitrary modules: over a
+field of characteristic `3`, let `N` be the nonsplit extension of the trivial module of `S₃` by the
+sign module, with the trivial module as quotient. Then `Hom(N, k)` has dimension `1` but
+`Hom(k, N) = 0`. -/
+theorem finrank_linearMap_comm_of_projective (P Q : Type*) [AddCommGroup P] [Module k P]
+    [Module k[G] P] [IsScalarTower k k[G] P] [Module.Finite k[G] P] [Module.Projective k[G] P]
+    [AddCommGroup Q] [Module k Q] [Module k[G] Q] [IsScalarTower k k[G] Q] [Module.Finite k[G] Q]
+    [Module.Projective k[G] Q] :
+    Module.finrank k (P →ₗ[k[G]] Q) = Module.finrank k (Q →ₗ[k[G]] P) := by
+  have := Module.Finite.small.{u} k[G] P
+  have := Module.Finite.small.{u} k[G] Q
+  let e := Shrink.linearEquiv.{u} k[G] P
+  let f := Shrink.linearEquiv.{u} k[G] Q
+  have := Module.Finite.equiv e.symm
+  have := Module.Finite.equiv f.symm
+  have : IsScalarTower k k[G] (Shrink.{u} P) :=
+    (equivShrink P).symm.isScalarTower k k[G]
+  have : IsScalarTower k k[G] (Shrink.{u} Q) :=
+    (equivShrink Q).symm.isScalarTower k k[G]
+  rw [← finrank_linearMap_congr e f, ← finrank_linearMap_congr f e,
+    finrank_linearMap_comm_of_projective_aux]
+
+/-- **Dimensions of Hom spaces between projective representations.** Let `k` be a field, `G` a
+finite group and `(ρ i)` finite-dimensional representations of `G` over `k`, projective over `k[G]`.
+There is a matrix `M` of natural numbers, with rows indexed by the conjugacy classes of `G`, such
+that `dim_k Hom_G(ρ i, ρ j)` is the `(i, j)` entry of `Mᵀ M`. The rows of `M` correspond to the
+irreducible characters of `G` in characteristic zero, and its entries are their multiplicities in
+the characters of lifts of the `ρ i` to characteristic zero. -/
+theorem _root_.Representation.exists_finrank_intertwiningMap_eq_sum_mul_of_projective
+    [Fintype (ConjClasses G)] {ι : Type*} {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)] [∀ i, FiniteDimensional k (V i)]
+    (ρ : ∀ i, _root_.Representation k G (V i)) [∀ i, Module.Projective k[G] (ρ i).asModule] :
+    ∃ M : Matrix (ConjClasses G) ι ℕ, ∀ i j,
+      Module.finrank k (_root_.Representation.IntertwiningMap (ρ i) (ρ j)) =
+        ∑ c, M c i * M c j := by
+  have (i : ι) : Module.Finite k[G] (ρ i).asModule := .of_restrictScalars_finite k _ _
+  obtain ⟨M, hM⟩ := exists_finrank_linearMap_eq_sum_mul_of_projective (k := k) (G := G)
+    fun i ↦ (ρ i).asModule
+  exact ⟨M, fun i j ↦ by
+    rw [← hM, (_root_.Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq]⟩
 
 end Hom
 
@@ -241,16 +309,22 @@ section Hom
 
 variable [Finite I]
 
-include hSnoniso hSexhaustive hf hind hPnoniso hPexhaustive in
+include hSnoniso hSexhaustive hf in
 /-- **The matrix of the dimensions of `Hom` between the indecomposable projective modules is
 positive definite.** Let `(P i)` be the indecomposable projective modules over `k[G]`, for any field
-`k` and finite group `G`, with simple tops `(S i)`, each once up to isomorphism. Then the matrix
+`k` and finite group `G`, given as the projective covers of the simple modules `(S i)`, each once up
+to isomorphism. Then the matrix
 with entries `dim_k Hom(P i, P j)` is positive definite. -/
 theorem posDef_finrank_linearMap_projective :
     (Matrix.of fun i j ↦ (Module.finrank k ((P i).obj →ₗ[k[G]] (P j).obj) : ℤ)).PosDef := by
   classical
   let _ := Fintype.ofFinite I
   let _ := Fintype.ofFinite (ConjClasses G)
+  have : IsArtinianRing k[G] := .of_finite k _
+  have hind (i : I) : IsIndecomposableModule k[G] (P i).obj := (hf i).isIndecomposableModule
+  have hPnoniso := pairwise_isEmpty_linearEquiv_of_isProjectiveCover hSnoniso hf
+  have hPexhaustive :=
+    isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover hSexhaustive hf
   have hP (i : I) := finiteProjectiveModules_iff.mp (P i).property
   have (i : I) : Module.Finite k[G] (P i).obj := (hP i).1
   have (i : I) : Module.Projective k[G] (P i).obj := (hP i).2
@@ -293,7 +367,7 @@ theorem posDef_diagonal_finrank_end_mul_cartanMatrix [DecidableEq I] :
       cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).PosDef := by
   rw [diagonal_finrank_end_mul_cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive
     k hf]
-  exact posDef_finrank_linearMap_projective P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive hf
+  exact posDef_finrank_linearMap_projective P S hSnoniso hSexhaustive hf
 
 variable (hend : ∀ i, Module.finrank k (Module.End k[G] (S i)) = 1)
 
@@ -306,7 +380,7 @@ theorem posDef_cartanMatrix :
     (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).PosDef := by
   rw [cartanMatrix_eq_finrank_linearMap P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive k hf
     hend]
-  exact posDef_finrank_linearMap_projective P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive hf
+  exact posDef_finrank_linearMap_projective P S hSnoniso hSexhaustive hf
 
 include hf hend in
 /-- **The Cartan matrix of a finite group algebra is symmetric** (Webb, Corollary 9.5.6), if every

@@ -16,7 +16,8 @@ The exact Grothendieck group of the group algebra of S₃ over a field of charac
 has a basis consisting of the trivial and sign classes, indexed by `false` and `true`.
 Thus these classes are independent over ℤ, and every finite-dimensional representation is
 determined in the Grothendieck group by its two composition multiplicities. The basis is the
-specialization of `TauCeti.simpleClassBasis` to the classification of simple S₃ modules.
+specialization of `TauCeti.simpleClassBasis` to the classification of simple S₃ modules, in the form
+of the family `TauCeti.symmetricThreeCharThreeSimpleModule` of the two simple modules.
 
 ## References
 
@@ -31,7 +32,42 @@ namespace TauCeti
 
 universe u
 
-variable (k : Type u) [Field k] [CharP k 3]
+variable (k : Type u) [Field k]
+
+/-- The simple modules of S₃ in characteristic three: the trivial module at `false` and the sign
+module at `true`. -/
+noncomputable def symmetricThreeCharThreeSimpleModule (b : Bool) :
+    FGModuleCat k[Equiv.Perm (Fin 3)] :=
+  FGModuleCat.of k[Equiv.Perm (Fin 3)]
+    (Representation.ofLinearCharacter (if b then signLinearCharacter k (Fin 3) else 1)).asModule
+
+/-- The module at `false` is the trivial one. -/
+@[simp]
+theorem symmetricThreeCharThreeSimpleModule_false :
+    symmetricThreeCharThreeSimpleModule k false = FGModuleCat.of k[Equiv.Perm (Fin 3)]
+      (Representation.trivial k (Equiv.Perm (Fin 3)) k).asModule := by
+  have h {ρ σ : _root_.Representation k (Equiv.Perm (Fin 3)) k} (hρσ : ρ = σ)
+      [Module.Finite k[Equiv.Perm (Fin 3)] ρ.asModule]
+      [Module.Finite k[Equiv.Perm (Fin 3)] σ.asModule] :
+      FGModuleCat.of k[Equiv.Perm (Fin 3)] ρ.asModule = FGModuleCat.of _ σ.asModule := by
+    subst hρσ
+    rfl
+  exact h Representation.ofLinearCharacter_one
+
+/-- The module at `true` is the sign module. -/
+@[simp]
+theorem symmetricThreeCharThreeSimpleModule_true :
+    symmetricThreeCharThreeSimpleModule k true = FGModuleCat.of k[Equiv.Perm (Fin 3)]
+      (Representation.ofLinearCharacter (signLinearCharacter k (Fin 3))).asModule :=
+  (rfl)
+
+/-- The trivial and the sign module of S₃ are simple, over any field. -/
+instance isSimpleModule_symmetricThreeCharThreeSimpleModule (b : Bool) :
+    IsSimpleModule k[Equiv.Perm (Fin 3)] (symmetricThreeCharThreeSimpleModule k b) :=
+  inferInstanceAs (IsSimpleModule k[Equiv.Perm (Fin 3)] (Representation.ofLinearCharacter
+    (if b then signLinearCharacter k (Fin 3) else 1)).asModule)
+
+variable [CharP k 3]
 
 local instance : IsArtinianRing k[Equiv.Perm (Fin 3)] :=
   IsArtinianRing.of_finite k k[Equiv.Perm (Fin 3)]
@@ -46,35 +82,39 @@ private theorem trivial_sign_not_equiv :
   rw [← Representation.ofLinearCharacter_one]
   exact ⟨Representation.equivOfAsModuleLinearEquiv e⟩
 
+/-- The trivial and the sign module of S₃ are not isomorphic in characteristic three. -/
+theorem pairwise_isEmpty_symmetricThreeCharThreeSimpleModule :
+    Pairwise fun b c ↦ IsEmpty ((symmetricThreeCharThreeSimpleModule k b : Type u)
+      ≃ₗ[k[Equiv.Perm (Fin 3)]] symmetricThreeCharThreeSimpleModule k c) := by
+  intro b c hbc
+  cases b <;> cases c
+  · exact (hbc rfl).elim
+  · exact trivial_sign_not_equiv k
+  · exact ⟨fun e ↦ (trivial_sign_not_equiv k).false e.symm⟩
+  · exact (hbc rfl).elim
+
+/-- Every simple module of S₃ in characteristic three is the trivial or the sign module. -/
+theorem isExhaustiveSimpleFamily_symmetricThreeCharThreeSimpleModule :
+    IsExhaustiveSimpleFamily (symmetricThreeCharThreeSimpleModule k) := by
+  apply isExhaustiveSimpleFamily_of_forall_isIrreducible
+  intro V _ _ ρ hρ
+  rcases hρ.nonempty_equiv_trivial_or_sign_perm_fin_three with h | h
+  · obtain ⟨e⟩ := h
+    rw [← Representation.ofLinearCharacter_one] at e
+    have he := Representation.asModuleLinearEquivOfEquiv e
+    exact ⟨false, ⟨he⟩⟩
+  · obtain ⟨e⟩ := h
+    have he := Representation.asModuleLinearEquivOfEquiv e
+    exact ⟨true, ⟨he⟩⟩
+
 /-- The trivial and sign classes form a basis of the exact Grothendieck group of S₃ over
 any field of characteristic three. The index `false` denotes the trivial class and `true`
 the sign class. Coordinates are the corresponding Jordan–Hölder multiplicities. -/
 noncomputable def symmetricThreeCharThreeSimpleClassBasis :
-    Module.Basis Bool ℤ (ExactK0 (finiteModulesExactStructure k[Equiv.Perm (Fin 3)])) := by
-  let S (b : Bool) := FGModuleCat.of k[Equiv.Perm (Fin 3)]
-    (Representation.ofLinearCharacter (if b then signLinearCharacter k (Fin 3) else 1)).asModule
-  have hS (b : Bool) : IsSimpleModule k[Equiv.Perm (Fin 3)] (S b) := by
-    dsimp only [S]
-    infer_instance
-  have hnoniso : Pairwise fun b c ↦ IsEmpty ((S b : Type u) ≃ₗ[k[Equiv.Perm (Fin 3)]] S c) := by
-    intro b c hbc
-    cases b <;> cases c
-    · exact (hbc rfl).elim
-    · exact trivial_sign_not_equiv k
-    · exact ⟨fun e ↦ (trivial_sign_not_equiv k).false e.symm⟩
-    · exact (hbc rfl).elim
-  have hexhaustive : IsExhaustiveSimpleFamily S := by
-    apply isExhaustiveSimpleFamily_of_forall_isIrreducible
-    intro V _ _ ρ hρ
-    rcases hρ.nonempty_equiv_trivial_or_sign_perm_fin_three with h | h
-    · obtain ⟨e⟩ := h
-      rw [← Representation.ofLinearCharacter_one] at e
-      have he := Representation.asModuleLinearEquivOfEquiv e
-      exact ⟨false, ⟨he⟩⟩
-    · obtain ⟨e⟩ := h
-      have he := Representation.asModuleLinearEquivOfEquiv e
-      exact ⟨true, ⟨he⟩⟩
-  exact simpleClassBasis S hnoniso hexhaustive
+    Module.Basis Bool ℤ (ExactK0 (finiteModulesExactStructure k[Equiv.Perm (Fin 3)])) :=
+  simpleClassBasis (symmetricThreeCharThreeSimpleModule k)
+    (pairwise_isEmpty_symmetricThreeCharThreeSimpleModule k)
+    (isExhaustiveSimpleFamily_symmetricThreeCharThreeSimpleModule k)
 
 /-- Each basis vector is the class of its one-dimensional representation. -/
 @[simp]

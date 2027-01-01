@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.AsModule.Projective
+public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Cartan.Nonsingular
+import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Artinian
 import TauCeti.Algebra.Module.ProjectiveCover.Existence
 import TauCeti.Algebra.Module.ProjectiveCover.Simple
 import TauCeti.RepresentationTheory.BrauerNesbitt
 import TauCeti.RepresentationTheory.GrothendieckGroup.Artinian
 import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.ProjectiveCover
 import TauCeti.RepresentationTheory.GrothendieckGroup.CompositionFactors
-import TauCeti.RepresentationTheory.GrothendieckGroup.KrullSchmidt
 
 /-!
 # Projective modules over a finite group algebra are determined by their composition factors

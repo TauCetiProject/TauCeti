@@ -13,15 +13,17 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Jacobson.Radical
 public import TauCeti.Algebra.Module.ProjectiveCover.Basic
+public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.LinearAlgebra.FreeModule.PID
+import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Module.Projective.Reduction.Lift
 import TauCeti.Algebra.Module.ProjectiveCover.Existence
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Jacobson
-import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.RingTheory.Ideal.Operations
@@ -68,6 +70,8 @@ reduction `𝔽₂[C₂]`, the projective cover of the trivial module.
   `O`-lattice.
 * `TauCeti.exists_representation_projective_isProjectiveCover`: every finitely generated
   `k[G]`-module has a projective cover that is the reduction of such a representation.
+* `Representation.nonempty_equiv_baseChange_residueField_iff_of_projective`: over any local ring,
+  projective representations are equivalent if and only if their reductions are.
 
 ## References
 
@@ -367,3 +371,53 @@ theorem exists_representation_projective_isProjectiveCover (M : Type*) [AddCommG
 end Lattice
 
 end TauCeti
+
+namespace Representation
+
+open scoped _root_.MonoidAlgebra
+open IsLocalRing (ResidueField)
+
+section Reduction
+
+variable {O G V W : Type*} [CommRing O] [IsLocalRing O] [Monoid G]
+  [AddCommGroup V] [Module O V] [Module.Finite O V] [AddCommGroup W] [Module O W]
+  [Module.Finite O W] (ρ : Representation O G V) (σ : Representation O G W)
+  [Module.Projective O[G] ρ.asModule] [Module.Projective O[G] σ.asModule]
+
+omit [Module.Projective O[G] σ.asModule] in
+/-- A surjective intertwining map from a projective reduction lifts to a surjective intertwining
+map. -/
+private theorem exists_surjective_of_surjective_residueField
+    (F : IntertwiningMap (baseChange (ResidueField O) ρ) (baseChange (ResidueField O) σ))
+    (hF : Function.Surjective F) : ∃ f : IntertwiningMap ρ σ, Function.Surjective f := by
+  have : Module.Finite O[G] ρ.asModule := .of_restrictScalars_finite O _ _
+  obtain ⟨t, rfl⟩ := (intertwiningMapBaseChangeEquivOfProjective ρ σ).surjective F
+  obtain ⟨f, rfl⟩ := TensorProduct.mk_surjective O _ _ IsLocalRing.residue_surjective t
+  refine ⟨f, ?_⟩
+  rw [TensorProduct.mk_apply, intertwiningMapBaseChangeEquivOfProjective_tmul, one_smul] at hF
+  have hrange : (LinearMap.range f.toLinearMap).map
+      (TensorProduct.mk O (ResidueField O) W 1) = ⊤ := by
+    refine Submodule.eq_top_iff'.mpr fun y ↦ ?_
+    obtain ⟨x, rfl⟩ := hF y
+    obtain ⟨v, rfl⟩ := TensorProduct.mk_surjective O _ _ IsLocalRing.residue_surjective x
+    exact ⟨f v, ⟨v, rfl⟩, by simp⟩
+  exact LinearMap.range_eq_top.mp (IsLocalRing.map_tensorProduct_mk_eq_top.mp hrange)
+
+/-- **Projective representations are determined by their reductions.** Over a local ring `O`, two
+representations on finitely generated modules that are projective over `O[G]` are equivalent if and
+only if their reductions to the residue field are. -/
+theorem nonempty_equiv_baseChange_residueField_iff_of_projective :
+    Nonempty ((baseChange (ResidueField O) ρ).Equiv (baseChange (ResidueField O) σ)) ↔
+      Nonempty (ρ.Equiv σ) := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨e⟩ ↦ ⟨e.baseChange (ResidueField O)⟩⟩
+  obtain ⟨f, hf⟩ := exists_surjective_of_surjective_residueField ρ σ e.toIntertwiningMap
+    e.surjective
+  obtain ⟨g, hg⟩ := exists_surjective_of_surjective_residueField σ ρ e.symm.toIntertwiningMap
+    e.symm.surjective
+  have hgf : Function.Injective (g.toLinearMap ∘ₗ f.toLinearMap) :=
+    OrzechProperty.injective_of_surjective_endomorphism _ (hg.comp hf)
+  exact ⟨f.ofBijective ⟨Function.Injective.of_comp hgf, hf⟩⟩
+
+end Reduction
+
+end Representation

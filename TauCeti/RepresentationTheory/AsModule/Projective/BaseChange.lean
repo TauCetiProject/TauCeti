@@ -54,9 +54,21 @@ theorem baseChangeFreeEquiv_tmul_single_single {X : Type*} (a : L) (x : X) (g : 
   let c := Finsupp.basis fun _ : X ↦ MonoidAlgebra.basis G L
   have hb : a ⊗ₜ[A] Finsupp.single x (MonoidAlgebra.single g r) = (r • a) • b ⟨x, g⟩ := by
     simp [b, TensorProduct.smul_tmul', TensorProduct.smul_tmul]
+  -- The underlying linear equivalence of `baseChangeFreeEquiv` is the one between the two bases.
+  have he (y : L ⊗[A] (X →₀ A[G])) : baseChangeFreeEquiv L X y = b.equiv c (.refl _) y := rfl
+  rw [he]
   calc b.equiv c (.refl _) (a ⊗ₜ[A] Finsupp.single x (MonoidAlgebra.single g r))
     _ = (r • a) • c ⟨x, g⟩ := by rw [hb, map_smul, b.equiv_apply, _root_.Equiv.refl_apply]
     _ = _ := by simp [c]
+
+/-- The inverse of `L ⊗[A] A[G]^(X) ≃ L[G]^(X)` moves the coefficient of a basis vector to the
+first factor. -/
+@[simp]
+theorem baseChangeFreeEquiv_symm_single_single {X : Type*} (a : L) (x : X) (g : G) :
+    (baseChangeFreeEquiv (A := A) L X).symm (Finsupp.single x (MonoidAlgebra.single g a)) =
+      a ⊗ₜ[A] Finsupp.single x (MonoidAlgebra.single g 1) :=
+  (baseChangeFreeEquiv L X).toLinearEquiv.symm_apply_eq.mpr <| by
+    simp
 
 variable {V : Type*} [AddCommGroup V] [Module A V] (ρ : Representation A G V)
 
@@ -73,6 +85,9 @@ instance moduleProjective_asModule_baseChange [Module.Projective A[G] ρ.asModul
   have h : (F.baseChange L).comp (S.baseChange L) = .id (baseChange L ρ) :=
     IntertwiningMap.ext (TensorProduct.AlgebraTensorModule.curry_injective (by ext v; simp [hFS]))
   rw [← IntertwiningMap.equivLinearMapAsModule_comp, h]
-  exact LinearMap.ext fun v ↦ IntertwiningMap.id_apply (ρ := baseChange L ρ) v
+  ext v
+  rw [IntertwiningMap.equivLinearMapAsModule_apply, LinearMap.id_apply]
+  -- The vectors of `(baseChange L ρ).asModule` are those of `L ⊗[A] V`.
+  exact IntertwiningMap.id_apply (ρ := baseChange L ρ) v
 
 end Representation

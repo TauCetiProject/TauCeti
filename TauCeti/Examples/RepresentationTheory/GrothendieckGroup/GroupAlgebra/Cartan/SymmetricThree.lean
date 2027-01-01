@@ -7,17 +7,16 @@ module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMatrix.Reciprocity
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.ProjectiveCover
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SymmetricThree.CharThree.Simple
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SymmetricThree.CharTwo.Simple
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 public import TauCeti.RepresentationTheory.Symmetric.Standard
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.ProjectiveCover.Simple
 import TauCeti.RepresentationTheory.Augmentation.BaseChange
-import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SimpleBasis
+import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SymmetricThree.CharThree
 import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
-import TauCeti.RepresentationTheory.Symmetric.Modular.Three
-import TauCeti.RepresentationTheory.Symmetric.Modular.Three.CharTwo
-import TauCeti.RepresentationTheory.Symmetric.Modular.Three.Irreducible
 import TauCeti.RepresentationTheory.Symmetric.Standard.Endomorphism
 import TauCeti.RepresentationTheory.Symmetric.Three.Irreducible
 
@@ -131,16 +130,6 @@ theorem finrank_intertwiningMap_lattice_self (c : Fin 3) :
   · exact hline _
   · exact finrank_intertwiningMap_standardRepresentation
 
-open scoped ModuleCat.Algebra in
-/-- The endomorphisms of a bundled module isomorphic to that of one of the three representations
-over a field are the scalars. -/
-theorem finrank_end_eq_one_of_linearEquiv_lattice {c : Fin 3} (N : FGModuleCat.{0} k[S₃])
-    (e : (N : Type) ≃ₗ[k[S₃]] (lattice k c).ρ.asModule) :
-    Module.finrank k (Module.End k[S₃] N) = 1 :=
-  (e.congrLeft _ k).finrank_eq.trans <| (LinearEquiv.homCongrRight k e).finrank_eq.trans <|
-    (Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq.symm.trans
-      (finrank_intertwiningMap_lattice_self k c)
-
 /-- The trivial representation is irreducible over every field. -/
 theorem isIrreducible_lattice_zero : (lattice k 0).ρ.IsIrreducible :=
   inferInstanceAs (Representation.trivial k S₃ k).IsIrreducible
@@ -176,9 +165,9 @@ theorem pairwise_isEmpty_lattice_equiv :
   fin_cases c <;> fin_cases d <;> first | rfl | (exfalso; norm_num [h1] at h)
 
 theorem exists_nonempty_equiv_lattice {V : Type} [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] (σ : Representation K S₃ V) (hσ : σ.IsIrreducible) :
+    (σ : Representation K S₃ V) (hσ : σ.IsIrreducible) :
     ∃ c, Nonempty (σ.Equiv (lattice K c).ρ) := by
-  rcases hσ.nonempty_equiv_trivial_or_sign_or_standard_perm_fin_three with h | h | h
+  rcases hσ.nonempty_equiv_trivial_or_sign_or_standard_perm_fin_three (by norm_num) with h | h | h
   exacts [⟨0, h⟩, ⟨1, h⟩, ⟨2, h⟩]
 
 end CharZero
@@ -194,39 +183,86 @@ instance isArtinianRing_monoidAlgebra : IsArtinianRing k[S₃] := .of_finite k _
 instance finite_asModule_lattice (c : Fin 3) : Module.Finite k[S₃] (lattice k c).ρ.asModule :=
   .of_restrictScalars_finite k _ _
 
-/-- The trivial and the sign module of `S₃`, the simple modules in characteristic `3`. -/
+open scoped ModuleCat.Algebra in
+/-- The endomorphisms of the bundled module of each of the three representations over a field are
+the scalars. -/
+theorem finrank_end_eq_one_of_eq_lattice {c : Fin 3} {N : FGModuleCat.{0} k[S₃]}
+    (h : N = .of k[S₃] (lattice k c).ρ.asModule) :
+    Module.finrank k (Module.End k[S₃] N) = 1 := by
+  -- The two sides of `e` carry the `k`-module structures of `ModuleCat` and of `asModule`.
+  obtain ⟨e⟩ : Nonempty ((N : Type) ≃ₗ[k[S₃]] (lattice k c).ρ.asModule) := by
+    rw [h]
+    exact ⟨.refl _ _⟩
+  exact (e.congrLeft _ k).finrank_eq.trans <| (LinearEquiv.homCongrRight k e).finrank_eq.trans <|
+    (Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq.symm.trans
+      (finrank_intertwiningMap_lattice_self k c)
+
+/-- The simple modules of `S₃` in characteristic `3`: the trivial module at `0` and the sign module
+at `1`. This is `TauCeti.symmetricThreeCharThreeSimpleModule`, indexed by `Fin 2`. -/
 noncomputable def simpleThree (i : Fin 2) : FGModuleCat.{0} k[S₃] :=
-  .of k[S₃] (lattice k (![0, 1] i)).ρ.asModule
+  symmetricThreeCharThreeSimpleModule k (finTwoEquiv i)
 
-/-- The trivial and the standard module of `S₃`, the simple modules in characteristic `2`. -/
+/-- The simple modules of `S₃` in characteristic `2`: the trivial module at `0` and the standard
+module at `1`. This is `TauCeti.symmetricThreeCharTwoSimpleModule`, indexed by `Fin 2`. -/
 noncomputable def simpleTwo (i : Fin 2) : FGModuleCat.{0} k[S₃] :=
-  .of k[S₃] (lattice k (![0, 2] i)).ρ.asModule
+  symmetricThreeCharTwoSimpleModule k (finTwoEquiv i)
 
-instance isSimpleModule_simpleThree (i : Fin 2) : IsSimpleModule k[S₃] (simpleThree k i) := by
-  fin_cases i
-  exacts [(Representation.irreducible_iff_isSimpleModule_asModule (lattice k 0).ρ).mp
-      (isIrreducible_lattice_zero k),
-    (Representation.irreducible_iff_isSimpleModule_asModule (lattice k 1).ρ).mp
-      (isIrreducible_lattice_one k)]
+-- In the next four lemmas the values of `finTwoEquiv` at `0` and `1` and those of `lattice` hold by
+-- definition.
+
+/-- The module `simpleThree k 0` is the trivial one. -/
+theorem simpleThree_zero : simpleThree k 0 = .of k[S₃] (lattice k 0).ρ.asModule :=
+  symmetricThreeCharThreeSimpleModule_false k
+
+/-- The module `simpleThree k 1` is the sign module. -/
+theorem simpleThree_one : simpleThree k 1 = .of k[S₃] (lattice k 1).ρ.asModule :=
+  symmetricThreeCharThreeSimpleModule_true k
+
+/-- The module `simpleTwo k 0` is the trivial one. -/
+theorem simpleTwo_zero : simpleTwo k 0 = .of k[S₃] (lattice k 0).ρ.asModule :=
+  symmetricThreeCharTwoSimpleModule_false k
+
+/-- The module `simpleTwo k 1` is the standard one. -/
+theorem simpleTwo_one : simpleTwo k 1 = .of k[S₃] (lattice k 2).ρ.asModule :=
+  symmetricThreeCharTwoSimpleModule_true k
+
+instance isSimpleModule_simpleThree (i : Fin 2) : IsSimpleModule k[S₃] (simpleThree k i) :=
+  isSimpleModule_symmetricThreeCharThreeSimpleModule k (finTwoEquiv i)
 
 open scoped ModuleCat.Algebra in
 theorem finrank_end_simpleThree (i : Fin 2) :
-    Module.finrank k (Module.End k[S₃] (simpleThree k i)) = 1 :=
-  finrank_end_eq_one_of_linearEquiv_lattice k _ (.refl k[S₃] (lattice k (![0, 1] i)).ρ.asModule)
+    Module.finrank k (Module.End k[S₃] (simpleThree k i)) = 1 := by
+  fin_cases i
+  exacts [finrank_end_eq_one_of_eq_lattice k (simpleThree_zero k),
+    finrank_end_eq_one_of_eq_lattice k (simpleThree_one k)]
 
 open scoped ModuleCat.Algebra in
 theorem finrank_end_simpleTwo (i : Fin 2) :
-    Module.finrank k (Module.End k[S₃] (simpleTwo k i)) = 1 :=
-  finrank_end_eq_one_of_linearEquiv_lattice k _ (.refl k[S₃] (lattice k (![0, 2] i)).ρ.asModule)
+    Module.finrank k (Module.End k[S₃] (simpleTwo k i)) = 1 := by
+  fin_cases i
+  exacts [finrank_end_eq_one_of_eq_lattice k (simpleTwo_zero k),
+    finrank_end_eq_one_of_eq_lattice k (simpleTwo_one k)]
 
 theorem pairwise_isEmpty_simpleTwo :
-    Pairwise fun i j ↦ IsEmpty ((simpleTwo k i : Type) ≃ₗ[k[S₃]] simpleTwo k j) := by
-  have h : IsEmpty ((lattice k 0).ρ.asModule ≃ₗ[k[S₃]] (lattice k 2).ρ.asModule) :=
-    Representation.isEmpty_equiv_iff.mp <| not_nonempty_iff.mp <|
-      nonempty_equiv_trivial_standardRepresentation_iff.not.mpr (by simp)
-  intro i j hij
-  fin_cases i <;> fin_cases j
-  exacts [(hij rfl).elim, h, ⟨fun e ↦ h.false e.symm⟩, (hij rfl).elim]
+    Pairwise fun i j ↦ IsEmpty ((simpleTwo k i : Type) ≃ₗ[k[S₃]] simpleTwo k j) :=
+  (pairwise_isEmpty_symmetricThreeCharTwoSimpleModule k).comp_of_injective finTwoEquiv.injective
+
+variable {k} in
+/-- The composition multiplicities of a member `S i`, given as one of the three modules, in a family
+of pairwise nonisomorphic simple modules. -/
+private theorem jordanHolderMultiplicity_lattice_eq_ite {S : Fin 2 → FGModuleCat.{0} k[S₃]}
+    [∀ i, IsSimpleModule k[S₃] (S i)]
+    (hS : Pairwise fun i j ↦ IsEmpty ((S i : Type) ≃ₗ[k[S₃]] S j)) {i : Fin 2} {c : Fin 3}
+    (h : S i = .of k[S₃] (lattice k c).ρ.asModule) (j : Fin 2) :
+    jordanHolderMultiplicity k[S₃] (lattice k c).ρ.asModule (S j) = if i = j then 1 else 0 := by
+  obtain ⟨e⟩ : Nonempty ((S i : Type) ≃ₗ[k[S₃]] (lattice k c).ρ.asModule) := by
+    rw [h]
+    exact ⟨.refl _ _⟩
+  rw [← jordanHolderMultiplicity_eq_of_linearEquiv e]
+  split_ifs with hij
+  · subst hij
+    exact jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ (.refl _ _)
+  · exact jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule _ (hS hij)
 
 end Simple
 
@@ -234,52 +270,49 @@ section CharThree
 
 variable (k : Type) [Field k] [CharP k 3]
 
-theorem isEmpty_lattice_zero_equiv_one :
-    IsEmpty ((lattice k 0).ρ.asModule ≃ₗ[k[S₃]] (lattice k 1).ρ.asModule) := by
-  have : NeZero (2 : k) :=
-    ⟨CharP.cast_ne_zero_of_ne_of_prime k Nat.prime_two (by decide : 3 ≠ 2)⟩
-  exact Representation.isEmpty_equiv_iff.mp
-    (not_nonempty_iff.mp (not_nonempty_equiv_trivial_sign k (Fin 3)))
-
 theorem pairwise_isEmpty_simpleThree :
-    Pairwise fun i j ↦ IsEmpty ((simpleThree k i : Type) ≃ₗ[k[S₃]] simpleThree k j) := by
-  have h := isEmpty_lattice_zero_equiv_one k
-  intro i j hij
-  fin_cases i <;> fin_cases j
-  exacts [(hij rfl).elim, h, ⟨fun e ↦ h.false e.symm⟩, (hij rfl).elim]
+    Pairwise fun i j ↦ IsEmpty ((simpleThree k i : Type) ≃ₗ[k[S₃]] simpleThree k j) :=
+  (pairwise_isEmpty_symmetricThreeCharThreeSimpleModule k).comp_of_injective finTwoEquiv.injective
 
 theorem isExhaustiveSimpleFamily_simpleThree : IsExhaustiveSimpleFamily (simpleThree k) := by
-  apply isExhaustiveSimpleFamily_of_forall_isIrreducible
-  intro V _ _ ρ hρ
-  rcases hρ.nonempty_equiv_trivial_or_sign_perm_fin_three with ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
-  · have e' := Representation.asModuleLinearEquivOfEquiv e
-    exact ⟨0, ⟨e'⟩⟩
-  · have e' := Representation.asModuleLinearEquivOfEquiv e
-    exact ⟨1, ⟨e'⟩⟩
+  refine (isExhaustiveSimpleFamily_iff _).mpr fun M hM ↦ ?_
+  obtain ⟨b, hb⟩ := (isExhaustiveSimpleFamily_iff _).mp
+    (isExhaustiveSimpleFamily_symmetricThreeCharThreeSimpleModule k) M hM
+  obtain ⟨i, rfl⟩ := finTwoEquiv.surjective b
+  exact ⟨i, hb⟩
+
+/-- The composition multiplicities of the trivial module in characteristic `3`. -/
+theorem jordanHolderMultiplicity_lattice_zero_simpleThree (i : Fin 2) :
+    jordanHolderMultiplicity k[S₃] (lattice k 0).ρ.asModule (simpleThree k i) =
+      if 0 = i then 1 else 0 :=
+  jordanHolderMultiplicity_lattice_eq_ite (pairwise_isEmpty_simpleThree k) (simpleThree_zero k) i
+
+/-- The composition multiplicities of the sign module in characteristic `3`. -/
+theorem jordanHolderMultiplicity_lattice_one_simpleThree (i : Fin 2) :
+    jordanHolderMultiplicity k[S₃] (lattice k 1).ρ.asModule (simpleThree k i) =
+      if 1 = i then 1 else 0 :=
+  jordanHolderMultiplicity_lattice_eq_ite (pairwise_isEmpty_simpleThree k) (simpleThree_one k) i
 
 /-- The composition factors of the standard module in characteristic `3` are the trivial and the
 sign module, each once. -/
-theorem jordanHolderMultiplicity_standard (i : Fin 2) :
+theorem jordanHolderMultiplicity_lattice_two_simpleThree (i : Fin 2) :
     jordanHolderMultiplicity k[S₃] (lattice k 2).ρ.asModule (simpleThree k i) = 1 := by
-  let f : (lattice k 0).ρ.asModule →ₗ[k[S₃]] (lattice k 2).ρ.asModule :=
-    Representation.IntertwiningMap.equivLinearMapAsModule _ _ (standardThreeTrivialInclusion k)
-  let g : (lattice k 2).ρ.asModule →ₗ[k[S₃]] (lattice k 1).ρ.asModule :=
-    Representation.IntertwiningMap.equivLinearMapAsModule _ _ (standardThreeSignQuotient k)
-  have : IsSimpleModule k[S₃] (lattice k 0).ρ.asModule := isSimpleModule_simpleThree k 0
-  have : IsSimpleModule k[S₃] (lattice k 1).ρ.asModule := isSimpleModule_simpleThree k 1
-  rw [jordanHolderMultiplicity_eq_add_of_exact f g (standardThreeTrivialInclusion_injective k)
-    (standardThreeSignQuotient_surjective k)
-    (exact_standardThreeTrivialInclusion_standardThreeSignQuotient k)]
-  have h := pairwise_isEmpty_simpleThree k
-  fin_cases i
-  · exact congrArg₂ (· + ·)
-      (jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ (.refl _ _))
-      (jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule _
-        (h (show (1 : Fin 2) ≠ 0 by decide)))
-  · exact congrArg₂ (· + ·)
-      (jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule _
-        (h (show (0 : Fin 2) ≠ 1 by decide)))
-      (jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ (.refl _ _))
+  have h : (ExactK0.of (FGModuleCat.of k[S₃] (lattice k 2).ρ.asModule) :
+      ExactK0 (finiteModulesExactStructure k[S₃])) =
+        ExactK0.of (FGModuleCat.of k[S₃] (lattice k 0).ρ.asModule) +
+          ExactK0.of (FGModuleCat.of k[S₃] (lattice k 1).ρ.asModule) := by
+    have h := fdRepK0RingEquiv_of_standard_perm_fin_three_char_three k
+    rw [FDRep.ofLinearCharacter_def, fdRepK0RingEquiv_of, fdRepK0RingEquiv_of,
+      exactK0_one_eq_of_trivial] at h
+    -- Both `FDRep.of` and `Rep.of`, which defines `lattice`, keep the underlying representation.
+    exact h
+  have h' := congrArg (jordanHolderCoordinate k[S₃] (simpleThree k i)) h
+  simp only [map_add, jordanHolderCoordinate_of] at h'
+  zify
+  refine h'.trans ?_
+  rw [jordanHolderMultiplicity_lattice_zero_simpleThree,
+    jordanHolderMultiplicity_lattice_one_simpleThree]
+  fin_cases i <;> rfl
 
 end CharThree
 
@@ -287,33 +320,42 @@ section CharTwo
 
 variable (k : Type) [Field k] [CharP k 2]
 
-instance isSimpleModule_simpleTwo (i : Fin 2) : IsSimpleModule k[S₃] (simpleTwo k i) := by
-  fin_cases i
-  exacts [(Representation.irreducible_iff_isSimpleModule_asModule (lattice k 0).ρ).mp
-      (isIrreducible_lattice_zero k),
-    (Representation.irreducible_iff_isSimpleModule_asModule (lattice k 2).ρ).mp
-      (isIrreducible_lattice_two k
-      (CharP.cast_ne_zero_of_ne_of_prime k Nat.prime_three (by decide : 2 ≠ 3)))]
+instance isSimpleModule_simpleTwo (i : Fin 2) : IsSimpleModule k[S₃] (simpleTwo k i) :=
+  isSimpleModule_symmetricThreeCharTwoSimpleModule k (finTwoEquiv i)
 
 theorem isExhaustiveSimpleFamily_simpleTwo : IsExhaustiveSimpleFamily (simpleTwo k) := by
-  apply isExhaustiveSimpleFamily_of_forall_isIrreducible
-  intro V _ _ ρ hρ
-  rcases hρ.nonempty_equiv_trivial_or_standard_perm_fin_three with ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
-  · have e' := Representation.asModuleLinearEquivOfEquiv e
-    exact ⟨0, ⟨e'⟩⟩
-  · have e' := Representation.asModuleLinearEquivOfEquiv e
-    exact ⟨1, ⟨e'⟩⟩
+  refine (isExhaustiveSimpleFamily_iff _).mpr fun M hM ↦ ?_
+  obtain ⟨b, hb⟩ := (isExhaustiveSimpleFamily_iff _).mp
+    (isExhaustiveSimpleFamily_symmetricThreeCharTwoSimpleModule k) M hM
+  obtain ⟨i, rfl⟩ := finTwoEquiv.surjective b
+  exact ⟨i, hb⟩
 
 /-- In characteristic `2` the sign is the trivial character. -/
 theorem nonempty_lattice_one_equiv_zero :
     Nonempty ((lattice k 1).ρ.asModule ≃ₗ[k[S₃]] (lattice k 0).ρ.asModule) := by
-  have h : signLinearCharacter k (Fin 3) = 1 := by
-    ext g
-    rcases Int.units_eq_one_or (Equiv.Perm.sign g) with hg | hg <;>
-      simp [hg, CharTwo.neg_eq]
   refine Representation.nonempty_equiv_iff.mp ?_
-  rw [lattice_one, lattice_zero, h, Representation.ofLinearCharacter_one]
+  rw [lattice_one, lattice_zero, signLinearCharacter_eq_one, Representation.ofLinearCharacter_one]
   exact ⟨.refl _⟩
+
+/-- The composition multiplicities of the trivial module in characteristic `2`. -/
+theorem jordanHolderMultiplicity_lattice_zero_simpleTwo (i : Fin 2) :
+    jordanHolderMultiplicity k[S₃] (lattice k 0).ρ.asModule (simpleTwo k i) =
+      if 0 = i then 1 else 0 :=
+  jordanHolderMultiplicity_lattice_eq_ite (pairwise_isEmpty_simpleTwo k) (simpleTwo_zero k) i
+
+/-- The composition multiplicities of the sign module in characteristic `2`, where it is trivial. -/
+theorem jordanHolderMultiplicity_lattice_one_simpleTwo (i : Fin 2) :
+    jordanHolderMultiplicity k[S₃] (lattice k 1).ρ.asModule (simpleTwo k i) =
+      if 0 = i then 1 else 0 := by
+  obtain ⟨e⟩ := nonempty_lattice_one_equiv_zero k
+  rw [jordanHolderMultiplicity_eq_of_linearEquiv e,
+    jordanHolderMultiplicity_lattice_zero_simpleTwo]
+
+/-- The composition multiplicities of the standard module in characteristic `2`. -/
+theorem jordanHolderMultiplicity_lattice_two_simpleTwo (i : Fin 2) :
+    jordanHolderMultiplicity k[S₃] (lattice k 2).ρ.asModule (simpleTwo k i) =
+      if 1 = i then 1 else 0 :=
+  jordanHolderMultiplicity_lattice_eq_ite (pairwise_isEmpty_simpleTwo k) (simpleTwo_one k) i
 
 end CharTwo
 
@@ -338,42 +380,23 @@ theorem decompositionMatrix_lattice_apply (S : Fin 2 → FGModuleCat.{0} (Residu
 theorem decompositionMatrix_three [CharP (ResidueField O) 3] :
     decompositionMatrix (fun c ↦ (lattice O c).ρ) (fun i ↦ simpleThree (ResidueField O) i) =
       !![1, 0; 0, 1; 1, 1] := by
-  let k := ResidueField O
-  have hone (i : Fin 2) : jordanHolderMultiplicity k[S₃] (simpleThree k i) (simpleThree k i) = 1 :=
-    jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ (.refl _ _)
-  have hzero (i j : Fin 2) (h : i ≠ j) :
-      jordanHolderMultiplicity k[S₃] (simpleThree k i) (simpleThree k j) = 0 :=
-    jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule _
-      (pairwise_isEmpty_simpleThree k h)
   ext c i
   rw [decompositionMatrix_lattice_apply]
-  fin_cases c <;> fin_cases i
-  exacts [congrArg _ (hone 0), congrArg _ (hzero 0 1 (by decide)),
-    congrArg _ (hzero 1 0 (by decide)), congrArg _ (hone 1),
-    congrArg _ (jordanHolderMultiplicity_standard k 0),
-    congrArg _ (jordanHolderMultiplicity_standard k 1)]
+  fin_cases c <;> fin_cases i <;>
+    simp [jordanHolderMultiplicity_lattice_zero_simpleThree,
+      jordanHolderMultiplicity_lattice_one_simpleThree,
+      jordanHolderMultiplicity_lattice_two_simpleThree]
 
 /-- **The decomposition matrix of `S₃` at `p = 2`.** -/
 theorem decompositionMatrix_two [CharP (ResidueField O) 2] :
     decompositionMatrix (fun c ↦ (lattice O c).ρ) (fun i ↦ simpleTwo (ResidueField O) i) =
       !![1, 0; 1, 0; 0, 1] := by
-  let k := ResidueField O
-  have hone (i : Fin 2) : jordanHolderMultiplicity k[S₃] (simpleTwo k i) (simpleTwo k i) = 1 :=
-    jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ (.refl _ _)
-  have hzero (i j : Fin 2) (h : i ≠ j) :
-      jordanHolderMultiplicity k[S₃] (simpleTwo k i) (simpleTwo k j) = 0 :=
-    jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule _
-      (pairwise_isEmpty_simpleTwo k h)
-  obtain ⟨e⟩ := nonempty_lattice_one_equiv_zero k
-  have hsign (i : Fin 2) : jordanHolderMultiplicity k[S₃] (lattice k 1).ρ.asModule (simpleTwo k i) =
-      jordanHolderMultiplicity k[S₃] (simpleTwo k 0) (simpleTwo k i) :=
-    jordanHolderMultiplicity_eq_of_linearEquiv e _
   ext c i
   rw [decompositionMatrix_lattice_apply]
-  fin_cases c <;> fin_cases i
-  exacts [congrArg _ (hone 0), congrArg _ (hzero 0 1 (by decide)),
-    congrArg _ ((hsign 0).trans (hone 0)), congrArg _ ((hsign 1).trans (hzero 0 1 (by decide))),
-    congrArg _ (hzero 1 0 (by decide)), congrArg _ (hone 1)]
+  fin_cases c <;> fin_cases i <;>
+    simp [jordanHolderMultiplicity_lattice_zero_simpleTwo,
+      jordanHolderMultiplicity_lattice_one_simpleTwo,
+      jordanHolderMultiplicity_lattice_two_simpleTwo]
 
 end Decomposition
 
@@ -405,12 +428,62 @@ theorem pairwise_isEmpty_baseChange_lattice_equiv :
     (nonempty_baseChange_lattice_equiv O K d).some
 
 theorem exists_nonempty_equiv_baseChange_lattice (V : Type) [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] (σ : Representation K S₃ V) (hσ : σ.IsIrreducible) :
+    (σ : Representation K S₃ V) (hσ : σ.IsIrreducible) :
     ∃ c, Nonempty (σ.Equiv (Representation.baseChange K (lattice O c).ρ)) := by
   obtain ⟨c, ⟨e⟩⟩ := exists_nonempty_equiv_lattice K σ hσ
   exact ⟨c, ⟨e.trans (nonempty_baseChange_lattice_equiv O K c).some.symm⟩⟩
 
 variable [IsDomain O] [IsDiscreteValuationRing O] [IsAdicComplete (IsLocalRing.maximalIdeal O) O]
+
+include K in
+open scoped ModuleCat.Algebra in
+/-- **Brauer reciprocity for the three lattices**: the Cartan matrix is `Dᵀ D`, for any family of
+two simple modules with scalar endomorphisms. -/
+private theorem cartanMatrix_eq_transpose_mul_decompositionMatrix_lattice
+    (P : Fin 2 → (finiteProjectiveModules (ResidueField O)[S₃]).FullSubcategory)
+    (S : Fin 2 → FGModuleCat.{0} (ResidueField O)[S₃])
+    [∀ i, IsSimpleModule (ResidueField O)[S₃] (S i)]
+    (hS : Pairwise fun i j ↦ IsEmpty ((S i : Type) ≃ₗ[(ResidueField O)[S₃]] S j))
+    (hS' : IsExhaustiveSimpleFamily S)
+    (hend : ∀ i, Module.finrank (ResidueField O) (Module.End (ResidueField O)[S₃] (S i)) = 1)
+    {f : ∀ i, (P i).obj →ₗ[(ResidueField O)[S₃]] (S i : Type)} (hf : ∀ i, IsProjectiveCover (f i)) :
+    cartanMatrix P S (fun i ↦ (hf i).isIndecomposableModule)
+      (pairwise_isEmpty_linearEquiv_of_isProjectiveCover hS hf)
+      (isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover hS' hf) hS hS' =
+      (decompositionMatrix (fun c ↦ (lattice O c).ρ) fun i ↦ S i)ᵀ *
+        decompositionMatrix (fun c ↦ (lattice O c).ρ) fun i ↦ S i :=
+  cartanMatrix_eq_transpose_mul_decompositionMatrix K (fun c ↦ (lattice O c).ρ)
+    (pairwise_isEmpty_baseChange_lattice_equiv O K)
+    (fun V _ _ _ ↦ exists_nonempty_equiv_baseChange_lattice O K V)
+    (finrank_end_baseChange_lattice O K)
+    P S _ _ _ _ _ (fun i ↦ ⟨f i, hf i⟩) hend
+
+omit [IsAdicComplete (IsLocalRing.maximalIdeal O) O] in
+open scoped ModuleCat.Algebra in
+/-- **Projective characters in terms of the three lattices**: if `ξ` lifts a projective cover of the
+simple module `S i`, then its character is the sum of the characters of the lattices, weighted by
+the decomposition numbers. -/
+private theorem character_baseChange_eq_sum_lattice
+    (S : Fin 2 → FGModuleCat.{0} (ResidueField O)[S₃]) {i : Fin 2}
+    [IsSimpleModule (ResidueField O)[S₃] (S i)]
+    (hend : Module.finrank (ResidueField O) (Module.End (ResidueField O)[S₃] (S i)) = 1)
+    {X : Type} [AddCommGroup X] [Module O X] [Module.Finite O X]
+    (ξ : Representation O S₃ X) [Module.Projective O[S₃] ξ.asModule]
+    {Y : Type} [AddCommGroup Y] [Module (ResidueField O)[S₃] Y]
+    (e : (Representation.baseChange (ResidueField O) ξ).asModule ≃ₗ[(ResidueField O)[S₃]] Y)
+    {q : Y →ₗ[(ResidueField O)[S₃]] (S i : Type)} (hq : IsProjectiveCover q) (g : S₃) :
+    (Representation.baseChange K ξ).character g =
+      ∑ c, decompositionMatrix (fun c ↦ (lattice O c).ρ) (fun i ↦ S i) c i •
+        ![1, ((Equiv.Perm.sign g : ℤ) : K),
+          if g = 1 then 2 else if Equiv.Perm.sign g = -1 then 0 else -1] c := by
+  rw [character_baseChange_eq_sum_decompositionMatrix_smul K (fun c ↦ (lattice O c).ρ)
+    (pairwise_isEmpty_baseChange_lattice_equiv O K)
+    (fun V _ _ _ ↦ exists_nonempty_equiv_baseChange_lattice O K V)
+    (finrank_end_baseChange_lattice O K)
+    (S := fun i ↦ S i) hend ξ e hq, Finset.sum_apply]
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
+  rw [Pi.smul_apply, Representation.char_iso (nonempty_baseChange_lattice_equiv O K c).some,
+    character_lattice]
 
 section Three
 
@@ -429,12 +502,8 @@ theorem cartanMatrix_three :
         (isExhaustiveSimpleFamily_simpleThree _) hf)
       (pairwise_isEmpty_simpleThree _) (isExhaustiveSimpleFamily_simpleThree _) =
       !![2, 1; 1, 2] := by
-  refine (cartanMatrix_eq_transpose_mul_decompositionMatrix K (fun c ↦ (lattice O c).ρ)
-    (pairwise_isEmpty_baseChange_lattice_equiv O K)
-    (exists_nonempty_equiv_baseChange_lattice O K) (finrank_end_baseChange_lattice O K)
-    P (simpleThree (ResidueField O)) _ _ _ _ _ (fun i ↦ ⟨f i, hf i⟩)
-    (finrank_end_simpleThree (ResidueField O))).trans ?_
-  rw [decompositionMatrix_three]
+  rw [cartanMatrix_eq_transpose_mul_decompositionMatrix_lattice O K P _ _ _
+    (finrank_end_simpleThree (ResidueField O)) hf, decompositionMatrix_three]
   decide
 
 include K in
@@ -462,13 +531,8 @@ theorem character_projective_three {X : Type} [AddCommGroup X] [Module O X] [Mod
     (hq : IsProjectiveCover q) (g : S₃) :
     (Representation.baseChange K ξ).character g =
       if g = 1 then 3 else if Equiv.Perm.sign g = -1 then ![1, -1] i else 0 := by
-  rw [character_baseChange_eq_sum_decompositionMatrix_smul K (fun c ↦ (lattice O c).ρ)
-    (pairwise_isEmpty_baseChange_lattice_equiv O K)
-    (exists_nonempty_equiv_baseChange_lattice O K) (finrank_end_baseChange_lattice O K)
-    (S := fun i ↦ simpleThree (ResidueField O) i) (finrank_end_simpleThree _ i) ξ e hq,
-    decompositionMatrix_three]
-  have hχ (c : Fin 3) := Representation.char_iso (nonempty_baseChange_lattice_equiv O K c).some
-  simp only [hχ, Finset.sum_apply, Pi.smul_apply, character_lattice, Fin.sum_univ_three]
+  rw [character_baseChange_eq_sum_lattice O K (simpleThree (ResidueField O))
+    (finrank_end_simpleThree _ i) ξ e hq, decompositionMatrix_three, Fin.sum_univ_three]
   rcases eq_or_ne g 1 with rfl | hg
   · fin_cases i <;> norm_num
   · rcases Int.units_eq_one_or (Equiv.Perm.sign g) with h | h <;> fin_cases i <;> simp [hg, h]
@@ -492,12 +556,8 @@ theorem cartanMatrix_two :
         (isExhaustiveSimpleFamily_simpleTwo _) hf)
       (pairwise_isEmpty_simpleTwo _) (isExhaustiveSimpleFamily_simpleTwo _) =
       !![2, 0; 0, 1] := by
-  refine (cartanMatrix_eq_transpose_mul_decompositionMatrix K (fun c ↦ (lattice O c).ρ)
-    (pairwise_isEmpty_baseChange_lattice_equiv O K)
-    (exists_nonempty_equiv_baseChange_lattice O K) (finrank_end_baseChange_lattice O K)
-    P (simpleTwo (ResidueField O)) _ _ _ _ _ (fun i ↦ ⟨f i, hf i⟩)
-    (finrank_end_simpleTwo (ResidueField O))).trans ?_
-  rw [decompositionMatrix_two]
+  rw [cartanMatrix_eq_transpose_mul_decompositionMatrix_lattice O K P _ _ _
+    (finrank_end_simpleTwo (ResidueField O)) hf, decompositionMatrix_two]
   decide
 
 include K in
@@ -525,13 +585,8 @@ theorem character_projective_two {X : Type} [AddCommGroup X] [Module O X] [Modul
     (hq : IsProjectiveCover q) (g : S₃) :
     (Representation.baseChange K ξ).character g =
       if g = 1 then 2 else if Equiv.Perm.sign g = -1 then 0 else ![2, -1] i := by
-  rw [character_baseChange_eq_sum_decompositionMatrix_smul K (fun c ↦ (lattice O c).ρ)
-    (pairwise_isEmpty_baseChange_lattice_equiv O K)
-    (exists_nonempty_equiv_baseChange_lattice O K) (finrank_end_baseChange_lattice O K)
-    (S := fun i ↦ simpleTwo (ResidueField O) i) (finrank_end_simpleTwo _ i) ξ e hq,
-    decompositionMatrix_two]
-  have hχ (c : Fin 3) := Representation.char_iso (nonempty_baseChange_lattice_equiv O K c).some
-  simp only [hχ, Finset.sum_apply, Pi.smul_apply, character_lattice, Fin.sum_univ_three]
+  rw [character_baseChange_eq_sum_lattice O K (simpleTwo (ResidueField O))
+    (finrank_end_simpleTwo _ i) ξ e hq, decompositionMatrix_two, Fin.sum_univ_three]
   rcases eq_or_ne g 1 with rfl | hg
   · fin_cases i <;> norm_num
   · rcases Int.units_eq_one_or (Equiv.Perm.sign g) with h | h <;> fin_cases i <;>

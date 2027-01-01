@@ -139,6 +139,14 @@ theorem baseChangeAugmentationEquiv_tmul (a : S)
     baseChangeAugmentationEquiv R S G X (a ⊗ₜ[R] v) = a • augmentationScalarMap R S G X v :=
   (isBaseChange_augmentationScalarMap R S G X).equiv_tmul a v
 
+/-- The inverse of `TauCeti.baseChangeAugmentationEquiv` on the vectors with coefficients extended
+from `R`, which span its source over `S`. -/
+@[simp]
+theorem baseChangeAugmentationEquiv_symm_augmentationScalarMap
+    (v : (augmentationSubrepresentation R G X).toSubmodule) :
+    (baseChangeAugmentationEquiv R S G X).symm (augmentationScalarMap R S G X v) = 1 ⊗ₜ[R] v :=
+  (isBaseChange_augmentationScalarMap R S G X).equiv_symm_apply v
+
 omit [Algebra R S] in
 variable {R S G X} in
 /-- The characteristic polynomial of `g` on the augmentation subrepresentation of `R[X]`,

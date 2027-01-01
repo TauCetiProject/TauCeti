@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.GroupTheory.Perm.Sign
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.GroupTheory.Perm.SumCongr
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import Mathlib.Algebra.CharP.Two
 
 /-!
 # The sign character of a symmetric group
@@ -41,6 +43,7 @@ Twisting the group algebra by the sign character gives the **sign automorphism**
 * `TauCeti.coe_signLinearCharacter_apply`: its value in `k` is the sign of the permutation, cast.
 * `TauCeti.signLinearCharacter_swap`: it sends a transposition to `-1`.
 * `TauCeti.signLinearCharacter_mul_self`: its square is the trivial character.
+* `TauCeti.signLinearCharacter_eq_one`: it is trivial in characteristic two.
 * `TauCeti.signLinearCharacter_comp_permCongrHom`: it is invariant under relabelling.
 * `TauCeti.signLinearCharacter_comp_finSumPermHom`: restricted along the block embedding
   `S_a × S_b → S_(a+b)`, it is the product of the signs of the two blocks.
@@ -97,6 +100,11 @@ theorem signLinearCharacter_mul_self {k : Type u} [CommRing k] :
     signLinearCharacter k α * signLinearCharacter k α = 1 := by
   ext
   simp [← Int.cast_mul]
+
+/-- **The sign character is trivial in characteristic two**, where `-1 = 1`. -/
+theorem signLinearCharacter_eq_one [CharP k 2] : signLinearCharacter k α = 1 := by
+  ext σ
+  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h, CharTwo.neg_eq]
 
 /-- **The sign character is invariant under relabelling**: pulling it back along the identification
 of the symmetric groups of two types gives the sign character of the first. -/
