@@ -85,7 +85,6 @@ theorem exists_mem_symplecticGroup_mulVec_single_eq_iff [IsDomain R] [IsPrincipa
   intro hx
   have hJ : LinearMap.BilinForm.toMatrix (Pi.basisFun R (l ⊕ l)) (toBilin' (J l R)) = J l R := by
     rw [LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix'_toBilin']
-  have := LinearMap.BilinForm.isPerfPair_of_toMatrix_eq_J hJ
   obtain ⟨m, b, hb, hbx⟩ :=
     (isAlt_toBilin'_J l R).exists_basis_toMatrix_eq_J_sumMap_inl_eq_of_isPerfPair hx
   -- Reindex `b` along an identification `κ ⊕ Fin m ≃ l` extending `e`.
