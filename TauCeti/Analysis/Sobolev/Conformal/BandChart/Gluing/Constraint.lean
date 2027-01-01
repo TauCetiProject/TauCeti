@@ -454,14 +454,12 @@ theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [Complete
       hTrv hc hΛ hΛ₁ hMG hNG hM (ι := (0 : Unit →L[ℝ] _)) (T := 0)
       (fun _ ↦ (Lp.coeFn_zero W p (areaMeasure U ρ)).mono fun _ hz _ ↦ hz) (Q₁ := Q₁.prod 0)
       (by rw [ContinuousLinearMap.coprod_zero_comp_prod_zero, hQ₁])
-      (LinearMap.ker_eq_bot'.2 fun x hx ↦ Prod.ext
-        (LinearMap.ker_eq_bot'.1 hinj x.1 (by simpa using hx)) rfl) hQ₂ hker hy hl B
+      (ContinuousLinearMap.ker_coprod_zero_eq_bot hinj) hQ₂ hker hy hl B
   refine ⟨δ, hδ, R₀, C, fun R hR M' hM' hMB hcore hend ↦ ?_⟩
   obtain ⟨I, hI₁, hI₂, hIC⟩ := h R hR M' hM' hMB hcore hend
-  refine ⟨(ContinuousLinearMap.fst ℝ _ _).comp I, ?_, ContinuousLinearMap.ext fun x ↦ ?_,
+  exact ⟨(ContinuousLinearMap.fst ℝ _ _).comp I,
+    ContinuousLinearMap.prod_comp_fst_comp_eq_id_of_coprod_zero hI₁,
+    ContinuousLinearMap.fst_comp_comp_prod_eq_id_of_coprod_zero hI₂,
     I.opNorm_fst_comp_le.trans hIC⟩
-  · rw [← hI₁, ContinuousLinearMap.coprod_zero_right]
-    rfl
-  · simpa using congrArg Prod.fst (DFunLike.congr_fun hI₂ (x, ()))
 
 end TauCeti.ConformalBandChart

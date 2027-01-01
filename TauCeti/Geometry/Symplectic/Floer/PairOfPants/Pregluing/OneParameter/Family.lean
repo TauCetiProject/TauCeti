@@ -210,8 +210,8 @@ theorem
       ContinuousLinearMap.ext fun y ↦ ContinuousLinearEquiv.ofBijective_apply_symm_apply _ hker _ y⟩
   rw [floerConformalExtendedOperator_def] at hker hQ
   obtain ⟨A, hA⟩ :=
-    exists_eventually_exists_inverse_coprod_floerConformalW1pOperator_preglueEnd_prod ω hH q hHs
-      hJe hJep (fun z hz y ↦ hJ1.contDiffAt (hS z hz y)) hR₁ hJeq
+    exists_eventually_exists_inverse_coprod_floerConformalW1pOperator_preglueEnd_prod_endConstraint
+      ω hH q hHs hJe hJep (fun z hz y ↦ hJ1.contDiffAt (hS z hz y)) hR₁ hJeq
       (fun z hz y ↦ hKs2.contDiffAt (hS z hz y)) (fun z hz y ↦ hKt2.contDiffAt (hS z hz y))
       (fun ζ hζ ↦ hK _ (hmem hζ) (by rwa [fst_positiveEndCoord_positiveEndChart])) hx hxp hu
       (fun ζ hζ ↦ (ω.floerOperator_eq_zero_iff (J a) (Ks a) (Kt a) u _).1 (huF _ (hmem hζ))) hv1

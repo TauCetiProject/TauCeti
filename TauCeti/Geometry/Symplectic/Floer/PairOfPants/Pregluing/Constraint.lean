@@ -44,8 +44,9 @@ If `u` is regular in a family of data only, then `D_u` is not onto, but the oper
 `(ξ, σ) ↦ D_u ξ + ι σ` is invertible for the derivative `ι : P → Lᵖ(S, ρ ds dt)` of the Floer
 operator in the parameters. When the values of `ι` vanish far out on the end `q`, the same holds for
 the operators `(ξ, σ) ↦ (D_{w_R} ξ + ι σ, end constraint of ξ)`
-(`exists_eventually_exists_inverse_coprod_floerConformalW1pOperator_preglueEnd_prod`, in the
-namespace `TauCeti.SymplecticForm`). The statement for `D_u` is the case of the zero space `P`.
+(`exists_eventually_exists_inverse_coprod_floerConformalW1pOperator_preglueEnd_prod_endConstraint`,
+in the namespace `TauCeti.SymplecticForm`). The statement for `D_u` is the case of the zero space
+`P`.
 
 ## References
 
@@ -102,7 +103,8 @@ constraint `TauCeti.Floer.endConstraint` of `l` at `z₀`, is invertible, with a
 most a constant independent of `R`. For a family of data, with `ι` the derivative of the Floer
 operator in the parameters, the hypothesis on `u` says that it is an isolated regular solution of
 the family. -/
-theorem exists_eventually_exists_inverse_coprod_floerConformalW1pOperator_preglueEnd_prod
+theorem
+    exists_eventually_exists_inverse_coprod_floerConformalW1pOperator_preglueEnd_prod_endConstraint
     {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (q : Puncture) (hHs : ContDiff ℝ 2 (uncurry (H q))) {Jq : ℝ → V → AlmostComplexStructure V}
@@ -292,18 +294,15 @@ theorem exists_eventually_exists_inverse_floerConformalW1pOperator_preglueEnd_pr
   have hM := memLp_of_jetOperator_comp_comp_eq_id hQu'
   -- The zero stabilizer on the zero space.
   obtain ⟨A, hA⟩ :=
-    exists_eventually_exists_inverse_coprod_floerConformalW1pOperator_preglueEnd_prod
+    exists_eventually_exists_inverse_coprod_floerConformalW1pOperator_preglueEnd_prod_endConstraint
       ω hH q hHs hJq hJqp hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx'
       hdvx' hp hpt hM (ι := (0 : Unit →L[ℝ] _)) (T := 0)
       (fun _ ↦ (Lp.coeFn_zero V p _).mono fun _ hz _ ↦ hz) (Qu := Qu.prod 0)
       (by rw [coprod_zero_comp_prod_zero, hQu])
-      (LinearMap.ker_eq_bot'.2 fun x hx ↦ Prod.ext
-        (LinearMap.ker_eq_bot'.1 hDu x.1 (by simpa using hx)) rfl) hQv hdim hζ hl
-  refine ⟨A, hA.mono fun R ⟨I, hI₁, hI₂, hIA⟩ ↦ ⟨(fst ℝ _ _).comp I, ?_,
-    ContinuousLinearMap.ext fun x ↦ ?_, I.opNorm_fst_comp_le.trans hIA⟩⟩
-  · rw [← hI₁, coprod_zero_right]
-    rfl
-  · simpa using congrArg Prod.fst (DFunLike.congr_fun hI₂ (x, ()))
+      (ker_coprod_zero_eq_bot hDu) hQv hdim hζ hl
+  exact ⟨A, hA.mono fun R ⟨I, hI₁, hI₂, hIA⟩ ↦ ⟨(fst ℝ _ _).comp I,
+    prod_comp_fst_comp_eq_id_of_coprod_zero hI₁, fst_comp_comp_prod_eq_id_of_coprod_zero hI₂,
+    I.opNorm_fst_comp_le.trans hIA⟩⟩
 
 end SymplecticForm
 
