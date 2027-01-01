@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tensor
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import Mathlib.RingTheory.Etale.Descent
@@ -17,7 +18,9 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 A faithfully flat homomorphism of affine group schemes is smooth exactly when its
 scheme-theoretic kernel is smooth over the base. The base may be any commutative ring,
 and neither ambient group is required to be smooth or of finite type. This reduces
-smoothness of quotient homomorphisms to the geometry of their identity fibres.
+smoothness of quotient homomorphisms to the geometry of their identity fibres. For a short exact
+sequence `1 → N → G → Q → 1` it says that `G → Q` is smooth exactly when `N` is
+(`TauCeti.CommHopfAlgCat.IsShortExact.smooth_iff_algebraSmooth`).
 
 The forward implication identifies the kernel with the fibre over the identity using
 `CommHopfAlgCat.quotientKernelHopfIdealAlgEquiv`. For the converse,
@@ -105,3 +108,17 @@ theorem TauCeti.smoothCommHopfAlgProperty.quotient_map {R : Type u} [CommRing R]
     (CommHopfAlgCat.algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal _ h.faithfullyFlat
       ((smoothCommHopfAlgProperty_iff _).mp
         ((smoothCommHopfAlgProperty R).prop_of_iso h.kernelIso.symm hker)))
+
+namespace TauCeti.CommHopfAlgCat.IsShortExact
+
+variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{v} R} {p : Q ⟶ G} {i : G ⟶ N}
+
+/-- In a short exact sequence of affine groups `1 → N → G → Q → 1`, the quotient map `G → Q` is
+smooth exactly when the subgroup `N` is smooth over the base. -/
+theorem smooth_iff_algebraSmooth (h : IsShortExact p i) :
+    p.hom.toAlgHom.toRingHom.Smooth ↔ Algebra.Smooth R N := by
+  rw [_root_.CommHopfAlgCat.smooth_iff_algebraSmooth_quotient_kernelHopfIdeal p h.faithfullyFlat]
+  let e := (_root_.CommHopfAlgCat.ofIso h.kernelIso).toAlgEquiv
+  exact ⟨fun _ ↦ .of_equiv e, fun _ ↦ .of_equiv e.symm⟩
+
+end TauCeti.CommHopfAlgCat.IsShortExact

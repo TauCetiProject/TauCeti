@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.Smooth.Category
 public import TauCeti.RepresentationTheory.Smooth.Res
 import TauCeti.RepresentationTheory.Coinduced.Spherical
+import TauCeti.RepresentationTheory.Subrepresentation.Comap
 
 /-!
 # Smooth induction and Frobenius reciprocity

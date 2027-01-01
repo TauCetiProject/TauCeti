@@ -145,8 +145,6 @@ coset `g H` (`Subrepresentation.map_eq_map_of_mk_eq`).
 * `Subrepresentation.instIsTrivialToRepresentation`
 * `Representation.IntertwiningMap.eq_zero_iff_range_eq_bot`
 * `Representation.IntertwiningMap.surjective_iff_range_eq_top`
-* `Representation.IntertwiningMap.injective_of_ne_zero`: a nonzero map from a representation with
-  exactly two subrepresentations is injective, over any coefficients.
 * `Subrepresentation.subtype`
 * `Subrepresentation.coe_subtype`
 * `Subrepresentation.toLinearMap_subtype`
@@ -334,19 +332,6 @@ theorem _root_.Representation.IntertwiningMap.surjective_iff_range_eq_top
   rw [← Representation.IntertwiningMap.coe_toLinearMap, ← LinearMap.range_eq_top,
     ← Subrepresentation.toSubmodule_injective.eq_iff,
     Representation.IntertwiningMap.range_toSubmodule, Subrepresentation.toSubmodule_top]
-
-/-- A nonzero intertwining map from a representation with exactly two subrepresentations is
-injective. For an irreducible representation over a field this is
-`Representation.IsIrreducible.injective_or_eq_zero`. -/
-theorem _root_.Representation.IntertwiningMap.injective_of_ne_zero
-    {U V : Type*} [AddCommGroup U] [Module A U] [AddCommMonoid V] [Module A V]
-    {υ : Representation A G U} {τ : Representation A G V} [IsSimpleOrder (Subrepresentation υ)]
-    {f : Representation.IntertwiningMap υ τ} (hf : f ≠ 0) : Function.Injective f := by
-  have hker : f.ker = ⊥ := (eq_bot_or_eq_top _).resolve_right fun h ↦ hf <|
-    Representation.IntertwiningMap.ext <| LinearMap.ext fun x ↦
-      (Representation.IntertwiningMap.mem_ker _ _ f x).mp (h ▸ mem_top)
-  exact (injective_iff_map_eq_zero f).mpr fun x hx ↦
-    mem_bot.mp (hker ▸ (Representation.IntertwiningMap.mem_ker _ _ f x).mpr hx)
 
 /-- **The inclusion of a subrepresentation**, as an intertwining map: the analogue of
 `Submodule.subtype`, which is the linear map underlying it. -/
