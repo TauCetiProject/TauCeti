@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Homotopy.KillHomotopyGroups
 public import TauCeti.AlgebraicTopology.Sphere.Suspension
 public import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Basic
+import TauCeti.AlgebraicTopology.EilenbergMacLane.LoopSpace
 import TauCeti.AlgebraicTopology.Homotopy.Freudenthal
+import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 import TauCeti.Topology.CWComplex.Classical.Sphere.Subtype
 import TauCeti.Geometry.Sphere.LinearIsometry
 
@@ -29,6 +32,10 @@ in degree `2n - 1` for `n = 2`, is the surjection `ℤ → ℤ/2`.
 
 * `TauCeti.ReducedSuspension.isNConnected_meridian_sphere`: the map of meridians `Sⁿ → Ω(ΣSⁿ)` is
   `(2n - 1)`-connected.
+* `TauCeti.ReducedSuspension.subsingleton_homotopyGroup_sphere`: `ΣSⁿ` is `n`-connected.
+* `TauCeti.ReducedSuspension.isEilenbergMacLaneSpace_loopSpace_killHomotopyGroups_sphere`: for
+  `d ≥ 1`, the loop space of the Postnikov section of `ΣSᵈ` which keeps the homotopy groups up to
+  dimension `d + 1` is a `K(ℤ, d)`.
 * `TauCeti.bijective_sphereSuspensionHom`, `TauCeti.surjective_sphereSuspensionHom`: **the
   Freudenthal suspension theorem for spheres**.
 
@@ -43,7 +50,8 @@ public section
 
 noncomputable section
 
-open Metric Topology.Homotopy
+open Metric
+open scoped Topology Topology.Homotopy
 
 namespace TauCeti
 
@@ -61,6 +69,37 @@ theorem ReducedSuspension.isNConnected_meridian_sphere {ι : Type*} [Fintype ι]
   let _ := sphereSpaceCWComplex h
   exact (e.isNConnected_meridian_iff he).1 <|
     isNConnected_meridian_of_cwComplex (fun _ _ ↦ le_of_spherePolePoint_notMem_openCell h) hn
+
+/-- **The suspension `ΣSⁿ` is `n`-connected**: `πₖ(ΣSⁿ)` is trivial for `k ≤ n`. Here `Sⁿ` is the
+unit sphere of `EuclideanSpace ℝ ι` for any `ι` with `n + 1` elements, with any basepoint `x`. -/
+theorem ReducedSuspension.subsingleton_homotopyGroup_sphere {ι : Type*} [Fintype ι]
+    (h : Fintype.card ι = n + 1) (x : sphere (0 : EuclideanSpace ℝ ι) 1) {k : ℕ} (hk : k ≤ n) :
+    Subsingleton (π_ k (ReducedSuspension _ x) basepoint) := by
+  cases k with
+  | zero => exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero _).1 inferInstance
+  | succ j =>
+    exact subsingleton_homotopyGroup_succ ((isNConnected_meridian_sphere h x (by omega)).mono
+      (by omega)) (subsingleton_homotopyGroup_sphere_of_lt (finrank_euclideanSpace.trans h)
+        (N := Fin j) (by simpa using hk) x)
+
+/-- **The loop space of a Postnikov section of `ΣSᵈ` is a `K(ℤ, d)`**: for `d = n + 1` and the
+Postnikov section `P` of `ΣSᵈ` which keeps the homotopy groups up to dimension `d + 1`, the loop
+space `Ω P` is an Eilenberg--Mac Lane space `K(ℤ, d)`, since `ΣSᵈ ≃ₜ Sᵈ⁺¹` is `d`-connected with
+`π_{d+1}(Sᵈ⁺¹) ≅ ℤ`. -/
+theorem ReducedSuspension.isEilenbergMacLaneSpace_loopSpace_killHomotopyGroups_sphere {ι : Type*}
+    [Fintype ι] (h : Fintype.card ι = n + 2) (x : sphere (0 : EuclideanSpace ℝ ι) 1) :
+    IsEilenbergMacLaneSpace (Multiplicative ℤ) (n + 1)
+      (Ω (killHomotopyGroups (n + 3) (TopCat.of (ReducedSuspension _ x)) basepoint)
+        (killHomotopyGroupsIncl (n + 3) _ _ basepoint)) (Path.refl _) := by
+  -- Identify `ΣSᵈ` with the unit sphere of `EuclideanSpace ℝ (Fin (d + 2))`.
+  let g := sphereHomeomorphOfFinrankEq ((finrank_euclideanSpace.trans h).trans
+    (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := n + 2)).symm)
+  obtain ⟨r, hr⟩ := Sphere.exists_homeomorph_apply_eq (g x) (sphereNorthPole (n + 1))
+  let e := (congr (g.trans r) hr).trans (sphereReducedSuspensionHomeomorph (n + 1))
+  exact (isEilenbergMacLaneSpace_killHomotopyGroups (n + 2) (TopCat.of (ReducedSuspension _ x))
+    basepoint fun _ _ hk ↦ subsingleton_homotopyGroup_sphere h x (by omega)).loopSpace.of_mulEquiv
+      ((HomotopyGroup.homeomorphMulEquiv e basepoint).trans (AddEquiv.toMultiplicative
+        (homotopyGroupSphereAddEquivOfFinrankEq finrank_euclideanSpace_fin (e basepoint))))
 
 variable [NeZero n]
 

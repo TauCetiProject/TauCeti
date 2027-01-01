@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.Constructions.ReducedSuspension
 public import TauCeti.Topology.CWComplex.Classical.Cylinder
 public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
-public import TauCeti.Topology.CWComplex.Classical.Normal
 public import TauCeti.Topology.CWComplex.Classical.Pushout
 public import TauCeti.Topology.CWComplex.Classical.Subcomplex
 public import TauCeti.Topology.CWComplex.Classical.Zero
@@ -18,9 +17,8 @@ public import TauCeti.Topology.CWComplex.Classical.Zero
 
 Let `X` be a CW complex whose basepoint `x₀` is a `0`-cell. The reduced suspension
 `ΣX = (X × I) / (X × ∂I ∪ {x₀} × I)` is again a CW complex
-(`TauCeti.ReducedSuspension.cwComplex`, an instance), and it is Hausdorff, since `X` is normal
-(`TauCeti.instNormalSpaceOfCWComplexUniv`) and the reduced suspension of a completely regular `T₁`
-space is Hausdorff (`TauCeti.ReducedSuspension.instT2Space`). It has exactly one
+(`TauCeti.ReducedSuspension.cwComplex`, an instance), and it is Hausdorff when `X` is
+(`TauCeti.ReducedSuspension.instT2Space`). It has exactly one
 `0`-cell, at the basepoint, and one `(n + 1)`-cell for each `n`-cell of `X` other than the
 basepoint (`TauCeti.ReducedSuspension.cellEquiv`). The cell over an `n`-cell with characteristic
 map `φ` is its suspension: its characteristic map sends `x` to
