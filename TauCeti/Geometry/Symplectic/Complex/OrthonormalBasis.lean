@@ -64,8 +64,6 @@ The orthogonal transformation carrying a fixed basis adapted to `J₀` to it dep
   metric `ω(·, J ·)` is the inner product is the imaginary part of the Hermitian product.
 * `TauCeti.AlmostComplexStructure.exists_adapted_orthonormalBasis`: adapted orthonormal bases
   exist in every even dimension `2 * n`.
-* `TauCeti.AlmostComplexStructure.exists_orthonormalBasis_sum_apply_inr_eq`: the same bases
-  indexed by `Fin n ⊕ Fin n`, as unitary frames `(e_j, J e_j)_j`.
 * `Unitary.exists_adapted_orthonormalBasis_four`: the case of dimension four, for a complex
   structure given as an element of the orthogonal group.
 * `TauCeti.AlmostComplexStructure.exists_orthonormal_forall_inner_apply_eq_zero`: up to half the
@@ -203,17 +201,6 @@ theorem exists_adapted_orthonormalBasis (J : AlmostComplexStructure V) (hJ : ∀
     LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.symm_symm]
   rw [hsingle]
   exact hΦ _
-
-/-- An orthogonal complex structure admits a **unitary frame** indexed by `Fin n ⊕ Fin n`: an
-orthonormal basis `e` with `e (inr j) = J (e (inl j))`. This reindexes
-`TauCeti.AlmostComplexStructure.exists_adapted_orthonormalBasis`. -/
-theorem exists_orthonormalBasis_sum_apply_inr_eq (J : AlmostComplexStructure V)
-    (hJ : ∀ v, ‖J v‖ = ‖v‖) (n : ℕ) (hdim : finrank ℝ V = 2 * n) :
-    ∃ e : OrthonormalBasis (Fin n ⊕ Fin n) ℝ V, ∀ j, e (.inr j) = J (e (.inl j)) := by
-  obtain ⟨b, hb⟩ := exists_adapted_orthonormalBasis J hJ n hdim
-  -- Reindex along the interleaving `inl j ↦ 2 j`, `inr j ↦ 2 j + 1`.
-  exact ⟨b.reindex (complexRealSumIndexEquiv n).symm, fun j ↦ by
-    simpa [complexRealIndexEquiv_apply_zero, complexRealIndexEquiv_apply_one] using hb j⟩
 
 /-- Up to half the dimension, there are families of `r` vectors that are orthonormal for the
 Hermitian metric of an orthogonal almost complex structure `J`: `u` is orthonormal and
