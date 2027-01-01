@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.Involution.Tate
 public import TauCeti.Algebra.Module.Involution.WittGroup.Basic
 public import TauCeti.RingTheory.PruferDomain.Basic
 import TauCeti.Algebra.Module.Involution.FormParameter.HermitianForm.Decomposition
+import TauCeti.GroupTheory.Congruence.Quotient
 import TauCeti.GroupTheory.Congruence.Submonoid
 import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.PruferDomain
 
@@ -28,12 +29,12 @@ forms to each. The metabolic form of a pairing `ω` on `Q` is even only if `ω` 
 the homomorphism to the symmetric Witt group does not follow from the definitions. This homomorphism
 is an isomorphism if every symmetric element of `M` is a norm, for instance if `2` is a unit of `R`.
 
-**Alternating forms.** Let `S` be a commutative ring and take for `J` the sign twist `-1` of the
-identity involution of `S`. The norms `a - a` vanish, so the even forms are the alternating ones. If
-`S` is a Prüfer domain, for instance a field or `ℤ`, then every such form has a Lagrangian, and the
-Witt group vanishes. If moreover `2 = 0` in `S`, the sign twist does nothing, and the Witt group of
-even forms for the identity involution vanishes: over `𝔽₂` the form `⟨1⟩` is not even, and every
-even form is metabolic.
+**Alternating forms.** Let `N` be a module over a commutative ring `S` and take for `J` the sign
+twist `-1` of the identity involution of `N`. The norms `a - a` vanish, so the even forms are the
+alternating ones. If `S` is a Prüfer domain, for instance a field or `ℤ`, and `N` is invertible, for
+instance `N = S`, then every such form has a Lagrangian, and the Witt group vanishes. If moreover
+`2 = 0` in `S`, the sign twist does nothing, and the Witt group of even forms for the identity
+involution vanishes: over `𝔽₂` the form `⟨1⟩` is not even, and every even form is metabolic.
 
 ## Main definitions
 
@@ -235,8 +236,10 @@ theorem mk_eq_mk_iff (hX : X.IsEven) (hY : Y.IsEven) :
 
 /-- Isometric even forms have the same class in the Witt group of even forms. -/
 theorem mk_eq_mk_of_isIsometric (hX : X.IsEven) (h : IsIsometric X Y) :
-    mk X hX = mk Y (h.isEven_iff.1 hX) :=
-  congrArg ofIsometryClass (Subtype.ext (IsometryClass.mk_eq_mk_iff.2 h))
+    mk X hX = mk Y (h.isEven_iff.1 hX) := by
+  rw [← ofIsometryClass_mk (IsometryClass.mk_mem_evenForms_iff.2 hX),
+    ← ofIsometryClass_mk (IsometryClass.mk_mem_evenForms_iff.2 (h.isEven_iff.1 hX))]
+  exact congrArg _ (Subtype.ext (IsometryClass.mk_eq_mk_iff.2 h))
 
 /-- The class of an orthogonal sum is the sum of the classes. -/
 @[simp]
@@ -299,21 +302,6 @@ private lemma eq_of_isIsometric (f : ∀ X : J.NonsingularSymmetricForm, X.IsEve
       (isMetabolic_orthogonalSum_neg_self Y).of_isIsometric (h.symm.orthogonalSum (.refl _))
   exact left_neg_eq_right_neg (key hX h) (by rw [add_comm, key hY (.refl Y)])
 
-/-- The value of an invariant of even forms at a chosen representative of an isometry class. -/
-private def liftFun (f : ∀ X : J.NonsingularSymmetricForm, X.IsEven → A)
-    (x : IsometryClass.evenForms J) : A :=
-  f (IsometryClass.mem_evenForms_iff.1 x.property).choose
-    (IsometryClass.mem_evenForms_iff.1 x.property).choose_spec.1
-
-/-- `liftFun f` takes the isometry class of `X` to `f X`. -/
-private lemma liftFun_eq (f : ∀ X : J.NonsingularSymmetricForm, X.IsEven → A)
-    (hf : ∀ X Y hX hY, f (X.orthogonalSum Y) (isEven_orthogonalSum_iff.2 ⟨hX, hY⟩) =
-      f X hX + f Y hY)
-    (hf₀ : ∀ X hX, IsMetabolic X → f X hX = 0)
-    {x : IsometryClass.evenForms J} (hX : X.IsEven) (h : ⟦X⟧ = x.val) : liftFun f x = f X hX :=
-  eq_of_isIsometric f hf hf₀ (IsometryClass.mk_eq_mk_iff.1
-    ((IsometryClass.mem_evenForms_iff.1 x.property).choose_spec.2.trans h.symm)) _ _
-
 /-- **The universal property of the Witt group of even forms.** An invariant of even nonsingular
 symmetric forms with values in a commutative monoid that is additive under orthogonal sums and
 vanishes on metabolic forms factors through the Witt group of even forms. -/
@@ -321,19 +309,14 @@ def lift (f : ∀ X : J.NonsingularSymmetricForm, X.IsEven → A)
     (hf : ∀ X Y hX hY, f (X.orthogonalSum Y) (isEven_orthogonalSum_iff.2 ⟨hX, hY⟩) =
       f X hX + f Y hY)
     (hf₀ : ∀ X hX, IsMetabolic X → f X hX = 0) : J.EvenSymmetricWittGroup →+ A :=
-  let φ : IsometryClass.evenForms J →+ A :=
-    { toFun := liftFun f
-      map_zero' := (liftFun_eq f hf hf₀ isEven_zero IsometryClass.mk_zero).trans
-        (hf₀ 0 isEven_zero isMetabolic_zero)
-      map_add' x y := by
-        obtain ⟨X, hX, h⟩ := IsometryClass.mem_evenForms_iff.1 x.property
-        obtain ⟨Y, hY, h'⟩ := IsometryClass.mem_evenForms_iff.1 y.property
-        rw [liftFun_eq f hf hf₀ hX h, liftFun_eq f hf hf₀ hY h', ← hf]
-        exact liftFun_eq f hf hf₀ _
-          (by rw [IsometryClass.mk_orthogonalSum, h, h', AddSubmonoid.coe_add]) }
-  AddCon.lift _ φ <| AddSubmonoid.quotientAddCon_le_ker_iff.2 fun ⟨_, X, hX, h⟩ hx ↦
-    (liftFun_eq f hf hf₀ hX h).trans <|
-      hf₀ X hX (IsometryClass.mk_mem_metabolic_iff.1 (h ▸ AddSubmonoid.mem_comap.1 hx))
+  AddCon.lift _
+    (Quotient.liftAddSubmonoidHom IsometryClass.mk_zero IsometryClass.mk_orthogonalSum
+      (fun X h ↦ f X (IsometryClass.mk_mem_evenForms_iff.1 h))
+      (fun _ _ _ _ h ↦ eq_of_isIsometric f hf hf₀ h _ _)
+      (fun _ ↦ hf₀ 0 _ isMetabolic_zero) fun X Y _ _ _ ↦ hf X Y _ _) <|
+    AddSubmonoid.quotientAddCon_le_ker_iff.2 <| Subtype.forall.2 <| Quotient.ind fun X _ h ↦ by
+      rw [AddMonoidHom.mem_mker, Quotient.liftAddSubmonoidHom_mk]
+      exact hf₀ X _ (IsometryClass.mk_mem_metabolic_iff.1 (AddSubmonoid.mem_comap.1 h))
 
 /-- The homomorphism induced by an additive invariant `f` takes the class of `X` to `f X`. -/
 @[simp]
@@ -342,8 +325,8 @@ theorem lift_mk (f : ∀ X : J.NonsingularSymmetricForm, X.IsEven → A)
       f X hX + f Y hY)
     (hf₀ : ∀ X hX, IsMetabolic X → f X hX = 0) (X : J.NonsingularSymmetricForm) (hX : X.IsEven) :
     lift f hf hf₀ (mk X hX) = f X hX :=
-  -- By definition, `lift` takes the image of an isometry class `x` to `liftFun f x`.
-  liftFun_eq f hf hf₀ hX rfl
+  -- By definition, `mk X hX` is the image of the isometry class of `X` in the quotient.
+  (AddCon.lift_mk' _ _).trans (Quotient.liftAddSubmonoidHom_mk ..)
 
 /-- Homomorphisms out of the Witt group of even forms agree if they agree on classes of even
 forms. -/
@@ -389,8 +372,9 @@ theorem coe_equivSymmetricWittGroup [Subsingleton J.TateZero] :
 symmetric Witt group. -/
 @[simp]
 theorem equivSymmetricWittGroup_mk [Subsingleton J.TateZero] (hX : X.IsEven) :
-    equivSymmetricWittGroup J (mk X hX) = .mk X :=
-  toSymmetricWittGroup_mk hX
+    equivSymmetricWittGroup J (mk X hX) = .mk X := by
+  rw [← AddMonoidHom.coe_ofClass (equivSymmetricWittGroup J), coe_equivSymmetricWittGroup,
+    toSymmetricWittGroup_mk]
 
 /-- The inverse of `equivSymmetricWittGroup` sends the class of a form to its class in the Witt
 group of even forms. -/
@@ -406,45 +390,51 @@ end EvenSymmetricWittGroup
 
 section Alternating
 
-variable {S : Type u} [CommRing S]
+variable {S : Type u} [CommRing S] {N : Type v} [AddCommGroup N] [Module S N]
 
 /-- For the sign twist of the identity involution on a module over a commutative ring, the even
 forms are the alternating ones. -/
-theorem NonsingularSymmetricForm.isEven_neg_trivial_iff {N : Type v} [AddCommGroup N] [Module S N]
+theorem NonsingularSymmetricForm.isEven_neg_trivial_iff
     {X : (-(trivial S N)).NonsingularSymmetricForm} : X.IsEven ↔ ∀ x, X.form x x = 0 := by
   simp [isEven_iff, eq_comm]
 
-variable [IsDomain S] [IsPruferDomain S]
+variable [IsDomain S] [IsPruferDomain S] [Module.Invertible S N]
 
 /-- **Alternating forms are metabolic.** Over a Prüfer domain, for instance a field or `ℤ`, every
-nonsingular alternating form on a finitely generated projective module has a Lagrangian. -/
+nonsingular alternating form on a finitely generated projective module, with values in an invertible
+module, has a Lagrangian. -/
 theorem NonsingularSymmetricForm.IsEven.isMetabolic_neg_trivial
-    {X : (-(trivial S S)).NonsingularSymmetricForm} (hX : X.IsEven) : IsMetabolic X := by
+    {X : (-(trivial S N)).NonsingularSymmetricForm} (hX : X.IsEven) : IsMetabolic X := by
+  -- An invertible module over a domain is isomorphic to an ideal, so the form embeds into an
+  -- `S`-valued one with the same orthogonality relation.
+  obtain ⟨I, ⟨e⟩⟩ := Module.Invertible.exists_linearEquiv_ideal S N
+  let i : N →ₗ[S] S := I.subtype ∘ₗ e.toLinearMap
+  have hi : Function.Injective i := I.subtype_injective.comp e.injective
   let B : LinearMap.BilinForm S X.carrier :=
-    LinearMap.mk₂ S (fun x y ↦ X.form x y) (by simp) (by simp) (by simp) (by simp)
-  have hBX (x y : X.carrier) : B x y = X.form x y := LinearMap.mk₂_apply ..
-  have hB : B.IsAlt := fun x ↦ (hBX x x).trans (isEven_neg_trivial_iff.1 hX x)
+    LinearMap.mk₂ S (fun x y ↦ i (X.form x y)) (by simp) (by simp) (by simp) (by simp)
+  have hBX (x y : X.carrier) : B x y = i (X.form x y) := LinearMap.mk₂_apply ..
+  have hB : B.IsAlt := fun x ↦ by rw [hBX, isEven_neg_trivial_iff.1 hX x, map_zero]
   obtain ⟨L, -, hL⟩ := hB.exists_le_isLagrangian (U := ⊥) bot_le
   refine isMetabolic_iff.2 ⟨L, hL.isComplemented, fun x ↦ hL.mem_iff.trans ?_⟩
   refine forall₂_congr fun y _ ↦ ?_
-  rw [hB.isRefl.eq_iff, hBX, LinearEquiv.coe_toLinearMap]
+  rw [hB.isRefl.eq_iff, hBX, map_eq_zero_iff i hi, LinearEquiv.coe_toLinearMap]
 
 namespace EvenSymmetricWittGroup
 
-variable (S)
+variable (S N)
 
-/-- **The Witt group of alternating forms vanishes** over a Prüfer domain, for instance over a field
-or over `ℤ`. -/
-theorem subsingleton_neg_trivial : Subsingleton (-(trivial S S)).EvenSymmetricWittGroup :=
+/-- **The Witt group of alternating forms** with values in an invertible module **vanishes** over a
+Prüfer domain, for instance over a field or over `ℤ`. -/
+theorem subsingleton_neg_trivial : Subsingleton (-(trivial S N)).EvenSymmetricWittGroup :=
   subsingleton_of_forall_eq 0 fun x ↦ by
     induction x with | mk X hX => exact mk_eq_zero_of_isMetabolic hX hX.isMetabolic_neg_trivial
 
 variable {S} in
 /-- Over a Prüfer domain in which `2 = 0`, for instance over `𝔽₂`, the Witt group of even forms for
-the identity involution vanishes. -/
+the identity involution of an invertible module vanishes. -/
 theorem subsingleton_trivial_of_two_eq_zero (h : (2 : S) = 0) :
-    Subsingleton (trivial S S).EvenSymmetricWittGroup :=
-  neg_eq_self_of_two_eq_zero (J := trivial S S) h ▸ subsingleton_neg_trivial S
+    Subsingleton (trivial S N).EvenSymmetricWittGroup :=
+  neg_eq_self_of_two_eq_zero (J := trivial S N) h ▸ subsingleton_neg_trivial S N
 
 end EvenSymmetricWittGroup
 

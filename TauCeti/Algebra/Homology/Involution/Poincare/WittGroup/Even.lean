@@ -25,9 +25,9 @@ and the diagonal values of `ω` are values of the relative Wu class of the pair,
 metabolic form is even.
 
 **Dimension `-2`.** Ranicki defines his symmetric L-group in dimension `-2` with coefficients in `J`
-as the short even L-group in dimension `0` for the sign twist `-J`. For the identity involution of a
-Prüfer domain, for instance of a field or of `ℤ`, this is the Witt group of alternating forms, and
-it vanishes. Over a field of characteristic two, for instance `𝔽₂`, the sign makes no difference,
+as the short even L-group in dimension `0` for the sign twist `-J`. For the identity involution of
+an invertible module over a Prüfer domain, for instance of a field or of `ℤ`, this is the Witt group
+of alternating forms, and it vanishes. Over a field of characteristic two, for instance `𝔽₂`, the sign makes no difference,
 and the short even L-group in dimension `0` for the identity involution vanishes as well.
 
 ## Main definitions
@@ -182,8 +182,9 @@ theorem coe_equivEvenShortSymmetricLGroup (hJ : J.IsInvertible) :
 @[simp]
 theorem equivEvenShortSymmetricLGroup_mk (hJ : J.IsInvertible) (hX : X.IsEven) :
     equivEvenShortSymmetricLGroup hJ (mk X hX) =
-      .mk X.toPoincareComplex (isEven_toPoincareComplex_iff.2 hX) :=
-  toEvenShortSymmetricLGroup_mk hX
+      .mk X.toPoincareComplex (isEven_toPoincareComplex_iff.2 hX) := by
+  rw [← AddMonoidHom.coe_ofClass (equivEvenShortSymmetricLGroup hJ),
+    coe_equivEvenShortSymmetricLGroup, toEvenShortSymmetricLGroup_mk]
 
 /-- The inverse of the isomorphism sends the class of the Poincaré complex of an even form to the
 class of the form. -/
@@ -201,21 +202,22 @@ end EvenSymmetricWittGroup
 namespace EvenShortSymmetricLGroup
 
 variable (S : Type u) [CommRing S] [IsDomain S] [IsPruferDomain S]
+  (N : Type v) [AddCommGroup N] [Module S N] [Module.Invertible S N]
 
-/-- **The short even L-group in dimension zero for the sign twist of the identity involution
-vanishes** over a Prüfer domain, for instance over a field or over `ℤ`. It is Ranicki's symmetric
-L-group in dimension `-2` for the identity involution. -/
-theorem subsingleton_neg_trivial : Subsingleton ((-(trivial S S)).EvenShortSymmetricLGroup 0) :=
-  have := EvenSymmetricWittGroup.subsingleton_neg_trivial S
+/-- **The short even L-group in dimension zero for the sign twist of the identity involution** of an
+invertible module **vanishes** over a Prüfer domain, for instance over a field or over `ℤ`. It is
+Ranicki's symmetric L-group in dimension `-2` for the identity involution. -/
+theorem subsingleton_neg_trivial : Subsingleton ((-(trivial S N)).EvenShortSymmetricLGroup 0) :=
+  have := EvenSymmetricWittGroup.subsingleton_neg_trivial S N
   (EvenSymmetricWittGroup.equivEvenShortSymmetricLGroup
-    ((isInvertible_neg _).2 (isInvertible_trivial S S))).symm.subsingleton
+    ((isInvertible_neg _).2 (isInvertible_trivial S N))).symm.subsingleton
 
 variable {S} in
 /-- Over a Prüfer domain in which `2 = 0`, for instance over `𝔽₂`, the short even L-group in
-dimension zero for the identity involution vanishes. -/
+dimension zero for the identity involution of an invertible module vanishes. -/
 theorem subsingleton_trivial_of_two_eq_zero (h : (2 : S) = 0) :
-    Subsingleton ((trivial S S).EvenShortSymmetricLGroup 0) :=
-  neg_eq_self_of_two_eq_zero (J := trivial S S) h ▸ subsingleton_neg_trivial S
+    Subsingleton ((trivial S N).EvenShortSymmetricLGroup 0) :=
+  neg_eq_self_of_two_eq_zero (J := trivial S N) h ▸ subsingleton_neg_trivial S N
 
 end EvenShortSymmetricLGroup
 
