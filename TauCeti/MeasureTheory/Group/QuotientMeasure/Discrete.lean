@@ -59,6 +59,8 @@ Every nonzero finite right invariant measure on `Γ \ G` is the quotient measure
 * `Subgroup.measurePreserving_quotientMk_mul`: if `Γ \ G` has finite volume, the invariant measure
   on `Γ \ G` is reproduced by left multiplication by a random element of `G` whose law is
   compatible with `Γ`.
+* `Subgroup.isFiniteMeasureOnCompacts_quotientMeasure_count`: the quotient measure on `Γ \ G` of a
+  measure finite on compact sets is finite on compact sets.
 * `Subgroup.exists_unique_quotientMeasure_count`: if the modular character of `G` is trivial on `Γ`,
   then for each right Haar measure on `G` there is a unique right invariant measure on `Γ \ G`,
   finite on compact sets, for which the unfolding formula holds.
@@ -220,6 +222,18 @@ theorem integral_quotientMeasure_count_tsum [SFinite μ]
   have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
   simpa only [Subgroup.smul_def, smul_eq_mul] using
     Measure.integral_quotientMeasure_count_tsum (H := Γ) μ hf
+
+/-- For a discrete subgroup `Γ` with counting measure and a measure `μ` on `G`, finite on compact
+sets and preserved by left multiplication by `Γ`, the quotient measure on `Γ \ G` is finite on
+compact sets. -/
+@[to_additive /-- For a discrete additive subgroup `Γ` with counting measure and a measure `μ` on
+`G`, finite on compact sets and preserved by left addition by `Γ`, the quotient measure on `Γ \ G`
+is finite on compact sets. -/]
+instance isFiniteMeasureOnCompacts_quotientMeasure_count [IsFiniteMeasureOnCompacts μ] :
+    IsFiniteMeasureOnCompacts ((count : Measure Γ).quotientMeasure μ) :=
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
+  Measure.isFiniteMeasureOnCompacts_quotientMeasure measurePreserving_cutoffMeasure
 
 end Invariant
 

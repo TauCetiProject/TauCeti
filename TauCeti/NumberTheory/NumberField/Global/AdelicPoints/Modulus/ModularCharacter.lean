@@ -70,8 +70,9 @@ Haar measure on any of them is right invariant.
 * `TauCeti.AdelicPoints.modularCharacter_diagonal_eq_one`,
   `TauCeti.AdelicPoints.modularCharacter_normOne_eq_one`: it is trivial on `G(K)`, and
   `G(𝔸_K)^1` is unimodular.
-* `MeasureTheory.Measure.isMulRightInvariant_adelicPointsNormOne`: Haar measures on `G(𝔸_K)^1`
-  are right invariant.
+* `MeasureTheory.Measure.isMulRightInvariant_adelicPointsNormOne`,
+  `MeasureTheory.Measure.isMulLeftInvariant_adelicPointsNormOne`: left Haar measures on
+  `G(𝔸_K)^1` are right invariant, and right Haar measures are left invariant.
 * `TauCeti.AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_adjointModulus`: for a closed
   subgroup `M` of `G`, the modular character of `M(𝔸_K) ⊆ G(𝔸_K)` is the modulus of `M`.
 * `TauCeti.AdelicPoints.modularCharacter_infinitePoints_eq_one`,
@@ -218,6 +219,13 @@ instance _root_.MeasureTheory.Measure.isMulRightInvariant_adelicPointsNormOne
     [MeasurableSpace (normOne K H)] [BorelSpace (normOne K H)] (μ : Measure (normOne K H))
     [μ.IsHaarMeasure] : μ.IsMulRightInvariant :=
   Measure.isMulRightInvariant_of_modularCharacter_eq_one μ modularCharacter_normOne_eq_one
+
+/-- Every right invariant measure on `G(𝔸_K)^1` that is finite on compact sets is left invariant,
+for every affine group `G` of finite type over a number field `K`. -/
+instance _root_.MeasureTheory.Measure.isMulLeftInvariant_adelicPointsNormOne
+    [MeasurableSpace (normOne K H)] [BorelSpace (normOne K H)] (μ : Measure (normOne K H))
+    [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ] : μ.IsMulLeftInvariant :=
+  Measure.isMulLeftInvariant_of_modularCharacter_eq_one μ modularCharacter_normOne_eq_one
 
 /-! ### Reductive groups -/
 

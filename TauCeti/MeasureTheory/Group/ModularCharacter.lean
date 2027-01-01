@@ -71,6 +71,8 @@ cover gives the right translation identity for every Haar measure on this group.
   `∫ Δ(h⁻¹) f(h⁻¹) dμ(h) = ∫ f dμ` for a right invariant measure `μ`.
 * `TauCeti.le_ker_modularCharacter_of_isCompact` and `TauCeti.center_le_ker_modularCharacter`:
   the modular character is trivial on every compact subgroup and on the centre.
+* `MeasureTheory.Measure.isMulLeftInvariant_of_modularCharacter_eq_one`: such a measure is left
+  invariant if the modular character is trivial.
 * `Subgroup.modularCharacter_coe_eq_of_le_ker`: if the modular character of `G` is trivial on a
   discrete subgroup, it restricts to that of the subgroup.
 * `Subgroup.smulInvariantMeasure_of_le_ker_modularCharacter`: a right invariant measure finite on
@@ -810,6 +812,15 @@ theorem Measure.map_left_mul_eq_modularCharacter_inv_smul [SigmaCompactSpace G]
       simp only [Function.comp_def, mul_inv_rev, inv_inv]
     _ = _ := by rw [he, Measure.inv_def, Measure.map_smul _ measurable_inv.aemeasurable,
       ← Measure.inv_def, Measure.inv_inv]
+
+omit [SecondCountableTopology G] [T2Space G] in
+variable (μ) in
+/-- A right invariant measure finite on compact sets, on a σ-compact group with trivial modular
+character, is also left invariant. -/
+theorem Measure.isMulLeftInvariant_of_modularCharacter_eq_one [SigmaCompactSpace G]
+    [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ]
+    (h : ∀ g : G, Measure.modularCharacter g = 1) : μ.IsMulLeftInvariant :=
+  ⟨fun g ↦ by rw [Measure.map_left_mul_eq_modularCharacter_inv_smul, h, one_smul]⟩
 
 omit [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G] in
 /-- If the modular character of `G` is trivial on a discrete subgroup `Γ`, then it restricts to the

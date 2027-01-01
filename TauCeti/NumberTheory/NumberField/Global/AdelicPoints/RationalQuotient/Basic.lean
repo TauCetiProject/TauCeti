@@ -37,9 +37,9 @@ multiplication, and right translation by `g` is the action of `MulOpposite.op g`
 * `MeasureTheory.Measure.exists_isFundamentalDomain_range_adelicPointsDiagonal`,
   `MeasureTheory.Measure.exists_isFundamentalDomain_rationalSubgroupOfNormOne`: measurable
   fundamental domains for `G(K)` on `G(𝔸_K)` and on `G(𝔸_K)^1`.
-* `MeasureTheory.Measure.smulInvariantMeasure_range_adelicPointsDiagonal`,
-  `MeasureTheory.Measure.smulInvariantMeasure_rationalSubgroupOfNormOne`: right Haar measures on
-  `G(𝔸_K)` and on `G(𝔸_K)^1` are invariant under left multiplication by `G(K)`.
+* `MeasureTheory.Measure.smulInvariantMeasure_range_adelicPointsDiagonal`: right Haar measures on
+  `G(𝔸_K)` are invariant under left multiplication by `G(K)`. On `G(𝔸_K)^1` they are left invariant
+  (`MeasureTheory.Measure.isMulLeftInvariant_adelicPointsNormOne`).
 * `MeasureTheory.Measure.exists_unique_quotientMeasure_range_adelicPointsDiagonal`,
   `MeasureTheory.Measure.exists_unique_quotientMeasure_rationalSubgroupOfNormOne`: existence and
   uniqueness of the invariant measures on `G(K)\G(𝔸_K)` and `G(K)\G(𝔸_K)^1` that satisfy the
@@ -128,12 +128,6 @@ section NormOne
 
 variable [MeasurableSpace (normOne K H)] [BorelSpace (normOne K H)] (μ : Measure (normOne K H))
   [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ]
-
-/-- A right Haar measure on `G(𝔸_K)^1` is invariant under left multiplication by `G(K)`. -/
-instance _root_.MeasureTheory.Measure.smulInvariantMeasure_rationalSubgroupOfNormOne :
-    SMulInvariantMeasure (rationalSubgroupOfNormOne K H) (normOne K H) μ :=
-  Subgroup.smulInvariantMeasure_of_le_ker_modularCharacter
-    rationalSubgroupOfNormOne_le_ker_modularCharacter μ
 
 /-- The quotient measure on `G(K)\G(𝔸_K)^1` of a right Haar measure on `G(𝔸_K)^1` is invariant under
 right translation. -/
