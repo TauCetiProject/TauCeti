@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 public import TauCeti.RepresentationTheory.Automorphic.SquareIntegrable.Basic
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 import Mathlib.Analysis.Calculus.Deriv.Star
+import TauCeti.Algebra.Lie.CompactRealForm.Basic
 import TauCeti.Dynamics.Flow.IntegralDeriv
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Basic
 
@@ -321,18 +322,8 @@ theorem peterssonForm_lie_left (Z : ℂ ⊗[ℝ] GroupLieAlgebra I G)
     (f f' : smoothSquareIntegrable I χ ν) :
     peterssonForm I χ ν ⁅Z, f⁆ f' =
       -peterssonForm I χ ν f ⁅tmulConj (GroupLieAlgebra I G) Z, f'⁆ := by
-  induction Z using TensorProduct.inductionOn with
-  | tmul z X =>
-    have h (c : ℂ) (g : smoothSquareIntegrable I χ ν) :
-        ⁅c ⊗ₜ[ℝ] X, g⁆ = c • ⁅(1 : ℂ) ⊗ₜ[ℝ] X, g⁆ := by
-      rw [TensorProduct.tmul_eq_smul_one_tmul]
-      exact smul_lie (L := ℂ ⊗[ℝ] GroupLieAlgebra I G) c _ g
-    rw [tmulConj_tmul, h z f, h (conj z) f', LinearMap.map_smulₛₗ, LinearMap.smul_apply, map_smul,
-      peterssonForm_lie_one_tmul_left, smul_neg]
-  | add Z W hZ hW =>
-    have h (Z W) (g : smoothSquareIntegrable I χ ν) : ⁅Z + W, g⁆ = ⁅Z, g⁆ + ⁅W, g⁆ :=
-      add_lie (L := ℂ ⊗[ℝ] GroupLieAlgebra I G) Z W g
-    rw [map_add, h, h, map_add, LinearMap.add_apply, map_add, hZ, hW, neg_add]
+  simpa only [tmulConj_tmulConj] using TauCeti.apply_tmulConj_lie (P := peterssonForm I χ ν)
+    peterssonForm_lie_one_tmul_left (tmulConj (GroupLieAlgebra I G) Z) f f'
 
 end Lie
 

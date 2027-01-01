@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne
-public import TauCeti.RepresentationTheory.Automorphic.RightTranslation
+public import TauCeti.RepresentationTheory.Automorphic.RightTranslation.Basic
 public import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
@@ -69,7 +69,7 @@ example {G H : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G] [OpensM
         IsCompactOperator fun v : N ↦ ∫ g, (f g : ℂ) • π.subrepresentation N hN g v ∂μ) :
     (π.subrepresentation N hN).IsDiscretelyDecomposable :=
   (hπ.subrepresentation hN).isDiscretelyDecomposable fun _ ↦
-    ContRepresentation.exists_isCompactOperator_apply_ne_zero_of_integral
-      (ContRepresentation.continuous_subrepresentation_apply hcont) μ h
+    Set.image_univ ▸ ContRepresentation.exists_isCompactOperator_apply_ne_zero_of_integral
+      (ContRepresentation.continuous_subrepresentation_apply hcont) μ h Filter.univ_mem
 
 end TauCeti.Examples.RightTranslation

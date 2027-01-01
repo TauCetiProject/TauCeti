@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.LinearPMap
 public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Geometry.Lie.Adjoint.Derivation
@@ -28,7 +29,8 @@ vectors. This file adds:
 * for commutative coefficients `R` (for instance `R = ℂ`), the `R`-linear extension of the derived
   action to `R ⊗[ℝ] 𝔤`, with `dπ(a ⊗ X) = a • dπ(X)` (so `dπ(i ⊗ X) = i • dπ(X)` for complex
   representations), the induced module structure over `U(R ⊗[ℝ] 𝔤)`, and the Lie module structure
-  over `R ⊗[ℝ] 𝔤` with `⁅x, v⁆ = dπ(x) v`, whose `U(R ⊗[ℝ] 𝔤)`-representation is that action.
+  over `R ⊗[ℝ] 𝔤` with `⁅x, v⁆ = dπ(x) v`, whose `U(R ⊗[ℝ] 𝔤)`-representation is that action;
+* the operator of `u ∈ U(R ⊗[ℝ] 𝔤)` as an unbounded operator on `V` with domain the smooth vectors.
 
 ## Main definitions
 
@@ -40,6 +42,8 @@ vectors. This file adds:
   `U(R ⊗[ℝ] 𝔤)` on the smooth vectors.
 * `ContRepresentation.instLieModuleTensorProductLieSmoothVectors`: the Lie module structure of the
   smooth vectors over `R ⊗[ℝ] 𝔤`.
+* `ContRepresentation.envelopingPMap I π u`: the operator of `u ∈ U(R ⊗[ℝ] 𝔤)` on the smooth
+  vectors, as an unbounded operator on `V`.
 
 ## Main results
 
@@ -53,6 +57,10 @@ vectors. This file adds:
   `ContIntertwiningMap.mapLieSmoothVectors_lieSmoothVectorsBaseChangeDerivedAction`: the extended
   derived action of the trivial representation is zero, and continuous intertwiners commute with
   the extended derived actions.
+* `ContRepresentation.lieSmoothVectorsAction_lie`: the adjoint covariance of the Lie module of
+  smooth vectors, `π(g) ⁅x, v⁆ = ⁅Ad(g) x, π(g) v⁆`.
+* `ContIntertwiningMap.mapLieSmoothVectors_representation`: continuous intertwiners commute with the
+  action of `U(R ⊗[ℝ] 𝔤)`.
 * `ContRepresentation.representation_lieSmoothVectors`: the `U(R ⊗[ℝ] 𝔤)`-representation of the
   Lie module of smooth vectors is `lieSmoothVectorsBaseChangeEnvelopingAction I π`.
 
@@ -297,6 +305,19 @@ theorem tmul_lie_lieSmoothVectors (a : R) (X : LeftInvariantDerivation I G)
     (v : lieSmoothVectors I π) : ⁅a ⊗ₜ[ℝ] X, v⁆ = a • lieSmoothVectorsDerivative I π X v := by
   rw [lie_lieSmoothVectors_def, lieSmoothVectorsBaseChangeDerivedAction_tmul, LinearMap.smul_apply]
 
+/-- **Adjoint covariance of the Lie module of smooth vectors**: `π(g) ⁅x, v⁆ = ⁅Ad(g) x, π(g) v⁆`
+for `x ∈ R ⊗[ℝ] Lie(G)`, where `Ad(g)` is extended `R`-linearly. -/
+theorem lieSmoothVectorsAction_lie (g : G) (x : R ⊗[ℝ] LeftInvariantDerivation I G)
+    (v : lieSmoothVectors I π) :
+    lieSmoothVectorsAction I π g ⁅x, v⁆ =
+      ⁅(TauCeti.Lie.Ad (I := I) g).baseChange R x, lieSmoothVectorsAction I π g v⁆ := by
+  induction x with
+  | tmul a X =>
+    refine Subtype.ext ?_
+    have hv : π g⁻¹ (π g v) = v := by simpa using π.apply_inv_apply (g := g⁻¹) (v := (v : V))
+    simp [lieDerivative_Ad, hv]
+  | add x y hx hy => simp only [add_lie, map_add, hx, hy]
+
 /-- **The `R`-Lie module of smooth vectors** over `R ⊗[ℝ] Lie(G)`. -/
 instance instLieModuleTensorProductLieSmoothVectors :
     LieModule R (R ⊗[ℝ] LeftInvariantDerivation I G) (lieSmoothVectors I π) :=
@@ -314,6 +335,62 @@ theorem representation_lieSmoothVectors :
     TauCeti.UniversalEnvelopingAlgebra.representation_ι,
     lieSmoothVectorsBaseChangeEnvelopingAction_ι]
   exact LinearMap.ext fun v ↦ by rw [LieModule.toEnd_apply_apply, lie_lieSmoothVectors_def]
+
+variable {I π} in
+/-- The map on smooth vectors induced by a continuous intertwiner commutes with the operators of the
+enveloping algebra of `R ⊗[ℝ] Lie(G)`. -/
+theorem _root_.ContIntertwiningMap.mapLieSmoothVectors_representation
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [Module R W] [IsScalarTower ℝ R W]
+    [ContinuousConstSMul R W] {ρ : ContRepresentation R G W} (f : ContIntertwiningMap π ρ)
+    (u : UniversalEnvelopingAlgebra R (R ⊗[ℝ] LeftInvariantDerivation I G))
+    (v : lieSmoothVectors I π) :
+    f.mapLieSmoothVectors (TauCeti.UniversalEnvelopingAlgebra.representation R
+        (R ⊗[ℝ] LeftInvariantDerivation I G) (lieSmoothVectors I π) u v) =
+      TauCeti.UniversalEnvelopingAlgebra.representation R (R ⊗[ℝ] LeftInvariantDerivation I G)
+        (lieSmoothVectors I ρ) u (f.mapLieSmoothVectors v) := by
+  rw [UniversalEnvelopingAlgebra.map_representation_of_map_lie LieHom.id f.mapLieSmoothVectors
+    fun x v ↦ ?_, TauCeti.UniversalEnvelopingAlgebra.map_id, AlgHom.id_apply]
+  rw [LieHom.id_apply, lie_lieSmoothVectors_def, lie_lieSmoothVectors_def,
+    f.mapLieSmoothVectors_lieSmoothVectorsBaseChangeDerivedAction]
+
+/-- The operator of an element `u` of the enveloping algebra of `R ⊗[ℝ] Lie(G)` in a representation
+`π`, as an unbounded operator on the representation space whose domain is the space of smooth
+vectors. -/
+def envelopingPMap (u : UniversalEnvelopingAlgebra R (R ⊗[ℝ] LeftInvariantDerivation I G)) :
+    V →ₗ.[R] V where
+  domain := lieSmoothVectors I π
+  toFun := (lieSmoothVectors I π).subtype ∘ₗ
+    TauCeti.UniversalEnvelopingAlgebra.representation R _ _ u
+
+variable {I π} {u : UniversalEnvelopingAlgebra R (R ⊗[ℝ] LeftInvariantDerivation I G)}
+
+@[simp]
+theorem envelopingPMap_domain : (envelopingPMap I π u).domain = lieSmoothVectors I π :=
+  (rfl)
+
+@[simp]
+theorem envelopingPMap_apply (v : (envelopingPMap I π u).domain) :
+    envelopingPMap I π u v =
+      (TauCeti.UniversalEnvelopingAlgebra.representation R (R ⊗[ℝ] LeftInvariantDerivation I G)
+        (lieSmoothVectors I π) u
+          ⟨v, (envelopingPMap_domain (π := π) (u := u)).le v.property⟩ : V) :=
+  (rfl)
+
+/-- The pair `(v, u v)` lies in the graph of the operator of `u` for each smooth vector `v`. -/
+theorem mem_graph_envelopingPMap (v : lieSmoothVectors I π) :
+    ((v : V), (TauCeti.UniversalEnvelopingAlgebra.representation R
+      (R ⊗[ℝ] LeftInvariantDerivation I G) (lieSmoothVectors I π) u v : V)) ∈
+        (envelopingPMap I π u).graph :=
+  -- The domain of `envelopingPMap` is the space of smooth vectors by definition.
+  (envelopingPMap I π u).mem_graph v
+
+/-- The graph of the operator of `u` consists of the pairs `(v, u v)`, for `v` smooth. -/
+theorem mem_graph_envelopingPMap_iff {p : V × V} :
+    p ∈ (envelopingPMap I π u).graph ↔ ∃ v : lieSmoothVectors I π,
+      (v : V) = p.1 ∧ (TauCeti.UniversalEnvelopingAlgebra.representation R
+        (R ⊗[ℝ] LeftInvariantDerivation I G) (lieSmoothVectors I π) u v : V) = p.2 :=
+  -- The domain of `envelopingPMap` is the space of smooth vectors by definition.
+  LinearPMap.mem_graph_iff _
 
 end BaseChange
 

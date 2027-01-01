@@ -169,8 +169,7 @@ theorem adelicIntegratedOperator_tmul (a : LieTestFunction I G) (f : compactlySu
       (π.restrict (.inr G Gf))
       (continuous_restrict_apply hπ (.prodMk_right 1)) m _ v), ← integral_smul]
   refine integral_congr_ae (.of_forall fun h ↦ ?_)
-  have hπ' : π (g, h) v = π (g, 1) (π (1, h) v) := by rw [← mul_apply_eq_comp, ← map_mul]; simp
-  simp [mul_smul, hπ']
+  simp [mul_smul]
 
 /-- The two operators in `adelicIntegratedOperator_tmul` commute: `π(a ⊗ f) = π(f) ∘ π(a)`. -/
 theorem adelicIntegratedOperator_tmul' (a : LieTestFunction I G)

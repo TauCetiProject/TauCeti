@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.L2
-public import TauCeti.RepresentationTheory.Automorphic.RightTranslation
+public import TauCeti.RepresentationTheory.Automorphic.RightTranslation.Basic
 public import TauCeti.RepresentationTheory.Automorphic.TraceFormula.Geometric
 public import TauCeti.RepresentationTheory.Continuous.Integrated.Trace
 import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Trace

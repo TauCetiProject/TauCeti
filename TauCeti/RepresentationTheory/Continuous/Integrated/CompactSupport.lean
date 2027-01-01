@@ -268,8 +268,8 @@ theorem integratedOperatorCc_mem_adjoin_range {G V : Type*} [Monoid G] [Topologi
     (μ : Measure G) [IsFiniteMeasureOnCompacts μ] (f : C_c(G, ℂ)) :
     integratedOperatorCc π hπ μ f ∈ VonNeumannAlgebra.adjoin (Set.range π) :=
   -- By definition, `integratedOperatorCc` is an `orbitIntegralCLM`.
-  VonNeumannAlgebra.orbitIntegralCLM_mem _ _ (integrable_compactlySupported_smul π hπ μ f)
-    (.of_forall fun g ↦ SMulMemClass.smul_mem _ (VonNeumannAlgebra.subset_adjoin _ ⟨g, rfl⟩))
+  Set.image_univ ▸ VonNeumannAlgebra.orbitIntegralCLM_smul_mem_adjoin_image f π
+    (Set.subset_univ _) (integrable_compactlySupported_smul π hπ μ f)
 
 end Unitary
 

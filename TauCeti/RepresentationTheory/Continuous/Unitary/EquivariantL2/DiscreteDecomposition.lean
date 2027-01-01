@@ -132,8 +132,8 @@ theorem exists_isCompactOperator_apply_ne_zero_rightTranslation {u : Equivariant
     (hu : u ≠ 0) :
     ∃ T ∈ VonNeumannAlgebra.adjoin (Set.range (rightTranslation G ℂ ω ρ)),
       IsCompactOperator T ∧ T u ≠ 0 := by
-  refine ContRepresentation.exists_isCompactOperator_apply_ne_zero_of_integral
-    continuous_rightTranslation_apply_of_isClosed haar (fun U hU ↦ ?_) hu
+  refine Set.image_univ ▸ ContRepresentation.exists_isCompactOperator_apply_ne_zero_of_integral
+    continuous_rightTranslation_apply_of_isClosed haar (fun U hU ↦ ?_) Filter.univ_mem hu
   obtain ⟨φ, hφ0, hφU, hφ1⟩ := exists_nonneg_tsupport_subset_integral_eq_one haar hU
   exact ⟨φ, φ.continuous, φ.hasCompactSupport, hφ0, fun h0 ↦ by simp [h0] at hφ1,
     (subset_tsupport _).trans hφU, isCompactOperator_integral_smul_rightTranslation
