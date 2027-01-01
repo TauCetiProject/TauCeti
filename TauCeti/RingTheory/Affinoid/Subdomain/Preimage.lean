@@ -28,8 +28,9 @@ inverse images along morphisms of affinoid spectra and under finite intersection
   `Sp A`, represented by the composite of `φ'` with that map.
 * **Inverse images along finite maps.** If `ψ : A → C` is finite, the inverse image of `U` in
   `Sp C` is represented by the map from `C` into the algebraic tensor product `B ⊗[A] C`, the
-  pushout `AlgHom.Pushout φ ψ`: no completion is needed, and the representing algebra is finite
-  over `B`.
+  pushout `AlgHom.Pushout φ ψ`: no completion is needed. That `B ⊗[A] C` is finite over `B` is
+  `AlgHom.Pushout.finite_inl`, and the restriction of a finite morphism over an affinoid subdomain
+  is `TauCeti.AffinoidSubdomain.comapSections_finite`.
 
 The inverse-image statement only uses the universal property of the pushout among affinoid
 algebras: for any commutative square `χ ∘ φ = θ ∘ ψ` whose corner `D` is a pushout of `B` and
@@ -213,9 +214,9 @@ variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Complete
 /-- **Inverse images of affinoid subdomains along finite maps.** Let `φ : A → B` represent
 `U ⊆ Sp A` as an affinoid subdomain, and let `ψ : A → C` be a finite map into an affinoid algebra.
 Then the inverse image of `U` under `Sp C → Sp A` is represented by the map `C → B ⊗[A] C`,
-`c ↦ 1 ⊗ c`, into the algebraic tensor product, with no completion. Its representing algebra is
-finite over `B`: a finite morphism of affinoid spaces restricts over `U` to a finite morphism,
-whose coordinate algebra is the algebraic base change of `C` to `B`. -/
+`c ↦ 1 ⊗ c`, into the algebraic tensor product, with no completion. That `B ⊗[A] C` is finite
+over `B` is `AlgHom.Pushout.finite_inl`; that a finite morphism restricts over an affinoid
+subdomain to a finite morphism is `TauCeti.AffinoidSubdomain.comapSections_finite`. -/
 theorem preimage_inr_of_finite {φ : A →ₐ[K] B} {U : Set (MaximalSpectrum A)}
     (h : IsAffinoidSubdomainMap φ U) (hC : IsAffinoidAlgebra K C) {ψ : A →ₐ[K] C}
     (hψ : ψ.Finite) :
