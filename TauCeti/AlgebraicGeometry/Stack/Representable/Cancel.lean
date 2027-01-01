@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Stack.Representable.Diagonal
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
 public import TauCeti.AlgebraicGeometry.Stack.TwoFiberProduct
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
-import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Pasting
+import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftPasting
 
 /-!
 # Cancellation for morphisms representable by algebraic spaces
@@ -79,21 +79,20 @@ is `f : X ⟶ Y`. -/
 theorem IsRepresentableBySpaces.of_postcomp {f : X ⟶ Y} {g : Y ⟶ Z}
     (hg : IsRepresentableBySpaces g) (hfg : IsRepresentableBySpaces (f ≫ g)) :
     IsRepresentableBySpaces f := (isRepresentableBySpaces_iff f).2 fun T y ↦ by
-  -- `Y_T = Y ×_Z T` and `X ×_Y Y_T = X ×_Z T` are representable by algebraic spaces.
-  let p := twoFiberProduct.fst.{u + 1, u} g (y ≫ g)
-  have hYT : IsRepresentableBySpace (twoFiberProduct.{u + 1, u} g (y ≫ g)) :=
-    (isRepresentableBySpace_iff_of_isEquivalence
-      (twoFiberProduct.swap.{u + 1, u} g (y ≫ g))).2 ((isRepresentableBySpaces_iff g).1 hg (y ≫ g))
+  -- `Y_T = T ×_Z Y` and `Y_T ×_Y X = T ×_Z X` are representable by algebraic spaces.
+  let p := twoFiberProduct.snd.{u + 1, u} (y ≫ g) g
+  have hYT : IsRepresentableBySpace (twoFiberProduct.{u + 1, u} (y ≫ g) g) :=
+    (isRepresentableBySpaces_iff g).1 hg (y ≫ g)
   have hXT : IsRepresentableBySpace (twoFiberProduct.{u + 1, u} p f) :=
     (isRepresentableBySpace_iff_of_isEquivalence
-      (twoFiberProduct.pullbackLeftPullbackFstSwap.{u + 1, u} g (y ≫ g) f)).2
+      (twoFiberProduct.pullbackLeftPullbackSnd.{u + 1, u} (y ≫ g) g f)).2
         ((isRepresentableBySpaces_iff _).1 hfg (y ≫ g))
-  -- `y` factors as `T ⟶ Y_T ⟶ Y`, so `T ×_Y X` is the base change of `X ×_Y Y_T ⟶ Y_T`.
+  -- `y` factors as `T ⟶ Y_T ⟶ Y`, so `T ×_Y X` is the base change of `Y_T ×_Y X ⟶ Y_T`.
   let s : (StackInGroupoids.ofScheme T).toSchPseudofunctor ⟶
-      twoFiberProduct.{u + 1, u} g (y ≫ g) :=
-    twoFiberProduct.lift.{u + 1, u} g (y ≫ g) y (𝟙 _) (λ_ (y ≫ g)).symm
+      twoFiberProduct.{u + 1, u} (y ≫ g) g :=
+    twoFiberProduct.lift.{u + 1, u} (y ≫ g) g (𝟙 _) y (λ_ (y ≫ g))
   exact (isRepresentableBySpace_twoFiberProduct_iff_of_iso
-    (twoFiberProduct.liftCompFst.{u + 1, u} g (y ≫ g) _ _ _) f).1
+    (twoFiberProduct.liftCompSnd.{u + 1, u} (y ≫ g) g _ _ _) f).1
       ((isRepresentableBySpace_iff_of_isEquivalence
         (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} p f s)).1
           ((isRepresentableBySpaces_iff _).1

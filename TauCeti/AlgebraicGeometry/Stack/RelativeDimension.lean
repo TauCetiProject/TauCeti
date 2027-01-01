@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
 import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
 import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
 import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftEquiv
+import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftPasting
 import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Pasting
 import TauCeti.Topology.LocallyConstant.Basic
 
@@ -385,16 +386,16 @@ theorem relDimAt_eq_zero_of_isEtaleSpace (hf : RepresentableProperty Spaces.IsEt
   rw [Scheme.Hom.fiberDimAt_eq_zero_of_locallyQuasiFinite] at h₁
   exact_mod_cast h₁.symm
 
-/-- **Charts of a composite.** Let `T` be a scheme over `Z`, let `V` be an étale chart of `Y ×_Z T`
+/-- **Charts of a composite.** Let `T` be a scheme over `Z`, let `V` be an étale chart of `T ×_Z Y`
 and `W` one of `V ×_Y X`. Then `W` is an étale chart of `T ×_Z X`, because `V ×_Y X` is étale over
-`(Y ×_Z T) ×_Y X`. -/
+`(T ×_Z Y) ×_Y X`. -/
 private theorem exists_chart_comp {g : Y ⟶ Z} {V : Scheme.{u}}
     {z : (ofScheme T).toSchPseudofunctor ⟶ Z}
-    {ψ : (ofScheme V).toSchPseudofunctor ⟶ twoFiberProduct.{u + 1, u} g z}
+    {ψ : (ofScheme V).toSchPseudofunctor ⟶ twoFiberProduct.{u + 1, u} z g}
     (hψ : RepresentableProperty Spaces.IsEtaleSpace ψ) {h : V ⟶ T}
-    (e : ψ ≫ twoFiberProduct.snd.{u + 1, u} g z = ofSheafMap (Scheme.fppfTopology.yoneda.map h))
+    (e : ψ ≫ twoFiberProduct.fst.{u + 1, u} z g = ofSheafMap (Scheme.fppfTopology.yoneda.map h))
     {ψ' : (ofScheme W).toSchPseudofunctor ⟶
-      twoFiberProduct.{u + 1, u} (ψ ≫ twoFiberProduct.fst.{u + 1, u} g z) f}
+      twoFiberProduct.{u + 1, u} (ψ ≫ twoFiberProduct.snd.{u + 1, u} z g) f}
     (hψ' : RepresentableProperty Spaces.IsEtaleSpace ψ') {h' : W ⟶ V}
     (e' : ψ' ≫ twoFiberProduct.fst.{u + 1, u} _ f =
       ofSheafMap (Scheme.fppfTopology.yoneda.map h')) :
@@ -404,9 +405,9 @@ private theorem exists_chart_comp {g : Y ⟶ Z} {V : Scheme.{u}}
           ofSheafMap (Scheme.fppfTopology.yoneda.map (h' ≫ h)) ∧
         Nonempty (Ψ ≫ twoFiberProduct.snd.{u + 1, u} z (f ≫ g) ≅
           ψ' ≫ twoFiberProduct.snd.{u + 1, u} _ f) := by
-  let q := twoFiberProduct.fst.{u + 1, u} g z
+  let q := twoFiberProduct.snd.{u + 1, u} z g
   let D := twoFiberProduct.pastingLift.{u + 1, u} q f ψ ψ'
-  let A := twoFiberProduct.pullbackLeftPullbackFstSwap.{u + 1, u} g z f
+  let A := twoFiberProduct.pullbackLeftPullbackSnd.{u + 1, u} z g f
   have hD : RepresentableProperty Spaces.IsEtaleSpace D :=
     (representableProperty_comp_iff_of_isEquivalence
       (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} q f ψ)).1
@@ -416,18 +417,18 @@ private theorem exists_chart_comp {g : Y ⟶ Z} {V : Scheme.{u}}
     (hD.comp (hψ.baseChange_snd _)).comp_of_isEquivalence A, ?_, ⟨?_⟩⟩
   · refine .trans ?_ (ofSchemeMap_comp h' h).symm
     refine Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete ?_
-    -- The projection of `D` to `Y ×_Z T` factors through `ψ` by the 2-cell of `V ×_{Y ×_Z T} _`.
+    -- The projection of `D` to `T ×_Z Y` factors through `ψ` by the 2-cell of `V ×_{T ×_Z Y} _`.
     let η : (D ≫ twoFiberProduct.snd.{u + 1, u} ψ (twoFiberProduct.fst.{u + 1, u} q f)) ≫
         twoFiberProduct.fst.{u + 1, u} q f ≅ (ψ' ≫ twoFiberProduct.fst.{u + 1, u} _ f) ≫ ψ :=
       α_ _ _ _ ≪≫ whiskerLeftIso D (twoFiberProduct.iso.{u + 1, u} ψ _).symm ≪≫
         (α_ _ _ _).symm ≪≫
           whiskerRightIso (twoFiberProduct.pastingLiftCompFst.{u + 1, u} q f ψ ψ') ψ
     exact α_ _ _ _ ≪≫ whiskerLeftIso _
-      (twoFiberProduct.pullbackLeftPullbackFstSwapCompFst.{u + 1, u} g z f) ≪≫
+      (twoFiberProduct.pullbackLeftPullbackSndCompFst.{u + 1, u} z g f) ≪≫
         (α_ _ _ _).symm ≪≫ whiskerRightIso η _ ≪≫ α_ _ _ _ ≪≫
           eqToIso (congrArg (· ≫ _) e') ≪≫ whiskerLeftIso _ (eqToIso e)
   · exact α_ _ _ _ ≪≫ whiskerLeftIso _
-      (twoFiberProduct.pullbackLeftPullbackFstSwapCompSnd.{u + 1, u} g z f) ≪≫
+      (twoFiberProduct.pullbackLeftPullbackSndCompSnd.{u + 1, u} z g f) ≪≫
         twoFiberProduct.pastingLiftCompSndCompSnd.{u + 1, u} q f ψ ψ'
 
 /-- **Relative dimension of a composite.** Let `f : X ⟶ Y` be flat and locally of finite type and
@@ -440,23 +441,16 @@ theorem relDimAt_comp (hf : RepresentableProperty Spaces.FlatSpace f)
   -- A chart `V` of `T ×_Z Y` at the image of `p`, and a chart `W` of `V ×_Y X` at `p`.
   obtain ⟨T, z, V, h, ψ, v, hψ, e, hv⟩ :=
     hg.isRepresentableBySpaces.exists_chart_twoFiberProduct_of_point (pointSetMap f p)
-  let ψ₁ := ψ ≫ twoFiberProduct.swap.{u + 1, u} z g
-  have hψ₁ : RepresentableProperty Spaces.IsEtaleSpace ψ₁ := hψ.comp_of_isEquivalence _
-  let q := twoFiberProduct.fst.{u + 1, u} g z
-  let eq : ψ₁ ≫ q ≅ ψ ≫ twoFiberProduct.snd.{u + 1, u} z g :=
-    α_ _ _ _ ≪≫ whiskerLeftIso ψ (twoFiberProduct.swapCompFst.{u + 1, u} z g)
   obtain ⟨W, ψ', h', hψ', e', hW⟩ :=
-    hf.isRepresentableBySpaces.exists_chart_twoFiberProduct (ψ₁ ≫ q)
-  obtain ⟨w, hwv, hsnd'⟩ := hW v p (by rw [pointSetOfHom_eq_of_iso eq, hv])
+    hf.isRepresentableBySpaces.exists_chart_twoFiberProduct
+      (ψ ≫ twoFiberProduct.snd.{u + 1, u} z g)
+  obtain ⟨w, hwv, hsnd'⟩ := hW v p hv
   have : Flat h' := Spaces.FlatSpace.yoneda_map_iff.1 <|
     hf.prop_of_isEtaleSpace (fun _ _ _ h ↦ h.smoothSpace.flatSpace) hψ' e'
   have := locallyOfFiniteType_of_chart hf' hψ' e'
   have := locallyOfFiniteType_of_chart hg hψ e
   -- `W` is also a chart of `T ×_Z X`.
-  obtain ⟨Ψ, hΨ, hfst, ⟨eΨ⟩⟩ := exists_chart_comp hψ₁ (h := h) (by
-    rw [← e]
-    exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
-      whiskerLeftIso ψ (twoFiberProduct.swapCompSnd.{u + 1, u} z g))) hψ' e'
+  obtain ⟨Ψ, hΨ, hfst, ⟨eΨ⟩⟩ := exists_chart_comp hψ e hψ' e'
   have hsnd : pointSetOfHom (Ψ ≫ twoFiberProduct.snd.{u + 1, u} z (f ≫ g)) w = p := by
     rw [pointSetOfHom_eq_of_iso eΨ, hsnd']
   have h₁ := fiberDimAt_eq_relDimAt (hf'.comp hg) hΨ hfst w

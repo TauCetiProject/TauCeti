@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.OfPullback
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
 public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe.Base
-import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Pasting
+import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftPasting
 
 /-!
 # Composites of morphisms representable by algebraic spaces
@@ -190,17 +190,16 @@ theorem isRepresentableBySpace_twoFiberProduct {X Y P : SchPseudofunctor.{u}} {f
 
 /-- **Composites of morphisms representable by algebraic spaces** (Stacks, Lemma 94.9.9 (0301)).
 If `f : X ⟶ Y` and `g : Y ⟶ Z` are representable by algebraic spaces, so is `f ≫ g`: for a
-scheme `T` over `Z`, the 2-fibre product `T ×_Z X` is `(Y ×_Z T) ×_Y X`, the base change of `f`
-along the algebraic space `Y ×_Z T`. -/
+scheme `T` over `Z`, the 2-fibre product `T ×_Z X` is `(T ×_Z Y) ×_Y X`, the base change of `f`
+along the algebraic space `T ×_Z Y`. -/
 @[stacks 0301]
 theorem comp {X Y Z : SchPseudofunctor.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
     (hf : IsRepresentableBySpaces f) (hg : IsRepresentableBySpaces g) :
     IsRepresentableBySpaces (f ≫ g) := (isRepresentableBySpaces_iff _).2 fun T t ↦ by
   refine (isRepresentableBySpace_iff_of_isEquivalence
-    (twoFiberProduct.pullbackLeftPullbackFstSwap.{u + 1, u} g t f)).1 ?_
+    (twoFiberProduct.pullbackLeftPullbackSnd.{u + 1, u} t g f)).1 ?_
   exact hf.isRepresentableBySpace_twoFiberProduct
-    ((isRepresentableBySpace_iff_of_isEquivalence (twoFiberProduct.swap.{u + 1, u} t g)).1
-      ((isRepresentableBySpaces_iff g).1 hg t)) _
+    ((isRepresentableBySpaces_iff g).1 hg t) _
 
 end IsRepresentableBySpaces
 

@@ -13,17 +13,16 @@ import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 Let `α : F ⟶ H`, `β : G ⟶ H` and `γ : K ⟶ F` be strong transformations of category-valued
 pseudofunctors. The pasting law `twoFiberProduct.pullbackRightPullbackFst` compares
-`twoFiberProduct γ (fst α β)` with `twoFiberProduct (γ ≫ α) β`. This file gives the versions in
-which the 2-fibre product of `α` and `β` is the left factor, and compares their projections. It also
-lifts maps into `twoFiberProduct (γ ≫ α) β` along the pasting equivalence, and compares the
-projections of the lift with those of the original map.
+`twoFiberProduct γ (fst α β)` with `twoFiberProduct (γ ≫ α) β`. This file gives the version in
+which the 2-fibre product of `α` and `β` is the left factor, and compares its projections; see
+`twoFiberProduct.pullbackLeftPullbackSnd` for the one along the second projection. It also lifts
+maps into `twoFiberProduct (γ ≫ α) β` along the pasting equivalence, and compares the projections
+of the lift with those of the original map.
 
 ## Main declarations
 
 * `TauCeti.Stack.twoFiberProduct.pullbackLeftPullbackFst`: the comparison
   `twoFiberProduct (fst α β) γ ⟶ twoFiberProduct (γ ≫ α) β`, whose components are equivalences.
-* `TauCeti.Stack.twoFiberProduct.pullbackLeftPullbackFstSwap`: the comparison
-  `twoFiberProduct (fst α β) γ ⟶ twoFiberProduct β (γ ≫ α)`, whose components are equivalences.
 * `TauCeti.Stack.twoFiberProduct.pastingLift`: the lift of a map into `twoFiberProduct (γ ≫ α) β` to
   `twoFiberProduct γ (fst α β)`, with `pastingLiftComp`, `pastingLiftCompFst` and
   `pastingLiftCompSndCompSnd`.
@@ -62,28 +61,6 @@ def pullbackLeftPullbackFstCompSnd :
 instance isEquivalence_pullbackLeftPullbackFst_app (X : LocallyDiscrete Cᵒᵖ) :
     ((pullbackLeftPullbackFst α β γ).app X).toFunctor.IsEquivalence := by
   rw [pullbackLeftPullbackFst]
-  infer_instance
-
-/-- The pasting law `(F ×_H G) ×_F K ⟶ G ×_H K`: `pullbackLeftPullbackFst` followed by the
-interchange of the factors. Its components are equivalences
-(`isEquivalence_pullbackLeftPullbackFstSwap_app`). -/
-def pullbackLeftPullbackFstSwap : twoFiberProduct (fst α β) γ ⟶ twoFiberProduct β (γ ≫ α) :=
-  pullbackLeftPullbackFst α β γ ≫ swap (γ ≫ α) β
-
-/-- The first projection after `pullbackLeftPullbackFstSwap` is the composite of the projections
-`twoFiberProduct (fst α β) γ ⟶ twoFiberProduct α β ⟶ G`. -/
-def pullbackLeftPullbackFstSwapCompFst :
-    pullbackLeftPullbackFstSwap α β γ ≫ fst β (γ ≫ α) ≅ fst (fst α β) γ ≫ snd α β :=
-  α_ _ _ _ ≪≫ whiskerLeftIso _ (swapCompFst (γ ≫ α) β) ≪≫ pullbackLeftPullbackFstCompSnd α β γ
-
-/-- The second projection after `pullbackLeftPullbackFstSwap` is the projection to `K`. -/
-def pullbackLeftPullbackFstSwapCompSnd :
-    pullbackLeftPullbackFstSwap α β γ ≫ snd β (γ ≫ α) ≅ snd (fst α β) γ :=
-  α_ _ _ _ ≪≫ whiskerLeftIso _ (swapCompSnd (γ ≫ α) β) ≪≫ pullbackLeftPullbackFstCompFst α β γ
-
-instance isEquivalence_pullbackLeftPullbackFstSwap_app (X : LocallyDiscrete Cᵒᵖ) :
-    ((pullbackLeftPullbackFstSwap α β γ).app X).toFunctor.IsEquivalence := by
-  rw [pullbackLeftPullbackFstSwap]
   infer_instance
 
 section pastingLift
