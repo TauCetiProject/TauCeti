@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Derivation.ToSquareZero
 public import TauCeti.RingTheory.Derivation.Topology
 public import TauCeti.Topology.Algebra.Module.HausdorffReduction
+public import TauCeti.Topology.Algebra.Ring.Ideal
 import TauCeti.RingTheory.Derivation.Quotient.Basic
 
 /-!
@@ -153,7 +154,8 @@ theorem sectionDerivation_section (x : A ⧸ I) : σ.sectionDerivation hσ (σ x
 theorem continuous_sectionDerivation (hcont : Continuous σ) :
     Continuous (σ.sectionDerivation hσ) :=
   (I.toHausdorffReduction.continuous.comp <| .subtype_mk (continuous_id.sub <|
-    hcont.comp continuous_quot_mk) _).congr fun a ↦ (sectionDerivation_apply σ hσ a).symm
+    hcont.comp (Ideal.Quotient.isOpenQuotientMap_mk I).continuous) _).congr fun a ↦
+      (sectionDerivation_apply σ hσ a).symm
 
 end AlgHom
 
@@ -216,12 +218,13 @@ comes from a continuous derivation of `A ⧸ I`. The first map is the compositio
 `A → A ⧸ I`, which is the algebra map of `A ⧸ I` by definition. -/
 theorem exact_compAlgebraMap_toNormal :
     Function.Exact
-      (compAlgebraMap k N (C := A ⧸ I) (I.continuous_mkQ.congr fun _ ↦ rfl)) (toNormal k I N) := by
+      (compAlgebraMap k N (C := A ⧸ I) (Ideal.Quotient.isOpenQuotientMap_mk I).continuous)
+      (toNormal k I N) := by
   intro D
   rw [toNormal_apply, Derivation.liftHausdorffConormal_eq_zero_iff]
   refine ⟨fun h ↦ ?_, ?_⟩
   · refine ⟨⟨D.val.liftQuotient I h, mem_continuousDerivationSubmodule.2 <|
-      isQuotientMap_quot_mk.continuous_iff.2 <|
+      (Ideal.Quotient.isOpenQuotientMap_mk I).isQuotientMap.continuous_iff.2 <|
         (mem_continuousDerivationSubmodule.1 D.property).congr fun a ↦
           (Derivation.liftQuotient_mk I D.val h a).symm⟩, ?_⟩
     ext a

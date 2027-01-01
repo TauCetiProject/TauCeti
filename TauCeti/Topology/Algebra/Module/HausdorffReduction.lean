@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 public import TauCeti.Topology.Algebra.LinearTopology
+import TauCeti.Topology.Algebra.Ring.Ideal
 
 /-!
 # The Hausdorff reduction of a topological module modulo an ideal
@@ -178,7 +179,7 @@ the module is. -/
 instance [ContinuousAdd A] [ContinuousSMul A M] :
     ContinuousSMul (A ⧸ I) (HausdorffReduction I M) where
   continuous_smul := by
-    rw [← (I.isOpenQuotientMap_mkQ.prodMap .id).continuous_comp_iff]
+    rw [← ((Ideal.Quotient.isOpenQuotientMap_mk I).prodMap .id).continuous_comp_iff]
     exact (continuous_smul (M := A) (X := HausdorffReduction I M)).congr fun p ↦
       (TauCeti.quotient_mk_smul_of_isScalarTower p.1 p.2).symm
 

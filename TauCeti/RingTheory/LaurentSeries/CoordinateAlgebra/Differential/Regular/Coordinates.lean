@@ -104,7 +104,7 @@ functional which sends the class of `f` to the restriction of `∂f/∂q_(i,j)` 
 It is zero for `j ≥ 0` (`TauCeti.LaurentCoordinateAlgebra.conormalCoeff_of_nonneg`). -/
 def conormalCoeff (p : ι × ℤ) : (regularIdeal ι k).HausdorffConormal →L[𝒜₀] 𝒜₀ :=
   have h : Continuous fun f ↦ Ideal.Quotient.mk (regularIdeal ι k) (coeff p (d ι k f)) :=
-    continuous_quot_mk.comp ((continuous_coeff p).comp continuous_d)
+    (QuotientRing.isOpenQuotientMap_mk _).continuous.comp ((continuous_coeff p).comp continuous_d)
   Derivation.liftHausdorffConormal ((Algebra.linearMap 𝒜 𝒜₀ ∘ₗ coeff p).compDer (d ι k)) <|
     h.congr fun f ↦ (linearMap_comp_coeff_compDer_apply p f).symm
 

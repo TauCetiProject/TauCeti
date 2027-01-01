@@ -117,6 +117,7 @@ instance : SMul (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra ι k �
 /-- The algebra of functions on regular tuples is discrete, since the ideal of regular tuples is
 open. In particular all its derivations are continuous. -/
 instance : DiscreteTopology (LaurentCoordinateAlgebra ι k ⧸ regularIdeal ι k) :=
+  -- by definition, this is the quotient of the additive group by the subgroup underlying the ideal
   QuotientAddGroup.discreteTopology (isOpen_regularIdeal ι k)
 
 variable (ι k) in
@@ -129,7 +130,6 @@ def regularSection :
 
 /-- The section sends the restriction of `f` to the polynomial in the coordinates `q_(i,j)`,
 `j ≥ 0`, with the same restriction. -/
-@[simp]
 theorem regularSection_mk (f : LaurentCoordinateAlgebra ι k) :
     regularSection ι k (Ideal.Quotient.mk _ f) = stageLift 0 (proj 0 f) := by
   rw [regularSection, Ideal.Quotient.liftₐ_apply]

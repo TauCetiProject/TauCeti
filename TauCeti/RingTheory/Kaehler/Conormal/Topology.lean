@@ -216,15 +216,15 @@ theorem conormalToDifferential_add_kaehlerSection
     (hρ : ∀ a, ρ (I.toHausdorffReduction (d a)) = σ.sectionDerivation hσ a)
     (ω : I.HausdorffReduction Ω) :
     I.conormalToDifferential d hd (ρ ω) + d.kaehlerSection σ hσ (r ω) = ω := by
-  let F : I.HausdorffReduction Ω →L[A ⧸ I] I.HausdorffReduction Ω :=
-    (I.conormalToDifferential d hd).comp ρ +
-      { toLinearMap := d.kaehlerSection σ hσ ∘ₗ r
-        cont := hrc.congr fun ω ↦ by simp }
-  have h : F = .id (A ⧸ I) _ := by
+  have hD : Continuous (I.toHausdorffReduction.toLinearMap.compDer d) :=
+    (I.toHausdorffReduction.continuous.comp hd).congr fun a ↦ by simp
+  have h : Derivation.liftOfConormalSplitting _ hD hσ ρ r hrc = .id (A ⧸ I) _ := by
     refine ContinuousLinearMap.ext_on hdense ?_
     rintro _ ⟨a, rfl⟩
-    simp [F, hr, hρ, AlgHom.sectionDerivation_apply]
-  simpa [F] using congr($h ω)
+    simp [Derivation.liftOfConormalSplitting_toHausdorffReduction _ hD hσ hr hrc hρ]
+  have hω := Derivation.liftOfConormalSplitting_apply _ hD hσ ρ r hrc ω
+  rw [h, ContinuousLinearMap.id_apply] at hω
+  rw [conormalToDifferential, Derivation.kaehlerSection, ← hω]
 
 /-- **Exactness of the conormal sequence in the middle**, under the hypotheses of the splitting
 `Ideal.conormalToDifferential_add_kaehlerSection`. -/
