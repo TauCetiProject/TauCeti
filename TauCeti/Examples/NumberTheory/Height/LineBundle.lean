@@ -10,7 +10,9 @@ public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Presentation
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
 public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+public import TauCeti.NumberTheory.Height.LineBundle.BaseLocus
 public import TauCeti.NumberTheory.Height.LineBundle.ProjectiveSpace
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.GlobalSections.RegularPair
 import TauCeti.NumberTheory.Height.Affine
 
 /-!
@@ -24,6 +26,11 @@ import TauCeti.NumberTheory.Height.Affine
   the largest value at an absolute value `w`.
 * The line bundle `𝒪(-1)` on projective space has a presentation as a quotient of globally generated
   line bundles, and its Weil height is minus the class of the height.
+* The base locus of `𝒪(1)` on projective space is empty, and the height is a nonnegative height
+  function of `𝒪(1)`.
+* If a line bundle has no nonzero section, its base locus is the whole scheme, so the lower bound
+  for heights off the base locus says nothing. This happens for `𝒪(-1)` on the projective line, and
+  over `ℚ` no height function of `𝒪(-1)` is bounded below.
 * The structure sheaf has Weil height zero, and on `Spec K` every line bundle has.
 * Replacing the sections `X`, `Y` of `𝒪(1)` on the projective line by `X`, `Y`, `X + Y` changes the
   largest value at an absolute value by a factor at most two, and not at all if the absolute value
@@ -87,7 +94,79 @@ example :
       Rat.logHeight_eq_max_abs_of_gcd_eq_one (by decide), hmax]
     simp
 
+/-- **Check.** The base locus of `𝒪(1)` on projective space is empty. -/
+example : (InvertibleSheaf.baseIdeal
+    ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule ι K) 1, inferInstance⟩
+      fun s ↦ s).support = ⊥ := by
+  rw [Scheme.IdealSheafData.support_eq_bot_iff, InvertibleSheaf.baseIdeal_eq_top_iff]
+  exact top_unique <| Proj.iSup_nonvanishingLocus_polynomialCoordinateSection_eq_top.ge.trans <|
+    iSup_le fun i ↦ le_iSup (fun s ↦ Scheme.Modules.nonvanishingLocus
+      (Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule ι K) 1) s) _
+
+/-- **Check.** The height on projective space is a nonnegative height function of `𝒪(1)`. -/
+example : 0 ≤ projectiveSpaceHeight K Ω (ι := ι) ∧
+    HeightClass.mk (projectiveSpaceHeight K Ω (ι := ι)) =
+      weilHeight K Ω (Additive.ofMul (LineBundleClass.mk
+        ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule ι K) 1, inferInstance⟩)) :=
+  ⟨fun x ↦ InvertibleSheaf.sectionsHeight_nonneg K _ _ x.val, by
+    rw [weilHeight_twistingSheaf, one_zsmul]⟩
+
 end ProjectiveSpace
+
+section NoSections
+
+/-- **Check.** If a line bundle has no nonzero section, its base locus is the whole scheme, so there
+are no points off the base locus. -/
+theorem support_baseIdeal_eq_top {X : Scheme.{u}} (L : InvertibleSheaf X)
+    (hL : ∀ s : Γ(L.obj, ⊤), s = 0) : (L.baseIdeal fun s : Γ(L.obj, ⊤) ↦ s).support = ⊤ := by
+  have h : L.baseIdeal (fun s : Γ(L.obj, ⊤) ↦ s) = ⊥ :=
+    le_bot_iff.mp <| (L.baseIdeal_le_iff _ _).mpr fun s ↦ by
+      rw [hL s, InvertibleSheaf.zeroIdealSheaf_zero]
+  rw [h, Scheme.IdealSheafData.support_bot]
+
+/-- **Check.** The base locus of `𝒪(-1)` on the projective line is the whole projective line. -/
+example (K : Type u) [Field K] : (InvertibleSheaf.baseIdeal
+    ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule (Fin 2) K) (-1), inferInstance⟩
+      fun s ↦ s).support = ⊤ :=
+  support_baseIdeal_eq_top _ <| Proj.twistingSheaf_top_eq_zero_of_regular_pair_of_neg
+    (MvPolynomial.X_mem_homogeneousSubmodule 0) one_pos
+    (MvPolynomial.X_mem_homogeneousSubmodule 1) one_pos
+    (mem_nonZeroDivisors_of_ne_zero (MvPolynomial.X_ne_zero 0))
+    (fun _ h ↦ (MvPolynomial.X_dvd_mul_iff.mp h).resolve_left
+      fun h' ↦ zero_ne_one (MvPolynomial.X_dvd_X.mp h')) neg_one_lt_zero
+
+/-- **Check.** Over `ℚ`, no height function of `𝒪(-1)` on the projective line is bounded below: the
+height of `[1 : n]` is `log n`. So the restriction to points off the base locus is needed. -/
+example {h : SchemePointTopology.Points (R := ℚ)
+      (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) ℚ) ↘ Spec (.of ℚ)) → ℝ}
+    (hh : HeightClass.mk h = weilHeight ℚ ℚ (Additive.ofMul (LineBundleClass.mk
+      ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule (Fin 2) ℚ) (-1), inferInstance⟩))) :
+    ¬ BddBelow (Set.range h) := by
+  rw [weilHeight_twistingSheaf, neg_one_zsmul, ← Submodule.Quotient.mk_neg] at hh
+  obtain ⟨C, hC⟩ := HeightClass.mk_eq_mk_iff.mp hh
+  rintro ⟨B, hB⟩
+  obtain ⟨n, hn⟩ := exists_nat_gt (Real.exp (C - B))
+  have hn₁ : (1 : ℝ) ≤ n := Nat.one_le_cast.mpr <|
+    Nat.cast_pos.mp ((Real.exp_pos _).trans hn)
+  have hv : ((↑) : ℤ → ℚ) ∘ ![1, (n : ℤ)] ≠ 0 := fun h ↦ one_ne_zero (congrFun h 0)
+  have hmax : ⨆ i, |(![1, (n : ℤ)] : Fin 2 → ℤ) i| = n :=
+    le_antisymm (ciSup_le fun i ↦ by
+      fin_cases i
+      · simpa using Nat.one_le_cast.mp hn₁
+      · simp) (Finite.le_ciSup_of_le 1 (by simp))
+  have hx := hC (projectiveSpacePoint ℚ ℚ _ hv)
+  have hlog : projectiveSpaceHeight ℚ ℚ (projectiveSpacePoint ℚ ℚ _ hv) = Real.log n := by
+    have := GeneralizedGlobalField.normalizedHeight_algebraMap_comp (K := ℚ) (Ω := ℚ)
+      (((↑) : ℤ → ℚ) ∘ ![1, (n : ℤ)])
+    rw [projectiveSpaceHeight_projectiveSpacePoint]
+    refine this.trans ?_
+    rw [Rat.logHeight_eq_max_abs_of_gcd_eq_one (by simp [Finset.gcd, Fin.univ_succ]), hmax]
+    simp
+  rw [Pi.neg_apply, hlog] at hx
+  linarith [(abs_le.mp hx).2, hB (Set.mem_range_self (projectiveSpacePoint ℚ ℚ _ hv)),
+    (Real.lt_log_iff_exp_lt (by linarith)).mpr hn]
+
+end NoSections
 
 section Trivial
 
