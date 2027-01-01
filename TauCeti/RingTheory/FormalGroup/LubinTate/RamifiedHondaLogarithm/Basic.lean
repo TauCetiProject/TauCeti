@@ -51,7 +51,7 @@ between the formal and the ordinary sum of two points are of second order. So th
 * `Units.norm_ramifiedHondaLog_sub_ramifiedHondaLog_le`: `‖a - b‖ ≤ c` implies
   `‖ℓ(a) - ℓ(b)‖ ≤ c`.
 * `Units.associated_ramifiedHondaLog`: `ℓ(b)` is a unit times `b` for `‖b‖ < c`.
-* `TauCeti.HasRamifiedHondaLog.ramifiedHondaLog_map`: if `ℓ(g(X)) = π ℓ(X)`, then
+* `TauCeti.HasRamifiedHondaLog.ramifiedHondaLog_algHom_apply`: if `ℓ(g(X)) = π ℓ(X)`, then
   `ℓ(κ(g)) = ϖ ℓ(κ(X))` for every homomorphism `κ` from `O⟦X⟧` to the closed unit ball with
   `‖κ(X)‖ < 1`.
 * `TauCeti.HasRamifiedHondaLog.ramifiedHondaLog_toTopNilpotentPointHom`: if the series of a
@@ -293,7 +293,7 @@ include hπ hq in
 /-- **The logarithm of the value of a series with `ℓ(g(X)) = π ℓ(X)`.** Let `κ` be a homomorphism of
 `O`-algebras from `O⟦X⟧` to the closed unit ball of `B`, with `‖κ(X)‖ < 1`, and let `q > 1`. Then
 `ℓ(κ(g)) = ϖ ℓ(κ(X))`. No continuity is assumed: `κ` need not be the evaluation at `κ(X)`. -/
-theorem HasRamifiedHondaLog.ramifiedHondaLog_map [CompleteSpace B] {g : PowerSeries O}
+theorem HasRamifiedHondaLog.ramifiedHondaLog_algHom_apply [CompleteSpace B] {g : PowerSeries O}
     (hg : HasRamifiedHondaLog π q g) {κ : PowerSeries O →ₐ[O] B} (hκ : ∀ p, ‖κ p‖ ≤ 1)
     (hX : ‖κ PowerSeries.X‖ < 1) :
     ϖ.ramifiedHondaLog q (κ g) = ϖ * ϖ.ramifiedHondaLog q (κ PowerSeries.X) := by
@@ -332,7 +332,7 @@ theorem HasRamifiedHondaLog.ramifiedHondaLog_toTopNilpotentPointHom [CompleteSpa
       ϖ * ϖ.ramifiedHondaLog q (ι x.val) := by
   let _ : UniformSpace O := ⊥
   let _ : ContinuousSMul O S := DiscreteTopology.instContinuousSMul O S
-  have h := hf.ramifiedHondaLog_map hπ hq (κ := ι.comp (PowerSeries.aeval x.hasEval))
+  have h := hf.ramifiedHondaLog_algHom_apply hπ hq (κ := ι.comp (PowerSeries.aeval x.hasEval))
     (fun _ ↦ hι _) (by simpa using hx)
   simpa [FormalGroupHom.val_toTopNilpotentPointHom, PowerSeries.coe_aeval] using h
 

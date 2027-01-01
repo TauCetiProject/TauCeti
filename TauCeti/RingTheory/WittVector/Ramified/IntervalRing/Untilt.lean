@@ -83,7 +83,8 @@ reduced, then `W(A⁺)` itself has `π`-torsion, but its coordinates are nilpote
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.quotientMap_intervalRingRestrict_bijective`:
   independence of the annulus.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.toIntervalRing_dvd_intervalRingRestrict_iff`:
-  divisibility by `ξ` can be tested on a smaller annulus which contains the exponent of `ξ`.
+  divisibility by `ξ` can be tested on a smaller annulus which contains the exponent of `ξ`, if the
+  `q`-power map of `A` is surjective.
 
 ## References
 
@@ -566,8 +567,9 @@ theorem IsDistinguishedAt.quotientMap_intervalRingRestrict_bijective
     (hpow.pow_surjective_unitClosedBall hq) hρ
     (by rw [toIntervalRing_map_inclusion]) (by rw [toIntervalRing_map_inclusion]) _
 
-/-- If `ξ` has exponent `ρ ∈ [r', s']`, then a function on the annulus with exponents in `[r, s]` is
-divisible by `ξ` if and only if its restriction to `[r', s']` is. -/
+/-- If `ξ` has exponent `ρ ∈ [r', s']`, and the `q`-power map of `A` is surjective, then a function
+on the annulus with exponents in `[r, s]` is divisible by `ξ` if and only if its restriction to
+`[r', s']` is. -/
 theorem IsDistinguishedAt.toIntervalRing_dvd_intervalRingRestrict_iff
     (hq : Function.Surjective fun a : A ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
     (hρ : ρ ∈ Set.Icc r' s') {b : B} : ιB' ξ ∣ res b ↔ ιB ξ ∣ b := by

@@ -162,6 +162,7 @@ theorem X_mem_nonZeroDivisors : (X : R⟦X⟧) ∈ nonZeroDivisors R⟦X⟧ :=
 theorem C_mem_nonZeroDivisors_iff {r : R} :
     (C r : R⟦X⟧) ∈ nonZeroDivisors R⟦X⟧ ↔ r ∈ nonZeroDivisors R := by
   rw [← monomial_zero_eq_C_apply]
+  -- `PowerSeries.monomial` is by definition `MvPowerSeries.monomial` in the variables from `Unit`.
   exact MvPowerSeries.monomial_mem_nonZeroDivisors
 
 /-- `X * C r` is a nonzerodivisor of `R⟦X⟧` if and only if `r` is one of `R`. -/

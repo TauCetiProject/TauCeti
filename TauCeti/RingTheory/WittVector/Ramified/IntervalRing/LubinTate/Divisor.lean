@@ -248,7 +248,7 @@ theorem intervalRingFrobenius_ramifiedHondaLog_wittLift_X (hy : f (ε .X : A) < 
   rw [hunif, hφ, hφ, intervalRingFrobenius_toIntervalRing, hg.frobenius_wittLift,
     PowerSeries.subst_X hg.hasSubst] at hmap
   rw [hmap, ← coe_intervalRingUniformizer]
-  exact hlog.ramifiedHondaLog_map (B := B[hr, hs])
+  exact hlog.ramifiedHondaLog_algHom_apply (B := B[hr, hs])
     (coe_intervalRingUniformizer hpow hπ hc hr hs).symm Finite.one_lt_card
     (κ := (ι[hr, hs]).comp (hg.wittLift ε)) (fun _ ↦ norm_toIntervalRing_le_one ..)
     (norm_toIntervalRing_wittLift_X_lt_one hA' hg ε hy)
