@@ -47,6 +47,16 @@ public section
 
 open Topology
 
+/-- Along a family tending to `x`, the values of a lower semicontinuous function converge
+to `f x` if they are eventually bounded above by a family with that limit. -/
+theorem LowerSemicontinuousAt.tendsto_of_eventually_le {X β ι : Type*} [TopologicalSpace X]
+    [LinearOrder β] [TopologicalSpace β] [OrderTopology β] {l : Filter ι}
+    {f : X → β} {x : X} (hf : LowerSemicontinuousAt f x) {a : ι → X} (ha : Filter.Tendsto a l (𝓝 x))
+    {g : ι → β} (hg : Filter.Tendsto g l (𝓝 (f x))) (h : ∀ᶠ i in l, f (a i) ≤ g i) :
+    Filter.Tendsto (fun i ↦ f (a i)) l (𝓝 (f x)) :=
+  tendsto_order.2 ⟨fun r hr ↦ ha.eventually (hf r hr),
+    fun _ hr ↦ (hg.eventually_lt_const hr).mp (h.mono fun _ hi hlt ↦ hi.trans_lt hlt)⟩
+
 /-- The set where an upper semicontinuous function lies strictly below a lower semicontinuous
 function is open. -/
 theorem UpperSemicontinuous.isOpen_lt {X β : Type*} [TopologicalSpace X] [LinearOrder β]

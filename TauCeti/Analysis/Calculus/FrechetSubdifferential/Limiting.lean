@@ -217,6 +217,34 @@ theorem mem_horizonSubdiff_iff_mem_closure :
     exact ⟨fun n ↦ (p n).1, w, fun n ↦ (p n).2.2.1, fun n ↦ ⟨hpos n, hw n⟩, hc, hu,
       hr.congr hfp, hv.congr hpw⟩
 
+/-- A limit of scaled regular subgradients is a horizon subgradient when the points and
+function values converge and the positive scales tend to zero. -/
+theorem mem_horizonSubdiff_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
+    {a : ι → E} {p : ι → StrongDual ℝ E} {c : ι → ℝ}
+    (hfin : f x ≠ ⊥ ∧ f x ≠ ⊤) (hp : ∀ᶠ n in l, p n ∈ regularSubdiff f (a n))
+    (ha : Tendsto a l (𝓝 x)) (hfa : Tendsto (fun n ↦ f (a n)) l (𝓝 (f x)))
+    (hc : ∀ᶠ n in l, 0 < c n) (hc0 : Tendsto c l (𝓝 0))
+    (hv : Tendsto (fun n ↦ c n • p n) l (𝓝 v)) : v ∈ horizonSubdiff f x :=
+  mem_horizonSubdiff_iff_mem_closure.2 ⟨hfin.1, hfin.2, mem_closure_of_tendsto
+    (ha.prodMk_nhds (hfa.prodMk_nhds (hc0.prodMk_nhds hv)))
+    ((hc.and hp).mono fun n hn ↦ ⟨rfl, hn.1, p n, hn.2, rfl⟩)⟩
+
+/-- The sum of a regular subgradient of `f₁` and a regular subgradient of `f₂` at `x` is a regular
+subgradient of `f₁ + f₂` at `x`. -/
+theorem add_mem_regularSubdiff {f₁ f₂ : E → EReal} {v₁ v₂ : StrongDual ℝ E}
+    (h₁ : v₁ ∈ regularSubdiff f₁ x) (h₂ : v₂ ∈ regularSubdiff f₂ x) :
+    v₁ + v₂ ∈ regularSubdiff (f₁ + f₂) x := by
+  obtain ⟨hb₁, ht₁, h₁⟩ := mem_regularSubdiff_iff.1 h₁
+  obtain ⟨hb₂, ht₂, h₂⟩ := mem_regularSubdiff_iff.1 h₂
+  refine mem_regularSubdiff_iff.2 ⟨by simp [EReal.add_eq_bot_iff, hb₁, hb₂],
+    EReal.add_ne_top ht₁ ht₂, fun ε hε ↦ ?_⟩
+  filter_upwards [h₁ _ (half_pos hε), h₂ _ (half_pos hε)] with y hy₁ hy₂
+  refine le_trans (le_of_eq ?_) (add_le_add hy₁ hy₂)
+  rw [add_add_add_comm, ← EReal.coe_add, Pi.add_apply]
+  congr 2
+  rw [add_apply]
+  ring
+
 /-- The regular subdifferential is convex. -/
 theorem convex_regularSubdiff (f : E → EReal) (x : E) : Convex ℝ (regularSubdiff f x) := by
   intro p hp q hq a b ha hb hab
@@ -455,6 +483,21 @@ theorem regularSubdiff_coe (f : E → ℝ) (x : E) :
 theorem _root_.HasFDerivAt.regularSubdiff_eq (hf : HasFDerivAt f f' x) :
     regularSubdiff (fun y ↦ (f y : EReal)) x = {f'} := by
   rw [regularSubdiff_coe, hf.frechetSubdifferential_eq]
+
+/-- Fermat's rule with a differentiable summand. -/
+theorem _root_.IsLocalMin.neg_mem_regularSubdiff_of_hasFDerivAt {f : E → EReal}
+    {g : E → ℝ} {g' : StrongDual ℝ E}
+    (h : IsLocalMin (fun y ↦ f y + (g y : EReal)) x) (hg : HasFDerivAt g g' x) (hb : f x ≠ ⊥)
+    (ht : f x ≠ ⊤) : -g' ∈ regularSubdiff f x := by
+  have hz := h.zero_mem_regularSubdiff (by simp [EReal.add_eq_bot_iff, hb])
+    (EReal.add_ne_top ht (EReal.coe_ne_top _))
+  have hn : -g' ∈ regularSubdiff (fun y ↦ (((-g) y : ℝ) : EReal)) x := by
+    rw [hg.neg.regularSubdiff_eq]
+    exact mem_singleton _
+  have he : (fun y ↦ f y + (g y : EReal)) + (fun y ↦ (((-g) y : ℝ) : EReal)) = f := by
+    funext y
+    rw [Pi.add_apply, Pi.neg_apply, EReal.coe_neg, ← sub_eq_add_neg, EReal.add_sub_cancel_right]
+  simpa only [zero_add, he] using add_mem_regularSubdiff hz hn
 
 /-- If `f` has strict derivative `f'` at `x`, then `f'` is its only limiting subgradient at `x`. -/
 theorem _root_.HasStrictFDerivAt.limitingSubdiff_eq (hf : HasStrictFDerivAt f f' x) :

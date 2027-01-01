@@ -6,17 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.FrechetSubdifferential.Limiting
-import Mathlib.Analysis.InnerProductSpace.EuclideanDist
-import Mathlib.Topology.Algebra.SeparationQuotient.FiniteDimensional
 import Mathlib.Topology.MetricSpace.Sequences
+import TauCeti.Analysis.Normed.Module.FiniteDimension.Euclidean
 import TauCeti.Topology.Semicontinuity.ERealAdd
 
 /-!
 # Sum rules for regular, limiting and horizon subdifferentials
 
 Let `f₁, f₂ : E → [-∞, ∞]`. Regular subgradients of `f₁` and `f₂` at the same point always add up to
-a regular subgradient of `f₁ + f₂`. In the other direction, a regular subgradient of `f₁ + f₂` at
-`x` is in general only approximately a sum, of regular subgradients at two points near `x`, and
+a regular subgradient of `f₁ + f₂`. For the reverse direction, suppose `E` is finite-dimensional
+and both functions are lower semicontinuous near `x`. A regular subgradient of `f₁ + f₂` at `x`
+is then approximately a sum of regular subgradients at two points near `x`, and
 passing to the limit needs a qualification condition: no nonzero `v` satisfies both `v ∈ ∂^∞f₁(x)`
 and `-v ∈ ∂^∞f₂(x)`. Without it the inclusion fails: for `f₁ t = -√t` on `[0, ∞)` and
 `f₂ t = -√(-t)` on `(-∞, 0]`, both `⊤` elsewhere, the sum is the indicator function of `{0}`, whose
@@ -24,9 +24,12 @@ limiting subdifferential at `0` is the whole line, while those of `f₁` and `f�
 
 ## Main results
 
-* `TauCeti.add_mem_regularSubdiff`: `∂̂f₁(x) + ∂̂f₂(x) ⊆ ∂̂(f₁ + f₂)(x)`.
-* `TauCeti.exists_mem_regularSubdiff_norm_add_sub_le`: the approximate sum rule.
-* `TauCeti.limitingSubdiff_add_subset`: the sum rule for limiting and horizon subdifferentials.
+* `TauCeti.add_mem_regularSubdiff` (in `Limiting`, without either hypothesis):
+  `∂̂f₁(x) + ∂̂f₂(x) ⊆ ∂̂(f₁ + f₂)(x)`.
+* `TauCeti.exists_mem_regularSubdiff_norm_add_sub_le`: the approximate sum rule in finite
+  dimension for functions lower semicontinuous near the base point.
+* `TauCeti.limitingSubdiff_add_subset`: the limiting and horizon sum rules in finite dimension
+  under local lower semicontinuity and the qualification condition.
 
 ## Proof
 
@@ -48,55 +51,6 @@ open Bornology Filter Metric Set Topology
 open scoped Pointwise
 
 namespace TauCeti
-
-section Seminormed
-
-variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {f f₁ f₂ : E → EReal} {x : E}
-  {v v₁ v₂ : StrongDual ℝ E}
-
-/-- The sum of a regular subgradient of `f₁` and a regular subgradient of `f₂` at `x` is a regular
-subgradient of `f₁ + f₂` at `x`. -/
-theorem add_mem_regularSubdiff (h₁ : v₁ ∈ regularSubdiff f₁ x) (h₂ : v₂ ∈ regularSubdiff f₂ x) :
-    v₁ + v₂ ∈ regularSubdiff (f₁ + f₂) x := by
-  obtain ⟨hb₁, ht₁, h₁⟩ := mem_regularSubdiff_iff.1 h₁
-  obtain ⟨hb₂, ht₂, h₂⟩ := mem_regularSubdiff_iff.1 h₂
-  refine mem_regularSubdiff_iff.2 ⟨by simp [EReal.add_eq_bot_iff, hb₁, hb₂],
-    EReal.add_ne_top ht₁ ht₂, fun ε hε ↦ ?_⟩
-  filter_upwards [h₁ _ (half_pos hε), h₂ _ (half_pos hε)] with y hy₁ hy₂
-  refine le_trans (le_of_eq ?_) (add_le_add hy₁ hy₂)
-  rw [add_add_add_comm, ← EReal.coe_add, Pi.add_apply]
-  congr 2
-  rw [add_apply]
-  ring
-
-/-- Fermat's rule with a differentiable summand. -/
-private theorem neg_mem_regularSubdiff_of_isLocalMin_add {g : E → ℝ} {g' : StrongDual ℝ E}
-    (h : IsLocalMin (fun y ↦ f y + (g y : EReal)) x) (hg : HasFDerivAt g g' x) (hb : f x ≠ ⊥)
-    (ht : f x ≠ ⊤) : -g' ∈ regularSubdiff f x := by
-  refine mem_regularSubdiff_iff.2 ⟨hb, ht, fun ε hε ↦ ?_⟩
-  filter_upwards [h, hg.isLittleO.bound hε] with y hy hyε
-  rw [Real.norm_eq_abs, abs_le] at hyε
-  lift f x to ℝ using ⟨ht, hb⟩ with α hα
-  induction hfy : f y with
-  | bot => simp [hfy, ← EReal.coe_add] at hy
-  | top => exact le_top
-  | coe r =>
-    rw [hfy] at hy
-    norm_cast at hy ⊢
-    rw [neg_apply]
-    linarith [hyε.2]
-
-end Seminormed
-
-/-- Closed balls of a finite-dimensional seminormed space are compact. -/
-private theorem isCompact_closedBall_of_finiteDimensional {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] (x : E) (r : ℝ) : IsCompact (closedBall x r) := by
-  have h : SeparationQuotient.mk ⁻¹' closedBall (SeparationQuotient.mk x) r = closedBall x r := by
-    ext y
-    simp [mem_closedBall, SeparationQuotient.dist_mk]
-  rw [← h]
-  exact SeparationQuotient.isInducing_mk.isCompact_preimage' (isCompact_closedBall _ _)
-    (by simp [SeparationQuotient.surjective_mk.range_eq])
 
 /-- The choice of the radius. -/
 private theorem exists_radius {E : Type*} [SeminormedAddCommGroup E] {u : E} {P : E → Prop}
@@ -120,24 +74,13 @@ private theorem hasFDerivAt_mul_norm_map_sub_sq (T : E →L[ℝ] H) (r : ℝ) (c
       ((2 * r) • (innerSL ℝ (T (y - c))).comp T) y := by
   have h : HasFDerivAt (fun y ↦ T (y - c)) T y :=
     T.hasFDerivAt.comp y ((hasFDerivAt_id y).sub_const c)
+  -- HasFDerivAt.norm_sq requires a normed domain, whereas E is only seminormed.
   have h' := ((hasStrictFDerivAt_norm_sq (T (y - c))).hasFDerivAt.comp y h).fun_const_smul r
   simp only [Function.comp_apply, smul_eq_mul] at h'
   refine h'.congr_fderiv ?_
   ext z
   simp
   ring
-
-/-- A linear map to a Euclidean space whose norm is equivalent to that of `E`, with one constant for
-both bounds. -/
-private theorem exists_euclidean_norm_le (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] : ∃ (n : ℕ) (T : E →L[ℝ] EuclideanSpace ℝ (Fin n)),
-      ∃ M > 0, (∀ z, ‖z‖ ≤ M * ‖T z‖) ∧ ‖T‖ ≤ M := by
-  let e := toEuclidean (E := SeparationQuotient E)
-  let T := e.toContinuousLinearMap ∘L SeparationQuotient.mkCLM ℝ E
-  have h1 := norm_nonneg e.symm.toContinuousLinearMap
-  have h2 := norm_nonneg T
-  refine ⟨_, T, 1 + ‖e.symm.toContinuousLinearMap‖ + ‖T‖, by positivity, fun z ↦ ?_, by linarith⟩
-  simpa [T] using e.symm.toContinuousLinearMap.le_of_opNorm_le (by linarith) (T z)
 
 /-- Cancellation of a finite summand. -/
 private theorem coe_add_coe_le_of_add_le {α β t t' g g' : ℝ} {z : EReal}
@@ -225,8 +168,9 @@ private theorem exists_isMinOn_decoupled [FiniteDimensional ℝ E] (T : E →L[�
     EReal.coe_ne_bot _ (le_bot_iff.1 (by simpa only [h, EReal.bot_add] using hv y hy))
   have hb₂ (y : E) (hy : y ∈ B) : f₂ y ≠ ⊥ := fun h ↦
     EReal.coe_ne_bot _ (le_bot_iff.1 (by simpa only [h, EReal.add_bot] using hv y hy))
-  have hK : IsCompact (B ×ˢ B) := (isCompact_closedBall_of_finiteDimensional u ρ).prod
-    (isCompact_closedBall_of_finiteDimensional u ρ)
+  have : LocallyCompactSpace E := .of_finiteDimensional_of_complete ℝ E
+  have : ProperSpace E := .of_locallyCompactSpace ℝ
+  have hK : IsCompact (B ×ˢ B) := (isCompact_closedBall u ρ).prod (isCompact_closedBall u ρ)
   have hsum : LowerSemicontinuousOn (fun p : E × E ↦ f₁ p.1 + f₂ p.2) (B ×ˢ B) :=
     LowerSemicontinuousOn.add' (h₁.comp continuousOn_fst mapsTo_fst_prod)
       (h₂.comp continuousOn_snd mapsTo_snd_prod) fun p hp ↦
@@ -244,7 +188,8 @@ private theorem exists_isMinOn_decoupled [FiniteDimensional ℝ E] (T : E →L[�
     rintro ⟨y, y'⟩ ⟨hy, -⟩ h0 hle
     exact mem_ball_of_map_sub_eq_zero T hT hε hρ h₂ hv hy (by simpa using h0) hle
   obtain ⟨r, hr, hU⟩ := hΨ.exists_forall_mem_of_add_coe_mul_le (c := c)
-    (d := fun p ↦ ‖T (p.1 - p.2)‖ ^ 2) hK (fun p hp ↦ hbot p hp _) (by fun_prop)
+    (d := fun p ↦ ‖T (p.1 - p.2)‖ ^ 2) hK (fun p hp ↦ hbot p hp _)
+    (ContinuousOn.lowerSemicontinuousOn (by fun_prop))
     (fun _ _ ↦ sq_nonneg _) (isOpen_ball.prod isOpen_ball : IsOpen (ball u ρ ×ˢ ball u ρ)) hdiag
   obtain ⟨⟨a, b⟩, hab, hmin⟩ := (hadd hΨ (g := fun p ↦ r * ‖T (p.1 - p.2)‖ ^ 2)
     (by fun_prop)).exists_isMinOn ⟨(u, u), mk_mem_prod hu hu⟩ hK
@@ -271,7 +216,7 @@ private theorem mem_regularSubdiff_of_isMinOn_decoupled (T : E →L[ℝ] H) {s r
   · have hg := ((hasFDerivAt_mul_norm_map_sub_sq T s u a).sub
       (v.hasFDerivAt.comp a ((hasFDerivAt_id a).sub_const u))).add
         (hasFDerivAt_mul_norm_map_sub_sq T r b a)
-    have h := neg_mem_regularSubdiff_of_isLocalMin_add (f := f₁) ?_ hg ha'.1 ha'.2
+    have h := IsLocalMin.neg_mem_regularSubdiff_of_hasFDerivAt (f := f₁) ?_ hg ha'.1 ha'.2
     · convert h using 1
       ext z
       simp
@@ -281,7 +226,7 @@ private theorem mem_regularSubdiff_of_isMinOn_decoupled (T : E →L[ℝ] H) {s r
       rw [← hα, ← hβ] at this
       rw [← hα]
       exact coe_add_coe_le_of_add_le this (add_comm _ _)
-  · have h := neg_mem_regularSubdiff_of_isLocalMin_add (f := f₂) ?_
+  · have h := IsLocalMin.neg_mem_regularSubdiff_of_hasFDerivAt (f := f₂) ?_
       (hasFDerivAt_mul_norm_map_sub_sq T r a b) hb'.1 hb'.2
     · convert h using 1
       ext z
@@ -371,19 +316,8 @@ end Fuzzy
 
 /-! ### The sum rule -/
 
-variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {f f₁ f₂ : E → EReal} {x : E}
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {f₁ f₂ : E → EReal} {x : E}
   {v : StrongDual ℝ E}
-
-/-- Membership in the horizon subdifferential from sequences whose scalars are positive only from
-some index on. -/
-private theorem mem_horizonSubdiff_of_tendsto {a : ℕ → E} {p : ℕ → StrongDual ℝ E} {c : ℕ → ℝ}
-    (hfin : f x ≠ ⊥ ∧ f x ≠ ⊤) (hp : ∀ n, p n ∈ regularSubdiff f (a n))
-    (ha : Tendsto a atTop (𝓝 x)) (hfa : Tendsto (fun n ↦ f (a n)) atTop (𝓝 (f x)))
-    (hc : ∀ᶠ n in atTop, 0 < c n) (hc0 : Tendsto c atTop (𝓝 0))
-    (hv : Tendsto (fun n ↦ c n • p n) atTop (𝓝 v)) : v ∈ horizonSubdiff f x :=
-  mem_horizonSubdiff_iff_mem_closure.2 ⟨hfin.1, hfin.2, mem_closure_of_tendsto
-    (ha.prodMk_nhds (hfa.prodMk_nhds (hc0.prodMk_nhds hv)))
-    (hc.mono fun n hn ↦ ⟨rfl, hn, p n, hp n, rfl⟩)⟩
 
 variable [FiniteDimensional ℝ E]
 
@@ -399,7 +333,9 @@ private theorem exists_subseq_tendsto_smul
     (hfb : Tendsto (fun n ↦ f₂ (b n)) atTop (𝓝 (f₂ x)))
     (hc₀ : Tendsto c atTop (𝓝 c₀)) (hv : Tendsto (fun n ↦ c n • (p n + q n)) atTop (𝓝 v)) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ w, Tendsto (fun n ↦ c (φ n) • p (φ n)) atTop (𝓝 w) := by
-  have : ProperSpace (StrongDual ℝ E) := ⟨isCompact_closedBall_of_finiteDimensional⟩
+  have : LocallyCompactSpace (StrongDual ℝ E) :=
+    .of_finiteDimensional_of_complete ℝ (StrongDual ℝ E)
+  have : ProperSpace (StrongDual ℝ E) := .of_locallyCompactSpace ℝ
   by_cases hR : ∃ R, ∃ᶠ n in atTop, c n • p n ∈ closedBall (0 : StrongDual ℝ E) R
   · obtain ⟨R, hR⟩ := hR
     obtain ⟨w, -, φ, hφ, hw⟩ := tendsto_subseq_of_frequently_bounded isBounded_closedBall hR
@@ -432,10 +368,10 @@ private theorem exists_subseq_tendsto_smul
     refine h.congr fun n ↦ ?_
     simp only [Function.comp_apply, smul_add, add_sub_cancel_left]
   have h0 := hq e
-    (mem_horizonSubdiff_of_tendsto hfin₁ (fun n ↦ hp (φ n)) (ha.comp hφ') (hfa.comp hφ')
-      (hφ'.eventually hcN0) (hcN.comp hφ') hlim)
-    (mem_horizonSubdiff_of_tendsto hfin₂ (fun n ↦ hq' (φ n)) (hb.comp hφ') (hfb.comp hφ')
-      (hφ'.eventually hcN0) (hcN.comp hφ') hq0)
+    (mem_horizonSubdiff_of_tendsto hfin₁ (.of_forall (fun n ↦ hp (φ n)))
+      (ha.comp hφ') (hfa.comp hφ') (hφ'.eventually hcN0) (hcN.comp hφ') hlim)
+    (mem_horizonSubdiff_of_tendsto hfin₂ (.of_forall (fun n ↦ hq' (φ n)))
+      (hb.comp hφ') (hfb.comp hφ') (hφ'.eventually hcN0) (hcN.comp hφ') hq0)
   simp [h0] at he
 
 /-- The common part of the two sum rules. -/
@@ -520,7 +456,9 @@ theorem limitingSubdiff_add_subset (h₁ : ∀ᶠ y in 𝓝 x, LowerSemicontinuo
         hc hlim
     have hpos : ∀ᶠ n in atTop, 0 < c (ψ n) := .of_forall fun n ↦ (hcw _).1
     exact add_mem_add
-      (mem_horizonSubdiff_of_tendsto hfin₁ hp ha hfa hpos (hc.comp hψ) hv₁)
-      (mem_horizonSubdiff_of_tendsto hfin₂ hq' hb hfb hpos (hc.comp hψ) hv₂)
+      (mem_horizonSubdiff_of_tendsto hfin₁ (.of_forall hp)
+        ha hfa hpos (hc.comp hψ) hv₁)
+      (mem_horizonSubdiff_of_tendsto hfin₂ (.of_forall hq')
+        hb hfb hpos (hc.comp hψ) hv₂)
 
 end TauCeti

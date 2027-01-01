@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Topology.Instances.EReal
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # Sums of lower semicontinuous extended-real functions: convergence and penalties
@@ -19,10 +20,10 @@ Facts about sums that involve lower semicontinuous functions with values in `[-�
 * `LowerSemicontinuousAt.tendsto_of_eventually_le_add`: if `f` is lower semicontinuous at `x`,
   `a → x`, and the values of `f` along `a` are at most `g + η` with `g → f x` and real `η → 0`, then
   they tend to `f x`.
-* `LowerSemicontinuousOn.exists_forall_mem_of_add_coe_mul_le`: the penalty method. If on a compact
-  set the points with `d = 0` and `f ≤ c` lie in the open set `U`, then so do all points with
-  `f + r d ≤ c`, for a sufficiently large penalty parameter `r`. In particular minimizers of
-  `f + r d` satisfy the constraint `d = 0` approximately.
+* `LowerSemicontinuousOn.exists_forall_mem_of_add_coe_mul_le`: the penalty method. On a compact
+  set `K`, let `f` and `d` be lower semicontinuous with `f ≠ ⊥` pointwise and `d ≥ 0`.
+  If the points with `d = 0` and `f ≤ c` lie in the open set `U`, then so do all points with
+  `f + r d ≤ c`, for some `r > 0`.
 -/
 
 public section
@@ -62,20 +63,19 @@ theorem LowerSemicontinuousAt.tendsto_of_eventually_le_add {ι : Type*} {l : Fil
     {f : X → EReal} {x : X} (hf : LowerSemicontinuousAt f x) {a : ι → X} (ha : Tendsto a l (𝓝 x))
     {g : ι → EReal} (hg : Tendsto g l (𝓝 (f x))) {η : ι → ℝ} (hη : Tendsto η l (𝓝 0))
     (h : ∀ᶠ i in l, f (a i) ≤ g i + (η i : EReal)) : Tendsto (fun i ↦ f (a i)) l (𝓝 (f x)) := by
-  have h1 : Tendsto (fun i ↦ g i + (η i : EReal)) l (𝓝 (f x)) := by
-    simpa [Function.comp_def] using (EReal.continuousAt_add (p := (f x, ((0 : ℝ) : EReal)))
-      (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))).tendsto.comp
-        (hg.prodMk_nhds ((continuous_coe_real_ereal.tendsto 0).comp hη))
-  exact tendsto_order.2 ⟨fun r hr ↦ ha.eventually (hf r hr),
-    fun r hr ↦ (h1.eventually_lt_const hr).mp (h.mono fun i hi hlt ↦ hi.trans_lt hlt)⟩
+  refine hf.tendsto_of_eventually_le ha (g := fun i ↦ g i + (η i : EReal)) ?_ h
+  simpa [Function.comp_def] using EReal.Tendsto.add hg
+    ((continuous_coe_real_ereal.tendsto 0).comp hη) (.inr (EReal.coe_ne_bot _))
+    (.inr (EReal.coe_ne_top _))
 
 /-- **The penalty method.** Let `f` be lower semicontinuous and never `⊥` on the compact set `K`,
-let `d ≥ 0` be a continuous real function on `K`, and let the open set `U` contain the points of `K`
+let `d ≥ 0` be lower semicontinuous on `K`, and let the open set `U` contain the points of `K`
 with `d x = 0` and `f x ≤ c`, for a real `c`. Then for some `r > 0` it contains all points of `K`
 with `f x + r * d x ≤ c`. -/
 theorem LowerSemicontinuousOn.exists_forall_mem_of_add_coe_mul_le {K U : Set X} {f : X → EReal}
     {d : X → ℝ} {c : ℝ} (hf : LowerSemicontinuousOn f K) (hK : IsCompact K)
-    (hbot : ∀ x ∈ K, f x ≠ ⊥) (hd : ContinuousOn d K) (hd0 : ∀ x ∈ K, 0 ≤ d x) (hU : IsOpen U)
+    (hbot : ∀ x ∈ K, f x ≠ ⊥) (hd : LowerSemicontinuousOn d K) (hd0 : ∀ x ∈ K, 0 ≤ d x)
+    (hU : IsOpen U)
     (h : ∀ x ∈ K, d x = 0 → f x ≤ c → x ∈ U) :
     ∃ r > 0, ∀ x ∈ K, f x + ((r * d x : ℝ) : EReal) ≤ c → x ∈ U := by
   have hK' : IsCompact ((K ∩ f ⁻¹' Iic c) \ U) := (hf.isCompact_inter_preimage_Iic hK _).diff hU
@@ -86,7 +86,7 @@ theorem LowerSemicontinuousOn.exists_forall_mem_of_add_coe_mul_le {K U : Set X} 
       (EReal.coe_nonneg.2 (mul_nonneg one_pos.le (hd0 x hx)))).trans hxc
     exact he.subset ⟨⟨hx, this⟩, hxU⟩
   obtain ⟨x₀, ⟨⟨hx₀, hx₀c⟩, hx₀U⟩, hmin⟩ :=
-    hK'.exists_isMinOn hne (hd.mono (sdiff_subset.trans inter_subset_left))
+    (hd.mono (sdiff_subset.trans inter_subset_left)).exists_isMinOn hne hK'
   have hδ : 0 < d x₀ := (hd0 x₀ hx₀).lt_of_ne' fun h0 ↦ hx₀U (h x₀ hx₀ h0 hx₀c)
   have hmc : m ≤ c := EReal.coe_le_coe_iff.1 ((hm x₀ hx₀).trans hx₀c)
   have hr : 0 < (c - m) / d x₀ + 1 := by have := sub_nonneg.2 hmc; positivity
