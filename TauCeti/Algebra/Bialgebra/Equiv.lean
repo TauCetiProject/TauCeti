@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Equiv
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # Bialgebra equivalences
@@ -33,6 +34,7 @@ whole condition. This is the common form of the statement that an affine group i
   identity.
 * `BialgEquiv.symm_trans_apply`: the inverse of a composite applies the two inverses in reverse
   order.
+* `BialgEquiv.toBialgHom_comp_inj`: composition with an equivalence can be cancelled on the left.
 * `BialgEquiv.arrowCongr_apply` and `BialgEquiv.arrowCongr_symm_apply`: it and its inverse are
   conjugation by the two equivalences.
 * `Bialgebra.counitBialgEquivOfSurjective_apply` and
@@ -73,6 +75,12 @@ theorem symm_trans_apply (e₁ : A ≃ₐc[R] B) (e₂ : B ≃ₐc[R] C) (z : C)
     (e₁.trans e₂).symm z = e₁.symm (e₂.symm z) := by
   apply EquivLike.injective (e₁.trans e₂)
   rw [apply_symm_apply, trans_apply, apply_symm_apply, apply_symm_apply]
+
+/-- Composition with a bialgebra equivalence can be cancelled on the left. -/
+@[simp]
+theorem toBialgHom_comp_inj (e : B ≃ₐc[R] C) {f g : A →ₐc[R] B} :
+    e.toBialgHom.comp f = e.toBialgHom.comp g ↔ f = g :=
+  BialgHom.cancel_left (by rw [coe_toBialgHom]; exact e.injective)
 
 end Trans
 

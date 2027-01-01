@@ -68,8 +68,13 @@ matches the Weyl groups of the tori.
   isomorphism of pinned groups induces an isomorphism of based root data.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_stabilizerAutHom_innerAut_eq`: every
   element of the Weyl group comes from an inner automorphism of the group.
-* `TauCeti.SplitMaximalTorus.RootModel.pinnedAutHom_injective`: over a domain of characteristic zero
-  a pinned automorphism is determined by its based automorphism.
+* `TauCeti.SplitMaximalTorus.RootModel.pinnedAutHom_injective_of_characterAction_injective`: if a
+  pinned automorphism is determined by its action on the characters of the torus, then it is
+  determined by its based automorphism. This applies over a domain of characteristic zero
+  (`TauCeti.SplitMaximalTorus.RootModel.pinnedAutHom_injective`).
+* `TauCeti.SplitMaximalTorus.RootModel.exists_pinnedAutHom_eq_iff`: a based automorphism `δ` comes
+  from a pinned automorphism exactly when some isomorphism transports the pinning to its reindexing
+  by `δ`.
 * `TauCeti.SplitMaximalTorus.RootModel.dualCotangentMap_simpleRootVector`: a pinned automorphism
   permutes the simple root vectors through its based automorphism.
 
@@ -388,8 +393,8 @@ end StabilizerAutHom
 section PinnedAutHom
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {R : Type u} [CommRing R]
-  [ConnectedSpace (PrimeSpectrum R)] {H : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
-  [Algebra.Smooth R H] {r : ℕ} {P : RootDatum ι X Y} {b : P.Base} {p : Pinning R H r}
+  [ConnectedSpace (PrimeSpectrum R)] {H : _root_.CommHopfAlgCat.{u} R} [Algebra.Smooth R H]
+  {r : ℕ} {P : RootDatum ι X Y} {b : P.Base} {p : Pinning R H r}
   (M : p.torus.RootModel p.borel b)
 
 /-- The automorphism of the root datum induced by a pinned automorphism preserves the base. -/
@@ -428,6 +433,14 @@ theorem characterEquiv_pinnedAutHom_smul (σ : p.pinnedAut) (x : X) :
   rw [← stabilizerAutHom_inclusion, characterEquiv_stabilizerAutHom_smul,
     p.torus_characterAction_inclusion]
 
+/-- If a pinned automorphism is determined by its action on the characters of the torus, then it is
+determined by its based automorphism. -/
+theorem pinnedAutHom_injective_of_characterAction_injective
+    (h : Function.Injective p.characterAction) : Function.Injective M.pinnedAutHom :=
+  fun σ τ hστ ↦ h <| Multiplicative.toAdd.injective <| AddEquiv.ext fun α ↦ by
+    obtain ⟨x, rfl⟩ := M.characterEquiv.surjective α
+    rw [← characterEquiv_pinnedAutHom_smul, ← characterEquiv_pinnedAutHom_smul, hστ]
+
 /-- The differential of a pinned automorphism permutes the simple root vectors as the inverse of its
 based automorphism permutes the simple roots. -/
 @[simp↓]
@@ -440,18 +453,32 @@ theorem dualCotangentMap_simpleRootVector (σ : p.pinnedAut) (i : b.support) :
     ← RootPairing.Equiv.root_indexEquiv_eq_smul]
   simp
 
+/-- A based automorphism `δ` of the root datum comes from a pinned automorphism exactly when there
+is an isomorphism which transports the pinning to its reindexing by `δ`. -/
+theorem exists_pinnedAutHom_eq_iff {δ : b.basedAut} : (∃ σ, M.pinnedAutHom σ = δ) ↔
+    ∃ f : H ≅ H, p.comapOfIso f = p.reindex (M.characterCongr M (δ : P.Aut)) := by
+  constructor
+  · rintro ⟨σ, rfl⟩
+    refine ⟨(σ : Aut H).asIso, (p.comapOfIso_eq_reindex_characterAction σ).trans
+      (congrArg _ ((M.eq_characterCongr_iff M).mpr fun x ↦ ?_))⟩
+    rw [← characterEquiv_pinnedAutHom_smul, ← RootPairing.Equiv.weightHom_apply_eq_smul,
+      RootPairing.Equiv.weightHom_apply]
+  · rintro ⟨f, hf⟩
+    let σ : p.pinnedAut := ⟨.of f, p.mem_pinnedAut_iff.mpr ⟨_, hf⟩⟩
+    refine ⟨σ, Subtype.ext ?_⟩
+    rw [← stabilizerAutHom_inclusion, stabilizerAutHom_eq_iff, Subgroup.coe_inclusion]
+    exact (p.comapOfIso_torus f).symm.trans (by rw [hf, Pinning.reindex_torus])
+
 end PinnedAutHom
 
 /-- Over a domain of characteristic zero, a pinned automorphism is determined by its based
 automorphism. -/
 theorem pinnedAutHom_injective {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {R : Type u}
     [CommRing R] [IsDomain R] [CharZero R] {H : _root_.CommHopfAlgCat.{u} R}
-    [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} {P : RootDatum ι X Y} {b : P.Base}
+    [Algebra.Smooth R H] {r : ℕ} {P : RootDatum ι X Y} {b : P.Base}
     {p : Pinning R H r} (M : p.torus.RootModel p.borel b) :
-    Function.Injective M.pinnedAutHom := fun σ τ h ↦ p.characterAction_injective <| by
-  refine Multiplicative.toAdd.injective (AddEquiv.ext fun α ↦ ?_)
-  obtain ⟨x, rfl⟩ := M.characterEquiv.surjective α
-  rw [← characterEquiv_pinnedAutHom_smul, ← characterEquiv_pinnedAutHom_smul, h]
+    Function.Injective M.pinnedAutHom :=
+  M.pinnedAutHom_injective_of_characterAction_injective p.characterAction_injective
 
 section PinnedAut
 
@@ -464,10 +491,7 @@ pinned automorphism of the group, by the isomorphism theorem. -/
 theorem pinnedAutHom_surjective : Function.Surjective M.pinnedAutHom := fun δ ↦ by
   obtain ⟨f, hf, -⟩ := M.existsUnique_pinning_comapOfIso_eq_reindex M (δ : P.Aut)
     (RootPairing.Base.map_eq_of_mem_basedAut δ.property)
-  let σ : p.pinnedAut := ⟨.of f, p.mem_pinnedAut_iff.mpr ⟨_, hf⟩⟩
-  refine ⟨σ, Subtype.ext ?_⟩
-  rw [← stabilizerAutHom_inclusion, stabilizerAutHom_eq_iff, Subgroup.coe_inclusion]
-  exact (p.comapOfIso_torus f).symm.trans (by rw [hf, Pinning.reindex_torus])
+  exact M.exists_pinnedAutHom_eq_iff.mpr ⟨f, hf⟩
 
 /-- **The pinned automorphisms of a reductive group are the based automorphisms of its root datum**,
 over a field of characteristic zero. The equivalence is the homomorphism

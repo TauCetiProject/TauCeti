@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CoordinateIso
 public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 
 /-!
 # Chosen split maximal tori over a ring
@@ -288,6 +289,15 @@ theorem reindex_coordinateMap :
     (T.reindex φ).coordinateMap =
       T.coordinateMap ≫ (SplitTorus.characterCoordinateRingIso R φ).hom :=
   (rfl)
+
+/-- The coordinate map of the reparametrized torus, as a homomorphism to the group algebra, is the
+original one followed by the homomorphism of group algebras given by `φ`. -/
+theorem hom_reindex_coordinateMap :
+    (T.reindex φ).coordinateMap.hom =
+      (MonoidAlgebra.mapDomainBialgHom R (AddEquiv.toMultiplicative φ).toMonoidHom).comp
+        T.coordinateMap.hom := by
+  rw [reindex_coordinateMap, CommHopfAlgCat.hom_comp,
+    SplitTorus.hom_characterCoordinateRingIso_hom, MonoidAlgebra.domCongrBialgEquiv_toBialgHom]
 
 /-- Reparametrization does not change the closed subgroup. -/
 @[simp]
