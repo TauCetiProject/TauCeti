@@ -61,6 +61,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasShi
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] (t : TStructure C)
   [IsTriangulated C] [EssentiallySmall.{w} C]
 
+omit [IsTriangulated C] in
 /-- In triangulated `K₀`, the class of the middle object of a short exact sequence of the heart is
 the sum of the classes of its outer objects, as for a distinguished triangle of `C`. -/
 lemma triangulatedK0_of_eq_add_of_shortExact {S : ShortComplex t.heart.FullSubcategory}
@@ -110,7 +111,7 @@ private lemma heartToTriangulatedK0_sum_negOnePow_of_isLE_of_isGE (X : C) (n : �
   have h : AbelianK0.of ((t.homologyZero.shift n).obj X) = AbelianK0.of ⟨X⟦n⟧, hX⟩ := by
     rw [AbelianK0.of_congr ((t.homologyZero.isoShift n).app X).symm, Functor.comp_obj]
     exact t.abelianK0_of_homologyZero_obj ⟨X⟦n⟧, hX⟩
-  rw [AbelianK0.sum_negOnePow_of_shift_obj_eq_of_isZero _ X hs (t := {n}) fun m hm ↦
+  rw [AbelianK0.sum_negOnePow_of_eq_of_isZero hs (t := {n}) fun m hm ↦
       t.isZero_homologyZero_shift_obj_of_ne X n m (Finset.notMem_singleton.1 hm),
     Finset.sum_singleton, h]
   simp [smul_smul, ← Units.val_mul]
@@ -174,7 +175,7 @@ private lemma heartEulerChar_obj (ht : ∀ X, t.bounded X) (X : C) {s : Finset �
     (hs : ∀ n ∉ s, IsZero ((t.homologyZero.shift n).obj X)) :
     (heartEulerChar ht).obj X =
       ∑ n ∈ s, (n.negOnePow : ℤ) • AbelianK0.of ((t.homologyZero.shift n).obj X) :=
-  AbelianK0.sum_negOnePow_of_shift_obj_eq_of_isZero _ X
+  AbelianK0.sum_negOnePow_of_eq_of_isZero
     (t.exists_finset_isZero_homologyZero_shift_obj X (ht X)).choose_spec hs
 
 /-- The alternating class of the cohomology is a left inverse of the inclusion. -/

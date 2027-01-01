@@ -46,8 +46,8 @@ conflation-exact functors induces a natural isomorphism of the induced functors.
   reversed deflations.
 * `TauCeti.ExactStructure.QConstruction.map`: the functor `Q(E) ⥤ Q(E')` induced by a
   conflation-exact functor.
-* `TauCeti.ExactStructure.QConstruction.mapZeroObject`: the induced functor sends the zero object
-  to an object isomorphic to the zero object.
+* `TauCeti.ExactStructure.QConstruction.mapZeroObject`: the induced functor sends the object
+  `mk E 0` of `Q(E)` given by the zero object of `C` to an object isomorphic to `mk E' 0`.
 * `TauCeti.ExactStructure.QConstruction.mapNatIso`: the natural isomorphism of induced functors
   attached to a natural isomorphism of conflation-exact functors.
 
@@ -357,8 +357,9 @@ theorem map_map_ofDeflation {X Y : C} (p : X ⟶ Y) (hp : E.IsDeflation p) :
     (map hF).map (ofDeflation p hp) = ofDeflation (F.map p) (hF.map_isDeflation hp) :=
   lift_map_ofDeflation _ p hp
 
-/-- The induced functor sends the zero object to an object isomorphic to the zero object, by the
-Q-isomorphism of `F.mapZeroObject : F 0 ≅ 0`. -/
+/-- The induced functor sends the object `mk E 0` of `Q(E)`, given by the zero object of `C`, to an
+object isomorphic to `mk E' 0`, by the Q-isomorphism of `F.mapZeroObject : F 0 ≅ 0`. These objects
+need not be zero objects of `Q(E)` and `Q(E')`. -/
 noncomputable def mapZeroObject : (map hF).obj (mk E 0) ≅ mk E' 0 :=
   ofIso F.mapZeroObject
 
@@ -390,6 +391,15 @@ theorem map_comp {K : Type u''} [Category.{v''} K] [Preadditive K] [HasZeroObjec
     (hG : E'.IsConflationExact E'' G) : map (hF.comp hG) = map hF ⋙ map hG :=
   Functor.ext_of_iso (mkNatIso (fun X => Iso.refl (mk E'' (G.obj (F.obj X)))) (by simp) (by simp))
     (fun _ => rfl) fun _ => rfl
+
+/-- If `F ⋙ G = H`, then the functor induced by `H` is the composite of those induced by `F` and
+`G`. This form of `map_comp` applies when `H` is not literally a composite. -/
+theorem map_eq_map_comp_map {K : Type u''} [Category.{v''} K] [Preadditive K] [HasZeroObject K]
+    [HasBinaryBiproducts K] {E'' : ExactStructure K} {G : D ⥤ K} [G.Additive] {H : C ⥤ K}
+    [H.Additive] (h : F ⋙ G = H) (hG : E'.IsConflationExact E'' G)
+    (hH : E.IsConflationExact E'' H) : map hH = map hF ⋙ map hG := by
+  subst h
+  exact map_comp hF hG
 
 /-- A faithful conflation-exact functor induces a faithful functor on Q-constructions. -/
 instance faithful_map [F.Faithful] : (map hF).Faithful where

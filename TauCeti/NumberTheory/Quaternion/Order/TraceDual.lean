@@ -312,10 +312,8 @@ variable [IsFractionRing R F] {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]}
 /-- **An order lies in its codifferent.** Over an integrally closed domain `R` with fraction field
 `F`, the elements of an `R`-order have reduced trace in `R`, so `trd (x y) ∈ R` for `x, y ∈ Λ`. -/
 theorem toSubmodule_le_traceDual_of_isOrder [IsIntegrallyClosed R] (h : IsOrder F Λ) :
-    Subalgebra.toSubmodule Λ ≤ traceDual (Subalgebra.toSubmodule Λ) := fun x hx ↦
-  mem_traceDual.2 fun y hy ↦ by
-    rw [reducedTrace_apply]
-    exact h.two_mul_re_add_mul_imI_mem_range (Λ.mul_mem hx hy)
+    Subalgebra.toSubmodule Λ ≤ traceDual (Subalgebra.toSubmodule Λ) := fun _ hx ↦
+  mem_traceDual.2 fun _ hy ↦ h.reducedTrace_mem_range (Λ.mul_mem hx hy)
 
 variable [IsDedekindDomain R] (hB : (reducedTraceForm c₁ c₂ c₃).Nondegenerate)
 

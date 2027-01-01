@@ -13,8 +13,8 @@ import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 # The base change of the toral part of the integral form
 
 For a commutative `ℤ[v, v⁻¹]`-algebra `R` this file studies the algebra `R ⊗ U_A⁰`, where `U_A⁰` is
-the toral part of Lusztig's integral form `U_A`. The elements `1 ⊗ K_y` and `1 ⊗ [K_y; c choose m]`
-generate `R ⊗ U_A⁰`, and there is a map from `R ⊗ U_A⁰` to `S ⊗ U_A` for every `R`-algebra `S`. The
+the toral part of Lusztig's integral form `U_A`. The elements `1 ⊗ [K_y; c choose m]` generate
+`R ⊗ U_A⁰`, and there is a map from `R ⊗ U_A⁰` to `S ⊗ U_A` for every `R`-algebra `S`. The
 map from the integral toral part of the group algebra of `Y` to `R ⊗ U_A` is `specializedTorusHom`.
 
 ## Main definitions
@@ -29,10 +29,10 @@ map from the integral toral part of the group algebra of `Y` to `R ⊗ U_A` is `
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.adjoin_range_torusK_union_range_torusBinomial`: the `K_y` and
-  the `[K_y; c choose m]` generate `R ⊗ U_A⁰`.
+* `TauCeti.QuantizedEnvelopingAlgebra.adjoin_range_torusBinomial`: the `[K_y; c choose m]`
+  generate `R ⊗ U_A⁰`.
 * `TauCeti.QuantizedEnvelopingAlgebra.torus_algHom_ext`: homomorphisms from `R ⊗ U_A⁰` are
-  determined by the images of the `K_y` and the `[K_y; c choose m]`.
+  determined by the images of the `[K_y; c choose m]`.
 
 ## References
 
@@ -122,6 +122,12 @@ theorem torusToForm_tmul (r : R) (x : integralFormTorus D K₀) :
       Subalgebra.inclusion (integralFormTorus_le_integralForm D) x := by
   simp [torusToForm, Algebra.ofId_apply]
 
+/-- For `S = R`, the map `R ⊗ U_A⁰ → R ⊗ U_A` is the base change of the inclusion
+`U_A⁰ → U_A`. -/
+theorem torusToForm_self : torusToForm D R R = Algebra.TensorProduct.map (.id R R)
+    (Subalgebra.inclusion (integralFormTorus_le_integralForm (K := K₀) D)) :=
+  Algebra.TensorProduct.ext' fun r x => by simp
+
 @[simp]
 theorem torusToForm_torusK (y : Y) : torusToForm D R S (torusK D R y) = specializedK D S y := by
   rw [torusK_def, torusToForm_tmul, map_one, specializedK_def, Subalgebra.inclusion_mk]
@@ -142,32 +148,28 @@ end ToForm
 
 /-! ### Generation and homomorphisms -/
 
-/-- The `K_y` and the `[K_y; c choose m]` generate `R ⊗ U_A⁰`. -/
-theorem adjoin_range_torusK_union_range_torusBinomial :
-    Algebra.adjoin R (Set.range (torusK D R) ∪
-      Set.range fun p : Y × ℤ × ℕ => torusBinomial D R p.1 p.2.1 p.2.2) = ⊤ := by
+/-- The `[K_y; c choose m]` generate `R ⊗ U_A⁰`. The `K_y` are not needed, because
+`K_y = [K_(-y); 1 choose 1] - v [K_(-y); 0 choose 1]`. -/
+theorem adjoin_range_torusBinomial :
+    Algebra.adjoin R (Set.range fun p : Y × ℤ × ℕ => torusBinomial D R p.1 p.2.1 p.2.2) = ⊤ := by
   have h := Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := R) _
     (Algebra.adjoin_range_eq_top_of_adjoin_range_coe_eq (S := integralFormTorus D K₀)
-      (Sum.elim (fun y => ⟨_, k_mem_integralFormTorus D y⟩)
-        fun p : Y × ℤ × ℕ => ⟨_, toralBinomial_mem_integralFormTorus D p.1 p.2.1 p.2.2⟩)
-      (by
-        refine Eq.trans ?_ (integralFormTorus_def D K₀).symm
-        rw [← Set.Sum.elim_range]
-        congr 2
-        funext a
-        cases a <;> simp only [Sum.elim_inl, Sum.elim_inr]))
-  rw [Set.Sum.elim_range, Set.image_union, ← Set.range_comp, ← Set.range_comp] at h
-  have hK : torusK D R = fun y => 1 ⊗ₜ ⟨_, k_mem_integralFormTorus D y⟩ := funext (torusK_def D R)
-  simpa only [hK, torusBinomial_def, Function.comp_def] using h
+      (fun p : Y × ℤ × ℕ => ⟨_, toralBinomial_mem_integralFormTorus D p.1 p.2.1 p.2.2⟩)
+      (le_antisymm
+        (Algebra.adjoin_le (Set.range_subset_iff.2 fun p =>
+          toralBinomial_mem_integralFormTorus D p.1 p.2.1 p.2.2))
+        (integralFormTorus_le_of_toralBinomial_mem
+          (isGenericQuantumParameter_laurentParameter K₀).sub_inv_ne_zero
+          fun y c m => Algebra.subset_adjoin ⟨(y, c, m), rfl⟩)))
+  rw [← Set.range_comp] at h
+  simpa only [torusBinomial_def, Function.comp_def] using h
 
-/-- Algebra homomorphisms from `R ⊗ U_A⁰` are determined by the images of the `K_y` and the
+/-- Algebra homomorphisms from `R ⊗ U_A⁰` are determined by the images of the
 `[K_y; c choose m]`. -/
 theorem torus_algHom_ext {B : Type*} [Semiring B] [Algebra R B] {f g : TorusBaseChange D R →ₐ[R] B}
-    (hK : ∀ y, f (torusK D R y) = g (torusK D R y))
-    (hB : ∀ y c m, f (torusBinomial D R y c m) = g (torusBinomial D R y c m)) : f = g := by
-  refine AlgHom.ext_of_adjoin_eq_top (adjoin_range_torusK_union_range_torusBinomial D R) ?_
-  rintro _ (⟨y, rfl⟩ | ⟨p, rfl⟩)
-  · exact hK y
-  · exact hB _ _ _
+    (h : ∀ y c m, f (torusBinomial D R y c m) = g (torusBinomial D R y c m)) : f = g := by
+  refine AlgHom.ext_of_adjoin_eq_top (adjoin_range_torusBinomial D R) ?_
+  rintro _ ⟨p, rfl⟩
+  exact h _ _ _
 
 end TauCeti.QuantizedEnvelopingAlgebra

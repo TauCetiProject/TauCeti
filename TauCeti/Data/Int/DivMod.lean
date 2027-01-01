@@ -39,6 +39,8 @@ by the remainder so that they apply to the periodic indexing `m ↦ (m / n, m % 
 * `Int.abs_ediv_add_one_sub_abs_neg_ediv_add_one`: for `0 < x` not divisible by `0 < n`,
   `|x / n + 1| - |-x / n + 1| = 1`.
 * `Int.sq_emod_eight`: every integer square has remainder `0`, `1`, or `4` modulo `8`.
+* `Int.emod_four_sq_emod_eight`: the square of an integer modulo `8` is determined by the integer
+  modulo `4`.
 * `Int.sq_mul_emod_four_eq_zero_or_one`: multiplying a residue `0` or `1` modulo `4`
   by a square preserves this property.
 * `Int.four_dvd_sub_sq_iff`: `4 ∣ D - D ^ 2` iff `D % 4 = 0 ∨ D % 4 = 1`.
@@ -114,6 +116,12 @@ theorem sq_emod_eight (a : ℤ) : a ^ 2 % 8 = 0 ∨ a ^ 2 % 8 = 1 ∨ a ^ 2 % 8 
   have h : a % 8 = 0 ∨ a % 8 = 1 ∨ a % 8 = 2 ∨ a % 8 = 3 ∨ a % 8 = 4 ∨ a % 8 = 5 ∨
       a % 8 = 6 ∨ a % 8 = 7 := by omega
   rcases h with h | h | h | h | h | h | h | h <;> rw [hs, h] <;> norm_num
+
+/-- The square of an integer modulo `8` is determined by the integer modulo `4`. -/
+theorem emod_four_sq_emod_eight (a : ℤ) : (a % 4) ^ 2 % 8 = a ^ 2 % 8 := by
+  have h : a ^ 2 = (a % 4) ^ 2 + 8 * (a / 4 * (a % 4) + 2 * (a / 4) ^ 2) := by
+    linear_combination (-a - (4 * (a / 4) + a % 4)) * Int.mul_ediv_add_emod a 4
+  rw [h, Int.add_mul_emod_self_left]
 
 /-- For `D ≡ 0, 1 mod 4` and any integer `f`, `f² D ≡ 0, 1 mod 4`. -/
 theorem sq_mul_emod_four_eq_zero_or_one {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1) (f : ℤ) :

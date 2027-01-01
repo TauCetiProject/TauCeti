@@ -67,6 +67,8 @@ function by a function of temperate growth multiplies the function pointwise
   `∫ φ • u` is `∫ ⟪conj φ, u⟫` in the inner product of `ℂ`.
 * `MeasureTheory.Lp.toTemperedDistribution_apply_eq_inner`: for `u ∈ L²`, the pairing `∫ φ • u`
   is the `L²` inner product `⟪conj φ, u⟫`.
+* `SchwartzMap.inner_toLp_postcompCLM_toSpanSingleton`: the `L²` inner product of `x ↦ ψ x • v` with
+  `g` is the inner product of `v` with the value of the distribution `g` at `conj ψ`.
 * `MeasureTheory.Lp.toTemperedDistribution_injective`: an `Lᵖ` function is determined by its
   tempered distribution.
 * `MeasureTheory.Lp.exists_seq_forall_eq_zero_of_forall_toTemperedDistribution_apply_eq_zero`:
@@ -189,6 +191,22 @@ the `L²` inner product `⟪conj φ, u⟫` of `u` with the conjugate of `φ`. -/
 theorem toTemperedDistribution_apply_eq_inner (u : Lp ℂ 2 μ) (φ : 𝓢(E, ℂ)) :
     (u : 𝓢'(E, ℂ)) φ = ⟪(conjCLM φ).toLp 2 μ, u⟫_ℂ := by
   rw [toTemperedDistribution_apply_eq_integral_inner, SchwartzMap.integral_inner_eq_inner_toLp]
+
+open scoped InnerProductSpace in
+/-- The `L²` inner product of the Schwartz function `x ↦ ψ x • v` with `g ∈ L²` is the inner product
+of `v` with the value of the distribution `g` at `conj ψ`. -/
+theorem _root_.SchwartzMap.inner_toLp_postcompCLM_toSpanSingleton {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] [SecondCountableTopology E]
+    {μ : Measure E} [μ.HasTemperateGrowth] (ψ : 𝓢(E, ℂ)) (v : H) (g : Lp H 2 μ) :
+    ⟪(ψ.postcompCLM (.toSpanSingleton ℂ v)).toLp 2 μ, g⟫_ℂ =
+      ⟪v, (g : 𝓢'(E, H)) (conjCLM ψ)⟫_ℂ := by
+  have hint : Integrable (fun x ↦ conjCLM ψ x • g x) μ :=
+    memLp_one_iff_integrable.1 (((conjCLM ψ).memLp 2 two_ne_zero μ).smul (Lp.memLp g))
+  rw [Lp.toTemperedDistribution_apply, ← integral_inner hint, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [(ψ.postcompCLM (.toSpanSingleton ℂ v)).coeFn_toLp two_ne_zero μ] with x hx
+  rw [hx]
+  simp [inner_smul_left, inner_smul_right, conjCLM_apply]
 
 /-- The `Lᵖ` class of a function `f` is, as a tempered distribution, integration against `f`. -/
 @[simp high]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
 
 /-!
 # Global presentations of quasicoherent sheaves on affine schemes
@@ -16,6 +17,10 @@ with arbitrary sets of generators and relations. This permits colimit arguments 
 quasicoherent modules on an affine scheme, even when no finite generation is assumed.
 Finite presentations on an open subscheme also transport to its slice site via Mathlib's
 `Scheme.Modules.overEquiv`.
+
+A module on an arbitrary scheme that is quasicoherent over an affine open `V` is, up to morphisms
+that are isomorphisms over `V`, a quotient of a free module by a submodule that is quasicoherent
+over `V` (`Scheme.Modules.exists_epi_free_of_isQuasicoherent_restrict`).
 
 ## References
 
@@ -96,6 +101,45 @@ theorem nonempty_presentation_of_isAffine
     (Scheme.Modules.fromTildeΓ N)
     (Scheme.Modules.isIso_fromTildeΓ_of_isQuasicoherent N) P
   exact ⟨M.presentationOfIsoSpec Q⟩
+
+/-- **Presentations over an affine open.** If `N` is quasicoherent over an affine open `V` of `X`,
+then up to morphisms `N ⟶ N'` and `N'' ⟶ N'` that are isomorphisms over `V` it is the quotient `N''`
+of a free module on `X`, and the kernel of `𝒪_X^(I) ⟶ N''` is quasicoherent over `V`. -/
+theorem exists_epi_free_of_isQuasicoherent_restrict {X : Scheme.{u}} {V : X.Opens}
+    (hV : IsAffineOpen V) (N : X.Modules) (hN : (N.restrict V.ι).IsQuasicoherent) :
+    ∃ (I : Type u) (N' N'' : X.Modules) (a : N ⟶ N') (b : N'' ⟶ N')
+      (p : Quiver.Hom (V := X.Modules) (SheafOfModules.free I) N''),
+      IsIso ((restrictFunctor V.ι).map a) ∧ IsIso ((restrictFunctor V.ι).map b) ∧ Epi p ∧
+        ((kernel p).restrict V.ι).IsQuasicoherent := by
+  have : IsAffine V := hV
+  obtain ⟨P⟩ := nonempty_presentation_of_isAffine (N.restrict V.ι)
+  let j := restrictFunctor V.ι
+  let adj := restrictAdjunction V.ι
+  -- The free modules on `X` and on `V`, as objects of the categories of modules on schemes.
+  let F : X.Modules := SheafOfModules.free P.generators.I
+  let F' : V.toScheme.Modules := SheafOfModules.free P.generators.I
+  let π : F' ⟶ N.restrict V.ι := P.generators.π
+  have hπ : Epi π := P.generators.epi
+  let e : j.obj F ≅ F' := restrictFreeIso V.ι P.generators.I
+  -- `N'` is `j_* (N|_V)`, and `N''` is the image of the transpose of the generators of `N|_V`.
+  let p := adj.homEquiv _ _ (e.hom ≫ π)
+  have hp : Epi (j.map p) := by
+    have h : j.map p ≫ adj.counit.app (N.restrict V.ι) = e.hom ≫ π :=
+      (adj.homEquiv_counit (g := p)).symm.trans ((adj.homEquiv _ _).symm_apply_apply _)
+    exact (epi_comp_iff_of_isIso _ (adj.counit.app (N.restrict V.ι))).1 (h ▸ epi_comp _ _)
+  have hb : IsIso (j.map (image.ι p)) := by
+    rw [← image.fac p, Functor.map_comp] at hp
+    have : Epi (j.map (image.ι p)) := epi_of_epi (j.map (factorThruImage p)) _
+    exact isIso_of_mono_of_epi _
+  have hq : Epi (factorThruImage p) := inferInstance
+  refine ⟨_, _, _, adj.unit.app N, image.ι p, factorThruImage p, inferInstance, hb, hq, ?_⟩
+  let e' := asIso (j.map (adj.unit.app N)) ≪≫ (asIso (j.map (image.ι p))).symm
+  have : ((image p).restrict V.ι).IsQuasicoherent :=
+    (SheafOfModules.isQuasicoherent V.toScheme.ringCatSheaf).prop_of_iso e' hN
+  have : (F.restrict V.ι).IsQuasicoherent := inferInstance
+  exact (SheafOfModules.isQuasicoherent V.toScheme.ringCatSheaf).prop_of_iso
+    (PreservesKernel.iso j (factorThruImage p)).symm
+    (inferInstanceAs (kernel (j.map (factorThruImage p))).IsQuasicoherent)
 
 end
 

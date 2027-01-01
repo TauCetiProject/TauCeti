@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.FractionalIdeal.Basic
-public import TauCeti.NumberTheory.NumberField.Global.InfinityType.Basic
+public import TauCeti.NumberTheory.NumberField.Global.InfinityType.Critical
 import TauCeti.Algebra.Module.Torsion.Free.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 import TauCeti.NumberTheory.NumberField.Global.InfinityType.Units
 import TauCeti.NumberTheory.NumberField.Units.Basic
@@ -44,6 +45,10 @@ units congruent to `1` modulo the conductor (Lemma 4.2); that identification is 
 
 ## Main results
 
+* `TauCeti.EisensteinKronecker.hasSum_indicator_unitOrbitSupport_iff`: a sum over the nonzero
+  elements of `Λ + Γ t` is a sum over the cosets of `Λ` that make up `Λ + Γ t`.
+* `TauCeti.EisensteinKronecker.unitOrbitTerm_eq_prod_mul_prod`: the summand in the coordinates
+  `(σ(λ))_{σ ∈ Φ}` of a CM type `Φ`.
 * `TauCeti.EisensteinKronecker.unitOrbitTerm_smul`: a unit `u` multiplies the summand by `u ^ μ`.
 * `TauCeti.EisensteinKronecker.unitOrbitSeries_eq_tsum`: for `μ` trivial on `Γ`, the series is
   the sum over any choice of orbit representatives.
@@ -83,7 +88,7 @@ public section
 
 noncomputable section
 
-open NumberField NumberField.ComplexEmbedding TauCeti.GlobalNumberFields
+open ComplexConjugate NumberField NumberField.ComplexEmbedding TauCeti.GlobalNumberFields
 open scoped nonZeroDivisors
 
 namespace TauCeti.EisensteinKronecker
@@ -137,6 +142,43 @@ theorem unitOrbitSupport_smul_of_mem {γ : (𝓞 K)ˣ} (hγ : γ ∈ Γ) :
   refine ⟨fun ⟨γ', hγ', h⟩ ↦ ⟨γ' * γ, Γ.mul_mem hγ' hγ, by rwa [mul_smul]⟩,
     fun ⟨γ', hγ', h⟩ ↦ ⟨γ' * γ⁻¹, Γ.mul_mem hγ' (Γ.inv_mem hγ), by simpa [mul_smul] using h⟩⟩
 
+/-- **Splitting the support into cosets.** If the `t'_i` represent the classes of `Γ t` modulo `Λ`,
+the nonzero points of `Λ + Γ t` are the nonzero points of the disjoint cosets `t'_i + Λ`. So for
+`φ` vanishing at `0`, summing `φ` over the support of the orbit series is summing `φ(t'_i + l)` over
+all `i` and `l ∈ Λ`. For `Λ ≠ 0` a finite family of representatives exists by
+`Subgroup.exists_fin_representatives_smul`. -/
+theorem hasSum_indicator_unitOrbitSupport_iff {E : Type*} [AddCommMonoid E]
+    [TopologicalSpace E] {φ : K → E} {ι : Type*} {t' : ι → K}
+    (hφ : φ 0 = 0) (h₁ : ∀ i, ∃ γ ∈ Γ, t' i - γ • t ∈ Λ)
+    (h₂ : ∀ γ ∈ Γ, ∃ i, γ • t - t' i ∈ Λ) (h₃ : ∀ i j, t' i - t' j ∈ Λ → i = j) {S : E} :
+    HasSum (fun x : Kˣ ↦ (unitOrbitSupport Γ Λ t).indicator (fun x ↦ φ x) x) S ↔
+      HasSum (fun p : ι × Λ ↦ φ (t' p.1 + p.2)) S := by
+  classical
+  let g : K → E := {k | ∃ γ ∈ Γ, k - γ • t ∈ Λ}.indicator φ
+  have hinj : Function.Injective fun p : ι × Λ ↦ t' p.1 + p.2 := fun p q hpq ↦ by
+    have hpq : t' p.1 + p.2 = t' q.1 + q.2 := hpq
+    have h : p.1 = q.1 := h₃ _ _ <| by
+      rw [show t' p.1 - t' q.1 = q.2 - p.2 by linear_combination hpq]
+      exact Λ.sub_mem q.2.property p.2.property
+    exact Prod.ext h (Subtype.ext (add_left_cancel (h ▸ hpq)))
+  have hval : (fun x : Kˣ ↦ (unitOrbitSupport Γ Λ t).indicator (fun x ↦ φ x) x) =
+      g ∘ ((↑) : Kˣ → K) := by
+    funext x
+    simp only [g, Set.indicator_apply, mem_unitOrbitSupport, Function.comp_apply,
+      Set.mem_ofPred_eq]
+  have hpair : (fun p : ι × Λ ↦ φ (t' p.1 + p.2)) = g ∘ fun p : ι × Λ ↦ t' p.1 + p.2 := by
+    funext p
+    obtain ⟨γ, hγ, hi⟩ := h₁ p.1
+    refine (Set.indicator_of_mem (?_ : t' p.1 + p.2 ∈ _) φ).symm
+    exact ⟨γ, hγ, by simpa [add_sub_right_comm] using Λ.add_mem hi p.2.property⟩
+  rw [hval, hpair, Units.val_injective.hasSum_iff fun k hk ↦ ?_, hinj.hasSum_iff fun k hk ↦ ?_]
+  · refine Set.indicator_of_notMem (?_ : k ∉ {k | ∃ γ ∈ Γ, k - γ • t ∈ Λ}) φ
+    rintro ⟨γ, hγ, h⟩
+    obtain ⟨i, hi⟩ := h₂ γ hγ
+    exact hk ⟨(i, ⟨k - t' i, by simpa using Λ.add_mem h hi⟩), add_sub_cancel _ _⟩
+  · have hk0 : k = 0 := by_contra fun h ↦ hk ⟨Units.mk0 k h, rfl⟩
+    simp [g, hk0, hφ]
+
 variable [NumberField K]
 
 /-! ### The summand -/
@@ -170,6 +212,40 @@ theorem unitOrbitTerm_smul_of_le_ker {μ : AlgebraicInfinityType K} {Γ : Subgro
   have h1 : μ.embeddingCharacter (Units.map (algebraMap (𝓞 K) K).toMonoidHom γ) = 1 :=
     (MonoidHom.comp_apply _ _ γ).symm.trans (MonoidHom.mem_ker.mp (hμ hγ))
   rw [unitOrbitTerm_smul, h1, Units.val_one, one_mul]
+
+/-- **The summand of the orbit series in the coordinates of `ℂ^Φ`.** If `μ(σ) ≤ μ(conj σ)` for
+`σ ∈ Φ`, then `x^μ |N(x)|^(-s) = conj(x)^ν ∏_σ |σ(x)|^(-2 (s - μ(σ)))`, with
+`ν = μ.numeratorIndex Φ`. -/
+theorem unitOrbitTerm_eq_prod_mul_prod {Φ : CMType K} [Fintype Φ] {μ : AlgebraicInfinityType K}
+    (hμ : ∀ σ ∈ Φ, μ σ ≤ μ (star σ)) (s : ℂ) (x : Kˣ) :
+    unitOrbitTerm μ s x = (∏ σ : Φ, conj (σ.val (x : K)) ^ μ.numeratorIndex Φ σ) *
+      ∏ σ : Φ, ((‖σ.val (x : K)‖ ^ 2 : ℝ) : ℂ) ^ (-(s - μ σ.val)) := by
+  have hprod (f : (K →+* ℂ) → ℂ) : ∏ σ, f σ = ∏ σ : Φ, f σ.val * f (star σ.val) := by
+    rw [Φ.prod_ringHom_eq_prod_infinitePlace, ← Φ.equivInfinitePlace.prod_comp]
+    simp
+  have hnorm : ((|(Algebra.norm ℚ (x : K) : ℝ)| : ℝ) : ℂ) ^ (-s) =
+      ∏ σ : Φ, ((‖σ.val (x : K)‖ ^ 2 : ℝ) : ℂ) ^ (-s) := by
+    have := CMType.nonempty_iff_isTotallyComplex.mp ⟨Φ⟩
+    rw [← TauCeti.ofReal_prod_cpow _ fun _ _ ↦ by positivity, ← Rat.cast_abs,
+      ← InfinitePlace.prod_eq_abs_norm, ← Φ.equivInfinitePlace.prod_comp]
+    simp [IsTotallyComplex.mult_eq]
+  rw [unitOrbitTerm_def, AlgebraicInfinityType.coe_embeddingCharacter_apply, hprod, hnorm,
+    ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun σ _ ↦ ?_
+  have h0 : σ.val (x : K) ≠ 0 := by simp
+  have hc : conj (σ.val (x : K)) ≠ 0 := by simp
+  have hN : ((‖σ.val (x : K)‖ ^ 2 : ℝ) : ℂ) = σ.val x * conj (σ.val x) := by
+    rw [Complex.mul_conj', Complex.ofReal_pow]
+  have hN0 : ((‖σ.val (x : K)‖ ^ 2 : ℝ) : ℂ) ≠ 0 := by rw [hN]; exact mul_ne_zero h0 hc
+  have hstar : star σ.val (x : K) = conj (σ.val (x : K)) := by
+    rw [RingHom.star_apply, starRingEnd_apply]
+  have hν : conj (σ.val (x : K)) ^ μ.numeratorIndex Φ σ =
+      conj (σ.val (x : K)) ^ μ (star σ.val) / conj (σ.val (x : K)) ^ μ σ.val := by
+    rw [← zpow_natCast, AlgebraicInfinityType.numeratorIndex_def,
+      Int.toNat_of_nonneg (sub_nonneg.2 (hμ _ σ.property)), zpow_sub₀ hc]
+  rw [neg_sub, sub_eq_add_neg, Complex.cpow_add _ _ hN0, Complex.cpow_intCast, hstar, hν, hN,
+    mul_zpow]
+  field_simp
 
 /-- **The absolute value of the summand.** If `μ` has constant conjugate sum `w`, the summand at
 `λ` has absolute value `|N(λ)| ^ (w / 2 - Re s)`. -/

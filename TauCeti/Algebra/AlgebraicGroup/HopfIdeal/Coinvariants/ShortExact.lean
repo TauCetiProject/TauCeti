@@ -22,8 +22,9 @@ and `isShortExact_mkQuotient_kernelHopfIdeal`, without using fppf sheaves.
 The projection `G → G/N` is a torsor under `N`: the canonical map
 `H ⊗[H^{co H/I}] H → H ⊗ H/I`, the coordinate map of `G × N → G ×_{G/N} G`, `(g, n) ↦ (g, g n)`,
 is bijective (`TauCeti.HopfIdeal.IsNormal.canonicalMap_bijective`).
-When the subgroup is finite and central, the quotient projection is a central isogeny
-(`isCentralIsogeny_coinvariantsι`).
+When the subgroup is finite and central, the quotient projection is a central isogeny. More
+generally, this holds over any commutative base ring if `G` is flat and the subgroup is central and
+finite locally free (`isCentralIsogeny_coinvariantsι_of_finite`).
 
 ## References
 
@@ -51,18 +52,5 @@ theorem isShortExact_coinvariantsι_mkQuotient (hI : I.IsNormal) :
   have h := isShortExact_mkQuotient_kernelHopfIdeal
     (coinvariantsι hI) (faithfullyFlat_coinvariantsι hI)
   rwa [kernelHopfIdeal_coinvariantsι hI] at h
-
-/-- The projection from an affine group over a field to its quotient by a finite central
-subgroup is a central isogeny. Neither the group nor the subgroup needs to be reduced, and the
-field need not be perfect. -/
-theorem isCentralIsogeny_coinvariantsι (hI : I.IsCentral)
-    (hfinite : Module.Finite k (H ⧸ I.toIdeal)) :
-    IsCentralIsogeny (coinvariantsι hI.isNormal) := by
-  have hseq := isShortExact_coinvariantsι_mkQuotient hI.isNormal
-  have hisog := hseq.isIsogeny_iff_moduleFinite.mpr hfinite
-  rw [isCentralIsogeny_iff]
-  refine ⟨hisog.finite, hisog.faithfullyFlat, ?_⟩
-  rw [kernelHopfIdeal_coinvariantsι]
-  exact hI
 
 end TauCeti.CommHopfAlgCat

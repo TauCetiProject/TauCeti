@@ -149,6 +149,11 @@ theorem mul_norm_value_sq_le_norm_gradient_sq_of_mem_w1pVanishingOnSubmodule_box
       (W1p.value_restrictL_ofTestFunctionₗ_ae le_top φ), hgrad]
   exact mul_setIntegral_sq_le_setIntegral_norm_gradient_sq hab (φ.contDiff.of_le (by simp)) hφ0
 
+section
+
+omit [Fintype ι]
+variable [Finite ι]
+
 /-- Integrals over a box of functions of the `i`-th coordinate compare as their integrals over the
 `i`-th side do. -/
 private theorem setIntegral_comp_apply_le (hab : a i ≤ b i) {F G : ℝ → ℝ} (hF : Continuous F)
@@ -186,6 +191,8 @@ private theorem setIntegral_boxDomain_sin_sq_pos (hab : ∀ j, a j < b j) :
       (integrableOn_boxDomain (by fun_prop)),
     inter_eq_right.2 fun x hx => (hpos x hx).ne']
   exact (boxDomain a b).isOpen.measure_pos mu (nonempty_boxDomain hab)
+
+end
 
 /-- **The extremal function.** If `Γ` lies in the hyperplane `xᵢ = aᵢ`, the class of
 `sin (k (xᵢ - aᵢ))`, `k = π / (2 (bᵢ - aᵢ))`, lies in `H¹_Γ(Ω)` for the box `Ω = ∏ⱼ (aⱼ, bⱼ)`, is
