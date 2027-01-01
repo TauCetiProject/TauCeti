@@ -151,11 +151,8 @@ the same automorphism's action on points. -/
 theorem pointCoeffBaseChange_comp (σ : AbsoluteGaloisGroup K) (P : W.PointCoeff) :
     W.pointCoeffBaseChange (τ.comp σ.toAlgHom) P = W.pointCoeffBaseChange τ (σ • P) := by
   obtain ⟨P, rfl⟩ := W.pointCoeffEquiv.surjective P
-  rcases P with _ | ⟨x, y, h⟩
-  · simp only [← Affine.Point.zero_def, map_zero, smul_zero]
-  · rw [smul_pointCoeffEquiv, Affine.Point.map_some,
-      pointCoeffBaseChange_pointCoeffEquiv_some, pointCoeffBaseChange_pointCoeffEquiv_some]
-    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+  simp only [smul_pointCoeffEquiv, pointCoeffBaseChange_pointCoeffEquiv, pointBaseChange_apply,
+    Affine.Point.map_map]
 
 variable [DecidableEq K] [DecidableEq L] in
 /-- **On points of `E(K)`, `pointCoeffBaseChange τ` is base change to `L`**: the image in `E(Lˢ)`

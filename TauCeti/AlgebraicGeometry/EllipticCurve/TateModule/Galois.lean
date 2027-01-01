@@ -15,18 +15,18 @@ import TauCeti.GroupTheory.OrderOfElement.Basic
 /-!
 # The `ℓ`-adic Galois representation of an elliptic curve
 
-Let `W` be a Weierstrass curve over a field `F`, let `K` be an extension of `F`, and let `ℓ` be a
-prime. An `F`-automorphism `σ` of `K` acts on the points of `W` over `K` coordinatewise, by
+Let `W` be a Weierstrass curve over a commutative ring `F`, let `K` be a field over `F`, and let `ℓ`
+be a prime. An `F`-automorphism `σ` of `K` acts on the points of `W` over `K` coordinatewise, by
 group automorphisms, so it permutes each torsion level `E[ℓ ^ n]` compatibly with the transition
 maps. It therefore acts `ℤ_ℓ`-linearly on the Tate module `T_ℓ E = lim E[ℓ ^ n]`, and this file
 packages that action as a representation of `Gal(K/F)` on `T_ℓ E` (Silverman III.7).
 
-For an elliptic curve the representation is **continuous** for the Krull topology on `Gal(K/F)`
-and the inverse-limit topology on `T_ℓ E`, with no hypothesis on `K / F`. The coordinates of a
-torsion point are integral over `F` — the abscissa is a root of a division polynomial and the
-ordinate then solves the Weierstrass equation — so an automorphism near `σ` moves each torsion
-point as `σ` does. When `K` is a separable closure of `F` and `ℓ` is invertible in `F`, the Tate
-module is free of rank two (`WeierstrassCurve.free_tateModule`,
+For an elliptic curve over a field `F` the representation is **continuous** for the Krull topology
+on `Gal(K/F)` and the inverse-limit topology on `T_ℓ E`, with no hypothesis on `K / F`. The
+coordinates of a torsion point are integral over `F` — the abscissa is a root of a division
+polynomial and the ordinate then solves the Weierstrass equation — so an automorphism near `σ` moves
+each torsion point as `σ` does. When `K` is a separable closure of `F` and `ℓ` is invertible in `F`,
+the Tate module is free of rank two (`WeierstrassCurve.finite_tateModule`,
 `WeierstrassCurve.finrank_tateModule`), so this is the classical two-dimensional `ℓ`-adic
 representation; its matrices in `GL₂(ℤ_ℓ)` depend on a choice of basis, so it is stated basis-free,
 on `T_ℓ E` itself.
@@ -67,14 +67,12 @@ open scoped WeierstrassCurve
 
 namespace WeierstrassCurve
 
-variable {F K : Type*} [Field F] [Field K] [DecidableEq K] [Algebra F K]
-  (W : WeierstrassCurve F)
-
 /-! ### The representation -/
 
 section Representation
 
-variable (ℓ : ℕ) [Fact ℓ.Prime]
+variable {F K : Type*} [CommRing F] [Field K] [DecidableEq K] [Algebra F K]
+  (W : WeierstrassCurve F) (ℓ : ℕ) [Fact ℓ.Prime]
 
 /-- **The `ℓ`-adic Galois representation** of `W`: an `F`-automorphism `σ` of `K` acts on the
 Tate module `T_ℓ E` of `W` over `K` by applying `σ` to the coordinates of every point of every
@@ -155,7 +153,7 @@ theorem tateModuleGaloisRepresentation_eq_one_of_finite_image {H : Subgroup (K �
 /-- **The automorphisms acting trivially on `T_ℓ E` are those fixing the `ℓ`-power torsion.** Over
 a separably closed field `K` in which `ℓ` is invertible, an automorphism `σ` acts trivially on the
 Tate module of an elliptic curve exactly when it fixes every point of every level `E[ℓ ^ k]`. -/
-theorem tateModuleGaloisRepresentation_eq_one_iff [IsSepClosed K] [W.IsElliptic]
+theorem tateModuleGaloisRepresentation_eq_one_iff [IsSepClosed K] [(W⁄K).IsElliptic]
     (hℓ : (ℓ : K) ≠ 0) {σ : K ≃ₐ[F] K} :
     W.tateModuleGaloisRepresentation ℓ σ = 1 ↔
       ∀ k, ∀ P : (W⁄K).toAffine.Point, ℓ ^ k • P = 0 → Affine.Point.map σ.toAlgHom P = P := by
@@ -172,7 +170,10 @@ end Representation
 
 /-! ### Continuity -/
 
-variable [W.IsElliptic]
+section Continuity
+
+variable {F K : Type*} [Field F] [Field K] [DecidableEq K] [Algebra F K]
+  (W : WeierstrassCurve F) [W.IsElliptic]
 
 open WeierstrassCurve.Affine in
 /-- **Torsion points move locally constantly under the Galois group.** For a point `P` of an
@@ -206,6 +207,8 @@ theorem continuous_tateModuleGaloisRepresentation_apply (ℓ : ℕ) [Fact ℓ.Pr
       (Int.natCast_ne_zero.mpr (pow_ne_zero n (Fact.out : ℓ.Prime).ne_zero))
       ((Submodule.mem_torsionBy_iff _ _).mp x.property)).congr
     fun q ↦ (tateModuleGaloisRepresentation_apply q.1 q.2).symm
+
+end Continuity
 
 end WeierstrassCurve
 

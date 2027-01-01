@@ -21,7 +21,7 @@ closures. Applying `f` to coordinates maps the points of `W` over `K` to the poi
 
 If `K` is separably closed, `ℓ` is invertible in `K` and `W⁄K` is an elliptic curve, this is an
 isomorphism, for every field `Ω`: the `ℓ ^ n`-torsion points of `W` over `Ω` all come from `K`
-(`WeierstrassCurve.torsionBaseChange_bijective`). If `F` and `L` are fields, it intertwines
+(`WeierstrassCurve.torsionBaseChange_bijective`). Base change also intertwines
 `g ∈ Gal(K/F)` with `σ ∈ Gal(Ω/L)` as soon as `f ∘ g = σ ∘ f`. So if `W` is an elliptic curve over a
 number field `F`, `L` is the completion of `F` at a place and `f` is an embedding of algebraic
 closures, then the restriction of the `ℓ`-adic representation of `W` to the corresponding
@@ -40,8 +40,9 @@ which gives the same construction for abelian varieties and embeddings of separa
 
 * `WeierstrassCurve.tateModuleBaseChange_bijective`: for `W⁄K` an elliptic curve and `ℓ` invertible
   in `K`, the Tate module does not change under extension of the separably closed field `K`.
-* `WeierstrassCurve.tateModuleBaseChange_tateModuleGaloisRepresentation`: the base-change map is
-  Galois-equivariant.
+* `WeierstrassCurve.tateModuleBaseChange_tateModuleGaloisRepresentation`,
+  `WeierstrassCurve.tateModuleBaseChangeEquiv_comp_tateModuleGaloisRepresentation`: the base-change
+  map and isomorphism are Galois-equivariant.
 
 ## References
 
@@ -56,8 +57,6 @@ open TauCeti
 open scoped WeierstrassCurve
 
 namespace WeierstrassCurve
-
-section BaseRing
 
 variable {F K : Type*} (L : Type*) {Ω : Type*} [CommRing F] [Field K] [CommRing L] [Field Ω]
   [DecidableEq K] [DecidableEq Ω] [Algebra F K] [Algebra F L] [Algebra F Ω] [Algebra L Ω]
@@ -82,6 +81,19 @@ theorem coe_proj_tateModuleBaseChange (x : TateModule ℓ (W⁄K).toAffine.Point
 /-- The base-change map of Tate modules is injective. -/
 theorem tateModuleBaseChange_injective : Function.Injective (W.tateModuleBaseChange L f ℓ) :=
   TateModule.mapLinearMap_injective (W.pointBaseChange_injective L f)
+
+variable {f} in
+/-- **The base-change map of Tate modules is Galois-equivariant**: it intertwines the action of
+`g ∈ Gal(K/F)` on `T_ℓ W` with that of `σ ∈ Gal(Ω/L)` on `T_ℓ (W⁄L)` whenever `f` intertwines `g`
+with `σ`. -/
+theorem tateModuleBaseChange_tateModuleGaloisRepresentation {g : K ≃ₐ[F] K} {σ : Ω ≃ₐ[L] Ω}
+    (h : ∀ x, f (g x) = σ (f x)) (x : TateModule ℓ (W⁄K).toAffine.Point) :
+    W.tateModuleBaseChange L f ℓ (W.tateModuleGaloisRepresentation ℓ g x) =
+      (W⁄L).tateModuleGaloisRepresentation ℓ σ (W.tateModuleBaseChange L f ℓ x) := by
+  rw [tateModuleBaseChange, TateModule.mapLinearMap_apply, TateModule.mapLinearMap_apply,
+    tateModuleGaloisRepresentation_apply, tateModuleGaloisRepresentation_apply]
+  exact TateModule.map_commSq (W.pointBaseChange_map L (σ := σ.toAlgHom) fun x ↦ by
+    simpa only [AlgEquiv.coe_toAlgHom] using h x) x
 
 variable [(W⁄K).IsElliptic] [IsSepClosed K] {ℓ}
 
@@ -125,26 +137,17 @@ theorem tateModuleBaseChangeEquiv_apply (hℓ : (ℓ : K) ≠ 0)
     W.tateModuleBaseChangeEquiv L f hℓ x = W.tateModuleBaseChange L f ℓ x := by
   rw [tateModuleBaseChangeEquiv, LinearEquiv.ofBijective_apply]
 
-end BaseRing
-
-section Representation
-
-variable {F K : Type*} (L : Type*) {Ω : Type*} [Field F] [Field K] [Field L] [Field Ω]
-  [DecidableEq K] [DecidableEq Ω] [Algebra F K] [Algebra F L] [Algebra F Ω] [Algebra L Ω]
-  [IsScalarTower F L Ω] (W : WeierstrassCurve F) {f : K →ₐ[F] Ω} (ℓ : ℕ) [Fact ℓ.Prime]
-
-/-- **The base-change map of Tate modules is Galois-equivariant**: it intertwines the action of
-`g ∈ Gal(K/F)` on `T_ℓ W` with that of `σ ∈ Gal(Ω/L)` on `T_ℓ (W⁄L)` whenever `f` intertwines `g`
-with `σ`. -/
-theorem tateModuleBaseChange_tateModuleGaloisRepresentation {g : K ≃ₐ[F] K} {σ : Ω ≃ₐ[L] Ω}
-    (h : ∀ x, f (g x) = σ (f x)) (x : TateModule ℓ (W⁄K).toAffine.Point) :
-    W.tateModuleBaseChange L f ℓ (W.tateModuleGaloisRepresentation ℓ g x) =
-      (W⁄L).tateModuleGaloisRepresentation ℓ σ (W.tateModuleBaseChange L f ℓ x) := by
-  rw [tateModuleBaseChange, TateModule.mapLinearMap_apply, TateModule.mapLinearMap_apply,
-    tateModuleGaloisRepresentation_apply, tateModuleGaloisRepresentation_apply]
-  exact TateModule.map_commSq (W.pointBaseChange_map L (σ := σ.toAlgHom) fun x ↦ by
-    simpa only [AlgEquiv.coe_toAlgHom] using h x) x
-
-end Representation
+variable {f} in
+/-- **The base-change isomorphism of Tate modules intertwines the Galois actions**: it carries the
+action of `g ∈ Gal(K/F)` to that of `σ ∈ Gal(Ω/L)` whenever `f` intertwines `g` with `σ`. This is
+`tateModuleBaseChange_tateModuleGaloisRepresentation` as an equality of linear maps. -/
+theorem tateModuleBaseChangeEquiv_comp_tateModuleGaloisRepresentation (hℓ : (ℓ : K) ≠ 0)
+    {g : K ≃ₐ[F] K} {σ : Ω ≃ₐ[L] Ω} (h : ∀ x, f (g x) = σ (f x)) :
+    (W.tateModuleBaseChangeEquiv L f hℓ).toLinearMap ∘ₗ W.tateModuleGaloisRepresentation ℓ g =
+      (W⁄L).tateModuleGaloisRepresentation ℓ σ ∘ₗ
+        (W.tateModuleBaseChangeEquiv L f hℓ).toLinearMap := by
+  refine LinearMap.ext fun x ↦ ?_
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tateModuleBaseChangeEquiv_apply]
+    using W.tateModuleBaseChange_tateModuleGaloisRepresentation L ℓ h x
 
 end WeierstrassCurve

@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.BaseChange.Tower
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 
 /-!
@@ -101,8 +102,11 @@ theorem pointBaseChange_map {g : K →ₐ[F] K} {σ : Ω →ₐ[L] Ω} (h : ∀ 
     (P : (W⁄K).toAffine.Point) :
     W.pointBaseChange L f (Affine.Point.map g P) =
       Affine.Point.map σ (W.pointBaseChange L f P) := by
-  rcases P with _ | ⟨x, y, hP⟩
-  · simp only [← Affine.Point.zero_def, map_zero]
-  · simp [Affine.Point.map_some, h]
+  have hfg : f.comp g = (σ.restrictScalars F).comp f := AlgHom.ext h
+  refine (AddEquiv.cast (M := fun V : WeierstrassCurve Ω ↦ V.toAffine.Point)
+    (W.baseChange_baseChange (A := L) Ω)).injective ?_
+  rw [Affine.Point.cast_baseChange_baseChange_map]
+  simp only [pointBaseChange_apply, AddEquiv.cast_apply, cast_cast, cast_eq, Affine.Point.map_map,
+    hfg]
 
 end WeierstrassCurve
