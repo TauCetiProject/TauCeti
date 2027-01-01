@@ -145,8 +145,8 @@ theorem exists_monic_forall_eventually_aeval_whittakerMap_stabilizeGL_eq_zero {K
   set A := ρ (stabilizeGL F h (minusculeDiag π (m + 1) (k + 1))) with hA
   have hcomm := LinearMap.congr_fun <| Module.End.aeval_comp_of_comp_eq (p := P) (g := A) (g₂ := A)
     (f := ρ (stabilizeGL F h (GeneralLinearGroup.diagonal fun i ↦ π ^ e i))) (by
-      rw [hA, minusculeDiag_def]
-      exact (((Commute.all _ _).map _).map _).map ρ)
+      rw [hA, minusculeDiag_def, ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp]
+      exact ((((Commute.all _ _).map _).map _).map ρ).eq)
   simp only [LinearMap.comp_apply] at hcomm
   have key := aeval_funLeft_comp_apply (k := K) (A := A)
     (T := (minusculeDiag π (m + 1) (k + 1) * ·)) (u := fun g ↦ ρ (stabilizeGL F h g) v)

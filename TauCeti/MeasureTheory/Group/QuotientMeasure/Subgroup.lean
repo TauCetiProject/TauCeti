@@ -331,17 +331,11 @@ theorem exists_forall_integral_mul_out_eq_smul_of_mem_normalizer
   have he (x : G) : e (Quotient.mk'' x) = Quotient.mk'' (a * x) :=
     TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply H ⟨a, ha⟩ x
   -- The image of `ρ` under `e` is again right invariant, so it is a multiple of `ρ`.
-  have hinv : SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) (ρ.map e) := ⟨fun g s hs ↦ by
-    rw [Measure.map_apply e.measurable hs,
-      Measure.map_apply e.measurable (measurable_const_smul g hs),
-      ← measure_preimage_smul (μ := ρ) g (e ⁻¹' s)]
-    congr 1
-    ext q
-    induction q using Quotient.inductionOn with | h x => ?_
-    simp [he, mul_assoc, MulAction.orbitRel.Quotient.smul_mk]⟩
-  have hfin : IsFiniteMeasureOnCompacts (ρ.map e) := ⟨fun K hK ↦ by
-    rw [e.measurableEmbedding.map_apply]
-    exact (e.isCompact_preimage.2 hK).measure_lt_top⟩
+  have : SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) (ρ.map e) :=
+    smulInvariantMeasure_map ρ e (fun g q ↦ by
+      induction q using Quotient.inductionOn with | h x => ?_
+      simp [he, mul_assoc, MulAction.orbitRel.Quotient.smul_mk]) e.measurable
+  have := IsFiniteMeasureOnCompacts.map ρ e
   obtain ⟨c, hc⟩ := exists_eq_smul_of_smulInvariantMeasure H (ρ := ρ.map e) (ρ' := ρ)
   have hc0 : c ≠ 0 := by
     rintro rfl

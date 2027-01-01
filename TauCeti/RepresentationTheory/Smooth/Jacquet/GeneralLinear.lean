@@ -150,7 +150,9 @@ theorem IsAdmissible.exists_monic_aeval_mem_coinvariantsKer [IsAdmissible ρ]
   -- The kernel of `V → V_N` is `V(N)`, and `V → V_N` commutes with polynomials in `z`.
   let pr := ρ.jacquetMk ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F b))
     (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup)
-  have hpr : pr.toLinearMap ∘ₗ ρ z = J z ∘ₗ pr.toLinearMap := pr.isIntertwining' z
+  have hpr : pr.toLinearMap ∘ₗ ρ z = J z ∘ₗ pr.toLinearMap := by
+    simpa only [J, MonoidHom.comp_apply, Subgroup.subtype_apply, Subgroup.coe_inclusion] using
+      pr.isIntertwining' z
   have key := Module.End.aeval_comp_of_comp_eq hpr.symm Q
   rw [h, LinearMap.zero_comp] at key
   refine ⟨Q, hQ, fun v ↦ ?_⟩
