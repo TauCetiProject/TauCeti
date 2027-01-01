@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.MeanValue
 
@@ -39,6 +41,8 @@ equating it with a derivative value, and covers `u = v`.
 
 ## Main results
 
+* `Convex.exists_lipschitzOnWith_of_hasDerivWithinAt`: a continuous derivative within
+  a compact convex set gives a Lipschitz bound there.
 * `TauCeti.monotoneOn_of_hasDerivAt_nonneg`: monotonicity from a nonnegative derivative.
 * `TauCeti.antitoneOn_of_hasDerivAt_nonpos`: antitonicity from a nonpositive derivative.
 * `TauCeti.le_of_hasDerivAt_le`: if `f` and `g` are continuous on a convex set, `f' ≤ g'` on its
@@ -102,6 +106,49 @@ public section
 
 open Filter Set
 open scoped Topology
+
+/-- A function with continuous derivative within a compact convex set
+is Lipschitz there. -/
+theorem Convex.exists_lipschitzOnWith_of_hasDerivWithinAt {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {s : Set 𝕜} {f f' : 𝕜 → E}
+    (hs : Convex ℝ s) (hc : IsCompact s) (hf : ∀ x ∈ s, HasDerivWithinAt f (f' x) s x)
+    (hf' : ContinuousOn f' s) : ∃ K, LipschitzOnWith K f s := by
+  obtain ⟨K, hK⟩ := hc.bddAbove_image hf'.nnNorm
+  exact ⟨K, hs.lipschitzOnWith_of_nnNorm_hasDerivWithin_le hf fun _ hx ↦ hK (mem_image_of_mem _ hx)⟩
+
+open scoped NNReal in
+/-- If `Y' r = F r (X' r)` with `F` β-Hölder and `X'` bounded, freezing `F` at `s` gives
+a remainder of order `β + 1`. The derivative of `X` need not be continuous. -/
+theorem HolderOnWith.norm_remainder_le_of_hasDerivWithinAt
+    {E W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] {X X' : ℝ → E} {Y : ℝ → W}
+    {F : ℝ → E →L[ℝ] W} {a b : ℝ}
+    {K β M : ℝ≥0} (hf : HolderOnWith K β F (Icc a b))
+    (hX : ∀ r ∈ Icc a b, HasDerivWithinAt X (X' r) (Icc a b) r)
+    (hX' : ∀ r ∈ Icc a b, ‖X' r‖₊ ≤ M)
+    (hY : ∀ t ∈ Icc a b, HasDerivWithinAt Y (F t (X' t)) (Icc a b) t)
+    (s : ℝ) (hs : s ∈ Icc a b) (t : ℝ) (ht : t ∈ Icc a b) :
+    ‖Y t - Y s - F s (X t - X s)‖ ≤ (K : ℝ) * M * |t - s| ^ ((β : ℝ) + 1) := by
+  have hsub : uIcc s t ⊆ Icc a b := uIcc_subset_Icc hs ht
+  -- The remainder `r ↦ Y r - F s (X r)` has derivative `(F r - F s) (X' r)`.
+  have h := (convex_uIcc s t).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (f := fun r ↦ Y r - F s (X r)) (C := K * |t - s| ^ (β : ℝ) * M)
+    (fun r hr ↦ ((hY r (hsub hr)).mono hsub).sub ((F s).hasFDerivAt.comp_hasDerivWithinAt r
+      ((hX r (hsub hr)).mono hsub)))
+    (fun r hr ↦ by
+      rw [← sub_apply]
+      have hdist : dist r s ≤ |t - s| := by
+        rw [Real.dist_eq]
+        exact abs_sub_left_of_mem_uIcc hr
+      have h := hf.dist_le_of_le (hsub hr) hs hdist
+      rw [dist_eq_norm] at h
+      exact (ContinuousLinearMap.le_opNorm _ _).trans
+        (mul_le_mul h (NNReal.coe_le_coe.mpr (hX' r (hsub hr))) (norm_nonneg _) (by positivity)))
+    left_mem_uIcc right_mem_uIcc
+  calc ‖Y t - Y s - F s (X t - X s)‖
+      = ‖Y t - F s (X t) - (Y s - F s (X s))‖ := by rw [map_sub]; congr 1; abel
+    _ ≤ K * |t - s| ^ (β : ℝ) * M * |t - s| := h
+    _ = _ := by rw [Real.rpow_add_one' (abs_nonneg _) (by positivity)]; ring
 
 namespace TauCeti
 

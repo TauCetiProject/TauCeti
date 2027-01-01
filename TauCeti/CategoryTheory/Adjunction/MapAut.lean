@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import Mathlib.CategoryTheory.Adjunction.Whiskering
 public import TauCeti.CategoryTheory.Aut.Basic
+import TauCeti.CategoryTheory.Endomorphism
 
 /-!
 # Automorphisms of a functor precomposed with a right adjoint
@@ -41,17 +42,6 @@ public section
 universe v₁ v₂ v₃ u₁ u₂ u₃
 
 namespace CategoryTheory
-
-/-- The components of the automorphism of `P ⋙ F` obtained from an automorphism `σ` of `F` by
-precomposition with `P` are those of `σ` at the objects `P.obj X`. Not `@[simp]`: its
-left-hand side is not in simp normal form, and simp does not rewrite through `mapAut`. -/
-lemma Functor.mapAut_whiskeringLeft_asIso_hom_app {C : Type u₁} [Category.{v₁} C] {D : Type u₂}
-    [Category.{v₂} D] {K : Type u₃} [Category.{v₃} K] (P : D ⥤ C) (F : C ⥤ K) (σ : Aut F)
-    (X : D) :
-    ((Functor.mapAut F ((Functor.whiskeringLeft D C K).obj P)) σ).asIso.hom.app X =
-      σ.asIso.hom.app (P.obj X) := by
-  rw [Functor.mapAut_apply_asIso]
-  simp
 
 namespace Adjunction
 

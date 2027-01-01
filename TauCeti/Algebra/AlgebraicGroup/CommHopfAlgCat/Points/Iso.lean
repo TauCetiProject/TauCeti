@@ -65,6 +65,13 @@ universe u w
 
 variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{u} R}
 
+/-- Restricting a point along the identity gives the point back. This is the form of
+`BialgHom.mapDomain_id` for points written as algebra homomorphisms. -/
+theorem toConv_comp_id_hom {G : _root_.CommHopfAlgCat.{u} R} {A : Type*} [CommSemiring A]
+    [Algebra R A] (x : WithConv (G →ₐ[R] A)) :
+    toConv (x.ofConv.comp ((𝟙 G : G ⟶ G).hom : G →ₐ[R] G)) = x := by
+  rw [hom_id_eq_bialgHom_id, BialgHom.id_toAlgHom, AlgHom.comp_id, toConv_ofConv]
+
 /-- Restricting a point along a composite `f ≫ g` is restricting it along `g` and then along `f`.
 This is the form of `BialgHom.mapDomain_comp` for points written as algebra homomorphisms. -/
 theorem toConv_comp_comp_hom {G H K : _root_.CommHopfAlgCat.{u} R} (f : G ⟶ H) (g : H ⟶ K)
