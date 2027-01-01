@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SetFamily.Transversal
 public import TauCeti.Combinatorics.SimpleGraph.FacetGraph
 public import TauCeti.Combinatorics.SimpleGraph.Hamming
 import TauCeti.Combinatorics.SimpleGraph.Diam
+import TauCeti.InformationTheory.Hamming
 
 /-!
 # The facet graph of the boundary of a cross-polytope
@@ -19,7 +20,7 @@ facets of the join of `|ι|` copies of the discrete complex on `Q`; for a two-el
 is the boundary complex of the cross-polytope of dimension `|ι|`, with the two points of a block as
 opposite vertices, and for `|ι| = 3` it is the boundary of the octahedron.
 
-The transversals form a normal complex, and for `ι = Fin d` the facet graph is the Hamming graph
+The transversals form a normal complex, and for `d = |ι|` the facet graph is the Hamming graph
 `H(d, |Q|)`. In particular the facet graph of the boundary of the `d`-dimensional cross-polytope
 is the `d`-dimensional hypercube. Its diameter is `d = 2 * d - d`, the number of vertices minus the
 rank, so the boundaries of cross-polytopes attain the Hirsch bound.
@@ -27,13 +28,13 @@ rank, so the boundaries of cross-polytopes attain the Hirsch bound.
 ## Main definitions
 
 * `TauCeti.hammingGraphIsoFacetGraph`: the isomorphism between the Hamming graph `H(d, |Q|)` and the
-  facet graph of `transversalFamily (Fin d) Q`.
+  facet graph of `transversalFamily ι Q`, for an enumeration `Fin d ≃ ι` of the blocks.
 
 ## Main statements
 
 * `TauCeti.isNormalComplex_transversalFamily`: the transversals form a normal complex.
 * `TauCeti.facetGraph_transversalFamily_diam`: for `Q` with at least two elements the facet graph
-  of `transversalFamily (Fin d) Q` has diameter `d`.
+  of `transversalFamily ι Q` has diameter `|ι|`.
 
 ## References
 
@@ -64,30 +65,47 @@ theorem isNormalComplex_transversalFamily (ι Q : Type*) [Fintype ι] [Decidable
     grind
   · simp [hj]
 
-/-- **The facet graph of the family of transversals is the Hamming graph**: sending a word to its
-graph is an isomorphism from `H(d, |Q|)`. For `Q = Bool` the facet graph of the boundary of the
+/-- **The facet graph of the family of transversals is the Hamming graph**: for an enumeration
+`e : Fin d ≃ ι` of the blocks, reading a word `Fin d → Q` as a map `ι → Q` and taking its graph is
+an isomorphism from `H(d, |Q|)`. For `Q = Bool` the facet graph of the boundary of the
 `d`-dimensional cross-polytope is the hypercube. -/
-noncomputable def hammingGraphIsoFacetGraph (d : ℕ) (Q : Type*) [Fintype Q] [DecidableEq Q] :
-    SimpleGraph.hammingGraph d Q ≃g (transversalFamily (Fin d) Q).facetGraph where
-  toEquiv := transversalFamilyEquiv (Fin d) Q
+noncomputable def hammingGraphIsoFacetGraph {d : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (e : Fin d ≃ ι) (Q : Type*) [Fintype Q] [DecidableEq Q] :
+    SimpleGraph.hammingGraph d Q ≃g (transversalFamily ι Q).facetGraph where
+  toEquiv := (e.arrowCongr (Equiv.refl Q)).trans (transversalFamilyEquiv ι Q)
   map_rel_iff' {f g} := by
-    rw [facetGraph_adj, coe_transversalFamilyEquiv_apply, coe_transversalFamilyEquiv_apply,
-      Function.card_finsetGraph_sdiff, Function.card_finsetGraph_sdiff, hammingDist_comm g f,
-      and_self, SimpleGraph.hammingGraph_adj]
+    have h (x y : Fin d → Q) : hammingDist (e.arrowCongr (Equiv.refl Q) x)
+        (e.arrowCongr (Equiv.refl Q) y) = hammingDist x y := Equiv.hammingDist_comp e.symm x y
+    simp [h, hammingDist_comm g f]
 
-/-- The isomorphism from the Hamming graph sends a word to its graph. -/
+section
+
+variable {d : ℕ} {ι Q : Type*} [Fintype ι] [DecidableEq ι] [Fintype Q] [DecidableEq Q]
+
+/-- The isomorphism from the Hamming graph sends a word, read as a map on the blocks, to its
+graph. -/
 @[simp]
-theorem hammingGraphIsoFacetGraph_apply {d : ℕ} {Q : Type*} [Fintype Q] [DecidableEq Q]
-    (f : Fin d → Q) : hammingGraphIsoFacetGraph d Q f = transversalFamilyEquiv (Fin d) Q f :=
+theorem hammingGraphIsoFacetGraph_apply (e : Fin d ≃ ι) (f : Fin d → Q) :
+    hammingGraphIsoFacetGraph e Q f = transversalFamilyEquiv ι Q (f ∘ e.symm) :=
   (rfl)
 
-/-- For `Q` with at least two elements, the facet graph of the transversals of `d` copies of `Q` has
-diameter `d`. For `Q = Bool` this is the number `2 * d` of vertices of the cross-polytope minus
-the rank `d` of its boundary complex. -/
+/-- The inverse isomorphism sends a transversal to the word whose graph, along the enumeration `e`
+of the blocks, is that transversal. -/
 @[simp]
-theorem facetGraph_transversalFamily_diam (d : ℕ) (Q : Type*) [Fintype Q] [DecidableEq Q]
-    [Nontrivial Q] :
-    (transversalFamily (Fin d) Q).facetGraph.diam = d :=
-  (hammingGraphIsoFacetGraph d Q).diam_eq.trans SimpleGraph.hammingGraph_diam
+theorem hammingGraphIsoFacetGraph_symm_apply (e : Fin d ≃ ι) (s : transversalFamily ι Q) :
+    (hammingGraphIsoFacetGraph e Q).symm s = (transversalFamilyEquiv ι Q).symm s ∘ e :=
+  (rfl)
+
+end
+
+/-- For `Q` with at least two elements, the facet graph of the transversals of the blocks `{i} × Q`
+has diameter the number of blocks. For `Q = Bool` this is the number `2 * |ι|` of vertices of the
+cross-polytope minus the rank `|ι|` of its boundary complex. -/
+@[simp]
+theorem facetGraph_transversalFamily_diam (ι Q : Type*) [Fintype ι] [DecidableEq ι] [Fintype Q]
+    [DecidableEq Q] [Nontrivial Q] :
+    (transversalFamily ι Q).facetGraph.diam = Fintype.card ι :=
+  (hammingGraphIsoFacetGraph (Fintype.equivFin ι).symm Q).diam_eq.trans
+    SimpleGraph.hammingGraph_diam
 
 end TauCeti

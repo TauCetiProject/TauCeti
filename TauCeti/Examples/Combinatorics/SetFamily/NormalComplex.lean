@@ -19,11 +19,12 @@ public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 * The path with edges `{i, i + 1}` on `n` points is normal, and its two end edges attain equality in
   the corridor bound `(d - 1) * dist X Y + d ≤ C(n, d - 1)` for `d = 2`.
 * Two disjoint edges do not form a normal complex, and the extended diameter of the facet graph is
-  infinite: normality cannot be dropped from the diameter bounds.
+  infinite: normality cannot be dropped from the bound `2 * ediam ≤ (n - 1) * 2 ^ d`.
 * In rank `3` there is a complex with a connected facet graph which is not normal. Its facet graph
   is a path of length `3`, longer than `n - d = 2`.
-* The empty family and the family `{∅}` are normal, and for them the Kalai–Kleitman form of the
-  diameter bound fails: it needs a nonempty complex of rank at least `1`.
+* The empty family and the family `{∅}` are normal, and on the empty ground set `V = ∅` the
+  Kalai–Kleitman form of the diameter bound fails for them: it needs a nonempty complex of rank at
+  least `1`.
 
 ## References
 
@@ -64,7 +65,7 @@ example : #(transversalFamily (Fin 3) Bool) = 8 := by simp
 
 /-- The facet graph of the boundary of the octahedron is the `3`-cube. -/
 example : Nonempty (hypercube 3 ≃g (transversalFamily (Fin 3) Bool).facetGraph) :=
-  ⟨hammingGraphIsoFacetGraph 3 Bool⟩
+  ⟨hammingGraphIsoFacetGraph (Equiv.refl _) Bool⟩
 
 /-- The facet graph of the boundary of the octahedron has diameter `3`. -/
 example : (transversalFamily (Fin 3) Bool).facetGraph.diam = 3 := by simp
@@ -256,8 +257,8 @@ example : (∅ : Finset (Finset (Fin 0))).IsNormalComplex ∧
     norm_num [Real.logb_one]
     positivity⟩
 
-/-- The complex `{∅}` of rank `0` is normal and nonempty, but the Kalai–Kleitman form of the
-diameter bound fails for it: the bound needs `d ≥ 1`. -/
+/-- The complex `{∅}` of rank `0` is normal and nonempty, but on the empty ground set `V = ∅` the
+Kalai–Kleitman form of the diameter bound fails for it: the bound needs `d ≥ 1`. -/
 example : ({∅} : Finset (Finset (Fin 0))).IsNormalComplex ∧
     ¬ (({∅} : Finset (Finset (Fin 0))).facetGraph.diam : ℝ) + 1 ≤
       (#(∅ : Finset (Fin 0)) : ℝ) ^ (Real.logb 2 (0 : ℕ) + 1) :=

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.InformationTheory.Hamming
 public import TauCeti.Data.Fintype.Pi
 
 /-!
@@ -26,21 +25,11 @@ This file collects them in a finite family, which has `|Q| ^ |ι|` members with 
 * `TauCeti.mem_transversalFamily_iff_existsUnique`: a set is a transversal exactly when it has one
   element in each block.
 * `TauCeti.card_transversalFamily`: there are `|Q| ^ |ι|` transversals.
-* `Function.card_finsetGraph_sdiff`: the graph of `f` has as many elements outside the graph of `g`
-  as the Hamming distance of `f` and `g`.
 -/
 
 public section
 
 open Finset Function
-
-/-- The elements of the graph of `f` outside the graph of `g` are as many as the coordinates in
-which `f` and `g` differ. -/
-theorem Function.card_finsetGraph_sdiff {ι Q : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq Q]
-    (f g : ι → Q) : #(f.finsetGraph \ g.finsetGraph) = hammingDist f g := by
-  symm
-  refine card_nbij' (fun i ↦ (i, f i)) Prod.fst ?_ ?_ ?_ ?_ <;>
-    simp +contextual [Set.MapsTo, Set.LeftInvOn, Prod.ext_iff, eq_comm]
 
 namespace TauCeti
 
@@ -96,5 +85,11 @@ noncomputable def transversalFamilyEquiv : (ι → Q) ≃ transversalFamily ι Q
 theorem coe_transversalFamilyEquiv_apply (f : ι → Q) :
     (transversalFamilyEquiv ι Q f : Finset (ι × Q)) = f.finsetGraph :=
   (rfl)
+
+/-- The map corresponding to a transversal `s` has graph `s`. -/
+@[simp]
+theorem finsetGraph_transversalFamilyEquiv_symm_apply (s : transversalFamily ι Q) :
+    ((transversalFamilyEquiv ι Q).symm s).finsetGraph = s := by
+  rw [← coe_transversalFamilyEquiv_apply, Equiv.apply_symm_apply]
 
 end TauCeti

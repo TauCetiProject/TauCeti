@@ -24,9 +24,11 @@ the adjacency graph of the complex.
 
 A family is normal when, for every finite set `S`, its members containing `S` (the star of `S`)
 induce a preconnected subgraph of the facet graph; for `S = ∅` this says that the facet graph is
-preconnected. Purity is not part of this definition. Normal families that are pure (all members
-have the same size) are the abstract setting in which the diameter bounds of Larman and of Kalai
-and Kleitman hold.
+preconnected. The definition does not state purity (all members have the same size), but a normal
+family is pure, by the case `S = ∅` and `Finset.card_eq_of_facetGraph_reachable`. Results about
+normal families still take `∀ X ∈ C, #X = d` as a hypothesis, in order to name the rank `d`. Normal
+families are the abstract setting in which the diameter bounds of Larman and of Kalai and Kleitman
+hold.
 
 ## Main definitions
 
@@ -41,6 +43,8 @@ and Kleitman hold.
 
 * `Finset.facetGraph_adj_iff_of_card_eq`: two members with `d` elements are adjacent exactly when
   they are distinct and share `d - 1` elements.
+* `Finset.card_eq_of_facetGraph_reachable`: members joined by a walk in the facet graph have the
+  same size, so a family with a preconnected facet graph is pure.
 * `Finset.sub_one_mul_facetGraph_dist_add_le_choose`: if all members of `C` are `d`-element
   subsets of `V`, any two members `X`, `Y` satisfy `(d - 1) * dist X Y + d ≤ C(|V|, d - 1)`. No
   connectivity is assumed: `SimpleGraph.dist` is `0` for members in different components.
@@ -60,8 +64,8 @@ and Kleitman hold.
 * F. Santos, *Recent progress on the combinatorial diameter of polytopes and simplicial
   complexes*, TOP 21 (2013), 426-460; arXiv:1307.5900v1. The facet graph is the adjacency (dual)
   graph of Section 2.2, the distance bound is the count in the proof of Corollary 2.7, and normal
-  complexes are those of Definition 3.1. Santos states normality for pure complexes; here purity
-  is a separate hypothesis rather than part of `Finset.IsNormalComplex`.
+  complexes are those of Definition 3.1. Santos states normality for pure complexes;
+  `Finset.IsNormalComplex` does not state purity, which follows from it.
 -/
 
 public section
@@ -219,9 +223,10 @@ theorem mem_facetStar {C : Finset (Finset α)} {S : Finset α} {X : C} :
 
 /-- A family `C` of finite sets is a normal complex when, for every finite set `S`, the members of
 `C` containing `S` induce a preconnected subgraph of the facet graph. For `S = ∅` this says that
-the facet graph is preconnected, and for `S` contained in no member it holds trivially. Unlike
-Santos' Definition 3.1, purity is not part of this definition: results about normal pure
-complexes assume it as a separate hypothesis. -/
+the facet graph is preconnected, and for `S` contained in no member it holds trivially. Santos'
+Definition 3.1 also asks for purity, which follows from the case `S = ∅` by
+`Finset.card_eq_of_facetGraph_reachable`; results about normal complexes take `∀ X ∈ C, #X = d` as
+a hypothesis in order to name the rank `d`. -/
 def IsNormalComplex (C : Finset (Finset α)) : Prop :=
   ∀ S : Finset α, (C.facetGraph.induce (C.facetStar S)).Preconnected
 
@@ -305,6 +310,8 @@ theorem isNormalComplex_of_exists_exchange {C : Finset (Finset α)}
   -- Each exchange keeps `S` and brings a member of the star closer to `Y`.
   let μ : C.facetStar S → ℕ := fun X ↦ #((X.val : Finset α) \ Y.val)
   let : LT (C.facetStar S) := ⟨fun X Z ↦ μ X < μ Z⟩
+  have lt_iff (X Z : C.facetStar S) :
+      X < Z ↔ #((X.val : Finset α) \ Y.val) < #((Z.val : Finset α) \ Y.val) := Iff.rfl
   have : WellFoundedLT (C.facetStar S) := (measure μ).wf
   refine (SimpleGraph.connected_of_exists_adj_lt Y fun ⟨X, hX⟩ hXY ↦ ?_).preconnected V Y
   obtain ⟨a, ha, b, hb, hZ⟩ := h X X.property Y.val Y.val.property
@@ -314,8 +321,7 @@ theorem isNormalComplex_of_exists_exchange {C : Finset (Finset α)}
   have hSZ : S ⊆ insert b ((X : Finset α).erase a) := fun x hx ↦
     mem_insert_of_mem (mem_erase.2 ⟨ne_of_mem_of_not_mem (Y.property hx) ha.2, hX hx⟩)
   refine ⟨⟨⟨_, hZ⟩, hSZ⟩, ?_, SimpleGraph.induce_adj.2 (facetGraph_adj.2 ?_)⟩
-  · change #(insert b ((X : Finset α).erase a) \ Y.val) < #((X : Finset α) \ Y.val)
-    rw [insert_sdiff_of_mem _ hb.1, erase_sdiff_comm]
+  · rw [lt_iff, insert_sdiff_of_mem _ hb.1, erase_sdiff_comm]
     exact card_erase_lt_of_mem (mem_sdiff.2 ha)
   · refine ⟨card_eq_one.2 ⟨b, ?_⟩, card_eq_one.2 ⟨a, ?_⟩⟩ <;> ext x <;>
       simp only [mem_sdiff, mem_insert, mem_erase, mem_singleton] <;> grind
