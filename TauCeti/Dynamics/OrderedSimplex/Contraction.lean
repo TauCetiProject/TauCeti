@@ -20,9 +20,10 @@ contract the norm of `ℝ^d`, but long compositions do: the word maps `F_u` sati
 `‖F_u x - F_u y‖ ≤ 8 (d + 1)² ρ^m ‖x - y‖` on `Δ` with `ρ = (40 d + 39) / (40 d + 41) < 1`, for
 every word `u` of length `m`, whatever the acceleration exponents of its letters. The same bound
 holds for the derivative of `F_u` within `Δ`. So the images of `Δ` under words of length `m` shrink
-exponentially, which makes the infinite compositions converge, and composition with `F_u` is a
-contraction up to lower order terms on `C¹` functions, which is what the spectral gap of the
-transfer operators of the branches rests on.
+exponentially. Hence the compositions `F_{a₁} ∘ ⋯ ∘ F_{a_m}`, in which every new map is applied
+first, converge as `m → ∞`; the chronological ones `F_{a_m} ∘ ⋯ ∘ F_{a₁}` need not. Composition with
+`F_u` is a contraction up to lower order terms on `C¹` functions, which is what the spectral gap of
+the transfer operators of the branches rests on.
 
 The bound comes from Hilbert's projective metric. The branches are the projective action of the
 linear maps `γ_a`, and Birkhoff's theorem contracts the Hilbert metric of a cone under a linear map
@@ -216,8 +217,8 @@ private theorem accelMove_last_pos (a : ℕ × Fin d) {y : Fin (d + 2) → ℝ} 
     (hy₀ : y ≠ 0) : 0 < accelMove a y (Fin.last (d + 1)) := by
   linarith [(last_le_accelMove_last a hy).1, last_pos_of_mem_wideCone hy hy₀]
 
-/-- Any two images `z`, `z'` of the larger cone under one accelerated move are comparable in its
-order: `z' ≤ r • z` for `r = 40 (d + 1) z'_n / z_n`. -/
+/-- The images `z ≠ 0`, `z'` of two vectors of the larger cone under one accelerated move are
+comparable in its order: `z' ≤ r • z` for `r = 40 (d + 1) z'_n / z_n`. -/
 private theorem smul_accelMove_sub_accelMove_mem (a : ℕ × Fin d) {y y' : Fin (d + 2) → ℝ}
     (hy : y ∈ wideCone d) (hy' : y' ∈ wideCone d) (hy₀ : y ≠ 0) :
     (40 * (d + 1) * accelMove a y' (Fin.last (d + 1)) / accelMove a y (Fin.last (d + 1))) •
@@ -243,8 +244,8 @@ private theorem smul_accelMove_sub_accelMove_mem (a : ℕ × Fin d) {y y' : Fin 
     simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
     linarith [hu' i]
 
-/-- The image of the larger cone under an accelerated move has Hilbert diameter at most
-`2 log (40 (d + 1))`. -/
+/-- The image of the nonzero vectors of the larger cone under an accelerated move has Hilbert
+diameter at most `2 log (40 (d + 1))`. -/
 private theorem hilbertProjectiveDist_accelMove_le_log (a : ℕ × Fin d) {y y' : Fin (d + 2) → ℝ}
     (hy : y ∈ wideCone d) (hy' : y' ∈ wideCone d) (hy₀ : y ≠ 0) (hy₀' : y' ≠ 0) :
     (wideCone d).hilbertProjectiveDist (accelMove a y) (accelMove a y') ≤
@@ -277,8 +278,8 @@ private theorem tanh_two_mul_log_div_four (d : ℕ) :
   rw [h, Real.tanh_half, Real.exp_log hR]
   congr 1 <;> ring
 
-/-- **One letter contracts** Hilbert's projective metric of the larger cone by the factor
-`(40 d + 39) / (40 d + 41)`, whatever its acceleration exponent. -/
+/-- **One letter contracts** Hilbert's projective metric of nonzero vectors of the larger cone by
+the factor `(40 d + 39) / (40 d + 41)`, whatever its acceleration exponent. -/
 private theorem hilbertProjectiveDist_accelMove_le (a : ℕ × Fin d) {y y' : Fin (d + 2) → ℝ}
     (hy : y ∈ wideCone d) (hy' : y' ∈ wideCone d) (hy₀ : y ≠ 0) (hy₀' : y' ≠ 0) :
     (wideCone d).hilbertProjectiveDist (accelMove a y) (accelMove a y') ≤
@@ -289,7 +290,8 @@ private theorem hilbertProjectiveDist_accelMove_le (a : ℕ × Fin d) {y y' : Fi
     (fun _ h => accelMove_mem_wideCone a h)
     (fun _ h _ h' h₀ h₀' => hilbertProjectiveDist_accelMove_le_log a h h' h₀ h₀') hy hy' hy₀ hy₀'
 
-/-- A word of length `m` contracts Hilbert's projective metric of the larger cone by the factor
+/-- A word of length `m` contracts Hilbert's projective metric of nonzero vectors of the larger cone
+by the factor
 `((40 d + 39) / (40 d + 41)) ^ m`. -/
 private theorem hilbertProjectiveDist_wordMove_le (u : List (ℕ × Fin d))
     {y y' : Fin (d + 2) → ℝ} (hy : y ∈ wideCone d) (hy' : y' ∈ wideCone d) (hy₀ : y ≠ 0)
