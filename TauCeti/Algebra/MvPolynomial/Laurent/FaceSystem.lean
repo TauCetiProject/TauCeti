@@ -11,7 +11,8 @@ import TauCeti.Algebra.MvPolynomial.Laurent.KrullDimension
 import TauCeti.Algebra.MvPolynomial.Laurent.Newton.LatticeMap
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
 import TauCeti.Analysis.Convex.Polyhedron.PrimitiveNormal
-import TauCeti.LinearAlgebra.Matrix.DotProduct.Avoidance
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.RingTheory.KrullDimension.Presentation
 
 /-!
 # Face systems of Laurent systems
@@ -30,10 +31,16 @@ full dimension, or the two normals of its hyperplane if it has codimension one. 
 algebraically closed field the common zero set of the system on the torus has dimension at most
 one, and each **face system**, the initial system for a primitive weight `ν` written in one variable
 less through a completion of `ν` to a nonsingular matrix, is non-degenerate, so it has finitely
-many zeros. These are the quantities of the facet formula for root counts: for a further Laurent
-polynomial `f₀` whose initial forms have no common zero with those of the system, the number of
-zeros of `f₀` on that curve is minus the sum over `ν` of the least weight of `f₀` for `ν` times the
-number of zeros of the face system for `ν`.
+many zeros.
+
+Face systems enter the facet formula for root counts, which is not proved here. That formula is for
+a system of `n` equations `f₁, …, fₙ` in `n + 1` variables and for completions of `ν` to a
+*unimodular* matrix (determinant `±1`), with all zeros counted with multiplicity. For a further
+Laurent polynomial `f₀` such that the initial forms of `f₀, …, fₙ` have no common zero for any
+nonzero weight, it says that the number of common zeros of `f₀, …, fₙ` is minus the sum over the
+primitive weights `ν` of the least weight of `f₀` for `ν` times the number of zeros of the face
+system for `ν`. For a general nonsingular completion the face system and its number of zeros depend
+on the completion. Non-degeneracy and the finiteness statements hold for all of them.
 
 ## Main results
 
@@ -195,12 +202,14 @@ theorem ringKrullDim_quotient_span_range_le_one [Fintype ι] [Fintype K] {f : ι
   have : IsNoetherianRing (LaurentRing k K) := Algebra.FiniteType.isNoetherianRing k _
   set I := Ideal.span (Set.range f)
   -- Choose a monomial `x^β` which is not constant on any branch of the zero set at infinity.
-  obtain ⟨b, hb⟩ := (finite_setOf_isPrimitive_and_exists_aeval_initialForm_eq_zero
-    hf).exists_forall_dotProduct_ne_zero fun h ↦ h.1.ne_zero rfl
+  have hfin := finite_setOf_isPrimitive_and_exists_aeval_initialForm_eq_zero hf
+  obtain ⟨b, hb⟩ := hfin.toFinset.exists_forall_dotProduct_ne_zero fun ν hν ↦
+    (hfin.mem_toFinset.1 hν).1.ne_zero
   set β : K →₀ ℤ := Finsupp.equivFunOnFinite.symm b
   have hβ (ν : K → ℤ) (hν : IsPrimitive ν)
       (hx : ∃ x : K → kˣ, ∀ j, aeval x (initialForm ν (f j)) = 0) : Finsupp.weight ν β ≠ 0 := by
-    simpa [β, Finsupp.weight_apply, Finsupp.sum_fintype, dotProduct, mul_comm] using hb ν ⟨hν, hx⟩
+    simpa [β, Finsupp.weight_apply, Finsupp.sum_fintype, dotProduct] using
+      hb ν (hfin.mem_toFinset.2 ⟨hν, hx⟩)
   refine (ringKrullDim_le_iff_isMaximal_height_le 1).2 fun M hM ↦ ?_
   have := Ideal.comap_isMaximal_of_surjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
     (K := M)
@@ -235,21 +244,16 @@ theorem ringKrullDim_quotient_eq_one_of_mem_minimalPrimes [Fintype ι] [Fintype 
       ¬∃ x : K → kˣ, ∀ j, aeval x (initialForm ν (f j)) = 0)
     {q : Ideal (LaurentRing k K)} (hq : q ∈ (Ideal.span (Set.range f)).minimalPrimes) :
     ringKrullDim (LaurentRing k K ⧸ q) = 1 := by
-  have : IsNoetherianRing (LaurentRing k K) := Algebra.FiniteType.isNoetherianRing k _
-  have := hq.isPrime
   refine le_antisymm ((ringKrullDim_le_of_surjective (Ideal.Quotient.factor hq.le)
     (Ideal.Quotient.factor_surjective hq.le)).trans
-      (ringKrullDim_quotient_span_range_le_one hf)) (by_contra fun hlt ↦ ?_)
-  -- Otherwise `q` is maximal, and so of height the number of variables.
-  have hfield : Ring.KrullDimLE 0 (LaurentRing k K ⧸ q) := by
-    rw [ringKrullDimZero_iff_ringKrullDim_eq_zero]
-    refine le_antisymm (not_lt.1 fun h ↦ hlt ?_) ringKrullDim_nonneg_of_nontrivial
-    simpa using ENat.WithBot.add_one_le_iff.2 (by exact_mod_cast h : ((0 : ℕ) : WithBot ℕ∞) < _)
-  have hmax : q.IsMaximal := Ideal.Quotient.maximal_of_isField q Ring.KrullDimLE.isField_of_isDomain
-  have h := (Ideal.height_le_ncard_of_mem_minimalPrimes_span (Set.finite_range f) hq).trans
-    (Nat.cast_le.2 (Finite.card_range_le f))
-  rw [height_eq_natCard_of_isMaximal, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at h
-  exact hι.not_ge (by exact_mod_cast h)
+      (ringKrullDim_quotient_span_range_le_one hf)) ?_
+  -- Each of the `card ι` equations lowers the dimension `card K` by at most one.
+  have h := ringKrullDim_le_ringKrullDim_quotient_add_of_mem_minimalPrimes_span_range k hq
+  rw [ringKrullDim_eq_natCard, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at h
+  have hle : (1 : WithBot ℕ∞) + Fintype.card ι ≤
+      ringKrullDim (LaurentRing k K ⧸ q) + Fintype.card ι :=
+    le_trans (by exact_mod_cast (Nat.add_comm _ _).trans_le hι) h
+  exact ENat.WithBot.add_le_add_natCast_right_iff.1 hle
 
 end Dimension
 
