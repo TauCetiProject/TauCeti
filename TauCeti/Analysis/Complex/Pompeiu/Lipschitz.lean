@@ -11,7 +11,6 @@ import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Analysis.Complex.Pompeiu.Pointwise
 import TauCeti.Analysis.Complex.Pompeiu.Weak
-import TauCeti.Analysis.Complex.Wirtinger.Lipschitz
 import TauCeti.Analysis.Complex.Wirtinger.Weyl
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 

@@ -73,8 +73,8 @@ regularity (`TauCeti.isPseudoholomorphicOn_and_isEmbedding_extChartAt_symm_comp`
   `ker df` of the support at a regular point is a complex subspace.
 * `TauCeti.PositiveCohomologyAssignment.mvfderiv_toEndomorphism_apply_eq_zero_of_charge_eq`,
   `TauCeti.PositiveCohomologyAssignment.fderiv_inChart_apply_eq_zero_of_charge_eq`: the same, given
-  the multiplicity near the point, where `f` need only have surjective derivative at the point; the
-  second reads it in a chart.
+  the multiplicity near the point, where `f` need only be continuous near the point and have
+  surjective derivative there; the second reads it in a chart.
 * `TauCeti.PositiveCohomologyAssignment.exists_isEmbedding_isPseudoholomorphicOn`: in dimension
   four, the support is, near a regular point, a smoothly embedded `J`-holomorphic disc.
 

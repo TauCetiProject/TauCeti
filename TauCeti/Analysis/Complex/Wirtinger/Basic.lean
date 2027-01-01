@@ -62,6 +62,8 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
   `u_s + i u_t = a` says that `\bar∂u = a / 2`.
 * `TauCeti.norm_wirtingerDeriv_apply_le`, `TauCeti.norm_conjWirtingerDeriv_apply_le`: both
   Wirtinger derivatives are bounded by the real derivative, `‖∂g(x) v‖ ≤ ‖Dg(x)‖ ‖v‖`.
+  `LipschitzWith.norm_conjWirtingerDeriv_apply_le`: for a `K`-Lipschitz map,
+  `‖\bar∂g(x) v‖ ≤ K ‖v‖` at every point.
 * `TauCeti.coe_wirtingerDeriv_eq_complexLinearPart`,
   `TauCeti.coe_conjWirtingerDeriv_eq_complexAntilinearPart`: the Wirtinger derivatives are the
   complex-linear and complex-antilinear parts of the real derivative.
@@ -283,6 +285,15 @@ theorem norm_conjWirtingerDeriv_apply_le (v : V) :
   have h := (fderiv ℝ g x).le_opNorm_of_le (x := I • v) (c := ‖v‖) (by simp [norm_smul])
   rw [conjWirtingerDeriv_apply]
   exact norm_two_inv_smul_add_le ((fderiv ℝ g x).le_opNorm v) (by simpa [norm_smul] using h)
+
+open scoped NNReal in
+/-- The conjugate Wirtinger derivative of a `K`-Lipschitz map is bounded by `K`:
+`‖\bar∂g(x) v‖ ≤ K ‖v‖` at every point `x`. A Lipschitz map need not be differentiable
+everywhere; where it is not, its derivative and `\bar∂g` are zero by convention. -/
+theorem _root_.LipschitzWith.norm_conjWirtingerDeriv_apply_le {g : V → W} {K : ℝ≥0}
+    (hg : LipschitzWith K g) (x v : V) : ‖conjWirtingerDeriv g x v‖ ≤ K * ‖v‖ :=
+  (TauCeti.norm_conjWirtingerDeriv_apply_le g x v).trans <|
+    mul_le_mul_of_nonneg_right (norm_fderiv_le_of_lipschitz ℝ (x₀ := x) hg) (norm_nonneg v)
 
 /-- The Wirtinger derivative is the complex-linear part `TauCeti.complexLinearPart` of the real
 derivative, for the complex structures given by multiplication by `I`. -/
