@@ -74,8 +74,10 @@ terms are equal at every index of that `Finset` (`DirectSum.IsInternal.eq_of_fin
 `DirectSum.support_decompose_nonempty_iff` and `DirectSum.mem_support_decompose_iff` characterize
 nonemptiness and membership in `(DirectSum.decompose ℳ x).support` in terms of nonvanishing of `x`
 and its homogeneous components `(DirectSum.decompose ℳ x i : M)`.
-`DirectSum.coe_decompose_smul_add_of_right_mem` computes the components of a scalar action on a
-homogeneous element when the scalar and module decompositions are compatible, and
+`DirectSum.coe_decompose_smul_add_of_isAddRightRegular` computes the components of a scalar action
+on a homogeneous element of right-regular degree when the scalar and module decompositions are
+compatible, `DirectSum.coe_decompose_smul_add_of_right_mem` is the case where right addition on the
+degrees is cancellative, and
 `DirectSum.decompose_map_eq_zero_of_lt` and `DirectSum.decompose_map_of_le` compute the components
 of the image of an additive map from an `ℕ`-graded to a `ℤ`-graded additive monoid that raises
 degrees by a fixed integer, such as `b ↦ b • m` for a homogeneous `m`.
@@ -772,28 +774,30 @@ end DirectSum.IsInternal
 
 namespace DirectSum
 
-variable {ι A M σA σM : Type*} [DecidableEq ι] [Add ι] [IsRightCancelAdd ι]
+variable {ι A M σA σM : Type*} [DecidableEq ι] [Add ι]
   [Semiring A] [AddCommMonoid M] [Module A M]
   [SetLike σA A] [AddSubmonoidClass σA A] (𝒜 : ι → σA) [Decomposition 𝒜]
   [SetLike σM M] [AddSubmonoidClass σM M] (ℳ : ι → σM) [Decomposition ℳ]
   [SetLike.GradedSMul 𝒜 ℳ]
 
 /-- For compatible decompositions of a semiring and its module, the degree-`i + j` component of
-`a • x`, for `x` homogeneous of degree `j`, is the degree-`i` component of `a` acting on `x`.
-Only right cancellation of addition on the degrees is needed. This is the module analogue of
-Mathlib's `DirectSum.coe_decompose_mul_add_of_right_mem`. -/
-theorem coe_decompose_smul_add_of_right_mem {a : A} {x : M} {i j : ι} (hx : x ∈ ℳ j) :
+`a • x`, for `x` homogeneous of a right-regular degree `j`, is the degree-`i` component of `a`
+acting on `x`. Here `j` is right-regular if `i + j` determines `i`. -/
+theorem coe_decompose_smul_add_of_isAddRightRegular {a : A} {x : M} {i j : ι}
+    (hj : IsAddRightRegular j) (hx : x ∈ ℳ j) :
     (decompose ℳ (a • x) (i + j) : M) = (decompose 𝒜 a i : A) • x := by
-  induction a using Decomposition.inductionOn 𝒜 with
-  | zero => simp
-  | @homogeneous k a =>
-    have hmem : (a : A) • x ∈ ℳ (k + j) := SetLike.GradedSMul.smul_mem a.property hx
-    by_cases hki : k = i
-    · subst k
-      rw [decompose_of_mem_same ℳ hmem, decompose_of_mem_same 𝒜 a.property]
-    · rw [decompose_of_mem_ne ℳ hmem (fun h ↦ hki (add_right_cancel h)),
-        decompose_of_mem_ne 𝒜 a.property hki, zero_smul]
-  | add a b ha hb => simp [add_smul, ha, hb]
+  -- By definition `IsAddRightRegular j` says that `(· + j)` is injective.
+  simpa using (map_decompose_shift 𝒜 ℳ ((smulAddHom A M).flip x) (· + j) hj
+    (fun _ _ ha ↦ by simpa using SetLike.GradedSMul.smul_mem ha hx) i a).symm
+
+/-- For compatible decompositions of a semiring and its module, the degree-`i + j` component of
+`a • x`, for `x` homogeneous of degree `j`, is the degree-`i` component of `a` acting on `x`.
+It is the case of `DirectSum.coe_decompose_smul_add_of_isAddRightRegular` where right addition on
+the degrees is cancellative, and the module analogue of Mathlib's
+`DirectSum.coe_decompose_mul_add_of_right_mem`. -/
+theorem coe_decompose_smul_add_of_right_mem [IsRightCancelAdd ι] {a : A} {x : M} {i j : ι}
+    (hx : x ∈ ℳ j) : (decompose ℳ (a • x) (i + j) : M) = (decompose 𝒜 a i : A) • x :=
+  coe_decompose_smul_add_of_isAddRightRegular 𝒜 ℳ (.all j) hx
 
 end DirectSum
 

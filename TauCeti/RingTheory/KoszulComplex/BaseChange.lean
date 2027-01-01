@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import TauCeti.RingTheory.KoszulComplex.Regular
 import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.TensorProduct
 import TauCeti.LinearAlgebra.SymmetricAlgebra.ExteriorPower
@@ -30,8 +31,9 @@ exact in positive degrees when that sequence is weakly regular
 (`LinearMap.exact_baseChangeKoszulDifferential_of_isWeaklyRegular`). For an infinite basis it is
 enough that every finite set of indices lies in a finite list along which the values are weakly
 regular (`LinearMap.exact_baseChangeKoszulDifferential_of_forall_exists_isWeaklyRegular`). When `A`
-is graded and `ℓ` takes values in degree `d`, the differential raises the degree in `A` by `d`
-(`LinearMap.rTensor_proj_baseChangeKoszulDifferential`).
+is graded and `ℓ` takes values in degree `d`, the differential raises the degree in `A` by `d`. If
+`d` is right-regular, so that `i + d` determines `i`, it commutes with the projections to the
+degrees `i` and `i + d` (`LinearMap.rTensor_proj_baseChangeKoszulDifferential`).
 
 The main example is the symmetric algebra `A = Sym V` with its generators `ℓ = ι`. When `V` is free,
 of any rank, a basis of `V` makes `Sym V` a polynomial ring in the `ι bᵢ`, so the complex
@@ -58,8 +60,10 @@ and its exactness is the input for the exactness of the standard complex.
   basis of any size.
 * `LinearMap.baseChangeKoszulDifferential_map`: naturality in the module and the algebra.
 * `LinearMap.rTensor_proj_baseChangeKoszulDifferential`,
-  `LinearMap.rTensor_proj_baseChangeKoszulDifferential_of_not_le`: for `ℓ` with values in degree
-  `d` of a graded algebra, the differential raises degrees by `d`.
+  `LinearMap.rTensor_proj_baseChangeKoszulDifferential_eq_zero`: for `ℓ` with values in degree `d`
+  of a graded algebra, the differential raises degrees by `d`. The first assumes that `d` is
+  right-regular. The second says that a boundary has no component in a degree not of the form
+  `i + d`.
 * `TauCeti.exact_baseChangeKoszulDifferential_symmetricAlgebra`: for `V` flat, the Koszul complex
   `Sym V ⊗ ⋀ V` is exact in positive degrees.
 
@@ -210,33 +214,35 @@ theorem baseChangeKoszulDifferential_map {W B : Type*} [AddCommGroup W] [Module 
 
 section Graded
 
-variable {ι : Type*} [DecidableEq ι] {𝒜 : ι → Submodule R A} {d : ι}
+variable {ι : Type*} [DecidableEq ι] [AddMonoid ι] {𝒜 : ι → Submodule R A} [GradedAlgebra 𝒜] {d : ι}
 
-/-- If `ℓ` takes values in degree `d` of a graded algebra `A`, the Koszul differential with
-coefficients in `A` raises the degree in `A` by `d`: the component of degree `m + d` of the
-differential of `t` is the differential of the component of degree `m` of `t`. -/
-theorem rTensor_proj_baseChangeKoszulDifferential [AddRightCancelMonoid ι] [GradedAlgebra 𝒜]
-    (hℓ : ∀ v, ℓ v ∈ 𝒜 d) (m : ι) (k : ℕ) (t : A ⊗[R] ⋀[R]^(k + 1) V) :
+/-- If `ℓ` takes values in a right-regular degree `d` of a graded algebra `A`, the Koszul
+differential with coefficients in `A` raises the degree in `A` by `d`: the component of degree
+`m + d` of the differential of `t` is the differential of the component of degree `m` of `t`. -/
+theorem rTensor_proj_baseChangeKoszulDifferential (hℓ : ∀ v, ℓ v ∈ 𝒜 d) (hd : IsAddRightRegular d)
+    (m : ι) (k : ℕ) (t : A ⊗[R] ⋀[R]^(k + 1) V) :
     (GradedAlgebra.proj 𝒜 (m + d)).rTensor _ (baseChangeKoszulDifferential ℓ k t) =
       baseChangeKoszulDifferential ℓ k ((GradedAlgebra.proj 𝒜 m).rTensor _ t) := by
+  have h (a : A) (v : V) : GradedAlgebra.proj 𝒜 (m + d) (a * ℓ v) =
+      GradedAlgebra.proj 𝒜 m a * ℓ v := by
+    simpa using DirectSum.coe_decompose_smul_add_of_isAddRightRegular 𝒜 𝒜 hd (hℓ v)
   induction t using TensorProduct.inductionOn_tmul_ιMulti with
   | add a b ha hb => simp only [map_add, ha, hb]
   | tmul a v =>
-    simp only [rTensor_tmul, baseChangeKoszulDifferential_tmul_ιMulti, map_sum, map_zsmul,
-      GradedAlgebra.proj_apply, DirectSum.coe_decompose_mul_add_of_right_mem 𝒜 (hℓ _)]
+    simp only [rTensor_tmul, baseChangeKoszulDifferential_tmul_ιMulti, map_sum, map_zsmul, h]
 
-/-- If `ℓ` takes values in degree `d` of an algebra `A` graded by a canonically ordered monoid,
-the Koszul differential with coefficients in `A` has no component in the degrees `n` with
-`d ≰ n`. -/
-theorem rTensor_proj_baseChangeKoszulDifferential_of_not_le [AddCommMonoid ι] [PartialOrder ι]
-    [CanonicallyOrderedAdd ι] [GradedAlgebra 𝒜] (hℓ : ∀ v, ℓ v ∈ 𝒜 d) {n : ι} (hn : ¬d ≤ n)
-    (k : ℕ) (t : A ⊗[R] ⋀[R]^(k + 1) V) :
+/-- If `ℓ` takes values in degree `d` of a graded algebra `A` and no degree `i` satisfies
+`i + d = n`, the Koszul differential with coefficients in `A` has no component of degree `n`. -/
+theorem rTensor_proj_baseChangeKoszulDifferential_eq_zero (hℓ : ∀ v, ℓ v ∈ 𝒜 d) {n : ι}
+    (hn : ∀ i, i + d ≠ n) (k : ℕ) (t : A ⊗[R] ⋀[R]^(k + 1) V) :
     (GradedAlgebra.proj 𝒜 n).rTensor _ (baseChangeKoszulDifferential ℓ k t) = 0 := by
+  have h (a : A) (v : V) : GradedAlgebra.proj 𝒜 n (a * ℓ v) = 0 := by
+    simpa [hn] using DirectSum.decompose_map_eq_sum 𝒜 𝒜 (AddMonoidHom.mulRight (ℓ v)) (· + d)
+      (fun _ _ hx ↦ by simpa using SetLike.mul_mem_graded hx (hℓ v)) a n
   induction t using TensorProduct.inductionOn_tmul_ιMulti with
   | add a b ha hb => simp only [map_add, ha, hb, add_zero]
   | tmul a v =>
-    simp only [rTensor_tmul, baseChangeKoszulDifferential_tmul_ιMulti, map_sum, map_zsmul,
-      GradedAlgebra.proj_apply, DirectSum.coe_decompose_mul_of_right_mem_of_not_le 𝒜 (hℓ _) hn,
+    simp only [rTensor_tmul, baseChangeKoszulDifferential_tmul_ιMulti, map_sum, map_zsmul, h,
       TensorProduct.zero_tmul, smul_zero, Finset.sum_const_zero]
 
 end Graded
