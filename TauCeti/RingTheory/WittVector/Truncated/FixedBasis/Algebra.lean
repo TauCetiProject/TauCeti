@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
+import Mathlib.LinearAlgebra.SModEq.Pow
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 import TauCeti.RingTheory.WittVector.Truncated.FixedBasis.Basic
 import TauCeti.RingTheory.WittVector.Truncated.Frobenius
@@ -105,14 +106,6 @@ theorem wittFrobeniusMul_eq_map_iterateFrobenius
 
 variable [DecidableEq ι] (A : Matrix ι ι (TruncatedWittVector p n R)) (a : ℕ)
 
-private theorem mapMatrix_wittFrobeniusMul
-    {S T : Type*} [CommRing S] [Algebra R S] [CommRing T] [Algebra R T]
-    (f : S →ₐ[R] T) (Y : Matrix ι ι (TruncatedWittVector p n S)) :
-    (TruncatedWittVector.map (p := p) n f.toRingHom).mapMatrix (A.wittFrobeniusMul a Y) =
-      A.wittFrobeniusMul a ((TruncatedWittVector.map (p := p) n f.toRingHom).mapMatrix Y) := by
-  simpa only [RingHom.mapMatrix_apply, AlgHom.toRingHom_eq_coe] using
-    (wittFrobeniusMul_map A a f Y).symm
-
 local notation "P" => MvPolynomial (((ι × ι) ⊕ (ι × ι)) × Fin n) R
 local notation "U" => genericMatrix p n R ι ι Sum.inl
 local notation "V" => genericMatrix p n R ι ι Sum.inr
@@ -155,9 +148,10 @@ private def inverseMatrix : Matrix ι ι (TruncatedWittVector p n B) :=
 theorem wittFrobeniusMul_universalMatrix :
     A.wittFrobeniusMul a (universalMatrix A a) = universalMatrix A a := by
   refine sub_eq_zero.mp ?_
-  rw [universalMatrix, ← mapMatrix_wittFrobeniusMul, ← map_sub]
+  rw [universalMatrix, RingHom.mapMatrix_apply, AlgHom.toRingHom_eq_coe, wittFrobeniusMul_map,
+    ← Matrix.map_sub _ (map_sub _)]
   ext i j k
-  simp only [RingHom.mapMatrix_apply, Matrix.map_apply, TruncatedWittVector.map_coeff,
+  simp only [Matrix.map_apply, TruncatedWittVector.map_coeff,
     Matrix.zero_apply, coeff_zero]
   exact quotientMap_relation A a (.inl (i, j), k)
 
@@ -216,7 +210,9 @@ def lift (Y : Matrix ι ι (TruncatedWittVector p n S)) (hY : A.wittFrobeniusMul
   rintro _ ⟨⟨⟨i, j⟩ | ⟨i, j⟩, k⟩, rfl⟩
   · have hs : (TruncatedWittVector.map (p := p) n f.toRingHom).mapMatrix
         (A.wittFrobeniusMul a (U : Matrix ι ι (TruncatedWittVector p n P)) - U) = 0 := by
-      rw [map_sub, mapMatrix_wittFrobeniusMul, hU, hY, sub_self]
+      rw [map_sub]
+      simp only [RingHom.mapMatrix_apply, AlgHom.toRingHom_eq_coe] at hU ⊢
+      rw [← wittFrobeniusMul_map, hU, hY, sub_self]
     apply RingHom.mem_ker.mpr
     simpa only [fixedBasisRelation, RingHom.mapMatrix_apply, Matrix.map_apply,
       TruncatedWittVector.map_coeff, AlgHom.coe_toRingHom, Matrix.zero_apply, coeff_zero] using
@@ -326,11 +322,11 @@ private theorem wittFrobeniusMul_eq_of_quotient_eq
   have hmem : (X i j).coeff k - (Y i j).coeff k ∈ I := Ideal.Quotient.eq.mp
     (by simpa only [RingHom.mapMatrix_apply, Matrix.map_apply, TruncatedWittVector.map_coeff]
       using he)
-  have hz := Ideal.pow_eq_zero_of_mem hI le_rfl hmem
-  obtain ⟨c, hc⟩ := add_pow_expansion ((Y i j).coeff k) ((X i j).coeff k - (Y i j).coeff k) (p ^ a)
-  rw [add_comm ((Y i j).coeff k), sub_add_cancel] at hc
-  simpa only [Matrix.map_apply, TruncatedWittVector.coeff_mk, hqS, hz, zero_mul, mul_zero,
-    add_zero] using hc
+  have hqI : ((p ^ a : ℕ) : S) ∈ I := hqS.symm ▸ I.zero_mem
+  have hpow := (SModEq.sub_mem.mpr hmem).pow_mul_of_le hqI le_rfl
+  have hzero := SModEq.sub_mem.mp hpow
+  simpa only [Matrix.map_apply, TruncatedWittVector.coeff_mk, ← pow_two, hI, Ideal.mem_bot,
+    sub_eq_zero] using hzero
 
 private theorem existsUnique_fixedBasis_lift (hq : ((p ^ a : ℕ) : R) = 0)
     (I : Ideal S) (hI : I ^ 2 = ⊥)
@@ -348,8 +344,9 @@ private theorem existsUnique_fixedBasis_lift (hq : ((p ^ a : ℕ) : R) = 0)
   have hX : q X = Y := by
     calc
       q X = A.wittFrobeniusMul a (q Z) := by
-        simpa only [q, X, Ideal.Quotient.mkₐ_toRingHom] using
-          mapMatrix_wittFrobeniusMul A a (Ideal.Quotient.mkₐ R I) Z
+        simpa only [q, X, RingHom.mapMatrix_apply, ← AlgHom.toRingHom_eq_coe,
+          Ideal.Quotient.mkₐ_toRingHom] using
+          (wittFrobeniusMul_map A a (Ideal.Quotient.mkₐ R I) Z).symm
       _ = Y := (congrArg (A.wittFrobeniusMul a) hZ).trans hY
   have : IsLocalHom (Ideal.Quotient.mk I) :=
     ⟨fun _ h ↦ (IsNilpotent.isUnit_quotient_mk_iff ⟨2, hI⟩).mp h⟩
@@ -414,9 +411,8 @@ private theorem exists_integral_fixedBasis_lift {T : Type*} [CommRing T] [Algebr
   let σ := TruncatedWittVector.map (p := p) n (iterateFrobenius T p a)
   let AT := A.map (TruncatedWittVector.map (p := p) n (algebraMap R T))
   have hY' : A.wittFrobeniusMul a (f Y.val) = f Y.val := by
-    have hmap := mapMatrix_wittFrobeniusMul A a (IsScalarTower.toAlgHom R S T) Y.val
-    rw [AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom] at hmap
-    exact hmap.symm.trans (congrArg f hY)
+    dsimp only [f]
+    rw [RingHom.mapMatrix_apply, ← IsScalarTower.coe_toAlgHom R S T, wittFrobeniusMul_map, hY]
   let j := TruncatedWittVector.map (p := p) n C.val.toRingHom
   have hlift (x : TruncatedWittVector p n T) (hx : ∀ _ : Unit, σ x = x) :
       ∃ y : TruncatedWittVector p n C, y ∈ (⊤ : Subsemiring (TruncatedWittVector p n C)) ∧
@@ -467,9 +463,9 @@ private theorem finite_tensorProduct_of_fixedBasis (ha : a ≠ 0)
   have hfixed : A.wittFrobeniusMul a X.val = X.val := by
     apply Matrix.map_injective
       (TruncatedWittVector.map_injective n j.toRingHom Subtype.val_injective)
-    have h := mapMatrix_wittFrobeniusMul A a j X.val
-    rw [hX', hZ, ← hX'] at h
-    simpa only [RingHom.mapMatrix_apply] using h
+    have hmap := hX'
+    simp only [RingHom.mapMatrix_apply, AlgHom.toRingHom_eq_coe] at hmap ⊢
+    rw [← wittFrobeniusMul_map, hmap, hZ]
   have he := comp_lift_eq j f X.val hfixed X.isUnit
     (hX'.trans (IsUnit.unit_spec (homEquiv f).property.2))
   have : Algebra.IsIntegral S T := integralClosure_eq_top_iff.mp (top_le_iff.mp (by
