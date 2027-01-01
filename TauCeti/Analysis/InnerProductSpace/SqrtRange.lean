@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.DouglasFactorization
 import TauCeti.Analysis.InnerProductSpace.Gram.Factor
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 import TauCeti.Analysis.Real.Inequalities
 
 /-!
@@ -42,7 +43,7 @@ in the regularization of ill-posed equations `K x = y` this makes the source con
   bound between the quadratic forms.
 * `ContinuousLinearMap.sqrtRange_adjoint_comp_self`: the range of `(K† K)^{1/2}` is the range of
   `K†`.
-* `ContinuousLinearMap.IsPositive.mem_sqrtRange_iff_summable_of_apply_self_eq_smul`: if
+* `ContinuousLinearMap.mem_sqrtRange_iff_summable_of_apply_self_eq_smul`: if
   `C bᵢ = aᵢ bᵢ` in a Hilbert basis `b` with `aᵢ > 0`, the range of `C^{1/2}` consists of the `y`
   with `∑ ‖⟪bᵢ, y⟫‖² / aᵢ < ∞`.
 * `ContinuousLinearMap.IsPositive.sqrtRange_le_sqrtRange_iff_of_apply_self_eq_smul`: for `C₁` and
@@ -152,28 +153,16 @@ section HilbertBasis
 
 variable {ι : Type*} (b : HilbertBasis ι 𝕜 E) {C C₁ C₂ : E →L[𝕜] E} {a a₁ a₂ : ι → ℝ}
 
-omit [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)] in
-/-- The quadratic form of a self-adjoint operator `C` that multiplies each vector `b i` of a Hilbert
-basis by a real `a i` is `re ⟪C x, x⟫ = ∑ a i ‖⟪b i, x⟫‖²`. -/
-theorem hasSum_re_inner_apply_self_of_apply_self_eq_smul (hC : IsSelfAdjoint C)
-    (hCb : ∀ i, C (b i) = (a i : 𝕜) • b i) (x : E) :
-    HasSum (fun i ↦ a i * ‖⟪b i, x⟫_𝕜‖ ^ 2) (re ⟪C x, x⟫_𝕜) := by
-  have h := (b.hasSum_inner_mul_inner (C x) x).mapL (reCLM : 𝕜 →L[ℝ] ℝ)
-  rw [reCLM_apply] at h
-  convert h using 1
-  funext i
-  rw [← adjoint_inner_right, hC.adjoint_eq, hCb, inner_smul_right, mul_assoc,
-    ← inner_conj_symm x (b i), RCLike.conj_mul, ← ofReal_pow, ← ofReal_mul, ofReal_re]
-
-/-- For a positive operator `C` that multiplies each vector `b i` of a Hilbert basis by `a i > 0`,
-the range of `C^{1/2}` consists of the `y` with `∑ ‖⟪b i, y⟫‖² / a i < ∞`. -/
-theorem IsPositive.mem_sqrtRange_iff_summable_of_apply_self_eq_smul (hC : C.IsPositive)
-    (ha : ∀ i, 0 < a i) (hCb : ∀ i, C (b i) = (a i : 𝕜) • b i) {y : E} :
+/-- For an operator `C` that multiplies each vector `b i` of a Hilbert basis by `a i > 0`, the
+range of `C^{1/2}` consists of the `y` with `∑ ‖⟪b i, y⟫‖² / a i < ∞`. -/
+theorem mem_sqrtRange_iff_summable_of_apply_self_eq_smul (ha : ∀ i, 0 < a i)
+    (hCb : ∀ i, C (b i) = (a i : 𝕜) • b i) {y : E} :
     y ∈ C.sqrtRange ↔ Summable fun i ↦ ‖⟪b i, y⟫_𝕜‖ ^ 2 / a i := by
+  have hC : IsSelfAdjoint C := b.isSelfAdjoint_of_apply_self_eq_smul hCb
   -- In the basis `b`, `C^{1/2}` multiplies the `i`-th coordinate by `√(a i)`.
   have hcoord (x : E) (i : ι) : ⟪b i, cfc Real.sqrt C x⟫_𝕜 = √(a i) * ⟪b i, x⟫_𝕜 := by
     have hself : adjoint (cfc Real.sqrt C) = cfc Real.sqrt C := IsSelfAdjoint.cfc.adjoint_eq
-    rw [← adjoint_inner_left, hself, hC.isSelfAdjoint.cfc_apply_of_apply_eq_smul _ (hCb i),
+    rw [← adjoint_inner_left, hself, hC.cfc_apply_of_apply_eq_smul _ (hCb i),
       inner_smul_left, conj_ofReal]
   have hsqrt (i : ι) : (√(a i) : 𝕜) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (ha i))
   refine ⟨?_, fun hs ↦ ?_⟩
@@ -209,9 +198,8 @@ theorem IsPositive.sqrtRange_le_sqrtRange_iff_of_apply_self_eq_smul (h₁ : C₁
       rw [hC, inner_smul_left, conj_ofReal, inner_self_eq_norm_sq_to_K, b.orthonormal.1 i]
       simp
     simpa only [hre C₁ (a₁ i) (hC₁b i), hre C₂ (a₂ i) (hC₂b i)] using hK (b i)
-  · refine hasSum_le (fun i ↦ ?_) (hasSum_re_inner_apply_self_of_apply_self_eq_smul b
-      h₁.isSelfAdjoint hC₁b x) ((hasSum_re_inner_apply_self_of_apply_self_eq_smul b
-      h₂.isSelfAdjoint hC₂b x).mul_left K)
+  · refine hasSum_le (fun i ↦ ?_) (b.hasSum_re_inner_apply_self_of_apply_self_eq_smul hC₁b x)
+      ((b.hasSum_re_inner_apply_self_of_apply_self_eq_smul hC₂b x).mul_left K)
     rw [← mul_assoc]
     exact mul_le_mul_of_nonneg_right (hK i) (sq_nonneg _)
 
