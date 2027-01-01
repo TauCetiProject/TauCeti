@@ -103,8 +103,10 @@ theorem continuousAt_weightedEval_tateSeries (g : tateSeries N A) {x : Fin N →
   refine ((continuousAt_const (y := (↑hu.unit⁻¹ : C))).mul
     (continuousAt_weightedEval_of_mem_tateSeriesPlus hφ P hn hx)).congr ?_
   filter_upwards [eventually_all.mpr fun i ↦ (continuous_apply i).continuousAt.eventually_mem
-    ((isOpen_powerBoundedSubring C).mem_nhds (hx i))] with t ht
-  rw [weightedEval_smul_tateSeries hφ ht, ← mul_assoc, IsUnit.val_inv_mul, one_mul]
+    ((isOpen_powerBoundedSubring C).mem_nhds
+      (mem_powerBoundedSubring.mpr (hx i)))] with t ht
+  rw [Pi.mul_apply, weightedEval_smul_tateSeries hφ fun i ↦ mem_powerBoundedSubring.mp (ht i),
+    ← mul_assoc, IsUnit.val_inv_mul, one_mul]
 
 variable {P} {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) {G : Fin N → tateSeries N A}
   (hG : ∀ i, G i ∈ tateSeriesPlus N A P.ringOfDefinition)

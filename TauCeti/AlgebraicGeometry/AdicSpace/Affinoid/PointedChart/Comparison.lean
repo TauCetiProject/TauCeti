@@ -61,9 +61,9 @@ variable {A B C L : Type u}
 /-- A morphism `f : (A, A⁺) → (B, B⁺)` *has unique local lifts of `(L, L⁺)`-valued points* if the
 following hold for every `(L, L⁺)`-valued point `ε` of a sheafy pair `(R, R⁺)`.
 
-* Existence: if the image of `R` under `ε` generates a dense subfield of `L`, then for every morphism
-  `(A, A⁺) → (R, R⁺)`, every point of `(B, B⁺)` over `ε` extends to an `(A, A⁺)`-morphism from
-  `(B, B⁺)` to an affinoid neighbourhood of `ε`.
+* Existence: if the image of `R` under `ε` generates a dense subfield of `L`, then for every
+  morphism `(A, A⁺) → (R, R⁺)`, every point of `(B, B⁺)` over `ε` extends to an
+  `(A, A⁺)`-morphism from `(B, B⁺)` to an affinoid neighbourhood of `ε`.
 * Uniqueness: for every `ε`, whether or not this image is dense, any two morphisms
   `(B, B⁺) → (R, R⁺)` which agree on `(A, A⁺)` and at `ε` agree on an affinoid neighbourhood of
   `ε`. -/

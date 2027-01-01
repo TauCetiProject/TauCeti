@@ -34,13 +34,13 @@ The condition descends along the two operations by which the residue field chang
 morphism of adic spaces: replacing `k` by a dense subfield, and replacing the image of a ring `B` in
 `L` by that of a ring `A` with `A → B` finite étale. The first is Krasner's lemma, in the generality
 of a complete Tate field, whose topology need not be given by a rank-one valuation. It is proved
-with Newton's method over a ring of definition, after rescaling the root and the polynomial by powers
-of a pseudouniformiser.
+with Newton's method over a ring of definition, after rescaling the root and the polynomial by
+powers of a pseudouniformiser.
 
 ## Main definitions and results
 
-* `TauCeti.Huber.eventually_mem_subfield_of_isRoot`: Krasner's lemma: closed subfields containing a
-  point close to a simple root of a polynomial over them contain the root.
+* `TauCeti.Huber.eventually_mem_subfield_of_isRoot`: Krasner's lemma: closed subfields containing
+  a point close to a simple root of a polynomial over them contain the root.
 * `TauCeti.Huber.PairOfDefinition.eq_of_isRoot_of_isTopologicallyNilpotent`: local uniqueness of
   simple roots.
 * `TauCeti.Huber.exists_aeval_eq_zero_mem_nhds`: continuity of simple roots.
@@ -257,8 +257,10 @@ theorem eventually_mem_subfield_of_isRoot {f : L[X]} {θ : L} (hfθ : f.IsRoot �
   have hθ' : (ϖ ^ n)⁻¹ * (θ * ϖ ^ n) = θ := by field_simp
   have h := P.eventually_mem_subfield_of_isRoot hg hθ
     (by rw [IsRoot, eval_rescale, hθ', hfθ.eq_zero, mul_zero])
-    (by rw [eval_derivative_rescale, hθ']; simp [h0, hd]) hϖ
-  filter_upwards [((continuous_mul_const (ϖ ^ n)).tendsto θ).eventually h] with y hy M hM hϖM hfM hyM
+    (by rw [eval_derivative_rescale, hθ']
+        exact mul_ne_zero (pow_ne_zero _ h0) (mul_ne_zero (inv_ne_zero (pow_ne_zero _ h0)) hd)) hϖ
+  filter_upwards [((continuous_mul_const (ϖ ^ n)).tendsto θ).eventually h]
+    with y hy M hM hϖM hfM hyM
   have hnM := pow_mem hϖM n
   refine hθ' ▸ mul_mem (inv_mem hnM) (hy M hM hϖM (fun i ↦ ?_) (mul_mem hyM hnM))
   rw [coeff_rescale]
@@ -268,15 +270,17 @@ theorem eventually_mem_subfield_of_isRoot {f : L[X]} {θ : L} (hfθ : f.IsRoot �
 coefficients are integral over a ring of definition. -/
 private theorem PairOfDefinition.eventually_exists_isRoot (P : PairOfDefinition L) {n : ℕ}
     {p : Fin n → L} (hpP : ∀ i, p i ∈ P.ringOfDefinition) {θ : L} (hθ : θ ∈ P.ringOfDefinition)
-    (hfθ : (∑ i, C (p i) * X ^ (i : ℕ) : L[X]).IsRoot θ)
-    (hd : (∑ i, C (p i) * X ^ (i : ℕ) : L[X]).derivative.eval θ ≠ 0) {W : Set L} (hW : W ∈ 𝓝 θ) :
-    ∀ᶠ q in 𝓝 p, ∃ y ∈ W, (∑ i, C (q i) * X ^ (i : ℕ) : L[X]).IsRoot y ∧
-      (∑ i, C (q i) * X ^ (i : ℕ) : L[X]).derivative.eval y ≠ 0 := by
+    (hfθ : (∑ i : Fin n, C (p i) * X ^ (i : ℕ) : L[X]).IsRoot θ)
+    (hd : (∑ i : Fin n, C (p i) * X ^ (i : ℕ) : L[X]).derivative.eval θ ≠ 0)
+    {W : Set L} (hW : W ∈ 𝓝 θ) :
+    ∀ᶠ q in 𝓝 p, ∃ y ∈ W, (∑ i : Fin n, C (q i) * X ^ (i : ℕ) : L[X]).IsRoot y ∧
+      (∑ i : Fin n, C (q i) * X ^ (i : ℕ) : L[X]).derivative.eval y ≠ 0 := by
   let e (q : Fin n → L) : L := ∑ i, q i * θ ^ (i : ℕ)
   let e' (q : Fin n → L) : L := ∑ i, q i * ((i : ℕ) * θ ^ ((i : ℕ) - 1))
-  have hG (q : Fin n → L) : (∑ i, C (q i) * X ^ (i : ℕ) : L[X]).eval θ = e q := by
+  have hG (q : Fin n → L) : (∑ i : Fin n, C (q i) * X ^ (i : ℕ) : L[X]).eval θ = e q := by
     simp [e, eval_finsetSum]
-  have hG' (q : Fin n → L) : (∑ i, C (q i) * X ^ (i : ℕ) : L[X]).derivative.eval θ = e' q := by
+  have hG' (q : Fin n → L) :
+      (∑ i : Fin n, C (q i) * X ^ (i : ℕ) : L[X]).derivative.eval θ = e' q := by
     simp [e', eval_finsetSum, derivative_X_pow]
   have he : Tendsto e (𝓝 p) (𝓝 0) := by
     have : Continuous e := by fun_prop
@@ -295,7 +299,7 @@ private theorem PairOfDefinition.eventually_exists_isRoot (P : PairOfDefinition 
   filter_upwards [hcoef, he'.eventually_ne hd, hc.eventually_mem hP0, hc.eventually_mem
     ((isOpen_setOf_isTopologicallyNilpotent (A := L)).mem_nhds IsTopologicallyNilpotent.zero),
     hec.eventually_mem hV, hec.eventually_mem hP0] with q hqP hq0 hqc hqcn hqV hqcP
-  set g : L[X] := ∑ i, C (q i) * X ^ (i : ℕ) with hg
+  set g : L[X] := ∑ i : Fin n, C (q i) * X ^ (i : ℕ) with hg
   have hgP (i : ℕ) : g.coeff i ∈ P.ringOfDefinition := by
     simp only [hg, finsetSum_coeff, coeff_C_mul, coeff_X_pow]
     exact sum_mem fun j _ ↦ by split_ifs <;> simp [hqP j]
@@ -313,26 +317,28 @@ private theorem PairOfDefinition.eventually_exists_isRoot (P : PairOfDefinition 
 with coefficients `p`, then for `q` close to `p` the polynomial with coefficients `q` has a simple
 root close to `θ`. -/
 private theorem eventually_exists_isRoot {n : ℕ} {p : Fin n → L} {θ : L}
-    (hfθ : (∑ i, C (p i) * X ^ (i : ℕ) : L[X]).IsRoot θ)
-    (hd : (∑ i, C (p i) * X ^ (i : ℕ) : L[X]).derivative.eval θ ≠ 0) {W : Set L} (hW : W ∈ 𝓝 θ) :
-    ∀ᶠ q in 𝓝 p, ∃ y ∈ W, (∑ i, C (q i) * X ^ (i : ℕ) : L[X]).IsRoot y ∧
-      (∑ i, C (q i) * X ^ (i : ℕ) : L[X]).derivative.eval y ≠ 0 := by
+    (hfθ : (∑ i : Fin n, C (p i) * X ^ (i : ℕ) : L[X]).IsRoot θ)
+    (hd : (∑ i : Fin n, C (p i) * X ^ (i : ℕ) : L[X]).derivative.eval θ ≠ 0)
+    {W : Set L} (hW : W ∈ 𝓝 θ) :
+    ∀ᶠ q in 𝓝 p, ∃ y ∈ W, (∑ i : Fin n, C (q i) * X ^ (i : ℕ) : L[X]).IsRoot y ∧
+      (∑ i : Fin n, C (q i) * X ^ (i : ℕ) : L[X]).derivative.eval y ≠ 0 := by
   obtain ⟨P⟩ := IsHuberRing.nonempty_pairOfDefinition (A := L)
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := L)
-  obtain ⟨m, k, hθ, hg⟩ := P.exists_rescale_coeff_mem hϖ (∑ i, C (p i) * X ^ (i : ℕ)) θ
+  obtain ⟨m, k, hθ, hg⟩ := P.exists_rescale_coeff_mem hϖ (∑ i : Fin n, C (p i) * X ^ (i : ℕ)) θ
   have h0 : ϖ ≠ 0 := hϖ.isUnit.ne_zero
   have hθ' : (ϖ ^ k)⁻¹ * (θ * ϖ ^ k) = θ := by field_simp
   let T (q : Fin n → L) (i : Fin n) : L := ϖ ^ m * (q i * (ϖ ^ k)⁻¹ ^ (i : ℕ))
-  have hT (q : Fin n → L) : (∑ i, C (T q i) * X ^ (i : ℕ) : L[X]) =
-      rescale (ϖ ^ m) (ϖ ^ k)⁻¹ (∑ i, C (q i) * X ^ (i : ℕ)) := by
-    simp only [T, rescale, finsetSum_comp, Finset.mul_sum, mul_comp, C_comp, X_pow_comp, mul_pow,
-      C_mul, C_pow, mul_assoc]
+  have hT (q : Fin n → L) : (∑ i : Fin n, C (T q i) * X ^ (i : ℕ) : L[X]) =
+      rescale (ϖ ^ m) (ϖ ^ k)⁻¹ (∑ i : Fin n, C (q i) * X ^ (i : ℕ)) := by
+    simp only [T, rescale, Polynomial.sum_comp, Finset.mul_sum, mul_comp, C_comp, X_pow_comp,
+      mul_pow, C_mul, C_pow, mul_assoc]
   have hTp (i : Fin n) : T p i ∈ P.ringOfDefinition := by
-    simpa [coeff_rescale, finsetSum_coeff, coeff_X_pow, Fin.val_inj] using hg i
+    simpa [T, coeff_rescale, finsetSum_coeff, coeff_X_pow, Fin.val_inj] using hg i
   have hTc : Continuous T := by fun_prop
   have h := P.eventually_exists_isRoot hTp hθ
     (by rw [hT, IsRoot, eval_rescale, hθ', hfθ.eq_zero, mul_zero])
-    (by rw [hT, eval_derivative_rescale, hθ']; simp [h0, hd])
+    (by rw [hT, eval_derivative_rescale, hθ']
+        exact mul_ne_zero (pow_ne_zero _ h0) (mul_ne_zero (inv_ne_zero (pow_ne_zero _ h0)) hd))
     ((continuous_const_mul (ϖ ^ k)⁻¹).continuousAt.preimage_mem_nhds (hθ'.symm ▸ hW))
   filter_upwards [(hTc.tendsto p).eventually h] with q ⟨y, hyW, hy, hy'⟩
   rw [hT, IsRoot, eval_rescale] at hy
@@ -348,16 +354,16 @@ theorem exists_aeval_eq_zero_mem_nhds {f : L[X]} {θ : L} (hfθ : f.IsRoot θ)
     {W : Set L} (hW : W ∈ 𝓝 θ) :
     ∃ g : k[X], ∃ y ∈ W, aeval y g = 0 ∧ aeval y g.derivative ≠ 0 := by
   let p : Fin (f.natDegree + 1) → L := fun i ↦ f.coeff i
-  have hp : (∑ i, C (p i) * X ^ (i : ℕ) : L[X]) = f := by
+  have hp : (∑ i : Fin (f.natDegree + 1), C (p i) * X ^ (i : ℕ) : L[X]) = f := by
     rw [Fin.sum_univ_eq_sum_range (fun i ↦ C (f.coeff i) * X ^ i) (f.natDegree + 1),
       ← f.as_sum_range_C_mul_X_pow]
-  have hpk : p ∈ _root_.closure (Set.univ.pi fun _ ↦ (k : Set L)) := by
+  have hpk : p ∈ _root_.closure (Set.univ.pi fun _ : Fin (f.natDegree + 1) ↦ (k : Set L)) := by
     rw [closure_pi_set]
     exact fun i _ ↦ hk i
   obtain ⟨q, hqk, y, hyW, hy, hy'⟩ := ((mem_closure_iff_frequently.mp hpk).and_eventually
-    (eventually_exists_isRoot (hp.symm ▸ hfθ) (hp.symm ▸ hd) hW)).exists
-  let g : k[X] := ∑ i, C ⟨q i, hqk i trivial⟩ * X ^ (i : ℕ)
-  have hg : g.map (algebraMap k L) = ∑ i, C (q i) * X ^ (i : ℕ) := by
+    (eventually_exists_isRoot (p := p) (by rwa [hp]) (by rwa [hp]) hW)).exists
+  let g : k[X] := ∑ i : Fin (f.natDegree + 1), C ⟨q i, hqk i trivial⟩ * X ^ (i : ℕ)
+  have hg : g.map (algebraMap k L) = ∑ i : Fin (f.natDegree + 1), C (q i) * X ^ (i : ℕ) := by
     simp only [g, Polynomial.map_sum, Polynomial.map_mul, map_C, Polynomial.map_pow, map_X,
       Algebra.algebraMap_ofSubsemiring_apply]
   refine ⟨g, y, hyW, ?_, ?_⟩
