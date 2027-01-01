@@ -20,6 +20,9 @@ computes the tensor between the images of the corresponding stage tensors.
 The theorem `homMk_δ_comp_tensorHom_comp_μ_eq_of_eq` gives independence of representatives
 and `tensorHom_homMk` gives the formula at any common stage of representation.
 
+Two arrows from objects of the 2-colimit to the images of objects `X` and `Y` of one stage have a
+tensor product `tensorToStage` with values in the image of `X ⊗ Y`.
+
 ## References
 
 * The construction follows the common refinement argument of
@@ -145,6 +148,11 @@ theorem tensorHom_comp_tensorHom {Z Z' : F.obj (.mk l)}
   simp only [tensorHom_homMk, homMk_comp_homMk, Category.assoc, Functor.Monoidal.μ_δ_assoc,
     MonoidalCategory.tensorHom_comp_tensorHom_assoc]
 
+/-- The tensor of two isomorphisms between stages is an isomorphism. -/
+instance isIso_tensorHom (f : (ι F i).obj X ⟶ (ι F j).obj Y) (g : (ι F i).obj X' ⟶ (ι F j).obj Y')
+    [IsIso f] [IsIso g] : IsIso (tensorHom f g) :=
+  ⟨tensorHom (inv f) (inv g), by simp, by simp⟩
+
 open IsFiltered
 
 variable (F) in
@@ -176,5 +184,60 @@ noncomputable def tensor :
     rw [prod_comp]
     simp only [tensorHom_comp_tensorHom, Category.assoc,
       Iso.inv_hom_id_app_assoc]
+
+variable {A A' B B' : FilteredTwoColimit F}
+
+/-- The tensor of two arrows from objects of the 2-colimit to the images of two objects of one
+stage. Its target is the image of the tensor product at that stage. -/
+noncomputable def tensorToStage {X Y : F.obj (.mk k)}
+    (f : A ⟶ (ι F k).obj X) (g : B ⟶ (ι F k).obj Y) :
+    (tensor F).obj (A, B) ⟶ (ι F k).obj (X ⊗ Y) :=
+  tensorHom ((ιCompIso (F := F) (leftToMax A.stage B.stage)).hom.app A.obj ≫ f)
+    ((ιCompIso (F := F) (rightToMax A.stage B.stage)).hom.app B.obj ≫ g)
+
+/-- The tensor of two arrows to one stage, computed by the tensor of arrows between stages. -/
+theorem tensorToStage_def {X Y : F.obj (.mk k)} (f : A ⟶ (ι F k).obj X) (g : B ⟶ (ι F k).obj Y) :
+    tensorToStage f g =
+      tensorHom ((ιCompIso (F := F) (leftToMax A.stage B.stage)).hom.app A.obj ≫ f)
+        ((ιCompIso (F := F) (rightToMax A.stage B.stage)).hom.app B.obj ≫ g) :=
+  (rfl)
+
+-- Not a simp lemma: `tensor_map` rewrites the left-hand side first.
+/-- Precomposition with a value of the tensor bifunctor acts on each factor. -/
+@[reassoc]
+theorem tensor_map_comp_tensorToStage {X Y : F.obj (.mk k)} (p : A ⟶ A') (q : B ⟶ B')
+    (f : A' ⟶ (ι F k).obj X) (g : B' ⟶ (ι F k).obj Y) :
+    (tensor F).map (Prod.mkHom p q) ≫ tensorToStage f g = tensorToStage (p ≫ f) (q ≫ g) :=
+  (tensorHom_comp_tensorHom _ _ _ _).trans <| by
+    simp only [tensorToStage, Category.assoc, Iso.inv_hom_id_app_assoc]
+
+/-- Postcomposition with the tensor of two arrows between stages acts on each factor. -/
+@[reassoc (attr := simp)]
+theorem tensorToStage_comp_tensorHom {X Y : F.obj (.mk i)} {X' Y' : F.obj (.mk j)}
+    (f : A ⟶ (ι F i).obj X) (g : B ⟶ (ι F i).obj Y)
+    (u : (ι F i).obj X ⟶ (ι F j).obj X') (v : (ι F i).obj Y ⟶ (ι F j).obj Y') :
+    tensorToStage f g ≫ tensorHom u v = tensorToStage (f ≫ u) (g ≫ v) :=
+  (tensorHom_comp_tensorHom _ _ _ _).trans <| by
+    simp only [tensorToStage, Category.assoc]
+
+/-- Postcomposition with the image of a tensor of two arrows of one stage acts on each factor. -/
+@[reassoc (attr := simp)]
+theorem tensorToStage_comp_ι_map_tensorHom {X Y X' Y' : F.obj (.mk k)}
+    (f : A ⟶ (ι F k).obj X) (g : B ⟶ (ι F k).obj Y) (u : X ⟶ X') (v : Y ⟶ Y') :
+    tensorToStage f g ≫ (ι F k).map (u ⊗ₘ v) =
+      tensorToStage (f ≫ (ι F k).map u) (g ≫ (ι F k).map v) := by
+  rw [← tensorHom_ι_map, tensorToStage_comp_tensorHom]
+
+/-- The tensor of two isomorphisms to the images of objects of one stage is an isomorphism. -/
+instance isIso_tensorToStage {X Y : F.obj (.mk k)}
+    (f : A ⟶ (ι F k).obj X) (g : B ⟶ (ι F k).obj Y) [IsIso f] [IsIso g] :
+    IsIso (tensorToStage f g) := by
+  -- The source of `f` is `(ι F A.stage).obj A.obj` by definition only, and likewise for `g`.
+  have hf : IsIso ((ιCompIso (F := F) (leftToMax A.stage B.stage)).hom.app A.obj ≫ f) :=
+    IsIso.comp_isIso' inferInstance ‹IsIso f›
+  have hg : IsIso ((ιCompIso (F := F) (rightToMax A.stage B.stage)).hom.app B.obj ≫ g) :=
+    IsIso.comp_isIso' inferInstance ‹IsIso g›
+  rw [tensorToStage_def]
+  exact isIso_tensorHom _ _
 
 end TauCeti.CategoryTheory.FilteredTwoColimit

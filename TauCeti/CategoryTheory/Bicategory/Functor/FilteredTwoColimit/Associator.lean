@@ -16,14 +16,12 @@ with strong monoidal transition functors. This file constructs the associator of
 bifunctor `TauCeti.CategoryTheory.FilteredTwoColimit.tensor` on its 2-colimit, and proves
 naturality and the pentagon identity. Units are not treated here.
 
-Two arrows from objects of the 2-colimit to the images of objects `X` and `Y` of one stage have a
-tensor product `tensorToStage` with values in the image of `X ⊗ Y`. The associator is the unique
-isomorphism that is compatible with the associators of all stages under these arrows.
+The associator is the unique isomorphism that is compatible with the associators of all stages
+under the tensor products `TauCeti.CategoryTheory.FilteredTwoColimit.tensorToStage` of arrows to
+the images of objects of one stage.
 
 ## Main definitions
 
-* `TauCeti.CategoryTheory.FilteredTwoColimit.tensorToStage`: the tensor product of two arrows to
-  the images of objects of one stage.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.associator`: the associator of `tensor F`.
 
 ## Main results
@@ -82,53 +80,6 @@ theorem tensorHom_tensorHom_comp_ι_map_associator_hom
     Functor.OplaxMonoidal.associativity_assoc]
 
 variable {A A' B B' C C' : FilteredTwoColimit F}
-
-/-- The tensor of two arrows from objects of the 2-colimit to the images of two objects of one
-stage. Its target is the image of the tensor product at that stage. -/
-noncomputable def tensorToStage {X Y : F.obj (.mk k)}
-    (f : A ⟶ (ι F k).obj X) (g : B ⟶ (ι F k).obj Y) :
-    (tensor F).obj (A, B) ⟶ (ι F k).obj (X ⊗ Y) :=
-  tensorHom ((ιCompIso (F := F) (leftToMax A.stage B.stage)).hom.app A.obj ≫ f)
-    ((ιCompIso (F := F) (rightToMax A.stage B.stage)).hom.app B.obj ≫ g)
-
--- Not a simp lemma: `tensor_map` rewrites the left-hand side first.
-/-- Precomposition with a value of the tensor bifunctor acts on each factor. -/
-@[reassoc]
-theorem tensor_map_comp_tensorToStage {X Y : F.obj (.mk k)} (p : A ⟶ A') (q : B ⟶ B')
-    (f : A' ⟶ (ι F k).obj X) (g : B' ⟶ (ι F k).obj Y) :
-    (tensor F).map (Prod.mkHom p q) ≫ tensorToStage f g = tensorToStage (p ≫ f) (q ≫ g) :=
-  (tensorHom_comp_tensorHom _ _ _ _).trans <| by
-    simp only [tensorToStage, Category.assoc, Iso.inv_hom_id_app_assoc]
-
-/-- Postcomposition with the tensor of two arrows between stages acts on each factor. -/
-@[reassoc (attr := simp)]
-theorem tensorToStage_comp_tensorHom {X Y : F.obj (.mk i)} {X' Y' : F.obj (.mk j)}
-    (f : A ⟶ (ι F i).obj X) (g : B ⟶ (ι F i).obj Y)
-    (u : (ι F i).obj X ⟶ (ι F j).obj X') (v : (ι F i).obj Y ⟶ (ι F j).obj Y') :
-    tensorToStage f g ≫ tensorHom u v = tensorToStage (f ≫ u) (g ≫ v) :=
-  (tensorHom_comp_tensorHom _ _ _ _).trans <| by
-    simp only [tensorToStage, Category.assoc]
-
-/-- Postcomposition with the image of a tensor of two arrows of one stage acts on each factor. -/
-@[reassoc (attr := simp)]
-theorem tensorToStage_comp_ι_map_tensorHom {X Y X' Y' : F.obj (.mk k)}
-    (f : A ⟶ (ι F k).obj X) (g : B ⟶ (ι F k).obj Y) (u : X ⟶ X') (v : Y ⟶ Y') :
-    tensorToStage f g ≫ (ι F k).map (u ⊗ₘ v) =
-      tensorToStage (f ≫ (ι F k).map u) (g ≫ (ι F k).map v) := by
-  rw [← tensorHom_ι_map, tensorToStage_comp_tensorHom]
-
-/-- The tensor of two isomorphisms to the images of objects of one stage is an isomorphism. -/
-instance isIso_tensorToStage {X Y : F.obj (.mk k)}
-    (f : A ⟶ (ι F k).obj X) (g : B ⟶ (ι F k).obj Y) [IsIso f] [IsIso g] :
-    IsIso (tensorToStage f g) :=
-  ⟨tensorHom (inv f ≫ (ιCompIso (F := F) (leftToMax A.stage B.stage)).inv.app A.obj)
-    (inv g ≫ (ιCompIso (F := F) (rightToMax A.stage B.stage)).inv.app B.obj),
-    (tensorHom_comp_tensorHom _ _ _ _).trans <| by
-      simp only [Category.assoc, IsIso.hom_inv_id_assoc, Iso.hom_inv_id_app]
-      exact tensorHom_id _ _,
-    (tensorHom_comp_tensorHom _ _ _ _).trans <| by
-      simp only [Category.assoc, Iso.inv_hom_id_app_assoc, IsIso.inv_hom_id]
-      exact tensorHom_id _ _⟩
 
 /-- One isomorphism is compatible with the associators of all stages. -/
 private theorem associator_exists (A B C : FilteredTwoColimit F) :
