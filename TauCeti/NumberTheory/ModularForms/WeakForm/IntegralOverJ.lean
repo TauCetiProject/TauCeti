@@ -241,7 +241,7 @@ private theorem IsWeakForm.exists_mem_forall_coeff_prod_eq_aeval_j [Γ.FiniteInd
   have hper : Periodic (F ∘ ofComplex) 1 := by
     exact_mod_cast hlev.periodic_of_strictLevel_dvd (n := 1) (by simp)
   have hmer1 : MeromorphicAt (cuspFunction 1 F) 0 := hlev.meromorphicAt_cuspFunction hper
-  -- at the strict level of `Γ`, the expansion of `F` has algebraic integer coefficients
+  -- at the strict level of `Γ`, the expansion of `F` has coefficients in `W`
   have hN : UpperHalfPlane.laurentQExpansion Γ.strictLevel F ∈ T := by
     have hF : F = fun τ ↦ (∏ g ∈ S, (X - C (g τ))).coeff i := by
       funext τ

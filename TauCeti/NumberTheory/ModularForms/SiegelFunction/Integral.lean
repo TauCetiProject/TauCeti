@@ -8,9 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.LevelOne.SingularModuli
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.FunctionField
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.JInvariant
-public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
-import TauCeti.LinearAlgebra.Matrix.RationalVector
 import TauCeti.NumberTheory.ModularForms.WeakForm.IntegralOverJ
 
 /-!
@@ -45,10 +43,6 @@ the inverses of the level-two Siegel values at imaginary quadratic points are in
 
 ## Main results
 
-* `TauCeti.ModularForm.siegelFunction_div_pow_slash`: `γ ∈ SL₂(ℤ)` sends `g_{a/N}^e` to
-  `g_{a γ/N}^e`, for `e = 12N / gcd(6, N)`.
-* `TauCeti.ModularForm.isWeakForm_siegelFunction_div_pow`: `g_{a/N}^e` is a weak form of weight
-  `0` on `Γ(N)`.
 * `TauCeti.ModularForm.isIntegral_siegelFunction_div`: `g_{a/N}` is integral over every ring
   over which `j` is integral, such as `ℤ[j]`.
 * `TauCeti.ModularForm.isIntegral_siegelFunction_div_apply`: if `j(τ)` is integral over `R`, so
@@ -149,39 +143,6 @@ end Values
 section Level
 
 variable {N : ℕ}
-
-/-- `γ ∈ SL₂(ℤ)` sends `g_{a/N}^{12N / gcd(6, N)}` to `g_{a γ/N}^{12N / gcd(6, N)}`, since the
-multiplier of the transformation law is a twelfth root of unity. -/
-theorem siegelFunction_div_pow_slash (a : Fin 2 → ℤ) (γ : SL(2, ℤ)) :
-    (fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)) ∣[(0 : ℤ)] γ =
-      fun τ : ℍ ↦ siegelFunction (fun i ↦ ((a ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) i : ℝ) / N) τ ^
-        (12 * N / Nat.gcd 6 N) := by
-  have hk := Nat.mul_div_assoc 12 (Nat.gcd_dvd_right 6 N)
-  rw [SL_slash_zero]
-  funext τ
-  rw [hk, siegelFunction_pow_twelve_mul_smul, Matrix.vecMul_div_eq_intCast_vecMul_div]
-
-/-- `g_{a/N}^{12N / gcd(6, N)}` is a weak form of weight `0` on `Γ(N)`: it is holomorphic,
-invariant under `Γ(N)`, and at every cusp it is again a power of a Siegel function, which is
-meromorphic at `∞`. For the junk level `N = 0` it is the constant `1`. -/
-theorem isWeakForm_siegelFunction_div_pow (a : Fin 2 → ℤ) :
-    IsWeakForm (CongruenceSubgroup.Gamma N) 0
-      fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N) := by
-  rcases eq_or_ne N 0 with rfl | hN
-  · simpa using isWeakForm_const (Γ := CongruenceSubgroup.Gamma 0) 1
-  have : NeZero N := ⟨hN⟩
-  have hinv (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N) :
-      (fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)) ∣[(0 : ℤ)]
-        γ = fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N) := by
-    rw [SL_slash_zero]
-    exact funext (siegelFunction_div_pow_smul_of_mem_Gamma a hγ)
-  refine isWeakForm_iff_meromorphicAt_cuspFunction.mpr
-    ⟨fun τ ↦ ((mdifferentiable_siegelFunction _).pow _) τ, hinv, fun γ ↦
-      ⟨N, NeZero.pos N, ?_, ?_⟩⟩
-  · simpa only [CongruenceSubgroup.strictLevel_Gamma] using
-      TauCeti.periodic_slash_comp_ofComplex hinv γ
-  · rw [siegelFunction_div_pow_slash]
-    exact meromorphicAt_cuspFunction_siegelFunction_pow _
 
 variable [NeZero N]
 
