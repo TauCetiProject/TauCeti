@@ -646,7 +646,7 @@ noncomputable def compactInductionOfSmooth (hH : IsOpen (H : Set G)) {w : W}
           dite_eq_right (mt (H.mul_mem_cancel_left h.property).1 hx), map_zero]⟩
   ⟨v, by
     refine mem_compactInduction_iff.2 ⟨?_, ?_⟩
-    · have ho := hH.isOpenMap_subtypeVal _ hw
+    · have ho := Subgroup.isOpen_map_subtype hH hw
       refine mem_smoothVectors_iff.2 (Subgroup.isOpen_mono (H₁ := (τ.stabilizer w).map H.subtype)
         ?_ ho)
       rintro _ ⟨g, hg, rfl⟩

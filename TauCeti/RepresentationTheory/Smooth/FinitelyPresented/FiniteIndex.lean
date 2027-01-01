@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.FinitelyPresented.Exact
 import TauCeti.GroupTheory.DoubleCoset.Finite
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Finite presentation and restriction to an open subgroup of finite index
@@ -97,9 +98,8 @@ theorem isFinitelyPresented_comp_subtype_iff {V : Type*} [AddCommGroup V] [Modul
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨U, W, hU, hW, p, hp, hpk⟩ := h.exists_surjective_finite_asModule_ker
     -- `U` as a compact open subgroup of `G`, and `W` as a representation of it.
-    have hUo : IsOpen ((U : Subgroup Q).map Q.subtype : Set G) := by
-      rw [Subgroup.coe_map]
-      exact hQ.isOpenMap_subtypeVal _ U.isOpen
+    have hUo : IsOpen ((U : Subgroup Q).map Q.subtype : Set G) :=
+      Subgroup.isOpen_map_subtype hQ U.isOpen
     have hUc : IsCompact ((U : Subgroup Q).map Q.subtype : Set G) := by
       rw [Subgroup.coe_map]
       exact hU.image continuous_subtypeVal

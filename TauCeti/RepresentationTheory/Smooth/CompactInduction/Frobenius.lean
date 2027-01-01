@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.RepresentationTheory.Smooth.Res
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Frobenius reciprocity for compact induction from an open subgroup
@@ -217,9 +218,8 @@ theorem IntertwiningMap.exists_compactInduction_extend [IsSmooth τ] {U : Type*}
   have he (k : K) : (e k : G) = (k : H) := K.coe_equivMapOfInjective_apply H.subtype _ k
   have he' (k : K.map H.subtype) : ((e.symm k : H) : G) = k := by rw [← he, e.apply_symm_apply]
   let σ : Representation A (K.map H.subtype) W := τ.comp e.symm.toMonoidHom
-  have hK' : IsOpen (K.map H.subtype : Set G) := by
-    rw [Subgroup.coe_map]
-    exact hH.isOpenMap_subtypeVal _ hK
+  have hK' : IsOpen (K.map H.subtype : Set G) :=
+    Subgroup.isOpen_map_subtype hH hK
   let ι := compactInductionUnit (τ := τ) hK
   let ι' := compactInductionUnit (τ := σ) hK'
   let φ : IntertwiningMap σ (ρ.comp (K.map H.subtype).subtype) :=
