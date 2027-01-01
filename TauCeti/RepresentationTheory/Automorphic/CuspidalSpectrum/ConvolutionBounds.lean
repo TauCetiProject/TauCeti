@@ -91,25 +91,27 @@ theorem exists_forall_norm_smoothing_coeFn_Lp_le (hH : H.restrictFst.HasIntegrab
   obtain ⟨B, hB⟩ :=
     F.hasCompactSupport_toFunction.exists_bound_of_continuous F.continuous_toFunction
   refine ⟨B.toNNReal * C, fun u y hy ↦ ?_⟩
-  have hHy := pow_nonneg (H.nonneg y) N
-  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ofReal_norm, smoothing_apply,
-    ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity), ofReal_norm,
-    ENNReal.ofReal_coe_nnreal, ENNReal.coe_mul, mul_assoc (B.toNNReal : ℝ≥0∞),
-    mul_assoc (B.toNNReal : ℝ≥0∞)]
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := tsupport (toFunction I G D F))
-    fun x hx ↦ by rw [image_eq_zero_of_notMem_tsupport hx, zero_mul]]
-  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
-  calc _ ≤ ∫⁻ x in tsupport (toFunction I G D F),
-        B.toNNReal * ‖u (Quotient.mk (orbitRel Γ (G × D)) (y * x))‖ₑ ∂μ.prod m := by
-        refine lintegral_mono fun x ↦ ?_
-        rw [eNorm_mul]
-        gcongr
-        rw [← ofReal_norm]
-        exact ENNReal.ofReal_le_ofReal (hB x)
-    _ ≤ _ := by
-        rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-        gcongr
-        exact hC u y hy
+  have key : ‖(smoothing (Γ.locallyIntegrable_coeFn_Lp_comp_mk (μ.prod m) u) F).val y‖ₑ ≤
+      B.toNNReal * (C * ENNReal.ofReal (H y ^ N) * ‖u‖ₑ) :=
+    calc ‖(smoothing (Γ.locallyIntegrable_coeFn_Lp_comp_mk (μ.prod m) u) F).val y‖ₑ
+        = ‖∫ x in tsupport (toFunction I G D F),
+            toFunction I G D F x * u (Quotient.mk (orbitRel Γ (G × D)) (y * x)) ∂μ.prod m‖ₑ := by
+          rw [smoothing_apply, setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
+            rw [image_eq_zero_of_notMem_tsupport hx, zero_mul]]
+      _ ≤ ∫⁻ x in tsupport (toFunction I G D F),
+            B.toNNReal * ‖u (Quotient.mk (orbitRel Γ (G × D)) (y * x))‖ₑ ∂μ.prod m := by
+          refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun x ↦ ?_)
+          rw [eNorm_mul]
+          gcongr
+          rw [← ofReal_norm]
+          exact ENNReal.ofReal_le_ofReal (hB x)
+      _ ≤ B.toNNReal * (C * ENNReal.ofReal (H y ^ N) * ‖u‖ₑ) := by
+          rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+          gcongr
+          exact hC u y hy
+  rw [← toReal_eNorm]
+  refine (ENNReal.toReal_mono (by finiteness) key).trans_eq ?_
+  simp [ENNReal.toReal_ofReal (pow_nonneg (H.nonneg y) N), mul_assoc]
 
 /-- The function `R(F) u`, for a class `u` in `Lᵖ(Γ \ (G × D))`, is left invariant under `Γ`. -/
 theorem smoothing_coeFn_Lp_mem_leftInvariant (u : Lp ℂ p ν) (F : AdelicTestFunction I G D) :

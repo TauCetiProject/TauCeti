@@ -305,7 +305,7 @@ theorem exists_toFunction_eq_ofReal_support_subset [FiniteDimensional ℝ E] [T2
     fun p ↦ b p.1 * Set.indicator (K : Set Gf) 1 p.2, fun p ↦ ?_,
     fun p ↦ mul_nonneg b.nonneg (Set.indicator_nonneg (by simp) _), ?_, fun p hp ↦ hVW ⟨?_, ?_⟩⟩
   · rw [toFunction_tmul, coe_compactOpenIndicator]
-    have ha : a p.1 = b p.1 := rfl
+    have ha : a p.1 = b p.1 := congrFun LieTestFunction.coe_mk p.1
     by_cases hp : p.2 ∈ (K : Set Gf) <;> simp [ha, hp]
   · simp [hK]
   · exact hb (subset_tsupport _ (left_ne_zero_of_mul hp))

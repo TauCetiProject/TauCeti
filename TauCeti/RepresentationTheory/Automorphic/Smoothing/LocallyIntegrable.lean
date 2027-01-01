@@ -32,8 +32,8 @@ need not have moderate growth.
 ## Main results
 
 * `TauCeti.AdelicTestFunction.integrable_mul_comp_mul_left`: absolute convergence.
-* `TauCeti.AdelicTestFunction.smoothing_congr_ae`, `TauCeti.AdelicTestFunction.smoothing_add_right`,
-  `TauCeti.AdelicTestFunction.smoothing_smul_right`: the dependence of `R(F) φ` on `φ`.
+* `TauCeti.AdelicTestFunction.smoothing_congr_ae`, `TauCeti.AdelicTestFunction.smoothing_add_left`,
+  `TauCeti.AdelicTestFunction.smoothing_smul_left`: the dependence of `R(F) φ` on `φ`.
 * `TauCeti.AdelicTestFunction.smoothing_mem_level`,
   `TauCeti.AdelicTestFunction.smoothing_mem_leftInvariant`: the level of `R(F) φ`, and its left
   invariance if `φ` is left invariant.
@@ -58,7 +58,7 @@ namespace TauCeti.AdelicTestFunction
 
 open AdelicSchwartzFunction (ofTestFunction ofTestFunction_apply leftDeriv_ofTestFunction)
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] {I : ModelWithCorners ℝ E M}
   {G : Type*} [TopologicalSpace G] [ChartedSpace M G] [Group G] [LieGroup I ∞ G]
   {Gf : Type*} [Group Gf] [TopologicalSpace Gf] [IsTopologicalGroup Gf]
@@ -70,21 +70,26 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 variable [T2Space Gf]
 
+omit [μ.IsMulLeftInvariant] [SFinite m] [m.IsMulLeftInvariant] in
+include hφ in
+/-- The integrand `F (x⁻¹ * p) * φ p` is integrable in `p`. -/
+private theorem integrable_inv_mul_mul (F : AdelicTestFunction I G Gf) (x : G × Gf) :
+    Integrable (fun p ↦ toFunction I G Gf F (x⁻¹ * p) * φ p) (μ.prod m) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  simpa only [smul_eq_mul, comp_def] using hφ.integrable_smul_left_of_hasCompactSupport
+    (F.continuous_toFunction.comp (continuous_const_mul x⁻¹))
+    (F.hasCompactSupport_toFunction.comp_homeomorph (Homeomorph.mulLeft x⁻¹))
+
 include hφ in
 /-- **Absolute convergence** of the integral defining `R(F) φ`, for a locally integrable function
 `φ`. -/
 theorem integrable_mul_comp_mul_left (F : AdelicTestFunction I G Gf) (x : G × Gf) :
     Integrable (fun p ↦ toFunction I G Gf F p * φ (x * p)) (μ.prod m) := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
-  have h : Integrable (fun p ↦ toFunction I G Gf F (x⁻¹ * p) * φ p) (μ.prod m) := by
-    simpa only [smul_eq_mul, comp_def] using hφ.integrable_smul_left_of_hasCompactSupport
-      (F.continuous_toFunction.comp (continuous_const_mul x⁻¹))
-      (F.hasCompactSupport_toFunction.comp_homeomorph (Homeomorph.mulLeft x⁻¹))
-  simpa using h.comp_mul_left x
+  simpa using (integrable_inv_mul_mul hφ F x).comp_mul_left x
 
-variable [SecondCountableTopology Gf] [I.Boundaryless]
+variable [FiniteDimensional ℝ E] [I.Boundaryless]
 
 omit [μ.IsMulLeftInvariant] [SFinite m] [m.IsMulLeftInvariant] in
 include hφ in
@@ -108,7 +113,9 @@ private theorem contMDiff_integral_and_frameDeriv (F : AdelicTestFunction I G Gf
       exact ⟨-(LieTestFunction.leftDeriv X).rTensor _ F', by
         rw [List.foldr_cons, hF', leftDeriv_ofTestFunction, map_neg]⟩
   have key := AdelicSchwartzFunction.contMDiff_integral_inv_mul_and_frameDeriv_of_dominated
-    (ofTestFunction I 1 Gf F) hφ.aestronglyMeasurable h fun v x₀ ↦ by
+    (ofTestFunction I 1 Gf F) h (fun x ↦ by
+      simpa only [ofTestFunction_apply] using
+        (integrable_inv_mul_mul hφ F (x, h)).aestronglyMeasurable) fun v x₀ ↦ by
       obtain ⟨F', hF'⟩ := hword v
       obtain ⟨Q, hQ, hx₀⟩ := exists_compact_mem_nhds x₀
       obtain ⟨C, hC⟩ :=
@@ -135,11 +142,8 @@ private theorem integral_mem_level (hφ : LocallyIntegrable φ (μ.prod m))
     (fun x ↦ ∫ p, toFunction I G Gf F p * φ (x * p) ∂μ.prod m) ∈
       adelicSmoothFunctions.level I G J := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  simpa only [ofTestFunction_apply] using
-    AdelicSchwartzFunction.integral_mul_comp_mul_left_mem_level (ofTestFunction I 1 Gf F)
-      (fun h ↦ by simpa only [ofTestFunction_apply] using
-        (contMDiff_integral_and_frameDeriv hφ F h).1)
-      (by simpa only [ofTestFunction_apply] using hJ)
+  exact adelicSmoothFunctions.integral_mul_comp_mul_left_mem_level
+    (fun h ↦ (contMDiff_integral_and_frameDeriv hφ F h).1) hJ
 
 /-- **Smoothing by adelic test functions.** For a locally integrable function `φ` on `G × Gf`, the
 linear map `F ↦ R(F) φ` from the adelic test functions to the smooth functions of finite level,
@@ -176,14 +180,14 @@ theorem smoothing_congr_ae {ψ : G × Gf → ℂ} (h : φ =ᵐ[μ.prod m] ψ) :
     exact integral_congr_ae (h.mono fun p hp ↦ by simp only [hp])
 
 /-- `R(F) φ` is additive in `φ`. -/
-theorem smoothing_add_right {ψ : G × Gf → ℂ} (hψ : LocallyIntegrable ψ (μ.prod m)) :
+theorem smoothing_add_left {ψ : G × Gf → ℂ} (hψ : LocallyIntegrable ψ (μ.prod m)) :
     smoothing (hφ.add hψ) F = smoothing hφ F + smoothing hψ F :=
   Subtype.ext <| funext fun x ↦ by
     simpa [mul_add] using integral_add (integrable_mul_comp_mul_left hφ F x)
       (integrable_mul_comp_mul_left hψ F x)
 
 /-- `R(F) φ` is homogeneous in `φ`. -/
-theorem smoothing_smul_right (c : ℂ) : smoothing (hφ.smul c) F = c • smoothing hφ F :=
+theorem smoothing_smul_left (c : ℂ) : smoothing (hφ.smul c) F = c • smoothing hφ F :=
   Subtype.ext <| funext fun x ↦ by simp [mul_left_comm _ c, integral_const_mul]
 
 /-- On locally integrable functions of moderate growth, smoothing by a test function is smoothing by

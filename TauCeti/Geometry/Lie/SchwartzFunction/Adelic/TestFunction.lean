@@ -236,9 +236,8 @@ theorem leftDeriv_ofTestFunction (X : GroupLieAlgebra I G) (F : AdelicTestFuncti
   induction F using TensorProduct.inductionOn with
   | tmul a f =>
     refine ext_slice fun h ↦ ?_
-    rw [LinearMap.rTensor_tmul, slice_leftDeriv, ofTestFunction_tmul, ofTestFunction_tmul,
-      slice_tensorEquiv_tmul, slice_tensorEquiv_tmul, map_smul,
-      LieSchwartzFunction.leftDeriv_ofTestFunction]
+    simp only [LinearMap.rTensor_tmul, slice_leftDeriv, ofTestFunction_tmul,
+      slice_tensorEquiv_tmul, map_smul, LieSchwartzFunction.leftDeriv_ofTestFunction]
   | add F F' h h' => simp only [map_add, h, h']
 
 /-! ### Compact groups -/

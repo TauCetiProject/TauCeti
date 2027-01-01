@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Basic
+import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Group.LIntegral
 
 /-!
@@ -150,37 +151,6 @@ theorem locallyIntegrable_constantTerm (hf : StronglyMeasurable f)
     Γ.exists_isCompact_setLIntegral_eNorm_constantTerm_le (V := V) N μ hK
   exact (h hf hinv).trans_lt (hfi.integrableOn_isCompact hK').hasFiniteIntegral
 
-omit [NormedSpace ℝ V] [LocallyCompactSpace 𝒢] [T2Space N] [LocallyCompactSpace N]
-  [DiscreteTopology (Γ.subgroupOf N)] [CompactSpace (N ⧸ Γ.subgroupOf N)] in
-variable {μ N} in
-/-- For a probability measure `ρ` on `N` carried by a compact set, the integrand
-`F y • f (n * g * y)` is integrable in `(n, y)`, if `f` is locally integrable and `F` is continuous
-with compact support. -/
-private theorem integrable_smul_coe_mul_mul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V]
-    [MeasurableSpace N] [BorelSpace N] {ρ : Measure N} [IsProbabilityMeasure ρ] {C : Set N}
-    (hC : IsCompact C) (hρ : ∀ᵐ n ∂ρ, n ∈ C) {F : 𝒢 → 𝕜} (hF : Continuous F)
-    (hFc : HasCompactSupport F) (hf : StronglyMeasurable f) (hfi : LocallyIntegrable f μ) (g : 𝒢) :
-    Integrable (fun p : N × 𝒢 ↦ F p.2 • f (p.1 * g * p.2)) (ρ.prod μ) := by
-  have : SecondCountableTopology N := TopologicalSpace.Subtype.secondCountableTopology _
-  obtain ⟨B, hB⟩ := hFc.exists_bound_of_continuous hF
-  have hK := ((hC.image continuous_subtypeVal).mul (isCompact_singleton (x := g))).mul hFc
-  have h : Integrable (fun p : N × 𝒢 ↦ f (p.1 * g * p.2)) (ρ.prod (μ.restrict (tsupport F))) := by
-    have hm := (hf.comp_measurable (by fun_prop : Measurable fun p : N × 𝒢 ↦
-      (p.1 * g * p.2 : 𝒢))).aestronglyMeasurable (μ := ρ.prod (μ.restrict (tsupport F)))
-    refine ⟨hm, (lintegral_prod_symm _ hm.eNorm).trans_lt <|
-      (setLIntegral_lintegral_mul_left_le (ρ := ρ) μ (φ := fun n : N ↦ n * g) (by fun_prop)
-        (hρ.mono fun n hn ↦ mul_mem_mul (mem_image_of_mem Subtype.val hn) (mem_singleton g))
-        (tsupport F) hf.eNorm).trans_lt ?_⟩
-    rw [measure_univ, one_mul]
-    exact (hfi.integrableOn_isCompact hK).hasFiniteIntegral
-  have hr : ρ.prod (μ.restrict (tsupport F)) = (ρ.prod μ).restrict (univ ×ˢ tsupport F) := by
-    rw [← Measure.prod_restrict, Measure.restrict_univ]
-  refine (integrableOn_iff_integrable_of_support_subset (s := univ ×ˢ tsupport F) fun p hp ↦
-    ⟨trivial, subset_tsupport _ (left_ne_zero_of_smul hp)⟩).1 ?_
-  rw [IntegrableOn, ← hr]
-  exact h.bdd_smul B (hF.stronglyMeasurable.comp_measurable measurable_snd).aestronglyMeasurable
-    (.of_forall fun p ↦ hB p.2)
-
 omit [LocallyCompactSpace 𝒢] in
 variable {μ} in
 /-- **The constant term commutes with right convolution.** Let `f` be strongly measurable, locally
@@ -188,9 +158,10 @@ integrable and left invariant under `Γ ∩ N`, and let `F` be continuous with c
 the constant term along `N` of `x ↦ ∫ y, F y • f (x * y) ∂μ` is `x ↦ ∫ y, F y • f_N (x * y) ∂μ`.
 This holds at every point, although `f_N` is only determined almost everywhere by the class of
 `f`. -/
-theorem constantTerm_integral_smul_comp_mul {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 V]
-    {F : 𝒢 → 𝕜} (hF : Continuous F) (hFc : HasCompactSupport F) (hf : StronglyMeasurable f)
-    (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) (hfi : LocallyIntegrable f μ) (g : 𝒢) :
+theorem constantTerm_integral_smul_comp_mul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V]
+    [SMulCommClass ℝ 𝕜 V] {F : 𝒢 → 𝕜} (hF : Continuous F) (hFc : HasCompactSupport F)
+    (hf : StronglyMeasurable f) (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x)
+    (hfi : LocallyIntegrable f μ) (g : 𝒢) :
     Γ.constantTerm N (fun x ↦ ∫ y, F y • f (x * y) ∂μ) g =
       ∫ y, F y • Γ.constantTerm N f (g * y) ∂μ := by
   borelize 𝒢 ↥N V
@@ -202,7 +173,10 @@ theorem constantTerm_integral_smul_comp_mul {𝕜 : Type*} [RCLike 𝕜] [Normed
         (hf.comp_measurable (by fun_prop)))
   rw [hρ hm.measurable fun γ hγ x ↦ by simp only [mul_assoc, hinv γ hγ]]
   simp only [hρ hf.measurable hinv]
-  rw [integral_integral_swap (integrable_smul_coe_mul_mul hC hρC hF hFc hf hfi g)]
+  rw [integral_integral_swap (hfi.integrable_prod_smul_comp_mul_left hF hFc
+    (φ := fun n : N ↦ n * g) (by fun_prop)
+    ((hC.image continuous_subtypeVal).mul (isCompact_singleton (x := g)))
+    (hρC.mono fun n hn ↦ mul_mem_mul (mem_image_of_mem Subtype.val hn) (mem_singleton g)))]
   simp only [integral_smul, mul_assoc]
 
 end Subgroup

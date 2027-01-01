@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Action
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
@@ -40,7 +41,9 @@ generally, translating the first variable of a kernel `K (x, z)` by `g z` does n
 iterated integral.
 
 For a left-invariant measure `μ`, `∫ f g • φ (x * g) ∂μ = ∫ f (x⁻¹ * g) • φ g ∂μ`: a translation of
-`φ` may be moved onto the weight `f`.
+`φ` may be moved onto the weight `f`. If `F` is continuous with compact support, `f` is locally
+integrable and `φ : α → G` takes values in a compact set, then `(a, g) ↦ F g • f (φ a * g)` is
+integrable for `ρ.prod μ`, for every finite measure `ρ` on `α`.
 
 For a group `G` acting jointly measurably on `X` and preserving an `s`-finite measure `μ`, and a
 finite measure `ν` on `G`, the translates `(x, g) ↦ F (g • x)` of an integrable `F` are integrable
@@ -86,6 +89,9 @@ need to be measurable.
   onto an a.e. strongly measurable, essentially bounded function inside an integral.
 * `TauCeti.integral_smul_comp_mul_left`, `TauCeti.integral_smul_comp_add_left`: moving a left
   translation from a function onto a weight.
+* `MeasureTheory.LocallyIntegrable.integrable_prod_smul_comp_mul_left`,
+  `MeasureTheory.LocallyIntegrable.integrable_prod_smul_comp_add_left`: integrability of
+  `F g • f (φ a * g)` in `(a, g)`, for `φ` with values in a compact set.
 * `TauCeti.setIntegral_ball_eq_setIntegral_ball_zero_add`: translating a ball integral to the
   origin.
 * `TauCeti.setIntegral_ball_comp_add_right`: the integral of a translate over a ball is the
@@ -305,13 +311,49 @@ section Substitution
 
 /-- **Translation onto a weight.** For a left-invariant measure, the substitution `g ↦ x⁻¹ * g`
 moves the translation by `x` from `φ` to the weight `f`. -/
-@[to_additive /-- **Translation onto a weight.** For a left-invariant measure, the substitution
-`g ↦ -x + g` moves the translation by `x` from `φ` to the weight `f`. -/]
+@[to_additive (dont_translate := 𝕜) integral_smul_comp_add_left /-- **Translation onto a weight.**
+For a left-invariant measure, the substitution `g ↦ -x + g` moves the translation by `x` from `φ` to
+the weight `f`. -/]
 theorem integral_smul_comp_mul_left {G 𝕜 E : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G]
     {μ : Measure G} [μ.IsMulLeftInvariant] [NormedAddCommGroup E] [NormedSpace ℝ E] [SMul 𝕜 E]
     (f : G → 𝕜) (φ : G → E) (x : G) :
     ∫ g, f g • φ (x * g) ∂μ = ∫ g, f (x⁻¹ * g) • φ g ∂μ := by
   simpa using integral_mul_left_eq_self (fun g ↦ f (x⁻¹ * g) • φ g) x
+
+/-- **Averages of a convolution.** Let `f` be locally integrable and `F` continuous with compact
+support on a topological group `G` with a left-invariant measure `μ`, and let `φ : α → G` take
+values in a compact set `K` almost everywhere for a finite measure `ρ`. Then `F g • f (φ a * g)` is
+integrable in `(a, g)`. -/
+@[to_additive (dont_translate := 𝕜) integrable_prod_smul_comp_add_left
+/-- **Averages of a convolution.** Let `f` be locally integrable and `F` continuous with compact
+support on an additive topological group `G` with a left-invariant measure `μ`, and let `φ : α → G`
+take values in a compact set `K` almost everywhere for a finite measure `ρ`. Then
+`F g • f (φ a + g)` is integrable in `(a, g)`. -/]
+theorem _root_.MeasureTheory.LocallyIntegrable.integrable_prod_smul_comp_mul_left
+    {G α 𝕜 E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G]
+    [BorelSpace G] [MeasurableMul₂ G] [MeasurableSpace α] [NormedRing 𝕜] [NormedAddCommGroup E]
+    [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant] {f : G → E}
+    (hf : LocallyIntegrable f μ) {F : G → 𝕜} (hF : Continuous F) (hFc : HasCompactSupport F)
+    {ρ : Measure α} [IsFiniteMeasure ρ] {φ : α → G} (hφ : Measurable φ) {K : Set G}
+    (hK : IsCompact K) (hφK : ∀ᵐ a ∂ρ, φ a ∈ K) :
+    Integrable (fun p : α × G ↦ F p.2 • f (φ p.1 * p.2)) (ρ.prod μ) := by
+  obtain ⟨B, hB⟩ := hFc.exists_bound_of_continuous hF
+  have hFm : StronglyMeasurable F := hF.stronglyMeasurable_of_hasCompactSupport hFc
+  -- Only the values of `f` on the compact set `K' = closure (K * tsupport F)` matter.
+  set K' := closure (K * tsupport F)
+  have hf' : Integrable (K'.indicator f) μ :=
+    (integrable_indicator_iff isClosed_closure.measurableSet).2
+      (hf.integrableOn_isCompact (hK.mul hFc).closure)
+  have hshear : MeasurePreserving (fun p : α × G ↦ (p.1, φ p.1 * p.2)) (ρ.prod μ) (ρ.prod μ) :=
+    (MeasurePreserving.id ρ).skew_product (by fun_prop)
+      (.of_forall fun a ↦ map_mul_left_eq_self μ (φ a))
+  have h := (hshear.integrable_comp_of_integrable (hf'.comp_snd ρ)).bdd_smul B
+    (hFm.comp_measurable measurable_snd).aestronglyMeasurable (.of_forall fun p ↦ hB p.2)
+  refine h.congr ?_
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae hφK] with p hp
+  by_cases hp' : p.2 ∈ tsupport F
+  · simp [K', indicator_of_mem (subset_closure (mul_mem_mul hp hp'))]
+  · simp [image_eq_zero_of_notMem_tsupport hp']
 
 end Substitution
 

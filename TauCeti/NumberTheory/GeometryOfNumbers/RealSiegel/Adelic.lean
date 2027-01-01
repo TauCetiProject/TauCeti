@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.GeneralLinear
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.DoubleCosetGL
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.DetScalar
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.NormalizeDetScalar
 
 /-!
 # Reduction theory for `GLₙ` over the adeles of `ℚ`
@@ -216,9 +216,9 @@ theorem scaledRationalSubgroup_mul_setOf_mem_standardDomain_and_abs_det_eq_one {
   obtain ⟨_, hγ, ⟨y, κ⟩, ⟨hy, hκ⟩, rfl⟩ := Set.mem_mul.1
     ((rationalSubgroup_mul_standardDomain_prod_range_integralGL hu ht).ge (Set.mem_univ x))
   obtain ⟨γ, rfl⟩ := AdelicGL.mem_rationalSubgroup_iff.1 hγ
-  have hz := GeneralLinearGroup.detScalar_mem_posRealSubgroup y
-  have hdet := GeneralLinearGroup.abs_det_detScalar_mul y
-  set z := GeneralLinearGroup.detScalar y
+  have hz := GeneralLinearGroup.normalizeDetScalar_mem_posRealSubgroup y
+  have hdet := GeneralLinearGroup.abs_det_normalizeDetScalar_mul y
+  set z := GeneralLinearGroup.normalizeDetScalar y
   have hcomm := Subgroup.mem_center_iff.1
     (Units.posRealSubgroup_le_center (inv_mem hz)) (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ)
   exact Set.mem_mul.2 ⟨_, AdelicGL.mem_scaledRationalSubgroup_iff.2 ⟨γ, z⁻¹, inv_mem hz, rfl⟩,

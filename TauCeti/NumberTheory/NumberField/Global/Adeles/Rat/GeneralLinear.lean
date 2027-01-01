@@ -22,7 +22,7 @@ import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact.Powers
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.DetScalar
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.NormalizeDetScalar
 
 /-!
 # Rational points and unipotent radicals of `GLₙ` over the adeles of `ℚ`
@@ -266,11 +266,14 @@ theorem mem_scaledRationalSubgroup_iff {x : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]} 
     Subgroup.normal_of_le_center Units.posRealSubgroup_le_center
   rw [scaledRationalSubgroup, sup_comm, Subgroup.mem_sup_of_normal_left]
   constructor
-  · rintro ⟨⟨z, w⟩, ⟨hz, hw⟩, _, ⟨γ, rfl⟩, rfl⟩
-    obtain rfl : w = 1 := hw
+  · rintro ⟨⟨z, w⟩, hzw, y, hy, rfl⟩
+    obtain ⟨hz, hw⟩ := Subgroup.mem_prod.1 hzw
+    obtain rfl : w = 1 := Subgroup.mem_bot.1 hw
+    obtain ⟨γ, rfl⟩ := mem_rationalSubgroup_iff.1 hy
     exact ⟨γ, z, hz, by simp⟩
   · rintro ⟨γ, z, hz, rfl⟩
-    exact ⟨(z, 1), ⟨hz, rfl⟩, _, ⟨γ, rfl⟩, by simp⟩
+    exact ⟨(z, 1), Subgroup.mem_prod.2 ⟨hz, one_mem _⟩, _, mem_rationalSubgroup_iff.2 ⟨γ, rfl⟩,
+      by simp⟩
 
 /-- The elements of `ℝ_{>0} GLₙ(ℚ)` in a unipotent radical `unipotentRadical p` lie in `GLₙ(ℚ)`. -/
 theorem scaledRationalSubgroup_inf_unipotentRadical (p : m → Prop) [DecidablePred p] :
@@ -285,9 +288,7 @@ theorem scaledRationalSubgroup_inf_unipotentRadical (p : m → Prop) [DecidableP
   have hz1 : (z : Matrix m m ℝ).det = 1 := by
     have h := ((mem_unitriangularSubgroup _).1 h₁).det_eq_one
     have hγ' : ((GeneralLinearGroup.map (algebraMap ℚ ℝ) γ : GL m ℝ) : Matrix m m ℝ).det = 1 := by
-      rw [← GeneralLinearGroup.val_det_apply, GeneralLinearGroup.map_det, Units.coe_map,
-        GeneralLinearGroup.val_det_apply, hγ]
-      exact map_one _
+      simp [← RingHom.mapMatrix_apply, ← RingHom.map_det, hγ]
     rwa [Units.val_mul, det_mul, hγ', mul_one] at h
   exact ⟨γ, by
     simp [GeneralLinearGroup.eq_one_of_mem_posRealSubgroup_of_abs_det_eq_one hz
@@ -322,25 +323,25 @@ instance isClosed_scaledRationalSubgroup :
   have hU : IsOpen (U : Set (GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ])) := by
     rw [Subgroup.coe_prod]
     exact isOpen_univ.prod (isOpen_range_integralGL ℚ m)
-  let r (x : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]) := (GeneralLinearGroup.detScalar x.1 * x.1, x.2)
+  let r (x : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]) := (GeneralLinearGroup.normalizeDetScalar x.1 * x.1, x.2)
   have hr : Continuous r :=
-    ((GeneralLinearGroup.continuous_detScalar.comp continuous_fst).mul continuous_fst).prodMk
-      continuous_snd
+    ((GeneralLinearGroup.continuous_normalizeDetScalar.comp continuous_fst).mul
+      continuous_fst).prodMk continuous_snd
   have hr' : IsClosed (r ⁻¹' rationalSubgroup m) :=
     (Subgroup.isClosed_of_discreteTopology (U := rationalSubgroup m)).preimage hr
   have hsub : (scaledRationalSubgroup m : Set (GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ])) ∩ U ⊆
       r ⁻¹' rationalSubgroup m := by
-    rintro _ ⟨hx, -, hxU⟩
+    rintro _ ⟨hx, hxU⟩
     obtain ⟨γ, z, hz, rfl⟩ := mem_scaledRationalSubgroup_iff.1 hx
-    obtain ⟨δ, rfl⟩ := map_algebraMap_mem_range_integralGL_iff.1 hxU
+    obtain ⟨δ, rfl⟩ := map_algebraMap_mem_range_integralGL_iff.1 (Subgroup.mem_prod.1 hxU).2
     set γ : GL m ℝ := GeneralLinearGroup.map (algebraMap ℚ ℝ)
       (GeneralLinearGroup.map (algebraMap ℤ ℚ) δ) with hγ
     have hdet : |(γ : Matrix m m ℝ).det| = 1 := by
       have h : (γ : Matrix m m ℝ) = (δ : Matrix m m ℤ).map (Int.cast : ℤ → ℝ) := by ext; simp [hγ]
       rw [h, ← Int.cast_det, ← Int.cast_abs,
         Int.isUnit_iff_abs_eq.1 ((isUnit_iff_isUnit_det _).1 δ.isUnit), Int.cast_one]
-    have h : GeneralLinearGroup.detScalar (z * γ) = z⁻¹ :=
-      GeneralLinearGroup.detScalar_eq_of_mem_posRealSubgroup (inv_mem hz)
+    have h : GeneralLinearGroup.normalizeDetScalar (z * γ) = z⁻¹ :=
+      GeneralLinearGroup.normalizeDetScalar_eq_of_mem_posRealSubgroup (inv_mem hz)
         (by rw [inv_mul_cancel_left, hdet])
     exact mem_rationalSubgroup_iff.2 ⟨GeneralLinearGroup.map (algebraMap ℤ ℚ) δ,
       Prod.ext (by simp only [r, h, inv_mul_cancel_left]; exact hγ.symm) rfl⟩
@@ -350,7 +351,7 @@ instance isClosed_scaledRationalSubgroup :
   refine ⟨fun hx ↦ hsub ⟨hx, hxU⟩, fun hx ↦ mem_scaledRationalSubgroup_iff.2 ?_⟩
   obtain ⟨δ, hδ⟩ := mem_rationalSubgroup_iff.1 hx
   obtain ⟨hδ₁, hδ₂⟩ := Prod.ext_iff.1 hδ
-  exact ⟨δ, _, inv_mem (GeneralLinearGroup.detScalar_mem_posRealSubgroup x.1),
+  exact ⟨δ, _, inv_mem (GeneralLinearGroup.normalizeDetScalar_mem_posRealSubgroup x.1),
     Prod.ext (inv_mul_eq_of_eq_mul hδ₁) hδ₂⟩
 
 end AdelicGL
