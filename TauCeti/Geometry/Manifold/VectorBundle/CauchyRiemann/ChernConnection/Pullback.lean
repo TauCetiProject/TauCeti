@@ -61,7 +61,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- **The pullback of a Chern connection along a pseudoholomorphic map is a Chern connection** of
 every real Cauchy–Riemann operator `D'` on the pullback bundle with `D' (s ∘ f) = (D s) ∘ df` for
 the sections `s` of `V`. -/
-theorem IsChernConnection.pullback (hc : IsChernConnection j' D cov) (hf : IsPseudoholomorphic j j' f)
+theorem IsChernConnection.pullback (hc : IsChernConnection j' D cov)
+    (hf : IsPseudoholomorphic j j' f)
     (hD' : IsRealCauchyRiemannOperator F j D')
     (hD : ∀ ⦃s : Π x : M, V x⦄ ⦃x : N⦄, MDiffAt (T% s) (f x) → ∀ v : TangentSpace J x,
       D' (fun y ↦ s (f y)) x v = D s (f x) (mfderiv J I f x v)) :
