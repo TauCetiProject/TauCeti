@@ -11,8 +11,6 @@ public import TauCeti.RingTheory.Valuation.Discrete.Order
 public import TauCeti.RingTheory.Valuation.Surjective
 -- Proof-only: the ramification comparison of adic valuations.
 import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
--- Proof-only: an element of the fraction field has a pole at only finitely many primes.
-import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
 -- Proof-only: the normalization of a valuation, which is how a merely bounded one is brought into
 -- the normalized form the centre construction compares against.
 import TauCeti.RingTheory.Valuation.Discrete.Normalize
@@ -51,10 +49,6 @@ by the class-group interface and the multiplicative value can be read off from o
 * `IsDedekindDomain.HeightOneSpectrum.neg_log_valuation_eq_one_iff`: order of vanishing `1` at `v`
   is the value `WithZero.exp (-1)`, which relates the multiplicative value group of the adic
   valuation to the additive order of vanishing used by the class-group interface.
-* `IsDedekindDomain.HeightOneSpectrum.finite_setOfPred_valuation_ne_one`: a nonzero element has
-  trivial valuation at all but finitely many primes.
-* `IsDedekindDomain.HeightOneSpectrum.finite_setOf_ord_valuation_ne_zero`: every element has order
-  zero at all but finitely many primes.
 * `IsDedekindDomain.HeightOneSpectrum.ord_valuation_algebraMap_eq_multiplicity`: the order at `v`
   of a nonzero element of `R` is the multiplicity of `v` in its principal ideal.
 * `IsDedekindDomain.HeightOneSpectrum.mem_valuationSubringAtPrime_iff`: the localization of `R`
@@ -116,12 +110,6 @@ directions.
 The comparison theorems assume `R` is Dedekind and `w` is surjective. Surjectivity supplies
 nontriviality through `Valuation.isNontrivial_of_surjective`, allowing the nonzero prime centre
 to be bundled using the general construction.
-
-## Provenance
-
-`finite_setOfPred_valuation_ne_one` is adapted from Michael Stoll's elliptic-curves formalisation
-(`github.com/MichaelStollBayreuth/EllipticCurves`, `EllipticCurves/Mathlib/Basic.lean` at commit
-`66889eada51a`, Apache 2.0, by Michael Stoll).
 -/
 
 public section
@@ -320,27 +308,6 @@ theorem isCenteredAt_valuationSubring (v : HeightOneSpectrum R) :
     rw [ValuationSubring.mem_nonunits_iff,
       ← (Valuation.isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one]
     exact v.valuation_lt_one_iff_mem r⟩
-
-/-- A nonzero element of the fraction field of a Dedekind domain has trivial valuation at all
-but finitely many primes. -/
-theorem finite_setOfPred_valuation_ne_one {x : K} (hx : x ≠ 0) :
-    {v : HeightOneSpectrum R | v.valuation K x ≠ 1}.Finite := by
-  refine ((Support.finite R x).union (Support.finite R x⁻¹)).subset fun v hv ↦ ?_
-  rcases lt_or_gt_of_ne hv with h | h
-  · refine .inr ?_
-    rw [Support, Set.mem_ofPred_eq, map_inv₀,
-      one_lt_inv₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hx))]
-    exact h
-  · exact .inl h
-
-/-- An element of the fraction field of a Dedekind domain has nonzero order at only finitely many
-primes. -/
-theorem finite_setOf_ord_valuation_ne_zero (x : K) :
-    {v : HeightOneSpectrum R | (v.valuation K).ord x ≠ 0}.Finite := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  · exact (finite_setOfPred_valuation_ne_one hx).subset fun v hv h ↦ hv <| by
-      rw [Valuation.ord_def, h, WithZero.log_one, neg_zero]
 
 variable (v : HeightOneSpectrum R)
 

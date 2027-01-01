@@ -20,7 +20,7 @@ import TauCeti.RingTheory.Etale.StandardEtale.BaseChange
 import TauCeti.RingTheory.Etale.StandardEtale.Irreducible
 import TauCeti.RingTheory.FiniteType.GenericPointLifting
 import TauCeti.RingTheory.FiniteType.MvPolynomial
-import TauCeti.RingTheory.Localization.Away.Units
+import TauCeti.RingTheory.Localization.Away.SpreadingOut
 import TauCeti.RingTheory.MvPolynomial.BertiniNoether
 import TauCeti.RingTheory.Smooth.Generic
 import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness

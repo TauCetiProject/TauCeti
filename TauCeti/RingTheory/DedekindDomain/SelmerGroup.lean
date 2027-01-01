@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.SelmerGroup
 public import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 public import TauCeti.RingTheory.DedekindDomain.ValuationOfNeZero
+public import TauCeti.RingTheory.Valuation.Discrete.Order
+
+import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
 
 /-!
 # Complements on the `v`-adic valuation of a unit
@@ -18,8 +20,8 @@ restricted to `Kˣ`, valued in `Multiplicative ℤ` rather than `ℤₘ₀`, and
 `valuation` through `valuationOfNeZero_eq` and `valuationOfNeZero_eq_iff`; one level up, on the
 quotient `Kˣ ⧸ (Kˣ)ⁿ` where the Selmer group `K⟮S, n⟯` lives, Mathlib's
 `valuationOfNeZeroMod_mk_eq_one_iff` turns membership in `IsDedekindDomain.selmerGroup` into an
-arithmetic condition on a representative. This file adds a divisibility complement to that
-criterion, and transports the valuation mod `n` along ring isomorphisms.
+arithmetic condition on a representative. This file adds divisibility and finiteness complements
+to that criterion, and transports the valuation mod `n` along ring isomorphisms.
 
 ## Main results
 
@@ -28,6 +30,10 @@ criterion, and transports the valuation mod `n` along ring isomorphisms.
   transports along a ring isomorphism of Dedekind domains.
 * `IsDedekindDomain.HeightOneSpectrum.dvd_toAdd_valuationOfNeZero`: if the `v`-adic valuation of
   a unit is the `n`-th power of that of another unit, then `n` divides its `v`-adic order.
+* `IsDedekindDomain.HeightOneSpectrum.finite_setOfPred_valuation_ne_one`: a nonzero element has
+  trivial valuation at all but finitely many primes.
+* `IsDedekindDomain.HeightOneSpectrum.finite_setOf_ord_valuation_ne_zero`: every element has order
+  zero at all but finitely many primes.
 
 Michael Stoll's elliptic-curves formalisation
 (`github.com/MichaelStollBayreuth/EllipticCurves`, at commit `66889eada51a`, Apache 2.0, by
@@ -36,9 +42,10 @@ Michael Stoll) reaches for a
 `m = 1` case `valuationOfNeZero_eq_one_iff` is supplied in
 `TauCeti/RingTheory/DedekindDomain/ValuationOfNeZero.lean`, which this file imports — it is
 generic, and the completion API needs it without needing the Selmer groups below.
-`dvd_toAdd_valuationOfNeZero` is adapted from that source's `EllipticCurves/Mathlib/Basic.lean`.
-Following this repository's convention for adapted material, the upstream authorship is credited
-here rather than in the copyright header.
+`dvd_toAdd_valuationOfNeZero` and `finite_setOfPred_valuation_ne_one` are adapted from that
+source's
+`EllipticCurves/Mathlib/Basic.lean`. Following this repository's convention for adapted material,
+the upstream authorship is credited here rather than in the copyright header.
 -/
 
 public section
@@ -58,6 +65,27 @@ theorem dvd_toAdd_valuationOfNeZero (v : HeightOneSpectrum R) {n : ℕ} {u z : K
     push_cast
     rw [valuationOfNeZero_eq, h]
   exact ⟨Multiplicative.toAdd (v.valuationOfNeZero z), by rw [hu]; simp [toAdd_pow]⟩
+
+/-- A nonzero element of the fraction field of a Dedekind domain has trivial valuation at all
+but finitely many primes. -/
+theorem finite_setOfPred_valuation_ne_one {x : K} (hx : x ≠ 0) :
+    {v : HeightOneSpectrum R | v.valuation K x ≠ 1}.Finite := by
+  refine ((Support.finite R x).union (Support.finite R x⁻¹)).subset fun v hv ↦ ?_
+  rcases lt_or_gt_of_ne hv with h | h
+  · refine .inr ?_
+    rw [Support, Set.mem_ofPred_eq, map_inv₀,
+      one_lt_inv₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hx))]
+    exact h
+  · exact .inl h
+
+/-- An element of the fraction field of a Dedekind domain has nonzero order at only finitely many
+primes. -/
+theorem finite_setOf_ord_valuation_ne_zero (x : K) :
+    {v : HeightOneSpectrum R | (v.valuation K).ord x ≠ 0}.Finite := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · exact (finite_setOfPred_valuation_ne_one hx).subset fun v hv h ↦ hv <| by
+      rw [Valuation.ord_def, h, WithZero.log_one, neg_zero]
 
 section RingEquivTransport
 

@@ -11,7 +11,7 @@ import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.RingTheory.FiniteType.GenericPointLifting
-import TauCeti.RingTheory.Localization.Away.Units
+import TauCeti.RingTheory.Localization.Away.SpreadingOut
 import TauCeti.RingTheory.Smooth.Generic
 import TauCeti.RingTheory.Smooth.GeometricallyIntegral
 import TauCeti.RingTheory.Smooth.GeometricallyReduced

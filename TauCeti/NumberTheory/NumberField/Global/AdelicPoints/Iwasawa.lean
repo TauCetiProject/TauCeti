@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Iwasawa.SpreadingOut
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.FieldExtension
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel.SpreadingOut
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.FiniteSupport
 import TauCeti.RingTheory.DedekindDomain.SInteger.AdicCompletion
 
 /-!
