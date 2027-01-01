@@ -702,42 +702,27 @@ namespace SSet.stdSimplex
 
 /-- The contraction of the standard simplex `Δ[n]` onto its last vertex: the homotopy from the
 identity to the constant map at `Fin.last n` which is the identity over the vertex `0` of `Δ[1]`
-and the constant map at `Fin.last n` over the vertex `1`. -/
+and the constant map at `Fin.last n` over the vertex `1`. It is `SSet.stdSimplex.homotopyOfLE` for
+the identity and the constant map at `Fin.last n`. -/
 @[no_expose]
 noncomputable def contractionLast (n : ℕ) :
-    Homotopy (𝟙 Δ[n]) (SSet.const (obj₀Equiv.symm (Fin.last n))) := by
-  let H := ((contraction n).op.precomp (opIso ⦋n⦌).inv).postcomp (opIso ⦋n⦌).hom
-  refine Homotopy.mk' H.h ?_ ?_
-  · refine H.h₀.trans ?_
-    have hi : opFunctor.map (𝟙 (Δ[n] : SSet)) = 𝟙 _ := opFunctor.map_id _
-    rw [hi, Category.comp_id, Iso.inv_hom_id]
-  · refine H.h₁.trans ?_
-    have hc : opFunctor.map (SSet.const (obj₀Equiv.symm (0 : Fin (n + 1))) : Δ[n] ⟶ Δ[n]) ≫
-        (opIso ⦋n⦌).hom = SSet.const (obj₀Equiv.symm (Fin.last n)) :=
-      opFunctor_map_const_comp_opIso_hom 0
-    rw [Category.assoc, hc, comp_const]
+    Homotopy (𝟙 Δ[n]) (SSet.const (obj₀Equiv.symm (Fin.last n))) :=
+  let H := homotopyOfLE (𝟙 ⦋n⦌) (SimplexCategory.const _ _ (Fin.last n))
+    fun _ ↦ by simpa using Fin.le_last _
+  .mk' H.h (by rw [H.h₀, CategoryTheory.Functor.map_id]) <| by
+    -- The constant operator factors through `⦋0⦌`, where it is the vertex `Fin.last n`.
+    have hc : SimplexCategory.const ⦋n⦌ ⦋n⦌ (Fin.last n) =
+        SimplexCategory.const ⦋n⦌ ⦋0⦌ 0 ≫ SimplexCategory.const ⦋0⦌ ⦋n⦌ (Fin.last n) := by
+      rw [SimplexCategory.const_comp, SimplexCategory.const_apply]
+    rw [H.h₁, hc, CategoryTheory.Functor.map_comp, map_const_zero, comp_const]
 
 /-- Vertexwise evaluation of the standard simplex contraction. -/
 @[simp]
 lemma contractionLast_h_app_apply {n m : ℕ} (σ : Δ[n] _⦋m⦌) (e : Δ[1] _⦋m⦌)
     (i : Fin (m + 1)) :
-    dsimp% (contractionLast n).h.app (op ⦋m⦌) (σ, e) i = if e i = 0 then σ i else Fin.last n :=
-by
-  simp only [contractionLast, Homotopy.mk'_h, Homotopy.postcomp_h, Homotopy.precomp_h,
-    Homotopy.op_h]
-  -- The opposite cylinder and the standard-simplex isomorphisms reverse all vertex indices.
-  change ((contraction n).h.app (op ⦋m⦌)
-    (opObjEquiv ((opIso ⦋n⦌).inv.app _ σ),
-      opObjEquiv ((opIso ⦋1⦌).inv.app _ e)) i.rev).rev = _
-  refine (congrArg Fin.rev (contraction_h_app_apply
-    (opObjEquiv ((opIso ⦋n⦌).inv.app _ σ),
-      opObjEquiv ((opIso ⦋1⦌).inv.app _ e)) i.rev)).trans ?_
-  rw [opIso_inv_app_hom_apply, opIso_inv_app_hom_apply,
-    opObjEquiv_opObjEquiv_symm_apply, opObjEquiv_opObjEquiv_symm_apply, Fin.rev_rev]
-  by_cases h : e i = 0
-  · simp [h]
-  · have h' : e i = 1 := Fin.eq_one_of_ne_zero (e i) h
-    simp [h']
+    dsimp% (contractionLast n).h.app (op ⦋m⦌) (σ, e) i = if e i = 0 then σ i else Fin.last n := by
+  rw [contractionLast, Homotopy.mk'_h, homotopyOfLE_h_app_apply, SimplexCategory.id_toOrderHom,
+    OrderHom.id_coe, id_eq, SimplexCategory.const_apply]
 
 /-- The contraction of `Δ[n]` onto its last vertex fixes that vertex. -/
 @[reassoc]

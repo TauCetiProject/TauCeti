@@ -37,8 +37,8 @@ vertex in the total space by an anodyne extension.
   deformation retracts are left or right anodyne.
 * `SSet.rightAnodyneExtensions_const_last`: the inclusion of the last vertex of `Δ[n]` is right
   anodyne.
-* `SSet.leftAnodyneExtensions_stdSimplex_map_castLE`: the inclusion of an initial face of `Δ[n]` is
-  left anodyne.
+* `SSet.leftAnodyneExtensions_stdSimplex_map_subinterval_zero`: the inclusion of an initial face of
+  `Δ[n]` is left anodyne.
 * `SSet.anodyneExtensions_stdSimplex_vertex`: the inclusion of any vertex of `Δ[n]` is anodyne.
 * `SSet.RightFibration.exists_lift_last`: simplices lift along a right fibration with prescribed
   last vertex.
@@ -105,17 +105,15 @@ theorem rightAnodyneExtensions_const_last (n : ℕ) :
     ext : 1 <;> simp
   rw [Homotopy.mk'_h, h, stdSimplex.lift_const_last_contractionLast_h, comp_const]
 
-/-- The inclusion `Δ[j] ⟶ Δ[n]` of the initial face, spanned by the vertices `0, …, j`, is left
-anodyne: sending each vertex `k` to `min k j` is a retraction onto it, homotopic to the identity
-relative to the face since `min k j ≤ k`. -/
-theorem leftAnodyneExtensions_stdSimplex_map_castLE {j n : ℕ} (h : j ≤ n) :
-    leftAnodyneExtensions (stdSimplex.{u}.map
-      (SimplexCategory.mkHom (Fin.castLEOrderEmb (Nat.succ_le_succ h)).toOrderHom)) := by
-  -- The face is the subinterval `0, …, j`, and `k ↦ min k j` is its subinterval retraction.
-  let ε : ⦋j⦌ ⟶ ⦋n⦌ := SimplexCategory.subinterval 0 j (by omega)
+/-- The inclusion `SimplexCategory.subinterval 0 j h : Δ[j] ⟶ Δ[n]` of the initial face, spanned
+by the vertices `0, …, j`, is left anodyne: sending each vertex `k` to `min k j` is a retraction
+onto it, homotopic to the identity relative to the face since `min k j ≤ k`. -/
+theorem leftAnodyneExtensions_stdSimplex_map_subinterval_zero {j n : ℕ} (h : 0 + j ≤ n) :
+    leftAnodyneExtensions (stdSimplex.{u}.map (SimplexCategory.subinterval 0 j h)) := by
+  -- `k ↦ min k j` is the subinterval retraction.
+  set ε : ⦋j⦌ ⟶ ⦋n⦌ := SimplexCategory.subinterval 0 j h
   let ρ : ⦋n⦌ ⟶ ⦋j⦌ := SimplexCategory.subintervalRetraction n 0 j
-  have hερ : ε ≫ ρ = 𝟙 _ := SimplexCategory.subinterval_comp_subintervalRetraction 0 j (by omega)
-  change leftAnodyneExtensions (stdSimplex.map ε)
+  have hερ : ε ≫ ρ = 𝟙 _ := SimplexCategory.subinterval_comp_subintervalRetraction 0 j h
   refine leftAnodyneExtensions_of_homotopy (r := stdSimplex.map ρ)
     (by rw [← Functor.map_comp, hερ, CategoryTheory.Functor.map_id])
     (.mk' (stdSimplex.homotopyOfLE (ρ ≫ ε) (𝟙 _)
@@ -126,12 +124,15 @@ theorem leftAnodyneExtensions_stdSimplex_map_castLE {j n : ℕ} (h : j ≤ n) :
   refine stdSimplex.hom_ext fun ⟨x, t⟩ ↦ stdSimplex.ext _ _ fun i ↦ ?_
   have hx : (ε ≫ ρ ≫ ε).toOrderHom (x i) = ε.toOrderHom (x i) := by
     rw [reassoc_of% hερ]
-  rw [Homotopy.mk'_h, NatTrans.comp_app_apply, Monoidal.whiskerRight_app,
-    SSet.whiskerRight_app_apply, stdSimplex.homotopyOfLE_h_app_apply, NatTrans.comp_app_apply,
+  -- The first projection of `Δ[j] ⊗ Δ[1]` is `Prod.fst` on simplices, by definition of the
+  -- cartesian product of types; Mathlib states no evaluation lemma for it.
+  have hfst : (fst Δ[j] Δ[1]).app (Opposite.op ⦋0⦌) (x, t) = x := rfl
+  rw [Homotopy.mk'_h, NatTrans.comp_app_apply, NatTrans.comp_app_apply, Monoidal.whiskerRight_app,
+    SSet.whiskerRight_app_apply, hfst, stdSimplex.homotopyOfLE_h_app_apply,
     stdSimplex.hom_app_apply, stdSimplex.yonedaEquiv_map_apply]
   split_ifs
-  · exact hx
-  · rfl
+  · simpa only [SimplexCategory.comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply] using hx
+  · rw [SimplexCategory.id_toOrderHom, OrderHom.id_coe, id_eq]
 
 /-- The inclusion of any vertex of `Δ[n]` is anodyne. It is the inclusion of the last vertex of the
 initial face ending at that vertex, which is right anodyne, followed by the inclusion of that face,
@@ -139,17 +140,19 @@ which is left anodyne. -/
 theorem anodyneExtensions_stdSimplex_vertex {n : ℕ} (v : Δ[0] ⟶ (Δ[n] : SSet.{u})) :
     anodyneExtensions v := by
   set j := stdSimplex.obj₀Equiv (yonedaEquiv v)
-  have h : j.val ≤ n := Nat.le_of_lt_succ j.isLt
-  have hv : v = const (stdSimplex.obj₀Equiv.symm (Fin.last j.val)) ≫ stdSimplex.map
-      (SimplexCategory.mkHom (Fin.castLEOrderEmb (Nat.succ_le_succ h)).toOrderHom) := by
-    rw [const_comp, eq_const_yonedaEquiv v, stdSimplex.hom_app_obj₀Equiv_symm,
-      stdSimplex.yonedaEquiv_map_apply, ← stdSimplex.obj₀Equiv.symm_apply_apply (yonedaEquiv v)]
-    -- The inclusion of the face sends its last vertex `j` to the vertex `j` of `Δ[n]`.
+  have h : 0 + j.val ≤ n := by omega
+  -- The inclusion of the face sends its last vertex `j` to the vertex `j` of `Δ[n]`.
+  have hv : v = const (stdSimplex.obj₀Equiv.symm (Fin.last j.val)) ≫
+      stdSimplex.map (SimplexCategory.subinterval 0 j.val h) := by
+    rw [← stdSimplex.map_const_zero, ← Functor.map_comp, SimplexCategory.const_subinterval_eq,
+      stdSimplex.map_const_zero, eq_const_yonedaEquiv v,
+      ← stdSimplex.obj₀Equiv.symm_apply_apply (yonedaEquiv v)]
     exact congrArg (const ∘ stdSimplex.obj₀Equiv.symm) (Fin.ext (by simp [j]))
   rw [hv]
   exact anodyneExtensions.comp_mem _ _
     (rightAnodyneExtensions_le_anodyneExtensions _ (rightAnodyneExtensions_const_last _))
-    (leftAnodyneExtensions_le_anodyneExtensions _ (leftAnodyneExtensions_stdSimplex_map_castLE h))
+    (leftAnodyneExtensions_le_anodyneExtensions _
+      (leftAnodyneExtensions_stdSimplex_map_subinterval_zero h))
 
 /-- Simplices lift along a right fibration with prescribed last vertex. -/
 lemma RightFibration.exists_lift_last {X Y : SSet.{u}} (f : X ⟶ Y) [RightFibration f] {n : ℕ}

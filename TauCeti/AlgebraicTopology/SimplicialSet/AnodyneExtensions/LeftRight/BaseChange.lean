@@ -73,8 +73,8 @@ private noncomputable def maxHomotopy (n : ℕ) (i : Fin (n + 1)) :
 private lemma maxHomotopy_app_apply {n m : ℕ} (i : Fin (n + 1))
     (p : ((Δ[n] : SSet.{u}) ⊗ Δ[1]) _⦋m⦌) (k : Fin (m + 1)) :
     (maxHomotopy n i).app _ p k = if p.2 k = 0 then p.1 k else max (p.1 k) i := by
-  rw [maxHomotopy, stdSimplex.homotopyOfLE_h_app_apply, SimplexCategory.maxRetraction_apply]
-  rfl
+  rw [maxHomotopy, stdSimplex.homotopyOfLE_h_app_apply, SimplexCategory.maxRetraction_apply,
+    SimplexCategory.id_toOrderHom, OrderHom.id_coe, id_eq]
 
 /-- The pullback of the horn inclusion `Λ[n, i] ⟶ Δ[n]` with `0 < i` along a left fibration is
 right anodyne. -/
