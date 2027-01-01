@@ -14,6 +14,7 @@ import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Algebra.Group.Action.Pointwise.Set
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Topology.Algebra.GroupAction.Orbit.Trivialization
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 
@@ -237,33 +238,6 @@ theorem exists_continuous_section_orbitRel_quotient :
 
 end TauCeti.MulAction
 
-/-- Let a compact group `G` act continuously and freely on a nonempty profinite space `S`. Then the
-translates of a closed set `C` identify `S` with `G × C`. -/
-private theorem exists_homeomorph_prod [CompactSpace G] [ContinuousSMul G S] [CompactSpace S]
-    [T2Space S] [TotallyDisconnectedSpace S] [IsCancelSMul G S] [Nonempty S] :
-    ∃ (C : Set S) (e : G × C ≃ₜ S), ∀ q, e q = q.1 • (q.2 : S) := by
-  obtain ⟨x₀⟩ := ‹Nonempty S›
-  have : ProperSMul G S := TauCeti.properSMul_of_compactSpace G S
-  have : IsTopologicalGroup G := ProperSMul.isTopologicalGroup x₀
-  -- the orbit map of `x₀` embeds `G` into `S`
-  have hx₀ := ProperSMul.isClosedEmbedding_smul_const (G := G) (x := x₀)
-    (IsCancelSMul.stabilizer_eq_bot x₀)
-  have : T2Space G := hx₀.isEmbedding.t2Space
-  have : TotallyDisconnectedSpace G := hx₀.isEmbedding.isTotallyDisconnected_range.mp
-    (isTotallyDisconnected_of_totallyDisconnectedSpace _)
-  obtain ⟨C, hC, hCS⟩ := TauCeti.MulAction.exists_isClosed_forall_existsUnique_smul_mem G S
-  have : CompactSpace C := isCompact_iff_compactSpace.mp hC.isCompact
-  have hf : Function.Bijective fun q : G × C => q.1 • (q.2 : S) := by
-    refine ⟨fun a b hab => ?_, fun x => ?_⟩
-    · have h : a.1 = b.1 := inv_injective ((hCS (a.1 • (a.2 : S))).unique
-        (by simp) (by simp only [hab, inv_smul_smul, Subtype.coe_prop]))
-      refine Prod.ext h (Subtype.ext (smul_left_cancel a.1 ?_))
-      simpa [h] using hab
-    · obtain ⟨g, hg, -⟩ := hCS x
-      exact ⟨(g⁻¹, ⟨g • x, hg⟩), inv_smul_smul g x⟩
-  exact ⟨C, Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective _ hf)
-    (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)), fun _ => rfl⟩
-
 namespace MulActionHom
 
 variable [CompactSpace G] [ContinuousSMul G S] [CompactSpace S] [T2Space S]
@@ -279,22 +253,29 @@ theorem exists_continuous_comp_eq {B : Type*} [MulAction G B] (p : A →[G] B) (
   cases isEmpty_or_nonempty S
   · exact ⟨⟨isEmptyElim, fun _ x => isEmptyElim x⟩, continuous_of_discreteTopology,
       MulActionHom.ext isEmptyElim⟩
-  obtain ⟨C, e, he⟩ := exists_homeomorph_prod (G := G) (S := S)
-  have he_symm (x : S) : (e.symm x).1 • ((e.symm x).2 : S) = x := by
-    rw [← he, e.apply_symm_apply]
-  have he_smul (g : G) (x : S) : e.symm (g • x) = (g * (e.symm x).1, (e.symm x).2) := by
-    rw [e.symm_apply_eq, he, mul_smul, he_symm]
+  obtain ⟨x₀⟩ := ‹Nonempty S›
+  have : ProperSMul G S := TauCeti.properSMul_of_compactSpace G S
+  have hx₀ := IsCancelSMul.stabilizer_eq_bot (G := G) x₀
+  have : IsTopologicalGroup G := ProperSMul.isTopologicalGroup hx₀
+  -- the orbit map of `x₀` embeds `G` into `S`, so `G` is totally disconnected
+  have : TotallyDisconnectedSpace G :=
+    (ProperSMul.isClosedEmbedding_smul_const hx₀).isEmbedding.isTotallyDisconnected_range.mp
+      (isTotallyDisconnected_of_totallyDisconnectedSpace _)
+  obtain ⟨σ, hσ⟩ := TauCeti.MulAction.exists_continuous_section_orbitRel_quotient G S
+  let e := σ.smulSectionHomeomorph hσ
   let l : S →[G] A :=
-    { toFun x := (e.symm x).1 • k (e.symm x).2
-      map_smul' g x := by simp only [he_smul, mul_smul, id_eq] }
+    { toFun x := (e.symm x).1 • k (σ (Quotient.mk (orbitRel G S) x))
+      map_smul' g x := by
+        simp only [e, ContinuousMap.smulSectionHomeomorph_symm_smul,
+          orbitRel.Quotient.quotient_smul_eq, mul_smul, id_eq] }
   -- the definition of `l`; Mathlib has no lemma for the value of a `MulActionHom.mk`
-  have hl (x : S) : l x = (e.symm x).1 • k (e.symm x).2 := rfl
+  have hl (x : S) : l x = (e.symm x).1 • k (σ (Quotient.mk (orbitRel G S) x)) := rfl
   refine ⟨l, ?_, MulActionHom.ext fun x => ?_⟩
   · simp only [funext hl]
     exact (continuous_fst.comp e.symm.continuous).smul
-      (k.continuous.comp (continuous_subtypeVal.comp (continuous_snd.comp e.symm.continuous)))
+      (k.continuous.comp (σ.continuous.comp continuous_quot_mk))
   · simp only [comp_apply, hl, map_smul, hk]
-    rw [← map_smul, he_symm]
+    rw [← map_smul, ContinuousMap.smulSectionHomeomorph_symm_fst_smul]
 
 /-- **Equivariant sections over free profinite actions.** Let a compact group `G` act continuously
 and freely on a profinite space `S`, and continuously on a space `A`. If an equivariant map

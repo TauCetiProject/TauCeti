@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Quasiregular.HilbertSchmidtDistortion
 public import TauCeti.Geometry.Manifold.Quasiregular.InnerDistortion
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Comparison
+import TauCeti.Analysis.InnerProductSpace.LinearDistortion.HilbertSchmidt.Composition
 import TauCeti.Geometry.Manifold.Measure.Submersion
 import TauCeti.Geometry.Manifold.Sobolev.Map.Submersion
 
@@ -21,7 +23,9 @@ inner and maximal distortions are submultiplicative:
 
     K_O(f ∘ θ) ≤ K_O(θ) K_O(f),   K_I(f ∘ θ) ≤ K_I(θ) K_I(f),   K(f ∘ θ) ≤ K(θ) K(f).
 
-The three inequalities need no hypothesis of quasiregularity: a map that is not quasiregular has
+The Hilbert–Schmidt distortion satisfies `K_S(f ∘ θ) ≤ K_O(θ) K_S(f)`.
+
+These inequalities need no hypothesis of quasiregularity: a map that is not quasiregular has
 infinite distortions, and all distortions are at least one. In particular `θ` is not assumed to
 preserve orientations. If it does not, its distortions are infinite, and a reflection of `ℝⁿ` shows
 that `f ∘ θ` need not be quasiregular. Quasiregularity of `θ` is a uniform bound on the distortion
@@ -38,12 +42,16 @@ sets back to null sets, so the bounds are those for linear maps.
 
 ## Main results
 
+* `TauCeti.Manifold.weakMFDerivDistortion_comp_isLocalDiffeomorph_le`: the bound for the distortion
+  of `f ∘ θ` measured by a pointwise quantity of linear maps.
 * `TauCeti.IsKQuasiregularMap.comp_isLocalDiffeomorph`: the composition `f ∘ θ` is
   `K' K`-quasiregular.
 * `TauCeti.Manifold.Orientation.outerDistortion_comp_isLocalDiffeomorph_le`,
   `TauCeti.Manifold.Orientation.innerDistortion_comp_isLocalDiffeomorph_le`,
   `TauCeti.Manifold.Orientation.maximalDistortion_comp_isLocalDiffeomorph_le`: submultiplicativity
   of the distortions.
+* `TauCeti.Manifold.Orientation.hilbertSchmidtDistortion_comp_isLocalDiffeomorph_le`:
+  `K_S(f ∘ θ) ≤ K_O(θ) K_S(f)`.
 * `TauCeti.Manifold.Orientation.outerDistortion_comp_isLocalDiffeomorph_eq`,
   `TauCeti.IsQuasiregularMap.innerDistortion_comp_isLocalDiffeomorph_eq`,
   `TauCeti.IsQuasiregularMap.maximalDistortion_comp_isLocalDiffeomorph_eq`: precomposing with a
@@ -83,6 +91,33 @@ variable {E' H' M' E H M F G N : Type*}
   {oM : Manifold.Orientation I M (Fin n)} {oN : Manifold.Orientation J N (Fin n)}
   {m : ℕ∞ω} {K K' : ℝ} {f : M → N} {θ : M' → M}
 
+omit [RiemannianBundle (fun x : M' ↦ TangentSpace I' x)]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ F]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [NeZero n] in
+/-- **Precomposition for a distortion measured by a pointwise quantity.** Let `q` and `q'` be
+pointwise quantities of linear maps on the tangent spaces of `M` and of `M'`, and let `θ` be a `C¹`
+local diffeomorphism. If composing with the differential of `θ` at almost every point multiplies the
+quantity by at most `C ≥ 1`, then the distortion of `f ∘ θ` measured by `q'` is at most `C` times
+that of `f` measured by `q`. -/
+theorem Manifold.weakMFDerivDistortion_comp_isLocalDiffeomorph_le
+    {q : ∀ x, (TangentSpace I x →ₗ[ℝ] TangentSpace J (f x)) → ℝ≥0∞}
+    {q' : ∀ x, (TangentSpace I' x →ₗ[ℝ] TangentSpace J (f (θ x))) → ℝ≥0∞} {C : ℝ≥0∞} (hC : 1 ≤ C)
+    (hθ : IsLocalDiffeomorph I' I m θ) (hm : 1 ≤ m)
+    (hq : ∀ᶠ x in Manifold.ae I' M', ∀ A : TangentSpace I (θ x) →L[ℝ] TangentSpace J (f (θ x)),
+      q' x (A.comp (mfderiv I' I θ x)).toLinearMap ≤ C * q (θ x) A.toLinearMap) :
+    weakMFDerivDistortion I' J n (f ∘ θ) q' ≤ C * weakMFDerivDistortion I J n f q := by
+  by_cases h : IsSobolevMap I J n f ∧ ∃ Df, HasWeakMFDerivMap I J f Df
+  swap
+  · rw [weakMFDerivDistortion_eq_top h, ENNReal.mul_top (zero_lt_one.trans_le hC).ne']
+    exact le_top
+  obtain ⟨hf, Df, hDf⟩ := h
+  refine (weakMFDerivDistortion_le_iff (hf.comp_isLocalDiffeomorph hθ hm)
+    (hDf.comp_isLocalDiffeomorph hf.continuous hθ hm)).mpr
+      ⟨one_le_mul hC one_le_weakMFDerivDistortion, ?_⟩
+  filter_upwards [hq, (hθ.tendsto_ae hm).eventually
+    ((weakMFDerivDistortion_le_iff (q := q) hf hDf).mp le_rfl).2] with x hx hfx
+  exact (hx (Df (θ x))).trans (mul_le_mul_right hfx C)
+
 namespace Manifold.Orientation
 
 /-- **Submultiplicativity of the outer distortion.** `K_O(f ∘ θ) ≤ K_O(θ) K_O(f)` for a `C¹` local
@@ -90,27 +125,18 @@ diffeomorphism `θ` and every map `f`. -/
 theorem outerDistortion_comp_isLocalDiffeomorph_le (hθ : IsLocalDiffeomorph I' I m θ)
     (hm : 1 ≤ m) :
     oM'.outerDistortion oN (f ∘ θ) ≤ oM'.outerDistortion oM θ * oM.outerDistortion oN f := by
-  by_cases hf : IsQuasiregularMap oM oN f
-  swap
-  · rw [isQuasiregularMap_iff_outerDistortion_lt_top, not_lt_top_iff] at hf
-    rw [hf, ENNReal.mul_top (zero_lt_one.trans_le one_le_outerDistortion).ne']
-    exact le_top
-  obtain ⟨Df, hDf⟩ := hf.exists_hasWeakMFDerivMap
   have hθ₁ := hθ.contMDiff.of_le hm
   have := FiniteDimensional.completeSpace ℝ E
-  refine (outerDistortion_le_iff (hf.isSobolevMap.comp_isLocalDiffeomorph hθ hm)
-    (hDf.comp_isLocalDiffeomorph hf.continuous hθ hm)).mpr
-      ⟨one_le_mul one_le_outerDistortion one_le_outerDistortion, ?_⟩
+  rw [outerDistortion_def (oM := oM') (oN := oN), outerDistortion_def (oM := oM) (oN := oN)]
+  refine weakMFDerivDistortion_comp_isLocalDiffeomorph_le one_le_outerDistortion hθ hm ?_
   filter_upwards [((outerDistortion_le_iff (oM := oM') (oN := oM) hθ₁.isSobolevMap
-      hθ₁.hasWeakMFDerivMap_mfderiv).mp le_rfl).2,
-    (hθ.tendsto_ae hm).eventually ((outerDistortion_le_iff hf.isSobolevMap hDf).mp le_rfl).2]
-    with x hx hfx
+    hθ₁.hasWeakMFDerivMap_mfderiv).mp le_rfl).2] with x hx A
   let := oM'.fact_finrank_tangentSpace x
   let := oM.fact_finrank_tangentSpace (θ x)
   let := oN.fact_finrank_tangentSpace (f (θ x))
-  exact (_root_.Orientation.outerDistortion_comp_le _ (oM.orientationAt (θ x)) _ (NeZero.pos n)
-    (mfderiv I' I θ x).toLinearMap (Df (θ x)).toLinearMap).trans
-      ((mul_le_mul' hfx hx).trans_eq (mul_comm _ _))
+  exact (_root_.Orientation.outerDistortion_comp_le _ (oM.orientationAt (θ x)) _
+    (NeZero.pos n) (mfderiv I' I θ x).toLinearMap A.toLinearMap).trans
+      ((mul_le_mul_right hx _).trans_eq (mul_comm _ _))
 
 end Manifold.Orientation
 
@@ -182,6 +208,25 @@ theorem maximalDistortion_comp_isLocalDiffeomorph_le (hθ : IsLocalDiffeomorph I
       (mul_le_mul' outerDistortion_le_maximalDistortion outerDistortion_le_maximalDistortion))
     ((innerDistortion_comp_isLocalDiffeomorph_le hθ hm).trans
       (mul_le_mul' innerDistortion_le_maximalDistortion innerDistortion_le_maximalDistortion))
+
+/-- **The Hilbert–Schmidt distortion of a composition.** `K_S(f ∘ θ) ≤ K_O(θ) K_S(f)` for a `C¹`
+local diffeomorphism `θ` and every map `f`. -/
+theorem hilbertSchmidtDistortion_comp_isLocalDiffeomorph_le (hθ : IsLocalDiffeomorph I' I m θ)
+    (hm : 1 ≤ m) :
+    oM'.hilbertSchmidtDistortion oN (f ∘ θ) ≤
+      oM'.outerDistortion oM θ * oM.hilbertSchmidtDistortion oN f := by
+  have hθ₁ := hθ.contMDiff.of_le hm
+  have := FiniteDimensional.completeSpace ℝ E
+  rw [hilbertSchmidtDistortion_def, hilbertSchmidtDistortion_def]
+  refine weakMFDerivDistortion_comp_isLocalDiffeomorph_le one_le_outerDistortion hθ hm ?_
+  filter_upwards [((outerDistortion_le_iff (oM := oM') (oN := oM) hθ₁.isSobolevMap
+    hθ₁.hasWeakMFDerivMap_mfderiv).mp le_rfl).2] with x hx A
+  let := oM'.fact_finrank_tangentSpace x
+  let := oM.fact_finrank_tangentSpace (θ x)
+  let := oN.fact_finrank_tangentSpace (f (θ x))
+  exact (_root_.Orientation.hilbertSchmidtDistortion_comp_le_mul_outerDistortion _
+    (oM.orientationAt (θ x)) _ (NeZero.pos n) (mfderiv I' I θ x).toLinearMap A.toLinearMap).trans
+      ((mul_le_mul_right hx _).trans_eq (mul_comm _ _))
 
 /-! ### Local diffeomorphisms of outer distortion one -/
 

@@ -54,6 +54,8 @@ unique factorization on every cell and across `D.extendedElementarySubgroup K`.
 * `TauCeti.DynkinType.ChevalleyDatum.map_negativePoints_conj_eq_positivePoints` and
   `TauCeti.DynkinType.ChevalleyDatum.map_positivePoints_conj_eq_negativePoints`: a Weyl lift whose
   projection inverts every positive root exchanges `U⁻(K)` and `U(K)` by conjugation.
+* `TauCeti.DynkinType.ChevalleyDatum.exists_mem_negativePoints_mul_torusPoints_mul_eq_mul`: such a
+  lift `n` satisfies `n B(K) ⊆ U⁻(K) T(K) n`.
 * `TauCeti.DynkinType.ChevalleyDatum.map_positivePoints_inf_conj_eq_negativePoints_inf`: such a
   lift conjugates `U(K) ∩ L` onto `U⁻(K) ∩ L`, for every subgroup `L` containing it.
 * `TauCeti.DynkinType.ChevalleyDatum.borelSubgroup_inf_map_borelSubgroup_conj_eq_range_torusPoints`:
@@ -247,6 +249,21 @@ theorem map_positivePoints_conj_eq_negativePoints (n : D.weylSubgroup K)
   rw [D.positivePoints_eq_iSup, D.map_iSup_rootSubgroupPoints_conj, D.negativePoints_eq_iSup,
     posRoots_rationalRootSystem, negRoots_rationalRootSystem,
     eq_longestElement_of_inversions_eq_posRoots hn, image_weylGroupToPerm_longestElement_posRoots]
+
+/-- **A lift of the longest Weyl element moves `B` to the opposite Borel subgroup.** If the Weyl
+projection of `n ∈ N(K)` inverts every positive root, then `n B(K) ⊆ U⁻(K) T(K) n`. -/
+theorem exists_mem_negativePoints_mul_torusPoints_mul_eq_mul (n : D.weylSubgroup K)
+    (hn : inversions (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht)
+        (D.weylProjection K n) =
+      posRoots (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht))
+    {b : D.points K} (hb : b ∈ D.borelSubgroup K) :
+    ∃ v ∈ D.negativePoints K, ∃ s : Fin t.rank → Kˣ, v * D.torusPoints K s * n = n * b := by
+  obtain ⟨u, hu, s, rfl⟩ := (D.mem_borelSubgroup_iff K).mp hb
+  obtain ⟨s', hs'⟩ := (Subgroup.mem_normalizer_iff.mp
+    (D.weylSubgroup_le_normalizer_range_torusPoints K n.property) _).mp ⟨s, rfl⟩
+  refine ⟨_, (D.map_positivePoints_conj_eq_negativePoints K n hn).le ⟨u, hu, rfl⟩, s', ?_⟩
+  rw [hs']
+  simp [mul_assoc]
 
 /-- **A lift of the longest Weyl element conjugates `U ∩ L` onto `U⁻ ∩ L`**, for every subgroup
 `L` containing the lift. If the Weyl projection of `n ∈ N(K)` inverts every positive root and

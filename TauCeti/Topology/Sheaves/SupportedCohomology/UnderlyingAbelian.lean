@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.UnderlyingAbelian
 public import TauCeti.Topology.Sheaves.Flasque.Module
-import Mathlib.Algebra.FiveLemma
+import TauCeti.Algebra.Homology.Ext.Map.Precomp
 
 /-!
 # Cohomology with supports of a sheaf of modules and of its underlying abelian sheaf
@@ -21,13 +21,10 @@ as the cohomology with supports of the underlying abelian sheaf of `F`
 More generally, for an inclusion of opens `i : U ⟶ V` the comparison
 `Extⁿ(R_{V,U}, F) ⟶ Hⁿ(V, U; F)` of `TauCeti.CategoryTheory.relativeExtToForget` is bijective in
 every degree (`TauCeti.CategoryTheory.relativeExtToForget_bijective`). In degree zero both sides
-are the sections over `V` restricting to zero on `U`. In higher degrees one shifts dimension
-along `0 ⟶ F ⟶ I ⟶ I / F ⟶ 0` with `I` an injective sheaf of `R`-modules: `I` has no higher `Ext`
-in sheaves of `R`-modules, and its underlying abelian sheaf is flasque, so it has no higher
-relative cohomology either; the comparison commutes with the connecting maps, and the five lemma
-concludes. The induction follows Mathlib's
-`CategoryTheory.Functor.mapExt_bijective_of_preservesInjectiveObjects`, which treats a fully
-faithful exact functor preserving injectives.
+are the sections over `V` restricting to zero on `U`. The underlying abelian sheaf of an injective
+sheaf of `R`-modules is flasque, so it has no higher relative cohomology, and the comparison is
+bijective in higher degrees by dimension shifting
+(`CategoryTheory.Functor.mapExtPrecomp_bijective`).
 
 For cohomology with supports this gives an additive equivalence from `H_Sⁿ(W, F)` computed with
 module coefficients to `H_Sⁿ(W, F)` computed with the underlying abelian sheaf
@@ -74,43 +71,27 @@ namespace TauCeti.CategoryTheory
 
 variable {X : TopCat.{u}} (R : Type u) [CommRing R]
 
-attribute [local instance] Ext.subsingleton_of_injective in
 /-- For an inclusion of opens `i : U ⟶ V`, the comparison `Extⁿ(R_{V,U}, F) ⟶ Hⁿ(V, U; F)`
 between the relative cohomology of a sheaf of `R`-modules and that of its underlying abelian sheaf
 is bijective in every degree. -/
 theorem relativeExtToForget_bijective {U V : Opens X} (i : U ⟶ V)
     (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) (n : ℕ) :
     Function.Bijective (relativeExtToForget.{u, u} _ R i F n) := by
-  induction n generalizing F with
-  | zero => exact relativeExtToForget_zero_bijective _ R i F
-  | succ n hn =>
-    -- shift dimension along `0 ⟶ F ⟶ I ⟶ I / F ⟶ 0` with `I` injective
-    let Φ := sheafCompose (Opens.grothendieckTopology X) (forget₂ (ModuleCat.{u} R) AddCommGrpCat)
-    let S := TauCeti.injectiveCokernelSequence F
-    have hS : S.ShortExact := TauCeti.injectiveCokernelSequence_shortExact F
-    have hS' : (S.map Φ).ShortExact := Sheaf.shortExact_map_sheafCompose_forget₂_moduleCat hS
-    -- the underlying abelian sheaf of `I` is flasque
-    have : TopCat.Presheaf.IsFlasque (S.map Φ).X₂.obj := by
-      rw [ShortComplex.map_X₂, sheafCompose_obj_obj]
+  rw [relativeExtToForget_eq_mapExtPrecomp]
+  refine Functor.mapExtPrecomp_bijective _ _ (fun G ↦ ?_) (fun I _ n ↦ ?_) F n
+  · -- in degree zero the comparison is bijective, and `Ext⁰` is the group of morphisms
+    refine (Function.Bijective.of_comp_iff' (Ext.mk₀_bijective.{u} _ _) _).1 ?_
+    convert (relativeExtToForget_zero_bijective.{u, u} _ R i G).comp (Ext.mk₀_bijective _ _)
+      using 1
+    ext1 f
+    simp only [Function.comp_apply, relativeExtToForget_eq_mapExtPrecomp,
+      Functor.mapExtPrecomp_mk₀]
+  · -- the underlying abelian sheaf of `I` is flasque
+    have : TopCat.Presheaf.IsFlasque ((sheafCompose (Opens.grothendieckTopology X)
+        (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).obj I).obj := by
+      rw [sheafCompose_obj_obj]
       infer_instance
-    exact AddMonoidHom.bijective_of_surjective_of_bijective_of_right_exact _ _ _ _
-      (relativeExtToForget _ R i S.X₂ n) (relativeExtToForget _ R i S.X₃ n)
-      (relativeExtToForget _ R i S.X₁ (n + 1))
-      (AddMonoidHom.ext fun x ↦ by
-        simp only [AddMonoidHom.coe_comp, Function.comp_apply, AddCommGrpCat.hom_ofHom,
-          AddMonoidHom.flip_apply, Ext.bilinearComp_apply_apply, relativeExtToForget_comp,
-          Ext.mapExactFunctor_mk₀, ShortComplex.map_g, Φ])
-      (AddMonoidHom.ext fun x ↦ by
-        simp only [AddMonoidHom.coe_comp, Function.comp_apply, AddCommGrpCat.hom_ofHom,
-          AddMonoidHom.flip_apply, Ext.bilinearComp_apply_apply, relativeExtToForget_comp,
-          Ext.mapExactFunctor_extClass _ hS])
-      ((ShortComplex.ab_exact_iff_function_exact _).mp
-        (Ext.covariant_sequence_exact₃' _ hS n (n + 1) rfl))
-      ((ShortComplex.ab_exact_iff_function_exact _).mp
-        (Ext.covariant_sequence_exact₃' _ hS' n (n + 1) rfl))
-      (hn _).surjective (hn _)
-      (fun x₁ ↦ Ext.covariant_sequence_exact₁ _ hS x₁ (Subsingleton.elim _ _) rfl)
-      (fun y₁ ↦ Ext.covariant_sequence_exact₁ _ hS' y₁ (Subsingleton.elim _ _) rfl)
+    infer_instance
 
 end TauCeti.CategoryTheory
 

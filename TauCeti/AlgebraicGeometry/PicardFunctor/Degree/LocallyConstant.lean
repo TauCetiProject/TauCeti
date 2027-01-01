@@ -45,16 +45,16 @@ universe u
 
 noncomputable section
 
-variable {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimension 1 f]
+variable {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f] [Flat f] [RelativeDimensionLE 1 f]
 
-omit [SmoothOfRelativeDimension 1 f] in
+omit [Flat f] [RelativeDimensionLE 1 f] in
 private theorem degree_map_eq_comp {T U : Over S} (g : T ⟶ U)
     (σ : (relativePicardFppfSheaf f).obj.obj (op U)) :
     relativePicardFppfSheafDegree f ((relativePicardFppfSheaf f).obj.map g.op σ) =
       relativePicardFppfSheafDegree f σ ∘ g.left :=
   funext (relativePicardFppfSheafDegree_map f g.op σ)
 
-omit [SmoothOfRelativeDimension 1 f] in
+omit [Flat f] [RelativeDimensionLE 1 f] in
 private theorem isLocallyConstant_degree_map {T U : Over S} (g : T ⟶ U)
     (σ : (relativePicardFppfSheaf f).obj.obj (op U))
     (hσ : IsLocallyConstant (relativePicardFppfSheafDegree f σ)) :
@@ -63,7 +63,7 @@ private theorem isLocallyConstant_degree_map {T U : Over S} (g : T ⟶ U)
   rw [degree_map_eq_comp]
   exact hσ.comp_continuous g.left.continuous
 
-omit [SmoothOfRelativeDimension 1 f] in
+omit [Flat f] [RelativeDimensionLE 1 f] in
 private theorem exists_open_of_degree_map {U T : Over S} (g : U ⟶ T) (hg : IsOpenMap g.left)
     (σ : (relativePicardFppfSheaf f).obj.obj (op T)) (x : U.left)
     (hσ : IsLocallyConstant
@@ -127,8 +127,9 @@ private theorem isLocallyConstant_relativePicardFppfSheafDegree_of_isAffine {T :
 
 end AffineBase
 
-/-- For a smooth proper family of curves over a locally Noetherian base, the pointwise degree
-of every section of its relative Picard fppf sheaf is locally constant on the test scheme. -/
+/-- For a proper flat family of relative dimension at most one over a locally Noetherian base, the
+pointwise degree of every section of its relative Picard fppf sheaf is locally constant on the test
+scheme. -/
 theorem isLocallyConstant_relativePicardFppfSheafDegree [IsLocallyNoetherian S] {T : Over S}
     (σ : (relativePicardFppfSheaf f).obj.obj (op T)) :
     IsLocallyConstant (relativePicardFppfSheafDegree f σ) := by
