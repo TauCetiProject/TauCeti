@@ -33,12 +33,21 @@ Over a field the restriction is surjective, and its kernel, the ideal of the aff
 (`SymmetricAlgebra.ker_restrictAffine`). This is the coordinate-ring form of a closed affine
 subspace of affine space, as used for the Slodowy slice `e + ker (ad f)` of an `sl₂` triple.
 
+The restriction is a case of the pullback `SymmetricAlgebra.affineComap e f` of polynomial functions
+along an affine map `v ↦ e + f v`, for a linear map `f : N → M`. Another case is the restriction of
+polynomial functions on `M × R` to the affine hyperplane `M × {1}`, which dehomogenizes them: it is
+the coordinate form of the affine chart `M` of the projective completion `P(M × R)`.
+
 ## Main definitions
 
+* `SymmetricAlgebra.affineComap e f`: pullback of polynomial functions along `v ↦ e + f v`.
 * `SymmetricAlgebra.restrictAffine e V`: restriction of polynomial functions on `M` to `e + V`.
 
 ## Main results
 
+* `SymmetricAlgebra.affineComap_ι`, `SymmetricAlgebra.lift_eval_affineComap` and
+  `SymmetricAlgebra.affineComap_surjective`: the value of a pullback on a linear form and at a
+  point, and its surjectivity when `f` is a split injection.
 * `SymmetricAlgebra.restrictAffine_ι`: its value on a linear form.
 * `SymmetricAlgebra.restrictAffine_zero`: for `e = 0` it is the map induced by the restriction of
   linear forms to `V`.
@@ -60,14 +69,57 @@ open Module
 
 variable {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
 
+section AffineComap
+
+variable {N : Type*} [AddCommMonoid N] [Module R N]
+
+/-- **Pullback of polynomial functions along the affine map `v ↦ e + f v`**, for a point `e` of `M`
+and a linear map `f : N → M`. The algebra map `S(M*) → S(N*)` sends a polynomial function `p` on `M`
+to the polynomial function `v ↦ p (e + f v)` on `N` (`SymmetricAlgebra.lift_eval_affineComap`). -/
+noncomputable def affineComap (e : M) (f : N →ₗ[R] M) :
+    SymmetricAlgebra R (Dual R M) →ₐ[R] SymmetricAlgebra R (Dual R N) :=
+  (map R f.dualMap).comp (translation (Dual.eval R M e)).toAlgHom
+
+/-- The pullback along `v ↦ e + f v` is the translation by `e` followed by the map induced by the
+transpose of `f`. -/
+theorem affineComap_def (e : M) (f : N →ₗ[R] M) :
+    affineComap e f = (map R f.dualMap).comp (translation (Dual.eval R M e)).toAlgHom :=
+  (rfl)
+
+/-- **The pullback of a linear form** `φ` along `v ↦ e + f v` is the affine function
+`φ e + φ ∘ f`. -/
+@[simp]
+theorem affineComap_ι (e : M) (f : N →ₗ[R] M) (φ : Dual R M) :
+    affineComap e f (ι R (Dual R M) φ) = ι R (Dual R N) (φ ∘ₗ f) + algebraMap R _ (φ e) := by
+  simp [affineComap_def, LinearMap.dualMap_apply']
+
+/-- **The value of a pullback**: `affineComap e f p` takes the value `p (e + f v)` at `v`. -/
+@[simp]
+theorem lift_eval_affineComap (e : M) (f : N →ₗ[R] M) (v : N)
+    (p : SymmetricAlgebra R (Dual R M)) :
+    lift (Dual.eval R N v) (affineComap e f p) = lift (Dual.eval R M (e + f v)) p := by
+  refine DFunLike.congr_fun (f := (lift (Dual.eval R N v)).comp (affineComap e f))
+    (algHom_ext <| LinearMap.ext fun φ ↦ ?_) p
+  simp [add_comm]
+
+/-- If `f` is a split injection, every polynomial function on `N` is the pullback of one on `M`
+along `v ↦ e + f v`. -/
+theorem affineComap_surjective (e : M) {f : N →ₗ[R] M} {g : M →ₗ[R] N}
+    (hgf : g ∘ₗ f = LinearMap.id) : Function.Surjective (affineComap e f) := by
+  rw [affineComap_def, AlgHom.coe_comp]
+  refine (map_surjective R _ fun φ ↦ ⟨φ ∘ₗ g, ?_⟩).comp (translation _).surjective
+  rw [LinearMap.dualMap_apply', LinearMap.comp_assoc, hgf, LinearMap.comp_id]
+
+end AffineComap
+
 /-- **Restriction of polynomial functions to the affine subspace `e + V`.** The algebra map
 `S(M*) → S(V*)` sending a polynomial function `p` on `M` to the polynomial function
-`v ↦ p (e + v)` on `V` (`SymmetricAlgebra.lift_eval_restrictAffine`): translation by `e`
-followed by restriction of linear forms to `V`. A linear form `φ` goes to `φ e + φ|_V`
-(`SymmetricAlgebra.restrictAffine_ι`). -/
+`v ↦ p (e + v)` on `V` (`SymmetricAlgebra.lift_eval_restrictAffine`): the pullback
+`SymmetricAlgebra.affineComap` along the inclusion of `V` translated by `e`. A linear form `φ` goes
+to `φ e + φ|_V` (`SymmetricAlgebra.restrictAffine_ι`). -/
 noncomputable def restrictAffine (e : M) (V : Submodule R M) :
     SymmetricAlgebra R (Dual R M) →ₐ[R] SymmetricAlgebra R (Dual R V) :=
-  (map R V.dualRestrict).comp (translation (Dual.eval R M e)).toAlgHom
+  affineComap e V.subtype
 
 /-- The restriction to `e + V` is the translation by `e` followed by the map induced by
 `Submodule.dualRestrict V`. -/

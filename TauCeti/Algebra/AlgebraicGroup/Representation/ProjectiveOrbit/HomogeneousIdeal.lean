@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Weight
 public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.AffineCoordinates
 
 /-!
 # Homogeneous ideals of projective orbit images
@@ -91,14 +92,11 @@ theorem mem_projectiveOrbitMap_iff (m : M) (hm : Module.IsUnimodular R m) (x : S
     (hs : s ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M) n) :
     s ∈ (projectiveOrbitMap (H := H) m hm x).asHomogeneousIdeal ↔
       orbitCoordinates (H := H) m s ∈ x.asIdeal := by
-  have h := congrArg (fun U : (Spec (.of H)).Opens ↦ x ∈ U)
-    (projectiveOrbitMap_preimage_basicOpen m hm hn hs)
-  rw [basicOpen_eq_of_affine] at h
-  -- The scheme carriers use their own membership instances. Identify these with the
-  -- spectrum ideals; the open lemmas cannot rewrite through those instances directly.
-  change (s ∉ (projectiveOrbitMap (H := H) m hm x).asHomogeneousIdeal) =
-    (orbitCoordinates (H := H) m s ∉ x.asIdeal) at h
-  exact not_iff_not.mp (Iff.of_eq h)
+  have h := Proj.mem_fromOfGlobalSections_apply_iff
+    (TauCeti.SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M))
+    (orbitCoordinates (H := H) m).toRingHom
+    (by rw [← Ideal.map_map, map_irrelevant_orbitCoordinates hm, Ideal.map_top]) hn hs x
+  rwa [← projectiveOrbitMap_def m hm] at h
 
 /-- If a form of positive degree has an invertible orbit coordinate, then no point of its zero
 locus lies on the orbit. -/

@@ -15,6 +15,8 @@ import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 
 The projective zero locus of a relevant homogeneous prime is irreducible,
 and the corresponding reduced closed subscheme is integral.
+Homogeneous elements separate points from closed subsets
+(`ProjectiveSpectrum.exists_homogeneous_mem_notMem_of_isClosed`).
 
 For a homogeneous ideal `I`, the quotient map induces a closed immersion
 `I.projι`. When the quotient ring is reduced, `HomogeneousIdeal.ker_projι`
@@ -37,6 +39,24 @@ theorem ProjectiveSpectrum.isIrreducible_zeroLocus_of_isPrime {A σ : Type*}
   have hc := (isIrreducible_singleton (x := x)).closure
   rw [← zeroLocus_vanishingIdeal_eq_closure, vanishingIdeal_singleton] at hc
   exact hc
+
+/-- **Homogeneous elements separate points from closed sets.** If `x` does not lie in the closed
+subset `Z` of `Proj 𝒜`, some homogeneous element vanishes on `Z` but not at `x`. -/
+theorem ProjectiveSpectrum.exists_homogeneous_mem_notMem_of_isClosed {A σ : Type*}
+    [CommRing A] [SetLike σ A] [AddSubmonoidClass σ A] {𝒜 : ℕ → σ} [GradedRing 𝒜]
+    {Z : Set (ProjectiveSpectrum 𝒜)} (hZ : IsClosed Z) {x : ProjectiveSpectrum 𝒜} (hx : x ∉ Z) :
+    ∃ i, ∃ s ∈ 𝒜 i, (∀ z ∈ Z, s ∈ z.asHomogeneousIdeal) ∧ s ∉ x.asHomogeneousIdeal := by
+  classical
+  obtain ⟨T, rfl⟩ := (ProjectiveSpectrum.isClosed_iff_zeroLocus 𝒜 Z).mp hZ
+  rw [mem_zeroLocus, Set.not_subset] at hx
+  obtain ⟨a, haT, hax⟩ := hx
+  -- Some homogeneous component of an equation `a` of `Z` does not vanish at `x`.
+  obtain ⟨i, hi⟩ : ∃ i, (DirectSum.decompose 𝒜 a i : A) ∉ x.asHomogeneousIdeal := by
+    by_contra! h
+    refine hax ?_
+    rw [← DirectSum.sum_support_decompose 𝒜 a]
+    exact x.asHomogeneousIdeal.toIdeal.sum_mem fun i _ ↦ h i
+  exact ⟨i, _, SetLike.coe_mem _, fun z hz ↦ z.asHomogeneousIdeal.isHomogeneous i (hz haT), hi⟩
 
 namespace TauCeti.AlgebraicGeometry
 

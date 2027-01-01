@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Module.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.Algebra.Lie.AdjointAction.Regular
+public import TauCeti.RingTheory.CohenMacaulay.Ring
 import Mathlib.RingTheory.GradedAlgebra.Radical
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import TauCeti.Algebra.Lie.AdjointAction.InvariantZeroLocus
@@ -29,6 +30,7 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.Regular
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Submersion
 import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.KrullDimension.FiniteType
+import TauCeti.RingTheory.CohenMacaulay.Quotient
 import TauCeti.RingTheory.CohenMacaulay.Unmixed
 import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.RegularLocalRing.Basic
@@ -127,6 +129,8 @@ is the ideal of all polynomial functions vanishing on the `ad`-nilpotent element
   theorem** that the nilpotent cone is a complete intersection. Homogeneous generators of positive
   degree of its ideal, at most `rank L` of them, form a regular sequence, and `rank L` basic
   invariants are such generators.
+* `TauCeti.isCohenMacaulay_quotient_symmetricAlgebraHilbertIdeal_lieInvariants`: the coordinate
+  ring of the nilpotent cone is Cohen–Macaulay.
 * `TauCeti.radical_symmetricAlgebraHilbertIdeal_lieInvariants`: the radical of the ideal of the
   nilpotent cone is the ideal of the polynomial functions vanishing at every `ad`-nilpotent element.
 * `TauCeti.exists_polynomial_curve_of_isNilpotent_ad`: any two `ad`-nilpotent elements are joined
@@ -407,6 +411,20 @@ theorem exists_isRegular_ofList_eq_symmetricAlgebraHilbertIdeal_lieInvariants :
   exact ⟨List.ofFn f, List.length_ofFn, hrs, hofList,
     isRegular_of_ofList_eq_symmetricAlgebraHilbertIdeal_lieInvariants (fun r hr ↦ (hrs r hr).2)
       hofList List.length_ofFn.le⟩
+
+omit [FiniteDimensional K L] in
+variable (K L) in
+/-- **The nilpotent cone is Cohen–Macaulay.** For a Lie algebra `L` with nondegenerate Killing form
+over an algebraically closed field of characteristic zero, the coordinate ring of the nilpotent
+cone is a Cohen–Macaulay ring, as a complete intersection. -/
+theorem isCohenMacaulay_quotient_symmetricAlgebraHilbertIdeal_lieInvariants :
+    Ring.IsCohenMacaulay (_root_.SymmetricAlgebra K (Dual K L) ⧸
+      (lieInvariants K L (Dual K L)).symmetricAlgebraHilbertIdeal) := by
+  have : FiniteDimensional K L := finite_of_isKilling
+  obtain ⟨rs, -, -, hspan, hreg⟩ :=
+    exists_isRegular_ofList_eq_symmetricAlgebraHilbertIdeal_lieInvariants K L
+  rw [← hspan]
+  exact hreg.toIsWeaklyRegular.isCohenMacaulay_quotient_ofList
 
 /-! ### Irreducibility of the nilpotent cone -/
 
