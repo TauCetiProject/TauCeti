@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Rescale
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
@@ -77,11 +78,6 @@ variable {ι : Type v} {Y : Type w} [AddCommGroup Y]
 variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
   (D : T.RootGroups P)
 
-/-- A sign times itself is `1` in every ring. -/
-private theorem intCast_units_mul_self {A : Type*} [Ring A] (ε : ℤˣ) :
-    ((ε : ℤ) : A) * ((ε : ℤ) : A) = 1 := by
-  rw [← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one]
-
 section SignedPermutation
 
 /-- The pairs of a rational point `n` of `G` and a permutation `σ` of the roots such that
@@ -101,7 +97,7 @@ def signedPermSubgroup : Subgroup (WithConv (H →ₐ[R] R) × Equiv.Perm ι) wh
     obtain ⟨ε, hε⟩ := hp (p.2.symm j)
     refine ⟨ε, fun A _ _ a ↦ ?_⟩
     have h := hε A (((ε : ℤ) : A) * a)
-    rw [Equiv.apply_symm_apply, ← mul_assoc, intCast_units_mul_self, one_mul] at h
+    rw [Equiv.apply_symm_apply, ← mul_assoc, Int.cast_units_mul_self, one_mul] at h
     rw [Prod.fst_inv, Prod.snd_inv, Equiv.Perm.inv_def, map_inv, inv_mul_eq_iff_eq_mul,
       ← mul_assoc, h, mul_inv_cancel_right]
 
@@ -127,13 +123,8 @@ theorem exists_mul_rootPoints_of_mem_signedPermSubgroup {n : WithConv (H →ₐ[
   obtain ⟨ε, hε⟩ := D.mem_signedPermSubgroup_iff.mp h j
   refine ⟨ε, fun A _ _ a ↦ ?_⟩
   -- Specialize the variable of `R[X]` to `a`.
-  have hn : AlgHom.mapValue (Polynomial.aeval (R := R) a)
-      (AlgHom.mapValue (Algebra.ofId R (Polynomial R)) n) =
-        AlgHom.mapValue (Algebra.ofId R A) n := by
-    simp only [AlgHom.mapValue_apply, ← AlgHom.comp_assoc]
-    congr 2
-    exact Subsingleton.elim _ _
-  simpa only [map_mul, mapValue_rootPoints, hn, Polynomial.aeval_X, map_intCast] using
+  simpa only [map_mul, mapValue_rootPoints, AlgHom.mapValue_mapValue_ofId, Polynomial.aeval_X,
+    map_intCast] using
     congrArg (AlgHom.mapValue (Polynomial.aeval (R := R) a)) (hε (Polynomial R) .X)
 
 end SignedPermutation
@@ -154,16 +145,10 @@ theorem isChevalleySystem_iff : D.IsChevalleySystem ↔
         D.rootPoints (P.reflectionPerm i j) (.ofAdd (((ε : ℤ) : A) * a)) * D.weylElement i 1 :=
   .rfl
 
-/-- The value over `A` of a rational Weyl element. -/
-private theorem mapValue_ofId_weylElement (i : ι) (A : Type*) [CommRing A] [Algebra R A] (u : Rˣ) :
-    AlgHom.mapValue (Algebra.ofId R A) (D.weylElement i u) =
-      D.weylElement i (Units.map (algebraMap R A : R →* A) u) :=
-  D.mapValue_weylElement _ i u
-
 /-- The Weyl element `n_i(1)` over `A` comes from the rational Weyl element. -/
 private theorem mapValue_ofId_weylElement_one (i : ι) (A : Type*) [CommRing A] [Algebra R A] :
     AlgHom.mapValue (Algebra.ofId R A) (D.weylElement i (1 : Rˣ)) = D.weylElement i (1 : Aˣ) := by
-  rw [mapValue_ofId_weylElement, map_one]
+  rw [mapValue_weylElement, map_one]
 
 /-- The root groups are a Chevalley system if and only if conjugation by each `n_i(1)` permutes them
 up to signs through the reflection `s_i`, in the sense of `signedPermSubgroup`. -/
@@ -209,10 +194,8 @@ private theorem weylElement_sign_mem {i : ι}
   obtain rfl | rfl := Int.units_eq_one_or ε
   · rwa [map_one]
   · have h' := inv_mem h
-    rw [Prod.inv_mk, weylElement_inv, RootPairing.reflectionPerm_inv] at h'
-    convert h' using 3
-    ext
-    simp
+    rwa [Prod.inv_mk, weylElement_inv, RootPairing.reflectionPerm_inv,
+      ← Units.map_neg_one (Int.castRingHom R)] at h'
 
 /-- **Chevalley systems can be checked on the simple reflections.** Let `b` be a base of the finite
 root datum. If `n_i(1) x_j(a) n_i(1)⁻¹ = x_{s_i j}(± a)` for the members `i` of `b` and all roots
@@ -244,7 +227,7 @@ theorem isChevalleySystem_of_base [Finite ι] (b : P.Base)
     rw [Prod.inv_mk, Prod.mk_mul_mk, Prod.mk_mul_mk, hconj, ← hσ] at hmem
     convert hmem using 3
     ext
-    simp [intCast_units_mul_self]
+    simp [Int.cast_units_mul_self]
 
 section Hom
 
@@ -277,7 +260,7 @@ theorem IsChevalleySystem.exists_rootHom_comp_eq [Finite ι] (hD : D.IsChevalley
     rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, ← rootPoints_ofAdd, ← rootPoints_ofAdd,
       map_intCast] at hj
     have h := hδ A (((δ : ℤ) : A) * a)
-    rw [← mul_assoc, intCast_units_mul_self, one_mul] at h
+    rw [← mul_assoc, Int.cast_units_mul_self, one_mul] at h
     have h' := congrArg f.mapDomain h
     rw [map_mul f.mapDomain, map_mul f.mapDomain, hn, hj, hδ', mul_left_inj] at h'
     rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, ← rootPoints_ofAdd, ← rootPoints_ofAdd,
@@ -312,11 +295,12 @@ theorem IsChevalleySystem.rescale (hD : D.IsChevalleySystem) (ε : ι → ℤˣ)
     (weylElement_sign_mem (D.isChevalleySystem_iff_forall_mem.mp hD i) (ε i)) j
   refine ⟨ε (P.reflectionPerm i j) * (δ * ε j), fun A _ _ a ↦ ?_⟩
   have h := hδ A (((ε j : ℤ) : A) * a)
-  rw [mapValue_ofId_weylElement] at h
+  rw [mapValue_weylElement, AlgHom.toRingHom_eq_coe, Algebra.toRingHom_ofId,
+    RingHom.toMonoidHom_eq_coe] at h
   have hc (k : ι) : algebraMap R A (Units.map (Int.castRingHom R : ℤ →* R) (ε k)) =
       ((ε k : ℤ) : A) := by simp
   rw [rescale_weylElement, rescale_rootPoints, rescale_rootPoints, mul_one, hc, hc, h]
-  simp only [Units.val_mul, Int.cast_mul, ← mul_assoc, intCast_units_mul_self, one_mul]
+  simp only [Units.val_mul, Int.cast_mul, ← mul_assoc, Int.cast_units_mul_self, one_mul]
 
 /-- **The root groups of a Chevalley system are conjugate to simple root groups.** For every root
 `α_j` there are a simple root `α_i`, a product `n` of Weyl elements `n_k(1)` of simple roots and a
@@ -337,7 +321,7 @@ theorem IsChevalleySystem.exists_rootPoints_eq_conj [Finite ι] (hD : D.IsCheval
     refine ⟨i, hi, D.weylElement k 1 * n, mul_mem (Subgroup.subset_closure ⟨k, hk, rfl⟩) hn, ε * δ,
       fun A _ _ a ↦ ?_⟩
     have h := hδ A (((δ : ℤ) : A) * a)
-    rw [← mul_assoc, intCast_units_mul_self, one_mul, hε, ← mul_inv_eq_iff_eq_mul] at h
+    rw [← mul_assoc, Int.cast_units_mul_self, one_mul, hε, ← mul_inv_eq_iff_eq_mul] at h
     rw [← h, map_mul (AlgHom.mapValue (Algebra.ofId R A)), mapValue_ofId_weylElement_one]
     simp only [mul_inv_rev, mul_assoc, Units.val_mul, Int.cast_mul]
 

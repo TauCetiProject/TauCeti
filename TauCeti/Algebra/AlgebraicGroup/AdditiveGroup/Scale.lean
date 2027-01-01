@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Lift
+import TauCeti.Algebra.AlgebraicGroup.OneParameter.Basic
 
 /-!
 # Scaling the additive group
@@ -121,14 +122,8 @@ theorem eq_scaleBialgHom_comp_iff {R : Type u} [CommRing R] [Bialgebra R H]
       y.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) =
         x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (algebraMap R A c * a))) := by
   refine ⟨fun h A _ _ a ↦ by rw [h, mapDomain_scaleBialgHom_comp], fun h ↦ ?_⟩
-  -- The identity of `R[x]` is the point of `𝔾ₐ` with parameter `x`.
-  have hid : (gaPointsMulEquiv (R := R)).symm (.ofAdd (ι R R 1)) =
-      toConv (AlgHom.id R (SymmetricAlgebra R R)) := by
-    rw [MulEquiv.symm_apply_eq, ← ofAdd_toAdd (gaPointsMulEquiv _), toAdd_gaPointsMulEquiv,
-      ofConv_toConv, AlgHom.id_apply]
-  have h' := h (SymmetricAlgebra R R) (ι R R 1)
-  rw [← mapDomain_scaleBialgHom_comp, hid] at h'
-  ext a
-  simpa [mapDomain_apply] using congrArg (fun p ↦ p.ofConv a) h'
+  apply eq_of_mapDomain_gaPointsMulEquiv_symm_X_eq
+  rw [mapDomain_scaleBialgHom_comp]
+  exact h (Polynomial R) .X
 
 end BialgHom

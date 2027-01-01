@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.OneParameter.Basic
 
 /-!
 # Rescaling a system of root groups
@@ -71,13 +72,9 @@ variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →�
 smaller. -/
 private theorem range_dualCotangentMap_le_scale {H : Type*} [CommRing H] [Bialgebra R H] (c : Rˣ)
     (x : H →ₐc[R] SymmetricAlgebra R R) : LinearMap.range (Derivation.dualCotangentMap x) ≤
-      LinearMap.range (Derivation.dualCotangentMap ((scaleBialgHom (c : R)).comp x)) := by
-  have h : x = (scaleBialgHom (↑c⁻¹ : R)).comp ((scaleBialgHom (c : R)).comp x) := by
-    rw [← BialgHom.comp_assoc, scaleBialgHom_comp_scaleBialgHom, Units.inv_mul, scaleBialgHom_one,
-      BialgHom.id_comp]
-  conv_lhs => rw [h, Derivation.dualCotangentMap_comp]
-  exact LinearMap.range_comp_le_range (Derivation.dualCotangentMap (scaleBialgHom (↑c⁻¹ : R)))
-    (Derivation.dualCotangentMap ((scaleBialgHom (c : R)).comp x))
+      LinearMap.range (Derivation.dualCotangentMap ((scaleBialgHom (c : R)).comp x)) :=
+  (x.range_dualCotangentMap_bialgEquiv_comp (.ofBialgHom (scaleBialgHom (c : R))
+    (scaleBialgHom (↑c⁻¹ : R)) (by simp) (by simp))).ge
 
 section Opposite
 
@@ -180,11 +177,8 @@ theorem ext_rootPoints {D D' : T.RootGroups P}
     (h : ∀ (i : ι) (A : Type u) [CommRing A] [Algebra R A] (a : A),
       D.rootPoints i (.ofAdd a) = D'.rootPoints i (.ofAdd a)) : D = D' := by
   ext i : 2
-  refine CommHopfAlgCat.hom_ext ?_
-  have := BialgHom.eq_scaleBialgHom_comp_iff (x := (D'.rootHom i).hom) (y := (D.rootHom i).hom)
-    (c := 1)
-  rw [scaleBialgHom_one, BialgHom.id_comp] at this
-  exact this.mpr fun A _ _ a ↦ by simpa [rootPoints_ofAdd] using h i A a
+  exact CommHopfAlgCat.hom_ext <| BialgHom.eq_of_mapDomain_gaPointsMulEquiv_symm_X_eq <| by
+    simpa only [rootPoints_ofAdd] using h i (Polynomial R) .X
 
 /-- Rescaling by the trivial family changes nothing. -/
 @[simp]
