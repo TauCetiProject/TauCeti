@@ -83,7 +83,8 @@ theorem le_comap_id_sub_mulLeftRight :
     (E.val_mem_of_mem_units t.property))
 
 /-- The **Weyl discriminant** `det (1 - Ad(t)⁻¹ | A ⧸ E)` of a unit `t` of `A` that lies in the
-subalgebra `E` together with its inverse. It is `1` if `A ⧸ E` has no finite basis. -/
+subalgebra `E` together with its inverse. It is `1` if `A ⧸ E` has no finite basis, by
+`Subalgebra.weylDiscriminant_def` and `LinearMap.det_eq_one_of_not_module_finite`. -/
 noncomputable def weylDiscriminant : K :=
   LinearMap.det (E.toSubmodule.mapQ E.toSubmodule _ (E.le_comap_id_sub_mulLeftRight t))
 
