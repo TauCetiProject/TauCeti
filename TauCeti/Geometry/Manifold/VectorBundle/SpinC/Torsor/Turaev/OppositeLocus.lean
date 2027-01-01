@@ -121,7 +121,7 @@ theorem sectionZeroCharge_planeFieldTwistSection
   · simp only [VectorBundle.lineCoord_symm_apply]
     exact continuous_snd.smul_totalSpace (hτ.comp continuous_fst)
   · rw [VectorBundle.lineCoord_symm_apply, hc, ← (hτσ z).2]
-    rfl
+    simp only [ContinuousMap.coe_mk]
 
 /-- The section of the twisting line of a spinor field, for the `Spinᶜ` structure of a nowhere
 vanishing section `V` that need not have unit length. -/

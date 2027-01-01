@@ -161,88 +161,41 @@ private theorem snd_spinorAt_eq_zero_iff {x : X}
   rw [ThreeSpinor.snd_eq_zero_iff, toVector_spinorAt_zero, norm_toVector_spinorAt,
     real_inner_eq_norm_iff_sameRay_of_norm_eq_one (hR₁ x)]
 
-/-- The points of `Q` chosen in the definition of the sections of the line. -/
-private def basePoint (Q : X → Type) [TopologicalSpace (TotalSpace Circle Q)]
-    [∀ x, TopologicalSpace (Q x)] [FiberBundle Circle Q] (x : X) : Q x :=
-  (nonempty_fiber_of_nonempty Circle Q x).some
-
-section Coord
-
-variable {A : Type*} {g : A → X}
-
-/-- The class `[ℓ, c]`, where `c` is a function of the spinor field in the frame `f` and the point
-`ℓ` of `Q`. If `c` is equivariant for the central circle, it does not depend on `ℓ`. -/
-private def coordSection (c : ThreeSpinor → ℂ)
-    (f : ∀ a, (planeFieldFrameLift s o hR hR₁ hF).P (g a)) (a : A) :
-    AssociatedBundle Circle Q ℂ (g a) :=
-  AssociatedBundle.mk Circle (basePoint Q (g a))
-    (c (spinorAt s o hR hR₁ hF φ (f a) (basePoint Q (g a))))
-
-private theorem coordSection_eq {c : ThreeSpinor → ℂ}
-    (hc : ∀ z ψ, c (spinCGroup.ofCircle (realCliffordForm 3 0) hQ₃ z • ψ) = z * c ψ)
-    (f : ∀ a, (planeFieldFrameLift s o hR hR₁ hF).P (g a)) (a : A) (l : Q (g a)) :
-    coordSection s o hR hR₁ hF φ c f a =
-      AssociatedBundle.mk Circle l (c (spinorAt s o hR hR₁ hF φ (f a) l)) := by
-  obtain ⟨z, rfl⟩ : ∃ z : Circle, op z • basePoint Q (g a) = l :=
-    ⟨_, smul_division (G := Circle) _ l⟩
-  have h := spinorAt_smul s o hR hR₁ hF φ (f a) (basePoint Q (g a)) 1 z
+/-- The first coordinate of the spinor field does not depend on the adapted frame. -/
+private theorem fst_spinorAt_eq {x : X} (f f' : (planeFieldFrameLift s o hR hR₁ hF).P x)
+    (l : Q x) : (spinorAt s o hR hR₁ hF φ f l).fst = (spinorAt s o hR hR₁ hF φ f' l).fst := by
+  obtain ⟨u, rfl⟩ : ∃ u : axisRotationGroup, op u • f = f' :=
+    ⟨_, smul_division (G := axisRotationGroup) _ _⟩
+  have h := spinorAt_smul s o hR hR₁ hF φ f l u 1
   rw [op_one, one_smul, inv_one, map_one, one_smul] at h
-  rw [AssociatedBundle.mk_smul, h, hc, Circle.smul_def, smul_eq_mul, ← mul_assoc, ← Circle.coe_mul,
-    mul_inv_cancel, Circle.coe_one, one_mul, coordSection]
+  rw [h, ThreeSpinor.fst_axisSpinCLift_smul]
 
-variable {φ} [TopologicalSpace A]
-
-private theorem continuousOn_coordSection {c : ThreeSpinor → ℂ}
-    (hc : ∀ z ψ, c (spinCGroup.ofCircle (realCliffordForm 3 0) hQ₃ z • ψ) = z * c ψ)
-    (hφ : Continuous fun x ↦ (⟨x, φ x⟩ : TotalSpace ThreeSpinor
-      ((planeFieldSpinCStructure s o hR hR₁ hF).twist Q).ThreeSpinorBundle))
-    {f : ∀ a, (planeFieldFrameLift s o hR hR₁ hF).P (g a)} {U : Set A}
-    (hf : ContinuousOn (fun a ↦ TotalSpace.mk' axisRotationGroup (g a) (f a)) U)
-    (hcf : ∀ a ∈ U, ∀ l, ContinuousAt c (spinorAt s o hR hR₁ hF φ (f a) l)) :
-    ContinuousOn (fun a ↦ TotalSpace.mk' ℂ (g a) (coordSection s o hR hR₁ hF φ c f a)) U := by
-  intro a₀ ha₀
-  have (x : X) : Nonempty (Q x) := nonempty_fiber_of_nonempty Circle Q x
-  let e := trivializationAt Circle Q (g a₀)
-  have he : g a₀ ∈ e.baseSet := mem_baseSet_trivializationAt _ _ _
-  have hg : ContinuousOn g U := (FiberBundle.continuous_proj axisRotationGroup
-    (planeFieldFrameLift s o hR hR₁ hF).P).comp_continuousOn hf
-  -- Near `a₀`, compute with a local section of `Q`.
-  have hl : ContinuousOn (fun a ↦ TotalSpace.mk' Circle (g a) (e.symm (g a) 1))
-      (U ∩ g ⁻¹' e.baseSet) := fun a ha ↦
-    (e.continuousAt_totalSpaceMk_symm ha.2 1).comp_continuousWithinAt
-      ((hg a ha.1).mono inter_subset_left)
-  have hv : ContinuousOn (fun a ↦ c (spinorAt s o hR hR₁ hF φ (f a) (e.symm (g a) 1)))
-      (U ∩ g ⁻¹' e.baseSet) := fun a ha ↦
-    ContinuousAt.comp_continuousWithinAt
-      (f := fun a ↦ spinorAt s o hR hR₁ hF φ (f a) (e.symm (g a) 1)) (hcf a ha.1 _)
-      ((AssociatedBundle.continuous_sectionFunction φ hφ).comp_continuousOn
-        (continuousOn_twistPoint s o hR hR₁ hF (hf.mono inter_subset_left) hl) a ha)
-  exact (((hl.totalSpaceMk_associatedBundleMk hv).congr fun a _ ↦
-    congrArg (TotalSpace.mk (g a)) (coordSection_eq s o hR hR₁ hF φ hc f a _)) a₀
-      ⟨ha₀, he⟩).mono_of_mem_nhdsWithin
-        (Filter.inter_mem self_mem_nhdsWithin (hg a₀ ha₀ (e.open_baseSet.mem_nhds he)))
-
-end Coord
+/-- A function of the spinor field in a fixed frame which is equivariant for the central circle is
+inverse-equivariant in the point of `Q`, as the functions representing sections of the line are. -/
+private theorem coord_spinorAt_smul {c : ThreeSpinor → ℂ}
+    (hc : ∀ z ψ, c (spinCGroup.ofCircle (realCliffordForm 3 0) hQ₃ z • ψ) = z * c ψ) {x : X}
+    (f : (planeFieldFrameLift s o hR hR₁ hF).P x) (l : Q x) (z : Circle) :
+    c (spinorAt s o hR hR₁ hF φ f (op z • l)) = z⁻¹ • c (spinorAt s o hR hR₁ hF φ f l) := by
+  have h := spinorAt_smul s o hR hR₁ hF φ f l 1 z
+  rw [op_one, one_smul, inv_one, map_one, one_smul] at h
+  rw [h, hc, Circle.smul_def, smul_eq_mul]
 
 /-- **The section of the twisting line given by a spinor field.** Let `R` be a continuous section of
 unit vectors of an oriented rank-three bundle, with `Spinᶜ` structure `𝔰(R)`, and let `φ` be a
 spinor field of the twist `𝔰(R) ⊗ Q` by a principal circle bundle. In a frame adapted to `R` and a
 point `ℓ` of `Q`, the spinor field is a spinor `(α, β)`, and this section of the line
 `Q ×_{U(1)} ℂ` is `[ℓ, α]`, which depends on neither choice. -/
-def planeFieldTwistSection (x : X) : AssociatedBundle Circle Q ℂ x :=
-  coordSection s o hR hR₁ hF φ (g := id) ThreeSpinor.fst (fun _ ↦ Classical.arbitrary _) x
+def planeFieldTwistSection : ∀ x, AssociatedBundle Circle Q ℂ x :=
+  AssociatedBundle.sectionEquiv.symm
+    ⟨fun l ↦ (spinorAt s o hR hR₁ hF φ (Classical.arbitrary _) l.snd).fst,
+      fun _ l z ↦ coord_spinorAt_smul s o hR hR₁ hF φ ThreeSpinor.fst_ofCircle_smul _ l z⟩
 
-/-- The section `planeFieldTwistSection` in the frames of any family. -/
-private theorem planeFieldTwistSection_eq_coordSection {A : Type*} {g : A → X}
-    (f : ∀ a, (planeFieldFrameLift s o hR hR₁ hF).P (g a)) (a : A) :
-    planeFieldTwistSection s o hR hR₁ hF φ (g a) =
-      coordSection s o hR hR₁ hF φ ThreeSpinor.fst f a := by
-  obtain ⟨u, hu⟩ : ∃ u : axisRotationGroup, op u • Classical.arbitrary _ = f a :=
-    ⟨_, smul_division (G := axisRotationGroup) _ _⟩
-  have h := spinorAt_smul s o hR hR₁ hF φ (Classical.arbitrary _) (basePoint Q (g a)) u 1
-  rw [op_one, one_smul, inv_one, map_one, one_smul, hu] at h
-  rw [coordSection, h, ThreeSpinor.fst_axisSpinCLift_smul]
-  rfl
+/-- The section `planeFieldTwistSection` in any adapted frame and any point of `Q`. -/
+private theorem planeFieldTwistSection_eq_mk_spinorAt {x : X}
+    (f : (planeFieldFrameLift s o hR hR₁ hF).P x) (l : Q x) :
+    planeFieldTwistSection s o hR hR₁ hF φ x =
+      AssociatedBundle.mk Circle l (spinorAt s o hR hR₁ hF φ f l).fst := by
+  rw [planeFieldTwistSection, AssociatedBundle.sectionEquiv_symm_apply _ l, fst_spinorAt_eq]
 
 /-- The section of the twisting line in any adapted frame `f` and any point `ℓ` of `Q`: it is
 `[ℓ, α]`, where `α` is the first coordinate of the spinor field at the point `[[f, 1], ℓ]` of the
@@ -252,34 +205,83 @@ theorem planeFieldTwistSection_eq_mk {x : X} (f : (planeFieldFrameLift s o hR hR
     planeFieldTwistSection s o hR hR₁ hF φ x =
       AssociatedBundle.mk Circle l (AssociatedBundle.sectionFunction φ
         ⟨x, (planeFieldSpinCStructure s o hR hR₁ hF).twistInl Q x
-          (.mk (planeFieldSpinCStructureInl s o hR hR₁ hF f) l)⟩).fst :=
-  (planeFieldTwistSection_eq_coordSection s o hR hR₁ hF φ (g := fun _ : Unit ↦ x) (fun _ ↦ f)
-    ()).trans (coordSection_eq s o hR hR₁ hF φ (g := fun _ : Unit ↦ x)
-      ThreeSpinor.fst_ofCircle_smul (fun _ ↦ f) () l)
+          (.mk (planeFieldSpinCStructureInl s o hR hR₁ hF f) l)⟩).fst := by
+  rw [planeFieldTwistSection_eq_mk_spinorAt s o hR hR₁ hF φ f l, spinorAt, twistPoint]
 
 /-- The section of the twisting line vanishes exactly where the vector field of the spinor field is
 a nonnegative multiple of `-R`. -/
 theorem planeFieldTwistSection_eq_zero_iff {x : X} :
     planeFieldTwistSection s o hR hR₁ hF φ x = 0 ↔ SameRay ℝ (R x) (-vectorField φ x) := by
-  rw [planeFieldTwistSection, coordSection]
+  rw [planeFieldTwistSection_eq_mk_spinorAt s o hR hR₁ hF φ (Classical.arbitrary _)
+    (nonempty_fiber_of_nonempty Circle Q x).some]
   exact (AssociatedBundle.mk_eq_zero_iff _ _).trans (fst_spinorAt_eq_zero_iff ..)
 
 variable {φ} (hφ : Continuous fun x ↦ (⟨x, φ x⟩ : TotalSpace ThreeSpinor
   ((planeFieldSpinCStructure s o hR hR₁ hF).twist Q).ThreeSpinorBundle))
 include hφ
 
+/-- The spinor field of a continuous spinor field, read in a continuous family of adapted frames
+along a map and a continuous family of points of `Q`, is continuous. -/
+private theorem continuousOn_spinorAt {A : Type*} [TopologicalSpace A] {U : Set A} {g : A → X}
+    {f : ∀ a, (planeFieldFrameLift s o hR hR₁ hF).P (g a)} {l : ∀ a, Q (g a)}
+    (hf : ContinuousOn (fun a ↦ TotalSpace.mk' axisRotationGroup (g a) (f a)) U)
+    (hl : ContinuousOn (fun a ↦ TotalSpace.mk' Circle (g a) (l a)) U) :
+    ContinuousOn (fun a ↦ spinorAt s o hR hR₁ hF φ (f a) (l a)) U :=
+  (AssociatedBundle.continuous_sectionFunction φ hφ).comp_continuousOn
+    (continuousOn_twistPoint s o hR hR₁ hF hf hl)
+
 /-- The section of the twisting line given by a continuous spinor field is continuous. -/
 theorem continuous_planeFieldTwistSection :
     Continuous fun x ↦ TotalSpace.mk' ℂ x (planeFieldTwistSection s o hR hR₁ hF φ x) := by
-  refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
-  let e := trivializationAt axisRotationGroup (planeFieldFrameLift s o hR hR₁ hF).P x₀
-  have hf : ContinuousOn (fun x ↦ TotalSpace.mk' axisRotationGroup x (e.symm x 1)) e.baseSet :=
-    fun _ hy ↦ (e.continuousAt_totalSpaceMk_symm hy 1).continuousWithinAt
-  have h := continuousOn_coordSection s o hR hR₁ hF (g := id) ThreeSpinor.fst_ofCircle_smul hφ hf
-    fun _ _ _ ↦ ThreeSpinor.fst.continuous.continuousAt
-  exact (h.congr fun x _ ↦ congrArg (TotalSpace.mk x)
-    (planeFieldTwistSection_eq_coordSection s o hR hR₁ hF φ (g := id) _ x)).continuousAt
-      (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x₀))
+  rw [← AssociatedBundle.continuous_sectionFunction_iff, planeFieldTwistSection,
+    AssociatedBundle.sectionFunction_sectionEquiv_symm]
+  refine continuous_iff_continuousAt.2 fun l₀ ↦ ?_
+  -- Near `l₀`, read the spinor field in a local section of the bundle of adapted frames.
+  let e := trivializationAt axisRotationGroup (planeFieldFrameLift s o hR hR₁ hF).P l₀.proj
+  have hπ := FiberBundle.continuous_proj Circle Q
+  have hf : ContinuousOn (fun l : TotalSpace Circle Q ↦
+      TotalSpace.mk' axisRotationGroup l.proj (e.symm l.proj 1)) (TotalSpace.proj ⁻¹' e.baseSet) :=
+    fun l hl ↦ (e.continuousAt_totalSpaceMk_symm hl 1).comp_continuousWithinAt hπ.continuousWithinAt
+  have h := ThreeSpinor.fst.continuous.comp_continuousOn
+    (continuousOn_spinorAt s o hR hR₁ hF hφ hf continuous_id.continuousOn)
+  exact (h.congr fun l _ ↦ fst_spinorAt_eq s o hR hR₁ hF φ _ _ l.snd).continuousAt
+    (hπ.continuousAt.preimage_mem_nhds
+      (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ _)))
+
+/-- **A frame of the line from a function of spinors.** Let `c` be a function of spinors which is
+equivariant for the central circle, and let `p` be a continuous family of adapted frames along a
+continuous map `g`. If `c` is continuous at the spinors of `φ` in the frames `p`, there is a
+continuous family `τ` of points of the line along `g` with `τ a = [ℓ, c ψ]`, where `ψ` is the
+spinor field in the frame `p a` and the point `ℓ`, for every point `ℓ` of `Q`. It is the continuous
+section of the line of the pullback `g^* Q` whose representing function is `ℓ ↦ c ψ`. -/
+private theorem exists_mk_coord_spinorAt {A : Type*} [TopologicalSpace A] {g : A → X}
+    {p : ∀ a, (planeFieldFrameLift s o hR hR₁ hF).P (g a)}
+    (hp : Continuous fun a ↦ TotalSpace.mk' axisRotationGroup (g a) (p a)) {c : ThreeSpinor → ℂ}
+    (hc : ∀ z ψ, c (spinCGroup.ofCircle (realCliffordForm 3 0) hQ₃ z • ψ) = z * c ψ)
+    (hcc : ∀ a l, ContinuousAt c (spinorAt s o hR hR₁ hF φ (p a) l)) :
+    ∃ τ : ∀ a, AssociatedBundle Circle Q ℂ (g a),
+      (Continuous fun a ↦ TotalSpace.mk' ℂ (g a) (τ a)) ∧
+        ∀ a l, τ a = AssociatedBundle.mk Circle l (c (spinorAt s o hR hR₁ hF φ (p a) l)) := by
+  have := nonempty_fiber_of_nonempty Circle Q
+  let g' : C(A, X) := ⟨g, (FiberBundle.continuous_proj axisRotationGroup _).comp hp⟩
+  have hu : Continuous fun l : TotalSpace Circle ((g' : A → X) *ᵖ Q) ↦
+      c (spinorAt s o hR hR₁ hF φ (p l.proj) l.snd) := by
+    refine continuous_iff_continuousAt.2 fun l ↦ ContinuousAt.comp (g := c) (hcc _ _) ?_
+    exact (continuousOn_univ.1 (continuousOn_spinorAt s o hR hR₁ hF hφ
+      (hp.comp (FiberBundle.continuous_proj Circle _)).continuousOn
+        (Pullback.continuous_lift Circle Q g').continuousOn)).continuousAt
+  let σ := AssociatedBundle.continuousSectionEquiv.symm
+    ⟨⟨_, hu⟩, fun a l z ↦ coord_spinorAt_smul s o hR hR₁ hF φ hc (p a) l z⟩
+  let τ (a : A) : AssociatedBundle Circle Q ℂ (g a) := AssociatedBundle.pullbackEquiv g' a (σ.val a)
+  refine ⟨τ, ((Pullback.continuous_lift ℂ _ g').comp
+    ((AssociatedBundle.pullbackHomeomorph g').continuous.comp σ.property)).congr fun a ↦ ?_,
+      fun a l ↦ ?_⟩
+  · -- The pullback comparison sends `σ a` to `τ a`, and the lift places it over `g' a = g a`.
+    rw [Function.comp_apply, Function.comp_apply, AssociatedBundle.pullbackHomeomorph_apply]
+    exact Pullback.lift_mk (F := ℂ) (g' : A → X) a (τ a)
+  · exact (congrArg (AssociatedBundle.pullbackEquiv g' a)
+      (AssociatedBundle.continuousSectionEquiv_symm_apply (b := a) _ l)).trans
+        (AssociatedBundle.pullbackEquiv_mk g' a l _)
 
 /-- **The local equation of the zeros of the section of the twisting line.** Let `f` be a continuous
 family of positively oriented orthonormal frames of `E` along a map `g : A → X`, with
@@ -316,15 +318,17 @@ theorem exists_planeFieldTwistSection_eq_smul {A : Type*} [TopologicalSpace A] {
   have h₀ (a : A) (l : Q (g a)) :
       2 * Complex.I * starRingEnd ℂ (spinorAt s o hR hR₁ hF φ (p a) l).snd ≠ 0 := by
     simpa using mt (snd_spinorAt_eq_zero_iff s o hR hR₁ hF φ (p a) l).1 (hW a)
-  refine ⟨coordSection s o hR hR₁ hF φ c p, continuousOn_univ.1 <|
-    continuousOn_coordSection s o hR hR₁ hF hc hφ hp.continuousOn fun a _ l ↦ ?_, fun a ↦ ⟨?_, ?_⟩⟩
-  · exact ContinuousAt.inv₀ (by fun_prop) (h₀ a l)
-  · rw [coordSection, ne_eq, AssociatedBundle.mk_eq_zero_iff]
+  obtain ⟨τ, hτc, hτ⟩ := exists_mk_coord_spinorAt s o hR hR₁ hF hφ hp hc
+    fun a l ↦ ContinuousAt.inv₀ (by fun_prop) (h₀ a l)
+  refine ⟨τ, hτc, fun a ↦ ⟨?_, ?_⟩⟩
+  · rw [hτ a (nonempty_fiber_of_nonempty Circle Q (g a)).some, ne_eq,
+      AssociatedBundle.mk_eq_zero_iff]
     exact inv_ne_zero (h₀ a _)
-  · have hw := toVector_spinorAt s o hR hR₁ hF φ (p a) (basePoint Q (g a))
-    have hpf : (p a).val.frame = f a := rfl
-    rw [planeFieldTwistSection_eq_coordSection s o hR hR₁ hF φ p, coordSection, coordSection,
-      AssociatedBundle.smul_mk, ← hpf, ← hw, ThreeSpinor.conj_toVector, smul_eq_mul]
+  · let l := (nonempty_fiber_of_nonempty Circle Q (g a)).some
+    have hw := toVector_spinorAt s o hR hR₁ hF φ (p a) l
+    rw [Fiber.frame_ofFrame] at hw
+    rw [planeFieldTwistSection_eq_mk_spinorAt s o hR hR₁ hF φ (p a) l, hτ a l,
+      AssociatedBundle.smul_mk, ← hw, ThreeSpinor.conj_toVector, smul_eq_mul]
     refine congrArg _ ?_
     rw [mul_left_comm, mul_inv_cancel_right₀ (h₀ a _)]
 
