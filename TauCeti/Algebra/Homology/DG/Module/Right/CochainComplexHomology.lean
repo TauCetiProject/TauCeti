@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Module.Right.QuasiIso
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Splitting
+import TauCeti.Algebra.Homology.ModuleCat.QuasiIso
 
 /-!
 # The homology of the cochain complex of a DG right module
@@ -31,6 +33,11 @@ universe lift in the terms of `TauCeti.shiftedModuleComplex`.
   morphisms of DG right modules.
 * `TauCeti.IsDGRightModule.op_smul_toCochainComplexHomologyEquiv`: through it, the class of a cycle
   of the algebra whose action on the module has degree zero acts by the induced homology map.
+* `TauCeti.DGRightModuleCat.quasiIsoAt_toCochainMap_iff`: the cochain map of a morphism of DG right
+  modules is a quasi-isomorphism in degree `k` exactly when the morphism is bijective on cohomology
+  in degree `k`.
+* `TauCeti.DGRightModuleCat.quasiIso_toCochainMap_iff`: a morphism of DG right modules is a
+  quasi-isomorphism exactly when its cochain map is one.
 
 ## References
 
@@ -172,3 +179,31 @@ theorem op_smul_toCochainComplexHomologyEquiv (a : h.cycles) (g : M →ₗ[R] M)
   rw [← hga, Submodule.coe_smul_of_tower, IsDGAlgebra.cycles_op_smul_def]
 
 end TauCeti.IsDGRightModule
+
+namespace TauCeti.DGRightModuleCat
+
+universe uR uA uM
+
+variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
+  {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A} {h : IsDGAlgebra 𝒜 d}
+  {M N : DGRightModuleCat.{uR, uA, uM} h}
+
+/-- The cochain map of a morphism of DG right modules is a quasi-isomorphism in degree `k` exactly
+when the morphism is bijective on cohomology in degree `k`. -/
+theorem quasiIsoAt_toCochainMap_iff (f : M ⟶ N) (k : ℤ) :
+    QuasiIsoAt (toCochainMap f) k ↔
+      Function.Bijective (DGRightModuleHom.cohomologyGradingMap f k) := by
+  rw [quasiIsoAt_iff_isIso_homologyMap, ConcreteCategory.isIso_iff_bijective,
+    ← (M.isDGRightModule.toCochainComplexHomologyEquiv k).bijective.of_comp_iff,
+    ← (N.isDGRightModule.toCochainComplexHomologyEquiv k).bijective.of_comp_iff']
+  exact iff_of_eq (congrArg _ (funext fun x ↦
+    IsDGRightModule.toCochainComplexHomologyEquiv_homologyMap _ f k x))
+
+/-- **Quasi-isomorphisms of DG right modules are detected on the underlying cochain complexes.**
+Both sides say that every relative cycle of the morphism is a relative boundary. -/
+theorem quasiIso_toCochainMap_iff (f : M ⟶ N) : QuasiIso (toCochainMap f) ↔ IsQuasiIso f := by
+  rw [toCochainMap_eq_gradedCochainComplexHom]
+  exact (quasiIso_gradedCochainComplexHom_iff_forall_exists _ _ _).trans
+    (DGRightModuleHom.isQuasiIso_iff_forall_exists f).symm
+
+end TauCeti.DGRightModuleCat

@@ -20,7 +20,8 @@ localization of the category of mixed complexes at the quasi-isomorphisms, the m
 isomorphisms on the homology of the underlying `b`-complexes. For modules over a commutative ring
 `k`, mixed complexes are the same as differential graded modules over the exterior algebra
 `Λ = k[ε]/ε²` with `ε` of homological degree `1` acting by `B`, and this category is the derived
-category `D(Λ)`. The comparison with differential graded modules is not carried out here.
+category `D(Λ)`; see `TauCeti.MixedComplex.dgModuleEquivalence` and
+`TauCeti.MixedComplex.DerivedCategory.dgModuleEquivalence`.
 
 When `C` is abelian, this is not the derived category of the category of mixed complexes in `C`,
 whose objects are complexes of mixed complexes and in which homology is computed in mixed
