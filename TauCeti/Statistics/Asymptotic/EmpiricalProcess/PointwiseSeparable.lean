@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+public import TauCeti.Statistics.Samples.EmpiricalMean
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.IndicatorConstPointwise
 import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Topology.Order.IsLUB
@@ -42,6 +44,9 @@ integrals. The same holds for values in any conditionally complete linear order 
   separability passes to classes built from the members by operations preserving pointwise limits,
   such as composing with continuous maps (a loss applied to a score) and reparametrizing the
   points.
+* `TauCeti.IsPointwiseSeparable.empiricalMean_sub_integral`: the deviations `P_n f_t - P f_t` of a
+  pointwise separable class with an integrable envelope form a pointwise separable class on the
+  samples.
 * `TauCeti.isPointwiseSeparable_of_countable`: every class indexed by a countable type is
   pointwise separable.
 * `TauCeti.isPointwiseSeparable_of_continuous`: a class indexed by a separable Fréchet–Urysohn
@@ -102,6 +107,18 @@ theorem IsPointwiseSeparable.comp {Z W : Type*} [TopologicalSpace W] {f : T → 
     (hf : IsPointwiseSeparable f) {g : Z → Y → W} (hg : ∀ z, Continuous (g z)) (φ : Z → X) :
     IsPointwiseSeparable fun t z ↦ g z (f t (φ z)) :=
   hf.of_forall_tendsto fun _ _ hst z ↦ ((hg z).tendsto _).comp (hst (φ z))
+
+open MeasureTheory in
+/-- For a pointwise separable class of `P`-a.e. strongly measurable functions with a `P`-integrable
+envelope, the deviations `z ↦ P_n f_t (z) - ∫ f t ∂P` of the empirical means from the means form a
+pointwise separable class of functions of the sample. -/
+theorem IsPointwiseSeparable.empiricalMean_sub_integral {n : ℕ} [MeasurableSpace X] {f : T → X → ℝ}
+    (hsep : IsPointwiseSeparable f) {P : Measure X} (hf : ∀ t, AEStronglyMeasurable (f t) P)
+    {F : X → ℝ} (hF : Integrable F P) (hfF : ∀ t, ∀ᵐ w ∂P, |f t w| ≤ F w) :
+    IsPointwiseSeparable fun t (z : Fin n → X) ↦ empiricalMean (f t) z - ∫ w, f t w ∂P :=
+  hsep.of_forall_tendsto fun s _ h z ↦ (tendsto_empiricalMean fun i ↦ h (z i)).sub
+    (tendsto_integral_of_dominated_convergence F (fun j ↦ hf (s j)) hF
+      (fun j ↦ by simpa only [Real.norm_eq_abs] using hfF (s j)) (ae_of_all _ h))
 
 /-- Every class indexed by a countable type is pointwise separable. -/
 theorem isPointwiseSeparable_of_countable [Countable T] (f : T → X → Y) :

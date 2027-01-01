@@ -46,11 +46,6 @@ functions of the sample. The bounds in expectation also hold for the empty class
 
 ## Main results
 
-* `TauCeti.IsPointwiseSeparable.empiricalMean_sub_integral`: the deviations `P_n f_t - P f_t` of a
-  pointwise separable class with an integrable envelope form a pointwise separable class on the
-  samples.
-* `TauCeti.IsPointwiseSeparable.integrable_toReal_empiricalRademacherComplexity`: the complexity of
-  a pointwise separable class with an integrable envelope is integrable.
 * `MeasureTheory.Measure.integral_iSup_empiricalMean_sub_le`,
   `MeasureTheory.Measure.integral_iSup_integral_sub_empiricalMean_le`: the two bounds in
   expectation.
@@ -82,34 +77,6 @@ open scoped BigOperators
 namespace TauCeti
 
 variable {T Z : Type*} {n : ℕ}
-
-/-- For a pointwise separable class of `P`-a.e. strongly measurable functions with a `P`-integrable
-envelope, the deviations `z ↦ P_n f_t (z) - ∫ f t ∂P` of the empirical means from the means form a
-pointwise separable class of functions of the sample. -/
-theorem IsPointwiseSeparable.empiricalMean_sub_integral [MeasurableSpace Z] {f : T → Z → ℝ}
-    (hsep : IsPointwiseSeparable f) {P : Measure Z} (hf : ∀ t, AEStronglyMeasurable (f t) P)
-    {F : Z → ℝ} (hF : Integrable F P) (hfF : ∀ t, ∀ᵐ w ∂P, |f t w| ≤ F w) :
-    IsPointwiseSeparable fun t (z : Fin n → Z) ↦ empiricalMean (f t) z - ∫ w, f t w ∂P :=
-  hsep.of_forall_tendsto fun s _ h z ↦ (tendsto_empiricalMean fun i ↦ h (z i)).sub
-    (tendsto_integral_of_dominated_convergence F (fun j ↦ hf (s j)) hF
-      (fun j ↦ by simpa only [Real.norm_eq_abs] using hfF (s j)) (ae_of_all _ h))
-
-/-- For a pointwise separable class of measurable functions with an envelope `F` integrable under
-a finite measure `P`, the real value of the empirical Rademacher complexity is integrable under the
-law `Measure.pi fun _ ↦ P` of the sample. -/
-theorem IsPointwiseSeparable.integrable_toReal_empiricalRademacherComplexity [MeasurableSpace Z]
-    {f : T → Z → ℝ} (hsep : IsPointwiseSeparable f) (hf : ∀ t, Measurable (f t)) {P : Measure Z}
-    [IsFiniteMeasure P] {F : Z → ℝ} (hF : Integrable F P) (hfF : ∀ᵐ w ∂P, ∀ t, |f t w| ≤ F w) :
-    Integrable (fun z : Fin n → Z ↦ (empiricalRademacherComplexity f z).toReal)
-      (Measure.pi fun _ ↦ P) := by
-  have hFi : Integrable (fun z : Fin n → Z ↦ ∑ i, F (z i)) (Measure.pi fun _ ↦ P) :=
-    integrable_finsetSum _ fun i _ ↦ integrable_comp_eval (μ := fun _ : Fin n ↦ P) hF
-  refine hFi.abs.mono'
-    (hsep.measurable_toReal_empiricalRademacherComplexity hf).aestronglyMeasurable ?_
-  filter_upwards [ae_all_iff.2 fun _ : Fin n ↦ Measure.tendsto_eval_ae_ae.eventually hfF] with z hz
-  rw [Real.norm_eq_abs]
-  exact abs_toReal_empiricalRademacherComplexity_le f z fun t i ↦ (hz i t).trans
-    (single_le_sum (f := fun i ↦ F (z i)) (fun i _ ↦ (abs_nonneg _).trans (hz i t)) (mem_univ i))
 
 /-! ### Symmetrization -/
 
