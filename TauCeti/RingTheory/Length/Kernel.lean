@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.QuotSMulTop
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.RingTheory.Length
 
 /-!
@@ -16,8 +17,9 @@ import TauCeti.RingTheory.Length
 The kernel of a composite sits in a short exact sequence with the kernel of the first map
 and the intersection of its image with the kernel of the second. Iterating the resulting
 length bound controls power torsion by the first torsion layer, even when the ambient module
-has infinite length. For a scalar `r` on a module of finite length, the kernel `M[r]` and the
-cokernel `M ⧸ rM` of multiplication by `r` have the same length
+has infinite length; the same holds for the power torsion inside a submodule
+(`Submodule.isFiniteLength_inf_torsionBy_pow`). For a scalar `r` on a module of finite length, the
+kernel `M[r]` and the cokernel `M ⧸ rM` of multiplication by `r` have the same length
 (`TauCeti.length_quotSMulTop_eq_length_torsionBy`). Comparisons of quotient lengths along a linear
 map are also recorded: by a preimage, for the ambient modules and for two submodules, with the case
 of equality for the latter, and modulo torsion along a surjection.
@@ -131,6 +133,20 @@ theorem length_torsionBy_pow_le {R M : Type*} [CommRing R] [AddCommGroup M] [Mod
   rw [← hker, ← hker, map_pow]
   exact Module.End.length_ker_pow_le _ n
 
+/-- If the vectors of a submodule `S` killed by `a` have finite length, then so do those killed by
+`a ^ n`, for every `n`. Neither `S` nor the ambient module need have finite length. -/
+theorem isFiniteLength_inf_torsionBy_pow {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    {S : Submodule R M} {a : R} (h : IsFiniteLength R ↥(S ⊓ torsionBy R M a)) (n : ℕ) :
+    IsFiniteLength R ↥(S ⊓ torsionBy R M (a ^ n)) := by
+  -- The vectors of `S` killed by `b` are the `b`-torsion of the module `S`.
+  have hlen (b : R) : Module.length R ↥(S ⊓ torsionBy R M b) = Module.length R (torsionBy R S b) :=
+    (((LinearEquiv.ofEq _ _
+      (LinearMap.comap_torsionBy_of_injective S.subtype_injective b)).symm.trans
+        (submoduleOfEquivInf (torsionBy R M b) S)).length_eq).symm
+  rw [← Module.length_ne_top_iff, hlen] at h ⊢
+  exact ne_top_of_le_ne_top (WithTop.mul_ne_top (ENat.natCast_ne_top _) h)
+    (length_torsionBy_pow_le a n)
+
 /-- A submodule of the `a ^ n`-torsion can be bounded using the `a`-torsion of the ambient
 module; the ambient module itself need not be torsion. -/
 theorem length_le_mul_length_torsionBy_of_le {R M : Type*}
@@ -153,7 +169,7 @@ end Submodule
 
 namespace TauCeti
 
-open Submodule
+open _root_.Submodule
 
 open scoped Pointwise
 

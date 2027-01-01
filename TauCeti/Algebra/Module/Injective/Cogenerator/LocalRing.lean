@@ -28,6 +28,7 @@ injective envelope.
   a module is Artinian when its `E`-dual is Noetherian over any commuting scalar semiring.
 * `TauCeti.annihilator_torsionBySet_of_injective`: the annihilator of `E[J]` is `J` for every
   ideal `J`.
+* `TauCeti.faithfulSMul_of_injective`: `R` acts faithfully on `E`.
 
 ## References
 
@@ -94,5 +95,13 @@ theorem annihilator_torsionBySet_of_injective [Module.Injective R E]
     (injective_applyₗ_of_injective (M := R ⧸ J) hι) _ (LinearMap.ext fun f => ?_)
   simpa [TauCeti.map_idealQuotient_mk_eq_smul_map_one f] using
     Submodule.mem_annihilator.mp hr _ (J.quotientLinearMapEquivTorsionBySet E f).prop
+
+/-- If `E` is injective and contains a copy of the residue field, then `R` acts faithfully on
+`E`. -/
+theorem faithfulSMul_of_injective [Module.Injective R E] (hι : Function.Injective ι) :
+    FaithfulSMul R E :=
+  Module.annihilator_eq_bot.1 <| eq_bot_iff.2 fun _ hr =>
+    (annihilator_torsionBySet_of_injective hι ⊥).le <|
+      Submodule.mem_annihilator.2 fun x _ => Module.mem_annihilator.1 hr x
 
 end TauCeti

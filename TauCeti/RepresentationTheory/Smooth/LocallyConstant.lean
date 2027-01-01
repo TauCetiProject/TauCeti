@@ -42,6 +42,11 @@ functions is `TauCeti.compactlySupportedRep`.
 * `TauCeti.locallyConstantRepQuotientComap R M h`: pullback along `G ⧸ H → G ⧸ K` for `H ≤ K`.
 * `TauCeti.locallyConstantRepMap R G X φ`: composition with a linear map `φ : M → N` of
   coefficients, as an intertwining map.
+* `Representation.matrixCoefficientMapCompInv ρ f`: for a linear map `f : V → M` on a smooth
+  representation, the intertwining map from `V` to the locally constant functions `G → M` sending
+  `v` to `g ↦ f (ρ g⁻¹ v)`.
+* `Representation.matrixCoefficientMapCompInvEquiv ρ M`: these are all the intertwining maps, and
+  `f` is recovered by evaluation at `1`.
 * `TauCeti.locallyConstantRepInvariantsEquiv R M H K`: the invariants of an open subgroup `K` in
   `LocallyConstant (G ⧸ H) M` are the functions on the set of `K`-orbits in `G ⧸ H`.
 
@@ -335,3 +340,56 @@ instance isSmooth_locallyConstantRep : (locallyConstantRep R G X M).IsSmooth whe
 end Smooth
 
 end TauCeti
+
+namespace Representation
+
+open TauCeti
+
+variable {R G V M : Type*} [Semiring R] [Group G] [TopologicalSpace G]
+  [ContinuousConstSMul G G] [AddCommMonoid V] [Module R V] [AddCommMonoid M]
+  [Module R M] (ρ : Representation R G V) [IsSmooth ρ]
+
+/-- **Matrix coefficients of a functional, at the inverse.** For a smooth representation `ρ` and a
+linear map `f : V → M`, the map sending `v` to the locally constant function `g ↦ f (ρ g⁻¹ v)`
+intertwines `ρ` with the translation representation. -/
+def matrixCoefficientMapCompInv (f : V →ₗ[R] M) :
+    ρ.IntertwiningMap (locallyConstantRep R G G M) where
+  toFun v := ⟨fun g ↦ f (ρ g⁻¹ v), (ρ.isLocallyConstant_orbit_inv v).comp f⟩
+  map_add' _ _ := LocallyConstant.ext fun _ ↦ by simp
+  map_smul' _ _ := LocallyConstant.ext fun _ ↦ by simp
+  isIntertwining' g := LinearMap.ext fun v ↦ LocallyConstant.ext fun h ↦ by simp
+
+@[simp]
+theorem matrixCoefficientMapCompInv_apply_apply (f : V →ₗ[R] M) (v : V) (g : G) :
+    ρ.matrixCoefficientMapCompInv f v g = f (ρ g⁻¹ v) :=
+  (rfl)
+
+variable (M) in
+/-- **The universal property of the matrix coefficients.** The intertwining maps from a smooth
+representation `V` of `G` to the locally constant functions `G → M` correspond to the linear maps
+`V → M`: a linear map is sent to its matrix coefficients, and an intertwining map to its composite
+with evaluation at `1`. -/
+def matrixCoefficientMapCompInvEquiv :
+    (V →ₗ[R] M) ≃+ ρ.IntertwiningMap (locallyConstantRep R G G M) where
+  toFun := ρ.matrixCoefficientMapCompInv
+  invFun Φ :=
+    { toFun := fun v ↦ Φ v 1
+      map_add' := fun _ _ ↦ by simp
+      map_smul' := fun _ _ ↦ by simp }
+  left_inv f := LinearMap.ext fun v ↦ by simp
+  right_inv Φ := IntertwiningMap.ext (LinearMap.ext fun v ↦ LocallyConstant.ext fun g ↦ by
+    simp [Φ.isIntertwining])
+  map_add' f f' := IntertwiningMap.ext (LinearMap.ext fun v ↦ LocallyConstant.ext fun g ↦ by simp)
+
+@[simp]
+theorem matrixCoefficientMapCompInvEquiv_apply (f : V →ₗ[R] M) :
+    ρ.matrixCoefficientMapCompInvEquiv M f = ρ.matrixCoefficientMapCompInv f :=
+  (rfl)
+
+@[simp]
+theorem matrixCoefficientMapCompInvEquiv_symm_apply_apply
+    (Φ : ρ.IntertwiningMap (locallyConstantRep R G G M)) (v : V) :
+    (ρ.matrixCoefficientMapCompInvEquiv M).symm Φ v = Φ v 1 :=
+  (rfl)
+
+end Representation
