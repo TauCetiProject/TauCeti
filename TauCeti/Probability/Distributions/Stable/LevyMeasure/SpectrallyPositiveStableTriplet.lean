@@ -97,7 +97,7 @@ theorem spectrallyPositiveStableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 
 theorem mul_mapAffine_drift_spectrallyPositiveStableTriplet {α c : ℝ} (hα : α ∈ Ioo 1 2) (hc : 0 <
   c) : c * ((spectrallyPositiveStableTriplet α hα).mapAffine (ne_of_gt (inv_pos.mpr hc)) 0).drift =
   -∫ r in Ioi c, r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure := by
-  have h := LevyTriplet.mapAffine_drift_eq_tail (T := spectrallyPositiveStableTriplet α hα)
+  have h := LevyTriplet.mapAffine_drift_of_ae_nonneg (T := spectrallyPositiveStableTriplet α hα)
     (a := c⁻¹) (d := 0) (ne_of_gt (inv_pos.mpr hc))
     (ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα)
     (integrableOn_id_spectrallyPositiveStableTriplet_Ioi hα one_pos)

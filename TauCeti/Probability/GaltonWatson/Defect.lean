@@ -15,7 +15,7 @@ live in `TauCeti.Probability.GeneratingFunction.Defect`. For an offspring law th
 nonnegativity and monotonicity under `ν.offspringMean ≤ 1` (with positivity on `(0, 1]` when
 moreover `ν ≠ δ₁`), interval integrability of its reciprocal, the small-argument limits
 `D u / u → 1 - m` for finite mean and `D u < 0` near `0⁺` when `m > 1`, the critical Laplace
-expansion, and the strict decrease of the survival probabilities. -/
+expansion. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
@@ -57,7 +57,7 @@ theorem intervalIntegrable_inv_pgfDefect {ν : Measure ℕ} [IsProbabilityMeasur
   IntervalIntegrable (fun u : ℝ => (ν.pgfDefect u)⁻¹) volume a b := by
   by_cases h1 : ν {1} = 1
   · have hD : ∀ u, ν.pgfDefect u = 0 := fun u => by
-      rw [pgfDefect_def, pgf_apply_eq_self_of_measure_singleton_eq_one h1]; simp
+      exact pgfDefect_eq_zero_of_measure_singleton_eq_one h1 u
     simp only [hD, inv_zero]; exact intervalIntegrable_const
   · have hcont : ContinuousOn (fun u : ℝ => (ν.pgfDefect u)⁻¹) (uIcc a b) := by
       rw [uIcc_of_le hab]; refine ((ν.continuousOn_pgfDefect).mono ?_).inv₀ ?_
@@ -163,13 +163,3 @@ theorem eventually_pgfDefect_neg_of_one_lt_offspringMean {ν : Measure ℕ} [IsP
     _ < u * 0 := mul_lt_mul_of_pos_left (lt_of_le_of_lt hmono hdivneg) hu_pos
     _ = 0 := by ring
 end MeasureTheory.Measure
-namespace TauCeti.Probability
-/-- For an offspring law of nonzero mean at most one, other than the point mass at one, the
-survival probabilities `s j = 1 - f^[j] 0` strictly decrease. -/
-theorem one_sub_iterate_pgf_zero_succ_lt {ν : Measure ℕ} [IsProbabilityMeasure ν]
-    (hm0 : ν.offspringMean ≠ 0) (hm : ν.offspringMean ≤ 1) (h1 : ν {1} ≠ 1) (j : ℕ) :
-    1 - (pgf id ν)^[j + 1] 0 < 1 - (pgf id ν)^[j] 0 := by
-  have hDpos := ν.pgfDefect_pos hm h1
-    ⟨one_sub_iterate_pgf_zero_pos (ν := ν) hm0 j, one_sub_iterate_pgf_zero_le_one j⟩
-  rw [ν.one_sub_iterate_pgf_zero_succ j]; linarith
-end TauCeti.Probability

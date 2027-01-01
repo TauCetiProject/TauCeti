@@ -28,6 +28,11 @@ theorem pgfDefect_zero (ν : Measure ℕ) [IsProbabilityMeasure ν] : pgfDefect 
 /-- The defect of any measure `ν` on `ℕ` at `u = 1` is its real mass `ν.real {0}` at `0`. -/
 @[simp]
 theorem pgfDefect_one (ν : Measure ℕ) : pgfDefect ν 1 = ν.real {0} := by simp [pgfDefect, pgf_zero]
+/-- The defect vanishes identically for a probability measure with `ν {1} = 1`. -/
+theorem pgfDefect_eq_zero_of_measure_singleton_eq_one {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (h1 : ν {1} = 1) (u : ℝ) : pgfDefect ν u = 0 := by
+  rw [pgfDefect_def, pgf_apply_eq_self_of_measure_singleton_eq_one h1]
+  simp
 /-- The defect is continuous on `[0, 1]` for a finite offspring measure. -/
 theorem continuousOn_pgfDefect (ν : Measure ℕ) [IsFiniteMeasure ν] :
     ContinuousOn (pgfDefect ν) (Icc (0 : ℝ) 1) := by
@@ -70,9 +75,11 @@ theorem monotoneOn_pgfDefect_div (ν : Measure ℕ) [IsProbabilityMeasure ν] :
       (show (0 : ℝ) ∈ Icc (0 : ℝ) 1 by norm_num) ⟨hu0.le, hu.2⟩ ⟨hv0.le, hv.2⟩ hu0.ne' hv0.ne'
       hlt.le
     simpa only [MeasureTheory.Measure.pgfDefect_zero, sub_zero] using hsec
+end MeasureTheory.Measure
+namespace TauCeti.Probability
 /-- The recurrence satisfied by the iterates of an offspring generating function at `0`. -/
 theorem one_sub_iterate_pgf_zero_succ (ν : Measure ℕ) (j : ℕ) : 1 - (pgf id ν)^[j + 1] 0 =
       (1 - (pgf id ν)^[j] 0) - ν.pgfDefect (1 - (pgf id ν)^[j] 0) := by
   rw [Function.iterate_succ_apply', MeasureTheory.Measure.pgfDefect_def]; simp only [sub_sub_cancel]
   ring
-end MeasureTheory.Measure
+end TauCeti.Probability

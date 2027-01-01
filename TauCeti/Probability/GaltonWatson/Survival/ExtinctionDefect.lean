@@ -66,7 +66,7 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hconvQ := tendstoInDistribution_sum_sub_one_infinitePi (ν := ν) (Q := Q)
     (by simpa only [Q] using hconv)
   have hBtop : Tendsto B atTop atTop :=
-    tendsto_norming_atTop_sub_one_infinitePi hQstable.not_isDegenerate hB
+    tendsto_norming_atTop_of_tendstoInDistribution hQstable.not_isDegenerate hB
       (by simpa only [Q] using hconv)
   have hX0int : Integrable (X 0) P :=
     iIndepFun.integrable_of_tendstoInDistribution (a := B) (b := fun _ : ℕ => (0 : ℝ))
@@ -87,8 +87,9 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hTmono : ∀ᶠ n : ℕ in atTop, MonotoneOn (T n) (Set.Ioi (0 : ℝ)) := by
     filter_upwards [hB] with n hBn; intro z hz w hw hzw
     dsimp only [T]; exact mul_le_mul_of_nonneg_left
-      ((hX0int.div_const (B n)).monotoneOn_integral_expNegRemainder
-        (hlower.mono fun _ h => div_le_div_of_nonneg_right h hBn.le) hz hw hzw) (Nat.cast_nonneg n)
+      ((((hX0int.div_const (B n)).monotoneOn_integral_expNegRemainder
+        (hlower.mono fun _ h => div_le_div_of_nonneg_right h hBn.le)).mono
+          Set.Ioi_subset_Ici_self) hz hw hzw) (Nat.cast_nonneg n)
   -- Stage 3: change variable to z n = -B n log (1 - y / B n) and use the moving-point limit.
   have hu_event : ∀ᶠ n : ℕ in atTop, 0 < y / B n ∧ y / B n < 1 := by
     filter_upwards [hBtop.eventually_gt_atTop y] with n hn

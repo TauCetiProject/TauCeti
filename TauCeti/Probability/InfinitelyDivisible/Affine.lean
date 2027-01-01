@@ -167,8 +167,9 @@ theorem mapAffine_drift : (T.mapAffine ha d).drift = a * T.drift + d +
 /-- For a triplet carried by `[0, ∞)` with integrable tail on `(1, ∞)`, the drift of the affine
 image by `x ↦ a x + d` is
 `a * (T.drift + ∫_{(1, ∞)} r dν - ∫_{(|a|⁻¹, ∞)} r dν) + d`. -/
-theorem mapAffine_drift_eq_tail (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r) (hint : IntegrableOn (fun r : ℝ =>
-  r) (Ioi (1 : ℝ)) T.levyMeasure) : (T.mapAffine ha d).drift = a * (T.drift + ∫ r in Ioi (1 : ℝ), r
+theorem mapAffine_drift_of_ae_nonneg (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
+    (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) :
+    (T.mapAffine ha d).drift = a * (T.drift + ∫ r in Ioi (1 : ℝ), r
   ∂T.levyMeasure - ∫ r in Ioi |a|⁻¹, r ∂T.levyMeasure) + d := by
   have hI1 : Integrable ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r)) T.levyMeasure :=
     (integrable_indicator_iff measurableSet_Ioi).2 hint

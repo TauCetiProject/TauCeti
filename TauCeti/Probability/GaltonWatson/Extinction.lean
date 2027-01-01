@@ -65,6 +65,8 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
   point mass at `1`, the iterates `f^[n] 0` tend to `1` from below.
 * `TauCeti.Probability.tendsto_one_sub_iterate_pgf_zero_nhdsGT_zero`: if `0 < m ≤ 1` and `ν` is
   not the point mass at `1`, the survival probabilities `1 - f^[j] 0` tend to `0` from above.
+* `TauCeti.Probability.one_sub_iterate_pgf_zero_succ_lt`: if `0 < m ≤ 1` and `ν` is not the
+  point mass at `1`, the survival probabilities `1 - f^[j] 0` strictly decrease.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_eq_zero`,
   `MeasureTheory.Measure.IsGaltonWatson.measure_pos`,
   `MeasureTheory.Measure.IsGaltonWatson.measureReal_pos`: for a Galton–Watson process `Z`,
@@ -295,6 +297,24 @@ theorem _root_.TauCeti.Probability.tendsto_one_sub_iterate_pgf_zero_nhdsGT_zero
   refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
   · exact tendsto_one_sub_iterate_pgf_zero hm h1
   · exact Eventually.of_forall fun j => one_sub_iterate_pgf_zero_pos (ν := ν) hm0 j
+/-- For an offspring law of nonzero mean at most one, other than the point mass at one, the
+survival probabilities `s j = 1 - f^[j] 0` strictly decrease. -/
+theorem _root_.TauCeti.Probability.one_sub_iterate_pgf_zero_succ_lt
+    (hm0 : ν.offspringMean ≠ 0) (hm : ν.offspringMean ≤ 1) (h1 : ν {1} ≠ 1) (j : ℕ) :
+    1 - (pgf id ν)^[j + 1] 0 < 1 - (pgf id ν)^[j] 0 := by
+  have hle : (pgf id ν)^[j] 0 ≤ (pgf id ν)^[j + 1] 0 :=
+    monotone_iterate_pgf_zero ν (Nat.le_succ j)
+  refine lt_of_le_of_ne (sub_le_sub_left hle 1) ?_
+  intro heq
+  have hfix : pgf id ν ((pgf id ν)^[j] 0) = (pgf id ν)^[j] 0 := by
+    have h : (pgf id ν)^[j + 1] 0 = (pgf id ν)^[j] 0 := by linarith
+    simpa only [Function.iterate_succ_apply'] using h
+  have hs0 : 0 ≤ (pgf id ν)^[j] 0 := (iterate_pgf_zero_mem_Icc (ν := ν) j).1
+  have hs1 : (pgf id ν)^[j] 0 < 1 := (iterate_pgf_zero_mem_Ico hm0 j).2
+  have hq : (pgf id ν)^[j] 0 = ν.extinctionProb :=
+    eq_extinctionProb_of_pgf_eq_self h1 hs0 hs1 hfix
+  have hext : ν.extinctionProb = 1 := extinctionProb_eq_one_iff.mpr ⟨hm, h1⟩
+  linarith
 /-- When every individual has exactly one child, the population never dies out. -/
 @[simp]
 theorem extinctionProb_dirac_one : (dirac 1 : Measure ℕ).extinctionProb = 0 :=

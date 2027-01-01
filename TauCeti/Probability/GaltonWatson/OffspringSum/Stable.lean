@@ -12,9 +12,9 @@ public import TauCeti.Probability.GaltonWatson.Kernel
 The shifted coordinates `ω i - 1` of the infinite product walk are i.i.d. Stable-limit
 convergence of index `α > 1` gives offspring mean `1`; nondegenerate convergence gives `ν ≠ δ₁`.
 With `B n > 0` for large `n`, the norming `B` satisfies `B → ∞` for a nondegenerate limit
-(`tendsto_norming_atTop_sub_one_infinitePi`), `B (n + 1) / B n → 1` for a stable limit
-(`tendsto_norming_succ_div_sub_one_infinitePi`), and `n / B n → ∞` for a stable limit of index
-`α > 1` (`tendsto_natCast_div_norming_sub_one_infinitePi`). -/
+(`tendsto_norming_atTop_of_tendstoInDistribution`), `B (n + 1) / B n → 1` for a stable limit
+(`tendsto_norming_succ_div_of_tendstoInDistribution`), and `n / B n → ∞` for a stable limit of
+index `α > 1` (`tendsto_natCast_div_norming_atTop_of_tendstoInDistribution`). -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory ProbabilityTheory.iIndepFun Filter Set Topology
@@ -23,7 +23,7 @@ open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
 /-- Convergence of the normalized shifted sums to a nondegenerate law `Q`, with an eventually
 positive norming `B`, forces `B → ∞`. -/
-theorem tendsto_norming_atTop_sub_one_infinitePi {ν : Measure ℕ} [IsProbabilityMeasure ν]
+theorem tendsto_norming_atTop_of_tendstoInDistribution {ν : Measure ℕ} [IsProbabilityMeasure ν]
     {Q : Measure ℝ} [IsProbabilityMeasure Q] {B : ℕ → ℝ} (hQ : ¬ IsDegenerate Q)
     (hB : ∀ᶠ n : ℕ in atTop, 0 < B n) (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
       ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n)
@@ -34,11 +34,13 @@ theorem tendsto_norming_atTop_sub_one_infinitePi {ν : Measure ℕ} [IsProbabili
     (b := fun _ : ℕ => (0 : ℝ)) (fun i => hhiid.identDistrib i 0) hB hQ hconvQ
 /-- If `B n > 0` for large `n`, the consecutive ratio of a norming sequence of shifted sums
 with a stable limit tends to `1`. -/
-theorem tendsto_norming_succ_div_sub_one_infinitePi {ν : Measure ℕ} [IsProbabilityMeasure ν] {α : ℝ}
-  {Q : Measure ℝ} {B : ℕ → ℝ} (hQ : IsStableLawWithIndex α Q) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
-  (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n)
-  ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) : Tendsto (fun n : ℕ => B (n + 1) /
-  B n) atTop (𝓝 1) := by
+theorem tendsto_norming_succ_div_of_tendstoInDistribution {ν : Measure ℕ}
+    [IsProbabilityMeasure ν] {α : ℝ} {Q : Measure ℝ} {B : ℕ → ℝ}
+    (hQ : IsStableLawWithIndex α Q) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
+    (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
+      ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n)
+        ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) :
+    Tendsto (fun n : ℕ => B (n + 1) / B n) atTop (𝓝 1) := by
   let : IsProbabilityMeasure Q := hQ.isProbabilityMeasure
   have hhiid := isIndependentIdenticallyDistributed_sub_one_infinitePi (ν := ν)
   have hconvQ := tendstoInDistribution_sum_sub_one_infinitePi (ν := ν) (Q := Q) hconv
@@ -47,11 +49,13 @@ theorem tendsto_norming_succ_div_sub_one_infinitePi {ν : Measure ℕ} [IsProbab
   simpa only [Function.comp_apply] using h
 /-- For shifted sums with a stable limit of index `α > 1` and eventually positive `B`,
 `n / B n → ∞`. -/
-theorem tendsto_natCast_div_norming_sub_one_infinitePi {ν : Measure ℕ} [IsProbabilityMeasure ν] {α :
-  ℝ} {Q : Measure ℝ} {B : ℕ → ℝ} (hQ : IsStableLawWithIndex α Q) (hα : 1 < α) (hB : ∀ᶠ n : ℕ in
-  atTop, 0 < B n) (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x i :
-  ℝ) - 1)) / B n) ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) : Tendsto (fun n :
-  ℕ => (n : ℝ) / B n) atTop atTop := by
+theorem tendsto_natCast_div_norming_atTop_of_tendstoInDistribution {ν : Measure ℕ}
+    [IsProbabilityMeasure ν] {α : ℝ} {Q : Measure ℝ} {B : ℕ → ℝ}
+    (hQ : IsStableLawWithIndex α Q) (hα : 1 < α) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
+    (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
+      ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n)
+        ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) :
+    Tendsto (fun n : ℕ => (n : ℝ) / B n) atTop atTop := by
   let : IsProbabilityMeasure Q := hQ.isProbabilityMeasure
   have hhiid := isIndependentIdenticallyDistributed_sub_one_infinitePi (ν := ν)
   have hconvQ := tendstoInDistribution_sum_sub_one_infinitePi (ν := ν) (Q := Q) hconv

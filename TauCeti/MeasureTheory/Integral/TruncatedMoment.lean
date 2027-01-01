@@ -47,8 +47,8 @@ may be infinite. Without that hypothesis it still tends to the second moment whe
 * `TauCeti.truncSecondMoment_add_sq_mul_measureReal`: the layer-cake formula, for a finite measure,
   `L₀ x + x² μ {|y| > x} = ∫_0^x 2 t μ {|y| > t} dt`.
 * `TauCeti.truncSecondMoment_map_sub`: the truncated second moment of a translate.
-* `MeasureTheory.Measure.truncSecondMoment_map_mul`: the truncated second moment of a dilation.
-* `MeasureTheory.Measure.tendsto_truncSecondMoment_nhdsGT_zero`: it tends to `0` at `0⁺` if `y²`
+* `TauCeti.truncSecondMoment_map_mul`: the truncated second moment of a dilation.
+* `TauCeti.tendsto_truncSecondMoment_nhdsGT_zero`: it tends to `0` at `0⁺` if `y²`
   is integrable on some symmetric interval `[-r, r]` with `r > 0`.
 -/
 
@@ -297,9 +297,6 @@ theorem truncSecondMoment_map_sub (μ : Measure ℝ) (c x : ℝ) :
   rw [truncSecondMoment_def, he.setIntegral_map, preimage_sub_const_Icc, neg_add_eq_sub,
     add_comm x c]
 
-end TauCeti
-namespace MeasureTheory.Measure
-open Set MeasureTheory TauCeti
 /-- The truncated second moment of a dilation: the image of `μ` under `y ↦ a y` has truncated
 second moment `a²` times that of `μ` at level `|a|⁻¹ * x`. -/
 theorem truncSecondMoment_map_mul (μ : Measure ℝ) (a x : ℝ) :
@@ -353,4 +350,4 @@ theorem tendsto_truncSecondMoment_nhdsGT_zero (μ : Measure ℝ) {r : ℝ} (hr :
     measurableSet_Icc (Eventually.of_forall fun _ => measurableSet_Icc)
     (measurableSet_singleton 0) hmem hsub
   simpa only [integral_singleton, sq, zero_mul, smul_zero] using h
-end MeasureTheory.Measure
+end TauCeti

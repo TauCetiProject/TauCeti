@@ -52,7 +52,8 @@ theorem tendsto_natCast_mul_integral_comp_sub_div {Ω : Type*} [MeasurableSpace 
   exact hmap
 /-- Let `X 0, X 1, …` be independent identically distributed real random variables with sums `S n`
 and norming constants `B n`. If `S n / B n` converges in distribution to a law `ν` with triplet
-`T`, then `n E[f (X 0 / B n)] → ∫ f dT.levyMeasure` for bounded continuous `f` vanishing at `0`. -/
+`T`, then `n E[f (X 0 / B n)] → ∫ f dT.levyMeasure` for bounded continuous `f` vanishing near
+`0` (on some `|r| < ε`). -/
 theorem tendsto_natCast_mul_integral_comp_div {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X
   i) (X 0) P P) {ν : Measure ℝ} [IsProbabilityMeasure ν] {T : LevyTriplet} (hT : HasLevyTriplet ν T)

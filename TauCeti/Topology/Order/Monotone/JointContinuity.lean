@@ -27,6 +27,8 @@ pointwise everywhere, then `t` need not be a limit from both sides: it may be an
 * `TauCeti.tendsto_uncurry_nhds_prod_of_monotoneOn`,
   `TauCeti.tendsto_uncurry_nhds_prod_of_antitoneOn`: pointwise convergence of monotone functions to
   a function continuous at `t` is continuous convergence at `t`.
+* `TauCeti.tendsto_uncurry_nhds_prod_of_monotoneOn_of_tendsto`: the same joint limit assuming
+  convergence on a whole neighbourhood of `t`, which also covers endpoints and isolated points.
 * `Filter.Eventually.tendsto_prod_nhds_of_monotone`,
   `Filter.Eventually.tendsto_prod_nhds_of_antitone`: the same for functions converging at every
   point, without a condition on `t`.
@@ -86,6 +88,48 @@ theorem tendsto_uncurry_nhds_prod_of_antitoneOn {ι : Type*} {l : Filter ι} {f 
     (f := fun s y => toDual (f s y)) hI (hanti.mono fun _ h => h.dual_right)
     (continuous_toDual.continuousAt.comp hg) (hlt.mono fun _ => hd) (hgt.mono fun _ => hd)
 
+/-- **Joint limit of eventually monotone functions.** Let `F · y` be monotone on `I ∈ 𝓝 t`
+eventually along `l`, `F s y → g s` along `l` for `s` eventually near `t`, and let `g` be
+continuous at `t`. Then `F s y → g t` as `s → t` and `y` tends along `l`, jointly. -/
+theorem tendsto_uncurry_nhds_prod_of_monotoneOn_of_tendsto {ι : Type*} {l : Filter ι}
+    {F : α → ι → β} {g : α → β} (hI : I ∈ 𝓝 t) (hmono : ∀ᶠ y in l, MonotoneOn (F · y) I)
+    (hg : ContinuousAt g t) (hpoint : ∀ᶠ s in 𝓝 t, Tendsto (F s) l (𝓝 (g s))) :
+    Tendsto (uncurry F) (𝓝 t ×ˢ l) (𝓝 (g t)) := by
+  refine tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ ?_⟩
+  · have hEv : ∀ᶠ s in 𝓝 t, s ∈ I ∧ c < g s ∧ Tendsto (F s) l (𝓝 (g s)) := by
+      filter_upwards [hI, (tendsto_order.1 hg).1 c hc, hpoint] with s hIs hcs hps
+      exact ⟨hIs, hcs, hps⟩
+    obtain ⟨s, hsI, hcs, hps, hsIci⟩ : ∃ s, s ∈ I ∧ c < g s ∧
+        Tendsto (F s) l (𝓝 (g s)) ∧ Ici s ∈ 𝓝 t := by
+      by_cases hbot : 𝓝[<] t = ⊥
+      · exact ⟨t, mem_of_mem_nhds hI, hc, mem_of_mem_nhds hpoint,
+          by simpa [← nhdsLT_sup_nhdsGE, hbot] using self_mem_nhdsWithin⟩
+      · let : NeBot (𝓝[<] t) := Filter.neBot_iff.mpr hbot
+        have hEvL : ∀ᶠ s in 𝓝[<] t, s ∈ I ∧ c < g s ∧ Tendsto (F s) l (𝓝 (g s)) ∧ s < t := by
+          filter_upwards [hEv.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with s hs hst
+          exact ⟨hs.1, hs.2.1, hs.2.2, hst⟩
+        obtain ⟨s, hsI, hcs, hps, hst⟩ := hEvL.exists
+        exact ⟨s, hsI, hcs, hps, Ici_mem_nhds hst⟩
+    filter_upwards [prod_mem_prod (inter_mem hI hsIci)
+      (hmono.and ((tendsto_order.1 hps).1 c hcs))] with p ⟨⟨hxI, hxs⟩, hmonoj, hFsj⟩
+    exact lt_of_lt_of_le hFsj (hmonoj hsI hxI hxs)
+  · have hEv : ∀ᶠ s in 𝓝 t, s ∈ I ∧ g s < c ∧ Tendsto (F s) l (𝓝 (g s)) := by
+      filter_upwards [hI, (tendsto_order.1 hg).2 c hc, hpoint] with s hIs hcs hps
+      exact ⟨hIs, hcs, hps⟩
+    obtain ⟨s, hsI, hcs, hps, hsIic⟩ : ∃ s, s ∈ I ∧ g s < c ∧
+        Tendsto (F s) l (𝓝 (g s)) ∧ Iic s ∈ 𝓝 t := by
+      by_cases hbot : 𝓝[>] t = ⊥
+      · exact ⟨t, mem_of_mem_nhds hI, hc, mem_of_mem_nhds hpoint,
+          by simpa [← nhdsLE_sup_nhdsGT, hbot] using self_mem_nhdsWithin⟩
+      · let : NeBot (𝓝[>] t) := Filter.neBot_iff.mpr hbot
+        have hEvR : ∀ᶠ s in 𝓝[>] t, s ∈ I ∧ g s < c ∧ Tendsto (F s) l (𝓝 (g s)) ∧ t < s := by
+          filter_upwards [hEv.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with s hs hts
+          exact ⟨hs.1, hs.2.1, hs.2.2, hts⟩
+        obtain ⟨s, hsI, hcs, hps, hts⟩ := hEvR.exists
+        exact ⟨s, hsI, hcs, hps, Iic_mem_nhds hts⟩
+    filter_upwards [prod_mem_prod (inter_mem hI hsIic)
+      (hmono.and ((tendsto_order.1 hps).2 c hcs))] with p ⟨⟨hxI, hxs⟩, hmonoj, hFsj⟩
+    exact lt_of_le_of_lt (hmonoj hxI hsI hxs) hFsj
 /-- If monotone functions `F i` converge at every point to a function `g` that is continuous at `t`,
 then `F i s → g t` as `i` tends along the filter and `s → t`, jointly. The point `t` may be isolated
 on one side or on both. -/
@@ -93,21 +137,11 @@ theorem _root_.Filter.Eventually.tendsto_prod_nhds_of_monotone {ι : Type*} {l :
     {F : ι → α → β} {g : α → β} (hmono : ∀ᶠ i in l, Monotone (F i))
     (hF : ∀ s, Tendsto (fun i ↦ F i s) l (𝓝 (g s))) (hg : ContinuousAt g t) :
     Tendsto (fun p : ι × α ↦ F p.1 p.2) (l ×ˢ 𝓝 t) (𝓝 (g t)) := by
-  refine tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ ?_⟩
-  · obtain ⟨s, hsc, hs⟩ : ∃ s, c < g s ∧ Ici s ∈ 𝓝 t := by
-      rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
-      · exact ⟨t, hc, by simpa [← nhdsLT_sup_nhdsGE, hbot] using self_mem_nhdsWithin⟩
-      · obtain ⟨s, hst, hsc⟩ := ((tendsto_order.1 hg).1 c hc).exists_lt
-        exact ⟨s, hsc, Ici_mem_nhds hst⟩
-    filter_upwards [(hmono.and ((tendsto_order.1 (hF s)).1 c hsc)).prod_mk hs] with p hp
-    exact hp.1.2.trans_le (hp.1.1 hp.2)
-  · obtain ⟨s, hsc, hs⟩ : ∃ s, g s < c ∧ Iic s ∈ 𝓝 t := by
-      rcases eq_or_neBot (𝓝[>] t) with hbot | hbot
-      · exact ⟨t, hc, by simpa [← nhdsLE_sup_nhdsGT, hbot] using self_mem_nhdsWithin⟩
-      · obtain ⟨s, hst, hsc⟩ := ((tendsto_order.1 hg).2 c hc).exists_gt
-        exact ⟨s, hsc, Iic_mem_nhds hst⟩
-    filter_upwards [(hmono.and ((tendsto_order.1 (hF s)).2 c hsc)).prod_mk hs] with p hp
-    exact (hp.1.1 hp.2).trans_lt hp.1.2
+  have h := tendsto_uncurry_nhds_prod_of_monotoneOn_of_tendsto
+    (F := fun s i ↦ F i s) (g := g) (I := univ) univ_mem
+    (hmono.mono fun _ h ↦ h.monotoneOn univ) hg (Eventually.of_forall hF)
+  simpa only [uncurry, Function.comp_def, Prod.swap] using
+    h.comp (Filter.tendsto_prod_swap (f := l) (g := 𝓝 t))
 
 /-- If antitone functions `F i` converge at every point to a function `g` that is continuous at `t`,
 then `F i s → g t` as `i` tends along the filter and `s → t`, jointly. The point `t` may be isolated
@@ -140,28 +174,6 @@ theorem continuousAt_uncurry_of_antitoneOn (hI : I ∈ 𝓝 t)
   rw [ContinuousAt, nhds_prod_eq]
   exact tendsto_uncurry_nhds_prod_of_antitoneOn hI hanti ht hlt hgt
 
-omit [OrderClosedTopology α] in
-private theorem eventually_le_of_nhdsLT_eq_bot {ι : Type*} {l : Filter ι} {x : ι → α}
-    (hbot : 𝓝[<] t = ⊥) (hx : Tendsto x l (𝓝 t)) : ∀ᶠ j in l, t ≤ x j := by
-  have hnot : ¬ (𝓝[Iio t] t).NeBot := by
-    rw [show 𝓝[Iio t] t = 𝓝[<] t from rfl, hbot]; exact Filter.not_neBot.mpr rfl
-  rw [nhdsWithin_neBot] at hnot; push Not at hnot; obtain ⟨U, hU, hUne⟩ := hnot
-  have hUsub : U ⊆ Ici t := fun x hxU => by
-    refine le_of_not_gt fun hxt => ?_
-    have hmem : x ∈ U ∩ Iio t := ⟨hxU, hxt⟩
-    rw [hUne] at hmem; exact hmem
-  filter_upwards [hx.eventually hU] with j hj; exact hUsub hj
-omit [OrderClosedTopology α] in
-private theorem eventually_le_of_nhdsGT_eq_bot {ι : Type*} {l : Filter ι} {x : ι → α}
-    (hbot : 𝓝[>] t = ⊥) (hx : Tendsto x l (𝓝 t)) : ∀ᶠ j in l, x j ≤ t := by
-  have hnot : ¬ (𝓝[Ioi t] t).NeBot := by
-    rw [show 𝓝[Ioi t] t = 𝓝[>] t from rfl, hbot]; exact Filter.not_neBot.mpr rfl
-  rw [nhdsWithin_neBot] at hnot; push Not at hnot; obtain ⟨U, hU, hUne⟩ := hnot
-  have hUsub : U ⊆ Iic t := fun x hxU => by
-    refine le_of_not_gt fun htx => ?_
-    have hmem : x ∈ U ∩ Ioi t := ⟨hxU, htx⟩
-    rw [hUne] at hmem; exact hmem
-  filter_upwards [hx.eventually hU] with j hj; exact hUsub hj
 /-- **Moving-point limit of eventually monotone functions.** Let `F · y` be monotone on
 `I ∈ 𝓝 t` eventually along `l'`, let `F s y → g s` along `l'` for `s` eventually near `t`, and let
 `g` be continuous at `t`. If `x j → t` along `l` and `nidx j` tends to `l'`, then
@@ -171,41 +183,8 @@ theorem tendsto_comp_nhds_of_monotoneOn {ι κ : Type*} {l : Filter ι} {l' : Fi
   {g : α → β} {x : ι → α} {nidx : ι → κ} (hI : I ∈ 𝓝 t) (hmono : ∀ᶠ y in l', MonotoneOn (F · y) I)
   (hg : ContinuousAt g t) (hpoint : ∀ᶠ s in 𝓝 t, Tendsto (F s) l' (𝓝 (g s))) (hx : Tendsto x l (𝓝
   t)) (hn : Tendsto nidx l l') : Tendsto (fun j => F (x j) (nidx j)) l (𝓝 (g t)) := by
-  refine tendsto_order.2 ⟨fun c hc => ?_, fun c hc => ?_⟩
-  · have hEv : ∀ᶠ s in 𝓝 t, s ∈ I ∧ c < g s ∧ Tendsto (F s) l' (𝓝 (g s)) := by
-      filter_upwards [hI, (tendsto_order.1 hg).1 c hc, hpoint] with s hIs hcs hps
-      exact ⟨hIs, hcs, hps⟩
-    obtain ⟨s, _, hsI, hcs, hps, hxs⟩ : ∃ s, s ≤ t ∧ s ∈ I ∧ c < g s ∧ Tendsto (F s) l' (𝓝 (g s)) ∧
-          ∀ᶠ j in l, s ≤ x j := by
-      by_cases hbot : 𝓝[<] t = ⊥
-      · exact ⟨t, le_rfl, mem_of_mem_nhds hI, hc, mem_of_mem_nhds hpoint,
-          eventually_le_of_nhdsLT_eq_bot hbot hx⟩
-      · let : NeBot (𝓝[<] t) := Filter.neBot_iff.mpr hbot
-        have hEvL : ∀ᶠ s in 𝓝[<] t, s ∈ I ∧ c < g s ∧ Tendsto (F s) l' (𝓝 (g s)) ∧ s < t := by
-          filter_upwards [hEv.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with s hs hst
-          exact ⟨hs.1, hs.2.1, hs.2.2, hst⟩
-        obtain ⟨s, hsI, hcs, hps, hst⟩ := hEvL.exists; refine ⟨s, hst.le, hsI, hcs, hps, ?_⟩
-        filter_upwards [hx.eventually (Ioi_mem_nhds hst)] with j hj; exact hj.le
-    filter_upwards [hn.eventually hmono, hx.eventually hI, hxs,
-      hn.eventually ((tendsto_order.1 hps).1 c hcs)] with j hmonoj hxjI hxsj hFsj
-    exact lt_of_lt_of_le hFsj (hmonoj hsI hxjI hxsj)
-  · have hEv : ∀ᶠ s in 𝓝 t, s ∈ I ∧ g s < c ∧ Tendsto (F s) l' (𝓝 (g s)) := by
-      filter_upwards [hI, (tendsto_order.1 hg).2 c hc, hpoint] with s hIs hcs hps
-      exact ⟨hIs, hcs, hps⟩
-    obtain ⟨s, _, hsI, hcs, hps, hxs⟩ : ∃ s, t ≤ s ∧ s ∈ I ∧ g s < c ∧ Tendsto (F s) l' (𝓝 (g s)) ∧
-          ∀ᶠ j in l, x j ≤ s := by
-      by_cases hbot : 𝓝[>] t = ⊥
-      · exact ⟨t, le_rfl, mem_of_mem_nhds hI, hc, mem_of_mem_nhds hpoint,
-          eventually_le_of_nhdsGT_eq_bot hbot hx⟩
-      · let : NeBot (𝓝[>] t) := Filter.neBot_iff.mpr hbot
-        have hEvR : ∀ᶠ s in 𝓝[>] t, s ∈ I ∧ g s < c ∧ Tendsto (F s) l' (𝓝 (g s)) ∧ t < s := by
-          filter_upwards [hEv.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with s hs hts
-          exact ⟨hs.1, hs.2.1, hs.2.2, hts⟩
-        obtain ⟨s, hsI, hcs, hps, hts⟩ := hEvR.exists; refine ⟨s, hts.le, hsI, hcs, hps, ?_⟩
-        filter_upwards [hx.eventually (Iio_mem_nhds hts)] with j hj; exact hj.le
-    filter_upwards [hn.eventually hmono, hx.eventually hI, hxs,
-      hn.eventually ((tendsto_order.1 hps).2 c hcs)] with j hmonoj hxjI hxsj hFsj
-    exact lt_of_le_of_lt (hmonoj hxjI hsI hxsj) hFsj
+  have h := tendsto_uncurry_nhds_prod_of_monotoneOn_of_tendsto hI hmono hg hpoint
+  exact h.comp (hx.prodMk hn)
 /-- **Moving-point limit of eventually antitone functions.** Dual of the monotone version: no
 two-sided accumulation of `t` is required. -/
 theorem tendsto_comp_nhds_of_antitoneOn {ι κ : Type*} {l : Filter ι} {l' : Filter κ} {F : α → κ → β}
