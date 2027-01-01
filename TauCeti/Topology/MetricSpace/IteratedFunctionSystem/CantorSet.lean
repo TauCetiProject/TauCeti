@@ -12,6 +12,7 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SelfSimilarMea
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
+import TauCeti.Data.Real.Supremum
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.NaturalMeasure
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMulAdd
@@ -154,19 +155,6 @@ private theorem div_rpow_eq_two_mul (hc₀ : 0 < c) {s y : ℝ} (hcs : c ^ s = 1
   rw [Real.div_rpow hy hc₀.le, hcs]
   ring
 
-/-- A quantity that is at most `1`, and at most `e / 2` as soon as it is at most `e ≥ 0`, is not
-positive. Self-similarity is used in this form. -/
-private theorem nonpos_of_forall_le_half {α : Type*} {P : α → Prop} {f : α → ℝ}
-    (h₁ : ∀ a, P a → f a ≤ 1)
-    (h : ∀ e, 0 ≤ e → (∀ a, P a → f a ≤ e) → ∀ a, P a → f a ≤ e / 2) {a : α} (ha : P a) :
-    f a ≤ 0 := by
-  have key (n : ℕ) : ∀ a, P a → f a ≤ (1 / 2) ^ n := by
-    induction n with
-    | zero => simpa using h₁
-    | succ n ih => simpa [pow_succ, div_eq_mul_inv] using h _ (by positivity) ih
-  exact ge_of_tendsto' (tendsto_pow_atTop_nhds_zero_of_lt_one one_half_pos.le
-    (one_half_lt_one (α := ℝ))) fun n ↦ key n a ha
-
 /-- The inequality behind the sharp mass bound: two end pieces of lengths `a, b ≤ c` of an interval
 of length `a + b + (1 - 2 c)`, separated by the gap of length `1 - 2 c`. -/
 private theorem rpow_add_rpow_le (hc₀ : 0 < c) (hc : c ≤ 1 / 2) {s a b : ℝ} (hs₀ : 0 ≤ s)
@@ -226,9 +214,13 @@ private theorem measureReal_Icc_zero_le {hc₀ : 0 < c} {hc₁ : c < 1} (hc : c 
     (hs₁ : s ≤ 1) (hcs : c ^ s = 1 / 2)
     (hμ : (symmetricCantorIFS c hc₀ hc₁).IsSelfSimilarMeasure (fun _ ↦ 2⁻¹) μ) {x : ℝ}
     (hx : 0 ≤ x) : μ.real (Icc 0 x) ≤ x ^ s := by
-  refine sub_nonpos.1 (nonpos_of_forall_le_half (P := (0 ≤ ·))
-    (f := fun x ↦ μ.real (Icc 0 x) - x ^ s) (fun x hx ↦ ?_) (fun e he ih x hx ↦ ?_) hx)
+  refine sub_nonpos.1 (Real.le_of_forall_le_half_or_le (B := 1)
+    (f := fun x : Ici (0 : ℝ) ↦ μ.real (Icc 0 x.val) - x.val ^ s) (fun ⟨x, hx⟩ ↦ ?_) le_rfl
+    (fun e he ih ⟨x, hx⟩ ↦ .inl ?_) ⟨x, hx⟩)
   · linarith [Real.rpow_nonneg hx s, measureReal_le_one (μ := μ) (s := Icc 0 x)]
+  replace ih (y : ℝ) (hy : 0 ≤ y) : μ.real (Icc 0 y) - y ^ s ≤ e := ih ⟨y, hy⟩
+  replace hx : 0 ≤ x := hx
+  dsimp only
   rcases le_total 1 x with hx₂ | hx₂
   · linarith [Real.one_le_rpow hx₂ hs₀.le, measureReal_le_one (μ := μ) (s := Icc 0 x)]
   rw [measureReal_Icc_eq hμ]
@@ -311,21 +303,21 @@ private theorem measureReal_Icc_le {hc₀ : 0 < c} {hc₁ : c < 1} (hc : c ≤ 1
     (hs₁ : s ≤ 1) (hcs : c ^ s = 1 / 2)
     (hμ : (symmetricCantorIFS c hc₀ hc₁).IsSelfSimilarMeasure (fun _ ↦ 2⁻¹) μ) {u v : ℝ}
     (huv : u ≤ v) : μ.real (Icc u v) ≤ (v - u) ^ s := by
-  refine sub_nonpos.1 (nonpos_of_forall_le_half (P := fun p : ℝ × ℝ ↦ p.1 ≤ p.2)
-    (f := fun p ↦ μ.real (Icc p.1 p.2) - (p.2 - p.1) ^ s) (fun p hp ↦ ?_) (fun e he ih p hp ↦ ?_)
-    (a := (u, v)) huv)
-  · linarith [Real.rpow_nonneg (sub_nonneg.2 hp) s, measureReal_le_one (μ := μ) (s := Icc p.1 p.2)]
-  obtain ⟨u, v⟩ := p
+  refine sub_nonpos.1 (Real.le_of_forall_le_half_or_le (B := 1)
+    (f := fun p : {p : ℝ × ℝ // p.1 ≤ p.2} ↦ μ.real (Icc p.val.1 p.val.2) - (p.val.2 - p.val.1) ^ s)
+    (fun ⟨(u, v), hp⟩ ↦ ?_) le_rfl (fun e he ih ⟨(u, v), hp⟩ ↦ .inl ?_) ⟨(u, v), huv⟩)
+  · linarith [Real.rpow_nonneg (sub_nonneg.2 hp) s, measureReal_le_one (μ := μ) (s := Icc u v)]
+  replace ih (a b : ℝ) (hab : a ≤ b) : μ.real (Icc a b) - (b - a) ^ s ≤ e := ih ⟨(a, b), hab⟩
   dsimp only at hp ⊢
   rcases lt_or_ge v (1 - c) with hv | hv
-  · have h₁ := ih (u / c, v / c) (by dsimp only; gcongr)
+  · have h₁ := ih (u / c) (v / c) (by gcongr)
     have h₂ := measureReal_Icc_nonpos hμ (u := (u - (1 - c)) / c)
       (.inl (div_neg_of_neg_of_pos (sub_neg.2 hv) hc₀))
     rw [← sub_div, div_rpow_eq_two_mul hc₀ hcs (sub_nonneg.2 hp)] at h₁
     rw [measureReal_Icc_eq hμ]
     linarith
   rcases lt_or_ge c u with hu | hu
-  · have h₁ := ih ((u - (1 - c)) / c, (v - (1 - c)) / c) (by dsimp only; gcongr)
+  · have h₁ := ih ((u - (1 - c)) / c) ((v - (1 - c)) / c) (by gcongr)
     have h₂ := measureReal_Icc_nonpos hμ (v := v / c) (.inr ((one_lt_div hc₀).2 hu))
     rw [← sub_div, sub_sub_sub_cancel_right, div_rpow_eq_two_mul hc₀ hcs (sub_nonneg.2 hp)] at h₁
     rw [measureReal_Icc_eq hμ]
@@ -418,20 +410,14 @@ For `c ≤ 1/2` and `t = K` this is an equality. For `c > 1/2` the measure is `0
 theorem hausdorffMeasure_symmetricCantor_inter_le (hc₀ : 0 < c) (hc₁ : c < 1) (hK : IsCompact K)
     (heq : (fun x ↦ c * x) '' K ∪ (fun x ↦ c * x + (1 - c)) '' K = K) (t : Set ℝ) :
     μH[Real.log 2 / Real.log c⁻¹] (t ∩ K) ≤ ediam t ^ (Real.log 2 / Real.log c⁻¹) := by
-  rcases lt_or_ge (1 / 2) c with hc | hc
-  · have hs : 1 < Real.log 2 / Real.log c⁻¹ :=
-      (one_lt_div (Real.log_pos ((one_lt_inv₀ hc₀).2 hc₁))).2
-        (Real.log_lt_log (by positivity) ((inv_lt_comm₀ hc₀ two_pos).2 (by simpa using hc)))
-    rw [Real.hausdorffMeasure_of_finrank_lt (by rwa [Module.finrank_self, Nat.cast_one])]
-    exact zero_le
   rcases K.eq_empty_or_nonempty with rfl | hne
   · simp
   have hA := (isAttractor_symmetricCantorIFS_iff hc₀ hc₁).2 ⟨hK, hne, heq⟩
-  obtain ⟨μ, ⟨_, hμ⟩, -⟩ := hA.existsUnique_isSelfSimilarMeasure (p := fun _ ↦ 2⁻¹)
-    (by rw [Fintype.sum_bool, ENNReal.inv_two_add_inv_two])
-  rw [← Measure.restrict_apply' hK.measurableSet,
-    ← hμ.eq_hausdorffMeasure_restrict_symmetricCantor hc hA]
-  exact measure_le_ediam_rpow hc hμ t
+  -- The single set `t` covers `t ∩ K`.
+  refine (hA.hausdorffMeasure_le_tsum (sum_symmetricCantorIFS_ratio_rpow hc₀ hc₁) inter_subset_right
+    (t := fun _ : Unit ↦ t) (subset_iUnion_of_subset () inter_subset_left)).trans ?_
+  rw [tsum_fintype, Fintype.sum_unique]
+  exact iSup_le fun _ ↦ le_rfl
 
 /-! ### Dimensions -/
 

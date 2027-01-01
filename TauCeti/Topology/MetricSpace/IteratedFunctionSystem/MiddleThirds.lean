@@ -14,7 +14,10 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CodingMap
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SelfSimilarMeasure
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.BiasedBinary
+import TauCeti.Probability.Distributions.Uniform.Basic
 import TauCeti.Topology.Instances.CantorSet
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CantorSet
 
@@ -64,7 +67,7 @@ normalising factor, and it gives every set `t` mass at most `(diam t) ^ s`. Cons
 public section
 
 open Metric MeasureTheory ProbabilityTheory Set
-open scoped ENNReal NNReal Topology
+open scoped Topology
 
 namespace TauCeti
 
@@ -118,16 +121,6 @@ theorem isCodingMap_cantorIFS :
 
 /-! ### The Cantor measure -/
 
-/-- A fair coin gives both of its values the mass `2⁻¹`. -/
-private theorem bernoulliMeasure_half_singleton :
-    (fun b ↦ Ber(true, false, unitInterval.half) {b}) = fun _ ↦ (2⁻¹ : ℝ≥0∞) := by
-  have hhalf : unitInterval.toNNReal unitInterval.half = 2⁻¹ := by
-    ext
-    simp
-  ext b
-  rw [bernoulliMeasure_def, unitInterval.symm_half, hhalf]
-  cases b <;> simp
-
 /-- The law of the binary number coded by the tosses of a fair coin is uniform on `[0, 1]`. -/
 private theorem map_infinitePi_ofDigits_two :
     (Measure.infinitePi fun _ : ℕ ↦ Ber(true, false, unitInterval.half)).map
@@ -153,8 +146,13 @@ theorem map_infinitePi_cantorSetEquivNatToBool_symm :
   have hD : Measurable D := (Real.continuous_ofDigits.comp (by fun_prop)).measurable
   have hC (ω : ℕ → Bool) : cantorFunction (cantorSetEquivNatToBool.symm ω) = D ω :=
     cantorFunction_cantorSetEquivNatToBool_symm ω
-  have hPD {A : Set ℝ} (hA : MeasurableSet A) : P (D ⁻¹' A) = volume (A ∩ Icc 0 1) := by
-    rw [← Measure.map_apply hD hA, map_infinitePi_ofDigits_two, Measure.restrict_apply hA]
+  have hPD {A : Set ℝ} (hA : MeasurableSet A) :
+      P (D ⁻¹' A) = volume.restrict (Icc (0 : ℝ) 1) A := by
+    rw [← Measure.map_apply hD hA, map_infinitePi_ofDigits_two]
+  have hU (x : ℝ) : volume.restrict (Icc (0 : ℝ) 1) (Iic (cantorFunction x)) =
+      ENNReal.ofReal (cantorFunction x) := by
+    rw [← ofReal_cdf, Probability.cdf_volume_restrict_Icc_zero_one
+      ⟨cantorFunction_nonneg x, cantorFunction_le_one x⟩]
   refine Measure.ext_of_Iic _ _ fun x ↦ ?_
   have hlim : Filter.Tendsto cantorStieltjesFunction Filter.atBot (𝓝 0) := by
     rw [coe_cantorStieltjesFunction]
@@ -166,16 +164,9 @@ theorem map_infinitePi_cantorSetEquivNatToBool_symm :
   apply le_antisymm
   · calc _ ≤ P (D ⁻¹' Iic (cantorFunction x)) :=
           measure_mono fun ω hω ↦ (hC ω).symm.trans_le (monotone_cantorFunction hω)
-      _ = ENNReal.ofReal (cantorFunction x) := by
-          rw [hPD measurableSet_Iic,
-            show Iic (cantorFunction x) ∩ Icc 0 1 = Icc 0 (cantorFunction x) by
-              grind [cantorFunction_nonneg x, cantorFunction_le_one x],
-            Real.volume_Icc, sub_zero]
+      _ = ENNReal.ofReal (cantorFunction x) := by rw [hPD measurableSet_Iic, hU]
   · calc ENNReal.ofReal (cantorFunction x) = P (D ⁻¹' Iio (cantorFunction x)) := by
-          rw [hPD measurableSet_Iio,
-            show Iio (cantorFunction x) ∩ Icc 0 1 = Ico 0 (cantorFunction x) by
-              grind [cantorFunction_nonneg x, cantorFunction_le_one x],
-            Real.volume_Ico, sub_zero]
+          rw [hPD measurableSet_Iio, measure_congr Iio_ae_eq_Iic, hU]
       _ ≤ _ := measure_mono fun ω hω ↦
           not_lt.1 fun h ↦ hω.not_ge ((monotone_cantorFunction h.le).trans_eq (hC ω))
 
@@ -183,7 +174,7 @@ theorem map_infinitePi_cantorSetEquivNatToBool_symm :
 the self-similar probability measure of `cantorIFS` with equal weights. -/
 theorem isSelfSimilarMeasure_cantorStieltjesFunction_measure :
     cantorIFS.IsSelfSimilarMeasure (fun _ ↦ 2⁻¹) cantorStieltjesFunction.measure := by
-  rw [← map_infinitePi_cantorSetEquivNatToBool_symm, ← bernoulliMeasure_half_singleton]
+  rw [← map_infinitePi_cantorSetEquivNatToBool_symm, ← funext Bool.bernoulliMeasure_half_singleton]
   exact isCodingMap_cantorIFS.isSelfSimilarMeasure_map_infinitePi _
 
 /-- **The Cantor measure is a Hausdorff measure.** The Cantor measure is the restriction to the

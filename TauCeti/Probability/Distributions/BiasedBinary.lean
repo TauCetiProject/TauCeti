@@ -11,11 +11,13 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.ProductMeasure
 
 import TauCeti.Analysis.SpecificLimits.MaxOneSubPow
+import TauCeti.Dynamics.Circle.BinaryExpansion.Haar
 import TauCeti.MeasureTheory.Measure.IntegerSlabs
 import TauCeti.Probability.Cdf
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Digits
-import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.NaturalMeasure
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SelfSimilarMeasure
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # The biased binary law
@@ -49,7 +51,7 @@ interval in `[0, 1]`.
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped ENNReal unitInterval
+open scoped unitInterval
 
 namespace TauCeti
 
@@ -207,20 +209,10 @@ theorem nullSingletonClass_biasedBinary (h0 : 0 < p) (h1 : p < 1) :
 independent and each is `0` or `1` with probability `1 / 2`, the number is uniformly distributed in
 `[0, 1]`. -/
 theorem biasedBinary_half : biasedBinary unitInterval.half = volume.restrict (Icc 0 1) := by
-  have h := (isCodingMap_ofDigits one_lt_two).isSelfSimilarMeasure_map_infinitePi
-    Ber((0 : Fin 2), 1, unitInterval.half)
-  rw [← biasedBinary_def] at h
-  have hhalf : unitInterval.toNNReal unitInterval.half = 2⁻¹ := by
-    ext
-    simp
-  have hw : (fun i ↦ Ber((0 : Fin 2), 1, unitInterval.half) {i}) =
-      fun i ↦ ((digitIFS one_lt_two).ratio i : ℝ≥0∞) ^ (1 : ℝ) := by
-    ext i
-    rw [bernoulliMeasure_def, unitInterval.symm_half, hhalf]
+  have h : Ber((0 : Fin 2), 1, unitInterval.half) = uniformOn univ := by
+    refine Measure.ext_of_singleton fun i ↦ ?_
+    rw [Probability.uniformOn_univ_singleton]
     fin_cases i <;> simp
-  rw [hw] at h
-  simpa [hausdorffMeasure_real] using
-    h.eq_inv_smul_hausdorffMeasure_restrict (isAttractor_digitIFS one_lt_two)
-      (by simp [hausdorffMeasure_real])
+  rw [biasedBinary_def, h, measurePreserving_ofDigits.map_eq, restrict_Ico_eq_restrict_Icc]
 
 end TauCeti
