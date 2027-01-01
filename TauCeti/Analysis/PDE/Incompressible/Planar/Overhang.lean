@@ -10,9 +10,10 @@ public import Mathlib.Topology.Algebra.Ring.Real
 /-!
 # Overhanging free surfaces
 
-For a planar fluid region above the horizontal bed at height zero, test the horizontal
-projection on the part of the frontier strictly above the bed. A vertical chord with both
-ends outside the fluid and above the bed detects an overhang.
+A vertical chord can show that horizontal projection fails to be injective on the part of
+a planar set's frontier above the bed at height zero. When this part of the frontier is
+the free surface, the surface is overhanging, meaning it cannot be written as a graph
+over the horizontal coordinate.
 -/
 
 public section
@@ -21,8 +22,9 @@ open Set
 
 namespace TauCeti
 
-/-- If a vertical open segment lies in the fluid and both endpoints lie outside it above
-the bed, the free surface is overhanging. No regularity of the region is required. -/
+/-- Suppose an open vertical segment of positive length lies in `Ω` and both endpoints
+lie outside `Ω` at positive heights. Then horizontal projection is not injective on the
+part of the frontier of `Ω` above the bed at height zero. -/
 theorem not_injOn_fst_frontier_of_vertical_chord {Ω : Set (ℝ × ℝ)} {x a b : ℝ}
     (ha : 0 < a) (hab : a < b) (hseg : MapsTo (Prod.mk x) (Ioo a b) Ω)
     (hlo : (x, a) ∉ Ω) (hhi : (x, b) ∉ Ω) :
