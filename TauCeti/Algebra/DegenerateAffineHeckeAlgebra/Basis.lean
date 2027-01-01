@@ -284,6 +284,14 @@ theorem polynomialBasis_repr (z : DegenerateAffineHeckeAlgebra k n) :
   rw [polynomialBasis, LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply,
     ofFinsupp_polynomialPermRepresentation_single_one]
 
+/-- Over a commutative coefficient ring, the polynomial-basis coordinates of a polynomial image
+are the input polynomial at the identity permutation and zero elsewhere. -/
+@[simp]
+theorem polynomialBasis_repr_polynomialMap (f : MvPolynomial (Fin n) k) :
+    (polynomialBasis k n).repr (polynomialMap k n f) = Finsupp.single 1 f := by
+  simp [polynomialBasis_repr, polynomialPermRepresentation_polynomialMap, Finsupp.smul_single,
+    smul_eq_mul]
+
 variable (k n)
 
 /-- **The PBW basis** `x^a * w` of the degenerate affine Hecke algebra, indexed by exponent vectors
