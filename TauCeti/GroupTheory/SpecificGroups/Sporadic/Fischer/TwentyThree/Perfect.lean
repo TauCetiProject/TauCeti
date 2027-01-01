@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Basic
 import TauCeti.Algebra.Group.Subgroup.Closure
-import TauCeti.Data.Nat.MarkCycles
 import TauCeti.GroupTheory.Abelianization.Exponent
 import TauCeti.GroupTheory.IsPerfect
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Word
@@ -169,11 +168,10 @@ private theorem markCycles_wordImage_normalGeneratorWord :
 
 /-- The twenty-third power of `Fi23.normalGenerator` is the identity. -/
 theorem normalGenerator_pow_twenty_three : normalGenerator ^ 23 = 1 := by
-  refine Equiv.ext fun x ↦ Fin.ext ?_
-  rw [← Equiv.Perm.iterate_eq_pow, (semiconj_normalGenerator.iterate_right 23).eq,
-    Equiv.Perm.one_apply]
-  exact (Nat.isPeriodicPt_of_markCycles_add_one_eq_two_pow
-    markCycles_wordImage_normalGeneratorWord x.isLt).eq
+  refine Equiv.ext fun x ↦ ?_
+  rw [← Equiv.Perm.iterate_eq_pow, Equiv.Perm.one_apply]
+  exact (semiconj_normalGenerator.isPeriodicPt_of_markCycles_add_one_eq_two_pow
+    markCycles_wordImage_normalGeneratorWord x).eq
 
 /-- The element `Fi23.normalGenerator` has order twenty-three. -/
 theorem orderOf_normalGenerator : orderOf normalGenerator = 23 :=

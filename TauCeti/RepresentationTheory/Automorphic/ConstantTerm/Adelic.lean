@@ -45,6 +45,8 @@ whole group is `⊥`.
   (`TauCeti.AdelicPoints.constantTerm_eq_zero_of_isParabolic`). Both hold for closed subgroups
   `R_u(Q) ⊆ P ⊆ Q` (`TauCeti.AdelicPoints.constantTerm_constantTerm_of_le`,
   `TauCeti.AdelicPoints.constantTerm_eq_zero_of_le`).
+* `TauCeti.AdelicPoints.constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite`: the constant
+  term computed in the coordinates `∏_w G(K_w) × G(𝔸_{K,f})`.
 * `TauCeti.AdelicPoints.forall_isParabolic_constantTerm_eq_zero_iff`: the constant terms along all
   proper parabolic subgroups vanish exactly when those along the maximal ones do.
 
@@ -183,6 +185,24 @@ theorem constantTerm_eq_zero_of_isParabolic {P Q : HopfIdeal K G}
     (h : constantTerm Q f = 0) : constantTerm P f = 0 :=
   constantTerm_eq_zero_of_le hQP (hP.le_unipotentRadical_of_le hQP) hf hinv h
 
+/-- **The constant term in coordinates.** For a function `f` on `∏_w G(K_w) × G(𝔸_{K,f})` which is
+left invariant under the rational points of the unipotent radical `N` of `P`, the constant term
+along the adelic points of `N` is the constant term along `P` of `f` as a function on `G(𝔸_K)`. -/
+theorem constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite (P : HopfIdeal K G)
+    {f : (∀ w, InfiniteLocalPoints K G w) × FiniteAdelicPoints (𝓞 K) K G → V}
+    (hf : Measurable[borel _, borel V] f)
+    (hinv : ∀ γ ∈ rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K G ⊓
+      unipotentRadicalPointsOfInfinitePlacesFinite P, ∀ x, f (γ * x) = f x)
+    (x : AdelicPoints (𝓞 K) K G) :
+    (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K G).constantTerm
+        (unipotentRadicalPointsOfInfinitePlacesFinite P) f
+        (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G x) =
+      constantTerm P (fun y ↦ f (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G y)) x :=
+  Subgroup.constantTerm_map_continuousMulEquiv _ _
+    (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G)
+    (rationalSubgroupOfInfinitePlacesFinite_def _ _ _).symm
+    (unipotentRadicalPointsOfInfinitePlacesFinite_def P).symm hf hinv x
+
 /-- **Cuspidality can be tested on maximal parabolic subgroups.** Let `G` be reductive and `f` a
 Borel measurable left `G(K)`-invariant function. The constant terms of `f` along all proper
 parabolic subgroups vanish exactly when those along the maximal parabolic subgroups do. -/
@@ -192,7 +212,8 @@ theorem forall_isParabolic_constantTerm_eq_zero_iff (hG : reductiveCommHopfAlgPr
     (∀ P : HopfIdeal K G, HopfIdeal.IsParabolic K G.obj P → P ≠ ⊥ → constantTerm P f = 0) ↔
       ∀ P : HopfIdeal K G, HopfIdeal.IsMaximalParabolic K G.obj P → constantTerm P f = 0 := by
   refine ⟨fun h P hP ↦ h P hP.isParabolic hP.ne_bot, fun h P hP hP' ↦ ?_⟩
-  obtain ⟨Q, hQP, hQ⟩ := hP.exists_isMaximalParabolic_le hP' hG
+  have := hG.smooth
+  obtain ⟨Q, hQP, hQ⟩ := hP.exists_isMaximalParabolic_le hP' hG.geometricallyConnected
   exact constantTerm_eq_zero_of_isParabolic hP hQP hf (fun γ _ ↦ hinv γ) (h Q hQ)
 
 end AdelicPoints

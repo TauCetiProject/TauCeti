@@ -31,6 +31,10 @@ tableau labels the skew cells bijectively, and a row in which no letter repeats 
 strictly. For a straight shape `μ` with `n` cells this says that the Kostka number
 `K_{μ (1ⁿ)}` is the number of standard tableaux of shape `μ` (`TauCeti.kostkaNumber_ones`).
 
+A semistandard skew tableau with the same content as a standard one, possibly of another shape, has
+standard content (`TauCeti.SkewStandardYoungTableau.coe_content_eq_of_content_eq`). So an operation
+that preserves the content takes standard tableaux to standard tableaux.
+
 ## References
 
 * W. Fulton, *Young Tableaux*, Sections 1.1 and 2.1.
@@ -179,6 +183,15 @@ theorem content_toSemistandard (T : SkewStandardYoungTableau inner outer) (k : �
     have he := toSemistandard_apply T ⟨c, hc⟩
     exact hk (h ▸ he ▸ (T ⟨c, hc⟩).isLt)
 
+/-- A semistandard skew tableau with the content of a standard one, of any shape, has standard
+content: it uses each letter below its number of cells once, and no other letter. -/
+theorem coe_content_eq_of_content_eq {inner' outer' : YoungDiagram}
+    (T : SkewStandardYoungTableau inner outer) {S : SkewSemistandardYoungTableau inner' outer'}
+    (h : S.content = T.toSemistandard.content) :
+    ⇑S.content = fun k => if k < outer'.card - inner'.card then 1 else 0 := by
+  rw [← S.sum_content, h, SkewSemistandardYoungTableau.sum_content]
+  exact funext T.content_toSemistandard
+
 section OfSemistandard
 
 /-- A skew tableau using each letter below the number of skew cells once, and no other letter,
@@ -233,6 +246,21 @@ theorem ofSemistandard_apply (T : SkewSemistandardYoungTableau inner outer)
     (c : ↥(outer.cells \ inner.cells)) : (ofSemistandard T hT c).val = T c.val.1 c.val.2 :=
   (rfl)
 
+/-- Forgetting that the standard tableau of a semistandard skew tableau `T` of standard content is
+standard gives `T` back. -/
+@[simp]
+theorem toSemistandard_ofSemistandard (T : SkewSemistandardYoungTableau inner outer)
+    (hT : ⇑T.content = fun k => if k < outer.card - inner.card then 1 else 0) :
+    (ofSemistandard T hT).toSemistandard = T :=
+  SkewSemistandardYoungTableau.ext_of_mem_sdiff fun i j h =>
+    (toSemistandard_apply _ ⟨(i, j), h⟩).trans (ofSemistandard_apply _ _ _)
+
+/-- The standard tableau of the semistandard tableau of a standard skew tableau `T` is `T`. -/
+@[simp]
+theorem ofSemistandard_toSemistandard (T : SkewStandardYoungTableau inner outer) :
+    ofSemistandard T.toSemistandard (funext T.content_toSemistandard) = T :=
+  ext fun c => Fin.ext (by rw [ofSemistandard_apply, toSemistandard_apply])
+
 end OfSemistandard
 
 variable (inner outer) in
@@ -243,13 +271,8 @@ noncomputable def toSemistandardEquiv : SkewStandardYoungTableau inner outer ≃
       ⇑T.content = fun k => if k < outer.card - inner.card then 1 else 0} where
   toFun T := ⟨T.toSemistandard, funext T.content_toSemistandard⟩
   invFun T := ofSemistandard T.val T.property
-  left_inv T := ext fun c => Fin.ext (by rw [ofSemistandard_apply, toSemistandard_apply])
-  right_inv T := by
-    refine Subtype.ext (SkewSemistandardYoungTableau.ext fun i j => ?_)
-    by_cases h : (i, j) ∈ outer.cells \ inner.cells
-    · exact (toSemistandard_apply _ ⟨(i, j), h⟩).trans (ofSemistandard_apply _ _ _)
-    · rw [SkewSemistandardYoungTableau.zeros_of_notMem_sdiff _ h,
-        SkewSemistandardYoungTableau.zeros_of_notMem_sdiff _ h]
+  left_inv T := T.ofSemistandard_toSemistandard
+  right_inv T := Subtype.ext (toSemistandard_ofSemistandard T.val T.property)
 
 /-- The equivalence with semistandard skew tableaux of standard content forgets standardness. -/
 @[simp]
@@ -257,6 +280,15 @@ theorem coe_toSemistandardEquiv_apply (T : SkewStandardYoungTableau inner outer)
     (toSemistandardEquiv inner outer T : SkewSemistandardYoungTableau inner outer) =
       T.toSemistandard :=
   (rfl)
+
+/-- Forgetting that the standard skew tableau with given semistandard tableau is standard gives this
+semistandard tableau. -/
+@[simp]
+theorem toSemistandard_toSemistandardEquiv_symm_apply
+    (T : {T : SkewSemistandardYoungTableau inner outer //
+      ⇑T.content = fun k => if k < outer.card - inner.card then 1 else 0}) :
+    ((toSemistandardEquiv inner outer).symm T).toSemistandard = T := by
+  rw [← coe_toSemistandardEquiv_apply, Equiv.apply_symm_apply]
 
 private def transposeCells (inner outer : YoungDiagram) :
     ↥(outer.transpose.cells \ inner.transpose.cells) ≃ ↥(outer.cells \ inner.cells) :=
