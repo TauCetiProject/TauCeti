@@ -8,12 +8,11 @@ module
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.Order.Interval.Set.Nat
 import Mathlib.RingTheory.SimpleModule.Rank
 import TauCeti.Algebra.Module.Submodule.Quotient.Ioo
 import TauCeti.LinearAlgebra.Dimension.ProperSubspace
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.Order.Chain
+import TauCeti.Order.Height
 import TauCeti.Order.Hom.Set
 import TauCeti.Order.Interval.Set.OrdConnected
 
@@ -168,19 +167,20 @@ theorem _root_.IsChain.finite_and_ncard_inter_Ioc_maximalIdeal_smul_le_finrank_r
     exact Submodule.finrank_strictMono (e.strictMono hlt)
   have hmono : StrictMono f := Submodule.finrank_strictMono.comp (e.strictMono.comp j.strictMono)
   have hs : IsChain (· ≤ ·) S := hC.mono Set.inter_subset_left
-  have hinj := (isChain_coe_univ_iff.mpr hs).injOn_of_strictMonoOn (hmono.strictMonoOn _)
-  have hfinite : S.Finite :=
-    Set.finite_coe_iff.mp <| Set.finite_univ_iff.mp <|
-      Set.Finite.of_injOn hmaps hinj (Set.finite_Ioc ..)
-  refine ⟨hfinite, ?_, fun hL hn ↦ (Set.ncard_pos hfinite).mpr ⟨L, hL, ?_, le_rfl⟩⟩
-  · rw [← Set.ncard_coe S]
-    simpa only [Set.ncard_Ioc_nat, Nat.sub_zero] using
-      Set.ncard_le_ncard_of_injOn f hmaps hinj (Set.finite_Ioc ..)
-  · have := Module.nontrivial_of_finrank_pos hn
-    have h : e ⟨maximalIdeal R • L, le_rfl, hle⟩ < e ⟨L, hle, le_rfl⟩ := by
-      rw [hleft, iccOrderIsoResidueSubmodule_right]
-      exact bot_lt_top
-    exact e.lt_iff_lt.mp h
+  have hcard : S.encard ≤ finrank (ResidueField R) (ResidueField R ⊗[R] L) := by
+    have h := (Set.encard_le_chainHeight_of_isChain Set.univ Set.univ subset_rfl
+      (isChain_coe_univ_iff.mpr hs)).trans <|
+      Set.chainHeight_le_card_of_strictMonoOn
+        (s := Finset.Ioc 0 (finrank (ResidueField R) (ResidueField R ⊗[R] L))) Set.univ f
+        (hmono.strictMonoOn _) (by simpa only [Finset.coe_Ioc] using hmaps)
+    rwa [Set.encard_univ, Nat.card_Ioc, Nat.sub_zero] at h
+  obtain ⟨hfinite, hncard⟩ := Set.encard_le_coe_iff_finite_ncard_le.mp hcard
+  refine ⟨hfinite, hncard, fun hL hn ↦ (Set.ncard_pos hfinite).mpr ⟨L, hL, ?_, le_rfl⟩⟩
+  have := Module.nontrivial_of_finrank_pos hn
+  have h : e ⟨maximalIdeal R • L, le_rfl, hle⟩ < e ⟨L, hle, le_rfl⟩ := by
+    rw [hleft, iccOrderIsoResidueSubmodule_right]
+    exact bot_lt_top
+  exact e.lt_iff_lt.mp h
 
 /-- The submodules strictly between `𝔪 L` and `L` are the proper nonzero subspaces of the residue
 space `κ ⊗[R] L ≅ L ⧸ 𝔪 L`. -/
