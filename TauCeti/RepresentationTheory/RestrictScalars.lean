@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Invariants
+import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.RepresentationTheory.Intertwining.Semilinear
 
 /-!
 # Restricting the scalars of a representation
@@ -65,14 +68,13 @@ theorem asAlgebraHom_restrictScalars {R k G V : Type*} [CommSemiring R] [CommSem
     (ρ : Representation k G V) (a : MonoidAlgebra R G) :
     (ρ.restrictScalars R).asAlgebraHom a =
       (ρ.asAlgebraHom (MonoidAlgebra.mapAlgHom G (Algebra.ofId R k) a)).restrictScalars R := by
-  induction a using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb => simp only [map_add, ha, hb, LinearMap.restrictScalars_add]
-  | single g r =>
-    refine LinearMap.ext fun v => ?_
-    simp only [asAlgebraHom_single, LinearMap.smul_apply, restrictScalars_apply,
-      LinearMap.restrictScalars_apply, MonoidAlgebra.mapAlgHom_single, Algebra.ofId_apply,
-      algebraMap_smul]
+  let f : V →ₛₗ[algebraMap R k] V :=
+    (LinearMap.id : V →ₗ[R] V).toSemilinearMapOfCompHom fun r v => (algebraMap_smul k r v).symm
+  have hf (v : V) : f v = v := by simp [f]
+  refine LinearMap.ext fun v => ?_
+  simpa only [hf, MonoidAlgebra.mapAlgHom_ofId_apply, LinearMap.restrictScalars_apply] using
+    f.map_asAlgebraHom_apply_of_intertwines (ρ := ρ.restrictScalars R) (τ := ρ)
+      (fun g x => by rw [hf, hf, restrictScalars_apply]) a v
 
 section Equivalence
 
