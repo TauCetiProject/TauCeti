@@ -54,8 +54,8 @@ action of `G`.
 * `TauCeti.HaarMeasureWithValues.rightTranslation_apply_eq_smul`: right translation by `g`
   multiplies every Haar measure by `χ_G(g)`.
 * `TauCeti.HaarMeasureWithValues.apply_op_smul`: `μ(K g) = χ_G(g) μ(K)` for every compact open `K`.
-* `TauCeti.HaarMeasureWithValues.rightTranslation_apply_of_mem`: right translation by an element of a
-  compact open subgroup preserves every Haar measure.
+* `TauCeti.HaarMeasureWithValues.rightTranslation_apply_of_mem`: right translation by an element of
+  a compact open subgroup preserves every Haar measure.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_apply_of_mem`: `χ_G` is trivial on every
   compact open subgroup, also when its pro-order is not invertible.
 * `TauCeti.HaarMeasureWithValues.isSmoothCharacter_rightTranslationCharacter`: `χ_G` is smooth.

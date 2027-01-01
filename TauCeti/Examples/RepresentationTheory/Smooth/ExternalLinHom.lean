@@ -21,8 +21,8 @@ import TauCeti.RepresentationTheory.Smooth.Admissible.IntertwiningMap
   formal degree `μ(G)⁻¹`.
 * *Complex coefficients.* Let `G` have a compact open subgroup and let `μ` be a nonzero bi-invariant
   Haar measure. For an irreducible admissible complex representation, `C_c^∞(G)` maps onto
-  `End(V)^∞`. If `G` is locally profinite and the matrix coefficients of an irreducible complex
-  representation are compactly supported, the formal degree gives an equivariant section.
+  `End(V)^∞`. If the matrix coefficients of an irreducible complex representation are compactly
+  supported, it is admissible and the formal degree gives an equivariant section.
 -/
 
 public section
@@ -114,15 +114,18 @@ example [ρ.IsAdmissible] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) (
   integratedActionTwoSided_surjective
     (IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible hG).surjective hμ hμr
 
-/-- For an irreducible compact complex representation of a locally profinite group and a nonzero
-bi-invariant Haar measure, the formal degree splits `C_c^∞(G) → End(V)^∞`. -/
-example [ρ.HasCompactMatrixCoefficients] (hG : HasCofinalUnitProOrder ℂ G) {U : OpenSubgroup G}
-    (hU : IsCompact (U : Set G)) (hA : HasUnitProOrder ℂ U) (hμ : μ ≠ 0)
-    (hμr : ∀ g, rightTranslation ℂ ℂ G g μ = μ) :
-    haveI := HasCompactMatrixCoefficients.isAdmissible (ρ := ρ) hG
+/-- For an irreducible compact complex representation of a group with a compact open subgroup `U`
+and a nonzero bi-invariant Haar measure, the formal degree splits `C_c^∞(G) → End(V)^∞`. -/
+example [ρ.HasCompactMatrixCoefficients] {U : OpenSubgroup G} (hU : IsCompact (U : Set G))
+    (hμ : μ ≠ 0) (hμr : ∀ g, rightTranslation ℂ ℂ G g μ = μ) :
+    haveI : CompactSpace U := isCompact_iff_compactSpace.1 hU
+    have hA : HasUnitProOrder ℂ U := hasUnitProOrder_of_algebra ℂ
+    haveI := HasCompactMatrixCoefficients.isAdmissible (ρ := ρ) hU hA
     (integratedActionTwoSided μ ρ hμr).comp (ρ.formalDegreeSection μ hU hA) =
       IntertwiningMap.id _ :=
-  have := HasCompactMatrixCoefficients.isAdmissible (ρ := ρ) hG
+  have : CompactSpace U := isCompact_iff_compactSpace.1 hU
+  have hA : HasUnitProOrder ℂ U := hasUnitProOrder_of_algebra ℂ
+  have := HasCompactMatrixCoefficients.isAdmissible (ρ := ρ) hU hA
   open scoped ComplexOrder in
   (hasFormalDegree_formalDegree
     (IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible ⟨U, hU⟩).surjective

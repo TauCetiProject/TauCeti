@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Stabilizer
+public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.Tensor.External
 import TauCeti.RepresentationTheory.Character.Basic
 import all TauCeti.RepresentationTheory.LinHom.Basic

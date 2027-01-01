@@ -55,7 +55,8 @@ admissible.
 * `Representation.HasCompactMatrixCoefficients.finiteDimensional_invariants`: the vectors of a
   finitely generated compact representation fixed by `K` form a finite-dimensional space.
 * `Representation.HasCompactMatrixCoefficients.isAdmissible`: a finitely generated compact
-  representation is admissible.
+  representation is admissible; for this one compact open subgroup of invertible pro-order is
+  enough.
 * `Representation.HasCompactMatrixCoefficients.smoothDual`: the smooth dual of an admissible compact
   representation is compact.
 * `Representation.HasCompactMatrixCoefficients.isCompact_of_le_stabilizer_dual`: an open subgroup
@@ -339,19 +340,17 @@ theorem finiteDimensional_invariants [HasCompactMatrixCoefficients ρ]
       (finiteDimensional_span_smoothAverage K hK (ρ.asModuleEquiv v))
   exact Module.Finite.iff_fg.2 hfg
 
-/-- **Finitely generated compact representations are admissible**, over a field in which the
-compact open subgroups of `G` of invertible pro-order form a neighbourhood basis of `1`. This
-applies to every irreducible compact representation. -/
+/-- **Finitely generated compact representations are admissible**, over a field in which some
+compact open subgroup `U₀` of `G` has invertible pro-order. This applies to every irreducible
+compact representation. -/
 theorem isAdmissible [HasCompactMatrixCoefficients ρ] [Module.Finite k[G] ρ.asModule]
-    (hG : TauCeti.HasCofinalUnitProOrder k G) : IsAdmissible ρ := by
-  refine .of_forall_le (p := fun K : OpenSubgroup G ↦
-    IsCompact (K : Set G) ∧ TauCeti.HasUnitProOrder k K) (U := fun K ↦ K) (fun U _ ↦ ?_) ?_
-  · obtain ⟨K, hKc, hK, hKU⟩ := hG.exists_openSubgroup_subset U.mem_nhds_one
-    exact ⟨K, ⟨hKc, hK⟩, hKU⟩
-  · rintro K ⟨hKc, hK⟩
-    have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-    have := finiteDimensional_invariants (ρ := ρ) K hK
-    infer_instance
+    {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder k U₀) :
+    IsAdmissible ρ := by
+  refine .of_forall_le (p := fun K : OpenSubgroup G ↦ K ≤ U₀) (U := fun K ↦ K)
+    (fun K _ ↦ ⟨K ⊓ U₀, inf_le_right, inf_le_left⟩) fun K hK ↦ ?_
+  have : CompactSpace K := isCompact_iff_compactSpace.1 (hU₀.of_isClosed_subset K.isClosed hK)
+  have := finiteDimensional_invariants (ρ := ρ) K (hA.mono_openSubgroup hU₀ hK)
+  infer_instance
 
 /-- A representation embedding into a compact one is compact, over a field in which the compact
 open subgroups of `G` of invertible pro-order form a neighbourhood basis of `1`: smooth linear forms

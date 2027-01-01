@@ -27,16 +27,17 @@ topological group `H` on `W`. The group `G × H` acts on `Hom(V, W)` by
 A smooth linear form `l` on `V` and a vector `w` of a smooth `σ` give the rank-one operator
 `v ↦ l(v) • w`, which is smooth. This defines a `G × H`-equivariant map `V^∨ ⊗ W → Hom(V, W)^∞` on
 the smooth dual `V^∨` (`Representation.smoothDualTensorHom`). It is injective when `W` is
-projective, in particular over a field. Over a field it is an isomorphism when `ρ` is admissible and
-`G` has a compact open subgroup whose pro-order is invertible in the field
+projective. It is an isomorphism when moreover `V` is projective, `ρ` is admissible and `G` has a
+compact open subgroup whose pro-order is invertible in the coefficients
 (`Representation.smoothDualTensorHomEquiv`). Under these hypotheses `End(V)^∞ ≅ V^∨ ⊗ V` as a
-representation of `G × G`.
+representation of `G × G`. Over a field all modules are projective.
 
 ## Main definitions
 
 * `Representation.smoothDualTensorHom ρ σ`: the intertwining map `V^∨ ⊗ W → Hom(V, W)^∞`.
-* `Representation.smoothDualTensorHomEquiv σ hU₀ hA`: for `ρ` admissible over a field and a compact
-  open subgroup `U₀` of `G` of invertible pro-order, the isomorphism `V^∨ ⊗ W ≅ Hom(V, W)^∞`.
+* `Representation.smoothDualTensorHomEquiv ρ σ hU₀ hA`: for `ρ` admissible, `V` and `W` projective
+  and a compact open subgroup `U₀` of `G` of invertible pro-order, the isomorphism
+  `V^∨ ⊗ W ≅ Hom(V, W)^∞`.
 
 ## Main results
 
@@ -124,17 +125,18 @@ theorem smoothDualTensorHom_injective [σ.IsSmooth] [Module.Projective k W] :
 
 end Semiring
 
-section Field
+section Ring
 
-variable {k G H V W : Type*} [Field k] [Group G] [TopologicalSpace G]
+variable {k G H V W : Type*} [CommRing k] [Group G] [TopologicalSpace G]
   [Group H] [TopologicalSpace H] [SeparatelyContinuousMul G] [SeparatelyContinuousMul H]
   [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
   {ρ : Representation k G V} {σ : Representation k H W} [σ.IsSmooth] {U₀ : OpenSubgroup G}
+  [Module.Projective k V]
 
 /-- **Smooth operators out of an admissible representation have finite rank.** If `ρ` is admissible
-over a field and `G` has a compact open subgroup of invertible pro-order, every smooth operator
-`V → W` is a finite sum of rank-one operators `v ↦ l(v) • w` with `l` smooth: it factors through the
-averaging projector onto some finite-dimensional `V^K`. -/
+on a projective module, for instance over a field, and `G` has a compact open subgroup of invertible
+pro-order, every smooth operator `V → W` is a finite sum of rank-one operators `v ↦ l(v) • w` with
+`l` smooth: it factors through the averaging projector onto some finite projective `V^K`. -/
 theorem smoothDualTensorHom_surjective [ρ.IsAdmissible] (hU₀ : IsCompact (U₀ : Set G))
     (hA : HasUnitProOrder k U₀) : Function.Surjective (smoothDualTensorHom ρ σ) := by
   rintro ⟨T, hT⟩
@@ -146,6 +148,8 @@ theorem smoothDualTensorHom_surjective [ρ.IsAdmissible] (hU₀ : IsCompact (U�
   have := IsAdmissible.finite_invariants (ρ := ρ) K hKc
   have : IsSmooth (ρ.comp (K : Subgroup G).subtype) := .comp continuous_subtypeVal
   have hp := isProj_smoothAverage (ρ.comp (K : Subgroup G).subtype) hKu
+  have : Module.Projective k (invariants (ρ.comp (K : Subgroup G).subtype)) :=
+    .of_split (Submodule.subtype _) hp.codRestrict (LinearMap.ext hp.codRestrict_apply_cod)
   -- A tensor in `(V^K)^* ⊗ W` gives one in `V^∨ ⊗ W`, whose operator first averages over `K`.
   let i : Dual k (invariants (ρ.comp (K : Subgroup G).subtype)) →ₗ[k]
       ρ.dual.smoothVectors.toSubmodule :=
@@ -162,16 +166,19 @@ theorem smoothDualTensorHom_surjective [ρ.IsAdmissible] (hU₀ : IsCompact (U�
   exact map_smoothAverage_of_forall_apply_eq _ hKu T fun g ↦
     LinearMap.congr_fun (hK₀ g g.property.2) v
 
-/-- For `ρ` admissible over a field and a compact open subgroup of `G` of invertible pro-order, the
-map `V^∨ ⊗ W → Hom(V, W)^∞` is bijective. -/
+variable [Module.Projective k W]
+
+/-- For `ρ` admissible on a projective module `V`, `σ` smooth on a projective module `W`, and a
+compact open subgroup of `G` of invertible pro-order, the map `V^∨ ⊗ W → Hom(V, W)^∞` is
+bijective. -/
 theorem smoothDualTensorHom_bijective [ρ.IsAdmissible] (hU₀ : IsCompact (U₀ : Set G))
     (hA : HasUnitProOrder k U₀) : Function.Bijective (smoothDualTensorHom ρ σ) :=
   ⟨smoothDualTensorHom_injective ρ σ, smoothDualTensorHom_surjective hU₀ hA⟩
 
-variable (σ) in
+variable (ρ σ) in
 /-- **`V^∨ ⊗ W ≅ Hom(V, W)^∞`** for an admissible representation `ρ` of `G` on `V` and a smooth
-representation `σ` of `H` on `W` over a field, equivariantly for `G × H`, when `G` has a compact
-open subgroup `U₀` of invertible pro-order. -/
+representation `σ` of `H` on `W`, with `V` and `W` projective (for instance over a field),
+equivariantly for `G × H`, when `G` has a compact open subgroup `U₀` of invertible pro-order. -/
 noncomputable def smoothDualTensorHomEquiv [ρ.IsAdmissible] (hU₀ : IsCompact (U₀ : Set G))
     (hA : HasUnitProOrder k U₀) :
     Equiv (ρ.smoothDual.externalTensor σ)
@@ -182,23 +189,23 @@ variable [ρ.IsAdmissible] (hU₀ : IsCompact (U₀ : Set G)) (hA : HasUnitProOr
 
 @[simp]
 theorem smoothDualTensorHomEquiv_apply (t : ρ.dual.smoothVectors.toSubmodule ⊗[k] W) :
-    smoothDualTensorHomEquiv σ hU₀ hA t = smoothDualTensorHom ρ σ t := by
+    smoothDualTensorHomEquiv ρ σ hU₀ hA t = smoothDualTensorHom ρ σ t := by
   rw [smoothDualTensorHomEquiv, IntertwiningMap.coe_ofBijective]
 
 /-- The inverse equivalence recovers a tensor from its operator. -/
 @[simp]
 theorem smoothDualTensorHomEquiv_symm_smoothDualTensorHom
     (t : ρ.dual.smoothVectors.toSubmodule ⊗[k] W) :
-    (smoothDualTensorHomEquiv σ hU₀ hA).symm (smoothDualTensorHom ρ σ t) = t := by
+    (smoothDualTensorHomEquiv ρ σ hU₀ hA).symm (smoothDualTensorHom ρ σ t) = t := by
   rw [← smoothDualTensorHomEquiv_apply hU₀ hA, Equiv.symm_apply_apply]
 
 /-- The operator of the tensor attached to `T` is `T`. -/
 @[simp]
 theorem smoothDualTensorHom_smoothDualTensorHomEquiv_symm
     (T : (externalLinHom ρ σ).smoothVectors.toSubmodule) :
-    smoothDualTensorHom ρ σ ((smoothDualTensorHomEquiv σ hU₀ hA).symm T) = T := by
+    smoothDualTensorHom ρ σ ((smoothDualTensorHomEquiv ρ σ hU₀ hA).symm T) = T := by
   rw [← smoothDualTensorHomEquiv_apply hU₀ hA, Equiv.apply_symm_apply]
 
-end Field
+end Ring
 
 end Representation
