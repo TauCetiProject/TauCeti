@@ -22,18 +22,20 @@ theorem `Matrix.eventually_mpPow_add_criticalCyclicity` and the divisibility of 
 period by the critical cyclicity, `Matrix.criticalCyclicity_dvd`.
 
 * `vanDerWoudeOlsder = [[0, 1], [1, ε]]` is irreducible with maximum cycle mean `1`. Its pattern
-  of finite entries has period `1`, but its only critical cycle is the two-cycle, so its critical
-  cyclicity is `2`. Its powers satisfy `A ^ (k + 2) = 2 + A ^ k` exactly from `k = 2` on, and
-  `A ^ 3 ≠ 1 + A ^ 2`: the period of the pattern is not the period of the powers. No real `μ`
-  makes `1` an eventual period, as `Matrix.criticalCyclicity_dvd` predicts.
+  of finite entries `[[1, 1], [1, 0]]` is primitive, hence of period `1`, but its only critical
+  cycle is the two-cycle, so its critical cyclicity is `2`. Its powers satisfy
+  `A ^ (k + 2) = 2 + A ^ k` exactly from `k = 2` on, and `A ^ 3 ≠ 1 + A ^ 2`: the period of
+  the pattern is not the period of the powers. No real `μ` makes `1` an eventual period,
+  as `Matrix.criticalCyclicity_dvd` predicts.
 * The swap `[[ε, 0], [0, ε]]` has maximum cycle mean `0` and critical cyclicity `2`, its powers
   repeat with period `2` from the start, and its square `mpOne` is not irreducible. So the
-  cyclicity theorem applies although the graph of `A ^ σ` is not strongly connected.
-* The diagonal matrices `diagTwo a b = [[a, ε], [ε, b]]` have the cycle means `a` and `b` and
-  critical cyclicity `1`, but for `a ≠ b` their powers `diag(k * a, k * b)` are not eventually
-  periodic for any period and any shift. For `diag(-1, 0)`, Baccelli, Cohen, Olsder and Quadrat,
-  Example 3.110, this shows that the irreducibility hypothesis of the cyclicity theorem cannot be
-  dropped.
+  cyclicity theorem applies although the graph of `A ^ σ` is not strongly connected. The patterns
+  of its powers are the powers of its pattern, the permutation matrix `[[0, 1], [1, 0]]`.
+* The diagonal matrices `diagTwo a b = [[a, ε], [ε, b]]` have the cycle means `a` and `b`, the
+  identity matrix as pattern and critical cyclicity `1`, but for `a ≠ b` their powers
+  `diag(k * a, k * b)` are not eventually periodic for any period and any shift. For
+  `diag(-1, 0)`, Baccelli, Cohen, Olsder and Quadrat, Example 3.110, this shows that
+  the irreducibility hypothesis of the cyclicity theorem cannot be dropped.
 * `loopBesideSwap a = [[a, ε, ε], [ε, ε, 0], [ε, 0, ε]]` is a loop of weight `a` beside the swap.
   Its pattern is never irreducible. For `a ≤ 0` its maximum cycle mean is `0` and its critical
   cyclicity is `2`. For `a = -1`, Baccelli, Cohen, Olsder and Quadrat, Example 3.113, the entry
@@ -171,6 +173,17 @@ theorem period_mpPattern_vanDerWoudeOlsder (i : Fin 2) :
   rw [period_eq_period_of_isIrreducible isIrreducible_mpPattern_vanDerWoudeOlsder i 0]
   exact period_eq_one_of_pos ((mpPattern_apply_pos_iff _ 0 0).mpr (by simp [vanDerWoudeOlsder_def]))
 
+/-- The pattern of finite entries of `vanDerWoudeOlsder` is `[[1, 1], [1, 0]]`: the loop of weight
+`0` is a finite entry, so its entry in the pattern is `1`. -/
+theorem mpPattern_vanDerWoudeOlsder : vanDerWoudeOlsder.mpPattern = !![1, 1; 1, 0] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [vanDerWoudeOlsder_def]
+
+/-- The pattern of finite entries of `vanDerWoudeOlsder` is primitive. -/
+theorem isPrimitive_mpPattern_vanDerWoudeOlsder : vanDerWoudeOlsder.mpPattern.IsPrimitive :=
+  (isPrimitive_iff_period_eq_one 0).mpr
+    ⟨isIrreducible_mpPattern_vanDerWoudeOlsder, period_mpPattern_vanDerWoudeOlsder 0⟩
+
 /-- The vector `(0, 0)` is an eigenvector of `vanDerWoudeOlsder` for the eigenvalue `1`. -/
 theorem isEigenpair_vanDerWoudeOlsder : vanDerWoudeOlsder.IsEigenpair 1 fun _ ↦ 0 := by
   refine ⟨⟨0, by simp⟩, fun i ↦ ?_⟩
@@ -249,6 +262,23 @@ theorem isIrreducible_mpPattern_swap : swap.mpPattern.IsIrreducible := by
 theorem mpPow_swap_add_two (k : ℕ) : mpPow swap (k + 2) = mpPow swap k := by
   simp [mpPow_swap, Nat.even_add]
 
+/-- The pattern of finite entries of the swap is the permutation matrix `[[0, 1], [1, 0]]`. -/
+theorem mpPattern_swap : swap.mpPattern = !![0, 1; 1, 0] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- The ordinary powers of the pattern of the swap are the patterns of its max-plus powers. -/
+theorem pow_mpPattern_swap (k : ℕ) : swap.mpPattern ^ k = (mpPow swap k).mpPattern := by
+  have hone : (mpOne : Matrix (Fin 2) (Fin 2) (WithBot ℝ)).mpPattern = 1 := by
+    ext i j
+    simp [mpPattern_apply, mpOne_apply, Matrix.one_apply]
+  have hsq : swap.mpPattern ^ 2 = 1 := by
+    simp [mpPattern_swap, sq, one_fin_two]
+  rw [mpPow_swap]
+  obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' k
+  · simp [pow_mul, hsq, hone]
+  · simp [pow_succ, pow_mul, hsq]
+
 /-- The square of the swap is `mpOne`, whose pattern of finite entries is not irreducible: the
 cyclicity theorem does not need the graph of `A ^ σ` to be strongly connected. -/
 theorem not_isIrreducible_mpPattern_mpPow_swap_two :
@@ -321,6 +351,12 @@ theorem mpPow_diagTwo (a b : ℝ) (k : ℕ) : mpPow (diagTwo a b) k = diagTwo (k
     fin_cases i <;> fin_cases j <;>
       simp [mpMul_apply, diagTwo_def, Finset.univ_fin2, add_one_mul, -WithBot.coe_mul,
         ← WithBot.coe_add]
+
+/-- The pattern of finite entries of `diagTwo a b` is the identity matrix, even if `a` or `b` is
+`0`. -/
+theorem mpPattern_diagTwo (a b : ℝ) : (diagTwo a b).mpPattern = 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [diagTwo_def]
 
 /-- The pattern of finite entries of `diagTwo a b` is not irreducible: no power has a finite
 entry off the diagonal. -/
