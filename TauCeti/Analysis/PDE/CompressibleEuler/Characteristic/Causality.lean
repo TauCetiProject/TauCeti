@@ -160,9 +160,9 @@ theorem futureDomainOfDependence_union (h : e.IsCharacteristicData t₀ Λ W φ 
 
 /-- **Causal pasts are compact.** In the setting of
 `hypersurface_subset_futureDomainOfDependence`, let `D` be locally closed. By
-`isClosed_characteristicWedge` and `IsClosed.isLocallyClosed_of_forall_mem_nhdsWithin`, this holds
-if `D` is relatively open in the wedge. The causal past in `D` of a point which depends on the data
-set `({t₀} × S₀) ∪ C` is compact. -/
+`isClosed_characteristicWedge` and `IsLocallyClosed.of_forall_mem_nhdsWithin`, this holds if `D` is
+relatively open in the wedge. The causal past in `D` of a point which depends on the data set
+`({t₀} × S₀) ∪ C` is compact. -/
 theorem isCompact_causalPast (h : e.IsCharacteristicData t₀ Λ W φ S₀ Ubar UC)
     (hφ : ContDiffOn ℝ 2 φ W) (hU : e.IsSolution D U)
     (hUC : EqOn U UC (characteristicHypersurface t₀ W φ)) (hD : D ⊆ characteristicWedge t₀ W φ)
@@ -202,7 +202,7 @@ theorem futureDomainOfDependence_mem_nhdsWithin (h : e.IsCharacteristicData t₀
   refine nhdsWithin_le_of_mem (hDo p (futureDomainOfDependence_subset hp)) ?_
   rw [h.futureDomainOfDependence_union hφ hU hUC hD (fun q hq ↦ hDo q (hCD hq)) hS] at hp ⊢
   have hDc : IsLocallyClosed D := (isClosed_characteristicWedge h.isOpen_region
-    hφ.continuousOn).isLocallyClosed_of_forall_mem_nhdsWithin hD hDo
+    hφ.continuousOn).isLocallyClosed.of_forall_mem_nhdsWithin hD hDo
   refine CompressibleEuler.futureDomainOfDependence_mem_nhdsWithin hDc
     (fun q hq ↦ ⟨(mem_characteristicWedge.1 (hD hq)).1, mem_univ _⟩)
     hU.continuousOn_acousticalCone (fun q hq hqt ↦ ?_) isOpen_univ hp

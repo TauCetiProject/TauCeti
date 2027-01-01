@@ -22,8 +22,8 @@ A set is locally closed exactly when it is a difference of two open sets
 (`TauCeti.isLocallyClosed_iff_exists_sdiff`).
 
 Finite intersections of locally closed sets are locally closed
-(`TauCeti.isLocallyClosed_iInter_of_finite`), and so are the relatively open subsets of a closed set
-(`IsClosed.isLocallyClosed_of_forall_mem_nhdsWithin`).
+(`TauCeti.isLocallyClosed_iInter_of_finite`), and so are the relatively open subsets of a locally
+closed set (`IsLocallyClosed.of_forall_mem_nhdsWithin`).
 
 The frontier of a closed or open set is nowhere dense (`IsClosed.isNowhereDense_frontier`,
 `IsOpen.isNowhereDense_frontier`), and the sets with nowhere dense frontier are closed under unions
@@ -60,14 +60,12 @@ open Set Topology
 
 variable {X ι : Type*} [TopologicalSpace X] {s t : Set X}
 
-/-- A subset of a closed set `K` which is relatively open in `K`, in the sense that it is a
-neighbourhood within `K` of each of its points, is locally closed. -/
-theorem IsClosed.isLocallyClosed_of_forall_mem_nhdsWithin (ht : IsClosed t) (hst : s ⊆ t)
+/-- A subset of a locally closed set `t` which is relatively open in `t`, in the sense that it is a
+neighbourhood within `t` of each of its points, is locally closed. -/
+theorem IsLocallyClosed.of_forall_mem_nhdsWithin (ht : IsLocallyClosed t) (hst : s ⊆ t)
     (h : ∀ x ∈ s, s ∈ 𝓝[t] x) : IsLocallyClosed s :=
-  isLocallyClosed_iff_isLocallyClosedAt.2 fun x hx ↦ by
-    obtain ⟨U, hU, hxU, hUs⟩ := mem_nhdsWithin.1 (h x hx)
-    exact ⟨U, hU.mem_nhds hxU, t, ht,
-      (inter_subset_inter_right U hst).antisymm fun y hy ↦ ⟨hy.1, hUs hy⟩⟩
+  isLocallyClosed_iff_isLocallyClosedAt.2 fun x hx ↦ (ht.isLocallyClosedAt (hst hx)).congr <|
+    (mem_nhdsWithin_iff_eventuallyEqSet.1 (h x hx)).trans (.of_eq (inter_eq_right.2 hst))
 
 /-- The frontier of a closed set is nowhere dense. -/
 theorem IsClosed.isNowhereDense_frontier (hs : IsClosed s) : IsNowhereDense (frontier s) :=
