@@ -175,11 +175,13 @@ private theorem exists_regularRestriction :
       ∀ f, r (mk _ (d ι k f)) = KaehlerDifferential.D k 𝒜₀ (Ideal.Quotient.mk _ f) := by
   let : UniformSpace Ω[𝒜₀⁄k] := ⊥
   have : DiscreteUniformity Ω[𝒜₀⁄k] := ⟨rfl⟩
-  have hD : Continuous ((KaehlerDifferential.D k 𝒜₀).compAlgebraMap 𝒜) :=
-    (continuous_of_discreteTopology (f := KaehlerDifferential.D k 𝒜₀)).comp
-      (continuous_quot_mk : Continuous (Ideal.Quotient.mk (regularIdeal ι k)))
+  have h : Continuous fun f : 𝒜 ↦ KaehlerDifferential.D k 𝒜₀ (Ideal.Quotient.mk _ f) :=
+    (continuous_of_discreteTopology (f := KaehlerDifferential.D k 𝒜₀)).comp continuous_quot_mk
+  have hD : Continuous ((KaehlerDifferential.D k 𝒜₀).compAlgebraMap 𝒜) := h.congr fun f ↦ by
+    rw [Derivation.compAlgebraMap_apply, Ideal.Quotient.algebraMap_eq]
   obtain ⟨r, hr⟩ :=
     exists_forall_apply_mk_d_eq ((KaehlerDifferential.D k 𝒜₀).compAlgebraMap 𝒜) hD
+  -- the topology of the uniform structure `⊥` is `⊥` by definition
   exact ⟨r.toLinearMap, r.continuous, hr⟩
 
 variable (ι k) in
@@ -201,8 +203,11 @@ theorem regularRestriction_mk_d (f : 𝒜) :
 restriction of differentials to the regular tuples, since the restriction is continuous for the
 discrete topology. -/
 private theorem continuous_comp_regularRestriction {X : Type*} [TopologicalSpace X]
-    (g : Ω[𝒜₀⁄k] → X) : Continuous fun ω ↦ g (regularRestriction ι k ω) :=
-  @Continuous.comp _ _ _ _ ⊥ _ _ _ continuous_bot (exists_regularRestriction ι k).choose_spec.1
+    (g : Ω[𝒜₀⁄k] → X) : Continuous fun ω ↦ g (regularRestriction ι k ω) := by
+  let : TopologicalSpace Ω[𝒜₀⁄k] := ⊥
+  have : DiscreteTopology Ω[𝒜₀⁄k] := ⟨rfl⟩
+  have h : Continuous (regularRestriction ι k) := (exists_regularRestriction ι k).choose_spec.1
+  exact (continuous_of_discreteTopology (f := g)).comp h
 
 /-- The restriction of differentials to the regular tuples is continuous for every topology on the
 Kähler differentials, in particular for the discrete one. -/
@@ -293,11 +298,7 @@ def regularLift (D : Derivation k 𝒜 M) (hD : Continuous D) :
 @[simp]
 theorem regularLift_mk_d (D : Derivation k 𝒜 M) (hD : Continuous D) (f : 𝒜) :
     regularLift D hD (mk _ (d ι k f)) = D f := by
-  rw [regularLift, add_apply, ContinuousLinearMap.comp_apply,
-    regularRetraction_mk_d, HausdorffConormal.sectionDerivation_apply,
-    HausdorffConormal.ofDerivation_mk, ContinuousLinearMap.coe_mk', LinearMap.comp_apply,
-    regularRestriction_mk_d, Derivation.liftKaehlerDifferential_comp_D,
-    restrictSection_apply, map_sub, sub_add_cancel]
+  simp [regularLift, HausdorffConormal.sectionDerivation_apply, restrictSection_apply]
 
 end Lift
 

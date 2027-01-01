@@ -91,6 +91,12 @@ theorem toDifferential_conormalCoord (p : {p : ι × ℤ // p.2 < 0}) :
       mk _ (d ι k (coord p.val.1 p.val.2)) := by
   rw [conormalCoord_def, HausdorffConormal.toDifferential_mk]
 
+private theorem linearMap_comp_coeff_compDer_apply (p : ι × ℤ) (f : 𝒜) :
+    (Algebra.linearMap 𝒜 𝒜₀ ∘ₗ coeff p).compDer (d ι k) f =
+      Ideal.Quotient.mk (regularIdeal ι k) (coeff p (d ι k f)) := by
+  rw [LinearMap.compDer_apply, LinearMap.comp_apply, Algebra.linearMap_apply,
+    Ideal.Quotient.algebraMap_eq]
+
 variable (k) in
 /-- The coefficient at `q_(i,j)` of an element of the conormal module of the regular tuples: the
 functional which sends the class of `f` to the restriction of `∂f/∂q_(i,j)` to the regular tuples.
@@ -99,15 +105,13 @@ def conormalCoeff (p : ι × ℤ) : HausdorffConormal (regularIdeal ι k) →L[�
   have h : Continuous fun f ↦ Ideal.Quotient.mk (regularIdeal ι k) (coeff p (d ι k f)) :=
     continuous_quot_mk.comp ((continuous_coeff p).comp continuous_d)
   HausdorffConormal.ofDerivation ((Algebra.linearMap 𝒜 𝒜₀ ∘ₗ coeff p).compDer (d ι k)) <|
-    h.congr fun f ↦ by rw [LinearMap.compDer_apply, LinearMap.comp_apply,
-      Algebra.linearMap_apply, Ideal.Quotient.algebraMap_eq]
+    h.congr fun f ↦ (linearMap_comp_coeff_compDer_apply p f).symm
 
 /-- The coefficient at `q_(i,j)` of the class of `f` is the restriction of `∂f/∂q_(i,j)`. -/
 @[simp]
 theorem conormalCoeff_mk (p : ι × ℤ) (f : regularIdeal ι k) :
     conormalCoeff k p (mk _ f) = Ideal.Quotient.mk _ (coeff p (d ι k (f : 𝒜))) := by
-  rw [conormalCoeff, HausdorffConormal.ofDerivation_mk, LinearMap.compDer_apply,
-    LinearMap.comp_apply, Algebra.linearMap_apply, Ideal.Quotient.algebraMap_eq]
+  rw [conormalCoeff, HausdorffConormal.ofDerivation_mk, linearMap_comp_coeff_compDer_apply]
 
 /-- The coefficient at `q_(i,j)` with `j ≥ 0` is zero, since the derivative in the direction of
 `q_(i,j)` of a function in the ideal of regular tuples then lies in the ideal. -/
@@ -176,7 +180,10 @@ variable [Finite ι]
 /-- For finite `ι`, the classes of the negative coordinates tend to zero in the conormal module. -/
 theorem tendsto_conormalCoord :
     Tendsto (conormalCoord (ι := ι) k) cofinite (𝓝 0) := by
-  refine ((mk (regularIdeal ι k)).continuous.tendsto' 0 0 (mk _).toLinearMap.map_zero).comp ?_
+  suffices Tendsto (fun p : {p : ι × ℤ // p.2 < 0} ↦ (⟨coord p.val.1 p.val.2,
+      coord_mem_regularIdeal _ p.property⟩ : regularIdeal ι k)) cofinite (𝓝 0) from
+    (((mk (regularIdeal ι k)).continuous.tendsto' 0 0 (map_zero _)).comp this).congr fun p ↦
+      (conormalCoord_def p).symm
   rw [tendsto_subtype_rng]
   refine tendsto_coord.comp (tendsto_comap_iff.2 <| tendsto_atBot.2 fun N ↦ ?_)
   rw [eventually_cofinite]

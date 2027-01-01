@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Derivation.NormalSequence
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.Comp
 
 /-!
@@ -75,12 +76,14 @@ variable (I) in
 module of `I` to the Hausdorff reduction of `Ω` modulo `I`, for a continuous derivation
 `d : A → Ω`. -/
 def toDifferential : HausdorffConormal I →L[A ⧸ I] HausdorffReduction I Ω :=
-  ofDerivation ((mk I : Ω →L[A] _).toLinearMap.compDer d) ((mk I).continuous.comp hd)
+  have h : Continuous fun a ↦ mk I (d a) := (mk I).continuous.comp hd
+  ofDerivation ((mk I : Ω →L[A] _).toLinearMap.compDer d) <| h.congr fun a ↦ by
+    rw [LinearMap.compDer_apply, ContinuousLinearMap.coe_coe]
 
 /-- The first map of the conormal sequence sends the class of `x` to the class of `dx`. -/
 @[simp]
-theorem toDifferential_mk (x : I) : toDifferential I d hd (mk I x) = mk I (d x) :=
-  ofDerivation_mk _ _ x
+theorem toDifferential_mk (x : I) : toDifferential I d hd (mk I x) = mk I (d x) := by
+  rw [toDifferential, ofDerivation_mk, LinearMap.compDer_apply, ContinuousLinearMap.coe_coe]
 
 /-- A map `ρ` through which the derivation `a ↦ [a - σ (a mod I)]` factors is a retraction of the
 first map of the conormal sequence. In particular the first map is then injective. -/
@@ -121,8 +124,9 @@ omit [TopologicalSpace A] [IsTopologicalRing A] in
 /-- The map defined by a section `σ` sends `dx` to the class of `d (σ x)`. -/
 @[simp]
 theorem kaehlerSection_D (x : A ⧸ I) :
-    kaehlerSection d σ hσ (KaehlerDifferential.D k (A ⧸ I) x) = mk I (d (σ x)) :=
-  (Derivation.liftKaehlerDifferential_comp_D _ x).trans <| σ.derivationComp_apply _ _ _ x
+    kaehlerSection d σ hσ (KaehlerDifferential.D k (A ⧸ I) x) = mk I (d (σ x)) := by
+  rw [kaehlerSection, Derivation.liftKaehlerDifferential_comp_D, AlgHom.derivationComp_apply,
+    LinearMap.id_apply, LinearMap.compDer_apply, ContinuousLinearMap.coe_coe]
 
 variable {d σ}
 

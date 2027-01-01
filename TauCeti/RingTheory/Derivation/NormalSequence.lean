@@ -203,18 +203,20 @@ omit [IsTopologicalRing A] in
 inclusion of the vector fields along the subspace defined by `I`. -/
 def inflation :
     continuousDerivationSubmodule k (A ⧸ I) N →ₗ[A] continuousDerivationSubmodule k A N where
-  toFun D := ⟨D.val.compAlgebraMap A, mem_continuousDerivationSubmodule.2 <|
-    (mem_continuousDerivationSubmodule.1 D.property).comp
-      (continuous_quot_mk : Continuous (Ideal.Quotient.mk I))⟩
-  map_add' _ _ := rfl
+  toFun D :=
+    have h : Continuous fun a ↦ D.val (Ideal.Quotient.mk I a) :=
+      (mem_continuousDerivationSubmodule.1 D.property).comp continuous_quot_mk
+    ⟨D.val.compAlgebraMap A, mem_continuousDerivationSubmodule.2 <| h.congr fun a ↦ by
+      rw [Derivation.compAlgebraMap_apply, Ideal.Quotient.algebraMap_eq]⟩
+  map_add' _ _ := Subtype.ext <| Derivation.ext fun _ ↦ by simp
   map_smul' a D := Subtype.ext <| Derivation.ext fun b ↦ by simp
 
 omit [IsTopologicalRing A] in
 /-- The inflation of `D` sends `a` to the value of `D` at the class of `a`. -/
 @[simp]
 theorem inflation_apply (D : continuousDerivationSubmodule k (A ⧸ I) N) (a : A) :
-    (inflation k I N D).val a = D.val (Ideal.Quotient.mk I a) :=
-  (rfl)
+    (inflation k I N D).val a = D.val (Ideal.Quotient.mk I a) := by
+  simp [inflation]
 
 omit [IsTopologicalRing A] in
 /-- Exactness of the normal sequence on the left. -/
