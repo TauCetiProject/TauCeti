@@ -49,8 +49,6 @@ For `O = ℤ_p` and `π = p` this is the statement for `p`-typical Witt vectors 
 ## Main definitions
 
 * `TauCeti.RamifiedWittVector.adicLift hπ φ`: the `O`-algebra map `W_π(A) → R` lifting `φ`.
-* `TauCeti.RamifiedWittVector.adicLiftEquiv hπ`: the bijection `φ ↦ adicLift hπ φ` between
-  `O`-algebra maps `A → R ⧸ π` and `W_π(A) → R`.
 
 ## Main results
 
@@ -58,8 +56,8 @@ For `O = ℤ_p` and `π = p` this is the statement for `p`-typical Witt vectors 
 * `TauCeti.RamifiedWittVector.ringHom_ext_coeff_zero`: ring maps `W_π(B) → W_π'(A)` are
   determined by the image of `π` and by the zeroth Witt coordinate, if that of the image of `π` is
   zero.
-* `TauCeti.RamifiedWittVector.algHom_ext_teichmuller`: they are determined on Teichmüller
-  representatives.
+* `TauCeti.RamifiedWittVector.algHom_ext_teichmuller`: `O`-algebra maps `W_π(A) → R` into a
+  `π`-adically separated `R` are determined by their values on Teichmüller representatives.
 * `TauCeti.RamifiedWittVector.eq_adicLift`: uniqueness of the lift.
 * `TauCeti.RamifiedWittVector.pow_dvd_adicLift_sub_sum`: the lift in Teichmüller expansions.
 * `TauCeti.RamifiedWittVector.pow_dvd_adicLift_iff`: the lift is strict for the filtrations.
@@ -87,13 +85,6 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π 
 local notation "W" => RamifiedWittVector π
 local notation "q" => Nat.card (ResidueField O)
 local notation3 "𝔭" => Ideal.span {algebraMap O R π}
-
-/-- Modulo `π`, an `O`-algebra map out of `W_π(A)` only depends on the zeroth Witt coordinate. -/
-private theorem mk_teichmuller_coeff_zero (hπ : algebraMap O A π = 0)
-    (hA : Function.Surjective fun a : A ↦ a ^ q) (g : W A →ₐ[O] R) (x : W A) :
-    Ideal.Quotient.mk 𝔭 (g (teichmuller (x.coeff 0))) = Ideal.Quotient.mk 𝔭 (g x) := by
-  rw [Ideal.Quotient.eq, ← map_sub, Ideal.mem_span_singleton, ← AlgHom.commutes g]
-  exact map_dvd g ((algebraMap_dvd_iff_coeff_zero_eq_zero hπ hA).2 (by simp))
 
 /-- **Maps out of `W_π(A)` are determined by their reductions.** If `π` vanishes in `A` and every
 element of `A` is a `q`-th power, two `O`-algebra maps from `W_π(A)` to a `π`-adically separated
@@ -138,7 +129,12 @@ theorem algHom_ext_teichmuller [IsHausdorff (Ideal.span {algebraMap O R π}) R]
     (hπ : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q) {g h : W A →ₐ[O] R}
     (H : ∀ a, g (teichmuller a) = h (teichmuller a)) : g = h :=
   algHom_ext_of_mk_eq hπ hA fun x ↦ by
-    rw [← mk_teichmuller_coeff_zero hπ hA g, H, mk_teichmuller_coeff_zero hπ hA h]
+    -- modulo `π`, the value at `x` is the value at the Teichmüller representative of `x.coeff 0`
+    have hmk (f : W A →ₐ[O] R) :
+        Ideal.Quotient.mk 𝔭 (f (teichmuller (x.coeff 0))) = Ideal.Quotient.mk 𝔭 (f x) := by
+      rw [Ideal.Quotient.eq, ← map_sub, Ideal.mem_span_singleton, ← f.commutes]
+      exact map_dvd f ((algebraMap_dvd_iff_coeff_zero_eq_zero hπ hA).2 (by simp))
+    rw [← hmk g, H, hmk h]
 
 section Existence
 
@@ -328,59 +324,6 @@ theorem adicLift_comp_map {A' : Type*} [CommRing A'] [Algebra O A']
     (hπ : algebraMap O A π = 0) (φ : A →ₐ[O] R ⧸ 𝔭) (g : A' →ₐ[O] A) :
     (adicLift hπ φ).comp (map g) = adicLift hπ' (φ.comp g) :=
   eq_adicLift hπ' _ fun x ↦ by simp
-
-/-- **The universal property of ramified Witt vectors.** For a perfect `𝔽_q`-algebra `A` and a
-`π`-adically complete `O`-algebra `R`, reduction modulo `π` identifies the `O`-algebra maps
-`W_π(A) → R` with the `O`-algebra maps `A → R ⧸ π`: the map `φ` corresponds to its lift
-`adicLift hπ φ`, and `g` corresponds to `a ↦ g [a]` modulo `π`. -/
-noncomputable def adicLiftEquiv (hπ : algebraMap O A π = 0) : (A →ₐ[O] R ⧸ 𝔭) ≃ (W A →ₐ[O] R) where
-  toFun := adicLift hπ
-  invFun g :=
-    have h := mk_teichmuller_coeff_zero hπ PerfectRing.bijective_frobenius.surjective g
-    { toFun a := Ideal.Quotient.mk 𝔭 (g (teichmuller a))
-      map_one' := by simp
-      map_mul' a b := by simp
-      map_zero' := by simp
-      map_add' a b := by
-        rw [← map_add, ← map_add, ← h (teichmuller a + teichmuller b), add_coeff_zero,
-          coeff_zero_teichmuller, coeff_zero_teichmuller]
-      commutes' r := by
-        rw [← Ideal.Quotient.mk_algebraMap, ← AlgHom.commutes g r,
-          ← h (algebraMap O (W A) r), algebraMap_coeff_zero] }
-  left_inv φ := AlgHom.ext fun a ↦ (mk_adicLift hπ φ _).trans (by simp)
-  right_inv g := (eq_adicLift hπ _ fun x ↦
-    (mk_teichmuller_coeff_zero hπ PerfectRing.bijective_frobenius.surjective g x).symm).symm
-
-/-- The `O`-algebra map attached to `φ` is its lift. -/
-@[simp]
-theorem adicLiftEquiv_apply (hπ : algebraMap O A π = 0) (φ : A →ₐ[O] R ⧸ 𝔭) :
-    adicLiftEquiv hπ φ = adicLift hπ φ :=
-  (rfl)
-
-/-- The reduction attached to `g` sends `a` to the class of `g [a]` modulo `π`. -/
-@[simp]
-theorem adicLiftEquiv_symm_apply (hπ : algebraMap O A π = 0) (g : W A →ₐ[O] R) (a : A) :
-    (adicLiftEquiv hπ).symm g a = Ideal.Quotient.mk 𝔭 (g (teichmuller a)) :=
-  (rfl)
-
-/-- **Naturality in `A`** of the reduction: precomposing `g : W_π(A) → R` with the map induced by
-`f : A' → A` precomposes the reduction of `g` with `f`. On lifts this is `adicLift_comp_map`. -/
-theorem adicLiftEquiv_symm_comp_map {A' : Type*} [CommRing A'] [Algebra O A']
-    [PerfectRing A' (Nat.card (ResidueField O))] (hπ' : algebraMap O A' π = 0)
-    (hπ : algebraMap O A π = 0) (g : W A →ₐ[O] R) (f : A' →ₐ[O] A) :
-    (adicLiftEquiv hπ').symm (g.comp (map f)) = ((adicLiftEquiv hπ).symm g).comp f :=
-  AlgHom.ext fun a ↦ by simp
-
-/-- **Naturality in `R`** of the reduction: composing `g : W_π(A) → R` with `h : R → R'` composes
-the reduction of `g` with the map `R ⧸ π → R' ⧸ π` induced by `h`. On lifts this is
-`comp_adicLift`. -/
-theorem adicLiftEquiv_symm_comp {R' : Type*} [CommRing R'] [Algebra O R']
-    [IsAdicComplete (Ideal.span {algebraMap O R' π}) R'] (hπ : algebraMap O A π = 0)
-    (h : R →ₐ[O] R') (g : W A →ₐ[O] R) :
-    (adicLiftEquiv hπ).symm (h.comp g) =
-      (Ideal.quotientMapₐ (Ideal.span {algebraMap O R' π}) h
-        ((Ideal.span_singleton_le_iff_mem _).2 (by simp))).comp ((adicLiftEquiv hπ).symm g) :=
-  AlgHom.ext fun a ↦ by simp
 
 end AdicLift
 
