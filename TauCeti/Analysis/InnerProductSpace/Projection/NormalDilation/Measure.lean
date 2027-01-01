@@ -18,9 +18,9 @@ set by `|t| ^ dim V`. Across a nonzero vector, this factor is `|t| ^ (dim E - 1)
 
 * `Submodule.addHaar_image_normalDilation`, `Submodule.addHaar_preimage_normalDilation`: the Haar
   measure of images and preimages under a normal dilation.
-* `Submodule.volume_image_normalDilation_orthogonal_span_singleton`,
-  `Submodule.volume_preimage_normalDilation_orthogonal_span_singleton`: the volume across a
-  nonzero vector.
+* `Submodule.addHaar_image_normalDilation_orthogonal_span_singleton`,
+  `Submodule.addHaar_preimage_normalDilation_orthogonal_span_singleton`: the additive Haar
+  measure across a nonzero vector.
 -/
 
 public section
@@ -51,23 +51,23 @@ theorem addHaar_preimage_normalDilation (V : Submodule ℝ E) (μ : Measure E) [
     exact pow_ne_zero _ ht
   rw [Measure.addHaar_preimage_continuousLinearMap μ hdet, V.det_normalDilation, abs_inv]
 
-/-- The normal dilation by `δ > 0` across a nonzero vector `e` multiplies the volume of every set
-by `δ ^ (dim E - 1)`. -/
-theorem volume_image_normalDilation_orthogonal_span_singleton {e : E} (he : e ≠ 0) {δ : ℝ}
-    (hδ : 0 < δ) (s : Set E) :
-    volume ((ℝ ∙ e)ᗮ.normalDilation δ '' s) =
-      ENNReal.ofReal (δ ^ (finrank ℝ E - 1)) * volume s := by
-  have := addHaar_image_normalDilation (ℝ ∙ e)ᗮ (volume : Measure E) δ s
+/-- The normal dilation by `δ > 0` across a nonzero vector `e` multiplies the additive Haar
+measure of every set by `δ ^ (dim E - 1)`. -/
+theorem addHaar_image_normalDilation_orthogonal_span_singleton (μ : Measure E)
+    [μ.IsAddHaarMeasure] {e : E} (he : e ≠ 0) {δ : ℝ} (hδ : 0 < δ) (s : Set E) :
+    μ ((ℝ ∙ e)ᗮ.normalDilation δ '' s) =
+      ENNReal.ofReal (δ ^ (finrank ℝ E - 1)) * μ s := by
+  have := addHaar_image_normalDilation (ℝ ∙ e)ᗮ μ δ s
   rwa [← det_normalDilation, det_normalDilation_orthogonal_span_singleton he,
     abs_of_pos (by positivity)] at this
 
 /-- The preimage under the normal dilation by `δ > 0` across a nonzero vector `e` multiplies the
-volume of every set by `(δ ^ (dim E - 1))⁻¹`. -/
-theorem volume_preimage_normalDilation_orthogonal_span_singleton {e : E} (he : e ≠ 0) {δ : ℝ}
-    (hδ : 0 < δ) (s : Set E) :
-    volume ((ℝ ∙ e)ᗮ.normalDilation δ ⁻¹' s) =
-      ENNReal.ofReal (δ ^ (finrank ℝ E - 1))⁻¹ * volume s := by
-  have := addHaar_preimage_normalDilation (ℝ ∙ e)ᗮ (volume : Measure E) hδ.ne' s
+additive Haar measure of every set by `(δ ^ (dim E - 1))⁻¹`. -/
+theorem addHaar_preimage_normalDilation_orthogonal_span_singleton (μ : Measure E)
+    [μ.IsAddHaarMeasure] {e : E} (he : e ≠ 0) {δ : ℝ} (hδ : 0 < δ) (s : Set E) :
+    μ ((ℝ ∙ e)ᗮ.normalDilation δ ⁻¹' s) =
+      ENNReal.ofReal (δ ^ (finrank ℝ E - 1))⁻¹ * μ s := by
+  have := addHaar_preimage_normalDilation (ℝ ∙ e)ᗮ μ hδ.ne' s
   rwa [← det_normalDilation, det_normalDilation_orthogonal_span_singleton he,
     abs_of_pos (by positivity)] at this
 

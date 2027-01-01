@@ -223,15 +223,15 @@ variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 private theorem volume_knappCap {e : E} (he : ‖e‖ = 1) (ξ₀ : E) (η : ℝ) {δ : ℝ} (hδ : 0 < δ) :
     volume (knappCap e ξ₀ η δ) =
       ENNReal.ofReal (δ ^ (Module.finrank ℝ E - 1)) * volume (ball ξ₀ η) := by
-  rw [knappCap, Submodule.volume_preimage_normalDilation_orthogonal_span_singleton
-    (ne_zero_of_norm_ne_zero (he.symm ▸ one_ne_zero)) (inv_pos.2 hδ), inv_pow, inv_inv]
+  rw [knappCap, Submodule.addHaar_preimage_normalDilation_orthogonal_span_singleton
+    volume (ne_zero_of_norm_ne_zero (he.symm ▸ one_ne_zero)) (inv_pos.2 hδ), inv_pow, inv_inv]
 
 /-- The slab has volume `δ ^ (-(n - 1)) |B(0, c)|` at every time. -/
 private theorem volume_knappSlab {e : E} (he : ‖e‖ = 1) (c : ℝ) {δ : ℝ} (hδ : 0 < δ) (t : ℝ) :
     volume (knappSlab e c δ t) =
       ENNReal.ofReal (δ ^ (Module.finrank ℝ E - 1))⁻¹ * volume (ball (0 : E) c) := by
-  rw [knappSlab, Submodule.volume_preimage_normalDilation_orthogonal_span_singleton
-    (ne_zero_of_norm_ne_zero (he.symm ▸ one_ne_zero)) hδ, Measure.addHaar_ball_center]
+  rw [knappSlab, Submodule.addHaar_preimage_normalDilation_orthogonal_span_singleton
+    volume (ne_zero_of_norm_ne_zero (he.symm ▸ one_ne_zero)) hδ, Measure.addHaar_ball_center]
 
 /-! ### The wave packet -/
 

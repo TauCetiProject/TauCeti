@@ -162,8 +162,8 @@ private theorem le_toSphere_knappCap {e : E} (he : ‖e‖ = 1) {δ : ℝ}
   have hvol : volume ((ℝ ∙ e)ᗮ.normalDilation δ '' ball ((1 / 2 : ℝ) • e) (1 / 8)) =
       ENNReal.ofReal ((1 / 8 : ℝ) ^ Module.finrank ℝ E * δ ^ (Module.finrank ℝ E - 1) *
         (volume (ball (0 : E) 1)).toReal) := by
-    rw [Submodule.volume_image_normalDilation_orthogonal_span_singleton
-      (ne_zero_of_norm_ne_zero (he.symm ▸ one_ne_zero)) hδ _,
+    rw [Submodule.addHaar_image_normalDilation_orthogonal_span_singleton
+      volume (ne_zero_of_norm_ne_zero (he.symm ▸ one_ne_zero)) hδ _,
     Measure.addHaar_ball_of_pos _ _ (by norm_num),
       ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
       ENNReal.ofReal_toReal measure_ball_lt_top.ne]
@@ -197,8 +197,9 @@ private theorem volume_knappTube {e : E} (he : ‖e‖ = 1) {δ : ℝ} (hδ : 0 
       ENNReal.ofReal (((1 / 16 : ℝ) / δ ^ 2) ^ Module.finrank ℝ E *
         δ ^ (Module.finrank ℝ E - 1) * (volume (ball (0 : E) 1)).toReal) := by
   rw [knappTube, Measure.addHaar_smul_of_nonneg _ (by positivity),
-    Submodule.volume_image_normalDilation_orthogonal_span_singleton
-      (ne_zero_of_norm_ne_zero (he.symm ▸ one_ne_zero)) hδ _, ENNReal.ofReal_mul (by positivity),
+    Submodule.addHaar_image_normalDilation_orthogonal_span_singleton
+      volume (ne_zero_of_norm_ne_zero (he.symm ▸ one_ne_zero)) hδ _,
+    ENNReal.ofReal_mul (by positivity),
     ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal measure_ball_lt_top.ne, mul_assoc]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
