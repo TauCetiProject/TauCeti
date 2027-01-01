@@ -106,9 +106,8 @@ theorem coefficientRep_scalar (c : ℤ) (x : Sym[R]^d(Fin 2 → R) ⊗[R] M) :
     rw [scalar_apply, diagonal_map Int.cast_zero]
     ext v i
     simp [mulVec_diagonal]
-  rw [coefficientRep_apply, h, SymmetricPower.map_smul_eq_pow_smul, SymmetricPower.map_id,
-    LinearMap.rTensor_smul, Fintype.card_fin, LinearMap.rTensor_id, LinearMap.smul_apply,
-    LinearMap.id_apply]
+  rw [coefficientRep_apply, h]
+  simp
 
 /-- In symmetric degree `0` the coefficient action is trivial. -/
 @[simp]
