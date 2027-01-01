@@ -59,7 +59,8 @@ The space `TauCeti.SymplecticForm.floerPlaneSpace` reads the end through the lif
   in `B` of `(H, J_e)`, are surjective. Then there are finitely many planes with output `x` if
   `deg x = n` (`TauCeti.SymplecticForm.finite_floerPlaneSpace_of_floerDegree_eq`). No bound on the
   energy is needed, since solutions in `B` have bounded energy. Conversely, solutions of bounded
-  energy are asymptotic to orbits, so they are regular too
+  energy are asymptotic to orbits
+  (`TauCeti.SymplecticForm.exists_isFloerPlane_of_mem_floerPlanes_comp_neg`), and hence regular
   (`TauCeti.SymplecticForm.surjective_floerConformalSobolevOperator_of_mem_floerPlanes_comp_neg`).
 
 These planes are counted by the unit chain of Floer homology for the perturbation `K`, in
@@ -320,7 +321,28 @@ variable
     (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
       (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
 
-include hKs hKt hJ hreg
+include hKs hKt hJ
+
+omit hω in
+/-- **Planes of bounded energy are Floer planes asymptotic to a loop.** Every element of
+`ω.floerPlanes` in `B` for the reversed Hamiltonian `-H(-t)`, of any energy bound `E` and action
+`a`, is a Floer plane in `B` asymptotic to some loop, since a solution of finite energy is
+asymptotic to an orbit. -/
+theorem exists_isFloerPlane_of_mem_floerPlanes_comp_neg {E a : ℝ}
+    (hu : u ∈ ω.floerPlanes K J (fun t x ↦ -H (-t) x) B E a) : ∃ y, ω.IsFloerPlane K J B y u := by
+  have hHs := (contDiff_and_periodic_and_compatible_endData_negative hKH hH hJeq hKs hKt hJ hJc).1
+  have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
+  have hJt (z x) (_ : x ∈ B) := (hJc z x).tames
+  obtain ⟨hH', hKH', hJeq', -⟩ := endData_comp_neg_and_exists_forall_mem_floerPlanes hKH hH
+    hB hJt hJeq (hKs.of_le (by simp)) (hKt.of_le (by simp)) (hJ.of_le (by simp))
+  obtain ⟨y, -, hy, -⟩ := exists_isFloerPlane_and_tendsto_hamiltonianAction hKH' hH' hB hJt
+    (Je := fun t ↦ Je (-t)) hJeq' hL'
+    (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
+      (hHs.of_le (by simp)) hH hnd) hKs hKt hJ (contDiff_one_of_mem_floerPlanes hu)
+    (apply_mem_of_mem_floerPlanes hu) (isComplexLinearMap_of_mem_floerPlanes hu)
+  exact ⟨y, hy⟩
+
+include hreg
 
 omit hω in
 /-- **Planes of bounded energy are regular.** Suppose that the linearized operator on `W^{1,2}` of
@@ -333,16 +355,8 @@ theorem surjective_floerConformalSobolevOperator_of_mem_floerPlanes_comp_neg {E 
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) := by
-  have hHs := (contDiff_and_periodic_and_compatible_endData_negative hKH hH hJeq hKs hKt hJ hJc).1
-  have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
-  have hJt (z x) (_ : x ∈ B) := (hJc z x).tames
-  obtain ⟨hH', hKH', hJeq', -⟩ := endData_comp_neg_and_exists_forall_mem_floerPlanes hKH hH
-    hB hJt hJeq (hKs.of_le (by simp)) (hKt.of_le (by simp)) (hJ.of_le (by simp))
-  obtain ⟨y, -, hy, -⟩ := exists_isFloerPlane_and_tendsto_hamiltonianAction hKH' hH' hB hJt
-    (Je := fun t ↦ Je (-t)) hJeq' hL'
-    (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
-      (hHs.of_le (by simp)) hH hnd) hKs hKt hJ (contDiff_one_of_mem_floerPlanes hu)
-    (apply_mem_of_mem_floerPlanes hu) (isComplexLinearMap_of_mem_floerPlanes hu)
+  obtain ⟨y, hy⟩ :=
+    exists_isFloerPlane_of_mem_floerPlanes_comp_neg hKH hH hB hJeq hL hnd hJc hKs hKt hJ hu
   exact hreg y u hy
 
 include hregEnd

@@ -332,34 +332,23 @@ theorem floerDegree_eq_finrank_of_brokenPlaneSpace {x : ω.periodicOrbitsIn H B}
     (isFloerPlane_val b.2.2) (hreg _ _ (isFloerPlane_val b.2.2))
   omega
 
-/-- For regular data and an orbit `x` of degree `n - 1`, the planes broken at an orbit `y ≠ x` are
-finite in number, and the product of the entry of the Floer matrix at `(x, y)` and the coefficient
-of the unit chain at `y` counts them. -/
-private theorem finite_and_floerMatrix_mul_planeUnitChain {x y : ω.periodicOrbitsIn H B}
-    (hyx : y ≠ x) (hx : floerDegree hHs x + 1 = Module.finrank ℂ F) :
-    Finite (ω.ConnectingModuliSpace H Je B x y ×
-        ω.floerPlaneSpace K J B fun t ↦ y.val (-t)) ∧
-      ω.floerMatrix Je B hHs x y * ω.planeUnitChain K J B hHs y =
-        (Nat.card (ω.ConnectingModuliSpace H Je B x y ×
-          ω.floerPlaneSpace K J B fun t ↦ y.val (-t)) : ZMod 2) := by
+/-- For regular data and an orbit `x` of degree `n - 1`, the once-broken planes with output `x` are
+finite in number, and the coefficient at `x` of the differential of the unit chain counts them. -/
+private theorem finite_brokenPlaneSpace_and_floerMatrix_mulVec_apply
+    [Fintype (ω.periodicOrbitsIn H B)] {x : ω.periodicOrbitsIn H B}
+    (hx : floerDegree hHs x + 1 = Module.finrank ℂ F) :
+    Finite (ω.BrokenPlaneSpace K J Je x) ∧
+      (ω.floerMatrix Je B hHs *ᵥ ω.planeUnitChain K J B hHs) x =
+        (Nat.card (ω.BrokenPlaneSpace K J Je x) : ZMod 2) := by
   obtain ⟨hHt, hJe, hJp, hJec⟩ :=
     contDiff_and_periodic_and_compatible_endData_negative hKH hH hJeq hKs hKt hJ hJc
-  by_cases hy : floerDegree hHs y = Module.finrank ℂ F
-  · have := finite_floerPlaneSpace_of_floerDegree_eq hω hKH hH hB hJeq hL hnd hJc hKs hKt hJ hreg
-      hregEnd hy
-    have := finite_connectingModuliSpace_of_floerDegree_eq_add_one (hH₂ := hHs) hω hH hJp hJec hL
-      hnd hregEnd hB hHt hJe (hy.trans hx.symm)
-    exact ⟨inferInstance, by
-      rw [floerMatrix_apply_of_floerDegree_eq (hy.trans hx.symm),
-        planeUnitChain_apply_of_floerDegree_eq_finrank hy, Nat.card_prod, Nat.cast_mul]⟩
-  · -- Otherwise there is no trajectory from `x` to `y` or no plane with output `y`.
-    have : IsEmpty (ω.ConnectingModuliSpace H Je B x y ×
-        ω.floerPlaneSpace K J B fun t ↦ y.val (-t)) :=
-      ⟨fun p ↦ hy (floerDegree_eq_finrank_of_brokenPlaneSpace hω hKH hH hB hJeq hL hnd hKs hKt hJ
-        hJc hreg hregEnd hx ⟨⟨y, hyx⟩, p⟩)⟩
-    exact ⟨inferInstance, by
-      rw [planeUnitChain_apply_of_floerDegree_ne_finrank hy, mul_zero, Nat.card_of_isEmpty,
-        Nat.cast_zero]⟩
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  refine finite_sigma_and_floerMatrix_mulVec_apply hω hH hJp hJec hL hnd hregEnd hB hHt hJe
+    (fun y hy ↦ ⟨finite_floerPlaneSpace_of_floerDegree_eq hω hKH hH hB hJeq hL hnd hJc hKs hKt hJ
+      hreg hregEnd (hy.trans hx), planeUnitChain_apply_of_floerDegree_eq_finrank (hy.trans hx)⟩)
+    fun y ⟨u⟩ ↦ hx ▸ floerDegree_le_finrank_of_isFloerPlane_comp_neg hω hKH hH hB hJeq hL hnd hJc
+      (hKs.of_le (hle (n := 4))) (hKt.of_le (hle (n := 4))) (hJ.of_le (hle (n := 3)))
+      (isFloerPlane_val u) (hreg _ _ (isFloerPlane_val u))
 
 /-- **Finiteness of the once-broken planes of index one.** For regular data as in
 `TauCeti.SymplecticForm.finite_floerPlaneSpace_of_floerDegree_eq`, if `deg x + 1 = dim_ℂ F`, then
@@ -367,11 +356,9 @@ there are only finitely many once-broken Floer planes in `B` with output `x`. -/
 theorem finite_brokenPlaneSpace {x : ω.periodicOrbitsIn H B}
     (hx : floerDegree hHs x + 1 = Module.finrank ℂ F) :
     Finite (ω.BrokenPlaneSpace K J Je x) := by
-  have := (ω.finite_periodicOrbitsIn hL hB hnd).to_subtype
-  have (y : {y : ω.periodicOrbitsIn H B // y ≠ x}) :=
-    (finite_and_floerMatrix_mul_planeUnitChain hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg hregEnd
-      y.property hx).1
-  infer_instance
+  have := (ω.finite_periodicOrbitsIn hL hB hnd).fintype
+  exact (finite_brokenPlaneSpace_and_floerMatrix_mulVec_apply hω hKH hH hB hJeq hL hnd hKs hKt hJ
+    hJc hreg hregEnd hx).1
 
 variable [Fintype (ω.periodicOrbitsIn H B)]
 
@@ -382,16 +369,9 @@ once-broken Floer planes in `B` with output `x`. -/
 theorem floerMatrix_mulVec_planeUnitChain_apply {x : ω.periodicOrbitsIn H B}
     (hx : floerDegree hHs x + 1 = Module.finrank ℂ F) :
     (ω.floerMatrix Je B hHs *ᵥ ω.planeUnitChain K J B hHs) x =
-      (Nat.card (ω.BrokenPlaneSpace K J Je x) : ZMod 2) := by
-  classical
-  have h (y : {y : ω.periodicOrbitsIn H B // y ≠ x}) :=
-    finite_and_floerMatrix_mul_planeUnitChain hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg hregEnd
-      y.property hx
-  have := fun y ↦ (h y).1
-  -- The term with `y = x` vanishes, since a diagonal entry of the Floer matrix does.
-  rw [mulVec_apply_eq_sum, Fintype.sum_eq_add_sum_subtype_ne _ x, floerMatrix_apply_self, zero_mul,
-    zero_add, Nat.card_sigma, Nat.cast_sum]
-  exact Finset.sum_congr rfl fun y _ ↦ (h y).2
+      (Nat.card (ω.BrokenPlaneSpace K J Je x) : ZMod 2) :=
+  (finite_brokenPlaneSpace_and_floerMatrix_mulVec_apply hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc
+    hreg hregEnd hx).2
 
 /-- **The unit chain is a cycle exactly when once-broken planes are even in number.** For regular
 data as in `TauCeti.SymplecticForm.finite_floerPlaneSpace_of_floerDegree_eq`, the Floer differential

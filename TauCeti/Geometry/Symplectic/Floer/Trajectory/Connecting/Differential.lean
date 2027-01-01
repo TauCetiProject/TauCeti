@@ -68,6 +68,11 @@ trajectories in `K` between orbits in `K` lie in a compact set `K₀` of which `
   `TauCeti.Geometry.Symplectic.Floer.Gluing.Differential` when the trajectories in `K` between
   orbits in `K` lie in a compact set `K₀` of which `K` is a neighbourhood.
 
+* **Chains of counts.** Let a chain `c` count, modulo two, solutions with an output, such as the
+  Floer planes of the unit chain. For regular data the coefficient of `M *ᵥ c` at `x`, for the
+  matrix `M`, counts the pairs of a trajectory from `x` to an orbit `y ≠ x` and a solution with
+  output `y` (`TauCeti.SymplecticForm.finite_sigma_and_floerMatrix_mulVec_apply`).
+
 The matrix is read by rows, `∂x = ∑ y, floerMatrix x y • y`, as in `TauCeti.gradedMatrixComplex`:
 the differential goes from the orbit at the negative end of a trajectory to the orbit at its
 positive end, and the grading is cohomological.
@@ -342,6 +347,63 @@ theorem finite_connectingModuliSpace_of_floerDegree_eq_add_one
     hnd hreg (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.hasDerivAt y) ?_
   have h' : (floerDegree hH₂ y : ℝ) = floerDegree hH₂ x + 1 := mod_cast h
   rwa [intCast_floerDegree hH₂ hL x (hndw x), intCast_floerDegree hH₂ hL y (hndw y)] at h'
+
+/-- **Trajectories followed by solutions of a rigid space.** Let `S` be a space which is finite with
+`m` elements modulo two if `deg y = deg x + 1`, and which is empty if `deg y > deg x + 1`. For
+regular data and `x ≠ y`, the pairs of a trajectory from `x` to `y` modulo translation and an
+element of `S` are finite in number, and the entry of the Floer matrix at `(x, y)` times `m` counts
+them. -/
+theorem finite_connectingModuliSpace_prod_and_floerMatrix_mul {S : Type*} {m : ZMod 2}
+    (hK : IsCompact K) (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hxy : x ≠ y) (hS : floerDegree hH₂ y = floerDegree hH₂ x + 1 → Finite S ∧ m = Nat.card S)
+    (hS' : Nonempty S → floerDegree hH₂ y ≤ floerDegree hH₂ x + 1) :
+    Finite (ω.ConnectingModuliSpace H J K x y × S) ∧
+      ω.floerMatrix J K hH₂ x y * m =
+        (Nat.card (ω.ConnectingModuliSpace H J K x y × S) : ZMod 2) := by
+  by_cases h : floerDegree hH₂ y = floerDegree hH₂ x + 1
+  · obtain ⟨_, rfl⟩ := hS h
+    have := finite_connectingModuliSpace_of_floerDegree_eq_add_one (hH₂ := hH₂) hω hHper hJper hJc
+      hL hnd hreg hK hH hJ h
+    exact ⟨inferInstance, by
+      rw [floerMatrix_apply_of_floerDegree_eq h, Nat.card_prod, Nat.cast_mul]⟩
+  · -- Otherwise there is no trajectory, or `S` is empty.
+    have : IsEmpty (ω.ConnectingModuliSpace H J K x y × S) := by
+      refine ⟨fun p ↦ h (le_antisymm (hS' ⟨p.2⟩) ?_)⟩
+      have : Nonempty (ω.ConnectingModuliSpace H J K x y) := ⟨p.1⟩
+      exact floerDegree_add_one_le hω hHper hJper hJc hL hnd hreg (hH.of_le (by simp))
+        (hJ.of_le (by simp)) hxy
+    exact ⟨inferInstance, by
+      rw [floerMatrix_apply_of_floerDegree_ne h, zero_mul, Nat.card_of_isEmpty, Nat.cast_zero]⟩
+
+/-- **The differential of a chain of counts counts once-broken solutions.** Let `S y` be spaces of
+solutions with output the orbit `y`, and let `c` be a chain which counts them: if
+`deg y = deg x + 1`, then `S y` is finite and `c y` is its cardinality modulo two (`hS`), and if
+`deg y > deg x + 1`, then `S y` is empty (`hS'`). For regular data, the pairs of a trajectory from
+`x` to an orbit `y ≠ x`, modulo translation, and an element of `S y` are finite in number, and the
+coefficient at `x` of the differential `M *ᵥ c`, for the Floer matrix `M`, is their number modulo
+two. -/
+theorem finite_sigma_and_floerMatrix_mulVec_apply [Fintype (ω.periodicOrbitsIn H K)]
+    {S : ω.periodicOrbitsIn H K → Type*} {c : ω.periodicOrbitsIn H K → ZMod 2}
+    (hK : IsCompact K) (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hS : ∀ y, floerDegree hH₂ y = floerDegree hH₂ x + 1 → Finite (S y) ∧ c y = Nat.card (S y))
+    (hS' : ∀ y, Nonempty (S y) → floerDegree hH₂ y ≤ floerDegree hH₂ x + 1) :
+    Finite (Σ y : {y : ω.periodicOrbitsIn H K // y ≠ x},
+        ω.ConnectingModuliSpace H J K x y.val × S y.val) ∧
+      (ω.floerMatrix J K hH₂ *ᵥ c) x =
+        (Nat.card (Σ y : {y : ω.periodicOrbitsIn H K // y ≠ x},
+          ω.ConnectingModuliSpace H J K x y.val × S y.val) : ZMod 2) := by
+  classical
+  have h (y : {y : ω.periodicOrbitsIn H K // y ≠ x}) :=
+    finite_connectingModuliSpace_prod_and_floerMatrix_mul (hH₂ := hH₂) hω hHper hJper hJc hL hnd
+      hreg hK hH hJ y.property.symm (hS y) (hS' y)
+  have := fun y ↦ (h y).1
+  refine ⟨inferInstance, ?_⟩
+  -- The term with `y = x` vanishes, since a diagonal entry of the Floer matrix does.
+  rw [mulVec_apply_eq_sum, Fintype.sum_eq_add_sum_subtype_ne _ x, floerMatrix_apply_self, zero_mul,
+    zero_add, Nat.card_sigma, Nat.cast_sum]
+  exact Finset.sum_congr rfl fun y _ ↦ (h y).2
 
 /-- For regular data, the intermediate orbit of a once-broken trajectory from `x` to `z`, for `z` of
 degree two more than `x`, has the intermediate degree. -/
