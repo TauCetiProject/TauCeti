@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DG.Twisted.Restrict
 public import TauCeti.Geometry.Manifold.Morse.DG.Cochain
 public import TauCeti.Geometry.Manifold.Morse.DG.TwistedComplex
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # Strict sublevel and superlevel DG Morse complexes
@@ -732,22 +733,26 @@ include hMS in
 condition: it is unitriangular for the order by index. -/
 theorem isUnit_barraudCorneaStrictSublevelContinuationCocycle :
     IsUnit (Matrix.of (hX.barraudCorneaStrictSublevelContinuationCocycle hf hdense hθ hc T b).ν) :=
-  ContinuationCocycle.isUnit_of_eq_one_of_le _ fun x y hxy ↦ by
-    rw [barraudCorneaStrictSublevelContinuationCocycle_ν,
-      hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T
-        (by exact_mod_cast hxy)]
-    simp only [Matrix.one_apply, Subtype.val_inj]
+  Matrix.isUnit_of_apply_eq_one_of_le
+    (fun x : {x : criticalPoints 𝓘(ℝ, E) f | f x < b} ↦ manifoldMorseIndex 𝓘(ℝ, E) f x)
+    fun x y hxy ↦ by
+      rw [Matrix.of_apply, barraudCorneaStrictSublevelContinuationCocycle_ν,
+        hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T
+          (by exact_mod_cast hxy)]
+      simp only [Matrix.one_apply, Subtype.val_inj]
 
 include hMS in
 /-- **The superlevel continuation cocycle of a homotopy is invertible** under the Morse–Smale
 condition: it is unitriangular for the order by index. -/
 theorem isUnit_barraudCorneaSuperlevelContinuationCocycle :
     IsUnit (Matrix.of (hX.barraudCorneaSuperlevelContinuationCocycle hf hdense hθ hc T b).ν) :=
-  ContinuationCocycle.isUnit_of_eq_one_of_le _ fun x y hxy ↦ by
-    rw [barraudCorneaSuperlevelContinuationCocycle_ν,
-      hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T
-        (by exact_mod_cast hxy)]
-    simp only [Matrix.one_apply, Subtype.val_inj]
+  Matrix.isUnit_of_apply_eq_one_of_le
+    (fun x : {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x} ↦ manifoldMorseIndex 𝓘(ℝ, E) f x)
+    fun x y hxy ↦ by
+      rw [Matrix.of_apply, barraudCorneaSuperlevelContinuationCocycle_ν,
+        hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T
+          (by exact_mod_cast hxy)]
+      simp only [Matrix.one_apply, Subtype.val_inj]
 
 /-- **The continuation isomorphism of strict sublevel DG Morse complexes** induced by a homotopy
 `T` from the chain system `S` to `S'`, under the Morse–Smale condition: the continuation map of the
@@ -825,25 +830,17 @@ identity. -/
 theorem dgMorseStrictSublevelComplexIsoOfHomotopy_refl (𝓕 : DGLocalSystem Y y₀ R) :
     hX.dgMorseStrictSublevelComplexIsoOfHomotopy hf hdense hθ hc
       (TwistingChainSystem.Homotopy.refl S) b hMS 𝓕 = Iso.refl _ := by
-  ext : 1
-  rw [dgMorseStrictSublevelComplexIsoOfHomotopy_hom,
-    barraudCorneaStrictSublevelContinuationCocycle_refl,
-    ContinuationCocycle.continuationHom_refl, Iso.refl_hom]
-  -- `dgMorseStrictSublevelComplex` is by definition the twisted complex
-  -- (`dgMorseStrictSublevelComplex_def`), so the two identities agree.
-  rfl
+  simp only [dgMorseStrictSublevelComplexIsoOfHomotopy,
+    barraudCorneaStrictSublevelContinuationCocycle_refl]
+  exact ContinuationCocycle.continuationIsoOfIsUnit_refl _ _
 
 /-- The continuation isomorphism of superlevel complexes of the zero homotopy is the identity. -/
 @[simp]
 theorem dgMorseSuperlevelComplexIsoOfHomotopy_refl (𝓕 : DGLocalSystem Y y₀ R) :
     hX.dgMorseSuperlevelComplexIsoOfHomotopy hf hdense hθ hc (TwistingChainSystem.Homotopy.refl S)
       b hMS 𝓕 = Iso.refl _ := by
-  ext : 1
-  rw [dgMorseSuperlevelComplexIsoOfHomotopy_hom, barraudCorneaSuperlevelContinuationCocycle_refl,
-    ContinuationCocycle.continuationHom_refl, Iso.refl_hom]
-  -- `dgMorseSuperlevelComplex` is by definition the twisted complex
-  -- (`dgMorseSuperlevelComplex_def`), so the two identities agree.
-  rfl
+  simp only [dgMorseSuperlevelComplexIsoOfHomotopy, barraudCorneaSuperlevelContinuationCocycle_refl]
+  exact ContinuationCocycle.continuationIsoOfIsUnit_refl _ _
 
 /-- **The continuation isomorphisms of strict sublevel complexes compose**: the continuation
 isomorphism of a composite of homotopies is the composite of their continuation isomorphisms. -/
@@ -856,15 +853,9 @@ theorem dgMorseStrictSublevelComplexIsoOfHomotopy_trans
         (T.trans T' (hX.morseBrokenTrajectorySpaceComp_assoc hc)) b hMS 𝓕 =
       hX.dgMorseStrictSublevelComplexIsoOfHomotopy hf hdense hθ hc T b hMS 𝓕 ≪≫
         hX.dgMorseStrictSublevelComplexIsoOfHomotopy hf hdense hθ hc T' b hMS 𝓕 := by
-  ext : 1
-  rw [dgMorseStrictSublevelComplexIsoOfHomotopy_hom,
-    barraudCorneaStrictSublevelContinuationCocycle_trans,
-    ContinuationCocycle.continuationHom_comp, Iso.trans_hom,
-    dgMorseStrictSublevelComplexIsoOfHomotopy_hom, dgMorseStrictSublevelComplexIsoOfHomotopy_hom]
-  -- The two sides compose the same maps, in the category of twisted complexes on the left and
-  -- through `dgMorseStrictSublevelComplex`, by definition the twisted complex
-  -- (`dgMorseStrictSublevelComplex_def`), on the right.
-  rfl
+  simp only [dgMorseStrictSublevelComplexIsoOfHomotopy,
+    barraudCorneaStrictSublevelContinuationCocycle_trans]
+  exact ContinuationCocycle.continuationIsoOfIsUnit_comp ..
 
 /-- **The continuation isomorphisms of superlevel complexes compose**: the continuation
 isomorphism of a composite of homotopies is the composite of their continuation isomorphisms. -/
@@ -877,14 +868,9 @@ theorem dgMorseSuperlevelComplexIsoOfHomotopy_trans
         (T.trans T' (hX.morseBrokenTrajectorySpaceComp_assoc hc)) b hMS 𝓕 =
       hX.dgMorseSuperlevelComplexIsoOfHomotopy hf hdense hθ hc T b hMS 𝓕 ≪≫
         hX.dgMorseSuperlevelComplexIsoOfHomotopy hf hdense hθ hc T' b hMS 𝓕 := by
-  ext : 1
-  rw [dgMorseSuperlevelComplexIsoOfHomotopy_hom, barraudCorneaSuperlevelContinuationCocycle_trans,
-    ContinuationCocycle.continuationHom_comp, Iso.trans_hom,
-    dgMorseSuperlevelComplexIsoOfHomotopy_hom, dgMorseSuperlevelComplexIsoOfHomotopy_hom]
-  -- The two sides compose the same maps, in the category of twisted complexes on the left and
-  -- through `dgMorseSuperlevelComplex`, by definition the twisted complex
-  -- (`dgMorseSuperlevelComplex_def`), on the right.
-  rfl
+  simp only [dgMorseSuperlevelComplexIsoOfHomotopy,
+    barraudCorneaSuperlevelContinuationCocycle_trans]
+  exact ContinuationCocycle.continuationIsoOfIsUnit_comp ..
 
 /-- The continuation isomorphism of strict sublevel complexes commutes with the inclusions into the
 DG Morse complexes and the continuation isomorphism of the DG Morse complexes. -/

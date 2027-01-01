@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Completion
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Completion.Basic
 import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.BaseChange
 import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Tor
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.CompletelyFlat
