@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Torus
-public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Torus
+public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Torus.Basic
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
 import TauCeti.RingTheory.Finiteness.Nakayama.SMul
 

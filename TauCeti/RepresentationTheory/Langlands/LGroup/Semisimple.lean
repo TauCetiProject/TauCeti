@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.Algebra.Group.Subgroup.FiniteRange
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients.Basic
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.LocallyConstant
 import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
@@ -67,9 +67,14 @@ because semisimplicity on either side implies it.
 * `MonoidHom.forall_isSemisimple_lGroup_iff_of_finite_image_ker`: in characteristic zero, for a
   homomorphism to the L-group that takes finitely many `G(K)`-coordinates on the elements of degree
   zero, semisimplicity of all values can be tested at one element of nonzero degree.
-* `TauCeti.Langlands.LGroup.forall_isSemisimple_iff`: if the order of `σ(W)` is nonzero in `K`, then
-  every element of the L-group is semisimple exactly when every point of `G` is, for example if `G`
-  is a torus.
+* `TauCeti.Langlands.LGroup.isSemisimple_of_twistedNorm`: the sufficiency of the criterion by
+  twisted norms, for a field `K` that need not be perfect.
+* `TauCeti.Langlands.LGroup.isSemisimple_of_forall_isSemisimplePoint`: if every point of `G` is
+  semisimple, for example if `G` is a torus, then `(g, w)` is semisimple as soon as `w` acts on `G`
+  with order nonzero in `K`. The field `K` need not be perfect.
+* `TauCeti.Langlands.LGroup.forall_isSemisimple_iff`: if `K` is perfect and the order of `σ(W)` is
+  nonzero in `K`, then every element of the L-group is semisimple exactly when every point of `G`
+  is.
 * `TauCeti.Langlands.LGroup.IsSemisimple.map` and
   `TauCeti.Langlands.LGroup.isSemisimple_map_iff_of_surjective`: homomorphisms of L-groups preserve
   semisimple elements, and closed immersions detect them, if `K` is perfect and `f w` acts on `G'`
@@ -202,19 +207,26 @@ theorem isSemisimple_inr_iff (w : W) :
   refine isSemisimplePoint_of_pow_eq_one hn ?_
   rw [← map_pow, ← map_pow, toFiniteForm_inr, hw, map_one, map_one]
 
+/-- After a change of coefficients, semisimplicity of an element of the L-group can be read off from
+the change of coefficients of its image in the finite form with group `σ(W)`. -/
+theorem isSemisimple_mapValue_iff_isSemisimplePoint {L : Type u} [Field L] [Algebra k L]
+    (f : K →ₐ[k] L) (x : LGroup σ K) :
+    IsSemisimple (mapValue σ f x) ↔
+      IsSemisimplePoint (AlgHom.mapValue f (toFiniteForm σ.subtype_comp_rangeRestrict x)) := by
+  rw [isSemisimple_def, ← mapValue_toFiniteForm]
+
 /-- **Change of coefficients preserves semisimple elements** of the L-group, if the field `K` is
 perfect. -/
 theorem IsSemisimple.mapValue [PerfectField K] {L : Type u} [Field L] [Algebra k L]
-    {x : LGroup σ K} (hx : IsSemisimple x) (f : K →ₐ[k] L) : IsSemisimple (mapValue σ f x) := by
-  rw [isSemisimple_def, ← mapValue_toFiniteForm]
-  exact ((isSemisimple_def x).mp hx).mapValue f
+    {x : LGroup σ K} (hx : IsSemisimple x) (f : K →ₐ[k] L) : IsSemisimple (mapValue σ f x) :=
+  (isSemisimple_mapValue_iff_isSemisimplePoint f x).mpr (((isSemisimple_def x).mp hx).mapValue f)
 
 /-- **Change of coefficients detects semisimple elements** of the L-group: an element of `G(K) ⋊ W`
 is semisimple if its image in `G(L) ⋊ W` is, for an extension `L` of `K`. -/
 theorem IsSemisimple.of_mapValue {L : Type u} [Field L] [Algebra k L] {x : LGroup σ K}
-    (f : K →ₐ[k] L) (hx : IsSemisimple (LGroup.mapValue σ f x)) : IsSemisimple x := by
-  rw [isSemisimple_def, ← mapValue_toFiniteForm] at hx
-  exact (isSemisimple_def x).mpr (.of_mapValue f hx)
+    (f : K →ₐ[k] L) (hx : IsSemisimple (LGroup.mapValue σ f x)) : IsSemisimple x :=
+  (isSemisimple_def x).mpr
+    (.of_mapValue f ((isSemisimple_mapValue_iff_isSemisimplePoint f x).mp hx))
 
 /-- Over a perfect field `K`, an element of `G(K) ⋊ W` is semisimple exactly when its image in
 `G(L) ⋊ W` is, for an extension `L` of `K`. -/
@@ -229,6 +241,29 @@ semisimple. -/
 theorem isSemisimple_inr [NeZero (Nat.card σ.range : K)] (w : W) :
     IsSemisimple (inr w : LGroup σ K) :=
   (isSemisimple_inr_iff w).mpr (σ.range.natCast_orderOf_ne_zero ⟨w, rfl⟩ (NeZero.ne _))
+
+/-- **A semisimple twisted norm gives a semisimple element.** Let `(g, w)` be an element of the
+L-group and `n` a natural number, nonzero in `K`, such that `w ^ n` acts trivially on `G`. If the
+point `g * w(g) * ⋯ * w ^ (n - 1)(g)` of `G` is semisimple, then `(g, w)` is semisimple. The field
+`K` need not be perfect. If it is, then `isSemisimple_iff_twistedNorm` gives the converse. -/
+theorem isSemisimple_of_twistedNorm {n : ℕ} (hn : (n : K) ≠ 0) {x : LGroup σ K}
+    (hx : σ x.right ^ n = 1)
+    (h : IsSemisimplePoint ((pointsAction σ K x.right).toMonoidHom.twistedNorm n x.left)) :
+    IsSemisimple x := by
+  -- In the finite form, `x ^ n` goes to the image of the twisted norm.
+  rw [← isSemisimple_pow_iff hn, isSemisimple_def, toFiniteForm_of_map_right_eq_one _ (by
+    rw [pow_right, map_pow]
+    exact Subtype.ext hx), pow_left]
+  exact h.mapDomain _
+
+/-- If every point of `G` is semisimple, for example if `G` is a torus, then an element `(g, w)` of
+the L-group is semisimple as soon as the order of the automorphism by which `w` acts on `G` is
+nonzero in `K`. This holds for all elements if the order of `σ(W)` is nonzero in `K`. If moreover
+`K` is perfect, then `forall_isSemisimple_iff` gives the converse. -/
+theorem isSemisimple_of_forall_isSemisimplePoint
+    (h : ∀ g : WithConv (H →ₐ[k] K), IsSemisimplePoint g) {x : LGroup σ K}
+    (hn : (orderOf (σ x.right) : K) ≠ 0) : IsSemisimple x :=
+  isSemisimple_of_twistedNorm hn (pow_orderOf_eq_one _) (h _)
 
 /-- If `w` acts trivially on `G` and `g` is a unipotent point, then `(g, w)` is semisimple only if
 `g = 1`. Unlike in `isSemisimple_iff_of_map_right_eq_one`, the field `K` need not be perfect. -/
@@ -345,13 +380,13 @@ theorem isSemisimple_inl_iff (g : WithConv (H →ₐ[k] K)) :
     IsSemisimple (inl g : LGroup σ K) ↔ IsSemisimplePoint g :=
   isSemisimple_iff_of_map_right_eq_one (by simp)
 
-/-- If the order of `σ(W)` is nonzero in `K`, then every element of the L-group is semisimple
-exactly when every point of `G` is semisimple. -/
+/-- If `K` is perfect and the order of `σ(W)` is nonzero in `K`, then every element of the L-group
+is semisimple exactly when every point of `G` is semisimple. -/
 theorem forall_isSemisimple_iff [NeZero (Nat.card σ.range : K)] :
     (∀ x : LGroup σ K, IsSemisimple x) ↔ ∀ g : WithConv (H →ₐ[k] K), IsSemisimplePoint g :=
   ⟨fun h g ↦ (isSemisimple_inl_iff g).mp (h _), fun h x ↦
-    (isSemisimple_iff_twistedNorm (σ.range.natCast_orderOf_ne_zero ⟨x.right, rfl⟩ (NeZero.ne _))
-      (pow_orderOf_eq_one _)).mpr (h _)⟩
+    isSemisimple_of_forall_isSemisimplePoint h <|
+      σ.range.natCast_orderOf_ne_zero ⟨x.right, rfl⟩ (NeZero.ne _)⟩
 
 section Map
 
@@ -396,10 +431,7 @@ theorem isSemisimple_map_iff_of_surjective (hφ : Function.Surjective φ.hom) {x
     IsSemisimple (LGroup.map φ f h K x) ↔ IsSemisimple x := by
   have hw := pow_orderOf_eq_one (σ' (f x.right))
   -- A power of `w` that acts trivially on `G'` acts trivially on its closed subgroup `G`.
-  have hσ : σ x.right ^ orderOf (σ' (f x.right)) = 1 := by
-    have : Epi φ := ConcreteCategory.epi_of_surjective φ hφ
-    rw [← map_pow]
-    exact map_eq_one_of_epi φ (h _) (by rw [map_pow, map_pow, hw])
+  have hσ := pow_apply_eq_one_of_surjective φ f h hφ hw
   rw [isSemisimple_map_iff_twistedNorm h hσ' hw, BialgHom.mapDomain_apply,
     isSemisimplePoint_mapDomain_iff_of_surjective _ hφ, isSemisimple_iff_twistedNorm hσ' hσ]
 

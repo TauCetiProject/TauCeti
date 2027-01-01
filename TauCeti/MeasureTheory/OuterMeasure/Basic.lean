@@ -41,6 +41,18 @@ theorem exists_mem_measure_singleton_ne_zero {s : Set α} (hs : s.Countable) (h 
   by_contra! h'
   exact h ((measure_null_iff_singleton hs).2 h')
 
+/-- Removing the null singletons from a finite carrier leaves a carrier of positive-mass
+points. -/
+theorem exists_finset_subset_measure_compl_eq_zero {t : Finset α} (ht : μ (↑t)ᶜ = 0) :
+    ∃ s : Finset α, s ⊆ t ∧ μ (↑s)ᶜ = 0 ∧ ∀ x ∈ s, μ {x} ≠ 0 := by
+  classical
+  refine ⟨t.filter fun ζ ↦ μ {ζ} ≠ 0, Finset.filter_subset _ _, ?_,
+    fun ζ hζ ↦ (Finset.mem_filter.1 hζ).2⟩
+  refine measure_mono_null (t := (↑t)ᶜ ∪ ⋃ ζ ∈ t.filter fun ζ ↦ μ {ζ} = 0, {ζ}) (fun z hz ↦ ?_)
+    (measure_union_null ht ((measure_biUnion_null_iff (Finset.countable_toSet _)).2
+      fun ζ hζ ↦ (Finset.mem_filter.1 hζ).2))
+  by_cases hzt : z ∈ t <;> simp_all
+
 /-- If each of the sets `B i`, for `i` in a finite set `t`, has mass at most `c / #t`, then their
 union has mass at most `c`. For empty `t` the union is empty. -/
 theorem measure_biUnion_finset_le_of_forall_le_div_card {ι : Type*} {t : Finset ι} {B : ι → Set α}

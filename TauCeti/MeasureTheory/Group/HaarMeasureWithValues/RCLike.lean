@@ -64,6 +64,12 @@ theorem ofMeasureRCLike_eq_map :
 theorem ofMeasureRCLike_apply (K : CompactOpens G) : ofMeasureRCLike 𝕜 m K = (m.real K : 𝕜) := by
   simp [ofMeasureRCLike_eq_map]
 
+variable {𝕜 m} in
+/-- A compact open set whose volume in `𝕜` is a unit has nonzero measure. -/
+theorem measure_ne_zero_of_isUnit_ofMeasureRCLike {K : CompactOpens G}
+    (h : IsUnit (ofMeasureRCLike 𝕜 m K)) : m K ≠ 0 :=
+  fun h0 ↦ h.ne_zero (by simp [measureReal_def, h0])
+
 /-- For `𝕜 = ℝ`, `ofMeasureRCLike ℝ m` is the Haar measure `ofMeasure m`. -/
 theorem ofMeasureRCLike_real : ofMeasureRCLike ℝ m = ofMeasure m :=
   ext fun K ↦ by simp

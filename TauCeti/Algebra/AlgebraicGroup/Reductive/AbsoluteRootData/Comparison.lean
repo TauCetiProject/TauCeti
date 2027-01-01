@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Conjugation
+public import TauCeti.LinearAlgebra.RootSystem.DualAction.Based
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
+import TauCeti.Algebra.Group.Action.Faithful
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 
@@ -62,7 +64,8 @@ for the inner forms of `G`.
   intertwine the actions on the root data of the tori, up to the Weyl group, of the Galois
   automorphisms which change `ψ` by an inner automorphism.
 * `TauCeti.AbsoluteRootData.autCongr_comparison_galoisAction`: the canonical equivalence intertwines
-  the actions of these Galois automorphisms on the based root data.
+  the actions of these Galois automorphisms on the based root data, and
+  `TauCeti.AbsoluteRootData.autCongr_comparison_dualGaloisAction` states this for the duals.
 * `TauCeti.AbsoluteRootData.galoisAction_eq_one_congr`: a Galois automorphism which changes `ψ` by
   an inner automorphism acts trivially on the based root datum of `D` exactly when it does on that
   of `D'`.
@@ -185,16 +188,9 @@ theorem characterMulEquiv_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
   have hsmooth : Algebra.Smooth k H.obj := hH.1
   have hconn : ConnectedSpace (PrimeSpectrum (AlgebraicClosure k ⊗[k] H.obj)) :=
     hH.2.1.connectedSpace_algebraicClosureBaseChange
-  -- An automorphism acts on the weights through its weight map, which determines it.
-  have hinj : Function.Injective (MulDistribMulAction.toMulAut D.characterDatum.Aut (Multiplicative
-      (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus)))) :=
-    fun a b h ↦ Equiv.weightHom_injective _ <| LinearEquiv.ext fun m ↦
-      Multiplicative.ofAdd.injective <| by
-        simpa only [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
-          ← Multiplicative.ofAdd_smul, Equiv.weightHom_apply_eq_smul] using
-          DFunLike.congr_fun h (Multiplicative.ofAdd m)
   rw [key, BialgHom.weylGroup_eq_map_weylGroup (D.base.map D.characterDatumEquiv)
-    D.nontrivialAdjointWeights_taggedTorusRestriction hrefl, Subgroup.mem_map_iff_mem hinj,
+    D.nontrivialAdjointWeights_taggedTorusRestriction hrefl, Subgroup.mem_map_iff_mem
+      MulDistribMulAction.toMulAut_multiplicative_injective,
     ← D.characterDatumEquiv.map_weylGroup]
   exact Subgroup.mem_map_iff_mem
     (f := (D.characterDatumEquiv.autCongr : D.rootDatum.Aut →* D.characterDatum.Aut))
@@ -434,6 +430,21 @@ theorem autCongr_comparison_galoisAction {σ : Field.absoluteGaloisGroup k}
   refine ⟨_, mul_mem hw' (inv_mem
     ((D.isConjugation_comparison D' e).torusGaloisAction_mul_inv_mem_weylGroup hσ)), ?_⟩
   rw [← h, map_mul, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_right]
+
+variable (D D') in
+/-- **The canonical equivalence of the dual root data intertwines the dual Galois actions**, for
+every absolute Galois automorphism `σ` which changes `ψ` by an inner automorphism,
+`σ(ψ) = ψ ∘ Ad(g)`. So the dual based root datum with its Galois action, which determines the
+L-group, does not depend on the choices either, and it does not change under inner twists. -/
+theorem autCongr_comparison_dualGaloisAction {σ : Field.absoluteGaloisGroup k}
+    {g : GaloisPoints k H.obj (AlgebraicClosure k)}
+    (hσ : e.hom.hom.scalarConj σ = (e.hom ≫ (GaloisPoints.conjIso g).hom).hom) :
+    (RootPairing.Equiv.symm _ _ (D.comparison D' e).flip).autCongr
+        (D.base.dualGaloisAction D.basedGaloisAction σ : D.rootDatum.flip.Aut) =
+      D'.base.dualGaloisAction D'.basedGaloisAction σ :=
+  (D.base.coe_dualGaloisAction_of_autCongr _ (D.comparison D' e) (by
+    rw [coe_basedGaloisAction_apply, coe_basedGaloisAction_apply,
+      D.autCongr_comparison_galoisAction D' hσ])).symm
 
 variable (D D') in
 /-- Whether an absolute Galois automorphism `σ` acts trivially on the based root datum depends only

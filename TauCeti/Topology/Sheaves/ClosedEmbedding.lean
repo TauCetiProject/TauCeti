@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.Algebra.Category.Grp.Zero
+public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
+public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.Topology.Sheaves.Abelian
@@ -19,7 +21,9 @@ public import TauCeti.Topology.Sheaves.Stalks
 # Exact pushforward along a closed embedding
 
 Pushforward of abelian sheaves along a closed embedding is exact. At a point of the
-image its stalk is the original stalk, and outside the closed image its stalk is zero.
+image its stalk is the original stalk, and outside the closed image its stalk is zero; the latter
+also holds for sheaves of modules
+(`TauCeti.Topology.isZero_stalk_pushforward_moduleCat_of_notMem_closure_range`).
 This is the exactness input for comparing sheaf cohomology with cohomology on a closed
 subspace, for example when embedding a projective scheme in projective space.
 
@@ -66,6 +70,18 @@ theorem isZero_stalk_pushforward_of_notMem_closure_range
   have ht : t = 0 := (AddCommGrpCat.subsingleton_of_isZero
     (F.isTerminalOfEqEmpty hW).isZero).elim _ _
   simp only [hs, ht, map_zero]
+
+/-- The stalk of a pushed-forward sheaf of modules vanishes outside the closure of the image. -/
+theorem isZero_stalk_pushforward_moduleCat_of_notMem_closure_range {R : Type u} [Ring R]
+    (F : X.Sheaf (ModuleCat.{u} R)) {y : Y} (hy : y ∉ closure (Set.range f)) :
+    IsZero (TopCat.Presheaf.stalk
+      ((TopCat.Sheaf.pushforward (ModuleCat.{u} R) f).obj F).obj y) := by
+  -- vanishing is checked on underlying abelian groups, which commutes with stalks
+  let U := forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}
+  have h := (isZero_stalk_pushforward_of_notMem_closure_range f ((sheafCompose _ U).obj F)
+    hy).of_iso (preservesColimitIso U
+      ((OpenNhds.inclusion y).op ⋙ ((TopCat.Sheaf.pushforward _ f).obj F).obj))
+  exact ModuleCat.isZero_of_iff_subsingleton.2 (AddCommGrpCat.subsingleton_of_isZero h)
 
 /-- For an inducing map, the stalk of pushforward at an image point is naturally isomorphic
 to the original stalk. -/

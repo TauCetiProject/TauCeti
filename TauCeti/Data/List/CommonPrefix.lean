@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.Infix
+public import Mathlib.Order.Comparable
 
 /-!
 # The length of the longest common prefix of two lists
@@ -22,7 +23,9 @@ length, and this inequality is what makes word length a Lyndon length function.
 
 A list determines the entry following each of its prefixes: two extensions `β ++ [a]` and
 `β ++ [b]` that are both prefixes of the same list have `a = b`
-(`List.IsPrefix.eq_of_append_singleton`).
+(`List.IsPrefix.eq_of_append_singleton`). Two prefix-incomparable lists diverge at a common prefix
+with distinct next entries (`IncompRel.exists_commonPrefix_concat`), and prefix extensions preserve
+prefix incomparability (`IncompRel.of_prefix`).
 -/
 
 public section
@@ -157,3 +160,34 @@ theorem IsPrefix.eq_of_append_singleton {β l : List α} {a b : α} (ha : β ++ 
   simpa using (prefix_of_prefix_length_le ha hb (by simp)).eq_of_length (by simp)
 
 end List
+
+namespace IncompRel
+
+/-- Two prefix-incomparable lists diverge after a common prefix with distinct next entries. -/
+theorem exists_commonPrefix_concat {α : Type*} {σ₁ σ₂ : List α}
+    (h : IncompRel (· <+: ·) σ₁ σ₂) :
+    ∃ (η : List α) (a b : α), a ≠ b ∧ η ++ [a] <+: σ₁ ∧ η ++ [b] <+: σ₂ := by
+  induction σ₁ generalizing σ₂ with
+  | nil => exact (h.1 List.nil_prefix).elim
+  | cons a σ₁ ih =>
+    cases σ₂ with
+    | nil => exact (h.2 List.nil_prefix).elim
+    | cons b σ₂ =>
+      by_cases hab : a = b
+      · subst hab
+        have h' : IncompRel (· <+: ·) σ₁ σ₂ :=
+          ⟨fun hp => h.1 ((List.prefix_cons_inj a).2 hp),
+           fun hp => h.2 ((List.prefix_cons_inj a).2 hp)⟩
+        obtain ⟨η, x, y, hxy, hx, hy⟩ := ih h'
+        exact ⟨a :: η, x, y, hxy, (List.prefix_cons_inj a).2 hx, (List.prefix_cons_inj a).2 hy⟩
+      · exact ⟨[], a, b, hab, List.cons_prefix_cons.2 ⟨_root_.rfl, List.nil_prefix⟩,
+          List.cons_prefix_cons.2 ⟨_root_.rfl, List.nil_prefix⟩⟩
+
+/-- Prefix extensions of prefix-incomparable lists remain prefix-incomparable. -/
+theorem of_prefix {α : Type*} {σ₁ σ₂ τ₁ τ₂ : List α}
+    (h : IncompRel (· <+: ·) σ₁ σ₂) (h₁ : σ₁ <+: τ₁) (h₂ : σ₂ <+: τ₂) :
+    IncompRel (· <+: ·) τ₁ τ₂ :=
+  ⟨fun hτ => (List.prefix_or_prefix_of_prefix (h₁.trans hτ) h₂).elim h.1 h.2,
+   fun hτ => (List.prefix_or_prefix_of_prefix h₁ (h₂.trans hτ)).elim h.1 h.2⟩
+
+end IncompRel

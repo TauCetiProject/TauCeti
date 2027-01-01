@@ -39,6 +39,8 @@ close to `x` that `(x, x')` lies in it, then `x' = exp_x (T y)` for a unique sma
   `0` is the frame.
 * `TauCeti.Manifold.contMDiffAt_riemannianExpChart`,
   `TauCeti.Manifold.contMDiffOn_riemannianExpChart`: joint smoothness.
+* `IsCompact.exists_isOpen_forall_exists_mem_ball_riemannianExp_frame`: the values of the charts on
+  a small ball include a uniform neighbourhood of the centre.
 * `IsCompact.exists_pos_forall_injOn_riemannianExp_frame`: the uniform radius over a compact set of
   centres, for all frames with given bounds.
 
@@ -146,6 +148,38 @@ end Regularity
 end TauCeti.Manifold
 
 open TauCeti.Manifold in
+/-- **Exponential charts reach a uniform neighbourhood of their centres.** Let `K` be a compact set
+in a boundaryless Riemannian manifold and `a > 0`. For every `ε > 0` there is an open set `D` in
+`M × M` containing the diagonal of `K` such that, for every `x ∈ K` and every linear isomorphism
+`T : F ≃ T_x M` with `a ‖v‖ ≤ ‖T v‖`, the values of `y ↦ exp_x (T y)` on the open ball of radius `ε`
+include every `x'` with `(x, x') ∈ D`. -/
+theorem IsCompact.exists_isOpen_forall_exists_mem_ball_riemannianExp_frame
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {K : Set M} (hK : IsCompact K) {a ε : ℝ} (ha : 0 < a) (hε : 0 < ε) :
+    ∃ D : Set (M × M), IsOpen D ∧ (∀ x ∈ K, (x, x) ∈ D) ∧
+      ∀ x ∈ K, ∀ T : F ≃L[ℝ] TangentSpace I x, (∀ v, a * ‖v‖ ≤ ‖T v‖) →
+        ∀ x', (x, x') ∈ D → ∃ y ∈ Metric.ball 0 ε, riemannianExp I M x (T y) = x' := by
+  obtain ⟨r, hr, U, hU, hKU, hnormal⟩ :=
+    hK.exists_pos_exists_isOpen_superset_forall_isNormalDomain_ball (I := I)
+  have hδ : 0 < min (a * ε) r := lt_min (mul_pos ha hε) hr
+  have hn (q : M) (hq : q ∈ U) : IsNormalDomain I M q (Metric.ball 0 (min (a * ε) r)) :=
+    (hnormal q hq).ball (Metric.ball_subset_ball (min_le_right _ _)) hδ
+  refine ⟨{x | x.1 ∈ U ∧ x.2 ∈ riemannianExp I M x.1 '' Metric.ball 0 (min (a * ε) r)},
+    isOpen_setOf_mem_riemannianExp_image_ball hU (fun q hq ↦ (hn q hq).subset_expDomain)
+      fun q hq ↦ (hn q hq).isLocalDiffeomorphOn,
+    fun x hx ↦ ⟨hKU hx, (hn x (hKU hx)).self_mem_image⟩, fun x _ T hT x' ⟨_, w, hw, hwx⟩ ↦ ?_⟩
+  refine ⟨T.symm w, mem_ball_zero_iff.2 (lt_of_mul_lt_mul_left ?_ ha.le),
+    (congrArg _ (T.apply_symm_apply w)).trans hwx⟩
+  calc a * ‖T.symm w‖ ≤ ‖T (T.symm w)‖ := hT _
+    _ = ‖w‖ := by rw [T.apply_symm_apply]
+    _ < a * ε := (mem_ball_zero_iff.1 hw).trans_le (min_le_left _ _)
+
+open TauCeti.Manifold in
 /-- **A uniform radius for exponential charts in bounded frames.** Let `K` be a compact set in a
 boundaryless Riemannian manifold and let `0 < a` and `b` be real numbers. There are a radius `r > 0`
 and an open set `D` in `M × M` containing the diagonal of `K` such that, for every `x ∈ K` and every
@@ -172,7 +206,7 @@ theorem IsCompact.exists_pos_forall_injOn_riemannianExp_frame
           ∀ v : F, a / 2 * ‖v‖ ≤ ‖mfderiv 𝓘(ℝ, F) I (fun y ↦ riemannianExp I M x (T y)) y v‖ ∧
             ‖mfderiv 𝓘(ℝ, F) I (fun y ↦ riemannianExp I M x (T y)) y v‖ ≤ 2 * b * ‖v‖) ∧
         ∀ x', (x, x') ∈ D → ∃ y ∈ Metric.ball 0 r, riemannianExp I M x (T y) = x' := by
-  obtain ⟨r₁, hr₁, U, hU, hKU, hnormal⟩ :=
+  obtain ⟨r₁, hr₁, U, -, hKU, hnormal⟩ :=
     hK.exists_pos_exists_isOpen_superset_forall_isNormalDomain_ball (I := I)
   obtain ⟨r₂, hr₂, hbound⟩ :=
     hK.exists_pos_forall_norm_mfderiv_riemannianExp_bounds (I := I) one_lt_two
@@ -180,14 +214,9 @@ theorem IsCompact.exists_pos_forall_injOn_riemannianExp_frame
   have hb : 0 < |b| + 1 := by positivity
   set r := min r₁ r₂ / 2 / (|b| + 1)
   have hr0 : 0 < r := div_pos (half_pos hρ) hb
-  have hδ : 0 < min (a * r) r₁ := lt_min (mul_pos ha hr0) hr₁
-  have hn (q : M) (hq : q ∈ U) : IsNormalDomain I M q (Metric.ball 0 (min (a * r) r₁)) :=
-    (hnormal q hq).ball (Metric.ball_subset_ball (min_le_right _ _)) hδ
-  refine ⟨r, hr0, {x | x.1 ∈ U ∧
-    x.2 ∈ riemannianExp I M x.1 '' Metric.ball 0 (min (a * r) r₁)},
-    isOpen_setOf_mem_riemannianExp_image_ball hU (fun q hq ↦ (hn q hq).subset_expDomain)
-      fun q hq ↦ (hn q hq).isLocalDiffeomorphOn,
-    fun x hx ↦ ⟨hKU hx, (hn x (hKU hx)).self_mem_image⟩, fun x hx T hT ↦ ?_⟩
+  obtain ⟨D, hD, hKD, hDr⟩ :=
+    hK.exists_isOpen_forall_exists_mem_ball_riemannianExp_frame (I := I) F ha hr0
+  refine ⟨r, hr0, D, hD, hKD, fun x hx T hT ↦ ?_⟩
   -- The isomorphism `T` maps the closed ball of radius `r` into the open one of radius `min r₁ r₂`.
   have hTr (y : F) (hy : y ∈ Metric.closedBall 0 r) : ‖T y‖ < min r₁ r₂ :=
     calc ‖T y‖ ≤ b * ‖y‖ := (hT y).2
@@ -199,21 +228,15 @@ theorem IsCompact.exists_pos_forall_injOn_riemannianExp_frame
     mem_ball_zero_iff.2 ((hTr y hy).trans_le (min_le_left _ _))
   refine ⟨fun y hy y' hy' h ↦ T.injective ((hnormal x (hKU hx)).injOn
       (hT₁ y (Metric.ball_subset_closedBall hy)) (hT₁ y' (Metric.ball_subset_closedBall hy')) h),
-    fun y hy ↦ ?_, fun x' hx' ↦ ?_⟩
-  · obtain ⟨hdom, hexp⟩ := hbound x hx (T y) ((hTr y hy).trans_le (min_le_right _ _))
-    have hd := (hasMFDerivAt_riemannianExp_comp_continuousLinearMap
-      (T : F →L[ℝ] TangentSpace I x) hdom).mfderiv
-    simp only [ContinuousLinearEquiv.coe_coe] at hd
-    rw [hd]
-    refine ⟨hdom, (((hnormal x (hKU hx)).isLocalDiffeomorphOn
-      ⟨T y, hT₁ y hy⟩).isInvertible_mfderiv (by simp)).comp
-        ContinuousLinearMap.isInvertible_equiv, fun v ↦ ?_⟩
-    obtain ⟨h1, h2⟩ := hexp (T v)
-    obtain ⟨h3, h4⟩ := hT v
-    exact ⟨le_trans (by linarith) h1, h2.trans (by linarith)⟩
-  · obtain ⟨-, w, hw, hwx⟩ := hx'
-    refine ⟨T.symm w, mem_ball_zero_iff.2 (lt_of_mul_lt_mul_left ?_ ha.le),
-      (congrArg _ (T.apply_symm_apply w)).trans hwx⟩
-    calc a * ‖T.symm w‖ ≤ ‖T (T.symm w)‖ := (hT _).1
-      _ = ‖w‖ := by rw [T.apply_symm_apply]
-      _ < a * r := (mem_ball_zero_iff.1 hw).trans_le (min_le_left _ _)
+    fun y hy ↦ ?_, hDr x hx T fun v ↦ (hT v).1⟩
+  obtain ⟨hdom, hexp⟩ := hbound x hx (T y) ((hTr y hy).trans_le (min_le_right _ _))
+  have hd := (hasMFDerivAt_riemannianExp_comp_continuousLinearMap
+    (T : F →L[ℝ] TangentSpace I x) hdom).mfderiv
+  simp only [ContinuousLinearEquiv.coe_coe] at hd
+  rw [hd]
+  refine ⟨hdom, (((hnormal x (hKU hx)).isLocalDiffeomorphOn
+    ⟨T y, hT₁ y hy⟩).isInvertible_mfderiv (by simp)).comp
+      ContinuousLinearMap.isInvertible_equiv, fun v ↦ ?_⟩
+  obtain ⟨h1, h2⟩ := hexp (T v)
+  obtain ⟨h3, h4⟩ := hT v
+  exact ⟨le_trans (by linarith) h1, h2.trans (by linarith)⟩

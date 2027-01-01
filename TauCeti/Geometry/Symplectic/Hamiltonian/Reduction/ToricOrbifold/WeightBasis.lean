@@ -11,6 +11,7 @@ import TauCeti.Geometry.Lie.Subgroup.Stabilizer.Exponential
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Isotropy
+import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Slice
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Orbit
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Slice
 import TauCeti.LinearAlgebra.Dual.SeparatingBasis
@@ -317,8 +318,8 @@ private theorem exists_slice_weights (h : σ.IsToricOrbifoldPresentation I π μ
   let _ := dA.chartedSpace
   have := dA.lieGroup
   obtain ⟨e, he⟩ := Lie.exists_linearEquiv_isotropy (I' := IP) x dA
-  obtain ⟨n, χ, β, s, U, -, hUo, h0, rfl, hsU, hspan, hform, hnhds, hχ, hs⟩ :=
-    h.exists_weightModelSlice hA.isCompact le_rfl dA
+  obtain ⟨n, χ, β, s, U, -, hχ, rfl, hUo, h0, hsU, -, hrot, hnhds, hspan, hform, hmodel, -⟩ :=
+    h.exists_weightModelSlice hA.isCompact le_rfl dA fun _ ↦ Iff.rfl
   have hU := hUo.mem_nhds h0
   have hβ (k η) : ((β k).toLinearMap ∘ₗ e.symm.toLinearMap) (e η) = β k η :=
     congrArg (β k) (e.symm_apply_apply η)
@@ -334,10 +335,10 @@ private theorem exists_slice_weights (h : σ.IsToricOrbifoldPresentation I π μ
   · rw [hβ0]
     refine h.ncard_setOf_weight_ne_zero_le hspan hform fun η ↦
       ⟨_, SetLike.coe_mem (mulInvariantExp (I := 𝓘(ℝ, _)) (G := stabilizer G (s 0)) η), ?_⟩
-    filter_upwards [hU] with z hz using (hs z hz η).1
+    filter_upwards [hU] with z hz using hrot η z hz
   · simp only [hβ]
     rw [← (he η).2, (he η).1]
-    refine ⟨fun hη k ↦ ?_, fun z hz ↦ ⟨(hs z hz η).1, (hs z hz η).2.trans ?_⟩⟩
+    refine ⟨fun hη k ↦ ?_, fun z hz ↦ ⟨hrot η z hz, (hmodel z hz η).trans ?_⟩⟩
     · -- The characters `χₖ` are trivial at `exp η = 1`.
       have hη' : mulInvariantExp (I := 𝓘(ℝ, _)) (G := stabilizer G (s 0)) η = 1 := Subtype.ext hη
       simpa only [hη', map_one, eq_comm (a := (1 : Circle)), Circle.exp_eq_one] using hχ k η

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Order
 import TauCeti.Analysis.Analytic.Constructions
+import TauCeti.Data.Set.Card.Multiplicity
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import TauCeti.Topology.Algebra.Module.LocalFactorization
 
@@ -70,6 +71,8 @@ cannot decrease the analytic order.
   `AnalyticAt.analyticOrderAt_eq_top_iff_forall_isBigO`: an analytic function has order at least `n`
   exactly when it is `O((z - z₀) ^ n)`, order `n` exactly when it is comparable to `(z - z₀) ^ n`,
   and infinite order exactly when it is `O((z - z₀) ^ n)` for every `n`.
+* `AnalyticAt.isBigO_pow_succ_of_isLittleO_pow`: an analytic function that is `o((z - z₀) ^ m)` is
+  `O((z - z₀) ^ (m + 1))`.
 * `TauCeti.isLittleO_sub_pow_sub_one_of_le_analyticOrderAt`: a function of analytic order at least
   `T ≥ 1` at `z₀` satisfies `g w - g z₀ = o(‖w - z₀‖ ^ (T - 1))`.
 * `TauCeti.isTheta_pow_sub_pow_sub_iff`: powers of `z - z₀` of different exponents are not
@@ -87,6 +90,10 @@ cannot decrease the analytic order.
   `AnalyticOnNhd.one_le_analyticOrderNatAt_of_isCompact`: over a connected, locally connected
   field, an analytic function on an open set with compact zero set has finite order at every
   point, and positive finite order at each of its zeros.
+* `AnalyticOnNhd.analyticOrderAt_ne_top_of_exists_ne_zero`: an analytic function on a preconnected
+  set that is nonzero at some point of the set has finite order at every point of it.
+* `TauCeti.exists_analyticOrderAt_eq_encard`: the zeros of a function in a set can be listed with
+  multiplicity.
 * `ContinuousAt.exists_eventually_smul_eq_sub_pow_smul`,
   `ContinuousAt.eq_of_eventually_smul_eq_sub_zpow_smul`: for `Φ` continuous and nonzero at `z` and
   `σ` analytic at `z` of finite order `n`, `Φ • σ` factors with exponent `n` and a factor
@@ -326,6 +333,21 @@ theorem _root_.AnalyticAt.analyticOrderAt_eq_natCast_iff_isTheta {E : Type*}
   · rw [hf.analyticOrderAt_eq_of_isTheta (by fun_prop) h]
     exact analyticOrderAt_centeredMonomial
 
+/-- A function analytic at `z₀` that is `o((z - z₀) ^ m)` near `z₀` is `O((z - z₀) ^ (m + 1))`. -/
+theorem _root_.AnalyticAt.isBigO_pow_succ_of_isLittleO_pow {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {f : 𝕜 → E} (hf : AnalyticAt 𝕜 f z₀) {m : ℕ}
+    (h : f =o[𝓝 z₀] fun z ↦ (z - z₀) ^ m) : f =O[𝓝 z₀] fun z ↦ (z - z₀) ^ (m + 1) := by
+  have h1 := hf.natCast_le_analyticOrderAt_iff_isBigO.2 h.isBigO
+  -- The order is not `m`: otherwise `(z - z₀) ^ m` would be negligible compared to itself.
+  have h2 : analyticOrderAt f z₀ ≠ m := fun hm ↦ by
+    have hΘ := hf.analyticOrderAt_eq_natCast_iff_isTheta.1 hm
+    refine Asymptotics.isLittleO_irrefl' ?_ (hΘ.symm.isBigO.trans_isLittleO h)
+    exact ((eventually_nhdsWithin_of_forall (s := {z₀}ᶜ) fun z hz ↦
+      norm_ne_zero_iff.2 (pow_ne_zero m (sub_ne_zero.2 hz))).frequently).filter_mono
+        nhdsWithin_le_nhds
+  refine hf.natCast_le_analyticOrderAt_iff_isBigO.1 ?_
+  exact_mod_cast Order.add_one_le_of_lt (lt_of_le_of_ne h1 h2.symm)
+
 /-- A function analytic at `z₀` vanishes identically near `z₀` exactly when it is `O(‖z - z₀‖ⁿ)`
 near `z₀` for every `n`. -/
 theorem _root_.AnalyticAt.analyticOrderAt_eq_top_iff_forall_isBigO {E : Type*}
@@ -448,6 +470,26 @@ theorem _root_.AnalyticOnNhd.one_le_analyticOrderNatAt_of_isCompact [Preconnecte
     rw [Nat.cast_analyticOrderNatAt hnetop]
     exact analyticOrderAt_ne_zero.2 ⟨hf z₀ hz₀, hf₀⟩
   exact Nat.one_le_iff_ne_zero.2 (by exact_mod_cast this)
+
+/-- An analytic function on a preconnected set has finite order at every point of the set if it is
+nonzero at some point of the set. -/
+theorem _root_.AnalyticOnNhd.analyticOrderAt_ne_top_of_exists_ne_zero {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {U : Set 𝕜} {z : 𝕜}
+    (hf : AnalyticOnNhd 𝕜 f U) (hU : IsPreconnected U) (h0 : ∃ w ∈ U, f w ≠ 0) (hz : z ∈ U) :
+    analyticOrderAt f z ≠ ⊤ := by
+  obtain ⟨w, hw, hw0⟩ := h0
+  refine hf.analyticOrderAt_ne_top_of_isPreconnected hU hw hz ?_
+  rw [(hf w hw).analyticOrderAt_eq_zero.2 hw0]
+  exact ENat.zero_ne_top
+
+/-- **The zeros of a function with multiplicity**: there is a family `(aᵢ)` of points of `U` in
+which each `z ∈ U` occurs exactly `analyticOrderAt f z` times, so infinitely often if the order is
+`⊤`. -/
+theorem exists_analyticOrderAt_eq_encard.{u} {𝕜 : Type u} [NontriviallyNormedField 𝕜] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] (f : 𝕜 → E) (U : Set 𝕜) :
+    ∃ (ι : Type u) (a : ι → 𝕜), (∀ i, a i ∈ U) ∧
+      ∀ z ∈ U, analyticOrderAt f z = {i | a i = z}.encard := by
+  simpa only [eq_comm] using U.exists_encard_fiber_eq (analyticOrderAt f)
 
 /-- If `Φ` is continuous and nonzero at `z` and `σ` is analytic at `z` of finite analytic order
 `n`, then `Φ • σ` factors near `z` as `(w - z) ^ n • v w` with `v` continuous and nonzero at

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Orbit
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Points
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.CurveExponents
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RelativePosition
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
@@ -45,9 +46,10 @@ dual numbers this gives tangent vectors of `Z` at `t^y`: for `ξ` in the root sp
 deformation `(1 + ε f ξ) t^y` lies in `Z` if the exponents of `f` are at least
 `⟨α_i, y⟩ - k_{α_i}`. Indeed it is the class of `t^y x_i(ε t^(-⟨α_i, y⟩) f)`, up to a scalar.
 
-The affine line is the forgetful functor of commutative `k`-algebras. The Schubert variety of `μ` is
-the closure of the orbit of `t^μ`. It is not constructed here, and the bounds are statements about
-the orbits and about closed subfunctors which contain them.
+The affine line is the forgetful functor of commutative `k`-algebras. The bounds here are statements
+about the orbits and about closed subfunctors which contain them. The curves lie in the affine
+Schubert variety of `μ`, the closure of the orbit of `t^μ`, by
+`TauCeti.SplitMaximalTorus.RootGroups.range_affineRootCurve_le_positiveLoopOrbitClosure`.
 
 ## Main definitions
 
@@ -221,7 +223,7 @@ theorem affineRootCurve_app_zero (A : CommAlgCat.{u} k) :
     (D.affineRootCurve y i j).app (op (op A)) (ULift.up (0 : A)) =
       constPt (loopGrassmannianClass (loopPoint k (T.cocharacter P y))) A := by
   rw [affineRootCurve_app_apply, affineRootLoop_zero, constPt_loopGrassmannianClass,
-    mapValue_loopPoint]
+    extendLoop_loopPoint]
   exact (loopGrassmannianClass_def _).symm
 
 variable {D y i j}
@@ -245,6 +247,23 @@ theorem mono_affineRootCurve (hj : 0 < j) : Mono (D.affineRootCurve y i j) := by
       ((affineRootCurve_app_eq_iff (a := a.down) (b := b.down)).mp h |>.resolve_left hj.not_ge)
   exact NatTrans.mono_of_mono_app _
 
+variable (D) in
+/-- **Constant root group elements which fix `t^y`.** If `⟨α_i, y⟩ ≤ 0`, then the constant loops
+`x_i(a)` fix the class of `t^y`: the loop `t^(-y) x_i(a) t^y = x_i(t^(-⟨α_i, y⟩) a)` is positive. -/
+theorem rootPoints_algebraMap_smul_loopGrassmannianClass_loopPoint
+    (hi : P.toLinearMap (P.root i) y ≤ 0) {R : Type u} [CommRing R] [Algebra k R] (a : R) :
+    D.rootPoints i (.ofAdd (algebraMap R R⸨X⸩ a)) •
+        loopGrassmannianClass (loopPoint R (T.cocharacter P y)) =
+      loopGrassmannianClass (loopPoint R (T.cocharacter P y)) := by
+  have h (a : R) : (D.affineRootCurve y i (P.toLinearMap (P.root i) y)).app (op (op (.of k R)))
+      (ULift.up a) = loopGrassmannianClass (D.rootPoints i (.ofAdd (algebraMap R R⸨X⸩ a)) *
+        loopPoint R (T.cocharacter P y)) := by
+    rw [affineRootCurve_app_apply, affineRootLoop_eq_rootPoints_mul, sub_self,
+      loopGrassmannianClass_def, HahnSeries.algebraMap_apply, Algebra.algebraMap_self_apply,
+      HahnSeries.C_apply]
+  rw [smul_loopGrassmannianClass, ← h, affineRootCurve_app_eq_iff (b := 0) |>.mpr (.inl hi), h,
+    map_zero, ofAdd_zero, map_one, one_mul]
+
 variable (D y) in
 include D in
 /-- **The orbit of `t^y` under the positive loops depends only on the Weyl orbit of `y`.** -/
@@ -256,7 +275,7 @@ theorem positiveLoopOrbit_loopPoint_cocharacter_weylGroup_smul (w : P.flip.weylG
         positiveLoopOrbit (loopPoint k (T.cocharacter P y)) := by
     rw [positiveLoopOrbit_le_positiveLoopOrbit_iff, loopGrassmannianClass_def]
     refine loopGrassmannianProjection_app_mem_positiveLoopOrbit ?_
-    rw [mapValue_loopPoint, loopPoint_def, loopPoint_def,
+    rw [extendLoop_loopPoint, loopPoint_def, loopPoint_def,
       ← D.doubleCoset_pointsHom_cocharacter_weylGroup_smul _ w]
     exact DoubleCoset.mem_doubleCoset_self _ _ _
   refine (h w y).antisymm ?_
@@ -284,7 +303,7 @@ private theorem affineRootCurve_app_mem_positiveLoopOrbit {A : ((CommAlgCat.{u} 
         HahnSeries.single (-j) a := by
     rw [LaurentSeries.val_unitX_zpow]
     simp [HahnSeries.C_apply]
-  rwa [mapValue_loopPoint, affineRootLoop_def, loopPoint_def, loopPoint_def, ← hs]
+  rwa [extendLoop_loopPoint, affineRootLoop_def, loopPoint_def, loopPoint_def, ← hs]
 
 /-- If `j ≤ 0` or `j ≤ ⟨α_i, y⟩`, then the whole curve lies in the orbit of `t^y`. -/
 theorem affineRootCurve_app_mem_positiveLoopOrbit_self
@@ -361,7 +380,7 @@ private theorem loopGrassmannianClass_mem_of_isUnit {a : A⟦X⟧} (ha : IsUnit 
   refine hZ ν hν hle _ ?_
   rw [loopGrassmannianClass_def]
   refine loopGrassmannianProjection_app_mem_positiveLoopOrbit ?_
-  rwa [mapValue_loopPoint, loopPoint_def, loopPoint_def, ← LaurentSeries.val_unitX_zpow]
+  rwa [extendLoop_loopPoint, loopPoint_def, loopPoint_def, ← LaurentSeries.val_unitX_zpow]
 
 /-- **A closed subfunctor containing the orbits below `μ` contains the classes of `t^y x_i(a)`.**
 Let `y` lie in the saturated set of the coweight `μ`, and let `j` be at most the string length of

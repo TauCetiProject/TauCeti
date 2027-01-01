@@ -76,7 +76,8 @@ variable {E S X : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   {hE : finrank ℝ E = 4} {hn : (∞ : ℕ∞ω) ≠ 0} {hdim : finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ}
 
 /-- The complex line `ℂ` is the model fibre of the normal line of a curve. -/
-local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
+local instance instFactFinrankComplexNormalConfinement : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) :=
+  ⟨by simp⟩
 
 variable {I : ModelWithCorners ℝ E E} [I.Boundaryless]
   [T2Space X] [CompactSpace X] [ChartedSpace E X] [IsManifold I ∞ X]

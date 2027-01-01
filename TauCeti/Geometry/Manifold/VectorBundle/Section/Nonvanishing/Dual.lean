@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import Mathlib.RingTheory.SimpleModule.Rank
 import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
 import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
 # Nowhere-vanishing sections of a line bundle and of its dual
@@ -68,16 +69,12 @@ theorem exists_contMDiff_section_apply_eq_one (hF : finrank 𝕜 F = 1) {f : Π 
   have : FiniteDimensional 𝕜 F := Module.finite_of_finrank_eq_succ hF
   -- On the line `V x`, the nonzero functional `f x` is an isomorphism onto `𝕜`.
   have h (x : B) : ∃ e : V x ≃L[𝕜] Trivial B 𝕜 x, ⇑e = f x := by
-    have := VectorBundle.isTopologicalAddGroup 𝕜 F V x
-    have := VectorBundle.continuousSMul 𝕜 F V x
-    let := FiberBundle.t2Space F V x
-    let := VectorBundle.finiteDimensional 𝕜 F V x
     have : IsSimpleModule 𝕜 (V x) := isSimpleModule_iff_finrank_eq_one.2 <| by
       rw [((trivializationAt F V x).continuousLinearEquivAt 𝕜 x
         (mem_baseSet_trivializationAt F V x)).toLinearEquiv.finrank_eq, hF]
     have hbij : Function.Bijective (f x) := LinearMap.bijective_of_ne_zero (N := 𝕜)
       (f := (f x).toLinearMap) (ContinuousLinearMap.coe_injective.ne (hf₀ x))
-    exact ⟨(LinearEquiv.ofBijective (f x).toLinearMap hbij).toContinuousLinearEquiv, rfl⟩
+    exact exists_continuousLinearEquiv_of_bijective_fiber (F := F) (F' := 𝕜) hbij
   choose e he using h
   have hcont : ContMDiff (IB.prod 𝓘(𝕜, F)) (IB.prod 𝓘(𝕜, 𝕜)) n
       (fun p : TotalSpace F V ↦ TotalSpace.mk' 𝕜 (E := Trivial B 𝕜) p.proj (e p.proj p.snd)) := by
