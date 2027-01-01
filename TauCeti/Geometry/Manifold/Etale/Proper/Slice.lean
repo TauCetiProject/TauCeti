@@ -41,6 +41,8 @@ total arrows carry the charts of `X` pulled back along the source
   (`CategoryTheory.InducedCategory.isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul`), as in
   any topological groupoid with these charts whose target is smooth
   (`TauCeti.IsTopologicalGroupoid.isLocalDiffeomorph_target_of_contMDiff_target`);
+* if `X` is Hausdorff and `X` and `G` are second countable, the pullback is a Lie groupoid
+  (`IsLocalDiffeomorph.isLieGroupoid_inducedCategory`);
 * if the action is proper and the spaces are Hausdorff and second countable, the pullback is a
   proper étale Lie groupoid
   (`CategoryTheory.InducedCategory.isProperEtaleGroupoid_of_isLocalDiffeomorph_smul`): its
@@ -71,6 +73,8 @@ freeness of the action, no effectiveness on slices and no compactness of `G` is 
 * `CategoryTheory.InducedCategory.exists_contMDiffAt_smul_eq_of_isLocalDiffeomorph_smul`: every
   arrow of the pullback along a slice extends to maps smooth at its source that relate nearby
   slices.
+* `IsLocalDiffeomorph.isLieGroupoid_inducedCategory`: the pullback along a slice is a Lie groupoid,
+  without properness of the action.
 * `CategoryTheory.InducedCategory.isProperEtaleGroupoid_of_isLocalDiffeomorph_smul`: for a proper
   action, the pullback along a slice is a proper étale Lie groupoid.
 
@@ -225,8 +229,41 @@ theorem exists_contMDiffAt_smul_eq_of_isLocalDiffeomorph_smul [LieGroup I n G]
   exact (hΦ p₀).localInverse_right_inv hx'
 
 variable [FiniteDimensional ℝ F] [J.Boundaryless] [IsManifold J ∞ X] [T2Space X]
-  [SecondCountableTopology X] [T2Space G] [SecondCountableTopology G] [T2Space M]
-  [SecondCountableTopology M]
+  [SecondCountableTopology X] [SecondCountableTopology G]
+
+/-- **The slice presentation of an action is a Lie groupoid.** If `G` acts continuously on `M`, and
+the slice map `(h, y) ↦ h • σ y` is a smooth local diffeomorphism `G × X → M`, the pullback of the
+action groupoid `G ⋉ M` along `σ` is a Lie groupoid for the charts of its total arrows pulled back
+along the source. Its source and target are local diffeomorphisms. The action need not be proper;
+when it is, the groupoid is proper
+(`CategoryTheory.InducedCategory.isProperEtaleGroupoid_of_isLocalDiffeomorph_smul`). -/
+theorem _root_.IsLocalDiffeomorph.isLieGroupoid_inducedCategory [IsTopologicalGroup G]
+    [ContinuousSMul G M]
+    (hΦ : IsLocalDiffeomorph (I.prod J) I' ∞ fun p : G × X ↦ p.1 • σ p.2) :
+    let := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+      hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
+    let : IsManifold J ∞ (Quiver.Total (InducedCategory (ActionCategory G M)
+        fun x : X ↦ ActionCategory.objEquiv G M (σ x))) :=
+      (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+        hΦ.isLocalHomeomorph).isManifold_chartedSpaceComap
+    IsLieGroupoid J J
+      (InducedCategory (ActionCategory G M) fun x : X ↦ ActionCategory.objEquiv G M (σ x)) := by
+  intro _ _
+  have hσ := MulAction.continuous_of_continuous_smul_slice hΦ.isLocalHomeomorph.continuous
+  have := isTopologicalGroupoid (D := ActionCategory G M)
+    (ActionGroupoid.continuous_objEquiv_comp G M hσ)
+  -- The arrows are a subspace of `(G × X) × X`, whatever the topology of `M`.
+  have : SecondCountableTopology ((fun p : G × X ↦ p.1 • σ p.2).Pullback σ) :=
+    inferInstanceAs (SecondCountableTopology {p : (G × X) × X | p.1.1 • σ p.1.2 = σ p.2})
+  have : SecondCountableTopology (Quiver.Total (InducedCategory (ActionCategory G M)
+      fun x : X ↦ ActionCategory.objEquiv G M (σ x))) :=
+    (totalHomeomorphPullbackSMul (G := G) σ hσ).isInducing.secondCountableTopology
+  exact IsTopologicalGroupoid.isLieGroupoid_of_isLocalDiffeomorph
+    ((isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+      hΦ.isLocalHomeomorph).isLocalDiffeomorph_chartedSpaceComap)
+    (isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul hΦ)
+
+variable [T2Space G] [T2Space M] [SecondCountableTopology M]
 
 /-- **The slice presentation of a proper action is a proper étale Lie groupoid.** If `G` acts
 continuously and properly on `M`, and the slice map `(h, y) ↦ h • σ y` is a smooth local

@@ -11,7 +11,6 @@ public import Mathlib.CategoryTheory.SingleObj
 public import Mathlib.GroupTheory.GroupAction.Hom
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal
 public import TauCeti.Geometry.Manifold.Groupoid.Action
-import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Principal orbibundles
@@ -36,39 +35,53 @@ be nontrivial on arrows which act trivially near `x`, and the quotient of `P` by
 principal `G`-bundle over the coarse space only when it is trivial at every point.
 
 **The total space.** The arrows act on the total space of `P` over the projection to `Γ₀`, in the
-sense of `TauCeti.GroupoidAction` (`TauCeti.PrincipalOrbibundle.toGroupoidAction`), and smoothly:
-if the arrows `a y` and the points `v y` depend smoothly on `y`, so do the points `a y • v y`
-(`TauCeti.PrincipalOrbibundle.contMDiffAt_toGroupoidAction_act`). Over a Lie groupoid this is a
-smooth groupoid action (`TauCeti.PrincipalOrbibundle.isLieGroupoidAction_toGroupoidAction`).
+sense of `TauCeti.GroupoidAction` (`TauCeti.PrincipalOrbibundle.toGroupoidAction`). When the
+multiplication of `G` is smooth, they act smoothly: if the arrows `a y`, their targets and the
+points `v y` depend smoothly on `y`, so do the points `a y • v y`
+(`TauCeti.PrincipalOrbibundle.contMDiffAt_toGroupoidAction_act`). Over a Lie groupoid, and when `P`
+is moreover a smooth bundle, this is a smooth groupoid action
+(`TauCeti.PrincipalOrbibundle.isLieGroupoidAction_toGroupoidAction`). Neither smoothness of the
+multiplication nor of the bundle is part of `TauCeti.PrincipalOrbibundle`.
 
 **Transition functors.** A functor `F` from `Γ` to `G`, smooth on the arrows, gives the principal
 orbibundle on `Γ₀ × G` on which `a : x ⟶ y` acts by `(x, t) ↦ (y, F a * t)`
-(`TauCeti.PrincipalOrbibundle.ofFunctor`). Conversely a section `s` of `P` over the objects gives
-the functor `F` with `a • s x = s y · F a` (`TauCeti.PrincipalOrbibundle.transitionFunctor`), which
-is smooth when `s` is and determines the action.
+(`CategoryTheory.Functor.toPrincipalOrbibundle`). Conversely a section `s` of `P` over the objects
+gives the functor `F` with `a • s x = s y · F a`
+(`TauCeti.PrincipalOrbibundle.transitionFunctor`), which determines the action. It is smooth when
+`G` is a Lie group and `s` and the source and target maps of `Γ` are smooth
+(`TauCeti.PrincipalOrbibundle.contMDiff_transitionFunctor_map`).
 
 ## Main definitions
 
-* `TauCeti.PrincipalBundle.inCoordinates`: an equivariant map between fibres, read as an element of
-  the structure group.
 * `TauCeti.PrincipalOrbibundle`: a principal bundle on the objects with a smooth equivariant action
   of the arrows.
 * `TauCeti.PrincipalOrbibundle.toGroupoidAction`: the action on the total space.
-* `TauCeti.PrincipalOrbibundle.ofFunctor`: the principal orbibundle of a smooth functor to `G`.
+* `CategoryTheory.Functor.toPrincipalOrbibundle`: the principal orbibundle of a smooth functor to
+  `G`.
 * `TauCeti.PrincipalOrbibundle.transitionFunctor`: the transition functor along a section.
 * `TauCeti.PrincipalOrbibundle.isotropyHom`: the isotropy homomorphism at a point.
 
 ## Main results
 
-* `TauCeti.PrincipalOrbibundle.contMDiffAt_toGroupoidAction_act`: smooth families of arrows act
-  smoothly on smooth families of points.
-* `TauCeti.PrincipalOrbibundle.isLieGroupoidAction_toGroupoidAction`: a principal orbibundle over a
-  Lie groupoid is a smooth groupoid action.
-* `TauCeti.PrincipalOrbibundle.contMDiff_transitionFunctor_map`: transition functors along smooth
-  sections are smooth.
+* `TauCeti.PrincipalOrbibundle.contMDiffAt_toGroupoidAction_act`: when the multiplication of `G`
+  is smooth, smooth families of arrows with smoothly varying targets act smoothly on smooth families
+  of points.
+* `TauCeti.PrincipalOrbibundle.isLieGroupoidAction_toGroupoidAction`: a principal orbibundle on a
+  smooth bundle over a Lie groupoid, with smooth multiplication on `G`, is a smooth groupoid action.
+* `TauCeti.PrincipalOrbibundle.contMDiff_transitionFunctor_map`: when `G` is a Lie group and the
+  source and target maps are smooth, transition functors along smooth sections are smooth.
 * `TauCeti.PrincipalOrbibundle.isotropyHom_op_smul` and
   `TauCeti.PrincipalOrbibundle.isotropyHom_act`: the isotropy homomorphism under the right action
   and along an arrow.
+
+## Implementation notes
+
+Smoothness in the arrow is stated as for `TauCeti.Orbibundle`, with
+`TauCeti.PrincipalBundle.inCoordinates` in place of Mathlib's
+`ContinuousLinearMap.inCoordinates`. The proofs that the arrows act smoothly on the total space
+follow those for the frame bundle of a vector orbibundle,
+`TauCeti.Orbibundle.contMDiffAt_frameAction_act` and
+`TauCeti.Orbibundle.isLieGroupoidAction_frameAction`.
 
 ## References
 
@@ -88,47 +101,6 @@ open TauCeti.ManifoldTotalSpace (homeomorph proj)
 open scoped Manifold ContDiff Topology
 
 namespace TauCeti
-
-/-! ### Coordinates of equivariant maps between fibres -/
-
-namespace PrincipalBundle
-
-variable {B G : Type*} [TopologicalSpace B] [Group G] [TopologicalSpace G]
-  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
-  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
-
-/-- The **coordinate** of an equivariant map `φ : P x → P y` between fibres of a principal bundle,
-in the preferred trivializations at `x₀` and `y₀`: the fibre coordinate of `φ p`, where `p` is the
-point over `x` with fibre coordinate `1`. Read in these trivializations over their base sets, `φ`
-is left multiplication by this element of `G`
-(`TauCeti.PrincipalBundle.trivializationAt_apply_eq_inCoordinates_mul`). -/
-def inCoordinates (x₀ y₀ : B) {x y : B} (φ : P x →[Gᵐᵒᵖ] P y) : G :=
-  letI := fun b ↦ nonempty_fiber_of_nonempty G P b
-  (trivializationAt G P y₀ ⟨y, φ ((trivializationAt G P x₀).symm x 1)⟩).2
-
-theorem inCoordinates_def [∀ b, Nonempty (P b)] (x₀ y₀ : B) {x y : B} (φ : P x →[Gᵐᵒᵖ] P y) :
-    inCoordinates x₀ y₀ φ =
-      (trivializationAt G P y₀ ⟨y, φ ((trivializationAt G P x₀).symm x 1)⟩).2 :=
-  (rfl)
-
-variable [PrincipalBundle G P]
-
-/-- **Equivariant maps are left multiplications in coordinates.** Over the base sets of the
-preferred trivializations at `x₀` and `y₀`, the fibre coordinate of `φ p` is the coordinate of `φ`
-times the fibre coordinate of `p`. -/
-theorem trivializationAt_apply_eq_inCoordinates_mul {x₀ y₀ x y : B}
-    (hx : x ∈ (trivializationAt G P x₀).baseSet) (hy : y ∈ (trivializationAt G P y₀).baseSet)
-    (φ : P x →[Gᵐᵒᵖ] P y) (p : P x) :
-    (trivializationAt G P y₀ ⟨y, φ p⟩).2 =
-      inCoordinates x₀ y₀ φ * (trivializationAt G P x₀ ⟨x, p⟩).2 := by
-  have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  set e := trivializationAt G P x₀
-  -- The point `p` is the translate of the point with coordinate `1` by its own coordinate.
-  have hp : op (e ⟨x, p⟩).2 • e.symm x 1 = p := by
-    rw [← e.symm_apply_mul hx, one_mul, e.symm_apply_apply_mk hx]
-  rw [inCoordinates_def, ← (trivializationAt G P y₀).snd_apply_smul hy, ← map_smul, hp]
-
-end PrincipalBundle
 
 /-! ### Principal orbibundles -/
 
@@ -262,21 +234,21 @@ private theorem trivializationAt_act_homOfEq (a : Quiver.Total C) (w : TotalSpac
   rw [Quiver.homOfEq_rfl]
   exact trivializationAt_apply_eq_inCoordinates_mul hx hy (ρ.act a) p
 
-/-- **Smooth families of arrows act smoothly on smooth families of points.** If the arrows `a y`
-and the points `v y` over their sources are `C^n` functions of a parameter `y` at `y₀`, and the
-target map is `C^n` at `a y₀`, then the points `a y • v y` are `C^n` at `y₀`. -/
+/-- **Smooth families of arrows act smoothly on smooth families of points.** Let the
+multiplication of `G` be `C^n`. If the arrows `a y`, their targets and the points `v y` over their
+sources are `C^n` functions of a parameter `y` at `y₀`, then the points `a y • v y` are `C^n` at
+`y₀`. -/
 theorem contMDiffAt_toGroupoidAction_act [ContMDiffMul IG n G]
     {EM HM M : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] [TopologicalSpace HM]
     {L : ModelWithCorners 𝕜 EM HM} [TopologicalSpace M] [ChartedSpace HM M]
     {a : M → Quiver.Total C} {v : M → ManifoldTotalSpace G P}
     (h : ∀ y, (a y).left = proj G P (v y)) {y₀ : M} (ha : ContMDiffAt L J n a y₀)
     (hv : ContMDiffAt L (I.prod IG) n v y₀)
-    (ht : ContMDiffAt J I n (Quiver.Total.right : Quiver.Total C → C) (a y₀)) :
+    (hr : ContMDiffAt L I n (fun y ↦ (a y).right) y₀) :
     ContMDiffAt L (I.prod IG) n (fun y ↦ ρ.toGroupoidAction.act (a y) (v y) (h y)) y₀ := by
   simp only [toGroupoidAction_act]
   have hv' := ManifoldTotalSpace.contMDiffAt_iff.1 (hv.congr_of_eventuallyEq
     (.of_forall fun y ↦ (homeomorph G P).apply_symm_apply (v y)))
-  have hr := ht.comp y₀ ha
   refine ManifoldTotalSpace.contMDiffAt_iff.2 ⟨hr, ?_⟩
   -- The fibre coordinate of `a y • v y` is the coordinate of `a y` times that of `v y`.
   have hact : ContMDiffAt L IG n
@@ -297,6 +269,17 @@ end Smooth
 
 section TransitionFunctor
 
+/-- **Division along a composite arrow.** The element of `G` carrying `r` to `(a ≫ b) • p` is the
+product of the one carrying `r` to `b • q` and the one carrying `q` to `a • p`, for any point `q`
+over the middle object. -/
+private theorem division_act_comp {x y z : C} (a : x ⟶ y) (b : y ⟶ z) (p : P x) (q : P y)
+    (r : P z) :
+    division G r (ρ.act (a ≫ b) p) =
+      division G r (ρ.act b q) * division G q (ρ.act a p) := by
+  have h : division G q (ρ.act a p) = division G (ρ.act b q) (ρ.act b (ρ.act a p)) :=
+    map_division (ψ := id) (fun q g ↦ map_smul (ρ.act b) (op g) q) q _
+  rw [act_comp_apply, h, division_mul_division]
+
 variable (s : ∀ x, P x)
 
 /-- The **transition functor** of a principal orbibundle along a global section `s` of `P` on the
@@ -307,12 +290,7 @@ def transitionFunctor : C ⥤ SingleObj G where
   obj _ := SingleObj.star G
   map {x y} a := division G (s y) (ρ.act a (s x))
   map_id x := by rw [act_id_apply, division_self, SingleObj.id_as_one]
-  map_comp {x y z} a b := by
-    have h : division G (s z) (ρ.act (a ≫ b) (s x)) =
-        division G (s z) (ρ.act b (s y)) * division G (s y) (ρ.act a (s x)) := by
-      rw [division_eq_iff, op_mul, mul_smul, smul_division, ← map_smul, smul_division,
-        act_comp_apply]
-    exact h
+  map_comp a b := by rw [SingleObj.comp_as_mul, ρ.division_act_comp a b _ (s _)]
 
 theorem transitionFunctor_map {x y : C} (a : x ⟶ y) :
     (ρ.transitionFunctor s).map a = division G (s y) (ρ.act a (s x)) :=
@@ -330,7 +308,8 @@ theorem act_op_smul_section {x y : C} (a : x ⟶ y) (g : G) :
     ρ.act a (op g • s x) = op ((ρ.transitionFunctor s).map a * g : G) • s y := by
   rw [map_smul, op_mul, mul_smul, ← (ρ.transitionFunctor_map_eq_iff s a _).1 rfl]
 
-/-- The transition functor along a `C^n` section is `C^n` in the total arrow. -/
+/-- If `G` is a `C^n` Lie group and the source and target maps of the total arrows are `C^n`, the
+transition functor along a `C^n` section is `C^n` in the total arrow. -/
 theorem contMDiff_transitionFunctor_map [LieGroup IG n G]
     {E H : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
     {I : ModelWithCorners 𝕜 E H} [ChartedSpace H C]
@@ -346,46 +325,6 @@ theorem contMDiff_transitionFunctor_map [LieGroup IG n G]
 
 end TransitionFunctor
 
-section OfFunctor
-
-variable (F : C ⥤ SingleObj G)
-  (hF : ContMDiff J IG n fun a : Quiver.Total C ↦ (F.map a.hom : G))
-
-/-- The principal orbibundle on the trivial bundle `C × G` given by a functor `F` from `C` to `G`,
-viewed as a category with one object, that is `C^n` on the total arrows: an arrow `a : x ⟶ y` acts
-by `(x, t) ↦ (y, F a * t)`. -/
-def ofFunctor : PrincipalOrbibundle J IG n G (Trivial C G) where
-  act a :=
-    { toFun t := (F.map a : G) * (t : G)
-      map_smul' g t := (mul_assoc (F.map a : G) (t : G) (unop g)).symm }
-  act_id x := by
-    ext t
-    exact (congrArg (fun g : G ↦ g * (t : G)) (F.map_id x)).trans (one_mul (t : G))
-  act_comp a b := by
-    ext t
-    exact (congrArg (fun g : G ↦ g * (t : G)) (F.map_comp a b)).trans (mul_assoc _ _ _)
-  contMDiffAt_inCoordinates_act a₀ := by
-    have : ∀ x, Nonempty (Trivial C G x) := fun _ ↦ inferInstanceAs (Nonempty G)
-    refine (hF a₀).congr_of_eventuallyEq (.of_forall fun a ↦ ?_)
-    have hsymm : (trivializationAt G (Trivial C G) a₀.left).symm a.left 1 = (1 : G) :=
-      congrArg Prod.snd ((trivializationAt G (Trivial C G) a₀.left).apply_mk_symm
-        (Set.mem_univ _) (1 : G))
-    refine (inCoordinates_def _ _ _).trans ?_
-    exact (congrArg (fun t : G ↦ (F.map a.hom : G) * t) hsymm).trans (mul_one _)
-
-@[simp]
-theorem ofFunctor_act {x y : C} (a : x ⟶ y) (t : G) :
-    (ofFunctor F hF).act a (t : Trivial C G x) = ((F.map a : G) * t : G) :=
-  (rfl)
-
-/-- The transition functor of `ofFunctor F` along the unit section is `F`. -/
-theorem transitionFunctor_ofFunctor_map {x y : C} (a : x ⟶ y) :
-    ((ofFunctor F hF).transitionFunctor fun _ ↦ (1 : G)).map a = F.map a := by
-  rw [transitionFunctor_map_eq_iff]
-  simp
-
-end OfFunctor
-
 /-! ### Isotropy -/
 
 section Isotropy
@@ -398,9 +337,7 @@ which act trivially on the objects. -/
 def isotropyHom (p : P x) : End x →* G where
   toFun f := division G p (ρ.act f.asHom p)
   map_one' := by rw [End.one_asHom, act_id_apply, division_self]
-  map_mul' f g := by
-    rw [division_eq_iff, op_mul, mul_smul, smul_division, ← map_smul, smul_division,
-      End.mul_asHom, act_comp_apply]
+  map_mul' f g := by rw [End.mul_asHom, ρ.division_act_comp _ _ _ p]
 
 theorem isotropyHom_apply (p : P x) (f : End x) :
     ρ.isotropyHom p f = division G p (ρ.act f.asHom p) :=
@@ -423,25 +360,15 @@ theorem isotropyHom_act {y : C} (a : x ≅ y) (p : P x) (f : End x) :
   rw [isotropyHom_eq_iff, ← map_smul, ← (ρ.isotropyHom_eq_iff (f := f)).1 rfl]
   simp [Iso.conj_apply_asHom, ← act_comp_apply]
 
-/-- **The arrows act freely over `x` exactly when the isotropy embeds in `G`**: the isotropy
-homomorphism at `p` is injective if and only if only the identity fixes `p`. -/
-theorem injective_isotropyHom_iff [IsGroupoid C] (p : P x) :
+/-- **The arrows act freely over `x` exactly when the isotropy embeds in `G`**: when every arrow
+`x ⟶ x` is invertible, the isotropy homomorphism at `p` is injective if and only if only the
+identity fixes `p`. -/
+theorem injective_isotropyHom_iff [∀ f : x ⟶ x, IsIso f] (p : P x) :
     Function.Injective (ρ.isotropyHom p) ↔ ∀ f : x ⟶ x, ρ.act f p = p → f = 𝟙 x := by
-  refine ⟨fun h f hf ↦ ?_, fun h f g hfg ↦ ?_⟩
-  · have : End.of f = 1 := h <| by
-      rw [map_one, isotropyHom_eq_iff]
-      simpa using hf
-    simpa using congrArg End.asHom this
-  · rw [isotropyHom_eq_iff, ← (ρ.isotropyHom_eq_iff (f := g)).1 rfl] at hfg
-    have := h (f.asHom ≫ inv g.asHom) (by rw [act_comp_apply, hfg, act_inv_apply_act])
-    rw [IsIso.comp_inv_eq, Category.id_comp] at this
-    exact End.ext this
-
-@[simp]
-theorem isotropyHom_ofFunctor (F : C ⥤ SingleObj G)
-    (hF : ContMDiff J IG n fun a : Quiver.Total C ↦ (F.map a.hom : G)) (t : G) (f : End x) :
-    (ofFunctor F hF).isotropyHom (t : Trivial C G x) f = t⁻¹ * F.map f.asHom * t := by
-  rw [isotropyHom_apply, ofFunctor_act, division_trivial, mul_assoc]
+  let : Group (End x) := groupOfIsUnit fun f ↦ (isUnit_iff_isIso f).2 inferInstance
+  refine (injective_iff_map_eq_one (ρ.isotropyHom p)).trans (End.homEquiv.forall_congr fun f ↦ ?_)
+  rw [isotropyHom_eq_iff, op_one, one_smul, End.ext_iff, End.one_asHom]
+  exact Iff.rfl
 
 end Isotropy
 
@@ -460,13 +387,13 @@ variable {E H E' H' EG HG : Type*}
   [TopologicalSpace C] [ChartedSpace H C] [IsManifold I ∞ C]
   [TopologicalSpace (Quiver.Total C)] [ChartedSpace H' (Quiver.Total C)]
   [IsManifold J ∞ (Quiver.Total C)] [IsLieGroupoid I J C]
-  {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
+  {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G] [ContMDiffMul IG ∞ G]
   {P : C → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
   [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
   [ContMDiffFiberBundle ∞ G P I IG] (ρ : PrincipalOrbibundle J IG ∞ G P)
 
 /-- **A principal orbibundle over a Lie groupoid is a smooth groupoid action** on the projection of
-its total space. -/
+its total space, when the underlying bundle is smooth and so is the multiplication of `G`. -/
 theorem isLieGroupoidAction_toGroupoidAction :
     letI := ρ.toGroupoidAction
     IsLieGroupoidAction I J (I.prod IG) (proj G P) := by
@@ -477,10 +404,73 @@ theorem isLieGroupoidAction_toGroupoidAction :
   have hι := (IsLieGroupoid.isSmoothEmbedding_coe_actionDomain I J hp).contMDiff
   intro q
   exact ρ.contMDiffAt_toGroupoidAction_act (fun q ↦ q.property) (contMDiff_fst.comp hι q)
-    (contMDiff_snd.comp hι q) (IsLieGroupoid.contMDiff_target I J C _)
+    (contMDiff_snd.comp hι q)
+    ((IsLieGroupoid.contMDiff_target I J C).comp (contMDiff_fst.comp hι) q)
 
 end LieGroupoid
 
 end PrincipalOrbibundle
 
 end TauCeti
+
+/-! ### The principal orbibundle of a functor -/
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {A K : Type*} [NormedAddCommGroup A] [NormedSpace 𝕜 A] [TopologicalSpace K]
+  {J : ModelWithCorners 𝕜 A K}
+  {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG] [TopologicalSpace HG]
+  {IG : ModelWithCorners 𝕜 EG HG} {n : ℕ∞ω}
+  {C : Type*} [Category C] [TopologicalSpace C]
+  [TopologicalSpace (Quiver.Total C)] [ChartedSpace K (Quiver.Total C)]
+  {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G]
+  (F : C ⥤ SingleObj G) (hF : ContMDiff J IG n fun a : Quiver.Total C ↦ (F.map a.hom : G))
+
+-- Mathlib's composition monoid of equivariant self-maps, in which left multiplications multiply.
+attribute [local instance] MulActionHom.End.instMonoidId in
+/-- The principal orbibundle on the trivial bundle `C × G` given by a functor `F` from `C` to `G`,
+viewed as a category with one object, that is `C^n` on the total arrows: an arrow `a : x ⟶ y` acts
+by `(x, t) ↦ (y, F a * t)`. -/
+def toPrincipalOrbibundle : PrincipalOrbibundle J IG n G (Trivial C G) where
+  act a := MulActionHom.End.mulOppositeEquiv.symm (F.map a : G)
+  act_id x := by
+    rw [F.map_id, SingleObj.id_as_one]
+    exact map_one MulActionHom.End.mulOppositeEquiv.symm
+  act_comp a b := by
+    rw [F.map_comp, SingleObj.comp_as_mul]
+    exact map_mul MulActionHom.End.mulOppositeEquiv.symm _ _
+  contMDiffAt_inCoordinates_act a₀ := by
+    have : ∀ x, Nonempty (Trivial C G x) := fun _ ↦ inferInstanceAs (Nonempty G)
+    refine (hF a₀).congr_of_eventuallyEq (.of_forall fun a ↦ ?_)
+    -- The point over the source with coordinate `1` is `1`, in the only trivialization.
+    have hsymm : (Trivial.trivialization C G).symm a.left 1 = (1 : G) := by
+      simpa only [Trivial.trivialization_apply] using congrArg _root_.Prod.snd
+        ((Trivial.trivialization C G).apply_mk_symm
+          (by rw [Trivial.trivialization_baseSet]; exact Set.mem_univ a.left) (1 : G))
+    beta_reduce
+    rw [inCoordinates_def, Trivial.eq_trivialization C G (trivializationAt G _ a₀.left),
+      Trivial.eq_trivialization C G (trivializationAt G _ a₀.right), Trivial.trivialization_apply,
+      hsymm]
+    exact mul_one (F.map a.hom : G)
+
+@[simp]
+theorem toPrincipalOrbibundle_act {x y : C} (a : x ⟶ y) (t : G) :
+    (F.toPrincipalOrbibundle hF).act a (t : Trivial C G x) = ((F.map a : G) * t : G) :=
+  (rfl)
+
+/-- The transition functor of `F.toPrincipalOrbibundle` along the unit section is `F`. -/
+@[simp]
+theorem transitionFunctor_toPrincipalOrbibundle_map {x y : C} (a : x ⟶ y) :
+    ((F.toPrincipalOrbibundle hF).transitionFunctor fun _ ↦ (1 : G)).map a = F.map a := by
+  rw [PrincipalOrbibundle.transitionFunctor_map_eq_iff]
+  simp
+
+@[simp]
+theorem isotropyHom_toPrincipalOrbibundle {x : C} (t : G) (f : End x) :
+    (F.toPrincipalOrbibundle hF).isotropyHom (t : Trivial C G x) f = t⁻¹ * F.map f.asHom * t := by
+  rw [PrincipalOrbibundle.isotropyHom_apply, toPrincipalOrbibundle_act, division_trivial, mul_assoc]
+
+end CategoryTheory.Functor

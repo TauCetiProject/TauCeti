@@ -27,8 +27,8 @@ points `v y` over their sources, the pullbacks of `A` along `y ↦ a y • v y` 
 (`TauCeti.PrincipalOrbibundle.IsInvariantConnectionForm.mpullback_act_eq`). In particular `A` is
 preserved by the local bisections of an étale groupoid. A connection form pulled back along a smooth
 map which is constant along the arrows is invariant
-(`TauCeti.PrincipalOrbibundle.isInvariantConnectionForm_mpullback`), and affine combinations of
-invariant connection forms are invariant connection forms
+(`ContMDiff.isInvariantConnectionForm_mpullback`), and affine combinations of invariant connection
+forms are invariant connection forms
 (`TauCeti.PrincipalOrbibundle.IsInvariantConnectionForm.smul_add_smul`).
 
 ## Main definitions
@@ -40,8 +40,8 @@ invariant connection forms are invariant connection forms
 
 * `TauCeti.PrincipalOrbibundle.IsInvariantConnectionForm.mpullback_act_eq`: a smooth family of
   arrows preserves an invariant connection form.
-* `TauCeti.PrincipalOrbibundle.isInvariantConnectionForm_mpullback`: connection forms pulled back
-  along a map constant along the arrows are invariant.
+* `ContMDiff.isInvariantConnectionForm_mpullback`: connection forms pulled back along a map
+  constant along the arrows are invariant.
 * `TauCeti.PrincipalOrbibundle.IsInvariantConnectionForm.smul_add_smul`: affine combinations.
 
 ## References
@@ -118,7 +118,7 @@ theorem mpullback_act_eq (hA : ρ.IsInvariantConnectionForm A)
     (hv : ContMDiff L (I.prod IG) ∞ v) (h : ∀ y, (a y).left = proj G P (v y)) :
     SmoothForm.mpullback (fun y ↦ ρ.toGroupoidAction.act (a y) (v y) (h y))
         (fun y ↦ ρ.contMDiffAt_toGroupoidAction_act h (ha y) (hv y)
-          (IsLieGroupoid.contMDiff_target I J C _)) A =
+          ((IsLieGroupoid.contMDiff_target I J C).comp ha y)) A =
       SmoothForm.mpullback v hv A := by
   have hp := ManifoldTotalSpace.contMDiff_proj ∞ G P I IG
   let := IsLieGroupoid.actionDomainChartedSpace I J hp
@@ -145,7 +145,7 @@ end IsInvariantConnectionForm
 /-- **Connection forms pulled back from a space on which the arrows act trivially.** If a smooth map
 `f` from the total space of a principal orbibundle satisfies `f (a • v) = f v` for every arrow `a`,
 then a connection form of the form `f^* B` is invariant. -/
-theorem isInvariantConnectionForm_mpullback
+theorem _root_.ContMDiff.isInvariantConnectionForm_mpullback
     {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
     {L : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N] [IsManifold L ∞ N]
     {f : ManifoldTotalSpace G P → N} (hf : ContMDiff (I.prod IG) L ∞ f)

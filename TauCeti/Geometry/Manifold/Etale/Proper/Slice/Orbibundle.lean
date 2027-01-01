@@ -20,45 +20,47 @@ They act on `X × G` by `(x, t) ↦ (y, h t)` (`TauCeti.GroupoidAction.instInduc
 and this is the lift to the presentation of the projection `G • σ(X) → G • σ(X) ⧸ G`.
 
 This file identifies that action with a principal orbibundle
-(`TauCeti.slicePrincipalOrbibundle`), the one on the trivial bundle whose transition functor is the
-label functor `h ↦ h` (`CategoryTheory.InducedCategory.labelFunctor`). The diffeomorphism
-`TauCeti.ManifoldTotalSpace.diffeomorphProd` of its total space with `X × G` carries the action of
-the arrows to the action above (`TauCeti.diffeomorphProd_slicePrincipalOrbibundle_act`). No
-properness is needed here.
+(`IsLocalDiffeomorph.slicePrincipalOrbibundle`), the one on the trivial bundle whose transition
+functor is the label functor `h ↦ h` (`CategoryTheory.InducedCategory.labelFunctor`). The
+diffeomorphism `TauCeti.ManifoldTotalSpace.diffeomorphProd` of its total space with `X × G` carries
+the action of the arrows to the action above
+(`IsLocalDiffeomorph.diffeomorphProd_slicePrincipalOrbibundle_act`).
 
 The fibres remember the stabilizers. The isotropy homomorphism at `(x, t)` is `h ↦ t⁻¹ h t`
-(`TauCeti.isotropyHom_slicePrincipalOrbibundle`), so it is injective, and at `(x, 1)` its range is
-the stabilizer of `σ x` (`TauCeti.range_isotropyHom_slicePrincipalOrbibundle`), including the
-elements which act trivially near `σ x`.
+(`IsLocalDiffeomorph.isotropyHom_slicePrincipalOrbibundle`), so it is injective. At `(x, 1)` its
+range is the stabilizer of `σ x`
+(`IsLocalDiffeomorph.range_isotropyHom_slicePrincipalOrbibundle`), including the elements which act
+trivially near `σ x`, and at `(x, t)` it is the conjugate of that stabilizer by `t⁻¹`.
 
-For a proper action the presentation is a proper étale Lie groupoid. Let `A` be a `𝔤`-valued
-one-form on `M` with `A(ξ_M) = -ξ` and `(a • ·)^* A = Ad(a) ∘ A`. The slice connection, the pullback
-of `A` along `(x, t) ↦ t⁻¹ • σ x` (`TauCeti.sliceConnectionForm`), is an invariant connection form
-on the principal orbibundle
-(`TauCeti.isInvariantConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm`), since that map
-is constant along the arrows. So for a locally free action of a compact Lie group the principal
-orbibundle of every slice presentation carries an invariant connection
-(`TauCeti.exists_isInvariantConnectionForm_slicePrincipalOrbibundle`). For the stabilizer `G_c` of a
-value `c` acting locally freely on a level `μ⁻¹(c)` of a moment map, and slices meeting every orbit
-of the level, this is the level bundle over the reduced orbifold with a connection.
+For a smooth action, with `X` Hausdorff and `X` and `G` second countable, the presentation is a Lie
+groupoid (`IsLocalDiffeomorph.isLieGroupoid_inducedCategory`). The action need not be proper. Let
+`A` be a `𝔤`-valued one-form on `M` with `A(ξ_M) = -ξ` and `(a • ·)^* A = Ad(a) ∘ A`. The slice
+connection, the pullback of `A` along `(x, t) ↦ t⁻¹ • σ x` (`TauCeti.sliceConnectionForm`), is an
+invariant connection form on the principal orbibundle
+(`IsLocalDiffeomorph.isInvariantConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm`),
+since that map is constant along the arrows. So for a locally free action of a compact Lie group the
+principal orbibundle of every slice presentation carries an invariant connection
+(`IsLocalDiffeomorph.exists_isInvariantConnectionForm_slicePrincipalOrbibundle`). For the stabilizer
+`G_c` of a value `c` acting locally freely on a level `μ⁻¹(c)` of a moment map, and slices meeting
+every orbit of the level, this is the level bundle over the reduced orbifold with a connection.
 
 ## Main definitions
 
-* `CategoryTheory.InducedCategory.labelFunctor`: the functor to `G` recording the labels of the
-  arrows of a pullback of `G ⋉ M`.
-* `TauCeti.slicePrincipalOrbibundle`: the principal orbibundle of a slice presentation.
+* `IsLocalDiffeomorph.slicePrincipalOrbibundle`: the principal orbibundle of a slice presentation.
 
 ## Main results
 
-* `TauCeti.diffeomorphProd_slicePrincipalOrbibundle_act`: its arrows act on the total space as on
-  `X × G`.
-* `TauCeti.injective_isotropyHom_slicePrincipalOrbibundle` and
-  `TauCeti.range_isotropyHom_slicePrincipalOrbibundle`: its isotropy homomorphisms are injective,
-  with range the stabilizer.
-* `TauCeti.isInvariantConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm`: the slice
-  connection is an invariant connection form.
-* `TauCeti.exists_isInvariantConnectionForm_slicePrincipalOrbibundle`: existence of invariant
-  connection forms for locally free actions of compact groups.
+* `IsLocalDiffeomorph.diffeomorphProd_slicePrincipalOrbibundle_act`: its arrows act on the total
+  space as on `X × G`.
+* `IsLocalDiffeomorph.injective_isotropyHom_slicePrincipalOrbibundle`: its isotropy homomorphisms
+  are injective.
+* `IsLocalDiffeomorph.range_isotropyHom_slicePrincipalOrbibundle`: at the point `(x, 1)`, the range
+  of the isotropy homomorphism is the stabilizer of `σ x`. At `(x, t)` it is the conjugate of the
+  stabilizer by `t⁻¹`, by `IsLocalDiffeomorph.isotropyHom_slicePrincipalOrbibundle`.
+* `IsLocalDiffeomorph.isInvariantConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm`: the
+  slice connection is an invariant connection form.
+* `IsLocalDiffeomorph.exists_isInvariantConnectionForm_slicePrincipalOrbibundle`: existence of
+  invariant connection forms for locally free actions of compact groups.
 
 ## References
 
@@ -71,27 +73,10 @@ public section
 
 noncomputable section
 
-open Bundle CategoryTheory TauCeti.PrincipalBundle
+open Bundle CategoryTheory TauCeti TauCeti.PrincipalBundle
 open scoped ContDiff Manifold
 
-namespace CategoryTheory.InducedCategory
-
-/-- The **label functor** of the pullback of the action groupoid `G ⋉ M` along `σ : X → M`: it sends
-an arrow `h : x ⟶ y`, an element with `h • σ x = σ y`, to its label `h`. -/
-def labelFunctor (G : Type*) {M X : Type*} [Monoid G] [MulAction G M] (σ : X → M) :
-    InducedCategory (ActionCategory G M) (fun x : X ↦ ActionCategory.objEquiv G M (σ x)) ⥤
-      SingleObj G :=
-  inducedFunctor _ ⋙ ActionCategory.π G M
-
-@[simp]
-theorem labelFunctor_map {G M X : Type*} [Monoid G] [MulAction G M] {σ : X → M}
-    {x y : InducedCategory (ActionCategory G M) fun x : X ↦ ActionCategory.objEquiv G M (σ x)}
-    (a : x ⟶ y) : (labelFunctor G σ).map a = a.hom.hom :=
-  (rfl)
-
-end CategoryTheory.InducedCategory
-
-namespace TauCeti
+namespace IsLocalDiffeomorph
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H}
@@ -106,21 +91,24 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 /-- The **principal orbibundle of a slice presentation**: the trivial bundle with fibre `G` over the
 objects `X` of the pullback of `G ⋉ M` along `σ`, on which an arrow `h : x ⟶ y`, an element with
 `h • σ x = σ y`, acts by `(x, t) ↦ (y, h t)`
-(`TauCeti.diffeomorphProd_slicePrincipalOrbibundle_act`). -/
-def slicePrincipalOrbibundle [IsTopologicalGroup G] [LieGroup I n G]
+(`IsLocalDiffeomorph.diffeomorphProd_slicePrincipalOrbibundle_act`). -/
+def slicePrincipalOrbibundle [LieGroup I n G]
     (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2) :
+    haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I n
     letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
       hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
     PrincipalOrbibundle J I n G (Trivial (InducedCategory (ActionCategory G M)
       fun x : X ↦ ActionCategory.objEquiv G M (σ x)) G) :=
+  haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I n
   letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
     hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
-  .ofFunctor (InducedCategory.labelFunctor G σ)
-    (InducedCategory.contMDiff_label_of_isLocalDiffeomorph_smul hΦ)
+  (InducedCategory.labelFunctor G σ).toPrincipalOrbibundle
+    (by simpa only [InducedCategory.labelFunctor_map] using
+      InducedCategory.contMDiff_label_of_isLocalDiffeomorph_smul hΦ)
 
 section Action
 
-variable [IsTopologicalGroup G] [LieGroup I n G]
+variable [LieGroup I n G]
   (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2)
 
 /-- An arrow `h : x ⟶ y` of the slice presentation acts on the fibres of its principal orbibundle by
@@ -129,13 +117,16 @@ left multiplication with its label. -/
 theorem slicePrincipalOrbibundle_act
     {x y : InducedCategory (ActionCategory G M) fun x : X ↦ ActionCategory.objEquiv G M (σ x)}
     (a : x ⟶ y) (t : G) :
+    haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I n
     letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
       hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
-    (slicePrincipalOrbibundle hΦ).act a (t : Trivial (InducedCategory (ActionCategory G M)
+    hΦ.slicePrincipalOrbibundle.act a (t : Trivial (InducedCategory (ActionCategory G M)
       fun x : X ↦ ActionCategory.objEquiv G M (σ x)) G x) = (a.hom.hom * t : G) := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I n
   let := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
     hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
-  exact PrincipalOrbibundle.ofFunctor_act _ _ a t
+  rw [slicePrincipalOrbibundle, Functor.toPrincipalOrbibundle_act,
+    InducedCategory.labelFunctor_map]
 
 /-- **The arrows act on the total space as on `X × G`.** Under the diffeomorphism of the total space
 with `X × G`, the action of the arrows on the principal orbibundle is the action
@@ -146,13 +137,15 @@ theorem diffeomorphProd_slicePrincipalOrbibundle_act
     (v : ManifoldTotalSpace G (Trivial (InducedCategory (ActionCategory G M)
       fun x : X ↦ ActionCategory.objEquiv G M (σ x)) G))
     (h : a.left = ManifoldTotalSpace.proj G _ v) :
+    haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I n
     letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
       hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
     ManifoldTotalSpace.diffeomorphProd n X G J I
-        ((slicePrincipalOrbibundle hΦ).toGroupoidAction.act a v h) =
+        (hΦ.slicePrincipalOrbibundle.toGroupoidAction.act a v h) =
       GroupoidAction.act (p := sliceBundleProj G σ) a
         (ManifoldTotalSpace.diffeomorphProd n X G J I v)
         (h.trans (congrArg Prod.fst (ManifoldTotalSpace.diffeomorphProd_apply n J I v)).symm) := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I n
   let := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
     hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
   obtain ⟨⟨x, t⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G (Trivial (InducedCategory
@@ -163,30 +156,36 @@ theorem diffeomorphProd_slicePrincipalOrbibundle_act
   have hv : ManifoldTotalSpace.diffeomorphProd n X G J I
       (ManifoldTotalSpace.homeomorph G (Trivial X G) ⟨z, t⟩) = (z, t) :=
     ManifoldTotalSpace.diffeomorphProd_homeomorph n J I _
-  refine (ManifoldTotalSpace.diffeomorphProd_homeomorph n J I _).trans (Prod.ext rfl ?_)
-  exact (slicePrincipalOrbibundle_act hΦ a t).trans
-    (congrArg (fun q : X × G ↦ a.hom.hom * q.2) hv.symm)
+  refine (ManifoldTotalSpace.diffeomorphProd_homeomorph n J I _).trans
+    (.trans ?_ (GroupoidAction.act_inducedActionCategoryProd _ _ _).symm)
+  exact congrArg (Prod.mk y) ((hΦ.slicePrincipalOrbibundle_act a t).trans
+    (congrArg (fun q : X × G ↦ a.hom.hom * q.2) hv.symm))
 
 /-- The isotropy homomorphism at the point `(x, t)` sends an arrow `h : x ⟶ x` to `t⁻¹ h t`. -/
+@[simp]
 theorem isotropyHom_slicePrincipalOrbibundle
     {x : InducedCategory (ActionCategory G M) fun x : X ↦ ActionCategory.objEquiv G M (σ x)}
     (t : G) (f : End x) :
+    haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I n
     letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
       hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
-    (slicePrincipalOrbibundle hΦ).isotropyHom (t : Trivial (InducedCategory (ActionCategory G M)
+    hΦ.slicePrincipalOrbibundle.isotropyHom (t : Trivial (InducedCategory (ActionCategory G M)
       fun x : X ↦ ActionCategory.objEquiv G M (σ x)) G x) f = t⁻¹ * f.asHom.hom.hom * t := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I n
   let := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
     hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
-  exact PrincipalOrbibundle.isotropyHom_ofFunctor _ _ t f
+  rw [slicePrincipalOrbibundle, Functor.isotropyHom_toPrincipalOrbibundle,
+    InducedCategory.labelFunctor_map]
 
 /-- **The isotropy acts faithfully on the fibres**: the isotropy homomorphisms of the principal
 orbibundle of a slice presentation are injective. -/
 theorem injective_isotropyHom_slicePrincipalOrbibundle
     {x : InducedCategory (ActionCategory G M) fun x : X ↦ ActionCategory.objEquiv G M (σ x)}
     (t : G) :
+    haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I n
     letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
       hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
-    Function.Injective ((slicePrincipalOrbibundle hΦ).isotropyHom (x := x) (t : Trivial
+    Function.Injective (hΦ.slicePrincipalOrbibundle.isotropyHom (x := x) (t : Trivial
       (InducedCategory (ActionCategory G M)
         fun x : X ↦ ActionCategory.objEquiv G M (σ x)) G x)) := by
   intro f g h
@@ -198,9 +197,10 @@ principal orbibundle of a slice presentation, the range of the isotropy homomorp
 stabilizer of `σ x` in `G`. -/
 theorem range_isotropyHom_slicePrincipalOrbibundle
     (x : InducedCategory (ActionCategory G M) fun x : X ↦ ActionCategory.objEquiv G M (σ x)) :
+    haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I n
     letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
       hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
-    Set.range ((slicePrincipalOrbibundle hΦ).isotropyHom (x := x) ((1 : G) : Trivial
+    Set.range (hΦ.slicePrincipalOrbibundle.isotropyHom (x := x) ((1 : G) : Trivial
       (InducedCategory (ActionCategory G M)
         fun x : X ↦ ActionCategory.objEquiv G M (σ x)) G x)) =
       (MulAction.stabilizer G (σ x) : Set G) := by
@@ -220,21 +220,22 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable [IsManifold I' ∞ M] [IsManifold J ∞ X]
   [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [J.Boundaryless]
-  [T2Space X] [SecondCountableTopology X] [T2Space G] [SecondCountableTopology G]
-  [T2Space M] [SecondCountableTopology M]
-  [LieGroup I ∞ G] [IsTopologicalGroup G] [ContMDiffSMul I I' ∞ G M] [ContinuousSMul G M]
-  [ProperSMul G M] (hΦ : IsLocalDiffeomorph (I.prod J) I' ∞ fun p : G × X ↦ p.1 • σ p.2)
+  [T2Space X] [SecondCountableTopology X] [SecondCountableTopology G]
+  [LieGroup I ∞ G] [ContMDiffSMul I I' ∞ G M]
+  (hΦ : IsLocalDiffeomorph (I.prod J) I' ∞ fun p : G × X ↦ p.1 • σ p.2)
 
-/-- **The slice connection is an invariant connection form.** Let `G` act properly on `M` and let
-`A` be a `𝔤`-valued one-form on `M` with `A(ξ_M) = -ξ` and `(a • ·)^* A = Ad(a) ∘ A`. Then the slice
-connection of `A`, read on the total space of the principal orbibundle of the slice presentation,
-is an invariant connection form. -/
+/-- **The slice connection is an invariant connection form.** Let `A` be a `𝔤`-valued one-form on
+`M` with `A(ξ_M) = -ξ` and `(a • ·)^* A = Ad(a) ∘ A`. Then the slice connection of `A`, read on the
+total space of the principal orbibundle of the slice presentation, is an invariant connection form.
+The action need not be proper. -/
 theorem isInvariantConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm
     (A : SmoothForm I' M E 1)
     (hAξ : ∀ (y : M) (ξ : GroupLieAlgebra I G), A.val y ![fundamentalVectorField I' ξ y] = -ξ)
     (hAg : ∀ a : G, SmoothForm.mpullback (fun y : M ↦ a • y)
         (ContMDiffSMul.contMDiff_const_smul (I := I) a) A =
       SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) a) A) :
+    haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+    haveI : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
     let := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
       hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
     let : IsManifold J ∞ (Quiver.Total (InducedCategory (ActionCategory G M)
@@ -243,8 +244,8 @@ theorem isInvariantConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm
         hΦ.isLocalHomeomorph).isManifold_chartedSpaceComap
     let : IsLieGroupoid J J (InducedCategory (ActionCategory G M)
         fun x : X ↦ ActionCategory.objEquiv G M (σ x)) :=
-      (InducedCategory.isProperEtaleGroupoid_of_isLocalDiffeomorph_smul hΦ).toIsLieGroupoid
-    (slicePrincipalOrbibundle hΦ).IsInvariantConnectionForm (I := J)
+      hΦ.isLieGroupoid_inducedCategory
+    hΦ.slicePrincipalOrbibundle.IsInvariantConnectionForm (I := J)
       (SmoothForm.mpullback (ManifoldTotalSpace.diffeomorphProd ∞ X G J I)
         (ManifoldTotalSpace.diffeomorphProd ∞ X G J I).contMDiff
         (sliceConnectionForm I G σ (contMDiff_of_contMDiff_smul_slice hΦ.contMDiff) A)) := by
@@ -252,16 +253,18 @@ theorem isInvariantConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm
   have hσ := contMDiff_of_contMDiff_smul_slice hΦ.contMDiff
   have hA := isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm hσ A hAξ hAg
   rw [sliceConnectionForm_def, SmoothForm.mpullback_mpullback] at hA ⊢
-  refine PrincipalOrbibundle.isInvariantConnectionForm_mpullback _ (fun a v h ↦ ?_) A hA
-  exact (congrArg (sliceBundleMap σ) (diffeomorphProd_slicePrincipalOrbibundle_act hΦ a v h)).trans
+  refine ContMDiff.isInvariantConnectionForm_mpullback _ (fun a v h ↦ ?_) A hA
+  exact (congrArg (sliceBundleMap σ) (hΦ.diffeomorphProd_slicePrincipalOrbibundle_act a v h)).trans
     (sliceBundleMap_act a _ _)
 
 /-- **Invariant connections for locally free actions.** Let a compact Lie group `G` act smoothly on
 `M` with trivial isotropy algebras. Then the principal orbibundle of every slice presentation of the
 action carries an invariant connection form. -/
 theorem exists_isInvariantConnectionForm_slicePrincipalOrbibundle
-    [CompactSpace G] [FiniteDimensional ℝ E']
+    [CompactSpace G] [FiniteDimensional ℝ E'] [T2Space M] [SigmaCompactSpace M]
     (h : ∀ x, (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥) :
+    haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+    haveI : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
     let := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
       hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
     let : IsManifold J ∞ (Quiver.Total (InducedCategory (ActionCategory G M)
@@ -270,15 +273,13 @@ theorem exists_isInvariantConnectionForm_slicePrincipalOrbibundle
         hΦ.isLocalHomeomorph).isManifold_chartedSpaceComap
     let : IsLieGroupoid J J (InducedCategory (ActionCategory G M)
         fun x : X ↦ ActionCategory.objEquiv G M (σ x)) :=
-      (InducedCategory.isProperEtaleGroupoid_of_isLocalDiffeomorph_smul hΦ).toIsLieGroupoid
-    ∃ A, (slicePrincipalOrbibundle hΦ).IsInvariantConnectionForm (I := J) A := by
+      hΦ.isLieGroupoid_inducedCategory
+    ∃ A, hΦ.slicePrincipalOrbibundle.IsInvariantConnectionForm (I := J) A := by
   intro _ _ _
-  have := I'.locallyCompactSpace
-  have := ChartedSpace.locallyCompactSpace H' M
   obtain ⟨A, hAg, hAξ⟩ :=
     exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg h
-  exact ⟨_, isInvariantConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm hΦ A hAξ hAg⟩
+  exact ⟨_, hΦ.isInvariantConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm A hAξ hAg⟩
 
 end Connection
 
-end TauCeti
+end IsLocalDiffeomorph

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Action.Opposite
 public import Mathlib.Algebra.Group.Action.Pretransitive
+public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.Algebra.MulAction
 public import TauCeti.Algebra.Group.Action.Opposite
@@ -38,11 +39,15 @@ trivialization whose base set contains the base point it reads `(e p).2⁻¹ * (
 changes between equivariant trivializations are left multiplications,
 `e.coordChange e' b g = e.coordChange e' b 1 * g` (`Bundle.Trivialization.coordChange_eq_mul`), so
 the transition functions of a principal bundle are the `G`-valued functions
-`b ↦ e.coordChange e' b 1`. Continuity of the group operations is
-not part of the structure: assuming `ContinuousMul G`, the right action is jointly continuous on
-the total space (`Continuous.totalSpaceMk_smul`), and assuming `IsTopologicalGroup G`, the division
-map is continuous on pairs of points in a common fibre (`Continuous.division`); both are stated
-for continuous families over a varying base point, so that no cast between fibres is needed.
+`b ↦ e.coordChange e' b 1`. In the same way an equivariant map between two fibres is, in the
+preferred trivializations, left multiplication by an element of `G`, its *coordinate*
+`TauCeti.PrincipalBundle.inCoordinates`; this is the analogue for principal bundles of Mathlib's
+`ContinuousLinearMap.inCoordinates`, whose construction it follows. Continuity of the group
+operations is not part of the structure: assuming `ContinuousMul G`, the right action is jointly
+continuous on the total space (`Continuous.totalSpaceMk_smul`), and assuming `IsTopologicalGroup G`,
+the division map is continuous on pairs of points in a common fibre (`Continuous.division`); both
+are stated for continuous families over a varying base point, so that no cast between fibres is
+needed.
 Conversely to the local sections `b ↦ e⁻¹ (b, 1)` of an equivariant trivialization `e`, a section
 `σ` continuous on an open set `U` determines the equivariant trivialization
 `p ↦ (p.proj, division G (σ p.proj) p)` over `U`
@@ -64,6 +69,11 @@ the fibre `G` of the trivial bundle cannot also be a torsor for the right action
   `TauCeti.PrincipalBundle.smul_division` and `TauCeti.PrincipalBundle.division_eq_iff`.
 * `TauCeti.PrincipalBundle.map_division`: a map between fibres of principal bundles, equivariant
   along a map of the structure groups, carries the division map to the division map.
+* `TauCeti.PrincipalBundle.inCoordinates`: an equivariant map between fibres, read in the preferred
+  trivializations as an element of `G`, with
+  `TauCeti.PrincipalBundle.trivializationAt_apply_eq_inCoordinates_mul`: it acts by left
+  multiplication, `TauCeti.PrincipalBundle.inCoordinates_id` and
+  `TauCeti.PrincipalBundle.inCoordinates_comp`.
 * `Bundle.Trivialization.coordChange_eq_mul`: transition maps are left multiplications.
 * `Bundle.Trivialization.coordChange_one_mul_coordChange_one`: the transition functions form a
   cocycle, and `Bundle.Trivialization.coordChange_one_inv`: they invert each other.
@@ -303,6 +313,60 @@ theorem map_division {B' H : Type*} [TopologicalSpace B'] [Group H] [Topological
     (hφ : ∀ (q : Q b') (h : H), φ (op h • q) = op (ψ h) • φ q) (p q : Q b') :
     ψ (division H p q) = division G (φ p) (φ q) :=
   (division_eq_iff.2 <| (hφ _ _).symm.trans <| congrArg φ (smul_division p q)).symm
+
+/-! ### Coordinates of equivariant maps between fibres -/
+
+omit [PrincipalBundle G P] in
+/-- The **coordinate** of an equivariant map `φ : P x → P y` between fibres of a principal bundle,
+in the preferred trivializations at `x₀` and `y₀`: the fibre coordinate of `φ p`, where `p` is the
+point over `x` with fibre coordinate `1`. Read in these trivializations over their base sets, `φ`
+is left multiplication by this element of `G`
+(`TauCeti.PrincipalBundle.trivializationAt_apply_eq_inCoordinates_mul`). This is the analogue for
+principal bundles of Mathlib's `ContinuousLinearMap.inCoordinates`. -/
+noncomputable def inCoordinates (x₀ y₀ : B) {x y : B} (φ : P x →[Gᵐᵒᵖ] P y) : G :=
+  letI := fun b ↦ nonempty_fiber_of_nonempty G P b
+  (trivializationAt G P y₀ ⟨y, φ ((trivializationAt G P x₀).symm x 1)⟩).2
+
+omit [PrincipalBundle G P] in
+theorem inCoordinates_def [∀ b, Nonempty (P b)] (x₀ y₀ : B) {x y : B} (φ : P x →[Gᵐᵒᵖ] P y) :
+    inCoordinates x₀ y₀ φ =
+      (trivializationAt G P y₀ ⟨y, φ ((trivializationAt G P x₀).symm x 1)⟩).2 :=
+  (rfl)
+
+/-- **Equivariant maps are left multiplications in coordinates.** Over the base sets of the
+preferred trivializations at `x₀` and `y₀`, the fibre coordinate of `φ p` is the coordinate of `φ`
+times the fibre coordinate of `p`. -/
+theorem trivializationAt_apply_eq_inCoordinates_mul {x₀ y₀ x y : B}
+    (hx : x ∈ (trivializationAt G P x₀).baseSet) (hy : y ∈ (trivializationAt G P y₀).baseSet)
+    (φ : P x →[Gᵐᵒᵖ] P y) (p : P x) :
+    (trivializationAt G P y₀ ⟨y, φ p⟩).2 =
+      inCoordinates x₀ y₀ φ * (trivializationAt G P x₀ ⟨x, p⟩).2 := by
+  have := fun b ↦ nonempty_fiber_of_nonempty G P b
+  set e := trivializationAt G P x₀
+  -- The point `p` is the translate of the point with coordinate `1` by its own coordinate.
+  have hp : op (e ⟨x, p⟩).2 • e.symm x 1 = p := by
+    rw [← e.symm_apply_mul hx, one_mul, e.symm_apply_apply_mk hx]
+  rw [inCoordinates_def, ← (trivializationAt G P y₀).snd_apply_smul hy, ← map_smul, hp]
+
+omit [PrincipalBundle G P] in
+/-- Over the base set of the preferred trivialization at `x₀`, the coordinate of the identity of a
+fibre is `1`. -/
+@[simp]
+theorem inCoordinates_id {x₀ x : B} (hx : x ∈ (trivializationAt G P x₀).baseSet) :
+    inCoordinates x₀ x₀ (.id Gᵐᵒᵖ : P x →[Gᵐᵒᵖ] P x) = 1 := by
+  have := fun b ↦ nonempty_fiber_of_nonempty G P b
+  rw [inCoordinates_def, MulActionHom.id_apply, Trivialization.apply_mk_symm _ hx]
+
+/-- **Coordinates of a composite.** When the middle point `y` and the target `z` lie in the base
+sets of the preferred trivializations at `y₀` and `z₀`, the coordinate of `ψ ∘ φ` is the coordinate
+of `ψ` times that of `φ`. -/
+theorem inCoordinates_comp (x₀ : B) {y₀ z₀ x y z : B}
+    (hy : y ∈ (trivializationAt G P y₀).baseSet) (hz : z ∈ (trivializationAt G P z₀).baseSet)
+    (ψ : P y →[Gᵐᵒᵖ] P z) (φ : P x →[Gᵐᵒᵖ] P y) :
+    inCoordinates x₀ z₀ (ψ.comp φ) = inCoordinates y₀ z₀ ψ * inCoordinates x₀ y₀ φ := by
+  have := fun b ↦ nonempty_fiber_of_nonempty G P b
+  rw [inCoordinates_def, MulActionHom.comp_apply,
+    trivializationAt_apply_eq_inCoordinates_mul hy hz, ← inCoordinates_def]
 
 end PrincipalBundle
 

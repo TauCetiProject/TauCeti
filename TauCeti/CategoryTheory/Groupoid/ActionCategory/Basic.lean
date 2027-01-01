@@ -72,6 +72,8 @@ orbits of the action.
   through a fully faithful functor out of the action category of a monoid `M` acting on `X`,
   injective on objects, the arrows out of the image of `x` that land in the image of the functor
   are labelled by `M`, one for each element.
+* `CategoryTheory.InducedCategory.labelFunctor`: the functor to the one-object category of the
+  acting monoid which records the labels of the arrows of a pullback of the action category.
 * `CategoryTheory.ActionCategory.commSq_inl_inr`: for a semidirect product `N ⋊[φ] K`, arrows
   labelled `n` then `k` compose to the same arrow as arrows labelled `k` then `φ k n`.
 
@@ -465,3 +467,21 @@ theorem commSq_inl_inr {x y y' z : ActionCategory (N ⋊[φ] K) X} {t : x ⟶ y}
 end SemidirectProduct
 
 end CategoryTheory.ActionCategory
+
+namespace CategoryTheory.InducedCategory
+
+/-- The **label functor** of the pullback of the action category `G ⋉ M` of a monoid action along
+`σ : X → M`: it sends an arrow `h : x ⟶ y`, an element with `h • σ x = σ y`, to its label `h`. When
+`G` is a group, `G ⋉ M` and its pullback are groupoids. -/
+def labelFunctor (G : Type*) {M X : Type*} [Monoid G] [MulAction G M] (σ : X → M) :
+    InducedCategory (ActionCategory G M) (fun x : X ↦ ActionCategory.objEquiv G M (σ x)) ⥤
+      SingleObj G :=
+  inducedFunctor _ ⋙ ActionCategory.π G M
+
+@[simp]
+theorem labelFunctor_map {G M X : Type*} [Monoid G] [MulAction G M] {σ : X → M}
+    {x y : InducedCategory (ActionCategory G M) fun x : X ↦ ActionCategory.objEquiv G M (σ x)}
+    (a : x ⟶ y) : (labelFunctor G σ).map a = a.hom.hom :=
+  (rfl)
+
+end CategoryTheory.InducedCategory
