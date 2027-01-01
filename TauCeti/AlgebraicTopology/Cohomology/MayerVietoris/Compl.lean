@@ -424,12 +424,11 @@ private lemma ofInclusionIsoOfSubset_restrict_naturality
     (hD : ∀ x, x ∈ A ↔ x ∈ D) (hD' : ∀ y, y ∈ A' ↔ y ∈ D')
     (f : X ⟶ Y) (ha : Set.MapsTo f A A') (hb : Set.MapsTo f B B') (hd : Set.MapsTo f D D') :
     TopPair.ofInclusionRestrictMap h h' f ha hb ≫ (TopPair.ofInclusionIsoOfSubset h' hB' hD').hom =
-      (TopPair.ofInclusionIsoOfSubset h hB hD).hom ≫ TopPair.ofSubsetMap f hd :=
-    TopPair.hom_ext_of_fst _ (ConcreteCategory.ext_apply fun x ↦
-      (TopPair.ofInclusionIsoOfSubset_hom_fst_apply _ _ _).trans
-        ((TopPair.ofInclusionRestrictMap_fst_apply _ _ f _ _ x).trans
-          ((congrArg f (TopPair.ofInclusionIsoOfSubset_hom_fst_apply _ _ x).symm).trans
-            (TopPair.ofSubsetMap_fst_apply f hd _).symm)))
+      (TopPair.ofInclusionIsoOfSubset h hB hD).hom ≫ TopPair.ofSubsetMap f hd := by
+  refine TopPair.hom_ext_of_fst _ ?_
+  rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp]
+  ext x
+  simp [TopPair.ofInclusionIsoOfSubset_hom_fst_apply]
 
 variable (R k M) in
 /-- **Naturality of the connecting morphism for complements of closed sets.** A map `f : X ⟶ Y`

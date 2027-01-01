@@ -174,20 +174,14 @@ induced by the restriction of `f` is the map induced by the restriction of `f` t
 lemma toSSetPair_map_ofInclusionRestrictMap_left :
     (toSSetPair.map (ofInclusionRestrictMap h₁ h₂ f hfC hfA)).left =
       TopCat.toSSet.map (TopCat.ofHom ⟨hfC.restrict, f.hom.continuous.restrict hfC⟩) := by
-  rw [toSSetPair_map_left]
-  congr 1
-  ext x
-  exact Subtype.ext (ofInclusionRestrictMap_snd_apply h₁ h₂ f hfC hfA x)
+  rw [toSSetPair_map_left, ofInclusionRestrictMap_snd]
 
 /-- On the ambient singular simplicial sets, the map of pairs `(A₁, C₁) ⟶ (A₂, C₂)` induced by
 the restriction of `f` is the map induced by that restriction. -/
 lemma toSSetPair_map_ofInclusionRestrictMap_right :
     (toSSetPair.map (ofInclusionRestrictMap h₁ h₂ f hfC hfA)).right =
       TopCat.toSSet.map (TopCat.ofHom ⟨hfA.restrict, f.hom.continuous.restrict hfA⟩) := by
-  rw [toSSetPair_map_right]
-  congr 1
-  ext x
-  exact Subtype.ext (ofInclusionRestrictMap_fst_apply h₁ h₂ f hfC hfA x)
+  rw [toSSetPair_map_right, ofInclusionRestrictMap_fst]
 
 end ofInclusionRestrictMap
 

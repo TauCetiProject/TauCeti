@@ -144,8 +144,8 @@ theorem cochainComplexEval_associatedCochainComplexMap_f
             ((_root_.TopCat.toSSet.map b).app _ σ) c)) := by
   rw [associatedCochainComplexMap_def, cochainComplexPullbackMap_eval,
     NatTrans.comp_app]
-  -- Composition in the coefficient module acts by function composition.
-  rfl
+  -- The pulled-back fibre at the initial vertex is the fibre at its image.
+  exact ModuleCat.comp_apply _ _ _
 
 /-- In sheet coordinates at `e` over the initial vertex of `σ` and `e'` over the initial vertex of
 `b ∘ σ` with `f e = e'`, `associatedCochainComplexMap` evaluates `c` on `b ∘ σ` in sheet `e'` and

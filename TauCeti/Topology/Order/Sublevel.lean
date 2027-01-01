@@ -546,9 +546,12 @@ theorem coe_sublevelPairMap_snd_apply (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f
 /-- The identity induces the identity of each sublevel pair. -/
 @[simp]
 theorem sublevelPairMap_id {a b : β} (hab : a ≤ b) :
-    sublevelPairMap (f := f) (ContinuousMap.id X) (fun _ ↦ le_rfl) hab = 𝟙 _ :=
-  -- In the dependent restriction, TopCat.ofHom (ContinuousMap.id X) reduces to 𝟙 _ .
-  TopPair.ofInclusionRestrictMap_id _
+    sublevelPairMap (f := f) (ContinuousMap.id X) (fun _ ↦ le_rfl) hab = 𝟙 _ := by
+  refine TopPair.hom_ext_of_fst _ ?_
+  ext x
+  apply Subtype.ext
+  simpa using coe_sublevelPairMap_fst_apply (f := f) (f' := f) (ContinuousMap.id X)
+    (fun _ ↦ le_rfl) hab x
 
 /-- A composite of maps which do not raise values induces the composite of the maps of sublevel
 pairs. -/
@@ -557,11 +560,11 @@ theorem sublevelPairMap_comp {X'' : Type u} [TopologicalSpace X''] {f'' : X'' �
     (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f x) (g' : C(X', X'')) (hg' : ∀ x, f'' (g' x) ≤ f' x)
     {a b : β} (hab : a ≤ b) :
     sublevelPairMap (g'.comp g) (fun x ↦ (hg' (g x)).trans (hg x)) hab =
-      sublevelPairMap g hg hab ≫ sublevelPairMap g' hg' hab :=
-  -- TopCat.ofHom (g'.comp g) reduces to TopCat.ofHom g ≫ TopCat.ofHom g'.
-  TopPair.ofInclusionRestrictMap_comp _ _ _ (TopCat.ofHom g)
-    (fun x hx ↦ (hg x).trans hx) (fun x hx ↦ (hg x).trans hx) (TopCat.ofHom g')
-    (fun x hx ↦ (hg' x).trans hx) (fun x hx ↦ (hg' x).trans hx)
+      sublevelPairMap g hg hab ≫ sublevelPairMap g' hg' hab := by
+  refine TopPair.hom_ext_of_fst _ ?_
+  ext x
+  apply Subtype.ext
+  simp
 
 /-- The isomorphism of sublevel pairs `({f' ∘ σ ≤ b}, {f' ∘ σ ≤ a}) ≅ ({f' ≤ b}, {f' ≤ a})`
 induced by a homeomorphism `σ : X ≃ₜ X'`, with inverse induced by `σ.symm`. -/
@@ -590,10 +593,8 @@ theorem sublevelPairInclusion_comp_sublevelPairMap (g : C(X, X')) (hg : ∀ x, f
     {a₁ b₁ a₂ b₂ : β} (h₁ : a₁ ≤ b₁) (h₂ : a₂ ≤ b₂) (ha : a₁ ≤ a₂) (hb : b₁ ≤ b₂) :
     sublevelPairInclusion f h₁ h₂ ha hb ≫ sublevelPairMap g hg h₂ =
       sublevelPairMap g hg h₁ ≫ sublevelPairInclusion f' h₁ h₂ ha hb := by
-  unfold sublevelPairMap
-  -- Unfold sublevel pairs to match the nested-subset pairs in the restriction formula.
-  erw [TopPair.ofInclusionRestrictMap_def, TopPair.ofInclusionRestrictMap_def]
-  exact TopPair.ofInclusionMap_comp_ofInclusionMap_eq _ _ _ _ _ _ _ _ fun _ ↦ rfl
+  simp only [sublevelPairInclusion_eq_ofInclusionMap, sublevelPairMap]
+  exact TopPair.ofInclusionRestrictMap_naturality _ _ (TopCat.ofHom g) _ _ _ _ _ _ _ _ _ _
 
 end SublevelPairMap
 

@@ -183,6 +183,9 @@ lemma ofSubsetMap_fst_apply (x : (ofSubset B).fst) : Hom.fst (ofSubsetMap g hB) 
 
 lemma ofSubsetMap_fst : Hom.fst (ofSubsetMap g hB) = g := (rfl)
 
+lemma ofSubsetMap_snd : Hom.snd (ofSubsetMap g hB) =
+    TopCat.ofHom ⟨hB.restrict, g.hom.continuous.restrict hB⟩ := (rfl)
+
 lemma ofSubsetMap_snd_apply (x : (ofSubset B).snd) :
     (Hom.snd (ofSubsetMap g hB) x).val = g x.val := (rfl)
 
@@ -256,6 +259,14 @@ lemma ofSubsetHomotopy_fst_apply {g₀ g₁ : X ⟶ Y} (F : g₀.hom.Homotopy g�
     (hF : ∀ (τ : unitInterval) (x : X), x ∈ B → F (τ, x) ∈ B')
     (q : unitInterval × (ofSubset B).fst) : (ofSubsetHomotopy F hF).fst q = F q := (rfl)
 
+/-- A map of topological pairs is determined by its map of ambient spaces, because the subspace
+of the target is embedded. -/
+lemma hom_ext_of_fst {P Q : TopPair.{u}} (f : P ⟶ Q) {g : P ⟶ Q}
+    (h : Hom.fst f = Hom.fst g) : f = g := by
+  ext a : 2
+  · exact Q.isEmbedding_map.injective (by rw [Hom.w_apply, Hom.w_apply, h])
+  · exact ConcreteCategory.congr_hom h a
+
 section ofInclusion
 
 variable {X Y Z : TopCat.{u}} {s t : Set X} {s' t' : Set Y} {s'' t'' : Set Z}
@@ -298,6 +309,14 @@ lemma ofInclusionRestrictMap_def :
       ofInclusionMap hst hst' ⟨ht.restrict, g.hom.continuous.restrict ht⟩
         (fun _ hx ↦ hs hx) := (rfl)
 
+lemma ofInclusionRestrictMap_fst :
+    Hom.fst (ofInclusionRestrictMap hst hst' g hs ht) =
+      TopCat.ofHom ⟨ht.restrict, g.hom.continuous.restrict ht⟩ := (rfl)
+
+lemma ofInclusionRestrictMap_snd :
+    Hom.snd (ofInclusionRestrictMap hst hst' g hs ht) =
+      TopCat.ofHom ⟨hs.restrict, g.hom.continuous.restrict hs⟩ := (rfl)
+
 @[simp]
 lemma ofInclusionRestrictMap_fst_apply (x : (ofInclusion hst).fst) :
     (Hom.fst (ofInclusionRestrictMap hst hst' g hs ht) x).val = g x.val := (rfl)
@@ -323,6 +342,20 @@ lemma ofInclusionRestrictMap_comp (k : Y ⟶ Z) (hs' : Set.MapsTo k s' s'')
     ofInclusionRestrictMap hst hst'' (g ≫ k) (hs'.comp hs) (ht'.comp ht) =
       ofInclusionRestrictMap hst hst' g hs ht ≫ ofInclusionRestrictMap hst' hst'' k hs' ht' := by
   ext : 2 <;> rfl
+
+/-- Restricting the same map to two nested pairs commutes with their inclusions. -/
+lemma ofInclusionRestrictMap_naturality {S T : Set X} {S' T' : Set Y}
+    (hST : S ⊆ T) (hST' : S' ⊆ T') (hsS : s ⊆ S) (htT : t ⊆ T)
+    (hsS' : s' ⊆ S') (htT' : t' ⊆ T') (hS : Set.MapsTo g S S') (hT : Set.MapsTo g T T') :
+    ofInclusionMap hst hST (ContinuousMap.inclusion htT) (fun _ hx ↦ hsS hx) ≫
+        ofInclusionRestrictMap hST hST' g hS hT =
+      ofInclusionRestrictMap hst hst' g hs ht ≫
+        ofInclusionMap hst' hST' (ContinuousMap.inclusion htT') (fun _ hx ↦ hsS' hx) := by
+  refine hom_ext_of_fst _ ?_
+  rw [Hom.fst_comp, Hom.fst_comp]
+  ext x
+  apply Subtype.ext
+  simp
 
 end Restrict
 
@@ -437,13 +470,6 @@ end ofInclusion
 section isIso
 
 variable {P Q : TopPair.{u}} (f : P ⟶ Q)
-
-/-- A map of topological pairs is determined by its map of ambient spaces, because the subspace
-of the target is embedded. -/
-lemma hom_ext_of_fst {g : P ⟶ Q} (h : Hom.fst f = Hom.fst g) : f = g := by
-  ext a : 2
-  · exact Q.isEmbedding_map.injective (by rw [Hom.w_apply, Hom.w_apply, h])
-  · exact ConcreteCategory.congr_hom h a
 
 /-- A map of topological pairs which is an embedding of the ambient spaces is an embedding of the
 subspaces, because the subspaces are embedded in the ambient spaces. -/

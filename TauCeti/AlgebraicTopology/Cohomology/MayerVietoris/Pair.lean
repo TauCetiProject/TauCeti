@@ -746,12 +746,10 @@ lemma singularCohomologyPairMayerVietorisδ_naturality (n m : ℕ) (h : n + 1 = 
     (isPushout_toSmallSingularPair_left hCA' hDB') (isPushout_toSmallSingularPair_right hCA' hDB')
     (by
       rw [← Functor.map_comp, ← Functor.map_comp]
-      simp only [TopPair.ofInclusionRestrictMap_def]
-      exact congrArg _ (TopPair.ofInclusionMap_comp_ofInclusionMap_eq _ _ _ _ _ _ _ _ fun _ ↦ rfl))
+      exact congrArg _ (TopPair.ofInclusionRestrictMap_naturality _ _ f _ _ _ _ _ _ _ _ _ _))
     (by
       rw [← Functor.map_comp, ← Functor.map_comp]
-      simp only [TopPair.ofInclusionRestrictMap_def]
-      exact congrArg _ (TopPair.ofInclusionMap_comp_ofInclusionMap_eq _ _ _ _ _ _ _ _ fun _ ↦ rfl))
+      exact congrArg _ (TopPair.ofInclusionRestrictMap_naturality _ _ f _ _ _ _ _ _ _ _ _ _))
     (toSmallSingularPair_comp_smallSingularPairMap _ _ _ _ f hfA hfB hfC hfD _ _ _ _ _ _ hfA hfC)
     (toSmallSingularPair_comp_smallSingularPairMap _ _ _ _ f hfA hfB hfC hfD _ _ _ _ _ _ hfB hfD)
     n m h

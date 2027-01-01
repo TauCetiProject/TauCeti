@@ -67,8 +67,7 @@ theorem quasiIso_cochainFiltrationMap [IsIso η] (hgw : g.hom.IsWeakHomotopyEqui
     QuasiIso (cochainFiltrationMap q g hg η) := by
   have := TopPair.quasiIso_directCochainComplexMap_of_isWeakHomotopyEquivalence
     (TopPair.ofSubsetMap g hg) L (by rwa [TopPair.ofSubsetMap_fst])
-    ((congrArg ContinuousMap.IsWeakHomotopyEquivalence (ContinuousMap.ext fun x ↦
-      Subtype.ext (TopPair.ofSubsetMap_snd_apply g hg x))).mpr hq)
+    (by rwa [TopPair.ofSubsetMap_snd])
   rw [(Iso.eq_comp_inv _).2 (cochainFiltrationMap_comp_cochainFiltrationIso_hom q g hg η)]
   infer_instance
 
@@ -89,10 +88,8 @@ theorem quasiIso_cochainFiltrationCokernelMap {a b : ℤ}
     QuasiIso (cochainFiltrationCokernelMap g hga hgb η hX hX') := by
   have := TopPair.quasiIso_directCochainComplexMap_of_isWeakHomotopyEquivalence
     (TopPair.ofInclusionRestrictMap hX hX' g hga hgb) ((TopPair.ofSubset (X' b)).subspaceSystem L)
-    ((congrArg ContinuousMap.IsWeakHomotopyEquivalence (ContinuousMap.ext fun x ↦
-      Subtype.ext (TopPair.ofInclusionRestrictMap_fst_apply hX hX' g hga hgb x))).mpr hb)
-    ((congrArg ContinuousMap.IsWeakHomotopyEquivalence (ContinuousMap.ext fun x ↦
-      Subtype.ext (TopPair.ofInclusionRestrictMap_snd_apply hX hX' g hga hgb x))).mpr ha)
+    (by rwa [TopPair.ofInclusionRestrictMap_fst])
+    (by rwa [TopPair.ofInclusionRestrictMap_snd])
   rw [(Iso.eq_comp_inv _).2
     (cochainFiltrationCokernelMap_comp_cochainFiltrationCokernelIso_hom g hga hgb η hX hX')]
   infer_instance

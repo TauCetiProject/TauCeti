@@ -109,7 +109,9 @@ lemma directCochainComplexConstantMap_comp_singularCochainComplexShortComplex_f 
 map of kernels induced by isomorphisms of the cochains of the ambient space and of the subspace. -/
 instance isIso_directCochainComplexConstantMap : IsIso (P.directCochainComplexConstantMap M) := by
   let φ := P.directCochainComplexConstantShortComplexMap M
-  have : IsIso φ.τ₂ := inferInstanceAs (IsIso (cochainComplexConstantIso P.fst M).hom)
+  have : IsIso φ.τ₂ := by
+    dsimp [φ, directCochainComplexConstantShortComplexMap]
+    infer_instance
   have : IsIso φ.τ₃ := by
     dsimp [φ, directCochainComplexConstantShortComplexMap]
     infer_instance
