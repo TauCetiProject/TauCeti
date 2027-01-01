@@ -14,6 +14,8 @@ import Mathlib.SetTheory.Cardinal.Embedding
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.Matching.GallaiEdmonds.FactorCritical
 import TauCeti.Combinatorics.SimpleGraph.Matching.VertexTransitive
+import TauCeti.Data.Fin.Parity
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # The Gallai–Edmonds decomposition of standard graphs
@@ -91,42 +93,30 @@ private lemma isVertexCover_pathGraph_setOf_odd :
   simp only [mem_ofPred_eq, Nat.odd_iff]
   omega
 
-/-- A path of odd order `n` has `⌊n / 2⌋` odd vertices, as many as its matching number. -/
-private lemma encard_setOf_odd_le_matchingNum_pathGraph (hn : Odd n) :
+/-- A path on `n` vertices has `⌊n / 2⌋` odd vertices, as many as its matching number. -/
+private lemma encard_setOf_odd_le_matchingNum_pathGraph :
     {i : Fin n | Odd (i : ℕ)}.encard ≤ (pathGraph n).matchingNum := by
-  rw [Nat.odd_iff] at hn
-  have hsub : {i : Fin n | Odd (i : ℕ)} ⊆ range fun i : Fin (n / 2) ↦ ⟨2 * i + 1, by omega⟩ := by
-    intro i hi
-    rw [mem_ofPred_eq, Nat.odd_iff] at hi
-    exact ⟨⟨i / 2, by omega⟩, Fin.ext (by simp only; omega)⟩
-  refine (encard_le_encard hsub).trans ?_
-  rw [Injective.encard_range fun i j h ↦ by simpa [Fin.ext_iff] using h]
-  simp
+  rw [← Finset.coe_filter_univ, encard_coe_eq_coe_finsetCard, Fin.card_filter_odd,
+    matchingNum_pathGraph]
 
-/-- In a path of odd order `n`, every even vertex `v` is missed by the maximum matching with the
-edges `{2i, 2i + 1}` before `v` and `{2i + 1, 2i + 2}` after `v`. -/
+/-- In a path of odd order, every even vertex `v` is missed by the maximum matching that pairs up
+consecutive vertices among those other than `v`. -/
 private lemma compl_setOf_odd_subset_gallaiEdmondsD_pathGraph (hn : Odd n) :
     {i : Fin n | Odd (i : ℕ)}ᶜ ⊆ (pathGraph n).gallaiEdmondsD := by
-  rw [Nat.odd_iff] at hn
+  obtain ⟨k, rfl⟩ := hn
   intro v hv
   rw [mem_compl_iff, mem_ofPred_eq, Nat.odd_iff] at hv
-  refine mem_gallaiEdmondsD_of_injective (ι := Fin (n / 2))
-    (x := fun i ↦ ⟨if 2 * (i : ℕ) < v then 2 * i else 2 * i + 1, by split_ifs <;> omega⟩)
-    (y := fun i ↦ ⟨if 2 * (i : ℕ) < v then 2 * i + 1 else 2 * i + 2, by split_ifs <;> omega⟩)
-    ?_ (fun i ↦ ?_) (by simp) (fun i ↦ ?_) fun i ↦ ?_
-  · rintro (i | i) (j | j) h <;>
-      simp only [Sum.elim_inl, Sum.elim_inr, Fin.ext_iff, Sum.inl.injEq, Sum.inr.injEq,
-        reduceCtorEq] at h ⊢ <;>
-      split_ifs at h <;> omega
-  · rw [pathGraph_adj]
-    dsimp only
-    split_ifs <;> omega
-  · rw [Ne, Fin.ext_iff]
-    dsimp only
-    split_ifs <;> omega
-  · rw [Ne, Fin.ext_iff]
-    dsimp only
-    split_ifs <;> omega
+  -- `v.succAbove` lists the vertices other than `v` in order; pair up its values at `2i`, `2i + 1`.
+  let x (i : Fin k) : Fin (2 * k) := ⟨2 * i, by omega⟩
+  let y (i : Fin k) : Fin (2 * k) := ⟨2 * i + 1, by omega⟩
+  have hxy : Injective (Sum.elim x y) := by
+    rintro (i | i) (j | j) h <;> simp [x, y, Fin.ext_iff] at h ⊢ <;> omega
+  refine mem_gallaiEdmondsD_of_injective (x := v.succAbove ∘ x) (y := v.succAbove ∘ y)
+    (by rw [← Sum.comp_elim]; exact Fin.succAbove_right_injective.comp hxy) (fun i ↦ ?_)
+    (by simp; omega) (fun i ↦ v.succAbove_ne _) fun i ↦ v.succAbove_ne _
+  rw [pathGraph_adj, comp_apply, comp_apply, Fin.val_succAbove, Fin.val_succAbove]
+  dsimp only [x, y]
+  split_ifs <;> omega
 
 /-- In a path of odd order with vertices `0, 1, …, n - 1`, the vertices missed by some maximum
 matching are the even ones. -/
@@ -134,7 +124,7 @@ matching are the even ones. -/
 theorem gallaiEdmondsD_pathGraph_of_odd (hn : Odd n) :
     (pathGraph n).gallaiEdmondsD = {i : Fin n | Even (i : ℕ)} := by
   rw [isVertexCover_pathGraph_setOf_odd.gallaiEdmondsD_eq_compl (toFinite _)
-    (encard_setOf_odd_le_matchingNum_pathGraph hn)
+    encard_setOf_odd_le_matchingNum_pathGraph
     (compl_setOf_odd_subset_gallaiEdmondsD_pathGraph hn)]
   ext i
   simp
@@ -145,14 +135,14 @@ vertices. -/
 theorem gallaiEdmondsA_pathGraph_of_odd (hn : Odd n) :
     (pathGraph n).gallaiEdmondsA = {i : Fin n | Odd (i : ℕ)} :=
   isVertexCover_pathGraph_setOf_odd.gallaiEdmondsA_eq (toFinite _)
-    (encard_setOf_odd_le_matchingNum_pathGraph hn)
+    encard_setOf_odd_le_matchingNum_pathGraph
     (compl_setOf_odd_subset_gallaiEdmondsD_pathGraph hn)
 
 /-- In a path of odd order the set `C` is empty. -/
 @[simp]
 theorem gallaiEdmondsC_pathGraph_of_odd (hn : Odd n) : (pathGraph n).gallaiEdmondsC = ∅ :=
   isVertexCover_pathGraph_setOf_odd.gallaiEdmondsC_eq_empty
-    (encard_setOf_odd_le_matchingNum_pathGraph hn)
+    encard_setOf_odd_le_matchingNum_pathGraph
     (compl_setOf_odd_subset_gallaiEdmondsD_pathGraph hn)
 
 end OddPath

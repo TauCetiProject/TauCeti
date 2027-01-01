@@ -93,50 +93,53 @@ example {M : (starGraph (0 : Fin 4)).Subgraph} (hM : M.IsMaximumMatching) :
 
 /-! ### The complete bipartite graph `K_(2,3)` -/
 
-/-- The graph `K_(2,3)`. -/
-abbrev k23 : SimpleGraph (Fin 2 ⊕ Fin 3) := completeBipartiteGraph (Fin 2) (Fin 3)
-
 /-- The first side of `K_(2,3)` is smaller than the second. -/
-theorem card_lt_card_k23 : ENat.card (Fin 2) < ENat.card (Fin 3) := by
+theorem card_fin_two_lt_card_fin_three : ENat.card (Fin 2) < ENat.card (Fin 3) := by
   rw [ENat.card_eq_coe_fintype_card, ENat.card_eq_coe_fintype_card, Fintype.card_fin,
     Fintype.card_fin]
   norm_num
 
 /-- The matching number of `K_(2,3)` is `2`. -/
-theorem matchingNum_k23 : k23.matchingNum = 2 := by
-  rw [matchingNum_completeBipartiteGraph, min_eq_left card_lt_card_k23.le]
+theorem matchingNum_completeBipartiteGraph_fin_two_fin_three :
+    (completeBipartiteGraph (Fin 2) (Fin 3)).matchingNum = 2 := by
+  rw [matchingNum_completeBipartiteGraph, min_eq_left card_fin_two_lt_card_fin_three.le]
   simp
 
 /-- `K_(2,3)`: `D` is the side with three vertices, `A` the side with two, and `C` is empty. -/
-example : k23.gallaiEdmondsD = range Sum.inr ∧ k23.gallaiEdmondsA = range Sum.inl ∧
-    k23.gallaiEdmondsC = ∅ :=
-  ⟨gallaiEdmondsD_completeBipartiteGraph card_lt_card_k23,
-    gallaiEdmondsA_completeBipartiteGraph card_lt_card_k23,
-    gallaiEdmondsC_completeBipartiteGraph card_lt_card_k23⟩
+example : (completeBipartiteGraph (Fin 2) (Fin 3)).gallaiEdmondsD = range Sum.inr ∧
+    (completeBipartiteGraph (Fin 2) (Fin 3)).gallaiEdmondsA = range Sum.inl ∧
+    (completeBipartiteGraph (Fin 2) (Fin 3)).gallaiEdmondsC = ∅ :=
+  ⟨gallaiEdmondsD_completeBipartiteGraph card_fin_two_lt_card_fin_three,
+    gallaiEdmondsA_completeBipartiteGraph card_fin_two_lt_card_fin_three,
+    gallaiEdmondsC_completeBipartiteGraph card_fin_two_lt_card_fin_three⟩
 
 /-- Deleting the two vertices of `A(K_(2,3))` leaves three odd components, so this set attains
 equality in the Tutte–Berge formula: `2 · 2 + 3 = 5 + 2`. -/
-example : k23.numOddComponents (range Sum.inl) = 3 ∧
-    2 * k23.matchingNum + k23.numOddComponents (range Sum.inl) =
+example : (completeBipartiteGraph (Fin 2) (Fin 3)).numOddComponents (range Sum.inl) = 3 ∧
+    2 * (completeBipartiteGraph (Fin 2) (Fin 3)).matchingNum +
+        (completeBipartiteGraph (Fin 2) (Fin 3)).numOddComponents (range Sum.inl) =
       ENat.card (Fin 2 ⊕ Fin 3) + (range (Sum.inl : Fin 2 → Fin 2 ⊕ Fin 3)).encard := by
-  have h : k23.numOddComponents (range Sum.inl) = 3 := by
+  have h : (completeBipartiteGraph (Fin 2) (Fin 3)).numOddComponents (range Sum.inl) = 3 := by
     have hc := (IsBipartiteWith.completeBipartiteGraph (Fin 2) (Fin 3)).isVertexCover_left
     rw [hc.numOddComponents_eq_ncard_compl, compl_range_inl,
       ncard_range_of_injective Sum.inr_injective, Nat.card_eq_fintype_card, Fintype.card_fin]
   refine ⟨h, ?_⟩
-  rw [h, matchingNum_k23, Sum.inl_injective.encard_range, ENat.card_eq_coe_fintype_card,
-    ENat.card_eq_coe_fintype_card, Fintype.card_sum, Fintype.card_fin, Fintype.card_fin]
+  rw [h, matchingNum_completeBipartiteGraph_fin_two_fin_three, Sum.inl_injective.encard_range,
+    ENat.card_eq_coe_fintype_card, ENat.card_eq_coe_fintype_card, Fintype.card_sum,
+    Fintype.card_fin, Fintype.card_fin]
   norm_num
 
 /-- Every maximum matching of `K_(2,3)` matches the two vertices of `A` to two different vertices of
 `D`, and leaves exactly one vertex of `D` unmatched. -/
-example {M : k23.Subgraph} (hM : M.IsMaximumMatching) :
+example {M : (completeBipartiteGraph (Fin 2) (Fin 3)).Subgraph} (hM : M.IsMaximumMatching) :
     (∃ v w, v ≠ w ∧ M.Adj (.inl 0) (.inr v) ∧ M.Adj (.inl 1) (.inr w)) ∧
       (range Sum.inr \ M.verts).ncard = 1 := by
   have hA (i : Fin 2) : ∃ v, M.Adj (.inl i) (.inr v) := by
     obtain ⟨d, hd, hadj⟩ := hM.gallaiEdmonds.1 (.inl i)
-      (by rw [gallaiEdmondsA_completeBipartiteGraph card_lt_card_k23]; exact mem_range_self i)
-    rw [gallaiEdmondsD_completeBipartiteGraph card_lt_card_k23] at hd
+      (by
+        rw [gallaiEdmondsA_completeBipartiteGraph card_fin_two_lt_card_fin_three]
+        exact mem_range_self i)
+    rw [gallaiEdmondsD_completeBipartiteGraph card_fin_two_lt_card_fin_three] at hd
     obtain ⟨v, rfl⟩ := hd
     exact ⟨v, hadj⟩
   obtain ⟨v, hv⟩ := hA 0
@@ -148,7 +151,8 @@ example {M : k23.Subgraph} (hM : M.IsMaximumMatching) :
       ext (i | j)
       · simpa using (hA i).elim fun _ h ↦ h.fst_mem
       · simp
-    rw [hD, ncard_compl, hM.isMatching.ncard_verts, hM.ncard_edgeSet_eq_toNat, matchingNum_k23]
+    rw [hD, ncard_compl, hM.isMatching.ncard_verts, hM.ncard_edgeSet_eq_toNat,
+      matchingNum_completeBipartiteGraph_fin_two_fin_three]
     simp
 
 /-! ### Graphs with a perfect matching -/

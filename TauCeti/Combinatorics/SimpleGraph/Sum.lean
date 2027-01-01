@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Sum
 
 import Mathlib.Data.Fin.VecNotation
 import TauCeti.Combinatorics.SimpleGraph.Subgraph
+import TauCeti.Data.Sym.Sym2
 
 /-!
 # Disjoint sums of graphs
@@ -179,11 +180,9 @@ theorem encard_edgeSet_subgraphSumEquiv_symm {G : SimpleGraph V} {H : SimpleGrap
   rw [subgraphSumEquiv_symm_apply, Subgraph.edgeSet_sup, Set.encard_union_eq,
     Subgraph.encard_edgeSet_map _ _ Sum.inl_injective.injOn,
     Subgraph.encard_edgeSet_map _ _ Sum.inr_injective.injOn]
-  rw [Subgraph.edgeSet_map, Subgraph.edgeSet_map, Set.disjoint_left]
-  rintro _ ⟨e, -, rfl⟩ ⟨f, -, h⟩
-  induction e using Sym2.ind
-  induction f using Sym2.ind
-  simp at h
+  rw [Subgraph.edgeSet_map, Subgraph.edgeSet_map]
+  exact (Sym2.disjoint_range_map Set.isCompl_range_inl_range_inr.disjoint).mono
+    (Set.image_subset_range _ _) (Set.image_subset_range _ _)
 
 /-- The number of edges of the subgraph of `G ⊕g H` assembled from subgraphs `A` of `G` and `B` of
 `H` with finitely many edges is the sum of their numbers of edges. -/

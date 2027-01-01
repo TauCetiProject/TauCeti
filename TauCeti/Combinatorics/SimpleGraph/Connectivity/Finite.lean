@@ -63,9 +63,7 @@ theorem ncard_oddComponents_bot : (⊥ : SimpleGraph V).oddComponents.ncard = Na
     simp [ConnectedComponent.eq]
   have huniv : (⊥ : SimpleGraph V).oddComponents = univ :=
     eq_univ_of_forall fun c ↦ c.ind fun v ↦ by simp [hsupp]
-  rw [huniv, ncard_univ]
-  exact (Nat.card_eq_of_bijective _
-    ⟨fun v w h ↦ by simpa using ConnectedComponent.eq.mp h, Quot.mk_surjective⟩).symm
+  rw [huniv, ncard_univ, natCard_connectedComponent_bot]
 
 /-- Isomorphic graphs have the same number of odd components. -/
 theorem Iso.ncard_oddComponents_eq (φ : G ≃g G') :

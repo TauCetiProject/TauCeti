@@ -873,12 +873,8 @@ theorem exists_isMatching_verts_eq_range_union_range {ι : Type*} {a b : ι → 
     (hab : Injective (Sum.elim a b)) (hadj : ∀ i, G.Adj (a i) (b i)) :
     ∃ M : G.Subgraph, M.IsMatching ∧ M.verts = range a ∪ range b ∧
       M.edgeSet.encard = ENat.card ι := by
-  have ha : Injective a := hab.comp Sum.inl_injective
-  have hb : Injective b := hab.comp Sum.inr_injective
-  have hdisj : Disjoint (range a) (range b) := by
-    rw [Set.disjoint_left]
-    rintro _ ⟨i, rfl⟩ ⟨j, hj⟩
-    exact Sum.inl_ne_inr (hab (a₁ := .inl i) (a₂ := .inr j) hj.symm)
+  obtain ⟨ha, hb, hab'⟩ := Sum.elim_injective.mp hab
+  have hdisj : Disjoint (range a) (range b) := Set.disjoint_range_iff.mpr hab'
   let f : range a ≃ range b := (Equiv.ofInjective a ha).symm.trans (Equiv.ofInjective b hb)
   obtain ⟨M, hMverts, hM⟩ := Subgraph.IsMatching.exists_of_disjoint_sets_of_equiv hdisj f
     fun v ↦ by simpa [f, Equiv.apply_ofInjective_symm] using hadj ((Equiv.ofInjective a ha).symm v)
