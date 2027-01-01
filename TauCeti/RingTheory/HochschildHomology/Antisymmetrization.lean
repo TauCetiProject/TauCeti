@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.HochschildHomology.Commutative
 public import TauCeti.RingTheory.HochschildHomology.Functoriality
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.LinearAlgebra.Alternating.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 import TauCeti.RingTheory.CyclicCohomology.Cochain
 
@@ -37,6 +38,8 @@ algebra signed insertion anticommutes with the Hochschild boundary
 
 * `TauCeti.antisymmetrizedHochschildChain`: the antisymmetrized chain, for any algebra and any
   module of coefficients.
+* `TauCeti.hochschildSignedInsertion`: the signed sum of the insertions of an element at all
+  positions of a chain, for any algebra and any module of coefficients.
 * `TauCeti.hochschildCommAntisymmetrizedCycle`: the antisymmetrized chain of a commutative algebra
   as a cycle of the Hochschild chain complex of `R`-modules.
 
@@ -47,6 +50,12 @@ algebra signed insertion anticommutes with the Hochschild boundary
 * `TauCeti.hochschildBoundary_antisymmetrizedHochschildChain`: antisymmetrized chains are cycles.
 * `TauCeti.antisymmetrizedHochschildChain_update_mul_sub_mem_range`: the Leibniz rule up to a
   boundary.
+* `TauCeti.hochschildBoundary_hochschildSignedInsertion`: signed insertion anticommutes with the
+  Hochschild boundary of a commutative algebra.
+* `TauCeti.antisymmetrizedHochschildChain_cons`, `TauCeti.antisymmetrizedHochschildChain_snoc`:
+  expansion of an antisymmetrized chain along its first and its last entry, by signed insertion.
+* `hochschildCommHomologyRestrictScalarsIso_hom_homologyπ_hochschildCommAntisymmetrizedCycle_zero`:
+  the antisymmetrized class of degree zero with coefficient `r₀` is the class of `r₀`.
 
 ## References
 
@@ -150,6 +159,51 @@ theorem antisymmetrizedHochschildChain_sub {n : ℕ} (m m' : M) (a : Fin n → A
       antisymmetrizedHochschildChain k A M n m a - antisymmetrizedHochschildChain k A M n m' a := by
   simp [antisymmetrizedHochschildChain]
 
+variable (k A M) in
+/-- The `k`-linear map `m ⊗ a₁ ⊗ ⋯ ⊗ aₙ ↦ ∑ₚ (-1)ᵖ m ⊗ a₁ ⊗ ⋯ ⊗ x ⊗ ⋯ ⊗ aₙ`, with `x` inserted at
+position `p`. -/
+noncomputable def hochschildSignedInsertion (n : ℕ) (x : A) :
+    hochschildChains k A M n →ₗ[k] hochschildChains k A M (n + 1) :=
+  (∑ p : Fin (n + 1), (-1 : ℤ) ^ p.val • PiTensorProduct.insertNth k (fun _ ↦ A) p x).lTensor M
+
+/-- The value of signed insertion on a pure tensor. -/
+theorem hochschildSignedInsertion_tmul_tprod {n : ℕ} (x : A) (m : M) (a : Fin n → A) :
+    hochschildSignedInsertion k A M n x (m ⊗ₜ tprod k a) =
+      ∑ p : Fin (n + 1), (-1 : ℤ) ^ p.val •
+        m ⊗ₜ[k] tprod k (p.insertNth (α := fun _ ↦ A) x a) := by
+  rw [hochschildSignedInsertion, LinearMap.lTensor_tmul, LinearMap.sum_apply,
+    TensorProduct.tmul_sum]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  rcases neg_one_pow_eq_or ℤ p.val with h | h <;> simp [h, TensorProduct.tmul_neg]
+
+/-- Signed insertion commutes with the action of the algebra on chains through the coefficients. -/
+@[simp]
+theorem hochschildSignedInsertion_smul [Module A M] [IsScalarTower k A M] {n : ℕ} (x b : A)
+    (c : hochschildChains k A M n) :
+    hochschildSignedInsertion k A M n x (b • c) = b • hochschildSignedInsertion k A M n x c :=
+  (TensorProduct.AlgebraTensorModule.lTensor A M _).map_smul b c
+
+/-- The antisymmetrized chain with first entry `x` is the signed insertion of `x` into the
+antisymmetrized chain of the remaining entries. -/
+theorem antisymmetrizedHochschildChain_cons {n : ℕ} (m : M) (x : A) (a : Fin n → A) :
+    antisymmetrizedHochschildChain k A M (n + 1) m (Fin.cons x a) =
+      hochschildSignedInsertion k A M n x (antisymmetrizedHochschildChain k A M n m a) := by
+  rw [antisymmetrizedHochschildChain_apply, antisymmetrizedHochschildChain_apply, map_sum,
+    sum_sign_smul_cons_comp_eq_sum_insertNth (fun u ↦ m ⊗ₜ[k] tprod k u) x a]
+  simp only [Units.smul_def, map_zsmul, hochschildSignedInsertion_tmul_tprod]
+  simp_rw [← Finset.sum_zsmul, smul_smul]
+  rw [Finset.sum_comm]
+  simp only [mul_comm]
+
+/-- The antisymmetrized chain with last entry `x` is, up to the sign `(-1)ⁿ`, the signed insertion
+of `x` into the antisymmetrized chain of the remaining entries. -/
+theorem antisymmetrizedHochschildChain_snoc {n : ℕ} (m : M) (x : A) (a : Fin n → A) :
+    antisymmetrizedHochschildChain k A M (n + 1) m (Fin.snoc a x) =
+      (-1 : ℤ) ^ n •
+        hochschildSignedInsertion k A M n x (antisymmetrizedHochschildChain k A M n m a) := by
+  rw [← Fin.insertNth_last', AlternatingMap.map_insertNth_of_semiring, Fin.val_last,
+    Matrix.vecCons, antisymmetrizedHochschildChain_cons]
+
 end Chains
 
 section Boundary
@@ -215,30 +269,15 @@ end Boundary
 
 section Commutative
 
-variable (k : Type u) {R : Type u} [CommRing k] [CommRing R] [Algebra k R]
-
-/-- The `R`-linear map `r₀ ⊗ r₁ ⊗ ⋯ ⊗ rₙ ↦ ∑ₚ (-1)ᵖ r₀ ⊗ r₁ ⊗ ⋯ ⊗ x ⊗ ⋯ ⊗ rₙ`, with `x` inserted at
-position `p`. -/
-private noncomputable def signedInsertion (n : ℕ) (x : R) :
-    hochschildChains k R R n →ₗ[R] hochschildChains k R R (n + 1) :=
-  (∑ p : Fin (n + 1), (-1 : ℤ) ^ p.val •
-    PiTensorProduct.insertNth k (fun _ ↦ R) p x).baseChange R
-
-private theorem signedInsertion_tmul_tprod {n : ℕ} (x r₀ : R) (a : Fin n → R) :
-    signedInsertion k n x (r₀ ⊗ₜ tprod k a) =
-      ∑ p : Fin (n + 1), (-1 : ℤ) ^ p.val •
-        r₀ ⊗ₜ[k] tprod k (p.insertNth (α := fun _ ↦ R) x a) := by
-  rw [signedInsertion, LinearMap.baseChange_tmul, LinearMap.sum_apply, TensorProduct.tmul_sum]
-  refine Finset.sum_congr rfl fun p _ ↦ ?_
-  rcases neg_one_pow_eq_or ℤ p.val with h | h <;> simp [h, TensorProduct.tmul_neg]
+variable {k R : Type u} [CommRing k] [CommRing R] [Algebra k R]
 
 /-- Signed insertion anticommutes with the Hochschild boundary of a commutative algebra. -/
-private theorem hochschildBoundary_signedInsertion {n : ℕ} (x : R)
+theorem hochschildBoundary_hochschildSignedInsertion {n : ℕ} (x : R)
     (c : hochschildChains k R R (n + 1)) :
-    hochschildBoundary k R R (n + 1) (signedInsertion k (n + 1) x c) =
-      -signedInsertion k n x (hochschildBoundary k R R n c) := by
-  suffices h : hochschildBoundary k R R (n + 1) ∘ₗ (signedInsertion k (n + 1) x).restrictScalars k =
-      -((signedInsertion k n x).restrictScalars k ∘ₗ hochschildBoundary k R R n) from
+    hochschildBoundary k R R (n + 1) (hochschildSignedInsertion k R R (n + 1) x c) =
+      -hochschildSignedInsertion k R R n x (hochschildBoundary k R R n c) := by
+  suffices h : hochschildBoundary k R R (n + 1) ∘ₗ hochschildSignedInsertion k R R (n + 1) x =
+      -(hochschildSignedInsertion k R R n x ∘ₗ hochschildBoundary k R R n) from
     LinearMap.congr_fun h c
   refine hochschildChains_hom_ext fun r₀ a ↦ ?_
   -- Both sides are signed sums of the values of `w ↦ w₀ ⊗ w₁ ⊗ ⋯` on faces of insertions.
@@ -250,23 +289,8 @@ private theorem hochschildBoundary_signedInsertion {n : ℕ} (x : R)
         w 0 ⊗ₜ[k] tprod k (q.insertNth x (Fin.tail w)) := by
     rw [← Fin.cons_self_tail w, Fin.insertNth_succ_cons]
     simp only [Fin.cons_zero, Fin.tail_cons]
-  simpa only [LinearMap.comp_apply, LinearMap.neg_apply, LinearMap.restrictScalars_apply,
-    signedInsertion_tmul_tprod, hochschildBoundary_self_tmul_tprod, map_sum, map_zsmul,
-    Fin.insertNth_succ_cons, hg] using h
-
-/-- The antisymmetrized chain with first entry `x` is the signed insertion of `x` into the
-antisymmetrized chain of the remaining entries. -/
-private theorem antisymmetrizedHochschildChain_cons {n : ℕ} (r₀ x : R) (a : Fin n → R) :
-    antisymmetrizedHochschildChain k R R (n + 1) r₀ (Fin.cons x a) =
-      signedInsertion k n x (antisymmetrizedHochschildChain k R R n r₀ a) := by
-  rw [antisymmetrizedHochschildChain_apply, antisymmetrizedHochschildChain_apply, map_sum,
-    sum_sign_smul_cons_comp_eq_sum_insertNth (fun u ↦ r₀ ⊗ₜ[k] tprod k u) x a]
-  simp only [Units.smul_def, map_zsmul, signedInsertion_tmul_tprod]
-  simp_rw [← Finset.sum_zsmul, smul_smul]
-  rw [Finset.sum_comm]
-  simp only [mul_comm]
-
-variable {k}
+  simpa only [LinearMap.comp_apply, LinearMap.neg_apply, hochschildSignedInsertion_tmul_tprod,
+    hochschildBoundary_self_tmul_tprod, map_sum, map_zsmul, Fin.insertNth_succ_cons, hg] using h
 
 /-- **Antisymmetrized Hochschild chains are cycles**: for a commutative algebra,
 `b(∑_σ sgn(σ) r₀ ⊗ r_σ(1) ⊗ ⋯ ⊗ r_σ(n)) = 0`. -/
@@ -307,10 +331,10 @@ theorem antisymmetrizedHochschildChain_update_mul_sub_mem_range {n : ℕ} (r₀ 
             y • antisymmetrizedHochschildChain k R R (n + 1) r₀ (update a j.succ x) ∈
           LinearMap.range (hochschildBoundary k R R (n + 1)) := by
       obtain ⟨c, hc⟩ := ih (Fin.tail a) j
-      refine ⟨-signedInsertion k (n + 1) (a 0) c, ?_⟩
-      rw [map_neg, hochschildBoundary_signedInsertion, neg_neg, hc]
-      simp only [map_sub, map_smul, ← antisymmetrizedHochschildChain_cons, Fin.cons_update,
-        Fin.cons_self_tail]
+      refine ⟨-hochschildSignedInsertion k R R (n + 1) (a 0) c, ?_⟩
+      rw [map_neg, hochschildBoundary_hochschildSignedInsertion, neg_neg, hc]
+      simp only [map_sub, hochschildSignedInsertion_smul, ← antisymmetrizedHochschildChain_cons,
+        Fin.cons_update, Fin.cons_self_tail]
     induction i using Fin.cases with
     | succ j => exact hsucc a j
     | zero =>
@@ -381,6 +405,24 @@ theorem homologyπ_hochschildCommAntisymmetrizedCycle_update_mul {n : ℕ} (r₀
     iCycles_hochschildCommAntisymmetrizedCycle, iCycles_hochschildCommAntisymmetrizedCycle,
     iCycles_hochschildCommAntisymmetrizedCycle]
   exact sub_sub _ _ _
+
+/-- **The antisymmetrized class of degree zero** with coefficient `r₀` is the class of `r₀`, in
+Hochschild homology over `k`. -/
+@[simp]
+theorem
+    hochschildCommHomologyRestrictScalarsIso_hom_homologyπ_hochschildCommAntisymmetrizedCycle_zero
+    (r₀ : R) (a : Fin 0 → R) :
+    (hochschildCommHomologyRestrictScalarsIso k R R 0).hom
+        ((hochschildCommChainComplex k R R).homologyπ 0
+          (hochschildCommAntisymmetrizedCycle k r₀ a)) = hochschildHomologyZeroMk k R R r₀ := by
+  rw [hochschildHomologyZeroMk_apply]
+  refine hochschildCommHomologyRestrictScalarsIso_hom_homologyπ _ _ ?_
+  rw [iCycles_hochschildCommAntisymmetrizedCycle,
+    antisymmetrizedHochschildChain_of_le_one zero_le_one]
+  -- not rewrites, since the terms of the complexes are the modules of chains only by definition
+  exact (HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _).trans
+    ((hochschildChainsZeroEquiv_symm_apply r₀).trans
+      (congrArg (fun c : Fin 0 → R ↦ r₀ ⊗ₜ[k] tprod k c) (Subsingleton.elim _ _)))
 
 /-- In degree one the antisymmetrized cycle is the cycle `r₀ ⊗ r`. -/
 theorem hochschildCommAntisymmetrizedCycle_one (r₀ : R) (a : Fin 1 → R) :
