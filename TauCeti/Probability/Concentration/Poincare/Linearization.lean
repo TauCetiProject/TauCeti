@@ -16,7 +16,7 @@ For a probability measure, `Ent_μ(f²) ≤ 2 C ∫ ‖Df‖² dμ` implies `Var
 The factor two is exactly the quadratic coefficient in the expansion of the entropy at one
 (`MeasureTheory.Measure.tendsto_entropy_sq_affine_div_sq`). No sign restriction on `C` is needed.
 
-* `MeasureTheory.Measure.variance_le_of_frequently_entropy_sq_affine_le`: for one function
+* `MeasureTheory.MemLp.variance_le_of_frequently_entropy_sq_affine_le`: for one function
   `f ∈ L⁴(μ)`, it is enough to know the entropy bound for `1 + t f` with arbitrarily small `t ≠ 0`.
 * `MeasureTheory.Measure.variance_le_of_forall_entropy_sq_le_of_bounded` works with bounded
   `Cⁿ` tests with bounded derivative, including the case `n = 1`. On a real Hilbert space the
@@ -54,7 +54,8 @@ omit [OpensMeasurableSpace E] in
 /-- **Linearization of an entropy bound at the constant function `1`.** Let `μ` be a probability
 measure and `f ∈ L⁴(μ)`. If there are arbitrarily small `t ≠ 0` for which `g = 1 + t f` satisfies
 `Ent_μ(g²) ≤ 2 C ∫ ‖Dg‖² dμ`, then `Var_μ(f) ≤ C ∫ ‖Df‖² dμ`. -/
-theorem variance_le_of_frequently_entropy_sq_affine_le {f : E → ℝ} (hf : MemLp f 4 μ)
+theorem _root_.MeasureTheory.MemLp.variance_le_of_frequently_entropy_sq_affine_le {f : E → ℝ}
+    (hf : MemLp f 4 μ)
     (h : ∃ᶠ t : ℝ in 𝓝[≠] 0, μ.entropy (fun x ↦ (1 + t * f x) ^ 2) ≤
       2 * C * ∫ x, ‖fderiv ℝ (fun y ↦ 1 + t * f y) x‖ ^ 2 ∂μ) :
     variance f μ ≤ C * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ := by
@@ -77,8 +78,8 @@ theorem variance_le_of_forall_entropy_sq_le_of_bounded {n : ℕ∞ω}
     variance f μ ≤ C * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ := by
   obtain ⟨M, hM⟩ := hb
   obtain ⟨K, hK⟩ := hd
-  refine variance_le_of_frequently_entropy_sq_affine_le
-    (.of_bound hf.continuous.aestronglyMeasurable M (.of_forall hM))
+  have hf₄ : MemLp f 4 μ := .of_bound hf.continuous.aestronglyMeasurable M (.of_forall hM)
+  refine hf₄.variance_le_of_frequently_entropy_sq_affine_le
     (Eventually.of_forall fun t ↦ ?_).frequently
   refine h _ (contDiff_const.add (contDiff_const.mul hf)) ⟨1 + ‖t‖ * M, fun x ↦ ?_⟩
     ⟨‖t‖ * K, fun x ↦ ?_⟩
@@ -99,7 +100,7 @@ theorem LogSobolevInequality.poincareInequality (h : LogSobolevInequality μ C) 
     (memLp_two_and_variance_le_of_forall_bounded (n := ⊤) (by simp) ?_ hf hdf).2
   rintro g hg ⟨M, hM⟩ hdg
   have hg₄ : MemLp g 4 μ := .of_bound hg.continuous.aestronglyMeasurable M (.of_forall hM)
-  refine variance_le_of_frequently_entropy_sq_affine_le hg₄
+  refine hg₄.variance_le_of_frequently_entropy_sq_affine_le
     (Eventually.of_forall fun t ↦ ?_).frequently
   have hgt : MemLp (fun x ↦ 1 + t * g x) 4 μ := (memLp_const 1).add (hg₄.const_mul t)
   refine h.apply _ (contDiff_const.add (contDiff_const.mul hg)) ?_
