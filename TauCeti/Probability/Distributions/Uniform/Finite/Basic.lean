@@ -59,7 +59,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `Set.BijOn.map_uniformOn`: a bijection between sets pushes a uniform law to
   the uniform law on its target, with no finiteness restriction.
 * `Set.map_subtypeVal_uniformOn_univ`: the uniform law on the type of the elements of a set `s` is
-  sent by the inclusion to the uniform law on `s`.
+  sent by the inclusion to the uniform law on `s`; `SetLike.map_subtypeVal_uniformOn_univ` is the
+  same statement for set-like objects such as subgroups.
 * `Equiv.measurePreserving_uniformOn_univ`: a measurable bijection is measure preserving
   between the `uniformOn univ` measures on its domain and codomain (both are zero when the
   carriers are infinite or empty).
@@ -315,6 +316,13 @@ law on `s`. Both are the zero measure when `s` is infinite or empty. -/
 theorem Set.map_subtypeVal_uniformOn_univ (s : Set α) :
     (uniformOn (univ : Set s)).map Subtype.val = uniformOn s := by
   rw [(injOn_subtypeVal (s := univ)).bijOn_image.map_uniformOn, Subtype.coe_image_univ]
+
+/-- The uniform law on the type of the elements of a set-like object `s`, such as a subgroup, is
+sent by the inclusion to the uniform law on `s` as a set. -/
+@[simp]
+theorem SetLike.map_subtypeVal_uniformOn_univ {S : Type*} [SetLike S α] (s : S) :
+    (uniformOn (univ : Set s)).map ((↑) : s → α) = uniformOn (s : Set α) :=
+  Set.map_subtypeVal_uniformOn_univ (s : Set α)
 
 namespace Function.Embedding
 
