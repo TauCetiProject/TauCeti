@@ -38,6 +38,8 @@ submodules that need not be Lie submodules also pass to the base change.
   `A`, then `A ⊗[R] L` is abelian.
 * `LieModule.IsTrivial.baseChange`: extension of scalars preserves trivial Lie modules, and in
   particular abelian Lie algebras.
+* `LieModule.isNilpotent_toEnd_one_tmul`: if `x` acts nilpotently, then so does `1 ⊗ x` after
+  extension of scalars.
 * `LieModule.IsFaithful.baseChange`: a flat extension of scalars preserves faithfulness of finitely
   generated Lie modules.
 * `Submodule.lie_mem_baseChange`: a bound `⁅p, q⁆ ⊆ r` on brackets of plain submodules survives
@@ -164,6 +166,15 @@ instance LieModule.IsTrivial.baseChange {R A L M : Type*} [CommRing R] [CommRing
         rw [LieAlgebra.ExtendScalars.bracket_tmul, trivial_lie_zero, TensorProduct.tmul_zero]
       | add m n hm hn => rw [lie_add, hm, hn, add_zero]
     | add x y hx hy => rw [add_lie (M := A ⊗[R] M), hx, hy, add_zero]
+
+open scoped TensorProduct in
+/-- **Extension of scalars preserves elements that act nilpotently.** -/
+theorem LieModule.isNilpotent_toEnd_one_tmul {R A L M : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M]
+    [LieModule R L M] {x : L} (hx : _root_.IsNilpotent (toEnd R L M x)) :
+    _root_.IsNilpotent (toEnd A (A ⊗[R] L) (A ⊗[R] M) (1 ⊗ₜ x)) := by
+  rw [toEnd_baseChange]
+  exact hx.map (Module.End.baseChangeHom R A M)
 
 open scoped TensorProduct in
 /-- **Extension of scalars preserves faithfulness**, for a flat coefficient algebra and a module

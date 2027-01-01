@@ -12,7 +12,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.Hull.Commutative
-import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
@@ -112,135 +111,33 @@ theorem IsMaximalTorus.mem_lieSubalgebra_of_isSemisimple_differential
   exact lieSubalgebra_antitone (((isMaximalTorus_iff _ _ _).mp hI).2 _ hJ hJI)
     (hSJ (Set.mem_insert d _))
 
-section LieModule
-
-omit [CharZero k] [Algebra.FiniteType k H]
-
-/-- A representation of an affine group, as a module over its Lie algebra. -/
-private noncomputable abbrev lieRingModule (M : Type u) [AddCommGroup M] [Module k M]
-    [Comodule k H M] :
-    LieRingModule (Module.Dual k (Bialgebra.CotangentSpace k H)) M :=
-  .compLieHom M ((Comodule.differential (R := k) (H := H) (M := M)).comp
-    Derivation.cotangentDualLieEquiv.toLieHom)
-
-private theorem lieModule (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M] :
-    letI := lieRingModule (H := H) M
-    LieModule k (Module.Dual k (Bialgebra.CotangentSpace k H)) M :=
-  .compLieHom M ((Comodule.differential (R := k) (H := H) (M := M)).comp
-    Derivation.cotangentDualLieEquiv.toLieHom)
-
-/-- This holds by the definition of `LieRingModule.compLieHom`. -/
-private theorem toEnd_eq_differential {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M]
-    (x : Module.Dual k (Bialgebra.CotangentSpace k H)) :
-    letI := lieRingModule (H := H) M
-    haveI := lieModule (H := H) M
-    LieModule.toEnd k (Module.Dual k (Bialgebra.CotangentSpace k H)) M x =
-      Comodule.differential (R := k) (H := H) (M := M) (Derivation.cotangentDualLieEquiv x) :=
-  rfl
-
-private theorem isFaithful {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M]
-    (hM : Comodule.IsFaithful (k := k) (H := H) (V := M)) :
-    letI := lieRingModule (H := H) M
-    haveI := lieModule (H := H) M
-    LieModule.IsFaithful k (Module.Dual k (Bialgebra.CotangentSpace k H)) M :=
-  letI := lieRingModule (H := H) M
-  haveI := lieModule (H := H) M
-  ⟨fun x y h ↦ Derivation.cotangentDualLieEquiv.injective <| hM.differential_injective <|
-    (toEnd_eq_differential x).symm.trans (h.trans (toEnd_eq_differential y))⟩
-
-/-- The Lie algebra of a closed subgroup, as a subalgebra of the dual of the cotangent space. -/
-private noncomputable abbrev lieDual (I : HopfIdeal k H) :
-    LieSubalgebra k (Module.Dual k (Bialgebra.CotangentSpace k H)) :=
-  (I.lieSubalgebra (B := k)).comap Derivation.cotangentDualLieEquiv.toLieHom
-
-end LieModule
-
 /-- Up to an element that acts nilpotently, a tangent vector that commutes with `T` is tangent
 to `T`. -/
-private theorem IsMaximalTorus.exists_mem_isNilpotent_toEnd_sub
+private theorem IsMaximalTorus.exists_mem_isNilpotent_differential_sub
     (hI : IsMaximalTorus k H I) {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M]
     (hM : Comodule.IsFaithful (k := k) (H := H) (V := M))
-    {x : Module.Dual k (Bialgebra.CotangentSpace k H)} (hx : ∀ y ∈ lieDual I, ⁅y, x⁆ = 0) :
-    letI := lieRingModule (H := H) M
-    haveI := lieModule (H := H) M
-    ∃ s ∈ lieDual I, IsNilpotent
-      (LieModule.toEnd k (Module.Dual k (Bialgebra.CotangentSpace k H)) M (x - s)) := by
-  let _ := lieRingModule (H := H) M
-  have _ := lieModule (H := H) M
+    {x : Derivation k H (Bialgebra.CounitAlgebra k H k)}
+    (hx : ∀ y ∈ I.lieSubalgebra (B := k), ⁅y, x⁆ = 0) :
+    ∃ s ∈ I.lieSubalgebra (B := k),
+      IsNilpotent (Comodule.differential (R := k) (H := H) (M := M) (x - s)) := by
+  let _ := Comodule.differentialLieRingModule k H M
+  have _ := Comodule.differentialLieModule k H M
+  have := (Comodule.isFaithful_differentialLieModule_iff k H M).mpr hM.differential_injective
   have := hM.finite
-  have := isFaithful hM
-  let e := Derivation.cotangentDualLieEquiv (R := k) (H := H)
-  obtain ⟨n, s, hxns, hns, h⟩ := (e x).exists_isNilpotent_isSemisimple_differential
-  obtain ⟨n, rfl⟩ := e.surjective n
-  obtain ⟨s, rfl⟩ := e.surjective s
-  obtain rfl : x = n + s := e.injective (hxns.trans (map_add e n s).symm)
-  have hn : IsNilpotent
-      (LieModule.toEnd k (Module.Dual k (Bialgebra.CotangentSpace k H)) M (n + s - s)) := by
-    rw [add_sub_cancel_right, toEnd_eq_differential]
+  obtain ⟨n, s, rfl, hns, h⟩ := x.exists_isNilpotent_isSemisimple_differential
+  have hn : IsNilpotent (Comodule.differential (R := k) (H := H) (M := M) (n + s - s)) := by
+    rw [add_sub_cancel_right]
     exact (h M).1
-  have hs :
-      (LieModule.toEnd k (Module.Dual k (Bialgebra.CotangentSpace k H)) M s).IsSemisimple := by
-    rw [toEnd_eq_differential]
-    exact (h M).2
-  have hns' : ⁅n, s⁆ = 0 :=
-    e.injective ((LieEquiv.map_lie e n s).trans (hns.trans (map_zero e).symm))
-  have hsx : ⁅s, n + s⁆ = 0 := by rw [lie_add, lie_self, add_zero, ← lie_skew, hns', neg_zero]
+  have hsx : ⁅s, n + s⁆ = 0 := by rw [lie_add, lie_self, add_zero, ← lie_skew, hns, neg_zero]
   refine ⟨s, hI.mem_lieSubalgebra_of_isSemisimple_differential hM (fun y hy ↦ ?_) (h M).2, hn⟩
-  obtain ⟨y, rfl⟩ := e.surjective y
-  exact (LieEquiv.map_lie e y s).symm.trans <| (congrArg e <|
-    LieModule.lie_eq_zero_of_isNilpotent_toEnd_sub M hs hn hsx (hx y hy)).trans (map_zero e)
+  refine LieModule.lie_eq_zero_of_isNilpotent_toEnd_sub (K := k) M ?_ ?_ hsx (hx y hy)
+  · rw [Comodule.toEnd_eq_differential]
+    exact (h M).2
+  · rwa [Comodule.toEnd_eq_differential]
 
 section BaseChange
 
 variable (K : Type u) [Field K] [Algebra k K]
-
-omit [CharZero k] in
-/-- The Lie algebra of `G_K`, as an extension of scalars. -/
-private noncomputable def lieEquiv : K ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H) ≃ₗ⁅K⁆
-    Derivation K (K ⊗[k] H) (Bialgebra.CounitAlgebra K (K ⊗[k] H) K) :=
-  Derivation.tangentScalarExtensionLieEquiv.trans tangentBaseChangeLieEquiv
-
-omit [CharZero k] in
-private theorem lieEquiv_tmul (a : K) (x : Module.Dual k (Bialgebra.CotangentSpace k H)) :
-    lieEquiv (H := H) K (a ⊗ₜ x) = a • tangentBaseChangeLieEquiv
-      (Derivation.mapValue (Algebra.ofId k K) (Derivation.cotangentDualLieEquiv x)) := by
-  rw [lieEquiv, LieEquiv.trans_apply, Derivation.tangentScalarExtensionLieEquiv_apply,
-    Derivation.tangentScalarExtensionEquiv_tmul, map_smul, Derivation.cotangentDualLieEquiv_apply]
-
-omit [CharZero k] in
-private theorem lieEquiv_mem_iff (I : HopfIdeal k H)
-    (x : K ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)) :
-    lieEquiv K x ∈ (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I).lieSubalgebra (B := K) ↔
-      x ∈ (lieDual I).baseChange K := by
-  rw [lieEquiv, LieEquiv.trans_apply, Derivation.tangentScalarExtensionLieEquiv_apply,
-    CommHopfAlgCat.tangentBaseChangeLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff,
-    tangentScalarExtensionEquiv_mem_lieSubalgebra_iff, LieSubalgebra.mem_baseChange_iff]
-  have h : (I.lieSubalgebra (B := k)).toSubmodule.comap
-      (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap =
-      (lieDual I).toSubmodule := by
-    ext y
-    simp
-  rw [h]
-
-omit [CharZero k] in
-/-- Under `lieEquiv`, the action of the Lie algebra of `G_K` on `K ⊗ M` is the extension of scalars
-of the action of the Lie algebra of `G` on `M`. -/
-private theorem toEnd_eq_differential_lieEquiv {M : Type u} [AddCommGroup M] [Module k M]
-    [Comodule k H M] (x : K ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)) :
-    letI := lieRingModule (H := H) M
-    haveI := lieModule (H := H) M
-    letI := Comodule.baseChange (R := k) (H := H) (M := M) K
-    LieModule.toEnd K (K ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)) (K ⊗[k] M) x =
-      Comodule.differential (R := K) (H := K ⊗[k] H) (M := K ⊗[k] M) (lieEquiv K x) := by
-  let _ := lieRingModule (H := H) M
-  have _ := lieModule (H := H) M
-  let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-  | tmul a x =>
-    rw [lieEquiv_tmul, map_smul, Comodule.differential_tangentBaseChangeLieEquiv_mapValue,
-      ← toEnd_eq_differential, ← LieModule.toEnd_baseChange, ← map_smul, TensorProduct.smul_tmul',
-      smul_eq_mul, mul_one]
 
 /-- **Maximal tori stay maximal after a field extension, in characteristic zero.** If `I` cuts out a
 maximal torus `T` of an affine group `G` of finite type over a field `k` of characteristic zero,
@@ -260,28 +157,29 @@ theorem IsMaximalTorus.baseChange_of_charZero (hI : IsMaximalTorus k H I) :
   obtain ⟨M, hM⟩ := Comodule.exists_isFaithful (k := k) (H := H)
   let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
   have := hM.finite
-  let _ := lieRingModule (H := H) M
-  have _ := lieModule (H := H) M
-  have := isFaithful hM
+  let _ := Comodule.differentialLieRingModule k H M
+  have _ := Comodule.differentialLieModule k H M
+  have := (Comodule.isFaithful_differentialLieModule_iff k H M).mpr hM.differential_injective
   let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
   have hcocomm : Coalgebra.IsCocomm K ((K ⊗[k] H) ⧸ J.toIdeal) := hJ.isCocomm K _
-  let e := lieEquiv (H := H) K
-  obtain ⟨x, hx⟩ := e.surjective d
-  have hxJ : e x ∈ J.lieSubalgebra (B := K) := hx ▸ hd
-  have ht {s : Module.Dual k (Bialgebra.CotangentSpace k H)} (hs : s ∈ lieDual I) :
+  let e := Derivation.tangentBaseChangeScalarLieEquiv k K H
+  obtain ⟨x, rfl⟩ := e.surjective d
+  have ht {s : Derivation k H (Bialgebra.CounitAlgebra k H k)} (hs : s ∈ I.lieSubalgebra (B := k)) :
       e (1 ⊗ₜ s) ∈ (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I).lieSubalgebra (B := K) :=
-    (lieEquiv_mem_iff K I _).mpr (LieSubalgebra.tmul_mem_baseChange 1 hs)
-  rw [← hx]
-  refine (lieEquiv_mem_iff K I x).mpr <| LieSubalgebra.mem_baseChange_of_isSemisimple_toEnd
-    (V := M) (fun s hs ↦ ?_) (fun y hy ↦ hI.exists_mem_isNilpotent_toEnd_sub hM hy)
-    (fun y hy ↦ e.injective ?_) ?_
-  · rw [toEnd_eq_differential_lieEquiv]
+    (CommHopfAlgCat.tangentBaseChangeScalarLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff
+      I _).mpr (LieSubalgebra.tmul_mem_baseChange 1 hs)
+  refine (CommHopfAlgCat.tangentBaseChangeScalarLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff
+    I x).mpr <| LieSubalgebra.mem_baseChange_of_isSemisimple_toEnd (V := M) (fun s hs ↦ ?_)
+      (fun y hy ↦ ?_) (fun y hy ↦ e.injective ?_) ?_
+  · rw [← Comodule.differential_tangentBaseChangeScalarLieEquiv]
     exact isSemisimple_differential_of_mem_lieSubalgebra hTK (ht hs)
+  · simpa only [Comodule.toEnd_eq_differential] using
+      hI.exists_mem_isNilpotent_differential_sub hM hy
   · exact (LieEquiv.map_lie e _ x).trans <|
-      (lie_eq_zero_of_mem_lieSubalgebra (lieSubalgebra_antitone hJI (ht hy)) hxJ).trans
+      (lie_eq_zero_of_mem_lieSubalgebra (lieSubalgebra_antitone hJI (ht hy)) hd).trans
         (map_zero e).symm
-  · rw [toEnd_eq_differential_lieEquiv]
-    exact isSemisimple_differential_of_mem_lieSubalgebra hJ hxJ
+  · rw [← Comodule.differential_tangentBaseChangeScalarLieEquiv]
+    exact isSemisimple_differential_of_mem_lieSubalgebra hJ hd
 
 variable (k H) in
 /-- **Existence of geometrically maximal tori in characteristic zero.** An affine group of finite

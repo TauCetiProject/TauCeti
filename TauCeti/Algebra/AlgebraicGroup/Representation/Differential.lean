@@ -31,6 +31,11 @@ Over a field, if the Lie algebra is finite-dimensional and the differentiated ac
 is already faithful on a finite-dimensional subcomodule
 (`TauCeti.Subcomodule.exists_finite_subcomodule_differential_injective`).
 
+The differentiated action makes a comodule a Lie module over the tangent Lie algebra
+(`TauCeti.Comodule.differentialLieRingModule`, `TauCeti.Comodule.differentialLieModule`), so that
+results on Lie modules apply to it. This structure is not an instance, since a comodule can carry
+another Lie module structure; proofs introduce it locally.
+
 The construction works over any commutative ring, for comodules of arbitrary rank, without
 smoothness or an antipode. For coordinate Hopf algebras it differentiates rational group
 representations, providing the passage to Lie-algebra representations used in complete
@@ -110,6 +115,55 @@ theorem differential_corestrict {K : Type*} [CommRing K] [Bialgebra R K]
     exact (algEquivSelf_derivationComp_apply f d h).symm
   simp only [differential_apply, corestrict_coact_apply, LinearMap.tensorComponent_map,
     LinearMap.id_apply, hcomp]
+
+section LieModule
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable (R H M) in
+/-- The Lie ring module structure on a comodule given by its differentiated representation. -/
+noncomputable abbrev differentialLieRingModule :
+    LieRingModule (Derivation R H (Bialgebra.CounitAlgebra R H R)) M :=
+  .compLieHom M (differential (R := R) (H := H) (M := M))
+
+variable (R H M) in
+/-- The differentiated representation makes a comodule a Lie module over the tangent Lie algebra. -/
+theorem differentialLieModule :
+    letI := differentialLieRingModule R H M
+    LieModule R (Derivation R H (Bialgebra.CounitAlgebra R H R)) M :=
+  .compLieHom M (differential (R := R) (H := H) (M := M))
+
+/-- In the Lie module structure on a comodule, the bracket is the differentiated action. -/
+theorem lie_eq_differential (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) (m : M) :
+    letI := differentialLieRingModule R H M
+    ⁅d, m⁆ = differential (R := R) (H := H) (M := M) d m := by
+  rw [LieRingModule.compLieHom_apply, Module.End.lie_apply]
+
+/-- The endomorphisms attached to the Lie module structure on a comodule are those of the
+differentiated representation. -/
+@[simp]
+theorem toEnd_eq_differential (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) :
+    letI := differentialLieRingModule R H M
+    haveI := differentialLieModule R H M
+    LieModule.toEnd R (Derivation R H (Bialgebra.CounitAlgebra R H R)) M d =
+      differential (R := R) (H := H) (M := M) d :=
+  LinearMap.ext (lie_eq_differential d)
+
+variable (R H M) in
+/-- The Lie module structure on a comodule is faithful exactly when the differentiated
+representation is injective. For a faithful representation of an affine group over a field this
+holds by `TauCeti.Comodule.IsFaithful.differential_injective`. -/
+theorem isFaithful_differentialLieModule_iff :
+    letI := differentialLieRingModule R H M
+    haveI := differentialLieModule R H M
+    LieModule.IsFaithful R (Derivation R H (Bialgebra.CounitAlgebra R H R)) M ↔
+      Function.Injective (differential (R := R) (H := H) (M := M)) := by
+  let _ := differentialLieRingModule R H M
+  have _ := differentialLieModule R H M
+  rw [LieModule.isFaithful_iff]
+  exact iff_of_eq (congrArg Function.Injective (funext toEnd_eq_differential))
+
+end LieModule
 
 /-- A rationally fixed vector is killed by the differentiated representation over any
 commutative base ring. -/
