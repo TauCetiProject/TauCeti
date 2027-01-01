@@ -74,6 +74,8 @@ smooth representative, whatever the regularity of the metric.
   vectors are the causal vectors pairing negatively with one, or with every, future timelike vector.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isOpen_setOf_isFutureTimelike`: the
   future-directed timelike vectors form an open subset of the tangent bundle.
+* `TauCeti.Manifold.LorentzianMetric.isOpen_setOf_isTimelike`: the timelike vectors form an open
+  subset of the tangent bundle.
 * `TauCeti.Manifold.LorentzianMetric.TimelikeVectorField.exists_contMDiff_equiv` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.exists_contMDiff_mk_eq`: on a Hausdorff
   σ-compact manifold, every timelike vector field is equivalent to a `C^∞` one, so every time
@@ -213,6 +215,14 @@ theorem const_apply (g : LorentzianMetric 𝓘(ℝ, F) F k) (v : F)
 end ModelSpace
 
 end TimelikeVectorField
+
+/-- **The timelike vectors form an open subset of the tangent bundle**, for a metric of any class
+`C^k`, continuous metrics included. -/
+theorem isOpen_setOf_isTimelike :
+    IsOpen {p : TangentBundle I M | (g p.proj).toBilinForm.IsTimelike p.snd} := by
+  simp only [LinearMap.BilinForm.isTimelike_iff, ContinuousLinearMap.toBilinForm_apply]
+  exact isOpen_lt (by simpa only [val_apply] using g.val.continuous_apply_snd continuous_id)
+    continuous_const
 
 /-- A *time orientation* of a Lorentzian metric: an equivalence class of timelike vector fields,
 two fields being equivalent when they pair negatively at every point. -/
@@ -456,21 +466,15 @@ metric of any class `C^k`, continuous metrics included. -/
 theorem isOpen_setOf_isFutureTimelike (τ : g.TimeOrientation) :
     IsOpen {p : TangentBundle I M | τ.IsFutureTimelike p.snd} := by
   induction τ using TimeOrientation.ind with | h T => ?_
-  -- Pairing the fibre component of a point of `TM` with a continuous field along the projection.
-  have hcont {Z : (p : TangentBundle I M) → TangentSpace I p.proj}
-      (hZ : Continuous fun p ↦ TotalSpace.mk' E (E := TangentSpace I) p.proj (Z p)) :
-      Continuous fun p : TangentBundle I M ↦ g p.proj p.snd (Z p) := by
-    refine continuous_iff_continuousAt.2 fun p ↦ (continuousWithinAt_univ _ _).1 ?_
-    simpa only [val_apply] using g.val.continuousWithinAt_apply_along (F := TotalSpace.proj)
-      continuous_id.continuousWithinAt hZ.continuousWithinAt
+  have hcont : Continuous fun p : TangentBundle I M ↦ g p.proj p.snd (T p.proj) := by
+    simpa only [val_apply] using g.val.continuous_apply_snd
+      (T.continuous.comp (FiberBundle.continuous_proj E (TangentSpace I)))
   have hset : {p : TangentBundle I M | (mk T).IsFutureTimelike p.snd} =
-      {p | g p.proj p.snd p.snd < 0} ∩ {p | g p.proj p.snd (T p.proj) < 0} := by
+      {p | (g p.proj).toBilinForm.IsTimelike p.snd} ∩ {p | g p.proj p.snd (T p.proj) < 0} := by
     ext p
-    simp [LinearMap.BilinForm.isTimelike_iff]
+    simp
   rw [hset]
-  exact (isOpen_lt (hcont continuous_id) continuous_const).inter
-    (isOpen_lt (hcont (T.continuous.comp (FiberBundle.continuous_proj E (TangentSpace I))))
-      continuous_const)
+  exact g.isOpen_setOf_isTimelike.inter (isOpen_lt hcont continuous_const)
 
 end TimeOrientation
 
@@ -532,12 +536,8 @@ end Smooth
 open. -/
 theorem isOpen_inter_setOf_isTimelike {U : Set M} (hU : IsOpen U) {S : (x : M) → TangentSpace I x}
     (hS : ContinuousOn (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (S x)) U) :
-    IsOpen (U ∩ {x | (g x).toBilinForm.IsTimelike (S x)}) := by
-  simp only [LinearMap.BilinForm.isTimelike_iff, ContinuousLinearMap.toBilinForm_apply]
-  refine ContinuousOn.isOpen_inter_preimage (f := fun x ↦ g x (S x) (S x)) (t := Iio 0)
-    (fun x hx ↦ ?_) hU isOpen_Iio
-  have hSx := hS.continuousAt (hU.mem_nhds hx)
-  simpa only [val_apply] using (g.val.continuousAt_apply hSx hSx).continuousWithinAt
+    IsOpen (U ∩ {x | (g x).toBilinForm.IsTimelike (S x)}) :=
+  hS.isOpen_inter_preimage hU g.isOpen_setOf_isTimelike
 
 namespace TimeOrientation
 
