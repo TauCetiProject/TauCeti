@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient
+import Mathlib.Analysis.Analytic.Constructions
+import Mathlib.Analysis.Analytic.Linear
 
 /-!
-# Directional and Fréchet derivatives of symmetric-algebra polynomial evaluations
+# Calculus of symmetric-algebra polynomial evaluations
 
 Let `𝕜` be a nontrivially normed field and `M` a `𝕜`-vector space. Every symmetric tensor
 `p : SymmetricAlgebra 𝕜 M` defines a polynomial function `ξ ↦ SymmetricAlgebra.lift ξ p` on the
@@ -19,7 +22,9 @@ algebraic dual `Module.Dual 𝕜 M` and, when `E` is a normed `𝕜`-vector spac
 
 This module establishes the ordinary calculus formulas identifying the directional derivative along
 an affine line `t ↦ ξ + t • η` and the Fréchet derivative on `StrongDual 𝕜 E` with the algebraic
-gradient `gradient ξ p`, without depending on manifold infrastructure.
+gradient `gradient ξ p`, without depending on manifold infrastructure. It also shows that
+`v ↦ SymmetricAlgebra.lift (Module.Dual.eval 𝕜 E v) p`, the polynomial function on `E` itself
+defined by `p : SymmetricAlgebra 𝕜 (Module.Dual 𝕜 E)`, is analytic when `E` is finite-dimensional.
 
 ## Main results
 
@@ -30,6 +35,8 @@ gradient `gradient ξ p`, without depending on manifold infrastructure.
 * `SymmetricAlgebra.hasFDerivAt_lift`: Fréchet derivative at `ξ : StrongDual 𝕜 E` of
   `η ↦ SymmetricAlgebra.lift η.toLinearMap p`, identified via `ContinuousLinearMap.apply` with
   `gradient ξ.toLinearMap p`.
+* `SymmetricAlgebra.analyticAt_lift_eval`: the polynomial function on a finite-dimensional space
+  `E` defined by `p : SymmetricAlgebra 𝕜 (Module.Dual 𝕜 E)` is analytic.
 
 ## References
 
@@ -125,5 +132,24 @@ theorem hasFDerivAt_lift (p : SymmetricAlgebra 𝕜 E)
     simpa only [map_mul] using hp.fun_mul hq
 
 end FDeriv
+
+section Analytic
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+
+/-- **Polynomial functions are analytic.** On a finite-dimensional space `E`, evaluating a fixed
+element of `Sym (E*)` at the vectors of `E` is an analytic function. -/
+theorem analyticAt_lift_eval (p : SymmetricAlgebra 𝕜 (Module.Dual 𝕜 E)) (v : E) :
+    AnalyticAt 𝕜 (fun w ↦ lift (Module.Dual.eval 𝕜 E w) p) v := by
+  induction p using SymmetricAlgebra.induction with
+  | algebraMap r => simpa only [AlgHom.commutes] using analyticAt_const
+  | ι φ =>
+    simp only [lift_ι_apply, Module.Dual.eval_apply]
+    exact φ.toContinuousLinearMap.analyticAt v
+  | add p q hp hq => simpa only [map_add] using hp.fun_add hq
+  | mul p q hp hq => simpa only [map_mul] using hp.fun_mul hq
+
+end Analytic
 
 end SymmetricAlgebra
