@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Isometry
-public import Mathlib.Order.Interval.Set.OrdConnected
 
 /-!
 # Regular points of maps into metric spaces
@@ -30,6 +29,12 @@ variable {M N T U : Type*} [TopologicalSpace M] [TopologicalSpace N]
 into the isometric image of a real interval. -/
 def IsGeodesicRegularAt (u : M → T) (p : M) : Prop :=
   ∃ V ∈ 𝓝 p, ∃ S : Set ℝ, S.OrdConnected ∧ ∃ ι : S → T, Isometry ι ∧ u '' V ⊆ range ι
+
+/-- The neighbourhood and interval witnesses characterizing a regular point. -/
+theorem isGeodesicRegularAt_def (u : M → T) (p : M) :
+    IsGeodesicRegularAt u p ↔
+      ∃ V ∈ 𝓝 p, ∃ S : Set ℝ, S.OrdConnected ∧ ∃ ι : S → T, Isometry ι ∧ u '' V ⊆ range ι :=
+  Iff.rfl
 
 variable {u : M → T} {p : M}
 
@@ -66,7 +71,8 @@ theorem IsGeodesicRegularAt.comp {v : N → M} {q : N}
   exact hu ⟨v x, hx, rfl⟩
 
 /-- A homeomorphic change of source pulls back the regular locus. -/
-theorem isGeodesicRegularAt_comp_homeomorph_iff (e : N ≃ₜ M) {q : N} :
+@[simp]
+theorem _root_.Homeomorph.isGeodesicRegularAt_comp_iff (e : N ≃ₜ M) {q : N} :
     IsGeodesicRegularAt (u ∘ e) q ↔ IsGeodesicRegularAt u (e q) := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp e.continuous.continuousAt⟩
   have h' : IsGeodesicRegularAt (u ∘ e) (e.symm (e q)) := by simpa
@@ -82,12 +88,14 @@ theorem IsGeodesicRegularAt.isometry_comp (h : IsGeodesicRegularAt u p)
   exact ⟨s, congrArg g hs⟩
 
 /-- An isometric equivalence of targets preserves and reflects regularity. -/
-theorem isGeodesicRegularAt_isometryEquiv_comp_iff (e : T ≃ᵢ U) :
+@[simp]
+theorem _root_.IsometryEquiv.comp_isGeodesicRegularAt_iff (e : T ≃ᵢ U) :
     IsGeodesicRegularAt (e ∘ u) p ↔ IsGeodesicRegularAt u p := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.isometry_comp e.isometry⟩
   simpa [Function.comp_def] using h.isometry_comp e.symm.isometry
 
 /-- Every point of a real-valued map is regular. -/
+@[simp]
 theorem isGeodesicRegularAt_real (f : M → ℝ) (p : M) : IsGeodesicRegularAt f p := by
   refine ⟨univ, Filter.univ_mem, univ, ordConnected_univ, Subtype.val, isometry_subtypeVal, ?_⟩
   exact fun y _ ↦ ⟨⟨y, mem_univ y⟩, rfl⟩
