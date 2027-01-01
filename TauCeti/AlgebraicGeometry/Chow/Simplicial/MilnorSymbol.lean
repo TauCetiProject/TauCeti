@@ -12,6 +12,7 @@ import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Adjoin
 import TauCeti.Algebra.Polynomial.Laurent.Augmentation
 import TauCeti.Algebra.Polynomial.Laurent.PrincipalIdealRing
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # The symbol map from Milnor K-theory to the diagonal of Bloch's higher Chow groups
@@ -95,16 +96,6 @@ private structure IsReciprocal (e : k) (φ : (Fin (n + 1) → k) → M) : Prop w
     ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) •
       ((s i).map fun a ↦ φ (laurentEval (R := k) a ∘ t ∘ i.succAbove)).sum = 0
 
-omit [Field k] in
-private lemma cons_comp_succAbove_zero (x : k) (t : Fin (n + 1) → k) :
-    (Fin.cons x t : Fin (n + 2) → k) ∘ (0 : Fin (n + 2)).succAbove = t := by
-  ext j; simp
-
-omit [Field k] in
-private lemma cons_comp_succAbove_succ (x : k) (t : Fin (n + 1) → k) (i : Fin (n + 1)) :
-    (Fin.cons x t : Fin (n + 2) → k) ∘ i.succ.succAbove = Fin.cons x (t ∘ i.succAbove) := by
-  ext j; cases j using Fin.cases <;> simp
-
 /-- Fixing the first entry preserves reciprocity. -/
 private lemma IsReciprocal.cons {e : k} {φ : (Fin (n + 2) → k) → M} (h : IsReciprocal e φ) (f : k) :
     IsReciprocal (e - f) fun t : Fin (n + 1) → k ↦ φ (Fin.cons f t) where
@@ -134,19 +125,9 @@ private lemma IsReciprocal.cons {e : k} {φ : (Fin (n + 2) → k) → M} (h : Is
     rw [Fin.sum_univ_succ] at H
     simp only [Fin.cons_zero, Multiset.map_zero, Multiset.sum_zero, smul_zero, zero_add,
       Fin.cons_succ, Fin.val_succ, pow_succ, mul_neg, mul_one, neg_smul, Finset.sum_neg_distrib,
-      neg_eq_zero] at H
-    rw [← H]
-    refine Finset.sum_congr rfl fun i _ ↦ congrArg _ (congrArg _ (Multiset.map_congr rfl
-      fun a _ ↦ congrArg φ (funext fun j ↦ ?_)))
-    cases j using Fin.cases with
-    | zero => simp
-    | succ j => simp [Fin.removeNth]
-
-private lemma T_neg_one_mul_T_one : (T (-1) * T 1 : k[T;T⁻¹]) = 1 := by
-  rw [← LaurentPolynomial.T_add]; simp
-
-private lemma laurentEval_C_apply (a : kˣ) (x : k) : laurentEval (R := k) a (C x) = x := by
-  rw [LaurentPolynomial.C_eq_algebraMap, AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply]
+      neg_eq_zero, Fin.cons_comp_succ_succAbove, Fin.comp_cons,
+      AlgHom.apply_laurentPolynomial_C_self] at H
+    exact H
 
 /-- Reciprocity for a curve with two coordinates `t₀`, `t₁`, followed by constant multiples of an
 invertible function `u`. -/
@@ -170,10 +151,8 @@ private lemma IsReciprocal.sum_eq_sum {e : k} {φ : (Fin (m + 2) → k) → M} (
   let t : Fin (m + 3) → k[T;T⁻¹] := Fin.cons t₀ (Fin.cons t₁ fun j ↦ C (y j) * u)
   have hval (w : kˣ) : laurentEval (R := k) w ∘ t = Fin.cons (laurentEval (R := k) w t₀)
       (Fin.cons (laurentEval (R := k) w t₁) fun j ↦ laurentEval (R := k) w u * y j) := by
-    funext j
-    refine Fin.cases ?_ (Fin.cases ?_ fun j ↦ ?_) j <;>
-    simp only [t, Function.comp_apply, Fin.cons_zero, Fin.cons_succ, map_mul, laurentEval_C_apply,
-      mul_comm (y _)]
+    simp only [t, Fin.comp_cons]
+    simp only [Function.comp_def, map_mul, AlgHom.apply_laurentPolynomial_C_self, mul_comm (y _)]
   have htail (w : kˣ) (j) : laurentEval (R := k) w u * y j ≠ 0 :=
     mul_ne_zero (hu.map (laurentEval (R := k) w)).ne_zero (hy0 j)
   have hsum : ∑ j, C (y j) * u = u := by
@@ -187,7 +166,8 @@ private lemma IsReciprocal.sum_eq_sum {e : k} {φ : (Fin (m + 2) → k) → M} (
       Fin.cons_succ, Pi.zero_apply, Multiset.map_zero, Multiset.sum_zero, smul_zero,
       Finset.sum_const_zero, add_zero, Fin.val_zero, Fin.val_succ, pow_zero, zero_add, pow_one,
       one_smul, neg_smul, ← sub_eq_add_neg, sub_eq_zero, ← Function.comp_assoc, hval,
-      cons_comp_succAbove_zero, cons_comp_succAbove_succ] using H
+      Fin.succAbove_zero, Fin.cons_comp_succ, Fin.cons_comp_succ_succAbove,
+      Fin.removeNth_zero, Fin.tail_cons, Fin.removeNth_succ_cons] using H
   · simp only [t, Fin.sum_univ_succ (n := m + 2), Fin.sum_univ_succ (n := m + 1), Fin.cons_zero,
       Fin.cons_succ, hsum, ← ht, add_assoc]
   · exact Fin.cases hs₀ (Fin.cases hs₁ fun j ↦
@@ -210,16 +190,15 @@ private lemma IsReciprocal.add_eq_sum {e : k} {φ : (Fin (m + 2) → k) → M} (
     (hz' : ∀ w ∈ z, (a * b * (w : k)⁻¹ + (e - a - b) : k) = 0) :
     φ (Fin.cons (e - a) fun j ↦ a * y j) + φ (Fin.cons (e - b) fun j ↦ b * y j) =
       (z.map fun w : kˣ ↦ φ (Fin.cons (e - w) fun j ↦ w * y j)).sum := by
-  have hYX := T_neg_one_mul_T_one (k := k)
+  have hYX : (T (-1) * T 1 : k[T;T⁻¹]) = 1 := invOf_mul_self (T 1)
   set t₁ : k[T;T⁻¹] := C (a * b : k) * T (-1) + C (e - a - b) with ht₁
   have hev₀ (w : kˣ) : laurentEval (R := k) w (-T (-1) * ((T 1 - C (a : k)) * (T 1 - C (b : k)))) =
       -(w : k)⁻¹ * ((w - a) * (w - b)) := by
-    simp only [map_neg, map_mul, map_sub, laurentEval_C_apply, laurentEval_T, zpow_one,
-      zpow_neg_one, Units.val_inv_eq_inv_val]
+    simp only [map_neg, map_mul, map_sub, AlgHom.apply_laurentPolynomial_C_self,
+      laurentEval_T, zpow_one, zpow_neg_one, Units.val_inv_eq_inv_val]
   have hev₁ (w : kˣ) : laurentEval (R := k) w t₁ = a * b * (w : k)⁻¹ + (e - a - b) := by
-    simp only [ht₁, map_mul, map_add, laurentEval_C_apply, laurentEval_T, zpow_neg_one,
-      Units.val_inv_eq_inv_val]
-  have hevT (w : kˣ) : laurentEval (R := k) w (T 1) = w := by rw [laurentEval_T, zpow_one]
+    simp only [ht₁, map_mul, map_add, AlgHom.apply_laurentPolynomial_C_self,
+      laurentEval_T, zpow_neg_one, Units.val_inv_eq_inv_val]
   have hw {w : kˣ} (hw : w ∈ z) : -(w : k)⁻¹ * ((w - a) * (w - b)) = e - w := by
     have := hz' w hw
     field_simp at this ⊢
@@ -233,8 +212,8 @@ private lemma IsReciprocal.add_eq_sum {e : k} {φ : (Fin (m + 2) → k) → M} (
     (Algebra.subset_adjoin (by simp)) ?_
     ((associated_unit_mul_right _ (-T (-1) : k[T;T⁻¹]) (LaurentPolynomial.isUnit_T (-1)).neg).trans
       (.of_eq (by simp))) hz ?_ ?_
-  · simp only [hev₀, hev₁, hevT, Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
-      Multiset.sum_cons, Multiset.sum_singleton, hva, hvb] at H
+  · simp only [hev₀, hev₁, laurentEval_T_one, Multiset.insert_eq_cons, Multiset.map_cons,
+      Multiset.map_singleton, Multiset.sum_cons, Multiset.sum_singleton, hva, hvb] at H
     rw [H]
     exact congrArg _ (Multiset.map_congr rfl fun w hwz ↦ by rw [hw hwz])
   · have hC (x : k) : (C x : k[T;T⁻¹]) ∈ Algebra.adjoin k {t₁, T 1} :=
@@ -287,7 +266,7 @@ private lemma IsReciprocal.map_add {e : k} {φ : (Fin (m + 2) → k) → M} (h :
       refine (associated_unit_mul_right _ _ ((hg0.isUnit.map C).mul hu).neg).trans (.of_eq ?_)
       simp only [Multiset.map_singleton, Multiset.prod_singleton, Units.val_mk0, map_mul, map_neg]
       linear_combination (C c⁻¹ * C d⁻¹ * T (-1)) * h1 -
-        (C g * C c⁻¹ * C d⁻¹) * T_neg_one_mul_T_one (k := k)
+        (C g * C c⁻¹ * C d⁻¹) * invOf_mul_self (T 1 : k[T;T⁻¹])
 
 /-- Reciprocity for a curve with three coordinates `t₀`, `t₁`, `t₂`, followed by constant multiples
 of `1/x`. -/
@@ -320,10 +299,9 @@ private lemma IsReciprocal.sum_sub_sum_add_sum_eq_zero {e : k} {φ : (Fin (m + 3
   have hval (w : kˣ) : laurentEval (R := k) w ∘ t =
       Fin.cons (laurentEval (R := k) w t₀) (Fin.cons (laurentEval (R := k) w t₁)
         (Fin.cons (laurentEval (R := k) w t₂) fun j ↦ q * (w : k)⁻¹ * y j)) := by
-    funext j
-    refine Fin.cases ?_ (Fin.cases ?_ (Fin.cases ?_ fun j ↦ ?_)) j <;>
-    simp only [t, Function.comp_apply, Fin.cons_zero, Fin.cons_succ, map_mul,
-      laurentEval_C_apply, laurentEval_T, zpow_neg_one, Units.val_inv_eq_inv_val, mul_comm (y _)]
+    simp only [t, Fin.comp_cons]
+    simp only [Function.comp_def, map_mul, AlgHom.apply_laurentPolynomial_C_self, laurentEval_T,
+      zpow_neg_one, Units.val_inv_eq_inv_val, mul_comm (y _)]
   have htail (w : kˣ) (j) : q * (w : k)⁻¹ * y j ≠ 0 :=
     mul_ne_zero (mul_ne_zero hq (inv_ne_zero w.ne_zero)) (hy0 j)
   have hsum : ∑ j, C (y j) * (C q * T (-1)) = (C q * T (-1) : k[T;T⁻¹]) := by
@@ -335,7 +313,9 @@ private lemma IsReciprocal.sum_sub_sum_add_sum_eq_zero {e : k} {φ : (Fin (m + 3
       Multiset.map_zero, Multiset.sum_zero, smul_zero, Finset.sum_const_zero, add_zero,
       Fin.val_zero, Fin.val_succ, pow_zero, zero_add, pow_one, one_smul, neg_smul,
       one_add_one_eq_two, even_two.neg_one_pow, ← Function.comp_assoc, hval,
-      cons_comp_succAbove_zero, cons_comp_succAbove_succ, ← add_assoc, ← sub_eq_add_neg] using H
+      Fin.succAbove_zero, Fin.cons_comp_succ, Fin.cons_comp_succ_succAbove,
+      Fin.removeNth_zero, Fin.tail_cons, Fin.removeNth_succ_cons, ← add_assoc,
+      ← sub_eq_add_neg] using H
   · simp only [t, Fin.sum_univ_succ (n := m + 3), Fin.sum_univ_succ (n := m + 2),
       Fin.sum_univ_succ (n := m + 1), Fin.cons_zero, Fin.cons_succ, hsum, ← ht, add_assoc]
   · have h1 : (T (-1) : k[T;T⁻¹]) = C q⁻¹ * ∑ j : Fin (m + 1), t j.succ.succ.succ := by
@@ -377,7 +357,7 @@ private lemma IsReciprocal.steinberg_add_eq_zero {q : k} {a : kˣ} {φ : (Fin (m
   · rw [h.eq_zero (i := 0) (by simp), h.eq_zero (i := 0) (by simp), add_zero]
   obtain ha | ha := eq_or_ne (a : k) 1
   · rw [h.eq_zero (i := Fin.succ 0) (by simp [ha]), h.eq_zero (i := 0) (by simp [ha]), add_zero]
-  have hYX := T_neg_one_mul_T_one (k := k)
+  have hYX : (T (-1) * T 1 : k[T;T⁻¹]) = 1 := invOf_mul_self (T 1)
   have key := h.sum_sub_sum_add_sum_eq_zero hy (t₀ := C q * (T 1 - C (a : k)))
     (t₁ := -(C q * T 1)) (t₂ := C q * T (-1) * (T 1 - C 1)) (s₀ := {a}) (s₁ := 0) (s₂ := {1})
     (by simp only [map_mul, map_sub, map_one]; linear_combination (C q) * hYX)
@@ -387,8 +367,8 @@ private lemma IsReciprocal.steinberg_add_eq_zero {q : k} {a : kˣ} {φ : (Fin (m
       ((hq.isUnit.map C).mul (LaurentPolynomial.isUnit_T 1)).neg).trans (.of_eq (by simp)))
     ((associated_unit_mul_right _ _
       ((hq.isUnit.map C).mul (LaurentPolynomial.isUnit_T (-1)))).trans (.of_eq (by simp)))
-    (by simpa [laurentEval_C_apply, hq, sub_eq_zero] using ha) (by simp)
-    (by simpa [laurentEval_C_apply, hq, sub_eq_zero] using ha.symm)
+    (by simpa [AlgHom.apply_laurentPolynomial_C_self, hq, sub_eq_zero] using ha) (by simp)
+    (by simpa [AlgHom.apply_laurentPolynomial_C_self, hq, sub_eq_zero] using ha.symm)
   have h1 : q * (a : k)⁻¹ * (a - 1) = -(q * (a : k)⁻¹ * (1 - a)) := by ring
   simpa [h1] using key
 
@@ -402,7 +382,7 @@ private lemma IsReciprocal.steinberg_sub_eq_zero {q : k} {a : kˣ} {φ : (Fin (m
   · rw [h.eq_zero (i := 0) (by simp), h.eq_zero (i := 0) (by simp), smul_zero, sub_zero]
   obtain ha | ha := eq_or_ne (a : k) 1
   · rw [h.eq_zero (i := 0) (by simp [ha]), h.eq_zero (i := 0) (by simp [ha]), smul_zero, sub_zero]
-  have hYX := T_neg_one_mul_T_one (k := k)
+  have hYX : (T (-1) * T 1 : k[T;T⁻¹]) = 1 := invOf_mul_self (T 1)
   have key := h.sum_sub_sum_add_sum_eq_zero hy
     (t₀ := C q * (T 1 - C (a : k)))
     (t₁ := -(C q * T (-1) * (T 1 - C 1) ^ 2)) (t₂ := -C q) (s₀ := {a}) (s₁ := {1, 1}) (s₂ := 0)
@@ -413,8 +393,8 @@ private lemma IsReciprocal.steinberg_sub_eq_zero {q : k} {a : kˣ} {φ : (Fin (m
       ((hq.isUnit.map C).mul (LaurentPolynomial.isUnit_T (-1))).neg).trans
         (.of_eq (by simp [pow_two])))
     ((associated_unit_mul_right _ _ (hq.isUnit.map C).neg).trans (.of_eq (by simp)))
-    (by simpa [laurentEval_C_apply, hq, sub_eq_zero] using ha)
-    (by simpa [laurentEval_C_apply, hq, sub_eq_zero] using ha.symm) (by simp)
+    (by simpa [AlgHom.apply_laurentPolynomial_C_self, hq, sub_eq_zero] using ha)
+    (by simpa [AlgHom.apply_laurentPolynomial_C_self, hq, sub_eq_zero] using ha.symm) (by simp)
   have h1 : ((a : k) - 1) ^ 2 = (1 - a) ^ 2 := by ring
   simpa [h1, two_nsmul] using key
 
@@ -697,9 +677,8 @@ the field `k`. Every zero-cycle is a cycle of Bloch's complex
 def diagonalClass : simplicialCycles (Spec (.of k)) (-(n : ℤ)) n →+
     (simplicialCycleComplex k (Spec (.of k)) (-(n : ℤ))).homology n :=
   let K := simplicialCycleComplex k (Spec (.of k)) (-(n : ℤ))
-  AddMonoidHom.mk' (K.moduleCatHomologyClass rfl (LinearMap.id : K.X n →ₗ[ℤ] K.X n)
-    fun z ↦ congr(ModuleCat.Hom.hom $(simplicialCycleComplex_d_diagonal_eq_zero k n _) z))
-    fun a b ↦ map_add _ a b
+  (K.moduleCatHomologyClass rfl (LinearMap.id : K.X n →ₗ[ℤ] K.X n) fun z ↦
+    congr(ModuleCat.Hom.hom $(simplicialCycleComplex_d_diagonal_eq_zero k n _) z)).toAddMonoidHom
 
 /-- Every class in `H_n(z^n(k, •))` is the class of a zero-cycle. -/
 theorem diagonalClass_surjective : Function.Surjective (diagonalClass k n) :=
@@ -716,16 +695,11 @@ theorem diagonalClass_eq_zero_iff {α : simplicialCycles (Spec (.of k)) (-(n : �
 /-! ### The symbol map -/
 
 private lemma ringKrullDim_laurentPolynomial : ringKrullDim k[T;T⁻¹] = 1 := by
-  refine IsPrincipalIdealRing.ringKrullDim_eq_one _ fun h ↦ ?_
-  have hT : (T 1 - C (1 : k) : k[T;T⁻¹]) ≠ 0 := fun h ↦ by
-    refine Polynomial.X_sub_C_ne_zero (1 : k) (Polynomial.toLaurent_injective ?_)
-    rw [map_sub, Polynomial.toLaurent_X, Polynomial.toLaurent_C, h, map_zero]
-  obtain ⟨b, hb⟩ := h.mul_inv_cancel hT
-  have h0 : laurentEval (R := k) (1 : kˣ) (T 1 - C (1 : k)) = 0 := by
-    rw [map_sub, laurentEval_C_apply, laurentEval_T, one_zpow, Units.val_one, sub_self]
-  have hb' := congrArg (laurentEval (R := k) (1 : kˣ)) hb
-  rw [map_mul, h0, zero_mul, map_one] at hb'
-  exact zero_ne_one hb'
+  refine IsPrincipalIdealRing.ringKrullDim_eq_one _ (Ring.not_isField_of_ne_of_ne
+    (I := RingHom.ker (laurentEval (R := k) (1 : kˣ) : k[T;T⁻¹] →+* k)) ?_ (RingHom.ker_ne_top _))
+  rw [ker_laurentEval, Ne, Ideal.span_singleton_eq_bot, Units.val_one, map_one,
+    ← LaurentPolynomial.T_zero]
+  exact LaurentPolynomial.T_sub_T_ne_zero one_ne_zero
 
 /-- **Reciprocity on `𝔾ₘ`** for the classes of rational points. -/
 private lemma isReciprocal_diagonalClass :

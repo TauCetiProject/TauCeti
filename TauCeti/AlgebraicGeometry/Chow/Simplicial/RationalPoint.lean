@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Complex
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PrimeElement
+import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
@@ -100,15 +102,10 @@ def simplexPoint (t : Fin (n + 1) → k) : 𝔸(ULift.{u} (Fin n); Spec (.of k))
 private lemma simplexPoint_mem_admissibleSimplexPoints {t : Fin (n + 1) → k} (ht : ∑ i, t i = 1)
     (h0 : ∀ i, t i ≠ 0) :
     simplexPoint k t ∈ admissibleSimplexPoints (Spec (.of k)) (-(n : ℤ)) n := by
-  have hc : IsClosedImmersion (simplexHomOfAlgebra k t) := by
-    rw [isClosedImmersion_simplexHomOfAlgebra_iff k ht]
-    exact Subsingleton.elim _ _
   have hcl : IsClosed {simplexPoint k t} := by
-    rw [simplexPoint, ← Set.image_singleton]
-    refine (simplexHomOfAlgebra k t).isClosedEmbedding.isClosedMap _ ?_
-    have : ({genericPoint (Spec (.of k))} : Set (Spec (.of k))) = Set.univ :=
-      Set.eq_univ_of_forall fun x ↦ Subsingleton.elim (α := PrimeSpectrum k) x _
-    exact this ▸ isClosed_univ
+    rw [simplexPoint, Subsingleton.elim (genericPoint (Spec (.of k))) (IsLocalRing.closedPoint k)]
+    exact isClosed_singleton_of_section
+      ((simplexHomOfAlgebra_over k t).trans (Spec.map_algebraMap_self k))
   have hh := Scheme.height_eq_zero_iff_isClosed_singleton.mpr hcl
   refine mem_admissibleSimplexPoints_iff.mpr ⟨mem_pointsOfDimension.mpr ⟨0, hh, by simp⟩, ?_⟩
   refine isAdmissibleSimplexSupport_iff.mpr fun m φ y hy ↦ ?_
@@ -163,21 +160,17 @@ section Curve
 variable {A : Type u} [CommRing A] [IsDomain A] [Algebra k A] {ι : Type*} {e : ι → A →ₐ[k] k}
   {p : ι → A}
 
-/-- The point of `Spec A` given by a homomorphism to `k`. -/
-private def evalPoint (e : A →ₐ[k] k) : Spec (.of A) :=
-  Spec.map (CommRingCat.ofHom (e : A →+* k)) (genericPoint (Spec (.of k)))
-
 omit [IsDomain A] in
-private lemma asIdeal_evalPoint (e : A →ₐ[k] k) :
-    (evalPoint e).asIdeal = RingHom.ker (e : A →+* k) := by
-  ext x
-  rw [evalPoint, genericPoint_eq_bot_of_affine]
-  exact Iff.rfl
-
-omit [IsDomain A] in
-private lemma simplexHomOfAlgebra_evalPoint (e : A →ₐ[k] k) (t : Fin (n + 1) → A) :
-    simplexHomOfAlgebra k t (evalPoint e) = simplexPoint k (e ∘ t) := by
-  rw [evalPoint, ← Scheme.Hom.comp_apply, specMap_simplexHomOfAlgebra, simplexPoint]
+/-- The `A`-valued point `t` of the simplex sends the point of `Spec A` given by a homomorphism `e`
+to `k` to the rational point with coordinates `e (t_i)`. -/
+private lemma simplexHomOfAlgebra_kernelPoint (e : A →ₐ[k] k) (t : Fin (n + 1) → A) :
+    simplexHomOfAlgebra k t e.kernelPoint = simplexPoint k (e ∘ t) := by
+  have h : e.kernelPoint =
+      Spec.map (CommRingCat.ofHom (e : A →+* k)) (genericPoint (Spec (.of k))) := by
+    refine PrimeSpectrum.ext ?_
+    rw [AlgHom.kernelPoint_asIdeal, Spec.map_apply, genericPoint_eq_bot_of_affine]
+    exact RingHom.ker_eq_comap_bot _
+  rw [h, ← Scheme.Hom.comp_apply, specMap_simplexHomOfAlgebra, simplexPoint]
 
 /-- If `A` has dimension one, then a generator of the kernel of a homomorphism to `k` is not
 zero. -/
@@ -195,16 +188,17 @@ private lemma ne_zero_of_ker_eq_span (hA : ringKrullDim A = 1) {e : A →ₐ[k] 
 omit [IsDomain A] in
 /-- A prime ideal containing the product of a unit and of generators of kernels of homomorphisms to
 `k` is one of these kernels. -/
-private lemma exists_eq_evalPoint_of_mem (hp : ∀ a, RingHom.ker (e a : A →+* k) = Ideal.span {p a})
-    {u : Aˣ} {s : Multiset ι} {w : Spec (.of A)} (h : u * (s.map p).prod ∈ w.asIdeal) :
-    ∃ a ∈ s, w = evalPoint (e a) := by
+private lemma exists_eq_kernelPoint_of_mem
+    (hp : ∀ a, RingHom.ker (e a : A →+* k) = Ideal.span {p a}) {u : Aˣ}
+    {s : Multiset ι} {w : Spec (.of A)} (h : u * (s.map p).prod ∈ w.asIdeal) :
+    ∃ a ∈ s, w = (e a).kernelPoint := by
   rw [Ideal.unit_mul_mem_iff_mem _ u.isUnit, w.isPrime.multiset_prod_mem_iff_exists_mem] at h
   obtain ⟨_, hx, haw⟩ := h
   obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.mp hx
   refine ⟨a, ha, PrimeSpectrum.ext ?_⟩
   have hm := RingHom.ker_isMaximal_of_surjective (e a : A →+* k)
     fun c ↦ ⟨algebraMap k A c, by simp⟩
-  rw [asIdeal_evalPoint]
+  rw [AlgHom.kernelPoint_asIdeal]
   refine (hm.eq_of_le w.isPrime.ne_top ?_).symm
   rwa [hp, Ideal.span_singleton_le_iff_mem]
 
@@ -214,7 +208,7 @@ private lemma ord_mul_prod [IsNoetherianRing A] [DecidableEq (Spec (.of A))]
     (hp : ∀ a, RingHom.ker (e a : A →+* k) = Ideal.span {p a}) (hp0 : ∀ a, p a ≠ 0) (u : Aˣ)
     (s : Multiset ι) (w : Spec (.of A)) :
     (Spec (.of A)).ord (algebraMap A (Spec (.of A)).functionField (u * (s.map p).prod)) w =
-      (s.map fun a ↦ if w = evalPoint (e a) then 1 else 0).sum := by
+      (s.map fun a ↦ if w = (e a).kernelPoint then 1 else 0).sum := by
   have hinj := IsFractionRing.injective A (Spec (.of A)).functionField
   have hne (x : A) (hx : x ≠ 0) : algebraMap A (Spec (.of A)).functionField x ≠ 0 :=
     (map_ne_zero_iff _ hinj).mpr hx
@@ -232,7 +226,7 @@ private lemma ord_mul_prod [IsNoetherianRing A] [DecidableEq (Spec (.of A))]
         obtain ⟨b, -, hb⟩ := Multiset.mem_map.mp h
         exact hp0 b hb
     have hdiv := congr($(AlgebraicCycle.div_eq_single_of_prime hprime
-      ((asIdeal_evalPoint (e a)).trans (hp a))
+      ((e a).kernelPoint_asIdeal.trans (hp a))
       (r := Units.mk0 _ (hne _ (hp0 a))) rfl) w)
     rw [AlgebraicCycle.div_apply, Function.locallyFinsuppWithin.single_apply, Units.val_mk0] at hdiv
     rw [Multiset.map_cons, Multiset.prod_cons, mul_left_comm, map_mul,
@@ -305,7 +299,7 @@ private lemma sum_simplexPointCycle_apply [DecidableEq 𝔸(ULift.{u} (Fin (n + 
     (h0 : ∀ a ∈ s, e a (t i) = 0) (hne : ∀ a ∈ s, ∀ j ≠ i, e a (t j) ≠ 0)
     (y : 𝔸(ULift.{u} (Fin n); Spec (.of k))) :
     ((s.map fun a ↦ simplexPointCycle k (e a ∘ t ∘ i.succAbove)).sum : AlgebraicCycle _ ℤ) y =
-      (s.map fun a ↦ if simplexMap _ i.succAbove y = simplexHomOfAlgebra k t (evalPoint (e a))
+      (s.map fun a ↦ if simplexMap _ i.succAbove y = simplexHomOfAlgebra k t (e a).kernelPoint
         then (1 : ℤ) else 0).sum := by
   classical
   let ev : simplicialCycles (Spec (.of k)) (-(n : ℤ)) n →+ ℤ :=
@@ -317,8 +311,8 @@ private lemma sum_simplexPointCycle_apply [DecidableEq 𝔸(ULift.{u} (Fin (n + 
   have h1' : ∑ l, (e a ∘ t ∘ i.succAbove) l = 1 := by
     simpa only [Fin.sum_univ_succAbove _ i, Function.comp_apply, h0 a ha, zero_add] using h1
   have hpt : simplexMap _ i.succAbove (simplexPoint k (e a ∘ t ∘ i.succAbove)) =
-      simplexHomOfAlgebra k t (evalPoint (e a)) := by
-    rw [simplexHomOfAlgebra_evalPoint, simplexPoint, simplexPoint, ← Scheme.Hom.comp_apply]
+      simplexHomOfAlgebra k t (e a).kernelPoint := by
+    rw [simplexHomOfAlgebra_kernelPoint, simplexPoint, simplexPoint, ← Scheme.Hom.comp_apply]
     exact congr($(simplexHomOfAlgebra_comp_simplexMap_succAbove k h1 (h0 a ha)) _)
   have := isClosedImmersion_simplexMap (S := Spec (.of k)) (Fin.succAbove_right_injective (p := i))
   rw [Function.comp_apply, hev, coe_simplexPointCycle h1' fun l ↦ hne a ha _ (Fin.succAbove_ne i l),
@@ -358,8 +352,8 @@ theorem exists_simplicialFace_eq_sum_simplexPointCycle
     obtain ⟨b, -, hb⟩ := Multiset.mem_map.mp h
     exact hp0 b hb
   have hC := single_mem_simplicialCycles_of_curve (k := k) hA ht ht0 fun w i j hij hi hj ↦ by
-    obtain ⟨a, ha, rfl⟩ := exists_eq_evalPoint_of_mem hp (hs i ▸ hi)
-    rw [asIdeal_evalPoint] at hj
+    obtain ⟨a, ha, rfl⟩ := exists_eq_kernelPoint_of_mem hp (hs i ▸ hi)
+    rw [AlgHom.kernelPoint_asIdeal] at hj
     exact hne i a ha j hij.symm hj
   refine ⟨⟨_, hC⟩, rfl, fun i ↦ Subtype.ext (Function.locallyFinsuppWithin.ext fun y ↦ ?_)⟩
   have h0 (a) (ha : a ∈ s i) : e a (t i) = 0 := by
