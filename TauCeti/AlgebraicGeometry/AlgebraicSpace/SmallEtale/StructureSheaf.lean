@@ -34,6 +34,9 @@ invariant under the relation (`Spaces.AlgSpace.structureSheafAtlasEquiv`).
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.structureSheafSectionsEquiv` and
   `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.structureSheafAtlasEquiv`: sections as
   functions on an étale cover or an étale atlas.
+* `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.structureSheafLift`: the homomorphism from
+  a ring to the sections over `V` given by compatible homomorphisms to the functions on the schemes
+  étale over `V`.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.etaleStructureSheafIso`: for the algebraic space of a
   scheme `X`, the structure sheaf restricts to `U ↦ Γ(U, ⊤)` on the small étale site of `X`.
 
@@ -153,6 +156,91 @@ theorem structureSheafPullback_id (U : SmallEtaleScheme F) :
     structureSheafPullback (𝟙 ((toSmallEtale F).obj U)) = (structureSheafObjIso U).hom := by
   rw [← structureSheaf_map_comp_structureSheafObjIso_hom, op_id, CategoryTheory.Functor.map_id,
     Category.id_comp]
+
+/-! ### Homomorphisms to rings of sections -/
+
+section Lift
+
+variable {R : CommRingCat.{u}} {V : SmallEtale F}
+
+/-- Two homomorphisms from a ring to the sections over `V` are equal if they agree after pulling
+back sections to one étale cover of `V` by a scheme. -/
+theorem structureSheaf_hom_ext {U : SmallEtaleScheme F} {a : (toSmallEtale F).obj U ⟶ V}
+    (ha : SurjectiveOnPoints a.left.hom) {φ ψ : R ⟶ (structureSheaf F).obj.obj (op V)}
+    (h : φ ≫ structureSheafPullback a = ψ ≫ structureSheafPullback a) : φ = ψ := by
+  refine (structureSheaf F).property.hom_ext_ofArrows (fun _ : Unit ↦ a) ?_ fun _ ↦ ?_
+  · rw [Sieve.ofArrows, Presieve.ofArrows_pUnit]
+    exact (generate_singleton_mem_smallEtaleTopology_iff a).2 ha
+  · simpa [← cancel_mono (structureSheafObjIso U).hom] using h
+
+/-- **The sections over `V` are the limit of the functions on the schemes étale over `V`.** Ring
+homomorphisms `φ a : R ⟶ Γ(U, ⊤)`, one for each morphism `a : U ⟶ V` over `F` from a scheme étale
+over `F`, which are compatible with pulling back functions, come from a unique homomorphism to the
+sections of the structure sheaf over `V`. -/
+theorem existsUnique_comp_structureSheafPullback_eq
+    (φ : ∀ ⦃U : SmallEtaleScheme F⦄, ((toSmallEtale F).obj U ⟶ V) → (R ⟶ Γ(U.left, ⊤)))
+    (hφ : ∀ ⦃U W : SmallEtaleScheme F⦄ (f : W ⟶ U) (a : (toSmallEtale F).obj U ⟶ V),
+      φ a ≫ f.left.appTop = φ ((toSmallEtale F).map f ≫ a)) :
+    ∃! ψ : R ⟶ (structureSheaf F).obj.obj (op V),
+      ∀ ⦃U : SmallEtaleScheme F⦄ (a : (toSmallEtale F).obj U ⟶ V),
+        ψ ≫ structureSheafPullback a = φ a := by
+  obtain ⟨U, a, ha⟩ := exists_surjectiveOnPoints V
+  -- The pullback of `φ b`, regarded as a section over `h_T`, along a morphism of schemes.
+  have key {T T' : SmallEtaleScheme F} (b : (toSmallEtale F).obj T ⟶ V)
+      (g : (toSmallEtale F).obj T' ⟶ (toSmallEtale F).obj T) :
+      (φ b ≫ (structureSheafObjIso T).inv) ≫ structureSheafPullback g = φ (g ≫ b) := by
+    obtain ⟨g, rfl⟩ := (toSmallEtale F).map_surjective g
+    rw [← structureSheafObjIso_hom_comp_appTop, Category.assoc, Iso.inv_hom_id_assoc, hφ]
+  refine existsUnique_of_exists_of_unique ?_ fun ψ ψ' h h' ↦
+    structureSheaf_hom_ext ha ((h a).trans (h' a).symm)
+  have hcov : Sieve.ofArrows _ (fun _ : Unit ↦ a) ∈ smallEtaleTopology F V := by
+    rw [Sieve.ofArrows, Presieve.ofArrows_pUnit]
+    exact (generate_singleton_mem_smallEtaleTopology_iff a).2 ha
+  obtain ⟨ψ, hψ, -⟩ := (structureSheaf F).property.existsUnique_amalgamation_ofArrows _ hcov
+    (fun _ ↦ φ a ≫ (structureSheafObjIso U).inv) fun W _ _ p q hpq ↦ by
+      obtain ⟨T, c, hc⟩ := exists_surjectiveOnPoints W
+      refine structureSheaf_hom_ext hc ?_
+      simp only [Category.assoc, structureSheaf_map_comp_structureSheafPullback]
+      rw [← Category.assoc, ← Category.assoc, key, key, Category.assoc, Category.assoc, hpq]
+  have hψ : ψ ≫ structureSheafPullback a = φ a := by
+    rw [← structureSheaf_map_comp_structureSheafObjIso_hom, ← Category.assoc, hψ ⟨⟩,
+      Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  have key' {T T' : SmallEtaleScheme F} (b : (toSmallEtale F).obj T ⟶ V)
+      (g : (toSmallEtale F).obj T' ⟶ (toSmallEtale F).obj T) :
+      ((ψ ≫ structureSheafPullback b) ≫ (structureSheafObjIso T).inv) ≫ structureSheafPullback g =
+        ψ ≫ structureSheafPullback (g ≫ b) := by
+    obtain ⟨g, rfl⟩ := (toSmallEtale F).map_surjective g
+    rw [← structureSheafObjIso_hom_comp_appTop, Category.assoc, Iso.inv_hom_id_assoc,
+      Category.assoc, structureSheafPullback_comp_appTop]
+  refine ⟨ψ, fun T b ↦ ?_⟩
+  -- Compare the two functions on `T` after pulling them back to an étale cover of `T ×_V U`.
+  obtain ⟨T', c, hc⟩ := exists_surjectiveOnPoints (pullback b a)
+  have hfst : SurjectiveOnPoints (c ≫ pullback.fst b a).left.hom :=
+    SurjectiveOnPoints.comp_mem _ _ hc <| MorphismProperty.of_isPullback
+      (SmallEtale.isPullback_iff.1 (IsPullback.of_hasPullback b a)).flip ha
+  rw [← cancel_mono (structureSheafObjIso T).inv]
+  refine structureSheaf_hom_ext hfst ?_
+  rw [key, key', Category.assoc, pullback.condition, ← Category.assoc, ← key, ← key', hψ]
+
+/-- The ring homomorphism to the sections of the structure sheaf over `V` given by compatible
+homomorphisms to the functions on all schemes étale over `V`. -/
+noncomputable def structureSheafLift
+    (φ : ∀ ⦃U : SmallEtaleScheme F⦄, ((toSmallEtale F).obj U ⟶ V) → (R ⟶ Γ(U.left, ⊤)))
+    (hφ : ∀ ⦃U W : SmallEtaleScheme F⦄ (f : W ⟶ U) (a : (toSmallEtale F).obj U ⟶ V),
+      φ a ≫ f.left.appTop = φ ((toSmallEtale F).map f ≫ a)) :
+    R ⟶ (structureSheaf F).obj.obj (op V) :=
+  (existsUnique_comp_structureSheafPullback_eq φ hφ).choose
+
+@[reassoc (attr := simp)]
+theorem structureSheafLift_comp_structureSheafPullback
+    (φ : ∀ ⦃U : SmallEtaleScheme F⦄, ((toSmallEtale F).obj U ⟶ V) → (R ⟶ Γ(U.left, ⊤)))
+    (hφ : ∀ ⦃U W : SmallEtaleScheme F⦄ (f : W ⟶ U) (a : (toSmallEtale F).obj U ⟶ V),
+      φ a ≫ f.left.appTop = φ ((toSmallEtale F).map f ≫ a))
+    {U : SmallEtaleScheme F} (a : (toSmallEtale F).obj U ⟶ V) :
+    structureSheafLift φ hφ ≫ structureSheafPullback a = φ a :=
+  (existsUnique_comp_structureSheafPullback_eq φ hφ).choose_spec.1 a
+
+end Lift
 
 section Cover
 
