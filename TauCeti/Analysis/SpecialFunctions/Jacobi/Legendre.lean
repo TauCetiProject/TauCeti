@@ -14,7 +14,6 @@ import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Algebra.DualNumber.Polynomial
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Rodrigues
-import TauCeti.RingTheory.Polynomial.Jacobi.Recurrence
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
@@ -36,9 +35,9 @@ identity descends to `ℚ` and from there maps to every `ℚ`-algebra (`Polynomi
   `Polynomial.derivative_jacobi_zero_zero_succ` and
   `Polynomial.two_mul_iterate_derivative_jacobi_zero_zero_succ`: relations between the
   derivatives of consecutive Legendre polynomials. `Polynomial.derivative_jacobi_zero_zero_succ`
-  is `Polynomial.derivative_gegenbauer_succ_eq` at parameter `1/2`, and
-  `Polynomial.one_sub_X_sq_mul_derivative_jacobi_zero_zero` combines it with
-  `Polynomial.X_mul_derivative_gegenbauer` at the same parameter.
+  specializes `Polynomial.derivative_gegenbauer_succ_eq` at parameter `1/2`. The other two
+  specialize `Polynomial.one_sub_X_sq_mul_derivative_gegenbauer` and
+  `Polynomial.two_mul_iterate_derivative_gegenbauer_succ` at the same parameter.
 
 * `Polynomial.jacobi_zero_zero_eq_shiftedLegendre_comp`: `Pₙ^{(0,0)} = P*ₙ((1 - X)/2)`.
 * `Polynomial.shiftedLegendre_map_eq_jacobi_comp`: `P*ₙ = Pₙ^{(0,0)}(1 - 2X)`.
@@ -135,6 +134,21 @@ theorem aeval_one_sub_div_two_shiftedLegendre {K : Type*} [Field K] [CharZero K]
   simp only [eval_mul, eval_C, eval_sub, eval_one, eval_X, map_div₀, map_one, map_ofNat]
   ring
 
+/-- Bonnet's three-term recurrence for the Legendre polynomials over every commutative
+`ℚ`-algebra. -/
+theorem jacobi_zero_zero_succ_succ {R : Type*} [CommRing R] [Algebra ℚ R] (n : ℕ) :
+    ((n : R[X]) + 2) * jacobi (0 : R) 0 (n + 2) =
+      (2 * (n : R[X]) + 3) * X * jacobi (0 : R) 0 (n + 1) -
+        ((n : R[X]) + 1) * jacobi (0 : R) 0 n := by
+  have hhalf : 2 * algebraMap ℚ R (1 / 2) = 1 := by
+    rw [← map_ofNat (algebraMap ℚ R) 2, ← map_mul]
+    norm_num
+  have hcoeff : 2 * ((n : R) + 1 + algebraMap ℚ R (1 / 2)) = 2 * n + 3 := by
+    linear_combination hhalf
+  have h := gegenbauer_add_two (algebraMap ℚ R (1 / 2)) n
+  simpa only [gegenbauer_half_eq_jacobi, hcoeff, hhalf, map_add, map_mul, map_natCast,
+    map_ofNat, map_one] using h
+
 /-- **Bonnet's recurrence** for the shifted Legendre polynomials
 (DLMF 18.9.1, 18.9.2 at `α = β = 0`, in the variable `(1 - x)/2`):
 `(n + 2) P*ₙ₊₂ = (2n + 3) (1 - 2X) P*ₙ₊₁ - (n + 1) P*ₙ`. -/
@@ -143,38 +157,8 @@ theorem shiftedLegendre_succ_succ (n : ℕ) :
       (2 * (n : ℤ[X]) + 3) * (1 - 2 * X) * shiftedLegendre (n + 1) -
         ((n : ℤ[X]) + 1) * shiftedLegendre n := by
   refine map_injective (Int.castRingHom ℝ) Int.cast_injective ?_
-  have hJ := congrArg (fun p => p.comp (1 - 2 * X)) (jacobi_succ_succ (0 : ℝ) 0 n)
-  simp only [sub_comp, mul_comp, add_comp, C_comp, X_comp,
-    ← shiftedLegendre_map_eq_jacobi_comp] at hJ
-  simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_add, Polynomial.map_natCast,
-    Polynomial.map_ofNat, Polynomial.map_one, Polynomial.map_X]
-  simp only [map_mul, map_add, map_natCast, map_ofNat, map_zero, map_one, add_zero,
-    zero_pow two_ne_zero, sub_zero] at hJ
-  have hne : (4 * ((n : ℝ[X]) + 1) * ((n : ℝ[X]) + 2)) ≠ 0 := by
-    exact_mod_cast (by positivity : (4 * (n + 1) * (n + 2) : ℕ) ≠ 0)
-  refine mul_left_cancel₀ hne ?_
-  linear_combination hJ
-
-/-- Bonnet's three-term recurrence for the Legendre polynomials over every commutative
-`ℚ`-algebra. -/
-theorem jacobi_zero_zero_succ_succ {R : Type*} [CommRing R] [Algebra ℚ R] (n : ℕ) :
-    ((n : R[X]) + 2) * jacobi (0 : R) 0 (n + 2) =
-      (2 * (n : R[X]) + 3) * X * jacobi (0 : R) 0 (n + 1) -
-        ((n : R[X]) + 1) * jacobi (0 : R) 0 n := by
-  have hℚ : ((n : ℚ[X]) + 2) * jacobi (0 : ℚ) 0 (n + 2) =
-      (2 * (n : ℚ[X]) + 3) * X * jacobi (0 : ℚ) 0 (n + 1) -
-        ((n : ℚ[X]) + 1) * jacobi (0 : ℚ) 0 n := by
-    have h := jacobi_succ_succ (0 : ℚ) 0 n
-    simp only [map_mul, map_add, map_natCast, map_ofNat, map_zero, map_one, add_zero,
-      zero_pow two_ne_zero, sub_zero] at h
-    have hne : (4 * ((n : ℚ[X]) + 1) * ((n : ℚ[X]) + 2)) ≠ 0 := by
-      exact_mod_cast (by positivity : (4 * (n + 1) * (n + 2) : ℕ) ≠ 0)
-    refine mul_left_cancel₀ hne ?_
-    linear_combination h
-  have h := congrArg (Polynomial.map (algebraMap ℚ R)) hℚ
-  simpa only [Polynomial.map_mul, Polynomial.map_add, Polynomial.map_sub, Polynomial.map_pow,
-    Polynomial.map_one, Polynomial.map_natCast, Polynomial.map_ofNat, map_X, map_jacobi,
-    map_zero] using h
+  have h := congrArg (fun p => p.comp (1 - 2 * X)) (jacobi_zero_zero_succ_succ (R := ℝ) n)
+  simpa [sub_comp, mul_comp, add_comp, ← shiftedLegendre_map_eq_jacobi_comp] using h
 
 /-- The Legendre polynomial of degree `1` is `X`. -/
 @[simp]
@@ -185,19 +169,6 @@ theorem jacobi_zero_zero_one {R : Type*} [CommRing R] [Algebra ℚ R] : jacobi (
     norm_num
   simp only [zero_add, add_zero, map_one, map_ofNat]
   linear_combination (X - 1) * h2
-
-/-- The identity `(1 - X ^ 2) Pₙ′ = (n + 1) (X Pₙ - Pₙ₊₁)` for the Legendre polynomials. -/
-theorem one_sub_X_sq_mul_derivative_jacobi_zero_zero
-    {R : Type*} [CommRing R] [Algebra ℚ R] (n : ℕ) :
-    (1 - X ^ 2) * derivative (jacobi (0 : R) 0 n) =
-      ((n : R[X]) + 1) * (X * jacobi (0 : R) 0 n - jacobi (0 : R) 0 (n + 1)) := by
-  have hhalf : 2 * algebraMap ℚ R (1 / 2) = 1 := by
-    rw [← map_ofNat (algebraMap ℚ R) 2, ← map_mul]
-    norm_num
-  have h₁ := derivative_gegenbauer_succ_eq (algebraMap ℚ R (1 / 2)) n
-  have h₂ := X_mul_derivative_gegenbauer (algebraMap ℚ R (1 / 2)) n
-  simp only [gegenbauer_half_eq_jacobi, hhalf, map_add, map_natCast, map_one] at h₁ h₂
-  linear_combination X * h₁ - h₂
 
 /-- The derivative of the next Legendre polynomial: `Pₙ₊₁′ = X Pₙ′ + (n + 1) Pₙ`. -/
 theorem derivative_jacobi_zero_zero_succ
@@ -210,6 +181,18 @@ theorem derivative_jacobi_zero_zero_succ
   have h := derivative_gegenbauer_succ_eq (algebraMap ℚ R (1 / 2)) n
   simpa only [gegenbauer_half_eq_jacobi, hhalf, map_add, map_natCast, map_one] using h
 
+/-- The identity `(1 - X ^ 2) Pₙ′ = (n + 1) (X Pₙ - Pₙ₊₁)` for the Legendre polynomials. -/
+theorem one_sub_X_sq_mul_derivative_jacobi_zero_zero
+    {R : Type*} [CommRing R] [Algebra ℚ R] (n : ℕ) :
+    (1 - X ^ 2) * derivative (jacobi (0 : R) 0 n) =
+      ((n : R[X]) + 1) * (X * jacobi (0 : R) 0 n - jacobi (0 : R) 0 (n + 1)) := by
+  have hhalf : 2 * algebraMap ℚ R (1 / 2) = 1 := by
+    rw [← map_ofNat (algebraMap ℚ R) 2, ← map_mul]
+    norm_num
+  simpa only [gegenbauer_half_eq_jacobi, hhalf, map_add, map_natCast, map_one,
+    mul_sub, mul_assoc] using
+    one_sub_X_sq_mul_derivative_gegenbauer (algebraMap ℚ R (1 / 2)) n
+
 /-- The higher derivatives of consecutive Legendre polynomials: `2 (n + 1) Pₙ₊₁⁽ᵏ⁺¹⁾` equals
 `2 (n + k + 2) X Pₙ⁽ᵏ⁺¹⁾ + (n + k + 2) (n + k + 1) Pₙ⁽ᵏ⁾ - (1 - X²) Pₙ⁽ᵏ⁺²⁾`. -/
 theorem two_mul_iterate_derivative_jacobi_zero_zero_succ
@@ -219,27 +202,15 @@ theorem two_mul_iterate_derivative_jacobi_zero_zero_succ
         ((n : R[X]) + (k : R[X]) + 2) * ((n : R[X]) + (k : R[X]) + 1) *
           derivative^[k] (jacobi (0 : R) 0 n) -
         (1 - X ^ 2) * derivative^[k + 2] (jacobi (0 : R) 0 n) := by
-  induction k with
-  | zero =>
-    have hA := one_sub_X_sq_mul_derivative_jacobi_zero_zero (R := R) n
-    have hB := derivative_jacobi_zero_zero_succ (R := R) n
-    have hd := congrArg derivative hA
-    simp only [derivative_mul, derivative_add, derivative_sub, derivative_pow, derivative_X,
-      derivative_natCast, derivative_one, zero_mul, zero_add, add_zero,
-      one_mul, mul_one, Nat.cast_ofNat] at hd
-    simp only [zero_add, Function.iterate_succ_apply', Function.iterate_zero, id_eq,
-      Nat.cast_zero, add_zero]
-    rw [C_ofNat] at hd
-    linear_combination hd + ((n : R[X]) + 1) * hB
-  | succ k ih =>
-    have hd := congrArg derivative ih
-    simp only [derivative_mul, derivative_add, derivative_sub, derivative_pow, derivative_X,
-      derivative_natCast, derivative_ofNat, derivative_one, zero_mul, mul_zero, zero_add, add_zero,
-      mul_one, Nat.cast_ofNat] at hd
-    simp only [Function.iterate_succ_apply'] at hd ⊢
-    push_cast
-    rw [C_ofNat] at hd
-    linear_combination hd
+  have hhalf : 2 * algebraMap ℚ R (1 / 2) = 1 := by
+    rw [← map_ofNat (algebraMap ℚ R) 2, ← map_mul]
+    norm_num
+  have hcoeff : 2 * ((n : R) + k + algebraMap ℚ R (1 / 2)) + 3 =
+      2 * ((n : R) + k + 2) := by
+    linear_combination hhalf
+  have h := two_mul_iterate_derivative_gegenbauer_succ (algebraMap ℚ R (1 / 2)) n k
+  simpa only [gegenbauer_half_eq_jacobi, hcoeff, hhalf, map_add, map_mul, map_natCast,
+    map_ofNat, map_one] using h
 
 end Polynomial
 

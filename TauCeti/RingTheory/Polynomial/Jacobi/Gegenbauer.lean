@@ -41,6 +41,10 @@ Pochhammer symbols multiplied out.
 
 `Polynomial.derivative_gegenbauer_succ_eq` is the identity
 `C_{n+1}' = X C_n' + (n + 2λ) C_n`.
+The identity for `(1 - X²) C_n'` is
+`Polynomial.one_sub_X_sq_mul_derivative_gegenbauer`, and the relation between the
+higher derivatives of consecutive polynomials is
+`Polynomial.two_mul_iterate_derivative_gegenbauer_succ`.
 The three-term recurrence (DLMF 18.9.1) is `Polynomial.gegenbauer_add_two`, and
 `Polynomial.map_gegenbauer` is the compatibility with ring homomorphisms.
 
@@ -307,6 +311,39 @@ theorem derivative_gegenbauer_succ_eq (lam : R) (n : ℕ) :
   · push Not at h
     rw [coeff_gegenbauer_eq_zero_of_forall (lam + 1) h, coeff_gegenbauer_eq_zero_of_forall lam h]
     ring
+
+/-- The identity relating `(1 - X²) Cₙ′` to two consecutive Gegenbauer polynomials. -/
+theorem one_sub_X_sq_mul_derivative_gegenbauer (lam : R) (n : ℕ) :
+    (1 - X ^ 2) * derivative (gegenbauer lam n) =
+      C ((n : R) + 2 * lam) * X * gegenbauer lam n -
+        C ((n : R) + 1) * gegenbauer lam (n + 1) := by
+  linear_combination X * derivative_gegenbauer_succ_eq lam n -
+    X_mul_derivative_gegenbauer lam n
+
+/-- A recurrence for the higher derivatives of two consecutive Gegenbauer polynomials. -/
+theorem two_mul_iterate_derivative_gegenbauer_succ (lam : R) (n k : ℕ) :
+    C (2 * ((n : R) + 1)) * derivative^[k + 1] (gegenbauer lam (n + 1)) =
+      C (2 * ((n : R) + k + lam) + 3) * X * derivative^[k + 1] (gegenbauer lam n) +
+        C (((n : R) + k + 2) * ((n : R) + k + 2 * lam)) * derivative^[k] (gegenbauer lam n) -
+        (1 - X ^ 2) * derivative^[k + 2] (gegenbauer lam n) := by
+  induction k with
+  | zero =>
+    have hd := congrArg derivative (one_sub_X_sq_mul_derivative_gegenbauer lam n)
+    have hs := derivative_gegenbauer_succ_eq lam n
+    simp only [derivative_mul, derivative_sub, derivative_pow, derivative_X, derivative_C,
+      derivative_one, zero_mul, zero_add, mul_one] at hd
+    simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq, Nat.cast_zero,
+      add_zero]
+    simp only [map_add, map_mul, map_natCast, map_ofNat, map_one] at hd hs ⊢
+    linear_combination hd + ((n : R[X]) + 1) * hs
+  | succ k ih =>
+    have hd := congrArg derivative ih
+    simp only [derivative_mul, derivative_add, derivative_sub, derivative_pow, derivative_X,
+      derivative_C, derivative_one, zero_mul, zero_add, mul_one] at hd
+    simp only [Function.iterate_succ_apply'] at hd ⊢
+    push_cast
+    simp only [map_add, map_mul, map_natCast, map_ofNat, map_one] at hd ⊢
+    linear_combination hd
 
 /-- **Three-term recurrence** of the Gegenbauer polynomials (DLMF 18.9.1):
 `(n + 2) C_{n+2}^{(λ)} = 2 (n + 1 + λ) X C_{n+1}^{(λ)} - (n + 2λ) C_n^{(λ)}`. -/
