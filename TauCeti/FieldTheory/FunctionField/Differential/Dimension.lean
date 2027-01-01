@@ -36,14 +36,20 @@ large the two bounds collide and no such `ω₂` exists.
 
 ## Main results
 
+The results on finite dimension and on the existence of a nonzero Weil differential hold for every
+algebraic function field.  The others are stated under the hypothesis `IsIntegrallyClosedIn k F`,
+that is, `k` is the exact constant field.
+
+* `TauCeti.finiteDimensional_weilDifferentialFiltration`: `Ω_F(D)` is finite-dimensional over `k`.
 * `TauCeti.finrank_weilDifferentialFiltration`: **Stichtenoth, Lemma 1.5.7**,
-  `dim_k Ω_F(D) = i(D)`, together with
-  `TauCeti.finiteDimensional_weilDifferentialFiltration`.
-* `TauCeti.finrank_weilDifferentialFiltration_zero`: `dim_k Ω_F(0) = g` (Remark 1.5.12).
+  `dim_k Ω_F(D) = i(D)`, for `k` the exact constant field.
+* `TauCeti.finrank_weilDifferentialFiltration_zero`: `dim_k Ω_F(0) = g` (Remark 1.5.12), for `k` the
+  exact constant field.
 * `TauCeti.weilDifferentialSpace_ne_bot`: there is a nonzero Weil differential.
 * `TauCeti.exists_repartitionDualMul_eq`: every Weil differential is a function multiple of a
-  fixed nonzero one.
-* `TauCeti.finrank_weilDifferentialSpace`: **Stichtenoth, Proposition 1.5.9**, `dim_F Ω_F = 1`.
+  fixed nonzero one, for `k` the exact constant field.
+* `TauCeti.finrank_weilDifferentialSpace`: **Stichtenoth, Proposition 1.5.9**, `dim_F Ω_F = 1`, for
+  `k` the exact constant field.
 
 ## References
 
