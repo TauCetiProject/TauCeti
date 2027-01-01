@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.LocalField
 public import TauCeti.NumberTheory.LocalField.RingHom.Basic
+import Mathlib.RingTheory.Artinian.Module
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 import TauCeti.NumberTheory.Padics.FractionField
 
@@ -16,8 +17,8 @@ import TauCeti.NumberTheory.Padics.FractionField
 A nonarchimedean local field admits at most one ring homomorphism from `ℚ_[p]`.
 Such maps are automatically continuous and agree on the dense subfield `ℚ`.
 In particular every endomorphism of `ℚ_[p]` is the identity. The same uniqueness holds for
-a domain finite-dimensional over `ℚ_[p]`, which is automatically a field and needs no given
-topology (`TauCeti.subsingleton_ringHom_padic_of_finiteDimensional`).
+a reduced commutative ring finite over `ℚ_[p]`, such as a finite field extension, which needs no
+given topology (`TauCeti.subsingleton_ringHom_padic_of_isReduced`).
 
 Consequently any ring homomorphism from a `ℚ_[p]`-algebra into a nonarchimedean
 local field over `ℚ_[p]` is automatically linear over `ℚ_[p]`. The constructions
@@ -38,16 +39,28 @@ instance Padic.subsingleton_ringHom : Subsingleton (ℚ_[p] →+* K) where
 
 namespace TauCeti
 
-/-- There is only one ring homomorphism from `ℚ_[p]` to an integral domain finite-dimensional
-over `ℚ_[p]`. The domain is automatically a field and needs no given topology. -/
-theorem subsingleton_ringHom_padic_of_finiteDimensional (p : ℕ) [Fact p.Prime] (E : Type*)
-    [CommRing E] [IsDomain E] [Algebra ℚ_[p] E] [FiniteDimensional ℚ_[p] E] :
+/-- There is only one ring homomorphism from `ℚ_[p]` to a finite field extension of `ℚ_[p]`. -/
+private theorem subsingleton_ringHom_padic_of_field (p : ℕ) [Fact p.Prime] (E : Type*)
+    [Field E] [Algebra ℚ_[p] E] [FiniteDimensional ℚ_[p] E] :
     Subsingleton (ℚ_[p] →+* E) := by
-  let _ := fieldOfFiniteDimensional ℚ_[p] E
   let _ := algebraicExtensionValuativeRel ℚ_[p] E
   let _ := algebraicExtensionNormedFieldTopology ℚ_[p] E
   have := finiteExtension_isNonarchimedeanLocalField ℚ_[p] E
   exact Padic.subsingleton_ringHom
+
+attribute [local instance] Ideal.Quotient.field in
+/-- There is only one ring homomorphism from `ℚ_[p]` to a reduced commutative ring that is
+finite over `ℚ_[p]`, such as a finite étale `ℚ_[p]`-algebra. The ring needs no given topology. -/
+theorem subsingleton_ringHom_padic_of_isReduced (p : ℕ) [Fact p.Prime] (Q : Type*)
+    [CommRing Q] [IsReduced Q] [Algebra ℚ_[p] Q] [Module.Finite ℚ_[p] Q] :
+    Subsingleton (ℚ_[p] →+* Q) where
+  allEq f g := by
+    have : IsArtinianRing Q := .of_finite ℚ_[p] Q
+    ext x
+    refine (IsArtinianRing.equivPi Q).injective (funext fun m ↦ ?_)
+    have := subsingleton_ringHom_padic_of_field p (Q ⧸ m.asIdeal)
+    simpa using congr($(Subsingleton.elim ((Ideal.Quotient.mk m.asIdeal).comp f)
+      ((Ideal.Quotient.mk m.asIdeal).comp g)) x)
 
 end TauCeti
 

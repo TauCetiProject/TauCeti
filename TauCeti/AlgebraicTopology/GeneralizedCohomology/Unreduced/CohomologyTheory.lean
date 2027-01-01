@@ -119,6 +119,12 @@ lemma Hom.comm_app (f : E ⟶ F) (n : ℤ) (X : CWPair.{u}ᵒᵖ) :
       (f.hom n).app (op (CWPair.subspace.obj X.unop)) ≫ (F.δ n).app X :=
   congr($(f.comm n).app X)
 
+/-- The short complex `Eⁿ(X, A) → Eⁿ(X) → Eⁿ(A)` of a CW pair `(X, A)`. -/
+abbrev pairShortComplex (E : UnreducedCohomologyTheory.{u} C) (n : ℤ) (X : CWPair.{u}) :
+    ShortComplex C :=
+  .mk ((E.E n).map (CWPair.ambientπ.app X).op) ((E.E n).map (CWPair.subspaceι.app X).op)
+    ((E.exact_ambient n X).toIsComplex.zero 0)
+
 end Category
 
 end UnreducedCohomologyTheory
@@ -137,11 +143,6 @@ lemma mono_map_ambientπ_of_epi (X : CWPair.{u}) [Epi ((E.E n).map (CWPair.subsp
   ((E.exact_pair n X).exact 0).mono_g <|
     zero_of_epi_comp ((E.E n).map (CWPair.subspaceι.app X).op)
       ((E.exact_subspace n X).toIsComplex.zero 0)
-
-/-- The short complex `Eⁿ(X, A) → Eⁿ(X) → Eⁿ(A)` of a CW pair `(X, A)`. -/
-abbrev pairShortComplex (X : CWPair.{u}) : ShortComplex C :=
-  .mk ((E.E n).map (CWPair.ambientπ.app X).op) ((E.E n).map (CWPair.subspaceι.app X).op)
-    ((E.exact_ambient n X).toIsComplex.zero 0)
 
 section Section
 

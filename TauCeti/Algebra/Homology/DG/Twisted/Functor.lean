@@ -18,7 +18,10 @@ morphism `f : M ⟶ N` acts on `M ⊗ ⟨P⟩ = P → M` coefficientwise, throug
 `TauCeti.TwistingCocycle.twistedCochainComplexMap`. This file packages that construction, and its
 functoriality `TauCeti.TwistingCocycle.twistedCochainComplexMap_id` and
 `TauCeti.TwistingCocycle.twistedCochainComplexMap_comp`, as a functor on the category
-`TauCeti.DGRightModuleCat` of DG right modules.
+`TauCeti.DGRightModuleCat` of DG right modules. The continuation maps of a continuation cocycle
+`ν : mP → mQ` are natural in the coefficient module, so they form a natural transformation between
+the two functors (`TauCeti.ContinuationCocycle.continuationNatTrans`), compatible with identities
+and composites.
 
 ## Main definitions
 
@@ -26,6 +29,8 @@ functoriality `TauCeti.TwistingCocycle.twistedCochainComplexMap_id` and
   coefficient module.
 * `TauCeti.TwistingCocycle.twistedCochainComplexMapIso`: the isomorphism of twisted complexes
   induced by an isomorphism of coefficient modules.
+* `TauCeti.ContinuationCocycle.continuationNatTrans`: the natural transformation of twisted
+  complexes induced by a continuation cocycle.
 
 ## Main results
 
@@ -107,5 +112,55 @@ theorem twistedCochainComplexMapIso_inv (e : M ≅ N) :
   (rfl)
 
 end TwistingCocycle
+
+/-! ### The natural transformation of a continuation cocycle -/
+
+namespace ContinuationCocycle
+
+variable {Q S : Type uP} {indQ : Q → ℤ} {indS : S → ℤ} [Fintype P] [Fintype Q] [Fintype S]
+  {mP : TwistingCocycle 𝒜 d P ind} {mQ : TwistingCocycle 𝒜 d Q indQ}
+  {mS : TwistingCocycle 𝒜 d S indS}
+
+variable (h) in
+/-- **The natural transformation of twisted complexes induced by a continuation cocycle**
+`ν : mP → mQ`: at each DG right module `M`, the continuation map `M ⊗ ⟨P⟩ → M ⊗ ⟨Q⟩`. It is
+natural by `TauCeti.ContinuationCocycle.continuationHom_twistedCochainComplexMap`. -/
+noncomputable def continuationNatTrans (ν : ContinuationCocycle mP mQ) :
+    mP.twistedCochainComplexFunctor.{uR, uA, uM} h ⟶ mQ.twistedCochainComplexFunctor h where
+  app M := ν.continuationHom M.isDGRightModule
+  naturality M N f :=
+    (ν.continuationHom_twistedCochainComplexMap M.isDGRightModule N.isDGRightModule f).symm
+
+/-- At a DG right module, the natural transformation of a continuation cocycle is its continuation
+map. -/
+@[simp]
+theorem continuationNatTrans_app (ν : ContinuationCocycle mP mQ)
+    (M : DGRightModuleCat.{uR, uA, uM} h) :
+    (ν.continuationNatTrans h).app M = ν.continuationHom M.isDGRightModule :=
+  (rfl)
+
+/-- The Kronecker continuation cocycle induces the identity natural transformation. -/
+@[simp]
+theorem continuationNatTrans_refl [DecidableEq P] :
+    (refl h.map_one_eq_zero mP).continuationNatTrans.{uR, uA, uM} h = 𝟙 _ := by
+  ext M : 2
+  rw [continuationNatTrans_app, continuationHom_refl, NatTrans.id_app]
+  -- Both sides are the identity of the twisted complex `M ⊗ ⟨P⟩`, which is the object of
+  -- `twistedCochainComplexFunctor` at `M` by `twistedCochainComplexFunctor_obj`, proved by `rfl`.
+  rfl
+
+/-- The composite of continuation cocycles induces the composite of the natural transformations. -/
+@[simp, reassoc]
+theorem continuationNatTrans_comp (ν₁ : ContinuationCocycle mP mQ)
+    (ν₂ : ContinuationCocycle mQ mS) :
+    (ν₁.comp h ν₂).continuationNatTrans.{uR, uA, uM} h =
+      ν₁.continuationNatTrans h ≫ ν₂.continuationNatTrans h := by
+  ext M : 2
+  rw [continuationNatTrans_app, continuationHom_comp, NatTrans.comp_app, continuationNatTrans_app,
+    continuationNatTrans_app]
+  -- The two sides differ only in how the middle object `M ⊗ ⟨Q⟩` is written.
+  rfl
+
+end ContinuationCocycle
 
 end TauCeti

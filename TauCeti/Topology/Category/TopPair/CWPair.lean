@@ -62,9 +62,9 @@ private lemma isCWPair_of_openCell_subset {P : TopPair.{u}} [T2Space P.fst] {D :
     (h : ∀ n (j : cell (univ : Set P.fst) n), ∀ x ∈ openCell n j, x ∈ range P.map →
       openCell n j ⊆ range P.map) : isCWPair P := by
   subst hD
-  exact ⟨‹_›, RelCWComplex.toCWComplex _,
-    Subcomplex.ofIsClosed hP (empty_subset _) (subset_univ _) fun n j ⟨x, hx, hxP⟩ ↦
-      h n j x hx hxP, Subcomplex.coe_ofIsClosed ..⟩
+  obtain ⟨A, hA⟩ := Subcomplex.exists_coe_eq_base_union hP (subset_univ _)
+    fun n j ⟨x, hx, hxP⟩ ↦ h n j x hx hxP
+  exact ⟨‹_›, RelCWComplex.toCWComplex _, A, hA.trans (empty_union _)⟩
 
 /-- Being a CW pair is invariant under isomorphism of pairs: the CW structure is carried along the
 homeomorphism of ambient spaces. -/

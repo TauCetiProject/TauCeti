@@ -54,7 +54,9 @@ The coordinates also give:
   for all these shifts to be nonzero, for an element `x t_λ y` in dominant normal form
   (`TauCeti.GeneralLinear.forall_alcoveShift_inr_mul_inl_mul_inr_ne_zero_iff`);
 * the criterion for straight elements
-  (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`), and that two
+  (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`), that
+  translations are straight
+  (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_inl`), and that two
   straight elements are conjugate if and only if they have the same dominant Newton point
   (`TauCeti.GeneralLinear.twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight`);
 * the lengths of `x t_λ` and `w₀ t_λ y` in terms of the finite factor, if `λ` is decreasing and, for
@@ -66,9 +68,14 @@ The coordinates also give:
   determinants of its diagonal blocks
   (`TauCeti.GeneralLinear.ord_det_toBlock_iwahoriWeylLift`) and of the whole matrix
   (`TauCeti.GeneralLinear.ord_det_iwahoriWeylLift`), its action on transvections by conjugation
-  (`TauCeti.GeneralLinear.iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift`), and a
-  sufficient condition on the entries of an integral matrix for conjugation by a lift to map it into
-  the Iwahori subgroup (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori`);
+  (`TauCeti.GeneralLinear.iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift`), that
+  conjugate elements have `σ`-conjugate lifts
+  (`TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_of_mk_eq`), and a sufficient condition on the
+  entries of an integral matrix for its conjugate by a lift to be integral
+  (`TauCeti.GeneralLinear.exists_map_eq_iwahoriWeylLift_mul_map_mul_inv`) and to be upper
+  triangular modulo an ideal
+  (`iwahoriWeylLift_mul_map_mul_inv_mem_map_upperTriangularCongruenceSubgroup`,
+  `iwahoriWeylLift_mul_map_mul_inv_mem_map_upperTriangularCongruenceSubgroup_of_ite_le`);
 * a rule for products of Iwahori double cosets, for elements `w₁` and `w₂` which contract
   complementary parts of the Iwahori subgroup
   (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_mul_iwahoriWeylLift_mem_doubleCoset`), and its special
@@ -406,6 +413,15 @@ theorem apply_up_right_apply_eq_of_isNormTranslation {n m : ℕ}
     (.up (g.right i))
   simpa using hx
 
+/-- **Translations are straight** in the extended affine Weyl group of `GL_(n+1)`. -/
+theorem isStraight_diagonalExtendedAffineWeylGroupMulEquiv_inl {n : ℕ}
+    [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
+    (a : Fin (n + 1) → Multiplicative ℤ) :
+    (MonoidHom.id _).IsStraight (diagonalRootBase n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (SemidirectProduct.inl a)) := by
+  rw [diagonalExtendedAffineWeylGroupMulEquiv_inl]
+  exact RootPairing.Base.isStraight_cocharacterTranslation_of_apply_eq_self rfl
+
 /-- **Straight elements in permutation and translation coordinates.** Let a power of `g` be the
 translation by `x`, so that `x` is a positive multiple of the Newton point of `g`. Then `g` is
 straight if and only if it is fundamental for `x`: for all `i` and `j` with `x i ≤ x j`, conjugation
@@ -542,6 +558,28 @@ theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq
   rw [hf, diagonalExtendedAffineWeylGroupMulEquiv_inl]
   exact RootPairing.Base.iwahoriWeylLength_longestElement_mul_eq_finiteFactor_add σ
     (toAdd_comp_down_mem_dominantChamber ha) hy'
+
+/-- If the transposition of the indices `k` and `k + 1` lengthens `w = (x, r)` from the left, then
+`x k ≥ x (k + 1)`, and the inequality is strict if `r⁻¹` reverses the order of `k` and `k + 1`. -/
+theorem ite_le_toAdd_left_sub_of_iwahoriWeylLength_lt
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))} {k : Fin n}
+    (hw : (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) <
+      (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (.inr (swap k.castSucc k.succ) * w))) :
+    (if w.right⁻¹ k.castSucc < w.right⁻¹ k.succ then 0 else 1) ≤
+      (w.left k.castSucc).toAdd - (w.left k.succ).toAdd := by
+  have h : 0 ≤ (diagonalRootBase.{u} n).alcoveShift
+      (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) (diagonalSimpleRootIndex n k) := by
+    have h := (diagonalRootBase.{u} n).iwahoriWeylLength_ofIdx_mul
+      ((mem_diagonalRootBase_support n _).2 ⟨k, rfl⟩) (diagonalExtendedAffineWeylGroupMulEquiv _ w)
+    rw [← diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ, ← map_mul] at h
+    by_contra hneg
+    rw [ite_eq_right hneg] at h
+    omega
+  simp only [alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv, diagonalSimpleRootIndex_fst,
+    diagonalSimpleRootIndex_snd, k.castSucc_lt_succ, ite_true, ← Perm.inv_def] at h
+  split_ifs at h ⊢ <;> omega
 
 end FiniteFactor
 
@@ -682,7 +720,141 @@ theorem map_iwahoriWeylLift_of_apply_eq {f : k →+* k} {u : kˣ} (hu : f u = u)
   have : Units.map (f : k →* k) u = u := Units.ext hu
   rw [map_iwahoriWeylLift, this]
 
+/-- **Conjugate elements of the Iwahori–Weyl group have `σ`-conjugate lifts.** Here `σ` fixes the
+element `u` which defines the lifts. -/
+theorem mk_iwahoriWeylLift_eq_of_mk_eq {σ : k →+* k} {u : kˣ} (hu : σ u = u)
+    {w w' : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)}
+    (h : MonoidHom.TwistedConjClasses.mk (.id _)
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) =
+      .mk _ (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w')) :
+    MonoidHom.TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map σ) (iwahoriWeylLift u w) =
+      .mk _ (iwahoriWeylLift u w') := by
+  simpa using congrArg (MonoidHom.TwistedConjClasses.map ((iwahoriWeylLift u).comp
+    (diagonalExtendedAffineWeylGroupMulEquiv.{u} n).symm.toMonoidHom) (by
+      ext1 g; simp [-map_iwahoriWeylLift, map_iwahoriWeylLift_of_apply_eq hu])) h
+
 end Lift
+
+section Integral
+
+open _root_.Matrix
+
+variable {ι O L : Type*} [Fintype ι] [CommRing O] [CommRing L] [Algebra O L] {u : Lˣ} {π : O}
+
+/-- **Conjugates of integral matrices with entries in `O`.** Let `u` be the image in the `O`-algebra
+`L` of an element `π` of `O`, let `w = (a, s)` be an element of the Iwahori–Weyl group, and let the
+entries of `g ∈ GL_n(O)` be `π ^ δ i j * h i j`. If `0 ≤ a (s j) - a (s i) + δ i j` whenever
+`h i j ≠ 0`, then the conjugate of `g` by the lift of `w` comes from a matrix in `GL_n(O)`. Its
+entry at `(s i, s j)` is `π ^ (a (s j) - a (s i) + δ i j) * h i j`. -/
+theorem exists_map_eq_iwahoriWeylLift_mul_map_mul_inv [DecidableEq ι]
+    (hu : (u : L) = algebraMap O L π)
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι} {g : GL ι O} (δ : ι → ι → ℕ)
+    (h : Matrix ι ι O) (hg : ∀ i j, g i j = π ^ δ i j * h i j)
+    (hle : ∀ i j, h i j ≠ 0 →
+      0 ≤ (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd + δ i j) :
+    ∃ x : GL ι O, GeneralLinearGroup.map (algebraMap O L) x =
+        iwahoriWeylLift u w * GeneralLinearGroup.map (algebraMap O L) g *
+          (iwahoriWeylLift u w)⁻¹ ∧
+      ∀ i j, x (w.right i) (w.right j) =
+        π ^ ((w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd + δ i j).toNat * h i j := by
+  let C : Matrix ι ι O := .of fun i j ↦
+    π ^ ((w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd + δ i j).toNat * h i j
+  have hC (i j : ι) : C i j =
+      π ^ ((w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd + δ i j).toNat * h i j :=
+    of_apply _ i j
+  -- The offsets of the exponents add up to `0`, so the determinant does not change.
+  have hdet : C.det = g.val.det := by
+    have hg' : (.of fun i j ↦ π ^ δ i j * h i j) = g.val := by ext i j; rw [of_apply, hg]
+    simpa [C, hg', neg_add_eq_sub] using
+      h.det_pow_add_toNat_mul (fun i ↦ -(w.left (w.right i)).toAdd)
+        (fun j ↦ (w.left (w.right j)).toAdd) δ
+        (fun i j hlt ↦ by_contra fun h' ↦ by have := hle i j h'; omega) (by simp) π
+  refine ⟨.mk'' (C.submatrix ⇑w.right⁻¹ ⇑w.right⁻¹)
+    (by rw [det_submatrix_equiv_self, hdet]; exact g.isUnit.map detMonoidHom), ?_,
+    fun i j ↦ by simp [hC]⟩
+  ext k l
+  obtain ⟨i, rfl⟩ := w.right.surjective k
+  obtain ⟨j, rfl⟩ := w.right.surjective l
+  simp only [Units.val_mul, coe_iwahoriWeylLift_mul_mul_inv_apply, GeneralLinearGroup.map_apply,
+    GeneralLinearGroup.val_mk'', submatrix_apply, Perm.inv_def, symm_apply_apply, hC, hg]
+  by_cases h0 : h i j = 0
+  · simp [h0]
+  · rw [map_mul, map_mul, map_pow_toNat_eq_val_zpow (algebraMap O L) hu.symm (hle i j h0),
+      _root_.zpow_add, zpow_natCast, Units.val_mul, Units.val_pow_eq_pow_val, hu, map_pow,
+      mul_assoc]
+
+/-- **Conjugation of an integral matrix into the matrices that are upper triangular modulo `J`.**
+Let `u` be the image in the `O`-algebra `L` of an element `π` of the ideal `J` of `O`, and let
+`w = (a, s)` be an element of the Iwahori–Weyl group. If `a (s i) ≤ a (s j)` at each nonzero entry
+`(i, j)` of `g ∈ GL_n(O)`, and `a (s i) < a (s j)` if moreover `s j < s i` and the entry is not in
+`J`, then the conjugate of `g` by the lift of `w` comes from a matrix in `GL_n(O)` that is upper
+triangular modulo `J`. If `O` is a local ring and `J` is its maximal ideal, these matrices form the
+Iwahori subgroup. -/
+theorem iwahoriWeylLift_mul_map_mul_inv_mem_map_upperTriangularCongruenceSubgroup
+    [LinearOrder ι] {J : Ideal O} (hπ : π ∈ J) (hu : (u : L) = algebraMap O L π)
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι} {g : GL ι O}
+    (hle : ∀ i j, g i j ≠ 0 → w.left (w.right i) ≤ w.left (w.right j))
+    (hlt : ∀ i j, g i j ∉ J → w.right j < w.right i →
+      w.left (w.right i) < w.left (w.right j)) :
+    iwahoriWeylLift u w * GeneralLinearGroup.map (algebraMap O L) g * (iwahoriWeylLift u w)⁻¹ ∈
+      (upperTriangularCongruenceSubgroup ι J).map (GeneralLinearGroup.map (algebraMap O L)) := by
+  obtain ⟨x, hx, hx'⟩ := exists_map_eq_iwahoriWeylLift_mul_map_mul_inv hu (w := w) (g := g) 0 g.val
+    (by simp) (by simpa using hle)
+  refine ⟨x, mem_upperTriangularCongruenceSubgroup_iff.2 fun k l hlk ↦ ?_, hx⟩
+  obtain ⟨i, rfl⟩ := w.right.surjective k
+  obtain ⟨j, rfl⟩ := w.right.surjective l
+  rw [hx']
+  by_cases h : g i j ∈ J
+  · exact Ideal.mul_mem_left _ _ h
+  · have : (w.left (w.right i)).toAdd < (w.left (w.right j)).toAdd :=
+      Multiplicative.toAdd_lt.2 (hlt i j h hlk)
+    exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hπ _ (by simpa using this))
+
+/-- **Conjugation of a matrix that is upper triangular modulo `π`.** Let `u` be the image of `π ∈ O`
+in the `O`-algebra `L`, let `w = (a, r)` be an element of the Iwahori–Weyl group, and let
+`g ∈ GL_n(O)` be upper triangular modulo `π`. Conjugation by the lift of `w` moves the position
+`(i, j)` to `(r i, r j)`. If `[r j < r i] ≤ [j < i] + a (r j) - a (r i)` for every nonzero entry
+`(i, j)` of `g`, then the conjugate of `g` also comes from a matrix in `GL_n(O)` that is upper
+triangular modulo `π`. -/
+theorem iwahoriWeylLift_mul_map_mul_inv_mem_map_upperTriangularCongruenceSubgroup_of_ite_le
+    [LinearOrder ι] (hu : (u : L) = algebraMap O L π)
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι} {g : GL ι O}
+    (hg : g ∈ upperTriangularCongruenceSubgroup ι (Ideal.span {π}))
+    (hw : ∀ i j, g i j ≠ 0 → (if w.right j < w.right i then 1 else 0) ≤
+      (if j < i then 1 else 0) + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd) :
+    iwahoriWeylLift u w * GeneralLinearGroup.map (algebraMap O L) g * (iwahoriWeylLift u w)⁻¹ ∈
+      (upperTriangularCongruenceSubgroup ι (Ideal.span {π})).map
+        (GeneralLinearGroup.map (algebraMap O L)) := by
+  -- Divide the entries of `g` below the diagonal by `π`.
+  have hh (i j : ι) : ∃ c, g i j = π ^ (if j < i then 1 else 0) * c ∧ (g i j = 0 → c = 0) := by
+    by_cases h0 : g i j = 0
+    · exact ⟨0, by simp [h0]⟩
+    by_cases hij : j < i
+    · obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.1
+        (mem_upperTriangularCongruenceSubgroup_iff.1 hg hij)
+      exact ⟨c, by simp [hij, hc], fun h ↦ absurd h h0⟩
+    · exact ⟨g i j, by simp [hij], fun h ↦ absurd h h0⟩
+  choose h hh h0 using hh
+  have ha (i j) (hij : h i j ≠ 0) : (if w.right j < w.right i then 1 else 0) ≤
+      (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd + (if j < i then 1 else 0 : ℕ) := by
+    have := hw i j (mt (h0 i j) hij)
+    push_cast
+    omega
+  obtain ⟨x, hx, hx'⟩ := exists_map_eq_iwahoriWeylLift_mul_map_mul_inv hu (w := w)
+    (fun i j ↦ if j < i then 1 else 0) (.of h) (fun i j ↦ by rw [of_apply]; exact hh i j)
+    fun i j hij ↦ le_trans (by split_ifs <;> decide) (ha i j (by rwa [of_apply] at hij))
+  refine ⟨x, mem_upperTriangularCongruenceSubgroup_iff.2 fun k l hlk ↦
+    Ideal.mem_span_singleton.2 ?_, hx⟩
+  obtain ⟨i, rfl⟩ := w.right.surjective k
+  obtain ⟨j, rfl⟩ := w.right.surjective l
+  rw [hx', of_apply]
+  by_cases hij : h i j = 0
+  · simp [hij]
+  · have := ha i j hij
+    rw [ite_eq_left hlk] at this
+    exact dvd_mul_of_dvd_left (dvd_pow_self π (by omega)) _
+
+end Integral
 
 section Iwahori
 
@@ -692,48 +864,6 @@ variable {ι O L : Type*} [Fintype ι] [LinearOrder ι] [CommRing O] [IsLocalRin
   [Algebra O L] {u : Lˣ} {π : O} (hπ : π ∈ maximalIdeal O) (hu : (u : L) = algebraMap O L π)
 
 include hπ hu
-
-/-- **Conjugation of an integral matrix into the Iwahori subgroup.** Let `u` be the image in the
-`O`-algebra `L` of an element `π` of the maximal ideal of the local ring `O`, and let `w = (a, s)`
-be an element of the Iwahori–Weyl group. If `a (s i) ≤ a (s j)` at each nonzero entry `(i, j)` of
-`g ∈ GL_n(O)`, and `a (s i) < a (s j)` if moreover `s j < s i` and the entry is not in the maximal
-ideal, then conjugation by the lift of `w` maps `g` into the Iwahori subgroup of `GL_n(L)`. -/
-theorem iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori
-    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι} {g : GL ι O}
-    (hle : ∀ i j, g i j ≠ 0 → w.left (w.right i) ≤ w.left (w.right j))
-    (hlt : ∀ i j, g i j ∉ maximalIdeal O → w.right j < w.right i →
-      w.left (w.right i) < w.left (w.right j)) :
-    iwahoriWeylLift u w * GeneralLinearGroup.map (algebraMap O L) g * (iwahoriWeylLift u w)⁻¹ ∈
-      (iwahori ι O).map (GeneralLinearGroup.map (algebraMap O L)) := by
-  let e (i j : ι) : ℤ := -(w.left i).toAdd + (w.left j).toAdd
-  have he0 {i j : ι} (h : g (w.right⁻¹ i) (w.right⁻¹ j) ≠ 0) : 0 ≤ e i j := by
-    simpa [e, neg_add_eq_sub] using hle _ _ h
-  -- the conjugate has entries in `O`
-  let C : Matrix ι ι O := .of fun i j ↦ π ^ (e i j).toNat * g (w.right⁻¹ i) (w.right⁻¹ j)
-  have hCe (i j : ι) : C i j = π ^ (e i j).toNat * g (w.right⁻¹ i) (w.right⁻¹ j) :=
-    of_apply _ i j
-  have hC : C.map (algebraMap O L) = (iwahoriWeylLift u w *
-      GeneralLinearGroup.map (algebraMap O L) g * (iwahoriWeylLift u w)⁻¹).val := by
-    ext i j
-    rw [Units.val_mul, Units.val_mul, coe_iwahoriWeylLift_mul_mul_inv_apply, map_apply, hCe,
-      GeneralLinearGroup.map_apply, map_mul]
-    by_cases h : g (w.right⁻¹ i) (w.right⁻¹ j) = 0
-    · rw [h, map_zero, mul_zero, mul_zero]
-    · rw [map_pow_toNat_eq_val_zpow (algebraMap O L) hu.symm (he0 h)]
-      simp only [e, neg_add_eq_sub]
-  -- the offsets of the exponents add up to `0`, so the determinant does not change
-  have hdet : C.det = g.val.det := by
-    rw [← det_submatrix_equiv_self w.right⁻¹ g.val]
-    simpa [C, e] using (g.val.submatrix ⇑w.right⁻¹ ⇑w.right⁻¹).det_pow_toNat_mul
-      (fun i ↦ -(w.left i).toAdd) (fun j ↦ (w.left j).toAdd)
-      (fun i j h ↦ by_contra fun h' ↦ (he0 h').not_gt h) π
-  refine ⟨.mk'' C (hdet ▸ g.isUnit.map detMonoidHom),
-    mem_upperTriangularCongruenceSubgroup_iff.2 fun i j hij ↦ ?_, Units.ext hC⟩
-  rw [GeneralLinearGroup.val_mk'', hCe]
-  by_cases h : g (w.right⁻¹ i) (w.right⁻¹ j) ∈ maximalIdeal O
-  · exact Ideal.mul_mem_left _ _ h
-  · have : 0 < e i j := by simpa [e, neg_add_eq_sub, hij] using hlt _ _ h
-    exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hπ _ (by omega))
 
 /-- **Products of Iwahori double cosets.** Let `u` be the image in the `O`-algebra `L` of an element
 of the maximal ideal of the local ring `O`, let `w₁ = (a, s)` and `w₂ = (c, t)` be elements of the
@@ -769,7 +899,8 @@ theorem iwahoriWeylLift_mul_mul_iwahoriWeylLift_mem_doubleCoset {α : Type*} [Li
     (not_lt.1 fun h ↦ hij (mem_upperTriangularCongruenceSubgroup_iff.1 hk h)).lt_of_ne hne
   have hl₀ {i j : ι} (hij : l i j ≠ 0) (hne : i ≠ j) : ν j < ν i := not_le.1 fun h ↦ hij <|
     (blockUnitriangular_iff_forall_le.1 hl' i j (toDual_le_toDual.2 h)).trans (one_apply_ne hne)
-  have hl₁ := iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori hπ hu (w := w₁) (g := l)
+  have hl₁ := iwahoriWeylLift_mul_map_mul_inv_mem_map_upperTriangularCongruenceSubgroup hπ hu
+    (w := w₁) (g := l)
     (fun i j hij ↦ by
       rcases eq_or_ne i j with rfl | hne
       exacts [le_rfl, (h₁ i j (hl₀ hij hne)).1])
@@ -777,7 +908,8 @@ theorem iwahoriWeylLift_mul_mul_iwahoriWeylLift_mem_doubleCoset {α : Type*} [Li
       have hne : i ≠ j := by rintro rfl; exact hr.false
       exact (h₁ i j (hl₀ (fun h ↦ hij (h ▸ zero_mem _)) hne)).2 (hlt hl hij hne) hr)
   have hh₀ {i j : ι} (hij : h i j ≠ 0) : ν i ≤ ν j := not_lt.1 fun h ↦ hij (hh' h)
-  have hh₂ := iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori hπ hu (w := w₂⁻¹) (g := h)
+  have hh₂ := iwahoriWeylLift_mul_map_mul_inv_mem_map_upperTriangularCongruenceSubgroup hπ hu
+    (w := w₂⁻¹) (g := h)
     (fun i j hij ↦ by simpa using (h₂ i j (hh₀ hij)).1)
     (fun i j hij hr ↦ by
       have hne : i ≠ j := by rintro rfl; exact hr.false

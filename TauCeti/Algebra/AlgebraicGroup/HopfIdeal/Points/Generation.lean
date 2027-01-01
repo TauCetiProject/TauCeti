@@ -162,8 +162,9 @@ theorem exists_hopfIdeal_isPrime_forall_mem_of_toIdeal_le_ker {ι : Type*} {B : 
     (fun _ hx ↦ Bialgebra.mem_productIdeal.mp (hmul hx))
     (fun _ hx ↦ by simpa using RingHom.mem_ker.mp (hPε hx)) fun _ hx ↦ hinv hx
   exact ⟨Q, hPp,
-    fun i ↦ hleast ⟨RingHom.ker_isPrime _, hφ i,
-      (φ i).containsBasicOpenPoints_ker (φ i).finitePresentation_of_isNoetherianRing (hS i)⟩,
+    fun i ↦ have := RingHom.ker_isPrime (φ i : H →+* B i)
+      hleast ⟨this, hφ i, (φ i).containsBasicOpenPoints_ker
+        (φ i).finitePresentation_of_isNoetherianRing (hS i)⟩,
     fun _ hz ↦ Q.mem_of_containsBasicOpenPoints_of_toIdeal_le_ker (hP := hPp) hPS hz⟩
 
 end TauCeti.HopfAlgebra

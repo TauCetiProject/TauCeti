@@ -28,7 +28,7 @@ complete minor on `h` vertices.
 
 * N. Alon, P. Seymour and R. Thomas, *A separator theorem for nonplanar graphs*,
   J. Amer. Math. Soc. 3 (1990), 801-808, <https://doi.org/10.1090/S0894-0347-1990-1065053-0>,
-  Section 1.
+  Section 3.
 -/
 
 public section
