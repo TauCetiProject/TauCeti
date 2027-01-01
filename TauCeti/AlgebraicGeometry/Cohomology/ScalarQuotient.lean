@@ -327,6 +327,16 @@ theorem cohomologyZeroScalarQuotientEquivOfIsAffine_cohomologyMap (x : Cohomolog
     (cohomologyZeroEquiv M x)).symm
   exact (congrArg _ h).trans (Submodule.quotEquivOfEq_mk _ _ _ _)
 
+/-- Under the inverse of `cohomologyZeroScalarQuotientEquivOfIsAffine`, the residue class of a
+global section is the reduction of the corresponding class of `H⁰(X, M)`. -/
+@[simp]
+theorem cohomologyZeroScalarQuotientEquivOfIsAffine_symm_mk (s : Γ(M, ⊤)) :
+    (cohomologyZeroScalarQuotientEquivOfIsAffine M R a).symm (Submodule.Quotient.mk s) =
+      cohomologyMap (cokernel.π (M.globalSectionsSmul (baseRingToGlobalSections R X a))) 0
+        ((cohomologyZeroEquiv M).symm s) := by
+  rw [LinearEquiv.symm_apply_eq, cohomologyZeroScalarQuotientEquivOfIsAffine_cohomologyMap,
+    AddEquiv.apply_symm_apply]
+
 end Affine
 
 end AlgebraicGeometry.Scheme.Modules

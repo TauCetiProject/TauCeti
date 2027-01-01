@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.CoherentHomology
 public import TauCeti.AlgebraicGeometry.Cohomology.Affine
 public import TauCeti.AlgebraicGeometry.Modules.InternalHom.Quasicoherent
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Coherent homology of an affine scheme
@@ -36,9 +37,11 @@ homology of Calegari–Geraghty.
 * `CoherentHomology.zeroEquivOfIsAffine`: on an affine scheme, `H_0(Y, F ⊗ O/(a))` is the Matlis
   dual of `Γ(Y, Hom(F, Ωᵈ_{Y/O}))/a`; `CoherentHomology.zeroEquivOfIsAffine_apply_mk` evaluates it
   on residue classes of global sections.
+* `CoherentHomology.specUnitDualCoefficientSectionsEquiv`: `Γ(Spec O, Hom(𝒪, Ω⁰)) ≃ O`.
 * `CoherentHomology.specUnitEquiv`: for `a ≠ 0`, `H_0(Spec O, 𝒪 ⊗ O/(a)) ≃ O/(a)`;
   `CoherentHomology.divQuotient_specUnitEquiv_apply` says that a functional `λ` goes to the class
-  `x` with `x/a = λ(1)` modulo `O`.
+  `x` with `x/a = λ(1)` modulo `O`, and `CoherentHomology.specUnitEquiv_symm_apply_apply`
+  evaluates the inverse.
 
 ## References
 
@@ -94,9 +97,23 @@ theorem zeroEquivOfIsAffine_apply_mk (a : O) (l : CoherentHomology O K d F a 0)
         (cohomologyMap (cokernel.π (((ihom F).obj (differentialForms O (Y ↘ Spec (.of O)) d)
           ).globalSectionsSmul (baseRingToGlobalSections O Y a))) 0
           ((cohomologyZeroEquiv _).symm s)) := by
-  rw [zeroEquivOfIsAffine, LinearEquiv.restrictScalars_apply, MatlisDual.congr_apply]
-  refine congrArg _ ((LinearEquiv.symm_apply_eq _).mpr ?_)
-  rw [cohomologyZeroScalarQuotientEquivOfIsAffine_cohomologyMap, AddEquiv.apply_symm_apply]
+  rw [zeroEquivOfIsAffine, LinearEquiv.restrictScalars_apply, MatlisDual.congr_apply,
+    cohomologyZeroScalarQuotientEquivOfIsAffine_symm_mk]
+
+/-- Under the inverse of `zeroEquivOfIsAffine`, the functional attached to `φ` evaluates on the
+reduction modulo `a` of the class of a global section `s` of `Hom(F, Ωᵈ_{Y/O})` as `φ` does on the
+residue class of `s`. -/
+@[simp]
+theorem zeroEquivOfIsAffine_symm_apply_apply (a : O)
+    (φ : MatlisDual O (K ⧸ LinearMap.range (Algebra.linearMap O K))
+      (QuotSMulTop a Γ((ihom F).obj (differentialForms O (Y ↘ Spec (.of O)) d), ⊤)))
+    (s : Γ((ihom F).obj (differentialForms O (Y ↘ Spec (.of O)) d), ⊤)) :
+    MatlisDual.equivLinearMap _ _ _ ((zeroEquivOfIsAffine K d F a).symm φ)
+        (cohomologyMap (cokernel.π (((ihom F).obj (differentialForms O (Y ↘ Spec (.of O)) d)
+          ).globalSectionsSmul (baseRingToGlobalSections O Y a))) 0
+          ((cohomologyZeroEquiv _).symm s)) =
+      MatlisDual.equivLinearMap _ _ _ φ (Submodule.Quotient.mk s) := by
+  rw [← zeroEquivOfIsAffine_apply_mk, LinearEquiv.apply_symm_apply]
 
 end Affine
 
@@ -113,8 +130,9 @@ private def specUnitDualCoefficientIso :
   (differentialFormsZeroIso O (Spec (.of O) ↘ Spec (.of O))).symm ≪≫
     unitNatIso.app (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0)
 
-/-- The global sections of the Serre-dual coefficient `Hom(𝒪, Ω⁰)` on `Spec O` are `O`. -/
-private def specUnitDualCoefficientSectionsEquiv :
+/-- The global sections of the Serre-dual coefficient `Hom(𝒪, Ω⁰)` on `Spec O` are `O`, through
+`Ω⁰ ≅ 𝒪`, `Hom(𝒪, M) ≅ M` and `Γ(Spec O, 𝒪) ≅ O`. -/
+def specUnitDualCoefficientSectionsEquiv :
     Γ((ihom (𝟙_ (Spec (.of O)).Modules)).obj
       (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0), ⊤) ≃ₗ[O] O where
   toFun s := (Scheme.ΓSpecIso (.of O)).hom ((specUnitDualCoefficientIso (O := O)).inv.app ⊤ s)
@@ -138,14 +156,47 @@ private def specUnitDualCoefficientSectionsEquiv :
       ((specUnitDualCoefficientIso (O := O)).modules_hom_inv_id_app_apply ⊤ _)).trans
       (Iso.inv_hom_id_apply (Scheme.ΓSpecIso (.of O)) r)
 
+/-- `specUnitDualCoefficientSectionsEquiv` sends a section to the function it corresponds to. -/
+theorem specUnitDualCoefficientSectionsEquiv_apply
+    (s : Γ((ihom (𝟙_ (Spec (.of O)).Modules)).obj
+      (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0), ⊤)) :
+    specUnitDualCoefficientSectionsEquiv s = (Scheme.ΓSpecIso (.of O)).hom
+      (((unitNatIso.app (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0)).inv ≫
+        (differentialFormsZeroIso O (Spec (.of O) ↘ Spec (.of O))).hom).app ⊤ s) := by
+  simp only [specUnitDualCoefficientSectionsEquiv, LinearEquiv.coe_mk, LinearMap.coe_mk,
+    AddHom.coe_mk, specUnitDualCoefficientIso, Iso.trans_inv, Iso.symm_inv]
+
+/-- The inverse of `specUnitDualCoefficientSectionsEquiv` sends a function to the corresponding
+section. -/
+theorem specUnitDualCoefficientSectionsEquiv_symm_apply (r : O) :
+    specUnitDualCoefficientSectionsEquiv.symm r =
+      ((differentialFormsZeroIso O (Spec (.of O) ↘ Spec (.of O))).inv ≫
+        (unitNatIso.app (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0)).hom).app ⊤
+          ((Scheme.ΓSpecIso (.of O)).inv r) := by
+  simp only [specUnitDualCoefficientSectionsEquiv, LinearEquiv.coe_symm_mk,
+    specUnitDualCoefficientIso, Iso.trans_hom, Iso.symm_hom]
+
 /-- `O/(a)` is the reduction modulo `a` of the global sections of `Hom(𝒪, Ω⁰)` on `Spec O`. -/
 private def quotientEquivQuotSMulTop (a : O) :
     (O ⧸ Ideal.span {a}) ≃ₗ[O] QuotSMulTop a Γ((ihom (𝟙_ (Spec (.of O)).Modules)).obj
       (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0), ⊤) :=
-  (Submodule.quotEquivOfEq (Ideal.span {a}) (a • ⊤) (by
-    rw [← Submodule.ideal_span_singleton_smul, smul_eq_mul, Ideal.mul_top])).trans
+  (QuotSMulTop.equivQuotSpanSingleton a).symm.trans
     (Submodule.Quotient.equiv _ _ (specUnitDualCoefficientSectionsEquiv (O := O)).symm (by
       rw [Submodule.map_pointwise_smul, Submodule.map_top, LinearEquiv.range]))
+
+private theorem quotientEquivQuotSMulTop_mk (a r : O) :
+    quotientEquivQuotSMulTop a (Ideal.Quotient.mk _ r) =
+      Submodule.Quotient.mk (specUnitDualCoefficientSectionsEquiv.symm r) := by
+  rw [quotientEquivQuotSMulTop, LinearEquiv.trans_apply,
+    QuotSMulTop.equivQuotSpanSingleton_symm_mk, Submodule.Quotient.equiv_apply]
+  exact Submodule.mapQ_apply _ _ _ r
+
+private theorem quotientEquivQuotSMulTop_symm_mk (a : O)
+    (s : Γ((ihom (𝟙_ (Spec (.of O)).Modules)).obj
+      (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0), ⊤)) :
+    (quotientEquivQuotSMulTop a).symm (Submodule.Quotient.mk s) =
+      Ideal.Quotient.mk _ (specUnitDualCoefficientSectionsEquiv s) := by
+  rw [LinearEquiv.symm_apply_eq, quotientEquivQuotSMulTop_mk, LinearEquiv.symm_apply_apply]
 
 /-- **The coherent homology of the point.** For `a ≠ 0`, the degree-zero coherent homology
 `H_0(Spec O, 𝒪 ⊗ O/(a))` of `Spec O` over itself, in relative dimension `0`, is `O/(a)`: it is the
@@ -160,6 +211,7 @@ def specUnitEquiv {a : O} (ha : a ≠ 0) :
 /-- `specUnitEquiv` sends a functional `λ` to the class `x ∈ O/(a)` with `x/a = λ(1)` modulo `O`,
 where `1` is the reduction modulo `a` of the class of the global section of `Hom(𝒪, Ω⁰)`
 corresponding to the function `1` on `Spec O`. -/
+@[simp]
 theorem divQuotient_specUnitEquiv_apply {a : O} (ha : a ≠ 0)
     (l : CoherentHomology O K 0 (𝟙_ (Spec (.of O)).Modules) a 0) :
     divQuotient a (specUnitEquiv K ha l) =
@@ -167,19 +219,32 @@ theorem divQuotient_specUnitEquiv_apply {a : O} (ha : a ≠ 0)
         (cohomologyMap (cokernel.π (((ihom (𝟙_ (Spec (.of O)).Modules)).obj
           (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0)).globalSectionsSmul
             (baseRingToGlobalSections O (Spec (.of O)) a))) 0
-          ((cohomologyZeroEquiv _).symm
-            (((differentialFormsZeroIso O (Spec (.of O) ↘ Spec (.of O))).inv ≫
-              (unitNatIso.app (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0)).hom).app ⊤
-                ((Scheme.ΓSpecIso (.of O)).inv 1)))) := by
+          ((cohomologyZeroEquiv _).symm (specUnitDualCoefficientSectionsEquiv.symm 1))) := by
   rw [specUnitEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     LinearEquiv.restrictScalars_apply,
     IsDiscreteValuationRing.divQuotient_quotientEquivMatlisDual_symm_apply,
-    LinearEquiv.restrictScalars_apply, MatlisDual.congr_apply]
-  -- The class `1 ∈ O/(a)` is the residue class of the global section corresponding to `1 ∈ O`.
-  have h1 : quotientEquivQuotSMulTop a (1 : O ⧸ Ideal.span {a}) =
-      Submodule.Quotient.mk ((specUnitDualCoefficientSectionsEquiv (O := O)).symm 1) := (rfl)
-  rw [h1, zeroEquivOfIsAffine_apply_mk]
-  rfl
+    LinearEquiv.restrictScalars_apply, MatlisDual.congr_apply,
+    ← (Ideal.Quotient.mk (Ideal.span {a})).map_one, quotientEquivQuotSMulTop_mk,
+    zeroEquivOfIsAffine_apply_mk]
+
+/-- The inverse of `specUnitEquiv` sends a class `x ∈ O/(a)` to the functional whose value on the
+reduction modulo `a` of the class of a global section `s` of `Hom(𝒪, Ω⁰)` is `rx/a` modulo `O`,
+where `r ∈ O` is the function corresponding to `s`. -/
+@[simp]
+theorem specUnitEquiv_symm_apply_apply {a : O} (ha : a ≠ 0) (x : O ⧸ Ideal.span {a})
+    (s : Γ((ihom (𝟙_ (Spec (.of O)).Modules)).obj
+      (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0), ⊤)) :
+    MatlisDual.equivLinearMap _ _ _ ((specUnitEquiv K ha).symm x)
+        (cohomologyMap (cokernel.π (((ihom (𝟙_ (Spec (.of O)).Modules)).obj
+          (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0)).globalSectionsSmul
+            (baseRingToGlobalSections O (Spec (.of O)) a))) 0
+          ((cohomologyZeroEquiv _).symm s)) =
+      divQuotient a (Ideal.Quotient.mk _ (specUnitDualCoefficientSectionsEquiv s) * x) := by
+  rw [specUnitEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_trans_apply,
+    zeroEquivOfIsAffine_symm_apply_apply, LinearEquiv.restrictScalars_symm_apply,
+    MatlisDual.congr_symm, MatlisDual.congr_apply, quotientEquivQuotSMulTop_symm_mk,
+    LinearEquiv.restrictScalars_symm_apply, LinearEquiv.symm_symm,
+    IsDiscreteValuationRing.quotientEquivMatlisDual_apply_apply]
 
 end Spec
 
