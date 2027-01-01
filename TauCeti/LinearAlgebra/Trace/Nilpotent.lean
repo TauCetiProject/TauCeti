@@ -284,7 +284,10 @@ theorem isNilpotent_of_forall_aeval_ad_eq_trace_mul_eq_zero (x : End K M) (hx : 
       trace_eq_matrix_trace _ v, Matrix.trace]
     exact Finset.sum_congr rfl <| by simp [toMatrix_apply, hyv, hsv]
   have hsq : ∑ i, f (μ i) ^ 2 = 0 := by
-    simpa [φ, ← smul_eq_mul, Rat.cast_smul_eq_qsmul, sq] using congrArg f hsum
+    rw [← map_zero f, ← hsum, map_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    simp only [φ]
+    rw [← Rat.smul_def, map_smul, smul_eq_mul, sq]
   exact fun i ↦ eq_zero_of_pow_eq_zero
     ((Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _).mp hsq i (Finset.mem_univ i))
 

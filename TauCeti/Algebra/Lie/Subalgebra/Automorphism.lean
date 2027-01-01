@@ -22,8 +22,8 @@ The file gives criteria for this: an involutive automorphism mapping `H` into it
 by `-1` on `H`, normalises it. Over a field, any automorphism mapping a finite-dimensional `H` into
 itself does.
 
-Nothing here involves weights or nilpotence. What a normalising automorphism does to the root spaces of `H` is in
-`TauCeti/Algebra/Lie/Weights/Automorphism.lean`.
+Nothing here involves weights or nilpotence. What a normalising automorphism does to the root spaces
+of `H` is in `TauCeti/Algebra/Lie/Weights/Automorphism.lean`.
 
 ## Main results
 

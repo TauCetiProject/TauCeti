@@ -561,18 +561,27 @@ theorem lie_eq_zero_of_forall_ker_toEnd_e_inf_eigenspace (t : IsSl2TripleOrZero 
 
 /-! ### Traces of the neutral element on subspaces -/
 
-/-- Let `W` be a subspace stable under `e`. Then the part of `W` of weight `-n` has dimension at most
-that of the part of weight `n`. -/
+/-- For a subspace `W` stable under `e`, the map `eⁿ` embeds the part of `W` of weight `-n` in the
+part of weight `n`. -/
+private theorem exists_injective_inf_eigenspace_neg (t : IsSl2TripleOrZero h e f)
+    {W : Submodule K M} (he : ∀ w ∈ W, toEnd K L M e w ∈ W) (n : ℕ) :
+    ∃ g : (W ⊓ (toEnd K L M h).eigenspace (-(n : K)) : Submodule K M) →ₗ[K]
+      (W ⊓ (toEnd K L M h).eigenspace (n : K) : Submodule K M),
+        Function.Injective g ∧ ∀ x, (g x : M) = (toEnd K L M e ^ n) x := by
+  have hbij := t.bijOn_toEnd_e_pow_eigenspace_neg (K := K) (M := M) n
+  refine ⟨(toEnd K L M e ^ n).restrict fun x hx ↦
+    ⟨End.pow_apply_mem_of_forall_mem n he x hx.1, hbij.mapsTo hx.2⟩, fun x y hxy ↦
+      Subtype.ext (hbij.injOn x.property.2 y.property.2 (congrArg Subtype.val hxy)),
+        fun x ↦ LinearMap.coe_restrict_apply _ x⟩
+
+/-- Let `W` be a subspace stable under `e`. Then the part of `W` of weight `-n` has dimension at
+most that of the part of weight `n`. -/
 theorem finrank_inf_eigenspace_neg_le (t : IsSl2TripleOrZero h e f) {W : Submodule K M}
     (he : ∀ w ∈ W, toEnd K L M e w ∈ W) (n : ℕ) :
     finrank K (W ⊓ (toEnd K L M h).eigenspace (-(n : K)) : Submodule K M) ≤
-      finrank K (W ⊓ (toEnd K L M h).eigenspace (n : K) : Submodule K M) := by
-  -- The injective map `eⁿ : M_(-n) → M_n` embeds the first part in the second.
-  have hbij := t.bijOn_toEnd_e_pow_eigenspace_neg (K := K) (M := M) n
-  refine LinearMap.finrank_le_finrank_of_injective
-    (f := (toEnd K L M e ^ n).restrict fun x hx ↦
-      ⟨End.pow_apply_mem_of_forall_mem n he x hx.1, hbij.mapsTo hx.2⟩) fun x y hxy ↦
-    Subtype.ext (hbij.injOn x.property.2 y.property.2 (congrArg Subtype.val hxy))
+      finrank K (W ⊓ (toEnd K L M h).eigenspace (n : K) : Submodule K M) :=
+  let ⟨_, hg, _⟩ := t.exists_injective_inf_eigenspace_neg he n
+  LinearMap.finrank_le_finrank_of_injective hg
 
 /-- Let `W` be a subspace stable under `e`, and let `v ∉ W` be a vector of weight `-n` such that
 `eⁿ v ∈ W`. Then the part of `W` of weight `-n` has smaller dimension than that of weight `n`. -/
@@ -583,15 +592,11 @@ theorem finrank_inf_eigenspace_neg_lt (t : IsSl2TripleOrZero h e f) {W : Submodu
     finrank K (W ⊓ (toEnd K L M h).eigenspace (-(n : K)) : Submodule K M) <
       finrank K (W ⊓ (toEnd K L M h).eigenspace (n : K) : Submodule K M) := by
   have hbij := t.bijOn_toEnd_e_pow_eigenspace_neg (K := K) (M := M) n
-  let g := (toEnd K L M e ^ n).restrict (p := W ⊓ (toEnd K L M h).eigenspace (-(n : K)))
-    (q := W ⊓ (toEnd K L M h).eigenspace (n : K)) fun x hx ↦
-      ⟨End.pow_apply_mem_of_forall_mem n he x hx.1, hbij.mapsTo hx.2⟩
-  refine (t.finrank_inf_eigenspace_neg_le he n).lt_of_ne fun h ↦ hvW ?_
-  have hg : Function.Injective g := fun x y hxy ↦
-    Subtype.ext (hbij.injOn x.property.2 y.property.2 (congrArg Subtype.val hxy))
+  obtain ⟨g, hg, hge⟩ := t.exists_injective_inf_eigenspace_neg he n
+  refine (LinearMap.finrank_le_finrank_of_injective hg).lt_of_ne fun h ↦ hvW ?_
   obtain ⟨w, hw⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank h).mp hg
     ⟨_, hev, hbij.mapsTo hv⟩
-  exact hbij.injOn w.property.2 hv (congrArg Subtype.val hw) ▸ w.property.1
+  exact hbij.injOn w.property.2 hv ((hge w).symm.trans (congrArg Subtype.val hw)) ▸ w.property.1
 
 /-- **Positivity of the trace of `h` on a subspace.** Let an `sl₂` triple act on a
 finite-dimensional module, and let `W` be a subspace stable under `h` and `e`. Suppose that some
@@ -623,29 +628,22 @@ theorem exists_natCast_eq_trace_toEnd_h_restrict (t : IsSl2TripleOrZero h e f) {
   let D (n : ℤ) : ℕ := finrank K (W ⊓ E n : Submodule K M)
   have hD (n : ℤ) : finrank K (End.eigenspace ((toEnd K L M h).restrict hh) (n : K)) = D n :=
     End.finrank_eigenspace_restrict hh _
-  have hneg (n : ℕ) : E (-n) = (toEnd K L M h).eigenspace (-(n : K)) := by simp [E]
-  have hpos (n : ℕ) : E n = (toEnd K L M h).eigenspace (n : K) := by simp [E]
+  have hE_neg (n : ℕ) : E (-n) = (toEnd K L M h).eigenspace (-(n : K)) := by simp [E]
+  have hE (n : ℕ) : E n = (toEnd K L M h).eigenspace (n : K) := by simp [E]
   have hle (n : ℕ) : D (-n) ≤ D n := by
     simp only [D]
-    rw [hneg, hpos]
+    rw [hE_neg, hE]
     exact t.finrank_inf_eigenspace_neg_le he n
   have hlt : D (-j) < D j := by
     simp only [D]
-    rw [hneg, hpos]
+    rw [hE_neg, hE]
     exact t.finrank_inf_eigenspace_neg_lt he hv hvW hev
-  have hjs : (j : ℤ) ∈ Finset.Icc (-N : ℤ) N := hNs j fun h ↦
-    (Nat.zero_le _).not_gt (by rwa [← hD j, h, finrank_bot] at hlt)
-  -- The terms of the sum at `n` and `-n` add up to `(D n - D (-n)) * n`.
+  have hjN : (j : ℤ) ≤ N := (Finset.mem_Icc.mp (hNs j fun h ↦
+    (Nat.zero_le _).not_gt (by rwa [← hD j, h, finrank_bot] at hlt))).2
   have hpos : 0 < ∑ n ∈ Finset.Icc (-N : ℤ) N, (D n : ℤ) * n := by
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hj
-    rw [Finset.sum_Icc_neg_natCast_eq_add_sum_range, mul_zero, zero_add]
-    have hterm (m : ℕ) : (D (-(m + 1)) : ℤ) * (-(m + 1)) + D (m + 1) * (m + 1) =
-      ((D (m + 1) : ℤ) - D (-(m + 1))) * (m + 1) := by ring
-    simp only [hterm]
-    refine Finset.sum_pos' (fun m _ ↦ mul_nonneg ?_ (by omega))
-      ⟨i, Finset.mem_range.mpr (by simp at hjs; omega), mul_pos ?_ (by omega)⟩
-    · exact sub_nonneg.mpr (by exact_mod_cast hle (m + 1))
-    · exact sub_pos.mpr (by exact_mod_cast hlt)
+    simpa only [Int.cast_id] using Finset.sum_Icc_neg_natCast_mul_intCast_pos
+      (D := fun n ↦ (D n : ℤ)) (fun n _ _ ↦ Int.ofNat_le.mpr (hle n)) (Nat.pos_of_ne_zero hj)
+      (Int.ofNat_le.mp hjN) (Int.ofNat_lt.mpr hlt)
   lift ∑ n ∈ Finset.Icc (-N : ℤ) N, (D n : ℤ) * n to ℕ using hpos.le with m hm
   refine ⟨m, Nat.cast_ne_zero.mpr (by omega), ?_⟩
   rw [htr, ← Int.cast_natCast (R := K) m, hm]

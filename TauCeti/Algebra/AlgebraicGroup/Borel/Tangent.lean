@@ -135,9 +135,11 @@ theorem exists_splitMaximalTorus_trace_differential_mul_eq_zero
     (Comodule.differential (R := k) (H := H) (M := V)).comp (LieSubalgebra.incl _)
   let _ : LieRingModule (B.lieSubalgebra (B := k)) V := LieRingModule.compLieHom V ρ
   have : LieModule k (B.lieSubalgebra (B := k)) V := LieModule.compLieHom V ρ
-  have hρ : toEnd k (B.lieSubalgebra (B := k)) V = ρ := LieModule.toEnd_compLieHom_moduleEnd _
+  have hρ (x : B.lieSubalgebra (B := k)) : toEnd k (B.lieSubalgebra (B := k)) V x =
+      Comodule.differential (R := k) (H := H) (M := V) (x : 𝔤) := by
+    rw [LieModule.toEnd_compLieHom_moduleEnd, LieHom.comp_apply, LieSubalgebra.coe_incl]
   have h := IsNilpotent.traceForm_eq_zero_of_isSolvable (K := k) (M := V)
     (x := (⟨u, hUB hu⟩ : B.lieSubalgebra (B := k))) (by rw [hρ]; exact hU u hu) ⟨_, hy⟩
-  rwa [traceForm_apply_apply, hρ] at h
+  rwa [traceForm_apply_apply, hρ, hρ, ← End.mul_eq_comp] at h
 
 end TauCeti.HopfIdeal

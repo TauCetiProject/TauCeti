@@ -69,6 +69,8 @@ of a perfect Lie subalgebra `L` of `𝔤𝔩(V)` has trace zero on each `L`-subm
   for `x` acting nilpotently and `⁅x, ⁅x, y⁆⁆ = 0`.
 * `LinearMap.BilinForm.Nondegenerate.isFaithful_of_traceForm`: a representation with nondegenerate
   trace form is faithful.
+* `LinearMap.BilinForm.Nondegenerate.subsingleton_of_traceForm_of_not_finite`: if that
+  representation is not finitely generated, the Lie algebra is zero.
 * `LinearEquiv.traceForm_apply_apply_of_forall_lie_eq`: transport of the trace form along a map of
   Lie algebras implemented by an isomorphism of the representations.
 * `TauCeti.traceForm_eq_zero_of_mem_lieIdeal_of_isNilpotent`: over a reduced ring, an ideal `I` is
@@ -176,6 +178,14 @@ theorem _root_.LinearMap.BilinForm.Nondegenerate.isFaithful_of_traceForm
     (hB : (traceForm R L M).Nondegenerate) : IsFaithful R L M where
   injective_toEnd := (injective_iff_map_eq_zero _).mpr fun x hx ↦ hB.1 x fun y ↦ by
     rw [traceForm_apply_apply, hx, LinearMap.zero_comp, map_zero]
+
+omit [IsReduced R] in
+/-- If the trace form of a representation that is not finitely generated is nondegenerate, then the
+Lie algebra is zero, because the traces are zero by convention. -/
+theorem _root_.LinearMap.BilinForm.Nondegenerate.subsingleton_of_traceForm_of_not_finite
+    (hB : (traceForm R L M).Nondegenerate) (hM : ¬ Module.Finite R M) : Subsingleton L :=
+  subsingleton_of_forall_eq 0 fun x ↦ hB.1 x fun y ↦ by
+    rw [traceForm_apply_apply, LinearMap.trace_eq_zero_of_not_finite hM, LinearMap.zero_apply]
 
 omit [IsReduced R] in
 /-- **Transport of the trace form.** Let `M` and `M'` be representations of `L` and `L'`. If a map

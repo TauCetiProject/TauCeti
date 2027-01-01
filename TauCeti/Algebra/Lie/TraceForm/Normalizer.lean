@@ -128,7 +128,7 @@ theorem isNilpotent_toEnd_of_mem_normalizer_of_forall_traceForm_eq_zero
     rw [← hv, sub_eq_zero.mp (hB.1 (⁅z, w⁆ - v) fun u ↦ ?_)]
     rw [map_sub, LinearMap.sub_apply, sub_eq_zero, traceForm_apply_lie_apply, hz, LieHom.map_lie,
       ← LinearMap.trace_lie_mul_eq, ← hv]
-    exact (traceForm_apply_apply k L V v u).symm
+    rw [traceForm_apply_apply, End.mul_eq_comp]
   have hzU : z ∈ U.normalizer := by
     refine (LieSubalgebra.mem_normalizer_iff _ _).mpr fun u hu ↦ ?_
     obtain ⟨v, hv, hvu⟩ := hstab U.toSubmodule
@@ -139,11 +139,16 @@ theorem isNilpotent_toEnd_of_mem_normalizer_of_forall_traceForm_eq_zero
 
 /-- Let `U` be a nilpotently acting subalgebra which contains `N(U) ∩ N(U)^⊥`. Then `U` contains
 `N(U)^⊥`. -/
-private theorem mem_of_forall_traceForm_eq_zero [FiniteDimensional k L] (U : LieSubalgebra k L)
+private theorem mem_of_forall_traceForm_eq_zero (U : LieSubalgebra k L)
     (hU : ∀ x ∈ U, IsNilpotent (toEnd k L V x)) (hB : (traceForm k L V).Nondegenerate)
     (h : ∀ x ∈ U.normalizer, (∀ y ∈ U.normalizer, traceForm k L V x y = 0) → x ∈ U) {x : L}
     (hx : ∀ y ∈ U.normalizer, traceForm k L V x y = 0) : x ∈ U := by
   have := hB.isFaithful_of_traceForm
+  have : FiniteDimensional k L := by
+    by_cases hV : FiniteDimensional k V
+    · exact finite_of_isFaithful k L V
+    · have := hB.subsingleton_of_traceForm_of_not_finite hV
+      infer_instance
   have hn : LieModule.IsNilpotent U L := by
     refine (isNilpotent_iff_forall' (R := k)).mpr fun u ↦ ?_
     exact isNilpotent_ad_of_isNilpotent_toEnd V (hU u u.property)
@@ -180,8 +185,7 @@ theorem exists_le_mem_iff_forall_mem_normalizer
       ∀ x, x ∈ U.normalizer ↔ ∀ y ∈ U, traceForm k L V x y = 0 := by
   by_cases hV : FiniteDimensional k V; swap
   · -- All traces are zero by convention, so `L = 0`.
-    have : Subsingleton L := subsingleton_of_forall_eq 0 fun x ↦ hB.1 x fun y ↦ by
-      rw [traceForm_apply_apply, LinearMap.trace_eq_zero_of_not_finite hV, LinearMap.zero_apply]
+    have := hB.subsingleton_of_traceForm_of_not_finite hV
     refine ⟨U₀, le_rfl, hU₀, hAU₀, fun x ↦ ?_, fun x ↦ ?_⟩ <;> simp [Subsingleton.elim x 0]
   have := hB.isFaithful_of_traceForm
   have : FiniteDimensional k L := finite_of_isFaithful k L V
@@ -223,7 +227,8 @@ theorem exists_le_mem_iff_forall_mem_normalizer
       simp only [LinearMap.BilinForm.mem_orthogonal_iff,
         LieSubalgebra.mem_toSubmodule, h₁, traceForm_comm k L V y]
     rw [← LieSubalgebra.mem_toSubmodule, ← LinearMap.BilinForm.orthogonal_orthogonal hB
-      (traceForm_isSymm k L V).isRefl U.normalizer.toSubmodule, hUo]
+      (traceForm_isSymm k L V).isRefl U.normalizer.toSubmodule, hUo,
+      LinearMap.BilinForm.mem_orthogonal_iff]
     intro y hy
     rw [traceForm_comm]
     exact hx y hy

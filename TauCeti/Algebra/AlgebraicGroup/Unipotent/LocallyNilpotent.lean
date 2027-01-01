@@ -71,9 +71,9 @@ of the logarithm `TauCeti.HopfAlgebra.logPoint` of a point.
   maps.
 * `isNilpotent_ad_derivationComp` in the same namespace: the tangent vectors of a unipotent group
   are `ad`-nilpotent in every affine monoid with finite-dimensional Lie algebra to which it maps.
-* `isNilpotent_differential_of_mem_lieSubalgebra` in the same namespace: the Lie algebra of a
-  unipotent closed subgroup acts nilpotently on every finite-dimensional representation of the
-  ambient group.
+* `isNilpotent_differential_derivationComp` in the same namespace: the tangent vectors of a
+  unipotent group act nilpotently on every finite-dimensional representation of an affine monoid to
+  which it maps. `isNilpotent_differential_of_mem_lieSubalgebra` is the case of a closed subgroup.
 
 ## References
 
@@ -238,6 +238,21 @@ end BaseChange
 
 end unipotentCommHopfAlgProperty
 
+/-- **The tangent vectors of a unipotent group act nilpotently** on every finite-dimensional
+representation of an affine monoid to which it maps. Here `f : K → H` is the comorphism of a
+homomorphism from the unipotent group `Spec H` to the affine monoid `Spec K`. The field is
+arbitrary, and neither needs to be of finite type. -/
+theorem unipotentCommHopfAlgProperty.isNilpotent_differential_derivationComp {k : Type u}
+    {H : Type v} {K : Type*} [Field k] [CommRing H] [HopfAlgebra k H] [CommRing K] [Bialgebra k K]
+    (hH : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k H)) (f : K →ₐc[k] H)
+    (V : Type*) [AddCommGroup V] [Module k V] [Module.Finite k V] [Comodule k K V]
+    (d : Derivation k H (Bialgebra.CounitAlgebra k H k)) :
+    IsNilpotent (Comodule.differential (R := k) (H := K) (M := V) (derivationComp f d)) := by
+  let _ : Comodule k H V := Comodule.Corestrict f.toCoalgHom
+  rw [← LinearMap.ext (Comodule.differential_corestrict V f d)]
+  exact isNilpotent_differential_of_finite_of_forall_exists_iterate_leftInvariantDerivation_eq_zero
+    (hH.exists_iterate_leftInvariantDerivation_eq_zero d)
+
 /-- **The Lie algebra of a unipotent closed subgroup acts nilpotently** on every finite-dimensional
 representation of the ambient group. The field is arbitrary, and neither group needs to be of finite
 type. -/
@@ -249,11 +264,7 @@ theorem unipotentCommHopfAlgProperty.isNilpotent_differential_of_mem_lieSubalgeb
     IsNilpotent (Comodule.differential (R := k) (H := H) (M := V) d) := by
   rw [HopfIdeal.lieSubalgebra_eq_range, LieHom.mem_range] at hd
   obtain ⟨d, rfl⟩ := hd
-  let _ : Comodule k (H ⧸ I.toIdeal) V :=
-    Comodule.Corestrict (Bialgebra.Quotient.mkBialgHom I.toIdeal).toCoalgHom
-  rw [HopfIdeal.quotientLieHom_apply, ← LinearMap.ext (Comodule.differential_corestrict V
-    (Bialgebra.Quotient.mkBialgHom I.toIdeal) d)]
-  exact isNilpotent_differential_of_finite_of_forall_exists_iterate_leftInvariantDerivation_eq_zero
-    (hI.exists_iterate_leftInvariantDerivation_eq_zero d)
+  rw [HopfIdeal.quotientLieHom_apply]
+  exact hI.isNilpotent_differential_derivationComp _ V d
 
 end TauCeti

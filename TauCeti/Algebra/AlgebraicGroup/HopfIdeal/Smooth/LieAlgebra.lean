@@ -75,11 +75,12 @@ universe u v
 section IdentityComponent
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+  {B : Type*} [CommRing B] [Algebra k B]
 
 /-- The identity component of a finite-type affine group over a field has the same Lie algebra as
-the group. -/
+the group, with values in any algebra `B`. -/
 theorem lieSubalgebra_identityComponentHopfIdeal_eq_top :
-    (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).lieSubalgebra (B := k) = ⊤ := by
+    (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).lieSubalgebra (B := B) = ⊤ := by
   let _ : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
   let e : H := PrimeSpectrum.connectedComponentIdempotent (R := H)
     (Bialgebra.augmentationPoint k H)
@@ -91,14 +92,15 @@ theorem lieSubalgebra_identityComponentHopfIdeal_eq_top :
   have he : IsIdempotentElem e := PrimeSpectrum.isIdempotentElem_connectedComponentIdempotent _
   rw [map_sub, d.map_one_eq_zero, d.apply_eq_zero_of_isIdempotentElem he, sub_zero]
 
-variable (H) in
+variable (H B) in
 /-- **The Lie algebra of the identity component is that of the group**: the differential of the
-inclusion of the identity component is an isomorphism. -/
+inclusion of the identity component is an isomorphism, on tangent vectors with values in any algebra
+`B`. -/
 noncomputable def _root_.TauCeti.FiniteTypeCommHopfAlgCat.identityComponentLieEquiv :
     Derivation k (FiniteTypeCommHopfAlgCat.identityComponent H) (Bialgebra.CounitAlgebra k
-      (FiniteTypeCommHopfAlgCat.identityComponent H) k) ≃ₗ⁅k⁆
-        Derivation k H (Bialgebra.CounitAlgebra k H k) :=
-  LieEquiv.ofBijective (derivationCompLieHom (B := k)
+      (FiniteTypeCommHopfAlgCat.identityComponent H) B) ≃ₗ⁅B⁆
+        Derivation k H (Bialgebra.CounitAlgebra k H B) :=
+  LieEquiv.ofBijective (derivationCompLieHom (B := B)
       (CommHopfAlgCat.mkQuotient H.obj HopfAlgebra.identityComponentHopfIdeal).hom) <| by
     rw [derivationCompLieHom_mkQuotient]
     refine ⟨quotientLieHom_injective _, LieHom.range_eq_top _ |>.mp ?_⟩
@@ -108,8 +110,8 @@ noncomputable def _root_.TauCeti.FiniteTypeCommHopfAlgCat.identityComponentLieEq
 @[simp]
 theorem _root_.TauCeti.FiniteTypeCommHopfAlgCat.identityComponentLieEquiv_apply
     (d : Derivation k (FiniteTypeCommHopfAlgCat.identityComponent H) (Bialgebra.CounitAlgebra k
-      (FiniteTypeCommHopfAlgCat.identityComponent H) k)) :
-    H.identityComponentLieEquiv d = derivationComp (B := k) (Bialgebra.Quotient.mkBialgHom
+      (FiniteTypeCommHopfAlgCat.identityComponent H) B)) :
+    H.identityComponentLieEquiv B d = derivationComp (B := B) (Bialgebra.Quotient.mkBialgHom
       (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal) d :=
   derivationCompLieHom_apply _ _
 
@@ -117,10 +119,10 @@ theorem _root_.TauCeti.FiniteTypeCommHopfAlgCat.identityComponentLieEquiv_apply
 `d`. -/
 @[simp]
 theorem _root_.TauCeti.FiniteTypeCommHopfAlgCat.derivationComp_identityComponentLieEquiv_symm
-    (d : Derivation k H (Bialgebra.CounitAlgebra k H k)) :
-    derivationComp (B := k) (Bialgebra.Quotient.mkBialgHom
+    (d : Derivation k H (Bialgebra.CounitAlgebra k H B)) :
+    derivationComp (B := B) (Bialgebra.Quotient.mkBialgHom
       (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal)
-        (H.identityComponentLieEquiv.symm d) = d := by
+        ((H.identityComponentLieEquiv B).symm d) = d := by
   rw [← FiniteTypeCommHopfAlgCat.identityComponentLieEquiv_apply, LieEquiv.apply_symm_apply]
 
 /-- A tangent vector `d` of the identity component is the one attached to its image in the Lie
@@ -128,8 +130,8 @@ algebra of the group. -/
 @[simp]
 theorem _root_.TauCeti.FiniteTypeCommHopfAlgCat.identityComponentLieEquiv_symm_derivationComp
     (d : Derivation k (FiniteTypeCommHopfAlgCat.identityComponent H) (Bialgebra.CounitAlgebra k
-      (FiniteTypeCommHopfAlgCat.identityComponent H) k)) :
-    H.identityComponentLieEquiv.symm (derivationComp (B := k) (Bialgebra.Quotient.mkBialgHom
+      (FiniteTypeCommHopfAlgCat.identityComponent H) B)) :
+    (H.identityComponentLieEquiv B).symm (derivationComp (B := B) (Bialgebra.Quotient.mkBialgHom
       (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal) d) = d := by
   rw [← FiniteTypeCommHopfAlgCat.identityComponentLieEquiv_apply, LieEquiv.symm_apply_apply]
 
@@ -140,7 +142,7 @@ theorem _root_.CommHopfAlgCat.Hom.range_derivationCompLieHom_comp_mkQuotient_ide
     (derivationCompLieHom (B := k) (f ≫ CommHopfAlgCat.mkQuotient H.obj
       (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))).hom).range =
       (derivationCompLieHom (B := k) f.hom).range := by
-  have h := lieSubalgebra_identityComponentHopfIdeal_eq_top (H := H)
+  have h := lieSubalgebra_identityComponentHopfIdeal_eq_top (H := H) (B := k)
   rw [lieSubalgebra_eq_range, ← derivationCompLieHom_mkQuotient, LieHom.range_eq_top] at h
   refine SetLike.coe_injective ?_
   rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.coe_range, LieHom.coe_range,

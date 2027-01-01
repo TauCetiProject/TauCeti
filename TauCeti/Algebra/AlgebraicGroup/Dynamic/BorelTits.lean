@@ -150,7 +150,7 @@ private theorem exists_cocharacter_le_lieSubalgebra_unipotentDefiningHopfIdeal
   obtain ⟨y, hy, hg⟩ :=
     (T.isCocharacterLattice_cocharacterTangent hH).exists_le_iSup_eigenspace_forall_mem (hsup T)
       (fun y ↦ (h₂ _).mpr fun u hu ↦ by
-        rw [traceForm_comm, traceForm_apply_apply, toEnd_eq]
+        rw [traceForm_comm, traceForm_apply_apply, toEnd_eq, ← End.mul_eq_comp]
         exact hT u hu y) h₁
   let l := BialgHom.cocharacter (X := Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) T.coordinateMap.hom
     (AddMonoidHom.toMultiplicative y.toAddMonoidHom)
@@ -182,7 +182,7 @@ omit [IsAlgClosed k] [CharZero k] in
 /-- The differential of the restriction of `V` to the identity component, in terms of the
 isomorphism of its Lie algebra with that of `G`. -/
 private theorem differential_identityComponentLieEquiv (x) :
-    Comodule.differential (R := k) (H := H) (M := V) (H.identityComponentLieEquiv x) =
+    Comodule.differential (R := k) (H := H) (M := V) (H.identityComponentLieEquiv k x) =
       Comodule.differential (R := k) (H := FiniteTypeCommHopfAlgCat.identityComponent H)
         (M := V) x := by
   rw [H.identityComponentLieEquiv_apply]
@@ -192,14 +192,15 @@ private theorem differential_identityComponentLieEquiv (x) :
 /-- The automorphism of the Lie algebra of the identity component induced by the adjoint action of a
 rational point of `G`. -/
 private noncomputable def adIdentityComponent (g : WithConv (H →ₐ[k] k)) :=
-  (H.identityComponentLieEquiv.trans (Derivation.adDerivationLieEquiv k
+  ((H.identityComponentLieEquiv k).trans (Derivation.adDerivationLieEquiv k
     ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k).symm g))).trans
-      H.identityComponentLieEquiv.symm
+      (H.identityComponentLieEquiv k).symm
 
 omit [IsAlgClosed k] [CharZero k] in
 private theorem identityComponentLieEquiv_adIdentityComponent (g : WithConv (H →ₐ[k] k)) (x) :
-    H.identityComponentLieEquiv (adIdentityComponent g x) = Derivation.adDerivationLieEquiv k
-      ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k).symm g) (H.identityComponentLieEquiv x) := by
+    H.identityComponentLieEquiv k (adIdentityComponent g x) = Derivation.adDerivationLieEquiv k
+      ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k).symm g)
+        (H.identityComponentLieEquiv k x) := by
   rw [adIdentityComponent, LieEquiv.trans_apply, LieEquiv.apply_symm_apply, LieEquiv.trans_apply]
 
 omit [IsAlgClosed k] [CharZero k] in
@@ -231,7 +232,7 @@ theorem exists_unipotentDefiningHopfIdeal_le_forall_mem_parabolic
   let q : H →ₐc[k] FiniteTypeCommHopfAlgCat.identityComponent H :=
     (CommHopfAlgCat.mkQuotient H.obj HopfAlgebra.identityComponentHopfIdeal).hom
   have hq : Function.Surjective q := CommHopfAlgCat.mkQuotient_surjective _ _
-  let e := H.identityComponentLieEquiv
+  let e := H.identityComponentLieEquiv k
   have he (x) : e x = derivationComp (B := k) q x := H.identityComponentLieEquiv_apply x
   let U := (I.lieSubalgebra (B := k)).comap e.toLieHom
   have hU (x) : x ∈ U ↔ e x ∈ I.lieSubalgebra (B := k) := by
@@ -247,7 +248,8 @@ theorem exists_unipotentDefiningHopfIdeal_le_forall_mem_parabolic
     (by
       rintro _ ⟨g, hg, rfl⟩ x hx
       rw [hU, identityComponentLieEquiv_adIdentityComponent]
-      exact HopfIdeal.adDerivationLieEquiv_mem_lieSubalgebra hg.ge ((hU x).mp hx))
+      simpa only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] using
+        HopfIdeal.adDerivationLieEquiv_mem_lieSubalgebra hg.ge ((hU x).mp hx))
   -- Groups of finite type in characteristic zero are smooth, and smooth unipotent ones connected.
   have hconn := ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mpr
     ⟨(smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k _),

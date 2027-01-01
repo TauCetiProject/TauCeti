@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Character
 public import Mathlib.Algebra.Lie.Normalizer
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.Trace
 import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 
 /-!
@@ -15,12 +17,14 @@ import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 A Lie subalgebra `T` of `L` is a Lie ideal of every Lie subalgebra `T'` of its normalizer, namely
 of `T'` cut down to the elements of `T`. This file names that ideal, and records when a sum of `T`
 and a normalizing subalgebra normalizes `T`. Equivalences of Lie algebras are compatible with
-normalizers.
+normalizers. The trace of `ad x` on `T` is a character of the normalizer of `T`.
 
 ## Main definitions
 
 * `LieSubalgebra.idealOfLeNormalizer`: `T` as a Lie ideal of a subalgebra `T' ≤ T.normalizer`, the
   named form of `LieSubalgebra.exists_nested_lieIdeal_ofLe_normalizer`.
+* `LieSubalgebra.normalizerTraceCharacter`: the character `x ↦ tr (ad x | T)` of the normalizer of
+  `T`.
 
 ## Main results
 
@@ -93,6 +97,31 @@ theorem eq_of_le_of_isLieAbelian_of_normalizer_eq (hle : T ≤ T') [IsLieAbelian
     rwa [← coe_zero_iff_zero, coe_bracket] at h
   rw [hxy]
   exact zero_mem T
+
+section TraceCharacter
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- The character `x ↦ tr (ad x | T)` of the normalizer of a Lie subalgebra `T`. -/
+noncomputable def normalizerTraceCharacter (T : LieSubalgebra R L) :
+    LieAlgebra.LieCharacter R T.normalizer :=
+  let W : LieSubmodule R T.normalizer L :=
+    { T.toSubmodule with lie_mem := fun {x _} hm ↦ ideal_in_normalizer x.property hm }
+  { LinearMap.trace R W ∘ₗ (LieModule.toEnd R T.normalizer W : _ →ₗ[R] Module.End R W) with
+    map_lie' := fun {x y} ↦ by
+      rw [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.comp_apply,
+        LieHom.coe_toLinearMap, LieHom.map_lie, LinearMap.trace_lie,
+        LieRing.of_associative_ring_bracket, mul_comm, sub_self] }
+
+theorem normalizerTraceCharacter_apply (T : LieSubalgebra R L) (x : T.normalizer) :
+    T.normalizerTraceCharacter x = LinearMap.trace R T.toSubmodule
+      ((LieModule.toEnd R L L x).restrict fun _ hu ↦ ideal_in_normalizer x.property hu) := by
+  -- Both sides are traces on the same space: the module in the definition has the underlying
+  -- submodule `T.toSubmodule` by construction. So it suffices to compare the endomorphisms.
+  refine congrArg (LinearMap.trace R T.toSubmodule) (LinearMap.ext fun u ↦ Subtype.ext ?_)
+  exact (LinearMap.coe_restrict_apply (f := LieModule.toEnd R L L x) _ u).symm
+
+end TraceCharacter
 
 section Equiv
 

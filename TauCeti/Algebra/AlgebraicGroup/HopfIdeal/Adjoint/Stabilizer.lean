@@ -87,14 +87,13 @@ theorem adjointRepresentation_apply_mem_lieSubalgebra {J : HopfIdeal R H} {g : W
 variable {I} in
 /-- If a rational point `g` conjugates the closed subgroup cut out by `I` into the one cut out by
 `J`, then the automorphism `Ad(g)` of the Lie algebra maps the Lie algebra of the first into that of
-the second. -/
+the second, with values in any algebra `B`. -/
 theorem adDerivationLieEquiv_mem_lieSubalgebra {J : HopfIdeal R H} {g : WithConv (H →ₐ[R] R)}
-    (hg : J ≤ I.conjugate g) {d : Derivation R H (Bialgebra.CounitAlgebra R H R)}
-    (hd : d ∈ I.lieSubalgebra (B := R)) :
-    Derivation.adDerivationLieEquiv R ((Bialgebra.CounitAlgebra.pointsMulEquiv R H R).symm g) d ∈
-      J.lieSubalgebra (B := R) := by
-  simpa only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply,
-    ← Derivation.adDerivationLieEquiv_pointInCounitAlgebra,
+    (hg : J ≤ I.conjugate g) {d : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hd : d ∈ I.lieSubalgebra (B := B)) :
+    Derivation.adDerivationLieEquiv B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm
+      (AlgHom.mapValue (Algebra.ofId R B) g)) d ∈ J.lieSubalgebra (B := B) := by
+  simpa only [← Derivation.adDerivationLieEquiv_pointInCounitAlgebra,
     Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm] using
     adjointRepresentation_apply_mem_lieSubalgebra hg hd
 
