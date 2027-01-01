@@ -47,8 +47,8 @@ policies, so the sequence is constant and optimal from step `|A|^|S| - 1` on.
   `MDP.IsPolicyIteration.norm_value_sub_optimalValue_le` and
   `MDP.IsPolicyIteration.tendsto_value`: the values of policy iteration increase, dominate value
   iteration and converge to `V⋆` at rate `γ^k`.
-* `MDP.eq_of_value_ofDet_eq_optimalValue`: with the tie-breaking rule above, the policies are
-  constant from the first optimal one on, on any countable state space.
+* `MDP.apply_eq_apply_of_value_ofDet_eq_optimalValue`: with the tie-breaking rule above, the
+  policies are constant from the first optimal one on, on any countable state space.
 * `MDP.IsPolicyIteration.apply_succ_eq_of_card_pow_le`,
   `MDP.IsPolicyIteration.value_eq_optimalValue_of_card_pow_le`: on a finite state space and with
   the tie-breaking rule above, the policies are constant and optimal once
@@ -153,7 +153,7 @@ theorem exists_isPolicyIteration (γ : ℝ≥0) (π₀ : S → A) :
 /-- For `γ < 1`, let a sequence of deterministic stationary policies keep the current action at
 every state where it maximizes the one-step value of the current value, as in policy iteration with
 the tie-breaking rule. Then the sequence is constant from any optimal policy on. -/
-theorem eq_of_value_ofDet_eq_optimalValue (hγ : γ < 1) {π : ℕ → S → A}
+theorem apply_eq_apply_of_value_ofDet_eq_optimalValue (hγ : γ < 1) {π : ℕ → S → A}
     (htie : ∀ k s, (∀ a, M.reward s a + γ * M.expect (M.value γ (ofDet (π k))) s a ≤
       M.reward s (π k s) + γ * M.expect (M.value γ (ofDet (π k))) s (π k s)) →
         π (k + 1) s = π k s)
@@ -233,8 +233,8 @@ theorem apply_succ_eq_of_card_pow_le (hπ : M.IsPolicyIteration γ π) (hγ : γ
   -- Once a policy repeats, it is optimal, so the tie-breaking rule keeps it from then on.
   have hne' (j : ℕ) (hj : j ≤ k) : π (j + 1) ≠ π j := fun h ↦ by
     have hopt := hπ.value_eq_optimalValue_of_apply_succ_eq hγ h
-    exact hne <| (M.eq_of_value_ofDet_eq_optimalValue hγ htie hopt (by omega)).trans
-      (M.eq_of_value_ofDet_eq_optimalValue hγ htie hopt hj).symm
+    exact hne <| (M.apply_eq_apply_of_value_ofDet_eq_optimalValue hγ htie hopt (by omega)).trans
+      (M.apply_eq_apply_of_value_ofDet_eq_optimalValue hγ htie hopt hj).symm
   -- Before that, the values increase strictly, so the policies `π 0, …, π (k + 1)` are distinct.
   set V : ℕ → S → ℝ := fun i ↦ ⇑(M.value γ (ofDet (π i)))
   have hlt (j : ℕ) (hj : j ≤ k) : V j < V (j + 1) := by

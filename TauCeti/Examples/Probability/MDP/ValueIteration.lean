@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Probability.MDP.ChooseNext
-public import TauCeti.Probability.MDP.ValueIteration
 
 /-!
 # Checks for value iteration

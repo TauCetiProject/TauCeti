@@ -15,9 +15,9 @@ The discount satisfies `γ < 1` in every statement of this file about optimal po
 
 Policy iteration may change an action that is already a maximizer. The rule that keeps such
 actions makes it stationary from the first optimal policy on
-(`MDP.eq_of_value_ofDet_eq_optimalValue`). Without the rule it can alternate forever between
-optimal policies: on `indifferent`, one state with two actions of reward `0`, every sequence of
-policies is a policy iteration, and every policy is optimal.
+(`MDP.apply_eq_apply_of_value_ofDet_eq_optimalValue`). Without the rule it can alternate forever
+between optimal policies: on `indifferent`, one state with two actions of reward `0`, every
+sequence of policies is a policy iteration, and every policy is optimal.
 
 On the two-state process `chooseNext`, policy iteration reaches the optimal policy in one step from
 any starting policy and stays there, within the bound `|A| ^ |S| = 4` on the number of steps. With
