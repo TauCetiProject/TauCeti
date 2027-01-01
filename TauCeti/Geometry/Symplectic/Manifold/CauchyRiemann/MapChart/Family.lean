@@ -25,15 +25,20 @@ velocity `Y` at `s = 0`, the derivative of the coefficient operator along `ξ` i
 is `α ↦ ½ P_ξ Y L α j`, where `L` is the fibre derivative of `Φ` at `ξ x` and `P_ξ` is the vertical
 part of the connection there.
 
-On a Riemann surface, the zeros of the section near `(0, a₀)` are, by elliptic regularity, the pairs
-`(ξ, a)` for which `x ↦ φ_x (ξ x)` is a smooth `J_a`-holomorphic curve.
+On a Riemann surface, the section is composed with the projection onto the `(0,1)`-forms
+(`TauCeti.SobolevSection.cauchyRiemannZeroOneMapChart`). For `p > 2`, if the fibre derivative of
+`Φ` along the zero section is complex linear for `J_{a₀}`, the zeros of this projected section near
+`(0, a₀)` are, by elliptic regularity, the pairs `(ξ, a)` for which `x ↦ φ_x (ξ x)` is a smooth
+`J_a`-holomorphic curve.
 
 ## Main results
 
 * `TauCeti.SobolevSection.represents_fderiv_cauchyRiemannMapChartCoeffL_freezeSmooth`: the
   derivative of the coefficient operator in the almost complex structure.
-* The zeros of the section near `(0, a₀)` are the pseudoholomorphic curves of the structures of the
-  family (`TauCeti.SobolevSection` namespace,
+* On a Riemann surface, for `p > 2` and if the fibre derivative of `Φ` along the zero section is
+  complex linear for `J_{a₀}`, the zeros near `(0, a₀)` of the section projected onto the
+  `(0,1)`-forms are the pseudoholomorphic curves of the structures of the family
+  (`TauCeti.SobolevSection` namespace,
   `eventually_cauchyRiemannZeroOneMapChart_freezeSmooth_eq_zero_iff_isPseudoholomorphic`).
 
 ## References

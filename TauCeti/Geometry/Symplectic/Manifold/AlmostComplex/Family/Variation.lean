@@ -85,8 +85,8 @@ private theorem conj_expVariation [CompleteSpace E] (L : E ≃L[ℝ] E) (a b : E
   have h := map_exp L.conjContinuousAlgEquiv L.conjContinuousAlgEquiv.continuous
   simp only [expVariation, map_mul, h, map_neg, map_smul]
 
-/-- At a complex structure `J` of `E` and an endomorphism `Y`, the operation is the time-one value
-of the tangent path of `J` in the direction `Y`. -/
+/-- At a complex structure `J` of `E` and the endomorphism `s • Y`, the operation is the value at
+time `s` of the tangent path of `J` in the direction `Y`. -/
 private theorem expVariation_eq_tangentPath [FiniteDimensional ℝ E] (J : AlmostComplexStructure E)
     (Y : E →L[ℝ] E) (s : ℝ) :
     expVariation (LinearMap.toContinuousLinearMap J.toLinearMap, s • Y) =

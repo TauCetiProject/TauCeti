@@ -47,13 +47,13 @@ every linear map `M → S` kills `I • M`, giving `TauCeti.linearMapQuotientSMu
 The images of a set `S` span `M ⧸ p` exactly when `p ⊔ span S = ⊤`
 (`Submodule.span_image_mkQ_eq_top_iff`). When the quotient is finitely generated, finitely many
 vectors of `S` already suffice (`Submodule.exists_finset_subset_sup_span_eq_top`, or
-`Submodule.exists_fin_sup_span_range_eq_top` for vectors indexed by `Fin n`), and when the vectors
-of `S` are values of a linear map `f`, the range of `f` does too
-(`Submodule.sup_range_eq_top_of_sup_span_eq_top`). For the range
+`Submodule.exists_fin_sup_span_range_eq_top` for vectors indexed by `Fin n`). For the range
 of a linear map `f`, this says that finitely many vectors `vᵢ` of `S` make
 `(x, c) ↦ f x + ∑ cᵢ vᵢ` onto (`LinearMap.exists_surjective_coprod_fintypeLinearCombination`),
 the form in which transversality arguments enlarge an operator with finite cokernel by finitely
-many parameter directions.
+many parameter directions. If the vectors of `S` are values of a linear map `g`, then
+`p ⊔ span S = ⊤` gives `p ⊔ range g = ⊤` (`Submodule.sup_range_eq_top_of_sup_span_eq_top`); no
+finiteness is needed.
 
 If an `R`-submodule `P` of an `S`-module `M` equals the scalar restriction `Q.restrictScalars R`
 of an `S`-submodule `Q`, composing `Submodule.quotEquivOfEq` with

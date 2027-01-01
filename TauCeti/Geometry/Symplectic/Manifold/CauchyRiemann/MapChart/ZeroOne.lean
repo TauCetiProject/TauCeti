@@ -46,8 +46,10 @@ connection.
 * `TauCeti.SobolevSection.contDiffAt_cauchyRiemannZeroOneMapChart_freezeSmooth`: for a smooth family
   of almost complex structures on `N` it is smooth in the section and the parameter, jointly.
 * `TauCeti.SobolevSection.eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff`: near `0` it has the
-  same zeros as the unprojected section. More generally, the same holds near `0` along any family of
-  sections and almost complex structures whose coefficient operators are continuous at `0`
+  same zeros as the unprojected section. More generally, let `(ξ q, K q)` be a family of sections
+  and almost complex structures with value `(0, J)` at `q₀`, whose coefficient operators are
+  continuous at `q₀`. If the fibre derivative of `Φ` along the zero section is complex linear for
+  `J`, then the two sections of `K q` vanish at `ξ q` simultaneously for `q` near `q₀`
   (`TauCeti.SobolevSection.eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff_of_continuousAt`).
 * `TauCeti.SobolevSection.eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff_isPseudoholomorphic`:
   for `p > 2`, its zeros near `0` are the sections `ξ` for which `f_ξ` is a smooth pseudoholomorphic
