@@ -19,9 +19,9 @@ Let `K` be a nonempty convex set in a finite-dimensional real normed space, and 
 dimension of its affine span. In the coordinates of its affine span, `K` is a convex set with
 interior points in an `n`-dimensional space, so its Hausdorff dimension is `n`
 (`Real.Convex.dimH_eq_finrank_vectorSpan`). The Euclidean Hausdorff measure `μHE[k] K` is therefore
-`∞` for `k < n` and `0` for `k > n`. In an inner product space it is, for `k = n`, the volume of `K`
-in its affine span. The facts on volume in `TauCeti.Analysis.Convex.Measure.Closure` thus hold for
-`μHE[k]` in every dimension `k`.
+`∞` for `k < n` and `0` for `k > n`. For `k = n` it is a Haar measure of `K` in its affine span, and
+in an inner product space it is the volume there. The facts on Haar measure in
+`TauCeti.Analysis.Convex.Measure.Closure` thus hold for `μHE[k]` in every dimension `k`.
 
 ## Main results
 
@@ -38,8 +38,6 @@ public section
 
 open MeasureTheory Measure Module Set
 open scoped NNReal
-
-section NormedSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -76,25 +74,42 @@ theorem Convex.euclideanHausdorffMeasure_eq_top_of_lt_finrank_vectorSpan {K : Se
   by_contra htop
   exact (euclideanHausdorffMeasure_lt_top_iff.1 (lt_top_iff_ne_top.2 htop)).ne h
 
-end NormedSpace
-
 namespace Convex
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {K : Set E}
+variable {K : Set E}
 
-/-- A convex set is the isometric image of a convex set in the direction of its affine span. -/
-private theorem exists_isometry_image_eq (hK : Convex ℝ K) :
-    ∃ (f : (affineSpan ℝ K).direction → E) (S : Set (affineSpan ℝ K).direction),
-      Isometry f ∧ Convex ℝ S ∧ f '' S = K := by
-  rcases K.eq_empty_or_nonempty with hK₀ | ⟨c, hc⟩
-  · exact ⟨_, ∅, isometry_subtypeVal, convex_empty, by rw [hK₀, image_empty]⟩
-  refine ⟨fun v ↦ c + v, {v | c + (v : E) ∈ K}, (isometry_add_left c).comp isometry_subtypeVal,
-    TauCeti.convex_setOf_add_mem hK, (image_subset_iff.2 fun _ hv ↦ hv).antisymm fun x hx ↦ ?_⟩
-  have hxc : x - c ∈ (affineSpan ℝ K).direction :=
-    AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ K hx) (subset_affineSpan ℝ K hc)
-  exact ⟨⟨x - c, hxc⟩, by simpa using hx, add_sub_cancel c x⟩
-
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+/-- In the dimension of the affine span of a convex set `K`, where `μHE` is a Haar measure on the
+affine span, `closure K` adds a null set to `K`, and `K` has real-valued measure `0` if it is
+unbounded. -/
+private theorem euclideanHausdorffMeasure_closure_sdiff_and_real_eq_zero (hK : Convex ℝ K) :
+    μHE[finrank ℝ (vectorSpan ℝ K)] (closure K \ K) = 0 ∧
+      (¬ Bornology.IsBounded K → (μHE[finrank ℝ (vectorSpan ℝ K)] : Measure E).real K = 0) := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨c, hc⟩
+  · simp
+  rw [← direction_affineSpan]
+  -- `K` is the image of the convex set `S` of its displacements from `c` under `v ↦ c + v`.
+  set S := {v : (affineSpan ℝ K).direction | c + (v : E) ∈ K}
+  have hS : Convex ℝ S := TauCeti.convex_setOf_add_mem hK
+  have hf : Isometry fun v : (affineSpan ℝ K).direction ↦ c + (v : E) :=
+    (isometry_add_left c).comp isometry_subtypeVal
+  have hfS : (fun v : (affineSpan ℝ K).direction ↦ c + (v : E)) '' S = K :=
+    image_preimage_eq_of_subset fun x hx ↦ ⟨⟨x - c, AffineSubspace.vsub_mem_direction
+      (subset_affineSpan ℝ K hx) (subset_affineSpan ℝ K hc)⟩, add_sub_cancel c x⟩
+  have hcl := hf.isClosedEmbedding.closure_image_eq S
+  rw [hfS] at hcl
+  constructor
+  · refine measure_mono_null (t := (fun v : (affineSpan ℝ K).direction ↦ c + (v : E)) '' frontier S)
+      ?_ ?_
+    · rintro _ ⟨hx, hxK⟩
+      obtain ⟨v, hv, rfl⟩ := hcl.subset hx
+      exact mem_image_of_mem _ ⟨hv, fun hvS ↦ hxK (hfS.subset (mem_image_of_mem _
+        (interior_subset hvS)))⟩
+    · exact (hf.euclideanHausdorffMeasure_image _).trans (hS.addHaar_frontier _)
+  · intro hb
+    have h := hS.addHaar_real_eq_zero_of_not_isBounded
+      μHE[finrank ℝ (affineSpan ℝ K).direction] fun h ↦
+        hb (hfS ▸ hf.lipschitzWith.isBounded_image h)
+    rwa [measureReal_def, ← hf.euclideanHausdorffMeasure_image, hfS, ← measureReal_def] at h
 
 /-- The closure of a convex set has the same Euclidean Hausdorff measure as the set, in every
 dimension. In the dimension of the affine span this holds because the relative frontier is null. -/
@@ -104,17 +119,11 @@ theorem euclideanHausdorffMeasure_closure (hK : Convex ℝ K) (k : ℕ) :
   · have htop := hK.euclideanHausdorffMeasure_eq_top_of_lt_finrank_vectorSpan hk
     rw [htop, ← top_le_iff, ← htop]
     exact measure_mono subset_closure
-  obtain ⟨f, S, hf, hS, hfS⟩ := hK.exists_isometry_image_eq
-  -- `closure K` adds to `K` the image of a subset of the null frontier of `S`.
   have hnull : μHE[k] (closure K \ K) = 0 := by
-    refine measure_mono_null (t := f '' frontier S) ?_ ?_
-    · have hcl : closure K = f '' closure S := by rw [← hf.isClosedEmbedding.closure_image_eq, hfS]
-      exact (sdiff_subset_sdiff hcl.subset hfS.subset).trans <|
-        (image_sdiff hf.injective _ _).symm.subset.trans
-          (image_mono (sdiff_subset_sdiff_right interior_subset))
-    · rw [hf.euclideanHausdorffMeasure_image]
-      exact TauCeti.euclideanHausdorffMeasure_eq_zero_of_volume_eq_zero (hS.addHaar_frontier volume)
-        (by rwa [direction_affineSpan])
+    have h := hK.euclideanHausdorffMeasure_closure_sdiff_and_real_eq_zero.1
+    rcases hk.eq_or_lt with rfl | hk
+    · exact h
+    · exact (euclideanHausdorffMeasure_zero_or_top hk _).resolve_right (by simp [h])
   exact (measure_mono_ae (ae_subset.2 hnull)).antisymm (measure_mono subset_closure)
 
 /-- An unbounded convex set has Euclidean Hausdorff measure `0` or `∞` in every dimension, so its
@@ -124,11 +133,7 @@ theorem euclideanHausdorffMeasure_real_eq_zero_of_not_isBounded (hK : Convex ℝ
   rcases lt_trichotomy k (finrank ℝ (vectorSpan ℝ K)) with hk | rfl | hk
   · rw [measureReal_def, hK.euclideanHausdorffMeasure_eq_top_of_lt_finrank_vectorSpan hk,
       ENNReal.toReal_top]
-  · obtain ⟨f, S, hf, hS, hfS⟩ := hK.exists_isometry_image_eq
-    have h := hS.addHaar_real_eq_zero_of_not_isBounded volume fun h ↦
-      hb (hfS ▸ hf.lipschitzWith.isBounded_image h)
-    rwa [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume, measureReal_def,
-      ← hf.euclideanHausdorffMeasure_image, hfS, ← measureReal_def, direction_affineSpan] at h
+  · exact hK.euclideanHausdorffMeasure_closure_sdiff_and_real_eq_zero.2 hb
   · rw [measureReal_def, TauCeti.euclideanHausdorffMeasure_eq_zero_of_finrank_vectorSpan_lt hk,
       ENNReal.toReal_zero]
 
