@@ -627,15 +627,16 @@ theorem pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_ap
     (pullback f).map ((pullbackCompIsoOfEq hgh).hom.app E) ≫ (pullbackCompIsoOfEq hl).hom.app E =
       (pullbackCompIsoOfEq hfg).hom.app ((pullback h).obj E) ≫
         (pullbackCompIsoOfEq hl').hom.app E := by
-  subst hfg hgh hl
   apply ObjectProperty.hom_ext
-  have hn := (Scheme.Modules.pullbackComp f g).hom.naturality (eqToHom (pullback_obj_obj h E))
+  have hn := (Scheme.Modules.pullbackCompIsoOfEq hfg).hom.naturality
+    (eqToHom (pullback_obj_obj h E))
   simp only [Functor.comp_map, eqToHom_map] at hn
-  have ha := Scheme.Modules.pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app f g h E.obj
+  have ha :=
+    Scheme.Modules.pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_app
+      hfg hgh hl hl' E.obj
   simp only [ObjectProperty.FullSubcategory.comp_hom, pullback_map_hom,
-    pullbackCompIsoOfEq_hom_app_hom, Scheme.Modules.pullbackCompIsoOfEq_hom_app,
-    Scheme.Modules.pullbackCongr, eqToIso.hom, eqToHom_app, Category.assoc, Functor.map_comp,
-    eqToHom_map, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, NatTrans.id_app]
+    pullbackCompIsoOfEq_hom_app_hom, Category.assoc, Functor.map_comp,
+    eqToHom_map, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
   rw [reassoc_of% ha, ← reassoc_of% hn]
   simp
 

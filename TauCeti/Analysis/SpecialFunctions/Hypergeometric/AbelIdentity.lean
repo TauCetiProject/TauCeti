@@ -57,6 +57,16 @@ open scoped Topology
 
 namespace TauCeti
 
+/-- The hypergeometric equation is linear: constant multiples of solutions are solutions. -/
+theorem hypergeometricEquation_const_mul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {a b c z : 𝕜} {f : 𝕜 → 𝕜} (k : 𝕜)
+    (h : z * (1 - z) * deriv^[2] f z + (c - (a + b + 1) * z) * deriv f z - a * b * f z = 0) :
+    z * (1 - z) * deriv^[2] (fun w => k * f w) z +
+      (c - (a + b + 1) * z) * deriv (fun w => k * f w) z - a * b * (k * f z) = 0 := by
+  simp only [Function.iterate_succ_apply, Function.iterate_zero_apply, deriv_const_mul_field']
+    at h ⊢
+  linear_combination k * h
+
 variable {a b c : ℂ} {U : Set ℂ}
 
 /-- **Abel's identity** for the hypergeometric equation (DLMF 15.10.1): if `f`, `g`, `f′` and `g′`

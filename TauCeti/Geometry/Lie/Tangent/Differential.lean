@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.GroupLieAlgebra
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 
 /-!
@@ -30,6 +31,8 @@ identify the tangent Lie algebra of `G × K` with the product of those of `G` an
 
 * `MonoidHom.groupLieAlgebraMap_id`: the differential of the identity is the identity.
 * `MonoidHom.groupLieAlgebraMap_comp`: the chain rule at the identity.
+* `MonoidHom.mvfderiv_comp_one_apply`: the chain rule at the identity for a homomorphism followed by
+  a map to a normed space, for instance a representation.
 * `MonoidHom.groupLieAlgebraMap_invMonoidHom`: inversion of a commutative Lie group has differential
   `-1`.
 * `MonoidHom.groupLieAlgebraMap_comp_groupLieAlgebraMap_eq_zero`: if `ψ ∘ φ = 1`, then
@@ -94,6 +97,15 @@ theorem groupLieAlgebraMap_comp {F' HK' : Type*} [NormedAddCommGroup F']
   ext ξ
   simp only [ContinuousLinearMap.comp_apply, groupLieAlgebraMap_apply, coe_comp]
   exact mfderiv_comp_apply_of_eq 1 hψ hφ (map_one φ) ξ
+
+/-- **The chain rule at the identity for maps to normed spaces.** If `ρ` is a map from `G` to a
+normed space, for instance a representation, then `d(ρ ∘ φ) ξ = dρ(dφ ξ)` at the identity. -/
+theorem mvfderiv_comp_one_apply {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    {J : ModelWithCorners 𝕜 F HK} {ρ : G → V} (hρ : MDifferentiableAt I 𝓘(𝕜, V) ρ 1) {φ : K →* G}
+    (hφ : MDifferentiableAt J I φ 1) (ξ : GroupLieAlgebra J K) :
+    mvfderiv J (ρ ∘ φ) 1 ξ = mvfderiv I ρ 1 (φ.groupLieAlgebraMap J I ξ) :=
+  (mvfderiv_comp_apply_of_eq 1 hρ hφ (map_one φ) ξ).trans
+    (congrArg (mvfderiv I ρ 1) (φ.groupLieAlgebraMap_apply J ξ)).symm
 
 /-- The differential at the identity of a homomorphism that is not differentiable there is zero. -/
 theorem groupLieAlgebraMap_eq_zero_of_not_mdifferentiableAt {J : ModelWithCorners 𝕜 F HK}

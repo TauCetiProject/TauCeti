@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
+import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Units
 import Mathlib.Algebra.Category.Ring.FilteredColimits
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -63,20 +64,8 @@ theorem isUnit_stalk_iff {x : X} (f : (holomorphicStructureSheaf I X).presheaf.s
       obtain ⟨z, hz, hzy⟩ := y.property
       have hyz : Opens.inclusion hVU y = z := Subtype.ext hzy.symm
       simpa only [t, S, map_apply, hyz, Set.mem_ofPred_eq] using hz
-    have hinv : ContMDiff I 𝓘(ℂ) ω (fun y : V ↦ (t y)⁻¹) := by
-      intro y
-      exact ((contDiffAt_inv ℂ (ht y)).contMDiffAt).comp y (contMDiff t).contMDiffAt
-    let u : (holomorphicStructureSheaf I X).obj.obj (op V) :=
-      ofContMDiff (fun y : V ↦ (t y)⁻¹) hinv
-    have htu : t * u = 1 := by
-      apply holomorphicStructureSheaf.ext
-      intro y
-      rw [mul_apply, one_apply]
-      rw [ofContMDiff_apply (fun y : V ↦ (t y)⁻¹) hinv y]
-      exact mul_inv_cancel₀ (ht y)
     have hunit : IsUnit (S.germ V x hxV t) :=
-      IsUnit.of_mul_eq_one (S.germ V x hxV u) (by
-        rw [← map_mul, htu, map_one])
+      ((isUnit_iff_forall_ne_zero t).2 ht).map (S.germ V x hxV).hom
     simpa only [t, S.germ_res_apply hVU.hom x hxV s] using hunit
 
 /-- The nonunits of a holomorphic stalk are exactly the kernel of evaluation. -/

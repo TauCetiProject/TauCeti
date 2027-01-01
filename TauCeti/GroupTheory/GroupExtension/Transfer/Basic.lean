@@ -38,11 +38,15 @@ group of `L`, and this homomorphism compares the abelianization with the idele c
 * `GroupExtension.InducesAction.transfer_inl`: on the kernel the transfer is the norm.
 * `GroupExtension.Section.transfer_section`: on a section the transfer is a product of values of
   the factor set.
-* `GroupExtension.transfer_apply_of_bijective`,
-  `GroupExtension.InducesAction.transfer_apply_eq_prod_smul`: the transfer after a morphism of
-  extensions that is the identity on the kernel.
+* `GroupExtension.InducesAction.transfer_apply_eq_prod_smul`: the transfer after a morphism of
+  extensions, and `GroupExtension.transfer_apply_of_bijective`: its invariance under a morphism that
+  is the identity on the kernel and bijective on the quotients.
+* `GroupExtension.InducesAction.transfer_eq_prod_smul_of_pow_eq`: the transfer of an element whose
+  power by the order of its image in `G` is known.
 * `GroupExtension.InducesAction.smul_transfer`: the values of the transfer are fixed by `G`.
 * `GroupExtension.transfer_restrict_ker_comp`: transitivity of the transfer.
+* `GroupExtension.transfer_transfer_comp_symm`: transitivity of the transfer for an extension whose
+  middle group is a subgroup of finite index.
 * `GroupExtension.InducesAction.transfer_restrict_conjNormal`: over a normal subgroup `H` of `G`,
   the transfer is equivariant for conjugation by `E`.
 * `GroupExtension.map_inl_transfer`: a homomorphism from `E` to a commutative group takes on the
@@ -140,6 +144,34 @@ theorem transfer_restrict_of_eq_top [Finite G] {H : Subgroup G} (hH : H = ⊤)
   · simp [σ]
   · simpa using hm g
 
+/-- **Transitivity of the transfer for a subextension.** Let `T` be an extension of a finite group
+by `M` whose middle group is identified by `e` with a subgroup `H` of finite index in `E`,
+compatibly with the inclusions of `M`. The transfer from `E` to `H` of the transfer of `T` is the
+transfer of `S`. -/
+theorem transfer_transfer_comp_symm {E' G' : Type*} [Group E'] [Group G'] [Finite G] [Finite G']
+    {T : GroupExtension M E' G'} {H : Subgroup E} [H.FiniteIndex] (e : E' ≃* H)
+    (he : ∀ m, (e (T.inl m) : E) = S.inl m) :
+    MonoidHom.transfer (T.transfer.comp e.symm.toMonoidHom) = S.transfer := by
+  have := S.finiteIndex_range_inl
+  have := T.finiteIndex_range_inl
+  have hle : S.inl.range ≤ H := by
+    rintro _ ⟨m, rfl⟩
+    exact he m ▸ (e (T.inl m)).property
+  rw [S.transfer_def, ← MonoidHom.transfer_transfer hle]
+  congr 1
+  ext x
+  obtain ⟨y, rfl⟩ := e.surjective x
+  rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply, T.transfer_def]
+  -- `e` carries the image of `M` in the middle group of `T` to its image in `H`.
+  refine (MonoidHom.transfer_apply_of_mulEquiv
+    (MonoidHom.ofInjective T.inl_injective).symm.toMonoidHom e
+    (H' := S.inl.range.subgroupOf H) ?_ _ (fun z ↦ S.inl_injective ?_) y).symm
+  · ext x
+    obtain ⟨z, rfl⟩ := e.surjective x
+    simp [Subgroup.mem_subgroupOf, ← he]
+  · obtain ⟨m, rfl⟩ := (MonoidHom.ofInjective T.inl_injective).surjective z
+    simp [MonoidHom.apply_ofInjective_symm, MonoidHom.ofInjective_apply, he]
+
 /-- **Transitivity of the transfer.** For `q : G →* Q` and `r : Q →* R`, let `σ k ∈ E` be
 representatives of the elements `k` of `ker r`. If `x` lies over `ker (r ∘ q)` and
 `σ k * x = z k * σ (k * y)`, where `z k` lies over `ker q`, then the transfer of `x` over
@@ -197,16 +229,16 @@ theorem InducesAction.transfer_inl [Fintype G] (hS : S.InducesAction) (m : M) :
   S.surjInvRightHom.transfer_eq_prod fun g ↦ by
     rw [S.surjInvRightHom.inl_smul hS, S.rightHom_inl, mul_one, inv_mul_cancel_right]
 
-/-- **The transfer on a subgroup of the quotient.** Let `ρ` be a morphism of extensions that is the
-identity on the kernel `M` and lies over `p : G₁ →* G`. If `f i ∈ G` are representatives of the
+/-- **The transfer on a subgroup of the quotient.** Let `ρ` be a morphism of extensions that is
+`l : M₁ →* M` on the kernels and lies over `p : G₁ →* G`. If `f i ∈ G` are representatives of the
 cosets of the image of `p`, in the sense that `(i, g) ↦ f i * p g` is a bijection onto `G`, then the
-transfer of `ρ e` is the product of the elements `f i • transfer e`. -/
-theorem InducesAction.transfer_apply_eq_prod_smul {E₁ G₁ : Type*} [Group E₁] [Group G₁]
-    {S₁ : GroupExtension M E₁ G₁} [Finite G] [Finite G₁] (hS : S.InducesAction) {p : G₁ →* G}
-    {ρ : E₁ →* E} (hinl : ρ.comp S₁.inl = S.inl)
+transfer of `ρ e` is the product of the elements `f i • l (transfer e)`. -/
+theorem InducesAction.transfer_apply_eq_prod_smul {M₁ E₁ G₁ : Type*} [CommGroup M₁] [Group E₁]
+    [Group G₁] {S₁ : GroupExtension M₁ E₁ G₁} [Finite G] [Finite G₁] (hS : S.InducesAction)
+    {p : G₁ →* G} {l : M₁ →* M} {ρ : E₁ →* E} (hinl : ρ.comp S₁.inl = S.inl.comp l)
     (hright : S.rightHom.comp ρ = p.comp S₁.rightHom) {ι : Type*} [Fintype ι] {f : ι → G}
     (hf : Function.Bijective fun x : ι × G₁ ↦ f x.1 * p x.2) (e : E₁) :
-    S.transfer (ρ e) = ∏ i, f i • S₁.transfer e := by
+    S.transfer (ρ e) = ∏ i, f i • l (S₁.transfer e) := by
   have := Fintype.ofFinite G₁
   let σ := S₁.surjInvRightHom
   let τ := S.surjInvRightHom
@@ -214,11 +246,12 @@ theorem InducesAction.transfer_apply_eq_prod_smul {E₁ G₁ : Type*} [Group E�
     (e := σ g * e) (e' := σ (g * S₁.rightHom e)) (by simp)
   have hσ := σ.rightHom_map_section ρ p hright
   rw [σ.transfer_eq_prod hm]
-  simp only [Finset.smul_prod', ← Fintype.prod_prod_type']
+  simp only [map_prod, Finset.smul_prod', ← Fintype.prod_prod_type']
   refine transfer_eq_prod_of_bijective (fun x : ι × G₁ ↦ τ (f x.1) * ρ (σ x.2))
     (by simpa only [map_mul, τ.rightHom_section, hσ] using hf)
     (fun x ↦ (x.1, x.2 * S₁.rightHom e)) fun x ↦ ?_
-  rw [mul_assoc, ← map_mul, hm, map_mul, τ.inl_smul hS, ← MonoidHom.comp_apply ρ, hinl]
+  rw [mul_assoc, ← map_mul, hm, map_mul, τ.inl_smul hS, ← MonoidHom.comp_apply ρ, hinl,
+    MonoidHom.comp_apply]
   group
 
 omit [MulDistribMulAction G M] in
@@ -234,8 +267,40 @@ theorem transfer_apply_of_bijective {E₁ G₁ : Type*} [Group E₁] [Group G₁
   have hf : Function.Bijective fun x : Unit × G₁ ↦ (1 : G) * p x.2 := by
     simp only [one_mul]
     exact hp.comp (Equiv.punitProd G₁).bijective
-  rw [S.inducesAction_conjugationAction.transfer_apply_eq_prod_smul hinl hright (f := fun _ ↦ 1) hf,
-    Fintype.prod_unique, one_smul]
+  rw [S.inducesAction_conjugationAction.transfer_apply_eq_prod_smul (l := .id M) hinl hright
+    (f := fun _ ↦ 1) hf, Fintype.prod_unique, one_smul, MonoidHom.id_apply]
+
+/-- **The transfer of an element computed over the cosets of its image.** Let `g` be the image of
+`e` in `G` and let `e ^ orderOf g = a ∈ M`. If the `t i` represent the left cosets of the cyclic
+group generated by `g`, then the transfer of `e` is the product of the conjugates `t i • a`. -/
+theorem InducesAction.transfer_eq_prod_smul_of_pow_eq [Finite G] (hS : S.InducesAction) {e : E}
+    {a : M} (ha : e ^ orderOf (S.rightHom e) = S.inl a) {ι : Type*} [Fintype ι] (t : ι → G)
+    (ht : Function.Bijective fun i ↦ (t i : G ⧸ Subgroup.zpowers (S.rightHom e))) :
+    S.transfer e = ∏ i, t i • a := by
+  classical
+  obtain ⟨n, hn⟩ := Nat.exists_eq_add_one_of_ne_zero (orderOf_pos (S.rightHom e)).ne'
+  rw [hn] at ha
+  let s := S.surjInvRightHom
+  -- The elements `s (t i) * e ^ k` with `k ≤ n` represent the elements of `G`. Multiplication by
+  -- `e` permutes them, except that it takes `s (t i) * e ^ n` to `(t i • a) * s (t i)`.
+  rw [transfer_eq_prod_of_bijective (fun p : ι × Fin (n + 1) ↦ s (t p.1) * e ^ (p.2 : ℕ)) ?_
+    (fun p ↦ (p.1, p.2 + 1)) (m := fun p ↦ if p.2 = Fin.last n then t p.1 • a else 1) ?_]
+  · simp [Fintype.prod_prod_type]
+  · simp only [map_mul, map_pow, s, S.surjInvRightHom.rightHom_section]
+    refine ⟨fun ⟨i, k⟩ ⟨j, l⟩ h ↦ ?_, fun x ↦ ?_⟩
+    · have hij : i = j := ht.1 <| by
+        simpa using congrArg (QuotientGroup.mk (s := Subgroup.zpowers (S.rightHom e))) h
+      subst hij
+      exact Prod.ext rfl (Fin.ext (pow_injOn_Iio_orderOf (by simp [hn, k.is_le])
+        (by simp [hn, l.is_le]) (mul_left_cancel h)))
+    · obtain ⟨i, hi⟩ := ht.2 x
+      obtain ⟨k, hk, hx⟩ := Finset.mem_image.1
+        (mem_zpowers_iff_mem_range_orderOf.1 (QuotientGroup.eq.1 hi))
+      exact ⟨(i, ⟨k, by simpa [hn] using hk⟩), by simp [hx]⟩
+  · rintro ⟨i, k⟩
+    induction k using Fin.lastCases with
+    | last => simp [mul_assoc, ← pow_succ, ha, s, S.surjInvRightHom.inl_smul hS]
+    | cast k => simp [mul_assoc, ← pow_succ, (Fin.castSucc_lt_last k).ne]
 
 /-- The values of the transfer are fixed by `G`. -/
 theorem InducesAction.smul_transfer [Finite G] (hS : S.InducesAction) (g : G) (e : E) :

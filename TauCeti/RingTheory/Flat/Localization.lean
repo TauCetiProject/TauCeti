@@ -88,6 +88,8 @@ base-changed module cases (`Module.Flat.of_isLocalization_tensorProduct`,
   `(B ⊗[R] S) ⊗[S] M` at any submonoid containing the image of `V`.
 * `Module.Flat.baseChange_of_isUnit_algebraMap`: if the localization of `M` at a submonoid is flat,
   the base change of `M` to every algebra in which the submonoid becomes invertible is flat.
+* `IsLocalization.exists_algebra_isScalarTower_flat`: a flat `R`-algebra in which a submonoid `M`
+  becomes invertible is a flat algebra over the localization of `R` at `M`.
 -/
 
 public section
@@ -357,6 +359,16 @@ theorem baseChange_localizedModule_of_le_comap {R A B S M : Type*}
 end Pushout
 
 end Module.Flat
+
+/-- Let `S` be the localization of `R` at a submonoid `M`. A flat `R`-algebra `T` in which the
+elements of `M` are invertible is a flat `S`-algebra, compatibly with the `R`-algebra structures. -/
+theorem IsLocalization.exists_algebra_isScalarTower_flat {R : Type*} [CommSemiring R]
+    (M : Submonoid R) (S : Type*) [CommSemiring S] [Algebra R S] [IsLocalization M S] {T : Type*}
+    [CommSemiring T] [Algebra R T] [Module.Flat R T] (hM : ∀ m : M, IsUnit (algebraMap R T m)) :
+    ∃ _ : Algebra S T, IsScalarTower R S T ∧ Module.Flat S T := by
+  let : Algebra S T := (IsLocalization.lift hM).toAlgebra
+  have : IsScalarTower R S T := .of_algebraMap_eq' (IsLocalization.lift_comp hM).symm
+  exact ⟨_, ‹_›, (Module.flat_iff_of_isLocalization S M T).mpr ‹_›⟩
 
 open scoped TensorProduct in
 /-- Let `T` be a submonoid of `A`. If the localization `M'` of the `A`-module `M` at `T` is flat
