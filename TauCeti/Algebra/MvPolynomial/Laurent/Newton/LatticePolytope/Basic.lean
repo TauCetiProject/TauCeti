@@ -36,6 +36,8 @@ counted with multiplicity, of a system of Laurent polynomials.
 * `Finset.mem_latticePolytope_iff`, `Convex.latticePolytope_subset_iff`: the lattice polytope is the
   least convex set containing the lattice points of `S`.
 * `Finset.latticePolytope_mono`: the lattice polytope is monotone in `S`.
+* `Finset.latticePolytope_add`: the lattice polytope of `S + T` is the Minkowski sum of those of `S`
+  and `T`.
 * `TauCeti.minWeight_le_sum_mul`, `TauCeti.mem_lowerFace_latticePolytope_iff`: the least weight is
   the least value of `y ↦ ∑ᵢ νᵢ yᵢ` on the lattice polytope, and the lower face is where it is
   attained.
@@ -112,6 +114,17 @@ theorem _root_.Finset.latticePolytope_singleton (α : K →₀ ℤ) :
 @[simp]
 theorem _root_.Finset.latticePolytope_nonempty_iff : S.latticePolytope.Nonempty ↔ S.Nonempty := by
   simp [Finset.latticePolytope_def]
+
+@[simp]
+theorem _root_.Finset.latticePolytope_zero : (0 : Finset (K →₀ ℤ)).latticePolytope = 0 := by
+  rw [← Finset.singleton_zero, Finset.latticePolytope_singleton, map_zero, Set.singleton_zero]
+
+/-- The lattice polytope of a sum of two sets of exponents is the Minkowski sum of their lattice
+polytopes. -/
+@[simp]
+theorem _root_.Finset.latticePolytope_add [DecidableEq (K →₀ ℤ)] (S T : Finset (K →₀ ℤ)) :
+    (S + T).latticePolytope = S.latticePolytope + T.latticePolytope := by
+  simp only [Finset.latticePolytope_def, Finset.coe_add, Set.image_add, convexHull_add]
 
 /-- The Newton polytope of a Laurent polynomial is the lattice polytope of its support. -/
 theorem _root_.AddMonoidAlgebra.newtonPolytope_eq_latticePolytope {R : Type*} [Semiring R]
