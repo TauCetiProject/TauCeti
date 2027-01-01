@@ -15,8 +15,8 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 
 A matrix `X` is a Moore–Penrose inverse of a matrix `A` when the four Penrose equations hold:
 `A X A = A`, `X A X = X`, and both `A X` and `X A` are Hermitian. This predicate only needs a
-semiring with a star. Over a star-ordered field, MacDuffee's formula constructs such an inverse
-from a full-rank factorization.
+possibly nonunital semiring with a star. Over a star-ordered field, MacDuffee's formula constructs
+such an inverse from a full-rank factorization.
 
 ## Main definitions
 
@@ -39,7 +39,8 @@ namespace Matrix
 
 /-- `X` is a Moore–Penrose inverse of `A`: the four Penrose equations `A X A = A`,
 `X A X = X`, and `A X` and `X A` Hermitian hold. -/
-structure IsMoorePenroseInverse {R m n : Type*} [Fintype m] [Fintype n] [Semiring R] [StarRing R]
+structure IsMoorePenroseInverse {R m n : Type*} [Fintype m] [Fintype n] [NonUnitalSemiring R]
+    [StarRing R]
     (A : Matrix m n R) (X : Matrix n m R) : Prop where
   /-- First Penrose equation: `X` is a generalized inverse of `A`. -/
   mul_mul_self : A * X * A = A
@@ -51,7 +52,7 @@ structure IsMoorePenroseInverse {R m n : Type*} [Fintype m] [Fintype n] [Semirin
   isHermitian_mul' : (X * A).IsHermitian
 
 /-- `X` is a Moore–Penrose inverse of `A` if and only if the four Penrose equations hold. -/
-theorem isMoorePenroseInverse_iff {R m n : Type*} [Fintype m] [Fintype n] [Semiring R]
+theorem isMoorePenroseInverse_iff {R m n : Type*} [Fintype m] [Fintype n] [NonUnitalSemiring R]
     [StarRing R] {A : Matrix m n R} {X : Matrix n m R} :
     IsMoorePenroseInverse A X ↔
       A * X * A = A ∧ X * A * X = X ∧ (A * X).IsHermitian ∧ (X * A).IsHermitian :=

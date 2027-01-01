@@ -36,6 +36,9 @@ for the inner inverse built from a nonzero maximal minor.
   `Matrix.mul_eq_one_of_mul_mul_eq_self_of_injective`: one-sided inverses.
 * `Matrix.exists_mul_mul_eq_self`: every matrix over a field has an inner inverse, the matrix of a
   pseudo-inverse of its linear map (`LinearMap.exists_comp_comp_eq_self`).
+* `Matrix.exists_mul_mul_eq_self_and_mul_mul_eq_self`: every matrix over a field has a reflexive
+  generalized inverse, obtained from an inner inverse `D` as `D * A * D`
+  (`Matrix.mul_mul_mul_eq_self_and_mul_mul_eq_self`).
 * `Matrix.exists_mul_add_mul_eq_one_of_ker_le_range`: over a field, if the kernel of `x` lies in
   the column space of `y`, then `y * e + b * x = 1` for some matrices `e` and `b`.
 * `Matrix.ker_mulVecLin_eq_range_of_mul_add_mul_eq_one`: conversely, if `x * y = 0` and
@@ -74,6 +77,12 @@ theorem mul_eq_one_of_mul_mul_eq_self_of_injective [DecidableEq n] (h : A * D * 
   refine ext_iff_mulVec.2 fun x ↦ hA ?_
   rw [mulVec_mulVec, ← Matrix.mul_assoc, h, one_mulVec]
 
+end Semiring
+
+section NonUnitalSemiring
+
+variable [NonUnitalSemiring R] {A : Matrix m n R}
+
 /-- If `Y` and `Z` are inner inverses of `A`, then `Y * A * Z` is a reflexive generalized inverse
 of `A`. In particular, taking `Y = Z = D`, the matrix `D * A * D` is a reflexive generalized
 inverse of `A` for any inner inverse `D`. -/
@@ -88,7 +97,7 @@ theorem mul_mul_mul_eq_self_and_mul_mul_eq_self {Y Z : Matrix n m R}
       _ = Y * (A * Y * A) * Z := by rw [hZ]; simp only [Matrix.mul_assoc]
       _ = Y * A * Z := by rw [hY]
 
-end Semiring
+end NonUnitalSemiring
 
 section CommSemiring
 
@@ -150,6 +159,13 @@ theorem exists_mul_mul_eq_self [Field R] (A : Matrix m n R) :
   obtain ⟨f, hf⟩ := A.toLin'.exists_comp_comp_eq_self
   exact ⟨LinearMap.toMatrix' f, Matrix.toLin'.injective (by
     simpa [Matrix.mulVecLin_mul, LinearMap.comp_assoc] using hf)⟩
+
+/-- Every matrix over a field has a reflexive generalized inverse: a matrix `X` with
+`A * X * A = A` and `X * A * X = X`. -/
+theorem exists_mul_mul_eq_self_and_mul_mul_eq_self [Field R] (A : Matrix m n R) :
+    ∃ X : Matrix n m R, A * X * A = A ∧ X * A * X = X := by
+  obtain ⟨D, hD⟩ := exists_mul_mul_eq_self A
+  exact ⟨D * A * D, mul_mul_mul_eq_self_and_mul_mul_eq_self hD hD⟩
 
 /-- Over a field, if the kernel of `x` lies in the column space of `y`, then `y * e + b * x = 1`
 for some matrices `e` and `b`: take for `b` an inner inverse of `x`, so that the columns of

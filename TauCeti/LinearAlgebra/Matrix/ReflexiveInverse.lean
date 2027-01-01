@@ -6,23 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.InnerInverse
 import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.Rank.Block
 
 /-!
 # Reflexive generalized inverses of matrices
 
 A matrix `X` is a *generalized inverse* (a `{1}`-inverse) of `A` when `A * X * A = A`, and a
-*reflexive* generalized inverse (a `{1,2}`-inverse) when moreover `X * A * X = X`. Over a field
-every matrix has a reflexive generalized inverse, and Bjerhammar's rank test says that a
-generalized inverse is reflexive exactly when it has the same rank as `A`.
+*reflexive* generalized inverse (a `{1,2}`-inverse) when moreover `X * A * X = X`. Over an integral
+domain, Bjerhammar's rank test says that a generalized inverse is reflexive exactly when it has the
+same rank as `A`.
 
 ## Main results
 
-* `Matrix.exists_mul_mul_eq_self_and_mul_mul_eq_self`: every matrix over a field has a reflexive
-  generalized inverse, obtained from an inner inverse `D` as `D * A * D`
-  (`Matrix.mul_mul_mul_eq_self_and_mul_mul_eq_self`).
 * `Matrix.mul_mul_eq_self_iff_rank_eq`: a generalized inverse `X` of `A` is reflexive if and only if
   `X.rank = A.rank` (Bjerhammar).
 
@@ -36,17 +32,10 @@ public section
 
 namespace Matrix
 
-variable {K m n : Type*} [Field K] [Fintype m] [Fintype n]
+variable {K m n : Type*} [CommRing K] [IsDomain K] [Fintype m] [Fintype n]
 
-/-- Every matrix over a field has a reflexive generalized inverse: a matrix `X` with
-`A * X * A = A` and `X * A * X = X`. -/
-theorem exists_mul_mul_eq_self_and_mul_mul_eq_self (A : Matrix m n K) :
-    ∃ X : Matrix n m K, A * X * A = A ∧ X * A * X = X := by
-  obtain ⟨D, hD⟩ := exists_mul_mul_eq_self A
-  exact ⟨D * A * D, mul_mul_mul_eq_self_and_mul_mul_eq_self hD hD⟩
-
-/-- **Bjerhammar's rank test.** A generalized inverse `X` of `A` (so `A * X * A = A`) is
-reflexive, `X * A * X = X`, if and only if it has the same rank as `A`. -/
+/-- **Bjerhammar's rank test.** Over an integral domain, a generalized inverse `X` of `A`
+(so `A * X * A = A`) is reflexive, `X * A * X = X`, if and only if it has the same rank as `A`. -/
 theorem mul_mul_eq_self_iff_rank_eq {A : Matrix m n K} {X : Matrix n m K} (h : A * X * A = A) :
     X * A * X = X ↔ X.rank = A.rank := by
   constructor
@@ -57,19 +46,31 @@ theorem mul_mul_eq_self_iff_rank_eq {A : Matrix m n K} {X : Matrix n m K} (h : A
     · rw [← rank_mul_eq_left_of_mul_mul_eq_self h]
       exact rank_mul_le_right _ _
   · intro hr
-    have hXA : A.rank ≤ (X * A).rank :=
-      calc A.rank = (A * (X * A)).rank := by rw [← Matrix.mul_assoc, h]
-        _ ≤ (X * A).rank := rank_mul_le_right _ _
-    have hle : LinearMap.range (X * A).mulVecLin ≤ LinearMap.range X.mulVecLin := by
-      rw [mulVecLin_mul]
-      exact LinearMap.range_comp_le_range _ _
-    have heq := Submodule.eq_of_le_of_finrank_eq hle (by
-      rw [finrank_range_mulVecLin, finrank_range_mulVecLin]
-      exact le_antisymm (rank_mul_le_left _ _) (by rw [hr]; exact hXA))
-    obtain ⟨G, hG⟩ : ∃ G, X * A * G = X :=
-      exists_mul_eq_of_range_le fun j ↦ heq ▸ X.col_mem_range_mulVecLin j
-    calc X * A * X = X * A * (X * A * G) := by rw [hG]
-      _ = X * A * G := by rw [← Matrix.mul_assoc, (isIdempotentElem_mul_of_mul_mul_eq_self h).eq]
-      _ = X := hG
+    classical
+    -- The difference `D` is annihilated by right multiplication by `A`.
+    obtain ⟨D, hD⟩ : ∃ D : Matrix n m K, D = X - X * A * X := ⟨_, rfl⟩
+    have hDA : D * A = 0 := by
+      rw [hD, Matrix.sub_mul, sub_eq_zero]
+      symm
+      calc X * A * X * A = X * (A * X * A) := by simp only [Matrix.mul_assoc]
+        _ = X * A := by rw [h]
+    -- The direct sum of `A` and `D` factors through `X`, so their ranks add up to at most `X.rank`.
+    have hleft : fromRows A (1 - X * A) * X = fromRows (A * X) D := by
+      rw [fromRows_mul, hD, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_assoc]
+    have hright : fromRows (A * X) D * fromCols A (1 - A * X) = fromBlocks A 0 0 D := by
+      rw [fromRows_mul_fromCols]
+      congr 1
+      · rw [Matrix.mul_sub, Matrix.mul_one, sub_eq_zero]
+        symm
+        calc A * X * (A * X) = (A * X * A) * X := by simp only [Matrix.mul_assoc]
+          _ = A * X := by rw [h]
+      · rw [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, hDA, Matrix.zero_mul, sub_zero]
+    have hle : (fromBlocks A 0 0 D).rank ≤ X.rank := by
+      rw [← hright, ← hleft]
+      exact (rank_mul_le_left _ _).trans (rank_mul_le_right _ _)
+    rw [rank_fromBlocks_zero₁₂_zero₂₁, hr] at hle
+    have hzero : D = 0 := rank_eq_zero_iff.mp (by omega)
+    rw [hD, sub_eq_zero] at hzero
+    exact hzero.symm
 
 end Matrix
