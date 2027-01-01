@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.TangentCone.Deriv
 import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.TangentCone.LevelSet
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SMulRight
 
 /-!
 # The inner equation on a sound-null hypersurface
@@ -35,6 +36,8 @@ with an open set on one side of it.
   `TauCeti.CompressibleEuler.characteristicWedge`: the sets `𝓔`, `C` and the wedge.
 * `TauCeti.CompressibleEuler.apply_eq_of_hasFDerivWithinAt_characteristicHypersurface`: derivatives
   within `C` are unique on `ker dφ`, also at points of the edge.
+* `TauCeti.CompressibleEuler.hasFDerivWithinAt_characteristicHypersurface_of_apply_eq`: conversely,
+  a derivative within `C` may be replaced by every linear map with the same values on `ker dφ`.
 * `TauCeti.CompressibleEuler.EquationOfState.innerExpression_fderivWithin_eq`:
   the inner expression on `C` can be computed from any derivative within `C`.
 * `TauCeti.CompressibleEuler.EquationOfState.IsSolution.innerExpression_characteristicHypersurface`:
@@ -191,6 +194,37 @@ theorem apply_eq_of_hasFDerivWithinAt_characteristicHypersurface (hW : IsOpen W)
     linarith [neg_abs_le w.1]
   rw [map_add, map_add, map_smul, map_smul, hLA] at hwA
   exact add_right_cancel hwA
+
+open Asymptotics in
+/-- **Only the values on the tangent space matter for derivatives along the hypersurface.** If `B` is
+a derivative of a map within the hypersurface at `p`, so is every linear map `A` which agrees with
+`B` on `ker dφ(p)`. -/
+theorem hasFDerivWithinAt_characteristicHypersurface_of_apply_eq {U : ℝ × E → F}
+    {A B : (ℝ × E) →L[ℝ] F} (hB : HasFDerivWithinAt U B (characteristicHypersurface t₀ W φ) p)
+    (hp : φ p = 0) (hAB : ∀ w, fderiv ℝ φ p w = 0 → A w = B w) :
+    HasFDerivWithinAt U A (characteristicHypersurface t₀ W φ) p := by
+  by_cases hφ : DifferentiableAt ℝ φ p
+  swap
+  · have h : A = B := ContinuousLinearMap.ext fun w ↦
+      hAB w (by rw [fderiv_zero_of_not_differentiableAt hφ, zero_apply])
+    rwa [h]
+  -- The two maps differ by a multiple of `dφ`, which vanishes to first order on the hypersurface.
+  obtain ⟨Y, hY⟩ := ContinuousLinearMap.exists_eq_smulRight (ζ := fderiv ℝ φ p) (A := A - B)
+    fun w hw ↦ sub_eq_zero.2 (hAB w hw)
+  have hphase :=
+    (hasFDerivWithinAt_iff_isLittleO.1 (hφ.hasFDerivAt.hasFDerivWithinAt
+      (s := characteristicHypersurface t₀ W φ))).neg_left
+  have hlin : (fun q ↦ (A - B) (q - p)) =o[𝓝[characteristicHypersurface t₀ W φ] p]
+      fun q ↦ q - p := by
+    refine ((ContinuousLinearMap.toSpanSingleton ℝ Y).isBigO_comp _ _).trans_isLittleO
+      hphase |>.congr' ?_ .rfl
+    filter_upwards [self_mem_nhdsWithin] with q hq
+    rw [hY, (mem_characteristicHypersurface.1 hq).2.2, hp]
+    simp
+  refine hasFDerivWithinAt_iff_isLittleO.2
+    (((hasFDerivWithinAt_iff_isLittleO.1 hB).sub hlin).congr_left fun q ↦ ?_)
+  rw [sub_apply]
+  abel
 
 end Tangent
 

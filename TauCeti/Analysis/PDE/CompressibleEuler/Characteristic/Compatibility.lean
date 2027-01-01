@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Data
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SMulRight
 
 /-!
 # Compatibility of characteristic data to higher order
@@ -32,13 +33,16 @@ allow for the initial data. Data are *smoothly compatible* if they are compatibl
 ## Main declarations
 
 * `TauCeti.CompressibleEuler.EquationOfState.IsFormalSolution`: formal solutions of order `m`.
+* `TauCeti.CompressibleEuler.EquationOfState.IsFormalSolution.fderiv_eq_cauchyJet`: the derivative
+  of a formal solution of order at least `1` is the Cauchy jet of the initial data.
 * `TauCeti.CompressibleEuler.EquationOfState.IsCompatibleAt`: compatibility at an edge point.
 * `TauCeti.CompressibleEuler.EquationOfState.isCompatibleAt_zero_iff`: compatibility of order `0` is
   the equality of the values.
 * `TauCeti.CompressibleEuler.EquationOfState.isCompatibleAt_one_iff`: compatibility of order `1` is
-  the condition on the Cauchy jet in the definition of a characteristic data set.
+  the equality of the values together with the condition on the Cauchy jet, that is, conditions 1
+  and 4 in the definition of a characteristic data set.
 * `TauCeti.CompressibleEuler.EquationOfState.IsSolution.isCompatibleAt`: the two traces of a
-  solution of class `C^m` are compatible of order `m`.
+  solution in a neighbourhood of the point, of class `C^m` there, are compatible of order `m`.
 * `TauCeti.CompressibleEuler.EquationOfState.IsCompatible`,
   `TauCeti.CompressibleEuler.EquationOfState.IsSmoothlyCompatible`: compatibility along the edge.
 * `TauCeti.CompressibleEuler.EquationOfState.IsCharacteristicData.isCompatible_one`: characteristic
@@ -82,27 +86,11 @@ structure IsFormalSolution (e : EquationOfState) (m : ℕ) (t₀ : ℝ)
   residual_isLittleO : ∀ j < m, (fun q ↦ e.residual (Φ q) (fderiv ℝ Φ q)) =o[𝓝 (t₀, x)]
     fun q ↦ ‖q - (t₀, x)‖ ^ j
 
-/-- Smaller powers of the distance are larger near the point. -/
-private theorem isBigO_norm_sub_pow {E : Type*} [NormedAddCommGroup E] (p : E) (hkm : k ≤ m) :
-    (fun q ↦ ‖q - p‖ ^ m) =O[𝓝 p] fun q ↦ ‖q - p‖ ^ k := by
-  have h : ∀ᶠ q in 𝓝 p, ‖q - p‖ ≤ 1 := by
-    have hc : Tendsto (fun q ↦ ‖q - p‖) (𝓝 p) (𝓝 0) := tendsto_norm_sub_self p
-    exact (hc.eventually_lt_const one_pos).mono fun _ hq ↦ hq.le
-  refine .of_bound 1 (h.mono fun q hq ↦ ?_)
-  rw [one_mul, norm_pow, norm_pow, norm_norm]
-  exact pow_le_pow_of_le_one (norm_nonneg _) hq hkm
-
-/-- Two fields with the same expansion at a point of the set have the same value there. -/
-private theorem eq_of_sub_isLittleO {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
-    {s : Set E} {p : E} {f g : E → F} (h : (fun q ↦ f q - g q) =o[𝓝[s] p] fun q ↦ ‖q - p‖ ^ m)
-    (hp : p ∈ s) : f p = g p :=
-  sub_eq_zero.1 ((isLittleO_pure (f'' := fun q ↦ f q - g q)).1 (h.mono (pure_le_nhdsWithin hp)))
-
 namespace IsFormalSolution
 
 /-- A formal solution has the value of the initial data at the point. -/
 theorem apply_eq (h : e.IsFormalSolution m t₀ S Ubar x Φ) (hx : x ∈ S) : Φ (t₀, x) = Ubar x :=
-  eq_of_sub_isLittleO h.initial_isLittleO hx
+  eq_of_isLittleO_sub h.initial_isLittleO hx
 
 /-- The equations hold at the point, if the order is at least one. -/
 theorem residual_eq_zero (h : e.IsFormalSolution m t₀ S Ubar x Φ) (hm : m ≠ 0) :
@@ -115,7 +103,7 @@ theorem of_le (h : e.IsFormalSolution m t₀ S Ubar x Φ) (hkm : k ≤ m) :
     e.IsFormalSolution k t₀ S Ubar x Φ where
   contDiffAt := h.contDiffAt.of_le (by exact_mod_cast hkm)
   initial_isLittleO := h.initial_isLittleO.trans_isBigO
-    ((isBigO_norm_sub_pow x hkm).mono nhdsWithin_le_nhds)
+    ((isBigO_norm_sub_pow_norm_sub_pow_nhds_of_le x hkm).mono nhdsWithin_le_nhds)
   residual_isLittleO j hj := h.residual_isLittleO j (hj.trans_le hkm)
 
 /-- The set carrying the initial data can be made smaller. -/
@@ -171,7 +159,8 @@ theorem of_le (h : e.IsCompatibleAt m t₀ S C Ubar UC x) (hkm : k ≤ m) :
     e.IsCompatibleAt k t₀ S C Ubar UC x := by
   obtain ⟨Φ, hΦ, hC⟩ := h
   exact ⟨Φ, hΦ.of_le hkm,
-    hC.trans_isBigO ((isBigO_norm_sub_pow (t₀, x) hkm).mono nhdsWithin_le_nhds)⟩
+    hC.trans_isBigO ((isBigO_norm_sub_pow_norm_sub_pow_nhds_of_le (t₀, x) hkm).mono
+      nhdsWithin_le_nhds)⟩
 
 /-- Compatibility passes to smaller sets. -/
 theorem mono (h : e.IsCompatibleAt m t₀ S C Ubar UC x) (hS : S' ⊆ S) (hC : C' ⊆ C) :
@@ -190,7 +179,7 @@ theorem congr (h : e.IsCompatibleAt m t₀ S C Ubar UC x) (hU : EqOn Ubar' Ubar 
 theorem apply_eq (h : e.IsCompatibleAt m t₀ S C Ubar UC x) (hx : x ∈ S) (hxC : (t₀, x) ∈ C) :
     Ubar x = UC (t₀, x) := by
   obtain ⟨Φ, hΦ, hC⟩ := h
-  rw [← hΦ.apply_eq hx, eq_of_sub_isLittleO hC hxC]
+  rw [← hΦ.apply_eq hx, eq_of_isLittleO_sub hC hxC]
 
 end IsCompatibleAt
 
@@ -220,44 +209,30 @@ theorem isCompatibleAt_zero_iff (hx : x ∈ S) (hxC : (t₀, x) ∈ C)
 
 /-! ### Compatibility of order one -/
 
-/-- A map with the same first-order expansion as a differentiable map has the same derivative. -/
-private theorem hasFDerivWithinAt_of_sub_isLittleO {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {s : Set E} {p : E} {f g : E → F}
-    {A : E →L[ℝ] F} (hf : HasFDerivWithinAt f A s p)
-    (h : (fun q ↦ f q - g q) =o[𝓝[s] p] fun q ↦ ‖q - p‖ ^ 1) (hp : p ∈ s) :
-    HasFDerivWithinAt g A s p := by
-  have hfg := eq_of_sub_isLittleO h hp
-  simp only [pow_one] at h
-  rw [hasFDerivWithinAt_iff_isLittleO] at hf ⊢
-  refine (hf.sub h.of_norm_right).congr_left fun q ↦ ?_
-  rw [hfg]
-  abel
+namespace IsFormalSolution
 
-/-- For a fixed derivative, the residual is a continuous function of the admissible state. -/
-private theorem continuousAt_residual {U₀ : ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-    (hU : (U₀.1, U₀.2.2) ∈ e.domain)
-    (A : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    ContinuousAt (fun V ↦ e.residual V A) U₀ := by
-  have hz : ContinuousAt (fun V : ℝ × EuclideanSpace ℝ (Fin n) × ℝ ↦ (V.1, V.2.2)) U₀ := by
-    fun_prop
-  have hP : ContinuousAt (fun V : ℝ × EuclideanSpace ℝ (Fin n) × ℝ ↦
-      e.densityDerivative (V.1, V.2.2)) U₀ :=
-    ContinuousAt.comp (g := e.densityDerivative)
-      (e.contDiffOn_densityDerivative.continuousOn.continuousAt (e.isOpen_domain.mem_nhds hU)) hz
-  have hS : ContinuousAt (fun V : ℝ × EuclideanSpace ℝ (Fin n) × ℝ ↦
-      e.entropyDerivative (V.1, V.2.2)) U₀ :=
-    ContinuousAt.comp (g := e.entropyDerivative)
-      (e.contDiffOn_entropyDerivative.continuousOn.continuousAt (e.isOpen_domain.mem_nhds hU)) hz
-  have hρ : U₀.1 ≠ 0 := (e.domain_subset hU).1.ne'
-  have hfst : ContinuousAt (fun V : ℝ × EuclideanSpace ℝ (Fin n) × ℝ ↦ V.1) U₀ :=
-    continuousAt_fst
-  have hA : ContinuousAt (fun V : ℝ × EuclideanSpace ℝ (Fin n) × ℝ ↦ A (1, V.2.1)) U₀ := by
-    fun_prop
-  simp only [residual_apply, pressureVariation_def]
-  refine (hA.fst.add (hfst.mul continuousAt_const)).prodMk
-    ((hA.snd.fst.add (tendsto_finsetSum _ fun i _ ↦ ?_)).prodMk hA.snd.snd)
-  exact (((hP.mul continuousAt_const).add (hS.mul continuousAt_const)).div hfst hρ).smul
-    continuousAt_const
+/-- The initial data are differentiable at the point, if the order is at least one. Their derivative
+is the spatial part of the derivative of the formal solution. -/
+theorem hasFDerivWithinAt_initial (h : e.IsFormalSolution m t₀ S Ubar x Φ) (hm : m ≠ 0)
+    (hx : x ∈ S) : HasFDerivWithinAt Ubar
+      ((fderiv ℝ Φ (t₀, x)).comp (.inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))) S x := by
+  have h₁ := h.of_le (Nat.one_le_iff_ne_zero.2 hm)
+  have hd : DifferentiableAt ℝ Φ (t₀, x) := h₁.contDiffAt.differentiableAt (by simp)
+  exact hd.hasFDerivAt_slice_snd.hasFDerivWithinAt.congr_of_isLittleO_sub
+    (by simpa only [pow_one, isLittleO_norm_right] using h₁.initial_isLittleO) hx
+
+/-- **The first derivative of a formal solution is the Cauchy jet** of the initial data, if the order
+is at least one. -/
+theorem fderiv_eq_cauchyJet (h : e.IsFormalSolution m t₀ S Ubar x Φ) (hm : m ≠ 0) (hx : x ∈ S)
+    (hS : UniqueDiffWithinAt ℝ S x) :
+    fderiv ℝ Φ (t₀, x) = e.cauchyJet (Ubar x) (fderivWithin ℝ Ubar S x) := by
+  refine (eq_cauchyJet_iff e).2 ⟨?_, fun v ↦ ?_⟩
+  · rw [← h.apply_eq hx]
+    exact h.residual_eq_zero hm
+  · rw [(h.hasFDerivWithinAt_initial hm hx).fderivWithin hS, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.inr_apply]
+
+end IsFormalSolution
 
 /-- The first-order expansion given by the Cauchy jet is a formal solution of order `1`. -/
 theorem isFormalSolution_cauchyJet (hmU : ((Ubar x).1, (Ubar x).2.2) ∈ e.domain)
@@ -280,13 +255,11 @@ theorem isFormalSolution_cauchyJet (hmU : ((Ubar x).1, (Ubar x).2.2) ∈ e.domai
       rw [fderiv_const_add, fderiv_comp_sub (f := J), J.fderiv]
     simp only [hd, pow_zero]
     refine (isLittleO_one_iff ℝ).2 ?_
-    have hc : ContinuousAt (fun q ↦ Ubar x + J (q - (t₀, x))) (t₀, x) := by fun_prop
     have h₀ : Ubar x + J ((t₀, x) - (t₀, x)) = Ubar x := by rw [sub_self, map_zero, add_zero]
-    have h := ContinuousAt.comp (g := fun V ↦ e.residual V J) (by
-      rw [h₀]
-      exact continuousAt_residual hmU J) hc
-    have ht := h.tendsto
-    rwa [Function.comp_apply, h₀, hJ, residual_cauchyJet, ← hJ] at ht
+    have ht := (continuousWithinAt_residual (e := e) (s := univ) (q := (t₀, x))
+      (V := fun q ↦ Ubar x + J (q - (t₀, x))) (A := fun _ ↦ J) (by fun_prop)
+      continuousWithinAt_const (by rwa [h₀])).tendsto
+    rwa [nhdsWithin_univ, h₀, hJ, residual_cauchyJet, ← hJ] at ht
 
 variable {W : Set (ℝ × EuclideanSpace ℝ (Fin n))} {φ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
 
@@ -309,46 +282,23 @@ theorem isCompatibleAt_one_iff (hx : x ∈ S) (hS : UniqueDiffWithinAt ℝ S x)
     refine ⟨h.apply_eq hx hxC, fun w hw ↦ ?_⟩
     obtain ⟨Φ, hΦ, hC⟩ := h
     have hdΦ : DifferentiableAt ℝ Φ (t₀, x) := hΦ.contDiffAt.differentiableAt (by simp)
-    -- The derivative of `Φ` is the Cauchy jet of the initial data.
-    have hslice := hasFDerivWithinAt_of_sub_isLittleO
-      hdΦ.hasFDerivAt_slice_snd.hasFDerivWithinAt hΦ.initial_isLittleO hx
-    have hjet : fderiv ℝ Φ (t₀, x) = e.cauchyJet (Ubar x) (fderivWithin ℝ Ubar S x) := by
-      refine (eq_cauchyJet_iff e).2 ⟨?_, fun v ↦ ?_⟩
-      · rw [← hΦ.apply_eq hx]
-        exact hΦ.residual_eq_zero one_ne_zero
-      · rw [hslice.fderivWithin hS, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
-    rw [← hjet]
+    rw [← hΦ.fderiv_eq_cauchyJet one_ne_zero hx hS]
     exact apply_eq_of_hasFDerivWithinAt_characteristicHypersurface hW hφ hxC hd
-      (hasFDerivWithinAt_of_sub_isLittleO hdΦ.hasFDerivAt.hasFDerivWithinAt hC hxC)
+      (hdΦ.hasFDerivAt.hasFDerivWithinAt.congr_of_isLittleO_sub
+        (by simpa only [pow_one, isLittleO_norm_right] using hC) hxC)
       hUC.hasFDerivWithinAt hw
   · rintro ⟨hval, hw⟩
     refine ⟨_, isFormalSolution_cauchyJet hmU hUbar, ?_⟩
-    set J := e.cauchyJet (Ubar x) (fderivWithin ℝ Ubar S x)
-    set B := fderivWithin ℝ UC (characteristicHypersurface t₀ W φ) (t₀, x)
-    -- The two derivatives differ by a multiple of `dφ`, which vanishes to first order on `C`.
-    obtain ⟨Y, hY⟩ := ContinuousLinearMap.exists_eq_smulRight (ζ := fderiv ℝ φ (t₀, x))
-      (A := J - B) fun w h ↦ by rw [sub_apply, hw w h, sub_self]
-    have hxE' := mem_characteristicEdge.1 hxE
-    have hdφ : HasFDerivWithinAt φ (fderiv ℝ φ (t₀, x)) (characteristicHypersurface t₀ W φ)
-        (t₀, x) := ((hφ.contDiffAt (hW.mem_nhds hxE'.1)).differentiableAt
-      one_ne_zero).hasFDerivAt.hasFDerivWithinAt
-    have hphase := (hasFDerivWithinAt_iff_isLittleO.1 hdφ).neg_left
-    have hlin : (fun q ↦ (J - B) (q - (t₀, x))) =o[𝓝[characteristicHypersurface t₀ W φ] (t₀, x)]
-        fun q ↦ q - (t₀, x) := by
-      refine ((ContinuousLinearMap.toSpanSingleton ℝ Y).isBigO_comp _ _).trans_isLittleO
-        hphase |>.congr' ?_ .rfl
-      filter_upwards [self_mem_nhdsWithin] with q hq
-      rw [hY, (mem_characteristicHypersurface.1 hq).2.2, hxE'.2]
-      simp
+    have hJ := hasFDerivWithinAt_characteristicHypersurface_of_apply_eq hUC.hasFDerivWithinAt
+      (mem_characteristicEdge.1 hxE).2 hw
     simp only [pow_one]
-    refine ((hlin.sub (hasFDerivWithinAt_iff_isLittleO.1
-      hUC.hasFDerivWithinAt)).norm_right).congr_left fun q ↦ ?_
-    rw [hval, sub_apply]
+    refine (hasFDerivWithinAt_iff_isLittleO.1 hJ).neg_left.norm_right.congr_left fun q ↦ ?_
+    rw [hval]
     abel
 
 /-! ### Compatibility along the edge -/
 
-variable {S₀ : Set (EuclideanSpace ℝ (Fin n))}
+variable {W' : Set (ℝ × EuclideanSpace ℝ (Fin n))} {S₀ S₀' : Set (EuclideanSpace ℝ (Fin n))}
 
 /-- The data `Ū₀` on `S₀`, up to the edge, and `Ū_C` on the hypersurface `{φ = 0}` are *compatible
 of order `m`* if they are at every point of the edge. -/
@@ -392,19 +342,46 @@ theorem eq_on_edge (h : e.IsCompatible m t₀ W φ S₀ Ubar UC) (hx : x ∈ cha
     Ubar x = UC (t₀, x) :=
   (h x hx).apply_eq (mem_union_right _ hx) (mk_mem_characteristicHypersurface_iff.2 hx)
 
+/-- Compatibility passes to smaller regions and to smaller sets carrying the initial data. -/
+theorem mono (h : e.IsCompatible m t₀ W φ S₀ Ubar UC) (hW : W' ⊆ W) (hS : S₀' ⊆ S₀) :
+    e.IsCompatible m t₀ W' φ S₀' Ubar UC := by
+  have hE : characteristicEdge t₀ W' φ ⊆ characteristicEdge t₀ W φ := fun x hx ↦
+    mem_characteristicEdge.2 ((mem_characteristicEdge.1 hx).imp_left (hW ·))
+  exact fun x hx ↦ (h x (hE hx)).mono (union_subset_union hS hE) fun q hq ↦
+    mem_characteristicHypersurface.2 ((mem_characteristicHypersurface.1 hq).imp_left (hW ·))
+
 /-- Compatibility is preserved when the hypersurface is restricted to the times `t < T`. -/
 theorem inter_lt (h : e.IsCompatible m t₀ W φ S₀ Ubar UC) (T : ℝ) :
-    e.IsCompatible m t₀ (W ∩ {p | p.1 < T}) φ S₀ Ubar UC := by
-  have hE : characteristicEdge t₀ (W ∩ {p | p.1 < T}) φ ⊆ characteristicEdge t₀ W φ :=
-    characteristicEdge_inter.subset.trans inter_subset_left
-  exact fun x hx ↦ (h x (hE hx)).mono (union_subset_union_right _ hE)
-    (characteristicHypersurface_inter.subset.trans inter_subset_left)
+    e.IsCompatible m t₀ (W ∩ {p | p.1 < T}) φ S₀ Ubar UC := h.mono inter_subset_left subset_rfl
 
 end IsCompatible
 
+namespace IsSmoothlyCompatible
+
+/-- Smoothly compatible data are compatible of every order. -/
+theorem isCompatible (h : e.IsSmoothlyCompatible t₀ W φ S₀ Ubar UC) (m : ℕ) :
+    e.IsCompatible m t₀ W φ S₀ Ubar UC := h m
+
+/-- Smooth compatibility only depends on the values of the data on the sets where they are given. -/
+theorem congr (h : e.IsSmoothlyCompatible t₀ W φ S₀ Ubar UC)
+    (hU : EqOn Ubar' Ubar (S₀ ∪ characteristicEdge t₀ W φ))
+    (hC : EqOn UC' UC (characteristicHypersurface t₀ W φ)) :
+    e.IsSmoothlyCompatible t₀ W φ S₀ Ubar' UC' := fun m ↦ (h.isCompatible m).congr hU hC
+
+/-- Smoothly compatible data agree on the edge. -/
+theorem eq_on_edge (h : e.IsSmoothlyCompatible t₀ W φ S₀ Ubar UC)
+    (hx : x ∈ characteristicEdge t₀ W φ) : Ubar x = UC (t₀, x) := (h.isCompatible 0).eq_on_edge hx
+
+/-- Smooth compatibility passes to smaller regions and to smaller sets carrying the initial data. -/
+theorem mono (h : e.IsSmoothlyCompatible t₀ W φ S₀ Ubar UC) (hW : W' ⊆ W) (hS : S₀' ⊆ S₀) :
+    e.IsSmoothlyCompatible t₀ W' φ S₀' Ubar UC := fun m ↦ (h.isCompatible m).mono hW hS
+
 /-- Smooth compatibility is preserved when the hypersurface is restricted to the times `t < T`. -/
-theorem IsSmoothlyCompatible.inter_lt (h : e.IsSmoothlyCompatible t₀ W φ S₀ Ubar UC) (T : ℝ) :
-    e.IsSmoothlyCompatible t₀ (W ∩ {p | p.1 < T}) φ S₀ Ubar UC := fun m ↦ (h m).inter_lt T
+theorem inter_lt (h : e.IsSmoothlyCompatible t₀ W φ S₀ Ubar UC) (T : ℝ) :
+    e.IsSmoothlyCompatible t₀ (W ∩ {p | p.1 < T}) φ S₀ Ubar UC :=
+  h.mono inter_subset_left subset_rfl
+
+end IsSmoothlyCompatible
 
 /-- **Characteristic data sets are compatible of order `1`.** -/
 theorem IsCharacteristicData.isCompatible_one {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))}
