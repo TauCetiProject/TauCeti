@@ -106,16 +106,10 @@ theorem negGradientFlow_ofLE (hm : 1 ≤ m) (hmn : m ≤ n) :
 theorem negGradientFlow_neg :
     g.negGradientFlow hn (f := -f) hf.neg = (g.negGradientFlow hn hf).reverse := by
   let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  ext t y
-  have hc := isCompleteVectorField_of_compactSpace (g.contMDiff_neg_mgradient_one hn hf)
-  have hγ : IsMIntegralCurve (fun t ↦ g.negGradientFlow hn hf (-t) y) (-mgradient I (-f)) := by
-    have h := (isMIntegralCurve_globalFlow (g.contMDiff_neg_mgradient_one hn hf) hc y).comp_neg
-    rw [show mgradient I (-f) = -mgradient I f from funext fun _ ↦ mgradient_neg]
-    exact h
-  have h := globalFlow_eq_of_isMIntegralCurve (g.contMDiff_neg_mgradient_one hn hf.neg)
-    (isCompleteVectorField_of_compactSpace (g.contMDiff_neg_mgradient_one hn hf.neg)) hγ t
-  simp only [neg_zero, Flow.map_zero_apply] at h
-  exact h
+  have hneg : mgradient I (-f) = -mgradient I f :=
+    funext fun _ ↦ by rw [mgradient_neg, Pi.neg_apply]
+  simp only [negGradientFlow, hneg]
+  exact (g.contMDiff_neg_mgradient_one hn hf).globalFlow_neg _
 
 /-- The rest points of the negative gradient flow of `f` are the critical points of `f`. -/
 theorem forall_negGradientFlow_eq_self_iff (x : M) :

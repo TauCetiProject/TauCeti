@@ -17,7 +17,9 @@ characterises perfectoidness of `R` using `A` and the sharp map on `PreTilt A p`
 
 The converse needs only surjectivity of Frobenius modulo `p` on `A`, not that `A` is integral
 perfectoid. This is
-`isPerfectoidTateRing_of_exists_natCast_dvd_sub_pow_and_pseudoUniformizer_untilt`.
+`isPerfectoidTateRing_of_exists_natCast_dvd_sub_pow_and_pseudoUniformizer_untilt`. It follows from
+`TauCeti.Huber.IsRingOfIntegralElements.isPerfectoidTateRing_of_exists_pow_dvd_sub_pow`, which
+involves no sharp, applied to the sharp of an iterated inverse Frobenius.
 
 ## References
 
@@ -51,44 +53,36 @@ theorem isPerfectoidTateRing_of_exists_natCast_dvd_sub_pow_and_pseudoUniformizer
   obtain ⟨hπ, hdiv⟩ :=
     hA.isPseudoUniformizer_untilt_iterate_frobeniusEquiv_symm_and_pow_dvd_of_dvd_pow
       (z := z) hz (Associated.refl _) hd p
-  have := hA.isIntegrallyClosedIn
-  exact .of_bijective_frobeniusModPow hA.isOpen hb hπ hdiv
-    ⟨frobeniusModPow_injective (B := R) hdiv hπ.isUnit,
-      (frobeniusModPow_surjective_iff hdiv).mpr fun x ↦
-        (hF x).imp fun _ ↦ hdiv.trans⟩
+  exact hA.isPerfectoidTateRing_of_exists_pow_dvd_sub_pow hb hπ hdiv fun x ↦
+    (hF x).imp fun _ ↦ hdiv.trans
 
 -- The right side introduces an existential witness, so this is not a simp rule.
 /-- Let `p` be prime, `R` a nonzero complete Hausdorff Tate ring and `A` a ring of integral
 elements of `R`. Then `R` is perfectoid at `p` if and only if `A` is bounded and integral
 perfectoid at `p`, `p` is topologically nilpotent in `R`, and some `z : PreTilt A p` has
-sharp a pseudouniformiser of `R`. The witness includes the nonunit and completeness
-conditions needed to form the sharp. -/
+sharp a pseudouniformiser of `R`. Integral perfectoidness of `A` supplies what the sharp map
+needs: `p` is not a unit in `A`, and `A` is `p`-adically complete. -/
 theorem isPerfectoidTateRing_iff_isIntegralPerfectoid_and_exists_pseudoUniformizer_untilt
     {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [UniformSpace R] [IsUniformAddGroup R]
     [IsTopologicalRing R] [IsTateRing R] [CompleteSpace R] [T2Space R] [Nontrivial R]
     {A : Subring R} (hA : IsRingOfIntegralElements A) :
-    IsPerfectoidTateRing p R ↔ IsBounded (A : Set R) ∧ IsIntegralPerfectoid p A ∧
-      IsTopologicallyNilpotent (p : R) ∧
-      ∃ (hp : ¬IsUnit (p : A)) (hc : IsAdicComplete (Ideal.span {(p : A)}) A),
-        letI : Fact ¬IsUnit (p : A) := ⟨hp⟩
-        letI : IsAdicComplete (Ideal.span {(p : A)}) A := hc
+    IsPerfectoidTateRing p R ↔ IsBounded (A : Set R) ∧ IsTopologicallyNilpotent (p : R) ∧
+      ∃ _ : IsIntegralPerfectoid p A,
+        letI : Fact ¬IsUnit (p : A) := ⟨IsIntegralPerfectoid.not_isUnit_natCast⟩
         ∃ z : PreTilt A p, IsPseudoUniformizer (z.untilt : R) := by
   constructor
   · intro hR
     have := IsPerfectoidTateRing.isUniform p (R := R)
     have hInt := hA.isIntegralPerfectoid (p := p)
-    have hp := hA.not_isUnit_natCast (p := p)
-    let : Fact ¬IsUnit (p : A) := ⟨hp⟩
+    let : Fact ¬IsUnit (p : A) := ⟨IsIntegralPerfectoid.not_isUnit_natCast⟩
     obtain ⟨π, hπ, c, hc, -⟩ := hA.exists_pseudoUniformizer_natCast_eq_pow_mul (p := p)
     have := hA.isAdicComplete_span_singleton π hπ
-    obtain ⟨z, -, u, hu⟩ := IsIntegralPerfectoid.exists_associated_untilt (π := π) ⟨c, hc⟩
-    refine ⟨hA.isBounded, hInt, IsPerfectoidTateRing.isTopologicallyNilpotent_natCast p,
-      hp, inferInstance, z, ?_⟩
-    rw [← hu, Subring.coe_mul, mul_comm]
-    exact hπ.mul_left_of_isUnit_of_isPowerBounded (u.isUnit.map A.subtype)
-      (hA.isPowerBounded_of_mem (u : A).property)
-  · rintro ⟨hb, hInt, hp, hnu, hc, z, hz⟩
-    let : Fact ¬IsUnit (p : A) := ⟨hnu⟩
+    obtain ⟨z, -, hz⟩ := IsIntegralPerfectoid.exists_associated_untilt (π := π) ⟨c, hc⟩
+    exact ⟨hA.isBounded, IsPerfectoidTateRing.isTopologicallyNilpotent_natCast p, hInt, _,
+      (hA.isPseudoUniformizer_untilt_iterate_frobeniusEquiv_symm_and_pow_dvd_of_dvd_pow
+        hπ hz (dvd_pow_self π one_ne_zero) 0).1⟩
+  · rintro ⟨hb, hp, hInt, z, hz⟩
+    let : Fact ¬IsUnit (p : A) := ⟨IsIntegralPerfectoid.not_isUnit_natCast⟩
     exact isPerfectoidTateRing_of_exists_natCast_dvd_sub_pow_and_pseudoUniformizer_untilt
       hA hb IsIntegralPerfectoid.exists_natCast_dvd_sub_pow hp hz
 
