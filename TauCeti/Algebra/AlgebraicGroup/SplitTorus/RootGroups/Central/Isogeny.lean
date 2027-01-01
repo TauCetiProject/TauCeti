@@ -22,6 +22,7 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.MonoidAlgebra.Finite
+import TauCeti.LinearAlgebra.Dual.Transpose
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.RingTheory.LocalProperties.Fiber
 
@@ -160,15 +161,16 @@ private theorem range_sup_iSup_range_comp_rootHom_eq_top
     SplitTorus.algebraSmooth_coordinateRing R _
   refine Derivation.range_dualCotangentMap_sup_iSup_range_eq_top_of_bijective ?_
   have hH : Function.Bijective (T.coordinateMap.hom.cotangentSpaceFamilyMap
-      fun i ↦ (D.rootHom i).hom) :=
-    ⟨BialgHom.cotangentSpaceFamilyMap_injective_of_range_sup_iSup_range_eq_top
-        D.range_sup_iSup_range_eq_top,
-      BialgHom.cotangentSpaceFamilyMap_surjective_of_hasConjugationWeight
+      fun i ↦ (D.rootHom i).hom) := by
+    refine (LinearMap.bijective_iff_surjective_and_dualMap_surjective _).mpr
+      ⟨BialgHom.cotangentSpaceFamilyMap_surjective_of_hasConjugationWeight
         (Bialgebra.cotangentSpaceMap_surjective T.surjective)
         (fun i ↦ Bialgebra.cotangentSpaceMap_surjective (D.rootHom_surjective i))
         D.hasConjugationWeight
         (Multiplicative.ofAdd.injective.comp P.root.injective)
-        fun i hi ↦ P.ne_zero i (ofAdd_eq_one.mp hi)⟩
+        fun i hi ↦ P.ne_zero i (ofAdd_eq_one.mp hi), ?_⟩
+    rw [← LinearMap.range_eq_top, BialgHom.range_dualMap_cotangentSpaceFamilyMap]
+    exact D.range_sup_iSup_range_eq_top
   have hK : Function.Surjective (T'.coordinateMap.hom.cotangentSpaceFamilyMap
       fun i ↦ (f ≫ D.rootHom i).hom) := by
     refine BialgHom.cotangentSpaceFamilyMap_surjective_of_hasConjugationWeight

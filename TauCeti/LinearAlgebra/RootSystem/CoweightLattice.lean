@@ -114,7 +114,7 @@ every `t` in the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_co
   many roots, if only the character `0` pairs to zero with all coroots, then the root lattice has
   finite index in the character lattice.
 * `RootPairing.Hom.injective_weightMap_of_finite_quotient_rootSpan`: then a morphism to this root
-  datum from one of the same rank is injective on characters.
+  datum from one of the same finite rank is injective on characters.
 * `RootPairing.finite_quotient_corootSpan` and `RootPairing.finiteIndex_toAddSubgroup_corootSpan`:
   for a root datum with finitely many roots spanning the character lattice, the coroot lattice has
   finite index in the cocharacter lattice.
@@ -346,8 +346,9 @@ theorem finite_quotient_rootSpan_of_corootKer_eq_bot {M N : Type*} [AddCommGroup
       rw [hflip (mem_corootKer.mpr hy), map_zero]
   exact ⟨⟨m, mem_nonZeroDivisors_of_ne_zero hm⟩, (Submodule.Quotient.mk_eq_zero _).mpr hmx⟩
 
-/-- A morphism of root data of the same rank is injective on characters if the root lattice of the
-target has finite index in the character lattice, for instance if the target is semisimple
+/-- Let `f` be a morphism of root data of the same rank, where the character lattice of the source
+is finitely generated. Then `f` is injective on characters if the root lattice of the target has
+finite index in the character lattice, for instance if the target is semisimple
 (`RootPairing.finite_quotient_rootSpan_of_corootKer_eq_bot`). The source need not be assumed
 semisimple. -/
 theorem Hom.injective_weightMap_of_finite_quotient_rootSpan {ι₂ M N M₂ N₂ : Type*} [AddCommGroup M]
