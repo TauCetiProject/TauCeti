@@ -28,7 +28,7 @@ theorem ker_toMember (h : ∀ ρ ∈ C, (σ.comap ρ.subtype).AddSaturated) (hσ
   refine le_antisymm ?_ (Ideal.span_le.mpr ?_)
   · let I := Ideal.span (monomial R C '' (σ : Set N)ᶜ)
     let f := Ideal.Quotient.mkₐ R I
-    have hf : f = (f.comp (ofMember R hσ)).comp (toMember R h hσ) := by
+    have hf : Ideal.Quotient.mkₐ R I = (f.comp (ofMember R hσ)).comp (toMember R h hσ) := by
       refine algHom_ext fun _ _ p _ ↦ ?_
       rw [AlgHom.comp_apply, AlgHom.comp_apply]
       by_cases hp : p ∈ σ
@@ -36,11 +36,11 @@ theorem ker_toMember (h : ∀ ρ ∈ C, (σ.comap ρ.subtype).AddSaturated) (hσ
       · rw [toMember_monomial_eq_zero h hσ hp, map_zero, map_zero]
         exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span ⟨p, hp, rfl⟩)
     intro x hx
-    change toMember R h hσ x = 0 at hx
+    rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] at hx
     apply Ideal.Quotient.eq_zero_iff_mem.mp
-    change f x = 0
-    rw [hf, AlgHom.comp_apply, hx, map_zero]
+    rw [← Ideal.Quotient.mkₐ_eq_mk R I, hf, AlgHom.comp_apply, hx, map_zero]
   · rintro _ ⟨p, hp, rfl⟩
+    rw [SetLike.mem_coe, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
     exact toMember_monomial_eq_zero h hσ hp
 
 /-- The sum of two projection kernels is the projection kernel for the intersection. -/
@@ -53,8 +53,7 @@ theorem ker_toMember_sup_ker_toMember
         intro ρ hρ
         rw [AddSubmonoid.comap_inf]
         exact (hs ρ hρ).inf (ht ρ hρ)) hστ).toRingHom := by
-  rw [ker_toMember, ker_toMember, ker_toMember, ← Ideal.span_union, ← Set.image_union,
-    ← Set.compl_inter]
-  rfl
+  simp only [ker_toMember, AddSubmonoid.coe_inf, Set.compl_inter, Set.image_union,
+    Ideal.span_union]
 
 end TauCeti.Toric.FanRing
