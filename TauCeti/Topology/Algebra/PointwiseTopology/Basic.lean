@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.Topology.Algebra.Group.ConjAct
+import Mathlib.GroupTheory.Congruence.Basic
 import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
@@ -68,10 +69,12 @@ The conjugation action of `H` on `M →* H` is jointly continuous
 * `MonoidHom.isEmbedding_precomp_of_surjective` and
   `MonoidHom.isClosedEmbedding_precomp_of_surjective`: precomposition with a surjection.
 * `TauCeti.PointwiseTopology.isEmbedding_eval_generators` and
-  `TauCeti.PointwiseTopology.isClosedEmbedding_eval_generators`: evaluation at a generating family.
+  `TauCeti.PointwiseTopology.isClosedEmbedding_eval_generators`: evaluation at a generating family
+  of a group; `TauCeti.PointwiseTopology.isEmbedding_eval_monoid_generators` and
+  `TauCeti.PointwiseTopology.isClosedEmbedding_eval_monoid_generators` are the forms for monoids.
 * `TauCeti.PointwiseTopology.instLocallyCompactSpace` and
-  `TauCeti.PointwiseTopology.instDiscreteTopology`: for finitely generated `Γ`, the space
-  `Γ →* H` is locally compact when `H` is locally compact and Hausdorff, and discrete when `H` is.
+  `TauCeti.PointwiseTopology.instDiscreteTopology`: for a finitely generated monoid `M`, the space
+  `M →* N` is locally compact when `N` is locally compact and Hausdorff, and discrete when `N` is.
 * `TauCeti.PointwiseTopology.continuous_conjAct_smul`: continuity of conjugation.
 * `TauCeti.PointwiseTopology.instProperSMulConjAct`: conjugation by a compact Hausdorff group is a
   proper action.
@@ -325,27 +328,82 @@ theorem continuous_iff_of_closure_eq_top (hs : Subgroup.closure (Set.range s) = 
     Continuous f ↔ ∀ i, Continuous fun y ↦ f y (s i) :=
   (isEmbedding_eval_generators hs).isInducing.continuous_iff.trans continuous_pi_iff
 
-/-- **Homomorphisms of a finitely generated group into a locally compact group form a locally
-compact space.** For a finite generating set `S` of `Γ` and a locally compact Hausdorff topological
-group `H`, the space `Γ →* H` is a closed subspace of the locally compact space `H^S`. -/
-instance instLocallyCompactSpace [Group.FG Γ] [T2Space H] [LocallyCompactSpace H] :
-    LocallyCompactSpace (Γ →* H) := by
-  obtain ⟨S, hS, hfin⟩ := Group.fg_iff.1 ‹Group.FG Γ›
+end Generators
+
+section MonoidGenerators
+
+variable {M N S : Type*} [Monoid M] [Monoid N] [TopologicalSpace N] [ContinuousMul N] {s : S → M}
+
+/-- **Evaluation at monoid generators is an embedding.** For a family `s : S → M` generating the
+monoid `M`, the map `ρ ↦ ρ ∘ s` embeds `M →* N` in the product `S → N`. For a family that generates
+a group only as a group, see `TauCeti.PointwiseTopology.isEmbedding_eval_generators`. -/
+theorem isEmbedding_eval_monoid_generators (hs : Submonoid.closure (Set.range s) = ⊤) :
+    IsEmbedding fun ρ : M →* N ↦ ρ ∘ s := by
+  have hsurj : Function.Surjective (FreeMonoid.lift s) := by
+    rw [← MonoidHom.mrange_eq_top, FreeMonoid.mrange_lift, hs]
+  refine ⟨.of_comp (continuous_pi fun i ↦ continuous_eval (s i))
+    (g := fun (f : S → N) x ↦ FreeMonoid.lift f (Function.surjInv hsurj x)) ?_ ?_, fun ρ σ h ↦ ?_⟩
+  · simp only [FreeMonoid.lift_apply]
+    fun_prop
+  · convert isEmbedding_coeFn.isInducing using 1
+    ext ρ x
+    simp [← FreeMonoid.comp_lift, Function.surjInv_eq hsurj x]
+  · refine (MonoidHom.cancel_right hsurj).1 ?_
+    simpa only [FreeMonoid.comp_lift] using congrArg (FreeMonoid.lift ·) h
+
+/-- **Evaluation at monoid generators is a closed embedding.** For a family `s : S → M` generating
+the monoid `M` and a Hausdorff topological monoid `N`, the map `ρ ↦ ρ ∘ s` identifies `M →* N` with
+a closed subspace of `S → N`: the families that satisfy every relation between words in `s`. For a
+family that generates a group only as a group, see
+`TauCeti.PointwiseTopology.isClosedEmbedding_eval_generators`. -/
+theorem isClosedEmbedding_eval_monoid_generators [T2Space N]
+    (hs : Submonoid.closure (Set.range s) = ⊤) :
+    IsClosedEmbedding fun ρ : M →* N ↦ ρ ∘ s := by
+  have hsurj : Function.Surjective (FreeMonoid.lift s) := by
+    rw [← MonoidHom.mrange_eq_top, FreeMonoid.mrange_lift, hs]
+  refine ⟨isEmbedding_eval_monoid_generators hs, ?_⟩
+  have hrange : Set.range (fun ρ : M →* N ↦ ρ ∘ s) =
+      ⋂ (v : FreeMonoid S) (w : FreeMonoid S) (_ : FreeMonoid.lift s v = FreeMonoid.lift s w),
+        {f | FreeMonoid.lift f v = FreeMonoid.lift f w} := by
+    ext f
+    simp only [Set.mem_range, Set.mem_iInter, Set.mem_ofPred_eq]
+    refine ⟨?_, fun h ↦ ?_⟩
+    · rintro ⟨ρ, rfl⟩ v w hvw
+      simp only [← FreeMonoid.comp_lift, MonoidHom.comp_apply, hvw]
+    -- The homomorphism `FreeMonoid.lift f` factors through the surjection `FreeMonoid.lift s`.
+    · let e := Con.quotientKerEquivOfSurjective (FreeMonoid.lift s) hsurj
+      have hker : Con.ker (FreeMonoid.lift s) ≤ Con.ker (FreeMonoid.lift f) := h
+      refine ⟨(Con.lift _ _ hker).comp e.symm.toMonoidHom, funext fun i ↦ ?_⟩
+      have hi : e.symm (s i) = (FreeMonoid.of i : (Con.ker (FreeMonoid.lift s)).Quotient) :=
+        e.symm_apply_eq.2 (FreeMonoid.lift_eval_of s i).symm
+      simp [hi]
+  rw [hrange]
+  refine isClosed_iInter fun v ↦ isClosed_iInter fun w ↦ isClosed_iInter fun _ ↦ ?_
+  simp only [FreeMonoid.lift_apply]
+  exact isClosed_eq (by fun_prop) (by fun_prop)
+
+/-- **Homomorphisms of a finitely generated monoid into a locally compact monoid form a locally
+compact space.** For a finite generating set `S` of `M` and a locally compact Hausdorff topological
+monoid `N`, the space `M →* N` is a closed subspace of the locally compact space `N^S`. In
+particular this applies to a finitely generated group and a locally compact Hausdorff group. -/
+instance instLocallyCompactSpace [Monoid.FG M] [T2Space N] [LocallyCompactSpace N] :
+    LocallyCompactSpace (M →* N) := by
+  obtain ⟨S, hS, hfin⟩ := Monoid.fg_iff.1 ‹Monoid.FG M›
   have := hfin.to_subtype
-  exact (isClosedEmbedding_eval_generators (H := H) (s := ((↑) : S → Γ))
+  exact (isClosedEmbedding_eval_monoid_generators (N := N) (s := ((↑) : S → M))
     (by rwa [Subtype.range_coe])).locallyCompactSpace
 
-omit [IsTopologicalGroup H] in
-/-- **Homomorphisms of a finitely generated group into a discrete group form a discrete space.**
-For a finite generating set `S` of `Γ`, the space `Γ →* H` is a subspace of the discrete space
-`H^S`. -/
-instance instDiscreteTopology [Group.FG Γ] [DiscreteTopology H] : DiscreteTopology (Γ →* H) := by
-  obtain ⟨S, hS, hfin⟩ := Group.fg_iff.1 ‹Group.FG Γ›
+omit [ContinuousMul N] in
+/-- **Homomorphisms of a finitely generated monoid into a discrete monoid form a discrete space.**
+For a finite generating set `S` of `M`, the space `M →* N` is a subspace of the discrete space
+`N^S`. -/
+instance instDiscreteTopology [Monoid.FG M] [DiscreteTopology N] : DiscreteTopology (M →* N) := by
+  obtain ⟨S, hS, hfin⟩ := Monoid.fg_iff.1 ‹Monoid.FG M›
   have := hfin.to_subtype
-  exact (isEmbedding_eval_generators (H := H) (s := ((↑) : S → Γ))
+  exact (isEmbedding_eval_monoid_generators (N := N) (s := ((↑) : S → M))
     (by rwa [Subtype.range_coe])).discreteTopology
 
-end Generators
+end MonoidGenerators
 
 section Conjugation
 

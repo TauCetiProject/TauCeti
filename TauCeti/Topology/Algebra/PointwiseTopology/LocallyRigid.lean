@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Baire.LocallyCompactRegular
 public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
 import TauCeti.Topology.Algebra.GroupAction.LocallyClosedOrbit
 
@@ -22,18 +23,19 @@ twisted by `Ad ∘ ρ`.
 
 A locally rigid homomorphism has an open conjugation orbit, and its conjugates are locally rigid.
 Raghunathan takes the openness of the orbit as the definition of rigidity, and Lubotzky and Magid
-call such a homomorphism rigid. The two notions agree when `G` is σ-compact and `Γ →* G` is locally
-compact and Hausdorff, for instance when `Γ` is a finitely generated group and `G` is a Lie group
-with countably many connected components (`TauCeti.PointwiseTopology.instLocallyCompactSpace`):
-then an open orbit is a Baire space, and the open mapping theorem for σ-compact groups
+call such a homomorphism rigid. The two notions agree when `G` is σ-compact and `Γ →* G` is a
+Hausdorff Baire space, for instance when `Γ` is finitely generated and `G` is a Lie group with
+countably many connected components, since `Γ →* G` is then locally compact
+(`TauCeti.PointwiseTopology.instLocallyCompactSpace`). Then an open orbit is a Baire space, and the
+open mapping theorem for σ-compact groups
 (`TauCeti.smul_singleton_mem_nhds_of_isOpen_orbit`) makes the conjugates by a neighbourhood of `1`
 a neighbourhood of `ρ`. The σ-compactness cannot be dropped: in the group `ℝ ⋊ ℝ_δ`, with `ℝ_δ`
 the real line with the discrete topology acting on `ℝ` by `s ↦ eᵗ s`, the homomorphism
 `ρ : ℤ → ℝ ⋊ ℝ_δ` with `ρ(1) = (1, 0)` has open orbit `{(x, 0) : x > 0}` but its conjugates by
 the neighbourhood `(-1, 1) × {0}` of `1` are `ρ` alone.
 
-An isolated homomorphism is locally rigid, so for a finitely generated group and a discrete group
-every homomorphism is locally rigid. Into a commutative group conjugation is trivial, and a
+An isolated homomorphism is locally rigid, so for a finitely generated monoid `Γ` and a discrete
+group every homomorphism is locally rigid. Into a commutative group conjugation is trivial, and a
 homomorphism is locally rigid exactly when it is isolated.
 
 ## Main definitions
@@ -46,10 +48,10 @@ homomorphism is locally rigid exactly when it is isolated.
   orbit.
 * `MonoidHom.isLocallyRigid_smul_iff`: local rigidity is invariant under conjugation.
 * `MonoidHom.isLocallyRigid_iff_isOpen_orbit`: for a σ-compact topological group `G` such that
-  `Γ →* G` is locally compact and Hausdorff, a homomorphism is locally rigid exactly when its
+  `Γ →* G` is a Hausdorff Baire space, a homomorphism is locally rigid exactly when its
   conjugation orbit is open.
 * `MonoidHom.isLocallyRigid_of_isOpen_singleton` and `MonoidHom.isLocallyRigid_of_discreteTopology`:
-  isolated homomorphisms, in particular all homomorphisms of a finitely generated group into a
+  isolated homomorphisms, in particular all homomorphisms of a finitely generated monoid into a
   discrete group, are locally rigid.
 * `MonoidHom.isLocallyRigid_iff_isOpen_singleton`: into a commutative group, a homomorphism is
   locally rigid exactly when it is isolated.
@@ -125,17 +127,18 @@ theorem IsLocallyRigid.smul [ContinuousMul G] {ρ : Γ →* G} (h : IsLocallyRig
   simp only [smul_smul, ← ConjAct.toConjAct_mul, inv_mul_cancel_right]
 
 /-- Local rigidity is invariant under conjugation. -/
+@[simp]
 theorem isLocallyRigid_smul_iff [ContinuousMul G] {ρ : Γ →* G} (c : ConjAct G) :
     IsLocallyRigid (c • ρ) ↔ IsLocallyRigid ρ :=
   ⟨fun h ↦ by simpa using h.smul c⁻¹, fun h ↦ h.smul c⟩
 
 /-- **An open conjugation orbit makes a homomorphism locally rigid**, for a σ-compact topological
-group `G` such that `Γ →* G` is locally compact and Hausdorff: for instance for a finitely generated
-group `Γ` and a locally compact Hausdorff group `G`, or for any `Γ` and a compact Hausdorff group
-`G`. The open orbit is then a Baire space on which `G` acts transitively, so the open mapping
-theorem for σ-compact groups applies. -/
+group `G` such that `Γ →* G` is a Hausdorff Baire space: for instance for a finitely generated `Γ`
+and a locally compact Hausdorff group `G`, or for any `Γ` and a compact Hausdorff group `G`. The
+open orbit is then a Baire space on which `G` acts transitively, so the open mapping theorem for
+σ-compact groups applies. -/
 theorem isLocallyRigid_of_isOpen_orbit [IsTopologicalGroup G] [SigmaCompactSpace G]
-    [LocallyCompactSpace (Γ →* G)] [T2Space (Γ →* G)] {ρ : Γ →* G}
+    [BaireSpace (Γ →* G)] [T2Space (Γ →* G)] {ρ : Γ →* G}
     (h : IsOpen (orbit (ConjAct G) ρ)) : IsLocallyRigid ρ := by
   intro U hU
   have hU' : ConjAct.ofConjAct ⁻¹' U ∈ 𝓝 (1 : ConjAct G) :=
@@ -151,17 +154,17 @@ theorem isLocallyRigid_of_isOpen_orbit [IsTopologicalGroup G] [SigmaCompactSpace
     exact ⟨ConjAct.ofConjAct c, hc, by simp⟩
 
 /-- **Local rigidity is the openness of the conjugation orbit**, for a σ-compact topological group
-`G` such that `Γ →* G` is locally compact and Hausdorff. This applies to a finitely generated group
-`Γ` and a Lie group `G` with countably many connected components. -/
+`G` such that `Γ →* G` is a Hausdorff Baire space. This applies to a finitely generated `Γ` and a
+Lie group `G` with countably many connected components. -/
 theorem isLocallyRigid_iff_isOpen_orbit [IsTopologicalGroup G] [SigmaCompactSpace G]
-    [LocallyCompactSpace (Γ →* G)] [T2Space (Γ →* G)] {ρ : Γ →* G} :
+    [BaireSpace (Γ →* G)] [T2Space (Γ →* G)] {ρ : Γ →* G} :
     IsLocallyRigid ρ ↔ IsOpen (orbit (ConjAct G) ρ) :=
   ⟨IsLocallyRigid.isOpen_orbit, isLocallyRigid_of_isOpen_orbit⟩
 
-/-- **Every homomorphism of a finitely generated group into a discrete group is locally rigid**,
+/-- **Every homomorphism of a finitely generated monoid into a discrete group is locally rigid**,
 since the space `Γ →* G` is then discrete. -/
-theorem isLocallyRigid_of_discreteTopology {Γ : Type*} [Group Γ] [Group.FG Γ] [DiscreteTopology G]
-    (ρ : Γ →* G) : IsLocallyRigid ρ :=
+theorem isLocallyRigid_of_discreteTopology [Monoid.FG Γ] [DiscreteTopology G] (ρ : Γ →* G) :
+    IsLocallyRigid ρ :=
   isLocallyRigid_of_isOpen_singleton (isOpen_discrete _)
 
 end Group
