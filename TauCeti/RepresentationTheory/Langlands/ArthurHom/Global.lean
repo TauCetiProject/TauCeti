@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Completion.LocalField
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.LocalMap.Topology
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.FGContinuous
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Unramified
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
@@ -357,15 +358,14 @@ theorem nilpotentOrbit_mk (ψ : WeakGlobalArthurHom R ρ η S) :
 /-- Enlarging the set of places at which ramification is allowed, on conjugacy classes. -/
 def mono {S' : Set (Place 𝔽 F)} (hS : S ⊆ S') :
     WeakGlobalArthurClass R ρ η S → WeakGlobalArthurClass R ρ η S' :=
-  MulAction.orbitRelQuotientLift (fun ψ ↦ Quotient.mk _ (ψ.mono hS)) fun g ψ ↦ by
-    rw [WeakGlobalArthurHom.smul_mono]
-    exact Quotient.sound (MulAction.orbitRel_apply.2 (MulAction.mem_orbit _ g))
+  MulActionHom.orbitRelQuotientMap (σ := id)
+    ⟨WeakGlobalArthurHom.mono hS, WeakGlobalArthurHom.smul_mono hS⟩
 
 /-- Enlarging `S` on the class of `ψ`. -/
 @[simp]
 theorem mono_mk {S' : Set (Place 𝔽 F)} (hS : S ⊆ S') (ψ : WeakGlobalArthurHom R ρ η S) :
     mono hS (Quotient.mk _ ψ) = Quotient.mk _ (ψ.mono hS) :=
-  MulAction.orbitRelQuotientLift_mk _
+  MulActionHom.orbitRelQuotientMap_mk _ ψ
 
 /-- Enlarging `S` does not change the nilpotent orbit. -/
 @[simp]
