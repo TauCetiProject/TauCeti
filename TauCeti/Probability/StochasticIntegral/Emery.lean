@@ -22,9 +22,11 @@ stochastic integral continuous in the integrator.
 
 The integrals are those of `ContinuousLinearMap.stochIntegral` for the scalar multiplication
 `ContinuousLinearMap.lsmul ℝ ℝ`, which are meaningful against processes with a control process. The
-definitions make sense for all processes, but an integral which is not defined has the value `0`. So
-the theorems assume that the integrated processes, which are the differences `Y n - Z` or
-`Y n - Y m`, are controlled integrators (`ContinuousLinearMap.IsControlledIntegrator`). By
+definitions make sense for all processes, and are unaffected by replacing the processes by
+indistinguishable ones. An integral which is not defined has the value `0`, however. So the theorems
+which compare integrals with each other or with the processes assume that the integrated processes,
+which are the differences `Y n - Z` or `Y n - Y m`, are controlled integrators
+(`ContinuousLinearMap.IsControlledIntegrator`). By
 `ContinuousLinearMap.IsControlledIntegrator.sub`, this is the case if the processes themselves are.
 
 Then the predictable processes `K` can be replaced by the simple processes bounded by `1`, for which
@@ -137,6 +139,20 @@ theorem tendstoEmery_const (Z : ι → Ω → G) : TendstoEmery 𝓕 P (fun _ �
     stochIntegral_const_right _ K 0 𝓕 P
   simp [h_zero, hε.ne']
 
+/-- The suprema in the definitions of the Émery topology are unchanged when the integrator is
+replaced by an indistinguishable one. -/
+private theorem iSup_measure_le_iSup_eNorm_stochIntegral_congr {X X' : ι → Ω → G}
+    (h : X ≡ᵐ[P] X') (T : ι) (ε : ℝ≥0∞) :
+    (⨆ (K : ι → Ω → ℝ) (_ : IsStronglyPredictable 𝓕 K) (_ : ∀ t ω, |K t ω| ≤ 1),
+        P {ω | ε ≤ ⨆ t ≤ T, ‖(lsmul ℝ ℝ).stochIntegral K X 𝓕 P t ω‖ₑ}) =
+      ⨆ (K : ι → Ω → ℝ) (_ : IsStronglyPredictable 𝓕 K) (_ : ∀ t ω, |K t ω| ≤ 1),
+        P {ω | ε ≤ ⨆ t ≤ T, ‖(lsmul ℝ ℝ).stochIntegral K X' 𝓕 P t ω‖ₑ} := by
+  refine iSup_congr fun K ↦ iSup_congr fun _ ↦ iSup_congr fun _ ↦ measure_congr ?_
+  have h_int : (lsmul ℝ ℝ).stochIntegral K X 𝓕 P ≡ᵐ[P] (lsmul ℝ ℝ).stochIntegral K X' 𝓕 P :=
+    stochIntegral_congr <| h.mono fun _ hω t ↦ by simp only [hω]
+  filter_upwards [h_int] with ω hω
+  simp only [hω]
+
 namespace TendstoEmery
 
 /-- Convergence in the Émery topology implies the convergence of the initial values in
@@ -156,6 +172,17 @@ almost surely at the time `⊥`. -/
 theorem ae_bot_eq_zero (h : TendstoEmery 𝓕 P Y Z) (hY : ∀ n, Y n ⊥ =ᵐ[P] 0) : Z ⊥ =ᵐ[P] 0 :=
   tendstoInMeasure_ae_unique (h.1.congr_left hY) (tendstoInMeasure_const _)
 
+/-- Convergence in the Émery topology is unaffected by replacing the processes by indistinguishable
+ones. -/
+theorem congr_ae (h : TendstoEmery 𝓕 P Y Z) (hYY' : ∀ n, Y n ≡ᵐ[P] Y' n) (hZZ' : Z ≡ᵐ[P] Z') :
+    TendstoEmery 𝓕 P Y' Z' := by
+  have h_eq (n : ℕ) : Y n - Z ≡ᵐ[P] Y' n - Z' := by
+    filter_upwards [hYY' n, hZZ'] with ω h₁ h₂ t
+    simp only [Pi.sub_apply, h₁ t, h₂ t]
+  exact ⟨h.1.congr (fun n ↦ (hYY' n).mono fun _ hω ↦ hω ⊥) (hZZ'.mono fun _ hω ↦ hω ⊥),
+    fun T ε hε ↦ (h.2 T ε hε).congr fun n ↦
+      iSup_measure_le_iSup_eNorm_stochIntegral_congr (h_eq n) T ε⟩
+
 end TendstoEmery
 
 /-- Every sequence of indices tending to infinity, in particular every subsequence, of a Cauchy
@@ -167,6 +194,19 @@ protected theorem CauchyEmery.comp (h : CauchyEmery 𝓕 P Y) {φ : ℕ → ℕ}
   refine ⟨fun ε hε ↦ ?_, fun T ε hε ↦ ?_⟩
   · simpa only [Function.comp_def] using (h.1 ε hε).comp hφ₂
   · simpa only [Function.comp_def] using (h.2 T ε hε).comp hφ₂
+
+/-- Being Cauchy in the Émery topology is unaffected by replacing the processes by indistinguishable
+ones. -/
+theorem CauchyEmery.congr_ae (h : CauchyEmery 𝓕 P Y) (hYY' : ∀ n, Y n ≡ᵐ[P] Y' n) :
+    CauchyEmery 𝓕 P Y' := by
+  have h_eq (n m : ℕ) : Y n - Y m ≡ᵐ[P] Y' n - Y' m := by
+    filter_upwards [hYY' n, hYY' m] with ω h₁ h₂ t
+    simp only [Pi.sub_apply, h₁ t, h₂ t]
+  refine ⟨fun ε hε ↦ (h.1 ε hε).congr fun p ↦ measure_congr ?_,
+    fun T ε hε ↦ (h.2 T ε hε).congr fun p ↦
+      iSup_measure_le_iSup_eNorm_stochIntegral_congr (h_eq p.1 p.2) T ε⟩
+  filter_upwards [hYY' p.1, hYY' p.2] with ω h₁ h₂
+  simp only [h₁ ⊥, h₂ ⊥]
 
 /-! ### Reduction to simple processes -/
 
@@ -203,20 +243,6 @@ theorem cauchyEmery_iff_integralTail
         (fun p : ℕ × ℕ ↦ hY p.1 p.2) 1 T
 
 namespace TendstoEmery
-
-/-- Convergence in the Émery topology is unaffected by replacing the processes by indistinguishable
-ones. -/
-theorem congr_ae (h : TendstoEmery 𝓕 P Y Z)
-    (hYZ : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z) 𝓕 P) (hYY' : ∀ n, Y n ≡ᵐ[P] Y' n)
-    (hZZ' : Z ≡ᵐ[P] Z') : TendstoEmery 𝓕 P Y' Z' := by
-  have h_eq (n : ℕ) : Y n - Z ≡ᵐ[P] Y' n - Z' := by
-    filter_upwards [hYY' n, hZZ'] with ω h₁ h₂ t
-    simp only [Pi.sub_apply, h₁ t, h₂ t]
-  rw [tendstoEmery_iff_integralTail hYZ] at h
-  rw [tendstoEmery_iff_integralTail fun n ↦ (hYZ n).congr (h_eq n)]
-  exact ⟨h.1.congr (fun n ↦ (hYY' n).mono fun _ hω ↦ hω ⊥) (hZZ'.mono fun _ hω ↦ hω ⊥),
-    fun T ε hε ↦ (h.2 T ε hε).congr fun n ↦ integralTail_congr _ <|
-      (h_eq n).mono fun _ hω t _ ↦ by rw [hω t, hω ⊥]⟩
 
 /-- **Comparison with ucp.** Convergence in the Émery topology implies convergence uniformly on
 compacts in probability. -/
@@ -371,22 +397,6 @@ theorem _root_.ProbabilityTheory.IsPreLocalizingSequence.tendstoEmery_of_stopped
 end TendstoEmery
 
 namespace CauchyEmery
-
-/-- Being Cauchy in the Émery topology is unaffected by replacing the processes by indistinguishable
-ones. -/
-theorem congr_ae (h : CauchyEmery 𝓕 P Y)
-    (hY : ∀ n m, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Y m) 𝓕 P)
-    (hYY' : ∀ n, Y n ≡ᵐ[P] Y' n) : CauchyEmery 𝓕 P Y' := by
-  have h_eq (n m : ℕ) : Y n - Y m ≡ᵐ[P] Y' n - Y' m := by
-    filter_upwards [hYY' n, hYY' m] with ω h₁ h₂ t
-    simp only [Pi.sub_apply, h₁ t, h₂ t]
-  rw [cauchyEmery_iff_integralTail hY] at h
-  rw [cauchyEmery_iff_integralTail fun n m ↦ (hY n m).congr (h_eq n m)]
-  refine ⟨fun ε hε ↦ (h.1 ε hε).congr fun p ↦ measure_congr ?_,
-    fun T ε hε ↦ (h.2 T ε hε).congr fun p ↦ integralTail_congr _ <|
-      (h_eq p.1 p.2).mono fun _ hω t _ ↦ by rw [hω t, hω ⊥]⟩
-  filter_upwards [hYY' p.1, hYY' p.2] with ω h₁ h₂
-  simp only [h₁ ⊥, h₂ ⊥]
 
 /-- The increments from the time `⊥` of a Cauchy sequence in the Émery topology form a Cauchy
 sequence uniformly on compacts in probability. -/
