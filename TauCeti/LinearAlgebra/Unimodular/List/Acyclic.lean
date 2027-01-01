@@ -431,9 +431,9 @@ theorem HasStableRangeLE.isWordExactAt_unimodularListsIn_pair (hR : HasStableRan
   simp [ULift.ext_iff]
 
 /-- **Van der Kallen's acyclicity theorem for a free direct summand.** Let `R` be a ring of Bass
-stable range at most `r`, let `K` be a direct summand of a module `M` which is free of rank `n`, and
-let `w` be a list of vectors of `M`, not necessarily in `K`. The lists `x` of vectors of `K` for
-which `x, w` is unimodular in `M` are exact in every degree `p` with `p + |w| + r ≤ n`. -/
+stable range at most `r`, let `K` be a free direct summand of rank `n` of a module `M`, and let `w`
+be a list of vectors of `M`, not necessarily in `K`. The lists `x` of vectors of `K` for which
+`x, w` is unimodular in `M` are exact in every degree `p` with `p + |w| + r ≤ n`. -/
 theorem HasStableRangeLE.isWordExactAt_unimodularListsIn_of_isComplemented
     (hR : HasStableRangeLE R r) {M : Type*} [AddCommGroup M] [Module R M] {K : Submodule R M}
     (hK : IsComplemented K) (b : Module.Basis (Fin n) R K) (w : List M) {p : ℕ}

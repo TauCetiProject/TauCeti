@@ -32,6 +32,8 @@ standard symplectic matrix `Matrix.J`
 
 ## Main results
 
+* `LinearMap.BilinForm.isHyperbolicList_append`: a concatenation is hyperbolic exactly when both
+  lists are and their pairs are mutually orthogonal.
 * `LinearMap.BilinForm.IsHyperbolicList.sublist`: the condition passes to sublists.
 * `LinearMap.BilinForm.IsRefl.isHyperbolicList_perm`: for a reflexive form it does not depend on the
   order of the list.
@@ -48,8 +50,10 @@ public section
 
 namespace LinearMap.BilinForm
 
-variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  {B : LinearMap.BilinForm R M} {l l' : List (M × M)}
+section Semiring
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] {B : LinearMap.BilinForm R M} {l l' : List (M × M)}
 
 variable (B) in
 /-- A list of pairs of vectors `(xᵢ, yᵢ)` is a **hyperbolic list** for the form `B` when
@@ -71,6 +75,7 @@ theorem isHyperbolicList_nil : B.IsHyperbolicList [] := by
   simp [isHyperbolicList_iff]
 
 /-- Prepending a pair to a hyperbolic list. -/
+@[simp]
 theorem isHyperbolicList_cons {a : M × M} :
     B.IsHyperbolicList (a :: l) ↔ B a.2 a.1 = 1 ∧
       (∀ b ∈ l, (B a.1 b.1 = 0 ∧ B a.1 b.2 = 0) ∧ B a.2 b.1 = 0 ∧ B a.2 b.2 = 0) ∧
@@ -78,9 +83,16 @@ theorem isHyperbolicList_cons {a : M × M} :
   simp only [isHyperbolicList_iff, List.forall_mem_cons, List.pairwise_cons]
   tauto
 
-@[simp]
 theorem isHyperbolicList_singleton {a : M × M} : B.IsHyperbolicList [a] ↔ B a.2 a.1 = 1 := by
-  simp [isHyperbolicList_cons]
+  simp
+
+/-- The concatenation of two lists is hyperbolic exactly when both lists are and every pair of the
+first is orthogonal to every pair of the second. -/
+theorem isHyperbolicList_append :
+    B.IsHyperbolicList (l ++ l') ↔ B.IsHyperbolicList l ∧ B.IsHyperbolicList l' ∧
+      ∀ a ∈ l, ∀ b ∈ l', (B a.1 b.1 = 0 ∧ B a.1 b.2 = 0) ∧ B a.2 b.1 = 0 ∧ B a.2 b.2 = 0 := by
+  simp only [isHyperbolicList_iff, List.forall_mem_append, List.pairwise_append]
+  tauto
 
 /-- A sublist of a hyperbolic list is hyperbolic. -/
 theorem IsHyperbolicList.sublist (h : B.IsHyperbolicList l) (hl : l'.Sublist l) :
@@ -105,6 +117,11 @@ theorem isHyperbolicList_map_iff {C : LinearMap.BilinForm R N} {f : M → N} {s 
   · simp [hf _ (hl a ha).2 _ (hl a ha).1]
   · simp [hf _ (hl a ha).1 _ (hl b hb).1, hf _ (hl a ha).1 _ (hl b hb).2,
       hf _ (hl a ha).2 _ (hl b hb).1, hf _ (hl a ha).2 _ (hl b hb).2]
+
+end Semiring
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M}
+  {l : List (M × M)}
 
 /-- **The Gram matrix of a hyperbolic list.** A family `v` of vectors indexed by `Fin k ⊕ Fin k`
 defines a hyperbolic list of pairs `(v (inl i), v (inr i))` for an alternating form exactly when its

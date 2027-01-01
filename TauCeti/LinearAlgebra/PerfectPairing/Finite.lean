@@ -20,9 +20,9 @@ and have equal dimension.
 Thus a linear map between them is bijective exactly when it is injective
 (`LinearMap.bijective_iff_injective_of_isPerfPair`).
 
-Over a noetherian domain a module which embeds into the dual of a module of positive `finrank` is
-finitely generated (`LinearMap.finite_of_injective_of_finrank_pos`). So the modules in a perfect
-pairing are finitely generated as soon as their `finrank` does not have the junk value `0`.
+Over a noetherian domain a module which embeds into the dual of a module of finite rank is finitely
+generated (`LinearMap.finite_of_injective_of_rank_lt_aleph0`). So the modules in a perfect pairing
+are finitely generated as soon as they have finite rank.
 -/
 
 public section
@@ -65,12 +65,12 @@ theorem bijective_iff_injective_of_isPerfPair (f : M →ₗ[K] N)
   rw [Function.Bijective, ← injective_iff_surjective_of_finrank_eq_finrank hd, and_self]
 
 /-- **Finite generation from a pairing.** Let `R` be a noetherian domain and let `p : M → Dual N` be
-injective, for instance a perfect pairing. If `N` has positive `finrank`, so that its rank is
-finite, then `M` is finitely generated: it embeds into `Rⁿ` by the pairings with a maximal linearly
-independent family of `N`. -/
-theorem finite_of_injective_of_finrank_pos {R M N : Type*} [CommRing R] [IsDomain R]
+injective, for instance a perfect pairing. If `N` has finite rank, then `M` is finitely generated:
+it embeds into `Rⁿ` by the pairings with a maximal linearly independent family of `N`. -/
+theorem finite_of_injective_of_rank_lt_aleph0 {R M N : Type*} [CommRing R] [IsDomain R]
     [IsNoetherianRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-    (p : M →ₗ[R] N →ₗ[R] R) (hp : Function.Injective p) (h : 0 < Module.finrank R N) :
+    (p : M →ₗ[R] N →ₗ[R] R) (hp : Function.Injective p)
+    (h : Module.rank R N < Cardinal.aleph0) :
     Module.Finite R M := by
   obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_finrank (le_refl (Module.finrank R N))
   refine .of_injective (LinearMap.pi fun i ↦ p.flip (v i))
@@ -79,9 +79,7 @@ theorem finite_of_injective_of_finrank_pos {R M N : Type*} [CommRing R] [IsDomai
   ext x
   -- the family `v` is maximal, so a nonzero multiple of `x` lies in its span
   have hx : ¬ LinearIndependent R (Fin.snoc v x : Fin (Module.finrank R N + 1) → N) := fun hx ↦ by
-    have := Cardinal.toNat_le_toNat hx.cardinal_lift_le_rank (by
-      rw [Module.finrank, Cardinal.toNat_pos] at h
-      exact Cardinal.lift_lt_aleph0.2 h.2)
+    have := Cardinal.toNat_le_toNat hx.cardinal_lift_le_rank (Cardinal.lift_lt_aleph0.2 h)
     simp [Module.finrank] at this
   obtain ⟨c, hc, i, hi⟩ := Fintype.not_linearIndependent_iff.1 hx
   rw [Fin.sum_univ_castSucc] at hc

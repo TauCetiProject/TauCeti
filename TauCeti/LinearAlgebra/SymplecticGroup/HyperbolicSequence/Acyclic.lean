@@ -245,7 +245,7 @@ private theorem isMixedList_iff_isUnimodularList (hB : B.IsAlt)
     -- a functional on the coordinates is the pairing with a vector of `S`
     have hdual (f : (Fin g ⊕ Fin g → R) →ₗ[R] R) : ∃ y ∈ S, ∀ x ∈ S, B y x = f (θ x) := by
       obtain ⟨c, rfl⟩ :=
-        (LinearMap.BilinForm.isPerfPair_toBilin'_J R (Fin g)).bijective_left.surjective f
+        (LinearMap.IsPerfPair.bijective_left (toBilin' (J (Fin g) R))).surjective f
       exact ⟨φ c, hφ c, fun x hx ↦ by rw [hBθ _ (hφ c) x hx, hθ]⟩
     have hswap : IsMixedList B S (a :: l) ↔ IsMixedList B S l ∧ IsLetter B (perp B S l) a := by
       rw [← isMixedList_singleton, ← isMixedList_append]
@@ -300,7 +300,8 @@ private theorem exists_isMixedList_link_eq [Nontrivial R] (hB : B.IsAlt) {x y : 
     obtain ⟨c, hc, rfl⟩ := List.mem_map.1 hb
     have h₁ := hσB c.2 (hx0 (hl'.1 c hc).1)
     rw [(LinearMap.BilinForm.isHyperbolicList_iff.1 hl'.2).1 c hc] at h₁
-    simp_all
+    rw [Prod.map_snd] at h
+    simp [h] at h₁
   have hmem {m : M} : m ∈ perp B S ((x, y) :: l.map (Prod.map σ σ)) ↔
       m ∈ perp B S [(x, y)] ∧ m ∈ perp B (perp B S [(x, 0)]) l := by
     rw [perp_cons, mem_perp, mem_perp (l := l), List.forall_mem_map]
@@ -332,7 +333,6 @@ private theorem exists_isometryEquiv_prod {x y : Fin g ⊕ Fin g → R}
         ((toBilin' (J Unit R)).prod (toBilin' (J (Fin m) R)))), g = m + 1 ∧
       e x = (Pi.single (.inl ()) 1, 0) ∧ e y = (Pi.single (.inr ()) 1, 0) := by
   have hJ := isAlt_toBilin'_J (Fin g) R
-  have := LinearMap.BilinForm.isPerfPair_toBilin'_J R (Fin g)
   obtain ⟨m, e, he⟩ := hJ.exists_isometryEquiv_prod_of_isPerfPair
     (v := Sum.elim (fun _ : Unit ↦ x) fun _ ↦ y) (by
       have h' : toBilin' (J _ R) x y = -1 := by rw [← hJ.neg_eq, h]
@@ -364,12 +364,13 @@ private theorem HasHyperbolicRank.perp_singleton (hS : HasHyperbolicRank B S g)
   · simp [hθ]
   · obtain ⟨hx, hax⟩ := mem_perp.1 hx
     obtain ⟨hz, haz⟩ := mem_perp.1 hz
-    replace hax := (hax a (by simp)).1
-    replace haz := (haz a (by simp)).1
-    rw [hBe _ haS _ hx, hex] at hax
-    rw [hBe _ haS _ hz, hex] at haz
-    rw [hBe x hx z hz]
-    simp_all
+    -- orthogonality to `a.1` means that the second coordinate in the split plane vanishes
+    have h₀ (w) (hw : w ∈ S) (haw : B a.1 w = 0) : (e (θ w)).1 (.inr ()) = 0 := by
+      simpa [hBe _ haS _ hw, hex, toBilin'_J_apply] using haw
+    have hplane : toBilin' (J Unit R) (e (θ x)).1 (e (θ z)).1 = 0 := by
+      simp [toBilin'_J_apply, h₀ x hx (hax a (by simp)).1, h₀ z hz (haz a (by simp)).1]
+    rw [hBe x hx z hz, hplane, zero_add]
+    simp
 
 /-- The orthogonal complement in `S` of a mixed list with `k` letters has hyperbolic rank smaller
 by `k`. -/
@@ -573,8 +574,9 @@ coefficients in any ring `k`, vanishes in the degrees `i = p - 1` with `2i + 4 �
 theorem LinearMap.BilinForm.IsAlt.isWordExactAt_isHyperbolicList {B : LinearMap.BilinForm R M}
     (hB : B.IsAlt) [B.IsPerfPair] (hp : 2 * (2 * p + 2) ≤ Module.finrank R M) :
     IsWordExactAt k {l : List (M × M) | B.IsHyperbolicList l} p := by
-  have : Module.Finite R M := LinearMap.finite_of_injective_of_finrank_pos B
-    (LinearMap.IsPerfPair.bijective_left B).injective (by omega)
+  have : Module.Finite R M := LinearMap.finite_of_injective_of_rank_lt_aleph0 B
+    (LinearMap.IsPerfPair.bijective_left B).injective
+    (Cardinal.toNat_pos.1 (by omega : 0 < Module.finrank R M)).2
   obtain ⟨g, b, hb⟩ := hB.exists_basis_toMatrix_eq_J_of_isPerfPair
   let e : B.IsometryEquiv (toBilin' (J (Fin g) R)) :=
     b.isometryEquivOfToMatrixEq (Pi.basisFun R _) (by
@@ -598,7 +600,6 @@ theorem TauCeti.isWordExactAt_isHyperbolicList_toBilin'_J (l : Type*) [Fintype l
     (hp : 2 * p + 2 ≤ Fintype.card l) :
     IsWordExactAt k {x : List ((l ⊕ l → R) × (l ⊕ l → R)) |
       (toBilin' (J l R)).IsHyperbolicList x} p := by
-  have := LinearMap.BilinForm.isPerfPair_toBilin'_J R l
   refine (isAlt_toBilin'_J l R).isWordExactAt_isHyperbolicList k ?_
   rw [Module.finrank_fintype_fun_eq_card, Fintype.card_sum]
   omega
