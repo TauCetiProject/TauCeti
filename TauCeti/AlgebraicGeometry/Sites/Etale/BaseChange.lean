@@ -424,17 +424,6 @@ theorem smallEtaleBaseChangeCongr_hom_app_left_snd {X Y : Scheme.{u}} {f f' : X 
       pullback.snd V.hom f :=
   MorphismProperty.Over.w ((smallEtaleBaseChangeCongr h).hom.app V)
 
-/-- `smallEtaleMapCongr` at `rfl` is the identity natural isomorphism. -/
-@[simp]
-theorem smallEtaleMapCongr_refl {X Y : Scheme.{u}} (j : X ⟶ Y) [Etale j] :
-    smallEtaleMapCongr (rfl : j = j) = Iso.refl j.smallEtaleMap := by
-  ext W : 3
-  apply Etale.hom_ext
-  rw [Iso.refl_hom, NatTrans.id_app, Etale.id_left]
-  -- The two sides are `𝟙 W.left` and the identity of `(j.smallEtaleMap.obj W).left`, an object
-  -- which is `W.left` only by unfolding `smallEtaleMap`.
-  exact smallEtaleMapCongr_hom_app_left rfl W
-
 /-- `smallEtaleBaseChangeCongr` at `rfl` is the identity natural isomorphism. -/
 @[simp]
 theorem smallEtaleBaseChangeCongr_refl {X Y : Scheme.{u}} (f : X ⟶ Y) :
@@ -558,8 +547,9 @@ theorem conjugateEquiv_smallEtaleMapId_inv (X : Scheme.{u}) :
   apply Etale.hom_ext
   rw [Etale.comp_left, smallEtaleMapId_inv_app_left, smallEtaleMapBaseChangeAdj_counit_app_left,
     smallEtaleBaseChangeId_hom_app_left]
-  -- The identity is on `((𝟙 X).smallEtaleBaseChange.obj V).left`, which is the source
-  -- `pullback V.hom (𝟙 X)` of the projection only by unfolding, so `rw` cannot match `id_comp`.
+  -- The identity is on `((𝟙 X).smallEtaleBaseChange.obj V).left` and the projection starts at
+  -- `pullback V.hom (𝟙 X)`. The simp lemma `smallEtaleBaseChange_obj_left` cannot rewrite the first
+  -- into the second, as the types of the morphisms depend on it and it is not a `dsimp` lemma.
   exact Category.id_comp _
 
 /-- The comparison `(j ≫ k).smallEtaleMap ≅ j.smallEtaleMap ⋙ k.smallEtaleMap` of postcomposition
@@ -576,8 +566,8 @@ theorem conjugateEquiv_smallEtaleMapComp_hom {X Y Z : Scheme.{u}} (j : X ⟶ Y) 
   apply Etale.hom_ext
   simp only [Etale.comp_left, smallEtaleMapComp_hom_app_left, smallEtaleMap_map_left,
     smallEtaleMapBaseChangeAdj_counit_app_left]
-  -- As above, the identity is on an object that is an iterated pullback only by unfolding
-  -- `smallEtaleBaseChange`, so `simp` cannot match `id_comp`.
+  -- As above, `smallEtaleBaseChange_obj_left` cannot rewrite the object of the identity, on which
+  -- the types of the morphisms depend, so `simp` cannot match `id_comp`.
   exact (Category.id_comp _).trans
     (smallEtaleBaseChangeComp_inv_app_left_fst j k (j ≫ k) rfl V).symm
 
