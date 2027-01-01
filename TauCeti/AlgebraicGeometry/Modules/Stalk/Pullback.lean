@@ -7,17 +7,18 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Flat
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 
 /-!
-# Vanishing of the stalks of a pullback
+# Vanishing and rank of the stalks of a pullback
 
 For a morphism of schemes `f : X ⟶ Y` and an `𝒪_Y`-module `M`, the stalk of `f^* M` at `x` is
 `𝒪_{X,x} ⊗ M_{f x}`. If the local homomorphism `𝒪_{Y,f x} ⟶ 𝒪_{X,x}` is flat, it is faithfully
 flat, so `(f^* M)_x` is zero exactly when `M_{f x}` is. The support of the pullback of `M` along a
-flat morphism is thus the preimage of the support of `M`.
+flat morphism is thus the preimage of the support of `M`. For any `f`, if `M_{f x}` is free, then
+`(f^* M)_x` has the same rank (`AlgebraicGeometry.Scheme.Modules.finrank_stalk_pullback`).
 
 ## References
 
@@ -60,5 +61,15 @@ theorem setOf_nontrivial_stalk_pullback [Flat f] :
   ext x
   simp only [Set.mem_ofPred_eq, Set.mem_preimage, ← not_subsingleton_iff_nontrivial,
     subsingleton_stalk_pullback_iff f M (Flat.stalkMap f x)]
+
+/-- If the stalk of `M` at `f x` is free, the stalk of `f^* M` at `x` has the same rank. -/
+theorem finrank_stalk_pullback (x : X)
+    [hM : Module.Free (Y.presheaf.stalk (f x)) (M.presheaf.stalk (f x))] :
+    Module.finrank (X.presheaf.stalk x) (((pullback f).obj M).presheaf.stalk x) =
+      Module.finrank (Y.presheaf.stalk (f x)) (M.presheaf.stalk (f x)) := by
+  have : Nontrivial ↑(TopCat.Presheaf.stalk X.sheaf.obj x) :=
+    inferInstanceAs (Nontrivial (X.presheaf.stalk x))
+  -- The module structure in `hM` is that of the stalk of the underlying presheaf of modules.
+  exact @TauCeti.SheafOfModules.finrank_stalk_pullback _ _ _ _ _ f.toRingCatSheafHom M x _ hM
 
 end AlgebraicGeometry.Scheme.Modules

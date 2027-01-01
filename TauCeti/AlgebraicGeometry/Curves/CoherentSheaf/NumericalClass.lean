@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.CoherentSheaf.Degree
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.GenericRank
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
@@ -36,7 +37,10 @@ since `k` is not determined by `X`, so the statements take it as an instance arg
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.isNonzeroEffective_curveSheafClass_iff`: the
   class of a coherent sheaf on a curve is nonzero effective exactly when the sheaf is nonzero.
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.curveSheafClass_eq_add_of_shortExact`: the
-  class is additive in short exact sequences.
+  class is additive in short exact sequences. The versions for a subsheaf and its quotient and for a
+  quotient and its kernel are
+  `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.curveSheafClass_eq_add_of_cokernel` and
+  `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.curveSheafClass_eq_of_kernel_add`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.curveSheafClass_toFinitelyPresented_obj`: the class of
   a line bundle `L` is `(1, deg L)`.
 * `FiniteLocallyFreeSheaf.FixedRank.curveSheafClass_toFinitelyPresented_obj`, in the namespace
@@ -122,6 +126,18 @@ theorem curveSheafClass_eq_add_of_shortExact {S : ShortComplex (FinitelyPresente
   simp only [curveSheafClass_def]
   exact Scheme.Modules.curveSheafClass_eq_add_of_shortExact k
     (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le (hS.map_of_exact (toModules X))
+
+omit [IsLocallyNoetherian X] in
+/-- A coherent subsheaf `i : F ⟶ G` on a curve gives `cl G = cl F + cl (G / F)`. -/
+theorem curveSheafClass_eq_add_of_cokernel (i : F ⟶ G) [Mono i] :
+    curveSheafClass k G = curveSheafClass k F + curveSheafClass k (cokernel i) :=
+  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
+  curveSheafClass_eq_add_of_shortExact k (cokernelSequence_shortExact i)
+
+/-- A coherent quotient `p : F ⟶ G` on a curve gives `cl F = cl (ker p) + cl G`. -/
+theorem curveSheafClass_eq_of_kernel_add (p : F ⟶ G) [Epi p] :
+    curveSheafClass k F = curveSheafClass k (kernel p) + curveSheafClass k G :=
+  curveSheafClass_eq_add_of_shortExact k (kernelSequence_shortExact p)
 
 section GrothendieckGroup
 

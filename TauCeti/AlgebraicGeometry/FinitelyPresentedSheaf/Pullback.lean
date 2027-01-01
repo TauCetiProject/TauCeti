@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
+import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Colimits
 
 /-!
 # Pullback of finitely presented sheaves
@@ -14,7 +15,8 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 Pullback of sheaves of modules along any morphism of schemes preserves finite presentation
 (`AlgebraicGeometry.Scheme.Modules.isFinitePresentation_pullback`), so it restricts to an additive
 functor `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.pullback f` on finitely presented
-sheaves, whose composite with the inclusion into module sheaves is the ordinary pullback. Along a
+sheaves, whose composite with the inclusion into module sheaves is the ordinary pullback. It
+preserves epimorphisms. Along a
 flat morphism it preserves monomorphisms of the underlying module sheaves
 (`TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.mono_pullback_map_hom`).
 -/
@@ -56,6 +58,30 @@ lemma pullback_obj_obj (f : X ⟶ Y) (M : FinitelyPresentedSheaf Y) :
 lemma pullback_map_hom (f : X ⟶ Y) {M N : FinitelyPresentedSheaf Y} (φ : M ⟶ N) :
     ((pullback f).map φ).hom = (Scheme.Modules.pullback f).map φ.hom :=
   (rfl)
+
+/-- Pullback of finitely presented sheaves is computed on the underlying sheaves of modules. This is
+`pullback_obj_obj` with both sides in `X.Modules`. -/
+@[simp]
+lemma toModules_obj_pullback_obj (f : X ⟶ Y) (M : FinitelyPresentedSheaf Y) :
+    (toModules X).obj ((pullback f).obj M) =
+      (Scheme.Modules.pullback f).obj ((toModules Y).obj M) :=
+  (rfl)
+
+/-- Pullback of a morphism of finitely presented sheaves is computed on the underlying sheaves of
+modules. This is `pullback_map_hom` with both sides in `X.Modules`. -/
+@[simp]
+lemma toModules_map_pullback_map (f : X ⟶ Y) {M N : FinitelyPresentedSheaf Y} (φ : M ⟶ N) :
+    (toModules X).map ((pullback f).map φ) =
+      (Scheme.Modules.pullback f).map ((toModules Y).map φ) :=
+  (rfl)
+
+/-- Pullback of finitely presented sheaves preserves epimorphisms. -/
+instance (f : X ⟶ Y) : (pullback f).PreservesEpimorphisms where
+  preserves φ _ := by
+    have h : Epi ((toModules X).map ((pullback f).map φ)) := by
+      rw [toModules_map_pullback_map]
+      exact Functor.map_epi (Scheme.Modules.pullback f) ((toModules Y).map φ)
+    exact (toModules X).epi_of_epi_map h
 
 /-- Pullback of finitely presented sheaves is additive. -/
 instance (f : X ⟶ Y) : (pullback f).Additive := by

@@ -29,7 +29,9 @@ This follows from `Scheme.Modules.isFinitePresentation_kernel_spec` by restricti
 opens and descent of finite presentation. It applies to ambient scheme modules independently
 of the bundled category of finitely presented sheaves. This file proves
 `Scheme.Modules.isFinitePresentation_kernel` and
-`Scheme.Modules.isClosedUnderKernels_isFinitePresentation`. As a consequence, a property of
+`Scheme.Modules.isClosedUnderKernels_isFinitePresentation`. It follows that quasi-coherent quotients
+of finitely presented modules are finitely presented
+(`Scheme.Modules.isFinitePresentation_of_epi`). As a consequence, a property of
 finitely presented modules satisfying two-out-of-three in short exact sequences, and holding for
 the kernel and the cokernel of a morphism, holds for its source exactly when it holds for its
 target (`Scheme.Modules.Hom.iff_of_kernel_of_cokernel`).
@@ -97,6 +99,14 @@ instance search does not find on its own because `X.Modules` is not reducible. -
 instance isFinitePresentation_cokernel {X : Scheme.{u}} {M N : X.Modules} (f : M ⟶ N)
     [M.IsFiniteType] [N.IsFinitePresentation] : (cokernel f).IsFinitePresentation :=
   SheafOfModules.isFinitePresentation_cokernel (R := X.sheaf) f
+
+/-- On a locally Noetherian scheme a quasi-coherent quotient of a finitely presented module is
+finitely presented. -/
+theorem isFinitePresentation_of_epi [IsLocallyNoetherian X] (p : M ⟶ N) [Epi p]
+    [M.IsFinitePresentation] [N.IsQuasicoherent] : N.IsFinitePresentation :=
+  (SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_of_iso
+    (@asIso _ _ _ _ (Abelian.factorThruCoimage p) (Abelian.isIso_factorThruCoimage p))
+    (isFinitePresentation_cokernel (kernel.ι p))
 
 /-- On a locally Noetherian scheme, let `P` be a property of `𝒪_X`-modules that passes from any
 two terms of a short exact sequence of finitely presented modules to the third. If `P` holds for
