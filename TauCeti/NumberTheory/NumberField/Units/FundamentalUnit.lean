@@ -20,14 +20,14 @@ import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 # Fundamental units of number fields
 
 A fundamental unit of a number field represents every integral unit uniquely, up to sign, as an
-integral power. Every semireal number field of unit rank one, in particular every totally real
-quadratic field, has a fundamental unit. The exponent is additive, and its parity detects whether
-a unit is a square up to sign.
+integral power. Every number field of unit rank one with exactly two torsion units, in particular
+every totally real quadratic field, has a fundamental unit. The exponent is additive,
+and its parity detects whether a unit is a square up to sign.
 
 ## Main results
 
 * `TauCeti.nonempty_fundamentalUnit_of_rank_eq_one`
-  establishes existence in a semireal number field of unit rank one.
+  establishes existence in a number field of unit rank one with exactly two torsion units.
 * `TauCeti.nonempty_fundamentalUnit`: existence in a real quadratic field.
 * `TauCeti.FundamentalUnit.exp`: the exponent relative to a fundamental unit.
 * `TauCeti.FundamentalUnit.intCast_exp_eq_zero_iff`: even exponents characterize squares up to sign.
@@ -46,9 +46,10 @@ structure FundamentalUnit (F : Type*) [Field F] where
   /-- Every unit is uniquely represented, up to sign, by an integral power of the generator. -/
   rep : ∀ η : (𝓞 F)ˣ, ∃! m : ℤ, η = ε ^ m ∨ η = -(ε ^ m)
 
-/-- A semireal number field of unit rank one has a fundamental unit. -/
-theorem nonempty_fundamentalUnit_of_rank_eq_one (F : Type*) [Field F] [NumberField F] [IsSemireal F]
-    (hr : NumberField.Units.rank F = 1) : Nonempty (FundamentalUnit F) := by
+/-- A number field of unit rank one with exactly two torsion units has a fundamental unit. -/
+theorem nonempty_fundamentalUnit_of_rank_eq_one (F : Type*) [Field F] [NumberField F]
+    (hr : NumberField.Units.rank F = 1) (ht : NumberField.Units.torsionOrder F = 2) :
+    Nonempty (FundamentalUnit F) := by
   classical
   let i0 : Fin (NumberField.Units.rank F) := ⟨0, by omega⟩
   have hall : ∀ j : Fin (NumberField.Units.rank F), j = i0 := by
@@ -66,7 +67,8 @@ theorem nonempty_fundamentalUnit_of_rank_eq_one (F : Type*) [Field F] [NumberFie
   dsimp only at hx
   rw [hprod] at hx
   refine ⟨e i0, ?_, ?_⟩
-  · rcases TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_isSemireal ζ with h | h
+  · rcases TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_torsionOrder_eq_two
+      ht ζ with h | h
     · left; simpa [h] using hx
     · right; simpa [h] using hx
   · rintro n (hn | hn)
@@ -81,6 +83,7 @@ theorem nonempty_fundamentalUnit (F : Type*) [Field F] [NumberField F] [IsTotall
   nonempty_fundamentalUnit_of_rank_eq_one F
     (NumberField.Units.rank_eq_one_of_finrank_eq_two_of_isReal hF
       (IsTotallyReal.isReal (Classical.arbitrary (InfinitePlace F))))
+    TauCeti.NumberField.Units.torsionOrder_eq_two_of_isSemireal
 
 /-- The unique exponent expressing a unit as a power of the given generator, up to sign. -/
 noncomputable def FundamentalUnit.exp {F : Type*} [Field F] (S : FundamentalUnit F)
@@ -108,11 +111,9 @@ theorem FundamentalUnit.exp_mul {F : Type*} [Field F] (S : FundamentalUnit F) (a
 theorem FundamentalUnit.exp_neg {F : Type*} [Field F] (S : FundamentalUnit F) (a : (𝓞 F)ˣ) :
     S.exp (-a) = S.exp a := by
   apply S.exp_eq
-  have key (x a : (𝓞 F)ˣ) (ha : a = x ∨ a = -x) : -a = x ∨ -a = -x := by
-    rcases ha with rfl | rfl
-    · exact Or.inr rfl
-    · exact Or.inl (neg_neg _)
-  exact key _ _ (S.exp_spec a)
+  rcases S.exp_spec a with h | h
+  · exact Or.inr (congrArg Neg.neg h)
+  · exact Or.inl ((congrArg Neg.neg h).trans (neg_neg _))
 
 /-- The exponent of the unit `1` is zero. -/
 @[simp]
@@ -140,10 +141,6 @@ theorem FundamentalUnit.exp_zpow {F : Type*} [Field F] (S : FundamentalUnit F)
 theorem FundamentalUnit.exp_inv {F : Type*} [Field F] (S : FundamentalUnit F) (b : (𝓞 F)ˣ) :
     S.exp b⁻¹ = -S.exp b := by
   rw [← zpow_neg_one, S.exp_zpow, neg_one_mul]
-
-/-- The exponent of a power of the fundamental unit is that power. -/
-theorem FundamentalUnit.exp_ε_zpow {F : Type*} [Field F] (S : FundamentalUnit F) (m : ℤ) :
-    S.exp (S.ε ^ m) = m := by rw [S.exp_zpow, S.exp_ε, mul_one]
 
 /-- The exponent is even exactly when the unit is a square up to sign. -/
 theorem FundamentalUnit.intCast_exp_eq_zero_iff {F : Type*} [Field F] (S : FundamentalUnit F)

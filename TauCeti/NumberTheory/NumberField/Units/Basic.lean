@@ -166,13 +166,13 @@ theorem val_map_algebraMap_ringOfIntegers_subfield (F : Subfield K) (u : (𝓞 F
   rw [← val_unitsMap_algebraMap_ringOfIntegers_subfield]
   simp [← IsScalarTower.algebraMap_apply]
 
-/-- An integral unit of `K` whose value lies in the subfield `F` comes from an integral unit
-of `F`. -/
-theorem exists_unitsMap_algebraMap_ringOfIntegers_subfield_eq (F : Subfield K) (x : (𝓞 K)ˣ)
-    (hx : (x : K) ∈ F) :
+/-- An integral unit whose value belongs to the image of the base field comes from an
+integral unit of the base field. -/
+theorem exists_unitsMap_algebraMap_ringOfIntegers_eq {F : Type*} [Field F] [Algebra F K]
+    (x : (𝓞 K)ˣ) (hx : (x : K) ∈ Set.range (algebraMap F K)) :
     ∃ η : (𝓞 F)ˣ, Units.map (algebraMap (𝓞 F) (𝓞 K)).toMonoidHom η = x :=
   (TauCeti.mem_range_iff_exists_units_map_eq (algebraMap (𝓞 F) (𝓞 K)) x).1
-    ((RingOfIntegers.mem_range_algebraMap_iff_coe_mem_range (x : 𝓞 K)).2 ⟨⟨x, hx⟩, rfl⟩)
+    ((RingOfIntegers.mem_range_algebraMap_iff_coe_mem_range (x : 𝓞 K)).2 hx)
 
 end Coe
 

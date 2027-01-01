@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Algebra.Ring.Semireal.Defs
 import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.NumberField.Units.FundamentalUnit
 import Mathlib.GroupTheory.NoncommPiCoprod
@@ -99,19 +100,9 @@ private theorem inc_eq (F : IntermediateField ℚ K) :
   -- Both maps restrict the inclusion of the subfield to integral units.
   rfl
 
-private theorem coe_inc (F : IntermediateField ℚ K) (η : (𝓞 F)ˣ) :
-    ((inc F η : (𝓞 K)ˣ) : K) = algebraMap F K (η : F) := by
-  rw [inc_eq]
-  exact TauCeti.NumberField.Units.val_unitsMap_algebraMap_ringOfIntegers_subfield F.toSubfield η
-
-private theorem inc_injective (F : IntermediateField ℚ K) : Function.Injective (inc F) := by
-  rw [inc_eq]
-  exact Units.map_injective (RingOfIntegers.algebraMap.injective F K)
-
 private theorem inc_neg (F : IntermediateField ℚ K) (η : (𝓞 F)ˣ) :
-    inc F (-η) = -inc F η := by
-  simp only [inc_eq]
-  exact Units.map_neg (algebraMap (𝓞 F) (𝓞 K)) η
+    inc F (-η) = -inc F η :=
+  Units.map_neg (algebraMap (𝓞 F) (𝓞 K)) η
 
 /-- The units of each of the three subfields lie in the subgroup they generate. -/
 theorem unitsMap_mem_subfieldUnits {k : Fin 3 → IntermediateField ℚ K} (i : Fin 3)
@@ -155,7 +146,7 @@ private structure GaloisData (k : Fin 3 → IntermediateField ℚ K) where
   mem_iff : ∀ i x, x ∈ k i ↔ σ i x = x
   cover : ∀ g : K ≃ₐ[ℚ] K, g = 1 ∨ ∃ i, g = σ i
   mul_eq : ∀ i j l, i ≠ j → l ≠ i → l ≠ j → σ i * σ j = σ l
-  mul_self : ∀ i, σ i * σ i = 1
+  isKleinFour : IsKleinFour (K ≃ₐ[ℚ] K)
   isGalois : IsGalois ℚ K
 
 private theorem nonempty_galoisData (hK : Module.finrank ℚ K = 4)
@@ -195,12 +186,8 @@ private theorem nonempty_galoisData (hK : Module.finrank ℚ K = 4)
     rcases o with _ | i
     · exact Or.inl ho.symm
     · exact Or.inr ⟨i, ho.symm⟩
-  have hself (i : Fin 3) : σ i * σ i = 1 := by
-    let : Algebra.IsQuadraticExtension (k i) K := ⟨hdeg i⟩
-    exact (k i).algEquiv_mul_self_of_mem_fixingSubgroup
-      (((k i).mem_fixingSubgroup_iff (σ i)).mpr fun x hx ↦ (hmem i x).1 hx)
-  have := (k 0).isKleinFour_algEquiv_of_finrank_eq_four (k 1) hK (hk 0) (hk 1) hne
-  refine ⟨⟨σ, hσ, hinjσ, hmem, hcover, ?_, hself, hgal⟩⟩
+  have hklein := (k 0).isKleinFour_algEquiv_of_finrank_eq_four (k 1) hK (hk 0) (hk 1) hne
+  refine ⟨⟨σ, hσ, hinjσ, hmem, hcover, ?_, hklein, hgal⟩⟩
   intro i j l hij hli hlj
   exact (IsKleinFour.eq_mul_of_ne_all (hσ i) (hσ j) (hinjσ.ne hij) (hσ l)
     (hinjσ.ne hli) (hinjσ.ne hlj)).symm
@@ -209,9 +196,9 @@ private theorem GaloisData.exists_inc {k : Fin 3 → IntermediateField ℚ K} (D
     (i : Fin 3) (x : (𝓞 K)ˣ) (hx : (D.σ i • x) = x) :
     ∃ η : (𝓞 (k i))ˣ, inc (k i) η = x := by
   simp only [inc_eq]
-  apply TauCeti.NumberField.Units.exists_unitsMap_algebraMap_ringOfIntegers_subfield_eq (k
-      i).toSubfield
-  rw [IntermediateField.mem_toSubfield, D.mem_iff]
+  apply TauCeti.NumberField.Units.exists_unitsMap_algebraMap_ringOfIntegers_eq (F := k i)
+  refine ⟨⟨(x : K), ?_⟩, rfl⟩
+  rw [D.mem_iff]
   rw [← NumberField.algebraMap_smul_eq_apply, ← Units.coe_smul, hx]
 
 /-- The square of every unit of a biquadratic field is a product of units of its three
@@ -219,14 +206,15 @@ quadratic subfields. -/
 theorem exists_sq_eq_prod_units_subfields (hK : Module.finrank ℚ K = 4)
     (k : Fin 3 → IntermediateField ℚ K)
     (hk : ∀ i, Module.finrank ℚ (k i) = 2) (hinj : Function.Injective k) (u : (𝓞 K)ˣ) :
-    ∃ η : (i : Fin 3) → (𝓞 (k i))ˣ, u ^ 2 = ∏ i, Units.map (algebraMap (𝓞 (k i)) (𝓞 K)).toMonoidHom
-        (η i) := by
+    ∃ η : (i : Fin 3) → (𝓞 (k i))ˣ,
+      u ^ 2 = ∏ i, Units.map (algebraMap (𝓞 (k i)) (𝓞 K)).toMonoidHom (η i) := by
   simp only [← inc_eq]
   obtain ⟨D⟩ := nonempty_galoisData hK k hk hinj
+  have := D.isKleinFour
   have hfixed : ∀ i, ∃ η : (𝓞 (k i))ˣ, inc (k i) η = u * (D.σ i • u) := by
     intro i
     apply D.exists_inc
-    rw [smul_mul', ← mul_smul, D.mul_self, one_smul, mul_comm]
+    rw [smul_mul', ← mul_smul, IsKleinFour.mul_self, one_smul, mul_comm]
   obtain ⟨a, ha⟩ := hfixed 0
   obtain ⟨b, hb⟩ := hfixed 1
   have hc : ∃ η : (𝓞 (k 2))ˣ, inc (k 2) η = ((D.σ 0 • u) * (D.σ 1 • u))⁻¹ := by
@@ -258,7 +246,10 @@ private theorem GaloisData.lg_fixed {k : Fin 3 → IntermediateField ℚ K} (D :
     (φ : K →+* ℂ) (i : Fin 3) (η : (𝓞 (k i))ˣ) (g : K ≃ₐ[ℚ] K) :
     lg φ (g * D.σ i) (inc (k i) η) = lg φ g (inc (k i) η) := by
   have h : D.σ i ((inc (k i) η : (𝓞 K)ˣ) : K) = ((inc (k i) η : (𝓞 K)ˣ) : K) := by
-    rw [← D.mem_iff, coe_inc]
+    rw [← D.mem_iff]
+    have hcoe : ((inc (k i) η : (𝓞 K)ˣ) : K) = algebraMap (k i) K (η : k i) :=
+      TauCeti.NumberField.Units.val_unitsMap_algebraMap_ringOfIntegers_subfield (k i).toSubfield η
+    rw [hcoe]
     exact (η : k i).property
   simp only [lg, AlgEquiv.mul_apply, h]
 
@@ -301,12 +292,12 @@ private theorem GaloisData.lg_add {k : Fin 3 → IntermediateField ℚ K}
   linarith
 
 /-- If a product of units of the three quadratic subfields is one, each factor is `1` or `-1`. -/
-theorem eq_one_or_eq_neg_one_of_prod_units_subfields_eq_one [IsTotallyReal K]
+theorem eq_one_or_eq_neg_one_of_prod_units_subfields_eq_one [IsSemireal K]
     (hK : Module.finrank ℚ K = 4)
     {k : Fin 3 → IntermediateField ℚ K} (hk : ∀ i, Module.finrank ℚ (k i) = 2)
     (hinj : Function.Injective k) (η : (i : Fin 3) → (𝓞 (k i))ˣ)
-    (h : ∏ i, Units.map (algebraMap (𝓞 (k i)) (𝓞 K)).toMonoidHom (η i) = 1) (j : Fin 3) : η j = 1 ∨
-        η j = -1 := by
+    (h : ∏ i, Units.map (algebraMap (𝓞 (k i)) (𝓞 K)).toMonoidHom (η i) = 1) (j : Fin 3) :
+    η j = 1 ∨ η j = -1 := by
   simp only [← inc_eq] at h
   classical
   obtain ⟨D⟩ := nonempty_galoisData hK k hk hinj
@@ -344,20 +335,22 @@ theorem eq_one_or_eq_neg_one_of_prod_units_subfields_eq_one [IsTotallyReal K]
   rcases TauCeti.NumberField.Units.eq_one_or_neg_one_of_forall_log_norm_algEquiv_eq_zero φ _ hall
       with h1 | h1
   · left
-    apply inc_injective (k j)
-    simpa using h1
+    apply Units.map_injective (RingOfIntegers.algebraMap.injective (k j) K)
+    simpa [inc_eq] using h1
   · right
-    apply inc_injective (k j)
-    simpa [inc_neg] using h1
+    apply Units.map_injective (RingOfIntegers.algebraMap.injective (k j) K)
+    have hneg : inc (k j) (-1) = -1 := by
+      rw [inc_neg, map_one]
+    exact h1.trans hneg.symm
 
-/-- The factorization of a product of units of the three quadratic subfields of a totally real
+/-- The factorization of a product of units of the three quadratic subfields of a semireal
 biquadratic field is unique up to the sign of each factor. -/
-theorem eq_or_eq_neg_of_prod_units_subfields_eq [IsTotallyReal K]
+theorem eq_or_eq_neg_of_prod_units_subfields_eq [IsSemireal K]
     (hK : Module.finrank ℚ K = 4)
     {k : Fin 3 → IntermediateField ℚ K} (hk : ∀ i, Module.finrank ℚ (k i) = 2)
     (hinj : Function.Injective k) {η η' : (i : Fin 3) → (𝓞 (k i))ˣ}
-    (h : ∏ i, Units.map (algebraMap (𝓞 (k i)) (𝓞 K)).toMonoidHom (η i) = ∏ i, Units.map (algebraMap
-        (𝓞 (k i)) (𝓞 K)).toMonoidHom (η' i)) (j : Fin 3) :
+    (h : (∏ i, Units.map (algebraMap (𝓞 (k i)) (𝓞 K)).toMonoidHom (η i)) =
+      ∏ i, Units.map (algebraMap (𝓞 (k i)) (𝓞 K)).toMonoidHom (η' i)) (j : Fin 3) :
     η j = η' j ∨ η j = -η' j := by
   simp only [← inc_eq] at h
   have hp : ∏ i, inc (k i) (η i * (η' i)⁻¹) = 1 := by
@@ -371,7 +364,7 @@ theorem eq_or_eq_neg_of_prod_units_subfields_eq [IsTotallyReal K]
     calc η j = (η j * (η' j)⁻¹) * η' j := by simp
       _ = -η' j := by rw [h1]; simp
 
-private theorem mem_of_signed_squares [IsTotallyReal K]
+private theorem mem_of_signed_squares [IsSemireal K]
     (k : Fin 3 → IntermediateField ℚ K) (u : (𝓞 K)ˣ) (η : (i : Fin 3) → (𝓞 (k i))ˣ)
     (hu : u ^ 2 = ∏ i, inc (k i) (η i))
     (hz : ∀ i, ∃ v : (𝓞 (k i))ˣ, η i = v ^ 2 ∨ η i = -v ^ 2) :
@@ -385,16 +378,26 @@ private theorem mem_of_signed_squares [IsTotallyReal K]
     have hps : P ^ 2 = ∏ i, inc (k i) (v i ^ 2) := by
       simp [P, Finset.prod_pow]
     rw [hps]
-    apply prod_eq_prod_or_eq_neg_prod
+    apply Finset.prod_eq_prod_or_eq_neg_prod
     intro i _
     rcases hv i with h | h
     · left; rw [h]
-    · right; rw [h, inc_neg]
+    · right
+      rw [h]
+      exact Units.map_neg (algebraMap (𝓞 (k i)) (𝓞 K)) (v i ^ 2)
   have hw : (u * P⁻¹) ^ 2 = 1 ∨ (u * P⁻¹) ^ 2 = -1 :=
     mul_inv_sq_eq_or_eq_neg u P 1 (by simpa only [mul_one] using hprod)
   have : IsSemireal (𝓞 K) := .of_ringHom (algebraMap (𝓞 K) K)
-  rcases TauCeti.eq_one_or_neg_one_of_sq_eq_one_or_neg_one (w := u * P⁻¹) hw with
-    h | h
+  have hval : ((u * P⁻¹ : (𝓞 K)ˣ) : 𝓞 K) ^ 2 = 1 ∨
+      ((u * P⁻¹ : (𝓞 K)ˣ) : 𝓞 K) ^ 2 = -1 := by
+    rcases hw with h | h
+    · exact Or.inl (by simpa using congrArg Units.val h)
+    · exact Or.inr (by simpa using congrArg Units.val h)
+  have heq : u * P⁻¹ = 1 ∨ u * P⁻¹ = -1 := by
+    rcases TauCeti.eq_one_or_neg_one_of_sq_eq_one_or_neg_one hval with h | h
+    · exact Or.inl (Units.ext h)
+    · exact Or.inr (Units.ext (by simpa using h))
+  rcases heq with h | h
   · exact ⟨v, mul_inv_eq_one.1 h⟩
   · rw [← mem_subfieldUnits_iff]
     have hn : (-1 : (𝓞 K)ˣ) ∈ subfieldUnits K k := by
@@ -685,7 +688,8 @@ private theorem mem_unitType_of_fundamental (ε : (i : Fin 3) → (𝓞 (k i))ˣ
       have h2 : η 2 = ε 2 ^ ((a 2).val : ℤ) := by simp [η]
       rw [h0, h1, h2]
       simp only [← inc_eq]
-      rw [inc_neg]
+      rw [show inc (k 0) (-(ε 0 ^ ((a 0).val : ℤ))) = -inc (k 0) (ε 0 ^ ((a 0).val : ℤ)) from
+        Units.map_neg (algebraMap (𝓞 (k 0)) (𝓞 K)) _]
       simp only [neg_mul]
     · by_cases hi : i = 0
       · have : η i = -(ε i ^ ((a i).val : ℤ)) := by simp [η, hi]
@@ -744,11 +748,13 @@ theorem mem_unitType_iff_exists_sq_eq_prod_or_eq_neg_prod (ε : (i : Fin 3) → 
       simp [η', P, Finset.prod_mul_distrib, Finset.prod_pow]
     have hs : u ^ 2 = ∏ i, inc (k i) (η' i) ∨ u ^ 2 = -∏ i, inc (k i) (η' i) := by
       rw [hu]
-      apply prod_eq_prod_or_eq_neg_prod
+      apply Finset.prod_eq_prod_or_eq_neg_prod
       intro i _
       rcases hsign i with h | h
       · exact Or.inl (congrArg _ h)
-      · exact Or.inr (by rw [h]; exact inc_neg (k i) (η' i))
+      · right
+        rw [h]
+        exact Units.map_neg (algebraMap (𝓞 (k i)) (𝓞 K)) (η' i)
     refine ⟨u * P⁻¹, ?_⟩
     rw [hfactor] at hs
     exact mul_inv_sq_eq_or_eq_neg u P _ hs

@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.SpecificGroups.KleinFour
+import TauCeti.FieldTheory.IntermediateField.PrimeDegree
 
 /-!
 # Basic Galois theory extensions and quadratic extensions
@@ -377,23 +378,18 @@ theorem sup_eq_top_of_finrank_eq_four (A B : IntermediateField F E)
     (hE : Module.finrank F E = 4) (hA : Module.finrank F A = 2)
     (hB : Module.finrank F B = 2) (hne : A ≠ B) : A ⊔ B = ⊤ := by
   let : FiniteDimensional F E := Module.finite_of_finrank_pos (by omega)
-  have hlt : 2 < Module.finrank F ↑(A ⊔ B) := by
-    by_contra! hle
-    have hsup := eq_of_le_of_finrank_le (le_sup_left : A ≤ A ⊔ B) (hA ▸ hle)
-    have hBA : B ≤ A := hsup ▸ le_sup_right
-    exact hne (eq_of_le_of_finrank_eq hBA (hB.trans hA.symm)).symm
-  have hprod := Module.finrank_mul_finrank F ↑(A ⊔ B) E
-  rw [hE] at hprod
-  have hdvd : Module.finrank F ↑(A ⊔ B) ∣ 4 := ⟨_, hprod.symm⟩
-  have hle := Nat.le_of_dvd (by decide : 0 < 4) hdvd
-  have hfour : Module.finrank F ↑(A ⊔ B) = 4 := by
-    by_contra hne'
-    have hthree : Module.finrank F ↑(A ⊔ B) = 3 := by omega
-    rw [hthree] at hprod
+  have hrel : Module.finrank A E = 2 := by
+    have := Module.finrank_mul_finrank F A E
+    rw [hA, hE] at this
     omega
-  apply eq_of_le_of_finrank_eq le_top
-  exact hfour.trans (hE.symm.trans (IntermediateField.topEquiv :
-    (⊤ : IntermediateField F E) ≃ₐ[F] E).toLinearEquiv.finrank_eq.symm)
+  have hp : (_root_.IntermediateField.relfinrank A ⊤).Prime := by
+    rw [_root_.IntermediateField.relfinrank_top_right, hrel]
+    exact Nat.prime_two
+  rcases TauCeti.IntermediateField.eq_or_eq_of_le_of_le_of_relfinrank_prime
+      (le_sup_left : A ≤ A ⊔ B) le_top hp with h | h
+  · have hBA : B ≤ A := h ▸ le_sup_right
+    exact (hne (eq_of_le_of_finrank_eq hBA (hB.trans hA.symm)).symm).elim
+  · exact h
 
 /-- A separable quartic extension with two distinct quadratic intermediate fields is Galois. -/
 theorem isGalois_of_finrank_eq_four (A B : IntermediateField F E)
