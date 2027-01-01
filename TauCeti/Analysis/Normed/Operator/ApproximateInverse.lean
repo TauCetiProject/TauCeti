@@ -30,8 +30,9 @@ In infinite dimensions the defect must also be small on the other side: if both 
 inverse, such as the compression of the inverse of an operator that nearly commutes with an
 idempotent (`ContinuousLinearMap.isInvertible_compress_self`).
 
-A defect bounded at every vector, `‖v - T (S v)‖ ≤ η ‖v‖` with `η < 1`, already forces `S` to be
-injective, with no continuity or linearity needed (`TauCeti.injective_of_norm_sub_le_mul` in
+If an additive map `S` and an arbitrary map `T` satisfy `‖v - T (S v)‖ ≤ η ‖v‖` at every vector
+with `η < 1`, then `S` is injective; neither map needs to be continuous and `T` need not be
+additive (`TauCeti.injective_of_norm_sub_le_mul` in
 `TauCeti.Analysis.Normed.Group.RelativeApproximation`).
 
 Applied to a vector `x`, the defect is controlled by a bound on `A x` alone:
