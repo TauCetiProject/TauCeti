@@ -14,6 +14,7 @@ import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Dynamics.Flow.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
+import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # The infinitesimal generator of a real flow
@@ -165,6 +166,38 @@ theorem continuous_generator [IsManifold I 1 M] {ϕ : Flow ℝ M}
     (hϕ : ContMDiff (𝓘(ℝ).prod I) I 1 (uncurry ϕ.toFun)) :
     Continuous (fun x ↦ (⟨x, ϕ.generator I x⟩ : TangentBundle I M)) :=
   (contMDiff_generator hϕ (m := 0) (by simp)).continuous
+
+/-- Differentiating a normed-space-valued function `ψ` along an orbit of `ϕ` at time `0` gives
+`mvfderiv I ψ x (ϕ.generator I x)`. -/
+theorem hasDerivAt_comp_orbit {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {ϕ : Flow ℝ M} {ψ : M → F} {x : M}
+    (hψ : MDifferentiableAt I 𝓘(ℝ, F) ψ x)
+    (hϕ : MDifferentiableAt 𝓘(ℝ) I (fun t : ℝ ↦ ϕ t x) 0) :
+    HasDerivAt (fun t : ℝ ↦ ψ (ϕ t x)) (mvfderiv I ψ x (ϕ.generator I x)) 0 := by
+  have h := TauCeti.Manifold.hasDerivAt_comp_curve (γ := fun t : ℝ ↦ ϕ t x) (t := 0)
+    (by simpa only [ϕ.map_zero_apply] using hψ) (TauCeti.Manifold.hasMFDerivAt_curveVelocity hϕ)
+  refine h.congr_deriv ?_
+  rw [TauCeti.Manifold.curveVelocity_apply, mfderiv_orbit_apply_one, ϕ.map_zero_apply]
+
+/-- The directional derivative of a `C^n` function along the generator of a `C^n` flow is `C^m`
+whenever `m + 1 ≤ n`. -/
+theorem contMDiff_mvfderiv_generator [IsManifold I 1 M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {ϕ : Flow ℝ M} {ψ : M → F} {m n : ℕ∞ω}
+    (hϕ : ContMDiff (𝓘(ℝ).prod I) I n (uncurry ϕ.toFun))
+    (hψ : ContMDiff I 𝓘(ℝ, F) n ψ) (hmn : m + 1 ≤ n) :
+    ContMDiff I 𝓘(ℝ, F) m (fun x ↦ mvfderiv I ψ x (ϕ.generator I x)) :=
+  (hψ.contMDiff_mvfderiv_apply hmn).comp (contMDiff_generator hϕ hmn)
+
+/-- The directional derivative of a `C¹` function along the generator of a `C¹` flow is
+continuous. -/
+theorem continuous_mvfderiv_generator [IsManifold I 1 M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {ϕ : Flow ℝ M} {ψ : M → F}
+    (hϕ : ContMDiff (𝓘(ℝ).prod I) I 1 (uncurry ϕ.toFun))
+    (hψ : ContMDiff I 𝓘(ℝ, F) 1 ψ) :
+    Continuous (fun x ↦ mvfderiv I ψ x (ϕ.generator I x)) :=
+  (contMDiff_mvfderiv_generator (m := 0) hϕ hψ (by simp)).continuous
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Multiplicity
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.Localization.Ideal
 
 /-!
@@ -35,6 +37,10 @@ For `Δ = p` itself there is only a map to the field, `ℤ[1/p] → ℚ_p`
 (`IsLocalization.Away.toPadic`), and an element of `ℤ[1/p]` whose image lies in `ℤ_p` is an integer
 (`IsLocalization.Away.exists_intCast_eq_of_norm_toPadic_le_one`): `ℤ[1/p] ∩ ℤ_p = ℤ`.
 
+For a local ring `O` integral over `ℤ_p` with maximal ideal `(π)`, such as the ring of integers of a
+finite extension of `ℚ_p`, inverting `p` in an `O`-algebra is the same as inverting `π`
+(`TauCeti.PadicInt.isLocalization_away_natCast_iff`).
+
 ## Main definitions
 
 * `IsLocalization.Away.toPadicInt`: the ring homomorphism `ℤ[1/Δ] → ℤ_p` for a prime `p ∤ Δ`.
@@ -52,6 +58,8 @@ For `Δ = p` itself there is only a map to the field, `ℤ[1/p] → ℚ_p`
 * `IsLocalization.Away.toPadic_mk'` and `IsLocalization.Away.toPadic_injective`: `ℤ[1/p] → ℚ_p`
   sends `b / s` to `b / s`, and is injective.
 * `IsLocalization.Away.exists_intCast_eq_of_norm_toPadic_le_one`: `ℤ[1/p] ∩ ℤ_p = ℤ`.
+* `TauCeti.PadicInt.isLocalization_away_natCast_iff`: for `O` integral over `ℤ_p` with uniformizer
+  `π`, inverting `p` in an `O`-algebra is the same as inverting `π`.
 -/
 
 public section
@@ -194,3 +202,16 @@ theorem exists_intCast_eq_of_norm_toPadic_le_one {x : S} (hx : ‖toPadic p x‖
 end Prime
 
 end IsLocalization.Away
+
+/-- **Inverting `p` is inverting a uniformizer.** Let `O` be a local ring integral over `ℤ_p` with
+maximal ideal `(π)`, for instance the ring of integers of a finite extension of `ℚ_p`. For an
+`O`-algebra `R`, a localization of `R` away from `p` is one away from `π`, and conversely. -/
+theorem TauCeti.PadicInt.isLocalization_away_natCast_iff {p : ℕ} [Fact p.Prime] {O R : Type*}
+    [CommRing O] [IsLocalRing O] [Algebra ℤ_[p] O] [Algebra.IsIntegral ℤ_[p] O] [CommRing R]
+    [Algebra O R] {π : O} (hπ : IsLocalRing.maximalIdeal O = Ideal.span {π}) (C : Type*)
+    [CommRing C] [Algebra R C] :
+    IsLocalization.Away (p : R) C ↔ IsLocalization.Away (algebraMap O R π) C := by
+  let : Algebra ℤ_[p] R := .compHom R (algebraMap ℤ_[p] O)
+  have : IsScalarTower ℤ_[p] O R := .of_algebraMap_eq fun _ ↦ rfl
+  simpa using TauCeti.IsLocalRing.isLocalization_away_algebraMap_iff (A := R)
+    (_root_.PadicInt.maximalIdeal_eq_span_p (p := p)) hπ C

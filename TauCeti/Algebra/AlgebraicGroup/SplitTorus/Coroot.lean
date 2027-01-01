@@ -7,7 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Defs
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 
 /-!
 # The coroots of a split maximal torus
@@ -15,12 +19,14 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 Let `T` be a split maximal torus of an affine group `G` of finite type over a commutative ring `R`,
 and let `P` be a root datum whose weight lattice is the character lattice of `T`. A coweight `y` of
 `P` gives the cocharacter `χ ↦ ⟨χ, y⟩` of `T`, and hence a homomorphism `𝔾ₘ → T ⊆ G`. For the
-coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`.
+coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`. The image of the unit tangent vector of
+`𝔾ₘ` under the differential of `α_i^∨` is the *coroot vector* `H_i ∈ Lie G`.
 
 ## Main definitions
 
 * `TauCeti.SplitMaximalTorus.cocharacter`: the cocharacter of `T` given by a coweight of `P`.
 * `TauCeti.SplitMaximalTorus.corootPoints`: the coroot `α_i^∨` on points.
+* `TauCeti.SplitMaximalTorus.corootVector`: the coroot vector `H_i`.
 
 ## Main results
 
@@ -35,6 +41,13 @@ coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`.
 * `TauCeti.SplitMaximalTorus.corootPoints_reflectionPerm_self`: the coroot of `-α_i` is the inverse
   of the coroot of `α_i`.
 * `TauCeti.SplitMaximalTorus.mapValue_corootPoints`: the coroots are natural in the ring of values.
+* `TauCeti.SplitMaximalTorus.cocharacter_baseChange` and
+  `TauCeti.SplitMaximalTorus.baseChangePointsMulEquiv_corootPoints`: the cocharacter of a fixed
+  coweight of `P` commutes with base change of `T`, and so does each coroot.
+* `TauCeti.SplitMaximalTorus.corootPoints_dualNumberUnit`: the differential of a coroot on
+  dual-number points, `α_i^∨(1 + ε a) = 1 + ε a H_i`.
+* `TauCeti.SplitMaximalTorus.adDerivation_mapDomain_mapValue_corootVector`: the torus `T` acts
+  trivially on `H_i`.
 
 ## References
 
@@ -152,5 +165,112 @@ theorem mapValue_corootPoints {B : Type*} [CommRing B] [Algebra R B] (φ : A →
   rw [corootPoints_def, corootPoints_def, Cocharacter.mapValue_pointsHom]
 
 end Points
+
+section BaseChange
+
+open scoped TensorProduct
+
+variable (S : Type u) [CommRing S] [Algebra R S]
+variable (T : SplitMaximalTorus R H r) (P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y)
+
+/-- **The cocharacter of a coweight `y` of `P` commutes with base change**: the cocharacter that `y`
+gives for the base-changed torus is the base change of the one it gives for `T`. -/
+theorem cocharacter_baseChange (y : Y) :
+    (T.baseChange S).cocharacter P y = (T.cocharacter P y).baseChangeCocharacter S := by
+  rw [cocharacter_def, cocharacter_def, hom_baseChange_coordinateMap,
+    BialgHom.cocharacter_monoidAlgebraBaseChange]
+
+/-- **The coroots of the base change of a split maximal torus** are the base changes of its coroots,
+on points with values in an algebra over the new base. -/
+theorem baseChangePointsMulEquiv_corootPoints {A : Type*} [CommRing A] [Algebra R A] [Algebra S A]
+    [IsScalarTower R S A] (i : ι) (c : Aˣ) :
+    AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) (T.corootPoints P i c) =
+      (T.baseChange S).corootPoints P i c := by
+  rw [corootPoints_def, corootPoints_def, cocharacter_baseChange,
+    Cocharacter.baseChangePointsMulEquiv_pointsHom]
+
+end BaseChange
+
+section CorootVector
+
+variable (T : SplitMaximalTorus R H r) (P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y)
+
+/-- **The coroot vector `H_i`** of a split maximal torus: the image of the unit tangent vector of
+`𝔾ₘ` under the differential of the coroot `α_i^∨`. -/
+noncomputable def corootVector (i : ι) : Derivation R H (Bialgebra.CounitAlgebra R H R) :=
+  derivationComp (T.cocharacter P (P.coroot i)) (MultiplicativeGroup.tangentLinearEquiv.symm 1)
+
+/-- The coroot vector is the image of the unit tangent vector of `𝔾ₘ`. -/
+theorem corootVector_def (i : ι) :
+    T.corootVector P i = derivationComp (T.cocharacter P (P.coroot i))
+      (MultiplicativeGroup.tangentLinearEquiv.symm 1) :=
+  (rfl)
+
+/-- **The differential of a coroot on dual-number points**: `α_i^∨(1 + ε a) = 1 + ε a H_i`. -/
+theorem corootPoints_dualNumberUnit {A : Type*} [CommRing A] [Algebra R A] (i : ι) (a : A) :
+    T.corootPoints P i (dualNumberUnit a) =
+      (a • Derivation.mapValue (Algebra.ofId R A) (T.corootVector P i)).dualNumberPoint := by
+  -- The dual-number point of the tangent vector of `𝔾ₘ` with parameter `a` is `1 + ε a`.
+  have h : WithConv.toConv (laurentEval (R := R) (dualNumberUnit a)) =
+      ((MultiplicativeGroup.tangentLinearEquiv (R := R)).symm a).dualNumberPoint := by
+    refine WithConv.ofConv_injective (laurentEval_unique _ _ ?_).symm
+    rw [Derivation.dualNumberPoint_apply, MultiplicativeGroup.tangentLinearEquiv_symm_apply_T,
+      LaurentPolynomial.counit_T, map_one, TrivSqZeroExt.inl_one, one_zsmul, coe_dualNumberUnit]
+  rw [corootPoints_def, Cocharacter.pointsHom_apply, h, Derivation.mapDomain_dualNumberPoint,
+    corootVector_def, MultiplicativeGroup.mapValue_derivationComp_tangentLinearEquiv_symm_one,
+    ← derivationCompLieHom_apply, ← derivationCompLieHom_apply, ← map_smul, ← map_smul,
+    smul_eq_mul, mul_one]
+
+/-- The coroot vector of the opposite root is `-H_i`. -/
+@[simp]
+theorem corootVector_reflectionPerm_self (i : ι) :
+    T.corootVector P (P.reflectionPerm i i) = -T.corootVector P i := by
+  refine Derivation.dualNumberPoint_injective ?_
+  -- Stated for a general `A`: for `A = R` there are two actions of `R` on the tangent vectors.
+  have hA (A : Type u) [CommRing A] [Algebra R A] (j : ι) :
+      T.corootPoints P j (dualNumberUnit (1 : A)) =
+        (Derivation.mapValue (Algebra.ofId R A) (T.corootVector P j)).dualNumberPoint := by
+    rw [corootPoints_dualNumberUnit, one_smul]
+  have h (j : ι) : (T.corootVector P j).dualNumberPoint =
+      T.corootPoints P j (dualNumberUnit 1) := by
+    rw [hA, Algebra.ofId_self, Derivation.mapValue_id, LinearMap.id_apply]
+  rw [h, corootPoints_reflectionPerm_self, ← h, ← zero_sub, Derivation.dualNumberPoint_sub,
+    Derivation.dualNumberPoint_zero, one_mul]
+
+/-- The coroot vector `H_i` is the image of a tangent vector of `T`: the image of the unit tangent
+vector of `𝔾ₘ` under the differential of the coroot, as a cocharacter of `T`. -/
+private theorem corootVector_eq_derivationComp_coordinateMap (i : ι) :
+    T.corootVector P i = derivationComp T.coordinateMap.hom
+      (derivationComp ((BialgHom.id R _).cocharacter
+          (P.toLinearMap.coweightCocharacter (P.coroot i)))
+        (MultiplicativeGroup.tangentLinearEquiv.symm 1)) := by
+  rw [corootVector_def, cocharacter_def, ← BialgHom.cocharacter_id_comp, derivationComp_comp,
+    LinearMap.comp_apply]
+
+/-- **The torus acts trivially on the coroot vector**: `Ad(t) H_i = H_i` for the points `t` of `T`
+with values in every `R`-algebra `A`. -/
+theorem adDerivation_mapDomain_mapValue_corootVector {A : Type*} [CommRing A] [Algebra R A] (i : ι)
+    (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] A)) :
+    Derivation.adDerivation A ((Bialgebra.CounitAlgebra.pointsMulEquiv R H A).symm
+        (T.coordinateMap.hom.mapDomain t))
+        (Derivation.mapValue (Algebra.ofId R A) (T.corootVector P i)) =
+      Derivation.mapValue (Algebra.ofId R A) (T.corootVector P i) := by
+  rw [corootVector_eq_derivationComp_coordinateMap, Derivation.mapValue_derivationComp,
+    ← Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply,
+    Derivation.adDerivation_mapDomain_derivationComp_of_isCocomm]
+
+/-- The coroot vector `H_i` has weight `1` for the adjoint action of `T`, if the cotangent space of
+`G` at the identity is projective. -/
+theorem cotangentLinearEquiv_symm_corootVector_mem_adjointWeightSpace_one
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] (i : ι) :
+    Derivation.cotangentLinearEquiv.symm (T.corootVector P i) ∈
+      Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
+  have h := T.coordinateMap.hom.range_dualCotangentMap_le_adjointWeightSpace_one (.id R _)
+  rw [BialgHom.id_comp] at h
+  rw [corootVector_eq_derivationComp_coordinateMap,
+    ← Derivation.dualCotangentMap_cotangentLinearEquiv_symm]
+  exact h (LinearMap.mem_range_self _ _)
+
+end CorootVector
 
 end TauCeti.SplitMaximalTorus

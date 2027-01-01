@@ -10,6 +10,7 @@ public import TauCeti.InformationTheory.FisherInformation.Laplacian
 public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.InformationTheory.FisherInformation.SmoothedDensity
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.ScoreBasedDiffusion.FokkerPlanck
@@ -21,7 +22,9 @@ For a law `μ` with a finite second moment, let `p_t` be the density of `X + √
 `X ∼ μ` and independent standard Gaussian noise `Z`. At every `t > 0` the derivative of
 the differential entropy is half the location Fisher information of `p_t`
 (`TauCeti.hasDerivAt_differentialEntropy_conv`). This relates the two quantities even
-when the initial law is singular.
+when the initial law is singular. Since that Fisher information is positive in positive
+dimension, the entropy is strictly increasing along the heat flow
+(`TauCeti.strictMonoOn_differentialEntropy_conv`).
 
 The heat equation `TauCeti.Probability.hasDerivAt_smoothedDensity_noisePath` gives
 `∂ₜ(p_t log p_t) = (log p_t + 1) Δp_t / 2`. Near any positive time the absolute value of
@@ -180,5 +183,29 @@ theorem hasDerivAt_differentialEntropy_conv (hμ : MemLp id 2 μ) (ht : 0 < t) :
   filter_upwards [lt_mem_nhds ht] with u hu
   simp only [differentialEntropy_conv_multivariateGaussian hμ hu, EReal.toReal_coe,
     Pi.neg_apply]
+
+/-- **The differential entropy increases along the heat flow.** In positive dimension, for a
+nonzero finite measure with a finite second moment, `t ↦ h(μ ∗ N(0, t • 1))` is strictly
+increasing on `(0, ∞)`: by de Bruijn's identity its derivative is half the Fisher information
+of the smoothed density, which is positive. -/
+theorem strictMonoOn_differentialEntropy_conv [Nonempty ι] [NeZero μ] (hμ : MemLp id 2 μ) :
+    StrictMonoOn (fun t : ℝ ↦ differentialEntropy (μ ∗ multivariateGaussian 0 (t • 1)))
+      (Set.Ioi 0) := by
+  set f : ℝ → ℝ := fun u ↦ (differentialEntropy (μ ∗ multivariateGaussian 0 (u • 1))).toReal
+  have hf : StrictMonoOn f (Set.Ioi 0) := by
+    refine strictMonoOn_of_deriv_pos (convex_Ioi 0)
+      (fun u hu ↦ (hasDerivAt_differentialEntropy_conv hμ hu).continuousAt.continuousWithinAt)
+      fun u hu ↦ ?_
+    rw [interior_Ioi] at hu
+    have hs : √u ≠ 0 := (sqrt_pos.mpr hu).ne'
+    rw [(hasDerivAt_differentialEntropy_conv hμ hu).deriv]
+    exact div_pos (ENNReal.toReal_pos (locationFisherInformation_smoothedDensity_pos hs).ne'
+      (locationFisherInformation_smoothedDensity_ne_top hs)) two_pos
+  intro a ha b hb hab
+  have h := hf ha hb hab
+  simp only [f, differentialEntropy_conv_multivariateGaussian hμ ha,
+    differentialEntropy_conv_multivariateGaussian hμ hb, EReal.toReal_coe] at h
+  simpa only [differentialEntropy_conv_multivariateGaussian hμ ha,
+    differentialEntropy_conv_multivariateGaussian hμ hb] using EReal.coe_lt_coe_iff.2 h
 
 end TauCeti

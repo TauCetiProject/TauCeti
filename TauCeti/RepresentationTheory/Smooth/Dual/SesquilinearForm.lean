@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 public import TauCeti.RepresentationTheory.Smooth.Basic
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
+import TauCeti.RepresentationTheory.Smooth.Averaging
 
 /-!
 # Fixed linear forms as pairings with fixed vectors
@@ -20,6 +22,10 @@ holds on the fixed vectors by dimension. A linear form fixed by `K` that vanishe
 vectors is zero, because on the finite-dimensional span of a `K`-orbit it is the pairing with a
 fixed vector.
 
+If the pro-order of `K` is invertible in the field, the same holds for every invariant form which
+separates the vectors in its second variable, because averaging over `K` projects onto the vectors
+fixed by `K`.
+
 ## Main results
 
 * `Representation.IsInvariantSesqForm.eq_zero_of_forall_le_stabilizer`: a fixed linear form is
@@ -27,6 +33,9 @@ fixed vector.
 * `Representation.IsInvariantSesqForm.exists_forall_apply_eq`: for a definite invariant
   sesquilinear form on a smooth representation, a linear form fixed by a compact subgroup `K`
   with finite-dimensional space of fixed vectors is the pairing with a vector fixed by `K`.
+* `Representation.IsInvariantSesqForm.exists_forall_apply_eq_of_separatingRight`: the same for an
+  invariant form that separates vectors in its second variable, if the pro-order of `K` is
+  invertible in the field.
 
 ## References
 
@@ -96,5 +105,38 @@ theorem exists_forall_apply_eq [IsSmooth ρ] (hB : IsInvariantSesqForm ρ B)
         mem_stabilizer.1 (huK hg)]
     rw [mem_stabilizer, map_sub, hBu, mem_stabilizer.1 (hl hg)]
   · exact sub_eq_zero.2 (LinearMap.congr_fun hu ⟨v, mem_invariants_comp_subtype_iff.2 hv⟩)
+
+/-- **Fixed linear forms are pairings with fixed vectors, for a form separating on the right.** Let
+`B` be an invariant sesquilinear form on a smooth representation `ρ` which separates the vectors in
+its second variable. If the compact subgroup `K` has pro-order invertible in the field and the
+vectors fixed by `K` form a finite-dimensional space, then each linear form fixed by `K` is the
+pairing `B v` with a vector `v` fixed by `K`. For a definite form no condition on the pro-order is
+needed, by `Representation.IsInvariantSesqForm.exists_forall_apply_eq`. -/
+theorem exists_forall_apply_eq_of_separatingRight [IsSmooth ρ] (hB : IsInvariantSesqForm ρ B)
+    (hr : B.SeparatingRight) (K : Subgroup G) [CompactSpace K] (hK : TauCeti.HasUnitProOrder k K)
+    [FiniteDimensional k (invariants (ρ.comp K.subtype))] {l : Dual k V}
+    (hl : K ≤ ρ.dual.stabilizer l) :
+    ∃ v, K ≤ ρ.stabilizer v ∧ ∀ w, B v w = l w := by
+  let σ : Representation k K V := ρ.comp K.subtype
+  have : IsSmooth σ := IsSmooth.comp continuous_subtypeVal
+  -- Both `l` and the pairings with vectors fixed by `K` are determined by their values on the
+  -- space `F` of vectors fixed by `K`, onto which the average `e` over `K` projects.
+  let e := σ.smoothAverage hK
+  let F := invariants σ
+  have hBe (y z : V) : B y (e z) = B (e y) z :=
+    σ.isSelfAdjoint_smoothAverage hK B (fun j y z ↦ hB.apply j y z) z y
+  have heF (z : V) (hz : z ∈ F) : e z = z := σ.smoothAverage_apply_of_mem_invariants hK hz
+  have hD : (B.domRestrict₁₂ F F).SeparatingRight := fun u hu ↦ Subtype.ext <| hr u fun y ↦ by
+    rw [← heF u u.property, hBe]
+    simpa only [LinearMap.domRestrict₁₂_apply] using
+      hu ⟨e y, σ.smoothAverage_apply_mem_invariants hK y⟩
+  obtain ⟨v, hv⟩ := hD.surjective (l ∘ₗ F.subtype)
+  have hv' (w : V) : B v (e w) = l (e w) := by
+    simpa only [LinearMap.domRestrict₁₂_apply, LinearMap.comp_apply, Submodule.subtype_apply]
+      using LinearMap.congr_fun hv ⟨e w, σ.smoothAverage_apply_mem_invariants hK w⟩
+  refine ⟨v, mem_invariants_comp_subtype_iff.1 v.property, fun w ↦ ?_⟩
+  rw [← heF v v.property, ← hBe, hv']
+  exact σ.map_smoothAverage_of_forall_apply_eq hK l fun g ↦ by
+    simpa [σ] using mem_stabilizer_dual_iff.1 (hl g.property) w
 
 end Representation.IsInvariantSesqForm

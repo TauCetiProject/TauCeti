@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Harmonic
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.LocalModel
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Submanifold
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Exponential.CentralPart
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.CenterProjection
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Lp
 
@@ -35,8 +36,18 @@ the curvature of `Θ` is itself harmonic, so replacing the central part of `φ(�
 still gives a map to the harmonic one-forms, tangent to the identity, and such a map is again a
 chart (`TauCeti.exists_openPartialHomeomorph_mem_iff_of_comp_eq`).
 
+The local model with fixed central part is complete up to gauge transformations `exp ξ` for sections
+`ξ` with values in `𝔨_ss`. Let `exp ξ` transform `Θ + ζ` into a connection `Θ + η` of the slice,
+and let `p_𝔷 ζ` be harmonic. Then `p_𝔷 η - p_𝔷 ζ = d_Θ (p_𝔷 ξ)` is harmonic and exact, hence zero.
+So the central part of `ξ` is parallel, and removing it does not change the transform of
+`Θ + ζ`.
+
 ## Main results
 
+* `eventually_exists_adCenterProjection_eq_zero_and_mpullback_gaugeMap_eq`, in the namespace
+  `TauCeti.AssociatedBundle`: a connection `Θ + ζ` near `Θ` with the curvature of `Θ` and harmonic
+  central part `p_𝔷 ζ` is moved into Coulomb gauge by `exp ξ` for a section `ξ` with values in
+  `𝔨_ss`, and this does not change the central part.
 * `exists_openPartialHomeomorph_adCenterProjection_of_range_adCovariantExtDeriv_eq`, in the
   namespace `TauCeti.AssociatedBundle`: the chart, and its completeness up to gauge.
 
@@ -179,6 +190,66 @@ private theorem exists_openPartialHomeomorph_adCenterProjection_of_preimage_eq
   have hψ : ContDiff ℝ ω ψ := hψφ ▸ hφ.add (p.contDiff.comp (contDiff_id.sub hφ))
   exact ⟨ψ, hψ0, hψ00, hψ', hψ, hψs, fun c a ha ↦ (hψS c a ha).trans
     (exists_congr fun η ↦ and_assoc)⟩
+
+include hβ in
+/-- **Completeness of the Coulomb slice with fixed central part.** Let `Θ` be a connection form with
+central curvature over a compact Riemannian manifold `M`, and `dim M < 2 s`. Let `Θ + ζ` be a smooth
+connection with the curvature of `Θ` and `ζ` small in `H^s`, such that the central part `p_𝔷 ζ` is
+harmonic, for instance zero. Then there is a section `ξ` of `ad P` without central part, that is,
+with values in the derived algebra `𝔨_ss`, such that `exp ξ` transforms `Θ + ζ` into a connection
+`Θ + η` in Coulomb gauge relative to `Θ`, with the curvature of `Θ`, with `η` small in `H^s` and
+with the same central part, `p_𝔷 η = p_𝔷 ζ`. -/
+theorem eventually_exists_adCenterProjection_eq_zero_and_mpullback_gaugeMap_eq
+    (hF : ∀ x v z, β ((gaugeCurvature β Θ).val x v) z = 0)
+    (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n)
+      ((CoordinateSpace n →L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
+      (fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] AdjointBundle IG G P x) →L[ℝ]
+        DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+    {s : ℝ} (hs : finrank ℝ (CoordinateSpace n) < 2 * s) {V : Set (B.sobolevSpace s)}
+    (hV : V ∈ 𝓝 0) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
+    ∀ᶠ a in 𝓝 (0 : B.sobolevSpace s), ∀ ζ : adTensorialForms G P I₀ IG 1,
+      B.ofContMDiffSection s (adTensorialOneFormsEquivSection ζ) = a →
+      gaugeCurvature β (Θ + (ζ : SmoothForm _ _ EG 1)) = gaugeCurvature β Θ →
+      adCenterProjection G P I₀ IG 1 ζ ∈ adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) →
+      ∃ (ξ : adTensorialForms G P I₀ IG 0) (η : adTensorialForms G P I₀ IG 1),
+        B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) ∈ V ∧
+        (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
+          (leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η) = 0 ∧
+        gaugeCurvature β (Θ + (η : SmoothForm _ _ EG 1)) = gaugeCurvature β Θ ∧
+        adCenterProjection G P I₀ IG 0 ξ = 0 ∧
+        adCenterProjection G P I₀ IG 1 η = adCenterProjection G P I₀ IG 1 ζ ∧
+        SmoothForm.mpullback
+          (gaugeMap fun y ↦
+            mulInvariantExp (I := IG) (G := G) (ξ.val.val y 0 : GroupLieAlgebra IG G))
+          (contMDiff_gaugeMap ξ.val.contMDiff_apply_zero.mulInvariantExp)
+          (Θ + (ζ : SmoothForm _ _ EG 1)) = Θ + (η : SmoothForm _ _ EG 1) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  filter_upwards [
+    eventually_exists_mpullback_gaugeMap_mulInvariantExp_eq_and_smoothFormalAdjoint_eq_zero
+      hβ hΘ hF B hs hV] with a ha ζ hζa hζ hζp
+  obtain ⟨ξ, η, hηV, hη, hηF, h⟩ := ha ζ hζa hζ
+  have hΘζ := hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 ζ.property)
+  -- The central parts of `η` and `ζ` are harmonic and differ by the exact form `d_Θ (p_𝔷 ξ)`.
+  have hsub : adCenterProjection G P I₀ IG 1 (η - ζ) =
+      adCovariantDeriv hβ hΘζ (adCenterProjection G P I₀ IG 0 ξ) :=
+    adCenterProjection_eq_adCovariantDeriv_of_mpullback_gaugeMap_eq hβ hΘζ
+      (h.trans (by rw [AddSubgroupClass.coe_sub, add_add_sub_cancel]))
+  have hd : adCovariantDeriv hβ hΘζ (adCenterProjection G P I₀ IG 0 ξ) =
+      adCovariantDeriv hβ hΘ (adCenterProjection G P I₀ IG 0 ξ) :=
+    Subtype.ext (by
+      rw [coe_adCovariantDeriv_adCenterProjection, coe_adCovariantDeriv_adCenterProjection])
+  have h0 : adCovariantDeriv hβ hΘ (adCenterProjection G P I₀ IG 0 ξ) = 0 :=
+    (adCovariantDeriv_mem_adHarmonicOneForms_iff hβ hΘ).1 <| by
+      rw [← hd, ← hsub, map_sub]
+      exact sub_mem (adCenterProjection_mem_adHarmonicOneForms_of_gaugeCurvature_add_eq hΘ _ hβ hη
+        hηF) hζp
+  exact ⟨ξ - adCenterProjection G P I₀ IG 0 ξ, η, hηV, hη, hηF,
+    by rw [map_sub, adCenterProjection_adCenterProjection, sub_self],
+    sub_eq_zero.1 (by rw [← map_sub, hsub, hd, h0]),
+    (hΘζ.mpullback_gaugeMap_mulInvariantExp_sub_adCenterProjection hβ (hd.trans h0)).trans h⟩
 
 /-- **The local model at a regular point, with the central part as a coordinate.** Let `Θ` be a
 connection form with central curvature on a principal bundle `P` over a compact Riemannian manifold

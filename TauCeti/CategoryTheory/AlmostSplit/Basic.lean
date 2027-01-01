@@ -57,7 +57,9 @@ what ties the sequence to the arrows of the Auslander-Reiten quiver.
   `TauCeti.IsLeftAlmostSplit.exists_isSplitEpi_of_isIrreducibleMorphism`: **an irreducible
   morphism factors through an almost split morphism by a split mono, resp. a split epi.**
 * `TauCeti.IsRightAlmostSplit.epi_of_epi` and `TauCeti.IsLeftAlmostSplit.mono_of_mono`: a right
-  almost split morphism is an epimorphism as soon as *some* non-split-epi into its target is one.
+  almost split morphism is an epimorphism as soon as *some* non-split-epi into its target is one,
+  and dually a left almost split morphism is a monomorphism as soon as some non-split-mono out of
+  its source is one.
 * `TauCeti.IsRightAlmostSplit.epi_iff_not_projective` and
   `TauCeti.IsLeftAlmostSplit.mono_iff_not_injective`: with enough projectives or injectives,
   epimorphicity or monomorphicity is equivalent to non-projectivity or non-injectivity of the end.
@@ -71,8 +73,10 @@ what ties the sequence to the arrows of the Auslander-Reiten quiver.
   in a preadditive category, **the source of a left almost split morphism and the target of a
   right almost split morphism have local endomorphism rings**, with no finiteness hypothesis.
 * `TauCeti.IsRightAlmostSplit.mem_jacobsonRadical` and
-  `TauCeti.isRightAlmostSplit_iff_mem_jacobsonRadical_and_forall`: a right almost split morphism is
-  radical, and if the target has a local endomorphism ring, a morphism into it is right almost split
+  `TauCeti.isRightAlmostSplit_iff_mem_jacobsonRadical_and_forall`: in a preadditive category, a
+  right almost split morphism is radical (as is a left almost split one, by
+  `TauCeti.IsLeftAlmostSplit.mem_jacobsonRadical`), and if the target has a local endomorphism ring,
+  a morphism into it is right almost split
   exactly when it is radical and every radical morphism into the target factors through it.
 * `TauCeti.IsLeftAlmostSplit.isIso_of_isSplitMono_of_comm` and
   `TauCeti.IsRightAlmostSplit.isIso_of_isSplitEpi_of_comm`: in a commutative square whose lower
@@ -92,13 +96,16 @@ Both predicates are stated for `f : X ⟶ Y` in the same category, the right-han
 condition at the target `Y` and the left-hand one a condition at the source `X`. The lifting
 quantifiers range over *all* objects of the ambient category. For the Auslander-Reiten theory of a
 finite-dimensional algebra that is the intended reading: the ambient category there is the
-finite-dimensional one, as it already is for `TauCeti.IsIrreducibleMorphism`. The distinction is
-not cosmetic — quantifying an almost-split sequence's lifting properties over a category of
-representations with no finiteness restriction states a strictly stronger condition, and the
-existence theorem for such sequences is false in that form (Paquette, *A non-existence theorem for
-almost split sequences*, arXiv:1104.1195, exhibits infinite-dimensional indecomposable
-representations of the Kronecker quiver that end no almost-split sequence). Instantiating `C` at
-the finite-dimensional subcategory is what recovers the intended notion.
+finite-dimensional one, as it already is for `TauCeti.IsIrreducibleMorphism`. The choice of the
+ambient category matters: the lifting properties of a given sequence are a stronger condition when
+they are quantified over a larger category, and the existence theorem for almost-split sequences
+depends on the category. For example, let `(Q, I)` be a bound quiver, where `Q` has countably many
+vertices, and take the category of its locally finite-dimensional representations, those with a
+finite-dimensional space at every vertex. There an indecomposable representation is the right-hand
+end of an almost-split sequence if and only if it is finitely presented and not projective
+(Paquette, *A non-existence theorem for almost split sequences*, arXiv:1104.1195, Theorem 3.5), so
+being indecomposable and not projective does not suffice in general. Instantiating `C` at the
+finite-dimensional subcategory is what recovers the intended notion.
 
 A right almost split morphism may well be zero: over a field, the map `0 ⟶ k` is right almost
 split, every non-split-epi into the simple projective `k` being zero. So there is no unconditional

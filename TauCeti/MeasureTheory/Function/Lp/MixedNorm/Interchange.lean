@@ -7,14 +7,13 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
-public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
+public import TauCeti.MeasureTheory.Function.Lp.Indicator
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
@@ -466,6 +465,19 @@ theorem minkowskiContraction_indicatorConstLp (hpq : p ≤ q) (hq : q ≠ ∞) {
   rw [Finsupp.linearCombination_single, Finsupp.linearCombination_single, one_smul,
     one_smul] at h
   exact h
+
+/-- Minkowski's contraction sends an indicator with value `g` to the function obtained by
+applying the indicator map to the values of `g`. -/
+@[simp low]
+theorem minkowskiContraction_indicatorConstLp_eq_compLp (hpq : p ≤ q) (hq : q ≠ ∞)
+    {A : Set S} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (g : Lp X q ν) :
+    minkowskiContraction 𝕜 X μ ν p q (indicatorConstLp p hA hμA g) =
+      (indicatorConstLpL 𝕜 p hA hμA).compLp g := by
+  suffices h : (minkowskiContraction 𝕜 X μ ν p q).comp (indicatorConstLpL 𝕜 p hA hμA) =
+      (indicatorConstLpL 𝕜 p hA hμA).compLpL q ν by
+    simpa using congr($h g)
+  refine ContinuousLinearMap.ext_indicatorConstLp hq fun B hB hνB x ↦ ?_
+  simp [minkowskiContraction_indicatorConstLp hpq hq]
 
 /-- Minkowski's contraction does not increase norms. -/
 theorem norm_minkowskiContraction_apply_le (hpq : p ≤ q) (hq : q ≠ ∞)
