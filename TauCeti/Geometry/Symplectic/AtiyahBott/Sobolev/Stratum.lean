@@ -172,12 +172,6 @@ private theorem exists_hasMFDerivAt_smul (g : sobolevGaugeTransformationGroup h�
     g.property
   exact ⟨Lg ∘L L, hasMFDerivAt_comp_of_forall_eq_add hLg hL, fun v w ↦ hΩ _ _⟩
 
-/-- Gauge transformations do not change the class of a weakly flat connection. -/
-private theorem mk_smul_eq_mk (g : sobolevGaugeTransformationGroup hΘ A B hs)
-    (a : weaklyFlatConnections hβ hΘ A B C hs ht) :
-    (Quotient.mk'' (g • a) : sobolevFlatModuli hβ hΘ A B C hs ht) = Quotient.mk'' a :=
-  Quotient.sound' (MulAction.orbitRel_apply.2 (MulAction.mem_orbit a g))
-
 /-- Two weakly flat connections in the same class are moved to one smooth connection by gauge
 transformations. -/
 private theorem exists_coe_smul_eq_ofContMDiffSection
@@ -216,8 +210,10 @@ theorem sobolevAtiyahBottForm_apply_eq_of_hasMFDerivAt [CompactSpace G]
   obtain ⟨L₁', hL₁', hΩ'⟩ := exists_hasMFDerivAt_smul hκ o hβ hΘ A B C hs ht g' hL'
   rw [← hΩ, ← hΩ']
   exact sobolevAtiyahBottForm_apply_eq_of_eq_ofContMDiffSection hκ o hβ hΘ A B C hs ht hκs y₀
-    hL₁ hL₁' h₀ h₀' (by simpa only [mk_smul_eq_mk] using hmk)
-    (by simpa only [mk_smul_eq_mk] using htype) v w
+    hL₁ hL₁' h₀ h₀'
+    (by simpa only [Quotient.mk''_eq_mk, MulAction.orbitRel.Quotient.quotient_smul_eq] using hmk)
+    (by simpa only [Quotient.mk''_eq_mk, MulAction.orbitRel.Quotient.quotient_smul_eq] using htype)
+    v w
 
 /-- **Changes of charts of a stratum preserve the Atiyah–Bott form.** Let `a : X → H^s` and
 `b : Y → H^s` be families of weakly flat connections, and let `T : X → Y` be a map such that `a x`

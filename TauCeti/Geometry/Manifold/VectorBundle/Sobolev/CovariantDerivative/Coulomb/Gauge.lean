@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Exterio
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.BesselPotential
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.Exterior
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Quadratic
+import TauCeti.Analysis.Calculus.Bilinear
 
 /-!
 # Regularity of one-forms in Coulomb gauge
@@ -171,9 +172,7 @@ theorem hasFDerivAt_sobolevCurvature (hs : finrank ℝ E < 2 * s) (ht : t + 1 �
   set q := B.sobolevBilinOfFinrankLtTwoMulL B C
     (SmoothBundleForm.wedgeOneSection ((2⁻¹ : ℝ) • μ)) hs
   have hq : HasFDerivAt (fun a ↦ q a a) (q a + q.flip a) a :=
-    (q.hasFDerivAt_of_bilinear (hasFDerivAt_id a) (hasFDerivAt_id a)).congr_fderiv <| by
-      ext1 b
-      simp
+    (q.hasFDerivAt_apply_self a).congr_fderiv (add_comm _ _)
   exact ((cov.sobolevExteriorCovDerivCLM B C ht).hasFDerivAt.const_add _).add
     ((C.inclusion _).hasFDerivAt.comp a hq)
 

@@ -69,6 +69,8 @@ the slice `Θ + a₀ + ker d_{Θ + a₀}*` by `exp ξ` for a unique small `ξ �
   `TauCeti.AssociatedBundle`: the transform by such an `exp ξ` preserves the Coulomb condition.
 * `TauCeti.AssociatedBundle.exists_openPartialHomeomorph_sobolevGaugeExp`: the slice.
 * `TauCeti.AssociatedBundle.exists_contDiffAt_sobolevGaugeExp_sub_mem_ker`: Coulomb gauge.
+* `TauCeti.AssociatedBundle.exists_differentiableAt_sobolevGaugeExp_sub_mem_ker`: Coulomb gauge,
+  without a choice of complement.
 
 ## References
 
@@ -560,6 +562,28 @@ theorem exists_contDiffAt_sobolevGaugeExp_sub_mem_ker (hΘ : IsConnectionForm Θ
   intro N hN
   exact (isMetricCompatible_covariantDerivative
     hΘ).exists_contDiffAt_sobolevGaugeExp_sub_mem_ker A B _ hs a₀ hN
+
+/-- **Coulomb gauge relative to a principal connection of class `H^s`, for some complement.** Every
+connection `Θ + a` close to `Θ + a₀` in `H^s` is moved by some `exp(ξ(a))` into Coulomb gauge
+relative to `Θ + a₀`, where `ξ(a) ∈ H^(s + 1)(ad P)` vanishes at `a₀` and is differentiable in `a`
+at `a₀`. This is `TauCeti.AssociatedBundle.exists_contDiffAt_sobolevGaugeExp_sub_mem_ker` for a
+chosen closed complement of the infinitesimal stabilizer. -/
+theorem exists_differentiableAt_sobolevGaugeExp_sub_mem_ker (hΘ : IsConnectionForm Θ)
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (a₀ : B.sobolevSpace s) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    ∃ ξ : B.sobolevSpace s → A.sobolevSpace (s + 1), ξ a₀ = 0 ∧ DifferentiableAt ℝ ξ a₀ ∧
+      ∀ᶠ a in 𝓝 a₀, (covariantDerivative (F := AdjointModule IG G)
+        Θ).sobolevFormalAdjointAddCLM A B B (oneFormAction I₀ IG P (AdjointModule IG G))
+          (sub_add_cancel s 1).le hs le_rfl (sub_one_lt s).le a₀
+          ((covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
+            (oneFormAction I₀ IG P (AdjointModule IG G)) hs (ξ a) a - a₀) = 0 := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  obtain ⟨N, hN⟩ := (isMetricCompatible_covariantDerivative (F := AdjointModule IG G)
+    hΘ).exists_isTopCompl_ker_sobolevCovariantDerivativeAddCLM A B
+      (oneFormAction I₀ IG P (AdjointModule IG G)) hs a₀
+  obtain ⟨ξ, hξ₀, hξ, hslice, -⟩ := exists_contDiffAt_sobolevGaugeExp_sub_mem_ker A B hΘ hs a₀ hN
+  exact ⟨fun a ↦ (ξ a).val, (congrArg Subtype.val hξ₀).trans N.coe_zero,
+    N.subtypeL.differentiableAt.comp a₀ (hξ.differentiableAt (by simp)), hslice⟩
 
 end Slice
 

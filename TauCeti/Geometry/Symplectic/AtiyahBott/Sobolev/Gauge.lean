@@ -192,19 +192,17 @@ private theorem sobolevAtiyahBottForm_sobolevMapCLM_gaugeActionOneForm (u : gaug
         (B.sobolevMapCLM B (gaugeActionOneForm (AdjointModule IG G) u).contMDiff s a)
         (B.sobolevMapCLM B (gaugeActionOneForm (AdjointModule IG G) u).contMDiff s b) =
       sobolevAtiyahBottForm hκ o B hs a b := by
-  refine B.eq_of_forall_ofContMDiffSection B (f := fun a b ↦ sobolevAtiyahBottForm hκ o B hs
-      (B.sobolevMapCLM B (gaugeActionOneForm (AdjointModule IG G) u).contMDiff s a)
-      (B.sobolevMapCLM B (gaugeActionOneForm (AdjointModule IG G) u).contMDiff s b))
-    (f' := fun a b ↦ sobolevAtiyahBottForm hκ o B hs a b) (by fun_prop) (by fun_prop)
-    (fun σ τ ↦ ?_) a b
-  obtain ⟨η, rfl⟩ := adTensorialOneFormsEquivSection.surjective σ
-  obtain ⟨η', rfl⟩ := adTensorialOneFormsEquivSection.surjective τ
-  rw [SquareChartPartition.sobolevMapCLM_contMDiff_ofContMDiffSection,
-    SquareChartPartition.sobolevMapCLM_contMDiff_ofContMDiffSection,
-    clmApply_gaugeActionOneForm_adTensorialOneFormsEquivSection,
-    clmApply_gaugeActionOneForm_adTensorialOneFormsEquivSection,
-    sobolevAtiyahBottForm_ofContMDiffSection, sobolevAtiyahBottForm_ofContMDiffSection,
-    atiyahBottForm_gaugePullback]
+  have h : (sobolevAtiyahBottForm hκ o B hs).bilinearComp
+      (B.sobolevMapCLM B (gaugeActionOneForm (AdjointModule IG G) u).contMDiff s)
+      (B.sobolevMapCLM B (gaugeActionOneForm (AdjointModule IG G) u).contMDiff s) =
+        sobolevAtiyahBottForm hκ o B hs := eq_sobolevAtiyahBottForm fun η η' ↦ by
+    rw [ContinuousLinearMap.bilinearComp_apply,
+      SquareChartPartition.sobolevMapCLM_contMDiff_ofContMDiffSection,
+      SquareChartPartition.sobolevMapCLM_contMDiff_ofContMDiffSection,
+      clmApply_gaugeActionOneForm_adTensorialOneFormsEquivSection,
+      clmApply_gaugeActionOneForm_adTensorialOneFormsEquivSection,
+      sobolevAtiyahBottForm_ofContMDiffSection, atiyahBottForm_gaugePullback]
+  exact congrArg (fun L : B.sobolevSpace s →L[ℝ] B.sobolevSpace s →L[ℝ] ℝ ↦ L a b) h
 
 /-- The exponential of a section of class `H^(s + 1)` is an affine map whose linear part preserves
 the Atiyah–Bott form. -/
