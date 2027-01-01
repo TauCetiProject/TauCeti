@@ -10,8 +10,8 @@ public import TauCeti.Analysis.SpecialFunctions.Spheroidal.Factor.Series
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Complex.Taylor.Basic
-import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
 import TauCeti.Analysis.ODE.Wronskian
+import TauCeti.Analysis.SpecialFunctions.Spheroidal.Factor.Equation
 import TauCeti.Analysis.SpecialFunctions.Spheroidal.RegularSolution
 
 /-!
@@ -111,28 +111,6 @@ theorem factorSeries_ne_zero {j : ℕ} (hj : j < 2) : factorSeries m lam c2 j �
   rw [h] at h₀ h₁
   interval_cases j <;> simp at h₀ h₁
 
-/-- An entire function that solves the factor equation near `0` solves it in the whole plane. -/
-private theorem factor_equation_of_eventually {g : ℂ → ℂ} (hg : Differentiable ℂ g)
-    (h : ∀ᶠ z in 𝓝 0, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) (z : ℂ) :
-    (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0 := by
-  have h' := hg.deriv
-  have := h'.deriv
-  have hdiff : Differentiable ℂ fun z ↦ (1 - z ^ 2) * deriv (deriv g) z -
-      2 * (m + 1) * z * deriv g z + (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z := by
-    fun_prop
-  exact congrFun ((Complex.analyticOnNhd_univ_iff_differentiable.2 hdiff).eq_of_eventuallyEq
-    (analyticOnNhd_const (v := (0 : ℂ))) h) z
-
-/-- The power series solution solves the factor equation near `0`. -/
-private theorem eventually_factorSeries_equation (m : ℕ) (lam c2 : ℂ) (j : ℕ) : ∀ᶠ z in 𝓝 0,
-    (1 - z ^ 2) * deriv (deriv (factorSeries m lam c2 j)) z -
-        2 * (m + 1) * z * deriv (factorSeries m lam c2 j) z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * factorSeries m lam c2 j z = 0 := by
-  filter_upwards [ball_mem_nhds (0 : ℂ) one_pos] with z hz
-  exact factorSeries_ode (mem_ball_zero_iff.1 hz)
-
 /-- If a multiple of the power series `TauCeti.factorSeries` agrees near `0` with an entire
 function, then the multiple converges to that function in the whole plane. -/
 private theorem hasSum_mul_factorCoeff_of_eventuallyEq {j : ℕ} {g : ℂ → ℂ} {a : ℂ}
@@ -153,22 +131,14 @@ private theorem eq_mul_factorSeries_of_initial {j : ℕ} {g : ℂ → ℂ} {a : 
     (h0 : g 0 = a * factorSeries m lam c2 j 0)
     (h0' : deriv g 0 = a * deriv (factorSeries m lam c2 j) 0) :
     g = fun z ↦ a * factorSeries m lam c2 j z := by
-  have hF := (hasFPowerSeriesOnBall_factorSeries m lam c2 j).analyticOnNhd.differentiableOn
-  rw [← ENNReal.ofReal_one, eball_ofReal] at hF
-  have hne : ∀ᶠ z : ℂ in 𝓝 0, 1 - z ^ 2 ≠ 0 :=
-    (by fun_prop : ContinuousAt (fun z : ℂ ↦ 1 - z ^ 2) 0).eventually_ne (by simp)
   have heq : EqOn g (fun z ↦ a * factorSeries m lam c2 j z) (ball 0 1) := by
-    refine eqOn_of_deriv_deriv_add_mul_deriv_add_mul_eq (z₀ := 0)
-      (f := fun z ↦ -(2 * (m + 1) * z) / (1 - z ^ 2))
-      (g := fun z ↦ (lam - m * (m + 1) + c2 * (1 - z ^ 2)) / (1 - z ^ 2)) isOpen_ball
-      (convex_ball 0 1).isPreconnected (mem_ball_self one_pos)
-      (by fun_prop (disch := simp)) (by fun_prop (disch := simp)) hg.differentiableOn
-      (hF.const_mul a) ?_ h0 (by rw [deriv_const_mul_field, h0'])
-    filter_upwards [hne, eventually_factorSeries_equation m lam c2 j] with z hz h₂
+    refine isOpen_ball.eqOn_of_spheroidal_factor_equation (convex_ball 0 1).isPreconnected
+      (mem_ball_self one_pos) hg.differentiableOn
+      ((differentiableOn_factorSeries_ball m lam c2 j).const_mul a) (.of_forall hode) ?_ h0
+      (by rw [deriv_const_mul_field, h0'])
+    filter_upwards [eventually_factorSeries_ode m lam c2 j] with z hz
     simp only [deriv_const_mul_field']
-    have h₁ := hode z
-    field_simp
-    linear_combination h₁ - a * h₂
+    linear_combination a * hz
   funext z
   rw [factorSeries_def, ← tsum_mul_left]
   exact (hasSum_mul_factorCoeff_of_eventuallyEq hg
@@ -292,8 +262,9 @@ theorem mem_spheroidalSpectrum_iff_differentiable_factorSeries {c2 lam : ℝ} :
     lam ∈ spheroidalSpectrum m c2 ↔ ∃ j < 2, Differentiable ℂ (factorSeries m lam c2 j) := by
   rw [mem_spheroidalSpectrum]
   refine ⟨fun ⟨g, hg, hg0, hode⟩ ↦ ?_, fun ⟨j, hj, h⟩ ↦
-    ⟨_, h, fun h0 ↦ ?_,
-      factor_equation_of_eventually h (eventually_factorSeries_equation m lam c2 j)⟩⟩
+    ⟨_, h, fun h0 ↦ ?_, fun z ↦ AnalyticOnNhd.spheroidal_factor_equation_of_eventually
+      (fun z _ ↦ h.analyticAt z) isPreconnected_univ (mem_univ _)
+      (eventually_factorSeries_ode m lam c2 j) (mem_univ z)⟩⟩
   · obtain ⟨j, hj, a, rfl⟩ := hg.exists_eq_mul_factorSeries hode
     have ha : a ≠ 0 := by
       rintro rfl
@@ -310,7 +281,9 @@ theorem exists_forall_eq_mul_factorSeries {c2 lam : ℝ} (hlam : lam ∈ spheroi
         (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) →
       ∃ a, g = fun z ↦ a * factorSeries m lam c2 j z := by
   obtain ⟨j, hj, h⟩ := mem_spheroidalSpectrum_iff_differentiable_factorSeries.1 hlam
-  have hode := factor_equation_of_eventually h (eventually_factorSeries_equation m lam c2 j)
+  have hode (z : ℂ) := AnalyticOnNhd.spheroidal_factor_equation_of_eventually
+    (fun z _ ↦ h.analyticAt z) isPreconnected_univ (mem_univ _)
+    (eventually_factorSeries_ode m lam c2 j) (mem_univ z)
   refine ⟨j, hj, h, fun g hg hgode ↦ ⟨g 1 / factorSeries m lam c2 j 1, funext fun z ↦ ?_⟩⟩
   have h1 : factorSeries m lam c2 j 1 ≠ 0 := fun h1 ↦
     factorSeries_ne_zero hj (h.eq_zero_of_spheroidal_factor_equation hode h1)
