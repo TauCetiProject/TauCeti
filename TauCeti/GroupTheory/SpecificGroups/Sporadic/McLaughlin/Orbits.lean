@@ -11,7 +11,6 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.Perm.Table.BinaryWord
 import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask.Rigidity
-import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Table
 
 /-!
 # Basic orbits and a base of the McLaughlin permutation model
@@ -37,7 +36,7 @@ and the parities of the numbers of neighbours in the sets which the adjacencies 
 possibilities. An element fixing `0, …, 5` fixes sixteen points whose rows tell all 275 points
 apart, so it is the identity.
 
-The words are evaluated through the tables of the inverse generators in `McLaughlin.Table`
+The words are evaluated through the tables of the inverse generators in `McLaughlin.Basic`
 (`Equiv.Perm.binaryWord_apply_eq_iff`), and the generators act on the rows of the relation, kept as
 bit masks, as networks of delta swaps (`Nat.benesDeltaSwaps`). Every finite equation is checked in
 the kernel; the word, relation and network data carry no unproved group-theoretic assumptions.

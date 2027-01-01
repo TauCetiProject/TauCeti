@@ -312,19 +312,13 @@ theorem topology_eq_of_cofinal {ι : Type*} (C : ι → Compacts Gf) (J : ι →
     (h : ∀ C₀ J₀, ∃ i, C₀ ≤ C i ∧ J i ≤ J₀) :
     finalLocallyConvexTopology (fun i ↦ stageFamily I H Gf (C i, J i)) =
       (instTopologicalSpace : TopologicalSpace (AdelicSchwartzFunction I H Gf)) := by
-  let t := finalLocallyConvexTopology (fun i ↦ stageFamily I H Gf (C i, J i))
-  refine le_antisymm ((FinalLocallyConvexTopology.le_iff _ _).2 fun i ↦ continuous_ofStage _ _)
-    ((FinalLocallyConvexTopology.le_iff (stageFamily I H Gf) t).2 fun k ↦ ?_)
+  refine FinalLocallyConvexTopology.comp_eq_of_factor (stageFamily I H Gf) (fun i ↦ (C i, J i))
+    fun k ↦ ?_
   obtain ⟨i, hC, hJ⟩ := h k.1 k.2
-  have hk : ⇑(stageFamily I H Gf k) =
-      stageFamily I H Gf (C i, J i) ∘ Submodule.inclusion (biInvariantSupportedIn_mono hC hJ) :=
-    funext fun φ ↦ slices_injective <| by
+  exact ⟨i, Submodule.inclusion (biInvariantSupportedIn_mono hC hJ),
+    continuous_inclusion (biInvariantSupportedIn_mono hC hJ), funext fun φ ↦ slices_injective <| by
       rw [comp_apply, coe_stageFamily, coe_stageFamily, slices_ofStage, slices_ofStage,
-        Submodule.coe_inclusion]
-  rw [hk]
-  exact (FinalLocallyConvexTopology.continuous
-    (fun i ↦ stageFamily I H Gf (C i, J i)) i).comp
-      (continuous_inclusion (biInvariantSupportedIn_mono hC hJ))
+        Submodule.coe_inclusion]⟩
 
 /-- On a weakly locally compact nonarchimedean group `Gf`, the stages of the compact open levels
 define the topology. -/
