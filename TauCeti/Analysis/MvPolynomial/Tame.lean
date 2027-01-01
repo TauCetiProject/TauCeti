@@ -55,7 +55,7 @@ theorem isTame_iff_exists_isCompact (f : MvPolynomial ι 𝕜) :
     f.IsTame ↔ ∃ K : Set (ι → 𝕜), IsCompact K ∧
       (∀ z, (∀ i, eval z (pderiv i f) = 0) → z ∈ interior K) ∧
       ∃ ε > 0, ∀ z ∉ K, ε ≤ Real.sqrt (∑ i, ‖eval z (pderiv i f)‖ ^ 2) := by
-  simp only [← evalGradient_apply, ← PiLp.norm_eq_of_L2]
+  simp_rw [← evalGradient_eq_zero_iff, ← evalGradient_apply, ← PiLp.norm_eq_of_L2]
   constructor
   · rintro ⟨ε, hε, h⟩
     obtain ⟨K, hK, hbound⟩ := mem_cocompact.mp h
@@ -66,8 +66,7 @@ theorem isTame_iff_exists_isCompact (f : MvPolynomial ι 𝕜) :
       exact hle.not_gt hz
     refine ⟨K, hK, fun z hz ↦ ?_, ε, hε, fun _ hz ↦ hbound hz⟩
     apply interior_maximal hsub (isOpen_lt f.continuous_evalGradient.norm continuous_const)
-    have hz0 : f.evalGradient z = 0 := PiLp.ext hz
-    simpa [hz0] using hε
+    simpa [hz] using hε
   · rintro ⟨K, hK, -, ε, hε, h⟩
     exact ⟨ε, hε, by filter_upwards [hK.compl_mem_cocompact] with z hz using h z hz⟩
 
@@ -144,11 +143,16 @@ theorem isTame_of_smooth_homogeneousComponent {d : ℕ} (hd : f.totalDegree ≤ 
       ∃ i, eval z (pderiv i (homogeneousComponent (d + 1) f)) ≠ 0) : f.IsTame := by
   obtain ⟨c, hc, R, hR⟩ := exists_pos_mul_pow_le_norm_evalGradient hd hs
   refine ⟨c, hc, ?_⟩
-  have ht := tendsto_norm_cocompact_atTop.comp
-    (PiLp.homeomorph 2 (fun _ : ι ↦ 𝕜)).symm.isClosedEmbedding.tendsto_cocompact
+  -- The inverse homeomorphism equips the same coordinates with the Euclidean norm.
+  have ht : Tendsto (fun z : ι → 𝕜 ↦ ‖WithLp.toLp 2 z‖) (cocompact _) atTop := by
+    simpa only [← Homeomorph.coe_symm_toEquiv, PiLp.toEquiv_homeomorph,
+      WithLp.equiv_symm_apply, Function.comp_def] using tendsto_norm_cocompact_atTop.comp
+        (PiLp.homeomorph 2 (fun _ : ι ↦ 𝕜)).symm.isClosedEmbedding.tendsto_cocompact
   filter_upwards [ht.eventually_ge_atTop (max 1 R)] with z hz
   obtain ⟨h₁, h₂⟩ := max_le_iff.mp hz
-  exact (le_mul_of_one_le_right hc.le (one_le_pow₀ h₁)).trans (hR _ h₂)
+  have h := hR (WithLp.toLp 2 z) h₂
+  rw [WithLp.ofLp_toLp] at h
+  exact (le_mul_of_one_le_right hc.le (one_le_pow₀ h₁)).trans h
 
 /-- Sums of positive powers in separate variables are tame, even with different exponents.
 In particular this applies to the polynomials defining Fermat fibres. -/

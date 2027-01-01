@@ -79,8 +79,7 @@ theorem evalGradient_sub_C (f : MvPolynomial ι R) (a : R) :
 /-- A point is critical precisely when every partial derivative vanishes there. -/
 theorem evalGradient_eq_zero_iff (f : MvPolynomial ι R) (z : ι → R) :
     f.evalGradient z = 0 ↔ ∀ i, eval z (pderiv i f) = 0 := by
-  simp only [← evalGradient_apply]
-  exact ⟨fun h i ↦ by rw [h, WithLp.ofLp_zero, Pi.zero_apply], fun h ↦ PiLp.ext h⟩
+  simp only [PiLp.ext_iff, WithLp.ofLp_zero, Pi.zero_apply, evalGradient_apply]
 
 /-- The constant gradient of a degree-one polynomial is everywhere nonzero. -/
 theorem evalGradient_ne_zero_of_totalDegree_eq_one (hf : f.totalDegree = 1) (z : ι → R) :
