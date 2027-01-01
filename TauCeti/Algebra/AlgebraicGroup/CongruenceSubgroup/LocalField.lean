@@ -35,6 +35,8 @@ subgroup of the group of invertible matrices over `E`.
   pro-`p` subgroup.
 * `TauCeti.GeneralLinear.hasCofinalUnitProOrder`: arbitrarily small compact open subgroups of
   `GL_m(E)` have pro-order invertible in `A`, if the order of the residue field is a unit in `A`.
+* `TauCeti.GeneralLinear.hasCofinalUnitProOrder_of_charZero`: this holds for every division semiring
+  `A` of characteristic zero.
 
 ## References
 
@@ -105,6 +107,14 @@ theorem hasCofinalUnitProOrder {A : Type*} [Semiring A] (E : Type*) [Field E] [V
   -- The residue characteristic divides the order of the residue field, so it is a unit in `A`.
   exact U.hasCofinalUnitProOrder_iff.1 <| HasUnitProOrder.hasCofinalUnitProOrder <|
     hU.hasUnitProOrder <| hq.natCast_of_dvd <| ringChar_dvd_natCard _
+
+/-- For a division semiring `A` of characteristic zero, the compact open subgroups of `GL_m(E)` of
+invertible pro-order in `A` form a neighbourhood basis of `1`. -/
+theorem hasCofinalUnitProOrder_of_charZero {A : Type*} [DivisionSemiring A] [CharZero A]
+    (E : Type*) [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+    (m : Type*) [Fintype m] [DecidableEq m] :
+    HasCofinalUnitProOrder A (Matrix.GeneralLinearGroup m E) :=
+  hasCofinalUnitProOrder E m (Nat.cast_ne_zero.2 Nat.card_pos.ne').isUnit
 
 end GeneralLinear
 

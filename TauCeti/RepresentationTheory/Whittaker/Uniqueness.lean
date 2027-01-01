@@ -73,9 +73,6 @@ variable {k F V : Type*} [Field k] [CharZero k] [Field F] [ValuativeRel F]
   [TopologicalSpace F] [IsNonarchimedeanLocalField F] [AddCommGroup V] [Module k V] {n : ℕ}
   {ρ : Representation k (GL (Fin (n + 1)) F) V} {ψ : AddChar F kˣ}
 
-private theorem hasCofinalUnitProOrder_GL : HasCofinalUnitProOrder k (GL (Fin (n + 1)) F) :=
-  GeneralLinear.hasCofinalUnitProOrder F _ (Nat.cast_ne_zero.2 Nat.card_pos.ne').isUnit
-
 /-- **Uniqueness of Whittaker functionals, if the smooth dual is generic.** Let `ρ` be an
 irreducible admissible representation of `GLₙ₊₁(F)` over an algebraically closed field of
 characteristic zero, for a nonarchimedean local field `F`, and let `ψ ≠ 1` be an additive character
@@ -89,10 +86,10 @@ theorem rank_whittakerFunctionals_le_one_of_isWhittakerGeneric_smoothDual [IsAlg
     MonoidHom.ext fun u ↦ inv_eq_of_mul_eq_one_left (adjacentChar_mul_adjacentChar_inv ψ 1 u)
   rw [← isWhittakerGeneric_inv_iff, isWhittakerGeneric_iff_ne_bot, whittakerFunctionals_def,
     hinv] at h
-  obtain ⟨U₀, hU₀, h₀, -⟩ := (hasCofinalUnitProOrder_GL (k := k) (F := F)
-    (n := n)).exists_openSubgroup_subset Filter.univ_mem
+  have hG := GeneralLinear.hasCofinalUnitProOrder_of_charZero (A := k) F (Fin (n + 1))
+  obtain ⟨U₀, hU₀, h₀, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
   rw [whittakerFunctionals_def]
-  exact rank_charEigenspace_dual_le_one_of_forall_congrLeftₗ_eq hasCofinalUnitProOrder_GL hρ
+  exact rank_charEigenspace_dual_le_one_of_forall_congrLeftₗ_eq hG hρ
     (fun u ↦ rightTranslation_apply_of_mem_commutator hU₀ h₀
       (upperUnitriangularGroup_le_commutator (by simp) u.property))
     (τ := GeneralLinearGroup.antitransposeHomeomorph F (n + 1))
@@ -109,10 +106,10 @@ theorem rank_whittakerFunctionals_le_one_of_isInvariantSesqForm [IsAlgClosed k] 
     (hB : IsInvariantSesqForm ρ B) (hB0 : B ≠ 0) (hψ : ψ ≠ 1)
     (hψ' : ∀ x, star (ψ x : k) = ((ψ x)⁻¹ : kˣ)) :
     Module.rank k (ρ.whittakerFunctionals ψ) ≤ 1 := by
-  obtain ⟨U₀, hU₀, h₀, -⟩ := (hasCofinalUnitProOrder_GL (k := k) (F := F)
-    (n := n)).exists_openSubgroup_subset Filter.univ_mem
+  have hG := GeneralLinear.hasCofinalUnitProOrder_of_charZero (A := k) F (Fin (n + 1))
+  obtain ⟨U₀, hU₀, h₀, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
   rw [whittakerFunctionals_def]
-  exact rank_charEigenspace_dual_le_one_of_isInvariantSesqForm hasCofinalUnitProOrder_GL hρ hB hB0
+  exact rank_charEigenspace_dual_le_one_of_isInvariantSesqForm hG hρ hB hB0
     (fun u ↦ by simpa [adjacentChar_apply] using hψ' _)
     (fun u ↦ rightTranslation_apply_of_mem_commutator hU₀ h₀
       (upperUnitriangularGroup_le_commutator (by simp) u.property))
