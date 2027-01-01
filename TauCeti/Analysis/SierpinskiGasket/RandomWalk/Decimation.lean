@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Basic
 public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Crossing.Law
 import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Excursion
-import TauCeti.Data.Nat.Cast.WithTop
-import TauCeti.Probability.MarkovChain.Recurrence
 import TauCeti.Probability.MarkovChain.StrongMarkov.Iterate
 import TauCeti.Probability.Process.HittingTime.Disjoint.Restart
 import TauCeti.Probability.Process.PathLaw.Filtration
@@ -23,8 +21,7 @@ Run the simple random walk on the level-`(n + 1)` graph of the gasket from a ver
 `n`, and watch it at its successive disjoint hits of `V_n`. The skeleton is the walk on the
 level-`n` graph started at `x`, the durations between those hits are independent with the
 crossing-time law `ν`, and the skeleton and the durations are independent of each other
-(`map_skeleton_durations_succ`). For any two levels, every disjoint hit is almost surely finite
-(`ae_walkLaw_disjointHits_levelSet_ne_top`).
+(`map_skeleton_durations_succ`).
 
 The one-step form of the same comparison is the excursion law of
 `TauCeti.Analysis.SierpinskiGasket.RandomWalk.Excursion`: from a vertex of level `n`, the walk of
@@ -37,8 +34,6 @@ after each restart this is the next disjoint hit of `V_n`.
 
 ## Main results
 
-* `TauCeti.SierpinskiGasket.ae_walkLaw_disjointHits_levelSet_ne_top`: for any levels `m` and `n`,
-  every disjoint hit of `V_m` by the walk of level `n` is finite almost surely.
 * `TauCeti.SierpinskiGasket.map_skeleton_durations_succ`: the joint law of the skeleton and the
   durations is the product of the path law of the walk of level `n` and of the infinite power of
   `crossingLaw`.
@@ -75,34 +70,6 @@ private theorem succInclusion_mem_levelSet (x : ↥(vertices n)) :
     succInclusion n x ∈ levelSet n (n + 1) := by
   rw [mem_levelSet, coe_succInclusion]
   exact x.property
-
-/-- **Every disjoint hit of `V_m` is finite.** For any levels `m` and `n` and every starting
-vertex `x` of the graph of level `n`, whether or not `x` lies in `V_m`, the simple random walk of
-level `n` almost surely makes all its successive disjoint hits of `V_m` in finite time. -/
-theorem ae_walkLaw_disjointHits_levelSet_ne_top (m : ℕ) (x : ↥(vertices n)) :
-    ∀ᵐ ω ∂walkLaw n x, ∀ k, disjointHits (levelSet m n) ω k ≠ ⊤ := by
-  have htop : ∀ z, ∑' w, ENNReal.ofReal ((levelNetwork n).cond z w) ≠ ∞ := fun z ↦
-    ElectricalNetwork.IsLocallyFiniteNetwork.tsum_ofReal_cond_ne_top
-      (ElectricalNetwork.isLocallyFiniteNetwork_of_finite _) z
-  have := (levelNetwork n).isIrreducible_walk (connected_levelNetwork n).preconnected htop
-  have hinf : ∀ᵐ ω ∂walkLaw n x, ∀ y, {k | ω k = y}.Infinite := by
-    rw [walkLaw_def]
-    exact (Kernel.isRecurrent_of_finite (κ := (levelNetwork n).walk) x)
-      |>.ae_forall_infinite_setOf_eq (Measure.dirac x)
-  have hA : (levelSet m n).Nontrivial := by
-    refine ⟨cornerVertex n 0, cornerVertex_mem_levelSet m n 0,
-      cornerVertex n 1, cornerVertex_mem_levelSet m n 1, ?_⟩
-    intro h
-    have hc := congrArg (fun y : ↥(vertices n) ↦ (y : Plane)) h
-    simp only [coe_cornerVertex] at hc
-    exact absurd (corner_injective hc) (by decide)
-  filter_upwards [hinf] with ω hω
-  refine disjointHits_ne_top fun y ↦ ?_
-  obtain ⟨z, hz, hzy⟩ := hA.exists_ne y
-  refine Set.Infinite.mono (fun t ht ↦ ?_) (hω z)
-  rw [Set.mem_ofPred_eq] at ht ⊢
-  rw [ht]
-  exact ⟨hz, hzy⟩
 
 /-! ### The one-step joint law -/
 
@@ -262,7 +229,7 @@ private theorem ae_skeleton_durations_eq_iterate (x : ↥(vertices n)) :
   have h0 : ω 0 ∈ levelSet n (n + 1) := hω ▸ succInclusion_mem_levelSet x
   apply Prod.ext <;> funext k
   · exact skeleton_eq_disjointRestart h0 (hfin k)
-  · exact durations_eq_disjointRestart h0 (hfin k)
+  · exact durations_eq_disjointRestart h0
 
 /-- **Decimation between successive levels.** For every level `n`, let `x` be a vertex of level
 `n` and let `x'` be the same point regarded as a vertex of level `n + 1` (the hypothesis `hx`,

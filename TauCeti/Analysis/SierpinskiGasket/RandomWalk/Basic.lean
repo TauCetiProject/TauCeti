@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 public import TauCeti.Probability.MarkovChain.Reachability
 public import TauCeti.Probability.Process.HittingTime.Disjoint
+import TauCeti.Probability.MarkovChain.Recurrence
 
 /-!
 # The simple random walk on the level graphs of the Sierpiński gasket
@@ -26,7 +27,9 @@ paths `ℕ → V_n`. Almost every path moves along an edge at every step
 The vertices of level `m ≤ n` are vertices of level `n`. They form the set `levelSet m n`, on which
 the walk of level `n` is watched to compare it with the walk of level `m`. Watched on all the
 vertices of its own level, the walk makes its successive disjoint hits at the times `0, 1, 2, …`
-(`ae_walkLaw_disjointHits_levelSet_self`).
+(`ae_walkLaw_disjointHits_levelSet_self`). For any levels `m` and `n`, every disjoint hit of
+`V_m` by the walk of level `n` is almost surely finite
+(`ae_walkLaw_disjointHits_levelSet_ne_top`).
 
 `crossingTime n ω` is the first time at which the path `ω` is at the corner `p₁` or at the corner
 `p₂`, or `⊤` if there is none. Its mean under the path law is the mean hitting time of
@@ -59,6 +62,8 @@ generation `n` of the Galton–Watson process whose offspring law is
   edge at every step.
 * `TauCeti.SierpinskiGasket.ae_walkLaw_disjointHits_levelSet_self`: watched on all the vertices of
   its own level, the walk makes its successive disjoint hits at the times `0, 1, 2, …`.
+* `TauCeti.SierpinskiGasket.ae_walkLaw_disjointHits_levelSet_ne_top`: for any levels `m` and `n`,
+  every disjoint hit of `V_m` by the walk of level `n` is finite almost surely.
 * `TauCeti.SierpinskiGasket.isStoppingTime_crossingTime`: the crossing time is a stopping time.
 * `TauCeti.SierpinskiGasket.ae_walkLaw_crossingTime_zero` and
   `TauCeti.SierpinskiGasket.map_crossingTime_zero`: on the triangle the crossing time from `p₀`
@@ -192,6 +197,34 @@ theorem ae_walkLaw_disjointHits_levelSet_self (x : ↥(vertices n)) :
     ∀ᵐ ω ∂walkLaw n x, ∀ k, disjointHits (levelSet n n) ω k = k := by
   filter_upwards [ae_walkLaw_forall_apply_succ_ne x] with ω hω
   exact disjointHits_eq_natCast (fun k ↦ by simp) hω
+
+/-- **Every disjoint hit of `V_m` is finite.** For any levels `m` and `n` and every starting
+vertex `x` of the graph of level `n`, whether or not `x` lies in `V_m`, the simple random walk of
+level `n` almost surely makes all its successive disjoint hits of `V_m` in finite time. -/
+theorem ae_walkLaw_disjointHits_levelSet_ne_top (m : ℕ) (x : ↥(vertices n)) :
+    ∀ᵐ ω ∂walkLaw n x, ∀ k, disjointHits (levelSet m n) ω k ≠ ⊤ := by
+  have htop : ∀ z, ∑' w, ENNReal.ofReal ((levelNetwork n).cond z w) ≠ ∞ := fun z ↦
+    ElectricalNetwork.IsLocallyFiniteNetwork.tsum_ofReal_cond_ne_top
+      (ElectricalNetwork.isLocallyFiniteNetwork_of_finite _) z
+  have := (levelNetwork n).isIrreducible_walk (connected_levelNetwork n).preconnected htop
+  have hinf : ∀ᵐ ω ∂walkLaw n x, ∀ y, {k | ω k = y}.Infinite := by
+    rw [walkLaw_def]
+    exact (Kernel.isRecurrent_of_finite (κ := (levelNetwork n).walk) x)
+      |>.ae_forall_infinite_setOf_eq (Measure.dirac x)
+  have hA : (levelSet m n).Nontrivial := by
+    refine ⟨cornerVertex n 0, cornerVertex_mem_levelSet m n 0,
+      cornerVertex n 1, cornerVertex_mem_levelSet m n 1, ?_⟩
+    intro h
+    have hc := congrArg (fun y : ↥(vertices n) ↦ (y : Plane)) h
+    simp only [coe_cornerVertex] at hc
+    exact absurd (corner_injective hc) (by decide)
+  filter_upwards [hinf] with ω hω
+  refine disjointHits_ne_top fun y ↦ ?_
+  obtain ⟨z, hz, hzy⟩ := hA.exists_ne y
+  refine Set.Infinite.mono (fun t ht ↦ ?_) (hω z)
+  rw [Set.mem_ofPred_eq] at ht ⊢
+  rw [ht]
+  exact ⟨hz, hzy⟩
 
 /-! ### The crossing time -/
 
