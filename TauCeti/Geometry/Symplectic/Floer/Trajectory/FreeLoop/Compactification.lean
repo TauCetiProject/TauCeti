@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Flow.BrokenOrbit.Chain
+public import TauCeti.Dynamics.Flow.BrokenOrbit.Space
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Exact
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Flow
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Exact
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact.CylinderSpace
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Order.Interval.Set.Infinite
@@ -41,6 +44,13 @@ The hypothesis that all trajectories lie in `Q` includes the stationary ones, so
 one-periodic orbits lie in `Q`. As they are isolated, there are finitely many of them
 (`TauCeti.SmoothTwoForm.finite_periodicSolutions_of_forall_isFreeLoopFloerTrajectory_mem`).
 
+The Floer trajectories with values in a given set `Q`, up to translation, are also the orbits of the
+translation flow on the space of Floer cylinders with values in `Q`
+(`TauCeti.SmoothTwoForm.floerCylinderFlow`). The action of the loop at `s = 0` decreases strictly
+along the orbits that are not rest points. So the broken Floer trajectories with values in `Q` are
+the broken orbits of this flow, recorded on levels of the action (`Flow.brokenOrbitSpace`). This
+space is defined without assuming that all Floer trajectories have values in `Q`.
+
 No transversality is assumed. Accordingly nothing is said here about manifold charts of the
 compactified space, or about which broken trajectories are limits of unbroken ones.
 
@@ -58,6 +68,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `freeLoopFloerBrokenTrajectorySpaceOrbitComp`: the composition maps, for all triples of orbits.
 * `freeLoopFloerModuliSpaceRecord`: the map from `FreeLoopFloerModuliSpace ω H J x₀ x₁` to its
   compactification.
+* `floerBrokenCylinderSpace`: the space of broken Floer trajectories with values in `Q`, as broken
+  orbits of the translation flow, recorded on levels of the action.
 
 ## Main results
 
@@ -71,9 +83,14 @@ In the namespace `TauCeti.SmoothTwoForm`:
   splits at its first breaking point.
 * `isOpenEmbedding_freeLoopFloerModuliSpaceRecord`, `range_freeLoopFloerModuliSpaceRecord`: the
   moduli space is an open subspace of its compactification, the complement of the boundary.
+* `IsNondegenerate.exactLoopAction_floerCylinderFlow_lt`: the action decreases strictly along the
+  translation flow on Floer cylinders, away from its rest points. For compact `Q` it is also
+  continuous, by `IsNondegenerate.continuous_exactLoopAction_floerCylinderSpace`.
 
 ## References
 
+* A. Floer, *Symplectic fixed points and holomorphic spheres*, Comm. Math. Phys. **120** (1989),
+  575–611, on the translations of the space of connecting trajectories.
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
   Math. Ser. 7 (1999), Lecture 3, on compactness up to breaking.
 * M. Audin and M. Damian, *Morse theory and Floer homology*, Springer Universitext (2014),
@@ -273,6 +290,35 @@ theorem exists_finite_separating_exactLoopAction
   exact ⟨C, hC, fun x hx ↦ disjoint_right.1 hdisj (mem_image_of_mem _ hx),
     fun x hx y hy ↦ hsep _ (mem_image_of_mem _ hx) _ (mem_image_of_mem _ hy)⟩
 
+/-! ### Broken trajectories as broken orbits of the translation flow -/
+
+/-- **The space of broken Floer trajectories** with values in `Q` between two Floer cylinders `p`
+and `q`, which are stationary if the space is not empty: the space of broken orbits of the
+translation flow, recorded on the levels `c` of the action. -/
+noncomputable abbrev floerBrokenCylinderSpace {ι : Type*} (ω : SmoothTwoForm I M)
+    (α : SmoothForm I M ℝ 1) (H : ℝ → M → ℝ)
+    (J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)) (Q : Set M)
+    (c : ι → ℝ) (p q : floerCylinderSpace ω H J Q) :=
+  Flow.brokenOrbitSpace (floerCylinderFlow ω H J Q)
+    (fun u ↦ exactLoopAction α.val H fun t ↦ u.val (0, t)) c p q
+
+/-- **The action decreases strictly along the translation flow on Floer cylinders**, away from its
+rest points. -/
+theorem IsNondegenerate.exactLoopAction_floerCylinderFlow_lt [FiniteDimensional ℝ E]
+    [I.Boundaryless] [T2Space M] (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H))
+    (hJ : ∀ β, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I β J)
+      (univ ×ˢ (extChartAt I β).target))
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) (u : floerCylinderSpace ω H J Q)
+    (c : ℝ) (hc : 0 < c) (hu : floerCylinderFlow ω H J Q c u ≠ u) :
+    exactLoopAction α.val H (fun t ↦ (floerCylinderFlow ω H J Q c u).val (0, t)) <
+      exactLoopAction α.val H fun t ↦ u.val (0, t) := by
+  have hns : ∃ s t, u.val (s, t) ≠ u.val (0, t) := by
+    by_contra! hst
+    exact hu (forall_floerCylinderFlow_eq_iff.2 hst c)
+  simpa using (mem_floerCylinderSpace.1 u.property).1.strictAnti_exactLoopAction hω hα hH hJ hJt
+    hns hc
+
 /-! ### The action along broken trajectories -/
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
@@ -430,13 +476,10 @@ noncomputable def freeLoopFloerBrokenTrajectorySpaceOrbitComp
     (x y z : periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :
     C(freeLoopFloerBrokenTrajectorySpace ω α H J c x y ×
         freeLoopFloerBrokenTrajectorySpace ω α H J c y z,
-      freeLoopFloerBrokenTrajectorySpace ω α H J c x z) where
-  toFun p := ⟨concatLevelRecords c (hc y y.property) p.1.val p.2.val,
-    concatLevelRecords_mem_freeLoopFloerBrokenTrajectorySpace (hc y y.property)
-      (exactLoopAction_mem_Ioo_of_mem_freeLoopFloerBrokenTrajectorySpace hω hα hH hJ hJt
-        p.1.property p.2.property) p.1.property p.2.property⟩
-  continuous_toFun := ((continuous_concatLevelRecords (hc y y.property)).comp
-    (continuous_subtypeVal.prodMap continuous_subtypeVal)).subtype_mk _
+      freeLoopFloerBrokenTrajectorySpace ω α H J c x z) :=
+  Flow.brokenRecordsConcat _ _ _
+    (isConnectingRelation_freeLoopFloerTrajectorySpace hω hα hH hJ hJt).apply_mem_Ioo
+    (hc y y.property)
 
 /-- The record of a composite is the concatenation of the records of its two factors. -/
 @[simp]
@@ -446,7 +489,8 @@ theorem coe_freeLoopFloerBrokenTrajectorySpaceOrbitComp_apply
       freeLoopFloerBrokenTrajectorySpace ω α H J c y z) :
     (freeLoopFloerBrokenTrajectorySpaceOrbitComp hω hα hH hJ hJt hc x y z p).val =
       concatLevelRecords c (hc y y.property) p.1.val p.2.val :=
-  (rfl)
+  Flow.coe_brokenRecordsConcat_apply (R := fun a b u ↦ u ∈ freeLoopFloerTrajectorySpace ω H J a b)
+    (isConnectingRelation_freeLoopFloerTrajectorySpace hω hα hH hJ hJt).apply_mem_Ioo _ p
 
 /-- If the action of `y` lies strictly between those of `z` and `x`, the composition map at `y` is
 `TauCeti.SmoothTwoForm.freeLoopFloerBrokenTrajectorySpaceComp`. -/
@@ -455,7 +499,8 @@ theorem freeLoopFloerBrokenTrajectorySpaceOrbitComp_eq
     (h : exactLoopAction α.val H y ∈ Ioo (exactLoopAction α.val H z) (exactLoopAction α.val H x)) :
     freeLoopFloerBrokenTrajectorySpaceOrbitComp hω hα hH hJ hJt hc x y z =
       freeLoopFloerBrokenTrajectorySpaceComp ω α H J (hc y y.property) h :=
-  ContinuousMap.ext fun p ↦ Subtype.ext <| by simp
+  Flow.brokenRecordsConcat_eq_comp (R := fun a b u ↦ u ∈ freeLoopFloerTrajectorySpace ω H J a b)
+    (isConnectingRelation_freeLoopFloerTrajectorySpace hω hα hH hJ hJt).apply_mem_Ioo _ h
 
 /-- **The composition maps indexed by the orbits are associative.** -/
 theorem freeLoopFloerBrokenTrajectorySpaceOrbitComp_assoc
@@ -467,10 +512,8 @@ theorem freeLoopFloerBrokenTrajectorySpaceOrbitComp_assoc
         (freeLoopFloerBrokenTrajectorySpaceOrbitComp hω hα hH hJ hJt hc x y y' (u, v), w) =
       freeLoopFloerBrokenTrajectorySpaceOrbitComp hω hα hH hJ hJt hc x y z
         (u, freeLoopFloerBrokenTrajectorySpaceOrbitComp hω hα hH hJ hJt hc y y' z (v, w)) :=
-  Subtype.ext <| by
-    simpa using concatLevelRecords_assoc (hc y y.property) (hc y' y'.property)
-      (exactLoopAction_lt_of_mem_freeLoopFloerBrokenTrajectorySpace hω hα hH hJ hJt
-        v.property).le u.val v.val w.val
+  Flow.brokenRecordsConcat_assoc (R := fun a b u ↦ u ∈ freeLoopFloerTrajectorySpace ω H J a b)
+    (isConnectingRelation_freeLoopFloerTrajectorySpace hω hα hH hJ hJt).apply_mem_Ioo _ _ u v w
 
 /-- **Composites are broken**, for the composition maps indexed by the orbits: if some level lies
 between the actions of `y` and `x`, every composite at `y` lies in the boundary. -/
@@ -480,12 +523,9 @@ theorem freeLoopFloerBrokenTrajectorySpaceOrbitComp_mem_freeLoopFloerBrokenTraje
     (p : freeLoopFloerBrokenTrajectorySpace ω α H J c x y ×
       freeLoopFloerBrokenTrajectorySpace ω α H J c y z) :
     freeLoopFloerBrokenTrajectorySpaceOrbitComp hω hα hH hJ hJt hc x y z p ∈
-      freeLoopFloerBrokenTrajectorySpaceBoundary ω α H J c x z := by
-  rw [freeLoopFloerBrokenTrajectorySpaceOrbitComp_eq hω hα hH hJ hJt hc x y z
-    (exactLoopAction_mem_Ioo_of_mem_freeLoopFloerBrokenTrajectorySpace hω hα hH hJ hJt
-      p.1.property p.2.property)]
-  exact freeLoopFloerBrokenTrajectorySpaceComp_mem_freeLoopFloerBrokenTrajectorySpaceBoundary hω hα
-    hH hJ hJt _ _ hne p
+      freeLoopFloerBrokenTrajectorySpaceBoundary ω α H J c x z :=
+  (isConnectingRelation_freeLoopFloerTrajectorySpace hω hα hH hJ
+    hJt).brokenRecordsConcat_mem_brokenRecordsBoundary _ hne p
 
 end Levels
 
