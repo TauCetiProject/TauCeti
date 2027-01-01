@@ -52,12 +52,11 @@ of `𝒪`.
 * `TauCeti.exists_cyclotomicSubst_X_eq`: for a unit `a`, `γ_a(X) = a X (1 + h_a)` with
   `h_a ∈ X ℤ_p⟦X⟧`.
 * `TauCeti.one_add_X_mul_cyclotomicSubst_neg_one_X`: `γ_(-1)(X) = -X / (1 + X)`.
-* `TauCeti.one_add_X_mul_X_mul_cyclotomicSubst_neg_one_X`: `X γ_(-1)(X) = -X ^ 2 / (1 + X)`.
 * `TauCeti.order_prod_cyclotomicSubst_X`: if the product of the `a i` is nonzero in `𝒪`, then
   `∏ i ∈ s, γ_(a i)(X)` has order `|s|`.
-* `TauCeti.order_prod_cyclotomicGamma_X`: for a finite subgroup `Δ` of `ℤ_pˣ` and `𝒪 ≠ 0`, the norm
+* `Subgroup.order_prod_cyclotomicGamma_X`: for a finite subgroup `Δ` of `ℤ_pˣ` and `𝒪 ≠ 0`, the norm
   `∏ δ : Δ, γ_δ(X)` of `X` has order `|Δ|`.
-* `TauCeti.cyclotomicGamma_prod_cyclotomicGamma`: the norm `∏ δ : Δ, γ_δ(f)` of a series `f` is
+* `Subgroup.cyclotomicGamma_prod_cyclotomicGamma`: the norm `∏ δ : Δ, γ_δ(f)` of a series `f` is
   fixed by `γ_a` for every `a ∈ Δ`.
 * `TauCeti.coeff_one_cyclotomicSubst`: the linear coefficient of `γ_a(f)` is `a` times that of
   `f`.
@@ -181,13 +180,6 @@ theorem one_add_X_mul_cyclotomicSubst_neg_one_X :
   rw [cyclotomicSubst_X, mul_sub, h]
   ring
 
-/-- `X γ_(-1)(X) = -X ^ 2 / (1 + X)`, stated without division. The left factor `X γ_(-1)(X)` is
-the product of the translates `γ_δ(X)` over `δ ∈ {1, -1}`. In characteristic two the sign
-disappears. -/
-theorem one_add_X_mul_X_mul_cyclotomicSubst_neg_one_X :
-    (1 + X) * (X * cyclotomicSubst O (-1 : ℤ_[p]) X) = -X ^ 2 := by
-  rw [mul_left_comm, one_add_X_mul_cyclotomicSubst_neg_one_X, mul_neg, pow_two]
-
 /-- If the product of the `a i`, `i ∈ s`, is nonzero in `O`, then `∏ i ∈ s, γ_(a i)(X)` has order
 `|s|`. -/
 -- Not `@[simp]`: `cyclotomicSubst_X` rewrites the factors on the left side.
@@ -233,8 +225,9 @@ theorem cyclotomicGamma_symm_apply (a : ℤ_[p]ˣ) (f : O⟦X⟧) :
 /-- **The norm of the cyclotomic parameter.** For a finite subgroup `Δ` of `ℤ_pˣ` and a nonzero
 `ℤ_p`-algebra `O`, the product `∏ δ : Δ, γ_δ(X)` in `O⟦X⟧` has order `|Δ|`. -/
 -- Not `@[simp]`: `cyclotomicGamma_apply` rewrites the factors on the left side.
-theorem order_prod_cyclotomicGamma_X [Nontrivial O] (Δ : Subgroup ℤ_[p]ˣ) [Fintype Δ] :
-    (∏ δ : Δ, cyclotomicGamma O (δ : ℤ_[p]ˣ) X).order = Fintype.card Δ := by
+theorem _root_.Subgroup.order_prod_cyclotomicGamma_X [Nontrivial O] (Δ : Subgroup ℤ_[p]ˣ)
+    [Fintype Δ] :
+    (∏ δ : Δ, TauCeti.cyclotomicGamma O (δ : ℤ_[p]ˣ) X).order = Fintype.card Δ := by
   simp only [cyclotomicGamma_apply]
   refine order_prod_cyclotomicSubst_X ?_
   rw [← Units.coe_prod]
@@ -243,13 +236,13 @@ theorem order_prod_cyclotomicGamma_X [Nontrivial O] (Δ : Subgroup ℤ_[p]ˣ) [F
 /-- For a finite subgroup `Δ` of `ℤ_pˣ`, the norm `∏ δ : Δ, γ_δ(f)` of a series `f` is fixed by
 `γ_a` for every `a ∈ Δ`. -/
 -- Not `@[simp]`: `cyclotomicGamma_apply` rewrites the factors on the left side.
-theorem cyclotomicGamma_prod_cyclotomicGamma (Δ : Subgroup ℤ_[p]ˣ) [Fintype Δ] (a : Δ)
-    (f : O⟦X⟧) :
-    cyclotomicGamma O (a : ℤ_[p]ˣ) (∏ δ : Δ, cyclotomicGamma O (δ : ℤ_[p]ˣ) f) =
-      ∏ δ : Δ, cyclotomicGamma O (δ : ℤ_[p]ˣ) f := by
-  rw [map_prod]
-  exact Fintype.prod_equiv (Equiv.mulLeft a) _ _ fun δ ↦ by
-    rw [Equiv.coe_mulLeft, Subgroup.coe_mul, map_mul, AlgEquiv.mul_apply]
+theorem _root_.Subgroup.cyclotomicGamma_prod_cyclotomicGamma (Δ : Subgroup ℤ_[p]ˣ) [Fintype Δ]
+    (a : Δ) (f : O⟦X⟧) :
+    TauCeti.cyclotomicGamma O (a : ℤ_[p]ˣ)
+        (∏ δ : Δ, TauCeti.cyclotomicGamma O (δ : ℤ_[p]ˣ) f) =
+      ∏ δ : Δ, TauCeti.cyclotomicGamma O (δ : ℤ_[p]ˣ) f := by
+  let := MulDistribMulAction.compHom O⟦X⟧ ((TauCeti.cyclotomicGamma O).comp Δ.subtype)
+  exact Finset.smul_prod_perm f a
 
 /-- The cyclotomic substitution `(a, f) ↦ γ_a(f)` is jointly continuous in the exponent
 `a ∈ ℤ_p` and the series `f`, for the coefficientwise topology on `O⟦X⟧`. -/
