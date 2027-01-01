@@ -10,13 +10,13 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Dimension
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
-public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Algebra.Lie.Killing.BaseChange
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.Algebra.Bialgebra.BaseChange
 public import TauCeti.RingTheory.Derivation.BaseChange
 import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Evaluation
+import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Derivation.LocallyNilpotent
