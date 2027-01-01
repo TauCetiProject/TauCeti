@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Splits
 public import TauCeti.Algebra.Polynomial.Roots
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
@@ -167,7 +166,8 @@ theorem sum_rootMultiplicity_eq_of_comp_eq [DecidableEq L] {G A H B : L[X]}
     (hcomp : G.comp A = H.comp B) {x : L} (hx : (B - C x).Splits) (y : L) :
     ∑ t ∈ (B - C x).roots.toFinset with A.eval t = y, (B - C x).rootMultiplicity t =
       (G - C (H.eval x)).rootMultiplicity y := by
-  rw [← count_map_eval_roots, map_eval_roots_sub_C_eq_roots_of_comp_eq hcop hGB hcomp hx,
+  rw [← count_map_roots_eq_sum_rootMultiplicity _ A.eval,
+    map_eval_roots_sub_C_eq_roots_of_comp_eq hcop hGB hcomp hx,
     count_roots]
 
 /-- **The number of points over a point `(x, y)`**: let `G ∘ A = H ∘ B` with `deg A` and `deg B`
@@ -183,7 +183,7 @@ theorem card_filter_roots_le_gcd_of_comp_eq [DecidableEq L] {G A H B : L[X]}
   set s := (H - C (H.eval x)).rootMultiplicity x with hs
   have hsum : ∑ t ∈ (B - C x).roots.toFinset with A.eval t = y,
       (B - C x).rootMultiplicity t ≤ r := by
-    rw [← count_map_eval_roots, hr, ← count_roots]
+    rw [← count_map_roots_eq_sum_rootMultiplicity _ A.eval, hr, ← count_roots]
     exact Multiset.count_le_of_le y (map_eval_roots_sub_C_le_roots_of_comp_eq hcop hG hcomp x)
   set T := {t ∈ (B - C x).roots.toFinset | A.eval t = y}
   rcases T.eq_empty_or_nonempty with h0 | ⟨t₀, ht₀⟩
