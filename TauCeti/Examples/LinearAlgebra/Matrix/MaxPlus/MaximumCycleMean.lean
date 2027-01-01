@@ -75,15 +75,12 @@ theorem exists_cycleWeight_vanDerWoudeOlsder_eq_nsmul_iff {k : ℕ} {μ : ℝ} :
   constructor
   · rintro ⟨c, hμ⟩
     have hc := not_eq_one_and_of_cycleWeight_vanDerWoudeOlsder_ne_bot (hμ ▸ WithBot.coe_ne_bot)
+    have hle : μ ≤ 1 :=
+      isGreatest_cycleMeans_vanDerWoudeOlsder.2 ((mem_cycleMeans_iff _ μ).mpr ⟨k, c, hμ⟩)
     rw [cycleWeight_vanDerWoudeOlsder hc, WithBot.coe_inj, hmean] at hμ
     refine ⟨_, ?_, hμ⟩
-    -- The visits to `1` and their successors are disjoint sets of times of the same size.
-    have hdisj : Disjoint ({t | c t = 1} : Finset (Fin (k + 1)))
-        (({t | c t = 1} : Finset (Fin (k + 1))).map (Equiv.addRight 1).symm.toEmbedding) := by
-      refine disjoint_left.mpr fun t ht ht' ↦ hc t ⟨by simpa using ht, ?_⟩
-      simpa [mem_map_equiv] using ht'
-    have hunion := card_le_univ (Finset.disjUnion _ _ hdisj)
-    rwa [card_disjUnion, card_map, Fintype.card_fin, ← two_mul] at hunion
+    rw [hμ, div_le_one (by positivity)] at hle
+    exact_mod_cast hle
   · rintro ⟨m, hm, hμ⟩
     -- Visit `1` at the first `m` odd times.
     let c : Fin (k + 1) → Fin 2 := fun t ↦ if t.val % 2 = 1 ∧ t.val < 2 * m then 1 else 0
