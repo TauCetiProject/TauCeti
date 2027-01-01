@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Discretization
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.EulerCharacteristic
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 
 /-!
 # The cohomology of finite-wild quotients of the discretized Weil group
@@ -105,15 +106,22 @@ include hp
 module over a ring in which the residue characteristic is invertible. -/
 theorem isPerfect_derivedCochains_quotient [Module.Finite k A] [Module.Projective k A] :
     IsPerfect k ((derivedCochainsFunctor k _).obj A) :=
-  isPerfect_derivedCochains_of_quotient (presentedGroupEquivQuotientKer P hΔ e)
-    (isUnit_natCard_ker_quotientToTame hP p hp) A
+  let S := (quotientToTame (Δ := Δ) P).ker
+  have hS : IsUnit (Nat.card S : k) := isUnit_natCard_ker_quotientToTame hP p hp
+  have := Representation.finite_invariants_of_isUnit hS (A.ρ.comp S.subtype)
+  have := Representation.projective_invariants_of_isUnit hS (A.ρ.comp S.subtype)
+  isPerfect_derivedCochains_of_quotient (presentedGroupEquivQuotientKer P hΔ e) A fun i ↦
+    ModuleCat.isZero_iff_subsingleton.2 (groupCohomology.subsingleton_of_isUnit_natCard _ hS i)
 
 /-- **`RΓ(W_K⁰ / P, A)` has Tor amplitude in `[0, 2]`** for a representation `A` on a flat module
 over a ring in which the residue characteristic is invertible. -/
 theorem torAmplitude_derivedCochains_quotient [Module.Flat k A] :
     torAmplitude (ModuleCat.{u} k) 0 2 ((derivedCochainsFunctor k _).obj A) :=
-  torAmplitude_derivedCochains_of_quotient (presentedGroupEquivQuotientKer P hΔ e)
-    (isUnit_natCard_ker_quotientToTame hP p hp) A
+  let S := (quotientToTame (Δ := Δ) P).ker
+  have hS : IsUnit (Nat.card S : k) := isUnit_natCard_ker_quotientToTame hP p hp
+  have := Representation.flat_invariants_of_isUnit hS (A.ρ.comp S.subtype)
+  torAmplitude_derivedCochains_of_quotient (presentedGroupEquivQuotientKer P hΔ e) A fun i ↦
+    ModuleCat.isZero_iff_subsingleton.2 (groupCohomology.subsingleton_of_isUnit_natCard _ hS i)
 
 /-- **The Euler characteristic of `RΓ(W_K⁰ / P, A)` is zero** after derived scalar extension to any
 field over `k`, for a representation `A` on a finite flat module over a ring `k` in which the
@@ -127,8 +135,13 @@ theorem finrank_H0_add_finrank_H2_baseChange_derivedCochains_quotient
         ((derivedExtendScalars (algebraMap k L)).obj ((derivedCochainsFunctor k _).obj A))) =
       finrank L ((homologyFunctor (ModuleCat.{u} L) 1).obj
         ((derivedExtendScalars (algebraMap k L)).obj ((derivedCochainsFunctor k _).obj A))) :=
+  let S := (quotientToTame (Δ := Δ) P).ker
+  have hS : IsUnit (Nat.card S : k) := isUnit_natCard_ker_quotientToTame hP p hp
+  have := Representation.finite_invariants_of_isUnit hS (A.ρ.comp S.subtype)
+  have := Representation.flat_invariants_of_isUnit hS (A.ρ.comp S.subtype)
   finrank_H0_add_finrank_H2_baseChange_derivedCochains_of_quotient A L
-    (presentedGroupEquivQuotientKer P hΔ e) (isUnit_natCard_ker_quotientToTame hP p hp)
+    (presentedGroupEquivQuotientKer P hΔ e) fun i ↦
+      ModuleCat.isZero_iff_subsingleton.2 (groupCohomology.subsingleton_of_isUnit_natCard _ hS i)
 
 end CommRing
 
