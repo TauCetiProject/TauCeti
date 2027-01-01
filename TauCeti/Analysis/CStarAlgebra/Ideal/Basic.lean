@@ -32,6 +32,8 @@ Theorem 3.1.3, or Kenneth R. Davidson, *C*-Algebras by Example*, Theorem I.5.3).
 
 ## Main declarations
 
+* `TwoSidedIdeal.equivOfInjective`: identify a source algebra with its closed ideal image.
+
 * `TwoSidedIdeal.smul_mem_of_isClosed`, `AddSubgroup.smul_mem_of_isClosed_right`: closed
   two-sided ideals and closed right additive subgroups in C⋆-algebras absorb complex scalars
   (specializing `AddSubgroup.smul_mem_of_isClosed_right_of_tendsto`).
@@ -295,6 +297,33 @@ instance instStarOrderedRingOfIsClosed [PartialOrder A] [StarOrderedRing A] : St
   -- ring, star and order structures (all induced from `A`), so the instance for the subalgebra is
   -- one for `I` by definitional unfolding.
   Subtype.starOrderedRing (𝕜 := ℂ) I.toNonUnitalStarSubalgebra
+
+section Equiv
+
+variable {M : Type*} [NonUnitalNonAssocSemiring M] [Module ℂ M] [Star M]
+
+/-- An injective star homomorphism with image a closed ideal, as a star isomorphism onto it. -/
+noncomputable def equivOfInjective (φ : M →⋆ₙₐ[ℂ] A) (hφ : Function.Injective φ)
+    (hφI : ∀ a, a ∈ I ↔ ∃ m, φ m = a) : M ≃⋆ₐ[ℂ] I :=
+  (StarAlgEquiv.ofBijective (φ.codRestrict I.toNonUnitalStarSubalgebra fun m =>
+    I.mem_toNonUnitalStarSubalgebra.mpr ((hφI _).mpr ⟨m, rfl⟩))
+    ⟨fun _ _ h => hφ (congrArg Subtype.val h), fun a => by
+      obtain ⟨m, hm⟩ := (hφI _).mp (I.mem_toNonUnitalStarSubalgebra.mp a.property)
+      exact ⟨m, Subtype.ext hm⟩⟩).trans I.toNonUnitalStarSubalgebraEquiv.symm
+
+/-- The isomorphism onto the ideal agrees with the original map in the ambient algebra. -/
+@[simp] theorem coe_equivOfInjective_apply (φ : M →⋆ₙₐ[ℂ] A) (hφ : Function.Injective φ)
+    (hφI : ∀ a, a ∈ I ↔ ∃ m, φ m = a) (m : M) :
+    (I.equivOfInjective φ hφ hφI m : A) = φ m :=
+  I.coe_toNonUnitalStarSubalgebraEquiv_symm_apply _
+
+/-- Mapping the preimage of a point of the ideal back gives its underlying element. -/
+@[simp] theorem apply_equivOfInjective_symm (φ : M →⋆ₙₐ[ℂ] A) (hφ : Function.Injective φ)
+    (hφI : ∀ a, a ∈ I ↔ ∃ m, φ m = a) (a : I) :
+    φ ((I.equivOfInjective φ hφ hφI).symm a) = a := by
+  rw [← I.coe_equivOfInjective_apply φ hφ hφI, StarAlgEquiv.apply_symm_apply]
+
+end Equiv
 
 end CStarAlgebra
 
