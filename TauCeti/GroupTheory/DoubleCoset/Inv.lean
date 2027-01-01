@@ -39,8 +39,9 @@ indexed by right cosets is matched with one indexed by left cosets.
 * `DoubleCoset.indicator_doubleCoset_inv_map`: precomposing the indicator of `Γ₁ g Γ₂` with
   inversion and postcomposing with a zero- and one-preserving map yields the indicator of
   `Γ₂ g⁻¹ Γ₁`. The star specialization is `DoubleCoset.indicator_doubleCoset_star_inv`.
-* `Subgroup.relIndex_conjAct_inv_eq_of_inv_mem_doubleCoset`: `K g⁻¹ K` and `K g K` contain equally many
-  left cosets of `K` if an automorphism `τ` of `G` satisfies `τ g⁻¹ ∈ K g K` for all `g`.
+* `Subgroup.relIndex_conjAct_inv_eq_of_inv_mem_doubleCoset`: `K g⁻¹ K` and `K g K` contain
+  equally many left cosets of `K` if an automorphism `τ` of `G` satisfies `τ g⁻¹ ∈ K g K` for all
+  `g`.
 -/
 
 public section
@@ -145,8 +146,8 @@ end DoubleCoset
 /-- If an automorphism `τ` of `G` satisfies `τ g⁻¹ ∈ K g K` for all `g`, as in Gelfand's trick, then
 `K g⁻¹ K` and `K g K` contain equally many left cosets of `K`:
 `[K : K ∩ g⁻¹ K g] = [K : K ∩ g K g⁻¹]`. -/
-theorem Subgroup.relIndex_conjAct_inv_eq_of_inv_mem_doubleCoset {G : Type*} [Group G] {K : Subgroup G}
-    (τ : G ≃* G) (hτ : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (g : G) :
+theorem Subgroup.relIndex_conjAct_inv_eq_of_inv_mem_doubleCoset {G : Type*} [Group G]
+    {K : Subgroup G} (τ : G ≃* G) (hτ : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (g : G) :
     (ConjAct.toConjAct g⁻¹ • K).relIndex K = (ConjAct.toConjAct g • K).relIndex K := by
   have hK : K.map (τ : G →* G) = K := K.map_eq_self_of_inv_mem_doubleCoset τ τ.surjective hτ
   have hself {k : G} (hk : k ∈ K) : ConjAct.toConjAct k • K = K :=

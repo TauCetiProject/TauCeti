@@ -28,8 +28,8 @@ the vectors fixed by `K` in `π` exactly if it acts through the dual character o
 
 Suppose moreover that `G` has an automorphism `τ` with `τ g⁻¹ ∈ K g K` for all `g`, as in Gelfand's
 trick. For `GL_n` over a nonarchimedean local field this holds for the inverse transpose. It implies
-the condition on left cosets (`Subgroup.relIndex_conjAct_inv_eq_of_inv_mem_doubleCoset`), and the same
-statement holds for `g ↦ π (τ g)` in place of `σ`.
+the condition on left cosets (`Subgroup.relIndex_conjAct_inv_eq_of_inv_mem_doubleCoset`), and the
+same statement holds for `g ↦ π (τ g)` in place of `σ`.
 
 The first statement applies to the smooth dual of a smooth representation on a projective module,
 when the pro-orders of the image of `K` and of one compact open subgroup are invertible. It is
@@ -45,7 +45,8 @@ not the smooth dual of the restriction.
   `g ↦ π (τ g)`.
 * `Representation.hasSphericalCharacter_dualCharacter_iff_of_pairing`: the characters of two
   representations in duality.
-* `Representation.hasSphericalCharacter_smoothDual_comp_dualCharacter_iff`: the character of the smooth dual.
+* `Representation.hasSphericalCharacter_smoothDual_comp_dualCharacter_iff`: the character of the
+  smooth dual.
 
 ## References
 

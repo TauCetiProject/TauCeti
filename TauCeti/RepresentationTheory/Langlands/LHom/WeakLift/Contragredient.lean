@@ -18,9 +18,9 @@ contragredient. Let `π` be a representation of `GL_n(𝔸ᶠ)`. Then the twist 
 smooth dual of `π` if `π` is smooth, are weak lifts of `π` along this L-homomorphism exactly if `π`
 has Satake parameters at almost all places. No irreducibility is needed.
 
-It follows that weak lifts can be dualized on either side. For example, if `π` and `P` are smooth and
-`P` is a weak lift of `π` along `φ`, then the smooth dual of `P` is a weak lift of the smooth dual
-of `π` along the L-homomorphism `(t, w) ↦ ᵗφ(ᵗt⁻¹, w)⁻¹`.
+It follows that weak lifts can be dualized on either side. For example, if `π` and `P` are smooth
+and `P` is a weak lift of `π` along `φ`, then the smooth dual of `P` is a weak lift of the smooth
+dual of `π` along the L-homomorphism `(t, w) ↦ ᵗφ(ᵗt⁻¹, w)⁻¹`.
 
 ## Main results
 
@@ -62,7 +62,8 @@ theorem isWeakLift_inverseTranspose_comp_iff :
   simp [isWeakLift_iff]
 
 /-- **Dualizing the target of a weak lift, for the smooth dual**: the smooth dual of a smooth
-representation `P` is a weak lift of `π` along `(t, w) ↦ ᵗφ(t, w)⁻¹` exactly if `P` is a weak lift of `π` along `φ`. -/
+representation `P` is a weak lift of `π` along `(t, w) ↦ ᵗφ(t, w)⁻¹` exactly if `P` is a
+weak lift of `π` along `φ`. -/
 @[simp]
 theorem isWeakLift_inverseTranspose_comp_smoothDual_iff [P.IsSmooth] :
     ((inverseTranspose ℂ W m).comp φ).IsWeakLift (V' := P.dual.smoothVectors.toSubmodule) Φ π

@@ -152,7 +152,8 @@ theorem hasSatakeParameter_smoothDual_comp_iff {G : Type*} [Group G] [Topologica
     (W := ρ.dual.smoothVectors.toSubmodule) fun _ ↦
       hasSphericalCharacter_smoothDual_comp_dualCharacter_iff hι (hasUnitProOrder_of_algebra ℚ) hU
         (hasUnitProOrder_of_algebra ℚ) <|
-          Subgroup.relIndex_conjAct_inv_eq_of_inv_mem_doubleCoset GeneralLinearGroup.inverseTranspose
+          Subgroup.relIndex_conjAct_inv_eq_of_inv_mem_doubleCoset
+            GeneralLinearGroup.inverseTranspose
             (ValuationRing.exists_inverseTranspose_inv_mem_doubleCoset R)
 
 end Representation
