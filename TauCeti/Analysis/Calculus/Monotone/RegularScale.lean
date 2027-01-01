@@ -19,7 +19,7 @@ Regularity then says that the thin annuli around radius `ρ` have small measure,
 at scale `ρ` is almost invariant under small translations.
 
 Not every scale is regular, but Bourgain proved that regular scales exist as soon as `f` does not
-grow too fast. If `f` is monotone on `[c / 2, c]` and `f c ≤ exp (K / 50) * f (c / 2)` with
+grow too fast. If `c ≥ 0`, `f` is monotone on `[c / 2, c]` and `f c ≤ exp (K / 50) * f (c / 2)` with
 `K ≥ 8`, then some `ρ ∈ [c / 2, c]` is regular with constant `K`
 (`MonotoneOn.exists_isRegularScale`). For the proof, rescale to the interval `[1 / 2, 1]` and
 suppose that `f` is positive there. If a scale `ρ ∈ [4 / 7, 8 / 9]` is not regular, then `log ∘ f`
@@ -59,7 +59,7 @@ namespace IsRegularScale
 
 variable {f : ℝ → ℝ} {K K' ρ : ℝ}
 
-/-- Regularity with constant `K` implies regularity with every larger constant. -/
+/-- If `0 ≤ f ρ`, regularity with constant `K` implies regularity with every larger constant. -/
 theorem mono (h : IsRegularScale f K ρ) (hf : 0 ≤ f ρ) (hK : K ≤ K') : IsRegularScale f K' ρ where
   le_apply_one_sub_mul κ hκ hκ' := by
     have hle : K * κ ≤ K' * κ := by gcongr
@@ -166,9 +166,9 @@ private theorem exists_isRegularScale_Icc_half_one {f : ℝ → ℝ} {K : ℝ}
       ENNReal.ofReal_le_ofReal_iff'] at hvol
     rcases hvol with hvol | hvol <;> linarith
 
-/-- **Bourgain's theorem on regular scales.** If `f` is monotone on `[c / 2, c]` and grows there by
-a factor at most `exp (K / 50)`, where `K ≥ 8`, then some `ρ ∈ [c / 2, c]` is a regular scale
-for `f` with constant `K`. -/
+/-- **Bourgain's theorem on regular scales.** If `f` is monotone on `[c / 2, c]`, where `c ≥ 0`,
+and grows there by a factor at most `exp (K / 50)`, where `K ≥ 8`, then some `ρ ∈ [c / 2, c]` is a
+regular scale for `f` with constant `K`. -/
 theorem _root_.MonotoneOn.exists_isRegularScale {f : ℝ → ℝ} {K c : ℝ}
     (hf : MonotoneOn f (Icc (c / 2) c)) (hc : 0 ≤ c) (hK : 8 ≤ K)
     (hfK : f c ≤ Real.exp (K / 50) * f (c / 2)) :

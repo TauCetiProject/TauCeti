@@ -15,7 +15,8 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 
 Let `S t`, for `t : ℝ`, be an increasing family of subsets of a group with `S s * S t ⊆ S (s + t)`
 for `s, t ≥ 0`. Examples are the balls about `1` for a left-invariant metric, and the dilates of a
-Bohr set. If the measure of `S t` doubles in a controlled way, then Bourgain's theorem
+Bohr set. Suppose that the sets `S t` are null-measurable and of finite measure for a measure `μ` on
+the group. If the measure of `S t` doubles in a controlled way, then Bourgain's theorem
 `MonotoneOn.exists_isRegularScale` gives scales `ρ` at which `t ↦ μ.real (S t)` is regular. At such
 a scale `S ρ` behaves like a subgroup, up to small errors, with respect to the much smaller set
 `S (κ * ρ)`. This is what makes Fourier analysis relative to a Bohr set possible.
@@ -47,9 +48,10 @@ public section
 open MeasureTheory Set
 open scoped ENNReal Pointwise symmDiff
 
-/-- **Bourgain's theorem on regular scales**, for the measures of an increasing family of sets. If
-the measure of `S c` is at most `25 ^ d` times the measure of `S (c / 2)`, then some
-`ρ ∈ [c / 2, c]` is a regular scale for `t ↦ μ.real (S t)`, with constant `200 * max 1 d`. -/
+/-- **Bourgain's theorem on regular scales**, for the measures of a family of sets `S t` that is
+increasing for `t ∈ [c / 2, c]`, where `c ≥ 0`. If `S c` has finite measure, at most `25 ^ d` times
+the measure of `S (c / 2)`, then some `ρ ∈ [c / 2, c]` is a regular scale for `t ↦ μ.real (S t)`,
+with constant `200 * max 1 d`. -/
 theorem MonotoneOn.exists_isRegularScale_measureReal {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {S : ℝ → Set α} {c : ℝ} {d : ℕ} (hS : MonotoneOn S (Icc (c / 2) c))
     (hc : 0 ≤ c) (hfin : μ (S c) ≠ ∞) (hd : μ.real (S c) ≤ 25 ^ d * μ.real (S (c / 2))) :
@@ -73,15 +75,17 @@ namespace TauCeti.IsRegularScale
 
 variable {G : Type*} [Group G] [MeasurableSpace G] {μ : Measure G} {S : ℝ → Set G} {K κ ρ τ : ℝ}
 
-/-- **Almost invariance at a regular scale.** Let `S` be an increasing family of sets with
-`S s * S t ⊆ S (s + t)`, and let `ρ` be a regular scale for its measures, with constant `K ≥ 1`. If
-`y` and `y⁻¹` lie in `S (κ * ρ)`, where `K * κ ≤ 1`, then the symmetric difference of `S ρ` and
-`y • S ρ` has measure at most `2 * K * κ` times the measure of `S ρ`. -/
+/-- **Almost invariance at a regular scale.** Let `S` be a family of null-measurable sets of finite
+measure, increasing for `t ≥ 0`, with `S s * S t ⊆ S (s + t)` for `s, t ≥ 0`. Let `ρ ≥ 0` be a
+regular scale for its measures, with constant `K ≥ 1`. If `y` and `y⁻¹` lie in `S (κ * ρ)`, where
+`κ ≥ 0` and `K * κ ≤ 1`, then the symmetric difference of `S ρ` and `y • S ρ` has measure at most
+`2 * K * κ` times the measure of `S ρ`. -/
 @[to_additive
-  /-- **Almost invariance at a regular scale.** Let `S` be an increasing family of sets with
-  `S s + S t ⊆ S (s + t)`, and let `ρ` be a regular scale for its measures, with constant `K ≥ 1`.
-  If `y` and `-y` lie in `S (κ * ρ)`, where `K * κ ≤ 1`, then the symmetric difference of `S ρ` and
-  `y +ᵥ S ρ` has measure at most `2 * K * κ` times the measure of `S ρ`. -/]
+  /-- **Almost invariance at a regular scale.** Let `S` be a family of null-measurable sets of
+  finite measure, increasing for `t ≥ 0`, with `S s + S t ⊆ S (s + t)` for `s, t ≥ 0`. Let `ρ ≥ 0`
+  be a regular scale for its measures, with constant `K ≥ 1`. If `y` and `-y` lie in `S (κ * ρ)`,
+  where `κ ≥ 0` and `K * κ ≤ 1`, then the symmetric difference of `S ρ` and `y +ᵥ S ρ` has measure
+  at most `2 * K * κ` times the measure of `S ρ`. -/]
 theorem measureReal_symmDiff_smul_le
     (h : IsRegularScale (fun t ↦ μ.real (S t)) K ρ) (hS : MonotoneOn S (Ici 0))
     (hmul : ∀ s t, 0 ≤ s → 0 ≤ t → S s * S t ⊆ S (s + t))
@@ -122,8 +126,10 @@ theorem measureReal_symmDiff_smul_le
         (measureReal_union_le _ _).trans (add_le_add hin hout)
     _ = 2 * (K * κ) * μ.real (S ρ) := by ring
 
-/-- At a regular scale, the measure of the slightly larger set `S ((1 + κ) * ρ)` is at most `2 / τ`
-times the measure of any set `X` of relative density at least `τ` in `S ρ`. -/
+/-- Let `S` be a family of sets of finite measure, and let `ρ` be a regular scale for its measures,
+with constant `K`. If `κ ≥ 0` and `K * κ ≤ 1`, then the measure of the slightly larger set
+`S ((1 + κ) * ρ)` is at most `2 / τ` times the measure of any set `X` whose measure is at least
+`τ > 0` times the measure of `S ρ`. -/
 theorem measure_one_add_mul_le {α : Type*} [MeasurableSpace α] {μ : Measure α} {S : ℝ → Set α}
     (h : IsRegularScale (fun t ↦ μ.real (S t)) K ρ) (hfin : ∀ t, μ (S t) ≠ ∞)
     (hκ : 0 ≤ κ) (hKκ : K * κ ≤ 1) (hτ : 0 < τ) {X : Set α}
@@ -139,13 +145,17 @@ theorem measure_one_add_mul_le {α : Type*} [MeasurableSpace α] {μ : Measure �
         rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), div_mul_cancel₀ _ hτ.ne']
     _ ≤ ENNReal.ofReal (2 / τ) * μ X := by gcongr
 
-/-- **Relative doubling at a regular scale.** Let `X ⊆ S ρ` have relative density at least `τ`,
-where `ρ` is a regular scale with constant `K`, and let `Y ⊆ S (κ * ρ)` with `K * κ ≤ 1`. Then the
-measure of `X * Y` is at most `2 / τ` times the measure of `X`. -/
+/-- **Relative doubling at a regular scale.** Let `S` be a family of sets of finite measure with
+`S s * S t ⊆ S (s + t)` for `s, t ≥ 0`, and let `ρ ≥ 0` be a regular scale for its measures, with
+constant `K`. Let `X ⊆ S ρ` have relative density at least `τ > 0`, and let `Y ⊆ S (κ * ρ)`, where
+`κ ≥ 0` and `K * κ ≤ 1`. Then the measure of `X * Y` is at most `2 / τ` times the measure of
+`X`. -/
 @[to_additive
-  /-- **Relative doubling at a regular scale.** Let `X ⊆ S ρ` have relative density at least `τ`,
-  where `ρ` is a regular scale with constant `K`, and let `Y ⊆ S (κ * ρ)` with `K * κ ≤ 1`. Then the
-  measure of `X + Y` is at most `2 / τ` times the measure of `X`. -/]
+  /-- **Relative doubling at a regular scale.** Let `S` be a family of sets of finite measure with
+  `S s + S t ⊆ S (s + t)` for `s, t ≥ 0`, and let `ρ ≥ 0` be a regular scale for its measures, with
+  constant `K`. Let `X ⊆ S ρ` have relative density at least `τ > 0`, and let `Y ⊆ S (κ * ρ)`, where
+  `κ ≥ 0` and `K * κ ≤ 1`. Then the measure of `X + Y` is at most `2 / τ` times the measure of
+  `X`. -/]
 theorem measure_mul_le_of_subset_left
     (h : IsRegularScale (fun t ↦ μ.real (S t)) K ρ)
     (hmul : ∀ s t, 0 ≤ s → 0 ≤ t → S s * S t ⊆ S (s + t)) (hfin : ∀ t, μ (S t) ≠ ∞)
@@ -156,13 +166,17 @@ theorem measure_mul_le_of_subset_left
   rw [show (1 + κ) * ρ = ρ + κ * ρ by ring]
   exact (mul_subset_mul hXS hY).trans (hmul _ _ hρ (mul_nonneg hκ hρ))
 
-/-- **Relative doubling at a regular scale.** Let `X ⊆ S ρ` have relative density at least `τ`,
-where `ρ` is a regular scale with constant `K`, and let `Y ⊆ S (κ * ρ)` with `K * κ ≤ 1`. Then the
-measure of `Y * X` is at most `2 / τ` times the measure of `X`. -/
+/-- **Relative doubling at a regular scale.** Let `S` be a family of sets of finite measure with
+`S s * S t ⊆ S (s + t)` for `s, t ≥ 0`, and let `ρ ≥ 0` be a regular scale for its measures, with
+constant `K`. Let `X ⊆ S ρ` have relative density at least `τ > 0`, and let `Y ⊆ S (κ * ρ)`, where
+`κ ≥ 0` and `K * κ ≤ 1`. Then the measure of `Y * X` is at most `2 / τ` times the measure of
+`X`. -/
 @[to_additive
-  /-- **Relative doubling at a regular scale.** Let `X ⊆ S ρ` have relative density at least `τ`,
-  where `ρ` is a regular scale with constant `K`, and let `Y ⊆ S (κ * ρ)` with `K * κ ≤ 1`. Then the
-  measure of `Y + X` is at most `2 / τ` times the measure of `X`. -/]
+  /-- **Relative doubling at a regular scale.** Let `S` be a family of sets of finite measure with
+  `S s + S t ⊆ S (s + t)` for `s, t ≥ 0`, and let `ρ ≥ 0` be a regular scale for its measures, with
+  constant `K`. Let `X ⊆ S ρ` have relative density at least `τ > 0`, and let `Y ⊆ S (κ * ρ)`, where
+  `κ ≥ 0` and `K * κ ≤ 1`. Then the measure of `Y + X` is at most `2 / τ` times the measure of
+  `X`. -/]
 theorem measure_mul_le_of_subset_right
     (h : IsRegularScale (fun t ↦ μ.real (S t)) K ρ)
     (hmul : ∀ s t, 0 ≤ s → 0 ≤ t → S s * S t ⊆ S (s + t)) (hfin : ∀ t, μ (S t) ≠ ∞)
