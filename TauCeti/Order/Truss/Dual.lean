@@ -138,11 +138,6 @@ lemma mem_dual_reg_iff (t : OneTruss T) {a : Tᵒᵈ} :
 
 /-! ### Duality is an involution -/
 
-/-- The dimension of the double dual is the original dimension. -/
-lemma dual_dual_dim (t : OneTruss T) (a : Tᵒᵈᵒᵈ) :
-    t.dual.dual.dim a = t.dim (ofDual (ofDual a)) := by
-  simp [dual_dim]
-
 /-- **Duality is an involution.** The double dual of a 1-truss is isomorphic to the original
 1-truss. -/
 noncomputable def dualDualIso (t : OneTruss T) : t.dual.dual.Iso t :=

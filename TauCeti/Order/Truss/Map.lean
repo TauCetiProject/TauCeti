@@ -230,11 +230,6 @@ def const (t : OneTruss T) (s : OneTruss S) (b : S) : t.Hom s where
 lemma const_apply (t : OneTruss T) (s : OneTruss S) (b : S) (a : T) : const t s b a = b :=
   (rfl)
 
-/-- A constant map out of a nontrivial 1-truss is not injective. -/
-lemma not_injective_const [Nontrivial T] (t : OneTruss T) (s : OneTruss S) (b : S) :
-    ¬ Function.Injective (const t s b) :=
-  Function.not_injective_const
-
 /-- A constant map to a regular element is regular. -/
 lemma isRegular_const (t : OneTruss T) {s : OneTruss S} {b : S} (hb : b ∈ s.reg) :
     (const t s b).IsRegular :=
@@ -391,14 +386,14 @@ from the comparison of regular maps with balanced maps. -/
 lemma not_injective_const_coord_three_one :
     ¬ Function.Injective (Hom.const (coord 3 1) (coord 1 1) (coord 1 1).endMin) := by
   have : Nontrivial (Coord 3 1) := (Coord.toFin (n := 3) (d := 1)).symm.injective.nontrivial
-  exact Hom.not_injective_const _ _ _
+  exact Function.not_injective_const
 
 /-- The constant map `𝕋(3, 0) → 𝕋(1, 0)` is not injective, so injectivity cannot be dropped
 from the comparison of singular maps with balanced maps. -/
 lemma not_injective_const_coord_three_zero :
     ¬ Function.Injective (Hom.const (coord 3 0) (coord 1 0) (coord 1 0).endMin) := by
   have : Nontrivial (Coord 3 0) := (Coord.toFin (n := 3) (d := 0)).symm.injective.nontrivial
-  exact Hom.not_injective_const _ _ _
+  exact Function.not_injective_const
 
 end OneTruss
 
