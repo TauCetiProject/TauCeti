@@ -61,6 +61,8 @@ can be written on `κ → S` without tensor products, see
   and coroots.
 * `RootPairing.baseChange_reflection_tmul` and `RootPairing.baseChange_coreflection_tmul`: the
   reflections of the extension are the extensions of the reflections of `P`.
+  `RootPairing.range_reflection_baseChange_subset`: an inclusion between the sets of reflections of
+  two root pairings on the same spaces is kept.
 * `RootPairing.tmul_mem_corootKer_flip_baseChange`: if every root kills a coweight `z`, every root
   of the extension kills `a ⊗ z`.
 * `RootPairing.tmul_coroot_reflectionPerm` and `RootPairing.root'_reflectionPerm_baseChange_apply`:
@@ -273,6 +275,18 @@ theorem baseChange_reflection_tmul (i : ι) (a : S) (x : M) :
 theorem baseChange_coreflection_tmul (i : ι) (a : S) (y : N) :
     (P.baseChange S).coreflection i (a ⊗ₜ y) = a ⊗ₜ P.coreflection i y := by
   simp [coreflection_apply, tmul_sub, smul_tmul', Algebra.smul_def, mul_comm]
+
+variable {P} in
+/-- **Extension of scalars keeps inclusions between sets of reflections**: if every reflection of
+the root pairing `Q` is a reflection of `P`, the same holds for the extensions. -/
+theorem range_reflection_baseChange_subset {κ : Type*} {Q : RootPairing κ R M N}
+    (h : range Q.reflection ⊆ range P.reflection) :
+    range (Q.baseChange S).reflection ⊆ range (P.baseChange S).reflection := by
+  rintro _ ⟨i, rfl⟩
+  obtain ⟨j, hj⟩ := h ⟨i, rfl⟩
+  refine ⟨j, LinearEquiv.toLinearMap_injective <| AlgebraTensorModule.ext fun a x ↦ ?_⟩
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, baseChange_reflection_tmul,
+    baseChange_reflection_tmul, hj]
 
 variable {P} in
 /-- **Extension of scalars keeps a coweight killed by every root**: if every root kills `z`, every
