@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Tangent
-public import TauCeti.Analysis.InnerProductSpace.Covector
-import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Projection
+public import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Projection
 import TauCeti.Analysis.Normed.Module.Alternating.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
@@ -74,6 +73,11 @@ theorem tangentialTrace_sub (u v : V → Covector V k) :
     Ω.tangentialTrace (u - v) = Ω.tangentialTrace u - Ω.tangentialTrace v := by
   ext x w
   simp
+
+@[simp]
+theorem tangentialTrace_neg (u : V → Covector V k) :
+    Ω.tangentialTrace (-u) = -Ω.tangentialTrace u := by
+  simpa only [tangentialTrace_zero, zero_sub] using Ω.tangentialTrace_sub 0 u
 
 @[simp]
 theorem tangentialTrace_smul (c : ℝ) (u : V → Covector V k) :
@@ -154,28 +158,17 @@ theorem tangentialTrace_eq_iff_wedgeCovector_eq {u v : V → Covector V k} {x : 
     exact (smul_right_inj (pow_ne_zero 2 (norm_ne_zero_iff.mpr hν))).mp he
 
 /-- The discarded normal component is Gram-orthogonal to the trace. -/
+@[simp]
 theorem inner_sub_tangentialTrace (Ω : Set V) (u v : V → Covector V k) (x : V) :
     ⟪u x - Ω.tangentialTrace u x, Ω.tangentialTrace v x⟫ = 0 := by
-  by_cases hn : outerNormal volume ⊤ Ω x = 0
-  · have h : Ω.tangentialTrace u x = u x := by
-      ext w
-      simp [hn, Submodule.span_zero_singleton, Submodule.starProjection_top]
-    simp [h]
-  have hw := alternatingFormInner_wedgeCovector (outerNormal volume ⊤ Ω x)
-    (u x - Ω.tangentialTrace u x).ofCovector (wedgeCovector (outerNormal volume ⊤ Ω x) k
-      (v x).ofCovector)
-  rw [curryLeft_wedgeCovector_self, ← ofCovector_tangentialTrace, map_smul, smul_eq_mul] at hw
-  rw [Covector.ofCovector_sub, map_sub, wedgeCovector_tangentialTrace, sub_self,
-    map_zero, LinearMap.zero_apply] at hw
-  rw [Covector.inner_eq_alternatingFormInner, Covector.ofCovector_sub]
-  exact (mul_eq_zero.mp hw.symm).resolve_left (pow_ne_zero _ (norm_ne_zero_iff.mpr hn))
+  rw [tangentialTrace_apply, tangentialTrace_apply]
+  exact (u x).inner_sub_compContinuousLinearMap_starProjection (v x) _
 
 /-- Tangential restriction is contractive in the Gram norm. -/
 theorem norm_tangentialTrace_le (Ω : Set V) (u : V → Covector V k) (x : V) :
     ‖Ω.tangentialTrace u x‖ ≤ ‖u x‖ := by
-  have h := norm_sub_sq_real (u x) (Ω.tangentialTrace u x)
-  rw [inner_eq_norm_sq_right_iff.mpr (Ω.inner_sub_tangentialTrace u u x)] at h
-  nlinarith [sq_nonneg ‖u x - Ω.tangentialTrace u x‖, norm_nonneg (u x)]
+  rw [tangentialTrace_apply]
+  exact (u x).norm_compContinuousLinearMap_starProjection_le _
 
 /-- Tangential projection preserves strong measurability up to null sets under any measure. -/
 theorem _root_.MeasureTheory.AEStronglyMeasurable.tangentialTrace {μ : Measure V}
@@ -222,7 +215,9 @@ theorem ae_tangentialTrace (hΩ : Ω.IsLipschitzDomain E) :
   have hν : ∀ᵐ x ∂(μHE[finrank ℝ V - 1] : Measure V).restrict (frontier Ω),
       ‖outerNormal volume ⊤ Ω x‖ = 1 := by
     simpa using hΩ.ae_norm_outerNormal_eq_one (μ := volume) ⊤
-  filter_upwards [hΩ.ae_hasApproxTangentSpace_frontier, hν] with x hx hn
+  have ht := hΩ.ae_hasApproxTangentSpace_frontier ⊤
+  simp only [Opens.coe_top, inter_univ] at ht
+  filter_upwards [ht, hν] with x hx hn
   refine ⟨_, ?_, hx, fun _ u ↦ Ω.ofCovector_tangentialTrace u x⟩
   have hdim := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ outerNormal volume ⊤ Ω x)
   rwa [finrank_span_singleton (norm_ne_zero_iff.mp (hn.trans_ne one_ne_zero)), add_comm] at hdim

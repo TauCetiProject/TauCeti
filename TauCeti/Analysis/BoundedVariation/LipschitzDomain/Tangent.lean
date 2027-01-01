@@ -27,18 +27,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace V] [BorelSpace V] {Ω : Set V}
 
 /-- The approximate tangent of surface measure is the orthogonal complement of the outer
-normal, with multiplicity one, at almost every frontier point of a Lipschitz domain. -/
-theorem ae_hasApproxTangentSpace_frontier (hΩ : Ω.IsLipschitzDomain E) :
-    ∀ᵐ x ∂(μHE[finrank ℝ V - 1] : Measure V).restrict (frontier Ω),
-      ((μHE[finrank ℝ V - 1] : Measure V).restrict (frontier Ω)).HasApproxTangentSpace x
-        (ℝ ∙ outerNormal volume ⊤ Ω x)ᗮ 1 := by
-  have hred : frontier Ω =ᵐ[μHE[finrank ℝ V - 1]] reducedBoundary volume ⊤ Ω := by
-    simpa using hΩ.frontier_inter_ae_eq_reducedBoundary (μ := volume) ⊤
-  rw [Measure.restrict_congr_set hred]
+normal, with multiplicity one, at almost every frontier point in the open set `U`. -/
+theorem ae_hasApproxTangentSpace_frontier (hΩ : Ω.IsLipschitzDomain E) (U : Opens V) :
+    ∀ᵐ x ∂(μHE[finrank ℝ V - 1] : Measure V).restrict (frontier Ω ∩ U),
+      ((μHE[finrank ℝ V - 1] : Measure V).restrict (frontier Ω ∩ U)).HasApproxTangentSpace x
+        (ℝ ∙ outerNormal volume U Ω x)ᗮ 1 := by
+  rw [Measure.restrict_congr_set (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := volume) U)]
   refine ae_restrict_of_forall_mem measurableSet_reducedBoundary fun x hx ↦ ?_
   have h := hasApproxTangentSpace_map_variationMeasure hx
-  have heq : (variationMeasure volume ⊤ (Ω.indicator 1)).map ((↑) : (⊤ : Opens V) → V) =
-      μHE[finrank ℝ V - 1].restrict (reducedBoundary volume ⊤ Ω) := by
+  have heq : (variationMeasure volume U (Ω.indicator 1)).map ((↑) : U → V) =
+      μHE[finrank ℝ V - 1].restrict (reducedBoundary volume U Ω) := by
     ext A hA
     rw [Measure.map_apply measurable_subtypeVal hA, restrict_reducedBoundary_apply hA]
   rwa [heq] at h
