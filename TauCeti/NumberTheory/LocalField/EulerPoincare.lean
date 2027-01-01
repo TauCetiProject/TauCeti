@@ -17,6 +17,7 @@ import TauCeti.GroupTheory.BruhatTits.LatticeClass.LocalField
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.Tree
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Commute
+import TauCeti.MeasureTheory.Group.AveragedConstantTerm.GeneralLinearGroup
 import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 import TauCeti.MeasureTheory.Group.OrbitCutoff.ClosedOrbit
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper

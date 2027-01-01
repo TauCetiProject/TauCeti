@@ -75,11 +75,6 @@ theorem IsToward.adj (h : IsToward e x y) : (graph O K V).Adj x y := by
   obtain ⟨L, M, rfl, rfl, h₁, h₂, -⟩ := h
   exact graph_adj_mk_of_lt h₁ h₂
 
-omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K] in
-private theorem mul_smul_mem_units_smul_iff {N : Submodule O V} {a : K} (c : Kˣ) :
-    ((c : K) * a) • e ∈ c • N ↔ a • e ∈ N := by
-  rw [mul_smul, Units.smul_def c N, smul_mem_pointwise_smul_iff₀ c.ne_zero]
-
 /-- **Edges towards an end, in terms of representatives.** If `𝔪 L ⊊ M ⊊ L`, the edge from the class
 of `L` to the class of `M` points towards the end of `e` if and only if `M` contains a multiple of
 `e` outside `𝔪 L`. -/
@@ -104,10 +99,11 @@ theorem isToward_mk_mk_iff {L M : fullLattices O K V}
         ⟨mk (c • M'), graph_adj_mk_of_lt h₃ h₄⟩)
   rw [coe_neighborEquiv_mk h₁ h₂, coe_neighborEquiv_mk h₃ h₄] at h
   refine ⟨c * a, ?_, ?_⟩
-  · rwa [h, SubMulAction.val_smul, mul_smul_mem_units_smul_iff]
-  · rw [SubMulAction.val_smul]
-    exact fun hc ↦ ha' <|
-      (mul_smul_mem_units_smul_iff c).1 ((ideal_smul_pointwise_smul _ _ _).le hc)
+  · rw [h, SubMulAction.val_smul, mul_smul]
+    exact (smul_mem_pointwise_smul_iff₀ c.ne_zero _ _).2 ha
+  · rw [SubMulAction.val_smul, mul_smul]
+    exact fun hc ↦ ha' <| (smul_mem_pointwise_smul_iff₀ c.ne_zero _ _).1
+      ((ideal_smul_pointwise_smul _ _ _).le hc)
 
 omit [IsFractionRing O K] in
 /-- The relation depends only on the line spanned by `e`. -/
@@ -189,8 +185,10 @@ theorem graph_adj_iff_isToward_or_isToward (he : e ≠ 0) :
   · exact .inl ((isToward_mk_mk_iff h₁ h₂).2 ⟨a, haM, ha'⟩)
   -- The representatives `M` and `𝔪 L = π L` of the two classes are in the opposite position.
   refine .inr (mk_smul π L ▸ (isToward_mk_mk_iff h₃ h₄).2 ⟨π * a, ?_, ?_⟩)
-  · rwa [SubMulAction.val_smul, mul_smul_mem_units_smul_iff]
-  · rwa [h𝔪, mul_smul_mem_units_smul_iff]
+  · rw [SubMulAction.val_smul, mul_smul]
+    exact (smul_mem_pointwise_smul_iff₀ π.ne_zero _ _).2 ha
+  · rw [h𝔪, mul_smul]
+    exact (smul_mem_pointwise_smul_iff₀ π.ne_zero _ _).not.2 haM
 
 /-- An edge pointing towards an end points away from it when reversed. -/
 theorem IsToward.not_isToward (h : IsToward e x y) : ¬IsToward e y x := by

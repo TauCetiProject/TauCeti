@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitalIntegral
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 
 /-!
 # Averaged constant terms and orbital integrals
@@ -38,8 +35,6 @@ implies `F = 0`.
 
 * `MeasureTheory.Measure.averagedConstantTerm_smul_of_forall`: the averaged constant term of the
   product with a function which is constant on the elements `k⁻¹ a n k`.
-* `MeasureTheory.Measure.averagedConstantTerm_smul_of_charpoly`: on the diagonal torus of `GL_n`,
-  the averaged constant term of the product with a function of the characteristic polynomial.
 * `MeasureTheory.Measure.smul_orbitalMeasure_eq_smul_map`: the measure on the conjugacy class of `γ`
   in Iwasawa coordinates.
 * `MeasureTheory.Measure.integral_orbitalMeasure_eq_smul_averagedConstantTerm`: the orbital integral
@@ -113,23 +108,6 @@ theorem averagedConstantTerm_smul_of_forall {𝕜 : Type*} [RCLike 𝕜] [Normed
     (hΦ : ∀ (k : K) (n : N), Φ ((k : G)⁻¹ * (a * n) * k) = Φ a) :
     lam.averagedConstantTerm κ (fun g ↦ f g • Φ g) a = lam.averagedConstantTerm κ f a • Φ a := by
   simp [averagedConstantTerm_def, hΦ, integral_smul_const]
-
-open Matrix TauCeti in
-/-- Let `N` be the group of upper unitriangular matrices in `GL_n`. If `Φ g` depends only on the
-characteristic polynomial of `g`, multiplication by `Φ` multiplies the averaged constant term at a
-diagonal matrix by the value of `Φ` there. -/
-theorem averagedConstantTerm_smul_of_charpoly {ι R : Type*} [Fintype ι] [LinearOrder ι]
-    [CommRing R] [MeasurableSpace (GL ι R)] {K : Subgroup (GL ι R)} {𝕜 : Type*} [RCLike 𝕜]
-    [NormedSpace 𝕜 E] [CompleteSpace E] (lam : Measure (upperUnitriangularGroup ι R))
-    (κ : Measure K) (f : GL ι R → 𝕜) {Φ : GL ι R → E}
-    (hΦ : ∀ g h : GL ι R, g.val.charpoly = h.val.charpoly → Φ g = Φ h) (t : ι → Rˣ) :
-    lam.averagedConstantTerm κ (fun g ↦ f g • Φ g) (GeneralLinearGroup.diagonal t) =
-      lam.averagedConstantTerm κ f (GeneralLinearGroup.diagonal t) •
-        Φ (GeneralLinearGroup.diagonal t) := by
-  refine averagedConstantTerm_smul_of_forall lam κ f fun k n ↦ hΦ _ _ ?_
-  rw [Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj', Units.val_mul,
-    GeneralLinearGroup.coe_diagonal_apply]
-  exact (UpperUnitriangularGroup.mem_iff.1 n.property).charpoly_diagonal_mul _
 
 variable {lam κ}
 
