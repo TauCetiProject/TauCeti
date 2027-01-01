@@ -79,6 +79,7 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
+omit [LocallyCompactSpace G] in
 /-- **Density of smooth `K`-finite vectors of finite level.** Let `W` be a closed invariant subspace
 of `L²(Γ \ (G × Gf), ν)`, for `ν` finite and right invariant, with convolution bounds, and let `K`
 be a compact subgroup of `G`. The vectors of `W` that are smooth for `G` and finite under the centre
@@ -93,12 +94,14 @@ theorem HasConvolutionBounds.dense_centerFiniteVectors_and_isKFinite_and_exists_
       ∃ J : OpenSubgroup Gf, IsCompact (J : Set Gf) ∧
         u ∈ ((π.restrict (.inr G Gf)).restrict (J : Subgroup Gf).subtype).invariants} :=
   have : LocallyPathConnectedSpace G := I.locallyPathConnectedSpace_of_chartedSpace G
+  have : LocallyCompactSpace G := Manifold.locallyCompact_of_finiteDimensional I
   (isUnitary_lpRightTranslation.subrepresentation hinv
     ).dense_centerFiniteVectors_and_isKFinite_and_exists_mem_invariants
     (continuous_subrepresentation_apply (continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top))
     (fun _ ↦ h.exists_isCompactOperator_apply_ne_zero hinv
       ((isOpen_connectedComponent.preimage continuous_fst).mem_nhds mem_connectedComponent)) K
 
+omit [LocallyCompactSpace G] in
 /-- **The centre of the enveloping algebra on an irreducible subspace.** Let `W` be a closed
 invariant subspace of `L²(Γ \ (G × Gf), ν)`, for `ν` finite and right invariant, that has
 convolution bounds and is irreducible, where `G` has finitely many connected components. Then one
@@ -116,6 +119,7 @@ theorem HasConvolutionBounds.exists_ideal_forall_centralAction_eq_zero
         (((lpRightTranslation (G × Gf) ℂ ℂ 2 ν).subrepresentation W hinv).restrict (.inl G Gf)),
           centralAction ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G) _ z u = 0 :=
   have : LocallyPathConnectedSpace G := I.locallyPathConnectedSpace_of_chartedSpace G
+  have : LocallyCompactSpace G := Manifold.locallyCompact_of_finiteDimensional I
   (isUnitary_lpRightTranslation.subrepresentation hinv
     ).exists_ideal_forall_centralAction_eq_zero
     (continuous_subrepresentation_apply (continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top))
