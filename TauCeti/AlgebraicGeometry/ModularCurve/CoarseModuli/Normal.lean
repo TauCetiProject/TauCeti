@@ -36,11 +36,6 @@ over `Ell/B` (`TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveRepresentableBy
 This problem is étale over `Ell/B`, though not surjective unless `N` is invertible on `B`, so the
 normality of `𝒫` over `Ell/B` applies to it directly, without restricting `𝒫` to `B[1/N]`.
 
-The two intermediate steps, over one rigidifier with a transitive action and over a base on which
-some `N ≥ 3` is invertible, are private: their conclusions follow from KM 8.1.2 together with
-`TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isNormal_iff_of_representableBy`, without
-their extra hypotheses.
-
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.isNormalScheme_M`: **KM 8.1.2**, the coarse moduli

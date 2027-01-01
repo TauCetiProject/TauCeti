@@ -16,11 +16,9 @@ import TauCeti.CategoryTheory.Yoneda
 Over every scheme `B` there is a moduli problem over `Ell/B` which is representable, and étale,
 surjective and quasi-compact over `Ell/B`
 (`TauCeti.AlgebraicGeometry.ModuliProblem.exists_representableBy_etale_surjective_quasiCompact`).
-It can be chosen to be represented by an elliptic curve over a smooth `B`-scheme.
 The naive problem `[Γ(N)]` with `N ≥ 3` is such a problem if `N` is invertible on `B`. In general,
 the problem represented by the disjoint union of the moduli schemes of `[Γ(3)]` and `[Γ(4)]` is,
-since at every point of `B` one of `3` and `4` is invertible. Both moduli schemes are smooth over
-`B`, hence so is their disjoint union.
+since at every point of `B` one of `3` and `4` is invertible.
 
 Representable étale surjective problems are those over which Katz and Mazur test whether a moduli
 problem is the quotient of another by a finite group
@@ -48,26 +46,22 @@ namespace TauCeti.AlgebraicGeometry.ModuliProblem
 variable (B : Scheme.{u})
 
 /-- **Rigidifiers exist over every base**: there is a moduli problem over `Ell/B` which is
-representable, and étale, surjective and quasi-compact over `Ell/B`. It is represented by an
-elliptic curve over a smooth `B`-scheme. -/
+representable, and étale, surjective and quasi-compact over `Ell/B`. -/
 theorem exists_representableBy_etale_surjective_quasiCompact :
     ∃ (Q : ModuliProblem B) (U : EllObj B) (D : Q.RelRepData), Nonempty (Q.RepresentableBy U) ∧
-      D.HasProperty @Etale ∧ D.HasProperty @Surjective ∧ D.HasProperty @QuasiCompact ∧
-        Smooth U.structureMap := by
+      D.HasProperty @Etale ∧ D.HasProperty @Surjective ∧ D.HasProperty @QuasiCompact := by
   let N (i : ULift.{u} Bool) : ℕ := if i.down then 3 else 4
   have h3 (i) : 3 ≤ N i := by dsimp only [N]; split <;> norm_num
   have hN (i) : NeZero (N i) := ⟨by have := h3 i; omega⟩
   let D (i) := gammaNaiveRelRepData (B := B) (N := N i)
   have : IsZariskiLocalAtSource @Etale.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
-  have : IsZariskiLocalAtSource @Smooth.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
   let R (i) := gammaNaiveRepresentableBy B (h3 i)
   refine ⟨_, _, RelRepData.sigma D R, ⟨.uliftYoneda _⟩,
     RelRepData.hasProperty_sigma R fun _ ↦ hasProperty_etale_gammaNaiveRelRepData,
     RelRepData.hasProperty_surjective_sigma R fun X s ↦ ?_,
     RelRepData.hasProperty_quasiCompact_sigma R fun _ ↦
       hasProperty_isAffineHom_gammaNaiveRelRepData.mono fun _ _ f (_ : IsAffineHom f) ↦
-        inferInstance,
-    IsZariskiLocalAtSource.sigmaDesc fun i ↦ SmoothOfRelativeDimension.smooth 1 _⟩
+        inferInstance⟩
   -- a field in which `3` and `4` both vanish is trivial
   obtain ⟨i, hi⟩ : ∃ i, (N i : X.base.residueField s) ≠ 0 := by
     by_contra! h
@@ -86,7 +80,7 @@ has an arrow to an object flat over `Ell/B`. -/
 theorem exists_hom_isFlat (X : EllObj B) :
     ∃ (X' V : EllObj B) (f : X' ⟶ X) (_ : X' ⟶ V), V.IsFlat ∧
       Surjective f.base ∧ Flat f.base ∧ QuasiCompact f.base := by
-  obtain ⟨Q, U, D, ⟨R⟩, he, hs, hq, -⟩ := exists_representableBy_etale_surjective_quasiCompact B
+  obtain ⟨Q, U, D, ⟨R⟩, he, hs, hq⟩ := exists_representableBy_etale_surjective_quasiCompact B
   have hf : D.HasProperty @Flat :=
     D.hasProperty_iff.mpr fun X ↦ have := D.hasProperty_iff.mp he X; inferInstance
   refine ⟨_, U, X.baseChangeFunctorHom (D.rep X), R.homEquiv.symm (D.universal X), hf.isFlat R, ?_⟩

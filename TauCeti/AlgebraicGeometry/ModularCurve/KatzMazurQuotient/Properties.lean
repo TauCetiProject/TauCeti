@@ -97,7 +97,7 @@ include hP
 /-- **The quotient of an affine moduli problem is affine** (Katz–Mazur 7.1.3): if `𝒫` is affine over
 `Ell/B`, so is `𝒫/H`. -/
 theorem hasProperty_isAffineHom_relRep' : K.relRep'.HasProperty @IsAffineHom := by
-  obtain ⟨Q, U, D, ⟨R⟩, he, hs, hq, -⟩ := exists_representableBy_etale_surjective_quasiCompact B
+  obtain ⟨Q, U, D, ⟨R⟩, he, hs, hq⟩ := exists_representableBy_etale_surjective_quasiCompact B
   have hc := (hs.inf (he.mono fun _ _ f (_ : Etale f) ↦ (inferInstance : Flat f))).inf hq
   refine (K.relRep'.hasProperty_iff_of_representableBy R D hc).mpr ?_
   -- over `U`, the representing scheme of `𝒫/H` is the quotient of the one of `𝒫`
@@ -120,7 +120,7 @@ theorem mapRep_q_left_mem {W : MorphismProperty Scheme.{u}} [W.IsStableUnderBase
     (hW : ∀ X : EllObj B, W (InvariantQuotient.projection (K.relRep.schemeAction K.act X)
       (hP.hasInvariantAffineCover_of_isAffineHom K.act X))) (X : EllObj B) :
     W (K.relRep.mapRep K.relRep' K.q X).left := by
-  obtain ⟨Q, U, D, ⟨R⟩, he, hs, hq, -⟩ := exists_representableBy_etale_surjective_quasiCompact B
+  obtain ⟨Q, U, D, ⟨R⟩, he, hs, hq⟩ := exists_representableBy_etale_surjective_quasiCompact B
   have hc := (hs.inf (he.mono fun _ _ f (_ : Etale f) ↦ (inferInstance : Flat f))).inf hq
   have : MorphismProperty.IsStableUnderBaseChange (@Surjective.{u} ⊓ @Flat) := .inf
   have : MorphismProperty.IsStableUnderBaseChange (@Surjective.{u} ⊓ @Flat ⊓ @QuasiCompact) := .inf

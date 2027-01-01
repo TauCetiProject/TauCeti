@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Regular
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
+import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Smooth
 import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Existence
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.IntegrallyClosed
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
@@ -37,8 +38,9 @@ For two rigidifiers `δ₁` and `δ₂`, represented by `U₁` and `U₂`, the s
 (`ModuliProblem.exists_span_of_representableBy`). The first of these is smooth when `δ₂` is, and
 normality ascends along it; the second is flat and surjective when `δ₁` is, and normality descends
 along it. Since an étale surjective rigidifier always exists, a problem which is regular of some
-dimension in the sense of KM 4.12 (`ModuliProblem.RelRepData.IsRegularOfDim`) is normal. The
-rigidifier can moreover be chosen to be represented over a smooth `B`-scheme, so a problem which is
+dimension in the sense of KM 4.12 (`ModuliProblem.RelRepData.IsRegularOfDim`) is normal. Every
+rigidifier étale over `Ell/B` is represented over a smooth `B`-scheme
+(`ModuliProblem.RelRepData.smoothOfRelativeDimension_one_structureMap`), so a problem which is
 smooth over `Ell/B`, for instance étale, is normal when `B` is.
 
 ## Main definitions
@@ -175,12 +177,13 @@ theorem isNormal_of_isRegularOfDim {d : ℕ} (h : D.IsRegularOfDim d) : D.IsNorm
 
 /-- **Smooth problems over a normal base are normal.** Let `B` be a normal scheme. If the
 representing morphisms of `𝒫` are smooth, for instance étale, then `𝒫` is normal: for an étale
-surjective rigidifier `δ` represented over a smooth `B`-scheme, `𝕄(𝒫, δ)` is smooth over that
-scheme, which is normal. -/
+surjective rigidifier `δ`, represented over a `B`-scheme which is smooth since `δ` is étale,
+`𝕄(𝒫, δ)` is smooth over that scheme, which is normal. -/
 theorem isNormal_of_smooth [IsNormalScheme B] (hs : D.HasProperty @Smooth) : D.IsNormal := by
-  obtain ⟨Q, U, DQ, ⟨R⟩, he, hsurj, -, hU⟩ :=
-    exists_representableBy_etale_surjective_quasiCompact B
+  obtain ⟨Q, U, DQ, ⟨R⟩, he, hsurj, -⟩ := exists_representableBy_etale_surjective_quasiCompact B
   refine (D.isNormal_iff_of_representableBy R DQ he hsurj).mpr ?_
+  have := DQ.smoothOfRelativeDimension_one_structureMap he R
+  have : Smooth U.structureMap := SmoothOfRelativeDimension.smooth 1 _
   have : IsNormalScheme U.base := .of_smooth U.structureMap
   have : Smooth (D.rep U).hom := D.hasProperty_iff.mp hs U
   exact .of_smooth (D.rep U).hom
