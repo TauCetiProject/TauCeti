@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 public import TauCeti.CategoryTheory.Exact.BaseChange
-import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 
 /-!
 # Retracts of conflations

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
+public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 import TauCeti.CategoryTheory.Exact.YonedaExt.LongExact
 
 /-!

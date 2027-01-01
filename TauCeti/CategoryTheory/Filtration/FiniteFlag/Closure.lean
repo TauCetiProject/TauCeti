@@ -126,6 +126,20 @@ instance (E : ExactStructure C) (P : ObjectProperty C) :
     (E.hasFiniteFlag P).IsClosedUnderFiniteCoproducts :=
   (E.isExtensionClosed_hasFiniteFlag P).isClosedUnderFiniteCoproducts
 
+section
+
+attribute [local instance] hasFiniteBiproducts_of_hasBinaryBiproducts
+
+/-- A finite biproduct of allowed factors admits a flag, as does any isomorphic object. -/
+theorem hasFiniteFlag_of_iso_biproduct (E : ExactStructure C) (P : ObjectProperty C)
+    {ι : Type*} [Finite ι] {Y : ι → C}
+    {X : C} (e : X ≅ ⨁ Y) (hY : ∀ i, P (Y i)) : E.hasFiniteFlag P X :=
+  (E.hasFiniteFlag P).prop_of_iso e.symm
+    ((E.hasFiniteFlag P).prop_of_isColimit_cofan (biproduct.isColimit Y)
+      fun i ↦ E.le_hasFiniteFlag P _ (hY i))
+
+end
+
 section Abelian
 
 variable {A : Type*} [Category* A] [Abelian A]

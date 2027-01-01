@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Ext.Realization
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ordered
+import TauCeti.CategoryTheory.ObjectProperty.OfObjOn.Union
 
 /-!
 # Summands of filtered objects in an abelian category
@@ -34,17 +35,11 @@ theorem exists_shortExact_of_ext_eq_zero (Θ : I → C) {s : Set I}
     ∃ (A B : C) (i : A ⟶ X) (p : X ⟶ B) (w : i ≫ p = 0),
       (ShortComplex.mk i p w).ShortExact ∧
       filteredBy Θ s A ∧ filteredBy Θ sᶜ B := by
-  rw [filteredBy, ObjectProperty.ofObjOn_univ, hasFiniteFlag_isoClosure] at hX
-  let P := ObjectProperty.ofObj (fun j : s ↦ Θ j)
-  let Q := ObjectProperty.ofObj (fun j : ↥sᶜ ↦ Θ j)
-  have sub : ObjectProperty.ofObj Θ ≤ P ⊔ Q := by
-    rintro _ ⟨i⟩
-    by_cases hi : i ∈ s
-    · exact Or.inl (ObjectProperty.ofObj_apply _ (⟨i, hi⟩ : s))
-    · exact Or.inr (ObjectProperty.ofObj_apply _ (⟨i, hi⟩ : ↥sᶜ))
-  have h' := (ExactStructure.abelian C).hasFiniteFlag_monotone sub _ hX
+  rw [filteredBy, ObjectProperty.ofObjOn_univ_eq_sup_compl Θ s] at hX
+  simp only [ObjectProperty.ofObjOn, ← ObjectProperty.isoClosure_sup,
+    hasFiniteFlag_isoClosure] at hX
   simp only [← abelian_conflation, filteredBy, ObjectProperty.ofObjOn, hasFiniteFlag_isoClosure]
-  refine h'.exists_conflation_of_sup ?_
+  refine hX.exists_conflation_of_sup ?_
   rintro @⟨A, M, B, a, b, w⟩ hS ⟨i⟩ ⟨j⟩
   exact ((abelian_conflation _).mp hS).nonempty_splitting_of_ext_eq_zero
     (he i i.property j j.property)

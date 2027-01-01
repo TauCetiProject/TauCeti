@@ -32,13 +32,6 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasBinaryB
 
 attribute [local instance] hasFiniteBiproducts_of_hasBinaryBiproducts
 
-/-- A finite biproduct of allowed factors admits a flag, as does any isomorphic object. -/
-theorem hasFiniteFlag_of_iso_biproduct {ι : Type*} [Finite ι] {Y : ι → C}
-    {X : C} (e : X ≅ ⨁ Y) (hY : ∀ i, P (Y i)) : E.hasFiniteFlag P X :=
-  (E.hasFiniteFlag P).prop_of_iso e.symm
-    ((E.hasFiniteFlag P).prop_of_isColimit_cofan (biproduct.isColimit Y)
-      fun i ↦ E.le_hasFiniteFlag P _ (hY i))
-
 /-- If every conflation between two allowed factors splits, having a flag
 is equivalent to being a finite biproduct of allowed factors up to isomorphism. -/
 theorem hasFiniteFlag_iff_exists_iso_biproduct_of_split

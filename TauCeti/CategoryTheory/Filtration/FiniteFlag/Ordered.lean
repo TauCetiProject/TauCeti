@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.Exact.Retract
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Split
 import Mathlib.Order.Preorder.Finite
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Labeling
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
 
 /-!
 # Summands of flags with ordered factors
@@ -54,7 +56,8 @@ theorem isStableUnderRetracts_hasFiniteFlag_sup (P Q : ObjectProperty C)
 
 variable {I : Type*} (Θ : I → C)
 
-private def factorsIn (s : Finset I) : ObjectProperty C := fun X ↦ ∃ i ∈ s, Θ i = X
+private abbrev factorsIn (s : Finset I) : ObjectProperty C :=
+  ObjectProperty.ofObj (fun i : s ↦ Θ i)
 
 variable [Preorder I]
   (hl : ∀ i, IsLocalRing (End (Θ i)))
@@ -67,9 +70,9 @@ include hl hs in
 private theorem stable_maximal (s t : Finset I) (ht : ∀ i ∈ t, Maximal (· ∈ s) i) :
     (E.hasFiniteFlag (factorsIn Θ t)).IsStableUnderRetracts := by
   refine E.isStableUnderRetracts_hasFiniteFlag_of_split _ ?_ ?_
-  · rintro _ ⟨i, -, rfl⟩
+  · rintro _ ⟨⟨i, _⟩⟩
     exact hl i
-  · rintro @⟨A, M, B, a, b, w⟩ h ⟨i, hi, rfl⟩ ⟨j, hj, rfl⟩
+  · rintro @⟨A, M, B, a, b, w⟩ h ⟨⟨i, hi⟩⟩ ⟨⟨j, hj⟩⟩
     exact hs i j (fun hij ↦ hij.not_ge ((ht i hi).2 (ht j hj).1 hij.le)) h
 
 include hl ho hs in
@@ -88,15 +91,16 @@ private theorem stable_factorsIn (s : Finset I) :
       have eq : factorsIn Θ s = factorsIn Θ t ⊔ factorsIn Θ u := by
         ext X
         rw [ObjectProperty.prop_sup_iff]
-        simp only [factorsIn, t, u, Finset.mem_filter, ← exists_or]
+        simp only [factorsIn, ObjectProperty.ofObj_iff, Subtype.exists, t, u, Finset.mem_filter,
+          exists_prop, ← exists_or]
         exact exists_congr fun i ↦ by tauto
       rw [eq]
       refine E.isStableUnderRetracts_hasFiniteFlag_sup _ _ ?_ ?_
-      · rintro _ _ ⟨i, hi, rfl⟩ ⟨j, hj, rfl⟩
+      · rintro _ _ ⟨⟨i, hi⟩⟩ ⟨⟨j, hj⟩⟩
         obtain ⟨hjs, hj'⟩ := Finset.mem_filter.mp hj
         exact ho i j fun hij ↦ hj' ⟨hjs, fun l hl h ↦
           ((ht i hi).2 hl (hij.trans h)).trans hij⟩
-      · rintro @⟨A, M, B, a, b, w⟩ hS ⟨i, hi, rfl⟩ ⟨j, hj, rfl⟩
+      · rintro @⟨A, M, B, a, b, w⟩ hS ⟨⟨i, hi⟩⟩ ⟨⟨j, hj⟩⟩
         exact hs i j (fun hij ↦ hij.not_ge ((ht i hi).2 (Finset.mem_filter.mp hj).1 hij.le)) hS
     · exact E.stable_maximal Θ hl hs s s fun i hi ↦ (h ⟨i, hi⟩).elim
 
@@ -108,15 +112,11 @@ theorem isStableUnderRetracts_hasFiniteFlag_of_ordered :
     (E.hasFiniteFlag (ObjectProperty.ofObj Θ)).IsStableUnderRetracts where
   of_retract {X Y} r hY := by
     classical
-    obtain ⟨n, ⟨F⟩⟩ := (E.prop_hasFiniteFlag_iff _ _).mp hY
-    choose j hj using fun i ↦ (ObjectProperty.ofObj_iff Θ _).mp (F.factor i)
-    let s := Finset.univ.image j
-    have := E.stable_factorsIn Θ hl ho hs s
-    have h : E.hasFiniteFlag (factorsIn Θ s) Y :=
-      F.hasFiniteFlag_of_factors fun i ↦ E.le_hasFiniteFlag _ _
-        ⟨j i, Finset.mem_image_of_mem j (Finset.mem_univ _), hj i⟩
-    refine E.hasFiniteFlag_monotone ?_ _ ((E.hasFiniteFlag _).prop_of_retract r h)
-    rintro _ ⟨i, -, rfl⟩
-    exact ⟨i⟩
+    rw [← E.hasFiniteFlag_isoClosure, ← ObjectProperty.ofObjOn_univ] at hY ⊢
+    obtain ⟨t, ht, hfin, h⟩ := hY.exists_finite_labels
+    apply E.hasFiniteFlag_monotone (ObjectProperty.ofObjOn_monotone Θ ht)
+    rw [← hfin.coe_toFinset, ObjectProperty.ofObjOn, E.hasFiniteFlag_isoClosure] at h ⊢
+    have := E.stable_factorsIn Θ hl ho hs hfin.toFinset
+    exact (E.hasFiniteFlag _).prop_of_retract r h
 
 end TauCeti.ExactStructure
