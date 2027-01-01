@@ -32,8 +32,8 @@ suspension. If `X` is compact, then for complex scalars the clutching homomorphi
 the image.
 
 The groups `K⁰` of `X`, `A`, `B` and `S` form an exact sequence `K⁰(X) → K⁰(A) × K⁰(B) → K⁰(S)` when
-`A` and `B` are compact and R₁, in particular for a compact Hausdorff space `X` that is the union of
-two closed subspaces `A` and `B`, with `S = A ∩ B`.
+`A` and `B` are compact and R₁, in particular for a compact R₁ space `X` that is the union of two
+closed subspaces `A` and `B`, with `S = A ∩ B`.
 
 ## Main definitions
 
@@ -176,11 +176,11 @@ theorem exact_pullback_prod_pullback_sub_of_isPushout (sq : IsPushout m g i j)
     simp only [AddMonoidHom.prod_apply, pullback_pullback, sq.toCommSq.hom_comp_eq]
 
 omit [R1Space A] [CompactSpace A] [R1Space B] [CompactSpace B] in
-/-- **The Mayer–Vietoris sequence of a closed cover in degree zero.** If a compact Hausdorff space
-`X` is the union of closed subspaces `A` and `B`, then `K⁰(X) → K⁰(A) × K⁰(B) → K⁰(A ∩ B)` is
-exact. -/
+/-- **The Mayer–Vietoris sequence of a closed cover in degree zero.** If a compact R₁ space `X`, for
+example a compact Hausdorff space, is the union of closed subspaces `A` and `B`, then
+`K⁰(X) → K⁰(A) × K⁰(B) → K⁰(A ∩ B)` is exact. -/
 theorem exact_pullback_prod_pullback_sub_of_union_eq_univ {X : Type u} [TopologicalSpace X]
-    [CompactSpace X] [T2Space X] {A B : Set X} (hA : IsClosed A) (hB : IsClosed B)
+    [CompactSpace X] [R1Space X] {A B : Set X} (hA : IsClosed A) (hB : IsClosed B)
     (h : A ∪ B = Set.univ) :
     Function.Exact ((pullback 𝕜 (.subtypeVal A)).prod (pullback 𝕜 (.subtypeVal B)))
       ((pullback 𝕜 (.inclusion Set.inter_subset_left : C(↥(A ∩ B), A))).comp

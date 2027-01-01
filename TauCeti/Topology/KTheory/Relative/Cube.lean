@@ -24,8 +24,8 @@ The coordinate that `K⁻⁽ⁿ⁺¹⁾` adds to `K⁻ⁿ` is the last one. In d
 with the relative groups `K(X, Y)` by `TauCeti.RelativeTopologicalKNeg.zeroEquiv`.
 
 Excision holds in every degree `-n`, for real and complex bundles: pullback along a map of compact
-Hausdorff pairs `(X, Y) → (X', Y')` that is a bijection from `X ∖ Y` onto `X' ∖ Y'` is an
-isomorphism.
+pairs `(X, Y) → (X', Y')`, with `X` an R₁ space, `X'` Hausdorff and `Y'` closed, that is a bijection
+from `X ∖ Y` onto `X' ∖ Y'` is an isomorphism.
 
 ## Main definitions
 

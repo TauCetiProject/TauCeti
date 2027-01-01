@@ -287,10 +287,10 @@ section OfBijOn
 variable {𝕜 : Type v} [RCLike 𝕜] {X : Type u} [TopologicalSpace X] [CompactSpace X] [T2Space X]
   {Y Z : Set X} {W : Type w} [TopologicalSpace W] [CompactSpace W] [R1Space W] {V : Set W}
 
-/-- The connecting map `K⁻⁽ⁿ⁺¹⁾(W, V) → K⁻ⁿ(X, Y)` of a triple `(X, Y, Z)`, for a compact pair
-`(W, V)` with a map `k : (W, V) → (Y, Z)` that is a bijection from `W ∖ V` onto `Y ∖ Z`: the inverse
-of the excision isomorphism `K⁻⁽ⁿ⁺¹⁾(Y, Z) ≃+ K⁻⁽ⁿ⁺¹⁾(W, V)` followed by
-`TauCeti.RelativeTopologicalKNeg.connecting`. -/
+/-- The connecting map `K⁻⁽ⁿ⁺¹⁾(W, V) → K⁻ⁿ(X, Y)` of a triple `(X, Y, Z)` with `X` compact
+Hausdorff and `Y` and `Z` closed, for a compact R₁ space `W` and a map `k : (W, V) → (Y, Z)` that is
+a bijection from `W ∖ V` onto `Y ∖ Z`: the inverse of the excision isomorphism
+`K⁻⁽ⁿ⁺¹⁾(Y, Z) ≃+ K⁻⁽ⁿ⁺¹⁾(W, V)` followed by `TauCeti.RelativeTopologicalKNeg.connecting`. -/
 noncomputable def connectingOfBijOn (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z) (hZY : Z ⊆ Y)
     (k : C(W, Y)) (hk : Set.MapsTo k V (Subtype.val ⁻¹' Z))
     (hbij : Set.BijOn k Vᶜ (Subtype.val ⁻¹' Z)ᶜ) :

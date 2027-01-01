@@ -8,16 +8,17 @@ module
 public import TauCeti.Topology.KTheory.Relative.Cube
 public import TauCeti.Topology.WedgeSum
 
+import TauCeti.Data.Set.BijOnCompl
 import TauCeti.Topology.KTheory.Relative.LongExact
 
 /-!
 # Additivity of relative topological `K`-theory
 
-Let `(Pᵢ, Vᵢ)` be a finite family of compact pairs and `fᵢ : (Pᵢ, Vᵢ) → (X, Z)` maps of pairs into a
-compact Hausdorff pair, with `Z` closed, that together map the disjoint union of the complements
-`Pᵢ ∖ Vᵢ` bijectively onto `X ∖ Z`. This file proves that pullback along the maps `fᵢ` identifies
-`K⁻ⁿ(X, Z)` with the product of the groups `K⁻ⁿ(Pᵢ, Vᵢ)`, for real and complex bundles and every
-`n`. For one pair this is excision.
+Let `(Pᵢ, Vᵢ)` be a finite family of pairs with `Pᵢ` compact and R₁, and let
+`fᵢ : (Pᵢ, Vᵢ) → (X, Z)` be maps of pairs into a compact Hausdorff space `X` with a closed subspace
+`Z`, that together map the disjoint union of the complements `Pᵢ ∖ Vᵢ` bijectively onto `X ∖ Z`.
+This file proves that pullback along the maps `fᵢ` identifies `K⁻ⁿ(X, Z)` with the product of the
+groups `K⁻ⁿ(Pᵢ, Vᵢ)`, for real and complex bundles and every `n`. For one pair this is excision.
 
 There are two special cases. If a compact Hausdorff space `X` is the union of `Z` and finitely many
 closed subspaces `Aᵢ` whose pairwise intersections lie in `Z`, then `K⁻ⁿ(X, Z)` is the product of
@@ -61,38 +62,6 @@ section Family
 variable {P : ι → Type w} [∀ i, TopologicalSpace (P i)] [∀ i, CompactSpace (P i)]
   [∀ i, R1Space (P i)] {V : ∀ i, Set (P i)} {f : ∀ i, C(P i, X)}
 
-omit [CompactSpace X] [Finite ι] [∀ i, CompactSpace (P i)] [∀ i, R1Space (P i)] [T2Space X] in
-/-- The space `X` is the union of `Z` and the images of the spaces `Pᵢ`. -/
-private theorem union_iUnion_range_eq_univ
-    (hbij : Set.BijOn (fun p : Σ i, P i ↦ f p.1 p.2) {p | p.2 ∈ V p.1}ᶜ Zᶜ) :
-    Z ∪ ⋃ j ∈ Set.univ, Set.range (f j) = Set.univ := by
-  refine Set.eq_univ_of_forall fun x ↦ or_iff_not_imp_left.2 fun hx ↦ ?_
-  obtain ⟨⟨i, p⟩, -, rfl⟩ := hbij.surjOn hx
-  exact Set.mem_biUnion (Set.mem_univ i) ⟨p, rfl⟩
-
-omit [CompactSpace X] [Finite ι] [∀ i, CompactSpace (P i)] [∀ i, R1Space (P i)] [T2Space X] in
-/-- The set `Pᵢ ∖ Vᵢ` is what the image of `Pᵢ` adds to the union of `Z` and the images of some of
-the other spaces. -/
-private theorem bijOn_union_iUnion_range {s : Set ι} (hf : ∀ i, Set.MapsTo (f i) (V i) Z)
-    (hbij : Set.BijOn (fun p : Σ i, P i ↦ f p.1 p.2) {p | p.2 ∈ V p.1}ᶜ Zᶜ) {i : ι} (hi : i ∉ s) :
-    Set.BijOn (f i) (V i)ᶜ
-      ((Z ∪ ⋃ j ∈ insert i s, Set.range (f j)) \ (Z ∪ ⋃ j ∈ s, Set.range (f j))) := by
-  refine ⟨fun x hx ↦ ⟨.inr (Set.mem_biUnion (Set.mem_insert i s) ⟨x, rfl⟩), ?_⟩,
-    fun x hx y hy h ↦ eq_of_heq (Sigma.mk.inj (hbij.injOn (x₁ := ⟨i, x⟩) (x₂ := ⟨i, y⟩) hx hy h)).2,
-    ?_⟩
-  · have hxZ : f i x ∉ Z := hbij.mapsTo (x := ⟨i, x⟩) hx
-    rintro (h | h)
-    · exact hxZ h
-    obtain ⟨j, hj, y, hy⟩ := Set.mem_iUnion₂.1 h
-    obtain rfl : j = i := congrArg Sigma.fst
-      (hbij.injOn (x₁ := ⟨j, y⟩) (x₂ := ⟨i, x⟩) (fun h ↦ hxZ (hy ▸ hf j h)) hx hy)
-    exact hi hj
-  · rintro x ⟨hx | hx, hxs⟩
-    · exact absurd (.inl hx) hxs
-    obtain ⟨j, hj, p, rfl⟩ := Set.mem_iUnion₂.1 hx
-    obtain rfl : j = i := hj.resolve_right fun h ↦ hxs (.inr (Set.mem_biUnion h ⟨p, rfl⟩))
-    exact ⟨p, fun hp ↦ hxs (.inl (hf j hp)), rfl⟩
-
 omit [CompactSpace X] [∀ i, R1Space (P i)] in
 /-- The unions of `Z` with the images of some of the spaces `Pᵢ` are closed. -/
 private theorem isClosed_union_iUnion_range (hZ : IsClosed Z) (s : Set ι) :
@@ -117,7 +86,7 @@ private theorem eq_zero_of_forall_pullback_eq_zero (n : ℕ) (hZ : IsClosed Z)
       obtain ⟨y, rfl⟩ := ih
       have hs : Y s ⊆ Y (insert i s) :=
         Set.union_subset_union_right _ (Set.biUnion_subset_biUnion_left (Set.subset_insert i s))
-      have hb := bijOn_union_iUnion_range hf hbij hi
+      have hb := hbij.bijOn_union_biUnion_range_sdiff hf hi
       let k : C(P i, Y (insert i s)) :=
         ⟨fun x ↦ ⟨f i x, .inr (Set.mem_biUnion (Set.mem_insert i s) ⟨x, rfl⟩)⟩, by fun_prop⟩
       have hk : Set.BijOn k (V i)ᶜ (Subtype.val ⁻¹' Y s)ᶜ :=
@@ -129,7 +98,8 @@ private theorem eq_zero_of_forall_pullback_eq_zero (n : ℕ) (hZ : IsClosed Z)
       exact ⟨w, (mapOfSubset_mapOfSubset _ _ w).symm⟩
   obtain ⟨y, rfl⟩ := key Set.univ
   have : Subsingleton (RelativeTopologicalKNeg 𝕜 n X (Y Set.univ)) := by
-    rw [show Y Set.univ = Set.univ from union_iUnion_range_eq_univ hbij]
+    rw [show Y Set.univ = Set.univ by
+      simpa only [Y, Set.biUnion_univ] using hbij.surjOn.union_iUnion_range_eq_univ]
     infer_instance
   rw [Subsingleton.elim y 0, map_zero]
 
@@ -144,9 +114,9 @@ private theorem exists_pullback_eq_single [DecidableEq ι] (n : ℕ) (hZ : IsClo
   -- Extend by zero over the union `C` of `Z` and the images of the other spaces.
   let C : Set X := Z ∪ ⋃ j ∈ ({i}ᶜ : Set ι), Set.range (f j)
   have hb : Set.BijOn (f i) (V i)ᶜ Cᶜ := by
-    have hb := bijOn_union_iUnion_range (s := {i}ᶜ) hf hbij (Set.notMem_compl_iff.2 rfl)
-    rwa [Set.insert_eq, Set.union_compl_self, union_iUnion_range_eq_univ hbij,
-      ← Set.compl_eq_univ_sdiff] at hb
+    have hb := hbij.bijOn_union_biUnion_range_sdiff (s := {i}ᶜ) hf (Set.notMem_compl_iff.2 rfl)
+    rwa [Set.insert_eq, Set.union_compl_self, Set.biUnion_univ,
+      hbij.surjOn.union_iUnion_range_eq_univ, ← Set.compl_eq_univ_sdiff] at hb
   obtain ⟨w, rfl⟩ := (pullback_bijective_of_bijOn (𝕜 := 𝕜) n (f i)
     ((hf i).mono_right Set.subset_union_left) (isClosed_union_iUnion_range hZ _) hb).2 y
   refine ⟨mapOfSubset 𝕜 (relativeCubeBoundary_mono Set.subset_union_left) w, funext fun j ↦ ?_⟩
@@ -174,8 +144,8 @@ theorem pi_pullback_bijective (n : ℕ) (hZ : IsClosed Z) (hf : ∀ i, Set.MapsT
 
 variable (𝕜) in
 /-- The isomorphism `K⁻ⁿ(X, Z) ≃+ Πᵢ K⁻ⁿ(Pᵢ, Vᵢ)` given by pullback along finitely many maps of
-compact pairs `fᵢ : (Pᵢ, Vᵢ) → (X, Z)` that together map the disjoint union of the complements
-`Pᵢ ∖ Vᵢ` bijectively onto `X ∖ Z`. -/
+compact pairs `fᵢ : (Pᵢ, Vᵢ) → (X, Z)`, with `Pᵢ` R₁, `X` Hausdorff and `Z` closed, that together
+map the disjoint union of the complements `Pᵢ ∖ Vᵢ` bijectively onto `X ∖ Z`. -/
 noncomputable def piAddEquiv (n : ℕ) (hZ : IsClosed Z) (hf : ∀ i, Set.MapsTo (f i) (V i) Z)
     (hbij : Set.BijOn (fun p : Σ i, P i ↦ f p.1 p.2) {p | p.2 ∈ V p.1}ᶜ Zᶜ) :
     RelativeTopologicalKNeg 𝕜 n X Z ≃+ ∀ i, RelativeTopologicalKNeg 𝕜 n (P i) (V i) :=
@@ -188,7 +158,24 @@ theorem piAddEquiv_apply (n : ℕ) (hZ : IsClosed Z) (hf : ∀ i, Set.MapsTo (f 
     (z : RelativeTopologicalKNeg 𝕜 n X Z) (i : ι) :
     piAddEquiv 𝕜 n hZ hf hbij z i = pullback 𝕜 n (f i) (hf i) z := (rfl)
 
+@[simp]
+theorem piAddEquiv_symm_pullback (n : ℕ) (hZ : IsClosed Z) (hf : ∀ i, Set.MapsTo (f i) (V i) Z)
+    (hbij : Set.BijOn (fun p : Σ i, P i ↦ f p.1 p.2) {p | p.2 ∈ V p.1}ᶜ Zᶜ)
+    (z : RelativeTopologicalKNeg 𝕜 n X Z) :
+    (piAddEquiv 𝕜 n hZ hf hbij).symm (fun i ↦ pullback 𝕜 n (f i) (hf i) z) = z :=
+  (piAddEquiv 𝕜 n hZ hf hbij).symm_apply_apply z
+
+/-- The class with given pullbacks `yᵢ`, obtained from the inverse of the additivity isomorphism,
+pulls back to `yᵢ` along `fᵢ`. -/
+@[simp]
+theorem pullback_piAddEquiv_symm (n : ℕ) (hZ : IsClosed Z) (hf : ∀ i, Set.MapsTo (f i) (V i) Z)
+    (hbij : Set.BijOn (fun p : Σ i, P i ↦ f p.1 p.2) {p | p.2 ∈ V p.1}ᶜ Zᶜ)
+    (y : ∀ i, RelativeTopologicalKNeg 𝕜 n (P i) (V i)) (i : ι) :
+    pullback 𝕜 n (f i) (hf i) ((piAddEquiv 𝕜 n hZ hf hbij).symm y) = y i :=
+  congrFun ((piAddEquiv 𝕜 n hZ hf hbij).apply_symm_apply y) i
+
 end Family
+
 /-- **Additivity for a finite closed cover.** If a compact Hausdorff space `X` is the union of `Z`
 and finitely many closed subspaces `Aᵢ`, and the pairwise intersections of the `Aᵢ` lie in the
 closed subspace `Z`, then restriction is a bijection from `K⁻ⁿ(X, Z)` onto the product of the groups
@@ -212,19 +199,6 @@ section WedgeSum
 variable {P : ι → Type w} [∀ i, TopologicalSpace (P i)] [∀ i, CompactSpace (P i)]
   [∀ i, T2Space (P i)]
 
-omit [Finite ι] [∀ i, CompactSpace (P i)] [∀ i, T2Space (P i)] in
-private theorem bijOn_incl (x : ∀ i, P i) : Set.BijOn
-    (fun p : Σ i, P i ↦ WedgeSum.incl x p.1 p.2) {p | p.2 ∈ ({x p.1} : Set (P p.1))}ᶜ
-      {WedgeSum.base x}ᶜ := by
-  refine ⟨fun p hp h ↦ hp (WedgeSum.incl_eq_base_iff.1 h), ?_, fun w hw ↦ ?_⟩
-  · rintro ⟨i, y⟩ hy ⟨j, z⟩ - h
-    obtain rfl | hij := eq_or_ne i j
-    · exact congrArg (Sigma.mk i) (WedgeSum.incl_inj.1 h)
-    · exact absurd ((WedgeSum.incl_eq_incl_iff_of_ne hij).1 h).1 hy
-  · induction w using WedgeSum.ind with
-    | base => exact absurd rfl hw
-    | incl i y => exact ⟨⟨i, y⟩, fun h ↦ hw (WedgeSum.incl_eq_base_iff.2 h), rfl⟩
-
 variable (𝕜) in
 /-- **The wedge axiom for finite wedges.** For a finite family of compact Hausdorff spaces `Pᵢ` with
 base points `xᵢ`, pullback along the inclusions of the summands identifies the group
@@ -234,13 +208,29 @@ noncomputable def wedgeSumAddEquiv (n : ℕ) (x : ∀ i, P i) :
     RelativeTopologicalKNeg 𝕜 n (WedgeSum x) {WedgeSum.base x} ≃+
       ∀ i, RelativeTopologicalKNeg 𝕜 n (P i) {x i} :=
   piAddEquiv 𝕜 n isClosed_singleton (f := WedgeSum.incl x)
-    (fun _ _ h ↦ WedgeSum.incl_eq_base_iff.2 h) (bijOn_incl x)
+    (fun _ _ h ↦ WedgeSum.incl_eq_base_iff.2 h) (WedgeSum.bijOn_incl x)
 
 @[simp]
 theorem wedgeSumAddEquiv_apply (n : ℕ) (x : ∀ i, P i)
     (z : RelativeTopologicalKNeg 𝕜 n (WedgeSum x) {WedgeSum.base x}) (i : ι) :
     wedgeSumAddEquiv 𝕜 n x z i =
       pullback 𝕜 n (WedgeSum.incl x i) (fun _ h ↦ WedgeSum.incl_eq_base_iff.2 h) z := (rfl)
+
+@[simp]
+theorem wedgeSumAddEquiv_symm_pullback (n : ℕ) (x : ∀ i, P i)
+    (z : RelativeTopologicalKNeg 𝕜 n (WedgeSum x) {WedgeSum.base x}) :
+    (wedgeSumAddEquiv 𝕜 n x).symm (fun i ↦
+      pullback 𝕜 n (WedgeSum.incl x i) (fun _ h ↦ WedgeSum.incl_eq_base_iff.2 h) z) = z :=
+  (wedgeSumAddEquiv 𝕜 n x).symm_apply_apply z
+
+/-- The class of the wedge sum with given restrictions `yᵢ` to the summands, obtained from the
+inverse of the isomorphism of the wedge axiom, restricts to `yᵢ`. -/
+@[simp]
+theorem pullback_wedgeSumAddEquiv_symm (n : ℕ) (x : ∀ i, P i)
+    (y : ∀ i, RelativeTopologicalKNeg 𝕜 n (P i) {x i}) (i : ι) :
+    pullback 𝕜 n (WedgeSum.incl x i) (fun _ h ↦ WedgeSum.incl_eq_base_iff.2 h)
+      ((wedgeSumAddEquiv 𝕜 n x).symm y) = y i :=
+  congrFun ((wedgeSumAddEquiv 𝕜 n x).apply_symm_apply y) i
 
 end WedgeSum
 
