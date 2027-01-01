@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Instances.Sign
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # The mean primitive of an integrable function
@@ -37,6 +38,8 @@ matrix theory.
   `x ↦ ∫_{-∞}^x f` minus the constant `½ ∫ f`.
 * `TauCeti.meanPrimitive_eq_of_hasDerivAt`: the mean primitive inverts the derivative.
 * `TauCeti.integral_mul_meanPrimitive`: skew-adjointness.
+* `TauCeti.meanPrimitive_indicator_compl_Ioo_of_odd`: cutting off an odd function in a symmetric
+  interval does not change its mean primitive outside the interval.
 
 ## References
 
@@ -229,6 +232,31 @@ theorem meanPrimitive_add (hf : Integrable f) (hg : Integrable g) :
   funext x
   simp only [meanPrimitive_def, Pi.add_apply, mul_add]
   exact integral_add (integrable_sign_sub_div_two_mul hf x) (integrable_sign_sub_div_two_mul hg x)
+
+/-- **Cutting off an odd function in a symmetric interval** does not change its mean primitive
+outside the interval. -/
+theorem meanPrimitive_indicator_compl_Ioo_of_odd (hf : Integrable f) (ho : f.Odd)
+    {s x : ℝ} (hx : s ≤ |x|) :
+    meanPrimitive ((Ioo (-s) s)ᶜ.indicator f) x = meanPrimitive f x := by
+  have h0 : meanPrimitive ((Ioo (-s) s).indicator f) x = 0 := by
+    have hsign : ∀ y ∈ Ioo (-s) s,
+        (SignType.sign (x - y) : ℝ) / 2 * f y = (SignType.sign x : ℝ) / 2 * f y := by
+      intro y hy
+      rcases lt_or_ge 0 x with hx0 | hx0
+      · rw [abs_of_pos hx0] at hx
+        rw [sign_pos hx0, sign_pos (sub_pos.2 (hy.2.trans_le hx))]
+      · rw [abs_of_nonpos hx0] at hx
+        have hxy : x < y := by linarith [hy.1]
+        have hx0' : x < 0 := by linarith [hy.1, hy.2]
+        rw [sign_neg hx0', sign_neg (sub_neg.2 hxy)]
+    rw [meanPrimitive_def]
+    simp only [← indicator_mul_right (Ioo (-s) s) fun y ↦ (SignType.sign (x - y) : ℝ) / 2]
+    rw [integral_indicator measurableSet_Ioo, setIntegral_congr_fun measurableSet_Ioo hsign,
+      integral_const_mul, setIntegral_eq_zero_of_odd (by simp) (.of_forall ho), mul_zero]
+  have h := congrFun (meanPrimitive_add (hf.indicator (measurableSet_Ioo (a := -s) (b := s)).compl)
+    (hf.indicator (measurableSet_Ioo (a := -s) (b := s)))) x
+  rw [indicator_compl_add_self, Pi.add_apply, h0, add_zero] at h
+  exact h.symm
 
 /-- The mean primitive of a difference of integrable functions. -/
 theorem meanPrimitive_sub (hf : Integrable f) (hg : Integrable g) :

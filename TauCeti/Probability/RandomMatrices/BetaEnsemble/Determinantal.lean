@@ -196,6 +196,15 @@ theorem hermiteKernel_comm (n : ℕ) (x y : ℝ) : hermiteKernel n x y = hermite
   simpa [hermiteKernel_def] using
     star_finiteRankKernel (fun k : Fin n ↦ hermiteEnsembleFunction n k) x y
 
+/-- The Hermite kernel commutes with the reflection `x ↦ -x`. -/
+@[simp]
+theorem hermiteKernel_neg_neg (n : ℕ) (x y : ℝ) :
+    hermiteKernel n (-x) (-y) = hermiteKernel n x y := by
+  simp only [hermiteKernel_eq_sum, hermiteEnsembleFunction_eq_dilatedHermiteFunction,
+    dilatedHermiteFunction_neg]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [mul_mul_mul_comm, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+
 /-- The diagonal of the Hermite kernel is nonnegative: `Kₙ(x, x) = ∑_{k<n} φₖ(x)²`. -/
 theorem hermiteKernel_self_nonneg (n : ℕ) (x : ℝ) : 0 ≤ hermiteKernel n x x := by
   simpa only [hermiteKernel_def, RCLike.re_to_real] using
