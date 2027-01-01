@@ -19,6 +19,7 @@ import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.Dual.LinearIndependent
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
 import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Ideal.Operations
@@ -40,8 +41,8 @@ In a projective module over any semiring, functionals also detect membership in 
 two-sided ideal `I`. Over a division ring, a linearly independent family of vectors has a
 biorthogonal family of functionals; over a field, a finite linearly independent family of
 functionals on any vector space has a biorthogonal family of vectors and takes independent values.
-Over any semiring, a finite biorthogonal family of vectors `v` and linear forms `f` on an additive
-group splits the module as the span of the `v j` plus the common kernel of the `f i`. Linearly
+Over any ring, a finite biorthogonal family of vectors `v` and linear forms `f` splits the module
+as the span of the `v j` plus the common kernel of the `f i`. Linearly
 independent functionals, as many as the dimension, span the dual space
 and so separate points. Conversely, a separating family of functionals on a finite-dimensional
 space contains such a family, which gives coordinates on the space.
@@ -181,20 +182,23 @@ theorem span_sup_inf_ker_ne_top {R M : Type*} [Semiring R] [NoZeroDivisors R] [A
 
 end Semiring
 
-section CommSemiring
+section CommRing
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
 /-- If `f x = 1` and `r` annihilates the kernel of `f`, then multiplication by `r` factors through
 `f`: `r • y = (r • f) y • x`, since `y - f y • x` lies in the kernel of `f`. -/
-theorem smulRight_smul_eq_smul_id {R V : Type*} [CommSemiring R] [AddCommGroup V] [Module R V]
-    (f : Dual R V) {x : V} (hfx : f x = 1) {r : R}
+theorem smulRight_smul_eq_smul_id (f : Dual R V) {x : V} (hfx : f x = 1) {r : R}
     (hr : ∀ y ∈ LinearMap.ker f, r • y = 0) :
     LinearMap.smulRight (r • f) x = r • LinearMap.id := by
   ext y
-  have hker : y - f y • x ∈ LinearMap.ker f :=
-    f.sub_mem_ker_iff_eq.mpr (by simp [hfx])
-  have h := hr (y - f y • x) hker
+  have h := hr (y - f y • x) (by simp [hfx])
   rw [smul_sub, sub_eq_zero] at h
   simp [h, smul_smul]
+
+end CommRing
+
+section CommSemiring
 
 section Basis
 
@@ -245,33 +249,15 @@ theorem linearIndependent_update_proj {R ι : Type*} [CommSemiring R] [IsCancelA
     [IsRightCancelMulZero R] [DecidableEq ι] (l : Dual R (ι → R)) (j : ι)
     (hl : l (Pi.single j 1) ≠ 0) :
     LinearIndependent R (Function.update LinearMap.proj j l) := by
-  refine linearIndependent_iff'ₛ.mpr fun s c₁ c₂ h k hk ↦ ?_
-  have hj_eq : j ∈ s → c₁ j = c₂ j := fun hj ↦ by
-    have hev := LinearMap.congr_fun h (Pi.single j (1 : R))
-    simp only [LinearMap.coe_sum, Finset.sum_apply, LinearMap.smul_apply, smul_eq_mul] at hev
-    rw [Finset.sum_eq_single j (fun i _ hij ↦ by simp [hij]) (fun h' ↦ (h' hj).elim),
-      Finset.sum_eq_single j (fun i _ hij ↦ by simp [hij]) (fun h' ↦ (h' hj).elim),
-      Function.update_self] at hev
-    exact mul_right_cancel₀ hl hev
-  rcases eq_or_ne k j with rfl | hkj
-  · exact hj_eq hk
-  · have hev := LinearMap.congr_fun h (Pi.single k (1 : R))
-    simp only [LinearMap.coe_sum, Finset.sum_apply, LinearMap.smul_apply, smul_eq_mul] at hev
-    have hterm (c : ι → R) (i : ι) :
-        c i * Function.update LinearMap.proj j l i (Pi.single k (1 : R)) =
-          (if i = k then c i else 0) + if i = j then c i * l (Pi.single k 1) else 0 := by
-      rcases eq_or_ne i j with rfl | hij
-      · simp [hkj.symm]
-      · simp [hij, Pi.single_apply]
-    have hsum (c : ι → R) :
-        ∑ i ∈ s, c i * Function.update LinearMap.proj j l i (Pi.single k (1 : R)) =
-          c k + if j ∈ s then c j * l (Pi.single k 1) else 0 := by
-      simp [hterm, Finset.sum_add_distrib, hk]
-    rw [hsum, hsum] at hev
-    split_ifs at hev with hj
-    · rw [hj_eq hj] at hev
-      exact add_right_cancel hev
-    · simpa using hev
+  have : Nontrivial R := nontrivial_of_ne _ _ hl
+  refine .of_dual_eq_zero_of_not_lt _ (fun i ↦ Dual.eval R (ι → R) (Pi.single i 1))
+    (fun i ↦ if i = j then 0 else 1) (fun i k hik hlt ↦ ?_) fun i ↦ ?_
+  · rcases eq_or_ne k j with rfl | hkj
+    · simp [hik] at hlt
+    · simp [hkj, hik.symm]
+  · rcases eq_or_ne i j with rfl | hij
+    · simpa using hl
+    · simp [hij]
 
 end Proj
 
@@ -623,22 +609,17 @@ theorem exists_dual_le_ker_forall_mem_of_apply_eq_zero {ι K M : Type*} [Finite 
 biorthogonal, `f i (v j) = if i = j then 1 else 0`, with `ι` finite, then `M` is the internal
 direct sum of the span of the `v j` and the common kernel of the `f i`. The projection onto the
 first summand is `m ↦ ∑ j, f j m • v j`. -/
-theorem isCompl_span_range_iInf_ker_of_apply_eq_ite {R M ι : Type*} [Semiring R] [AddCommGroup M]
+theorem isCompl_span_range_iInf_ker_of_apply_eq_ite {R M ι : Type*} [Ring R] [AddCommGroup M]
     [Module R M] [Finite ι] [DecidableEq ι] {v : ι → M} {f : ι → M →ₗ[R] R}
     (h : ∀ i j, f i (v j) = if i = j then 1 else 0) :
     IsCompl (span R (Set.range v)) (⨅ i, LinearMap.ker (f i)) := by
   have := Fintype.ofFinite ι
-  refine ⟨Submodule.disjoint_def.mpr fun m hm₁ hm₂ ↦ ?_,
-    Submodule.codisjoint_iff_exists_add_eq.mpr fun m ↦ ?_⟩
-  · obtain ⟨c, rfl⟩ := (mem_span_range_iff_exists_fun R).mp hm₁
-    have hc (i : ι) : c i = 0 := by
-      have hi := LinearMap.mem_ker.mp ((mem_iInf _).mp hm₂ i)
-      simpa [map_sum, map_smul, h] using hi
-    simp [hc]
-  · set s := ∑ j, f j m • v j
-    refine ⟨s, m - s, Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (subset_span ⟨j, rfl⟩),
-      (mem_iInf _).mpr fun i ↦ (f i).sub_mem_ker_iff_eq.mpr (by simp [s, map_sum, map_smul, h]),
-      add_sub_cancel _ _⟩
+  have hcomp : LinearMap.pi f ∘ₗ Fintype.linearCombination R v = LinearMap.id := by
+    refine LinearMap.pi_ext' fun j ↦ LinearMap.ext_ring (funext fun i ↦ ?_)
+    simp [Fintype.linearCombination_apply_single, h, Pi.single_apply]
+  have hc := LinearMap.isCompl_range_ker_of_leftInverse (f := Fintype.linearCombination R v)
+    (g := LinearMap.pi f) (LinearMap.congr_fun hcomp)
+  rwa [Fintype.range_linearCombination, LinearMap.ker_pi] at hc
 
 end Submodule
 
