@@ -30,6 +30,8 @@ A right invariant Haar measure is invariant under inversion.
   translation by `g` fixes every Haar measure, if the modular character is trivial at `g`.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_eq_one_of_modularCharacter_eq_one`:
   in that case the character of right translation is trivial at `g`.
+* `TauCeti.HaarMeasureWithValues.pushforward_inv_eq_self`: a right invariant Haar measure is
+  invariant under inversion, and `TauCeti.HaarMeasureWithValues.apply_comap_inv`: `μ(K⁻¹) = μ(K)`.
 * `TauCeti.HaarMeasureWithValues.integral_congrLeftₗ_inv`: `∫ f(x⁻¹) dμ = ∫ f(x) dμ` for a right
   invariant `μ`.
 
@@ -72,13 +74,18 @@ theorem rightTranslationCharacter_eq_one_of_modularCharacter_eq_one [LocallyComp
     rightTranslation_apply_eq_self_of_modularCharacter_eq_one hg, normalized_apply_self,
     Units.val_one]
 
-/-- A right invariant Haar measure is invariant under inversion. -/
-theorem integral_congrLeftₗ_inv [T2Space G] [CommSemiring A] {M : Type*} [AddCommMonoid M]
-    [Module A M] {μ : HaarMeasureWithValues A G} (hμ : ∀ g, rightTranslation A A G g μ = μ)
-    (f : compactlySupported A G M) :
-    μ.integral (compactlySupported.congrLeftₗ A M (Homeomorph.inv G) f) = μ.integral f := by
+section Inversion
+
+variable [T2Space G]
+
+/-- A right invariant Haar measure is invariant under inversion: its pushforward along `x ↦ x⁻¹` is
+itself. The values may lie in any module. -/
+theorem pushforward_inv_eq_self {R : Type*} [Semiring R] [AddCommMonoid A] [Module R A]
+    {μ : HaarMeasureWithValues A G} (hμ : ∀ g, rightTranslation R A G g μ = μ) :
+    μ.toCompactOpensAddContent.pushforward (Homeomorph.inv G).toCocompactMap =
+      μ.toCompactOpensAddContent := by
   let i := (Homeomorph.inv G).toCocompactMap
-  -- the measure `K ↦ μ(K⁻¹)`
+  -- the pushforward is a left Haar measure, because `μ` is right invariant
   let ν : HaarMeasureWithValues A G :=
     { toCompactOpensAddContent := μ.toCompactOpensAddContent.pushforward i
       map_smul' g K := by
@@ -87,13 +94,31 @@ theorem integral_congrLeftₗ_inv [T2Space G] [CommSemiring A] {M : Type*} [AddC
             simp [i, CompactOpens.mem_comap, CompactOpens.mem_smul_iff_inv_smul_mem]
         simpa [hK] using congr($(hμ g⁻¹) (CompactOpens.comap i K)) }
   have hνi : ν.toCompactOpensAddContent = μ.toCompactOpensAddContent.pushforward i := rfl
+  -- it agrees with `μ` on compact open subgroups, which are stable under inversion
   have hν : ν = μ := ext_of_forall_exists_le fun U hU ↦ ⟨U, hU, le_rfl, by
     rw [hνi, CompactOpensAddContent.pushforward_apply]
     refine congrArg μ (SetLike.ext fun x ↦ ?_)
     simp [i, CompactOpens.mem_comap]⟩
-  conv_rhs => rw [← hν, hνi, CompactOpensAddContent.integral_pushforward]
+  rw [← hνi, hν]
+
+/-- For a right invariant Haar measure `μ` and a compact open set `K`, `μ(K⁻¹) = μ(K)`. -/
+theorem apply_comap_inv {R : Type*} [Semiring R] [AddCommMonoid A] [Module R A]
+    {μ : HaarMeasureWithValues A G} (hμ : ∀ g, rightTranslation R A G g μ = μ)
+    (K : CompactOpens G) :
+    μ (CompactOpens.comap (Homeomorph.inv G).toCocompactMap K) = μ K := by
+  rw [← CompactOpensAddContent.pushforward_apply, pushforward_inv_eq_self hμ]
+
+/-- Integrals against a right invariant Haar measure are invariant under inversion:
+`∫ f(x⁻¹) dμ = ∫ f(x) dμ`. -/
+theorem integral_congrLeftₗ_inv [CommSemiring A] {M : Type*} [AddCommMonoid M] [Module A M]
+    {μ : HaarMeasureWithValues A G} (hμ : ∀ g, rightTranslation A A G g μ = μ)
+    (f : compactlySupported A G M) :
+    μ.integral (compactlySupported.congrLeftₗ A M (Homeomorph.inv G) f) = μ.integral f := by
+  conv_rhs => rw [← pushforward_inv_eq_self hμ, CompactOpensAddContent.integral_pushforward]
   congr 1
   ext x
-  simp [i]
+  simp
+
+end Inversion
 
 end TauCeti.HaarMeasureWithValues

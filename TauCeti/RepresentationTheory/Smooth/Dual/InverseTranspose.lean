@@ -61,11 +61,9 @@ over a field of characteristic zero. Then the smooth dual of `ρ` is equivalent 
 theorem IsIrreducible.nonempty_smoothDual_equiv_comp_inverseTranspose [ρ.IsAdmissible]
     (hρ : ρ.IsIrreducible) :
     Nonempty (Equiv (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual
-      (ρ.comp (inverseTranspose : GL n F ≃* GL n F).toMonoidHom)) := by
+      (ρ.comp ((inverseTranspose : GL n F ≃* GL n F) : GL n F →* GL n F))) := by
+  rw [← toMulEquiv_inverseTransposeContinuousMulEquiv]
   let θ := inverseTransposeContinuousMulEquiv F n
-  have hθe : (inverseTranspose : GL n F ≃* GL n F).toMonoidHom = (θ : GL n F ≃* GL n F) :=
-    congrArg MulEquiv.toMonoidHom toMulEquiv_inverseTransposeContinuousMulEquiv.symm
-  rw [hθe]
   have hG : HasCofinalUnitProOrder k (GL n F) := GeneralLinear.hasCofinalUnitProOrder F n <|
     (Nat.cast_ne_zero.2 Nat.card_pos.ne').isUnit
   -- the representation `ρ ∘ θ`, for `θ(g) = ᵗg⁻¹`, and the smooth dual are irreducible
