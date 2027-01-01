@@ -21,6 +21,10 @@ dimension at least `(q - 1) / 2`. For `N = 2` this is Frobenius' bound: as `q` g
 `SL₂(𝔽_q)` and `PSL₂(𝔽_q)` have no nontrivial representation of small dimension. The quotient
 `(q - 1) / 2` is that of natural numbers; it is `0` for `q = 2`.
 
+The proof applies the square-unit bound of Ng–Rowell–Wen
+(`TauCeti.ModularData.length_le_finrank_of_nodup_map_sq`) to a transvection whose image has
+order `q`, using the distinct squares of `1, …, (q - 1) / 2` modulo `q`.
+
 ## Main results
 
 * `Representation.sub_one_div_two_le_finrank_specialLinearGroup`: the bound for `SL_N(𝔽_q)`.
@@ -29,6 +33,8 @@ dimension at least `(q - 1) / 2`. For `N = 2` this is Frobenius' bound: as `q` g
 
 ## References
 
+* S.-H. Ng, E. C. Rowell and X.-G. Wen, *Classification of modular data up to rank 12*,
+  arXiv:2308.09670v2, §II.4, for the square-unit bound.
 * G. Davidoff, P. Sarnak and A. Valette, *Elementary Number Theory, Group Theory and Ramanujan
   Graphs*, London Mathematical Society Student Texts 55, Cambridge University Press (2003), for
   the bound for `PSL₂(𝔽_q)` over `ℂ` and its use for the spectrum of Cayley graphs.
