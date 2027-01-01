@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import TauCeti.RingTheory.Valuation.PValuation.Radical
-import Mathlib.GroupTheory.FiniteAbelian.Basic
-import TauCeti.Data.Finsupp.Interval
-import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.GroupTheory.FiniteAbelian.Generators
 import TauCeti.RingTheory.MvPolynomial.Groebner.SeparatedBinomials
 
 /-!
@@ -54,36 +52,16 @@ private theorem exists_bounded_radical_monomial_basis [HenselianLocalRing V] [Fi
     exact (Module.finrank_pos (R := K) (M := L)).ne')
   obtain ⟨ι, _, n, hn, ⟨e⟩⟩ := CommGroup.equiv_prod_multiplicative_zmod_of_finite (T ⧸ H)
   let (i : ι) : NeZero (n i) := ⟨(zero_lt_one.trans (hn i)).ne'⟩
-  let g := e.toMonoidHom.comp (QuotientGroup.mk' H)
-  have hg : (g : T → _) = e ∘ QuotientGroup.mk' H := by
-    simp only [g, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom]
   obtain ⟨t, c, ht, hx⟩ := e.exists_radical_generator_lifts
-  have htp (i : ι) (k : ℕ) :
-      g (t i ^ k) = Pi.mulSingle i (Multiplicative.ofAdd (k : ZMod (n i))) := by
-    simpa only [hg, Function.comp_apply, QuotientGroup.coe_mk'] using ht i k
   have hdegree : (∏ i, n i) = Module.finrank K L := by
     rw [← hcard, Nat.card_congr e.toEquiv, Nat.card_pi]
     exact Finset.prod_congr rfl fun i _ ↦
       ((Nat.card_congr Multiplicative.toAdd).trans (Nat.card_zmod _)).symm
   let mon (a : {a : ι →₀ ℕ // ∀ i, a i < n i}) : T := ∏ i, t i ^ (a : ι →₀ ℕ) i
-  have hmon (a : {a : ι →₀ ℕ // ∀ i, a i < n i}) (i : ι) :
-      g (mon a) i = Multiplicative.ofAdd ((a : ι →₀ ℕ) i : ZMod (n i)) := by
-    simp only [mon, map_prod, htp, Finset.univ_prod_mulSingle]
-  let aEquiv := (Finsupp.boundedEquivPiFin n).trans
-    (Equiv.piCongrRight fun i ↦ (ZMod.finEquiv (n i)).toEquiv.trans Multiplicative.ofAdd)
-  have heq : g ∘ mon = aEquiv := by
-    funext a i
-    rw [Function.comp_apply, hmon]
-    simp only [aEquiv, Equiv.trans_apply, Equiv.piCongrRight_apply,
-      Pi.map_apply, Finsupp.boundedEquivPiFin_apply, RingEquiv.toEquiv_eq_coe,
-      RingEquiv.coe_toEquiv, ZMod.finEquiv_apply]
-  have hquot : Function.Bijective ((QuotientGroup.mk' H) ∘ mon) := by
-    apply (e.bijective.of_comp_iff' _).mp
-    simpa only [← Function.comp_assoc, ← hg, heq] using aEquiv.bijective
   obtain ⟨b, hb⟩ := hV.exists_basis_radical_of_bijective hW hVW mon (by
-    simpa only [Function.comp_def, QuotientGroup.coe_mk',
-      ← hV.radicalQuotientMulEquiv_mk hW hVW] using
-      (hV.radicalQuotientMulEquiv hW hVW).bijective.comp hquot)
+    simpa only [Function.comp_def, mon, ← hV.radicalQuotientMulEquiv_mk hW hVW] using
+      (hV.radicalQuotientMulEquiv hW hVW).bijective.comp
+        (e.bijective_quotient_mk_prod_bounded_pow ht))
   refine ⟨ι, inferInstance, n, c, (fun i ↦ (t i).val), hn, hx, hdegree, b, fun a ↦ ?_⟩
   rw [hb, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
   simp [mon]

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.GroupTheory.FiniteAbelian.Basic
 public import Mathlib.Data.ZMod.Basic
+import TauCeti.Data.Finsupp.Interval
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
@@ -21,7 +23,9 @@ multiple of `|G|`; it is the input to determinant arguments over the group ring 
 order of each basis element appears as a diagonal entry.
 
 For a specified product decomposition of a group quotient, `MulEquiv.exists_generator_lifts`
-chooses lifts whose powers have the prescribed cyclic coordinates.
+chooses lifts whose powers have the prescribed cyclic coordinates. In a commutative group,
+products of these powers with exponents below the cyclic orders enumerate the quotient
+(`MulEquiv.bijective_quotient_mk_prod_bounded_pow`).
 
 Applied to the quotient by a subgroup `H` of finite index of a commutative group `A`, and with the
 trivial generators dropped, it gives elements `a i` of `A` and integers `n i ≥ 2` with
@@ -49,6 +53,27 @@ theorem MulEquiv.exists_generator_lifts {G ι : Type*} [Group G] {H : Subgroup G
     rw [QuotientGroup.mk_pow, map_pow, ht, ← Pi.mulSingle_pow, Multiplicative.ofAdd_natCast]
   refine ⟨t, htp, fun i ↦ (QuotientGroup.eq_one_iff _).mp (e.map_eq_one_iff.mp ?_)⟩
   simpa [ZMod.natCast_self] using htp i (n i)
+
+/-- In a commutative group quotient decomposed into cyclic factors, products of powers of the
+lifted coordinate generators with exponents below the cyclic orders enumerate the quotient
+exactly once. -/
+theorem MulEquiv.bijective_quotient_mk_prod_bounded_pow {G ι : Type*} [CommGroup G] [Fintype ι]
+    [DecidableEq ι] {H : Subgroup G} {n : ι → ℕ} [∀ i, NeZero (n i)]
+    (e : G ⧸ H ≃* ((i : ι) → Multiplicative (ZMod (n i)))) {t : ι → G}
+    (ht : ∀ (i : ι) (k : ℕ), e (QuotientGroup.mk (t i ^ k)) =
+      Pi.mulSingle i (Multiplicative.ofAdd (k : ZMod (n i)))) :
+    Function.Bijective fun a : {a : ι →₀ ℕ // ∀ i, a i < n i} ↦
+      (QuotientGroup.mk (∏ i, t i ^ a.val i) : G ⧸ H) := by
+  let aEquiv := (Finsupp.boundedEquivPiFin n).trans
+    (Equiv.piCongrRight fun i ↦ (ZMod.finEquiv (n i)).toEquiv.trans Multiplicative.ofAdd)
+  have heq : e ∘ (fun a : {a : ι →₀ ℕ // ∀ i, a i < n i} ↦
+      QuotientGroup.mk (∏ i, t i ^ a.val i)) = aEquiv := by
+    funext a i
+    simp only [Function.comp_apply, QuotientGroup.mk_prod, map_prod, ht, Finset.univ_prod_mulSingle,
+      aEquiv, Equiv.trans_apply, Equiv.piCongrRight_apply, Pi.map_apply,
+      Finsupp.boundedEquivPiFin_apply, RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv,
+      ZMod.finEquiv_apply]
+  exact (e.bijective.of_comp_iff' _).mp (heq ▸ aEquiv.bijective)
 
 namespace CommGroup
 
