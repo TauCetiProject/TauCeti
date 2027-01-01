@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IwahoriFiltration
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Depth
 public import TauCeti.Topology.Algebra.Group.PValuation
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
@@ -14,42 +14,51 @@ import Mathlib.RingTheory.AdicCompletion.Topology
 import Mathlib.Topology.LocalAtTarget
 import Mathlib.Topology.UniformSpace.Matrix
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
+import TauCeti.Algebra.Ring.TruncatedBinomial
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.Order.Filter.Pi
+import TauCeti.RingTheory.Multiplicity
 
 /-!
 # The `p`-valuation of the pro-`p` Iwahori subgroup
 
 Let `R` be a commutative ring which is complete and separated for the `p`-adic topology and in
-which `p` is not a zero divisor, for instance the ring of integers of a finite unramified extension
-of `ℚ_p`. Let `U` be the group of matrices in `GL_m(R)` which are upper unitriangular modulo `p`;
-if `R` is the ring of integers of an unramified extension of `ℚ_p`, this is the pro-`p` Iwahori
-subgroup. If `p > m + 1`, then
+which `p` is not a zero divisor, and let `U` be the group of matrices in `GL_m(R)` which are upper
+unitriangular modulo `p`. Write `v_p(x)` for the multiplicity `emultiplicity p x` of `p` in an
+element `x` of `R`, which is infinite for `x = 0`. If `p > m + 1`, then
 
 `ω(g) = min_{i, j} (v_p((g - 1)_{i j}) + (j - i) / m)`
 
 is a saturated `p`-valuation on `U`, which defines its topology. It restricts to a saturated
-`p`-valuation on the matrices of determinant one in `U`. For `SL₂` its value is
+`p`-valuation on the matrices of determinant one in `U`. For `m = 2` its value is
 
-`ω((1 + pa, b; pc, 1 + pd)) = min (1 + v(a), 1/2 + v(b), 1/2 + v(c), 1 + v(d))`.
+`ω((1 + pa, b; pc, 1 + pd)) = min (1 + v_p(a), 1/2 + v_p(b), 1/2 + v_p(c), 1 + v_p(d))`.
 
-Unlike the canonical valuation of a uniform group, `ω` takes values which are not integers, and the
-bound `p > m + 1` cannot be relaxed: for `m = 2` and `p = 3` the least value `1/2` is not greater
-than `1 / (p - 1)`.
+If `R` is the ring of integers of a finite unramified extension of `ℚ_p`, then `p` generates its
+maximal ideal, `v_p` is the normalized valuation, and `U` is the pro-`p` Iwahori subgroup
+`TauCeti.iwahoriOne (Fin m) R` of `GL_m(R)`.
+
+If `m ≥ 2` and `R` is nontrivial, `ω` takes values which are not integers, unlike the canonical
+valuation of a uniform group: a unipotent matrix with a single entry `1` just above the diagonal has
+the value `1 / m`. The bound `p > m + 1` cannot be relaxed: for `m = 2` and `p = 3` the value `1/2`
+is not greater than `1 / (p - 1)`.
 
 ## Main definitions
 
-* `TauCeti.iwahoriPValuation`: the `p`-valuation on the pro-`p` Iwahori subgroup of `GL_m(R)`.
+* `TauCeti.iwahoriPValuation`: the `p`-valuation on the matrices in `GL_m(R)` which are upper
+  unitriangular modulo `p`.
 * `TauCeti.iwahoriPValuationSL`: its restriction to `SL_m(R)`.
 
 ## Main results
 
 * `TauCeti.isSaturated_iwahoriPValuation`, `TauCeti.isSaturated_iwahoriPValuationSL`: both are
   saturated.
-* `TauCeti.natCast_div_le_iwahoriPValuation_iff`: the filtration of `ω` is the filtration by the
-  subgroups `U ∩ (1 + J_k)`, for `J_k` the radical filtration of the Iwahori order.
-* `TauCeti.iwahoriPValuation_conj`: `ω` is invariant under conjugation by the Iwahori subgroup, in
-  particular by the diagonal torus.
+* `TauCeti.natCast_div_le_iwahoriPValuation_iff`, `TauCeti.natCast_div_le_iwahoriPValuationSL_iff`:
+  the filtration of `ω` at the weights `k / m` is the Iwahori filtration.
+* `TauCeti.iwahoriPValuation_conj`, `TauCeti.iwahoriPValuationSL_conj`: `ω` is invariant under
+  conjugation by the matrices in `GL_m(R)` which are upper triangular modulo `p`, in particular by
+  the diagonal torus.
 * `TauCeti.iwahoriPValuation_fin_two_apply`, `TauCeti.iwahoriPValuationSL_fin_two_apply`: the
   formula for `2 × 2` matrices.
 
@@ -70,115 +79,37 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R] {I : Ideal R} {p m : ℕ}
 
-/-! ### The order of a product, a commutator and a `p`-th power -/
+private theorem mem_iwahoriFiltration_zero {g : GL (Fin m) R}
+    (hg : g ∈ upperUnitriangularCongruenceSubgroup (Fin m) I) : g ∈ iwahoriFiltration m I 0 := by
+  rw [← iwahoriFiltration_one] at hg
+  exact antitone_iwahoriFiltration zero_le_one hg
 
-section Order
+/-! ### The depth of a `p`-th power -/
 
-variable {g h : GL (Fin m) R}
+section Pow
 
-private theorem coe_mem_zero (hg : g ∈ upperUnitriangularCongruenceSubgroup (Fin m)
-    (span {(p : R)})) : (g : Matrix (Fin m) (Fin m) R) ∈ iwahoriFiltration (p : R) m 0 :=
-  coe_mem_iwahoriFiltration_zero_iff.mpr
-    (upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup hg)
-
-/-- Conjugation by the Iwahori subgroup preserves the order of `g - 1`. -/
-private theorem iwahoriOrder_conj_le (hh : h ∈ upperTriangularCongruenceSubgroup (Fin m)
-    (span {(p : R)})) :
-    iwahoriOrder (p : R) ((g : Matrix (Fin m) (Fin m) R) - 1) ≤
-      iwahoriOrder (p : R) (((h * g * h⁻¹ : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) - 1) := by
-  refine ENat.forall_natCast_le_iff_le.mp fun k hk ↦ ?_
-  rcases eq_or_ne k 0 with rfl | hk0
-  · simp
-  rw [natCast_le_iwahoriOrder_iff hk0] at hk ⊢
-  have h1 := mul_mem_iwahoriFiltration (mul_mem_iwahoriFiltration
-    (coe_mem_iwahoriFiltration_zero_iff.mpr hh) hk)
-    (coe_mem_iwahoriFiltration_zero_iff.mpr (inv_mem hh))
-  rw [zero_add, add_zero] at h1
-  convert h1 using 1
-  rw [mul_sub, sub_mul, mul_one, Units.mul_inv, Units.val_mul, Units.val_mul]
-
-private theorem one_le_order (hg : g ∈ upperUnitriangularCongruenceSubgroup (Fin m)
-    (span {(p : R)})) : 1 ≤ iwahoriOrder (p : R) ((g : Matrix (Fin m) (Fin m) R) - 1) := by
-  exact_mod_cast (natCast_le_iwahoriOrder_iff one_ne_zero).mpr
-    (by simpa using coe_sub_one_mem_iwahoriFiltration_one_iff.mpr hg)
-
-private theorem mul_inv_sub_one_mem {k : ℤ} (hh : h ∈ upperUnitriangularCongruenceSubgroup (Fin m)
-    (span {(p : R)})) :
-    ((g * h⁻¹ : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) - 1 ∈ iwahoriFiltration (p : R) m k ↔
-      (g : Matrix (Fin m) (Fin m) R) - h ∈ iwahoriFiltration (p : R) m k := by
-  constructor <;> intro H
-  · have := mul_mem_iwahoriFiltration H (coe_mem_zero hh)
-    rwa [add_zero, Units.val_mul, sub_mul, one_mul, mul_assoc, Units.inv_mul, mul_one] at this
-  · have := mul_mem_iwahoriFiltration H (coe_mem_zero (inv_mem hh))
-    rwa [add_zero, sub_mul, Units.mul_inv, ← Units.val_mul] at this
-
-private theorem min_le_order_mul_inv (hh : h ∈ upperUnitriangularCongruenceSubgroup (Fin m)
-    (span {(p : R)})) :
-    min (iwahoriOrder (p : R) ((g : Matrix (Fin m) (Fin m) R) - 1))
-        (iwahoriOrder (p : R) ((h : Matrix (Fin m) (Fin m) R) - 1)) ≤
-      iwahoriOrder (p : R) (((g * h⁻¹ : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) - 1) := by
-  refine ENat.forall_natCast_le_iff_le.mp fun k hk ↦ ?_
-  rcases eq_or_ne k 0 with rfl | hk0
-  · simp
-  rw [le_min_iff, natCast_le_iwahoriOrder_iff hk0, natCast_le_iwahoriOrder_iff hk0] at hk
-  rw [natCast_le_iwahoriOrder_iff hk0, mul_inv_sub_one_mem hh]
-  simpa using sub_mem hk.1 hk.2
-
-private theorem add_le_of_forall_natCast {a b c : ℕ∞} (ha : 1 ≤ a) (hb : 1 ≤ b)
-    (H : ∀ k l : ℕ, k ≠ 0 → l ≠ 0 → (k : ℕ∞) ≤ a → (l : ℕ∞) ≤ b → ((k + l : ℕ) : ℕ∞) ≤ c) :
-    a + b ≤ c := by
-  cases a with
-  | top =>
-    rw [top_add, top_le_iff, ENat.eq_top_iff_forall_ge]
-    exact fun k ↦ (Nat.cast_le.mpr (by omega)).trans
-      (H (k + 1) 1 k.succ_ne_zero one_ne_zero le_top (by exact_mod_cast hb))
-  | coe a =>
-    cases b with
-    | top =>
-      rw [add_top, top_le_iff, ENat.eq_top_iff_forall_ge]
-      exact fun k ↦ (Nat.cast_le.mpr (by omega)).trans
-        (H 1 (k + 1) one_ne_zero k.succ_ne_zero (by exact_mod_cast ha) le_top)
-    | coe b =>
-      have ha' : a ≠ 0 := by rintro rfl; simp at ha
-      have hb' : b ≠ 0 := by rintro rfl; simp at hb
-      exact_mod_cast H a b ha' hb' le_rfl le_rfl
-
-private theorem add_le_order_commutator (hg : g ∈ upperUnitriangularCongruenceSubgroup (Fin m)
-    (span {(p : R)})) (hh : h ∈ upperUnitriangularCongruenceSubgroup (Fin m) (span {(p : R)})) :
-    iwahoriOrder (p : R) ((g : Matrix (Fin m) (Fin m) R) - 1) +
-        iwahoriOrder (p : R) ((h : Matrix (Fin m) (Fin m) R) - 1) ≤
-      iwahoriOrder (p : R) (((⁅g, h⁆ : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) - 1) := by
-  refine add_le_of_forall_natCast (one_le_order hg) (one_le_order hh) fun k l hk hl hgk hhl ↦ ?_
-  rw [natCast_le_iwahoriOrder_iff hk] at hgk
-  rw [natCast_le_iwahoriOrder_iff hl] at hhl
-  rw [natCast_le_iwahoriOrder_iff (by omega)]
-  -- `[g, h] - 1 = ((g - 1)(h - 1) - (h - 1)(g - 1)) (h g)⁻¹`
-  have hcomm : ⁅g, h⁆ = g * h * (h * g)⁻¹ := by
-    rw [commutatorElement_def, _root_.mul_inv_rev, ← mul_assoc]
-  rw [hcomm, mul_inv_sub_one_mem (mul_mem hh hg)]
-  have H := sub_mem (mul_mem_iwahoriFiltration hgk hhl)
-    (add_comm (l : ℤ) k ▸ mul_mem_iwahoriFiltration hhl hgk)
-  rw [Nat.cast_add]
-  convert H using 1
-  rw [Units.val_mul, Units.val_mul]
-  noncomm_ring
+variable {g : GL (Fin m) R}
 
 /-- If `n` has level `k ≥ 1` and `p > m + 1`, then `(1 + n) ^ p = 1 + p n` up to level
 `k + m + 1`. -/
-private theorem one_add_pow_sub_mem [Fact p.Prime] (hmp : m + 1 < p) {k : ℕ} (hk : k ≠ 0)
-    {n : Matrix (Fin m) (Fin m) R} (hn : n ∈ iwahoriFiltration (p : R) m k) :
-    (1 + n) ^ p - 1 - (p : R) • n ∈ iwahoriFiltration (p : R) m (k + m + 1 : ℕ) := by
+private theorem one_add_pow_sub_mem [Fact p.Prime] (hpI : (p : R) ∈ I) (hmp : m + 1 < p) {k : ℕ}
+    (hk : k ≠ 0) {n : Matrix (Fin m) (Fin m) R} (hn : n ∈ iwahoriRadicalPow m I k) :
+    (1 + n) ^ p - 1 - (p : R) • n ∈ iwahoriRadicalPow m I (k + m + 1) := by
   have hp : p.Prime := Fact.out
+  have hpow (i : ℕ) : n ^ i ∈ iwahoriRadicalPow m I (i * k) := by
+    induction i with
+    | zero => simpa using one_mem_iwahoriRadicalPow (n := m) (J := I)
+    | succ i ih => simpa [pow_succ, add_mul] using mul_mem_iwahoriRadicalPow ih hn
   have hsum : (1 + n) ^ p - 1 - (p : R) • n =
       ∑ i ∈ Finset.Ico 2 p, (p.choose i : R) • n ^ i + n ^ p := by
-    rw [add_comm (1 : Matrix (Fin m) (Fin m) R), (Commute.one_right n).add_pow,
-      Finset.range_eq_Ico, Finset.sum_Ico_succ_top (Nat.zero_le _),
-      Finset.sum_eq_sum_Ico_succ_bot hp.pos, Finset.sum_eq_sum_Ico_succ_bot hp.one_lt]
-    simp only [one_pow, mul_one, pow_zero, Nat.choose_zero_right, Nat.cast_one, pow_one,
-      Nat.choose_one_right, Nat.choose_self, Nat.reduceAdd]
-    rw [show (p : R) • n = n * (p : Matrix (Fin m) (Fin m) R) by
-      rw [Nat.cast_smul_eq_nsmul, nsmul_eq_mul, Nat.cast_comm]]
-    simp only [Nat.cast_smul_eq_nsmul, nsmul_eq_mul, Nat.cast_comm]
+    have hterm {i : ℕ} (hi : 2 ≤ i) :
+        n ^ 2 * ((p.choose i : Matrix (Fin m) (Fin m) R) * n ^ (i - 2)) =
+          (p.choose i : R) • n ^ i := by
+      rw [← mul_assoc, ← Nat.cast_comm, mul_assoc, ← pow_add, Nat.add_sub_cancel' hi,
+        Nat.cast_smul_eq_nsmul, nsmul_eq_mul]
+    rw [one_add_pow_eq_one_add_mul_add_sq_mul, Finset.mul_sum, Finset.sum_Ico_succ_top hp.two_le,
+      Finset.sum_congr rfl fun i hi ↦ hterm (Finset.mem_Ico.mp hi).1, hterm hp.two_le,
+      Nat.choose_self, Nat.cast_one, one_smul, Nat.cast_smul_eq_nsmul, nsmul_eq_mul]
     abel
   rw [hsum]
   refine add_mem (sum_mem fun i hi ↦ ?_) ?_
@@ -186,84 +117,88 @@ private theorem one_add_pow_sub_mem [Fact p.Prime] (hmp : m + 1 < p) {k : ℕ} (
     obtain ⟨hi2, hip⟩ := Finset.mem_Ico.mp hi
     obtain ⟨c, hc⟩ := Nat.Prime.dvd_choose_self hp (by omega) hip
     have hle : k + 1 ≤ i * k := by nlinarith [Nat.pos_of_ne_zero hk]
-    have hpow : c • n ^ i ∈ iwahoriFiltration (p : R) m (k + 1 : ℕ) :=
-      nsmul_mem (iwahoriFiltration_antitone _ _ (by exact_mod_cast hle)
-        (pow_mem_iwahoriFiltration hn i)) c
-    have := smul_mem_iwahoriFiltration_add hpow
+    have := smul_mem_iwahoriRadicalPow_add hpI
+      (nsmul_mem (antitone_iwahoriRadicalPow hle (hpow i)) c)
     rw [show k + 1 + m = k + m + 1 by ring] at this
     convert this using 1
     rw [hc, Nat.cast_mul, mul_smul, Nat.cast_smul_eq_nsmul R c]
   · have hle : k + m + 1 ≤ p * k := by nlinarith [Nat.pos_of_ne_zero hk]
-    exact iwahoriFiltration_antitone _ _ (by exact_mod_cast hle) (pow_mem_iwahoriFiltration hn p)
+    exact antitone_iwahoriRadicalPow hle (hpow p)
 
-private theorem pow_sub_one_mem_iff [Fact p.Prime] (hp0 : (p : R) ∈ nonZeroDivisors R)
+private theorem pow_mem_iwahoriFiltration_add_iff [Fact p.Prime] (hp0 : (p : R) ∈ nonZeroDivisors R)
     (hmp : m + 1 < p) (hg : g ∈ upperUnitriangularCongruenceSubgroup (Fin m) (span {(p : R)}))
-    {k : ℕ} (hk : k ≠ 0) :
-    ((g ^ p : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) - 1 ∈
-        iwahoriFiltration (p : R) m (k + m : ℕ) ↔
-      (g : Matrix (Fin m) (Fin m) R) - 1 ∈ iwahoriFiltration (p : R) m k := by
-  have key {l : ℕ} (hl : l ≠ 0)
-      (hgl : (g : Matrix (Fin m) (Fin m) R) - 1 ∈ iwahoriFiltration (p : R) m l) :
-      ((g ^ p : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) - 1 -
-        (p : R) • ((g : Matrix (Fin m) (Fin m) R) - 1) ∈
-          iwahoriFiltration (p : R) m (l + m + 1 : ℕ) := by
-    simpa using one_add_pow_sub_mem hmp hl hgl
+    {k : ℕ} :
+    g ^ p ∈ iwahoriFiltration m (span {(p : R)}) (k + m) ↔
+      g ∈ iwahoriFiltration m (span {(p : R)}) k := by
+  have key {l : ℕ} (hl : l ≠ 0) (hgl : g ∈ iwahoriFiltration m (span {(p : R)}) l) :
+      (g ^ p).val - 1 - (p : R) • (g.val - 1) ∈
+        iwahoriRadicalPow m (span {(p : R)}) (l + m + 1) := by
+    simpa using one_add_pow_sub_mem (mem_span_singleton_self _) hmp hl
+      (mem_iwahoriFiltration_iff_sub_one_mem.mp hgl)
   constructor
   · intro H
     -- climb the filtration one step at a time
-    suffices ∀ l, l ≤ k → l ≠ 0 →
-        (g : Matrix (Fin m) (Fin m) R) - 1 ∈ iwahoriFiltration (p : R) m l from this k le_rfl hk
+    suffices ∀ l, l ≤ k → g ∈ iwahoriFiltration m (span {(p : R)}) l from this k le_rfl
     intro l
     induction l with
-    | zero => simp
+    | zero => exact fun _ ↦ mem_iwahoriFiltration_zero hg
     | succ l ih =>
-      intro hlk _
+      intro hlk
       rcases eq_or_ne l 0 with rfl | hl
-      · simpa using coe_sub_one_mem_iwahoriFiltration_one_iff.mpr hg
-      rw [← smul_mem_iwahoriFiltration_add_iff hp0]
-      have H' := iwahoriFiltration_antitone (p : R) m
-        (show ((l + m + 1 : ℕ) : ℤ) ≤ (k + m : ℕ) by exact_mod_cast (by omega)) H
-      have := sub_mem H' (key hl (ih (by omega) hl))
+      · simpa only [zero_add, iwahoriFiltration_one] using hg
+      rw [mem_iwahoriFiltration_iff_sub_one_mem, ← smul_mem_iwahoriRadicalPow_add_iff hp0]
+      have H' := mem_iwahoriFiltration_iff_sub_one_mem.mp
+        (antitone_iwahoriFiltration (by omega : l + m + 1 ≤ k + m) H)
+      have := sub_mem H' (key hl (ih (by omega)))
       rwa [sub_sub_cancel, show l + m + 1 = l + 1 + m by ring] at this
-  · intro H
-    have := add_mem (iwahoriFiltration_antitone (p : R) m
-      (show ((k + m : ℕ) : ℤ) ≤ (k + m + 1 : ℕ) by exact_mod_cast Nat.le_succ _) (key hk H))
-      (smul_mem_iwahoriFiltration_add H)
-    rwa [sub_add_cancel] at this
+  · have hpow {l : ℕ} (hl : l ≠ 0) (H : g ∈ iwahoriFiltration m (span {(p : R)}) l) :
+        g ^ p ∈ iwahoriFiltration m (span {(p : R)}) (l + m) := by
+      have := add_mem (antitone_iwahoriRadicalPow (Nat.le_succ _) (key hl H))
+        (smul_mem_iwahoriRadicalPow_add (mem_span_singleton_self _)
+          (mem_iwahoriFiltration_iff_sub_one_mem.mp H))
+      rwa [sub_add_cancel, ← mem_iwahoriFiltration_iff_sub_one_mem] at this
+    rcases eq_or_ne k 0 with rfl | hk
+    · exact fun _ ↦ antitone_iwahoriFiltration (by omega)
+        (hpow one_ne_zero (iwahoriFiltration_one.ge hg))
+    · exact hpow hk
 
-private theorem order_pow [Fact p.Prime] (hp0 : (p : R) ∈ nonZeroDivisors R)
+private theorem iwahoriDepth_pow_sub_one [Fact p.Prime] (hp0 : (p : R) ∈ nonZeroDivisors R)
     (hmp : m + 1 < p) (hg : g ∈ upperUnitriangularCongruenceSubgroup (Fin m) (span {(p : R)})) :
-    iwahoriOrder (p : R) (((g ^ p : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) - 1) =
-      iwahoriOrder (p : R) ((g : Matrix (Fin m) (Fin m) R) - 1) + m := by
-  have hone := one_le_order hg
+    iwahoriDepth (span {(p : R)}) ((g ^ p).val - 1) =
+      iwahoriDepth (span {(p : R)}) (g.val - 1) + m := by
+  have hg0 := upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup hg
+  have hpow (k : ℕ) :
+      ((k + m : ℕ) : ℕ∞) ≤ iwahoriDepth (span {(p : R)}) ((g ^ p).val - 1) ↔
+        ((k + m : ℕ) : ℕ∞) ≤ iwahoriDepth (span {(p : R)}) (g.val - 1) + m := by
+    rw [natCast_le_iwahoriDepth_sub_one_iff (pow_mem hg0 p),
+      pow_mem_iwahoriFiltration_add_iff hp0 hmp hg, ← natCast_le_iwahoriDepth_sub_one_iff hg0,
+      Nat.cast_add, ENat.add_le_add_iff_right (ENat.natCast_ne_top m)]
   refine ENat.eq_of_forall_natCast_le_iff fun a ↦ ?_
-  rcases le_or_gt a (m + 1) with ha | ha
-  · -- both orders are at least `m + 1`
-    have h1 : ((m + 1 : ℕ) : ℕ∞) ≤
-        iwahoriOrder (p : R) (((g ^ p : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) - 1) := by
-      rw [natCast_le_iwahoriOrder_iff (Nat.add_one_ne_zero m), add_comm m 1,
-        pow_sub_one_mem_iff hp0 hmp hg one_ne_zero]
-      simpa using coe_sub_one_mem_iwahoriFiltration_one_iff.mpr hg
-    have h2 : ((m + 1 : ℕ) : ℕ∞) ≤
-        iwahoriOrder (p : R) ((g : Matrix (Fin m) (Fin m) R) - 1) + m := by
-      rw [add_comm m 1, Nat.cast_add, Nat.cast_one]
-      gcongr
-    exact iff_of_true ((Nat.cast_le.mpr ha).trans h1) ((Nat.cast_le.mpr ha).trans h2)
-  · obtain ⟨k, rfl⟩ : ∃ k, a = k + m := ⟨a - m, by omega⟩
-    rw [natCast_le_iwahoriOrder_iff (by omega), pow_sub_one_mem_iff hp0 hmp hg (by omega),
-      ← natCast_le_iwahoriOrder_iff (by omega), Nat.cast_add,
-      ENat.add_le_add_iff_right (ENat.natCast_ne_top m)]
+  rcases le_total a m with ha | ha
+  · -- both sides are at least `m`
+    have h : ((0 + m : ℕ) : ℕ∞) ≤ iwahoriDepth (span {(p : R)}) (g.val - 1) + m := by simp
+    have ha : (a : ℕ∞) ≤ (0 + m : ℕ) := Nat.cast_le.mpr (by omega)
+    exact iff_of_true (ha.trans ((hpow 0).mpr h)) (ha.trans h)
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' ha
+    exact hpow k
 
-/-- For `m = 0` the order of every matrix is infinite, so the division by `m` is harmless. -/
-private theorem iwahoriOrder_eq_top_of_eq_zero (hm : m = 0) (x : Matrix (Fin m) (Fin m) R) :
-    iwahoriOrder (p : R) x = ⊤ := by
+end Pow
+
+/-! ### Division of the depth by `m` -/
+
+section Div
+
+variable (A : Matrix (Fin m) (Fin m) R)
+
+/-- For `m = 0` the depth of every matrix is infinite, so the division by `m` is harmless. -/
+private theorem iwahoriDepth_eq_top_of_eq_zero (hm : m = 0) : iwahoriDepth I A = ⊤ := by
   subst hm
-  simp [iwahoriOrder_def]
+  rw [Subsingleton.elim A 0, iwahoriDepth_zero]
 
-private theorem natCast_div_le_order_div_iff {k : ℕ} (x : Matrix (Fin m) (Fin m) R) :
-    (k : ℝ≥0∞) / m ≤ (iwahoriOrder (p : R) x : ℝ≥0∞) / m ↔ (k : ℕ∞) ≤ iwahoriOrder (p : R) x := by
+private theorem natCast_div_le_iwahoriDepth_div_iff {k : ℕ} :
+    (k : ℝ≥0∞) / m ≤ (iwahoriDepth I A : ℝ≥0∞) / m ↔ (k : ℕ∞) ≤ iwahoriDepth I A := by
   rcases eq_or_ne m 0 with hm | hm
-  · rw [iwahoriOrder_eq_top_of_eq_zero hm, ENat.toENNReal_top,
+  · rw [iwahoriDepth_eq_top_of_eq_zero A hm, ENat.toENNReal_top,
       ENNReal.top_div_of_ne_top (ENNReal.natCast_ne_top m)]
     simp
   · have hm' : (m : ℝ≥0∞) ≠ 0 := by exact_mod_cast hm
@@ -271,119 +206,116 @@ private theorem natCast_div_le_order_div_iff {k : ℕ} (x : Matrix (Fin m) (Fin 
       ENNReal.div_mul_cancel hm' (ENNReal.natCast_ne_top m), ← ENat.toENNReal_coe,
       ENat.toENNReal_le]
 
-private theorem order_div_eq_top_iff (x : Matrix (Fin m) (Fin m) R) :
-    (iwahoriOrder (p : R) x : ℝ≥0∞) / m = ⊤ ↔ iwahoriOrder (p : R) x = ⊤ := by
+private theorem iwahoriDepth_div_eq_top_iff :
+    (iwahoriDepth I A : ℝ≥0∞) / m = ⊤ ↔ iwahoriDepth I A = ⊤ := by
   rcases eq_or_ne m 0 with hm | hm
-  · simp [iwahoriOrder_eq_top_of_eq_zero hm, ENNReal.top_div_of_ne_top (ENNReal.natCast_ne_top m)]
+  · simp [iwahoriDepth_eq_top_of_eq_zero A hm,
+      ENNReal.top_div_of_ne_top (ENNReal.natCast_ne_top m)]
   · simp [ENNReal.div_eq_top_iff, hm]
 
-private theorem order_add_div (x : Matrix (Fin m) (Fin m) R) :
-    ((iwahoriOrder (p : R) x + m : ℕ∞) : ℝ≥0∞) / m = (iwahoriOrder (p : R) x : ℝ≥0∞) / m + 1 := by
+private theorem iwahoriDepth_add_div :
+    ((iwahoriDepth I A + m : ℕ∞) : ℝ≥0∞) / m = (iwahoriDepth I A : ℝ≥0∞) / m + 1 := by
   rw [ENat.toENNReal_add, ENat.toENNReal_coe]
   rcases eq_or_ne m 0 with hm | hm
-  · simp [iwahoriOrder_eq_top_of_eq_zero hm, ENNReal.top_div_of_ne_top (ENNReal.natCast_ne_top m)]
+  · simp [iwahoriDepth_eq_top_of_eq_zero A hm,
+      ENNReal.top_div_of_ne_top (ENNReal.natCast_ne_top m)]
   · rw [ENNReal.add_div, ENNReal.div_self (by exact_mod_cast hm) (ENNReal.natCast_ne_top m)]
 
-/-- A matrix whose order divided by `m` is at least `k` lies in the `k`-th level. -/
-private theorem mem_of_natCast_le_order_div {k : ℕ} (hk : k ≠ 0) {x : Matrix (Fin m) (Fin m) R}
-    (h : (k : ℝ≥0∞) ≤ (iwahoriOrder (p : R) x : ℝ≥0∞) / m) :
-    x ∈ iwahoriFiltration (p : R) m k := by
-  rw [← natCast_le_iwahoriOrder_iff hk]
+variable {A}
+
+/-- A matrix whose depth divided by `m` is at least `k` lies in the `k`-th level. -/
+private theorem mem_of_natCast_le_iwahoriDepth_div {k : ℕ} (hk : k ≠ 0)
+    (h : (k : ℝ≥0∞) ≤ (iwahoriDepth I A : ℝ≥0∞) / m) : A ∈ iwahoriRadicalPow m I k := by
+  rw [← natCast_le_iwahoriDepth_iff hk]
   rcases eq_or_ne m 0 with hm | hm
-  · simp [iwahoriOrder_eq_top_of_eq_zero hm]
+  · simp [iwahoriDepth_eq_top_of_eq_zero A hm]
   · rw [← ENat.toENNReal_le, ENat.toENNReal_coe]
     refine h.trans (ENNReal.div_le_of_le_mul (le_mul_of_one_le_right' ?_))
     exact_mod_cast Nat.one_le_iff_ne_zero.mpr hm
 
-/-- A matrix of level `m k + 1` has order at least `k` after division by `m`. -/
-private theorem natCast_le_order_div_of_mem {k : ℕ} {x : Matrix (Fin m) (Fin m) R}
-    (h : x ∈ iwahoriFiltration (p : R) m (m * k + 1 : ℕ)) :
-    (k : ℝ≥0∞) ≤ (iwahoriOrder (p : R) x : ℝ≥0∞) / m := by
-  have hle := (Nat.cast_le.mpr (m * k).le_succ).trans
-    ((natCast_le_iwahoriOrder_iff (Nat.succ_ne_zero _)).mpr h)
+/-- A matrix of level `m k` has depth at least `k` after division by `m`. -/
+private theorem natCast_le_iwahoriDepth_div_of_mem {k : ℕ}
+    (h : A ∈ iwahoriRadicalPow m I (m * k)) :
+    (k : ℝ≥0∞) ≤ (iwahoriDepth I A : ℝ≥0∞) / m := by
+  have hle : ((m * k : ℕ) : ℕ∞) ≤ iwahoriDepth I A := by
+    rcases eq_or_ne (m * k) 0 with h0 | h0
+    · simp [h0]
+    · exact (natCast_le_iwahoriDepth_iff h0).mpr h
   rcases eq_or_ne m 0 with hm | hm
-  · simp [iwahoriOrder_eq_top_of_eq_zero hm, ENNReal.top_div_of_ne_top (ENNReal.natCast_ne_top m)]
-  · refine le_trans (le_of_eq ?_) ((natCast_div_le_order_div_iff _).mpr hle)
+  · simp [iwahoriDepth_eq_top_of_eq_zero A hm,
+      ENNReal.top_div_of_ne_top (ENNReal.natCast_ne_top m)]
+  · refine le_trans (le_of_eq ?_) ((natCast_div_le_iwahoriDepth_div_iff A).mpr hle)
     rw [Nat.cast_mul, ENNReal.mul_div_right_comm,
       ENNReal.div_self (by exact_mod_cast hm) (ENNReal.natCast_ne_top m), one_mul]
 
-/-- If `z = 1 + p n` centralizes `C`, then so does `u = 1 + n`. -/
-private theorem mem_centralizer_of_smul_eq (hp0 : (p : R) ∈ nonZeroDivisors R)
-    {C : Subgroup (upperUnitriangularCongruenceSubgroup (Fin m) (span {(p : R)}))}
-    {z u : upperUnitriangularCongruenceSubgroup (Fin m) (span {(p : R)})}
+end Div
+
+/-! ### Approximate roots -/
+
+section Roots
+
+/-- Two elements of the double centralizer of a single element commute. -/
+private theorem commute_of_mem_centralizer_centralizer {G : Type*} [Group G] {x a b : G}
+    (ha : a ∈ Subgroup.centralizer (Subgroup.centralizer {x} : Set G))
+    (hb : b ∈ Subgroup.centralizer (Subgroup.centralizer {x} : Set G)) : Commute a b :=
+  Set.centralizer_centralizer_comm_of_comm (Set.pairwise_singleton _ _) a ha b hb
+
+/-- If `z = 1 + ϖ n` centralizes `C` and `ϖ` is not a zero divisor, then `u = 1 + n` centralizes
+`C`. -/
+private theorem mem_centralizer_of_smul_eq {ϖ : R} (hϖ : ϖ ∈ nonZeroDivisors R)
+    {C : Subgroup (upperUnitriangularCongruenceSubgroup (Fin m) I)}
+    {z u : upperUnitriangularCongruenceSubgroup (Fin m) I}
     (hz : z ∈ Subgroup.centralizer (C : Set _)) {n : Matrix (Fin m) (Fin m) R}
-    (hpn : (p : R) • n = ((z : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) - 1)
-    (hu : ((u : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) = 1 + n) :
+    (hpn : ϖ • n = z.val.val - 1) (hu : u.val.val = 1 + n) :
     u ∈ Subgroup.centralizer (C : Set _) := by
   refine Subgroup.mem_centralizer_iff.mpr fun c hc ↦ ?_
-  have hcz := congrArg (fun a : upperUnitriangularCongruenceSubgroup (Fin m) _ ↦
-    ((a : GL (Fin m) R) : Matrix (Fin m) (Fin m) R)) (Subgroup.mem_centralizer_iff.mp hz c hc)
+  have hcz := congrArg (fun a : upperUnitriangularCongruenceSubgroup (Fin m) I ↦ a.val.val)
+    (Subgroup.mem_centralizer_iff.mp hz c hc)
   refine Subtype.ext (Units.ext ?_)
   simp only [Subgroup.coe_mul, Units.val_mul, hu] at hcz ⊢
-  rw [← sub_add_cancel ((z : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) 1, ← hpn, mul_add,
-    add_mul, mul_one, one_mul, add_left_inj, mul_smul_comm, smul_mul_assoc] at hcz
-  have hcn : ((c : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) * n =
-      n * ((c : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) := by
-    ext i j
-    exact (isRegular_iff_mem_nonZeroDivisors.mpr hp0).left (congr_fun₂ hcz i j)
+  rw [← sub_add_cancel z.val.val 1, ← hpn, mul_add, add_mul, mul_one, one_mul, add_left_inj,
+    mul_smul_comm, smul_mul_assoc] at hcz
+  have hcn : c.val.val * n = n * c.val.val :=
+    (isRegular_iff_mem_nonZeroDivisors.mpr hϖ).left.matrix hcz
   rw [mul_add, add_mul, mul_one, one_mul, hcn]
 
-/-- An element `g` of level greater than `m` is approximated to any level by the `p`-th powers of
-elements which commute with everything that commutes with `g`. -/
-private theorem exists_mem_centralizer_sub_mem [Fact p.Prime]
-    [IsAdicComplete (span {(p : R)}) R] (hp0 : (p : R) ∈ nonZeroDivisors R) (hmp : m + 1 < p)
+/-- An element `x` of level greater than `m` is approximated to any level by the `p`-th powers of
+elements which commute with everything that commutes with `x`. -/
+private theorem exists_mem_centralizer_mul_inv_pow_mem [Fact p.Prime]
+    (hJ : span {(p : R)} ≤ Ring.jacobson R) (hp0 : (p : R) ∈ nonZeroDivisors R) (hmp : m + 1 < p)
     {x : upperUnitriangularCongruenceSubgroup (Fin m) (span {(p : R)})}
-    (hx : ((x : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) - 1 ∈
-      iwahoriFiltration (p : R) m (1 + m : ℕ)) (k : ℕ) :
+    (hx : x.val ∈ iwahoriFiltration m (span {(p : R)}) (1 + m)) (k : ℕ) :
     ∃ y ∈ Subgroup.centralizer (Subgroup.centralizer {x} : Set _),
-      (((x * (y ^ p)⁻¹ : upperUnitriangularCongruenceSubgroup (Fin m) (span {(p : R)})) :
-        GL (Fin m) R) : Matrix (Fin m) (Fin m) R) - 1 ∈
-          iwahoriFiltration (p : R) m (k + 1 + m : ℕ) := by
+      (x * (y ^ p)⁻¹).val ∈ iwahoriFiltration m (span {(p : R)}) (k + 1 + m) := by
   induction k with
-  | zero => exact ⟨1, one_mem _, by simpa using hx⟩
+  | zero => exact ⟨1, one_mem _, by simpa only [one_pow, inv_one, mul_one, zero_add] using hx⟩
   | succ k ih =>
     obtain ⟨y, hy, hxy⟩ := ih
     set z := x * (y ^ p)⁻¹ with hz
     -- Write `z = 1 + p n`; then `y (1 + n)` is a better approximation.
-    obtain ⟨n, hn, hpn⟩ := exists_smul_eq_of_mem_iwahoriFiltration hxy
-    have hn1 : (1 + n) - 1 ∈ iwahoriFiltration (p : R) m 1 := by
-      rw [add_sub_cancel_left]
-      exact iwahoriFiltration_antitone _ _ (by exact_mod_cast Nat.le_add_left 1 k) hn
-    obtain ⟨hlow, hdiag⟩ := sub_one_mem_iwahoriFiltration_one_iff.mp hn1
-    obtain ⟨u, hu, hun⟩ := exists_mem_upperUnitriangularCongruenceSubgroup_coe_eq
-      (IsAdicComplete.le_jacobson _) hlow hdiag
-    let u' : upperUnitriangularCongruenceSubgroup (Fin m) (span {(p : R)}) := ⟨u, hu⟩
+    obtain ⟨n, hn, hpn⟩ := exists_smul_eq_of_mem_iwahoriRadicalPow_add
+      (mem_iwahoriFiltration_iff_sub_one_mem.mp hxy)
+    obtain ⟨u, hu, hun⟩ := exists_mem_iwahoriFiltration_coe_eq_one_add hJ k.succ_ne_zero hn
+    let u' : upperUnitriangularCongruenceSubgroup (Fin m) (span {(p : R)}) :=
+      ⟨u, iwahoriFiltration_one.le (antitone_iwahoriFiltration (Nat.le_add_left 1 k) hu)⟩
     have hxC : x ∈ Subgroup.centralizer (Subgroup.centralizer {x} : Set _) :=
       Subgroup.closure_le_centralizer_centralizer _ (Subgroup.subset_closure rfl)
-    have hzC : z ∈ Subgroup.centralizer (Subgroup.centralizer {x} : Set _) :=
-      mul_mem hxC (inv_mem (pow_mem hy p))
     have hu'C : u' ∈ Subgroup.centralizer (Subgroup.centralizer {x} : Set _) :=
-      mem_centralizer_of_smul_eq hp0 hzC hpn (by simpa [u'] using hun)
+      mem_centralizer_of_smul_eq hp0 (mul_mem hxC (inv_mem (pow_mem hy p))) hpn hun
     refine ⟨y * u', mul_mem hy hu'C, ?_⟩
-    have hcomm : Commute y u' := by
-      have hyx : y ∈ Subgroup.centralizer {x} :=
-        Subgroup.centralizer_le (Set.singleton_subset_iff.mpr
-          (Subgroup.mem_centralizer_singleton_iff.mpr rfl)) hy
-      exact Subgroup.mem_centralizer_iff.mp hu'C y hyx
+    have hcomm : Commute y u' := commute_of_mem_centralizer_centralizer hy hu'C
     have hprod : x * ((y * u') ^ p)⁻¹ = z * (u' ^ p)⁻¹ := by
       rw [hcomm.mul_pow, hz, (hcomm.pow_pow p p).eq, _root_.mul_inv_rev, mul_assoc]
     rw [hprod, Subgroup.coe_mul, Subgroup.coe_inv,
-      mul_inv_sub_one_mem (u' ^ p).property]
-    have happrox := neg_mem (one_add_pow_sub_mem hmp k.succ_ne_zero hn)
+      mul_inv_mem_iwahoriFiltration_iff (mem_iwahoriFiltration_zero (u' ^ p).property)]
+    have happrox := neg_mem
+      (one_add_pow_sub_mem (mem_span_singleton_self _) hmp k.succ_ne_zero hn)
     rw [show k + 1 + m + 1 = k + 1 + 1 + m by ring] at happrox
     convert happrox using 1
     rw [hpn, Subgroup.coe_pow, Units.val_pow_eq_pow_val, hun]
     abel
 
-end Order
-
-/-- The determinant of an element of the pro-`p` Iwahori subgroup is congruent to `1`. -/
-private theorem det_sub_one_mem {J : Ideal R} {g : GL (Fin m) R}
-    (hg : g ∈ upperUnitriangularCongruenceSubgroup (Fin m) J) :
-    (GeneralLinearGroup.det g : R) - 1 ∈ J := by
-  have h := UpperUnitriangularGroup.mem_iff.mp (map_mem_upperUnitriangularGroup_iff.mpr hg)
-  rw [← Ideal.Quotient.mk_eq_one_iff_sub_mem, ← GeneralLinearGroup.val_det_map]
-  exact h.det_eq_one
+end Roots
 
 /-! ### The topology and completeness -/
 
@@ -391,177 +323,160 @@ section Topology
 
 variable [TopologicalSpace R]
 
-/-- The Iwahori filtration is a basis of neighbourhoods of `0` in the matrices. -/
-private theorem hasBasis_nhds_zero_iwahoriFiltration (hadic : IsAdic (span {(p : R)})) :
+/-- The powers of `𝔓` are a basis of neighbourhoods of `0` in the matrices. -/
+private theorem hasBasis_nhds_zero_iwahoriRadicalPow (hadic : IsAdic I) :
     (𝓝 (0 : Matrix (Fin m) (Fin m) R)).HasBasis (fun _ : ℕ ↦ True)
-      fun k ↦ (iwahoriFiltration (p : R) m k : Set (Matrix (Fin m) (Fin m) R)) := by
-  have hentry : (𝓝 (0 : Matrix (Fin m) (Fin m) R)).HasBasis (fun _ : ℕ ↦ True)
-      fun n ↦ {x | ∀ i j, (p : R) ^ n ∣ x i j} := by
-    have hnhds : 𝓝 (0 : Matrix (Fin m) (Fin m) R) =
-        Filter.pi fun _ : Fin m ↦ Filter.pi fun _ : Fin m ↦ 𝓝 (0 : R) := by
-      refine nhds_pi.trans (congrArg Filter.pi (funext fun i ↦ ?_))
-      exact nhds_pi
-    rw [hnhds]
-    refine hadic.hasBasis_nhds_zero.pi_self.pi_self.to_hasBasis (fun q _ ↦ ⟨q.2.2, trivial,
-      fun x hx i _ j _ ↦ ?_⟩) fun n _ ↦ ⟨(Set.univ, Set.univ, n), ⟨Set.finite_univ,
-        Set.finite_univ, trivial⟩, fun x hx i j ↦ ?_⟩
-    · rw [SetLike.mem_coe, span_singleton_pow, mem_span_singleton]
-      exact hx i j
-    · have := hx i trivial j trivial
-      rwa [SetLike.mem_coe, span_singleton_pow, mem_span_singleton] at this
-  refine hentry.to_hasBasis (fun n _ ↦ ⟨m * n, trivial, fun x hx i j ↦
-    pow_dvd_apply_of_mem_iwahoriFiltration hx i j⟩) fun k _ ↦ ⟨k + 1, trivial, fun x hx ↦
-      mem_iwahoriFiltration_of_forall_pow_succ_dvd hx⟩
+      fun k ↦ (iwahoriRadicalPow m I k : Set (Matrix (Fin m) (Fin m) R)) := by
+  have hnhds : 𝓝 (0 : Matrix (Fin m) (Fin m) R) =
+      Filter.pi fun _ : Fin m ↦ Filter.pi fun _ : Fin m ↦ 𝓝 (0 : R) := by
+    refine nhds_pi.trans (congrArg Filter.pi (funext fun i ↦ ?_))
+    exact nhds_pi
+  rw [hnhds]
+  refine (hadic.hasBasis_nhds_zero.pi_self_of_finite (ι := Fin m)).pi_self_of_finite
+    (ι := Fin m) |>.to_hasBasis (fun n _ ↦ ⟨m * n, trivial, fun A hA i _ j _ ↦ ?_⟩)
+      fun k _ ↦ ⟨k + 1, trivial, fun A hA ↦
+        mem_iwahoriRadicalPow_of_forall_mem_pow fun i j ↦ hA i trivial j trivial⟩
+  refine Ideal.pow_le_pow_right ?_ (mem_iwahoriRadicalPow_mul_iff.mp hA i j)
+  split_ifs <;> omega
 
-private theorem hasBasis_nhds_one_iwahori [IsTopologicalRing R] (hadic : IsAdic (span {(p : R)})) :
-    (𝓝 (1 : upperUnitriangularCongruenceSubgroup (Fin m) (span {(p : R)}))).HasBasis
-      (fun _ : ℕ ↦ True) fun k ↦
-        {g | ((g : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) - 1 ∈
-          iwahoriFiltration (p : R) m k} := by
+private theorem hasBasis_nhds_one_iwahoriFiltration (hadic : IsAdic I) :
+    (𝓝 (1 : upperUnitriangularCongruenceSubgroup (Fin m) I)).HasBasis (fun _ : ℕ ↦ True)
+      fun k ↦ {g | g.val ∈ iwahoriFiltration m I k} := by
+  have : IsTopologicalRing R := by
+    rw [hadic]
+    exact I.nonarchimedean.toIsTopologicalRing
   rw [nhds_subtype_eq_comap]
   refine ((GeneralLinear.hasBasis_nhds_one_ker_map_quotientMk (Fin m)
     hadic.hasBasis_nhds_zero).comap _).to_hasBasis (fun n _ ↦ ⟨m * n, trivial, fun g hg ↦ ?_⟩)
       fun k _ ↦ ⟨k + 1, trivial, fun g hg ↦ ?_⟩
   · refine (GeneralLinearGroup.mem_ker_map_quotientMk_iff _).mpr fun i j ↦ ?_
-    rw [span_singleton_pow, mem_span_singleton]
-    exact pow_dvd_apply_of_mem_iwahoriFiltration hg i j
-  · refine mem_iwahoriFiltration_of_forall_pow_succ_dvd fun i j ↦ ?_
-    have := (GeneralLinearGroup.mem_ker_map_quotientMk_iff _).mp hg i j
-    rwa [span_singleton_pow, mem_span_singleton] at this
+    refine Ideal.pow_le_pow_right ?_ (mem_iwahoriFiltration_mul_iff.mp hg i j)
+    split_ifs <;> omega
+  · exact mem_iwahoriFiltration_iff_sub_one_mem.mpr (mem_iwahoriRadicalPow_of_forall_mem_pow
+      fun i j ↦ (GeneralLinearGroup.mem_ker_map_quotientMk_iff _).mp hg i j)
 
-private theorem completeSpace_iwahori [IsTopologicalRing R] (hadic : IsAdic (span {(p : R)}))
-    [IsAdicComplete (span {(p : R)}) R] :
-    @CompleteSpace (upperUnitriangularCongruenceSubgroup (Fin m) (span {(p : R)}))
+private theorem completeSpace_upperUnitriangularCongruenceSubgroup [IsTopologicalRing R]
+    (hadic : IsAdic I) [IsAdicComplete I R] :
+    @CompleteSpace (upperUnitriangularCongruenceSubgroup (Fin m) I)
       (IsTopologicalGroup.rightUniformSpace _) := by
   let _ : UniformSpace R := IsTopologicalAddGroup.rightUniformSpace R
   have : IsUniformAddGroup R := isUniformAddGroup_of_addCommGroup
   have : CompleteSpace R := (hadic.isAdicComplete_iff.mp inferInstance).1
-  let _ := IsTopologicalGroup.rightUniformSpace
-    (upperUnitriangularCongruenceSubgroup (Fin m) (span {(p : R)}))
-  let f : upperUnitriangularCongruenceSubgroup (Fin m) (span {(p : R)}) →
-    Matrix (Fin m) (Fin m) R := fun g ↦ ((g : GL (Fin m) R) : Matrix (Fin m) (Fin m) R)
+  let _ := IsTopologicalGroup.rightUniformSpace (upperUnitriangularCongruenceSubgroup (Fin m) I)
+  let f : upperUnitriangularCongruenceSubgroup (Fin m) I → Matrix (Fin m) (Fin m) R :=
+    fun g ↦ g.val.val
   -- `h g⁻¹ - 1` and `h - g` have the same level, so the inclusion into matrices is uniform.
   have hf : IsUniformInducing f := by
     refine ⟨?_⟩
     rw [uniformity_eq_comap_nhds_zero, uniformity_eq_comap_nhds_one', comap_comap]
-    refine ((hasBasis_nhds_zero_iwahoriFiltration hadic).comap _).eq_of_same_basis
-      (((hasBasis_nhds_one_iwahori hadic).comap _).congr (fun _ ↦ Iff.rfl) fun k _ ↦ ?_)
+    refine ((hasBasis_nhds_zero_iwahoriRadicalPow hadic).comap _).eq_of_same_basis
+      (((hasBasis_nhds_one_iwahoriFiltration hadic).comap _).congr (fun _ ↦ Iff.rfl) fun k _ ↦ ?_)
     ext q
-    exact mul_inv_sub_one_mem q.1.property
-  -- Its image is the closed set `1 + J_1`.
-  have hrange : Set.range f = (fun x ↦ x - 1) ⁻¹' (iwahoriFiltration (p : R) m 1 : Set _) := by
-    ext x
+    exact mul_inv_mem_iwahoriFiltration_iff (mem_iwahoriFiltration_zero q.1.property)
+  -- Its image is the closed set `1 + 𝔓`.
+  have hrange : Set.range f = (fun A ↦ A - 1) ⁻¹' (iwahoriRadicalPow m I 1 : Set _) := by
+    ext A
     constructor
     · rintro ⟨g, rfl⟩
-      exact coe_sub_one_mem_iwahoriFiltration_one_iff.mpr g.property
-    · intro hx
-      obtain ⟨hlow, hdiag⟩ := sub_one_mem_iwahoriFiltration_one_iff.mp hx
-      obtain ⟨g, hg, rfl⟩ := exists_mem_upperUnitriangularCongruenceSubgroup_coe_eq
-        (IsAdicComplete.le_jacobson _) hlow hdiag
-      exact ⟨⟨g, hg⟩, rfl⟩
+      exact mem_iwahoriFiltration_iff_sub_one_mem.mp (iwahoriFiltration_one.ge g.property)
+    · intro hA
+      obtain ⟨g, hg, hgA⟩ := exists_mem_iwahoriFiltration_coe_eq_one_add
+        (IsAdicComplete.le_jacobson _) one_ne_zero hA
+      exact ⟨⟨g, iwahoriFiltration_one.le hg⟩, hgA.trans (add_sub_cancel 1 A)⟩
   refine hf.completeSpace (IsClosed.isComplete ?_)
   rw [hrange]
-  refine IsClosed.preimage (continuous_id.sub continuous_const)
-    (AddSubgroup.isClosed_of_isOpen _ (AddSubgroup.isOpen_of_mem_nhds _ (g := 0) ?_))
-  exact_mod_cast (hasBasis_nhds_zero_iwahoriFiltration hadic).mem_of_mem (i := 1) trivial
+  exact IsClosed.preimage (continuous_id.sub continuous_const)
+    (AddSubgroup.isClosed_of_isOpen _ (AddSubgroup.isOpen_of_mem_nhds _ (g := 0)
+      ((hasBasis_nhds_zero_iwahoriRadicalPow hadic).mem_of_mem (i := 1) trivial)))
 
 end Topology
 
-/-! ### The valuation on the pro-`p` Iwahori subgroup of `GL_m` -/
+/-! ### The valuation on the matrices in `GL_m` -/
 
 variable [Fact p.Prime] [TopologicalSpace R] [IsTopologicalRing R]
 
-/-- **The `p`-valuation of the pro-`p` Iwahori subgroup.** Let `R` be complete for the topology of
-the ideal `I = pR`, let `p` not be a zero divisor in `R`, and let `p > m + 1`. On the matrices in
+/-- **The Iwahori `p`-valuation.** Let `R` be complete for the topology of the ideal `I = pR`, let
+`p` not be a zero divisor in `R`, and let `p > m + 1`. On the matrices in
 `GL_m(R)` which are upper unitriangular modulo `I`, the function
-`ω(g) = min_{i, j} (v_p((g - 1)_{i j}) + (j - i) / m)` is a `p`-valuation. The ideal is a separate
-argument so that the definition applies to `TauCeti.iwahoriOne (Fin m) R` when `p` generates the
-maximal ideal of a local ring `R`. -/
+`ω(g) = min_{i, j} (v_p((g - 1)_{i j}) + (j - i) / m)` is a `p`-valuation, where
+`v_p(x) = emultiplicity p x`. It is defined as the depth of `g - 1` for the Iwahori filtration,
+divided by `m`.
+
+The ideal is a separate argument so that the definition applies to `TauCeti.iwahoriOne (Fin m) R`,
+the pro-`p` Iwahori subgroup, when `p` generates the maximal ideal of a local ring `R`. -/
 noncomputable def iwahoriPValuation (hI : I = span {(p : R)}) (hadic : IsAdic I)
     [IsAdicComplete I R] (hp0 : (p : R) ∈ nonZeroDivisors R) (hmp : m + 1 < p) :
     PValuation p (upperUnitriangularCongruenceSubgroup (Fin m) I) where
-  toFun g := (iwahoriOrder (p : R) (((g : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) - 1) : ℝ≥0∞) / m
+  toFun g := (iwahoriDepth I (g.val.val - 1) : ℝ≥0∞) / m
   eq_top_iff' g := by
-    subst hI
-    rw [order_div_eq_top_iff, iwahoriOrder_eq_top_iff, sub_eq_zero, Units.val_eq_one,
+    rw [iwahoriDepth_div_eq_top_iff, iwahoriDepth_eq_top_iff, sub_eq_zero, Units.val_eq_one,
       OneMemClass.coe_eq_one]
   inv_lt' g := by
-    subst hI
     have hlt : (↑(p - 1 : ℕ) : ℝ≥0∞)⁻¹ < (m : ℝ≥0∞)⁻¹ :=
       ENNReal.inv_lt_inv.mpr (Nat.cast_lt.mpr (by omega))
     refine hlt.trans_le ?_
-    rw [← one_div, ← Nat.cast_one, natCast_div_le_order_div_iff, Nat.cast_one]
-    exact one_le_order g.property
+    rw [← one_div, ← Nat.cast_one, natCast_div_le_iwahoriDepth_div_iff, Nat.cast_one]
+    exact one_le_iwahoriDepth_sub_one_iff.mpr g.property
   min_le_mul_inv' g h := by
-    subst hI
     have hmono : Monotone fun a : ℕ∞ ↦ (a : ℝ≥0∞) / m := fun _ _ hab ↦
       ENNReal.div_le_div_right (ENat.toENNReal_le.mpr hab) _
     rw [← hmono.map_min]
-    exact hmono (min_le_order_mul_inv h.property)
+    exact hmono min_le_iwahoriDepth_mul_inv_sub_one
   add_le_commutator' g h := by
-    subst hI
     rw [ENNReal.div_add_div_same, ← ENat.toENNReal_add]
     gcongr
-    exact add_le_order_commutator g.property h.property
+    exact add_le_iwahoriDepth_commutatorElement_sub_one
+      (upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup g.property)
+      (upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup h.property)
   map_pow' g := by
     subst hI
-    rw [Subgroup.coe_pow, order_pow hp0 hmp g.property, order_add_div]
+    rw [Subgroup.coe_pow, iwahoriDepth_pow_sub_one hp0 hmp g.property, iwahoriDepth_add_div]
   hasBasis_nhds_one' := by
-    subst hI
-    refine (hasBasis_nhds_one_iwahori hadic).to_hasBasis (fun k _ ↦ ?_) fun r hr ↦ ?_
+    refine (hasBasis_nhds_one_iwahoriFiltration hadic).to_hasBasis (fun k _ ↦ ?_) fun r hr ↦ ?_
     · exact ⟨(k + 1 : ℕ), ENNReal.natCast_ne_top _, fun g hg ↦
-        iwahoriFiltration_antitone _ _ (by exact_mod_cast k.le_succ)
-          (mem_of_natCast_le_order_div k.succ_ne_zero hg)⟩
+        antitone_iwahoriFiltration k.le_succ (mem_iwahoriFiltration_iff_sub_one_mem.mpr
+          (mem_of_natCast_le_iwahoriDepth_div k.succ_ne_zero hg))⟩
     · obtain ⟨N, hN⟩ := ENNReal.exists_nat_gt hr
-      exact ⟨m * N + 1, trivial, fun g hg ↦ hN.le.trans (natCast_le_order_div_of_mem hg)⟩
-  completeSpace := by
-    subst hI
-    exact completeSpace_iwahori hadic
+      exact ⟨m * N, trivial, fun g hg ↦ hN.le.trans
+        (natCast_le_iwahoriDepth_div_of_mem (mem_iwahoriFiltration_iff_sub_one_mem.mp hg))⟩
+  completeSpace := completeSpace_upperUnitriangularCongruenceSubgroup hadic
 
 section Valuation
 
 variable (hI : I = span {(p : R)}) (hadic : IsAdic I) [IsAdicComplete I R]
   (hp0 : (p : R) ∈ nonZeroDivisors R) (hmp : m + 1 < p)
 
+/-- The value of the `p`-valuation at `g` is the depth of `g - 1` divided by `m`. The depth is
+computed in terms of `emultiplicity p` by `TauCeti.iwahoriDepth_span_singleton`. -/
 theorem iwahoriPValuation_apply (g : upperUnitriangularCongruenceSubgroup (Fin m) I) :
-    iwahoriPValuation hI hadic hp0 hmp g =
-      (iwahoriOrder (p : R) (((g : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) - 1) : ℝ≥0∞) / m :=
+    iwahoriPValuation hI hadic hp0 hmp g = (iwahoriDepth I (g.val.val - 1) : ℝ≥0∞) / m :=
   (rfl)
 
-/-- The filtration of the `p`-valuation is the filtration of the pro-`p` Iwahori subgroup by its
-intersections with the subsets `1 + J_k`, for `J_k` the Iwahori filtration of the matrices. -/
-theorem natCast_div_le_iwahoriPValuation_iff {k : ℕ} (hk : k ≠ 0)
+/-- The filtration of the `p`-valuation at the weights `k / m` is the Iwahori filtration. -/
+theorem natCast_div_le_iwahoriPValuation_iff {k : ℕ}
     (g : upperUnitriangularCongruenceSubgroup (Fin m) I) :
-    (k : ℝ≥0∞) / m ≤ iwahoriPValuation hI hadic hp0 hmp g ↔
-      ((g : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) - 1 ∈ iwahoriFiltration (p : R) m k := by
-  rw [iwahoriPValuation_apply, natCast_div_le_order_div_iff, natCast_le_iwahoriOrder_iff hk]
+    (k : ℝ≥0∞) / m ≤ iwahoriPValuation hI hadic hp0 hmp g ↔ g.val ∈ iwahoriFiltration m I k := by
+  rw [iwahoriPValuation_apply, natCast_div_le_iwahoriDepth_div_iff,
+    natCast_le_iwahoriDepth_sub_one_iff
+      (upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup g.property)]
 
-/-- The `p`-valuation is invariant under conjugation by the Iwahori subgroup, in particular by
-diagonal matrices with unit entries. -/
+/-- The `p`-valuation is invariant under conjugation by the matrices which are upper triangular
+modulo `I`, in particular by diagonal matrices with unit entries. -/
 theorem iwahoriPValuation_conj {t : GL (Fin m) R}
     (ht : t ∈ upperTriangularCongruenceSubgroup (Fin m) I)
-    {g g' : upperUnitriangularCongruenceSubgroup (Fin m) I}
-    (h : (g' : GL (Fin m) R) = t * g * t⁻¹) :
+    {g g' : upperUnitriangularCongruenceSubgroup (Fin m) I} (h : g'.val = t * g.val * t⁻¹) :
     iwahoriPValuation hI hadic hp0 hmp g' = iwahoriPValuation hI hadic hp0 hmp g := by
-  have h' : (g : GL (Fin m) R) = t⁻¹ * g' * t⁻¹⁻¹ := by rw [h]; group
-  subst hI
-  simp only [iwahoriPValuation_apply]
-  congr 2
-  refine le_antisymm ?_ ?_
-  · rw [h']
-    exact iwahoriOrder_conj_le (inv_mem ht)
-  · rw [h]
-    exact iwahoriOrder_conj_le ht
+  rw [iwahoriPValuation_apply, iwahoriPValuation_apply, h, iwahoriDepth_conj_sub_one ht]
 
-/-- **Lazard's theorem**: the `p`-valuation of the pro-`p` Iwahori subgroup is saturated. -/
+/-- **Lazard's theorem**: the `p`-valuation on the matrices in `GL_m(R)` which are upper
+unitriangular modulo `p` is saturated. -/
 theorem isSaturated_iwahoriPValuation :
     (iwahoriPValuation hI hadic hp0 hmp : PValuation p _).IsSaturated := by
   subst hI
   rw [PValuation.isSaturated_iff]
   intro x hx
-  -- the order of `x - 1` is greater than `m`
-  have hmx : ((1 + m : ℕ) : ℕ∞) ≤
-      iwahoriOrder (p : R) (((x : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) - 1) := by
+  -- the depth of `x - 1` is greater than `m`
+  have hmx : ((1 + m : ℕ) : ℕ∞) ≤ iwahoriDepth (span {(p : R)}) (x.val.val - 1) := by
     rw [add_comm, Nat.cast_add, Nat.cast_one, ENat.add_one_le_iff (ENat.natCast_ne_top m)]
     by_contra! hle
     refine hx.not_ge (le_trans (b := 1) ?_ ?_)
@@ -572,19 +487,17 @@ theorem isSaturated_iwahoriPValuation :
     · rw [ENNReal.le_div_iff_mul_le (.inl (by exact_mod_cast (by omega : p - 1 ≠ 0)))
         (.inl (ENNReal.natCast_ne_top _)), one_mul]
       exact_mod_cast Nat.sub_le p 1
-  rw [natCast_le_iwahoriOrder_iff (by omega)] at hmx
+  rw [natCast_le_iwahoriDepth_iff (by omega), ← mem_iwahoriFiltration_iff_sub_one_mem] at hmx
   refine (iwahoriPValuation rfl hadic hp0 hmp).exists_pow_eq_of_forall_exists_le
-    (S := {y | y ∈ Subgroup.centralizer (Subgroup.centralizer {x} : Set _)}) ?_ fun r hr ↦ ?_
-  · intro a ha b hb
-    have hax : a ∈ Subgroup.centralizer {x} := Subgroup.centralizer_le
-      (Set.singleton_subset_iff.mpr (Subgroup.mem_centralizer_singleton_iff.mpr rfl)) ha
-    exact Subgroup.mem_centralizer_iff.mp hb a hax
-  · -- a weight bound is a bound on the level
-    obtain ⟨k, -, hk⟩ := ((hasBasis_nhds_one_iwahori hadic).mem_iff).mp
-      ((iwahoriPValuation rfl hadic hp0 hmp).hasBasis_nhds_one.mem_of_mem hr)
-    obtain ⟨y, hy, hxy⟩ := exists_mem_centralizer_sub_mem hp0 hmp hmx k
-    exact ⟨y, hy, (PValuation.mem_filtration _ _ _).mp
-      (hk (iwahoriFiltration_antitone _ _ (by exact_mod_cast (by omega)) hxy))⟩
+    (S := {y | y ∈ Subgroup.centralizer (Subgroup.centralizer {x} : Set _)})
+      (fun a ha b hb ↦ commute_of_mem_centralizer_centralizer ha hb) fun r hr ↦ ?_
+  -- a weight bound is a bound on the level
+  obtain ⟨k, -, hk⟩ := ((hasBasis_nhds_one_iwahoriFiltration hadic).mem_iff).mp
+    ((iwahoriPValuation rfl hadic hp0 hmp).hasBasis_nhds_one.mem_of_mem hr)
+  obtain ⟨y, hy, hxy⟩ := exists_mem_centralizer_mul_inv_pow_mem
+    (IsAdicComplete.le_jacobson _) hp0 hmp hmx k
+  exact ⟨y, hy, (PValuation.mem_filtration _ _ _).mp
+    (hk (antitone_iwahoriFiltration (by omega : k ≤ k + 1 + m) hxy))⟩
 
 end Valuation
 
@@ -596,7 +509,8 @@ variable (hI : I = span {(p : R)}) (hadic : IsAdic I) [IsAdicComplete I R]
   (hp0 : (p : R) ∈ nonZeroDivisors R) (hmp : m + 1 < p)
 
 omit [Fact p.Prime] in
-/-- The matrices of determinant one in the pro-`p` Iwahori subgroup form a closed subgroup. -/
+/-- The matrices of determinant one which are upper unitriangular modulo `J` form a closed
+subgroup. -/
 private theorem isClosedEmbedding_subgroupComap_toGL [T0Space R] (J : Ideal R) :
     IsClosedEmbedding ((SpecialLinearGroup.toGL (n := Fin m) (R := R)).subgroupComap
       (upperUnitriangularCongruenceSubgroup (Fin m) J)) :=
@@ -615,9 +529,34 @@ noncomputable def iwahoriPValuationSL :
 theorem iwahoriPValuationSL_apply
     (g : (upperUnitriangularCongruenceSubgroup (Fin m) I).comap SpecialLinearGroup.toGL) :
     iwahoriPValuationSL hI hadic hp0 hmp g =
-      iwahoriPValuation hI hadic hp0 hmp
-        ⟨SpecialLinearGroup.toGL (g : SpecialLinearGroup (Fin m) R), g.property⟩ :=
+      iwahoriPValuation hI hadic hp0 hmp ⟨SpecialLinearGroup.toGL g.val, g.property⟩ :=
   PValuation.comap_apply _ _ _ _
+
+/-- The filtration of the `p`-valuation on the matrices of determinant one at the weights `k / m` is
+the Iwahori filtration. -/
+theorem natCast_div_le_iwahoriPValuationSL_iff {k : ℕ}
+    (g : (upperUnitriangularCongruenceSubgroup (Fin m) I).comap SpecialLinearGroup.toGL) :
+    (k : ℝ≥0∞) / m ≤ iwahoriPValuationSL hI hadic hp0 hmp g ↔
+      SpecialLinearGroup.toGL g.val ∈ iwahoriFiltration m I k := by
+  rw [iwahoriPValuationSL_apply, natCast_div_le_iwahoriPValuation_iff]
+
+/-- The `p`-valuation on the matrices of determinant one is invariant under conjugation by the
+matrices in `GL_m(R)` which are upper triangular modulo `I`, in particular by diagonal matrices with
+unit entries. -/
+theorem iwahoriPValuationSL_conj {t : GL (Fin m) R}
+    (ht : t ∈ upperTriangularCongruenceSubgroup (Fin m) I)
+    {g g' : (upperUnitriangularCongruenceSubgroup (Fin m) I).comap SpecialLinearGroup.toGL}
+    (h : SpecialLinearGroup.toGL g'.val = t * SpecialLinearGroup.toGL g.val * t⁻¹) :
+    iwahoriPValuationSL hI hadic hp0 hmp g' = iwahoriPValuationSL hI hadic hp0 hmp g := by
+  rw [iwahoriPValuationSL_apply, iwahoriPValuationSL_apply]
+  exact iwahoriPValuation_conj hI hadic hp0 hmp ht h
+
+omit [Fact p.Prime] [TopologicalSpace R] [IsTopologicalRing R] in
+private theorem coe_subgroupComap_toGL {H : Subgroup (GL (Fin m) R)}
+    (x : H.comap SpecialLinearGroup.toGL) :
+    ((SpecialLinearGroup.toGL.subgroupComap H x : H) : GL (Fin m) R) =
+      SpecialLinearGroup.toGL x.val :=
+  rfl
 
 /-- The `p`-valuation on the matrices of determinant one is saturated. -/
 theorem isSaturated_iwahoriPValuationSL :
@@ -627,30 +566,29 @@ theorem isSaturated_iwahoriPValuationSL :
     (isClosedEmbedding_subgroupComap_toGL I) ?_
   rintro y ⟨x, hx⟩
   -- The determinant of `y` is a `p`-th root of unity congruent to `1`, hence is `1`: the scalar
-  -- matrix with this entry is in the pro-`p` Iwahori subgroup, which has no `p`-torsion.
-  have hdet : GeneralLinearGroup.det (y : GL (Fin m) R) ^ p = 1 := by
-    have hx' := congrArg (fun z : upperUnitriangularCongruenceSubgroup (Fin m) I ↦
-      GeneralLinearGroup.det (z : GL (Fin m) R)) hx
-    simp only [Subgroup.coe_pow, _root_.map_pow] at hx'
-    rw [← hx']
-    exact Units.ext (x : SpecialLinearGroup (Fin m) R).det_coe
-  have hdet1 : GeneralLinearGroup.det (y : GL (Fin m) R) = 1 := by
+  -- matrix with this entry is upper unitriangular modulo `I`, and the group of these matrices has
+  -- no `p`-torsion.
+  have hdet : GeneralLinearGroup.det y.val ^ p = 1 := by
+    rw [← _root_.map_pow, ← Subgroup.coe_pow, ← hx, coe_subgroupComap_toGL,
+      SpecialLinearGroup.coeToGL_det]
+  have hdet1 : GeneralLinearGroup.det y.val = 1 := by
     rcases m.eq_zero_or_pos with rfl | hm
     · exact Units.ext Matrix.det_isEmpty
-    have hmem : GeneralLinearGroup.scalar (Fin m) (GeneralLinearGroup.det (y : GL (Fin m) R)) ∈
+    have hmem : GeneralLinearGroup.scalar (Fin m) (GeneralLinearGroup.det y.val) ∈
         upperUnitriangularCongruenceSubgroup (Fin m) I := by
       refine mem_upperUnitriangularCongruenceSubgroup_iff.mpr ⟨fun i j hji ↦ ?_, fun i ↦ ?_⟩
       · simp [Matrix.scalar_apply, Matrix.diagonal_apply_ne _ hji.ne']
-      · simpa [Matrix.scalar_apply] using det_sub_one_mem y.property
+      · simpa [Matrix.scalar_apply] using
+          det_sub_one_mem_of_mem_upperUnitriangularCongruenceSubgroup y.property
     have hone := ((iwahoriPValuation hI hadic hp0 hmp).pow_eq_one_iff ⟨_, hmem⟩).mp
       (Subtype.ext (by
         rw [Subgroup.coe_pow, ← _root_.map_pow, hdet, _root_.map_one, Subgroup.coe_one]))
     have : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
     exact GeneralLinearGroup.scalar_injective (by simpa using congrArg Subtype.val hone)
-  have hdet' : ((y : GL (Fin m) R) : Matrix (Fin m) (Fin m) R).det = 1 := by
-    simpa using congrArg Units.val hdet1
-  have hy : SpecialLinearGroup.toGL ⟨_, hdet'⟩ = (y : GL (Fin m) R) := Units.ext rfl
-  exact ⟨⟨⟨_, hdet'⟩, Subgroup.mem_comap.mpr (hy.symm.subst y.property)⟩, Subtype.ext hy⟩
+  obtain ⟨s, hs⟩ : y.val ∈ (SpecialLinearGroup.toGL : SpecialLinearGroup (Fin m) R →* _).range := by
+    rwa [SpecialLinearGroup.range_toGL_eq_ker_det, MonoidHom.mem_ker]
+  refine ⟨⟨s, Subgroup.mem_comap.mpr (hs ▸ y.property)⟩, Subtype.ext ?_⟩
+  rw [coe_subgroupComap_toGL, hs]
 
 end SpecialLinear
 
@@ -658,70 +596,45 @@ end SpecialLinear
 
 section FinTwo
 
-omit [Fact p.Prime] [TopologicalSpace R] [IsTopologicalRing R] in
-private theorem emultiplicity_mul_self_left (hp0 : (p : R) ∈ nonZeroDivisors R) (a : R) :
-    emultiplicity (p : R) (p * a) = emultiplicity (p : R) a + 1 := by
-  refine ENat.eq_of_forall_natCast_le_iff fun k ↦ ?_
-  cases k with
-  | zero => simp
-  | succ k =>
-    rw [Nat.cast_add, Nat.cast_one, ENat.add_le_add_iff_right ENat.one_ne_top,
-      ← Nat.cast_one, ← Nat.cast_add, ← pow_dvd_iff_le_emultiplicity,
-      ← pow_dvd_iff_le_emultiplicity, pow_succ',
-      (isRegular_iff_mem_nonZeroDivisors.mpr hp0).left.dvd_cancel_left]
-
-omit [Fact p.Prime] [TopologicalSpace R] [IsTopologicalRing R] in
-private theorem iwahoriOrder_fin_two (hp0 : (p : R) ∈ nonZeroDivisors R) (a b c d : R) :
-    iwahoriOrder (p : R) !![p * a, b; p * c, p * d] =
-      min (min (2 * (1 + emultiplicity (p : R) a)) (2 * emultiplicity (p : R) b + 1))
-        (min (2 * emultiplicity (p : R) c + 1) (2 * (1 + emultiplicity (p : R) d))) := by
-  have hinf (f : Fin 2 → ℕ∞) : ⨅ i, f i = min (f 0) (f 1) :=
-    le_antisymm (le_min (iInf_le _ _) (iInf_le _ _))
-      (le_iInf (Fin.forall_fin_two.mpr ⟨min_le_left _ _, min_le_right _ _⟩))
-  have hc (e : ℕ∞) : 2 * (e + 1) - 1 = 2 * e + 1 := by
-    cases e with
-    | top => simp
-    | coe n => norm_cast
-  have hd (e : ℕ∞) : 2 * (e + 1) + 1 - 1 = 2 * (e + 1) := by
-    cases e with
-    | top => simp
-    | coe n => norm_cast
-  simp only [iwahoriOrder_def, hinf]
-  simp [emultiplicity_mul_self_left hp0, hc, hd, add_comm (1 : ℕ∞)]
-
 variable (hI : I = span {(p : R)}) (hadic : IsAdic I) [IsAdicComplete I R]
   (hp0 : (p : R) ∈ nonZeroDivisors R) (hmp : 2 + 1 < p) {a b c d : R}
 
-/-- **The `p`-valuation of the pro-`p` Iwahori subgroup of `GL₂(R)`** at the matrix
+/-- **The `p`-valuation of the matrices in `GL₂(R)` which are upper unitriangular modulo `p`** at
 `(1 + pa, b; pc, 1 + pd)` is the minimum of `1 + v(a)`, `1/2 + v(b)`, `1/2 + v(c)` and
-`1 + v(d)`, for `v` the `p`-adic valuation of `R`. -/
+`1 + v(d)`, where `v(x) = emultiplicity p x` is the multiplicity of `p` in `x`. -/
 theorem iwahoriPValuation_fin_two_apply {g : upperUnitriangularCongruenceSubgroup (Fin 2) I}
-    (hg : ((g : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) = !![1 + p * a, b; p * c, 1 + p * d]) :
+    (hg : g.val.val = !![1 + p * a, b; p * c, 1 + p * d]) :
     iwahoriPValuation hI hadic hp0 hmp g =
       min (min (1 + (emultiplicity (p : R) a : ℝ≥0∞)) (2⁻¹ + (emultiplicity (p : R) b : ℝ≥0∞)))
         (min (2⁻¹ + (emultiplicity (p : R) c : ℝ≥0∞))
           (1 + (emultiplicity (p : R) d : ℝ≥0∞))) := by
+  subst hI
   have hsub : !![1 + p * a, b; p * c, 1 + p * d] - 1 = !![(p : R) * a, b; p * c, p * d] := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp
   have hmono : Monotone fun e : ℕ∞ ↦ (e : ℝ≥0∞) / 2 := fun _ _ h ↦
     ENNReal.div_le_div_right (ENat.toENNReal_le.mpr h) _
-  have hdiag (e : ℕ∞) : ((2 * (1 + e) : ℕ∞) : ℝ≥0∞) / 2 = 1 + e := by
+  have hdiag (e : ℕ∞) : ((2 * (e + 1) : ℕ∞) : ℝ≥0∞) / 2 = 1 + e := by
     rw [ENat.toENNReal_mul, ENat.toENNReal_add]
-    simp [ENNReal.mul_div_right_comm, ENNReal.div_self]
+    simp [ENNReal.mul_div_right_comm, ENNReal.div_self, add_comm]
   have hoff (e : ℕ∞) : ((2 * e + 1 : ℕ∞) : ℝ≥0∞) / 2 = 2⁻¹ + e := by
     rw [ENat.toENNReal_add, ENat.toENNReal_mul, ENNReal.add_div]
     simp [ENNReal.mul_div_right_comm, ENNReal.div_self, add_comm]
-  rw [iwahoriPValuation_apply, hg, hsub, iwahoriOrder_fin_two hp0, Nat.cast_ofNat,
-    hmono.map_min, hmono.map_min, hmono.map_min, hdiag, hdiag, hoff, hoff]
+  have hlow (e : ℕ∞) : 2 * (e + 1) - 1 = 2 * e + 1 := by
+    cases e with
+    | top => simp
+    | coe n => norm_cast
+  have hmul (x : R) : emultiplicity (p : R) (p * x) = emultiplicity (p : R) x + 1 :=
+    (isRegular_iff_mem_nonZeroDivisors.mpr hp0).left.emultiplicity_mul_self_left x
+  rw [iwahoriPValuation_apply, hg, hsub, iwahoriDepth_span_singleton_fin_two, hmul, hmul, hmul,
+    hlow, Nat.cast_ofNat, hmono.map_min, hmono.map_min, hmono.map_min, hdiag, hdiag, hoff, hoff]
 
-/-- **The `p`-valuation of the pro-`p` Iwahori subgroup of `SL₂(R)`** at the matrix
+/-- **The `p`-valuation of the matrices in `SL₂(R)` which are upper unitriangular modulo `p`** at
 `(1 + pa, b; pc, 1 + pd)` is the minimum of `1 + v(a)`, `1/2 + v(b)`, `1/2 + v(c)` and
-`1 + v(d)`, for `v` the `p`-adic valuation of `R`. -/
+`1 + v(d)`, where `v(x) = emultiplicity p x` is the multiplicity of `p` in `x`. -/
 theorem iwahoriPValuationSL_fin_two_apply
     {g : (upperUnitriangularCongruenceSubgroup (Fin 2) I).comap SpecialLinearGroup.toGL}
-    (hg : ((g : SpecialLinearGroup (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) =
-      !![1 + p * a, b; p * c, 1 + p * d]) :
+    (hg : g.val.val = !![1 + p * a, b; p * c, 1 + p * d]) :
     iwahoriPValuationSL hI hadic hp0 hmp g =
       min (min (1 + (emultiplicity (p : R) a : ℝ≥0∞)) (2⁻¹ + (emultiplicity (p : R) b : ℝ≥0∞)))
         (min (2⁻¹ + (emultiplicity (p : R) c : ℝ≥0∞))

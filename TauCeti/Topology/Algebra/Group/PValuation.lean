@@ -10,6 +10,7 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.Data.Nat.Prime.Defs
 import Mathlib.Tactic.Group
+import TauCeti.Topology.Algebra.IsUniformGroup.Defs
 
 /-!
 # p-valuations on topological groups
@@ -17,9 +18,9 @@ import Mathlib.Tactic.Group
 A `p`-valuation is an extended real weight on a group. Its finite superlevel sets
 are a neighbourhood basis at the identity, and the group is complete for its group uniformity.
 Saturation says that elements of weight strictly greater than `p / (p - 1)` have `p`-th roots.
-By completeness it suffices to find such roots up to elements of arbitrarily large weight
-(`TauCeti.PValuation.exists_pow_eq_of_forall_exists_le`). A `p`-valuation restricts to every closed
-subgroup (`TauCeti.PValuation.comap`).
+By completeness it suffices to find pairwise commuting approximate roots, up to elements of
+arbitrarily large weight (`TauCeti.PValuation.exists_pow_eq_of_forall_exists_le`). A `p`-valuation
+restricts to every closed subgroup (`TauCeti.PValuation.comap`).
 
 ## References
 
@@ -303,14 +304,10 @@ def comap (f : H →* G) (hf : IsClosedEmbedding f) : PValuation p H where
     let _ := IsTopologicalGroup.rightUniformSpace G
     let _ := IsTopologicalGroup.rightUniformSpace H
     have := v.completeSpace
-    have hu : IsUniformInducing f := by
-      refine ⟨?_⟩
-      rw [uniformity_eq_comap_nhds_one' G, uniformity_eq_comap_nhds_one' H,
-        hf.isInducing.nhds_eq_comap, _root_.map_one, comap_comap, comap_comap]
-      congr 1
-      ext q
-      simp
-    exact hu.completeSpace hf.isClosed_range.isComplete
+    have := IsTopologicalGroup.isRightUniformGroup G
+    have := IsTopologicalGroup.isRightUniformGroup H
+    exact (MonoidHom.isUniformInducing_of_isInducing_right hf.isInducing).completeSpace
+      hf.isClosed_range.isComplete
 
 @[simp]
 theorem comap_apply (f : H →* G) (hf : IsClosedEmbedding f) (x : H) : v.comap f hf x = v (f x) :=
