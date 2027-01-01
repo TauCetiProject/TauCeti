@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.EilenbergMacLane
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.UniquelyDivisible
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.TwoDivisible
-public import TauCeti.AlgebraicTopology.Singular.Coefficients.ModTwo
+public import TauCeti.AlgebraicTopology.Singular.Coefficients.ModTwo.Basic
 
 /-!
 # Mod-two acyclic Eilenberg--Mac Lane spaces
