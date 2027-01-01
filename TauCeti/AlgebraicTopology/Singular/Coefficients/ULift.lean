@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Category.ModuleCat.ULift
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.MapCoefficients
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
@@ -52,6 +53,8 @@ multiplication `ULift ℤ ⊗ ULift ℤ ≅ ULift ℤ` (`ModuleCat.uliftTensorSe
   exactly when it does in the other.
 * `TauCeti.uliftIntHomologyIso`: singular homology with coefficients in `ULift ℤ` is singular
   homology with coefficients in `ℤ`.
+* `TauCeti.uliftIntIso_hom_comp_unitToRestrictScalars`: the isomorphism `ULift ℤ ≅ ℤ` followed by
+  a ring homomorphism `f : ℤ →+* k` is the coefficient map `x ↦ f x.down`.
 * `TauCeti.tensorHom_uliftIntIso_hom_comp_leftUnitor_hom`: the isomorphism `ULift ℤ ≅ ℤ`
   carries the multiplication of `ULift ℤ` to the multiplication of `ℤ`, and
   `TauCeti.uliftIntIso_inv_comp_uliftTensorSelfIso_inv` carries the diagonal `n ↦ 1 ⊗ n` of
@@ -248,6 +251,16 @@ theorem uliftIntIso_hom_apply (x : ULift.{0} ℤ) : uliftIntIso.hom.hom x = x.do
 @[simp]
 theorem uliftIntIso_inv_apply (x : ℤ) : uliftIntIso.inv.hom x = ULift.up x :=
   (rfl)
+
+/-- Forgetting the lift and then applying a ring homomorphism `f : ℤ →+* k` is the map
+`ULift ℤ → k`, `x ↦ f x.down`. -/
+@[reassoc]
+theorem uliftIntIso_hom_comp_unitToRestrictScalars {k : Type} [Ring k] (f : ℤ →+* k) :
+    uliftIntIso.hom ≫ ModuleCat.unitToRestrictScalars f =
+      ModuleCat.uliftUnitToRestrictScalars f := by
+  ext x
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, uliftIntIso_hom_apply,
+    ModuleCat.unitToRestrictScalars_apply, ModuleCat.uliftUnitToRestrictScalars_apply]
 
 open MonoidalCategory in
 /-- Forgetting the lifts and multiplying is multiplying `ULift ℤ` coefficients and forgetting the

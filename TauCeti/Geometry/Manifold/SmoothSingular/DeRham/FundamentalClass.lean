@@ -70,35 +70,10 @@ theorem singularKronecker_deRhamHom_mk_fundamentalClassOver_eq_integralTopForm [
         (deRhamHom I C (n + 1) (deRhamCohomology.mk I (n + 1) η))).hom
       ((o.toHomologicalOrientation hW).fundamentalClassOver hW ℝ) =
       integralTopForm o η.val.val := by
-  -- The real fundamental class is the real image of the integral fundamental class: both come from
-  -- the fundamental class with coefficients `ULift ℤ`, along coefficient maps which agree.
-  have hc : uliftIntIso.hom ≫ ModuleCat.unitToRestrictScalars (Int.castRingHom ℝ) =
-      ModuleCat.uliftUnitToRestrictScalars (Int.castRingHom ℝ) := by
-    ext x
-    rw [ModuleCat.hom_comp, LinearMap.comp_apply, uliftIntIso_hom_apply,
-      ModuleCat.unitToRestrictScalars_apply, ModuleCat.uliftUnitToRestrictScalars_apply]
-  have hρ : ((SSet.chainComplexFunctor _).map uliftIntIso.hom).app _ ≫
-      (TopCat.of C).restrictScalarsChainMap (Int.castRingHom ℝ)
-        (ModuleCat.unitToRestrictScalars (Int.castRingHom ℝ)) =
-      (TopCat.of C).restrictScalarsChainMap (Int.castRingHom ℝ)
-        (ModuleCat.uliftUnitToRestrictScalars (Int.castRingHom ℝ)) := by
-    ext k : 1
-    refine SSet.chainComplex_hom_ext fun σ ↦ ?_
-    simp [← hc]
-  have h : ((singularHomologyFunctor (ModuleCat.{0} ℤ) (n + 1)).map uliftIntIso.hom).app
-        (TopCat.of C) ≫ (TopCat.of C).restrictScalarsHomologyMap (Int.castRingHom ℝ)
-          (ModuleCat.unitToRestrictScalars (Int.castRingHom ℝ)) (n + 1) =
-      (TopCat.of C).restrictScalarsHomologyMap (Int.castRingHom ℝ)
-        (ModuleCat.uliftUnitToRestrictScalars (Int.castRingHom ℝ)) (n + 1) := by
-    rw [TopCat.restrictScalarsHomologyMap_eq, TopCat.restrictScalarsHomologyMap_eq, ← hρ,
-      HomologicalComplex.homologyMap_comp, Category.assoc]
-    -- The map induced on singular homology by a coefficient map is, by definition, the map
-    -- induced on the homology of singular chains.
-    rfl
-  rw [HomologicalOrientation.fundamentalClassOver_def]
-  exact (congrArg _ (ConcreteCategory.congr_hom h _)).symm.trans
-    ((singularKronecker_deRhamHom_mk_restrictScalarsHomologyMap η _).trans
-      ((congrArg _ (HomologicalOrientation.intFundamentalClass_def _ hW).symm).trans
-        (closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm hW o η)))
+  rw [HomologicalOrientation.fundamentalClassOver_eq_restrictScalarsHomologyMap_intFundamentalClass]
+  -- `exact` matches the unit `𝟙_ (ModuleCat ℤ)` in the type of `intFundamentalClass` with the
+  -- coefficient module `ModuleCat.of ℤ ℤ` of the period; the two agree definitionally.
+  exact (singularKronecker_deRhamHom_mk_restrictScalarsHomologyMap η _).trans
+    (closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm hW o η)
 
 end TauCeti
