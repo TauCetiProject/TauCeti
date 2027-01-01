@@ -51,8 +51,8 @@ private theorem coe_displacementLift (γ : Path x y) (t : I) :
       rw [displacementLift]
       exact congrFun (IsCoveringMap.liftPath_lifts ..) t
     _ = γ t - x := by
-      rw [Path.coe_toContinuousMap, Path.map_coe, Function.comp_apply]
-      rfl
+      rw [Path.coe_toContinuousMap, Path.map_coe, Function.comp_apply,
+        displacementTranslate, ContinuousMap.coe_mk]
 
 /-- The signed endpoint displacement of a path in a real circle, measured in the covering line. -/
 noncomputable def addCircleDisplacement (γ : Path x y) : ℝ :=
@@ -98,12 +98,14 @@ private theorem exists_displacementLift_path (γ : Path x y) {d : ℝ}
     ∃ (u : Path (0 : ℝ) d) (h₀ : x = displacementProject x 0)
       (h₁ : y = displacementProject x d),
       (u.map (displacementProject x).continuous).cast h₀ h₁ = γ := by
-  refine ⟨⟨displacementLift γ, displacementLift_zero γ, hd⟩, ?_, ?_, ?_⟩
+  have htarget : displacementLift γ 1 = d := by
+    simpa only [addCircleDisplacement] using hd
+  refine ⟨⟨displacementLift γ, displacementLift_zero γ, htarget⟩, ?_, ?_, ?_⟩
   · simp [displacementProject]
   · simp [displacementProject, ← hd]
   · ext t
-    rw [Path.cast_coe, Path.map_coe, Function.comp_apply]
-    exact add_eq_of_eq_sub (coe_displacementLift γ t)
+    rw [Path.cast_coe, Path.map_coe, Function.comp_apply, displacementProject,
+      ContinuousMap.coe_mk, Path.coe_mk', coe_displacementLift, sub_add_cancel]
 
 /-- At fixed endpoints, displacement is a complete invariant of path homotopy. -/
 theorem addCircleDisplacement_eq_iff_homotopic (γ δ : Path x y) :
