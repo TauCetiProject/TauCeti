@@ -29,6 +29,8 @@ The statements hold for all pseudofunctors on schemes.
   `TauCeti.AlgebraicGeometry.SchPseudofunctor.pointSetMap_fst_pointSetMap_snd_surjective`: the
   points of `X ×_Z Y` map onto the fibre product of the point sets.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.range_pointSetMap_fst`: the image of a base change.
+* `TauCeti.AlgebraicGeometry.SchPseudofunctor.pointSetMap_snd_surjective_iff`: surjectivity on
+  points may be tested after a base change which is surjective on points.
 
 ## References
 
@@ -108,5 +110,29 @@ theorem range_pointSetMap_fst (f : X ⟶ Z) (g : Y ⟶ Z) :
     Set.range (pointSetMap (twoFiberProduct.fst.{u + 1, u} f g)) =
       pointSetMap f ⁻¹' Set.range (pointSetMap g) := by
   simpa only [Set.preimage_univ, Set.image_univ] using image_pointSetMap_fst_preimage_snd f g .univ
+
+/-- The projection `X ×_Z Y ⟶ X` is surjective on points if `Y ⟶ Z` is. -/
+theorem pointSetMap_fst_surjective (f : X ⟶ Z) {g : Y ⟶ Z}
+    (hg : Function.Surjective (pointSetMap g)) :
+    Function.Surjective (pointSetMap (twoFiberProduct.fst.{u + 1, u} f g)) := by
+  rw [← Set.range_eq_univ, range_pointSetMap_fst, hg.range_eq, Set.preimage_univ]
+
+/-- The projection `X ×_Z Y ⟶ Y` is surjective on points if `X ⟶ Z` is. -/
+theorem pointSetMap_snd_surjective {f : X ⟶ Z} (hf : Function.Surjective (pointSetMap f))
+    (g : Y ⟶ Z) :
+    Function.Surjective (pointSetMap (twoFiberProduct.snd.{u + 1, u} f g)) := fun q ↦
+  let ⟨_, hp⟩ := hf (pointSetMap g q)
+  let ⟨r, _, hr⟩ := exists_pointSetMap_fst_eq_pointSetMap_snd_eq f g hp
+  ⟨r, hr⟩
+
+/-- Surjectivity on points may be tested after a base change which is surjective on points. -/
+theorem pointSetMap_snd_surjective_iff (f : X ⟶ Z) {g : Y ⟶ Z}
+    (hg : Function.Surjective (pointSetMap g)) :
+    Function.Surjective (pointSetMap (twoFiberProduct.snd.{u + 1, u} f g)) ↔
+      Function.Surjective (pointSetMap f) := by
+  refine ⟨fun h z ↦ ?_, fun h ↦ pointSetMap_snd_surjective h g⟩
+  obtain ⟨q, rfl⟩ := hg z
+  obtain ⟨r, rfl⟩ := h q
+  exact ⟨_, pointSetMap_fst_eq_pointSetMap_snd f g r⟩
 
 end TauCeti.AlgebraicGeometry.SchPseudofunctor

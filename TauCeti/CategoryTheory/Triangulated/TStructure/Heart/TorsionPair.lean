@@ -9,7 +9,12 @@ public import TauCeti.CategoryTheory.Abelian.TorsionPair
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart.Basic
 
 /-!
-# The torsion pair of a heart defined by a second t-structure
+# Torsion pairs in the heart of a t-structure
+
+Let `s` be a t-structure on a pretriangulated category `C`, with abelian heart `H`. For any
+torsion pair `(T, F)` of `H`, the torsion sequence of an object of `H` is a distinguished triangle
+of `C`, so the heart of `s`, as a class of objects of `C`, consists of the extensions of objects of
+`F` by objects of `T`.
 
 Let `t` and `s` be t-structures on a triangulated category with `t.le 0 ≤ s.le 0 ≤ t.le 1`, and let
 the abelian category `H` be a heart of `s`, with inclusion `s.ιHeart : H ⥤ C`. The truncation
@@ -19,6 +24,9 @@ sequence of `H`. Hence the objects of `H` which are `≤ 0` for `t`, and those w
 
 ## Main results
 
+* `CategoryTheory.Triangulated.TStructure.heart_eq_extensionProduct`: the heart of `s` consists of
+  the objects `X` sitting in a distinguished triangle `A ⟶ X ⟶ B ⟶ A⟦1⟧` with `A` in `T` and `B`
+  in `F`, for any torsion pair `(T, F)` of a heart of `s`.
 * `CategoryTheory.Triangulated.TStructure.torsionPair_inverseImage_ιHeart`: the torsion pair of a
   heart of `s` defined by `t`.
 -/
@@ -32,6 +40,22 @@ open Abelian Limits Pretriangulated
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
   {t s : TStructure C}
+
+/-- Let `(T, F)` be a torsion pair of a heart `H` of `s`. An object of `C` lies in the heart of `s`
+if and only if it sits in a distinguished triangle `A ⟶ X ⟶ B ⟶ A⟦1⟧` with `A` isomorphic to an
+object of `T` and `B` isomorphic to an object of `F`. -/
+theorem heart_eq_extensionProduct {H : Type*} [Category* H] [Abelian H] [s.Heart H]
+    {T F : ObjectProperty H} (h : TorsionPair T F) :
+    s.heart = (T.map s.ιHeart).extensionProduct (F.map s.ιHeart) := by
+  refine le_antisymm (fun X hX ↦ ?_) (ObjectProperty.extensionProduct_le_of_isTriangulatedClosed₂
+    (fun _ ⟨Y, _, ⟨e⟩⟩ ↦ s.heart.prop_of_iso e (s.ιHeart_obj_mem Y))
+    fun _ ⟨Y, _, ⟨e⟩⟩ ↦ s.heart.prop_of_iso e (s.ιHeart_obj_mem Y))
+  -- The torsion sequence of `X` is a distinguished triangle.
+  obtain ⟨Y, ⟨e⟩⟩ := s.exists_iso_ιHeart_obj H hX
+  obtain ⟨A, B, i, p, w, hS, hA, hB⟩ := h.exists_shortExact Y
+  obtain ⟨δ, hδ⟩ := s.exists_distTriang_of_shortExact hS
+  exact ObjectProperty.prop_of_iso _ e
+    ⟨_, _, _, _, _, hδ, T.prop_map_obj _ hA, F.prop_map_obj _ hB⟩
 
 /-- Let `t` and `s` be t-structures such that `t.le 0 ≤ s.le 0` and `t.ge 1 ≤ s.ge 0`, or
 equivalently `t.le 0 ≤ s.le 0 ≤ t.le 1`, and let `H` be a heart of `s`. Then the objects of `H`

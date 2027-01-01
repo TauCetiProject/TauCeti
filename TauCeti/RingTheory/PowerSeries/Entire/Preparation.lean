@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.PowerSeries.Entire.Division
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Normalization
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.PowerSeries.Entire.Coprime
-import TauCeti.RingTheory.PowerSeries.Map
+import TauCeti.RingTheory.PowerSeries.Restricted.Map
 import TauCeti.RingTheory.PowerSeries.Weierstrass.Nested
 
 /-!

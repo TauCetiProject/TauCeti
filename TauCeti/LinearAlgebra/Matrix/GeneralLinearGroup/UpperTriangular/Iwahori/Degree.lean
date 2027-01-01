@@ -25,6 +25,10 @@ to the ordinary Iwahori subgroup. In particular, a diagonal with a uniformizer o
 segment of size `r` and ones elsewhere has degree `q ^ (r * (n - r))` in rank `n` over a
 valuation subring with residue field of size `q`
 (`ValuationSubring.relIndex_toConjAct_diagGL_ite_smul_map_iwahori`).
+For an antitone integral exponent vector, the degree is `q` raised to the sum of the exponent
+differences over all strictly ordered pairs
+(`ValuationSubring.relIndex_toConjAct_diagGL_zpow_smul_map_iwahoriOne`,
+`ValuationSubring.relIndex_toConjAct_diagGL_zpow_smul_map_iwahori`).
 
 Let `K` be a field with a valuation subring `𝒪` and valuation `v`, and let `I₁ ⊆ GL_m(K)` be the
 image of the pro-`p` Iwahori subgroup `TauCeti.iwahoriOne m 𝒪`. For a diagonal matrix `t` that
@@ -379,6 +383,43 @@ theorem relIndex_toConjAct_diagGL_ite_smul_map_iwahori (P : m → Prop) [Decidab
         (Fintype.card {i : m // P i} * Fintype.card {i : m // ¬P i}) := by
   rw [RingHom.relIndex_toConjAct_diagGL_smul_map_iwahori,
     A.relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne hϖ_lt hϖ_max P hP]
+
+/-- For an antitone integral exponent vector `μ`, the pro-`p` Iwahori degree of the diagonal
+with entries `ϖ ^ μ i` is the residue field cardinality raised to the sum of the differences
+`μ i - μ j` over `i < j`. Individual exponents may be negative. -/
+theorem relIndex_toConjAct_diagGL_zpow_smul_map_iwahoriOne (μ : m → ℤ) (hμ : Antitone μ) :
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ ϖ ^ μ i) •
+          (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))).relIndex
+        ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) =
+      Nat.card (IsLocalRing.ResidueField A) ^
+        ∑ p : {p : m × m // p.1 < p.2}, (μ p.val.1 - μ p.val.2).toNat := by
+  have hpos : 0 < A.valuation (ϖ : K) := by simp [pos_iff_ne_zero]
+  have hmono : Monotone fun i ↦ A.valuation ((ϖ ^ μ i : Kˣ) : K) := by
+    intro i j hij
+    simp only [Units.val_zpow_eq_zpow_val, map_zpow₀]
+    exact zpow_le_zpow_right_of_le_one₀ hpos hϖ_lt.le (hμ hij)
+  rw [TauCeti.relIndex_toConjAct_diagGL_smul_map_iwahoriOne A hmono,
+    ← Finset.prod_pow_eq_pow_sum]
+  refine Finset.prod_congr rfl fun p _ ↦ ?_
+  -- Only the ratio of two diagonal entries must be integral.
+  have hd : 0 ≤ μ p.val.1 - μ p.val.2 := sub_nonneg.mpr (hμ p.property.le)
+  rw [Units.val_zpow_eq_zpow_val, Units.val_zpow_eq_zpow_val, ← zpow_sub₀ ϖ.ne_zero]
+  have hr : (ϖ : K) ^ (μ p.val.1 - μ p.val.2) =
+      (ϖ : K) ^ (μ p.val.1 - μ p.val.2).toNat := by
+    rw [← zpow_natCast, Int.toNat_of_nonneg hd]
+  rw [hr, A.relIndex_leAddSubgroup_pow hϖ_lt hϖ_max ϖ.ne_zero]
+
+/-- For an antitone integral exponent vector `μ`, the ordinary Iwahori degree of the diagonal
+with entries `ϖ ^ μ i` is the residue field cardinality raised to the sum of the differences
+`μ i - μ j` over `i < j`. Individual exponents may be negative. -/
+theorem relIndex_toConjAct_diagGL_zpow_smul_map_iwahori (μ : m → ℤ) (hμ : Antitone μ) :
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ ϖ ^ μ i) •
+          (iwahori m A).map (GeneralLinearGroup.map (algebraMap A K))).relIndex
+        ((iwahori m A).map (GeneralLinearGroup.map (algebraMap A K))) =
+      Nat.card (IsLocalRing.ResidueField A) ^
+        ∑ p : {p : m × m // p.1 < p.2}, (μ p.val.1 - μ p.val.2).toNat := by
+  rw [RingHom.relIndex_toConjAct_diagGL_smul_map_iwahori,
+    A.relIndex_toConjAct_diagGL_zpow_smul_map_iwahoriOne hϖ_lt hϖ_max μ hμ]
 
 /-- For a uniformizer `ϖ : Kˣ` of `A` and `[OrderBot m]`, the pro-`p` Iwahori double-coset index
 of `GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ)` is `q ^ (Fintype.card m - 1)`. -/

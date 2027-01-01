@@ -45,11 +45,17 @@ trivially on the characters.
 
 * `TauCeti.Pinning.exists_comapOfIso_innerConjugationIso_eq_reindex`: any two pinnings over an
   algebraically closed field of characteristic zero are conjugate, up to reindexing.
+  `TauCeti.Pinning.exists_comapOfIso_innerAut_eq_reindex` states this for `innerAut`.
 * `TauCeti.Pinning.comapOfIso_innerConjugationIso_eq_reindex_iff`: the inner automorphism of a point
   carries a pinning to a reindexing of itself exactly when the point is central and the reindexing
   is trivial.
 * `TauCeti.Pinning.comapOfIso_innerConjugationIso_mapValue_eq_reindex`: conjugacy of pinnings by a
   point, up to reindexing, is compatible with change of the value algebra of the point.
+* `TauCeti.Pinning.comapOfIso_innerConjugationIso_trans_eq_reindex_iff`: if an isomorphism matches
+  two pinnings, up to reindexing, then its composite with the inner automorphism of a point does so
+  exactly when the point is central and the two reindexings are equal.
+* `TauCeti.Pinning.exists_comapOfIso_innerAut_eq_reindex_iff_isCentralPoint`: the points which
+  conjugate one pinning to another form a coset of the group of central points.
 
 ## References
 
@@ -104,6 +110,12 @@ theorem exists_comapOfIso_innerConjugationIso_eq_reindex (P Q : Pinning k H r) :
   rw [CommHopfAlgCat.innerConjugationIso_mul, ← comapOfIso_comapOfIso, ← ht, comapOfIso_comapOfIso,
     ← CommHopfAlgCat.innerConjugationIso_mul, inv_mul_cancel,
     CommHopfAlgCat.innerConjugationIso_one, comapOfIso_refl]
+
+/-- Any two pinnings of a group are conjugate by a point, up to reindexing. -/
+theorem exists_comapOfIso_innerAut_eq_reindex (P P' : Pinning k H r) :
+    ∃ x φ, P'.comapOfIso (H.innerAut x).asIso = P.reindex φ := by
+  obtain ⟨x, φ, h⟩ := exists_comapOfIso_innerConjugationIso_eq_reindex P' P
+  exact ⟨x⁻¹, φ, by rwa [CommHopfAlgCat.innerAut_asIso, inv_inv]⟩
 
 private theorem eq_refl_of_comapOfIso_innerConjugationIso_eq_reindex_of_isAlgClosed
     (P : Pinning k H r) {g : WithConv (H →ₐ[k] k)} {φ : AddAut (ULift.{u} (Fin r) →₀ ℤ)}
@@ -196,5 +208,48 @@ theorem comapOfIso_innerConjugationIso_mapValue_eq_reindex {S S' : Type u} [Comm
   exact h'
 
 end BaseChange
+
+section Isomorphism
+
+variable {R : Type u} [CommRing R] [IsDomain R] [CharZero R] {H L : CommHopfAlgCat.{u} R}
+  [Algebra.FiniteType R H] [Algebra.Smooth R H] [Algebra.FiniteType R L] [Algebra.Smooth R L]
+  {r : ℕ} {P : Pinning R H r} {Q : Pinning R L r} {φ ψ : AddAut (ULift.{u} (Fin r) →₀ ℤ)}
+
+/-- **Isomorphisms which match two pinnings, modulo inner automorphisms.** Over a domain of
+characteristic zero, let `e` transport `Q` to the reindexing of `P` by `φ`. Then the composite of
+the inner automorphism of `g` with `e` transports `Q` to the reindexing of `P` by `ψ` exactly when
+`g` is central and `ψ = φ`. By `CommHopfAlgCat.innerConjugationIso_eq_refl_iff` the composite is
+then `e`. -/
+theorem comapOfIso_innerConjugationIso_trans_eq_reindex_iff {e : H ≅ L}
+    (he : Q.comapOfIso e = P.reindex φ) {g : WithConv (H →ₐ[R] R)} :
+    Q.comapOfIso (H.innerConjugationIso g ≪≫ e) = P.reindex ψ ↔
+      HopfAlgebra.IsCentralPoint g ∧ ψ = φ := by
+  refine ⟨fun h ↦ ?_, fun ⟨hg, hψ⟩ ↦ by
+    rw [(H.innerConjugationIso_eq_refl_iff g).mpr hg, Iso.refl_trans, he, hψ]⟩
+  rw [← comapOfIso_comapOfIso, he, comapOfIso_reindex] at h
+  have h' := congrArg (Pinning.reindex · φ.symm) h
+  simp only [reindex_reindex, AddEquiv.self_trans_symm, reindex_refl] at h'
+  obtain ⟨hg, hψ⟩ := P.comapOfIso_innerConjugationIso_eq_reindex_iff.mp h'
+  exact ⟨hg, by simpa [AddEquiv.ext_iff, AddEquiv.symm_apply_eq] using hψ⟩
+
+/-- **The points which conjugate one pinning to another form a coset of the central points.** Over a
+domain of characteristic zero, let the inner automorphism of `x` match two pinnings of a group, up
+to reindexing. Then the inner automorphism of `y` does so exactly when `x⁻¹ y` is central. -/
+theorem exists_comapOfIso_innerAut_eq_reindex_iff_isCentralPoint {P Q : Pinning R H r}
+    {x : WithConv (H →ₐ[R] R)} (hx : ∃ φ, Q.comapOfIso (H.innerAut x).asIso = P.reindex φ)
+    (y : WithConv (H →ₐ[R] R)) :
+    (∃ φ, Q.comapOfIso (H.innerAut y).asIso = P.reindex φ) ↔
+      HopfAlgebra.IsCentralPoint (x⁻¹ * y) := by
+  obtain ⟨φ, hφ⟩ := hx
+  have hy : (H.innerAut y).asIso =
+      H.innerConjugationIso (x⁻¹ * y)⁻¹ ≪≫ (H.innerAut x).asIso := by
+    rw [CommHopfAlgCat.innerAut_asIso, CommHopfAlgCat.innerAut_asIso,
+      ← CommHopfAlgCat.innerConjugationIso_mul]
+    simp
+  simp only [hy, comapOfIso_innerConjugationIso_trans_eq_reindex_iff hφ, exists_and_left,
+    exists_eq, and_true]
+  exact ⟨fun h ↦ inv_inv (x⁻¹ * y) ▸ h.inv, HopfAlgebra.IsCentralPoint.inv⟩
+
+end Isomorphism
 
 end TauCeti.Pinning

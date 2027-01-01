@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Comparison
-import TauCeti.RepresentationTheory.Langlands.LGroup.ChangeOfPinning
+import TauCeti.RepresentationTheory.Langlands.LGroup.OuterAction
 
 /-!
 # Checks for the change of pinning on L-groups
@@ -17,11 +17,17 @@ the maximal torus and the base, and let pinned groups over `ℤ` realize the dua
 * A pinned isomorphism over the canonical equivalence of the dual root data gives an isomorphism of
   the Galois forms of the L-group.
 * The same holds for the Weil forms, for every homomorphism from a group `W` to the Galois group.
+
+For a group over an algebraically closed field of characteristic zero with an outer action:
+
+* The L-groups for any two pinnings are isomorphic.
+* For the trivial outer action the two factors of the L-group commute, so it is their direct
+  product.
 -/
 
 namespace TauCeti.Langlands.LGroup.ChangeOfPinningChecks
 
-open CategoryTheory SplitMaximalTorus.RootModel
+open _root_.CategoryTheory SplitMaximalTorus.RootModel
 
 universe v
 
@@ -50,5 +56,27 @@ noncomputable example {W : Type*} [Group W] (f : W →* Field.absoluteGaloisGrou
   changeOfPinning K he (L.comp f) (L'.comp f)
     fun _ ↦ (D.autCongr_comparison_dualGaloisAction D'
       (GaloisPoints.scalarConj_refl_hom_of_conjIso_eq_refl GaloisPoints.conjIso_one)).symm
+
+section OuterAction
+
+universe u
+
+variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : _root_.CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ} (P P' : Pinning k H r) {Γ : Type*} [Group Γ]
+  (K : Type*) [CommRing K] [Algebra k K]
+
+/-- The L-groups of an outer action for two pinnings are isomorphic. -/
+noncomputable example (μ : Γ →* Aut H ⧸ H.innerAut.range) :
+    LGroup (P.pinnedLift μ) K ≃* LGroup (P'.pinnedLift μ) K :=
+  outerCongr (P.pinnedLift_mem_pinnedAut μ) (P'.pinnedLift_mem_pinnedAut μ) (Iso.refl H)
+    (fun _ ↦ by simp) K
+
+/-- For the trivial outer action the two factors of the L-group commute. -/
+example (y : WithConv (H →ₐ[k] K)) (γ : Γ) :
+    Commute (SemidirectProduct.inl y : LGroup (P.pinnedLift (1 : Γ →* _)) K)
+      (SemidirectProduct.inr γ) :=
+  commute_inl_inr_of_mem_ker (by rw [Pinning.ker_pinnedLift, MonoidHom.ker_one]; trivial) y
+
+end OuterAction
 
 end TauCeti.Langlands.LGroup.ChangeOfPinningChecks
