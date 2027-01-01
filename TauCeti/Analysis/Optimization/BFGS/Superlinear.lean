@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Optimization.BFGS.Basic
-import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.RelativeNormBound
-import TauCeti.Analysis.InnerProductSpace.SecantTerm
 import TauCeti.Analysis.Matrix.LogDet.TraceInequality
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.LinearAlgebra.Matrix.QuasiNewton.TraceDet
@@ -32,8 +31,8 @@ small value of `Φ` forces `B k (s k)` to be close to `s k`
 variables with `H ^ (-1/2)`.
 
 Along a run of the BFGS method that converges to a point `x⋆` with positive definite Hessian,
-Lipschitz at `x⋆`, the hypothesis on `y k` holds with `δ k` a multiple of
-`‖x (k + 1) - x⋆‖ + ‖x k - x⋆‖`. So if `∑ ‖x k - x⋆‖` converges, then the Dennis–Moré condition
+Lipschitz at `x⋆`, the relative secant errors are summable if `∑ ‖x k - x⋆‖` converges.
+Thus the Dennis–Moré condition
 holds with the Hessian at `x⋆`. It follows that `x⋆` is a stationary point, that unit steps are
 eventually Wolfe steps, and that taking them gives superlinear convergence.
 
@@ -129,6 +128,15 @@ private theorem tendsto_norm_sub_div_of_bfgsUpdate_one {B : ℕ → Matrix ι ι
     simpa using this.mul ((this.const_mul 2).const_add 3)
   exact squeeze_zero (fun k ↦ by positivity) (fun k ↦ (hstep k).2) hlim
 
+/-- In coordinates where `Pᵀ H P = 1`, the inverse of `P` acts by `Pᵀ H`. -/
+private theorem toEuclideanCLM_apply_of_transpose_mul_mul_eq_one {P Q H : Matrix ι ι ℝ}
+    (hPQ : P * Q = 1) (hPH : Pᵀ * H * P = 1) (v : EuclideanSpace ℝ ι) :
+    toEuclideanCLM (𝕜 := ℝ) Q v =
+      toEuclideanCLM (𝕜 := ℝ) Pᵀ (toEuclideanCLM (𝕜 := ℝ) H v) := by
+  have heq : Pᵀ * H = Q := by
+    rw [← Matrix.mul_one (Pᵀ * H), ← hPQ, ← Matrix.mul_assoc, hPH, Matrix.one_mul]
+  rw [← mul_apply_eq_comp, ← map_mul, heq]
+
 /-- The Dennis–Moré quotient of `M` and `H` at `v` is at most a multiple of the quotient of
 `Pᵀ M P` and the identity at `Q v`, when `P Q = 1` and `Pᵀ H P = 1`. -/
 private theorem norm_sub_div_le_of_transpose_mul_mul_eq_one {P Q H : Matrix ι ι ℝ}
@@ -140,20 +148,19 @@ private theorem norm_sub_div_le_of_transpose_mul_mul_eq_one {P Q H : Matrix ι �
   let T : Matrix ι ι ℝ → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι := toEuclideanCLM (𝕜 := ℝ)
   rcases eq_or_ne v 0 with rfl | hv
   · simp
-  have hT (A C : Matrix ι ι ℝ) (w : EuclideanSpace ℝ ι) : T A (T C w) = T (A * C) w := by
-    simp only [T, map_mul]; rfl
-  have h1T (w : EuclideanSpace ℝ ι) : T 1 w = w := by simp only [T, map_one]; rfl
   have hQP : Qᵀ * Pᵀ = 1 := by rw [← transpose_mul, hPQ, transpose_one]
   have hQv : ‖T Q v‖ ≠ 0 := norm_ne_zero_iff.2 fun h0 ↦ hv <| by
-    rw [← h1T v, ← hPQ, ← hT, h0, map_zero]
-  have hM (A : Matrix ι ι ℝ) : T (Pᵀ * A * P) (T Q v) = T Pᵀ (T A v) := by
-    rw [hT, hT, Matrix.mul_assoc, hPQ, Matrix.mul_one]
-  have hQ : T Q v = T Pᵀ (T H v) := by rw [← hM, hPH, h1T]
+    simpa only [T, ← mul_apply_eq_comp, ← map_mul, hPQ, map_one, one_apply_eq_self,
+      map_zero] using congrArg (T P) h0
+  have hM : T (Pᵀ * M * P) (T Q v) = T Pᵀ (T M v) := by
+    simp only [T, ← mul_apply_eq_comp, ← map_mul, Matrix.mul_assoc, hPQ, Matrix.mul_one]
+  have hQ := toEuclideanCLM_apply_of_transpose_mul_mul_eq_one hPQ hPH v
   set e := ‖T (Pᵀ * M * P) (T Q v) - T Q v‖ with he
   -- `Qᵀ` takes the difference in the new variables back to `M v - H v`.
   have h1 : ‖T M v - T H v‖ ≤ ‖T Qᵀ‖ * e := by
     rw [he, hM, hQ, ← map_sub]
-    simpa only [hT Qᵀ, hQP, h1T] using (T Qᵀ).le_opNorm (T Pᵀ (T M v - T H v))
+    simpa only [T, ← mul_apply_eq_comp, ← map_mul, hQP, map_one, one_apply_eq_self] using
+      (T Qᵀ).le_opNorm (T Pᵀ (T M v - T H v))
   rw [div_le_iff₀ (norm_pos_iff.2 hv)]
   calc ‖T M v - T H v‖ ≤ ‖T Qᵀ‖ * (e / ‖T Q v‖) * ‖T Q v‖ := by
         rwa [mul_assoc, div_mul_cancel₀ _ hQv]
@@ -179,14 +186,10 @@ theorem tendsto_norm_sub_div_of_bfgsUpdate {B : ℕ → Matrix ι ι ℝ} {H : M
     rw [← conjTranspose_eq_transpose_of_trivial, hH.conjTranspose_inv_sqrt_mul_mul_inv_sqrt]
   let T : Matrix ι ι ℝ → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι := toEuclideanCLM (𝕜 := ℝ)
   -- In the new variables `H` becomes the identity, and `B k` becomes `Pᵀ (B k) P`.
-  have hT (A C : Matrix ι ι ℝ) (v : EuclideanSpace ℝ ι) : T A (T C v) = T (A * C) v := by
-    simp only [T, map_mul]; rfl
-  have hPQv (v : EuclideanSpace ℝ ι) : T P (T Q v) = v := by
-    rw [hT, hPQ]; simp only [T, map_one]; rfl
-  have hQ (v : EuclideanSpace ℝ ι) : T Q v = T Pᵀ (T H v) := by
-    rw [hT, ← Matrix.mul_one (Pᵀ * H), ← hPQ, ← Matrix.mul_assoc, hPH, Matrix.one_mul]
+  have hQ := toEuclideanCLM_apply_of_transpose_mul_mul_eq_one hPQ hPH
   have hPv (v : EuclideanSpace ℝ ι) : ‖v‖ ≤ ‖T P‖ * ‖T Q v‖ := by
-    simpa only [hPQv] using (T P).le_opNorm (T Q v)
+    simpa only [T, ← mul_apply_eq_comp, ← map_mul, hPQ, map_one, one_apply_eq_self] using
+      (T P).le_opNorm (T Q v)
   -- The error in the new variables is at most `C |δ k|`.
   set C := ‖T Pᵀ‖ * ‖T P‖
   have hδ' : Summable fun k ↦ C * |δ k| := hδ.abs.mul_left C
@@ -252,27 +255,23 @@ theorem IsBFGSRun.superlinear {f : EuclideanSpace ℝ ι → ℝ} {c₁ c₂ : �
     have hsymm := isSymmetric_of_hasFDerivAt_gradient
       (.of_forall fun y ↦ hf.differentiable two_ne_zero y) (hdg xs).hasFDerivAt
     refine posDef_iff_dotProduct_mulVec.2 ⟨?_, fun v hv ↦ ?_⟩
-    · refine EquivLike.injective (toEuclideanCLM (n := ι) (𝕜 := ℝ)) ?_
-      rw [← star_eq_conjTranspose, map_star, hH]
-      exact ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2 hsymm
+    · exact isSymmetric_toEuclideanLin_iff.1 (by
+        rw [← coe_toEuclideanCLM_eq_toEuclideanLin, hH]
+        exact hsymm)
     · have := hpd (WithLp.toLp 2 v) (by simpa using hv)
       rwa [← hH, real_inner_comm, inner_toEuclideanCLM, ← star_trivial v] at this
   rw [← hH]
   -- Near `x⋆` the gradient changes satisfy the secant equation of `H` up to a summable error.
   obtain ⟨L, hL⟩ := hlip
-  obtain ⟨r, hr, hball⟩ := Metric.nhds_basis_closedBall.eventually_iff.1 hL
-  have hmem : ∀ᶠ k in atTop, ‖x k - xs‖ ≤ r := by
-    filter_upwards [hlim.eventually (Metric.closedBall_mem_nhds xs hr)] with k hk
-    simpa [dist_eq_norm] using hk
+  obtain ⟨r, hr, hball⟩ := Metric.nhds_basis_ball.eventually_iff.1 hL
+  have herr := summable_norm_image_sub_sub_div_of_norm_hasFDerivAt_sub_le_ball
+    (f := ∇ f) (f' := fderiv ℝ (∇ f)) (z := xs) (L := L) (y := fun k ↦ x (k + 1))
+    hr (fun w _ ↦ (hdg w).hasFDerivAt) (fun w hw ↦ hball hw) hsum ((summable_nat_add_iff 1).2 hsum)
+  rw [← hH] at herr
   refine tendsto_norm_sub_div_of_bfgsUpdate (y := fun k ↦ ∇ f (x (k + 1)) - ∇ f (x k))
-    (δ := fun k ↦ |L| * (‖x (k + 1) - xs‖ + ‖x k - xs‖)) hHpd (.of_forall (hrun.posDef hc₂'))
-    (.of_forall hrun.update) ((((summable_nat_add_iff 1).2 hsum).add hsum).mul_left _) ?_
-  filter_upwards [hmem, (tendsto_add_atTop_nat 1).eventually hmem] with k hk hk'
-  have hrem := norm_sub_sub_fderiv_sub_le_mul (fun y _ ↦ hdg y) (fun y hy ↦ hball hy) hk' hk
-  rw [add_sub_cancel, add_sub_cancel, sub_sub_sub_cancel_right] at hrem
-  rw [hH]
-  refine hrem.trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-  exact mul_le_mul (le_abs_self L) (max_le_add_of_nonneg (norm_nonneg _) (norm_nonneg _))
-    (le_max_of_le_left (norm_nonneg _)) (abs_nonneg L)
+    hHpd (.of_forall (hrun.posDef hc₂')) (.of_forall hrun.update) herr (.of_forall fun k ↦ ?_)
+  refine (div_mul_cancel_of_imp ?_).ge
+  intro hk
+  simp [sub_eq_zero.mp (norm_eq_zero.mp hk)]
 
 end TauCeti
