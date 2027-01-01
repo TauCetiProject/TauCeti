@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.CauchyRiemann
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Connection
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.ComplexManifold
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
@@ -62,11 +63,11 @@ variable [IsManifold 𝓘(ℂ, E) 1 M] [VectorBundle ℝ E (TangentSpace 𝓘(�
 variable (E M) in
 /-- **Connections on the holomorphic tangent bundle** of a complex manifold, as a real vector
 bundle, are connections on the tangent bundle of the underlying real manifold. The bijection is the
-transport (`CovariantDerivative.congr`) along `TangentSpace.complexToRealEquiv`. -/
+transport (`CovariantDerivative.bundleCongr`) along `TangentSpace.complexToRealEquiv`. -/
 def holomorphicTangentEquiv :
     _root_.CovariantDerivative 𝓘(ℝ, E) E (TangentSpace 𝓘(ℂ, E) : M → Type _) ≃
       _root_.CovariantDerivative 𝓘(ℝ, E) E (TangentSpace 𝓘(ℝ, E) : M → Type _) :=
-  congr (fun x ↦ complexToRealEquiv x)
+  bundleCongr (fun x ↦ complexToRealEquiv x)
     ((contMDiff_complexToRealEquiv (n := 1)).mdifferentiable one_ne_zero)
     ((contMDiff_complexToRealEquiv_symm (n := 1)).mdifferentiable one_ne_zero)
 
@@ -74,7 +75,7 @@ variable (E M) in
 /-- The bijection between the connections on the holomorphic and on the real tangent bundle is the
 transport along `TangentSpace.complexToRealEquiv`. -/
 theorem holomorphicTangentEquiv_def :
-    holomorphicTangentEquiv E M = congr (fun x ↦ complexToRealEquiv x)
+    holomorphicTangentEquiv E M = bundleCongr (fun x ↦ complexToRealEquiv x)
       ((contMDiff_complexToRealEquiv (n := 1)).mdifferentiable one_ne_zero)
       ((contMDiff_complexToRealEquiv_symm (n := 1)).mdifferentiable one_ne_zero) :=
   (rfl)
@@ -85,7 +86,7 @@ theorem holomorphicTangentEquiv_apply
     (σ : Π x : M, TangentSpace 𝓘(ℝ, E) x) (x : M) (v : TangentSpace 𝓘(ℝ, E) x) :
     holomorphicTangentEquiv E M cov σ x v =
       complexToRealEquiv x (cov (fun y ↦ (complexToRealEquiv y).symm (σ y)) x v) :=
-  congr_apply _ _ cov σ x v
+  bundleCongr_apply _ _ cov σ x v
 
 @[simp]
 theorem holomorphicTangentEquiv_symm_apply
@@ -93,7 +94,7 @@ theorem holomorphicTangentEquiv_symm_apply
     (σ : Π x : M, TangentSpace 𝓘(ℂ, E) x) (x : M) (v : TangentSpace 𝓘(ℝ, E) x) :
     (holomorphicTangentEquiv E M).symm cov σ x v =
       (complexToRealEquiv x).symm (cov (fun y ↦ complexToRealEquiv y (σ y)) x v) :=
-  congr_symm_apply _ _ cov σ x v
+  bundleCongr_symm_apply _ _ cov σ x v
 
 /-- The connection on the real tangent bundle which corresponds to a `C^n` connection on the
 holomorphic tangent bundle is `C^n`. -/
@@ -102,7 +103,7 @@ theorem ContMDiffCovariantDerivative.holomorphicTangentEquiv {n : ℕ∞ω}
     [ContMDiffCovariantDerivative cov n] :
     ContMDiffCovariantDerivative (CovariantDerivative.holomorphicTangentEquiv E M cov) n := by
   rw [holomorphicTangentEquiv_def]
-  exact .congr cov contMDiff_complexToRealEquiv contMDiff_complexToRealEquiv_symm
+  exact .bundleCongr cov contMDiff_complexToRealEquiv contMDiff_complexToRealEquiv_symm
 
 end Equiv
 
@@ -137,24 +138,6 @@ theorem hom_ofComplexManifold_eq_zero_iff :
       smul_apply, ContinuousLinearEquiv.apply_symm_apply] at hv
     rw [hom_apply_eq_extend cov cov hJ, zero_apply, zero_apply, sub_eq_zero]
     exact hv
-
-omit [VectorBundle ℝ E (TangentSpace 𝓘(ℂ, E) : M → Type _)] in
-/-- Let `∇J = 0` at `x`, and let `V` be the vector field with value `v` at `x` and constant
-coordinates in the holomorphic chart there. The field with value `J v` and constant coordinates is
-`J V` near `x`, so its covariant derivative at `x` is `J ∇V`. -/
-theorem apply_extend_ofComplexManifold
-    (hJ : cov.hom cov (ofComplexManifold E M).toEndomorphism x = 0)
-    (v w : TangentSpace 𝓘(ℝ, E) x) :
-    cov (extend E (ofComplexManifold E M x v)) x w =
-      ofComplexManifold E M x (cov (extend E v) x w) := by
-  have hd (u : TangentSpace 𝓘(ℝ, E) x) :
-      MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E)) (T% (extend E u)) x :=
-    mdifferentiableAt_extend 𝓘(ℝ, E) E u
-  rw [← cov.isCovariantDerivativeOnUniv.congr_of_eventuallyEq
-    ((ofComplexManifold E M).mdifferentiableAt_apply (hd v)) (hd (ofComplexManifold E M x v))
-    univ_mem (SmoothAlmostComplexStructure.extend_I_smul_eventuallyEq x v)]
-  exact covariantDerivative_clm_apply_of_hom_eq_zero cov cov
-    ((ofComplexManifold E M).mdifferentiableAt_toEndomorphism x) (hd v) hJ w
 
 omit [VectorBundle ℝ E (TangentSpace 𝓘(ℂ, E) : M → Type _)] in
 /-- Let `cov` be torsion-free with `∇J = 0` at `x`, and let `W` be the vector field with value `w`

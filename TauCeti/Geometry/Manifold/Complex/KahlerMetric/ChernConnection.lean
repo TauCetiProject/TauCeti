@@ -162,7 +162,7 @@ theorem isMetricCompatible_holomorphicTangentEquiv_iff
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 E (TangentSpace 𝓘(ℂ, E) : M → Type _) :=
     IsContMDiffRiemannianBundle.of_le hn
   rw [holomorphicTangentEquiv_def]
-  exact isMetricCompatible_congr_iff _ _
+  exact isMetricCompatible_bundleCongr_iff _ _
     fun x a b ↦ (g.holomorphicTangentMetric_inner x a b).symm
 
 /-- The Chern connection preserves the metric. -/
@@ -333,7 +333,8 @@ theorem IsKahlerMetric.chernConnection_apply_eq_leviCivitaConnection (hg : IsKah
   (g.apply_eq_chernConnection_of_isTorsionFree hg.inner_I_smul (by simp)
     (g.isTorsionFree_leviCivitaConnection (by simp))
     (g.isMetricCompatible_leviCivitaConnection (by simp))
-    ((isKahlerMetric_iff_hom_leviCivitaConnection_eq_zero hg.inner_I_smul).1 hg x) hσ).symm
+    ((isKahlerMetric_iff_hom_leviCivitaConnection_ofComplexManifold_eq_zero hg.inner_I_smul).1 hg x)
+    hσ).symm
 
 /-- A Hermitian metric on a complex manifold is Kähler exactly when its Chern connection is
 torsion-free. -/
@@ -344,7 +345,7 @@ theorem isKahlerMetric_iff_isTorsionFree_chernConnection
   · rw [hk.chernConnection_apply_eq_leviCivitaConnection hX,
       hk.chernConnection_apply_eq_leviCivitaConnection hY]
     exact (isTorsionFree_iff _).1 (g.isTorsionFree_leviCivitaConnection (by simp)) hX hY
-  · exact (isKahlerMetric_iff_hom_eq_zero hg ht
+  · exact (isKahlerMetric_iff_hom_ofComplexManifold_eq_zero hg ht
       (g.isMetricCompatible_chernConnection hg (by simp))).2
         (g.hom_chernConnection_ofComplexManifold_eq_zero hg (by simp))
 

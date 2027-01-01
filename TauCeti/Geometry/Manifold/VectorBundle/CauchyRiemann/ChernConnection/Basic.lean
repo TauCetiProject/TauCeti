@@ -85,7 +85,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [∀ x, ContinuousSMul ℂ (V x)] [FiberBundle F V]
   {D : (Π x : M, V x) → Π x : M, TangentSpace I x →L[ℝ] V x}
 
-open SmoothAlmostComplexStructure (apply_eq_sub_zeroOnePart isZeroOneForm_iff dbarSMulRight_apply)
+open SmoothAlmostComplexStructure (apply_almostComplex_eq_sub_zeroOnePart isZeroOneForm_iff
+  dbarSMulRight_apply)
 
 /-! ### The pairing determining the connection -/
 
@@ -205,7 +206,7 @@ theorem _root_.CovariantDerivative.IsMetricCompatible.apply_eq_of_zeroOnePart_eq
     have h₁ := hm.mvfderiv_inner_eq (fun _ ↦ j x v) hτ hσ
     have h₂ := hm.mvfderiv_inner_eq (fun _ ↦ v) (hτ.const_smul_section Complex.I) hσ
     beta_reduce at h₁ h₂
-    rw [apply_eq_sub_zeroOnePart, apply_eq_sub_zeroOnePart] at h₁
+    rw [apply_almostComplex_eq_sub_zeroOnePart, apply_almostComplex_eq_sub_zeroOnePart] at h₁
     rw [hi hτ] at h₂
     simp only [Pi.smul_apply, smul_apply] at h₂
     simp only [inner_sub_right, inner_sub_left, real_inner_smul_left, real_inner_smul_right] at h₁
@@ -230,7 +231,7 @@ theorem apply_almostComplex (h : IsChernConnection j D cov) (hσ : MDiffAt (T% �
     (v : TangentSpace I x) :
     cov σ x (j x v) = Complex.I • cov σ x v - (2 : ℝ) • Complex.I • D σ x v := by
   rw [← h.zeroOnePart_apply hσ]
-  exact apply_eq_sub_zeroOnePart _ v
+  exact apply_almostComplex_eq_sub_zeroOnePart _ v
 
 omit [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℂ F V] in
 /-- Where `D σ` vanishes, the covariant derivative of a Chern connection is complex linear in the

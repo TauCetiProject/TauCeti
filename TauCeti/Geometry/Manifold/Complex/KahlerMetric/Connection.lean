@@ -21,9 +21,10 @@ almost complex structures, in the case where the almost complex structure is int
 
 ## Main results
 
-* `TauCeti.isKahlerMetric_iff_hom_eq_zero`: the criterion for a torsion-free metric connection.
-* `TauCeti.isKahlerMetric_iff_hom_leviCivitaConnection_eq_zero`: a Hermitian metric is Kähler
-  exactly when `∇J = 0` for its Levi-Civita connection.
+* `TauCeti.isKahlerMetric_iff_hom_ofComplexManifold_eq_zero`: the criterion for a torsion-free
+  metric connection.
+* `TauCeti.isKahlerMetric_iff_hom_leviCivitaConnection_ofComplexManifold_eq_zero`: a Hermitian
+  metric is Kähler exactly when `∇J = 0` for its Levi-Civita connection.
 
 ## References
 
@@ -45,7 +46,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimension
 
 /-- Let `∇` be a torsion-free connection which preserves a Hermitian metric on a complex manifold.
 The metric is Kähler exactly when the almost complex structure is parallel for `∇`. -/
-theorem isKahlerMetric_iff_hom_eq_zero
+theorem isKahlerMetric_iff_hom_ofComplexManifold_eq_zero
     (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
     {cov : _root_.CovariantDerivative 𝓘(ℝ, E) E (TangentSpace 𝓘(ℝ, E) : M → Type _)}
     (ht : cov.IsTorsionFree)
@@ -64,11 +65,12 @@ theorem isKahlerMetric_iff_hom_eq_zero
 /-- **Kähler metrics are those for which the complex structure is parallel.** A Hermitian metric on
 a complex manifold is Kähler exactly when the almost complex structure is parallel for its
 Levi-Civita connection. -/
-theorem isKahlerMetric_iff_hom_leviCivitaConnection_eq_zero
+theorem isKahlerMetric_iff_hom_leviCivitaConnection_ofComplexManifold_eq_zero
     (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w) :
     IsKahlerMetric g ↔ ∀ x, g.leviCivitaConnection.hom g.leviCivitaConnection
       (ofComplexManifold E M).toEndomorphism x = 0 :=
-  isKahlerMetric_iff_hom_eq_zero hg (g.isTorsionFree_leviCivitaConnection (by simp))
+  isKahlerMetric_iff_hom_ofComplexManifold_eq_zero hg
+    (g.isTorsionFree_leviCivitaConnection (by simp))
     (g.isMetricCompatible_leviCivitaConnection (by simp))
 
 end TauCeti

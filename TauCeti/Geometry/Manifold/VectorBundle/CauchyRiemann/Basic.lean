@@ -224,7 +224,8 @@ theorem zeroOnePart_apply {x : M} (η : TangentSpace I x →L[ℝ] V x) (v : Tan
 
 /-- A `V`-valued one-form is determined along `j v` by its value along `v` and its `(0,1)`-part:
 `η (j v) = i • η v - 2 • i • η^{0,1} v`. -/
-theorem apply_eq_sub_zeroOnePart {x : M} (η : TangentSpace I x →L[ℝ] V x) (v : TangentSpace I x) :
+theorem apply_almostComplex_eq_sub_zeroOnePart {x : M} (η : TangentSpace I x →L[ℝ] V x)
+    (v : TangentSpace I x) :
     η (j x v) = Complex.I • η v - (2 : ℝ) • Complex.I • j.zeroOnePart η v := by
   rw [zeroOnePart_apply, smul_comm Complex.I (2⁻¹ : ℝ), smul_smul, mul_inv_cancel₀ two_ne_zero,
     one_smul, smul_add, Complex.I_smul_I_smul]
