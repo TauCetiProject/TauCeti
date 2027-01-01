@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.Bialgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
@@ -46,6 +47,8 @@ needed to compare geometric unipotence before and after a field extension.
   regular comodule of the base-changed coalgebra.
 * `TauCeti.Comodule.baseChange_corestrict`: base change commutes with corestriction along a
   coalgebra morphism.
+* `TauCeti.Comodule.coact_cancelBaseChange`: for a tower `R → S → T`, the identification of
+  `T ⊗[S] (S ⊗[R] M)` with `T ⊗[R] M` is compatible with the coactions.
 * `TauCeti.Comodule.Hom.baseChange`: base change of a comodule morphism.
 * `TauCeti.Comodule.ofBaseChange`: a linear map `M → M ⊗ H` is a coaction if its scalar extension
   along a faithfully flat algebra is a coaction.
@@ -258,6 +261,36 @@ theorem baseChange_corestrict {K : Type*} [AddCommMonoid K] [Module R K] [Coalge
   induction coact (R := R) (C := H) (M := M) m using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
   | tmul n h => simp
+
+/-- **Base change in a tower.** For a tower `R → S → T` and a comodule `M` over a bialgebra `H`, the
+isomorphism of `T ⊗[S] (S ⊗[R] M)` with `T ⊗[R] M` is compatible with the coactions, where the
+coefficients are compared by the isomorphism of `T ⊗[S] (S ⊗[R] H)` with `T ⊗[R] H`. -/
+theorem coact_cancelBaseChange {R : Type*} (S T : Type*) {H M : Type*} [CommSemiring R]
+    [CommSemiring S] [CommSemiring T] [Algebra R S] [Algebra R T] [Algebra S T]
+    [IsScalarTower R S T] [Semiring H] [Bialgebra R H] [AddCommMonoid M] [Module R M]
+    [Comodule R H M] (x : T ⊗[S] (S ⊗[R] M)) :
+    letI := baseChange (R := R) (H := H) (M := M) S
+    letI := baseChange (R := S) (H := S ⊗[R] H) (M := S ⊗[R] M) T
+    letI := baseChange (R := R) (H := H) (M := M) T
+    coact (R := T) (C := T ⊗[R] H)
+        (TensorProduct.AlgebraTensorModule.cancelBaseChange R S T T M x) =
+      TensorProduct.map (TensorProduct.AlgebraTensorModule.cancelBaseChange R S T T M).toLinearMap
+        (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T).toBialgHom.toLinearMap
+        (coact (R := T) (C := T ⊗[S] (S ⊗[R] H)) x) := by
+  let _ := baseChange (R := R) (H := H) (M := M) S
+  let _ := baseChange (R := S) (H := S ⊗[R] H) (M := S ⊗[R] M) T
+  let _ := baseChange (R := R) (H := H) (M := M) T
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul t y =>
+    induction y with
+    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+    | tmul s m =>
+      simp only [TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, baseChange_coact,
+        baseChangeCoact_tmul]
+      induction coact (R := R) (C := H) m with
+      | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+      | tmul n h => simp
 
 namespace Hom
 

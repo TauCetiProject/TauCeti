@@ -16,7 +16,10 @@ Let `M` be a comodule over a commutative bialgebra `H`, and let `g` be an `A`-po
 There are two ways to let `g` act on exterior powers after extending scalars to `A`: through the
 exterior algebra over `A` of its action on `A ⊗[R] M`, or through the exterior-algebra comodule of
 `M` and its homogeneous pieces. The inverse of Mathlib's comparison
-`ExteriorAlgebra.baseChangeEquiv` intertwines the two actions.
+`ExteriorAlgebra.baseChangeEquiv` intertwines the two actions
+(`TauCeti.ExteriorAlgebra.baseChangeEquiv_symm_map_endOfPoint`), and so does
+`exteriorPower.baseChangeEquiv` in each degree
+(`exteriorPower.baseChangeEquiv_symm_map_endOfPoint`).
 
 As a consequence, for a submodule `W` of `M`, the point stabilizes the scalar extension of the
 exterior image `⋀ⁿ W → ⋀ⁿ M` of `W` in the finite-degree comodule `⋀ⁿ M` exactly when it
@@ -59,6 +62,21 @@ theorem _root_.TauCeti.ExteriorAlgebra.baseChangeEquiv_symm_map_endOfPoint (g : 
   have hι := LinearMap.congr_fun (baseChange_comp_endOfPoint (Hom.exteriorAlgebraι R H M) g) y
   simp only [LinearMap.comp_apply, Hom.exteriorAlgebraι_toLinearMap] at hι
   simp [hι]
+
+/-- Scalar extension of exterior powers intertwines the exterior power of a point action with the
+point action on the exterior-power comodule. -/
+@[simp]
+theorem _root_.exteriorPower.baseChangeEquiv_symm_map_endOfPoint (n : ℕ) (g : H →ₐ[R] A)
+    (x : ⋀[A]^n (A ⊗[R] M)) :
+    (exteriorPower.baseChangeEquiv R M A n).symm (_root_.exteriorPower.map n (endOfPoint M g) x) =
+      endOfPoint (⋀[R]^n M) g ((exteriorPower.baseChangeEquiv R M A n).symm x) := by
+  apply exteriorPower.baseChange_subtype_injective A n
+  have hs := LinearMap.congr_fun (baseChange_comp_endOfPoint (Hom.exteriorPowerSubtype R H M n) g)
+    ((exteriorPower.baseChangeEquiv R M A n).symm x)
+  simp only [LinearMap.comp_apply, Hom.exteriorPowerSubtype_toLinearMap] at hs
+  rw [hs, exteriorPower.subtype_baseChange_baseChangeEquiv_symm,
+    exteriorPower.subtype_baseChange_baseChangeEquiv_symm, exteriorPower.coe_map,
+    TauCeti.ExteriorAlgebra.baseChangeEquiv_symm_map_endOfPoint]
 
 /-- A point stabilizes the scalar extension of the exterior image of `⋀ⁿ W` in the comodule
 `⋀ⁿ M` if and only if the exterior algebra of its action stabilizes the `n`th power of the

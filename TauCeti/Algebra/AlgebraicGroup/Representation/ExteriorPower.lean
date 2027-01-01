@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Power
+public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
+import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.BaseChange
+import TauCeti.LinearAlgebra.Alternating.BaseChange
 
 /-!
 # Points acting on an exterior power of a comodule
@@ -19,6 +23,9 @@ The exterior power `⋀ⁿ M` of a comodule `M` over a commutative Hopf algebra 
 
 * `TauCeti.Comodule.basePointsRepresentation_exteriorPower`: a base-valued point acts on `⋀ⁿ M` by
   the exterior power of its action on `M`.
+* `TauCeti.Comodule.semilinearEndOfPoint_baseChangeEquiv_symm_ιMulti`: for a point `b` with values
+  in an `R`-algebra `A` with an endomorphism `σ`, the semilinear map `b ∘ (σ ⊗ id)` acts on a wedge
+  of vectors of `A ⊗ M` factor by factor.
 
 ## References
 
@@ -26,6 +33,8 @@ The exterior power `⋀ⁿ M` of a comodule `M` over a commutative Hopf algebra 
 -/
 
 public section
+
+open scoped TensorProduct
 
 namespace TauCeti.Comodule
 
@@ -39,15 +48,28 @@ action on the representation. -/
 theorem basePointsRepresentation_exteriorPower (n : ℕ) (g : WithConv (H →ₐ[R] R)) :
     basePointsRepresentation (⋀[R]^n M) g =
       _root_.exteriorPower.map n (basePointsRepresentation M g) := by
-  refine _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦ Subtype.ext ?_)
-  have h := baseChange_subtype_endOfPoint_ιMulti n g.ofConv (1 : R) v
-  have hprod := map_list_prod (Algebra.TensorProduct.includeRight (R := R) (A := R)
-    (B := ExteriorAlgebra R M))
-    (List.ofFn fun i ↦ ExteriorAlgebra.ι R (basePointsRepresentation M g (v i)))
-  simp only [endOfPoint_tmul, endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation,
-    LinearMap.baseChange_tmul, one_smul, List.map_ofFn, Function.comp_def,
-    Algebra.TensorProduct.includeRight_apply] at h hprod
-  rw [← hprod] at h
-  simpa [ExteriorAlgebra.ιMulti_apply] using congrArg (TensorProduct.lid R _) h
+  refine _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦
+    (TensorProduct.lid R (⋀[R]^n M)).symm.injective ?_)
+  have h := _root_.exteriorPower.baseChangeEquiv_symm_map_endOfPoint n g.ofConv
+    (_root_.exteriorPower.ιMulti R n fun i ↦ (1 : R) ⊗ₜ[R] v i)
+  simp only [_root_.exteriorPower.map_apply_ιMulti, Function.comp_def, endOfPoint_tmul, one_smul,
+    endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation,
+    exteriorPower.baseChangeEquiv_symm_ιMulti_one_tmul] at h
+  simpa [Function.comp_def] using h.symm
+
+/-- **The semilinear map of a point on a wedge.** The map `b ∘ (σ ⊗ id)` of `A ⊗[R] ⋀[R]^n M` sends
+the wedge over `A` of vectors `x i` of `A ⊗[R] M` to the wedge of their images under the map
+`b ∘ (σ ⊗ id)` of `A ⊗[R] M`. -/
+theorem semilinearEndOfPoint_baseChangeEquiv_symm_ιMulti {R H M A : Type*} [CommRing R]
+    [CommSemiring H] [Bialgebra R H] [AddCommGroup M] [Module R M] [Comodule R H M] [CommRing A]
+    [Algebra R A] (σ : A →ₐ[R] A) (b : WithConv (H →ₐ[R] A)) (n : ℕ) (x : Fin n → A ⊗[R] M) :
+    semilinearEndOfPoint (⋀[R]^n M) σ b ((_root_.exteriorPower.baseChangeEquiv R M A n).symm
+        (_root_.exteriorPower.ιMulti A n x)) =
+      (_root_.exteriorPower.baseChangeEquiv R M A n).symm
+        (_root_.exteriorPower.ιMulti A n (semilinearEndOfPoint M σ b ∘ x)) := by
+  rw [semilinearEndOfPoint_apply, _root_.exteriorPower.rTensor_baseChangeEquiv_symm_ιMulti,
+    ← _root_.exteriorPower.baseChangeEquiv_symm_map_endOfPoint,
+    _root_.exteriorPower.map_apply_ιMulti]
+  simp only [Function.comp_def, semilinearEndOfPoint_apply]
 
 end TauCeti.Comodule

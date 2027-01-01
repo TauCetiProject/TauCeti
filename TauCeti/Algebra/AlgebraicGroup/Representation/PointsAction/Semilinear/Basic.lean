@@ -63,6 +63,8 @@ that `b` is a `G`-isocrystal in the sense of Kottwitz.
 * `TauCeti.Comodule.exists_subcomodule_baseChange_eq_of_semilinearEndOfPoint_mem`: over fields, if
   `σ` is an automorphism with fixed field `R`, a subspace of `A ⊗[R] V` which is stable under the
   map and under the functionals on `H` comes from a subcomodule of `V`.
+* `TauCeti.Comodule.exists_subcomodule_baseChange_eq_span_convolutionAction`: under the same
+  assumptions, the span of the translates of an eigenvector comes from a subcomodule of `V`.
 
 ## References
 
@@ -331,6 +333,40 @@ theorem exists_subcomodule_baseChange_eq_of_semilinearEndOfPoint_mem {E L H V : 
   refine ⟨.ofSubmodule _ fun m hm ↦ Submodule.coact_mem_range_of_forall_coactComponent_mem _
     (fun q m hm ↦ ?_) hm, W.baseChange_comap_eq_of_forall_algEquiv_smul_mem hσ hWσ⟩
   simpa [coactComponent_apply] using hWf (toConv q) _ hm
+
+/-- **The translates of an eigenvector.** Let `σ` have fixed field `E`, and let `x` be an
+eigenvector of `b ∘ (σ ⊗ id)` in `L ⊗[E] V`. Then the span of the images of `x` under the
+functionals on `H` is the scalar extension of a subcomodule of `V`. -/
+theorem exists_subcomodule_baseChange_eq_span_convolutionAction {E L H V : Type*} [Field E]
+    [Field L] [Algebra E L] [Ring H] [HopfAlgebra E H] [AddCommGroup V] [Module E V]
+    [Comodule E H V] {σ : L ≃ₐ[E] L} (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap E L))
+    {b : WithConv (H →ₐ[E] L)} {x : L ⊗[E] V} {c : L}
+    (hx : semilinearEndOfPoint V (σ : L →ₐ[E] L) b x = c • x) :
+    ∃ N : Subcomodule E H V, N.toSubmodule.baseChange L = Submodule.span L
+      (Set.range fun q : WithConv (H →ₗ[E] E) ↦ (convolutionAction (M := V) q).baseChange L x) := by
+  let W := Submodule.span L (Set.range fun q : WithConv (H →ₗ[E] E) ↦
+    (convolutionAction (M := V) q).baseChange L x)
+  have hWf (q : WithConv (H →ₗ[E] E)) :
+      W ≤ W.comap ((convolutionAction (M := V) q).baseChange L) := by
+    refine Submodule.span_le.2 ?_
+    rintro _ ⟨p, rfl⟩
+    refine Submodule.subset_span ⟨q * p, ?_⟩
+    simp only [map_mul, Module.End.mul_eq_comp, LinearMap.baseChange_comp, LinearMap.comp_apply]
+  have hW (h : WithConv (H →ₐ[E] L)) {y} (hy : y ∈ W) : endOfPoint V h.ofConv y ∈ W :=
+    endOfPoint_mem_of_forall_convolutionAction_mem L W (fun q _ hz ↦ hWf q hz) h.ofConv hy
+  -- `σ` maps `x` to `b⁻¹ (c x)`, which is a combination of translates of `x`
+  have hσx : (σ : L →ₐ[E] L).toLinearMap.rTensor V x ∈ W := by
+    have := hW b⁻¹ (W.smul_mem c (Submodule.subset_span ⟨1, by simp⟩ : x ∈ W))
+    rwa [← hx, ← semilinearEndOfPoint_convMul, inv_mul_cancel, semilinearEndOfPoint_convOne]
+      at this
+  have hWb : W ≤ W.comap (semilinearEndOfPoint V (σ : L →ₐ[E] L) b) := by
+    refine Submodule.span_le.2 ?_
+    rintro _ ⟨q, rfl⟩
+    rw [SetLike.mem_coe, Submodule.mem_comap, semilinearEndOfPoint_apply,
+      LinearMap.rTensor_baseChange]
+    exact hW b (hWf q hσx)
+  exact exists_subcomodule_baseChange_eq_of_semilinearEndOfPoint_mem hσ (fun _ hy ↦ hWb hy)
+    fun q _ hy ↦ hWf q hy
 
 end Comodule
 

@@ -41,10 +41,13 @@ most `μ`. On the elements `x` of `X` which are orthogonal to the simple coroots
 The first statement is the case of `GL_n`, where the inequality compares the slopes of a semilinear
 map with the type of a weakly admissible filtration (`LinearMap.IsWeaklyAdmissible.majorizes`). The
 second follows because representations detect the dominance order
-(`BialgHom.exists_nonneg_eq_add_sum_coroot'_of_forall_dominates_slopeTuple`).
+(`BialgHom.exists_nonneg_eq_add_sum_coroot'_of_forall_dominates_slopeTuple`). The converses are in
+`TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Existence.Dominance`.
 
 ## Main results
 
+* `TauCeti.SlopeProtorus.hasNewtonSlopes_of_newtonHom_eq`: the Newton slopes of `b` in a
+  representation are the slopes `ν x` of the weights `x` of `D(X)`.
 * `TauCeti.IsWeaklyAdmissiblePair.dominates_slopeTuple`: the inequality in a representation.
 * `TauCeti.IsWeaklyAdmissiblePair.exists_nonneg_eq_add_sum_coroot'`: the Newton inequality for
   groups with a root datum.
@@ -67,7 +70,28 @@ open scoped TensorProduct WithZero
 
 attribute [local instance] Comodule.baseChange
 
-namespace TauCeti.IsWeaklyAdmissiblePair
+namespace TauCeti
+
+/-- **Newton slopes from the weights of a diagonalizable group.** Let the Newton morphism of `b` be
+the composite of `ν : X → ℚ` with `D(X) → G`. If a representation `V` of `G` has a basis of vectors
+of weights `wt i` for `D(X)`, then the slopes `ν (wt i)` are the Newton slopes of the semilinear map
+`b ∘ (σ ⊗ id)` of `L ⊗[E] V`. -/
+theorem SlopeProtorus.hasNewtonSlopes_of_newtonHom_eq {E L H X V ι : Type*} [Field E] [Field L]
+    [Algebra E L] [CommRing H] [HopfAlgebra E H] [AddCommGroup X] {σ : L →ₐ[E] L}
+    {b : WithConv (H →ₐ[E] L)} {ϖ : L} {π : H →ₐc[E] MonoidAlgebra E (Multiplicative X)}
+    {ν : X →+ ℚ} (hϖ : ϖ ≠ 0) (hσϖ : σ ϖ = ϖ)
+    (h : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b).slopeSpace ϖ))
+    (hν : newtonHom hϖ hσϖ h = ((toDiagonalizable E ν).comp π).monoidAlgebraBaseChange L)
+    [AddCommGroup V] [Module E V] [Comodule E H V] [Finite ι] (e : Basis ι E V)
+    {wt : ι → Multiplicative X}
+    (he : ∀ i, e i ∈ DiagonalizableGroup.weightSpace V π.toCoalgHom (wt i)) :
+    (Comodule.semilinearEndOfPoint V σ b).HasNewtonSlopes ϖ fun i ↦ ν (wt i).toAdd := by
+  refine hasNewtonSlopes_of_forall_mem_weightSpace_newtonHom hϖ hσϖ h (e.baseChange L) fun i ↦ ?_
+  rw [hν, DiagonalizableGroup.weightSpace_monoidAlgebraBaseChange, Basis.baseChange_apply]
+  exact Submodule.tmul_mem_baseChange_of_mem _
+    (weightSpace_le_weightSpace_toDiagonalizable_comp V π ν _ (he i))
+
+namespace IsWeaklyAdmissiblePair
 
 section Representation
 
@@ -94,12 +118,7 @@ theorem dominates_slopeTuple (hadm : IsWeaklyAdmissiblePair v σ b
       (Comodule.slopeTuple E (Multiplicative X) V
         ((Int.castAddHom ℚ).comp μ).toMultiplicative) := by
   obtain ⟨ι, _, e, wt, he⟩ := DiagonalizableGroup.exists_basis_mem_weightSpace V π.toCoalgHom
-  have hN : (Comodule.semilinearEndOfPoint V σ b).HasNewtonSlopes ϖ fun i ↦ ν (wt i).toAdd := by
-    refine SlopeProtorus.hasNewtonSlopes_of_forall_mem_weightSpace_newtonHom hϖ hσϖ h
-      (e.baseChange L) fun i ↦ ?_
-    rw [hν, DiagonalizableGroup.weightSpace_monoidAlgebraBaseChange, Basis.baseChange_apply]
-    exact Submodule.tmul_mem_baseChange_of_mem _
-      (SlopeProtorus.weightSpace_le_weightSpace_toDiagonalizable_comp V π ν _ (he i))
+  have hN := SlopeProtorus.hasNewtonSlopes_of_newtonHom_eq hϖ hσϖ h hν e he
   have hF := BialgHom.hasFiltrationType_towerWeightFiltration_conjCocharacter (L := L)
     (π.cocharacter μ.toMultiplicative) g e fun i ↦
       π.weightSpace_le_cocharacterWeightSpace_cocharacter V _ _ (he i)
@@ -151,4 +170,6 @@ theorem exists_nonneg_eq_add_sum_coroot' (hadm : IsWeaklyAdmissiblePair v σ b
 
 end RootDatum
 
-end TauCeti.IsWeaklyAdmissiblePair
+end IsWeaklyAdmissiblePair
+
+end TauCeti

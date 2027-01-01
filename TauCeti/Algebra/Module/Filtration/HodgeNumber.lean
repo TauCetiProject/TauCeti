@@ -64,6 +64,8 @@ filtration, that is, if some complement of `U` is comparable with every `Filⁱ`
   of `N`, where `N` is a vector space over a subfield of `K`.
 * `TauCeti.exists_antitone_hasFiltrationType_iff`: a filtration has a type exactly when it is
   decreasing, exhaustive and separated.
+* `TauCeti.HasFiltrationType.eq_top_iff`: a step of a filtration of type `w` is everything exactly
+  when its index is at most every member of `w`.
 * `TauCeti.HasFiltrationType.hodgeNumber_eq`: the Hodge number of a filtration of type `w` is the
   sum of `w`.
 * `TauCeti.HasFiltrationType.finrank_gradedPiece`: the multiplicity of `i` in the type is the
@@ -334,6 +336,14 @@ theorem eq_top (h : HasFiltrationType Fil w) {a : ℤ} (ha : ∀ j, a ≤ w j) :
   Submodule.eq_top_of_finrank_eq <| by
     rw [h.finrank_eq, h.finrank_eq_card, filter_true_of_mem fun j _ ↦ ha j, card_univ]
 
+/-- A step of a filtration is everything exactly when its index is at most every member of the
+type. -/
+theorem eq_top_iff (h : HasFiltrationType Fil w) {a : ℤ} : Fil a = ⊤ ↔ ∀ j, a ≤ w j := by
+  refine ⟨fun ha ↦ ?_, h.eq_top⟩
+  have := h.finrank_eq a
+  rw [ha, finrank_top, h.finrank_eq_card, eq_comm, ← card_univ, card_filter_eq_iff] at this
+  simpa using this
+
 /-- A filtration vanishes beyond the largest member of its type. -/
 theorem eq_bot (h : HasFiltrationType Fil w) {b : ℤ} (hb : ∀ j, w j < b) : Fil b = ⊥ :=
   Submodule.finrank_eq_zero.1 <| by
@@ -488,7 +498,7 @@ theorem hodgeNumber_comap_eq (h : HasFiltrationType Fil w) (hw : Antitone w)
     have := Submodule.finrank_mono hi
     omega
   · have := Submodule.finrank_sup_add_finrank_inf_eq (Fil i) (LinearMap.range f)
-    rw [eq_top_iff.2 (hF.sup_eq_top.ge.trans (sup_le_sup_right hi _)), finrank_top,
+    rw [_root_.eq_top_iff.2 (hF.sup_eq_top.ge.trans (sup_le_sup_right hi _)), finrank_top,
       h.finrank_eq_card, Fintype.card_fin, hr] at this
     omega
 

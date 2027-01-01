@@ -31,6 +31,11 @@ conjugates of `l`.
   its parabolic subgroup `P(l)` does not change the filtration.
 * `BialgHom.hasFiltrationType_towerWeightFiltration_conjCocharacter`: the type of the filtration of
   a conjugate of a cocharacter over `E`.
+* `BialgHom.cancelBaseChange_mem_weightFiltration_conjCocharacter_iff`: for a cocharacter over `F`
+  and a point `g` over an extension `K / F`, membership in the filtration of the conjugate by `g` of
+  the base change is tested by applying `g⁻¹`.
+* `BialgHom.towerWeightFiltration_conjCocharacter_eq_top`: the steps that are everything for a
+  cocharacter over `F` are everything for its conjugates over `K`.
 -/
 
 public section
@@ -102,5 +107,52 @@ theorem hasFiltrationType_towerWeightFiltration_conjCocharacter {E L K H V ι : 
   refine basePointsRepresentation_mem_cocharacterWeightSpace_conjCocharacter _ g ?_
   rw [cocharacterWeightSpace_baseChange]
   exact Submodule.tmul_mem_baseChange_of_mem _ (he j)
+
+section ExtendScalars
+
+variable {F : Type*} [CommSemiring F] [Algebra E F] [Algebra F K] [IsScalarTower E F K]
+  (l : F ⊗[E] H →ₐc[F] LaurentPolynomial F) (g : WithConv (H →ₐ[E] K))
+
+/-- **The filtration of a conjugate over a larger ring.** Let `l` be a cocharacter over `F` and let
+`g` be a point of `G` with values in an `F`-algebra `K`. An element of
+`K ⊗[F] (F ⊗[E] V) = K ⊗[E] V` lies in step `i` for the conjugate by `g` of the base change of `l`
+exactly when `g⁻¹` moves it into the scalar extension of step `i` of `F ⊗[E] V` for `l`. -/
+theorem cancelBaseChange_mem_weightFiltration_conjCocharacter_iff {i : ℤ}
+    {x : K ⊗[F] (F ⊗[E] V)} :
+    TensorProduct.AlgebraTensorModule.cancelBaseChange E F K K V x ∈
+        (((l.baseChangeCocharacter K).comp (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv
+          E F H K).symm.toBialgHom).conjCocharacter
+            (AlgHom.baseChangePointsMulEquiv g)).weightFiltration (K ⊗[E] V) i ↔
+      Comodule.endOfPoint (F ⊗[E] V) (AlgHom.baseChangePointsMulEquiv (K := F) g⁻¹).ofConv x ∈
+        (l.weightFiltration (F ⊗[E] V) i).baseChange K := by
+  rw [← l.cancelBaseChange_mem_weightFiltration_iff, AlgHom.baseChangePointsMulEquiv_apply_ofConv,
+    Comodule.cancelBaseChange_endOfPoint_liftEquiv,
+    ← map_weightFiltration_basePointsRepresentation,
+    ← Comodule.basePointsRepresentation_baseChangePointsMulEquiv, map_inv]
+  refine ⟨?_, fun h ↦ ⟨_, h, Representation.self_inv_apply _ _ _⟩⟩
+  rintro ⟨y, hy, h⟩
+  rwa [← h, Representation.inv_self_apply]
+
+variable {l} in
+/-- Let `l` be a cocharacter over an `L`-algebra `F`. If step `i` of its filtration on a
+representation is everything, the same holds for the conjugates of `l` by points with values in an
+`F`-algebra `K`. -/
+theorem towerWeightFiltration_conjCocharacter_eq_top [Algebra L F] [IsScalarTower E L F] {i : ℤ}
+    (hi : l.towerWeightFiltration L V i = ⊤) :
+    (((l.baseChangeCocharacter K).comp (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv
+      E F H K).symm.toBialgHom).conjCocharacter
+        (AlgHom.baseChangePointsMulEquiv g)).towerWeightFiltration L V i = ⊤ := by
+  have h : l.weightFiltration (F ⊗[E] V) i = ⊤ := Submodule.eq_top_iff'.2 fun y ↦ by
+    obtain ⟨z, rfl⟩ := (TensorProduct.AlgebraTensorModule.cancelBaseChange E L F F V).surjective y
+    rw [← l.mem_towerWeightFiltration, hi]
+    exact Submodule.mem_top
+  refine Submodule.eq_top_iff'.2 fun x ↦ ?_
+  rw [mem_towerWeightFiltration]
+  obtain ⟨y, hy⟩ := (TensorProduct.AlgebraTensorModule.cancelBaseChange E F K K V).surjective
+    (TensorProduct.AlgebraTensorModule.cancelBaseChange E L K K V x)
+  rw [← hy, cancelBaseChange_mem_weightFiltration_conjCocharacter_iff, h, Submodule.baseChange_top]
+  exact Submodule.mem_top
+
+end ExtendScalars
 
 end BialgHom

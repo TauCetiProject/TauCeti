@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.WithZero
 public import Mathlib.Algebra.Order.GroupWithZero.WithZero
+public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
@@ -20,6 +21,8 @@ import Mathlib.LinearAlgebra.Dimension.Free
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Exact
 import TauCeti.LinearAlgebra.Basis.ToMatrix
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
 import TauCeti.LinearAlgebra.Matrix.Valuation.TwistedDet
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Subquotient
@@ -60,6 +63,8 @@ number `t_H(W)` is that of the filtration induced on `K ⊗ W`.
   stable subspace of dimension `r` is at least the sum of the `r` smallest slopes.
 * `LinearMap.HasNewtonSlopes.newtonNumber_restrict_le_prefixSum`: it is at most the sum of the `r`
   largest slopes.
+* `LinearMap.exists_basis_ιMulti_comp_eq_smul`: the wedge of a basis of a `Φ`-stable subspace is
+  multiplied by a scalar whose valuation is the Newton number of the subspace.
 * `LinearMap.IsWeaklyAdmissible.comap_linearEquiv`: weak admissibility is preserved by isomorphisms
   of semilinear maps.
 
@@ -136,6 +141,24 @@ theorem newtonNumber_eq_add_of_exact [RingHomSurjective σ] {N'' : Type*} [AddCo
   rw [newtonNumber_eq_neg_log hv Φ e, newtonNumber_eq_neg_log hv Φ' e',
     newtonNumber_eq_neg_log hv Φ'' e'', hdet, map_mul,
     WithZero.log_mul (v.ne_zero_iff.2 h0.1) (v.ne_zero_iff.2 h0.2), neg_add]
+
+/-- **The determinant line of a stable subspace.** Let `σ` preserve the valuation `v` and let `P` be
+a `Φ`-stable subspace of `N`. For some basis `p` of `P`, applying `Φ` to the factors multiplies the
+nonzero wedge of the `p i` in the exterior power of `N` by a scalar `c`, and the additive valuation
+of `c` is the Newton number of `P`. -/
+theorem exists_basis_ιMulti_comp_eq_smul (Φ : N →ₛₗ[σ] N) {P : Submodule L N}
+    (hP : ∀ x ∈ P, Φ x ∈ P) :
+    ∃ (p : Basis (Fin (finrank L P)) L P) (c : L),
+      exteriorPower.ιMulti L _ (P.subtype ∘ p) ≠ 0 ∧
+      exteriorPower.ιMulti L _ (Φ ∘ P.subtype ∘ p) =
+        c • exteriorPower.ιMulti L _ (P.subtype ∘ p) ∧
+      (Φ.restrict hP).newtonNumber v = -WithZero.log (v c) := by
+  let p := finBasis L P
+  refine ⟨p, _, (exteriorPower.ιMulti_ne_zero_iff _).2
+    (p.linearIndependent.map' P.subtype P.ker_subtype), ?_, newtonNumber_eq_neg_log hv _ p⟩
+  have h := congrArg (exteriorPower.map _ P.subtype)
+    (p.exteriorPower_ιMulti_eq_det_smul (Φ.restrict hP ∘ p))
+  rwa [map_smul, exteriorPower.map_apply_ιMulti, exteriorPower.map_apply_ιMulti, p.det_apply] at h
 
 /-- Let `σ` be surjective and preserve the valuation `v`. Let `f` be a morphism between spaces with
 injective `σ`-semilinear maps `Φ` and `Ψ`, and let `P` and `Q` be stable subspaces of its source and

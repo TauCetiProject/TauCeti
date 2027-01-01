@@ -77,6 +77,9 @@ whether or not `σ` fixes it:
   coordinate at the `e i` with `v (d i) ≠ v c`. If `π ≠ 0`, `v π ≠ 1` and `d i = π ^ a i`, a vector
   with `Φ ^ r x = π ^ c • x` has no coordinate at the `e i` with `a i ≠ c`
   (`LinearMap.repr_eq_zero_of_iterate_eq`).
+* `LinearMap.HasNewtonSlopes.exists_eq_neg_log_of_eq_smul`: if `σ` preserves a valuation `v` with
+  values in `ℤᵐ⁰` and `Φ x = c • x` for some `x ≠ 0`, the additive valuation of `c` is a Newton
+  slope.
 * `LinearMap.basis_toMatrix_comp_eq_zero_of_iterate_eq`: for scalars `π ^ a i`, under the same
   hypotheses on `π` and `σ`, `Φ (e k)` has no coordinate at the `e j` with `a j ≠ a k`.
 
@@ -251,6 +254,24 @@ theorem repr_eq_zero_of_iterate_eq (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
     (hx : Φ^[r] x = π ^ c • x) {i : ι} (hi : a i ≠ c) : e.repr x i = 0 :=
   repr_eq_zero_of_iterate_eq_smul hv he hx <| by
     simpa only [map_zpow₀] using (zpow_right_injective₀ (v.pos_iff.2 hπ) hvπ).ne hi
+
+open scoped WithZero in
+/-- **The slope of an eigenvector.** Let `σ` preserve the valuation `v` and let `Φ` have Newton
+slopes `s` with respect to an element `π` of additive valuation `1`. If `Φ x = c • x` for a nonzero
+vector `x`, then the additive valuation of `c` is one of the slopes. -/
+theorem HasNewtonSlopes.exists_eq_neg_log_of_eq_smul {v : Valuation L ℤᵐ⁰} {s : ι → ℚ}
+    (h : Φ.HasNewtonSlopes π s) (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1))
+    {x : V} (hx : x ≠ 0) {c : L} (hc : Φ x = c • x) : ∃ i, s i = -WithZero.log (v c) := by
+  obtain ⟨f, n, b, hn, hb, hf⟩ := hasNewtonSlopes_iff.1 h
+  have hd := MonoidHom.iterate_apply_eq_twistedNorm_smul (σ : L →* L)
+    (fun a y ↦ map_smulₛₗ Φ a y) hc n
+  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 ((map_ne_zero_iff f.repr f.repr.injective).2 hx)
+  have h := not_imp_comm.1 (repr_eq_zero_of_iterate_eq_smul hv hf hd) hi
+  have hlog := congrArg WithZero.log (h.trans (MonoidHom.map_twistedNorm_eq_pow v hv n c))
+  rw [map_zpow₀, hvπ, WithZero.log_zpow, WithZero.log_pow, WithZero.log_exp, smul_eq_mul,
+    nsmul_eq_mul] at hlog
+  refine ⟨i, mul_left_cancel₀ (Nat.cast_ne_zero.2 hn.ne') ((hb i).symm.trans ?_)⟩
+  exact_mod_cast show b i = n * -WithZero.log (v c) by linarith
 
 /-- **Multiples of a decent period.** If `σ` fixes `π`, Newton slopes `s` of `Φ` are computed
 by a basis `f` and a period `n` that may be replaced by any multiple: with `b i = n * s i`, the

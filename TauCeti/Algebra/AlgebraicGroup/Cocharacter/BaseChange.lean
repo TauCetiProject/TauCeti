@@ -18,9 +18,10 @@ A cocharacter `𝔾ₘ → G` of an affine group `G = Spec H` over `R` is given 
 `l : H →ₐc[R] LaurentPolynomial R`. For a commutative `R`-algebra `S`, its base change
 `BialgHom.baseChangeCocharacter` is the cocharacter of `Spec (S ⊗[R] H)` obtained by extending
 scalars and identifying `S ⊗[R] R[T;T⁻¹]` with `S[T;T⁻¹]`. It is compatible with composition with a
-homomorphism `G → G'` (`BialgHom.baseChangeCocharacter_comp`), and the base change of the trivial
-cocharacter is trivial (`BialgHom.baseChangeCocharacter_trivialCocharacter`). It commutes with
-passing to the opposite cocharacter (`BialgHom.oppositeCocharacter_baseChangeCocharacter`).
+homomorphism `G → G'` (`BialgHom.baseChangeCocharacter_comp`) and with composition of scalar
+extensions (`BialgHom.baseChangeCocharacter_baseChangeCocharacter`), and the base change of the
+trivial cocharacter is trivial (`BialgHom.baseChangeCocharacter_trivialCocharacter`). It commutes
+with passing to the opposite cocharacter (`BialgHom.oppositeCocharacter_baseChangeCocharacter`).
 
 When Laurent polynomials are read as the group algebra of `Multiplicative ℤ`, the coefficients of
 the base-changed cocharacter at `1 ⊗ h` are the images in `S` of those of `l` at `h`
@@ -162,6 +163,17 @@ theorem exists_baseChangeCocharacter_eq_of_surjective {H' : Type*} [Semiring H']
   refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
   obtain ⟨a, rfl⟩ := hf x
   simpa using key a
+
+/-- **Base change in a tower.** The base change to `S` of the base change to `K` of a cocharacter
+over `R` is its base change to `S`. -/
+theorem baseChangeCocharacter_baseChangeCocharacter (K : Type*) [CommSemiring K] [Algebra R K]
+    [Algebra K S] [IsScalarTower R K S] (l : H →ₐc[R] LaurentPolynomial R) :
+    ((l.baseChangeCocharacter K).baseChangeCocharacter S).comp
+        (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom =
+      l.baseChangeCocharacter S := by
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
+  ext n
+  simp [Algebra.ofId_apply]
 
 variable {S} in
 /-- If `K → S` is injective, a cocharacter of `Spec (K ⊗[R] H)` is determined by its base

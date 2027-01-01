@@ -18,6 +18,8 @@ torus of a connected reductive group. Let `b ∈ G(Breve E)`, let `ν : X → �
 representative of the class of `b` in Kottwitz's set `B(G)`, and let `l` be a cocharacter of `G`
 over `K` which is conjugate to a dominant cocharacter `μ` of `D(X)`. This file proves that if
 `(b, l)` is weakly admissible, then `μ - ν` is a nonnegative rational combination of simple coroots.
+The converse, for dominant `ν`, is in
+`TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.WeaklyAdmissible.Existence`.
 
 For a central cocharacter over `E` there is a criterion for weak admissibility, in
 `TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.WeaklyAdmissible.Central`.
