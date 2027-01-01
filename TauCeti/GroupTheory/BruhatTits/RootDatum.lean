@@ -602,6 +602,11 @@ theorem inv_mem_reflectionCoset {i : ι} {m : G} (hm : m ∈ D.reflectionCoset i
   rw [this]
   exact D.mul_mem_reflectionCoset hconj hinv
 
+/-- The product of two elements of the same reflection coset lies in `T`. -/
+theorem mul_mem_T_of_mem_reflectionCoset {i : ι} {m m' : G} (hm : m ∈ D.reflectionCoset i)
+    (hm' : m' ∈ D.reflectionCoset i) : m * m' ∈ D.T := by
+  simpa using D.mul_inv_mem_T (D.inv_mem_reflectionCoset hm') hm
+
 /-- The outer factors in (DR4) are unique: if `u' u u''` and `v' u v''` both lie in `M a`, with
 `u', u'', v', v'' ∈ U (-a)`, then `u' = v'` and `u'' = v''`. -/
 theorem eq_and_eq_of_mul_mul_mem_reflectionCoset {i : ι} {u u' u'' v' v'' : G}
@@ -625,6 +630,32 @@ theorem eq_and_eq_of_mul_mul_mem_reflectionCoset {i : ι} {u u' u'' v' v'' : G}
   refine Subgroup.mem_inf.mpr ⟨?_, mul_mem (inv_mem hu'') hv''⟩
   simpa [mul_assoc] using
     D.mul_mul_inv_mem_T (D.inv_mem_reflectionCoset h) (D.mul_inv_mem_T h h')
+
+/-- **Uniqueness of factorizations in `U (-a) T U a`**: if `v t u = v' t' u'` with `v, v' ∈ U (-a)`,
+`t, t' ∈ T` and `u, u' ∈ U a`, then `v = v'`, `t = t'` and `u = u'`. -/
+theorem eq_of_mul_mul_eq {i : ι} {v v' t t' u u' : G}
+    (hv : v ∈ D.U (P.reflectionPerm i i)) (hv' : v' ∈ D.U (P.reflectionPerm i i)) (ht : t ∈ D.T)
+    (ht' : t' ∈ D.T) (hu : u ∈ D.U i) (hu' : u' ∈ D.U i) (h : v * t * u = v' * t' * u') :
+    v = v' ∧ t = t' ∧ u = u' := by
+  -- The element `v'⁻¹ v = t' u' u⁻¹ t⁻¹` of `U (-a)` normalizes `U a`, so it is trivial.
+  have hvv : v'⁻¹ * v = t' * (u' * u⁻¹) * t⁻¹ :=
+    calc v'⁻¹ * v = v'⁻¹ * (v * t * u) * u⁻¹ * t⁻¹ := by group
+      _ = t' * (u' * u⁻¹) * t⁻¹ := by rw [h]; group
+  have hv1 : v'⁻¹ * v = 1 := by
+    refine D.eq_one_of_mem_normalizer (mul_mem (inv_mem hv') hv) ?_
+    rw [P.reflectionPerm_reflectionPerm_self, hvv]
+    exact mul_mem (mul_mem (D.le_normalizer i ht') (Subgroup.le_normalizer
+      (mul_mem hu' (inv_mem hu)))) (inv_mem (D.le_normalizer i ht))
+  obtain rfl : v = v' := (inv_mul_eq_one.mp hv1).symm
+  -- Then `t'⁻¹ t = u' u⁻¹` lies in `T ∩ U a = 1`.
+  have htu : t'⁻¹ * t = u' * u⁻¹ :=
+    calc t'⁻¹ * t = t'⁻¹ * v⁻¹ * (v * t * u) * u⁻¹ := by group
+      _ = u' * u⁻¹ := by rw [h]; group
+  have h1 : t'⁻¹ * t = 1 := by
+    rw [← Subgroup.mem_bot, ← D.T_inf_U_eq_bot i]
+    exact Subgroup.mem_inf.mpr ⟨mul_mem (inv_mem ht') ht, htu ▸ mul_mem hu' (inv_mem hu)⟩
+  obtain rfl : t = t' := (inv_mul_eq_one.mp h1).symm
+  exact ⟨rfl, rfl, (mul_inv_eq_one.mp (htu.symm.trans h1)).symm⟩
 
 /-- Each element of a reflection coset normalizes `T`. -/
 theorem reflectionCoset_subset_normalizer (i : ι) :
