@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogene
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Inhomogeneous
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Algebra
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Graded.Evaluation
 import TauCeti.Data.Fin.PartialProd
 
 /-!
@@ -16,7 +17,8 @@ import TauCeti.Data.Fin.PartialProd
 
 Evaluating the Alexander–Whitney cup product of the coinduced resolution at a tuple
 `(x₀, …, xₘ₊ₙ)` pairs the first cochain at `(x₀, …, xₘ)` with the second at
-`(xₘ, …, xₘ₊ₙ)`.
+`(xₘ, …, xₘ₊ₙ)`
+(`TauCeti.TopPairing.resolutionEval_resolutionCup`).
 Restricting to the partial products `(1, g₀, g₀ g₁, …)` and using invariance of the second
 homogeneous cochain gives the translated cup product of inhomogeneous cochains.
 
@@ -27,8 +29,6 @@ For a discrete `G`-algebra this is the inhomogeneous cup product `ContinuousMap.
 
 ## Main results
 
-* `TauCeti.TopPairing.resolutionEval_resolutionCup`: evaluation of the Alexander–Whitney cup
-  product at a tuple.
 * `TauCeti.TopPairing.homogeneousCochainsLinearEquiv_cupCochain`: dehomogenization of a cup product.
 * `TauCeti.TopPairing.resolutionCup_homogenization`: homogenization preserves cup products, with no
   local compactness assumption.
@@ -52,59 +52,6 @@ universe u v w
 variable {R : Type u} [CommRing R] [TopologicalSpace R]
   {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {X Y Z : TopRep.{max v w} R G} (P : TopPairing X Y Z)
-
-/-- Evaluating the pointwise pairing of a coefficient with an element of the coinduced resolution
-pairs the coefficient with the evaluated element. -/
-theorem resolutionEval_pointwise (n : ℕ) (a : X.V) (F : (resolutionX Y n).V) (x : Fin n → G) :
-    resolutionEval Z n (P.pointwise n n rfl (a, F)) x = P.bil a (resolutionEval Y n F x) := by
-  induction n with
-  | zero =>
-    rw [resolutionEval_zero_apply, resolutionEval_zero_apply, pointwise_zero_apply]
-  | succ n ih =>
-    rw [resolutionEval_succ_apply, resolutionEval_succ_apply]
-    exact (congrArg (fun t ↦ resolutionEval Z n t (Fin.tail x))
-      (P.pointwise_succ_apply rfl a F (x 0))).trans (ih (F (x 0)) (Fin.tail x))
-
-/-- **Evaluation of the Alexander–Whitney cup product.** At a tuple `(x₀, …, xₖ)`, the cup
-product of an `m`-cochain and an `n`-cochain pairs the first cochain at `(x₀, …, xₘ)` with the
-second at `(xₘ, …, xₘ₊ₙ)`. -/
-theorem resolutionEval_resolutionCup (m n k : ℕ) (hk : k = n + m)
-    (a : (resolutionX X (m + 1)).V) (b : (resolutionX Y (n + 1)).V) (x : Fin (k + 1) → G) :
-    resolutionEval Z (k + 1) (P.resolutionCup m n k hk (a, b)) x =
-      P.bil (resolutionEval X (m + 1) a fun i ↦ x ⟨i, by have := i.isLt; omega⟩)
-        (resolutionEval Y (n + 1) b fun j ↦ x ⟨m + j, by have := j.isLt; omega⟩) := by
-  induction m generalizing k with
-  | zero =>
-    obtain rfl : k = n := by omega
-    rw [resolutionEval_succ_apply, resolutionEval_succ_apply X 0 a, resolutionEval_zero_apply,
-      resolutionEval_succ_apply Y k b]
-    refine (congrArg (fun t ↦ resolutionEval Z k t (Fin.tail x))
-      (P.resolutionCup_zero_apply hk a b (x 0))).trans ?_
-    rw [P.resolutionEval_pointwise]
-    apply congrArg₂ (fun u v ↦ P.bil u v)
-    · simp
-    · apply congrArg₂
-        (fun (F : (resolutionX Y k).V) (y : Fin k → G) ↦ resolutionEval Y k F y)
-      · simp
-      · funext i
-        simp [Fin.tail_def]
-  | succ m ih =>
-    obtain ⟨l, rfl⟩ : ∃ l, k = l + 1 := ⟨k - 1, by omega⟩
-    rw [resolutionEval_succ_apply, resolutionEval_succ_apply X (m + 1) a]
-    refine (congrArg (fun t ↦ resolutionEval Z (l + 1) t (Fin.tail x))
-      (P.resolutionCup_succ_apply hk a b (x 0))).trans ?_
-    refine (ih l (by omega) (a (x 0)) (Fin.tail x)).trans ?_
-    apply congrArg₂ (fun u v ↦ P.bil u v)
-    · refine congrArg (resolutionEval X (m + 1) _) ?_
-      funext i
-      simp only [Fin.tail_def]
-      congr 1
-    · apply congrArg (resolutionEval Y (n + 1) b)
-      funext j
-      apply congrArg x
-      apply Fin.ext
-      simp only [Fin.val_succ]
-      omega
 
 /-- **Dehomogenization preserves cup products.** The dehomogenization of the Alexander–Whitney cup
 product of two homogeneous cochains is the translated cup product of their dehomogenizations. -/
