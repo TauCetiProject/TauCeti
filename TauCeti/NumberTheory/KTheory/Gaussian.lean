@@ -253,8 +253,7 @@ theorem tateGradedResidue_bijective_of_four
     nlinarith [mul_le_mul hxq hyq
       (by linarith [RingOfIntegers.norm_nonneg_of_isTotallyComplex y]) (by positivity)]
   · rintro c ⟨x, hx, hxq⟩ hc
-    rw [Set.unitResidue_eq_one_iff, ← hx, ← map_one (algebraMap (𝓞 K) K), ← map_sub,
-      v.valuation_lt_one_iff_mem] at hc
+    rw [Set.unitResidue_eq_one_iff_sub_one_mem hv hx] at hc
     exact div_one c ▸ hdiv hx (y := 1) (by simp) hc (by rw [map_one]; nlinarith)
 
 variable (K) in

@@ -118,7 +118,10 @@ theorem ker_unitResidue_eq_tateUnitSubgroup_and_tateGradedResidue_bijective_of_d
     Subgroup.finiteIndex_ker _
   have hker := Subgroup.eq_of_index_dvd_index
     (tateUnitSubgroup_le_ker_unitResidue (π := π) hv (by simp [hπv])) <| hindex ▸
-      hdet _ fun e ↦ (tateUnitSubgroup S π).index_dvd_det hg fun i ↦ hM (e i)
+      hdet _ fun e ↦ by
+        simpa [hg] using
+          (tateUnitSubgroup S π).relIndex_closure_range_dvd_det (A := M.submatrix e id)
+            fun i ↦ hM (e i)
   exact ⟨hker.symm, tateGradedResidue_bijective hv hπ hπv hker.ge hsurj⟩
 
 section SmallNorm
