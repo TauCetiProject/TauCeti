@@ -12,17 +12,19 @@ public import TauCeti.Analysis.Convex.Body
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Integral.Indicator
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Continuity of the measure of convex bodies
 
 Let `μ` be an additive Haar measure on a finite-dimensional real normed space `E`. The measure
 `μ K` of a convex body `K` depends continuously on `K` for the Hausdorff metric
-(`ConvexBody.continuous_measure`, `ConvexBody.continuous_measureReal`). The indicator of a nearby
-convex body `L` agrees with that of `K` at every point off the frontier of `K`
-(`ConvexBody.eventually_mem_of_mem_interior`, `ConvexBody.eventually_notMem_of_notMem`), the
-frontier of a convex set is `μ`-null, and the bodies near `K` stay in a fixed compact
-neighbourhood of `K`, so dominated convergence applies.
+(`ConvexBody.continuous_measure`, `ConvexBody.continuous_measureReal`). For each point off
+the frontier of `K`, the indicators of `L` and `K` agree there whenever the convex body `L` is
+sufficiently close to `K`, how close depending on the point
+(`ConvexBody.eventually_mem_interior_of_mem_interior`,
+`ConvexBody.eventually_notMem_of_notMem`). The frontier of a convex set is `μ`-null, and the
+bodies near `K` stay in a fixed compact neighbourhood of `K`, so dominated convergence applies.
 
 Combined with the Lipschitz continuity of the Minkowski sum with a fixed body
 (`ConvexBody.lipschitzWith_add_right`), this makes `K ↦ μ (K + B)` continuous for every fixed
@@ -65,13 +67,14 @@ theorem continuous_measure : Continuous fun K : ConvexBody E ↦ μ K := by
   refine tendsto_measure_of_ae_tendsto_indicator (𝓝 K) K.isClosed.measurableSet
     (fun L ↦ L.isClosed.measurableSet) isClosed_cthickening.measurableSet
     (K.isCompact.cthickening (r := 1)).measure_ne_top ?_ ?_
-  · filter_upwards [ball_mem_nhds K one_pos] with L hL x hx
-    refine mem_cthickening_iff.2 ((infEDist_le_hausdorffEDist_of_mem hx).trans ?_)
+  · filter_upwards [ball_mem_nhds K one_pos] with L hL
+    apply TauCeti.subset_cthickening_of_hausdorffEDist_le
     rw [hausdorffEDist_coe, edist_dist]
     exact ENNReal.ofReal_le_ofReal hL.le
   · filter_upwards [K.convex.ae_mem_interior (μ := μ)] with x hx
     by_cases hxK : x ∈ K
-    · filter_upwards [eventually_mem_of_mem_interior (hx hxK)] with L hL using iff_of_true hL hxK
+    · filter_upwards [eventually_mem_interior_of_mem_interior (hx hxK)] with L hL using
+        iff_of_true (interior_subset hL) hxK
     · filter_upwards [eventually_notMem_of_notMem hxK] with L hL using iff_of_false hL hxK
 
 /-- The additive Haar measure of a convex body in a finite-dimensional real normed space, as a real

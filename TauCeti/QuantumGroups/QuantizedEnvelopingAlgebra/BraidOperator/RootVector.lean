@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.Relation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 /-!
 # Root vectors of a word
@@ -44,6 +45,9 @@ Indices start at `0`: `rootVectorE hgen ω k` is `E_{β_{k+1}}`, of degree `(D.r
   `TauCeti.QuantizedEnvelopingAlgebra.rootVectorF_mem_gradedPiece`: the degrees.
 * `TauCeti.QuantizedEnvelopingAlgebra.k_mul_rootVectorE_mul_k_neg`,
   `TauCeti.QuantizedEnvelopingAlgebra.k_mul_rootVectorF_mul_k_neg`: conjugation by the torus.
+* `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_rootVectorE`,
+  `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_rootVectorF`: the root vectors along a
+  reduced word are linearly independent.
 * `rootVectorE_mul_rootVectorF_sub`,
   `quantumDividedPower_rootVectorE_mul_quantumDividedPower_rootVectorF`: the commutation formulas
   for opposite roots.
@@ -52,6 +56,8 @@ Indices start at `0`: `rootVectorE hgen ω k` is `E_{β_{k+1}}`, of degree `(D.r
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
   Chapter 40.
+* S. Lentner, *A Frobenius homomorphism for Lusztig's quantum groups over arbitrary roots of
+  unity*, Definition 3.4, <https://arxiv.org/abs/1406.0865>.
 -/
 
 public section
@@ -129,6 +135,16 @@ theorem rootVectorF_mem_gradedPiece {c : ι →₀ ℤ}
     rootVectorF_def, ← map_neg]
   exact list_prod_map_braidOperator_mem_gradedPiece hgen _ (f_mem_gradedPiece _)
 
+/-- `E_{β_k}` is homogeneous of degree `D.rootSeqDegree ω k`. -/
+theorem rootVectorE_mem_gradedPiece_rootSeqDegree :
+    rootVectorE hgen ω k ∈ gradedPiece D q (D.rootSeqDegree ω k) :=
+  rootVectorE_mem_gradedPiece hgen ω k (D.linearCombination_root_rootSeqDegree ω k)
+
+/-- `F_{β_k}` is homogeneous of degree `-D.rootSeqDegree ω k`. -/
+theorem rootVectorF_mem_gradedPiece_rootSeqDegree :
+    rootVectorF hgen ω k ∈ gradedPiece D q (-D.rootSeqDegree ω k) :=
+  rootVectorF_mem_gradedPiece hgen ω k (D.linearCombination_root_rootSeqDegree ω k)
+
 /-- `K_y E_{β_k} K_{-y} = q^⟨β_k, y⟩ E_{β_k}`. -/
 theorem k_mul_rootVectorE_mul_k_neg (y : Y) :
     QuantizedEnvelopingAlgebra.k D q y * rootVectorE hgen ω k *
@@ -147,6 +163,36 @@ theorem k_mul_rootVectorF_mul_k_neg (y : Y) :
   rw [k_mul_mul_k_neg_of_mem_gradedPiece y (rootVectorF_mem_gradedPiece hgen ω k h), map_neg, h,
     map_neg, LinearMap.neg_apply, Fin.getElem_fin]
 
+/-! ### Linear independence -/
+
+/-- The positive root vector at each position is nonzero. -/
+@[simp]
+theorem rootVectorE_ne_zero : rootVectorE hgen ω k ≠ 0 := by
+  rw [rootVectorE_def, map_ne_zero_iff]
+  · exact e_ne_zero D (hgen ω[k]).of_pow.ne_zero _
+  · exact ((ω.take k).map (braidOperator hgen)).prod.injective
+
+/-- The negative root vector at each position is nonzero. -/
+@[simp]
+theorem rootVectorF_ne_zero : rootVectorF hgen ω k ≠ 0 := by
+  rw [rootVectorF_def, map_ne_zero_iff]
+  · exact f_ne_zero D (hgen ω[k]).of_pow.ne_zero _
+  · exact ((ω.take k).map (braidOperator hgen)).prod.injective
+
+/-- The positive root vectors along a reduced word are linearly independent. -/
+theorem linearIndependent_rootVectorE {ω : List ι} (hw : D.weylCoxeterSystem.IsReduced ω) :
+    LinearIndependent K (rootVectorE hgen ω) :=
+  iSupIndep.linearIndependent _ ((isInternal_gradedPiece D q).submodule_iSupIndep.comp
+    (D.rootSeqDegree_injective hw)) (rootVectorE_mem_gradedPiece_rootSeqDegree hgen ω)
+    (rootVectorE_ne_zero hgen ω)
+
+/-- The negative root vectors along a reduced word are linearly independent. -/
+theorem linearIndependent_rootVectorF {ω : List ι} (hw : D.weylCoxeterSystem.IsReduced ω) :
+    LinearIndependent K (rootVectorF hgen ω) :=
+  iSupIndep.linearIndependent _ ((isInternal_gradedPiece D q).submodule_iSupIndep.comp
+    (neg_injective.comp (D.rootSeqDegree_injective hw)))
+    (rootVectorF_mem_gradedPiece_rootSeqDegree hgen ω) (rootVectorF_ne_zero hgen ω)
+
 /-! ### Opposite roots -/
 
 /-- **The commutator of opposite root vectors**: with `d = d_{i_k}` and
@@ -162,6 +208,31 @@ theorem rootVectorE_mul_rootVectorF_sub :
   simpa only [rootVectorE_def, rootVectorF_def, map_sub, map_mul, map_smul, map_neg, simpleK_def,
     simpleKInv_def, list_prod_map_k (braidOperator_generator hgen)] using
       congrArg ((ω.take k).map (braidOperator hgen)).prod (e_mul_f_sub_f_mul_e_self D q ω[k])
+
+/-- The commutator of opposite root vectors, with the toral direction written as the linear
+combination of the simple toral directions given by the root degree. -/
+theorem rootVectorE_mul_rootVectorF_sub_rootVectorF_mul_rootVectorE :
+    rootVectorE hgen ω k * rootVectorF hgen ω k - rootVectorF hgen ω k * rootVectorE hgen ω k =
+      (q ^ D.symmetrizer ω[k] - (q ^ D.symmetrizer ω[k])⁻¹)⁻¹ •
+        (QuantizedEnvelopingAlgebra.k D q
+            (linearCombination ℤ D.simpleTorus (D.rootSeqDegree ω k)) -
+          QuantizedEnvelopingAlgebra.k D q
+            (-linearCombination ℤ D.simpleTorus (D.rootSeqDegree ω k))) := by
+  rw [D.linearCombination_simpleTorus_rootSeqDegree, rootVectorE_mul_rootVectorF_sub]
+
+/-- The divided power of a positive root vector is the prefix braid translate of the simple
+divided power at that position. -/
+theorem quantumDividedPower_rootVectorE (t : K) (n : ℕ) :
+    quantumDividedPower t (rootVectorE hgen ω k) n =
+      ((ω.take k).map (braidOperator hgen)).prod (quantumDividedPower t (e D q ω[k]) n) := by
+  rw [rootVectorE_def, map_quantumDividedPower]
+
+/-- The divided power of a negative root vector is the prefix braid translate of the simple
+divided power at that position. -/
+theorem quantumDividedPower_rootVectorF (t : K) (n : ℕ) :
+    quantumDividedPower t (rootVectorF hgen ω k) n =
+      ((ω.take k).map (braidOperator hgen)).prod (quantumDividedPower t (f D q ω[k]) n) := by
+  rw [rootVectorF_def, map_quantumDividedPower]
 
 /-- **Lusztig's commutation formula for opposite root vectors**: with divided powers and toral
 binomials in `q^d` for `d = d_{i_k}`, and `y_k = s_{i₁} ⋯ s_{i_{k-1}} (d h_{i_k})`,

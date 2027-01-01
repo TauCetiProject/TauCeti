@@ -19,13 +19,12 @@ Let `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` have time-independent c
 
 where `a` is the energy form `TauCeti.PDE.energyFormH1` of `L`. Then the separated function
 `u(t) = e^{-κ (t - t₀)} s` is a weak solution of `∂ₜu + L u = 0` in the sense of
-`TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`: the curve
-`t ↦ u(t) ∈ H⁻¹(Ω)` has the weak time derivative `u'(t) = -κ e^{-κ (t - t₀)} s`, and
-`u'(t)(v) + a(u(t), v) = 0` for every `v ∈ H¹₀(Ω)`
-(`TauCeti.PDE.hasWeakLineDerivOn_gelfandDual_valueL_exp_smul`,
+`TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`: the curve `t ↦ u(t) ∈ H⁻¹(Ω)` has
+the weak time derivative `u'(t) = -κ e^{-κ (t - t₀)} s`, and `u'(t)(v) + a(u(t), v) = 0` for every
+`v ∈ H¹₀(Ω)` (`TauCeti.PDE.hasWeakLineDerivOn_gelfandDual_valueL_exp_smul`,
 `TauCeti.PDE.smul_gelfandDual_apply_add_energyFormH1_exp_smul_eq_zero`). No sign of `κ` and no
-ellipticity is needed for this. For uniformly elliptic coefficients the weak solution is unique,
-so every weak solution with initial value `s` is the separated one
+ellipticity is needed for this. For inverse-coercive coefficients the weak solution is unique, so
+every weak solution with initial value `s` is the separated one
 (`TauCeti.PDE.eqOn_exp_smul_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`).
 
 The same construction runs backward in time: if `L` has eigenfunctions with arbitrarily large
@@ -200,20 +199,21 @@ theorem not_exists_forall_norm_le_mul_norm_of_sub_energyFormH1_eq_zero (ht : t�
 
 variable [DecidableEq ι] {lam Lam beta gamma : ℝ}
 
-/-- **Weak solutions with eigenfunction data are separated.** Let the time-independent
-coefficients of `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` be a.e. strongly measurable on `Ω`, `a`
-uniformly elliptic with constants `λ, Λ`, `‖b‖ ≤ β` and `|c| ≤ γ`, and let `s ∈ H¹₀(Ω)` be a weak
-Dirichlet eigenfunction of `L` with eigenvalue `κ`. Then every weak solution of `∂ₜu + L u = 0` on
-`(t₀, t₁) × Ω` with zero boundary values and initial value `s`, in the sense of
-`TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`, is `e^{-κ (t - t₀)} s`: its
-continuous `L²(Ω)`-valued representative is `w(t) = e^{-κ (t - t₀)} s` on `[t₀, t₁]`. -/
+/-- **Weak solutions with eigenfunction data are separated.** Let the time-independent coefficients
+of `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` be a.e. strongly measurable on `Ω`, `a` inverse-coercive on
+`Ω` with constants `λ, Λ` (`TauCeti.PDE.IsUniformlyEllipticAE`), `‖b‖ ≤ β` and `|c| ≤ γ` almost
+everywhere on `Ω`, and let `s ∈ H¹₀(Ω)` be a weak Dirichlet eigenfunction of `L` with eigenvalue
+`κ`. Then every weak solution of `∂ₜu + L u = 0` on `(t₀, t₁) × Ω` with zero boundary values and
+initial value `s`, in the sense of `TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`,
+is `e^{-κ (t - t₀)} s`: its continuous `L²(Ω)`-valued representative is `w(t) = e^{-κ (t - t₀)} s`
+on `[t₀, t₁]`. -/
 theorem eqOn_exp_smul_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
     (hb : AEStronglyMeasurable b (mu.restrict Omega))
     (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hell : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
+    (hell : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
+    (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma)
     (hs : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c (s : W1p mu Omega 2) (v : W1p mu Omega 2) =
       κ * ⟪W1p0.valueL s, W1p0.valueL v⟫_ℝ)
     {u : ℝ → W1p0 mu Omega 2} {u' : ℝ → StrongDual ℝ (W1p0 mu Omega 2)}
@@ -239,7 +239,8 @@ theorem eqOn_exp_smul_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
   have h₀' : w t₀ = Real.exp (-κ * (t₀ - t₀)) • W1p0.valueL s := by
     rw [h₀, sub_self, mul_zero, Real.exp_zero, one_smul]
   exact eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1 (a := fun _ => a) (b := fun _ => b)
-    (c := fun _ => c) (f := fun _ => 0) ha.comp_snd hb.comp_snd hc.comp_snd
+    (c := fun _ => c) (f := fun _ => 0) (ae_of_all _ fun _ => ha)
+    (ae_of_all _ fun _ => hb) (ae_of_all _ fun _ => hc)
     (ae_of_all _ fun _ => hell) (ae_of_all _ fun _ => hb_bound) (ae_of_all _ fun _ => hc_bound)
     hd h₂ hu hu' (memLp_smul_const_restrict_Ioo (by fun_prop) s t₀ t₁)
     (memLp_smul_const_restrict_Ioo (by fun_prop)
@@ -282,8 +283,11 @@ theorem eqOn_exp_smul_of_value_ae_eq_sin (hab : a < b) (k : ℕ)
       (Icc t₀ t₁) := by
   exact eqOn_exp_smul_of_hasWeakLineDerivOn_gelfandDual_energyFormH1 (lam := 1) (Lam := 1)
     (beta := 0) (gamma := 0) aestronglyMeasurable_const aestronglyMeasurable_const
-    aestronglyMeasurable_const (uniformlyEllipticOn_const_one_one _)
-    (fun _ _ => by simp) (fun _ _ => (norm_eq_zero.2 rfl).le)
+    aestronglyMeasurable_const
+    ((uniformlyEllipticOn_const_one_one _).isUniformlyEllipticAE_of_ae_isSymm
+      (ae_of_all _ fun _ => Matrix.isSymm_one)
+      (intervalDomain a b).isOpen.measurableSet.nullMeasurableSet)
+    (ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => (norm_eq_zero.2 rfl).le)
     (energyFormH1_eq_of_value_ae_eq_sin hab k hs) hd hu hu' heq hw hae h₀
 
 /-- **The energy identity for a sine mode.** On the interval `(a, b)`, every weak solution of

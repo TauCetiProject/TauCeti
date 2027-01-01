@@ -29,7 +29,6 @@ import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
 import TauCeti.Analysis.Convolution.LocallyIntegrable
 import TauCeti.Analysis.Sobolev.WeakDeriv.IntegrationByParts
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
-import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.NormRpow
@@ -245,16 +244,6 @@ theorem _root_.MeasureTheory.Measure.trace_fderiv_divergenceKernel (x : E) :
   have := FiniteDimensional.of_finrank_pos hd
   rw [ContinuousLinearMap.toLinearMap_smul, map_smul, trace_rpow_smul_id_add_smulRight,
     add_neg_cancel, zero_mul, smul_zero]
-
-/-- In dimension one the divergence kernel is constant on each side of the origin, so its
-derivative vanishes at every `x ≠ 0`. At the origin, where the kernel need not be differentiable,
-the identity holds for the totalized value `fderiv ℝ (divergenceKernel μ) 0 = 0`
-(`MeasureTheory.Measure.fderiv_divergenceKernel_zero`). -/
-theorem fderiv_divergenceKernel_of_finrank_eq_one (hd : finrank ℝ E = 1) (x : E) :
-    fderiv ℝ (divergenceKernel μ) x = 0 :=
-  ContinuousLinearMap.coe_injective <| by
-    simpa using LinearMap.eq_trace_smul_one_of_finrank_eq_one hd
-      (fderiv ℝ (divergenceKernel μ) x : E →ₗ[ℝ] E)
 
 /-- Away from the origin the derivative of the divergence kernel is `O(‖x‖ ^ (-d))`:
 `‖DG(x)‖ ≤ (d μ(B(0, 1)))⁻¹ (1 + d) ‖x‖ ^ (-d)`. -/

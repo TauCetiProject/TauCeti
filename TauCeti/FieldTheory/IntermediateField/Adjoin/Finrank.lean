@@ -36,6 +36,9 @@ result needs the algebraicity hypothesis. It is the step used in the tower law f
 
 * `IntermediateField.finrank_biSup_le_prod`, `IntermediateField.finrank_iSup_le_prod`:
   `[⨆ i, Eᵢ : K] ≤ ∏ i, [Eᵢ : K]` for finitely many intermediate fields `Eᵢ`.
+* `IntermediateField.finrank_adjoin_simple`: `[K(x) : K] = deg x` for every `x`.
+* `LinearIndependent.fintype_card_le_natDegree_minpoly`: for `x` integral over `K`, at most
+  `deg x` elements of `K(x)` are linearly independent over `K`.
 * `IntermediateField.finrank_adjoin_range_le_prod`: `[K(x₁, …, xₙ) : K] ≤ ∏ i, deg xᵢ`.
 * `IntermediateField.finrank_div_natDegree_minpoly`: `[L : K] / deg x = [L : K(x)]` for `x` in a
   finite extension `L / K`.
@@ -84,19 +87,33 @@ theorem finrank_iSup_le_prod [Fintype ι] (E : ι → IntermediateField K L) :
   rw [show ⨆ i, E i = ⨆ i ∈ Finset.univ, E i by simp]
   exact finrank_biSup_le_prod E Finset.univ
 
+/-- The degree of `K(x)` over `K` is the degree of the minimal polynomial of `x`. If `x` is
+transcendental, both are `0`. For `x` integral over `K` this is Mathlib's
+`IntermediateField.adjoin.finrank`. -/
+theorem finrank_adjoin_simple (x : L) : finrank K K⟮x⟯ = (minpoly K x).natDegree := by
+  by_cases hx : IsIntegral K x
+  · exact adjoin.finrank hx
+  · -- A transcendental element generates an infinite-dimensional extension.
+    have : ¬FiniteDimensional K K⟮x⟯ := fun h ↦ hx <| by
+      simpa using (IsIntegral.of_finite K (AdjoinSimple.gen K x)).map (val K⟮x⟯)
+    rw [finrank_of_not_finite this, minpoly.eq_zero hx, Polynomial.natDegree_zero]
+
+/-- Linearly independent elements of `K(x)`, for `x` integral over `K`, are at most as many as the
+degree of the minimal polynomial of `x`. -/
+theorem _root_.LinearIndependent.fintype_card_le_natDegree_minpoly [Fintype ι] {v : ι → L} {x : L}
+    (hv : LinearIndependent K v) (hx : IsIntegral K x) (hmem : ∀ i, v i ∈ K⟮x⟯) :
+    Fintype.card ι ≤ (minpoly K x).natDegree := by
+  have := adjoin.finiteDimensional hx
+  have h : LinearIndependent K fun i ↦ (⟨v i, hmem i⟩ : K⟮x⟯) := .of_comp K⟮x⟯.val.toLinearMap hv
+  exact h.fintype_card_le_finrank.trans_eq (finrank_adjoin_simple x)
+
 /-- Adjoining finitely many elements `xᵢ` gives an extension of degree at most the product of the
 degrees of their minimal polynomials. If some `xᵢ` is transcendental, both sides are `0`. -/
 theorem finrank_adjoin_range_le_prod [Fintype ι] (x : ι → L) :
     finrank K (adjoin K (Set.range x)) ≤ ∏ i, (minpoly K (x i)).natDegree := by
   rw [← Set.iUnion_singleton_eq_range, adjoin_iUnion]
-  refine (finrank_iSup_le_prod _).trans (Finset.prod_le_prod fun i _ ↦ ?_)
-  by_cases hx : IsIntegral K (x i)
-  · exact (adjoin.finrank hx).le
-  · -- A transcendental element generates an infinite-dimensional extension.
-    have : ¬FiniteDimensional K K⟮x i⟯ := fun h ↦ hx <| by
-      simpa using (IsIntegral.of_finite K (AdjoinSimple.gen K (x i))).map (val K⟮x i⟯)
-    rw [finrank_of_not_finite this]
-    exact Nat.zero_le _
+  exact (finrank_iSup_le_prod _).trans_eq
+    (Finset.prod_congr rfl fun i _ ↦ finrank_adjoin_simple (x i))
 
 /-- For `x` in a finite extension `L / K`, `[L : K] / deg (minpoly K x) = [L : K⟮x⟯]`. -/
 theorem finrank_div_natDegree_minpoly [FiniteDimensional K L] (x : L) :

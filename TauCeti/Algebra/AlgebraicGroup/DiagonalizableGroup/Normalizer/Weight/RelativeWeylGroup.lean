@@ -35,7 +35,7 @@ of Frobenius on its root datum. The real part of a Satake parameter is then a re
 
 The first statement combines the recognition of coweights up to the Weyl group of `T`
 (`BialgHom.forall_realWeightMultiplicity_eq_iff`) with the identification of that group with the
-Weyl group of `P` (`BialgHom.weylGroup_eq_map_weylGroup`). For the second, twice a geometric
+Weyl group of `P` (`BialgHom.exists_mem_weylGroup_comp_eq_iff`). For the second, twice a geometric
 coweight is an integral linear functional on the characters, and two functionals fixed by `g` which
 are conjugate under the Weyl group are conjugate under `W^g`
 (`RootPairing.exists_mem_fixedWeylGroup_forall_dual_smul_eq_iff`).
@@ -78,13 +78,8 @@ theorem forall_realWeightMultiplicity_eq_iff_exists_weylGroup_smul_eq :
       ∃ w : P.weylGroup, ∀ m, ν' (.ofMul (.ofAdd (w • m))) = ν (.ofMul (.ofAdd m)) := by
   have : Algebra.Smooth k H := (smoothCommHopfAlgProperty_iff _).mp
     (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k H.obj)
-  rw [forall_realWeightMultiplicity_eq_iff hT hν hν', weylGroup_eq_map_weylGroup b hroots hrefl]
-  -- By definition, `w` acts on `Multiplicative M` through its action on `M`.
-  constructor
-  · rintro ⟨_, ⟨w, hw, rfl⟩, h⟩
-    exact ⟨⟨w, hw⟩, fun m ↦ DFunLike.congr_fun h (.ofMul (.ofAdd m))⟩
-  · rintro ⟨w, h⟩
-    exact ⟨_, Subgroup.mem_map_of_mem _ w.property, AddMonoidHom.ext fun χ ↦ h χ.toMul.toAdd⟩
+  rw [forall_realWeightMultiplicity_eq_iff hT hν hν',
+    exists_mem_weylGroup_comp_eq_iff b hroots hrefl]
 
 /-- **Weight multiplicities recognize fixed geometric coweights up to the relative Weyl group.** Let
 `g` be an automorphism of the root datum preserving the base, such as the action of Frobenius on the

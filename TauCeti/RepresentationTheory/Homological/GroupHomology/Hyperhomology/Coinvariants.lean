@@ -38,6 +38,10 @@ The image of this map in degrees `n + 1` is described by zigzags of inhomogeneou
   representations `M n`, the map from the `0`-chains of `G` with coefficients in `M n` to the term
   `(C_G)_n` of the coinvariants. It is surjective, and its kernel is the image of the bar
   differential (`HomologicalComplex.exact_d_zeroChainsToCoinvariants`).
+* `HomologicalComplex.groupHyperhomologyRowAugmentation`: the augmentation of the row `0` of the
+  bicomplex by `C_G`. It is exact in every column
+  (`HomologicalComplex.exact_d_groupHyperhomologyRowAugmentation`,
+  `HomologicalComplex.groupHyperhomologyRowAugmentation_f_surjective`).
 * `MonoidHom.coinvariantsMap`: the map `C_G ⟶ D_H` induced by `f : G →* H` and
   `C ⟶ res f D`.
 * `HomologicalComplex.groupHyperhomologyToCoinvariants`: the map `H_n(G; C) ⟶ H_n(C_G)`.
@@ -192,6 +196,31 @@ private lemma columnIso_inv_f_comp_groupHyperhomologyRowAugmentation (p : ℕ) :
     comp_f, Category.assoc, groupHyperhomologyRowAugmentation_f, inv_hom_id_f_assoc]
   rw [Rep.coinvariantsTensorFunctor_map_f_zero_comp_barCoinvariantsAugmentation,
     ← Rep.inhomogeneousChainsIso_hom_f_zero_comp_barCoinvariantsAugmentation_assoc]
+
+/-- The augmentation of the row `0` by the complex of coinvariants is exact in every column: an
+element of bidegree `(p, 0)` goes to zero in the coinvariants of `C_p` if and only if it is a
+vertical boundary. -/
+lemma exact_d_groupHyperhomologyRowAugmentation (p : ℕ) :
+    Function.Exact ((C.groupHyperhomologyBicomplex.X p).d 1 0).hom
+      (C.groupHyperhomologyRowAugmentation.f p).hom := by
+  let i := C.columnIso (fun p ↦ Iso.refl (C.X p)) p
+  have h : i.hom.f 0 ≫ C.zeroChainsToCoinvariants (fun p ↦ Iso.refl (C.X p)) p =
+      C.groupHyperhomologyRowAugmentation.f p := by
+    rw [← columnIso_inv_f_comp_groupHyperhomologyRowAugmentation, hom_inv_id_f_assoc]
+  refine (Function.Exact.iff_of_ladder_linearEquiv
+    (e₁ := ((eval _ _ 1).mapIso i).toLinearEquiv) (e₂ := ((eval _ _ 0).mapIso i).toLinearEquiv)
+    (e₃ := LinearEquiv.refl k _) (g₂₃ := (C.zeroChainsToCoinvariants _ p).hom)
+    (congrArg ModuleCat.Hom.hom (i.hom.comm 1 0))
+    (LinearMap.ext fun x ↦ ConcreteCategory.congr_hom h x)).1
+      (C.exact_d_zeroChainsToCoinvariants _ p)
+
+/-- The augmentation of the row `0` by the complex of coinvariants is onto. -/
+lemma groupHyperhomologyRowAugmentation_f_surjective (p : ℕ) :
+    Function.Surjective (C.groupHyperhomologyRowAugmentation.f p).hom := by
+  have h := C.zeroChainsToCoinvariants_surjective (fun p ↦ Iso.refl (C.X p)) p
+  rw [← columnIso_inv_f_comp_groupHyperhomologyRowAugmentation, ModuleCat.hom_comp,
+    LinearMap.coe_comp] at h
+  exact h.of_comp
 
 include hδ in
 /-- **The image of the map to coinvariants, through zigzags.** Let the terms of `C` be identified

@@ -44,6 +44,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `TauCeti.Probability.uniformOn_univ_real_singleton`: in particular each point has mass `1 / n`.
 * `Finset.integral_uniformOn_finset`: integration against a finite uniform law is a
   normalized finite sum.
+* `TauCeti.Probability.lintegral_uniformOn_univ`: the Lebesgue integral against the uniform law on a
+  finite type is a normalized finite sum.
 * `TauCeti.Probability.integral_uniformOn_univ_eq_expect`: on a finite type it is the average
   `𝔼 x, f x`.
 * `TauCeti.Probability.setIntegral_uniformOn_univ_prod`: a set integral on the product with a
@@ -62,7 +64,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
   between the `uniformOn univ` measures on its domain and codomain (both are zero when the
   carriers are infinite or empty).
 * `MeasureTheory.Measure.uniformOfFinset_univ_eq_smul_count`: the uniform law on a finite type is
-  scaled counting measure.
+  scaled counting measure; `MeasureTheory.Measure.uniformOfFinset_univ_real_singleton`: it gives
+  each point mass `1 / n`, `n` the number of points.
 * `TauCeti.Probability.smulInvariantMeasure_uniformOn`,
   `TauCeti.Probability.vaddInvariantMeasure_uniformOn`: the uniform law on a set that every group
   element maps onto itself is invariant under the group.
@@ -250,6 +253,11 @@ theorem uniformOn_univ_real_singleton [Fintype α] (x : α) :
     (uniformOn (Set.univ : Set α)).real {x} = (Fintype.card α : ℝ)⁻¹ := by
   simpa using Finset.uniformOn_univ_real_finset {x}
 
+/-- The Lebesgue integral against the uniform law on a finite type is the average over the type. -/
+theorem lintegral_uniformOn_univ [Fintype α] (f : α → ℝ≥0∞) :
+    ∫⁻ x, f x ∂uniformOn (Set.univ : Set α) = (Fintype.card α : ℝ≥0∞)⁻¹ * ∑ x, f x := by
+  simp [lintegral_fintype, Finset.sum_mul, mul_comm (Fintype.card α : ℝ≥0∞)⁻¹]
+
 /-- Integration against the uniform law on a finite type is the average over the type. -/
 theorem integral_uniformOn_univ [Fintype α] [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] (f : α → E) :
@@ -380,6 +388,13 @@ cardinality. -/
 theorem uniformOfFinset_univ_eq_smul_count {γ : Type*} [Fintype γ] [MeasurableSpace γ] :
     uniformOfFinset (Finset.univ : Finset γ) = (Fintype.card γ : ℝ≥0∞)⁻¹ • count := by
   rw [uniformOfFinset, ← Finset.smul_sum, ← sum_fintype, ← count, Finset.card_univ]
+
+/-- The uniform law on a finite type gives each point mass `1 / n`, `n` the number of points. -/
+@[simp]
+theorem uniformOfFinset_univ_real_singleton [Fintype α] (x : α) :
+    (uniformOfFinset (Finset.univ : Finset α)).real {x} = (Fintype.card α : ℝ)⁻¹ := by
+  rw [← Finset.uniformOn_coe_finset_eq_uniformOfFinset, Finset.coe_univ,
+    TauCeti.Probability.uniformOn_univ_real_singleton]
 
 end MeasureTheory.Measure
 

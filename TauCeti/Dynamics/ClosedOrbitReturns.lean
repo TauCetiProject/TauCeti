@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.OmegaLimit
-public import Mathlib.Topology.Algebra.Group.OpenMapping
 public import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Topology.Baire.LocallyCompactRegular
-import TauCeti.Topology.Algebra.MulAction.Basic
+import TauCeti.Dynamics.OmegaLimit
+import TauCeti.Topology.Algebra.GroupAction.LocallyClosedOrbit
 
 /-!
 # Returns in a locally closed orbit
@@ -43,15 +42,11 @@ theorem exists_smul_eq_of_orbit_subset_omegaLimit
     (a : H) {V : Set H} (hv : V ∈ 𝓝 a) (T : ℝ) :
     ∃ t : ℝ, T ≤ t ∧ ∃ b ∈ V, b • x = u t • x := by
   have : SigmaCompactSpace H := hH.sigmaCompactSpace
-  have : LocallyCompactSpace (orbit H x) := ho.locallyCompactSpace
-  let x₀ : orbit H x := ⟨x, mem_orbit_self x⟩
   let q (t : ℝ) : orbit H x := ⟨u t • x, mem_orbit x (⟨u t, hu t⟩ : H)⟩
-  have hv' := (isOpenMap_smul_of_sigmaCompact x₀ (G := H)).image_mem_nhds hv
+  have hv' := (isOpenMap_smul_orbit_of_isLocallyClosed ho).image_mem_nhds hv
   obtain ⟨W, hw, hsub⟩ := (mem_nhds_subtype _ _ _).mp hv'
   rw [orbit.coe_smul] at hw
-  have hc := (mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).mp (hd (mem_orbit x a))
-  obtain ⟨t, htw, ht⟩ := ((mapClusterPt_iff_frequently.mp hc W hw).and_eventually
-    (eventually_ge_atTop T)).exists
+  obtain ⟨t, ht, htw⟩ := exists_ge_mem_of_mem_omegaLimit (hd (mem_orbit x a)) hw T
   have hq : q t ∈ Subtype.val ⁻¹' W := htw
   obtain ⟨b, hb, he⟩ := hsub hq
   exact ⟨t, ht, b, hb, congrArg Subtype.val he⟩

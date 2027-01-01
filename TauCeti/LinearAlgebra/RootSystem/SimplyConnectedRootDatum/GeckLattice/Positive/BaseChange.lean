@@ -254,11 +254,12 @@ theorem geckTorusPositiveBaseChangeCoordinateIso_hom_comp_root
     (i : Fin t.rank) :
     (t.geckTorusPositiveBaseChangeCoordinateIso ht A).hom ≫
         CommHopfAlgCat.baseChangeMap
-          (eqToHom (congrArg
+            (eqToHom (congrArg
               (CommHopfAlgCat.quotient
                 (GeneralLinear.coordinateHopfAlgebra ℤ (t.geckDim ht)))
-              (t.geckTorusPositiveDefiningIdeal_def ht)) ≫
-            kostantRootSubgroupTorusSubsystemCoordinateMap
+              (t.geckTorusPositiveDefiningIdeal_def ht))) ≫
+          CommHopfAlgCat.baseChangeMap
+            (kostantRootSubgroupTorusSubsystemCoordinateMap
               (t.lieBasis ht).rootGenerator (t.lieBasis ht).h (t.geckRepresentation ht)
               (t.geckCoordinateLattice ht).toAddSubgroup
               (t.geckRepresentation_kostantForm_mem_geckCoordinateLattice ht)
@@ -267,7 +268,8 @@ theorem geckTorusPositiveBaseChangeCoordinateIso_hom_comp_root
               (Set.mem_range_self i)) =
       t.geckRootSubgroupToTorusPositiveBaseChangeCoordinateMap ht A i := by
   apply CommHopfAlgCat.mkQuotient_hom_ext
-  rw [← Category.assoc, mkQuotient_comp_geckTorusPositiveBaseChangeCoordinateIso_hom,
+  rw [← CommHopfAlgCat.baseChangeMap_comp, ← Category.assoc,
+    mkQuotient_comp_geckTorusPositiveBaseChangeCoordinateIso_hom,
     ← (CommHopfAlgCat.baseChangeFunctor (K := A)).map_comp,
     ← Category.assoc,
     CommHopfAlgCat.mkQuotient_comp_eqToHom
@@ -314,11 +316,12 @@ extension of its integral factorization through the positive carrier. -/
 theorem geckTorusPositiveBaseChangeCoordinateIso_hom_comp_weightTorus :
     (t.geckTorusPositiveBaseChangeCoordinateIso ht A).hom ≫
         CommHopfAlgCat.baseChangeMap
-          (eqToHom (congrArg
+            (eqToHom (congrArg
               (CommHopfAlgCat.quotient
                 (GeneralLinear.coordinateHopfAlgebra ℤ (t.geckDim ht)))
-              (t.geckTorusPositiveDefiningIdeal_def ht)) ≫
-            kostantWeightTorusTorusSubsystemCoordinateMap
+              (t.geckTorusPositiveDefiningIdeal_def ht))) ≫
+          CommHopfAlgCat.baseChangeMap
+            (kostantWeightTorusTorusSubsystemCoordinateMap
               (t.lieBasis ht).rootGenerator (t.lieBasis ht).h (t.geckRepresentation ht)
               (t.geckCoordinateLattice ht).toAddSubgroup
               (t.geckRepresentation_kostantForm_mem_geckCoordinateLattice ht)
@@ -326,7 +329,8 @@ theorem geckTorusPositiveBaseChangeCoordinateIso_hom_comp_weightTorus :
               (fun i => t.isNilpotent_geckRepresentation_rootGenerator ht i.val)) =
       t.geckWeightTorusToTorusPositiveBaseChangeCoordinateMap ht A := by
   apply CommHopfAlgCat.mkQuotient_hom_ext
-  rw [← Category.assoc, mkQuotient_comp_geckTorusPositiveBaseChangeCoordinateIso_hom,
+  rw [← CommHopfAlgCat.baseChangeMap_comp, ← Category.assoc,
+    mkQuotient_comp_geckTorusPositiveBaseChangeCoordinateIso_hom,
     ← (CommHopfAlgCat.baseChangeFunctor (K := A)).map_comp,
     ← Category.assoc,
     CommHopfAlgCat.mkQuotient_comp_eqToHom

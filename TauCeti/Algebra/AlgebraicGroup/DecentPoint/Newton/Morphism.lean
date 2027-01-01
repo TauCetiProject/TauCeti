@@ -31,6 +31,9 @@ the norm `b σ(b) ⋯ σ^(r-1)(b)`.
 * `TauCeti.IsDecentPoint.character_one_comp_eq_maxUnramifiedCompletion_newtonHom`: `l = r ν_b` over
   the completed maximal unramified extension of a nonarchimedean local field, where `ν_b` exists for
   every `b`.
+* `TauCeti.IsDecentPoint.eq_trivialCocharacter_iff_newtonHom_eq`: `l` is trivial exactly when
+  `ν_b` is. Over the completed maximal unramified extension this is
+  `TauCeti.IsDecentPoint.eq_trivialCocharacter_iff_maxUnramifiedCompletion_newtonHom_eq`.
 * `TauCeti.IsDecentPoint.leviDefiningHopfIdeal_eq_centralizerHopfIdeal_newtonHom`: `l` and `ν_b`
   have the same centralizer in `G_L`. Over the completed maximal unramified extension this is
   `leviDefiningHopfIdeal_eq_centralizerHopfIdeal_maxUnramifiedCompletion_newtonHom`, in the same
@@ -74,20 +77,31 @@ theorem character_one_comp_eq (hb : IsDecentPoint σ π b r l) (hσπ : (σ : L 
   -- Compare the values at the elements `f i` of a basis, which have weight `a i` for `l`.
   have key (i) : (character L 1).comp l (f i) =
       (scale L r).comp (newtonHom π.ne_zero hσπ h) (f i) := by
-    obtain ⟨hl, hΦ⟩ := hf i
+    obtain ⟨hl, hΦ, -⟩ := hf i
     rw [← weightSpace_character_comp _ l one_ne_zero, Comodule.baseChange_self] at hl
     have hl' := DiagonalizableGroup.map_eq_counit_smul_single_of_mem_weightSpace _ hl
     rw [BialgHom.toCoalgHom_apply] at hl'
     have hslope : f i ∈ (Comodule.semilinearEndOfPoint H (σ : L →ₐ[E] L) b).slopeSpace (π : L)
         (a i / r) := by
       refine LinearMap.mem_slopeSpace_of_iterate_eq hb.pos (mul_div_cancel₀ _ hr).symm ?_
-      rw [← hΦ, Comodule.coe_semilinearEndOfPoint]
-      simp only [LinearMap.coe_comp, Function.comp_def, ScalarAut.semilinearMap_apply]
+      rw [← hΦ, Comodule.coe_semilinearEndOfPoint_eq_smul]
     rw [hl', BialgHom.comp_apply, newtonHom_apply_of_mem _ _ _ hslope, scale_single]
     simp [div_mul_cancel₀ _ hr]
   have hlin := f.ext (f₁ := ((character L 1).comp l).toLinearMap)
     (f₂ := ((scale L r).comp (newtonHom π.ne_zero hσπ h)).toLinearMap) key
   exact BialgHom.ext (LinearMap.congr_fun hlin)
+
+/-- **The cocharacter of a decent point is trivial exactly when its Newton morphism is.** -/
+theorem eq_trivialCocharacter_iff_newtonHom_eq (hb : IsDecentPoint σ π b r l)
+    (hσπ : (σ : L →ₐ[E] L) π = π)
+    (h : DirectSum.IsInternal
+      ((Comodule.semilinearEndOfPoint H (σ : L →ₐ[E] L) b).slopeSpace (π : L))) :
+    l = trivialCocharacter L (L ⊗[E] H) ↔
+      newtonHom π.ne_zero hσπ h =
+        (Bialgebra.unitBialgHom L (CoordinateRing L)).comp
+          (Bialgebra.counitBialgHom L (L ⊗[E] H)) :=
+  eq_trivialCocharacter_iff_of_character_comp_eq one_ne_zero (Nat.cast_ne_zero.2 hb.pos.ne')
+    (hb.character_one_comp_eq hσπ h)
 
 end Bialgebra
 
@@ -157,6 +171,23 @@ theorem character_one_comp_eq_maxUnramifiedCompletion_newtonHom {π : 𝒪[E]} (
     (congrArg (scale (Breve E) r).comp (eq_newtonHom b hπ fun q ↦ ?_))
   rw [← hϖ]
   exact slopeSpace_le_weightSpace_newtonHom H ϖ.ne_zero hσ h q
+
+/-- **The cocharacter of a decent point over `Breve E` is trivial exactly when its Newton morphism
+is.** Here `b ∈ G(Breve E)` is decent with cocharacter `l`, for the Frobenius and a uniformizer `π`
+of `E`. -/
+theorem eq_trivialCocharacter_iff_maxUnramifiedCompletion_newtonHom_eq {π : 𝒪[E]}
+    (hπ : Irreducible π) {ϖ : (Breve E)ˣ} (hϖ : (ϖ : Breve E) = algebraMap E (Breve E) π)
+    {b : WithConv (H →ₐ[E] Breve E)} {r : ℕ}
+    {l : Breve E ⊗[E] H →ₐc[Breve E] LaurentPolynomial (Breve E)}
+    (hb : IsDecentPoint (frobenius E) ϖ b r l) :
+    l = trivialCocharacter (Breve E) (Breve E ⊗[E] H) ↔
+      MaxUnramifiedCompletion.newtonHom b =
+        (Bialgebra.unitBialgHom (Breve E) (CoordinateRing (Breve E))).comp
+          (Bialgebra.counitBialgHom (Breve E) (Breve E ⊗[E] H)) :=
+  -- The explicit arguments keep Lean from comparing ring structures on `Breve E`.
+  eq_trivialCocharacter_iff_of_character_comp_eq (R := Breve E) (H := Breve E ⊗[E] H) (l := l)
+    (ν := MaxUnramifiedCompletion.newtonHom b) one_ne_zero (Nat.cast_ne_zero.2 hb.pos.ne')
+    (hb.character_one_comp_eq_maxUnramifiedCompletion_newtonHom hπ hϖ)
 
 /-- **The cocharacter of a decent point over `Breve E` and its Newton morphism have the same
 centralizer.** Let `b ∈ G(Breve E)` be decent with cocharacter `l`, for the Frobenius and a

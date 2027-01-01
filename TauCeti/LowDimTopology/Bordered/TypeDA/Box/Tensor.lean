@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.Bounded
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
 import TauCeti.Data.Fin.Cast
@@ -79,7 +80,10 @@ Each generator `z` of `Q` lies on the left in the summand of its idempotent `ιA
   reassociation `((y, z), x) ↦ (y, (z, x))` (`TauCeti.TypeDAStructure.boxTensorGeneratorsAssoc`).
   Under it the two type `D` structures over `B` coincide
   (`TauCeti.TypeDAStructure.reindex_boxTensorTypeD_boxTensorTypeDA`): they have the idempotents of
-  `P`, and their coefficients are those compared above.
+  `P`, and their coefficients are those compared above. Each pair of factors is asked for a
+  one-sided boundedness condition only: `Q` is left bounded or the operations of `P` vanish from
+  some arity on; `N` is bounded or the operations of `P` vanish from some arity on; and `N` is
+  bounded or the operations of `Q` vanish from some arity on.
 
 ## Main definitions
 
@@ -97,6 +101,9 @@ Each generator `z` of `Q` lies on the left in the summand of its idempotent `ιA
   matching idempotents are closed under the operations of `P ⊠ Q`.
 * `TauCeti.TypeDAStructure.exists_forall_ge_boxTensorTypeDA_coeff_eq_zero`: the operations of
   `P ⊠_I Q` vanish from some arity on when those of `P` and `Q` do.
+* `TauCeti.TypeDAStructure.IsLeftBounded.boxTensorTypeDA` and
+  `TauCeti.TypeDAStructure.isLeftBounded_boxTensorTypeDA_or`: `P ⊠_I Q` is left bounded when `P` and
+  `Q` are, and the form for one-sided boundedness conditions.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_identity`: the coefficients of `[I] ⊠ Q`.
 * `TauCeti.TypeDAStructure.boxTensorTypeDA_identity_idem`,
   `TauCeti.TypeDAStructure.boxTensorTypeDA_identity_coeff`: `[I] ⊠_I Q` is `Q`.
@@ -235,10 +242,37 @@ type `DA` bimodules (`TauCeti.TypeDAStructure.boxTypeDA`). -/
 theorem exists_forall_ge_boxTensorTypeDA_coeff_eq_zero
     (hPb : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) :
     ∃ K, ∀ k, K ≤ k → (P.boxTensorTypeDA Q hP hιA hdB hK).coeff k = 0 := by
-  obtain ⟨K, hK'⟩ := P.exists_forall_ge_boxTypeDA_coeff_eq_zero Q hdB hPb hQ
+  obtain ⟨K, hK'⟩ := P.exists_forall_ge_boxTypeDA_coeff_eq_zero Q hdB hK hPb hQ
   refine ⟨K, fun k hk => MultilinearMap.ext fun c => Matrix.ext fun p q => ?_⟩
   rw [boxTensorTypeDA_coeff, ← boxTypeDA_coeff (hP := hK), hK' k hk, zero_apply, Matrix.zero_apply,
     zero_apply, Matrix.zero_apply]
+
+/-- If the conditions that the operations of `P` and of `Q` vanish from some arity on both have the
+alternative `p`, so does that for `P ⊠_I Q`. When `P ⊠_I Q` is the first factor of a box tensor
+product, `p` says that the second factor is bounded. -/
+theorem or_exists_forall_ge_boxTensorTypeDA_coeff_eq_zero {p : Prop}
+    (hPb : p ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hQ : p ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) :
+    p ∨ ∃ K, ∀ k, K ≤ k → (P.boxTensorTypeDA Q hP hιA hdB hK).coeff k = 0 :=
+  (or_and_left.mpr ⟨hPb, hQ⟩).imp_right fun h =>
+    P.exists_forall_ge_boxTensorTypeDA_coeff_eq_zero Q h.1 h.2
+
+variable {P Q} in
+/-- **`P ⊠_I Q` is left bounded** when `P` and `Q` are. -/
+theorem IsLeftBounded.boxTensorTypeDA (hPl : P.IsLeftBounded) (hQ : Q.IsLeftBounded)
+    (hP : P.IsRightIdemCompatible ιA idemA) (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0)
+    (hdB : IsUngradedDGAlgebra dB) :
+    (P.boxTensorTypeDA Q hP hιA hdB (.inl hQ)).IsLeftBounded := by
+  rw [boxTensorTypeDA_eq_restrict]
+  exact (hPl.boxTypeDA hQ hdB).restrict _
+
+variable {P Q} in
+/-- **One-sided boundedness passes to `P ⊠_I Q`.** If each of `P` and `Q` is left bounded unless a
+condition `p` holds, then so is `P ⊠_I Q`. When `P ⊠_I Q` is the second factor of a box tensor
+product, `p` says that the operations of the first factor vanish from some arity on. -/
+theorem isLeftBounded_boxTensorTypeDA_or {p : Prop} (hPl : P.IsLeftBounded ∨ p)
+    (hQ : Q.IsLeftBounded ∨ p) :
+    (P.boxTensorTypeDA Q hP hιA hdB hK).IsLeftBounded ∨ p :=
+  (and_or_right.mpr ⟨hPl, hQ⟩).imp_left fun hb => hb.1.boxTensorTypeDA hb.2 hP hιA hdB
 
 variable {Q} in
 /-- **`P ⊠_I Q` is compatible with the right idempotents of `Q`.** If `Q` is compatible with right
@@ -404,25 +438,27 @@ variable [DecidableEq T] {U : Type*} [DecidableEq U] {ιC : U → C} {X : Type*}
 
 /-- **Coefficients of `(P ⊠_I Q) ⊠ N` and `P ⊠ (Q ⊠_I N)` on matching generators.** For type `DA`
 bimodules `^B P_A` and `^A Q_C` compatible with right idempotents `idemA` and `idemC`, over
-orthogonal idempotents of `A` and of `C`, and a type `D` structure `N` over `C`, the operations of
-`P` vanishing from some arity on and `N` bounded or the operations of `Q` vanishing from some arity
-on, the coefficient of `(P ⊠_I Q) ⊠ N` from `((y, z), x)` to `((y', z'), x')` is the coefficient
-of `P ⊠ (Q ⊠_I N)` from `(y, (z, x))` to `(y', (z', x'))`, on the generators whose idempotents
-match over `A` and over `C`. The generators `((y, z), x)` of `(P ⊠_I Q) ⊠ N`, paired over `R`,
-whose idempotents do not match over `C` are not compared. -/
+orthogonal idempotents of `A` and of `C`, and a type `D` structure `N` over `C`, under the one-sided
+boundedness conditions on the three pairs of factors of
+`TauCeti.TypeDAStructure.boxCoeff_boxTypeDA`, the coefficient of `(P ⊠_I Q) ⊠ N` from
+`((y, z), x)` to `((y', z'), x')` is the coefficient of `P ⊠ (Q ⊠_I N)` from `(y, (z, x))` to
+`(y', (z', x'))`, on the generators whose idempotents match over `A` and over `C`. The generators
+`((y, z), x)` of `(P ⊠_I Q) ⊠ N`, paired over `R`, whose idempotents do not match over `C` are not
+compared. -/
 theorem boxCoeff_boxTensorTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngradedDGAlgebra dB)
     (hP : P.IsRightIdemCompatible ιA idemA) (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0)
-    (hK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hQ : Q.IsRightIdemCompatible ιC idemC)
+    (hPQ : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hPN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hQ : Q.IsRightIdemCompatible ιC idemC)
     (hιC : ∀ s t, s ≠ t → ιC s * ιC t = 0)
     (hQN : N.IsBounded ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0)
     (p q : {p : Y × Z // idemA p.1 = Q.idem p.2}) {x x' : X} (hx : idemC p.val.2 = N.idem x)
     (hx' : idemC q.val.2 = N.idem x') :
-    (P.boxTensorTypeDA Q hP hιA hdB (.inr hK)).boxCoeff N (p, x) (q, x') =
+    (P.boxTensorTypeDA Q hP hιA hdB hPQ).boxCoeff N (p, x) (q, x') =
       P.boxCoeff (Q.boxTensorTypeD N hQ hιC hdA hQN) (p.val.1, ⟨(p.val.2, x), hx⟩)
         (q.val.1, ⟨(q.val.2, x'), hx'⟩) := by
   -- On the left, the restriction to matching idempotents over `A` does not change the entries.
-  have h₁ : (P.boxTensorTypeDA Q hP hιA hdB (.inr hK)).boxCoeff N (p, x) (q, x') =
-      (P.boxTypeDA Q hdB (.inr hK)).boxCoeff N (p.val, x) (q.val, x') := by
+  have h₁ : (P.boxTensorTypeDA Q hP hιA hdB hPQ).boxCoeff N (p, x) (q, x') =
+      (P.boxTypeDA Q hdB hPQ).boxCoeff N (p.val, x) (q.val, x') := by
     rw [boxCoeff_eq_boxMatrix, boxCoeff_eq_boxMatrix]
     exact (boxMatrix_apply_congr _ N _ Subtype.val Subtype.val
       (fun _ _ _ _ => by rw [boxTensorTypeDA_coeff, boxTypeDA_coeff]) p q x x').symm
@@ -434,7 +470,7 @@ theorem boxCoeff_boxTensorTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngrade
     refine finsum_congr fun k => ?_
     rw [boxTensorTypeD_eq_restrict, TypeDStructure.iteratedCoeff_restrict]
   rw [h₁, h₂]
-  exact P.boxCoeff_boxTypeDA Q N hdA hdB hK hQN _ _ _ _ _ _
+  exact P.boxCoeff_boxTypeDA Q N hdA hdB hPQ hPN hQN _ _ _ _ _ _
 
 variable {N} in
 /-- The **reassociation of generators** `((y, z), x) ↦ (y, (z, x))`, from those of
@@ -486,27 +522,32 @@ theorem snd_boxTensorGeneratorsAssoc_symm_apply
 /-- **Associativity of the box tensor product over the idempotents,
 `(P ⊠_I Q) ⊠_I N = P ⊠_I (Q ⊠_I N)`.** For type `DA` bimodules `^B P_A` and `^A Q_C` compatible with
 right idempotents `idemA` and `idemC`, over orthogonal idempotents of `A` and of `C`, and a type `D`
-structure `N` over `C`, the operations of `P` vanishing from some arity on and `N` bounded or the
-operations of `Q` vanishing from some arity on, the type `D` structures `(P ⊠_I Q) ⊠_I N` and
-`P ⊠_I (Q ⊠_I N)` over `B` agree once their generators are identified by the reassociation
-`((y, z), x) ↦ (y, (z, x))` (`TauCeti.TypeDAStructure.boxTensorGeneratorsAssoc`). The pairing
-`(P ⊠_I Q) ⊠_I N` is defined because `P ⊠_I Q` is compatible with the right idempotents of `Q`
+structure `N` over `C`, suppose that each pair of factors satisfies a one-sided boundedness
+condition: `Q` is left bounded or the operations of `P` vanish from some arity on; `N` is bounded or
+the operations of `P` vanish from some arity on; and `N` is bounded or the operations of `Q` vanish
+from some arity on. Then the type `D` structures `(P ⊠_I Q) ⊠_I N` and `P ⊠_I (Q ⊠_I N)` over `B`
+agree once their generators are identified by the reassociation `((y, z), x) ↦ (y, (z, x))`
+(`TauCeti.TypeDAStructure.boxTensorGeneratorsAssoc`). The pairing `(P ⊠_I Q) ⊠_I N` is defined
+because `P ⊠_I Q` is compatible with the right idempotents of `Q`
 (`TauCeti.TypeDAStructure.IsRightIdemCompatible.boxTensorTypeDA`). -/
 theorem reindex_boxTensorTypeD_boxTensorTypeDA (hdA : IsUngradedDGAlgebra dA)
     (hdB : IsUngradedDGAlgebra dB) (hP : P.IsRightIdemCompatible ιA idemA)
-    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0)
+    (hPQ : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hPN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hQ : Q.IsRightIdemCompatible ιC idemC) (hιC : ∀ s t, s ≠ t → ιC s * ιC t = 0)
     (hQN : N.IsBounded ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) :
-    ((P.boxTensorTypeDA Q hP hιA hdB (.inr hK)).boxTensorTypeD N
+    ((P.boxTensorTypeDA Q hP hιA hdB hPQ).boxTensorTypeD N
         (IsRightIdemCompatible.boxTensorTypeDA P hQ) hιC hdB
-        (hQN.imp_right (P.exists_forall_ge_boxTensorTypeDA_coeff_eq_zero Q hK))).reindex
+        (P.or_exists_forall_ge_boxTensorTypeDA_coeff_eq_zero Q hPN hQN)).reindex
         (Q.boxTensorGeneratorsAssoc hQ hιC hdA hQN) =
-      P.boxTensorTypeD (Q.boxTensorTypeD N hQ hιC hdA hQN) hP hιA hdB (Or.inr hK) := by
+      P.boxTensorTypeD (Q.boxTensorTypeD N hQ hιC hdA hQN) hP hιA hdB
+        (isBounded_boxTensorTypeD_or hPQ hPN hQ hιC hdA hQN) := by
   refine TypeDStructure.ext (funext fun r => ?_) (Matrix.ext fun r r' => ?_)
   · simp only [TypeDStructure.reindex_idem, boxTensorTypeD_idem, boxTensorTypeDA_idem,
       coe_fst_boxTensorGeneratorsAssoc_symm_apply]
   · rw [TypeDStructure.reindex_coeff, boxTensorTypeD_coeff, boxTensorTypeD_coeff]
-    exact P.boxCoeff_boxTensorTypeDA Q N hdA hdB hP hιA hK hQ hιC hQN _ _ _ _
+    exact P.boxCoeff_boxTensorTypeDA Q N hdA hdB hP hιA hPQ hPN hQ hιC hQN _ _ _ _
 
 end Associativity
 

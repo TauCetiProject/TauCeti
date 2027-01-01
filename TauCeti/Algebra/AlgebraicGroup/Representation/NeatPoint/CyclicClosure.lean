@@ -10,11 +10,14 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.EigenvalueGroup
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
+import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 import TauCeti.Algebra.Group.UniqueProds.TorsionFree
@@ -57,7 +60,8 @@ over an algebraically closed field, the Zariski closure of the powers of a semis
 neatness (`TauCeti.HopfAlgebra.isNeatPoint_of_connectedSpace`), since a torsion element of `Λ_γ`
 gives a nontrivial idempotent of `k[Λ_γ] ⊆ O(S)`. For the converse, `k[Λ_γ]` is a domain when
 `Λ_γ` is torsion free, and over an algebraically closed field connectedness of `S` is geometric
-connectedness.
+connectedness. If `G` is of finite type, then `Λ_γ` is finitely generated, so `S` is a torus exactly
+when `γ` is neat.
 
 Both hypotheses of the converse are needed. Over `k` of characteristic `p > 0`, the unipotent
 point `γ = !![1, 1; 0, 1]` of `GL₂` is neat (its only eigenvalue is `1`), but `γᵖ = 1`, so its
@@ -82,6 +86,8 @@ eigenvalue group but closure `𝔾ₐ`, so `k[Λ_γ] → O(S)` is not surjective
 * `TauCeti.HopfAlgebra.geometricallyConnected_quotient_vanishingIdeal_zpowers_iff_isNeatPoint`:
   for semisimple `γ` over an algebraically closed field, `S` is geometrically connected exactly
   when `γ` is neat.
+* `TauCeti.HopfAlgebra.torusCommHopfAlgProperty_quotient_vanishingIdeal_zpowers_iff_isNeatPoint`: if
+  moreover `G` is of finite type, then `S` is a torus exactly when `γ` is neat.
 
 ## References
 
@@ -93,7 +99,7 @@ eigenvalue group but closure `𝔾ₐ`, so `k[Λ_γ] → O(S)` is not surjective
 
 public section
 
-open WithConv Module
+open CategoryTheory WithConv Module
 open scoped TensorProduct
 
 namespace TauCeti
@@ -394,6 +400,29 @@ theorem geometricallyConnected_quotient_vanishingIdeal_zpowers_iff_isNeatPoint [
   refine ⟨fun h ↦ ?_, geometricallyConnected_quotient_vanishingIdeal_zpowers hγ⟩
   have := h.connectedSpace
   exact isNeatPoint_of_connectedSpace
+
+section FiniteType
+
+variable [Algebra.FiniteType k H]
+
+/-- **Neat semisimple points are those whose cyclic closure is a torus.** Over an algebraically
+closed field, the Zariski closure of the powers of a semisimple point `γ` of an affine group of
+finite type is a torus exactly when `γ` is neat. -/
+theorem torusCommHopfAlgProperty_quotient_vanishingIdeal_zpowers_iff_isNeatPoint [IsAlgClosed k]
+    {γ : WithConv (H →ₐ[k] k)} (hγ : IsSemisimplePoint γ) :
+    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient
+      ⟨_root_.CommHopfAlgCat.of k H, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩
+      (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ))) ↔ IsNeatPoint γ := by
+  refine ⟨fun h ↦ (geometricallyConnected_quotient_vanishingIdeal_zpowers_iff_isNeatPoint hγ).mp
+    (h.geometricallyConnected k _), fun hneat ↦ ?_⟩
+  -- The coordinate ring is `k[Λ_γ]`, and `Λ_γ` is finitely generated and torsion free.
+  have : IsMulTorsionFree (eigenvalueSubgroup γ) :=
+    (isNeatPoint_iff_isMulTorsionFree_eigenvalueSubgroup γ).mp hneat
+  exact (torusCommHopfAlgProperty k).prop_of_iso
+    (ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.isoMk (eigenvalueSubgroupBialgEquiv hγ)))
+    ((splitTorusCommHopfAlgProperty_coordinateRing k (.of (eigenvalueSubgroup γ))).torus k _)
+
+end FiniteType
 
 end GeometricallyConnected
 

@@ -30,6 +30,8 @@ particular not `REC`—is a jump ideal.
 
 * `TauCeti.SecondOrderArithmetic.isJumpIdeal_iff`: characterization as a Turing ideal closed
   under `Set.jump`.
+* `TauCeti.ReverseMathematics.isJumpIdeal_iff_modelsProblem_tj`: `ω`-model characterization of
+  `Problem.tj`.
 * `TauCeti.SecondOrderArithmetic.IsJumpIdeal.iterate_jump_mem`,
   `TauCeti.SecondOrderArithmetic.IsJumpIdeal.iterate_jump_mem_iff`: closure under finite iterated
   jumps.
@@ -220,3 +222,14 @@ theorem not_isJumpIdeal_REC : ¬ IsJumpIdeal REC := by
   exact not_isJumpIdeal_setOf_turingReducible ∅
 
 end TauCeti.SecondOrderArithmetic
+
+namespace TauCeti.ReverseMathematics
+
+open TauCeti.SecondOrderArithmetic
+
+/-- A collection of sets is a jump ideal iff it is a Turing ideal satisfying `Problem.tj`. -/
+theorem isJumpIdeal_iff_modelsProblem_tj {S : Set (Set ℕ)} :
+    IsJumpIdeal S ↔ IsTuringIdeal S ∧ ModelsProblem S Problem.tj := by
+  rw [isJumpIdeal_iff, modelsProblem_tj_iff]
+
+end TauCeti.ReverseMathematics

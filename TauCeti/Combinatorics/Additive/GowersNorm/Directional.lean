@@ -52,12 +52,20 @@ norms and Minkowski's inequality in `x` give the triangle inequality.
 
 ## Main results
 
-* `TauCeti.MeasureTheory.norm_dirBoxInner_le`: **the Gowers–Cauchy–Schwarz inequality**;
+* `TauCeti.MeasureTheory.norm_dirBoxInner_le`: **the Gowers–Cauchy–Schwarz inequality**, and
+  `TauCeti.MeasureTheory.re_dirBoxInner_le_dirBoxNorm_of_ae_norm_le_one`, its case where all
+  functions but one are bounded by `1`;
 * `TauCeti.MeasureTheory.dirBoxNorm_add_le`, `TauCeti.MeasureTheory.dirBoxNorm_smul`,
   `TauCeti.MeasureTheory.dirBoxNorm_conj`: the triangle inequality, homogeneity and invariance under
   complex conjugation;
 * `TauCeti.MeasureTheory.dirBoxNorm_le_eLpNorm`: the directional box norm is at most the
   `L^(2 ^ k)(μ)` norm;
+* `TauCeti.MeasureTheory.norm_dirBoxNorm_le_of_ae_norm_le`,
+  `TauCeti.MeasureTheory.dirBoxNorm_le_of_ae_norm_le`: for a probability measure `μ`, a function
+  bounded almost everywhere by `C` has directional box norm at most `C`;
+* `TauCeti.MeasureTheory.measurable_dirBoxNorm_of_prod`: the directional box norm of a jointly
+  measurable function depending on a parameter is measurable in the parameter;
+* `TauCeti.MeasureTheory.dirBoxNorm_comp_add_right`: invariance under translations;
 * `TauCeti.MeasureTheory.dirBoxNorm_perm`: permuting the directions does not change the norm;
 * `TauCeti.MeasureTheory.dirBoxNorm_pow_eq_integral_dirBoxNorm_pow`: **the inductive formula**,
   which splits off any one of the directions.
@@ -327,6 +335,33 @@ theorem dirBoxNorm_le_eLpNorm {f : G → ℂ} (hf : MemLp f (2 ^ k) μ) :
   rw [dirBoxNorm_pow_eq_re_dirBoxInner]
   simpa using (Complex.re_le_norm _).trans (norm_dirBoxInner_le_prod_eLpNorm μ ν fun _ ↦ hf)
 
+/-- For a probability measure `μ`, the directional box inner product of functions bounded almost
+everywhere by `C` in norm is at most `C ^ 2 ^ k` in norm. No measurability is assumed. -/
+theorem norm_dirBoxInner_le_of_ae_norm_le [IsProbabilityMeasure μ] {f : (Fin k → Bool) → G → ℂ}
+    {C : ℝ} (hf : ∀ ω, ∀ᵐ x ∂μ, ‖f ω x‖ ≤ C) : ‖dirBoxInner μ ν f‖ ≤ C ^ 2 ^ k := by
+  rw [dirBoxInner_def]
+  refine (norm_integral_le_of_norm_le_const (C := C ^ 2 ^ k) ?_).trans_eq (by simp)
+  filter_upwards [ae_all_iff.2 fun ω ↦ Measure.ae_ae_of_ae_prod
+    ((measurePreserving_add_comp μ (Measure.pi ν) (g := fun y ↦ ∑ i, y i)
+      (by fun_prop)).quasiMeasurePreserving.ae (hf ω))] with x hx
+  exact norm_boxInner_le_of_ae_norm_le ν hx
+
+/-- For a probability measure `μ`, the directional box norm of a function bounded almost everywhere
+by `C` in norm is at most `C` in absolute value. In positive dimension the directional box norm is
+nonnegative (`dirBoxNorm_nonneg`). No measurability is assumed. -/
+theorem norm_dirBoxNorm_le_of_ae_norm_le [IsProbabilityMeasure μ] {f : G → ℂ} {C : ℝ}
+    (hf : ∀ᵐ x ∂μ, ‖f x‖ ≤ C) : ‖dirBoxNorm μ ν f‖ ≤ C := by
+  obtain ⟨x, hx⟩ := hf.exists
+  refine le_of_pow_le_pow_left₀ (pow_ne_zero k two_ne_zero) ((norm_nonneg _).trans hx) ?_
+  rw [← norm_pow, dirBoxNorm_pow_eq_re_dirBoxInner]
+  exact (Complex.abs_re_le_norm _).trans (norm_dirBoxInner_le_of_ae_norm_le μ ν fun _ ↦ hf)
+
+/-- For a probability measure `μ`, the directional box norm of a function bounded almost everywhere
+by `C` in norm is at most `C`. No measurability is assumed. -/
+theorem dirBoxNorm_le_of_ae_norm_le [IsProbabilityMeasure μ] {f : G → ℂ} {C : ℝ}
+    (hf : ∀ᵐ x ∂μ, ‖f x‖ ≤ C) : dirBoxNorm μ ν f ≤ C :=
+  (le_abs_self _).trans (norm_dirBoxNorm_le_of_ae_norm_le μ ν hf)
+
 /-! ### The Gowers–Cauchy–Schwarz inequality -/
 
 /-- **The Gowers–Cauchy–Schwarz inequality for directional box norms.** In positive dimension, for a
@@ -353,6 +388,22 @@ theorem norm_dirBoxInner_le (hk : k ≠ 0) (f : (Fin k → Bool) → G → ℂ)
     _ ≤ ∏ ω, (eLpNorm (N ω) (2 ^ k) μ).toReal := hHolder
     _ = ∏ ω, dirBoxNorm μ ν (f ω) :=
         prod_congr rfl fun ω _ ↦ toReal_eLpNorm_boxNorm_add_sum_eq_dirBoxNorm μ ν hk (hf ω)
+
+/-- For a probability measure `μ`, when the functions at all vertices but `ω₀` are almost everywhere
+bounded by `1` in norm, the real part of the directional box inner product is at most the
+directional box norm of the function at `ω₀`. In dimension zero the two are equal. -/
+theorem re_dirBoxInner_le_dirBoxNorm_of_ae_norm_le_one [IsProbabilityMeasure μ]
+    {f : (Fin k → Bool) → G → ℂ} (ω₀ : Fin k → Bool) (hf : ∀ ω, MemLp (f ω) (2 ^ k) μ)
+    (hf_le : ∀ ω ≠ ω₀, ∀ᵐ x ∂μ, ‖f ω x‖ ≤ 1) :
+    (dirBoxInner μ ν f).re ≤ dirBoxNorm μ ν (f ω₀) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · rw [show f = fun _ ↦ f ω₀ from funext fun ω ↦ congrArg f (Subsingleton.elim ω ω₀)]
+    simp [dirBoxNorm_def]
+  refine (Complex.re_le_norm _).trans ((norm_dirBoxInner_le μ ν hk f hf).trans ?_)
+  rw [← mul_prod_erase univ _ (mem_univ ω₀)]
+  exact mul_le_of_le_one_right (dirBoxNorm_nonneg μ ν hk _) <|
+    prod_le_one₀ (fun ω _ ↦ dirBoxNorm_nonneg μ ν hk _) fun ω hω ↦
+      dirBoxNorm_le_of_ae_norm_le μ ν (hf_le ω (ne_of_mem_erase hω))
 
 /-! ### The triangle inequality -/
 
@@ -388,6 +439,35 @@ theorem dirBoxNorm_add_le {f g : G → ℂ} (hf : MemLp f (2 ^ k) μ) (hg : MemL
   rwa [Real.norm_of_nonneg (boxNorm_nonneg ν hk _)]
 
 end Integrability
+
+/-! ### Dependence on a parameter -/
+
+section Parameter
+
+variable [MeasurableAdd₂ G] [SFinite μ] [∀ i, SigmaFinite (ν i)] {A : Type*} [MeasurableSpace A]
+
+/-- The directional box inner product of a jointly measurable family of functions, depending on a
+parameter, is measurable in the parameter. -/
+theorem measurable_dirBoxInner_of_prod {f : (Fin k → Bool) → A → G → ℂ}
+    (hf : ∀ ω, Measurable (Function.uncurry (f ω))) :
+    Measurable fun a ↦ dirBoxInner μ ν fun ω ↦ f ω a := by
+  simp only [dirBoxInner_def, boxInner_def]
+  have h : Measurable fun z : (A × G) × ((Fin k → G) × (Fin k → G)) ↦
+      ∏ ω, conjPow ω (f ω z.1.1 (z.1.2 + ∑ i, select ω z.2.1 z.2.2 i)) :=
+    Finset.measurable_fun_prod _ fun ω _ ↦ (continuous_conjPow ω).measurable.comp <|
+      (hf ω).comp (f := fun z : (A × G) × ((Fin k → G) × (Fin k → G)) ↦
+        (z.1.1, z.1.2 + ∑ i, select ω z.2.1 z.2.2 i)) (by fun_prop)
+  exact h.stronglyMeasurable.integral_prod_right'.integral_prod_right'.measurable
+
+/-- The directional box norm of a jointly measurable function depending on a parameter is measurable
+in the parameter. -/
+theorem measurable_dirBoxNorm_of_prod {f : A → G → ℂ} (hf : Measurable (Function.uncurry f)) :
+    Measurable fun a ↦ dirBoxNorm μ ν (f a) := by
+  simp only [dirBoxNorm_def]
+  exact (Complex.measurable_re.comp
+    (measurable_dirBoxInner_of_prod μ ν fun _ ↦ hf)).pow_const _
+
+end Parameter
 
 /-! ### Splitting off a direction -/
 
@@ -471,5 +551,27 @@ theorem dirBoxNorm_pow_eq_integral_dirBoxNorm_pow (i : Fin (k + 1)) {f : G → �
   exact (integral_re (integrable_dirBoxInner_tail μ ν' fun _ ↦ hf)).symm
 
 end Inductive
+
+/-! ### Translation invariance -/
+
+section Translation
+
+variable {G : Type*} [AddCommGroup G] [MeasurableSpace G] [MeasurableAdd G] (μ : Measure G)
+  [μ.IsAddRightInvariant] (ν : Fin k → Measure G)
+
+/-- Translating every member of a family by the same element does not change its directional box
+inner product. -/
+theorem dirBoxInner_comp_add_right (f : (Fin k → Bool) → G → ℂ) (a : G) :
+    dirBoxInner μ ν (fun ω x ↦ f ω (x + a)) = dirBoxInner μ ν f := by
+  simp only [dirBoxInner_def, add_right_comm _ _ a]
+  exact integral_add_right_eq_self (fun x ↦ boxInner ν fun ω y ↦ f ω (x + ∑ i, y i)) a
+
+/-- The directional box norm is invariant under translations. -/
+@[simp]
+theorem dirBoxNorm_comp_add_right (f : G → ℂ) (a : G) :
+    dirBoxNorm μ ν (fun x ↦ f (x + a)) = dirBoxNorm μ ν f := by
+  rw [dirBoxNorm_def, dirBoxNorm_def, dirBoxInner_comp_add_right μ ν (fun _ ↦ f) a]
+
+end Translation
 
 end TauCeti.MeasureTheory

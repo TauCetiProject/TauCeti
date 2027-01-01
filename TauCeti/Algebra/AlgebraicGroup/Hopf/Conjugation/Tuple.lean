@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.PiTensorProduct.FiberwiseMul
 /-!
 # Simultaneous conjugation on finite tuples of points
 
+Evaluation at tuples of points identifies the tuples with the algebra homomorphisms from the tensor
+power (`TauCeti.HopfAlgebra.tupleEval_injective`, `TauCeti.HopfAlgebra.tupleEval_surjective`).
 Evaluation on a universal tuple defines invariants for every finite index type. Reindexing
 and multiplication of the last two entries induce pullbacks on the invariant algebras.
 
@@ -78,6 +80,22 @@ the factors. -/
 theorem _root_.AlgHom.tupleEval_toConv_comp_singleAlgHom (p : (⨂[O] _ : ι, C) →ₐ[O] S) :
     tupleEval (fun i ↦ toConv (p.comp (singleAlgHom (R := O) (A := fun _ : ι ↦ C) i))) = p := by
   simp only [tupleEval_def, productMap_comp_singleAlgHom']
+
+omit [DecidableEq ι] in
+/-- The evaluation at a tuple of points determines the tuple. -/
+theorem tupleEval_injective :
+    Injective (tupleEval : (ι → WithConv (C →ₐ[O] S)) → (⨂[O] _ : ι, C) →ₐ[O] S) :=
+  fun x y h ↦ funext fun i ↦ WithConv.ofConv_injective <| by
+    classical
+    rw [← tupleEval_comp_singleAlgHom x i, h, tupleEval_comp_singleAlgHom]
+
+omit [DecidableEq ι] in
+/-- Each algebra homomorphism from the tensor power is the evaluation at a tuple of points. -/
+theorem tupleEval_surjective :
+    Surjective (tupleEval : (ι → WithConv (C →ₐ[O] S)) → (⨂[O] _ : ι, C) →ₐ[O] S) :=
+  fun p ↦ by
+    classical
+    exact ⟨_, p.tupleEval_toConv_comp_singleAlgHom⟩
 
 variable (O C ι) in
 /-- The universal `ι`-tuple of points of `H`, with values in the coordinate algebra of `H^ι`. -/
@@ -212,6 +230,13 @@ theorem mem_tupleInvariantsAlong_iff {f : ⨂[O] _ : ι, C} :
   refine ⟨fun hf S _ _ g x ↦ tupleEval_conj_mapDomain hf g x, fun h ↦ ?_⟩
   refine (AlgHom.mem_equalizer _ _ _).mpr ((h _ _ _).trans ?_)
   rw [← map_tupleEval, tupleEval_univTuple, AlgHom.id_apply]
+
+/-- If `H` is commutative, each function on `H^ι` is invariant under conjugation by `N`. -/
+@[simp]
+theorem _root_.BialgHom.tupleInvariantsAlong_eq_top [Coalgebra.IsCocomm O C] (r : C →ₐc[O] N)
+    (ι : Type w) [Fintype ι] [DecidableEq ι] : r.tupleInvariantsAlong ι = ⊤ :=
+  Algebra.eq_top_iff.mpr fun _ ↦ mem_tupleInvariantsAlong_iff.mpr fun _ _ _ g x ↦ by
+    simp only [mul_comm (BialgHom.mapDomain r g), mul_inv_cancel_right]
 
 /-- A function that is invariant under conjugation by `N` is invariant under conjugation by each
 group `N'` that maps to `N`. -/

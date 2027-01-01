@@ -22,13 +22,14 @@ invariant subspace is either zero or the whole space. Algebraic irreducibility t
 invariant subspace. The definition applies to monoid actions by continuous linear maps.
 
 On a nonzero space, a representation is topologically irreducible precisely when every nonzero
-vector has dense scalar orbit span. A closed invariant subspace containing a cyclic vector is the
-whole space. Restriction along a surjective homomorphism preserves and reflects topological
-irreducibility (`ContRepresentation.isTopologicallyIrreducible_restrict_iff`). On a `T₁` space, an
-idempotent operator commuting with a topologically irreducible representation is `0` or `1`, since
-its range is a closed invariant subspace. Algebraic irreducibility implies topological
-irreducibility. The converse holds for Hausdorff finite-dimensional spaces over a complete
-nontrivially normed field.
+vector has dense scalar orbit span. The closed span of the orbit of a vector is the smallest closed
+invariant subspace containing it (`ContRepresentation.topologicalClosure_span_range_le`), so a
+closed invariant subspace containing a cyclic vector is the whole space. Restriction along a
+surjective homomorphism preserves and reflects topological irreducibility
+(`ContRepresentation.isTopologicallyIrreducible_restrict_iff`). On a `T₁` space, an idempotent
+operator commuting with a topologically irreducible representation is `0` or `1`, since its range is
+a closed invariant subspace. Algebraic irreducibility implies topological irreducibility. The
+converse holds for Hausdorff finite-dimensional spaces over a complete nontrivially normed field.
 
 ## References
 
@@ -148,14 +149,20 @@ variable {R G V : Type*} [Ring R] [Monoid G]
   [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V]
   [ContinuousConstSMul R V] {π : ContRepresentation R G V}
 
+/-- The closed span of the orbit of a vector is the smallest closed invariant subspace containing
+it: it is contained in every other one. -/
+theorem topologicalClosure_span_range_le {v : V} {W : Submodule R V} (hW : IsClosed (W : Set V))
+    (hinv : ∀ g, ∀ v ∈ W, π g v ∈ W) (hv : v ∈ W) :
+    (Submodule.span R (Set.range fun g ↦ π g v)).topologicalClosure ≤ W :=
+  Submodule.topologicalClosure_minimal _
+    (Submodule.span_le.2 (Set.range_subset_iff.2 fun g ↦ hinv g v hv)) hW
+
 /-- A closed invariant subspace containing a cyclic vector is the whole space. -/
 theorem eq_top_of_cyclic_mem {ξ : V}
     (hcyc : (Submodule.span R (Set.range fun g ↦ π g ξ)).topologicalClosure = ⊤)
     {W : Submodule R V} (hW : IsClosed (W : Set V)) (hinv : ∀ g, ∀ v ∈ W, π g v ∈ W)
-    (hξ : ξ ∈ W) : W = ⊤ := by
-  rw [eq_top_iff, ← hcyc]
-  exact Submodule.topologicalClosure_minimal _
-    (Submodule.span_le.2 (by rintro _ ⟨g, rfl⟩; exact hinv g ξ hξ)) hW
+    (hξ : ξ ∈ W) : W = ⊤ :=
+  eq_top_iff.2 (hcyc.ge.trans (topologicalClosure_span_range_le hW hinv hξ))
 
 /-- The closed span of the orbit of a vector is invariant. -/
 theorem apply_mem_topologicalClosure_span_range (π : ContRepresentation R G V) (v : V) (g : G)

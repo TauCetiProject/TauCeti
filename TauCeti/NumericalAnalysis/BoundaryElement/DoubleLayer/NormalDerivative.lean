@@ -212,11 +212,6 @@ private theorem integral_fderiv_divergenceKernel_sub_outerUnitNormal (hΩ : Ω.I
     (hb : Bornology.IsBounded Ω) (hz : z ∉ frontier Ω) :
     ∫ y, fderiv ℝ (divergenceKernel volume) (z - y) (Ω.outerUnitNormal y) ∂boundaryMeasure Ω =
       0 := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · -- On the line the kernel is locally constant.
-    have hd : finrank ℝ (WithLp 2 (ℝ × E)) = 1 := by
-      rw [WithLp.finrank_prod, finrank_self, finrank_zero_of_subsingleton]
-    simp [fderiv_divergenceKernel_of_finrank_eq_one hd]
   have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_boundaryMeasure hb.isCompact_frontier
   have h := isClosed_frontier.hasGradientAt_doubleLayerPotential (boundaryMeasure_compl_frontier Ω)
     (hΩ.integrable_smul_outerUnitNormal (integrable_const 1)) hz

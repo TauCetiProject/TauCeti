@@ -16,13 +16,13 @@ import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Data.List.TakeWhile
 import Mathlib.Data.Set.Card.Arithmetic
-import Mathlib.Data.Set.Finite.List
 import Mathlib.Data.Set.List
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Algebra.Group.Submonoid.Membership
+import TauCeti.Data.List.Finite
 import TauCeti.Data.List.Infix
 import TauCeti.Data.Set.Card
 import TauCeti.Order.Fin.Basic
@@ -555,17 +555,13 @@ most `r / log (3 / 2)`, and each of its letters `(A, j)` has `A + 3 ≤ 2 e^r`. 
 theorem finite_setOf_wordDelay_le {x : Fin d → ℝ} (hx : x ∈ orderedSimplex d) (r : ℝ) :
     {u : List (ℕ × Fin d) | wordDelay u x ≤ r}.Finite := by
   set T := {a : ℕ × Fin d | (a.1 : ℝ) + 3 ≤ 2 * Real.exp r}
-  have : Finite T :=
-    (TauCeti.finite_setOf_natCast_add_le (Prod.fst : ℕ × Fin d → ℕ) 3 (2 * Real.exp r)).to_subtype
-  refine ((List.finite_length_le T ⌊r / Real.log (3 / 2)⌋₊).image
-    (List.map Subtype.val)).subset fun u (hu : wordDelay u x ≤ r) => ?_
-  have hT : ∀ a ∈ u, a ∈ T := fun a ha =>
-    (fst_add_three_le_two_mul_exp_wordDelay ha hx).trans (by gcongr)
-  lift u to List T using hT
-  refine ⟨u, mem_ofPred.mpr ?_, rfl⟩
-  have hlen := length_mul_log_le_wordDelay (u.map Subtype.val) hx
-  rw [List.length_map] at hlen
-  exact Nat.le_floor ((le_div_iff₀ (Real.log_pos (by norm_num))).mpr (hlen.trans hu))
+  have hT : T.Finite :=
+    TauCeti.finite_setOf_natCast_add_le (Prod.fst : ℕ × Fin d → ℕ) 3 (2 * Real.exp r)
+  refine (hT.finite_setOf_length_le_and_forall_mem ⌊r / Real.log (3 / 2)⌋₊).subset
+    fun u (hu : wordDelay u x ≤ r) => ⟨?_, fun a ha =>
+      (fst_add_three_le_two_mul_exp_wordDelay ha hx).trans (by gcongr)⟩
+  exact Nat.le_floor ((le_div_iff₀ (Real.log_pos (by norm_num))).mpr
+    ((length_mul_log_le_wordDelay u hx).trans hu))
 
 /-- The renewal count vanishes at negative times. -/
 theorem wordCount_eq_zero_of_neg {x : Fin d → ℝ} (hx : x ∈ orderedSimplex d) {r : ℝ}

@@ -16,10 +16,11 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 For a Weil divisor `D` on an integral locally Noetherian scheme `X` which is regular in
 codimension one, this file builds the sheaf of `𝒪_X`-modules
 
-`Γ(U, 𝒪_X(D)) = {f ∈ K(X) | f = 0 or ord_x f ≥ -D(x) for every codimension-one x ∈ U}`,
+`Γ(U, 𝒪_X(D)) = {f ∈ K(X) | f = 0 or ord_x f ≥ -D(x) for every codimension-one x ∈ U}`
 
-as an `𝒪_X`-submodule of the sheaf `𝒦_X` of rational functions of
-`TauCeti/AlgebraicGeometry/Modules/RationalFunctions.lean`. Regularity in codimension one enters
+for nonempty `U`, as an `𝒪_X`-submodule of the sheaf `𝒦_X` of rational functions of
+`TauCeti/AlgebraicGeometry/Modules/RationalFunctions.lean`; over the empty open subset the sections
+are zero. Regularity in codimension one enters
 as the hypothesis that the local ring at every codimension-one point is a discrete valuation
 ring. Under this hypothesis, the nonarchimedean order inequality makes the displayed set a
 submodule.
@@ -49,12 +50,12 @@ submodule.
 * `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.sheafHomOfMul`, multiplication by a global section
   `f` of `𝒪_X(E - D)` as a morphism `𝒪_X(D) ⟶ 𝒪_X(E)`;
 * `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.sheafMulIso`, multiplication by a nonzero rational
-  function as an isomorphism `𝒪_X(D) ≅ 𝒪_X(D - div g)`, and
-  `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.nonempty_iso_sheaf_of_linearlyEquivalent`: linearly
-  equivalent divisors have isomorphic sheaves.
+  function as an isomorphism `𝒪_X(D) ≅ 𝒪_X(D - div g)` on a Noetherian `X`, and
+  `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.nonempty_iso_sheaf_of_linearlyEquivalent`: on such
+  an `X`, linearly equivalent divisors have isomorphic sheaves.
 
-For a locally principal divisor, the resulting sheaf is invertible; see
-`SchemeWeilDivisor.IsLocallyPrincipal.isInvertible_sheaf` in
+When every point of `X` has coheight at most one, the sheaf of a locally principal divisor is
+invertible; see `SchemeWeilDivisor.IsLocallyPrincipal.isInvertible_sheaf` in
 `TauCeti/AlgebraicGeometry/WeilDivisor/Scheme/LocalTriviality.lean`.
 
 No formalization is vendored. The construction reuses Mathlib's `AlgebraicGeometry.Scheme.ord`

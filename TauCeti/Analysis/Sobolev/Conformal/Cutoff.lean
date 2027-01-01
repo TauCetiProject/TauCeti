@@ -124,6 +124,20 @@ theorem norm_cutoffCoeff_le {β : ℝ × ℝ → ℝ} {B : ℝ} {z : ℝ × ℝ}
     nlinarith [mul_le_mul hb hx₃ (norm_nonneg _) hB,
       mul_le_mul h₂ (norm_fst_le x) (norm_nonneg _) hB, norm_nonneg x]
 
+/-- Cutting a jet `v` off by `β` changes `β(z) v` by at most the gradient of `β` in the metric times
+the value of the jet. -/
+theorem norm_cutoffCoeff_sub_smul_le (β : ℝ × ℝ → ℝ) (z : ℝ × ℝ) (v : V × V × V) :
+    ‖cutoffCoeff V ρ β z v - β z • v‖ ≤ (√(ρ z))⁻¹ * ‖fderiv ℝ β z‖ * ‖v.1‖ := by
+  have h (e : ℝ × ℝ) (he : ‖e‖ ≤ 1) :
+      ‖(fderiv ℝ β z e / √(ρ z)) • v.1‖ ≤ (√(ρ z))⁻¹ * ‖fderiv ℝ β z‖ * ‖v.1‖ := by
+    rw [norm_smul, norm_div, Real.norm_of_nonneg (Real.sqrt_nonneg _), div_eq_inv_mul]
+    gcongr
+    exact ((fderiv ℝ β z).le_opNorm_of_le he).trans_eq (mul_one _)
+  rw [cutoffCoeff_apply, Prod.smul_def, Prod.mk_sub_mk, Prod.smul_def, Prod.mk_sub_mk, sub_self,
+    add_sub_cancel_left, add_sub_cancel_left]
+  exact norm_prod_le_iff.2 ⟨by simpa using by positivity,
+    norm_prod_le_iff.2 ⟨h _ (by simp), h _ (by simp)⟩⟩
+
 /-- The coefficient fields of two cutoffs add up to that of their sum. -/
 theorem cutoffCoeff_add_cutoffCoeff {β₁ β₂ : ℝ × ℝ → ℝ} {z : ℝ × ℝ}
     (hβ₁ : DifferentiableAt ℝ β₁ z) (hβ₂ : DifferentiableAt ℝ β₂ z) :
@@ -255,7 +269,7 @@ theorem norm_cutoffL_apply_le (hρ : IsWeight U ρ) (hβ : ContDiff ℝ 2 β)
     filter_upwards [ae_restrict_mem hρ.isOpen.measurableSet] with z hz
     exact norm_cutoffCoeff_le (hβB z hz) (hdβB z hz)
   rw [← Submodule.norm_coe, coe_cutoffL, ← Submodule.norm_coe x]
-  exact norm_jetOperator_apply_le (memLp_cutoffCoeff hρ (hβ.of_le one_le_two) hβB hdβB) hb _
+  exact norm_jetOperator_apply_le hb _
 
 /-- Two cutoff operators on `W^{1,2}_0(U, V)` with `β₁ + β₂ = 1` add up to the identity. -/
 theorem cutoffL_add_cutoffL (hρ : IsWeight U ρ) {β₁ β₂ : ℝ × ℝ → ℝ} {B₁ B₂ : ℝ}

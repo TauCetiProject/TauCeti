@@ -21,6 +21,9 @@ If `R'` is an algebra over a discrete valuation ring `R` that is not a field, bu
 inverting the image of a submonoid of `R`, then a uniformizer of `R` is not a unit of `R'`
 (`Irreducible.not_isUnit_algebraMap_of_isLocalization`).
 
+Every unit of the fraction field is the product of a power of a uniformizer and a unit of the ring
+(`IsDiscreteValuationRing.exists_eq_zpow_mul_unitsMap_algebraMap`).
+
 A group acting on a discrete valuation ring preserves its uniformizers up to units, so it moves
 each element of the fraction field by a unit of the ring
 (`IsDiscreteValuationRing.exists_smul_eq_units_smul`). In a vector space over the fraction field
@@ -78,6 +81,15 @@ theorem IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
   have hπ := IsLocalization.map_units K ⟨ϖ, mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero⟩
   exact ⟨ϖ, hπ.unit, hϖ, hπ.unit_spec.symm⟩
+
+/-- Let `π` be the image in the fraction field `K` of a uniformizer of a discrete valuation ring
+`R`. Every unit of `K` is the product of a power of `π` and the image of a unit of `R`. -/
+theorem IsDiscreteValuationRing.exists_eq_zpow_mul_unitsMap_algebraMap {R K : Type*} [CommRing R]
+    [IsDomain R] [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K] {ϖ : R}
+    (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : (π : K) = algebraMap R K ϖ) (a : Kˣ) :
+    ∃ (n : ℤ) (u : Rˣ), a = π ^ n * Units.map (algebraMap R K) u := by
+  obtain ⟨n, u, hu⟩ := exists_units_eq_smul_zpow_of_irreducible hϖ a.ne_zero
+  exact ⟨n, u, Units.ext (by simp [hu, hπ, Units.smul_def, Algebra.smul_def, mul_comm])⟩
 
 /-- A group acting compatibly on a discrete valuation ring `R` and on its fraction field `K` moves
 every element of `K` by a unit of `R`. -/

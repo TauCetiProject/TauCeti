@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Valuation
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.WittVector.Teichmuller.Valuation
 
 /-!
@@ -40,6 +41,8 @@ stays constant. Then `a - xₘ♯ = p θ(sₘ)`, and `θ` respects such bounds f
 
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_valuation_sub_untilt_le`: the approximation
   lemma for valuations continuous for the `p`-adic topology.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_valuation_untilt_eq_of_pow_le`: under the
+  same hypotheses, a single sharp matches the value of `a` whenever `v(p) ^ m ≤ v(a)`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_approximation`: the approximation lemma for
   continuous valuations on `A` with the `ϖ`-adic topology.
 
@@ -167,6 +170,22 @@ theorem exists_valuation_sub_untilt_le (a : A) (m : ℕ) :
   rw [hθz, add_sub_cancel_left, map_mul]
   refine mul_le_mul_right (Valuation.map_fontaineTheta_le hv fun n ↦ ?_) _
   simpa only [Valuation.preTilt_apply, hs] using hz Γ₀ v hv hle (n + 1)
+
+/-- Under the hypotheses of `exists_valuation_sub_untilt_le`, there is a single `a' ∈ A♭`
+such that `v(a'♯) = v(a)` for every valuation `v ≤ 1` continuous for the `p`-adic topology
+with `v(p) ^ m ≤ v(a)`. -/
+theorem exists_valuation_untilt_eq_of_pow_le (a : A) (m : ℕ) :
+    ∃ a' : PreTilt A p, ∀ (Γ₀ : Type u) [LinearOrderedCommGroupWithZero Γ₀]
+      (v : Valuation A Γ₀), (∀ b : A, v b ≠ 0 → ∃ n : ℕ, ∀ c : A, v ((p : A) ^ n * c) < v b) →
+        (∀ x, v x ≤ 1) → v p ^ m ≤ v a → v a'.untilt = v a := by
+  obtain ⟨a', ha'⟩ := exists_valuation_sub_untilt_le (p := p) a m
+  refine ⟨a', fun Γ₀ _ v hv hle hm ↦ ?_⟩
+  have hp1 : v p < 1 := Valuation.map_natCast_lt_one hv
+  have hdiff := (ha' Γ₀ v hv hle).trans (mul_le_mul_right (max_le_max le_rfl hm) _)
+  -- If the values differ, their maximum is positive and equals the value of the difference.
+  by_contra h
+  rw [v.map_sub_swap, v.map_sub_of_distinct_val h] at hdiff
+  exact hdiff.not_gt (mul_lt_of_lt_one_left (zero_le.trans_lt (min_lt_max.mpr h)) hp1)
 
 /-- **The integral approximation lemma** (Česnavičius–Scholze, Lemma 2.3.1). Let `A` be integral
 perfectoid with the `ϖ`-adic topology, where `ϖ ^ p ∣ p`, and let `a ∈ A` and `m ≥ 0`. There is

@@ -85,8 +85,8 @@ lemma freeYonedaEquiv_homEquiv_pullbackFreeYonedaIso_hom_comp (U : C) {N : Sheaf
       ((pullbackFreeYonedaIso φ U).hom ≫ g)) = freeYonedaEquiv R (F.obj U) N g := by
   let e := pullbackFreeYonedaCorepresentableBy φ U
   let e' := freeYonedaCorepresentableBy R (F.obj U)
-  have h : e.homEquiv ((e.uniqueUpToIso e').hom ≫ g) = e'.homEquiv g := by
-    rw [e.homEquiv_comp, e.homEquiv_uniqueUpToIso_hom, ← e'.homEquiv_comp, Category.id_comp]
+  have h : e.homEquiv ((e.uniqueUpToIso e').hom ≫ g) = e'.homEquiv g :=
+    e.homEquiv_uniqueUpToIso_hom_comp e' g
   exact h.trans (congrFun (congrArg _ (freeYonedaCorepresentableBy_homEquiv R _ N)) g)
 
 /-- Composition with the inverse of `pullbackFreeYonedaIso φ U` does not change the classified

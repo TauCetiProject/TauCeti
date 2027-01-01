@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Kernel.CondDistrib
 public import TauCeti.Probability.StochasticOrder.UpperSets
+public import TauCeti.Statistics.Testing.PValue
 -- Proof-only: the averaging inequality `TauCeti.div_le_add_div_add`.
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
@@ -24,7 +25,9 @@ We test `m` hypotheses with p-values `x : Fin m → ℝ`; the true null hypothes
 * The false discovery proportion of a rejection set `R` is `|R ∩ I₀| / max (|R|, 1)`
   (`TauCeti.falseDiscoveryProportion`). It lies in `[0, 1]` and vanishes for `R = ∅`.
 * A p-value `q` is valid (super-uniform) under `μ` if `μ {q ≤ t} ≤ t` for `t ∈ [0, 1]`
-  (`TauCeti.IsValidPValue`); under a probability measure this extends to all `t ≥ 0`.
+  (`TauCeti.IsValidPValue`); under a probability measure this extends to all `t ≥ 0`. For
+  measurable `q`, validity under every law of a set of null laws is the notion of p-variable
+  `TauCeti.IsPVar` (`TauCeti.isPVar_ofReal_iff`).
 * For random p-values `p : Ω → Fin m → ℝ`, positive regression dependence on the subset `I₀`
   (`TauCeti.IsPRDS`, Dickhaus, Def 5.1) asks for every `i ∈ I₀` a version of the conditional law
   of `p` given `p i` that is nondecreasing in the conditioning value on every measurable upper set.
@@ -35,6 +38,8 @@ We test `m` hypotheses with p-values `x : Fin m → ℝ`; the true null hypothes
 
 * `TauCeti.falseDiscoveryProportion_nonneg`, `TauCeti.falseDiscoveryProportion_le_one`: the false
   discovery proportion lies in `[0, 1]`.
+* `TauCeti.isPVar_ofReal_iff`: a measurable real function is a p-variable for a set of laws if and
+  only if it is a valid p-value under each of them.
 * `TauCeti.isPRDS_of_indepFun`: p-values each of whose null coordinates is independent of the other
   coordinates are PRDS on the nulls.
 * `TauCeti.isWPRD_of_isPRDS`: PRDS implies weak positive regression dependence.
@@ -118,6 +123,24 @@ theorem IsValidPValue.measureReal_le {μ : Measure Ω} [IsZeroOrProbabilityMeasu
   rcases le_total t 1 with h | h
   · exact hq t ⟨ht, h⟩
   · exact measureReal_le_one.trans h
+
+/-- A measurable real function `q` is a p-variable for a null of measures of mass at most `1` if and
+only if it is a valid p-value under every measure of the null. -/
+theorem isPVar_ofReal_iff {S : Set (Measure Ω)} (hS : ∀ μ ∈ S, μ Set.univ ≤ 1) {q : Ω → ℝ}
+    (hq : Measurable q) :
+    IsPVar (fun ω ↦ ENNReal.ofReal (q ω)) S ↔ ∀ μ ∈ S, IsValidPValue μ q := by
+  have hle {t : ℝ} (ht : 0 ≤ t) :
+      {ω | ENNReal.ofReal (q ω) ≤ ENNReal.ofReal t} = {ω | q ω ≤ t} := by
+    simp [ENNReal.ofReal_le_ofReal_iff ht]
+  refine ⟨fun h μ hμ t ht ↦ ENNReal.toReal_le_of_le_ofReal ht.1 ?_, fun h ↦ ?_⟩
+  · exact hle ht.1 ▸ h.measure_le hμ (ENNReal.ofReal t)
+  refine (isPVar_iff_forall_lt_one hS).2 ⟨hq.ennreal_ofReal, fun μ hμ u hu ↦ ?_⟩
+  have hfin : μ {ω | q ω ≤ u.toReal} ≠ ⊤ := measure_ne_top_of_subset (Set.subset_univ _)
+    ((hS μ hμ).trans_lt ENNReal.one_lt_top).ne
+  rw [← ENNReal.ofReal_toReal hu.ne_top, hle ENNReal.toReal_nonneg,
+    ENNReal.le_ofReal_iff_toReal_le hfin ENNReal.toReal_nonneg]
+  exact h μ hμ _ ⟨ENNReal.toReal_nonneg,
+    ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hu.le)⟩
 
 /-! ### Positive regression dependence -/
 

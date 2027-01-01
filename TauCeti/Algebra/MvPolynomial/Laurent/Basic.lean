@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.FreeAbelianCharacter
+public import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Units
 public import Mathlib.Algebra.MonoidAlgebra.Basic
+import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
 # Multivariable Laurent polynomial rings
@@ -51,11 +52,17 @@ group. The additive presentation used here is the one of `MvPolynomial` and
 
 ## Main results
 
+* `TauCeti.LaurentRing.rename_swap_single_eq_mul_zpow`: swapping two variables multiplies a
+  monomial by a power of their ratio.
+
 * `TauCeti.LaurentRing.single_eq_smul_prod`: a monomial is its coefficient times the product of
   the integer powers of the variables prescribed by its exponent.
 * `TauCeti.LaurentRing.algHom_ext`: algebra maps out of a Laurent ring agree as soon as they
   agree on the variables. The target need not be commutative.
 * `TauCeti.LaurentRing.aeval_unique`: `aeval x` is the only algebra map with values `x` on the
+  variables.
+* `TauCeti.LaurentRing.algHom_smul_eq_aeval_smul`: a joint eigenvector of the variables is an
+  eigenvector of every Laurent polynomial, with eigenvalue its value at the eigenvalues of the
   variables.
 * `TauCeti.LaurentRing.aeval_rename`: evaluation after renaming is evaluation at the pulled back
   family.
@@ -259,6 +266,38 @@ theorem aeval_unique (f : LaurentRing R K →ₐ[R] A) (x : K → Aˣ) (h : ∀ 
     f = aeval x :=
   algHom_ext fun i ↦ by rw [h, aeval_X]
 
+/-- Let the Laurent ring act on a module through an algebra map `φ`. A vector on which every
+variable acts by a unit scalar `x i` is a simultaneous eigenvector: every Laurent polynomial acts
+on it by its value at `x`. -/
+theorem algHom_smul_eq_aeval_smul {B M : Type*} [Semiring B] [Algebra R B] [AddCommMonoid M]
+    [Module R M] [Module B M] [IsScalarTower R B M] (φ : LaurentRing R K →ₐ[R] B) {x : K → Rˣ}
+    {v : M} (hv : ∀ i, φ (X i) • v = (x i : R) • v) (p : LaurentRing R K) :
+    φ p • v = aeval x p • v := by
+  -- The units acting by their value at `x` form a subgroup.
+  let S : Subgroup (LaurentRing R K)ˣ :=
+    { carrier := {u | φ u • v = aeval x (u : LaurentRing R K) • v}
+      one_mem' := by simp
+      mul_mem' {a b} (ha : φ a • v = _) (hb : φ b • v = _) := by
+        have h : φ a • φ b • v =
+            aeval x (b : LaurentRing R K) • aeval x (a : LaurentRing R K) • v := by
+          rw [hb, smul_algebra_smul_comm, ha]
+        simpa [smul_smul, mul_comm] using h
+      inv_mem' {a} (ha : φ a • v = _) := calc
+        φ ↑a⁻¹ • v
+          = φ ↑a⁻¹ • aeval x (↑a⁻¹ : LaurentRing R K) • aeval x (a : LaurentRing R K) • v := by
+            simp [smul_smul, ← map_mul]
+        _ = aeval x (↑a⁻¹ : LaurentRing R K) • φ ↑a⁻¹ • φ a • v := by
+            rw [smul_algebra_smul_comm, ← ha]
+        _ = aeval x (↑a⁻¹ : LaurentRing R K) • v := by simp [smul_smul, ← map_mul] }
+  induction p using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add p p' hp hp' => rw [map_add, map_add, add_smul, add_smul, hp, hp']
+  | single m r =>
+    have hm : (m.prod fun i k ↦ unitX i ^ k : (LaurentRing R K)ˣ) ∈ S :=
+      S.prod_mem fun i _ ↦ S.zpow_mem (by simpa [S] using hv i) _
+    rw [single_eq_smul_prod, map_smul, map_smul, smul_assoc, smul_assoc]
+    exact congrArg (r • ·) hm
+
 /-- Evaluating at the variables themselves is the identity. -/
 @[simp]
 theorem aeval_unitX_left :
@@ -330,6 +369,21 @@ theorem coeff_rename_mapDomain {f : K → K'} (hf : Function.Injective f)
 theorem rename_single (f : K → K') (m : K →₀ ℤ) (r : R) :
     rename f (single m r) = single (m.mapDomain f) r := by
   simp [rename_apply]
+
+/-- Swapping two variables multiplies a monomial by the power of their ratio given by
+the difference of the exponents. The indices may coincide. -/
+theorem rename_swap_single_eq_mul_zpow [DecidableEq K] (i j : K) (m : K →₀ ℤ) (c : R) :
+    rename (Equiv.swap i j) (single m c) =
+      single m c * ↑((unitX (R := R) j * (unitX (R := R) i)⁻¹) ^ (m i - m j)) := by
+  simp only [rename_single, mul_zpow, inv_zpow', Units.val_mul]
+  simp only [val_unitX_zpow, single_mul_single, mul_one]
+  congr 1
+  ext a
+  have hs := congrFun (sub_comp_swap_eq_single_sub_single (⇑m) i j) a
+  simp only [Pi.sub_apply, Function.comp_apply] at hs
+  simp only [Finsupp.mapDomain_equiv_apply, Equiv.symm_swap, add_apply, Finsupp.single_neg,
+    neg_apply, ← Finsupp.coe_single] at *
+  omega
 
 @[simp]
 theorem rename_X (f : K → K') (i : K) : rename f (X i : LaurentRing R K) = X (f i) := by

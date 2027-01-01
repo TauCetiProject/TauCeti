@@ -119,4 +119,15 @@ theorem outgoing_cylinder_iff : (W.cylinder h').Outgoing ↔ W.Outgoing := by
   simpa only [outgoing_iff, incoming_iff, not_forall, exists_prop] using
     (W.incoming_cylinder_iff h').not
 
+/-- Cylinder lifting preserves and reflects full hyperplanes. -/
+@[simp]
+theorem isFullHyperplane_cylinder_iff :
+    (W.cylinder h').IsFullHyperplane ↔ W.IsFullHyperplane := by
+  have hval (v : V × E) : (h.prod h').realCharacter (W.cylinder h').normal v =
+      h.realCharacter W.normal v.1 := by
+    rw [cylinder_normal, h.realCharacter_comp_fst h']
+    rfl
+  simp only [isFullHyperplane_iff, hval, cylinder_support, Set.ext_iff, mem_prod, mem_univ,
+    and_true, mem_ofPred_eq, Prod.forall, forall_const]
+
 end TauCeti.DirectedWall

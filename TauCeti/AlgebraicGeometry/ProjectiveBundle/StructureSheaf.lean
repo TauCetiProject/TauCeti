@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
 import TauCeti.AlgebraicGeometry.Modules.Algebra.RegularFunctions
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Pushforward
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
 import TauCeti.CategoryTheory.Monoidal.Mon.Unit
@@ -16,7 +17,8 @@ import TauCeti.CategoryTheory.Monoidal.Mon.Unit
 
 For a vector bundle of everywhere positive rank the canonical map
 `𝒪_S ⟶ π_* 𝒪` is an isomorphism. This map starts the sequence of connecting
-morphisms in the projective bundle Koszul complex.
+morphisms in the projective bundle Koszul complex. Without the condition on the rank it is an
+epimorphism.
 
 The degree-zero symmetric-power formula supplies an isomorphism of the underlying
 modules. The unit of the algebra of regular functions is then an isomorphism by
@@ -56,5 +58,24 @@ theorem isIso_unitToPushforwardObjUnit_projection (E : FiniteLocallyFreeSheaf S)
     (pushforward (projection S E.obj)).mapIso
       ((unitIsoTwistingSheafZero S E.obj).symm ≪≫
         eqToIso (TauCeti.SheafOfModules.tensorUnit_eq (projectiveBundle S E.obj).sheaf).symm)
+
+/-- For a finite locally free sheaf, whose rank may be zero at some points, the canonical map
+`𝒪_S ⟶ π_* 𝒪` is an epimorphism of `𝒪_S`-modules. -/
+theorem epi_unitToPushforwardObjUnit_projection (E : FiniteLocallyFreeSheaf S) :
+    @Epi S.Modules _ (𝟙_ S.Modules)
+      ((Scheme.Modules.pushforward (projection S E.obj)).obj
+        (𝟙_ (projectiveBundle S E.obj).Modules))
+      (_root_.SheafOfModules.unitToPushforwardObjUnit
+        (projection S E.obj).toRingCatSheafHom) := by
+  -- An epimorphism of modules `𝒪_S ⟶ π_* 𝒪` is given by the degree-zero symmetric-power formula.
+  let ψ : 𝟙_ S.Modules ⟶ (Scheme.Modules.pushforward (projection S E.obj)).obj (𝟙_ _) :=
+    ((_root_.SheafOfModules.symmetricPowerZeroIso S.sheaf).app E.obj).inv ≫
+      symmetricPowerToTwistingSheaf S E.obj (Nat.cast_zero (R := ℤ)) ≫
+        (Scheme.Modules.pushforward (projection S E.obj)).map
+          (tensorUnitIsoTwistingSheafZero S E.obj).inv.hom
+  have : Epi ψ := epi_comp' (Iso.isIso_inv
+    ((_root_.SheafOfModules.symmetricPowerZeroIso S.sheaf).app E.obj)).epi_of_iso
+      (epi_comp' (epi_symmetricPowerToTwistingSheaf E Nat.cast_zero) inferInstance)
+  exact (projection S E.obj).epi_unitToPushforwardObjUnit_of_epi ψ
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle

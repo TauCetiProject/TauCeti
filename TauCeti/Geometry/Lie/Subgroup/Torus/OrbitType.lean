@@ -157,8 +157,8 @@ theorem mem_lieSubalgebraOfSubgroup_stabilizer_continuousAdjointRepresentation_i
     (v : LeftInvariantDerivation I G) ∈ lieSubalgebraOfSubgroup (I := I)
         ((continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.stabilizer
           (X : LeftInvariantDerivation I G)) ↔ α X = 0 ∨ v = 0 := by
-  rw [lieSubalgebraOfSubgroup_stabilizer_continuousAdjointRepresentation, mem_lieAnnihilator,
-    ← lie_skew, neg_eq_zero, h.lie_eq_zero_iff]
+  rw [lieSubalgebraOfSubgroup_stabilizer_continuousAdjointRepresentation,
+    mem_lieAnnihilator_iff_lie_eq_zero, h.lie_eq_zero_iff]
 
 /-- A nonzero root plane `E` with root `α` lies in the Lie algebra of the adjoint stabilizer of
 `X ∈ t` exactly when `α(X) = 0`. -/

@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Basic
-public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Cast.Basic
+import Mathlib.Algebra.Algebra.Hom
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Tactic.Abel
 
@@ -18,10 +18,7 @@ import Mathlib.Tactic.Abel
 In any semiring, if `x * x = 0` and `x` commutes with `y`, then only the terms of degree at most
 one in `x` survive in the binomial expansion:
 `(x + y) ^ (n + 1) = y ^ (n + 1) + (n + 1) • (x * y ^ n)`. In particular an element `x` with
-`x ^ 2 = 0` satisfies `(1 + x) ^ n = 1 + n • x`. Hence, in a ring, `1 + x` has order dividing `n`
-only when `n • x = 0`, so `x = 0` whenever `n` is invertible. For an endomorphism `1 + N` with
-`N ∘ N = 0`, this says that a unipotent element of order invertible in the base field is the
-identity.
+`x ^ 2 = 0` satisfies `(1 + x) ^ n = 1 + n • x`.
 
 Also, in a ring, `1 + x` is a unit with inverse `1 - x` when `x * x = 0`, and its integer powers
 are `(1 + x) ^ n = 1 + n • x`. For scalars `s` and `t` of square zero, the factors `1 + s • X` and
@@ -35,13 +32,12 @@ are `(1 + x) ^ n = 1 + n • x`. For scalars `s` and `t` of square zero, the fac
 * `TauCeti.one_sub_pow_of_sq_eq_zero`: `(1 - x) ^ n = 1 - n • x` when `x ^ 2 = 0`.
 * `TauCeti.semiconjBy_one_add_one_add_pow_iff_of_sq_eq_zero`: `y` intertwines `1 + x` and
   `(1 + x) ^ n` exactly when `y * x = n • (x * y)`.
-* `TauCeti.eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero`: if `x ^ 2 = 0`, `(1 + x) ^ n = 1` and
-  `n` is a unit, then `x = 0`.
 * `TauCeti.one_sub_mul_one_add_of_mul_self_eq_zero`,
   `TauCeti.one_add_mul_one_sub_of_mul_self_eq_zero`: `(1 ∓ x) (1 ± x) = 1` when `x * x = 0`, so
   `1 + x` is a unit with inverse `1 - x`.
 * `TauCeti.oneAddSmulUnit`: for a square-zero scalar `e`, the units `1 + e • b` multiply
-  by adding their parameters (`TauCeti.oneAddSmulUnit_mul_oneAddSmulUnit`).
+  by adding their parameters (`TauCeti.oneAddSmulUnit_mul_oneAddSmulUnit`), and homomorphisms
+  compatible with the scalars act on the parameters (`TauCeti.map_val_oneAddSmulUnit`).
 * `TauCeti.one_add_smul_mul_one_add_smul_of_mul_self_eq_zero`: for scalars `s` and `t` of square
   zero, exchanging the factors of `(1 + s • X) * (1 + t • Y)` costs the factor
   `1 + (s * t) • (X * Y - Y * X)`.
@@ -97,12 +93,6 @@ theorem semiconjBy_one_add_one_add_pow_iff_of_sq_eq_zero [Ring A] {x : A} (hx : 
     (n : ℕ) : SemiconjBy y (1 + x) ((1 + x) ^ n) ↔ y * x = n • (x * y) := by
   rw [SemiconjBy, one_add_pow_of_sq_eq_zero hx, mul_add, add_mul, mul_one, one_mul,
     add_right_inj, smul_mul_assoc]
-
-/-- If `x ^ 2 = 0` and `(1 + x) ^ n = 1` for some `n` invertible in `A`, then `x = 0`. -/
-theorem eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero [Ring A] {x : A} (hx : x ^ 2 = 0) {n : ℕ}
-    (hn : IsUnit (n : A)) (h : (1 + x) ^ n = 1) : x = 0 := by
-  rw [one_add_pow_of_sq_eq_zero hx, add_eq_left, nsmul_eq_mul] at h
-  exact hn.mul_right_eq_zero.1 h
 
 /-- `1 - x` is a left inverse of `1 + x` when `x * x = 0`. -/
 theorem one_sub_mul_one_add_of_mul_self_eq_zero [Ring A] {x : A} (hx : x * x = 0) :
@@ -188,5 +178,14 @@ theorem oneAddSmulUnit_neg (b : A) : oneAddSmulUnit he (-b) = (oneAddSmulUnit he
   rw [oneAddSmulUnit_mul_oneAddSmulUnit, add_neg_cancel, oneAddSmulUnit_zero]
 
 end
+
+/-- A ring homomorphism which is compatible with the scalars carries the unit `1 + e • b` to the
+unit `1 + e • f b`. -/
+theorem map_val_oneAddSmulUnit {K B F : Type*} [CommSemiring K] [Ring A] [Ring B] [Algebra K A]
+    [Algebra K B] [FunLike F A B] [RingHomClass F A B] {e : K} (he : e * e = 0) (f : F)
+    (hf : ∀ r, f (algebraMap K A r) = algebraMap K B r) (b : A) :
+    f (oneAddSmulUnit he b : A) = oneAddSmulUnit he (f b) := by
+  rw [val_oneAddSmulUnit, val_oneAddSmulUnit, map_add, map_one,
+    map_smul_of_commutes f (map_mul f) hf]
 
 end TauCeti

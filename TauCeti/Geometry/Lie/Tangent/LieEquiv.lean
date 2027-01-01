@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorField.LieBracket
 public import TauCeti.Geometry.Lie.Interior
 public import TauCeti.Geometry.Lie.Tangent.LeftInvariantDerivation
+public import TauCeti.Geometry.Lie.Tangent.Bracket
 
 /-!
 # The Lie equivalence between derivations and the identity tangent space
@@ -28,6 +29,9 @@ with a complete model space. The equivalences below use a finite-dimensional rea
   equivalence.
 * `leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieEquiv_apply`: the
   isometric and Lie equivalences agree after viewing the tangent Lie algebra as the model space.
+* `TauCeti.Lie.leftInvariantDerivationLinearIsometryEquivModelVectorSpace_conj_ad`: evaluation
+  at the identity carries `ad X` on left-invariant derivations to the tangent `ad` on the model
+  space.
 
 ## References
 
@@ -189,6 +193,47 @@ theorem leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieE
   rw [leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply,
     leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
     leftInvariantDerivationEquivGroupLieAlgebra_apply]
+
+namespace TauCeti.Lie
+
+variable [FiniteDimensional ℝ E]
+
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+/-- Under the isometry of left-invariant derivations with the model space, evaluation at the
+identity, conjugation carries `ad X` on derivations to the tangent operator `ad (ε X)` read on the
+model space, where `ε` is the same evaluation as a Lie equivalence with the tangent Lie algebra. -/
+theorem leftInvariantDerivationLinearIsometryEquivModelVectorSpace_conj_ad
+    (X : LeftInvariantDerivation I G) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    let _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+      finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+    (leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := I) (G := G)
+        ).toContinuousLinearEquiv.conjContinuousAlgEquiv
+        (LinearMap.toContinuousLinearMap (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X)) =
+      GroupLieAlgebra.bracketCLM I G
+        (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint X) := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  dsimp only
+  let e := leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := I) (G := G)
+  let ε := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  -- The isometric identification `e` used for the norm and the Lie equivalence `ε` used for the
+  -- bracket are the same evaluation at the identity, read in `E` and in `GroupLieAlgebra I G`.
+  have he : ∀ Z : LeftInvariantDerivation I G, (e Z : E) = ε Z := fun Z =>
+    leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieEquiv_apply Z
+  ext Y
+  rw [ContinuousLinearEquiv.conjContinuousAlgEquiv_apply_apply]
+  simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv, LinearMap.coe_toContinuousLinearMap',
+    LieAlgebra.ad_apply]
+  rw [he, LieEquiv.map_lie, ← he (e.symm Y), e.apply_symm_apply]
+  exact (GroupLieAlgebra.bracketCLM_apply I G (ε X) Y).symm
+
+end TauCeti.Lie
 
 end CanonicalModelBridges
 

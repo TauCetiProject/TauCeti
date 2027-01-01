@@ -23,7 +23,7 @@ identity is asserted here.
 
 Two such sections with the same multiplicity function differ by a nowhere-vanishing `Cᵏ`
 factor (`TauCeti.Vortex.exists_contDiff_sectionValue_eq_mul`). Since the exponent of a local
-factorization is unique (`ContinuousAt.eq_of_eventually_sub_pow_smul_eq`), a factorization whose
+factorization is unique (`ContinuousAt.eq_of_frequently_sub_pow_smul_eq`), a factorization whose
 factor is only continuous at `z` has a `Cᵏ` factor with the same exponent
 (`TauCeti.Vortex.exists_contDiffAt_sectionValue_eq_pow_mul_of_order`), and the factor at a zero
 is the quotient of the two similarity-principle factors there.

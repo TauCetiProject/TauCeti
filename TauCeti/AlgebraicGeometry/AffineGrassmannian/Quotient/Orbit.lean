@@ -39,10 +39,19 @@ not a positive loop.
   the point defined by `x` is `positiveLoopStabilizer x`.
 * `TauCeti.HopfAlgebra.mem_positiveLoopOrbit_iff`: the points of the orbit of `x` are those which
   become of the form `g x` over each of finitely many algebras with faithfully flat product.
+* `TauCeti.HopfAlgebra.loopGrassmannianProjection_app_mem_positiveLoopOrbit`: the classes of the
+  loops in the double coset of `x` for the positive loops lie in the orbit of `x`.
 * `TauCeti.HopfAlgebra.isSheaf_positiveLoopOrbit`: the orbit is an fpqc sheaf.
 * `TauCeti.HopfAlgebra.positiveLoopPerm_mem_positiveLoopOrbit_iff` and
   `TauCeti.HopfAlgebra.positiveLoopOrbit_le_iff`: the orbit is stable under positive loops, and it
   is the smallest fpqc subsheaf containing the points `g x`.
+* `TauCeti.HopfAlgebra.positiveLoopOrbit_le_positiveLoopOrbit_iff`: the orbit of `x` contains the
+  orbit of `y` exactly when it contains `y`.
+* `TauCeti.HopfAlgebra.exists_field_map_eq_positiveLoopPerm_of_mem_positiveLoopOrbit`: a point of
+  the orbit of `x` over a nonzero algebra is of the form `g x` over some field.
+* `TauCeti.HopfAlgebra.exists_field_extendLoop_mem_doubleCoset_of_mem_positiveLoopOrbit`: if the
+  orbits of `x` and `y` have a common point over a nonzero algebra, then `x` and `y` lie in the same
+  double coset for the positive loops over some field.
 * `TauCeti.HopfAlgebra.mem_positiveLoopOrbit_obj_baseRing_iff_of_geometricallyConnected`: the
   rational points of the orbit of `x` lift to positive loops, if the stabilizer of `x` is
   geometrically connected.
@@ -85,18 +94,16 @@ theorem positiveLoopPerm_constPt_loopGrassmannianClass_eq_iff (x : WithConv (H �
       g⁻¹ * g' ∈ positiveLoopStabilizer x A := by
   let i : WithConv (H →ₐ[k] A⟦X⟧) →* WithConv (H →ₐ[k] A⸨X⸩) :=
     AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
-  let y := AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x
+  let y := extendLoop A x
   have h (g) : positiveLoopPerm k H (op (op A)) g (constPt (loopGrassmannianClass x) A) =
-      (loopGrassmannianProjection k H).app (op (op A)) (ULift.up (i g * y)) := by
-    rw [constPt_loopGrassmannianClass, positiveLoopPerm_loopGrassmannianProjection_app]
+      loopGrassmannianClass (i g * y) := by
+    rw [constPt_loopGrassmannianClass]
+    exact positiveLoopPerm_loopGrassmannianClass g y
   have hy : (i g * y)⁻¹ * (i g' * y) = positiveLoopConjInv x A (g⁻¹ * g') := by
     rw [positiveLoopConjInv_apply]
     simp only [map_mul, map_inv, mul_inv_rev, mul_assoc, i, y]
-  rw [h, h, mem_positiveLoopStabilizer_iff_forall_coeff_eq_zero, ← hy]
-  -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
-  -- unfolding.
-  exact (loopGrassmannianProjection_app_eq_iff k H (op (op A)) _ _).trans
-    mem_range_positiveLoopToLoop_app_iff
+  rw [h, h, mem_positiveLoopStabilizer_iff_forall_coeff_eq_zero, ← hy,
+    loopGrassmannianClass_eq_iff]
 
 /-- **The orbit of a point under the positive loop group.** For `x ∈ LG(k)`, the fpqc subsheaf
 `L⁺G · x` of `Gr_G`: its sections are the points of `Gr_G` which are fpqc locally of the form
@@ -147,6 +154,28 @@ theorem constPt_loopGrassmannianClass_mem_positiveLoopOrbit (x : WithConv (H →
   simpa only [map_one, Equiv.Perm.coe_one, id_eq] using
     positiveLoopPerm_constPt_loopGrassmannianClass_mem_positiveLoopOrbit x A 1
 
+/-- If a loop `y` over `A` lies in the double coset `L⁺G(A) x L⁺G(A)` of a loop `x` over `k`, then
+the class of `y` lies in the orbit of `x`. -/
+theorem loopGrassmannianProjection_app_mem_positiveLoopOrbit {x : WithConv (H →ₐ[k] k⸨X⸩)}
+    {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} {y : WithConv (H →ₐ[k] A.unop.unop⸨X⸩)}
+    (hy : y ∈ DoubleCoset.doubleCoset (extendLoop A.unop.unop x)
+      (AlgHom.mapValue (H := H) (HahnSeries.ofPowerSeriesAlg ℤ k :
+        A.unop.unop⟦X⟧ →ₐ[k] A.unop.unop⸨X⸩)).range
+      (AlgHom.mapValue (H := H) (HahnSeries.ofPowerSeriesAlg ℤ k :
+        A.unop.unop⟦X⟧ →ₐ[k] A.unop.unop⸨X⸩)).range) :
+    (loopGrassmannianProjection k H).app A (ULift.up y) ∈ (positiveLoopOrbit x).obj A := by
+  obtain ⟨_, ⟨g, rfl⟩, _, ⟨g', rfl⟩, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hy
+  have h : (loopGrassmannianProjection k H).app A (ULift.up
+      (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g * extendLoop A.unop.unop x)) ∈
+        (positiveLoopOrbit x).obj A := by
+    have h := positiveLoopPerm_constPt_loopGrassmannianClass_mem_positiveLoopOrbit x A g
+    rw [constPt_loopGrassmannianClass, loopGrassmannianClass_def] at h
+    rwa [← positiveLoopPerm_loopGrassmannianProjection_app]
+  -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  exact (loopGrassmannianProjection_app_eq_iff k H A _ _).mpr ⟨g', (positiveLoopToLoop_app_apply
+    k H _ g').trans (inv_mul_cancel_left _ _).symm⟩ ▸ h
+
 /-- **Minimality of the orbit.** The orbit of `x` is the smallest fpqc subsheaf of `Gr_G` which
 contains the points `g x` for all positive loops `g`. -/
 theorem positiveLoopOrbit_le_iff {x : WithConv (H →ₐ[k] k⸨X⸩)}
@@ -178,21 +207,68 @@ theorem positiveLoopPerm_mem_positiveLoopOrbit_iff {x : WithConv (H →ₐ[k] k�
   have := key g⁻¹ hz
   rwa [← Equiv.Perm.mul_apply, ← map_mul, inv_mul_cancel, map_one, Equiv.Perm.one_apply] at this
 
-/-- A point of the orbit of `x` over the nonzero base ring `k` is of the form `g x` over
-some nonzero `k`-algebra. -/
-theorem exists_constPt_eq_positiveLoopPerm_of_mem_positiveLoopOrbit [Nontrivial k]
-    {x : WithConv (H →ₐ[k] k⸨X⸩)}
-    {z : (loopGrassmannian k H).obj.obj (op (op (.of k k)))}
-    (hz : z ∈ (positiveLoopOrbit x).obj (op (op (.of k k)))) :
-    ∃ (A : CommAlgCat.{u} k) (_ : Nontrivial A) (g : WithConv (H →ₐ[k] A⟦X⟧)),
-      constPt z A = positiveLoopPerm k H (op (op A)) g (constPt (loopGrassmannianClass x) A) := by
+/-- The orbit of `x` contains the orbit of `y` exactly when it contains the point `y`. -/
+theorem positiveLoopOrbit_le_positiveLoopOrbit_iff {x y : WithConv (H →ₐ[k] k⸨X⸩)} :
+    positiveLoopOrbit y ≤ positiveLoopOrbit x ↔
+      loopGrassmannianClass y ∈ (positiveLoopOrbit x).obj (op (op (.of k k))) := by
+  refine ⟨fun h ↦ h _ ?_, fun h ↦ (positiveLoopOrbit_le_iff (isSheaf_positiveLoopOrbit x)).mpr
+    fun A g ↦ (positiveLoopPerm_mem_positiveLoopOrbit_iff g).mpr ?_⟩
+  · simpa only [constPt_self] using
+      constPt_loopGrassmannianClass_mem_positiveLoopOrbit y (op (op (.of k k)))
+  · rw [constPt_def]
+    exact (positiveLoopOrbit x).map _ h
+
+/-- **Points of an orbit become of the form `g x` over a field.** A point of the orbit of `x` over a
+nonzero algebra `A` is of the form `g x`, for a positive loop `g`, over some field over `A`. -/
+theorem exists_field_map_eq_positiveLoopPerm_of_mem_positiveLoopOrbit
+    {x : WithConv (H →ₐ[k] k⸨X⸩)} {A : CommAlgCat.{u} k} [Nontrivial A]
+    {z : (loopGrassmannian k H).obj.obj (op (op A))}
+    (hz : z ∈ (positiveLoopOrbit x).obj (op (op A))) :
+    ∃ (K : Type u) (_ : Field K) (_ : Algebra k K) (f : A ⟶ .of k K)
+      (g : WithConv (H →ₐ[k] K⟦X⟧)), (loopGrassmannian k H).obj.map f.op.op z =
+        positiveLoopPerm k H (op (op (.of k K))) g
+          (constPt (loopGrassmannianClass x) (.of k K)) := by
   obtain ⟨n, B, f, hff, hmem⟩ := mem_positiveLoopOrbit_iff.mp hz
-  -- One of the finitely many covering algebras is nonzero, since `k` is.
+  -- One of the finitely many covering algebras is nonzero, since `A` is.
   obtain ⟨i, hi⟩ : ∃ i, Nontrivial (B i) := by
     by_contra! h
-    exact not_subsingleton k hff.injective.subsingleton
+    exact not_subsingleton A hff.injective.subsingleton
   obtain ⟨g, hg⟩ := hmem i
-  exact ⟨B i, hi, g, (constPt_eq_map z (f i)).trans hg⟩
+  -- Pass to a residue field of this algebra.
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal (B i)
+  let q : B i ⟶ .of k (B i ⧸ m) := CommAlgCat.ofHom (Ideal.Quotient.mkₐ k m)
+  refine ⟨B i ⧸ m, Ideal.Quotient.field m, inferInstance, f i ≫ q,
+    AlgHom.mapValue (PowerSeries.mapAlgHom q.hom) g, ?_⟩
+  rw [op_comp, op_comp, Functor.map_comp, ConcreteCategory.comp_apply, hg,
+    loopGrassmannian_map_positiveLoopPerm, map_constPt, Quiver.Hom.unop_op, Quiver.Hom.unop_op]
+
+/-- **Loops whose orbits have a common point.** If the orbits of the loops `x` and `y` over `k` have
+a common point over a nonzero algebra `A`, then over some field `K` over `A` the loop `y` lies in
+the double coset `L⁺G(K) x L⁺G(K)`. -/
+theorem exists_field_extendLoop_mem_doubleCoset_of_mem_positiveLoopOrbit
+    {x y : WithConv (H →ₐ[k] k⸨X⸩)} {A : CommAlgCat.{u} k} [Nontrivial A]
+    {z : (loopGrassmannian k H).obj.obj (op (op A))}
+    (hx : z ∈ (positiveLoopOrbit x).obj (op (op A)))
+    (hy : z ∈ (positiveLoopOrbit y).obj (op (op A))) :
+    ∃ (K : Type u) (_ : Field K) (_ : Algebra k K) (_ : A ⟶ .of k K),
+      extendLoop K y ∈ DoubleCoset.doubleCoset (extendLoop K x)
+        (AlgHom.mapValue (H := H) (HahnSeries.ofPowerSeriesAlg ℤ k : K⟦X⟧ →ₐ[k] K⸨X⸩)).range
+        (AlgHom.mapValue (H := H) (HahnSeries.ofPowerSeriesAlg ℤ k : K⟦X⟧ →ₐ[k] K⸨X⸩)).range := by
+  obtain ⟨K, _, _, f, g, hg⟩ := exists_field_map_eq_positiveLoopPerm_of_mem_positiveLoopOrbit hx
+  obtain ⟨L, _, _, f', g', hg'⟩ := exists_field_map_eq_positiveLoopPerm_of_mem_positiveLoopOrbit
+    ((positiveLoopOrbit y).map f.op.op hy)
+  refine ⟨L, inferInstance, inferInstance, f ≫ f', ?_⟩
+  rw [hg, loopGrassmannian_map_positiveLoopPerm, map_constPt, constPt_loopGrassmannianClass,
+    constPt_loopGrassmannianClass] at hg'
+  simp only [Quiver.Hom.unop_op] at hg'
+  -- `g₁ x` and `g' y` have the same class over `L`, so `(g₁ x)⁻¹ g' y = c` is a positive loop.
+  obtain ⟨c, hc⟩ := mem_range_mapValue_ofPowerSeriesAlg_iff.mpr <|
+    loopGrassmannianClass_eq_iff.mp <| (positiveLoopPerm_loopGrassmannianClass _ _).symm.trans <|
+      hg'.trans (positiveLoopPerm_loopGrassmannianClass _ _)
+  refine DoubleCoset.mem_doubleCoset.mpr
+    ⟨_, ⟨g'⁻¹ * AlgHom.mapValue (PowerSeries.mapAlgHom f'.hom) g, rfl⟩, _, ⟨c, rfl⟩, ?_⟩
+  rw [hc, map_mul, map_inv]
+  group
 
 /-- A relation `z = g x` over a `k`-algebra `A` between points `z` and `x` of the loop Grassmannian
 over `k` persists over every `A`-algebra. -/
@@ -318,8 +394,9 @@ theorem mem_positiveLoopOrbit_obj_baseRing_iff_of_geometricallyConnected [Finite
       z = positiveLoopPerm k H (op (op (.of k k))) g (loopGrassmannianClass x) := by
   constructor
   · intro hz
-    obtain ⟨A, _, g, hg⟩ := exists_constPt_eq_positiveLoopPerm_of_mem_positiveLoopOrbit hz
-    exact exists_eq_positiveLoopPerm_of_constPt_eq hx hg
+    obtain ⟨K, _, _, f, g, hg⟩ :=
+      exists_field_map_eq_positiveLoopPerm_of_mem_positiveLoopOrbit hz
+    exact exists_eq_positiveLoopPerm_of_constPt_eq hx ((constPt_eq_map z f).trans hg)
   · rintro ⟨g, rfl⟩
     simpa only [constPt_self] using
       positiveLoopPerm_constPt_loopGrassmannianClass_mem_positiveLoopOrbit x (op (op (.of k k))) g
