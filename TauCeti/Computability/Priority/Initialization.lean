@@ -44,6 +44,16 @@ def initializationStages (action : ℕ → Option ℕ) (e : ℕ) : Set ℕ :=
 theorem mem_initializationStages {e t : ℕ} :
     t ∈ initializationStages action e ↔ ∃ s i, t = s + 1 ∧ action s = some i ∧ i < e := Iff.rfl
 
+/-- Every initialization clears the record at `e`, even if the scheduled update falls beyond
+the end of the list. There is no such conclusion at the start of the initial epoch. -/
+theorem getElem?_run_eq_none_of_mem_initializationStages {α : Type*}
+    {sched : ℕ → Option (Update α)} {init : List α} {e s : ℕ}
+    (hs : s ∈ initializationStages (fun u => (sched u).map Update.prio) e) :
+    (run sched init s)[e]? = none := by
+  obtain ⟨u, i, rfl, hi, hie⟩ := mem_initializationStages.mp hs
+  obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp hi
+  rw [run_succ_of_eq_some hv, Update.getElem?_apply_of_gt hie]
+
 /-- `s + 1` is an initialization stage of `e` iff some `i < e` acts at stage `s`. -/
 @[simp] theorem succ_mem_initializationStages {e s : ℕ} :
     s + 1 ∈ initializationStages action e ↔ ∃ i < e, action s = some i := by

@@ -172,6 +172,22 @@ theorem run_succ_of_eq_some {sched : ℕ → Option (Update α)} {init : List α
     run sched init (n + 1) = u.apply (run sched init n) := by
   rw [run, h]
 
+/-- If no priority strictly above `e` acts in `[s,t)`, the first `e` records are unchanged
+between run indices `s` and `t`. -/
+theorem take_run_eq_of_forall_action_ne {sched : ℕ → Option (Update α)} {init : List α}
+    {e s t : ℕ} (hst : s ≤ t)
+    (hno : ∀ u ∈ Set.Ico s t, ∀ i < e, (sched u).map Update.prio ≠ some i) :
+    (run sched init t).take e = (run sched init s).take e := by
+  induction t, hst using Nat.le_induction with
+  | base => rfl
+  | succ t hst ih =>
+    have hprev := ih fun u hu => hno u (Set.Ico_subset_Ico_right (Nat.le_succ t) hu)
+    rcases hu : sched t with _ | v
+    · rw [run_succ_of_eq_none hu, hprev]
+    · have hev : e ≤ v.prio := le_of_not_gt fun h =>
+        hno t ⟨hst, Nat.lt_succ_self t⟩ v.prio h (by simp [hu])
+      rw [run_succ_of_eq_some hu, v.take_apply_of_le _ hev, hprev]
+
 /-! ### Attention and stabilization
 
 A priority schedule `action : ℕ → Option ℕ` records which requirement, if any, receives attention
@@ -221,26 +237,16 @@ theorem exists_forall_lt_of_finite {action : ℕ → Option ℕ} {e : ℕ}
   have := hB hmem
   omega
 
-/-- From a stage after which only updates of priority beyond `e` are scheduled, the record at
-position `e` never changes. -/
-theorem getElem?_run_eq_of_forall_lt_prio {sched : ℕ → Option (Update α)} {init : List α}
-    {e N : ℕ} (h : ∀ s, N ≤ s → ∀ u, sched s = some u → e < u.prio) {n : ℕ} (hn : N ≤ n) :
-    (run sched init n)[e]? = (run sched init N)[e]? := by
-  induction n, hn using Nat.le_induction with
-  | base => rfl
-  | succ n hn ih =>
-    rcases hu : sched n with - | u
-    · rw [run_succ_of_eq_none hu, ih]
-    · rw [run_succ_of_eq_some hu, u.getElem?_apply_of_lt _ (h n hn u hu), ih]
-
 /-- **Stabilization of one record.** If requirements `0, …, e` each receive attention finitely
 often, then the record at position `e` eventually stops changing. -/
 theorem exists_forall_getElem?_run_eq_of_finite {sched : ℕ → Option (Update α)} {init : List α}
     {e : ℕ} (h : ∀ i, i ≤ e → (attentionStages (fun s => (sched s).map Update.prio) i).Finite) :
     ∃ N, ∀ n, N ≤ n → (run sched init n)[e]? = (run sched init N)[e]? := by
   obtain ⟨N, hN⟩ := exists_forall_lt_of_finite h
-  exact ⟨N, fun n hn => getElem?_run_eq_of_forall_lt_prio
-    (fun s hs u hu => hN s hs u.prio (by simp [hu])) hn⟩
+  refine ⟨N, fun n hn => ?_⟩
+  have hp := take_run_eq_of_forall_action_ne (sched := sched) (init := init) (e := e + 1) hn
+    fun s hs i hi hact => (hN s hs.1 i hact).not_ge (Nat.le_of_lt_succ hi)
+  simpa only [List.getElem?_take_of_succ] using congrArg (·[e]?) hp
 
 /-- **Stabilization.** If each requirement receives attention finitely often whenever every
 higher-priority requirement does, then every record eventually stops changing. -/
