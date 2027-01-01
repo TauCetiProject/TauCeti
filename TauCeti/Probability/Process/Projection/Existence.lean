@@ -9,6 +9,7 @@ public import TauCeti.Probability.Process.Optional
 public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.Process.Projection.Optional
 public import TauCeti.Probability.Process.Projection.Predictable
+import TauCeti.Algebra.Notation.Indicator
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.RightLimit
 import TauCeti.Probability.Process.Predictable.Basic
@@ -30,10 +31,10 @@ variable and `M` is an optional process with right-continuous paths such that `M
 every `t`, then `M` is an optional projection of the process equal to `ξ` at all times: this is the
 optional sampling theorem for the martingale `M` closed by `ξ`, at stopping times which may be
 infinite. Multiplying by the indicator of a Borel set `S` of times, `1_S M` is an optional
-projection of `1_S ξ`. If `M` is adapted with càdlàg paths, the predictable projections are obtained
-by replacing `M` by its left-limit process `M₋`, since `M₋` is the predictable projection of the
-martingale `M`. When `ξ` is the indicator of an event, this gives the projections of the indicator
-of a rectangle, and the general case follows by a monotone class argument.
+projection of `1_S ξ`. If `M` is strongly adapted with càdlàg paths, the predictable projections
+are obtained by replacing `M` by its left-limit process `M₋`, since `M₋` is the predictable
+projection of the martingale `M`. When `ξ` is the indicator of an event, this gives the projections
+of the indicator of a rectangle, and the general case follows by a monotone class argument.
 
 The usual conditions are only used to choose `M` with càdlàg paths. For the optional projection,
 time is any nonempty second-countable linear order with the order topology. For the predictable
@@ -87,14 +88,6 @@ namespace MeasureTheory
 variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- The indicator of a rectangle `S × G`, as a process, is the indicator of `S` times the process
-equal to the indicator of `G` at all times. -/
-private theorem indicator_const_indicator_eq_curry (S : Set ι) (G : Set Ω) :
-    (S.indicator fun _ ↦ G.indicator fun _ ↦ (1 : ℝ)) =
-      curry ((S ×ˢ G).indicator fun _ ↦ (1 : ℝ)) := by
-  ext t ω
-  by_cases ht : t ∈ S <;> by_cases hω : ω ∈ G <;> simp [ht, hω]
-
 section Const
 
 variable [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
@@ -140,7 +133,7 @@ theorem IsStronglyOptional.isOptionalProjection_indicator_prod [Nonempty ι] [Me
     (hMG : ∀ t, M t =ᵐ[P] P[G.indicator fun _ ↦ (1 : ℝ) | 𝓕 t]) {S : Set ι}
     (hS : MeasurableSet S) :
     IsOptionalProjection 𝓕 P (curry ((S ×ˢ G).indicator fun _ ↦ (1 : ℝ))) (S.indicator M) :=
-  indicator_const_indicator_eq_curry S G ▸
+  Set.curry_indicator_prod_const S G (1 : ℝ) ▸
     hM.isOptionalProjection_indicator hcont ((integrable_const 1).indicator hG) hMG hS
 
 end Const
@@ -151,8 +144,9 @@ variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTo
   [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ} {M : ι → Ω → E} {ξ : Ω → E}
 
 /-- **The predictable projection of a process constant in time.** Let `ξ` be an integrable variable
-and `M` an adapted càdlàg process such that `M_t = E[ξ | 𝓕_t]` almost surely for every `t`. Then the
-left-limit process of `M` is a predictable projection of the process equal to `ξ` at all times. -/
+and `M` a strongly adapted càdlàg process such that `M_t = E[ξ | 𝓕_t]` almost surely for every `t`.
+Then the left-limit process of `M` is a predictable projection of the process equal to `ξ` at all
+times. -/
 theorem StronglyAdapted.isPredictableProjection_const (hM : StronglyAdapted 𝓕 M)
     (hc : ∀ ω, IsCadlag (M · ω)) (hξ : Integrable ξ P) (hMξ : ∀ t, M t =ᵐ[P] P[ξ | 𝓕 t]) :
     IsPredictableProjection 𝓕 P (fun _ ↦ ξ) (leftLimProcess M) := by
@@ -169,9 +163,9 @@ theorem StronglyAdapted.isPredictableProjection_const (hM : StronglyAdapted 𝓕
 variable [MeasurableSpace ι] [BorelSpace ι]
 
 /-- **The predictable projection of a process constant on a set of times and zero elsewhere.** Let
-`ξ` be an integrable variable and `M` an adapted càdlàg process such that `M_t = E[ξ | 𝓕_t]` almost
-surely for every `t`. For every Borel set `S` of times, `1_S M₋` is a predictable projection of
-`1_S ξ`. -/
+`ξ` be an integrable variable and `M` a strongly adapted càdlàg process such that
+`M_t = E[ξ | 𝓕_t]` almost surely for every `t`. For every Borel set `S` of times, `1_S M₋` is a
+predictable projection of `1_S ξ`. -/
 theorem StronglyAdapted.isPredictableProjection_indicator (hM : StronglyAdapted 𝓕 M)
     (hc : ∀ ω, IsCadlag (M · ω)) (hξ : Integrable ξ P) (hMξ : ∀ t, M t =ᵐ[P] P[ξ | 𝓕 t])
     {S : Set ι} (hS : MeasurableSet S) :
@@ -180,16 +174,16 @@ theorem StronglyAdapted.isPredictableProjection_indicator (hM : StronglyAdapted 
     (ProjectionSetting.isCompatible_predictable 𝓕) (𝓕.measurable_fst_predictable hS)
     fun _ hτ ↦ hξ.indicator (IsPredictableTime.isStoppingTime hτ).measurableSet_eq_top.compl
 
-/-- **The predictable projection of the indicator of a rectangle.** Let `G` be an event and `M` an
-adapted càdlàg process such that `M_t = P(G | 𝓕_t)` almost surely for every `t`. For every Borel set
-`S` of times, `1_S M₋` is a predictable projection of the indicator of `S × G`. -/
+/-- **The predictable projection of the indicator of a rectangle.** Let `G` be an event and `M` a
+strongly adapted càdlàg process such that `M_t = P(G | 𝓕_t)` almost surely for every `t`. For every
+Borel set `S` of times, `1_S M₋` is a predictable projection of the indicator of `S × G`. -/
 theorem StronglyAdapted.isPredictableProjection_indicator_prod {M : ι → Ω → ℝ}
     (hM : StronglyAdapted 𝓕 M) (hc : ∀ ω, IsCadlag (M · ω)) {G : Set Ω} (hG : MeasurableSet G)
     (hMG : ∀ t, M t =ᵐ[P] P[G.indicator fun _ ↦ (1 : ℝ) | 𝓕 t]) {S : Set ι}
     (hS : MeasurableSet S) :
     IsPredictableProjection 𝓕 P (curry ((S ×ˢ G).indicator fun _ ↦ (1 : ℝ)))
       (S.indicator (leftLimProcess M)) :=
-  indicator_const_indicator_eq_curry S G ▸
+  Set.curry_indicator_prod_const S G (1 : ℝ) ▸
     hM.isPredictableProjection_indicator hc ((integrable_const 1).indicator hG) hMG hS
 
 end ConstPredictable

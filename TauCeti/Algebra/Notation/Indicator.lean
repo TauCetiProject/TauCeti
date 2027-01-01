@@ -18,6 +18,9 @@ the indicator vector of a set of coordinates, as for the states of the component
 Restricting every member of a family of functions to one set restricts the uncurried function to
 the preimage of that set under the second projection.
 
+The indicator function of a constant on a rectangle `s ×ˢ t`, seen as a family of functions, is the
+indicator of `s` applied to the family which is constantly the indicator of that constant on `t`.
+
 A binary operation `op` which vanishes when one of its arguments is `0`, for instance a bilinear
 map, sends two indicator functions to the indicator function of the intersection.
 
@@ -29,6 +32,8 @@ map, sends two indicator functions to the indicator function of the intersection
   function of a `Finset`.
 * `Set.uncurry_indicator`, `Set.uncurry_mulIndicator`: the uncurried form of
   `fun i ↦ s.indicator (f i)` is `(Prod.snd ⁻¹' s).indicator (Function.uncurry f)`.
+* `Set.curry_indicator_prod_const`, `Set.curry_mulIndicator_prod_const`: the curried form of the
+  indicator of a constant on a rectangle `s ×ˢ t`.
 * `Set.inter_indicator_map₂`: `(s ∩ t).indicator (fun i ↦ op (f i) (g i))` is
   `op (s.indicator f i) (t.indicator g i)` at `i`, if `op 0 y = 0` and `op x 0 = 0`.
 -/
@@ -65,6 +70,17 @@ theorem uncurry_mulIndicator {ι α M : Type*} [One M] (f : ι → α → M) (s 
       (Prod.snd ⁻¹' s).mulIndicator (Function.uncurry f) := by
   ext ⟨i, x⟩
   by_cases hx : x ∈ s <;> simp [hx]
+
+/-- Currying the indicator of the constant `c` on the rectangle `s ×ˢ t` gives the indicator of `s`
+applied to the family which is constantly the indicator of `c` on `t`. -/
+@[to_additive curry_indicator_prod_const
+/-- Currying the indicator of the constant `c` on the rectangle `s ×ˢ t` gives the indicator of `s`
+applied to the family which is constantly the indicator of `c` on `t`. -/]
+theorem curry_mulIndicator_prod_const {α β M : Type*} [One M] (s : Set α) (t : Set β) (c : M) :
+    Function.curry ((s ×ˢ t).mulIndicator fun _ ↦ c) =
+      s.mulIndicator fun _ ↦ t.mulIndicator fun _ ↦ c := by
+  ext a b
+  by_cases ha : a ∈ s <;> by_cases hb : b ∈ t <;> simp [ha, hb]
 
 /-- A binary operation `op` which vanishes when one of its arguments is `0` sends the indicator
 functions of `s` and `t` to the indicator function of `s ∩ t`. The multiplication is the case of

@@ -115,7 +115,9 @@ A random time may be infinite, and then `X_τ 1_{τ < ∞}` is the meaningful va
 `τ`. For a measurable `τ`, a bounded strongly measurable process and a finite measure this variable
 is integrable (`MeasureTheory.integrable_indicator_stoppedValue_of_norm_le`). Restricting `τ` to an
 event `A` multiplies it by the indicator of `A`
-(`MeasureTheory.indicator_stoppedValue_piecewise_top`). For the product of a scalar process and a
+(`MeasureTheory.indicator_stoppedValue_piecewise_top`). Restricting the process to the times
+`[⊥, t]` restricts this variable to the event `{τ ≤ t}`
+(`MeasureTheory.indicator_stoppedValue_indicator_Iic`). For the product of a scalar process and a
 process, it is the product of the two values (`MeasureTheory.indicator_stoppedValue_smul`).
 
 Let the measure be σ-finite on every σ-algebra of a filtration `𝓕`, and let `τ` be a stopping time
@@ -983,6 +985,17 @@ theorem indicator_stoppedValue_piecewise_top [Zero E] (X : ι → Ω → E) (τ 
       A.indicator ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) := by
   ext ω
   by_cases hω : ω ∈ A <;> by_cases hτω : τ ω = ⊤ <;> simp [hω, hτω, stoppedValue]
+
+/-- The value at a random time `τ` of a process set to zero after the time `t`, set to `0` where
+`τ` is infinite, is the value at `τ` of the process on the event `{τ ≤ t}`, and `0` elsewhere. -/
+theorem indicator_stoppedValue_indicator_Iic [Preorder ι] [Zero E] (X : ι → Ω → E)
+    (τ : Ω → WithTop ι) (t : ι) :
+    {ω | τ ω ≠ ⊤}.indicator (stoppedValue ((Set.Iic t).indicator X) τ) =
+      {ω | τ ω ≤ t}.indicator (stoppedValue X τ) := by
+  ext ω
+  cases h : τ ω with
+  | top => simp [h]
+  | coe s => by_cases hs : s ≤ t <;> simp [h, hs, stoppedValue]
 
 /-- The value at a random time `τ` of the product of a scalar process and a process, set to `0`
 where `τ` is infinite, is the product of the values, set to `0` where `τ` is infinite. -/

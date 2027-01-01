@@ -25,8 +25,10 @@ order whose order topology is second countable. Then the map `ω ↦ (τ ω, ω)
 place of an infinite value, is measurable from `𝓕_{τ−}` to the predictable σ-algebra
 (`MeasureTheory.Filtration.measurable_untopD_bot_prodMk`). Hence the value at `τ` of a predictable
 process, on `{τ < ∞}`, is `𝓕_{τ−}`-measurable
-(`MeasureTheory.IsStronglyPredictable.stronglyMeasurable_indicator_stoppedValue_left`). This is what
-is needed to condition a martingale or a jump on the strict past at a predictable time.
+(`MeasureTheory.IsStronglyPredictable.stronglyMeasurable_indicator_stoppedValue_left`). On an event
+`{τ ≤ t}`, a linear order needs no countable cofinal subset
+(`MeasureTheory.IsStronglyPredictable.stronglyMeasurable_indicator_Iic_stoppedValue_left`). This is
+what is needed to condition a martingale or a jump on the strict past at a predictable time.
 
 Comparison events also belong to the strict past if the time set is linearly ordered and its order
 topology is second countable: for a stopping time `σ` and an arbitrary random time `τ`, both
@@ -155,6 +157,37 @@ end Preorder
 
 end Filtration
 
+section PartialOrder
+
+variable [PartialOrder ι] [OrderBot ι] {𝓕 : Filtration ι m} {τ : Ω → WithTop ι}
+
+namespace Filtration
+
+/-- The map `ω ↦ (τ ω, ω)`, with the time `⊥` where `τ` is infinite, is measurable from the strict
+past of `τ` to the predictable σ-algebra, if the event `{τ = ⊤}` belongs to the strict past. -/
+private theorem measurable_untopD_bot_prodMk_of_measurableSet_eq_top
+    (htop : MeasurableSet[𝓕.leftMeasurableSpace τ] {ω | τ ω = ⊤}) :
+    Measurable[𝓕.leftMeasurableSpace τ, 𝓕.predictable] fun ω ↦ ((τ ω).untopD ⊥, ω) := by
+  rw [measurable_iff_comap_le, MeasurableSpace.comap_le_iff_le_map]
+  refine measurableSpace_le_predictable_of_measurableSet (fun A hA ↦ ?_) (fun i A hA ↦ ?_)
+  · have he : (fun ω ↦ ((τ ω).untopD ⊥, ω)) ⁻¹' ({⊥} ×ˢ A) =
+        ({ω | ((⊥ : ι) : WithTop ι) < τ ω}ᶜ ∪ {ω | τ ω = ⊤}) ∩ A := by
+      ext ω
+      cases h : τ ω <;> simp [h]
+    rw [MeasurableSpace.map_def, he]
+    exact ((𝓕.measurableSet_leftMeasurableSpace_const_lt τ ⊥).compl.union htop).inter
+      (𝓕.bot_le_leftMeasurableSpace τ _ hA)
+  · have he : (fun ω ↦ ((τ ω).untopD ⊥, ω)) ⁻¹' (Ioi i ×ˢ A) =
+        A ∩ {ω | i < τ ω} ∩ {ω | τ ω = ⊤}ᶜ := by
+      ext ω
+      cases h : τ ω <;> simp [h, and_comm]
+    rw [MeasurableSpace.map_def, he]
+    exact (measurableSet_leftMeasurableSpace_inter_const_lt hA).inter htop.compl
+
+end Filtration
+
+end PartialOrder
+
 section CountableCofinality
 
 variable [PartialOrder ι] [OrderBot ι] [IsDirectedOrder ι] [(atTop : Filter ι).IsCountablyGenerated]
@@ -173,23 +206,9 @@ theorem measurableSet_leftMeasurableSpace_eq_top (𝓕 : Filtration ι m) (τ : 
 /-- The map `ω ↦ (τ ω, ω)`, with the time `⊥` where `τ` is infinite, is measurable from the strict
 past of `τ` to the predictable σ-algebra. -/
 theorem measurable_untopD_bot_prodMk (𝓕 : Filtration ι m) (τ : Ω → WithTop ι) :
-    Measurable[𝓕.leftMeasurableSpace τ, 𝓕.predictable] fun ω ↦ ((τ ω).untopD ⊥, ω) := by
-  have htop := 𝓕.measurableSet_leftMeasurableSpace_eq_top τ
-  rw [measurable_iff_comap_le, MeasurableSpace.comap_le_iff_le_map]
-  refine measurableSpace_le_predictable_of_measurableSet (fun A hA ↦ ?_) (fun i A hA ↦ ?_)
-  · have he : (fun ω ↦ ((τ ω).untopD ⊥, ω)) ⁻¹' ({⊥} ×ˢ A) =
-        ({ω | ((⊥ : ι) : WithTop ι) < τ ω}ᶜ ∪ {ω | τ ω = ⊤}) ∩ A := by
-      ext ω
-      cases h : τ ω <;> simp [h]
-    rw [MeasurableSpace.map_def, he]
-    exact ((𝓕.measurableSet_leftMeasurableSpace_const_lt τ ⊥).compl.union htop).inter
-      (𝓕.bot_le_leftMeasurableSpace τ _ hA)
-  · have he : (fun ω ↦ ((τ ω).untopD ⊥, ω)) ⁻¹' (Ioi i ×ˢ A) =
-        A ∩ {ω | i < τ ω} ∩ {ω | τ ω = ⊤}ᶜ := by
-      ext ω
-      cases h : τ ω <;> simp [h, and_comm]
-    rw [MeasurableSpace.map_def, he]
-    exact (measurableSet_leftMeasurableSpace_inter_const_lt hA).inter htop.compl
+    Measurable[𝓕.leftMeasurableSpace τ, 𝓕.predictable] fun ω ↦ ((τ ω).untopD ⊥, ω) :=
+  measurable_untopD_bot_prodMk_of_measurableSet_eq_top
+    (𝓕.measurableSet_leftMeasurableSpace_eq_top τ)
 
 /-- For a predictable set `B` and any random time `τ`, the event that `τ` is finite and
 `(τ ω, ω) ∈ B`, that is the projection of the part of the graph of `τ` in `B`, belongs to the
@@ -272,6 +291,34 @@ theorem IsStoppingTime.leftMeasurableSpace_mono (hσ : IsStoppingTime 𝓕 σ) (
   exact Filtration.measurableSet_leftMeasurableSpace_inter_const_lt
     (hA.inter (hσ.measurableSet_gt t))
 
+/-- The value of a strongly predictable process at a random time `τ`, on `{τ ≤ t}`, is strongly
+measurable for the strict past of `τ`. -/
+theorem IsStronglyPredictable.stronglyMeasurable_indicator_Iic_stoppedValue_left {E : Type*}
+    [TopologicalSpace E] [Zero E] {X : ι → Ω → E}
+    (hX : IsStronglyPredictable 𝓕 X) (τ : Ω → WithTop ι) (t : ι) :
+    StronglyMeasurable[𝓕.leftMeasurableSpace τ] ({ω | τ ω ≤ t}.indicator (stoppedValue X τ)) := by
+  have ht : MeasurableSet[𝓕.leftMeasurableSpace τ] {ω | τ ω ≤ t} := by
+    simpa only [compl_ofPred, not_lt] using (𝓕.measurableSet_leftMeasurableSpace_const_lt τ t).compl
+  -- sample `X` at `min τ t`, which is finite, so that no cofinality of the time set is needed
+  have hle : 𝓕.leftMeasurableSpace (fun ω ↦ min (τ ω) t) ≤ 𝓕.leftMeasurableSpace τ := by
+    refine Filtration.leftMeasurableSpace_le_iff.2
+      ⟨𝓕.bot_le_leftMeasurableSpace τ, fun u A hA ↦ ?_⟩
+    by_cases hut : u < t
+    · simpa [hut] using Filtration.measurableSet_leftMeasurableSpace_inter_const_lt (τ := τ) hA
+    · simp [hut]
+  have hm : Measurable[𝓕.leftMeasurableSpace τ, 𝓕.predictable]
+      fun ω ↦ ((min (τ ω) t).untopD ⊥, ω) :=
+    (Filtration.measurable_untopD_bot_prodMk_of_measurableSet_eq_top (by simp)).mono hle le_rfl
+  have he : {ω | τ ω ≤ t}.indicator (stoppedValue X τ) =
+      {ω | τ ω ≤ t}.indicator fun ω ↦ Function.uncurry X ((min (τ ω) t).untopD ⊥, ω) := by
+    refine indicator_congr fun ω (hω : τ ω ≤ t) ↦ ?_
+    obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 (hω.trans_lt (WithTop.coe_lt_top t)).ne
+    simp only [stoppedValue, min_eq_left hω]
+    simp [← hs]
+  rw [he]
+  -- Strong predictability is strong measurability of the uncurried process.
+  exact (StronglyMeasurable.comp_measurable hX hm).indicator ht
+
 section SecondCountable
 
 variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
@@ -283,18 +330,6 @@ theorem Filtration.measurable_leftMeasurableSpace (𝓕 : Filtration ι m) (τ :
   cases x with
   | top => simp
   | coe t => exact 𝓕.measurableSet_leftMeasurableSpace_const_lt τ t
-
-/-- The value of a strongly predictable process at a random time `τ`, on `{τ ≤ t}`, is strongly
-measurable for the strict past of `τ`. -/
-theorem IsStronglyPredictable.stronglyMeasurable_indicator_Iic_stoppedValue_left {E : Type*}
-    [TopologicalSpace E] [Zero E] {X : ι → Ω → E} (hX : IsStronglyPredictable 𝓕 X)
-    (τ : Ω → WithTop ι) (t : ι) :
-    StronglyMeasurable[𝓕.leftMeasurableSpace τ] ({ω | τ ω ≤ t}.indicator (stoppedValue X τ)) := by
-  have hsub : {ω | τ ω ≤ t} ⊆ {ω | τ ω ≠ ⊤} := fun ω hω ↦
-    (lt_of_le_of_lt hω (WithTop.coe_lt_top t)).ne
-  rw [← inter_eq_left.2 hsub, ← indicator_indicator]
-  exact (hX.stronglyMeasurable_indicator_stoppedValue_left τ).indicator
-    (𝓕.measurable_leftMeasurableSpace τ measurableSet_Iic)
 
 /-- For a stopping time `σ`, an event `A` known at `σ` and any random time `τ`, the event
 `A ∩ {σ < τ}` belongs to the strict past of `τ`. -/
