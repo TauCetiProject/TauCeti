@@ -129,6 +129,19 @@ theorem characterCongr_trans (g : P.Equiv P') (g' : P'.Equiv P'') :
 theorem characterCongr_id : M.characterCongr M (RootPairing.Equiv.id P) = AddEquiv.refl _ :=
   ((M.eq_characterCongr_iff M).mpr fun x ↦ by simp).symm
 
+/-- The isomorphism of character lattices depends on the root models only through their
+identifications of the characters. The models can belong to tori over different base rings. -/
+theorem characterCongr_congr {S : Type u} [CommRing S] [ConnectedSpace (PrimeSpectrum S)]
+    {L L' : _root_.CommHopfAlgCat.{u} S} [Algebra.FiniteType S L] [Algebra.FiniteType S L']
+    [Module.Projective S (Bialgebra.CotangentSpace S L)]
+    [Module.Projective S (Bialgebra.CotangentSpace S L')]
+    {U : SplitMaximalTorus S L r} {U' : SplitMaximalTorus S L' r} {C : HopfIdeal S L}
+    {C' : HopfIdeal S L'} {N : U.RootModel C b} {N' : U'.RootModel C' b'}
+    {M : T.RootModel B b} {M' : T'.RootModel B' b'}
+    (h : N.characterEquiv = M.characterEquiv) (h' : N'.characterEquiv = M'.characterEquiv)
+    (g : P.Equiv P') : N.characterCongr N' g = M.characterCongr M' g := by
+  rw [characterCongr, characterCongr, h, h']
+
 /-- The isomorphism from a model to its transport along `g` is the identity of the character
 lattice. -/
 @[simp]
