@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import TauCeti.Statistics.Experiments.Tests
 public import TauCeti.Statistics.Testing.BayesRisk
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 import TauCeti.MeasureTheory.Measure.TotalVariation.RNDeriv
 import TauCeti.MeasureTheory.Integral.Bind
@@ -23,6 +24,9 @@ indicator of `{dP/dν < dQ/dν}`. The same number is the least value of
 `(ψ ∘ₘ P) {true} + (ψ ∘ₘ Q) {false}` over Markov kernels `ψ : Kernel X Bool`. It is thus the Bayes
 risk of the test between `P` and `Q` for the weights `(1, 1)`.
 
+More generally, for a finite measure `μ` and a measure `ν` of the same total mass, the Bayes risk of
+the test between `μ` and `ν` for the weights `(1, 1)` is `μ univ - tvDist μ ν / 2`.
+
 ## Main results
 
 * `TauCeti.one_sub_tvDist_eq_integral_min`: Scheffé's identity and its attainment by the
@@ -34,6 +38,8 @@ risk of the test between `P` and `Q` for the weights `(1, 1)`.
   of a Boolean Markov kernel equals the integral form of its associated test.
 * `TauCeti.iInf_kernel_test_eq_one_sub_tvDist`: the testing affinity over Markov kernels to
   `Bool`.
+* `MeasureTheory.Measure.toReal_bayesBinaryRisk_one_one_eq_sub_tvDist`: the Bayes risk for the
+  weights `(1, 1)` through total variation, for finite measures of equal mass.
 * `MeasureTheory.Measure.toReal_bayesBinaryRisk_one_one_eq_one_sub_tvDist`: the testing affinity as
   a Bayes risk.
 
@@ -156,18 +162,19 @@ theorem iInf_kernel_test_eq_one_sub_tvDist (P Q : Measure X) [IsProbabilityMeasu
   simp only [Kernel.measureReal_comp_true_add_measureReal_comp_false, hψA]
   exact (one_sub_tvDist_eq_integral_min P Q).2.le
 
+/-- For a finite measure `μ` and a measure `ν` of the same total mass, the Bayes risk of the test
+between `μ` and `ν` for the weights `(1, 1)` is `μ univ - tvDist μ ν / 2`. -/
+theorem _root_.MeasureTheory.Measure.toReal_bayesBinaryRisk_one_one_eq_sub_tvDist
+    (μ ν : Measure X) [IsFiniteMeasure μ] (h : μ univ = ν univ) :
+    (μ.bayesBinaryRisk ν (boolMeasure 1 1)).toReal = μ.real univ - tvDist μ ν / 2 := by
+  rw [Measure.bayesBinaryRisk_eq_inf_apply_univ, tvDist_eq_two_mul_measureReal_univ_sub_inf h]
+  simp [measureReal_def]
+
 /-- **The testing affinity as a Bayes risk.** For probability measures `P` and `Q` and the weights
 `(1, 1)`, the Bayes risk of the test between `P` and `Q` is `1 - tvDist P Q / 2`. -/
 theorem _root_.MeasureTheory.Measure.toReal_bayesBinaryRisk_one_one_eq_one_sub_tvDist
     (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :
     (P.bayesBinaryRisk Q (boolMeasure 1 1)).toReal = 1 - tvDist P Q / 2 := by
-  rw [← iInf_kernel_test_eq_one_sub_tvDist, Measure.bayesBinaryRisk_eq_iInf_kernel, iInf_subtype',
-    ENNReal.toReal_iInf]
-  · refine iInf_congr fun κ ↦ ?_
-    have := κ.property
-    simp [measureReal_def, ENNReal.toReal_add]
-  · intro κ
-    have := κ.property
-    simp
+  rw [P.toReal_bayesBinaryRisk_one_one_eq_sub_tvDist Q (by simp), probReal_univ]
 
 end TauCeti
