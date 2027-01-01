@@ -25,6 +25,9 @@ such an inverse from a full-rank factorization.
 ## Main results
 
 * `Matrix.isMoorePenroseInverse_iff`: characterization by the four Penrose equations.
+* `Matrix.IsMoorePenroseInverse.unique`: a matrix has at most one Moore–Penrose inverse.
+* `Matrix.IsMoorePenroseInverse.symm` and `Matrix.IsMoorePenroseInverse.conjTranspose`: the
+  relation is symmetric and preserved by taking conjugate transposes.
 * `Matrix.isMoorePenroseInverse_of_eq_mul`: MacDuffee's formula over a star-ordered field.
 
 ## References
@@ -94,5 +97,59 @@ theorem isMoorePenroseInverse_of_eq_mul {K m n k : Type*} [Field K] [StarRing K]
     exact isHermitian_mul_mul_conjTranspose F hQh
   · rw [hDA]
     exact isHermitian_conjTranspose_mul_mul G hPh
+
+variable {R m n : Type*} [Fintype m] [Fintype n] [NonUnitalSemiring R] [StarRing R]
+  {A : Matrix m n R} {X Y : Matrix n m R}
+
+/-- If `X` is a Moore–Penrose inverse of `A`, then `A` is a Moore–Penrose inverse of `X`. -/
+protected theorem IsMoorePenroseInverse.symm (h : IsMoorePenroseInverse A X) :
+    IsMoorePenroseInverse X A :=
+  ⟨h.mul_mul_self', h.mul_mul_self, h.isHermitian_mul', h.isHermitian_mul⟩
+
+/-- If `X` is a Moore–Penrose inverse of `A`, then `Xᴴ` is a Moore–Penrose inverse of `Aᴴ`. -/
+protected theorem IsMoorePenroseInverse.conjTranspose (h : IsMoorePenroseInverse A X) :
+    IsMoorePenroseInverse Aᴴ Xᴴ := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · calc Aᴴ * Xᴴ * Aᴴ = (A * X * A)ᴴ := by simp only [conjTranspose_mul, Matrix.mul_assoc]
+      _ = Aᴴ := by rw [h.mul_mul_self]
+  · calc Xᴴ * Aᴴ * Xᴴ = (X * A * X)ᴴ := by simp only [conjTranspose_mul, Matrix.mul_assoc]
+      _ = Xᴴ := by rw [h.mul_mul_self']
+  · rw [← conjTranspose_mul, h.isHermitian_mul'.eq]
+    exact h.isHermitian_mul'
+  · rw [← conjTranspose_mul, h.isHermitian_mul.eq]
+    exact h.isHermitian_mul
+
+/-- A matrix has at most one Moore–Penrose inverse: any two matrices satisfying the four Penrose
+equations for `A` are equal. -/
+theorem IsMoorePenroseInverse.unique (hX : IsMoorePenroseInverse A X)
+    (hY : IsMoorePenroseInverse A Y) : X = Y := by
+  have hleft : A * X = (A * Y) * (A * X) :=
+    calc A * X = (A * Y * A) * X := by rw [hY.mul_mul_self]
+      _ = (A * Y) * (A * X) := Matrix.mul_assoc _ _ _
+  have hleft' : A * Y = (A * X) * (A * Y) :=
+    calc A * Y = (A * X * A) * Y := by rw [hX.mul_mul_self]
+      _ = (A * X) * (A * Y) := Matrix.mul_assoc _ _ _
+  have hA : A * X = A * Y :=
+    calc A * X = (A * X)ᴴ := hX.isHermitian_mul.eq.symm
+      _ = ((A * Y) * (A * X))ᴴ := by rw [← hleft]
+      _ = (A * X) * (A * Y) := by
+        rw [conjTranspose_mul, hX.isHermitian_mul.eq, hY.isHermitian_mul.eq]
+      _ = A * Y := hleft'.symm
+  have hright : X * A = (X * A) * (Y * A) :=
+    calc X * A = X * (A * Y * A) := by rw [hY.mul_mul_self]
+      _ = (X * A) * (Y * A) := by simp only [Matrix.mul_assoc]
+  have hright' : Y * A = (Y * A) * (X * A) :=
+    calc Y * A = Y * (A * X * A) := by rw [hX.mul_mul_self]
+      _ = (Y * A) * (X * A) := by simp only [Matrix.mul_assoc]
+  have hB : X * A = Y * A :=
+    calc X * A = (X * A)ᴴ := hX.isHermitian_mul'.eq.symm
+      _ = ((X * A) * (Y * A))ᴴ := by rw [← hright]
+      _ = (Y * A) * (X * A) := by
+        rw [conjTranspose_mul, hX.isHermitian_mul'.eq, hY.isHermitian_mul'.eq]
+      _ = Y * A := hright'.symm
+  calc X = X * A * X := hX.mul_mul_self'.symm
+    _ = X * (A * Y) := by rw [Matrix.mul_assoc, hA]
+    _ = Y * A * Y := by rw [← Matrix.mul_assoc, hB]
+    _ = Y := hY.mul_mul_self'
 
 end Matrix
