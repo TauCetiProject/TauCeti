@@ -325,7 +325,7 @@ theorem intervalRingRestrict_toIntervalRing {R : Type*} [CommRing R] [Algebra O 
       toIntervalRing hpow hπ hc _ _ hR x := by
   rw [toIntervalRing_apply, AlgHom.commutes, toIntervalRing_apply]
 
-/-- Restriction to a subinterval is the identity on `W_π(R)[1 / π]`. -/
+/-- Restriction to a subinterval is compatible with the maps from `W_π(R)[1 / π]`. -/
 @[simp]
 theorem intervalRingRestrict_awayToIntervalRing {R : Type*} [CommRing R] [Algebra O R]
     [Algebra R A] [IsScalarTower O R A] {hR : ∀ a, f (algebraMap R A a) ≤ 1}

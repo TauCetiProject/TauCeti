@@ -75,8 +75,8 @@ universe v
 
 namespace TauCeti.FarguesFontaine
 
-open AlgebraicGeometry AlgebraicGeometry.SheafedSpace CategoryTheory CategoryTheory.Limits
-  MonoidalCategory Opposite
+open AlgebraicGeometry AlgebraicGeometry.SheafedSpace _root_.CategoryTheory
+  _root_.CategoryTheory.Limits MonoidalCategory Opposite
 open _root_.TopologicalSpace Topology
 open TauCeti.Huber TauCeti.ValuationSpectrum TauCeti.SheafOfModules _root_.WittVector
 

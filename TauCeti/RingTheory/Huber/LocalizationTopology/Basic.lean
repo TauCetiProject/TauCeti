@@ -53,6 +53,8 @@ universal property in `LocalizationTopology.UniversalProperty`, the completion `
   whose span contains `I` supply the standing denominator-power hypothesis for every denominator.
 * `hasDenominatorPower_of_isOpen_span`: a numerator set spanning an open ideal supplies the
   standing denominator-power hypothesis for every denominator.
+* `hasDenominatorPower_of_span_mem_nhds_zero`: the same for a numerator set spanning an ideal which
+  is a neighbourhood of zero, without continuity of addition.
 * `isHuberRing_locTopology`: `Aₛ` under `locTopology` is a Huber ring.
 * `locIdeal_eq_span_singleton`: when the ideal of definition is principal on `π`, so is `J`, on
   the image of `π` — `J` is by construction the image ideal.
@@ -102,8 +104,8 @@ took its numerators to be a `Finset`, and so never needed a power-bounded *set* 
 place of finitely many power-bounded fractions. They are new work for the arbitrary
 numerator sets of Wedhorn's Proposition and Definition 5.51. The main changes
 are: generalised the numerator set from a `Finset A` to an arbitrary `Set A`, which needs no
-finiteness anywhere except in `hasDenominatorPower_of_isOpen_span`, where it is supplied by a
-finite subset spanning an open ideal (`exists_finset_subset_isOpen_span_of_isOpen_span`);
+finiteness anywhere except in `hasDenominatorPower_of_span_mem_nhds_zero`, where it is supplied by
+a finite subset spanning a neighbourhood of zero (`exists_finset_subset_span_mem_nhds_zero`);
 adapted `PairOfDefinition` field names to TauCeti conventions (`A₀`→`ringOfDefinition`,
 `I`→`ideal`, etc.); uses characteristic lemmas instead of destructuring definitions; removed
 unused hypotheses to satisfy `#lint` checks; stated over an arbitrary localisation `S` away from
@@ -442,24 +444,23 @@ theorem hasDenominatorPower_of_idealOfDefinition_le_span (P : PairOfDefinition A
     rw [smul_eq_mul, MulMemClass.coe_mul]
     exact hmul
 
-/-- **An open numerator ideal supplies the standing denominator-power hypothesis.** If the ideal
-spanned by `T` is open, so is the ideal spanned by some finite `F ⊆ T`
-(`exists_finset_subset_isOpen_span_of_isOpen_span`). A sufficiently small basic neighbourhood
-`Iⁿ` then consists of `F`-linear combinations whose coefficients lie in the ring of definition.
-Dividing such a combination by `s` therefore puts it in `A₀[F/s] ⊆ A₀[T/s]`.
-
-This is the bridge from the admissibility condition on a rational subset, stated as openness of
-`T · A`, to the standing hypothesis needed to construct its topological coordinate ring. -/
-theorem hasDenominatorPower_of_isOpen_span [IsTopologicalRing A]
+/-- **A numerator ideal which is a neighbourhood of zero supplies the standing denominator-power
+hypothesis**, for every denominator `s` and every localisation `S` of `A` away from `s`. The
+multiplication of `A` only has to be separately continuous, and no continuity of addition is needed;
+if addition is separately continuous too, the hypothesis on `T` says that its span is open, as in
+`hasDenominatorPower_of_isOpen_span`. -/
+theorem hasDenominatorPower_of_span_mem_nhds_zero [SeparatelyContinuousMul A]
     (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
-    (hT : IsOpen (Ideal.span T : Set A)) :
+    (hT : (Ideal.span T : Set A) ∈ 𝓝 (0 : A)) :
     HasDenominatorPower P T s S := by
   classical
-  obtain ⟨F, hFT, hF⟩ := P.exists_finset_subset_isOpen_span_of_isOpen_span hT
+  -- replace `T` by a finite subset `F`
+  obtain ⟨F, hFT, hF⟩ := P.exists_finset_subset_span_mem_nhds_zero hT
   refine HasDenominatorPower.mono ?_ hFT
-  obtain ⟨n, hn⟩ :=
-    P.exists_forall_mem_idealImage_exists_sum_eq F (hF.mem_nhds (Ideal.span _).zero_mem) 1
+  -- a small `Iⁿ` consists of `F`-linear combinations with coefficients in the ring of definition;
+  -- divided by `s`, these lie in `A₀[F/s]`
+  obtain ⟨n, hn⟩ := P.exists_forall_mem_idealImage_exists_sum_eq F hF 1
   rw [hasDenominatorPower_iff]
   refine ⟨n, fun b hb ↦ ?_⟩
   obtain ⟨w, hw, hsum⟩ := hn (b : A) ((P.mem_idealImage n).mpr ⟨b, hb, rfl⟩)
@@ -473,6 +474,18 @@ theorem hasDenominatorPower_of_isOpen_span [IsTopologicalRing A]
   exact Finset.sum_induction _ (fun a ↦ divBy a s ∈ locSubring P F s S)
     (fun a b ha hb ↦ by simpa only [divBy_add] using add_mem ha hb)
     (by simpa only [divBy_zero] using zero_mem _) hterm
+
+/-- **An open numerator ideal supplies the standing denominator-power hypothesis**, by
+`hasDenominatorPower_of_span_mem_nhds_zero`.
+
+This is the bridge from the admissibility condition on a rational subset, stated as openness of
+`T · A`, to the standing hypothesis needed to construct its topological coordinate ring. -/
+theorem hasDenominatorPower_of_isOpen_span [SeparatelyContinuousMul A]
+    (P : PairOfDefinition A) (T : Set A) (s : A)
+    (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    (hT : IsOpen (Ideal.span T : Set A)) :
+    HasDenominatorPower P T s S :=
+  P.hasDenominatorPower_of_span_mem_nhds_zero T s S (hT.mem_nhds (Ideal.span T).zero_mem)
 
 /-! ### Passing to a denominator that is a multiple
 

@@ -462,53 +462,6 @@ variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopo
   (S₂ : Type*) [CommRing S₂] [Algebra A S₂] [IsLocalization.Away f S₂]
   (hden₂ : HasDenominatorPower P ({1} : Finset A) f S₂)
 
-omit [IsUniformAddGroup A] in
--- Every neighbourhood of zero in `A` contains the preimage of a neighbourhood of zero of
--- `A⟨U₁⟩ × A⟨U₂⟩`.
-private theorem comap_laurentCover_nhds_zero_le :
-    letI hden₁ := hasDenominatorPower_denom_one P ({f, 1} : Finset A) S₁
-    letI := locUniformSpace P ({f, 1} : Finset A) 1 S₁ hden₁
-    letI := isUniformAddGroup_locUniformSpace P ({f, 1} : Finset A) 1 S₁ hden₁
-    letI := isTopologicalRing_locUniformSpace P ({f, 1} : Finset A) 1 S₁ hden₁
-    letI := locUniformSpace P ({1} : Finset A) f S₂ hden₂
-    letI := isUniformAddGroup_locUniformSpace P ({1} : Finset A) f S₂ hden₂
-    letI := isTopologicalRing_locUniformSpace P ({1} : Finset A) f S₂ hden₂
-    Filter.comap (RingHom.prod (toCompletionLoc P ({f, 1} : Finset A) 1 S₁ hden₁)
-      (toCompletionLoc P ({1} : Finset A) f S₂ hden₂)) (𝓝 0) ≤ 𝓝 0 := by
-  let hden₁ := hasDenominatorPower_denom_one P ({f, 1} : Finset A) S₁
-  let _ := locUniformSpace P ({f, 1} : Finset A) 1 S₁ hden₁
-  have _ := isUniformAddGroup_locUniformSpace P ({f, 1} : Finset A) 1 S₁ hden₁
-  have _ := isTopologicalRing_locUniformSpace P ({f, 1} : Finset A) 1 S₁ hden₁
-  let _ := locUniformSpace P ({1} : Finset A) f S₂ hden₂
-  have _ := isUniformAddGroup_locUniformSpace P ({1} : Finset A) f S₂ hden₂
-  have _ := isTopologicalRing_locUniformSpace P ({1} : Finset A) f S₂ hden₂
-  intro U hU
-  -- choose `n` with `ϖⁿ A° ⊆ U`
-  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  obtain ⟨n, hn⟩ := (IsUniform.isBounded_setOf_isPowerBounded (A := A)).exists_pow_mul_subset
-    hϖ.isTopologicallyNilpotent hU
-  obtain ⟨v, hv⟩ := hϖ.isUnit.pow n
-  set ρ := RingHom.prod (toCompletionLoc P ({f, 1} : Finset A) 1 S₁ hden₁)
-      (toCompletionLoc P ({1} : Finset A) f S₂ hden₂)
-  -- take `V` to be where multiplication by `ϖ⁻ⁿ` lands in the closures of the rings of definition
-  have hV : (ρ ↑v⁻¹ * ·) ⁻¹'
-      ((localizationUniform P ({f, 1} : Finset A) 1 S₁ hden₁).completionIdealImage 0 ×ˢ
-      (localizationUniform P ({1} : Finset A) f S₂ hden₂).completionIdealImage 0) ∈ 𝓝 0 :=
-    (continuous_const_mul _).tendsto' 0 0 (mul_zero _) <| prod_mem_nhds
-      ((localizationUniform P ({f, 1} : Finset A) 1 S₁
-          hden₁).hasBasis_nhds_zero_completion.mem_of_mem trivial)
-      ((localizationUniform P ({1} : Finset A) f S₂ hden₂).hasBasis_nhds_zero_completion.mem_of_mem
-          trivial)
-  refine ⟨_, hV, fun a ha ↦ ?_⟩
-  rw [Set.mem_preimage, Set.mem_preimage, ← map_mul, Set.mem_prod] at ha
-  -- the images of `ϖ⁻ⁿ a` then lie in the two rings of definition themselves
-  simp only [ρ, RingHom.prod_apply, toCompletionLoc_apply, SetLike.mem_coe,
-    coe_mem_completionIdealImage_iff, localizationUniform_idealImage, locIdealImage_zero,
-    Subring.mem_toAddSubgroup] at ha
-  -- so `ϖ⁻ⁿ a` is power-bounded, and `a = ϖⁿ (ϖ⁻ⁿ a) ∈ U`
-  exact hn ⟨_, hv, _, isPowerBounded_of_algebraMap_mem_locSubring_laurentCover P f ha.1 ha.2,
-    v.mul_inv_cancel_left a⟩
-
 variable [CompleteSpace A] [T0Space A]
 
 /-- **Buzzard–Verberkmoes, Lemma 2 and Corollary 4, strictness.** Let `A` be a complete Hausdorff
@@ -539,10 +492,21 @@ theorem isClosedEmbedding_laurentCover_of_isUniform :
       (toCompletionLoc P ({1} : Finset A) f S₂ hden₂)
   have hρ : Continuous ρ := (continuous_toCompletionLoc P ({f, 1} : Finset A) 1 S₁ hden₁).prodMk
     (continuous_toCompletionLoc P ({1} : Finset A) f S₂ hden₂)
-  -- `A` has the topology induced from the product, and its image, being complete, is closed
-  have hind : IsInducing ρ := IsTopologicalAddGroup.isInducing_iff_nhds_zero.2 <|
-    le_antisymm (hρ.tendsto' 0 0 (map_zero ρ)).le_comap
-      (comap_laurentCover_nhds_zero_le P f S₁ S₂ hden₂)
+  -- the closures of the two rings of definition form a neighbourhood of `0` in the product
+  have hV := prod_mem_nhds
+    ((localizationUniform P ({f, 1} : Finset A) 1 S₁
+      hden₁).hasBasis_nhds_zero_completion.mem_of_mem (i := 0) trivial)
+    ((localizationUniform P ({1} : Finset A) f S₂
+      hden₂).hasBasis_nhds_zero_completion.mem_of_mem (i := 0) trivial)
+  -- its preimage consists of power-bounded elements, so it is bounded and `ρ` is inducing
+  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
+  have hind : IsInducing ρ := isInducing_of_isBounded_preimage hϖ hρ.continuousAt hV <|
+    IsUniform.isBounded_setOf_isPowerBounded.subset fun a ha ↦ by
+      simp only [ρ, Set.mem_preimage, Set.mem_prod, RingHom.prod_apply, toCompletionLoc_apply,
+        SetLike.mem_coe, coe_mem_completionIdealImage_iff, localizationUniform_idealImage,
+        locIdealImage_zero, Subring.mem_toAddSubgroup] at ha
+      exact isPowerBounded_of_algebraMap_mem_locSubring_laurentCover P f ha.1 ha.2
+  -- the image of `A`, being complete, is closed
   exact (AddMonoidHom.isUniformEmbedding_of_isEmbedding hind.isEmbedding).isClosedEmbedding
 
 variable (S₁₂ : Type*) [CommRing S₁₂] [Algebra A S₁₂] [IsLocalization.Away (1 * f) S₁₂]

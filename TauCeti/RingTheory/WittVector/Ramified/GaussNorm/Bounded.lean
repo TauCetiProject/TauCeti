@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.PowMul
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import TauCeti.Algebra.Algebra.Tower
 
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Order.Archimedean.Basic
@@ -499,7 +500,7 @@ variable {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F}
 /-- The bounded ramified Witt vectors. Here `f ≤ 1` on the image of `O` because this holds on the
 image of `R`. -/
 local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f) hf
-  (fun a ↦ Eq.trans_le (congrArg f (IsScalarTower.algebraMap_apply O R A a)) (hR _)) hπ
+  (IsScalarTower.forall_algebraMap (P := fun a ↦ f a ≤ 1) hR) hπ
 
 /-- For an `O`-algebra `R` over which `A` is an algebra, such that `f ≤ 1` on the image of `R`,
 ramified Witt vectors over `R` are bounded as ramified Witt vectors over `A`. For instance, `R` can

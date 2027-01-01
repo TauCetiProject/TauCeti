@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Analytic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Descent
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.OpenImmersion
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Sheaf
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.CyclicQuotient
 
 import TauCeti.CategoryTheory.Aut.Basic
@@ -29,7 +28,8 @@ property as an argument. Wandering opens are charts of `Z`
 induces isomorphisms on stalks. The powers of `φ` preserve the stalk valuations and act
 transitively on the fibres of `q`, so the valuations descend, and `TauCeti.PreAdicSpace.descend`
 gives the pre-adic structure on `Z`. The result is again sheafy, and it is the coequalizer of the
-identity and `φ` in the category `𝒱^pre` of pre-adic spaces.
+identity and `φ` in the category `𝒱^pre` of pre-adic spaces. If `X` is an adic space, so is the
+quotient, and it is the coequalizer in the category `(Adic)` of adic spaces too.
 
 The main examples are the adic Fargues–Fontaine curves `𝒴 / φ^ℤ`
 (`TauCeti.FarguesFontaine.spaXPreAdicSpace`, `TauCeti.FarguesFontaine.ramifiedSpaXPreAdicSpace`).
@@ -42,6 +42,10 @@ The main examples are the adic Fargues–Fontaine curves `𝒴 / φ^ℤ`
   `φ`-invariant morphism out of `X`.
 * `TauCeti.PreAdicSpace.isColimitCyclicQuotientCofork`: the quotient is the coequalizer of the
   identity and `φ` in `𝒱^pre`.
+* `TauCeti.PreAdicSpace.toCyclicQuotientAdicHom` and
+  `TauCeti.PreAdicSpace.isColimitCyclicQuotientAdicCofork`: the projection as a morphism of adic
+  spaces when `X` is an adic space, and the quotient as the coequalizer of the identity and `φ` in
+  `(Adic)`.
 * `TauCeti.PreAdicSpace.ringSheafedSpaceIso`: `φ` as an automorphism of ringed spaces.
 * `TauCeti.PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom` and
   `TauCeti.PreAdicSpace.isColimitToCyclicQuotientRingSheafedSpaceHomCofork`: the projection as a
@@ -56,6 +60,12 @@ The main examples are the adic Fargues–Fontaine curves `𝒴 / φ^ℤ`
   charts of the quotient.
 * `TauCeti.PreAdicSpace.exists_isWanderingOpen_toCyclicQuotient_base_eq`: these charts cover the
   quotient.
+* `TauCeti.PreAdicSpace.isLocallyAffinoid_cyclicQuotient`,
+  `TauCeti.PreAdicSpace.isAdic_cyclicQuotient`: the quotient of a locally affinoid space is locally
+  affinoid, and that of an adic space is an adic space.
+* `TauCeti.PreAdicSpace.preimage_analyticPoints_toCyclicQuotient`: a point is analytic exactly when
+  its image in the quotient is. So all points of the quotient are analytic exactly when all points
+  of `X` are (`TauCeti.PreAdicSpace.analyticPoints_cyclicQuotient_eq_univ_iff`).
 
 ## References
 
@@ -247,6 +257,44 @@ theorem exists_isWanderingOpen_toCyclicQuotient_base_eq (z : cyclicQuotient hq h
   obtain ⟨V, hV, hx⟩ := notMem_nonwanderingSet_iff.mp (hφ ▸ Set.notMem_empty x)
   exact ⟨⟨V, hV.isOpen⟩, hV, x, hx, rfl⟩
 
+/-- **The quotient of a locally affinoid space is locally affinoid.** -/
+theorem isLocallyAffinoid_cyclicQuotient (hX' : isLocallyAffinoid X) :
+    isLocallyAffinoid (cyclicQuotient hq hX hφ) := by
+  -- the quotient is covered by the charts on wandering opens, which by definition send `⟨x, hx⟩` to
+  -- the image of `x`
+  choose V hV x hx hbase using exists_isWanderingOpen_toCyclicQuotient_base_eq hq hX hφ
+  have := fun z ↦ isOpenImmersion_ofRestrict_comp_toCyclicQuotient hq hX hφ (hV z)
+  exact isLocallyAffinoid_of_jointly_surjective
+    (fun z ↦ X.ofRestrict (V z).isOpenEmbedding ≫ toCyclicQuotient hq hX hφ)
+    (fun z ↦ isLocallyAffinoid_restrict (V z).isOpenEmbedding hX')
+    fun z ↦ ⟨z, ⟨x z, hx z⟩, hbase z⟩
+
+/-- **The quotient of an adic space is an adic space.** -/
+theorem isAdic_cyclicQuotient (hX' : isLocallyAffinoid X) :
+    isAdic (cyclicQuotient hq hX hφ) :=
+  isAdic_iff.mpr ⟨isSheafy_cyclicQuotient hq hX hφ, isLocallyAffinoid_cyclicQuotient hq hX hφ hX'⟩
+
+/-- **A point of `X` is analytic exactly when its image in the quotient is.** -/
+-- Not `simp`: `toCyclicQuotient_toHom` already simplifies the underlying morphism to `q`.
+theorem preimage_analyticPoints_toCyclicQuotient :
+    (toCyclicQuotient hq hX hφ).base ⁻¹' (cyclicQuotient hq hX hφ).analyticPoints =
+      X.analyticPoints := by
+  ext x
+  -- both spaces agree near `x` with a chart on a wandering open
+  obtain ⟨V, hV, hx⟩ := notMem_nonwanderingSet_iff.mp (hφ ▸ Set.notMem_empty x)
+  lift V to Opens X using hV.isOpen
+  have := isOpenImmersion_ofRestrict_comp_toCyclicQuotient hq hX hφ hV
+  -- by definition, `⟨x, hx⟩` is sent to `x` in `X` and to the image of `x` in the quotient
+  exact Set.ext_iff.mp ((preimage_analyticPoints_of_isOpenImmersion
+    (X.ofRestrict V.isOpenEmbedding ≫ toCyclicQuotient hq hX hφ)).trans
+      (preimage_analyticPoints_of_isOpenImmersion (X.ofRestrict V.isOpenEmbedding)).symm) ⟨x, hx⟩
+
+/-- **All points of the quotient are analytic exactly when all points of `X` are.** -/
+theorem analyticPoints_cyclicQuotient_eq_univ_iff :
+    (cyclicQuotient hq hX hφ).analyticPoints = Set.univ ↔ X.analyticPoints = Set.univ := by
+  rw [← preimage_analyticPoints_toCyclicQuotient hq hX hφ, Set.preimage_eq_univ_iff,
+    (isOpenQuotientMap_toCyclicQuotient_base hq hX hφ).surjective.range_eq, Set.univ_subset_iff]
+
 /-! ### The quotient as a ringed space -/
 
 /-- The projection onto the quotient, as a morphism of sheafed spaces of rings: the topology on
@@ -351,5 +399,44 @@ theorem cyclicQuotient_hom_ext {m₁ m₂ : cyclicQuotient hq hX hφ ⟶ W}
 
 instance : Epi (toCyclicQuotient hq hX hφ) :=
   Cofork.IsColimit.epi (isColimitCyclicQuotientCofork hq hX hφ)
+
+/-! ### The quotient in `(Adic)` -/
+
+variable (hX' : isLocallyAffinoid X)
+
+/-- **The projection onto the quotient of an adic space by an automorphism**, as a morphism of adic
+spaces: the morphism `toCyclicQuotient` of pre-adic spaces, read in the full subcategory
+`(Adic)`. -/
+def toCyclicQuotientAdicHom :
+    (⟨X, isAdic_iff.mpr ⟨hX, hX'⟩⟩ : AdicSpace.{u}) ⟶
+      ⟨cyclicQuotient hq hX hφ, isAdic_cyclicQuotient hq hX hφ hX'⟩ :=
+  ObjectProperty.homMk (toCyclicQuotient hq hX hφ)
+
+/-- The morphism of pre-adic spaces underlying the projection of adic spaces is
+`toCyclicQuotient`. -/
+@[simp]
+theorem toCyclicQuotientAdicHom_hom :
+    (toCyclicQuotientAdicHom hq hX hφ hX').hom = toCyclicQuotient hq hX hφ :=
+  (rfl)
+
+/-- The projection onto the quotient by `φ`, as a morphism of adic spaces, is invariant under
+`φ`. -/
+@[reassoc (attr := simp)]
+theorem homMk_comp_toCyclicQuotientAdicHom :
+    ObjectProperty.homMk φ ≫ toCyclicQuotientAdicHom hq hX hφ hX' =
+      toCyclicQuotientAdicHom hq hX hφ hX' :=
+  ObjectProperty.hom_ext _ <| by
+    rw [ObjectProperty.FullSubcategory.comp_hom, toCyclicQuotientAdicHom_hom]
+    exact comp_toCyclicQuotient hq hX hφ
+
+/-- **The quotient of an adic space by an automorphism is a coequalizer in `(Adic)`**, of the
+identity and the automorphism. The analogue in `𝒱^pre` is `isColimitCyclicQuotientCofork`. -/
+def isColimitCyclicQuotientAdicCofork :
+    IsColimit (Cofork.ofπ (f := 𝟙 _) (g := ObjectProperty.homMk φ)
+      (toCyclicQuotientAdicHom hq hX hφ hX')
+      ((Category.id_comp _).trans (homMk_comp_toCyclicQuotientAdicHom hq hX hφ hX').symm)) :=
+  -- the inclusion of `(Adic)` into `𝒱^pre` is fully faithful, so it reflects colimits; by
+  -- definition of `toCyclicQuotientAdicHom`, it maps the projection to `toCyclicQuotient`
+  isColimitOfIsColimitCoforkMap isAdic.ι _ (isColimitCyclicQuotientCofork hq hX hφ)
 
 end TauCeti.PreAdicSpace

@@ -52,12 +52,9 @@ variable
     (hc : (c : ℝ) ∈ Set.Ioo 0 1) (hr : 0 < r) (hs : 0 < s)
     (hϖ : ϖ ≠ 0) (hϖ' : v (algebraMap B K ϖ) < 1)
 
--- The side conditions in the following notations are proof terms, because a notation cannot contain
--- a tactic block and a public statement cannot refer to a private lemma.
 /-- The image of `p` in `K` is zero, because `B` has characteristic `p`. -/
-local notation "hπ" => Eq.trans (IsScalarTower.algebraMap_apply O B K p)
-  (Eq.trans (congrArg (algebraMap B K)
-    (Iff.mp RingHom.mem_ker (RingHom.natCast_mem_ker (algebraMap O B) p))) (map_zero _))
+local notation "hπ" => IsScalarTower.algebraMap_eq_zero B K
+  (Iff.mp RingHom.mem_ker (RingHom.natCast_mem_ker (algebraMap O B) p))
 
 /-- The radius `c ^ r⁻¹` lies in `(0, 1)` for `0 < r`. -/
 local notation "hrad[" hr "]" => NNReal.rpow_mem_Ioo
