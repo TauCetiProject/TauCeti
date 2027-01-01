@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.PowerSeries.DFinite.Order
+public import TauCeti.RingTheory.PowerSeries.DFinite.Order.Basic
 public import Mathlib.RingTheory.Algebraic.Integral
-import TauCeti.RingTheory.PowerSeries.DFinite.OrderExponentials
+import TauCeti.RingTheory.PowerSeries.DFinite.Order.Exponentials
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.DFinite.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.FiniteSpan
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -43,6 +44,25 @@ variable (k) in
 The value on a series that is not D-finite is zero. -/
 def dfiniteOrder (f : K⟦X⟧) : ℕ :=
   if hf : IsDFinite k f then Nat.find (isDFinite_def.mp hf) else 0
+
+/-- Extending the coefficients to a nontrivial algebra preserves the minimal order over
+the base field, including the junk value for non-D-finite series. -/
+@[simp]
+theorem dfiniteOrder_map_algebraMap [Nontrivial K] (f : k⟦X⟧) :
+    dfiniteOrder k (map (algebraMap k K) f) = dfiniteOrder k f := by
+  have heq (n : ℕ) (p : Fin (n + 1) → k[X]) :
+      ∑ i, p i • (d⁄dX)^[i] (map (algebraMap k K) f) = 0 ↔
+      ∑ i, p i • (d⁄dX)^[i] f = 0 := by
+    rw [← PowerSeries.map_eq_zero _ (algebraMap k K)]
+    simp only [map_sum, map_polynomial_smul (algebraMap k K) (R := k) (fun _ ↦ rfl),
+      iterate_derivative_map]
+  have hdf : IsDFinite k (map (algebraMap k K) f) ↔ IsDFinite k f := by
+    simp only [isDFinite_def, heq]
+  classical
+  by_cases hf : IsDFinite k f
+  · rw [dfiniteOrder, dite_eq_left (hdf.mpr hf), dfiniteOrder, dite_eq_left hf]
+    exact Nat.find_congr' (by intro n; simp only [heq])
+  · rw [dfiniteOrder, dite_eq_right (mt hdf.mp hf), dfiniteOrder, dite_eq_right hf]
 
 /-- A non-D-finite series has the junk order zero. -/
 theorem dfiniteOrder_of_not_isDFinite {f : K⟦X⟧} (hf : ¬IsDFinite k f) :
@@ -127,13 +147,11 @@ elements, then the minimal order of `f` is at most `n`. -/
 theorem dfiniteOrder_le_of_forall_mem_span {f : K⟦X⟧} {n : ℕ} {s : Finset K⟦X⟧} (hs : s.card ≤ n)
     (h : ∀ i ≤ n, (d⁄dX)^[i] f ∈ Submodule.span k[X] (s : Set K⟦X⟧)) :
     dfiniteOrder k f ≤ n := by
-  by_contra! hn
-  have hli := linearIndependent_iterate_derivative_of_le_dfiniteOrder hn
-  have hle := linearIndependent_le_span' _ hli (s : Set K⟦X⟧)
-    (Set.range_subset_iff.mpr fun i ↦ h i (Nat.lt_succ_iff.mp i.is_lt))
-  simp only [Cardinal.mk_fintype, Fintype.card_fin, Nat.cast_le, Finset.coe_sort_coe,
-    Fintype.card_coe] at hle
-  omega
+  obtain ⟨m, hm, p, hp, hsum⟩ := TauCeti.exists_sum_smul_eq_zero_of_smul_mem_span s
+    (v := fun i ↦ (d⁄dX)^[i] f) (one_ne_zero (α := k[X])) fun i hi ↦ by
+      rw [one_smul]
+      exact h i (hi.trans hs)
+  exact (dfiniteOrder_le hp hsum).trans (hm.trans hs)
 
 /-- The first `n` derivatives are independent exactly up to the minimal differential order. -/
 theorem IsDFinite.linearIndependent_iterate_derivative_iff {f : K⟦X⟧}

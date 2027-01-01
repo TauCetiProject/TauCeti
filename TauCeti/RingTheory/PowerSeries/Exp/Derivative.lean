@@ -78,9 +78,9 @@ theorem iterate_derivative_coe_mul_rescale_exp (Q : A[X]) (ψ : A) (m : ℕ) :
   iterate_derivative_coe_mul_of_derivative_eq_C_mul (derivative_rescale_exp ψ) Q m
 
 /-- **The derivatives of an exponential polynomial**, for a polynomial `Q` and a frequency `ψ` over
-a commutative ring `R` of which `A` is an algebra: the `m`-th derivative of `Q (X) exp (ψ X)` is
+a commutative semiring `R` of which `A` is an algebra: the `m`-th derivative of `Q (X) exp (ψ X)` is
 `((D + ψ) ^ m Q) (X) exp (ψ X)`. -/
-theorem iterate_derivative_polynomial_smul_rescale_exp {R : Type*} [CommRing R] [Algebra R A]
+theorem iterate_derivative_polynomial_smul_rescale_exp {R : Type*} [CommSemiring R] [Algebra R A]
     (Q : R[X]) (ψ : R) (m : ℕ) :
     (d⁄dX)^[m] (Q • rescale (algebraMap R A ψ) (exp A)) =
       Polynomial.expDerivFactor ψ m Q • rescale (algebraMap R A ψ) (exp A) := by

@@ -59,9 +59,6 @@ are linearly independent over `R[X]`. -/
 theorem linearIndependent_rescale_exp [CommRing k] [IsDomain k] [Algebra k R]
     [IsTorsionFree k R] {ι : Type*} {a : ι → k} (ha : Function.Injective a) :
     LinearIndependent R[X] fun i ↦ rescale (algebraMap k R (a i)) (exp R) := by
-  have : IsTorsionFree k R⟦X⟧ := ⟨fun c hc f g hfg ↦ by
-    ext n
-    exact hc.isSMulRegular (by simpa using congrArg (coeff n) hfg)⟩
   let D := (derivative (R := R)).toLinearMap.restrictScalars k
   have hind := (End.independent_maxGenEigenspace D).comp ha
   refine linearIndependent_iff'.mpr fun s p hp i hi ↦ ?_

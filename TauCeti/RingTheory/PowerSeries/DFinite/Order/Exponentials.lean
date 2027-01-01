@@ -5,7 +5,9 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import TauCeti.RingTheory.PowerSeries.DFinite.Order
+public import TauCeti.RingTheory.PowerSeries.DFinite.Order.Basic
+import Mathlib.Algebra.Polynomial.OfFn
+import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.RingTheory.PowerSeries.DFinite.Subalgebra
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Exp.Derivative
@@ -49,17 +51,6 @@ namespace PowerSeries
 
 variable {k K ι : Type*} [Field k] [CommRing K] [Algebra ℚ K] [Algebra k K]
 
-private theorem iterate_derivative_sum_polynomial_smul_rescale_exp (s : Finset ι) (a : ι → k)
-    (q : ι → k[X]) (m : ℕ) :
-    (d⁄dX)^[m] (∑ i ∈ s, q i • rescale (algebraMap k K (a i)) (exp K)) =
-      ∑ i ∈ s, expDerivFactor (a i) m (q i) • rescale (algebraMap k K (a i)) (exp K) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [iterate_map_zero]
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi, Finset.sum_insert hi, iterate_map_add, ih,
-      iterate_derivative_polynomial_smul_rescale_exp]
-
 /-- If `∑ⱼ pⱼ (D + aᵢ)ʲ qᵢ = 0` for the `i ∈ s`, where the `aᵢ` are pairwise distinct, the `qᵢ` are
 nonzero and `j` runs over `0, …, r`, with `p_r ≠ 0`, then `s` has at most `r` elements. -/
 private theorem card_le_of_sum_mul_expDerivFactor_eq_zero {s : Finset ι} {a : ι → k}
@@ -71,26 +62,22 @@ private theorem card_le_of_sum_mul_expDerivFactor_eq_zero {s : Finset ι} {a : �
     ⟨Fin.last r, Finset.mem_univ _⟩
   have hpj₀ : p j₀ ≠ 0 := fun h0 ↦ hp <| degree_eq_bot.mp <| le_bot_iff.mp <| by
     simpa [h0] using hj₀ (Fin.last r) (Finset.mem_univ _)
-  let T : k[X] := ∑ j : Fin (r + 1),
-    Polynomial.C ((p j).coeff (p j₀).natDegree) * Polynomial.X ^ (j : ℕ)
+  let T := Polynomial.ofFn (r + 1) fun j ↦ (p j).coeff (p j₀).natDegree
   have hT : T ≠ 0 := fun h0 ↦ leadingCoeff_ne_zero.mpr hpj₀ <| by
-    simpa [T, finsetSum_coeff, coeff_C_mul, coeff_X_pow, Fin.val_inj] using
+    simpa only [T, ofFn_coeff_eq_val_of_lt _ j₀.isLt, coeff_zero, coeff_natDegree] using
       congrArg (fun P : k[X] ↦ P.coeff j₀) h0
-  have hdeg : T.natDegree ≤ r := natDegree_sum_le_of_forall_le _ _ fun j _ ↦
-    (natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.mp j.is_lt)
   have hroot (i : ι) (hi : i ∈ s) : T.eval (a i) = 0 := by
     have hc := congrArg (fun P : k[X] ↦ P.coeff ((p j₀).natDegree + (q i).natDegree)) (h i hi)
     simp only [finsetSum_coeff, coeff_zero] at hc
     rw [Finset.sum_congr rfl fun j _ ↦ coeff_mul_add_eq_of_natDegree_le
       (natDegree_le_natDegree (hj₀ j (Finset.mem_univ _)))
         (natDegree_expDerivFactor_le _ _ _)] at hc
-    simp only [coeff_natDegree_expDerivFactor, ← mul_assoc, ← Finset.sum_mul] at hc
-    simpa [T, eval_finsetSum] using
+    simp only [coeff_expDerivFactor_natDegree, ← mul_assoc, ← Finset.sum_mul] at hc
+    simpa [T, ofFn_eq_sum_monomial, eval_finsetSum, eval_monomial] using
       (mul_eq_zero.mp hc).resolve_right (leadingCoeff_ne_zero.mpr (hq i hi))
-  rw [← Finset.card_image_of_injOn ha]
-  exact (card_le_degree_of_subset_roots fun x hx ↦ by
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp (Finset.mem_val.mp hx)
-    exact (mem_roots hT).mpr (hroot i hi)).trans hdeg
+  by_contra! hcard
+  have hdeg : T.degree < s.card := (ofFn_degree_lt _).trans_le (by exact_mod_cast hcard)
+  exact hT (eq_zero_of_degree_lt_of_eval_index_eq_zero s ha hdeg hroot)
 
 /-- An exponential polynomial `∑ qᵢ(X) exp (aᵢ X)` with `qᵢ ∈ k[X]` and `aᵢ ∈ k` is D-finite. -/
 theorem isDFinite_sum_polynomial_smul_rescale_exp (s : Finset ι) (a : ι → k) (q : ι → k[X]) :
@@ -110,13 +97,14 @@ theorem dfiniteOrder_sum_polynomial_smul_rescale_exp [Nontrivial K] {s : Finset 
   refine le_antisymm ?_ ?_
   · refine dfiniteOrder_le_of_forall_mem_span (Finset.card_image_le
       (s := s) (f := fun i ↦ rescale (algebraMap k K (a i)) (exp K))) fun m _ ↦ ?_
-    rw [iterate_derivative_sum_polynomial_smul_rescale_exp]
+    simp only [iterate_derivative_sum, iterate_derivative_polynomial_smul_rescale_exp]
     exact Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _ <| Submodule.subset_span <|
       Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hi)
   obtain ⟨p, hp, h⟩ :=
     (isDFinite_sum_polynomial_smul_rescale_exp (K := K) s a q).exists_minimal_equation
   refine card_le_of_sum_mul_expDerivFactor_eq_zero ha hq hp ?_
-  simp only [iterate_derivative_sum_polynomial_smul_rescale_exp, Finset.smul_sum, smul_smul] at h
+  simp only [iterate_derivative_sum, iterate_derivative_polynomial_smul_rescale_exp,
+    Finset.smul_sum, smul_smul] at h
   rw [Finset.sum_comm] at h
   simp only [← Finset.sum_smul] at h
   -- The exponentials are linearly independent over `K[X]`, and `k[X] → K[X]` is injective.

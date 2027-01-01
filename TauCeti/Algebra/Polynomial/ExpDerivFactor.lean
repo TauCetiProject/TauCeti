@@ -48,7 +48,7 @@ properties directly for the canonical operator; over a ring it is injective for 
   `∑_{j ≤ m} (m choose j) c ^ (m - j) P⁽ʲ⁾`.
 * `Polynomial.eval_expDerivFactor_X_pow`: closed form for `(expDerivFactor c m (X ^ d)).eval x`.
 * `Polynomial.natDegree_expDerivFactor_le`: the degree does not grow.
-* `Polynomial.coeff_natDegree_expDerivFactor`: the coefficient of `(D + c) ^ m P` at the degree of
+* `Polynomial.coeff_expDerivFactor_natDegree`: the coefficient of `(D + c) ^ m P` at the degree of
   `P` is `c ^ m` times the leading coefficient of `P`.
 * `Polynomial.natDegree_expDerivFactor`, `Polynomial.expDerivFactor_eq_zero_iff`: over a
   commutative semiring without zero divisors, the degree is preserved and the kernel is trivial
@@ -189,7 +189,8 @@ theorem natDegree_expDerivFactor_le (c : R) (m : ℕ) (P : R[X]) :
 
 /-- The coefficient of `(D + c) ^ m P` at the degree of `P` is `c ^ m` times the leading
 coefficient of `P`. -/
-theorem coeff_natDegree_expDerivFactor (c : R) (m : ℕ) (P : R[X]) :
+@[simp]
+theorem coeff_expDerivFactor_natDegree (c : R) (m : ℕ) (P : R[X]) :
     (expDerivFactor c m P).coeff P.natDegree = c ^ m * P.leadingCoeff := by
   induction m with
   | zero => simp

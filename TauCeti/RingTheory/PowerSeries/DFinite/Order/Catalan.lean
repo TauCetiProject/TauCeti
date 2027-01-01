@@ -6,7 +6,8 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.RingTheory.PowerSeries.Catalan
-public import TauCeti.RingTheory.PowerSeries.DFinite.Order
+public import TauCeti.RingTheory.PowerSeries.DFinite.Order.Basic
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Catalan
 import TauCeti.RingTheory.PowerSeries.Derivative
@@ -33,8 +34,9 @@ be rational.
 
 ## References
 
-* R. P. Stanley, *Enumerative Combinatorics*, vol. 2, Cambridge University Press, 1999,
-  Theorem 6.4.6, p. 205, for the inhomogeneous equation of order `1`.
+* R. P. Stanley, *Enumerative Combinatorics, Volume 2*, 2nd ed., Cambridge University Press,
+  2023, Theorem 6.4.6, p. 205, for the general bound on the order of an inhomogeneous differential
+  equation for an algebraic series in characteristic zero.
 -/
 
 public section
@@ -43,39 +45,35 @@ open Polynomial
 
 namespace PowerSeries
 
-/-- Over every field, the least order of a linear differential equation with polynomial coefficients
-for the Catalan series is `2`. -/
+/-- The Catalan series over a nontrivial `k`-algebra has minimal differential order `2`
+over `k[X]`. -/
 @[simp]
-theorem dfiniteOrder_map_catalanSeries (K : Type*) [Field K] :
-    dfiniteOrder K (map (Nat.castRingHom K) catalanSeries) = 2 := by
-  have h := X_mul_one_sub_four_mul_X_mul_derivative_map_catalanSeries_add K
-  have hrat := not_isRational_map_catalanSeries K
-  generalize map (Nat.castRingHom K) catalanSeries = f at h hrat ⊢
-  have hsmul (p : K[X]) (g : K⟦X⟧) : p • g = (p : K⟦X⟧) * g := by
-    rw [Algebra.smul_def, algebraMap_polynomial_powerSeries]
-  have hcoe (n : ℕ) [n.AtLeastTwo] : ((ofNat(n) : K[X]) : K⟦X⟧) = ofNat(n) :=
+theorem dfiniteOrder_map_catalanSeries (k K : Type*) [Field k] [CommRing K] [Nontrivial K]
+    [Algebra k K] : dfiniteOrder k (map (Nat.castRingHom K) catalanSeries) = 2 := by
+  rw [show Nat.castRingHom K = (algebraMap k K).comp (Nat.castRingHom k) from Subsingleton.elim _ _,
+    PowerSeries.map_comp, RingHom.comp_apply, dfiniteOrder_map_algebraMap]
+  have h := X_mul_one_sub_four_mul_X_mul_derivative_map_catalanSeries_add k
+  have hrat := not_isRational_map_catalanSeries k
+  generalize map (Nat.castRingHom k) catalanSeries = f at h hrat ⊢
+  have hcoe (n : ℕ) [n.AtLeastTwo] : ((ofNat(n) : k[X]) : k⟦X⟧) = ofNat(n) :=
     map_ofNat Polynomial.coeToPowerSeries.ringHom n
   refine dfiniteOrder_eq (p := ![-2, 2 - 10 * Polynomial.X,
     Polynomial.X * (1 - 4 * Polynomial.X)]) ?_ ?_ (Fintype.linearIndependent_iff.mpr fun p hp ↦ ?_)
   · intro h0
     simpa [mul_sub, Polynomial.coeff_X, Polynomial.coeff_one] using
-      congrArg (fun q : K[X] ↦ q.coeff 1) h0
-  · have hd := congrArg (derivative (R := K)) h
-    have hd₂ : d⁄dX (2 : K⟦X⟧) = 0 := by
-      simpa using Derivation.map_natCast (derivative (R := K)) 2
-    have hd₄ : d⁄dX (4 : K⟦X⟧) = 0 := by
-      simpa using Derivation.map_natCast (derivative (R := K)) 4
+      congrArg (fun q : k[X] ↦ q.coeff 1) h0
+  · have hd := congrArg (derivative (R := k)) h
     refine (Fin.sum_univ_three _).trans ?_
-    simp [Derivation.leibniz, hsmul, hcoe, hd₂, hd₄] at hd ⊢
+    simp [Derivation.leibniz, Polynomial.smul_eq_coe_mul, hcoe] at hd ⊢
     linear_combination hd
-  rw [Fin.sum_univ_two, hsmul, hsmul] at hp
+  rw [Fin.sum_univ_two, Polynomial.smul_eq_coe_mul, Polynomial.smul_eq_coe_mul] at hp
   simp only [Fin.val_zero, Fin.val_one, Function.iterate_zero, id_eq, Function.iterate_one] at hp
   have hp₁ : p 1 = 0 := by
     by_contra hp₁
     have hmul : f * (((1 - 2 * Polynomial.X) * p 1 -
-        Polynomial.X * (1 - 4 * Polynomial.X) * p 0 : K[X]) : K⟦X⟧) = (p 1 : K⟦X⟧) := by
+        Polynomial.X * (1 - 4 * Polynomial.X) * p 0 : k[X]) : k⟦X⟧) = (p 1 : k⟦X⟧) := by
       push_cast [hcoe]
-      linear_combination (p 1 : K⟦X⟧) * h - X * (1 - 4 * X) * hp
+      linear_combination (p 1 : k⟦X⟧) * h - X * (1 - 4 * X) * hp
     refine hrat (isRational_iff_exists_ne_zero.mpr ⟨_, _, fun h0 ↦ hp₁ ?_, hmul⟩)
     rw [h0, Polynomial.coe_zero, mul_zero] at hmul
     exact Polynomial.coe_eq_zero_iff.mp hmul.symm

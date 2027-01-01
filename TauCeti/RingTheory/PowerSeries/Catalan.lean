@@ -29,8 +29,9 @@ an arbitrary ring, and for a commutative ring the differential equation
 
 * R. L. Graham, D. E. Knuth and O. Patashnik, *Concrete Mathematics*, 2nd ed., Addison-Wesley,
   1994, (7.69), p. 362, for the exponent `2`.
-* R. P. Stanley, *Enumerative Combinatorics*, vol. 2, Cambridge University Press, 1999,
-  Theorem 6.4.6, p. 205, for the differential equation.
+* R. P. Stanley, *Enumerative Combinatorics, Volume 2*, 2nd ed., Cambridge University Press,
+  2023, Theorem 6.4.6, p. 205, for the general bound on the order of an inhomogeneous differential
+  equation for an algebraic series in characteristic zero.
 -/
 
 public section
