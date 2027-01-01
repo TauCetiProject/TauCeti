@@ -258,10 +258,12 @@ theorem exists_pow_eq_of_forall_exists_le {S : Set G} (hS : ∀ a ∈ S, ∀ b �
     rw [Nat.cast_add, Nat.cast_one] at hle
     exact (ENNReal.add_le_add_iff_right ENNReal.one_ne_top).mp hle
   let _ : UniformSpace G := IsTopologicalGroup.rightUniformSpace G
+  have := IsTopologicalGroup.isRightUniformGroup G
   have := v.completeSpace
   have hbasis : (uniformity G).HasBasis (fun r : ℝ≥0∞ ↦ r ≠ ⊤)
-      fun r ↦ (fun q : G × G ↦ q.2 * q.1⁻¹) ⁻¹' (v.filtration r : Set G) :=
-    v.hasBasis_nhds_one.comap _
+      fun r ↦ (fun q : G × G ↦ q.2 * q.1⁻¹) ⁻¹' (v.filtration r : Set G) := by
+    rw [uniformity_eq_comap_mul_inv_nhds_one G]
+    exact v.hasBasis_nhds_one.comap _
   have hcauchy : CauchySeq y := by
     refine hbasis.cauchySeq_iff'.mpr fun r hr ↦ ?_
     obtain ⟨N, hN⟩ := ENNReal.exists_nat_gt hr

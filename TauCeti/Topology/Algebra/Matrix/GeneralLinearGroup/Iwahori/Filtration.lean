@@ -51,6 +51,8 @@ matrices over `R`. -/
 theorem hasBasis_nhds_zero_iwahoriRadicalPow (hadic : IsAdic I) :
     (𝓝 (0 : Matrix (Fin m) (Fin m) R)).HasBasis (fun _ : ℕ ↦ True)
       fun k ↦ (iwahoriRadicalPow m I k : Set (Matrix (Fin m) (Fin m) R)) := by
+  -- The topology on `Matrix` is by definition the product topology. `nhds_pi` does not rewrite
+  -- through the `Matrix` wrapper, so the equality is stated here and proved by `exact`.
   have hnhds : 𝓝 (0 : Matrix (Fin m) (Fin m) R) =
       Filter.pi fun _ : Fin m ↦ Filter.pi fun _ : Fin m ↦ 𝓝 (0 : R) := by
     refine nhds_pi.trans (congrArg Filter.pi (funext fun i ↦ ?_))

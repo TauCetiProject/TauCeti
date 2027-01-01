@@ -10,7 +10,6 @@ public import TauCeti.Topology.Algebra.Group.PValuation
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 import Mathlib.RingTheory.AdicCompletion.Topology
-import TauCeti.Algebra.Group.Subgroup.DoubleCentralizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.RingTheory.Multiplicity
 import TauCeti.Topology.Algebra.Group.Subgroup.Comap
@@ -184,8 +183,9 @@ private theorem exists_mem_centralizer_mul_inv_pow_mem [Fact p.Prime]
     have hu'C : u' ∈ Subgroup.centralizer (Subgroup.centralizer {x} : Set _) :=
       mem_centralizer_of_smul_eq hp0 (mul_mem hxC (inv_mem (pow_mem hy p))) hpn hun
     refine ⟨y * u', mul_mem hy hu'C, ?_⟩
-    have hcomm : Commute y u' := Subgroup.commute_of_mem_centralizer_centralizer
-      (Set.pairwise_singleton _ _) hy hu'C
+    -- Membership in `Subgroup.centralizer` is by definition membership in `Set.centralizer`.
+    have hcomm : Commute y u' :=
+      Set.centralizer_centralizer_comm_of_comm (Set.pairwise_singleton _ _) y hy u' hu'C
     have hprod : x * ((y * u') ^ p)⁻¹ = z * (u' ^ p)⁻¹ := by
       rw [hcomm.mul_pow, hz, (hcomm.pow_pow p p).eq, _root_.mul_inv_rev, mul_assoc]
     rw [hprod, Subgroup.coe_mul, Subgroup.coe_inv,
@@ -298,10 +298,11 @@ theorem isSaturated_iwahoriPValuation :
         (.inl (ENNReal.natCast_ne_top _)), one_mul]
       exact_mod_cast Nat.sub_le p 1
   rw [natCast_le_iwahoriDepth_iff (by omega), ← mem_iwahoriFiltration_iff_sub_one_mem] at hmx
+  -- The approximate roots lie in the double centralizer of `x`, which is commutative. Membership in
+  -- `Subgroup.centralizer` is by definition membership in `Set.centralizer`.
   refine (iwahoriPValuation rfl hadic hp0 hmp).exists_pow_eq_of_forall_exists_le
     (S := {y | y ∈ Subgroup.centralizer (Subgroup.centralizer {x} : Set _)})
-      (fun a ha b hb ↦ Subgroup.commute_of_mem_centralizer_centralizer
-        (Set.pairwise_singleton _ _) ha hb) fun r hr ↦ ?_
+      (Set.centralizer_centralizer_comm_of_comm (Set.pairwise_singleton _ _)) fun r hr ↦ ?_
   -- a weight bound is a bound on the level
   obtain ⟨k, -, hk⟩ := ((hasBasis_nhds_one_upperUnitriangularCongruenceSubgroup hadic).mem_iff).mp
     ((iwahoriPValuation rfl hadic hp0 hmp).hasBasis_nhds_one.mem_of_mem hr)
@@ -333,7 +334,8 @@ theorem iwahoriPValuationSL_apply
     (g : (upperUnitriangularCongruenceSubgroup (Fin m) I).comap SpecialLinearGroup.toGL) :
     iwahoriPValuationSL hI hadic hp0 hmp g =
       iwahoriPValuation hI hadic hp0 hmp ⟨SpecialLinearGroup.toGL g.val, g.property⟩ :=
-  PValuation.comap_apply _ _ _ _
+  (PValuation.comap_apply _ _ _ _).trans
+    (congrArg _ (Subtype.ext (MonoidHom.subgroupComap_apply_coe _ _ _)))
 
 /-- The filtration of the `p`-valuation on the matrices of determinant one at the weights `k / m` is
 the Iwahori filtration. -/
@@ -436,7 +438,8 @@ theorem iwahoriPValuationSL_fin_two_apply
         (min (2⁻¹ + (emultiplicity (p : R) c : ℝ≥0∞))
           (1 + (emultiplicity (p : R) d : ℝ≥0∞))) := by
   rw [iwahoriPValuationSL_apply]
-  exact iwahoriPValuation_fin_two_apply hI hadic hp0 hmp hg
+  exact iwahoriPValuation_fin_two_apply hI hadic hp0 hmp
+    ((SpecialLinearGroup.coe_GL_coe_matrix g.val).trans hg)
 
 end FinTwo
 
