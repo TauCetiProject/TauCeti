@@ -12,7 +12,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 import TauCeti.LinearAlgebra.RootSystem.Basic
@@ -228,7 +227,7 @@ include D in
 is reduced, then `n α_i` with `n ≥ 2` is not a weight of `T` on `Lie G`. -/
 theorem adjointWeightSpace_ofAdd_root_pow_eq_bot [P.IsReduced] (i : ι) {n : ℕ} (hn : 2 ≤ n) :
     Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i) ^ n) = ⊥ :=
-  BialgHom.adjointWeightSpace_ofAdd_map_root_pow_eq_bot (M := ULift.{u} (Fin r) →₀ ℤ)
+  Derivation.adjointWeightSpace_ofAdd_map_root_pow_eq_bot (L := ULift.{u} (Fin r) →₀ ℤ)
     (π := T.coordinateMap.hom) (f := .id _) Function.injective_id
     D.nontrivialAdjointWeights_subset_range_root i hn
 

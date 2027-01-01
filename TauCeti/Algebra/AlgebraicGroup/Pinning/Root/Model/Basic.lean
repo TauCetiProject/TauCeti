@@ -142,7 +142,7 @@ theorem adjointWeightSpace_ofAdd_root_pow_eq_bot (i : ι) {n : ℕ} (hn : 2 ≤ 
       (.ofAdd (M.characterEquiv (P.root i)) ^ n) = ⊥ := by
   have := M.finite_index
   have := M.isReduced
-  exact BialgHom.adjointWeightSpace_ofAdd_map_root_pow_eq_bot
+  exact Derivation.adjointWeightSpace_ofAdd_map_root_pow_eq_bot
     (f := M.characterEquiv.toLinearMap.toAddMonoidHom) M.characterEquiv.injective
     (fun χ h ↦ (M.mem_nontrivialAdjointWeights_iff χ).mp h) i hn
 
