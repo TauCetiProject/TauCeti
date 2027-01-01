@@ -208,7 +208,7 @@ theorem realize_henselSentence [K ⊨ Theory.valuedField] (n : ℕ) :
     · simpa [heval] using hfb
     · rwa [hsub, V.exists_mem_mul_eq_one_iff, not_not]
 
-/-- The theory of henselian valued fields contains the theory of valued fields. -/
+/-- A model of the theory of henselian valued fields is a model of the theory of valued fields. -/
 instance model_valuedField_of_model_henselianValuedField {M : Type*} [valLang.Structure M]
     [M ⊨ Theory.henselianValuedField] : M ⊨ Theory.valuedField :=
   Theory.Model.mono ‹_› Theory.valuedField_subset_henselianValuedField
