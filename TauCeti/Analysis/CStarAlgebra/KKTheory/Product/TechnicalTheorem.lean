@@ -35,31 +35,6 @@ open scoped MultiplierAlgebra
 
 namespace TauCeti.CStarModuleGrading
 
-private theorem isStrictlyPositive_of_surjective {B C : Type*} [NonUnitalCStarAlgebra B]
-    [PartialOrder B] [NonUnitalCStarAlgebra C] [PartialOrder C] (f : B →⋆ₙₐ[ℂ] C)
-    (hfc : Continuous f) (hf : Function.Surjective f) {h : B}
-    (hh : TauCeti.CStarAlgebra.IsStrictlyPositive h) (h0 : 0 ≤ f h) :
-    TauCeti.CStarAlgebra.IsStrictlyPositive (f h) := by
-  refine TauCeti.CStarAlgebra.isStrictlyPositive_def.mpr ⟨h0, ?_⟩
-  have hd : Dense (Set.range fun x : B ↦ h * x * h) :=
-    dense_iff_closure_eq.mpr (TauCeti.CStarAlgebra.isStrictlyPositive_def.mp hh).2
-  refine ((hf.denseRange.dense_image hfc hd).mono ?_).closure_eq
-  rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
-  exact ⟨f x, by simp only [map_mul]⟩
-
-private theorem dense_range_mul_self_mul {B : Type*} [NonUnitalCStarAlgebra B] {k : B}
-    (hd : Dense (Set.range fun x ↦ k * x * k)) :
-    Dense (Set.range fun x ↦ (k * k) * x * (k * k)) := by
-  have h : Set.range (fun x ↦ k * x * k) ⊆
-      closure (Set.range fun x ↦ (k * k) * x * (k * k)) := by
-    rintro _ ⟨x, rfl⟩
-    have hc : Continuous fun y ↦ k * y * k :=
-      (continuous_const.mul continuous_id).mul continuous_const
-    refine closure_mono ?_ (image_closure_subset_closure_image hc ⟨x, hd x, rfl⟩)
-    rintro _ ⟨_, ⟨y, rfl⟩, rfl⟩
-    exact ⟨y, by simp only [mul_assoc]⟩
-  exact dense_closure.mp (hd.mono h)
-
 variable {A E : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   {γ : StarGrading A} [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
   [CompleteSpace E] (S : CStarModuleGrading γ E)
@@ -73,13 +48,6 @@ private noncomputable abbrev compactSubalgebra :
 private theorem mem_compactSubalgebra {x : AdjointableMap A E E} :
     x ∈ compactSubalgebra A E ↔ x ∈ compactOperator A E E :=
   (compactOperatorIdeal A E).mem_toNonUnitalStarSubalgebra.trans mem_compactOperatorIdeal
-
-/-- The module-compact operators are a closed subalgebra. -/
-instance isClosed_compactOperatorIdeal_toNonUnitalStarSubalgebra :
-    IsClosed ((compactOperatorIdeal A E).toNonUnitalStarSubalgebra :
-      Set (AdjointableMap A E E)) := by
-  rw [(compactOperatorIdeal A E).coe_toNonUnitalStarSubalgebra, coe_compactOperatorIdeal]
-  exact isClosed_compactOperator
 
 /-- The grading of the module-compact operators induced by a grading of the module. -/
 private noncomputable def compactOperatorGrading : StarGrading (compactSubalgebra A E) where
@@ -116,7 +84,7 @@ private theorem multiplierStarAlgEquiv_mem_coeTwoSidedIdeal_iff (T : Adjointable
     mem_compactOperator_iff_exists_coe_eq_multiplierStarAlgEquiv]
 
 private theorem exists_isStrictlyPositive_map {C : Type*} [CStarAlgebra C] [PartialOrder C]
-    [StarOrderedRing C] (Ψ : AdjointableMap A E E →⋆ₙₐ[ℂ] C) (hΨ : Continuous Ψ)
+    [StarOrderedRing C] (Ψ : AdjointableMap A E E →⋆ₙₐ[ℂ] C)
     (B : NonUnitalStarSubalgebra ℂ (AdjointableMap A E E))
     [IsClosed (B : Set (AdjointableMap A E E))] [IsClosed (B.map Ψ : Set C)]
     (h : ∃ h : B, TauCeti.CStarAlgebra.IsStrictlyPositive h) :
@@ -128,60 +96,26 @@ private theorem exists_isStrictlyPositive_map {C : Type*} [CStarAlgebra C] [Part
   have he : Function.Surjective e := fun y ↦ by
     obtain ⟨x, hx, hxy⟩ := y.property
     exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
-  have h0 : 0 ≤ (h : AdjointableMap A E E) :=
-    (TauCeti.CStarAlgebra.isStrictlyPositive_def.mp hh).1
-  have hec : Continuous e := Continuous.subtype_mk (hΨ.comp continuous_subtypeVal) _
-  exact ⟨e h, isStrictlyPositive_of_surjective e hec he hh (map_nonneg Ψ h0)⟩
-
-/-- The module-compact operators on a countably generated module, viewed as a C⋆-subalgebra of
-the adjointable operators, are σ-unital for every order making them a star-ordered ring. -/
-theorem exists_isStrictlyPositive_toNonUnitalStarSubalgebra
-    [PartialOrder (compactOperatorIdeal A E).toNonUnitalStarSubalgebra]
-    [StarOrderedRing (compactOperatorIdeal A E).toNonUnitalStarSubalgebra]
-    (hE : IsCountablyGenerated A E) :
-    ∃ k : (compactOperatorIdeal A E).toNonUnitalStarSubalgebra,
-      TauCeti.CStarAlgebra.IsStrictlyPositive k := by
-  obtain ⟨k, hk⟩ := hE.exists_isStrictlyPositive
-  let e : compactOperatorIdeal A E →⋆ₙₐ[ℂ] compactSubalgebra A E :=
-    { toFun x := ⟨x.val, mem_compactSubalgebra.mpr (mem_compactOperatorIdeal.mp x.property)⟩
-      map_smul' _ _ := rfl
-      map_zero' := rfl
-      map_add' _ _ := rfl
-      map_mul' _ _ := rfl
-      map_star' _ := rfl }
-  have he : Function.Surjective e := fun y ↦
-    ⟨⟨y.val, mem_compactOperatorIdeal.mpr (mem_compactSubalgebra.mp y.property)⟩, rfl⟩
-  have hec : Continuous e := Continuous.subtype_mk continuous_subtypeVal _
-  have hsa : IsSelfAdjoint k :=
-    .of_nonneg (TauCeti.CStarAlgebra.isStrictlyPositive_def.mp hk).1
-  have hstar : star (e k) = e k := (map_star e k).symm.trans (congrArg e hsa.star_eq)
-  have hd := dense_range_mul_self_mul (k := k)
-    (dense_iff_closure_eq.mpr (TauCeti.CStarAlgebra.isStrictlyPositive_def.mp hk).2)
-  refine ⟨star (e k) * e k, TauCeti.CStarAlgebra.isStrictlyPositive_def.mpr
-    ⟨star_mul_self_nonneg _, ?_⟩⟩
-  rw [hstar]
-  refine ((he.denseRange.dense_image hec hd).mono ?_).closure_eq
-  rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
-  exact ⟨e x, by simp only [map_mul]⟩
+  have := Subtype.starOrderedRing (𝕜 := ℂ) B
+  have := Subtype.starOrderedRing (𝕜 := ℂ) (B.map Ψ)
+  exact ⟨e h, hh.map e he.denseRange⟩
 
 omit [StarOrderedRing A] [CompleteSpace E] in
 private theorem gradedDerives_map {C : Type*} [CStarAlgebra C]
-    (α : StarGrading (AdjointableMap A E E)) (β : StarGrading C)
-    (Ψ : AdjointableMap A E E →⋆ₙₐ[ℂ] C) (h : ∀ T, β (Ψ T) = Ψ (α T))
+    {α : StarGrading (AdjointableMap A E E)} {β : StarGrading C}
+    {Ψ : AdjointableMap A E E →⋆ₙₐ[ℂ] C} (hΨ : α.IsGradedHom β Ψ)
     {B : NonUnitalStarSubalgebra ℂ (AdjointableMap A E E)} {d : AdjointableMap A E E}
     (hd : α.GradedDerives B d) : β.GradedDerives (B.map Ψ) (Ψ d) := by
   rcases StarGrading.gradedDerives_iff.mp hd with ⟨hde, hdb⟩ | ⟨hdo, hdb⟩
-  · refine StarGrading.gradedDerives_iff.mpr (.inl ⟨StarGrading.mem_even.mpr ?_, ?_⟩)
-    · rw [h, StarGrading.mem_even.mp hde]
-    · rintro _ ⟨b, hb, rfl⟩
-      exact ⟨_, hdb b hb, by rw [map_sub, map_mul, map_mul]; rfl⟩
-  · refine StarGrading.gradedDerives_iff.mpr (.inr ⟨StarGrading.mem_odd.mpr ?_, ?_⟩)
-    · rw [h, StarGrading.mem_odd.mp hdo]
-      exact _root_.map_neg Ψ d
-    · rintro _ ⟨b, hb, rfl⟩
-      refine ⟨_, hdb b hb, ?_⟩
-      change Ψ (d * b - α b * d) = Ψ d * Ψ b - β (Ψ b) * Ψ d
-      rw [h, _root_.map_sub, _root_.map_mul, _root_.map_mul]
+  · refine StarGrading.gradedDerives_iff.mpr (.inl ⟨hΨ.map_mem_even hde, ?_⟩)
+    rintro _ ⟨b, hb, rfl⟩
+    exact ⟨_, hdb b hb, by rw [map_sub, map_mul, map_mul]; rfl⟩
+  · refine StarGrading.gradedDerives_iff.mpr (.inr ⟨hΨ.map_mem_odd hdo, ?_⟩)
+    rintro _ ⟨b, hb, rfl⟩
+    refine ⟨_, hdb b hb, ?_⟩
+    -- `B.map Ψ` applies `Ψ` through its underlying ring homomorphism.
+    change Ψ (d * b - α b * d) = Ψ d * Ψ b - β (Ψ b) * Ψ d
+    rw [map_sub, map_mul, map_mul, hΨ.map_apply]
 
 /-- **Kasparov's technical theorem** on a countably generated graded Hilbert module. Let `A₁` and
 `A₂` be σ-unital C⋆-subalgebras of the adjointable operators on `E` with `A₁ * A₂` module-compact,
@@ -214,16 +148,17 @@ theorem exists_add_eq_one_of_gradedDerives (hE : IsCountablyGenerated A E)
     hΦi.isClosedEmbedding.isClosedMap _ ‹IsClosed (B : Set (AdjointableMap A E E))›
   have := hclosed A₁
   have := hclosed A₂
-  have hgr (T) : (compactOperatorGrading S).multiplier (Ψ T) = Ψ (S.operatorGrading T) :=
-    multiplier_compactOperatorGrading S T
+  have hgr : S.operatorGrading.IsGradedHom (compactOperatorGrading S).multiplier Ψ :=
+    StarGrading.isGradedHom_iff.mpr fun T ↦ (multiplier_compactOperatorGrading S T).symm
   have hmem (T) : Ψ T ∈ DoubleCentralizer.coeTwoSidedIdeal ℂ J ↔ T ∈ compactOperator A E E :=
     multiplierStarAlgEquiv_mem_coeTwoSidedIdeal_iff T
   obtain ⟨M, N, hM, hN, hM0, hN0, hMN, hMA, hNA, hMd⟩ :=
     (compactOperatorGrading S).exists_add_eq_one_of_gradedDerives
-      (exists_isStrictlyPositive_toNonUnitalStarSubalgebra hE) (A₁.map Ψ) (A₂.map Ψ)
-      (exists_isStrictlyPositive_map Ψ hΦi.continuous A₁ h₁)
-      (exists_isStrictlyPositive_map Ψ hΦi.continuous A₂ h₂)
-      (by rintro _ ⟨a, ha, rfl⟩; exact ⟨_, hγ a ha, (hgr a).symm⟩)
+      ((isCountablyGenerated_iff_of_starAlgEquiv
+        (compactOperatorIdeal A E).toNonUnitalStarSubalgebraEquiv.symm).mp hE)
+      (A₁.map Ψ) (A₂.map Ψ) (exists_isStrictlyPositive_map Ψ A₁ h₁)
+      (exists_isStrictlyPositive_map Ψ A₂ h₂)
+      (by rintro _ ⟨a, ha, rfl⟩; exact ⟨_, hγ a ha, hgr.map_apply a⟩)
       (by
         rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
         rw [← map_mul]
@@ -231,14 +166,12 @@ theorem exists_add_eq_one_of_gradedDerives (hE : IsCountablyGenerated A E)
       (Δ := Ψ '' Δ) (hΔ.image hΦi.continuous)
       (by
         rintro _ ⟨d, hd', rfl⟩
-        exact gradedDerives_map _ _ Ψ hgr (hd d hd'))
+        exact gradedDerives_map hgr (hd d hd'))
   have hΨ (m) : Ψ (Φ.symm m) = m := Φ.apply_symm_apply m
-  have heven (m) (hm : m ∈ (compactOperatorGrading S).multiplier.even) :
-      Φ.symm m ∈ S.operatorGrading.even := by
-    refine StarGrading.mem_even.mpr (Φ.injective ?_)
-    change Ψ _ = Ψ _
-    rw [← hgr, hΨ, StarGrading.mem_even.mp hm]
-  refine ⟨Φ.symm M, Φ.symm N, heven M hM, heven N hN, map_nonneg Φ.symm hM0,
+  have hgr' : (compactOperatorGrading S).multiplier.IsGradedHom S.operatorGrading
+      (NonUnitalStarAlgHom.ofClass Φ.symm) := StarGrading.isGradedHom_iff.mpr fun m ↦
+    Φ.symm_apply_eq.mpr ((hgr.map_apply (Φ.symm m)).trans (congrArg _ (hΨ m))).symm
+  refine ⟨Φ.symm M, Φ.symm N, hgr'.map_mem_even hM, hgr'.map_mem_even hN, map_nonneg Φ.symm hM0,
     map_nonneg Φ.symm hN0, by rw [← map_add, hMN, map_one],
     fun a ha ↦ (hmem _).mp ?_, fun a ha ↦ (hmem _).mp ?_, fun d hd' ↦ (hmem _).mp ?_⟩
   · rw [map_mul, hΨ]
