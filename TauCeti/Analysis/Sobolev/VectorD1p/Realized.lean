@@ -38,8 +38,8 @@ Riesz potential `|D|^{-1} F` is in `L²`.
   `u ∈ \dot H^1(E; V)` of `Δ u = Δ G` has `|D| u = |D| G`, so `u = G`
   (`TauCeti.VectorD1p.realSobolevEquiv`).
 * **`\dot H^1 = \dot B^1_{2,2}`.** This follows from the comparison of `\dot W^{1,2}` with
-  `\dot B^1_{2,2}`. A Besov class is represented by its realisation, the element that vanishes at low
-  frequencies (`TauCeti.VectorD1p.mem_range_toHomogeneousBesovSpace_iff`).
+  `\dot B^1_{2,2}`. A Besov class is represented by its realisation, the element that vanishes at
+  low frequencies (`TauCeti.VectorD1p.mem_range_toHomogeneousBesovSpace_iff`).
 
 By Plancherel's theorem, `F = -Δ u` for `u ∈ \dot H^1(E; V)` represents the functional
 `w ↦ ∫ ⟪∇u, ∇w⟫`. So surjectivity in the second item is the solvability of the weak Poisson equation
@@ -492,9 +492,9 @@ private theorem toRealSubmodule_surjective (hq : q ≠ ∞)
     ← (HomogeneousSobolevSpace.laplacian_toDistr_eq_iff (by norm_num)).1 hF.symm]
 
 variable (V φ) in
-/-- **`\dot H^1(E; V) = \dot W^{1,2}(E; V)`.** The energy space `{u ∈ L^q : ∇u ∈ L²}` is the space of
-real elements of `\dot W^{1,2}(E; V_ℂ)`, with equivalent norms; the identification is the identity on
-distributions. For the Hilbert–Schmidt norm `‖∇u‖₂` it is isometric
+/-- **`\dot H^1(E; V) = \dot W^{1,2}(E; V)`.** The energy space `{u ∈ L^q : ∇u ∈ L²}` is the space
+of real elements of `\dot W^{1,2}(E; V_ℂ)`, with equivalent norms; the identification is the identity
+on distributions. For the Hilbert–Schmidt norm `‖∇u‖₂` it is isometric
 (`TauCeti.VectorD1p.norm_toRealSubmodule_sq`). -/
 def realSobolevEquiv (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
     VectorD1p (volume : Measure E) ⊤ V q 2 ≃L[ℝ] HomogeneousSobolevSpace.realSubmodule V φ 1 2 :=
@@ -535,9 +535,9 @@ theorem toHomogeneousBesovSpaceTwo_toHomogeneousSobolevSpace {G : Type*} [Normed
     rw [HomogeneousSobolevSpace.toDistr_toHomogeneousBesovSpaceTwo,
       toDistr_toHomogeneousSobolevSpace, toDistr_toHomogeneousBesovSpace]
 
-/-- **The norm of `\dot B^1_{2,2}` controls that of `\dot H^1`**: `‖u‖ ≤ C ‖T ∘ u‖` for a real-linear
-map `T` of `V` into a complex Banach space `F` whose values determine `V` by a complex-linear map
-`S`, `S (T v) = v` in `V_ℂ`. With the boundedness of
+/-- **The norm of `\dot B^1_{2,2}` controls that of `\dot H^1`**: `‖u‖ ≤ C ‖T ∘ u‖` for a
+real-linear map `T` of `V` into a complex Banach space `F`, if some complex-linear map `S : F → V_ℂ`
+satisfies `S (T v) = v`. With the boundedness of
 `TauCeti.VectorD1p.toHomogeneousBesovSpace` the two norms are equivalent. For `F = V_ℂ` one takes
 for `T` the inclusion and for `S` the identity. -/
 theorem exists_norm_le_mul_norm_toHomogeneousBesovSpace {F : Type*} [NormedAddCommGroup F]
@@ -602,9 +602,11 @@ theorem mem_range_toHomogeneousBesovSpace_iff (hq : q ≠ ∞)
       rw [toDistr_toHomogeneousBesovSpace, toDistr_toRealSubmodule]
     rw [h]
     exact ⟨(toRealSubmodule φ hq hexp u).val.mem_vanishingAtLowFrequencies_toDistr,
-      HomogeneousSobolevSpace.mem_realSubmodule_iff_toDistr.1 (toRealSubmodule φ hq hexp u).property⟩
+      HomogeneousSobolevSpace.mem_realSubmodule_iff_toDistr.1
+        (toRealSubmodule φ hq hexp u).property⟩
   · rintro ⟨hw, hreal⟩
-    have hR : (HomogeneousSobolevSpace.ofHomogeneousBesovSpaceTwo _ φ hs w).toDistr = w.toDistr := by
+    have hR : (HomogeneousSobolevSpace.ofHomogeneousBesovSpaceTwo _ φ hs w).toDistr =
+        w.toDistr := by
       rw [HomogeneousSobolevSpace.toDistr_ofHomogeneousBesovSpaceTwo,
         HomogeneousBesovSpace.realization_eq_toDistr hs w hw]
     refine ⟨(realSobolevEquiv V φ hq hexp).symm
