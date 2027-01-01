@@ -31,7 +31,7 @@ when the pieces of its source span (`LinearMap.isStrict_iSup_preimage`).
 The projection fixes the sums of pieces indexed by subsets of the set
 (`TauCeti.DirectSum.supportedProj_eq_self_of_subset`), kills those indexed by disjoint sets
 (`TauCeti.DirectSum.supportedProj_eq_zero_of_disjoint`), and is additive in disjoint index sets
-(`TauCeti.DirectSum.supportedProj_union`).
+(`TauCeti.DirectSum.supportedProj_union`, `TauCeti.DirectSum.supportedProj_iUnion`).
 
 For a multiplication adding the indices of the pieces (`SetLike.GradedMul`), the product of sums
 of pieces is a sum of pieces, indexed by any set containing the sums of the indices
@@ -214,6 +214,26 @@ theorem supportedProj_union {T : Set ι} (hST : Disjoint S T) (x : M) :
   | add x y hx hy =>
     rw [map_add, map_add, map_add, hx, hy]
     abel
+
+/-- The projection onto the pieces indexed by a finite union of pairwise disjoint sets is the sum
+of the projections. -/
+theorem supportedProj_iUnion {κ : Type*} [Fintype κ] {s : κ → Set ι}
+    (hs : Pairwise (Function.onFun Disjoint s)) (x : M) :
+    supportedProj ℳ (⋃ k, s k) x = ∑ k, supportedProj ℳ (s k) x := by
+  induction x using _root_.DirectSum.Decomposition.inductionOn ℳ with
+  | zero => simp
+  | @homogeneous i x =>
+    by_cases hi : ∃ k, i ∈ s k
+    · obtain ⟨k, hk⟩ := hi
+      rw [supportedProj_of_mem x.property (Set.mem_iUnion_of_mem k hk),
+        Finset.sum_eq_single k, supportedProj_of_mem x.property hk]
+      · exact fun l _ hl ↦ supportedProj_of_notMem x.property
+          fun h ↦ Set.disjoint_left.1 (hs hl) h hk
+      · simp
+    · rw [supportedProj_of_notMem x.property (by simpa using hi)]
+      exact (Finset.sum_eq_zero fun k _ ↦
+        supportedProj_of_notMem x.property fun h ↦ hi ⟨k, h⟩).symm
+  | add x y hx hy => simp only [map_add, hx, hy, Finset.sum_add_distrib]
 
 /-- Projecting onto the pieces indexed by `T` and then onto those indexed by `S` is projecting
 onto the pieces indexed by `S ∩ T`. -/
