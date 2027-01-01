@@ -56,10 +56,10 @@ comparison for arbitrary sequences of regions
 depend on the DG Morse data either
 (`TauCeti.Manifold.FreeLoopDGMorseSystem.nonempty_homologyFunctor_iso`).
 
-The independence of the cut-off, and the comparison with the homology of spaces over `𝓛M` when the
-ring has other units than `1`, are not proved here. When `1` is the only unit, the latter is proved
-for DG Morse systems in
-`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit.Fibration`.
+The independence of the cut-off is not proved here for general coefficients. For the DG local system
+of a map `p` to `𝓛M`, the homology is identified with that of the part of the source of `p` over the
+component of `γ₀`, which does not involve the cut-off, in
+`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.CellSystem.Fibration`.
 
 ## Main definitions
 
