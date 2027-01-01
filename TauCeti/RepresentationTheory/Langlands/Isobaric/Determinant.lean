@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Langlands.Isobaric.Twists
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Data.Multiset.Filter
 
 /-!
 # Determinants of formal isobaric sums
@@ -77,6 +78,19 @@ theorem parameterDeterminant_def [CommMonoid G] (ω : α → G) (s : Multiset (�
     [FunLike F G H] [MonoidHomClass F G H] (f : F) (ω : α → G) (s : Multiset (α × ℕ)) :
     f (parameterDeterminant ω s) = parameterDeterminant (f ∘ ω) s := by
   simp only [parameterDeterminant_def, map_multiset_prod, map_map, Function.comp_def, map_pow]
+
+/-- For quadratic central characters, retain one factor per odd-dimensional block. The second
+coordinate is the dimension minus one, so these are the blocks where it is even. -/
+theorem parameterDeterminant_of_sq_eq_one [CommMonoid G] (ω : α → G)
+    {s : Multiset (α × ℕ)} (hω : ∀ p ∈ s, ω p.1 ^ 2 = 1) :
+    parameterDeterminant ω s =
+      ((s.filter fun p => p.2 % 2 = 0).map fun p => ω p.1).prod := by
+  rw [parameterDeterminant_def, prod_map_filter]
+  congr 1
+  refine map_congr rfl fun p hp => ?_
+  rw [pow_eq_pow_mod _ (hω p hp), ← pow_boole]
+  congr 1
+  split <;> omega
 
 /-- Evaluate the determinant as a product over all labelled twists. The twist
 factor can vary with the label, allowing blocks of different ranks. -/
