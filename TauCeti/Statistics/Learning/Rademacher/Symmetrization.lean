@@ -129,27 +129,12 @@ private theorem measurable_iSup_empiricalMean_sub_empiricalMean_and_abs_le [None
         ⨆ t, (empiricalMean (f t) q.1 - empiricalMean (f t) q.2)) ∧
       ∀ q : (Fin n → Z) × (Fin n → Z),
         |⨆ t, (empiricalMean (f t) q.1 - empiricalMean (f t) q.2)| ≤ 2 * M := by
-  have hsep' : IsPointwiseSeparable fun t (q : (Fin n → Z) × (Fin n → Z)) ↦
-      empiricalMean (f t) q.1 - empiricalMean (f t) q.2 :=
-    hsep.of_forall_tendsto fun _ _ h q ↦
-      (tendsto_empiricalMean fun i ↦ h (q.1 i)).sub (tendsto_empiricalMean fun i ↦ h (q.2 i))
-  refine ⟨hsep'.measurable_iSup fun t ↦ ((measurable_empiricalMean (hf t)).comp measurable_fst).sub
-    ((measurable_empiricalMean (hf t)).comp measurable_snd), fun q ↦ ?_⟩
+  refine ⟨hsep.measurable_iSup_empiricalMean_sub_empiricalMean hf, fun q ↦ ?_⟩
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM (Classical.arbitrary T) (q.1 0))
   refine Real.abs_iSup_le_of_abs_le (by positivity) fun t ↦ ?_
   linarith [abs_sub (empiricalMean (f t) q.1) (empiricalMean (f t) q.2),
     abs_empiricalMean_le_of_abs_le q.1 fun i ↦ hM t _,
     abs_empiricalMean_le_of_abs_le q.2 fun i ↦ hM t _]
-
-/-- The supremum over a pointwise separable class bounded by `M` of the deviations of the empirical
-means from the means is a measurable function of the sample. -/
-private theorem measurable_iSup_empiricalMean_sub_integral (P : Measure Z) [IsFiniteMeasure P]
-    {f : T → Z → ℝ} (hsep : IsPointwiseSeparable f) (hf : ∀ t, Measurable (f t)) {M : ℝ}
-    (hM : ∀ t w, |f t w| ≤ M) :
-    Measurable fun z : Fin n → Z ↦ ⨆ t, (empiricalMean (f t) z - ∫ w, f t w ∂P) :=
-  (hsep.empiricalMean_sub_integral (fun t ↦ (hf t).aestronglyMeasurable) (integrable_const M)
-    fun t ↦ ae_of_all _ (hM t)).measurable_iSup fun t ↦
-      (measurable_empiricalMean (hf t)).sub_const _
 
 /-- **The ghost sample.** `P f_t` is the mean of the empirical mean of `f t` over an independent
 sample `z'`, so the expected supremum of `P_n f_t (z) - P f_t` is at most the expected supremum of
@@ -173,7 +158,8 @@ private theorem integral_iSup_empiricalMean_sub_le_integral_prod [NeZero n]
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM (Classical.arbitrary T) w₀)
   rw [integral_prod _ hDi]
   refine integral_mono (Integrable.of_bound
-    (measurable_iSup_empiricalMean_sub_integral P hsep hf hM).aestronglyMeasurable (2 * M)
+    (hsep.measurable_iSup_empiricalMean_sub_integral hf (integrable_const M)
+      fun t ↦ ae_of_all P (hM t)).aestronglyMeasurable (2 * M)
       (ae_of_all _ fun z ↦ (Real.norm_eq_abs _).trans_le (Real.abs_iSup_le_of_abs_le
         (by positivity) fun t ↦ abs_empiricalMean_sub_integral_le (hM t) P z)))
     hDi.integral_prod_left fun z ↦ ciSup_le fun t ↦ ?_
@@ -280,7 +266,8 @@ theorem _root_.MeasureTheory.Measure.measureReal_integral_add_lt_iSup_empiricalM
         (b - a) * √(Real.log (1 / δ) / (2 * n)) <
       ⨆ t, (empiricalMean (f t) z - ∫ w, f t w ∂P)} ≤ δ :=
   Probability.measureReal_integral_add_mul_sqrt_lt_le_of_bounded_differences (fun _ ↦ P)
-    (measurable_iSup_empiricalMean_sub_integral P hsep hf fun t w ↦
+    (hsep.measurable_iSup_empiricalMean_sub_integral hf (integrable_const (max |a| |b|))
+      fun t ↦ ae_of_all P fun w ↦
       abs_le_max_abs_abs (hab t w).1 (hab t w).2)
     (fun _ _ _ hx ↦ Real.abs_iSup_sub_iSup_le_of_abs_le
       (div_nonneg (sub_nonneg.2 hab') n.cast_nonneg) fun t ↦ by
