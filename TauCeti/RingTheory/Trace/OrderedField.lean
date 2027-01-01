@@ -10,10 +10,11 @@ public import Mathlib.Basic.Sign.Defs
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import Mathlib.RingTheory.Trace.Defs
-import Mathlib.RingTheory.QuadraticAlgebra
 import TauCeti.Algebra.QuadraticAlgebra.Discriminant
+import TauCeti.Algebra.QuadraticAlgebra.DualNumber
 import TauCeti.LinearAlgebra.QuadraticForm.Binary.Signature
 import TauCeti.RingTheory.Trace.Form
+import TauCeti.RingTheory.Trace.QuadraticAlgebra
 
 /-!
 # Twisted trace forms over an ordered field
@@ -51,8 +52,13 @@ closed.
 * `QuadraticAlgebra.sigPos_traceForm_compl₂_lmul_of_discr_mul_norm_neg` and
   `QuadraticAlgebra.sigNeg_traceForm_compl₂_lmul_of_discr_mul_norm_neg`: both indices are `1` for a
   quadratic algebra with `D · N(h) < 0`.
-* `QuadraticAlgebra.sigPos_sub_sigNeg_traceForm_compl₂_lmul_of_discr_neg`: the signature is `0` for
-  a quadratic algebra with `D < 0`.
+* `QuadraticAlgebra.sigPos_traceForm_compl₂_lmul_of_discr_neg`,
+  `QuadraticAlgebra.sigNeg_traceForm_compl₂_lmul_of_discr_neg` and
+  `QuadraticAlgebra.sigPos_sub_sigNeg_traceForm_compl₂_lmul_of_discr_neg`: for a quadratic algebra
+  with `D < 0`, both indices are `1` if `h ≠ 0` and `0` if `h = 0`, and the signature is `0`.
+* `QuadraticAlgebra.sigPos_traceForm_compl₂_lmul_dualNumber` and
+  `QuadraticAlgebra.sigNeg_traceForm_compl₂_lmul_dualNumber`: the first case for the dual numbers
+  `QuadraticAlgebra R 0 0`, where `φ` is `u + v ω ↦ u`.
 
 ## References
 
@@ -150,17 +156,8 @@ theorem sigNeg_traceForm_compl₂_lmul_of_discr_mul_norm_neg {h : QuadraticAlgeb
     (hh : discr a b * norm h < 0) :
     sigNeg (LinearMap.BilinMap.toQuadraticMap
       ((Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂ (Algebra.lmul R _ h))) = 1 := by
-  rw [← LinearMap.BilinForm.sigNeg_toMatrix (basis a b)]
-  refine QuadraticForm.sigNeg_eq_one_of_discrim_pos (a := trace h) (b := 2 * trace (h * ω))
-    (c := trace (h * (ω * ω))) (fun u ↦ ?_) ?_
-  · simp [Matrix.toQuadraticForm'_apply, dotProduct, Matrix.mulVec, Fin.sum_univ_two,
-      LinearMap.BilinForm.toMatrix_apply, trace_def]
-    ring
-  · have hdisc : discrim (trace h) (2 * trace (h * ω)) (trace (h * (ω * ω))) =
-        -4 * (discr a b * norm h) := by
-      simp [discrim, trace_def, discr_def, norm_def]
-      ring
-    linarith
+  exact LinearMap.BilinForm.sigNeg_eq_one_of_det_toMatrix_neg (basis a b)
+    (by rwa [det_traceForm_compl₂_lmul_toMatrix_basis])
 
 /-- When the discriminant of a quadratic algebra times the norm of `h` is negative, the trace form
 twisted by `h` has one positive square. -/
@@ -168,9 +165,33 @@ theorem sigPos_traceForm_compl₂_lmul_of_discr_mul_norm_neg {h : QuadraticAlgeb
     (hh : discr a b * norm h < 0) :
     sigPos (LinearMap.BilinMap.toQuadraticMap
       ((Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂ (Algebra.lmul R _ h))) = 1 := by
-  have hneg := TauCeti.sigNeg_traceForm_compl₂_lmul_eq_sigPos_neg (R := R) (-h)
-  rwa [neg_neg, sigNeg_traceForm_compl₂_lmul_of_discr_mul_norm_neg (by rwa [norm_neg]),
-    eq_comm] at hneg
+  exact LinearMap.BilinForm.sigPos_eq_one_of_det_toMatrix_neg (basis a b)
+    (by rwa [det_traceForm_compl₂_lmul_toMatrix_basis])
+
+/-- For `discr a b < 0`, the trace form of `QuadraticAlgebra R a b`, such as `R[i]`, twisted by `h`
+has one positive square if `h ≠ 0`, and none if `h = 0`. -/
+theorem sigPos_traceForm_compl₂_lmul_of_discr_neg (hd : discr a b < 0)
+    (h : QuadraticAlgebra R a b) :
+    sigPos (LinearMap.BilinMap.toQuadraticMap
+        ((Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂
+          (Algebra.lmul R (QuadraticAlgebra R a b) h))) = if h = 0 then 0 else 1 := by
+  split_ifs with hh
+  · rw [hh, map_zero, show (Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂ 0 = 0 from
+      LinearMap.ext₂ fun _ _ ↦ by simp]
+    simp
+  · exact sigPos_traceForm_compl₂_lmul_of_discr_mul_norm_neg
+      (mul_neg_of_neg_of_pos hd (norm_pos_of_discr_neg hd hh))
+
+/-- For `discr a b < 0`, the trace form of `QuadraticAlgebra R a b`, such as `R[i]`, twisted by `h`
+has one negative square if `h ≠ 0`, and none if `h = 0`. -/
+theorem sigNeg_traceForm_compl₂_lmul_of_discr_neg (hd : discr a b < 0)
+    (h : QuadraticAlgebra R a b) :
+    sigNeg (LinearMap.BilinMap.toQuadraticMap
+        ((Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂
+          (Algebra.lmul R (QuadraticAlgebra R a b) h))) = if h = 0 then 0 else 1 := by
+  rw [TauCeti.sigNeg_traceForm_compl₂_lmul_eq_sigPos_neg,
+    sigPos_traceForm_compl₂_lmul_of_discr_neg hd]
+  simp
 
 /-- When the discriminant of a quadratic algebra is negative, every twisted trace form has
 signature `0`: it is zero for `h = 0`, and has one positive and one negative square otherwise. -/
@@ -180,10 +201,34 @@ theorem sigPos_sub_sigNeg_traceForm_compl₂_lmul_of_discr_neg (hd : discr a b <
         ((Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂ (Algebra.lmul R _ h))) : ℤ) -
       sigNeg (LinearMap.BilinMap.toQuadraticMap
         ((Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂ (Algebra.lmul R _ h))) = 0 := by
-  rcases eq_or_ne h 0 with rfl | hh
-  · rw [TauCeti.sigNeg_traceForm_compl₂_lmul_eq_sigPos_neg, neg_zero, sub_self]
-  · have hn := mul_neg_of_neg_of_pos hd (norm_pos_of_discr_neg hd hh)
-    rw [sigPos_traceForm_compl₂_lmul_of_discr_mul_norm_neg hn,
-      sigNeg_traceForm_compl₂_lmul_of_discr_mul_norm_neg hn, sub_self]
+  rw [sigPos_traceForm_compl₂_lmul_of_discr_neg hd, sigNeg_traceForm_compl₂_lmul_of_discr_neg hd,
+    sub_self]
+
+/-- There is an `R`-algebra map from the dual numbers `QuadraticAlgebra R 0 0` to `R` whose kernel
+consists of nilpotent elements. -/
+private theorem exists_algHom_dualNumber_ker_le_nilradical :
+    ∃ φ : QuadraticAlgebra R 0 0 →ₐ[R] R,
+      RingHom.ker (φ : QuadraticAlgebra R 0 0 →+* R) ≤ nilradical (QuadraticAlgebra R 0 0) := by
+  obtain ⟨-, ⟨φ⟩⟩ := Nat.card_eq_one_iff_unique.mp (natCard_algHom_dualNumber (R := R) (S := R))
+  refine ⟨φ, fun x hx ↦ mem_nilradical.mpr ?_⟩
+  exact (isNilpotent_iff_of_double_root 0 (by simp) (by simp)).2 (by simpa using hx)
+
+/-- The trace form of the dual numbers `QuadraticAlgebra R 0 0` twisted by `h` has one positive
+square if the real part of `h` is positive, and none otherwise. -/
+theorem sigPos_traceForm_compl₂_lmul_dualNumber (h : QuadraticAlgebra R 0 0) :
+    sigPos (LinearMap.BilinMap.toQuadraticMap
+        ((Algebra.traceForm R (QuadraticAlgebra R 0 0)).compl₂
+          (Algebra.lmul R (QuadraticAlgebra R 0 0) h))) = if 0 < h.re then 1 else 0 := by
+  obtain ⟨φ, hφ⟩ := exists_algHom_dualNumber_ker_le_nilradical (R := R)
+  simpa using TauCeti.sigPos_traceForm_compl₂_lmul_of_ker_le_nilradical hφ h
+
+/-- The trace form of the dual numbers `QuadraticAlgebra R 0 0` twisted by `h` has one negative
+square if the real part of `h` is negative, and none otherwise. -/
+theorem sigNeg_traceForm_compl₂_lmul_dualNumber (h : QuadraticAlgebra R 0 0) :
+    sigNeg (LinearMap.BilinMap.toQuadraticMap
+        ((Algebra.traceForm R (QuadraticAlgebra R 0 0)).compl₂
+          (Algebra.lmul R (QuadraticAlgebra R 0 0) h))) = if h.re < 0 then 1 else 0 := by
+  obtain ⟨φ, hφ⟩ := exists_algHom_dualNumber_ker_le_nilradical (R := R)
+  simpa using TauCeti.sigNeg_traceForm_compl₂_lmul_of_ker_le_nilradical hφ h
 
 end QuadraticAlgebra

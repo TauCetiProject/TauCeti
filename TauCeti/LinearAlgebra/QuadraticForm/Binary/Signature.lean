@@ -27,6 +27,9 @@ index `1` if `c < 0` and `0` otherwise, and with `a < 0` and vanishing discrimin
 * `QuadraticForm.sigNeg_eq_one_of_discrim_pos`: `0 < discrim a b c` gives `sigNeg Q = 1`.
 * `QuadraticForm.sigNeg_eq_two_of_discrim_neg`: `a < 0` and `discrim a b c < 0` give
   `sigNeg Q = 2`.
+* `LinearMap.BilinForm.sigPos_eq_one_of_det_toMatrix_neg` and
+  `LinearMap.BilinForm.sigNeg_eq_one_of_det_toMatrix_neg`: a bilinear form on a two-dimensional
+  space whose Gram determinant is negative has one positive and one negative square.
 -/
 
 public section
@@ -78,3 +81,34 @@ theorem sigNeg_eq_two_of_discrim_neg
   linarith
 
 end QuadraticForm
+
+namespace LinearMap.BilinForm
+
+variable {K M : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M]
+  [Module K M] {B : LinearMap.BilinForm K M}
+
+/-- A bilinear form, not necessarily symmetric, whose Gram matrix in a basis of two vectors has
+negative determinant has negative index `1`. -/
+theorem sigNeg_eq_one_of_det_toMatrix_neg (e : Module.Basis (Fin 2) K M)
+    (hdet : (B.toMatrix e).det < 0) : sigNeg B.toQuadraticMap = 1 := by
+  rw [← sigNeg_toMatrix e]
+  rw [Matrix.det_fin_two] at hdet
+  generalize B.toMatrix e = A at hdet ⊢
+  refine QuadraticForm.sigNeg_eq_one_of_discrim_pos (a := A 0 0) (b := A 0 1 + A 1 0)
+    (c := A 1 1) (fun u ↦ ?_) ?_
+  · simp [Matrix.toQuadraticForm', Matrix.toLinearMap₂'_apply, Fin.sum_univ_two]
+    ring
+  · -- The discriminant is `(A₀₁ - A₁₀)² - 4 det A`.
+    rw [discrim]
+    nlinarith [sq_nonneg (A 0 1 - A 1 0)]
+
+/-- A bilinear form, not necessarily symmetric, whose Gram matrix in a basis of two vectors has
+negative determinant has positive index `1`. -/
+theorem sigPos_eq_one_of_det_toMatrix_neg (e : Module.Basis (Fin 2) K M)
+    (hdet : (B.toMatrix e).det < 0) : sigPos B.toQuadraticMap = 1 := by
+  rw [← sigNeg_neg, ← LinearMap.BilinMap.toQuadraticMap_neg]
+  refine sigNeg_eq_one_of_det_toMatrix_neg e ?_
+  rw [Matrix.det_fin_two] at hdet ⊢
+  simpa [toMatrix_apply] using hdet
+
+end LinearMap.BilinForm

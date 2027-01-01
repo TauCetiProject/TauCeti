@@ -10,6 +10,7 @@ public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.Algebra.DualNumber.Basic
 import Mathlib.RingTheory.DualNumber
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 
 /-!
 # Quadratic algebras with a repeated root
@@ -27,6 +28,10 @@ In such an algebra the norm of `x + yω` is `(x + ry)²`, and over a reduced rin
 nilpotent elements are exactly those with `x + ry = 0`. In particular the algebra is not
 reduced over a nontrivial ring, since the dual numbers are not. Whenever `b = 0`, the trace of
 `x + yω` is `2x`.
+
+There is exactly one `R`-algebra map from `QuadraticAlgebra R 0 0` to a reduced `R`-algebra
+(`natCard_algHom_dualNumber`): it kills `ω`, so it sends `x + yω` to the image of `x`
+(`algHom_dualNumber_apply`).
 -/
 
 public section
@@ -118,5 +123,36 @@ theorem not_isReduced_of_double_root [Nontrivial R] {a b : R} (r : R) (ha : a = 
     (hb : b = 2 * r) : ¬IsReduced (QuadraticAlgebra R a b) := fun _ ↦
   DualNumber.not_isReduced <|
     isReduced_of_injective (algEquivDualNumberOfDoubleRoot r ha hb).symm (AlgEquiv.injective _)
+
+section AlgHom
+
+variable {R S : Type*} [CommSemiring R]
+
+/-- An `R`-algebra map from the dual numbers `QuadraticAlgebra R 0 0` to a reduced `R`-algebra
+sends `h` to the image of its real part: it kills the nilpotent `ω`. -/
+@[simp]
+theorem algHom_dualNumber_apply [Semiring S] [Algebra R S] [IsReduced S]
+    (φ : QuadraticAlgebra R 0 0 →ₐ[R] S) (h : QuadraticAlgebra R 0 0) :
+    φ h = algebraMap R S h.re := by
+  have hω : φ ω = 0 := IsReduced.eq_zero _ ⟨2, by
+    rw [sq, ← map_mul, omega_mul_omega_eq_add]
+    simp⟩
+  rw [algHom_apply, hω, smul_zero, add_zero]
+
+/-- There is exactly one `R`-algebra map from the dual numbers `QuadraticAlgebra R 0 0` to a
+reduced `R`-algebra. -/
+theorem natCard_algHom_dualNumber [Semiring S] [Algebra R S] [IsReduced S] :
+    Nat.card (QuadraticAlgebra R 0 0 →ₐ[R] S) = 1 :=
+  Nat.card_eq_one_iff_unique.mpr
+    ⟨⟨fun φ ψ ↦ AlgHom.ext fun h ↦ by rw [algHom_dualNumber_apply, algHom_dualNumber_apply]⟩,
+      -- Mathlib's `lift` needs a ring, so the map `x + yω ↦ x` is built by hand.
+      ⟨{ toFun h := algebraMap R S h.re
+         map_one' := by simp
+         map_mul' _ _ := by simp
+         map_zero' := by simp
+         map_add' _ _ := by simp
+         commutes' _ := by simp }⟩⟩
+
+end AlgHom
 
 end QuadraticAlgebra
