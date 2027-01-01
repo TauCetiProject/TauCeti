@@ -74,7 +74,8 @@ on matrices entrywise.
   (`TauCeti.TypeDStructure.reindex`); relabelling matrices along the same equivalences preserves
   morphisms (`TauCeti.TypeDStructure.reindex_mem_morphisms_reindex_iff`), the identity morphism
   (`TauCeti.TypeDStructure.idMorphism_reindex`) and the differential of morphisms
-  (`TauCeti.TypeDStructure.morphismDifferential_reindex`).
+  (`TauCeti.TypeDStructure.morphismDifferential_reindex`), hence homotopy equivalences
+  (`TauCeti.TypeDStructure.exists_homotopyEquiv_reindex`).
 * **Iterates of `δ¹`.** The coefficient of `z` in `δᵏ x` is the sum over the paths
   `x = r 0, …, r k = z` of `coeff (r 0) (r 1) ⊗ ⋯ ⊗ coeff (r (k-1)) (r k)` in the `k`-th tensor
   power of `A` over `R` (`TauCeti.TypeDStructure.iteratedCoeff`), with `δ⁰` the identity, `δ¹` the
@@ -131,6 +132,8 @@ one and so does not apply to an ungraded differential algebra.
   vanishes on the coefficients, the coefficient matrix squares to zero.
 * `TauCeti.TypeDStructure.morphismDifferential_morphismDifferential`,
   `TauCeti.TypeDStructure.morphismDifferential_mul`: the morphisms form a differential category.
+* `TauCeti.TypeDStructure.morphismDifferential_eq_zero_of_mul_eq_idMorphism`: a left inverse of a
+  cycle, whose composite the other way is homotopic to the identity, is a cycle.
 * `TauCeti.TypeDStructure.map_fromBlocks_add_fromBlocks_mul_fromBlocks`: the curvature of the
   block matrix `fromBlocks δ F 0 δ'` is `fromBlocks 0 (∂F) 0 0`.
 * `TauCeti.TypeDStructure.boxDifferential_continuationMap`: morphisms act on box tensor products
@@ -159,8 +162,9 @@ one and so does not apply to an ungraded differential algebra.
 * `TauCeti.TypeDStructure.iteratedCoeff_reindex`, `TauCeti.TypeDStructure.isBounded_reindex_iff`:
   relabelling the generators relabels the iterates and preserves boundedness.
 * `TauCeti.TypeDStructure.reindex_mem_morphisms_reindex_iff`,
-  `TauCeti.TypeDStructure.morphismDifferential_reindex`: relabelling the generators relabels the
-  morphisms and their differential.
+  `TauCeti.TypeDStructure.morphismDifferential_reindex`,
+  `TauCeti.TypeDStructure.exists_homotopyEquiv_reindex`: relabelling the generators relabels the
+  morphisms and their differential, and preserves homotopy equivalences.
 
 ## References
 
@@ -414,6 +418,26 @@ theorem morphismDifferential_mem_morphisms (hd : IsUngradedDGAlgebra d) (hι : �
     morphismDifferential N N' F ∈ morphisms N N' :=
   add_mem (add_mem (map_mem_morphisms hd hι hF) (mul_mem_morphisms hF (coeff_mem_morphisms N')))
     (mul_mem_morphisms (coeff_mem_morphisms N) hF)
+
+/-- **A left inverse of a cycle up to homotopy is a cycle.** Suppose that `P` from `N` to `N'` is a
+cycle, that `F * P` is the identity of `N'` and that `P * F` is homotopic to the identity of `N`,
+with `∂H = P * F + 1`. Then `F` is a cycle: `P * ∂F = ∂(P * F) = ∂(∂H + 1) = 0`, so
+`∂F = F * P * ∂F = 0`. -/
+theorem morphismDifferential_eq_zero_of_mul_eq_idMorphism [CharP R 2] [DecidableEq X]
+    [DecidableEq X'] (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0) {F : Matrix X' X A}
+    (hF : F ∈ morphisms N' N) {P : Matrix X X' A} (hdP : morphismDifferential N N' P = 0)
+    (hFP : F * P = N'.idMorphism) {H : Matrix X X A}
+    (hdH : morphismDifferential N N H = P * F + N.idMorphism) :
+    morphismDifferential N' N F = 0 := by
+  have hPF : P * F = morphismDifferential N N H + N.idMorphism := by
+    rw [hdH, add_assoc, add_self_eq_zero_of_charTwo R, add_zero]
+  have hPdF : P * morphismDifferential N' N F = 0 := by
+    have := morphismDifferential_mul (N := N) (N' := N') (N'' := N) hd P F
+    rw [hdP, Matrix.zero_mul, zero_add, hPF, map_add, morphismDifferential_morphismDifferential hd,
+      morphismDifferential_idMorphism _ hι, add_zero] at this
+    exact this.symm
+  rw [← idMorphism_mul (morphismDifferential_mem_morphisms hd hι hF), ← hFP, Matrix.mul_assoc, hPdF,
+    Matrix.mul_zero]
 
 /-! ### Unit idempotents -/
 
@@ -680,6 +704,31 @@ theorem morphismDifferential_reindex (e₁ : Z ≃ Z') (F : Matrix X Z A) :
       Matrix.reindex e e₁ (morphismDifferential N N₁ F) := by
   simp only [morphismDifferential_apply, coeff_reindex, Matrix.reindex_apply,
     Matrix.submatrix_mul_equiv, ← Matrix.submatrix_map, Matrix.submatrix_add, Pi.add_apply]
+
+/-- **Relabelling preserves homotopy equivalences.** Cycles `F` from `N₁` to `N` and `P` back with
+`F * P = 1` and a homotopy `H` with `∂H = P * F + 1` give the same data for `N₁` and the structure
+`N.reindex e` with relabelled generators. -/
+theorem exists_homotopyEquiv_reindex [DecidableEq X] [DecidableEq X'] [DecidableEq Z]
+    {F : Matrix Z X A} (hF : F ∈ morphisms N₁ N) {P : Matrix X Z A} (hP : P ∈ morphisms N N₁)
+    {H : Matrix X X A} (hH : H ∈ morphisms N N) (hdF : morphismDifferential N₁ N F = 0)
+    (hdP : morphismDifferential N N₁ P = 0) (hFP : F * P = N₁.idMorphism)
+    (hdH : morphismDifferential N N H = P * F + N.idMorphism) :
+    ∃ F ∈ morphisms N₁ (N.reindex e), ∃ P ∈ morphisms (N.reindex e) N₁,
+      morphismDifferential N₁ (N.reindex e) F = 0 ∧ morphismDifferential (N.reindex e) N₁ P = 0 ∧
+      F * P = N₁.idMorphism ∧ ∃ H ∈ morphisms (N.reindex e) (N.reindex e),
+        morphismDifferential (N.reindex e) (N.reindex e) H = P * F + (N.reindex e).idMorphism := by
+  have hN : N₁ = N₁.reindex (.refl _) := by ext <;> simp
+  have hF' := (reindex_mem_morphisms_reindex_iff (.refl _) e).2 hF
+  have hP' := (reindex_mem_morphisms_reindex_iff e (.refl _)).2 hP
+  have hdF' := morphismDifferential_reindex (N := N₁) (.refl _) N e F
+  have hdP' := morphismDifferential_reindex (N := N) e N₁ (.refl _) P
+  rw [← hN] at hF' hP' hdF' hdP'
+  refine ⟨_, hF', _, hP', by rw [hdF', hdF]; ext; simp, by rw [hdP', hdP]; ext; simp, ?_, _,
+    (reindex_mem_morphisms_reindex_iff e e).2 hH, ?_⟩
+  · simpa [Matrix.submatrix_mul_equiv] using hFP
+  · rw [morphismDifferential_reindex, hdH, idMorphism_reindex]
+    ext x y
+    simp [Matrix.mul_apply]
 
 end Reindex
 

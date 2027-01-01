@@ -147,19 +147,19 @@ section Pairing
 variable {R : Type*} [CommRing R] {G V H : Type*} [Fintype G] [DecidableEq G]
   {C : SimplifiedKnotComplex R G V H}
 
-/-- The horizontal arrows have different sources when they pair off the basis `η` without `η₀`. -/
-theorem horizSource_injective (hpair : Function.Bijective
+/-- The horizontal arrows have different sources when their sources, their targets and `η₀` are
+all distinct. -/
+theorem horizSource_injective (hinj : Function.Injective
     (Sum.elim (Sum.elim C.horizSource C.horizTarget) fun _ : Unit ↦ C.horizUnpaired)) :
     Function.Injective C.horizSource := fun h h' hh ↦
-  Sum.inl_injective (Sum.inl_injective
-    (hpair.injective (a₁ := .inl (.inl h)) (a₂ := .inl (.inl h')) hh))
+  Sum.inl_injective (Sum.inl_injective (hinj (a₁ := .inl (.inl h)) (a₂ := .inl (.inl h')) hh))
 
-/-- The horizontal arrows have different targets when they pair off the basis `η` without `η₀`. -/
-theorem horizTarget_injective (hpair : Function.Bijective
+/-- The horizontal arrows have different targets when their sources, their targets and `η₀` are
+all distinct. -/
+theorem horizTarget_injective (hinj : Function.Injective
     (Sum.elim (Sum.elim C.horizSource C.horizTarget) fun _ : Unit ↦ C.horizUnpaired)) :
     Function.Injective C.horizTarget := fun h h' hh ↦
-  Sum.inr_injective (Sum.inl_injective
-    (hpair.injective (a₁ := .inl (.inr h)) (a₂ := .inl (.inr h')) hh))
+  Sum.inr_injective (Sum.inl_injective (hinj (a₁ := .inl (.inr h)) (a₂ := .inl (.inr h')) hh))
 
 end Pairing
 

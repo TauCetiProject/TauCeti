@@ -308,6 +308,24 @@ private theorem ops_two (a : Fin 2 → matchedSummand R genusOne.pair 1) :
     ops 2 a = val₂ (a 0) (a 1) :=
   op₂_apply a
 
+/-! The arities `n - k` of the second factors in `typeDAComp` are not numerals, so `ops_zero`,
+`ops_one` and `ops_two` do not rewrite them; these versions take the arity as a hypothesis. -/
+
+private theorem ops_of_eq_zero {m : ℕ} (hm : m = 0) (a : Fin m → matchedSummand R genusOne.pair 1) :
+    ops m a = op₀ R := by
+  subst hm
+  exact ops_zero a
+
+private theorem ops_of_eq_one {m : ℕ} (hm : m = 1) (a : Fin m → matchedSummand R genusOne.pair 1) :
+    ops m a = op₁ (a ⟨0, by omega⟩) := by
+  subst hm
+  exact ops_one a
+
+private theorem ops_of_eq_two {m : ℕ} (hm : m = 2) (a : Fin m → matchedSummand R genusOne.pair 1) :
+    ops m a = val₂ (a ⟨0, by omega⟩) (a ⟨1, by omega⟩) := by
+  subst hm
+  exact ops_two a
+
 private theorem ops_eq_zero {n : ℕ} (hn : 3 ≤ n) : ops (R := R) n = 0 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   rfl
@@ -327,24 +345,29 @@ private theorem typeDAComp_ops_add_mul [CharP R 2] (n : ℕ)
     simpa [ops_zero] using rel_zero
   | 1 =>
     rw [typeDAComp_def, Fin.sum_univ_two, ungradedStasheffMul_succ, Fin.sum_univ_zero, add_zero]
+    simp (disch := decide) only [ops_of_eq_zero, ops_of_eq_one, Fin.isValue, Fin.zero_eta,
+      Fin.val_zero, Fin.val_one, zero_add]
     exact rel_one (a 0)
   | 2 =>
     rw [typeDAComp_def, Fin.sum_univ_three, ungradedStasheffMul_succ, Fin.sum_univ_one]
-    refine Eq.trans ?_ (rel_two (a 0) (a 1))
-    exact congrArg₂ _ (congrArg₂ _ (congrArg₂ _ (congrArg₂ _ rfl (ops_two _)) rfl)
-      (congrArg₂ _ (ops_two _) rfl)) rfl
+    simp (disch := decide) only [ops_of_eq_zero, ops_of_eq_one, ops_of_eq_two, Fin.isValue,
+      Fin.zero_eta, Fin.val_zero, Fin.val_one, Fin.val_two, Fin.mk_one, zero_add, add_zero,
+      Fin.castSucc_zero, Fin.contractNth_apply_of_eq]
+    exact rel_two (a 0) (a 1)
   | 3 =>
     rw [typeDAComp_def, Fin.sum_univ_four, ungradedStasheffMul_succ, Fin.sum_univ_two,
       ops_apply_eq_zero (n := ((3 : Fin 4) : ℕ)) le_rfl,
       ops_apply_eq_zero (n := 3 - ((0 : Fin 4) : ℕ)) le_rfl, Matrix.mul_zero, Matrix.zero_mul,
       zero_add, add_zero, ← add_assoc]
-    refine Eq.trans ?_ (rel_three (a 0) (a 1) (a 2))
-    exact congrArg₂ _ (congrArg₂ _ (congrArg₂ _ (congrArg₂ _ rfl (ops_two _))
-      (congrArg₂ _ (ops_two _) rfl)) (ops_two _)) (ops_two _)
+    simp (disch := decide) only [ops_of_eq_one, ops_of_eq_two, Fin.isValue, Fin.zero_eta,
+      Fin.val_one, Fin.val_two, Fin.mk_one, add_zero, Fin.castSucc_zero, Fin.castSucc_one,
+      Fin.contractNth_apply_of_eq, Fin.contractNth_apply_of_lt, Fin.contractNth_apply_of_gt]
+    exact rel_three (a 0) (a 1) (a 2)
   | 4 =>
     rw [typeDAComp_def, Fintype.sum_eq_single 2 fun k hk ↦ ?_, ungradedStasheffMul_succ,
       Finset.sum_eq_zero fun i _ ↦ ops_apply_eq_zero le_rfl _, add_zero]
-    · exact (congrArg₂ _ (ops_two _) (ops_two _)).trans (rel_four _ _ _ _)
+    · simp (disch := decide) only [ops_of_eq_two]
+      exact rel_four _ _ _ _
     · have hk' : (k : ℕ) ≠ 2 := fun h ↦ hk (Fin.ext h)
       rcases lt_or_ge (k : ℕ) 3 with h | h
       · rw [ops_apply_eq_zero (n := 4 - k) (by omega), Matrix.mul_zero]
