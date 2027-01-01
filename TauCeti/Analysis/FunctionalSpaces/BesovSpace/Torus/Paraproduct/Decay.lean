@@ -32,7 +32,8 @@ frequency of `S_{j-N} c` within relative distance `t ≈ 2^{k-j}` of the sphere,
 than `S_{j-N} c` since this part is a Fourier multiplier applied to `S_j c`.
 
 This is the periodic counterpart of
-`TauCeti.BesovSpace.exists_littlewoodPaleyBlock_lowPass_smul_block_eq_and_norm_le` on `ℝᵈ`.
+`TauCeti.BesovSpace.exists_littlewoodPaleyBlock_smul_eq_and_norm_le_of_fourierMultiplierCLM_eq` on
+`ℝᵈ`.
 
 ## References
 
@@ -151,7 +152,7 @@ theorem exists_norm_littlewoodPaleyBlockLp_lowPassLp_smul_littlewoodPaleyBlockLp
         (by ring)
     · -- The spectra of `h` and `v` are at distance at least `2^{m+N} φ.rIn t / 2`.
       refine mFourierCoeff_lpSMul_eq_zero_of_norm_lt_sub hh hv (hn.trans_le ?_)
-      have h1 := φ.two_pow_mul_rOut_div_one_add_le hN m ht.le (by linarith)
+      have h1 := two_pow_mul_div_one_add_le φ.rIn_pos.le hN m ht.le (by linarith)
       rw [pow_succ]
       linarith
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Basic
+public import Mathlib.Algebra.Group.TypeTags.Basic
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Cast.Basic
 import Mathlib.Algebra.Algebra.Hom
@@ -38,6 +39,10 @@ are `(1 + x) ^ n = 1 + n • x`. For scalars `s` and `t` of square zero, the fac
 * `TauCeti.oneAddSmulUnit`: for a square-zero scalar `e`, the units `1 + e • b` multiply
   by adding their parameters (`TauCeti.oneAddSmulUnit_mul_oneAddSmulUnit`), and homomorphisms
   compatible with the scalars act on the parameters (`TauCeti.map_val_oneAddSmulUnit`).
+* `Units.oneAddSMul`: for a square-zero element `n`, the homomorphism `t ↦ 1 + t • n` from the
+  additive group of scalars to the units. For matrices or quaternions these are unipotent
+  one-parameter subgroups. A semilinear ring homomorphism carries one to another
+  (`Units.map_oneAddSMul`).
 * `TauCeti.one_add_smul_mul_one_add_smul_of_mul_self_eq_zero`: for scalars `s` and `t` of square
   zero, exchanging the factors of `(1 + s • X) * (1 + t • Y)` costs the factor
   `1 + (s * t) • (X * Y - Y * X)`.
@@ -189,3 +194,41 @@ theorem map_val_oneAddSmulUnit {K B F : Type*} [CommSemiring K] [Ring A] [Ring B
     map_smul_of_commutes f (map_mul f) hf]
 
 end TauCeti
+
+namespace Units
+
+variable (R : Type*) [Semiring R] [Ring A] [Module R A] [IsScalarTower R A A]
+  [SMulCommClass R A A] {n : A}
+
+/-- For an element `n` of square zero, the homomorphism `t ↦ 1 + t n` from the additive group of `R`
+to the units of `A`. For a scalar of square zero see `TauCeti.oneAddSmulUnit`. -/
+def oneAddSMul (hn : n * n = 0) : Multiplicative R →* Aˣ :=
+  have hs (t : R) : (t • n) * (t • n) = 0 := by rw [smul_mul_smul_comm, hn, smul_zero]
+  { toFun t := ⟨1 + t.toAdd • n, 1 - t.toAdd • n,
+      TauCeti.one_add_mul_one_sub_of_mul_self_eq_zero (hs _),
+      TauCeti.one_sub_mul_one_add_of_mul_self_eq_zero (hs _)⟩
+    map_one' := by ext; simp
+    map_mul' s t := by
+      ext
+      simp [mul_add, add_mul, smul_mul_assoc, mul_smul_comm, hn, add_smul, add_assoc] }
+
+variable {R}
+
+@[simp]
+theorem val_oneAddSMul (hn : n * n = 0) (t : Multiplicative R) :
+    (oneAddSMul R hn t : A) = 1 + t.toAdd • n := (rfl)
+
+@[simp]
+theorem val_inv_oneAddSMul (hn : n * n = 0) (t : Multiplicative R) :
+    ((oneAddSMul R hn t)⁻¹ : Aˣ).val = 1 - t.toAdd • n := (rfl)
+
+/-- A ring homomorphism `f` that is semilinear over `φ` carries the unit `1 + t n` to
+`1 + φ(t) f(n)`. -/
+theorem map_oneAddSMul {S B : Type*} [Semiring S] [Ring B] [Module S B] [IsScalarTower S B B]
+    [SMulCommClass S B B] (hn : n * n = 0) (f : A →+* B) (hfn : f n * f n = 0) {φ : R → S}
+    (hf : ∀ (r : R) (x : A), f (r • x) = φ r • f x) (t : Multiplicative R) :
+    Units.map f.toMonoidHom (oneAddSMul R hn t) = oneAddSMul S hfn (.ofAdd (φ t.toAdd)) := by
+  ext
+  simp [hf]
+
+end Units
