@@ -13,6 +13,8 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.
 
 import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Order.Extension.Linear
+import TauCeti.Analysis.Matrix.Eigenvalues.Enumeration
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Comparison
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.NeumannSeries
@@ -40,7 +42,11 @@ Perron root of the matrix of edge counts is not `0`. The exponent is always nonn
 The graph need not be strongly connected. If all vertices are joined by walks with at least one
 edge, then the matrices `G.weightMatrix β` are irreducible
 (`TauCeti.GraphIFS.isIrreducible_weightMatrix_iff`), and the Perron root has an eigenvector with
-positive entries (`TauCeti.GraphIFS.exists_pos_mulVec_eq_perronRoot_smul`).
+positive entries (`TauCeti.GraphIFS.exists_pos_mulVec_eq_perronRoot_smul`). At the other extreme,
+if the vertices are partially ordered and the source of every edge is at most its target, then the
+matrices are upper triangular for a linear extension of the order, and the Perron root is the
+supremum of the diagonal entries (`TauCeti.GraphIFS.perronRoot_eq_iSup_of_src_le_tgt`): their
+maximum if there is a vertex, and `0` otherwise.
 
 ## References
 
@@ -189,6 +195,34 @@ theorem perronRoot_eq_sum_of_subsingleton [Subsingleton V] (β : ℝ) :
   have h : G.outEdges v = univ := eq_univ_of_forall fun e ↦ by
     simp [Subsingleton.elim (G.src e) v]
   simp [weightMatrix_mulVec_apply, h]
+
+/-- The conclusion of `TauCeti.GraphIFS.perronRoot_eq_iSup_of_src_le_tgt` for the order of the
+vertices given by an injective map into a linear order. -/
+private theorem perronRoot_eq_iSup_of_injective {W : Type*} [LinearOrder W] {f : V → W}
+    (hf : Injective f) (h : ∀ e, f (G.src e) ≤ f (G.tgt e)) (β : ℝ) :
+    G.perronRoot β = ⨆ v, G.weightMatrix β v v := by
+  let : LinearOrder V := LinearOrder.lift' f hf
+  -- In this order `u ≤ v` means `f u ≤ f v`, by definition.
+  replace h (e : ι) : G.src e ≤ G.tgt e := h e
+  have hA : ((G.weightMatrix β).map (↑) : Matrix V V ℂ).IsUpperTriangular := fun u v huv ↦ by
+    have : ({e | G.src e = u ∧ G.tgt e = v} : Finset ι) = ∅ :=
+      filter_eq_empty_iff.2 fun e _ ⟨hu, hv⟩ ↦ (hu ▸ hv ▸ h e).not_gt huv
+    simp [this]
+  rw [perronRoot, hA.isEigenvalueEnumeration_diag.spectralRadius_eq_iSup,
+    ENNReal.toReal_iSup fun _ ↦ eNorm_ne_top]
+  exact iSup_congr fun v ↦ by
+    simp [-weightMatrix_apply, abs_of_nonneg (G.weightMatrix_nonneg β v v)]
+
+/-- If the vertices are partially ordered and the source of every edge is at most its target, then
+the Perron root is the supremum over the vertices `v` of the diagonal entries of the weighted
+incidence matrix, the sums of `G.ratio e ^ β` over the loops `e` at `v`. This is their maximum if
+there is a vertex, and `0` otherwise. -/
+theorem perronRoot_eq_iSup_of_src_le_tgt [PartialOrder V] (h : ∀ e, G.src e ≤ G.tgt e) (β : ℝ) :
+    G.perronRoot β = ⨆ v, G.weightMatrix β v v :=
+  -- `LinearExtension V` is a synonym of `V` with a linear order that extends the partial order, and
+  -- `toLinearExtension` is the identity map, so it is injective.
+  G.perronRoot_eq_iSup_of_injective (f := toLinearExtension) injective_id
+    (fun e ↦ toLinearExtension.monotone (h e)) β
 
 /-! ### Dependence on the exponent -/
 

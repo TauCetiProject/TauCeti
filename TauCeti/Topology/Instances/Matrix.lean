@@ -23,6 +23,7 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.Algebra.IsUniformGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Topological properties of matrices
@@ -440,6 +441,15 @@ theorem ContinuousAt.matrix_inv_apply (hA : ContinuousAt A x) (hdet : (A x).det 
   (continuous_apply_apply k l).continuousAt.comp (hA.matrix_inv hdet)
 
 end Inverse
+
+open Filter Topology in
+/-- The inverse of a real matrix scaled by `a` tends to zero as `a → ∞`, even for a singular
+matrix under the totalized inverse convention. -/
+theorem Matrix.tendsto_inv_smul {κ : Type*} [Fintype κ] [DecidableEq κ] (V : Matrix κ κ ℝ) :
+    Tendsto (fun a : ℝ ↦ (a • V)⁻¹) atTop (𝓝 0) := by
+  have h : Tendsto (fun a : ℝ ↦ a⁻¹ • V⁻¹) atTop (𝓝 ((0 : ℝ) • V⁻¹)) :=
+    tendsto_inv_atTop_zero.smul_const _
+  simpa only [Matrix.nonsing_inv_smul, zero_smul] using h
 
 namespace Matrix
 
