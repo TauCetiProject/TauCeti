@@ -231,6 +231,10 @@ theorem coe_ofPair (A : NilpotentPair C) :
         (ExactK0.of A - ExactK0.of ((NilpotentPair.zeroSection C).obj A.obj.a))) := by
   simp [ofPair, sub_eq_add_neg]
 
+/-- Isomorphic nilpotent pairs have the same class in `Nil_0(E)`. -/
+theorem ofPair_congr {A B : NilpotentPair C} (e : A ≅ B) : ofPair.{w} E A = ofPair E B := by
+  rw [ofPair, ofPair, ExactK0.of_congr e]
+
 /-- **The class of `(x, 0)` is trivial.** -/
 @[simp]
 theorem ofPair_zeroSection (x : C) :
