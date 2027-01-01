@@ -68,8 +68,8 @@ largest exponent of `f` minus the smallest one.
   at a unique point of the torus.
 * `AlgHom.endDegree_eq_sum`: `endDegree φ ν` as a sum over any finite set that contains the
   places of nonzero weight.
-* `AlgHom.natCast_endDegree_eq_finsum_ord`: the multiplicity `d` of a place is the order of a
-  monomial.
+* `AlgHom.natCast_endDegree_eq_finsum_ord`: if `⟨ν, β⟩ = 1`, then `endDegree φ ν` is the sum of
+  `deg P · ord_P (φ x^β)` over the places `P` whose weight is a natural multiple of `ν`.
 * `AlgHom.finsum_degree_mul_ord_eq_neg_finsum_endDegree`: the displayed formula.
 
 ## References
@@ -125,9 +125,8 @@ theorem _root_.AlgHom.placeWeight_eq_zero_iff (φ : LaurentRing k K →ₐ[k] F)
     simpa [Finsupp.weight_single] using this
 
 /-- **Orders and initial forms.** At a rational place `P` of weight `ν` there is a point `x` of the
-torus, given by the leading coefficients of the images of the variables, such that `φ f` has order
-the least `ν`-weight of the exponents of `f` for every Laurent polynomial `f` whose initial form for
-`ν` does not vanish at `x`. -/
+torus such that, for every Laurent polynomial `f` whose initial form for `ν` does not vanish at `x`,
+`φ f` is nonzero and its order at `P` is the least `ν`-weight of the exponents of `f`. -/
 theorem _root_.AlgHom.exists_forall_ord_apply_eq_minWeight (φ : LaurentRing k K →ₐ[k] F)
     {P : Place k F} (hP : P.degree = 1) :
     ∃ x : K → kˣ, ∀ f, aeval x (initialForm (φ.placeWeight P) f) ≠ 0 →
@@ -184,8 +183,9 @@ theorem _root_.AlgHom.endDegree_def (φ : LaurentRing k K →ₐ[k] F) (ν : K �
     φ.endDegree ν = ∑ᶠ (P : Place k F) (d : ℕ) (_ : φ.placeWeight P = d • ν), d * P.degree :=
   (rfl)
 
-/-- If `⟨ν, β⟩ = 1`, the multiplicity of an end in the direction `ν` is the order of the monomial
-`x^β`. -/
+/-- If `⟨ν, β⟩ = 1`, the degree `endDegree φ ν` of the ends in the direction `ν` is the sum of
+`deg P · ord_P (φ x^β)` over the places `P` whose weight is a natural multiple `d ν` of `ν`. Indeed
+the order of `φ x^β` at such a place is the multiplicity `d`. -/
 theorem _root_.AlgHom.natCast_endDegree_eq_finsum_ord (φ : LaurentRing k K →ₐ[k] F) {ν : K → ℤ}
     {β : K →₀ ℤ} (hβ : Finsupp.weight ν β = 1) :
     (φ.endDegree ν : ℤ) = ∑ᶠ (P : Place k F) (_ : ∃ d : ℕ, φ.placeWeight P = d • ν),

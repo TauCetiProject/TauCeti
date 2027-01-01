@@ -12,6 +12,7 @@ import Mathlib.Data.ENat.BigOperators
 import Mathlib.FieldTheory.FinTrdeg
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
+import TauCeti.RingTheory.Ideal.MinimalPrime.Noetherian
 import TauCeti.RingTheory.Ideal.MinimalPrime.Regular
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.KrullDimension.Localization
@@ -334,8 +335,7 @@ theorem _root_.Ideal.finrank_quotient_mul_toNat_length_quotient_eq_finsum (I p :
     rwa [← Ideal.Quotient.algebraMap_eq, ← isSMulRegular_iff_mem_nonZeroDivisors,
       isSMulRegular_algebraMap_iff]
   have hs : {q : PrimeSpectrum R | q.asIdeal ∈ I.minimalPrimes ∧ q.asIdeal ≤ p}.Finite :=
-    ((I.finite_minimalPrimes_of_isNoetherianRing R).preimage
-      fun _ _ _ _ ↦ PrimeSpectrum.ext).subset fun _ h ↦ h.1
+    I.finite_setOf_asIdeal_mem_minimalPrimes.subset fun _ h ↦ h.1
   have hsum := (I.length_localization_quotient_map_sup_span_singleton_eq_finsum p ha).trans
     (finsum_mem_eq_finite_toFinset_sum _ hs)
   refine Eq.trans ?_ (finsum_mem_eq_finite_toFinset_sum _ hs).symm

@@ -16,10 +16,10 @@ public import TauCeti.RingTheory.Length.Support
 import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.Algebra.MvPolynomial.Laurent.KrullDimension
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.LinearAlgebra.Span.Complement
 import TauCeti.LinearAlgebra.Span.Range
 import TauCeti.RingTheory.Intersection.Proper
 import TauCeti.RingTheory.KrullDimension.Parameter
-import TauCeti.RingTheory.KrullDimension.Presentation
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 
 /-!
@@ -309,26 +309,9 @@ theorem ringKrullDim_quotient_eq_one_of_le_torusIdeal [Finite ι]
     ringKrullDim (LaurentRing k K ⧸ q) = 1 := by
   have : Finite K :=
     Nat.finite_of_card_ne_zero ((Nat.card_pos_iff.2 ⟨⟨i⟩, inferInstance⟩).trans_le hι).ne'
-  have := hq.1.1
-  refine le_antisymm
-    (Ideal.ringKrullDim_quotient_le_one_of_mem_minimalPrimes_sup k (p := torusIdeal x)
-      (t := f i) ?_) ?_
-  · -- `x` is an isolated point of the zero set of `f i` on `V(q)`
-    have hspan : Ideal.span (Set.range f) = Ideal.span (f '' {i}ᶜ) ⊔ Ideal.span {f i} :=
-      Submodule.span_range_eq_span_image_compl_sup_span_singleton f i
-    rw [hspan] at hx
-    exact ⟨⟨hx.1.1, sup_le hqx (le_sup_right.trans hx.1.2)⟩,
-      fun r hr hrx ↦ hx.2 ⟨hr.1, (sup_le_sup_right hq.1.2 _).trans hr.2⟩ hrx⟩
-  · -- `V(q)` is a component of the zero set of fewer equations than variables
-    rw [Set.image_eq_range] at hq
-    have h := ringKrullDim_le_ringKrullDim_quotient_add_of_mem_minimalPrimes_span_range k hq
-    have hcard := Set.ncard_add_ncard_compl ({i} : Set ι)
-    rw [Set.ncard_singleton, ← Nat.card_coe_set_eq] at hcard
-    rw [ringKrullDim_eq_natCard] at h
-    refine (WithBot.one_le_iff_pos _).2 (not_le.1 fun h0 ↦ ?_)
-    have hle := h.trans (add_le_add_left h0 _)
-    rw [zero_add, Nat.cast_le] at hle
-    omega
+  refine Ideal.ringKrullDim_quotient_eq_one_of_mem_minimalPrimes_span_range k ?_ hx hq hqx
+  rw [height_eq_natCard_of_isMaximal, ENat.card_eq_coe_natCard]
+  exact_mod_cast hι
 
 /-- In the local ring at a point `x` at which a system `f` of at most as many members as variables
 has finite multiplicity, `f i` is a nonzerodivisor modulo the other members. -/
@@ -350,8 +333,9 @@ theorem isSMulRegular_algebraMap_of_torusMultiplicity_ne_top [Finite ι]
     rw [IsLocalization.AtPrime.ringKrullDim_eq_height (torusIdeal x),
       height_eq_natCard_of_isMaximal, h2]
     exact_mod_cast hι
-  have hspan : Ideal.span (Set.range f) = Ideal.span (f '' {i}ᶜ) ⊔ Ideal.span {f i} :=
-    Submodule.span_range_eq_span_image_compl_sup_span_singleton f i
+  have hspan : Ideal.span (Set.range f) = Ideal.span (f '' {i}ᶜ) ⊔ Ideal.span {f i} := by
+    rw [sup_comm, ← Set.image_singleton]
+    exact (Submodule.span_image_sup_span_image_compl f {i}).symm
   rw [torusMultiplicity_def, hspan, Ideal.map_sup, hr, Ideal.map_span, Set.image_singleton] at hx
   have h := (IsRegularLocalRing.isCohenMacaulay (R := R)).mk_mem_nonZeroDivisors_of_length_ne_top
     r hdim hx

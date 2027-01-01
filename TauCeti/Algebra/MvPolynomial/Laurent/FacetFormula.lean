@@ -12,7 +12,7 @@ import TauCeti.Algebra.MvPolynomial.Laurent.Zeros
 import TauCeti.FieldTheory.FunctionField.AffineModel.OrderOfVanishing
 import TauCeti.FieldTheory.FunctionField.Place.Degree
 import TauCeti.FieldTheory.FunctionField.ResidueField
-import TauCeti.LinearAlgebra.Span.Range
+import TauCeti.LinearAlgebra.Span.Complement
 import TauCeti.RingTheory.Ideal.MinimalPrime.Noetherian
 import TauCeti.RingTheory.Ideal.Quotient.FractionRing
 
@@ -186,8 +186,9 @@ private theorem toNat_torusMultiplicity_eq_sum [IsAlgClosed k]
       (ringKrullDim_quotient_eq_one_of_le_torusIdeal hι hx hq hqx).le)
     (isSMulRegular_algebraMap_of_torusMultiplicity_ne_top hι
       (torusMultiplicity_ne_top_of_mem_minimalPrimes hx) i)).2
-  have hspan : Ideal.span (Set.range f) = Ideal.span (f '' {i}ᶜ) ⊔ Ideal.span {f i} :=
-    Submodule.span_range_eq_span_image_compl_sup_span_singleton f i
+  have hspan : Ideal.span (Set.range f) = Ideal.span (f '' {i}ᶜ) ⊔ Ideal.span {f i} := by
+    rw [sup_comm, ← Set.image_singleton]
+    exact (Submodule.span_image_sup_span_image_compl f {i}).symm
   rw [← hspan, ← torusMultiplicity_def] at h
   -- restriction to a component is the structure map of the algebra `FractionRing (_ ⧸ q)`
   simp only [← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply] at h
