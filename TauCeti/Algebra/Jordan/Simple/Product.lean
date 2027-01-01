@@ -49,21 +49,13 @@ variable {R ι : Type*} [Semiring R] {A : ι → Type*}
 /-- A simple factor of a product is a minimal nonzero ideal. -/
 theorem IsSimpleJordan.isMinimalNonzeroIdeal_range_single [DecidableEq ι] {i : ι}
     (hA : IsSimpleJordan R (A i)) :
-    (LinearMap.range (LinearMap.single R A i)).IsMinimalNonzeroIdeal where
-  isJordanIdeal := by
-    refine ⟨?_⟩
-    rintro x _ ⟨y, rfl⟩
-    exact ⟨x i * y, Pi.single_mul_right y⟩
-  ne_bot := by
-    have := hA.nontrivial
-    obtain ⟨x, hx⟩ := exists_ne (0 : A i)
-    exact (Submodule.ne_bot_iff _).2 ⟨_, ⟨x, rfl⟩, by simpa using hx⟩
-  eq_bot_or_eq {L} hL hLi := by
-    have h := hA.eq_bot_or_eq_top (hL.comap (LinearMap.single R A i) (Pi.single_mul i))
-    rw [← Submodule.map_comap_eq_of_le hLi]
-    refine h.imp (fun h ↦ ?_) fun h ↦ ?_
-    · rw [h, Submodule.map_bot]
-    · rw [h, Submodule.map_top]
+    (LinearMap.range (LinearMap.single R A i)).IsMinimalNonzeroIdeal := by
+  have := hA.nontrivial
+  obtain ⟨x, hx⟩ := exists_ne (0 : A i)
+  refine hA.isMinimalNonzeroIdeal_range (Pi.single_mul i)
+    (fun h ↦ hx (by simpa using LinearMap.congr_fun h x)) ⟨?_⟩
+  rintro z _ ⟨y, rfl⟩
+  exact ⟨z i * y, Pi.single_mul_right y⟩
 
 variable (hA : ∀ i, IsSimpleJordan R (A i)) (hA' : ∀ i (x : A i), (∀ y, x * y = 0) → x = 0)
 
