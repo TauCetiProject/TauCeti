@@ -148,14 +148,9 @@ theorem isContinuousGFinite_iff_exists_sum [Field 𝕜] [TopologicalSpace 𝕜] 
     ∀ v, ∃ (ι : Type) (_ : Fintype ι) (c : ι → G → 𝕜) (u : ι → V),
       (∀ i, Continuous (c i)) ∧ ∀ g, ρ g v = ∑ i, c i g • u i := by
   refine ⟨fun hρ v ↦ ?_, fun h ↦ ⟨fun v ↦ ?_, fun f v ↦ ?_⟩⟩
-  · obtain ⟨S, hS, hv⟩ := (ρ.isGFinite_iff_exists_subrepresentation v).1 (hρ.isGFinite v)
-    let b := Module.finBasis 𝕜 S.toSubmodule
-    choose f hf using fun i ↦ (b.coord i).exists_extend
+  · obtain ⟨S, n, b, f, hv, hfb⟩ := (hρ.isGFinite v).exists_basis_forall_dual_apply_eq
     refine ⟨_, inferInstance, fun i g ↦ f i (ρ g v), fun i ↦ (b i : V),
       fun i ↦ hρ.continuous_dual_apply _ _, fun g ↦ ?_⟩
-    -- `f i` extends the `i`-th coordinate of the basis `b` of `S`.
-    have hfb (i) (x : S.toSubmodule) : f i x = b.repr x i := by
-      rw [← b.coord_apply, ← hf i, LinearMap.comp_apply, Submodule.subtype_apply]
     have h := congrArg Subtype.val (b.sum_repr ⟨ρ g v, S.apply_mem_toSubmodule g hv⟩)
     simpa only [AddSubmonoidClass.coe_finsetSum, Submodule.coe_smul, ← hfb] using h.symm
   · obtain ⟨ι, _, c, u, -, h⟩ := h v

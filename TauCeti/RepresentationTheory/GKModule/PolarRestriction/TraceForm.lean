@@ -114,9 +114,9 @@ private theorem charpoly_coeff_mem_symmetricAlgebraInvariants [Infinite k] (hB :
     obtain ⟨y, rfl⟩ := hg y
     have hy (x) : B.toDual hB (Ad g y) (Ad g x) = B y x := by
       rw [LinearMap.BilinForm.toDual_def, hBinv]
-    rw [genericMatrix_map_map_lift hB hBs hy, Matrix.map_mul, Matrix.map_mul, hU, hU',
-      Matrix.map_map_algebraMap, Matrix.map_map_algebraMap,
-      genericMatrix_map_lift hB hBs (y := Ad g y) fun x ↦ B.toDual_def hB, hu]
+    have hy' := genericMatrix_map_lift (φ := φ) hB hBs (y := Ad g y) fun x ↦ B.toDual_def hB
+    rw [genericMatrix_map_map_lift hB hBs hy]
+    simp only [Matrix.map_mul, hU, hU', Matrix.map_map_algebraMap, hy', hu]
     simp [mul_assoc]
   rw [symmetricAlgebra_apply, Matrix.map_charpoly_coeff, h, Matrix.coe_units_inv,
     Matrix.charpoly_units_conj']
@@ -179,9 +179,10 @@ private theorem isIntegral_ι_of_charpoly_coeff_mem [Infinite k] (hB : B.Nondege
   convert isIntegral_trace hprod
   refine eq_of_forall_lift_apply_eq fun f ↦ ?_
   obtain ⟨y, hy, hfy⟩ := hdual f
-  rw [SymmetricAlgebra.lift_ι_apply, hfy, hφB, AddMonoidHom.map_trace, Matrix.map_mul,
-    hA hy hfy, Matrix.map_map_algebraMap]
-  simp
+  have hAC : (A * C).map (SymmetricAlgebra.lift f) = φ y * φ x := by
+    simp only [C, Matrix.map_mul, hA hy hfy, Matrix.map_map_algebraMap]
+    simp
+  rw [SymmetricAlgebra.lift_ι_apply, hfy, hφB, ← hAC, AddMonoidHom.map_trace]
 
 omit [FiniteDimensional k 𝔤] in
 /-- **Polar restrictions from a trace form.** Let `φ` be a matrix representation of `𝔤` over an
@@ -223,10 +224,9 @@ theorem isPolarRestriction_of_trace [Infinite k]
     let y := (B.toDual hB).symm (f ∘ₗ π)
     have hy (x) : B y x = f (π x) := B.apply_toDual_symm_apply (hB := hB) _ x
     obtain ⟨g, hg⟩ := hπ y fun x hx ↦ by rw [hy, hx, map_zero]
-    have h : f ∘ₗ π = (B (Ad g y) ∘ₗ 𝔞.subtype) ∘ₗ r ∘ₗ Ad g :=
+    have h : f ∘ₗ π = ((B (Ad g y) ∘ₗ 𝔞.subtype) ∘ₗ r) ∘ₗ Ad g :=
       LinearMap.ext fun x ↦ by simp [hr _ hg, hBinv, hy]
-    rw [SymmetricAlgebra.lift_map_apply, h, ← SymmetricAlgebra.lift_map_apply,
-      ← SymmetricAlgebra.map_comp_map, AlgHom.comp_apply, ← symmetricAlgebra_apply, hp, map_zero,
-      map_zero]
+    have hpg := congr(SymmetricAlgebra.lift (B (Ad g y) ∘ₗ 𝔞.subtype) $(hp g))
+    simpa only [symmetricAlgebra_apply, SymmetricAlgebra.lift_map_apply, ← h, map_zero] using hpg
 
 end Representation

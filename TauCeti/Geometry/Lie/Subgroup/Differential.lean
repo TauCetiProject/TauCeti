@@ -126,36 +126,19 @@ theorem range_lieMap_subgroupSubtype [T2Space G'] (K : Subgroup G') [ChartedSpac
       map_smul]
 
 /-- **The image of the differential of a subgroup inclusion.** Let `K` be a subgroup of a Lie group,
-itself a Lie group for its subspace topology, with any model. The differential at `1` of the
-inclusion, as a map of tangent Lie algebras, has as its range the ambient Lie algebra associated to
-`K`, transported from left-invariant derivations by evaluation at the identity. -/
+itself a Lie group for its subspace topology, with any finite-dimensional model. The differential at
+`1` of the inclusion, as a map of tangent Lie algebras, has as its range the ambient Lie algebra
+associated to `K`, transported from left-invariant derivations by evaluation at the identity. -/
 theorem range_groupLieAlgebraMap_subgroupSubtype [T2Space G'] (K : Subgroup G') [ChartedSpace H K]
     [LieGroup I ∞ K] :
     (K.subtype.groupLieAlgebraMap I I').range =
       ((lieSubalgebraOfSubgroup (I := I') K).map
         (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I') (G := G')
           BoundarylessManifold.isInteriorPoint).toLieHom).toSubmodule := by
-  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I') (G := G')
-    BoundarylessManifold.isInteriorPoint
-  let eK := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := K)
-    BoundarylessManifold.isInteriorPoint
   let ψ := (ContinuousMonoidHom.subgroupSubtype K).toContMDiffMonoidMorphism I I'
   have hψ : K.subtype = ψ.toMonoidHom := MonoidHom.ext fun g ↦ by simp [ψ]
-  -- Read at the identity, the Lie map of the inclusion is its differential.
-  have hι (Y : LeftInvariantDerivation I K) :
-      K.subtype.groupLieAlgebraMap I I' (eK Y) = e (lieMap ψ Y) := by
-    rw [hψ, ← LieEquiv.symm_apply_eq]
-    exact leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap ψ Y
-  ext ξ
-  rw [LieSubalgebra.mem_toSubmodule, ← range_lieMap_subgroupSubtype (I := I),
-    ContinuousMonoidHom.lieMap_def, LieSubalgebra.mem_map]
-  constructor
-  · rintro ⟨η, rfl⟩
-    exact ⟨_, (lieMap ψ).mem_range_self (eK.symm η), by
-      rw [LieEquiv.coe_toLieHom, ← hι, eK.apply_symm_apply, ContinuousLinearMap.coe_coe]⟩
-  · rintro ⟨_, hY, rfl⟩
-    obtain ⟨Y, rfl⟩ := (LieHom.mem_range _ _).1 hY
-    exact ⟨eK Y, by rw [LieEquiv.coe_toLieHom, ← hι, ContinuousLinearMap.coe_coe]⟩
+  rw [hψ, ψ.range_groupLieAlgebraMap, ← range_lieMap_subgroupSubtype (I := I),
+    ContinuousMonoidHom.lieMap_def]
 
 end TauCeti.Lie
 

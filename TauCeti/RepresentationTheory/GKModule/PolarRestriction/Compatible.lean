@@ -60,9 +60,12 @@ theorem IsCompatible.isHarishChandraModule_of_isPolarRestriction
     [FiniteDimensional k (Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) ⧸
       RingHom.ker (centralAction k 𝔤 V :
         Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) →+* Module.End k V))] :
-    M.IsHarishChandraModule :=
-  hr.isHarishChandraModule hs (fun E _ x _ he ↦ hι.lie_mem E (hπ x) he)
-    fun E _ ↦ (hAd.symmetricAlgebra.tprod
-      (hι.isContinuousGFinite.subrepresentation E)).isSemisimpleRepresentation
+    M.IsHarishChandraModule := by
+  obtain ⟨E, _, hsE⟩ := exists_finiteDimensional_subrepresentation_of_finset s
+    fun v _ ↦ M.isGFinite v
+  have := (hAd.symmetricAlgebra.tprod
+    (hι.isContinuousGFinite.subrepresentation E)).isSemisimpleRepresentation
+  exact hr.isHarishChandraModule E (top_unique (hs ▸ LieSubmodule.lieSpan_mono hsE))
+    fun x _ he ↦ hι.lie_mem E (hπ x) he
 
 end TauCeti.GKModule

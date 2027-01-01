@@ -68,19 +68,18 @@ variable {k 𝔤 K : Type*} [Field k] [CharZero k] [LieRing 𝔤] [LieAlgebra k 
 
 /-- **Harish-Chandra's admissibility theorem for a pair with a polar restriction, algebraic form.**
 Let `M` be an irreducible `(𝔤, K)`-module over a field of characteristic zero. If there is a polar
-restriction `r : 𝔤 → Q`, `π` with `Q` finite-dimensional such that `x - π x` preserves the
-finite-dimensional `K`-stable subspaces `E` of `M`, with `S(𝔤) ⊗ E` semisimple, then `M` is
+restriction `r : 𝔤 → Q`, `π` with `Q` finite-dimensional such that every `x - π x` preserves some
+nonzero finite-dimensional `K`-stable subspace `E` of `M` with `S(𝔤) ⊗ E` semisimple, then `M` is
 admissible. The field need not be algebraically closed. -/
 theorem IsIrreducible.hasFiniteMultiplicities_of_isPolarRestriction (hM : M.IsIrreducible)
     {Q : Type*} [AddCommGroup Q] [Module k Q] [FiniteDimensional k Q]
     {r : 𝔤 →ₗ[k] Q} {π : 𝔤 →ₗ[k] 𝔤} (hr : IsPolarRestriction Ad r π)
-    (hE : ∀ E : Subrepresentation M.ρ, FiniteDimensional k E.toSubmodule →
-      ∀ x, ∀ e ∈ E.toSubmodule, ⁅x - π x, e⁆ ∈ E.toSubmodule)
-    (hss : ∀ E : Subrepresentation M.ρ, FiniteDimensional k E.toSubmodule →
-      (Ad.symmetricAlgebra.tprod E.toRepresentation).IsSemisimpleRepresentation) :
+    (E : Subrepresentation M.ρ) [FiniteDimensional k E.toSubmodule]
+    [(Ad.symmetricAlgebra.tprod E.toRepresentation).IsSemisimpleRepresentation]
+    (hE0 : E.toSubmodule ≠ ⊥) (hE : ∀ x, ∀ e ∈ E.toSubmodule, ⁅x - π x, e⁆ ∈ E.toSubmodule) :
     M.ρ.HasFiniteMultiplicities := by
-  obtain ⟨s, hs⟩ := hM.exists_lieSpan_eq_top
-  obtain ⟨b, hb, hbJ, H⟩ := hr.exists_finite_forall_exists_finset_mem_span hs hE hss
+  obtain ⟨b, hb, hbJ, H⟩ := hr.exists_finite_forall_exists_finset_mem_span E
+    (hM.lieSpan_eq_top hE0) hE
   refine (hasFiniteMultiplicities_iff _).2 fun U hU ↦ ?_
   have := hU.finiteDimensional_of_forall_isGFinite
     fun v ↦ (U.isGFinite_toRepresentation_iff v).2 (M.isGFinite v)
@@ -109,9 +108,8 @@ theorem IsIrreducible.hasFiniteMultiplicities_of_isPolarRestriction (hM : M.IsIr
       rw [mul_apply_eq_comp, mul_apply_eq_comp, hK (Algebra.subset_adjoin hu)]
   · -- By Schur's lemma nonzero elements of this algebra are bijective.
     obtain ⟨u, hu, rfl⟩ := hA a ha
-    let φ : Hom M M := ⟨{ representation k 𝔤 V u with
-      map_lie' := representation_lie_of_mem_center k 𝔤 V (hB hu) _ _ }, fun g v ↦ (hK hu g v).symm⟩
-    have hφ : ⇑φ = representation k 𝔤 V u := by ext v; simp [φ]
+    let φ := M.centralActionHom ⟨u, hB hu⟩ fun g v ↦ by simpa [centralAction_apply] using hK hu g v
+    have hφ : ⇑φ = representation k 𝔤 V u := by ext v; simp [φ, centralAction_apply]
     obtain ⟨v, hv⟩ := DFunLike.ne_iff.1 h0
     rw [← hφ] at hv ⊢
     exact ⟨hM.injective_of_ne_zero φ hv, hM.surjective_of_ne_zero φ hv⟩
@@ -136,10 +134,13 @@ every irreducible compatible `(𝔤, K)`-module is admissible. -/
 theorem IsIrreducible.hasFiniteMultiplicities_of_isCompatible_of_isPolarRestriction
     (hM : M.IsIrreducible) (hι : M.IsCompatible ι) (hAd : Ad.IsContinuousGFinite)
     (hr : IsPolarRestriction Ad r π) (hπ : ∀ x, x - π x ∈ Submodule.span k (Set.range ι)) :
-    M.ρ.HasFiniteMultiplicities :=
-  hM.hasFiniteMultiplicities_of_isPolarRestriction hr (fun E _ x _ he ↦ hι.lie_mem E (hπ x) he)
-    fun E _ ↦ (hAd.symmetricAlgebra.tprod
-      (hι.isContinuousGFinite.subrepresentation E)).isSemisimpleRepresentation
+    M.ρ.HasFiniteMultiplicities := by
+  obtain ⟨v, hv⟩ := (nontrivial_iff_exists_ne (0 : V)).1 hM.nontrivial
+  obtain ⟨E, _, hvE⟩ := (M.ρ.isGFinite_iff_exists_subrepresentation v).1 (M.isGFinite v)
+  have := (hAd.symmetricAlgebra.tprod
+    (hι.isContinuousGFinite.subrepresentation E)).isSemisimpleRepresentation
+  exact hM.hasFiniteMultiplicities_of_isPolarRestriction hr E
+    (E.toSubmodule.ne_bot_iff.2 ⟨v, hvE, hv⟩) fun x _ he ↦ hι.lie_mem E (hπ x) he
 
 /-- Under the hypotheses of
 `TauCeti.GKModule.IsIrreducible.hasFiniteMultiplicities_of_isCompatible_of_isPolarRestriction`, an
