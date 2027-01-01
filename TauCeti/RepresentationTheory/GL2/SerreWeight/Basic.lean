@@ -120,7 +120,9 @@ theorem rootCoord_central (c : ZMod f → ℤ) : rootCoord f (central f c) = 0 :
   simp
 
 @[simp]
-theorem centralCoord_central (c : ZMod f → ℤ) : centralCoord f (central f c) = c + c := (rfl)
+theorem centralCoord_central (c : ZMod f → ℤ) : centralCoord f (central f c) = c + c := by
+  ext
+  simp
 
 /-- The element `(nᵢ, -nᵢ)` of the root lattice; its root coordinate is `2n`. -/
 def rootLift (f : ℕ) : (ZMod f → ℤ) →+ GL2Weight f :=
@@ -143,8 +145,10 @@ theorem centralCoord_rootLift (n : ZMod f → ℤ) : centralCoord f (rootLift f 
 `i`, and for the positive root `z = (1, -1)` it is twice that vector. -/
 @[simp]
 theorem rootCoord_single (i : ZMod f) (z : ℤ × ℤ) :
-    rootCoord f (Pi.single i z) = Pi.single i (z.1 - z.2) :=
-  (Pi.single_op (fun _ (z : ℤ × ℤ) ↦ z.1 - z.2) (fun _ ↦ sub_self 0) i z).symm
+    rootCoord f (Pi.single i z) = Pi.single i (z.1 - z.2) := by
+  ext j
+  rw [rootCoord_apply]
+  exact Pi.apply_single (fun _ (z : ℤ × ℤ) ↦ z.1 - z.2) (fun _ ↦ sub_self 0) i z j
 
 /-- A weight is determined by its root and central coordinates. -/
 theorem eq_of_rootCoord_eq_of_centralCoord_eq {l m : GL2Weight f}
@@ -158,8 +162,10 @@ theorem eq_of_rootCoord_eq_of_centralCoord_eq {l m : GL2Weight f}
 /-- The central weights are those with zero root coordinate. -/
 theorem rootCoord_eq_zero_iff {l : GL2Weight f} :
     rootCoord f l = 0 ↔ ∃ c, central f c = l := by
-  refine ⟨fun h ↦ ⟨fun i ↦ (l i).1, funext fun i ↦ Prod.ext rfl ?_⟩, ?_⟩
-  · simpa [sub_eq_zero] using congrFun h i
+  refine ⟨fun h ↦ ⟨fun i ↦ (l i).1, funext fun i ↦ ?_⟩, ?_⟩
+  · have hi : (l i).1 = (l i).2 := by simpa [sub_eq_zero] using congrFun h i
+    rw [central_apply, Prod.ext_iff]
+    exact ⟨rfl, hi⟩
   · rintro ⟨c, rfl⟩
     exact rootCoord_central c
 
@@ -170,8 +176,8 @@ def frobeniusCentral (p f : ℕ) : AddSubgroup (GL2Weight f) :=
   ((central f).comp (mulSubShift p f)).range
 
 theorem mem_frobeniusCentral_iff {l : GL2Weight f} :
-    l ∈ frobeniusCentral p f ↔ ∃ c, central f (mulSubShift p f c) = l :=
-  AddMonoidHom.mem_range
+    l ∈ frobeniusCentral p f ↔ ∃ c, central f (mulSubShift p f c) = l := by
+  simp only [frobeniusCentral, AddMonoidHom.mem_range, AddMonoidHom.comp_apply]
 
 end GL2Weight
 
@@ -193,8 +199,10 @@ def toClass (p : ℕ) {f : ℕ} : GL2Weight f →+ GL2WeightClass p f :=
 applies to it. -/
 theorem toClass_def : toClass p = QuotientAddGroup.mk' (frobeniusCentral p f) := (rfl)
 
-theorem toClass_surjective : Function.Surjective (toClass p : GL2Weight f → GL2WeightClass p f) :=
-  QuotientAddGroup.mk'_surjective _
+theorem toClass_surjective :
+    Function.Surjective (toClass p : GL2Weight f → GL2WeightClass p f) := by
+  rw [toClass_def]
+  exact QuotientAddGroup.mk'_surjective _
 
 /-- Two weights have the same class exactly when they differ by the central weight of some
 `(p cᵢ - cᵢ₋₁)ᵢ`. -/
@@ -273,14 +281,14 @@ theorem isDeep_zero_iff : x.IsDeep 0 ↔ x.IsRegular := by
   simp [isDeep_iff, isRegular_iff]
 
 theorem IsDeep.mono (hx : x.IsDeep N) (h : M ≤ N) : x.IsDeep M :=
-  fun i ↦ by have := hx i; omega
+  isDeep_iff.2 fun i ↦ by have := isDeep_iff.1 hx i; omega
 
 theorem IsDeep.isRegular (hx : x.IsDeep N) : x.IsRegular :=
   isDeep_zero_iff.1 (hx.mono N.zero_le)
 
 /-- There are `N`-deep classes only when `2 N + 2 ≤ p`. -/
 theorem IsDeep.two_mul_add_two_le (hx : x.IsDeep N) : 2 * N + 2 ≤ p := by
-  have := hx 0
+  have := isDeep_iff.1 hx 0
   omega
 
 /-- Twisting by a power of the determinant does not change the depth. -/

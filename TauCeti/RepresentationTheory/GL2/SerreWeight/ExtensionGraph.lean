@@ -179,12 +179,12 @@ theorem translate_apply (l : GL2Weight f) (ω : ZMod f → ℤ) (i : ZMod f) :
 theorem translate_apply_of_even {l : GL2Weight f} {ω : ZMod f → ℤ} {i : ZMod f}
     (h : Even (ω (i + 1))) :
     l.translate p ω i = ((l i).1 + ω i / 2 + ω i % 2, (l i).2 - ω i / 2) :=
-  ite_eq_left h
+  (translate_apply l ω i).trans (ite_eq_left h)
 
 theorem translate_apply_of_odd {l : GL2Weight f} {ω : ZMod f → ℤ} {i : ZMod f}
     (h : Odd (ω (i + 1))) :
     l.translate p ω i = ((l i).2 - 1 - ω i / 2, (l i).1 + ω i / 2 + ω i % 2 - p + 1) :=
-  ite_eq_right (Int.not_even_iff_odd.2 h)
+  (translate_apply l ω i).trans (ite_eq_right (Int.not_even_iff_odd.2 h))
 
 @[simp]
 theorem translate_zero (l : GL2Weight f) : l.translate p 0 = l := by
@@ -476,8 +476,10 @@ theorem extensionGraphBox_eq_range (f : ℕ) [NeZero f] :
   constructor
   · intro h
     refine ⟨Finset.univ.filter (ω · = 1), funext fun i ↦ ?_⟩
-    rcases h i with hi | hi <;> simp [Finset.sum_apply, Pi.single_apply, hi]
-  · rintro ⟨A, rfl⟩ i
+    rcases mem_extensionGraphBox_iff.1 h i with hi | hi <;>
+      simp [Finset.sum_apply, Pi.single_apply, hi]
+  · rintro ⟨A, rfl⟩
+    refine mem_extensionGraphBox_iff.2 fun i ↦ ?_
     by_cases hi : i ∈ A <;> simp [Finset.sum_apply, Pi.single_apply, hi]
 
 /-- If `x` is `1`-deep, then its domain contains every vector obtained from one with entries in
