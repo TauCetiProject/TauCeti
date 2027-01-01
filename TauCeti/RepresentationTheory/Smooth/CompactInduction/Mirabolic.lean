@@ -31,7 +31,7 @@ where `V_{U,ψ}` are the twisted coinvariants for the character of `y₀`. If `y
 standard row, then `H` is the semidirect product of `U` with the mirabolic subgroup of `GL n`, and
 this is the exact sequence `0 → Φ⁺ Φ⁻ V → V → Ψ⁺ Ψ⁻ V → 0` of Bernstein and Zelevinsky, up to the
 normalization of the functors. For `n = 1` we have `H = U`
-(`TauCeti.mirabolicGL.rowStabilizer_eq_ker_block`). In this case the sequence lies behind the
+(`TauCeti.mirabolicGL.rowStabilizer_fin_one_eq_ker_block`). In this case the sequence lies behind the
 description of the Kirillov model of an irreducible infinite-dimensional complex representation of
 `GL₂`, where `V_{U,ψ}` has dimension one: the model contains the locally constant functions with
 compact support on `Fˣ`, with quotient the Jacquet module.
@@ -83,11 +83,11 @@ are conjugate to the character `ψ (x ⬝ᵥ y₀)` are the `ψ (x ⬝ᵥ y)` fo
 of `y₀`. -/
 theorem isOpenCharacterOrbit [IsOpenUnits F] {A : Type*} [CommRing A]
     (ψ : AddChar F Aˣ) {y₀ : Fin n → F} (hy₀ : y₀ ≠ 0) :
-    Representation.IsOpenCharacterOrbit (dotProductBilin F F) ψ (unipotentChar ψ y₀)
+    (dotProductBilin F F).IsOpenCharacterOrbit ψ (unipotentChar ψ y₀)
       (unipotentEquiv F n).toMonoidHom (rowStabilizer y₀)
       fun g ↦ y₀ ᵥ* (block F n g : Matrix (Fin n) (Fin n) F) where
   continuous_hom := continuous_unipotentEquiv
-  surjective_hom := (unipotentEquiv F n).surjective
+  hom_surjective := (unipotentEquiv F n).surjective
   apply_conjNormal g x := by
     have h : (block F n g : Matrix (Fin n) (Fin n) F) *ᵥ x.toAdd ⬝ᵥ y₀ =
         x.toAdd ⬝ᵥ y₀ ᵥ* (block F n g : Matrix (Fin n) (Fin n) F) := by

@@ -101,12 +101,13 @@ theorem sum_quotient_subgroupOf_out {G 𝕜 : Type*} [CommGroup G] [CommRing �
   · simp [hK _ (Subtype.prop _)]
   · push Not at hK
     obtain ⟨g, hg, hg1⟩ := hK
+    -- Written additively, `χ` is an additive character of `K / N`, and its sum vanishes.
+    have h := AddChar.sum_eq_zero_of_sub_one_mem_nonZeroDivisors
+      (φ := AddChar.toAddMonoidHomEquiv.symm (QuotientGroup.lift _ _ hN').toAdditive)
+      (b := Additive.ofMul ((⟨g, hg⟩ : K) : K ⧸ N.subgroupOf K)) (by simpa using hχ g hg hg1)
     simp_rw [← hχ']
-    refine (Additive.toMul.sum_comp _).symm.trans <|
-      AddChar.sum_eq_zero_of_sub_one_mem_nonZeroDivisors
-        (φ := AddChar.toAddMonoidHomEquiv.symm (QuotientGroup.lift _ _ hN').toAdditive)
-        (b := Additive.ofMul ((⟨g, hg⟩ : K) : K ⧸ N.subgroupOf K)) ?_
-    simpa using hχ g hg hg1
+    rw [← Additive.toMul.sum_comp]
+    simpa using h
 
 /-- **Finite Fourier inversion at the identity.** Let `c` be a pairing of commutative groups `P` and
 `Q`, and let `N_P ≤ K_P` and `N_Q ≤ K_Q` be pairs of subgroups of finite index such that `c` is

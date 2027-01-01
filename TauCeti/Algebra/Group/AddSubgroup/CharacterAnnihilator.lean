@@ -103,14 +103,14 @@ theorem pairingChar_sub {M : Type*} [CommGroup M] (L : V →ₗ[R] W →ₗ[R] R
     (w w' : W) : L.pairingChar ψ (w - w') = L.pairingChar ψ w / L.pairingChar ψ w' := by
   rw [eq_div_iff_mul_eq', ← pairingChar_add, sub_add_cancel]
 
-/-- If every element of `V` outside `P'` is separated from `P'` by a character `v ↦ ψ (L v w)`, and
+/-- If every element of `P` outside `P'` is separated from `P'` by a character `v ↦ ψ (L v w)`, and
 distinct values of `ψ` differ by units of `A`, then the order of a finite subquotient `P / P'` is
 invertible in `A`. -/
 theorem isUnit_card_quotient_of_forall_notMem {A : Type*} [CommRing A]
     {L : V →ₗ[R] W →ₗ[R] R} {ψ : AddChar R Aˣ}
     (hψ : ∀ r, ψ r ≠ 1 → IsUnit ((ψ r : A) - 1)) {P P' : AddSubgroup V}
     [Finite (P.toSubgroup ⧸ P'.toSubgroup.subgroupOf P.toSubgroup)]
-    (h : ∀ x ∉ P', ∃ w, ψ (L x w) ≠ 1 ∧ ∀ x' ∈ P', ψ (L x' w) = 1) :
+    (h : ∀ x ∈ P, x ∉ P' → ∃ w, ψ (L x w) ≠ 1 ∧ ∀ x' ∈ P', ψ (L x' w) = 1) :
     IsUnit (Nat.card (P.toSubgroup ⧸ P'.toSubgroup.subgroupOf P.toSubgroup) : A) := by
   -- An element of prime order `p` is sent by one of the characters to `ζ ≠ 1` with `ζ ^ p = 1`.
   refine TauCeti.isUnit_natCast_of_forall_prime_dvd Nat.card_pos.ne' fun p hp hd ↦ ?_
@@ -125,7 +125,7 @@ theorem isUnit_card_quotient_of_forall_notMem {A : Type*} [CommRing A]
     have h1 := pow_orderOf_eq_one (x : P.toSubgroup ⧸ P'.toSubgroup.subgroupOf P.toSubgroup)
     rwa [hc, ← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf,
       Multiplicative.mem_toSubgroup] at h1
-  obtain ⟨y, hy, hy'⟩ := h _ hx
+  obtain ⟨y, hy, hy'⟩ := h _ ((Multiplicative.mem_toSubgroup _ _).1 x.property) hx
   refine hp.isUnit_natCast_of_pow_eq_one (k := 1) ?_ (hψ _ hy)
   have h1 := hy' _ hxp
   rw [← L.pairingChar_apply, map_pow, pairingChar_apply] at h1

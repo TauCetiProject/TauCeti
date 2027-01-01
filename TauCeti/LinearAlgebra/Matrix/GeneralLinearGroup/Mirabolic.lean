@@ -80,7 +80,7 @@ orbit. For `n = 1` it is the subgroup above.
   unipotent radical through `a`.
 * `TauCeti.mirabolicGL.range_vecMul_block`: the orbit of a nonzero row consists of all nonzero
   rows.
-* `TauCeti.mirabolicGL.rowStabilizer_eq_ker_block`: for `n = 1`, the stabilizer of a nonzero row is
+* `TauCeti.mirabolicGL.rowStabilizer_fin_one_eq_ker_block`: for `n = 1`, the stabilizer of a nonzero row is
   the unipotent radical.
 
 ## References
@@ -477,7 +477,7 @@ theorem range_vecMul_block {y₀ : Fin n → D} (hy₀ : y₀ ≠ 0) :
     exact ⟨mk a 0, by simpa using ha⟩
 
 /-- For `GL₂` and a nonzero row `y`, the stabilizer of `y` is the unipotent radical. -/
-theorem rowStabilizer_eq_ker_block {y : Fin 1 → D} (hy : y ≠ 0) :
+theorem rowStabilizer_fin_one_eq_ker_block {y : Fin 1 → D} (hy : y ≠ 0) :
     rowStabilizer y = (block D 1).ker := by
   have hy0 : y 0 ≠ 0 := fun h ↦ hy (funext fun i ↦ by rwa [Subsingleton.elim i 0])
   ext g

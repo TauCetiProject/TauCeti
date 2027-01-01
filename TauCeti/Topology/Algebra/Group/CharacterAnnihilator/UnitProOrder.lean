@@ -72,7 +72,7 @@ theorem HasCharacterReflexiveSubgroups.hasUnitProOrder [TopologicalSpace X]
   rw [← Subgroup.index_eq_card]
   refine IsUnit.natCast_of_dvd ?_ (Subgroup.index_dvd_of_le hUN)
   rw [Subgroup.index_eq_card]
-  refine isUnit_card_quotient_of_forall_notMem (L := L) hψ fun x hx ↦ ?_
+  refine isUnit_card_quotient_of_forall_notMem (L := L) hψ fun x _ hx ↦ ?_
   rw [hU.mem_iff] at hx
   push Not at hx
   obtain ⟨y, hy, hxy⟩ := hx

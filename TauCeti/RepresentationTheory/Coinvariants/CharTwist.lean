@@ -157,6 +157,8 @@ normal subgroup `N`, as a representation of a subgroup `H` whose elements fix `�
 is the restriction to `H` of Mathlib's `Representation.toCoinvariants`. -/
 noncomputable def toTwistedCoinvariants :
     Representation k H (Coinvariants (charTwist θ⁻¹ (ρ.comp N.subtype))) :=
+  -- `Coinvariants σ` is `V ⧸ Coinvariants.ker σ` by definition, and `Coinvariants.mk σ` is the
+  -- quotient map `Submodule.mkQ`. The lemmas below on `Coinvariants.mk` rest on this.
   (ρ.twistedCoinvariantsKer hθ).quotient
 
 /-- The quotient map from the restriction of `ρ` to `H` to the twisted coinvariants. -/
@@ -177,7 +179,7 @@ theorem toTwistedCoinvariantsMkQ_surjective :
 @[simp]
 theorem toTwistedCoinvariants_apply_mk (h : H) (v : V) :
     ρ.toTwistedCoinvariants hθ h (Coinvariants.mk _ v) = Coinvariants.mk _ (ρ h v) :=
-  (rfl)
+  (ρ.twistedCoinvariantsKer hθ).quotient_apply_mk h v
 
 /-- The elements of `N` in `H` act on the twisted coinvariants by the character `θ`. -/
 theorem toTwistedCoinvariants_apply_of_mem {h : H} (hh : (h : G) ∈ N)

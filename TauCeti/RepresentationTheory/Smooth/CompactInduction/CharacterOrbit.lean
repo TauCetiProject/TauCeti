@@ -17,7 +17,7 @@ Let `N` be a normal subgroup of a topological group `G`, the image of a commutat
 group `X` that is paired with `Y` by `(x, y) ↦ ψ (L x y)`. The conjugates of a character `θ` of `N`
 are then given by points of `Y`: conjugation by `g` carries `θ` to the character of a point `q g`.
 Let `H` be the stabilizer of `θ`, and suppose that the orbit map `q : G → Y` is continuous and open
-(`Representation.IsOpenCharacterOrbit`).
+(`LinearMap.IsOpenCharacterOrbit`).
 
 For a smooth representation `V` of `G`, write `V_{N,θ}` for the twisted coinvariants
 (`Representation.toTwistedCoinvariants`), a representation of `H`. This file shows that the map
@@ -41,21 +41,21 @@ The mirabolic subgroup of `GL (n + 1)` over a nonarchimedean local field is trea
 
 ## Main definitions
 
-* `Representation.IsOpenCharacterOrbit`: the conjugates of `θ` form an open orbit in `Y`.
-* `Representation.IsOpenCharacterOrbit.toCoind`: the map `v ↦ (g ↦ [ρ g v])`.
-* `Representation.IsOpenCharacterOrbit.coinvariantsKerEquivCompactInduction`: if the orbit is
+* `LinearMap.IsOpenCharacterOrbit`: the conjugates of `θ` form an open orbit in `Y`.
+* `LinearMap.IsOpenCharacterOrbit.toCoind`: the map `v ↦ (g ↦ [ρ g v])`.
+* `LinearMap.IsOpenCharacterOrbit.coinvariantsKerEquivCompactInduction`: if the orbit is
   `Y \ {0}`, the isomorphism of the kernel of `V → V_N` with `c-Ind_H^G V_{N,θ}`.
-* `Representation.IsOpenCharacterOrbit.compactInductionToRep`: the resulting embedding
+* `LinearMap.IsOpenCharacterOrbit.compactInductionToRep`: the resulting embedding
   `c-Ind_H^G V_{N,θ} → V`.
 
 ## Main results
 
-* `Representation.IsOpenCharacterOrbit.toCoind_apply_mem_compactInduction`,
-  `Representation.IsOpenCharacterOrbit.eq_zero_of_toCoind_apply_eq_zero`,
-  `Representation.IsOpenCharacterOrbit.exists_toCoind_apply_eq`: the vectors supported on the orbit
+* `LinearMap.IsOpenCharacterOrbit.toCoind_apply_mem_compactInduction`,
+  `LinearMap.IsOpenCharacterOrbit.eq_zero_of_toCoind_apply_eq_zero`,
+  `LinearMap.IsOpenCharacterOrbit.exists_toCoind_apply_eq`: the vectors supported on the orbit
   map injectively into the compact induction, and onto it.
-* `Representation.IsOpenCharacterOrbit.compactInductionToRep_injective`,
-  `Representation.IsOpenCharacterOrbit.exact_compactInductionToRep_toCoinvariantsMkQ`: the exact
+* `LinearMap.IsOpenCharacterOrbit.compactInductionToRep_injective`,
+  `LinearMap.IsOpenCharacterOrbit.exact_compactInductionToRep_toCoinvariantsMkQ`: the exact
   sequence.
 
 ## References
@@ -68,9 +68,9 @@ The mirabolic subgroup of `GL (n + 1)` over a nonarchimedean local field is trea
 
 public section
 
-open Multiplicative TauCeti Topology Function
+open Multiplicative Representation TauCeti Topology Function
 
-namespace Representation
+namespace LinearMap
 
 variable {R X Y A G V : Type*} [CommSemiring R] [AddCommGroup X] [Module R X]
   [TopologicalSpace X] [AddCommGroup Y] [Module R Y]
@@ -86,7 +86,7 @@ open subset of `Y`. -/
 structure IsOpenCharacterOrbit (L : X →ₗ[R] Y →ₗ[R] R) (ψ : AddChar R Aˣ) (θ : N →* Aˣ)
     (e : Multiplicative X →* N) (H : Subgroup G) (q : G → Y) : Prop where
   continuous_hom : Continuous e
-  surjective_hom : Surjective e
+  hom_surjective : Surjective e
   apply_conjNormal (g : G) (x : Multiplicative X) :
     θ (MulAut.conjNormal g (e x)) = ψ (L x.toAdd (q g))
   continuous_orbit : Continuous q
@@ -101,7 +101,7 @@ variable {L : X →ₗ[R] Y →ₗ[R] R} {ψ : AddChar R Aˣ} {θ : N →* Aˣ} 
 /-- The elements of `H` fix the character `θ`. -/
 theorem apply_conjNormal_of_mem (h : IsOpenCharacterOrbit L ψ θ e H q) :
     ∀ g ∈ H, ∀ n, θ (MulAut.conjNormal g n) = θ n := fun g hg n ↦ by
-  obtain ⟨x, rfl⟩ := h.surjective_hom n
+  obtain ⟨x, rfl⟩ := h.hom_surjective n
   have h1 := h.apply_conjNormal 1 x
   rw [map_one, MulAut.one_apply] at h1
   rw [h.apply_conjNormal, h1, (h.orbit_eq_iff g 1).2 (by simpa using hg)]
@@ -114,7 +114,7 @@ theorem apply_mem_coinvariantsKer_iff (h : IsOpenCharacterOrbit L ψ θ e H q)
       v ∈ Coinvariants.ker (charTwist (L.pairingChar ψ (q g))⁻¹ (ρ.comp (N.subtype.comp e))) := by
   rw [ρ.apply_mem_coinvariantsKer_charTwist_inv_iff (g := g)
     (θ' := θ.comp (MulAut.conjNormal g).toMonoidHom) fun _ ↦ rfl,
-    ← coinvariantsKer_comp_of_surjective _ e h.surjective_hom]
+    ← coinvariantsKer_comp_of_surjective _ e h.hom_surjective]
   have : (charTwist (θ.comp (MulAut.conjNormal g).toMonoidHom)⁻¹ (ρ.comp N.subtype)).comp e =
       charTwist (L.pairingChar ψ (q g))⁻¹ (ρ.comp (N.subtype.comp e)) := by
     ext x v
@@ -282,7 +282,7 @@ theorem coinvariantsKer_charTwist_inv_pairingChar_zero :
       Coinvariants.ker (ρ.comp N.subtype) := by
   have h1 : (L.pairingChar ψ 0)⁻¹ = 1 := by ext; simp
   rw [h1, charTwist_one, ← MonoidHom.comp_assoc,
-    coinvariantsKer_comp_of_surjective _ e h.surjective_hom]
+    coinvariantsKer_comp_of_surjective _ e h.hom_surjective]
 
 omit [IsTopologicalGroup G] [ρ.IsSmooth] [IsTopologicalAddGroup X] [IsTopologicalAddGroup Y] in
 include h hq in
@@ -294,12 +294,25 @@ private theorem mem_coinvariantsKer_iff {v : V} :
   rw [← h.coinvariantsKer_charTwist_inv_pairingChar_zero ρ]
   simp [hq]
 
+omit [TopologicalSpace G] [IsTopologicalGroup G] [ρ.IsSmooth] in
+variable (N) in
+/-- The inclusion into `V` of the kernel of `V → V_N`. -/
+private noncomputable def coinvariantsKerSubtype : (ρ.toCoinvariantsKer N).IntertwiningMap ρ where
+  toLinearMap := Submodule.subtype _
+  isIntertwining' _ := rfl
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] [ρ.IsSmooth] in
+@[simp]
+private theorem coinvariantsKerSubtype_apply (v : Coinvariants.ker (ρ.comp N.subtype)) :
+    coinvariantsKerSubtype N ρ v = v :=
+  (rfl)
+
 omit [IsTopologicalAddGroup X] in
 /-- The map `v ↦ (g ↦ [ρ g v])` from `V(N)` to the compact induction. -/
 private noncomputable def kerToCompactInduction :
     (ρ.toCoinvariantsKer N).IntertwiningMap
       (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction.toRepresentation :=
-  ((h.toCoind ρ).comp ⟨Submodule.subtype _, fun _ ↦ rfl⟩).codRestrict _ fun v ↦
+  ((h.toCoind ρ).comp (coinvariantsKerSubtype N ρ)).codRestrict _ fun v ↦
     h.toCoind_apply_mem_compactInduction ρ hL.hasCharacterReflexiveSubgroups
       hL.setOf_apply_eq_one_mem_nhds hL.isUnit_sub_one
       ((h.mem_coinvariantsKer_iff ρ hq).1 v.property)
@@ -307,7 +320,8 @@ private noncomputable def kerToCompactInduction :
 omit [IsTopologicalAddGroup X] in
 private theorem coe_kerToCompactInduction_apply (v : Coinvariants.ker (ρ.comp N.subtype)) :
     (h.kerToCompactInduction ρ hL hq v).val = h.toCoind ρ v :=
-  IntertwiningMap.codRestrict_apply_coe _ _ _ v
+  (IntertwiningMap.codRestrict_apply_coe _ _ _ v).trans <| by
+    rw [IntertwiningMap.comp_apply, coinvariantsKerSubtype_apply]
 
 private theorem kerToCompactInduction_bijective :
     Bijective (h.kerToCompactInduction ρ hL hq) := by
@@ -344,7 +358,7 @@ induction `c-Ind_H^G V_{N,θ}` into `V`. It sends a function `f` to the vector `
 noncomputable def compactInductionToRep :
     IntertwiningMap
       (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction.toRepresentation ρ :=
-  IntertwiningMap.comp ⟨Submodule.subtype _, fun _ ↦ rfl⟩
+  (coinvariantsKerSubtype N ρ).comp
     (h.coinvariantsKerEquivCompactInduction ρ hL hq).symm.toIntertwiningMap
 
 /-- The embedding of the compact induction sends the function `g ↦ [ρ g v]` back to `v`. -/
@@ -352,8 +366,10 @@ noncomputable def compactInductionToRep :
 theorem compactInductionToRep_coinvariantsKerEquivCompactInduction
     (v : Coinvariants.ker (ρ.comp N.subtype)) :
     h.compactInductionToRep ρ hL hq
-      (h.coinvariantsKerEquivCompactInduction ρ hL hq v) = v :=
-  congrArg Subtype.val ((h.coinvariantsKerEquivCompactInduction ρ hL hq).symm_apply_apply v)
+      (h.coinvariantsKerEquivCompactInduction ρ hL hq v) = v := by
+  rw [compactInductionToRep, IntertwiningMap.comp_apply, Equiv.coe_toIntertwiningMap,
+    (h.coinvariantsKerEquivCompactInduction ρ hL hq).symm_apply_apply,
+    coinvariantsKerSubtype_apply]
 
 /-- The function `f` in the compact induction is `g ↦ [ρ g v]` for its image `v` in `V`. -/
 @[simp]
@@ -384,4 +400,4 @@ theorem exact_compactInductionToRep_toCoinvariantsMkQ :
 
 end IsOpenCharacterOrbit
 
-end Representation
+end LinearMap
