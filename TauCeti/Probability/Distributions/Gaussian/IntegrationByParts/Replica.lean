@@ -16,7 +16,6 @@ import TauCeti.MeasureTheory.Integral.Tilted.Deriv
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
 import TauCeti.Probability.Distributions.Gaussian.Tilted
-import TauCeti.Probability.Distributions.Gaussian.Transforms
 import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Moments.Covariance.Sum
 import TauCeti.Probability.Moments.Variance
@@ -303,23 +302,6 @@ theorem IsGaussianProcess.integral_sub_smul_integral_pi_tilted {W : Ω → ℝ} 
 
 section Fibers
 
-omit [Countable S] in
-/-- In a mean over replicas, the replica `σ r₀` takes the value `s` with the probability `ν {s}`. -/
-private theorem measureReal_pi_eval_eq {ν : Measure S} [IsZeroOrProbabilityMeasure ν] (r₀ : R)
-    (s : S) : (Measure.pi fun _ : R ↦ ν).real {σ | σ r₀ = s} = ν.real {s} := by
-  have : Nonempty R := ⟨r₀⟩
-  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
-  · simp [pi_zero_measure]
-  · exact (measurePreserving_eval (fun _ : R ↦ ν) r₀).measureReal_preimage
-      (measurableSet_singleton s).nullMeasurableSet
-
-omit [MeasurableSpace S] [Fintype R] [NormedSpace ℝ F] [Countable S]
-  [MeasurableSingletonClass S] in
-private theorem norm_indicator_le {φ : (R → S) → F} {M : ℝ} (hφ : ∀ σ, ‖φ σ‖ ≤ M) (A : Set (R → S))
-    (σ : R → S) : ‖A.indicator φ σ‖ ≤ A.indicator (fun _ ↦ |M|) σ := by
-  rw [norm_indicator_eq_indicator_norm]
-  exact indicator_le_indicator ((hφ σ).trans (le_abs_self M))
-
 omit [NormedSpace ℝ F] in
 /-- The part of a mean over replicas where the replica `σ r₀` has the value `s`. -/
 private theorem integral_norm_indicator_le {ν : Measure S} [IsZeroOrProbabilityMeasure ν] (r₀ : R)
@@ -327,8 +309,16 @@ private theorem integral_norm_indicator_le {ν : Measure S} [IsZeroOrProbability
     ∫ σ, ‖{σ | σ r₀ = s}.indicator φ σ‖ ∂Measure.pi (fun _ : R ↦ ν) ≤ |M| * ν.real {s} := by
   have hA : MeasurableSet {σ : R → S | σ r₀ = s} := .of_discrete
   refine (integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _)
-    ((integrable_const |M|).indicator hA) (.of_forall (norm_indicator_le hφ _))).trans_eq ?_
-  rw [integral_indicator_const _ hA, measureReal_pi_eval_eq, smul_eq_mul, mul_comm]
+    ((integrable_const |M|).indicator hA) (.of_forall fun σ ↦ ?_)).trans_eq ?_
+  · simp only [norm_indicator_eq_indicator_norm]
+    exact indicator_le_indicator ((hφ σ).trans (le_abs_self M))
+  rw [integral_indicator_const _ hA, smul_eq_mul, mul_comm]
+  congr 1
+  have : Nonempty R := ⟨r₀⟩
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · simp [pi_zero_measure]
+  · exact (measurePreserving_eval (fun _ : R ↦ ν) r₀).measureReal_preimage
+      (measurableSet_singleton s).nullMeasurableSet
 
 /-- A mean over replicas is the sum over the values `s` of the replica `σ r₀`. -/
 private theorem hasSum_integral_pi_indicator {ν : Measure S} [IsZeroOrProbabilityMeasure ν]
@@ -381,71 +371,6 @@ private theorem hasSum_integral_integral_pi_tilted {y : S → Ω → ℝ}
 
 end Fibers
 
-omit [Countable S] in
-/-- The mass of `s` under `μ.tilted f` is at most `μ {s} / μ {a} * exp (f s - f a)`. -/
-private theorem measureReal_tilted_singleton_le (f : S → ℝ) {a : S} (ha : μ.real {a} ≠ 0) (s : S) :
-    (μ.tilted f).real {s} ≤ μ.real {s} / μ.real {a} * exp (f s - f a) := by
-  have _ : 0 < μ.real {a} := measureReal_nonneg.lt_of_ne ha.symm
-  by_cases hf : Integrable (fun s ↦ exp (f s)) μ; swap
-  · rw [tilted_of_not_integrable hf]
-    simp only [measureReal_zero, Pi.zero_apply]
-    positivity
-  have hZ : μ.real {a} * exp (f a) ≤ ∫ s, exp (f s) ∂μ := by
-    have h := setIntegral_le_integral (s := {a}) hf (.of_forall fun _ ↦ (exp_pos _).le)
-    rwa [integral_singleton, smul_eq_mul] at h
-  rw [measureReal_def, TauCeti.tilted_singleton, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal (div_nonneg (exp_pos _).le (integral_nonneg fun _ ↦ (exp_pos _).le)),
-    ← measureReal_def]
-  calc exp (f s) / (∫ x, exp (f x) ∂μ) * μ.real {s}
-      ≤ exp (f s) / (μ.real {a} * exp (f a)) * μ.real {s} := by gcongr
-    _ = _ := by rw [exp_sub]; field_simp
-
-/-- For jointly Gaussian `X`, `Y` and `Z`, a bound of `E[|X - E X| exp (Y - Z)]` by the means and
-variances. -/
-private theorem integral_abs_sub_mul_exp_sub_le {X Y Z : Ω → ℝ}
-    (hX : MemLp X 2 P) (hY : MemLp Y 2 P) (hZ : MemLp Z 2 P)
-    (hYZ : HasGaussianLaw (fun ω ↦ Y ω - Z ω) P) {v : ℝ}
-    (hXv : Var[X; P] ≤ v) (hYv : Var[Y; P] ≤ v) (hZv : Var[Z; P] ≤ v) :
-    Integrable (fun ω ↦ |X ω - P[X]| * exp (Y ω - Z ω)) P ∧
-      ∫ ω, |X ω - P[X]| * exp (Y ω - Z ω) ∂P ≤ exp (P[Y] - P[Z]) * ((v + exp (8 * v)) / 2) := by
-  have := hYZ.isProbabilityMeasure
-  set m := P[Y] - P[Z]
-  have hmD : P[fun ω ↦ Y ω - Z ω] = m :=
-    integral_sub (hY.integrable one_le_two) (hZ.integrable one_le_two)
-  have hD : Var[fun ω ↦ Y ω - Z ω; P] ≤ 4 * v :=
-    (TauCeti.variance_sub_le_two_mul_add hY hZ).trans (by linarith)
-  have hg : HasGaussianLaw (fun ω ↦ 2 * (Y ω - Z ω)) P := by
-    simpa using hYZ.map_fun ((2 : ℝ) • ContinuousLinearMap.id ℝ ℝ)
-  have hsq : Integrable (fun ω ↦ (X ω - P[X]) ^ 2) P := (hX.sub (memLp_const _)).integrable_sq
-  have hexp : Integrable (fun ω ↦ exp (2 * (Y ω - Z ω))) P := by
-    simpa using hYZ.integrable_exp_mul_gaussianReal 2
-  have hI : Integrable (fun ω ↦ exp m * (((X ω - P[X]) ^ 2 +
-      exp (-(2 * m)) * exp (2 * (Y ω - Z ω))) / 2)) P :=
-    ((hsq.add (hexp.const_mul _)).div_const 2).const_mul _
-  have hle (ω : Ω) : |X ω - P[X]| * exp (Y ω - Z ω) ≤ exp m * (((X ω - P[X]) ^ 2 +
-      exp (-(2 * m)) * exp (2 * (Y ω - Z ω))) / 2) := by
-    have e1 : exp (Y ω - Z ω) = exp m * exp (Y ω - Z ω - m) := by rw [← exp_add]; ring_nf
-    have e2 : exp (-(2 * m)) * exp (2 * (Y ω - Z ω)) = exp (Y ω - Z ω - m) ^ 2 := by
-      rw [sq, ← exp_add, ← exp_add]
-      ring_nf
-    rw [e1, e2, mul_left_comm]
-    refine mul_le_mul_of_nonneg_left ?_ (exp_pos m).le
-    nlinarith [sq_nonneg (|X ω - P[X]| - exp (Y ω - Z ω - m)), sq_abs (X ω - P[X])]
-  have hm1 : AEStronglyMeasurable (fun ω ↦ |X ω - P[X]| * exp (Y ω - Z ω)) P :=
-    (hX.aestronglyMeasurable.sub aestronglyMeasurable_const).norm.mul
-      (continuous_exp.comp_aestronglyMeasurable (hY.sub hZ).aestronglyMeasurable)
-  have hi := hI.mono' hm1 (.of_forall fun ω ↦ by
-    rw [norm_of_nonneg (by positivity)]; exact hle ω)
-  refine ⟨hi, (integral_mono hi hI hle).trans ?_⟩
-  have hE : ∫ ω, exp (2 * (Y ω - Z ω)) ∂P =
-      exp (2 * m + 2 ^ 2 * Var[fun ω ↦ Y ω - Z ω; P] / 2) := by
-    rw [hg.integral_exp, integral_const_mul, hmD, variance_const_mul]
-  rw [integral_const_mul, integral_div, integral_add hsq (hexp.const_mul _),
-    ← variance_eq_integral hX.aemeasurable]
-  rw [integral_const_mul, hE, ← exp_add]
-  gcongr
-  linarith
-
 /-- The expected mean of `|x s - E x s|` is finite: its series over `s` converges. -/
 private theorem summable_integral_abs_sub_mul_tilted {x y : S → Ω → ℝ}
     (hxy : IsGaussianProcess (Sum.elim x y) P) {v : ℝ} (hx : ∀ s, Var[x s; P] ≤ v)
@@ -465,21 +390,32 @@ private theorem summable_integral_abs_sub_mul_tilted {x y : S → Ω → ℝ}
     have h := setIntegral_le_integral (s := (u : Set S)) hμ (.of_forall fun _ ↦ (exp_pos _).le)
     rw [setIntegral_finset _ hμ.integrableOn] at h
     simpa only [smul_eq_mul] using h
-  refine (hsum.mul_right (exp (-P[y a]) * ((v + exp (8 * v)) / 2) / μ.real {a})).of_nonneg_of_le
+  refine (hsum.mul_right (√v * exp (-P[y a] + 4 * v) / μ.real {a})).of_nonneg_of_le
     (fun s ↦ by positivity) fun s ↦ ?_
-  obtain ⟨hi, hle⟩ := integral_abs_sub_mul_exp_sub_le (hxg s).memLp_two (hyg s).memLp_two
-    (hyg a).memLp_two (hxy.comp_right Sum.inr).hasGaussianLaw_fun_sub (hx s) (hy s) (hy a)
+  have hX : MemLp (fun ω ↦ x s ω - P[x s]) 2 P := (hxg s).memLp_two.sub (memLp_const _)
+  have hD : HasGaussianLaw (fun ω ↦ y s ω - y a ω) P :=
+    (hxy.comp_right Sum.inr).hasGaussianLaw_fun_sub
+  have hDv : Var[fun ω ↦ y s ω - y a ω; P] ≤ 4 * v :=
+    (TauCeti.variance_sub_le_two_mul_add (hyg s).memLp_two (hyg a).memLp_two).trans
+      (by linarith [hy s, hy a])
   calc ∫ ω, |x s ω - P[x s]| * (μ.tilted (y · ω)).real {s} ∂P
       ≤ ∫ ω, μ.real {s} / μ.real {a} * (|x s ω - P[x s]| * exp (y s ω - y a ω)) ∂P := by
-        refine integral_mono_of_nonneg (.of_forall fun ω ↦ by positivity) (hi.const_mul _)
+        refine integral_mono_of_nonneg (.of_forall fun ω ↦ by positivity)
+          ((hX.abs.integrable_mul (hD.memLp_exp (p := 2) ENNReal.ofNat_ne_top)).const_mul _)
           (.of_forall fun ω ↦ ?_)
         simp only
         rw [mul_left_comm]
-        exact mul_le_mul_of_nonneg_left (measureReal_tilted_singleton_le _ ha s) (abs_nonneg _)
-    _ ≤ μ.real {s} / μ.real {a} * (exp (P[y s] - P[y a]) * ((v + exp (8 * v)) / 2)) := by
+        exact mul_le_mul_of_nonneg_left (Measure.measureReal_tilted_singleton_le ha _ s)
+          (abs_nonneg _)
+    _ ≤ μ.real {s} / μ.real {a} * (√v * exp (P[y s] - P[y a] + 4 * v)) := by
         rw [integral_const_mul]
         gcongr
-    _ = _ := by rw [sub_eq_add_neg, exp_add]; ring
+        refine (hD.integral_abs_mul_exp_le hX).trans ?_
+        rw [← variance_eq_integral (hxg s).aemeasurable,
+          integral_sub (hyg s).integrable (hyg a).integrable]
+        gcongr
+        exact hx s
+    _ = _ := by rw [sub_eq_add_neg, add_assoc, exp_add]; ring
 
 /-- The probability of `s` under `μ.tilted (y · ω)` is integrable, and the expectations are
 summable. -/
@@ -520,7 +456,7 @@ private theorem integral_sub_smul_integral_pi_tilted_indicator {x y : S → Ω �
     ext o
     cases o <;> rfl
   rw [hproc.integral_sub_smul_integral_pi_tilted (hcov s)
-    (fun σ ↦ (norm_indicator_le hφ _ σ).trans (indicator_le_self' (fun _ _ ↦ abs_nonneg M) σ))]
+    fun σ ↦ (norm_indicator_le_norm_self _ _).trans (hφ σ)]
   refine integral_congr_ae (.of_forall fun ω ↦ integral_congr_ae (.of_forall fun τ ↦ ?_))
   by_cases hτ : τ (some r₀) = s <;> simp [hτ]
 

@@ -35,29 +35,6 @@ namespace ProbabilityTheory
 
 variable {S Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
 
-/-- If `E |Y - m| ≤ K`, then `E [exp Y; A] ≥ exp (m - K / P A) P A` for every event `A`. -/
-private theorem ofReal_exp_sub_mul_le_setLIntegral {Y : Ω → ℝ} (hY : Integrable Y P) {m K : ℝ}
-    (hK : ∫ ω, |Y ω - m| ∂P ≤ K) {A : Set Ω} :
-    ENNReal.ofReal (exp (m - K / P.real A)) * P A ≤ ∫⁻ ω in A, ENNReal.ofReal (exp (Y ω)) ∂P := by
-  rcases eq_or_ne (P A) 0 with hA | hA
-  · simp [hA]
-  have := cond_isProbabilityMeasure hA
-  have hYA : Integrable Y P[|A] := hY.restrict.smul_measure (ENNReal.inv_ne_top.2 hA)
-  have h1 : ∫ ω, |Y ω - m| ∂P[|A] ≤ K / P.real A := by
-    simp only [cond, integral_smul_measure, ENNReal.toReal_inv, smul_eq_mul, ← measureReal_def,
-      ← div_eq_inv_mul]
-    gcongr
-    exact (setIntegral_le_integral (hY.sub (integrable_const m)).abs
-      (.of_forall fun _ ↦ abs_nonneg _)).trans hK
-  have h2 := (abs_integral_le_integral_abs (f := fun ω ↦ Y ω - m)).trans h1
-  rw [integral_sub hYA (integrable_const m), integral_const, probReal_univ, one_smul] at h2
-  have h3 := (ENNReal.ofReal_le_ofReal (exp_le_exp.2 (by linarith [(abs_le.1 h2).1] :
-    m - K / P.real A ≤ ∫ ω, Y ω ∂P[|A]))).trans
-      (TauCeti.ofReal_exp_integral_le_lintegral_ofReal_exp hYA)
-  rw [cond, lintegral_smul_measure, smul_eq_mul] at h3
-  refine (mul_le_mul_left h3 _).trans_eq ?_
-  rw [mul_right_comm, ENNReal.inv_mul_cancel hA (measure_ne_top _ _), one_mul]
-
 /-- Let `y` be a random field on a countable set `S`, and let `E |y s - m s| ≤ K` for all `s`. If
 `∫ exp (y s) dμ(s)` is finite with positive probability, then `∫ exp (m s) dμ(s)` is finite. -/
 theorem integrable_exp_of_integral_abs_sub_le [MeasurableSpace S] [Countable S]
@@ -76,13 +53,27 @@ theorem integrable_exp_of_integral_abs_sub_le [MeasurableSpace S] [Countable S]
     exact mem_iUnion.2 ⟨n, hn.le⟩
   set A := {ω | Z ω ≤ n}
   set c := K / P.real A
+  have hA : 0 < P.real A := ENNReal.toReal_pos hn (measure_ne_top _ _)
+  have hmean (s : S) : m s - c ≤ ⨍ ω in A, y s ω ∂P := by
+    have h1 : ∫ ω in A, (m s - y s ω) ∂P ≤ K := by
+      have hi : Integrable (fun ω ↦ |y s ω - m s|) P := ((hy s).sub (integrable_const _)).abs
+      refine (integral_mono ((integrable_const _).sub (hy s).restrict) hi.restrict fun ω ↦ ?_).trans
+        ((setIntegral_le_integral hi (.of_forall fun _ ↦ abs_nonneg _)).trans (hK s))
+      exact (le_abs_self _).trans_eq (abs_sub_comm _ _)
+    rw [integral_sub (integrable_const _) (hy s).restrict, setIntegral_const, smul_eq_mul] at h1
+    have hc : c * P.real A = K := div_mul_cancel₀ _ hA.ne'
+    rw [setAverage_eq, smul_eq_mul, ← div_eq_inv_mul, le_div_iff₀ hA]
+    linear_combination h1 - hc
   have hle : ∫⁻ s, ENNReal.ofReal (exp (m s - c)) * P A ∂μ ≤ n * P A :=
     calc _ ≤ ∑' s, ∫⁻ ω in A, ENNReal.ofReal (exp (y s ω)) * μ {s} ∂P := by
           rw [lintegral_countable']
           refine tsum_le_tsum fun s ↦ ?_
           rw [lintegral_mul_const'' _ (hm s).restrict]
           gcongr
-          exact ofReal_exp_sub_mul_le_setLIntegral (hy s) (hK s)
+          refine le_trans ?_ (hy s).restrict.ofReal_exp_average_mul_le_lintegral
+          rw [Measure.restrict_apply_univ]
+          gcongr
+          exact hmean s
       _ = ∫⁻ ω in A, Z ω ∂P := by
           simp only [Z, lintegral_countable']
           exact (lintegral_tsum fun s ↦ ((hm s).mul_const _).restrict).symm

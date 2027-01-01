@@ -165,30 +165,20 @@ theorem pi_mul_ofReal_exp_le_pow_mul_setLIntegral_betaGasWeight {c : ℝ≥0∞}
       ((Measure.pi (fun _ : Fin n ↦ μ) A).toReal⁻¹ *
         ∫ x in A, Real.log (betaGasWeight n β V x) ∂Measure.pi fun _ : Fin n ↦ μ)) ≤
       c ^ n * ∫⁻ x in A, ENNReal.ofReal (betaGasWeight n β V x) := by
-  rcases eq_or_ne (Measure.pi (fun _ : Fin n ↦ μ) A) 0 with hA0 | hA0
-  · simp [hA0]
   have : NullSingletonClass μ :=
     NullSingletonClass.of_absolutelyContinuous (Measure.absolutelyContinuous_of_le_smul hμ)
   set P := Measure.pi fun _ : Fin n ↦ μ
-  have hPA : P A ≠ ∞ := measure_ne_top P A
   have hlogw := integrable_log_betaGasWeight_pi (μ := μ) n β hV hlog
-  have : IsProbabilityMeasure P[|A] := ProbabilityTheory.cond_isProbabilityMeasure hA0
-  -- Jensen's inequality for the conditional law on `A`.
-  have hJ := TauCeti.ofReal_exp_integral_le_lintegral_ofReal_exp (μ := P[|A])
-    (hlogw.restrict.smul_measure (ENNReal.inv_ne_top.mpr hA0))
-  have hint : ∫ x, Real.log (betaGasWeight n β V x) ∂P[|A] =
-      (P A).toReal⁻¹ * ∫ x in A, Real.log (betaGasWeight n β V x) ∂P := by
-    rw [ProbabilityTheory.cond, integral_smul_measure, ENNReal.toReal_inv, smul_eq_mul]
+  -- Jensen's inequality on `A`.
+  have hJ : P A * ENNReal.ofReal (exp ((P A).toReal⁻¹ *
+      ∫ x in A, Real.log (betaGasWeight n β V x) ∂P)) ≤
+      ∫⁻ x in A, ENNReal.ofReal (exp (Real.log (betaGasWeight n β V x))) ∂P := by
+    simpa only [setAverage_eq, Measure.restrict_apply_univ, smul_eq_mul, measureReal_def,
+      mul_comm] using (hlogw.restrict (s := A)).ofReal_exp_average_mul_le_lintegral
   -- The weight is positive, hence the exponential of its logarithm, almost everywhere.
   have hpos : ∀ᵐ x ∂P, Real.exp (Real.log (betaGasWeight n β V x)) = betaGasWeight n β V x :=
     (ae_injective_pi fun _ : Fin n ↦ μ).mono fun x hx ↦
       Real.exp_log (betaGasWeight_pos n β V hx)
-  have hlint : ∫⁻ x, ENNReal.ofReal (exp (Real.log (betaGasWeight n β V x))) ∂P[|A] =
-      (P A)⁻¹ * ∫⁻ x in A, ENNReal.ofReal (betaGasWeight n β V x) ∂P := by
-    rw [ProbabilityTheory.cond, lintegral_smul_measure]
-    congr 1
-    exact lintegral_congr_ae (ae_restrict_of_ae (hpos.mono fun x hx ↦ congrArg ENNReal.ofReal hx))
-  rw [hint, hlint] at hJ
   -- Comparison of the product law with Lebesgue measure.
   have hP : P ≤ c ^ n • volume := by
     lift c to ℝ≥0 using hc
@@ -199,9 +189,9 @@ theorem pi_mul_ofReal_exp_le_pow_mul_setLIntegral_betaGasWeight {c : ℝ≥0∞}
     simpa only [ENNReal.smul_def, ENNReal.coe_pow] using h
   calc P A * ENNReal.ofReal (exp ((P A).toReal⁻¹ *
         ∫ x in A, Real.log (betaGasWeight n β V x) ∂P))
-      ≤ P A * ((P A)⁻¹ * ∫⁻ x in A, ENNReal.ofReal (betaGasWeight n β V x) ∂P) := by gcongr
-    _ = ∫⁻ x in A, ENNReal.ofReal (betaGasWeight n β V x) ∂P := by
-        rw [← mul_assoc, ENNReal.mul_inv_cancel hA0 hPA, one_mul]
+      ≤ ∫⁻ x in A, ENNReal.ofReal (betaGasWeight n β V x) ∂P :=
+        hJ.trans_eq (lintegral_congr_ae (ae_restrict_of_ae
+          (hpos.mono fun x hx ↦ congrArg ENNReal.ofReal hx)))
     _ ≤ ∫⁻ x in A, ENNReal.ofReal (betaGasWeight n β V x) ∂(c ^ n • volume) :=
         lintegral_mono' (Measure.restrict_mono le_rfl hP) le_rfl
     _ = c ^ n * ∫⁻ x in A, ENNReal.ofReal (betaGasWeight n β V x) := by

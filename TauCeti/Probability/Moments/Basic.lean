@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Convolution
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 import Mathlib.Analysis.Calculus.Deriv.Slope
@@ -94,6 +95,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   probability measure.
 * `TauCeti.ofReal_exp_integral_le_lintegral_ofReal_exp`: its lower-integral form
   `exp (E X) ≤ ∫⁻ exp X`, with no integrability assumption on `exp X`.
+* `MeasureTheory.Integrable.ofReal_exp_average_mul_le_lintegral`: the same for the average over any
+  measure, `exp (⨍ X) μ(Ω) ≤ ∫⁻ exp X`.
 * `TauCeti.tendsto_mgf_sub_one_div_nhdsGT_zero` and `TauCeti.tendsto_cgf_div_nhdsGT_zero`: the
   right derivatives of the moment and cumulant generating functions at `0` are the mean, when
   `exp (t₀ X)` is integrable for some `t₀ > 0`, with no exponential moment at negative arguments.
@@ -521,6 +524,30 @@ theorem ofReal_exp_integral_le_lintegral_ofReal_exp [IsProbabilityMeasure μ]
   refine ENNReal.ofReal_le_ofReal ?_
   simpa only [mgf, one_mul] using
     exp_mul_integral_le_mgf (t := 1) hX (by simpa only [one_mul] using hexp)
+
+/-- **Jensen's inequality for the exponential and an average**: `exp (⨍ X) μ(Ω) ≤ ∫⁻ exp X` for an
+integrable `X` and any measure `μ`. If `μ` is infinite, the average is `0` by convention and both
+sides are infinite. For `μ.restrict A`, this bounds the integral of `exp X` over `A` from below. -/
+theorem _root_.MeasureTheory.Integrable.ofReal_exp_average_mul_le_lintegral (hX : Integrable X μ) :
+    ENNReal.ofReal (exp (⨍ ω, X ω ∂μ)) * μ univ ≤ ∫⁻ ω, ENNReal.ofReal (exp (X ω)) ∂μ := by
+  rcases eq_or_ne μ 0 with rfl | h0
+  · simp
+  by_cases htop : μ univ = ⊤
+  · -- `1 ≤ exp X + |X|`, and `|X|` has a finite integral.
+    have h : ∫⁻ _, 1 ∂μ ≤ ∫⁻ ω, ENNReal.ofReal (exp (X ω)) + ‖X ω‖ₑ ∂μ := by
+      refine lintegral_mono fun ω ↦ ?_
+      rw [← ofReal_norm, ← ENNReal.ofReal_add (exp_pos _).le (norm_nonneg _),
+        ENNReal.one_le_ofReal, norm_eq_abs]
+      linarith [add_one_le_exp (X ω), neg_abs_le (X ω)]
+    rw [lintegral_one, htop, top_le_iff,
+      lintegral_add_left' hX.aemeasurable.exp.ennreal_ofReal] at h
+    exact le_top.trans_eq ((ENNReal.add_eq_top.1 h).resolve_right hX.hasFiniteIntegral.ne).symm
+  · have : IsFiniteMeasure μ := ⟨Ne.lt_top htop⟩
+    have : NeZero μ := ⟨h0⟩
+    have h := ofReal_exp_integral_le_lintegral_ofReal_exp hX.to_average
+    rw [lintegral_smul_measure, smul_eq_mul] at h
+    refine (mul_le_mul_left h _).trans_eq ?_
+    rw [mul_right_comm, ENNReal.inv_mul_cancel (by simpa using h0) htop, one_mul]
 
 /-- The right derivative of the moment generating function at `0` is the mean:
 `(E exp (t X) - 1) / t → E X` as `t → 0⁺`, under a probability measure, for an integrable `X`
