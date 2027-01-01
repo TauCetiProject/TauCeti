@@ -11,7 +11,6 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
 public import TauCeti.CategoryTheory.Semisimple.Basic
 import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.HomExt
 import TauCeti.CategoryTheory.Monoidal.Rigid.Sewing
-import TauCeti.CategoryTheory.Semisimple.Object
 
 /-!
 # Nondegeneracy of categorical traces

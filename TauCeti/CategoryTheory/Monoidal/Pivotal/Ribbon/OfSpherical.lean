@@ -7,8 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Ribbon.Basic
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Nondegenerate
+public import TauCeti.CategoryTheory.Semisimple.Basic
 import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.HomExt
-import TauCeti.CategoryTheory.Semisimple.Object
 
 /-!
 # Spherical semisimple categories are ribbon

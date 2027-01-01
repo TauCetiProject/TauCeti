@@ -18,14 +18,11 @@ import TauCeti.CategoryTheory.Subobject.IndependentCoproduct
 import TauCeti.Order.Atoms
 
 /-!
-# Semisimple objects
+# Semisimple objects of abelian categories
 
 A semisimple object (`CategoryTheory.IsSemisimpleObject`) is isomorphic to the biproduct of a
-finite family of simple objects. In a preadditive category with kernels, a morphism `X ⟶ Z` between
-semisimple objects is determined by its composites with the morphisms `Z ⟶ X`
-(`CategoryTheory.IsSemisimpleObject.hom_ext_of_forall_comp_eq`). The other results are for abelian
-categories, where a semisimple object has finite length, each of its subobjects is a direct summand,
-and its subobjects and quotients are semisimple.
+finite family of simple objects. In an abelian category a semisimple object has finite length,
+each of its subobjects is a direct summand, and its subobjects and quotients are semisimple.
 
 An Artinian object, in particular an object of finite length, is semisimple exactly when its
 lattice of subobjects is complemented
@@ -57,27 +54,6 @@ universe v u
 namespace CategoryTheory.IsSemisimpleObject
 
 open Limits TauCeti Subobject
-
-section Preadditive
-
-variable {C : Type*} [Category* C] [Preadditive C] [HasKernels C] {X Z : C}
-
-/-- A morphism `X ⟶ Z` of semisimple objects is determined by its composites with the morphisms
-`Z ⟶ X`. -/
-theorem hom_ext_of_forall_comp_eq (hX : IsSemisimpleObject X) (hZ : IsSemisimpleObject Z)
-    {a b : X ⟶ Z} (h : ∀ m : Z ⟶ X, a ≫ m = b ≫ m) : a = b := by
-  rw [← sub_eq_zero]
-  by_contra hab
-  -- Some nonzero `p : S ⟶ X` from a simple object makes `p ≫ (a - b)` admit a retraction.
-  obtain ⟨S, _, p, hp, _⟩ := exists_simple_isSplitMono_comp_of_ne_zero hX hZ hab
-  refine hp ?_
-  calc
-    p = (p ≫ (a - b)) ≫ retraction (p ≫ (a - b)) ≫ p := by
-      rw [← Category.assoc, IsSplitMono.id, Category.id_comp]
-    _ = p ≫ (a - b) ≫ retraction (p ≫ (a - b)) ≫ p := Category.assoc _ _ _
-    _ = 0 := by rw [Preadditive.sub_comp, h, sub_self, comp_zero]
-
-end Preadditive
 
 variable {C : Type u} [Category.{v} C] [Abelian C] {X Y : C}
 

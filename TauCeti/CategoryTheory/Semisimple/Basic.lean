@@ -74,6 +74,9 @@ finite-dimensionality of morphism spaces are separate hypotheses when they are n
 * `TauCeti.exists_simple_isSplitMono_comp_of_ne_zero`: in a preadditive category with kernels, a
   nonzero morphism between semisimple objects is a split monomorphism after precomposition with some
   nonzero morphism from a simple object.
+* `CategoryTheory.IsSemisimpleObject.hom_ext_of_forall_comp_eq`: in a preadditive category with
+  kernels, a morphism between semisimple objects is determined by its composites with the morphisms
+  back to its source.
 * `TauCeti.natTrans_ext_of_simple`: a natural transformation out of a functor on a finite semisimple
   category which preserves finite coproducts is determined by its components at the simple objects.
 -/
@@ -402,6 +405,22 @@ theorem exists_simple_isSplitMono_comp_of_ne_zero {C : Type*} [Category* C] [Pre
   by_contra hs
   exact h S inferInstance s (by rintro rfl; exact hs (zero_comp))
     (isSplitMono_of_nonzero_from_simple hY hs)
+
+/-- A morphism `X ⟶ Z` of semisimple objects is determined by its composites with the morphisms
+`Z ⟶ X`. -/
+theorem _root_.CategoryTheory.IsSemisimpleObject.hom_ext_of_forall_comp_eq {C : Type*}
+    [Category* C] [Preadditive C] [HasKernels C] {X Z : C} (hX : IsSemisimpleObject X)
+    (hZ : IsSemisimpleObject Z) {a b : X ⟶ Z} (h : ∀ m : Z ⟶ X, a ≫ m = b ≫ m) : a = b := by
+  rw [← sub_eq_zero]
+  by_contra hab
+  -- Some nonzero `p : S ⟶ X` from a simple object makes `p ≫ (a - b)` admit a retraction.
+  obtain ⟨S, _, p, hp, _⟩ := exists_simple_isSplitMono_comp_of_ne_zero hX hZ hab
+  refine hp ?_
+  calc
+    p = (p ≫ (a - b)) ≫ retraction (p ≫ (a - b)) ≫ p := by
+      rw [← Category.assoc, IsSplitMono.id, Category.id_comp]
+    _ = p ≫ (a - b) ≫ retraction (p ≫ (a - b)) ≫ p := Category.assoc _ _ _
+    _ = 0 := by rw [Preadditive.sub_comp, h, sub_self, comp_zero]
 
 /-- In a finite semisimple category, a natural transformation out of a functor preserving finite
 coproducts is determined by its components at the simple objects. -/
