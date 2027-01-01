@@ -8,9 +8,15 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Equivalence
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.RelativeHom
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
 /-!
-# Scheme points and coordinate Hopf-algebra points
+# Scheme points and convolution points
+
+For a commutative bialgebra `H` over `R`, `WithConv.toGroupSection` sends a convolution
+point to a section of `Spec H` over `Spec R`. The map preserves multiplication and the unit
+and is bijective (`WithConv.toGroupSection_bijective`). For a Hopf algebra it also preserves
+inverses.
 
 For an arbitrary affine group scheme, the counit
 `TauCeti.AffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso` transports
@@ -43,6 +49,116 @@ open CategoryTheory AlgebraicGeometry Opposite
 open scoped CategoryTheory.MonObj
 
 universe u
+
+namespace WithConv
+
+open MonoidalCategory
+
+variable {R H : Type u} [CommRing R] [CommRing H]
+
+section Bialgebra
+
+variable [Bialgebra R H]
+
+/-- Convolution points correspond multiplicatively to sections of the affine monoid scheme. -/
+noncomputable def groupSectionMulEquiv :
+    WithConv (H →ₐ[R] R) ≃*
+      (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+        (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) :=
+  Spec.mapMulEquiv.trans (specSectionsMulEquiv R
+    ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))).symm
+
+/-- The section corresponding to a convolution point. -/
+noncomputable def toGroupSection (g : WithConv (H →ₐ[R] R)) :
+    𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)) :=
+  groupSectionMulEquiv g
+
+/-- Evaluation of the multiplicative equivalence gives the section of the point. -/
+@[simp↓]
+theorem groupSectionMulEquiv_apply (g : WithConv (H →ₐ[R] R)) :
+    groupSectionMulEquiv g = g.toGroupSection :=
+  (rfl)
+
+/-- The inverse equivalence recovers the original point from its section. -/
+@[simp↓] theorem groupSectionMulEquiv_symm_toGroupSection (g : WithConv (H →ₐ[R] R)) :
+    groupSectionMulEquiv.symm g.toGroupSection = g :=
+  groupSectionMulEquiv.symm_apply_apply g
+
+/-- The point corresponding to a section gives that section back. -/
+@[simp↓]
+theorem _root_.CategoryTheory.Over.Hom.toGroupSection_groupSectionMulEquiv_symm
+    (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) :
+    (groupSectionMulEquiv.symm x).toGroupSection = x :=
+  groupSectionMulEquiv.apply_symm_apply x
+
+-- Check cancellation with the ordinary simp set, including the forward simp↓ rule.
+example (g : WithConv (H →ₐ[R] R)) :
+    groupSectionMulEquiv.symm (groupSectionMulEquiv g) = g := by simp
+
+example (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+    (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) :
+    groupSectionMulEquiv (groupSectionMulEquiv.symm x) = x := by simp
+
+/-- Passing to the underlying algebra homomorphism gives the same section. -/
+theorem toGroupSection_eq_ofConv_toSection (g : WithConv (H →ₐ[R] R)) :
+    g.toGroupSection = g.ofConv.toSection := by
+  -- For A = R and A = H, `(algSpec _).obj (op (CommAlgCat.of R A))` is
+  -- `(Spec A).asOver (Spec R)` by definition. Thus the two point equations compose.
+  -- Apply the inverse to the equality of self-algebra points before reducing the composite.
+  exact (congrArg (specSectionsMulEquiv R
+    ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))).symm
+    ((TauCeti.CommHopfAlgCat.mapMulEquiv_eq_algSpec_map H _ g).trans
+      g.ofConv.toUnit_comp_toSection.symm)).trans
+        (specSectionsMulEquiv_symm_toUnit_comp R
+          ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
+          g.ofConv.toSection)
+
+/-- Evaluating the section at the affine base recovers the spectrum map of the point. -/
+@[reassoc (attr := simp)]
+theorem toUnit_comp_toGroupSection (g : WithConv (H →ₐ[R] R)) :
+    CartesianMonoidalCategory.toUnit ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫
+      g.toGroupSection = (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom g.ofConv).op := by
+  rw [toGroupSection_eq_ofConv_toSection]
+  exact g.ofConv.toUnit_comp_toSection
+
+/-- Evaluation of a section as a multiplicative spectrum point. Use this form for
+`Spec.mapMulEquiv` calculations. The simp rule `toUnit_comp_toGroupSection` targets `algSpec`. -/
+@[reassoc]
+theorem toUnit_comp_toGroupSection_eq_mapMulEquiv (g : WithConv (H →ₐ[R] R)) :
+    CartesianMonoidalCategory.toUnit ((Spec (CommRingCat.of R)).asOver (Spec (CommRingCat.of R))) ≫
+      g.toGroupSection = Spec.mapMulEquiv g := by
+  rw [toGroupSection, groupSectionMulEquiv, MulEquiv.trans_apply,
+    toUnit_comp_specSectionsMulEquiv_symm]
+
+/-- The section map respects convolution. -/
+@[simp]
+theorem toGroupSection_mul (g h : WithConv (H →ₐ[R] R)) :
+    (g * h).toGroupSection = g.toGroupSection * h.toGroupSection :=
+  map_mul groupSectionMulEquiv g h
+
+/-- The convolution unit gives the identity section. -/
+@[simp]
+theorem toGroupSection_one : (1 : WithConv (H →ₐ[R] R)).toGroupSection = 1 :=
+  map_one (groupSectionMulEquiv (R := R) (H := H))
+
+/-- Every section of the affine monoid scheme comes from a unique convolution point. -/
+theorem toGroupSection_bijective :
+    Function.Bijective (WithConv.toGroupSection : WithConv (H →ₐ[R] R) →
+      (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))) :=
+  (groupSectionMulEquiv (R := R) (H := H)).bijective
+
+end Bialgebra
+
+/-- The section of the inverse is the inverse section. -/
+@[simp]
+theorem toGroupSection_inv [HopfAlgebra R H] (g : WithConv (H →ₐ[R] R)) :
+    (g⁻¹).toGroupSection = g.toGroupSection⁻¹ :=
+  map_inv groupSectionMulEquiv g
+
+end WithConv
 
 namespace TauCeti.AffineGroupSchemeCat
 

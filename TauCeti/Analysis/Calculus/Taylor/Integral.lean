@@ -44,6 +44,10 @@ remainder bound `TauCeti.abs_sub_taylorWithinEval_le` along the segment `[0, 1]`
   parameter and at zero respectively.
 * `ContDiffAt.iteratedDeriv_comp_add_smul`: the `n`-th derivative of `s ↦ f (x + s • y)` at `t`
   is `iteratedFDeriv 𝕜 n f (x + t • y) (fun _ ↦ y)`.
+* `TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le_of_apply_le`: the order-`n` Taylor remainder
+  along `[x, x + y]` is at most `B / (n + 1)!` when `f` is `C^(n + 1)` at every point of the
+  closed segment and the derivative of order `n + 1` applied to
+  `(y, …, y)` is bounded by `B` on the open segment, for an arbitrary target space.
 * `TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le`: Taylor's remainder bound of order `n` along a
   segment `[x, x + y]` between arbitrary real normed spaces.
 * `TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le_of_norm_sub_le`: the order-`n` Taylor remainder
@@ -169,16 +173,15 @@ section RemainderBound
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- **Multivariate Taylor remainder bound without completeness.** If `f` is `C^(n + 1)` at each
-point of the segment from `x` to `x + y` and `‖D^(n + 1) f‖ ≤ M` on the open segment, then the
-order-`n` Taylor polynomial of `f` at `x` approximates `f (x + y)` with error at most
-`M * ‖y‖ ^ (n + 1) / (n + 1)!`. -/
-theorem TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le {f : E → F} {x y : E} {n : ℕ} {M : ℝ}
-    (hf : ∀ t ∈ Set.Icc (0 : ℝ) 1, ContDiffAt ℝ (n + 1) f (x + t • y))
-    (hM : ∀ t ∈ Set.Ioo (0 : ℝ) 1, ‖iteratedFDeriv ℝ (n + 1) f (x + t • y)‖ ≤ M) :
+/-- **Multivariate Taylor remainder bound from the directional derivative.** If `f` is `C^(n + 1)`
+at each point of the segment from `x` to `x + y` and `‖D^(n + 1) f (y, …, y)‖ ≤ B` on the open
+segment, then the order-`n` Taylor polynomial of `f` at `x` approximates `f (x + y)` with error at
+most `B / (n + 1)!`, without any completeness assumption on the target space. -/
+theorem TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le_of_apply_le {f : E → F} {x y : E} {n : ℕ}
+    {B : ℝ} (hf : ∀ t ∈ Set.Icc (0 : ℝ) 1, ContDiffAt ℝ (n + 1) f (x + t • y))
+    (hB : ∀ t ∈ Set.Ioo (0 : ℝ) 1, ‖iteratedFDeriv ℝ (n + 1) f (x + t • y) (fun _ => y)‖ ≤ B) :
     ‖f (x + y) - ∑ k ∈ Finset.range (n + 1),
-        (k ! : ℝ)⁻¹ • iteratedFDeriv ℝ k f x (fun _ => y)‖ ≤
-      M * ‖y‖ ^ (n + 1) / (n + 1)! := by
+        (k ! : ℝ)⁻¹ • iteratedFDeriv ℝ k f x (fun _ => y)‖ ≤ B / (n + 1)! := by
   set rem := f (x + y) - ∑ k ∈ Finset.range (n + 1),
       (k ! : ℝ)⁻¹ • iteratedFDeriv ℝ k f x (fun _ => y)
   obtain ⟨g, hg_norm, hg_rem⟩ := exists_dual_vector'' ℝ rem
@@ -200,22 +203,28 @@ theorem TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le {f : E → F} {x y : E} {
     rw [hφ_deriv (Finset.mem_range.mp hk).le (Set.left_mem_Icc.mpr zero_le_one)]
     simp [smul_eq_mul]
   have hbound := TauCeti.abs_sub_taylorWithinEval_le (f := g ∘ line) (n := n)
-    (M := M * ‖y‖ ^ (n + 1)) (x₀ := 0) (x := 1)
+    (M := B) (x₀ := 0) (x := 1)
     (fun t ht => g.contDiff.contDiffAt.comp t
       (hline (by rwa [Set.uIcc_of_le zero_le_one] at ht)))
     fun t ht => by
       rw [Set.uIoo_of_lt zero_lt_one] at ht
       rw [hφ_deriv le_rfl (Set.Ioo_subset_Icc_self ht), ← Real.norm_eq_abs]
-      calc ‖g (iteratedFDeriv ℝ (n + 1) f (x + t • y) (fun _ => y))‖
-          ≤ ‖g‖ * ‖iteratedFDeriv ℝ (n + 1) f (x + t • y) (fun _ => y)‖ := g.le_opNorm _
-        _ ≤ 1 * ‖iteratedFDeriv ℝ (n + 1) f (x + t • y) (fun _ => y)‖ := by gcongr
-        _ ≤ ‖iteratedFDeriv ℝ (n + 1) f (x + t • y)‖ * ‖y‖ ^ (n + 1) := by
-            simpa [Finset.prod_const, Finset.card_univ, Fintype.card_fin] using
-              (iteratedFDeriv ℝ (n + 1) f (x + t • y)).le_opNorm (fun _ => y)
-        _ ≤ M * ‖y‖ ^ (n + 1) :=
-            mul_le_mul_of_nonneg_right (hM t ht) (pow_nonneg (norm_nonneg y) _)
+      exact (g.le_of_opNorm_le hg_norm _).trans (by simpa using hB t ht)
   rw [htaylor, abs_of_nonneg (norm_nonneg rem)] at hbound
   simpa using hbound
+
+/-- **Multivariate Taylor remainder bound without completeness.** If `f` is `C^(n + 1)` at each
+point of the segment from `x` to `x + y` and `‖D^(n + 1) f‖ ≤ M` on the open segment, then the
+order-`n` Taylor polynomial of `f` at `x` approximates `f (x + y)` with error at most
+`M * ‖y‖ ^ (n + 1) / (n + 1)!`. -/
+theorem TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le {f : E → F} {x y : E} {n : ℕ} {M : ℝ}
+    (hf : ∀ t ∈ Set.Icc (0 : ℝ) 1, ContDiffAt ℝ (n + 1) f (x + t • y))
+    (hM : ∀ t ∈ Set.Ioo (0 : ℝ) 1, ‖iteratedFDeriv ℝ (n + 1) f (x + t • y)‖ ≤ M) :
+    ‖f (x + y) - ∑ k ∈ Finset.range (n + 1),
+        (k ! : ℝ)⁻¹ • iteratedFDeriv ℝ k f x (fun _ => y)‖ ≤
+      M * ‖y‖ ^ (n + 1) / (n + 1)! :=
+  TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le_of_apply_le hf fun t ht => by
+    simpa using (iteratedFDeriv ℝ (n + 1) f (x + t • y)).le_of_opNorm_le (hM t ht) fun _ => y
 
 /-- The bound `TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le_of_norm_sub_le` for a complete target
 and a positive order, from the integral form of the remainder. -/

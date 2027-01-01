@@ -21,6 +21,8 @@ tuples, and the replacement of a map by one with values in the universe of its d
   `c` has cardinality less than `c`.
 * `Cardinal.mk_Iic_le_max_aleph0_mk_Iio`: a closed initial segment `Iic a` has at most
   `max ℵ₀ #(Iio a)` elements.
+* `Cardinal.le_powerlt_of_two_le`, `Cardinal.powerlt_aleph0_of_two_le`: lower bounds on `a ^< b`
+  for `2 ≤ a`, and the value `a ^< ℵ₀ = max a ℵ₀`.
 * `TauCeti.lift_mk_le_lift_card_mul_of_lift_mk_preimage_le`: a map `r : X → Ordinal` below `a`
   with fibres of size at most `c` gives `lift #X ≤ lift a.card * c`.
 * `TauCeti.cardinalMk_Ico_ord`: for an infinite cardinal `κ` and `a < κ.ord`, the interval
@@ -59,6 +61,17 @@ theorem Cardinal.mk_Iic_le_max_aleph0_mk_Iio {α : Type u} [PartialOrder α] (a 
   rw [← insert_Iio]
   refine mk_insert_le.trans ((add_le_max _ _).trans_eq ?_)
   rw [max_assoc, max_eq_right one_le_aleph0, max_comm]
+
+/-- For every cardinal `a ≥ 2` and every cardinal `b`, we have `b ≤ a ^< b`. -/
+theorem Cardinal.le_powerlt_of_two_le {a b : Cardinal.{u}} (ha : 2 ≤ a) : b ≤ a ^< b := by
+  by_contra! h
+  exact (cantor (a ^< b)).not_ge ((power_le_power_right ha).trans (le_powerlt a h))
+
+/-- For every cardinal `a ≥ 2`, `a ^< ℵ₀ = max a ℵ₀`. -/
+theorem Cardinal.powerlt_aleph0_of_two_le {a : Cardinal.{u}} (ha : 2 ≤ a) :
+    a ^< ℵ₀ = max a ℵ₀ := by
+  refine le_antisymm (powerlt_aleph0_le a) (max_le ?_ (le_powerlt_of_two_le ha))
+  simpa only [power_one] using le_powerlt a one_lt_aleph0
 
 namespace TauCeti
 

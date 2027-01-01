@@ -27,8 +27,8 @@ the arc of angles less than `π / 2`, and the only subgroup of the circle inside
 trivial. The condition is also preserved by the shifts `x ↦ ψ (b * x)` of a character of a
 topological ring. Conversely, a character of an additive group with continuous translations that
 is trivial on a neighbourhood of `0` is constant on a neighbourhood of every point, so it is locally
-constant and continuous for every topology on its values. Finally, the inverse `ψ⁻¹ = ψ ∘ neg` of
-a continuous character is continuous.
+constant and continuous for every topology on its values. Finally, the inverse `ψ⁻¹ = ψ ∘ neg` and
+the shifts `x ↦ ψ (b * x)` of a continuous character are continuous.
 
 ## Main results
 
@@ -38,11 +38,15 @@ a continuous character is continuous.
   on a neighbourhood of `0` is again trivial on a neighbourhood of `0`.
 * `AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero`: a character of an additive group with
   continuous translations which is trivial on a neighbourhood of `0` is locally constant.
+* `AddChar.circleToUnits_compAddChar_eq_one_iff`: a circle-valued character is trivial exactly
+  when it is trivial as a character with values in `ℂˣ`.
 * `AddChar.toContinuousMapCircle`: the complex-valued continuous lift of one character, with
   evaluation and sup-norm simp lemmas.
 * `AddChar.addCharContinuousMap`: the bundled continuous lift of an additive character family.
 * `AddChar.continuous_inv`, `AddChar.continuous_inv_iff`: the inverse `x ↦ ψ (-x)` of a character is
   continuous exactly when the character is.
+* `AddChar.continuous_mulShift`, `AddChar.continuous_mulShift_iff`: the shift `x ↦ ψ (u * x)` of a
+  character by a unit `u` is continuous exactly when the character is.
 * `AddChar.isClosedEmbedding_pi_toAddMonoidHom_of_separates`: on a compact additive group, a
   point-separating family of continuous additive characters into a Hausdorff topological monoid
   induces a closed embedding via `AddMonoidHom.pi`.
@@ -53,6 +57,13 @@ public section
 open Filter Topology Complex
 
 namespace AddChar
+
+/-- A circle-valued additive character is trivial exactly when it is trivial as a character with
+values in `ℂˣ`. -/
+@[simp]
+theorem circleToUnits_compAddChar_eq_one_iff {A : Type*} [AddMonoid A] {ψ : AddChar A Circle} :
+    Circle.toUnits.compAddChar ψ = 1 ↔ ψ = 1 := by
+  simp [AddChar.ext_iff, Units.ext_iff, Circle.coe_eq_one]
 
 /-- A continuous additive character of a nonarchimedean additive group with values in the unit
 circle is trivial on a neighbourhood of `0`. -/
@@ -99,6 +110,21 @@ theorem continuous_inv_iff {G M : Type*} [AddCommGroup G] [TopologicalSpace G] [
     [CommMonoid M] [TopologicalSpace M] {ψ : AddChar G M} :
     Continuous ⇑ψ⁻¹ ↔ Continuous ψ :=
   ⟨fun h ↦ by simpa only [inv_inv] using continuous_inv h, continuous_inv⟩
+
+/-- The shift `x ↦ ψ (r * x)` of a continuous additive character of a topological ring is
+continuous. -/
+theorem continuous_mulShift {R M : Type*} [Ring R] [TopologicalSpace R] [ContinuousMul R]
+    [CommMonoid M] [TopologicalSpace M] {ψ : AddChar R M} (hψ : Continuous ψ) (r : R) :
+    Continuous (ψ.mulShift r) :=
+  hψ.comp (continuous_const.mul continuous_id)
+
+/-- For a unit `u`, the shift `x ↦ ψ (u * x)` of an additive character is continuous exactly when
+the character is. -/
+theorem continuous_mulShift_iff {R M : Type*} [Ring R] [TopologicalSpace R] [ContinuousMul R]
+    [CommMonoid M] [TopologicalSpace M] {ψ : AddChar R M} (u : Rˣ) :
+    Continuous (ψ.mulShift (u : R)) ↔ Continuous ψ :=
+  ⟨fun h ↦ by simpa [mulShift_mulShift] using continuous_mulShift h ((u⁻¹ : Rˣ) : R),
+    fun h ↦ continuous_mulShift h _⟩
 
 /-- On a compact additive group `G`, a point-separating family of continuous additive characters
 into a Hausdorff topological monoid `M` induces a closed embedding via

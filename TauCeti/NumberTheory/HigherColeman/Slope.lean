@@ -50,6 +50,11 @@ The main results are:
   `TauCeti.plusStronglySmallSlopeRegion_serreDualWeight` and their `-` counterparts).
 * The `+` regions are closed downwards and the `-` regions upwards in cone dominance
   (`TauCeti.mem_plusSmallSlopeRegion_of_rootConeLE` and its companions).
+* **Twisting by a character of `G` translates the regions**: for a weight `η` killed by every
+  coroot, twisting the coefficients from `κ` to `κ + η` twists every eigencharacter by `η`, and
+  each region of `κ + η` is the corresponding region of `κ` translated by `η`
+  (`TauCeti.plusSmallSlopeRegion_add_of_mem_corootKer` and its companions), since the bounds `A_w`,
+  `a_w`, `B_w` and `b_w` all move by `η` and the compatible strata do not change.
 
 As for `TauCeti.plusCompatibleStrata`, the regions are stated on the weight space `M` of an
 abstract root datum, with the parabolic encoded by its set `J` of simple roots and `w₀,M` given as
@@ -301,5 +306,66 @@ theorem minusStronglySmallSlopeRegion_serreDualWeight (κ : M) :
   have h := plusStronglySmallSlopeRegion_serreDualWeight hw₀ hmax (serreDualWeight P b J w₀ κ)
   rw [serreDualWeight_serreDualWeight_of_forall_length_le hw₀ hmax] at h
   rw [h, neg_neg]
+
+/-! ### Twisting by a character of `G` -/
+
+section Twist
+
+variable {η : M}
+
+/-- **Twisting by a character of `G` translates the `+` small-slope region**: for `η` killed by
+every coroot, the region of `κ + η` is that of `κ` translated by `η`, since
+`A_w(κ + η) = A_w(κ) + η` and the compatible strata do not change. -/
+theorem plusSmallSlopeRegion_add_of_mem_corootKer (hη : η ∈ P.corootKer) (κ : M) :
+    plusSmallSlopeRegion P b J w₀ (κ + η) = η +ᵥ plusSmallSlopeRegion P b J w₀ κ := by
+  ext s
+  rw [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub,
+    mem_plusSmallSlopeRegion, mem_plusSmallSlopeRegion,
+    plusCompatibleStrata_add_of_mem_corootKer J hη]
+  refine forall₃_congr fun w _ _ ↦ not_congr ?_
+  rw [add_right_comm κ, smul_add, weylGroup_smul_eq_self_of_mem_corootKer hη, add_right_comm _ η,
+    ← P.rootConeLE_add_right_iff b _ (s - η) η, sub_add_cancel]
+
+/-- **Twisting by a character of `G` translates the `+` strongly small-slope region**: for `η`
+killed by every coroot, the region of `κ + η` is that of `κ` translated by `η`. -/
+theorem plusStronglySmallSlopeRegion_add_of_mem_corootKer (hη : η ∈ P.corootKer) (κ : M) :
+    plusStronglySmallSlopeRegion P b J w₀ (κ + η) =
+      η +ᵥ plusStronglySmallSlopeRegion P b J w₀ κ := by
+  ext s
+  rw [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub,
+    mem_plusStronglySmallSlopeRegion, mem_plusStronglySmallSlopeRegion,
+    plusCompatibleStrata_add_of_mem_corootKer J hη]
+  refine forall₃_congr fun w _ _ ↦ not_congr ?_
+  rw [smul_add, weylGroup_smul_eq_self_of_mem_corootKer hη, add_right_comm _ η,
+    ← P.rootConeLE_add_right_iff b _ (s - η) η, ← P.rootConeLE_add_right_iff b _ (s - η) η,
+    sub_add_cancel]
+
+/-- **Twisting by a character of `G` translates the `-` small-slope region**: for `η` killed by
+every coroot, the region of `κ + η` is that of `κ` translated by `η`, since
+`B_w(κ + η) = B_w(κ) + η` and the compatible strata do not change. -/
+theorem minusSmallSlopeRegion_add_of_mem_corootKer (hη : η ∈ P.corootKer) (κ : M) :
+    minusSmallSlopeRegion P b J (κ + η) = η +ᵥ minusSmallSlopeRegion P b J κ := by
+  ext s
+  rw [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub,
+    mem_minusSmallSlopeRegion, mem_minusSmallSlopeRegion,
+    minusCompatibleStrata_add_of_mem_corootKer J hη]
+  refine forall₃_congr fun w _ _ ↦ not_congr ?_
+  rw [add_right_comm κ, smul_add, weylGroup_smul_eq_self_of_mem_corootKer hη, add_sub_right_comm,
+    ← P.rootConeLE_add_right_iff b (s - η) _ η, sub_add_cancel]
+
+/-- **Twisting by a character of `G` translates the `-` strongly small-slope region**: for `η`
+killed by every coroot, the region of `κ + η` is that of `κ` translated by `η`. -/
+theorem minusStronglySmallSlopeRegion_add_of_mem_corootKer (hη : η ∈ P.corootKer) (κ : M) :
+    minusStronglySmallSlopeRegion P b J (κ + η) = η +ᵥ minusStronglySmallSlopeRegion P b J κ := by
+  ext s
+  rw [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub,
+    mem_minusStronglySmallSlopeRegion, mem_minusStronglySmallSlopeRegion,
+    minusCompatibleStrata_add_of_mem_corootKer J hη]
+  refine forall₃_congr fun w _ _ ↦ not_congr ?_
+  rw [smul_add, weylGroup_smul_eq_self_of_mem_corootKer hη, add_right_comm _ η,
+    ← P.rootConeLE_add_right_iff b (s - η) _ η, ← P.rootConeLE_add_right_iff b (s - η) _ η,
+    sub_add_cancel]
+
+end Twist
 
 end TauCeti

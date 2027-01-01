@@ -51,7 +51,13 @@ The pointwise bound `TauCeti.one_add_abs_rpow_mul_exp_neg_le` controls an expone
 under a logarithmic lower bound by a real power of `1 + |x|`.
 
 For any `θ < 1` and any exponent `β`, some base `τ ∈ (0, 1)` has `θ < τ ^ β`. This is how a
-geometric ratio is chosen in iteration arguments, such as the absorption lemma.
+geometric ratio is chosen in iteration arguments, such as the absorption lemma. Dually, for any
+`ρ < 1` and any base `b`, some exponent `θ ∈ (0, 1)` has `b ^ θ * ρ < 1`: the factor `b ^ θ` lost
+by interpolating with a small parameter `θ` does not destroy a contraction constant `ρ`.
+
+For `0 < w < 1` and exponents `a < b` with `0 < b`, some base `δ > 0` has `δ ^ b < w < δ ^ a`. This
+is how a threshold is chosen when a function is split by the size of its coordinates, so that two
+error terms with different exponents are both small on a prescribed scale.
 
 A real number `A < √x` is at most `x ^ a` for some exponent `0 < a < 1 / 2`, since `x ^ a` is
 continuous in `a` at `1 / 2` for `x ≠ 0`. This turns a strict gain over a square-root bound into a
@@ -177,6 +183,10 @@ a bound on a product of ordered successive minima bounds each minimum.
 * `Real.finsetProd_rpow_add_le`: a positive lower bound for a product of nonnegative factors
   bounds the nonpositive part of a split exponent.
 * `Real.exists_pos_lt_one_lt_rpow`: for `θ < 1` and any `β`, some `τ ∈ (0, 1)` has `θ < τ ^ β`.
+* `Real.exists_rpow_lt_and_lt_rpow`: for `0 < w < 1`, `0 < b` and `a < b`, some `δ > 0` has
+  `δ ^ b < w < δ ^ a`.
+* `Real.exists_mem_Ioo_rpow_mul_lt_one`: for `ρ < 1` and any `b`, some `θ ∈ (0, 1)` has
+  `b ^ θ * ρ < 1`.
 * `Real.exists_pos_lt_one_half_le_rpow_of_lt_sqrt`: for `A < √x`, some `a ∈ (0, 1 / 2)` has
   `A ≤ x ^ a`.
 * `Real.exists_pos_forall_mul_rpow_le`: for `0 < α` and `0 < b`, some `ε₀ > 0` has
@@ -381,6 +391,30 @@ theorem exists_pos_lt_one_lt_rpow {θ : ℝ} (hθ : θ < 1) (β : ℝ) :
     refine ⟨c ^ β⁻¹, rpow_pos_of_pos hc0 _, rpow_lt_one hc0.le hc1 (inv_pos.2 hβ), ?_⟩
     rw [← rpow_mul hc0.le, inv_mul_cancel₀ hβ.ne', rpow_one]
     exact lt_max_of_lt_left (by linarith)
+
+/-- **Separating two powers.** For `0 < w < 1` and exponents `a < b` with `0 < b`, some `δ > 0` has
+`δ ^ b < w < δ ^ a`. -/
+theorem exists_rpow_lt_and_lt_rpow {w a b : ℝ} (hw : 0 < w) (hw1 : w < 1) (hb : 0 < b)
+    (hab : a < b) : ∃ δ : ℝ, 0 < δ ∧ δ ^ b < w ∧ w < δ ^ a := by
+  -- Take `δ = w ^ (1 / s)` for an exponent `s > 0` between `a` and `b`.
+  obtain ⟨s, hs, hsb⟩ := exists_between (max_lt hab hb)
+  obtain ⟨has, hs0⟩ := max_lt_iff.1 hs
+  refine ⟨w ^ s⁻¹, rpow_pos_of_pos hw _, ?_, ?_⟩
+  · rw [← rpow_mul hw.le, inv_mul_eq_div]
+    exact rpow_lt_self_of_lt_one hw hw1 ((one_lt_div hs0).2 hsb)
+  · rw [← rpow_mul hw.le, inv_mul_eq_div]
+    exact self_lt_rpow_of_lt_one hw hw1 ((div_lt_one hs0).2 has)
+
+/-- For `ρ < 1` and any real base `b`, some exponent `θ ∈ (0, 1)` has `b ^ θ * ρ < 1`. For `b ≠ 0`
+this holds for all small `θ > 0`, since `b ^ θ → 1` as `θ → 0`; for `b = 0` the product is `0`. -/
+theorem exists_mem_Ioo_rpow_mul_lt_one (b : ℝ) {ρ : ℝ} (hρ : ρ < 1) :
+    ∃ θ ∈ Set.Ioo (0 : ℝ) 1, b ^ θ * ρ < 1 := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · exact ⟨1 / 2, by norm_num, by simp⟩
+  have hlim : Filter.Tendsto (fun θ : ℝ => b ^ θ * ρ) (nhdsWithin 0 (Set.Ioi 0)) (nhds ρ) := by
+    simpa using (((continuous_const_rpow hb).tendsto 0).mul_const ρ).mono_left nhdsWithin_le_nhds
+  obtain ⟨θ, h, hθ⟩ := ((hlim.eventually_lt_const hρ).and (Ioo_mem_nhdsGT zero_lt_one)).exists
+  exact ⟨θ, hθ, h⟩
 
 /-- A real number below `√x` is at most `x ^ a` for some exponent `0 < a < 1 / 2`. -/
 theorem exists_pos_lt_one_half_le_rpow_of_lt_sqrt {x A : ℝ} (h : A < √x) :

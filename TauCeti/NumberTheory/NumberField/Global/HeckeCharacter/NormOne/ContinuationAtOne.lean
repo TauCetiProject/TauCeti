@@ -76,8 +76,11 @@ theorem exists_analyticAt_one_primeEulerProduct_ofNormOne_ne_zero
       ⟨w, IsTotallyComplex.isComplex w⟩ ≠ 0 := by
     rw [infinityType_ofNormOne hχ he]
     exact mul_ne_zero two_ne_zero hw
-  have hsq : ∃ c : IdeleClassGroup.normOne E, ofNormOne χ hχ c ^ 2 ≠ 1 :=
-    exists_apply_pow_normOne_ne_one_of_complexAngularFrequency_ne_zero _ hfreq two_ne_zero
+  have hsq : ofNormOne χ hχ ^ 2 ≠ 1 := fun h ↦ by
+    obtain ⟨c, hc⟩ :=
+      exists_apply_pow_normOne_ne_one_of_complexAngularFrequency_ne_zero _ hfreq two_ne_zero
+    have hpow : (ofNormOne χ hχ ^ 2) c = ofNormOne χ hχ c ^ 2 := pow_apply _ 2 _
+    exact hc (by rw [← hpow, h, one_apply])
   exact exists_analyticAt_one_primeEulerProduct_ne_zero (shift_ofNormOne hχ) hsq hϖ hS
 
 end TauCeti.GlobalNumberFields.HeckeCharacter

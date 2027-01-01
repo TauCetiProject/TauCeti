@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bastiaan J Braams
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -11,113 +11,70 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 
 /-!
-# Points of `SLₙ` separate its coordinate functions
+# Rational points of `SLₙ` separate coordinate functions
 
-Over an infinite field `K`, an element of the coordinate Hopf algebra `O(SLₙ)` vanishing at every
-point of `SLₙ(K)` is zero. This is
-the Zariski density of `SLₙ(K)` in `SLₙ`. It follows from the density of `GLₙ(K)` in `GLₙ`
-(`TauCeti.GeneralLinear.eq_of_forall_generalLinearToPoint_apply_eq`) through the retraction
-`g ↦ g diag(det g⁻¹, 1, …, 1)` of `GLₙ` onto `SLₙ`, whose comorphism is a section of the
-restriction `O(GLₙ) → O(SLₙ)`.
+Over an infinite field `k` an element of the coordinate Hopf algebra `O(SLₙ)` is determined by its
+values at the points of `SLₙ(k)`. This is the Zariski density of `SLₙ(k)` in `SLₙ`. It follows from
+the same statement for `GLₙ`, because `SLₙ` is a retract of `GLₙ` as a scheme: divide the first
+column of an invertible matrix by the determinant.
 
 ## Main results
 
-* `TauCeti.SpecialLinear.eq_zero_of_forall_point_apply_eq_zero`: points of `SLₙ(K)` separate the
-  elements of `O(SLₙ)`.
-## References
-
-* Adapted from B. Braams, `lean-POLY`, file `POLY/Invariants/FormInvariantsFG.lean`
-  (<https://github.com/bjbraams/lean-POLY>).
+* `TauCeti.SpecialLinear.exists_coordinateMap_comp_eq_id`: `SLₙ` is a retract of `GLₙ` as a scheme,
+  over every commutative ring.
+* `TauCeti.SpecialLinear.eq_of_forall_algHom_apply_eq`: over an infinite field, the rational points
+  of `SLₙ` separate coordinate functions.
 -/
 
 public section
 
 open WithConv
 
-namespace TauCeti
+namespace TauCeti.SpecialLinear
 
-namespace SpecialLinear
+/-- **`SLₙ` is a retract of `GLₙ` as a scheme**, over every commutative ring: the restriction of
+functions from `GLₙ` to `SLₙ` has a section which is a homomorphism of algebras. The section is
+given by the rescaling `TauCeti.detOneRescale` of the generic matrix. It need not respect the group
+structure. -/
+theorem exists_coordinateMap_comp_eq_id (R : Type*) [CommRing R] (n : ℕ) :
+    ∃ ρ : coordinateHopfAlgebra R n →ₐ[R] GeneralLinear.coordinateHopfAlgebra R n,
+      (coordinateMap R n).hom.toAlgHom.comp ρ = AlgHom.id R (coordinateHopfAlgebra R n) := by
+  -- The generic matrices `g` of `GLₙ` and `t` of `SLₙ`, and the rescaling `s` of `g`.
+  let g := GeneralLinear.pointsMulEquiv (R := R) (A := GeneralLinear.coordinateHopfAlgebra R n) n
+    (toConv (AlgHom.id R (GeneralLinear.coordinateHopfAlgebra R n)))
+  let t := pointsMulEquiv (R := R) (A := coordinateHopfAlgebra R n) n
+    (toConv (AlgHom.id R (coordinateHopfAlgebra R n)))
+  let s := Matrix.SpecialLinearGroup.toGLKerEquiv.symm
+    ⟨detOneRescale g, MonoidHom.mem_ker.mpr (det_detOneRescale g)⟩
+  have hs : Matrix.SpecialLinearGroup.toGL s = detOneRescale g := by
+    rw [← Matrix.SpecialLinearGroup.toGLKerEquiv_apply_coe, MulEquiv.apply_symm_apply]
+  -- The matrix `g` restricts to `t`, which has determinant one.
+  have hg : Matrix.GeneralLinearGroup.map (coordinateMap R n).hom.toAlgHom.toRingHom g =
+      Matrix.SpecialLinearGroup.toGL t := by
+    rw [toGL_pointsMulEquiv]
+    simpa [g, AlgHom.mapValue_apply] using (GeneralLinear.pointsMulEquiv_mapValue n
+      (coordinateMap R n).hom.toAlgHom
+      (toConv (AlgHom.id R (GeneralLinear.coordinateHopfAlgebra R n)))).symm
+  -- So `s` restricts to `t` as well.
+  have hst : Matrix.SpecialLinearGroup.map (coordinateMap R n).hom.toAlgHom.toRingHom s = t :=
+    Matrix.SpecialLinearGroup.toGL_injective <| by
+      rw [Matrix.SpecialLinearGroup.toGL_map, hs, map_detOneRescale, hg,
+        detOneRescale_of_det_eq_one (Matrix.SpecialLinearGroup.coeToGL_det _)]
+  refine ⟨((pointsMulEquiv (R := R)
+    (A := GeneralLinear.coordinateHopfAlgebra R n) n).symm s).ofConv, toConv_injective <|
+      (pointsMulEquiv (R := R) (A := coordinateHopfAlgebra R n) n).injective ?_⟩
+  rw [← AlgHom.mapValue_apply, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
+  exact hst
 
-section CommRing
+/-- **Rational points of `SLₙ` separate coordinate functions** over an infinite field: two elements
+of `O(SLₙ)` with the same value at every point of `SLₙ(k)` are equal. -/
+theorem eq_of_forall_algHom_apply_eq {k : Type*} [Field k] [Infinite k] {n : ℕ}
+    {x y : coordinateHopfAlgebra k n}
+    (h : ∀ p : coordinateHopfAlgebra k n →ₐ[k] k, p x = p y) : x = y := by
+  obtain ⟨ρ, hρ⟩ := exists_coordinateMap_comp_eq_id k n
+  have hρ' (z) : (coordinateMap k n).hom (ρ z) = z := by simpa using DFunLike.congr_fun hρ z
+  have hxy : ρ x = ρ y := GeneralLinear.eq_of_forall_generalLinearToPoint_apply_eq fun g ↦ by
+    simpa using h ((GeneralLinear.generalLinearToPoint n g).ofConv.comp ρ)
+  rw [← hρ' x, hxy, hρ' y]
 
-variable (K : Type*) [CommRing K] (n : ℕ)
-
-local notation "OGL" => GeneralLinear.coordinateHopfAlgebra K n
-local notation "OSL" => coordinateHopfAlgebra K n
-
-/-- The determinant-one matrix over `O(GLₙ)` obtained from the generic matrix by dividing the
-first column by the determinant. -/
-private noncomputable def retractionMatrix : Matrix.SpecialLinearGroup (Fin n) OGL :=
-  let g := Matrix.GeneralLinearGroup.mk'' (GeneralLinear.genericMatrix K n)
-    (GeneralLinear.isUnit_det_genericMatrix K n)
-  ⟨(detOneRescale g).val, by
-    rw [← Matrix.GeneralLinearGroup.val_det_apply, det_detOneRescale, Units.val_one]⟩
-
-/-- The retraction `O(SLₙ) → O(GLₙ)` of the closed embedding `SLₙ ⊆ GLₙ`, the comorphism of
-`g ↦ g diag(det g⁻¹, 1, …, 1)`. -/
-private noncomputable def retraction : OSL →ₐ[K] OGL :=
-  ((pointsMulEquiv (A := OGL) K n).symm (retractionMatrix K n)).ofConv
-
-/-- As an invertible matrix, the determinant-one point `retractionMatrix` is the rescaling
-`detOneRescale` of the generic invertible matrix (both have the same underlying matrix). -/
-private theorem toGL_retractionMatrix :
-    Matrix.SpecialLinearGroup.toGL (retractionMatrix K n) =
-      detOneRescale (Matrix.GeneralLinearGroup.mk'' (GeneralLinear.genericMatrix K n)
-        (GeneralLinear.isUnit_det_genericMatrix K n)) :=
-  Units.ext (rfl)
-
-/-- The generic invertible matrix, with entries mapped to `O(SLₙ)`, is the generic matrix of
-`O(SLₙ)`. -/
-private theorem coe_map_mk''_genericMatrix :
-    (Matrix.GeneralLinearGroup.map ((coordinateMap K n).hom : OGL →ₐ[K] OSL).toRingHom
-        (Matrix.GeneralLinearGroup.mk'' (GeneralLinear.genericMatrix K n)
-          (GeneralLinear.isUnit_det_genericMatrix K n)) : Matrix (Fin n) (Fin n) OSL) =
-      (GeneralLinear.genericMatrix K n).map (coordinateMap K n).hom := by
-  ext i j
-  rw [Matrix.GeneralLinearGroup.map_apply, Matrix.GeneralLinearGroup.val_mk'', Matrix.map_apply,
-    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom]
-
-/-- The retraction is a section of the restriction `O(GLₙ) → O(SLₙ)`. -/
-private theorem coordinateMap_comp_retraction :
-    ((coordinateMap K n).hom : OGL →ₐ[K] OSL).comp (retraction K n) = AlgHom.id K OSL := by
-  let f : OGL →ₐ[K] OSL := (coordinateMap K n).hom
-  let g := Matrix.GeneralLinearGroup.mk'' (GeneralLinear.genericMatrix K n)
-    (GeneralLinear.isUnit_det_genericMatrix K n)
-  have hdet : Matrix.GeneralLinearGroup.det (Matrix.GeneralLinearGroup.map f.toRingHom g) = 1 :=
-    Units.ext <| by
-      rw [Matrix.GeneralLinearGroup.val_det_apply, coe_map_mk''_genericMatrix, Units.val_one,
-        det_map_genericMatrix_coordinateMap]
-  apply toConv_injective
-  apply (pointsMulEquiv (A := OSL) K n).injective
-  have h : toConv (f.comp (retraction K n)) = AlgHom.mapValue f
-      ((pointsMulEquiv (A := OGL) K n).symm (retractionMatrix K n)) := by
-    rw [AlgHom.mapValue_apply, retraction]
-  rw [h, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
-  apply Matrix.SpecialLinearGroup.toGL_injective
-  rw [Matrix.SpecialLinearGroup.toGL_map, toGL_retractionMatrix, map_detOneRescale,
-    detOneRescale_of_det_eq_one hdet]
-  ext i j
-  rw [coe_map_mk''_genericMatrix, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-    coe_pointsMulEquiv_apply, ofConv_toConv, AlgHom.id_apply]
-
-end CommRing
-
-variable (K : Type*) [Field K] (n : ℕ)
-
-local notation "OGL" => GeneralLinear.coordinateHopfAlgebra K n
-local notation "OSL" => coordinateHopfAlgebra K n
-
-/-- **Points of `SLₙ(K)` separate the functions on `SLₙ`** over an infinite field: an element of
-`O(SLₙ)` vanishing at every point of `SLₙ(K)` is zero. -/
-theorem eq_zero_of_forall_point_apply_eq_zero [Infinite K] {x : OSL}
-    (h : ∀ g : WithConv (OSL →ₐ[K] K), g.ofConv x = 0) : x = 0 := by
-  have hρ : retraction K n x = 0 :=
-    GeneralLinear.eq_of_forall_generalLinearToPoint_apply_eq fun g ↦ by
-      rw [map_zero]
-      exact h (toConv ((GeneralLinear.generalLinearToPoint n g).ofConv.comp (retraction K n)))
-  have h' := congrArg (((coordinateMap K n).hom : OGL →ₐ[K] OSL)) hρ
-  rwa [map_zero, ← AlgHom.comp_apply, coordinateMap_comp_retraction, AlgHom.id_apply] at h'
-
-end SpecialLinear
-
-end TauCeti
+end TauCeti.SpecialLinear

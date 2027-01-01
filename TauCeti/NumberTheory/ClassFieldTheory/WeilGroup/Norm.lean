@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Subring.Units
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Abelianization
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ArtinMap
 public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
@@ -17,7 +18,9 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 For a nonarchimedean local field `K` with residue field of cardinality `q`, the Weil norm
 is `w ↦ q ^ deg(w)`, with the arithmetic normalization of `weilDegree`. It is a continuous
 homomorphism into the positive real units and its kernel is inertia. On the abelianized
-Weil group it is given by the same formula in terms of the abelianized degree.
+Weil group it is given by the same formula in terms of the abelianized degree. The logarithm of the
+norm is the unramified character with value `log q` at Frobenius lifts, also with values in an
+`ℝ`-algebra.
 
 Arithmetic Frobenius has degree one and norm `q`. Since the local Artin map `weilArtinMap K`
 is arithmetic, the norm of the Artin symbol of `x ∈ Kˣ` is `|x|_K⁻¹`, the inverse of the
@@ -53,6 +56,16 @@ def weilAbsNorm : WeilGroup K →ₜ* Units.posSubgroup ℝ :=
 theorem coe_weilAbsNorm (w : WeilGroup K) :
     ((weilAbsNorm K w : ℝˣ) : ℝ) = (Nat.card 𝓀[K] : ℝ) ^ (weilDegree K w).toAdd := by
   simp [weilAbsNorm, Units.val_zpow_eq_zpow_val]
+
+/-- **The logarithm of the Weil norm** with values in the additive group of an `ℝ`-algebra `E` is
+the unramified character with value `log q` at Frobenius lifts. -/
+theorem weilUnramifiedCharacter_log_natCard_apply (E : Type*) [Ring E] [Algebra ℝ E]
+    [TopologicalSpace E] (w : WeilGroup K) :
+    GaloisRep.weilUnramifiedCharacter K
+        (Multiplicative.ofAdd (algebraMap ℝ E (Real.log (Nat.card 𝓀[K])))) w =
+      Multiplicative.ofAdd (algebraMap ℝ E (Real.log (weilAbsNorm K w : ℝˣ))) := by
+  rw [GaloisRep.weilUnramifiedCharacter_apply, coe_weilAbsNorm, Real.log_zpow, ← zsmul_eq_mul,
+    map_zsmul, ofAdd_zsmul]
 
 /-- The norm separates the integer degrees of Weil elements. -/
 theorem weilAbsNorm_eq_iff (w v : WeilGroup K) :
@@ -125,8 +138,8 @@ section ArtinMap
 variable (K : Type) [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 
 /-- **The Weil norm of an Artin symbol is the inverse absolute value**: `‖Art(x)‖ = |x|_K⁻¹` for
-every `x ∈ Kˣ`, in every characteristic. In characteristic zero `localWeilArtinEquiv K x` is
-`weilArtinMap K x` (`localWeilArtinEquiv_apply`), so the same formula holds for it. -/
+every `x ∈ Kˣ`, in every characteristic. As `localWeilArtinEquiv K x` is `weilArtinMap K x`
+(`localWeilArtinEquiv_apply`), the same formula holds for it. -/
 theorem coe_weilAbsNormAbelianization_weilArtinMap (x : Kˣ) :
     ((weilAbsNormAbelianization K (weilArtinMap K x) : ℝˣ) : ℝ) =
       ((normalizedAbsoluteValue K (x : K) : ℚ≥0) : ℝ)⁻¹ := by

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.Completion
 public import TauCeti.Algebra.Lie.Current.ExtensionTopology
 public import TauCeti.Algebra.Lie.Current.MaurerCartan.Lift
+import TauCeti.Algebra.Lie.Current.PairingTopology
 
 /-!
 # Group actions on the enveloping algebras of the residue central extension
@@ -43,7 +44,10 @@ The example is a loop group, with `φ = Ad` and `θ = dlog`. Such an action indu
 Maurer–Cartan actions restrict along homomorphisms of groups
 (`TauCeti.CurrentAlgebra.MaurerCartanAction.comp`), compatibly with all the actions above, and are
 transported along isomorphisms of the Lie algebra `L`
-(`TauCeti.CurrentAlgebra.MaurerCartanAction.congr`).
+(`TauCeti.CurrentAlgebra.MaurerCartanAction.congr`). The induced isomorphisms of enveloping algebras
+and of their completions intertwine an action with its transport
+(`TauCeti.CurrentAlgebra.MaurerCartanAction.envelopingCongr_envelopingAut`,
+`TauCeti.CurrentAlgebra.MaurerCartanAction.completedEnvelopingCongr_completedEnvelopingAut`).
 
 ## References
 
@@ -477,6 +481,46 @@ theorem completedEnvelopingAut_comp :
           comp_toMonoidHom, comp_logDeriv, MonoidHom.comp_apply]).symm
 
 end Comp
+
+/-! ### Transport of the actions along an isomorphism of Lie algebras -/
+
+section Congr
+
+variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] {Ψ : LinearMap.BilinForm R L'}
+  (hΨ : Ψ.lieInvariant L') (hΨs : Ψ.IsSymm) (e : L ≃ₗ⁅R⁆ L')
+  (h : Ψ.compl₁₂ (e : L →ₗ[R] L') (e : L →ₗ[R] L') = Φ)
+
+/-- **Transport of enveloping algebras intertwines the actions.** For an isomorphism `e : L ≃ L'`
+of Lie algebras which carries `Φ` to `Ψ`, the induced isomorphism of enveloping algebras intertwines
+the action of `ρ` with the action of its transport `ρ.congr e h`. -/
+theorem envelopingCongr_envelopingAut (g : Γ) (x : UK) :
+    envelopingCongr hΦ hΦs hΨ hΨs a e h (ρ.envelopingAut hΦ hΦs a g x) =
+      (ρ.congr e h).envelopingAut hΨ hΨs a g (envelopingCongr hΦ hΦs hΨ hΨs a e h x) := by
+  refine AlgHom.congr_fun (ofTwoCocycle.algHom_ext_envelopingι c a
+    (g₁ := (envelopingCongr hΦ hΦs hΨ hΨs a e h).toAlgHom.comp
+      (ρ.envelopingAut hΦ hΦs a g).toAlgHom)
+    (g₂ := ((ρ.congr e h).envelopingAut hΨ hΨs a g).toAlgHom.comp
+      (envelopingCongr hΦ hΦs hΨ hΨs a e h).toAlgHom) fun u ↦ ?_) x
+  have hu : e.symm.baseChange R⸨X⸩ (e.baseChange R⸨X⸩ u) = u := by
+    rw [← LieEquiv.baseChange_symm, LieEquiv.symm_apply_apply]
+  have hB := residueProductPairing_linearMap_baseChange Ψ (e : L →ₗ[R] L') (ρ.logDeriv g)
+    (ρ.toMonoidHom g u)
+  rw [h, ← LieEquiv.baseChange_apply, ← LieEquiv.baseChange_apply] at hB
+  simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, envelopingAut_envelopingι, map_sub,
+    AlgEquiv.commutes, envelopingCongr_envelopingι, congr_toMonoidHom_apply, congr_logDeriv, hu, hB]
+
+/-- **Transport of completed enveloping algebras intertwines the actions.** For an isomorphism
+`e : L ≃ L'` of Lie algebras which carries `Φ` to `Ψ`, the induced isomorphism of completed
+enveloping algebras intertwines the action of `ρ` with the action of its transport `ρ.congr e h`. -/
+theorem completedEnvelopingCongr_completedEnvelopingAut (g : Γ)
+    (x : CompletedEnveloping Φ hΦ hΦs a) :
+    completedEnvelopingCongr hΦ hΦs hΨ hΨs a e h (ρ.completedEnvelopingAut hΦ hΦs a g x) =
+      (ρ.congr e h).completedEnvelopingAut hΨ hΨs a g
+        (completedEnvelopingCongr hΦ hΦs hΨ hΨs a e h x) :=
+  completedEnvelopingCongr_completedEnvelopingAutHom _ _ _ _ _ _ _ _ _ _ _
+    (ρ.envelopingCongr_envelopingAut hΦ hΦs a hΨ hΨs e h g) x
+
+end Congr
 
 end MaurerCartanAction
 

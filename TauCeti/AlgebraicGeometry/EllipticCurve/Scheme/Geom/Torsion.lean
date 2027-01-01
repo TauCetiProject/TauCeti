@@ -172,6 +172,11 @@ theorem torsionLift_torsionι (x : Z ⟶ Over.mk E.structureMap) (hx : x ≫ E.m
     torsionLift x hx ≫ E.torsionι n = x :=
   GroupScheme.torsionLift_ι _ _
 
+/-- A homomorphism into `E` killed by `n` factors through `E[n]` as a homomorphism. -/
+instance isMonHom_torsionLift [MonObj Z] (x : Z ⟶ Over.mk E.structureMap) [IsMonHom x]
+    (hx : x ≫ E.mulBy n = 1) : IsMonHom (torsionLift x hx) :=
+  GroupScheme.isMonHom_torsionLift (G := E.toCommGrp) _ _
+
 /-- Two points of the `n`-torsion `E[n]` agree if their images in `E` do. -/
 theorem torsion_hom_ext {y y' : Z ⟶ (E.torsion n).X}
     (h : y ≫ E.torsionι n = y' ≫ E.torsionι n) : y = y' :=

@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.Lemmas
+public import Mathlib.RingTheory.PowerSeries.Exp
+public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import Mathlib.Topology.Algebra.Polynomial
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.RingTheory.Binomial
 import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.Polynomial.L1Norm
+import TauCeti.RingTheory.PowerSeries.Exp.Trunc
+import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
@@ -27,10 +32,14 @@ coefficients that is `O(hᵐ)` as `h → 0` has no terms of degree below `m`.
 
 * `Polynomial.isBigO_eval_of_X_pow_dvd`: if `X ^ N ∣ p`, then `p.eval ∘ w = O(w ^ N)`, for
   coefficients in any seminormed ring.
+* `Polynomial.X_pow_dvd_of_isBigO_eval`: the converse at `0`, for coefficients in a nontrivially
+  normed field and any nontrivial filter `l ≤ 𝓝[≠] 0`.
 * `Polynomial.isBigO_eval_algebraMap_of_X_pow_dvd`: if `X ^ n ∣ P` with coefficients in a normed
   algebra over `𝕂`, then `P.eval (algebraMap 𝕂 𝔸 t) = O(t ^ n)` as `t → 0`.
 * `Polynomial.isBigO_eval_pow_of_coeff_eq_zero`: if `p` has zero coefficients below degree `N`,
   then `p.eval ∘ w = O(w ^ N)`.
+* `Filter.Tendsto.isBigO_mul_add_mul_sq_add_mul_cube`: if `w → 0`, then
+  `c₁ w + c₂ w² + c₃ w³ = O(w)`.
 * `Polynomial.isBigO_eval_sub_eval_trunc_coe`: a polynomial has itself as expansion to every
   order.
 * `PowerSeries.isBigO_add_sub_eval_trunc_add`, `PowerSeries.isBigO_sum_sub_eval_trunc_sum`,
@@ -40,6 +49,9 @@ coefficients that is `O(hᵐ)` as `h → 0` has no terms of degree below `m`.
   truncation or function with an expansion is bounded.
 * `PowerSeries.isBigO_sub_eval_trunc_mk_of_isBigO_sub_sum_inv_pow`: an expansion
   `F = ∑_{q < K} f_q x^{-q} + O(x^{-K})` in inverse powers of `x` is an expansion along `w = x⁻¹`.
+* `PowerSeries.exists_norm_cexp_sub_eval_trunc_subst_exp_le`: if `y` has the expansion `g` to order
+  `N` and `g` has no constant term, then `exp y` has the expansion `exp g` to order `N`, with a
+  constant that depends on `g` only through a bound for its coefficients.
 * `TauCeti.eq_zero_of_isBigO_sum_pow_smul`: if `l` is nontrivial and `l ≤ 𝓝[≠] 0`, a
   polynomial `∑_{k < m} hᵏ bₖ` that is `O(hᵐ)` along `l` has zero coefficients.
 * `TauCeti.isBigO_one_add_mul_cpow_sub_eval_trunc`: `(1 + j w)^c` has the binomial series
@@ -91,6 +103,14 @@ theorem isBigO_eval_sub_eval_trunc_coe (hw : Tendsto w l (𝓝 0)) (N : ℕ) (p 
   simp [PowerSeries.coeff_trunc, hd]
 
 end Polynomial
+
+/-- A cubic polynomial without constant term is `O(w)` when evaluated at `w → 0`. -/
+theorem Filter.Tendsto.isBigO_mul_add_mul_sq_add_mul_cube {R : Type*} [SeminormedCommRing R]
+    {w : α → R} (hw : Tendsto w l (𝓝 0)) (c₁ c₂ c₃ : R) :
+    (fun i ↦ c₁ * w i + c₂ * w i ^ 2 + c₃ * w i ^ 3) =O[l] w := by
+  have hp : (.X : R[X]) ^ 1 ∣ .C c₁ * .X + .C c₂ * .X ^ 2 + .C c₃ * .X ^ 3 :=
+    ⟨.C c₁ + .C c₂ * .X + .C c₃ * .X ^ 2, by ring⟩
+  simpa using Polynomial.isBigO_eval_of_X_pow_dvd hw hp
 
 namespace PowerSeries
 
@@ -165,6 +185,115 @@ theorem isBigO_mul_sub_eval_trunc_mul (hw : Tendsto w l (𝓝 0))
   refine ((h1.add h2).add (isBigO_eval_trunc_mul_eval_trunc_sub P Q N hw)).congr_left fun i ↦ ?_
   ring
 
+/-! ### Exponentials
+
+The constants in this section do not depend on the power series, only on a bound for its
+coefficients. This is needed if the coefficients vary, for instance as polynomials in further
+variables. -/
+
+section Exp
+
+/-- The terms of degree at least `N` in the composition of the truncations of `exp` and `g`. -/
+private theorem norm_eval_trunc_exp_comp_trunc_sub_le {g : ℂ⟦X⟧} (hg : constantCoeff g = 0) {N : ℕ}
+    {M R : ℝ} (hM : ∀ p < N, ‖coeff p g‖ ≤ M) {x : ℂ} (hx : ‖x‖ ≤ R) (hR : 1 ≤ R) :
+    ‖((trunc N (exp ℂ)).comp (trunc N g)).eval x - (trunc N ((exp ℂ).subst g)).eval x‖ ≤
+      (trunc N (exp ℂ)).l1Norm * max 1 (N * M) ^ N * ‖x‖ ^ N * R ^ (N * N) := by
+  have hdeg (f : ℂ⟦X⟧) : (trunc N f).natDegree ≤ N :=
+    Polynomial.natDegree_le_of_degree_le (degree_trunc_lt f N).le
+  set Q := (trunc N (exp ℂ)).comp (trunc N g)
+  set D := Q - trunc N ((exp ℂ).subst g)
+  have hD (d : ℕ) : D.coeff d = if d < N then 0 else Q.coeff d := by
+    rw [Polynomial.coeff_sub, coeff_trunc]
+    split_ifs with h
+    · rw [coeff_trunc_comp_trunc _ hg h h, sub_self]
+    · rw [sub_zero]
+  have hsupp : D.support ⊆ Q.support := fun d hd ↦ by
+    rw [Polynomial.mem_support_iff, hD] at hd
+    exact Polynomial.mem_support_iff.2 fun h ↦ hd (by simp [h])
+  have hl1 : D.l1Norm ≤ (trunc N (exp ℂ)).l1Norm * max 1 (N * M) ^ N := by
+    calc _ ≤ Q.l1Norm := by
+          rw [D.l1Norm_eq_sum_of_support_subset hsupp, Q.l1Norm_eq_sum_support]
+          refine sum_le_sum fun d _ ↦ ?_
+          rw [hD]
+          split_ifs <;> simp
+      _ ≤ _ := (Polynomial.l1Norm_comp_le _ _).trans <| by
+          gcongr
+          · exact Polynomial.l1Norm_nonneg _
+          · exact (pow_le_pow_right₀ (le_max_left _ _) (hdeg _)).trans
+              (pow_le_pow_left₀ (by positivity) (max_le_max_left _ (l1Norm_trunc_le hM)) _)
+  have hDdeg : D.natDegree ≤ N * N :=
+    (Polynomial.natDegree_le_natDegree (Polynomial.degree_mono hsupp)).trans
+      (Polynomial.natDegree_comp_le.trans (Nat.mul_le_mul (hdeg _) (hdeg _)))
+  have hdvd : Polynomial.X ^ N ∣ D :=
+    Polynomial.X_pow_dvd_iff.2 fun d hd ↦ by rw [hD, ite_eq_left hd]
+  rw [← Polynomial.eval_sub]
+  refine (Polynomial.norm_eval_le_l1Norm_mul_pow_of_X_pow_dvd hdvd x).trans ?_
+  gcongr
+  · exact mul_nonneg (D.l1Norm_nonneg.trans hl1) (by positivity)
+  · exact (pow_le_pow_left₀ (by positivity) (max_le hR hx) _).trans (pow_le_pow_right₀ hR hDdeg)
+
+/-- **Exponentials of finite expansions, uniformly in the coefficients.** Fix `N`, `M` and `R`. Let
+`g` be a power series without constant term whose coefficients below degree `N` are at most `M` in
+norm. If `‖x‖ ≤ R` and `y` agrees with the truncation of `g` below degree `N` at `x` up to
+`M ‖x‖ ^ N`, then `exp y` agrees with the truncation of the formal exponential of `g` up to
+`C ‖x‖ ^ N`. The constant `C` depends only on `N`, `M` and `R`. -/
+theorem exists_norm_cexp_sub_eval_trunc_subst_exp_le (N : ℕ) (M R : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ g : ℂ⟦X⟧, constantCoeff g = 0 → (∀ p < N, ‖coeff p g‖ ≤ M) →
+      ∀ x y : ℂ, ‖x‖ ≤ R → ‖y - (trunc N g).eval x‖ ≤ M * ‖x‖ ^ N →
+        ‖Complex.exp y - (trunc N ((exp ℂ).subst g)).eval x‖ ≤ C * ‖x‖ ^ N := by
+  wlog hR : 1 ≤ R generalizing R
+  · obtain ⟨C, hC₀, hC⟩ := this 1 le_rfl
+    exact ⟨C, hC₀, fun g hg hM x y hx ↦ hC g hg hM x y (hx.trans (not_le.1 hR).le)⟩
+  wlog hM₀ : 0 ≤ M generalizing M
+  · obtain ⟨C, hC₀, hC⟩ := this |M| (abs_nonneg M)
+    exact ⟨C, hC₀, fun g hg hM x y hx hy ↦ hC g hg (fun p hp ↦ (hM p hp).trans (le_abs_self M)) x y
+      hx (hy.trans (by gcongr; exact le_abs_self M))⟩
+  have hE := (trunc N (exp ℂ)).l1Norm_nonneg
+  set b : ℝ := N * M * R ^ N
+  refine ⟨Real.exp (b * R) * (M * Real.exp (M * R ^ N)) + b ^ N * Real.exp (b * R) +
+    (trunc N (exp ℂ)).l1Norm * max 1 (N * M) ^ N * R ^ (N * N), by positivity,
+    fun g hg hM x y hx hy ↦ ?_⟩
+  set s := (trunc N g).eval x
+  have hs : ‖s‖ ≤ b * ‖x‖ := by
+    refine (Polynomial.norm_eval_le_l1Norm_mul_pow_of_X_pow_dvd (N := 1)
+      (Polynomial.X_pow_dvd_iff.2 fun d hd ↦ ?_) x).trans ?_
+    · obtain rfl : d = 0 := by omega
+      simp [coeff_trunc, hg]
+    · rw [pow_one, mul_right_comm]
+      simp only [b]
+      gcongr
+      · exact l1Norm_trunc_le hM
+      · exact (pow_le_pow_left₀ (by positivity) (max_le hR hx) _).trans
+          (pow_le_pow_right₀ hR (Polynomial.natDegree_le_of_degree_le (degree_trunc_lt g N).le))
+  have hsR : ‖s‖ ≤ b * R := hs.trans (by gcongr)
+  have h₁ : ‖Complex.exp y - Complex.exp s‖ ≤
+      Real.exp (b * R) * (M * Real.exp (M * R ^ N)) * ‖x‖ ^ N := by
+    have h := Complex.norm_exp_sub_sum_le_norm_mul_exp (y - s) 1
+    simp only [range_one, sum_singleton, pow_zero, Nat.factorial_zero, Nat.cast_one, div_one,
+      pow_one] at h
+    rw [show Complex.exp y - Complex.exp s = Complex.exp s * (Complex.exp (y - s) - 1) by
+      rw [mul_sub, ← Complex.exp_add]; ring_nf, norm_mul]
+    calc _ ≤ Real.exp (b * R) * (M * ‖x‖ ^ N * Real.exp (M * R ^ N)) := by
+          gcongr
+          · exact (Complex.norm_exp_le_exp_norm s).trans (Real.exp_le_exp.2 hsR)
+          · refine h.trans ?_
+            gcongr
+            exact hy.trans (by gcongr)
+      _ = _ := by ring
+  have h₂ : ‖Complex.exp s - ((trunc N (exp ℂ)).comp (trunc N g)).eval x‖ ≤
+      b ^ N * Real.exp (b * R) * ‖x‖ ^ N := by
+    have h := Complex.norm_exp_sub_sum_le_norm_mul_exp s N
+    rw [Polynomial.eval_comp, TauCeti.eval_trunc_exp]
+    refine h.trans ?_
+    rw [mul_right_comm, ← mul_pow]
+    gcongr
+  have h₃ := norm_eval_trunc_exp_comp_trunc_sub_le hg hM hx hR
+  refine (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans ((add_le_add
+    ((norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add h₁ h₂)) h₃).trans_eq ?_)
+  ring
+
+end Exp
+
 end PowerSeries
 
 namespace TauCeti
@@ -176,13 +305,8 @@ theorem isBigO_one_add_mul_cpow_sub_eval_trunc {w : α → ℂ} (hw : Tendsto w 
     (fun i ↦ (1 + j * w i) ^ c -
       (PowerSeries.trunc K (PowerSeries.mk fun m ↦ Ring.choose c m * j ^ m)).eval (w i)) =O[l]
       fun i ↦ w i ^ K := by
-  have hjw : Tendsto (fun i ↦ j * w i) l (𝓝 0) := by simpa using hw.const_mul j
-  have hscale : (fun i ↦ (j * w i) ^ K) =O[l] fun i ↦ w i ^ K :=
-    ((isBigO_refl _ _).const_mul_left (j ^ K)).congr_left fun i ↦ (mul_pow _ _ _).symm
-  refine (((isBigO_one_add_cpow_sub_sum c K).comp_tendsto hjw).trans hscale).congr_left
-    fun i ↦ ?_
-  simp only [Function.comp_apply, PowerSeries.eval_trunc, PowerSeries.coeff_mk, sub_right_inj]
-  exact sum_congr rfl fun _ _ ↦ by ring
+  simpa only [PowerSeries.eval_trunc, PowerSeries.coeff_mk] using
+    isBigO_one_add_mul_cpow_sub_sum hw j c K
 
 /-- **Uniqueness of finite power expansions.** If the polynomial `∑_{k < m} hᵏ bₖ` is `O(hᵐ)` as
 `h → 0` along a nontrivial filter of nonzero scalars, such as `𝓝[≠] 0` or, over `ℝ`, `𝓝[>] 0`,
@@ -218,3 +342,15 @@ theorem eq_zero_of_isBigO_sum_pow_smul {𝕜 E : Type*} [NontriviallyNormedField
     · exact ih htail k (Nat.succ_lt_succ_iff.1 hk)
 
 end TauCeti
+
+/-- Converse of `Polynomial.isBigO_eval_of_X_pow_dvd` at `0`: if `p (h) = O(h ^ N)` as `h → 0` along
+a nontrivial filter of nonzero scalars, such as `𝓝[≠] 0` or, over `ℝ`, `𝓝[>] 0`, then `X ^ N`
+divides `p`. -/
+theorem Polynomial.X_pow_dvd_of_isBigO_eval {𝕜 : Type*} [NontriviallyNormedField 𝕜] {l : Filter 𝕜}
+    [l.NeBot] (hl : l ≤ 𝓝[≠] 0) {N : ℕ} {p : 𝕜[X]}
+    (hp : (fun h ↦ p.eval h) =O[l] fun h ↦ h ^ N) : X ^ N ∣ p := by
+  refine X_pow_dvd_iff.2 (TauCeti.eq_zero_of_isBigO_sum_pow_smul hl ?_)
+  have hw : Tendsto (fun h : 𝕜 ↦ h) l (𝓝 0) := hl.trans nhdsWithin_le_nhds
+  refine (hp.sub (isBigO_eval_sub_eval_trunc_coe hw N p)).congr_left fun h ↦ ?_
+  rw [sub_sub_cancel, PowerSeries.eval_trunc]
+  exact sum_congr rfl fun k _ ↦ by rw [Polynomial.coeff_coe, smul_eq_mul, mul_comm]

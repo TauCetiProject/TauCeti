@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal
 public import TauCeti.Topology.LocallyFinite.Basic
 public import TauCeti.Topology.LocallyFinsupp.LocallyFiniteSum
+public import TauCeti.Topology.LocallyFinsupp.Supported
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
@@ -108,6 +109,38 @@ theorem mem_pointsOfDimension_spec_iff {R : Type*} [CommRing R] {d : ℕ} {p : P
 lemma pointsOfDimension_eq_empty_of_neg {k : ℤ} (hk : k < 0) : pointsOfDimension X k = ∅ :=
   Set.eq_empty_iff_forall_notMem.mpr fun _ ⟨n, _, hn⟩ ↦ by omega
 
+variable {X} in
+/-- The generic point of an irreducible scheme has dimension `n` exactly when the scheme has Krull
+dimension `n`. -/
+theorem genericPoint_mem_pointsOfDimension_iff [IrreducibleSpace X] {n : ℕ} :
+    genericPoint X ∈ pointsOfDimension X n ↔ topologicalKrullDim X = n := by
+  rw [mem_pointsOfDimension, ← (genericPoint_spec X).height_eq_topologicalKrullDim]
+  simp only [Nat.cast_inj, exists_eq_right]
+  norm_cast
+
+variable {X} in
+/-- Irreducible schemes of the same Krull dimension have generic points of the same dimension. -/
+lemma genericPoint_mem_pointsOfDimension_of_topologicalKrullDim_eq {Y : Scheme.{u}}
+    [IrreducibleSpace X] [IrreducibleSpace Y] (h : topologicalKrullDim Y = topologicalKrullDim X)
+    {k : ℤ} (hX : genericPoint X ∈ pointsOfDimension X k) :
+    genericPoint Y ∈ pointsOfDimension Y k := by
+  obtain ⟨d, hd, hdk⟩ := mem_pointsOfDimension.mp hX
+  refine mem_pointsOfDimension.mpr ⟨d, ?_, hdk⟩
+  rw [← (genericPoint_spec X).height_eq_topologicalKrullDim, hd,
+    ← (genericPoint_spec Y).height_eq_topologicalKrullDim] at h
+  exact_mod_cast h
+
+variable {X} in
+/-- If an element `x` of a preorder, for instance a point of another scheme, has height at most `b`
+with `b + 1 < k`, then its height is less than that of a point of dimension `k` by more than one. -/
+lemma height_add_one_lt_height_of_mem_pointsOfDimension {P : Type*} [Preorder P] {x : P} {v : X}
+    {k : ℤ} {b : ℕ} (hv : v ∈ pointsOfDimension X k) (hb : height x ≤ b) (hbk : (b : ℤ) + 1 < k) :
+    height x + 1 < height v := by
+  obtain ⟨m, hm, rfl⟩ := mem_pointsOfDimension.mp hv
+  rw [hm]
+  refine (add_le_add_left hb 1).trans_lt ?_
+  exact_mod_cast hbk
+
 /-- The group `Z_k(X)` of `k`-cycles: algebraic cycles all of whose points with nonzero coefficient
 have dimension `k`. -/
 def cyclesOfDimension (k : ℤ) : AddSubgroup (AlgebraicCycle X ℤ) :=
@@ -124,14 +157,8 @@ variable {X} in
 /-- For a point `x` of dimension `k`, the cycle `n [x]` is a `k`-cycle. -/
 lemma single_mem_cyclesOfDimension [DecidableEq X] {k : ℤ} {x : X}
     (hx : x ∈ pointsOfDimension X k) (n : ℤ) :
-    Function.locallyFinsuppWithin.single x n ∈ cyclesOfDimension X k := by
-  rw [mem_cyclesOfDimension_iff]
-  intro y hy
-  have : y = x := by
-    by_contra h
-    exact hy (by simp [Function.locallyFinsuppWithin.single_apply, h])
-  subst this
-  exact hx
+    Function.locallyFinsuppWithin.single x n ∈ cyclesOfDimension X k :=
+  Function.locallyFinsuppWithin.single_mem_supported_iff.mpr (.inr hx)
 
 variable {X} in
 /-- For a closed point `x`, the cycle `n [x]` is a zero-cycle. -/
@@ -226,6 +253,11 @@ lemma locallyFinite_support_component : LocallyFinite fun j ↦ (F.component j).
 /-- The cycle `Σ_j (i j)_* div (r j)` of a family, a locally finite sum. -/
 noncomputable def cycle : AlgebraicCycle X ℤ :=
   Function.locallyFinsupp.locallyFiniteSum F.component F.locallyFinite_support_component
+
+/-- The cycle of a family is the locally finite sum of its summands. -/
+lemma cycle_eq_locallyFiniteSum : F.cycle =
+    Function.locallyFinsupp.locallyFiniteSum F.component F.locallyFinite_support_component :=
+  (rfl)
 
 /-- The coefficients of the cycle of a family are the (finite) sums of the coefficients of its
 summands. -/
@@ -390,7 +422,14 @@ variable (X : Scheme.{u}) [IsLocallyNoetherian X]
 
 /-- The subgroup `RatEquiv X k` of `k`-cycles rationally equivalent to zero: the cycles of the form
 `Σ_j (i j)_* div (r j)` for a locally finite family of integral closed subschemes `W j` of
-dimension `k + 1` and nonzero rational functions `r j` on them. -/
+dimension `k + 1` and nonzero rational functions `r j` on them.
+
+Only families whose cycle is itself a `k`-cycle contribute. This is automatic for `X` locally of
+finite type over a field, but not in general, because the dimension of a point is that of its
+closure. For example, on the affine line over `ℤ_[2]`, which has dimension `2`, the divisor of
+`2 * x - 1` is a closed point, of dimension `0`, so it gives no relation between `1`-cycles. In the
+definition of the Stacks project, where the grading comes from a dimension function, it gives
+one. -/
 def RatEquiv (k : ℤ) : AddSubgroup (cyclesOfDimension X k) where
   carrier := {α | ∃ F : RatEquivFamily X k, F.cycle = α}
   zero_mem' := ⟨RatEquivFamily.empty X k, RatEquivFamily.cycle_empty⟩
@@ -439,7 +478,9 @@ section ChowGroup
 
 variable (X : Scheme.{u}) [IsLocallyNoetherian X]
 
-/-- The Chow group `CH_k(X)` of `k`-cycles modulo rational equivalence. -/
+/-- The Chow group `CH_k(X)` of `k`-cycles modulo rational equivalence. For `X` not locally of
+finite type over a field it can differ from the Chow group of the Stacks project; see
+`Chow.RatEquiv`. -/
 def ChowGroup (k : ℤ) : Type u :=
   cyclesOfDimension X k ⧸ RatEquiv X k
 

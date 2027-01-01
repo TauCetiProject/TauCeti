@@ -207,6 +207,22 @@ theorem dense (hD : D.Unconditional) : Dense D.finiteSumsOfRanges := by
   intro x
   exact mem_closure_of_tendsto (hD x) (.of_forall fun s ↦ ⟨s, x, (D.partialSum_apply s x).symm⟩)
 
+/-- A coarser projection family inherits unconditionality if each original range lies
+in the range of its assigned component. The groups may be infinite. -/
+theorem coarsen {κ : Type*} {P : ProjectionFamily κ 𝕜 E} (hD : D.Unconditional)
+    (b : ι → κ) (h : ∀ i x, P.component (b i) (D.component i x) = D.component i x) :
+    P.Unconditional := by
+  classical
+  intro x
+  apply ((Equiv.sigmaFiberEquiv b).hasSum_iff.mpr (hD.hasSum x)).sigma
+  intro j
+  apply (hasSum_subtype_iff_indicator (s := b ⁻¹' {j}) (f := fun i ↦ D.component i x)).mpr
+  refine ((hD.hasSum x).map (P.component j) (P.component j).continuous).congr_fun fun i ↦ ?_
+  by_cases hij : b i = j
+  · simpa [hij] using (h i x).symm
+  · rw [Function.comp_apply, ← h i x, P.component_component]
+    simp [hij, Ne.symm hij]
+
 /-- The finite projections of an unconditional family in a complete seminormed space are
 uniformly bounded. -/
 theorem exists_norm_partialSum_le [CompleteSpace E] (hD : D.Unconditional) :
@@ -218,6 +234,33 @@ theorem exists_norm_partialSum_le [CompleteSpace E] (hD : D.Unconditional) :
   simpa using hx.exists_norm_sum_le
 
 end Unconditional
+
+/-- A lower estimate on a convergent series of transformed components forces the original
+projections to reconstruct every vector. Neither a density hypothesis nor an upper bound is
+needed. The transformations only have to send zero to zero, as for multiplication by random
+signs with values in a Bochner space. -/
+theorem unconditional_of_hasSum_of_lower_bound {F : Type*} [SeminormedAddCommGroup F]
+    (φ : ι → E → F) (hφ : ∀ i, φ i 0 = 0) {B : ℝ}
+    (h : ∀ x : E, ∃ y : F, HasSum (fun i ↦ φ i (D.component i x)) y ∧ ‖x‖ ≤ B * ‖y‖) :
+    D.Unconditional := by
+  classical
+  intro x
+  obtain ⟨y, hy, -⟩ := h x
+  have ht := (tendsto_iff_norm_sub_tendsto_zero.mp hy).const_mul B
+  rw [mul_zero] at ht
+  apply tendsto_iff_norm_sub_tendsto_zero.mpr
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun s ↦ ?_) ht
+  rw [← D.partialSum_apply, norm_sub_rev, norm_sub_rev _ y]
+  obtain ⟨z, hz, hle⟩ := h (x - D.partialSum s x)
+  -- Removing a finite projection deletes exactly those terms in the transformed series.
+  have htail := (hasSum_subtype_iff_indicator (s := {i | i ∉ s})
+    (f := fun i ↦ φ i (D.component i x))).mp ((s.hasSum_iff_compl).mp hy)
+  have heq : (fun i ↦ φ i (D.component i (x - D.partialSum s x))) =
+      {i | i ∉ s}.indicator (fun i ↦ φ i (D.component i x)) := by
+    funext i
+    by_cases hi : i ∈ s <;> simp [hi, hφ]
+  rw [heq] at hz
+  rwa [← tendsto_nhds_unique hz.norm htail.norm]
 
 /-- Density of finite sums of ranges and a uniform bound on the finite projections imply
 unconditional convergence to the identity. Completeness is not needed in this direction. -/

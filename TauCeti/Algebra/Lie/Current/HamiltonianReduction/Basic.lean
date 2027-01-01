@@ -9,8 +9,10 @@ public import TauCeti.Algebra.Lie.BaseChange.Subalgebra
 public import TauCeti.Algebra.Lie.Current.AffinePoisson
 public import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 public import TauCeti.Algebra.Lie.Weights.Borel
-public import TauCeti.RingTheory.Poisson.Reduction
+import TauCeti.Algebra.Lie.Current.PairingTopology
 import TauCeti.Algebra.Lie.Dual
+import TauCeti.Algebra.Lie.InvariantForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.Topology.Algebra.Algebra.Subalgebra
 import TauCeti.Topology.Algebra.Ring.Ideal
 
@@ -42,6 +44,8 @@ level set has a unique Drinfeld–Sokolov normal form
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.constraint`: the constraint functions `Φ_x`.
+* `TauCeti.CurrentAlgebra.constraintShift`: the substitution which subtracts from the coordinates
+  the constraint functions given by a linear map `p : L → L`.
 * `TauCeti.CurrentAlgebra.levelSet`, `TauCeti.CurrentAlgebra.levelIdeal`: the level set of the
   moment map through a connection, and its closed ideal.
 * `TauCeti.CurrentAlgebra.evalReduced`: the value of an element of the reduced algebra at a
@@ -54,8 +58,14 @@ level set has a unique Drinfeld–Sokolov normal form
 * `TauCeti.CurrentAlgebra.affinePoisson_constraint_constraint`: the brackets of the constraint
   functions.
 * `TauCeti.CurrentAlgebra.mem_levelSet_iff_sub_mem`: the level set is `A₀ + 𝔫^⊥((t))`.
+* `TauCeti.CurrentAlgebra.constraintShift_hamiltonian`: the substitution maps `H_x` to
+  `H_x - Φ_(p x)`.
+* `TauCeti.CurrentAlgebra.sub_constraintShift_mem_levelIdeal`: if `p` takes values in `𝔫`, the
+  substitution is the identity modulo the ideal of the level set.
 * `TauCeti.CurrentAlgebra.levelIdeal_le_ker_evalConnection_iff`: the zeros of the ideal are the
   connections in the level set.
+* `TauCeti.CurrentAlgebra.levelIdeal_sup_regularIdeal_eq_top`: a criterion for the ideals of the
+  level set and of the regular coordinate tuples to generate the whole algebra.
 * `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_iff` and
   `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_one_tmul_iff`: the criteria for coisotropy.
 * `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_iff_add_mem_levelSet`: infinitesimal gauge
@@ -64,9 +74,13 @@ level set has a unique Drinfeld–Sokolov normal form
   in the normalizer are invariant under infinitesimal gauge transformations on the level set.
 * `TauCeti.CurrentAlgebra.continuous_reduction_levelIdeal`: the reduced bracket is jointly
   continuous.
-* `TauCeti.CurrentAlgebra.mem_levelSet_positiveNilradical_iff` and
+* `TauCeti.CurrentAlgebra.mem_levelSet_positiveNilradical_iff`,
+  `TauCeti.CurrentAlgebra.mem_levelSet_iff_sub_mem_layer_zero` and
   `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_positiveNilradical`: the level set and the
   coisotropy of the Drinfeld–Sokolov reduction.
+* `TauCeti.CurrentAlgebra.adConnection_gradientCurrent_mem_baseChange_layer_zero`: at a connection
+  `d + A dt` in a level set for `𝔫((t))`, the gradient current `X` of a function in the normalizer
+  satisfies `X' + [A, X] ∈ 𝔟((t))`.
 
 ## References
 
@@ -92,13 +106,14 @@ open LaurentCoordinateAlgebra
 -- The coefficientwise algebra structure matches the module used by the tensor product.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
-variable {ι k L : Type*} [CommRing k] [LieRing L] [LieAlgebra k L]
+variable {ι k L : Type*} [CommRing k]
 
 /-! ### Constraint functions -/
 
 section Constraint
 
-variable (b : Basis ι k L) (κ : LinearMap.BilinForm k L) (A₀ : currentAlgebra k L)
+variable [AddCommGroup L] [Module k L] (b : Basis ι k L) (κ : LinearMap.BilinForm k L)
+  (A₀ : currentAlgebra k L)
 
 /-- **The constraint function** `Φ_x = H_x - H_x(A₀)` of a current `x` at the connection
 `d + A₀ dt`. Its value at `d + A dt` is `Res κ(A - A₀, x) dt`. -/
@@ -110,13 +125,64 @@ theorem constraint_apply (x : currentAlgebra k L) :
     constraint b κ A₀ x = hamiltonian b x - algebraMap k _ (residueProductPairing k L κ A₀ x) :=
   (rfl)
 
+/-- The constraint function `Φ_x` depends continuously on the current `x`. -/
+theorem continuous_constraint : Continuous (constraint b κ A₀) :=
+  (continuous_hamiltonian b).sub
+    ((isLocallyConstant_residueProductPairing k L κ A₀).comp (algebraMap k _)).continuous
+
+/-- The constraint function `Φ_x` at the constant connection `d + f dt` is `H_x - κ(f, x₋₁)`, where
+`x₋₁` is the coefficient of `t⁻¹` in `x`. -/
+theorem constraint_one_tmul (f : L) (x : currentAlgebra k L) :
+    constraint b κ (1 ⊗ₜ f) x = hamiltonian b x - algebraMap k _ (κ f (coeff k L (-1) x)) := by
+  have h := coeff_baseChange_one_tmul k L κ.flip x f (-1)
+  simp only [LinearMap.BilinForm.baseChange_flip, LinearMap.BilinForm.flip_apply] at h
+  rw [constraint_apply, residueProductPairing_apply_eq_coeff_baseChange, h]
+
 /-- The value of the constraint function `Φ_x` at the connection `d + A dt`. -/
 @[simp]
 theorem evalConnection_constraint (A x : currentAlgebra k L) :
     evalConnection b κ A (constraint b κ A₀ x) = residueProductPairing k L κ (A - A₀) x := by
   simp [constraint_apply]
 
-variable {κ} (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
+/-- **The substitution `q_(i,j) ↦ q_(i,j) - Φ_x` with `x = t^(-1-j) ⊗ p (b i)`**, for a linear map
+`p : L → L` and the constraint functions at `d + A₀ dt`, as a continuous homomorphism. If `p` takes
+values in `𝔫`, it is the identity modulo the ideal of the level set of the moment map of `𝔫((t))`
+(`TauCeti.CurrentAlgebra.sub_constraintShift_mem_levelIdeal`). -/
+def constraintShift (p : L →ₗ[k] L) :
+    LaurentCoordinateAlgebra ι k →ₐ[k] LaurentCoordinateAlgebra ι k :=
+  hamiltonianLift b
+    ⟨hamiltonian b - constraint b κ A₀ ∘ₗ (p.baseChange k⸨X⸩).restrictScalars k,
+      ((continuous_hamiltonian b).sub
+        ((continuous_constraint b κ A₀).comp (continuous_baseChange p))).congr fun x ↦ by simp⟩
+
+/-- The images of the coordinates under the substitution. -/
+@[simp]
+theorem constraintShift_coord (p : L →ₗ[k] L) (i : ι) (j : ℤ) :
+    constraintShift b κ A₀ p (coord i j) =
+      coord i j - constraint b κ A₀ (HahnSeries.single (-1 - j) 1 ⊗ₜ p (b i)) := by
+  rw [constraintShift, hamiltonianLift_coord, ContinuousLinearMap.coe_mk']
+  simp [hamiltonian_single_tmul]
+
+/-- The substitution is continuous. -/
+theorem continuous_constraintShift (p : L →ₗ[k] L) : Continuous (constraintShift b κ A₀ p) :=
+  continuous_hamiltonianLift b _
+
+/-- **The substitution on linear functions**: `H_x ↦ H_x - Φ_(p x)`. -/
+@[simp]
+theorem constraintShift_hamiltonian (p : L →ₗ[k] L) (x : currentAlgebra k L) :
+    constraintShift b κ A₀ p (hamiltonian b x) =
+      hamiltonian b x - constraint b κ A₀ (p.baseChange k⸨X⸩ x) := by
+  rw [constraintShift, hamiltonianLift_hamiltonian, ContinuousLinearMap.coe_mk']
+  simp
+
+end Constraint
+
+variable [LieRing L] [LieAlgebra k L]
+
+section Bracket
+
+variable (b : Basis ι k L) {κ : LinearMap.BilinForm k L} (A₀ : currentAlgebra k L)
+  (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
 
 /-- The constraint function `Φ_x` has the same Hamiltonian vector field as `H_x`. -/
 @[simp]
@@ -140,7 +206,7 @@ theorem affinePoisson_constraint_constraint (x y : currentAlgebra k L) :
   rw [← evalConnection_affinePoisson_hamiltonian_hamiltonian b hκ hκs]
   simp [constraint_apply, affinePoisson_hamiltonian_hamiltonian]
 
-end Constraint
+end Bracket
 
 /-! ### The level set -/
 
@@ -229,6 +295,16 @@ theorem constraint_mem_levelIdeal {x : currentAlgebra k L} (hx : x ∈ 𝔫.base
   rw [levelIdeal_def]
   exact Ideal.le_closure _ (Ideal.subset_span ⟨x, hx, rfl⟩)
 
+/-- If `p (b i) ∈ 𝔫` for all `i`, subtracting the constraint functions given by `p` from the
+coordinates does not change a function modulo the ideal of the level set. -/
+theorem sub_constraintShift_mem_levelIdeal {p : L →ₗ[k] L} (hp : ∀ i, p (b i) ∈ 𝔫)
+    (g : LaurentCoordinateAlgebra ι k) :
+    g - constraintShift b κ A₀ p g ∈ levelIdeal b κ 𝔫 A₀ :=
+  sub_mem_of_forall_coord_sub_mem (φ := AlgHom.id k _) (isClosed_levelIdeal b κ 𝔫 A₀)
+    continuous_id (continuous_constraintShift ..) (fun i j ↦ by
+      rw [constraintShift_coord, AlgHom.id_apply, sub_sub_cancel]
+      exact constraint_mem_levelIdeal b (LieSubalgebra.tmul_mem_baseChange _ (hp i))) g
+
 /-- The ideal of the level set is the least closed ideal containing the constraint functions of the
 currents in `𝔫`. -/
 theorem levelIdeal_le_iff {J : Ideal (LaurentCoordinateAlgebra ι k)}
@@ -266,6 +342,23 @@ theorem levelIdeal_eq_of_mem_levelSet {A : currentAlgebra k L} (hA : A ∈ level
   have h : residueProductPairing k L κ A x = residueProductPairing k L κ A₀ x := by
     simpa [sub_eq_zero] using mem_levelSet_iff.1 hA x hx
   simp [constraint_apply, h]
+
+/-- If a coefficient of `A₀` in a negative degree pairs with an element of `𝔫` to a unit, then the
+ideal of the level set through `d + A₀ dt` and the ideal of regular coordinate tuples generate the
+whole algebra. -/
+theorem levelIdeal_sup_regularIdeal_eq_top {n : ℤ} (hn : n < 0) {x : L} (hx : x ∈ 𝔫)
+    (hu : IsUnit (κ (coeff k L n A₀) x)) :
+    levelIdeal b κ 𝔫 A₀ ⊔ regularIdeal ι k = ⊤ := by
+  let y : currentAlgebra k L := HahnSeries.single (-1 - n) 1 ⊗ₜ x
+  have hy : hamiltonian b y ∈ regularIdeal ι k := mem_regularIdeal_iff.2 <|
+    proj_hamiltonian_eq_zero b (single_tmul_mem_orderSubmodule k L (by push_cast; omega) 1 x)
+  -- The constraint function of `y` is a unit constant modulo the ideal of regular tuples.
+  have hΦ : constraint b κ A₀ y ∈ levelIdeal b κ 𝔫 A₀ :=
+    constraint_mem_levelIdeal b (LieSubalgebra.tmul_mem_baseChange _ hx)
+  have hc := sub_mem (Ideal.mem_sup_right hy) (Ideal.mem_sup_left hΦ)
+  rw [constraint_apply, sub_sub_cancel, residueProductPairing_single_tmul_right, one_mul,
+    sub_sub_cancel] at hc
+  exact Ideal.eq_top_of_isUnit_mem _ hc (hu.map _)
 
 /-! ### Coisotropy and the gauge action -/
 
@@ -397,8 +490,7 @@ variable (b : Basis ι k L) {κ : LinearMap.BilinForm k L} (hκ : κ.lieInvarian
 theorem isCoisotropic_levelIdeal_one_tmul_iff :
     (affinePoisson b hκ hκs).IsCoisotropic (levelIdeal b κ 𝔫 (1 ⊗ₜ f)) ↔
       ∀ x ∈ 𝔫, ∀ y ∈ 𝔫, κ x y = 0 ∧ κ f ⁅x, y⁆ = 0 := by
-  have hf (x y : L) : κ ⁅f, x⁆ y = κ f ⁅x, y⁆ := by
-    rw [← lie_skew, map_neg, LinearMap.neg_apply, hκ, neg_neg]
+  have hf := hκ.apply_lie_assoc f
   rw [isCoisotropic_levelIdeal_iff b hκ hκs (self_mem_levelSet κ 𝔫 _)]
   refine ⟨fun h x hx y hy ↦ ⟨?_, ?_⟩, fun h x hx y hy ↦ ?_⟩
   · -- The currents `t ⊗ x` and `t⁻¹ ⊗ y` compute `κ(x, y)`.
@@ -448,7 +540,41 @@ theorem mem_levelSet_positiveNilradical_iff (hκ : κ.lieInvariant 𝔤) (hκn :
     (LinearMap.BilinForm.lieInvariant_flip hκ).orthogonal_positiveNilradical_eq_borelSubalgebra b
       (LinearMap.flip_separatingRight.2 hκn)]
 
+/-- **The Drinfeld–Sokolov level set in terms of weights**: `d + A dt` lies in the level set through
+`d + A₀ dt` exactly when `A - A₀` has nonnegative weight for the principal grading. -/
+theorem mem_levelSet_iff_sub_mem_layer_zero (hκ : κ.lieInvariant 𝔤) (hκi : Function.Injective κ)
+    {A₀ A : currentAlgebra K 𝔤} :
+    A ∈ levelSet κ (positiveNilradical H b) A₀ ↔
+      A - A₀ ∈ ((LieFiltration.ofEigenspaceAd K
+        ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 0).baseChange K⸨X⸩ := by
+  rw [mem_levelSet_positiveNilradical_iff b hκ
+      (LinearMap.separatingLeft_iff_ker_eq_bot.2 (LinearMap.ker_eq_bot.2 hκi)),
+    ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra]
+
 variable (c : Basis ι K 𝔤) (hκ : κ.lieInvariant 𝔤) (hκs : κ.IsSymm) {f : 𝔤}
+
+variable {b} in
+/-- **The gradient current of an invariant function**: let `g` be a function on connections which
+lies in the normalizer of the ideal of the level set through `d + A₀ dt`, so that on the level set
+it is invariant under the infinitesimal gauge transformations by `𝔫((t))`. At a connection
+`d + A dt` in the level set, the covariant derivative `X' + [A, X]` of its gradient current `X` has
+nonnegative weight for the principal grading, that is, it has values in the Borel subalgebra. -/
+theorem adConnection_gradientCurrent_mem_baseChange_layer_zero [Fintype ι] [DecidableEq ι]
+    (hκi : Function.Injective κ) {A₀ : currentAlgebra K 𝔤} {g : LaurentCoordinateAlgebra ι K}
+    (hg : g ∈ (affinePoisson c hκ hκs).normalizer (levelIdeal c κ (positiveNilradical H b) A₀))
+    {A : currentAlgebra K 𝔤} (hA : A ∈ levelSet κ (positiveNilradical H b) A₀) :
+    (vectorFieldDerivation K 𝔤 1).adConnection A (gradientCurrent c κ A g) ∈
+      ((LieFiltration.ofEigenspaceAd K
+        ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 0).baseChange K⸨X⸩ := by
+  rw [← add_sub_cancel_left A ((vectorFieldDerivation K 𝔤 1).adConnection A _),
+    ← mem_levelSet_iff_sub_mem_layer_zero b hκ hκi, mem_levelSet_iff]
+  intro x hx
+  have h := congrArg snd
+    (evalFirstOrder_vectorFieldDerivation_add_lie_of_mem_normalizer c hκ hκs hg hA hx)
+  rw [snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
+    ← LieDerivation.adConnection_apply, residueProductPairing_adConnection_left_eq_neg_swap hκ hκs,
+    snd_inl, neg_eq_zero] at h
+  rwa [add_sub_cancel_left]
 
 /-- **The Drinfeld–Sokolov constraints are coisotropic.** If `f` is a sum of eigenvectors of
 `ad 2ρ^∨` with integer eigenvalues at least `-2`, the ideal of the level set through `d + f dt` of

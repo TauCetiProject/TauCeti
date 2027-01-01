@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Algebra.Lie.Current.CentralExtension
 public import TauCeti.Algebra.Lie.UniversalEnveloping.CentralExtension
 
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Lie.Hom
+import TauCeti.Algebra.Lie.RestrictScalars
+import TauCeti.LinearAlgebra.BilinearMap.Splitting
 
 /-!
 # Enveloping algebras of residue central extensions at a fixed level
@@ -49,6 +53,11 @@ the right side sets `K` to zero in the extension of `Φ`. This is an isomorphism
 Lie algebras: the level rescaling `TauCeti.CurrentAlgebra.levelHom` sends `K` to `k • K` rather
 than to `K`.
 
+The construction is functorial in the Lie algebra: a morphism `f : L → L'` which pulls a form `Ψ` on
+`L'` back to `Φ` induces an algebra morphism from `U(ĝ_Φ) / (ι K - a)` to `U(ĝ_Ψ) / (ι K - a)` which
+applies `f` to the coefficients of the currents (`TauCeti.CurrentAlgebra.envelopingMap`). For an
+isomorphism of Lie algebras it is an isomorphism (`TauCeti.CurrentAlgebra.envelopingCongr`).
+
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.liftOfCurrents`: the universal property in terms of currents.
@@ -57,6 +66,10 @@ than to `K`.
 * `TauCeti.CurrentAlgebra.negativeEnvelopingHom`: the map `U(t⁻¹ L[t⁻¹]) → U(ĝ) / (ι K - a)`
   induced by the negative currents.
 * `TauCeti.CurrentAlgebra.levelEnvelopingEquiv`: the level comparison isomorphism.
+* `TauCeti.CurrentAlgebra.envelopingMap`: the algebra morphism induced by a morphism of Lie algebras
+  which matches the forms.
+* `TauCeti.CurrentAlgebra.envelopingCongr`: the isomorphism induced by an isomorphism of Lie
+  algebras which matches the forms.
 
 ## Main results
 
@@ -91,7 +104,7 @@ noncomputable section
 
 open scoped LaurentSeries TensorProduct
 open LieAlgebra LieModule.Cohomology TauCeti.UniversalEnvelopingAlgebra
-open LieAlgebra.ofTwoCocycle (centralElement ofProd_symm_centralElement centralElement_mem_center
+open LieAlgebra.ofTwoCocycle (centralElement centralElement_mem_center
   centralElement_ne_zero envelopingι envelopingι_apply envelopingι_mul_sub_mul
   algHom_ext_envelopingι)
 
@@ -268,23 +281,12 @@ end CommutatorSums
 
 variable {A : Type*} [Ring A] [Algebra R A]
 
-/-- The linear map from the extension sending `(u, z)` to `f u + a z`. -/
-private def extensionLinearMap (f : C →ₗ[R] A) : E →ₗ[R] A :=
-  (f ∘ₗ LinearMap.fst R C Z + a • (Algebra.linearMap R A ∘ₗ
-    (TrivialLieModule.equiv R C R).toLinearMap ∘ₗ LinearMap.snd R C Z)) ∘ₗ
-      (ofProdLinearEquiv c).symm.toLinearMap
-
-private theorem extensionLinearMap_ofProd (f : C →ₗ[R] A) (u : C) (z : Z) :
-    extensionLinearMap Φ hΦ hΦs a f (ofProd c (u, z)) =
-      f u + algebraMap R A (a * TrivialLieModule.equiv R C R z) := by
-  simp [extensionLinearMap, coe_ofProdLinearEquiv_symm, Algebra.smul_def]
-
 /-- The Lie algebra morphism from the extension sending `(u, z)` to `f u + a z`, for `f`
 satisfying the commutator relations. -/
 private def extensionHom (f : C →ₗ[R] A)
     (hf : ∀ u v, f u * f v - f v * f u = f ⁅u, v⁆ + algebraMap R A (a * residuePairing R L Φ u v)) :
     E →ₗ⁅R⁆ A where
-  toLinearMap := extensionLinearMap Φ hΦ hΦs a f
+  toLinearMap := ofTwoCocycle.extendLinearMap c f (algebraMap R A a)
   map_lie' := fun {x y} ↦ by
     -- Shifting by scalars does not change commutators.
     have hshift (x y : A) (p q : R) : (x + algebraMap R A p) * (y + algebraMap R A q) -
@@ -295,9 +297,13 @@ private def extensionHom (f : C →ₗ[R] A)
     obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd c).surjective x
     obtain ⟨⟨v, w⟩, rfl⟩ := (ofProd c).surjective y
     simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, bracket_ofTwoCocycle,
-      Equiv.symm_apply_apply, extensionLinearMap_ofProd, LieRing.of_associative_ring_bracket,
-      hshift, hf]
-    simp [trivial_lie_zero]
+      Equiv.symm_apply_apply, ofTwoCocycle.extendLinearMap_ofProd, Algebra.smul_def, ← map_mul,
+      LieRing.of_associative_ring_bracket, hshift, hf]
+    simp [trivial_lie_zero, mul_comm a]
+
+private theorem coe_extensionHom (f : C →ₗ[R] A)
+    (hf : ∀ u v, f u * f v - f v * f u = f ⁅u, v⁆ + algebraMap R A (a * residuePairing R L Φ u v)) :
+    ⇑(extensionHom Φ hΦ hΦs a f hf) = ofTwoCocycle.extendLinearMap c f (algebraMap R A a) := rfl
 
 /-- **The universal property in terms of currents.** A linear map `f` from the currents to an
 associative algebra satisfying the commutator relations `[f u, f v] = f ⁅u, v⁆ + a Res(u dv)`
@@ -306,16 +312,15 @@ def liftOfCurrents (f : C →ₗ[R] A)
     (hf : ∀ u v, f u * f v - f v * f u = f ⁅u, v⁆ + algebraMap R A (a * residuePairing R L Φ u v)) :
     UK →ₐ[R] A :=
   CentralQuotient.lift (extensionHom Φ hΦ hΦs a f hf) <| by
-    rw [← (ofProd c).apply_symm_apply (centralElement c), ofProd_symm_centralElement]
-    exact (extensionLinearMap_ofProd Φ hΦ hΦs a f 0 _).trans (by simp)
+    rw [coe_extensionHom, ofTwoCocycle.extendLinearMap_centralElement]
 
 /-- The lift sends the current generator of `u` to `f u`. -/
 @[simp]
 theorem liftOfCurrents_envelopingι (f : C →ₗ[R] A)
     (hf : ∀ u v, f u * f v - f v * f u = f ⁅u, v⁆ + algebraMap R A (a * residuePairing R L Φ u v))
     (u : C) : liftOfCurrents Φ hΦ hΦs a f hf (envelopingι c a u) = f u := by
-  rw [envelopingι_apply, liftOfCurrents, CentralQuotient.lift_ι]
-  exact (extensionLinearMap_ofProd Φ hΦ hΦs a f u 0).trans (by simp)
+  rw [envelopingι_apply, liftOfCurrents, CentralQuotient.lift_ι, coe_extensionHom]
+  simp
 
 end Lift
 
@@ -462,5 +467,118 @@ theorem levelEnvelopingEquiv_symm_envelopingι (h : Ψ = k • Φ) (u : C) :
   simp [levelEnvelopingEquiv]
 
 end Level
+
+section Functoriality
+
+variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] {Φ : LinearMap.BilinForm R L}
+  {Ψ : LinearMap.BilinForm R L'} (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm)
+  (hΨ : Ψ.lieInvariant L') (hΨs : Ψ.IsSymm) (a : R)
+
+local notation "C'" => currentAlgebra R L'
+local notation "cΦ" => twoCocycleOfBilinear R L Φ hΦ hΦs
+local notation "cΨ" => twoCocycleOfBilinear R L' Ψ hΨ hΨs
+-- The identity of `R`, between the central kernels of the two extensions.
+local notation "eZ" =>
+  LinearEquiv.trans (TrivialLieModule.equiv R C R)
+    (LinearEquiv.symm (TrivialLieModule.equiv R C' R))
+
+/-- **Functoriality in the Lie algebra.** A morphism `f : L → L'` of Lie algebras which pulls the
+form `Ψ` on `L'` back to the form `Φ` on `L` induces an algebra morphism from `U(ĝ_Φ) / (ι K - a)`
+to `U(ĝ_Ψ) / (ι K - a)`. On currents it applies `f` to the coefficients. -/
+def envelopingMap (f : L →ₗ⁅R⁆ L') (h : Ψ.compl₁₂ (f : L →ₗ[R] L') (f : L →ₗ[R] L') = Φ) :
+    CentralQuotient R (centralElement cΦ) a →ₐ[R] CentralQuotient R (centralElement cΨ) a :=
+  CentralQuotient.map
+    (ofTwoCocycle.map cΦ ((f.baseChange R⸨X⸩).restrictScalars R) (LinearEquiv.toLinearMap eZ) cΨ
+      fun u v ↦ by
+        subst h
+        simpa only [LieHom.restrictScalars_apply, ← LieHom.coe_baseChange, LieHom.coe_toLinearMap,
+            LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, twoCocycleOfBilinear_coe] using
+          twoCochainOfBilinear_linearMap_baseChange Ψ hΨs (f : L →ₗ[R] L') hΦs u v)
+    ((ofProd cΨ).symm.injective (by simp))
+
+/-- The induced morphism applies `f` to the coefficients of the currents. -/
+@[simp]
+theorem envelopingMap_envelopingι (f : L →ₗ⁅R⁆ L')
+    (h : Ψ.compl₁₂ (f : L →ₗ[R] L') (f : L →ₗ[R] L') = Φ) (u : C) :
+    envelopingMap hΦ hΦs hΨ hΨs a f h (envelopingι cΦ a u) =
+      envelopingι cΨ a (f.baseChange R⸨X⸩ u) := by
+  rw [envelopingMap, envelopingι_apply, CentralQuotient.map_ι, ofTwoCocycle.map_ofProd, map_zero,
+    LieHom.restrictScalars_apply, envelopingι_apply]
+
+/-- The identity of the Lie algebra induces the identity. -/
+@[simp]
+theorem envelopingMap_id :
+    envelopingMap hΦ hΦs hΦ hΦs a LieHom.id (by ext; simp) = AlgHom.id R _ :=
+  algHom_ext_envelopingι cΦ a fun u ↦ by simp
+
+/-- The morphism induced by a composite is the composite of the induced morphisms. -/
+theorem envelopingMap_comp {L'' : Type*} [LieRing L''] [LieAlgebra R L'']
+    {Θ : LinearMap.BilinForm R L''} (hΘ : Θ.lieInvariant L'') (hΘs : Θ.IsSymm)
+    (f : L →ₗ⁅R⁆ L') (hf : Ψ.compl₁₂ (f : L →ₗ[R] L') (f : L →ₗ[R] L') = Φ)
+    (g : L' →ₗ⁅R⁆ L'') (hg : Θ.compl₁₂ (g : L' →ₗ[R] L'') (g : L' →ₗ[R] L'') = Ψ) :
+    envelopingMap hΦ hΦs hΘ hΘs a (g.comp f)
+        (by rw [LieHom.toLinearMap_comp, LinearMap.compl₁₂_comp_comp, hg, hf]) =
+      (envelopingMap hΨ hΨs hΘ hΘs a g hg).comp (envelopingMap hΦ hΦs hΨ hΨs a f hf) :=
+  algHom_ext_envelopingι cΦ a fun u ↦ by simp [LieHom.baseChange_comp]
+
+variable (e : L ≃ₗ⁅R⁆ L') (h : Ψ.compl₁₂ (e : L →ₗ[R] L') (e : L →ₗ[R] L') = Φ)
+
+/-- **Transport along an isomorphism of Lie algebras.** An isomorphism `e : L ≃ L'` which carries
+the form `Φ` on `L` to the form `Ψ` on `L'` induces an algebra isomorphism from
+`U(ĝ_Φ) / (ι K - a)` to `U(ĝ_Ψ) / (ι K - a)`. On currents it applies `e` to the coefficients. -/
+def envelopingCongr :
+    CentralQuotient R (centralElement cΦ) a ≃ₐ[R] CentralQuotient R (centralElement cΨ) a :=
+  CentralQuotient.mapEquiv
+    (ofTwoCocycle.mapEquiv cΦ ((e.baseChange R⸨X⸩).restrictScalars R) eZ cΨ fun u v ↦ by
+      subst h
+      simpa only [LieEquiv.restrictScalars_apply, LieEquiv.baseChange_apply,
+          LinearEquiv.trans_apply, twoCocycleOfBilinear_coe] using
+          twoCochainOfBilinear_linearMap_baseChange Ψ hΨs (e : L →ₗ[R] L') hΦs u v)
+    ((ofProd cΨ).symm.injective (by simp))
+
+/-- The transport applies `e` to the coefficients of the currents. -/
+@[simp]
+theorem envelopingCongr_envelopingι (u : C) :
+    envelopingCongr hΦ hΦs hΨ hΨs a e h (envelopingι cΦ a u) =
+      envelopingι cΨ a (e.baseChange R⸨X⸩ u) := by
+  rw [envelopingCongr, envelopingι_apply, CentralQuotient.mapEquiv_ι, ofTwoCocycle.mapEquiv_ofProd,
+    map_zero, LieEquiv.restrictScalars_apply, envelopingι_apply]
+
+/-- The inverse transport applies `e⁻¹` to the coefficients of the currents. -/
+@[simp]
+theorem envelopingCongr_symm_envelopingι (u : C') :
+    (envelopingCongr hΦ hΦs hΨ hΨs a e h).symm (envelopingι cΨ a u) =
+      envelopingι cΦ a (e.symm.baseChange R⸨X⸩ u) := by
+  rw [AlgEquiv.symm_apply_eq, envelopingCongr_envelopingι, ← LieEquiv.baseChange_symm,
+    LieEquiv.apply_symm_apply]
+
+/-- The inverse of the transport along `e` is the transport along `e⁻¹`. -/
+theorem envelopingCongr_symm :
+    (envelopingCongr hΦ hΦs hΨ hΨs a e h).symm = envelopingCongr hΨ hΨs hΦ hΦs a e.symm
+      (by rwa [LieEquiv.toLinearEquiv_symm, LinearMap.compl₁₂_symm_eq_iff]) :=
+  AlgEquiv.coe_toAlgHom_injective <| algHom_ext_envelopingι cΨ a fun u ↦ by simp
+
+/-- The algebra morphism underlying the transport along `e` is the one induced by `e`. -/
+theorem envelopingCongr_toAlgHom :
+    (envelopingCongr hΦ hΦs hΨ hΨs a e h).toAlgHom =
+      envelopingMap hΦ hΦs hΨ hΨs a e.toLieHom (by ext; simp [← h]) :=
+  algHom_ext_envelopingι cΦ a fun u ↦ by simp [← LieEquiv.toLieHom_baseChange]
+
+/-- The transport along the identity is the identity. -/
+@[simp]
+theorem envelopingCongr_refl :
+    envelopingCongr hΦ hΦs hΦ hΦs a LieEquiv.refl (by ext; simp) = AlgEquiv.refl :=
+  AlgEquiv.coe_toAlgHom_injective <| algHom_ext_envelopingι cΦ a fun u ↦ by simp
+
+/-- The transport along a composite is the composite of the transports. -/
+theorem envelopingCongr_trans {L'' : Type*} [LieRing L''] [LieAlgebra R L'']
+    {Θ : LinearMap.BilinForm R L''} (hΘ : Θ.lieInvariant L'') (hΘs : Θ.IsSymm)
+    (e' : L' ≃ₗ⁅R⁆ L'') (h' : Θ.compl₁₂ (e' : L' →ₗ[R] L'') (e' : L' →ₗ[R] L'') = Ψ) :
+    (envelopingCongr hΦ hΦs hΨ hΨs a e h).trans (envelopingCongr hΨ hΨs hΘ hΘs a e' h') =
+      envelopingCongr hΦ hΦs hΘ hΘs a (e.trans e') (by ext; simp [← h, ← h']) :=
+  AlgEquiv.coe_toAlgHom_injective <| algHom_ext_envelopingι cΦ a fun u ↦ by
+    simp [LieEquiv.baseChange_trans]
+
+end Functoriality
 
 end TauCeti.CurrentAlgebra

@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.Surjective
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Affine
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 import TauCeti.AlgebraicGeometry.VectorBundle.FreeLocus
 
@@ -126,8 +127,8 @@ theorem exists_isIso_higherDirectImageBaseChange_app_of_surjective (q : ℕ)
     exact g.preimage_mono (S.basicOpen_le a)
   let := (g.appLE V W hWV).hom.toAlgebra
   let := f'.preimageOverAffineOpen hW
-  exact hbij Γ(T, W) (g.isUnit_appLE_of_le_preimage_basicOpen a hWV (le_top.trans hg.ge)) _ _
-    (H'.isPullback_resLE_preimage hV hW hWV)
+  have hu := (g.isUnit_appLE_iff_le_preimage_basicOpen hWV a).mpr (le_top.trans hg.ge)
+  exact hbij Γ(T, W) hu _ _ (H'.isPullback_resLE_preimage hV hW hWV)
 
 /-- If the base change map `R^q f_* M ⊗ κ(s) ⟶ H^q(X_s, M_s)` is surjective, it is an
 isomorphism, for a proper morphism `f : X ⟶ S` to a locally Noetherian scheme and a coherent sheaf

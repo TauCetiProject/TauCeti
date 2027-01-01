@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Stack.ActionQuotient
+public import TauCeti.AlgebraicGeometry.Stack.Quotient.Over
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic
 public import TauCeti.AlgebraicGeometry.Stack.AutomorphismGroupSpace.GroupSpace
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod

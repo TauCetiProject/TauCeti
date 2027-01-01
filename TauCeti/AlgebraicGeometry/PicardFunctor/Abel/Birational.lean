@@ -106,9 +106,9 @@ theorem exists_isIso_morphismRestrict_abelMorphismOfDegree_of_genus_eq :
   let A := (abelMorphismOfDegree π rD rP).left
   let j := (rankOneNonspecialDivisorSchemeι rD).left
   let q := (rankOneNonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree π rD rP).left
-  have : IsOpenImmersion q := by
-    subst hd
-    exact isOpenImmersion_rankOneNonspecialDivisorSchemeι_comp_abelMorphismOfDegree rD rP
+  have hg : (π).HasGenus d := hd ▸ Scheme.hasGenus_genus k C
+  have : IsOpenImmersion q :=
+    isOpenImmersion_rankOneNonspecialDivisorSchemeι_comp_abelMorphismOfDegree rD hg rP
   have hpre : A ⁻¹ᵁ q.opensRange = j.opensRange := by
     refine le_antisymm (fun y hy ↦ mem_range_rankOneNonspecialDivisorSchemeι rD rP hy) ?_
     rintro _ ⟨y, rfl⟩
@@ -116,7 +116,7 @@ theorem exists_isIso_morphismRestrict_abelMorphismOfDegree_of_genus_eq :
   have := geometricallyIntegral_of_representableBy_relativeEffectiveCartierDegreeSubfunctor d
     (fun _ _ ↦ inferInstance) rD
   have : IsIntegral D.left := GeometricallyIntegral.isIntegral_of_subsingleton D.hom
-  have := nonempty_rankOneNonspecialDivisorScheme rD hd
+  have := nonempty_rankOneNonspecialDivisorScheme rD hg
   have hdense : Dense (j.opensRange : Set D.left) :=
     j.opensRange.isOpen.dense (Set.range_nonempty j)
   have hsurj : Surjective A :=

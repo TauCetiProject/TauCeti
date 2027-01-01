@@ -58,6 +58,7 @@ perturbation lemma for complete filtered contractions, where the series need not
   separated.
 * `TauCeti.IsCompleteFiltration.pi`: a product of complete separated filtrations, filtered
   coordinatewise, is complete and separated.
+* `TauCeti.IsCompleteFiltration.prod`: the same for the product of two modules.
 * `TauCeti.IsCompleteFiltration.comap`: the preimage of a complete filtration under an injection
   whose range contains `F 0` is complete.
 * `TauCeti.IsCompleteFiltration.restrictScalars`: a complete filtration by submodules over a ring
@@ -354,6 +355,19 @@ theorem IsCompleteFiltration.pi {ι : Type*} {E : ι → Type*} [∀ i, AddCommG
     choose L hL using fun i ↦
       (hF i).exists_limit (fun n ↦ x n i) fun n ↦ Submodule.mem_pi.1 (hx n) i trivial
     exact ⟨L, fun n ↦ Submodule.mem_pi.2 fun i _ ↦ hL i n⟩
+
+/-- **Binary products of complete filtrations are complete.** If `F` and `G` are complete separated
+filtrations of `M` and `N`, then `M × N` filtered by the `F n × G n` is complete and separated. -/
+theorem IsCompleteFiltration.prod {N : Type*} [AddCommGroup N] [Module R N]
+    {F : ℕ → Submodule R M} {G : ℕ → Submodule R N} (hF : IsCompleteFiltration F)
+    (hG : IsCompleteFiltration G) : IsCompleteFiltration fun n ↦ (F n).prod (G n) where
+  antitone _ _ h := Submodule.prod_mono (hF.antitone h) (hG.antitone h)
+  eq_zero_of_forall_mem x hx := Prod.ext (hF.eq_zero_of_forall_mem _ fun n ↦ (hx n).1)
+    (hG.eq_zero_of_forall_mem _ fun n ↦ (hx n).2)
+  exists_limit x hx := by
+    obtain ⟨K, hK⟩ := hF.exists_limit (fun n ↦ (x n).1) fun n ↦ (hx n).1
+    obtain ⟨L, hL⟩ := hG.exists_limit (fun n ↦ (x n).2) fun n ↦ (hx n).2
+    exact ⟨(K, L), fun n ↦ ⟨hK n, hL n⟩⟩
 
 /-- **Weight filtrations of products are complete.**  Let `w` assign a weight to each factor of
 the product `∀ i, E i`.  The filtration whose `n`-th term consists of the families vanishing in

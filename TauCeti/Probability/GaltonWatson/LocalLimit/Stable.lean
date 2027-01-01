@@ -10,7 +10,6 @@ public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Tree
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NhdsZero
-import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Moments
 import TauCeti.Probability.Distributions.Stable.Classification
@@ -55,6 +54,8 @@ For `α = 2` the hypothesis holds with `c = σ² / 2` when `ν` is critical with
   forces `ν` to be a critical probability law.
 * `MeasureTheory.Measure.le_two_and_pos_of_isLittleO_integral_pow_sub_cpow`: it forces `α ≤ 2` and
   `c > 0`.
+* `MeasureTheory.Measure.exists_tendstoInDistribution_of_isLittleO_integral_pow_sub_cpow`: the
+  convergence in distribution of `(ξ₁ + ⋯ + ξₙ - n) / n ^ (1 / α)`.
 * `MeasureTheory.Measure.isInDomainOfAttraction_map_natCast_of_isLittleO_integral_pow_sub_cpow`: `ν`
   lies in the domain of attraction of a spectrally positive stable law.
 * `MeasureTheory.Measure.localLimit_convolutionPower_offspringSpan_of_isLittleO`: the local limit
@@ -191,6 +192,47 @@ theorem apply_singleton_zero_ne_zero_of_isLittleO_integral_pow_sub_cpow (hα : 1
   linarith [(le_two_and_pos_of_isLittleO_integral_pow_sub_cpow hα hc hν).2,
     (le_two_and_pos_of_isLittleO_integral_pow_sub_cpow hα (neg_ne_zero.2 hc) hν').2]
 
+/-- **The expansion of the generating function and sums of offspring numbers.** Let the generating
+function of `ν` be `w + c (1 - w) ^ α + o(|1 - w| ^ α)` as `w → 1` on the unit circle, with `α > 1`
+and `c ≠ 0`, and let `ξ 0, ξ 1, …` be independent of law `ν`. Then
+`(ξ 0 + ⋯ + ξ (n - 1) - n) / n ^ (1 / α)` converges in distribution to the spectrally positive
+stable law with Laplace exponent `c l ^ α`. -/
+theorem exists_tendstoInDistribution_of_isLittleO_integral_pow_sub_cpow (hα : 1 < α) (hc : c ≠ 0)
+    (hν : (fun w : ℂ ↦ ∫ k, w ^ k ∂ν - w - c * (1 - w) ^ (α : ℂ))
+      =o[𝓝[Metric.sphere 0 1] 1] fun w ↦ ‖1 - w‖ ^ α)
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {ξ : ℕ → Ω → ℕ}
+    (hindep : iIndepFun ξ P) (hlaw : ∀ i, HasLaw (ξ i) ν P) :
+    ∃ _ : IsProbabilityMeasure (stableMeasure α 1 (Real.toNNReal (c ^ α⁻¹) * stableScale α)
+        (c ^ α⁻¹ * stableLocation α)),
+      IsStableLawWithIndex α (stableMeasure α 1 (Real.toNNReal (c ^ α⁻¹) * stableScale α)
+        (c ^ α⁻¹ * stableLocation α)) ∧
+      TendstoInDistribution
+        (fun (n : ℕ) ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - n) / (n : ℝ) ^ α⁻¹) atTop id
+        (fun _ ↦ P) (stableMeasure α 1 (Real.toNNReal (c ^ α⁻¹) * stableScale α)
+          (c ^ α⁻¹ * stableLocation α)) := by
+  obtain ⟨hα2, hc0⟩ := le_two_and_pos_of_isLittleO_integral_pow_sub_cpow hα hc hν
+  have hstable := isStableLawWithIndex_stableMeasure ⟨zero_lt_one.trans hα, hα2⟩
+    (by simp : |(1 : ℝ)| ≤ 1) (mul_pos (Real.toNNReal_pos.2 (Real.rpow_pos_of_pos hc0 α⁻¹))
+      (stableScale_pos ⟨hα, hα2⟩)) (c ^ α⁻¹ * stableLocation α)
+  have := hstable.isProbabilityMeasure
+  refine ⟨this, hstable, ?_⟩
+  -- The limit law has location `0` in the parametrization in which sums need no centering.
+  have hcent (n : ℕ) : stableCentering α 1 (Real.toNNReal (c ^ α⁻¹) * stableScale α)
+      (c ^ α⁻¹ * stableLocation α) n = 0 := by
+    have hS1 := stableS1Location_rpow_inv_mul_stableScale hc0.le α 0
+    rw [zero_add] at hS1
+    rw [stableCentering_of_ne_one hα.ne', hS1, mul_zero]
+  have hstep : Measurable fun k : ℕ ↦ (k - 1 : ℝ) := .of_discrete
+  have hconv := (hindep.comp _ fun _ ↦
+    hstep).tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure
+      (α := α) (β := 1) (s := Real.toNNReal (c ^ α⁻¹) * stableScale α)
+      (m := c ^ α⁻¹ * stableLocation α)
+      (fun i ↦ ((hlaw i).identDistrib (hlaw 0)).comp hstep) <| by
+        rw [((HasLaw.mk hstep.aemeasurable rfl).comp (hlaw 0)).map_eq]
+        simpa using isLittleO_sub_charFun_stableMeasure_stableScale ⟨hα, hα2⟩ hc0.le 0
+          (by simpa using hν.charFun_map_natCast_sub_one_sub_cpow)
+  simpa [hcent, Finset.sum_sub_distrib] using hconv
+
 /-- **The expansion of the generating function and the domain of attraction.** If the generating
 function of `ν` is `w + c (1 - w) ^ α + o(|1 - w| ^ α)` as `w → 1` on the unit circle, with `α > 1`
 and `c ≠ 0`, then `ν`, as a law on `ℝ`, lies in the domain of attraction of the spectrally positive
@@ -206,32 +248,12 @@ theorem isInDomainOfAttraction_map_natCast_of_isLittleO_integral_pow_sub_cpow
       IsInDomainOfAttraction (ν.map fun k : ℕ ↦ (k : ℝ))
         (stableMeasure α 1 (Real.toNNReal (c ^ α⁻¹) * stableScale α)
           (c ^ α⁻¹ * stableLocation α)) := by
-  obtain ⟨hα2, hc0⟩ := le_two_and_pos_of_isLittleO_integral_pow_sub_cpow hα hc hν
-  have hstable := isStableLawWithIndex_stableMeasure ⟨zero_lt_one.trans hα, hα2⟩
-    (by simp : |(1 : ℝ)| ≤ 1) (mul_pos (Real.toNNReal_pos.2 (Real.rpow_pos_of_pos hc0 α⁻¹))
-      (stableScale_pos ⟨hα, hα2⟩)) (c ^ α⁻¹ * stableLocation α)
-  have := hstable.isProbabilityMeasure
-  refine ⟨this, hstable, ?_⟩
   have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
-  have hstep := hiid.comp (f := fun k : ℕ ↦ (k - 1 : ℝ)) .of_discrete
-  -- The centered offspring numbers, with their own centering constants.
-  have hconv := hstep.iIndepFun.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure
-    (α := α) (β := 1) (s := Real.toNNReal (c ^ α⁻¹) * stableScale α)
-    (m := c ^ α⁻¹ * stableLocation α) (fun i ↦ hstep.identDistrib i 0) <| by
-      rw [hstep.map_eq 0]
-      simpa using isLittleO_sub_charFun_stableMeasure_stableScale ⟨hα, hα2⟩ hc0.le 0
-        (by simpa using hν.charFun_map_natCast_sub_one_sub_cpow)
-  refine (hiid.comp (f := fun k : ℕ ↦ (k : ℝ))
+  obtain ⟨hprob, hstable, hconv⟩ := exists_tendstoInDistribution_of_isLittleO_integral_pow_sub_cpow
+    hα hc hν hiid.iIndepFun hiid.hasLaw
+  exact ⟨hprob, hstable, (hiid.comp (f := fun k : ℕ ↦ (k : ℝ))
     .of_discrete).iIndepFun.isInDomainOfAttraction_of_tendstoInDistribution
-    (hiid.comp .of_discrete).hasLaw (a := fun n ↦ (n : ℝ) ^ α⁻¹)
-    (b := fun n ↦ stableCentering α 1 (Real.toNNReal (c ^ α⁻¹) * stableScale α)
-      (c ^ α⁻¹ * stableLocation α) n + n)
-    ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity) (hconv.congr_map ?_ aemeasurable_id
-      (.of_forall fun n ↦ ?_) rfl)
-  · exact fun n ↦ Measurable.aemeasurable (by fun_prop)
-  · congr 1 with ω
-    simp [Finset.sum_sub_distrib]
-    ring
+    (hiid.comp .of_discrete).hasLaw ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity) hconv⟩
 
 /-! ### Sums of independent offspring numbers -/
 

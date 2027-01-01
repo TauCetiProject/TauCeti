@@ -60,6 +60,7 @@ lengths over the two-dimensional local ring `𝒪_z`
   `Chow.restrictDivisor_appTop`: this family is compatible with pullback;
 * `Chow.principalIntersection_single_apply`: the coefficients of `f · [W]` are the orders of
   vanishing of `f|_W`;
+* `Chow.principalIntersection_mul_of_isUnit_left`: `(u f) · α = f · α` for a unit `u`;
 * `Chow.principalIntersection_indicator_specializes_apply`: the coefficient of `f · α` at `x` only
   depends on the points of `α` specializing to `x`;
 * `Chow.map_principalIntersection`: the projection formula `i_* (i^* f · α) = f · i_* α` for a
@@ -396,6 +397,29 @@ theorem principalIntersection_zero : principalIntersection (0 : Γ(X, ⊤)) = 0 
   ext1 α
   exact principalIntersection_eq_zero fun v _ ↦ by simp
 
+/-- Multiplying a function by a unit does not change the intersections with it. -/
+theorem principalIntersection_mul_of_isUnit_left {u : Γ(X, ⊤)} (hu : IsUnit u) (f : Γ(X, ⊤)) :
+    principalIntersection (u * f) = principalIntersection f := by
+  classical
+  have hu' (x : X) : x ∈ X.basicOpen u := by rw [X.basicOpen_of_isUnit hu]; trivial
+  have h0 (α : AlgebraicCycle X ℤ) : principalIntersection u α = 0 := by
+    ext x
+    exact Function.notMem_support.mp fun hx ↦ support_principalIntersection_subset u α hx (hu' x)
+  -- It suffices to intersect with the closure of a single point `v`.
+  suffices h : ∀ v : X, principalIntersection (u * f) (Function.locallyFinsuppWithin.single v 1) =
+      principalIntersection f (Function.locallyFinsuppWithin.single v 1) by
+    ext α x
+    simp_rw [principalIntersection_apply _ α, h]
+  intro v
+  have hs (w : X) (hw : w ∈ (Function.locallyFinsuppWithin.single v (1 : ℤ)).support) : w = v := by
+    by_contra h
+    exact hw (by simp [Function.locallyFinsuppWithin.single_apply, h])
+  by_cases hv : v ∈ X.basicOpen f
+  · rw [principalIntersection_mul (fun w _ ↦ hu' w) fun w hw ↦ hs w hw ▸ hv, h0, zero_add]
+  · have huf : v ∉ X.basicOpen (u * f) := fun h ↦ hv ((Scheme.basicOpen_mul ..).le h).2
+    rw [principalIntersection_eq_zero fun w hw ↦ hs w hw ▸ huf,
+      principalIntersection_eq_zero fun w hw ↦ hs w hw ▸ hv]
+
 /-- The projection formula `map_principalIntersection` for a single point. -/
 private lemma principalIntersection_single_apply_map [DecidableEq X] {Y : Scheme.{u}}
     [DecidableEq Y] [IsLocallyNoetherian Y] (i : Y ⟶ X) [IsClosedImmersion i] (f : Γ(X, ⊤))
@@ -707,15 +731,11 @@ private lemma principalIntersection_single_apply_eq_toNat_ord [DecidableEq X] (f
       trivial (i.appTop f) =
       i.stalkMap w (X.presheaf.germ ⊤ (i w) trivial f) :=
     (Scheme.Hom.germ_stalkMap_apply i ⊤ w trivial f).symm
-  have hI := stalkIdeal_vanishingIdeal_closure_singleton_of_specializes h
+  have hker := i.ker_stalkMap_of_isClosedImmersion w
+  rw [ker_subschemeι, stalkIdeal_vanishingIdeal_closure_singleton_of_specializes h] at hker
   rw [principalIntersection_single_subschemeι_apply,
-    ← Scheme.algebraMap_germ_eq_germToFunctionField _ (x := w) trivial,
-    Scheme.ord_algebraMap_stalk hw]
-  congr 2
-  exact (congrArg _ hgerm).trans <|
-    (congrArg _ (stalkQuotientStalkIdealEquiv_mk _ w _).symm).trans <|
-    (TauCeti.Ring.ord_ringEquiv (stalkQuotientStalkIdealEquiv _ w) _).trans <| by
-      rw [← TauCeti.Ring.ord_ringEquiv (Ideal.quotEquivOfEq hI), Ideal.quotEquivOfEq_mk]
+    ← Scheme.algebraMap_germ_eq_germToFunctionField _ (x := w) trivial, hgerm,
+    i.ord_algebraMap_stalkMap (i.stalkMap_surjective w) hw hker]
 
 section Comm
 
@@ -736,10 +756,9 @@ private lemma ord_mul_principalIntersection_single_fromSpecStalk [DecidableEq X]
   have h : X.fromSpecStalk z q ⤳ z := Scheme.range_fromSpecStalk.subset ⟨q, rfl⟩
   have hy : coheight (X.fromSpecStalk z q) = 1 := (X.coheight_fromSpecStalk z q).trans hq
   obtain ⟨w, hwz⟩ := (mem_range_subschemeι_vanishingIdeal_closure_singleton_iff _ z).mpr h
-  have hw : coheight w = 1 := by
-    have h2 := coheight_add_coheight_eq_coheight_subschemeι_vanishingIdeal_closure_singleton κ _ w
-    rw [hwz, hz, hy, ← one_add_one_eq_two] at h2
-    exact WithTop.add_right_cancel ENat.one_ne_top h2
+  have hw : coheight w = 1 :=
+    coheight_eq_of_coheight_subschemeι_vanishingIdeal_closure_singleton_eq_add_one κ hy
+      (by rw [hwz, hz, one_add_one_eq_two])
   have hq' := Scheme.comap_stalkSpecializes_maximalIdeal_fromSpecStalk q h
   -- The local ring of `X` at the point given by `q` is the localization at `q`.
   let := (X.presheaf.stalkSpecializes h).hom.toAlgebra

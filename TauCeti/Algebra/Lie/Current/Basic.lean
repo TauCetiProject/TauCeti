@@ -15,7 +15,7 @@ import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
 import TauCeti.Algebra.Lie.BaseChange.Perfect
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.HahnSeries.Addition
-import TauCeti.RingTheory.HahnSeries.PowerSeries
+import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
 # Formal currents and their order filtration
@@ -34,7 +34,8 @@ also applies to any coefficient module, without a Lie structure.
 When `L` is projective, coefficients determine a current. For any coefficient module, membership
 in an order submodule is equivalent to vanishing of all lower coefficients. These descriptions
 make the filtration independent of a choice of basis. A power-series current that vanishes modulo
-`Xⁿ` has order at least `n`, again for any coefficient module. No finite-dimensionality is
+`Xⁿ` has order at least `n`, again for any coefficient module; for `n = 0` this gives exactly the
+currents of order at least `0`. No finite-dimensionality is
 needed for these statements: in infinite dimension, the tensor product still only
 contains finite sums of scalar series times vectors. It need not contain every
 `L`-valued Laurent series. When `L` is finite, projective or not, every coefficient family vanishing
@@ -376,6 +377,37 @@ theorem mem_orderSubmodule_iff (N : ℤ) (u : currentAlgebra R L) :
   simpa [ht] using (orderSubmodule R L N).neg_mem
     (rTensor_toLaurentSeries_trunc_sub_mem_orderSubmodule R L N u)
 
+/-- **The currents of order at least `0` are the power-series currents**, for any coefficient
+module. -/
+theorem orderSubmodule_zero :
+    orderSubmodule R L 0 =
+      LinearMap.range ((HahnSeries.ofPowerSeriesAlg ℤ R).toLinearMap.rTensor L) := by
+  have h (f : R⸨X⸩) : ((0 : ℤ) : WithTop ℤ) ≤ f.orderTop ↔
+      ∃ g, HahnSeries.ofPowerSeriesAlg ℤ R g = f := by
+    rw [WithTop.coe_zero, HahnSeries.zero_le_orderTop_iff,
+      ← TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff_zero_le_order, Set.mem_range,
+      HahnSeries.coe_ofPowerSeriesAlg]
+  rw [orderSubmodule_def, LinearMap.rTensor_def, TensorProduct.range_map_eq_span_tmul]
+  congr 1
+  ext u
+  simp only [h, Set.mem_ofPred_eq, AlgHom.toLinearMap_apply, LinearMap.id_apply]
+  aesop
+
+variable {R L} in
+/-- A current of order at least `0` with values in a submodule `W` is a power-series current with
+values in `W`. -/
+theorem exists_mem_baseChange_rTensor_ofPowerSeriesAlg_eq {W : Submodule R L}
+    {u : currentAlgebra R L} (hu : u ∈ orderSubmodule R L 0) (hW : u ∈ W.baseChange R⸨X⸩) :
+    ∃ v ∈ W.baseChange R⟦X⟧, (HahnSeries.ofPowerSeriesAlg ℤ R).toLinearMap.rTensor L v = u := by
+  obtain ⟨y, rfl⟩ := hW
+  have hy : y ∈ orderSubmodule R W 0 := (mem_orderSubmodule_iff R W 0 y).2 fun n hn ↦
+    W.injective_subtype <| by
+      rw [← coeff_baseChange, coeff_eq_zero_of_mem_orderSubmodule R L hu hn, map_zero]
+  rw [orderSubmodule_zero] at hy
+  obtain ⟨z, rfl⟩ := hy
+  exact ⟨W.subtype.baseChange R⟦X⟧ z, ⟨z, rfl⟩,
+    LinearMap.rTensor_baseChange (HahnSeries.ofPowerSeriesAlg ℤ R) z W.subtype⟩
+
 /-- Polynomial currents of order below `N`, spanned by the modes `t^m ⊗ x` with `m < N`. For
 `N = 0` these are the negative currents `t⁻¹ L[t⁻¹]`. -/
 def truncSubmodule (N : ℤ) : Submodule R (currentAlgebra R L) :=
@@ -530,8 +562,8 @@ theorem orderSubmodule_add_le_span_lie (hL : LieAlgebra.derivedSeries R L 1 = �
     have h := add_le_add (HahnSeries.orderTop_single_le (a := -M) (r := (1 : R))) hf
     rw [← WithTop.coe_add, neg_add_cancel_left] at h
     exact h.trans HahnSeries.orderTop_add_le_mul
-  have hx := LieAlgebra.ExtendScalars.mul_tmul_mem_span_lie hL (HahnSeries.single M (1 : R))
-    (HahnSeries.single (-M) 1 * f) x
+  have hx := LieAlgebra.ExtendScalars.mul_tmul_mem_span_lie (HahnSeries.single M (1 : R))
+    (HahnSeries.single (-M) 1 * f) (hL ▸ LieSubmodule.mem_top x)
   simp only [← mul_assoc, HahnSeries.single_mul_single, add_neg_cancel, mul_one,
     HahnSeries.single_zero_one, one_mul] at hx
   refine Submodule.span_mono ?_ hx
@@ -551,15 +583,11 @@ theorem orderSubmodule_add_le_ker_of_map_lie_eq_zero {P : Type*} [AddCommGroup P
     exact hF u hu v hv
 
 /-- **Formal currents of a perfect Lie algebra are perfect** as a Lie algebra over the base ring:
-every current is an `R`-linear combination of brackets of currents. Mathlib's
-`LieAlgebra.derivedSeries_baseChange` gives the weaker statement over the Laurent series ring; the
-statement over `R` is the one that applies to `R`-linear cochains. -/
+every current is an `R`-linear combination of brackets of currents. This specializes
+`TauCeti.LieAlgebra.ExtendScalars.derivedSeries_eq_top` to the `currentAlgebra` instances. -/
 theorem derivedSeries_one_eq_top (hL : LieAlgebra.derivedSeries R L 1 = ⊤) :
-    LieAlgebra.derivedSeries R (currentAlgebra R L) 1 = ⊤ := by
-  refine LieAlgebra.derivedSeries_one_eq_top_of_le_span_lie fun u _ ↦ ?_
-  obtain ⟨N, hN⟩ := exists_mem_orderSubmodule R L u
-  exact Submodule.span_mono (by rintro _ ⟨a, -, b, -, rfl⟩; exact ⟨a, b, rfl⟩)
-    (orderSubmodule_add_le_span_lie R L hL N 0 (by simpa using hN))
+    LieAlgebra.derivedSeries R (currentAlgebra R L) 1 = ⊤ :=
+  LieAlgebra.ExtendScalars.derivedSeries_eq_top hL
 
 /-- The inclusion of polynomial currents into formal currents. -/
 def ofLoop : LieAlgebra.loopAlgebra R ℤ L →ₗ⁅R⁆ currentAlgebra R L :=

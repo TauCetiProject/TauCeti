@@ -55,6 +55,8 @@ same way an action of a monoid on `K` by isometric ring endomorphisms, such as t
   nonzero element.
 * `Valued.integer.smul_def`: on a `K`-module, `𝒪[K]` acts through the inclusion `𝒪[K] → K`.
 * `Valued.integer.dvd_iff_norm_le`: divisibility in `𝒪[K]` is comparison of norms.
+* `Valued.integer.isOpen_ideal`: for any valued field `K`, the nonzero ideals of `𝒪[K]` are open.
+* `Valued.integer.instBoundedSpace`: the norm of `𝒪[K]` is bounded.
 * `Valued.integer.submodule_mem_of_norm_le`: an `𝒪[K]`-submodule of `K` contains every element
   of norm at most that of one of its elements.
 * `Valued.integer.exists_eq_mul_of_linearMap_maximalIdeal`: every `𝒪[K]`-linear map
@@ -138,6 +140,18 @@ theorem LinearMap.continuous_of_integer {ι F : Type*} [Finite ι] [AddCommMonoi
     Continuous f :=
   (f.extendScalarsOfIsLocalization (nonZeroDivisors (Valued.integer K)) K).continuous_on_pi
 
+/-- Every nonzero ideal of the valuation ring of a valued field is open. -/
+theorem Valued.integer.isOpen_ideal {I : Ideal (Valued.integer K)} (hI : I ≠ ⊥) :
+    IsOpen (I : Set (Valued.integer K)) := by
+  obtain ⟨c, hc, hc₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hI
+  have hball : IsOpen {x : Valued.integer K | Valued.v (x : K) < Valued.v (c : K)} := by
+    simpa [Valuation.restrict_lt_iff] using
+      (Valued.isOpen_ball K (Valued.v.restrict (c : K))).preimage
+        (continuous_subtypeVal : Continuous ((↑) : Valued.integer K → K))
+  refine I.toAddSubgroup.isOpen_of_mem_nhds (g := 0) <|
+    Filter.mem_of_superset (hball.mem_nhds (by simpa [pos_iff_ne_zero] using hc₀)) fun x hx ↦ ?_
+  exact I.mem_of_dvd ((Valuation.integer.integers Valued.v).dvd_iff_le.2 (le_of_lt hx)) hc
+
 end Field
 
 section NormedField
@@ -180,6 +194,11 @@ theorem Valued.integer.dvd_iff_norm_le {a b : Valued.integer K} :
   rw [(Valuation.integer.integers _).dvd_iff_le]
   simp [TauCeti.NormedField.v_eq_valuation, Algebra.algebraMap_ofSubsemiring_apply,
     ← NNReal.coe_le_coe]
+
+/-- The norm of the valuation ring of a nonarchimedean field is bounded. -/
+instance Valued.integer.instBoundedSpace : BoundedSpace (Valued.integer K) :=
+  ⟨isBounded_iff_forall_norm_le.2
+    ⟨1, fun x _ ↦ Valued.integer.mem_iff_norm_le_one.1 x.property⟩⟩
 
 /-- An `𝒪[K]`-submodule of `K` containing `y` contains every `x` with `‖x‖ ≤ ‖y‖`. -/
 theorem Valued.integer.submodule_mem_of_norm_le {M : Submodule (Valued.integer K) K} {x y : K}

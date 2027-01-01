@@ -33,6 +33,22 @@ theorem card_gridIndex (enlarged : Bool) (r t i j : ℕ) :
       (r + enlarged.toNat) + (i * (t + enlarged.toNat) + j * (t - enlarged.toNat)) := by
   simp [GridIndex, Nat.card_eq_fintype_card]
 
+/-- Moving one step along a column of either grid increases the rank by `t + enlarged.toNat`. -/
+theorem card_gridIndex_succ_left (enlarged : Bool) (r t i j : ℕ) :
+    Nat.card (GridIndex enlarged r t (i + 1) j) =
+      Nat.card (GridIndex enlarged r t i j) + (t + enlarged.toNat) := by
+  simp only [card_gridIndex]
+  ring
+
+/-- Along a column of either grid, the ranks are strictly increasing whenever the column step
+`t + enlarged.toNat` is positive. -/
+theorem strictMono_card_gridIndex_left (enlarged : Bool) (r t j : ℕ)
+    (ht : 0 < t + enlarged.toNat) :
+    StrictMono fun i ↦ Nat.card (GridIndex enlarged r t i j) :=
+  strictMono_nat_of_lt_succ fun i ↦ by
+    rw [card_gridIndex_succ_left]
+    omega
+
 /-- Along a row of either grid, the ranks form an arithmetic progression. -/
 theorem card_gridIndex_add_card_gridIndex (enlarged : Bool) (r t i j : ℕ) :
     Nat.card (GridIndex enlarged r t i j) + Nat.card (GridIndex enlarged r t i (j + 1 + 1)) =

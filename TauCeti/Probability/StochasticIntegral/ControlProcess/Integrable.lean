@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.Induction
+import TauCeti.Probability.Process.StochasticInterval
 
 /-!
 # Processes integrable with respect to a control process
@@ -51,6 +52,9 @@ the stochastic integral.
   `V` are in `L²((⊥, t], dA)` for all `t`.
 * `TauCeti.IsControlIntegrable.mono`, `TauCeti.IsControlIntegrable.of_tendsto`: stability under
   domination and under dominated pointwise limits.
+* `TauCeti.IsControlIntegrable.ite_le`: stability under restriction to the times before a stopping
+  time.
+* `TauCeti.IsControlIntegrable.mono_filtration`: stability under enlargement of the filtration.
 * `MeasureTheory.IsStronglyPredictable.isControlIntegrable_of_bddAbove`: a predictable process with
   paths bounded on each `[⊥, t]` is integrable with respect to every process.
 * `TauCeti.IsControlIntegrable.induction`: the monotone class principle.
@@ -118,6 +122,13 @@ theorem memLp (hV : IsControlIntegrable 𝓕 A V) (ω : Ω) (t : ι) :
     MemLp (V · ω) 2 ((stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ t)) :=
   (isControlIntegrable_iff_memLp.1 hV).2 ω t
 
+/-- A process integrable with respect to `A` for a filtration is integrable with respect to `A` for
+every larger filtration. -/
+theorem mono_filtration {𝓖 : Filtration ι mΩ} (hV : IsControlIntegrable 𝓕 A V) (h : 𝓕 ≤ 𝓖) :
+    IsControlIntegrable 𝓖 A V where
+  isStronglyPredictable := hV.isStronglyPredictable.mono_filtration h
+  lintegral_ne_top := hV.lintegral_ne_top
+
 /-! ### Domination -/
 
 /-- A predictable process whose norm is at most the norm of a process integrable with respect to
@@ -149,6 +160,12 @@ theorem of_tendsto {κ : Type*} {l : Filter κ} [l.NeBot] [l.IsCountablyGenerate
 /-- The norm of a process integrable with respect to `A` is integrable with respect to `A`. -/
 theorem norm (hV : IsControlIntegrable 𝓕 A V) : IsControlIntegrable 𝓕 A fun t ω ↦ ‖V t ω‖ :=
   hV.mono hV.isStronglyPredictable.norm fun _ _ _ ↦ (norm_norm _).le
+
+/-- The restriction to the times `t ≤ τ` of a process integrable with respect to `A` is integrable
+with respect to `A`, for every stopping time `τ`. -/
+theorem ite_le {τ : Ω → WithTop ι} (hV : IsControlIntegrable 𝓕 A V) (hτ : IsStoppingTime 𝓕 τ) :
+    IsControlIntegrable 𝓕 A fun (t : ι) ω ↦ if (t : WithTop ι) ≤ τ ω then V t ω else 0 :=
+  hV.mono (hV.isStronglyPredictable.ite_le hτ) fun t _ ω ↦ by split_ifs <;> simp
 
 /-! ### Linearity in the integrand -/
 

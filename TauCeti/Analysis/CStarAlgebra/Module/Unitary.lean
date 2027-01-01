@@ -35,6 +35,8 @@ is its adjoint if and only if it is surjective and preserves the `A`-valued inne
   complex-linear isometric equivalences `E ≃ₗᵢ[ℂ] F` preserving the `A`-valued inner product.
 * `TauCeti.CStarModuleUnitary.toAdjointableMap`: views a module unitary `U` as an adjointable
   operator with `U.toAdjointableMap.adjoint = U.symm.toAdjointableMap`.
+* `TauCeti.CStarModuleUnitary.toCoeffLinearEquiv`: over a unital coefficient ring, a module unitary
+  as an isomorphism of `A`-modules.
 * `TauCeti.CStarModuleUnitary.conjStarAlgEquiv`: conjugation `T ↦ U ∘ T ∘ U*` as a unital
   `⋆`-algebra isomorphism `AdjointableMap A E E ≃⋆ₐ[ℂ] AdjointableMap A F F`.
 * `TauCeti.CStarModuleUnitary.ofSurjective`: upgrades any plain surjective inner-product-preserving
@@ -460,6 +462,76 @@ theorem map_smul_coeff (U : CStarModuleUnitary A E F) (a : A) (x : E) :
     U (a • x) = a • U x :=
   U.toAdjointableMap.map_smul_coeff a x
 
+/-- Over a unital coefficient ring, a Hilbert C⋆-module unitary is an isomorphism of
+`A`-modules. -/
+def toCoeffLinearEquiv {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
+    [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E] [Module A E]
+    [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F] [CStarModule A F]
+    (U : CStarModuleUnitary A E F) : E ≃ₗ[A] F :=
+  { U.toLinearIsometryEquiv.toAddEquiv with map_smul' := U.map_smul_coeff }
+
+@[simp]
+theorem coe_toCoeffLinearEquiv {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A]
+    [StarModule ℂ A] [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [Module A E] [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F]
+    [CStarModule A F] (U : CStarModuleUnitary A E F) : ⇑U.toCoeffLinearEquiv = U :=
+  (rfl)
+
+@[simp]
+theorem coe_symm_toCoeffLinearEquiv {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A]
+    [StarModule ℂ A] [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [Module A E] [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F]
+    [CStarModule A F] (U : CStarModuleUnitary A E F) : ⇑U.toCoeffLinearEquiv.symm = U.symm :=
+  (rfl)
+
+/-- The two ways to view a module unitary as an `A`-linear map agree. -/
+@[simp]
+theorem toLinearMap_toCoeffLinearEquiv {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A]
+    [StarModule ℂ A] [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [Module A E] [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F]
+    [CStarModule A F] (U : CStarModuleUnitary A E F) :
+    (U.toCoeffLinearEquiv : E →ₗ[A] F) = U.toAdjointableMap.toCoeffLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+theorem toCoeffLinearEquiv_injective {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A]
+    [StarModule ℂ A] [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [Module A E] [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F]
+    [CStarModule A F] :
+    Function.Injective (toCoeffLinearEquiv : CStarModuleUnitary A E F → E ≃ₗ[A] F) :=
+  fun _ _ h ↦ ext fun x ↦ by simpa using LinearEquiv.congr_fun h x
+
+@[simp]
+theorem toCoeffLinearEquiv_inj {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A]
+    [StarModule ℂ A] [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [Module A E] [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F]
+    [CStarModule A F]
+    {U V : CStarModuleUnitary A E F} : U.toCoeffLinearEquiv = V.toCoeffLinearEquiv ↔ U = V :=
+  toCoeffLinearEquiv_injective.eq_iff
+
+@[simp]
+theorem toCoeffLinearEquiv_symm {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A]
+    [StarModule ℂ A] [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [Module A E] [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F]
+    [CStarModule A F] (U : CStarModuleUnitary A E F) :
+    U.symm.toCoeffLinearEquiv = U.toCoeffLinearEquiv.symm :=
+  (rfl)
+
+@[simp]
+theorem toCoeffLinearEquiv_refl {A E : Type*} [Ring A] [StarRing A] [Module ℂ A]
+    [StarModule ℂ A] [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [Module A E] [CStarModule A E] :
+    (CStarModuleUnitary.refl A E).toCoeffLinearEquiv = .refl A E :=
+  LinearEquiv.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearEquiv_trans {A E F G : Type*} [Ring A] [StarRing A] [Module ℂ A]
+    [StarModule ℂ A] [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [Module A E] [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F]
+    [CStarModule A F] [NormedAddCommGroup G] [NormedSpace ℂ G] [Module A G] [CStarModule A G]
+    (U : CStarModuleUnitary A E F) (V : CStarModuleUnitary A F G) :
+    (U.trans V).toCoeffLinearEquiv = U.toCoeffLinearEquiv.trans V.toCoeffLinearEquiv :=
+  LinearEquiv.ext fun _ ↦ by simp
+
 /-- Conjugation by a Hilbert C⋆-module unitary `U : CStarModuleUnitary A E F` as a unital
 `⋆`-algebra isomorphism `AdjointableMap A E E ≃⋆ₐ[ℂ] AdjointableMap A F F` sending `T` to
 `U ∘ T ∘ U*`. -/
@@ -482,6 +554,13 @@ theorem conjStarAlgEquiv_apply_apply (U : CStarModuleUnitary A E F)
     (T : AdjointableMap A E E) (y : F) :
     U.conjStarAlgEquiv T y = U (T (U.symm y)) := by
   simp [conjStarAlgEquiv_apply]
+
+/-- If `U T = S U` for a module unitary `U`, then `U T U* = S`. -/
+theorem conjStarAlgEquiv_eq_of_comp_eq (U : CStarModuleUnitary A E F) {T : AdjointableMap A E E}
+    {S : AdjointableMap A F F} (h : U.toAdjointableMap.comp T = S.comp U.toAdjointableMap) :
+    U.conjStarAlgEquiv T = S := by
+  rw [conjStarAlgEquiv_apply, h, AdjointableMap.comp_assoc,
+    toAdjointableMap_comp_symm_toAdjointableMap, AdjointableMap.comp_id]
 
 @[simp]
 theorem conjStarAlgEquiv_symm (U : CStarModuleUnitary A E F) :
@@ -642,6 +721,28 @@ theorem toAdjointableMap_mul (U V : CStarModuleUnitary A E E) :
 theorem toAdjointableMap_inv (U : CStarModuleUnitary A E E) :
     U⁻¹.toAdjointableMap = U.symm.toAdjointableMap :=
   AdjointableMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearEquiv_one {A E : Type*} [Ring A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
+    [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E] [Module A E]
+    [CStarModule A E] :
+    (1 : CStarModuleUnitary A E E).toCoeffLinearEquiv = 1 :=
+  LinearEquiv.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearEquiv_mul {A E : Type*} [Ring A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
+    [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E] [Module A E]
+    [CStarModule A E]
+    (U V : CStarModuleUnitary A E E) :
+    (U * V).toCoeffLinearEquiv = U.toCoeffLinearEquiv * V.toCoeffLinearEquiv :=
+  LinearEquiv.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearEquiv_inv {A E : Type*} [Ring A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
+    [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E] [Module A E]
+    [CStarModule A E]
+    (U : CStarModuleUnitary A E E) : U⁻¹.toCoeffLinearEquiv = U.toCoeffLinearEquiv⁻¹ :=
+  LinearEquiv.ext fun _ ↦ by simp
 
 @[simp]
 theorem symm_toAdjointableMap_mul_toAdjointableMap (U : CStarModuleUnitary A E E) :

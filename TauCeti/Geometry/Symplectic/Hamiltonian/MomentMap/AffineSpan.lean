@@ -200,30 +200,35 @@ end Infinitesimal
 
 section Group
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
-  [BoundarylessManifold I' M] [MulAction G M] [ContMDiffSMul I I' ∞ G M] [PreconnectedSpace M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
+  [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
+variable [T2Space G] [PreconnectedSpace M]
+
+attribute [local instance] TauCeti.lieGroupOne in
+variable [LieGroup I (minSmoothness ℝ 3) G] in
 /-- **The affine support of a group moment map.** For a moment map of a smooth action of a Lie
 group `G` on a preconnected manifold with a nondegenerate form, `ξ` annihilates the direction of
-the affine span of `μ(M)` exactly when every `exp (t ξ)` acts trivially on `M`. So that direction
-is the annihilator of the Lie algebra of the kernel `⋂ₓ G_x` of the action. -/
-theorem mem_dualCoannihilator_vectorSpan_range_iff
+the affine span of `μ(M)` exactly when every `exp (t ξ)` acts trivially on `M`. This holds even for
+Banach Lie groups, and requires only `minSmoothness ℝ 3` for the group. -/
+theorem mem_dualCoannihilator_vectorSpan_range_iff [CompleteSpace E]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)
     {ξ : GroupLieAlgebra I G} :
     ξ ∈ (vectorSpan ℝ (range μ)).dualCoannihilator ↔
       ∀ (t : ℝ) (x : M), mulInvariantExp (I := I) (t • ξ) • x = x := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   rw [h.dualCoannihilator_vectorSpan_range hσ,
     InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff]
+
+variable [LieGroup I ∞ G] [FiniteDimensional ℝ E]
 
 /-- **The Lie algebra of the kernel of a Hamiltonian action.** For a moment map of a smooth action
 of a Lie group `G` on a preconnected manifold with a nondegenerate form, a left-invariant
