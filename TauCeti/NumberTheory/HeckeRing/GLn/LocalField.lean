@@ -15,6 +15,7 @@ import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.NumberTheory.LocalField.Uniformizer
@@ -146,15 +147,9 @@ variable {F n}
 /-- The matrices in `GL_n(𝒪[F])` preserve the coordinate boxes. -/
 theorem smul_mem_valuationBox_iff {k : GL n F} (hk : k ∈ integralGL 𝒪[F] F n) {m : ℤ} {x : n → F} :
     k • x ∈ valuationBox F n m ↔ x ∈ valuationBox F n m := by
-  have key {k : GL n F} (hk : k ∈ integralGL 𝒪[F] F n) {x : n → F} (hx : x ∈ valuationBox F n m) :
-      k • x ∈ valuationBox F n m := by
-    obtain ⟨k, rfl⟩ := hk
-    refine mem_valuationBox.2 fun i ↦ ?_
-    rw [Units.smul_def, smul_eq_mulVec]
-    refine (valuation F).map_sum_le fun j _ ↦ ?_
-    rw [map_mul]
-    exact (mul_le_mul' (k i j).property (mem_valuationBox.1 hx j)).trans_eq (one_mul _)
-  exact ⟨fun h ↦ by simpa using key (inv_mem hk) h, key hk⟩
+  obtain ⟨k, rfl⟩ := hk
+  simpa only [mem_valuationBox, Units.smul_def, smul_eq_mulVec] using
+    (Valuation.integer.integers (valuation F)).forall_map_mulVec_le_iff k
 
 omit [Fintype n] [DecidableEq n] in
 private theorem valuation_apply_lt_one {c : n → F} (hc : c ∈ valuationBox F n 1) (j : n) :
