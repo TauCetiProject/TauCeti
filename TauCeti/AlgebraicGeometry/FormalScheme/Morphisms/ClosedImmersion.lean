@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Annihilator
 public import TauCeti.AlgebraicGeometry.FormalScheme.IdealSheaf
 public import TauCeti.AlgebraicGeometry.FormalScheme.Modules
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
+public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.ClosedImmersion
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.ClosedEmbedding
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Morphism.Stalk
@@ -18,11 +19,11 @@ import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Morphism.Stalk
 # Closed immersions of formal schemes
 
 A morphism `f : X ⟶ Y` of formal schemes is a *closed immersion*
-(`TauCeti.FormalScheme.IsClosedImmersion`) if it is a closed embedding of topological spaces, the
-maps of local rings `𝒪_{Y, f x} → 𝒪_{X, x}` are surjective, and its ideal sheaf
-`ker f = ker (𝒪_Y → f_* 𝒪_X)` is of finite type. We then regard `X` as the closed formal subscheme
-of `Y` cut out by `ker f`. This file does not construct a closed formal subscheme `V(𝒥)` from a
-given ideal sheaf `𝒥`.
+(`TauCeti.FormalScheme.IsClosedImmersion`) if it is a closed immersion of locally ringed spaces,
+that is, a closed embedding of topological spaces with surjective maps of local rings
+`𝒪_{Y, f x} → 𝒪_{X, x}`, and its ideal sheaf `ker f = ker (𝒪_Y → f_* 𝒪_X)` is of finite type. We
+then regard `X` as the closed formal subscheme of `Y` cut out by `ker f`. This file does not
+construct a closed formal subscheme `V(𝒥)` from a given ideal sheaf `𝒥`.
 
 The last condition does not follow from the others, even if `Y` is a noetherian scheme. For example,
 `Spf ℤ_p ⟶ Spec ℤ_p` is a closed embedding onto the closed point, with bijective map of local rings.
@@ -55,6 +56,8 @@ immersion preserves modules of finite presentation
   immersion if `A` is noetherian.
 * `TauCeti.FormalScheme.IsClosedImmersion.ofScheme_map`: closed immersions of schemes that are
   locally of finite presentation are closed immersions of formal schemes.
+* `TauCeti.FormalScheme.IdealSheafData.stalkIdeal_ker_ne_top_iff`: the image of a closed immersion
+  consists of the points where the stalk of its ideal sheaf is a proper ideal.
 * `TauCeti.FormalScheme.Modules.essImage_pushforward_iff`: the modules on `Y` killed by the ideal
   sheaf of a closed immersion are the direct images.
 
@@ -68,20 +71,18 @@ public section
 universe u
 
 open CategoryTheory Limits TopologicalSpace Opposite AlgebraicGeometry
+open AlgebraicGeometry.LocallyRingedSpace.IsClosedImmersion (isClosedEmbedding stalkMap_surjective)
 
 namespace TauCeti.FormalScheme
 
 variable {X Y Z : FormalScheme.{u}}
 
-/-- A morphism `f : X ⟶ Y` of formal schemes is a **closed immersion** if it is a closed embedding
-of topological spaces, its maps of local rings are surjective, and its ideal sheaf
-`ker (𝒪_Y → f_* 𝒪_X)` is of finite type. The last condition excludes `Spf ℤ_p ⟶ Spec ℤ_p`. -/
+/-- A morphism `f : X ⟶ Y` of formal schemes is a **closed immersion** if it is a closed immersion
+of locally ringed spaces, that is, a closed embedding of topological spaces with surjective maps of
+local rings, and its ideal sheaf `ker (𝒪_Y → f_* 𝒪_X)` is of finite type. The last condition
+excludes `Spf ℤ_p ⟶ Spec ℤ_p`. -/
 @[mk_iff]
-class IsClosedImmersion (f : X ⟶ Y) : Prop where
-  /-- A closed immersion is a closed embedding of topological spaces. -/
-  isClosedEmbedding (f) : Topology.IsClosedEmbedding f.hom.base
-  /-- The maps of local rings of a closed immersion are surjective. -/
-  stalkMap_surjective (f) (x : X) : Function.Surjective (f.hom.stalkMap x)
+class IsClosedImmersion (f : X ⟶ Y) : Prop extends LocallyRingedSpace.IsClosedImmersion f.hom where
   /-- The ideal sheaf of a closed immersion is of finite type. -/
   isFiniteType_ker (f) : (IdealSheafData.ker f).toSheafOfModules.IsFiniteType
 
@@ -107,6 +108,18 @@ theorem IdealSheafData.stalkIdeal_ker_ofScheme_map {S T : Scheme.{u}}
     exact IdealSheafData.stalkIdeal_ker_eq_top (ofScheme.map f)
       (f.isClosedEmbedding.isClosed_range.closure_eq.symm ▸ hy)
 
+/-- The points of the closed formal subscheme defined by the ideal sheaf of a closed immersion `i`
+are the points in the image of `i`. The ideal sheaf need not be of finite type. -/
+theorem IdealSheafData.stalkIdeal_ker_ne_top_iff (i : X ⟶ Y)
+    [LocallyRingedSpace.IsClosedImmersion i.hom] {y : Y} :
+    (ker i).stalkIdeal (R := Y.sheaf) y ≠ ⊤ ↔ y ∈ Set.range i.hom.base := by
+  have hi := isClosedEmbedding i.hom
+  refine ⟨fun h ↦ by_contra fun hy ↦ h (stalkIdeal_ker_eq_top i
+    (hi.isClosed_range.closure_eq.symm ▸ hy)), ?_⟩
+  rintro ⟨x, rfl⟩
+  rw [stalkIdeal_ker hi.isInducing]
+  exact RingHom.ker_ne_top _
+
 namespace IsClosedImmersion
 
 attribute [instance] isFiniteType_ker
@@ -116,17 +129,16 @@ attribute [instance] isFiniteType_ker
 theorem ringStalkMap_surjective (f : X ⟶ Y) [IsClosedImmersion f] (x : X) :
     Function.Surjective (TauCeti.SheafOfModules.ringStalkMap (toRingCatSheafHom f) x) := by
   rw [ringStalkMap_toRingCatSheafHom]
-  exact stalkMap_surjective f x
+  exact stalkMap_surjective f.hom x
 
 /-- Isomorphisms are closed immersions: their ideal sheaf is zero. -/
 instance (priority := 900) of_isIso (f : X ⟶ Y) [IsIso f] : IsClosedImmersion f where
-  isClosedEmbedding := (TopCat.homeoOfIso (asIso
-    ((forgetToLocallyRingedSpace ⋙ LocallyRingedSpace.forgetToTop).map f))).isClosedEmbedding
-  stalkMap_surjective x := (stalkMap_bijective_of_isOpenImmersion f x).2
+  toIsClosedImmersion :=
+    have : IsIso f.hom := inferInstanceAs (IsIso (forgetToLocallyRingedSpace.map f))
+    .of_isIso f.hom
   isFiniteType_ker := by
     rw [IdealSheafData.ker_eq_bot_of_isIso]
-    exact (SheafOfModules.Submodule.isFiniteType_iff_exists_finite_stalkIdeal_eq_span
-      (R := Y.sheaf)).mpr fun _ ↦ ⟨⊤, trivial, ∅, Set.finite_empty, fun y _ ↦ by simp⟩
+    exact SheafOfModules.Submodule.isFiniteType_bot (R := Y.sheaf)
 
 /-- The identity is a closed immersion. -/
 instance id (X : FormalScheme.{u}) : IsClosedImmersion (𝟙 X) := .of_isIso _
@@ -136,26 +148,23 @@ instance isFinitePresentation_pushforward (f : X ⟶ Y) [IsClosedImmersion f] (M
     [M.IsFinitePresentation] : ((Modules.pushforward f).obj M).IsFinitePresentation := by
   rw [Modules.pushforward_eq]
   exact TauCeti.SheafOfModules.isFinitePresentation_pushforward_of_isClosedEmbedding (𝒪X := Y.sheaf)
-    (𝒪Y := X.sheaf) (φ := toRingCatSheafHom f) (isClosedEmbedding f) (ringStalkMap_surjective f)
+    (𝒪Y := X.sheaf) (φ := toRingCatSheafHom f) (isClosedEmbedding f.hom)
+    (ringStalkMap_surjective f)
     (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff_toRingCatSheafHom f) M
 
 /-- Closed immersions compose. The ideal sheaf of `f ≫ g` is the preimage in `𝒪_Z` of that of `f`,
 so it is of finite type. -/
 instance comp (f : X ⟶ Y) (g : Y ⟶ Z) [IsClosedImmersion f] [IsClosedImmersion g] :
     IsClosedImmersion (f ≫ g) := by
+  have hg := isClosedEmbedding g.hom
   -- `(f ≫ g).hom` is by definition the composite of the morphisms of locally ringed spaces
-  have hbase : Topology.IsClosedEmbedding (f ≫ g).hom.base :=
-    (isClosedEmbedding g).comp (isClosedEmbedding f)
-  refine ⟨hbase, fun x ↦ ?_, ?_⟩
-  · rw [show (f ≫ g).hom.stalkMap x = g.hom.stalkMap (f.hom.base x) ≫ f.hom.stalkMap x from
-      LocallyRingedSpace.stalkMap_comp f.hom g.hom x]
-    exact (stalkMap_surjective f x).comp (stalkMap_surjective g _)
+  refine { toIsClosedImmersion := .comp f.hom g.hom, isFiniteType_ker := ?_ }
   refine TauCeti.SheafOfModules.isFiniteType_of_stalkIdeal_eq_comap (𝒪X := Z.sheaf)
-    (𝒪Y := Y.sheaf) (φ := toRingCatSheafHom g) (isClosedEmbedding g) (ringStalkMap_surjective g)
+    (𝒪Y := Y.sheaf) (φ := toRingCatSheafHom g) hg (ringStalkMap_surjective g)
     (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff_toRingCatSheafHom g) (K := IdealSheafData.ker f)
     (IdealSheafData.ker_le_ker_comp f g) fun y ↦ ?_
   rw [ringStalkMap_toRingCatSheafHom, ← IdealSheafData.contraction_ker]
-  exact (IdealSheafData.ker f).stalkIdeal_contraction (isClosedEmbedding g).isInducing y
+  exact (IdealSheafData.ker f).stalkIdeal_contraction hg.isInducing y
 
 /-- If `f ≫ g` is a closed immersion and `g` is an embedding with surjective maps of local rings,
 for instance a closed or an open immersion, then `f` is a closed immersion. The ideal sheaf of `f`
@@ -164,9 +173,11 @@ theorem of_comp_of_isEmbedding (f : X ⟶ Y) (g : Y ⟶ Z) (hg : Topology.IsEmbe
     (hg' : ∀ y, Function.Surjective (g.hom.stalkMap y)) [IsClosedImmersion (f ≫ g)] :
     IsClosedImmersion f := by
   -- `(f ≫ g).hom` is by definition the composite of the morphisms of locally ringed spaces
-  have hbase : Topology.IsClosedEmbedding f.hom.base := .of_comp hg (isClosedEmbedding (f ≫ g))
-  refine ⟨hbase, fun x ↦ ?_, ?_⟩
-  · have h := stalkMap_surjective (f ≫ g) x
+  have hbase : Topology.IsClosedEmbedding f.hom.base := .of_comp hg (isClosedEmbedding (f ≫ g).hom)
+  refine { isClosedEmbedding := hbase
+           stalkMap_surjective := fun x ↦ ?_
+           isFiniteType_ker := ?_ }
+  · have h := stalkMap_surjective (f ≫ g).hom x
     rw [show (f ≫ g).hom.stalkMap x = g.hom.stalkMap (f.hom.base x) ≫ f.hom.stalkMap x from
       LocallyRingedSpace.stalkMap_comp f.hom g.hom x] at h
     exact .of_comp (g := g.hom.stalkMap (f.hom.base x)) h
@@ -187,7 +198,7 @@ theorem of_comp_of_isEmbedding (f : X ⟶ Y) (g : Y ⟶ Z) (hg : Topology.IsEmbe
 /-- If `g` and `f ≫ g` are closed immersions, so is `f`. -/
 theorem of_comp (f : X ⟶ Y) (g : Y ⟶ Z) [IsClosedImmersion g] [IsClosedImmersion (f ≫ g)] :
     IsClosedImmersion f :=
-  .of_comp_of_isEmbedding f g (isClosedEmbedding g).isEmbedding (stalkMap_surjective g)
+  .of_comp_of_isEmbedding f g (isClosedEmbedding g.hom).isEmbedding (stalkMap_surjective g.hom)
 
 section Spf
 
@@ -223,8 +234,7 @@ sheaf is generated by finitely many sections. -/
 instance ofScheme_map {S T : Scheme.{u}} (f : S ⟶ T) [AlgebraicGeometry.IsClosedImmersion f]
     [LocallyOfFinitePresentation f] : IsClosedImmersion (ofScheme.map f) where
   -- `ofScheme.map f` has by definition the same underlying morphism of locally ringed spaces as `f`
-  isClosedEmbedding := f.isClosedEmbedding
-  stalkMap_surjective x := f.stalkMap_surjective x
+  toIsClosedImmersion := f.isClosedImmersion_toLRSHom
   isFiniteType_ker := by
     refine (SheafOfModules.Submodule.isFiniteType_iff_exists_finite_stalkIdeal_eq_span
       (R := T.sheaf)).mpr fun x ↦ ?_
@@ -247,12 +257,12 @@ adjoint. -/
 instance preservesFiniteColimits_pushforward : PreservesFiniteColimits (pushforward i) := by
   rw [pushforward_eq]
   exact TauCeti.SheafOfModules.preservesFiniteColimits_pushforward_of_isClosedEmbedding
-    (𝒪X := Y.sheaf) (𝒪Y := X.sheaf) (toRingCatSheafHom i) (IsClosedImmersion.isClosedEmbedding i)
+    (𝒪X := Y.sheaf) (𝒪Y := X.sheaf) (toRingCatSheafHom i) (isClosedEmbedding i.hom)
 
 /-- Direct image of modules along a closed immersion is fully faithful. -/
 noncomputable def fullyFaithfulPushforward : (pushforward i).FullyFaithful :=
   (TauCeti.SheafOfModules.fullyFaithfulPushforward (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
-    (toRingCatSheafHom i) (IsClosedImmersion.isClosedEmbedding i).isInducing
+    (toRingCatSheafHom i) (isClosedEmbedding i.hom).isInducing
     (IsClosedImmersion.ringStalkMap_surjective i)).ofIso (eqToIso (pushforward_eq i).symm)
 
 instance full_pushforward : (pushforward i).Full := (fullyFaithfulPushforward i).full
@@ -266,14 +276,14 @@ theorem essImage_pushforward_iff {F : Y.Modules} : (pushforward i).essImage F �
   rw [pushforward_eq]
   exact TauCeti.SheafOfModules.essImage_pushforward_iff (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
     (φ := toRingCatSheafHom i) (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff_toRingCatSheafHom i)
-    (IsClosedImmersion.isClosedEmbedding i) (IsClosedImmersion.ringStalkMap_surjective i)
+    (isClosedEmbedding i.hom) (IsClosedImmersion.ringStalkMap_surjective i)
 
 /-- For a closed immersion `i : X ⟶ Y`, the unit `F ⟶ i_* i^* F` is an epimorphism. -/
 instance epi_pullbackPushforwardAdjunction_unit_app (F : Y.Modules) :
     Epi ((pullbackPushforwardAdjunction i).unit.app F) := by
   rw [pullbackPushforwardAdjunction_eq]
   exact TauCeti.SheafOfModules.epi_pullbackPushforwardAdjunction_unit_app (𝒪X := Y.sheaf)
-    (𝒪Y := X.sheaf) (φ := toRingCatSheafHom i) (IsClosedImmersion.isClosedEmbedding i)
+    (𝒪Y := X.sheaf) (φ := toRingCatSheafHom i) (isClosedEmbedding i.hom)
     (IsClosedImmersion.ringStalkMap_surjective i) F
 
 /-- For a closed immersion `i : X ⟶ Y` with ideal sheaf `𝒥`, if `𝒦 * 𝒥` kills `F`, then `𝒦` kills
@@ -285,7 +295,7 @@ theorem le_annihilator_kernel_unit_app {F : Y.Modules} {𝒦 : Y.IdealSheafData}
   rw [pullbackPushforwardAdjunction_eq]
   exact TauCeti.SheafOfModules.le_annihilator_kernel_unit_app (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
     (φ := toRingCatSheafHom i) (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff_toRingCatSheafHom i)
-    (IsClosedImmersion.isClosedEmbedding i) (IsClosedImmersion.ringStalkMap_surjective i) h
+    (isClosedEmbedding i.hom) (IsClosedImmersion.ringStalkMap_surjective i) h
 
 end Modules
 

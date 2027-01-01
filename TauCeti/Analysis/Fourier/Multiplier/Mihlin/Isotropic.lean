@@ -124,4 +124,54 @@ theorem fourierMultiplierNorm_le (hm : MihlinBound p m B) (hp : 1 < p)
     (hm.fourierMultiplierBound_of_steinhausCubeUpperBound hpq hH
       hA.steinhausCubeUpperBound hD.steinhausCubeUpperBound).norm_le
 
+/-- The isotropic multiplier norm estimate with real-sign UMD constants on the two
+underlying real spaces. The dimension factor includes the cost of both scalar-field
+comparisons. -/
+theorem fourierMultiplierNorm_le_beta_real
+    (hm : MihlinBound p m B) (hp : 1 < p)
+    (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) (hY : UMD.beta ℝ Y (.ofReal p) ≠ ∞) :
+    fourierMultiplierNorm (.ofReal p) m ≤
+      81 * 8 ^ Fintype.card d * (min
+        (fourierMultiplierNorm (.ofReal p)
+          (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X))
+        (fourierMultiplierNorm (.ofReal p)
+          (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y))) ^ Fintype.card d *
+        UMD.beta ℝ X (.ofReal p) * UMD.beta ℝ Y (.ofReal p) * B := by
+  have hp1 := ENNReal.one_le_ofReal.mpr hp.le
+  refine (hm.fourierMultiplierNorm_le hp hX hY).trans ?_
+  have h (a b c u v : ℝ≥0∞) (ha : a ≤ ENNReal.ofReal (Real.pi / 2) * u)
+      (hb : b ≤ ENNReal.ofReal (Real.pi / 2) * v) (n : ℕ) :
+      ↑(2 ^ n * (2 ^ n - 1) : ℕ) * (81 * (B : ℝ≥0∞) * c * a * b) ≤
+        81 * 8 ^ n * c * u * v * B := by
+    calc
+      _ ≤ ↑(2 ^ n * (2 ^ n - 1) : ℕ) * (81 * (B : ℝ≥0∞) * c *
+          (ENNReal.ofReal (Real.pi / 2) * u) * (ENNReal.ofReal (Real.pi / 2) * v)) := by gcongr
+      _ = 81 * (↑(2 ^ n * (2 ^ n - 1) : ℕ) * ENNReal.ofReal (Real.pi / 2) ^ 2) *
+          c * u * v * B := by ring
+      _ ≤ _ := by gcongr; exact n.dyadicWhitneyShapeCount_mul_pi_div_two_sq_le
+  exact h _ _ _ _ _ (UMD.beta_complex_le_pi_div_two_mul_real hp1)
+    (UMD.beta_complex_le_pi_div_two_mul_real hp1) _
+
+omit [Nonempty d] in
+/-- A symbol with a Mihlin bound between complex UMD spaces, `1 < p < ∞`, is a bounded
+Fourier multiplier: its multiplier norm is finite. The UMD hypotheses use real signs.
+In dimension zero the symbol is constant. -/
+theorem fourierMultiplierNorm_ne_top (hm : MihlinBound p m B) (hp : 1 < p)
+    (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) (hY : UMD.beta ℝ Y (.ofReal p) ≠ ∞) :
+    fourierMultiplierNorm (.ofReal p) m ≠ ∞ := by
+  rcases isEmpty_or_nonempty d with hd | hd
+  · rw [show m = fun _ ↦ m 0 from funext fun ξ ↦ congrArg m (Subsingleton.elim ξ 0)]
+    exact fourierMultiplierNorm_ne_top_iff.mpr ⟨_, (m 0).fourierMultiplierBound_const⟩
+  have hp1 := ENNReal.one_le_ofReal.mpr hp.le
+  obtain ⟨hβX, -, hHX, -⟩ :=
+    cubeBound_and_fourierMultiplierBound_hilbert_of_beta_ne_top hp1 ENNReal.ofReal_ne_top hX
+  obtain ⟨hβY, -⟩ :=
+    cubeBound_and_fourierMultiplierBound_hilbert_of_beta_ne_top hp1 ENNReal.ofReal_ne_top hY
+  have hH : min (fourierMultiplierNorm (.ofReal p)
+        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X))
+      (fourierMultiplierNorm (.ofReal p)
+        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y)) ≠ ∞ :=
+    ((min_le_left _ _).trans_lt hHX.lt_top).ne
+  exact ne_top_of_le_ne_top (by finiteness) (hm.fourierMultiplierNorm_le hp hX hY)
+
 end TauCeti.MihlinBound

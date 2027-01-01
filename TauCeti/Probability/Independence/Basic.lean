@@ -18,6 +18,10 @@ A dependent family of random variables is independent if all but at most one coo
 almost surely constant; no measurability assumption or restriction on the index type is needed
 (`TauCeti.Probability.iIndepFun_of_ae_eq_const_outside_subsingleton`).
 
+For a family indexed by a linear order, successive independence gives joint independence: if the
+coordinates after each time are jointly independent of the coordinate at that time, then all
+coordinates are mutually independent (`TauCeti.Probability.iIndepFun_of_indep_iSup_comap`).
+
 Under a zero or probability measure `P`, a random variable `Z` is independent of a σ-algebra `m`
 whenever restricting `P` to every `m`-measurable event `A` (or `A ∩ F` for an almost-surely holding
 event `F`) gives `Z` the scalar-multiple law `P A • ν` (respectively `P (A ∩ F) • ν`): see
@@ -53,7 +57,7 @@ measurable agrees almost everywhere on `s` with a measurable independent family 
 off `s` (`ProbabilityTheory.iIndepFun.exists_measurable_ae_eq`). Preimages of measurable sets
 under the coordinates of an independent family are independent events, whether or not the
 coordinates are measurable (`ProbabilityTheory.iIndepFun.iIndepSet_preimage`).
-For a finite family of independent measurable events, the probability of avoiding all of them
+For a finite family of independent null-measurable events, the probability of avoiding all of them
 is the product of their individual avoidance probabilities
 (`ProbabilityTheory.iIndepSet.measureReal_iInter_compl_eq_prod`).
 
@@ -222,6 +226,33 @@ theorem iIndepFun_of_ae_eq_const_outside_subsingleton {f : ∀ i, Ω → β i} {
   let : Subsingleton s := ⟨fun i j ↦ Subtype.ext (hs i.property j.property)⟩
   exact (iIndepFun.of_subsingleton (f := fun i : s ↦ f i.val)).of_subtype_of_ae_eq_const_outside hf
 
+/-- **Successive independence gives joint independence.** If for every `k ∈ s` the coordinates of
+`s` after time `k` are jointly independent of `Xₖ`, then the coordinates of `s` are mutually
+independent. The coordinates need not be measurable. This is a converse of
+`TauCeti.indep_iSup_comap_of_iIndepFun`; for coordinates adapted to a filtration `ℱ`, with future
+independent of `ℱₖ`, see `TauCeti.iIndepFun_of_indep_iSup_comap_filtration`. -/
+theorem iIndepFun_of_indep_iSup_comap [LinearOrder ι] {X : ∀ i, Ω → β i} {s : Set ι}
+    (hfut : ∀ k ∈ s, Indep (⨆ (j) (_ : j ∈ s) (_ : k < j),
+      MeasurableSpace.comap (X j) inferInstance) (MeasurableSpace.comap (X k) inferInstance) μ) :
+    iIndepFun (fun j : s ↦ X j) μ := by
+  refine iIndepFun_iff_measure_inter_preimage_eq_mul.2 fun S A hA ↦ ?_
+  induction S using Finset.induction_on_min with
+  | empty => simp
+  | insert a T ha ih =>
+    -- The event at the first time `a` depends on `X a`; the others depend on the future.
+    have hfirst : MeasurableSet[MeasurableSpace.comap (X a) inferInstance] (X a ⁻¹' A a) :=
+      ⟨A a, hA a (Finset.mem_insert_self a T), rfl⟩
+    have hrest : MeasurableSet[⨆ (j) (_ : j ∈ s) (_ : (a : ι) < j),
+        MeasurableSpace.comap (X j) inferInstance] (⋂ j ∈ T, X j ⁻¹' A j) :=
+      .biInter T.countable_toSet fun j hj ↦
+        have hle : MeasurableSpace.comap (X j) inferInstance ≤
+            ⨆ (j) (_ : j ∈ s) (_ : (a : ι) < j), MeasurableSpace.comap (X j) inferInstance :=
+          le_iSup₂_of_le (j : ι) j.property (le_iSup_of_le (ha j hj) le_rfl)
+        hle _ ⟨A j, hA j (Finset.mem_insert_of_mem hj), rfl⟩
+    rw [Finset.set_biInter_insert, Finset.prod_insert fun h ↦ (ha a h).false, Set.inter_comm,
+      (Indep_iff _ _ μ).1 (hfut a a.property) _ _ hrest hfirst,
+      ih fun j hj ↦ hA j (Finset.mem_insert_of_mem hj), mul_comm]
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory
@@ -328,16 +359,16 @@ theorem iIndepFun.iIndepSet_preimage {Ω ι : Type*} {β : ι → Type*} [Measur
   exact iIndep_of_iIndep_of_le h.iIndep fun i ↦ MeasurableSpace.generateFrom_singleton_le <|
     MeasurableSpace.measurableSet_comap.2 ⟨s i, hs i, rfl⟩
 
-/-- The probability that none of a finite family of independent measurable events occurs
+/-- The probability that none of a finite family of independent null-measurable events occurs
 is the product of the probabilities of their complements. -/
 theorem iIndepSet.measureReal_iInter_compl_eq_prod {ι : Type*} [Fintype ι] [MeasurableSpace Ω]
-    {μ : Measure Ω} {A : ι → Set Ω} (h : iIndepSet A μ) (hm : ∀ i, MeasurableSet (A i)) :
+    {μ : Measure Ω} {A : ι → Set Ω} (h : iIndepSet A μ) (hm : ∀ i, NullMeasurableSet (A i) μ) :
     μ.real (⋂ i, (A i)ᶜ) = ∏ i, (1 - μ.real (A i)) := by
   have := h.isProbabilityMeasure
   have hind := (iIndepSet_iff_iIndep _ _).mp h
   rw [measureReal_def, hind.meas_iInter (s := fun i => (A i)ᶜ)
     (fun i => (MeasurableSpace.measurableSet_generateFrom rfl).compl), ENNReal.toReal_prod]
-  simp only [← measureReal_def, probReal_compl_eq_one_sub (hm _)]
+  simp only [← measureReal_def, probReal_compl_eq_one_sub₀ (hm _)]
 
 /-- The first variable of an independent sequence is independent of the sequence of the
 remaining ones. -/

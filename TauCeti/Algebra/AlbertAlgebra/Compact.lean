@@ -523,6 +523,13 @@ otherwise. -/
 theorem trace_diagIdempotent (i : Fin 3) : trace (diagIdempotent R i) = 1 := by
   simp [Pi.single_apply]
 
+/-- Pairing with a diagonal idempotent extracts the corresponding diagonal entry. -/
+@[simp high]
+theorem trace_mul_diagIdempotent [Invertible (2 : R)] (A : CompactAlbertAlgebra R) (i : Fin 3) :
+    trace (A * diagIdempotent R i) = A.diag i := by
+  rw [trace_mul]
+  simp [Pi.single_apply]
+
 /-! ### The off-diagonal slots -/
 
 /-- The Hermitian octonion matrix whose only nonzero entries are the octonion `a`, in position

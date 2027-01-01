@@ -33,6 +33,8 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
 ## Main results
 
 * `Finset.sum_range_sq_sub_eq`: the telescoping-square identity for successive differences.
+* `Finset.sum_range_sum_range_sub`: the double sum of the mixed second differences of a function
+  on `ℕ × ℕ` over a rectangle is the alternating sum of its values at the four corners.
 * `TauCeti.map_prod_iterate_div`, `TauCeti.map_sum_iterate_sub`: telescope the product or sum
   of the first `n` iterates of an endomorphism.
 * `TauCeti.prod_range_iterate_div_eq_one_of_iterate_eq`,
@@ -148,6 +150,19 @@ theorem sum_range_sq_sub_eq {R : Type*} [CommRing R] (f : ℕ → R) (n : ℕ) :
       f n ^ 2 - f 0 ^ 2 - 2 * ∑ i ∈ range n, f i * (f (i + 1) - f i) := by
   rw [← sum_range_sub (fun i ↦ f i ^ 2) n, mul_sum, ← sum_sub_distrib]
   exact sum_congr rfl fun i _ ↦ by ring
+
+/-- **Telescoping over a rectangle.** The double sum of the mixed second differences of `φ` over
+`range k × range l` is the alternating sum of the values of `φ` at the four corners. -/
+theorem sum_range_sum_range_sub {M : Type*} [AddCommGroup M] (φ : ℕ → ℕ → M) (k l : ℕ) :
+    ∑ i ∈ range k, ∑ j ∈ range l, (φ i j - φ (i + 1) j - φ i (j + 1) + φ (i + 1) (j + 1)) =
+      φ 0 0 - φ k 0 - φ 0 l + φ k l := by
+  have h (i : ℕ) : ∑ j ∈ range l, (φ i j - φ (i + 1) j - φ i (j + 1) + φ (i + 1) (j + 1)) =
+      (φ i 0 - φ i l) - (φ (i + 1) 0 - φ (i + 1) l) := by
+    rw [← sum_range_sub', ← sum_range_sub', ← sum_sub_distrib]
+    exact sum_congr rfl fun j _ => by abel
+  simp_rw [h]
+  rw [sum_range_sub' fun i => φ i 0 - φ i l]
+  abel
 
 /-- Regroup a sum whose initial term is `g 0` and whose successive terms are
 `g (k + 1) + h k`, retaining the final contribution `g n`. -/

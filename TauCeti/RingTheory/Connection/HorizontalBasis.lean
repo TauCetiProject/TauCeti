@@ -24,6 +24,11 @@ coordinates. Together with Cartier descent, this describes the connections with 
 * `TauCeti.ModuleConnection.apply_eq_zero_iff_of_basis`: its horizontal sections.
 * `TauCeti.ModuleConnection.span_eq_top_iff_exists_basis`: the criterion over a local ring.
 
+The matrix criterion `TauCeti.ModuleConnection.isHorizontal_iff_of_bases`
+tests a map in horizontal bases of arbitrary cardinality. In local horizontal frames it
+gives vanishing of the relative derivatives of the matrix entries. Showing that such
+entries come from the base requires a separate description of the kernel of the derivation.
+
 ## References
 
 * N. M. Katz, *Nilpotent connections and the monodromy theorem*, Theorem 5.1.
@@ -59,6 +64,15 @@ theorem apply_eq_zero_iff_of_basis {m : M} : c m = 0 ↔ ∀ i, d (b.repr m i) =
     simp +contextual [Finsupp.single_apply]
   rw [← (TensorProduct.equivFinsuppOfBasisLeft b).map_eq_zero_iff, Finsupp.ext_iff]
   simp [h]
+
+/-- In horizontal bases, a linear map is horizontal exactly when the derivation
+annihilates every coefficient of its matrix. -/
+theorem isHorizontal_iff_of_bases {N κ : Type*} [AddCommMonoid N] [Module A N]
+    (c' : ModuleConnection d N) (b' : Module.Basis κ A N) (hb' : ∀ j, c' (b' j) = 0)
+    (f : M →ₗ[A] N) :
+    c.IsHorizontal c' f ↔ ∀ i j, d (b'.repr (f (b i)) j) = 0 := by
+  rw [isHorizontal_iff_of_span_eq_top c c' f b.span_eq, Set.forall_mem_range]
+  simp only [hb, map_zero, c'.apply_eq_zero_iff_of_basis b' hb']
 
 end Basis
 

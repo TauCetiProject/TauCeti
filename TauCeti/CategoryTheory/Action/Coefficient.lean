@@ -10,6 +10,7 @@ import TauCeti.CategoryTheory.Action.Rigid
 import TauCeti.CategoryTheory.Monoidal.Rigid.TripleContraction
 public import TauCeti.CategoryTheory.Action.External
 public import TauCeti.CategoryTheory.Action.Monoidal
+public import Mathlib.CategoryTheory.Monoidal.End
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
@@ -63,6 +64,9 @@ is in `TauCeti/CategoryTheory/Monoidal/Rigid/Functor/Action.lean`.
   diagonal.
 * `CategoryTheory.Functor.twoLegCoefficient_eq_coefficient`: `twoLegCoefficient` as a matrix
   coefficient of an external tensor product.
+* `CategoryTheory.Functor.twoLegCoefficient_app_eq_smul`: for endofunctors, if the functor
+  underlying `T.obj Y` is `R`-linear, then a scalar of `R` by which the actions of `γ₁` and `γ₂` on
+  `T.obj X` differ at an object is a factor of the value there.
 * `CategoryTheory.Functor.twoLegCoefficient_comp_tensorHom` and
   `CategoryTheory.NatTrans.twoLegCoefficient_eq`: naturality in `X`, `Y` and in `T`.
 
@@ -296,6 +300,27 @@ theorem twoLegCoefficient_self_eq_smul {R : Type*} [Semiring R] [Preadditive C]
   simp
 
 end Monoid
+
+section Endofunctor
+
+attribute [local instance] endofunctorMonoidalCategory
+
+variable {D : Type*} [Category* D] {Γ : Type*} [Monoid Γ] (T : C ⥤ Action (D ⥤ D) Γ) [T.Monoidal]
+  {X Y : C}
+
+/-- Let `T` have values in endofunctors, and suppose that the functor `(T.obj Y).V` is `R`-linear.
+Suppose also that on an object `A` the action of `γ₁` on the functor `T.obj X` is the multiple by
+`r` in `R` of the action of `γ₂`. Then on `A` the value of `twoLegCoefficient` at `(γ₁, δ)` is the
+multiple by `r` of its value at `(γ₂, δ)`. -/
+theorem twoLegCoefficient_app_eq_smul {R : Type*} [Semiring R] [Preadditive D]
+    [CategoryTheory.Linear R D] [(T.obj Y).V.Linear R] (a : 𝟙_ C ⟶ X ⊗ Y)
+    (b : X ⊗ Y ⟶ 𝟙_ C) {γ₁ γ₂ : Γ} (δ : Γ) {A : D} {r : R}
+    (h : ((T.obj X).ρ γ₁).asHom.app A = r • ((T.obj X).ρ γ₂).asHom.app A) :
+    (T.twoLegCoefficient a b γ₁ δ).app A = r • (T.twoLegCoefficient a b γ₂ δ).app A := by
+  simp only [twoLegCoefficient_def, NatTrans.comp_app, endofunctorMonoidalCategory_tensorMap_app, h,
+    Functor.map_smul, Linear.smul_comp, Linear.comp_smul]
+
+end Endofunctor
 
 section Group
 
