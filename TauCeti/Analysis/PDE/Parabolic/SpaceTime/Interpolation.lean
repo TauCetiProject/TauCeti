@@ -88,7 +88,7 @@ positions at distance at least `δ₁` lie within distance `D₁` of each other,
 position and at times at distance at least `δ₂` within distance `D₂`. If `α ≤ β₁` and
 `α / 2 ≤ β₂`, then the parabolic `α`-seminorm of `v` is at most
 `K₁ δ₁^(β₁ - α) + D₁ δ₁^(-α) + K₂ δ₂^(β₂ - α / 2) + D₂ δ₂^(-α / 2)`. -/
-theorem eHolderNorm_le_of_spaceEHolderNorm_le_of_timeEHolderNorm_le [MetricSpace E]
+theorem eHolderNorm_le_of_spaceEHolderNorm_le_of_timeEHolderNorm_le [PseudoMetricSpace E]
     [PseudoMetricSpace F] {v : slab (E := E) a b → F} {α β₁ β₂ K₁ K₂ D₁ D₂ δ₁ δ₂ : ℝ≥0}
     (h₁ : spaceEHolderNorm β₁ v ≤ K₁) (h₂ : timeEHolderNorm β₂ v ≤ K₂)
     (hD₁ : ∀ (t : Icc a b) (x y : E), δ₁ ≤ dist x y → dist (v (slabMk x t)) (v (slabMk y t)) ≤ D₁)
@@ -99,11 +99,11 @@ theorem eHolderNorm_le_of_spaceEHolderNorm_le_of_timeEHolderNorm_le [MetricSpace
   refine (eHolderNorm_le_spaceEHolderNorm_add_timeEHolderNorm α v).trans ?_
   rw [ENNReal.coe_add]
   gcongr
-  · refine spaceEHolderNorm_le_iff.2 fun t => ?_
-    have ht : HolderOnWith K₁ β₁ (fun x => v (slabMk x t)) univ :=
-      fun x _ y _ => spaceEHolderNorm_le_iff.1 h₁ t x y
-    exact fun x y => HolderOnWith.of_le_of_dist_le (fun _ hx _ hy _ => ht.dist_le hx hy)
-      (fun x _ y _ => hD₁ t x y) hα₁ hδ₁ x (mem_univ x) y (mem_univ y)
+  · refine spaceEHolderNorm_le_iff_forall_eHolderNorm_le.2 fun t => eHolderNorm_le_coe_iff.2 ?_
+    have ht : HolderWith K₁ β₁ fun x => v (slabMk x t) :=
+      eHolderNorm_le_coe_iff.1 (spaceEHolderNorm_le_iff_forall_eHolderNorm_le.1 h₁ t)
+    exact holderOnWith_univ.1 <| HolderOnWith.of_le_of_dist_le (fun x _ y _ _ => ht.dist_le x y)
+      (fun x _ y _ => hD₁ t x y) hα₁ hδ₁
   · exact timeEHolderNorm_le_of_timeEHolderNorm_le h₂ hD₂ hα₂ hδ₂
 
 /-- Values bounded in norm by `C` on the slab lie within distance `2 C` of each other. -/

@@ -215,12 +215,19 @@ ordinary distance `|t - s|` on `[a, b]`. -/
 def timeEHolderNorm (γ : ℝ≥0) (v : slab (E := E) a b → F) : ℝ≥0∞ :=
   ⨆ x : E, eHolderNorm γ fun t : Icc a b => v (slabMk x t)
 
+/-- The spatial seminorm is bounded by `C` exactly when the seminorm of every time slice is. On a
+metric space `E`, `spaceEHolderNorm_le_iff` turns this into the Hölder inequality. -/
+theorem spaceEHolderNorm_le_iff_forall_eHolderNorm_le [PseudoEMetricSpace E] {α : ℝ≥0}
+    {v : slab (E := E) a b → F} {C : ℝ≥0∞} :
+    spaceEHolderNorm α v ≤ C ↔ ∀ t : Icc a b, eHolderNorm α (fun x ↦ v (slabMk x t)) ≤ C :=
+  iSup_le_iff
+
 /-- The spatial seminorm is bounded by `C` exactly when every time slice satisfies the
 `α`-Hölder inequality with constant `C`. -/
 theorem spaceEHolderNorm_le_iff [MetricSpace E] {α : ℝ≥0} {v : slab (E := E) a b → F} {C : ℝ≥0∞} :
     spaceEHolderNorm α v ≤ C ↔ ∀ (t : Icc a b) (x y : E),
       edist (v (slabMk x t)) (v (slabMk y t)) ≤ C * edist x y ^ (α : ℝ) := by
-  simp only [spaceEHolderNorm, iSup_le_iff, eHolderNorm_le_iff]
+  simp only [spaceEHolderNorm_le_iff_forall_eHolderNorm_le, eHolderNorm_le_iff]
 
 /-- A function of the coordinates that is parabolically `α`-Hölder on the slab `E × [a, b]` is
 `α`-Hölder in space, with the same constant, on every time slice of the slab. -/
@@ -276,6 +283,39 @@ theorem timeEHolderNorm_comp_isometry {G : Type*} [PseudoEMetricSpace G] {γ : �
   · simpa only [Function.comp_apply, ← he.edist_eq] using
       timeEHolderNorm_le_iff.1 (le_refl (timeEHolderNorm γ (e ∘ v))) x t s
 
+/-- The parabolic `α`-seminorm is bounded by the sum of the spatial `α`-seminorm and the temporal
+`α / 2`-seminorm. -/
+theorem eHolderNorm_le_spaceEHolderNorm_add_timeEHolderNorm [PseudoEMetricSpace E] (α : ℝ≥0)
+    (v : slab (E := E) a b → F) :
+    eHolderNorm α v ≤ spaceEHolderNorm α v + timeEHolderNorm (α / 2) v := by
+  rw [eHolderNorm_eq_iSup]
+  refine iSup₂_le fun p q ↦ iSup_le fun _ ↦ ?_
+  obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
+  obtain ⟨y, s, rfl⟩ : ∃ y s, slabMk y s = q := ⟨_, _, slabMk_space_slabTime q⟩
+  have hspace : edist x y ^ (α : ℝ) ≤ edist (slabMk x t) (slabMk y s) ^ (α : ℝ) := by
+    rw [edist_slabMk]
+    gcongr
+    exact le_self_add
+  have htime : edist t s ^ ((α / 2 : ℝ≥0) : ℝ) ≤ edist (slabMk x t) (slabMk y s) ^ (α : ℝ) := by
+    rw [← edist_slabMk_same_space_rpow x t s, edist_slabMk, edist_slabMk, edist_self, zero_add]
+    gcongr
+    exact le_add_self
+  -- Move first in space at the time `t`, then in time at the position `y`.
+  calc edist (v (slabMk x t)) (v (slabMk y s)) / edist (slabMk x t) (slabMk y s) ^ (α : ℝ)
+      ≤ (edist (v (slabMk x t)) (v (slabMk y t)) + edist (v (slabMk y t)) (v (slabMk y s))) /
+          edist (slabMk x t) (slabMk y s) ^ (α : ℝ) :=
+        ENNReal.div_le_div_right (edist_triangle _ _ _) _
+    _ ≤ edist (v (slabMk x t)) (v (slabMk y t)) / edist x y ^ (α : ℝ) +
+          edist (v (slabMk y t)) (v (slabMk y s)) / edist t s ^ ((α / 2 : ℝ≥0) : ℝ) := by
+        rw [ENNReal.add_div]
+        exact add_le_add (ENNReal.div_le_div_left hspace _) (ENNReal.div_le_div_left htime _)
+    _ ≤ spaceEHolderNorm α v + timeEHolderNorm (α / 2) v :=
+        add_le_add
+          ((edist_div_rpow_le_eHolderNorm α (fun x ↦ v (slabMk x t)) x y).trans
+            (spaceEHolderNorm_le_iff_forall_eHolderNorm_le.1 le_rfl t))
+          ((edist_div_rpow_le_eHolderNorm _ (fun t ↦ v (slabMk y t)) t s).trans
+            (eHolderNorm_le_timeEHolderNorm _ v y))
+
 variable [MetricSpace E]
 
 /-- The spatial seminorm is bounded by the parabolic seminorm: at a common time, the parabolic
@@ -292,36 +332,6 @@ theorem timeEHolderNorm_div_two_le_eHolderNorm (α : ℝ≥0) (v : slab (E := E)
   refine timeEHolderNorm_le_iff.2 fun x t s => ?_
   rw [← edist_slabMk_same_space_rpow x t s]
   exact edist_le_eHolderNorm_mul α v (slabMk x t) (slabMk x s)
-
-/-- The parabolic `α`-seminorm is bounded by the sum of the spatial `α`-seminorm and the temporal
-`α / 2`-seminorm. -/
-theorem eHolderNorm_le_spaceEHolderNorm_add_timeEHolderNorm (α : ℝ≥0)
-    (v : slab (E := E) a b → F) :
-    eHolderNorm α v ≤ spaceEHolderNorm α v + timeEHolderNorm (α / 2) v := by
-  refine eHolderNorm_le_iff.2 fun p q => ?_
-  obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
-  obtain ⟨y, s, rfl⟩ : ∃ y s, slabMk y s = q := ⟨_, _, slabMk_space_slabTime q⟩
-  have hspace : edist x y ^ (α : ℝ) ≤ edist (slabMk x t) (slabMk y s) ^ (α : ℝ) := by
-    rw [edist_slabMk]
-    gcongr
-    exact le_self_add
-  have htime : edist t s ^ ((α / 2 : ℝ≥0) : ℝ) ≤ edist (slabMk x t) (slabMk y s) ^ (α : ℝ) := by
-    rw [← edist_slabMk_same_space_rpow x t s, edist_slabMk, edist_slabMk, edist_self, zero_add]
-    gcongr
-    exact le_add_self
-  -- Move first in space at the time `t`, then in time at the position `y`.
-  calc edist (v (slabMk x t)) (v (slabMk y s))
-      ≤ edist (v (slabMk x t)) (v (slabMk y t)) + edist (v (slabMk y t)) (v (slabMk y s)) :=
-        edist_triangle _ _ _
-    _ ≤ spaceEHolderNorm α v * edist x y ^ (α : ℝ) +
-        timeEHolderNorm (α / 2) v * edist t s ^ ((α / 2 : ℝ≥0) : ℝ) := by
-        gcongr
-        · exact spaceEHolderNorm_le_iff.1 le_rfl t x y
-        · exact timeEHolderNorm_le_iff.1 le_rfl y t s
-    _ ≤ (spaceEHolderNorm α v + timeEHolderNorm (α / 2) v) *
-        edist (slabMk x t) (slabMk y s) ^ (α : ℝ) := by
-        rw [add_mul]
-        gcongr
 
 /-- A function on a slab that is `α`-Hölder in space with constant `C₁` on every time slice and
 `α / 2`-Hölder in time with constant `C₂` at every position is parabolically `α`-Hölder with

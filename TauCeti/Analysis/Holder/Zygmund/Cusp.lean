@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.FDeriv.HolderQuotient
 public import TauCeti.Analysis.Holder.Little.Cusp
 public import TauCeti.Analysis.Holder.Zygmund.Basic
 
