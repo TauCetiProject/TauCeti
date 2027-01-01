@@ -63,7 +63,9 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
   its value at the diagonal matrices `ϖ ^ a`.
 * `Units.blockModulusChar_const`: for a constant ranking the character is trivial.
 * `Units.blockModulusChar_eq_one_of_mem_range_map`: the character is trivial on `P ∩ GL_m(𝒪)`.
-* `Units.isSmoothCharacter_blockModulusChar`: the character is smooth.
+* `Units.isSmoothCharacter_blockModulusChar`,
+  `Units.isSmoothCharacter_blockModulusChar_comp_inclusion`: the character and its restriction to
+  the Levi subgroup are smooth.
 
 ## References
 
@@ -284,6 +286,14 @@ theorem blockModulusChar_id_diagGL {m : Type*} [Fintype m] [LinearOrder m] (s : 
 theorem isSmoothCharacter_blockModulusChar (u : Aˣ) :
     IsSmoothCharacter (blockModulusChar F b u) :=
   Subgroup.isSmoothCharacter_modulusChar _ _ _ u
+
+/-- The restriction of the modulus character of `P` to the Levi subgroup of block diagonal matrices
+is smooth. -/
+theorem isSmoothCharacter_blockModulusChar_comp_inclusion (u : Aˣ) :
+    IsSmoothCharacter ((blockModulusChar F b u).comp
+      (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup)) :=
+  (isSmoothCharacter_blockModulusChar u).comp
+    (_root_.continuous_inclusion leviSubgroup_le_blockTriangularGroup)
 
 end Monoid
 

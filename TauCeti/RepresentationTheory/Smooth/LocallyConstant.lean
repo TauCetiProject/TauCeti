@@ -10,6 +10,7 @@ public import TauCeti.Topology.LocallyConstant.Compact
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 public import Mathlib.Topology.LocallyConstant.Algebra
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.Topology.Algebra.GroupAction.Transitive
 
 /-!
@@ -232,6 +233,13 @@ theorem locallyConstantRep_apply_mk_one_of_mem {H : Subgroup G} {h : G} (hh : h 
     locallyConstantRep R G (G ⧸ H) M h f ((1 : G) : G ⧸ H) = f ((1 : G) : G ⧸ H) := by
   rw [locallyConstantRep_apply_mk, mul_one]
   exact congrArg f (QuotientGroup.eq.2 (by simpa using hh))
+
+/-- On `G ⧸ H`, translation by an element of the normal core of `H`, for instance a central element
+of `G` in `H`, is the identity. -/
+theorem locallyConstantRep_apply_of_mem_normalCore {H : Subgroup G} {g : G} (hg : g ∈ H.normalCore)
+    (f : LocallyConstant (G ⧸ H) M) : locallyConstantRep R G (G ⧸ H) M g f = f := by
+  refine LocallyConstant.ext fun x ↦ ?_
+  rw [locallyConstantRep_apply, QuotientGroup.smul_eq_self_of_mem_normalCore (inv_mem hg)]
 
 /-- Pullback along `G ⧸ H → G ⧸ K` sends constant functions to constant functions. -/
 @[simp]

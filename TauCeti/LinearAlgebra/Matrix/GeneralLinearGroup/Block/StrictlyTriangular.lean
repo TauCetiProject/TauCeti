@@ -43,6 +43,7 @@ value of this determinant is the modulus character of `P`. The module `𝔫` is
 ## Main results
 
 * `TauCeti.blockRadicalAdDet_eq_prod`: the formula above.
+* `TauCeti.blockRadicalAdDet_reindex`: relabelling the indices does not change this determinant.
 * `TauCeti.blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup`: the determinant is trivial on
   `N`, and on the block upper unitriangular matrices in `P` for any other ranking.
 * `RingHom.map_blockRadicalAdDet`: the determinant commutes with ring homomorphisms.
@@ -113,6 +114,24 @@ theorem blockRadicalAdDet_eq_prod (p : blockTriangularGroup R b) :
     BlockTriangular.det_strictMulLeftRight]
   simp only [Units.coe_prod, Units.val_mul, Units.val_pow_eq_pow_val, ← inv_pow, ← map_inv,
     GeneralLinearGroup.val_det_apply, coe_diagBlock, InvMemClass.coe_inv]
+
+open BlockTriangularGroup in
+/-- Relabelling the indices does not change the determinant of the adjoint action on the Lie algebra
+of the unipotent radical. -/
+@[simp]
+theorem blockRadicalAdDet_reindex {n : Type*} [Fintype n] [DecidableEq n] (e : m ≃ n)
+    (p : blockTriangularGroup R b) :
+    blockRadicalAdDet R (b ∘ e.symm) (reindex e b p) = blockRadicalAdDet R b p := by
+  have hdet (a : α) : GeneralLinearGroup.det (diagBlock (b ∘ e.symm) a (reindex e b p)) =
+      GeneralLinearGroup.det (diagBlock b a p) := Units.ext <| by
+    rw [GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_det_apply, coe_diagBlock,
+      coe_diagBlock, ← det_submatrix_equiv_self (e.symm.subtypeEquiv fun _ ↦ Iff.rfl)]
+    exact congrArg det <| by ext; simp [toSquareBlock_def]
+  have hcard (a : α) : Fintype.card {j // (b ∘ e.symm) j = a} = Fintype.card {i // b i = a} :=
+    Fintype.card_congr (e.symm.subtypeEquiv fun _ ↦ Iff.rfl)
+  have himage : Finset.univ.image (b ∘ e.symm) = Finset.univ.image b := by
+    rw [← Finset.image_image, Finset.image_univ_equiv]
+  simp only [blockRadicalAdDet_eq_prod, hdet, hcard, himage]
 
 open BlockTriangularGroup in
 /-- The determinant of the adjoint action commutes with ring homomorphisms: if `q` is the image of

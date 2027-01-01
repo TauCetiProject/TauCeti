@@ -37,6 +37,7 @@ are inverse to each other, so **normalized Frobenius reciprocity** holds:
 ## Main definitions
 
 * `TauCeti.SmoothRep.normalizedJacquetFunctor`: the functor `V ↦ δ_P^{-1/2} ⊗ V_N`.
+* `TauCeti.SmoothRep.normalizedJacquetMk`: the projection of `V` onto its normalized Jacquet module.
 * `TauCeti.SmoothRep.twistedJacquetAdjunction`: Frobenius reciprocity for parabolic induction
   twisted by any smooth character of `P` that is trivial on `N`.
 * `TauCeti.SmoothRep.normalizedJacquetAdjunction`: normalized Frobenius reciprocity, as an
@@ -234,6 +235,46 @@ theorem normalizedJacquetFunctor_map_hom_hom_apply_mk (ι : M →ₜ* P) {V W : 
       Coinvariants.mk (W.obj.ρ.comp (N.subgroupOf P).subtype) (f.hom.hom v) :=
   twist_map_jacquetFunctor_map_hom_hom_apply_mk
     ((Subgroup.isSmoothCharacter_modulusChar hP hq h r).comp ι.continuous).inv ι f v
+
+/-- The projection of a smooth representation `V` of `P` onto its normalized Jacquet module. It
+commutes with the action of `M`, if the action on `V` is twisted by `δ_P^{-1/2}`. It is the twist of
+the projection `TauCeti.SmoothRep.jacquetMk` onto the unnormalised Jacquet module. -/
+noncomputable def normalizedJacquetMk (ι : M →ₜ* P) (V : SmoothRep.{w} A P) :
+    IntertwiningMap
+      (charTwist ((N.modulusChar hP hq h r).comp (ι : M →* P))⁻¹ (V.obj.ρ.comp (ι : M →* P)))
+      ((normalizedJacquetFunctor A ι hP hq h r).obj V).obj.ρ :=
+  -- By definition the functor twists the action on the Jacquet module by `charTwist`, and the
+  -- source of `jacquetMk` is `V` with the action composed with `ι`.
+  IntertwiningMap.charTwistLinearEquiv _ (jacquetMk A (N.subgroupOf P) ι V).hom.hom
+
+/-- The projections onto the normalized and onto the unnormalised Jacquet module are the same linear
+map. -/
+private theorem normalizedJacquetMk_apply_eq_jacquetMk (ι : M →ₜ* P) (V : SmoothRep.{w} A P)
+    (v : V.obj) :
+    normalizedJacquetMk hP hq h r ι V v = (jacquetMk A (N.subgroupOf P) ι V).hom.hom v :=
+  congrFun (IntertwiningMap.coe_charTwistLinearEquiv _ (jacquetMk A (N.subgroupOf P) ι V).hom.hom) v
+
+/-- The projection onto the normalized Jacquet module sends `v` to its class. This is not a `simp`
+lemma, because `simp` unfolds the composite functor in the type of the left side. -/
+theorem normalizedJacquetMk_apply (ι : M →ₜ* P) (V : SmoothRep.{w} A P) (v : V.obj) :
+    normalizedJacquetMk hP hq h r ι V v =
+      Coinvariants.mk (V.obj.ρ.comp (N.subgroupOf P).subtype) v :=
+  (normalizedJacquetMk_apply_eq_jacquetMk hP hq h r ι V v).trans
+    (jacquetMk_hom_hom_apply (N.subgroupOf P) ι V v)
+
+/-- The projection onto the normalized Jacquet module is surjective. -/
+theorem normalizedJacquetMk_surjective (ι : M →ₜ* P) (V : SmoothRep.{w} A P) :
+    Function.Surjective (normalizedJacquetMk hP hq h r ι V) := fun x ↦
+  (jacquetMk_surjective (N.subgroupOf P) ι V x).imp fun v hv ↦
+    (normalizedJacquetMk_apply_eq_jacquetMk hP hq h r ι V v).trans hv
+
+/-- The kernel of the projection onto the normalized Jacquet module is the span of the vectors
+`n v - v` for `n` in `N ∩ P`. -/
+theorem normalizedJacquetMk_eq_zero_iff (ι : M →ₜ* P) (V : SmoothRep.{w} A P) (v : V.obj) :
+    normalizedJacquetMk hP hq h r ι V v = 0 ↔
+      v ∈ Coinvariants.ker (V.obj.ρ.comp (N.subgroupOf P).subtype) :=
+  (Eq.congr_left (normalizedJacquetMk_apply_eq_jacquetMk hP hq h r ι V v)).trans
+    (jacquetMk_eq_zero_iff (N.subgroupOf P) ι V v)
 
 /-- **The normalized Jacquet functor is exact** if the unnormalised Jacquet functor is: it preserves
 homology. -/

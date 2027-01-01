@@ -179,15 +179,11 @@ private noncomputable def toFinsupp :
 a Hecke function is invariant under right translation by `U` and supported on finitely many
 cosets, so the correspondence between right `U`-invariant test functions and finitely
 supported functions on `G ⧸ U` sends it to a locally constant function with compact support.
-The map is the finitely supported function `q ↦ f q.out` on `G ⧸ U`, transported back along
-`LocallyConstant.compactlySupportedRightInvariantEquiv` and included into the test
-functions. -/
+The map is the finitely supported function `q ↦ f q.out` on `G ⧸ U`, read as a test function by
+`LocallyConstant.compactlySupported.ofQuotient`. -/
 noncomputable def toCompactlySupported :
     (U : Subgroup G).HeckeFunctionAlgebra A →ₗ[A] LocallyConstant.compactlySupported A G A :=
-  (Submodule.inclusion (LocallyConstant.compactlySupportedRightInvariant_le_compactlySupported
-    (U : Subgroup G))).comp
-    ((LocallyConstant.compactlySupportedRightInvariantEquiv U hU).symm.toLinearMap.comp
-      (toFinsupp U))
+  (LocallyConstant.compactlySupported.ofQuotient A U hU).comp (toFinsupp U)
 
 omit [T2Space G] [ContinuousConstSMul G G] in
 /-- The test function of a Hecke function takes the same values as the Hecke function. -/
@@ -195,8 +191,8 @@ omit [T2Space G] [ContinuousConstSMul G G] in
 theorem toCompactlySupported_apply (f : (U : Subgroup G).HeckeFunctionAlgebra A) (x : G) :
     (toCompactlySupported U hU f : LocallyConstant G A) x = f x := by
   unfold toCompactlySupported
-  simp only [LinearMap.comp_apply, Submodule.coe_inclusion, LinearEquiv.coe_toLinearMap,
-    toFinsupp, LinearMap.coe_mk, LocallyConstant.compactlySupportedRightInvariantEquiv_symm_apply]
+  simp only [LinearMap.comp_apply, LocallyConstant.compactlySupported.ofQuotient_apply, toFinsupp,
+    LinearMap.coe_mk]
   exact apply_out f x
 
 omit [T2Space G] [ContinuousConstSMul G G] in

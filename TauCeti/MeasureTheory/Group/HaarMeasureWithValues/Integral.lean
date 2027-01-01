@@ -36,6 +36,8 @@ under a compact open subgroup `U` integrates to `μ(U)` times its sum over the c
   `∫ f dμ = μ({1}) • ∑_g f(g)`.
 * `TauCeti.HaarMeasureWithValues.integral_eq_smul_sum`: for a compact open subgroup `U` and a
   right `U`-invariant test function, the integral is the coset sum `μ(U) • ∑_{gU} f(g)`.
+* `TauCeti.HaarMeasureWithValues.integral_ofQuotient`: the same for the test function attached to a
+  finitely supported function on `G ⧸ U`.
 * `TauCeti.HaarMeasureWithValues.integral_eq_smul_finsum_of_mul_right_invariant`: the integral of
   a right `U`-invariant test function is `μ(U)` times the sum over the cosets `G ⧸ U` of its
   values at the chosen representatives.
@@ -79,6 +81,18 @@ theorem integral_eq_smul_sum [IsTopologicalGroup G] (U : OpenSubgroup G)
       fun x hx ↦ ⟨x, by simpa [φ] using hx, (U.mem_out_smul_toCompactOpens_iff hU _ x).2 rfl⟩,
     Finsupp.sum, Finset.smul_sum]
   simp
+
+/-- The integral of the test function attached to a finitely supported function `φ` on `G ⧸ U` is
+`μ(U)` times the sum of the values of `φ`. -/
+@[simp]
+theorem integral_ofQuotient [IsTopologicalGroup G] (U : OpenSubgroup G)
+    (hU : IsCompact (U : Set G)) (φ : G ⧸ (U : Subgroup G) →₀ M) :
+    μ.integral (compactlySupported.ofQuotient A U hU φ) =
+      μ (U.toCompactOpens hU) • φ.sum fun _ m ↦ m := by
+  have h := μ.integral_eq_smul_sum U hU ((compactlySupportedRightInvariantEquiv U hU).symm φ)
+  rw [LinearEquiv.apply_symm_apply] at h
+  rw [← h]
+  exact congrArg μ.integral (compactlySupported.ext fun x ↦ by simp)
 
 end CommSemiring
 

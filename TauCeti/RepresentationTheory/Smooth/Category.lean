@@ -47,7 +47,8 @@ smooth representation `V` gives the morphism `A[G] ⟶ V`, `x ↦ x • v`.
 ## Main results
 
 * `TauCeti.SmoothRep.hom_ext_apply`: morphisms that agree on vectors are equal.
-* `TauCeti.SmoothRep.comp_hom_hom_apply`: the value of a composition of morphisms at a vector.
+* `TauCeti.SmoothRep.comp_hom_hom_apply`, `TauCeti.SmoothRep.zero_hom_hom_apply`: the values of a
+  composition of morphisms and of the zero morphism at a vector.
 * `TauCeti.SmoothRep.isIso_counit_app_iff`: the counit `ι (V^∞) ⟶ V` is an isomorphism exactly
   when `V` is smooth.
 * `TauCeti.SmoothRep.coreflectiveι`: over a ring, `SmoothRep A G` is a coreflective subcategory
@@ -124,6 +125,12 @@ underlying maps. This is not a `simp` lemma, because `simp` already evaluates th
 theorem comp_hom_hom_apply {U V W : SmoothRep.{w} A G} (f : U ⟶ V) (g : V ⟶ W) (v : U.obj) :
     (f ≫ g).hom.hom v = g.hom.hom (f.hom.hom v) := by
   rw [ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply]
+
+/-- The zero morphism of smooth representations is zero on vectors. -/
+@[simp]
+theorem zero_hom_hom_apply {V W : SmoothRep.{w} A G} (v : V.obj) :
+    (0 : V ⟶ W).hom.hom v = 0 := by
+  rw [ObjectProperty.zero_hom, Rep.zero_hom, IntertwiningMap.coe_zero, Pi.zero_apply]
 
 /-- The isomorphism of smooth representations given by a linear equivalence of the underlying
 modules that intertwines the actions. -/

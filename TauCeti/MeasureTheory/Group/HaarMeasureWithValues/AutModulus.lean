@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Module
+public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Pushforward
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Translation
@@ -34,7 +35,8 @@ characters agree, where `Subgroup.modulusChar` is formed with `q` and `u`.
 
 ## Main results
 
-* `TauCeti.HaarMeasureWithValues.apply_map`: `μ(φ(K)) = mod_A(φ) μ(K)`.
+* `TauCeti.HaarMeasureWithValues.apply_map`: `μ(φ(K)) = mod_A(φ) μ(K)`, or
+  `(φ⁻¹)_* μ = mod_A(φ) μ` in `TauCeti.HaarMeasureWithValues.pushforward_inv_eq_smul`.
 * `TauCeti.HaarMeasureWithValues.autModulus_conj`: on the inner automorphisms, the modulus is the
   inverse of the character of right translation.
 * `TauCeti.HaarMeasureWithValues.autModulus_eq`, `TauCeti.HaarMeasureWithValues.conjModulus_eq`: the
@@ -131,6 +133,17 @@ theorem apply_map (φ : ContinuousAut G) (μ : HaarMeasureWithValues A G) (K : C
     μ (K.map φ φ.continuous φ.toHomeomorph.isOpenMap) = autModulus A hU₀ h φ * μ K := by
   rw [← pullback_apply, pullback_eq_smul hU₀ h, toCompactOpensAddContent_smul,
     CompactOpensAddContent.smul_apply, smul_eq_mul, coe_autModulus_apply]
+
+/-- The pushforward of a Haar measure along `φ⁻¹` is its multiple by the modulus of `φ`:
+`(φ⁻¹)_* μ = mod_A(φ) μ`. -/
+theorem pushforward_inv_eq_smul [T2Space G] (φ : ContinuousAut G) (μ : HaarMeasureWithValues A G) :
+    μ.pushforward φ⁻¹ = (autModulus A hU₀ h φ : A) • μ := ext fun K ↦ by
+  rw [pushforward_apply, toCompactOpensAddContent_smul, CompactOpensAddContent.smul_apply,
+    smul_eq_mul, ← apply_map hU₀ h φ]
+  refine congrArg μ (SetLike.ext fun x ↦ ?_)
+  rw [CompactOpens.mem_comap, ContinuousAut.compactOpens_map_eq_smul,
+    CompactOpens.mem_smul_iff_inv_smul_mem, ContinuousAut.smul_def]
+  simp
 
 /-- The modulus scales the volumes of compact open subgroups: `μ(φ(U)) = mod_A(φ) μ(U)`. -/
 theorem apply_smul_toCompactOpens (φ : ContinuousAut G) (μ : HaarMeasureWithValues A G)
