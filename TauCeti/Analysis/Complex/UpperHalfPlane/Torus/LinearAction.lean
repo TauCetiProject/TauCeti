@@ -67,11 +67,13 @@ theorem denom_mul_σ_periodChange_torusLinearLift (τ ρ : ℍ) (A : GL (Fin 2) 
     (τ.periodPair.periodChange (g • ρ).periodPair).toLinearEquiv.toLinearMap
   let G := (A.det : ℤ) • (τ.periodPair.periodChange ρ.periodPair).toLinearEquiv.toLinearMap
   let H := F.comp (τ.torusPeriod.torusLinearLift A).toLinearMap
+  have hConj : g.val = !![(A 0 0 : ℝ), -(A 0 1 : ℝ); -(A 1 0 : ℝ), (A 1 1 : ℝ)] := by
+    simp only [g, ← mul_assoc, Units.val_mul, val_J_mul_mul_val_J, GeneralLinearGroup.map_apply,
+      Int.coe_castRingHom]
   have hDenom : denom g ρ = (A 1 1 : ℂ) - (A 1 0 : ℂ) * ρ := by
-    simp only [g, denom_J_mul]
-    simp [denom, Matrix.mul_apply, Fin.sum_univ_two, sub_eq_add_neg, add_comm]
+    simp [denom, hConj, sub_eq_add_neg, add_comm]
   have hNum : num g ρ = (A 0 0 : ℂ) * ρ - (A 0 1 : ℂ) := by
-    simp [g, num, Matrix.mul_apply, Fin.sum_univ_two, sub_eq_add_neg]
+    simp [num, hConj, sub_eq_add_neg]
   have hF₁ : F 1 = denom g ρ := by
     simp only [F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       ContinuousLinearEquiv.coe_toLinearEquiv, periodChange_one, denomLinear_one]

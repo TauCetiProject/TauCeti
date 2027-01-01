@@ -72,7 +72,9 @@ the signed denominator map combines `σ g` with multiplication by `denom g τ`.
 * `UpperHalfPlane.σ_apply_of_det_pos`, `UpperHalfPlane.σ_apply_of_det_neg`: the automorphism
   `UpperHalfPlane.σ g` is the identity or complex conjugation according to the sign of `det g`.
 * `UpperHalfPlane.denomLinear`: the signed denominator map sends `1` and `g • τ` to
-  `denom g τ` and `num g τ`.
+  `denom g τ` and `num g τ`. The laws `UpperHalfPlane.denomLinear_mul` and
+  `UpperHalfPlane.one_denomLinear` describe reverse-order composition along the action and
+  evaluation at the identity matrix.
 * `Matrix.SpecialLinearGroup.denom_mapGL_mul`: the automorphy factor is a cocycle for the
   `SL(2, R)`-action.
 * `ModularGroup.denom_mapGL`: the automorphy factor of `(a b; c d) ∈ SL(2, ℤ)` is `c z + d`.
@@ -412,6 +414,20 @@ theorem denomLinear_one (g : GL (Fin 2) ℝ) (τ : ℍ) : denomLinear g τ 1 = d
 theorem denomLinear_apply_smul (g : GL (Fin 2) ℝ) (τ : ℍ) :
     denomLinear g τ ↑(g • τ) = num g τ := by
   rw [denomLinear_apply, coe_smul, σ_sq, mul_div_cancel₀ _ (denom_ne_zero g τ)]
+
+/-- The signed denominator maps compose in reverse order along the Möbius action. -/
+theorem denomLinear_mul (g h : GL (Fin 2) ℝ) (τ : ℍ) :
+    denomLinear (g * h) τ = (denomLinear h τ).comp (denomLinear g (h • τ)) := by
+  ext1 z
+  simp only [LinearMap.comp_apply, denomLinear_apply, denom_cocycle_σ, σ_mul, map_mul]
+  rw [σ_mul_comm g h, mul_assoc, mul_left_comm]
+
+/-- The signed denominator map for the identity matrix is the identity linear map. -/
+@[simp]
+theorem one_denomLinear (τ : ℍ) : denomLinear 1 τ = LinearMap.id := by
+  ext1 z
+  simpa only [denomLinear_apply, denom_one, one_mul, LinearMap.id_apply, σ_sq] using
+    σ_mul 1 1 z
 
 end UpperHalfPlane
 
