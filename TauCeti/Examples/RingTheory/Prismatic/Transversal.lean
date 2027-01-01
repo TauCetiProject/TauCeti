@@ -47,13 +47,8 @@ theorem isRegular_natCast_qInteger :
     RingTheory.Sequence.IsRegular (PowerSeries ℤ_[p])
       [(p : PowerSeries ℤ_[p]), qInteger q p] := by
   let := DeltaRing.qDeRham p
-  let P := Prism.qDeRham p
-  refine (isRegular_iff_isWeaklyRegular_of_subset_jacobson_annihilator ?_).mpr ?_
-  · simpa using ⟨Ideal.ringJacobson_le_jacobson P.natCast_mem_jacobson,
-      Ideal.ringJacobson_le_jacobson (P.ideal_le_jacobson
-        (Prism.qDeRham_ideal (p := p) ▸ Ideal.mem_span_singleton_self _))⟩
-  · simpa using (Prism.Orientation.qDeRham p).isTransversal_iff_isWeaklyRegular.mp
-      Prism.isTransversal_qDeRham
+  simpa using (Prism.Orientation.qDeRham p).isTransversal_and_nontrivial_iff_isRegular.mp
+    ⟨Prism.isTransversal_qDeRham, inferInstance⟩
 
 /-- `(p, [p]_{q ^ (p ^ r)})` is a regular sequence in `ℤ_[p]⟦q - 1⟧`. -/
 example (r : ℕ) :
@@ -90,8 +85,7 @@ sequence. -/
 example [Nontrivial B] (h : P.IsCrystalline) :
     ¬ RingTheory.Sequence.IsRegular B [(p : B), (Prism.Orientation.crystalline h).gen] :=
   fun hreg ↦ h.not_isTransversal
-    ((Prism.Orientation.crystalline h).isTransversal_iff_isWeaklyRegular.mpr
-      hreg.toIsWeaklyRegular)
+    ((Prism.Orientation.crystalline h).isTransversal_and_nontrivial_iff_isRegular.mpr hreg).1
 
 end Crystalline
 
