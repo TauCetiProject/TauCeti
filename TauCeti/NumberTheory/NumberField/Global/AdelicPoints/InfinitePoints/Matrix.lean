@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Height
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.NormedAlgebra
 
 /-!
 # The matrices of an adelic point at the infinite places
@@ -27,8 +26,8 @@ representation of `∏_w G(K_w)`, and volumes, by powers of the height.
 ## Main results
 
 * `TauCeti.AdelicPoints.norm_infiniteMatrix_le`: the bound by the height.
-* `TauCeti.AdelicPoints.isInducing_infiniteMatrix_comp`: the matrices induce the topology of the
-  archimedean points.
+* `TauCeti.AdelicPoints.isInducing_infiniteMatrix_comp`: if the infinite components of a map from a
+  topological space to `G(𝔸_K)` induce the topology of the space, so do the matrices.
 * `TauCeti.AdelicPoints.infiniteMatrix_infinitePlacesEmbed_injective`: they determine an
   archimedean point.
 -/
@@ -37,7 +36,7 @@ public section
 
 open Function IsDedekindDomain NumberField Topology
 open TauCeti.GeneralLinear TauCeti.GlobalNumberFields
-open scoped Matrix.Norms.Operator NumberField NumberField.InfinitePlace.Completion
+open scoped Matrix.Norms.Operator NumberField
 
 namespace TauCeti.AdelicPoints
 
@@ -68,7 +67,10 @@ theorem norm_infiniteMatrix_le (x : AdelicPoints (𝓞 K) K H) :
   simpa only [infiniteMatrix_apply, ClosedImmersion.onPoints_apply,
     infinitePlaceProjection_apply_apply, entryFamily_inl] using h
 
-/-- The matrices at the infinite places induce the topology of the archimedean points. -/
+/-- Let `f` be a map from a topological space `G` to `G(𝔸_K)`. If the components of `f` at the
+infinite places induce the topology of `G`, so do the matrices of `f` at the infinite places. The
+inclusion of the archimedean points satisfies the hypothesis, by
+`TauCeti.AdelicPoints.isInducing_infinitePlaceProjection_infinitePlacesEmbed`. -/
 theorem isInducing_infiniteMatrix_comp {G : Type*} [TopologicalSpace G]
     {f : G → AdelicPoints (𝓞 K) K H}
     (hf : IsInducing fun x w ↦ infinitePlaceProjection (𝓞 K) K H w (f x)) :
@@ -81,19 +83,13 @@ theorem isInducing_infiniteMatrix_comp {G : Type*} [TopologicalSpace G]
   funext w
   simp only [Function.comp_apply, Pi.map_apply, infiniteMatrix_apply]
 
-/-- The projections to the infinite places induce the topology of the archimedean points. -/
-theorem isInducing_infinitePlaceProjection_infinitePlacesEmbed :
-    IsInducing fun (x : ∀ w, InfiniteLocalPoints K H w) w ↦
-      infinitePlaceProjection (𝓞 K) K H w (infinitePlacesEmbed (𝓞 K) K H x) := by
-  simp only [infinitePlaceProjection_infinitePlacesEmbed]
-  exact .id
-
 /-- An archimedean point is determined by its matrices. -/
 theorem infiniteMatrix_infinitePlacesEmbed_injective :
-    Injective fun x : ∀ w, InfiniteLocalPoints K H w ↦
-      infiniteMatrix e (infinitePlacesEmbed (𝓞 K) K H x) := fun x y h ↦ funext fun w ↦ by
+    Injective ((infiniteMatrix e).comp (infinitePlacesEmbed (𝓞 K) K H)) :=
+    fun x y h ↦ funext fun w ↦ by
   have h := congrFun h w
-  simp only [infiniteMatrix_apply, infinitePlaceProjection_infinitePlacesEmbed] at h
+  simp only [MonoidHom.comp_apply, infiniteMatrix_apply,
+    infinitePlaceProjection_infinitePlacesEmbed] at h
   exact e.onPoints_injective w.Completion (Units.ext h)
 
 end TauCeti.AdelicPoints

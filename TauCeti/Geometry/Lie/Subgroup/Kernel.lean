@@ -165,18 +165,18 @@ theorem MonoidHom.injective_mvfderiv_of_discreteTopology_ker {E : Type*} [Normed
     Function.Injective (mvfderiv I ρ g) := by
   have := FiniteDimensional.completeSpace ℝ R
   have := topologicalGroup_of_lieGroup (G := G) I ∞
-  let f : G →ₜ* Rˣ := ⟨ρ.toHomUnits, Units.continuous_iff.2
-    ⟨hρ, by simpa [Function.comp_def, ← map_inv] using hρ.comp continuous_inv⟩⟩
+  let f : G →ₜ* Rˣ := ⟨ρ.toHomUnits, .of_coeHom_comp hρ⟩
   have hf : ⇑ρ = Units.val ∘ f := funext fun x ↦ (ρ.coe_toHomUnits x).symm
   have hker : f.ker = ρ.ker := by
     ext x
     simp [MonoidHom.mem_ker, f]
-  have : DiscreteTopology f.ker := hker ▸ ‹_›
+  have : DiscreteTopology f.ker := hker ▸ ‹DiscreteTopology ρ.ker›
   have hfd := TauCeti.Lie.contMDiff_of_continuous_monoidHom (I := I) (I' := 𝓘(ℝ, R)) f f.continuous
   rw [TauCeti.injective_mvfderiv_iff, hf,
     mfderiv_comp g (Units.hasMFDerivAt_val (𝕜 := ℝ) _).mdifferentiableAt
-      (hfd.mdifferentiableAt (by simp)), (Units.hasMFDerivAt_val (𝕜 := ℝ) _).mfderiv]
-  exact f.injective_mfderiv_of_discreteTopology_ker g
+      (hfd.mdifferentiableAt (by simp))]
+  exact (Units.isInvertible_mfderiv_val (𝕜 := ℝ) _).injective.comp
+    (f.injective_mfderiv_of_discreteTopology_ker g)
 
 namespace TauCeti.Lie
 

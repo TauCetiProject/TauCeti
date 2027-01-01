@@ -40,8 +40,8 @@ reductive Cartan datum, then the automorphic forms are the `K_∞`-finite smooth
   on `G(𝔸_K)`.
 * `TauCeti.AdelicPoints.AutomorphicData.smoothAutomorphicForms_eq`: the space is independent of all
   choices.
-* `TauCeti.AdelicPoints.AutomorphicData.mem_automorphicForms_iff_isGFinite`: automorphic forms are
-  the `K_∞`-finite smooth automorphic forms.
+* `AutomorphicData.mem_automorphicForms_iff_mem_smoothAutomorphicForms_and_isGFinite`:
+  automorphic forms are the `K_∞`-finite smooth automorphic forms.
 
 ## References
 
@@ -85,8 +85,8 @@ theorem mem_smoothAutomorphicForms :
       f ∈ adelicSmoothFunctions.uniformModerateGrowth (infinitePointsModel K H) d.groupHeight
         (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H) ∧
       UniversalEnvelopingAlgebra.IsCenterFinite ℂ
-        (ℂ ⊗[ℝ] GroupLieAlgebra (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w)) f :=
-  adelicSmoothFunctions.mem_smoothAutomorphicForms
+        (ℂ ⊗[ℝ] GroupLieAlgebra (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w)) f := by
+  rw [smoothAutomorphicForms_def, adelicSmoothFunctions.mem_smoothAutomorphicForms]
 
 /-- **Smooth automorphic forms as functions on `G(𝔸_K)`.** A smooth function of finite level is a
 smooth automorphic form if and only if it is invariant under left translation by the rational
@@ -117,22 +117,32 @@ theorem mem_smoothAutomorphicForms_iff_adelicPoints :
     ← adelicSmoothFunctions.mem_leftInvariant_iff, and_assoc, and_comm (a := ∃ _, _)]
 
 /-- Constants are smooth automorphic forms. -/
+@[simp]
 theorem algebraMap_mem_smoothAutomorphicForms (c : ℂ) :
-    algebraMap ℂ (smoothFunctions K H) c ∈ d.smoothAutomorphicForms :=
-  adelicSmoothFunctions.algebraMap_mem_smoothAutomorphicForms c
+    algebraMap ℂ (smoothFunctions K H) c ∈ d.smoothAutomorphicForms := by
+  rw [smoothAutomorphicForms_def]
+  exact adelicSmoothFunctions.algebraMap_mem_smoothAutomorphicForms c
+
+/-- The constant function one is a smooth automorphic form. -/
+@[simp]
+theorem one_mem_smoothAutomorphicForms : 1 ∈ d.smoothAutomorphicForms := by
+  simpa only [map_one] using algebraMap_mem_smoothAutomorphicForms (d := d) 1
 
 variable (d d') in
 /-- **Independence of the choices.** The space of smooth automorphic forms depends neither on the
 closed immersion defining the height, nor on the integral model, nor on the maximal compact
 subgroups. -/
-theorem smoothAutomorphicForms_eq : d.smoothAutomorphicForms = d'.smoothAutomorphicForms :=
-  adelicSmoothFunctions.smoothAutomorphicForms_congr d.groupHeight.one_le d'.groupHeight.one_le
+theorem smoothAutomorphicForms_eq : d.smoothAutomorphicForms = d'.smoothAutomorphicForms := by
+  rw [smoothAutomorphicForms_def, smoothAutomorphicForms_def]
+  exact adelicSmoothFunctions.smoothAutomorphicForms_congr d.groupHeight.one_le
+    d'.groupHeight.one_le
     (by simpa only [coe_groupHeight] using d'.hasModerateGrowth_height d)
     (by simpa only [coe_groupHeight] using d.hasModerateGrowth_height d')
 
 /-- A smooth automorphic form has moderate growth. -/
 theorem hasModerateGrowth_of_mem_smoothAutomorphicForms (hf : f ∈ d.smoothAutomorphicForms) :
     HasModerateGrowth d.height f.val := by
+  rw [smoothAutomorphicForms_def] at hf
   simpa only [coe_groupHeight] using
     adelicSmoothFunctions.hasModerateGrowth_of_mem_smoothAutomorphicForms d.groupHeight.one_le hf
 
@@ -143,8 +153,9 @@ theorem representation_mem_smoothAutomorphicForms (hf : f ∈ d.smoothAutomorphi
     (u : UniversalEnvelopingAlgebra ℂ
       (ℂ ⊗[ℝ] GroupLieAlgebra (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w))) :
     UniversalEnvelopingAlgebra.representation ℂ _ (smoothFunctions K H) u f ∈
-      d.smoothAutomorphicForms :=
-  adelicSmoothFunctions.representation_mem_smoothAutomorphicForms hf u
+      d.smoothAutomorphicForms := by
+  rw [smoothAutomorphicForms_def] at hf ⊢
+  exact adelicSmoothFunctions.representation_mem_smoothAutomorphicForms hf u
 
 variable (d) in
 /-- **The representation of `∏_w G(K_w) × G(𝔸_{K,f})` on the smooth automorphic forms** by right
@@ -155,10 +166,17 @@ def smoothAutomorphicFormsSubrepresentation :
   adelicSmoothFunctions.smoothAutomorphicFormsSubrepresentation (infinitePointsModel K H)
     d.groupHeight (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H)
 
+variable (d) in
+theorem smoothAutomorphicFormsSubrepresentation_def :
+    d.smoothAutomorphicFormsSubrepresentation =
+      adelicSmoothFunctions.smoothAutomorphicFormsSubrepresentation (infinitePointsModel K H)
+        d.groupHeight (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H) :=
+  (rfl)
+
 @[simp]
 theorem smoothAutomorphicFormsSubrepresentation_toSubmodule :
     d.smoothAutomorphicFormsSubrepresentation.toSubmodule = d.smoothAutomorphicForms := by
-  rw [smoothAutomorphicForms, smoothAutomorphicFormsSubrepresentation,
+  rw [smoothAutomorphicForms_def, smoothAutomorphicFormsSubrepresentation_def,
     adelicSmoothFunctions.smoothAutomorphicFormsSubrepresentation_toSubmodule]
 
 @[simp]
@@ -173,10 +191,12 @@ instance instAddCommGroupSmoothAutomorphicFormsSubrepresentation :
   Submodule.addCommGroup _
 
 /-- Every smooth automorphic form is fixed by an open subgroup of the finite adelic points. -/
-instance isSmooth_smoothAutomorphicFormsSubrepresentation :
+instance isSmooth_smoothAutomorphicFormsSubrepresentation_comp_inr :
     Representation.IsSmooth (d.smoothAutomorphicFormsSubrepresentation.toRepresentation.comp
-      (MonoidHom.inr (∀ w, InfiniteLocalPoints K H w) (FiniteAdelicPoints (𝓞 K) K H))) :=
-  adelicSmoothFunctions.isSmooth_smoothAutomorphicFormsSubrepresentation_comp_inr d.groupHeight
+      (MonoidHom.inr (∀ w, InfiniteLocalPoints K H w) (FiniteAdelicPoints (𝓞 K) K H))) := by
+  rw [smoothAutomorphicFormsSubrepresentation_def]
+  exact adelicSmoothFunctions.isSmooth_smoothAutomorphicFormsSubrepresentation_comp_inr
+    d.groupHeight
 
 /-! ### Compact-finite vectors -/
 
@@ -189,7 +209,7 @@ include C hC
 /-- **The automorphic forms are the `K_∞`-finite smooth automorphic forms.** In particular one power
 of the height bounds all derivatives of an automorphic form, up to constants. Here `C` is a
 reductive Cartan datum on `∏_w G(K_w)` with maximal compact subgroup `K_∞`. -/
-theorem mem_automorphicForms_iff_isGFinite :
+theorem mem_automorphicForms_iff_mem_smoothAutomorphicForms_and_isGFinite :
     f ∈ d.automorphicForms ↔ f ∈ d.smoothAutomorphicForms ∧
       Representation.IsGFinite ((adelicSmoothFunctions.rightTranslate (infinitePointsModel K H)
         (∀ w, InfiniteLocalPoints K H w) (FiniteAdelicPoints (𝓞 K) K H)).comp
@@ -200,7 +220,7 @@ theorem mem_automorphicForms_iff_isGFinite :
 /-- Every automorphic form is a smooth automorphic form. -/
 theorem automorphicForms_le_smoothAutomorphicForms :
     d.automorphicForms ≤ d.smoothAutomorphicForms := fun _ hf ↦
-  ((mem_automorphicForms_iff_isGFinite C hC).1 hf).1
+  ((mem_automorphicForms_iff_mem_smoothAutomorphicForms_and_isGFinite C hC).1 hf).1
 
 /-- **The automorphic forms are the `K_∞`-finite vectors of the smooth automorphic forms**, for the
 action of `K_∞` by right translation. The equivalence does not change the underlying function
@@ -211,6 +231,9 @@ def kFiniteEquiv :
   (LinearEquiv.ofEq _ (d.automorphicForms.comap
       d.smoothAutomorphicFormsSubrepresentation.toSubmodule.subtype) <| by
     rw [automorphicForms_eq_groupHeight]
+    -- `smoothAutomorphicFormsSubrepresentation_def` identifies the two representations. It cannot
+    -- be used in a rewrite, since the type of the additive group structure depends on the
+    -- representation, so the definition is unfolded here.
     exact adelicSmoothFunctions.gFiniteSubmodule_smoothAutomorphicFormsSubrepresentation
       d.groupHeight _ _).trans
     (Submodule.comapSubtypeEquivOfLe <| (automorphicForms_le_smoothAutomorphicForms C hC).trans_eq

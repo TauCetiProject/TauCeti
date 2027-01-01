@@ -73,6 +73,7 @@ structure IsClassicalSmoothAutomorphicForm (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), �
 namespace IsClassicalSmoothAutomorphicForm
 
 /-- Constants are classical smooth automorphic forms. -/
+@[simp]
 theorem const (c : ℂ) :
     IsClassicalSmoothAutomorphicForm Δ H (complexSmoothConstants c : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) where
   left := mem_smoothLeftInvariant_iff.2 fun _ _ _ ↦ by simp
@@ -85,6 +86,11 @@ theorem const (c : ℂ) :
 @[simp]
 theorem zero : IsClassicalSmoothAutomorphicForm Δ H (0 : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) := by
   simpa using const (Δ := Δ) (H := H) (I := I) 0
+
+/-- The constant one is a classical smooth automorphic form. -/
+@[simp]
+theorem one : IsClassicalSmoothAutomorphicForm Δ H (1 : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) := by
+  simpa using const (Δ := Δ) (H := H) (I := I) 1
 
 theorem add (hf : IsClassicalSmoothAutomorphicForm Δ H f)
     (hg : IsClassicalSmoothAutomorphicForm Δ H g) :
@@ -114,8 +120,7 @@ theorem hasModerateGrowth (hf : IsClassicalSmoothAutomorphicForm Δ H f) :
   exact (HasModerateGrowth.iff_isBigO H.nonneg).2 ⟨max N 0, le_max_right _ _, by
     simpa using (hN 1).rpow_right_of_le (.of_forall H.one_le) (le_max_left N 0)⟩
 
-/-- **The enveloping algebra preserves classical smooth automorphic forms**, with the same
-exponent. -/
+/-- **The enveloping algebra preserves classical smooth automorphic forms.** -/
 theorem representation (hf : IsClassicalSmoothAutomorphicForm Δ H f)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
     IsClassicalSmoothAutomorphicForm Δ H
@@ -160,9 +165,7 @@ theorem of_hasModerateGrowth (hf : IsClassicalSmoothAutomorphicForm Δ H f)
 theorem smoothLeftTranslate (hf : IsClassicalSmoothAutomorphicForm Δ H f) (a : G) :
     IsClassicalSmoothAutomorphicForm (MulAut.conj a • Δ) H (smoothLeftTranslate I G a f) where
   left := smoothLeftTranslate_mem_smoothLeftInvariant hf.left a
-  centerFinite := hf.centerFinite.map
-    { toLinearMap := TauCeti.smoothLeftTranslate I G a
-      map_lie' := Lie.smoothLeftTranslate_lie a _ _ }
+  centerFinite := Lie.isCenterFinite_smoothLeftTranslate hf.centerFinite a
   growth := growth_of_comp (H.hasModerateGrowth_self_comp_mul_left a⁻¹) hf.growth
     fun u ↦ ⟨u, fun x ↦ by rw [← Lie.smoothLeftTranslate_representation, smoothLeftTranslate_apply]⟩
 

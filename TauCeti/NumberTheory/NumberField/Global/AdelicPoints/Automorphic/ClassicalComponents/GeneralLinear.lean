@@ -35,7 +35,7 @@ the classical and the adelic conditions for automorphic forms on `GL_n` are equi
 * `TauCeti.AdelicPoints.AutomorphicData.hasPolynomialReduction_generalLinear`: polynomial reduction
   for `GL_n`.
 * `TauCeti.AdelicPoints.AutomorphicData.exists_isCompact_hasPolynomialReduction_generalLinear`: a
-  compact level with a finite class set and polynomial reduction.
+  compact subgroup with a finite class set and polynomial reduction.
 * `TauCeti.AdelicPoints.AutomorphicData.mem_automorphicForms_generalLinear_iff`: a function of
   level `U` on `GL_n(K)\GL_n(𝔸_K)` is an automorphic form exactly when its components are classical
   automorphic forms. Here `U` can be any subgroup.
@@ -108,8 +108,8 @@ theorem hasPolynomialReduction_generalLinear
   · rw [← map_mul, hd₀, hd₀, hg, Real.rpow_one]
     exact hle
 
-/-- `GL_n(𝔸_{K,f})` has a compact open level `J`. Its class set is finite, and the chosen
-representatives of the class set have polynomial reduction. -/
+/-- There is a compact subgroup `J` of `GL_n(𝔸_{K,f})` with finite class set, for which the chosen
+representatives of the classes have polynomial reduction. -/
 theorem exists_isCompact_hasPolynomialReduction_generalLinear :
     ∃ J : Subgroup (FiniteAdelicPoints (𝓞 K) K (GeneralLinear.coordinateHopfAlgebra K n)),
       IsCompact (J : Set (FiniteAdelicPoints (𝓞 K) K (GeneralLinear.coordinateHopfAlgebra K n))) ∧

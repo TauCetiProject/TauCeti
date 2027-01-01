@@ -709,6 +709,14 @@ theorem continuous_infinitePlacesEmbed : Continuous (infinitePlacesEmbed R K H) 
   simp only [funext infinitePlacesEmbed_apply]
   fun_prop
 
+/-- The projections to the infinite places induce the topology of `∏_w G(K_w)` along
+`infinitePlacesEmbed`. -/
+theorem isInducing_infinitePlaceProjection_infinitePlacesEmbed :
+    Topology.IsInducing fun (x : ∀ w, InfiniteLocalPoints K H w) w ↦
+      infinitePlaceProjection R K H w (infinitePlacesEmbed R K H x) := by
+  simp only [infinitePlaceProjection_infinitePlacesEmbed]
+  exact .id
+
 /-- `infinitePlacesEmbed` is a topological embedding: the projections to the infinite places give a
 continuous left inverse. -/
 theorem isEmbedding_infinitePlacesEmbed : Topology.IsEmbedding (infinitePlacesEmbed R K H) :=

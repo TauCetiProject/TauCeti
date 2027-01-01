@@ -228,9 +228,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {K : GroupHeight (G × D)} {Γ : Subgroup (G × D)} {J : Subgroup D} {t : ι → D}
 
 /-- **A left invariant function has a level with polynomial reduction**, if polynomial reduction
-holds for one compact level `J` and finitely many representatives `t`. The level of the function is
-contained in `J`, so the height of `(x, u)` bounds that of `(x, 1)` for `u` in it, and the
-representatives are finitely many elements `t i * s` with `s ∈ J`. -/
+holds for one compact level `J` and the representatives `t`. There are a subgroup `V` of `D` and a
+finite set `F` such that `f` has level `V`, polynomial reduction holds for `V` and the
+representatives `t i * s` with `s ∈ F`, and the height of `(x, u)` bounds that of `(x, 1)` for
+`u ∈ V`, up to a constant. -/
 theorem _root_.TauCeti.HasPolynomialReduction.exists_mem_leftInvariantLevel
     [ContinuousConstSMul D D] (h : HasPolynomialReduction K Γ J t) (hJ : IsCompact (J : Set D))
     {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ) :
