@@ -27,8 +27,9 @@ same image under `a`. It has source `p x` and target `p y`, it carries `x` to `y
 characterized by this (`TauCeti.GroupoidAction.IsPrincipal.eq_div_iff`). It sends `(x, g · x)` to
 `g` and `(x, x)` to the identity, and it is multiplicative: the arrow from `x` to `z` is the
 arrow from `x` to `y` followed by the arrow from `y` to `z`
-(`TauCeti.GroupoidAction.IsPrincipal.div_trans`), and if the arrow from `x` to `y` is invertible,
-then its inverse is the arrow from `y` to `x` (`TauCeti.GroupoidAction.IsPrincipal.div_symm`).
+(`TauCeti.GroupoidAction.IsPrincipal.div_trans`). So the arrow from `x` to `y` is invertible, even
+when `C` is not a groupoid (`TauCeti.GroupoidAction.IsPrincipal.isIso_div`), and its inverse is the
+arrow from `y` to `x` (`TauCeti.GroupoidAction.IsPrincipal.div_symm`).
 
 Actions of two categories `C` and `D` on maps `p : X → C` and `q : X → D` from the same space
 form a **bibundle** (`TauCeti.GroupoidAction.IsBibundle p q`) when they commute: each action
@@ -63,6 +64,7 @@ are the `a ≫ g` (`TauCeti.GroupoidAction.isPrincipal_totalRight`), with divisi
   one point to the other.
 * `TauCeti.GroupoidAction.IsPrincipal.div_trans`, `TauCeti.GroupoidAction.IsPrincipal.div_symm`:
   the division map is multiplicative.
+* `TauCeti.GroupoidAction.IsPrincipal.isIso_div`: the values of the division map are invertible.
 * `TauCeti.GroupoidAction.isPrincipal_quotientMk`: a free action is principal over its orbit space.
 * `TauCeti.GroupoidAction.isBibundle_totalRight_totalLeft`,
   `TauCeti.GroupoidAction.isPrincipal_totalLeft`,
@@ -173,10 +175,28 @@ theorem div_trans {x y z : X} (hxy : a x = a y) (hyz : a y = a z) :
   rw [act_comp _ _ _ (hP.div_left hxy)]
   simp only [act_div]
 
-/-- **The division map is compatible with inverses**: if the arrow from `x` to `y` is invertible,
-for instance in a groupoid, then its inverse is the arrow from `y` to `x`. -/
-theorem div_symm {x y : X} (hxy : a x = a y) [IsIso (hP.div hxy).hom] :
+/-- **The values of the division map are invertible**, for a principal action of any category: the
+arrows from `x` to `y` and from `y` to `x` compose to identities in both orders. -/
+theorem isIso_div {x y : X} (hxy : a x = a y) : IsIso (hP.div hxy).hom := by
+  have key (g k : Quiver.Total C) (h : g.right = k.left) (h' : k.right = g.left) {m n : C}
+      (h₁ : g.comp k h = ⟨m, m, 𝟙 m⟩) (h₂ : k.comp g h' = ⟨n, n, 𝟙 n⟩) : IsIso g.hom := by
+    obtain ⟨l, r, f⟩ := g
+    obtain ⟨r', l', f'⟩ := k
+    dsimp only at h h'
+    subst h h'
+    rw [Quiver.Total.mk_comp_mk] at h₁ h₂
+    obtain rfl : _ = m := congrArg Quiver.Total.left h₁
+    obtain rfl : _ = n := congrArg Quiver.Total.left h₂
+    exact ⟨f', by simpa using h₁, by simpa using h₂⟩
+  exact key _ _ _ _ ((hP.div_trans hxy hxy.symm).symm.trans (hP.div_self x))
+    ((hP.div_trans hxy.symm hxy).symm.trans (hP.div_self y))
+
+/-- **The division map is compatible with inverses**: the arrow from `y` to `x` is the inverse of
+the arrow from `x` to `y`, which is invertible by `isIso_div`. -/
+theorem div_symm {x y : X} (hxy : a x = a y) :
+    haveI := hP.isIso_div hxy
     hP.div hxy.symm = ⟨(hP.div hxy).right, (hP.div hxy).left, inv (hP.div hxy).hom⟩ := by
+  have := hP.isIso_div hxy
   set g := hP.div hxy
   have hg : g.left = p x := hP.div_left hxy
   refine ((hP.eq_div_iff _).2 ⟨hP.div_right hxy, ?_⟩).symm

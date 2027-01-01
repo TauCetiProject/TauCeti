@@ -58,6 +58,8 @@ not.
 
 ## Main results
 
+* `TauCeti.IsPrincipalLieGroupoidAction.exists_chartAt_balancedProduct_eq`: the chosen charts are
+  those of the slices of local sections.
 * `TauCeti.IsPrincipalLieGroupoidAction.isManifold_balancedProduct`: the balanced product is a
   smooth manifold.
 * `TauCeti.IsPrincipalLieGroupoidAction.isLocalDiffeomorph_sliceMap`: the slice maps are local
@@ -170,12 +172,14 @@ theorem isClosed_setOf_balancedProductMk_eq [T2Space B] [T2Space Y] :
       BalancedProduct.mk p q z.1 = BalancedProduct.mk p q z.2} :=
   hP.isPrincipal.isClosed_setOf_balancedProductMk_eq hP.isOpenQuotientMap.continuous
     hP.continuous_div (IsLieGroupoidAction.continuous_act I J (K := L) q)
+    (T2Space.isSeparatedMap q)
 
 /-- **The balanced product is Hausdorff** when the base `B` and the second factor `Y` are, even if
 the arrow manifold is only locally Hausdorff. -/
 theorem t2Space_balancedProduct [T2Space B] [T2Space Y] : T2Space (BalancedProduct p q) :=
   hP.isPrincipal.t2Space_balancedProduct hP.isOpenQuotientMap.continuous hP.continuous_div
-    (IsLieGroupoidAction.continuous_act I J (K := L) q) hP.isOpenQuotientMap.isOpenMap
+    (IsLieGroupoidAction.continuous_act I J (K := L) q) (T2Space.isSeparatedMap q)
+    hP.isOpenQuotientMap.isOpenMap
 
 end Topology
 
@@ -319,6 +323,22 @@ def balancedProductChartedSpace :
   letI := fun σ : LocalSection K IB ∞ a ↦ hP.sliceChartedSpace hq σ
   chartedSpaceOfIsOpenEmbedding (hP.isOpenEmbedding_sliceMap (I := I) (L := L))
     hP.isSubmersion.exists_sliceMap_eq
+
+/-- **The charts of the balanced product.** The chosen chart at a point `b` comes from the slice of
+a smooth local section `σ` of `a` and a point `w` of this slice with `sliceMap p q σ w = b`: it is
+the inverse of the slice map of `σ` followed by the chart of the slice at `w`. -/
+theorem exists_chartAt_balancedProduct_eq (b : BalancedProduct p q) :
+    ∃ (σ : LocalSection K IB ∞ a) (w : {w : σ.domain × Y // p (σ w.1) = q w.2}),
+      sliceMap p q σ w = b ∧
+        haveI : Nonempty {w : σ.domain × Y // p (σ w.1) = q w.2} := ⟨w⟩
+        letI := hP.sliceChartedSpace hq σ
+        letI := hP.balancedProductChartedSpace hq
+        chartAt (Fin (finrank ℝ EB + finrank ℝ EY - finrank ℝ E) → ℝ) b =
+          ((hP.isOpenEmbedding_sliceMap (I := I) (L := L) σ).toOpenPartialHomeomorph _).symm.trans
+            (chartAt (Fin (finrank ℝ EB + finrank ℝ EY - finrank ℝ E) → ℝ) w) :=
+  letI := fun σ : LocalSection K IB ∞ a ↦ hP.sliceChartedSpace hq σ
+  exists_chartAt_chartedSpaceOfIsOpenEmbedding_eq (hP.isOpenEmbedding_sliceMap (I := I) (L := L))
+    hP.isSubmersion.exists_sliceMap_eq b
 
 /-- **The balanced product is a smooth manifold**, of dimension `dim B + dim Y - dim M`. -/
 theorem isManifold_balancedProduct :

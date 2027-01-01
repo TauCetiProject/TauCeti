@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.SeparatedMap
 public import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.CategoryTheory.Groupoid.Bibundle.BalancedProduct
 import Mathlib.Topology.Homeomorph.Lemmas
-import Mathlib.Topology.SeparatedMap
 import TauCeti.Topology.CategoryTheory.Groupoid.Bibundle.Principal
 import TauCeti.Topology.Constructions.Basic
 import TauCeti.Topology.Maps.OpenQuotient
@@ -28,8 +28,9 @@ on `Y` are continuous. This file studies the quotient topology of the balanced p
 * If `σ : S → X` is continuous and `a ∘ σ` is an open embedding, for instance if `σ` is a continuous
   section of `a` over an open subset of `B`, then the slice map `(s, y) ↦ [σ s, y]`
   (`TauCeti.GroupoidAction.sliceMap`) is an open embedding.
-* If `B` and `Y` are Hausdorff, then the orbit relation of the diagonal action is closed. If
-  moreover `a` is an open map, then the balanced product is Hausdorff.
+* If `B` is Hausdorff and `q` is a separated map (`IsSeparatedMap`), for instance if `Y` is
+  Hausdorff, then the orbit relation of the diagonal action is closed. If moreover `a` is an open
+  map, then the balanced product is Hausdorff.
 
 ## Main results
 
@@ -144,10 +145,13 @@ theorem secondCountableTopology_balancedProduct (haO : IsOpenMap a) [SecondCount
     IsEmbedding.subtypeVal.secondCountableTopology
   (hP.isOpenQuotientMap_balancedProductMk ha hdiv hact haO).secondCountableTopology
 
-variable [T2Space B] [T2Space Y]
+variable [T2Space B] (hq : IsSeparatedMap q)
 
-/-- **The orbit relation of the diagonal action is closed** when `B` and `Y` are Hausdorff. No
-separation of the space of arrows is needed. -/
+include hq
+
+/-- **The orbit relation of the diagonal action is closed** when `B` is Hausdorff and `q` is
+separated, that is, distinct points in the same fibre of `q` have disjoint neighbourhoods. No
+separation of `X`, of `Y` or of the space of arrows is needed. -/
 theorem isClosed_setOf_balancedProductMk_eq :
     IsClosed {z : {z : X × Y // p z.1 = q z.2} × {z : X × Y // p z.1 = q z.2} |
       BalancedProduct.mk p q z.1 = BalancedProduct.mk p q z.2} := by
@@ -159,18 +163,21 @@ theorem isClosed_setOf_balancedProductMk_eq :
       ((hP.div_left z.property).trans z.val.1.property) :=
     hP.continuous_act_div hdiv hact (by fun_prop) (by fun_prop) (by fun_prop)
       (fun z ↦ z.property) fun z ↦ z.val.1.property
-  convert hS.isClosedMap_subtypeVal _
-    (isClosed_eq h (g := fun z : S ↦ z.val.2.val.2) (by fun_prop)) using 1
+  -- Both sides lie in the fibre of `q` over `p x'`.
+  have hqe : (q ∘ fun z : S ↦ act (hP.div z.property) z.val.1.val.2
+      ((hP.div_left z.property).trans z.val.1.property)) = q ∘ fun z : S ↦ z.val.2.val.2 :=
+    funext fun z ↦ (p_act _ _ _).trans ((hP.div_right z.property).trans z.val.2.property)
+  convert hS.isClosedMap_subtypeVal _ (hq.isClosed_eqLocus h (by fun_prop) hqe) using 1
   ext z
   simp only [Set.mem_ofPred_eq, BalancedProduct.mk_eq_mk_iff_of_isPrincipal hP]
   exact ⟨fun ⟨h, h₂⟩ ↦ ⟨⟨z, h⟩, h₂, rfl⟩, fun ⟨w, h, hw⟩ ↦ hw ▸ ⟨w.property, h⟩⟩
 
-/-- **The balanced product is Hausdorff** when `B` and `Y` are and `a` is open, even if the space of
-arrows is not. -/
+/-- **The balanced product is Hausdorff** when `B` is Hausdorff, `q` is separated and `a` is open,
+even if the space of arrows is not Hausdorff. -/
 theorem t2Space_balancedProduct (haO : IsOpenMap a) : T2Space (BalancedProduct p q) :=
   (t2Space_iff_of_isOpenQuotientMap
     (hP.isOpenQuotientMap_balancedProductMk ha hdiv hact haO)).2
-      (hP.isClosed_setOf_balancedProductMk_eq ha hdiv hact)
+      (hP.isClosed_setOf_balancedProductMk_eq ha hdiv hact hq)
 
 end IsPrincipal
 
