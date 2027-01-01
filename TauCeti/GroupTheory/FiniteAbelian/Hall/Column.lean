@@ -14,7 +14,6 @@ import Mathlib.Algebra.Module.ZMod
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Group.PowMonoidHom
-import TauCeti.Combinatorics.Young.Diagram
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.LinearAlgebra.Submodule.Flag.InfCard
 
@@ -36,6 +35,7 @@ of the columns `j ≥ 0` of `λ`, and `n(λ) = ∑ᵢ i λᵢ`, the rows being n
   strips of `m` cells.
 * `TauCeti.hallCoeff_columnClass_eq_prod`: its value as a product of powers of `p` and Gaussian
   binomial coefficients at `p`.
+* `TauCeti.hallCoeff_columnClass_add`: `G^{(1^{s+r})}_{(1^s)(1^r)}(p) = [s + r, r]_p`.
 * `TauCeti.hallCoeff_columnClass`: its value in terms of Gaussian binomial coefficients at `p⁻¹`.
 
 ## Proof
@@ -222,6 +222,17 @@ theorem hallCoeff_columnClass_eq_prod (hp : p.Prime)
     exact ⟨x, by simp⟩
   · rw [← AddSubgroup.card_eq_one, card_range_nsmul_pow_inf_torsionBy,
       colLen_eq_zero_iff.2 hN, pow_zero]
+
+/-- The subgroups of type `(1^r)` and cotype `(1^s)` in `(ZMod p) ^ (s + r)` are the
+`r`-dimensional subspaces, so their number is the Gaussian binomial coefficient `[s + r, r]_p`. -/
+theorem hallCoeff_columnClass_add (hp : p.Prime) (s r : ℕ) :
+    hallCoeff p (columnClass (s + r)) (columnClass s) (columnClass r) =
+      gaussianBinomial p (s + r) r := by
+  rw [hallCoeff_columnClass_eq_prod (N := 1) hp
+    (isVerticalStrip_iff_interlacedBy_transpose.2 <| interlacedBy_iff.2 fun j ↦ ?_) (by simp)
+    (by simpa using rowLen_ofPartition_ones_le_one (s + r) 0)]
+  · simp [← Multiset.coe_replicate, List.filter_replicate]
+  · cases j <;> simp [rowLen_transpose, ← Multiset.coe_replicate]
 
 /-- The exponents of `p` in the two forms of the count agree. -/
 private theorem sum_exponent_add_eq {a b : ℕ → ℕ} {N : ℕ} (hba : ∀ j, b j ≤ a j)

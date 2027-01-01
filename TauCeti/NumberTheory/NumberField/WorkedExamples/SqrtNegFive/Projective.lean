@@ -131,7 +131,7 @@ theorem ne_bot : primeAboveTwo ≠ ⊥ :=
 /-- `𝔭 = (2, 1 + √-5) = (2, √-5 - 1)` is a maximal ideal. -/
 instance isMaximal : primeAboveTwo.IsMaximal := by
   rw [eq_span_two_omega_sub_one]
-  simpa using isMaximal_span_natCast_omega_sub (p := 2) (a := -5) (b := 0) (r := 1)
+  simpa using isMaximal_span_natCast_omega_sub_iff (p := 2) (a := -5) (b := 0) (r := 1) |>.mpr
     (by norm_num)
 
 /-- `𝔭` is a proper ideal: `1 ∉ 𝔭`. -/

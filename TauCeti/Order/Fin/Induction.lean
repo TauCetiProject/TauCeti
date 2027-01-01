@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Order.Fin.Basic
 import TauCeti.Data.Fin.SuccAbove
 
@@ -15,7 +16,9 @@ import TauCeti.Data.Fin.SuccAbove
 `Fin.le_induction_castSucc` proves a property of all pairs `i ≤ j` in `Fin (n + 1)` from the
 reflexive pairs `i ≤ i` and the step from `i ≤ k.castSucc` to `i ≤ k.succ`, which adds one
 consecutive step to the right end. It is the shape of induction used for the arrows `i ⟶ j` of a
-string of `n` composable arrows, built up one consecutive arrow at a time.
+string of `n` composable arrows, built up one consecutive arrow at a time. In such a proof
+`Fin.filter_le_castSucc_lt_succ_eq_insert` splits off the last term of a sum or product over the
+steps between `i` and `j`.
 
 `Fin.tail_init_induction_on` proves a property of nonempty tuples by treating tuples with equal
 endpoints directly and otherwise dropping the first or the last entry.
@@ -43,6 +46,18 @@ theorem le_induction_castSucc {n : ℕ} {P : ∀ i j : Fin (n + 1), i ≤ j → 
     · exact succ i k hik (ih hik)
     · obtain rfl : i = k.succ := le_antisymm hij (Fin.castSucc_lt_iff_succ_le.1 (not_le.1 hik))
       exact refl _
+
+/-- The steps `l` with `i ≤ l < k + 1` are the step `k` and those with `i ≤ l < k`. This splits off
+the last term of a sum or product over the steps between two elements of `Fin (n + 1)`, in a proof
+by `Fin.le_induction_castSucc`. -/
+theorem filter_le_castSucc_lt_succ_eq_insert {n : ℕ} {i : Fin (n + 1)} {k : Fin n}
+    (hik : i ≤ k.castSucc) :
+    Finset.univ.filter (fun l : Fin n ↦ i ≤ l.castSucc ∧ l.castSucc < k.succ) =
+      insert k (Finset.univ.filter fun l ↦ i ≤ l.castSucc ∧ l.castSucc < k.castSucc) := by
+  ext l
+  simp only [Finset.mem_filter_univ, Finset.mem_insert, Fin.lt_def, Fin.le_def, Fin.ext_iff,
+    Fin.val_succ, Fin.val_castSucc] at hik ⊢
+  omega
 
 /-- Induction on nonempty tuples. The case of equal first and last entries includes singletons.
 When the entries at the two ends differ, the induction hypotheses apply to both `Fin.tail x`

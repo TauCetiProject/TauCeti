@@ -452,6 +452,18 @@ lemma relativePicardToFppfSheafOfMul_app_mul {T : (Over S)ᵒᵖ}
   exact congrArg₂ (· + ·) (relativePicardToFppfSheafOfMul_app_eq_addHom f c).symm
     (relativePicardToFppfSheafOfMul_app_eq_addHom f d).symm
 
+/-- The canonical map from the multiplicative relative Picard presheaf turns powers into
+multiples. -/
+@[simp]
+lemma relativePicardToFppfSheafOfMul_app_pow {T : (Over S)ᵒᵖ}
+    (c : (relativePicardPresheaf f).obj T) (n : ℕ) :
+    ConcreteCategory.hom (C := Type (u + 1)) (X := ToType ((relativePicardPresheaf f).obj T))
+        (Y := ToType ((relativePicardFppfSheaf f).obj.obj T))
+        ((relativePicardToFppfSheafOfMul f).app T) (c ^ n) =
+      n • (relativePicardToFppfSheafOfMul f).app T c := by
+  rw [relativePicardToFppfSheafOfMul_app_eq_addHom, ofMul_pow, map_nsmul]
+  exact congrArg (n • ·) (relativePicardToFppfSheafOfMul_app_eq_addHom f c).symm
+
 /-- The canonical map from the multiplicative relative Picard presheaf turns inverses into
 negatives. -/
 @[simp]

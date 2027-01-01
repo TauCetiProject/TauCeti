@@ -210,22 +210,6 @@ local notation "𝒦" => RowFiniteTwistingCocycle.coefficientCochainComplex
 local notation "𝒦e" => RowFiniteTwistingCocycle.coefficientCochainComplexXEquiv
   (cycleCellCocycle R n x hx hdx) (DGRightModuleCat.isDGRightModule 𝓕)
 
-/-- The vector `α e₀` has total degree `t` when `α` has degree `t + 0`. -/
-private theorem single_inl_mem {t : ℤ} {α : 𝓕} (hα : α ∈ 𝓕.grading (t + 0)) :
-    Finsupp.single (Sum.inl ()) α ∈ rowFiniteTotalGrading 𝓕.grading ι t :=
-  (mem_rowFiniteTotalGrading_iff _ _).2 fun y ↦ by
-    rcases y with ⟨⟩ | ⟨⟩
-    · simpa using hα
-    · simp
-
-/-- The vector `β e₁` has total degree `t` when `β` has degree `t + (n + 1)`. -/
-private theorem single_inr_mem {t : ℤ} {β : 𝓕} (hβ : β ∈ 𝓕.grading (t + ((n : ℤ) + 1))) :
-    Finsupp.single (Sum.inr ()) β ∈ rowFiniteTotalGrading 𝓕.grading ι t :=
-  (mem_rowFiniteTotalGrading_iff _ _).2 fun y ↦ by
-    rcases y with ⟨⟩ | ⟨⟩
-    · simp
-    · simpa using hβ
-
 /-- The coefficient of `e₀` of a vector of total degree `t` has degree `t + 0`. -/
 private theorem apply_inl_mem {t : ℤ} {f : Unit ⊕ Unit →₀ 𝓕}
     (hf : f ∈ rowFiniteTotalGrading 𝓕.grading ι t) : f (Sum.inl ()) ∈ 𝓕.grading (t + 0) :=
@@ -242,7 +226,9 @@ private def inlX (t : ℤ) :
     (shiftedModuleComplex.{u, _, w, 0} 𝓕.isDGRightModule 0).X t →ₗ[R] (𝒦).X t :=
   (𝒦e t).symm.toLinearMap ∘ₗ
     ((Finsupp.lsingle (R := R) (M := 𝓕) (Sum.inl ()) ∘ₗ (𝓕.grading (t + 0)).subtype).codRestrict
-      _ fun α ↦ by rw [LinearMap.comp_apply]; exact single_inl_mem 𝓕 α.property) ∘ₗ
+      _ fun α ↦ by
+        rw [LinearMap.comp_apply]
+        exact single_mem_rowFiniteTotalGrading _ _ α.property) ∘ₗ
     (shiftedModuleComplexXEquiv 𝓕.isDGRightModule 0 t).toLinearMap
 
 private theorem coefficientCochainComplexXEquiv_inlX (t : ℤ)
@@ -346,7 +332,7 @@ theorem injective_cycleCellCocycleCoefficientInl_f (t : ℤ) :
 /-- The coefficient of `e₁` is surjective in every degree: `β` is the coefficient of `β e₁`. -/
 theorem surjective_cycleCellCocycleCoefficientSnd_f (t : ℤ) :
     Function.Surjective ((cycleCellCocycleCoefficientSnd 𝓕 hx hdx).f t).hom := fun β ↦
-  ⟨(𝒦e t).symm ⟨_, single_inr_mem 𝓕
+  ⟨(𝒦e t).symm ⟨_, single_mem_rowFiniteTotalGrading 𝓕.grading ι (x := Sum.inr ())
       (shiftedModuleComplexXEquiv 𝓕.isDGRightModule ((n : ℤ) + 1) t β).property⟩,
     (shiftedModuleComplexXEquiv 𝓕.isDGRightModule ((n : ℤ) + 1) t).injective
       (Subtype.ext (by simp))⟩
@@ -421,7 +407,7 @@ theorem cycleCellCocycleCoefficientShortComplex_δ_apply (t : ℤ) (β : 𝓕.is
     (by simp) (by
       rw [shiftedModuleComplexXEquiv_d_eq_zero_iff, LinearEquiv.apply_symm_apply]
       exact hdβ)
-  set x₂ := (𝒦e t).symm ⟨_, single_inr_mem 𝓕 hβ⟩
+  set x₂ := (𝒦e t).symm ⟨_, single_mem_rowFiniteTotalGrading 𝓕.grading ι (x := Sum.inr ()) hβ⟩
   set z₁ := (shiftedModuleComplex.{u, _, w, 0} 𝓕.isDGRightModule 0).moduleCatCyclesMk
     ((shiftedModuleComplexXEquiv 𝓕.isDGRightModule 0 (t + 1)).symm
       ⟨_, negOnePow_smul_op_smul_mem 𝓕 hx (t + ((n : ℤ) + 1)) hβ⟩) (t + 1 + 1) (by simp) (by

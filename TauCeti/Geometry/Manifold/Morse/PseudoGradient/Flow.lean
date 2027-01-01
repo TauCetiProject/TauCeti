@@ -56,7 +56,8 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
   `TauCeti.IsAdaptedPseudoGradient.apply_flow_lt_of_isRegularValue`: `f` strictly decreases along
   the orbit of a regular point, so an orbit through a regular level lies below it at positive times.
 * `TauCeti.IsAdaptedPseudoGradient.flow_eq_self_of_apply_flow_eq`: so a point of an orbit on the
-  level of its start is the start.
+  level of its start is the start; `TauCeti.IsAdaptedPseudoGradient.apply_flow_lt_of_flow_ne`: so
+  `f` is a strict Lyapunov function of the flow.
 * `TauCeti.IsAdaptedPseudoGradient.flow_apply_eq_of_isMIntegralCurve`: every integral curve is an
   orbit, and `TauCeti.IsAdaptedPseudoGradient.eqOn_flow_of_isMIntegralCurveOn`: so is every
   integral curve on an open interval, on that interval;
@@ -287,6 +288,13 @@ theorem flow_eq_self_of_apply_flow_eq {y : M} {t : ℝ} (h : f (hX.flow t y) = f
   · have h0 : t = 0 := (hX.strictAnti_flow_of_mfderiv_ne_zero hy).injective
       (by rw [h, Flow.map_zero_apply])
     rw [h0, Flow.map_zero_apply]
+
+/-- **`f` is a strict Lyapunov function**: it decreases in positive time along the orbit of every
+point that is moved. -/
+theorem apply_flow_lt_of_flow_ne (y : M) (t : ℝ) (ht : 0 < t) (hy : hX.flow t y ≠ y) :
+    f (hX.flow t y) < f y :=
+  (by simpa only [Flow.map_zero_apply] using hX.antitone_flow y ht.le :
+    f (hX.flow t y) ≤ f y).lt_of_ne fun h ↦ hy (hX.flow_eq_self_of_apply_flow_eq h)
 
 /-- The orbit of a point on a regular level `f⁻¹(c)` lies strictly below that level at every
 positive time. -/

@@ -30,8 +30,14 @@ the coefficient of their product is the product of their coefficients.
 ## Main results
 
 * `TauCeti.WeilData.norm_vacuumCoeff`: `‖mc_{M,b}(γ)‖ = [Ôⁿ : Ôⁿ ∩ γ⁻¹ Ôⁿ]^{-M/2}`.
+* `TauCeti.WeilData.vacuumCoeff_mul_right_eq_mul_inv_det_of_mem`:
+  `mc_{M,b}(γk) = mc_{M,b}(γ) · b(det k)⁻¹` for `k ∈ K₀`.
 * `TauCeti.WeilData.vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup`:
   `mc_{M,b}(γ) = b(det γ)⁻¹` for `γ ∈ K₀`.
+* `TauCeti.WeilData.vacuumCoeff_inv`: `mc_{M,b}(γ⁻¹) = conj (mc_{M,b}(γ))`.
+* `TauCeti.WeilData.vacuumCoeff_mul_vacuumCoeff_inv`:
+  `mc_{M,b}(γ) · mc_{M,b}(γ⁻¹) = [Ôⁿ : Ôⁿ ∩ γ⁻¹Ôⁿ]^{-M}`.
+* `TauCeti.WeilData.vacuumCoeff_pow`: the power rule when it holds for the finite multiplier.
 
 * `TauCeti.WeilData.vacuumCoeff_mul_of_disjoint`: the coefficient of a product with disjoint
   supports.
@@ -54,7 +60,7 @@ noncomputable section
 
 open IsDedekindDomain Matrix NumberField
 open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
-open scoped NumberField.AdeleRing
+open scoped NumberField.AdeleRing ComplexConjugate
 
 namespace TauCeti.WeilData
 
@@ -101,13 +107,55 @@ theorem norm_vacuumCoeff (M : ℕ) (b : normOneAutomorphicCharacters E)
     ← Real.rpow_mul hpos.le, neg_div, mul_neg, Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero,
     Real.rpow_neg hpos.le, Real.rpow_natCast]
 
+/-- Right multiplication by an integral unitary element multiplies the vacuum coefficient by
+its inverse determinant-character value. -/
+theorem vacuumCoeff_mul_right_eq_mul_inv_det_of_mem (M : ℕ) (b : normOneAutomorphicCharacters E)
+    (γ : finiteAdelicUnitaryGroup E n) {k : finiteAdelicUnitaryGroup E n}
+    (hk : k ∈ integralAdelicUnitaryGroup E n) :
+    W.vacuumCoeff M b (γ * k) = W.vacuumCoeff M b γ *
+      (b.val (finiteAdelicUnitaryGroup.detNormOneIdele E k) : ℂ)⁻¹ := by
+  have hmul := W.finMultiplier_mul_mul_of_mem (one_mem _) hk (γ : GL n 𝔸ᶠ[E])
+  simp only [OneMemClass.coe_one, one_mul] at hmul
+  rw [vacuumCoeff_def, vacuumCoeff_def, Subgroup.coe_mul, hmul, map_mul, map_mul, Units.val_mul]
+  rw [mul_right_comm, mul_inv]
+
 /-- On the integral subgroup `K₀`, the vacuum coefficient reduces to `b(det γ)⁻¹`. -/
 theorem vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup (M : ℕ)
     (b : normOneAutomorphicCharacters E) {γ : finiteAdelicUnitaryGroup E n}
     (hγ : γ ∈ integralAdelicUnitaryGroup E n) :
     W.vacuumCoeff M b γ =
       (b.val (finiteAdelicUnitaryGroup.detNormOneIdele E γ) : ℂ)⁻¹ := by
-  rw [vacuumCoeff_def, W.finMultiplier_eq_one_of_mem hγ, one_pow, mul_one]
+  simpa only [one_mul, vacuumCoeff_one] using W.vacuumCoeff_mul_right_eq_mul_inv_det_of_mem M b 1 hγ
+
+/-- At the inverse of a finite unitary element, the vacuum coefficient is the complex conjugate
+of the original coefficient. -/
+@[simp]
+theorem vacuumCoeff_inv (M : ℕ) (b : normOneAutomorphicCharacters E)
+    (g : finiteAdelicUnitaryGroup E n) :
+    W.vacuumCoeff M b g⁻¹ = conj (W.vacuumCoeff M b g) := by
+  simp only [W.vacuumCoeff_def, Complex.conj_inv, map_mul, map_pow,
+    conj_val_apply_normOneAutomorphicCharacters, map_inv, Units.val_inv_eq_inv_val,
+    Subgroup.coe_inv, W.finMultiplier_coe_inv]
+
+/-- The product of the vacuum coefficients at `γ` and `γ⁻¹` is the inverse lattice index
+raised to the vacuum exponent. -/
+theorem vacuumCoeff_mul_vacuumCoeff_inv (M : ℕ) (b : normOneAutomorphicCharacters E)
+    (g : finiteAdelicUnitaryGroup E n) :
+    W.vacuumCoeff M b g * W.vacuumCoeff M b g⁻¹ =
+      (finiteAdelicUnitaryGroup.relIndexLattice g : ℂ)⁻¹ ^ M := by
+  rw [W.vacuumCoeff_inv, Complex.mul_conj', ← Complex.ofReal_pow, W.norm_vacuumCoeff,
+    finiteAdelicUnitaryGroup.vacuumCoeffNorm_sq]
+  rw [Real.rpow_neg (Nat.cast_nonneg _), Real.rpow_natCast, Complex.ofReal_inv,
+    Complex.ofReal_pow, Complex.ofReal_natCast, inv_pow]
+
+/-- The vacuum coefficient of `g ^ k` is the `k`-th power of the coefficient at `g` if the
+finite multiplier has the same power law at `g`. -/
+theorem vacuumCoeff_pow (M : ℕ) (b : normOneAutomorphicCharacters E)
+    (g : finiteAdelicUnitaryGroup E n) (k : ℕ)
+    (hg : W.finMultiplier ((g : GL n 𝔸ᶠ[E]) ^ k) = W.finMultiplier (g : GL n 𝔸ᶠ[E]) ^ k) :
+    W.vacuumCoeff M b (g ^ k) = W.vacuumCoeff M b g ^ k := by
+  simp only [W.vacuumCoeff_def, map_pow, Units.val_pow_eq_pow_val, Subgroup.coe_pow, hg]
+  rw [pow_right_comm _ k M, ← mul_pow, inv_pow]
 
 section Factorization
 

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Field
+public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Instances.Rat
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Topology.Algebra.Group.Pointwise
 
 /-!
 # Topological division rings and fields
@@ -18,6 +20,7 @@ This file records basic facts about topological division rings and fields.
 
 * `DivisionRing.indiscreteTopology_of_not_t1Space`: a non-`T₁` topology on a division ring with
   continuous translations and left multiplications is indiscrete.
+* `IsOpenUnits.t2Space`: a topological division ring with open units is Hausdorff.
 * `DivisionRing.charZero_of_continuousSMul_rat`: a `T₁` topological division ring with
   continuous rational scalar multiplication has characteristic zero.
 * `RingHom.ext_of_denseRange_div`: continuous ring homomorphisms out of a topological division
@@ -28,6 +31,14 @@ This file records basic facts about topological division rings and fields.
 -/
 
 public section
+
+/-- A topological division ring with open units is Hausdorff: `0` is the only element which is not a
+unit, so it is a closed point. -/
+theorem IsOpenUnits.t2Space (K : Type*) [DivisionRing K] [TopologicalSpace K]
+    [IsTopologicalRing K] [IsOpenUnits K] : T2Space K := by
+  refine IsTopologicalAddGroup.t2Space_iff_zero_closed.2 (isOpen_compl_iff.1 ?_)
+  convert (IsOpenUnits.isOpenEmbedding_unitsVal (M := K)).isOpen_range using 1
+  exact Set.ext fun x ↦ isUnit_iff_ne_zero.symm
 
 namespace DivisionRing
 

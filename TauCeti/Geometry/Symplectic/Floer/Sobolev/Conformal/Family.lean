@@ -197,21 +197,16 @@ private theorem differentiableAt_data (hU : IsOpen U) (hq : q ∈ O) {z : ℝ ×
       (((h.contDiffOn_floerZerothOrder hU).contDiffAt
         (h.prod_mem_nhds hU hq hz y)).differentiableAt hn) hφ⟩
 
-/-- The Hamiltonian vector fields of the data at a parameter are differentiable over `U`. -/
+/-- The Hamiltonian vector field of `K_t` at a parameter is differentiable over `U`. -/
 private theorem differentiableAt_hamiltonianVectorField (hU : IsOpen U) (hq : q ∈ O) {z : ℝ × ℝ}
-    (hz : z ∈ U) (y : V) :
-    DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks q z)) y ∧
-      DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt q z)) y := by
-  have hX {G : ℝ × ℝ → V → ℝ} (hG : ContDiffOn ℝ 2 (uncurry G) (U ×ˢ univ)) :
-      DifferentiableAt ℝ (ω.hamiltonianVectorField (G z)) y :=
-    DifferentiableAt.comp (g := fun r : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (G r.1) r.2) y
-      ((ω.contDiffAt_hamiltonianVectorField_uncurry (n := 1)
-        ((hG.contDiffAt ((hU.prod isOpen_univ).mem_nhds ⟨hz, mem_univ y⟩)).of_le
-          (by norm_num))).differentiableAt one_ne_zero)
-      ((differentiableAt_const z).prodMk differentiableAt_id)
-  obtain ⟨-, hs, ht⟩ := (h.of_le n.zero_le).contDiffOn_apply hq
-  rw [Nat.cast_zero, zero_add] at hs ht
-  exact ⟨hX hs, hX ht⟩
+    (hz : z ∈ U) (y : V) : DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt q z)) y := by
+  obtain ⟨-, -, ht⟩ := (h.of_le n.zero_le).contDiffOn_apply hq
+  rw [Nat.cast_zero, zero_add] at ht
+  exact DifferentiableAt.comp (g := fun r : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (Kt q r.1) r.2) y
+    ((ω.contDiffAt_hamiltonianVectorField_uncurry (n := 1)
+      ((ht.contDiffAt ((hU.prod isOpen_univ).mem_nhds ⟨hz, mem_univ y⟩)).of_le
+        (by norm_num))).differentiableAt one_ne_zero)
+    ((differentiableAt_const z).prodMk differentiableAt_id)
 
 /-- **The Floer operators of a family are differentiable in the parameter.** At every point of `U`
 the Floer operator along a fixed map `u` has the derivative
@@ -243,9 +238,9 @@ private theorem floerConformalJetCoeff_eq (hU : IsOpen U) (hq : q ∈ O) {z : �
   have hφ : DifferentiableAt ℝ (fun y : V ↦ (q, y)) (u z) := by fun_prop
   have hG' : DifferentiableAt ℝ (ω.floerZerothOrder (J q) (Ks q) (Kt q) z) (u z) := hG.comp _ hφ
   have hJ' : DifferentiableAt ℝ (J q z) (u z) := hJ.comp _ hφ
-  obtain ⟨hs, ht⟩ := h.differentiableAt_hamiltonianVectorField hU hq hz (u z)
+  have ht := h.differentiableAt_hamiltonianVectorField hU hq hz (u z)
   exact ω.floerConformalJetCoeff_eq_firstOrderJetCoeff hJ'.hasFDerivAt
-    (ω.hasFDerivAt_floerConformalZerothOrder ρ hG'.hasFDerivAt).differentiableAt.hasFDerivAt hs ht
+    (ω.hasFDerivAt_floerConformalZerothOrder ρ hG'.hasFDerivAt).differentiableAt.hasFDerivAt ht
 
 /-- **The coefficient fields of the family are essentially bounded.** Along a `C¹` map `u` with
 `ρ^(-1/2) ∂t u` bounded on `U`, the coefficient field of the linearized Floer operator of the data

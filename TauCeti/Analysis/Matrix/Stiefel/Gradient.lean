@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.Normed
+public import TauCeti.Analysis.Matrix.Frobenius
+import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Analysis.Matrix.Frobenius.Projection
+import TauCeti.Analysis.PDE.Ellipticity.SymmetricPart
 
 /-!
 # The Riemannian gradient on the Stiefel manifold and the skew stationarity measure
@@ -36,6 +38,11 @@ Symmetric and skew-symmetric parts are written out as `(1 / 2 : ℝ) • (M + M�
 
 ## Main results
 
+* `Matrix.stiefelProj`: a real linear map in the direction for any base matrix. At an
+  orthonormal frame it projects onto the Stiefel tangent space.
+* `Matrix.frobenius_inner_stiefelProj_left`: projection preserves the pairing with tangent
+  directions.
+* `Matrix.stiefelProj_stiefelProj`: idempotence at points with orthonormal columns.
 * `Matrix.frobenius_norm_sub_mul_sym_sq`: the exact formula for `‖grad‖²`.
 * `Matrix.frobenius_norm_skew_mul_transpose_sq`: the exact formula for `‖skew (G * Xᵀ)‖²`.
 * `Matrix.frobenius_norm_sub_mul_sym_sq_le` and `Matrix.frobenius_norm_skew_mul_transpose_sq_le`:
@@ -54,9 +61,75 @@ Symmetric and skew-symmetric parts are written out as `(1 / 2 : ℝ) • (M + M�
 
 public section
 
-open scoped Matrix.Norms.Frobenius
+open scoped Matrix.Norms.Frobenius InnerProductSpace
 
 namespace Matrix
+
+section Projection
+
+variable {m n : Type*} [Fintype m] [Fintype n]
+
+open TauCeti.PDE
+
+/-- The linear map `Y ↦ Y - X * sym (Xᵀ * Y)`. If `Xᵀ * X = 1`, this is orthogonal
+projection onto the Stiefel tangent space at `X`. -/
+noncomputable def stiefelProj (X : Matrix m n ℝ) : Matrix m n ℝ →ₗ[ℝ] Matrix m n ℝ :=
+  LinearMap.id - (mulLeftLinearMap n ℝ X).comp ((1 / 2 : ℝ) •
+    (mulLeftLinearMap n ℝ Xᵀ +
+      (mulRightLinearMap n ℝ X).comp (transposeLinearEquiv m n ℝ ℝ).toLinearMap))
+
+/-- Formula for the tangent projection. -/
+theorem stiefelProj_apply (X Y : Matrix m n ℝ) :
+    X.stiefelProj Y = Y - X * ((1 / 2 : ℝ) • (Xᵀ * Y + Yᵀ * X)) := (rfl)
+
+private theorem stiefelProj_eq_sub_mul (X Y : Matrix m n ℝ) :
+    X.stiefelProj Y = Y - X * coefficientSymmetricPart (Xᵀ * Y) := by
+  rw [stiefelProj_apply, coefficientSymmetricPart_def, transpose_mul, transpose_transpose]
+
+/-- The tangency equation alone makes the projection fix a direction. -/
+@[simp]
+theorem stiefelProj_eq_self_of_tangent {X Y : Matrix m n ℝ}
+    (hY : Xᵀ * Y + Yᵀ * X = 0) : X.stiefelProj Y = Y := by
+  simp [stiefelProj_apply, hY]
+
+/-- The projection preserves the Frobenius pairing with every tangent direction, even
+without assuming that the base matrix has orthonormal columns. -/
+theorem frobenius_inner_stiefelProj_left (X Y : Matrix m n ℝ) {Z : Matrix m n ℝ}
+    (hZ : Xᵀ * Z + Zᵀ * X = 0) : ⟪X.stiefelProj Y, Z⟫_ℝ = ⟪Y, Z⟫_ℝ := by
+  let S := coefficientSymmetricPart (Xᵀ * Y)
+  have hS : S.IsHermitian := isHermitian_iff_isSymm.mpr (coefficientSymmetricPart_isSymm _)
+  have hskew : (Xᴴ * Z)ᴴ = -(Xᴴ * Z) := by
+    rw [conjTranspose_eq_transpose_of_trivial, conjTranspose_eq_transpose_of_trivial,
+      transpose_mul, transpose_transpose]
+    exact eq_neg_of_add_eq_zero_right hZ
+  have hz : ⟪X * S, Z⟫_ℝ = 0 := by
+    rw [real_inner_comm, ← frobenius_inner_conjTranspose_mul_left, real_inner_comm]
+    exact hS.frobenius_real_inner_eq_zero_of_conjTranspose_eq_neg hskew
+  rw [stiefelProj_eq_sub_mul, inner_sub_left, hz, sub_zero]
+
+/-- Projected directions satisfy the Stiefel tangency equation. -/
+theorem transpose_mul_stiefelProj_add [DecidableEq n] {X : Matrix m n ℝ} (hX : Xᵀ * X = 1)
+    (Y : Matrix m n ℝ) : Xᵀ * X.stiefelProj Y + (X.stiefelProj Y)ᵀ * X = 0 := by
+  have hs : (Xᵀ * X.stiefelProj Y)ᵀ = -(Xᵀ * X.stiefelProj Y) := by
+    rw [stiefelProj_eq_sub_mul, Matrix.mul_sub, ← Matrix.mul_assoc, hX, one_mul,
+      transpose_sub_coefficientSymmetricPart_eq_neg]
+  rw [transpose_mul, transpose_transpose] at hs
+  rw [hs, add_neg_cancel]
+
+/-- At a matrix with orthonormal columns the tangent projection is idempotent. -/
+@[simp]
+theorem stiefelProj_stiefelProj [DecidableEq n] {X : Matrix m n ℝ}
+    (hX : Xᵀ * X = 1) (Y : Matrix m n ℝ) :
+    X.stiefelProj (X.stiefelProj Y) = X.stiefelProj Y :=
+  stiefelProj_eq_self_of_tangent (transpose_mul_stiefelProj_add hX Y)
+
+/-- The scaled projected gradient is a tangent step. -/
+theorem transpose_mul_smul_stiefelProj_add [DecidableEq n] {X : Matrix m n ℝ} (hX : Xᵀ * X = 1)
+    (a : ℝ) (Y : Matrix m n ℝ) :
+    Xᵀ * (a • X.stiefelProj Y) + (a • X.stiefelProj Y)ᵀ * X = 0 := by
+  rw [← map_smul X.stiefelProj, transpose_mul_stiefelProj_add hX]
+
+end Projection
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n] {X : Matrix m n ℝ}
   (G : Matrix m n ℝ)

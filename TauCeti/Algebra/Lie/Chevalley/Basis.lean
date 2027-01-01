@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.RootSystem.Base.CartanMatrix
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.CorootSpan
 import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.LinearAlgebra.TensorProduct.ZSMul
 
@@ -33,6 +34,11 @@ finitely generated, and the root datum may have a central torus.
   invertible.
 * `RootPairing.Base.chevalleyLieBasis`: the simple root vectors as a `LieAlgebra.Basis` of the
   derived ideal, over a nontrivial commutative `ℚ`-algebra.
+
+## Main results
+
+* `RootPairing.Base.range_baseChange_cartan_eq_center_sup_span_coroot`: over a commutative
+  `ℚ`-algebra the Cartan part is spanned by the center and the simple coroots.
 
 ## Implementation notes
 
@@ -153,6 +159,36 @@ variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {P : Roo
   [Invertible (2 : A)]
 
 local notation "A₀" => A ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c
+
+/-! ### The Cartan part -/
+
+omit [Invertible (2 : A)] in
+/-- **The Cartan part is spanned by the center and the simple coroots**, over every commutative
+`ℚ`-algebra. The cocharacter lattice need not split into central and coroot directions over
+`ℤ`. -/
+theorem range_baseChange_cartan_eq_center_sup_span_coroot :
+    LinearMap.range ((cartan c).baseChange A) = (center A A₀).toSubmodule ⊔
+      Submodule.span A (range fun i : b.support ↦ (1 : A) ⊗ₜ[ℤ] cartan c (P.coroot i)) := by
+  refine le_antisymm ?_ (sup_le (fun z hz ↦ ?_) (Submodule.span_le.2 ?_))
+  · rintro _ ⟨y, rfl⟩
+    -- The complement of the coroot span in `A ⊗ Y` is the common kernel of the roots.
+    obtain ⟨z, hz, d, hd, rfl⟩ := Submodule.mem_sup.1 <|
+      (P.isCompl_span_coroot_iInf_ker_baseChange A).symm.sup_eq_top ▸ Submodule.mem_top (x := y)
+    rw [map_add]
+    refine Submodule.add_mem_sup
+      ((baseChange_cartan_mem_center_iff c A z).2 (by simpa using hz)) ?_
+    refine (Submodule.map_span_le _ _ _).2 ?_ (Submodule.mem_map_of_mem hd)
+    rintro _ ⟨i, rfl⟩
+    -- A coroot is an integral combination of the simple ones.
+    have h := Submodule.apply_mem_span_image_of_mem_span
+      ((TensorProduct.mk ℤ A _ 1).comp (cartan c)) (b.coroot_mem_span_int i)
+    rw [← image_comp, image_eq_range] at h
+    simpa using Submodule.span_le_restrictScalars ℤ A _ h
+  · obtain ⟨hr, -⟩ := (mem_center_baseChange_iff c A z).1 hz
+    exact ⟨(baseChangeEquiv c A z).1, (baseChangeEquiv c A).injective (by
+      rw [baseChangeEquiv_cartan]; exact Prod.ext rfl hr.symm)⟩
+  · rintro _ ⟨i, rfl⟩
+    exact ⟨1 ⊗ₜ P.coroot i, by simp⟩
 
 /-! ### The simple root vectors generate the derived ideal -/
 

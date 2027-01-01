@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
-import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.FieldTheory.Galois.Trace
 
 /-!
 # The Galois group of a finite field acting on its units
@@ -33,23 +33,7 @@ finite fields is a norm from `H`, since the norm of the extension `L / L^H` of f
 onto. -/
 theorem exists_prod_smul_eq_of_forall_smul_eq {H : Subgroup Gal(L/k)} [Fintype H] {u : Lˣ}
     (hu : ∀ σ ∈ H, σ • u = u) : ∃ v : Lˣ, ∏ σ : H, (σ : Gal(L/k)) • v = u := by
-  let E := IntermediateField.fixedField H
-  have hu_mem : (u : L) ∈ E := (IntermediateField.mem_fixedField_iff H _).2 fun σ hσ ↦ by
-    simpa only [AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass] using
-      congrArg Units.val (hu σ hσ)
-  let u' : E := ⟨u, hu_mem⟩
-  have hu' : u' ≠ 0 := fun h ↦ u.ne_zero (congrArg Subtype.val h)
-  obtain ⟨v, hv⟩ := FiniteField.unitsMap_norm_surjective E L (Units.mk0 u' hu')
-  refine ⟨v, Units.ext ?_⟩
-  have h₁ : algebraMap E L (Algebra.norm E (v : L)) = u := by
-    have h := congrArg Units.val hv
-    rw [Units.coe_map, Units.val_mk0] at h
-    rw [h, IntermediateField.algebraMap_apply]
-  rw [Algebra.norm_eq_prod_automorphisms] at h₁
-  rw [← h₁, Units.coe_prod]
-  refine Fintype.prod_equiv (IntermediateField.subgroupEquivAlgEquiv H).toEquiv
-    (fun σ : H ↦ (((σ : Gal(L/k)) • v : Lˣ) : L)) (fun σ : Gal(L/E) ↦ σ (v : L)) fun σ ↦ ?_
-  rw [AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass, MulEquiv.toEquiv_eq_coe,
-    MulEquiv.coe_toEquiv, IntermediateField.coe_subgroupEquivAlgEquiv_apply]
+  simpa only [Subgroup.smul_def] using H.exists_prod_smul_units_eq_of_norm_surjective
+    (FiniteField.norm_surjective _ L) u fun σ ↦ hu σ σ.property
 
 end TauCeti.FiniteField

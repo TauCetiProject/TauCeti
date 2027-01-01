@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
-public import TauCeti.AlgebraicGeometry.Modules.Biprod
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
 /-!
@@ -124,12 +124,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_isQuasicoherent_restrictF
   let ψ := (Scheme.Modules.pushforward j).map q
   have : ((Scheme.Modules.pushforward j).obj Q).IsQuasicoherent := inferInstance
   have : ((Scheme.Modules.pushforward j).obj (H.restrict j)).IsQuasicoherent := inferInstance
-  have : (H ⊞ (Scheme.Modules.pushforward j).obj Q).IsQuasicoherent := inferInstance
-  have : (kernel (biprod.desc φ (-ψ))).IsQuasicoherent := inferInstance
-  have hP : (pullback φ ψ).IsQuasicoherent :=
-    (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso
-      ((Abelian.PullbackToBiproductIsKernel.isLimitPullbackToBiproduct φ ψ).conePointUniqueUpToIso
-        (kernelIsKernel _)).symm this
+  have hP : (pullback φ ψ).IsQuasicoherent := inferInstance
   -- Over `U` the unit is an isomorphism, by the triangle identity.
   have hφ : R.map φ = inv (adj.counit.app (R.obj H)) :=
     IsIso.eq_inv_of_inv_hom_id (adj.left_triangle_components H)

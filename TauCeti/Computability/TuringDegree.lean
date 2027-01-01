@@ -79,6 +79,7 @@ the degrees of sets faithfully.
   computable functions.
 * `Set.union_turingReducible`, `TuringReducible.inter_oracle`: if two sets reduce to an oracle, so
   do their union and their intersection.
+* `TuringReducible.inter_Ici`: intersecting a set with a tail `Set.Ici M` preserves reducibility.
 * `ComputablePred.oracle_turingReducible`: a computable set reduces to every oracle.
 * `Set.oracle_compl_turingEquivalent`, `Set.toAntisymmetrization_oracle_compl`: a set and its
   complement are Turing equivalent, and have the same degree.
@@ -97,6 +98,9 @@ the degrees of sets faithfully.
 * `Set.oracle_inter_pairColumn_turingEquivalent`,
   `Set.toAntisymmetrization_oracle_inter_pairColumn`: the part of a set in a column is Turing
   equivalent to the corresponding section, and has the same degree.
+* `Set.Finite.oracle_turingEquivalent_of_symmDiff`: sets with finite symmetric difference have
+  Turing equivalent oracles.
+* `Set.col_turingReducible`: every column `J.col a` of a set is Turing reducible to `J`.
 * `TauCeti.toAntisymmetrization_eq_bot_iff`: the least degree consists of the partial
   computable functions.
 * `Function.turingEquivalent_oracle_preimage_unpair_graph`: graph coding, a total function is
@@ -285,6 +289,14 @@ theorem TuringReducible.inter_oracle {A B : Set ℕ} {g : ℕ →. ℕ} (hA : Tu
   exact Set.union_turingReducible (Set.oracle_compl_turingReducible_iff.2 hA)
     (Set.oracle_compl_turingReducible_iff.2 hB)
 
+/-- Intersecting a set Turing reducible to `g` with a tail `Set.Ici M` remains Turing
+reducible to `g`. -/
+theorem TuringReducible.inter_Ici {L : Set ℕ} {g : ℕ →. ℕ}
+    (hL : TuringReducible L.oracle g) (M : ℕ) :
+    TuringReducible (L ∩ Set.Ici M).oracle g :=
+  hL.inter_oracle
+    ((Primrec.nat_le.comp (Primrec.const M) Primrec.id).computablePred.oracle_turingReducible g)
+
 namespace Function
 
 /-- **Graph coding.** A total function on the naturals is Turing equivalent to the set coding its
@@ -416,6 +428,30 @@ theorem toAntisymmetrization_oracle_inter_pairColumn (A : Set ℕ) (e : ℕ) :
     toAntisymmetrization TuringReducible (A ∩ e.pairColumn).oracle =
       toAntisymmetrization TuringReducible ((Nat.pair · e) ⁻¹' A).oracle :=
   (toAntisymmetrization_eq TuringReducible _ _).2 (A.oracle_inter_pairColumn_turingEquivalent e)
+
+/-- **Finite-change invariance.** Two sets of naturals whose symmetric difference is finite
+have Turing equivalent oracles. -/
+theorem _root_.Set.Finite.oracle_turingEquivalent_of_symmDiff {A B : Set ℕ}
+    (h : (symmDiff A B).Finite) : TuringEquivalent A.oracle B.oracle := by
+  have hle : ∀ {S T : Set ℕ}, (symmDiff S T).Finite → T.oracle ≤ᵀ S.oracle := by
+    intro S T hST
+    rw [symmDiff_def, Set.finite_union] at hST
+    have heq : T = (S ∩ (S \ T)ᶜ) ∪ (T \ S) := by
+      rw [← Set.sdiff_eq, Set.sdiff_sdiff_right_self, Set.inter_comm S, Set.inter_union_sdiff]
+    rw [heq]
+    exact Set.union_turingReducible
+      ((TuringReducible.refl _).inter_oracle
+        (hST.1.computablePred.not.oracle_turingReducible _))
+      (hST.2.computablePred.oracle_turingReducible _)
+  exact ⟨hle (symmDiff_comm A B ▸ h), hle h⟩
+
+/-- Every column `J.col a` is Turing reducible to `J`. -/
+theorem col_turingReducible (J : Set ℕ) (a : ℕ) :
+    TuringReducible (J.col a).oracle J.oracle := by
+  have hcol : J.col a = Nat.pair a ⁻¹' J := Set.ext fun _ => mem_col
+  rw [hcol]
+  exact J.oracle_preimage_turingReducible
+    (Primrec₂.natPair.comp (Primrec.const a) Primrec.id).to_comp
 
 end Set
 

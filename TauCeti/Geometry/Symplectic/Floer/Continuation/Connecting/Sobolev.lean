@@ -24,7 +24,10 @@ compact set `B` on which `ω` tames `J`. For `2 < q < ∞` and `ξ ∈ W^{1,q}(�
 `w + ξ` takes values in `B`, this file shows that `w + ξ` is a continuation cylinder from `x₋` to
 `x₊` exactly when it solves the Floer equation almost everywhere
 (`TauCeti.SymplecticForm.add_continuousValue_mem_connectingCylinderSet_iff_ae_floer`). Continuation
-cylinders near `w` are therefore the zeros of a section on a Banach space.
+cylinders near `w` are therefore the zeros of a section on a Banach space. The same holds around any
+smooth map `w` with these ends and with `∂_s w` bounded, such as a pre-glued map
+(`TauCeti.SymplecticForm.`
+`add_continuousValue_mem_connectingCylinderSet_iff_ae_floer_of_tendstoUniformly`).
 
 A weak solution is smooth by elliptic regularity, and its loops converge to the orbits since `ξ`
 decays at the ends. What remains is that its energy is finite. As `q ≠ 2`, this does not follow from
@@ -175,6 +178,56 @@ variable (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
   (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t)
 include hcyl hH hJ hJper hB hJt hHper hxm hxp
 
+/-- **Continuation cylinders near a map with the right ends are weak solutions.** Let `H` be a
+smooth homotopy and `J` a smooth family of almost complex structures, of period one in `t` and
+cylindrical near the ends, with `J` tamed by `ω` on the compact set `B`. Let `w` be a smooth map of
+period one in `t` with `∂_s w` bounded, whose loops `w(s, ·)` converge uniformly to the orbit `x₋`
+of `H₋` as `s → -∞` and to the orbit `x₊` of `H₊` as `s → ∞`; it need not solve the Floer equation.
+Let `ξ ∈ W^{1,q}(ℝ × S¹, V)`, `2 < q < ∞`, be such that `w + ξ` takes values in `B`. Then `w + ξ` is
+a Floer cylinder from `x₋` to `x₊` exactly when it solves the Floer equation almost everywhere. -/
+theorem add_continuousValue_mem_connectingCylinderSet_iff_ae_floer_of_tendstoUniformly
+    [Fact (1 ≤ q)] (hq : 2 < q) (hqt : q ≠ ∞) {w : ℝ × ℝ → V} (hws : ContDiff ℝ (⊤ : ℕ∞) w)
+    (hwper : ∀ s t, w (s, t + 1) = w (s, t)) {M : ℝ} (hwM : ∀ z, ‖fderiv ℝ w z (1, 0)‖ ≤ M)
+    (hwm : TendstoUniformly (fun s t ↦ w (s, t)) xm atBot)
+    (hwp : TendstoUniformly (fun s t ↦ w (s, t)) xp atTop)
+    {ξ : CylinderSobolev.W1p V q} (hmem : ∀ z, w z + continuousValue q ξ z ∈ B) :
+    (fun z ↦ w z + continuousValue q ξ z) ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp ↔
+      ∀ᵐ z ∂stripMeasure,
+        fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) q stripMeasure) z).2.1 +
+            (J z (w z + continuousValue q ξ z)).toLinearMap.toContinuousLinearMap
+              (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) q stripMeasure) z).2.2 -
+                ω.hamiltonianVectorField (H z) (w z + continuousValue q ξ z)) = 0 := by
+  have hw1 : ContDiff ℝ 1 w := hws.of_le (by simp)
+  constructor
+  · intro h
+    obtain ⟨⟨E', hu⟩, -, -⟩ := mem_connectingCylinderSet.1 h
+    have hu1 := contDiff_of_mem_floerCylinderSet (n := 1) hu
+    have hsub : (fun z ↦ w z + continuousValue q ξ z) - w = continuousValue q ξ :=
+      funext fun z ↦ add_sub_cancel_left _ _
+    have hξ1 : ContDiff ℝ 1 (continuousValue q ξ) := hsub ▸ hu1.sub hw1
+    have h := ω.ae_floer_add_of_floerOperator_eq_zero hq hqt
+      (hw1.differentiable one_ne_zero) (hu1.differentiable one_ne_zero) hwper
+      (periodic_of_mem_floerCylinderSet hu)
+      (fun z _ ↦ (ω.floerOperator_eq_zero_iff J (fun _ _ ↦ 0) H _ z).2
+        (isComplexLinearMap_of_mem_floerCylinderSet hu z))
+      (hsub ▸ ae_eq_jet_continuousValue hq hqt ξ hξ1)
+    simpa only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] using h
+  · intro hξ
+    obtain ⟨hsm, hfl⟩ :=
+      ω.contDiff_add_continuousValue_and_isComplexLinearMap_perturbedFDeriv_of_ae_floer hq hqt
+        le_top hH hHper hJ hJper hws hwper hξ
+    have hdecay {l : Filter ℝ} (hl : l ≤ cocompact ℝ) :=
+      CylinderSobolev.tendstoUniformly_continuousValue hq hqt ξ hl
+    exact mem_connectingCylinderSet_of_memLp_fderiv_sub hcyl (hH.of_le (by simp))
+      (hJ.of_le (by simp)) hJper hB hJt hxm hxp hq.le hqt hsm
+      (fun s t ↦ by simp only [hwper s t, continuousValue_add_one hq hqt]) hmem hfl
+      (by simpa only [add_zero, Pi.add_def] using hwm.add (hdecay atBot_le_cocompact))
+      (by simpa only [add_zero, Pi.add_def] using hwp.add (hdecay atTop_le_cocompact))
+      ((hw1.continuous_fderiv one_ne_zero).clm_apply continuous_const)
+      (fun s t ↦ by rw [fderiv_add_snd_of_periodic_snd hwper s t])
+      hwM
+      (CylinderSobolev.memLp_fderiv_add_continuousValue_sub hq hqt hw1 (hsm.of_le (by simp)) _)
+
 /-- **Continuation cylinders near a cylinder are weak solutions.** Let `H` be a smooth homotopy and
 `J` a smooth family of almost complex structures, of period one in `t` and cylindrical near the
 ends, with `J` tamed by `ω` on the compact set `B`. Let `w` be a Floer cylinder in `B` from the
@@ -191,40 +244,13 @@ theorem add_continuousValue_mem_connectingCylinderSet_iff_ae_floer [Fact (1 ≤ 
               (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) q stripMeasure) z).2.2 -
                 ω.hamiltonianVectorField (H z) (w z + continuousValue q ξ z)) = 0 := by
   obtain ⟨⟨E, hwE⟩, hwm, hwp⟩ := mem_connectingCylinderSet.1 hw
-  have hws : ContDiff ℝ (⊤ : ℕ∞) w := contDiff_of_mem_floerCylinderSet hwE
-  have hw1 : ContDiff ℝ 1 w := hws.of_le (by simp)
-  have hwper := periodic_of_mem_floerCylinderSet hwE
-  constructor
-  · intro h
-    obtain ⟨⟨E', hu⟩, -, -⟩ := mem_connectingCylinderSet.1 h
-    have hu1 := contDiff_of_mem_floerCylinderSet (n := 1) hu
-    have hsub : (fun z ↦ w z + continuousValue q ξ z) - w = continuousValue q ξ :=
-      funext fun z ↦ add_sub_cancel_left _ _
-    have hξ1 : ContDiff ℝ 1 (continuousValue q ξ) := hsub ▸ hu1.sub hw1
-    have h := ω.ae_floer_add_of_floerOperator_eq_zero hq hqt
-      (hw1.differentiable one_ne_zero) (hu1.differentiable one_ne_zero) hwper
-      (periodic_of_mem_floerCylinderSet hu)
-      (fun z _ ↦ (ω.floerOperator_eq_zero_iff J (fun _ _ ↦ 0) H _ z).2
-        (isComplexLinearMap_of_mem_floerCylinderSet hu z))
-      (hsub ▸ ae_eq_jet_continuousValue hq hqt ξ hξ1)
-    simpa only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] using h
-  · intro hξ
-    obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl contDiff_const
-      (hH.of_le (by simp)) (hJ.of_le (by simp)) (fun _ _ ↦ rfl) hHper hB hJt E
-    obtain ⟨hsm, hfl⟩ :=
-      ω.contDiff_add_continuousValue_and_isComplexLinearMap_perturbedFDeriv_of_ae_floer hq hqt
-        le_top hH hHper hJ hJper hws hwper hξ
-    have hdecay {l : Filter ℝ} (hl : l ≤ cocompact ℝ) :=
-      CylinderSobolev.tendstoUniformly_continuousValue hq hqt ξ hl
-    exact mem_connectingCylinderSet_of_memLp_fderiv_sub hcyl (hH.of_le (by simp))
-      (hJ.of_le (by simp)) hJper hB hJt hxm hxp hq.le hqt hsm
-      (fun s t ↦ by simp only [hwper s t, continuousValue_add_one hq hqt]) hmem hfl
-      (by simpa only [add_zero, Pi.add_def] using hwm.add (hdecay atBot_le_cocompact))
-      (by simpa only [add_zero, Pi.add_def] using hwp.add (hdecay atTop_le_cocompact))
-      ((hw1.continuous_fderiv one_ne_zero).clm_apply continuous_const)
-      (fun s t ↦ by rw [fderiv_add_snd_of_periodic_snd hwper s t])
-      (fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (1, 0) (by simp)).trans (hM w hwE z))
-      (CylinderSobolev.memLp_fderiv_add_continuousValue_sub hq hqt hw1 (hsm.of_le (by simp)) _)
+  obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl contDiff_const
+    (hH.of_le (by simp)) (hJ.of_le (by simp)) (fun _ _ ↦ rfl) hHper hB hJt E
+  exact add_continuousValue_mem_connectingCylinderSet_iff_ae_floer_of_tendstoUniformly hcyl hH hJ
+    hJper hB hJt hHper hxm hxp hq hqt (contDiff_of_mem_floerCylinderSet hwE)
+    (periodic_of_mem_floerCylinderSet hwE)
+    (fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (1, 0) (by simp)).trans (hM w hwE z)) hwm hwp
+    hmem
 
 end
 

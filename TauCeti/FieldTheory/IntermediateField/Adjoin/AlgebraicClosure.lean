@@ -58,6 +58,11 @@ by a set `S`. -/
 noncomputable def algebraicClosureAdjoin (S : Set E) : IntermediateField F E :=
   (algebraicClosure (adjoin F S) E).restrictScalars F
 
+variable (F) in
+/-- The relative algebraic closure of `F(S)`, viewed as an intermediate field over `F`. -/
+theorem algebraicClosureAdjoin_def (S : Set E) :
+    algebraicClosureAdjoin F S = (algebraicClosure (adjoin F S) E).restrictScalars F := (rfl)
+
 /-- The elements of `algebraicClosureAdjoin F S` are those algebraic over `F(S)`. -/
 @[simp]
 theorem mem_algebraicClosureAdjoin_iff {S : Set E} {x : E} :
@@ -203,5 +208,14 @@ theorem coe_algebraicClosureAdjoin_range [IsAlgClosed K] :
     (mem_algebraicClosureAdjoin_range_iff.1 hx).isIntegral) (subset_algebraicClosureAdjoin F _)
 
 end Range
+
+/-- An algebraically closed intermediate field containing the generators also contains
+every element algebraic over the field they generate. -/
+theorem algebraicClosureAdjoin_le_of_isAlgClosed {S : Set E} {A : IntermediateField F E}
+    [IsAlgClosed A] (h : S ⊆ A) : algebraicClosureAdjoin F S ≤ A := by
+  have hr : Set.range (algebraMap A E) = (A : Set E) := Subtype.range_coe
+  have he := coe_algebraicClosureAdjoin_range F E A
+  rw [hr] at he
+  exact (algebraicClosureAdjoin_mono h).trans (SetLike.coe_injective he).le
 
 end IntermediateField

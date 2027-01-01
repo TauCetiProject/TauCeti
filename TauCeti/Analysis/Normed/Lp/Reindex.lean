@@ -250,38 +250,42 @@ theorem lp.exists_eq_and_norm_le_of_forall_norm_le_sum_Ico_sub_add [Fact (1 ≤ 
     _ ≤ K * (2 * L * ‖lp.toNorm v‖) := by gcongr
     _ = K * (2 * L) * ‖v‖ := by rw [lp.norm_toNorm, mul_assoc K]
 
+/-- The shift `j ↦ j + d` by an integer `d` is injective on the natural numbers `j` with
+`0 ≤ j + d`. -/
+private theorem injOn_toNat_add (d : ℤ) :
+    {j : ℕ | 0 ≤ (j : ℤ) + d}.InjOn fun j : ℕ ↦ ((j : ℤ) + d).toNat := by
+  intro i hi j hj hij
+  simp only [Set.mem_ofPred_eq] at hi hj hij
+  omega
+
 /-- **Interactions dominated by a summable kernel in `ℓᵖ`.** Let `1 ≤ p`, `0 ≤ c`,
-`x ∈ ℓᵖ(ℕ, G)` with `G` complete, and `a : ℤ → ℝ` nonnegative and summable. If
-`‖w j k‖ ≤ c a(k - j) ‖x k‖` for all `j, k`, then for every `j` the series `∑ₖ w j k` converges,
-and its sums form a sequence `y ∈ ℓᵖ` with `‖y‖ ≤ c (∑_{d ∈ ℤ} a d) ‖x‖`. This is Young's
-inequality for the convolution of a sequence in `ℓᵖ` with the summable kernel `a`, for a matrix
-dominated by it. -/
+`x ∈ ℓᵖ(ℕ, H)`, and `a : ℤ → ℝ` nonnegative and summable. If the entries `w j k` lie in a complete
+space `G` and `‖w j k‖ ≤ c a(k - j) ‖x k‖` for all `j, k`, then for every `j` the series `∑ₖ w j k`
+converges, and its sums form a sequence `y ∈ ℓᵖ(ℕ, G)` with `‖y‖ ≤ c (∑_{d ∈ ℤ} a d) ‖x‖`. This
+is Young's inequality for the convolution of a sequence in `ℓᵖ` with the summable kernel `a`, for a
+matrix dominated by it. -/
 theorem lp.exists_hasSum_and_norm_le_of_summable [Fact (1 ≤ p)] [CompleteSpace G]
-    (x : lp (fun _ : ℕ ↦ G) p) {a : ℤ → ℝ} (ha0 : ∀ d, 0 ≤ a d) (ha : Summable a) {c : ℝ}
-    (hc : 0 ≤ c) (w : ℕ → ℕ → G) (hw : ∀ j k, ‖w j k‖ ≤ c * a ((k : ℤ) - j) * ‖x k‖) :
+    {H : Type*} [NormedAddCommGroup H] (x : lp (fun _ : ℕ ↦ H) p) {a : ℤ → ℝ}
+    (ha0 : ∀ d, 0 ≤ a d) (ha : Summable a) {c : ℝ} (hc : 0 ≤ c) (w : ℕ → ℕ → G)
+    (hw : ∀ j k, ‖w j k‖ ≤ c * a ((k : ℤ) - j) * ‖x k‖) :
     ∃ y : lp (fun _ : ℕ ↦ G) p, (∀ j, HasSum (w j) (y j)) ∧ ‖y‖ ≤ c * (∑' d, a d) * ‖x‖ := by
   have hp : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   -- Group the entries by the offset `d = k - j`: the `d`-th group is `j ↦ w j (j + d)`, defined
   -- where `j + d ≥ 0`, and is dominated by `c a(d)` times a shift of `x`.
-  have hinj (d : ℤ) : {j : ℕ | 0 ≤ (j : ℤ) + d}.InjOn fun j : ℕ ↦ ((j : ℤ) + d).toNat :=
-    fun i hi j hj hij ↦ by
-      have := congrArg (fun n : ℕ ↦ (n : ℤ)) hij
-      simp only [Int.toNat_of_nonneg hi, Int.toNat_of_nonneg hj] at this
-      exact_mod_cast add_right_cancel this
-  set z : ℤ → lp (fun _ : ℕ ↦ G) p := fun d ↦
+  set z : ℤ → lp (fun _ : ℕ ↦ H) p := fun d ↦
     ⟨{j : ℕ | 0 ≤ (j : ℤ) + d}.indicator (x ∘ fun j : ℕ ↦ ((j : ℤ) + d).toNat),
-      (lp.memℓp x).indicator_comp (hinj d)⟩
+      (lp.memℓp x).indicator_comp (injOn_toNat_add d)⟩
   have hz (d : ℤ) : ‖z d‖ ≤ ‖x‖ :=
-    lp.norm_le_of_forall_eq_indicator_comp (hinj d) fun _ ↦ rfl
+    lp.norm_le_of_forall_eq_indicator_comp (injOn_toNat_add d) fun _ ↦ rfl
   set t : ℤ → ℕ → G := fun d j ↦ if 0 ≤ (j : ℤ) + d then w j ((j : ℤ) + d).toNat else 0
-  have ht (d : ℤ) (j : ℕ) : ‖t d j‖ ≤ c * a d * ‖(z d : ℕ → G) j‖ := by
+  have ht (d : ℤ) (j : ℕ) : ‖t d j‖ ≤ c * a d * ‖(z d : ℕ → H) j‖ := by
     by_cases hj : 0 ≤ (j : ℤ) + d
     · have hk : (((j : ℤ) + d).toNat : ℤ) - j = d := by rw [Int.toNat_of_nonneg hj]; ring
       simp only [t, z, hj, ↓reduceIte, lp.coe_mk]
       rw [Set.indicator_of_mem (show j ∈ {j : ℕ | 0 ≤ (j : ℤ) + d} from hj)]
       refine (hw j _).trans_eq ?_
       rw [hk, Function.comp_apply]
-    · have h0 : 0 ≤ c * a d * ‖(z d : ℕ → G) j‖ := by have := ha0 d; positivity
+    · have h0 : 0 ≤ c * a d * ‖(z d : ℕ → H) j‖ := by have := ha0 d; positivity
       simpa [t, hj] using h0
   set T : ℤ → lp (fun _ : ℕ ↦ G) p := fun d ↦
     ⟨t d, ((lp.memℓp (z d)).norm.const_mul (c * a d)).mono (ht d)⟩

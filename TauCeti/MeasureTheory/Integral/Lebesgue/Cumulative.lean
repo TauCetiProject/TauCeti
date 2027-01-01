@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Order.IsLUB
@@ -43,6 +44,10 @@ The cumulative lower integral of any integrand is measurable, being monotone
 (`MeasureTheory.Measure.measurable_setLIntegral_Iic`). On `ℝ`, for an atomless measure, a value
 exceeded by `∫_{(-∞, x]} g` is already exceeded at some rational point `s < x`
 (`TauCeti.exists_rat_lt_lt_setLIntegral_Iic`).
+
+For an open-positive measure on a dense linear order, if `g` is antitone on `(a, c]` with
+`g c = ∞`, then the lower integral of `g` over `(a, b]` is `∞` for every `b > a`
+(`AntitoneOn.setLIntegral_Ioc_eq_top`).
 -/
 
 public section
@@ -170,6 +175,26 @@ theorem _root_.IsLowerSet.setLIntegral_inter_Ioi_eq_iSup {ι : Type*} [LinearOrd
     Monotone.directed_le fun _ _ h ↦ Ioc_subset_Ioc_right (hv_mono h)
   rw [h_eq, setLIntegral_iUnion_of_directed f h_dir]
   exact iSup_le fun n ↦ le_iSup₂_of_le (v n : ι) (v n).property le_rfl
+
+/-- If `g : ι → ℝ≥0∞` is antitone on `(a, c]` with `g c = ∞`, and `a < b`, `a < c`, then the
+lower integral of `g` over `(a, b]` against an open-positive measure is `∞`. Neither measurability
+of `g` nor finiteness of `μ` is required. -/
+theorem _root_.AntitoneOn.setLIntegral_Ioc_eq_top {ι : Type*} [LinearOrder ι] [DenselyOrdered ι]
+    [TopologicalSpace ι] [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+    {μ : Measure ι} [μ.IsOpenPosMeasure] {g : ι → ℝ≥0∞} {a b c : ι}
+    (hg : AntitoneOn g (Ioc a c)) (hab : a < b) (hac : a < c) (hc : g c = ∞) :
+    ∫⁻ x in Ioc a b, g x ∂μ = ∞ := by
+  have hpos : μ (Ioo a (min b c)) ≠ 0 :=
+    (isOpen_Ioo.measure_pos μ (nonempty_Ioo.2 (lt_min hab hac))).ne'
+  refine top_unique ?_
+  calc ∞ = ∞ * μ (Ioo a (min b c)) := (ENNReal.top_mul hpos).symm
+    _ = ∫⁻ _ in Ioo a (min b c), (∞ : ℝ≥0∞) ∂μ := (setLIntegral_const _ _).symm
+    _ ≤ ∫⁻ x in Ioo a (min b c), g x ∂μ :=
+      setLIntegral_mono' isOpen_Ioo.measurableSet fun x hx ↦
+        hc ▸ hg ⟨hx.1, hx.2.le.trans (min_le_right b c)⟩ ⟨hac, le_rfl⟩
+          (hx.2.le.trans (min_le_right b c))
+    _ ≤ ∫⁻ x in Ioc a b, g x ∂μ :=
+      lintegral_mono_set (Ioo_subset_Ioc_self.trans (Ioc_subset_Ioc_right (min_le_left b c)))
 
 /-- The lower integral over the points strictly between `a` and `u`, where `u` may be `⊤`, is the
 supremum of the lower integrals over the intervals `(a, t]`, `t < u`. Neither measurability of the

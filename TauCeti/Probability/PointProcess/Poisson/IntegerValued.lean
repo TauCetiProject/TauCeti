@@ -9,6 +9,7 @@ public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
 public import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.Probability.RandomMeasure.AeEq
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Poisson random measures have integer-valued realizations
@@ -20,6 +21,8 @@ equality with a sigma-finite-intensity Poisson random measure to be upgraded to
 almost-everywhere equality of measures. The exceptional event is independent
 of the tested measurable set. A countable generating π-system and a finite-intensity cover
 allow the finite-measure integrality and extensionality criteria to be applied on each piece.
+Without countable generation, the count on one random measurable set is still almost surely a
+natural number or infinite.
 
 Sigma-finite intensity also implies sigma-finiteness of almost every realization, without
 any countable-generation assumption. On a Lindelöf space, a locally finite intensity implies
@@ -93,6 +96,41 @@ theorem IsPoissonRandomMeasure.ae_isIntegerValued (h : IsPoissonRandomMeasure P 
     h.ae_isIntegerValued_restrict (measurableSet_spanningSets Λ n) (measure_spanningSets_lt_top Λ n)
   filter_upwards [ae_all_iff.2 hpiece] with ω hω
   exact Measure.isIntegerValued_of_restrict (iUnion_spanningSets Λ) hω
+
+/-- A Poisson random measure with σ-finite intensity almost surely gives a random measurable set,
+the section of a measurable set `C ⊆ Ω × X`, a mass which is a natural number or infinite. The null
+event depends on `C`. In contrast to
+`TauCeti.Probability.IsPoissonRandomMeasure.ae_isIntegerValued`, the space `X` need not be countably
+generated. -/
+theorem IsPoissonRandomMeasure.ae_exists_apply_prodMk_preimage_eq_natCast [SigmaFinite Λ]
+    (h : IsPoissonRandomMeasure P N Λ) {C : Set (Ω × X)} (hC : MeasurableSet C) :
+    ∀ᵐ ω ∂P, N ω (Prod.mk ω ⁻¹' C) < ∞ → ∃ n : ℕ, N ω (Prod.mk ω ⁻¹' C) = n := by
+  -- `C` is the preimage of `{p | g p}` under `Prod.map q r`, with values in the Cantor space.
+  obtain ⟨q, r, g, -, hr, hg, hqr⟩ := hC.mem.exists_eq_measurable_comp_prodMap
+  have hsec (ω : Ω) : Prod.mk ω ⁻¹' C = r ⁻¹' (Prod.mk (q ω) ⁻¹' {p | g p}) := by
+    ext x
+    exact (congr_fun hqr (ω, x)).to_iff
+  -- So the image under `r` of the restriction of `N` to a set of finite intensity, a Poisson random
+  -- measure on the Cantor space, gives the claim there.
+  have key {A : Set X} (hA : MeasurableSet A) (hfin : Λ A < ∞) :
+      ∀ᵐ ω ∂P, ∃ n : ℕ, (N ω).restrict A (Prod.mk ω ⁻¹' C) = n := by
+    have : IsFiniteMeasure (Λ.restrict A) := isFiniteMeasure_restrict.2 hfin.ne
+    filter_upwards [((h.restrict hA).map hr).ae_isIntegerValued, h.ae_lt_top hA hfin] with ω hω hlt
+    have hD : MeasurableSet (Prod.mk (q ω) ⁻¹' {p | g p}) := measurable_prodMk_left hg.setOf
+    rw [hsec, ← Measure.map_apply hr hD]
+    refine hω.exists_eq_natCast hD ?_
+    rw [Measure.map_apply hr hD]
+    exact (measure_mono (subset_univ _)).trans_lt (by simpa using hlt)
+  -- Cut `X` into countably many pieces of finite intensity.
+  let D := disjointed (spanningSets Λ)
+  have hD (k : ℕ) : MeasurableSet (D k) := .disjointed (measurableSet_spanningSets Λ) k
+  filter_upwards [ae_all_iff.2 fun k ↦ key (hD k) ((measure_mono (disjointed_subset _ k)).trans_lt
+    (measure_spanningSets_lt_top Λ k))] with ω hω hlt
+  have hsum : N ω (Prod.mk ω ⁻¹' C) = ∑' k, (N ω).restrict (D k) (Prod.mk ω ⁻¹' C) := by
+    rw [← Measure.sum_apply _ (measurable_prodMk_left hC),
+      sum_restrict_disjointed_spanningSets (N ω) Λ]
+  rw [hsum] at hlt ⊢
+  exact ENNReal.exists_tsum_eq_natCast hω hlt.ne
 
 /-- On a countably generated measurable space, setwise almost-everywhere equality of a random
 measure `M` with a sigma-finite-intensity Poisson random measure `N` upgrades to almost-everywhere

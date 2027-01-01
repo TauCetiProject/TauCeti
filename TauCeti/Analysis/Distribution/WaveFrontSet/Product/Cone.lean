@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Product
+import TauCeti.Analysis.Normed.Module.Ray
 
 /-!
 # The wave front set of a product in a fixed cone
@@ -148,21 +149,12 @@ private theorem mem_productCone_of_tendsto [NormedSpace ℝ E] {Ω : Set E}
     (hmem.mono fun _ h ↦ h.2)
   have hσ : Tendsto (fun i ↦ (w i).1 + (w i).2) l (𝓝 (c.1 + c.2)) :=
     ((continuous_fst.add continuous_snd).tendsto c).comp hw
-  -- Opposite components of `c` are excluded, so `s i = ‖s i • σ i‖ / ‖σ i‖` converges to
-  -- `s₀ = ‖ζ₀‖ / ‖c.1 + c.2‖ > 0`.
+  -- Opposite components of `c` are excluded, so the factors `s i` converge to some `t > 0`.
   have hsum : c.1 + c.2 ≠ 0 := add_ne_zero_of_eq_zero_or_mem (hopp x₀ hx₀) hc₁ hc₂ hc
-  have heq : ∀ᶠ i in l, (‖s i • ((w i).1 + (w i).2)‖ / ‖(w i).1 + (w i).2‖) •
-      ((w i).1 + (w i).2) = s i • ((w i).1 + (w i).2) :=
-    (hs.and (hσ.eventually_ne hsum)).mono fun i ⟨hsi, hσi⟩ ↦ by
-      rw [norm_smul, Real.norm_of_nonneg hsi.le, mul_div_cancel_right₀ _ (norm_ne_zero_iff.2 hσi)]
-  have hζ : ζ₀ = (‖ζ₀‖ / ‖c.1 + c.2‖) • (c.1 + c.2) :=
-    tendsto_nhds_unique hsw
-      (((hsw.norm.div hσ.norm (norm_ne_zero_iff.2 hsum)).smul hσ).congr' heq)
-  have hs₀ : 0 < ‖ζ₀‖ / ‖c.1 + c.2‖ := div_pos (norm_pos_iff.2 hζ₀) (norm_pos_iff.2 hsum)
-  refine ⟨hζ₀, (‖ζ₀‖ / ‖c.1 + c.2‖) • c.1, (‖ζ₀‖ / ‖c.1 + c.2‖) • c.2, ?_, ?_,
-    by rw [← smul_add, ← hζ]⟩
-  · exact smul_eq_zero_or_mem hcone₁ hc₁ hs₀
-  · exact smul_eq_zero_or_mem hcone₂ hc₂ hs₀
+  obtain ⟨t, ht, -, hζ⟩ :=
+    hσ.exists_pos_tendsto_and_eq_smul hsw (hs.mono fun _ h ↦ h.le) hsum hζ₀
+  exact ⟨hζ₀, t • c.1, t • c.2, smul_eq_zero_or_mem hcone₁ hc₁ ht,
+    smul_eq_zero_or_mem hcone₂ hc₂ ht, by rw [← smul_add, ← hζ]⟩
 
 /-- **The product cone is closed.** If `Γ₁` and `Γ₂` are cones closed in `Ω × (E \ {0})` without
 opposite covectors at any point of the open set `Ω`, then `productCone Γ₁ Γ₂` is closed in

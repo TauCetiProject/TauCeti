@@ -163,14 +163,11 @@ private theorem ofStage_piTensorHom_tprod (S : Finset ι) (f : ∀ i, compactlyS
     rw [hf i hi, coe_compactOpenIndicator, hC, Pi.one_def]
   by_cases hx : ∀ i ∉ S, x i ∈ K i
   · rw [ofStage_apply_of_forall_mem R hC _ hx, piTensorHom_tprod_apply]
-    refine (Finset.prod_coe_sort S fun i ↦ (f i : LocallyConstant (X i) R) (x i)).trans
-      (finprod_eq_prod_of_mulSupport_subset _ (mulSupport_subset_iff'.2 fun i hiS ↦ ?_)).symm
-    simp [hfK i hiS, hx i hiS]
+    exact (Finset.prod_coe_sort S fun i ↦ (f i : LocallyConstant (X i) R) (x i)).trans
+      (RestrictedProduct.finprod_eq_prod_of_forall_mem hfK hx).symm
   · rw [ofStage_apply_of_not_forall_mem R hC _ hx]
     obtain ⟨i, hiS, hi⟩ : ∃ i ∉ S, x i ∉ K i := by simpa using hx
-    exact (finprod_eq_zero _ i (by simp [hfK i hiS, hi])
-      (RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator
-        (S.eventually_cofinite_notMem.mono hfK) x)).symm
+    exact (RestrictedProduct.finprod_eq_zero_of_notMem hfK hiS hi).symm
 
 variable [DecidableEq ι]
 

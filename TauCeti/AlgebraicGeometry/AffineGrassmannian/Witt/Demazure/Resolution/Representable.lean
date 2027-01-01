@@ -24,8 +24,11 @@ fibres of this truncation are the perfections of Grassmannians of quotients
 (`TauCeti.AffineGrassmannian.isFiber_wittDemazureResolutionFiberMap`). So `D_μ` is obtained from a
 point by successive fibrations in perfected Grassmannians, one for each column of `μ`.
 
-Properness of `D_μ`, and of its map to `Gr_{≤μ}`, is not shown here. The valuative criterion for
-this map is `TauCeti.AffineGrassmannian.existsUnique_wittDemazureResolutionToSchubert_app_eq`.
+If `p = 0` in `k`, then `D_μ` is the perfection of a smooth projective scheme
+(`TauCeti.AffineGrassmannian.exists_smooth_isProjective_perfectAlgebraWittDemazureResolution_iso`).
+For every `k`, after base change to a scheme over `Gr_{≤μ}` with `p = 0` in its residue fields, its
+map to `Gr_{≤μ}` is given by a projective surjective morphism, up to perfection
+(`exists_isProjective_surjective_isPullback_perfectAlgebraWittDemazureResolution`).
 
 ## Main results
 
