@@ -6,13 +6,13 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.CharacterLattice
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Basic
 public import TauCeti.Algebra.HopfAlgebra.GroupLike.FiniteExtension
 public import TauCeti.Algebra.Bialgebra.GroupLike.PurelyInseparable
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Reconstruction
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 
 /-!
@@ -22,10 +22,12 @@ Every finite-type affine group of multiplicative type becomes diagonalizable ove
 Galois intermediate field of an algebraic closure. Purely inseparable descent first gives
 splitting over the separable closure. Finitely many character generators then give a finite
 separable splitting field, whose normal closure is Galois. Neither perfectness nor smoothness
-is required. The original coordinate Hopf algebra is recovered as the invariant group algebra
-of its characters over this splitting field. In particular the group is split by every separably
-closed extension of the base field
-(`TauCeti.multiplicativeTypeCommHopfAlgProperty.span_groupLike_eq_top_of_isSepClosed`).
+is required. In particular the group is split by every separably closed extension of the base field
+(`TauCeti.multiplicativeTypeCommHopfAlgProperty.span_groupLike_eq_top_of_isSepClosed`). Two such
+groups have a common finite Galois splitting field
+(`TauCeti.multiplicativeTypeCommHopfAlgProperty.exists_finiteGalois_splitsOver_and`). The original
+coordinate Hopf algebra is recovered as the invariant group algebra of its characters over a finite
+Galois splitting field.
 
 All geometric characters are defined over any splitting field, so the absolute Galois automorphisms
 fixing it act trivially on them (`TauCeti.CommHopfAlgCat.smul_eq_self_of_split`).
@@ -125,6 +127,30 @@ theorem exists_finiteGalois_groupLikeSpanned_baseChange
       (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr hspanE)
   exact ⟨M, (DiagonalizableGroup.groupLikeSpannedProperty M).prop_of_iso
     (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := E) k M H) (hsplitE.baseChange M)⟩
+
+/-- Every finite-type group of multiplicative type splits over a finite Galois extension `M` of the
+base field inside the algebraic closure, in the sense that its characters over `M` span its
+coordinate ring over `M`. -/
+theorem exists_finiteGalois_splitsOver (hH : multiplicativeTypeCommHopfAlgProperty k H) :
+    ∃ M : FiniteGaloisIntermediateField k (AlgebraicClosure k),
+      MultiplicativeType.SplitsOver k M H :=
+  hH.exists_finiteGalois_groupLikeSpanned_baseChange.imp fun _ h ↦
+    MultiplicativeType.splitsOver_iff_groupLikeSpannedProperty_baseChange.2 h
+
+/-- Two finite-type groups of multiplicative type split over a common finite Galois extension of the
+base field inside the algebraic closure. -/
+theorem exists_finiteGalois_splitsOver_and {H' : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : multiplicativeTypeCommHopfAlgProperty k H)
+    (hH' : multiplicativeTypeCommHopfAlgProperty k H') :
+    ∃ M : FiniteGaloisIntermediateField k (AlgebraicClosure k),
+      MultiplicativeType.SplitsOver k M H ∧ MultiplicativeType.SplitsOver k M H' := by
+  obtain ⟨M, hsplit⟩ := hH.exists_finiteGalois_splitsOver
+  obtain ⟨M', hsplit'⟩ := hH'.exists_finiteGalois_splitsOver
+  let N : FiniteGaloisIntermediateField k (AlgebraicClosure k) := M ⊔ M'
+  let _ : Algebra M N := (IntermediateField.inclusion (le_sup_left : M ≤ M ⊔ M')).toAlgebra
+  let _ : Algebra M' N := (IntermediateField.inclusion (le_sup_right : M' ≤ M ⊔ M')).toAlgebra
+  exact ⟨N, span_groupLike_eq_top_of_scalarTower hsplit,
+    span_groupLike_eq_top_of_scalarTower hsplit'⟩
 
 /-- A group of multiplicative type is commutative: its coordinate Hopf algebra is cocommutative. -/
 theorem isCocomm (hH : multiplicativeTypeCommHopfAlgProperty k H) :

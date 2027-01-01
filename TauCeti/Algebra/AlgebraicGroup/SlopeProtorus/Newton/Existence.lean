@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Hom.Action
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Existence
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Basic
@@ -48,6 +49,7 @@ slope decomposition of the regular representation, which is infinite-dimensional
   `TauCeti.MaxUnramifiedCompletion.newtonHom_comp_map`: `ν_b` is functorial in `G`.
 * `TauCeti.MaxUnramifiedCompletion.newtonHom_one_tmul_of_isGroupLikeElem`: if `χ(b)` has the
   valuation of `π ^ m`, for a character `χ` of `G`, then `χ ∘ ν_b` is the character of slope `m`.
+  `WithConv.newtonHom_one_tmul_groupLike`: this slope is the normalized valuation of `χ(b)`.
 * `TauCeti.MaxUnramifiedCompletion.exists_monoidAlgebraBaseChange_eq_newtonHom_iff`: `ν_b` is
   defined over `E` exactly when `ν_{σ(b)} = ν_b`.
 * `TauCeti.MaxUnramifiedCompletion.mapScalars_frobenius_newtonHom`: `σ(ν_b) = ν_{σ(b)}`.
@@ -228,6 +230,19 @@ theorem newtonHom_one_tmul_of_isGroupLikeElem (hπ : Irreducible π) {x : H}
   refine SlopeProtorus.newtonHom_one_tmul_of_isGroupLikeElem _ _ _ hx hu ?_
   rw [AlgEquiv.toAlgHom_apply, hσu]
   field_simp
+
+/-- **The Newton morphism on characters**, with the slope: the composite of a character `χ` of `G`
+with `ν_b` is the character of `D` whose slope is the normalized valuation of `χ(b)`. -/
+@[simp]
+theorem _root_.WithConv.newtonHom_one_tmul_groupLike (b : WithConv (H →ₐ[E] Breve E))
+    (χ : GroupLike E H) :
+    newtonHom b (1 ⊗ₜ χ.val) = MonoidAlgebra.single (ofAdd (((valuation
+      (Breve E)).normalizedValuation (χ.characterValue (Breve E) b)).toAdd : ℚ)) 1 := by
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
+  refine newtonHom_one_tmul_of_isGroupLikeElem b hπ χ.isGroupLikeElem_val ?_
+  rw [← hπ.isUniformizer_algebraMap_breve.intAddVal_eq_coe_iff,
+    Valuation.toAdd_normalizedValuation_apply, GroupLike.val_characterValue]
+  exact Valuation.intAddVal_of_map_ne_zero _ ((map_ne_zero _).2 (χ.ofConv_apply_ne_zero b))
 
 end Hopf
 
