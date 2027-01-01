@@ -34,7 +34,7 @@ right inverse `Φ(q) = sup {s ≥ 0 | ψ(s) = q}`, `q ≥ 0` (`TauCeti.logLaplac
 * `TauCeti.IsSpectrallyPositive.logLaplaceRightInv_spec`: for `q ≥ 0`, `ψ(Φ(q)) = q`; `Φ` is
   strictly increasing and continuous on `[0, ∞)`; `Φ(ψ(s)) = s` for `s ≥ Φ(0)`; and `Φ(0) > 0` if
   and only if `ψ` takes a negative value on `(0, ∞)`.
-* `TauCeti.IsSpectrallyPositive.martingale_exp_neg_mul_sub_mul_logLaplaceRightInv`: for `q ≥ 0`,
+* `TauCeti.IsSpectrallyPositive.martingale_exp_neg_logLaplaceRightInv_mul_sub_mul`: for `q ≥ 0`,
   `exp (-Φ(q) X_t - t q)` is a martingale for any filtration to which `X` is adapted and whose
   past at `s` is independent of every increment `X t - X s`, `s ≤ t`.
 
@@ -112,7 +112,7 @@ theorem logLaplaceRightInv_spec (hX : IsSpectrallyPositive X P) :
 martingale in any filtration `ℱ` such that `X` is adapted and `X t - X s` is independent of `ℱ s`
 for `s ≤ t`. Here `Φ` is the right inverse of the Laplace exponent of `X`. The case `q = 0`
 uses the largest nonnegative zero of the exponent. -/
-theorem martingale_exp_neg_mul_sub_mul_logLaplaceRightInv (hX : IsSpectrallyPositive X P)
+theorem martingale_exp_neg_logLaplaceRightInv_mul_sub_mul (hX : IsSpectrallyPositive X P)
     {ℱ : Filtration ℝ≥0 mΩ} (hℱ : Adapted ℱ X)
     (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) P)
     {q : ℝ} (hq : 0 ≤ q) :

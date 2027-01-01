@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Basic
-public import TauCeti.Probability.Process.SkorokhodSpace.Measurable
+public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import TauCeti.Probability.LevyProcesses.CadlagLaw
 import TauCeti.Probability.LevyProcesses.Jump.Poisson
 import TauCeti.Probability.LevyProcesses.Subordinator

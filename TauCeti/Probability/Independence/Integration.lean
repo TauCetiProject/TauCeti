@@ -50,7 +50,7 @@ A variable of mean zero is uncorrelated with every function of an independent va
 (`ProbabilityTheory.IndepFun.integral_mul_comp_eq_zero`).
 For a measurable function that sends addition to multiplication, its expectation at `U`
 factors when `U - V` and `V` are independent and its value at `V` is a.e. strongly measurable
-(`ProbabilityTheory.IndepFun.integral_comp_eq_mul`).
+(`ProbabilityTheory.IndepFun.integral_comp_eq_integral_comp_sub_mul`).
 For a finite family `W : ι → Ω → 𝕜` with `RCLike 𝕜`, integrable squared norms,
 and integrable, vanishing mixed second moments
 (or pairwise independent mean-zero square-integrable coordinates), and `A : Matrix ι ι 𝕜`,
@@ -372,7 +372,7 @@ theorem integral_mul_comp_eq_zero {Ω β 𝕜 : Type*} [MeasurableSpace Ω] [Mea
 and `f ∘ V` is a.e. strongly measurable, then `E[f U] = E[f (U - V)] E[f V]`.
 This includes `f = 0` and uses the Bochner integral convention for nonintegrable functions.
 Subtraction on `E` may be nonmeasurable. -/
-theorem integral_comp_eq_mul {Ω E 𝕜 : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+theorem integral_comp_eq_integral_comp_sub_mul {Ω E 𝕜 : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [RCLike 𝕜] [AddGroup E] [MeasurableSpace E] {U V : Ω → E}
     (hUV : IndepFun (U - V) V μ) {f : E → 𝕜} (hf : Measurable f)
     (hadd : ∀ x y, f (x + y) = f x * f y)

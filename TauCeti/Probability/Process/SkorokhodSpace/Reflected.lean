@@ -218,7 +218,7 @@ theorem firstPassageBelow_eq_zero_of_apply_zero_lt (h : x 0 < -a) : firstPassage
 
 /-- The path `t ↦ -c * t`, for `c > 0`, first passes below `-a` at time `max (a / c) 0`.
 In particular, it passes immediately when `a ≤ 0`. -/
-theorem firstPassageBelow_eq_of_forall_eq_neg_mul {c : ℝ} (hc : 0 < c)
+theorem firstPassageBelow_eq_ofReal_div_of_forall_eq_neg_mul {c : ℝ} (hc : 0 < c)
     (hx : ∀ t, x t = -c * t) : firstPassageBelow a x = ENNReal.ofReal (a / c) := by
   by_cases ha : 0 ≤ a
   · let t : ℝ≥0 := ⟨a / c, div_nonneg ha hc.le⟩

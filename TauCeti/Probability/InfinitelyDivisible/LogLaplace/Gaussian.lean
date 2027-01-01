@@ -13,7 +13,7 @@ public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.RightInverse
 
 The Laplace exponent of `N(m, v)` is `ψ(s) = v s² / 2 - m s` for every real `s`
 (`TauCeti.logLaplace_gaussianReal`). In the centered case its right inverse is
-`Φ(q) = √(2 q / v)` for every real `q` (`TauCeti.logLaplaceRightInv_gaussianReal_zero`). This
+`Φ(q) = √(2 q / v)` for every real `q` (`TauCeti.logLaplaceRightInv_gaussianReal_zero_mean`). This
 includes the convention `Φ(q) = 0` when `q < 0` or `v = 0`.
 -/
 
@@ -24,16 +24,15 @@ open scoped NNReal
 
 namespace TauCeti
 
-variable {m s q : ℝ} {v : ℝ≥0}
-
 /-- The Laplace exponent of the Gaussian law `N(m, v)` is `v s² / 2 - m s` for every real `s`. -/
-theorem logLaplace_gaussianReal : logLaplace (gaussianReal m v) s = v * s ^ 2 / 2 - m * s := by
+theorem logLaplace_gaussianReal (m : ℝ) (v : ℝ≥0) (s : ℝ) :
+    logLaplace (gaussianReal m v) s = v * s ^ 2 / 2 - m * s := by
   rw [logLaplace_def, cgf_gaussianReal (HasLaw.id (μ := gaussianReal m v))]
   ring
 
 /-- The right inverse of the Laplace exponent of the centered Gaussian law `N(0, v)` is
 `√(2 q / v)`. Both sides are zero for `q < 0` or `v = 0`. -/
-theorem logLaplaceRightInv_gaussianReal_zero :
+theorem logLaplaceRightInv_gaussianReal_zero_mean (v : ℝ≥0) (q : ℝ) :
     logLaplaceRightInv (gaussianReal 0 v) q = √(2 * q / v) := by
   simp only [logLaplaceRightInv_def, logLaplace_gaussianReal, zero_mul, sub_zero]
   rcases eq_or_ne v 0 with rfl | hv

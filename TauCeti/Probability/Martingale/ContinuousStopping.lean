@@ -48,9 +48,9 @@ gives the following, with no progressivity assumption:
   almost surely, at each fixed time `s`;
 * `MeasureTheory.Martingale.integral_stoppedProcess_eq`: stopping a martingale preserves its
   expectation;
-* `MeasureTheory.Martingale.integral_stoppedProcess_eq_of_dominated`: for a σ-finite filtration,
-  an integrable bound at one time suffices for integrability and preservation of expectation at
-  that time;
+* `MeasureTheory.Martingale.integrable_stoppedProcess_and_integral_eq_of_norm_le`: for a
+  σ-finite filtration, an integrable bound on the stopped process at one time suffices for its
+  integrability and the preservation of the expectation at that time;
 * `MeasureTheory.Martingale.setIntegral_stoppedValue_eq_of_norm_stoppedProcess_le`: under an
   integrable bound on the stopped process, the integral of `M_τ` over `{τ < ∞}` equals the initial
   expectation if `M` tends to zero almost surely on `{τ = ∞}`. This only requires a σ-finite
@@ -396,8 +396,8 @@ omit [IsFiniteMeasure μ] in
 with a least time, and let `τ` be a stopping time. If an integrable function `g` almost surely
 bounds the norm of the stopped process at the fixed time `t`, then the stopped process at `t`
 is integrable and its integral equals that of `M` at the initial time. -/
-theorem integral_stoppedProcess_eq_of_dominated [OrderBot ι] [SecondCountableTopology ι]
-    [SigmaFiniteFiltration μ ℱ] (hM : Martingale M ℱ μ)
+theorem integrable_stoppedProcess_and_integral_eq_of_norm_le [OrderBot ι]
+    [SecondCountableTopology ι] [SigmaFiniteFiltration μ ℱ] (hM : Martingale M ℱ μ)
     (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ) (t : ι)
     {g : Ω → ℝ} (hg : Integrable g μ)
     (hle : ∀ᵐ ω ∂μ, ‖MeasureTheory.stoppedProcess M τ t ω‖ ≤ g ω) :
@@ -442,8 +442,8 @@ theorem setIntegral_stoppedValue_eq_of_norm_stoppedProcess_le [OrderBot ι]
       (𝓝 (∫ ω, {ω | τ ω ≠ ⊤}.indicator (stoppedValue M τ) ω ∂μ)) := by
     refine tendsto_integral_filter_of_dominated_convergence g (.of_forall fun t ↦ ?_)
       (.of_forall hle) hg ?_
-    · exact
-        (hM.integral_stoppedProcess_eq_of_dominated hcont hτ t hg (hle t)).1.aestronglyMeasurable
+    · exact (hM.integrable_stoppedProcess_and_integral_eq_of_norm_le hcont hτ t hg
+        (hle t)).1.aestronglyMeasurable
     · filter_upwards [htop] with ω hω
       by_cases h : τ ω = ⊤
       · have hfun : (fun t : ι ↦ MeasureTheory.stoppedProcess M τ t ω) = fun t ↦ M t ω :=
@@ -457,7 +457,7 @@ theorem setIntegral_stoppedValue_eq_of_norm_stoppedProcess_le [OrderBot ι]
         rw [stoppedProcess_eq_of_ge (hk ▸ WithTop.coe_le_coe.2 ht), stoppedValue]
   have hconst : (fun t : ι ↦ ∫ ω, MeasureTheory.stoppedProcess M τ t ω ∂μ) =
       fun _ ↦ ∫ ω, M ⊥ ω ∂μ :=
-    funext fun t ↦ (hM.integral_stoppedProcess_eq_of_dominated hcont hτ t hg (hle t)).2
+    funext fun t ↦ (hM.integrable_stoppedProcess_and_integral_eq_of_norm_le hcont hτ t hg (hle t)).2
   rw [← integral_indicator hmeas]
   exact tendsto_nhds_unique hlim (by rw [hconst]; exact tendsto_const_nhds)
 

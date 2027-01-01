@@ -37,7 +37,7 @@ theorem logLaplace_map_const_mul (hB : IsPreBrownianReal B P) (σ s : ℝ) :
 `√(2 q / σ²)`. Both sides are zero for `q < 0` or `σ = 0`. -/
 theorem logLaplaceRightInv_map_const_mul (hB : IsPreBrownianReal B P) (σ q : ℝ) :
     logLaplaceRightInv (P.map fun ω ↦ σ * B 1 ω) q = √(2 * q / σ ^ 2) := by
-  rw [(hB.hasLaw_const_mul_eval σ 1).map_eq, mul_one, logLaplaceRightInv_gaussianReal_zero,
+  rw [(hB.hasLaw_const_mul_eval σ 1).map_eq, mul_one, logLaplaceRightInv_gaussianReal_zero_mean,
     NNReal.coe_mk]
 
 end ProbabilityTheory.IsPreBrownianReal

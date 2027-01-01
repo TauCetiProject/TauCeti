@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.BrownianMotion.LevyTriplet
+public import Mathlib.Probability.BrownianMotion.Basic
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Basic
+import TauCeti.Probability.BrownianMotion.LevyTriplet
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
 
 /-!

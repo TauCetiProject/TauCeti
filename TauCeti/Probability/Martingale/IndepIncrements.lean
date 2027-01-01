@@ -52,7 +52,7 @@ private theorem Adapted.condExp_comp_div_eq_of_indep_sub {Ω ι E 𝕜 : Type*}
     rw [ProbabilityTheory.IndepFun_iff_Indep]
     exact ProbabilityTheory.indep_of_indep_of_le (hindep hst) le_rfl (hX s).comap_le
   have hct : ct = A * cs :=
-    hXY.integral_comp_eq_mul hf hadd (hfs.mono (ℱ.le s)).aestronglyMeasurable
+    hXY.integral_comp_eq_integral_comp_sub_mul hf hadd (hfs.mono (ℱ.le s)).aestronglyMeasurable
   have hct_ne : ct ≠ 0 := hne t
   have hA_ne : A ≠ 0 := left_ne_zero_of_mul (hct ▸ hct_ne)
   have hA_int : Integrable (fun ω ↦ f (X t ω - X s ω)) μ :=

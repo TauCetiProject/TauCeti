@@ -9,6 +9,7 @@ public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Brownian
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.FirstPassage
 import TauCeti.Probability.BrownianMotion.LogLaplace
 import TauCeti.Probability.BrownianMotion.Version
+import TauCeti.Probability.InfinitelyDivisible.Gaussian
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
 
 /-!
@@ -38,7 +39,7 @@ of this deterministic time gives the right inverse `Φ(q) = q / c` for `q ≥ 0`
 example {c : ℝ} (hc : 0 < c) {x : Cadlag ℝ} (hx : ∀ t, x t = -c * t) :
     (∀ a, firstPassageBelow a x = ENNReal.ofReal (a / c)) ∧
       ∀ q, 0 ≤ q → logLaplaceRightInv ((Measure.dirac x).map fun y ↦ y 1) q = q / c := by
-  have hT (a : ℝ) := firstPassageBelow_eq_of_forall_eq_neg_mul (a := a) hc hx
+  have hT (a : ℝ) := firstPassageBelow_eq_ofReal_div_of_forall_eq_neg_mul (a := a) hc hx
   refine ⟨hT, fun q hq ↦ ?_⟩
   let P : Measure Unit := Measure.dirac ()
   have hTtrip : HasLevyTriplet (P.map fun _ : Unit ↦ x 1) (.gaussian (-c) 0) := by
@@ -116,6 +117,6 @@ example {Q : Measure (Cadlag ℝ)} (hQ : IsSpectrallyPositive (fun t (x : Cadlag
     {a : ℝ} (ha : 0 < a) :
     Q {x | firstPassageBelow a x ≠ ⊤} < 1 ↔
       ∃ s, 0 < s ∧ logLaplace (Q.map fun x ↦ x 1) s < 0 := by
-  exact hQ.measure_firstPassageBelow_lt_one_iff ha
+  exact hQ.measure_firstPassageBelow_ne_top_lt_one_iff ha
 
 end TauCeti.Examples.SpectrallyPositive
