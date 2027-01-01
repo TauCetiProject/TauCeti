@@ -81,8 +81,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   the versions for the Morse complexes, under the same hypothesis on `Γ`.
 * `IsMorseSmale.exists_isRepresenting_and_quasiIso_morseToCubicalChains_comp_cubicalToSingular`:
   for some chain systems, the mod-two unstable manifold map followed by `cubicalToSingular` is a
-  quasi-isomorphism, and induces an isomorphism from mod-two Morse homology to singular homology in
-  every degree.
+  quasi-isomorphism. It therefore induces an isomorphism from mod-two Morse homology to singular
+  homology in every degree.
 * `IsMorseSmale.exists_quasiIso_morseComplex_singularChains`,
   `IsMorseSmale.nonempty_morseHomology_iso_singularHomology`: the same comparison, with the map
   forgotten.
@@ -542,8 +542,8 @@ points of consecutive index the coefficient `1`, and chains `Γ` of the Latour c
 representing their fundamental classes. For these, the map which sends a critical point to the chain
 of its compactified unstable manifold (`cubicalChainModuleLof_morseToCubicalChains_f_single`),
 followed by the comparison `cubicalToSingular` with simplicial singular chains, is a
-quasi-isomorphism, and the map it induces from Morse homology to singular homology is an isomorphism
-in every degree. Independence of the induced map from `c`, `S` and `Γ` is not part of the
+quasi-isomorphism. This named map therefore induces an isomorphism from Morse homology to singular
+homology in every degree. Independence of the induced map from `c`, `S` and `Γ` is not part of the
 statement. -/
 theorem exists_isRepresenting_and_quasiIso_morseToCubicalChains_comp_cubicalToSingular
     [Countable ι] :
@@ -562,14 +562,12 @@ theorem exists_isRepresenting_and_quasiIso_morseToCubicalChains_comp_cubicalToSi
         (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
         (fun x : criticalPoints 𝓘(ℝ, E) f ↦ hX.morseLatourCellBoundary c x) Γ ν ∧
       QuasiIso (h.morseToCubicalChains hf hdense hc hS Γ ≫
-        (cubicalToSingular (ZMod 2)).app (TopCat.of M)) ∧
-      ∀ n : ℕ, IsIso (homologyMap (h.morseToCubicalChains hf hdense hc hS Γ ≫
-        (cubicalToSingular (ZMod 2)).app (TopCat.of M)) n) := by
+        (cubicalToSingular (ZMod 2)).app (TopCat.of M)) := by
   obtain ⟨μ, hμ, S, hS, ν, hν, Γ, hΓ⟩ :=
     h.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting hf hc hdense (ZMod 2)
   have hS' := h.zeroEquiv_chain_apply_eq_one_of_isRepresenting hf hc (ZMod 2) hμ hS
   have := h.quasiIso_morseToCubicalChains hf hdense hc hS' Γ hν hΓ
-  exact ⟨S, hS', ν, Γ, hν, hΓ, inferInstance, fun _ ↦ inferInstance⟩
+  exact ⟨S, hS', ν, Γ, hν, hΓ, inferInstance⟩
 
 end Map
 
@@ -582,13 +580,13 @@ theorem exists_quasiIso_morseComplex_singularChains :
     ∃ φ : h.morseComplex hf ⟶ (singularChains (ZMod 2)).obj (TopCat.of M), QuasiIso φ := by
   have := hf.finite_criticalPoints.fintype
   obtain ⟨c, hc, hdense⟩ := hf.exists_levels
-  obtain ⟨_, _, _, _, _, _, hφ, _⟩ :=
+  obtain ⟨_, _, _, _, _, _, hφ⟩ :=
     h.exists_isRepresenting_and_quasiIso_morseToCubicalChains_comp_cubicalToSingular hf hdense hc
   exact ⟨_, hφ⟩
 
 /-- **Mod-two Morse homology is singular homology**, `HMₙ(f; ZMod 2) ≅ Hₙ(M; ZMod 2)` in every
 degree `n`. This statement only says that some isomorphism exists. That the map induced by the
-chains of the unstable manifolds is one is
+chains of the unstable manifolds is one follows from
 `exists_isRepresenting_and_quasiIso_morseToCubicalChains_comp_cubicalToSingular`. -/
 theorem nonempty_morseHomology_iso_singularHomology (n : ℕ) :
     Nonempty ((h.morseComplex hf).homology n ≅
