@@ -17,8 +17,8 @@ import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Representatives
 /-!
 # Rational parabolic subgroups in Galois-stable conjugacy classes
 
-Let `G` be a connected affine group of finite type over a field `k`, and let `L` be an algebraically
-closed extension of `k` such that `k` is the fixed field of `Aut(L/k)`. This holds for every
+Let `G` be a smooth connected affine group over a field `k`, and let `L` be an algebraically closed
+extension of `k` such that `k` is the fixed field of `Aut(L/k)`. This holds for every
 algebraically closed extension of a perfect field (`TauCeti.IsAlgClosed.isGaloisGroup`), in
 particular for an algebraic closure. The automorphisms of `L` over `k` act on the conjugacy classes
 of parabolic subgroups of `G_L` under `G(L)`. This file compares the classes that they fix with the
@@ -75,7 +75,7 @@ namespace TauCeti.HopfIdeal
 universe u
 
 variable {k L : Type u} [Field k] [Field L] [Algebra k L]
-  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Smooth k H]
   {B Q : HopfIdeal k H} {C P : HopfIdeal L (CommHopfAlgCat.baseChange (K := L) H)} [IsAlgClosed L]
 
 section Descent
@@ -94,7 +94,7 @@ private theorem IsBorelOver.existsUnique_le_baseChangeHopfIdeal (hB : IsBorelOve
       (.of_connectedSpace k H)
   have hB' := isBorelOver_iff_isBorelOverAlgClosed.mp (hB.baseChange L)
   exact hB'.existsUnique_le_and_exists_conjugate_eq
-    (fun _ ↦ hB'.conjugate_eq_self_iff_of_connectedSpace.mp)
+    (fun _ ↦ hB'.conjugate_eq_self_iff_of_smooth_of_connectedSpace.mp)
     (isBorelOver_iff_isBorelOverAlgClosed.mp hC) hPC
 
 variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
@@ -142,8 +142,9 @@ theorem IsParabolicOver.existsUnique_conjugate_eq_baseChangeHopfIdeal
     (isParabolicOver_iff_isParabolicOverAlgClosed.mp hP).exists_le_isBorelOverAlgClosed
   obtain ⟨Q, ⟨hQB, g, hg⟩, huniq⟩ := hB.existsUnique_conjugate_eq_baseChangeHopfIdeal
     (isBorelOver_iff_isBorelOverAlgClosed.mpr hC) hPC hP'
-  exact ⟨Q, ⟨⟨(hB.isParabolicOver.isParabolicOver_baseChangeHopfIdeal_iff hQB).mp (hg ▸ hP.conjugate g), hQB⟩, g,
-    hg⟩, fun Q' h ↦ huniq Q' ⟨h.1.2, h.2⟩⟩
+  have hQ := (hB.isParabolicOver.isParabolicOver_baseChangeHopfIdeal_iff hQB).mp
+    (hg ▸ hP.conjugate g)
+  exact ⟨Q, ⟨⟨hQ, hQB⟩, g, hg⟩, fun Q' h ↦ huniq Q' ⟨h.1.2, h.2⟩⟩
 
 variable (L) in
 /-- **Rational parabolic subgroups and Galois-stable conjugacy classes.** Let `B` be a Borel
@@ -213,8 +214,9 @@ theorem IsBorelOver.coe_galoisStableParabolicConjugacyClassEquiv_symm_apply_eq_i
   · rintro rfl
     exact ⟨((hB.galoisStableParabolicConjugacyClassEquiv L).symm O).property.2, h.mp rfl⟩
   · rintro ⟨hQB, hQO⟩
-    exact congrArg Subtype.val ((h (Q' := ⟨Q,
-      (hB.isParabolicOver.isParabolicOver_baseChangeHopfIdeal_iff hQB).mp (O.property _ hQO).1, hQB⟩)).mpr hQO)
+    have hQ := (hB.isParabolicOver.isParabolicOver_baseChangeHopfIdeal_iff hQB).mp
+      (O.property _ hQO).1
+    exact congrArg Subtype.val ((h (Q' := ⟨Q, hQ, hQB⟩)).mpr hQO)
 
 /-- **Parabolic subgroups of an inner form.** Let `B` be a Borel subgroup of `G` over `k`, let
 `ψ : G_L ≃ G'_L` be an inner twist and let `P` be a parabolic subgroup of `G'` over `k`. There is
