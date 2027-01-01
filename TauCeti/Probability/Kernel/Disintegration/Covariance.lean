@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Kernel.Disintegration.Basic
+public import TauCeti.MeasureTheory.Function.L2Space.Integral
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.MeasureTheory.Function.Holder
 
@@ -29,7 +29,6 @@ the adjoint of `C_XY`, it follows that `⟪g, C_YX h⟫ = ⟪f, C_XX h⟫` for e
   `u(x) = E[v(x, y) | x]` almost surely and `v φ` is integrable.
 * `MeasureTheory.Measure.integral_inner_smul_fst_eq_of_ae_eq_integral`: `C_XX f = C_XY g` if `f`
   represents the conditional expectation of `⟪g, ψ y⟫`.
-* `MeasureTheory.MemLp.inner_integral_inner_smul_comm`: `C_YX` and `C_XY` are adjoint to each other.
 * `MeasureTheory.Measure.inner_integral_inner_smul_eq_of_ae_eq_integral`:
   `⟪g, C_YX h⟫ = ⟪f, C_XX h⟫` if `f` represents the conditional expectation of `⟪g, ψ y⟫`.
 
@@ -44,7 +43,7 @@ the adjoint of `C_XY`, it follows that `⟪g, C_YX h⟫ = ⟪f, C_XX h⟫` for e
 public section
 
 open MeasureTheory ProbabilityTheory
-open scoped InnerProductSpace
+open scoped ENNReal InnerProductSpace
 
 namespace MeasureTheory
 
@@ -61,48 +60,34 @@ theorem Measure.integral_smul_fst_eq_of_ae_eq_integral {𝕜 E : Type*} [RCLike 
   by_cases hE : CompleteSpace E
   swap
   · simp [integral_of_not_completeSpace hE]
-  by_cases h : SFinite ρ.fst ∧ IsSFiniteKernel κ
-  · obtain ⟨_, _⟩ := h
-    have hρ := ρ.disintegrate κ
-    nth_rw 2 [← hρ]
-    rw [Measure.integral_compProd (hρ.symm ▸ hv)]
-    refine integral_congr_ae (hu.mono fun x hx ↦ ?_)
-    simp only [hx, integral_smul_const]
-  · -- Otherwise the composition product `ρ.fst ⊗ₘ κ = ρ` is zero by convention.
-    have h0 : ρ = 0 := by
-      rw [← ρ.disintegrate κ]
-      by_cases hs : SFinite ρ.fst
-      · exact Measure.compProd_of_not_isSFiniteKernel _ _ fun hκ ↦ h ⟨hs, hκ⟩
-      · exact Measure.compProd_of_not_sfinite _ _ hs
-    simp [h0]
+  by_cases h0 : ρ = 0
+  · simp [h0]
+  have := Measure.IsCondKernel.isSFiniteKernel ρ κ h0
+  have : SFinite ρ := by rw [← ρ.disintegrate κ]; infer_instance
+  have hρ := ρ.disintegrate κ
+  nth_rw 2 [← hρ]
+  rw [Measure.integral_compProd (hρ.symm ▸ hv)]
+  refine integral_congr_ae (hu.mono fun x hx ↦ ?_)
+  simp only [hx, integral_smul_const]
 
-variable {Ω H G : Type*} [MeasurableSpace Ω] [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+variable {H G : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   [NormedAddCommGroup G] [InnerProductSpace ℝ G]
 
 /-- **The covariance identity.** Let `κ` be a conditional kernel of a measure `ρ` on `X × Y`, and
-let `φ` and `ψ` be square integrable under the marginals of `ρ`, with values in real inner product
-spaces. If `⟪f, φ x⟫ = ∫ ⟪g, ψ y⟫ dκ(x)` for almost every `x`, then
+let `φ` and `ψ` have Hölder-conjugate integrability exponents under the marginals of `ρ`, with
+values in real inner product spaces. If `⟪f, φ x⟫ = ∫ ⟪g, ψ y⟫ dκ(x)` for almost every `x`, then
 `E[⟪f, φ x⟫ φ x] = E[⟪g, ψ y⟫ φ x]`. -/
 theorem Measure.integral_inner_smul_fst_eq_of_ae_eq_integral (ρ : Measure (X × Y))
-    (κ : Kernel X Y) [ρ.IsCondKernel κ] {φ : X → H} {ψ : Y → G} (hφ : MemLp φ 2 ρ.fst)
-    (hψ : MemLp ψ 2 ρ.snd) {f : H} {g : G}
+    (κ : Kernel X Y) [ρ.IsCondKernel κ] {p q : ℝ≥0∞} [p.HolderConjugate q]
+    {φ : X → H} {ψ : Y → G} (hφ : MemLp φ p ρ.fst) (hψ : MemLp ψ q ρ.snd) {f : H} {g : G}
     (hf : ∀ᵐ x ∂ρ.fst, ⟪f, φ x⟫_ℝ = ∫ y, ⟪g, ψ y⟫_ℝ ∂κ x) :
-    ∫ x, ⟪f, φ x⟫_ℝ • φ x ∂ρ.fst = ∫ z, ⟪g, ψ z.2⟫_ℝ • φ z.1 ∂ρ :=
-  ρ.integral_smul_fst_eq_of_ae_eq_integral κ hf <|
+    ∫ x, ⟪f, φ x⟫_ℝ • φ x ∂ρ.fst = ∫ z, ⟪g, ψ z.2⟫_ℝ • φ z.1 ∂ρ := by
+  have : q.HolderConjugate p := ENNReal.HolderTriple.symm
+  exact ρ.integral_smul_fst_eq_of_ae_eq_integral κ hf <|
     ((hψ.comp_measurePreserving ⟨measurable_snd, rfl⟩).const_inner g).integrable_smul
       (hφ.comp_measurePreserving ⟨measurable_fst, rfl⟩)
 
 variable [CompleteSpace H] [CompleteSpace G]
-
-/-- **The two cross-covariance operators are adjoint to each other.** For square integrable `φ` and
-`ψ` with values in real Hilbert spaces, `⟪g, E[⟪h, φ⟫ ψ]⟫ = ⟪h, E[⟪g, ψ⟫ φ]⟫`. -/
-theorem MemLp.inner_integral_inner_smul_comm {μ : Measure Ω} {φ : Ω → H} {ψ : Ω → G}
-    (hφ : MemLp φ 2 μ) (hψ : MemLp ψ 2 μ) (h : H) (g : G) :
-    ⟪g, ∫ ω, ⟪h, φ ω⟫_ℝ • ψ ω ∂μ⟫_ℝ = ⟪h, ∫ ω, ⟪g, ψ ω⟫_ℝ • φ ω ∂μ⟫_ℝ := by
-  have h₁ : Integrable (fun ω ↦ ⟪h, φ ω⟫_ℝ • ψ ω) μ := (hφ.const_inner h).integrable_smul hψ
-  have h₂ : Integrable (fun ω ↦ ⟪g, ψ ω⟫_ℝ • φ ω) μ := (hψ.const_inner g).integrable_smul hφ
-  rw [← integral_inner h₁, ← integral_inner h₂]
-  simp only [real_inner_smul_right, mul_comm]
 
 /-- **Cross-covariance and conditional expectation.** Let `κ` be a conditional kernel of a measure
 `ρ` on `X × Y`, and let `φ` and `ψ` be square integrable under the marginals of `ρ`, with values in

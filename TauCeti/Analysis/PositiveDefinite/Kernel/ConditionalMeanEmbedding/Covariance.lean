@@ -27,8 +27,8 @@ an element of the Kolmogorov space of `l` need not lie in the Kolmogorov space o
 
 ## Main results
 
-* `Matrix.PosSemidef.covariance_condExp_eq`: `C_XX f = C_XY g` for square integrable feature
-  maps.
+* `Matrix.PosSemidef.covariance_condExp_eq`: `C_XX f = C_XY g` for feature maps with
+  Hölder-conjugate integrability exponents.
 * `Matrix.PosSemidef.inner_integral_inner_smul_kolmogorovFeature_eq_apply`: `⟪g, C_YX h⟫ = f x` if
   `C_XX h = Φ x`.
 * `Matrix.PosSemidef.ae_inner_integral_inner_smul_kolmogorovFeature_eq_integral`: the conditional
@@ -45,7 +45,7 @@ an element of the Kolmogorov space of `l` need not lie in the Kolmogorov space o
 public section
 
 open MeasureTheory ProbabilityTheory
-open scoped InnerProductSpace
+open scoped ENNReal InnerProductSpace
 
 namespace Matrix.PosSemidef
 
@@ -53,13 +53,16 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {k : X → X → 
 
 variable {ρ : Measure (X × Y)} {κ : Kernel X Y} [ρ.IsCondKernel κ]
 
-/-- **The covariance identity behind conditional mean embeddings.** Let `Φ` and `Ψ` be square
-integrable under the marginals of `ρ`; for a finite measure this holds in particular for continuous
-kernels, bounded on the diagonal, on second-countable spaces. If `f` in the Kolmogorov space of `k`
+/-- **The covariance identity behind conditional mean embeddings.**
+Let `Φ` and `Ψ` have Hölder-conjugate integrability exponents under the marginals of `ρ`.
+For a finite measure this holds for continuous kernels bounded on the diagonal on second-countable
+spaces with measurable open sets (`OpensMeasurableSpace X` and `OpensMeasurableSpace Y`).
+If `f` in the Kolmogorov space of `k`
 represents `x ↦ E[g y | x]`, then `C_XX f = C_XY g`, that is,
 `E[⟪f, Φ x⟫ Φ x] = E[⟪g, Ψ y⟫ Φ x]`. -/
 theorem covariance_condExp_eq (hk : Matrix.PosSemidef k) (hl : Matrix.PosSemidef l)
-    (hΦ : MemLp hk.kolmogorovFeature 2 ρ.fst) (hΨ : MemLp hl.kolmogorovFeature 2 ρ.snd)
+    {p q : ℝ≥0∞} [p.HolderConjugate q]
+    (hΦ : MemLp hk.kolmogorovFeature p ρ.fst) (hΨ : MemLp hl.kolmogorovFeature q ρ.snd)
     {g : hl.KolmogorovSpace} {f : hk.KolmogorovSpace}
     (hf : ∀ᵐ x ∂ρ.fst, ⟪f, hk.kolmogorovFeature x⟫_ℝ =
       ∫ y, ⟪g, hl.kolmogorovFeature y⟫_ℝ ∂κ x) :

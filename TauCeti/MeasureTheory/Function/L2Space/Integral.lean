@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -31,6 +32,20 @@ open MeasureTheory
 open scoped ENNReal InnerProductSpace
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- The two cross-covariance operators of real Hilbert space valued functions with
+Hölder-conjugate integrability exponents are adjoint to each other. -/
+theorem MeasureTheory.MemLp.inner_integral_inner_smul_comm {H G : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+    [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G]
+    {p q : ℝ≥0∞} [p.HolderConjugate q] {φ : α → H} {ψ : α → G}
+    (hφ : MemLp φ p μ) (hψ : MemLp ψ q μ) (h : H) (g : G) :
+    ⟪g, ∫ ω, ⟪h, φ ω⟫_ℝ • ψ ω ∂μ⟫_ℝ = ⟪h, ∫ ω, ⟪g, ψ ω⟫_ℝ • φ ω ∂μ⟫_ℝ := by
+  have h₁ : Integrable (fun ω ↦ ⟪h, φ ω⟫_ℝ • ψ ω) μ := (hφ.const_inner h).integrable_smul hψ
+  have : q.HolderConjugate p := ENNReal.HolderTriple.symm
+  have h₂ : Integrable (fun ω ↦ ⟪g, ψ ω⟫_ℝ • φ ω) μ := (hψ.const_inner g).integrable_smul hφ
+  rw [← integral_inner h₁, ← integral_inner h₂]
+  simp only [real_inner_smul_right, mul_comm]
 
 /-- The `L²` pairing with an element equal almost everywhere to `g` is `∫ f g`. -/
 theorem MeasureTheory.L2.inner_eq_integral_mul {f d : Lp ℝ 2 μ} {g : α → ℝ}
