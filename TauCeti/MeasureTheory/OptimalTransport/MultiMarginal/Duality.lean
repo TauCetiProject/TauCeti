@@ -9,10 +9,12 @@ public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.OptimalTransport.MultiMarginal.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.MultiMarginal.Finite.Duality
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.MeasurableSpace.Metric
 import TauCeti.MeasureTheory.OptimalTransport.CTransform.Basic
+import TauCeti.Probability.ProbabilityMassFunction.Finite
 
 /-!
 # Multi-marginal Kantorovich duality
@@ -22,9 +24,9 @@ product `∀ i, X i`. The multi-marginal transport problem minimizes `∫ c dγ`
 multi-marginal couplings `γ` of the laws `μ i`; its dual maximizes `∑ i, ∫ φ i dμ i` over the
 families of potentials `φ i : X i → ℝ` with `∑ i, φ i (x i) ≤ c x` for every configuration `x`.
 
-* *Weak duality* holds for every multi-coupling and every family of integrable potentials
-  satisfying the constraint almost everywhere: integrating the constraint against `γ` gives
-  `∑ i, ∫ φ i dμ i ≤ ∫ c dγ`.
+* *Weak duality* holds for every multi-coupling `γ`, every `γ`-integrable cost and every family
+  of integrable potentials satisfying the constraint `γ`-almost everywhere: integrating the
+  constraint against `γ` gives `∑ i, ∫ φ i dμ i ≤ ∫ c dγ`.
 * *Strong duality* holds when the spaces are compact pseudometric spaces whose open sets are
   measurable and the cost is continuous: the infimum of the primal problem is the supremum of the
   dual values of the *continuous* feasible families, and also of the integrable ones. This is
@@ -108,15 +110,6 @@ section Smoothing
 
 variable [Fintype ι]
 
-/-- Evaluating a family of potentials at a configuration updated in the coordinate `j` splits off
-the potential of that coordinate. -/
-private theorem sum_apply_update [DecidableEq ι] (φ : ∀ i, X i → ℝ) (x : ∀ i, X i) (j : ι)
-    (t : X j) :
-    ∑ i, φ i (Function.update x j t i) = φ j t + ∑ i ∈ Finset.univ.erase j, φ i (x i) := by
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j), Function.update_self]
-  exact congrArg _ (Finset.sum_congr rfl fun i hi ↦ by
-    rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)])
-
 /-- In a feasible family for a cost bounded above, every potential is bounded above. -/
 private theorem exists_forall_le_of_forall_sum_le [∀ i, Nonempty (X i)] {c : (∀ i, X i) → ℝ}
     {K : ℝ} (hK : ∀ x, c x ≤ K) {φ : ∀ i, X i → ℝ} (hfeas : ∀ x, ∑ i, φ i (x i) ≤ c x)
@@ -125,7 +118,7 @@ private theorem exists_forall_le_of_forall_sum_le [∀ i, Nonempty (X i)] {c : (
   let x₀ : ∀ i, X i := fun i ↦ Classical.arbitrary (X i)
   refine ⟨K - ∑ i ∈ Finset.univ.erase j, φ i (x₀ i), fun t ↦ ?_⟩
   have h := (hfeas (Function.update x₀ j t)).trans (hK _)
-  rw [sum_apply_update] at h
+  rw [Finset.sum_apply_update_of_mem (Finset.mem_univ j)] at h
   linarith
 
 variable [∀ i, PseudoMetricSpace (X i)] [∀ i, CompactSpace (X i)] {c : (∀ i, X i) → ℝ}
@@ -158,7 +151,7 @@ private theorem exists_continuous_update_dominating [∀ i, Nonempty (X i)] [Dec
       (CompactSpace.uniformContinuous_of_continuous hc'c) hbdd).continuous,
     fun t ↦ le_ciInf fun y ↦ ?_, fun x ↦ ?_⟩
   · have h := hfeas (Function.update y a t)
-    rw [sum_apply_update] at h
+    rw [Finset.sum_apply_update_of_mem (Finset.mem_univ a)] at h
     simp only [hc', hS]
     linarith
   · rw [← Finset.add_sum_erase _ _ (Finset.mem_univ a), Function.update_self]
@@ -173,8 +166,7 @@ private theorem exists_continuous_update_dominating [∀ i, Nonempty (X i)] [Dec
 /-- **Smoothing a feasible family of potentials.** On finitely many nonempty compact pseudometric
 spaces, with a continuous cost `c`, every family of potentials `φ i` with
 `∑ i, φ i (x i) ≤ c x` for all `x` is dominated pointwise by a family of *continuous* potentials
-satisfying the same constraint. Each improved potential is an infimal `c`-transform against the
-others, so it inherits the modulus of continuity of the cost. -/
+satisfying the same constraint. -/
 theorem exists_continuous_feasible_family_dominating [∀ i, Nonempty (X i)] (hc : Continuous c)
     {φ : ∀ i, X i → ℝ} (hfeas : ∀ x, ∑ i, φ i (x i) ≤ c x) :
     ∃ ψ : ∀ i, X i → ℝ, (∀ i, Continuous (ψ i)) ∧ (∀ x, ∑ i, ψ i (x i) ≤ c x) ∧
@@ -212,16 +204,6 @@ variable [Fintype ι] [DecidableEq ι] [∀ i, MeasurableSpace (X i)] {n : ι �
   {q : ∀ i, X i → Fin (n i)}
   {μ : ∀ i, Measure (X i)} {p : ∀ i, PMF (Fin (n i))}
 
-/-- Regrouping a sum weighted by a probability mass function along a map `g`: the weights of the
-groups are those of the pushforward of the mass function. -/
-private theorem sum_smul_comp_eq_sum_map_smul {α β M : Type*} [Fintype α] [Fintype β]
-    [AddCommMonoid M] [Module ℝ≥0∞ M] (P : PMF α) (g : α → β) (f : β → M) :
-    ∑ a, P a • f (g a) = ∑ b, (P.map g) b • f b := by
-  classical
-  simp only [PMF.map_apply, tsum_fintype, Finset.sum_smul, ite_smul, zero_smul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun a _ ↦ by simp
-
 omit [Fintype ι] [DecidableEq ι] in
 /-- A configuration of cells carrying mass under a finite multi-coupling of the discretised
 marginals has cells of positive measure in every coordinate. -/
@@ -253,7 +235,7 @@ private theorem isMultiCoupling_sum_smul_pi_cond (hq : ∀ i, Measurable (q i))
       rw [Measure.map_smul _ (measurable_pi_apply i).aemeasurable,
         (measurePreserving_eval _ i).map_eq]
   rw [Finset.sum_congr rfl fun k _ ↦ hterm k,
-    sum_smul_comp_eq_sum_map_smul P.val (Function.eval i) fun t ↦ (μ i)[|q i ⁻¹' {t}],
+    PMF.sum_smul_comp_eq_sum_map_smul P.val (Function.eval i) fun t ↦ (μ i)[|q i ⁻¹' {t}],
     P.map_eval i]
   simp_rw [hp i]
   exact ProbabilityTheory.sum_meas_smul_cond_fiber (hq i) (μ i)

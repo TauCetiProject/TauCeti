@@ -21,6 +21,8 @@ marginal formulas of `TauCeti.Probability.ProbabilityMassFunction.Marginal`.
   on that finset is at most `M`.
 * `PMF.sum_toReal_mul_le_of_forall_le`, `PMF.abs_sum_toReal_mul_le`: on a finite type, a weighted
   sum of a function bounded above, or in absolute value, by `C` obeys the same bound.
+* `PMF.sum_smul_comp_eq_sum_map_smul`: regrouping a `p`-weighted finite sum along a map `g`
+  weights the groups by the pushforward `p.map g`.
 * `PMF.map_fst_apply_fintype`, `PMF.map_snd_apply_fintype`: the two marginals of a product PMF are
   its row and column sums whenever the factor being summed over is finite.
 * `PMF.map_fst_eq_iff_fintype`, `PMF.map_snd_eq_iff_fintype`: characterizations of prescribed
@@ -76,6 +78,16 @@ theorem abs_sum_toReal_mul_le [Fintype ι] (p : PMF ι) {ψ : ι → ℝ} {C : �
       refine (Finset.abs_sum_le_sum_abs _ _).trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
       rw [abs_mul, ENNReal.abs_toReal]
     _ ≤ C := p.sum_toReal_mul_le_of_forall_le hψ
+
+/-- Regrouping a sum weighted by a probability mass function along a map `g`: the weights of the
+groups are those of the pushforward of the mass function. -/
+theorem sum_smul_comp_eq_sum_map_smul {M : Type*} [Fintype ι] [Fintype κ] [AddCommMonoid M]
+    [Module ℝ≥0∞ M] (p : PMF ι) (g : ι → κ) (f : κ → M) :
+    ∑ a, p a • f (g a) = ∑ b, (p.map g) b • f b := by
+  classical
+  simp only [map_apply, tsum_fintype, Finset.sum_smul, ite_smul, zero_smul]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun a _ ↦ by simp
 
 variable (π : PMF (ι × κ))
 
