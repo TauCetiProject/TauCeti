@@ -72,31 +72,25 @@ local notation "L[" A ", " P "]" => Localization.Away (algebraMap O W[A, P] π)
 
 /-- The map `W_π(R^(♭,Q))[1/π] → W_π(S^(♭,Q'))[1/π]` induced by an `O`-algebra map `g : R → S`. -/
 noncomputable def mapAway (g : R →ₐ[O] S) : L[R, Q] →ₐ[O] L[S, Q'] :=
-  let φ : W[R, Q] →ₐ[O] W[S, Q'] := map (mapOfResidueField g)
-  have : IsLocalization.Away (φ (algebraMap O W[R, Q] π)) L[S, Q'] := by
-    rw [AlgHom.commutes]
-    infer_instance
-  IsLocalization.Away.mapₐ L[R, Q] L[S, Q'] φ (algebraMap O W[R, Q] π)
+  awayMap π (mapOfResidueField g)
 
 /-- `mapAway` extends the map `W_π(R^(♭,Q)) → W_π(S^(♭,Q'))`. -/
 @[simp]
 theorem mapAway_algebraMap (g : R →ₐ[O] S) (x : W[R, Q]) :
     mapAway π p f Q Q' g (algebraMap W[R, Q] L[R, Q] x) =
-      algebraMap W[S, Q'] L[S, Q'] (map (mapOfResidueField g : T[R, Q] →ₐ[O] T[S, Q']) x) := by
-  simp [mapAway, IsLocalization.Away.map]
+      algebraMap W[S, Q'] L[S, Q'] (map (mapOfResidueField g : T[R, Q] →ₐ[O] T[S, Q']) x) :=
+  awayMap_algebraMap _ x
 
 /-- The identity induces the identity. -/
 @[simp]
-theorem mapAway_id : mapAway π p f Q Q (AlgHom.id O R) = AlgHom.id O L[R, Q] :=
-  IsLocalization.algHom_ext (.powers (algebraMap O W[R, Q] π)) <| AlgHom.ext fun x ↦ by
-    simp [Algebra.algHom]
+theorem mapAway_id : mapAway π p f Q Q (AlgHom.id O R) = AlgHom.id O L[R, Q] := by
+  rw [mapAway, mapOfResidueField_id, awayMap_id]
 
 /-- `mapAway` respects composition. -/
 theorem mapAway_comp (h : S →ₐ[O] U) (g : R →ₐ[O] S) :
     mapAway π p f Q Q'' (h.comp g) =
-      (mapAway π p f Q' Q'' h).comp (mapAway π p f Q Q' g) :=
-  IsLocalization.algHom_ext (.powers (algebraMap O W[R, Q] π)) <| AlgHom.ext fun x ↦ by
-    simp [Algebra.algHom, mapOfResidueField_comp (P' := Q'.map (algebraMap O S)) h g]
+      (mapAway π p f Q' Q'' h).comp (mapAway π p f Q Q' g) := by
+  simp only [mapAway, mapOfResidueField_comp (P' := Q'.map (algebraMap O S)) h g, awayMap_comp]
 
 /-- The ideal of the untilt `R` is carried into the ideal of the untilt `S`. -/
 theorem untiltIdeal_le_comap_mapAway (g : R →ₐ[O] S) :

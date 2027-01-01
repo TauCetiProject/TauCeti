@@ -39,7 +39,8 @@ specialized. The change of uniformizer and the Frobenius are of this form.
 
 An isomorphism of coefficient algebras induces isomorphisms of ramified Witt vectors
 (`TauCeti.RamifiedWittVector.mapEquiv`) and of their localizations `W_π(A)[1/π]`
-(`TauCeti.RamifiedWittVector.awayMapEquiv`).
+(`TauCeti.RamifiedWittVector.awayMapEquiv`), which is the case of
+isomorphisms of the functoriality `TauCeti.RamifiedWittVector.awayMap` of `W_π(A)[1/π]`).
 
 Ramified Witt vectors with disjoint supports are added coordinatewise
 (`TauCeti.RamifiedWittVector.coeff_add_of_disjoint`).
@@ -440,38 +441,69 @@ theorem mapEquiv_trans (e : A ≃ₐ[O] B) (e' : B ≃ₐ[O] D) :
   simp
 
 variable (π) in
+/-- The map `W_π(A)[1/π] → W_π(B)[1/π]` induced by an algebra map `A → B`. -/
+noncomputable def awayMap (f : A →ₐ[O] B) :
+    Localization.Away (algebraMap O (W A) π) →ₐ[O] Localization.Away (algebraMap O (W B) π) :=
+  have : IsLocalization.Away (map f (algebraMap O (W A) π))
+      (Localization.Away (algebraMap O (W B) π)) := by
+    rw [AlgHom.commutes]
+    infer_instance
+  IsLocalization.Away.mapₐ _ _ (map f) (algebraMap O (W A) π)
+
+/-- `awayMap` extends the map `W_π(A) → W_π(B)`. -/
+@[simp]
+theorem awayMap_algebraMap (f : A →ₐ[O] B) (x : W A) :
+    awayMap π f (algebraMap _ _ x) = algebraMap _ _ (map f x) := by
+  simp [awayMap, IsLocalization.Away.map]
+
+/-- The identity induces the identity on `W_π(A)[1/π]`. -/
+@[simp]
+theorem awayMap_id : awayMap π (AlgHom.id O A) = AlgHom.id O _ :=
+  IsLocalization.algHom_ext (.powers (algebraMap O (W A) π)) <| AlgHom.ext fun x ↦ by
+    simp [Algebra.algHom]
+
+/-- `awayMap` preserves composition. -/
+theorem awayMap_comp (g : B →ₐ[O] D) (f : A →ₐ[O] B) :
+    awayMap π (g.comp f) = (awayMap π g).comp (awayMap π f) :=
+  IsLocalization.algHom_ext (.powers (algebraMap O (W A) π)) <| AlgHom.ext fun x ↦ by
+    simp [Algebra.algHom]
+
+variable (π) in
 /-- The isomorphism `W_π(A)[1/π] ≃ W_π(B)[1/π]` induced by an isomorphism `A ≃ B`. -/
 noncomputable def awayMapEquiv (e : A ≃ₐ[O] B) :
     Localization.Away (algebraMap O (W A) π) ≃ₐ[O] Localization.Away (algebraMap O (W B) π) :=
-  IsLocalization.algEquivOfAlgEquiv (M := .powers (algebraMap O (W A) π))
-    (T := .powers (algebraMap O (W B) π)) _ _ (mapEquiv e)
-    (by rw [Submonoid.map_powers, AlgEquiv.commutes])
+  .ofAlgHom (awayMap π (e : A →ₐ[O] B)) (awayMap π (e.symm : B →ₐ[O] A))
+    (by rw [← awayMap_comp, AlgEquiv.comp_symm, awayMap_id])
+    (by rw [← awayMap_comp, AlgEquiv.symm_comp, awayMap_id])
+
+/-- `awayMapEquiv` is the map `awayMap` induced by the isomorphism. -/
+theorem awayMapEquiv_apply (e : A ≃ₐ[O] B) (x : Localization.Away (algebraMap O (W A) π)) :
+    awayMapEquiv π e x = awayMap π (e : A →ₐ[O] B) x :=
+  (rfl)
 
 /-- `awayMapEquiv` extends the map `W_π(A) → W_π(B)`. -/
 @[simp]
 theorem awayMapEquiv_algebraMap (e : A ≃ₐ[O] B) (x : W A) :
     awayMapEquiv π e (algebraMap _ _ x) = algebraMap _ _ (map (e : A →ₐ[O] B) x) := by
-  rw [awayMapEquiv, IsLocalization.algEquivOfAlgEquiv_eq, mapEquiv_apply]
+  rw [awayMapEquiv_apply, awayMap_algebraMap]
 
 /-- The inverse of `awayMapEquiv` is induced by the inverse isomorphism. -/
 @[simp]
-theorem awayMapEquiv_symm (e : A ≃ₐ[O] B) : (awayMapEquiv π e).symm = awayMapEquiv π e.symm := by
-  rw [awayMapEquiv, IsLocalization.algEquivOfAlgEquiv_symm]
-  simp only [mapEquiv_symm, awayMapEquiv]
+theorem awayMapEquiv_symm (e : A ≃ₐ[O] B) : (awayMapEquiv π e).symm = awayMapEquiv π e.symm :=
+  (rfl)
 
 /-- The identity induces the identity on `W_π(A)[1/π]`. -/
 @[simp]
 theorem awayMapEquiv_refl : awayMapEquiv π (.refl : A ≃ₐ[O] A) = .refl :=
-  AlgEquiv.coe_toAlgHom_injective <| IsLocalization.algHom_ext (.powers (algebraMap O (W A) π)) <|
-    AlgHom.ext fun x ↦ by simp [Algebra.algHom]
+  AlgEquiv.ext fun x ↦ by simp [awayMapEquiv_apply]
 
 /-- `awayMapEquiv` preserves composition. -/
 theorem awayMapEquiv_trans (e : A ≃ₐ[O] B) (e' : B ≃ₐ[O] D) :
     awayMapEquiv π (e.trans e') = (awayMapEquiv π e).trans (awayMapEquiv π e') :=
-  AlgEquiv.coe_toAlgHom_injective <| IsLocalization.algHom_ext (.powers (algebraMap O (W A) π)) <|
-    AlgHom.ext fun x ↦ by
-      simpa [Algebra.algHom] using
-        congrArg (algebraMap _ _) (DFunLike.congr_fun (mapEquiv_trans (π := π) e e') x)
+  AlgEquiv.ext fun x ↦ by
+    have h : ((e.trans e' : A ≃ₐ[O] D) : A →ₐ[O] D) = (e' : B →ₐ[O] D).comp (e : A →ₐ[O] B) :=
+      AlgHom.ext fun a ↦ by simp
+    simp only [awayMapEquiv_apply, AlgEquiv.trans_apply, h, awayMap_comp, AlgHom.comp_apply]
 
 /-- Taking a ghost component commutes with an algebra map on coefficients. -/
 @[simp]

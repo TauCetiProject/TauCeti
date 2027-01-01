@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Group.Pow
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Completion
 
+import TauCeti.RingTheory.AdicCompletion.Algebra
+
 /-!
 # The completed local ring of the relative annulus at an untilt is `B_dR⁺`
 
@@ -326,8 +328,8 @@ theorem eq_fontaineThetaIntervalRing (h : IsDistinguishedAt v c ρ (We ξ))
     rw [fontaineThetaIntervalRing_apply]
     refine (h.fontaineThetaBDeRhamPlus_eq_of_forall_toIntervalRing hpow hπ hc hr hs hA' hA'' e hρ hξ
       hθB ?_).symm
-    rw [AlgEquiv.apply_symm_apply]
-    exact AdicCompletion.evalOneₐ_of _ b
+    rw [AlgEquiv.apply_symm_apply, AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply,
+      AdicCompletion.evalOneₐ_of]
 
 /-- **The functions on the annulus which vanish at the untilt** are the multiples of `ξ`. -/
 @[simp]
@@ -337,17 +339,12 @@ theorem ker_fontaineThetaIntervalRing (h : IsDistinguishedAt v c ρ (We ξ))
       Ideal.span {ιB (We ξ)} := by
   have hfg : (untiltIdeal π R p d Q).FG :=
     untiltIdeal_eq_span π R p d Q hξ ▸ Submodule.fg_span_singleton _
-  have hmap := Ideal.map_span
-    (algebraMap B (AdicCompletion (Ideal.span {ιB (We ξ)}) B)) {ιB (We ξ)}
-  rw [Set.image_singleton] at hmap
   ext b
   rw [RingHom.mem_ker, RingHom.coe_coe, fontaineThetaIntervalRing_apply,
     ← mem_bDeRhamPlusIdeal_iff_of_fg π R p d Q C hfg, ← pow_one (bDeRhamPlusIdeal π R p d Q),
     ← h.pow_dvd_bDeRhamPlusEquivIntervalRingCompletion_iff hpow hπ hc hr hs hA' hA'' e hρ hξ,
-    AlgEquiv.apply_symm_apply, pow_one, ← Ideal.mem_span_singleton, ← hmap,
-    ← AdicCompletion.ker_evalOneₐ_eq_map _ (Submodule.fg_span_singleton _), RingHom.mem_ker,
-    ← Ideal.Quotient.eq_zero_iff_mem]
-  exact Eq.congr_left (AdicCompletion.evalOneₐ_of _ b)
+    AlgEquiv.apply_symm_apply, AdicCompletion.algebraMap_pow_dvd_algebraMap_iff, pow_one,
+    Ideal.mem_span_singleton]
 
 /-- If Fontaine's map is surjective after inverting `π`, so is evaluation at the untilt. So the
 untilt `B_[r,s] ⧸ (ξ)` is then `R[1/π]`. -/
