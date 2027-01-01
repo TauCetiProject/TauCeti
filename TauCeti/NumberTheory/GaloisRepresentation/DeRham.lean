@@ -25,6 +25,10 @@ need to identify the full field of constants of the action of j.
 For coefficients in a commutative ℚₚ-algebra E, first restrict scalars to ℚₚ.
 A nontrivial free extension of E preserves and reflects the test.
 
+For a representation of Gal(PadicAlgCl p / K), pulled back along the restriction to
+Gal(PadicAlgCl p / ℚₚ), the test is surjectivity of the comparison map for the Galois action of
+Gal(PadicAlgCl p / K) on B_dR (`Representation.isDeRham_restrictScalarsHom_iff`).
+
 ## References
 
 * O. Brinon and B. Conrad, *CMI Summer School notes on p-adic Hodge theory* (2009), Chapter 5.
@@ -123,5 +127,34 @@ theorem isDeRham_baseChange_iff {E : Type*} [CommRing E] [Algebra ℚ_[p] E]
   let := MulSemiringAction.compHom B j
   have : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
   exact periodComparison_baseChange_surjective_iff (F := ℚ_[p]) (S := E') B ℚ_[p] τ
+
+/-- **The de Rham condition for representations of `G_K`.** A representation of
+`Gal(PadicAlgCl p / K)` is de Rham through the restriction to `Gal(PadicAlgCl p / ℚ_p)` if and only
+if its comparison map over `ℚ_p` is surjective for the Galois action of `Gal(PadicAlgCl p / K)`
+on `B_dR`: restricting scalars does not change the action. -/
+theorem isDeRham_restrictScalarsHom_iff {K : Type*} [Field K] [Algebra ℚ_[p] K]
+    [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
+    (τ : Representation ℚ_[p] (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) V) :
+    τ.IsDeRham p (AlgEquiv.restrictScalarsHom ℚ_[p]) ↔
+      Function.Surjective (τ.periodComparison B ℚ_[p]) := by
+  let j : (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :=
+    AlgEquiv.restrictScalarsHom ℚ_[p]
+  -- The action pulled back along `j` is the action of `Gal(PadicAlgCl p / K)` on `B_dR`.
+  have h (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : B ⊗[ℚ_[p]] V) :
+      (letI := MulSemiringAction.compHom B j
+       letI : SMulCommClass _ ℚ_[p] B := SMul.comp.smulCommClass j
+       τ.periodAction B g x) = τ.periodAction B g x := by
+    have hA : (letI := MulSemiringAction.compHom B j
+        letI : SMulCommClass _ ℚ_[p] B := SMul.comp.smulCommClass j
+        MulSemiringAction.toAlgHom ℚ_[p] B g) = MulSemiringAction.toAlgHom ℚ_[p] B g :=
+      AlgHom.ext fun b ↦ PadicComplexInt.restrictScalars_smul_bDeRham g b
+    refine Eq.trans ?_ (hA ▸ (periodAction_apply τ g x).symm)
+    let := MulSemiringAction.compHom B j
+    have : SMulCommClass _ ℚ_[p] B := SMul.comp.smulCommClass j
+    exact periodAction_apply τ g x
+  rw [isDeRham_iff_span_eq_top, periodComparison_surjective_iff_span_eq_top]
+  refine Eq.congr_left (congrArg (Submodule.span B) (Set.ext fun x ↦ ?_))
+  rw [SetLike.mem_coe, mem_periodInvariants_iff, Set.mem_ofPred_eq]
+  exact forall_congr' fun g ↦ by rw [h]
 
 end Representation

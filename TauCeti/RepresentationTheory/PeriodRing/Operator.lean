@@ -27,6 +27,10 @@ facts control such an operator:
   identifying `B'` with the kernel of `N` and compatible with the scalars `E` (that is,
   `φ (algebraMap E B' e) = algebraMap E B e`), the kernel of the induced operator is the image of
   `D_{B'}(V)` in `D_B(V)`.
+  If moreover `E` is a field, `B` is a regular period ring with field of invariants `E` and `φ`
+  has an `F`-algebra retraction, the comparison map for `B'` is surjective if and only if the one
+  for `B` is and the induced operator vanishes: this is how being de Rham is compared with being
+  almost de Rham, and being crystalline with being semistable.
 
 ## Main definitions
 
@@ -41,10 +45,16 @@ such as derivations of `B`, and preserve `D_B(V)` because they commute with `G`.
 
 * `Representation.coe_periodInvariantsRTensor_pow_apply`: its iterates are induced by the iterates
   of `N`.
+* `Representation.periodInvariantsRTensor_pow_eq_zero_congr_scalars`: whether a power of it
+  vanishes does not depend on the scalars `E`.
+* `Representation.periodInvariants.map_periodInvariantsRTensor`: it is natural in `V`.
 * `Representation.isNilpotent_periodInvariantsRTensor`: it is nilpotent when `N` is locally
   nilpotent and `D_B(V)` is finitely generated.
 * `Representation.ker_periodInvariantsRTensor`: its kernel is the image of `D_{B'}(V)` when `B'` is
   the kernel of `N`.
+* `Representation.periodComparison_surjective_iff_of_exact`: if moreover `B` is regular and
+  `B' → B` has a retraction, `V` is `B'`-admissible if and only if it is `B`-admissible and the
+  induced operator vanishes.
 
 ## References
 
@@ -105,6 +115,40 @@ theorem isNilpotent_periodInvariantsRTensor [Module.Finite E (ρ.periodInvariant
       zero_tmul]) (x : B ⊗[F] V)
   exact ⟨n, Subtype.ext <| by rw [coe_periodInvariantsRTensor_pow_apply, hn, Submodule.coe_zero]⟩
 
+/-- A power of the induced operator vanishes if and only if the same power of `N ⊗ id` kills every
+`G`-invariant vector of `B ⊗[F] V`. -/
+theorem periodInvariantsRTensor_pow_eq_zero_iff (n : ℕ) :
+    ρ.periodInvariantsRTensor N hN hNE ^ n = 0 ↔
+      ∀ x : B ⊗[F] V, (∀ g : G, ρ.periodAction B g x = x) → (N.rTensor V ^ n) x = 0 := by
+  refine ⟨fun h x hx ↦ ?_, fun h ↦ LinearMap.ext fun x ↦ Subtype.ext ?_⟩
+  · have := congrArg Subtype.val
+      (LinearMap.congr_fun h ⟨x, ρ.mem_periodInvariants_iff.mpr hx⟩)
+    rwa [coe_periodInvariantsRTensor_pow_apply, LinearMap.zero_apply, Submodule.coe_zero] at this
+  · rw [coe_periodInvariantsRTensor_pow_apply, h x (ρ.mem_periodInvariants_iff.mp x.prop),
+      LinearMap.zero_apply, Submodule.coe_zero]
+
+/-- **Vanishing of a power of the induced operator does not depend on the scalars**: the
+operators induced by `N` over two rings `E` and `E'` of `G`-invariant scalars of `B` are both
+`N ⊗ id` on the same `G`-invariant vectors. -/
+theorem periodInvariantsRTensor_pow_eq_zero_congr_scalars {E' : Type*} [CommSemiring E']
+    [Algebra E' B] [SMulCommClass G E' B] (hNE' : ∀ (e : E') (b : B), N (e • b) = e • N b)
+    (n : ℕ) :
+    ρ.periodInvariantsRTensor N hN hNE ^ n = 0 ↔ ρ.periodInvariantsRTensor N hN hNE' ^ n = 0 := by
+  rw [periodInvariantsRTensor_pow_eq_zero_iff, periodInvariantsRTensor_pow_eq_zero_iff]
+
+/-- **Naturality of the induced operator**: it commutes with the map
+`D_B(V) → D_B(V₂)` induced by an intertwining map `f : V → V₂`. -/
+theorem periodInvariants.map_periodInvariantsRTensor [SMulCommClass F E B] {V₂ : Type*}
+    [AddCommMonoid V₂] [Module F V₂] {ρ₂ : Representation F G V₂} (f : ρ.IntertwiningMap ρ₂)
+    (x : ρ.periodInvariants B E) :
+    periodInvariants.map B E f (ρ.periodInvariantsRTensor N hN hNE x) =
+      ρ₂.periodInvariantsRTensor N hN hNE (periodInvariants.map B E f x) := by
+  refine Subtype.ext ?_
+  simp only [periodInvariants.coe_map, coe_periodInvariantsRTensor_apply]
+  induction (x : B ⊗[F] V) using TensorProduct.inductionOn with
+  | tmul b v => simp
+  | add y z hy hz => simp only [map_add, hy, hz]
+
 end CommSemiring
 
 section Field
@@ -144,6 +188,54 @@ theorem ker_periodInvariantsRTensor {B' : Type*} [CommRing B'] [Algebra F B']
   · rintro ⟨y, rfl⟩
     refine Subtype.ext <| (hexV _).mpr ⟨y.val, ?_⟩
     rw [coe_periodInvariantsMap]
+
+/-- **`B'`-admissibility is `B`-admissibility with vanishing induced operator.** Let `F` and `E` be
+fields and `φ : B' →ₐ[F] B` a `G`-equivariant `F`-algebra homomorphism, compatible with the
+scalars `E`, whose image is the kernel of `N` and which has an `F`-algebra retraction
+`ev : B →ₐ[F] B'`. If `B` is a regular period ring with field of invariants `E`, the comparison map
+`B' ⊗ D_{B'}(V) → B' ⊗[F] V` is surjective if and only if `B ⊗ D_B(V) → B ⊗[F] V` is surjective
+and the operator induced by `N` on `D_B(V)` vanishes. For instance, a representation is de Rham if
+and only if it is almost de Rham with vanishing monodromy. -/
+theorem periodComparison_surjective_iff_of_exact {E : Type*} [Field E] [Algebra E B]
+    [SMulCommClass F E B] [SMulCommClass G E B] (hNE : ∀ (e : E) (b : B), N (e • b) = e • N b)
+    {B' : Type*} [CommRing B'] [Algebra F B'] [MulSemiringAction G B'] [SMulCommClass G F B']
+    [Algebra E B'] [SMulCommClass F E B'] [SMulCommClass G E B']
+    (h : TauCeti.IsRegularPeriodRing F E G B)
+    (φ : B' →ₐ[F] B) (hφ : ∀ (g : G) (b : B'), g • φ b = φ (g • b))
+    (hφE : ∀ e : E, φ (algebraMap E B' e) = algebraMap E B e) (hexact : Function.Exact φ N)
+    (ev : B →ₐ[F] B') (hev : ev.comp φ = AlgHom.id F B') :
+    Function.Surjective (ρ.periodComparison B' E) ↔
+      Function.Surjective (ρ.periodComparison B E) ∧ ρ.periodInvariantsRTensor N hN hNE = 0 := by
+  have hφinj : Function.Injective φ :=
+    Function.LeftInverse.injective (g := ev) (AlgHom.congr_fun hev)
+  rw [← LinearMap.ker_eq_top, ρ.ker_periodInvariantsRTensor N hN hNE φ hφ hφE hφinj hexact,
+    LinearMap.range_eq_top]
+  constructor
+  · intro hs
+    -- `E ⊗[E] D_{B'}(V) → D_B(V)` is surjective since `B` is regular.
+    have hcomp : (periodInvariantsMap ρ φ hφ (RingHom.id E) hφE).comp
+        (_root_.TensorProduct.lid E (ρ.periodInvariants B' E)).toLinearMap =
+        periodInvariantsMapBaseChange ρ φ hφ E E hφE :=
+      TensorProduct.ext' fun e x ↦ by
+        rw [periodInvariantsMapBaseChange_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          TensorProduct.lid_tmul, map_smul]
+        refine congrArg (e • ·) (Subtype.ext ?_)
+        rw [coe_periodInvariantsMap, coe_periodInvariantsMap]
+    have hsurj := periodInvariantsMapBaseChange_surjective ρ φ hφ hφE h hs
+    rw [← hcomp, LinearMap.coe_comp] at hsurj
+    exact ⟨periodComparison_surjective_of_algHom ρ φ hφ E E hs, hsurj.of_comp⟩
+  · -- `ev ⊗ id` sends `D_B(V)`, all of which comes from `D_{B'}(V)`, back into `D_{B'}(V)`, and
+    -- the images of `D_B(V)` span `B' ⊗[F] V`.
+    rintro ⟨hs, hf⟩
+    rw [periodComparison_surjective_iff_span_eq_top, eq_top_iff,
+      ← span_rTensor_periodInvariants_eq_top E ρ ev hs, Submodule.span_le]
+    rintro _ ⟨x, rfl⟩
+    obtain ⟨y, rfl⟩ := hf x
+    refine Submodule.subset_span ?_
+    dsimp only
+    rw [coe_periodInvariantsMap, ← LinearMap.rTensor_comp_apply, ← AlgHom.comp_toLinearMap, hev,
+      AlgHom.toLinearMap_id, LinearMap.rTensor_id, LinearMap.id_apply]
+    exact y.prop
 
 end Field
 

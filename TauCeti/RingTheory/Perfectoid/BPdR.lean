@@ -50,8 +50,9 @@ Changing the compatible system `ε` multiplies `t` by some `u ∈ ℤ_pˣ`, and 
 
 * `TauCeti.BPdR p`: the ring `B_pdR = B_dR[log t]`, with `TauCeti.BPdR.logT p` the element `log t`
   and `TauCeti.BPdR.polynomialEquiv` the identification with `B_dR[X]`.
-* `TauCeti.BPdR.instMulSemiringAction`: the action of `Gal(PadicAlgCl p / K)`; it is `ℚ_p`-linear,
-  and `K`-linear (`TauCeti.BPdR.smulCommClass_of_algebraMap_eq`).
+* `TauCeti.BPdR.instMulSemiringAction`: the action of `Gal(PadicAlgCl p / K)`; it is linear over
+  every ring of scalars of `B_dR` on which the action on `B_dR` is, such as `ℚ_p` and `K`
+  (`TauCeti.BPdR.instSMulCommClass`).
 * `TauCeti.BPdR.monodromy p`: the derivation `ν`.
 
 ## Main results
@@ -250,15 +251,6 @@ instance instSMulCommClass {R : Type*} [CommSemiring R] [Algebra R BdR]
     SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) R (BPdR p) :=
   MulSemiringAction.smulCommClass_of_smulDistribClass R BdR _ _
 
-/-- The action of `Gal(PadicAlgCl p / K)` on `B_pdR` is `K`-linear, where `K` acts on `B_dR` through
-its embedding in `B_dR⁺`. -/
-theorem smulCommClass_of_algebraMap_eq [Algebra K BdR]
-    (hK : ∀ a : K, algebraMap K BdR a = algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) BdR
-      (PadicAlgCl.toBDeRhamPlus p (algebraMap K (PadicAlgCl p) a))) :
-    SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) K (BPdR p) :=
-  have := PadicComplexInt.smulCommClass_bDeRham_of_algebraMap_eq hK
-  MulSemiringAction.smulCommClass_of_smulDistribClass K BdR _ _
-
 end Galois
 
 section Monodromy
@@ -356,7 +348,8 @@ theorem forall_smul_eq_iff {x : BPdR p} :
       ∃ a : K, x = algebraMap BdR (BPdR p) (algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) BdR
         (PadicAlgCl.toBDeRhamPlus p (algebraMap K (PadicAlgCl p) a))) := by
   let := PadicComplexInt.algebraBDeRham p K
-  have := smulCommClass_of_algebraMap_eq (PadicComplexInt.algebraMap_algebraBDeRham p K)
+  have := PadicComplexInt.smulCommClass_bDeRham_of_algebraMap_eq
+    (PadicComplexInt.algebraMap_algebraBDeRham p K)
   have h := Set.ext_iff.mp (isRegularPeriodRing
     (PadicComplexInt.algebraMap_algebraBDeRham p K)).fixedPoints_eq_range_algebraMap x
   exact h.trans (exists_congr fun a ↦ eq_comm)
