@@ -377,16 +377,36 @@ variable {L : T ⥤ C} {L' : S ⥤ C}
 @[simp] lemma inlFunctor_comp_collageFunctor (F : LabelledBordism t s L L' R) :
     letI := Collage.category F.isBordism
     Collage.inlFunctor F.isBordism ⋙ F.collageFunctor = L := by
-  exact Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
+  let := Collage.partialOrder F.isBordism
+  let := Collage.category F.isBordism
+  refine Functor.hext (fun a => ?_) (fun a a' f => ?_)
+  · simp only [Functor.comp_obj, Collage.inlFunctor_obj, collageFunctor_obj_inl]
+  · -- The left inclusion and collage object projections give the endpoints of `L.map f`.
+    apply heq_of_eq
+    rw [Functor.comp_map]
+    exact (congrArg (fun g => F.collageFunctor.map g)
+      (Collage.inlFunctor_map F.isBordism f)).trans
+      ((collageFunctor_map_inl_inl F _).trans
+        (congrArg (fun g => L.map g) (Subsingleton.elim _ _)))
 
 /-- The collage functor restricts to the labelling of the target. -/
 @[simp] lemma inrFunctor_comp_collageFunctor (F : LabelledBordism t s L L' R) :
     letI := Collage.category F.isBordism
     Collage.inrFunctor F.isBordism ⋙ F.collageFunctor = L' := by
-  exact Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
+  let := Collage.partialOrder F.isBordism
+  let := Collage.category F.isBordism
+  refine Functor.hext (fun b => ?_) (fun b b' f => ?_)
+  · simp only [Functor.comp_obj, Collage.inrFunctor_obj, collageFunctor_obj_inr]
+  · -- The right inclusion and collage object projections give the endpoints of `L'.map f`.
+    apply heq_of_eq
+    rw [Functor.comp_map]
+    exact (congrArg (fun g => F.collageFunctor.map g)
+      (Collage.inrFunctor_map F.isBordism f)).trans
+      ((collageFunctor_map_inr_inr F _).trans
+        (congrArg (fun g => L'.map g) (Subsingleton.elim _ _)))
 
 /-- The labelled bordism induced by a functor on the collage of a bordism, whose source and target
-labellings are the restrictions of the functor along `Collage.inl` and `Collage.inr`. -/
+labellings are its restrictions along `Collage.inlFunctor` and `Collage.inrFunctor`. -/
 def ofCollageFunctor (h : t.IsBordism s R)
     (F : @Functor (Collage R) (Collage.category h) C _) :
     letI := Collage.category h
@@ -414,17 +434,27 @@ the corresponding cross morphism. -/
     (F : @Functor (Collage R) (Collage.category h) C _) :
     letI := Collage.category h
     (ofCollageFunctor h F).collageFunctor = F := by
+  let := Collage.partialOrder h
+  let := Collage.category h
   refine @Functor.hext (Collage R) (Collage.category h) C _ _ _ ?_ ?_
   · intro x
-    obtain ⟨a, rfl⟩ | ⟨b, rfl⟩ := x.eq_inl_or_inr <;> rfl
+    obtain ⟨a, rfl⟩ | ⟨b, rfl⟩ := x.eq_inl_or_inr
+    · simp only [collageFunctor_obj_inl, Functor.comp_obj, Collage.inlFunctor_obj]
+    · simp only [collageFunctor_obj_inr, Functor.comp_obj, Collage.inrFunctor_obj]
   · intro x y f
     obtain ⟨a, rfl⟩ | ⟨a, rfl⟩ := x.eq_inl_or_inr <;>
       obtain ⟨b, rfl⟩ | ⟨b, rfl⟩ := y.eq_inl_or_inr
-    · rfl
-    · rfl
+    · apply heq_of_eq
+      rw [collageFunctor_map_inl_inl, Functor.comp_map, Collage.inlFunctor_map]
+      exact congrArg (fun g => F.map g) (Subsingleton.elim _ _)
+    · apply heq_of_eq
+      rw [collageFunctor_map_inl_inr, ofCollageFunctor_mapRel]
+      exact congrArg (fun g => F.map g) (Subsingleton.elim _ _)
     · exact (Collage.not_inr_le_inl
         (@leOfHom (Collage R) (Collage.partialOrder h).toPreorder _ _ f)).elim
-    · rfl
+    · apply heq_of_eq
+      rw [collageFunctor_map_inr_inr, Functor.comp_map, Collage.inrFunctor_map]
+      exact congrArg (fun g => F.map g) (Subsingleton.elim _ _)
 
 /-- The labelled bordism induced by the collage functor of `F` has the same label morphisms
 as `F`. -/
@@ -711,8 +741,12 @@ lemma comp_rel (f : X ⟶ Y) (g : Y ⟶ Z) : Hom.rel (f ≫ g) = Relation.Comp (
 @[expose] def forget : LBord C ⥤ TBord where
   obj X := X.toTBord
   map f := ⟨Hom.rel f, Hom.labelled f |>.isBordism⟩
-  map_id _ := (rfl)
-  map_comp _ _ := (rfl)
+  map_id X := TBord.hom_ext (by
+    change Hom.rel (𝟙 X) = _
+    rw [id_rel, TBord.id_rel])
+  map_comp f g := TBord.hom_ext (by
+    change Hom.rel (f ≫ g) = _
+    rw [comp_rel, TBord.comp_rel])
 
 /-- Forgetting labels keeps the underlying coordinate 1-truss. -/
 @[simp] lemma forget_obj (X : LBord C) : forget.obj X = X.toTBord := (rfl)
@@ -825,11 +859,15 @@ variable {C : Type u} [Category.{v} C] {D : Type*} [Category D]
     Hom.labelled ((mapLabels G).map f) = (Hom.labelled f).mapLabels G :=
   (rfl)
 
-/-- Forgetting labels commutes with change of labels. -/
+/-- Forgetting labels after changing them along `G` agrees with forgetting the original
+labels. -/
 lemma mapLabels_comp_forget (G : C ⥤ D) : mapLabels G ⋙ forget = forget (C := C) :=
-  Functor.hext (fun _ => rfl) (fun _ _ f => heq_of_eq (TBord.hom_ext (by
-    simp only [Functor.comp_map, forget_map_rel, mapLabels_map_rel]
-    rfl)))
+  Functor.hext (fun X => mapLabels_obj_toTBord G X) fun _ _ f =>
+    -- The object projections of composition, `mapLabels` and `forget` give
+    -- definitionally equal endpoints for the map comparison.
+    heq_of_eq (TBord.hom_ext (by
+      simp only [Functor.comp_map, forget_map_rel]
+      exact mapLabels_map_rel G f))
 
 /-- Change of labels along the identity functor is the identity. -/
 lemma mapLabels_id : mapLabels (𝟭 C) = 𝟭 (LBord C) :=
