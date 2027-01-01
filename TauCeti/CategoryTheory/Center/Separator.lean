@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
-public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import TauCeti.CategoryTheory.Center.Linear
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.ModuleEmbedding.GabrielPopescu
@@ -25,15 +24,8 @@ projective separator, this is the computation of the centre of `C` from a progen
 form it identifies the centre of a Bernstein block with the centre of the endomorphism ring of a
 faithfully projective object.
 
-More generally, let `F` be a functor that preserves epimorphisms and the coproducts which cover the
-objects of its source by a separating class. A natural transformation from `F` is then determined by
-its components on that class. Central endomorphisms are the case of the identity functor, where no
-coproducts are needed.
-
 ## Main declarations
 
-* `CategoryTheory.ObjectProperty.IsSeparating.natTrans_ext`: natural transformations out of such a
-  functor that agree on a separating class are equal.
 * `CategoryTheory.IsSeparator.catCenter_ext`: central endomorphisms that agree on a separator are
   equal.
 * `CategoryTheory.IsSeparator.bijective_appCenterAlgHom`: evaluation at a separator `P`, as the
@@ -58,26 +50,6 @@ namespace CategoryTheory
 section Category
 
 variable {C : Type u} [Category.{v} C]
-
-open Limits in
-/-- Let `P` be a separating class of objects, and suppose that for every object `V` the coproduct of
-the sources of all morphisms from objects of `P` to `V` exists. If `F` preserves these coproducts
-and epimorphisms, then two natural transformations from `F` that agree on `P` are equal. -/
-theorem ObjectProperty.IsSeparating.natTrans_ext {D : Type*} [Category* D] {P : ObjectProperty C}
-    (hP : P.IsSeparating) {F G : C ⥤ D} [F.PreservesEpimorphisms]
-    [∀ V, HasCoproduct (P.coproductFromFamily V)]
-    [∀ V, PreservesColimit (Discrete.functor (P.coproductFromFamily V)) F]
-    {α β : F ⟶ G} (h : ∀ X, P X → α.app X = β.app X) : α = β := by
-  ext V
-  have := hP.epi_coproductFrom V
-  have compat {X Y : C} (f : X ⟶ Y) (e : α.app X = β.app X) :
-      F.map f ≫ α.app Y = F.map f ≫ β.app Y := by
-    rw [α.naturality, β.naturality, e]
-  refine (cancel_epi (F.map (P.coproductFrom V))).1 (compat _ ?_)
-  refine (isColimitOfPreserves F (coproductIsCoproduct (P.coproductFromFamily V))).hom_ext ?_
-  rintro ⟨i⟩
-  simp only [Functor.mapCocone_ι_app, Cofan.mk_ι_app]
-  exact compat (Sigma.ι (P.coproductFromFamily V) i) (h _ i.left.property)
 
 /-- Two central endomorphisms that agree on the objects of a separating class are equal. -/
 theorem ObjectProperty.IsSeparating.catCenter_ext {S : ObjectProperty C} (hS : S.IsSeparating)

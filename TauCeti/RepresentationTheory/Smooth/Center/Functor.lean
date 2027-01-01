@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.Center.Basic
-import TauCeti.CategoryTheory.Center.Separator
+import TauCeti.CategoryTheory.Generator.NatTrans
 import TauCeti.RepresentationTheory.Smooth.Grothendieck
 
 /-!
@@ -62,10 +62,8 @@ theorem app_eq_map_iff_ofMulAction_quotient [SeparatelyContinuousMul M]
       (Discrete.equivalence (equivShrink.{max u v} (CostructuredArrow P.ι W))).symm F
     inferInstance
   -- Both actions are natural endomorphisms of `F`.
-  let α : F ⟶ F := { app W := z.app (F.obj W), naturality _ _ f := z.naturality (F.map f) }
-  let β : F ⟶ F :=
-    { app W := F.map (y.app W)
-      naturality _ _ f := by simp only [← F.map_comp, y.naturality] }
+  let α : F ⟶ F := Functor.whiskerLeft F z.asHom
+  let β : F ⟶ F := Functor.whiskerRight y.asHom F
   have hαβ : α = β := hP.natTrans_ext fun X hX ↦ by
     obtain ⟨K⟩ := hX
     exact h K.val K.property

@@ -9,6 +9,8 @@ public import Mathlib.Algebra.DirectSum.Decomposition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FilteredAlgebra.ExponentClass
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.OperatorCategory.FullSymbol
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Linear
+import TauCeti.LinearAlgebra.Submodule.Independent
 import TauCeti.Topology.Circle.AddCircle
 
 /-!
@@ -121,9 +123,11 @@ theorem mem_fullSymbolsOfExponentClass_iff_exists_fullSymbolsOfOrder
 /-- **The full symbol detects the exponent class.** -/
 @[simp]
 theorem fullSymbol_map_mem_fullSymbolsOfExponentClass_iff {f : X ⟶ Y} :
-    (fullSymbol n M).map f ∈ fullSymbolsOfExponentClass c X Y ↔ f ∈ homOfExponentClass c X Y := by
-  simp only [mem_fullSymbolsOfExponentClass_iff_exists_fullSymbolsOfOrder,
-    mem_homOfExponentClass_iff_exists_homOfOrder, fullSymbol_map_mem_fullSymbolsOfOrder_iff]
+    (fullSymbol n M).map f ∈ fullSymbolsOfExponentClass c X Y ↔ f ∈ homOfExponentClass c X Y :=
+  (smoothingIdeal n M).quotientFunctor_map_mem_map_iff fun _ hf ↦
+    mem_homOfExponentClass_iff.2 <|
+      sectionSmoothingPseudodifferentialOperators_le_exponentClass c
+        (mem_smoothingIdeal_hom_iff.1 ((MorphismIdeal.mem_homSubmodule ℂ _ _).1 hf))
 
 /-- Full symbols of order `m` have the exponent class of `m`. -/
 theorem fullSymbolsOfOrder_le_fullSymbolsOfExponentClass (m : ℝ) :
@@ -163,17 +167,12 @@ theorem comp_mem_fullSymbolsOfExponentClass
 /-- **The full symbols of distinct exponent classes are linearly independent.** -/
 theorem iSupIndep_fullSymbolsOfExponentClass :
     iSupIndep fun c ↦ fullSymbolsOfExponentClass c X Y := by
-  rw [iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero]
-  intro s a ha h0 c hc
-  choose! f hf hfa using ha
-  rw [← hfa c hc]
-  refine (smoothingIdeal n M).quotientFunctor_map_eq_zero_iff.2 <| mem_smoothingIdeal_hom_iff.2 <|
-    mem_sectionSmoothingPseudodifferentialOperators_of_sum_exponentClass_mem
-      (c := id) (Set.injOn_id _) (P := fun c ↦ (f c).toLinearMap)
-      (fun d hd ↦ mem_homOfExponentClass_iff.1 (hf d hd)) ?_ hc
-  rw [← toLinearMap_sum, ← mem_smoothingIdeal_hom_iff,
-    ← (smoothingIdeal n M).quotientFunctor_map_eq_zero_iff, Functor.map_sum, ← h0]
-  exact Finset.sum_congr rfl hfa
+  refine (LinearMap.iSupIndep_map_iff _).2 fun s f hf h c hc ↦ ?_
+  simp only [LinearMap.mem_ker, Functor.coe_mapLinearMap,
+    MorphismIdeal.quotientFunctor_map_eq_zero_iff, mem_smoothingIdeal_hom_iff,
+    toLinearMap_sum] at h ⊢
+  exact mem_sectionSmoothingPseudodifferentialOperators_of_sum_exponentClass_mem (c := id)
+    (Set.injOn_id _) (fun c hc ↦ mem_homOfExponentClass_iff.1 (hf c hc)) h hc
 
 /-- **Every full symbol is a finite sum of full symbols of exponent classes.** -/
 theorem iSup_fullSymbolsOfExponentClass : ⨆ c, fullSymbolsOfExponentClass c X Y = ⊤ :=
@@ -188,8 +187,9 @@ theorem isInternal_fullSymbolsOfExponentClass [DecidableEq UnitAddCircle] :
   DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
     iSupIndep_fullSymbolsOfExponentClass iSup_fullSymbolsOfExponentClass
 
-/-- The grading of the full symbols from `X` to `Y` by exponent class. -/
-instance [DecidableEq UnitAddCircle] :
+/-- **The morphisms of the full symbol category are graded by `ℝ/ℤ`.** The component of degree `c`
+of a full symbol is its part of exponent class `c`. -/
+instance instDecompositionFullSymbolsOfExponentClass [DecidableEq UnitAddCircle] :
     DirectSum.Decomposition fun c ↦ fullSymbolsOfExponentClass c X Y :=
   (isInternal_fullSymbolsOfExponentClass X Y).chooseDecomposition
 

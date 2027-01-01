@@ -89,9 +89,9 @@ instance finiteType_prodTorusFactor [∀ k, Algebra.FiniteType R (H k)] :
 /-- The product of smooth affine groups with a split torus is smooth. -/
 theorem smooth_iteratedTensorProduct_prodTorusFactor [Finite κ] (h : ∀ k, Algebra.Smooth R (H k)) :
     Algebra.Smooth R (CommHopfAlgCat.iteratedTensorProduct.{u, u} R (prodTorusFactor H m)) :=
-  CommHopfAlgCat.smooth_iteratedTensorProduct.{u, u} R _ fun
+  CommHopfAlgCat.smooth_iteratedTensorProduct.{u, u} (h := fun
     | none => SplitTorus.algebraSmooth_coordinateRing R _
-    | some k => h k
+    | some k => h k)
 
 /-! ### The split maximal torus -/
 
@@ -178,7 +178,7 @@ theorem projectFactor_none_prodTorus_coordinateMap :
 theorem definingIdeal_prodTorus :
     (prodTorus T φ).definingIdeal = ⨆ k, (T k).definingIdeal.map
       (CommHopfAlgCat.includeFactor.{u, u} R (prodTorusFactor H m) (some k)).hom := by
-  rw [prodTorus_eq_pi, definingIdeal_pi]
+  rw [prodTorus_eq_pi, definingIdeal_pi, HopfIdeal.pi_def]
   -- `HopfIdeal` is not a complete lattice, so `iSup_option` applies only to the underlying ideals.
   refine HopfIdeal.ext fun x ↦ ?_
   rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal]
