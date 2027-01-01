@@ -505,37 +505,23 @@ says that the projection is bijective on path components when `Y` is simply conn
 theorem bijective_homotopyGroupMap_proj {n : ℕ} (h₁ : Subsingleton (π_ n Y y))
     (h₂ : Subsingleton (π_ (n + 1) Y y)) {x : X} (hx : proj f y e = x) :
     Function.Bijective (HomotopyGroup.map (N := Fin n) (proj f y) hx) := by
-  obtain _ | m := n
-  · -- The projection is a fibration whose fibres, equivalent to `Ω Y`, are path-connected.
-    have := (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero y).2 h₁
-    have := (pathConnectedSpace_loopSpace_iff_subsingleton_pi1 y).2 h₂
-    have hp : (proj f y).IsNConnected 1 :=
-      (isNConnected_iff_of_mem_serreFibrations (p := _root_.TopCat.ofHom (proj f y))
-        (isHurewiczFibration_proj.{0} f y).mem_serreFibrations 1).2 fun x ↦ by
-          have hF := (projFiberHomotopyEquivLoopSpace f y x
-            (PathConnectedSpace.somePath _ _)).symm.pathConnectedSpace
-          refine ⟨hF.nonempty, fun e k hk ↦ ?_⟩
-          obtain rfl : k = 0 := by omega
-          exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero e).1 hF
-    exact (HomotopyGroup.bijective_map_congr rfl rfl hx).1
-      ⟨hp.map_injective (Fin 0) (by simp) e, hp.map_surjective (Fin 0) (by simp) e⟩
   -- The homotopy fibre is the fibre of the endpoint fibration `MappingPathSpace f → Y`, and the
   -- source projection of `MappingPathSpace f` is a weak homotopy equivalence.
   let p : _root_.TopCat.of X ⟶ .of Y := _root_.TopCat.ofHom f
   let h : MappingPathFiber f y ≃ₜ p.replacement.fiber y := (p.replacementFiberHomeomorph y).symm
-  have hi : Function.Bijective (HomotopyGroup.map (N := Fin (m + 1)) (p.replacementIncl y)
+  have hi : Function.Bijective (HomotopyGroup.map (N := Fin n) (p.replacementIncl y)
       (rfl : p.replacementIncl y e = (h e).val)) :=
     HomotopyGroup.map_comp_map_of_comp_eq (p.fiberι_comp_replacementFiberHomeomorph_symm y)
       (TopCat.Hom.fiberι_apply p.replacement y (h e)) rfl rfl ▸
         (bijective_homotopyGroupMap_fiberι_of_mem_serreFibrations
           (MappingPathSpace.mem_serreFibrations_endpoint f) h₁ h₂ (h e)).comp
-            (h.isWeakHomotopyEquivalence.bijective (m + 1) e)
+            (h.isWeakHomotopyEquivalence.bijective n e)
   have hr : (MappingPathSpace.proj f).comp (p.replacementIncl y) = proj f y :=
     p.proj_comp_replacementIncl y
   have hx' : MappingPathSpace.proj f (h e).val = x := (DFunLike.congr_fun hr e).trans hx
   rw [← HomotopyGroup.map_comp_map_of_comp_eq hr hx' rfl hx]
   exact ((HomotopyGroup.bijective_map_congr rfl rfl hx').1
-    ((MappingPathSpace.isWeakHomotopyEquivalence_proj f).bijective (m + 1) _)).comp hi
+    ((MappingPathSpace.isWeakHomotopyEquivalence_proj f).bijective n _)).comp hi
 
 /-! ### Exactness on fundamental groups -/
 

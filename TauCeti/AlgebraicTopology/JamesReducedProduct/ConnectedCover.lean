@@ -41,10 +41,11 @@ every `n` and `r`. When `(r + 1) c ≥ 2`, its loop map `Ω(J_r W⟨n⟩) → Ω
 `((r + 1) c - 2)`-connected. So the spaces `Ω(J_r W⟨n⟩)` approximate the double loop space
 `Ω²(ΣW⟨n + 1⟩)`, with connectivity growing linearly in `r`.
 
-For `W = Sᵈ`, `d ≥ 2`, and `n = d`, the space `Ω P` is an Eilenberg--Mac Lane space `K(ℤ, d)`
+For `W = Sᵈ`, `d ≥ 1`, and `n = d`, the space `Ω P` is an Eilenberg--Mac Lane space `K(ℤ, d)`
 (`TauCeti.ReducedSuspension.isEilenbergMacLaneSpace_loopSpace_killHomotopyGroups_sphere`), and
-`J_r Sᵈ⟨d⟩` for `r ≥ 1` is the homotopy fibre of a map `J_r Sᵈ → K(ℤ, d)` which is an isomorphism on
-`π_d`. For `S²` it is the `2`-connected cover of `J_r S²`, and `Ω(J_r S²⟨2⟩) → Ω²(ΣS²⟨3⟩)` is
+`J_r Sᵈ⟨d⟩` is the homotopy fibre of a map `J_r Sᵈ → K(ℤ, d)`, which is an isomorphism on `π_d` for
+`d + 2 ≤ (r + 1) d`, that is, for `r ≥ 1` if `d ≥ 2` and for `r ≥ 2` if `d = 1`. For `S²` and
+`r ≥ 1` it is the `2`-connected cover of `J_r S²`, and `Ω(J_r S²⟨2⟩) → Ω²(ΣS²⟨3⟩)` is
 `2 r`-connected. Many authors write `X⟨m⟩` for the `(m - 1)`-connected cover of `X`; the last two
 covers are then `J_r S²⟨3⟩` and `S³⟨4⟩`.
 
@@ -400,8 +401,8 @@ variable {ι : Type u} [Fintype ι] {d : ℕ} (h : Fintype.card ι = d + 1)
 
 /-- **The homotopy groups of `J_r Sᵈ → Ω P`**, for the Postnikov section `P` of `ΣSᵈ` which keeps
 the homotopy groups up to dimension `n + 1`: the map is an isomorphism on `π_k` for `k ≤ n` with
-`k + 2 ≤ (r + 1) d`. For `n = d ≥ 2`, where `Ω P` is a `K(ℤ, d)`, and `r ≥ 1` these are all
-`k ≤ d`. -/
+`k + 2 ≤ (r + 1) d`. For `n = d ≥ 1`, where `Ω P` is a `K(ℤ, d)`, these are all `k ≤ d` if `r ≥ 2`,
+or if `r = 1` and `d ≥ 2`. -/
 theorem bijective_homotopyGroupMap_filtrationPostnikovMap_sphere {n r k : ℕ} (hk : k ≤ n)
     (hr : k + 2 ≤ (r + 1) * d) :
     Function.Bijective (HomotopyGroup.map (N := Fin k) (filtrationPostnikovMap u hu n r)
