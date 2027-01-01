@@ -31,7 +31,9 @@ inclusions and isomorphisms by which operators on Euclidean function spaces are 
 
 A continuous linear map commutes with the average of an integrable function
 (`ContinuousLinearMap.average_comp_comm`), as Mathlib's `ContinuousLinearMap.integral_comp_comm`
-does with the integral.
+does with the integral. The mean of a pushforward commutes with the map even without second
+countability of the target (`MeasureTheory.Integrable.integral_id_map`, generalizing Mathlib's
+`ContinuousLinearMap.integral_id_map`).
 
 Weighted bilinear integration of a family of bounded functions, given by measurable contractive
 evaluation maps, defines `ContinuousLinearMap.integralBilinCLM`. This shared construction covers
@@ -159,6 +161,17 @@ theorem ContinuousLinearMap.integral_comp_comp [RCLike 𝕜] [NormedSpace 𝕜 E
   simp only [comp_apply]
 
 end Composition
+
+/-- The mean of the image of a measure under a continuous linear map `L` is the image under `L` of
+the mean. The target need not be second countable. -/
+theorem MeasureTheory.Integrable.integral_id_map {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E] [MeasurableSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F]
+    [MeasurableSpace F] [BorelSpace F] {μ : Measure E} (h : Integrable id μ) (L : E →L[𝕜] F) :
+    ∫ x, x ∂(μ.map L) = L (∫ x, x ∂μ) := by
+  have hL : Integrable (fun x ↦ L x) μ := L.integrable_comp h
+  exact (integral_map hL.aemeasurable hL.aestronglyMeasurable.aestronglyMeasurable_id_map).trans
+    (L.integral_comp_comm h)
 
 namespace ContinuousLinearMap
 

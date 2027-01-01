@@ -129,7 +129,7 @@ theorem ext_of_charFun_of_isSeparable {E : Type*} [SeminormedAddCommGroup E]
       charFun (ρ.comap ((↑) : V → E)) t = charFun ρ (t : E) := by
     conv_rhs => rw [← key hρ]
     rw [charFun_apply, charFun_apply, hV.integral_map]
-    rfl
+    simp only [Submodule.coe_inner]
   rw [← key hμ, ← key hν]
   congr 1
   exact ext_of_charFun_of_secondCountable (funext fun t ↦ by rw [hchar hμ, hchar hν, h])

@@ -12,9 +12,11 @@ public import TauCeti.Probability.Independence.IdenticallyDistributed
 import Mathlib.Probability.CentralLimitTheorem
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TightConvergence
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Tight.Convergence
 import TauCeti.MeasureTheory.Measure.Tight.FiniteDimensional
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Moments.CenteredCovariance
@@ -45,10 +47,10 @@ Separability of `H` is assumed only where the Gaussian limit is given in advance
 
 ## Main results
 
-* `TauCeti.isTightMeasureSet_range_map_inv_sqrt_smul_sum_sub`: the laws of the normalized sums are
-  tight.
-* `TauCeti.exists_isGaussian_tendstoInDistribution_inv_sqrt_smul_sum_sub`: the normalized sums
-  converge in distribution to some centred Gaussian measure with the covariance of `X 0`.
+* `MeasureTheory.MemLp.isTightMeasureSet_range_map_inv_sqrt_smul_sum_sub`: the laws of the
+  normalized sums are tight under pairwise independence.
+* `MeasureTheory.MemLp.exists_isGaussian_tendstoInDistribution_inv_sqrt_smul_sum_sub`: the sums
+  after normalization converge in distribution to a centred Gaussian with the covariance of `X 0`.
 * `TauCeti.tendstoInDistribution_inv_sqrt_smul_sum_sub_hilbert`: the central limit theorem, for any
   given random element whose law is the centred Gaussian measure with the covariance of `X 0`.
 * `TauCeti.IsIndependentIdenticallyDistributed.tendstoInDistribution_hilbert_clt`: the same for a
@@ -86,7 +88,8 @@ private theorem aemeasurable_inv_sqrt_smul_sum_sub (hX : MemLp (X 0) 2 P)
 
 /-- The second moment of the image of a normalized sum under a continuous linear map `T` is at most
 that of `T (X 0 - E X 0)`, with equality for `n ≥ 1`. -/
-private theorem memLp_and_integral_norm_sq_le (hX : MemLp (X 0) 2 P) (hindep : iIndepFun X P)
+private theorem memLp_and_integral_norm_sq_le (hX : MemLp (X 0) 2 P)
+    (hindep : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (T : H →L[ℝ] H) (n : ℕ) :
     MemLp (fun ω ↦ T ((√(n : ℝ))⁻¹ • (∑ k ∈ Finset.range n, X k ω - (n : ℝ) • P[X 0]))) 2 P ∧
       ∫ ω, ‖T ((√(n : ℝ))⁻¹ • (∑ k ∈ Finset.range n, X k ω - (n : ℝ) • P[X 0]))‖ ^ 2 ∂P ≤
@@ -110,13 +113,14 @@ private theorem memLp_and_integral_norm_sq_le (hX : MemLp (X 0) 2 P) (hindep : i
   simp only [norm_smul, mul_pow, norm_inv, Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _),
     inv_pow, Real.sq_sqrt n.cast_nonneg]
   rw [integral_const_mul, integral_norm_sum_sq_of_pairwise_indepFun (fun k _ ↦ hYL k)
-    (fun k _ ↦ hmean k) fun i _ j _ hij ↦ (hindep.indepFun hij).comp hc.measurable hc.measurable,
+    (fun k _ ↦ hmean k) fun i _ j _ hij ↦ (hindep hij).comp hc.measurable hc.measurable,
     Finset.sum_congr rfl fun k _ ↦ (hY k).norm.pow.integral_eq, Finset.sum_const,
     Finset.card_range, nsmul_eq_mul, ← mul_assoc]
   exact mul_le_of_le_one_left (integral_nonneg fun _ ↦ sq_nonneg _) (inv_mul_le_one)
 
 /-- Chebyshev's inequality for the image of a normalized sum under a continuous linear map. -/
-private theorem map_setOf_lt_norm_le (hX : MemLp (X 0) 2 P) (hindep : iIndepFun X P)
+private theorem map_setOf_lt_norm_le (hX : MemLp (X 0) 2 P)
+    (hindep : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (T : H →L[ℝ] H) (n : ℕ) {r : ℝ} (hr : 0 < r) :
     P.map (fun ω ↦ (√(n : ℝ))⁻¹ • (∑ k ∈ Finset.range n, X k ω - (n : ℝ) • P[X 0]))
         {x | r < ‖T x‖} ≤ ENNReal.ofReal ((∫ ω, ‖T (X 0 ω - P[X 0])‖ ^ 2 ∂P) / r ^ 2) := by
@@ -125,11 +129,13 @@ private theorem map_setOf_lt_norm_le (hX : MemLp (X 0) 2 P) (hindep : iIndepFun 
     (measurableSet_lt measurable_const (by fun_prop))]
   exact meas_gt_le_div_sq_of_integral_sq_le hL.norm.integrable_sq hle hr
 
-/-- **Tightness of normalized sums in a Hilbert space.** For independent, identically distributed,
-square-integrable random elements `X i` of a Hilbert space, the laws of
+/-- **Tightness of normalized sums in a Hilbert space.** For pairwise independent,
+identically distributed, square-integrable random elements `X i` of a Hilbert space, the laws of
 `n^(-1/2) (∑_{k < n} X k - n E X 0)`, `n = 0, 1, …`, form a tight set. -/
-theorem isTightMeasureSet_range_map_inv_sqrt_smul_sum_sub (hX : MemLp (X 0) 2 P)
-    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) :
+theorem _root_.MeasureTheory.MemLp.isTightMeasureSet_range_map_inv_sqrt_smul_sum_sub
+    (hX : MemLp (X 0) 2 P)
+    (hindep : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) :
     IsTightMeasureSet (Set.range fun n : ℕ ↦ P.map fun ω ↦
       (√(n : ℝ))⁻¹ • (∑ k ∈ Finset.range n, X k ω - (n : ℝ) • P[X 0])) := by
   rw [isTightMeasureSet_iff_forall_exists_finiteDimensional ℝ]
@@ -176,19 +182,17 @@ private theorem tendsto_charFun_map_inv_sqrt_smul_sum_sub (hX : MemLp (X 0) 2 P)
   have hXm := (hident 0).aemeasurable_fst
   have hvar : covarianceBilin (P.map (X 0)) t t = Var[fun ω ↦ ⟪t, X 0 ω⟫; P] := by
     rw [covarianceBilin_self hX.id_map,
-      variance_map hm.aemeasurable hXm]
-    rfl
+      variance_map hm.aemeasurable hXm, Function.comp_def]
   have hclt := tendstoInDistribution_inv_sqrt_mul_sum_sub (P := P) (X := fun k ω ↦ ⟪t, X k ω⟫)
     HasLaw.id (hX.const_inner t) (hindep.comp _ fun _ ↦ hm) fun k ↦ (hident k).comp hm
   have h := tendsto_charFun_apply_of_tendsto hclt.tendsto (tendsto_const_nhds (x := (1 : ℝ)))
   simp only [Measure.coe_toProbabilityMeasure, Measure.map_id, charFun_gaussianReal] at h
   convert h using 2
   · rename_i n
-    rw [charFun_eq_charFunDual_toDualMap, charFunDual_eq_charFun_map_one,
-      AEMeasurable.map_map_of_aemeasurable (by fun_prop)
-        (aemeasurable_inv_sqrt_smul_sum_sub hX hident n)]
+    rw [charFun_map_eq_charFun_map_inner_one (aemeasurable_inv_sqrt_smul_sum_sub hX hident n)]
     congr 2
     ext ω
+    rw [real_inner_comm]
     simp [inner_smul_right, inner_sub_right, inner_sum, integral_inner (hX.integrable one_le_two)]
   · rw [hvar, Real.coe_toNNReal _ (variance_nonneg _ _)]
     simp [neg_div]
@@ -210,14 +214,15 @@ theorem tendstoInDistribution_inv_sqrt_smul_sum_sub_hilbert [SecondCountableTopo
   tendsto := by
     refine ProbabilityMeasure.tendsto_of_isTightMeasureSet_of_tendsto_charFun
       (by simpa only [Measure.coe_toProbabilityMeasure] using
-        isTightMeasureSet_range_map_inv_sqrt_smul_sum_sub hX hindep hident) fun t ↦ ?_
+        (hX.isTightMeasureSet_range_map_inv_sqrt_smul_sum_sub
+          (fun _ _ hij ↦ hindep.indepFun hij) hident)) fun t ↦ ?_
     have h := tendsto_charFun_map_inv_sqrt_smul_sum_sub hX hindep hident t
     rw [← hG] at h
     simp only [Measure.coe_toProbabilityMeasure, hY.map_eq, IsGaussian.charFun_eq', id_eq, hG0,
       inner_zero_right, Complex.ofReal_zero, zero_mul, zero_sub, ← neg_div]
     exact h
 
-/-- `exists_isGaussian_tendstoInDistribution_inv_sqrt_smul_sum_sub` in a separable space. -/
+/-- The existence part of the central limit theorem in a separable space. -/
 private theorem exists_isGaussian_tendstoInDistribution_of_secondCountable
     [SecondCountableTopology H] (hX : MemLp (X 0) 2 P) (hindep : iIndepFun X P)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) :
@@ -230,7 +235,8 @@ private theorem exists_isGaussian_tendstoInDistribution_of_secondCountable
     (l := atTop) (μ := fun n : ℕ ↦ (P.map fun ω ↦
       (√(n : ℝ))⁻¹ • (∑ k ∈ Finset.range n, X k ω - (n : ℝ) • P[X 0])).toProbabilityMeasure)
     (by simpa only [Measure.coe_toProbabilityMeasure] using
-      isTightMeasureSet_range_map_inv_sqrt_smul_sum_sub hX hindep hident)
+      (hX.isTightMeasureSet_range_map_inv_sqrt_smul_sum_sub
+        (fun _ _ hij ↦ hindep.indepFun hij) hident))
     (φ := fun t ↦ Complex.exp (-(covarianceBilin (P.map (X 0)) t t : ℂ) / 2))
     fun t ↦ by simpa only [Measure.coe_toProbabilityMeasure] using
       tendsto_charFun_map_inv_sqrt_smul_sum_sub hX hindep hident t
@@ -247,7 +253,8 @@ private theorem exists_isGaussian_tendstoInDistribution_of_secondCountable
 identically distributed random elements `X i` of a Hilbert space, separable or not, with
 `E ‖X 0‖² < ∞`, the normalized sums `n^(-1/2) (∑_{k < n} X k - n E X 0)` converge in distribution to
 a Gaussian measure with mean `0` and the covariance of `X 0`. -/
-theorem exists_isGaussian_tendstoInDistribution_inv_sqrt_smul_sum_sub (hX : MemLp (X 0) 2 P)
+theorem _root_.MeasureTheory.MemLp.exists_isGaussian_tendstoInDistribution_inv_sqrt_smul_sum_sub
+    (hX : MemLp (X 0) 2 P)
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) :
     ∃ (G : Measure H) (_ : IsGaussian G), ∫ x, x ∂G = 0 ∧
       covarianceBilin G = covarianceBilin (P.map (X 0)) ∧
@@ -255,32 +262,32 @@ theorem exists_isGaussian_tendstoInDistribution_inv_sqrt_smul_sum_sub (hX : MemL
           (√(n : ℝ))⁻¹ • (∑ k ∈ Finset.range n, X k ω - (n : ℝ) • P[X 0]))
         atTop id (fun _ ↦ P) G := by
   -- The `X i` take values in a separable closed subspace `V`, and `L` projects onto it.
-  obtain ⟨S, hS, hXS⟩ := hX.aestronglyMeasurable.isSeparable_ae_range
-  let V : Submodule ℝ H := (Submodule.span ℝ S).topologicalClosure
-  have hVc : IsClosed (V : Set H) := (Submodule.span ℝ S).isClosed_topologicalClosure
-  have : SecondCountableTopology V := hS.span.closure.secondCountableTopology
+  obtain ⟨V, hVc, hVs, hXV⟩ := exists_isClosed_isSeparable_submodule_ae_mem (R := ℝ)
+    fun k ↦ ((hident k).memLp_iff.2 hX).aestronglyMeasurable
+  have : SecondCountableTopology V := hVs.secondCountableTopology
   have : CompleteSpace V := hVc.completeSpace_coe
   let L : H →L[ℝ] V := V.orthogonalProjectionOnto
   have hLX (k : ℕ) : ∀ᵐ ω ∂P, (L (X k ω) : H) = X k ω :=
-    ((hident k).symm.ae_mem_snd hVc.measurableSet (hXS.mono fun ω hω ↦
-      subset_closure (Submodule.subset_span hω))).mono fun ω hω ↦
-        Submodule.starProjection_eq_self_iff.2 hω
+    (hXV k).mono fun ω hω ↦
+      (V.starProjection_apply _).symm.trans (Submodule.starProjection_eq_self_iff.2 hω)
   have hLX2 : MemLp (fun ω ↦ L (X 0 ω)) 2 P := L.comp_memLp' hX
   obtain ⟨G, hG, hG0, hGc, hlim⟩ := exists_isGaussian_tendstoInDistribution_of_secondCountable
     (X := fun k ω ↦ L (X k ω)) hLX2 (hindep.comp _ fun _ ↦ L.measurable)
     fun k ↦ (hident k).comp L.measurable
   have hG2 : MemLp id 2 G := IsGaussian.memLp_two_id
-  have hmean : P[X 0] = ((∫ ω, L (X 0 ω) ∂P : V) : H) :=
-    (integral_congr_ae (hLX 0)).symm.trans
-      (V.subtypeL.integral_comp_comm (hLX2.integrable one_le_two))
+  have hmean : P[X 0] = ((∫ ω, L (X 0 ω) ∂P : V) : H) := by
+    refine (integral_congr_ae (hLX 0)).symm.trans ?_
+    simpa only [Submodule.subtypeL_apply] using
+      V.subtypeL.integral_comp_comm (hLX2.integrable one_le_two)
   refine ⟨G.map V.subtypeL, inferInstance, ?_, ?_, ?_⟩
-  · rw [integral_id_map_continuousLinearMap (hG2.integrable one_le_two), hG0, map_zero]
+  · rw [(hG2.integrable one_le_two).integral_id_map, hG0, map_zero]
   · have hX0 : P.map (X 0) = (P.map fun ω ↦ L (X 0 ω)).map V.subtypeL := by
       rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hLX2.aemeasurable]
+      simp only [Function.comp_def, Submodule.subtypeL_apply]
       exact (Measure.map_congr (hLX 0)).symm
     ext x y
-    rw [hX0, covarianceBilin_map_continuousLinearMap hG2,
-      covarianceBilin_map_continuousLinearMap hLX2.id_map, hGc]
+    rw [hX0, hG2.covarianceBilin_map,
+      hLX2.id_map.covarianceBilin_map, hGc]
   · have h := (hlim.continuous_comp V.subtypeL.continuous).congr
       (Y := fun (n : ℕ) ω ↦ (√(n : ℝ))⁻¹ • (∑ k ∈ Finset.range n, X k ω - (n : ℝ) • P[X 0]))
       (fun n ↦ by filter_upwards [ae_all_iff.2 hLX] with ω hω using by simp [hω, hmean]) .rfl
@@ -292,9 +299,10 @@ theorem exists_isGaussian_covarianceBilin_eq (ν : Measure H) [IsProbabilityMeas
     ∃ G : Measure H, IsGaussian G ∧ ∫ x, x ∂G = 0 ∧ covarianceBilin G = covarianceBilin ν := by
   by_cases hν : MemLp id 2 ν
   · have hpres (i : ℕ) := measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) i
-    obtain ⟨G, hG, hG0, hGc, -⟩ := exists_isGaussian_tendstoInDistribution_inv_sqrt_smul_sum_sub
-      (X := fun i (ω : ℕ → H) ↦ ω i) (hν.comp_measurePreserving (hpres 0))
-      (Probability.iIndepFun_eval_infinitePi _) fun i ↦ ν.identDistrib_eval_infinitePi i 0
+    obtain ⟨G, hG, hG0, hGc, -⟩ :=
+      MemLp.exists_isGaussian_tendstoInDistribution_inv_sqrt_smul_sum_sub
+        (X := fun i (ω : ℕ → H) ↦ ω i) (hν.comp_measurePreserving (hpres 0))
+        (Probability.iIndepFun_eval_infinitePi _) fun i ↦ ν.identDistrib_eval_infinitePi i 0
     exact ⟨G, hG, hG0, hGc.trans (by rw [(hpres 0).map_eq])⟩
   · refine ⟨Measure.dirac 0, inferInstance, by simp, ?_⟩
     rw [covarianceBilin_of_not_memLp hν]

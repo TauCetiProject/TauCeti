@@ -22,8 +22,8 @@ one finite-dimensional subspace. The two conditions together are equivalent to t
 ## Main results
 
 * `TauCeti.isTightMeasureSet_iff_forall_exists_finiteDimensional`: a set of measures on a Banach
-  space is tight if and only if it is uniformly bounded in mass and uniformly concentrated near
-  finite-dimensional subspaces.
+  space is tight if and only if the mass outside large balls is uniformly small and the measures
+  are uniformly concentrated near finite-dimensional subspaces.
 
 ## References
 

@@ -8,9 +8,10 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.Tight
-import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
+import TauCeti.MeasureTheory.Measure.Prokhorov
+import TauCeti.MeasureTheory.Measure.Tight.Basic
 
 /-!
 # Characteristic functions and weak convergence of tight families
@@ -59,28 +60,19 @@ theorem exists_tendsto_of_isTightMeasureSet_of_tendsto_charFun [l.NeBot]
     (hμ : IsTightMeasureSet (Set.range fun i ↦ (μ i : Measure E))) {φ : E → ℂ}
     (h : ∀ t, Tendsto (fun i ↦ charFun (μ i : Measure E) t) l (𝓝 (φ t))) :
     ∃ μ₀ : ProbabilityMeasure E, charFun (μ₀ : Measure E) = φ ∧ Tendsto μ l (𝓝 μ₀) := by
-  -- By Prokhorov's theorem the `μ i` lie in a compact set `C` of measures, all concentrated on one
-  -- countable union of compact sets.
-  obtain ⟨u, -, hu0, hu⟩ := exists_seq_strictAnti_tendsto (0 : NNReal)
-  choose K hK hKμ using fun n ↦ isTightMeasureSet_iff_exists_isCompact_measure_compl_le.1 hμ (u n)
-    (ENNReal.coe_pos.2 (hu0 n))
-  let C : Set (ProbabilityMeasure E) := {ν | ∀ n, ν (K n)ᶜ ≤ u n}
-  have hC : IsCompact C :=
-    isCompact_setOfPred_probabilityMeasure_mass_eq_compl_isCompact_le hu hK (.inl inferInstance)
-  have hμC : ∀ᶠ i in l, μ i ∈ C := .of_forall fun i n ↦ by
-    simpa [← ENNReal.coe_le_coe] using hKμ n _ ⟨i, rfl⟩
-  have hsupp {ν : ProbabilityMeasure E} (hν : ν ∈ C) : ∀ᵐ x ∂(ν : Measure E), x ∈ ⋃ n, K n := by
-    refine le_antisymm (ge_of_tendsto' (ENNReal.tendsto_coe.2 hu) fun n ↦ ?_) zero_le
-    refine (measure_mono (Set.compl_subset_compl.2 (Set.subset_iUnion K n))).trans ?_
-    simpa [← ENNReal.coe_le_coe] using hν n
   have hφ {ν : ProbabilityMeasure E} (hν : MapClusterPt ν l μ) : charFun (ν : Measure E) = φ := by
     obtain ⟨U, hU, hUν⟩ := mapClusterPt_iff_ultrafilter.1 hν
     exact funext fun t ↦ tendsto_nhds_unique
       (TauCeti.tendsto_charFun_apply_of_tendsto hUν tendsto_const_nhds) ((h t).mono_left hU)
-  obtain ⟨μ₀, hμ₀, hcl⟩ := hC.exists_mapClusterPt_of_frequently hμC.frequently
-  refine ⟨μ₀, hφ hcl, hC.le_nhds_of_unique_clusterPt hμC fun ν hν hνl ↦ ?_⟩
-  exact toMeasure_injective (Measure.ext_of_charFun_of_isSeparable
-    (.iUnion fun n ↦ (hK n).isSeparable) (hsupp hν) (hsupp hμ₀) ((hφ hνl).trans (hφ hcl).symm))
+  obtain ⟨μ₀, hT₀, hcl⟩ := TauCeti.exists_mapClusterPt_of_isTightMeasureSet (l := l) hμ
+  refine ⟨μ₀, hφ hcl, (tendsto_iff_ultrafilter _ _ _).2 fun U hU ↦ ?_⟩
+  obtain ⟨ν, hT, hν⟩ := TauCeti.exists_mapClusterPt_of_isTightMeasureSet (l := ↑U) hμ
+  obtain ⟨K, hK, -, hsupp⟩ := (hT.union hT₀).exists_seq_isCompact_measure_compl_le
+  have heq : ν = μ₀ := toMeasure_injective (Measure.ext_of_charFun_of_isSeparable
+    (.iUnion fun n ↦ (hK n).isSeparable) (hsupp _ (.inl rfl)) (hsupp _ (.inr rfl))
+    ((hφ (hν.mono hU)).trans (hφ hcl).symm))
+  rw [← heq]
+  exact Ultrafilter.clusterPt_iff (f := U.map μ) |>.mp hν
 
 /-- **Lévy's continuity theorem for tight families, with a given limit.** In a separable real inner
 product space, a tight family of probability measures whose characteristic functions converge

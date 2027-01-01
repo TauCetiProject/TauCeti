@@ -11,7 +11,7 @@ import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Concentration
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Tight
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Tight.Basic
 
 /-!
 # Partial sums of rows of independent draws with tight sums
