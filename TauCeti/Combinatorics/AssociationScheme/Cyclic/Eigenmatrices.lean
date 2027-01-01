@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.AssociationScheme.Cyclic.Basic
 public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
 public import TauCeti.Combinatorics.AssociationScheme.Cometric
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.Analysis.Fourier.ZMod.Matrix
 import TauCeti.Combinatorics.AssociationScheme.Metric
 
 /-!
@@ -20,7 +21,10 @@ The primitive idempotents of the cyclic scheme on `ZMod m` are the cosine kernel
 `j` (`TauCeti.isPrimitiveIdempotents_cyclicIdempotent`): `E_j` is the orthogonal projection onto
 the span of the characters `x ↦ exp (± 2π i j x / m)`. Both eigenmatrices of the scheme have the
 entries `v_j cos (2π i j / m)` (`TauCeti.eigenmatrix_cyclicRel`,
-`TauCeti.dualEigenmatrix_cyclicRel`). So the Krein parameters are the intersection numbers
+`TauCeti.dualEigenmatrix_cyclicRel`). The proofs diagonalize the adjacency matrices and the cosine
+kernels by the Fourier matrix `TauCeti.dftMatrix`.
+
+Since the eigenmatrices agree, the Krein parameters are the intersection numbers
 (`TauCeti.kreinParam_cyclicRel`), and the scheme, being metric, is also cometric
 (`TauCeti.isCometric_cyclicRel`).
 
@@ -85,48 +89,72 @@ private theorem sum_stdAddChar_mul (j : Fin (m / 2 + 1)) (b : ZMod m) :
     nsmul_eq_mul, isAssocScheme_cyclicRel.valency_eq_card j 0]
   simp only [cyclicRel_comm 0]
 
-/-- The cosine kernel of index `j` is `m⁻¹` times the sum of the characters
-`x - y ↦ exp (2π i a (x - y) / m)` over `a` in class `j`. -/
-private theorem ofReal_cyclicIdempotent_apply (j : Fin (m / 2 + 1)) (x y : ZMod m) :
-    (cyclicIdempotent m j x y : ℂ) =
-      (m : ℂ)⁻¹ * ∑ a with cyclicRel m a 0 = j, ZMod.stdAddChar (a * (x - y)) := by
-  rw [sum_stdAddChar_mul, cyclicIdempotent_apply,
-    (cyclicRel_eq_cyclicRel_iff (x - y) 0 x y).2 (Or.inl (sub_zero _)), Complex.ofReal_mul,
-    Complex.ofReal_inv, Complex.ofReal_natCast]
+/-- The Fourier matrix intertwines the cosine kernel of index `j` with the diagonal matrix whose
+entry is `1` at the frequencies in class `j` and `0` at the others. -/
+private theorem dftMatrix_mul_cyclicIdempotent (j : Fin (m / 2 + 1)) :
+    dftMatrix m * Complex.ofRealHom.mapMatrix (cyclicIdempotent m j) =
+      diagonal (fun a ↦ if cyclicRel m a 0 = j then 1 else 0) * dftMatrix m := by
+  have h : Complex.ofRealHom.mapMatrix (cyclicIdempotent m j) =
+      (dftMatrix m)⁻¹ * (diagonal (fun a ↦ if cyclicRel m a 0 = j then 1 else 0) *
+        dftMatrix m) := by
+    ext x y
+    have hχ (a : ZMod m) : ZMod.stdAddChar (a * x) * ZMod.stdAddChar (-(y * a)) =
+        ZMod.stdAddChar (a * (x - y)) := by
+      rw [← AddChar.map_add_eq_mul]
+      ring_nf
+    rw [inv_dftMatrix, smul_mul_assoc, Matrix.smul_apply, Matrix.mul_apply]
+    simp only [diagonal_mul, conjTranspose_dftMatrix_apply, dftMatrix_apply, mul_ite, one_mul,
+      mul_zero, ite_mul, zero_mul, hχ]
+    rw [← sum_filter, sum_stdAddChar_mul, RingHom.mapMatrix_apply, map_apply,
+      cyclicIdempotent_apply, (cyclicRel_eq_cyclicRel_iff (x - y) 0 x y).2 (Or.inl (sub_zero _)),
+      Complex.ofRealHom_eq_coe, Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_natCast,
+      smul_eq_mul]
+  rw [h, mul_nonsing_inv_cancel_left _ _ ((isUnit_iff_isUnit_det _).1 (isUnit_dftMatrix m))]
+
+/-- The Fourier matrix intertwines the adjacency matrix of class `j`, which is circulant, with the
+diagonal matrix whose entry is `v_j cos (2π i j / m)` at the frequencies in class `i`. -/
+private theorem dftMatrix_mul_adjMat_cyclicRel (j : Fin (m / 2 + 1)) :
+    dftMatrix m * Complex.ofRealHom.mapMatrix (adjMat (cyclicRel m) j) =
+      diagonal (fun a ↦
+        ((valency (cyclicRel m) j * cos (2 * π * cyclicRel m a 0 * j / m) : ℝ) : ℂ)) *
+          dftMatrix m := by
+  have hc : Complex.ofRealHom.mapMatrix (adjMat (cyclicRel m) j) =
+      circulant fun u ↦ if cyclicRel m u 0 = j then 1 else 0 := by
+    ext x y
+    rw [RingHom.mapMatrix_apply, map_apply, adjMat_apply, circulant_apply,
+      apply_ite Complex.ofRealHom, map_one, map_zero,
+      (cyclicRel_eq_cyclicRel_iff (x - y) 0 x y).2 (Or.inl (sub_zero _))]
+  rw [hc, dftMatrix_mul_circulant]
+  congr 2
+  ext a
+  simp only [ZMod.dft_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, ← mul_neg]
+  rw [← sum_filter, sum_stdAddChar_mul,
+    (cyclicRel_eq_cyclicRel_iff (-a) 0 a 0).2 (Or.inr (by ring))]
+
+/-- Real matrices are equal when their products with the Fourier matrix are. -/
+private theorem eq_of_dftMatrix_mul_eq {A B : Matrix (ZMod m) (ZMod m) ℝ}
+    (h : dftMatrix m * Complex.ofRealHom.mapMatrix A =
+      dftMatrix m * Complex.ofRealHom.mapMatrix B) : A = B :=
+  map_injective Complex.ofRealHom.injective ((isUnit_dftMatrix m).mul_left_cancel h)
 
 /-- The cosine kernels resolve the identity. -/
 theorem sum_cyclicIdempotent : ∑ j, cyclicIdempotent m j = 1 := by
-  ext x y
-  apply Complex.ofReal_injective
-  rw [Matrix.sum_apply, Complex.ofReal_sum]
-  simp only [ofReal_cyclicIdempotent_apply, ← mul_sum]
-  rw [sum_fiberwise univ (fun a ↦ cyclicRel m a 0) fun a ↦ ZMod.stdAddChar (a * (x - y)),
-    AddChar.sum_mulShift _ (ZMod.isPrimitive_stdAddChar m), ZMod.card, Matrix.one_apply]
-  simp only [sub_eq_zero]
-  split_ifs <;> simp [NeZero.ne m]
+  apply eq_of_dftMatrix_mul_eq
+  have hD : ∑ j, diagonal (fun a : ZMod m ↦ if cyclicRel m a 0 = j then (1 : ℂ) else 0) = 1 := by
+    ext a b
+    simp [Matrix.sum_apply, diagonal_apply, Matrix.one_apply]
+  rw [map_sum, mul_sum, sum_congr rfl fun j _ ↦ dftMatrix_mul_cyclicIdempotent j, ← sum_mul, hD,
+    map_one, one_mul, mul_one]
 
 private theorem cyclicIdempotent_mul_eq_zero {i j : Fin (m / 2 + 1)} (hij : i ≠ j) :
     cyclicIdempotent m i * cyclicIdempotent m j = 0 := by
-  ext x z
-  apply Complex.ofReal_injective
-  rw [Matrix.mul_apply, Complex.ofReal_sum]
-  simp only [Complex.ofReal_mul, ofReal_cyclicIdempotent_apply, mul_mul_mul_comm (m : ℂ)⁻¹,
-    ← mul_sum, sum_mul_sum]
-  -- Sum over the middle index first: distinct characters are orthogonal.
-  rw [sum_comm, sum_eq_zero, mul_zero, Matrix.zero_apply, Complex.ofReal_zero]
-  intro a ha
-  simp only [mul_sum]
-  rw [sum_comm]
-  refine sum_eq_zero fun b hb ↦ ?_
-  rw [mem_filter_univ] at ha hb
-  have hab : b - a ≠ 0 := fun h ↦ hij (by rw [← ha, ← hb, sub_eq_zero.1 h])
-  have hy (y : ZMod m) : ZMod.stdAddChar (a * (x - y)) * ZMod.stdAddChar (b * (y - z)) =
-      ZMod.stdAddChar (a * x - b * z) * ZMod.stdAddChar (y * (b - a)) := by
-    rw [← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul]
-    ring_nf
-  simp only [hy, ← mul_sum]
-  rw [AddChar.sum_mulShift _ (ZMod.isPrimitive_stdAddChar m), ite_eq_right hab, Nat.cast_zero,
-    mul_zero]
+  apply eq_of_dftMatrix_mul_eq
+  rw [map_mul, ← mul_assoc, dftMatrix_mul_cyclicIdempotent, mul_assoc,
+    dftMatrix_mul_cyclicIdempotent, ← mul_assoc, diagonal_mul_diagonal, map_zero, mul_zero]
+  -- No frequency is in both classes.
+  ext a b
+  rw [diagonal_mul]
+  by_cases ha : cyclicRel m a 0 = i <;> simp [ha, hij]
 
 /-- The cosine kernels form a complete orthogonal family of idempotents. -/
 theorem completeOrthogonalIdempotents_cyclicIdempotent :
@@ -153,26 +181,14 @@ theorem eigenmatrix_cyclicRel (i j : Fin (m / 2 + 1)) :
     eigenmatrix (cyclicRel m) (cyclicIdempotent m) i j =
       valency (cyclicRel m) j * cos (2 * π * i * j / m) := by
   refine eigenmatrix_eq_of_adjMat_mul_eq_smul isPrimitiveIdempotents_cyclicIdempotent ?_
-  ext x z
-  apply Complex.ofReal_injective
-  rw [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, Complex.ofReal_sum, Complex.ofReal_mul]
-  simp only [adjMat_apply, ite_mul, one_mul, zero_mul, ofReal_cyclicIdempotent_apply, apply_ite
-    Complex.ofReal, Complex.ofReal_zero]
-  rw [← sum_filter, ← mul_sum, sum_comm, mul_left_comm, mul_sum _ _ (Complex.ofReal _)]
-  congr 1
-  refine sum_congr rfl fun a ha ↦ ?_
-  rw [mem_filter_univ] at ha
-  -- Substitute `u = x - y` in the sum over the neighbours `y` of `x` in class `j`.
-  have hu : ∑ y with cyclicRel m x y = j, ZMod.stdAddChar (a * (y - z)) =
-      ∑ u with cyclicRel m u 0 = j,
-        ZMod.stdAddChar (u * -a) * ZMod.stdAddChar (a * (x - z)) := by
-    refine sum_equiv (Equiv.subLeft x) (fun y ↦ ?_) fun y _ ↦ ?_
-    · rw [mem_filter_univ, mem_filter_univ, Equiv.subLeft_apply,
-        (cyclicRel_eq_cyclicRel_iff (x - y) 0 x y).2 (Or.inl (sub_zero _))]
-    · rw [Equiv.subLeft_apply, ← AddChar.map_add_eq_mul]
-      ring_nf
-  rw [hu, ← sum_mul, sum_stdAddChar_mul,
-    (cyclicRel_eq_cyclicRel_iff (-a) 0 a 0).2 (Or.inr (by ring)), ha]
+  apply eq_of_dftMatrix_mul_eq
+  rw [map_mul, ← mul_assoc, dftMatrix_mul_adjMat_cyclicRel, mul_assoc,
+    dftMatrix_mul_cyclicIdempotent, ← mul_assoc, diagonal_mul_diagonal, RingHom.mapMatrix_apply,
+    Matrix.map_smul' _ _ _ (map_mul _), mul_smul_comm, ← RingHom.mapMatrix_apply,
+    dftMatrix_mul_cyclicIdempotent, ← smul_mul_assoc, ← diagonal_smul]
+  congr 2
+  ext a
+  by_cases ha : cyclicRel m a 0 = i <;> simp [ha]
 
 /-- **The second eigenmatrix of the cyclic scheme** is equal to the first. -/
 theorem dualEigenmatrix_cyclicRel (i j : Fin (m / 2 + 1)) :
