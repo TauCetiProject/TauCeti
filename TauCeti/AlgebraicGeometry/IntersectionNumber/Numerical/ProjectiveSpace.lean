@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Coordinate.Section
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 import Mathlib.RingTheory.Polynomial.HilbertPoly
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.EulerCharacteristic
@@ -32,6 +34,10 @@ coefficient.
 Since the intersection number is multilinear and every twisting sheaf `𝒪(d)` has class `hᵈ`,
 the intersection number of `𝒪(d₁), …, 𝒪(dₙ)` is `d₁ ⋯ dₙ`
 (`TauCeti.SymmetricAlgebra.eulerIntersectionNumber_twistingSheaf`).
+
+The polynomial projective space `Proj k[Xⱼ | j ∈ J]` with `n + 1` variables is isomorphic to
+`Proj (Sym (k^J))`, compatibly with `𝒪(1)`, so `(hⁿ) = 1` there as well
+(`AlgebraicGeometry.Proj.eulerIntersectionNumber_twistingSheaf_one`).
 
 ## References
 
@@ -87,3 +93,26 @@ theorem eulerIntersectionNumber_twistingSheaf {ι : Type*} [Fintype ι]
     eulerIntersectionNumber_twistingSheaf_one hM, mul_one]
 
 end TauCeti.SymmetricAlgebra
+
+namespace AlgebraicGeometry.Proj
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+variable {k J : Type u} [Field k]
+
+local notation "ℬ" => MvPolynomial.homogeneousSubmodule J k
+
+/-- **The degree of projective space.** On the polynomial projective space
+`ℙ^J_k = Proj k[Xⱼ | j ∈ J]` of dimension `n` over a field `k`, for `J` with `n + 1` elements, the
+numerical intersection number of `n` copies of the hyperplane class `h = [𝒪(1)]` is `(hⁿ) = 1`. -/
+theorem eulerIntersectionNumber_twistingSheaf_one [Fintype J] {ι : Type*} [Fintype ι]
+    (hJ : Fintype.card J = Fintype.card ι + 1) :
+    LineBundleClass.eulerIntersectionNumber k
+      (fun _ : ι ↦ LineBundleClass.mk ⟨twistingSheaf ℬ 1, inferInstance⟩) = 1 := by
+  rw [← LineBundleClass.eulerIntersectionNumber_pullback_of_isIso k
+      (Pi.basisFun k J).projSymmetricAlgebraIsoPolynomial.hom,
+    Module.Basis.pullback_projSymmetricAlgebraIsoPolynomial_hom_twistingSheaf]
+  exact TauCeti.SymmetricAlgebra.eulerIntersectionNumber_twistingSheaf_one
+    (by rw [Module.finrank_fintype_fun_eq_card, hJ])
+
+end AlgebraicGeometry.Proj
