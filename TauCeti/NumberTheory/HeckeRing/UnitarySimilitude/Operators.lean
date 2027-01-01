@@ -14,8 +14,8 @@ public import TauCeti.NumberTheory.HeckeRing.UnitarySimilitude.SplitPrime
 Let `G` be the unitary similitude group of a skew-hermitian space over a CM field `F`, with unitary
 group `G⁰`, and let `q` be a prime that splits completely in `F`. In the split coordinates of
 `TauCeti/NumberTheory/HeckeRing/UnitarySimilitude/SplitPrime.lean`, attached to a prime `𝔮` above
-`q` of an imaginary quadratic subfield of `F`, the group `G(ℚ_q)` is `∏_{w ∈ W} GL_m(ℚ_q) × ℚ_qˣ`, for
-`W` the set of places of `F` above `𝔮`.
+`q` of an imaginary quadratic subfield of `F`, the group `G(ℚ_q)` is
+`∏_{w ∈ W} GL_m(ℚ_q) × ℚ_qˣ`, for `W` the set of places of `F` above `𝔮`.
 
 For `w ∈ W` and `r ≤ m`, the Hecke operator `T_{r,w}` is the double coset of the element that is
 `diag(q, …, q, 1, …, 1)`, with `r` entries `q`, at `w`, the identity at the other places, and has
