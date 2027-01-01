@@ -297,8 +297,7 @@ two has a shortest pair. -/
 theorem exists_isShortestPair (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
     (hE : 1 < finrank ℝ E) : ∃ v w, IsShortestPair L v w := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
-  have hK0 := ConvexBody.zero_mem_interior_of_coe_eq_closedBall
-    (ConvexBody.coe_closedUnitBall (E := E))
+  have hK0 := ConvexBody.zero_mem_interior_closedUnitBall (E := E)
   have hgauge (x : E) : gauge (ConvexBody.closedUnitBall E : Set E) x = ‖x‖ := by
     rw [ConvexBody.coe_closedUnitBall, gauge_closedBall zero_le_one, div_one]
   -- A shortest vector off the zero subspace, then a shortest vector off its line.

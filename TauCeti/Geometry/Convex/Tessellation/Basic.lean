@@ -14,10 +14,11 @@ public import Mathlib.Topology.LocallyFinite
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
 
-import Mathlib.Topology.Algebra.Affine
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.Face
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
+import TauCeti.Topology.Algebra.Affine.Span
+import TauCeti.Topology.Algebra.Module.FiniteDimension.CompactNhds
 import TauCeti.Topology.Algebra.Module.SecondCountable
 
 /-!
@@ -229,21 +230,10 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTop
 `d`-face. -/
 theorem faces_finrank {K : NonemptyCompacts E} (hK : (interior (K : Set E)).Nonempty) :
     faces (finrank ℝ E) K = {K} := by
+  have hspan := finrank_vectorSpan_of_interior_nonempty ℝ hK
   -- `K` is a compact neighbourhood of an interior point, so `E` is finite-dimensional (Riesz).
   obtain ⟨x, hx⟩ := hK
-  have := K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
-  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
-  -- The differences `z - x` with `z` in the interior of `K` form a neighbourhood of `0` inside
-  -- `vectorSpan ℝ K`, which is therefore everything.
-  have htop : vectorSpan ℝ (K : Set E) = ⊤ := by
-    refine Submodule.eq_top_of_nonempty_interior' _ ⟨0, mem_interior_iff_mem_nhds.2 ?_⟩
-    have h := (isOpenMap_sub_right x).image_mem_nhds (isOpen_interior.mem_nhds hx)
-    rw [sub_self] at h
-    refine Filter.mem_of_superset h ?_
-    rintro _ ⟨z, hz, rfl⟩
-    exact vsub_mem_vectorSpan ℝ (interior_subset hz) (interior_subset hx)
-  have hspan : finrank ℝ (vectorSpan ℝ (K : Set E)) = finrank ℝ E := by
-    rw [htop, finrank_top]
+  have := K.isCompact.finiteDimensional_of_mem_nhds ℝ (mem_interior_iff_mem_nhds.1 hx)
   ext F
   simp only [mem_faces, mem_singleton_iff]
   constructor
