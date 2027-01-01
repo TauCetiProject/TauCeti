@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Spectrum
-public import TauCeti.LinearAlgebra.Matrix.Block.Extend
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
@@ -393,7 +391,9 @@ theorem card_neg_eigenvalues_le_of_re_dotProduct_le {H : Matrix κ κ 𝕜} (hH 
     #{i | hH.eigenvalues i < 0} ≤ #{i | hG.eigenvalues i < 0} := by
   -- `T` maps coordinates in the negative eigenvectors of `H` to vectors where `G` is negative
   let T := C ∘ₗ (hH.eigenColumns (hH.eigenvalues · < 0)).mulVecLin
+  have hTc (c) : T c = C (hH.eigenColumns (hH.eigenvalues · < 0) *ᵥ c) := by simp [T]
   have hneg (c) (hc : c ≠ 0) : RCLike.re (star (T c) ⬝ᵥ G *ᵥ T c) < 0 := by
+    rw [hTc]
     exact (h _).trans_lt (hH.re_dotProduct_neg_eigenColumns hc)
   have hT : Function.Injective T := LinearMap.ker_eq_bot.1 <| LinearMap.ker_eq_bot'.2 fun c hc ↦ by
     by_contra h0
@@ -420,28 +420,6 @@ theorem card_neg_eigenvalues_conjTranspose_mul_mul (hG : G.IsHermitian) {B : Mat
   · rw [mulVecLin_apply, hform]
   · rw [mulVecLin_apply, ← hform, mulVec_mulVec, B.mul_nonsing_inv ((isUnit_iff_isUnit_det B).1 hB),
       one_mulVec]
-
-open Finset in
-/-- Adding an identity block to a real symmetric matrix preserves its negative index. -/
-theorem card_neg_eigenvalues_extendByOne {M : Matrix ι ι ℝ} (hM : M.IsHermitian) (f : ι ↪ κ) :
-    #{i | (isHermitian_iff_isSymm.2 ((isHermitian_iff_isSymm.1 hM).extendByOne
-      (f := f))).eigenvalues i < 0} = #{i | hM.eigenvalues i < 0} := by
-  have hE : (extendByOne f M).IsHermitian :=
-    isHermitian_iff_isSymm.2 (isHermitian_iff_isSymm.1 hM).extendByOne
-  refine le_antisymm
-    (hE.card_neg_eigenvalues_le_of_re_dotProduct_le hM (LinearMap.funLeft ℝ ℝ f) fun v ↦ ?_)
-    (hM.card_neg_eigenvalues_le_of_re_dotProduct_le hE
-      (Function.ExtendByZero.linearMap ℝ ℝ f) fun w ↦ ?_)
-  · have hd : (0 : κ → ℝ) ≤ (Set.range f)ᶜ.indicator 1 := by
-      intro x
-      simp [Set.indicator_apply]
-      split <;> simp
-    simp only [star_trivial, RCLike.re_to_real, dotProduct_extendByOne_mulVec]
-    exact le_add_of_nonneg_right (by
-      simpa only [star_trivial] using (PosSemidef.diagonal hd).dotProduct_mulVec_nonneg v)
-  · have h := star_dotProduct_submatrix_mulVec f.injective (extendByOne f M) w
-    rw [submatrix_extendByOne] at h
-    exact (congrArg RCLike.re h.symm).le
 
 end Comparison
 

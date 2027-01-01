@@ -9,9 +9,8 @@ public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.ColinDeVerdiere.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
-import TauCeti.Data.Matrix.Mul
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
-import TauCeti.LinearAlgebra.Matrix.Block.Extend
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.ColinDeVerdiere.Sum
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -134,6 +133,22 @@ private theorem HasStrongArnold.exists_add_eq (h : G.HasStrongArnold M) (hM : M.
   refine hφ (Matrix.ext_linearMap _ fun x y ↦ LinearMap.ext_ring ?_)
   simpa [X] using congrFun (congrFun hX x) y
 
+/-- If the derivative `(u, s) ↦ b x u + b u x + ι s` of `(y, s) ↦ b y y + ι s` at `(x, 0)` is
+surjective, then that map sends the neighbourhoods of `(x, 0)` onto the neighbourhoods of `b x x`.
+-/
+private theorem map_nhds_bilinear_self_add {E F S : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    [NormedAddCommGroup S] [NormedSpace ℝ S] [CompleteSpace S]
+    (b : E →L[ℝ] E →L[ℝ] F) (ι : S →L[ℝ] F) (x : E) (h : ∀ y, ∃ u s, b x u + b u x + ι s = y) :
+    Filter.map (fun p : E × S ↦ b p.1 p.1 + ι p.2) (𝓝 (x, 0)) = 𝓝 (b x x) := by
+  have hd := (b.hasStrictFDerivAt_of_bilinear (hasStrictFDerivAt_fst (𝕜 := ℝ) (p := (x, (0 : S))))
+    hasStrictFDerivAt_fst).fun_add (ι.hasStrictFDerivAt.comp (x, (0 : S)) hasStrictFDerivAt_snd)
+  have hmap := hd.map_nhds_eq_of_surj <| LinearMap.range_eq_top.2 fun y ↦ by
+    obtain ⟨u, s, hus⟩ := h y
+    exact ⟨(u, s), by simpa using hus⟩
+  simpa using hmap
+
 variable [DecidableEq V]
 
 /-- Let `M` satisfy the strong Arnold hypothesis relative to `G`. For every neighbourhood `U` of the
@@ -148,26 +163,23 @@ theorem HasStrongArnold.eventually_exists_transpose_mul_mul (h : G.HasStrongArno
       isClosed_eq (by fun_prop) continuous_id
     filter_upwards [hclosed.isOpen_compl.mem_nhds hM] with N hN hN' using absurd hN' hN
   open scoped Matrix.Norms.Elementwise in
-  -- `Φ (A, D) = Aᵀ M A + D` is a submersion at `(1, 0)`
-  let Φ : Matrix V V ℝ × G.skewOffGraph → Matrix V V ℝ := fun p ↦ p.1ᵀ * M * p.1 + p.2
   let b : Matrix V V ℝ →L[ℝ] Matrix V V ℝ →L[ℝ] Matrix V V ℝ :=
     (LinearMap.mul ℝ _ ∘ₗ LinearMap.mulRight ℝ M ∘ₗ
       (transposeLinearEquiv V V ℝ ℝ).toLinearMap).toContinuousBilinearMap
   have hb (A B : Matrix V V ℝ) : b A B = Aᵀ * M * B := by simp [b]
-  have hΦ : HasStrictFDerivAt Φ _ (1, 0) :=
-    ((b.isBoundedBilinearMap.hasStrictFDerivAt (1, 1)).comp (1, (0 : G.skewOffGraph))
-      ((ContinuousLinearMap.fst ℝ (Matrix V V ℝ) G.skewOffGraph).prod
-        (ContinuousLinearMap.fst ℝ _ _)).hasStrictFDerivAt).add
-    (G.skewOffGraph.subtypeL ∘L ContinuousLinearMap.snd ℝ (Matrix V V ℝ) _).hasStrictFDerivAt
-  have hmap := hΦ.map_nhds_eq_of_surj <| LinearMap.range_eq_top.2 fun Y ↦ by
+  -- `(A, D) ↦ Aᵀ * M * A + D` is a submersion at `(1, 0)`, with derivative
+  -- `(B, D) ↦ M * B + Bᵀ * M + D`
+  have hsurj (Y : Matrix V V ℝ) :
+      ∃ (B : Matrix V V ℝ) (D : G.skewOffGraph), b 1 B + b B 1 + G.skewOffGraph.subtypeL D = Y := by
     obtain ⟨B, D, hBD⟩ := h.exists_add_eq hM Y
-    have hd : b.isBoundedBilinearMap.deriv (1, 1) (B, B) = b 1 B + b B 1 :=
-      b.isBoundedBilinearMap.deriv_apply ..
-    refine ⟨(B, D), (congrArg (· + (D : Matrix V V ℝ)) hd).trans ?_⟩
-    simp only [hb, ← hBD, transpose_one, Matrix.one_mul, Matrix.mul_one, add_comm (M * B)]
-  -- so the images of the pairs `(A, D)` with `A ∈ U` contain every matrix near `Φ (1, 0) = M`
-  have hM0 : Φ (1, 0) = M := by simp [Φ]
-  rw [hM0] at hmap
+    refine ⟨B, D, ?_⟩
+    rw [hb, hb, transpose_one, Matrix.one_mul, Matrix.mul_one, add_comm (M * B),
+      Submodule.subtypeL_apply, hBD]
+  have hmap : Filter.map (fun p : Matrix V V ℝ × G.skewOffGraph ↦
+      b p.1 p.1 + G.skewOffGraph.subtypeL p.2) (𝓝 (1, 0)) = 𝓝 (b 1 1) :=
+    map_nhds_bilinear_self_add b G.skewOffGraph.subtypeL 1 hsurj
+  simp only [hb, transpose_one, Matrix.one_mul, Matrix.mul_one, Submodule.subtypeL_apply] at hmap
+  -- so the images of the pairs `(A, D)` with `A ∈ U` contain every matrix near `M`
   have hW : {p : Matrix V V ℝ × G.skewOffGraph | p.1 ∈ U} ∈ 𝓝 (1, 0) := continuousAt_fst hU
   filter_upwards [hmap ▸ Filter.image_mem_map hW]
   rintro _ ⟨⟨A, D⟩, hA, rfl⟩ hN
@@ -175,11 +187,11 @@ theorem HasStrongArnold.eventually_exists_transpose_mul_mul (h : G.HasStrongArno
   have hD : (D : Matrix V V ℝ).IsSymm := by
     have hA' : (Aᵀ * M * A).IsSymm := by
       simpa using hM.mul_mul_transpose Aᵀ
-    simpa [Φ] using hN.sub hA'
+    simpa using hN.sub hA'
   refine ⟨A, hA, fun x y hxy h ↦ ?_⟩
   have h0 := mem_skewOffGraph.1 D.property x y hxy h
   rw [hD.apply x y] at h0
-  simp only [Φ, Matrix.add_apply]
+  simp only [Matrix.add_apply]
   linarith
 
 /-! ### Monotonicity in the edges -/
@@ -230,74 +242,22 @@ theorem colinDeVerdiere_mono {G₁ G₂ : SimpleGraph V} (h : G₁ ≤ G₂) :
       rank_mul_eq_right_of_isUnit_det _ _ (by simpa using hdet.isUnit)]
   exact hrank ▸ card_sub_rank_le_colinDeVerdiere hmem
 
-/-! ### Extension to a larger vertex set -/
-
-section Extension
-
-variable [Fintype W] [DecidableEq W] {M : Matrix W W ℝ} {f : W ↪ V}
-
-private theorem hasStrongArnold_extendByOne (h : H.HasStrongArnold M) :
-    (H.map f).HasStrongArnold (extendByOne f M) := by
-  refine hasStrongArnold_iff.2 fun X hX hd he h0 ↦ ?_
-  -- the rows of `X` outside the range vanish
-  have hrow {x : V} (hx : x ∉ Set.range f) (y : V) : X x y = 0 := by
-    have h1 : (extendByOne f M * X) x y = ((1 : Matrix V V ℝ) * X) x y := by
-      simp only [Matrix.mul_apply, extendByOne_apply_of_notMem_range_left hx]
-    rw [← Matrix.one_mul X, ← h1, h0, Matrix.zero_apply]
-  have hsub : X.submatrix f f = 0 := by
-    refine hasStrongArnold_iff.1 h _ (hX.submatrix f) (fun a ↦ hd _)
-      (fun a b hab ↦ he _ _ (map_adj_apply.2 hab)) ?_
-    have hmul := submatrix_mul_of_injective_right (extendByOne f M) X f f f f.injective
-      (fun j k hj ↦ Classical.byContradiction fun h ↦ hj (hrow h _))
-    simpa [h0] using hmul.symm
-  ext x y
-  by_cases hx : x ∈ Set.range f
-  · by_cases hy : y ∈ Set.range f
-    · obtain ⟨a, rfl⟩ := hx
-      obtain ⟨b, rfl⟩ := hy
-      exact congrFun (congrFun hsub a) b
-    · rw [← hX.apply, hrow hy, Matrix.zero_apply]
-  · rw [hrow hx, Matrix.zero_apply]
-
-private theorem isGeneralizedLaplacian_extendByOne (hM : H.IsGeneralizedLaplacian M) :
-    (H.map f).IsGeneralizedLaplacian (extendByOne f M) where
-  isHermitian := isHermitian_iff_isSymm.2 (hM.isSymm.extendByOne)
-  neg_of_adj := by
-    intro x y h
-    obtain ⟨a, b, hab, rfl, rfl⟩ := (map_adj f H x y).1 h
-    rw [extendByOne_apply_apply]
-    exact hM.neg_of_adj hab
-  eq_zero_of_not_adj x y hxy h := by
-    by_cases hx : x ∈ Set.range f
-    · by_cases hy : y ∈ Set.range f
-      · obtain ⟨a, rfl⟩ := hx
-        obtain ⟨b, rfl⟩ := hy
-        rw [extendByOne_apply_apply]
-        exact hM.eq_zero_of_not_adj (fun h ↦ hxy (congrArg f h)) (map_adj_apply.not.1 h)
-      · rw [extendByOne_apply_of_notMem_range_right _ hy, Matrix.one_apply_ne hxy]
-    · rw [extendByOne_apply_of_notMem_range_left hx, Matrix.one_apply_ne hxy]
-
-/-- Extending a Colin de Verdière matrix of `H` by ones on the diagonal gives one of the image of
-`H` under an embedding of its vertices. -/
-private theorem extendByOne_mem_colinDeVerdiereMatrices (hM : M ∈ H.colinDeVerdiereMatrices) :
-    extendByOne f M ∈ (H.map f).colinDeVerdiereMatrices := by
-  have hL := isGeneralizedLaplacian_of_mem_colinDeVerdiereMatrices hM
-  obtain ⟨-, h1, hs⟩ := (mem_colinDeVerdiereMatrices_iff hL.isHermitian).1 hM
-  have hL' := isGeneralizedLaplacian_extendByOne (f := f) hL
-  refine (mem_colinDeVerdiereMatrices_iff hL'.isHermitian).2
-    ⟨hL', ?_, hasStrongArnold_extendByOne hs⟩
-  exact (hL.isHermitian.card_neg_eigenvalues_extendByOne f).trans h1
+/-! ### Monotonicity under containment -/
 
 /-- **Subgraphs**: if `G` contains a copy of `H`, that is, if there is an injective homomorphism
 from `H` to `G`, then `μ(H) ≤ μ(G)`. -/
-theorem IsContained.colinDeVerdiere_le (h : H ⊑ G) : H.colinDeVerdiere ≤ G.colinDeVerdiere := by
+theorem IsContained.colinDeVerdiere_le [Fintype W] [DecidableEq W] (h : H ⊑ G) :
+    H.colinDeVerdiere ≤ G.colinDeVerdiere := by
+  classical
   obtain ⟨f, hf⟩ := isContained_iff_exists_le_comap.1 h
-  refine le_trans (colinDeVerdiere_le_iff.2 fun M hM ↦ ?_)
-    (colinDeVerdiere_mono (map_le_iff_le_comap.2 hf))
-  have h1 := card_sub_rank_le_colinDeVerdiere (extendByOne_mem_colinDeVerdiereMatrices (f := f) hM)
-  have h2 := rank_extendByOne_le (f := f) (M := M)
-  omega
-
-end Extension
+  -- identify `V` with the disjoint union of `W` and the vertices outside the copy
+  let e : W ⊕ ↥(Set.range f)ᶜ ≃ V :=
+    ((Equiv.ofInjective f f.injective).sumCongr (.refl _)).trans (Equiv.Set.sumCompl (Set.range f))
+  have hle : H ⊕g (⊥ : SimpleGraph ↥(Set.range f)ᶜ) ≤ G.comap e := by
+    rintro (a | a) (b | b) hab
+    · simpa [e] using hf (sum_adj_inl.1 hab)
+    all_goals simp at hab
+  exact (colinDeVerdiere_le_sum_left H ⊥).trans
+    ((colinDeVerdiere_mono hle).trans_eq (Iso.comap e G).colinDeVerdiere_eq)
 
 end SimpleGraph
