@@ -143,11 +143,13 @@ theorem hasSatakeParameter_inverseTranspose_iff_of_dualCharacter
 
 /-- **The Satake parameter of the twist by the inverse transpose**: `g ↦ ρ(ᵗg⁻¹)` has the Satake
 parameter `ᵗt⁻¹` exactly if `ρ` has the Satake parameter `t`. -/
+@[simp]
 theorem hasSatakeParameter_comp_inverseTranspose_iff :
-    HasSatakeParameter R (ρ.comp GeneralLinearGroup.inverseTranspose.toMonoidHom)
+    HasSatakeParameter (K := K) R
+      (ρ.comp ↑(GeneralLinearGroup.inverseTranspose (n := Fin n) (A := K)))
       (GeneralLinearGroup.inverseTranspose t) ↔ ρ.HasSatakeParameter R t :=
   hasSatakeParameter_inverseTranspose_iff_of_dualCharacter fun _ ↦
-    hasSphericalCharacter_comp_mulEquiv_iff _
+    hasSphericalCharacter_comp_mulEquiv_dualCharacter_iff _
       (ValuationRing.exists_inverseTranspose_inv_mem_doubleCoset R)
 
 /-- **The Satake parameter of a restriction of the smooth dual.** Let `ρ` be a smooth representation
@@ -195,13 +197,16 @@ variable {O F : Type*} [CommRing O] [IsDedekindDomain O] [Ring.HasFiniteQuotient
 
 /-- **The Satake parameter of the twist by the inverse transpose at a place**: `g ↦ π(ᵗg⁻¹)` has the
 Satake parameter `ᵗt⁻¹` at `v` exactly if `π` has the Satake parameter `t` at `v`. -/
+@[simp]
 theorem hasSatakeParameterAt_comp_inverseTranspose_iff :
-    HasSatakeParameterAt (π.comp GeneralLinearGroup.inverseTranspose.toMonoidHom) v
+    HasSatakeParameterAt (F := F)
+      (π.comp ↑(GeneralLinearGroup.inverseTranspose (n := Fin n) (A := FiniteAdeleRing O F))) v
       (GeneralLinearGroup.inverseTranspose t) ↔ π.HasSatakeParameterAt v t := by
-  have h : GeneralLinearGroup.inverseTranspose.toMonoidHom.comp
-      (FiniteAdeleRing.ofAdicCompletionGL (ι := Fin n) F v) =
-        (FiniteAdeleRing.ofAdicCompletionGL F v).comp
-          GeneralLinearGroup.inverseTranspose.toMonoidHom := by
+  have h :
+      MonoidHom.comp ↑(GeneralLinearGroup.inverseTranspose (n := Fin n) (A := FiniteAdeleRing O F))
+          (FiniteAdeleRing.ofAdicCompletionGL (ι := Fin n) F v) =
+        (FiniteAdeleRing.ofAdicCompletionGL (ι := Fin n) F v).comp
+          ↑(GeneralLinearGroup.inverseTranspose (n := Fin n) (A := v.adicCompletion F)) := by
     ext1 g
     exact FiniteAdeleRing.inverseTranspose_ofAdicCompletionGL v g
   rw [hasSatakeParameterAt_iff, hasSatakeParameterAt_iff, MonoidHom.comp_assoc, h,

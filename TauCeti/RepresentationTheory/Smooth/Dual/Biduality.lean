@@ -130,22 +130,6 @@ theorem smoothDualEval_invariantsMap_bijective_iff :
 
 end Invariants
 
-/-- A nonzero vector of a smooth representation on a projective module has a nonzero value under
-some smooth functional, as soon as one compact open subgroup of invertible pro-order exists. -/
-theorem exists_smoothDual_apply_ne_zero [Module.Projective A V] {U₀ : OpenSubgroup G}
-    (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder A U₀) {v : V} (hv : v ≠ 0) :
-    ∃ l : ρ.dual.smoothVectors.toSubmodule, l.val v ≠ 0 := by
-  obtain ⟨U, hUc, hU, hUv⟩ := exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors ρ
-    hU₀ hA (IsSmooth.mem_smoothVectors v)
-  have : CompactSpace U := isCompact_iff_compactSpace.1 hUc
-  have : IsSmooth (ρ.comp U.toSubgroup.subtype) := .comp continuous_subtypeVal
-  -- A linear form `l` with `l v ≠ 0`, precomposed with the average over `U`, is smooth.
-  obtain ⟨l, hl⟩ : ∃ l : Dual A V, l v ≠ 0 := by
-    by_contra! h
-    exact hv <| eval_apply_injective A <| LinearMap.ext fun l ↦ by simp [h l]
-  refine ⟨⟨_, ρ.comp_smoothAverage_mem_smoothVectors_dual U hU l⟩, ?_⟩
-  rwa [LinearMap.comp_apply, smoothAverage_apply_of_mem_invariants _ hU fun u ↦ hUv u u.property]
-
 /-- The smooth dual of a smooth representation on a projective module separates points if
 compact open subgroups of invertible pro-order form a neighbourhood basis of the identity. -/
 theorem smoothDualEval_injective [Module.Projective A V] (hG : TauCeti.HasCofinalUnitProOrder A G) :

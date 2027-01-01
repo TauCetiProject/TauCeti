@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.HeckeOperator.Pullback
-import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
+import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 
 /-!
 # The dual of a character of the spherical Hecke algebra
@@ -40,7 +40,8 @@ the restriction.
 
 ## Main results
 
-* `Representation.hasSphericalCharacter_comp_mulEquiv_iff`: the character of `g ↦ π (τ g)`.
+* `Representation.hasSphericalCharacter_comp_mulEquiv_dualCharacter_iff`: the character of
+  `g ↦ π (τ g)`.
 * `Representation.hasSphericalCharacter_dualCharacter_iff_of_pairing`: the characters of two
   representations in duality.
 * `Representation.hasSphericalCharacter_smoothDual_comp_iff`: the character of the smooth dual.
@@ -91,14 +92,14 @@ variable {G : Type*} [Group G] {K : Subgroup G} {A V : Type*} [CommSemiring A]
 /-- **The spherical character of a twist.** If `τ` is an automorphism of `G` with `τ g⁻¹ ∈ K g K`
 for all `g`, then the Hecke algebra acts on `g ↦ π (τ g)` through the dual of the character through
 which it acts on `π`. -/
-theorem hasSphericalCharacter_comp_mulEquiv_iff (τ : G ≃* G)
+theorem hasSphericalCharacter_comp_mulEquiv_dualCharacter_iff (τ : G ≃* G)
     (hτ : ∀ g, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) :
-    HasSphericalCharacter K (π.comp τ.toMonoidHom) (dualCharacter χ) ↔
+    HasSphericalCharacter K (π.comp (τ : G →* G)) (dualCharacter χ) ↔
       π.HasSphericalCharacter K χ := by
-  have hK : K.comap τ.toMonoidHom = K :=
+  have hK : K.comap (τ : G →* G) = K :=
     Subgroup.ext (K.map_mem_iff_of_inv_mem_doubleCoset hτ)
   -- The two representations have the same fixed vectors.
-  have hfix : weightSpace ((π.comp τ.toMonoidHom).comp K.subtype) 1 =
+  have hfix : weightSpace ((π.comp (τ : G →* G)).comp K.subtype) 1 =
       weightSpace (π.comp K.subtype) 1 := by
     ext v
     simp only [mem_weightSpace_comp_subgroup_subtype_one_iff]
@@ -106,11 +107,11 @@ theorem hasSphericalCharacter_comp_mulEquiv_iff (τ : G ≃* G)
     simpa using hv (τ.symm g) (hK.le (by simpa using hg))
   -- On them `f` acts for `π ∘ τ` as `f^ι` does for `π`, because `f = f^ι ∘ τ`.
   have key (f : K.HeckeFunctionAlgebra A) {v : V} (hv : v ∈ weightSpace (π.comp K.subtype) 1) :
-      heckeOp (π.comp τ.toMonoidHom) K f v = π.heckeOp K (compInv K A f) v := by
-    have hf : ⇑f = compInv K A f ∘ τ.toMonoidHom := by
+      heckeOp (π.comp (τ : G →* G)) K f v = π.heckeOp K (compInv K A f) v := by
+    have hf : ⇑f = compInv K A f ∘ (τ : G →* G) := by
       ext g
       simpa using (f.isHeckeFunction.apply_map_inv_of_doubleCoset τ hτ g).symm
-    have h := heckeOperator_comp_apply (ρ := π) (K := K) (f := compInv K A f) τ.toMonoidHom
+    have h := heckeOperator_comp_apply (ρ := π) (K := K) (f := compInv K A f) (τ : G →* G)
       (QuotientGroup.mk_surjective.comp τ.surjective)
       (fun g k hk ↦ (compInv K A f).isHeckeFunction.mul_right g hk) hv
     rwa [hK, ← hf, heckeOperator_apply_eq_heckeOp _ f.isHeckeFunction.finite_support,

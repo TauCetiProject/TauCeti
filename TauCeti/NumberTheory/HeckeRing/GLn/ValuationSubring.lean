@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # Gelfand's trick for `GL_n` over a valuation subring
@@ -204,15 +205,9 @@ theorem Valuation.integralGL_integer_eq {F Γ₀ : Type*} [Field F]
 over the valuation subring of `F` of the valuation defined by `R`. -/
 theorem ValuationRing.integralGL_valuationSubring_eq (R F : Type*) [CommRing R] [IsDomain R]
     [ValuationRing R] [Field F] [Algebra R F] [IsFractionRing R F] :
-    integralGL (ValuationRing.valuation R F).valuationSubring F n = integralGL R F n := by
-  have h : (GeneralLinearGroup.map (n := n) (ValuationRing.equivInteger R F).toRingHom).range = ⊤ :=
-    MonoidHom.range_eq_top.2 (mapEquiv n (ValuationRing.equivInteger R F)).surjective
-  -- `R → F` is the isomorphism of `R` with the ring of integers, followed by the inclusion, by
-  -- definition of that isomorphism.
-  have hcomp : algebraMap R F = (algebraMap (ValuationRing.valuation R F).integer F).comp
-      (ValuationRing.equivInteger R F).toRingHom := rfl
-  rw [← Valuation.integralGL_integer_eq, integralGL, integralGL, hcomp, GeneralLinearGroup.map_comp,
-    MonoidHom.range_comp, h, ← MonoidHom.range_eq_map]
+    integralGL (ValuationRing.valuation R F).valuationSubring F n = integralGL R F n :=
+  (Valuation.integralGL_integer_eq _).symm.trans
+    (ValuationRing.integers R F).range_map_algebraMap_integer
 
 /-- **Gelfand's double-coset condition for `GL_n` over a valuation ring.** Let `R` be a valuation
 ring with fraction field `F`. For every `g ∈ GL n F`, the transpose `inverseTranspose g⁻¹` of `g`

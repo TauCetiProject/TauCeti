@@ -142,9 +142,11 @@ variable {O F : Type*} [CommRing O] [IsDedekindDomain O] [Ring.HasFiniteQuotient
 
 /-- **Dualizing the target of a weak lift**: `g ↦ P(ᵗg⁻¹)` is a weak lift of `π` along
 `(t, w) ↦ ᵗφ(t, w)⁻¹` exactly if `P` is a weak lift of `π` along `φ`. -/
+@[simp]
 theorem isWeakLift_inverseTranspose_comp_iff :
     ((inverseTranspose ℂ W m).comp φ).IsWeakLift Φ π
-        (P.comp GeneralLinearGroup.inverseTranspose.toMonoidHom) ↔ φ.IsWeakLift Φ π P := by
+        (P.comp ↑(GeneralLinearGroup.inverseTranspose (n := Fin m) (A := FiniteAdeleRing O F))) ↔
+      φ.IsWeakLift Φ π P := by
   simp only [isWeakLift_iff, generalLinearHom_comp_apply, generalLinearHom_inverseTranspose_apply,
     Representation.hasSatakeParameterAt_comp_inverseTranspose_iff]
 
@@ -159,9 +161,11 @@ theorem isWeakLift_inverseTranspose_comp_smoothDual_iff [P.IsSmooth] :
 
 /-- **Dualizing the source of a weak lift**: `P` is a weak lift of `g ↦ π(ᵗg⁻¹)` along
 `(t, w) ↦ φ(ᵗt⁻¹, w)` exactly if it is a weak lift of `π` along `φ`. -/
+@[simp]
 theorem isWeakLift_comp_inverseTranspose_iff :
     (φ.comp (inverseTranspose ℂ W n)).IsWeakLift Φ
-        (π.comp GeneralLinearGroup.inverseTranspose.toMonoidHom) P ↔ φ.IsWeakLift Φ π P := by
+        (π.comp ↑(GeneralLinearGroup.inverseTranspose (n := Fin n) (A := FiniteAdeleRing O F))) P ↔
+      φ.IsWeakLift Φ π P := by
   simp only [isWeakLift_iff, generalLinearHom_comp_apply, generalLinearHom_inverseTranspose_apply]
   refine eventually_congr <| .of_forall fun v ↦ ?_
   rw [GeneralLinearGroup.inverseTranspose.surjective.exists]
@@ -181,9 +185,10 @@ theorem isWeakLift_comp_inverseTranspose_smoothDual_iff [π.IsSmooth] :
 
 /-- **The twist by the inverse transpose is a weak lift**: `g ↦ π(ᵗg⁻¹)` is a weak lift of `π` along
 `(t, w) ↦ (ᵗt⁻¹, w)` exactly if `π` has Satake parameters at almost all places. -/
+@[simp]
 theorem isWeakLift_inverseTranspose_iff :
     (inverseTranspose ℂ W n).IsWeakLift Φ π
-        (π.comp GeneralLinearGroup.inverseTranspose.toMonoidHom) ↔
+        (π.comp ↑(GeneralLinearGroup.inverseTranspose (n := Fin n) (A := FiniteAdeleRing O F))) ↔
       ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t := by
   rw [← isWeakLift_id_iff (W := W) (Φ := Φ), ← isWeakLift_inverseTranspose_comp_iff
     (φ := LHom.id (1 : W →* Aut (coordinateHopfAlgebra ℂ n))), comp_id]
