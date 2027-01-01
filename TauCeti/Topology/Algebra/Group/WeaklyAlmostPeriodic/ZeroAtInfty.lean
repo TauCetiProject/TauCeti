@@ -41,16 +41,16 @@ public section
 open Bornology Filter Set Topology
 open scoped BoundedContinuousFunction ZeroAtInfty
 
-variable {G 𝕜 : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G 𝕜 : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G]
 
 namespace BoundedContinuousFunction
 
-/-- If `f` tends to `c` at infinity on a topological group and `x n → ∞`, then the translates
-`y ↦ f (x n * y)` tend weakly to the constant function `c`. -/
+/-- If `f` tends to `c` at infinity on a group with separately continuous multiplication and
+`x n → ∞`, then the translates `y ↦ f (x n * y)` tend weakly to the constant function `c`. -/
 @[to_additive (dont_translate := 𝕜)
-  /-- If `f` tends to `c` at infinity on a topological additive group and `x n → ∞`, then the
-  translates `y ↦ f (x n + y)` tend weakly to the constant function `c`. -/]
-theorem tendsto_toWeakSpace_compContinuous_mulLeft {f : G →ᵇ 𝕜} {c : 𝕜}
+  /-- If `f` tends to `c` at infinity on an additive group with separately continuous addition and
+  `x n → ∞`, then the translates `y ↦ f (x n + y)` tend weakly to the constant function `c`. -/]
+theorem tendsto_toWeakSpace_compContinuous_mulLeft [SeparatelyContinuousMul G] {f : G →ᵇ 𝕜} {c : 𝕜}
     (hf : Tendsto f (cocompact G) (𝓝 c)) {x : ℕ → G} (hx : Tendsto x atTop (cocompact G)) :
     Tendsto (fun n ↦ toWeakSpace 𝕜 (G →ᵇ 𝕜) (f.compContinuous (ContinuousMap.mulLeft (x n))))
       atTop (𝓝 (toWeakSpace 𝕜 (G →ᵇ 𝕜) (const G c))) := by
@@ -84,7 +84,7 @@ periodic. -/
 @[to_additive (dont_translate := 𝕜) isAddWeaklyAlmostPeriodic_of_tendsto_cocompact
   /-- A continuous function on a topological additive group that has a limit at infinity is weakly
   almost periodic. -/]
-theorem isWeaklyAlmostPeriodic_of_tendsto_cocompact {f : G →ᵇ 𝕜} {c : 𝕜}
+theorem isWeaklyAlmostPeriodic_of_tendsto_cocompact [IsTopologicalGroup G] {f : G →ᵇ 𝕜} {c : 𝕜}
     (hf : Tendsto f (cocompact G) (𝓝 c)) : f.IsWeaklyAlmostPeriodic := by
   refine isWeaklyAlmostPeriodic_iff_forall_exists_subseq.2 fun x ↦ ?_
   by_cases hx : ∃ a, MapClusterPt a atTop x
@@ -106,7 +106,7 @@ end BoundedContinuousFunction
 /-- Functions in `C₀(G, 𝕜)` are weakly almost periodic. -/
 @[to_additive (dont_translate := 𝕜) ZeroAtInftyContinuousMap.isAddWeaklyAlmostPeriodic_toBCF
   /-- Functions in `C₀(G, 𝕜)` are weakly almost periodic. -/]
-theorem ZeroAtInftyContinuousMap.isWeaklyAlmostPeriodic_toBCF (f : C₀(G, 𝕜)) :
-    f.toBCF.IsWeaklyAlmostPeriodic :=
+theorem ZeroAtInftyContinuousMap.isWeaklyAlmostPeriodic_toBCF [IsTopologicalGroup G]
+    (f : C₀(G, 𝕜)) : f.toBCF.IsWeaklyAlmostPeriodic :=
   BoundedContinuousFunction.isWeaklyAlmostPeriodic_of_tendsto_cocompact
     (BoundedContinuousFunction.mem_range_toBCF_iff.1 (mem_range_self f))

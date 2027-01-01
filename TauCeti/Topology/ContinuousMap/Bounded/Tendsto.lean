@@ -40,9 +40,10 @@ theorem isClosed_setOf_tendsto {β : Type*} [PseudoMetricSpace β] (l : Filter X
 /-- The bounded continuous functions that tend to `c` along a filter `l` form a weakly closed
 set. -/
 theorem isClosed_toWeakSpace_image_setOf_tendsto (𝕜 : Type*) {E : Type*} [RCLike 𝕜]
-    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E]
-    (l : Filter X) (c : E) :
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (l : Filter X) (c : E) :
     IsClosed (toWeakSpace 𝕜 (X →ᵇ E) '' {f | Tendsto f l (𝓝 c)}) := by
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
   refine Convex.isClosed_toWeakSpace_image 𝕜 (fun f hf g hg a b _ _ hab ↦ ?_)
     (isClosed_setOf_tendsto l c)
   have h := (hf.const_smul a).add (hg.const_smul b)
