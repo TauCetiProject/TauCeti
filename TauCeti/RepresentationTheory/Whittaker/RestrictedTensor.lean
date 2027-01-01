@@ -42,8 +42,9 @@ provided that `λ_v (w v) = 1` for almost all `v`.
   at the reference vector.
 * `Representation.rank_whittakerFunctionals_restrictedTensorGL_le_one`: local uniqueness of
   Whittaker functionals implies global uniqueness.
-* `Representation.whittakerMap_restrictedTensorGL_tprod`: under local uniqueness, the Whittaker
-  function of a pure tensor is a multiple of a product of local Whittaker functions.
+* `Representation.whittakerMap_restrictedTensorGL_tprod_apply_eq_mul_finprod`: under local
+  uniqueness, the Whittaker function of a pure tensor is a multiple of a product of local
+  Whittaker functions.
 
 ## References
 
@@ -142,7 +143,7 @@ theorem rank_whittakerFunctionals_restrictedTensorGL_le_one [IsDomain k]
 are unique up to scalars. Let `l v` be Whittaker functionals of `ρ v`, and `⨂ₜ f₀` a pure tensor
 with `l v (f₀ v) = 1` for all `v`. Then the Whittaker function of `⨂ₜ f` for `ℓ` is the constant
 `ℓ (⨂ₜ f₀)` times the product of the Whittaker functions of the `f v` for `l v`. -/
-theorem whittakerMap_restrictedTensorGL_tprod [IsDomain k]
+theorem whittakerMap_restrictedTensorGL_tprod_apply_eq_mul_finprod [IsDomain k]
     (h : ∀ v, Module.rank k ((ρ v).whittakerFunctionals (localAddChar ψ v)) ≤ 1)
     (ℓ : (restrictedTensorGL ρ w hw).whittakerFunctionals ψ)
     (l : ∀ v, (ρ v).whittakerFunctionals (localAddChar ψ v)) {f₀ : ∀ v, W v}

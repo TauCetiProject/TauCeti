@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 
 import TauCeti.Algebra.Group.AddChar.Prod
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
@@ -479,12 +480,8 @@ theorem finiteComponentAddChar_adeleAddChar :
 /-- The finite component of a continuous character is continuous. -/
 @[continuity, fun_prop]
 theorem continuous_finiteComponentAddChar {ψ : AddChar 𝔸[K] Circle} (hψ : Continuous ψ) :
-    Continuous (finiteComponentAddChar ψ) := by
-  refine Units.continuous_iff.2 ⟨?_, ?_⟩
-  · simp only [Function.comp_def, finiteComponentAddChar_apply, Circle.toUnits_apply, Units.val_mk0]
-    fun_prop
-  · simp only [finiteComponentAddChar_apply, Circle.toUnits_apply, Units.val_inv_eq_inv_val,
-      Units.val_mk0, ← Circle.coe_inv]
-    fun_prop
+    Continuous (finiteComponentAddChar ψ) :=
+  (Circle.continuous_toUnits.comp (hψ.comp (Continuous.prodMk_right 0))).congr fun a ↦
+    (finiteComponentAddChar_apply ψ a).symm
 
 end TauCeti.GlobalNumberFields

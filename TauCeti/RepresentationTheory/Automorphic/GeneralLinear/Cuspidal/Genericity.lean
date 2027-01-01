@@ -161,8 +161,9 @@ theorem whittakerCoefficient_tprod_eq_mul_finprod (hψ : Continuous ψ)
         ∏ᶠ v, (whittakerMap (l v) (t v)).val
           (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K)
             (GeneralLinearGroup.map (RingHom.snd _ _) g)) := by
-  rw [← finiteWhittakerFunctional_apply hψ hK, ← whittakerMap_restrictedTensorGL_tprod hρ _ l ht₀ h₀
-    t ht, whittakerMap_finiteWhittakerFunctional_apply, ofInfiniteGL_map_fst_mul_ofFiniteGL_map_snd]
+  rw [← finiteWhittakerFunctional_apply hψ hK,
+    ← whittakerMap_restrictedTensorGL_tprod_apply_eq_mul_finprod hρ _ l ht₀ h₀ t ht,
+    whittakerMap_finiteWhittakerFunctional_apply, ofInfiniteGL_map_fst_mul_ofFiniteGL_map_snd]
 
 /-- **Existence of a factorization.** If `f ≠ 0` and the Whittaker functionals of each `ρ v` are
 unique up to scalars, there are `l v` and `t₀` as in `whittakerCoefficient_tprod_eq_mul_finprod`,
@@ -187,8 +188,8 @@ theorem exists_whittakerCoefficient_tprod_eq_mul_finprod (hψ : Continuous ψ) (
   have hfac := whittakerCoefficient_tprod_eq_mul_finprod (f := f) hψ hK hρ l ht₀ h₀
   refine ⟨l, t₀, ht₀, h₀, ⟨x, fun h ↦ hx (Subtype.ext (RestrictedTensor.hom_ext_tprod
     fun t ht ↦ ?_))⟩, hfac⟩
-  have h' := whittakerMap_restrictedTensorGL_tprod hρ (finiteWhittakerFunctional hψ hK f x) l ht₀ h₀
-    t ht 1
+  have h' := whittakerMap_restrictedTensorGL_tprod_apply_eq_mul_finprod hρ
+    (finiteWhittakerFunctional hψ hK f x) l ht₀ h₀ t ht 1
   rw [finiteWhittakerFunctional_apply, h, zero_mul, whittakerMap_apply_apply, map_one] at h'
   simpa using h'
 

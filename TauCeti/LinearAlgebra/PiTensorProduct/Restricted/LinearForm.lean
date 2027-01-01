@@ -169,7 +169,7 @@ theorem eq_smul_dualTprod_of_rank_le_one (hE : ∀ i, Module.rank R (E i) ≤ 1)
       dualTprod l (hf₀.subset fun i hi h ↦ hi (by rw [← h, h₀])) :=
   eq_smul_dualTprod (fun f hf j ↦ ⟨_, by
     simpa [h₀] using
-      Submodule.apply_smul_eq_apply_smul_of_rank_le_one (hE j) (hl j) (hℓ f hf j) (f₀ j)⟩) hf₀ h₀
+      Module.Dual.apply_smul_eq_apply_smul_of_rank_le_one (hE j) (hl j) (hℓ f hf j) (f₀ j)⟩) hf₀ h₀
 
 /-- **Multiplicity one for a restricted tensor product.** Let `L` be a space of linear forms on the
 restricted tensor product such that the forms in the `j`th variable obtained from the elements of
@@ -193,7 +193,7 @@ theorem rank_submodule_dual_le_one_of_forall_comp_tprodUpdate_mem
   refine hom_ext_tprod (update_induction hf₀ (by simp [mul_comm]) fun f hf j ih ↦ ?_)
   have hstep (m : L) : ℓ.val (tprod R w f₀ hf₀) * m.val (tprod R w f hf) =
       m.val (tprodUpdate R f hf j (f₀ j)) * ℓ.val (tprodUpdate R f₀ hf₀ j (f j)) := by
-    simpa using LinearMap.congr_fun (Submodule.apply_smul_eq_apply_smul_of_rank_le_one (hE j)
+    simpa using LinearMap.congr_fun (Module.Dual.apply_smul_eq_apply_smul_of_rank_le_one (hE j)
       (hL ℓ ℓ.property f₀ hf₀ j) (hL m m.property f hf j) (f₀ j)) (f j)
   have h1 := hstep ℓ
   have h2 := hstep ℓ'
