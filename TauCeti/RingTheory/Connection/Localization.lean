@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.LinearAlgebra.Quotient.Basic
+
 public import Mathlib.RingTheory.Etale.Kaehler
 public import TauCeti.RingTheory.Connection.BaseChange.Basic
 import TauCeti.RingTheory.Derivation.Basic
@@ -96,5 +98,81 @@ theorem baseChange_kaehlerD_apply_eq_zero_iff_of_isLocalization {R A B M : Type*
   have hb : Function.Bijective ((KaehlerDifferential.map R R A B).liftBaseChange B) :=
     (KaehlerDifferential.isBaseChange_of_formallyEtale R A B).liftBaseChange_bijective
   exact baseChange_apply_eq_zero_iff_of_isLocalization c _ (.ofBijective _ hb) _ S hn hnA
+
+/-- If the denominators are killed by the derivation, a horizontal vector in the localized
+connection has a horizontal numerator. -/
+theorem exists_horizontal_numerator_of_baseChange_apply_eq_zero
+    {R A T B Ω Ω' M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [CommSemiring T] [CommSemiring B] [Algebra T B] [Algebra A B]
+    [AddCommMonoid Ω] [Module A Ω] [Module R Ω]
+    [AddCommMonoid Ω'] [Module B Ω'] [Module T Ω']
+    [AddCommMonoid M] [Module A M] {d : Derivation R A Ω} (c : ModuleConnection d M)
+    (d' : Derivation T B Ω') (φ : B ⊗[A] Ω ≃ₗ[B] Ω')
+    (hφ : ∀ a, φ.toLinearMap ((1 : B) ⊗ₜ[A] d a) = d' (algebraMap A B a))
+    (U : Submonoid A) [IsLocalization U B] (hU : ∀ u ∈ U, d u = 0)
+    {x : B ⊗[A] M} (hx : c.baseChange d' φ.toLinearMap hφ x = 0) :
+    ∃ (m : M), c m = 0 ∧ ∃ s ∈ U, s • x = (1 : B) ⊗ₜ[A] m := by
+  obtain ⟨⟨m, s, hsU⟩, h⟩ := IsLocalizedModule.surj U (TensorProduct.mk A B M 1) x
+  simp only [Submonoid.mk_smul, TensorProduct.mk_apply] at h
+  have hconn : c.baseChange d' φ.toLinearMap hφ (s • x) =
+      algebraMap A B s • c.baseChange d' φ.toLinearMap hφ x := by
+    rw [← algebraMap_smul B s x, leibniz, ← hφ, hU s hsU, tmul_zero, map_zero,
+      tmul_zero, add_zero]
+  rw [h, hx, smul_zero, baseChange_tmul, d'.map_one_eq_zero, tmul_zero, add_zero] at hconn
+  have h0 : (1 : B) ⊗ₜ[A] c m = 0 := by
+    simpa using (φ.lTensor (B ⊗[A] M)).map_eq_zero_iff.mp hconn
+  obtain ⟨⟨t, htU⟩, ht⟩ :=
+    (IsLocalizedModule.eq_zero_iff U (TensorProduct.mk A B (M ⊗[A] Ω) 1)).mp h0
+  rw [Submonoid.mk_smul] at ht
+  refine ⟨t • m, ?_, t * s, U.mul_mem htU hsU, ?_⟩
+  · rw [leibniz, hU t htU, tmul_zero, add_zero, ht]
+  · rw [mul_smul, h, ← tmul_smul]
+
+/-- If horizontal sections span after localization at denominators killed by the derivation,
+one denominator carries the entire finite module into the span of horizontal sections. -/
+theorem exists_smul_mem_span_of_baseChange_span_eq_top
+    {R A T B Ω Ω' M : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+    [CommSemiring T] [CommRing B] [Algebra T B] [Algebra A B]
+    [AddCommMonoid Ω] [Module A Ω] [Module R Ω]
+    [AddCommMonoid Ω'] [Module B Ω'] [Module T Ω']
+    [AddCommGroup M] [Module A M] [Module.Finite A M]
+    {d : Derivation R A Ω} (c : ModuleConnection d M)
+    (d' : Derivation T B Ω') (φ : B ⊗[A] Ω ≃ₗ[B] Ω')
+    (hφ : ∀ a, φ.toLinearMap ((1 : B) ⊗ₜ[A] d a) = d' (algebraMap A B a))
+    (U : Submonoid A) [IsLocalization U B] (hU : ∀ u ∈ U, d u = 0)
+    (h : Submodule.span B {x : B ⊗[A] M | c.baseChange d' φ.toLinearMap hφ x = 0} = ⊤) :
+    ∃ u : U, ∀ m : M, (u : A) • m ∈ Submodule.span A {m : M | c m = 0} := by
+  let P := Submodule.span A {m : M | c m = 0}
+  have hP : P.baseChange B = ⊤ := by
+    apply top_le_iff.mp
+    rw [← h]
+    apply Submodule.span_le.mpr
+    intro x hx
+    obtain ⟨m, hm, s, hs, he⟩ :=
+      c.exists_horizontal_numerator_of_baseChange_apply_eq_zero d' φ hφ U hU hx
+    have hm' : (1 : B) ⊗ₜ[A] m ∈ P.baseChange B :=
+      Submodule.tmul_mem_baseChange_of_mem 1 (Submodule.subset_span hm)
+    have hmul : algebraMap A B s • x ∈ P.baseChange B := by
+      rw [algebraMap_smul B s x, he]
+      exact hm'
+    exact (Submodule.smul_mem_iff_of_isUnit (P.baseChange B)
+      (IsLocalization.map_units B (⟨s, hs⟩ : U))).mp hmul
+  let f := TensorProduct.mk A B (M ⧸ P) 1
+  have hker : P.baseChange B ≤ LinearMap.ker (P.mkQ.baseChange B) := by
+    rw [Submodule.baseChange_le_iff_le_comap]
+    intro m hm
+    have hz : P.mkQ m = 0 := by simpa using hm
+    simp [LinearMap.mem_ker, LinearMap.baseChange_tmul, hz]
+  have heq : f ∘ₗ P.mkQ = f ∘ₗ 0 := by
+    apply LinearMap.ext
+    intro m
+    have hm := hker (show (1 : B) ⊗ₜ[A] m ∈ P.baseChange B by simp [hP])
+    simpa [f, LinearMap.mem_ker, LinearMap.baseChange_tmul] using hm
+  obtain ⟨u, hu⟩ := Module.Finite.exists_smul_of_comp_eq_of_isLocalizedModule U
+    (TensorProduct.mk A B (M ⧸ P) 1) P.mkQ 0 (by simpa only [f] using heq)
+  refine ⟨u, fun m ↦ ?_⟩
+  have hz : P.mkQ ((u : A) • m) = 0 := by
+    simpa [Submonoid.smul_def, map_smul] using LinearMap.congr_fun hu m
+  simpa only [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, P] using hz
 
 end TauCeti.ModuleConnection

@@ -158,4 +158,25 @@ theorem IsHorizontal.sub {c : ModuleConnection d M} {c' : ModuleConnection d N}
 
 end Neg
 
+/-- A surjective horizontal map carries a horizontally generated connection to a
+horizontally generated connection. -/
+theorem IsHorizontal.span_horizontal_eq_top_of_surjective
+    {R A Ω M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [AddCommMonoid Ω] [Module A Ω] [Module R Ω]
+    [AddCommMonoid M] [Module A M] [AddCommMonoid N] [Module A N]
+    {d : Derivation R A Ω} {c : ModuleConnection d M} {c' : ModuleConnection d N}
+    {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (hs : Function.Surjective f)
+    (h : Submodule.span A {m : M | c m = 0} = ⊤) :
+    Submodule.span A {n : N | c' n = 0} = ⊤ := by
+  have he := congrArg (Submodule.map f) h
+  rw [Submodule.map_span, Submodule.map_top, LinearMap.range_eq_top.mpr hs] at he
+  refine top_le_iff.mp ?_
+  rw [← he]
+  apply Submodule.span_mono
+  rintro _ ⟨m, hm, rfl⟩
+  have hz : c m = 0 := hm
+  have hz' : c' (f m) = 0 := by
+    rw [(isHorizontal_iff ..).mp hf, hz, map_zero]
+  exact hz'
+
 end TauCeti.ModuleConnection
