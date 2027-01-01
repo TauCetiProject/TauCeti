@@ -228,8 +228,8 @@ namespace BialgEquiv
 
 open TauCeti.Cocharacter
 
-variable {R S H H' A : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
-  [HopfAlgebra R H] [CommRing H'] [HopfAlgebra S H'] [CommRing A] [Algebra S A] [Algebra R A]
+variable {R S H H' A : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [Semiring H]
+  [HopfAlgebra R H] [Semiring H'] [HopfAlgebra S H'] [CommSemiring A] [Algebra S A] [Algebra R A]
   [IsScalarTower R S A] (e : S ⊗[R] H ≃ₐc[S] H') {l : H' →ₐc[S] LaurentPolynomial S}
   {m : H →ₐc[R] LaurentPolynomial R}
 
