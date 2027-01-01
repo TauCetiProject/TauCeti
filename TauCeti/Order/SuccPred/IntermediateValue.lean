@@ -15,10 +15,10 @@ import Mathlib.Order.SuccPred.Int
 A function `f : ι → α` from a succ-archimedean partially ordered successor order to a partially
 ordered successor order that increases by at most one successor at each step attains every value
 `y` with `f a ≤ y ≤ f b`, where `a ≤ b`, at an index in `[a, b]`, with downward jumps and repeated
-values allowed (`LE.le.exists_mem_Icc_eq_of_le_succ`). Equivalently, if it starts at or below `y` at
-`a` and does not equal `y` on `[a, b]`, it is strictly below `y` at `b`
-(`LE.le.lt_of_le_succ_of_forall_ne`). For integer-valued functions on nonempty integer intervals,
-`LE.le.exists_eq_of_le_add_one` gives the version for downward steps of at most one.
+values allowed (`LE.le.exists_mem_Icc_eq_of_le_succ`). This follows from a stronger statement: if
+the function starts at or below `y` at `a` and does not equal `y` on `[a, b]`, it is strictly below
+`y` at `b` (`LE.le.lt_of_le_succ_of_forall_ne`). For integer-valued functions on nonempty integer
+intervals, `LE.le.exists_eq_of_le_add_one` gives the version for downward steps of at most one.
 
 This separates finite level crossing from the limit argument in
 `Filter.Tendsto.map_atTop_eq_of_le_succ`: a function from a nonempty directed succ-archimedean

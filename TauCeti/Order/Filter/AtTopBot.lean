@@ -44,7 +44,7 @@ This file collects utilities for `Filter.atTop`:
 - **Floor cutoffs and step-bounded reindexings:** in any floor semiring, `Nat.floor` pushes
   `atTop` forward to `atTop` (`TauCeti.map_natFloor_atTop`), so a sequence converges along `atTop`
   exactly when it does along floor cutoffs `x ↦ u ⌊x⌋₊` (`TauCeti.tendsto_comp_natFloor_iff`).
-  More generally, any map `g : ι → α` from a nonempty directed succ-archimedean successor
+  Similarly, any map `g : ι → α` from a nonempty directed succ-archimedean successor
   preorder into a partial successor order that tends to infinity and eventually increases by at most
   one successor at each step satisfies `map g atTop = atTop`
   (`Filter.Tendsto.map_atTop_eq_of_le_succ`), so `u ∘ g` converges exactly when `u` does
