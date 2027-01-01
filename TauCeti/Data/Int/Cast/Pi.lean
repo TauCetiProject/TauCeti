@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Notation.Pi.Basic
-public import Mathlib.Data.Int.Cast.Basic
+public import Mathlib.Algebra.Group.Pi.Hom
+public import Mathlib.Data.Int.Cast.Lemmas
 
 /-!
-# Integer casts of single-coordinate vectors
+# Coordinatewise integer casts of vectors
 
 Casting the entries of `Pi.single i n` amounts to casting its coefficient. In particular,
 the standard coordinate vectors are preserved when passing from integers to rationals.
+Casting the entries of a vector of natural numbers to `ℤ` and then to `R` amounts to casting them
+to `R`.
 -/
 
 public section
@@ -23,3 +25,15 @@ theorem Pi.intCast_single_apply {ι R : Type*} [DecidableEq ι] [AddGroupWithOne
     (i : ι) (n : ℤ) (j : ι) :
     ((Pi.single i n : ι → ℤ) j : R) = (Pi.single i (n : R) : ι → R) j :=
   Pi.apply_single (fun _ ↦ Int.cast (R := R)) (fun _ ↦ Int.cast_zero) i n j
+
+namespace TauCeti
+
+/-- The coordinatewise casts from `ℕ` to `ℤ` and from `ℤ` to `R` compose to the cast from `ℕ` to
+`R`. -/
+theorem intCast_compLeft_natCast_compLeft {ι R : Type*} [AddGroupWithOne R] (α : ι → ℕ) :
+    (Int.castAddHom R).compLeft ι ((Nat.castAddMonoidHom ℤ).compLeft ι α) =
+      fun i => (α i : R) := by
+  ext
+  simp
+
+end TauCeti

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Primitive.Basic
+public import TauCeti.Geometry.Convex.Cone.LatticePoints
 public import TauCeti.Geometry.Toric.Algebraic.Cone.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Ray.Basic
+import TauCeti.Geometry.Toric.Algebraic.Cone.Finiteness
 
 /-!
 # Primitive generators of toric rays
@@ -29,6 +31,8 @@ vectors which enter the definition of a regular cone and, later, its affine mono
   nonvanishing, and primitivity lemmas.
 * `TauCeti.Toric.IsPrimitiveGenerator.unique`: two primitive generators of the same salient ray in
   an integral lattice are equal.
+* `TauCeti.Toric.IsPrimitiveGenerator.latticePoints_eq_multiples`: the lattice points of a salient
+  ray are the natural multiples of its primitive generator.
 * `TauCeti.Toric.isPrimitiveGenerator_faceEmbedding` and
   `TauCeti.Toric.primitiveGenerator_faceEmbedding`: being a primitive generator of a ray, and the
   canonical primitive generator, do not depend on which cone the ray is viewed as a face of.
@@ -119,6 +123,15 @@ theorem IsPrimitiveGenerator.unique {ρ : ToricRay σ} {v w : N} (hi : IsIntegra
   rw [hρeq] at hwρ
   obtain ⟨a, ha, haw⟩ := PointedCone.mem_hull_singleton.mp hwρ
   exact (hi.eq_of_isPrimitive_of_eq_smul hv.isPrimitive hw.isPrimitive ha haw.symm).symm
+
+/-- For an integral lattice, the lattice points of a salient ray are the natural multiples of its
+primitive generator. -/
+theorem IsPrimitiveGenerator.latticePoints_eq_multiples {ρ : ToricRay σ} {v : N}
+    (hv : IsPrimitiveGenerator i ρ v) (hi : IsIntegralLattice i)
+    (hρ : (ρ.toPointedCone : ConvexCone ℝ V).Salient) :
+    ρ.toPointedCone.latticePoints i = AddSubmonoid.multiples v := by
+  rw [ρ.eq_hull_singleton hρ hv.mem (hv.isPrimitive.map_ne_zero hi.injective), ← rayCone_def,
+    hi.latticePoints_rayCone hv.isPrimitive]
 
 namespace IsToricCone
 
