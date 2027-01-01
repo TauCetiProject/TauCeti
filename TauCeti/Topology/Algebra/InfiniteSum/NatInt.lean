@@ -39,7 +39,7 @@ or sums over `ℕ` to ordinary ones.
   supported in `[-k, ∞)` by `n ↦ n - k`.
 * `TauCeti.hasProd_int_iff_sub_natCast`, `TauCeti.hasSum_int_iff_sub_natCast`: reindex a family
   supported in `(-∞, m]` by `n ↦ m - n`.
-* `TauCeti.hasProd_ite_le_sub_iff`, `TauCeti.hasSum_ite_le_sub_iff`: shifting a family over `ℕ`
+* `Nat.hasProd_ite_le_sub_iff`, `Nat.hasSum_ite_le_sub_iff`: shifting a family over `ℕ`
   by `m`, with `1` (`0`) in the first `m` places, does not change its product (sum).
 * `TauCeti.hasSum_mul_zpow_natCast_sub_iff`: move an integer-power shift between the summands and
   their sum in a division semiring with continuous right multiplication, for any summation
@@ -127,8 +127,9 @@ theorem hasProd_int_iff_sub_natCast {E : Type*} [CommMonoid E] [TopologicalSpace
 does not change its product. -/
 @[to_additive (attr := simp) /-- Shifting a family over the natural numbers by `m`, with the value
 `0` in the first `m` places, does not change its sum. -/]
-theorem hasProd_ite_le_sub_iff {E : Type*} [CommMonoid E] [TopologicalSpace E] {f : ℕ → E}
-    {a : E} (m : ℕ) : HasProd (fun n ↦ if m ≤ n then f (n - m) else 1) a ↔ HasProd f a := by
+theorem _root_.Nat.hasProd_ite_le_sub_iff {E : Type*} [CommMonoid E] [TopologicalSpace E]
+    {f : ℕ → E} {a : E} (m : ℕ) :
+    HasProd (fun n ↦ if m ≤ n then f (n - m) else 1) a ↔ HasProd f a := by
   rw [← (add_left_injective m).hasProd_iff fun n hn ↦
     ite_eq_right fun hmn ↦ hn ⟨n - m, Nat.sub_add_cancel hmn⟩]
   simp [Function.comp_def]

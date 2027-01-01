@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Termin
 import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -33,7 +34,7 @@ at `x = 1 − n − c`, `r = a`, `s = b`, by the reflection `(c)ₘ (1 − n −
 * `TauCeti.sum_choose_mul_ascPochhammer_saalschutz`: the polynomial form of the sum.
 * `TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer_saalschutz`: the sum with cleared
   denominators, for all parameters.
-* `TauCeti.sum_choose_mul_ascPochhammer_euler`: Euler's transformation of the Gauss series,
+* `Nat.sum_choose_mul_ascPochhammer_euler`: Euler's transformation of the Gauss series,
   multiplied by a binomial series, as an identity between its coefficients.
 * `List.terminatingSum_saalschutz`: the Pfaff–Saalschütz sum, DLMF 16.4.3.
 
@@ -230,7 +231,8 @@ theorem sum_neg_one_pow_mul_choose_ascPochhammer_saalschutz {R : Type*} [CommRin
 Over a field of characteristic zero where `(c)ₙ ≠ 0`, division by `(c)ₙ n!` turns this into the
 equality of the coefficients of `zⁿ` in
 `(1 − z)^(−d) ₂F₁(a, b; c; z) = (1 − z)^(c − a − b − d) ₂F₁(c − a, c − b; c; z)`. -/
-theorem sum_choose_mul_ascPochhammer_euler {R : Type*} [CommRing R] (n : ℕ) (a b c d : R) :
+theorem _root_.Nat.sum_choose_mul_ascPochhammer_euler {R : Type*} [CommRing R]
+    (n : ℕ) (a b c d : R) :
     ∑ k ∈ range (n + 1), (n.choose k : R) * (ascPochhammer R k).eval a *
         (ascPochhammer R k).eval b * (ascPochhammer R (n - k)).eval (c + k) *
         (ascPochhammer R (n - k)).eval d =
@@ -271,12 +273,8 @@ theorem sum_choose_mul_ascPochhammer_euler {R : Type*} [CommRing R] (n : ℕ) (a
           (ascPochhammer R (n - k)).eval (c + k) *
           (ascPochhammer R (n - k)).eval (a + b + d - c) * hch
     _ = _ := by
-        rw [sum_comm' (t' := range (n + 1)) (s' := fun m ↦ Ico m (n + 1)) (by
-          intro k m; simp only [mem_range, mem_Ico]; omega)]
-        refine sum_congr rfl fun m hm ↦ ?_
-        rw [hchu, mul_sum, sum_Ico_eq_sum_range,
-          Nat.sub_add_comm (Nat.lt_succ_iff.1 (mem_range.1 hm))]
-        simp only [Nat.add_sub_cancel_left]
+        rw [sum_range_succ_sum_range_succ_comm]
+        simp only [Nat.add_sub_cancel_left, hchu, mul_sum]
 
 end TauCeti
 

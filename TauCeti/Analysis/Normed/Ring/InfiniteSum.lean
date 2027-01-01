@@ -28,7 +28,9 @@ coordinates, such as the theta series of the lattice spanned by an orthonormal b
 product of geometric series.
 
 The file also treats a series `∑ i, g i * (∑ b, u i b) * (∑ d, v i d)` whose terms contain products
-of two series. When it converges absolutely as a triple series, it may be summed over `i` first.
+of two series. In a complete normed ring, possibly nonunital, we may sum over `i` first if each
+`u i` and `v i` is absolutely summable and the series
+`∑ i, ‖g i‖ (∑ b, ‖u i b‖) (∑ d, ‖v i d‖)` converges.
 
 ## Main statements
 
@@ -118,7 +120,7 @@ theorem prod_tsum_of_summable_norm [CompleteSpace R] {ι : Type*} [Fintype ι] {
 absolutely summable with sums `f i` and `h i`, and let `∑ i, ‖g i‖ (∑ b, ‖u i b‖) (∑ d, ‖v i d‖)`
 converge. If `c (b, d) = ∑ i, g i * u i b * v i d` for all `b` and `d`, then
 `∑ i, g i * f i * h i = ∑ (b, d), c (b, d)`. -/
-theorem hasSum_mul_mul_tsum_of_summable_norm {A : Type*} [NormedRing A] [CompleteSpace A]
+theorem hasSum_mul_mul_tsum_of_summable_norm {A : Type*} [NonUnitalNormedRing A] [CompleteSpace A]
     {ι κ κ' : Type*} {g f h : ι → A} {u : ι → κ → A} {v : ι → κ' → A} {c : κ × κ' → A}
     (hu : ∀ i, HasSum (u i) (f i)) (hv : ∀ i, HasSum (v i) (h i))
     (hun : ∀ i, Summable fun b ↦ ‖u i b‖) (hvn : ∀ i, Summable fun d ↦ ‖v i d‖)
@@ -138,7 +140,6 @@ theorem hasSum_mul_mul_tsum_of_summable_norm {A : Type*} [NormedRing A] [Complet
   have h₁ := ((Equiv.prodComm _ _).hasSum_iff.2 hF.hasSum).prod_fiberwise hc
   rw [h₁.tsum_eq]
   refine hF.hasSum.prod_fiberwise fun i ↦ ?_
-  simpa only [mul_assoc] using
-    ((hu i).mul (hv i) (summable_mul_of_summable_norm (hun i) (hvn i))).mul_left (g i)
+  exact ((hu i).mul_left (g i)).mul (hv i) (hF.prod_factor i)
 
 end TauCeti

@@ -110,6 +110,16 @@ theorem sqrt_add_sqrt_lt_one_of_mem_appellF4Polydisc {x y : ℂ} (h : (x, y) ∈
     nlinarith
   linarith [key (norm_nonneg x) hx hy, key (norm_nonneg y) hy hx]
 
+/-- The region of the Burchnall–Chaundy expansion lies in the Appell simplex. -/
+theorem mem_appellSimplex_of_sqrt_add_sqrt_lt_one {x y : ℂ}
+    (h : √(‖x‖ * (1 + ‖y‖)) + √(‖y‖ * (1 + ‖x‖)) < 1) : (x, y) ∈ appellSimplex := by
+  apply appellF4Domain_subset_appellSimplex
+  rw [mem_appellF4Domain]
+  have key (u v : ℂ) : √‖u‖ ≤ √(‖u‖ * (1 + ‖v‖)) :=
+    Real.sqrt_le_sqrt (le_mul_of_one_le_right (norm_nonneg u)
+      (le_add_of_nonneg_right (norm_nonneg v)))
+  exact (add_le_add (key x y) (key y x)).trans_lt h
+
 /-- If `√(‖x‖ (1 + ‖y‖)) + √(‖y‖ (1 + ‖x‖)) < 1`, then `(x (1 - y), y (1 - x))` lies in the domain
 of `F₄`. -/
 theorem mk_mul_one_sub_mem_appellF4Domain {x y : ℂ}

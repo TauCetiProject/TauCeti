@@ -8,14 +8,16 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Appell.Series
 public import TauCeti.Analysis.SpecialFunctions.Appell.Domains
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.SpecialFunctions.Appell.Convergence
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
 import TauCeti.RingTheory.Polynomial.Pochhammer
-import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 import Mathlib.Data.Nat.Choose.Cast
 
 /-!
@@ -118,10 +120,13 @@ private theorem sum_bcTerm (t s f : ℕ) :
   rw [show -(c' + (e + f : ℕ)) - d + 1 = 1 - c' - (d + e + f : ℕ) by push_cast; ring] at hr'
   rw [show c + (t + d : ℕ) + e = c + (t + (d + e) : ℕ) by push_cast; ring] at hc
   rw [show c' + (e + f : ℕ) + d = c' + (d + e + f : ℕ) by push_cast; ring] at hc'
-  rw [bcTerm, show d + e + f - d = e + f by omega, show t + (d + e) - (t + d) = e by omega,
-    show d + e + f - (e + f) = d by omega, Nat.add_sub_cancel_left, appellF4Coeff_def, hc, hc',
-    hr, hr', show t + d + (e + f) = t + (d + e) + f by ring, Nat.cast_add_choose,
-    Nat.cast_add_choose, add_comm t d, Nat.cast_add_choose]
+  simp only [bcTerm, show d + e + f - d = e + f by omega,
+    show t + (d + e) - (t + d) = e by omega, show d + e + f - (e + f) = d by omega,
+    Nat.add_sub_cancel_left]
+  rw [appellF4Coeff_def, hc, hc', hr, hr']
+  rw [show t + d + (e + f) = t + (d + e) + f by ring]
+  simp only [Nat.cast_add_choose]
+  rw [add_comm t d, Nat.cast_add_choose]
   field_simp [Nat.factorial_ne_zero]
   ring
 
@@ -130,25 +135,31 @@ private theorem sum_sum_bcTerm_of_le {M N : ℕ} (hMN : M ≤ N) :
     ∑ m ∈ range (M + 1), ∑ n ∈ range (N + 1), bcTerm a b c c' M N m n =
       ∑ t ∈ range (M + 1), ∑ d ∈ range (M - t + 1), bcTerm a b c c' M N (t + d) (N - d) := by
   calc _ = ∑ m ∈ range (M + 1), ∑ d ∈ range (m + 1),
-          bcTerm a b c c' M N (d + (m - d)) (N - (m - d)) := by
+          bcTerm a b c c' M N m (N - (m - d)) := by
         refine sum_congr rfl fun m hm ↦ ?_
         have hmM := mem_range.1 hm
         rw [← sum_range_reflect, ← sum_subset (range_mono (by omega : m + 1 ≤ N + 1))]
         · rw [← sum_range_reflect]
-          refine sum_congr rfl fun d hd ↦ ?_
-          have := mem_range.1 hd
-          congr 1; omega
+          simp only [Nat.add_sub_cancel]
         · intro n hn hn'
           rw [mem_range] at hn hn'
           rw [bcTerm, Nat.choose_eq_zero_of_lt (by omega : m < N - (N + 1 - 1 - n))]
           simp
     _ = _ := by
-        rw [sum_range_diag_flip (M + 1) fun t d ↦ bcTerm a b c c' M N (t + d) (N - d)]
-        refine sum_congr rfl fun t ht ↦ ?_
-        rw [Nat.sub_add_comm (Nat.lt_succ_iff.1 (mem_range.1 ht))]
+        rw [sum_range_succ_sum_range_succ_comm]
+        simp only [Nat.add_sub_cancel_left]
+
+/-- Factor the factorial in the common denominator and record the nonzero factor. -/
+private theorem bcFactorial (r t s : ℕ) :
+    (ascPochhammer ℂ s).eval ((r : ℂ) + 1 + t) * (r + t)! = ((t + s + r)! : ℂ) ∧
+      (ascPochhammer ℂ s).eval ((r : ℂ) + 1 + t) ≠ 0 := by
+  have hp := factorial_mul_ascPochhammer ℂ (r + t) s
+  rw [mul_comm, show ((r + t : ℕ) : ℂ) + 1 = r + 1 + t by push_cast; ring,
+    show r + t + s = t + s + r by omega] at hp
+  exact ⟨hp, left_ne_zero_of_mul (hp.trans_ne (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)))⟩
 
 /-- The sums along `m + n` fixed, in the form of the left side of
-`TauCeti.sum_choose_mul_ascPochhammer_euler`. -/
+`Nat.sum_choose_mul_ascPochhammer_euler`. -/
 private theorem sum_bcTerm_eq_bcFactor_mul (t s r : ℕ) :
     ∑ d ∈ range (s + 1), bcTerm a b c c' (t + s) (t + s + r) (t + d) (t + s + r - d) =
       bcFactor a b c c' (t + s) (t + s + r) * (((t + s).choose t : ℂ) *
@@ -156,14 +167,10 @@ private theorem sum_bcTerm_eq_bcFactor_mul (t s r : ℕ) :
         (ascPochhammer ℂ t).eval (b + (t + s + r : ℕ)) *
         (ascPochhammer ℂ s).eval ((r : ℂ) + 1 + t) *
         (ascPochhammer ℂ s).eval (2 - c - c' - (t + s : ℕ) - (t + s + r : ℕ))) := by
-  have hp := (TauCeti.ascPochhammer_add_eval (1 : ℂ) (r + t) s).symm
-  rw [ascPochhammer_eval_one, ascPochhammer_eval_one, mul_comm,
-    show (1 : ℂ) + (r + t : ℕ) = r + 1 + t by push_cast; ring,
-    show r + t + s = t + s + r by ring] at hp
+  obtain ⟨hp, hne⟩ := bcFactorial r t s
   have h := sum_bcTerm a b c c' t s (r + t)
   rw [show s + (r + t) = t + s + r by ring, show t + s + (r + t) = t + s + r + t by ring,
     TauCeti.ascPochhammer_add_eval a, TauCeti.ascPochhammer_add_eval b] at h
-  have hne := left_ne_zero_of_mul (hp.trans_ne (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)))
   rw [h, bcFactor, Nat.cast_add_choose, ← hp]
   field_simp [Nat.factorial_ne_zero]
 
@@ -174,14 +181,13 @@ private theorem bcCoeff_add_add (k l r : ℕ) :
         ((ascPochhammer ℂ l).eval (a + k) * (ascPochhammer ℂ l).eval (b + k)) *
         (ascPochhammer ℂ k).eval (a + b - c - c' + 1) * (Gamma (c + (k + l : ℕ)))⁻¹ *
         (Gamma (c' + (k + l + r : ℕ)))⁻¹ / (k ! * l ! * (r + l)!) := by
-  rw [show k + l + r = k + (r + l) by ring, bcCoeff, Nat.add_sub_cancel_left,
-    Nat.add_sub_cancel_left, coeff_regularizedGaussHGFunSeries, coeff_regularizedGaussHGFunSeries,
-    TauCeti.ascPochhammer_add_eval a, TauCeti.ascPochhammer_add_eval b,
-    show c + k + l = c + (k + l : ℕ) by push_cast; ring,
-    show c' + k + (r + l : ℕ) = c' + (k + (r + l) : ℕ) by push_cast; ring]
+  rw [show k + l + r = k + (r + l) by omega]
+  simp only [bcCoeff, Nat.add_sub_cancel_left, coeff_regularizedGaussHGFunSeries]
+  rw [TauCeti.ascPochhammer_add_eval a, TauCeti.ascPochhammer_add_eval b]
+  simp only [Nat.cast_add, add_assoc]
   ring
 
-/-- The right side of `TauCeti.sum_choose_mul_ascPochhammer_euler`, in reversed order, in terms of
+/-- The right side of `Nat.sum_choose_mul_ascPochhammer_euler`, in reversed order, in terms of
 `bcCoeff`. -/
 private theorem bcFactor_mul_eq_bcCoeff (k l r : ℕ) :
     bcFactor a b c c' (k + l) (k + l + r) * (((k + l).choose l : ℂ) *
@@ -190,18 +196,15 @@ private theorem bcFactor_mul_eq_bcCoeff (k l r : ℕ) :
         (ascPochhammer ℂ k).eval ((r : ℂ) + 1 + l) *
         (ascPochhammer ℂ k).eval (a + b - c - c' + 1)) =
       bcCoeff a b c c' (k + l) (k + l + r) k := by
-  have hp := (TauCeti.ascPochhammer_add_eval (1 : ℂ) (r + l) k).symm
-  rw [ascPochhammer_eval_one, ascPochhammer_eval_one, mul_comm,
-    show (1 : ℂ) + (r + l : ℕ) = r + 1 + l by push_cast; ring,
-    show r + l + k = k + l + r by ring] at hp
-  have hne := left_ne_zero_of_mul (hp.trans_ne (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)))
+  obtain ⟨hp, hne⟩ := bcFactorial r l k
+  rw [add_comm l k] at hp
   have hab : (ascPochhammer ℂ l).eval (1 - a - (k + l : ℕ)) *
       (ascPochhammer ℂ l).eval (1 - b - (k + l : ℕ)) =
         (ascPochhammer ℂ l).eval (a + k) * (ascPochhammer ℂ l).eval (b + k) := by
     rw [show 1 - a - (k + l : ℕ) = -(a + k) - l + 1 by push_cast; ring,
-      show 1 - b - (k + l : ℕ) = -(b + k) - l + 1 by push_cast; ring,
-      TauCeti.ascPochhammer_eval_neg_sub_add_one, TauCeti.ascPochhammer_eval_neg_sub_add_one,
-      mul_mul_mul_comm, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+      show 1 - b - (k + l : ℕ) = -(b + k) - l + 1 by push_cast; ring]
+    simp only [TauCeti.ascPochhammer_eval_neg_sub_add_one]
+    rw [mul_mul_mul_comm, TauCeti.neg_one_pow_mul_neg_one_pow, one_mul]
   rw [bcCoeff_add_add, ← hab, bcFactor, ← Nat.choose_symm_add, Nat.cast_add_choose, ← hp]
   field_simp [Nat.factorial_ne_zero]
 
@@ -210,7 +213,7 @@ private theorem sum_bcTerm_eq_of_le {M N : ℕ} (hMN : M ≤ N) :
     ∑ m ∈ range (M + 1), ∑ n ∈ range (N + 1), bcTerm a b c c' M N m n =
       ∑ k ∈ range (M + 1), bcCoeff a b c c' M N k := by
   obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hMN
-  have he := TauCeti.sum_choose_mul_ascPochhammer_euler M (a + (M + r : ℕ)) (b + (M + r : ℕ))
+  have he := Nat.sum_choose_mul_ascPochhammer_euler M (a + (M + r : ℕ)) (b + (M + r : ℕ))
     (r + 1) (2 - c - c' - M - (M + r : ℕ))
   rw [show (r : ℂ) + 1 - (a + (M + r : ℕ)) = 1 - a - M by push_cast; ring,
     show (r : ℂ) + 1 - (b + (M + r : ℕ)) = 1 - b - M by push_cast; ring,
@@ -257,35 +260,18 @@ section Expansion
 
 variable {a b c c'} {x y : ℂ}
 
-/-- The term of index `M` of `z ^ m * ∑ⱼ f j * z ^ j`, as a power series in `z`. -/
-private def shiftTerm (f : ℕ → ℂ) (z : ℂ) (m M : ℕ) : ℂ :=
-  if m ≤ M then f (M - m) * z ^ (M - m) * z ^ m else 0
-
-private theorem shiftTerm_of_le (f : ℕ → ℂ) (z : ℂ) {m M : ℕ} (h : m ≤ M) :
-    shiftTerm f z m M = f (M - m) * z ^ M := by
-  rw [shiftTerm, ite_eq_left h, mul_assoc, ← pow_add, Nat.sub_add_cancel h]
-
-private theorem shiftTerm_of_lt (f : ℕ → ℂ) (z : ℂ) {m M : ℕ} (h : M < m) :
-    shiftTerm f z m M = 0 := ite_eq_right h.not_ge
-
-private theorem hasSum_shiftTerm {f : ℕ → ℂ} {z s : ℂ} (h : HasSum (fun j ↦ f j * z ^ j) s)
-    (m : ℕ) : HasSum (shiftTerm f z m) (s * z ^ m) :=
-  (TauCeti.hasSum_ite_le_sub_iff m).2 (h.mul_right (z ^ m))
-
-private theorem hasSum_norm_shiftTerm {f : ℕ → ℂ} {z : ℂ} {s : ℝ}
-    (h : HasSum (fun j ↦ ‖f j‖ * ‖z‖ ^ j) s) (m : ℕ) :
-    HasSum (fun M ↦ ‖shiftTerm f z m M‖) (s * ‖z‖ ^ m) := by
-  simpa only [shiftTerm, apply_ite norm, norm_mul, norm_pow, norm_zero] using
-    (TauCeti.hasSum_ite_le_sub_iff m).2 (h.mul_right (‖z‖ ^ m))
-
-/-- The region of the Burchnall–Chaundy expansion lies in the simplex `‖x‖ + ‖y‖ < 1`. -/
-private theorem norm_add_norm_lt_one_of_sqrt
-    (h : √(‖x‖ * (1 + ‖y‖)) + √(‖y‖ * (1 + ‖x‖)) < 1) : ‖x‖ + ‖y‖ < 1 := by
-  have h₁ := Real.sq_sqrt (by positivity : 0 ≤ ‖x‖ * (1 + ‖y‖))
-  have h₂ := Real.sq_sqrt (by positivity : 0 ≤ ‖y‖ * (1 + ‖x‖))
-  have h₃ := Real.sqrt_nonneg (‖x‖ * (1 + ‖y‖))
-  have h₄ := Real.sqrt_nonneg (‖y‖ * (1 + ‖x‖))
-  nlinarith [mul_nonneg (norm_nonneg x) (norm_nonneg y)]
+/-- Evaluate a coefficient of a weighted product of shifted series on its finite support. -/
+private theorem hasSum_bcProduct {ι : Type*} {g u v F : ι → ℂ} {m n : ι → ℕ} {M N : ℕ}
+    (s : Finset ι) (hs : ∀ i, i ∈ s ↔ m i ≤ M ∧ n i ≤ N)
+    (hF : ∀ i ∈ s, g i * u i * v i = F i) :
+    HasSum (fun i ↦ g i * (if m i ≤ M then u i else 0) * (if n i ≤ N then v i else 0))
+      (∑ i ∈ s, F i) := by
+  convert hasSum_sum_of_ne_finset_zero (L := .unconditional _) (s := s) fun i hi ↦ ?_ using 1
+  · refine sum_congr rfl fun i hi ↦ ?_
+    obtain ⟨hm, hn⟩ := (hs i).mp hi
+    simp only [ite_eq_left hm, ite_eq_left hn, hF i hi]
+  · rw [hs, not_and_or] at hi
+    rcases hi with hi | hi <;> simp [hi]
 
 /-- The left side of the Burchnall–Chaundy expansion as a double power series in `x` and `y`. -/
 private theorem regularizedAppellF4_mul_one_sub_eq_tsum
@@ -293,9 +279,8 @@ private theorem regularizedAppellF4_mul_one_sub_eq_tsum
     regularizedAppellF4 a b c c' (x * (1 - y)) (y * (1 - x)) =
       ∑' q : ℕ × ℕ, (∑ m ∈ range (q.1 + 1), ∑ n ∈ range (q.2 + 1), bcTerm a b c c' q.1 q.2 m n) *
         x ^ q.1 * y ^ q.2 := by
-  have hxy := norm_add_norm_lt_one_of_sqrt h
-  have hx1 : ‖x‖ < 1 := by linarith [norm_nonneg y]
-  have hy1 : ‖y‖ < 1 := by linarith [norm_nonneg x]
+  have hxy := mem_appellSimplex_of_sqrt_add_sqrt_lt_one h
+  obtain ⟨hx1, hy1⟩ := mem_appellBidisc.mp (appellSimplex_subset_appellBidisc hxy)
   have hb {z : ℂ} (hz : ‖z‖ < 1) (n : ℕ) :
       HasSum (fun j ↦ (-1) ^ j * (n.choose j : ℂ) * z ^ j) ((1 - z) ^ n) := by
     have h := hasSum_ringChoose_mul_pow n (z := -z) (by rwa [norm_neg])
@@ -305,35 +290,31 @@ private theorem regularizedAppellF4_mul_one_sub_eq_tsum
       HasSum (fun j ↦ ‖(-1) ^ j * (n.choose j : ℂ)‖ * ‖z‖ ^ j) ((1 + ‖z‖) ^ n) := by
     simpa [Ring.choose_natCast] using
       Real.hasSum_ringChoose_mul_pow n (x := ‖z‖) (by rwa [abs_norm])
-  have hx (p : ℕ × ℕ) := hasSum_norm_shiftTerm (hb' hx1 p.2) p.1
-  have hy (p : ℕ × ℕ) := hasSum_norm_shiftTerm (hb' hy1 p.1) p.2
+  have hx (p : ℕ × ℕ) := HasSum.norm_ite_le_sub_mul_pow (hb' hx1 p.2) p.1
+  have hy (p : ℕ × ℕ) := HasSum.norm_ite_le_sub_mul_pow (hb' hy1 p.1) p.2
   have hs := summable_norm_appellF4Coeff a b c c' (x := (‖x‖ * (1 + ‖y‖) : ℝ))
     (y := (‖y‖ * (1 + ‖x‖) : ℝ)) (by
       rwa [mem_appellF4Domain, norm_real, norm_real, Real.norm_of_nonneg (by positivity),
         Real.norm_of_nonneg (by positivity)])
   have key := TauCeti.hasSum_mul_mul_tsum_of_summable_norm
     (g := fun p : ℕ × ℕ ↦ appellF4Coeff a b c c' p.1 p.2)
-    (fun p ↦ hasSum_shiftTerm (hb hx1 p.2) p.1)
-    (fun p ↦ hasSum_shiftTerm (hb hy1 p.1) p.2)
+    (fun p ↦ HasSum.ite_le_sub_mul_pow (hb hx1 p.2) p.1)
+    (fun p ↦ HasSum.ite_le_sub_mul_pow (hb hy1 p.1) p.2)
     (fun p ↦ (hx p).summable) (fun p ↦ (hy p).summable)
     (hs.congr fun p ↦ ?_)
     (c := fun q ↦ (∑ m ∈ range (q.1 + 1), ∑ n ∈ range (q.2 + 1), bcTerm a b c c' q.1 q.2 m n) *
         x ^ q.1 * y ^ q.2) fun q ↦ ?_
   · rw [regularizedAppellF4_def, ← key.tsum_eq]
     exact tsum_congr fun p ↦ by rw [mul_pow, mul_pow]; ring
-  · rw [(hx p).tsum_eq, (hy p).tsum_eq, norm_mul, norm_mul, norm_pow, norm_pow, norm_real,
-      norm_real, Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity),
-      mul_pow, mul_pow]
+  · rw [(hx p).tsum_eq, (hy p).tsum_eq]
+    simp only [norm_mul, norm_pow, norm_real, Real.norm_of_nonneg (by positivity : 0 ≤
+      ‖x‖ * (1 + ‖y‖)), Real.norm_of_nonneg (by positivity : 0 ≤ ‖y‖ * (1 + ‖x‖)), mul_pow]
     ring
   · rw [← sum_product' (f := bcTerm a b c c' q.1 q.2), sum_mul, sum_mul]
-    convert hasSum_sum_of_ne_finset_zero (L := .unconditional _)
-      (s := range (q.1 + 1) ×ˢ range (q.2 + 1)) fun p hp ↦ ?_ using 1
-    · refine sum_congr rfl fun p hp ↦ ?_
-      rw [mem_product, mem_range_succ_iff, mem_range_succ_iff] at hp
-      rw [shiftTerm_of_le _ _ hp.1, shiftTerm_of_le _ _ hp.2, bcTerm, pow_add]
-      ring
-    · rw [mem_product, mem_range_succ_iff, mem_range_succ_iff, not_and_or, not_le, not_le] at hp
-      rcases hp with hp | hp <;> simp [shiftTerm_of_lt _ _ hp]
+    refine hasSum_bcProduct _ (fun p ↦ by simp only [mem_product, mem_range_succ_iff])
+      fun p _ ↦ ?_
+    rw [bcTerm, pow_add]
+    ring
 
 /-- Absolute convergence of the right side of the Burchnall–Chaundy expansion, for
 `‖x‖ + ‖y‖ < 1`. -/
@@ -391,27 +372,23 @@ private theorem hasSum_burchnallChaundy_tsum (h : ‖x‖ + ‖y‖ < 1) :
         (regularizedGaussHGFun (a + k) (b + k) (c' + k) y * y ^ k))
       (∑' q : ℕ × ℕ, (∑ k ∈ range (min q.1 q.2 + 1), bcCoeff a b c c' q.1 q.2 k) *
         x ^ q.1 * y ^ q.2) := by
-  have hx1 : ‖x‖ < 1 := by linarith [norm_nonneg y]
-  have hy1 : ‖y‖ < 1 := by linarith [norm_nonneg x]
-  have hn (γ : ℂ) {z : ℂ} (hz : ‖z‖ < 1) (k : ℕ) := hasSum_norm_shiftTerm (z := z)
+  obtain ⟨hx1, hy1⟩ := mem_appellBidisc.mp
+    (appellSimplex_subset_appellBidisc ((mem_appellSimplex (p := (x, y))).mpr h))
+  have hn (γ : ℂ) {z : ℂ} (hz : ‖z‖ < 1) (k : ℕ) := HasSum.norm_ite_le_sub_mul_pow (z := z)
     (by simpa only [norm_mul, norm_pow] using
       (summable_norm_regularizedGaussHGFun (a + k) (b + k) (γ + k) hz).hasSum) k
   refine TauCeti.hasSum_mul_mul_tsum_of_summable_norm
-    (fun k ↦ hasSum_shiftTerm (hasSum_regularizedGaussHGFun _ _ _ hx1) k)
-    (fun k ↦ hasSum_shiftTerm (hasSum_regularizedGaussHGFun _ _ _ hy1) k)
+    (fun k ↦ HasSum.ite_le_sub_mul_pow (hasSum_regularizedGaussHGFun _ _ _ hx1) k)
+    (fun k ↦ HasSum.ite_le_sub_mul_pow (hasSum_regularizedGaussHGFun _ _ _ hy1) k)
     (fun k ↦ (hn c hx1 k).summable) (fun k ↦ (hn c' hy1 k).summable)
     ((summable_norm_burchnallChaundy (a := a) (b := b) (c := c) (c' := c') h).congr
       fun k ↦ ?_) fun q ↦ ?_
   · rw [(hn c hx1 k).tsum_eq, (hn c' hy1 k).tsum_eq]
   · rw [sum_mul, sum_mul]
-    convert hasSum_sum_of_ne_finset_zero (L := .unconditional _)
-      (s := range (min q.1 q.2 + 1)) fun k hk ↦ ?_ using 1
-    · refine sum_congr rfl fun k hk ↦ ?_
-      rw [mem_range_succ_iff, le_min_iff] at hk
-      rw [shiftTerm_of_le _ _ hk.1, shiftTerm_of_le _ _ hk.2, bcCoeff]
-      ring
-    · rw [mem_range_succ_iff, le_min_iff, not_and_or, not_le, not_le] at hk
-      rcases hk with hk | hk <;> simp [shiftTerm_of_lt _ _ hk]
+    refine hasSum_bcProduct _ (fun k ↦ by simp only [mem_range_succ_iff, le_min_iff])
+      fun k _ ↦ ?_
+    rw [bcCoeff]
+    ring
 
 variable (a b c c')
 
@@ -424,11 +401,11 @@ theorem hasSum_regularizedAppellF4_burchnallChaundy_of_sqrt_add_sqrt_lt_one
         regularizedGaussHypergeometric (a + k) (b + k) (c + k) x *
         regularizedGaussHypergeometric (a + k) (b + k) (c' + k) y)
       (regularizedAppellF4 a b c c' (x * (1 - y)) (y * (1 - x))) := by
-  have hxy := norm_add_norm_lt_one_of_sqrt h
-  have hx1 : ‖x‖ < 1 := by linarith [norm_nonneg y]
-  have hy1 : ‖y‖ < 1 := by linarith [norm_nonneg x]
+  have hxy := mem_appellSimplex_of_sqrt_add_sqrt_lt_one h
+  obtain ⟨hx1, hy1⟩ := mem_appellBidisc.mp (appellSimplex_subset_appellBidisc hxy)
   rw [regularizedAppellF4_mul_one_sub_eq_tsum h]
-  convert hasSum_burchnallChaundy_tsum (a := a) (b := b) (c := c) (c' := c') hxy using 1
+  convert hasSum_burchnallChaundy_tsum (a := a) (b := b) (c := c) (c' := c')
+    (mem_appellSimplex.mp hxy) using 1
   · funext k
     rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hx1,
       regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hy1]

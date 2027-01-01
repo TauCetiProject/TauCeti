@@ -288,8 +288,9 @@ theorem exists_norm_ascPochhammer_mul_tsum_norm_coeff_le (a b c : ℂ) {z : ℂ}
   have hA (n : ℕ) : ‖(ascPochhammer ℂ n).eval a / Gamma (c + n)‖ ≤ A * (ρ ^ n)⁻¹ := by
     rw [← div_eq_mul_inv, le_div_iff₀ (by positivity)]
     refine le_of_eq_of_le ?_ (hS.le_tsum n fun _ _ ↦ norm_nonneg _)
-    rw [coeff_regularizedGaussHGFunSeries, ascPochhammer_eval_one, norm_mul, norm_pow, norm_real,
-      Real.norm_of_nonneg hρ0.le, mul_comm (n ! : ℂ), mul_div_mul_right _ _
+    simp only [norm_mul, norm_pow, norm_real, Real.norm_of_nonneg hρ0.le]
+    rw [coeff_regularizedGaussHGFunSeries, ascPochhammer_eval_one]
+    rw [mul_comm (n ! : ℂ), mul_div_mul_right _ _
         (Nat.cast_ne_zero.2 n.factorial_ne_zero)]
   refine ⟨A * (1 - ‖z‖ / ρ) ^ (-‖b‖), fun k ↦ ?_⟩
   have hterm (m : ℕ) : ‖(ascPochhammer ℂ k).eval a‖ *
@@ -299,8 +300,9 @@ theorem exists_norm_ascPochhammer_mul_tsum_norm_coeff_le (a b c : ℂ) {z : ℂ}
       ((norm_add_le _ _).trans (by simp)) m
     calc _ = ‖(ascPochhammer ℂ (k + m)).eval a / Gamma (c + (k + m : ℕ))‖ *
           ‖(ascPochhammer ℂ m).eval (b + k) / (m ! : ℂ)‖ * ‖z‖ ^ m := by
-          rw [← mul_assoc, ← norm_mul, ← norm_mul, coeff_regularizedGaussHGFunSeries,
-            TauCeti.ascPochhammer_add_eval, Nat.cast_add, add_assoc]
+          rw [← mul_assoc, ← norm_mul, ← norm_mul]
+          rw [coeff_regularizedGaussHGFunSeries, TauCeti.ascPochhammer_add_eval]
+          simp only [Nat.cast_add, add_assoc]
           ring_nf
       _ ≤ A * (ρ ^ (k + m))⁻¹ * Ring.multichoose (‖b‖ + k) m * ‖z‖ ^ m := by
           gcongr
@@ -312,8 +314,9 @@ theorem exists_norm_ascPochhammer_mul_tsum_norm_coeff_le (a b c : ℂ) {z : ℂ}
   rw [← tsum_mul_left]
   refine (Summable.tsum_le_tsum hterm (.of_nonneg_of_le (fun m ↦ by positivity) hterm hsum.summable)
     hsum.summable).trans_eq ?_
-  rw [hsum.tsum_eq, Real.rpow_add_natCast hq'.ne', Real.rpow_neg hq'.le,
-    show ρ - ‖z‖ = ρ * (1 - ‖z‖ / ρ) by field_simp, mul_inv, mul_pow, inv_pow, inv_pow]
+  rw [hsum.tsum_eq, Real.rpow_add_natCast hq'.ne', Real.rpow_neg hq'.le]
+  rw [show ρ - ‖z‖ = ρ * (1 - ‖z‖ / ρ) by field_simp]
+  simp only [mul_inv, mul_pow, inv_pow]
   ring
 
 end Complex
