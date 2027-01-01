@@ -428,7 +428,8 @@ theorem evalAlternating_extDeriv_one (φ : Ω[1]) (a b : Cₛ^∞⟮I; F, V⟯) 
 
 /-- The exterior derivative of a Lie algebroid with zero bracket vanishes. No condition on the
 anchor is needed: by the Leibniz rule, it is zero as well. -/
-theorem extDeriv_eq_zero (hbr : A.bracket = 0) (k : ℕ) : A.extDeriv k = 0 := by
+theorem extDeriv_eq_zero_of_bracket_eq_zero (hbr : A.bracket = 0) (k : ℕ) :
+    A.extDeriv k = 0 := by
   have hd (a : Cₛ^∞⟮I; F, V⟯) (f : C^∞⟮I, M; ℝ⟯) : A.anchorDeriv a f = 0 := by
     ext x
     by_cases ha : a x = 0

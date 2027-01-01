@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Examples.Geometry.Manifold.Multivector.Bivector
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Cotangent
+public import TauCeti.Geometry.Manifold.LieAlgebroid.Hom.Inverse
 
 /-!
 # Example: the cotangent Lie algebroid of the canonical plane
@@ -59,8 +60,8 @@ example : ∃ φ : (tangent 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ)).Hom (cotangent i
         Hom.id (cotangent isPoisson_planeBivector) ∧
       (cotangent isPoisson_planeBivector).anchorHom.comp φ =
         Hom.id (tangent 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ)) :=
-  ⟨(cotangent isPoisson_planeBivector).anchorHom.symm
+  ⟨(cotangent isPoisson_planeBivector).anchorHom.inverse
     (by simpa using isInvertible_sharpBundleMap_planeBivector),
-    Hom.symm_comp_self _ _, Hom.self_comp_symm _ _⟩
+    Hom.inverse_comp_self _ _, Hom.self_comp_inverse _ _⟩
 
 end TauCeti.LieAlgebroid

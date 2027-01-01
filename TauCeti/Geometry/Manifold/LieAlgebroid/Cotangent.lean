@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.LieAlgebroid.Hom.Symm
 public import TauCeti.Geometry.Manifold.Multivector.Koszul
 public import TauCeti.Geometry.Manifold.Multivector.Sharp
 import TauCeti.LinearAlgebra.Alternating.Basic
@@ -27,7 +26,7 @@ The cochains of degree `k` on `T*M` are the multivector fields of degree `k`. On
 
 When `π` is nondegenerate, so that every `π♯` is invertible, the anchor
 `TauCeti.LieAlgebroid.anchorHom` is an isomorphism to the tangent algebroid, with inverse
-`TauCeti.LieAlgebroid.Hom.symm`. When `π = 0`, the anchor, the bracket and the differential vanish
+`TauCeti.LieAlgebroid.Hom.inverse`. When `π = 0`, the anchor, the bracket and the differential vanish
 (`TauCeti.MultivectorField.zero_sharpBundleMap`, `TauCeti.MultivectorField.zero_koszulBracket`,
 `TauCeti.LieAlgebroid.cotangent_zero_extDeriv`).
 
@@ -132,7 +131,7 @@ every multivector field is a cocycle. -/
 @[simp]
 theorem cotangent_zero_extDeriv (k : ℕ) :
     (cotangent (MultivectorField.isPoisson_zero (I := I) (M := M))).extDeriv k = 0 :=
-  extDeriv_eq_zero _ (by simp) k
+  extDeriv_eq_zero_of_bracket_eq_zero _ (by simp) k
 
 end LieAlgebroid
 
