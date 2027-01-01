@@ -52,7 +52,8 @@ theorem MeasurePreserving.lintegral_comp_of_standardBorel {α β : Type*} [Measu
       ext y
       simp [w, lt_iSup_iff, and_comm]
     rw [h]
-    exact (hu measurableSet_Ioi).nullMeasurableSet_image hf.measurable
+    exact (hu measurableSet_Ioi).nullMeasurableSet_image
+      (hf.measurable.comp measurable_subtypeVal)
   have hle_w (x : α) : u x ≤ w (f x) := le_biSup u (s := f ⁻¹' {f x}) rfl
   have hw_le (y : β) : w y ≤ g y := iSup₂_le fun x (hx : f x = y) ↦ hx ▸ hle x
   calc ∫⁻ x, g (f x) ∂μ = ∫⁻ x, u x ∂μ := heq
@@ -61,15 +62,15 @@ theorem MeasurePreserving.lintegral_comp_of_standardBorel {α β : Type*} [Measu
     _ ≤ ∫⁻ y, g y ∂ν := lintegral_mono hw_le
 
 variable {Ω X : Type*} [MeasurableSpace Ω] [StandardBorelSpace Ω] [MeasurableSpace X]
-  [MeasurableEq X] {μ : Measure Ω} [SFinite μ] {p : Ω → X}
+  [MeasurableEq X] {μ : Measure Ω} {p : Ω → X} [SFinite (μ.map p)]
 
-/-- For an almost everywhere measurable map from a standard Borel space with an s-finite
-measure to a space with measurable diagonal, change of variables holds for the lower integral
+/-- For an almost everywhere measurable map from a standard Borel space to a space with
+measurable diagonal and s-finite image measure, change of variables holds for the lower integral
 of every function, measurable or not. -/
 theorem lintegral_map_of_standardBorelSpace (hp : AEMeasurable p μ) (f : X → ℝ≥0∞) :
     ∫⁻ x, f x ∂μ.map p = ∫⁻ ω, f (p ω) ∂μ := by
-  rw [Measure.map_congr hp.ae_eq_mk]
-  have h : MeasurePreserving (hp.mk p) μ (μ.map (hp.mk p)) := ⟨hp.measurable_mk, rfl⟩
+  have h : MeasurePreserving (hp.mk p) μ (μ.map p) :=
+    ⟨hp.measurable_mk, (Measure.map_congr hp.ae_eq_mk).symm⟩
   rw [← h.lintegral_comp_of_standardBorel]
   exact lintegral_congr_ae (hp.ae_eq_mk.mono fun ω hω ↦ by simp only [hω])
 

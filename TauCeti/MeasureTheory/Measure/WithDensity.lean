@@ -391,16 +391,20 @@ theorem map_withDensity_comp {μ : Measure α} {f : α → β} {g : β → ℝ�
     (μ.withDensity (g ∘ f)).map f = (μ.map f).withDensity g :=
   map_withDensity_eq_withDensity (jac := fun _ => 1) hf aemeasurable_const hg (by simp) (by simp)
 
-/-- **Densities under a map of standard Borel spaces.** For an s-finite measure `μ` on a standard
-Borel space, an almost everywhere measurable map `p` and any function `g`, measurable or not, the
-image under `p` of the measure with density `g ∘ p` with respect to `μ` has density `g` with respect
-to `μ.map p`. -/
+/-- **Densities under a map of standard Borel spaces.** For a measure `μ` on a standard Borel
+space and an almost everywhere measurable map `p` with measurable diagonal in the target and
+s-finite image measure, the image under `p` of the measure with density `g ∘ p` with respect to
+`μ` has density `g` with respect to `μ.map p` for every function `g`. -/
 theorem map_withDensity_comp_of_standardBorelSpace [StandardBorelSpace α] [MeasurableEq β]
-    {μ : Measure α} [SFinite μ] {p : α → β} (hp : AEMeasurable p μ) (g : β → ℝ≥0∞) :
+    {μ : Measure α} {p : α → β} [SFinite (μ.map p)] (hp : AEMeasurable p μ) (g : β → ℝ≥0∞) :
     (μ.withDensity fun ω ↦ g (p ω)).map p = (μ.map p).withDensity g := by
   ext s hs
+  have hfin : SFinite ((μ.restrict (p ⁻¹' s)).map p) := by
+    rw [← Measure.restrict_map_of_aemeasurable hp hs]
+    infer_instance
   rw [Measure.map_apply_of_aemeasurable (hp.mono_ac (withDensity_absolutelyContinuous _ _)) hs,
-    withDensity_apply', withDensity_apply _ hs, Measure.restrict_map_of_aemeasurable hp hs,
+    withDensity_apply₀ _ (hp.nullMeasurable hs), withDensity_apply _ hs,
+    Measure.restrict_map_of_aemeasurable hp hs,
     lintegral_map_of_standardBorelSpace hp.restrict]
 
 /-- An almost everywhere measurable map `f` that sends `μ` to a measure with a density with

@@ -141,10 +141,16 @@ theorem _root_.Complex.map_norm_sq_volume :
   have he : (fun z : ℂ ↦ ‖z‖ ^ 2) = (· * 2) ∘ fun z : ℂ ↦ ‖z‖ ^ 2 / 2 := by
     funext z
     exact (div_mul_cancel₀ _ two_ne_zero).symm
-  rw [he, ← Measure.map_map (by fun_prop) (by fun_prop), map_volume_complex_half_sq_norm,
-    Measure.map_smul _ (by fun_prop), map_volume_restrict_Ici_mul_right two_pos, zero_mul,
-    smul_smul,
-    ← ENNReal.ofReal_mul (by positivity), mul_right_comm, mul_inv_cancel₀ two_ne_zero, one_mul]
+  have hscale : ENNReal.ofReal (2 * π) * ENNReal.ofReal (2 : ℝ)⁻¹ = ENNReal.ofReal π := by
+    rw [← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    ring
+  calc
+    _ = (ENNReal.ofReal (2 * π) • volume.restrict (Ici (0 : ℝ))).map (· * 2) := by
+      rw [he, ← Measure.map_map (by fun_prop) (by fun_prop), map_volume_complex_half_sq_norm]
+    _ = _ := by
+      rw [Measure.map_smul _ (by fun_prop), map_volume_restrict_Ici_mul_right two_pos]
+      simp only [zero_mul, smul_smul, hscale]
 
 variable {ι : Type*} [Fintype ι]
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.LusinN.Basic
-public import TauCeti.MeasureTheory.MeasurableSpace.Graph
 public import TauCeti.MeasureTheory.MeasurableSpace.Projection
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
@@ -51,7 +50,7 @@ theorem HasLusinN.nullMeasurableSet_image [StandardBorelSpace α] [MeasurableEq 
   refine NullMeasurableSet.congr ?_
     (hn.image_ae_eq_image_of_subset (hu.trans inter_subset_left) (hu'.trans he))
   rw [image_congr (g := hf.mk f) (fun x hx ↦ (hu hx).2)]
-  exact hm.nullMeasurableSet_image hf.measurable_mk
+  exact hm.nullMeasurableSet_image (hf.measurable_mk.comp measurable_subtypeVal)
 
 /-- The image of a null-measurable subset of the source of an open partial homeomorphism `e` is
 null-measurable, when `e` has property (N) on its source. Unlike in

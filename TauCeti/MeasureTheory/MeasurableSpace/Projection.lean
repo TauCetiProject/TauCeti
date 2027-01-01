@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.MeasurableSpace.Analytic
 public import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
+public import TauCeti.MeasureTheory.MeasurableSpace.Graph
 public import Mathlib.Basic.Real.ENatENNReal
 public import Mathlib.Data.Set.Card
 public import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
@@ -14,7 +15,6 @@ public import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
 import Mathlib.Algebra.Order.Floor.Extended
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 import Mathlib.MeasureTheory.Measure.Count
-import TauCeti.MeasureTheory.MeasurableSpace.Graph
 
 /-!
 # Measurable projection on an arbitrary measure space
@@ -39,8 +39,8 @@ infinite, and it is a measure as a function of the Borel set
 
 Applied to graphs, measurable projection shows that the image of a measurable set under a
 measurable map is null-measurable. Hence `μ.map f s = μ (f ⁻¹' s)` holds for every set `s`, when
-`μ` is an s-finite measure on a standard Borel space and `f` is an almost everywhere measurable
-map to a space with measurable diagonal
+`μ.map f` is s-finite and `f` is almost everywhere measurable from a standard Borel space to a
+space with measurable diagonal
 (`MeasureTheory.Measure.map_apply_of_standardBorelSpace`), and likewise for the restriction of `μ`
 to a null-measurable set (`MeasureTheory.Measure.map_restrict_apply_of_standardBorelSpace`).
 
@@ -153,29 +153,33 @@ theorem exists_measure_eq_lintegral_encard_section (hs : MeasurableSet s) (μ : 
     (hB i).inter (measurable_prodMk_right hs)
   rw [hU, measure_iUnion (fun i j hij ↦ (hd hij).mono (sep_subset _ _) (sep_subset _ _)) hBs]
 
-/-- A measurable map from a standard Borel space to a space with measurable diagonal
-sends measurable sets to null-measurable sets for every s-finite target measure. -/
+/-- A map to a space with measurable diagonal, measurable on a measurable subset of a standard
+Borel space, sends that subset to a null-measurable set for every s-finite target measure. -/
 theorem nullMeasurableSet_image [MeasurableEq Ω] {p : X → Ω} {t : Set X}
-    (ht : MeasurableSet t) (hp : Measurable p) : NullMeasurableSet (p '' t) μ := by
+    (ht : MeasurableSet t) (hp : Measurable (t.domRestrict p)) :
+    NullMeasurableSet (p '' t) μ := by
   rw [← image_snd_graphOn]
-  exact (ht.graphOn (hp.comp measurable_subtypeVal)).nullMeasurableSet_image_snd
+  exact (ht.graphOn hp).nullMeasurableSet_image_snd
 
 end MeasurableSet
 
 namespace MeasureTheory
 
-/-- **The mass of an arbitrary set under an image measure.** If `μ` is an s-finite measure on a
-standard Borel space and `f` is an almost everywhere measurable map to a space with measurable
+/-- **The mass of an arbitrary set under an image measure.** If `μ.map f` is s-finite and
+`f` is almost everywhere measurable from a standard Borel space to a space with measurable
 diagonal, for example a countably separated space, then `μ.map f s = μ (f ⁻¹' s)` for every set
 `s`, measurable or not. For measurable `s` this is
 `MeasureTheory.Measure.map_apply_of_aemeasurable`, which needs no hypothesis on the spaces or on
 `μ`. -/
 theorem Measure.map_apply_of_standardBorelSpace {α β : Type*} [MeasurableSpace α]
-    [StandardBorelSpace α] [MeasurableSpace β] [MeasurableEq β] (μ : Measure α) [SFinite μ]
-    {f : α → β} (hf : AEMeasurable f μ) (s : Set β) :
+    [StandardBorelSpace α] [MeasurableSpace β] [MeasurableEq β] (μ : Measure α)
+    {f : α → β} [SFinite (μ.map f)] (hf : AEMeasurable f μ) (s : Set β) :
     μ.map f s = μ (f ⁻¹' s) := by
   wlog hm : Measurable f generalizing f
   · rw [Measure.map_congr hf.ae_eq_mk, measure_congr (hf.ae_eq_mk.preimage s)]
+    have hfin : SFinite (μ.map (hf.mk f)) := by
+      rw [← Measure.map_congr hf.ae_eq_mk]
+      infer_instance
     exact this hf.measurable_mk.aemeasurable hf.measurable_mk
   refine le_antisymm ?_ (Measure.le_map_apply hf s)
   -- `t` is a measurable hull of `f ⁻¹' s`, and `s` is contained in the kernel image of `t`, whose
@@ -184,7 +188,7 @@ theorem Measure.map_apply_of_standardBorelSpace {α β : Type*} [MeasurableSpace
   have ht : MeasurableSet t := measurableSet_toMeasurable μ _
   have hker : NullMeasurableSet (kernImage f t) (μ.map f) := by
     rw [kernImage_eq_compl]
-    exact (ht.compl.nullMeasurableSet_image hm).compl
+    exact (ht.compl.nullMeasurableSet_image (hm.comp measurable_subtypeVal)).compl
   calc μ.map f s ≤ μ.map f (kernImage f t) :=
         measure_mono (subset_kernImage_iff.2 (subset_toMeasurable μ _))
     _ = μ (f ⁻¹' kernImage f t) := Measure.map_apply₀ hf hker
@@ -192,34 +196,12 @@ theorem Measure.map_apply_of_standardBorelSpace {α β : Type*} [MeasurableSpace
     _ = μ (f ⁻¹' s) := measure_toMeasurable _
 
 /-- The mass of an arbitrary set `s` under the image of the restriction of `μ` to a
-null-measurable set `t`, if this restriction is s-finite and the space is standard Borel. -/
+null-measurable set `t`, if its image is s-finite and the space is standard Borel. -/
 theorem Measure.map_restrict_apply_of_standardBorelSpace {α β : Type*} [MeasurableSpace α]
     [StandardBorelSpace α] [MeasurableSpace β] [MeasurableEq β] (μ : Measure α)
-    {f : α → β} {t : Set α} [SFinite (μ.restrict t)] (hf : AEMeasurable f (μ.restrict t))
-    (ht : NullMeasurableSet t μ) (s : Set β) :
+    {f : α → β} {t : Set α} [SFinite ((μ.restrict t).map f)]
+    (hf : AEMeasurable f (μ.restrict t)) (ht : NullMeasurableSet t μ) (s : Set β) :
     (μ.restrict t).map f s = μ (t ∩ f ⁻¹' s) := by
   rw [Measure.map_apply_of_standardBorelSpace _ hf, Measure.restrict_apply₀' ht, inter_comm]
-
-variable {Ω X : Type*} [MeasurableSpace Ω] [StandardBorelSpace Ω] [MeasurableSpace X]
-  [MeasurableEq X] {μ : Measure Ω} [SFinite μ] {p : Ω → X}
-
-/-- **Null-measurability descends along maps of standard Borel spaces.** For an s-finite measure `μ`
-on a standard Borel space and an almost everywhere measurable map `p`, a set `s` is null-measurable
-for the image measure `μ.map p` exactly when `p ⁻¹' s` is null-measurable for `μ`. -/
-theorem nullMeasurableSet_map_iff_of_standardBorelSpace (hp : AEMeasurable p μ) {s : Set X} :
-    NullMeasurableSet s (μ.map p) ↔ NullMeasurableSet (p ⁻¹' s) μ := by
-  refine ⟨fun h ↦ h.preimage ⟨hp, .rfl⟩, fun h ↦ ?_⟩
-  wlog hm : Measurable p generalizing p
-  · rw [Measure.map_congr hp.ae_eq_mk]
-    exact this hp.measurable_mk.aemeasurable (h.congr (hp.ae_eq_mk.preimage s)) hp.measurable_mk
-  -- `p ⁻¹' s` has a measurable subset `t` of full measure, whose image is null-measurable
-  obtain ⟨t, hts, ht, hae⟩ := h.exists_measurable_subset_ae_eq
-  have himage : NullMeasurableSet (p '' t) (μ.map p) := ht.nullMeasurableSet_image hm
-  have hnull : (μ.map p) (s \ p '' t) = 0 := by
-    rw [Measure.map_apply_of_standardBorelSpace μ hp, preimage_sdiff]
-    exact measure_mono_null (sdiff_subset_sdiff_right (subset_preimage_image p t))
-      (ae_eq_set.1 hae).2
-  have hsub : p '' t \ s = ∅ := sdiff_eq_empty.2 (image_subset_iff.2 hts)
-  exact himage.congr (ae_eq_set.2 ⟨by rw [hsub, measure_empty], hnull⟩)
 
 end MeasureTheory

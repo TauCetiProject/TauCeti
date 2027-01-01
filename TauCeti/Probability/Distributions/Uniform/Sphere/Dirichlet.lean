@@ -149,6 +149,17 @@ open TauCeti.Probability
 variable {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω] {P : Measure Ω}
   {U : Ω → sphere (0 : EuclideanSpace ℝ ι) 1}
 
+/-- The sum of squared coordinates of a uniform sphere point along a nonempty proper
+orthonormal family has a Beta law. -/
+theorem HasLaw.sum_sq_inner_uniformSphereMeasure [Nonempty ι] {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {U : Ω → sphere (0 : E) 1} (hU : HasLaw U (uniformSphereMeasure E) P)
+    {v : ι → E} (hv : Orthonormal ℝ v) (hcard : Fintype.card ι < Module.finrank ℝ E) :
+    HasLaw (fun ω ↦ ∑ i, inner ℝ (v i) (U ω : E) ^ 2)
+      (betaMeasure ((Fintype.card ι : ℝ) / 2)
+        (((Module.finrank ℝ E : ℝ) - Fintype.card ι) / 2)) P :=
+  (HasLaw.mk (by fun_prop) (map_sum_sq_inner_uniformSphereMeasure hv hcard)).fun_comp hU
+
 /-- Squaring all coordinates of a uniform sphere random vector gives a Dirichlet vector
 with all shapes one half. -/
 theorem HasLaw.sq_uniformSphereMeasure

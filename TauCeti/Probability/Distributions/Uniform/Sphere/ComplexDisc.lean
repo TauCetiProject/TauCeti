@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Distributions.Beta
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
@@ -132,9 +131,9 @@ theorem map_inner_add_inner_mul_I_uniformSphereMeasure (hd : 2 < finrank ℝ E) 
   have hw : 0 < ‖w‖ := norm_pos_iff.2 hw
   by_cases h1 : ‖w‖ < 1
   · have h2 : ‖w‖ ^ 2 < 1 := by nlinarith
-    rw [indicator_of_mem (by simpa using h1), betaPDF_of_pos_lt_one (by positivity) h2,
-      beta_one_left hm.le, ← ENNReal.ofReal_inv_of_pos pi_pos,
-      ← ENNReal.ofReal_mul (inv_pos.2 pi_pos).le, sub_self, rpow_zero, one_div_one_div]
+    rw [indicator_of_mem (by simpa using h1), betaPDF_of_pos_lt_one (by positivity) h2]
+    simp only [beta_one_left hm.le, sub_self, rpow_zero, one_div_one_div]
+    rw [← ENNReal.ofReal_inv_of_pos pi_pos, ← ENNReal.ofReal_mul (inv_pos.2 pi_pos).le]
     congr 1
     rw [show ((finrank ℝ E : ℝ) - 2) / 2 - 1 = ((finrank ℝ E : ℝ) - 4) / 2 by ring]
     field_simp
