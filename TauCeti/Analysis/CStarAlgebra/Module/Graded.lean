@@ -344,7 +344,7 @@ end Self
 
 section Operator
 
-variable {A E : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+variable {A E : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
   {γ : StarGrading A} [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
   (S : CStarModuleGrading γ E)
 
@@ -365,44 +365,18 @@ noncomputable def toLinearIsometryEquiv : E ≃ₗᵢ[ℂ] E where
 protected theorem continuous : Continuous S := by
   simpa only [coe_toLinearIsometryEquiv] using S.toLinearIsometryEquiv.continuous
 
-/-- The conjugate `S T S` of an adjointable operator, with adjoint `S T* S`. -/
-private noncomputable def conj (T : AdjointableMap A E E) : AdjointableMap A E E where
-  toContinuousLinearMap := (S.toLinearIsometryEquiv : E →L[ℂ] E).comp
-    (T.toContinuousLinearMap.comp (S.toLinearIsometryEquiv : E →L[ℂ] E))
-  adjoint' := (S.toLinearIsometryEquiv : E →L[ℂ] E).comp
-    (T.adjoint.toContinuousLinearMap.comp (S.toLinearIsometryEquiv : E →L[ℂ] E))
-  inner_map_eq' x y := by
-    simp only [ContinuousLinearMap.comp_apply, LinearIsometryEquiv.coe_coe'',
-      coe_toLinearIsometryEquiv, AdjointableMap.toContinuousLinearMap_apply]
-    rw [S.inner_map_left (T (S x)) y, S.inner_map_right x (T.adjoint (S y))]
-    exact congrArg γ (T.adjoint_inner_right (S x) (S y)).symm
-
-private theorem conj_apply (T : AdjointableMap A E E) (x : E) : S.conj T x = S (T (S x)) := (rfl)
-
-private theorem adjoint_conj_apply (T : AdjointableMap A E E) (x : E) :
-    (S.conj T).adjoint x = S (T.adjoint (S x)) := by
-  simp [conj]
-
-private theorem conj_conj (T : AdjointableMap A E E) : S.conj (S.conj T) = T :=
-  AdjointableMap.ext fun x ↦ by simp [conj_apply]
+@[simp] theorem symm_toLinearIsometryEquiv :
+    S.toLinearIsometryEquiv.symm = S.toLinearIsometryEquiv :=
+  (rfl)
 
 /-- The grading `T ↦ S T S` of the adjointable operators induced by a grading `S` of `E`. -/
 noncomputable def operatorGrading : StarGrading (AdjointableMap A E E) where
-  toStarAlgEquiv :=
-    { toFun := S.conj
-      invFun := S.conj
-      left_inv := S.conj_conj
-      right_inv := S.conj_conj
-      map_mul' T U := AdjointableMap.ext fun x ↦ by
-        simp [conj_apply, AdjointableMap.mul_def]
-      map_add' T U := AdjointableMap.ext fun x ↦ by simp [conj_apply]
-      map_smul' c T := AdjointableMap.ext fun x ↦ by simp [conj_apply]
-      map_star' T := AdjointableMap.ext fun x ↦ by
-        simp only [conj_apply, AdjointableMap.star_eq_adjoint, adjoint_conj_apply] }
-  apply_apply' := S.conj_conj
+  toStarAlgEquiv := S.toLinearIsometryEquiv.conjAdjointableStarAlgEquiv γ.toStarAlgEquiv (by simp)
+  apply_apply' T := AdjointableMap.ext fun x ↦ by simp
 
 @[simp] theorem operatorGrading_apply (T : AdjointableMap A E E) (x : E) :
-    S.operatorGrading T x = S (T (S x)) := (rfl)
+    S.operatorGrading T x = S (T (S x)) :=
+  LinearIsometryEquiv.conjAdjointableStarAlgEquiv_apply_apply ..
 
 variable {S}
 
@@ -460,12 +434,17 @@ variable (S)
     (trivial A E).operatorGrading = StarGrading.trivial (AdjointableMap A E E) :=
   StarGrading.ext fun _ ↦ AdjointableMap.ext fun _ ↦ by simp
 
+/-- The grading operator conjugates adjointable operators isometrically. -/
+@[simp] theorem norm_operatorGrading (T : AdjointableMap A E E) :
+    ‖S.operatorGrading T‖ = ‖T‖ :=
+  LinearIsometryEquiv.norm_conjAdjointableStarAlgEquiv ..
+
+variable [StarOrderedRing A]
+
 /-- Conjugating a rank-one operator by the grading: `S θ_{x,y} S = θ_{S x, S y}`. -/
 @[simp] theorem operatorGrading_rankOne (x y : E) :
     S.operatorGrading (AdjointableMap.rankOne A x y) = AdjointableMap.rankOne A (S x) (S y) :=
-  AdjointableMap.ext fun z ↦ by
-    rw [operatorGrading_apply, AdjointableMap.rankOne_apply, AdjointableMap.rankOne_apply,
-      S.map_smul_coeff, ← S.inner_map_map, apply_apply]
+  LinearIsometryEquiv.conjAdjointableStarAlgEquiv_rankOne ..
 
 /-- The rank-one operator `θ_{x,y}` of two even vectors is even. -/
 theorem rankOne_mem_even_of_mem_even {x y : E} (hx : x ∈ S.even) (hy : y ∈ S.even) :
@@ -490,29 +469,17 @@ theorem rankOne_mem_even_of_mem_odd {x y : E} (hx : x ∈ S.odd) (hy : y ∈ S.o
   rw [StarGrading.mem_even, operatorGrading_rankOne, mem_odd.mp hx, mem_odd.mp hy,
     AdjointableMap.rankOne_neg_left, AdjointableMap.rankOne_neg_right, neg_neg]
 
-/-- The grading operator conjugates adjointable operators isometrically. -/
-@[simp] theorem norm_operatorGrading (T : AdjointableMap A E E) :
-    ‖S.operatorGrading T‖ = ‖T‖ := by
-  rw [AdjointableMap.norm_def, AdjointableMap.norm_def]
-  exact (ContinuousLinearMap.opNorm_linearIsometryEquiv_comp _ _).trans
-    (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ _)
-
 /-- The grading of the adjointable operators preserves the module-compact operators. -/
 theorem operatorGrading_mem_compactOperator {T : AdjointableMap A E E}
     (hT : T ∈ AdjointableMap.compactOperator A E E) :
-    S.operatorGrading T ∈ AdjointableMap.compactOperator A E E := by
-  let f : AdjointableMap A E E →L[ℂ] AdjointableMap A E E :=
-    (S.operatorGrading.toStarAlgEquiv.toLinearEquiv.toLinearMap).mkContinuous 1 fun U ↦ by
-      simp [norm_operatorGrading]
-  exact AdjointableMap.map_mem_compactOperator f.toLinearMap f.continuous
-    (fun x y ↦ by simp [f, operatorGrading_rankOne]) hT
+    S.operatorGrading T ∈ AdjointableMap.compactOperator A E E :=
+  LinearIsometryEquiv.conjAdjointableStarAlgEquiv_mem_compactOperator _ _ _ hT
 
 /-- An adjointable operator is module-compact if and only if its grading is. -/
 @[simp] theorem operatorGrading_mem_compactOperator_iff {T : AdjointableMap A E E} :
     S.operatorGrading T ∈ AdjointableMap.compactOperator A E E ↔
       T ∈ AdjointableMap.compactOperator A E E :=
-  ⟨fun hT ↦ by simpa using S.operatorGrading_mem_compactOperator hT,
-    S.operatorGrading_mem_compactOperator⟩
+  LinearIsometryEquiv.conjAdjointableStarAlgEquiv_mem_compactOperator_iff ..
 
 end Operator
 
@@ -575,7 +542,7 @@ end Map
 
 section MapOperator
 
-variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
   {γ : StarGrading A} {E F : Type*}
   [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
@@ -634,7 +601,7 @@ theorem ofSelfAdjointUnitary_apply (u : unitary (AdjointableMap A E E))
 /-- The grading of the adjointable operators induced by the grading of a self-adjoint unitary `u`
 is the inner grading of `L(E)` by `u`. -/
 @[simp]
-theorem operatorGrading_ofSelfAdjointUnitary [StarOrderedRing A]
+theorem operatorGrading_ofSelfAdjointUnitary
     (u : unitary (AdjointableMap A E E)) (hu : IsSelfAdjoint (u : AdjointableMap A E E)) :
     (ofSelfAdjointUnitary u hu).operatorGrading = StarGrading.ofSelfAdjointUnitary u hu :=
   StarGrading.ext fun T ↦ AdjointableMap.ext fun x ↦ by

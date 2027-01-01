@@ -17,6 +17,7 @@ opposite equivalences on nonunital and unital `⋆`-algebra homomorphisms and no
 
 * `NonUnitalStarAlgHom.op`, `NonUnitalStarAlgHom.unop`: `(A →⋆ₙₐ[R] B) ≃ (Aᵐᵒᵖ →⋆ₙₐ[R] Bᵐᵒᵖ)`.
 * `StarAlgHom.op`, `StarAlgHom.unop`: `(A →⋆ₐ[R] B) ≃ (Aᵐᵒᵖ →⋆ₐ[R] Bᵐᵒᵖ)`.
+* `StarAlgEquiv.op`: a `⋆`-algebra isomorphism `A ≃⋆ₐ[R] B` induces `Aᵐᵒᵖ ≃⋆ₐ[R] Bᵐᵒᵖ`.
 * `NonUnitalStarSubalgebra.op`, `NonUnitalStarSubalgebra.unop`, `NonUnitalStarSubalgebra.opEquiv`:
   `NonUnitalStarSubalgebra R A ≃o NonUnitalStarSubalgebra R Aᵐᵒᵖ`.
 
@@ -121,6 +122,22 @@ abbrev unop : (Aᵐᵒᵖ →⋆ₐ[R] Bᵐᵒᵖ) ≃ (A →⋆ₐ[R] B) := Sta
       NonUnitalStarAlgHom.unop f.toNonUnitalStarAlgHom := DFunLike.ext' rfl
 
 end StarAlgHom
+
+namespace StarAlgEquiv
+
+variable {R A B : Type*} [Add A] [Mul A] [SMul R A] [Star A] [Add B] [Mul B] [SMul R B] [Star B]
+
+/-- The isomorphism `Aᵐᵒᵖ ≃⋆ₐ[R] Bᵐᵒᵖ` induced by a `⋆`-algebra isomorphism `A ≃⋆ₐ[R] B`. -/
+protected def op (e : A ≃⋆ₐ[R] B) : Aᵐᵒᵖ ≃⋆ₐ[R] Bᵐᵒᵖ :=
+  { AlgEquiv.op e.toAlgEquiv with
+    map_star' a := unop_injective (map_star e a.unop) }
+
+@[simp] theorem op_apply_apply (e : A ≃⋆ₐ[R] B) (a : Aᵐᵒᵖ) : e.op a = MulOpposite.op (e a.unop) :=
+  (rfl)
+
+@[simp] theorem symm_op (e : A ≃⋆ₐ[R] B) : e.op.symm = e.symm.op := (rfl)
+
+end StarAlgEquiv
 
 namespace NonUnitalStarSubalgebra
 

@@ -38,6 +38,9 @@ Riesz theorem.
   expressing `⟪S x, T y⟫_A` and `⟪x, y⟫_A` through diagonal inner products.
 * `CStarModule.ext_inner_left`, `CStarModule.ext_inner_right`: vectors are determined by their
   inner products against all vectors.
+* `CStarModule.map_smul_of_inner_eq`: a function from a positive semidefinite module into a
+  C⋆-module which preserves inner products up to a multiplicative map `σ` of the coefficients
+  satisfies `f (a • x) = σ a • f x`.
 * `CStarModule.eq_of_forall_inner_map_self`,
   `CStarModule.inner_map_map_iff_forall_inner_map_map_self`: complex-linear endomorphisms are
   determined by diagonal inner products `⟪x, T x⟫_A`, and a complex-linear map preserves all inner
@@ -232,6 +235,36 @@ theorem inner_add_self_of_inner_eq_zero {x y : E} (h : inner A x y = 0) :
 end Ring
 
 end Algebraic
+
+/-! ### Maps preserving inner products up to a map of coefficients -/
+
+section InnerTransport
+
+/-- A function from a positive semidefinite C⋆-module into a C⋆-module which preserves inner
+products up to a multiplicative map `σ` of the coefficients intertwines the coefficient actions
+through `σ`. -/
+theorem map_smul_of_inner_eq {A B E F M : Type*} [NonUnitalSemiring A] [StarRing A] [Module ℂ A]
+    [PartialOrder A] [Norm A] [AddCommGroup E] [Module ℂ E] [SMul A E] [Norm E]
+    [TauCeti.PosSemidefCStarModule A E] [NonUnitalRing B] [StarRing B] [Module ℂ B]
+    [PartialOrder B] [Norm B] [AddCommGroup F] [Module ℂ F] [SMul B F] [Norm F] [CStarModule B F]
+    [FunLike M A B] [MulHomClass M A B] {f : E → F} {σ : M}
+    (h : ∀ x y : E, inner B (f x) (f y) = σ (inner A x y)) (a : A) (x : E) :
+    f (a • x) = σ a • f x := by
+  have huv : inner B (f (a • x)) (σ a • f x) = σ (inner A (a • x) (a • x)) := by
+    rw [inner_smul_right, h, ← map_mul, ← TauCeti.PosSemidefCStarModule.inner_smul_right]
+  have hvu : inner B (σ a • f x) (f (a • x)) = σ (inner A (a • x) (a • x)) := by
+    rw [← star_inner, huv, ← h, star_inner, h]
+  have hvx : inner B (σ a • f x) (f x) = σ (inner A (a • x) x) := by
+    rw [← star_inner, inner_smul_right, h, ← map_mul,
+      ← TauCeti.PosSemidefCStarModule.inner_smul_right, ← h, star_inner, h]
+  have hvv : inner B (σ a • f x) (σ a • f x) = σ (inner A (a • x) (a • x)) := by
+    rw [inner_smul_right, hvx, ← map_mul, ← TauCeti.PosSemidefCStarModule.inner_smul_right]
+  refine sub_eq_zero.mp ((inner_self (A := B)).mp ?_)
+  simp only [sub_eq_add_neg, inner_add_left, inner_add_right, inner_neg_left', inner_neg_right',
+    h (a • x) (a • x), huv, hvu, hvv]
+  abel
+
+end InnerTransport
 
 section NormSeminormed
 
