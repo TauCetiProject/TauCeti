@@ -8,7 +8,9 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Cofree
 public import TauCeti.Algebra.HopfAlgebra.Integral
+import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
@@ -25,7 +27,10 @@ rational point `g ≠ 1` free: the differences `leftTranslationAlgEquiv g a - a`
 ideal (`TauCeti.HopfAlgebra.span_range_leftTranslationAlgEquiv_sub_eq_top`).
 
 A left invariant integral is invariant under these translations
-(`LinearMap.IsLeftInvariantIntegral.apply_leftTranslationAlgEquiv`). For a reduced group of finite
+(`LinearMap.IsLeftInvariantIntegral.apply_leftTranslationAlgEquiv`). More generally, its scalar
+extension is invariant under translation by a point with values in any commutative algebra
+(`LinearMap.IsLeftInvariantIntegral.baseChange_translatedAlgHom`,
+`LinearMap.IsLeftInvariantIntegral.baseChange_translate`). For a reduced group of finite
 type over a field, this compares the integrals of two functions when the translate of one of them
 differs from the other by a constant on geometric points
 (`LinearMap.IsLeftInvariantIntegral.apply_eq_add_of_forall_mul_apply_eq`).
@@ -93,6 +98,43 @@ theorem lTensor_pointConjugationAlgHom_comul_rightTranslationAlgHom (g : WithCon
   exact LinearMap.congr_fun h f
 
 end RightTranslation
+
+section BaseChange
+
+open scoped TensorProduct
+
+variable {R H S T : Type*} [CommSemiring R] [Semiring H] [_root_.Bialgebra R H]
+  [CommSemiring S] [Algebra R S] [CommSemiring T] [Algebra R T] {I : H →ₗ[R] R}
+
+/-- Integrating the function `x ↦ a(g x)` against a left invariant integral, for a point `g` with
+values in `S`, gives the integral of `a`. -/
+@[simp]
+theorem _root_.LinearMap.IsLeftInvariantIntegral.baseChange_translatedAlgHom
+    (hI : I.IsLeftInvariantIntegral) (g : H →ₐ[R] S) (a : H) :
+    Module.Dual.baseChange S I (g.translatedAlgHom a) = algebraMap R S (I a) := by
+  have h := LinearMap.tensorComponent_rTensor I g.toLinearMap (Coalgebra.comul a)
+  rw [(LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp hI).tensorComponent_comul,
+    LinearMap.tensorComponent_eq_restrictScalars_baseChange] at h
+  simpa [AlgHom.translatedAlgHom_apply, AlgHom.rTensor_toLinearMap_apply,
+    Algebra.algebraMap_eq_smul_one] using h
+
+/-- The scalar extension of a left invariant integral is invariant under translation by a point
+`g` with values in `T`, over a map `θ : S → T` of coefficient algebras. -/
+@[simp]
+theorem _root_.LinearMap.IsLeftInvariantIntegral.baseChange_translate
+    (hI : I.IsLeftInvariantIntegral) (θ : S →ₐ[R] T) (g : WithConv (H →ₐ[R] T)) (x : S ⊗[R] H) :
+    Module.Dual.baseChange T I (ComoduleAlgebra.translate θ g x) =
+      θ (Module.Dual.baseChange S I x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul s a =>
+    have h : θ s ⊗ₜ[R] (1 : H) = algebraMap T (T ⊗[R] H) (θ s) := by
+      simp [Algebra.TensorProduct.algebraMap_apply]
+    rw [ComoduleAlgebra.translate_tmul, h, ← Algebra.smul_def, map_smul,
+      hI.baseChange_translatedAlgHom]
+    simp [Algebra.smul_def, mul_comm]
+
+end BaseChange
 
 variable {R H : Type*} [CommSemiring R] [CommSemiring H] [_root_.HopfAlgebra R H]
 
