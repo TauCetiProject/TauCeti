@@ -249,22 +249,6 @@ private lemma multiplicity_diagCoset_mul_le_one {a b : Fin n → ℕ} (ha : ∀ 
   obtain rfl : j₁ = j₂ := snd_eq_of_fst_eq hp₁ hp₂
   rfl
 
-/-- `T(a b)` occurs in `T(a) · T(b)`. -/
-private lemma multiplicity_diagCoset_mul_ne_zero {a b : Fin n → ℕ} (ha : ∀ i, 0 < a i)
-    (hb : ∀ i, 0 < b i) :
-    multiplicity (SLnZ n) (SLnZ n) (SLnZ n) ((diagCoset a).rep : GL (Fin n) ℚ)
-      ((diagCoset b).rep : GL (Fin n) ℚ) ((diagCoset (a * b)).rep : GL (Fin n) ℚ) ≠ 0 := by
-  obtain ⟨h₁, hh₁, h₂, hh₂, hδa⟩ := exists_rep_diagCoset_eq_mul_natDiagGL_mul a
-  obtain ⟨h₃, hh₃, h₄, hh₄, hδb⟩ := exists_rep_diagCoset_eq_mul_natDiagGL_mul b
-  obtain ⟨g₁, hg₁, g₂, hg₂, hδc⟩ := exists_rep_diagCoset_eq_mul_natDiagGL_mul (a * b)
-  rw [multiplicity_ne_zero_iff, mem_doubleCoset]
-  refine ⟨g₁ * h₁⁻¹ * (diagCoset a).rep * (h₂⁻¹ * h₃⁻¹), mem_doubleCoset.2
-    ⟨g₁ * h₁⁻¹, (SLnZ n).mul_mem hg₁ ((SLnZ n).inv_mem hh₁), h₂⁻¹ * h₃⁻¹,
-      (SLnZ n).mul_mem ((SLnZ n).inv_mem hh₂) ((SLnZ n).inv_mem hh₃), rfl⟩,
-    h₄⁻¹ * g₂, (SLnZ n).mul_mem ((SLnZ n).inv_mem hh₄) hg₂, ?_⟩
-  rw [hδc, hδa, hδb, ← natDiagGL_mul n a b ha hb]
-  group
-
 /-- **The leading coefficient of a product of diagonal double cosets.** For positive divisibility
 chains `a` and `b`, the double coset `T(a b)` occurs in `T(a) · T(b)` with coefficient `1`. -/
 theorem diagElem_mul_apply_diagCoset_mul {a b : Fin n → ℕ} (ha : ∀ i, 0 < a i)

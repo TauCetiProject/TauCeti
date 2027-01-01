@@ -14,14 +14,10 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FieldCardTwo
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.UnipotentCharts
 -- `IsLocalRing` occurs in the statements on commutator width below.
 public import Mathlib.RingTheory.LocalRing.Basic
--- `MaximalSpectrum` occurs in a statement below.
-public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 -- Non-public: `TauCeti.commutator_perm_fin_three_eq_alternatingGroup`, in one proof only.
 import TauCeti.GroupTheory.Perm.FinThree.Basic
 -- Non-public: the elementary subgroup lies in the commutator subgroup, used only in a proof below.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
--- Non-public: `TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum`, in one proof only.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
 -- Non-public: `TauCeti.commutatorSet_pow_subset_commutator`, in one proof only.
 import TauCeti.GroupTheory.Commutator.Basic
 
@@ -63,9 +59,6 @@ nontrivial elements is
 
 * `Matrix.GeneralLinearGroup.commutator_eq_ker_det`: over a field with an element other than `0`
   and `1`, the commutator subgroup of `GLₙ` is the determinant kernel.
-* `Matrix.GeneralLinearGroup.eq_one_of_forall_scalar`: over a semilocal commutative ring, for
-  instance a field, a homomorphism from `GLₙ` to a torsion-free commutative monoid that is trivial
-  on scalar matrices is trivial.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_three`: an element of `SL₂(R)` with a unit
   upper-left entry and off-diagonal entries divisible by `u - 1` is a product of three commutators.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_four`: over a local ring with units `u` and
@@ -120,38 +113,6 @@ theorem _root_.Matrix.GeneralLinearGroup.commutator_eq_ker_det {a : K}
         (sub_ne_zero.2 ha₁).isUnit (transvectionUnit_mem_elementarySubgroup hij c)
     rw [hgen] at hle
     exact hle (Subgroup.mem_top s)
-
-/-- A homomorphism from `GLₙ(R)`, for a commutative ring `R` with finitely many maximal ideals, for
-instance a field or a local ring, to a torsion-free commutative monoid that is trivial on scalar
-matrices is trivial. -/
-theorem _root_.Matrix.GeneralLinearGroup.eq_one_of_forall_scalar {R M : Type*} [CommRing R]
-    [Finite (MaximalSpectrum R)] [CommMonoid M] [IsMulTorsionFree M] {f : GL ι R →* M}
-    (hf : ∀ u, f (GeneralLinearGroup.scalar ι u) = 1) : f = 1 := by
-  -- The values of `f` are units, so `f` is a homomorphism `φ` to a commutative group.
-  let φ : GL ι R →* Mˣ := f.toHomUnits
-  have hφ (u : Rˣ) : φ (GeneralLinearGroup.scalar ι u) = 1 := Units.ext (hf u)
-  suffices h : φ = 1 from MonoidHom.ext fun g ↦ congrArg Units.val (DFunLike.congr_fun h g)
-  -- The inverse square of a transvection is a commutator with a diagonal matrix of entries `±1`.
-  have htrans : elementarySubgroup ι R ≤ φ.ker := elementarySubgroup_le_iff.2 fun i j hij c ↦ by
-    have h : φ (transvectionUnit hij ((((-1 : Rˣ) : R) - 1) * c)) = 1 := by
-      rw [← commutatorElement_diagGL_mulSingle_transvectionUnit, map_commutatorElement,
-        commutatorElement_eq_one_iff_commute]
-      exact Commute.all _ _
-    rw [show (((-1 : Rˣ) : R) - 1) * c = -(((2 : ℕ) : R) * c) by push_cast; ring,
-      ← transvectionUnit_inv, ← transvectionUnit_pow, map_inv, inv_eq_one, map_pow] at h
-    exact MonoidHom.mem_ker.2 ((pow_eq_one_iff_left two_ne_zero).1 h)
-  ext g : 1
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · rw [Subsingleton.elim g 1, map_one, map_one]
-  -- `gⁿ` is the product of the scalar matrix `det g` and a matrix of determinant one, and the
-  -- latter is a product of transvections.
-  have hmem : g ^ Fintype.card ι * (GeneralLinearGroup.scalar ι (GeneralLinearGroup.det g))⁻¹ ∈
-      elementarySubgroup ι R := by
-    rw [elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum, MonoidHom.mem_ker]
-    simp
-  have h := MonoidHom.mem_ker.1 (htrans hmem)
-  rw [map_mul, map_inv, hφ, inv_one, mul_one, map_pow] at h
-  exact (pow_eq_one_iff_left Fintype.card_ne_zero).1 h
 
 /-- Over a field with more than two elements, the determinant realizes the abelianization
 of the general linear group of positive degree. -/

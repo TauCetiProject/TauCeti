@@ -27,6 +27,8 @@ Vendored from mathlib4 PR
 * `DoubleCoset.multiplicity_ne_zero_iff`: `m(g, h; d) ≠ 0 ↔ d ∈ Γ₁gΓ₂hΓ₃`.
 * `HeckeCoset.mem_image_mulMap_iff`: the support of the structure constants at `(g₁, g₂)` is
   the image of `mulMap`.
+* `HeckeCoset.multiplicity_rep_mk_mul_ne_zero`: the double coset of `g₁ * g₂` occurs in the product
+  of the double cosets of `g₁` and `g₂`.
 -/
 
 public section
@@ -71,12 +73,15 @@ theorem nonempty_multiplicity_fiber_iff {g h d : G} :
     exact Γ₃.mul_mem hj hk
 
 /-- Shimura's multiplicity `m(g, h; d)` is nonzero exactly when `d` lies in the product set
-`Γ₁gΓ₂hΓ₃` of the double cosets of `g` and `h`. -/
-theorem multiplicity_ne_zero_iff {g h d : G} [Finite (DecompQuotient Γ₁ Γ₂ g)]
-    [Finite (DecompQuotient Γ₂ Γ₃ h)] :
+`Γ₁gΓ₂hΓ₃` of the double cosets of `g` and `h`, if `Γ₁gΓ₂` consists of finitely many left cosets
+of `Γ₂`. -/
+theorem multiplicity_ne_zero_iff {g h d : G} [Finite (DecompQuotient Γ₁ Γ₂ g)] :
     multiplicity Γ₁ Γ₂ Γ₃ g h d ≠ 0 ↔ d ∈ doubleCoset h (doubleCoset g Γ₁ Γ₂) Γ₃ := by
   rw [multiplicity_def, Nat.card_ne_zero, nonempty_multiplicity_fiber_iff]
-  exact and_iff_left inferInstance
+  -- A pair of cosets counted by the multiplicity is determined by its first component.
+  exact and_iff_left (Finite.of_injective (fun p ↦ p.val.1) (by
+    rintro ⟨⟨i, j⟩, hp⟩ ⟨⟨_, j'⟩, hp'⟩ rfl
+    exact Subtype.ext (Prod.ext rfl (snd_eq_of_fst_eq hp hp'))))
 
 end DoubleCoset
 
@@ -133,5 +138,19 @@ theorem mem_image_mulMap_iff [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂
       simp [mul_assoc]
     rw [this]
     exact H₃.mul_mem hj hk
+
+/-- The double coset of `g₁ * g₂` occurs in the product of the double cosets of `g₁` and `g₂`:
+its multiplicity there is nonzero, if `H₁g₁H₂` consists of finitely many left cosets of `H₂`. -/
+theorem multiplicity_rep_mk_mul_ne_zero (g₁ g₂ : Δ)
+    [Finite (DecompQuotient H₁ H₂ ((mk H₁ H₂ g₁).rep : G))] :
+    multiplicity H₁ H₂ H₃ ((mk H₁ H₂ g₁).rep : G) ((mk H₂ H₃ g₂).rep : G)
+      ((mk H₁ H₃ (g₁ * g₂)).rep : G) ≠ 0 := by
+  rw [multiplicity_ne_zero_iff, doubleCoset_rep_mk]
+  obtain ⟨a, ha, b, hb, h⟩ := mem_doubleCoset.mp (rep_mk_mem_doubleCoset (g₁ * g₂))
+  obtain ⟨c, hc, d, hd, h₂⟩ := mem_doubleCoset.mp (mem_doubleCoset_rep_mk (H₁ := H₂) (H₂ := H₃) g₂)
+  refine mem_doubleCoset.mpr ⟨a * g₁ * c, mem_doubleCoset.mpr ⟨a, ha, c, hc, rfl⟩, d * b,
+    mul_mem hd hb, ?_⟩
+  rw [h, Submonoid.coe_mul, h₂]
+  simp only [_root_.mul_assoc]
 
 end HeckeCoset

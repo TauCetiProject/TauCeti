@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Langlands.DeterminantSatake
-public import TauCeti.RepresentationTheory.Langlands.LHom.WeakLift
+public import TauCeti.RepresentationTheory.Langlands.LHom.WeakLift.Basic
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.Newform
 import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 

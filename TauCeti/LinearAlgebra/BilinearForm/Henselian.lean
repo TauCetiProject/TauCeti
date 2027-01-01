@@ -270,19 +270,9 @@ theorem IsSymm.exists_transpose_mul_mul_eq_iff_isSquare_det_mul_det {A B : Matri
   obtain ⟨e⟩ := ((isSymm_toBilin'_iff_isSymm.mpr hB).equivalent_iff_isSquare_det_mul_det
     (isSymm_toBilin'_iff_isSymm.mpr hA) h2 b b (by rwa [hdet]) (by rwa [hdet])).mpr
     (by rw [hdet, hdet, mul_comm]; exact hsq)
-  -- The isometry `e` from `B` to `A` has matrix `g` with `gᵀ A g = B`.
-  set g := LinearMap.toMatrix' e.toLinearEquiv.toLinearMap
-  have hcomp : A.toBilin'.comp e.toLinearEquiv.toLinearMap e.toLinearEquiv.toLinearMap =
-      B.toBilin' :=
-    LinearMap.ext₂ fun x y ↦ e.map_app y x
-  have hg : gᵀ * A * g = B := by
-    have h := congrArg LinearMap.BilinForm.toMatrix' hcomp
-    rwa [LinearMap.BilinForm.toMatrix'_comp, LinearMap.BilinForm.toMatrix'_toBilin',
-      LinearMap.BilinForm.toMatrix'_toBilin'] at h
-  have hgunit : IsUnit g := by
-    rw [isUnit_iff_isUnit_det]
-    rw [← hg, det_mul, det_mul, det_transpose] at hBdet
-    exact isUnit_of_mul_isUnit_right hBdet
-  exact ⟨hgunit.unit, by rw [IsUnit.unit_spec, hg]⟩
+  -- The inverse of the isometry `e` from `B` to `A` gives `g A gᵀ = B`; take the transpose of `g`.
+  obtain ⟨g, hg⟩ := equivalent_toBilin'_iff_exists_mul_mul_transpose_eq.mp ⟨e.symm⟩
+  exact ⟨(GeneralLinearGroup.transposeMulEquiv n g).unop, by
+    rw [GeneralLinearGroup.coe_unop_transposeMulEquiv, transpose_transpose, hg]⟩
 
 end Matrix
