@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Basic
 import TauCeti.Algebra.BigOperators.Module
 import TauCeti.AlgebraicGeometry.LineBundle.Ample.Product
 import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
-import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 
 /-!
 # The determinant lines on the Demazure resolution
@@ -19,12 +18,12 @@ import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 Let `R` be a commutative ring and `μ : Fin n → ℕ`, with largest part `N`. The Demazure resolution
 `D_μ` of the bounded piece `Gr_{≤μ}` of the loop Grassmannian of `GL_n` is a projective scheme over
 `Spec R` (`TauCeti.AffineGrassmannian.demazureScheme`), whose points over an `R`-algebra `A` are
-chains of lattices `A⟦X⟧ⁿ = L 0 ⊇ L 1 ⊇ ⋯ ⊇ L N`. The quotients `L i ⧸ L (i + 1)` are finite
-projective of rank `#{j | i < μ j}` over `A`, and glue to a vector bundle `gr i` on `D_μ`, the
-`i`-th *graded bundle* (`TauCeti.AffineGrassmannian.demazureGraded`). This file computes the
-pullback to `D_μ` of the determinant line of the charts in terms of the determinants of these
-bundles, and proves that the products of these determinants with strictly decreasing positive
-weights are ample.
+chains of lattices `A⟦X⟧ⁿ = L 0 ⊇ L 1 ⊇ ⋯ ⊇ L N` with `X L i ⊆ L (i + 1)` whose quotients
+`L i ⧸ L (i + 1)` are finite projective of rank `#{j | i < μ j}` over `A`. These quotients glue to a
+vector bundle `gr i` on `D_μ`, the `i`-th *graded bundle*
+(`TauCeti.AffineGrassmannian.demazureGraded`). This file computes the pullback to `D_μ` of the
+determinant line of the charts in terms of the determinants of these bundles, and proves that the
+products of these determinants with strictly decreasing positive weights are ample.
 
 For the `i`-th member `p i : D_μ ⟶ latticeChart R n N` of the chain and the universal quotient `Q`
 of the chart, the sequence `0 ⟶ gr i ⟶ (p (i + 1))^* Q ⟶ (p i)^* Q ⟶ 0` is exact
@@ -36,15 +35,14 @@ map to the last member is the tensor product of all `det (gr k)`.
 The members `L 1, …, L N` embed `D_μ` as a closed subscheme into a product of `N` copies of the
 chart, and `det Q` is ample on the chart. So `⨂ᵢ (p i)^* (det Q) ^ c i` is ample if all `c i` are
 positive. Summation by parts turns this into the statement that `⨂ᵢ det (gr i) ^ a i` is ample for
-weights `a 0 > a 1 > ⋯ > a (N - 1) > 0`. For weakly decreasing weights the same argument shows that
-it is semiample. The base ring is arbitrary, in particular possibly nonreduced.
+weights `a 0 > a 1 > ⋯ > a (N - 1) > 0`. For weakly decreasing nonnegative integer weights the same
+argument shows that it is semiample. The base ring is arbitrary, in particular possibly nonreduced.
 
 ## Main definitions
 
-* `TauCeti.AffineGrassmannian.demazureSchemeChain`: the chain of lattices over an affine open of
-  `D_μ`.
 * `TauCeti.AffineGrassmannian.demazureGraded R n μ i`: the vector bundle `L i ⧸ L (i + 1)` on `D_μ`;
-  `TauCeti.AffineGrassmannian.sectionsDemazureGradedEquiv`: its sections over affine opens.
+  `TauCeti.AffineGrassmannian.sectionsDemazureGradedEquiv`: its sections over affine opens, which
+  restrict coefficientwise (`TauCeti.AffineGrassmannian.map_sectionsDemazureGradedEquiv_symm_mk`).
 
 ## Main results
 
@@ -58,7 +56,7 @@ it is semiample. The base ring is arbitrary, in particular possibly nonreduced.
 * `TauCeti.AffineGrassmannian.isAmple_prod_mk_det_demazureGraded_pow`: the product of the
   determinants of the graded bundles with strictly decreasing positive weights is ample;
   `TauCeti.AffineGrassmannian.isSemiample_prod_mk_det_demazureGraded_pow`: with weakly decreasing
-  weights it is semiample.
+  nonnegative integer weights it is semiample.
 
 ## References
 
@@ -85,44 +83,6 @@ open ProjectiveLattice
 
 variable {R : Type u} [CommRing R] {n : ℕ} {μ : Fin n → ℕ}
 
-section Chain
-
-variable {U : (demazureScheme R n μ).left.Opens} (hU : IsAffineOpen U)
-
-/-- **The universal chain** over an affine open `U` of the Demazure resolution, with coordinate ring
-`A`: the chain of lattices in `A⸨X⸩ⁿ` of the point `Spec A ≅ U ⟶ D_μ`. -/
-def demazureSchemeChain :
-    DemazureSublattice (Ideal.span {(PowerSeries.X : Γ((demazureScheme R n μ).left, U)⟦X⟧)}) μ
-      (standard Γ((demazureScheme R n μ).left, U)⟦X⟧ Γ((demazureScheme R n μ).left, U)⸨X⸩
-        (Fin n)) :=
-  letI := (demazureScheme R n μ).sectionsAlgebra U
-  (demazureSchemeEquiv R Γ((demazureScheme R n μ).left, U)).symm
-    ⟨hU.fromSpec, (demazureScheme R n μ).hom.fromSpec_toSpec hU⟩
-
-/-- The point of the universal chain over `U` is the inclusion of `U`. -/
-@[simp]
-theorem demazureSchemeEquiv_demazureSchemeChain :
-    letI := (demazureScheme R n μ).sectionsAlgebra U
-    (demazureSchemeEquiv R Γ((demazureScheme R n μ).left, U) (demazureSchemeChain hU)).val =
-      hU.fromSpec := by
-  let := (demazureScheme R n μ).sectionsAlgebra U
-  exact congrArg Subtype.val (Equiv.apply_symm_apply _ _)
-
-/-- **The members of the universal chain.** The `i`-th lattice of the universal chain over an affine
-open `U` is the lattice of the restriction to `U` of the morphism of the `i`-th member. -/
-theorem latticeChartEquiv_stepLattice_demazureSchemeChain {i N : ℕ} (hN : ∀ j, min i (μ j) ≤ N) :
-    letI := (demazureScheme R n μ).sectionsAlgebra U
-    (latticeChartEquiv R n N Γ((demazureScheme R n μ).left, U)
-        ⟨(demazureSchemeChain hU).stepLattice (PowerSeries.X_mem_nonZeroDivisors
-            Γ((demazureScheme R n μ).left, U)) i,
-          (demazureSchemeChain hU).isBounded_stepLattice i hN⟩).val =
-      hU.fromSpec ≫ (demazureSchemeStepToLatticeChart R n μ hN).left := by
-  let := (demazureScheme R n μ).sectionsAlgebra U
-  rw [← demazureSchemeEquiv_comp_demazureSchemeStepToLatticeChart,
-    demazureSchemeEquiv_demazureSchemeChain]
-
-end Chain
-
 section Graded
 
 variable (R n μ) in
@@ -140,8 +100,8 @@ private theorem stepHom_toSpec (i : ℕ) :
 private theorem stepHom_submodule_le (i : ℕ) (U : (demazureScheme R n μ).left.affineOpens) :
     (stableClassifiedKernelData _ _ (stepHom R n μ (i + 1)) (stepHom_toSpec _)).submodule U ≤
       (stableClassifiedKernelData _ _ (stepHom R n μ i) (stepHom_toSpec _)).submodule U := by
-  refine stableClassifiedKernelData_submodule_le _ _ _ _ _ _ (fun U ↦ ?_) U
   let := (demazureScheme R n μ).sectionsAlgebra U
+  rw [stableClassifiedKernelData_submodule_le_iff]
   simp only [stepHom, ← latticeChartEquiv_stepLattice_demazureSchemeChain U.property,
     stableCoproductKernel_latticeChartEquiv, Subtype.coe_le_coe,
     boundedTensorEquiv_le_boundedTensorEquiv_iff]
@@ -172,6 +132,20 @@ def sectionsDemazureGradedEquiv (i : ℕ) {U : (demazureScheme R n μ).left.Open
     ⟨_, (demazureSchemeChain hU).isBounded_stepLattice (i + 1) (hμ (i + 1))⟩
     (latticeChartEquiv_stepLattice_demazureSchemeChain hU (hμ i))
     (latticeChartEquiv_stepLattice_demazureSchemeChain hU (hμ (i + 1)))
+
+/-- **Restriction of sections of the graded bundle.** For affine opens `V ≤ U` of the Demazure
+resolution, the restriction to `V` of the class of a vector in the `i`-th member of the universal
+chain over `U` is the class of its coefficientwise restriction. -/
+@[simp]
+theorem map_sectionsDemazureGradedEquiv_symm_mk (i : ℕ) {U V : (demazureScheme R n μ).left.Opens}
+    (hU : IsAffineOpen U) (hV : IsAffineOpen V) (hVU : V ≤ U)
+    (v : ((demazureSchemeChain hU).stepLattice
+      (PowerSeries.X_mem_nonZeroDivisors Γ((demazureScheme R n μ).left, U)) i).toSubmodule) :
+    (demazureGraded R n μ i).obj.presheaf.map (homOfLE hVU).op
+        ((sectionsDemazureGradedEquiv i hU).symm (Submodule.Quotient.mk v)) =
+      (sectionsDemazureGradedEquiv i hV).symm (Submodule.Quotient.mk
+        ⟨_, mapRingHom_mem_stepLattice_demazureSchemeChain hU hV hVU v.property⟩) :=
+  map_sectionsLatticeChartSubquotientEquiv_symm_mk ..
 
 /-- **The sequence of the graded bundle.** Let `p i` be the morphism from `D_μ` to the chart of pole
 order the largest part `N` of `μ` that gives the `i`-th member of the chain, and let `Q` be the
@@ -308,22 +282,30 @@ private theorem isSemiample_prod_mk_det_demazureGraded (i : ℕ) :
   exact (isAmple_latticeChartDeterminant R n i).isSemiample.pullback _
 
 /-- **Semiampleness of the weighted determinants.** The product of the determinants of the graded
-bundles with weakly decreasing weights `a 0 ≥ ⋯ ≥ a (N - 1)` is semiample. The value `a N`, which
-does not occur in the product, can be taken to be `0`. -/
-theorem isSemiample_prod_mk_det_demazureGraded_pow {N : ℕ} (ha : ∀ i < N, a (i + 1) ≤ a i) :
+bundles with weakly decreasing nonnegative integer weights `a 0 ≥ ⋯ ≥ a (N - 1) ≥ 0` is
+semiample. -/
+theorem isSemiample_prod_mk_det_demazureGraded_pow {N : ℕ}
+    (ha : ∀ i, i + 1 < N → a (i + 1) ≤ a i) :
     (∏ i ∈ range N, LineBundleClass.mk (demazureGraded R n μ i).det ^ a i).IsSemiample := by
-  rw [prod_range_pow_by_parts ha]
+  -- extend the weights by zero
+  let b (i : ℕ) := if i < N then a i else 0
+  rw [prod_congr rfl fun i hi ↦ by rw [show a i = b i from (ite_eq_left (mem_range.1 hi)).symm],
+    prod_range_pow_by_parts (f := b) (by grind)]
   exact (prod_induction _ _ (fun _ _ ↦ .mul) LineBundleClass.isSemiample_one fun i _ ↦
     (isSemiample_prod_mk_det_demazureGraded (i + 1)).pow _).mul
       ((isSemiample_prod_mk_det_demazureGraded N).pow _)
 
 /-- **Ampleness of the weighted determinants.** Let `N` be the largest part of `μ`. The product of
 the determinants of the graded bundles `L i ⧸ L (i + 1)` for `i < N` with strictly decreasing
-positive weights `a 0 > ⋯ > a (N - 1) > 0` is ample on the Demazure resolution. The value `a N`,
-which does not occur in the product, can be taken to be `0`. -/
-theorem isAmple_prod_mk_det_demazureGraded_pow (ha : ∀ i < univ.sup μ, a (i + 1) < a i) :
+positive weights `a 0 > ⋯ > a (N - 1) > 0` is ample on the Demazure resolution. -/
+theorem isAmple_prod_mk_det_demazureGraded_pow (ha : ∀ i, i + 1 < univ.sup μ → a (i + 1) < a i)
+    (ha₀ : ∀ i < univ.sup μ, 0 < a i) :
     (∏ i ∈ range (univ.sup μ), LineBundleClass.mk (demazureGraded R n μ i).det ^ a i).IsAmple := by
-  rw [prod_range_pow_by_parts fun i hi ↦ (ha i hi).le]
+  -- extend the weights by zero
+  let b (i : ℕ) := if i < univ.sup μ then a i else 0
+  have hb : ∀ i < univ.sup μ, b (i + 1) < b i := by grind
+  rw [prod_congr rfl fun i hi ↦ by rw [show a i = b i from (ite_eq_left (mem_range.1 hi)).symm],
+    prod_range_pow_by_parts fun i hi ↦ (hb i hi).le]
   refine LineBundleClass.IsAmple.mul_of_isSemiample ?_
     ((isSemiample_prod_mk_det_demazureGraded _).pow _)
   have := isClosedImmersion_lift_demazureSchemeStepToLatticeChart R (μ := μ)
@@ -331,11 +313,11 @@ theorem isAmple_prod_mk_det_demazureGraded_pow (ha : ∀ i < univ.sup μ, a (i +
   have key := LineBundleClass.isAmple_prod_pullback (fun i : Fin (univ.sup μ) ↦
     demazureSchemeStepToLatticeChart R n μ (i := i + 1) (N := univ.sup μ)
       fun j ↦ (min_le_right _ _).trans (le_sup (mem_univ j)))
-    fun i ↦ (isAmple_latticeChartDeterminant R n _).pow (Nat.sub_pos_of_lt (ha i i.isLt))
+    fun i ↦ (isAmple_latticeChartDeterminant R n _).pow (Nat.sub_pos_of_lt (hb i i.isLt))
   simpa only [LineBundleClass.pullback_pow,
     pullback_demazureSchemeStepToLatticeChart_mk_latticeChartDeterminant,
     Fin.prod_univ_eq_prod_range (fun i ↦ (∏ k ∈ range (i + 1),
-      LineBundleClass.mk (demazureGraded R n μ k).det) ^ (a i - a (i + 1)))] using key
+      LineBundleClass.mk (demazureGraded R n μ k).det) ^ (b i - b (i + 1)))] using key
 
 end Positivity
 

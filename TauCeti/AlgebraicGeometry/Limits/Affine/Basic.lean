@@ -70,8 +70,7 @@ theorem AlgebraicGeometry.IsAffineOpen.iInf_preimage {S : Scheme.{u}} [IsAffine 
     ext x
     rw [TopologicalSpace.Opens.coe_iInf, Set.mem_iInter]
     refine (hmem _ _).trans (forall_congr' fun i ↦ ?_)
-    rw [← Over.comp_left, show Pi.lift f ≫ Pi.π Y i = f i from limit.lift_π _ _, SetLike.mem_coe,
-      Scheme.Hom.mem_preimage]
+    rw [← Over.comp_left, Pi.lift_comp_π, SetLike.mem_coe, Scheme.Hom.mem_preimage]
   let j (i : ι) : Over.mk ((U i).ι ≫ (Y i).hom) ⟶ Y i := Over.homMk (U i).ι
   let k : Over.mk (W.ι ≫ (∏ᶜ Y).hom) ⟶ ∏ᶜ Y := Over.homMk W.ι
   have (i : ι) : Mono (j i) := Over.mono_of_mono_left _ (hk := inferInstanceAs (Mono (U i).ι))
@@ -81,7 +80,7 @@ theorem AlgebraicGeometry.IsAffineOpen.iInf_preimage {S : Scheme.{u}} [IsAffine 
       Over.homMk ((Pi.π Y i).left.resLE (U i) W (iInf_le _ i)) (by simp [Over.w])
   have hcj (i : ι) : c.proj i ≫ j i = k ≫ Pi.π Y i := Over.OverMorphism.ext (by simp [c, j, k])
   have hπ (s : Fan fun i ↦ Over.mk ((U i).ι ≫ (Y i).hom)) (i : ι) :
-      (Pi.lift fun i ↦ s.proj i ≫ j i) ≫ Pi.π Y i = s.proj i ≫ j i := limit.lift_π _ _
+      (Pi.lift fun i ↦ s.proj i ≫ j i) ≫ Pi.π Y i = s.proj i ≫ j i := Pi.lift_comp_π _ i
   have hl (s : Fan fun i ↦ Over.mk ((U i).ι ≫ (Y i).hom)) :
       ∃ l : s.pt ⟶ c.pt, l ≫ k = Pi.lift fun i ↦ s.proj i ≫ j i := by
     have hr : Set.range (Pi.lift fun i ↦ s.proj i ≫ j i).left ⊆ Set.range W.ι := by

@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Demazure.Basic
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Projective
 
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
-import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
 import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 import TauCeti.CategoryTheory.Limits.MorphismProperty
 import TauCeti.Order.Fin.Clamp
@@ -48,6 +47,8 @@ the chart `TauCeti.AffineGrassmannian.latticeChart R n N` is the image of a `k`-
   lattices of pole order at most `N`, which sends a chain to its last member.
 * `TauCeti.AffineGrassmannian.demazureSchemeStepToLatticeChart`: the morphism from `D_μ` to a chart
   that sends a chain to its `i`-th member.
+* `TauCeti.AffineGrassmannian.demazureSchemeChain`: the chain of lattices over an affine open of
+  `D_μ`, compatible with restriction (`TauCeti.AffineGrassmannian.demazureMap_demazureSchemeChain`).
 
 ## Main results
 
@@ -548,6 +549,80 @@ theorem demazureSchemeStepToLatticeChart_comp_latticeChartDiagram_map {i N M : �
   rw [Over.comp_left, demazureSchemeEquiv_comp_demazureSchemeStepToLatticeChart_assoc,
     demazureSchemeEquiv_comp_demazureSchemeStepToLatticeChart]
   exact latticeChartEquiv_comp_latticeChartDiagram_map h _
+
+section Chain
+
+variable {U : (demazureScheme R n μ).left.Opens} (hU : IsAffineOpen U)
+
+/-- **The universal chain** over an affine open `U` of the Demazure resolution, with coordinate ring
+`A`: the chain of lattices in `A⸨X⸩ⁿ` of the point `Spec A ≅ U ⟶ D_μ`. -/
+noncomputable def demazureSchemeChain :
+    DemazureSublattice (Ideal.span {(PowerSeries.X : Γ((demazureScheme R n μ).left, U)⟦X⟧)}) μ
+      (standard Γ((demazureScheme R n μ).left, U)⟦X⟧ Γ((demazureScheme R n μ).left, U)⸨X⸩
+        (Fin n)) :=
+  letI := (demazureScheme R n μ).sectionsAlgebra U
+  (demazureSchemeEquiv R Γ((demazureScheme R n μ).left, U)).symm
+    ⟨hU.fromSpec, (demazureScheme R n μ).hom.fromSpec_toSpec hU⟩
+
+/-- The point of the universal chain over `U` is the inclusion of `U`. -/
+@[simp]
+theorem demazureSchemeEquiv_demazureSchemeChain :
+    letI := (demazureScheme R n μ).sectionsAlgebra U
+    (demazureSchemeEquiv R Γ((demazureScheme R n μ).left, U) (demazureSchemeChain hU)).val =
+      hU.fromSpec := by
+  let := (demazureScheme R n μ).sectionsAlgebra U
+  exact congrArg Subtype.val (Equiv.apply_symm_apply _ _)
+
+/-- **The members of the universal chain.** The `i`-th lattice of the universal chain over an affine
+open `U` is the lattice of the restriction to `U` of the morphism of the `i`-th member. -/
+theorem latticeChartEquiv_stepLattice_demazureSchemeChain {i N : ℕ} (hN : ∀ j, min i (μ j) ≤ N) :
+    letI := (demazureScheme R n μ).sectionsAlgebra U
+    (latticeChartEquiv R n N Γ((demazureScheme R n μ).left, U)
+        ⟨(demazureSchemeChain hU).stepLattice (PowerSeries.X_mem_nonZeroDivisors
+            Γ((demazureScheme R n μ).left, U)) i,
+          (demazureSchemeChain hU).isBounded_stepLattice i hN⟩).val =
+      hU.fromSpec ≫ (demazureSchemeStepToLatticeChart R n μ hN).left := by
+  let := (demazureScheme R n μ).sectionsAlgebra U
+  rw [← demazureSchemeEquiv_comp_demazureSchemeStepToLatticeChart,
+    demazureSchemeEquiv_demazureSchemeChain]
+
+/-- **Restriction of the universal chain.** For affine opens `V ≤ U`, the universal chain over `V`
+is the base change of the one over `U` along the restriction of functions. -/
+@[simp]
+theorem demazureMap_demazureSchemeChain {V : (demazureScheme R n μ).left.Opens}
+    (hV : IsAffineOpen V) (hVU : V ≤ U) :
+    letI := (demazureScheme R n μ).sectionsAlgebra U
+    letI := (demazureScheme R n μ).sectionsAlgebra V
+    demazureMap (CommAlgCat.ofHom ((demazureScheme R n μ).hom.resₐ hVU)) (demazureSchemeChain hU) =
+      demazureSchemeChain hV := by
+  let := (demazureScheme R n μ).sectionsAlgebra U
+  let := (demazureScheme R n μ).sectionsAlgebra V
+  refine (demazureSchemeEquiv R Γ((demazureScheme R n μ).left, V)).injective (Subtype.ext ?_)
+  refine (demazureSchemeEquiv_demazureMap (CommAlgCat.ofHom ((demazureScheme R n μ).hom.resₐ hVU))
+    (demazureSchemeChain hU)).trans ?_
+  rw [demazureSchemeEquiv_demazureSchemeChain, demazureSchemeEquiv_demazureSchemeChain,
+    CommAlgCat.hom_ofHom, Scheme.Hom.resₐ_toRingHom, CommRingCat.ofHom_hom]
+  exact hU.map_fromSpec hV (homOfLE hVU).op
+
+/-- For affine opens `V ≤ U`, the coefficientwise restriction of a vector in the `i`-th member of
+the universal chain over `U` lies in the `i`-th member of the universal chain over `V`. -/
+theorem mapRingHom_mem_stepLattice_demazureSchemeChain {V : (demazureScheme R n μ).left.Opens}
+    (hV : IsAffineOpen V) (hVU : V ≤ U) {i : ℕ}
+    {v : Fin n → Γ((demazureScheme R n μ).left, U)⸨X⸩}
+    (hv : v ∈ (demazureSchemeChain hU).stepLattice
+      (PowerSeries.X_mem_nonZeroDivisors Γ((demazureScheme R n μ).left, U)) i) :
+    (fun j ↦ HahnSeries.mapRingHom
+        ((demazureScheme R n μ).left.presheaf.map (homOfLE hVU).op).hom (v j)) ∈
+      (demazureSchemeChain hV).stepLattice
+        (PowerSeries.X_mem_nonZeroDivisors Γ((demazureScheme R n μ).left, V)) i := by
+  let := (demazureScheme R n μ).sectionsAlgebra U
+  let := (demazureScheme R n μ).sectionsAlgebra V
+  have h := mapRingHom_mem_latticeMap n
+    (CommAlgCat.ofHom ((demazureScheme R n μ).hom.resₐ hVU)) hv
+  rwa [← stepLattice_demazureMap, demazureMap_demazureSchemeChain hU hV hVU, CommAlgCat.hom_ofHom,
+    Scheme.Hom.resₐ_toRingHom] at h
+
+end Chain
 
 /-- **The members of the chain determine a morphism to the Demazure resolution.** If no part of `μ`
 exceeds `N`, two morphisms to `D_μ` over `Spec R` agree when their composites with the morphisms of

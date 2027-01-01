@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.ChartDiagram
 public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Quotient
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Biproduct
-import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.LocallyConstantRank
 
 /-!
 # The determinant line on the lattice charts of the loop Grassmannian of `GL_n`
@@ -314,6 +313,7 @@ def sectionsLatticeChartSubquotientEquiv :
 
 /-- The section of the subquotient given by the class of `v ∈ Λ` has the same image in the larger
 quotient as the class of `v` in the scalar-extended coefficient window. -/
+@[simp]
 theorem stableClassifiedSubquotientι_app_sectionsLatticeChartSubquotientEquiv_symm_mk
     (v : Λ.val.toSubmodule) :
     letI := π.sectionsAlgebra U
@@ -347,6 +347,36 @@ theorem stableClassifiedSubquotientι_app_sectionsLatticeChartSubquotientEquiv_s
     -- By definition the equivalence is the composite of `e₁`, `e₂` and `e₃`. This is `rfl` since
     -- rewriting with the definition times out.
     _ = _ := rfl
+
+/-- **Restriction of the subquotient in terms of lattices.** For affine opens `V ≤ U`, the
+restriction to `V` of the section over `U` given by the class of `v ∈ Λ` is the section given by the
+class of the coefficientwise restriction of `v`, which lies in the lattice `Λ₁` of `V`. -/
+theorem map_sectionsLatticeChartSubquotientEquiv_symm_mk {V : Y.Opens} (hV : IsAffineOpen V)
+    (hVU : V ≤ U)
+    (Λ₁ Λ₁' : {Λ : ProjectiveLattice Γ(Y, V)⟦X⟧ Γ(Y, V)⸨X⸩ (Fin n → Γ(Y, V)⸨X⸩) // Λ.IsBounded N})
+    (hΛ₁ : letI := π.sectionsAlgebra V
+      (latticeChartEquiv R n N Γ(Y, V) Λ₁).val = hV.fromSpec ≫ f)
+    (hΛ₁' : letI := π.sectionsAlgebra V
+      (latticeChartEquiv R n N Γ(Y, V) Λ₁').val = hV.fromSpec ≫ f')
+    (v : Λ.val.toSubmodule)
+    (hv : (fun i ↦ HahnSeries.mapRingHom (Y.presheaf.map (homOfLE hVU).op).hom (v.val i)) ∈
+      Λ₁.val.toSubmodule) :
+    (stableClassifiedSubquotient _ _ f hf f' hf' h).obj.presheaf.map (homOfLE hVU).op
+        ((sectionsLatticeChartSubquotientEquiv f hf f' hf' h hU Λ Λ' hΛ hΛ').symm
+          (Submodule.Quotient.mk v)) =
+      (sectionsLatticeChartSubquotientEquiv f hf f' hf' h hV Λ₁ Λ₁' hΛ₁ hΛ₁').symm
+        (Submodule.Quotient.mk ⟨_, hv⟩) := by
+  let := π.sectionsAlgebra U
+  let := π.sectionsAlgebra V
+  have := (shortExact_stableClassifiedSubquotient _ _ f hf f' hf' h).mono_f
+  refine Scheme.Modules.Hom.app_injective_of_mono
+    (stableClassifiedSubquotientι _ _ f hf f' hf' h) V ?_
+  rw [Scheme.Modules.Hom.naturality_apply,
+    stableClassifiedSubquotientι_app_sectionsLatticeChartSubquotientEquiv_symm_mk,
+    stableClassifiedSubquotientι_app_sectionsLatticeChartSubquotientEquiv_symm_mk,
+    ← Scheme.Modules.Hom.naturality_apply, ← π.pullbackTildeSectionsEquiv_rTensor _ hU hV hVU,
+    rTensor_piLatticeQuotientTensorEquiv_symm_mk]
+  simp only [← AlgHom.toRingHom_eq_coe, Scheme.Hom.resₐ_toRingHom]
 
 end Subquotient
 

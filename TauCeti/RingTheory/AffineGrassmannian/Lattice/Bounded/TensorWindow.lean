@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Bounded.BaseChange
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.CoefficientWindow
 public import TauCeti.RingTheory.LaurentSeries.Module.CoefficientWindow
-public import TauCeti.LinearAlgebra.Quotient.Subquotient
 public import TauCeti.RingTheory.Grassmannian.Basic
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Submodule.Correspondence
