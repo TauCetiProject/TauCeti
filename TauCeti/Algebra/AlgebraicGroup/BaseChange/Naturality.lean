@@ -32,6 +32,8 @@ same base-change argument.
 * `BialgHom.baseChangePointsMulEquiv_mapDomain`: base change of points commutes with
   pre-composition in the coordinate bialgebra.
 * `BialgHom.mapDomain_pointsBaseChange`: the same for base change of base-valued points.
+* `AlgHom.pointsLTensor_mapValue` and `BialgHom.mapDomain_pointsLTensor`: both properties for the
+  base change `f ↦ K ⊗[k] f` of points.
 * `BialgHom.mapDomain_comp_pointsBaseChange_comp`: base change of base-valued points
   preserves a commuting square of monoid homomorphisms into points.
 
@@ -87,6 +89,14 @@ lemma _root_.AlgHom.baseChangePointsMulEquiv_symm_mapValue (φ : R →ₐ[K] S)
     Function.comp_apply]
   rfl
 
+/-- Base change of points `f ↦ K ⊗[k] f` is natural in the value algebra. -/
+lemma _root_.AlgHom.pointsLTensor_mapValue {T T' : Type*} [CommSemiring T] [Algebra k T]
+    [CommSemiring T'] [Algebra k T'] (φ : T →ₐ[k] T') (f : WithConv (A →ₐ[k] T)) :
+    pointsLTensor K (AlgHom.mapValue φ f) =
+      AlgHom.mapValue (Algebra.TensorProduct.lTensor K φ) (pointsLTensor K f) := by
+  ext a
+  simp
+
 end MapValue
 
 section MapDomain
@@ -109,6 +119,16 @@ lemma _root_.BialgHom.baseChangePointsMulEquiv_mapDomain (φ : A →ₐc[k] B)
         (baseChangePointsMulEquiv (k := k) (K := K) (A := B) (R := R) f) := by
   ext a
   simp [BialgHom.mapDomain_apply]
+
+variable (K R) in
+/-- `BialgHom.baseChangePointsMulEquiv_mapDomain` as an equality of monoid homomorphisms. -/
+lemma _root_.BialgHom.baseChangePointsMulEquiv_comp_mapDomain (φ : A →ₐc[k] B) :
+    (baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R)).toMonoidHom.comp
+        (BialgHom.mapDomain (A := R) φ) =
+      (BialgHom.mapDomain (A := R)
+        (_root_.Bialgebra.TensorProduct.map (_root_.BialgHom.id K K) φ)).comp
+        (baseChangePointsMulEquiv (k := k) (K := K) (A := B) (R := R)).toMonoidHom :=
+  MonoidHom.ext (BialgHom.baseChangePointsMulEquiv_mapDomain φ)
 
 /-- Pointwise form of `BialgHom.baseChangePointsMulEquiv_mapDomain` on pure tensors. -/
 lemma _root_.BialgHom.baseChangePointsMulEquiv_mapDomain_apply_tmul (φ : A →ₐc[k] B)
@@ -151,6 +171,16 @@ lemma _root_.BialgHom.mapDomain_pointsBaseChange (φ : A →ₐc[k] B) (f : With
     BialgHom.mapDomain (A := K) (_root_.Bialgebra.TensorProduct.map (_root_.BialgHom.id K K) φ)
         (pointsBaseChange K f) =
       pointsBaseChange K (BialgHom.mapDomain φ f) := by
+  ext a
+  simp
+
+/-- Base change of points `f ↦ K ⊗[k] f` is natural in the coordinate bialgebra: pre-composing the
+base change of a point `f` of `B` by the scalar extension of `φ : A →ₐc[k] B` gives the base change
+of `f ∘ φ`. -/
+lemma _root_.BialgHom.mapDomain_pointsLTensor {T : Type*} [CommSemiring T] [Algebra k T]
+    (φ : A →ₐc[k] B) (f : WithConv (B →ₐ[k] T)) :
+    BialgHom.mapDomain (_root_.Bialgebra.TensorProduct.map (_root_.BialgHom.id K K) φ)
+        (pointsLTensor K f) = pointsLTensor K (BialgHom.mapDomain φ f) := by
   ext a
   simp
 

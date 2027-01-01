@@ -68,6 +68,8 @@ bounded from `W_u` to `L_u`
   of `x`.
 * `TauCeti.exists_forall_tailWeight_mul_norm_starProjection_comp_le`: the longitudinal part of a
   symmetric family solved by the velocity is controlled by the tail weight.
+* `TauCeti.DegenerateEndWeight.exists_bound_of_forall_le`: the hypotheses of the general
+  statements on `∂_s + B` hold with one constant once each holds with some constant.
 * `TauCeti.DegenerateEndWeight.exists_bound_ofVelocity_of_apply_eq_neg_deriv`: the hypotheses of the
   general statements on `∂_s + B` hold along a degenerate tail.
 * `TauCeti.DegenerateEndWeight.exists_norm_weightedLpEmbedding_lineDerivOp_add_le_ofVelocity`,
@@ -152,6 +154,23 @@ private theorem norm_toWeightedLp_bilinLeftCLM_le (hB : ContDiff ℝ ∞ B) {K :
       2 * K * ‖w.toWeightedSobolev q ξ‖ := by
   rw [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, norm_toWeightedLp, norm_toWeightedSobolev]
   exact w.norm_weightedLpEmbedding_bilinLeftCLM_le q hB hBK hPB ξ
+
+/-- **One constant for the bounds of the linearized operator.** If the weight data varies slowly
+with constant `K₂`, `‖B s‖ ≤ K` and `σ ‖P B‖ ≤ K₁ σ^{1/2}`, then these bounds, the hypotheses of the
+general statements on `TauCeti.DegenerateEndWeight.linearizedCLM`, hold with one constant. -/
+theorem exists_bound_of_forall_le {K K₁ K₂ : ℝ}
+    (hρ : ∀ s, |deriv (fun s ↦ √(w.weight s)) s| ≤ K₂ * √(w.weight s))
+    (hP : ∀ s, w.weight s * ‖deriv w.proj s‖ ≤ K₂ * √(w.weight s)) (hBK : ∀ s, ‖B s‖ ≤ K)
+    (hPB : ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K₁ * √(w.weight s)) :
+    ∃ K', (∀ s, |deriv (fun s ↦ √(w.weight s)) s| ≤ K' * √(w.weight s)) ∧
+      (∀ s, w.weight s * ‖deriv w.proj s‖ ≤ K' * √(w.weight s)) ∧ (∀ s, ‖B s‖ ≤ K') ∧
+      ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K' * √(w.weight s) := by
+  have hmul (s : ℝ) {k : ℝ} (h : k ≤ max K (max K₁ K₂)) :
+      k * √(w.weight s) ≤ max K (max K₁ K₂) * √(w.weight s) :=
+    mul_le_mul_of_nonneg_right h (Real.sqrt_nonneg _)
+  exact ⟨max K (max K₁ K₂), fun s ↦ (hρ s).trans (hmul s (by simp)),
+    fun s ↦ (hP s).trans (hmul s (by simp)), fun s ↦ (hBK s).trans (le_max_left _ _),
+    fun s ↦ (hPB s).trans (hmul s (by simp))⟩
 
 variable [CompleteSpace E]
 
@@ -356,13 +375,8 @@ theorem exists_bound_ofVelocity_of_apply_eq_neg_deriv (hv : ContDiff ℝ ∞ v)
   obtain ⟨K₁, hK₁⟩ := exists_forall_tailWeight_mul_norm_starProjection_comp_le (a := a)
     (hv.of_le (by simp)) hne hc hB hBv hfold hfold' hbot
   obtain ⟨K₂, hρ, hP⟩ := exists_bound_ofVelocity (a := a) hv hne hc hfold hfold' hbot
-  have hmul (s : ℝ) {k : ℝ} (h : k ≤ max K (max K₁ K₂)) :
-      k * √(w.weight s) ≤ max K (max K₁ K₂) * √(w.weight s) :=
-    mul_le_mul_of_nonneg_right h (Real.sqrt_nonneg _)
-  refine ⟨max K (max K₁ K₂), fun s ↦ (hρ s).trans (hmul s (by simp)),
-    fun s ↦ (hP s).trans (hmul s (by simp)), fun s ↦ (hBK s).trans (le_max_left _ _), fun s ↦ ?_⟩
-  refine le_trans ?_ (hmul s (k := K₁) (by simp))
-  simpa only [w, ofVelocity_weight, ofVelocity_proj] using hK₁ s
+  exact w.exists_bound_of_forall_le hρ hP hBK fun s ↦ by
+    simpa only [w, ofVelocity_weight, ofVelocity_proj] using hK₁ s
 
 /-- **The linearized operator is bounded from `W_u` to `L_u` along a degenerate tail.** Let the
 velocity `v = u_s` of a trajectory be smooth and never vanish, with the fold estimates

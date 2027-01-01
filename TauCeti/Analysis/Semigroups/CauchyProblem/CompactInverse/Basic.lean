@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Semigroups.CauchyProblem.InverseEvolution
+public import TauCeti.Analysis.Semigroups.Multiplication.Lp.Derivatives
 public import Mathlib.Analysis.InnerProductSpace.Positive
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Eigenspace
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 
@@ -15,11 +17,14 @@ import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 A continuous pivot-space curve solving `T x' + x = 0` at positive times, for a symmetric
 positive semidefinite compact operator `T`, has positive-time derivatives bounded by
-`n! t⁻ⁿ ‖x(0)‖`. If `x(0) = T g`, the derivative of order `n + 1` is bounded by `n! t⁻ⁿ ‖g‖`.
-The compact spectral theorem supplies a Hilbert eigenbasis of `T`, in which
+`n! t⁻ⁿ ‖x(0)‖`. The compact spectral theorem supplies a Hilbert eigenbasis of `T`, in which
 the evolution acts on the coefficients by the multiplication semigroup with multiplier `1 / μ`,
-where `μ` is the eigenvalue of `T` (`HilbertBasis.repr_eq_ofLpMultiplication`), and so do the
-coefficients of its derivatives (`HilbertBasis.differentiableAt_iteratedDeriv_and_repr_eq`).
+where `μ` is the eigenvalue of `T` (`HilbertBasis.repr_eq_ofLpMultiplication`).
+
+When the initial value lies in the range of `T`, say `x(0) = T g`, one derivative is gained: the
+`(n + 1)`st derivative is bounded by `n! t⁻ⁿ ‖g‖`. For the heat equation with zero Dirichlet
+boundary values this is the smoothing of initial data `v ∈ H¹₀(Ω)` with `Δv ∈ L²(Ω)`, used for the
+smooth-data Galerkin error estimate.
 
 ## References
 
@@ -57,6 +62,21 @@ theorem exists_hilbertBasis_repr_eq_ofLpMultiplication [CompleteSpace H]
     simpa only [m, NNReal.coe_mk, inv_inv, hb, ContinuousLinearMap.coe_coe] using hi
   exact ⟨s, b, m, hTm, fun t ht ↦ b.repr_eq_ofLpMultiplication m hTm hc hx he ht⟩
 
+/-- If the coefficients of `x` in a Hilbert basis agree with a curve `f` in `ℓ²` at positive
+times, then every positive-time derivative of `x` has the corresponding derivative of `f` as
+coefficients. -/
+private theorem eqOn_iteratedDeriv_repr_symm {ι : Type*} (b : HilbertBasis ι ℝ H)
+    {f : ℝ → lp (fun _ : ι ↦ ℝ) 2} (h : ∀ t > 0, b.repr (x t) = f t) (n : ℕ) :
+    EqOn (iteratedDeriv n x) (fun r ↦ b.repr.symm (iteratedDeriv n f r)) (Ioi 0) := by
+  let L := b.repr.symm.toContinuousLinearEquiv
+  have horbit : EqOn x (L ∘ f) (Ioi 0) := by
+    intro r hr
+    simp only [Function.comp_apply, L, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+    rw [← h r hr, LinearIsometryEquiv.symm_apply_apply]
+  intro r hr
+  rw [horbit.iteratedDeriv_of_isOpen isOpen_Ioi n hr, L.iteratedDeriv_comp_left]
+  simp only [L, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+
 /-- Positive-time smoothing for a continuous curve on nonnegative times solving
 `T x' + x = 0` with symmetric positive semidefinite compact `T`. At every positive time
 the `n`th derivative is differentiable and has norm at most `n! / t^n` times
@@ -67,39 +87,64 @@ theorem differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero [C
     (n : ℕ) {t : ℝ} (ht : 0 < t) :
     DifferentiableAt ℝ (iteratedDeriv n x) t ∧
       ‖iteratedDeriv n x t‖ ≤ n.factorial / t ^ n * ‖x 0‖ := by
-  obtain ⟨s, b, m, hb, -⟩ := exists_hilbertBasis_repr_eq_ofLpMultiplication hTc hT hc hx he
-  obtain ⟨hd, h⟩ := b.differentiableAt_iteratedDeriv_and_repr_eq m hb hc hx he n ht
-  refine ⟨hd, ?_⟩
-  rw [← b.repr.norm_map, h, ← b.repr.norm_map (x 0)]
-  exact ContractionSemigroup.norm_ofLpMultiplication_iteratedDeriv_le _ m _ n ht
+  obtain ⟨s, b, m, -, h⟩ := exists_hilbertBasis_repr_eq_ofLpMultiplication hTc hT hc hx he
+  have hp : (2 : ENNReal) ≠ ⊤ := by norm_num
+  let M := (ContractionSemigroup.ofLpMultiplication hp m).toStronglyContinuousSemigroup
+  let f := fun r ↦ M.realOperator r (b.repr (x 0))
+  let L := b.repr.symm.toContinuousLinearEquiv
+  have hderiv {k : ℕ} {r : ℝ} (hr : 0 < r) :
+      HasDerivAt (L ∘ iteratedDeriv k f) (L (iteratedDeriv (k + 1) f r)) r := by
+    obtain ⟨z, hz, -⟩ := ContractionSemigroup.exists_hasDerivAt_ofLpMultiplication_iteratedDeriv
+      hp m (b.repr (x 0)) k hr
+    rw [iteratedDeriv_succ, hz.deriv]
+    exact L.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt r hz
+  have htransfer : EqOn (iteratedDeriv n x) (L ∘ iteratedDeriv n f) (Ioi 0) :=
+    eqOn_iteratedDeriv_repr_symm b h n
+  have hc' := (hderiv ht).congr_of_eventuallyEq
+    (htransfer.eventuallyEq_of_mem (Ioi_mem_nhds ht))
+  refine ⟨hc'.differentiableAt, ?_⟩
+  rw [htransfer ht, Function.comp_apply]
+  simpa only [L, f, M, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map] using
+    ContractionSemigroup.norm_ofLpMultiplication_iteratedDeriv_le hp m (b.repr (x 0)) n ht
 
-/-- **Smoothing from data in the range of the inverse.** If the initial value of a continuous curve
-solving `T x' + x = 0` at positive times is `T g`, for a symmetric positive semidefinite compact
-`T`, then the derivatives of the curve gain one order: the derivative of order `n + 1` at `t > 0`
-has norm at most `n! / t^n * ‖g‖`. In particular `‖x'(t)‖ ≤ ‖g‖`. -/
-theorem norm_iteratedDeriv_succ_le_of_apply_deriv_add_eq_zero [CompleteSpace H]
+/-- Positive-time smoothing for initial data in the range of `T`. Let `x` be a continuous curve on
+nonnegative times solving `T x' + x = 0` at positive times, for a symmetric positive semidefinite
+compact `T`, and let `x 0 = T g`. At every positive time the `(n + 1)`st derivative has norm at
+most `n! / t^n` times `‖g‖`; in particular `‖x'(t)‖ ≤ ‖g‖` and `‖x''(t)‖ ≤ ‖g‖ / t`. For the heat
+equation, where `T` is the inverse of the negative Dirichlet Laplacian, let the solution have
+initial value `v = T g`, that is, `v ∈ H¹₀(Ω)` with `-Δv = g ∈ L²(Ω)`. Then its `(n + 1)`st time
+derivative is bounded by `n! t⁻ⁿ ‖Δv‖`; in particular `‖u'(t)‖ ≤ ‖Δv‖`. -/
+theorem norm_iteratedDeriv_succ_le_of_apply_deriv_add_eq_zero_of_eq_apply [CompleteSpace H]
     (hTc : IsCompactOperator T) (hT : T.IsPositive) (hc : ContinuousOn x (Ici 0))
     (hx : ∀ s > 0, DifferentiableAt ℝ x s) (he : ∀ s > 0, T (deriv x s) + x s = 0)
     {g : H} (hg : x 0 = T g) (n : ℕ) {t : ℝ} (ht : 0 < t) :
     ‖iteratedDeriv (n + 1) x t‖ ≤ n.factorial / t ^ n * ‖g‖ := by
-  obtain ⟨s, b, m, hb, -⟩ := exists_hilbertBasis_repr_eq_ofLpMultiplication hTc hT hc hx he
+  obtain ⟨s, b, m, hTm, h⟩ := exists_hilbertBasis_repr_eq_ofLpMultiplication hTc hT hc hx he
   have hp : (2 : ENNReal) ≠ ⊤ := by norm_num
-  rw [← b.repr.norm_map, (b.differentiableAt_iteratedDeriv_and_repr_eq m hb hc hx he (n + 1) ht).2,
-    ← b.repr.norm_map g]
-  refine le_trans (lp.norm_mono (by norm_num) fun i ↦ ?_)
-    (ContractionSemigroup.norm_ofLpMultiplication_iteratedDeriv_le hp m (b.repr g) n ht)
-  have hgi : b.repr (x 0) i = (m i : ℝ)⁻¹ * b.repr g i := by
-    rw [hg, b.repr_apply_apply, b.repr_apply_apply, b.inner_apply_of_apply_eq_smul hb]
-  rw [ContractionSemigroup.ofLpMultiplication_iteratedDeriv_apply hp m _ _ ht,
-    ContractionSemigroup.ofLpMultiplication_iteratedDeriv_apply hp m _ _ ht, hgi]
+  let M := (ContractionSemigroup.ofLpMultiplication hp m).toStronglyContinuousSemigroup
+  -- The coefficients of `x 0 = T g` are those of `g` divided by the multiplier.
+  have hcoef (i : s) : b.repr (x 0) i = (m i : ℝ)⁻¹ * b.repr g i := by
+    rw [hg, b.repr_apply_apply, b.repr_apply_apply, b.inner_apply_of_apply_eq_smul hTm]
+  rw [eqOn_iteratedDeriv_repr_symm b h (n + 1) ht, LinearIsometryEquiv.norm_map]
   calc
-    _ = ‖(m i : ℝ) * (m i : ℝ)⁻¹‖ *
-        ‖(-(m i : ℝ)) ^ n * Real.exp (-(t * m i)) * b.repr g i‖ := by
-      rw [← norm_mul, ← norm_neg]
-      congr 1
-      ring
-    _ ≤ _ := mul_le_of_le_one_left (norm_nonneg _) (by
-      rw [Real.norm_of_nonneg (by positivity)]
-      exact mul_inv_le_one)
+    _ ≤ ‖iteratedDeriv n (fun r ↦ M.realOperator r (b.repr g)) t‖ :=
+      lp.norm_mono (by norm_num) fun i ↦ by
+        simp only [M, ContractionSemigroup.ofLpMultiplication_iteratedDeriv_apply hp m _ _ ht,
+          hcoef, Real.norm_eq_abs]
+        -- `(-m)^(n+1) e^{-tm} m⁻¹ = (-m)^n e^{-tm} (-(m m⁻¹))`, and `0 ≤ m m⁻¹ ≤ 1`.
+        have hm : |-((m i : ℝ) * (m i : ℝ)⁻¹)| ≤ 1 := by
+          rw [abs_neg, abs_of_nonneg (by positivity)]
+          exact mul_inv_le_one
+        calc
+          _ = |(-(m i : ℝ)) ^ n * Real.exp (-(t * m i)) * b.repr g i| *
+              |-((m i : ℝ) * (m i : ℝ)⁻¹)| := by
+            rw [← abs_mul]
+            congr 1
+            ring
+          _ ≤ _ := mul_le_of_le_one_right (abs_nonneg _) hm
+    _ ≤ n.factorial / t ^ n * ‖b.repr g‖ :=
+      ContractionSemigroup.norm_ofLpMultiplication_iteratedDeriv_le hp m (b.repr g) n ht
+    _ = _ := by rw [LinearIsometryEquiv.norm_map]
 
 end ContinuousLinearMap

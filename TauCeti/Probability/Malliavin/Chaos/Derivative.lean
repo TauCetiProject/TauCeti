@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Malliavin.Chaos.Basic
-public import TauCeti.Probability.Malliavin.Derivative
+public import TauCeti.Probability.Malliavin.Derivative.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.Distribution.TemperateGrowth
@@ -41,6 +41,8 @@ on the pairs `(X, DX)` with `X` in the chaos of order `n` the first projection i
 * `TauCeti.IsIsonormal.inner_malliavinDeriv_of_mem_wienerChaos` and
   `TauCeti.IsIsonormal.norm_malliavinDeriv_sq_of_mem_wienerChaos`: `⟪DF, DX⟫ = n ⟪F, X⟫` and
   `E‖DX‖² = n E[X²]` for `X` in the chaos of order `n`.
+* `TauCeti.IsIsonormal.hasSum_malliavinDeriv_chaosProj`: `DF = ∑ₙ D Jₙ F` for `F ∈ 𝔻^{1,2}`.
+* `TauCeti.IsIsonormal.chaosProj_toL2_inner_malliavinDeriv`: `Jₙ ⟪DF, h⟫ = ⟪D Jₙ₊₁ F, h⟫`.
 * `TauCeti.IsIsonormal.mem_sobolev12_iff`: the chaos description of `𝔻^{1,2}` and
   `E‖DF‖² = ∑ₙ n ‖Jₙ F‖²`.
 * `TauCeti.IsIsonormal.hasSum_inner_malliavinDeriv`: its polarized form,
@@ -59,7 +61,7 @@ on the pairs `(X, DX)` with `X` in the chaos of order `n` the first projection i
 public section
 
 open MeasureTheory ProbabilityTheory Filter Topology Polynomial
-open scoped RealInnerProductSpace
+open scoped RealInnerProductSpace ENNReal
 
 namespace TauCeti
 
@@ -86,12 +88,6 @@ private theorem wickPower_ae_eq_eval_proj_wVec (hW : IsIsonormal W P) (n : ℕ) 
       (hermiteHeat n (‖h‖ ^ 2)).eval (EuclideanSpace.proj (0 : Fin 1) (wVec W ![h] ω)) :=
   (hW.wickPower_ae_eq_eval_hermiteHeat n h).mono fun ω hω ↦ by simp [hω, wVec_apply]
 
-/-- The `H`-valued functional `n :W(h)ⁿ⁻¹: h` is square integrable. -/
-private theorem memLp_smul_wickPower (hW : IsIsonormal W P) (n : ℕ) (h : H) :
-    MemLp (fun ω ↦ ((n : ℝ) * wickPower W (n - 1) h ω) • h) 2 P :=
-  have := hW.isProbabilityMeasure
-  ((hW.memLp_wickPower (n - 1) h (p := 2) (by simp)).const_mul _).smul (memLp_top_const h)
-
 /-- **The derivative of a Wick power.** For an isonormal process, `(:W(h)ⁿ:, n :W(h)ⁿ⁻¹: h)` lies
 in the graph of the Malliavin derivative. -/
 theorem mk_toL2_wickPower_mem_malliavinGraph (hW : IsIsonormal W P) (n : ℕ) (h : H) :
@@ -105,7 +101,8 @@ theorem mk_toL2_wickPower_mem_malliavinGraph (hW : IsIsonormal W P) (n : ℕ) (h
     (hW.memLp_wickPower n h (by simp)).coeFn_toL2.trans (hW.wickPower_ae_eq_eval_proj_wVec n h)
   have heq : toL2 P (fun ω ↦ ((n : ℝ) * wickPower W (n - 1) h ω) • h) =
       (hW.memLp_cylinderGrad ![h] hf (p := 2) ENNReal.ofNat_ne_top).toLp _ := by
-    rw [(hW.memLp_smul_wickPower n h).toL2_eq_toLp, MemLp.toLp_eq_toLp_iff]
+    rw [(hW.memLp_wickPower_smul_const n h ENNReal.ofNat_ne_top).toL2_eq_toLp,
+      MemLp.toLp_eq_toLp_iff]
     filter_upwards [hW.wickPower_ae_eq_eval_hermiteHeat (n - 1) h] with ω hω
     rw [cylinderGrad_eval, hω, derivative_hermiteHeat]
     simp
@@ -144,7 +141,7 @@ theorem inner_malliavinDeriv_toL2_wickPower (hW : IsIsonormal W P) {F : Lp ℝ 2
     ⟪malliavinDeriv W P F, toL2 P fun ω ↦ ((n : ℝ) * wickPower W (n - 1) h ω) • h⟫ =
       n * ⟪F, toL2 P (wickPower W n h)⟫ := by
   have h₁ := (Lp.memLp (malliavinDeriv W P F)).inner_toL2 (𝕜 := ℝ)
-    (hW.memLp_smul_wickPower n h)
+    (hW.memLp_wickPower_smul_const n h ENNReal.ofNat_ne_top)
   have h₂ := (Lp.memLp F).inner_toL2 (𝕜 := ℝ) (hW.memLp_wickPower n h (by simp))
   rw [Lp.toL2_coeFn] at h₁ h₂
   rw [h₁, h₂]
@@ -277,19 +274,18 @@ private theorem inner_malliavinDeriv_sum_chaosProj (hW : IsIsonormal W P) {F : L
     rw [hW.inner_malliavinDeriv_of_mem_wienerChaos (hmem n) hF, inner_chaosProj_self]
 
 /-- For a functional `F` of `W` with `∑ₙ n ‖Jₙ F‖² < ∞`, the derivatives `D Jₙ F` are summable,
-`(F, ∑ₙ D Jₙ F)` lies in the graph and `‖∑ₙ D Jₙ F‖² = ∑ₙ n ‖Jₙ F‖²`. -/
+and `(F, ∑ₙ D Jₙ F)` lies in the graph. -/
 private theorem exists_mem_malliavinGraph_of_summable (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
     (hF : F ∈ gaussianL2 W P) (hs : Summable fun n : ℕ ↦ (n : ℝ) * ‖chaosProj W P n F‖ ^ 2) :
-    ∃ G, (F, G) ∈ malliavinGraph W P ∧ ‖G‖ ^ 2 = ∑' n : ℕ, (n : ℝ) * ‖chaosProj W P n F‖ ^ 2 := by
+    ∃ G, (F, G) ∈ malliavinGraph W P ∧
+      HasSum (fun n ↦ malliavinDeriv W P (chaosProj W P n F)) G := by
   have hmem (n : ℕ) := hW.wienerChaos_le_sobolev12 n (chaosProj_apply_mem W P n F)
-  have hperp := hW.pairwise_inner_malliavinDeriv_chaosProj F
   have hnorm (n : ℕ) := hW.norm_malliavinDeriv_sq_of_mem_wienerChaos (chaosProj_apply_mem W P n F)
-  obtain ⟨G, hG⟩ := (summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero hperp).2
-    (by simpa only [hnorm] using hs)
-  refine ⟨G, isClosed_malliavinGraph.mem_of_tendsto
+  obtain ⟨G, hG⟩ := (summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero
+    (hW.pairwise_inner_malliavinDeriv_chaosProj F)).2 (by simpa only [hnorm] using hs)
+  exact ⟨G, isClosed_malliavinGraph.mem_of_tendsto
     ((hW.hasSum_chaosProj hF).prodMk hG).tendsto_sum_nat
-    (.of_forall fun N ↦ sum_mem fun n _ ↦ mk_malliavinDeriv_mem_malliavinGraph (hmem n)), ?_⟩
-  simpa only [hnorm] using (hasSum_norm_sq_of_pairwise_inner_eq_zero hperp hG).tsum_eq.symm
+    (.of_forall fun N ↦ sum_mem fun n _ ↦ mk_malliavinDeriv_mem_malliavinGraph (hmem n)), hG⟩
 
 /-- For an isonormal process on a complete `H` and `F ∈ 𝔻^{1,2}`, `∑ₙ n ‖Jₙ F‖²` converges:
 its partial sums are `‖D(∑_{n ∈ s} Jₙ F)‖² ≤ E‖DF‖²`. -/
@@ -305,6 +301,74 @@ theorem summable_natCast_mul_norm_sq_chaosProj (hW : IsIsonormal W P) {F : Lp �
   rw [← h₁]
   nlinarith [norm_nonneg (malliavinDeriv W P X), norm_nonneg (malliavinDeriv W P F)]
 
+/-- **The chaos expansion of the derivative.** For an isonormal process on a complete `H` and
+`F ∈ 𝔻^{1,2}`, `DF = ∑ₙ D Jₙ F` in `L²(P; H)`. -/
+theorem hasSum_malliavinDeriv_chaosProj (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
+    (hF : F ∈ sobolev12 W P) :
+    HasSum (fun n ↦ malliavinDeriv W P (chaosProj W P n F)) (malliavinDeriv W P F) := by
+  obtain ⟨G, hG, hs⟩ := hW.exists_mem_malliavinGraph_of_summable
+    (hW.sobolev12_le_gaussianL2 hF) (hW.summable_natCast_mul_norm_sq_chaosProj hF)
+  rwa [hW.malliavinDeriv_eq_of_mem_malliavinGraph hG]
+
+/-- The directional derivative of an element of the Wiener chaos of order `n` lies in the chaos
+of order `n - 1`. -/
+theorem toL2_inner_malliavinDeriv_mem_wienerChaos (hW : IsIsonormal W P) {n : ℕ}
+    {X : Lp ℝ 2 P} (hX : X ∈ wienerChaos W P n) (h : H) :
+    toL2 P (fun ω ↦ ⟪malliavinDeriv W P X ω, h⟫) ∈ wienerChaos W P (n - 1) := by
+  have hmem := hW.wienerChaos_le_sobolev12 n
+  -- On the chaos of order `n` the derivative is a bounded linear map.
+  let D : wienerChaos W P n →L[ℝ] Lp H 2 P := LinearMap.mkContinuous
+    { toFun X := malliavinDeriv W P X
+      map_add' X Y := hW.malliavinDeriv_add (hmem X.property) (hmem Y.property)
+      map_smul' c X := hW.malliavinDeriv_smul c (hmem X.property) } √n fun X ↦ by
+    refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
+    rw [mul_pow, Real.sq_sqrt n.cast_nonneg]
+    exact (hW.norm_malliavinDeriv_sq_of_mem_wienerChaos X.property).le
+  let T := ((innerSLFlip ℝ h).compLpL 2 P).comp D
+  have hT (X : wienerChaos W P n) : T X = toL2 P (fun ω ↦ ⟪malliavinDeriv W P X ω, h⟫) :=
+    (Lp.toL2_inner_const_eq _ h).symm
+  let K := ((wienerChaos W P (n - 1)).comap T.toLinearMap).map (wienerChaos W P n).subtype
+  have hK : IsClosed (K : Set (Lp ℝ 2 P)) := by
+    rw [Submodule.map_coe]
+    exact (isClosed_wienerChaos W P n).isClosedEmbedding_subtypeVal.isClosedMap _
+      ((isClosed_wienerChaos W P (n - 1)).preimage T.continuous)
+  have hle : wienerChaos W P n ≤ K := wienerChaos_le hK fun u ↦ by
+    refine ⟨⟨_, toL2_wickPower_mem_wienerChaos W P n u⟩, ?_, rfl⟩
+    rw [SetLike.mem_coe, Submodule.mem_comap, ContinuousLinearMap.coe_coe, hT,
+      hW.malliavinDeriv_eq_of_mem_malliavinGraph (hW.mk_toL2_wickPower_mem_malliavinGraph n u)]
+    have heq : toL2 P (fun ω ↦ ⟪(toL2 P fun ω ↦ ((n : ℝ) * wickPower W (n - 1) u ω) • u) ω, h⟫) =
+        ((n : ℝ) * ⟪u, h⟫) • toL2 P (wickPower W (n - 1) u) := by
+      rw [← toL2_smul]
+      refine toL2_congr_ae ?_
+      filter_upwards [(hW.memLp_wickPower_smul_const n u ENNReal.ofNat_ne_top).coeFn_toL2] with ω hω
+      rw [hω, real_inner_smul_left, Pi.smul_apply, smul_eq_mul]
+      ring
+    rw [heq]
+    exact Submodule.smul_mem _ _ (toL2_wickPower_mem_wienerChaos W P _ u)
+  obtain ⟨Y, hY, rfl⟩ := hle hX
+  rw [Submodule.subtype_apply, ← hT]
+  exact hY
+
+/-- **The derivative lowers the chaos order.** For `F ∈ 𝔻^{1,2}`, the component of order `n` of
+`⟪DF, h⟫` is `⟪D Jₙ₊₁ F, h⟫`. -/
+@[simp] theorem chaosProj_toL2_inner_malliavinDeriv (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
+    (hF : F ∈ sobolev12 W P) (n : ℕ) (h : H) :
+    chaosProj W P n (toL2 P fun ω ↦ ⟪malliavinDeriv W P F ω, h⟫) =
+      toL2 P fun ω ↦ ⟪malliavinDeriv W P (chaosProj W P (n + 1) F) ω, h⟫ := by
+  have hmem (m : ℕ) : toL2 P (fun ω ↦ ⟪malliavinDeriv W P (chaosProj W P m F) ω, h⟫) ∈
+      wienerChaos W P (m - 1) :=
+    hW.toL2_inner_malliavinDeriv_mem_wienerChaos (chaosProj_apply_mem W P m F) h
+  have hs := ((hW.hasSum_malliavinDeriv_chaosProj hF).mapL ((innerSLFlip ℝ h).compLpL 2 P)).mapL
+    (chaosProj W P n)
+  simp only [← Lp.toL2_inner_const_eq] at hs
+  rw [← chaosProj_eq_self_iff.2 (hmem (n + 1)), Nat.add_sub_cancel]
+  refine hs.unique (hasSum_single (n + 1) fun m hm ↦ ?_)
+  rcases m with _ | m
+  · have h0 : malliavinDeriv W P (chaosProj W P 0 F) = 0 := by
+      simpa using hW.norm_malliavinDeriv_sq_of_mem_wienerChaos (chaosProj_apply_mem W P 0 F)
+    rw [h0, Lp.toL2_inner_const_eq, map_zero, map_zero]
+  · exact hW.chaosProj_apply_eq_zero_of_ne_of_mem_wienerChaos (by lia) (hmem (m + 1))
+
 /-- **The chaos description of `𝔻^{1,2}`.** For an isonormal process on a complete `H`, `F` lies
 in `𝔻^{1,2}` exactly when it is a functional of `W` with `∑ₙ n ‖Jₙ F‖² < ∞`, and then
 `E‖DF‖² = ∑ₙ n ‖Jₙ F‖²`. -/
@@ -318,9 +382,10 @@ theorem mem_sobolev12_iff (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
     fun ⟨hF, hs⟩ ↦ ?_⟩, fun hF ↦ ?_⟩
   · obtain ⟨G, hG, -⟩ := hW.exists_mem_malliavinGraph_of_summable hF hs
     exact mem_sobolev12_iff_exists_mem_malliavinGraph.2 ⟨G, hG⟩
-  · obtain ⟨G, hG, hnorm⟩ := hW.exists_mem_malliavinGraph_of_summable
-      (hW.sobolev12_le_gaussianL2 hF) (hW.summable_natCast_mul_norm_sq_chaosProj hF)
-    rwa [hW.malliavinDeriv_eq_of_mem_malliavinGraph hG]
+  · have h := hasSum_norm_sq_of_pairwise_inner_eq_zero
+      (hW.pairwise_inner_malliavinDeriv_chaosProj F) (hW.hasSum_malliavinDeriv_chaosProj hF)
+    simpa only [hW.norm_malliavinDeriv_sq_of_mem_wienerChaos (chaosProj_apply_mem W P _ F)]
+      using h.tsum_eq.symm
 
 /-- **The polarized chaos description of `𝔻^{1,2}`.** For an isonormal process on a complete
 `H` and `F, G ∈ 𝔻^{1,2}`, `⟪DF, DG⟫ = ∑ₙ n ⟪Jₙ F, Jₙ G⟫`. -/

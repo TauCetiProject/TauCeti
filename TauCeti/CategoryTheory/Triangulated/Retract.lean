@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Triangulated.Karoubi.Basic
+import TauCeti.CategoryTheory.Triangulated.MapTriangle
 
 /-!
 # Retracts of distinguished triangles and uniqueness of pretriangulations
@@ -26,6 +27,8 @@ first result, this shows that the pretriangulation of the idempotent completion 
 
 * `CategoryTheory.Pretriangulated.distinguished_of_retract`: retracts of distinguished triangles
   are distinguished.
+* `CategoryTheory.Functor.isTriangulated_of_retract`: retracts of triangulated functors, compatible
+  with the shifts, are triangulated.
 * `CategoryTheory.Pretriangulated.ext_of_subset`: a pretriangulation whose distinguished triangles
   are distinguished for a second pretriangulation equals it.
 
@@ -60,6 +63,21 @@ theorem distinguished_of_retract {T T' : Triangle C} (r : Retract T T') (hT' : T
     ((Idempotents.toKaroubi C).map_distinguished T' hT')
   exact (Idempotents.Karoubi.mem_distTriang_iff _).2
     ⟨D, hD, ⟨(r.map (Idempotents.toKaroubi C).mapTriangle).trans r'⟩⟩
+
+/-- **Retracts of triangulated functors** are triangulated: if `F` is a retract of a triangulated
+functor `G`, and the section and the retraction commute with the shifts, then `F` is
+triangulated. -/
+theorem _root_.CategoryTheory.Functor.isTriangulated_of_retract {D : Type*} [Category* D]
+    [Preadditive D] [HasZeroObject D] [HasShift D ℤ]
+    [∀ n : ℤ, (CategoryTheory.shiftFunctor D n).Additive] [Pretriangulated D] {F G : C ⥤ D}
+    [F.CommShift ℤ] [G.CommShift ℤ] [G.IsTriangulated] (r : Retract F G)
+    [NatTrans.CommShift r.i ℤ] [NatTrans.CommShift r.r ℤ] : F.IsTriangulated where
+  map_distinguished T hT :=
+    let r' : Retract (F.mapTriangle.obj T) (G.mapTriangle.obj T) :=
+      { i := (NatTrans.mapTriangle r.i).app T
+        r := (NatTrans.mapTriangle r.r).app T
+        retract := by ext <;> simp }
+    distinguished_of_retract r' (G.map_distinguished T hT)
 
 end
 

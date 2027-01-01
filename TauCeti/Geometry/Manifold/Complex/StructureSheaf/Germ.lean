@@ -21,6 +21,8 @@ homomorphism `TauCeti.holomorphicStructureSheaf.toFilterGerm I X x l hl` and pro
 
 * `toFilterGerm_germ`: the germ of a section is the germ of any function agreeing with it on
   the domain of the section;
+* `toFilterGerm_sum_mul`: finite combinations `∑ i ∈ s, c i * d i` of germs are computed on
+  representatives;
 * `toFilterGerm_nhds_injective`: a holomorphic germ is determined by its germ along `𝓝 x`; in
   particular it vanishes exactly when a representative vanishes near `x`
   (`eq_zero_iff_of_toFilterGerm_eq`);
@@ -33,7 +35,11 @@ homomorphism `TauCeti.holomorphicStructureSheaf.toFilterGerm I X x l hl` and pro
 * `exists_toFilterGerm_nhds_eq_iff`: the image of the comparison along `𝓝 x` consists of the
   germs of the functions which are complex analytic (`ContMDiffAt` at order `ω`) near `x` (and on a
   complex normed space, `exists_analyticAt_toFilterGerm_eq`, `exists_toFilterGerm_eq_of_analyticAt`,
-  and `exists_toFilterGerm_nhds_eq_iff_analyticAt` express this directly via `AnalyticAt`);
+  and `exists_toFilterGerm_nhds_eq_iff_analyticAt` express this directly via `AnalyticAt`), and
+  in an analytic chart of a manifold without boundary they are the functions with analytic
+  coordinate expression (`exists_toFilterGerm_nhds_eq_iff_analyticAt_comp_extend_symm`, and
+  `OpenPartialHomeomorph.analyticAt_comp_symm_of_toFilterGerm_eq` for a manifold modelled on a
+  complex normed space);
 * `eval_eq_of_toFilterGerm_eq`: the value of a holomorphic germ is the value of any function
   with the same germ;
 * `evalEquivOfNhdsEqPure`: at an isolated point (`𝓝 x = pure x`), evaluation identifies the
@@ -133,6 +139,20 @@ theorem toFilterGerm_germ {x : X} {l : Filter X} (hl : l ≤ 𝓝 x) {U : Opens 
       (ConcreteCategory.hom ((holomorphicStructureSheaf I X).presheaf.germ U x hx) f) = g := by
   rw [toFilterGerm, ← CommRingCat.comp_apply, germ_toFilterGermHom]
   exact coe_extend_eq I X hx hl f g hfg
+
+/-- A combination `∑ i ∈ s, c i * d i` of holomorphic germs has the germ of the corresponding
+pointwise combination of functions representing the `c i` and the `d i`. -/
+theorem toFilterGerm_sum_mul {ι : Type*} {s : Finset ι} {x : X} {l : Filter X} (hl : l ≤ 𝓝 x)
+    {c d : ι → (holomorphicStructureSheaf I X).presheaf.stalk x} {f g : ι → X → ℂ}
+    (hc : ∀ i ∈ s, toFilterGerm I X x l hl (c i) = f i)
+    (hd : ∀ i ∈ s, toFilterGerm I X x l hl (d i) = g i) :
+    toFilterGerm I X x l hl (∑ i ∈ s, c i * d i) = fun z ↦ ∑ i ∈ s, f i z * g i z := by
+  rw [map_sum, Finset.sum_congr rfl fun i hi ↦ by rw [map_mul, hc i hi, hd i hi, ← Germ.coe_mul]]
+  -- Mathlib states that coercion to germs commutes with finite sums for `Germ.coeRingHom`.
+  rw [← Germ.coe_coeRingHom, ← map_sum]
+  congr 1
+  ext z
+  simp
 
 /-- Scalars act on the holomorphic stalk through constant germs. -/
 instance (x : X) : Algebra ℂ ((holomorphicStructureSheaf I X).presheaf.stalk x) :=
@@ -276,6 +296,45 @@ theorem exists_toFilterGerm_nhds_eq_iff {x : X} {f : X → ℂ} :
   rw [hgs, Germ.coe_eq] at hs
   filter_upwards [hg, hs.eventuallyEq_nhds] with y hy hgf
   exact hy.congr_of_eventuallyEq hgf.symm
+
+section Chart
+
+variable {e : OpenPartialHomeomorph X H} {y : X}
+
+/-- For a boundaryless model, a function has a holomorphic germ at a point `y` of the domain of a
+chart `e` of the maximal complex analytic atlas, with the same germ along `𝓝 y`, exactly when its
+coordinate expression in `e` is analytic at the coordinate of `y`. -/
+theorem exists_toFilterGerm_nhds_eq_iff_analyticAt_comp_extend_symm [I.Boundaryless]
+    (he : e ∈ IsManifold.maximalAtlas I ω X) (hy : y ∈ e.source) {f : X → ℂ} :
+    (∃ s, toFilterGerm I X y (𝓝 y) le_rfl s = f) ↔
+      AnalyticAt ℂ (f ∘ (e.extend I).symm) (e.extend I y) := by
+  refine exists_toFilterGerm_nhds_eq_iff.trans
+    ⟨fun hf ↦ hf.self_of_nhds.analyticAt_comp_extend_symm he hy, fun hf ↦ ?_⟩
+  filter_upwards [e.open_source.mem_nhds hy,
+    (e.continuousAt_extend hy).eventually hf.eventually_analyticAt] with z hz hfz
+  exact (contMDiffAt_omega_iff_analyticAt_of_mem_maximalAtlas he hz).2 hfz
+
+/-- A function analytic at the coordinate of a point `y` in a chart of the maximal complex analytic
+atlas, composed with this chart, is represented by a holomorphic germ at `y`. -/
+theorem exists_toFilterGerm_nhds_eq_comp_extend (he : e ∈ IsManifold.maximalAtlas I ω X)
+    (hy : y ∈ e.source) {b : E → ℂ} (hb : AnalyticAt ℂ b (e.extend I y)) :
+    ∃ s, toFilterGerm I X y (𝓝 y) le_rfl s = (b ∘ e.extend I : X → ℂ) := by
+  refine exists_toFilterGerm_nhds_eq_iff.2 ?_
+  filter_upwards [e.open_source.mem_nhds hy,
+    (e.continuousAt_extend hy).eventually hb.eventually_analyticAt] with z hz hbz
+  exact (contMDiffAt_modelSpace_omega_iff_analyticAt.2 hbz).comp z (e.contMDiffAt_extend he hz)
+
+/-- Every representative of a holomorphic germ at `x` is analytic at `e x` when read in a chart `e`
+of the maximal complex analytic atlas of a manifold modelled on a complex normed space. -/
+theorem _root_.OpenPartialHomeomorph.analyticAt_comp_symm_of_toFilterGerm_eq
+    {M : Type} [TopologicalSpace M] [ChartedSpace E M] (e : OpenPartialHomeomorph M E)
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ω M) {x : M} (hx : x ∈ e.source)
+    {s : (holomorphicStructureSheaf 𝓘(ℂ, E) M).presheaf.stalk x} {φ : M → ℂ}
+    (hφ : toFilterGerm 𝓘(ℂ, E) M x (𝓝 x) le_rfl s = φ) :
+    AnalyticAt ℂ (φ ∘ e.symm) (e x) := by
+  simpa using (exists_toFilterGerm_nhds_eq_iff_analyticAt_comp_extend_symm he hx).1 ⟨s, hφ⟩
+
+end Chart
 
 /-- The value of a holomorphic germ is the value at the base point of any function with the same
 germ along `𝓝 x`. -/

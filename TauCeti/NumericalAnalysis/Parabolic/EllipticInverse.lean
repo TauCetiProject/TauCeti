@@ -15,9 +15,9 @@ On a bounded open set, the Dirichlet form and the value inclusion form the compa
 `H¹₀(Ω)` and a solution map `Uₕ` on a trial subspace, write `T` and `Tₕ` for their compositions
 with the value map into `L²(Ω)`; `T` is the inverse of the weak Dirichlet Laplacian. Under adjoint
 `H²` regularity and approximation order two, `‖Tₕ - T‖ ≤ K h²` for `0 < h < 1`. The bound is
-stated for given solution maps; in positive dimension every closed subspace of `H¹₀(Ω)` has exactly
-one (`TauCeti.existsUnique_isSolutionMap_dirichletLaplacianFormPair`). This operator norm controls
-the forcing in the semidiscrete heat error equation.
+stated for given solution maps; on a closed trial subspace, in particular a finite-dimensional
+one, a coercive form supplies one (`TauCeti.CompactFormPair.existsUnique_isSolutionMap`). This
+operator norm controls the forcing in the semidiscrete heat error equation.
 
 ## References
 
@@ -41,8 +41,7 @@ variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
 /-- Under adjoint `H²` regularity and approximation order two, the value compositions of any
 variational solution maps `U` on `H¹₀(Ω)` and `Uₕ` on the trial space `S h` differ by at most
 `K h²` in the `L²` operator norm for `0 < h < 1`. Here `Ω` is bounded; the solution maps are
-hypotheses, supplied by `TauCeti.existsUnique_isSolutionMap_dirichletLaplacianFormPair` on closed
-trial spaces in positive dimension. -/
+hypotheses, and exist for instance on closed trial spaces when the form is coercive. -/
 theorem exists_norm_sub_ellipticInverse_le
     (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) {C Creg : ℝ}
     (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg)

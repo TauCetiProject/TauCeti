@@ -18,10 +18,6 @@ semidefinite symmetric inverses, the crossed endpoint pairing
 At the midpoint one can switch which factor carries the two time derivatives: at least one
 factor has evolved for at least half of the total time.
 
-If `x` starts at `T g`, it satisfies the equation with `U` in place of `T` up to the defect
-`(T - U) x'`. The bounds on the defect and on its derivative, for any continuous linear map in
-place of `T - U`, are `ContinuousLinearMap.differentiableAt_apply_deriv_and_norm_le_of_eq_apply`.
-
 ## References
 
 * V. Thomée, *Galerkin Finite Element Methods for Parabolic Problems*, 2nd ed., Springer, 2006,
@@ -163,31 +159,5 @@ theorem abs_inner_sub_inner_endpoints_le_of_apply_deriv_add_eq_zero [CompleteSpa
     _ ≤ _ := abs_sub_le _ ⟪x (t / 2), y (t / 2)⟫_ℝ _
     _ ≤ _ := add_le_add hright hleft
     _ = _ := by ring
-
-/-- Let `x` solve `T x' + x = 0` at positive times, with `T` symmetric positive semidefinite and
-compact, and start at `T g`. Then for every continuous linear map `D` the curve `D x'` is
-differentiable at positive times, and both `‖D x'(s)‖` and `s ‖(D x')'(s)‖` are at most `‖D‖ ‖g‖`.
-For `D = T - U` this bounds the defect of `x` in the equation with `U` in place of `T`. -/
-theorem differentiableAt_apply_deriv_and_norm_le_of_eq_apply [CompleteSpace H]
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (D : H →L[ℝ] F)
-    (hTc : IsCompactOperator T) (hT : T.IsPositive) (hxc : ContinuousOn x (Ici 0))
-    (hxd : ∀ s > 0, DifferentiableAt ℝ x s) (hxe : ∀ s > 0, T (deriv x s) + x s = 0)
-    {g : H} (hg : x 0 = T g) {s : ℝ} (hs : 0 < s) :
-    DifferentiableAt ℝ (fun r ↦ D (deriv x r)) s ∧
-      ‖D (deriv x s)‖ ≤ ‖D‖ * ‖g‖ ∧ s * ‖deriv (fun r ↦ D (deriv x r)) s‖ ≤ ‖D‖ * ‖g‖ := by
-  have hdd : DifferentiableAt ℝ (deriv x) s := by
-    simpa only [iteratedDeriv_one] using
-      (differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero
-        hTc hT hxc hxd hxe 1 hs).1
-  have hρ := D.hasFDerivAt.comp_hasDerivAt s hdd.hasDerivAt
-  have h (n : ℕ) := norm_iteratedDeriv_succ_le_of_apply_deriv_add_eq_zero
-    hTc hT hxc hxd hxe hg n hs
-  have h1 : ‖deriv (deriv x) s‖ ≤ s⁻¹ * ‖g‖ := by
-    simpa [iteratedDeriv_succ, iteratedDeriv_zero] using h 1
-  refine ⟨hρ.differentiableAt, D.le_opNorm_of_le (by simpa [iteratedDeriv_one] using h 0), ?_⟩
-  calc
-    _ ≤ s * (‖D‖ * (s⁻¹ * ‖g‖)) :=
-      mul_le_mul_of_nonneg_left (hρ.deriv ▸ D.le_opNorm_of_le h1) hs.le
-    _ = _ := by field_simp
 
 end ContinuousLinearMap

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialComplex.Basic
-public import Mathlib.Combinatorics.SimpleGraph.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.AlgebraicTopology.SimplicialComplex.Basic
 import TauCeti.Combinatorics.SimpleGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # The edge graph of a simplicial precomplex
@@ -16,6 +18,10 @@ The edge graph retains the ambient vertex type and takes its edges from the two-
 of the precomplex. The equivalence with those faces lets the mod-2 boundary support and the
 graph of a prescribed triangulated loop use the same edge type when formalizing
 Epstein's Theorem 1.7.
+
+A complex is connected when any two of its vertices are joined by a walk in the edge graph. If all
+vertices are joined to one vertex `x`, then a set that contains `x` and is closed under passing to
+neighbours contains every face (`PreAbstractSimplicialComplex.subset_of_forall_neighbor`).
 
 ## References
 
@@ -46,6 +52,18 @@ theorem mem_edgeSet_edgeGraph (A : PreAbstractSimplicialComplex ι) (p : Sym2 ι
   rw [edgeGraph, SimpleGraph.edgeSet_fromEdgeSet, Set.mem_sdiff, Set.mem_ofPred_eq,
     Sym2.mem_diagSet]
   simp [Sym2.card_toFinset]
+
+/-- If every vertex of a precomplex is joined to `x` by a walk in the edge graph, then a set that
+contains `x` and is closed under passing to neighbours contains every face. The set may be
+infinite. -/
+theorem subset_of_forall_neighbor {A : PreAbstractSimplicialComplex ι}
+    {s : Set ι} {x : ι} (hxs : x ∈ s)
+    (hconn : ∀ ⦃y : ι⦄, ({y} : Finset ι) ∈ A → A.edgeGraph.Reachable x y)
+    (hs : ∀ a ∈ s, ∀ w, w ≠ a → ({a, w} : Finset ι) ∈ A → w ∈ s) {σ : Finset ι} (hσ : σ ∈ A) :
+    (σ : Set ι) ⊆ s := by
+  intro y hy
+  exact (hconn (singleton_mem_of_mem hσ (Finset.mem_coe.1 hy))).imp_of_adj (p := (· ∈ s))
+    (fun a b hab ha ↦ let ⟨hne, h⟩ := (edgeGraph_adj A a b).mp hab; hs a ha b hne.symm h) hxs
 
 /-- Inclusion of precomplexes gives inclusion of their edge graphs on the same vertices. -/
 @[gcongr] theorem edgeGraph_mono {A B : PreAbstractSimplicialComplex ι} (hAB : A ≤ B) :

@@ -25,23 +25,24 @@ space. The proof combines the pivot equations of
 `TauCeti.PDE.inner_semidiscrete_eq_of_isPivotProjection` and the crossed endpoint pairing
 estimate `ContinuousLinearMap.abs_inner_sub_inner_endpoints_le_of_apply_deriv_add_eq_zero`.
 
-If the initial value is `x(0) = T g`, `TauCeti.norm_semidiscrete_sub_le_of_eq_apply` bounds the
-error by `3 ‖Tₕ - T‖ ‖g‖`, uniformly in `t ≥ 0` and for any trial space with a solution map. The
-error solves `Tₕ e' + e = (T - Tₕ) x'` with `Tₕ e(0) = 0`, and the smoothing bounds
-`‖x'(t)‖ ≤ ‖g‖`, `t ‖x''(t)‖ ≤ ‖g‖` control the right-hand side
-(`ContinuousLinearMap.differentiableAt_apply_deriv_and_norm_le_of_eq_apply`) in
-`TauCeti.mul_norm_sq_le_of_errorEquation`.
+For smooth initial data `x(0) = T g`, `TauCeti.norm_semidiscrete_sub_le_sqrt_six_mul` bounds the
+same error by `√6 ‖Tₕ - T‖ ‖g‖` at all nonnegative times, without the factor `1 / t`. The error
+`e` solves the error equation `Tₕ e' + e = (T - Tₕ) x'` with `Tₕ e(0) = 0`, and the time-weighted
+energy estimate `TauCeti.mul_norm_sq_le_of_errorEquation` applies, because `‖x'(s)‖ ≤ ‖g‖` and
+`‖x''(s)‖ ≤ ‖g‖ / s`
+(`ContinuousLinearMap.norm_iteratedDeriv_succ_le_of_apply_deriv_add_eq_zero_of_eq_apply`).
 
 ## References
 
 * V. Thomée, *Galerkin Finite Element Methods for Parabolic Problems*, 2nd ed., Springer, 2006,
-  Theorem 3.1, p. 41, Lemma 3.3, p. 41, Lemma 3.4, p. 42, and Theorem 3.2, pp. 43–44.
+  Theorem 3.2, pp. 43–44, for the nonsmooth bound, and Lemma 3.4, p. 42, with the proof of
+  Theorem 3.1, p. 41, for the smooth bound.
 -/
 
 public section
 
 open ContinuousLinearMap MeasureTheory Set TauCeti.PDE
-open scoped InnerProductSpace
+open scoped InnerProductSpace Topology
 
 namespace TauCeti
 
@@ -70,6 +71,93 @@ theorem norm_semidiscrete_sub_le_two_mul
     simpa only [ContinuousLinearMap.coe_coe] using PDE.norm_le_of_isPivotProjection hπ)) hxn)
 
 variable [CompleteSpace H]
+
+/-- Smoothing of an inverse evolution `T x' + x = 0` from `x 0 = T g`: at positive times
+`‖x'(s)‖ ≤ ‖g‖`, `x'` is differentiable, and `s ‖x''(s)‖ ≤ ‖g‖`. -/
+private theorem deriv_bounds_of_eq_apply {T : H →L[ℝ] H} (hTc : IsCompactOperator T)
+    (hT : T.IsPositive) {x : ℝ → H} (hxc : ContinuousOn x (Ici 0))
+    (hxd : ∀ s > 0, DifferentiableAt ℝ x s) (hxe : ∀ s > 0, T (deriv x s) + x s = 0) {g : H}
+    (hg : x 0 = T g) {s : ℝ} (hs : 0 < s) :
+    ‖deriv x s‖ ≤ ‖g‖ ∧ DifferentiableAt ℝ (deriv x) s ∧ s * ‖deriv (deriv x) s‖ ≤ ‖g‖ := by
+  refine ⟨?_, ?_, ?_⟩
+  · simpa only [zero_add, iteratedDeriv_one, Nat.factorial_zero, Nat.cast_one, pow_zero, div_one,
+      one_mul] using
+      norm_iteratedDeriv_succ_le_of_apply_deriv_add_eq_zero_of_eq_apply hTc hT hxc hxd hxe hg 0 hs
+  · simpa only [iteratedDeriv_one] using
+      (differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero hTc hT hxc hxd hxe 1
+        hs).1
+  · have h := norm_iteratedDeriv_succ_le_of_apply_deriv_add_eq_zero_of_eq_apply hTc hT hxc hxd
+      hxe hg 1 hs
+    simp only [iteratedDeriv_succ, iteratedDeriv_zero, Nat.factorial_one, Nat.cast_one,
+      pow_one] at h
+    calc
+      _ ≤ s * (1 / s * ‖g‖) := mul_le_mul_of_nonneg_left h hs.le
+      _ = ‖g‖ := by field_simp
+
+/-- The smooth-data semidiscrete error bound at positive times, in squared form. -/
+private theorem norm_sq_semidiscrete_sub_le (hU : P.IsSolutionMap ⊤ U) (hUh : P.IsSolutionMap S Uh)
+    (hpos : ∀ z, 0 ≤ P.energy z)
+    {x : ℝ → H} (hxc : ContinuousOn x (Ici 0)) (hxd : ∀ s > 0, DifferentiableAt ℝ x s)
+    (hxe : ∀ s > 0, P.inclusion.comp U (deriv x s) + x s = 0)
+    {g : H} (hg : x 0 = P.inclusion.comp U g)
+    {uh : ℝ → V} (huh : IsSemidiscreteSolution P.inclusion P.form S 0 uh)
+    (hπ : PDE.IsPivotProjection (P.inclusion : V →ₗ[ℝ] H) S (x 0) (uh 0)) {t : ℝ}
+    (ht : 0 < t) :
+    ‖P.inclusion (uh t) - x t‖ ^ 2 ≤
+      6 * (‖P.inclusion.comp Uh - P.inclusion.comp U‖ * ‖g‖) ^ 2 := by
+  set T := P.inclusion.comp U
+  set Th := P.inclusion.comp Uh
+  have hTc : IsCompactOperator T := P.isCompactOperator.comp_clm U
+  have hTp := hU.isPositive_inclusion_comp (fun z _ ↦ hpos z)
+  have hThp := hUh.isPositive_inclusion_comp (fun z _ ↦ hpos z)
+  obtain ⟨hyc, hyd, hye⟩ := huh.continuousOn_and_apply_deriv_add_eq hUh
+  simp only [Pi.zero_apply, map_zero] at hye
+  have hd1 {s : ℝ} (hs : 0 < s) := (deriv_bounds_of_eq_apply hTc hTp hxc hxd hxe hg hs).1
+  have hdd {s : ℝ} (hs : 0 < s) := (deriv_bounds_of_eq_apply hTc hTp hxc hxd hxe hg hs).2.1
+  have hd2 {s : ℝ} (hs : 0 < s) := (deriv_bounds_of_eq_apply hTc hTp hxc hxd hxe hg hs).2.2
+  -- The error equation `Tₕ e' + e = ρ` with `ρ = (T - Tₕ) x'`.
+  let e : ℝ → H := fun s ↦ P.inclusion (uh s) - x s
+  let ρ : ℝ → H := fun s ↦ (T - Th) (deriv x s)
+  have hed (s : ℝ) (hs : 0 < s) : DifferentiableAt ℝ e s := (hyd s hs).sub (hxd s hs)
+  have hρd (s : ℝ) (hs : 0 < s) : DifferentiableAt ℝ ρ s :=
+    (T - Th).differentiableAt.comp s (hdd hs)
+  have hρ' {s : ℝ} (hs : 0 < s) : deriv ρ s = (T - Th) (deriv (deriv x) s) :=
+    ((T - Th).hasFDerivAt.comp_hasDerivAt s (hdd hs).hasDerivAt).deriv
+  have heq (s : ℝ) (hs : 0 < s) : Th (deriv e s) + e s = ρ s := by
+    have hde : deriv e s = deriv (P.inclusion ∘ uh) s - deriv x s :=
+      deriv_sub (hyd s hs) (hxd s hs)
+    simp only [hde, map_sub, e, ρ, sub_apply]
+    rw [eq_neg_of_add_eq_zero_left (hye s hs), eq_neg_of_add_eq_zero_right (hxe s hs)]
+    abel
+  -- The forcing and its time-weighted derivative are bounded by `‖Tₕ - T‖ ‖g‖`.
+  have hρt : ‖ρ t‖ ≤ ‖Th - T‖ * ‖g‖ :=
+    ((T - Th).le_opNorm _).trans (by rw [norm_sub_rev]; gcongr; exact hd1 ht)
+  have hge (s : ℝ) (hs : s ∈ Ioo 0 t) : s ^ 2 * ‖deriv ρ s‖ ^ 2 ≤ (‖Th - T‖ * ‖g‖) ^ 2 := by
+    rw [← mul_pow]
+    refine pow_le_pow_left₀ (mul_nonneg hs.1.le (norm_nonneg _)) ?_ 2
+    rw [hρ' hs.1]
+    calc
+      _ ≤ s * (‖Th - T‖ * ‖deriv (deriv x) s‖) := by
+        rw [norm_sub_rev Th T]
+        exact mul_le_mul_of_nonneg_left ((T - Th).le_opNorm _) hs.1.le
+      _ = ‖Th - T‖ * (s * ‖deriv (deriv x) s‖) := by ring
+      _ ≤ ‖Th - T‖ * ‖g‖ := mul_le_mul_of_nonneg_left (hd2 hs.1) (norm_nonneg _)
+  -- The initial error is the pivot projection defect, which `Tₕ` annihilates.
+  have he0 : Th (e 0) = 0 := by
+    simp only [Th, e, ContinuousLinearMap.comp_apply,
+      hUh.apply_inclusion_sub_eq_zero_of_isPivotProjection hπ, map_zero]
+  have hmain : t * ‖P.inclusion (uh t) - x t‖ ^ 2 ≤
+      4 * t * ‖ρ t‖ ^ 2 + 2 * (t * (‖Th - T‖ * ‖g‖) ^ 2) := by
+    simpa only [intervalIntegral.integral_const, smul_eq_mul, sub_zero, Pi.sub_apply,
+      Function.comp_apply] using
+      mul_norm_sq_le_of_errorEquation hThp.isSymmetric hThp.inner_nonneg_left
+        ((hyc.sub hxc) 0 self_mem_Ici) hed hρd heq he0 ht integrableOn_const hge
+  have hρt2 : ‖ρ t‖ ^ 2 ≤ (‖Th - T‖ * ‖g‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hρt 2
+  refine le_of_mul_le_mul_left ?_ ht
+  calc
+    _ ≤ 4 * t * ‖ρ t‖ ^ 2 + 2 * (t * (‖Th - T‖ * ‖g‖) ^ 2) := hmain
+    _ ≤ 4 * t * (‖Th - T‖ * ‖g‖) ^ 2 + 2 * (t * (‖Th - T‖ * ‖g‖) ^ 2) := by gcongr
+    _ = t * (6 * (‖Th - T‖ * ‖g‖) ^ 2) := by ring
 
 private theorem abs_inner_semidiscrete_sub_le [FiniteDimensional ℝ S]
     (hU : P.IsSolutionMap ⊤ U) (hUh : P.IsSolutionMap S Uh)
@@ -146,57 +234,34 @@ theorem norm_semidiscrete_sub_le [FiniteDimensional ℝ S]
   simpa only [innerSL_apply_apply, Real.norm_eq_abs] using
     abs_inner_semidiscrete_sub_le hU hUh hpos hxc hxd hxe huh hπ w ht
 
-/-- **Smooth initial data.** For a nonnegative form with continuous and discrete solution maps and
-a complete pivot space, let the exact inverse evolution start at `x 0 = T g`, where `T` is the
-pivot composition of the continuous solution map. Then the homogeneous semidiscrete evolution
-initialized by pivot projection of `x 0` differs from it by at most `3 ‖Tₕ - T‖ ‖g‖` in the pivot
-norm, uniformly in nonnegative time. -/
-theorem norm_semidiscrete_sub_le_of_eq_apply
-    (hU : P.IsSolutionMap ⊤ U) (hUh : P.IsSolutionMap S Uh)
-    (hpos : ∀ z, 0 ≤ P.energy z)
+/-- **Semidiscrete error for smooth initial data.** For a nonnegative form with continuous and
+discrete solution maps `U` and `Uₕ`, and a complete pivot space, let `x` solve the exact inverse
+evolution `T x' + x = 0` from smooth data `x 0 = T g`, where `T` and `Tₕ` are the pivot
+compositions of `U` and `Uₕ`. Then the homogeneous semidiscrete evolution initialized by pivot
+projection of `x 0` differs from `x` by at most `√6 ‖Tₕ - T‖ ‖g‖` in the pivot norm at every
+nonnegative time. For the heat equation `T` is the inverse of the Dirichlet Laplacian and
+`g = -Δ(x 0)`. -/
+theorem norm_semidiscrete_sub_le_sqrt_six_mul
+    (hU : P.IsSolutionMap ⊤ U) (hUh : P.IsSolutionMap S Uh) (hpos : ∀ z, 0 ≤ P.energy z)
     {x : ℝ → H} (hxc : ContinuousOn x (Ici 0)) (hxd : ∀ s > 0, DifferentiableAt ℝ x s)
     (hxe : ∀ s > 0, P.inclusion.comp U (deriv x s) + x s = 0)
-    {g : H} (hg : x 0 = P.inclusion (U g))
+    {g : H} (hg : x 0 = P.inclusion.comp U g)
     {uh : ℝ → V} (huh : IsSemidiscreteSolution P.inclusion P.form S 0 uh)
     (hπ : PDE.IsPivotProjection (P.inclusion : V →ₗ[ℝ] H) S (x 0) (uh 0)) {t : ℝ} (ht : 0 ≤ t) :
-    ‖P.inclusion (uh t) - x t‖ ≤ 3 * ‖P.inclusion.comp Uh - P.inclusion.comp U‖ * ‖g‖ := by
-  let T := P.inclusion.comp U
-  let Th := P.inclusion.comp Uh
-  let y := P.inclusion ∘ uh
-  have hThp := hUh.isPositive_inclusion_comp (fun z _ ↦ hpos z)
-  obtain ⟨hyc, hyd, hye⟩ := huh.continuousOn_and_apply_deriv_add_eq hUh
-  simp only [Pi.zero_apply, map_zero] at hye
-  have hec : ContinuousOn (y - x) (Ici 0) := hyc.sub hxc
-  have hρ (s : ℝ) (hs : 0 < s) := differentiableAt_apply_deriv_and_norm_le_of_eq_apply (T - Th)
-    (P.isCompactOperator.comp_clm U) (hU.isPositive_inclusion_comp fun z _ ↦ hpos z)
-    hxc hxd hxe hg hs
-  have heq (s : ℝ) (hs : 0 < s) :
-      Th (deriv (y - x) s) + (y - x) s = (T - Th) (deriv x s) := by
-    rw [deriv_sub (hyd s hs) (hxd s hs), map_sub, Pi.sub_apply, sub_apply,
-      eq_neg_of_add_eq_zero_left (hye s hs), eq_neg_of_add_eq_zero_left (hxe s hs)]
-    simp only [y, Function.comp_apply]
-    abel
-  have h0 : Th ((y - x) 0) = 0 := by
-    have h := hUh.eq_apply_of_mem S.zero_mem (f := (y - x) 0) fun v hv ↦ by
-      rw [map_zero, zero_apply, Pi.sub_apply, inner_sub_left, eq_comm, sub_eq_zero]
-      exact hπ.inner_eq hv
-    simp only [Th, ContinuousLinearMap.comp_apply, ← h, map_zero]
-  have hbound (s : ℝ) (hs : 0 < s) : ‖(y - x) s‖ ≤ 3 * (‖T - Th‖ * ‖g‖) := by
-    have h := mul_norm_sq_le_of_errorEquation hThp.isSymmetric hThp.inner_nonneg_left
-      (hec 0 self_mem_Ici) (fun s hs ↦ (hyd s hs).sub (hxd s hs)) (fun s hs ↦ (hρ s hs).1)
-      heq h0 hs (integrableOn_const (C := (‖T - Th‖ * ‖g‖) ^ 2) measure_Ioc_lt_top.ne)
-      fun r hr ↦ by
-        rw [← mul_pow]
-        exact pow_le_pow_left₀ (mul_nonneg hr.1.le (norm_nonneg _)) (hρ r hr.1).2.2 2
-    rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul] at h
-    have h' := mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ (norm_nonneg _) (hρ s hs).2.1 2) hs.le
-    refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 (le_of_mul_le_mul_left ?_ hs)
-    nlinarith [mul_nonneg hs.le (sq_nonneg (‖T - Th‖ * ‖g‖))]
-  rw [norm_sub_rev (P.inclusion.comp Uh), mul_assoc]
-  obtain rfl | ht := ht.eq_or_lt
-  · exact le_of_tendsto ((hec 0 self_mem_Ici).mono Ioi_subset_Ici_self).norm
-      (eventually_mem_nhdsWithin.mono hbound)
-  · exact hbound t ht
+    ‖P.inclusion (uh t) - x t‖ ≤
+      √6 * ‖P.inclusion.comp Uh - P.inclusion.comp U‖ * ‖g‖ := by
+  have hpos' {s : ℝ} (hs : 0 < s) :
+      ‖P.inclusion (uh s) - x s‖ ≤ √6 * ‖P.inclusion.comp Uh - P.inclusion.comp U‖ * ‖g‖ := by
+    rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero, mul_assoc, mul_pow,
+      Real.sq_sqrt (by norm_num)]
+    exact norm_sq_semidiscrete_sub_le hU hUh hpos hxc hxd hxe hg huh hπ hs
+  rcases ht.lt_or_eq with ht | rfl
+  · exact hpos' ht
+  -- At time zero, pass to the limit from positive times.
+  have hlim : Filter.Tendsto (fun s ↦ ‖P.inclusion (uh s) - x s‖) (𝓝[>] 0)
+      (𝓝 ‖P.inclusion (uh 0) - x 0‖) :=
+    ((((P.inclusion.continuous.comp_continuousOn huh.differentiableOn.continuousOn).sub hxc) 0
+      self_mem_Ici).mono Ioi_subset_Ici_self).norm
+  exact le_of_tendsto hlim (eventually_nhdsWithin_of_forall fun s hs ↦ hpos' hs)
 
 end TauCeti

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Semigroups.Multiplication.Lp.Derivatives
+public import TauCeti.Analysis.Semigroups.Multiplication.Lp.Basic
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Eigenspace
 import TauCeti.Analysis.ODE.Gronwall.InnerDeriv
@@ -23,8 +23,6 @@ the role of the inverse of the spatial operator.
   coefficient solves the scalar equation with the corresponding eigenvalue.
 * `HilbertBasis.repr_eq_ofLpMultiplication`: if `T bᵢ = mᵢ⁻¹ • bᵢ` with `mᵢ ≥ 0`, the
   coefficients evolve by the ℓ² multiplication semigroup with multiplier `m`.
-* `HilbertBasis.differentiableAt_iteratedDeriv_and_repr_eq`: in the same basis, the coefficients of
-  every positive-time derivative are the derivatives of the semigroup orbit.
 
 ## References
 
@@ -99,37 +97,5 @@ theorem repr_eq_ofLpMultiplication (b : HilbertBasis ι ℝ H) (m : ι → ℝ�
     simpa only [smul_eq_mul] using b.mul_deriv_repr_apply_add_eq_zero hb hx he i
   simpa only [inv_inv, smul_eq_mul] using
     TauCeti.eq_exp_smul_of_smul_deriv_add_eq_zero hco hd ht he'
-
-/-- If `T bᵢ = mᵢ⁻¹ • bᵢ` in the supplied Hilbert basis, with `mᵢ ≥ 0`, a continuous curve on
-nonnegative times satisfying `T x' + x = 0` at positive times is smooth at positive times: each
-derivative is differentiable, and its coefficients are those of the same derivative of the ℓ²
-multiplication semigroup orbit with multiplier `m`. -/
-theorem differentiableAt_iteratedDeriv_and_repr_eq (b : HilbertBasis ι ℝ H) (m : ι → ℝ≥0)
-    (hb : ∀ i, T (b i) = ((m i : ℝ)⁻¹) • b i) (hc : ContinuousOn x (Ici 0))
-    (hx : ∀ s > 0, DifferentiableAt ℝ x s) (he : ∀ s > 0, T (deriv x s) + x s = 0)
-    (n : ℕ) {t : ℝ} (ht : 0 < t) :
-    DifferentiableAt ℝ (iteratedDeriv n x) t ∧
-      b.repr (iteratedDeriv n x t) = iteratedDeriv n (fun r ↦
-        (ContractionSemigroup.ofLpMultiplication (p := 2) (by norm_num)
-          m).toStronglyContinuousSemigroup.realOperator r (b.repr (x 0))) t := by
-  have hp : (2 : ENNReal) ≠ ⊤ := by norm_num
-  let M := (ContractionSemigroup.ofLpMultiplication hp m).toStronglyContinuousSemigroup
-  let f := fun r ↦ M.realOperator r (b.repr (x 0))
-  let L := b.repr.symm.toContinuousLinearEquiv
-  have horbit : EqOn x (L ∘ f) (Ioi 0) := by
-    intro r hr
-    simp only [Function.comp_apply, L, f, M, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
-    rw [← b.repr_eq_ofLpMultiplication m hb hc hx he hr, LinearIsometryEquiv.symm_apply_apply]
-  have htransfer : EqOn (iteratedDeriv n x) (L ∘ iteratedDeriv n f) (Ioi 0) := by
-    intro r hr
-    rw [horbit.iteratedDeriv_of_isOpen isOpen_Ioi n hr]
-    simp only [Function.comp_apply, iteratedDeriv_eq_iteratedFDeriv, L.iteratedFDeriv_comp_left,
-      ContinuousLinearMap.compContinuousMultilinearMap_coe, ContinuousLinearEquiv.coe_coe]
-  obtain ⟨z, hz, -⟩ := ContractionSemigroup.exists_hasDerivAt_ofLpMultiplication_iteratedDeriv
-    hp m (b.repr (x 0)) n ht
-  refine ⟨((L.hasFDerivAt.comp_hasDerivAt t hz).congr_of_eventuallyEq
-    (htransfer.eventuallyEq_of_mem (Ioi_mem_nhds ht))).differentiableAt, ?_⟩
-  rw [htransfer ht, Function.comp_apply]
-  exact b.repr.apply_symm_apply _
 
 end HilbertBasis

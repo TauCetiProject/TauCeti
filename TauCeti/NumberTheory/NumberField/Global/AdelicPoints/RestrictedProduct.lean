@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Algebra.RestrictedProduct.TopologicalSpace
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+import TauCeti.RingTheory.TensorProduct.Generators
 
 /-!
 # Finite adelic points as a restricted product of local points
@@ -54,6 +56,8 @@ are the whole groups `G(K_v)`, and the restricted product is the full product `�
   function maps the restricting subgroups into the integers at almost all places.
 * `TauCeti.IntegralModel.SIntegerModel.restrictedProductContinuousMulEquiv`: the isomorphism of
   topological groups `G(𝔸_{K,f}) ≃ₜ* Πʳ v, [G(K_v), B_v]`.
+* `TauCeti.IntegralModel.SIntegerModel.restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff`:
+  the finite adelic points with trivial local components away from one place.
 
 ## References
 
@@ -128,31 +132,14 @@ the restricting subgroup into the integers `𝒪_v` at almost all places `v`. -/
 theorem eventually_mapsTo_level (hS : S.Finite) (h : H) :
     ∀ᶠ v in cofinite, Set.MapsTo (fun g : LocalPoints R K H v ↦ g h) (M.level v)
       (v.adicCompletionIntegers K) := by
-  let P : H → Prop := fun h ↦ ∀ᶠ v in cofinite,
-    Set.MapsTo (fun g : LocalPoints R K H v ↦ g h) (M.level v) (v.adicCompletionIntegers K)
-  have hmul : ∀ h₁ h₂, P h₁ → P h₂ → P (h₁ * h₂) := fun h₁ h₂ e₁ e₂ ↦ by
-    filter_upwards [e₁, e₂] with v hv₁ hv₂ g hg
-    simpa using mul_mem (hv₁ hg) (hv₂ hg)
-  have hadd : ∀ h₁ h₂, P h₁ → P h₂ → P (h₁ + h₂) := fun h₁ h₂ e₁ e₂ ↦ by
-    filter_upwards [e₁, e₂] with v hv₁ hv₂ g hg
-    simpa using add_mem (hv₁ hg) (hv₂ hg)
-  have halg : ∀ c : K, P (algebraMap K H c) := fun c ↦ by
-    filter_upwards [(algebraMap K (FiniteAdeleRing R K) c).cofinite_mem_adicCompletionIntegers]
-      with v hv g _
-    simpa only [SetLike.mem_coe, AlgHom.commutes, ← FiniteAdeleRing.algebraMap_apply_eq_algebraMap]
-      using hv
-  have hgen : ∀ a : M.coord, P (M.genericFiberEquiv (1 ⊗ₜ a)) := fun a ↦ by
-    filter_upwards [hS.eventually_cofinite_notMem] with v hv g hg
-    rw [SetLike.mem_coe, M.level_of_notMem hv, M.mem_localPoints_iff] at hg
-    exact hg a
-  have key : ∀ t : K ⊗[S.integer K] M.coord, P (M.genericFiberEquiv t) := fun t ↦ by
-    induction t using TensorProduct.inductionOn with
-    | tmul c a =>
-      have : c ⊗ₜ[S.integer K] a = c • (1 ⊗ₜ a) := by rw [smul_tmul', smul_eq_mul, mul_one]
-      rw [this, map_smul, Algebra.smul_def]
-      exact hmul _ _ (halg c) (hgen a)
-    | add t₁ t₂ e₁ e₂ => simpa only [map_add] using hadd _ _ e₁ e₂
-  simpa only [BialgEquiv.apply_symm_apply] using key (M.genericFiberEquiv.symm h)
+  have hgen : Algebra.adjoin K (Set.range fun a : M.coord ↦ M.genericFiberEquiv (1 ⊗ₜ a)) = ⊤ :=
+    Algebra.TensorProduct.adjoin_range_map_one_tmul_eq_top M.genericFiberEquiv
+      M.genericFiberEquiv.surjective (y := id) (by rw [Set.range_id, Algebra.adjoin_univ])
+  filter_upwards [hS.eventually_cofinite_notMem,
+    FiniteAdeleRing.eventually_forall_algHom_mem_adicCompletionIntegers (R := R) (a := h)
+      (hgen ▸ Algebra.mem_top)] with v hv hint g hg
+  rw [SetLike.mem_coe, M.level_of_notMem hv, M.mem_localPoints_iff] at hg
+  exact hint g.ofConv (Set.forall_mem_range.2 hg)
 
 /-- The finite adele `(g_v h)_v` of a family `(g_v)` of local points lying in the restricting
 subgroups at almost all places, for `h ∈ H`. -/
@@ -291,5 +278,30 @@ theorem restrictedProductContinuousMulEquiv_symm_apply_apply (hS : S.Finite)
     (y : Πʳ v, [LocalPoints R K H v, M.level v]) (h : H) (v : HeightOneSpectrum R) :
     (M.restrictedProductContinuousMulEquiv hS).symm y h v = y v h :=
   M.ofRestrictedProduct_apply_apply hS y h v
+
+/-- The local component at `v` of the finite adelic point attached to a family of local points is
+the member of the family at `v`. -/
+@[simp]
+theorem finiteLocalProjection_restrictedProductContinuousMulEquiv_symm (hS : S.Finite)
+    (y : Πʳ v, [LocalPoints R K H v, M.level v]) (v : HeightOneSpectrum R) :
+    finiteLocalProjection R K H v ((M.restrictedProductContinuousMulEquiv hS).symm y) = y v := by
+  rw [← M.restrictedProductContinuousMulEquiv_apply hS, ContinuousMulEquiv.apply_symm_apply]
+
+/-- A finite adelic point corresponds to the family supported at `v` with value `g` exactly when
+its local component at `v` is `g` and its other local components are trivial. -/
+theorem restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff
+    [DecidableEq (HeightOneSpectrum R)] (hS : S.Finite) {v : HeightOneSpectrum R}
+    {g : LocalPoints R K H v} {x : FiniteAdelicPoints R K H} :
+    (M.restrictedProductContinuousMulEquiv hS).symm (mulSingle M.level v g) = x ↔
+      finiteLocalProjection R K H v x = g ∧ ∀ w ≠ v, finiteLocalProjection R K H w x = 1 := by
+  rw [ContinuousMulEquiv.symm_apply_eq]
+  refine ⟨fun h ↦ ⟨?_, fun w hw ↦ ?_⟩, fun ⟨h, h'⟩ ↦ ?_⟩
+  · rw [← M.restrictedProductContinuousMulEquiv_apply hS, ← h, mulSingle_eq_same]
+  · rw [← M.restrictedProductContinuousMulEquiv_apply hS, ← h, mulSingle_eq_of_ne _ _ hw]
+  · ext w : 1
+    rw [restrictedProductContinuousMulEquiv_apply]
+    obtain rfl | hw := eq_or_ne w v
+    · rw [mulSingle_eq_same, h]
+    · rw [mulSingle_eq_of_ne _ _ hw, h' w hw]
 
 end TauCeti.IntegralModel.SIntegerModel

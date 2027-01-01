@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SolutionMap
 public import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 public import TauCeti.Analysis.PDE.Spectrum.Basic
+public import TauCeti.Analysis.PDE.WeakLaplacian
 import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 
 /-!
@@ -36,11 +37,20 @@ the Dirichlet solution operator of `-Δ`.
   `TauCeti.dirichletFormH1L0_self_pos`: `a(u, u) ≥ 0`, with equality only for `u = 0` when `d ≥ 1`.
 * `TauCeti.isCoercive_dirichletFormH1L0`: coercivity on a bounded open set in positive dimension,
   the corollary of `TauCeti.PDE.exists_isCoercive_laplacian_of_isBounded` for this form.
-* `TauCeti.existsUnique_isSolutionMap_dirichletLaplacianFormPair`: in positive dimension, the form
-  pair has exactly one solution map on each closed subspace of `H¹₀(Ω)`.
+* `TauCeti.dirichletLaplacianFormPair_energy_nonneg` and
+  `TauCeti.exists_isSolutionMap_dirichletLaplacianFormPair`: the form pair has nonnegative energy
+  and, in positive dimension, a solution map on every closed subspace of `H¹₀(Ω)`.
 * `TauCeti.CompactFormPair.IsSolutionMap.valueL_comp_eq_dirichletSolutionOperator`: the pivot
   composition of a solution map of the form pair on `H¹₀(Ω)` is
   `TauCeti.PDE.dirichletSolutionOperator`.
+* `TauCeti.CompactFormPair.IsSolutionMap.eq_apply_neg_laplacianL`: by Green's identity, a function
+  `v ∈ H¹₀(Ω)` that also lies in `H²(Ω)` satisfies `v = U(-Δv)` for the solution map `U` on
+  `H¹₀(Ω)`, so `H² ∩ H¹₀` lies in the domain of the Dirichlet Laplacian.
+
+## References
+
+* V. Thomée, *Galerkin Finite Element Methods for Parabolic Problems*, 2nd ed., Springer, 2006,
+  Lemma 3.1, p. 38, identifying the domain of the Dirichlet Laplacian with `H² ∩ H¹₀`.
 -/
 
 public section
@@ -160,17 +170,26 @@ theorem dirichletLaplacianFormPair_form
     (dirichletLaplacianFormPair hΩ).form = dirichletFormH1L0 Ω :=
   (rfl)
 
-/-- On a bounded open set of positive dimension, the Dirichlet Laplacian has exactly one variational
-solution map on each closed subspace of `H¹₀(Ω)`: the inverse of the weak Dirichlet Laplacian on
-the whole space, and its Galerkin approximation on a closed trial space. -/
-theorem existsUnique_isSolutionMap_dirichletLaplacianFormPair [NeZero d]
-    (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) {S : Submodule ℝ (W1p0 volume Ω 2)}
-    (hS : IsClosed (S : Set (W1p0 volume Ω 2))) :
-    ∃! U, (dirichletLaplacianFormPair hΩ).IsSolutionMap S U := by
+/-- The energy of the Dirichlet Laplacian form pair is nonnegative: `0 ≤ a(u, u)`. -/
+theorem dirichletLaplacianFormPair_energy_nonneg
+    (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) (u : W1p0 volume Ω 2) :
+    0 ≤ (dirichletLaplacianFormPair hΩ).energy u := by
+  rw [CompactFormPair.energy_def, dirichletLaplacianFormPair_form, RCLike.re_to_real]
+  exact dirichletFormH1L0_self_nonneg u
+
+/-- On a bounded open set of positive dimension, the Dirichlet Laplacian form pair has a solution
+map on every closed subspace of `H¹₀(Ω)`, in particular on `H¹₀(Ω)` itself and on every
+finite-dimensional trial space. -/
+theorem exists_isSolutionMap_dirichletLaplacianFormPair [NeZero d]
+    (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) {L : Submodule ℝ (W1p0 volume Ω 2)}
+    (hL : IsClosed (L : Set (W1p0 volume Ω 2))) :
+    ∃ U, (dirichletLaplacianFormPair hΩ).IsSolutionMap L U := by
   obtain ⟨α, hα, hcoer⟩ := isCoercive_dirichletFormH1L0 hΩ
-  refine (dirichletLaplacianFormPair hΩ).existsUnique_isSolutionMap hα (fun u _ ↦ ?_) hS
-  simpa only [CompactFormPair.energy_def, dirichletLaplacianFormPair_form, RCLike.re_to_real,
-    pow_two, mul_assoc] using hcoer u
+  obtain ⟨U, hU, -⟩ := (dirichletLaplacianFormPair hΩ).existsUnique_isSolutionMap hα
+    (fun w _ ↦ by
+      simpa only [CompactFormPair.energy_def, dirichletLaplacianFormPair_form, RCLike.re_to_real,
+        pow_two, mul_assoc] using hcoer w) hL
+  exact ⟨U, hU⟩
 
 /-- The value of a solution map of the Dirichlet Laplacian form pair on all of `H¹₀(Ω)` is the
 Dirichlet solution operator of `-Δ`, for any integrability witness and coercivity proof of the
@@ -192,5 +211,21 @@ theorem CompactFormPair.IsSolutionMap.valueL_comp_eq_dirichletSolutionOperator
   refine congrArg W1p0.valueL (hU.eq_apply_of_mem Submodule.mem_top fun v _ ↦ ?_).symm
   rw [dirichletLaplacianFormPair_form, dirichletLaplacianFormPair_inclusion, dirichletFormH1L0_def]
   exact hcoercive.apply_formSolutionMap W1p0.valueL f v
+
+/-- A function `v ∈ H¹₀(Ω)` with the same value as `ws ∈ H²(Ω)` is the weak solution of
+`-Δv = -Δws`: it is the value at `-Δws` of the solution map of the Dirichlet Laplacian form pair
+on `H¹₀(Ω)`. -/
+theorem CompactFormPair.IsSolutionMap.eq_apply_neg_laplacianL
+    {hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))}
+    {U : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) →L[ℝ] W1p0 volume Ω 2}
+    (hU : (dirichletLaplacianFormPair hΩ).IsSolutionMap ⊤ U) {v : W1p0 volume Ω 2}
+    {ws : Wkp volume Ω 2 2} (hws : Wkp.value 2 ws = W1p.value (v : W1p volume Ω 2)) :
+    v = U (-Wkp.value 0 (Wkp.laplacianL 0 ws)) := by
+  have hws1 : Wkp.firstOrder 1 ws = (v : W1p volume Ω 2) :=
+    W1p.value_injective (by rw [Wkp.value_firstOrder, hws])
+  refine hU.eq_apply_of_mem Submodule.mem_top fun w _ ↦ ?_
+  rw [dirichletLaplacianFormPair_form, dirichletLaplacianFormPair_inclusion,
+    dirichletFormH1L0_apply_eq_inner, ← hws1, inner_gradient_firstOrder_eq_neg_inner_laplacianL,
+    W1p0.valueL_apply, inner_neg_left]
 
 end TauCeti

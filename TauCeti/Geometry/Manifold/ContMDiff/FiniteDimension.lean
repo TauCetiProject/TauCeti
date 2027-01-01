@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
+import Mathlib.Geometry.Manifold.Algebra.Structures
+import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
 /-!
@@ -24,6 +26,12 @@ stated within a set, at a point and on the whole manifold
 (`TauCeti.contMDiffWithinAt_iff_forall_continuousLinearMap_comp`,
 `TauCeti.contMDiffAt_iff_forall_continuousLinearMap_comp` and
 `TauCeti.contMDiff_iff_forall_continuousLinearMap_comp`).
+
+It suffices to test a set of functionals that separates points, if the values of the map span a
+finite-dimensional space. For example, let `g y` be functions that depend on a parameter `y` and
+span a finite-dimensional space. If the value of `g y` at every point is smooth in `y` at `y = x`,
+then so is `ℓ (g y)` for every linear functional `ℓ`
+(`TauCeti.contMDiffAt_dual_apply_of_forall_mem`).
 
 ## Formal sources
 
@@ -123,6 +131,70 @@ theorem contMDiff_iff_forall_continuousLinearMap_comp {g : M → E} :
       ∀ ℓ : E →L[𝕜] 𝕜, ContMDiff I 𝓘(𝕜) n (fun y ↦ ℓ (g y)) :=
   ⟨fun h ℓ ↦ ℓ.contMDiff.comp h,
     fun h x ↦ contMDiffAt_iff_forall_continuousLinearMap_comp.2 fun ℓ ↦ h ℓ x⟩
+
+section Dual
+
+variable {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
+  {V : Type*} [AddCommGroup V] [Module 𝕜' V] {S : Set (Dual 𝕜' V)} {g : M → V}
+
+variable [FiniteDimensional 𝕜' (Submodule.span 𝕜' (Set.range g))]
+
+omit [CompleteSpace 𝕜] in
+/-- Let `S` be a set of linear functionals that separates the points of a vector space `V`, and let
+the values of `g : M → V` span a finite-dimensional space. If the composites of `g` with the
+functionals in `S` are smooth within a set at a point, then so are its composites with all linear
+functionals. The scalars of `V` may be a larger field than that of the manifold. -/
+theorem contMDiffWithinAt_dual_apply_of_forall_mem (hS : ∀ v ≠ 0, ∃ ℓ ∈ S, ℓ v ≠ 0)
+    (hg : ∀ ℓ ∈ S, ContMDiffWithinAt I 𝓘(𝕜, 𝕜') n (fun y ↦ ℓ (g y)) s x) (ℓ : Dual 𝕜' V) :
+    ContMDiffWithinAt I 𝓘(𝕜, 𝕜') n (fun y ↦ ℓ (g y)) s x := by
+  obtain ⟨ℓ', hℓ', h⟩ := ℓ.exists_mem_span_eqOn hS (Submodule.span 𝕜' (Set.range g))
+  rw [← funext fun y ↦ h (Submodule.subset_span ⟨y, rfl⟩)]
+  clear h
+  induction hℓ' using Submodule.span_induction with
+  | mem ℓ hℓ => exact hg ℓ hℓ
+  | zero => exact contMDiffWithinAt_const
+  | add ℓ ℓ' _ _ h h' => exact h.add h'
+  | smul c ℓ _ h =>
+    exact (ContinuousLinearMap.mul 𝕜 𝕜' c).contMDiffAt.comp_contMDiffWithinAt x h
+
+omit [CompleteSpace 𝕜] in
+/-- The form of `contMDiffWithinAt_dual_apply_of_forall_mem` for smoothness at a point. -/
+theorem contMDiffAt_dual_apply_of_forall_mem (hS : ∀ v ≠ 0, ∃ ℓ ∈ S, ℓ v ≠ 0)
+    (hg : ∀ ℓ ∈ S, ContMDiffAt I 𝓘(𝕜, 𝕜') n (fun y ↦ ℓ (g y)) x) (ℓ : Dual 𝕜' V) :
+    ContMDiffAt I 𝓘(𝕜, 𝕜') n (fun y ↦ ℓ (g y)) x :=
+  contMDiffWithinAt_dual_apply_of_forall_mem hS hg ℓ
+
+omit [CompleteSpace 𝕜] in
+/-- In the situation of `contMDiffWithinAt_dual_apply_of_forall_mem`, the functional may also depend
+on the parameter, as long as its value at every fixed vector is smooth. -/
+theorem contMDiffWithinAt_dual_apply_apply_of_forall_mem (hS : ∀ v ≠ 0, ∃ ℓ ∈ S, ℓ v ≠ 0)
+    (hg : ∀ ℓ ∈ S, ContMDiffWithinAt I 𝓘(𝕜, 𝕜') n (fun y ↦ ℓ (g y)) s x) {L : M → Dual 𝕜' V}
+    (hL : ∀ v, ContMDiffWithinAt I 𝓘(𝕜, 𝕜') n (fun y ↦ L y v) s x) :
+    ContMDiffWithinAt I 𝓘(𝕜, 𝕜') n (fun y ↦ L y (g y)) s x := by
+  let b := finBasis 𝕜' (Submodule.span 𝕜' (Set.range g))
+  choose c hc using fun j ↦ (b.coord j).exists_extend
+  have h (y : M) : g y = ∑ j, c j (g y) • (b j : V) := by
+    have hy := congrArg Subtype.val (b.sum_repr ⟨g y, Submodule.subset_span ⟨y, rfl⟩⟩)
+    rw [Submodule.coe_sum] at hy
+    refine hy.symm.trans (Finset.sum_congr rfl fun j _ ↦ ?_)
+    rw [Submodule.coe_smul, ← b.coord_apply, ← hc j, LinearMap.comp_apply, Submodule.subtype_apply]
+  have h' (y : M) : L y (g y) = ∑ j, c j (g y) * L y (b j) := by
+    conv_lhs => rw [h y]
+    simp
+  simp only [h']
+  exact contMDiffWithinAt_finsetSum fun j _ ↦
+    contDiff_mul.contMDiff.contMDiffAt.comp_contMDiffWithinAt x
+      ((contMDiffWithinAt_dual_apply_of_forall_mem hS hg (c j)).prodMk_space (hL _))
+
+omit [CompleteSpace 𝕜] in
+/-- The form of `contMDiffWithinAt_dual_apply_apply_of_forall_mem` for smoothness at a point. -/
+theorem contMDiffAt_dual_apply_apply_of_forall_mem (hS : ∀ v ≠ 0, ∃ ℓ ∈ S, ℓ v ≠ 0)
+    (hg : ∀ ℓ ∈ S, ContMDiffAt I 𝓘(𝕜, 𝕜') n (fun y ↦ ℓ (g y)) x) {L : M → Dual 𝕜' V}
+    (hL : ∀ v, ContMDiffAt I 𝓘(𝕜, 𝕜') n (fun y ↦ L y v) x) :
+    ContMDiffAt I 𝓘(𝕜, 𝕜') n (fun y ↦ L y (g y)) x :=
+  contMDiffWithinAt_dual_apply_apply_of_forall_mem hS hg hL
+
+end Dual
 
 end TauCeti
 

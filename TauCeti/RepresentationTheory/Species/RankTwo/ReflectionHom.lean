@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Comma.Reflection.Hom
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.RepresentationTheory.Species.RankTwo.FiniteType
+import TauCeti.CategoryTheory.Functor.MapBijective
 
 /-!
 # Transport of morphisms along the right-dual orbit
@@ -112,31 +113,30 @@ theorem rightDualReflection_map_bijective
 noncomputable def rightDualReflectionHomEquiv
     (he : ∀ i < k, Epi ((rightDualReflection hd i).obj X).hom) :
     (X ⟶ Y) ≃+ ((rightDualReflection hd k).obj X ⟶ (rightDualReflection hd k).obj Y) :=
-  AddEquiv.ofBijective (rightDualReflection hd k).mapAddHom
+  (rightDualReflection hd k).mapAddEquivOfBijective
     (rightDualReflection_map_bijective hd k X Y he)
 
 /-- The ring identification of endomorphisms obtained by iterated reflection. -/
 noncomputable def rightDualReflectionEndEquiv
     (he : ∀ i < k, Epi ((rightDualReflection hd i).obj X).hom) :
     End X ≃+* End ((rightDualReflection hd k).obj X) :=
-  RingEquiv.ofBijective ((rightDualReflection hd k).mapEndRingHom X) (by
-    rw [Functor.mapEndRingHom_bijective_iff]
-    exact rightDualReflection_map_bijective hd k X X he)
+  (rightDualReflection hd k).mapEndRingEquivOfBijective X
+    (rightDualReflection_map_bijective hd k X X he)
 
 variable {X Y} (hX : ∀ i < k, Epi ((rightDualReflection hd i).obj X).hom)
 
 /-- On a morphism the identification applies the composite functor. -/
 @[simp]
 theorem rightDualReflectionHomEquiv_apply (f : X ⟶ Y) :
-    rightDualReflectionHomEquiv hd k X Y hX f = (rightDualReflection hd k).map f :=
-  (rfl)
+    rightDualReflectionHomEquiv hd k X Y hX f = (rightDualReflection hd k).map f := by
+  rw [rightDualReflectionHomEquiv, Functor.mapAddEquivOfBijective_apply]
 
 /-- The endomorphism identification applies the same functor. -/
 @[simp]
 theorem rightDualReflectionEndEquiv_apply_asHom (a : End X) :
     (rightDualReflectionEndEquiv hd k X hX a).asHom =
       (rightDualReflection hd k).map a.asHom := by
-  rw [rightDualReflectionEndEquiv, RingEquiv.ofBijective_apply, Functor.mapEndRingHom_apply_asHom]
+  rw [rightDualReflectionEndEquiv, Functor.mapEndRingEquivOfBijective_apply_asHom]
 
 end
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
-import TauCeti.RingTheory.Polynomial.Resultant.Basic
+public import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
 
 /-!
 # Determinants of polynomials in a matrix as resultants
@@ -28,6 +28,7 @@ including rings with zero divisors, where no factorisation of `χ_A` is availabl
 ## Main results
 
 * `Matrix.det_aeval_eq_resultant`: `det f(A) = Res(χ_A, f)`.
+* `Matrix.det_aeval_eq_norm_mk`: the same determinant is the norm of the class of `f` modulo `χ_A`.
 * `Matrix.charmatrix_aeval`: the characteristic matrix of `f(A)` is `T - f` evaluated at `A`.
 * `Matrix.charpoly_aeval_eq_resultant`: `χ_{f(A)}(T) = Res_X(χ_A(X), T - f(X))`.
 -/
@@ -106,6 +107,14 @@ theorem det_aeval_eq_resultant (A : Matrix ι ι R) (f : R[X]) {m : ℕ} (hm : f
     rw [← hA]
     exact (map_det_aeval_eq_resultant_iff φ _ f' m).1
       (congrArg φ (IH f' _ (hf'.trans_le hm)))
+
+/-- The determinant of a polynomial `p(A)` in a square matrix `A` is the norm of the class of `p` in
+`R[X] / (χ_A)`, where `χ_A` is the characteristic polynomial. -/
+theorem det_aeval_eq_norm_mk (A : Matrix ι ι R) (p : R[X]) :
+    (aeval A p).det = Algebra.norm R (AdjoinRoot.mk A.charpoly p) := by
+  nontriviality R
+  rw [det_aeval_eq_resultant A p le_rfl, AdjoinRoot.norm_mk_eq_resultant A.charpoly_monic,
+    charpoly_natDegree_eq_dim]
 
 /-- The characteristic matrix of `f(A)` is `T - f` evaluated at `A`, read over `R[T]`. -/
 theorem charmatrix_aeval (A : Matrix ι ι R) (f : R[X]) :

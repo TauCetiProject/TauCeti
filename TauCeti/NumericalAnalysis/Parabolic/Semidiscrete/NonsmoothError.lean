@@ -57,13 +57,11 @@ theorem exists_nonsmooth_error_le (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ
       ∀ t > 0, ‖W1p0.valueL (uh t - u t)‖ ≤ C' * h ^ 2 / (t + h ^ 2) * ‖v‖ := by
   obtain ⟨K, hK, hKbound⟩ := exists_norm_sub_ellipticInverse_le hΩ hreg hS
   let P := dirichletLaplacianFormPair hΩ
-  obtain ⟨U, hU : P.IsSolutionMap ⊤ U, -⟩ :=
-    existsUnique_isSolutionMap_dirichletLaplacianFormPair hΩ (S := ⊤) isClosed_univ
+  obtain ⟨U, hU⟩ := exists_isSolutionMap_dirichletLaplacianFormPair hΩ (L := ⊤) isClosed_univ
   refine ⟨18 * K + 2, by positivity, fun h hh v u uh hu hv huh hπ t ht ↦ ?_⟩
   let := hfin h hh
-  obtain ⟨Uh, hUh : P.IsSolutionMap _ Uh, -⟩ :=
-    existsUnique_isSolutionMap_dirichletLaplacianFormPair hΩ
-      (Submodule.isClosed_of_finiteDimensional (S h))
+  obtain ⟨Uh, hUh⟩ := exists_isSolutionMap_dirichletLaplacianFormPair hΩ
+    (Submodule.isClosed_of_finiteDimensional (S h))
   let x := Function.update (P.inclusion ∘ u) 0 v
   have hx0 : x 0 = v := Function.update_self ..
   have hxt : x t = P.inclusion (u t) := Function.update_of_ne ht.ne' _ _
@@ -77,9 +75,7 @@ theorem exists_nonsmooth_error_le (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ
   obtain ⟨hxc, hxd, hxe⟩ := hu'.continuousOn_and_apply_deriv_add_eq hU
     (by simpa only [hinc] using hv)
   simp only [Pi.zero_apply, map_zero] at hxe
-  have hpos (z : W1p0 volume Ω 2) : 0 ≤ P.energy z := by
-    simpa only [CompactFormPair.energy_def, RCLike.re_to_real, hform] using
-      dirichletFormH1L0_self_nonneg z
+  have hpos := dirichletLaplacianFormPair_energy_nonneg hΩ
   have hlong := norm_semidiscrete_sub_le (x := x) hU hUh hpos hxc hxd hxe huh' hπ' ht
   have hshort := norm_semidiscrete_sub_le_two_mul (x := x) hU hpos hxc hxd hxe huh' hπ' ht.le
   rw [hx0, hxt, hinc, ← map_sub] at hlong hshort

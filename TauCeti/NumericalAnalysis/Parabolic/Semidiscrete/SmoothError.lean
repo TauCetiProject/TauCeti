@@ -5,104 +5,108 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.DirichletProblem.LaplacianForm
 public import TauCeti.NumericalAnalysis.Parabolic.EllipticInverse
 public import TauCeti.NumericalAnalysis.Parabolic.Semidiscrete.InverseError
-import TauCeti.Analysis.PDE.WeakLaplacian
 
 /-!
-# Semidiscrete heat error for smooth initial data
+# Semidiscrete heat error for initial data in `H² ∩ H¹₀`
 
-Let `Ω` be a bounded open set with adjoint `H²` regularity, and let the trial spaces `S h`,
-`0 < h < 1`, have approximation order two. Let `u` be the exact homogeneous heat solution with
-initial value `v ∈ H²(Ω) ∩ H¹₀(Ω)`, and `uₕ` the Galerkin solution on `S h` starting at the `L²`
-projection of `v`. Then `‖uₕ(t) - u(t)‖ ≤ C h² |v|_{H²}` in `L²(Ω)`, uniformly in `t ≥ 0`: for
-initial data in the domain of the Dirichlet Laplacian there is no loss as `t → 0`, in contrast with
-the bound `C h² / t ‖v‖` for data in `L²(Ω)`.
+Let `Ω` be a bounded open set of positive dimension with adjoint `H²` regularity, and let the
+trial spaces `S h`, `0 < h < 1`, be closed with approximation order two. Let the
+initial value `v ∈ H¹₀(Ω)` also lie in `H²(Ω)`. Let `u` be the exact homogeneous heat solution
+with initial value `v`, and `uₕ` the Galerkin solution on `S h` starting at the `L²` projection
+of `v`. Then the error is bounded by `C h² |v|_{H²}` at all nonnegative times, uniformly in `t`.
 
-The initial value is `T g`, where `T` is the inverse of the Dirichlet Laplacian and `g = -Δv`, so
-`‖u'(t)‖ ≤ ‖Δv‖` and `t ‖u''(t)‖ ≤ ‖Δv‖`. These bounds and `‖Tₕ - T‖ ≤ K h²` control the defect
-`(T - Tₕ) u'` in the error equation. The setup of the form pair and the elliptic inverses `T` and
-`Tₕ` is adapted from the proof of the nonsmooth-data estimate `TauCeti.exists_nonsmooth_error_le`.
+By Green's identity, `v` is the weak solution of `-Δv = g` with `g = -Δv ∈ L²(Ω)`
+(`TauCeti.CompactFormPair.IsSolutionMap.eq_apply_neg_laplacianL`), so the exact evolution starts
+in the range of the elliptic inverse `T`. The abstract smooth-data bound
+`TauCeti.norm_semidiscrete_sub_le_sqrt_six_mul` gives the error bound `√6 ‖Tₕ - T‖ ‖Δv‖`, and
+`‖Tₕ - T‖ ≤ K h²` by `TauCeti.exists_norm_sub_ellipticInverse_le`. Finally `‖Δv‖ ≤ d |v|_{H²}`.
+
+This complements `TauCeti.exists_nonsmooth_error_le`, where the data are only square integrable
+and the bound carries the factor `1 / (t + h²)`.
+
+## Main statements
+
+* `TauCeti.exists_smooth_error_le`: the error bound `C' h² |v|_{H²}` for `t ≥ 0`.
 
 ## References
 
 * V. Thomée, *Galerkin Finite Element Methods for Parabolic Problems*, 2nd ed., Springer, 2006,
-  Theorem 3.1, p. 41, with `r = 2`, and Lemmas 3.3–3.4, pp. 41–42.
+  Theorem 3.1, p. 41, with `r = 2`, and Lemma 3.1, p. 38, identifying the domain of the Dirichlet
+  Laplacian with `H² ∩ H¹₀`.
 -/
 
 public section
 
-open Bornology MeasureTheory Set TopologicalSpace TauCeti.PDE
+open Bornology Filter MeasureTheory Set TopologicalSpace TauCeti.PDE
+open scoped InnerProductSpace Topology
 
 namespace TauCeti
 
 attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace
 
-variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
+variable {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ (Fin d))}
 
-/-- **Smooth-data semidiscrete error for the heat equation.** On a bounded open set with adjoint
-`H²` regularity, a trial family of approximation order two satisfies
-`‖uₕ(t) - u(t)‖ ≤ C' h² |v|_{H²}` in `L²(Ω)` for `0 < h < 1` and every `t ≥ 0`. Here `u` is the
-exact homogeneous heat solution at positive times, continuous in `L²(Ω)` at time zero, with initial
-value `v = u 0 ∈ H¹₀(Ω)` that has a representative `w ∈ H²(Ω)`, and the Galerkin solution `uₕ`
-starts at the `L²` projection of `v` onto the trial space. -/
+/-- **Semidiscrete heat error for smooth initial data.** On a bounded open set of positive
+dimension with adjoint `H²` regularity, a trial family of approximation order two that is
+closed for `0 < h < 1` gives the error bound `C' h² |v|_{H²}` for `0 < h < 1` and
+every `t ≥ 0`. Here the initial value `v ∈ H¹₀(Ω)` has the same value as some `ws ∈ H²(Ω)`, the
+exact homogeneous heat solution `u` has `u 0 = v` and is continuous at `0` in `L²(Ω)`, and the
+Galerkin solution starts at the `L²` projection of `v` onto the trial space. -/
 theorem exists_smooth_error_le (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d))))
     {C Creg : ℝ}
     (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg)
-    {S : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω 2 C S) :
+    {S : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω 2 C S)
+    (hS_closed : ∀ h ∈ Ioo (0 : ℝ) 1, IsClosed (S h : Set (W1p0 volume Ω 2))) :
     ∃ C' : ℝ, 0 ≤ C' ∧ ∀ h ∈ Ioo (0 : ℝ) 1,
-      ∀ (w : Wkp volume Ω 2 2) (u uh : ℝ → W1p0 volume Ω 2),
-      Wkp.value 2 w = W1p.value (u 0 : W1p volume Ω 2) →
-      IsStrongSolution W1p0.valueL (dirichletFormH1L0 Ω) 0 (Ioi 0) u →
-      ContinuousWithinAt (W1p0.valueL ∘ u) (Ioi 0) 0 →
+      ∀ (v : W1p0 volume Ω 2) (ws : Wkp volume Ω 2 2),
+      Wkp.value 2 ws = W1p.value (v : W1p volume Ω 2) →
+      ∀ u uh : ℝ → W1p0 volume Ω 2,
+      IsStrongSolution W1p0.valueL (dirichletFormH1L0 Ω) 0 (Ioi 0) u → u 0 = v →
+      Tendsto (W1p0.valueL ∘ u) (𝓝[>] 0) (𝓝 (W1p0.valueL v)) →
       IsSemidiscreteSolution W1p0.valueL (dirichletFormH1L0 Ω) (S h) 0 uh →
       PDE.IsPivotProjection (W1p0.valueL (mu := volume) (Omega := Ω) (p := 2) : _ →ₗ[ℝ] _) (S h)
-        (W1p0.valueL (u 0)) (uh 0) →
-      ∀ t ≥ 0, ‖W1p0.valueL (uh t - u t)‖ ≤ C' * h ^ 2 * Wkp.seminorm 2 2 le_rfl w := by
-  obtain rfl | hd := eq_or_ne d 0
-  · -- In dimension zero the Dirichlet form vanishes, and regularity makes it definite.
-    refine ⟨0, le_rfl, fun h _ w u uh _ _ _ _ _ t _ ↦ ?_⟩
-    have h0 : uh t - u t = 0 :=
-      (dirichletFormH1L0_self_eq_zero_iff_of_hasAdjointH2Regularity hreg _).1 (by
-        rw [dirichletFormH1L0_apply, energyFormH1_one_zero_zero_apply]
-        simp)
-    simp [h0]
-  have : NeZero d := ⟨hd⟩
-  -- The estimate for the trial spaces follows from the one for their closures.
-  obtain ⟨K, hK, hKbound⟩ := exists_norm_sub_ellipticInverse_le hΩ hreg
-    (hS.mono_submodule fun h _ ↦ (S h).le_topologicalClosure)
+        (W1p0.valueL v) (uh 0) →
+      ∀ t ≥ 0, ‖W1p0.valueL (uh t - u t)‖ ≤ C' * h ^ 2 * Wkp.seminorm 2 2 le_rfl ws := by
+  obtain ⟨K, hK, hKbound⟩ := exists_norm_sub_ellipticInverse_le hΩ hreg hS
   let P := dirichletLaplacianFormPair hΩ
-  obtain ⟨U, hU : P.IsSolutionMap ⊤ U, -⟩ :=
-    existsUnique_isSolutionMap_dirichletLaplacianFormPair hΩ (S := ⊤) isClosed_univ
-  refine ⟨3 * K * d, by positivity, fun h hh w u uh hw hu huc huh hπ t ht ↦ ?_⟩
-  obtain ⟨Uh, hUh : P.IsSolutionMap _ Uh, -⟩ :=
-    existsUnique_isSolutionMap_dirichletLaplacianFormPair hΩ (S h).isClosed_topologicalClosure
+  obtain ⟨U, hU⟩ := exists_isSolutionMap_dirichletLaplacianFormPair hΩ (L := ⊤) isClosed_univ
+  refine ⟨√6 * K * d, by positivity, fun h hh v ws hws u uh hu hu0 hv huh hπ t ht ↦ ?_⟩
+  obtain ⟨Uh, hUh⟩ := exists_isSolutionMap_dirichletLaplacianFormPair hΩ (hS_closed h hh)
   have hinc : P.inclusion = W1p0.valueL := dirichletLaplacianFormPair_inclusion hΩ
   have hform : P.form = dirichletFormH1L0 Ω := dirichletLaplacianFormPair_form hΩ
-  have hpos (z : W1p0 volume Ω 2) : 0 ≤ P.energy z := by
-    simpa only [CompactFormPair.energy_def, RCLike.re_to_real, hform] using
-      dirichletFormH1L0_self_nonneg z
-  -- The initial value is the elliptic inverse of `-Δw`.
-  let g := -Wkp.value 0 (Wkp.laplacianL 0 w)
-  have hu0 : u 0 = U g := hU.eq_apply_of_mem Submodule.mem_top fun v _ ↦ by
-    rw [hform, hinc, dirichletFormH1L0_apply_eq_inner, W1p0.valueL_apply, inner_neg_left,
-      ← inner_gradient_firstOrder_eq_neg_inner_laplacianL,
-      W1p.value_injective ((Wkp.value_firstOrder 1 w).trans hw)]
-  have hg : ‖g‖ ≤ d * Wkp.seminorm 2 2 le_rfl w := by
-    rw [norm_neg, Wkp.seminorm_succ_self_apply 1]
-    simpa only [finrank_euclideanSpace_fin] using Wkp.norm_value_laplacianL_zero_le w
-  obtain ⟨hxc, hxd, hxe⟩ := IsStrongSolution.continuousOn_and_apply_deriv_add_eq
-    (P := P) (v := (P.inclusion ∘ u) 0) (by simpa only [hinc, hform] using hu) hU
-    (by rw [hinc]; exact huc)
-  rw [Function.update_eq_self] at hxc hxd hxe
+  -- `v` is the weak solution of `-Δv = g` with `g = -Δv`, so `v = U g`.
+  let g : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
+    -Wkp.value 0 (Wkp.laplacianL 0 ws)
+  have hvU : v = U g := hU.eq_apply_neg_laplacianL hws
+  have hg : ‖g‖ ≤ d * Wkp.seminorm 2 2 le_rfl ws := by
+    rw [norm_neg, Wkp.seminorm_succ_self_apply]
+    simpa only [finrank_euclideanSpace_fin] using Wkp.norm_value_laplacianL_zero_le ws
+  -- The exact pivot curve is `x = j ∘ u`, continuous on `[0, ∞)` and solving `T x' + x = 0`.
+  have hu' : IsStrongSolution P.inclusion P.form 0 (Ioi 0) u := by simpa only [hinc, hform]
+  have huh' : IsSemidiscreteSolution P.inclusion P.form (S h) 0 uh := by simpa only [hinc, hform]
+  obtain ⟨hxc, hxd, hxe⟩ := hu'.continuousOn_and_apply_deriv_add_eq hU
+    (by simpa only [hinc] using hv)
   simp only [Pi.zero_apply, map_zero] at hxe
-  have herr := norm_semidiscrete_sub_le_of_eq_apply hU hUh hpos hxc hxd hxe
-    (congrArg P.inclusion hu0) (by simpa only [hinc, hform] using huh.topologicalClosure)
-    (by simpa only [hinc, Function.comp_apply] using hπ.topologicalClosure) ht
-  rw [Function.comp_apply, ← map_sub, hinc] at herr
+  have hx : Function.update (P.inclusion ∘ u) 0 (W1p0.valueL v) = P.inclusion ∘ u := by
+    rw [← hu0, ← hinc]
+    exact Function.update_eq_self 0 _
+  rw [hx] at hxc hxd hxe
+  have hπ' : PDE.IsPivotProjection (P.inclusion : W1p0 volume Ω 2 →ₗ[ℝ] _) (S h)
+      ((P.inclusion ∘ u) 0) (uh 0) := by
+    simpa only [Function.comp_apply, hu0, hinc] using hπ
+  have hx0 : (P.inclusion ∘ u) 0 = P.inclusion.comp U g := by
+    rw [Function.comp_apply, hu0, ContinuousLinearMap.comp_apply, ← hvU]
+  have hmain := norm_semidiscrete_sub_le_sqrt_six_mul hU hUh
+    (dirichletLaplacianFormPair_energy_nonneg hΩ) hxc hxd hxe hx0 huh' hπ' ht
+  rw [Function.comp_apply, ← map_sub, hinc] at hmain
   calc
-    _ ≤ 3 * (K * h ^ 2) * (d * Wkp.seminorm 2 2 le_rfl w) :=
-      herr.trans (by gcongr; exact hKbound h hh hU hUh)
+    _ ≤ √6 * ‖W1p0.valueL.comp Uh - W1p0.valueL.comp U‖ * ‖g‖ := by simpa only [hinc] using hmain
+    _ ≤ √6 * (K * h ^ 2) * (d * Wkp.seminorm 2 2 le_rfl ws) := by
+      gcongr
+      exact hKbound h hh hU hUh
     _ = _ := by ring
 
 end TauCeti

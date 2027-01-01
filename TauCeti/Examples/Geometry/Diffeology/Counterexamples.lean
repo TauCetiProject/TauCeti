@@ -17,10 +17,10 @@ Concrete counterexamples on `ℝ` with its standard diffeology:
 
 * `not_dSmooth_abs` and `not_isPlot_abs`: `abs : ℝ → ℝ` is continuous (`C⁰`) without being
   diffeologically smooth, and `u ↦ |u 0|` from `𝔼¹` to `ℝ` is not a plot.
-* `cubeEquiv`, `dSmooth_cubeEquiv`, `not_dSmooth_cubeEquiv_symm`, `not_isInduction_cubeEquiv`, and
-  `not_isSubduction_cubeEquiv`: the cubing map `x ↦ x ^ 3` on `ℝ` is a diffeologically smooth
-  bijection whose inverse (the real cube root) is not diffeologically smooth, so `cubeEquiv` is
-  neither an induction nor a subduction.
+* `dSmooth_cubeEquiv`, `not_dSmooth_cubeEquiv_symm`, `not_isInduction_cubeEquiv`, and
+  `not_isSubduction_cubeEquiv`: the cubing map `TauCeti.cubeEquiv` (`x ↦ x ^ 3`) on `ℝ` is a
+  diffeologically smooth bijection whose inverse (the real cube root) is not diffeologically
+  smooth, so `TauCeti.cubeEquiv` is neither an induction nor a subduction.
 
 ## References
 
@@ -28,7 +28,7 @@ Concrete counterexamples on `ℝ` with its standard diffeology:
   Mathematical Society (2013), §1.15, §1.29, and §1.48.
 -/
 
-public noncomputable section
+public section
 
 open Filter Function
 open scoped ContDiff
@@ -51,38 +51,18 @@ theorem not_isPlot_abs : ¬ _root_.Diffeology.IsPlot (fun u : 𝔼¹ ↦ |u 0|) 
       ((ContinuousLinearEquiv.funUnique (Fin 1) ℝ ℝ).symm.trans
         (EuclideanSpace.equiv (Fin 1) ℝ).symm).contDiff.dSmooth
 
-/-- The cubing bijection `x ↦ x ^ 3` on `ℝ`, bundled as an equivalence `ℝ ≃ ℝ` whose inverse is
-the real cube root `TauCeti.cubeRoot`. -/
-def cubeEquiv : ℝ ≃ ℝ where
-  toFun x := x ^ 3
-  invFun := cubeRoot
-  left_inv := cubeRoot_pow_three
-  right_inv := pow_three_cubeRoot
-
-/-- Evaluating `cubeEquiv` at `x` returns `x ^ 3`. -/
-@[simp]
-theorem cubeEquiv_apply (x : ℝ) : cubeEquiv x = x ^ 3 :=
-  (rfl)
-
-/-- `cubeEquiv` maps `0` to `0`. -/
-theorem cubeEquiv_zero : cubeEquiv 0 = 0 := by
-  simp
-
-/-- Evaluating `cubeEquiv.symm` at `y` returns the real cube root `cubeRoot y`. -/
-@[simp]
-theorem cubeEquiv_symm_apply (y : ℝ) : cubeEquiv.symm y = cubeRoot y :=
-  (rfl)
-
 /-- `cubeEquiv : ℝ ≃ ℝ` is diffeologically smooth. -/
 @[fun_prop]
-theorem dSmooth_cubeEquiv : _root_.Diffeology.DSmooth cubeEquiv :=
-  _root_.Diffeology.dSmooth_iff_contDiff.mpr (contDiff_id.pow 3)
+theorem dSmooth_cubeEquiv : _root_.Diffeology.DSmooth cubeEquiv := by
+  rw [show ⇑cubeEquiv = fun x : ℝ ↦ x ^ 3 from funext cubeEquiv_apply]
+  exact _root_.Diffeology.dSmooth_iff_contDiff.mpr (contDiff_id.pow 3)
 
 /-- The real cube root `cubeEquiv.symm : ℝ → ℝ` is not diffeologically smooth, even though
 `cubeEquiv` is a smooth bijection. -/
-theorem not_dSmooth_cubeEquiv_symm : ¬ _root_.Diffeology.DSmooth cubeEquiv.symm := fun h ↦
-  not_differentiableAt_cubeRoot_zero
-    ((_root_.Diffeology.dSmooth_iff_contDiff.mp h).differentiable (by simp) 0)
+theorem not_dSmooth_cubeEquiv_symm : ¬ _root_.Diffeology.DSmooth cubeEquiv.symm := fun h ↦ by
+  have hdiff := (_root_.Diffeology.dSmooth_iff_contDiff.mp h).differentiable (by simp) 0
+  rw [show ⇑cubeEquiv.symm = cubeRoot from funext cubeEquiv_symm_apply] at hdiff
+  exact not_differentiableAt_cubeRoot_zero hdiff
 
 /-- `cubeEquiv : ℝ → ℝ` is a smooth bijection that is not an induction. -/
 theorem not_isInduction_cubeEquiv : ¬ IsInduction (cubeEquiv : ℝ → ℝ) := fun h ↦
