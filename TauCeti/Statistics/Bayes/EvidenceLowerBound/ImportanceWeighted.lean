@@ -8,6 +8,7 @@ module
 public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Basic
 import TauCeti.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.ImportanceSampling.Log
 import TauCeti.Probability.Moments.Sample.Mean
@@ -240,15 +241,14 @@ private theorem iwElbo_lt_iwElbo_succ [SigmaFinite p] (hqp : q ≪ p)
   have hX (i : ℕ) := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw
   obtain ⟨hF, hE⟩ := integrable_and_iwElbo_eq_integral_swap hlog k
   have hG := integrable_log_isEstimator_one hX hlog (k + 1)
-  rw [hE, iwElbo_def, ← sub_pos, ← integral_sub hG hF]
-  refine (integral_pos_iff_support_of_nonneg_ae ?_ (hG.sub hF)).2 ?_
-  · filter_upwards [ae_forall_isWeight_pos hqp hX] with ω hω
-    exact sub_nonneg.2 (inv_mul_sum_log_isEstimator_swap_le hk fun i _ ↦ hω i)
-  · refine pos_iff_ne_zero.2 fun h0 ↦ infinitePi_setOf_apply_ne_apply_ne_zero
-      (measurable_isWeight p q) hw (show 0 ≠ k by omega) (measure_mono_null_ae ?_ h0)
-    filter_upwards [ae_forall_isWeight_pos hqp hX] with ω hω hne
-    exact (sub_pos.2 (inv_mul_sum_log_isEstimator_swap_lt hk (fun i _ ↦ hω i) (by simp) (by simp)
-      hne)).ne'
+  have hpos := ae_forall_isWeight_pos hqp hX
+  have hne := frequently_ae_iff.2 (infinitePi_setOf_apply_ne_apply_ne_zero
+    (measurable_isWeight p q) hw (show 0 ≠ k by omega))
+  rw [hE, iwElbo_def]
+  refine integral_strict_mono_of_ae_le_of_frequently_ae_lt hF hG
+    (hpos.mono fun ω hω ↦ inv_mul_sum_log_isEstimator_swap_le hk fun i _ ↦ hω i)
+    ((hne.and_eventually hpos).mono fun ω ⟨hω, hω'⟩ ↦ ?_)
+  exact inv_mul_sum_log_isEstimator_swap_lt hk (fun i _ ↦ hω' i) (by simp) (by simp) hω
 
 /-- **The importance-weighted bounds increase strictly when the weight is not constant.** For a
 σ-finite `p` and a probability measure `q ≪ p` with `log (dp/dq)` integrable under `q`, if the

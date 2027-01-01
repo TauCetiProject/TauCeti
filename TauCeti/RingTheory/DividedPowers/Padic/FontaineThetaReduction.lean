@@ -21,8 +21,9 @@ the class of `f a`, and in particular the untilt `t♯` to the class of `f [t]`.
 The hypothesis on `f` holds when `ker θ` lies in a principal ideal `(ξ)` with `p ∣ f ξ`: as
 `W(A♭)` is `p`-adically complete, `p` lies in `𝔡(W(A♭))`, hence its image lies in `𝔡(D)`.
 
-For example, `D = A_max` with the Frobenius-twisted structure map
-`TauCeti.Perfectoid.AMax.frobeniusTwistHom`.
+For example, `D` can be the period ring `A_max` with its structure map from `W(A♭)`, composed with a
+power of the Frobenius of `W(A♭)`. Such composites are the subject of
+`FontaineThetaReduction/Frobenius.lean`.
 
 ## Main definitions and results
 

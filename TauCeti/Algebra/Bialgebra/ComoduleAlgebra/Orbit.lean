@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
@@ -29,6 +30,8 @@ comodule `A`.
 * `TauCeti.ComoduleAlgebra.counitAlgHom_comp_orbitAlgHom`: the value of the orbit map at the unit
   point is the given point.
 * `TauCeti.ComoduleAlgebra.coact_orbitAlgHom`: the orbit map is equivariant.
+* `TauCeti.ComoduleAlgebra.orbitAlgHom_pointAct_antipodeAlgHom`: translation by the inverse of the
+  universal point takes the orbit map back to the given point.
 * `AlgHom.toLinearMap_baseChange_comp_endOfPoint_eq_iff`: a point of `G` fixes the point `q` if and
   only if it fixes the linear form of `q`.
 -/
@@ -108,5 +111,13 @@ theorem _root_.AlgHom.toLinearMap_baseChange_comp_endOfPoint_eq_iff {S : Type*} 
   refine ⟨fun h ↦ AlgHom.ext fun a ↦ ?_, fun h ↦ LinearMap.ext_one_tmul fun a ↦ e.injective ?_⟩
   · rw [← h₁, ← h₂, ← LinearMap.comp_apply, h]
   · exact (h₂ a).trans ((AlgHom.congr_fun h a).trans (h₁ a).symm)
+
+/-- **The antipode cancels the orbit map**: `∑ (orbit map of a₀) * S a₁ = q a`. On points it says
+that `(q · g) · g⁻¹ = q`. -/
+theorem orbitAlgHom_pointAct_antipodeAlgHom {H : Type*} [CommSemiring H] [HopfAlgebra R H]
+    [ComoduleAlgebra R H A] (q : A →ₐ[R] R) :
+    (orbitAlgHom H q).pointAct (toConv (HopfAlgebra.antipodeAlgHom R H)) =
+      (Algebra.ofId R H).comp q := by
+  rw [orbitAlgHom_def, ← AlgHom.pointAct_mul, AlgHom.id_antipode_cancel, AlgHom.pointAct_one]
 
 end TauCeti.ComoduleAlgebra

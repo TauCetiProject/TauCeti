@@ -56,6 +56,8 @@ the other direction, the integrals of the exponential over an event of the past 
   zero, then `M` and `M ^ 2 - A` are local martingales. Here `A` need not be monotone.
 * `MeasureTheory.StronglyAdapted.tfae_locally_martingale_exp`: the equivalences, for the
   exponentials of `M` and of `M - M₀` with real parameters, and of `M` with complex parameters.
+* `MeasureTheory.StronglyAdapted.locally_martingale_exp`: if `M` and `M ^ 2 - A` are local
+  martingales, then `exp (α M - α ^ 2 A / 2)` is a local martingale for every real `α`.
 
 ## References
 
@@ -658,6 +660,18 @@ theorem tfae_locally_martingale_exp (hM : StronglyAdapted 𝓕 M) (hA : Strongly
     rw [smul_eq_mul, ← Real.exp_add]
     ring_nf
   tfae_finish
+
+/-- Let `M` be an adapted process and `A` an adapted nondecreasing process, both with almost surely
+continuous paths. If `M` and `M ^ 2 - A` are local martingales, then `exp (α M - α ^ 2 A / 2)` is a
+local martingale for every real `α`. -/
+theorem locally_martingale_exp (hM : StronglyAdapted 𝓕 M) (hA : StronglyAdapted 𝓕 A)
+    (hMc : ∀ᵐ ω ∂P, Continuous (M · ω)) (hAc : ∀ᵐ ω ∂P, Continuous (A · ω))
+    (hAm : ∀ᵐ ω ∂P, Monotone (A · ω)) (hMl : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 M P)
+    (hNl : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 (fun t ω ↦ M t ω ^ 2 - A t ω) P) (α : ℝ) :
+    Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕
+      (fun t ω ↦ Real.exp (α * M t ω - α ^ 2 / 2 * A t ω)) P := by
+  have h := (hM.tfae_locally_martingale_exp hA hMc hAc hAm).out 1 3
+  exact h.1 ⟨hMl, hNl⟩ α
 
 end Localization
 

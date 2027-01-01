@@ -9,8 +9,12 @@ public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic
 
 import TauCeti.Algebra.Divisibility.Hom
 import TauCeti.Algebra.Ring.Frobenius.Lift
+import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
+import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.AdicCompletion.RingHom
+import TauCeti.RingTheory.Ideal.Quotient.Finite
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
@@ -53,6 +57,8 @@ The lift is compatible with the structures of strict lifts:
   `O → O' → O''` of coefficient rings.
 * `TauCeti.IsStrictLift.map_injective`: the lift of an injective map is injective when `π` is a
   nonzerodivisor of `S'`.
+* `TauCeti.IsStrictLift.finite_map_of_dvd_pow`, `TauCeti.IsStrictLift.finite_map`: the lift of a
+  finite map is finite if `π` divides a power of `π'`, for instance if `O'` is integral over `O`.
 
 ## References
 
@@ -232,5 +238,61 @@ theorem pow_dvd_map_iff (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π' ρ')
     exact (mul_mem_nonZeroDivisors.1 (hu ▸ pow_mem hρ'.mem_nonZeroDivisors e)).1
   rw [pow_mul, ← (h.pow_pow (n := n)).dvd_iff_dvd_left]
   exact hρ.algebraMap_pow_dvd_map_iff hρ' hψ hreg
+
+/-- **The lift of a finite map is finite** if `π` divides a power of `π'` in `O'`. The extension
+`O → O'` need not be integral: it can be the completion of `O`, with `π' = π`. For integral
+extensions, see `finite_map`. -/
+theorem finite_map_of_dvd_pow (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π' ρ') {ψ : A →ₐ[O] A'}
+    (hψ : (ψ : A →+* A').Finite) {n : ℕ} (hn : algebraMap O O' π ∣ π' ^ n) :
+    (hρ.map hρ' ψ : S →+* S').Finite := by
+  have := hρ.isAdicComplete
+  have := hρ'.isAdicComplete
+  let c := hρ.map hρ' ψ
+  let : Algebra S S' := (c : S →+* S').toAlgebra
+  have hc (s : S) : algebraMap S S' s = c s := rfl
+  let I := Ideal.span {algebraMap O S π}
+  let J := Ideal.span {algebraMap O' S' π'}
+  have hI : I.map (algebraMap S S') = Ideal.span {algebraMap O' S' (algebraMap O O' π)} := by
+    rw [Ideal.map_span, Set.image_singleton, hc, AlgHom.commutes,
+      IsScalarTower.algebraMap_apply O O' S']
+  -- `S' ⧸ π'` is `A'`, which is finite over `S`.
+  have : Module.Finite S (S' ⧸ J) := by
+    refine RingHom.finite_algebraMap.1 ?_
+    have h : algebraMap S (S' ⧸ J) = (hρ'.residueEquiv.symm : A' →+* S' ⧸ J).comp
+        ((ψ : A →+* A').comp (ρ : S →+* A)) := RingHom.ext fun s ↦ by
+      simp only [RingHom.comp_apply, RingHom.coe_coe]
+      rw [← hρ.apply_map hρ' ψ s, hρ'.residueEquiv_symm_apply, ← hc, Ideal.Quotient.mk_algebraMap]
+    rw [h]
+    exact (RingHom.Finite.of_surjective _ hρ'.residueEquiv.symm.surjective).comp
+      (hψ.comp (.of_surjective _ hρ.surjective))
+  -- A power of `π'` is divisible by `π`, so `S' ⧸ π` is finite over `S` too.
+  have hle : J ^ n ≤ I.map (algebraMap S S') := by
+    rw [hI, Ideal.span_singleton_pow, Ideal.span_singleton_le_span_singleton, ← map_pow]
+    exact map_dvd _ hn
+  have : Module.Finite S (S' ⧸ J ^ n) := Ideal.moduleFinite_quotient_pow J n
+  have : Module.Finite S (S' ⧸ (I • ⊤ : Submodule S S')) := by
+    rw [Ideal.smul_top_eq_map]
+    exact .of_surjective ((Ideal.Quotient.factorₐ S hle).toLinearMap)
+      (Ideal.Quotient.factor_surjective hle)
+  -- `S'` is separated for `π`, which `π'` divides.
+  have : IsHausdorff (I.map (algebraMap S S')) S' := .of_le (I := J) <| by
+    rw [hI, Ideal.span_singleton_le_span_singleton, ← hρ'.apply_eq_zero_iff, ρ'.commutes,
+      ← IsScalarTower.algebraMap_apply, hρ.algebraMap_eq_zero_of_algHom ψ]
+  have : IsHausdorff I S' := IsHausdorff.map_algebraMap_iff.1 this
+  exact RingHom.finite_algebraMap.2 (.of_finite_quotient_smul_top I S')
+
+/-- **The lift of a finite map is finite over an integral extension of coefficients.** Let `O'` be
+integral over `O`. If `ψ : A → A'` is finite, so is the map `S → S'` of strict lifts that lifts
+it. -/
+theorem finite_map [Algebra.IsIntegral O O'] (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π' ρ')
+    {ψ : A →ₐ[O] A'} (hψ : (ψ : A →+* A').Finite) : (hρ.map hρ' ψ : S →+* S').Finite := by
+  by_cases hπ' : IsUnit π'
+  · -- Then `S'` is complete for the unit ideal, so it is zero.
+    have hS' := hρ'.isAdicComplete.toIsHausdorff
+    rw [Ideal.span_singleton_eq_top.2 (hπ'.map (algebraMap O' S'))] at hS'
+    have := hS'.subsingleton
+    exact .of_surjective _ (Function.surjective_to_subsingleton _)
+  obtain ⟨n, -, hn⟩ := IsLocalRing.exists_algebraMap_dvd_pow (π := π) (ϖ := π') Fact.out hπ'
+  exact hρ.finite_map_of_dvd_pow hρ' hψ hn
 
 end TauCeti.IsStrictLift

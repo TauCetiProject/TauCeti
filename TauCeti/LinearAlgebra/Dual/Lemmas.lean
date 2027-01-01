@@ -14,9 +14,11 @@ import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Order.Interval.Set.Infinite
 import TauCeti.Algebra.Module.Submodule.FilteredIntersection
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
 import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -112,6 +114,9 @@ space contains such a family, which gives coordinates on the space.
   finite-dimensional space are among the coordinates of a linear isomorphism with `Kⁿ`.
 * `Module.Dual.exists_ne_zero_apply_nonpos`: in a module of rank greater than one over a linearly
   ordered division ring, any two linear functionals are both nonpositive at some nonzero vector.
+* `Module.Dual.exists_ne_apply_nonneg_of_finrank_le_add_two`: if `W` is finite-dimensional and `U`
+  has codimension at most two in `W`, three functionals vanishing on `U` cannot each vanish on its
+  own one of three vectors of `W` and be negative on the other two.
 * `Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot`: on a finite-dimensional space, a family
   of functionals with no common zero but `0` contains `finrank K V` members that form coordinates.
 * `Module.Dual.exists_finset_forall_eq_of_separating_ker`: if a family of functionals separates
@@ -868,6 +873,38 @@ theorem exists_ne_zero_apply_nonpos {K V : Type*} [DivisionRing K] [LinearOrder 
   rcases le_total (f₂ v₀) 0 with h2 | h2
   · exact ⟨v₀, hv₀_ne, hv₀_f₁.le, h2⟩
   · exact ⟨-v₀, neg_ne_zero.mpr hv₀_ne, by simp [hv₀_f₁], by simpa using h2⟩
+
+/-- Let `W` be finite-dimensional and let `U` have codimension at most two in `W`. If three
+functionals vanish on `U` and each vanishes on its own one of three vectors of `W`, then some
+functional is nonnegative on the vector of another. -/
+theorem exists_ne_apply_nonneg_of_finrank_le_add_two {K V : Type*} [DivisionRing K] [LinearOrder K]
+    [IsStrictOrderedRing K] [AddCommGroup V] [Module K V] {U W : Submodule K V}
+    [FiniteDimensional K W] (hUW : U ≤ W) (hd : finrank K W ≤ finrank K U + 2)
+    (l : Fin 3 → Dual K V) (v : Fin 3 → V) (hU : ∀ i, U ≤ (l i).ker) (hv : ∀ i, v i ∈ W)
+    (hzero : ∀ i, l i (v i) = 0) : ∃ i j, i ≠ j ∧ 0 ≤ l i (v j) := by
+  by_contra! hneg
+  have : FiniteDimensional K U := Submodule.finiteDimensional_of_le hUW
+  -- Modulo `U`, the vectors `v 0` and `v 1` span `W`.
+  have h₀ : v 0 ∉ U := fun h => (hneg 1 0 (by decide)).ne (hU 1 h)
+  have h₁ : v 1 ∉ U ⊔ K ∙ v 0 := fun h => (hneg 0 1 (by decide)).ne <|
+    sup_le (hU 0) ((Submodule.span_singleton_le_iff_mem _ _).mpr (hzero 0)) h
+  have hspan : U ⊔ K ∙ v 0 ⊔ K ∙ v 1 = W :=
+    Submodule.eq_of_le_of_finrank_le
+      (sup_le (sup_le hUW ((Submodule.span_singleton_le_iff_mem _ _).mpr (hv 0)))
+        ((Submodule.span_singleton_le_iff_mem _ _).mpr (hv 1)))
+      (by rwa [TauCeti.finrank_sup_span_singleton_eq_add_one h₁,
+        TauCeti.finrank_sup_span_singleton_eq_add_one h₀])
+  obtain ⟨_, hy, b, he⟩ := Submodule.mem_sup_span_singleton.mp (hspan ▸ hv 2)
+  obtain ⟨u, hu, a, rfl⟩ := Submodule.mem_sup_span_singleton.mp hy
+  -- The coefficients of `v 2` are positive, which contradicts the signs of the third functional.
+  have hval (i) : l i (v 2) = a * l i (v 0) + b * l i (v 1) := by
+    simp [← he, LinearMap.mem_ker.mp (hU i hu)]
+  have hb : 0 < b := pos_of_mul_neg_left
+    (by simpa [hval, hzero] using hneg 0 2 (by decide)) (hneg 0 1 (by decide)).le
+  have ha : 0 < a := pos_of_mul_neg_left
+    (by simpa [hval, hzero] using hneg 1 2 (by decide)) (hneg 1 0 (by decide)).le
+  exact (add_neg (mul_neg_of_pos_of_neg ha (hneg 2 0 (by decide)))
+    (mul_neg_of_pos_of_neg hb (hneg 2 1 (by decide)))).ne ((hval 2).symm.trans (hzero 2))
 
 end Module.Dual
 

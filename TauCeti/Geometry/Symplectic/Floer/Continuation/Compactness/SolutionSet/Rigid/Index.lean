@@ -129,15 +129,9 @@ theorem isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinder
   have hKt₂ := hKt.of_le (hle (n := 2))
   have hHm₃ := (hcyl.contDiff_endData_neg hJ (hKt.of_le (hle (n := 3)))).2
   have hHp₃ := (hcyl.contDiff_endData_pos hJ (hKt.of_le (hle (n := 3)))).2
-  have hcu := isCylindricalNearEnds_of_contDiff hcyl hJ₁ hKs₂ hKt₂ u
-  have hδm := tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper
-    hKtper hB hJt hu hxm hum
-  have hδp := tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper
-    hKtper hB hJt hu hxp hup
-  have hxmper := periodic_of_tendsto_of_mem_floerCylinderSet hu hum.tendsto_at
-  have hxpper := periodic_of_tendsto_of_mem_floerCylinderSet hu hup.tendsto_at
-  have hHmper := hcyl.periodic_hamiltonian_neg hKtper
-  have hHpper := hcyl.periodic_hamiltonian_pos hKtper
+  obtain ⟨hcu, hδm, hδp, hxmper, hxpper, hHmper, hHpper⟩ :=
+    isCylindricalNearEnds_and_tendstoUniformlyOn_and_periodic_of_mem_floerCylinderSet hcyl hKs hKt
+      hJ hKsper hKtper hB hJt hu hxm hxp hum hup
   exact ⟨ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible hω hcu hJ₁ hKs₂ hKt₂ hJc
       (contDiff_of_mem_floerCylinderSet hu) hLm hHm₃ hHmper hxm hxmper hndm hum.tendstoUniformlyOn
       hδm hLp hHp₃ hHpper hxp hxpper hndp hup.tendstoUniformlyOn hδp,

@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import TauCeti.Topology.Algebra.MulAction.Discrete
 import Mathlib.Topology.Algebra.ClopenNhdofOne
 import Mathlib.Topology.Separation.Connected
+import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
 
 /-!
@@ -58,6 +59,8 @@ compact open subgroup.
   compact open subgroup `U₀` form a basis at the identity, and can be chosen normal in `U₀`.
 * `TauCeti.IsTopologicalGroup.locallyCompact_totallyDisconnected_tfae`: van Dantzig's theorem,
   the equivalence of the three descriptions of a locally profinite group.
+* `Subgroup.mem_connectedComponentOfOne_iff_forall_openSubgroup`: the identity component of a weakly
+  locally compact group is the intersection of its open subgroups.
 
 All results have additive versions.
 
@@ -68,6 +71,7 @@ All results have additive versions.
 * L. Kramer, *Locally Compact Groups and Lie Groups*, Chapter 1, version of 19 May 2020,
   Lemma 1.41, Proposition 1.43 and Theorem 1.44, pp. 17–19. Lemma 1.41 is the translation
   stabilizer argument, with right translations where this file uses left translations.
+* E. Hewitt and K. A. Ross, *Abstract Harmonic Analysis I*, §7, for the identity component.
 -/
 
 public section
@@ -291,3 +295,16 @@ theorem IsTopologicalGroup.locallyCompact_totallyDisconnected_tfae [IsTopologica
   tfae_finish
 
 end TauCeti
+
+/-- **The identity component of a weakly locally compact group is the intersection of its open
+subgroups.** -/
+@[to_additive /-- **The identity component of a weakly locally compact additive group is the
+intersection of its open additive subgroups.** -/]
+theorem Subgroup.mem_connectedComponentOfOne_iff_forall_openSubgroup [IsTopologicalGroup G]
+    [WeaklyLocallyCompactSpace G] {g : G} :
+    g ∈ Subgroup.connectedComponentOfOne G ↔ ∀ U : OpenSubgroup G, g ∈ U := by
+  refine ⟨fun hg U ↦ Subgroup.connectedComponentOfOne_le_of_isOpen U.isOpen hg, fun h ↦ ?_⟩
+  -- The quotient by the identity component is locally profinite.
+  rw [← QuotientGroup.eq_one_iff]
+  exact NonarchimedeanGroup.eq_one_of_forall_mem_isCompact_openSubgroup fun V _ ↦
+    h (V.comap (QuotientGroup.mk' _) QuotientGroup.continuous_mk)

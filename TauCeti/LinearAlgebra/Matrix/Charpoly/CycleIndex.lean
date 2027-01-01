@@ -15,7 +15,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Card
 import TauCeti.RingTheory.Polynomial.Monic.EulerProduct
 import TauCeti.RingTheory.Polynomial.Monic.Multiplicative
-import TauCeti.SetTheory.Cardinal.Finite
+import TauCeti.RingTheory.Polynomial.Monic.QPochhammer
 
 /-!
 # The cycle index of the matrix algebra at size weights
@@ -68,24 +68,6 @@ open PowerSeries
 
 variable {A : Type*} [CommRing A] [Algebra ℚ A] (t : MonicIrreducible F → A)
 
-omit [Finite F] in
-/-- The coefficients of the factor of the product at `f`: with `u = q ^ (-deg f)` and
-`U_u(y) = ∑_k yᵏ / (u; u)_k`, the coefficient of `xᵏ` in `U_u(u t_f x)` is
-`t_f ^ k * (uᵏ / (u; u)ₖ)`. -/
-private theorem coeff_rescale_qPochhammerInvSeries (f : MonicIrreducible F) (k : ℕ) :
-    coeff k (rescale (algebraMap ℚ A ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree) * t f)
-        (qPochhammerInvSeries (algebraMap ℚ A ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree)))) =
-      t f ^ k * algebraMap ℚ A (((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree) ^ k /
-        qPochhammer ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree) ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree)
-          k) := by
-  have hu (n : ℕ) : IsUnit (1 - ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree) ^ (n + 1)) := by
-    simpa only [← pow_mul] using isUnit_one_sub_inv_natCard_pow F
-      (mul_ne_zero f.property.2.natDegree_pos.ne' n.succ_ne_zero)
-  rw [coeff_rescale, ← map_qPochhammerInvSeries (algebraMap ℚ A) hu, PowerSeries.coeff_map,
-    coeff_qPochhammerInvSeries]
-  simp only [Ring.inverse_eq_inv', div_eq_mul_inv, map_mul, map_pow, mul_pow]
-  ring
-
 /-- The product over `f` of the coefficients of `x ^ v_f(p)` in the factors is the contribution of
 the matrices with characteristic polynomial `p` to the cycle index. -/
 private theorem finprod_coeff_rescale_qPochhammerInvSeries {p : F[X]} (hp : p.Monic) :
@@ -101,7 +83,7 @@ private theorem finprod_coeff_rescale_qPochhammerInvSeries {p : F[X]} (hp : p.Mo
   have ht := Polynomial.hasFiniteMulSupport_multiplicity (c := fun f k ↦ t f ^ k) (by simp) p
   have hcA := Polynomial.hasFiniteMulSupport_multiplicity (c := fun f k ↦ algebraMap ℚ A (c f k))
     (by simp [hc]) p
-  simp_rw [coeff_rescale_qPochhammerInvSeries]
+  simp_rw [MonicIrreducible.coeff_rescale_qPochhammerInvSeries]
   rw [finprod_mul_distrib ht hcA,
     ← map_finprod _ (Polynomial.hasFiniteMulSupport_multiplicity hc p),
     hp.natCard_charpoly_div_natCard_GL]
@@ -118,7 +100,11 @@ Then, with `u_f = q ^ (-deg f)`,
 `∑_n |GLₙ|⁻¹ (∑_M ∏_f t_f ^ v_f(χ_M)) xⁿ = ∏_f U_{u_f}(u_f t_f x ^ deg f)`,
 
 where `U_u(y) = ∑_k yᵏ / (u; u)_k` is `TauCeti.qPochhammerInvSeries`. The product converges
-coefficientwise for every topology on `A`. -/
+coefficientwise for every topology on `A`.
+
+`Module.End.hasProd_cycleIndex_pow` states the same product with the orbit-type `cycleIndex` of the
+spaces `Fⁿ` at the weights `t_f ^ |μ|`; this theorem is phrased with characteristic-polynomial
+multiplicities. -/
 theorem hasProd_mk_finsum_finprod_pow_multiplicity_charpoly :
     HasProd (fun f : MonicIrreducible F ↦
         expand f.val.natDegree f.property.2.natDegree_pos.ne'

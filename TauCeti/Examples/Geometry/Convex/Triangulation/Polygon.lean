@@ -39,12 +39,6 @@ open Geometry Submodule
 
 namespace TauCeti.Examples.LatticePolygon
 
-private theorem one_notMem_zmultiples_two : (1 : ℝ) ∉ AddSubgroup.zmultiples (2 : ℝ) := by
-  rw [AddSubgroup.mem_zmultiples_iff]
-  rintro ⟨n, hn⟩
-  have : n * 2 = 1 := by exact_mod_cast (zsmul_eq_mul (2 : ℝ) n).symm.trans hn
-  omega
-
 /-- A lattice triangulation that misses a lattice point need not be unimodular: the segment from
 `0` to `2` in `ℝ` has a regular lattice triangulation with a face of index different from `1`. -/
 theorem exists_isRegular_latticeIndex_ne_one_Icc : ∃ K : SimplicialComplex ℝ ℝ,
@@ -76,14 +70,13 @@ theorem exists_isRegular_latticeIndex_ne_one_Icc : ∃ K : SimplicialComplex ℝ
     obtain rfl | rfl := hsub y hy
     · exact hy
     · norm_num at hy0
-  refine ⟨s, hs, latticeIndex_ne_one_of_mem_directionLattice_of_notMem _ _
-    (H := AddSubgroup.zmultiples 2) (fun p hp q hq _ => ?_) (v := 1)
-    ((mem_directionLattice _ _).2 ⟨⟨1, by simp⟩, ?_⟩) ?_⟩
-  · refine sub_mem ?_ ?_
-    · obtain rfl | rfl := hsub p hp <;> simp
-    · obtain rfl | rfl := hsub q hq <;> simp
-  · simpa using (vectorSpan ℝ (s : Set ℝ)).smul_mem (1 / 2) (vsub_mem_vectorSpan ℝ h2s h0s)
-  · exact one_notMem_zmultiples_two
+  have hs02 : s = {0, 2} := Finset.Subset.antisymm (fun y hy => by simpa using hsub y hy)
+    (Finset.insert_subset_iff.2 ⟨h0s, Finset.singleton_subset_iff.2 h2s⟩)
+  refine ⟨s, hs, ?_⟩
+  rw [hs02, latticeIndex_pair _ Toric.isIntegralLattice_castAddHom
+    (AddSubgroup.toIntSubmodule_toAddSubgroup _).symm (v := 1)
+    (isPrimitive_def.2 ⟨LinearMap.id, by simp⟩) two_ne_zero (by simp)]
+  norm_num
 
 /-- The indices of the triangles of each lattice triangulation of the square `[0, 2]²` add up to
 `8`, the normalized area of the square. -/
