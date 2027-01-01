@@ -60,6 +60,7 @@ over a commutative ring `R`.
   `ChainComplex.flat_cycles_of_flat_homology`): in a chain complex indexed by `ℕ`, flatness of the
   terms and homology below degree `p` (at most `p` for `Z_p(K)`) implies flatness of `K_p / Z_p(K)`
   and `Z_p(K)` by induction on degree.
+* `ChainComplex.flat_opcycles_of_flat_homology`: under similar hypotheses, `K_p / B_p(K)` is flat.
 
 ## References
 
@@ -287,5 +288,21 @@ theorem flat_cycles_of_flat_homology (K : ChainComplex (ModuleCat.{v} R) ℕ) (p
   have := hX p le_rfl
   have := K.flat_cokernel_iCycles_of_flat_homology p (fun q hq ↦ hX q hq.le) hH
   exact K.flat_cycles_of_flat_X_of_flat_cokernel p
+
+/-- In a nonnegative chain complex whose terms below degree `p` and homology through degree `p` are
+flat, the quotient of `K_p` by the boundaries is flat. -/
+theorem flat_opcycles_of_flat_homology (K : ChainComplex (ModuleCat.{v} R) ℕ) (p : ℕ)
+    (hX : ∀ q < p, Module.Flat R (K.X q)) (hH : ∀ q ≤ p, Module.Flat R (K.homology q)) :
+    Module.Flat R (K.opcycles p) := by
+  induction p with
+  | zero =>
+    have := hH 0 le_rfl
+    have := K.isIso_homologyι 0 _ rfl (K.shape 0 _ (by simp))
+    exact .of_linearEquiv (asIso (K.homologyι 0)).toLinearEquiv.symm
+  | succ p ih =>
+    have := hX p (Nat.lt_succ_self p)
+    have := hH (p + 1) le_rfl
+    have := ih (fun q hq ↦ hX q (Nat.lt_succ_of_lt hq)) fun q hq ↦ hH q (Nat.le_succ_of_le hq)
+    exact K.flat_opcycles_of_flat_homology_of_flat_opcycles (i := p + 1) (j := p) (by simp)
 
 end ChainComplex

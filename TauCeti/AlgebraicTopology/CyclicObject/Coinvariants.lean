@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Homology.MixedComplex.Cyclic.Cofiber
 public import TauCeti.AlgebraicTopology.CyclicObject.MixedCone
+public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.Homology.HomologicalComplexKernels
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Homology.Embedding.Extend
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.CategoryTheory.Limits.Shapes.Products
@@ -61,6 +63,8 @@ is `𝔽₂` in degree `0` only, whereas the cyclic homology is `𝔽₂` in eve
   `TauCeti.CyclicObject.cyclicToCoinvariants_naturality`: the chain maps are natural.
 * `TauCeti.CyclicObject.homologyMap_toCyclic_comp_cyclicHomologyIsoCoinvariants_hom`: on homology,
   the quotient map from the Hochschild complex is the map `I` of Connes' `SBI` sequence.
+* `TauCeti.CyclicObject.isUnit_natCast_succ_end`: the integers are invertible on cyclic modules over
+  a `ℚ`-algebra.
 
 ## References
 
@@ -127,6 +131,16 @@ lemma cokernel_π_comp_cyclicCoinvariantsXIso_inv (n : ℕ) :
     cokernel.π (1 - X.cyclicOperator n).asHom ≫ (X.cyclicCoinvariantsXIso n).inv =
       X.cyclicCoinvariantsπ.f n := by
   rw [Iso.comp_inv_eq, cyclicCoinvariantsπ_f_comp_cyclicCoinvariantsXIso_hom]
+
+/-- The signed cyclic operator acts trivially on the cyclic coinvariants. -/
+@[reassoc (attr := simp)]
+lemma cyclicOperator_asHom_comp_cyclicCoinvariantsπ_f (n : ℕ) :
+    (X.cyclicOperator n).asHom ≫ X.cyclicCoinvariantsπ.f n = X.cyclicCoinvariantsπ.f n := by
+  have h : (1 - X.cyclicOperator n).asHom ≫ X.cyclicCoinvariantsπ.f n = 0 := by
+    rw [← oneSubCyclicOperatorHom_f, ← comp_f, cokernel.condition, zero_f]
+  rw [End.sub_asHom, End.one_asHom, Preadditive.sub_comp, sub_eq_zero] at h
+  -- The terms of the Hochschild complex are those of `X` by definition.
+  exact h.symm.trans (Category.id_comp _)
 
 instance (n : ℕ) : Epi (X.cyclicCoinvariantsπ.f n) := by
   rw [← cokernel_π_comp_cyclicCoinvariantsXIso_inv]
@@ -259,11 +273,10 @@ private lemma π_coinvariantsSection (n : ℕ) :
 omit [HasZeroObject C] [HasBinaryBiproducts C] [HasCoproductsOfShape ℕ C] in
 private lemma coinvariantsSection_π (n : ℕ) :
     X.coinvariantsSection hX n ≫ X.cyclicCoinvariantsπ.f n = 𝟙 _ := by
-  have h : (1 - X.cyclicOperator n).asHom ≫ X.cyclicCoinvariantsπ.f n = 0 := by
-    rw [← oneSubCyclicOperatorHom_f, ← comp_f, cokernel.condition, zero_f]
   rw [← cancel_epi (X.cyclicCoinvariantsπ.f n), π_coinvariantsSection_assoc,
     eq_sub_of_add_eq' (X.mul_rowSum hX n), End.sub_asHom, End.mul_asHom, Preadditive.sub_comp,
-    Category.assoc, h]
+    Category.assoc, End.sub_asHom, Preadditive.sub_comp,
+    cyclicOperator_asHom_comp_cyclicCoinvariantsπ_f]
   simp
 
 end Contraction
@@ -271,7 +284,8 @@ end Contraction
 /-- **Cyclic homology is computed by the cyclic coinvariants when the integers are invertible.** If
 `n + 1` is invertible on `Xₙ` for every `n`, the chain map from the cyclic complex of the mixed cone
 of `X` to the complex of cyclic coinvariants is a homotopy equivalence. In a category linear over a
-field of characteristic zero the hypothesis is `TauCeti.isUnit_natCast_of_ne_zero`. -/
+field of characteristic zero the hypothesis is `TauCeti.isUnit_natCast_of_ne_zero`. For cyclic
+modules over a `ℚ`-algebra it is `TauCeti.CyclicObject.isUnit_natCast_succ_end`. -/
 noncomputable def cyclicHomotopyEquivCoinvariants
     (hX : ∀ n : ℕ, IsUnit ((n + 1 : ℕ) : End (X.obj n))) :
     HomotopyEquiv X.mixedCone.cyclic (X.cyclicCoinvariants.extend e) :=
@@ -517,6 +531,16 @@ lemma cyclicHomologyIsoCoinvariants_naturality {Y : CyclicObject C}
     Category.assoc, extendHomologyIso_hom_naturality]
 
 end Homology
+
+section ModuleCat
+
+/-- On a cyclic module over a `ℚ`-algebra, the positive integers are invertible. This is the
+hypothesis of `cyclicHomologyIsoCoinvariants`. -/
+theorem isUnit_natCast_succ_end {R : Type*} [Ring R] [Algebra ℚ R] (X : CyclicObject (ModuleCat R))
+    (n : ℕ) : IsUnit ((n + 1 : ℕ) : End (X.toPrecyclic.obj n)) :=
+  open scoped ModuleCat.Algebra in isUnit_natCast_of_ne_zero ℚ n.succ_ne_zero
+
+end ModuleCat
 
 end CyclicObject
 

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Kunneth.Pair
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Relative
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Basic
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
+import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 
 /-!
 # Cross products with a generator of local homology
@@ -236,21 +237,15 @@ theorem bijective_singularHomologyComplZeroPairCross (n N : ℕ) (h : finrank �
     (TopCat.shufflePair (TopCat.of E) (TopCat.of F) {(0 : E)}ᶜ {(0 : F)}ᶜ
       (𝟙_ (ModuleCat.{w} k)) (𝟙_ (ModuleCat.{w} k))) N).1 inferInstance
   have hcomp : Function.Bijective ((singularHomologyComplZeroPairCross E F (𝟙_ (ModuleCat.{w} k))
-      (𝟙_ (ModuleCat.{w} k)) (finrank ℝ E) n N h).hom ∘ TensorProduct.mk k _ _ o) :=
+      (𝟙_ (ModuleCat.{w} k)) (finrank ℝ E) n N h).hom ∘ fun y ↦ o ⊗ₜ[k] y) :=
     (TopPair.singularHomologyMapIso _ (complZeroProdPairIso E F) N).toLinearEquiv.bijective.comp
       (((ConcreteCategory.isIso_iff_bijective _).1 hshuffle).comp
         (bijective_homologyCross_tmul_singularChainComplex_complSingleton
           (OpenPartialHomeomorph.refl E) (Set.mem_univ (0 : E)) _ rfl ho _ N h))
   -- Tensoring with the generator `o` of a copy of `k` is bijective.
-  let e := LinearEquiv.ofBijective _ (bijective_toSpanSingleton_singularHomology_complSingleton
-    (k := k) (OpenPartialHomeomorph.refl E) (Set.mem_univ (0 : E)) rfl ho)
-  have hmk : ⇑(TensorProduct.mk k _ _ o) =
-      ⇑((TensorProduct.lid k _).symm.trans (TensorProduct.congr e (LinearEquiv.refl k
-        ((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularHomology (C := ModuleCat.{w} k)
-          (𝟙_ _) n)))) := by
-    funext y
-    simp [e]
-  rw [hmk] at hcomp
-  exact (Function.Bijective.of_comp_iff _ (LinearEquiv.bijective _)).1 hcomp
+  exact (Function.Bijective.of_comp_iff _
+    (TensorProduct.bijective_tmul_of_bijective_toSpanSingleton
+      (bijective_toSpanSingleton_singularHomology_complSingleton (k := k)
+        (OpenPartialHomeomorph.refl E) (Set.mem_univ (0 : E)) rfl ho))).1 hcomp
 
 end TauCeti

@@ -23,10 +23,6 @@ imposed on `L` or on `R`.  By the symmetry of the Künneth map
 (`ChainComplex.isIso_homologyKunneth_comm`), this follows from the theorem with the factors
 interchanged, `ChainComplex.isIso_homologyKunneth_of_flat_homology_left`.
 
-The cross products then span `Hₙ(K ⊗ L)`
-(`HomologicalComplex.eq_top_of_forall_homologyCross_tmul_mem`), and the cross product `x ↦ o × x`
-with a basis `o` of `H_r(K)` is injective (`HomologicalComplex.injective_homologyCross_tmul`).
-
 When moreover the homology of `K` is a single copy of `R`, in one degree `r` and with basis `o`,
 only one summand of the Künneth map survives, so the cross product `x ↦ o × x` is a bijection
 `H_q(L) ≅ H_{r+q}(K ⊗ L)` (`HomologicalComplex.bijective_homologyCross_tmul`), and so is
@@ -77,42 +73,6 @@ theorem projective_homology_of_bijective_toSpanSingleton {r : ℕ}
   · have := ModuleCat.subsingleton_of_isZero (hK p hp)
     infer_instance
 
-/-- Let `K` be a complex of flat modules indexed by `ℕ` with flat homology, and let `o` be a basis
-of `H_r(K)`. Then the cross product `x ↦ o × x` is an injection `H_q(L) → Hₙ(K ⊗ L)`, for every
-complex `L` and for `r + q = n`. -/
-theorem injective_homologyCross_tmul [∀ p, Module.Flat R (K.X p)]
-    [∀ p, Module.Flat R (K.homology p)] {r : ℕ} {o : K.homology r}
-    (ho : Function.Bijective (LinearMap.toSpanSingleton R _ o)) (q n : ℕ) (h : r + q = n) :
-    Function.Injective fun x : L.homology q ↦ homologyCross K L r q n h (o ⊗ₜ x) := by
-  have := ChainComplex.isIso_homologyKunneth_of_flat_homology_left K L n
-  have hc : Mono (homologyCross K L r q n h) := by
-    rw [← ι_homologyKunneth]
-    infer_instance
-  exact ((ModuleCat.mono_iff_injective _).1 hc).comp
-    (TensorProduct.bijective_tmul_of_bijective_toSpanSingleton ho).injective
-
-/-- If the Künneth map is an epimorphism, then morphisms out of the homology of `K ⊗ L` agree if
-they agree on the cross products. -/
-theorem homology_tensorObj_hom_ext {n : ℕ} [Epi (homologyKunneth K L n)] {M : ModuleCat.{u} R}
-    {f g : (tensorObj K L).homology n ⟶ M}
-    (h : ∀ (p q : ℕ) (h : p + q = n),
-      homologyCross K L p q n h ≫ f = homologyCross K L p q n h ≫ g) : f = g := by
-  refine (cancel_epi (homologyKunneth K L n)).1 (GradedObject.Monoidal.tensorObj_ext _ _
-    fun p q hpq ↦ ?_)
-  rw [ι_homologyKunneth_assoc, ι_homologyKunneth_assoc, h]
-
-/-- If the Künneth map is an epimorphism, for instance for a complex `K` of flat modules indexed by
-`ℕ` with flat homology, then the homology of `K ⊗ L` is spanned by the cross products. -/
-theorem eq_top_of_forall_homologyCross_tmul_mem {n : ℕ} [Epi (homologyKunneth K L n)]
-    (S : Submodule R ((tensorObj K L).homology n))
-    (hS : ∀ (p q : ℕ) (h : p + q = n) (x : K.homology p) (y : L.homology q),
-      homologyCross K L p q n h (x ⊗ₜ y) ∈ S) : S = ⊤ := by
-  have h : ModuleCat.ofHom S.mkQ = 0 := homology_tensorObj_hom_ext K L fun p q h ↦
-    ModuleCat.hom_ext (TensorProduct.ext' fun x y ↦
-      (Submodule.Quotient.mk_eq_zero S).2 (hS p q h x y))
-  rw [← S.ker_mkQ]
-  exact LinearMap.ker_eq_top.2 (congrArg ModuleCat.Hom.hom h)
-
 open Limits in
 /-- **The cross product with a basis of homology concentrated in one degree is bijective.** Let `K`
 be a complex of flat modules indexed by `ℕ` whose homology vanishes outside degree `r` and
@@ -144,7 +104,6 @@ theorem bijective_homologyCross_tmul_right [∀ p, Module.Flat R (K.X p)] {r : �
     {o : K.homology r} (ho : Function.Bijective (LinearMap.toSpanSingleton R _ o)) (q n : ℕ)
     (h : q + r = n) :
     Function.Bijective fun x : L.homology q ↦ homologyCross L K q r n h (x ⊗ₜ o) := by
-  let e : R ≃ₗ[R] K.homology r := LinearEquiv.ofBijective (LinearMap.toSpanSingleton R _ o) ho
   have := projective_homology_of_bijective_toSpanSingleton K hK ho
   have := GradedObject.Monoidal.isIso_ιTensorObj_of_isZero_right (fun p ↦ L.homology p)
     (fun p ↦ K.homology p) hK q n h
@@ -152,12 +111,9 @@ theorem bijective_homologyCross_tmul_right [∀ p, Module.Flat R (K.X p)] {r : �
   have hc : IsIso (homologyCross L K q r n h) := by
     rw [← ι_homologyKunneth]
     infer_instance
-  refine ((ConcreteCategory.isIso_iff_bijective _).1 hc).comp ?_
-  -- `x ↦ x ⊗ o` is `x ↦ x ⊗ 1 ↦ x ⊗ e 1`, a composite of linear equivalences.
-  convert ((TensorProduct.rid R (L.homology q)).symm.trans
-    (TensorProduct.congr (LinearEquiv.refl R _) e)).bijective using 1
-  ext x
-  -- `e 1 = 1 • o` by definition of `e`.
-  exact congrArg (x ⊗ₜ[R] ·) (one_smul R o).symm
+  have hcomm := (TensorProduct.comm R _ _).bijective.comp
+    (TensorProduct.bijective_tmul_of_bijective_toSpanSingleton (N := L.homology q) ho)
+  simp only [Function.comp_def, TensorProduct.comm_tmul] at hcomm
+  exact ((ConcreteCategory.isIso_iff_bijective _).1 hc).comp hcomm
 
 end HomologicalComplex

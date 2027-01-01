@@ -1,0 +1,105 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.CyclicObject.MixedCone
+public import TauCeti.AlgebraicTopology.CyclicObject.Tensor.Basic
+public import TauCeti.AlgebraicTopology.SimplicialObject.Homology.Cross
+import TauCeti.Algebra.Homology.MixedComplex.SBI
+import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Vanishing
+
+/-!
+# The cyclic homology of a tensor product of cyclic modules
+
+Let `X` and `Y` be cyclic modules over a commutative ring. A class `o` of `HH_r(X)` gives a map
+`HH_q(Y) ⟶ HC_{r+q}(X ⊗ Y)`, the homology cross product with `o`
+(`CategoryTheory.SimplicialObject.homologyCross`) followed by the map `I` of Connes' `SBI`
+sequence.
+
+## Main definitions and results
+
+* `TauCeti.CyclicObject.cyclicHomologyCross`: the map `HH_q(Y) ⟶ HC_{r+q}(X ⊗ Y)` given by the cross
+  product with a class of `HH_r(X)`.
+* `TauCeti.CyclicObject.isZero_cyclic_homology_tensorObj_of_isZero`: the cyclic homology of `X ⊗ Y`
+  vanishes in degree `m` if `X` has flat terms and its Hochschild homology vanishes in the degrees
+  at most `m`.
+
+## References
+
+* J.-L. Loday, *Cyclic Homology*, 2nd ed., Springer, 1998, §4.3.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Limits MonoidalCategory HomologicalComplex Simplicial AlgebraicTopology
+open scoped TensorProduct
+
+namespace TauCeti.CyclicObject
+
+universe u
+
+variable {R : Type u} [CommRing R] {X : CyclicObject (ModuleCat.{u} R)}
+  (Y : CyclicObject (ModuleCat.{u} R)) {r q n : ℕ}
+
+/-- The cross product with a class `o` of `HH_r(X)`, followed by the map `I` of Connes' `SBI`
+sequence, as a map from `HH_q(Y)` to `HCₙ(X ⊗ Y)` for `r + q = n`. -/
+def cyclicHomologyCross (h : r + q = n)
+    (o : ((alternatingFaceMapComplex _).obj X.toSimplicial).homology r) :
+    ((alternatingFaceMapComplex _).obj Y.toSimplicial).homology q →ₗ[R]
+      (X.tensorObj Y).mixedComplex.cyclic.homology n :=
+  (((X.tensorObj Y).mixedComplexHomologyIso n).inv ≫
+      homologyMap (X.tensorObj Y).mixedComplex.toCyclic n).hom ∘ₗ
+    (SimplicialObject.homologyCross X.toSimplicial Y.toSimplicial r q n h).hom ∘ₗ
+      TensorProduct.mk R _ _ o
+
+/-- The defining formula of `cyclicHomologyCross`. -/
+lemma cyclicHomologyCross_apply (h : r + q = n)
+    (o : ((alternatingFaceMapComplex _).obj X.toSimplicial).homology r)
+    (y : ((alternatingFaceMapComplex _).obj Y.toSimplicial).homology q) :
+    cyclicHomologyCross Y h o y = homologyMap (X.tensorObj Y).mixedComplex.toCyclic n
+      (((X.tensorObj Y).mixedComplexHomologyIso n).inv
+        (SimplicialObject.homologyCross X.toSimplicial Y.toSimplicial r q n h (o ⊗ₜ y))) :=
+  (rfl)
+
+/-- If `z` is the class of `HHₙ(X ⊗ Y)` which the Alexander–Whitney map sends to the cross product
+`o × y` of the Hochschild complexes, then `cyclicHomologyCross` sends `y` to the image of `z` under
+`I`. -/
+lemma cyclicHomologyCross_apply_of_eq (h : r + q = n)
+    {o : ((alternatingFaceMapComplex _).obj X.toSimplicial).homology r}
+    {y : ((alternatingFaceMapComplex _).obj Y.toSimplicial).homology q}
+    {z : ((alternatingFaceMapComplex _).obj (X.tensorObj Y).toSimplicial).homology n}
+    (hz : homologyMap (SimplicialObject.alexanderWhitney X.toSimplicial Y.toSimplicial) n z =
+      homologyCross ((alternatingFaceMapComplex _).obj X.toSimplicial)
+        ((alternatingFaceMapComplex _).obj Y.toSimplicial) r q n h (o ⊗ₜ y)) :
+    cyclicHomologyCross Y h o y = homologyMap (X.tensorObj Y).mixedComplex.toCyclic n
+      (((X.tensorObj Y).mixedComplexHomologyIso n).inv z) := by
+  have hcross : SimplicialObject.homologyCross X.toSimplicial Y.toSimplicial r q n h (o ⊗ₜ y) =
+      z := by
+    refine (ConcreteCategory.bijective_of_isIso (homologyMap
+      (SimplicialObject.alexanderWhitney X.toSimplicial Y.toSimplicial) n)).1 (.trans ?_ hz.symm)
+    rw [← ModuleCat.comp_apply, SimplicialObject.homologyCross_comp_homologyMap_alexanderWhitney]
+  rw [cyclicHomologyCross_apply, hcross]
+
+/-- Let `X` have flat terms. If the Hochschild homology of `X` vanishes in the degrees at most `m`,
+then the cyclic homology of `X ⊗ Y` vanishes in degree `m`. -/
+theorem isZero_cyclic_homology_tensorObj_of_isZero [∀ n, Module.Flat R (X.toSimplicial _⦋n⦌)]
+    {m : ℤ} (hX : ∀ p : ℕ, p ≤ m →
+      IsZero (((alternatingFaceMapComplex _).obj X.toSimplicial).homology p)) :
+    IsZero ((X.tensorObj Y).mixedComplex.cyclic.homology m) := by
+  refine MixedComplex.isZero_cyclic_homology_of_le
+    (fun _ ↦ (X.tensorObj Y).isZero_mixedComplex_X_of_neg)
+    (fun i hi ↦ isZero_mixedComplex_homology fun j hj ↦ ?_) le_rfl
+  let K := (alternatingFaceMapComplex _).obj X.toSimplicial
+  have (p : ℕ) : Module.Flat R (K.X p) := inferInstanceAs (Module.Flat R (X.toSimplicial _⦋p⦌))
+  have hK := K.exactAt_tensorObj_of_exactAt_left (n := j)
+    (fun p hp ↦ (exactAt_iff_isZero_homology _ _).2 (hX p (by omega)))
+    ((alternatingFaceMapComplex _).obj Y.toSimplicial)
+  exact hK.isZero_homology.of_iso
+    (asIso (homologyMap (SimplicialObject.alexanderWhitney X.toSimplicial Y.toSimplicial) j))
+
+end TauCeti.CyclicObject
