@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.ClosedImmersion
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Tangent.Basic
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Maximal
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -89,33 +88,13 @@ private theorem weight_eq_ite (r : ℕ) (a : Fin (r + 1)) (i : Fin r) :
     [Algebra R A] (i : Fin r) (u : Aˣ) : pointsMulEquiv (R := R) (A := A) (r + 1)
       (Cocharacter.pointsHom A (simpleCorootCocharacter r R i) u) =
       Matrix.SpecialLinearGroup.diag2nUnit (Fin.castSucc_lt_succ (i := i)).ne u := by
-  let ψ := (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) (ULift.up.{u} i)).toMultiplicative
-  let q := DiagonalizableGroup.cocharPoints ψ
-    ((DiagonalizableGroup.pointsMulEquiv (R := R) (A := A)).symm (zpowersHom Aˣ u))
-  have hmap : BialgHom.mapDomain (diagonalTorusCoordinateMap r R).hom q =
-      diagonalTorusPoints r R A q := by
-    rw [BialgHom.mapDomain_apply, diagonalTorusPoints_apply,
-      CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
-  apply Matrix.SpecialLinearGroup.ext
-  have hGL : Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := A) (r + 1)
-        (Cocharacter.pointsHom A (simpleCorootCocharacter r R i) u)) =
-      Matrix.SpecialLinearGroup.toGL
-        (Matrix.SpecialLinearGroup.diag2nUnit (Fin.castSucc_lt_succ (i := i)).ne u) := by
-    rw [simpleCorootCocharacter, BialgHom.pointsHom_cocharacter, hmap,
-      toGL_pointsMulEquiv_diagonalTorusPoints, Matrix.SpecialLinearGroup.toGL_diag2nUnit]
-    congr 1; funext a; rw [torusCharacter_diagonalTorusWeight, torusCharacter_def]
-    have hcoord (j : Fin r) : SplitTorus.pointsMulEquiv q (ULift.up j) =
-        u ^ (if i = j then (1 : ℤ) else 0) := by
-      rw [SplitTorus.pointsMulEquiv_eq_freeAbelianCharEquiv, freeAbelianCharEquiv_apply,
-        DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom,
-        DiagonalizableGroup.pairing_def]
-      congr 1; simp only [ψ, AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
-        FunLike.evalAddMonoidHom_apply, Finsupp.single_apply, ULift.up.injEq]
-    simp_rw [hcoord, ← zpow_mul]
-    rw [Finset.prod_eq_single i (fun j _ hji ↦ by simp [Ne.symm hji])
-      fun h ↦ absurd (Finset.mem_univ i) h]
-    simp only [↓reduceIte, one_mul]; rw [weight_eq_ite]; split_ifs <;> simp
-  exact fun a b ↦ congr_fun (congr_fun (congrArg (Units.val : GL (Fin (r + 1)) A → _) hGL) a) b
+  rw [simpleCorootCocharacter_def]
+  apply pointsMulEquiv_pointsHom_cocharacter_eq_diag2nUnit
+  intro k
+  simp only [DiagonalizableGroup.pairing_def, SplitTorus.weightCharacter_def,
+    AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
+    FunLike.evalAddMonoidHom_apply, Finsupp.equivFunOnFinite_symm_apply_apply,
+    diagonalTorusWeight_apply, SlStd.weight_def]
 
 attribute [local instance] standardComodule in
 -- `simp↓`: as for `frobeniusBialgHom_coefficientMatrix`, `simp` would otherwise first unfold the
