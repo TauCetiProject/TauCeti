@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Automorphic.CuspForm
 public import TauCeti.RepresentationTheory.Automorphic.CuspidalSpectrum.Discrete
 public import TauCeti.RepresentationTheory.Automorphic.SquareIntegrable.AutomorphicLp
+import TauCeti.Analysis.InnerProductSpace.HilbertSum
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 
@@ -191,7 +192,7 @@ intersections with the `V i`. -/
 theorem HasConvolutionBounds.isInternal_submoduleOf_automorphicLp {W : Submodule ℂ (Lp ℂ 2 ν)}
     [CompleteSpace W] (h : Γ.HasConvolutionBounds μ W)
     (hinv : ∀ g, ∀ u ∈ W, lpRightTranslation (G × D) ℂ ℂ 2 ν g u ∈ W)
-    {ι : Type*} [DecidableEq ι] {V : ι → Submodule ℂ W} [∀ i, CompleteSpace (V i)]
+    {ι : Type*} [DecidableEq ι] {V : ι → Submodule ℂ W}
     (hV : ∀ i g, ∀ v ∈ V i,
       (lpRightTranslation (G × D) ℂ ℂ 2 ν).subrepresentation W hinv g v ∈ V i)
     (hsum : IsHilbertSum ℂ (fun i ↦ V i) fun i ↦ (V i).subtypeₗᵢ) :
@@ -199,6 +200,7 @@ theorem HasConvolutionBounds.isInternal_submoduleOf_automorphicLp {W : Submodule
       (V i).submoduleOf ((automorphicLp I Γ 2 ν C.fixedSubgroup).comap W.subtype) := by
   have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
   have := I.t1Space G
+  have := hsum.completeSpace
   refine (isUnitary_lpRightTranslation.subrepresentation hinv).isInternal_submoduleOf hV hsum
     (fun i u hu ↦ coe_starProjection_mem_automorphicLp C hinv (hV i) hu) fun u hu ↦ ?_
   obtain ⟨φ, hφ⟩ := exists_integral_smul_lpRightTranslation_eq C ENNReal.ofNat_ne_top
@@ -226,7 +228,6 @@ theorem HasConvolutionBounds.exists_isHilbertSum_isInternal_cuspidalLp
         ((automorphicLp I Γ 2 ν C.fixedSubgroup).comap (Γ.cuspidalLp ℂ 2 ν N ℂ).subtype) := by
   obtain ⟨s, hs, hsum⟩ := ContRepresentation.isDiscretelyDecomposable_iff.1
     h.isDiscretelyDecomposable_cuspidalLpRightTranslation
-  have (V : s) : CompleteSpace V.val.toSubmodule := (hs V V.property).1.completeSpace_coe
   refine ⟨s, hs, hsum, ?_⟩
   refine h.isInternal_submoduleOf_automorphicLp C
     (fun g u hu ↦ Γ.lpRightTranslation_mem_cuspidalLp hu g) (fun V g v hv ↦ ?_) hsum

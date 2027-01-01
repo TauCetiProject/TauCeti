@@ -59,6 +59,9 @@ automorphic kernel `K_f(x, y) = ∑ γ : Γ, f (x⁻¹ γ y)`.
 
 ## Main results
 
+* `Subgroup.continuous_lpRightTranslation_apply`: right translation on `Lᵖ(Γ \ G)` is strongly
+  continuous for `p < ∞`, and `Subgroup.continuous_subrepresentation_lpRightTranslation_apply`: so
+  is its restriction to an invariant subspace.
 * `Subgroup.coeFn_integral_smul_lpRightTranslation`: for `Γ` discrete and cocompact, `R(f)` is the
   integral operator of the automorphic kernel of `f`.
 * `Subgroup.exists_ae_norm_integral_smul_lpRightTranslation_le`: `R(f) u` is bounded by a multiple
@@ -187,6 +190,31 @@ variable [IsClosed (Γ : Set G)] {ν : Measure (orbitRel.Quotient Γ G)} [IsFini
   [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) ν]
   (μ : Measure G) [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ] {f : G → ℂ}
 
+section StrongContinuity
+
+variable {𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- Right translation on `Lᵖ(Γ \ G)` is strongly continuous for `p < ∞`. -/
+protected theorem continuous_lpRightTranslation_apply (hp : p ≠ ∞) (u : Lp E p ν) :
+    Continuous fun g ↦ lpRightTranslation G 𝕜 E p ν g u := by
+  have : LocallyCompactSpace (orbitRel.Quotient Γ G) :=
+    isOpenQuotientMap_quotientMk.locallyCompactSpace
+  have : SecondCountableTopology (orbitRel.Quotient Γ G) :=
+    ContinuousConstSMul.secondCountableTopology
+  exact continuous_lpRightTranslation_apply hp u
+
+variable {Γ} in
+/-- Right translation on an invariant subspace of `Lᵖ(Γ \ G)` is strongly continuous for
+`p < ∞`. -/
+theorem continuous_subrepresentation_lpRightTranslation_apply (hp : p ≠ ∞)
+    {W : Submodule 𝕜 (Lp E p ν)} (hinv : ∀ g, ∀ u ∈ W, lpRightTranslation G 𝕜 E p ν g u ∈ W)
+    (u : W) : Continuous fun g ↦ (lpRightTranslation G 𝕜 E p ν).subrepresentation W hinv g u :=
+  ContRepresentation.continuous_subrepresentation_apply
+    (Γ.continuous_lpRightTranslation_apply hp) u
+
+end StrongContinuity
+
 variable (ν) in
 /-- **Right convolution operators are locally bounded.** Let `f` be continuous of compact support on
 `G`, and `Ω` a compact subset of `Γ \ G`. The values on `Ω` of
@@ -237,13 +265,9 @@ theorem isCompactOperator_integral_smul_lpRightTranslation_of_ae_norm_le [IsFini
     (h : ∀ u ∈ W, ∀ᵐ x ∂ν, x ∉ Ω →
       ‖(∫ g, f g • lpRightTranslation G ℂ ℂ 2 ν g u ∂μ : Lp ℂ 2 ν) x‖ ≤ C * ‖u‖) :
     IsCompactOperator fun u : W ↦ ∫ g, f g • lpRightTranslation G ℂ ℂ 2 ν g (u : Lp ℂ 2 ν) ∂μ := by
-  have : SecondCountableTopology (orbitRel.Quotient Γ G) :=
-    ContinuousConstSMul.secondCountableTopology
-  have : LocallyCompactSpace (orbitRel.Quotient Γ G) :=
-    isOpenQuotientMap_quotientMk.locallyCompactSpace
   have hint (u : Lp ℂ 2 ν) :
       Integrable (fun g ↦ (f g • lpRightTranslation G ℂ ℂ 2 ν g) u) μ :=
-    (hf.smul (continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top u))
+    (hf.smul (Γ.continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top u))
       |>.integrable_of_hasCompactSupport hc.smul_right
   obtain ⟨C', hC'⟩ := Γ.exists_ae_norm_integral_smul_lpRightTranslation_le (E := ℂ) (p := 2) ν μ
     ENNReal.ofNat_ne_top hf hc hΩ
@@ -327,17 +351,6 @@ variable {Γ} [IsClosed (Γ : Set G)] {ν : Measure (orbitRel.Quotient Γ G)} [I
   (h : Γ.HasConvolutionBounds μ W)
   (hinv : ∀ g, ∀ u ∈ W, lpRightTranslation G ℂ ℂ 2 ν g u ∈ W)
 
-omit [CompleteSpace W] in
-/-- Right translation on an invariant subspace of `L²(Γ \ G)` is strongly continuous. -/
-theorem continuous_subrepresentation_lpRightTranslation_apply (u : W) :
-    Continuous fun g ↦ (lpRightTranslation G ℂ ℂ 2 ν).subrepresentation W hinv g u := by
-  have : LocallyCompactSpace (orbitRel.Quotient Γ G) :=
-    isOpenQuotientMap_quotientMk.locallyCompactSpace
-  have : SecondCountableTopology (orbitRel.Quotient Γ G) :=
-    ContinuousConstSMul.secondCountableTopology
-  exact ContRepresentation.continuous_subrepresentation_apply
-    (continuous_lpRightTranslation_apply (p := 2) ENNReal.ofNat_ne_top) u
-
 include h
 
 /-- On a closed invariant subspace `W` with convolution bounds, there are nonzero functions `f ≥ 0`
@@ -356,7 +369,8 @@ private theorem HasConvolutionBounds.exists_isCompactOperator_integral {U : Set 
       ∂μ : W) : Lp ℂ 2 ν) = ∫ g, (f g : ℂ) • lpRightTranslation G ℂ ℂ 2 ν g u ∂μ := by
     have hint : Integrable (fun g ↦
         (f g : ℂ) • (lpRightTranslation G ℂ ℂ 2 ν).subrepresentation W hinv g u) μ :=
-      (hf'.smul (continuous_subrepresentation_lpRightTranslation_apply hinv u))
+      (hf'.smul
+        (continuous_subrepresentation_lpRightTranslation_apply ENNReal.ofNat_ne_top hinv u))
         |>.integrable_of_hasCompactSupport hfc'.smul_right
     simpa using (W.subtypeL.integral_comp_comm hint).symm
   simp_rw [← hco] at hT
@@ -372,7 +386,7 @@ compact support. -/
 theorem HasConvolutionBounds.isCompactOperator_integratedOperatorCc (m : Measure G)
     [IsFiniteMeasureOnCompacts m] [m.IsMulLeftInvariant] (φ : C_c(G, ℂ)) :
     IsCompactOperator (ContRepresentation.integratedOperatorCc _
-      (continuous_subrepresentation_lpRightTranslation_apply hinv) m φ) :=
+      (continuous_subrepresentation_lpRightTranslation_apply ENNReal.ofNat_ne_top hinv) m φ) :=
   ContRepresentation.isCompactOperator_integratedOperatorCc_of_forall_nhds _ _ μ
     (fun _ ↦ h.exists_isCompactOperator_integral hinv) m φ
 
@@ -385,7 +399,7 @@ theorem HasConvolutionBounds.exists_isCompactOperator_coe_apply_eq (m : Measure 
         (Set.range ((lpRightTranslation G ℂ ℂ 2 ν).subrepresentation W hinv)),
       IsCompactOperator T ∧ ∀ u : W,
         (T u : Lp ℂ 2 ν) = ∫ g, φ g • lpRightTranslation G ℂ ℂ 2 ν g u ∂m := by
-  have hcont := continuous_subrepresentation_lpRightTranslation_apply hinv
+  have hcont := continuous_subrepresentation_lpRightTranslation_apply ENNReal.ofNat_ne_top hinv
   refine ⟨ContRepresentation.integratedOperatorCc _ hcont m φ,
     ContRepresentation.integratedOperatorCc_mem m hcont φ fun g ↦
       VonNeumannAlgebra.subset_adjoin _ ⟨g, rfl⟩,
@@ -402,7 +416,7 @@ theorem HasConvolutionBounds.exists_isCompactOperator_apply_ne_zero {u : W} (hu 
         (Set.range ((lpRightTranslation G ℂ ℂ 2 ν).subrepresentation W hinv)),
       IsCompactOperator T ∧ T u ≠ 0 :=
   ContRepresentation.exists_isCompactOperator_apply_ne_zero_of_integral
-    (continuous_subrepresentation_lpRightTranslation_apply hinv) μ
+    (continuous_subrepresentation_lpRightTranslation_apply ENNReal.ofNat_ne_top hinv) μ
     (fun _ ↦ h.exists_isCompactOperator_integral hinv) hu
 
 /-- **The Gelfand–Piatetski-Shapiro criterion for subspaces of `L²(Γ \ G)`.** Let `ν` be finite, and

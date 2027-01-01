@@ -14,7 +14,9 @@ public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Weighted
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
+import TauCeti.RepresentationTheory.Automorphic.RightTranslation
 import TauCeti.RepresentationTheory.Continuous.Integrated.Adelic
+import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 
 /-!
 # Classes of automorphic functions in `Lᵖ(Γ \ (G × D))`
@@ -100,12 +102,6 @@ theorem apply_out_op_smul (hf : f ∈ leftInvariant I Γ) (y : G × D)
     f.val (MulOpposite.op y • q).out = f.val (q.out * y) := by
   simpa using (TauCeti.MulAction.apply_smul_out_of_smul_invariant (G := Γ) (F := f.val)
     (fun γ x ↦ mem_leftInvariant_iff.1 hf γ γ.property x) (MulOpposite.op y) q).symm
-
-/-- The function on the orbit space given by a left `Γ`-invariant smooth function is continuous. -/
-theorem continuous_apply_out [ContinuousMul D] (hf : f ∈ leftInvariant I Γ) :
-    Continuous fun q : orbitRel.Quotient Γ (G × D) ↦ f.val q.out :=
-  isQuotientMap_quotient_mk'.continuous_iff.2 <|
-    (adelicSmoothFunctions.continuous f).congr fun x ↦ (apply_out_mk hf x).symm
 
 variable [MeasurableSpace G] [MeasurableSpace D] {p : ℝ≥0∞}
   {ν : Measure (orbitRel.Quotient Γ (G × D))}
@@ -227,14 +223,15 @@ end Injective
 
 section Translation
 
-variable [LieGroup I ∞ G] [IsTopologicalGroup G] [BorelSpace G]
-  [IsTopologicalGroup D] [SecondCountableTopology D] [BorelSpace D]
+variable [ContMDiffMul I ∞ G] [BorelSpace G] [SecondCountableTopology D] [BorelSpace D]
   [SMulInvariantMeasure (G × D)ᵐᵒᵖ (orbitRel.Quotient Γ (G × D)) ν]
 
 /-- Right translation preserves the functions with a class in `Lᵖ(Γ \ (G × D))`, for a right
 invariant measure. -/
-theorem rightTranslate_mem_leftInvariantMemLp (hf : f ∈ leftInvariantMemLp I Γ p ν) (y : G × D) :
+theorem rightTranslate_mem_leftInvariantMemLp [ContinuousMul D]
+    (hf : f ∈ leftInvariantMemLp I Γ p ν) (y : G × D) :
     rightTranslate I G D y f ∈ leftInvariantMemLp I Γ p ν := by
+  have := continuousMul_of_contMDiffMul I ∞ (G := G)
   refine ⟨rightTranslate_mem_leftInvariant hf.1 y, (memLp_congr_ae (.of_forall fun q ↦ ?_)).1
     (hf.2.comp_measurePreserving (measurePreserving_smul (MulOpposite.op y) ν))⟩
   simpa [Prod.mul_def] using apply_out_op_smul hf.1 y q
@@ -242,7 +239,8 @@ theorem rightTranslate_mem_leftInvariantMemLp (hf : f ∈ leftInvariantMemLp I �
 variable [Fact (1 ≤ p)]
 
 /-- The map to `Lᵖ(Γ \ (G × D))` commutes with right translation. -/
-theorem toLp_rightTranslate (y : G × D) (f : leftInvariantMemLp I Γ p ν) :
+theorem toLp_rightTranslate [ContinuousMul G] [ContinuousMul D] (y : G × D)
+    (f : leftInvariantMemLp I Γ p ν) :
     toLp I Γ p ν ⟨rightTranslate I G D y f, rightTranslate_mem_leftInvariantMemLp f.property y⟩ =
       lpRightTranslation (G × D) ℂ ℂ p ν y (toLp I Γ p ν f) := by
   refine Lp.ext ((coeFn_toLp _).trans ?_)
@@ -252,7 +250,8 @@ theorem toLp_rightTranslate (y : G × D) (f : leftInvariantMemLp I Γ p ν) :
   rw [h1, h2, apply_out_op_smul (mem_leftInvariantMemLp_iff.1 f.property).1]
   simp [Prod.mul_def]
 
-variable [SecondCountableTopology G] [LocallyCompactSpace G] [LocallyCompactSpace D] [T2Space D]
+variable [IsTopologicalGroup G] [SecondCountableTopology G] [LocallyCompactSpace G]
+  [IsTopologicalGroup D] [LocallyCompactSpace D] [T2Space D]
   [IsClosed (Γ : Set (G × D))] [IsFiniteMeasureOnCompacts ν] [NeZero ν]
 
 /-- A function is finite under a group acting by right translation exactly when its class in
@@ -263,19 +262,15 @@ theorem isGFinite_toLp_iff {K : Type*} [Monoid K] (j : K →* G × D)
         (toLp I Γ p ν f) ↔ Representation.IsGFinite ((rightTranslate I G D).comp j) f.val := by
   let u (k : K) : leftInvariantMemLp I Γ p ν :=
     ⟨rightTranslate I G D (j k) f, rightTranslate_mem_leftInvariantMemLp f.property (j k)⟩
-  have h1 : (range fun k ↦ (lpRightTranslation (G × D) ℂ ℂ p ν).toRepresentation.comp j k
-      (toLp I Γ p ν f)) = toLp I Γ p ν '' range u := by
-    rw [← range_comp]
-    exact congrArg range (funext fun k ↦ (toLp_rightTranslate (j k) f).symm)
-  have h2 : (range fun k ↦ (rightTranslate I G D).comp j k f.val) =
-      (leftInvariantMemLp I Γ p ν).subtype '' range u := by
-    rw [← range_comp]
-    rfl
-  rw [Representation.isGFinite_iff, Representation.isGFinite_iff, h1, h2, Submodule.span_image,
-    Submodule.span_image, FiniteDimensional, FiniteDimensional, Module.Finite.iff_fg,
-    Module.Finite.iff_fg]
-  exact (Submodule.fg_map_iff _ toLp_injective).trans
-    (Submodule.fg_map_iff _ (Submodule.subtype_injective _)).symm
+  have h1 (k : K) : (lpRightTranslation (G × D) ℂ ℂ p ν).toRepresentation.comp j k
+      (toLp I Γ p ν f) = toLp I Γ p ν (u k) := by
+    rw [MonoidHom.comp_apply, ContRepresentation.toRepresentation_apply, toLp_rightTranslate]
+  have h2 (k : K) : (rightTranslate I G D).comp j k f.val =
+      (leftInvariantMemLp I Γ p ν).subtype (u k) := by
+    simp [u]
+  simp only [Representation.isGFinite_iff, h1, h2, range_comp', Submodule.span_image,
+    ← Submodule.fg_iff_finiteDimensional, Submodule.fg_map_iff _ toLp_injective,
+    Submodule.fg_map_iff _ (Submodule.subtype_injective _)]
 
 end Translation
 
@@ -311,8 +306,7 @@ private theorem integral_levelTestFunction_mul (J : OpenSubgroup D) (hJ : IsComp
     by_cases hy : y.2 ∈ J
     · rw [Prod.mul_def, hF _ _ _ hy]
       ring
-    · have : (e : LocallyConstant D ℂ) y.2 = 0 := by simp [e, hy]
-      simp [e, hy]
+    · simp [e, hy]
   simp_rw [hpt]
   rw [integral_prod_mul (fun y ↦ β y * F (x.1 * y, x.2)) (fun t ↦ (e : LocallyConstant D ℂ) t), he,
     mul_one]
@@ -320,21 +314,12 @@ private theorem integral_levelTestFunction_mul (J : OpenSubgroup D) (hJ : IsComp
 variable [T2Space G] [Fact (1 ≤ p)] [IsClosed (Γ : Set (G × D))] [IsFiniteMeasureOnCompacts ν]
   [SMulInvariantMeasure (G × D)ᵐᵒᵖ (orbitRel.Quotient Γ (G × D)) ν]
 
-/-- Right translation on `Lᵖ(Γ \ (G × D))` is strongly continuous for `p < ∞`. -/
-private theorem continuous_lpRightTranslation (hp : p ≠ ⊤) (u : Lp ℂ p ν) :
-    Continuous fun y ↦ lpRightTranslation (G × D) ℂ ℂ p ν y u := by
-  have : LocallyCompactSpace (orbitRel.Quotient Γ (G × D)) :=
-    isOpenQuotientMap_quotientMk.locallyCompactSpace
-  have : SecondCountableTopology (orbitRel.Quotient Γ (G × D)) :=
-    ContinuousConstSMul.secondCountableTopology
-  exact continuous_lpRightTranslation_apply hp u
-
 /-- The operator `R(β ⊗ e_J)` on `Lᵖ(Γ \ (G × D))`, the integral of right translations against
 `β ⊗ e_J`. -/
 private def levelOperator (hp : p ≠ ⊤) (J : OpenSubgroup D) (hJ : IsCompact (J : Set D))
     (β : LieTestFunction I G) : Lp ℂ p ν →L[ℂ] Lp ℂ p ν :=
   ContRepresentation.adelicIntegratedOperator (lpRightTranslation (G × D) ℂ ℂ p ν)
-    (continuous_lpRightTranslation hp) haar haar (levelTestFunction J hJ β)
+    (Γ.continuous_lpRightTranslation_apply hp) haar haar (levelTestFunction J hJ β)
 
 /-- The operator `R(β ⊗ e_J)` is given pointwise by integration along the orbits. -/
 private theorem coeFn_levelOperator (hp : p ≠ ⊤) (J : OpenSubgroup D) (hJ : IsCompact (J : Set D))
@@ -365,8 +350,8 @@ private theorem levelOperator_apply_comm {Γ' : Subgroup (G × D)} [IsClosed (Γ
     (T : lpRightTranslation (G × D) ℂ ℂ p ν →ⁱL lpRightTranslation (G × D) ℂ ℂ p' ν')
     (u : Lp ℂ p ν) : levelOperator hp' J hJ β (T u) = T (levelOperator hp J hJ β u) := by
   simp only [levelOperator, ContRepresentation.adelicIntegratedOperator_eq_integratedOperatorCc]
-  exact congr($(T.comp_integratedOperatorCc _ (continuous_lpRightTranslation hp)
-    (continuous_lpRightTranslation hp') _) u).symm
+  exact congr($(T.comp_integratedOperatorCc _ (Γ.continuous_lpRightTranslation_apply hp)
+    (Γ'.continuous_lpRightTranslation_apply hp') _) u).symm
 
 variable [NeZero ν]
 
@@ -563,22 +548,25 @@ theorem mem_automorphicLp_iff_of_compactSpace {K : Subgroup G} (height : G × D 
   refine ⟨fun ⟨f, hf, hK, hZ, hu⟩ ↦ ⟨f, ⟨hf, hK, hZ, ?_⟩, hu⟩,
     fun ⟨f, hf, hu⟩ ↦ ⟨f, hf.left, hf.compactFinite, hf.centerFinite, hu⟩⟩
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn
-    (continuous_apply_out hf).continuousOn
+    (Γ.continuous_apply_out_of_forall_mul_eq (fun γ x ↦ mem_leftInvariant_iff.1 hf γ γ.property x)
+      (adelicSmoothFunctions.continuous f)).continuousOn
   exact .of_bounded fun x ↦ apply_out_mk hf x ▸ hC (Quotient.mk (orbitRel Γ (G × D)) x) (mem_univ _)
 
 /-- On a compact quotient every automorphic form has a class in `Lᵖ`, for a finite measure. -/
-theorem IsAutomorphicForm.mem_leftInvariantMemLp [IsTopologicalGroup G]
-    [SecondCountableTopology G] [BorelSpace G] [SecondCountableTopology D] [BorelSpace D]
-    [LocallyCompactSpace G] [LocallyCompactSpace D] [T2Space D]
-    [IsClosed (Γ : Set (G × D))] [IsFiniteMeasure ν] {K : Subgroup G} {height : G × D → ℝ}
+theorem IsAutomorphicForm.mem_leftInvariantMemLp [OpensMeasurableSpace G] [OpensMeasurableSpace D]
+    [SecondCountableTopologyEither G D] [IsFiniteMeasure ν] {K : Subgroup G} {height : G × D → ℝ}
     (hf : IsAutomorphicForm Γ K height f) :
     f ∈ leftInvariantMemLp I Γ p ν := by
-  have := I.t1Space G
+  have hm : Measurable fun q : orbitRel.Quotient Γ (G × D) ↦ f.val q.out :=
+    measurable_from_quotient.2 <| by
+      simpa only [Function.comp_def, Quotient.mk''_eq_mk, apply_out_mk hf.left] using
+        (adelicSmoothFunctions.continuous f).measurable
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn
-    (continuous_apply_out hf.left).continuousOn
+    (Γ.continuous_apply_out_of_forall_mul_eq
+      (fun γ x ↦ mem_leftInvariant_iff.1 hf.left γ γ.property x)
+      (adelicSmoothFunctions.continuous f)).continuousOn
   exact mem_leftInvariantMemLp_iff.2 ⟨hf.left,
-    .of_bound (continuous_apply_out hf.left).aestronglyMeasurable C
-      (.of_forall fun q ↦ hC q (mem_univ _))⟩
+    .of_bound hm.aestronglyMeasurable C (.of_forall fun q ↦ hC q (mem_univ _))⟩
 
 end CompactSpace
 
