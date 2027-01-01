@@ -11,6 +11,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.ScalarElectrodynamics.Interaction
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.LineDeriv.Divergence
 import TauCeti.Analysis.Distribution.TestFunction.Integral
+import TauCeti.Analysis.InnerProductSpace.Trace.EuclideanSpace
 
 /-!
 # Gauss law from the scalar–Maxwell Hamiltonian
@@ -55,10 +56,8 @@ theorem gauss_apply [Finite ι] (e : ℝ) (φ : V → ℂ) (p : V → StrongDual
       LinearMap.trace ℝ V (fderiv ℝ P x : V →ₗ[ℝ] V) := by
   classical
   let _ : Fintype ι := Fintype.ofFinite ι
-  rw [gauss, LinearMap.trace_eq_matrix_trace ℝ (EuclideanSpace.basisFun ι ℝ).toBasis]
-  simp only [Matrix.trace, Matrix.diag_apply, LinearMap.toMatrix_apply,
-    OrthonormalBasis.coe_toBasis, OrthonormalBasis.coe_toBasis_repr_apply,
-    EuclideanSpace.basisFun_repr, ContinuousLinearMap.coe_coe]
+  simp only [gauss, LinearMap.trace_eq_sum_apply_euclideanSpace_single,
+    EuclideanSpace.basisFun_apply, ContinuousLinearMap.coe_coe]
 
 theorem gauss_eq_zero_iff [Finite ι] (e : ℝ) (φ : V → ℂ) (p : V → StrongDual ℝ ℂ) (P : V → V) :
     gauss e φ p P = 0 ↔ ∀ x, e * charge (φ x) (momentum (p x)) =

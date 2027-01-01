@@ -52,17 +52,6 @@ theorem momentum_eq (p : StrongDual ℝ ℂ) :
     momentum p = ((p 1 : ℂ) - I * (p I : ℂ)) / 2 := by
   simp [momentum_eq_extend, StrongDual.extendRCLike_apply]
 
-@[simp] theorem momentum_zero : momentum 0 = 0 :=
-  map_zero momentum
-
-@[simp] theorem momentum_add (p q : StrongDual ℝ ℂ) :
-    momentum (p + q) = momentum p + momentum q :=
-  map_add momentum p q
-
-@[simp↓] theorem momentum_smul (r : ℝ) (p : StrongDual ℝ ℂ) :
-    momentum (r • p) = r • momentum p :=
-  map_smul momentum r p
-
 /-- The real canonical pairing in complex coordinates. -/
 theorem apply_eq_two_mul_re (p : StrongDual ℝ ℂ) (h : ℂ) :
     p h = 2 * (momentum p * h).re := by
@@ -83,19 +72,12 @@ theorem momentum_pairing (p : StrongDual ℝ ℂ) (h : ℂ) :
     momentum p * h + conj (momentum p) * conj h = (p h : ℂ) := by
   rw [← map_mul, Complex.add_conj, apply_eq_two_mul_re]
 
-theorem momentum_injective : Function.Injective momentum :=
-  momentum.injective
-
 /-- The doubled Riesz covector has the conjugate complex coordinate. -/
 @[simp]
 theorem momentum_two_smul_innerSL (z : ℂ) :
     momentum (2 • innerSL ℝ z) = conj z := by
   rw [momentum_eq]
   apply Complex.ext <;> simp [two_smul, Complex.mul_re, Complex.mul_im]
-
-/-- Every prescribed complex momentum is realized by a real covector. -/
-theorem momentum_surjective : Function.Surjective momentum :=
-  momentum.surjective
 
 /-- The canonical charge density with the coupling constant removed. -/
 def charge (φ π : ℂ) : ℝ := 2 * (φ * π).im
@@ -170,7 +152,7 @@ theorem velocity_linearLegendreMap (φ v : ℂ) :
 @[simp]
 theorem linearLegendreMap_velocity (φ : ℂ) (p : StrongDual ℝ ℂ) :
     linearLegendreMap (lagrangian e m a A u) (φ, velocity e a (φ, p)) = (φ, p) := by
-  refine Prod.ext (linearLegendreMap_fst ..) (momentum_injective ?_)
+  refine Prod.ext (linearLegendreMap_fst ..) (momentum.injective ?_)
   rw [momentum_linearLegendreMap, covariantDeriv_velocity, starRingEnd_self_apply]
 
 /-- The Legendre map of the scalar sector is a bijection for every fixed potential. -/
