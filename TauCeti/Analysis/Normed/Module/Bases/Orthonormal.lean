@@ -26,7 +26,10 @@ vectors of `M` are the convergent infinite combinations of the `e i`.
 
 Perturbing each vector of an orthonormal family by norm less than one preserves
 orthonormality (`IsOrthonormalFamily.of_norm_sub_lt_one`). The bound can depend
-on the index; only finitely many errors occur in each linear combination.
+on the index; only finitely many errors occur in each linear combination. In an ultrametric
+module with an orthonormal basis every norm of a vector is the norm of a scalar, namely of a
+largest coefficient of a nearby finite combination of the basis
+(`IsOrthonormalBasis.exists_norm_eq`).
 
 Over a ring satisfying the strong rank condition, a dense-range continuous linear map
 from a module with an `I`-indexed dense spanning family to a module with a `J`-indexed
@@ -348,6 +351,27 @@ theorem map [SeminormedRing R] [SeminormedAddCommGroup M] [Module R M]
     rw [Set.range_comp]
     exact (u.toHomeomorph.isDenseEmbedding.dense_image.2 he.dense_span).mono
       (Submodule.image_span_subset_span u.toLinearEquiv.toLinearMap _)
+
+/-- **Norms of a module with an orthonormal basis are norms of scalars.** In an ultrametric module
+with an orthonormal basis, a vector of positive norm has the norm of a largest coefficient of any
+finite combination `w` of the basis with `‖x - w‖ < ‖x‖`. -/
+theorem exists_norm_eq [SeminormedRing R] [SeminormedAddCommGroup M] [Module R M]
+    [IsUltrametricDist M] {e : I → M} (he : IsOrthonormalBasis R e) (x : M) :
+    ∃ a : R, ‖a‖ = ‖x‖ := by
+  classical
+  rcases (norm_nonneg x).eq_or_lt with h0 | hpos
+  · exact ⟨0, by rw [norm_zero, h0]⟩
+  -- A combination `w` of the basis with `‖x - w‖ < ‖x‖` has the norm of `x`.
+  obtain ⟨w, hw, hxw⟩ :=
+    Metric.mem_closure_iff.1 (he.dense_span.closure_eq ▸ Set.mem_univ x) _ hpos
+  rw [dist_eq_norm] at hxw
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hw
+  have hxc := IsUltrametricDist.norm_eq_of_norm_sub_lt_left hxw
+  rw [Finsupp.sum, he.isOrthonormalFamily.norm_sum_smul] at hxc
+  rcases c.support.eq_empty_or_nonempty with hs | hs
+  · exact ⟨0, by simp [hxc, hs]⟩
+  obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_sup _ hs fun i ↦ ‖c i‖₊
+  exact ⟨c i, by rw [hxc, hi, coe_nnNorm]⟩
 
 section Repr
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.RingTheory.Adjoin.FG
@@ -25,6 +26,14 @@ bald subring (`Set.Finite.isBald_closure`). So does a set of elements of norm at
 all but finitely many have norm at most some `r < 1` (`TauCeti.isBald_closure_of_finite_lt_norm`),
 and in particular a family of elements of norm at most one that tends to zero along the cofinite
 filter (`TauCeti.isBald_closure_range`).
+
+A subring all of whose norms are norms of elements of a bald subring is bald
+(`Subring.IsBald.of_forall_exists_norm_eq`). In an ultrametric normed field every subring `S` lies
+in a closed subring with the same norms in which the elements of norm one are invertible
+(`Subring.exists_le_isClosed_forall_inv_mem`): the closure of the localisation of `S` at its
+elements of norm one. So a bald subring of the closed unit ball may be replaced by a complete bald
+subring whose residue ring is a field; this is the form used in Bosch's lifting theorem
+`TauCeti.ResidueModule.isOrthonormalBasis_of_isBald`.
 
 ## References
 
@@ -57,6 +66,80 @@ theorem isBald_def {S : Subring R} : S.IsBald ↔ ∃ ε < 1, ∀ a ∈ S, ‖a�
 theorem IsBald.mono {S T : Subring R} (hT : T.IsBald) (h : S ≤ T) : S.IsBald :=
   let ⟨ε, hε, hT⟩ := isBald_def.1 hT
   isBald_def.2 ⟨ε, hε, fun a ha ↦ hT a (h ha)⟩
+
+/-- A subring whose norms are all norms of elements of a bald subring is bald. -/
+theorem IsBald.of_forall_exists_norm_eq {S T : Subring R} (hS : S.IsBald)
+    (h : ∀ a ∈ T, ∃ b ∈ S, ‖a‖ = ‖b‖) : T.IsBald := by
+  obtain ⟨ε, hε, hS⟩ := isBald_def.1 hS
+  refine isBald_def.2 ⟨ε, hε, fun a ha ha1 ↦ ?_⟩
+  obtain ⟨b, hb, hab⟩ := h a ha
+  rw [hab] at ha1 ⊢
+  exact hS b hb ha1
+
+section Field
+
+variable {K : Type*} [NormedField K] [IsUltrametricDist K]
+
+/-- **Closed subrings with invertible elements of norm one.** Every subring `S` of an ultrametric
+normed field lies in a closed subring `T` in which every element of norm one is invertible, such
+that every norm of an element of `T` is the norm of an element of `S`. So `T` is bald if `S` is
+(`Subring.IsBald.of_forall_exists_norm_eq`), and lies in the closed unit ball if `S` does. For `T`
+one takes the closure of the localisation of `S` at its elements of norm one. -/
+theorem exists_le_isClosed_forall_inv_mem (S : Subring K) :
+    ∃ T : Subring K, S ≤ T ∧ IsClosed (T : Set K) ∧ (∀ a ∈ T, ∃ b ∈ S, ‖a‖ = ‖b‖) ∧
+      ∀ a ∈ T, ‖a‖ = 1 → a⁻¹ ∈ T := by
+  -- The localisation `L` of `S` at its elements of norm one: the `a` with `t * a ∈ S` for some
+  -- `t ∈ S` of norm one.
+  let L : Subring K :=
+    { carrier := {a | ∃ t ∈ S, ‖t‖ = 1 ∧ t * a ∈ S}
+      mul_mem' := by
+        rintro a b ⟨s, hs, hs1, hsa⟩ ⟨t, ht, ht1, htb⟩
+        refine ⟨s * t, S.mul_mem hs ht, by rw [norm_mul, hs1, ht1, one_mul], ?_⟩
+        rw [show s * t * (a * b) = (s * a) * (t * b) by ring]
+        exact S.mul_mem hsa htb
+      one_mem' := ⟨1, S.one_mem, norm_one, by simp⟩
+      add_mem' := by
+        rintro a b ⟨s, hs, hs1, hsa⟩ ⟨t, ht, ht1, htb⟩
+        refine ⟨s * t, S.mul_mem hs ht, by rw [norm_mul, hs1, ht1, one_mul], ?_⟩
+        rw [show s * t * (a + b) = t * (s * a) + s * (t * b) by ring]
+        exact S.add_mem (S.mul_mem ht hsa) (S.mul_mem hs htb)
+      zero_mem' := ⟨1, S.one_mem, norm_one, by simp⟩
+      neg_mem' := by
+        rintro a ⟨s, hs, hs1, hsa⟩
+        exact ⟨s, hs, hs1, by simpa only [mul_neg] using S.neg_mem hsa⟩ }
+  have hLS : S ≤ L := fun a ha ↦ ⟨1, S.one_mem, norm_one, by rwa [one_mul]⟩
+  -- The carrier of `L.topologicalClosure` is, by definition, the closure of `L`.
+  have hT : (L.topologicalClosure : Set K) = _root_.closure (L : Set K) := rfl
+  -- Every element of `L.topologicalClosure` is arbitrarily close to an element of `L`.
+  have hnear {a : K} (ha : a ∈ L.topologicalClosure) {δ : ℝ} (hδ : 0 < δ) :
+      ∃ l ∈ L, ‖a - l‖ < δ := by
+    rw [← SetLike.mem_coe, hT, Metric.mem_closure_iff] at ha
+    obtain ⟨l, hl, hal⟩ := ha δ hδ
+    exact ⟨l, hl, by rwa [← dist_eq_norm]⟩
+  refine ⟨L.topologicalClosure, hLS.trans L.le_topologicalClosure, L.isClosed_topologicalClosure,
+    fun a ha ↦ ?_, fun a ha ha1 ↦ ?_⟩
+  · rcases eq_or_ne a 0 with rfl | ha0
+    · exact ⟨0, S.zero_mem, rfl⟩
+    -- A nonzero `a` has the norm of any `l ∈ L` with `‖a - l‖ < ‖a‖`, and `l` that of `t * l ∈ S`.
+    obtain ⟨l, ⟨t, -, ht1, htl⟩, hal⟩ := hnear ha (norm_pos_iff.2 ha0)
+    refine ⟨t * l, htl, ?_⟩
+    rw [norm_mul, ht1, one_mul, IsUltrametricDist.norm_eq_of_norm_sub_lt_left hal]
+  · -- Approximate `a⁻¹` by `l⁻¹`, where `l ∈ L` is within `min δ 1` of `a`, so `‖l‖ = 1`.
+    have ha0 : a ≠ 0 := norm_ne_zero_iff.1 (ha1 ▸ one_ne_zero)
+    rw [← SetLike.mem_coe, hT, Metric.mem_closure_iff]
+    intro δ hδ
+    obtain ⟨l, ⟨t, ht, ht1, htl⟩, hal⟩ := hnear ha (lt_min hδ one_pos)
+    have hl1 : ‖l‖ = 1 :=
+      (IsUltrametricDist.norm_eq_of_norm_sub_lt_left ((hal.trans_le (min_le_right _ _)).trans_eq
+        ha1.symm)).symm.trans ha1
+    have hl0 : l ≠ 0 := norm_ne_zero_iff.1 (hl1 ▸ one_ne_zero)
+    refine ⟨l⁻¹, ⟨t * l, htl, by rw [norm_mul, ht1, hl1, one_mul], ?_⟩, ?_⟩
+    · rwa [mul_assoc, mul_inv_cancel₀ hl0, mul_one]
+    · rw [dist_eq_norm, inv_sub_inv ha0 hl0, norm_div, norm_mul, ha1, hl1, mul_one, div_one,
+        norm_sub_rev]
+      exact hal.trans_le (min_le_left _ _)
+
+end Field
 
 end Subring
 
