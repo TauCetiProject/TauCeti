@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Monotone.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.Linearized.Reverse
+import TauCeti.Geometry.Symplectic.Floer.Cap.Monotone.SignedOrbit
 
 /-!
 # Contractible orbits read in the positive end charts of the pair of pants
@@ -21,10 +20,10 @@ This file translates between the two.
 
 Reading a contractible one-periodic orbit `x` of `H_q` with the time `±t` of the end gives a
 contractible one-periodic orbit of `H'_q`, and this is a bijection
-(`TauCeti.SmoothTwoForm.positiveEndOrbit`). It preserves nondegeneracy. On the output it is the
-reflection `t ↦ x (1 - t)`, since `H_∞` has period one, so in a closed spherically monotone manifold
-it multiplies the augmented action by the sign of the end, and it changes the sign of the grading,
-and so preserves its parity.
+(`TauCeti.SmoothTwoForm.positiveEndOrbit`). It preserves nondegeneracy. In a closed spherically
+monotone manifold it multiplies the augmented action by the sign of the end, and it preserves the
+parity of the grading. These are the statements of
+`TauCeti.Geometry.Symplectic.Floer.Cap.Monotone.SignedOrbit`, for the sign of the end `q`.
 
 ## Main definitions
 
@@ -62,57 +61,36 @@ section Orbits
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
 
+omit [TopologicalSpace M] in
+/-- The positive end Hamiltonian as the Hamiltonian `ε H_q(ε t)`, for the sign `ε` of the end. -/
+private theorem positiveEndHamiltonian_eq (H : Puncture → ℝ → M → ℝ) (q : Puncture) :
+    positiveEndHamiltonian H q = fun t y ↦ q.endSign * H q (q.endSign * t) y :=
+  funext₂ (positiveEndHamiltonian_apply H q)
+
 /-- **Contractible orbits read in the positive end chart.** The contractible one-periodic orbits of
 `H_q` correspond to those of the positive end Hamiltonian `H'_q(t) = ±H_q(±t)`: the orbit `x` is
-read as `t ↦ x (±t)`, with the sign of the end. -/
+read as `t ↦ x (±t)`, with the sign of the end. This is `TauCeti.SmoothTwoForm.signedOrbit` for that
+sign. -/
 def positiveEndOrbit (ω : SmoothTwoForm I M) (H : Puncture → ℝ → M → ℝ) (q : Puncture) :
     contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 ≃
       contractiblePeriodicSolutions
-        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 where
-  toFun x := ⟨fun t ↦ x.val (q.endSign * t),
-    mem_contractiblePeriodicSolutions_positiveEndHamiltonian_iff.2 (by
-      simpa only [endSign_mul_endSign_mul] using x.property)⟩
-  invFun x := ⟨fun t ↦ x.val (q.endSign * t),
-    mem_contractiblePeriodicSolutions_positiveEndHamiltonian_iff.1 x.property⟩
-  left_inv x := Subtype.ext (funext fun t ↦ by simp only [endSign_mul_endSign_mul])
-  right_inv x := Subtype.ext (funext fun t ↦ by simp only [endSign_mul_endSign_mul])
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 :=
+  (signedOrbit ω (H q) q.endSign_mul_self).trans <|
+    Set.equivOfEq (by rw [positiveEndHamiltonian_eq])
 
 variable {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {q : Puncture}
 
 @[simp]
 theorem positiveEndOrbit_apply
     (x : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1) (t : ℝ) :
-    (positiveEndOrbit ω H q x).val t = x.val (q.endSign * t) := (rfl)
+    (positiveEndOrbit ω H q x).val t = x.val (q.endSign * t) :=
+  signedOrbit_apply q.endSign_mul_self x t
 
 @[simp]
 theorem positiveEndOrbit_symm_apply (x : contractiblePeriodicSolutions
       (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) (t : ℝ) :
-    ((positiveEndOrbit ω H q).symm x).val t = x.val (q.endSign * t) := (rfl)
-
-omit [TopologicalSpace M] in
-/-- On an output end, for a Hamiltonian of period one, `H'_q(t) = -H_q(1 - t)`. -/
-private theorem positiveEndHamiltonian_eq_neg_one_sub (hH : Periodic (H q) 1)
-    (hq : q.endSign = -1) (t : ℝ) : positiveEndHamiltonian H q t = -H q (1 - t) := by
-  rw [positiveEndHamiltonian_of_endSign_eq_neg_one H hq, hH.sub_eq']
-  rfl
-
-/-- On an output end, for a Hamiltonian of period one, the Hamiltonian vector fields of `H'_q` are
-those of `H_q` run backwards. -/
-private theorem hamiltonianVectorField_positiveEndHamiltonian_eq_neg (hH : Periodic (H q) 1)
-    (hq : q.endSign = -1) (t : ℝ) (y : M) :
-    ω.hamiltonianVectorField (positiveEndHamiltonian H q t) y =
-      -ω.hamiltonianVectorField (H q (1 - t)) y := by
-  rw [positiveEndHamiltonian_eq_neg_one_sub hH hq, hamiltonianVectorField_neg]
-
-/-- On an output end, for a Hamiltonian of period one, an orbit of `H_q` is read in the positive end
-chart as the reflected orbit `t ↦ x (1 - t)`. -/
-private theorem positiveEndOrbit_eq_reflectOrbit (hH : Periodic (H q) 1) (hq : q.endSign = -1)
-    (x : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1) :
-    positiveEndOrbit ω H q x =
-      reflectOrbit (hamiltonianVectorField_positiveEndHamiltonian_eq_neg hH hq) x := by
-  refine Subtype.ext (funext fun t ↦ ?_)
-  rw [positiveEndOrbit_apply, reflectOrbit_apply, hq, neg_one_mul,
-    (periodic_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset x.property)).sub_eq']
+    ((positiveEndOrbit ω H q).symm x).val t = x.val (q.endSign * t) :=
+  signedOrbit_symm_apply q.endSign_mul_self _ t
 
 /-- **An orbit of `H'_q` is nondegenerate if the corresponding orbit of `H_q` is**, in a closed
 manifold and for a smooth Hamiltonian `H_q` of period one. A one-periodic orbit `x` of `H'_q` is
@@ -130,22 +108,9 @@ theorem isNondegenerateFixedPt_positiveEndHamiltonian_of_isNondegenerateFixedPt
       (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H q t)) 0 1) (x 0)) :
     IsNondegenerateFixedPt I (timeDependentFlowOf
       (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 1) (x 0) := by
-  rcases q.endSign_eq_one_or_eq_neg_one with hq | hq
-  · rw [positiveEndHamiltonian_of_endSign_eq_one H hq]
-    exact hnd
-  · have hy := mem_periodicSolutions_comp_endSign_mul hx
-    have hX := (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl hHs).of_le
-      (show (1 : WithTop ℕ∞) ≤ (⊤ : ℕ∞) by simp)
-    have hnd' : IsNondegenerateFixedPt I
-        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H q t)) 0 1)
-        (x (q.endSign * 0)) := by
-      rwa [mul_zero]
-    have h := hnd'.reverse (γ := fun t ↦ x (q.endSign * t)) hX
-      (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX)
-      ((hω.contMDiff_hamiltonianVectorField_uncurry le_rfl
-        (contMDiff_uncurry_positiveEndHamiltonian hHs)).of_le (by simp))
-      (hamiltonianVectorField_positiveEndHamiltonian_eq_neg hH hq) hy
-    simpa only [mul_zero] using h
+  simp only [positiveEndHamiltonian_eq]
+  exact isNondegenerateFixedPt_sign_mul q.endSign_mul_self hω hH hHs
+    (mem_periodicSolutions_comp_endSign_mul hx) hnd
 
 end Orbits
 
@@ -177,64 +142,35 @@ theorem augmentedAction_positiveEndOrbit
     (hmon : ∀ s ∈ sphericalClasses M 1, a s = τ * c s) :
     augmentedAction τ hσ ha hc (contMDiff_uncurry_positiveEndHamiltonian hHs)
       (positiveEndOrbit σ H q x) = q.endSign * augmentedAction τ hσ ha hc hHs x := by
-  rcases q.endSign_eq_one_or_eq_neg_one with hq | hq
-  · -- On an input end the two Hamiltonians and the two orbits are equal.
-    have key {H' : ℝ → M → ℝ} (h : H' = H q)
-        (hH' : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry H'))
-        (x' : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H' t)) 1)
-        (hx' : x'.val = x.val) :
-        augmentedAction τ hσ ha hc hH' x' = augmentedAction τ hσ ha hc hHs x := by
-      subst h
-      rw [Subtype.ext hx']
-    rw [hq, one_mul]
-    exact key (positiveEndHamiltonian_of_endSign_eq_one H hq) _ _
-      (funext fun t ↦ by rw [positiveEndOrbit_apply, hq, one_mul])
-  · rw [positiveEndOrbit_eq_reflectOrbit hH hq, hq, neg_one_mul]
-    exact augmentedAction_reflectOrbit hσ ha hc hHs hmon _
-      (fun t y ↦ congrFun (positiveEndHamiltonian_eq_neg_one_sub hH hq t) y) _ x hx
+  have key {H' : ℝ → M → ℝ} (h : H' = fun t y ↦ q.endSign * H q (q.endSign * t) y)
+      (hH' : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry H'))
+      (x' : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H' t)) 1)
+      (hx' : ∀ t, x'.val t = x.val (q.endSign * t)) :
+      augmentedAction τ hσ ha hc hH' x' = q.endSign * augmentedAction τ hσ ha hc hHs x := by
+    subst h
+    obtain rfl : x' = signedOrbit σ (H q) q.endSign_mul_self x := Subtype.ext <|
+      funext fun t ↦ (hx' t).trans (signedOrbit_apply _ x t).symm
+    exact augmentedAction_signedOrbit _ hσ hH hHs hx ha hc hmon
+  exact key (positiveEndHamiltonian_eq H q) _ _ (positiveEndOrbit_apply x)
 
 /-- **The parity of the grading of an orbit does not change when it is read in the positive end
-chart**, whatever the caps: on an input end the gradings of the same cap agree, and on the output
-end reflection changes the sign. -/
+chart**, whatever the caps. -/
 theorem even_hamiltonianGrading_positiveEndOrbit_sub
     (hc : ∀ y b, c (hurewiczIntHom M y 1 b) = hσ.isNondegenerate.firstChernHom y b)
     (κ' : OrbitCapClass a c (positiveEndOrbit σ H q x)) (κ : OrbitCapClass a c x) :
     Even (CappedOrbit.hamiltonianGrading hσ hc (contMDiff_uncurry_positiveEndHamiltonian hHs)
       ⟨positiveEndOrbit σ H q x, κ'⟩ - CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩) := by
-  rcases q.endSign_eq_one_or_eq_neg_one with hq | hq
-  · have key {H' : ℝ → M → ℝ} (h : H' = H q)
-        (hH' : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry H'))
-        (x' : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H' t)) 1)
-        (hx' : x'.val = x.val) (k : OrbitCapClass a c x') :
-        Even (CappedOrbit.hamiltonianGrading hσ hc hH' ⟨x', k⟩ -
-          CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩) := by
-      subst h
-      obtain rfl : x' = x := Subtype.ext hx'
-      exact CappedOrbit.even_hamiltonianGrading_sub hσ hc hH' k κ
-    exact key (positiveEndHamiltonian_of_endSign_eq_one H hq) _ _
-      (funext fun t ↦ by rw [positiveEndOrbit_apply, hq, one_mul]) κ'
-  · have hX := hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl hHs
-    have hH' := contMDiff_uncurry_positiveEndHamiltonian hHs
-    -- The reflected cap has the opposite grading, and other caps have gradings of the same parity.
-    have key (x' : contractiblePeriodicSolutions
-          (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1)
-        (k : OrbitCapClass a c x') (p : CappedOrbit a c
-          fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) (hp : p.1 = x')
-        (hpμ : CappedOrbit.hamiltonianGrading hσ hc hH' p =
-          -CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩) :
-        Even (CappedOrbit.hamiltonianGrading hσ hc hH' ⟨x', k⟩ -
-          CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩) := by
-      subst hp
-      have h := CappedOrbit.even_hamiltonianGrading_sub hσ hc hH' k p.2
-      rw [Sigma.eta, hpμ] at h
-      rw [Int.even_iff] at h ⊢
-      lia
-    exact key _ κ' (CappedOrbit.reflect
-      (hamiltonianVectorField_positiveEndHamiltonian_eq_neg hH hq) ⟨x, κ⟩)
-      ((CappedOrbit.reflect_fst _ _).trans (positiveEndOrbit_eq_reflectOrbit hH hq x).symm)
-      (CappedOrbit.grading_reflect _ hX _ hσ _ _ _ _ hc
-        (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace (hX.of_le (by simp)))
-        _ hx)
+  have key {H' : ℝ → M → ℝ} (h : H' = fun t y ↦ q.endSign * H q (q.endSign * t) y)
+      (hH' : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry H'))
+      (x' : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H' t)) 1)
+      (hx' : ∀ t, x'.val t = x.val (q.endSign * t)) (k : OrbitCapClass a c x') :
+      Even (CappedOrbit.hamiltonianGrading hσ hc hH' ⟨x', k⟩ -
+        CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩) := by
+    subst h
+    obtain rfl : x' = signedOrbit σ (H q) q.endSign_mul_self x := Subtype.ext <|
+      funext fun t ↦ (hx' t).trans (signedOrbit_apply _ x t).symm
+    exact even_hamiltonianGrading_signedOrbit_sub _ hσ hH hHs hx hc k κ
+  exact key (positiveEndHamiltonian_eq H q) _ _ (positiveEndOrbit_apply x) κ'
 
 end Monotone
 

@@ -45,6 +45,11 @@ In the namespace `TauCeti.Manifold.IsWarpedProduct`:
 * `exists_isLeviCivitaConnection_warpedProdTangentSpace`: the same without assumptions on the
   warping function and the metrics of the factors, for a suitable smooth warping function.
 
+In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
+
+* `isLeviCivitaConnection_prodTangentSpace_leviCivitaConnection`: the Levi-Civita connection of a
+  Riemannian product is one of the orthogonal product of the associated nondegenerate metrics.
+
 ## References
 
 * B. O'Neill, *Semi-Riemannian Geometry*, Academic Press (1983), Chapter 7, Proposition 35.
@@ -185,5 +190,20 @@ theorem _root_.TauCeti.Manifold.IsWarpedProduct.exists_isLeviCivitaConnection_wa
   have := h'.isContMDiffRiemannianBundle_base (n := ∞) p.2
   have := h'.isContMDiffRiemannianBundle_fiber (n := ∞) (hf'₀ p.1)
   exact ⟨f', hf', hf'₀, ‹_›, ‹_›, hff', h'.isLeviCivitaConnection_warpedProdTangentSpace hf' hf'₀⟩
+
+variable (I M J N) in
+open scoped TauCeti in
+/-- The Levi-Civita connection of the Riemannian product `M × N` is a Levi-Civita connection of the
+orthogonal product of the metrics of `M` and `N` viewed as nondegenerate metrics. This reduces
+statements on Riemannian products to those on nondegenerate metrics. -/
+theorem isLeviCivitaConnection_prodTangentSpace_leviCivitaConnection
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)] :
+    ((ofRiemannianBundle I M).prodTangentSpace (ofRiemannianBundle J N)).IsLeviCivitaConnection
+      (CovariantDerivative.leviCivitaConnection (I.prod J) (M × N)) := by
+  rw [prodTangentSpace_ofRiemannianBundle]
+  exact isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection (I.prod J) (M × N)
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

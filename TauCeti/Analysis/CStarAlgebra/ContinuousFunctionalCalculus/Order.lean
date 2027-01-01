@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 public import Mathlib.Analysis.Convex.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
@@ -34,6 +35,9 @@ algebras with a real continuous functional calculus (`IsStrictlyPositive.add_non
   nonnegative element to a strictly positive element (on either side) yields a strictly positive
   element in any real-CFC star-ordered algebra.
 * `TauCeti.convex_setOf_isStrictlyPositive`: `{p : A | IsStrictlyPositive p}` is convex over `ℝ`.
+* `CStarAlgebra.norm_mem_quasispectrum_of_nonneg`: the norm of a nonnegative element of a
+  C⋆-algebra, unital or not, belongs to its quasispectrum.
+* `CStarAlgebra.star_mul_self_mul_self_le`: `(a⋆a)² ≤ ‖a‖² • a⋆a` in a C⋆-algebra, unital or not.
 * `IsSelfAdjoint.le_norm_smul_one`: a self-adjoint element of a unital C⋆-algebra is at most
   its norm times `1`.
 -/
@@ -129,3 +133,21 @@ theorem TauCeti.eq_algebraMap_norm_of_nonneg {A : Type*} [CStarAlgebra A] [Parti
     simpa [spectrum.scalar_eq] using
       spectrum.algebraMap_mem ℂ (CStarAlgebra.norm_mem_spectrum_of_nonneg _ hx)
   exact congrArg (algebraMap ℂ A) hz.symm
+
+/-- The norm of a nonnegative element of a C⋆-algebra, unital or not, belongs to its
+quasispectrum. -/
+theorem CStarAlgebra.norm_mem_quasispectrum_of_nonneg {A : Type*} [NonUnitalCStarAlgebra A]
+    [PartialOrder A] [StarOrderedRing A] {x : A} (hx : 0 ≤ x) : ‖x‖ ∈ quasispectrum ℝ x := by
+  obtain ⟨y, hy, h⟩ := (NonUnitalIsometricContinuousFunctionalCalculus.isGreatest_norm_quasispectrum
+    (𝕜 := ℝ) x (.of_nonneg hx)).1
+  dsimp only at h
+  rwa [← h, Real.norm_of_nonneg (quasispectrum_nonneg_of_nonneg x hx y hy)]
+
+/-- In a C⋆-algebra, unital or not, the square of `star a * a` is at most `‖a‖ ^ 2` times it. -/
+theorem CStarAlgebra.star_mul_self_mul_self_le {A : Type*} [NonUnitalCStarAlgebra A]
+    [PartialOrder A] [StarOrderedRing A] (a : A) :
+    star a * a * (star a * a) ≤ ‖a‖ ^ 2 • (star a * a) := by
+  have h := CStarAlgebra.star_left_conjugate_le_norm_smul a (a * star a) (.mul_star_self a)
+  rw [CStarRing.norm_self_mul_star, ← sq] at h
+  simpa only [mul_assoc] using h
+

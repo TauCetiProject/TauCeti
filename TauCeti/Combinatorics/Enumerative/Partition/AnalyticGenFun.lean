@@ -45,6 +45,7 @@ coefficients are determined by the formal identity `(∑ p(n) Xⁿ) ∏_{k ≥ 1
 * `TauCeti.partitionGenFun_eq_exp_tsum`: there `P(q) = exp (∑_{k ≥ 1} qᵏ / (k (1 - qᵏ)))`.
 * `TauCeti.summable_norm_coeff_partCountGenFun_smul_pow`: the formal series `∑ p(n) Xⁿ` is
   absolutely summable on the open unit disc.
+* `TauCeti.tendsto_card_partition_add_mul_pow`: `p(n + m) xⁿ → 0` as `n → ∞`, for `|x| < 1`.
 * `TauCeti.norm_partitionGenFun_le`: `‖P(q)‖ ≤ ‖P(‖q‖)‖`.
 * `TauCeti.inv_one_sub_le_re_partitionGenFun`, `TauCeti.tendsto_re_partitionGenFun_nhdsLT_one`:
   `(1 - x)⁻¹ ≤ P(x)` on `[0, 1)`, so `P(x) → +∞` as `x → 1⁻`.
@@ -162,6 +163,20 @@ theorem hasSum_partitionGenFun_ofReal {x : ℝ} (hx : |x| < 1) :
     exact_mod_cast (hasSum_partitionGenFun hq).summable
   rw [partitionGenFun_ofReal_eq_tsum, Complex.ofReal_re]
   exact hs.hasSum
+
+open scoped Topology in
+/-- **Partition numbers grow subexponentially.** For `|x| < 1` and a fixed `m`, the products
+`p(n + m) xⁿ` tend to zero as `n → ∞`. -/
+theorem tendsto_card_partition_add_mul_pow {x : ℝ} (hx : |x| < 1) (m : ℕ) :
+    Tendsto (fun n : ℕ ↦ (Fintype.card (n + m).Partition : ℝ) * x ^ n) atTop (𝓝 0) := by
+  rcases eq_or_ne x 0 with rfl | hx₀
+  · refine tendsto_const_nhds.congr' ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
+    simp only [zero_pow hn, mul_zero]
+  · have h := ((tendsto_add_atTop_iff_nat m).2
+      (hasSum_partitionGenFun_ofReal hx).summable.tendsto_atTop_zero).mul_const (x ^ m)⁻¹
+    rw [zero_mul] at h
+    refine h.congr fun n ↦ ?_
+    rw [pow_add, ← mul_assoc, mul_inv_cancel_right₀ (pow_ne_zero m hx₀)]
 
 /-- For `‖q‖ < 1` the formal partition series `∑ p(n) Xⁿ` is absolutely summable at `q`. -/
 theorem summable_norm_coeff_partCountGenFun_smul_pow {q : ℂ} (hq : ‖q‖ < 1) :

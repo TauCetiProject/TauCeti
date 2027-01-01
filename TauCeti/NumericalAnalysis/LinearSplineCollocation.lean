@@ -171,9 +171,7 @@ theorem IsPiecewiseLinearInterpolation.norm_sub_le (hab : a < b) (ht : StrictMon
     ‖P φ - φ‖ ≤ ε := by
   obtain ⟨s₀⟩ : Nonempty (Icc a b) := ⟨⟨a, left_mem_Icc.2 hab.le⟩⟩
   have hε : 0 ≤ ε := by
-    obtain ⟨i, hi₁, hi₂⟩ :=
-      exists_mem_Icc_castSucc_succ_of_map_zero_of_map_last hab.ne ht0 ht1 s₀.property
-    have h0 : (0 : ℝ) ≤ h := (sub_nonneg.2 (hi₁.trans hi₂)).trans (hwidth i)
+    have h0 := nonneg_of_forall_succ_sub_castSucc_le hab ht0 ht1 hwidth
     simpa using hφ s₀ s₀ (by simpa using h0)
   have hmem := ht.monotone.mem_Icc_of_map_zero_of_map_last ht0 ht1
   rw [ContinuousMap.norm_le _ hε]

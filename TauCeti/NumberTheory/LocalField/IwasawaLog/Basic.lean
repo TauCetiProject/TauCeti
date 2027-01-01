@@ -33,7 +33,9 @@ on `unitFiltration K i` and has image `𝓂[K] ^ i` in `K`.
 ## Main results
 
 * `TauCeti.existsUnique_isIwasawaLog_of_finiteDimensional` gives existence and uniqueness on
-  finite normed extensions of `ℚ_[p]`.
+  finite normed extensions of `ℚ_[p]`, and
+  `TauCeti.isIwasawaLog_localIwasawaLog_of_finiteDimensional` identifies the logarithm as
+  `TauCeti.localIwasawaLog`.
 * `TauCeti.IsIwasawaLog.map_algHom_of_finiteDimensional` identifies the restriction along
   an embedding of a finite extension with its intrinsic logarithm.
 * `TauCeti.localIwasawaLog_norm_eq_trace` carries relative norms to traces, including at zero, and
@@ -69,6 +71,13 @@ theorem existsUnique_isIwasawaLog_of_finiteDimensional (p : ℕ) [Fact p.Prime] 
   have := FiniteDimensional.completeSpace ℚ_[p] K
   exact existsUnique_isIwasawaLog (hasIwasawaDecomposition_finiteDimensional p K)
 
+/-- On a finite normed extension of the p-adics, `localIwasawaLog` is an Iwasawa logarithm. -/
+theorem isIwasawaLog_localIwasawaLog_of_finiteDimensional (p : ℕ) [Fact p.Prime] (K : Type*)
+    [NormedField K] [NormedAlgebra ℚ_[p] K] [FiniteDimensional ℚ_[p] K] :
+    IsIwasawaLog p (localIwasawaLog p K) := by
+  have := FiniteDimensional.completeSpace ℚ_[p] K
+  exact isIwasawaLog_localIwasawaLog (hasIwasawaDecomposition_finiteDimensional p K)
+
 /-- An Iwasawa logarithm restricts along any p-adic embedding of a finite extension to
 the intrinsic logarithm of that extension. In particular it preserves the embedded field. -/
 theorem IsIwasawaLog.map_algHom_of_finiteDimensional {p : ℕ} [Fact p.Prime]
@@ -89,7 +98,7 @@ theorem localIwasawaLog_norm_eq_trace (p : ℕ) [Fact p.Prime] (F : Type*) {E : 
     [Algebra F E] [FiniteDimensional ℚ_[p] E] (x : E) :
     localIwasawaLog p F (Algebra.norm F x) = Algebra.trace F E (localIwasawaLog p E x) := by
   -- Uniqueness of the map from the p-adics makes the scalar actions compatible.
-  have := subsingleton_ringHom_padic_of_finiteDimensional p E
+  have := subsingleton_ringHom_padic_of_isReduced p E
   have : IsScalarTower ℚ_[p] F E := IsScalarTower.of_algebraMap_eq' (Subsingleton.elim _ _)
   have := FiniteDimensional.right ℚ_[p] F E
   rcases eq_or_ne x 0 with rfl | hx
@@ -120,7 +129,7 @@ theorem IsIwasawaLog.map_norm_eq_trace {p : ℕ} [Fact p.Prime] {F E : Type*}
     [Algebra F E] [FiniteDimensional ℚ_[p] E] {L_F : F → F} {L_E : E → E}
     (hF : IsIwasawaLog p L_F) (hE : IsIwasawaLog p L_E) (x : E) :
     L_F (Algebra.norm F x) = Algebra.trace F E (L_E x) := by
-  have := subsingleton_ringHom_padic_of_finiteDimensional p E
+  have := subsingleton_ringHom_padic_of_isReduced p E
   have : IsScalarTower ℚ_[p] F E := IsScalarTower.of_algebraMap_eq' (Subsingleton.elim _ _)
   have := FiniteDimensional.left ℚ_[p] F E
   -- Restriction along the identity compares each logarithm with the canonical one.

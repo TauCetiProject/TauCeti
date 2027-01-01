@@ -165,14 +165,8 @@ theorem mapIncidenceLocus_map (g : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) (f :
   algebraize [g.toRingHom]
   -- `algebraize` makes `g` the structure map of `B` as an `A`-algebra
   have hg : IsScalarTower.toAlgHom R A B = g := AlgHom.ext fun _ ↦ rfl
-  have hP := map_toAlgHom_toSubmodule (B := B) P
-  rw [hg] at hP
   -- the quotient by the base change of `P` is the base change of the quotient by `P`
-  let e : ((B ⊗[R] M') ⧸ (map g P).toSubmodule) ≃ₗ[B]
-      B ⊗[A] ((A ⊗[R] M') ⧸ P.toSubmodule) :=
-    (Submodule.quotEquivOfEq _ _ hP).trans
-      ((baseChangeMkQ B P.toSubmodule).quotKerEquivOfSurjective
-        (baseChangeMkQ_surjective P.toSubmodule))
+  let e := quotientMapEquiv g P
   -- under `e`, the image of the base change of `N` is spanned by the image of that of `N`
   have himage : ((map g N).toSubmodule.map ((map g P).toSubmodule.mkQ ∘ₗ f.baseChange B)).map
       (e : _ →ₗ[B] _) = Submodule.span B (TensorProduct.mk A B _ 1 ''
@@ -181,7 +175,7 @@ theorem mapIncidenceLocus_map (g : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) (f :
     rw [map_toSubmodule_eq_span g N, Submodule.map_span, Submodule.map_span]
     simp only [Submodule.map_coe, Set.image_image]
     refine congrArg _ (Set.image_congr fun x _ ↦ ?_)
-    simp [e, ← hg, ← LinearMap.rTensor_baseChange]
+    simp [e, ← LinearMap.rTensor_baseChange]
   rw [mapIncidenceLocus_def, ← Submodule.minorsIdeal_map_equiv e, himage,
     (TensorProduct.isBaseChange A _ B).minorsIdeal_one_span_image, mapIncidenceLocus_def, ← hg,
     ← IsScalarTower.coe_toAlgHom R A B]

@@ -7,85 +7,111 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrability.PosLog
 public import Mathlib.MeasureTheory.Integral.CircleAverage
-import TauCeti.Topology.MetricSpace.Pseudo.Defs
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.MeasureTheory.Integral.Circle.Average
+import TauCeti.MeasureTheory.Integral.Circle.Measure
 
 /-!
 # Circle averages of `log⁺ ‖f‖⁻¹` and `|log ‖f‖|`, and a Fatou bound
 
-For `f` meromorphic on a circle, `log⁺ ‖f‖⁻¹ = log⁺ ‖f‖ - log ‖f‖` is circle integrable, and its
-circle average is the difference of the circle averages of `log⁺ ‖f‖` and of `log ‖f‖`. This is the
-identity `ValueDistribution.proximity_sub_proximity_inv_eq_circleAverage` of Nevanlinna theory, for
-a function meromorphic only on the circle and a circle with arbitrary centre. Adding the circle
-average of `log⁺ ‖f‖` computes the circle average of `|log ‖f‖|`.
+Whenever `log g` is circle integrable on `sphere c |r|`, both `log⁺ g` and
+`log⁺ g⁻¹ = log⁺ g - log g` are circle integrable there, the circle average of `log⁺ g⁻¹` is the
+difference of the circle averages of `log⁺ g` and `log g`, and the circle average of `|log g|` is
+twice that of `log⁺ g` minus that of `log g`. Specializing to `g = ‖f‖` for a function `f : ℂ → E`
+meromorphic on `sphere c |r|` gives the local version of
+`ValueDistribution.proximity_sub_proximity_inv_eq_circleAverage` for arbitrary centre and
+normed-space codomain, together with the circle average of `|log ‖f‖|` and the lower Lebesgue
+integral of `log⁺ ‖f‖⁻¹` over one period.
 
-Since `log⁺ ‖f‖⁻¹` is nonnegative, the same identity also computes its lower Lebesgue integral
-over one period. Fatou's lemma then bounds the measure of angles where values on a sequence of
-circles approach zero through nonzero values; this last result only needs circle integrability.
+Fatou's lemma and `2π`-periodicity then show that if `log⁺ ‖f‖⁻¹` is circle integrable with
+bounded averages on the circles of radii `ρ i` frequently along a countably generated filter `l`,
+then the set of all angles `θ` at which `f (circleMap c (ρ i) θ)` tends to `0` through nonzero
+values along `l` is null.
 
 ## Main results
 
-* `MeromorphicOn.circleIntegrable_posLog_inv_norm` — `log⁺ ‖f‖⁻¹` is circle integrable.
 * `ContinuousOn.circleIntegrable_posLog_norm` — `log⁺ ‖f‖` is circle integrable when `f` is
   continuous on the circle.
-* `DifferentiableOn.circleIntegrable_posLog_norm` — `log⁺ ‖f‖` is circle integrable on every
-  circle inside a disc on which `f` is holomorphic.
 * `CircleIntegrable.circleAverage_posLog_norm_sub_const_le` — circle averages of `log⁺ ‖f - a‖`
-  are at most those of `log⁺ ‖f‖` plus `log⁺ ‖a‖ + log 2`.
-* `MeromorphicOn.circleAverage_posLog_inv_norm` — the circle average of `log⁺ ‖f‖⁻¹` is the
-  difference of the circle averages of `log⁺ ‖f‖` and of `log ‖f‖`.
+  are at most those of `log⁺ ‖f‖` plus `log⁺ ‖a‖ + log 2`, provided `log⁺ ‖f‖` is circle
+  integrable.
+* `CircleIntegrable.posLog_of_log` and `CircleIntegrable.posLog_inv_of_log` — if `log g` is circle
+  integrable, then so are `log⁺ g` and `log⁺ g⁻¹`.
+* `CircleIntegrable.circleAverage_posLog_inv` — if `log g` is circle integrable, then the circle
+  average of `log⁺ g⁻¹` is the difference of the circle averages of `log⁺ g` and `log g`.
 * `CircleIntegrable.circleAverage_abs_log` — if `log g` is circle integrable, then the circle
   average of `|log g|` is twice that of `log⁺ g` minus that of `log g`.
+* `MeromorphicOn.circleIntegrable_posLog_inv_norm` — `log⁺ ‖f‖⁻¹` is circle integrable.
+* `MeromorphicOn.circleAverage_posLog_inv_norm` — the circle average of `log⁺ ‖f‖⁻¹` is the
+  difference of the circle averages of `log⁺ ‖f‖` and of `log ‖f‖`.
 * `MeromorphicOn.circleAverage_abs_log_norm` — the circle average of `|log ‖f‖|` is twice that of
   `log⁺ ‖f‖` minus that of `log ‖f‖`.
 * `MeromorphicOn.lintegral_ofReal_posLog_inv_norm_circleMap` — the lower Lebesgue integral of
   `log⁺ ‖f‖⁻¹` over one period of the circle is `2π` times that difference.
-* `TauCeti.volume_setOf_tendsto_circleMap_nhdsNE_zero` — bounded circle averages of
-  `log⁺ ‖f‖⁻¹` force the angles with nonzero radial values tending to zero to be null.
+* `Filter.Frequently.volume_setOf_tendsto_circleMap_nhdsNE_zero` — if `log⁺ ‖f‖⁻¹` is circle
+  integrable with bounded averages on the circles of radii `ρ i` frequently along a countably
+  generated filter, then the angles at which the values of `f` on these circles tend to `0` through
+  nonzero values along that filter form a null set.
 -/
 
 public section
 
 open MeasureTheory Metric Set Real
 
-variable {f : ℂ → ℂ} {c : ℂ} {r : ℝ}
-
-/-- `log⁺ ‖f‖⁻¹ = log⁺ ‖f‖ - log ‖f‖`, as functions. -/
-private lemma posLog_inv_norm_eq_sub (f : ℂ → ℂ) :
-    (fun z ↦ log⁺ ‖f z‖⁻¹) = (fun z ↦ log⁺ ‖f z‖) - fun z ↦ Real.log ‖f z‖ := by
-  funext z
-  simp only [Pi.sub_apply]
-  linarith [posLog_sub_posLog_inv (x := ‖f z‖)]
+variable {c : ℂ} {r : ℝ}
 
 /-- `log⁺ ‖f‖` is circle integrable if `f` is continuous on the circle. -/
+@[fun_prop]
 theorem _root_.ContinuousOn.circleIntegrable_posLog_norm
-    {E : Type*} [SeminormedAddCommGroup E] {f : ℂ → E}
+    {E : Type*} [SeminormedAddGroup E] {f : ℂ → E}
     (hf : ContinuousOn f (sphere c |r|)) :
     CircleIntegrable (fun z ↦ log⁺ ‖f z‖) c r :=
   (continuous_posLog.comp_continuousOn hf.norm).circleIntegrable'
 
-/-- `log⁺ ‖f‖` is circle integrable over every circle inside a disc on which `f` is
-holomorphic. -/
-theorem _root_.DifferentiableOn.circleIntegrable_posLog_norm {R : ℝ}
-    (hf : DifferentiableOn ℂ f (ball c R)) (hr : r ∈ Ioo 0 R) :
-    CircleIntegrable (fun z ↦ log⁺ ‖f z‖) c r :=
-  (hf.continuousOn.mono (Metric.sphere_abs_subset_ball hr)).circleIntegrable_posLog_norm
-
-/-- Circle averages of `log⁺ ‖f - a‖` are at most those of `log⁺ ‖f‖` plus
-`log⁺ ‖a‖ + log 2`, whenever both integrands are circle integrable. -/
+/-- Circle averages of `log⁺ ‖f - a‖` are at most those of `log⁺ ‖f‖` plus `log⁺ ‖a‖ + log 2`,
+provided `log⁺ ‖f‖` is circle integrable. -/
 theorem _root_.CircleIntegrable.circleAverage_posLog_norm_sub_const_le
-    {E : Type*} [SeminormedAddCommGroup E] {f : ℂ → E}
-    (hf : CircleIntegrable (fun z ↦ log⁺ ‖f z‖) c r)
-    (a : E) (hfa : CircleIntegrable (fun z ↦ log⁺ ‖f z - a‖) c r) :
+    {E : Type*} [SeminormedAddGroup E] {f : ℂ → E}
+    (hf : CircleIntegrable (fun z ↦ log⁺ ‖f z‖) c r) (a : E) :
     circleAverage (fun z ↦ log⁺ ‖f z - a‖) c r ≤
       circleAverage (fun z ↦ log⁺ ‖f z‖) c r + (log⁺ ‖a‖ + Real.log 2) := by
   have hadd := circleAverage_add hf (circleIntegrable_const (log⁺ ‖a‖ + Real.log 2) c r)
   rw [circleAverage_const] at hadd
-  rw [← hadd]
-  refine circleAverage_mono hfa (hf.add (circleIntegrable_const _ _ _)) fun z _ ↦ ?_
-  have := Real.posLog_norm_add_le (f z) (-a)
-  simp only [norm_neg, ← sub_eq_add_neg] at this
-  simp only [Pi.add_apply]
-  linarith
+  rw [← hadd, ← integral_circleMeasure, ← integral_circleMeasure]
+  refine integral_mono_of_nonneg (.of_forall fun _ ↦ posLog_nonneg)
+    (integrable_circleMeasure_iff.2 (hf.add (circleIntegrable_const _ _ _)))
+    (.of_forall fun z ↦ ?_)
+  calc log⁺ ‖f z - a‖
+    _ ≤ log⁺ (‖f z‖ + ‖a‖) :=
+        posLog_le_posLog (by linarith [norm_nonneg (f z - a)]) (norm_sub_le _ _)
+    _ ≤ Real.log 2 + log⁺ ‖f z‖ + log⁺ ‖a‖ := posLog_add
+    _ = log⁺ ‖f z‖ + (log⁺ ‖a‖ + Real.log 2) := by ring
+
+/-- If `log g` is circle integrable, then `log⁺ g` is circle integrable. This generalizes the
+argument of Mathlib's `MeromorphicOn.circleIntegrable_posLog_norm`. -/
+theorem _root_.CircleIntegrable.posLog_of_log {g : ℂ → ℝ}
+    (hg : CircleIntegrable (fun z ↦ Real.log (g z)) c r) :
+    CircleIntegrable (fun z ↦ log⁺ (g z)) c r := by
+  simp_rw [← half_mul_log_add_log_abs, mul_add]
+  exact (hg.const_mul _).add (hg.abs.const_mul _)
+
+/-- If `log g` is circle integrable, then `log⁺ g⁻¹` is circle integrable. -/
+theorem _root_.CircleIntegrable.posLog_inv_of_log {g : ℂ → ℝ}
+    (hg : CircleIntegrable (fun z ↦ Real.log (g z)) c r) :
+    CircleIntegrable (fun z ↦ log⁺ (g z)⁻¹) c r := by
+  have h : CircleIntegrable (fun z ↦ Real.log (g z)⁻¹) c r := by
+    simpa only [Real.log_inv, Pi.neg_def] using hg.neg
+  exact h.posLog_of_log
+
+/-- If `log g` is circle integrable, then the circle average of `log⁺ g⁻¹` is the difference of
+the circle averages of `log⁺ g` and of `log g`. -/
+theorem _root_.CircleIntegrable.circleAverage_posLog_inv {g : ℂ → ℝ}
+    (hg : CircleIntegrable (fun z ↦ Real.log (g z)) c r) :
+    circleAverage (fun z ↦ log⁺ (g z)⁻¹) c r =
+      circleAverage (fun z ↦ log⁺ (g z)) c r - circleAverage (fun z ↦ Real.log (g z)) c r := by
+  have h : (fun z ↦ log⁺ (g z)⁻¹) = fun z ↦ log⁺ (g z) - Real.log (g z) :=
+    funext fun z ↦ by linarith [posLog_sub_posLog_inv (x := g z)]
+  rw [h, circleAverage_fun_sub hg.posLog_of_log hg]
 
 /-- If `log g` is circle integrable, then the circle average of `|log g|` is twice the circle
 average of `log⁺ g` minus the circle average of `log g`. -/
@@ -103,24 +129,24 @@ theorem _root_.CircleIntegrable.circleAverage_abs_log {g : ℂ → ℝ}
 
 namespace MeromorphicOn
 
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E}
+
 /-- If `f` is meromorphic on a circle, then `log⁺ ‖f‖⁻¹` is circle integrable there. -/
+@[fun_prop]
 theorem circleIntegrable_posLog_inv_norm (hf : MeromorphicOn f (sphere c |r|)) :
-    CircleIntegrable (fun z ↦ log⁺ ‖f z‖⁻¹) c r := by
-  rw [posLog_inv_norm_eq_sub]
-  exact hf.circleIntegrable_posLog_norm.sub hf.circleIntegrable_log_norm
+    CircleIntegrable (fun z ↦ log⁺ ‖f z‖⁻¹) c r :=
+  hf.circleIntegrable_log_norm.posLog_inv_of_log
 
 /-- If `f` is meromorphic on a circle, then the circle average of `log⁺ ‖f‖⁻¹` is the difference
 of the circle averages of `log⁺ ‖f‖` and of `log ‖f‖`. -/
 theorem circleAverage_posLog_inv_norm (hf : MeromorphicOn f (sphere c |r|)) :
     circleAverage (fun z ↦ log⁺ ‖f z‖⁻¹) c r =
-      circleAverage (fun z ↦ log⁺ ‖f z‖) c r - circleAverage (fun z ↦ Real.log ‖f z‖) c r := by
-  rw [posLog_inv_norm_eq_sub,
-    circleAverage_sub hf.circleIntegrable_posLog_norm hf.circleIntegrable_log_norm]
+      circleAverage (fun z ↦ log⁺ ‖f z‖) c r - circleAverage (fun z ↦ Real.log ‖f z‖) c r :=
+  hf.circleIntegrable_log_norm.circleAverage_posLog_inv
 
 /-- If `f` is meromorphic on a circle, then the circle average of `|log ‖f‖|` is twice the circle
 average of `log⁺ ‖f‖` minus the circle average of `log ‖f‖`. -/
-theorem circleAverage_abs_log_norm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    {f : ℂ → E} (hf : MeromorphicOn f (sphere c |r|)) :
+theorem circleAverage_abs_log_norm (hf : MeromorphicOn f (sphere c |r|)) :
     circleAverage (fun z ↦ |Real.log ‖f z‖|) c r =
       2 * circleAverage (fun z ↦ log⁺ ‖f z‖) c r - circleAverage (fun z ↦ Real.log ‖f z‖) c r :=
   hf.circleIntegrable_log_norm.circleAverage_abs_log
@@ -132,52 +158,45 @@ theorem lintegral_ofReal_posLog_inv_norm_circleMap (hf : MeromorphicOn f (sphere
     ∫⁻ θ in Ioc 0 (2 * π), ENNReal.ofReal (log⁺ ‖f (circleMap c r θ)‖⁻¹) =
       ENNReal.ofReal (2 * π * (circleAverage (fun z ↦ log⁺ ‖f z‖) c r -
         circleAverage (fun z ↦ Real.log ‖f z‖) c r)) := by
-  have hlintegral : ∫⁻ θ in Ioc 0 (2 * π), ENNReal.ofReal (log⁺ ‖f (circleMap c r θ)‖⁻¹) =
-      ENNReal.ofReal (∫ θ in 0..2 * π, log⁺ ‖f (circleMap c r θ)‖⁻¹) := by
-    rw [intervalIntegral.integral_of_le two_pi_pos.le, ofReal_integral_eq_lintegral_ofReal
-      ((intervalIntegrable_iff_integrableOn_Ioc_of_le two_pi_pos.le).1
-        hf.circleIntegrable_posLog_inv_norm)
-      (Filter.Eventually.of_forall fun θ ↦ posLog_nonneg)]
-  rw [hlintegral, ← hf.circleAverage_posLog_inv_norm, circleAverage_def, smul_eq_mul]
-  congr 1
-  field_simp
+  rw [hf.circleIntegrable_posLog_inv_norm.lintegral_ofReal_circleMap
+    (.of_forall fun _ ↦ posLog_nonneg), hf.circleAverage_posLog_inv_norm]
 
 end MeromorphicOn
 
-namespace TauCeti
+section Fatou
 
 open Filter Topology
 open scoped ENNReal
 
-/-- **Fatou's lemma on circles.** If `log⁺ ‖f‖⁻¹` is integrable on the circles about `c` of
-radii `ρ n`, and its circle averages there are at most `B`, then the angles in one period along
-which `f (circleMap c (ρ n) θ)` tends to `0` through nonzero values form a null set. -/
-theorem volume_setOf_tendsto_circleMap_nhdsNE_zero {ρ : ℕ → ℝ} {B : ℝ}
-    (hf : ∀ n, CircleIntegrable (fun z ↦ log⁺ ‖f z‖⁻¹) c (ρ n))
-    (hB : ∀ n, circleAverage (fun z ↦ log⁺ ‖f z‖⁻¹) c (ρ n) ≤ B) :
-    volume {θ ∈ Ioc 0 (2 * π) | Tendsto (fun n ↦ f (circleMap c (ρ n) θ))
-      atTop (𝓝[≠] 0)} = 0 := by
-  set G : ℕ → ℝ → ℝ≥0∞ := fun n θ ↦ ENNReal.ofReal (log⁺ ‖f (circleMap c (ρ n) θ)‖⁻¹)
-  have hG : ∀ n, AEMeasurable (G n) (volume.restrict (Ioc 0 (2 * π))) := fun n ↦
-    (((intervalIntegrable_iff_integrableOn_Ioc_of_le
-      two_pi_pos.le).1 (hf n)).aemeasurable).ennreal_ofReal
-  have hbound : ∀ n, ∫⁻ θ in Ioc 0 (2 * π), G n θ ≤ ENNReal.ofReal (2 * π * B) := fun n ↦ by
-    have hi := ofReal_integral_eq_lintegral_ofReal
-      ((intervalIntegrable_iff_integrableOn_Ioc_of_le two_pi_pos.le).1 (hf n))
-      (Filter.Eventually.of_forall fun θ ↦ posLog_nonneg)
-    rw [← hi, ← intervalIntegral.integral_of_le two_pi_pos.le]
-    have haverage : ∫ θ in 0..2 * π, log⁺ ‖f (circleMap c (ρ n) θ)‖⁻¹ =
-        2 * π * circleAverage (fun z ↦ log⁺ ‖f z‖⁻¹) c (ρ n) := by
-      rw [circleAverage_def, smul_eq_mul]
-      field_simp
-    exact ENNReal.ofReal_le_ofReal (haverage ▸
-      mul_le_mul_of_nonneg_left (hB n) two_pi_pos.le)
-  refine measure_mono_null ?_ (measure_eq_top_of_setLIntegral_ne_top
-    (AEMeasurable.liminf hG) (((lintegral_liminf_le' hG).trans
-      (liminf_le_of_frequently_le' (.of_forall hbound))).trans_lt ENNReal.ofReal_lt_top).ne)
-  refine fun θ hθ ↦ ⟨hθ.1, ?_⟩
-  exact (ENNReal.tendsto_ofReal_atTop.comp (tendsto_atTop_mono
-    (fun _ ↦ by rw [posLog_apply]; exact le_max_right _ _) (tendsto_log_atTop.comp
-      (tendsto_inv_nhdsGT_zero.comp (tendsto_norm_nhdsNE_zero.comp hθ.2))))).liminf_eq
+/-- **Fatou's lemma on circles.** Let `l` be a countably generated filter. If, frequently along `l`,
+`log⁺ ‖f‖⁻¹` is circle integrable with circle average at most `B` on the circle about `c` of radius
+`ρ i`, then the angles `θ` at which `f (circleMap c (ρ i) θ)` tends to `0` through nonzero values
+along `l` form a null set. -/
+theorem _root_.Filter.Frequently.volume_setOf_tendsto_circleMap_nhdsNE_zero {E ι : Type*}
+    [NormedAddGroup E] {l : Filter ι} [l.IsCountablyGenerated] {f : ℂ → E} {ρ : ι → ℝ} {B : ℝ}
+    (hB : ∃ᶠ i in l, CircleIntegrable (fun z ↦ log⁺ ‖f z‖⁻¹) c (ρ i) ∧
+      circleAverage (fun z ↦ log⁺ ‖f z‖⁻¹) c (ρ i) ≤ B) :
+    volume {θ : ℝ | Tendsto (fun i ↦ f (circleMap c (ρ i) θ)) l (𝓝[≠] 0)} = 0 := by
+  obtain ⟨φ, hφ, hφB⟩ := exists_seq_forall_of_frequently hB
+  refine (isAddFundamentalDomain_Ioc two_pi_pos 0).measure_zero_of_invariant _ (fun g ↦ ?_) ?_
+  · ext θ
+    have hθ (i : ι) := (periodic_circleMap c (ρ i)).map_vadd_zmultiples (-g) θ
+    simp [Set.mem_vadd_set_iff_neg_vadd_mem, hθ]
+  · set G : ℕ → ℝ → ℝ≥0∞ := fun k θ ↦ ENNReal.ofReal (log⁺ ‖f (circleMap c (ρ (φ k)) θ)‖⁻¹)
+    have hG (k : ℕ) : AEMeasurable (G k) (volume.restrict (Ioc 0 (2 * π))) :=
+      (((intervalIntegrable_iff_integrableOn_Ioc_of_le
+        two_pi_pos.le).1 (hφB k).1).aemeasurable).ennreal_ofReal
+    have hbound (k : ℕ) : ∫⁻ θ in Ioc 0 (2 * π), G k θ ≤ ENNReal.ofReal (2 * π * B) := by
+      rw [(hφB k).1.lintegral_ofReal_circleMap (.of_forall fun _ ↦ posLog_nonneg)]
+      exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (hφB k).2 two_pi_pos.le)
+    rw [zero_add]
+    refine measure_mono_null ?_ (measure_eq_top_of_setLIntegral_ne_top
+      (AEMeasurable.liminf hG) (((lintegral_liminf_le' hG).trans
+        (liminf_le_of_frequently_le' (.of_forall hbound))).trans_lt ENNReal.ofReal_lt_top).ne)
+    refine fun θ hθ ↦ ⟨hθ.2, ?_⟩
+    exact (ENNReal.tendsto_ofReal_atTop.comp (tendsto_atTop_mono
+      (fun _ ↦ by rw [posLog_apply]; exact le_max_right _ _) (tendsto_log_atTop.comp
+        (tendsto_inv_nhdsGT_zero.comp
+          (tendsto_norm_nhdsNE_zero.comp (hθ.1.comp hφ)))))).liminf_eq
 
-end TauCeti
+end Fatou

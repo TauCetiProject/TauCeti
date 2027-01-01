@@ -69,6 +69,13 @@ namespace PairCharacter
 
 attribute [simp] toLieCharacter_ad
 
+/-- Two characters of the pair that act by the same scalars on a nonzero vector are equal. -/
+theorem ext_of_smul_eq {V : Type*} [AddCommGroup V] [Module k V] {χ ψ : PairCharacter Ad} {v : V}
+    (hv : v ≠ 0) (h𝔤 : ∀ x, χ.toLieCharacter x • v = ψ.toLieCharacter x • v)
+    (hK : ∀ a, (χ.toMonoidHom a : k) • v = (ψ.toMonoidHom a : k) • v) : χ = ψ :=
+  PairCharacter.ext (LieHom.ext fun x ↦ smul_left_injective k hv (h𝔤 x))
+    (MonoidHom.ext fun a ↦ Units.ext (smul_left_injective k hv (hK a)))
+
 instance : One (PairCharacter Ad) where
   one := ⟨0, 1, by simp⟩
 

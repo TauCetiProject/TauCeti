@@ -83,7 +83,8 @@ diffeomorphisms. A single change of coordinates is the constant family.
   `ψ(y) |det Dκ(y)| |det N(x, y)| f(κ x, N(x, y) ξ)`, with `N(x, y) = (Φ(x, y)⁻¹)*`.
   It only depends on `κ` locally near the diagonal (`Filter.EventuallyEq.kuranishiCoefficient`),
   and it is smooth when all the averaged derivatives of `κ` are invertible
-  (`TauCeti.contDiff_kuranishiCoefficient`).
+  (`TauCeti.contDiff_kuranishiCoefficient`), and then so is the frequency map `N`
+  (`TauCeti.contDiff_adjoint_ringInverse_hadamardFactor`).
 
 ## Main results
 
@@ -559,6 +560,15 @@ theorem _root_.Filter.EventuallyEq.kuranishiCoefficient
     (prod_mem_nhds (Metric.ball_mem_nhds x hr) univ_mem)] with ⟨x', y, η⟩ ⟨hx', hy, _⟩
   simp only [kuranishiCoefficient_apply, hd y hy, hΦ x' hx' y hy, hB x' hx']
 
+/-- For a smooth map `κ` all of whose Hadamard factors `Φ(x, y) = hadamardFactor κ y x` are
+invertible, the frequency map `N(x, y) = (Φ(x, y)⁻¹)*` of the Kuranishi amplitude is smooth. -/
+theorem contDiff_adjoint_ringInverse_hadamardFactor {κ : CoordinateSpace n → CoordinateSpace n}
+    (hκ : ContDiff ℝ ∞ κ) (hκΦ : ∀ x y, IsUnit (hadamardFactor κ y x)) :
+    ContDiff ℝ ∞ fun w : CoordinateSpace n × CoordinateSpace n ↦
+      ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ w.2 w.1)) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ (((ContDiff.contDiff_hadamardFactor_uncurry κ hκ).comp
+    (contDiff_snd.prodMk contDiff_fst)).contDiffAt.inverse (hκΦ _ _)).clm_adjoint
+
 omit [CompleteSpace V] [CompleteSpace W] in
 /-- For a smooth map `κ` all of whose Hadamard factors are invertible (in particular all of whose
 derivatives `Dκ(y) = Φ(y, y)` are), the Kuranishi amplitude of every coefficient `f` has the form
@@ -573,10 +583,7 @@ theorem exists_contDiff_forall_kuranishiCoefficient_eq {κ : CoordinateSpace n �
       ∀ f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W,
         kuranishiCoefficient κ ψ f = fun q ↦ c q • f (θ q) := by
   -- The frequency map `N(x, y) = (Φ(x, y)⁻¹)*` is smooth, hence so is the weight.
-  have hN : ContDiff ℝ ∞ fun w : CoordinateSpace n × CoordinateSpace n ↦
-      ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ w.2 w.1)) :=
-    contDiff_iff_contDiffAt.2 fun w ↦ (((ContDiff.contDiff_hadamardFactor_uncurry κ hκ).comp
-      (contDiff_snd.prodMk contDiff_fst)).contDiffAt.inverse (hκΦ _ _)).clm_adjoint
+  have hN := contDiff_adjoint_ringInverse_hadamardFactor hκ hκΦ
   have hw := ((hψ.comp contDiff_snd).mul_abs_det
     ((hκ.fderiv_right (m := ∞) (by simp)).comp contDiff_snd) fun w _ ↦
       by simpa using hκΦ w.2 w.2).mul_abs_det hN fun w _ ↦

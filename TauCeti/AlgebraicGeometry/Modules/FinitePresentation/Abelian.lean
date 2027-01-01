@@ -39,7 +39,8 @@ sheaf of commutative rings (`TauCeti.SheafOfModules.isClosedUnderCokernels_isFin
 `TauCeti.SheafOfModules.isClosedUnderExtensions_isFinitePresentation`). On a locally Noetherian
 scheme, coherent sheaves therefore form a weak Serre subcategory of all `𝒪_X`-modules. These closure
 properties are recorded for `Scheme.Modules.isFinitePresentation`, finite presentation as a
-property of objects of `X.Modules`, for use in the derived category of `𝒪_X`-modules.
+property of objects of `X.Modules`, for use in the derived category of `𝒪_X`-modules. It is also a
+monoidal property.
 
 The public import `TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation` supplies cokernel
 and extension closure, and `TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation`,
@@ -137,6 +138,11 @@ instance : (isFinitePresentation X).IsClosedUnderIsomorphisms :=
 /-- The zero `𝒪_X`-module is finitely presented. -/
 instance : (isFinitePresentation X).ContainsZero :=
   inferInstanceAs (SheafOfModules.isFinitePresentation X.ringCatSheaf).ContainsZero
+
+/-- Finite presentation is a monoidal property of `𝒪_X`-modules: the structure sheaf is finitely
+presented, and so are tensor products of finitely presented modules. -/
+instance : (isFinitePresentation X).IsMonoidal :=
+  inferInstanceAs (SheafOfModules.isFinitePresentation X.ringCatSheaf).IsMonoidal
 
 /-- Cokernels of morphisms between finitely presented `𝒪_X`-modules are finitely presented. -/
 instance : (isFinitePresentation X).IsClosedUnderCokernels :=

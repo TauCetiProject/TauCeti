@@ -345,9 +345,7 @@ theorem mem_range_algebraMap_fixedPoints_bDeRham_iff {x : BDeRham 𝓞_ℂ_[p] p
     rw [IsScalarTower.algebraMap_apply _ (BDeRhamPlus O p) (BDeRham O p),
       BDeRham.smul_algebraMap_eq_algebraMap_smul,
       mem_range_algebraMap_fixedPoints_bDeRhamPlus_iff.mp ⟨y, rfl⟩ σ]
-  · let : Field (BDeRham O p) := (bDeRham_isField p ℂ_[p] O).toField
-    have : IsFractionRing (BDeRhamPlus O p) (BDeRham O p) := bDeRham_isFractionRing p ℂ_[p] O
-    obtain ⟨y, hy⟩ := exists_sub_algebraMap_mem_of_fixedPoints_subset_range
+  · obtain ⟨y, hy⟩ := exists_sub_algebraMap_mem_of_fixedPoints_subset_range
       (fun _ ↦ mem_range_algebraMap_fixedPoints_bDeRhamPlus_iff.mpr) ⊥ x
       fun σ ↦ (Submodule.mem_bot _).mpr (sub_eq_zero.mpr (hx σ))
     exact ⟨y, (sub_eq_zero.mp ((Submodule.mem_bot _).mp hy)).symm⟩
@@ -357,8 +355,6 @@ theorem exists_sub_algebraMap_fixedPoints_mem_ideal (I : Ideal (BDeRhamPlus 𝓞
     (a : BDeRhamPlus 𝓞_ℂ_[p] p) (ha : ∀ σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p, σ • a - a ∈ I) :
     ∃ c : FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p],
       a - algebraMap _ (BDeRhamPlus 𝓞_ℂ_[p] p) c ∈ I := by
-  let : Field (BDeRham O p) := (bDeRham_isField p ℂ_[p] O).toField
-  have : IsFractionRing (BDeRhamPlus O p) (BDeRham O p) := bDeRham_isFractionRing p ℂ_[p] O
   exact MulSemiringAction.exists_sub_algebraMap_mem_ideal_of_forall_submodule
     (IsFractionRing.injective (BDeRhamPlus O p) (BDeRham O p))
     (exists_sub_algebraMap_mem_of_fixedPoints_subset_range fun _ ↦

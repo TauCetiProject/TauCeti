@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Topology.Homotopy.AddCircle
+public import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.On
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
@@ -97,6 +98,10 @@ orbit at that end.
   null-homotopic.
 * `TauCeti.orbitLoop`: the based loop traced by a contractible `1`-periodic solution over one
   period, null-homotopic relative to its base point (`TauCeti.orbitLoop_homotopic_refl`).
+* `TauCeti.orbitCircleLoop`: a contractible `T`-periodic solution as a point of the free loop space
+  `C(AddCircle T, M)`, which determines the solution (`TauCeti.orbitCircleLoop_injective`) and
+  null-homotopic (`TauCeti.nullhomotopic_orbitCircleLoop`); for `T = 1` it is the loop
+  `TauCeti.orbitLoop` (`TauCeti.orbitLoop_apply_eq_orbitCircleLoop`).
 * `TauCeti.reflectOrbit`: a contractible `1`-periodic solution run backwards, `t ↦ x (1 - t)`, as a
   contractible `1`-periodic solution of the reflected field `t ↦ -X (1 - t)`; its loop is the
   reversed loop (`TauCeti.orbitLoop_reflectOrbit_apply`), and reflecting twice gives back the orbit
@@ -353,6 +358,37 @@ theorem orbitLoop_homotopic_refl (γ : contractiblePeriodicSolutions X 1) :
   have hγ := contractiblePeriodicSolutions_subset γ.property
   exact ((periodic_of_mem_periodicSolutions hγ).exists_nullhomotopic_iff_loop_homotopic_refl
     (continuous_of_mem_periodicSolutions hγ) 0).1 (mem_contractiblePeriodicSolutions.1 γ.property).2
+
+/-- **The point of the free loop space of a contractible periodic solution** `γ` of period `T`: the
+loop `t ↦ γ t` on `AddCircle T`. -/
+def orbitCircleLoop (γ : contractiblePeriodicSolutions X T) : C(AddCircle T, M) :=
+  (periodic_of_mem_periodicSolutions
+    (contractiblePeriodicSolutions_subset γ.property)).liftContinuousMap
+      (continuous_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset γ.property))
+
+/-- The loop of `γ` sends the class of `t` to `γ t`. -/
+@[simp]
+theorem orbitCircleLoop_coe (γ : contractiblePeriodicSolutions X T) (t : ℝ) :
+    orbitCircleLoop γ t = γ.val t :=
+  Function.Periodic.liftContinuousMap_apply ..
+
+/-- For the period `1`, the based loop of `γ` runs through its point of the free loop space: the
+loop `TauCeti.orbitLoop γ` is `TauCeti.orbitCircleLoop γ` read on the unit interval. -/
+theorem orbitLoop_apply_eq_orbitCircleLoop (γ : contractiblePeriodicSolutions X 1)
+    (t : unitInterval) : orbitLoop γ t = orbitCircleLoop γ ((t : ℝ) : AddCircle (1 : ℝ)) := by
+  simp
+
+/-- A contractible periodic solution is determined by its point of the free loop space. -/
+theorem orbitCircleLoop_injective :
+    Function.Injective (orbitCircleLoop : contractiblePeriodicSolutions X T → _) :=
+  fun γ γ' h ↦ Subtype.ext <| funext fun t ↦ by
+    simpa using congr($h (t : AddCircle T))
+
+/-- The loop of a contractible periodic solution is null-homotopic. -/
+theorem nullhomotopic_orbitCircleLoop (γ : contractiblePeriodicSolutions X T) :
+    (orbitCircleLoop γ).Nullhomotopic := by
+  obtain ⟨-, g, hg, hgγ⟩ := mem_contractiblePeriodicSolutions.1 γ.property
+  rwa [AddCircle.continuousMap_ext_coe (g := orbitCircleLoop γ) (g' := g) fun t ↦ by simp [hgγ]]
 
 
 /-- **Shifting time preserves contractibility.** If `γ` is a contractible `T`-periodic solution of
