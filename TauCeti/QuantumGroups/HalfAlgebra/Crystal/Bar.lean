@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Crystal.Lattice
 public import TauCeti.QuantumGroups.HalfAlgebra.KashiwaraComparison
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.RingTheory.LocalRing.ResidueField.Semilinear
 
 /-!
@@ -39,20 +40,21 @@ variable {K I : Type*} [Field K] [DecidableEq I] {χ χ' : I → I → K}
 
 local notation "β(" x ")" => halfEquivInv hχ hχ' hinv (halfBar χ hχ τ hτ x)
 
+local notation "B" =>
+  LinearMap.comp (AlgEquiv.toLinearMap (halfEquivInv hχ hχ' hinv)) (halfBarₛₗ χ hχ τ hτ)
+
 section Operators
 
 variable {i : I} {t t' : K} (ht : χ i i = t ^ 2) (hg : ∀ n, quantumFactorial t n ≠ 0)
   (ht' : χ' i i = t' ^ 2) (hg' : ∀ n, quantumFactorial t' n ≠ 0) (hp : τ t = t')
 
-include hp in
-private theorem bar_string (n : ℕ) (c : Half χ hχ) :
-    β(quantumDividedPower t (halfGenerator χ hχ i) n * c) =
-      quantumDividedPower t' (halfGenerator χ' hχ' i) n * β(c) := by
-  simp only [map_mul, halfBar_quantumDividedPower, halfBar_generator, hp,
-    map_quantumDividedPower, halfEquivInv_generator]
+private theorem bar_generator_mul (x : Half χ hχ) :
+    B (halfGenerator χ hχ i * x) = halfGenerator χ' hχ' i * B x := by
+  simp [halfBarₛₗ_apply]
 
 private theorem bar_mem_kernel {c : Half χ hχ} (hc : c ∈ halfRemoveKer χ hχ i) :
-    β(c) ∈ halfRemoveKer χ' hχ' i := by
+    B c ∈ halfRemoveKer χ' hχ' i := by
+  simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, halfBarₛₗ_apply]
   rw [mem_halfRemoveKer, halfRemove_halfEquivInv_halfBar, mem_halfRemoveKer.mp hc, map_zero,
     map_zero]
 
@@ -60,32 +62,17 @@ include hp in
 /-- The bar map intertwines the lowering operators for the two braidings. -/
 theorem halfKashiwaraF_halfEquivInv_halfBar (x : Half χ hχ) :
     halfKashiwaraF χ' hχ' i ht' hg' (β(x)) = β(halfKashiwaraF χ hχ i ht hg x) := by
-  obtain ⟨cs, rfl⟩ := halfStringMap_surjective (i := i) hg x
-  simp only [halfStringMap_apply, Finsupp.sum, map_sum]
-  refine Finset.sum_congr rfl fun n _ => ?_
-  have hc : (cs n : Half χ hχ) ∈ halfRemoveKer χ hχ i := (cs n).property
-  rw [bar_string hinv hτ hp,
-    halfKashiwaraF_quantumDividedPower_mul ht' hg' (bar_mem_kernel hinv hτ hc),
-    halfKashiwaraF_quantumDividedPower_mul ht hg hc, bar_string hinv hτ hp]
+  simpa only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, halfBarₛₗ_apply] using
+    halfKashiwaraF_apply_comm ht hg ht' hg' hp (G := B) (bar_generator_mul hinv hτ)
+      (fun _ => bar_mem_kernel hinv hτ) x
 
 include hp in
 /-- The bar map intertwines the raising operators for the two braidings. -/
 theorem halfKashiwaraE_halfEquivInv_halfBar (x : Half χ hχ) :
     halfKashiwaraE χ' hχ' i ht' hg' (β(x)) = β(halfKashiwaraE χ hχ i ht hg x) := by
-  obtain ⟨cs, rfl⟩ := halfStringMap_surjective (i := i) hg x
-  simp only [halfStringMap_apply, Finsupp.sum, map_sum]
-  refine Finset.sum_congr rfl fun n _ => ?_
-  have hc : (cs n : Half χ hχ) ∈ halfRemoveKer χ hχ i := (cs n).property
-  have hc' := bar_mem_kernel (hχ' := hχ') hinv hτ hc
-  rw [bar_string hinv hτ hp]
-  cases n with
-  | zero =>
-    simp only [quantumDividedPower_zero, one_mul,
-      halfKashiwaraE_eq_zero_of_mem_halfRemoveKer ht hg hc,
-      halfKashiwaraE_eq_zero_of_mem_halfRemoveKer ht' hg' hc', map_zero]
-  | succ n =>
-    rw [halfKashiwaraE_quantumDividedPower_succ_mul ht' hg' hc',
-      halfKashiwaraE_quantumDividedPower_succ_mul ht hg hc, bar_string hinv hτ hp]
+  simpa only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, halfBarₛₗ_apply] using
+    halfKashiwaraE_apply_comm ht hg ht' hg' hp (G := B) (bar_generator_mul hinv hτ)
+      (fun _ => bar_mem_kernel hinv hτ) x
 
 end Operators
 
@@ -113,12 +100,11 @@ section Image
 variable {O O' : Type*} [CommSemiring O] [CommSemiring O'] [Algebra O K] [Algebra O' K]
   {σ : O →+* O'} (hσ : ∀ a, τ (algebraMap O K a) = algebraMap O' K (σ a))
 
-private def barLinearMap : Half χ hχ →ₛₗ[σ] Half χ' hχ' where
-  toFun x := β(x)
-  map_add' x y := by simp
-  map_smul' a x := by
-    rw [← IsScalarTower.algebraMap_smul K a x, halfBar_smul, map_smul, hσ,
-      IsScalarTower.algebraMap_smul]
+local notation "fβ" => LinearMap.restrictScalarsₛₗ hσ B
+
+private theorem barLinearMap_apply (x : Half χ hχ) : fβ x = β(x) := by
+  rw [LinearMap.restrictScalarsₛₗ_apply, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+    halfBarₛₗ_apply]
 
 local notation "L" => halfCrystalLattice χ hχ ht hg O
 local notation "L'" => halfCrystalLattice χ' hχ' ht' hg' O'
@@ -128,32 +114,39 @@ include hp hσ in
 only map the coefficient ring onto the new coefficient ring. -/
 theorem image_halfCrystalLattice_halfEquivInv_halfBar [RingHomSurjective σ] :
     (fun x => β(x)) '' (L : Set _) = (L' : Set _) := by
-  let f := barLinearMap (hχ := hχ) (hχ' := hχ') hinv hτ hσ
-  have hf (x : Half χ hχ) : f x = β(x) := rfl
-  have hm : Submodule.map f L = L' := by
+  have hm : Submodule.map fβ L = L' := by
     rw [halfCrystalLattice_def, halfCrystalLattice_def, wordLattice_def, wordLattice_def,
       Submodule.map_span, ← Set.range_comp]
-    simp only [Function.comp_def, hf,
+    simp only [Function.comp_def, barLinearMap_apply,
       halfEquivInv_halfBar_list_prod_halfKashiwaraF hinv hτ ht hg ht' hg' hp]
   rw [← hm, Submodule.map_coe]
-  exact congrArg (fun g => g '' (L : Set _)) (funext hf).symm
+  simp only [show ⇑fβ = fun x => β(x) from funext (barLinearMap_apply hinv hτ hσ)]
 
 variable {σ' : O' →+* O} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
-  (hinvol : Function.Involutive τ)
 
-include hp hσ hinvol in
-/-- Bar identifies the two crystal lattices semilinearly over the coefficient rings. -/
-def halfCrystalLatticeBar : L ≃ₛₗ[σ] L' :=
-  let f := barLinearMap (hχ := hχ) (hχ' := hχ') hinv hτ hσ
-  let e := LinearEquiv.ofBijective f ((halfEquivInv hχ hχ' hinv).bijective.comp
-    (Function.Involutive.bijective (halfBar_halfBar χ hχ τ hτ hinvol)))
-  e.ofSubmodules L L' (SetLike.coe_injective
-    (image_halfCrystalLattice_halfEquivInv_halfBar hinv hτ ht hg ht' hg' hp hσ))
+include hp hσ in
+/-- Bar identifies the two crystal lattices semilinearly over the coefficient rings.
+Nondegeneracy of the pairing gives injectivity even when `τ` is not involutive. -/
+def halfCrystalLatticeBar : L ≃ₛₗ[σ] L' := by
+  have hi : Function.Injective fβ := by
+    intro x y h
+    rw [barLinearMap_apply, barLinearMap_apply] at h
+    apply half_ext_halfPairing χ hχ
+    intro z
+    apply τ.injective
+    rw [← halfPairing_halfEquivInv_halfBar hχ hχ' hinv τ hτ, h,
+      halfPairing_halfEquivInv_halfBar]
+  refine (Submodule.equivMapOfInjective fβ hi L).trans (LinearEquiv.ofEq _ _ ?_)
+  apply SetLike.coe_injective
+  rw [Submodule.map_coe, show ⇑fβ = fun x => β(x) from funext (barLinearMap_apply hinv hτ hσ)]
+  exact image_halfCrystalLattice_halfEquivInv_halfBar hinv hτ ht hg ht' hg' hp hσ
 
 @[simp]
 theorem halfCrystalLatticeBar_apply (x : L) :
-    (halfCrystalLatticeBar hinv hτ ht hg ht' hg' hp hσ hinvol x : Half χ' hχ') = β(x) :=
-  (rfl)
+    (halfCrystalLatticeBar hinv hτ ht hg ht' hg' hp hσ x : Half χ' hχ') = β(x) := by
+  rw [halfCrystalLatticeBar, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
+  exact (Submodule.coe_equivMapOfInjective_apply fβ _ L x).trans
+    (barLinearMap_apply hinv hτ hσ x)
 
 end Image
 
@@ -162,13 +155,13 @@ open IsLocalRing
 variable {O O' : Type*} [CommRing O] [CommRing O'] [Algebra O K] [Algebra O' K]
   {σ : O →+* O'} (hσ : ∀ a, τ (algebraMap O K a) = algebraMap O' K (σ a))
   {σ' : O' →+* O} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
-  (hinvol : Function.Involutive τ) [IsLocalRing O] [IsLocalRing O']
+  [IsLocalRing O] [IsLocalRing O']
 
 local notation "L" => halfCrystalLattice χ hχ ht hg O
 local notation "L'" => halfCrystalLattice χ' hχ' ht' hg' O'
 
 local notation "eL" => halfCrystalLatticeBar (hχ := hχ) (hχ' := hχ') hinv hτ
-  ht hg ht' hg' hp hσ hinvol
+  ht hg ht' hg' hp hσ
 local notation "𝔪L" => (maximalIdeal O • ⊤ : Submodule O L)
 local notation "𝔪L'" => (maximalIdeal O' • ⊤ : Submodule O' L')
 
@@ -177,7 +170,7 @@ def halfCrystalResidueBar : (L ⧸ 𝔪L) ≃ₛₗ[σ] (L' ⧸ 𝔪L') :=
   Submodule.Quotient.equiv _ _ eL (LinearEquiv.map_maximalIdeal_smul_top eL)
 
 local notation "eB" => halfCrystalResidueBar (hχ := hχ) (hχ' := hχ') hinv hτ
-  ht hg ht' hg' hp hσ hinvol
+  ht hg ht' hg' hp hσ
 
 @[simp]
 theorem halfCrystalResidueBar_mk (x : L) :

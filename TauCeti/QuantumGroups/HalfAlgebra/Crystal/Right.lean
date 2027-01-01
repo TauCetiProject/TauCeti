@@ -295,7 +295,7 @@ theorem halfKashiwaraFRight_apply_comm (hG : ∀ x, G (x * θ i) = G x * θ i)
     (hR : ∀ c ∈ halfRemoveRightKer χ hχ i, G c ∈ halfRemoveRightKer χ hχ i) (x : Half χ hχ) :
     halfKashiwaraFRight χ hχ i ht hgen (G x) = G (halfKashiwaraFRight χ hχ i ht hgen x) := by
   rw [← halfReverse_conj_halfKashiwaraF]
-  exact halfReverse_conj_apply_comm (halfKashiwaraF_apply_comm ht hgen) hG hR x
+  exact halfReverse_conj_apply_comm (halfKashiwaraF_apply_comm ht hgen ht hgen rfl) hG hR x
 
 /-- A linear map that commutes with right multiplication by `θᵢ` and preserves `ker Rᵢ` commutes
 with `halfKashiwaraERight`. -/
@@ -303,7 +303,7 @@ theorem halfKashiwaraERight_apply_comm (hG : ∀ x, G (x * θ i) = G x * θ i)
     (hR : ∀ c ∈ halfRemoveRightKer χ hχ i, G c ∈ halfRemoveRightKer χ hχ i) (x : Half χ hχ) :
     halfKashiwaraERight χ hχ i ht hgen (G x) = G (halfKashiwaraERight χ hχ i ht hgen x) := by
   rw [← halfReverse_conj_halfKashiwaraE]
-  exact halfReverse_conj_apply_comm (halfKashiwaraE_apply_comm ht hgen) hG hR x
+  exact halfReverse_conj_apply_comm (halfKashiwaraE_apply_comm ht hgen ht hgen rfl) hG hR x
 
 end Comm
 
