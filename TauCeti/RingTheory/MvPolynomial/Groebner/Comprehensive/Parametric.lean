@@ -55,19 +55,11 @@ theorem isParametric_iff :
         m.IsReducedGroebnerBasis G (I.map (map c.coefficientMap)) ∧ m.degree '' G = D :=
   (Iff.rfl)
 
-private theorem carrier_eq_closure_inter_basicOpen {c : BasicCondition A}
-    (hc : c.equations = vanishingIdeal S) :
-    c.carrier = closure S ∩ (basicOpen c.inequation : Set (PrimeSpectrum A)) := by
-  rw [← zeroLocus_vanishingIdeal_eq_closure, ← hc]
-  ext p
-  simp only [BasicCondition.mem_carrier, Set.mem_inter_iff, mem_zeroLocus,
-    SetLike.coe_subset_coe, SetLike.mem_coe, mem_basicOpen]
-
 /-- A parametric set is open in its closure. -/
 theorem IsParametric.isLocallyClosed (h : m.IsParametric I S D) : IsLocallyClosed S := by
   refine isLocallyClosed_iff_isLocallyClosedAt.2 fun p hp ↦ ?_
   obtain ⟨c, hc, hpc, hsub, -⟩ := h p hp
-  rw [carrier_eq_closure_inter_basicOpen hc] at hpc hsub
+  rw [c.carrier_eq_closure_inter_basicOpen hc] at hpc hsub
   exact isLocallyClosedAt_iff_exists_inter_closure_subset.2
     ⟨_, (basicOpen c.inequation).isOpen.mem_nhds hpc.2, fun _ hq ↦ hsub ⟨hq.2, hq.1⟩⟩
 
@@ -153,7 +145,7 @@ theorem isParametric_iff_forall_basicCondition :
       (isLocallyClosed_iff_isLocallyClosedAt.1 hS p hp)
     obtain ⟨_, ⟨s, rfl⟩, hps, hs⟩ := isTopologicalBasis_basic_opens.mem_nhds_iff.1 hU
     let c : BasicCondition A := ⟨vanishingIdeal S, s⟩
-    have he := carrier_eq_closure_inter_basicOpen (c := c) (S := S) rfl
+    have he := c.carrier_eq_closure_inter_basicOpen (S := S) rfl
     have hpc : p ∈ c.carrier := he.symm ▸ ⟨subset_closure hp, hps⟩
     have hc : c.carrier ⊆ S := by
       rw [he, Set.inter_comm]
@@ -201,7 +193,7 @@ theorem isCompact_and_isParametric_iff_exists_finset_basicCondition :
     choose c hc hp hsub hG using fun p : S ↦ isParametric_iff.1 h p p.property
     have hopen (p : S) : (p : PrimeSpectrum A) ∈ basicOpen (c p).inequation := by
       have hpc := hp p
-      rw [carrier_eq_closure_inter_basicOpen (hc p)] at hpc
+      rw [(c p).carrier_eq_closure_inter_basicOpen (hc p)] at hpc
       exact hpc.2
     obtain ⟨t, ht⟩ := hs.elim_finite_subcover
       (fun p ↦ (basicOpen (c p).inequation : Set (PrimeSpectrum A)))
@@ -211,7 +203,7 @@ theorem isCompact_and_isParametric_iff_exists_finset_basicCondition :
     · intro p hps
       obtain ⟨q, hq, hpq⟩ := Set.mem_iUnion₂.1 (ht hps)
       refine Set.mem_iUnion₂.2 ⟨c q, Finset.mem_image_of_mem c hq, ?_⟩
-      rw [carrier_eq_closure_inter_basicOpen (hc q)]
+      rw [(c q).carrier_eq_closure_inter_basicOpen (hc q)]
       exact ⟨subset_closure hps, hpq⟩
     · refine Set.iUnion₂_subset fun d hd ↦ ?_
       obtain ⟨q, -, rfl⟩ := Finset.mem_image.1 hd

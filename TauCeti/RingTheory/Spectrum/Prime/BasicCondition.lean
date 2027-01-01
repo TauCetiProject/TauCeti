@@ -107,6 +107,13 @@ theorem mem_carrier {c : BasicCondition A} {p : PrimeSpectrum A} :
 theorem isLocallyClosed_carrier : IsLocallyClosed c.carrier :=
   (isClosed_zeroLocus _).isLocallyClosed.inter (basicOpen c.inequation).isOpen.isLocallyClosed
 
+/-- If the equations form the vanishing ideal of `S`, the carrier is the basic open
+defined by the inequation inside the closure of `S`. -/
+theorem carrier_eq_closure_inter_basicOpen {S : Set (PrimeSpectrum A)}
+    (hS : c.equations = vanishingIdeal S) :
+    c.carrier = closure S ∩ (basicOpen c.inequation : Set (PrimeSpectrum A)) := by
+  rw [carrier, hS, zeroLocus_vanishingIdeal_eq_closure]
+
 /-- The carrier of a basic condition with finitely generated equations is constructible. -/
 theorem isConstructible_carrier (h : c.equations.FG) : IsConstructible c.carrier :=
   (isConstructible_compl.1 <| (isRetrocompact_zeroLocus_compl_of_fg h).isConstructible
