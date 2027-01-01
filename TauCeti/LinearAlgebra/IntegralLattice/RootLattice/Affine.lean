@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RadicalQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.Dynkin
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.ZeroSum
 public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
-public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Deletion
+public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.RootLatticeQuotient
 import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.PositiveSemidefinite
 
 /-!
@@ -222,14 +222,6 @@ private lemma smul_marks_eq_of_mulVec_eq_zero (ht : t.Valid) {x : Fin t.nodes �
   simp only [Pi.smul_apply, smul_eq_mul, ha] at hi ⊢
   exact_mod_cast hi
 
-/-- The rational marks are killed by the generalized Cartan matrix. -/
-private lemma mulVec_marks_eq_zero (ht : t.Valid) :
-    t.cartanMatrix.map ((↑) : ℤ → ℚ) *ᵥ (fun i ↦ (t.marks i : ℚ)) = 0 := by
-  have h := map_mulVec_comp (Int.castRingHom ℚ) t.marks
-  rw [show t.cartanMatrix.map (Int.cast : ℤ → ℤ) = t.cartanMatrix from ext fun _ _ ↦ Int.cast_id,
-    cartanMatrix_mulVec_marks_eq_zero ht] at h
-  simpa [Pi.zero_def] using h
-
 /-- **The radical of the affine root lattice is the line spanned by the marks**, the null root
 `δ`. -/
 theorem radical_rootLattice (ht : t.Valid) :
@@ -238,7 +230,7 @@ theorem radical_rootLattice (ht : t.Valid) :
   rw [mem_radical_rootLattice_iff, Submodule.mem_span_singleton]
   refine ⟨fun h ↦ ⟨x t.affineNode, smul_marks_eq_of_mulVec_eq_zero ht h⟩, ?_⟩
   rintro ⟨c, rfl⟩
-  rw [mulVec_smul, mulVec_marks_eq_zero ht, smul_zero]
+  rw [mulVec_smul, cartanMatrix_map_mulVec_marks_eq_zero ht, smul_zero]
 
 /-- **The marks generate the radical integrally**: the vectors of the affine root lattice lying in
 its radical are exactly the integer multiples of the marks. Since the mark at the affine node is
@@ -258,69 +250,13 @@ theorem mem_rootLattice_carrier_and_mem_radical_iff (ht : t.Valid) (x : Fin t.no
 
 /-! ### Moving a vector off the affine node -/
 
-/-- Subtract the multiple of the marks that vanishes at the affine node, then read off the
-remaining coordinates in the Bourbaki numbering of the finite type. -/
-private noncomputable def deleteAffineNode (t : AffineDynkinType) :
-    (Fin t.nodes → ℚ) →ₗ[ℚ] (Fin t.finiteType.rank → ℚ) :=
-  LinearMap.funLeft ℚ ℚ t.bourbakiNode ∘ₗ
-    (LinearMap.id - (LinearMap.proj t.affineNode).smulRight (fun i ↦ (t.marks i : ℚ)))
-
-/-- A vector extended by zero along the Bourbaki relabelling vanishes at the affine node. -/
-private lemma extend_bourbakiNode_affineNode (ht : t.Valid) (x : Fin t.finiteType.rank → ℚ) :
-    Function.extend t.bourbakiNode x 0 t.affineNode = 0 :=
-  Function.extend_apply' _ _ _ fun ⟨i, hi⟩ ↦ bourbakiNode_ne_affineNode ht i hi
-
-private lemma deleteAffineNode_apply (v : Fin t.nodes → ℚ) (i : Fin t.finiteType.rank) :
-    deleteAffineNode t v i =
-      v (t.bourbakiNode i) - v t.affineNode * t.marks (t.bourbakiNode i) := by
-  simp [deleteAffineNode]
-
-/-- Extending a vector by zero at the affine node and moving it back off the affine node gives the
-vector back. -/
-private lemma deleteAffineNode_extend (ht : t.Valid) (x : Fin t.finiteType.rank → ℚ) :
-    deleteAffineNode t (Function.extend t.bourbakiNode x 0) = x := by
-  funext i
-  rw [deleteAffineNode_apply, extend_bourbakiNode_affineNode ht, zero_mul, sub_zero,
-    (bourbakiNode_injective ht).extend_apply]
-
-/-- Every vector differs from the extension by zero of its image under `deleteAffineNode` by a
-multiple of the marks. -/
-private lemma extend_deleteAffineNode (ht : t.Valid) (v : Fin t.nodes → ℚ) :
-    Function.extend t.bourbakiNode (deleteAffineNode t v) 0 =
-      v - v t.affineNode • (fun i ↦ (t.marks i : ℚ)) := by
-  funext k
-  by_cases hk : k = t.affineNode
-  · subst hk
-    simp [extend_bourbakiNode_affineNode ht]
-  · obtain ⟨i, rfl⟩ := exists_bourbakiNode_eq ht hk
-    rw [(bourbakiNode_injective ht).extend_apply, deleteAffineNode_apply]
-    simp
-
-private lemma deleteAffineNode_surjective (ht : t.Valid) :
-    Function.Surjective (deleteAffineNode t) :=
-  fun x ↦ ⟨_, deleteAffineNode_extend ht x⟩
-
-private lemma ker_deleteAffineNode (ht : t.Valid) :
-    LinearMap.ker (deleteAffineNode t) = ℚ ∙ (fun i ↦ (t.marks i : ℚ)) := by
-  ext v
-  rw [LinearMap.mem_ker, Submodule.mem_span_singleton]
-  constructor
-  · intro hv
-    refine ⟨v t.affineNode, ?_⟩
-    have h := extend_deleteAffineNode ht v
-    rw [hv, Function.extend_zero] at h
-    exact (sub_eq_zero.1 h.symm).symm
-  · rintro ⟨c, rfl⟩
-    funext i
-    simp [deleteAffineNode_apply]
-
-/-- `deleteAffineNode` sends lattice vectors to lattice vectors. -/
-private lemma deleteAffineNode_mem {v : Fin t.nodes → ℚ} (hv : ∀ k, ∃ z : ℤ, (z : ℚ) = v k)
-    (i : Fin t.finiteType.rank) : ∃ z : ℤ, (z : ℚ) = deleteAffineNode t v i := by
+/-- `TauCeti.AffineDynkinType.rootLatticeQuotientMap` sends lattice vectors to lattice vectors. -/
+private lemma rootLatticeQuotientMap_mem {v : Fin t.nodes → ℚ} (hv : ∀ k, ∃ z : ℤ, (z : ℚ) = v k)
+    (i : Fin t.finiteType.rank) : ∃ z : ℤ, (z : ℚ) = t.rootLatticeQuotientMap ℚ v i := by
   obtain ⟨z, hz⟩ := hv (t.bourbakiNode i)
   obtain ⟨w, hw⟩ := hv t.affineNode
   refine ⟨z - w * t.marks (t.bourbakiNode i), ?_⟩
-  rw [deleteAffineNode_apply, ← hz, ← hw]
+  rw [rootLatticeQuotientMap_apply, ← hz, ← hw]
   push_cast
   ring
 
@@ -336,26 +272,27 @@ private lemma extend_mem {x : Fin t.finiteType.rank → ℚ} (hx : ∀ i, ∃ z 
 /-! ### The radical quotient -/
 
 /-- The rational quotient by the line of the marks, identified with `Fin t.finiteType.rank → ℚ`
-through `deleteAffineNode`. -/
+through `TauCeti.AffineDynkinType.rootLatticeQuotientMap`. -/
 private noncomputable def quotientEquiv (ht : t.Valid) (L : IntegralLattice (Fin t.nodes → ℚ))
     (hrad : L.radical = ℚ ∙ (fun i ↦ (t.marks i : ℚ))) :
     ((Fin t.nodes → ℚ) ⧸ L.radical) ≃ₗ[ℚ] (Fin t.finiteType.rank → ℚ) :=
-  (Submodule.quotEquivOfEq _ _ (hrad.trans (ker_deleteAffineNode ht).symm)).trans
-    ((deleteAffineNode t).quotKerEquivOfSurjective (deleteAffineNode_surjective ht))
+  (Submodule.quotEquivOfEq _ _ (hrad.trans (ker_rootLatticeQuotientMap ht).symm)).trans
+    ((t.rootLatticeQuotientMap ℚ).quotKerEquivOfSurjective (rootLatticeQuotientMap_surjective ht))
 
 private lemma quotientEquiv_mk (ht : t.Valid) (L : IntegralLattice (Fin t.nodes → ℚ))
     (hrad : L.radical = ℚ ∙ (fun i ↦ (t.marks i : ℚ))) (v : Fin t.nodes → ℚ) :
-    quotientEquiv ht L hrad (Submodule.Quotient.mk v) = deleteAffineNode t v := by
+    quotientEquiv ht L hrad (Submodule.Quotient.mk v) = t.rootLatticeQuotientMap ℚ v := by
   simp [quotientEquiv]
 
 /-- Each class modulo the line of the marks is represented by the extension by zero of its image
-under `deleteAffineNode`. -/
-private lemma mk_eq_mk_extend_deleteAffineNode (ht : t.Valid)
+under `TauCeti.AffineDynkinType.rootLatticeQuotientMap`. -/
+private lemma mk_eq_mk_extend_rootLatticeQuotientMap (ht : t.Valid)
     (L : IntegralLattice (Fin t.nodes → ℚ))
     (hrad : L.radical = ℚ ∙ (fun i ↦ (t.marks i : ℚ))) (v : Fin t.nodes → ℚ) :
     (Submodule.Quotient.mk v : _ ⧸ L.radical) =
-      Submodule.Quotient.mk (Function.extend t.bourbakiNode (deleteAffineNode t v) 0) := by
-  rw [extend_deleteAffineNode ht, Submodule.Quotient.eq, sub_sub_cancel, hrad]
+      Submodule.Quotient.mk
+        (Function.extend t.bourbakiNode (t.rootLatticeQuotientMap ℚ v) 0) := by
+  rw [extend_rootLatticeQuotientMap ht, Submodule.Quotient.eq, sub_sub_cancel, hrad]
   exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
 
 /-- The isometry identifying the radical quotient of a lattice `L` on `Fin t.nodes → ℚ` with a
@@ -377,25 +314,25 @@ private noncomputable def radicalQuotientIsometryAux (ht : t.Valid)
         induction x using Submodule.Quotient.induction_on with | _ x =>
         induction y using Submodule.Quotient.induction_on with | _ y =>
         rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, quotientEquiv_mk, quotientEquiv_mk,
-          radicalQuotient_form, mk_eq_mk_extend_deleteAffineNode ht L hrad x,
-          mk_eq_mk_extend_deleteAffineNode ht L hrad y, radicalQuotientForm_mk, hform] }
+          radicalQuotient_form, mk_eq_mk_extend_rootLatticeQuotientMap ht L hrad x,
+          mk_eq_mk_extend_rootLatticeQuotientMap ht L hrad y, radicalQuotientForm_mk, hform] }
   map_carrier := by
     ext x
     simp only [Submodule.mem_map, radicalQuotient_carrier, mem_radicalQuotientCarrier_iff, hM]
     constructor
     · rintro ⟨_, ⟨v, hv, rfl⟩, rfl⟩
-      exact deleteAffineNode_mem ((hL v).1 hv)
+      exact rootLatticeQuotientMap_mem ((hL v).1 hv)
     · intro hx
       refine ⟨Submodule.Quotient.mk (Function.extend t.bourbakiNode x 0),
         ⟨_, (hL _).2 (extend_mem hx), rfl⟩, ?_⟩
-      exact (quotientEquiv_mk ht L hrad _).trans (deleteAffineNode_extend ht x)
+      exact (quotientEquiv_mk ht L hrad _).trans (rootLatticeQuotientMap_extend ht x)
 
 private lemma radicalQuotientIsometryAux_mk (ht : t.Valid)
     (L : IntegralLattice (Fin t.nodes → ℚ)) (M : IntegralLattice (Fin t.finiteType.rank → ℚ))
     (hrad hL hM hform) (v : Fin t.nodes → ℚ) :
     radicalQuotientIsometryAux ht L M hrad hL hM hform (Submodule.Quotient.mk v) =
       fun i ↦ v (t.bourbakiNode i) - v t.affineNode * t.marks (t.bourbakiNode i) :=
-  (quotientEquiv_mk ht L hrad v).trans (funext (deleteAffineNode_apply v))
+  (quotientEquiv_mk ht L hrad v).trans (funext (rootLatticeQuotientMap_apply v))
 
 private lemma radicalQuotientIsometryAux_symm_apply (ht : t.Valid)
     (L : IntegralLattice (Fin t.nodes → ℚ)) (M : IntegralLattice (Fin t.finiteType.rank → ℚ))
@@ -404,32 +341,15 @@ private lemma radicalQuotientIsometryAux_symm_apply (ht : t.Valid)
       Submodule.Quotient.mk (Function.extend t.bourbakiNode x 0) := by
   apply EquivLike.injective (radicalQuotientIsometryAux ht L M hrad hL hM hform)
   rw [Isometry.apply_symm_apply, radicalQuotientIsometryAux_mk,
-    ← funext (deleteAffineNode_apply _), deleteAffineNode_extend ht]
-
-/-- Sums against a vector extended by zero at the affine node reduce to sums over the nodes of
-the finite type. -/
-private lemma sum_extend_mul (ht : t.Valid) (u : Fin t.finiteType.rank → ℚ) (f : Fin t.nodes → ℚ) :
-    ∑ k, Function.extend t.bourbakiNode u 0 k * f k = ∑ i, u i * f (t.bourbakiNode i) := by
-  rw [← Finset.sum_extend_zero_of_injective (fun i ↦ u i * f (t.bourbakiNode i))
-    (bourbakiNode_injective ht) fun _ ↦ Finset.mem_univ _]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  by_cases hk : ∃ i, t.bourbakiNode i = k
-  · obtain ⟨i, rfl⟩ := hk
-    rw [(bourbakiNode_injective ht).extend_apply, (bourbakiNode_injective ht).extend_apply]
-  · simp [Function.extend_apply' _ _ _ hk]
+    ← funext (rootLatticeQuotientMap_apply _), rootLatticeQuotientMap_extend ht]
 
 /-- The affine root lattice restricts to the finite root lattice on vectors extended by zero at
 the affine node. -/
 private lemma rootLattice_form_extend (ht : t.Valid) (x y : Fin t.finiteType.rank → ℚ) :
     t.rootLattice.form (Function.extend t.bourbakiNode x 0) (Function.extend t.bourbakiNode y 0) =
       (t.finiteType.rootLattice t.isSimplyLaced_finiteType).form x y := by
-  rw [rootLattice_form_apply, DynkinType.rootLattice_form_apply, sum_extend_mul ht]
-  refine Finset.sum_congr rfl fun i _ ↦ congrArg (x i * ·) ?_
-  have h := sum_extend_mul ht y fun k ↦ ((t.cartanMatrix (t.bourbakiNode i) k : ℤ) : ℚ)
-  rw [← cartanMatrix_submatrix_bourbakiNode ht]
-  simp only [submatrix_apply]
-  rw [Finset.sum_congr rfl fun k _ ↦ mul_comm _ _, h]
-  exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
+  rw [rootLattice_form_apply, DynkinType.rootLattice_form_apply]
+  simpa [dotProduct, mulVec] using extend_dotProduct_cartanMatrix_map_mulVec_extend ht x y
 
 /-- **The radical quotient of the affine root lattice is the finite root lattice** of the type it
 extends. The class of `v` goes to the vector `i ↦ v (b i) - v (a) δ (b i)` of
