@@ -600,7 +600,6 @@ theorem map_ofKaehler [IsDaggerAlgebra K B] (g : A →ₐ[K] B) (ω : Ω[A⁄K])
   exact (mapSemilinear_ofKaehler _ _ _ _ ω).trans (ofKaehlerSemilinear_algHom_apply g ω)
 
 /-- The map induced by the identity algebra homomorphism is the identity on `Ω¹_{A/K}`. -/
-@[simp]
 theorem map_id [IsDaggerAlgebra K A] :
     (map (AlgHom.id K A) : Omega K A →ₗ[A] Omega K A) = LinearMap.id := by
   rw [map_eq_mapSemilinear]
@@ -609,6 +608,7 @@ theorem map_id [IsDaggerAlgebra K A] :
   exact mapSemilinear_id
 
 /-- The map induced by the identity fixes every differential. -/
+@[simp]
 theorem map_id_apply [IsDaggerAlgebra K A] (ω : Omega K A) :
     map (AlgHom.id K A) ω = ω :=
   LinearMap.congr_fun map_id ω
