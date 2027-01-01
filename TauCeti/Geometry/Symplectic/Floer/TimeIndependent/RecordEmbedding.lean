@@ -179,14 +179,13 @@ factors. -/
 theorem brokenOrbitSpaceHomeomorph_brokenOrbitSpaceComp (hp : (fun _ ↦ p) = x₀)
     (hq : (fun _ ↦ q) = x₁) (hr : (fun _ ↦ r) = x₂) (hc : ∀ i, c i ≠ (-H) r)
     (hlt : (-H) r ∈ Ioo ((-H) q) ((-H) p))
-    (hc' : ∀ i, c i ≠ contractibleLoopAction ω.val (fun _ ↦ H) x₂)
-    (hlt' : contractibleLoopAction ω.val (fun _ ↦ H) x₂ ∈
-      Ioo (contractibleLoopAction ω.val (fun _ ↦ H) x₁)
-        (contractibleLoopAction ω.val (fun _ ↦ H) x₀))
     (u : Flow.brokenOrbitSpace φ (-H) c p r) (v : Flow.brokenOrbitSpace φ (-H) c r q) :
     hti.brokenOrbitSpaceHomeomorph c hJ hωe hH hε hXH hφ hp hq
         (Flow.brokenOrbitSpaceComp φ (-H) hc hlt (u, v)) =
-      floerBrokenTrajectorySpaceComp ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) hc' hlt'
+      floerBrokenTrajectorySpaceComp ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt)
+        (fun i ↦ by rw [← hr, hωe.contractibleLoopAction_const_autonomous]; exact hc i)
+        (by rw [hωe.Ioo_contractibleLoopAction_eq_of_const_eq hp hq, ← hr,
+          hωe.contractibleLoopAction_const_autonomous]; exact hlt)
         (hti.brokenOrbitSpaceHomeomorph c hJ hωe hH hε hXH hφ hp hr u,
           hti.brokenOrbitSpaceHomeomorph c hJ hωe hH hε hXH hφ hr hq v) :=
   Subtype.ext <| by

@@ -148,13 +148,12 @@ theorem mapRecord_concatLevelRecords (hp : a p = p') (hq : a q = q') (hr : a r =
     h.mapRecord hp hq (concatLevelRecords c hcr u v) =
       concatLevelRecords c (fun i ↦ by rw [← hr, h.end_eq]; exact hcr i)
         (h.mapRecord hp hr u) (h.mapRecord hr hq v) := by
-  have hr' : A r = A' r' := by rw [← hr, h.end_eq]
-  funext i
-  rcases lt_or_gt_of_ne (hcr i) with hi | hi
-  · rw [mapRecord_apply, concatLevelRecords_of_gt hcr u v hi,
-      concatLevelRecords_of_gt _ _ _ (hi.trans_eq hr'), mapRecord_apply]
-  · rw [mapRecord_apply, concatLevelRecords_of_lt hcr u v hi,
-      concatLevelRecords_of_lt _ _ _ (hr'.symm.trans_lt hi), mapRecord_apply]
+  subst hp hq hr
+  obtain rfl : A' ∘ a = A := funext h.end_eq
+  have hmap {y z : Y} (w : c ⁻¹' Ioo ((A' ∘ a) y) ((A' ∘ a) z) → X) :
+      h.mapRecord rfl rfl w = e ∘ w := funext fun i ↦ h.mapRecord_apply rfl rfl w i
+  rw [hmap, hmap, hmap]
+  exact comp_concatLevelRecords hcr u v e
 
 /-! ### Images of records -/
 
