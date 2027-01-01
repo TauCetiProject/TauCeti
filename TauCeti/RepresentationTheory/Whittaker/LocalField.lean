@@ -49,7 +49,7 @@ three facts about the Whittaker functionals and Whittaker functions of `ρ`.
 * `Representation.exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_mul_ne_zero`:
   over a nonarchimedean local field, for `ρ` smooth and `ψ` nontrivial, the orders of the `tᵢ`
   decrease up to a constant on the support of `t ↦ W_v(t g)`, uniformly for `g` in a compact set.
-* `Representation.finrank_whittakerModel_inf_weightSpace_integralGL_eq_one`,
+* `Representation.finrank_whittakerModel_inf_invariants_integralGL_eq_one`,
   `Representation.existsUnique_mem_whittakerModel_integralGL_apply_one_eq_one`: the line of
   spherical Whittaker functions of an unramified generic representation, and the normalized one.
 
@@ -205,14 +205,13 @@ an uncountable algebraically closed field of characteristic zero, such as `ℂ`.
 representation of `GLₙ₊₁(F)` has a nonzero vector fixed by `GLₙ₊₁(𝒪[F])`, then the functions in its
 Whittaker model for a nonzero functional that are invariant under right translation by
 `GLₙ₊₁(𝒪[F])` form a line. -/
-theorem finrank_whittakerModel_inf_weightSpace_integralGL_eq_one (hℓ : ℓ ≠ 0)
-    (h0 : weightSpace (ρ.comp (integralGL 𝒪[F] F (Fin (n + 1))).subtype) 1 ≠ ⊥) :
+theorem finrank_whittakerModel_inf_invariants_integralGL_eq_one (hℓ : ℓ ≠ 0)
+    (h0 : invariants (ρ.comp (integralGL 𝒪[F] F (Fin (n + 1))).subtype) ≠ ⊥) :
     finrank k ↥((whittakerModel ℓ).toSubmodule ⊓
-        weightSpace (((ofLinearCharacter (adjacentChar ψ 1)).coind
+        invariants (((ofLinearCharacter (adjacentChar ψ 1)).coind
           (upperUnitriangularGroup (Fin (n + 1)) F).subtype).comp
-            (integralGL 𝒪[F] F (Fin (n + 1))).subtype) 1) = 1 := by
-  rw [finrank_whittakerModel_inf_weightSpace hℓ]
-  rw [weightSpace_one] at h0 ⊢
+            (integralGL 𝒪[F] F (Fin (n + 1))).subtype)) = 1 := by
+  rw [← weightSpace_one, finrank_whittakerModel_inf_weightSpace hℓ, weightSpace_one]
   exact ρ.finrank_spherical_eq_one_of_uncountable h0
 
 /-- **The normalized spherical Whittaker function over a local field.** Let `F` be a nonarchimedean
@@ -223,13 +222,12 @@ representation of `GLₙ₊₁(F)` with a nonzero vector fixed by `GLₙ₊₁(�
 contains exactly one function `W°` that is invariant under right translation by `GLₙ₊₁(𝒪[F])` and
 has `W°(1) = 1`. -/
 theorem existsUnique_mem_whittakerModel_integralGL_apply_one_eq_one (hℓ : ℓ ≠ 0)
-    (h0 : weightSpace (ρ.comp (integralGL 𝒪[F] F (Fin (n + 1))).subtype) 1 ≠ ⊥)
+    (h0 : invariants (ρ.comp (integralGL 𝒪[F] F (Fin (n + 1))).subtype) ≠ ⊥)
     {ϖ : 𝒪[F]} (hϖ : Irreducible ϖ) (hψ : ∀ x : 𝒪[F], ψ x = 1)
     (hψ' : ∃ x : 𝒪[F], ψ ((ϖ : F)⁻¹ * x) ≠ 1) :
     ∃! W, W ∈ whittakerModel ℓ ∧
       (∀ κ ∈ integralGL 𝒪[F] F (Fin (n + 1)), ∀ g, W.val (g * κ) = W.val g) ∧ W.val 1 = 1 := by
   have hϖ0 : (ϖ : F) ≠ 0 := by simpa using hϖ.ne_zero
-  rw [weightSpace_one] at h0
   -- the algebra map `𝒪[F] → F` is by definition the inclusion, which gives `rfl`, `hψ` and `hψ'`
   refine existsUnique_mem_whittakerModel_apply_one_eq_one (π := Units.mk0 (ϖ : F) hϖ0) ?_ hϖ rfl hψ
     hψ' hℓ
