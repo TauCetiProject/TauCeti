@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Basic
-public import TauCeti.RingTheory.Patching.GlueingPair
+public import TauCeti.RingTheory.Patching.ExactSquare
 import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Regular.NatCast
@@ -27,8 +27,8 @@ R ⊗ ℚ ⟶ (∏ R_p) ⊗ ℚ
 
 is exact in the sense of `TauCeti.ExactSquare`: the ring `R` is the pullback of the other three
 corners, and every element of `(∏ R_p) ⊗ ℚ` is the sum of an element of `∏ R_p` and one of `R ⊗ ℚ`.
-The overlap is the localization of the product. It differs from the product of the rings `R_p ⊗ ℚ`
-if the product is infinite.
+The overlap is the localization of the product. In general it is smaller than the product of the
+rings `R_p ⊗ ℚ`, for example for `R = ℤ` and `R_p = ℤ_p`.
 
 The square for an ideal `I` of `R` and ideals `I_p` of the `R_p` is exact on the right under the
 analogous condition `I_p ⊆ I + p I_p`. This is applied to the steps of filtrations.
@@ -160,16 +160,24 @@ theorem exactSquare_pi_primes [IsAddTorsionFree R] [∀ p, IsAddTorsionFree (E p
       (Algebra.algebraMapSubmonoid R (nonZeroDivisors ℤ))) L := by
     rwa [Algebra.algebraMapSubmonoid_map_map]
   refine exactSquare_of_isLocalization (Algebra.algebraMapSubmonoid R (nonZeroDivisors ℤ))
-    ?_ ?_ ?_ ?_ <;> rintro _ ⟨n, hn, rfl⟩ <;> replace hn := nonZeroDivisors.ne_zero hn
-  · simpa using (isRegular_intCast_of_ne_zero (S := R) hn).left
-  · simpa using (isRegular_intCast_of_ne_zero (S := ∀ p, E p) hn).left
-  · intro y
+    ?_ ?_ ?_
+  · rintro _ ⟨n, hn, rfl⟩ y
     obtain ⟨x, -, z, -, h⟩ := exists_algebraMap_add_intCast_mul_eq_of_primes (I := ⊤)
-      (I' := fun _ ↦ ⊤) hu (by simp) (by simpa using hs) hn y (by simp [Ideal.mem_pi])
+      (I' := fun _ ↦ ⊤) hu (by simp) (by simpa using hs)
+      (nonZeroDivisors.ne_zero hn) y (by simp [Ideal.mem_pi])
     exact ⟨x, z, by simpa using h⟩
-  · intro x hx
-    have := natCast_dvd_of_primes hi (Int.natAbs_ne_zero.2 hn) x
+  · rintro _ ⟨n, hn, rfl⟩ x hx
+    have := natCast_dvd_of_primes hi (Int.natAbs_ne_zero.2 (nonZeroDivisors.ne_zero hn)) x
     obtain h | h := n.natAbs_eq <;> rw [h] at hx ⊢ <;> simpa using this (by simpa using hx)
+  · -- there is no torsion on either side, as nonzero integers are regular
+    rw [Algebra.algebraMapSubmonoid_map_map, (Submodule.eq_bot_iff (Submodule.torsion' R R _)).2 ?_,
+      (Submodule.eq_bot_iff (Submodule.torsion' (∀ p, E p) (∀ p, E p) _)).2 ?_]
+    · simp
+    all_goals
+      rintro x ⟨⟨_, n, hn, rfl⟩, hx⟩
+      refine (isRegular_intCast_of_ne_zero
+        (nonZeroDivisors.ne_zero hn)).left.mul_left_eq_zero_iff.1 ?_
+      simpa [Submonoid.smul_def] using hx
 
 end Localization
 

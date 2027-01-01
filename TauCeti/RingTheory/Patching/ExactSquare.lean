@@ -7,12 +7,14 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Flat.Equalizer
+public import Mathlib.RingTheory.Localization.Ideal
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.Module.LocalizedModule.Kernel
 public import TauCeti.RingTheory.Localization.Away.MayerVietoris
 public import TauCeti.RingTheory.LocalRing.Pullback
 public import TauCeti.RingTheory.Pullback
 import Mathlib.RingTheory.Localization.BaseChange
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Exact squares of commutative rings
@@ -47,11 +49,19 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
 * `TauCeti.ExactSquare.symm`: the two sides of an exact square can be exchanged.
 * `TauCeti.ExactSquare.lift`, `TauCeti.ExactSquare.ringHom_ext`: an exact square is cartesian. Its
   corner `R` is the ring `RingHom.pullback` (`TauCeti.ExactSquare.bijective_pullbackLift`,
-  `TauCeti.ExactSquare.equivPullback`).
+  `TauCeti.ExactSquare.equivPullback`). Conversely, a cartesian square whose difference map is
+  surjective is exact (`TauCeti.exactSquare_of_bijective_pullbackLift`).
+* `TauCeti.ExactSquare.bijective_quotientMap`: in an exact square `R → R₁`, `R₂ → L`, the map
+  `R → R₁` is an isomorphism modulo every `s ∈ R` that becomes invertible in `R₂`.
 * `TauCeti.ExactSquare.powerSeries`: the square of power series rings of an exact square is exact.
 * `TauCeti.exactSquare_of_isCoprime`: for coprime `f g : R`, the Zariski square
   `R → R[1/f]`, `R[1/g] → R[1/(fg)]` is exact. This is the sheaf condition of the structure
   sheaf for the cover of `Spec R` by `D(f)` and `D(g)`.
+* `TauCeti.exactSquare_of_isLocalization`: for a submonoid `M` of `R` such that `R → R₁` is an
+  isomorphism modulo every `s ∈ M` and bijective on `M`-torsion, the square `R → R₁`,
+  `M⁻¹R → M⁻¹R₁` is exact. `TauCeti.injective_algebraMap_prod_iff_injOn_torsion'` is the criterion
+  for exactness on the left, and `TauCeti.exists_algebraMap_add_algebraMap_eq` is a version of right
+  exactness for ideals.
 * `TauCeti.ExactSquare.surjective_patchingDifference`: the patching sequence of any module is
   exact on the right.
 * `TauCeti.ExactSquare.exact_patchingDiagonal_patchingDifference`: the patching sequence of any
@@ -144,6 +154,24 @@ theorem ExactSquare.bijective_pullbackLift (h : ExactSquare R R₁ R₂ L) :
   obtain ⟨r, hr₁, hr₂⟩ := (h.exists_algebraMap_eq_iff _ _).2 (RingHom.mem_pullback.1 x.property)
   exact ⟨r, Subtype.ext (by simp [hr₁, hr₂])⟩
 
+/-- A commutative square is exact if the map from `R` to the pullback of `R₁` and `R₂` over `L` is
+bijective and every element of `L` is a difference of images of elements of `R₁` and `R₂`. The
+converse is `ExactSquare.bijective_pullbackLift`. -/
+theorem exactSquare_of_bijective_pullbackLift
+    {hc : (algebraMap R₁ L).comp (algebraMap R R₁) = (algebraMap R₂ L).comp (algebraMap R R₂)}
+    (hb : Function.Bijective ((algebraMap R₁ L).pullbackLift (algebraMap R₂ L) _ _ hc))
+    (hs : Function.Surjective fun x : R₁ × R₂ ↦ algebraMap R₁ L x.1 - algebraMap R₂ L x.2) :
+    ExactSquare R R₁ R₂ L where
+  injective x y hxy := hb.1 (Subtype.ext (by simpa using hxy))
+  exact x := by
+    rw [sub_eq_zero]
+    refine ⟨fun hx ↦ ?_, ?_⟩
+    · obtain ⟨r, hr⟩ := hb.2 ⟨x, RingHom.mem_pullback.2 hx⟩
+      exact ⟨r, by simpa using congr(($hr : R₁ × R₂))⟩
+    · rintro ⟨r, rfl⟩
+      simpa using congr($hc r)
+  surjective := hs
+
 /-- The corner `R` of an exact square is the pullback of `R₁` and `R₂` over `L`. -/
 noncomputable def ExactSquare.equivPullback (h : ExactSquare R R₁ R₂ L) :
     R ≃+* (algebraMap R₁ L).pullback (algebraMap R₂ L) :=
@@ -198,6 +226,74 @@ theorem ExactSquare.ringHom_ext (h : ExactSquare R R₁ R₂ L) {f g : S →+* R
 
 end Lift
 
+section Quotient
+
+/-- The canonical map `R ⧸ (s) → R₁ ⧸ (s')`, where `s'` is the image of `s`, is bijective if and
+only if every element of `R₁` is congruent modulo `s'` to the image of an element of `R` and an
+element of `R` whose image is divisible by `s'` is divisible by `s`. -/
+theorem bijective_quotientMap_iff {s : R} :
+    Function.Bijective (Ideal.quotientMap ((Ideal.span {s}).map (algebraMap R R₁))
+      (algebraMap R R₁) Ideal.le_comap_map) ↔
+      (∀ y : R₁, ∃ x : R, y - algebraMap R R₁ x ∈ Ideal.span {algebraMap R R₁ s}) ∧
+        (Ideal.span {algebraMap R R₁ s}).comap (algebraMap R R₁) = Ideal.span {s} := by
+  have hJ : (Ideal.span {s}).map (algebraMap R R₁) = Ideal.span {algebraMap R R₁ s} := by
+    simp [Ideal.map_span]
+  rw [← hJ, Function.Bijective, and_comm]
+  refine and_congr ⟨fun h y ↦ ?_, fun h y ↦ ?_⟩ ?_
+  · obtain ⟨x, hx⟩ := h (Ideal.Quotient.mk _ y)
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+    exact ⟨x, Ideal.Quotient.eq.mp (hx.symm.trans Ideal.quotientMap_mk)⟩
+  · obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+    obtain ⟨x, hx⟩ := h y
+    exact ⟨Ideal.Quotient.mk _ x, (Ideal.Quotient.eq.mpr hx).symm⟩
+  · rw [Ideal.quotientMap, Ideal.injective_lift_iff, ← RingHom.comap_ker, Ideal.mk_ker]
+
+/-- In an exact square `R → R₁`, `R₂ → L`, if `s ∈ R` becomes invertible in `R₂`, then every element
+of `R₁` is congruent modulo the image of `s` to the image of an element of `R`. -/
+theorem ExactSquare.exists_sub_algebraMap_mem_span (h : ExactSquare R R₁ R₂ L) {s : R}
+    (hs : IsUnit (algebraMap R R₂ s)) (y : R₁) :
+    ∃ x : R, y - algebraMap R R₁ x ∈ Ideal.span {algebraMap R R₁ s} := by
+  obtain ⟨t, ht⟩ := hs.exists_right_inv
+  -- write `y / s = a - b` in `L`; then the pair `(y - s a, -s b)` is compatible
+  obtain ⟨⟨a, b⟩, hab⟩ := h.surjective (algebraMap R₂ L t * algebraMap R₁ L y)
+  obtain ⟨x, hx, -⟩ := (h.exists_algebraMap_eq_iff (y - algebraMap R R₁ s * a)
+    (-(algebraMap R R₂ s * b))).mpr (by
+      have htL := congr(algebraMap R₂ L $ht)
+      simp only [map_sub, map_mul, map_neg, map_one, h.algebraMap_eq] at hab htL ⊢
+      linear_combination -algebraMap R₂ L (algebraMap R R₂ s) * hab - algebraMap R₁ L y * htL)
+  exact ⟨x, Ideal.mem_span_singleton'.mpr ⟨a, by rw [hx]; ring⟩⟩
+
+/-- In an exact square `R → R₁`, `R₂ → L`, if `s ∈ R` becomes invertible in `R₂`, then an element of
+`R` whose image in `R₁` is divisible by the image of `s` is divisible by `s`. -/
+theorem ExactSquare.comap_span_singleton_algebraMap (h : ExactSquare R R₁ R₂ L) {s : R}
+    (hs : IsUnit (algebraMap R R₂ s)) :
+    (Ideal.span {algebraMap R R₁ s}).comap (algebraMap R R₁) = Ideal.span {s} := by
+  refine le_antisymm (fun x hx ↦ ?_)
+    ((Ideal.span_singleton_le_iff_mem _).mpr (Ideal.mem_span_singleton_self _))
+  obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.mp (Ideal.mem_comap.mp hx)
+  obtain ⟨t, ht⟩ := hs.exists_right_inv
+  -- the pair `(y, x / s)` is compatible
+  obtain ⟨z, hz, hz'⟩ := (h.exists_algebraMap_eq_iff y (t * algebraMap R R₂ x)).mpr (by
+    have htL := congr(algebraMap R₂ L $ht)
+    have hyL := congr(algebraMap R₁ L $hy)
+    simp only [map_mul, map_one, h.algebraMap_eq] at htL hyL ⊢
+    linear_combination algebraMap R₂ L t * hyL - algebraMap R₁ L y * htL)
+  refine Ideal.mem_span_singleton'.mpr ⟨z, h.injective (Prod.ext ?_ ?_)⟩
+  · simp only [map_mul, hz, hy]
+  · simp only [map_mul, hz']
+    linear_combination algebraMap R R₂ x * ht
+
+/-- In an exact square `R → R₁`, `R₂ → L`, if `s ∈ R` becomes invertible in `R₂`, then `R → R₁` is
+an isomorphism modulo `s`. -/
+theorem ExactSquare.bijective_quotientMap (h : ExactSquare R R₁ R₂ L) {s : R}
+    (hs : IsUnit (algebraMap R R₂ s)) :
+    Function.Bijective (Ideal.quotientMap ((Ideal.span {s}).map (algebraMap R R₁))
+      (algebraMap R R₁) Ideal.le_comap_map) :=
+  bijective_quotientMap_iff.mpr
+    ⟨h.exists_sub_algebraMap_mem_span hs, h.comap_span_singleton_algebraMap hs⟩
+
+end Quotient
+
 section PowerSeries
 
 open PowerSeries
@@ -247,6 +343,111 @@ theorem exactSquare_of_isCoprime {f g : R} (hfg : IsCoprime f g) [IsLocalization
     (fun b ↦ (IsScalarTower.algebraMap_apply R R₂ L b).symm)
 
 end Zariski
+
+section Submonoid
+
+variable [Algebra R L] [IsScalarTower R R₁ L] [IsScalarTower R R₂ L]
+
+omit [Algebra R₁ L] [Algebra R₂ L] [Algebra R L] [IsScalarTower R R₁ L] [IsScalarTower R R₂ L] in
+variable (R₁ R₂) in
+/-- For the localization `R₂` of `R` at a submonoid `M`, the diagonal `R → R₁ × R₂` is injective
+exactly when `R → R₁` is injective on the `M`-torsion of `R` (Stacks, Lemma 15.93.6, for the powers
+of one element). -/
+theorem injective_algebraMap_prod_iff_injOn_torsion' (M : Submonoid R) [IsLocalization M R₂] :
+    Function.Injective (fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r)) ↔
+      Set.InjOn (algebraMap R R₁) (Submodule.torsion' R R M) := by
+  have hz := IsLocalization.map_eq_zero_iff M R₂
+  refine ⟨fun hi x hx y hy hxy ↦ hi ?_, fun hi x y hxy ↦ ?_⟩
+  · simp [hxy, (hz x).mpr hx, (hz y).mpr hy]
+  · simp only [Prod.mk.injEq] at hxy
+    rw [← sub_eq_zero]
+    refine hi ((hz _).mp ?_) (zero_mem _) (by simp [hxy.1])
+    simp [hxy.2]
+
+/-- **Right exactness on ideals** for the localization of `R → R₁` at a submonoid `M` of `R`. Let
+`I` and `I'` be ideals of `R` and `R₁` such that `I' ⊆ I + s I'` for every `s ∈ M`. Then every
+element of the localization of `I'` is the sum of an element of `I'` and one of the localization
+of `I`. For `I = R` and `I' = R₁` this is the surjectivity in `TauCeti.ExactSquare`. -/
+theorem exists_algebraMap_add_algebraMap_eq (M : Submonoid R) [IsLocalization M R₂]
+    [IsLocalization (Algebra.algebraMapSubmonoid R₁ M) L] {I : Ideal R} {I' : Ideal R₁}
+    (h : ∀ s ∈ M, ∀ y ∈ I', ∃ x ∈ I, ∃ z ∈ I', algebraMap R R₁ x + algebraMap R R₁ s * z = y)
+    {z : L} (hz : z ∈ I'.map (algebraMap R₁ L)) :
+    ∃ a ∈ I', ∃ b ∈ I.map (algebraMap R R₂), algebraMap R₁ L a + algebraMap R₂ L b = z := by
+  obtain ⟨⟨⟨y, hy⟩, ⟨_, s, hs, rfl⟩⟩, hzs⟩ :=
+    (IsLocalization.mem_map_algebraMap_iff (Algebra.algebraMapSubmonoid R₁ M) L).1 hz
+  obtain ⟨x, hx, a, ha, rfl⟩ := h s hs y hy
+  refine ⟨a, ha, IsLocalization.mk' R₂ x ⟨s, hs⟩,
+    (IsLocalization.mem_map_algebraMap_iff M R₂).2 ⟨(⟨x, hx⟩, ⟨s, hs⟩), by simp⟩, ?_⟩
+  have hb := congr(algebraMap R₂ L $(IsLocalization.mk'_spec R₂ x ⟨s, hs⟩))
+  refine (IsLocalization.map_units L
+    (⟨_, s, hs, rfl⟩ : Algebra.algebraMapSubmonoid R₁ M)).mul_left_inj.1 ?_
+  simp only [map_add, map_mul, ← IsScalarTower.algebraMap_apply] at hb hzs ⊢
+  linear_combination hb - hzs
+
+/-- Middle exactness in `exactSquare_of_isLocalization`. Writing `b = x / s` with `s ∈ M`, the
+element `x` is corrected by a torsion element to become divisible by `s`, and the quotient is then
+corrected by a second torsion element. -/
+private theorem exists_algebraMap_eq_of_surjOn_torsion' (M : Submonoid R) [IsLocalization M R₂]
+    [IsLocalization (Algebra.algebraMapSubmonoid R₁ M) L]
+    (hi : ∀ s ∈ M, ∀ x, algebraMap R R₁ s ∣ algebraMap R R₁ x → s ∣ x)
+    (ht : Set.SurjOn (algebraMap R R₁) (Submodule.torsion' R R M)
+      (Submodule.torsion' R₁ R₁ (Algebra.algebraMapSubmonoid R₁ M)))
+    {a : R₁} {b : R₂} (hab : algebraMap R₁ L a = algebraMap R₂ L b) :
+    ∃ r : R, algebraMap R R₁ r = a ∧ algebraMap R R₂ r = b := by
+  -- Write `b = x / s`; then `s a - x` is torsion in `R₁`.
+  obtain ⟨⟨x, s, hs⟩, hx⟩ := IsLocalization.surj M b
+  have hxL : algebraMap R₂ L b * algebraMap R L s = algebraMap R L x := by
+    simpa [← IsScalarTower.algebraMap_apply] using congr(algebraMap R₂ L $hx)
+  have hv : algebraMap R R₁ s * a - algebraMap R R₁ x ∈
+      Submodule.torsion' R₁ R₁ (Algebra.algebraMapSubmonoid R₁ M) := by
+    refine (IsLocalization.map_eq_zero_iff (Algebra.algebraMapSubmonoid R₁ M) L _).mp ?_
+    simp only [map_sub, map_mul, hab, ← IsScalarTower.algebraMap_apply]
+    linear_combination hxL
+  -- Correct `x` by a torsion element `t` to make it divisible by `s`: `x + t = s c`.
+  obtain ⟨t, ht₀, htv⟩ := ht hv
+  obtain ⟨c, hc⟩ := hi s hs (x + t) ⟨a, by rw [map_add, htv]; ring⟩
+  -- Then `a - c` is torsion in `R₁`; lift it to a torsion element `u` of `R`.
+  have hc₁ := congr(algebraMap R R₁ $hc)
+  simp only [map_add, map_mul, htv] at hc₁
+  have hw : a - algebraMap R R₁ c ∈
+      Submodule.torsion' R₁ R₁ (Algebra.algebraMapSubmonoid R₁ M) :=
+    ⟨⟨_, s, hs, rfl⟩, by
+      rw [Submonoid.smul_def, smul_eq_mul]
+      linear_combination hc₁⟩
+  obtain ⟨u, hu, huw⟩ := ht hw
+  -- The numerators of `c + u` and `b` differ by the torsion element `t + s u`.
+  have h0 : algebraMap R R₂ (t + s * u) = 0 :=
+    (IsLocalization.map_eq_zero_iff M R₂ _).mpr (add_mem ht₀ (Submodule.smul_mem _ s hu))
+  have hc₂ := congr(algebraMap R R₂ $hc)
+  refine ⟨c + u, by rw [map_add, huw, add_sub_cancel], ?_⟩
+  refine (IsLocalization.map_units R₂ ⟨s, hs⟩).mul_left_inj.mp ?_
+  simp only [map_add, map_mul] at h0 hc₂ hx ⊢
+  linear_combination h0 - hc₂ - hx
+
+/-- **The localization square at a submonoid.** Let `M` be a submonoid of `R` such that
+`R ⧸ (s) → R₁ ⧸ (s)` is bijective for all `s ∈ M` and such that `R → R₁` restricts to a bijection
+between the `M`-torsion of `R` and that of `R₁`. Then `R` is the pullback of `R₁` and `M⁻¹R` over
+`M⁻¹R₁`, and the square is exact. The condition on the torsion holds if the elements of `M` are
+nonzerodivisors on `R` and on `R₁`, because there is no torsion then. -/
+theorem exactSquare_of_isLocalization (M : Submonoid R) [IsLocalization M R₂]
+    [IsLocalization (Algebra.algebraMapSubmonoid R₁ M) L]
+    (hs : ∀ s ∈ M, ∀ y, ∃ x z, algebraMap R R₁ x + algebraMap R R₁ s * z = y)
+    (hi : ∀ s ∈ M, ∀ x, algebraMap R R₁ s ∣ algebraMap R R₁ x → s ∣ x)
+    (ht : Set.BijOn (algebraMap R R₁) (Submodule.torsion' R R M)
+      (Submodule.torsion' R₁ R₁ (Algebra.algebraMapSubmonoid R₁ M))) :
+    ExactSquare R R₁ R₂ L where
+  injective := (injective_algebraMap_prod_iff_injOn_torsion' R₁ R₂ M).mpr ht.injOn
+  exact := fun ⟨a, b⟩ ↦ by
+    simp only [sub_eq_zero, Set.mem_range, Prod.mk.injEq]
+    refine ⟨exists_algebraMap_eq_of_surjOn_torsion' M hi ht.surjOn, ?_⟩
+    rintro ⟨r, rfl, rfl⟩
+    simp [← IsScalarTower.algebraMap_apply]
+  surjective z := by
+    obtain ⟨a, -, b, -, h⟩ := exists_algebraMap_add_algebraMap_eq (R₂ := R₂) M (I := ⊤) (I' := ⊤)
+      (by simpa using hs) (z := z) (by simp [Ideal.map_top])
+    exact ⟨(a, -b), by simpa using h⟩
+
+end Submonoid
 
 section Modules
 

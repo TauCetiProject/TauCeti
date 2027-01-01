@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Patching.ExactSquare
 public import TauCeti.RingTheory.QHodge.NaiveFiltration
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.FilteredAlgebra.Localization
-import TauCeti.RingTheory.Patching.GlueingPair
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
 
@@ -33,13 +32,14 @@ trivial deformation `K⟦X⟧`. The glued ring `TauCeti.QHodge.Glue K c'` is the
 `K⟦X⟧` over `K'⟦X⟧`. If `Q'` is `h'`-adically precomplete, it is a comparison datum for `D`, with
 parameter `(h', X)`.
 
-Let `F` and `F'` be filtrations of `D` and `D'`. The naive filtration of the glued ring is the
-pullback of the naive filtration of `Q'` and of the filtration of `K⟦X⟧` that combines `F K` with
-the `X`-adic one. The main result is that it reduces onto `F` if the naive filtration of `Q'`
-reduces onto `F'`, provided that the square of `F` is exact on the right, that is
-`F'ⁱ K' = F'ⁱ + Fⁱ K`. The point is that the pullback square of the `n`-th steps is then exact on
-the right too: an element of the `n`-th step of the filtration of `K'⟦X⟧` is decomposed one power of
-`X` at a time, and the components in `Q'` converge `h'`-adically
+Let `F` and `F'` be filtrations of `D` and `D'` such that `F` maps into `F'`. The naive filtration
+of the glued ring is the pullback of the naive filtration of `Q'` and of the filtration of `K⟦X⟧`
+that combines `F K` with the `X`-adic one. The main result is that, for saturated `F` and
+`h'`-adically precomplete `Q'`, it reduces onto `F` if the naive filtration of `Q'` reduces onto
+`F'`, provided that the square of `F` is exact on the right, that is `F'ⁱ K' = F'ⁱ + Fⁱ K`. The
+point is that the pullback square of the `n`-th steps is then exact on the right too: an element of
+the `n`-th step of the filtration of `K'⟦X⟧` is decomposed one power of `X` at a time, and the
+components in `Q'` converge `h'`-adically
 (`TauCeti.QHodge.IsRationalComparison.exists_apply_add_map_eq`).
 
 ## Main definitions
@@ -52,12 +52,14 @@ the right too: an element of the `n`-th step of the filtration of `K'⟦X⟧` is
 ## Main results
 
 * `TauCeti.QHodge.IsRationalComparison.isRationalComparison_glue`: the glued ring is a comparison
-  datum for `D`.
-* `TauCeti.QHodge.IsRationalComparison.bijective_quotientMap_pullbackFst`: the glued ring agrees
-  with `Q'` modulo every element that becomes invertible in `K⟦X⟧`.
-* `TauCeti.QHodge.naiveFiltration_glue_ideal`: the naive filtration of the glued ring is a pullback.
-* `TauCeti.QHodge.IsRationalComparison.map_naiveFiltration_glue`: it maps onto `F` if the naive
-  filtration of `Q'` maps onto `F'`.
+  datum for `D`, if `Q'` is precomplete.
+* `TauCeti.QHodge.IsRationalComparison.bijective_quotientMap_pullbackFst`: if `Q'` is
+  precomplete and `K' = D' + K`, the glued ring agrees with `Q'` modulo every element that becomes
+  invertible in `K⟦X⟧`.
+* `TauCeti.QHodge.naiveFiltration_glue_ideal`: the naive filtration of the glued ring is a pullback,
+  if `F` maps into `F'`.
+* `TauCeti.QHodge.IsRationalComparison.map_naiveFiltration_glue`: under the above conditions it maps
+  onto `F` if the naive filtration of `Q'` maps onto `F'`.
 
 ## References
 
@@ -180,9 +182,10 @@ power series over `K` with image `c' x`. -/
 noncomputable abbrev Glue : Subring (Q' × K⟦X⟧) :=
   c'.pullback (PowerSeries.map (algebraMap K K'))
 
-/-- **The naive filtration of the glued ring is the pullback filtration**: its `n`-th step consists
-of the pairs of an element in the `n`-th step of the naive filtration of `Q'` and a power series in
-the `n`-th step of the combined filtration of `K⟦X⟧`. -/
+/-- **The naive filtration of the glued ring is the pullback filtration.** Let `D → D'`, `K → K'` be
+a commutative square and let `F` map into `F'`. Then the `n`-th step of the naive filtration
+consists of the pairs of an element in the `n`-th step of the naive filtration of `Q'` and a power
+series in the `n`-th step of the combined filtration of `K⟦X⟧`. -/
 theorem naiveFiltration_glue_ideal
     (hD : (algebraMap K K').comp (algebraMap D K) = (algebraMap D' K').comp (algebraMap D D'))
     (hF : ∀ n, F.ideal n ≤ (F'.ideal n).comap (algebraMap D D')) (n : ℕ) :
@@ -261,8 +264,8 @@ private theorem exists_glueProj_eq [IsPrecomplete (Ideal.span {h'}) Q'] {n : ℕ
     · simp [hyd, H'.proj_self_eq_zero]
     · simp
 
-/-- **The glued ring is a comparison datum for `D`**, with the element `(h', X)`, the projection
-`glueProj` and the second projection to `K⟦X⟧`. -/
+/-- **The glued ring is a comparison datum for `D`** if `Q'` is `h'`-adically precomplete, with the
+element `(h', X)`, the projection `glueProj` and the second projection to `K⟦X⟧`. -/
 theorem isRationalComparison_glue [IsPrecomplete (Ideal.span {h'}) Q'] :
     IsRationalComparison (H'.glueSelf K) (H'.glueProj E)
       (c'.pullbackSnd (PowerSeries.map (algebraMap K K'))) where
@@ -294,13 +297,14 @@ theorem isRationalComparison_glue [IsPrecomplete (Ideal.span {h'}) Q'] :
       refine E.injective (Prod.ext ?_ ?_)
       · simp [H'.proj_self_eq_zero]
       · simp
-  map_self := rfl
+  map_self := by simp
   constantCoeff_apply x := (H'.algebraMap_glueProj_right E x).symm
 
 omit [Algebra D D'] [Algebra D K] H' E in
-/-- **The glued ring recovers `Q'`** modulo every element `s` which becomes invertible in `K⟦X⟧`:
-the projection to `Q'` is an isomorphism modulo `s`. For the arithmetic square `s` can be any
-nonzero integer. -/
+/-- **The glued ring recovers `Q'`** modulo every element `s` which becomes invertible in `K⟦X⟧`.
+Let `Q'` be `h'`-adically precomplete, and suppose that `K'` is the sum of the images of `D'` and
+`K`. Then the projection to `Q'` is an isomorphism modulo `s`. For the arithmetic square `s` can be
+any nonzero integer. -/
 theorem bijective_quotientMap_pullbackFst (H' : IsRationalComparison h' π' c')
     [IsPrecomplete (Ideal.span {h'}) Q']
     (hK : ∀ z, ∃ a b, algebraMap D' K' a + algebraMap K K' b = z) {s : Glue K c'}
@@ -311,24 +315,36 @@ theorem bijective_quotientMap_pullbackFst (H' : IsRationalComparison h' π' c')
   let _ : Algebra (Glue K c') Q' := (c'.pullbackFst _).toAlgebra
   let _ : Algebra (Glue K c') K⟦X⟧ := (c'.pullbackSnd _).toAlgebra
   let _ : Algebra Q' K'⟦X⟧ := c'.toAlgebra
-  have S : ExactSquare (Glue K c') Q' K⟦X⟧ K'⟦X⟧ :=
-    { injective := fun x y hxy ↦ Subtype.ext hxy
-      exact := fun x ↦ by
-        beta_reduce
-        rw [algebraMap_apply'', sub_eq_zero]
-        exact ⟨fun hx ↦ ⟨⟨x, RingHom.mem_pullback.2 hx⟩, rfl⟩,
-          fun ⟨y, hy⟩ ↦ hy ▸ RingHom.mem_pullback.1 y.property⟩
-      surjective := fun z ↦ by
-        obtain ⟨y, -, u, -, hyu⟩ := H'.exists_apply_add_map_eq (m := 0) (z := z)
-          (F' := (⊤ : Ideal D').algFiltration) (G := (⊤ : Ideal K).algFiltration)
-          (by simp [Ideal.map_top]) (by simpa [Ideal.map_top] using hK) (by simp)
-        exact ⟨(y, -u), by simpa [algebraMap_apply'', RingHom.algebraMap_toAlgebra] using hyu⟩ }
-  exact S.bijective_quotientMap hs
+  -- for these instances the structure maps of the square are the two projections, `c'` and the
+  -- coefficient map
+  have hfst : algebraMap (Glue K c') Q' = c'.pullbackFst _ := RingHom.algebraMap_toAlgebra _
+  have hsnd : algebraMap (Glue K c') K⟦X⟧ = c'.pullbackSnd _ := RingHom.algebraMap_toAlgebra _
+  have hc : algebraMap Q' K'⟦X⟧ = c' := RingHom.algebraMap_toAlgebra _
+  have hmap : algebraMap K⟦X⟧ K'⟦X⟧ = PowerSeries.map (algebraMap K K') :=
+    RingHom.ext (algebraMap_apply'' K')
+  have hcomm : (algebraMap Q' K'⟦X⟧).comp (algebraMap (Glue K c') Q') =
+      (algebraMap K⟦X⟧ K'⟦X⟧).comp (algebraMap (Glue K c') K⟦X⟧) := by
+    rw [hfst, hsnd, hc, hmap, RingHom.pullback_comm_sq]
+  have S : ExactSquare (Glue K c') Q' K⟦X⟧ K'⟦X⟧ := by
+    refine exactSquare_of_bijective_pullbackLift (hc := hcomm)
+      ⟨fun x y hxy ↦ ?_, fun x ↦ ?_⟩ fun z ↦ ?_
+    · have hxy := congr(($hxy : Q' × K⟦X⟧))
+      exact Subtype.ext (by simpa [hfst, hsnd] using hxy)
+    · have hx : c' (x : Q' × K⟦X⟧).1 = PowerSeries.map (algebraMap K K') (x : Q' × K⟦X⟧).2 := by
+        rw [← hc, ← hmap]
+        exact RingHom.mem_pullback.1 x.property
+      exact ⟨⟨x, RingHom.mem_pullback.2 hx⟩, Subtype.ext (by simp [hfst, hsnd])⟩
+    · obtain ⟨y, -, u, -, hyu⟩ := H'.exists_apply_add_map_eq (m := 0) (z := z)
+        (F' := (⊤ : Ideal D').algFiltration) (G := (⊤ : Ideal K).algFiltration)
+        (by simp [Ideal.map_top]) (by simpa [Ideal.map_top] using hK) (by simp)
+      exact ⟨(y, -u), by simpa [hc, hmap] using hyu⟩
+  rw [← hfst]
+  exact S.bijective_quotientMap (by simpa [hsnd] using hs)
 
 /-- **The glued filtration is a `q`-deformation of `F` if the filtration of `Q'` is one of `F'`.**
-Suppose that `F` is saturated, that it maps into `F'`, and that `F'ⁱ K'` is the sum of the images of
-`F'ⁱ` and `Fⁱ K` for all `i`. If the naive filtration of `Q'` maps onto `F'`, then the naive
-filtration of the glued ring maps onto `F`. -/
+Let `Q'` be `h'`-adically precomplete. Suppose that `F` is saturated, that it maps into `F'`, and
+that `F'ⁱ K'` is the sum of the images of `F'ⁱ` and `Fⁱ K` for all `i`. If the naive filtration of
+`Q'` maps onto `F'`, then the naive filtration of the glued ring maps onto `F`. -/
 theorem map_naiveFiltration_glue [IsPrecomplete (Ideal.span {h'}) Q']
     (hsat : (F.map (algebraMap D K)).comap (algebraMap D K) = F)
     (hF : ∀ n, F.ideal n ≤ (F'.ideal n).comap (algebraMap D D'))
@@ -359,6 +375,31 @@ theorem coe_glueMapEquiv_apply (E : ExactSquare D D' K K') (f : D⟦X⟧) :
     (glueMapEquiv E f : D'⟦X⟧ × K⟦X⟧) =
       (PowerSeries.map (algebraMap D D') f, PowerSeries.map (algebraMap D K) f) :=
   E.powerSeries.coe_equivPullback_apply f
+
+@[simp]
+theorem map_glueMapEquiv_symm_left (E : ExactSquare D D' K K')
+    (x : Glue K (PowerSeries.map (algebraMap D' K'))) :
+    PowerSeries.map (algebraMap D D') ((glueMapEquiv E).symm x) = (x : D'⟦X⟧ × K⟦X⟧).1 :=
+  E.powerSeries.algebraMap_equivPullback_symm_left x
+
+@[simp]
+theorem map_glueMapEquiv_symm_right (E : ExactSquare D D' K K')
+    (x : Glue K (PowerSeries.map (algebraMap D' K'))) :
+    PowerSeries.map (algebraMap D K) ((glueMapEquiv E).symm x) = (x : D'⟦X⟧ × K⟦X⟧).2 :=
+  E.powerSeries.algebraMap_equivPullback_symm_right x
+
+/-- `glueMapEquiv` identifies the variable of `D⟦X⟧` with the element `(X, X)` of the glued ring. -/
+@[simp]
+theorem glueMapEquiv_X (E : ExactSquare D D' K K') :
+    glueMapEquiv E X = isRationalComparison_map.glueSelf K :=
+  Subtype.ext (by simp)
+
+/-- `glueMapEquiv` identifies the constant coefficient of `D⟦X⟧` with the projection of the glued
+ring to `D`. -/
+@[simp]
+theorem glueProj_glueMapEquiv (E : ExactSquare D D' K K') (f : D⟦X⟧) :
+    isRationalComparison_map.glueProj E (glueMapEquiv E f) = constantCoeff f :=
+  E.injective (Prod.ext (by simp) (by simp))
 
 /-- Under `glueMapEquiv`, the naive filtration of the glued ring is the combined filtration of
 `D⟦X⟧`, for saturated `F`. -/

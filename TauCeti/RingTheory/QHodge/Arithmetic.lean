@@ -19,15 +19,17 @@ Let `D` be a ring with a filtration `F`, and for every prime number `p` let `D_p
 with a filtration `F_p`, for example the `p`-completion of `D`. Suppose that each `D_p` has a
 comparison datum `Q_p → D_p`, `c_p : Q_p → K_p⟦X⟧` as in `TauCeti.QHodge.IsRationalComparison`. This
 file shows that if all the naive filtrations of the `Q_p` are `q`-deformations of the `F_p`, then
-the filtration glued from them is a `q`-deformation of `F`.
+the filtration glued from them is a `q`-deformation of `F`. This requires that the filtrations are
+saturated and that `(F_p)ⁿ ⊆ Fⁿ + p (F_p)ⁿ`; the full list of hypotheses is given in
+`TauCeti.QHodge.map_naiveFiltration_glue_primes`.
 
 By `TauCeti.RingTheory.QHodge.Glue` it is enough to treat the product of the `D_p`. The
 rationalization `K' = (∏ D_p) ⊗ ℚ` is smaller than the product of the `K_p = D_p ⊗ ℚ`, so the
 product of the maps `c_p` need not take values in `K'⟦X⟧`. It does if for each `k` the coefficients
 of `X ^ k` in all the `c_p x` have a common denominator, independent of `p`
-(`TauCeti.QHodge.HasUniformDenominators`). Then `∏ Q_p` is a comparison datum for `∏ D_p`, and its
-naive filtration is the product of the naive filtrations of the `Q_p`. These two statements hold for
-any index set.
+(`TauCeti.QHodge.HasCoeffwiseUniformDenominators`). Then `∏ Q_p` is a comparison datum for `∏ D_p`
+and, if the `F_p` are saturated, its naive filtration is the product of the naive filtrations of the
+`Q_p`. These two statements hold for any index set.
 
 The rational corner cannot be omitted: for `D = ℤ` and `F¹ = 0`, gluing gives `ℤ⟦X⟧` with the
 `X`-adic filtration, but the product of the local rings `ℤ_p⟦X⟧` reduces to `∏ ℤ_p`. See
@@ -35,16 +37,16 @@ The rational corner cannot be omitted: for `D = ℤ` and `F¹ = 0`, gluing gives
 
 ## Main definitions
 
-* `TauCeti.QHodge.HasUniformDenominators`: uniformly bounded denominators in a family of
-  comparison maps.
+* `TauCeti.QHodge.HasCoeffwiseUniformDenominators`: in each degree, one common denominator for
+  the coefficients of a family of comparison maps.
 
 ## Main results
 
-* `TauCeti.QHodge.existsUnique_piComparison`: the comparison map of a product.
+* `TauCeti.QHodge.existsUnique_map_comp_eq_comp_evalRingHom`: the comparison map of a product.
 * `TauCeti.QHodge.isRationalComparison_pi`: products of comparison data.
 * `TauCeti.QHodge.naiveFiltration_pi`: the naive filtration of a product.
 * `TauCeti.QHodge.map_naiveFiltration_glue_primes`: the glued filtration is a `q`-deformation if
-  all the local ones are.
+  all the local ones are, for saturated filtrations with `(F_p)ⁿ ⊆ Fⁿ + p (F_p)ⁿ`.
 
 ## References
 
@@ -63,34 +65,28 @@ variable {ι : Type*} {Q D K : ι → Type*} [∀ i, CommRing (Q i)] [∀ i, Com
   [Algebra (∀ i, D i) K'] {h : ∀ i, Q i} {π : ∀ i, Q i →+* D i} {c : ∀ i, Q i →+* (K i)⟦X⟧}
   {F : ∀ i, AlgFiltration (D i)} {φ : ∀ i, K' →+* K i}
 
-/-- A family of comparison maps `c i : Q i → (K i)⟦X⟧` has *uniformly bounded denominators* in a
-`∏ D i`-algebra `K'` if for every `k` there is an `s ∈ ∏ D i` which is invertible in `K'`, such that
-the products of `s i` with the coefficients of `X ^ k` in all series `c i x` come from `D i`. For
-one map and for powers of one element this is `TauCeti.HasCoeffwiseBoundedDenominators`. -/
-def HasUniformDenominators (D : ι → Type*) [∀ i, CommRing (D i)] [∀ i, Algebra (D i) (K i)]
-    (K' : Type*) [CommRing K'] [Algebra (∀ i, D i) K'] (c : ∀ i, Q i →+* (K i)⟦X⟧) : Prop :=
+/-- A family of comparison maps `c i : Q i → (K i)⟦X⟧` has *coefficientwise uniform denominators* in
+a `∏ D i`-algebra `K'` if for every `k` there is an `s ∈ ∏ D i` which is invertible in `K'`, such
+that the products of `s i` with the coefficients of `X ^ k` in all series `c i x` come from `D i`.
+The denominator `s` is uniform in `i` and `x` but may depend on `k`. For one map and for powers of
+one element this is `TauCeti.HasCoeffwiseBoundedDenominators`. -/
+def HasCoeffwiseUniformDenominators (D : ι → Type*) [∀ i, CommRing (D i)]
+    [∀ i, Algebra (D i) (K i)] (K' : Type*) [CommRing K'] [Algebra (∀ i, D i) K']
+    (c : ∀ i, Q i →+* (K i)⟦X⟧) : Prop :=
   ∀ k, ∃ s : ∀ i, D i, IsUnit (algebraMap (∀ i, D i) K' s) ∧
     ∀ i x, algebraMap (D i) (K i) (s i) * coeff k (c i x) ∈ (algebraMap (D i) (K i)).range
 
-theorem hasUniformDenominators_iff : HasUniformDenominators D K' c ↔
+theorem hasCoeffwiseUniformDenominators_iff : HasCoeffwiseUniformDenominators D K' c ↔
     ∀ k, ∃ s : ∀ i, D i, IsUnit (algebraMap (∀ i, D i) K' s) ∧
       ∀ i x, algebraMap (D i) (K i) (s i) * coeff k (c i x) ∈ (algebraMap (D i) (K i)).range :=
   (Iff.rfl)
 
-/-- A power series over `K'` is determined by its images in the `(K i)⟦X⟧`, if the elements of `K'`
-are determined by their images in the `K i`. -/
-private theorem injective_pi_map (hφ : Function.Injective (RingHom.pi φ)) :
-    Function.Injective (RingHom.pi fun i ↦ PowerSeries.map (φ i)) := fun f g hfg ↦ by
-  ext n
-  refine hφ (funext fun i ↦ ?_)
-  simpa using congr(coeff n ($hfg i))
-
 /-- **The comparison map of a product.** Suppose that `K'` embeds into `∏ K i`, compatibly with
-`∏ D i`. If the `c i` have uniformly bounded denominators in `K'`, then there is a unique
+`∏ D i`. If the `c i` have coefficientwise uniform denominators in `K'`, then there is a unique
 homomorphism `∏ Q i → K'⟦X⟧` which induces all of them. -/
-theorem existsUnique_piComparison (hφ : Function.Injective (RingHom.pi φ))
+theorem existsUnique_map_comp_eq_comp_evalRingHom (hφ : Function.Injective (RingHom.pi φ))
     (hφD : ∀ i d, φ i (algebraMap (∀ i, D i) K' d) = algebraMap (D i) (K i) (d i))
-    (hc : HasUniformDenominators D K' c) :
+    (hc : HasCoeffwiseUniformDenominators D K' c) :
     ∃! c' : (∀ i, Q i) →+* K'⟦X⟧,
       ∀ i, (PowerSeries.map (φ i)).comp c' = (c i).comp (Pi.evalRingHom Q i) := by
   have hlift (x : ∀ i, Q i) : ∃ f, ∀ i, PowerSeries.map (φ i) f = c i (x i) := by
@@ -115,8 +111,8 @@ theorem existsUnique_piComparison (hφ : Function.Injective (RingHom.pi φ))
 variable {c' : (∀ i, Q i) →+* K'⟦X⟧}
 
 /-- **Products of comparison data.** If each `Q i → D i`, `c i : Q i → (K i)⟦X⟧` is a comparison
-datum and `c' : ∏ Q i → K'⟦X⟧` induces the `c i`, where `K'` embeds into `∏ K i`, then
-`∏ Q i → ∏ D i` and `c'` form a comparison datum. -/
+datum and `c' : ∏ Q i → K'⟦X⟧` induces the `c i`, where `K'` embeds into `∏ K i` compatibly with
+`∏ D i`, then `∏ Q i → ∏ D i` and `c'` form a comparison datum. -/
 theorem isRationalComparison_pi (H : ∀ i, IsRationalComparison (h i) (π i) (c i))
     (hφ : Function.Injective (RingHom.pi φ))
     (hφD : ∀ i d, φ i (algebraMap (∀ i, D i) K' d) = algebraMap (D i) (K i) (d i))
@@ -134,7 +130,7 @@ theorem isRationalComparison_pi (H : ∀ i, IsRationalComparison (h i) (π i) (c
     simpa [hφD, (H i).constantCoeff_apply, constantCoeff_map] using this
 
 /-- **The naive filtration of a product is the product of the naive filtrations**, if the `F i` are
-saturated and `K'` is a localization of `∏ D i`. -/
+saturated, `K'` is a localization of `∏ D i` and `c'` induces the `c i`. -/
 theorem naiveFiltration_pi (M : Submonoid (∀ i, D i)) [IsLocalization M K']
     (hF : ∀ i, ((F i).map (algebraMap (D i) (K i))).comap (algebraMap (D i) (K i)) = F i)
     (hφD : ∀ i d, φ i (algebraMap (∀ i, D i) K' d) = algebraMap (D i) (K i) (d i))
@@ -193,10 +189,11 @@ variable {D K K' : Type*} {Q E Kₚ : Nat.Primes → Type*} [CommRing D] [CommRi
 /-- **The global filtration is a `q`-deformation if all the local ones are.** Let `D`, `∏ E p`, `K`
 and `K'` form the arithmetic square of `D`, let `F` and `F' p` be saturated filtrations of `D` and
 `E p` such that `F` maps into `F' p` and `(F' p)ⁿ ⊆ Fⁿ + p (F' p)ⁿ`, and let `Q p → E p` be
-comparison data inducing a comparison map `c'` of `∏ Q p`, as they do if they have uniformly bounded
-denominators (`existsUnique_piComparison`). Let `Q p` be `h p`-adically precomplete. If
-the naive filtration of each `Q p` maps onto `F' p`, then the naive filtration of the ring glued
-from `∏ Q p` and `K⟦X⟧` maps onto `F`. -/
+comparison data inducing a comparison map `c'` of `∏ Q p`, as they do if they have coefficientwise
+uniform denominators (`existsUnique_map_comp_eq_comp_evalRingHom`). Let `K'` embed into `∏ Kₚ p`,
+compatibly with `∏ E p`, let all primes `ℓ ≠ p` be invertible in `E p`, and let `Q p` be
+`h p`-adically precomplete. If the naive filtration of each `Q p` maps onto `F' p`, then the naive
+filtration of the ring glued from `∏ Q p` and `K⟦X⟧` maps onto `F`. -/
 theorem map_naiveFiltration_glue_primes [∀ p, IsPrecomplete (Ideal.span {h p}) (Q p)]
     (S : ExactSquare D (∀ p, E p) K K')
     (H : ∀ p, IsRationalComparison (h p) (π p) (c p))

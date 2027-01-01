@@ -49,6 +49,8 @@ coefficients `map f` acts on the constant coefficient.
   `R →+* S` is mapping it to `S`.
 * `PowerSeries.constantCoeff_map`: a change of coefficients `map f` acts on the constant
   coefficient by `f`, as `MvPowerSeries.constantCoeff_map` does for multivariate power series.
+* `PowerSeries.injective_pi_map`: a family of coefficient maps that is jointly injective on `R` is
+  jointly injective on `R⟦X⟧`.
 * `PowerSeries.map_symm_map` and `PowerSeries.map_map_symm` cancel inverse coefficient changes.
 * `PowerSeries.mapAlgHom_id`, `PowerSeries.mapAlgHom_comp`: the change of coefficients along
   algebra homomorphisms respects identities and composition.
@@ -261,6 +263,15 @@ theorem map_map_intCastRingHom {R S : Type*} [Ring R] [Ring S] (f : R →+* S) (
 theorem constantCoeff_map (f : R →+* S) (φ : R⟦X⟧) :
     constantCoeff (map f φ) = f (constantCoeff φ) := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply]
+
+/-- A power series is determined by its images under a family of coefficient maps if the
+coefficients are determined by theirs. For one map this is `PowerSeries.map_injective`. -/
+theorem injective_pi_map {ι : Type*} {S : ι → Type*} [∀ i, Semiring (S i)] {f : ∀ i, R →+* S i}
+    (hf : Function.Injective (RingHom.pi f)) :
+    Function.Injective (RingHom.pi fun i ↦ map (f i)) := fun φ ψ h ↦ by
+  ext n
+  refine hf (funext fun i ↦ ?_)
+  simpa using congr(coeff n ($h i))
 
 /-- Changing coefficients sends multiplication by a scalar to multiplication by its image. -/
 @[simp]
