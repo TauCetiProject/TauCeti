@@ -52,23 +52,23 @@ private theorem eval_transportCoordinates
     (z : MonoidAlgebra k (CoordinateLattice.{u} r)) :
     f ((M.torusPointsMulEquiv t).ofConv (M.transportCoordinates e σ z)) =
       (M.torusPointsMulEquiv t').ofConv z := by
-  suffices h : (f.comp (M.torusPointsMulEquiv t).ofConv.toRingHom).comp
-      (M.transportCoordinates e σ) = (M.torusPointsMulEquiv t').ofConv.toRingHom from
-    DFunLike.congr_fun h z
+  let s := t.comp e.toAddMonoidHom.toMultiplicative
+  let α := MonoidAlgebra.mapRingHom (CoordinateLattice.{u} r) σ.symm.toRingHom
+  change f ((M.torusPointsMulEquiv t).ofConv ((M.torusHom M e).hom (α z))) = _
+  rw [M.torusPointsMulEquiv_apply_hom_torusHom M e t]
+  suffices h : (f.comp (M.torusPointsMulEquiv s).ofConv.toRingHom).comp α =
+      (M.torusPointsMulEquiv t').ofConv.toRingHom from DFunLike.congr_fun h z
   apply MonoidAlgebra.ringHom_ext <;> intro v <;>
-    simp only [transportCoordinates, RingHom.comp_apply, MonoidAlgebra.mapRingHom_single,
-      map_one, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, RingEquiv.coe_toRingHom]
+    simp only [α, RingHom.comp_apply, MonoidAlgebra.mapRingHom_single, map_one,
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, RingEquiv.coe_toRingHom]
   · have scalar (x : k) :
         algebraMap k (MonoidAlgebra k (CoordinateLattice.{u} r)) x =
           MonoidAlgebra.single 1 x := by
       rw [MonoidAlgebra.coe_algebraMap, Function.comp_apply, Algebra.algebraMap_self_apply]
     simp only [← scalar, AlgHom.commutes, hf, RingEquiv.apply_symm_apply]
   · obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective v
-    refine (congrArg (fun z ↦ f ((M.torusPointsMulEquiv t).ofConv z))
-      (M.hom_torusHom_single M e x 1)).trans ?_
-    refine (congrArg f (M.torusPointsMulEquiv_apply_single t
-      (M.characterEquiv (e (M.characterEquiv.symm x))))).trans ?_
-    rw [LinearEquiv.symm_apply_apply, M.torusPointsMulEquiv_apply_single, ht]
+    rw [M.torusPointsMulEquiv_apply_single, M.torusPointsMulEquiv_apply_single, ht]
+    rfl
 
 end
 
