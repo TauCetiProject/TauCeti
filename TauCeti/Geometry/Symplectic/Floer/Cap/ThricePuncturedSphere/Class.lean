@@ -116,40 +116,8 @@ theorem pairOfPantsClass_congr (hu' : ContinuousOn u' thricePuncturedSphereReal)
       Tendsto (u' ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop (x .inf) t)))
     (h : EqOn u u' thricePuncturedSphereReal) :
     pairOfPantsClass hu hin hout κ = pairOfPantsClass hu' hin' hout' κ := by
-  -- The family which is `u` at the parameter `0` and `u'` at all others is constant on `S`, so it
-  -- is continuous there, and the glued cap class is constant along it.
-  let U (μ : unitInterval) : ℝ × ℝ → M := if μ = 0 then u else u'
-  have hU (μ : unitInterval) : EqOn u (U μ) thricePuncturedSphereReal := fun z hz ↦ by
-    by_cases hμ : μ = 0
-    · simp [U, hμ]
-    · simpa [U, hμ] using h hz
-  have hU₀ : U 0 = u := ite_eq_left rfl
-  have hU₁ : U 1 = u' := ite_eq_right one_ne_zero
-  have hUin {q : Puncture} (hq : q ≠ .inf) (μ t : unitInterval) :
-      Tendsto (fun z : unitInterval × ℝ × ℝ ↦ U z.1 (endChart q z.2))
-        (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (orbitLoop (x q) t)) := by
-    refine ((hin q hq t).comp tendsto_snd).congr' ?_
-    filter_upwards [tendsto_snd.eventually (tendsto_fst.eventually (eventually_ge_atTop 0))]
-      with z hz
-    exact hU z.1 (endChart_mem_thricePuncturedSphereReal_of_nonneg hq hz _)
-  have hUout (μ t : unitInterval) :
-      Tendsto (fun z : unitInterval × ℝ × ℝ ↦ U z.1 (endChart .inf z.2))
-        (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (orbitLoop (x .inf) t)) := by
-    refine ((hout t).comp tendsto_snd).congr' ?_
-    filter_upwards [tendsto_snd.eventually (tendsto_fst.eventually (eventually_le_atBot 0))]
-      with z hz
-    exact hU z.1 (endChart_inf_mem_thricePuncturedSphereReal_of_nonpos hz _)
-  have key := SphericalCapClass.pantsGlue_pairOfPantsHom_eq_of_continuous (u := U)
-    ((hu.comp continuousOn_snd mapsTo_snd_prod).congr fun z hz ↦ (hU z.1 hz.2).symm)
-    (hUin (by decide)) (hUin (by decide)) hUout (hU₀ ▸ hu) (hU₀ ▸ hin .zero (by decide))
-    (hU₀ ▸ hin .one (by decide)) (hU₀ ▸ hout) (hU₁ ▸ hu') (hU₁ ▸ hin' .zero (by decide))
-    (hU₁ ▸ hin' .one (by decide)) (hU₁ ▸ hout')
-    (OrbitCapClass.toSphericalCapClass (κ .zero)) (OrbitCapClass.toSphericalCapClass (κ .one))
-  rw [pairOfPantsClass_def, pairOfPantsClass_def, SphericalCapClass.pairOfPantsGlue_def,
-    SphericalCapClass.pairOfPantsGlue_def]
-  congr 1
-  exact (SphericalCapClass.pantsGlue_pairOfPantsHom_congr hU₀.symm ..).trans
-    (key.trans (SphericalCapClass.pantsGlue_pairOfPantsHom_congr hU₁ ..))
+  rw [pairOfPantsClass_def, pairOfPantsClass_def, SphericalCapClass.pairOfPantsGlue_congr hu _ _ _
+    hu' (hin' .zero (by decide)) (hin' .one (by decide)) hout' h]
 
 /-- **The recapping law.** The classes of a map of the pair of pants relative to two choices of cap
 classes of its orbits differ by the classes of the period group by which the caps of the inputs

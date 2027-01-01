@@ -50,8 +50,10 @@ classes
 constant loops at the points `u_i(c_q)` vary with `i`, but their constant caps have area `0` for
 every two-form.
 
-The solutions are assumed to converge along the two other ends in `C¹`, in charts which may depend
-on the solution; for nondegenerate asymptotic orbits this is a consequence of finite energy.
+The loops of the solutions are assumed to converge in `C¹` along the three ends
+(`TauCeti.Floer.HasLoopLimit`), for instance through charts of `M` which may depend on the solution
+(`TauCeti.Floer.HasLoopLimit.of_partialDiffeomorph`); for nondegenerate asymptotic orbits this is a
+consequence of finite energy.
 
 ## References
 
@@ -128,10 +130,10 @@ part `s ≥ L/2`, read in the plumbing chart, are structures `J^a` on the plane,
 `exists_forall_norm_setIntegral_plumbedPerturbation_single_inf_le_of_floer`. Let `u_i` be smooth
 solutions of the Floer equation `(du - X_{K_{L_i}})^{0,1} = 0` for `J_{L_i}` on `S`, with neck
 lengths `L_i > 4` and energy at most `E₀`, whose input ends converge to contractible loops `γ₀ i`
-and `γ₁ i` and whose output ends converge to one contractible loop `γ`, in `C¹` through charts of
-`M`. Let `D₀ i` and `D₁ i` be caps of the input loops whose areas are bounded uniformly in `i` for
-every closed two-form. Then only finitely many cap classes of `γ` are of the form
-`D₀ i ⊔_{u_i} D₁ i`.
+and `γ₁ i` and whose output ends converge to one contractible loop `γ`, the loops of all three ends
+converging in `C¹` (`TauCeti.Floer.HasLoopLimit`). Let `D₀ i` and `D₁ i` be caps of the input loops
+whose areas are bounded uniformly in `i` for every closed two-form. Then only finitely many cap
+classes of `γ` are of the form `D₀ i ⊔_{u_i} D₁ i`.
 
 The input loops and their caps may depend on `i` because the loop at the capped end `q` does: for
 solutions that extend across the capped puncture it is the constant loop at `u_i(c_q)`. The
@@ -176,24 +178,9 @@ theorem finite_range_pantsGlue_plumbedPerturbation_single_inf_of_floer (hω : ω
     (hγ₁ : ∀ i, ∀ t : unitInterval,
       Tendsto (u i ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ i t)))
     (hγ : ∀ i, ∀ t : unitInterval, Tendsto (u i ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    (hend₀ : ∀ i, ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, V₀) M V₀ ((⊤ : ℕ∞) : WithTop ℕ∞)) (ξ : ℝ → V₀),
-      ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ Φ.target) ∧
-        (∀ᶠ s in atTop, ∀ t, u i (endChart .zero (s, t)) ∈ Φ.source) ∧
-        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u i (endChart .zero (s, t))) - ξ t‖ +
-          ‖fderiv ℝ (Φ ∘ u i ∘ endChart .zero) (s, t) -
-            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
-    (hend₁ : ∀ i, ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, V₁) M V₁ ((⊤ : ℕ∞) : WithTop ℕ∞)) (ξ : ℝ → V₁),
-      ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ Φ.target) ∧
-        (∀ᶠ s in atTop, ∀ t, u i (endChart .one (s, t)) ∈ Φ.source) ∧
-        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u i (endChart .one (s, t))) - ξ t‖ +
-          ‖fderiv ℝ (Φ ∘ u i ∘ endChart .one) (s, t) -
-            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
-    (hend : ∀ i, ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)) (ξ : ℝ → V),
-      ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ Φ.target) ∧
-        (∀ᶠ s in atTop, ∀ t, u i (endChart .inf (-s, t)) ∈ Φ.source) ∧
-        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u i (endChart .inf (-s, t))) - ξ t‖ +
-          ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (u i (endChart .inf (-z.1, z.2)))) (s, t) -
-            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
+    (hend₀ : ∀ i, ∃ g, HasLoopLimit I (u i ∘ endChart .zero) g)
+    (hend₁ : ∀ i, ∃ g, HasLoopLimit I (u i ∘ endChart .one) g)
+    (hend : ∀ i, ∃ g, HasLoopLimit I (fun z ↦ u i (endChart .inf (-z.1, z.2))) g)
     (hc₀ : ∀ i, ∃ v, IsSmoothBasedCap I (γ₀ i) v) (hc₁ : ∀ i, ∃ v, IsSmoothBasedCap I (γ₁ i) v)
     (h : ∃ v, IsSmoothBasedCap I γ v) (C₀ C₁ : closedForms I M 2 → ℝ)
     (D₀ : ∀ i, RawCap (γ₀ i)) (D₁ : ∀ i, RawCap (γ₁ i))
@@ -212,19 +199,9 @@ theorem finite_range_pantsGlue_plumbedPerturbation_single_inf_of_floer (hω : ω
     hω.exists_forall_norm_setIntegral_plumbedPerturbation_single_inf_le_of_floer
       (φ.val.isSmoothForm.of_le (by simp)) ((mem_closedForms I _).mp φ.property) hq hH hHs hJa hJat
       hJb hJbt hJJb hJJa hJe hiso E₀
-  refine SphericalCapClass.finite_range_pantsGlue_mk_of_forall_norm_setIntegral_le hu hγ₀ hγ₁ hγ
-    (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_) hc₀ hc₁ h C C₀ C₁ (fun φ i ↦ .of_forall
+  exact SphericalCapClass.finite_range_pantsGlue_mk_of_forall_norm_setIntegral_le hu hγ₀ hγ₁ hγ
+    hend₀ hend₁ hend hc₀ hc₁ h C C₀ C₁ (fun φ i ↦ .of_forall
       (hC φ (L i) (hL i) ((hu i).of_le (by simp)) (hfloer i) (hE i))) D₀ D₁ hD₀ hD₁
-  -- The ends converge with their derivatives through charts, so their loops converge in `C¹`.
-  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend₀ i
-    exact ⟨_, .of_partialDiffeomorph
-      (contMDiffOn_comp_endChart_of_ne_inf ((hu i).of_le (by simp)) (by decide)) hξ hp ht hs hv⟩
-  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend₁ i
-    exact ⟨_, .of_partialDiffeomorph
-      (contMDiffOn_comp_endChart_of_ne_inf ((hu i).of_le (by simp)) (by decide)) hξ hp ht hs hv⟩
-  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i
-    exact ⟨_, .of_partialDiffeomorph
-      (contMDiffOn_comp_endChart_inf_comp_neg ((hu i).of_le (by simp))) hξ hp ht hs hv⟩
 
 /-- Auxiliary form of
 `finite_setOf_pantsGlue_plumbedPerturbation_single_inf_zero_vsub_area_lt_of_floer` for both inputs:
@@ -315,14 +292,25 @@ private theorem finite_setOf_pantsGlue_mk_vsub_area_lt_of_floer
   -- It suffices that the solutions of area less than `Λ` glue to finitely many classes.
   -- This holds as their energy is at most a constant, whatever their neck lengths.
   refine Set.Finite.setOf_exists_eq_and (F := (· -ᵥ κ)) ?_
-  refine hω.finite_range_pantsGlue_plumbedPerturbation_single_inf_of_floer (V₀ := V₀) (V₁ := V₁)
-    (V := V) (L := fun i : {i : ι // _} ↦ L i.val) (u := fun i ↦ u i.val) hq hH hHs hJa hJat hJb
+  refine hω.finite_range_pantsGlue_plumbedPerturbation_single_inf_of_floer
+    (L := fun i : {i : ι // _} ↦ L i.val) (u := fun i ↦ u i.val) hq hH hHs hJa hJat hJb
     hJbt hJJb hJJa hJe hiso (fun i ↦ hL i.val) (fun i ↦ hu i.val) (fun i ↦ hfloer i.val)
     (E₀ := S₀ + S₁ - SphericalCapClass.action hσ hdσ ha (H .inf) h κ + Λ + (B q + ∑ r, B r))
-    (fun i ↦ ?_) (fun i ↦ hγ₀ i.val) (fun i ↦ hγ₁ i.val) (fun i ↦ hγ i.val)
-    (fun i ↦ hend₀ i.val) (fun i ↦ hend₁ i.val) (fun i ↦ hend i.val) (fun i ↦ hc₀ i.val)
+    (fun i ↦ ?_) (fun i ↦ hγ₀ i.val) (fun i ↦ hγ₁ i.val) (fun i ↦ hγ i.val) (fun i ↦ ?_)
+    (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ hc₀ i.val)
     (fun i ↦ hc₁ i.val) h C₀ C₁ (fun i ↦ D₀ i.val) (fun i ↦ D₁ i.val) (fun φ i ↦ hD₀ φ i.val)
     fun φ i ↦ hD₁ φ i.val
+  rotate_left
+  -- The ends converge with their derivatives through charts, so their loops converge in `C¹`.
+  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend₀ i.val
+    exact ⟨_, .of_partialDiffeomorph
+      (contMDiffOn_comp_endChart_of_ne_inf ((hu i.val).of_le (by simp)) (by decide)) hξ hp ht hs hv⟩
+  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend₁ i.val
+    exact ⟨_, .of_partialDiffeomorph
+      (contMDiffOn_comp_endChart_of_ne_inf ((hu i.val).of_le (by simp)) (by decide)) hξ hp ht hs hv⟩
+  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i.val
+    exact ⟨_, .of_partialDiffeomorph
+      (contMDiffOn_comp_endChart_inf_comp_neg ((hu i.val).of_le (by simp))) hξ hp ht hs hv⟩
   obtain ⟨i, hi⟩ := i
   have hJi {z : ℝ × ℝ} := cappingStructure_tames (z := z) hq hJat hJbt hJJb hJJa (hL i)
   obtain ⟨Φ₀, ξ₀, hξ₀, hp₀, ht₀, hs₀, hv₀⟩ := hend₀ i
