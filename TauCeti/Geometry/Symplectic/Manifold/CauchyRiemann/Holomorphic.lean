@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.RestrictScalars
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
+import TauCeti.Geometry.Manifold.Complex.HolomorphicTangentBundle
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.GloballyGenerated
@@ -182,13 +183,9 @@ theorem pullbackTangentToFiber_I_smul (x : S) (v : (fT) x) :
     pullbackTangentToFiber f G x (Complex.I • v) =
       Complex.I • pullbackTangentToFiber f G x v := by
   apply ((Jf).fiberEquiv x).injective
-  have hI (w : TangentSpace 𝓘(ℂ, E) (f x)) : TangentSpace.complexToRealEquiv (f x) (Complex.I • w) =
-      ofComplexManifold E N (f x) (TangentSpace.complexToRealEquiv (f x) w) := by
-    rw [TangentSpace.complexToRealEquiv_apply, TangentSpace.complexToRealEquiv_apply, map_smul]
-    exact (ofComplexManifold_apply_tangentSpace (E := E) (f x) _).symm
   rw [(Jf).fiberEquiv_I_smul, fiberEquiv_pullbackTangentToFiber_apply,
     fiberEquiv_pullbackTangentToFiber_apply, pullbackComplexStructure_apply]
-  exact hI v
+  exact TangentSpace.complexToRealEquiv_I_smul (f x) v
 
 omit [IsManifold 𝓘(ℂ) ∞ S] in
 /-- `TauCeti.pullbackTangentToFiber` is bijective on every fibre. -/

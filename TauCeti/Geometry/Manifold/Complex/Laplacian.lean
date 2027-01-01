@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 import TauCeti.Geometry.Manifold.Riemannian.CriticalHessian
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.HolomorphicTangentBundle
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
 import Mathlib.LinearAlgebra.Complex.Module
@@ -46,18 +47,6 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
 
 local notation "cov" => CovariantDerivative.leviCivitaConnection 𝓘(ℝ, E) M
 
-private theorem leviCivita_extend_I_smul (x : M)
-    (hJ : (cov).hom cov (J).toEndomorphism x = 0) (v w : TangentSpace 𝓘(ℝ, E) x) :
-    cov (chartExtend x (J x v)) x w = J x (cov (chartExtend x v) x w) := by
-  have hd := mdifferentiableAt_extend 𝓘(ℝ, E) E (x := x) v
-  have h := (cov).covariantDerivative_clm_apply cov
-    ((J).toEndomorphism.contMDiff.mdifferentiableAt (by simp)) hd w
-  have hc := (cov).isCovariantDerivativeOnUniv.congr_of_eventuallyEq
-    ((J).mdifferentiableAt_apply hd) (mdifferentiableAt_extend 𝓘(ℝ, E) E (x := x) (J x v))
-    Filter.univ_mem (SmoothAlmostComplexStructure.extend_I_smul_eventuallyEq x v)
-  rw [hc, hJ, zero_apply, zero_apply, zero_add] at h
-  exact h
-
 /-- For a parallel complex structure, four times the real Levi diagonal is the sum of the
 Riemannian Hessian on the two real directions of a complex line. -/
 theorem four_mul_re_manifoldLeviForm_eq_hessian_add_of_leviCivita_hom_eq_zero
@@ -67,8 +56,8 @@ theorem four_mul_re_manifoldLeviForm_eq_hessian_add_of_leviCivita_hom_eq_zero
       Manifold.hessian 𝓘(ℝ, E) f x v v + Manifold.hessian 𝓘(ℝ, E) f x (J x v) (J x v) := by
   have hc : cov (chartExtend x (J x v)) x (J x v) =
       -cov (chartExtend x v) x v := by
-    rw [leviCivita_extend_I_smul x hJ, CovariantDerivative.leviCivita_extend_swap x (J x v) v,
-      leviCivita_extend_I_smul x hJ, SmoothAlmostComplexStructure.apply_apply]
+    rw [CovariantDerivative.apply_extend_ofComplexManifold hJ, CovariantDerivative.leviCivita_extend_swap x (J x v) v,
+      CovariantDerivative.apply_extend_ofComplexManifold hJ, SmoothAlmostComplexStructure.apply_apply]
   have hlev : (manifoldLeviForm E f x (v : E) (v : E)).re =
       (criticalHessian 𝓘(ℝ, E) f x v v + criticalHessian 𝓘(ℝ, E) f x (J x v) (J x v)) / 4 := by
     refine (re_manifoldLeviForm_apply (E := E) (v : E) (v : E)).trans ?_

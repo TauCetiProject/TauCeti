@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Bundl
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.CauchyRiemann
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.RestrictScalars
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
+import TauCeti.Geometry.Manifold.Complex.HolomorphicTangentBundle
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.TangentCauchyRiemann
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Exact
@@ -130,14 +131,9 @@ theorem differentialSection_I_smul {x : S}
     differentialSection G f J x (Complex.I • v) =
       Complex.I • differentialSection G f J x v := by
   apply ((Jf).fiberEquiv x).injective
-  -- Multiplication by `i` on `TS` is the almost complex structure of the underlying real manifold.
-  have hI : TangentSpace.complexToRealEquiv x (Complex.I • v) =
-      ofComplexManifold ℂ S x (TangentSpace.complexToRealEquiv x v) := by
-    rw [TangentSpace.complexToRealEquiv_apply, TangentSpace.complexToRealEquiv_apply, map_smul]
-    exact (ofComplexManifold_apply_tangentSpace (E := ℂ) x _).symm
   rw [(Jf).fiberEquiv_I_smul, fiberEquiv_differentialSection_apply,
     fiberEquiv_differentialSection_apply, pullbackComplexStructure_apply]
-  exact (congrArg _ hI).trans
+  exact (congrArg _ (TangentSpace.complexToRealEquiv_I_smul x v)).trans
     (hf.mfderiv_apply_commute (TangentSpace.complexToRealEquiv x v))
 
 /-- The differential of an immersion is injective on the fibres. -/
