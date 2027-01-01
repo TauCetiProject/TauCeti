@@ -34,7 +34,8 @@ localization of `S` at `P` forming a scalar tower `R → S → U`.
 * `Submonoid.isLocalization_atPrime_of_liesOver`: if a prime `P` of `S` lies over a prime `q` of
   `R`, then `U` is a localization of `R` at `q`.
 * `Submonoid.algEquivAtPrimeOfLiesOver`: if a prime `P` of `S` lies over a prime `q` of `R` and
-  `T` is a localization of `R` at `q`, then `T ≃ₐ[R] U` canonically.
+  `T` is a localization of `R` at `q`, then `T ≃ₐ[R] U` canonically. It is the map of localizations
+  induced by `R → S` (`Submonoid.algEquivAtPrimeOfLiesOver_toRingHom`).
 * `Submonoid.exists_algEquiv_localization_atPrime`: for a prime `q` of `R` disjoint from `M` and
   any localization `T` of `R` at `q`, there is a prime `P` of `S` lying over `q` with
   `T ≃ₐ[R] Localization.AtPrime P`.
@@ -78,6 +79,17 @@ noncomputable def algEquivAtPrimeOfLiesOver (T U : Type*) [CommSemiring T] [Alge
   haveI := M.isLocalization_atPrime_of_liesOver U q P
   IsLocalization.algEquiv q.primeCompl T U
 
+/-- As a ring homomorphism, `Submonoid.algEquivAtPrimeOfLiesOver` is the map of localizations
+induced by `algebraMap R S`. -/
+theorem algEquivAtPrimeOfLiesOver_toRingHom (T U : Type*) [CommSemiring T] [Algebra R T]
+    [CommSemiring U] [Algebra R U] [Algebra S U] [IsScalarTower R S U]
+    (q : Ideal R) [q.IsPrime] [IsLocalization.AtPrime T q]
+    (P : Ideal S) [P.IsPrime] [P.LiesOver q] [IsLocalization.AtPrime U P] :
+    ((M.algEquivAtPrimeOfLiesOver T U q P : T ≃ₐ[R] U) : T →+* U) =
+      IsLocalization.map U (algebraMap R S)
+        (Localization.le_comap_primeCompl_iff.mpr (Ideal.over_def P q).ge) :=
+  (map_unique _ _ fun r ↦ by simp [← IsScalarTower.algebraMap_apply R S U]).symm
+
 /-- `Submonoid.algEquivAtPrimeOfLiesOver` sends a fraction `x / y` of `T` to the fraction in `U` of
 the images of `x` and `y` in `S`. -/
 @[simp]
@@ -89,12 +101,8 @@ theorem algEquivAtPrimeOfLiesOver_mk' (T U : Type*) [CommSemiring T] [Algebra R 
     M.algEquivAtPrimeOfLiesOver T U q P (mk' T x y) =
       mk' U (algebraMap R S x) (⟨algebraMap R S y,
         by simpa only [Ideal.mem_primeCompl_iff, ← Ideal.mem_under, ← Ideal.over_def P q]
-          using y.property⟩ : P.primeCompl) := by
-  have hy : q.primeCompl ≤ P.primeCompl.comap (algebraMap R S) :=
-    Localization.le_comap_primeCompl_iff.mpr (Ideal.over_def P q).ge
-  have h := map_unique (Q := U) hy ((M.algEquivAtPrimeOfLiesOver T U q P : T ≃ₐ[R] U) : T →+* U)
-    fun r ↦ by simp [← IsScalarTower.algebraMap_apply R S U]
-  exact congr($h (mk' T x y)).symm.trans (map_mk' hy x y)
+          using y.property⟩ : P.primeCompl) :=
+  congr($(M.algEquivAtPrimeOfLiesOver_toRingHom T U q P) (mk' T x y)).trans (map_mk' _ x y)
 
 /-- The inverse of `Submonoid.algEquivAtPrimeOfLiesOver` sends the fraction in `U` of the images in
 `S` of `x` and `y` to the fraction `x / y` of `T`. -/

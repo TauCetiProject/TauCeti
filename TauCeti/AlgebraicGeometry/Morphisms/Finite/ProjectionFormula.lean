@@ -92,7 +92,7 @@ over `𝒪_{Y, g y}`. Infinite orders and lengths count as `0`, and so does the 
 `Module.finrank`, when the extension of residue fields is infinite. -/
 private lemma residueDegree_mul_toNat_ord_eq {U : Y.Opens} (hU : IsAffineOpen U)
     (hV : IsAffineOpen (g ⁻¹ᵁ U)) (y : X) (hy : g y ∈ U) (N : Submonoid Γ(X, g ⁻¹ᵁ U))
-    {B : Type u} [CommRing B] [Algebra Γ(X, g ⁻¹ᵁ U) B] [IsLocalization N B]
+    {B : Type*} [CommRing B] [Algebra Γ(X, g ⁻¹ᵁ U) B] [IsLocalization N B]
     [Algebra (Y.presheaf.stalk (g y)) B]
     (hB : ∀ r, algebraMap (Y.presheaf.stalk (g y)) B (Y.presheaf.germ U (g y) hy r) =
       algebraMap Γ(X, g ⁻¹ᵁ U) B (g.app U r))
@@ -113,7 +113,7 @@ private lemma residueDegree_mul_toNat_ord_eq {U : Y.Opens} (hU : IsAffineOpen U)
     N.isLocalization_atPrime_of_liesOver _ q m.asIdeal
   let := X.presheaf.algebra_section_stalk ⟨y, g.mem_preimage.mpr hy⟩
   have := hV.isLocalization_stalk ⟨y, g.mem_preimage.mpr hy⟩
-  obtain ⟨_, hdeg⟩ := g.residueDegree_eq_finrank_of_isLocalization hU hV le_rfl y hy
+  obtain ⟨_, _, hdeg⟩ := g.residueDegree_eq_finrank_of_isLocalization hU hV le_rfl y hy
     (T := Localization.AtPrime m.asIdeal) fun r ↦ by
       rw [IsScalarTower.algebraMap_apply (Y.presheaf.stalk (g y)) B, hB, g.app_eq_appLE,
         ← IsScalarTower.algebraMap_apply]

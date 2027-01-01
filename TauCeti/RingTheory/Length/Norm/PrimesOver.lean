@@ -15,7 +15,8 @@ import Mathlib.RingTheory.DedekindDomain.Instances
 Let `B₀` be a commutative ring finite over a ring `A₀`, `p` a prime of `A₀` such that the
 localization `A = (A₀)_p` is Noetherian of dimension at most one, `K` the fraction field of `A`, and
 `L` a field that is the fraction field of `(B₀)_q` for every prime `q` of `B₀` above `p`, for
-instance the fraction field of `B₀` when `B₀` is a domain. For `r` in `L`,
+instance the fraction field of `B₀` when `B₀` is a domain. The maps `B₀ → (B₀)_q → L` are the same
+map `B₀ → L` for all `q`, and `A₀ → B₀ → L` is the same map as `A₀ → A → K → L`. For `r` in `L`,
 `ord_A N_{L/K}(r) = Σ_{q ∣ p} [κ(q) : κ(p)] ord_{(B₀)_q}(r)`, the sum running over the primes `q`
 of `B₀` above `p` (Fulton, *Intersection Theory*, Appendix A.3, in the global form of
 Example A.3.1 / Proposition 1.4(b)). This is `TauCeti.ordFrac_norm_eq_finprod_primesOver`, written
@@ -59,7 +60,9 @@ variable {A₀ B₀ A K L : Type*} [CommRing A₀] [CommRing B₀]
 Appendix A.3). Let `B₀` be a commutative ring finite over a ring `A₀`, `p` a prime of `A₀`
 with `A = (A₀)_p` Noetherian of dimension at most one, and `R q` a localization of `B₀` at each
 prime `q` over `p`, all with the same fraction field `L`, which is that of `B₀` when `B₀` is a
-domain. For `r` in `L`,
+domain. The maps `B₀ → R q → L` must be the same map `B₀ → L` for all `q`, the maps
+`A₀ → B₀ → L` and `A₀ → A → K → L` the same map `A₀ → L`, and `A₀ → A → R q` the same map as
+`A₀ → B₀ → R q`. For `r` in `L`,
 `ord_A N_{L/K}(r) = Σ_q [κ(R q) : κ(A)] ord_{R q}(r)`, written multiplicatively in `ℤᵐ⁰`, with the
 residue degree read as the `A`-length of the residue field of `R q`. -/
 theorem ordFrac_norm_eq_finprod_primesOver (r : L) :

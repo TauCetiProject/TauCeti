@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Localization.LocalizationLocalization
 public import Mathlib.RingTheory.Unramified.Locus
 import TauCeti.RingTheory.Localization.LocalizationLocalization
 
