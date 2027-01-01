@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Localization.LocalizationLocalization
 import Mathlib.RingTheory.Smooth.Flat
 import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.RingTheory.Connection.BaseChange.Horizontal
 import TauCeti.RingTheory.Connection.Horizontal
 import TauCeti.RingTheory.Connection.Localization
@@ -22,7 +23,7 @@ import TauCeti.RingTheory.Derivation.FormallyEtale
 import TauCeti.RingTheory.Derivation.PCurvature.BaseChange
 import TauCeti.RingTheory.Etale.Localization
 import TauCeti.RingTheory.Jacobson.Int
-import TauCeti.RingTheory.Kaehler.ChangeOfBase
+import TauCeti.RingTheory.Kaehler.UnramifiedBase
 
 /-!
 # Vanishing of p-curvature from finite étale triviality
@@ -100,17 +101,18 @@ private theorem pCurvature_eq_zero_of_finite_model
   let _ := Algebra.TensorProduct.leftAlgebra (R := Af) (S := S) (A := Ak) (B := C)
   let _ := Algebra.TensorProduct.leftAlgebra (R := Af) (S := T) (A := Ak) (B := C)
   have hcA (x : A) : algebraMap A Bk x = algebraMap C Bk (algebraMap A C x) := by
-    rw [IsScalarTower.algebraMap_apply A Ak Bk, IsScalarTower.algebraMap_apply A Af Ak,
-      ← IsScalarTower.algebraMap_apply Af Ak Bk, IsScalarTower.algebraMap_apply A Af C,
-      ← IsScalarTower.algebraMap_apply Af C Bk]
+    calc
+      algebraMap A Bk x = algebraMap Af Bk (algebraMap A Af x) := by
+        simp only [← IsScalarTower.algebraMap_apply]
+      _ = algebraMap C Bk (algebraMap A C x) := by
+        simpa only [← IsScalarTower.algebraMap_apply] using
+          IsScalarTower.algebraMap_apply Af C Bk (algebraMap A Af x)
   have : IsScalarTower A C Bk := IsScalarTower.of_algebraMap_eq hcA
-  have : IsScalarTower S C Bk := IsScalarTower.of_algebraMap_eq fun x ↦ by
-    rw [IsScalarTower.algebraMap_apply S A Bk, IsScalarTower.algebraMap_apply S A C,
-      ← IsScalarTower.algebraMap_apply A C Bk]
+  have : IsScalarTower S C Bk := IsScalarTower.of_algebraMap_eq fun x ↦
+    (IsScalarTower.algebraMap_apply S A Bk x).trans (by
+      simpa only [← IsScalarTower.algebraMap_apply S A C] using hcA (algebraMap S A x))
   have hce : IsUnit (algebraMap C Bk (algebraMap S C e)) := by
-    rw [IsScalarTower.algebraMap_apply S A C, ← hcA,
-      ← IsScalarTower.algebraMap_apply S A Bk, IsScalarTower.algebraMap_apply S T Bk]
-    exact he.map (algebraMap T Bk)
+    simpa only [← IsScalarTower.algebraMap_apply] using he.map (algebraMap T Bk)
   -- Compare the two iterated pullbacks via the connection pulled back directly.
   let cC := c.baseChange (KaehlerDifferential.D S C)
     ((KaehlerDifferential.map S S A C).liftBaseChange C) (fun a ↦ by simp)
@@ -149,6 +151,43 @@ variable {S : Type uS} {A : Type uA} {F B M : Type*}
 
 section Descent
 
+omit [Module.IsTorsionFree S A] [IsFractionRing S F] [Algebra A B] [Algebra F B]
+  [Algebra S B] [IsScalarTower S A B] [IsScalarTower S F B]
+  [IsScalarTower A (F ⊗[S] A) B] [Module.FaithfullyFlat (F ⊗[S] A) B] in
+private theorem exists_finite_etale_localization_model_of_generic_cover
+    {K : Type uA} [CommRing K] [Algebra A K] [Algebra K (F ⊗[S] A)] [Algebra K B]
+    [IsScalarTower K (F ⊗[S] A) B] (V : Submonoid A) [IsLocalization V K]
+    (e : K ≃ₐ[K] (F ⊗[S] A)) :
+    ∃ v : V, ∃ (C : Type uA) (_ : CommRing C) (_ : Algebra (Localization.Away (v : A)) C),
+      Algebra.Etale (Localization.Away (v : A)) C ∧
+      Module.Finite (Localization.Away (v : A)) C ∧
+      letI := (IsLocalization.Away.lift (S := Localization.Away (v : A)) (v : A)
+        (IsLocalization.map_units K v)).toAlgebra
+      Nonempty (B ≃ₐ[K] K ⊗[Localization.Away (v : A)] C) := by
+  have : Algebra.Etale K (F ⊗[S] A) := .of_equiv e
+  have : Algebra.Etale K B := .comp K (F ⊗[S] A) B
+  have : Module.Finite K (F ⊗[S] A) :=
+    .of_surjective e.toLinearMap e.surjective
+  have : Module.Finite K B := .trans (F ⊗[S] A) B
+  exact TauCeti.Algebra.exists_etale_finite_algEquiv_tensorProduct_localizationAway B V
+
+private theorem model_algebraMap_away_injective {K : Type*} [CommRing K] [Algebra A K]
+    (eK : K ≃ₐ[A] (F ⊗[S] A)) (a : A)
+    [Algebra (Localization.Away a) K] [IsScalarTower A (Localization.Away a) K] :
+    Function.Injective (algebraMap (Localization.Away a) K) := by
+  have hTensor : Function.Injective (TensorProduct.mk S F A 1) :=
+    Module.IsTorsionFree.mk_one_injective_of_isFractionRing F
+  have hAK : Function.Injective (algebraMap A K) := by
+    intro x y hxy
+    apply hTensor
+    -- The right tensor inclusion x ↦ 1 ⊗ₜ x is the A-algebra map.
+    change algebraMap A (F ⊗[S] A) x = algebraMap A (F ⊗[S] A) y
+    simpa only [eK.commutes] using congrArg eK hxy
+  apply IsLocalization.injective_of_map_algebraMap_zero (M := .powers a)
+  intro x hx
+  rw [← IsScalarTower.algebraMap_apply A (Localization.Away a) K] at hx
+  rw [hAK (hx.trans (map_zero (algebraMap A K)).symm), map_zero]
+
 private theorem exists_finite_etale_model_of_trivialization
     (c : ModuleConnection (KaehlerDifferential.D S A) M)
     (h : Submodule.span B
@@ -165,6 +204,7 @@ private theorem exists_finite_etale_model_of_trivialization
           {x : C ⊗[A] M | c.baseChange (KaehlerDifferential.D S C)
             ((KaehlerDifferential.map S S A C).liftBaseChange C)
             (fun a ↦ by simp) x = 0} := by
+  -- Present the generic fibre as a localization in the universe of A.
   have : IsDomain S := (IsFractionRing.isDomain_iff_isField (R := S) (K := F)).2
     (Field.toIsField F)
   let U := nonZeroDivisors S
@@ -178,14 +218,10 @@ private theorem exists_finite_etale_model_of_trivialization
   have : IsScalarTower A K B := .of_algebraMap_eq fun x ↦ by
     rw [Algebra.compHom_algebraMap_eq, RingHom.comp_apply]
     exact (eK.commutes x).symm ▸ IsScalarTower.algebraMap_apply A (F ⊗[S] A) B x
-  have : Algebra.Etale K (F ⊗[S] A) :=
-    .of_equiv (AlgEquiv.ofCommutes eK.toRingEquiv fun _ ↦ rfl)
-  have : Algebra.Etale K B := .comp K (F ⊗[S] A) B
-  have : Module.Finite K (F ⊗[S] A) :=
-    .of_surjective (Algebra.linearMap K (F ⊗[S] A)) eK.surjective
-  have : Module.Finite K B := .trans (F ⊗[S] A) B
+  -- Spread the finite étale cover to one principal open.
   obtain ⟨⟨_, d, hd, rfl⟩, C, _, _, hEt, hFin, ⟨eB⟩⟩ :=
-    TauCeti.Algebra.exists_etale_finite_algEquiv_tensorProduct_localizationAway (S := K) B V
+    exists_finite_etale_localization_model_of_generic_cover (B := B) V
+      (AlgEquiv.ofCommutes eK.toRingEquiv fun _ ↦ rfl)
   let a := algebraMap S A d
   let Af := Localization.Away a
   let v : V := ⟨a, d, hd, rfl⟩
@@ -202,33 +238,32 @@ private theorem exists_finite_etale_model_of_trivialization
   have hCB (x : C) : eB (algebraMap C B x) = algebraMap C (K ⊗[Af] C) x :=
     eB.apply_symm_apply _
   have : IsScalarTower A C B := .of_algebraMap_eq fun x ↦ eB.injective (by
-    rw [hCB, IsScalarTower.algebraMap_apply A Af C, ← IsScalarTower.algebraMap_apply Af C,
-      IsScalarTower.algebraMap_apply Af K, ← IsScalarTower.algebraMap_apply A Af K,
-      IsScalarTower.algebraMap_apply A K, eB.commutes])
+    calc
+      eB (algebraMap A B x) = algebraMap K _ (algebraMap A K x) := by
+        rw [IsScalarTower.algebraMap_apply A K B, eB.commutes]
+      _ = algebraMap Af _ (algebraMap A Af x) := by
+        simp only [← IsScalarTower.algebraMap_apply]
+      _ = eB (algebraMap C B (algebraMap A C x)) := by
+        rw [hCB]
+        simpa only [← IsScalarTower.algebraMap_apply] using
+          IsScalarTower.algebraMap_apply Af C (K ⊗[Af] C) (algebraMap A Af x))
   have : IsScalarTower S C B := .of_algebraMap_eq fun x ↦ by
-    rw [IsScalarTower.algebraMap_apply S A C, ← IsScalarTower.algebraMap_apply A C B,
-      ← IsScalarTower.algebraMap_apply S A B]
-  have hAK : Function.Injective (algebraMap A K) := by
-    apply IsLocalization.injective (M := V)
-    rintro a ⟨s, hs, rfl⟩
-    refine mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ ?_
-    have hzero : s • x = 0 := by simpa [Algebra.smul_def, mul_comm] using hx
-    exact (smul_eq_zero.mp hzero).resolve_left (nonZeroDivisors.ne_zero hs)
-  have hAfK : Function.Injective (algebraMap Af K) := by
-    apply IsLocalization.injective_of_map_algebraMap_zero (M := .powers a)
-    intro x hx
-    rw [← IsScalarTower.algebraMap_apply A Af K] at hx
-    rw [hAK (hx.trans (map_zero (algebraMap A K)).symm), map_zero]
+    simpa only [← IsScalarTower.algebraMap_apply S A B, ← IsScalarTower.algebraMap_apply S A C]
+      using IsScalarTower.algebraMap_apply A C B (algebraMap S A x)
+  -- Injectivity descends from the faithfully flat cover of the generic fibre.
+  have hAfK := model_algebraMap_away_injective eK a
   have hinjKB : Function.Injective (algebraMap K B) :=
     (FaithfulSMul.algebraMap_injective (F ⊗[S] A) B).comp eK.injective
   have hinj : Function.Injective (algebraMap Af C) := by
     intro x y heq
-    have h := congrArg (algebraMap C (K ⊗[Af] C)) heq
-    rw [← IsScalarTower.algebraMap_apply Af C (K ⊗[Af] C) x,
-      ← IsScalarTower.algebraMap_apply Af C (K ⊗[Af] C) y,
-      IsScalarTower.algebraMap_apply Af K (K ⊗[Af] C) x,
-      IsScalarTower.algebraMap_apply Af K (K ⊗[Af] C) y] at h
+    have hmap (z : Af) : algebraMap C (K ⊗[Af] C) (algebraMap Af C z) =
+        algebraMap K (K ⊗[Af] C) (algebraMap Af K z) :=
+      (IsScalarTower.algebraMap_apply Af C (K ⊗[Af] C) z).symm.trans
+        (IsScalarTower.algebraMap_apply Af K (K ⊗[Af] C) z)
+    have h := congrArg (fun z : C ↦ algebraMap C (K ⊗[Af] C) z) heq
+    simp only [hmap] at h
     exact hAfK (hinjKB (eB.injective (by simpa only [eB.commutes] using h)))
+  -- Transport the localization at the generic denominators to the cover.
   have : IsLocalization (Algebra.algebraMapSubmonoid Af V) K :=
     IsLocalization.isLocalization_of_submonoid_le Af K (.powers a) V
       (Submonoid.powers_le.mpr v.property)
@@ -246,7 +281,7 @@ private theorem exists_finite_etale_model_of_trivialization
   have : Algebra.FormallyEtale C B :=
     .of_isLocalization (Algebra.algebraMapSubmonoid C U)
   let φ := LinearEquiv.ofBijective ((KaehlerDifferential.map S F C B).liftBaseChange B)
-    (KaehlerDifferential.bijective_liftBaseChange_map_of_formallyEtale S F C B)
+    (KaehlerDifferential.liftBaseChange_map_bijective_of_formallyEtale S F C B)
   have hφ (a : C) : φ.toLinearMap ((1 : B) ⊗ₜ[C] KaehlerDifferential.D S C a) =
       KaehlerDifferential.D F B (algebraMap C B a) := by simp [φ]
   have hsp := (c.isHorizontal_cancelBaseChange_symm_kaehler
@@ -264,9 +299,11 @@ private theorem exists_finite_etale_model_of_trivialization
   exact ⟨d, e, nonZeroDivisors.ne_zero hd, nonZeroDivisors.ne_zero he,
     C, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, hFin, hEt, hinj, hhor⟩
 
-/-- If the generic connection is spanned by horizontal sections after a finite étale
-faithfully flat pullback, one nonzero scalar suffices to obtain vanishing p-curvature
-on every fibre where that scalar is invertible. -/
+/-- Let `M` be finite over a torsion-free `S`-algebra `A` and let `F` be the fraction
+field of `S`. Suppose that a finite étale faithfully flat cover of `F ⊗[S] A`, with compatible
+scalar towers, makes horizontal sections span the pulled-back connection. Then there is a
+nonzero scalar of `S` such that p-curvature vanishes along every derivation of any fibre of
+exponential characteristic `p` where that scalar is invertible. -/
 theorem exists_pCurvature_eq_zero_of_finiteEtale_trivialization
     (c : ModuleConnection (KaehlerDifferential.D S A) M)
     (h : Submodule.span B
@@ -300,15 +337,20 @@ theorem exists_pCurvature_eq_zero_at_maximal_of_finiteEtale_trivialization
     (h : Submodule.span B
       {x : B ⊗[A] M | c.baseChange (KaehlerDifferential.D F B)
         ((KaehlerDifferential.map S F A B).liftBaseChange B) (fun a ↦ by simp) x = 0} = ⊤) :
-    let vanishes (T : Type uS) [CommRing T] [Algebra S T] (p : ℕ) :=
-      ∀ [ExpChar (T ⊗[S] A) p] (D : Derivation T (T ⊗[S] A) (T ⊗[S] A)),
-        (c.baseChange (KaehlerDifferential.D T (T ⊗[S] A))
-          ((KaehlerDifferential.map S T A (T ⊗[S] A)).liftBaseChange (T ⊗[S] A))
-          (fun a ↦ by simp)).pCurvature p D = 0
     ∃ f : S, f ≠ 0 ∧ ∀ (m : Ideal (Localization.Away f)) [m.IsMaximal],
-      let k := Localization.Away f ⧸ m
+      -- Elaborate with the ring projections and inline the aliases in the theorem type.
+      let +zeta k := Localization.Away f ⧸ m
+      letI +zeta : CommSemiring k := (inferInstance : CommRing k).toCommSemiring
+      let +zeta Ak := k ⊗[S] A
+      letI +zeta : CommSemiring Ak := (inferInstance : CommRing Ak).toCommSemiring
+      letI +zeta : AddCommMonoid Ak := (inferInstance : AddCommGroup Ak).toAddCommMonoid
       Finite k ∧ ∃ p : ℕ, p.Prime ∧ CharP k p ∧
-        ∀ [Nontrivial (k ⊗[S] A)], ∃ _ : ExpChar (k ⊗[S] A) p, vanishes k p := by
+        ∀ [Nontrivial Ak], ExpChar Ak p ∧
+          ∀ [ExpChar Ak p] (D : Derivation k Ak Ak),
+            pCurvature (R := k) (A := Ak) (M := Ak ⊗[A] M)
+              (c.baseChange (S := k) (B := Ak) (Ω' := Ω[Ak⁄k]) (KaehlerDifferential.D k Ak)
+                (by exact LinearMap.liftBaseChange Ak (KaehlerDifferential.map S k A Ak))
+                (fun a ↦ by simp)) p D = 0 := by
   obtain ⟨f, hf, hall⟩ := exists_pCurvature_eq_zero_of_finiteEtale_trivialization c h
   refine ⟨f, hf, fun m _ ↦ ?_⟩
   let Sf := Localization.Away f

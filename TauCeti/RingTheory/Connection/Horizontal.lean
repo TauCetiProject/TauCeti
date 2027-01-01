@@ -36,6 +36,8 @@ provides the `R`-module structure on horizontal sections and horizontal maps:
   statement for semilinear maps.
 * `TauCeti.ModuleConnection.IsHorizontal.of_comp_injective`, `.of_comp_surjective`: cancellation
   criteria for horizontality.
+* `TauCeti.ModuleConnection.IsHorizontal.span_horizontal_eq_top_of_surjective`: horizontal
+  spanning descends along a surjective horizontal map.
 
 ## References
 

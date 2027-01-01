@@ -9,6 +9,7 @@ import Mathlib.LinearAlgebra.Quotient.Basic
 
 public import Mathlib.RingTheory.Etale.Kaehler
 public import TauCeti.RingTheory.Connection.BaseChange.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -19,9 +20,12 @@ Let `n ≠ 0` be zero in `A`, for instance a prime characteristic. Then `d (s ^ 
 `s : A`, and horizontal sections of a connection commute with localization: a section over a
 localization `B` of `A` at `S` is horizontal if and only if it is `m / s ^ n` for a horizontal
 section `m` over `A` and some `s ∈ S`. This is the compatibility used to reduce Cartier descent to
-a Zariski-local statement. Without the hypothesis on `n`, for instance over `ℚ`, a horizontal
-section over `B` need not have a multiple by an element of `S` that comes from a horizontal section
-over `A`.
+a Zariski-local statement.
+
+When the derivation kills the denominators, every horizontal section of the localized
+connection has a horizontal numerator. If the localized horizontal sections span and the
+module is finite, one denominator carries the entire module into the span of its horizontal
+sections.
 
 ## Main results
 
@@ -29,6 +33,10 @@ over `A`.
   derivations `d : A → Ω` and `d' : B → Ω'` with `B ⊗[A] Ω ≃ Ω'`.
 * `TauCeti.ModuleConnection.baseChange_kaehlerD_apply_eq_zero_iff_of_isLocalization`: the statement
   for the universal derivations.
+* `TauCeti.ModuleConnection.exists_horizontal_numerator_of_baseChange_apply_eq_zero`: a
+  horizontal section has a horizontal numerator when the derivation kills the denominators.
+* `TauCeti.ModuleConnection.exists_smul_mem_span_of_baseChange_span_eq_top`: horizontal spanning
+  after localization at such denominators yields one denominator for the whole finite module.
 
 ## References
 
@@ -118,8 +126,9 @@ theorem baseChange_kaehlerD_apply_eq_zero_iff_of_isLocalization {R A B M : Type*
     (KaehlerDifferential.isBaseChange_of_formallyEtale R A B).liftBaseChange_bijective
   exact baseChange_apply_eq_zero_iff_of_isLocalization c _ (.ofBijective _ hb) _ S hn hnA
 
-/-- If the denominators are killed by the derivation, a horizontal vector in the localized
-connection has a horizontal numerator. -/
+/-- If the derivations are compatible through the differential isomorphism `φ` and
+the original derivation kills the denominators in `U`, each horizontal vector in the
+localized connection has a horizontal numerator. -/
 theorem exists_horizontal_numerator_of_baseChange_apply_eq_zero
     {R A T B Ω Ω' M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
     [CommSemiring T] [CommSemiring B] [Algebra T B] [Algebra A B]
@@ -134,8 +143,10 @@ theorem exists_horizontal_numerator_of_baseChange_apply_eq_zero
   exact c.exists_horizontal_numerator_of_dvd d' φ hφ U (MonoidHom.id A)
     (fun s _ ↦ dvd_rfl) hU hx
 
-/-- If horizontal sections span after localization at denominators killed by the derivation,
-one denominator carries the entire finite module into the span of horizontal sections. -/
+/-- Suppose the derivations are compatible through the differential isomorphism `φ`,
+the original derivation kills the denominators in `U`, and the horizontal sections span
+after localization. Then one denominator carries the entire finite module into the span
+of its horizontal sections. -/
 theorem exists_smul_mem_span_of_baseChange_span_eq_top
     {R A T B Ω Ω' M : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
     [CommSemiring T] [CommRing B] [Algebra T B] [Algebra A B]
@@ -164,16 +175,9 @@ theorem exists_smul_mem_span_of_baseChange_span_eq_top
     exact (Submodule.smul_mem_iff_of_isUnit (P.baseChange B)
       (IsLocalization.map_units B (⟨s, hs⟩ : U))).mp hmul
   let f := TensorProduct.mk A B (M ⧸ P) 1
-  have hker : P.baseChange B ≤ LinearMap.ker (P.mkQ.baseChange B) := by
-    rw [Submodule.baseChange_le_iff_le_comap]
-    intro m hm
-    have hz : P.mkQ m = 0 := by simpa using hm
-    simp [LinearMap.mem_ker, LinearMap.baseChange_tmul, hz]
-  have heq : f ∘ₗ P.mkQ = f ∘ₗ 0 := by
-    apply LinearMap.ext
-    intro m
-    have hm := hker (show (1 : B) ⊗ₜ[A] m ∈ P.baseChange B by simp [hP])
-    simpa [f, LinearMap.mem_ker, LinearMap.baseChange_tmul] using hm
+  have : Subsingleton (B ⊗[A] (M ⧸ P)) :=
+    (P.baseChange_eq_top_iff_subsingleton (A := B)).mp hP
+  have heq : f ∘ₗ P.mkQ = f ∘ₗ 0 := LinearMap.ext fun _ ↦ Subsingleton.elim _ _
   obtain ⟨u, hu⟩ := Module.Finite.exists_smul_of_comp_eq_of_isLocalizedModule U
     (TensorProduct.mk A B (M ⧸ P) 1) P.mkQ 0 (by simpa only [f] using heq)
   refine ⟨u, fun m ↦ ?_⟩
