@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport.Invo
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Integrals against scalar-valued Haar measures as Bochner integrals
@@ -125,8 +126,12 @@ theorem convolution_ofMeasureRCLike_self_involution_apply_one_eq_zero_iff [T2Spa
     [m.IsOpenPosMeasure] (f : compactlySupported 𝕜 G 𝕜) :
     ((ofMeasureRCLike 𝕜 m).convolution f (compactlySupported.involution 𝕜 G f) :
       LocallyConstant G 𝕜) 1 = 0 ↔ f = 0 := by
+  have hc := (f : LocallyConstant G 𝕜).continuous
+  have hi := (hc.memLp_of_hasCompactSupport (μ := m) (p := 2)
+    (mem_compactlySupported.1 f.property)).integrable_norm_pow two_ne_zero
   rw [convolution_ofMeasureRCLike_self_involution_apply_one, RCLike.ofReal_eq_zero,
-    compactlySupported.integral_sq_norm_eq_zero_iff]
+    hc.integral_norm_sq_eq_zero_iff hi]
+  simp
 
 end Invariant
 
