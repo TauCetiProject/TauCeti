@@ -436,8 +436,7 @@ lemma trivialHomEquiv_symm_apply_hom_app (P : Torsor G) (s : P.sheaf.obj.section
 object `T`: this is `trivialHomEquiv`, since a section over `T` is a global section. -/
 noncomputable def trivialHomEquivOfIsTerminal (P : Torsor G) {T : C} (hT : IsTerminal T) :
     (trivial G ⟶ P) ≃ P.sheaf.obj.obj (op T) :=
-  (trivialHomEquiv P).trans (Types.isLimitEquivSections
-    (limitOfDiagramInitial (initialOpOfTerminal hT) P.sheaf.obj)).symm
+  (trivialHomEquiv P).trans (P.sheaf.obj.sectionsEquivOfIsInitial (initialOpOfTerminal hT))
 
 /-- The section over a terminal object `T` given by a morphism `f` out of the trivial torsor is the
 image under `f` of the unit section. -/
@@ -445,9 +444,7 @@ image under `f` of the unit section. -/
 lemma trivialHomEquivOfIsTerminal_apply (P : Torsor G) {T : C} (hT : IsTerminal T)
     (f : trivial G ⟶ P) :
     trivialHomEquivOfIsTerminal P hT f = f.hom.hom.app (op T) (1 : G.obj.obj (op T)) :=
-  (Equiv.symm_apply_eq (Types.isLimitEquivSections
-    (limitOfDiagramInitial (initialOpOfTerminal hT) P.sheaf.obj))).2 (Subtype.ext
-      (funext fun U : Cᵒᵖ ↦ ((trivialHomEquiv P f).property (hT.from U.unop).op).symm))
+  (P.sheaf.obj.sectionsEquivOfIsInitial_apply _ _).trans (trivialHomEquiv_apply_coe P f _)
 
 /-- The morphism out of the trivial torsor given by a section `s` over a terminal object `T` sends a
 section `g` over `U` to `g • s|_U`. -/
@@ -456,7 +453,8 @@ lemma trivialHomEquivOfIsTerminal_symm_apply_hom_hom_app (P : Torsor G) {T : C} 
     (s : P.sheaf.obj.obj (op T)) (U : Cᵒᵖ) (g : G.obj.obj U) :
     ((trivialHomEquivOfIsTerminal P hT).symm s).hom.hom.app U g =
       g • P.sheaf.obj.map (hT.from U.unop).op s :=
-  (rfl)
+  (trivialHomEquiv_symm_apply_hom_app P _ U g).trans <| congrArg (g • ·) <|
+    P.sheaf.obj.sectionsEquivOfIsInitial_symm_apply_val (initialOpOfTerminal hT) s U
 
 variable (G) in
 /-- The endomorphisms of the trivial torsor, with the multiplication `φ * ψ = ψ ≫ φ`, are the
