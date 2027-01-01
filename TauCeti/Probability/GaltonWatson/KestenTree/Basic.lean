@@ -208,8 +208,9 @@ theorem isProbabilityMeasure_kestenLaw_iff [IsProbabilityMeasure ν] :
 
 /-- A property that holds almost surely for one spine step holds almost surely for all of them. -/
 private theorem ae_spinalLaw_forall_fst {p : ℕ × ℕ → Prop} (hp : ∀ᵐ q ∂spineStepLaw ν, p q) :
-    ∀ᵐ x ∂spinalLaw ν, ∀ n, p (x.1 n) :=
-  quasiMeasurePreserving_fst.ae
+    ∀ᵐ x ∂spinalLaw ν, ∀ n, p (x.1 n) := by
+  rw [spinalLaw_def]
+  exact quasiMeasurePreserving_fst.ae
     (TauCeti.MeasureTheory.Measure.ae_forall_eval_infinitePi fun _ ↦ hp)
 
 /-- Almost surely, every spine vertex is a vertex of Kesten's tree: the spine is an infinite line
