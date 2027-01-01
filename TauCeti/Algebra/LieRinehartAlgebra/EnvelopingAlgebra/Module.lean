@@ -235,6 +235,12 @@ theorem self_toLieHom_apply (x : L) (a : A) :
     (Representation.self R A L).toLieHom x a = ⁅x, a⁆ :=
   (rfl)
 
+/-- In the representation of the derivations of `A` on `A`, a derivation acts as itself. -/
+@[simp]
+theorem self_toLieHom_derivation (δ : Derivation R A A) :
+    (Representation.self R A (Derivation R A A)).toLieHom δ = (δ : A →ₗ[R] A) :=
+  LinearMap.ext fun a ↦ by simp
+
 end Self
 
 end Representation

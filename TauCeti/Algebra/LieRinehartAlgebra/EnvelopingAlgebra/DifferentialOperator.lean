@@ -15,6 +15,7 @@ import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.GradedFunLike
 import TauCeti.RingTheory.Derivation.DifferentialOperator.FiniteExpansion
 import TauCeti.RingTheory.Derivation.Projective
+import TauCeti.RingTheory.Kaehler.DualDerivation
 
 /-!
 # The enveloping algebra of the derivations and differential operators
@@ -249,12 +250,6 @@ end Euler
 section Derivation
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
-
-/-- In the representation of the derivations of `A` on `A`, a derivation acts as itself. -/
-@[simp]
-theorem Representation.self_toLieHom_derivation (δ : Derivation R A A) :
-    (Representation.self R A (Derivation R A A)).toLieHom δ = (δ : A →ₗ[R] A) :=
-  LinearMap.ext fun a ↦ by simp
 
 /-- Let `fᵢ` be finitely many elements of `A` and `Xᵢ` derivations of `A` with
 `δ g = ∑ᵢ Xᵢ(g) δ(fᵢ)` for every derivation `δ` of `A`, and let `m!` be invertible in `A`. Then

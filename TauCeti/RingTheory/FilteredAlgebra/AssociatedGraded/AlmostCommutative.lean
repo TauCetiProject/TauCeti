@@ -24,8 +24,6 @@ order.
 
 ## Main definitions and results
 
-* `TauCeti.laurentCoeffSubalgebra.AssociatedGraded.forall_mul_comm_iff`: the associated graded
-  algebra is commutative exactly when commutators lose one degree.
 * `TauCeti.IsAlmostCommutative F φ`: the filtration `F` is almost commutative over `φ`.
 * `TauCeti.IsAlmostCommutative.AssociatedGraded`: the associated graded algebra, a commutative
   `A`-algebra.
@@ -51,28 +49,6 @@ noncomputable section
 namespace TauCeti
 
 variable {R A B : Type*} [CommRing R] [CommSemiring A] [Algebra R A] [Ring B] [Algebra R B]
-
-/-- The associated graded algebra is commutative exactly when commutators lose one degree. -/
-theorem laurentCoeffSubalgebra.AssociatedGraded.forall_mul_comm_iff {F : ℤ → Submodule R B}
-    [SetLike.GradedMonoid F] (h1 : (1 : B) ∈ F 1) :
-    (∀ x y : laurentCoeffSubalgebra.AssociatedGraded F h1, x * y = y * x) ↔
-      ∀ p q, ∀ a ∈ F p, ∀ b ∈ F q, a * b - b * a ∈ F (p + q - 1) := by
-  have key {p q : ℤ} (a : F p) (b : F q) :
-      laurentCoeffSubalgebra.symbol F h1 p a * laurentCoeffSubalgebra.symbol F h1 q b =
-        laurentCoeffSubalgebra.symbol F h1 q b * laurentCoeffSubalgebra.symbol F h1 p a ↔
-          (a * b - b * a : B) ∈ F (p + q - 1) := by
-    have hba : (b * a : B) ∈ F (p + q) :=
-      add_comm q p ▸ SetLike.mul_mem_graded b.property a.property
-    rw [laurentCoeffSubalgebra.symbol_mul_symbol, laurentCoeffSubalgebra.symbol_mul_symbol,
-      laurentCoeffSubalgebra.symbol_congr (add_comm q p) (b := ⟨_, hba⟩) rfl,
-      laurentCoeffSubalgebra.symbol_eq_symbol_iff]
-  refine ⟨fun h p q a ha b hb ↦ (key ⟨a, ha⟩ ⟨b, hb⟩).1 (h _ _), fun h x y ↦ ?_⟩
-  induction x using laurentCoeffSubalgebra.AssociatedGraded.induction with
-  | add x x' hx hx' => rw [add_mul, mul_add, hx, hx']
-  | symbol p a =>
-    induction y using laurentCoeffSubalgebra.AssociatedGraded.induction with
-    | add y y' hy hy' => rw [add_mul, mul_add, hy, hy']
-    | symbol q b => exact (key a b).2 (h p q a a.property b b.property)
 
 /-- A family `F` of submodules of an `R`-algebra `B` indexed by `ℤ`, typically an increasing
 multiplicative filtration, is *almost commutative* over an algebra map `φ : A →ₐ[R] B` if `φ` takes
