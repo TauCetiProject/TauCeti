@@ -544,6 +544,11 @@ end
 @[simp] theorem reconnect_self : D.reconnect p p = D := by
   apply PDCode.ext <;> simp
 
+/-- Joining `p` back to its old partner undoes the reconnection of `p` with `q`. -/
+@[simp] theorem reconnect_reconnect_edgePair_val :
+    (D.reconnect p q).reconnect p (D.edgePair.val p) = D := by
+  apply PDCode.ext <;> simp
+
 /-- The arcs of the reconnected code are the old arcs conjugated by the transposition of
 `D.edgePair.val p` with `q`. -/
 theorem reconnect_edgePair_val :

@@ -39,6 +39,9 @@ to that arc's component, and each crossing-free circle label is fixed.
 * `TauCeti.OrientedPDCode.crossingSign_insertClasp_last`: the two new crossings have opposite
   signs.
 * `TauCeti.OrientedPDCode.writhe_insertClasp`: the insertion keeps the writhe.
+* `TauCeti.OrientedPDCode.positiveCrossingCount_insertClasp` and
+  `TauCeti.OrientedPDCode.negativeCrossingCount_insertClasp`: the insertion adds one crossing of
+  each sign.
 * `TauCeti.OrientedPDCode.normalizedKauffmanBracket_insertClasp`: the writhe-normalized Kauffman
   bracket is invariant under the insertion.
 * `TauCeti.OrientedPDCode.mirror_insertClasp` and `TauCeti.OrientedPDCode.reverse_insertClasp`:
@@ -182,6 +185,24 @@ theorem writhe_insertClasp : (D.insertClasp p q b hqp hqe).writhe = D.writhe := 
   rw [writhe_def, writhe_def, Fin.sum_univ_castSucc, Fin.sum_univ_castSucc,
     crossingSign_insertClasp_last]
   simp
+
+/-- A clasp adds one positive crossing, whatever the directions of the two cut arcs. -/
+@[simp]
+theorem positiveCrossingCount_insertClasp :
+    (D.insertClasp p q b hqp hqe).positiveCrossingCount = D.positiveCrossingCount + 1 := by
+  simp only [positiveCrossingCount_def, Finset.card_filter, Fin.sum_univ_castSucc,
+    crossingSign_insertClasp_castSucc_castSucc, crossingSign_insertClasp_last,
+    crossingSign_insertClasp_castSucc_last]
+  split_ifs <;> simp_all
+
+/-- A clasp adds one negative crossing, whatever the directions of the two cut arcs. -/
+@[simp]
+theorem negativeCrossingCount_insertClasp :
+    (D.insertClasp p q b hqp hqe).negativeCrossingCount = D.negativeCrossingCount + 1 := by
+  simp only [negativeCrossingCount_def, Finset.card_filter, Fin.sum_univ_castSucc,
+    crossingSign_insertClasp_castSucc_castSucc, crossingSign_insertClasp_last,
+    crossingSign_insertClasp_castSucc_last]
+  split_ifs <;> simp_all
 
 /-- **The writhe-normalized Kauffman bracket is invariant under the oriented clasp insertion**,
 in particular under the oriented second Reidemeister move. -/
