@@ -80,6 +80,8 @@ a uniformizer or a unit of maximal or positive odd defect.
 * `TauCeti.exists_unit_defectExponent_eq_two_mul_natCastValuation` and
   `TauCeti.defectExponent_one_add_pow_odd`: every entry in that list is attained, with an explicit
   representative for each odd exponent.
+* `TauCeti.le_defectExponent_of_mem_unitFiltration`: the defect exponent of a unit in `U(K, m)` is
+  at least `m`.
 * `TauCeti.defectExponent_eq_two_mul_natCastValuation_of_mem_unitFiltration`: every nonsquare in
   `U(K, 2 v_K(2))` has the maximal defect exponent `2 v_K(2)`.
 * `TauCeti.exists_eisenstein_coefficients_of_defectExponent_eq_odd`: Eisenstein coefficients
@@ -645,31 +647,31 @@ theorem exists_mul_sq_cases_of_not_isSquare
     apply Multiplicative.toAdd.injective
     simpa only [toAdd_ofAdd] using hval.trans hone
 
+/-- A unit in `U(K, m)` is approximated by `1²` to order at least `m`, so its defect exponent is
+at least `m`. -/
+theorem le_defectExponent_of_mem_unitFiltration {u : Kˣ} {m : ℕ} (hu : u ∈ unitFiltration K m) :
+    ((m : ℤ) : WithTop ℤ) ≤ defectExponent u := by
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible (R := 𝒪[K])
+  by_cases hu_ne : (u : K) - 1 = 0
+  · rw [show u = 1 from Units.ext (sub_eq_zero.mp hu_ne),
+      defectExponent_eq_top_iff.mpr IsSquare.one]
+    exact le_top
+  let x : Kˣ := Units.mk0 ((u : K) - 1) hu_ne
+  have hx : (m : ℤ) ≤ (normalizedValuation K x).toAdd :=
+    (le_toAdd_normalizedValuation_iff_valuation_le_zpow (normalizedValuation_irreducible hπ)
+      (m : ℤ) x).mpr (by
+        simpa only [x, Units.val_mk0, zpow_natCast] using
+          ((mem_unitFiltration_iff_valuation_le hπ).mp hu).2)
+  exact (WithTop.coe_le_coe.mpr hx).trans (le_defectExponent u 1 x (by simp [x]))
+
 /-- A nonsquare in `U(K, 2 v_K(2))` has defect exponent exactly `2 v_K(2)`: it is approximated by
 `1²` to order at least `2 v_K(2)`, while no nonsquare unit has larger defect exponent. -/
 theorem defectExponent_eq_two_mul_natCastValuation_of_mem_unitFiltration (h2 : (2 : K) ≠ 0)
     {u : Kˣ} (hu : u ∈ unitFiltration K (2 * natCastValuation K 2 h2)) (hnsq : ¬IsSquare u) :
-    defectExponent u = ((2 * natCastValuation K 2 h2 : ℕ) : ℤ) := by
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible (R := 𝒪[K])
-  have huval : valuation K (u : K) = 1 := ((mem_unitFiltration_iff_valuation_le hπ).mp hu).1
-  refine le_antisymm (defectExponent_le_two_mul_natCastValuation h2 huval hnsq) ?_
-  have hu1 : valuation K ((u : K) - 1) ≤
-      valuation K (π : K) ^ (2 * natCastValuation K 2 h2) :=
-    ((mem_unitFiltration_iff_valuation_le hπ).mp hu).2
-  have hu_ne : (u : K) - 1 ≠ 0 := by
-    intro huz
-    apply hnsq
-    have : u = 1 := Units.ext (sub_eq_zero.mp huz)
-    rw [this]
-    exact IsSquare.one
-  let x : Kˣ := Units.mk0 ((u : K) - 1) hu_ne
-  have hx : ((2 * natCastValuation K 2 h2 : ℕ) : ℤ) ≤
-      (normalizedValuation K x).toAdd :=
-    (le_toAdd_normalizedValuation_iff_valuation_le_zpow
-      (normalizedValuation_irreducible hπ)
-      ((2 * natCastValuation K 2 h2 : ℕ) : ℤ) x).mpr
-        (by simpa only [x, Units.val_mk0, zpow_natCast] using hu1)
-  exact (WithTop.coe_le_coe.mpr hx).trans (le_defectExponent u 1 x (by simp [x]))
+    defectExponent u = ((2 * natCastValuation K 2 h2 : ℕ) : ℤ) :=
+  le_antisymm (defectExponent_le_two_mul_natCastValuation h2
+    ((mem_unitFiltration_zero u).mp (unitFiltration_antitone (Nat.zero_le _) hu)) hnsq)
+    (le_defectExponent_of_mem_unitFiltration hu)
 
 /-- The maximal finite unit defect is attained. This is the defect-theoretic form of the
 sharpness of the local square theorem: every nonsquare in `U(K, 2 v_K(2))` has defect exponent
