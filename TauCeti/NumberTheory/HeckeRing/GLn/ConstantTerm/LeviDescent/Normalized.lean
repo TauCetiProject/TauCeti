@@ -232,7 +232,12 @@ theorem normalizedLeviDescentLevi_normalizedLeviDescentLevi {γ : Type*} [Linear
     exact key.symm
   · -- Multiply by the weight for `b`, which is a unit: both sides are the weight for `b''`.
     have key := halfModulus_eq_mul (A := A) (fun i j hij ↦ h' i j (h i j hij)) s g
-    rw [halfModulus_eq_mul h' s g, halfModulus_eq_mul h s, mul_assoc] at key
+    have hι : Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq (eq_imp_eq_of_lt_imp_lt h))
+        (Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq (eq_imp_eq_of_lt_imp_lt h')) g) =
+          Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq
+            (eq_imp_eq_of_lt_imp_lt fun i j hij ↦ h' i j (h i j hij))) g :=
+      Subtype.ext (by simp only [Subgroup.coe_inclusion])
+    rw [halfModulus_eq_mul h' s g, halfModulus_eq_mul h s, hι, mul_assoc, halfModulus_apply] at key
     exact ((Units.mul_right_inj _).1 key).symm
 
 end Descent

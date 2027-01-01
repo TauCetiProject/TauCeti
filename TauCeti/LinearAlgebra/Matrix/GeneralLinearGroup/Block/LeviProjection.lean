@@ -228,7 +228,8 @@ theorem unitriangularSubgroup_subgroupOf_leviSubgroup_eq_sup {β γ δ : Type*} 
       ((unitriangularSubgroup b'' R).subgroupOf (leviSubgroup b' R)).map
           (Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq h)) ⊔
         (unitriangularSubgroup b' R).subgroupOf (leviSubgroup a R) := by
-  refine le_antisymm (fun g hg ↦ ?_) (sup_le (Subgroup.map_le_iff_le_comap.2 fun _ hg ↦ hg)
+  refine le_antisymm (fun g hg ↦ ?_) (sup_le
+    (Subgroup.map_le_iff_le_comap.2 (Subgroup.comap_inclusion_subgroupOf _ _).ge)
     (Subgroup.comap_mono (unitriangularSubgroup_le_of_lt_imp_lt h')))
   obtain ⟨x, hx, y, hy, hxy⟩ := Set.mem_mul.1 ((coe_unitriangularSubgroup_eq_mul h').subset
     (Subgroup.mem_subgroupOf.1 hg))
