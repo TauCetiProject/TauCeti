@@ -27,8 +27,9 @@ on them, and the existence of straight causal curves near a point.
 * `TauCeti.CompressibleEuler.IsPastInextendible.inter_Iic`: the part of a past-inextendible curve
   before one of its times is past-inextendible.
 * `TauCeti.CompressibleEuler.IsPastInextendible.left_mem_of_forall_exists`: past-inextendible causal
-  curves with relatively compact graph reach the initial time, if causal curves can be continued
-  into the past from every later point of `D`.
+  curves which stay in a complete subset of `D`, for example a compact one, and along which
+  `‖v‖ + c` is bounded reach the initial time, if causal curves can be continued into the past from
+  every later point of `D`.
 * `TauCeti.CompressibleEuler.isCausalCurve_of_forall_Icc`: a curve which is causal on every compact
   subinterval is causal.
 * `TauCeti.CompressibleEuler.IsCausalCurve.mono_cone` and

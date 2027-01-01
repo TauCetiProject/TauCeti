@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.CompressibleEuler.CausalPast
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Hypersurface
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.NullCovector
 public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Basic
@@ -18,18 +19,21 @@ import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.Material
 # Causal curves ending on a sound-null hypersurface
 
 Let `C = {φ = 0}` be a hypersurface in the half-space `t₀ ≤ t` whose conormal `dφ` is future null
-for a cone field `κ = (c, v)`, and let the field be given on a set `D` which contains `C` and lies
-on the side `0 ≤ φ` of it. Let `N` be the wave normal of `dφ`. Then `C` is ruled by the integral
-curves of the null velocity `v - c N`, its *null generators*.
+for a cone field `κ = (c, v)`, and let the field be given on a subset `D` of the wedge, the
+half-space `t₀ ≤ t` with `{φ < 0}` removed. Let `D` be relatively open in the wedge at the points of
+`C`: near such a point after the time `t₀`, it is the whole side `0 ≤ φ`. In particular `D` contains
+`C`. Let `N` be the wave normal of `dφ`. Then `C` is ruled by the integral curves of the null
+velocity `v - c N`, its *null generators*.
 
 Suppose that `φ` is `C²` and `κ` is `C¹`. A past causal curve in `D` which ends at a point of `C`
 cannot leave `C`: since `dφ (1, w) ≥ -K φ` near `C` for all velocities `w` in the cones, the
 function `exp (K t) φ` is nondecreasing along the curve, and it vanishes at the end. On `C` the
 velocity satisfies `dφ (1, w) = 0`, which leaves only `w = v - c N`. The null velocity is Lipschitz
-on `D` near the points of `C`, so two such curves with the same end point agree: into the past,
-causal curves do not branch on `C`. Consequently, if each point of `C` is the end of a causal curve
-in `C` from the initial slice, then every past-inextendible causal curve in `D` which ends on `C` is
-one of these, and reaches the initial slice.
+on `D` near the points of `C` after the time `t₀`, so two such curves with the same end point agree:
+into the past, causal curves do not branch on `C`. Consequently, if each point of `C` is the end of
+a causal curve in `C` from the initial slice, then the causal pasts in `D` of the points of `C` lie
+in `C`, and every past-inextendible causal curve in `D` which ends on `C` is one of these curves,
+and reaches the initial slice.
 
 For `φ` of class `C¹` only, the null velocity is merely continuous, and the null generators can
 branch.
@@ -38,6 +42,10 @@ branch.
 
 * `TauCeti.CompressibleEuler.IsPastCausalCurve.exists_eqOn_of_mem_characteristicHypersurface`: two
   past causal curves in `D` with the same end point on `C` agree near the end point.
+* `TauCeti.CompressibleEuler.IsPastCausalCurve.eqOn_of_characteristicHypersurface`: a past causal
+  curve in `D` and one in `C` with the same end point agree at their common times.
+* `TauCeti.CompressibleEuler.causalPast_subset_characteristicHypersurface`: causal pasts in `D` of
+  points of `C` lie in `C`.
 * `TauCeti.CompressibleEuler.characteristicHypersurface_subset_futureDomainOfDependence`: the
   points of `C` depend on the initial slice.
 
@@ -65,9 +73,12 @@ the wave normal of `dφ`. -/
 private noncomputable def nullVelocity (κ : ℝ × E → ℝ × E) (φ : ℝ × E → ℝ) (q : ℝ × E) : E :=
   (κ q).2 - (κ q).1 • waveNormal (fderiv ℝ φ q)
 
-/-- What is used of a point `q` of the hypersurface `{φ = 0}`: in an open neighbourhood `N` of `q`,
-the set `D` is the side `0 ≤ φ`, the null velocity is Lipschitz on `D`, and `dφ (1, w) ≥ -K φ` for
-all velocities `w` in the cones, with equality `dφ (1, w) = 0` only for the null velocity. -/
+/-- What is used of the hypersurface `{φ = 0}` near one of its points: the set `N` is open, `φ` is
+`C¹` on `N`, and on `D ∩ N` one has `0 ≤ φ`, the null velocity `V` is `K`-Lipschitz,
+`dφ (1, V) ≥ -K φ`, with `dφ (1, V) = 0` where `φ = 0`, and the spatial part of `dφ` is nonzero. The
+velocities `w` in the cones then satisfy `dφ (1, w) ≥ -K φ` as well, by
+`apply_sub_smul_waveNormal_le`, and where `φ = 0` only `w = V` has `dφ (1, w) ≤ 0`, by
+`eq_sub_smul_waveNormal_of_apply_le`. -/
 private structure IsNullNeighborhood (κ : ℝ × E → ℝ × E) (D : Set (ℝ × E)) (φ : ℝ × E → ℝ)
     (K : ℝ≥0) (N : Set (ℝ × E)) : Prop where
   isOpen : IsOpen N
@@ -78,7 +89,8 @@ private structure IsNullNeighborhood (κ : ℝ × E → ℝ × E) (D : Set (ℝ 
   eq_zero : ∀ y ∈ D ∩ N, φ y = 0 → fderiv ℝ φ y (1, nullVelocity κ φ y) = 0
   comp_inr_ne_zero : ∀ y ∈ D ∩ N, (fderiv ℝ φ y).comp (ContinuousLinearMap.inr ℝ ℝ E) ≠ 0
 
-/-- The points of a sound-null hypersurface after the time `t₀` have such neighbourhoods. -/
+/-- The points of a sound-null hypersurface after the time `t₀` have neighbourhoods `N` as in
+`IsNullNeighborhood`. -/
 private theorem exists_isNullNeighborhood (hW : IsOpen W) (hφ : ContDiffOn ℝ 2 φ W)
     (hnull : ∀ p ∈ characteristicHypersurface t₀ W φ, IsFutureNullCovector (κ p) (fderiv ℝ φ p))
     (hD : D ⊆ characteristicWedge t₀ W φ) (hq : q ∈ characteristicHypersurface t₀ W φ)
@@ -227,20 +239,81 @@ theorem IsPastCausalCurve.exists_eqOn_of_mem_characteristicHypersurface (hW : Is
   rw [hx.apply_fst]
   exact (mem_characteristicHypersurface.1 hq).2.2
 
+/-- **Causal curves ending on a sound-null hypersurface are its null generators.** Let the
+hypersurface `C = {φ = 0}`, with `φ` of class `C²`, have a future null conormal for the `C¹` cone
+field `κ` on a subset `D` of the wedge which is relatively open in it at the points of `C`. A past
+causal curve in `D` and one in `C` with the same end point agree at their common times. -/
+theorem IsPastCausalCurve.eqOn_of_characteristicHypersurface (hW : IsOpen W)
+    (hφ : ContDiffOn ℝ 2 φ W)
+    (hnull : ∀ p ∈ characteristicHypersurface t₀ W φ, IsFutureNullCovector (κ p) (fderiv ℝ φ p))
+    (hD : D ⊆ characteristicWedge t₀ W φ)
+    (hDC : ∀ p ∈ characteristicHypersurface t₀ W φ, D ∈ 𝓝[characteristicWedge t₀ W φ] p)
+    (hκ : ContDiffOn ℝ 1 κ D) {p : ℝ × E} {J J' : Set ℝ} {x z : ℝ → E}
+    (hx : IsPastCausalCurve κ D p J x)
+    (hz : IsPastCausalCurve κ (characteristicHypersurface t₀ W φ) p J' z) :
+    EqOn x z (J ∩ J') := by
+  have hCD : characteristicHypersurface t₀ W φ ⊆ D := fun q hq ↦
+    mem_of_mem_nhdsWithin (characteristicHypersurface_subset_characteristicWedge hq) (hDC q hq)
+  -- Continuation into the past.
+  rintro t ⟨ht, ht'⟩
+  have hsub : Icc t p.1 ⊆ J := hx.ordConnected.out ht hx.isGreatest.1
+  have hsub' : Icc t p.1 ⊆ J' := hz.ordConnected.out ht' hz.isGreatest.1
+  have hclosed : IsClosed ({r | x r = z r} ∩ Icc t p.1) := by
+    rw [inter_comm]
+    exact isClosed_Icc.isClosed_eq (hx.continuousOn.mono hsub) (hz.continuousOn.mono hsub')
+  refine hclosed.Icc_subset_of_forall_exists_lt (hx.apply_fst.trans hz.apply_fst.symm)
+    (fun r hr s hs ↦ ?_) ⟨le_rfl, hx.isGreatest.2 ht⟩
+  have hrI : r ∈ Icc t p.1 := Ioc_subset_Icc_self hr.2
+  have hrC := hz.mem r (hsub' hrI)
+  have hrt : t₀ < r := (mem_characteristicHypersurface.1 (hz.mem t ht')).2.1.trans_lt hr.2.1
+  have hxr := hx.toIsCausalCurve.isPastCausalCurve (hsub hrI)
+  have hzr := hz.toIsCausalCurve.isPastCausalCurve (hsub' hrI)
+  have hxz : x r = z r := hr.1
+  rw [hxz] at hxr
+  have hstr : max t s < r := max_lt hr.2.1 hs
+  have hI : Icc (max t s) r ⊆ Icc t p.1 := Icc_subset_Icc (le_max_left _ _) hrI.2
+  obtain ⟨b, hb, hbeq⟩ := IsPastCausalCurve.exists_eqOn_of_mem_characteristicHypersurface hW hφ
+    hnull hD hrC hrt (hDC _ hrC) (hκ _ (hCD hrC)) hstr
+    (hxr.restrict ordConnected_Icc (fun y hy ↦ ⟨hsub (hI hy), hy.2⟩) (right_mem_Icc.2 hstr.le)
+      (fun y hy ↦ hx.mem y (hsub (hI hy))) fun _ _ ↦ rfl)
+    (hzr.restrict ordConnected_Icc (fun y hy ↦ ⟨hsub' (hI hy), hy.2⟩) (right_mem_Icc.2 hstr.le)
+      (fun y hy ↦ hCD (hz.mem y (hsub' (hI hy)))) fun _ _ ↦ rfl)
+  exact ⟨b, hbeq (left_mem_Icc.2 hb.2.le), (le_max_right _ _).trans hb.1, hb.2⟩
+
+/-- **Causal pasts of points of a sound-null hypersurface stay in it.** In the setting of
+`IsPastCausalCurve.eqOn_of_characteristicHypersurface`, let the point `p ∈ C` be the end of a causal
+curve in `C` which starts at the time `t₀`. Then the causal past of `p` in `D` lies in `C`. -/
+theorem causalPast_subset_characteristicHypersurface (hW : IsOpen W) (hφ : ContDiffOn ℝ 2 φ W)
+    (hnull : ∀ p ∈ characteristicHypersurface t₀ W φ, IsFutureNullCovector (κ p) (fderiv ℝ φ p))
+    (hD : D ⊆ characteristicWedge t₀ W φ)
+    (hDC : ∀ p ∈ characteristicHypersurface t₀ W φ, D ∈ 𝓝[characteristicWedge t₀ W φ] p)
+    (hκ : ContDiffOn ℝ 1 κ D) {p : ℝ × E}
+    (hgen : ∃ J x, t₀ ∈ J ∧ IsPastCausalCurve κ (characteristicHypersurface t₀ W φ) p J x) :
+    causalPast κ D p ⊆ characteristicHypersurface t₀ W φ := by
+  intro q hq
+  obtain ⟨J, x, hx, ht, hxq⟩ := mem_causalPast.1 hq
+  obtain ⟨J', z, ht₀, hz⟩ := hgen
+  have ht' : q.1 ∈ J' := hz.ordConnected.out ht₀ hz.isGreatest.1
+    ⟨(mem_characteristicWedge.1 (hD (hx.mem _ ht))).1, hx.isGreatest.2 ht⟩
+  have hmem := hz.mem _ ht'
+  rwa [← hx.eqOn_of_characteristicHypersurface hW hφ hnull hD hDC hκ hz ⟨ht, ht'⟩, hxq] at hmem
+
 /-- **The points of a sound-null hypersurface depend on the initial slice.** Let the hypersurface
 `C = {φ = 0}`, with `φ` of class `C²`, have a future null conormal for the `C¹` cone field `κ` on
-`D`. Here `D` contains `C`, lies in the wedge, and is relatively open in it at the points of `C`. If
-every point of `C` is the end of a causal curve in `C` which starts at the time `t₀`, then all
-past-inextendible causal curves in `D` which end on `C` meet the initial slice. -/
+`D`. Here `D` lies in the wedge and is relatively open in it at the points of `C`. If every point of
+`C` is the end of a causal curve in `C` which starts at the time `t₀`, then all past-inextendible
+causal curves in `D` which end on `C` meet the initial slice. -/
 theorem characteristicHypersurface_subset_futureDomainOfDependence (hW : IsOpen W)
     (hφ : ContDiffOn ℝ 2 φ W)
     (hnull : ∀ p ∈ characteristicHypersurface t₀ W φ, IsFutureNullCovector (κ p) (fderiv ℝ φ p))
     (hgen : ∀ p ∈ characteristicHypersurface t₀ W φ, ∃ J x, t₀ ∈ J ∧
       IsPastCausalCurve κ (characteristicHypersurface t₀ W φ) p J x)
-    (hD : D ⊆ characteristicWedge t₀ W φ) (hCD : characteristicHypersurface t₀ W φ ⊆ D)
+    (hD : D ⊆ characteristicWedge t₀ W φ)
     (hDC : ∀ p ∈ characteristicHypersurface t₀ W φ, D ∈ 𝓝[characteristicWedge t₀ W φ] p)
     (hκ : ContDiffOn ℝ 1 κ D) :
     characteristicHypersurface t₀ W φ ⊆ futureDomainOfDependence κ D ({t₀} ×ˢ univ) := by
+  have hCD : characteristicHypersurface t₀ W φ ⊆ D := fun q hq ↦
+    mem_of_mem_nhdsWithin (characteristicHypersurface_subset_characteristicWedge hq) (hDC q hq)
   intro p hp
   refine mem_futureDomainOfDependence.2 ⟨hCD hp, fun J x hx hinext ↦ ?_⟩
   obtain ⟨J', z, ht₀, hz⟩ := hgen p hp
@@ -248,37 +321,11 @@ theorem characteristicHypersurface_subset_futureDomainOfDependence (hW : IsOpen 
   have hJ' : Icc t₀ p.1 ⊆ J' := hz.ordConnected.out ht₀ hz.isGreatest.1
   have hJ : J ⊆ Icc t₀ p.1 := fun t ht ↦
     ⟨(mem_characteristicWedge.1 (hD (hx.mem t ht))).1, hx.isGreatest.2 ht⟩
-  -- The curves `x` and `z` agree on `J`, by continuation into the past.
-  have heq : EqOn z x J := fun t ht ↦ by
-    have hsub : Icc t p.1 ⊆ J := hx.ordConnected.out ht hx.isGreatest.1
-    have hclosed : IsClosed ({r | z r = x r} ∩ Icc t p.1) := by
-      rw [inter_comm]
-      exact isClosed_Icc.isClosed_eq (hz.continuousOn.mono (hsub.trans (hJ.trans hJ')))
-        (hx.continuousOn.mono hsub)
-    refine hclosed.Icc_subset_of_forall_exists_lt (hz.apply_fst.trans hx.apply_fst.symm)
-      (fun r hr s hs ↦ ?_) ⟨le_rfl, hx.isGreatest.2 ht⟩
-    have hrJ : r ∈ J := hsub (Ioc_subset_Icc_self hr.2)
-    have hrC := hz.mem r (hJ' (hJ hrJ))
-    have hrt : t₀ < r := (hJ ht).1.trans_lt hr.2.1
-    have hzr := hz.toIsCausalCurve.isPastCausalCurve (hJ' (hJ hrJ))
-    have hxr := hx.toIsCausalCurve.isPastCausalCurve hrJ
-    have hzx : z r = x r := hr.1
-    rw [← hzx] at hxr
-    have hstr : max t s < r := max_lt hr.2.1 hs
-    have hI : Icc (max t s) r ⊆ J ∩ Iic r := fun y hy ↦
-      ⟨hsub ⟨(le_max_left _ _).trans hy.1, hy.2.trans hr.2.2⟩, hy.2⟩
-    obtain ⟨b, hb, hbeq⟩ := IsPastCausalCurve.exists_eqOn_of_mem_characteristicHypersurface hW hφ
-      hnull hD hrC hrt (hDC _ hrC) (hκ _ (hCD hrC)) hstr
-      ((hzr.mono hCD (eqOn_refl _ _)).restrict ordConnected_Icc
-        (fun y hy ↦ ⟨hJ' (hJ (hI hy).1), hy.2⟩) (right_mem_Icc.2 hstr.le)
-        (fun y hy ↦ hCD (hz.mem y (hJ' (hJ (hI hy).1)))) fun _ _ ↦ rfl)
-      (hxr.restrict ordConnected_Icc hI (right_mem_Icc.2 hstr.le)
-        (fun y hy ↦ hx.mem y (hI hy).1) fun _ _ ↦ rfl)
-    exact ⟨b, hbeq (left_mem_Icc.2 hb.2.le), (le_max_right _ _).trans hb.1, hb.2⟩
-  -- So `z` extends `x` to the time `t₀`.
+  -- The curves `x` and `z` agree on `J`, so `z` extends `x` to the time `t₀`.
   have hJeq := isPastInextendible_iff.1 hinext _ z
     (hz.restrict ordConnected_Icc hJ' (right_mem_Icc.2 hpt) (fun t ht ↦ hCD (hz.mem t (hJ' ht)))
-      fun _ _ ↦ rfl) hJ heq
+      fun _ _ ↦ rfl) hJ fun t ht ↦ (hx.eqOn_of_characteristicHypersurface hW hφ hnull hD hDC hκ hz
+        ⟨ht, hJ' (hJ ht)⟩).symm
   exact ⟨t₀, hJeq.subset (left_mem_Icc.2 hpt), rfl, mem_univ _⟩
 
 end TauCeti.CompressibleEuler

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.Basic
+public import TauCeti.Analysis.PDE.HalfSpaceDomain
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.ODE.Maximal

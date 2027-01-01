@@ -18,29 +18,32 @@ import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Openness
 Consider a characteristic data set for the compressible Euler equations at the time `t₀`: initial
 data on `S₀`, and data on the sound-null hypersurface `C = {φ = 0}`. Let `U` be a classical solution
 with these data on a relatively open subset `D` of the wedge `{t₀ ≤ t} \ {φ < 0}` which contains
-`C`. Past-inextendible causal curves in `D` can end on `C`, and `D` is not relatively open in the
-half-space at the points of `C`, so the causal theory of half-space domains does not apply.
+`C` and whose initial slice is exactly `S₀` together with the edge. Past-inextendible causal curves
+in `D` can end on `C`, and `D` is not relatively open in the half-space at the points of `C`, so the
+causal theory of half-space domains does not apply.
 
 If `φ` is `C²`, then the past-inextendible causal curves which end on `C` are its null generators,
 and these reach the initial slice. Hence the data set `({t₀} × S₀) ∪ C` has the same domain of
 dependence in `D` as the initial slice. For its points the causal pasts are compact, and the domain
-of dependence is relatively open in the wedge and is its own domain of dependence.
+of dependence is its own domain of dependence. It is relatively open in the wedge if moreover the
+points of `D` after the time `t₀` which are outside the region `W` of `φ` are interior points of
+`D`.
 
 For `φ` of class `C¹` the null generators can branch, and a point of `C` need not depend on the
 initial slice.
 
 ## Main results
 
-* `TauCeti.CompressibleEuler.EquationOfState.IsCharacteristicData.hypersurface_subset_dependence`:
-  the points of `C` depend on the initial slice.
-* `TauCeti.CompressibleEuler.EquationOfState.IsCharacteristicData.futureDomainOfDependence_union`:
-  the data set and the initial slice have the same domain of dependence.
-* `TauCeti.CompressibleEuler.EquationOfState.IsCharacteristicData.isCompact_causalPast`: compactness
-  of causal pasts.
-* `TauCeti.CompressibleEuler.EquationOfState.IsCharacteristicData.dependence_mem_nhdsWithin`:
-  openness of the domain of dependence relative to the wedge.
-* `TauCeti.CompressibleEuler.EquationOfState.IsCharacteristicData.futureDomainOfDependence_idem`:
-  idempotence.
+All of these are in the namespace `TauCeti.CompressibleEuler.EquationOfState.IsCharacteristicData`.
+
+* `hypersurface_subset_futureDomainOfDependence`: the points of `C` depend on the initial slice.
+* `causalPast_subset_hypersurface`: the causal pasts of the points of `C` lie in `C`.
+* `futureDomainOfDependence_union`: the data set and the initial slice have the same domain of
+  dependence.
+* `isCompact_causalPast`: compactness of causal pasts.
+* `futureDomainOfDependence_mem_nhdsWithin`: openness of the domain of dependence relative to the
+  wedge.
+* `futureDomainOfDependence_idem`: idempotence.
 
 ## References
 
@@ -78,76 +81,118 @@ private theorem exists_isPastCausalCurve_Icc (h : e.IsCharacteristicData t₀ Λ
   exact ⟨x, ((isPastCausalCurve_congr hκ).1 hx).restrict ordConnected_Icc hJ
     (right_mem_Icc.2 (hx.isGreatest.2 ht)) (fun t ht ↦ hx.mem t (hJ ht)) fun _ _ ↦ rfl⟩
 
+/-- On the hypersurface, `dφ` is future null for the cone field of a field which attains the
+characteristic data. -/
+private theorem isFutureNullCovector_of_eqOn (h : e.IsCharacteristicData t₀ Λ W φ S₀ Ubar UC)
+    (hUC : EqOn U UC (characteristicHypersurface t₀ W φ))
+    (hp : p ∈ characteristicHypersurface t₀ W φ) :
+    IsFutureNullCovector (e.acousticalCone U p) (fderiv ℝ φ p) := by
+  rw [acousticalCone_apply, hUC hp, ← acousticalCone_apply]
+  exact h.isFutureNullCovector p hp
+
 /-- **The points of the hypersurface depend on the initial slice.** Let `U` be a classical solution
-on `D` with the values `Ū_C` on `C`, where `D` contains `C`, lies in the wedge, and is relatively
-open in it at the points of `C`. If `φ` is `C²`, then every past-inextendible causal curve in `D`
-which ends on `C` reaches the initial slice. -/
-theorem hypersurface_subset_dependence (h : e.IsCharacteristicData t₀ Λ W φ S₀ Ubar UC)
+on `D` with the values `Ū_C` on `C`, where `D` lies in the wedge and is relatively open in it at the
+points of `C`. If `φ` is `C²`, then every past-inextendible causal curve in `D` which ends on `C`
+reaches the initial slice. -/
+theorem hypersurface_subset_futureDomainOfDependence
+    (h : e.IsCharacteristicData t₀ Λ W φ S₀ Ubar UC)
     (hφ : ContDiffOn ℝ 2 φ W) (hU : e.IsSolution D U)
     (hUC : EqOn U UC (characteristicHypersurface t₀ W φ)) (hD : D ⊆ characteristicWedge t₀ W φ)
-    (hCD : characteristicHypersurface t₀ W φ ⊆ D)
     (hDC : ∀ p ∈ characteristicHypersurface t₀ W φ, D ∈ 𝓝[characteristicWedge t₀ W φ] p) :
     characteristicHypersurface t₀ W φ ⊆
       futureDomainOfDependence (e.acousticalCone U) D ({t₀} ×ˢ univ) := by
   refine characteristicHypersurface_subset_futureDomainOfDependence h.isOpen_region hφ
-    (fun p hp ↦ ?_) (fun p hp ↦ ?_) hD hCD hDC hU.contDiffOn_acousticalCone
-  · rw [acousticalCone_apply, hUC hp, ← acousticalCone_apply]
-    exact h.isFutureNullCovector p hp
-  · obtain ⟨x, hx⟩ := h.exists_isPastCausalCurve_Icc hUC hp
-    exact ⟨_, x, left_mem_Icc.2 (mem_characteristicHypersurface.1 hp).2.1, hx⟩
+    (fun p hp ↦ h.isFutureNullCovector_of_eqOn hUC hp) (fun p hp ↦ ?_) hD hDC
+    hU.contDiffOn_acousticalCone
+  obtain ⟨x, hx⟩ := h.exists_isPastCausalCurve_Icc hUC hp
+  exact ⟨_, x, left_mem_Icc.2 (mem_characteristicHypersurface.1 hp).2.1, hx⟩
+
+/-- **Causal pasts of points of the hypersurface stay in it.** In the setting of
+`hypersurface_subset_futureDomainOfDependence`, the causal past in `D` of a point of `C` lies in
+`C`. -/
+theorem causalPast_subset_hypersurface (h : e.IsCharacteristicData t₀ Λ W φ S₀ Ubar UC)
+    (hφ : ContDiffOn ℝ 2 φ W) (hU : e.IsSolution D U)
+    (hUC : EqOn U UC (characteristicHypersurface t₀ W φ)) (hD : D ⊆ characteristicWedge t₀ W φ)
+    (hDC : ∀ p ∈ characteristicHypersurface t₀ W φ, D ∈ 𝓝[characteristicWedge t₀ W φ] p)
+    (hp : p ∈ characteristicHypersurface t₀ W φ) :
+    causalPast (e.acousticalCone U) D p ⊆ characteristicHypersurface t₀ W φ := by
+  obtain ⟨x, hx⟩ := h.exists_isPastCausalCurve_Icc hUC hp
+  exact causalPast_subset_characteristicHypersurface h.isOpen_region hφ
+    (fun q hq ↦ h.isFutureNullCovector_of_eqOn hUC hq) hD hDC hU.contDiffOn_acousticalCone
+    ⟨_, x, left_mem_Icc.2 (mem_characteristicHypersurface.1 hp).2.1, hx⟩
+
+/-- The data set contains the initial slice of `D`, if this slice lies over `S₀` and the edge. -/
+private theorem inter_slice_subset
+    (hS : D ∩ {t₀} ×ˢ univ = {t₀} ×ˢ (S₀ ∪ characteristicEdge t₀ W φ)) :
+    D ∩ {t₀} ×ˢ univ ⊆ {t₀} ×ˢ S₀ ∪ characteristicHypersurface t₀ W φ := fun q hq ↦ by
+  obtain ⟨ht, hx⟩ := hS.subset hq
+  refine hx.imp (fun hx ↦ ⟨ht, hx⟩) fun hx ↦ ?_
+  obtain rfl : q.1 = t₀ := ht
+  exact mk_mem_characteristicHypersurface_iff.2 hx
+
+/-- The points of the data set depend on the initial slice. -/
+private theorem dataSet_subset (h : e.IsCharacteristicData t₀ Λ W φ S₀ Ubar UC)
+    (hφ : ContDiffOn ℝ 2 φ W) (hU : e.IsSolution D U)
+    (hUC : EqOn U UC (characteristicHypersurface t₀ W φ)) (hD : D ⊆ characteristicWedge t₀ W φ)
+    (hDC : ∀ p ∈ characteristicHypersurface t₀ W φ, D ∈ 𝓝[characteristicWedge t₀ W φ] p)
+    (hS : D ∩ {t₀} ×ˢ univ = {t₀} ×ˢ (S₀ ∪ characteristicEdge t₀ W φ)) :
+    {t₀} ×ˢ S₀ ∪ characteristicHypersurface t₀ W φ ⊆
+      futureDomainOfDependence (e.acousticalCone U) D ({t₀} ×ˢ univ) := by
+  refine union_subset (fun q hq ↦ ?_)
+    (h.hypersurface_subset_futureDomainOfDependence hφ hU hUC hD hDC)
+  have hqD := hS.symm.subset (prod_mono_right subset_union_left hq)
+  obtain rfl : q.1 = t₀ := hqD.2.1
+  exact mem_futureDomainOfDependence.2
+    ⟨hqD.1, fun J x hx _ ↦ ⟨q.1, hx.isGreatest.1, rfl, mem_univ _⟩⟩
 
 /-- **The data set has the domain of dependence of the initial slice.** In the setting of
-`hypersurface_subset_dependence`, let the initial slice of `D` lie in `({t₀} × S₀) ∪ C`, that is,
-over `S₀` and the edge. Then a point of `D` depends on `({t₀} × S₀) ∪ C` if and only if all
+`hypersurface_subset_futureDomainOfDependence`, let the initial slice of `D` be `{t₀} × (S₀ ∪ 𝓔)`,
+where `𝓔` is the edge. Then a point of `D` depends on `({t₀} × S₀) ∪ C` if and only if all
 past-inextendible causal curves ending at it reach the time `t₀`. -/
 theorem futureDomainOfDependence_union (h : e.IsCharacteristicData t₀ Λ W φ S₀ Ubar UC)
     (hφ : ContDiffOn ℝ 2 φ W) (hU : e.IsSolution D U)
     (hUC : EqOn U UC (characteristicHypersurface t₀ W φ)) (hD : D ⊆ characteristicWedge t₀ W φ)
-    (hCD : characteristicHypersurface t₀ W φ ⊆ D)
     (hDC : ∀ p ∈ characteristicHypersurface t₀ W φ, D ∈ 𝓝[characteristicWedge t₀ W φ] p)
     (hS : D ∩ {t₀} ×ˢ univ = {t₀} ×ˢ (S₀ ∪ characteristicEdge t₀ W φ)) :
     futureDomainOfDependence (e.acousticalCone U) D
         ({t₀} ×ˢ S₀ ∪ characteristicHypersurface t₀ W φ) =
-      futureDomainOfDependence (e.acousticalCone U) D ({t₀} ×ˢ univ) := by
-  refine futureDomainOfDependence_eq_of_subset (fun q hq ↦ ?_) (union_subset (fun q hq ↦ ?_)
-    (h.hypersurface_subset_dependence hφ hU hUC hD hCD hDC))
-  · obtain ⟨ht, hx⟩ := hS.subset hq
-    refine hx.imp (fun hx ↦ ⟨ht, hx⟩) fun hx ↦ ?_
-    obtain rfl : q.1 = t₀ := ht
-    exact mk_mem_characteristicHypersurface_iff.2 hx
-  · have hqD := hS.symm.subset (prod_mono_right subset_union_left hq)
-    obtain rfl : q.1 = t₀ := hqD.2.1
-    exact mem_futureDomainOfDependence.2
-      ⟨hqD.1, fun J x hx _ ↦ ⟨q.1, hx.isGreatest.1, rfl, mem_univ _⟩⟩
+      futureDomainOfDependence (e.acousticalCone U) D ({t₀} ×ˢ univ) :=
+  futureDomainOfDependence_eq_of_subset (inter_slice_subset hS)
+    (h.dataSet_subset hφ hU hUC hD hDC hS)
 
 /-- **Causal pasts are compact.** In the setting of `futureDomainOfDependence_union`, let `D` be
-locally closed, as all relatively open subsets of a closed wedge are. The causal past in `D` of a
+locally closed, as all relatively open subsets of the wedge are. The causal past in `D` of a
 point which depends on the data set `({t₀} × S₀) ∪ C` is compact. -/
 theorem isCompact_causalPast (h : e.IsCharacteristicData t₀ Λ W φ S₀ Ubar UC)
     (hφ : ContDiffOn ℝ 2 φ W) (hU : e.IsSolution D U)
     (hUC : EqOn U UC (characteristicHypersurface t₀ W φ)) (hD : D ⊆ characteristicWedge t₀ W φ)
-    (hDc : IsLocallyClosed D) (hCD : characteristicHypersurface t₀ W φ ⊆ D)
+    (hDc : IsLocallyClosed D)
     (hDC : ∀ p ∈ characteristicHypersurface t₀ W φ, D ∈ 𝓝[characteristicWedge t₀ W φ] p)
     (hS : D ∩ {t₀} ×ˢ univ = {t₀} ×ˢ (S₀ ∪ characteristicEdge t₀ W φ))
     (hp : p ∈ futureDomainOfDependence (e.acousticalCone U) D
       ({t₀} ×ˢ S₀ ∪ characteristicHypersurface t₀ W φ)) :
     IsCompact (causalPast (e.acousticalCone U) D p) := by
-  rw [h.futureDomainOfDependence_union hφ hU hUC hD hCD hDC hS] at hp
+  rw [h.futureDomainOfDependence_union hφ hU hUC hD hDC hS] at hp
   exact CompressibleEuler.isCompact_causalPast hDc
     (fun q hq ↦ ⟨(mem_characteristicWedge.1 (hD hq)).1, mem_univ _⟩)
     hU.continuousOn_acousticalCone Subset.rfl hp
 
 /-- **The domain of dependence is relatively open in the wedge.** In the setting of
-`isCompact_causalPast`, let `D` be relatively open in the wedge, and suppose that the points of `D`
-after the time `t₀` which are not in the region `W` of `φ` are interior points of `D`. Then the
-domain of dependence in `D` of the data set `({t₀} × S₀) ∪ C` is relatively open in the wedge.
+`futureDomainOfDependence_union`, let `D` contain `C` and be relatively open in the wedge, and
+suppose that the points of `D` after the time `t₀` which are not in the region `W` of `φ` are
+interior points of `D`. Then the domain of dependence in `D` of the data set `({t₀} × S₀) ∪ C` is
+relatively open in the wedge.
 
 The assumption on the points outside `W` holds if `D ⊆ W`. It does not follow from the conditions on
-the data, which do not restrict the shape of the wedge at the frontier of `W`. -/
-theorem dependence_mem_nhdsWithin (h : e.IsCharacteristicData t₀ Λ W φ S₀ Ubar UC)
+the data, which do not restrict the shape of the wedge at the frontier of `W`, and it cannot be
+omitted. For example, let `U` be constant, let `W` be a union of disjoint small balls after the time
+`t₀` which shrink to a point `p` and do not meet its causal past, let `φ < 0` on `W`, and let `D` be
+the wedge. No causal curve in `D` can be continued into the past from the last point of a ball. So
+these points do not depend on the initial slice, but their limit `p` does. -/
+theorem futureDomainOfDependence_mem_nhdsWithin (h : e.IsCharacteristicData t₀ Λ W φ S₀ Ubar UC)
     (hφ : ContDiffOn ℝ 2 φ W) (hU : e.IsSolution D U)
     (hUC : EqOn U UC (characteristicHypersurface t₀ W φ)) (hD : D ⊆ characteristicWedge t₀ W φ)
-    (hDc : IsLocallyClosed D) (hCD : characteristicHypersurface t₀ W φ ⊆ D)
+    (hCD : characteristicHypersurface t₀ W φ ⊆ D)
     (hDo : ∀ p ∈ D, D ∈ 𝓝[characteristicWedge t₀ W φ] p)
     (hDW : ∀ p ∈ D, p ∉ W → t₀ < p.1 → D ∈ 𝓝 p)
     (hS : D ∩ {t₀} ×ˢ univ = {t₀} ×ˢ (S₀ ∪ characteristicEdge t₀ W φ))
@@ -156,8 +201,13 @@ theorem dependence_mem_nhdsWithin (h : e.IsCharacteristicData t₀ Λ W φ S₀ 
     futureDomainOfDependence (e.acousticalCone U) D
         ({t₀} ×ˢ S₀ ∪ characteristicHypersurface t₀ W φ) ∈ 𝓝[characteristicWedge t₀ W φ] p := by
   refine nhdsWithin_le_of_mem (hDo p (futureDomainOfDependence_subset hp)) ?_
-  rw [h.futureDomainOfDependence_union hφ hU hUC hD hCD (fun q hq ↦ hDo q (hCD hq)) hS] at hp ⊢
-  refine futureDomainOfDependence_mem_nhdsWithin hDc
+  rw [h.futureDomainOfDependence_union hφ hU hUC hD (fun q hq ↦ hDo q (hCD hq)) hS] at hp ⊢
+  -- The wedge is closed, so its relatively open subset `D` is locally closed.
+  have hDc : IsLocallyClosed D := isLocallyClosed_iff_isLocallyClosedAt.2 fun q hq ↦ by
+    obtain ⟨O, hO, hqO, hOD⟩ := mem_nhdsWithin.1 (hDo q hq)
+    exact ⟨O, hO.mem_nhds hqO, _, isClosed_characteristicWedge h.isOpen_region hφ.continuousOn,
+      (inter_subset_inter_right O hD).antisymm fun y hy ↦ ⟨hy.1, hOD hy⟩⟩
+  refine CompressibleEuler.futureDomainOfDependence_mem_nhdsWithin hDc
     (fun q hq ↦ ⟨(mem_characteristicWedge.1 (hD hq)).1, mem_univ _⟩)
     hU.continuousOn_acousticalCone (fun q hq hqt ↦ ?_) isOpen_univ hp
   by_cases hqC : q ∈ characteristicHypersurface t₀ W φ
@@ -187,7 +237,6 @@ causal curves have to stay in `D'`. -/
 theorem futureDomainOfDependence_idem (h : e.IsCharacteristicData t₀ Λ W φ S₀ Ubar UC)
     (hφ : ContDiffOn ℝ 2 φ W) (hU : e.IsSolution D U)
     (hUC : EqOn U UC (characteristicHypersurface t₀ W φ)) (hD : D ⊆ characteristicWedge t₀ W φ)
-    (hCD : characteristicHypersurface t₀ W φ ⊆ D)
     (hDC : ∀ p ∈ characteristicHypersurface t₀ W φ, D ∈ 𝓝[characteristicWedge t₀ W φ] p)
     (hS : D ∩ {t₀} ×ˢ univ = {t₀} ×ˢ (S₀ ∪ characteristicEdge t₀ W φ)) :
     futureDomainOfDependence (e.acousticalCone U)
@@ -195,15 +244,8 @@ theorem futureDomainOfDependence_idem (h : e.IsCharacteristicData t₀ Λ W φ S
           ({t₀} ×ˢ S₀ ∪ characteristicHypersurface t₀ W φ))
         ({t₀} ×ˢ S₀ ∪ characteristicHypersurface t₀ W φ) =
       futureDomainOfDependence (e.acousticalCone U) D
-        ({t₀} ×ˢ S₀ ∪ characteristicHypersurface t₀ W φ) := by
-  rw [h.futureDomainOfDependence_union hφ hU hUC hD hCD hDC hS]
-  refine futureDomainOfDependence_subset.antisymm fun p hp ↦
-    mem_futureDomainOfDependence.2 ⟨hp, fun J x hx hinext ↦ ?_⟩
-  rw [← futureDomainOfDependence_futureDomainOfDependence Subset.rfl] at hp
-  obtain ⟨t, ht, htS⟩ := (mem_futureDomainOfDependence.1 hp).2 J x hx hinext
-  obtain ⟨ht₀, hxt⟩ := hS.subset ⟨futureDomainOfDependence_subset (hx.mem t ht), htS⟩
-  refine ⟨t, ht, hxt.imp (fun hxt ↦ ⟨ht₀, hxt⟩) fun hxt ↦ ?_⟩
-  obtain rfl : t = t₀ := ht₀
-  exact mk_mem_characteristicHypersurface_iff.2 hxt
+        ({t₀} ×ˢ S₀ ∪ characteristicHypersurface t₀ W φ) :=
+  futureDomainOfDependence_futureDomainOfDependence_of_subset (inter_slice_subset hS)
+    (h.dataSet_subset hφ hU hUC hD hDC hS)
 
 end TauCeti.CompressibleEuler.EquationOfState.IsCharacteristicData

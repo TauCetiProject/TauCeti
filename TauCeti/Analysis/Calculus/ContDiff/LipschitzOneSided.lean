@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.ContDiff.Basic
-import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.MeanValue.Segment
 
 /-!
 # Lipschitz estimates up to a level set
@@ -41,52 +41,24 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {φ : E → ℝ} {φ' : E →L[ℝ] ℝ} {s : Set E} {x : E}
 
-/-- Let `φ` have the nonzero strict derivative `φ'` at `x`. Then there are a direction `w` and a
-constant `L` such that near `x` the function `φ` increases with speed at least `1` along `w`, and
-decreases by at most `L ‖d‖` under any displacement `d`. -/
+/-- Let `φ` have the nonzero strict derivative `φ'` at `x`. Then there is a direction `w`
+such that near `x` the function `φ` increases with speed at least `1` along `w`. -/
 private theorem exists_direction (hφ : HasStrictFDerivAt φ φ' x) (h₀ : φ' ≠ 0) :
-    ∃ (w : E) (L : ℝ≥0), ∃ r > 0,
-      (∀ a ∈ ball x r, ∀ τ ≥ 0, a + τ • w ∈ ball x r → φ a + τ ≤ φ (a + τ • w)) ∧
-        ∀ a ∈ ball x r, ∀ b ∈ ball x r, φ a - L * ‖b - a‖ ≤ φ b := by
+    ∃ w : E, ∃ r > 0, ∀ a ∈ ball x r, ∀ τ ≥ 0, a + τ • w ∈ ball x r →
+      φ a + τ ≤ φ (a + τ • w) := by
   obtain ⟨u, hu⟩ := ContinuousLinearMap.exists_ne_zero h₀
   obtain ⟨w, hw⟩ : ∃ w, φ' w = 2 :=
     ⟨(2 * (φ' u)⁻¹) • u, by rw [map_smul, smul_eq_mul, inv_mul_cancel_right₀ hu]⟩
   have hε : 0 < (‖w‖ + 1)⁻¹ := by positivity
   obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hφ.isLittleO.def hε)
-  have hest : ∀ a ∈ ball x r, ∀ b ∈ ball x r,
-      |φ b - φ a - φ' (b - a)| ≤ (‖w‖ + 1)⁻¹ * ‖b - a‖ := fun a ha b hb ↦
-    hball (b, a) (ball_prod_same x x r ▸ ⟨hb, ha⟩)
-  refine ⟨w, ‖φ'‖₊ + (‖w‖₊ + 1)⁻¹, r, hr, fun a ha τ hτ hb ↦ ?_, fun a ha b hb ↦ ?_⟩
-  · have h := (abs_le.1 (hest a ha _ hb)).1
-    have hle : (‖w‖ + 1)⁻¹ * (τ * ‖w‖) ≤ τ := by
-      rw [inv_mul_le_iff₀ (by positivity)]
-      nlinarith
-    rw [add_sub_cancel_left, map_smul, hw, norm_smul, Real.norm_of_nonneg hτ, smul_eq_mul] at h
-    linarith
-  · have h := (abs_le.1 (hest a ha b hb)).1
-    have h' := (abs_le.1 ((Real.norm_eq_abs _).symm.trans_le (φ'.le_opNorm (b - a)))).1
-    push_cast
-    linarith
-
-/-- A function which is `C¹` within `s` at `x` has differences bounded by `M ‖d - c‖` over the
-segments `[c, d]` contained in `s` and close to `x`. -/
-private theorem exists_norm_sub_le_of_segment_subset {f : E → F}
-    (hf : ContDiffWithinAt ℝ 1 f s x) : ∃ M : ℝ≥0, ∃ r > 0, ∀ c d : E,
-      segment ℝ c d ⊆ s ∩ ball x r → ‖f d - f c‖ ≤ M * ‖d - c‖ := by
-  obtain ⟨u, hu, -, f', hf', hcont⟩ :=
-    (contDiffWithinAt_succ_iff_hasFDerivWithinAt (n := 0) (by simp)).1 (by simpa using hf)
-  have hM : ∀ᶠ y in 𝓝[insert x s] x, ‖f' y‖₊ ≤ ‖f' x‖₊ + 1 :=
-    (hcont.continuousWithinAt.mono_of_mem_nhdsWithin hu).nnNorm.eventually_le_const
-      (lt_add_one _)
-  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1
-    (eventually_nhdsWithin_iff.1 (hM.and (eventually_mem_set.2 hu)))
-  have hmem {c d : E} (h : segment ℝ c d ⊆ s ∩ ball x r) {y : E} (hy : y ∈ segment ℝ c d) :=
-    hball y (h hy).2 (mem_insert_of_mem x (h hy).1)
-  exact ⟨‖f' x‖₊ + 1, r, hr, fun c d h ↦
-    (convex_segment c d).norm_image_sub_le_of_norm_hasFDerivWithin_le
-      (fun y hy ↦ (hf' y (hmem h hy).2).mono fun z hz ↦ (hmem h hz).2)
-      (fun y hy ↦ NNReal.coe_le_coe.2 (hmem h hy).1) (left_mem_segment ℝ c d)
-      (right_mem_segment ℝ c d)⟩
+  refine ⟨w, r, hr, fun a ha τ hτ hb ↦ ?_⟩
+  have h := (abs_le.1 (hball (a + τ • w, a) (ball_prod_same x x r ▸ ⟨hb, ha⟩))).1
+  have hle : (‖w‖ + 1)⁻¹ * (τ * ‖w‖) ≤ τ := by
+    rw [inv_mul_le_iff₀ (by positivity)]
+    nlinarith
+  simp only [add_sub_cancel_left, map_smul, hw, norm_smul, Real.norm_of_nonneg hτ,
+    smul_eq_mul] at h
+  linarith
 
 /-- **Short paths on one side of a level set.** Let `φ` have a nonzero strict derivative at `x`, and
 let `s` agree near `x` with `{y | 0 ≤ φ y}`. Two points `a`, `b` of `s` near `x` are joined in `s`,
@@ -98,10 +70,11 @@ private theorem exists_segment_subset (hφ : HasStrictFDerivAt φ φ' x) (h₀ :
       σ ≤ L * ‖b - a‖ ∧ segment ℝ a (a + σ • w) ⊆ s ∩ ball x ρ ∧
       segment ℝ b (b + σ • w) ⊆ s ∩ ball x ρ ∧
       segment ℝ (a + σ • w) (b + σ • w) ⊆ s ∩ ball x ρ := by
-  obtain ⟨w, L, r, hr, hup, hdown⟩ := exists_direction hφ h₀
-  have hr' : ∀ᶠ y in 𝓝 x, y ∈ ball x r := ball_mem_nhds x hr
-  have hρ' : ∀ᶠ y in 𝓝 x, y ∈ ball x ρ := ball_mem_nhds x hρ
-  obtain ⟨R, hR, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hr'.and (hρ'.and hs))
+  obtain ⟨w, r, hr, hup⟩ := exists_direction hφ h₀
+  obtain ⟨L, V, hV, hL⟩ := hφ.exists_lipschitzOnWith
+  have hev : ∀ᶠ y in 𝓝 x, (y ∈ ball x r ∧ y ∈ V) ∧ y ∈ ball x ρ :=
+    inter_mem (inter_mem (ball_mem_nhds x hr) hV) (ball_mem_nhds x hρ)
+  obtain ⟨R, hR, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hev.and hs)
   have hδ : 0 < R / (2 * (L * ‖w‖) + 3) := by positivity
   have hδR : R / (2 * (L * ‖w‖) + 3) * (2 * (L * ‖w‖) + 3) = R :=
     div_mul_cancel₀ _ (by positivity)
@@ -110,9 +83,8 @@ private theorem exists_segment_subset (hφ : HasStrictFDerivAt φ φ' x) (h₀ :
   have hab : ‖b - a‖ < 2 * δ := by
     linarith [dist_eq_norm b a, dist_triangle_right b a x, mem_ball.1 ha.2, mem_ball.1 hb.2]
   have hσ : 0 ≤ L * ‖b - a‖ := by positivity
-  have hσw : L * ‖b - a‖ * ‖w‖ ≤ 2 * δ * (L * ‖w‖) := by
-    calc L * ‖b - a‖ * ‖w‖ = ‖b - a‖ * (L * ‖w‖) := by ring
-      _ ≤ _ := by gcongr
+  have hσw : L * ‖b - a‖ * ‖w‖ ≤ 2 * δ * (L * ‖w‖) :=
+    (by ring : L * ‖b - a‖ * ‖w‖ = ‖b - a‖ * (L * ‖w‖)).trans_le (by gcongr)
   set σ : ℝ := L * ‖b - a‖
   -- All points used are in the ball of radius `R`.
   have hin {y z : E} (hy : y ∈ ball x δ) {τ : ℝ} (hτ : τ ∈ Icc 0 σ) (hz : ‖z‖ ≤ ‖b - a‖) :
@@ -129,25 +101,25 @@ private theorem exists_segment_subset (hφ : HasStrictFDerivAt φ φ' x) (h₀ :
       y + τ • w ∈ ball x R ∧ τ ≤ φ (y + τ • w) := by
     have h₁ : y + τ • w ∈ ball x R := by simpa using hin hy.2 hτ (z := 0) (by simp)
     have h₂ : y ∈ ball x R := by simpa using hin hy.2 ⟨le_rfl, hσ⟩ (z := 0) (by simp)
-    exact ⟨h₁, by linarith [hup y (hball y h₂).1 τ hτ.1 (hball _ h₁).1, (hball y h₂).2.2.1 hy.1]⟩
+    have h := hup y (hball y h₂).1.1.1 τ hτ.1 (hball _ h₁).1.1.1
+    exact ⟨h₁, by linarith [(hball y h₂).2.1 hy.1]⟩
   have hside {y : E} (hy : y ∈ s ∩ ball x δ) : segment ℝ y (y + σ • w) ⊆ s ∩ ball x ρ := by
     rw [segment_eq_image']
     rintro _ ⟨θ, hθ, rfl⟩
     obtain ⟨hz, hle⟩ := hup' hy ⟨mul_nonneg hθ.1 hσ, mul_le_of_le_one_left hσ hθ.2⟩
     simp only [add_sub_cancel_left, smul_smul]
-    exact ⟨(hball _ hz).2.2.2 ((mul_nonneg hθ.1 hσ).trans hle), (hball _ hz).2.1⟩
+    exact ⟨(hball _ hz).2.2 ((mul_nonneg hθ.1 hσ).trans hle), (hball _ hz).1.2⟩
   refine ⟨hside ha, hside hb, ?_⟩
   rw [segment_eq_image', add_sub_add_right_eq_sub]
   rintro _ ⟨θ, hθ, rfl⟩
   have hθb : ‖θ • (b - a)‖ ≤ ‖b - a‖ := by
-    rw [norm_smul, Real.norm_of_nonneg hθ.1]
-    exact mul_le_of_le_one_left (norm_nonneg _) hθ.2
+    simpa [norm_smul, abs_of_nonneg hθ.1] using mul_le_of_le_one_left (norm_nonneg (b - a)) hθ.2
   have hz := hin ha.2 ⟨hσ, le_rfl⟩ hθb
   obtain ⟨hz', hle⟩ := hup' ha ⟨hσ, le_rfl⟩
-  have h := hdown _ (hball _ hz').1 _ (hball _ hz).1
+  have h := (abs_le.1 (hL.norm_sub_le (hball _ hz).1.1.2 (hball _ hz').1.1.2)).1
   rw [add_sub_cancel_left] at h
-  exact ⟨(hball _ hz).2.2.2 (by linarith [mul_le_mul_of_nonneg_left hθb L.coe_nonneg]),
-    (hball _ hz).2.1⟩
+  have hle' := mul_le_mul_of_nonneg_left hθb L.coe_nonneg
+  exact ⟨(hball _ hz).2.2 (by linarith), (hball _ hz).1.2⟩
 
 /-- **Lipschitz estimate up to a level set.** Let `φ` have a nonzero strict derivative at `x`, and
 let `s` agree near `x` with `{y | 0 ≤ φ y}`. A function which is `C¹` within `s` at `x` is Lipschitz
@@ -156,7 +128,7 @@ theorem _root_.ContDiffWithinAt.exists_lipschitzOnWith_of_nonneg {f : E → F}
     (hf : ContDiffWithinAt ℝ 1 f s x) (hφ : HasStrictFDerivAt φ φ' x) (h₀ : φ' ≠ 0)
     (hs : ∀ᶠ y in 𝓝 x, y ∈ s ↔ 0 ≤ φ y) :
     ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f (s ∩ U) := by
-  obtain ⟨M, ρ, hρ, hseg⟩ := exists_norm_sub_le_of_segment_subset hf
+  obtain ⟨M, ρ, hρ, hseg⟩ := hf.exists_norm_sub_le_of_segment_subset
   obtain ⟨w, L, δ, hδ, hpath⟩ := exists_segment_subset hφ h₀ hs hρ
   refine ⟨M * (2 * (L * ‖w‖₊) + 1), ball x δ, ball_mem_nhds x hδ,
     lipschitzOnWith_iff_norm_sub_le.2 fun b hb a ha ↦ ?_⟩
@@ -182,8 +154,9 @@ theorem _root_.ContDiffWithinAt.exists_eventually_neg_mul_le {g : E → ℝ}
     (hφx : φ x = 0) (hs : ∀ᶠ y in 𝓝 x, y ∈ s ↔ 0 ≤ φ y) (hg₀ : ∀ᶠ y in 𝓝 x, φ y = 0 → 0 ≤ g y) :
     ∃ K : ℝ≥0, ∀ᶠ y in 𝓝[s] x, -(K * φ y) ≤ g y := by
   obtain ⟨K, U, hU, hK⟩ := hg.exists_lipschitzOnWith_of_nonneg hφ h₀ hs
-  obtain ⟨w, L, r, hr, hup, hdown⟩ := exists_direction hφ h₀
-  have hr' : ∀ᶠ y in 𝓝 x, y ∈ ball x r := ball_mem_nhds x hr
+  obtain ⟨w, r, hr, hup⟩ := exists_direction hφ h₀
+  obtain ⟨L, V, hV, hL⟩ := hφ.exists_lipschitzOnWith
+  have hr' : ∀ᶠ y in 𝓝 x, y ∈ ball x r ∧ y ∈ V := inter_mem (ball_mem_nhds x hr) hV
   obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff_ball.1
     (hr'.and ((eventually_mem_set.2 hU).and (hs.and hg₀)))
   have hlim : Tendsto (fun y ↦ ‖y - x‖ + φ y * ‖w‖) (𝓝 x) (𝓝 0) := by
@@ -202,15 +175,11 @@ theorem _root_.ContDiffWithinAt.exists_eventually_neg_mul_le {g : E → ℝ}
     exact hσ.2
   -- Going back from `y` along `w` one meets the level set `{φ = 0}` at a distance at most
   -- `φ y * ‖w‖`.
-  have hcont : ContinuousOn (fun σ : ℝ ↦ φ (y - σ • w)) (Icc 0 (φ y)) := by
-    have hLip : LipschitzOnWith L φ (ball x ρ) := LipschitzOnWith.of_le_add_mul L fun a ha b hb ↦ by
-      have h := hdown a (hball a ha).1 b (hball b hb).1
-      rw [dist_comm, dist_eq_norm]
-      linarith
-    exact hLip.continuousOn.comp (by fun_prop) hmem
+  have hcont : ContinuousOn (fun σ : ℝ ↦ φ (y - σ • w)) (Icc 0 (φ y)) :=
+    hL.continuousOn.comp (by fun_prop) fun σ hσ ↦ (hball _ (hmem σ hσ)).1.2
   have hend : φ (y - φ y • w) ≤ 0 := by
-    have h := hup (y - φ y • w) (hball _ (hmem _ ⟨hφy, le_rfl⟩)).1 (φ y) hφy
-      (by simpa using (hball y hyρ).1)
+    have h := hup (y - φ y • w) (hball _ (hmem _ ⟨hφy, le_rfl⟩)).1.1 (φ y) hφy
+      (by simpa using (hball y hyρ).1.1)
     rw [sub_add_cancel] at h
     linarith
   obtain ⟨σ, hσ, hσ₀⟩ := intermediate_value_Icc' hφy hcont ⟨hend, by simpa using hφy⟩

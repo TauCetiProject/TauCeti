@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.CausalPast
+public import TauCeti.Analysis.PDE.HalfSpaceDomain
 import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.CausalPast
 import Mathlib.Topology.MetricSpace.Thickening
 
@@ -40,6 +41,8 @@ past-inextendible causal curve ending at it passes through `D⁺_D(S)`.
   the ambient set, `D⁺_{D⁺_D(S)}(S) = D⁺_D(S)`.
 * `TauCeti.CompressibleEuler.futureDomainOfDependence_eq_of_subset`: data given on the initial slice
   and at points which depend on it have the same domain of dependence as the slice.
+* `TauCeti.CompressibleEuler.futureDomainOfDependence_futureDomainOfDependence_of_subset`: the
+  domain of dependence of such data is idempotent as well.
 
 ## References
 
@@ -196,5 +199,19 @@ theorem futureDomainOfDependence_eq_of_subset (hDS : D ∩ {t₀} ×ˢ univ ⊆ 
       ⟨futureDomainOfDependence_subset hp, fun J x hx hinext ↦ ?_⟩
     obtain ⟨t, ht, htS⟩ := (mem_futureDomainOfDependence.1 hp).2 J x hx hinext
     exact ⟨t, ht, hDS ⟨hx.mem t ht, htS⟩⟩
+
+/-- **Idempotence for data containing the initial slice.** Let `S` contain the initial slice of `D`,
+and let every point of `S` depend on this slice. Every point of `D⁺_D(S)` still depends on `S` when
+the curves have to stay in `D⁺_D(S)`. Here `S` need not lie in the slice, as it has to in
+`futureDomainOfDependence_futureDomainOfDependence`. -/
+theorem futureDomainOfDependence_futureDomainOfDependence_of_subset
+    (hDS : D ∩ {t₀} ×ˢ univ ⊆ S) (hS : S ⊆ futureDomainOfDependence κ D ({t₀} ×ˢ univ)) :
+    futureDomainOfDependence κ (futureDomainOfDependence κ D S) S =
+      futureDomainOfDependence κ D S := by
+  have hidem := futureDomainOfDependence_futureDomainOfDependence (κ := κ) (D := D)
+    (Subset.refl ({t₀} ×ˢ (univ : Set E)))
+  rw [futureDomainOfDependence_eq_of_subset hDS hS, futureDomainOfDependence_eq_of_subset
+    ((inter_subset_inter_left _ futureDomainOfDependence_subset).trans hDS) (hS.trans hidem.ge),
+    hidem]
 
 end TauCeti.CompressibleEuler
