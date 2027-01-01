@@ -33,7 +33,8 @@ groups that are not reductive, such as `𝔾ₐ`.
 
 * `BialgHom.isAnisotropicModCenter_id_of_forall_isUnipotentPoint_eq_one`: a connected group without
   nontrivial rational unipotent elements is anisotropic modulo its centre.
-* `reductiveCommHopfAlgProperty.isAnisotropicModCenter_id_iff_forall_isUnipotentPoint_eq_one`:
+* `TauCeti.reductiveCommHopfAlgProperty.
+    isAnisotropicModCenter_id_iff_forall_isUnipotentPoint_eq_one`:
   the equivalence for reductive groups.
 
 ## References

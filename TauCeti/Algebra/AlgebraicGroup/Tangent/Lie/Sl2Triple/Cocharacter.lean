@@ -15,7 +15,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Bas
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Basic
 public import TauCeti.Algebra.Lie.AdjointAction.GradingAut
-import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Central
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
 import TauCeti.Algebra.Lie.Sl2.Spectrum
 
@@ -151,26 +151,6 @@ theorem adjointWeightSpace_cocharacter_eq_eigenspace (t : IsSl2Triple h e f) (m 
   rw [t.cocharacter.adjointWeightSpace_cocharacter_eq_eigenspace m,
     t.derivationComp_cocharacter_unit]
 
-/-- **The cocharacter of an `sl₂` triple is not central**: it has weight `2` on `e`. -/
-theorem not_isCentralPoint_cocharacter (t : IsSl2Triple h e f) :
-    ¬HopfAlgebra.IsCentralPoint (toConv t.cocharacter.toAlgHom) := by
-  intro hc
-  let := Derivation.adjointComodule (R := k) (H := H)
-  have he : (Derivation.cotangentDualLieEquiv (R := k) (H := H)).symm e ∈
-      t.cocharacter.cocharacterWeightSpace (Module.Dual k (Bialgebra.CotangentSpace k H)) 2 := by
-    rw [← t.cocharacter.adjointWeightSpace_eq_cocharacterWeightSpace,
-      t.adjointWeightSpace_cocharacter_eq_eigenspace, Module.End.mem_eigenspace_iff, ad_apply,
-      ← LieEquiv.map_lie, t.lie_h_e_nsmul, ← ofNat_smul_eq_nsmul k, map_smul, Int.cast_ofNat]
-  have h2 := t.cocharacter.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace
-    (Units.mk0 2 two_ne_zero) he
-  rw [Derivation.basePointsRepresentation_eq_one_of_isCentralPoint
-    (BialgHom.isCentralPoint_pointsHom_of_isCentralPoint hc _)] at h2
-  -- So `e = 4 e`, and `e = 0`.
-  have h3 : (1 - 2 ^ 2 : k) • (Derivation.cotangentDualLieEquiv (R := k) (H := H)).symm e = 0 := by
-    rw [sub_smul, one_smul, sub_eq_zero]
-    simpa using h2
-  exact t.e_ne_zero (by simpa [show (1 - 2 ^ 2 : k) ≠ 0 by norm_num] using h3)
-
 /-- Transporting the `n`-adjoint weight space of `t.cocharacter` across `cotangentLinearEquiv`
 yields the `(n : k)`-eigenspace of `ad h` on `Lie(G)`. -/
 theorem map_cotangentLinearEquiv_adjointWeightSpace (t : IsSl2Triple h e f) (n : ℤ) :
@@ -238,6 +218,20 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_cocharacter (t : IsSl2Triple h e f) 
       Module.End.eigenspace (ad k (Derivation k H (Bialgebra.CounitAlgebra k H k)) h) 0 := by
   rw [t.cocharacter.lieSubalgebra_leviDefiningHopfIdeal_eq_eigenspace,
     t.derivationComp_cocharacter_unit]
+
+/-- **The cocharacter of an `sl₂` triple is not central**: it has weight `2` on `e`. -/
+theorem not_isCentralPoint_cocharacter (t : IsSl2Triple h e f) :
+    ¬HopfAlgebra.IsCentralPoint (toConv t.cocharacter.toAlgHom) := by
+  intro hc
+  -- If it is central, its Levi subgroup is `G`, so `ad h` is zero on `Lie(G)`.
+  have hL := t.lieSubalgebra_leviDefiningHopfIdeal_cocharacter
+  rw [t.cocharacter.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint.2 hc,
+    HopfIdeal.lieSubalgebra_bot] at hL
+  have he : ⁅h, e⁆ = 0 := by
+    rw [← ad_apply k, ← zero_smul k e, ← Module.End.mem_eigenspace_iff, ← hL]
+    exact Submodule.mem_top
+  rw [t.lie_h_e_nsmul, ← ofNat_smul_eq_nsmul k] at he
+  exact t.e_ne_zero ((smul_eq_zero_iff_right two_ne_zero).1 he)
 
 /-- **The dynamic Levi subgroup `Z_G(t.cocharacter)` and the centralizer `C_G(h)` have the same
 tangent Lie algebra.** -/

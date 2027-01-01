@@ -57,9 +57,12 @@ meeting every coset, used in `Subgroup.exists_isOpen_isCompact_forall_exists_mul
 Real homomorphisms are written multiplicatively, as `χ : Γ →* Multiplicative ℝ`, so that they
 apply to groups written multiplicatively.
 
-These are the topological inputs of the averaging argument that extends real characters from a
-discrete central subgroup with compact quotient, and so of Weyl's theorem that a compact connected
-Lie group with semisimple Lie algebra has finite fundamental group.
+The first three facts are the topological inputs of the averaging argument that extends real
+characters from a discrete central subgroup with compact quotient, and so of Weyl's theorem that a
+compact connected Lie group with semisimple Lie algebra has finite fundamental group. The fourth is
+the criterion of Selberg and Godement: a quotient `G ⧸ Γ` by a discrete subgroup is not compact if
+some `γ ≠ 1` in `Γ` has conjugates in `G` arbitrarily close to `1`, such as a unipotent element of
+an arithmetic group.
 
 ## Main results
 

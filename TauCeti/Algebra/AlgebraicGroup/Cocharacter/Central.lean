@@ -10,12 +10,10 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Adj
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 
 /-!
-# Values of central cocharacters
+# Detecting central cocharacters at a single point
 
-The values of a central cocharacter are central points
-(`BialgHom.isCentralPoint_pointsHom_of_isCentralPoint`). Conversely, centrality can be detected at a
-single point. For a connected affine group of finite type over a field, a cocharacter is central if
-its value at one unit of infinite order acts trivially on the Lie algebra. Such a unit separates
+For a connected affine group of finite type over a field, a cocharacter is central if its
+value at one unit of infinite order acts trivially on the Lie algebra. Such a unit separates
 all integer weights, so the criterion
 `BialgHom.centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty` applies.
 This allows a calculation on rational points to establish scheme-theoretic centrality.
@@ -26,15 +24,6 @@ public section
 open TauCeti WithConv
 
 namespace BialgHom
-
-/-- **The values of a central cocharacter are central points.** -/
-theorem isCentralPoint_pointsHom_of_isCentralPoint {R H A : Type*} [CommRing R] [CommRing H]
-    [HopfAlgebra R H] [CommRing A] [Algebra R A] {l : H →ₐc[R] LaurentPolynomial R}
-    (hl : HopfAlgebra.IsCentralPoint (toConv l.toAlgHom)) (s : Aˣ) :
-    HopfAlgebra.IsCentralPoint (Cocharacter.pointsHom A l s) := by
-  have h := hl.mapValue (laurentEval s)
-  rwa [AlgHom.mapValue_apply, ofConv_toConv, ← ofConv_toConv (laurentEval s), ← mapDomain_apply,
-    ← Cocharacter.pointsHom_apply] at h
 
 universe u
 
