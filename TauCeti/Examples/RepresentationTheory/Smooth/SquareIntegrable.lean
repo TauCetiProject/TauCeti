@@ -15,9 +15,9 @@ import TauCeti.NumberTheory.WeilNumber.Embedding
 Let `F` be a nonarchimedean local field. The quotient of `Fˣ` by its centre is trivial, so a
 character of `Fˣ` is square-integrable modulo the centre at a complex embedding `ι` of its
 coefficient field exactly when it is smooth and unitary at `ι`. For the unramified character with
-value `ζ` at a uniformizer this says that `|ι ζ| = 1`. If `ζ` is a root of unity, for instance a
-primitive cube root of unity for `F = 𝔽₄((t))`, this holds for every `ι`. If `ζ` is a root of
-`X⁴ - X³ - X² - X + 1`, it holds for one embedding and fails for another.
+value `ζ` at a uniformizer this says that `|ι ζ| = 1`. If `ζ` is a root of unity, this holds for
+every `ι`. If `ζ` is a root of `X⁴ - X³ - X² - X + 1` in the algebraic closure of `ℚ`, it holds for
+one embedding and fails for another.
 -/
 
 public section

@@ -67,7 +67,7 @@ off `TensorProduct.toMatrix_map`, which Mathlib states over a commutative ring.
 * `Representation.matrixCoefficient_conj_const`: the same for simultaneous conjugation of tuples.
 * `Representation.IntertwiningMap.matrixCoefficient_dualMap`: the matrix coefficients of the
   transpose of an intertwining map.
-* `Representation.IsIrreducible.eq_zero_of_forall_dual_apply_eq_zero`: matrix coefficients of an
+* `Representation.IsIrreducible.eq_zero_of_matrixCoefficient_eq_zero`: matrix coefficients of an
   irreducible representation at nonzero vectors and linear forms are not zero.
 * `Representation.matrixCoefficient_prod`: the coefficient of a direct sum is the sum of the
   coefficients of the two summands.
@@ -378,13 +378,13 @@ theorem toMatrix_tprod_mem (A : Subalgebra k (G → k))
 
 end CommRing
 
-/-- If a nonzero linear form `l` on an irreducible representation vanishes on all translates of a
-vector `v`, that is, if the matrix coefficient of `l` and `v` is zero, then `v = 0`. -/
-theorem IsIrreducible.eq_zero_of_forall_dual_apply_eq_zero {k G V : Type*} [Field k] [Monoid G]
+/-- If the matrix coefficient of an irreducible representation at a nonzero linear form `l` and a
+vector `v` is zero, that is, if `l` vanishes on all translates of `v`, then `v = 0`. -/
+theorem IsIrreducible.eq_zero_of_matrixCoefficient_eq_zero {k G V : Type*} [Field k] [Monoid G]
     [AddCommGroup V] [Module k V] {ρ : Representation k G V} [ρ.IsIrreducible]
-    {l : Module.Dual k V} (hl : l ≠ 0) {v : V} (hv : ∀ g, l (ρ g v) = 0) : v = 0 := by
+    {l : Module.Dual k V} (hl : l ≠ 0) {v : V} (hv : ρ.matrixCoefficient l v = 0) : v = 0 := by
   by_contra hv0
   refine hl (LinearMap.ext_on_range (IsIrreducible.span_range_apply_eq_top (ρ := ρ) hv0) fun g ↦ ?_)
-  rw [hv, LinearMap.zero_apply]
+  simpa [matrixCoefficient_apply] using congrFun hv g
 
 end Representation

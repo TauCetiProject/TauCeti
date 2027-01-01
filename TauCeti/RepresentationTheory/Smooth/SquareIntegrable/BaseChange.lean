@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.SquareIntegrable.Unitary
+import TauCeti.RepresentationTheory.BaseChange.MatrixCoefficients
 import TauCeti.RepresentationTheory.CentralCharacter
 import TauCeti.RepresentationTheory.Smooth.Admissible.IntertwiningMap
 import TauCeti.RepresentationTheory.Smooth.BaseChange
@@ -150,10 +151,9 @@ theorem IsIotaSquareIntegrableMod.exists_isInvariantSesqForm_baseChangeAlong {ι
     fun x hx h0 ↦ hx ?_⟩
   rw [IsIotaSquareIntegrableMod.coeffForm_apply_self_eq_zero_iff] at h0
   have hfx : f.toIntertwiningMap x = 0 :=
-    eq_zero_of_forall_dual_baseChange_apply_eq_zero ℂ
-      (fun _ ↦ IsIrreducible.eq_zero_of_forall_dual_apply_eq_zero (ρ := ρ) hl0) fun g ↦ by
-        rw [← IntertwiningMap.isIntertwining, ← IntertwiningMap.dualMap_apply_apply]
-        exact h0 g
+    eq_zero_of_matrixCoefficient_baseChange_eq_zero ℂ
+      (fun _ ↦ IsIrreducible.eq_zero_of_matrixCoefficient_eq_zero (ρ := ρ) hl0) <| by
+        rwa [← IntertwiningMap.matrixCoefficient_dualMap]
   exact f.injective (hfx.trans (map_zero f.toIntertwiningMap).symm)
 
 end BaseChange

@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.RepresentationTheory.BaseChange.Along
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
-public import TauCeti.RepresentationTheory.Smooth.Basic
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Group.Units.Basic
@@ -41,8 +40,6 @@ a character `ω` with `|ι (ω z)| = 1` for all `z`. For `E = ℂ` and `ι = Rin
 * `Representation.HasIotaUnitaryCentralCharacter.charTwist`: twists by characters which are
   unitary at `ι` on `Z`.
 * `Representation.HasIotaUnitaryCentralCharacter.dual`: the dual representation.
-* `Representation.hasIotaUnitaryCentralCharacter_of_compactSpace`: for a smooth representation of a
-  compact group, every character through which `Z` acts is unitary at every `ι`.
 * `Representation.hasIotaUnitaryCentralCharacter_ofLinearCharacter_iff`: the condition for a
   character of `G`.
 * `Representation.hasIotaUnitaryCentralCharacter_baseChangeAlong_iff`: the condition after an
@@ -121,33 +118,14 @@ theorem HasIotaUnitaryCentralCharacter.charTwist (h : HasIotaUnitaryCentralChara
 
 /-- The central character of the dual representation is the inverse of that of `ρ`, so it is
 `ι`-unitary if that of `ρ` is. -/
-theorem HasIotaUnitaryCentralCharacter.dual {G Z : Type*} [Group G] [Group Z]
-    {ρ : Representation E G V} {ζ : Z →* G} (h : HasIotaUnitaryCentralCharacter ι ρ ζ) :
+theorem HasIotaUnitaryCentralCharacter.dual {G : Type*} [Group G] {ρ : Representation E G V}
+    {ζ : Z →* G} (h : HasIotaUnitaryCentralCharacter ι ρ ζ) :
     HasIotaUnitaryCentralCharacter ι ρ.dual ζ := by
   obtain ⟨ω, hω, hω1⟩ := h
   refine ⟨ω⁻¹, fun z l ↦ LinearMap.ext fun v ↦ ?_, fun z ↦ by simp [hω1]⟩
-  rw [dual_apply, Module.Dual.transpose_apply, LinearMap.comp_apply, ← map_inv, hω, map_smul,
-    LinearMap.smul_apply, map_inv, inv_apply]
-
-/-- **Central characters of compact groups are unitary at every embedding.** If `Z` acts on a
-smooth representation of a compact group through a character `ω`, then the values of `ω` are roots
-of unity, because a power of each group element fixes a given nonzero vector. -/
-theorem hasIotaUnitaryCentralCharacter_of_compactSpace {G : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] [CompactSpace G] {ρ : Representation E G V} [IsSmooth ρ]
-    {ζ : Z →* G} {ω : Z →* Eˣ} (hω : ∀ z v, ρ (ζ z) v = (ω z : E) • v) :
-    HasIotaUnitaryCentralCharacter ι ρ ζ := by
-  cases subsingleton_or_nontrivial V with
-  | inl _ => exact hasIotaUnitaryCentralCharacter_of_subsingleton
-  | inr _ =>
-    obtain ⟨v, hv⟩ := exists_ne (0 : V)
-    refine ⟨ω, hω, fun z ↦ ?_⟩
-    have := Subgroup.quotient_finite_of_isOpen _ (IsSmooth.isOpen_stabilizer (ρ := ρ) v)
-    have := Subgroup.finiteIndex_of_finite_quotient (H := ρ.stabilizer v)
-    obtain ⟨n, hn, -, hz⟩ := Subgroup.exists_pow_mem_of_index_ne_zero (H := ρ.stabilizer v)
-      Subgroup.FiniteIndex.index_ne_zero (ζ z)
-    rw [← map_pow, mem_stabilizer, hω, map_pow, Units.val_pow_eq_pow_val] at hz
-    have h1 : (ω z : E) ^ n = 1 := smul_left_injective E hv (hz.trans (one_smul E v).symm)
-    exact ((ι : E →* ℂ).isOfFinOrder (isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, h1⟩)).norm_eq_one
+  have hv : ρ (ζ z)⁻¹ v = (ω z : E)⁻¹ • v := by
+    rw [eq_inv_smul_iff₀ (ω z).ne_zero, ← hω, self_inv_apply]
+  simp [dual_apply, Module.Dual.transpose_apply, hv]
 
 /-- The line of a character `χ` of `G` has an `ι`-unitary central character exactly when the values
 of `χ ∘ ζ` have absolute value `1` at `ι`. -/

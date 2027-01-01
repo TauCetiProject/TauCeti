@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.CentralCharacter.Unitary
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.RepresentationTheory.CentralCharacter
 import TauCeti.RepresentationTheory.Irreducible.FiniteIndex
@@ -52,6 +53,11 @@ If `G ⧸ Z(G)` is compact and `k` is uncountable and algebraically closed:
 * `Representation.IsIrreducible.finiteDimensional_of_compactSpace_quotient_center`: if every open
   subgroup of `G` has countable index, the irreducible smooth representations of `G` over `k` are
   finite-dimensional.
+
+If `G` is compact, for smooth representations that need not be irreducible:
+
+* `Representation.hasIotaUnitaryCentralCharacter_of_compactSpace`: if `Z` acts through a character,
+  then for every complex embedding `ι` of `k` it acts through a character that is unitary at `ι`.
 
 ## References
 
@@ -180,5 +186,27 @@ theorem IsIrreducible.finiteDimensional_of_compactSpace_quotient_center [IsSmoot
       (IsIrreducible.algebraMap_intertwiningMap_bijective_of_isSmooth hG) ⟨z, hz⟩⟩
 
 end Center
+
+/-- **Central characters of compact groups are unitary at every embedding.** If `Z` acts on a smooth
+representation of a compact group through a character, then it acts through a character that is
+unitary at `ι`. On a nonzero representation the values of the character are roots of unity, because
+some power of each group element fixes a given nonzero vector. -/
+theorem hasIotaUnitaryCentralCharacter_of_compactSpace [CompactSpace G] [IsSmooth ρ] {ι : k →+* ℂ}
+    {Z : Type*} [Monoid Z] {ζ : Z →* G} {ω : Z →* kˣ} (hω : ∀ z v, ρ (ζ z) v = (ω z : k) • v) :
+    HasIotaUnitaryCentralCharacter ι ρ ζ := by
+  cases subsingleton_or_nontrivial V with
+  | inl _ => exact hasIotaUnitaryCentralCharacter_of_subsingleton
+  | inr _ =>
+    obtain ⟨v, hv⟩ := exists_ne (0 : V)
+    refine (hasIotaUnitaryCentralCharacter_iff_of_forall_apply_eq_smul hω).2 fun z ↦ ?_
+    have := Subgroup.quotient_finite_of_isOpen _ (IsSmooth.isOpen_stabilizer (ρ := ρ) v)
+    have := Subgroup.finiteIndex_of_finite_quotient (H := ρ.stabilizer v)
+    obtain ⟨n, hn, -, hz⟩ := Subgroup.exists_pow_mem_of_index_ne_zero (H := ρ.stabilizer v)
+      Subgroup.FiniteIndex.index_ne_zero (ζ z)
+    have hz' : (ω (z ^ n) : k) • v = v :=
+      (hω _ v).symm.trans (mem_stabilizer.1 (by rwa [map_pow]))
+    have h1 : (ω z : k) ^ n = 1 := by
+      simpa using smul_left_injective k hv (hz'.trans (one_smul k v).symm)
+    exact ((ι : k →* ℂ).isOfFinOrder (isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, h1⟩)).norm_eq_one
 
 end Representation

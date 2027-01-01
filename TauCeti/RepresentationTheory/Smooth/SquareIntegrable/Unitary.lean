@@ -194,23 +194,23 @@ theorem isPosSemidef_coeffForm : (h.coeffForm hl).IsPosSemidef where
     exact Complex.zero_le_real.2 (integral_nonneg fun x ↦ sq_nonneg _)
 
 /-- For a measure that is positive on open sets, a vector is a null vector of the form exactly when
-`l` vanishes on all its translates. -/
+its matrix coefficient at `l` is zero, that is, when `l` vanishes on all its translates. -/
 theorem coeffForm_apply_self_eq_zero_iff [μ.IsOpenPosMeasure] {v : V} :
-    h.coeffForm hl v v = 0 ↔ ∀ g, l (ρ g v) = 0 := by
+    h.coeffForm hl v v = 0 ↔ ρ.matrixCoefficient l v = 0 := by
   have := h.toIsSmooth
   have hc : Continuous fun x ↦ h.hasIotaUnitaryCentralCharacter.normCoeffMod l v x ^ 2 :=
     (h.hasIotaUnitaryCentralCharacter.continuous_normCoeffMod l v).pow 2
   rw [coeffForm_apply_self, Complex.ofReal_eq_zero,
     integral_eq_zero_iff_of_nonneg (fun x ↦ sq_nonneg _) (h.memLp hl v).integrable_sq,
     hc.ae_eq_iff_eq μ continuous_zero, funext_iff, QuotientGroup.forall_mk]
-  simp [matrixCoefficient_apply]
+  simp [funext_iff]
 
 /-- For an irreducible representation, a nonzero smooth linear form `l` gives a positive definite
 form. -/
 theorem coeffForm_apply_self_ne_zero [μ.IsOpenPosMeasure] [ρ.IsIrreducible] (hl0 : l ≠ 0) {v : V}
     (hv : v ≠ 0) : h.coeffForm hl v v ≠ 0 := by
   rw [Ne, coeffForm_apply_self_eq_zero_iff]
-  exact fun h0 ↦ hv (IsIrreducible.eq_zero_of_forall_dual_apply_eq_zero hl0 h0)
+  exact fun h0 ↦ hv (IsIrreducible.eq_zero_of_matrixCoefficient_eq_zero hl0 h0)
 
 include h in
 /-- **Irreducible square-integrable representations are unitary.** Let `ρ` be an irreducible complex

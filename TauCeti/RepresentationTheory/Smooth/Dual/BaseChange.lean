@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.BaseChange
-public import TauCeti.RepresentationTheory.MatrixCoefficients
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.RepresentationTheory.Smooth.Averaging.BaseChange
+import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 
 /-!
 # Smooth linear forms after a change of coefficients
@@ -29,10 +29,6 @@ linear forms on `V`: a linear form fixed by `K` is determined by its restriction
   smooth.
 * `Representation.smoothVectors_dual_baseChange_eq_span`: they span the smooth linear forms on
   `B ⊗_A V`.
-* `Representation.eq_zero_of_forall_dual_baseChange_apply_eq_zero`: if the translates of `l`
-  separate the points of `V`, those of its base change separate the points of `B ⊗_A V`.
-* `Representation.matrixCoefficient_baseChange_tmul`: the matrix coefficients of `B ⊗_A V` at base
-  changes of linear forms and pure tensors.
 
 ## References
 
@@ -50,32 +46,6 @@ section Semiring
 
 variable {A : Type*} (B : Type*) {G V : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B]
   [AddCommMonoid V] [Module A V]
-
-/-- The matrix coefficient of a base change at the base change of a linear form `l` and a pure
-tensor `b ⊗ v` is `b` times the matrix coefficient at `l` and `v`. -/
-@[simp]
-theorem matrixCoefficient_baseChange_tmul [Monoid G] (ρ : Representation A G V) (l : Dual A V)
-    (b : B) (v : V) (g : G) :
-    (ρ.baseChange B).matrixCoefficient (l.baseChange B) (b ⊗ₜ v) g =
-      b * algebraMap A B (ρ.matrixCoefficient l v g) := by
-  simp [matrixCoefficient_apply, Algebra.smul_def, mul_comm]
-
-/-- Let `B` be a free `A`-module. If no nonzero vector of `V` has all its translates in the kernel
-of a linear form `l`, then the same holds for `B ⊗_A V` and the base change of `l`. -/
-theorem eq_zero_of_forall_dual_baseChange_apply_eq_zero {A : Type*} (B : Type*) {G V : Type*}
-    [CommRing A] [CommRing B] [Algebra A B] [Module.Free A B] [Monoid G] [AddCommGroup V]
-    [Module A V] {ρ : Representation A G V} {l : Dual A V}
-    (hl : ∀ v, (∀ g, l (ρ g v) = 0) → v = 0) {x : B ⊗[A] V}
-    (hx : ∀ g, l.baseChange B (ρ.baseChange B g x) = 0) : x = 0 := by
-  let b := Module.Free.chooseBasis A B
-  obtain ⟨c, rfl⟩ := TensorProduct.eq_repr_basis_left b x
-  have hc (i) : c i = 0 := by
-    by_cases hi : i ∈ c.support
-    · refine hl _ fun g ↦ linearIndependent_iff'.1 b.linearIndependent c.support
-        (fun j ↦ l (ρ g (c j))) ?_ i hi
-      simpa [Finsupp.sum] using hx g
-    · exact Finsupp.notMem_support_iff.1 hi
-  simp [Finsupp.sum, hc]
 
 variable [Group G] {ρ : Representation A G V}
 
@@ -136,13 +106,11 @@ theorem smoothVectors_dual_baseChange_eq_span [IsSmooth ρ] [ρ.HasFiniteProject
     | add s t hs ht => rw [map_add, LinearMap.add_comp]; exact add_mem hs ht
     | tmul b m =>
       rw [Module.Dual.baseChangeEvaluation_tmul_eq_smul, LinearMap.smul_comp]
-      refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨m ∘ₗ p, ?_, ?_⟩)
-      · refine mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, fun k hk ↦
-          mem_stabilizer_dual_iff.2 fun v ↦ congrArg m (Subtype.ext ?_)⟩
-        rw [LinearMap.IsProj.codRestrict_apply, LinearMap.IsProj.codRestrict_apply]
-        exact σ.smoothAverage_apply_apply hK ⟨k, hk⟩ v
-      · ext v
-        simp
+      -- `m ∘ₗ p` is the smooth linear form fixed by `K` that restricts to `m` on `V^K`.
+      let f := (ρ.smoothDualInvariantsEquiv K hK).symm m
+      refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨f.val.val, f.val.property, ?_⟩)
+      ext v
+      simp [f, p, σ]
   · rintro _ ⟨l, hl, rfl⟩
     exact baseChange_mem_smoothVectors_dual B hl
 

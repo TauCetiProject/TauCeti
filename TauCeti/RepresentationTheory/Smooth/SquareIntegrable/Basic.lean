@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.QuotientGroup
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.RepresentationTheory.Smooth.Admissible.Quotient
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
 import TauCeti.Topology.Algebra.Group.Quotient.Periodic
@@ -318,7 +319,7 @@ theorem isIotaSquareIntegrableMod_iff_of_isHaarMeasure [Z.Normal] [IsTopological
   have hμ := (hasFiniteIntegral_iff_ofReal (.of_forall hsq)).1 (h.memLp hl v).integrable_sq.2
   refine (memLp_two_iff_integrable_sq hc.aestronglyMeasurable).2
     ⟨hc2.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal (.of_forall hsq)).2 ?_⟩
-  rw [lintegral_ofReal_eq_haarScalarFactor_mul_of_continuous ν μ hc2]
+  rw [Measure.lintegral_ofReal_eq_haarScalarFactor_mul_of_continuous ν μ hc2]
   exact ENNReal.mul_lt_top ENNReal.coe_lt_top hμ
 
 /-- **The smooth dual** of a square-integrable representation is square-integrable, for a measure on
@@ -340,10 +341,7 @@ theorem IsIotaSquareIntegrableMod.smoothDual [MeasurableInv G] [Z.Normal] [μ.Is
       (.of_forall fun x ↦ ?_)
     induction x using QuotientGroup.induction_on with
     | H g =>
-      rw [Function.comp_apply, ← QuotientGroup.mk_inv,
-        HasIotaUnitaryCentralCharacter.normCoeffMod_mk,
-        HasIotaUnitaryCentralCharacter.normCoeffMod_mk, hb', matrixCoefficient_apply,
-        matrixCoefficient_apply, smoothDualEval_apply_coe, smoothDual_apply_coe]
+      simp [← QuotientGroup.mk_inv, hb', matrixCoefficient_apply, Dual.transpose_apply]
 
 section Compact
 
@@ -394,8 +392,8 @@ theorem isIotaSquareIntegrableMod_ofLinearCharacter_iff {χ : G →* Eˣ} (hχ :
     ext x
     induction x using QuotientGroup.induction_on with
     | H g =>
-      rw [h.normCoeffMod_mk, matrixCoefficient_apply, ofLinearCharacter_apply, ← smul_eq_mul,
-        map_smul, smul_eq_mul, map_mul, norm_mul, hχ, one_mul]
+      have hl : l (χ g * v) = χ g * l v := l.map_smul (χ g : E) v
+      simp [matrixCoefficient_apply, hl, hχ]
   rw [← isSmooth_ofLinearCharacter_iff]
   constructor
   · intro h'

@@ -155,8 +155,7 @@ theorem exists_mem_smoothVectors_dual_apply_ne_zero [Module.Projective A V]
     ∃ l ∈ ρ.dual.smoothVectors, l v ≠ 0 := by
   by_contra! h0
   refine hv (ρ.smoothDualEval_injective hG (Subtype.ext (LinearMap.ext fun l ↦ ?_)))
-  rw [smoothDualEval_apply_coe, h0 _ l.property, map_zero, ZeroMemClass.coe_zero,
-    LinearMap.zero_apply]
+  simpa using h0 _ l.property
 
 /-- A smooth representation over a commutative ring is isomorphic to its smooth bidual by
 evaluation exactly when its fixed module under each compact open subgroup of invertible pro-order

@@ -11,7 +11,6 @@ public import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 public import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
 public import TauCeti.MeasureTheory.Function.Lp.RightTranslation
 public import TauCeti.MeasureTheory.Function.Lp.Star
-import Mathlib.MeasureTheory.Integral.Layercake
 
 /-!
 # Scaling the measure on `Lᵖ` and comparing regular Haar measures
@@ -41,9 +40,6 @@ symmetry, composition, pointwise `star`, left and right translations, modular in
 
 ## Main results
 
-* `MeasureTheory.lintegral_ofReal_eq_haarScalarFactor_mul_of_continuous`: the integrals of
-  the positive part of a continuous function for two Haar measures, regular or not, differ by the
-  scalar factor.
 * `MeasureTheory.memLp_smul_measure_nnreal_iff`: `MemLp f p (c • μ) ↔ MemLp f p μ` for `c ≠ 0`.
 * `MeasureTheory.Lp.coeFn_smulMeasureₗᵢ`, `MeasureTheory.Lp.integral_smulMeasureₗᵢ`,
   `MeasureTheory.Lp.star_smulMeasureₗᵢ`, `MeasureTheory.Lp.smulMeasureₗᵢ_leftTranslation`:
@@ -66,24 +62,6 @@ open scoped ENNReal NNReal
 namespace MeasureTheory
 
 section SMulMeasure
-
-/-- On a locally compact group, the integrals of the positive part of a continuous function for two
-Haar measures differ by the scalar factor of the measures. The measures need not be regular, because
-the sets `{x | t < f x}` are open. -/
-theorem lintegral_ofReal_eq_haarScalarFactor_mul_of_continuous {G : Type*} [Group G]
-    [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G]
-    [BorelSpace G] (μ ν : Measure G) [μ.IsHaarMeasure] [ν.IsHaarMeasure] {f : G → ℝ}
-    (hf : Continuous f) :
-    ∫⁻ x, ENNReal.ofReal (f x) ∂μ = μ.haarScalarFactor ν * ∫⁻ x, ENNReal.ofReal (f x) ∂ν := by
-  have hf' : Continuous fun x ↦ max (f x) 0 := hf.max continuous_const
-  have hf0 (x : G) : 0 ≤ max (f x) 0 := le_max_right _ _
-  have hmax (x : G) : ENNReal.ofReal (f x) = ENNReal.ofReal (max (f x) 0) := by simp
-  simp_rw [hmax]
-  rw [lintegral_eq_lintegral_meas_lt μ (.of_forall hf0) hf'.aemeasurable,
-    lintegral_eq_lintegral_meas_lt ν (.of_forall hf0) hf'.aemeasurable,
-    ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-  exact lintegral_congr fun t ↦
-    Measure.measure_isHaarMeasure_eq_smul_of_isOpen μ ν (isOpen_lt continuous_const hf')
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞}
 
