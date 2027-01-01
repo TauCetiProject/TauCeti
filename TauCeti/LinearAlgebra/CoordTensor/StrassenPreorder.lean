@@ -61,7 +61,7 @@ theorem exists_restrictLE_unaryCast_mul [Nonempty ι] (s : CoordTensor F ι) {t 
     (ht : ¬t.restrictLE 0) : ∃ r : ℕ, s.restrictLE (Nat.unaryCast r * t) := by
   obtain ⟨x, hx⟩ := Function.ne_iff.1 (mt restrictLE_zero_iff.2 ht)
   refine ⟨s.tensorRank, ?_⟩
-  refine (restrictLE_unaryCast_iff.2 (tensorRank_le_iff.1 le_rfl)).trans <|
+  refine (restrictLE_unaryCast_tensorRank s).trans <|
     (antisymmRel_restrictLE_one_mul _).2.trans <| (antisymmRel_restrictLE_mul_comm _ _).1.trans ?_
   exact (restrictLE_refl _).mul (one_restrictLE_of_isUnit_coeff hx.isUnit)
 

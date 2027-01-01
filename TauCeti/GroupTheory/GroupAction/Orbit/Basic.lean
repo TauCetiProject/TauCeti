@@ -40,6 +40,7 @@ the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : 
 
 ## Main results
 
+* `MulAction.smul_mem_orbit_iff`: a group element preserves and reflects membership in an orbit.
 * `MulAction.orbit_subset_of_invariant`: a function constant along the `M`-orbit of `a` confines
   `orbit M a` inside any set containing its fiber through `a`.
 * `MulAction.image_smul_subset_orbit`: the translates of `a` by elements of `W ⊆ H` lie in
@@ -48,6 +49,7 @@ the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : 
   of `a` whose fiber lies in `s`, together with a witness set `W ⊆ H` covering `s`.
 * `MulAction.orbit_eq_of_invariant_list`: specialization of `MulAction.orbit_eq_of_invariant` to an
   explicit witness list `ws : List G`.
+* `MulAction.orbit_bot`: the orbit of a point under the trivial subgroup is its singleton.
 * `MulAction.orbit_eq_of_eq_top`: a subgroup equal to `⊤` has the same orbits as the ambient
   group.
 * `MulAction.exists_mem_smul_eq_iff_orbit_eq`: an element of a subgroup `H` carries `a` to `b`
@@ -71,6 +73,13 @@ the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : 
 public section
 
 namespace MulAction
+
+/-- Acting by a group element preserves and reflects membership in any orbit. -/
+@[to_additive (attr := simp) /-- Translating by an additive group element preserves and reflects
+membership in any orbit. -/]
+theorem smul_mem_orbit_iff {G α : Type*} [Group G] [MulAction G α] (g : G) (x y : α) :
+    g • y ∈ orbit G x ↔ y ∈ orbit G x := by
+  rw [← orbit_eq_iff, orbit_smul, orbit_eq_iff]
 
 /-- If `f` takes the constant value `f a` along the `M`-orbit of `a`, and every point with
 `f x = f a` lies in `s`, then `orbit M a ⊆ s`. -/
@@ -120,6 +129,19 @@ theorem orbit_eq_of_invariant_list {G α S : Type*} {β : Sort*} [SetLike S G] [
   orbit_eq_of_invariant f {g | g ∈ ws} hf hs hws fun x hx ↦ by
     obtain ⟨g, hg, rfl⟩ := List.mem_map.mp (hcov x hx)
     exact ⟨g, hg, rfl⟩
+
+/-- The orbit of a point under the trivial subgroup is the singleton containing it. -/
+@[to_additive (attr := simp) /-- The orbit of a point under the trivial additive subgroup is
+the singleton containing it. -/]
+theorem orbit_bot (G : Type*) {α : Type*} [Group G] [MulAction G α] (a : α) :
+    orbit (⊥ : Subgroup G) a = {a} := by
+  ext b
+  rw [mem_orbit_iff, Set.mem_singleton_iff]
+  constructor
+  · rintro ⟨g, rfl⟩
+    rw [Subsingleton.elim g 1, one_smul]
+  · rintro rfl
+    exact ⟨1, one_smul _ _⟩
 
 /-- If a subgroup `H` equals `⊤`, its orbits coincide with those of the ambient group. -/
 @[to_additive /-- If an additive subgroup `H` equals `⊤`, its orbits coincide with those of the

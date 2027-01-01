@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.Distribution.TestFunction.Pi
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Matrix
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 
 /-!
@@ -303,6 +304,16 @@ theorem systemEnergyForm_zero_zero (A : EuclideanSpace ℝ ι → Matrix (κ × 
     systemEnergyForm A 0 0 u v = ∫ x in Omega, gradMatrix v x ⬝ᵥ (A x *ᵥ gradMatrix u x) ∂mu := by
   simp [systemEnergyForm_def]
 
+/-- **Betti's reciprocity theorem.** With the major symmetry `Aᵀ = A` almost everywhere on `Ω`,
+the principal energy form is symmetric: `∫ Ω A∇u : ∇v = ∫ Ω A∇v : ∇u`. -/
+theorem systemEnergyForm_comm {A : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ}
+    (hmajor : ∀ᵐ x ∂mu.restrict Omega, (A x).IsSymm) (u v : κ → W1p mu Omega 2) :
+    systemEnergyForm A 0 0 u v = systemEnergyForm A 0 0 v u := by
+  rw [systemEnergyForm_zero_zero, systemEnergyForm_zero_zero]
+  refine integral_congr_ae ?_
+  filter_upwards [hmajor] with x hx
+  exact Matrix.IsSymm.dotProduct_mulVec_comm hx
+
 /-- **Constant coefficients without lower-order terms.** The energy form is the finite
 combination `∑_{p, q} A p q ∫_Ω ∂_{p.2} v^{p.1} ∂_{q.2} u^{q.1}` of pairings of weak derivatives. -/
 theorem systemEnergyForm_const_zero_zero (A : Matrix (κ × ι) (κ × ι) ℝ)
@@ -452,8 +463,8 @@ private theorem memLp_block_energyIntegrand
     MemLp (fun x ↦ energyIntegrand ((A x).submatrix (Prod.mk i) (Prod.mk j))
       (WithLp.toLp 2 fun β ↦ b x i (j, β)) (c x i j)) ⊤ (mu.restrict Omega) :=
   memLp_energyIntegrand_of_forall_memLp_top
-    (aemeasurable_pi_iff.2 fun α ↦ aemeasurable_pi_iff.2 fun β ↦
-      (hA (i, α) (j, β)).aestronglyMeasurable.aemeasurable).aestronglyMeasurable
+    (Matrix.aestronglyMeasurable_iff_forall_apply.2 fun α β ↦
+      (hA (i, α) (j, β)).aestronglyMeasurable)
     (fun α β ↦ hA (i, α) (j, β)) (MemLp.of_eval_piLp fun β ↦ hb i (j, β)) (hc i j)
 
 /-- Entrywise essentially bounded coefficients give an integrable energy density. -/

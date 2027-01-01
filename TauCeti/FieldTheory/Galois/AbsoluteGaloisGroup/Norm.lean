@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Mathlib.RingTheory.Norm.Transitivity
+public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
 public import TauCeti.FieldTheory.Normal.Embeddings
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.GroupTheory.Coset.Transport
 
 /-!
 # The norm of a finite subextension as a product over the absolute Galois group
@@ -35,9 +36,10 @@ sum `x ↦ ∑ u, t u • x` over a transversal is the standard degree-zero core
 `Kˢ` fixed by `Gal(Kˢ/σ(L))`, that sum is the norm of `L/K`.
 
 Separability of `L/K` is not assumed. An embedding of `L` into a separable closure of `K` forces
-it by Mathlib's `Algebra.IsSeparable.of_algHom`. Finiteness of `L/K` is used twice: it bounds the
-index of `Gal(Kˢ/σ(L))` by `[L : K]`, so that the coset space is a finite index set, and it is the
-hypothesis of Mathlib's product formula for the norm, `Algebra.norm_eq_prod_embeddings`.
+it by Mathlib's `Algebra.IsSeparable.of_algHom`. Finiteness of `L/K` bounds the index of
+`Gal(Kˢ/σ(L))` by `[L : K]`, so that the coset space is a finite index set and the product makes
+sense. The formula is the case `M = Kˢ` of `AlgEquiv.algebraMap_norm_eq_prod_of_bijective`, which
+is about a tower `K ⊆ L ⊆ M` with `M/K` normal.
 
 The same holds relatively. For open subgroups `W` and `W'` of `G_K` with fixed fields `E ⊆ E'`,
 the cosets of `W'` in `W` are the `E`-embeddings of `E'` into `Kˢ`, so the norm of `E'/E` is the
@@ -86,20 +88,15 @@ theorem algebraMap_norm_eq_prod_transversal
       AbsoluteGaloisGroup K ⧸ σ.fieldRange.fixingSubgroup) = u) (b : L) :
     algebraMap K (SeparableClosure K) (Algebra.norm K b) = ∏ u, t u (σ b) := by
   have := Algebra.IsSeparable.of_algHom K (SeparableClosure K) σ
-  have hsplits : ∀ x : L, ((minpoly K x).map
-      (algebraMap K (SeparableClosure K))).Splits := fun x =>
-    IsSepClosed.splits_codomain _ (Algebra.IsSeparable.isSeparable K x)
-  refine (algebraMap (SeparableClosure K) (AlgebraicClosure K)).injective ?_
-  rw [map_prod, ← IsScalarTower.algebraMap_apply K (SeparableClosure K) (AlgebraicClosure K),
-    Algebra.norm_eq_prod_embeddings (K := K) (L := L) (E := AlgebraicClosure K) b]
-  refine (Fintype.prod_equiv ((FieldTheory.fixingSubgroupQuotientEquivAlgHom σ).trans
-    (Algebra.IsAlgebraic.algHomEquivAlgHomOfSplits (AlgebraicClosure K) (SeparableClosure K)
-      hsplits)) _ _ fun u => ?_).symm
-  have hu : FieldTheory.fixingSubgroupQuotientEquivAlgHom σ u = (t u).toAlgHom.comp σ := by
-    conv_lhs => rw [← ht u]
-    rw [FieldTheory.fixingSubgroupQuotientEquivAlgHom_mk]
-  rw [Equiv.trans_apply, hu, Algebra.IsAlgebraic.algHomEquivAlgHomOfSplits_apply_apply,
-    AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+  let _ : Algebra L (SeparableClosure K) := σ.toRingHom.toAlgebra
+  have : IsScalarTower K L (SeparableClosure K) := .of_algebraMap_eq fun x ↦ (σ.commutes x).symm
+  -- For this algebra structure `σ` is the algebra map, by definition.
+  have hH : (AlgEquiv.restrictScalarsHom K : Gal(SeparableClosure K/L) →*
+      Gal(SeparableClosure K/K)).range = σ.fieldRange.fixingSubgroup :=
+    (range_restrictScalarsHom_eq_embeddingSubgroup K L _).trans (embeddingSubgroup_def K L _)
+  exact AlgEquiv.algebraMap_norm_eq_prod_of_bijective
+    ((MonoidHom.bijective_mul_iff_bijective_mk (AlgEquiv.restrictScalarsHom_injective K) hH).2
+      (by simp only [ht]; exact Function.bijective_id)) b
 
 omit σ in
 /-- **The norm of a finite separable extension is the product of its conjugates in `Kˢ`**: the
@@ -144,8 +141,6 @@ theorem coe_norm_eq_prod_quotient_out (hW : fixedField W.toSubgroup = E)
   let φ := IsScalarTower.toAlgHom E E' (SeparableClosure K)
   have : IsGalois E (SeparableClosure K) := IsGalois.tower_top_of_isGalois K E _
   have := Algebra.IsSeparable.of_algHom E (SeparableClosure K) φ
-  have hsplits : ∀ y : E', ((minpoly E y).map (algebraMap E (SeparableClosure K))).Splits :=
-    fun y => IsSepClosed.splits_codomain _ (Algebra.IsSeparable.isSeparable E y)
   -- `W` is `Gal(Kˢ/E)`, and under this identification `W'` is the subgroup fixing `φ(E') = E'`.
   let e : W.toSubgroup ≃* (SeparableClosure K ≃ₐ[E] SeparableClosure K) :=
     (MulEquiv.subgroupCongr (toSubgroup_eq_fixingSubgroup_of_fixedField_eq hW)).trans
@@ -160,29 +155,24 @@ theorem coe_norm_eq_prod_quotient_out (hW : fixedField W.toSubgroup = E)
     refine ⟨fun h ↦ ?_, fun h y hy ↦ h y ⟨⟨y, hy⟩, rfl⟩⟩
     rintro _ ⟨y, rfl⟩
     exact h _ y.property
-  -- The cosets of `W'` in `W` are the `E`-embeddings of `E'` in `Kˢ`, and those in an algebraic
-  -- closure of `Kˢ`.
+  -- So `e` identifies the cosets of `W'` in `W` with those of `Gal(Kˢ/E')` in `Gal(Kˢ/E)`.
   let f : W.toSubgroup ⧸ W'.toSubgroup.subgroupOf W.toSubgroup ≃
-      (E' →ₐ[E] AlgebraicClosure (SeparableClosure K)) := (Quotient.congr e.toEquiv fun a b ↦ by
+      Gal(SeparableClosure K/E) ⧸ φ.fieldRange.fixingSubgroup :=
+    Quotient.congr e.toEquiv fun a b ↦ by
       rw [QuotientGroup.leftRel_apply, QuotientGroup.leftRel_apply, hmem, map_mul, map_inv]
       -- `e.toEquiv` is `e` as a function.
-      rfl).trans
-    ((FieldTheory.fixingSubgroupQuotientEquivAlgHom φ).trans
-      (Algebra.IsAlgebraic.algHomEquivAlgHomOfSplits (AlgebraicClosure (SeparableClosure K))
-        (SeparableClosure K) hsplits))
-  refine (algebraMap (SeparableClosure K) (AlgebraicClosure (SeparableClosure K))).injective ?_
-  rw [map_prod, ← IntermediateField.algebraMap_apply,
-    ← IsScalarTower.algebraMap_apply E (SeparableClosure K),
-    Algebra.norm_eq_prod_embeddings (K := E) (L := E') (E := AlgebraicClosure (SeparableClosure K))]
-  refine (Fintype.prod_equiv f _ _ fun q ↦ ?_).symm
-  conv_rhs => rw [← QuotientGroup.out_eq' q]
-  -- `f` sends the coset of `g` to the embedding `e g ∘ φ`, read in the algebraic closure; the
-  -- first step, the coset of `g` to the coset of `e g`, is `Quotient.congr` on a representative,
-  -- and `e g` acts on `Kˢ` as `g` by `he`.
-  rw [Equiv.trans_apply, Equiv.trans_apply,
-    Algebra.IsAlgebraic.algHomEquivAlgHomOfSplits_apply_apply]
-  exact congrArg (algebraMap _ _) ((congrArg (· x)
-    (FieldTheory.fixingSubgroupQuotientEquivAlgHom_mk φ (e q.out))).trans (he q.out x)).symm
+      rfl
+  have hf : Function.Bijective fun q : W.toSubgroup ⧸ W'.toSubgroup.subgroupOf W.toSubgroup ↦
+      (e q.out : Gal(SeparableClosure K/E) ⧸ φ.fieldRange.fixingSubgroup) := by
+    refine (funext fun q ↦ ?_ : (fun q ↦ _) = ⇑f) ▸ f.bijective
+    conv_rhs => rw [← QuotientGroup.out_eq' q]
+    -- `Quotient.congr` sends the coset of `g` to the coset of `e g` by definition.
+    rfl
+  have hH := (range_restrictScalarsHom_eq_embeddingSubgroup E E' (SeparableClosure K)).trans
+    (embeddingSubgroup_def E E' (SeparableClosure K))
+  rw [← IntermediateField.algebraMap_apply, AlgEquiv.algebraMap_norm_eq_prod_of_bijective
+    ((MonoidHom.bijective_mul_iff_bijective_mk (AlgEquiv.restrictScalarsHom_injective E) hH).2 hf)]
+  exact Fintype.prod_congr _ _ fun q ↦ he _ _
 
 end Relative
 

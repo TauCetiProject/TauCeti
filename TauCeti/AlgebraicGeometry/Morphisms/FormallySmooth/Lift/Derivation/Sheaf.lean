@@ -409,14 +409,14 @@ contained in `U`. -/
 private noncomputable def ofLiftDerivationData
     (D : LiftDerivation (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f) : LocalLiftDerivationData i a U :=
   fun V U' x ↦ ((U.ι.appIso (U.ι ⁻¹ᵁ U'.val)).inv ≫
-    T'.presheaf.map (homOfLE (U.le_ι_image_ι_preimage U'.property.1)).op)
+    T'.presheaf.map (homOfLE (U.ι_image_preimage_eq_self U'.property.1).ge).op)
       (D.val V ⟨U.ι ⁻¹ᵁ U'.val, i.morphismRestrict_preimage_ι_preimage_le U'.property.2⟩ x)
 
 /-- The values of `ofLiftDerivationData D`. -/
 private theorem ofLiftDerivationData_apply (D : LiftDerivation (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f)
     (V : X.Opens) (U') (x : Γ(X, V)) :
     ofLiftDerivationData D V U' x = ((U.ι.appIso (U.ι ⁻¹ᵁ U'.val)).inv ≫
-      T'.presheaf.map (homOfLE (U.le_ι_image_ι_preimage U'.property.1)).op)
+      T'.presheaf.map (homOfLE (U.ι_image_preimage_eq_self U'.property.1).ge).op)
         (D.val V ⟨U.ι ⁻¹ᵁ U'.val, i.morphismRestrict_preimage_ι_preimage_le U'.property.2⟩ x) :=
   (rfl)
 
@@ -473,7 +473,7 @@ noncomputable def toLiftDerivation :
     obtain ⟨U', hU', h⟩ := U'
     simp only [ofLiftDerivationData_apply, toLiftDerivationData_apply, CommRingCat.comp_apply,
       Iso.hom_inv_id_apply]
-    exact (D.apply_map_self _ _ (U.le_ι_image_ι_preimage hU') x).symm
+    exact (D.apply_map_self _ _ (U.ι_image_preimage_eq_self hU').ge x).symm
   right_inv D := by
     refine Subtype.ext (funext fun V ↦ funext fun U'' ↦ funext fun x ↦ ?_)
     obtain ⟨U'', h⟩ := U''
@@ -503,7 +503,7 @@ theorem toLiftDerivation_apply (D : LocalLiftDerivation i a f U) (V : X.Opens) (
 theorem toLiftDerivation_symm_apply (D : LiftDerivation (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f)
     (V : X.Opens) (U') (x : Γ(X, V)) :
     (toLiftDerivation.symm D).val V U' x = ((U.ι.appIso (U.ι ⁻¹ᵁ U'.val)).inv ≫
-      T'.presheaf.map (homOfLE (U.le_ι_image_ι_preimage U'.property.1)).op)
+      T'.presheaf.map (homOfLE (U.ι_image_preimage_eq_self U'.property.1).ge).op)
         (D.val V ⟨U.ι ⁻¹ᵁ U'.val, i.morphismRestrict_preimage_ι_preimage_le U'.property.2⟩ x) :=
   (rfl)
 

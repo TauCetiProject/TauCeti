@@ -26,7 +26,11 @@ direct sum of the spectral subbundles for `U` and for its complement
 (`TauCeti.FiniteRankAtlas.spectralSplitting`), and `f` is the direct sum of its restrictions to
 them. All eigenvalues of the first restriction lie in `U`, and none of those of the second
 (`TauCeti.FiniteRankAtlas.spectrumAvoids_spectralRestrict_compl_right`,
-`TauCeti.FiniteRankAtlas.spectrumAvoids_spectralRestrict_compl_left`).
+`TauCeti.FiniteRankAtlas.spectrumAvoids_spectralRestrict_compl_left`). Since no eigenvalue of `f`
+lies on the frontier of `U`, those of the first restriction even avoid the closure of the complement
+of `U` (`TauCeti.FiniteRankAtlas.spectrumAvoids_spectralRestrict_closure_compl_right`), and those of
+the second the closure of `U`
+(`TauCeti.FiniteRankAtlas.spectrumAvoids_spectralRestrict_closure_compl_left`).
 
 The spectral subbundle is compatible with isomorphisms, pullbacks and direct sums. For homotopic
 maps from a paracompact R₁ space over which idempotent endomorphisms of bundles split, such as a
@@ -48,6 +52,8 @@ compact Hausdorff space (`TauCeti.FiniteRankAtlas.isIdempotentComplete`).
 * `TauCeti.FiniteRankAtlas.range_fiberMap_spectralRetract_i`: the range of the inclusion on each
   fibre.
 * `TauCeti.FiniteRankAtlas.rank_spectralSubbundle`: the rank counts eigenvalues.
+* `TauCeti.FiniteRankAtlas.spectralSubbundleIsoOfEq`: equal spectral projectors have isomorphic
+  spectral subbundles.
 * `TauCeti.FiniteRankAtlas.spectralSubbundleIsoOfIso`,
   `TauCeti.FiniteRankAtlas.spectralSubbundleBiprodIso`,
   `TauCeti.FiniteRankAtlas.spectralSubbundlePullbackIso`: compatibility with isomorphisms, direct
@@ -185,6 +191,23 @@ theorem spectrumAvoids_spectralRestrict_compl_left (h : SpectrumAvoids f (fronti
     SpectrumAvoids (spectralRestrict h.frontier_compl) U := by
   simpa only [compl_compl] using spectrumAvoids_spectralRestrict_compl_right h.frontier_compl
 
+/-- No eigenvalue of the restriction of `f` to its spectral subbundle for `U` lies in the closure of
+the complement of `U`. -/
+theorem spectrumAvoids_spectralRestrict_closure_compl_right (h : SpectrumAvoids f (frontier U)) :
+    SpectrumAvoids (spectralRestrict h) (closure Uᶜ) := by
+  have h' := h.frontier_compl.of_comp_eq
+    (spectralRetract h).finiteRankAtlas_fiberMap_i_injective (spectralRestrict_i h)
+  rw [closure_eq_self_union_frontier]
+  exact spectrumAvoids_iff.2 fun x ↦
+    ((spectrumAvoids_spectralRestrict_compl_right h).disjoint x).union_left (h'.disjoint x)
+
+/-- No eigenvalue of the restriction of `f` to its spectral subbundle for `Uᶜ` lies in the closure
+of `U`. -/
+theorem spectrumAvoids_spectralRestrict_closure_compl_left (h : SpectrumAvoids f (frontier U)) :
+    SpectrumAvoids (spectralRestrict h.frontier_compl) (closure U) := by
+  simpa only [compl_compl] using
+    spectrumAvoids_spectralRestrict_closure_compl_right h.frontier_compl
+
 /-- Under the spectral splitting, `f` is the direct sum of its restrictions to the two spectral
 subbundles. -/
 theorem spectralSplitting_hom_comp_biprodMap_spectralRestrict (h : SpectrumAvoids f (frontier U)) :
@@ -194,6 +217,34 @@ theorem spectralSplitting_hom_comp_biprodMap_spectralRestrict (h : SpectrumAvoid
   apply biprod.hom_ext <;> simp
 
 /-! ### Isomorphisms and direct sums -/
+
+/-- Two endomorphisms of a bundle with the same spectral projector, for sets `U` and `U'`, have
+isomorphic spectral subbundles. -/
+noncomputable def spectralSubbundleIsoOfEq {f f' : A ⟶ A} {U U' : Set ℂ}
+    (h : SpectrumAvoids f (frontier U)) (h' : SpectrumAvoids f' (frontier U'))
+    (H : spectralProjector f U h = spectralProjector f' U' h') :
+    spectralSubbundle f U h ≅ spectralSubbundle f' U' h' :=
+  (spectralRetract h).isoOfIso (spectralRetract h') (.refl A) (by
+    rw [spectralRetract_r_i, spectralRetract_r_i, H, Iso.refl_hom, Category.id_comp,
+      Category.comp_id])
+
+/-- The isomorphism of spectral subbundles for equal spectral projectors is compatible with the
+inclusions. -/
+@[reassoc (attr := simp)]
+theorem spectralSubbundleIsoOfEq_hom_i {f f' : A ⟶ A} {U U' : Set ℂ}
+    (h : SpectrumAvoids f (frontier U)) (h' : SpectrumAvoids f' (frontier U'))
+    (H : spectralProjector f U h = spectralProjector f' U' h') :
+    (spectralSubbundleIsoOfEq h h' H).hom ≫ (spectralRetract h').i = (spectralRetract h).i := by
+  rw [spectralSubbundleIsoOfEq, Retract.isoOfIso_hom_i, Iso.refl_hom, Category.comp_id]
+
+/-- The isomorphism of spectral subbundles for equal spectral projectors is compatible with the
+projections. -/
+@[reassoc (attr := simp)]
+theorem spectralRetract_r_spectralSubbundleIsoOfEq_hom {f f' : A ⟶ A} {U U' : Set ℂ}
+    (h : SpectrumAvoids f (frontier U)) (h' : SpectrumAvoids f' (frontier U'))
+    (H : spectralProjector f U h = spectralProjector f' U' h') :
+    (spectralRetract h).r ≫ (spectralSubbundleIsoOfEq h h' H).hom = (spectralRetract h').r := by
+  rw [spectralSubbundleIsoOfEq, Retract.r_isoOfIso_hom, Iso.refl_hom, Category.id_comp]
 
 /-- An isomorphism of bundles that intertwines two endomorphisms restricts to an isomorphism of
 their spectral subbundles. -/

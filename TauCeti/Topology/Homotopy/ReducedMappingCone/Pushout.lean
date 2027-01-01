@@ -18,7 +18,8 @@ and every other point of the locus to the basepoint of `Y`. It is continuous for
 and the square it forms with the cone lines and the inclusion of `Y` is a pushout of topological
 spaces (`TauCeti.BasedTopologicalSpace.reducedMappingCone.isPushout_attachingMap`).
 
-When `X` is a `T₁` space the locus is closed, so `Y` is a closed subspace of `C_f`
+When the basepoint of `X` is a closed point, for instance when `X` is a `T₁` space, the locus is
+closed, so `Y` is a closed subspace of `C_f`
 (`TauCeti.BasedTopologicalSpace.reducedMappingCone.isClosedEmbedding_incl`).
 
 ## References
@@ -128,10 +129,11 @@ theorem isPushout_attachingMap :
     · ext y
       exact desc_incl f _ _ y
 
-/-- **The target is a closed subspace of the reduced mapping cone** of a based map out of a `T₁`
-space. -/
-theorem isClosedEmbedding_incl [T1Space X.carrier] : IsClosedEmbedding (incl f) :=
+/-- **The target is a closed subspace of the reduced mapping cone** of a based map `X → Y`
+if the basepoint of `X` is a closed point. -/
+theorem isClosedEmbedding_incl (hX : IsClosed ({X.basepoint} : Set X.carrier)) :
+    IsClosedEmbedding (incl f) :=
   TopCat.isClosedEmbedding_of_isPushout (isPushout_attachingMap f).flip
-    isClosed_reducedSuspensionLocus.isClosedEmbedding_subtypeVal
+    (isClosed_reducedSuspensionLocus hX).isClosedEmbedding_subtypeVal
 
 end TauCeti.BasedTopologicalSpace.reducedMappingCone

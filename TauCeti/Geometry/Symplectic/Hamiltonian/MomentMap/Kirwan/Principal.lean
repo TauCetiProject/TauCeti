@@ -176,7 +176,7 @@ private theorem eventually_isotropy_eq (h : σ.IsEquivariantMomentMap μ)
   -- so `g ∈ G_{k • y}` is membership of `⟨g, _⟩` in the stabilizer for `K`.
   have hle : stabilizer G (k • (y : M)) ≤ stabilizer G (z : M) := fun g hg ↦
     hkle (show (⟨g, hleK hg⟩ : K) ∈ stabilizer K ((⟨k, hk⟩ : K) • (y : M)) from hg)
-  have hiso := isotropy_fundamental_eq_of_stabilizer_eq (I := I) (I' := I')
+  have hiso := isotropy_fundamental_eq_of_stabilizer_eq (I := I) (I' := I') (I₂ := I')
     (hle.lt_or_eq.resolve_left hkmin)
   ext ξ
   rw [← adjointContinuousLinearMap_mem_isotropy_smul_iff (g := k), hiso]

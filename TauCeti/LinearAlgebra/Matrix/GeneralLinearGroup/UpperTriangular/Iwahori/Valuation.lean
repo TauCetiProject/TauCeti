@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Dominant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
@@ -55,6 +56,17 @@ transvection membership properties:
   (in particular each entry `t i` of `GeneralLinearGroup.diagonal t ∈ I₁`) has valuation `1`.
 * `TauCeti.diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne`: every diagonal matrix in `I₁`
   lies in `A.valuation.dominantDiagSubmonoid m`.
+* `TauCeti.mem_map_iwahori_iff`: membership in the Iwahori subgroup via entrywise valuation bounds.
+* `TauCeti.transvectionUnit_mem_map_iwahori_iff`: membership of a transvection in the Iwahori
+  subgroup.
+* `Valuation.map_iwahori_integer_eq` and `Valuation.mem_map_iwahori_integer_iff`: the Iwahori
+  subgroup over the ring of integers `v.integer` of a valuation `v`.
+* `Valuation.mem_map_iwahori_iff_le_exp` and
+  `Valuation.transvectionUnit_mem_map_iwahori_iff_le_exp`: for a `ℤᵐ⁰`-valued
+  valuation, membership in the Iwahori subgroup via the bounds `exp 0` and `exp (-1)`.
+* `TauCeti.transvectionUnit_mem_map_iwahoriOne_or` and
+  `TauCeti.conj_transvectionUnit_mem_map_iwahoriOne_or`: `I₁` contains one of the opposite
+  transvections `x_{ij}(c)` and `x_{ji}(c⁻¹)`, also after conjugation by a monomial matrix.
 * `TauCeti.transvectionUnit_mem_map_iwahoriOne_iff`: a transvection `1 + c E_{ij}`
   (`i ≠ j`) lies in `I₁` iff `v(c) ≤ 1` when `i < j`, and `v(c) < 1` when `j < i`.
 * `TauCeti.transvectionUnit_mem_map_iwahoriOne`: the sufficient condition `v w < 1`, or
@@ -98,6 +110,8 @@ public section
 namespace TauCeti
 
 open Matrix
+open WithZero (exp)
+open scoped WithZero
 
 /-- A diagonal times permutation matrix lies in the Iwahori subgroup over a valuation ring
 exactly when its permutation is trivial and its diagonal entries are valuation-ring units. -/
@@ -166,6 +180,18 @@ theorem _root_.Valuation.monomial_pivot_le {K Γ : Type*} [Field K]
       (w.mem_maximalIdeal_iff.mp (mem_upperTriangularCongruenceSubgroup_iff.mp hb hlt))
 
 variable {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [Fintype m] [LinearOrder m]
+
+/-- **Membership in the Iwahori subgroup of `GL_m(K)`.** An invertible matrix over `K` comes from
+the Iwahori subgroup of `GL_m(𝒪)` exactly when all its entries are integral, its entries below the
+diagonal lie in the maximal ideal, and its determinant is a unit, all measured by the valuation of
+`𝒪`. -/
+theorem mem_map_iwahori_iff {g : GL m K} :
+    g ∈ (iwahori m A).map (GeneralLinearGroup.map (algebraMap A K)) ↔
+      (∀ i j, A.valuation (g i j) ≤ 1) ∧ (∀ ⦃i j⦄, j < i → A.valuation (g i j) < 1) ∧
+        A.valuation g.val.det = 1 := by
+  rw [iwahori, ← parahoricSubgroup_toDual_eq_upperTriangularCongruenceSubgroup,
+    mem_map_parahoricSubgroup_iff]
+  simp only [OrderDual.toDual_lt_toDual]
 
 /-- **Membership in the pro-`p` Iwahori subgroup of `GL_m(K)`.** An invertible matrix over `K`
 comes from the pro-`p` Iwahori subgroup of `GL_m(𝒪)` exactly when all its entries are integral,
@@ -397,6 +423,49 @@ theorem transvectionUnit_mem_map_iwahoriOne {i j : m} (hij : i ≠ j) {w : K}
   · exact (lt_or_gt_of_ne hij).imp (⟨·, hw.le⟩) (⟨·, hw⟩)
   · exact .inl ⟨hlt, hw⟩
 
+/-- A transvection `x_{ij}(c)` (`i ≠ j`) lies in the Iwahori subgroup of `GL_m(K)` under the same
+condition as in the pro-`p` Iwahori subgroup: `A.valuation c ≤ 1` when `i < j`, and
+`A.valuation c < 1` when `j < i`. -/
+theorem transvectionUnit_mem_map_iwahori_iff {i j : m} (hij : i ≠ j) (c : K) :
+    transvectionUnit hij c ∈ (iwahori m A).map (GeneralLinearGroup.map (algebraMap A K)) ↔
+      (i < j ∧ A.valuation c ≤ 1) ∨ (j < i ∧ A.valuation c < 1) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Subgroup.map_mono iwahoriOne_le_iwahori
+    ((transvectionUnit_mem_map_iwahoriOne_iff hij c).2 h)⟩
+  obtain ⟨hle, hlt, -⟩ := (mem_map_iwahori_iff A).1 h
+  exact hij.lt_or_gt.imp (⟨·, by simpa using hle i j⟩) fun hji ↦ ⟨hji, by simpa using hlt hji⟩
+
+/-- **One of two opposite transvections lies in the pro-`p` Iwahori subgroup.** For `i ≠ j` the
+pro-`p` Iwahori subgroup contains `x_{ij}(c)` or `x_{ji}(c⁻¹)`. -/
+theorem transvectionUnit_mem_map_iwahoriOne_or {i j : m} (hij : i ≠ j) (c : K) :
+    transvectionUnit hij c ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) ∨
+      transvectionUnit hij.symm c⁻¹ ∈
+        (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) := by
+  obtain rfl | hc := eq_or_ne c 0
+  · simp
+  have hc := A.valuation.pos_iff.2 hc
+  simp only [transvectionUnit_mem_map_iwahoriOne_iff, map_inv₀, inv_le_one₀ hc, inv_lt_one₀ hc]
+  have := lt_or_gt_of_ne hij
+  have := le_or_gt (A.valuation c) 1
+  have := lt_or_ge (A.valuation c) 1
+  tauto
+
+/-- Let `i ≠ j`, and let `w` be the monomial matrix with diagonal part `d` and
+permutation part `σ`. The conjugates `w⁻¹ x_{ij}(c) w` and `w⁻¹ x_{ji}(c⁻¹) w` are again opposite
+transvections of this form, so the pro-`p` Iwahori subgroup contains one of them. -/
+theorem conj_transvectionUnit_mem_map_iwahoriOne_or (d : m → Kˣ) (σ : Equiv.Perm m) {i j : m}
+    (hij : i ≠ j) (c : K) :
+    (GeneralLinearGroup.diagonal d * permutationGL σ)⁻¹ * transvectionUnit hij c *
+          (GeneralLinearGroup.diagonal d * permutationGL σ) ∈
+        (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) ∨
+      (GeneralLinearGroup.diagonal d * permutationGL σ)⁻¹ * transvectionUnit hij.symm c⁻¹ *
+          (GeneralLinearGroup.diagonal d * permutationGL σ) ∈
+        (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) := by
+  have hinv : ((d j)⁻¹ * c⁻¹ * d i : K) = ((d i)⁻¹ * c * d j : K)⁻¹ := by
+    simp [mul_assoc]
+  rw [diagGL_mul_permutationGL_inv_mul_transvectionUnit_mul,
+    diagGL_mul_permutationGL_inv_mul_transvectionUnit_mul, hinv]
+  exact transvectionUnit_mem_map_iwahoriOne_or _ _
+
 /-- If a diagonal matrix `GeneralLinearGroup.diagonal t` normalises the pro-`p` Iwahori subgroup
 `I₁ ⊆ GL_m(K)`,
 then its diagonal entries have weakly increasing multiplicative valuations. -/
@@ -447,6 +516,67 @@ theorem diagGL_mem_normalizer_map_iwahoriOne_iff {t : m → Kˣ} :
     simp only [mem_map_iwahoriOne_iff, hval, diagGL_mul_mul_inv_apply_self]
 
 end
+
+section Integer
+
+variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
+
+/-- The Iwahori subgroup of `GL_m(K)` over the ring of integers `v.integer` of a valuation is the
+one over its valuation subring, which has the same elements. -/
+theorem _root_.Valuation.map_iwahori_integer_eq :
+    (iwahori m v.integer).map (GeneralLinearGroup.map (algebraMap v.integer K)) =
+      (iwahori m v.valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap v.valuationSubring K)) :=
+  (rfl)
+
+/-- **Membership in the Iwahori subgroup over the ring of integers of a valuation.** An invertible
+matrix lies in the Iwahori subgroup if and only if its entries have valuation at most `1`, and less
+than `1` below the diagonal, and its determinant has valuation `1`. -/
+theorem _root_.Valuation.mem_map_iwahori_integer_iff {g : GL m K} :
+    g ∈ (iwahori m v.integer).map (GeneralLinearGroup.map (algebraMap v.integer K)) ↔
+      (∀ i j, v (g i j) ≤ 1) ∧ (∀ ⦃i j⦄, j < i → v (g i j) < 1) ∧ v g.val.det = 1 := by
+  have h := v.isEquiv_valuation_valuationSubring
+  rw [v.map_iwahori_integer_eq, mem_map_iwahori_iff]
+  simp only [← h.le_one_iff_le_one, ← h.lt_one_iff_lt_one, ← h.eq_one_iff_eq_one]
+
+end Integer
+
+section WithZeroInt
+
+variable (v : Valuation K ℤᵐ⁰)
+
+/-- **Membership in the Iwahori subgroup for a `ℤᵐ⁰`-valued valuation.** An invertible matrix lies
+in the Iwahori subgroup if and only if its entries have valuation at most `1`, and at most
+`exp (-1)` below the diagonal, and its determinant has valuation `1`. -/
+theorem _root_.Valuation.mem_map_iwahori_iff_le_exp {g : GL m K} :
+    g ∈ (iwahori m v.valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap v.valuationSubring K)) ↔
+      (∀ i j, v (g i j) ≤ exp (if j < i then -1 else 0 : ℤ)) ∧ v g.val.det = 1 := by
+  have h := v.isEquiv_valuation_valuationSubring
+  simp only [mem_map_iwahori_iff, ← Valuation.isEquiv_iff_val_le_one.1 h,
+    ← Valuation.isEquiv_iff_val_lt_one.1 h,
+    ← h.eq_one_iff_eq_one, lt_one_iff_le_exp_neg_one, ← and_assoc]
+  refine and_congr_left fun _ ↦ ⟨fun h i j ↦ ?_, fun h ↦ ⟨fun i j ↦ (h i j).trans ?_,
+    fun i j hij ↦ by simpa [hij] using h i j⟩⟩
+  · split_ifs with hij
+    exacts [h.2 hij, by simpa using h.1 i j]
+  · split_ifs <;> simp
+
+/-- The transvection `x_{ij}(c)` lies in the Iwahori subgroup if and only if `v c ≤ exp (-1)` for a
+position `(i, j)` below the diagonal, and `v c ≤ 1` for a position above the diagonal. -/
+theorem _root_.Valuation.transvectionUnit_mem_map_iwahori_iff_le_exp {i j : m} (hij : i ≠ j)
+    {c : K} :
+    transvectionUnit hij c ∈ (iwahori m v.valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap v.valuationSubring K)) ↔
+      v c ≤ exp (if j < i then -1 else 0 : ℤ) := by
+  have h := v.isEquiv_valuation_valuationSubring
+  rw [transvectionUnit_mem_map_iwahori_iff, ← Valuation.isEquiv_iff_val_le_one.1 h,
+    ← Valuation.isEquiv_iff_val_lt_one.1 h, lt_one_iff_le_exp_neg_one]
+  rcases lt_or_gt_of_ne hij with hlt | hgt
+  · simp [hlt, hlt.not_gt]
+  · simp [hgt, hgt.not_gt]
+
+end WithZeroInt
 
 /-- For a uniformizer `ϖ : Kˣ` of a valuation subring `A` and any `a : Fin N`, the monomial matrix
 `n = permutationGL (Equiv.addRight a)⁻¹ * GeneralLinearGroup.diagonal d`, where

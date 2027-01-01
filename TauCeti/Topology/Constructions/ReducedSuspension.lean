@@ -48,8 +48,11 @@ image of the collapsed locus. Write `[x, s]` for the image of `(x, s)`
 * The **meridian** through `x` is the loop `s ↦ [x, s]` at the basepoint
   (`TauCeti.ReducedSuspension.meridian`). It depends continuously on `x`, and the meridian through
   the basepoint is the constant loop. As a based map `X → Ω(ΣX)` it is the unit of the
-  suspension–loop adjunction. Normalized to the unit interval, the James map sends the letter `x`
-  to the meridian through `x` (`TauCeti.JamesReducedProduct.toPath_jamesMap_letter`).
+  suspension–loop adjunction. In the other direction, a based map `φ : X → Ω(Y, y)` has the adjoint
+  `ΣX → Y`, `[x, s] ↦ φ x s` (`TauCeti.ReducedSuspension.ofLoop`), and homotopic based maps have
+  homotopic adjoints (`ContinuousMap.HomotopicRel.reducedSuspensionOfLoop`). Normalized to the
+  unit interval, the James map sends the letter `x` to the meridian through `x`
+  (`TauCeti.JamesReducedProduct.toPath_jamesMap_letter`).
 * Every point `[x, s]` lies on the meridian through `x`, so the reduced suspension of any pointed
   space is path connected.
 * The reduced suspension of a completely regular `T₁` space is Hausdorff
@@ -114,10 +117,12 @@ theorem map_fst_mem_reducedSuspensionLocus {Y : Type v} {y₀ : Y} {f : X → Y}
   · exact Or.inr (Or.inl h)
   · exact Or.inr (Or.inr h)
 
-/-- The collapsed locus `X × ∂I ∪ {x₀} × I` of the cylinder is closed. -/
-theorem isClosed_reducedSuspensionLocus [T1Space X] : IsClosed (reducedSuspensionLocus X x₀) := by
+/-- The collapsed locus `X × ∂I ∪ {x₀} × I` of the cylinder is closed if the basepoint `x₀` is a
+closed point. -/
+theorem isClosed_reducedSuspensionLocus (hx₀ : IsClosed ({x₀} : Set X)) :
+    IsClosed (reducedSuspensionLocus X x₀) := by
   simp only [reducedSuspensionLocus, Set.ofPred_or]
-  exact (isClosed_singleton.preimage continuous_fst).union
+  exact (hx₀.preimage continuous_fst).union
     ((isClosed_eq continuous_snd continuous_const).union
       (isClosed_eq continuous_snd continuous_const))
 
@@ -259,7 +264,7 @@ private theorem exists_continuousMap_ne {p q : X × I} (hp : p ∉ reducedSuspen
     (hpq : (mk p : ReducedSuspension X x₀) ≠ mk q) :
     ∃ f : C(ReducedSuspension X x₀, ℝ), f (mk p) ≠ f (mk q) := by
   have hK : IsClosed (reducedSuspensionLocus X x₀ ∪ {q}) :=
-    isClosed_reducedSuspensionLocus.union isClosed_singleton
+    (isClosed_reducedSuspensionLocus isClosed_singleton).union isClosed_singleton
   have hpK : p ∉ reducedSuspensionLocus X x₀ ∪ {q} := by
     rintro (h | rfl)
     exacts [hp h, hpq rfl]
@@ -410,6 +415,53 @@ theorem meridian_map {Y : Type v} [TopologicalSpace Y] {y₀ : Y} (f : C(X, Y)) 
         (map_basepoint f hf).symm :=
   Path.ext <| funext fun s ↦ by simp
 
+section OfLoop
+
+variable {Y : Type v} [TopologicalSpace Y] {y : Y}
+
+/-- The **adjoint of a based family of loops**: a continuous map `φ : X → Ω(Y, y)` sending the
+basepoint to the constant loop corresponds to the continuous map `ΣX → Y`, `[x, s] ↦ φ x s`. -/
+def ofLoop (φ : C(X, Path y y)) (hφ : φ x₀ = .refl y) : C(ReducedSuspension X x₀, Y) :=
+  lift ⟨fun p ↦ φ p.1 p.2, Path.continuous_uncurry_iff.2 φ.continuous⟩ y <| by
+    rintro ⟨x, s⟩ (h | h | h) <;> simp_all
+
+@[simp]
+theorem ofLoop_mk (φ : C(X, Path y y)) (hφ : φ x₀ = .refl y) (p : X × I) :
+    ofLoop φ hφ (mk p) = φ p.1 p.2 :=
+  lift_mk _ _ _ p
+
+@[simp]
+theorem ofLoop_basepoint (φ : C(X, Path y y)) (hφ : φ x₀ = .refl y) :
+    ofLoop φ hφ basepoint = y :=
+  lift_basepoint _ _ _
+
+/-- The adjoint of the meridians is the identity of the reduced suspension. -/
+@[simp]
+theorem ofLoop_meridian :
+    ofLoop (meridian : C(X, Path (basepoint : ReducedSuspension X x₀) basepoint))
+      meridian_basepoint = .id _ :=
+  continuousMap_ext fun p ↦ by simp
+
+/-- The adjoint is natural in the target: for `f : Y → Z`, the composite `f ∘ ofLoop φ` is the
+adjoint of the loops `f ∘ φ x`. For the meridians this shows that every continuous map out of `ΣX`
+is an adjoint. -/
+theorem comp_ofLoop {Z : Type w} [TopologicalSpace Z] (f : C(Y, Z)) (φ : C(X, Path y y))
+    (hφ : φ x₀ = .refl y) :
+    f.comp (ofLoop φ hφ) =
+      ofLoop ⟨fun x ↦ (φ x).map f.continuous, Path.continuous_uncurry_iff.1 <|
+        f.continuous.comp (Path.continuous_uncurry_iff.2 φ.continuous)⟩
+        (by ext; simp [hφ]) :=
+  continuousMap_ext fun p ↦ by simp
+
+/-- The adjoint is natural in the source. -/
+theorem ofLoop_comp_map {Z : Type w} [TopologicalSpace Z] {z₀ : Z} (φ : C(X, Path y y))
+    (hφ : φ x₀ = .refl y) (f : C(Z, X)) (hf : f z₀ = x₀) :
+    (ofLoop φ hφ).comp (map f hf) =
+      ofLoop (φ.comp f) (by rw [ContinuousMap.comp_apply, hf, hφ]) :=
+  continuousMap_ext fun p ↦ by simp
+
+end OfLoop
+
 /-- The reduced suspension of any pointed space is path connected: every point `[x, s]` is joined
 to the basepoint along the meridian through `x`. -/
 instance : PathConnectedSpace (ReducedSuspension X x₀) := by
@@ -468,6 +520,19 @@ theorem HomotopicRel.reducedSuspensionMap (h : f₀.HomotopicRel f₁ {x₀}) (h
     (h₁ : f₁ x₀ = y₀) :
     (map f₀ h₀).HomotopicRel (map f₁ h₁) {(basepoint : ReducedSuspension X x₀)} :=
   h.map fun F ↦ F.reducedSuspensionMap h₀ h₁
+
+/-- **Adjoints of homotopic families of loops are homotopic**, relative to the basepoint: a homotopy
+`F` between based maps `φ₀ φ₁ : X → Ω(Y, y)` relative to the basepoint gives the homotopy
+`(t, [x, s]) ↦ F (t, x) s`. -/
+theorem HomotopicRel.reducedSuspensionOfLoop {y : Y} {φ₀ φ₁ : C(X, Path y y)}
+    (h : φ₀.HomotopicRel φ₁ {x₀}) (h₀ : φ₀ x₀ = .refl y) (h₁ : φ₁ x₀ = .refl y) :
+    (ofLoop φ₀ h₀).HomotopicRel (ofLoop φ₁ h₁) {(basepoint : ReducedSuspension X x₀)} := by
+  -- The adjoint of `φ` is `Σφ` followed by the evaluation `Σ(Ω(Y, y)) → Y`, the adjoint of `id`.
+  have hφ {φ : C(X, Path y y)} (h : φ x₀ = .refl y) :
+      (ofLoop (.id (Path y y)) (ContinuousMap.id_apply _)).comp (map φ h) = ofLoop φ h :=
+    ofLoop_comp_map _ _ φ h
+  rw [← hφ h₀, ← hφ h₁]
+  exact (h.reducedSuspensionMap h₀ h₁).comp_continuousMap _
 
 end ContinuousMap
 

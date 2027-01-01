@@ -18,6 +18,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Topology.Algebra.Indicator
 import TauCeti.Topology.Frontier
 
 /-!
@@ -1024,28 +1025,22 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_tendsto
     (hbdry : ∀ ⦃z⦄, z ∈ frontier Ω → Tendsto f (𝓝[Ω] z) (𝓝 0)) :
     ∀ ⦃x⦄, x ∈ Ω →
       |f x| ≤ (Real.exp ((β / lam + 1) * Metric.diam (closure Ω)) - 1) / lam * F := by
-  classical
   intro x hx
   have hfr : ∀ ⦃z⦄, z ∈ frontier Ω → z ∉ Ω := fun _ hz ↦
     (disjoint_frontier_iff_isOpen.2 hΩo).notMem_of_mem_left hz
   -- `f` cut off to zero outside `Ω`, which agrees with `f` near each point of `Ω`.
-  set g := Ω.piecewise f 0
+  set g := Ω.indicator f
   have hgf : ∀ ⦃y⦄, y ∈ Ω → g =ᶠ[𝓝 y] f := fun y hy ↦ by
-    filter_upwards [hΩo.mem_nhds hy] with z hz using Set.piecewise_eq_of_mem _ _ _ hz
-  have hg : ContinuousOn g (closure Ω) := by
-    refine ContinuousOn.piecewise' (fun z hz ↦ ?_) (fun z hz ↦ ?_)
-      (hf.continuousOn.mono Set.inter_subset_right) continuousOn_const
-    · rw [Set.inter_eq_right.2 subset_closure, Set.piecewise_eq_of_notMem _ _ _ (hfr hz.2)]
-      exact hbdry hz.2
-    · rw [Set.piecewise_eq_of_notMem _ _ _ (hfr hz.2)]
-      exact tendsto_const_nhds
+    filter_upwards [hΩo.mem_nhds hy] with z hz using Set.indicator_of_mem hz f
+  have hg : ContinuousOn g (closure Ω) :=
+    (hf.continuousOn.continuous_indicator_of_tendsto_frontier hΩo hbdry).continuousOn
   have h := abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero_frontier
     hΩ hint hlam ha hb hc hg
     (fun y hy ↦ (hf.contDiffAt (hΩo.mem_nhds hy)).congr_of_eventuallyEq (hgf hy))
     (fun y hy ↦ by
       rw [(hgf hy).fderiv.fderiv_eq, (hgf hy).fderiv_eq, (hgf hy).eq_of_nhds]
       exact hL hy)
-    (fun _ hy ↦ Set.piecewise_eq_of_notMem _ _ _ (hfr hy)) (subset_closure hx)
+    (fun _ hy ↦ Set.indicator_of_notMem (hfr hy) f) (subset_closure hx)
   rwa [(hgf hx).eq_of_nhds] at h
 
 end PDE

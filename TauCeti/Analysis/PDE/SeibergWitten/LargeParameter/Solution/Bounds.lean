@@ -856,8 +856,8 @@ theorem div_mul_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero [CompactSpace M]
     hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC x).1
   rw [hσn] at hφβ ⊢
   rw [← sub_sub]
-  have h := div_mul_abs_one_sub_sub_le_inner_add hQ hkl (hΩ x) (hΩ₂ x) hφ hβ hr (by positivity) hφβ
-    hFG
+  have h := div_mul_abs_one_sub_sub_le_inner_add hQ hkl (hΩ x) (hΩ₂ x) hφ hβ hr (by positivity)
+    ((le_add_of_nonneg_right (sq_nonneg _)).trans hφβ) hFG
   rw [inner_neg_right] at h
   refine h.trans ?_
   gcongr
