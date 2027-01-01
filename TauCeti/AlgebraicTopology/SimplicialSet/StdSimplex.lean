@@ -39,8 +39,8 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
 * `SSet.stdSimplex.eq_const_of_yonedaEquiv_zero_eq_last` recognizes the constant map at the last
   vertex from the image of the first vertex alone.
 * `SSet.stdSimplex.map_const`: simplicial operators fix the constant simplices of `Δ[n]`.
-* `SSet.stdSimplex.map_const_zero`: the constant operator `⦋0⦌ ⟶ ⦋n⦌` at `x` induces the vertex
-  `x` of `Δ[n]`.
+* `SSet.stdSimplex.map_const_eq_const`: the constant operator `⦋m⦌ ⟶ ⦋n⦌` at `x` induces the
+  constant map at the vertex `x` of `Δ[n]`.
 * `SSet.stdSimplex.asOrderHom_monotone_functor_eq_const`: a simplex of `Δ[n]` all of whose
   vertices are `b` is, as a functor of finite linear orders, the constant functor at `b`.
 * `SSet.stdSimplex.δ_objMk_orderEmbOfFin`: the faces of the increasing enumeration of a set of
@@ -72,6 +72,11 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
   (`SSet.stdSimplex.lift_const_zero_contraction_h`); for `n = 1` it is the minimum of the two
   coordinates of `Δ[1] ⊗ Δ[1]`, and so the second coordinate where the first is `1`
   (`SSet.stdSimplex.lift_const_one_contraction_h`).
+* `SSet.stdSimplex.contractionLast`: the dual contraction, from the identity of `Δ[n]` to the
+  constant map at its last vertex, which fixes the last vertex
+  (`SSet.stdSimplex.lift_const_last_contractionLast_h`).
+* `SSet.stdSimplex.homotopyOfLE`: two monotone maps `f ≤ g` of vertices induce a homotopy from the
+  map `Δ[n] ⟶ Δ[m]` given by `f` to that given by `g`.
 * `SSet.stdSimplex.objEquiv_objMk₁_zero`, `SSet.stdSimplex.objEquiv_objMk₁_last`: the extreme
   simplices `objMk₁ 0` and `objMk₁ (Fin.last _)` of `Δ[1]` are constant.
 * `SSet.stdSimplex.objEquiv_symm_notMem_boundary_iff`: a simplex of `Δ[n]` lies outside the
@@ -325,12 +330,11 @@ lemma yonedaEquiv_map_apply {d a : ℕ} (g : ⦋d⦌ ⟶ ⦋a⦌) (j : Fin (d + 
     yonedaEquiv.{u} (stdSimplex.map g) j = g.toOrderHom j := by
   rw [yonedaEquiv_map, objEquiv_symm_apply]
 
-/-- The constant operator `⦋0⦌ ⟶ ⦋n⦌` at `x` induces the vertex `x` of `Δ[n]`. -/
-lemma map_const_zero (n : ℕ) (x : Fin (n + 1)) :
-    stdSimplex.{u}.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ x) = SSet.const (obj₀Equiv.symm x) := by
-  refine yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ ?_)
-  rw [yonedaEquiv_map_apply, yonedaEquiv_const]
-  simp
+/-- The constant operator `⦋m⦌ ⟶ ⦋n⦌` at `x` induces the constant map `Δ[m] ⟶ Δ[n]` at the
+vertex `x`. -/
+lemma map_const_eq_const (m n : ℕ) (x : Fin (n + 1)) :
+    stdSimplex.{u}.map (SimplexCategory.const ⦋m⦌ ⦋n⦌ x) = SSet.const (obj₀Equiv.symm x) :=
+  eq_const_of_forall_yonedaEquiv_apply fun j ↦ by simp
 
 /-- The faces of a face: `δ j ≫ δ 0 = δ 0 ≫ δ j.succ`. -/
 @[reassoc]
@@ -443,33 +447,54 @@ instance isConnected (n : ℕ) : (Δ[n] : SSet.{u}).IsConnected where
       (edge.{u} n 0 k (Fin.zero_le k)) (ext _ _ fun i ↦ by fin_cases i; rfl)
       (ext _ _ fun i ↦ by fin_cases i; rfl))).symm
 
-/-- The contraction of the standard simplex `Δ[n]` onto its initial vertex: the homotopy from the
-constant map at `0` to the identity which is `0` over the vertex `0` of `Δ[1]` and the identity
-over the vertex `1`. -/
-noncomputable def contraction (n : ℕ) :
-    Homotopy (SSet.const (obj₀Equiv.symm 0)) (𝟙 Δ[n]) where
+/-- The homotopy between the maps `Δ[n] ⟶ Δ[m]` induced by two monotone maps `f ≤ g` of vertices:
+over the vertex `0` of `Δ[1]` it is `f`, and over the vertex `1` it is `g`. -/
+noncomputable def homotopyOfLE {n m : ℕ} (f g : ⦋n⦌ ⟶ ⦋m⦌) (hfg : f.toOrderHom ≤ g.toOrderHom) :
+    Homotopy (stdSimplex.{u}.map f) (stdSimplex.map g) where
   h :=
-    { app m := ↾fun p ↦ objMk
-        ⟨fun k ↦ if asOrderHom p.2 k = 0 then 0 else asOrderHom p.1 k,
+    { app d := ↾fun p ↦ objMk
+        ⟨fun k ↦ if asOrderHom p.2 k = 0 then f.toOrderHom (asOrderHom p.1 k)
+            else g.toOrderHom (asOrderHom p.1 k),
           fun k l hkl ↦ by
             dsimp only
             split_ifs with hk hl hl
-            · exact le_rfl
-            · exact Fin.zero_le _
+            · exact f.toOrderHom.monotone ((asOrderHom p.1).monotone hkl)
+            · exact (hfg _).trans (g.toOrderHom.monotone ((asOrderHom p.1).monotone hkl))
             · exact absurd (Fin.le_zero_iff.1 (hl ▸ (asOrderHom p.2).monotone hkl)) hk
-            · exact (asOrderHom p.1).monotone hkl⟩
+            · exact g.toOrderHom.monotone ((asOrderHom p.1).monotone hkl)⟩
       -- The formula is computed vertexwise, so it commutes with reindexing by definition.
-      naturality m m' φ := by
+      naturality d d' φ := by
         ext p
         rfl }
-  -- Over the vertex `0` of `Δ[1]` every vertex is sent to `0`, and over `1` it is unchanged.
+  -- Over the vertex `0` of `Δ[1]` every vertex goes through `f`, and over `1` through `g`.
   h₀ := by
-    ext ⟨⟨m⟩⟩ p
+    ext ⟨⟨d⟩⟩ p
     rfl
   h₁ := by
-    ext ⟨⟨m⟩⟩ p
+    ext ⟨⟨d⟩⟩ p
     rfl
   rel := by ext _ ⟨⟨_, ⟨⟩⟩, _⟩
+
+/-- The homotopy `SSet.stdSimplex.homotopyOfLE f g` applies `f` to the vertices whose interval
+coordinate is `0` and `g` to the others. -/
+@[simp]
+lemma homotopyOfLE_h_app_apply {n m d : ℕ} (f g : ⦋n⦌ ⟶ ⦋m⦌) (hfg : f.toOrderHom ≤ g.toOrderHom)
+    (p : (Δ[n] : SSet.{u}) _⦋d⦌ × (Δ[1] : SSet.{u}) _⦋d⦌) (k : Fin (d + 1)) :
+    dsimp% (homotopyOfLE f g hfg).h.app _ p k =
+      if p.2 k = 0 then f.toOrderHom (p.1 k) else g.toOrderHom (p.1 k) :=
+  (rfl)
+
+/-- The contraction of the standard simplex `Δ[n]` onto its initial vertex: the homotopy from the
+constant map at `0` to the identity which is `0` over the vertex `0` of `Δ[1]` and the identity
+over the vertex `1`. It is `SSet.stdSimplex.homotopyOfLE` for the constant map at `0` and the
+identity. -/
+noncomputable def contraction (n : ℕ) :
+    Homotopy (SSet.const (obj₀Equiv.symm 0)) (𝟙 Δ[n]) :=
+  let H := homotopyOfLE (SimplexCategory.const _ _ 0) (𝟙 ⦋n⦌) fun _ ↦ Fin.zero_le _
+  { h := H.h
+    h₀ := H.h₀.trans (map_const_eq_const _ _ _)
+    h₁ := H.h₁.trans (CategoryTheory.Functor.map_id _ _)
+    rel := by ext _ ⟨⟨_, ⟨⟩⟩, _⟩ }
 
 /-- The contraction replaces each vertex by zero when its interval coordinate is zero. -/
 @[simp]
@@ -477,7 +502,8 @@ lemma contraction_h_app_apply {n d : ℕ}
     (p : (Δ[n] : SSet.{u}) _⦋d⦌ × (Δ[1] : SSet.{u}) _⦋d⦌) (k : Fin (d + 1)) :
     dsimp% (contraction n).h.app _ p k =
       if p.2 k = 0 then 0 else p.1 k :=
-  (rfl)
+  -- `contraction n` is `homotopyOfLE` for the constant map at `0` and the identity.
+  (homotopyOfLE_h_app_apply _ _ (fun _ ↦ Fin.zero_le _) p k).trans (by simp)
 
 /-- The contraction of `Δ[n]` onto its initial vertex fixes that vertex. -/
 @[reassoc]
@@ -508,6 +534,40 @@ lemma lift_const_one_contraction_h {Z : SSet.{u}} (f : Z ⟶ Δ[1]) :
   split_ifs with h
   · exact h.symm
   · exact (Fin.eq_one_of_ne_zero _ h).symm
+
+/-- The contraction of the standard simplex `Δ[n]` onto its last vertex: the homotopy from the
+identity to the constant map at `Fin.last n` which is the identity over the vertex `0` of `Δ[1]`
+and the constant map at `Fin.last n` over the vertex `1`. It is `SSet.stdSimplex.homotopyOfLE` for
+the identity and the constant map at `Fin.last n`. -/
+noncomputable def contractionLast (n : ℕ) :
+    Homotopy (𝟙 Δ[n]) (SSet.const (obj₀Equiv.symm (Fin.last n))) :=
+  let H := homotopyOfLE (𝟙 ⦋n⦌) (SimplexCategory.const _ _ (Fin.last n))
+    fun _ ↦ by simpa using Fin.le_last _
+  { h := H.h
+    h₀ := H.h₀.trans (CategoryTheory.Functor.map_id _ _)
+    h₁ := H.h₁.trans (map_const_eq_const _ _ _)
+    rel := by ext _ ⟨⟨_, ⟨⟩⟩, _⟩ }
+
+/-- Vertexwise evaluation of the standard simplex contraction. -/
+@[simp]
+lemma contractionLast_h_app_apply {n m : ℕ} (σ : (Δ[n] : SSet.{u}) _⦋m⦌)
+    (e : (Δ[1] : SSet.{u}) _⦋m⦌) (i : Fin (m + 1)) :
+    dsimp% (contractionLast n).h.app (op ⦋m⦌) (σ, e) i = if e i = 0 then σ i else Fin.last n := by
+  simp [contractionLast]
+
+/-- The contraction of `Δ[n]` onto its last vertex fixes that vertex. -/
+@[reassoc]
+lemma lift_const_last_contractionLast_h {Z : SSet.{u}} (n : ℕ) (f : Z ⟶ Δ[1]) :
+    lift (SSet.const (obj₀Equiv.symm (Fin.last n))) f ≫ (contractionLast n).h =
+      SSet.const (obj₀Equiv.symm (Fin.last n)) := by
+  ext ⟨⟨m⟩⟩ z i
+  -- Evaluate the pairing, keeping the contraction behind its component API.
+  refine congrArg Fin.val ((contractionLast_h_app_apply
+    ((SSet.const (obj₀Equiv.symm (Fin.last n)) : Z ⟶ Δ[n]).app _ z) (f.app _ z) i).trans ?_)
+  have hc : (SSet.const (obj₀Equiv.symm (Fin.last n)) : Z ⟶ Δ[n]).app _ z i = Fin.last n :=
+    const_app_apply _ z i
+  simp only [hc, ite_self]
+  exact hc.symm
 
 /-- The `m`-simplex of `Δ[1]` taking `0` times the value `0` is constant at `1`. -/
 @[simp]

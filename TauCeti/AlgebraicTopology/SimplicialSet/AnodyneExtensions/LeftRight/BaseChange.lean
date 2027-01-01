@@ -63,30 +63,18 @@ private lemma rightAnodyneExtensions_of_isPullback_of_homotopy {i : A ⟶ B} [Mo
   · rw [Category.assoc, Category.assoc, hc.fac_right, ← hk, ← comp_whiskerRight_assoc,
       ← comp_whiskerRight_assoc, sq.w]
 
-/-- The map `Δ[n] ⊗ Δ[1] ⟶ Δ[n]` sending `(x, 0)` to `x` and `(x, 1)` to `max x i`. -/
+/-- The map `Δ[n] ⊗ Δ[1] ⟶ Δ[n]` sending `(x, 0)` to `x` and `(x, 1)` to `max x i`: the homotopy
+`SSet.stdSimplex.homotopyOfLE` from the identity to the retraction `k ↦ max k i`. -/
 private noncomputable def maxHomotopy (n : ℕ) (i : Fin (n + 1)) :
-    (Δ[n] : SSet.{u}) ⊗ Δ[1] ⟶ Δ[n] where
-  app m := ↾fun p ↦ stdSimplex.objMk
-    ⟨fun k ↦ if stdSimplex.asOrderHom p.2 k = 0 then stdSimplex.asOrderHom p.1 k
-      else max (stdSimplex.asOrderHom p.1 k) i,
-      fun k l hkl ↦ by
-        have h₁ := (stdSimplex.asOrderHom p.1).monotone hkl
-        have h₂ := (stdSimplex.asOrderHom p.2).monotone hkl
-        dsimp only
-        split_ifs with hk hl hl
-        · exact h₁
-        · exact h₁.trans (le_max_left _ _)
-        · exact absurd (Fin.le_zero_iff.1 (hl ▸ h₂)) hk
-        · exact max_le_max_right _ h₁⟩
-  naturality m m' φ := by
-    ext p
-    rfl
+    (Δ[n] : SSet.{u}) ⊗ Δ[1] ⟶ Δ[n] :=
+  (stdSimplex.homotopyOfLE (𝟙 ⦋n⦌) (SimplexCategory.maxRetraction i) fun _ ↦ by simp).h
 
 /-- The pointwise formula for `maxHomotopy`. -/
 private lemma maxHomotopy_app_apply {n m : ℕ} (i : Fin (n + 1))
     (p : ((Δ[n] : SSet.{u}) ⊗ Δ[1]) _⦋m⦌) (k : Fin (m + 1)) :
-    (maxHomotopy n i).app _ p k = if p.2 k = 0 then p.1 k else max (p.1 k) i :=
-  rfl
+    (maxHomotopy n i).app _ p k = if p.2 k = 0 then p.1 k else max (p.1 k) i := by
+  rw [maxHomotopy, stdSimplex.homotopyOfLE_h_app_apply, SimplexCategory.maxRetraction_apply,
+    SimplexCategory.id_toOrderHom, OrderHom.id_coe, id_eq]
 
 /-- The pullback of the horn inclusion `Λ[n, i] ⟶ Δ[n]` with `0 < i` along a left fibration is
 right anodyne. -/
@@ -96,10 +84,8 @@ private lemma rightAnodyneExtensions_of_isPullback_horn {n : ℕ} {i : Fin (n + 
   refine rightAnodyneExtensions_of_isPullback_of_homotopy sq (maxHomotopy n i) ?_
     (Subcomplex.lift (ι₁ ≫ maxHomotopy n i) ?_) (Subcomplex.lift_ι _ _).symm
     (Subcomplex.lift (Λ[n, i].ι ▷ Δ[1] ≫ maxHomotopy n i) ?_) (Subcomplex.lift_ι _ _).symm
-  · -- At the start `(x, 0)` of the cylinder, the formula `maxHomotopy_app_apply` takes the first
-    -- branch and returns `x`.
-    ext ⟨⟨m⟩⟩ p
-    rfl
+  · -- At the start `(x, 0)` of the cylinder, the homotopy is the identity.
+    rw [maxHomotopy, (stdSimplex.homotopyOfLE _ _ _).h₀, CategoryTheory.Functor.map_id]
   · rintro ⟨⟨m⟩⟩ _ ⟨x, rfl⟩
     refine (mem_horn_iff_notMem_range _ _).2 ⟨0, hi.ne, ?_⟩
     rintro ⟨k, hk⟩
