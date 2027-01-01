@@ -135,6 +135,10 @@ variable {R H : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [Algebra ℚ H]
 theorem eq_expPointBialgHom_derivationComp (φ : H →ₐc[R] SymmetricAlgebra R R) :
     φ = expPointBialgHom (derivationComp φ ((gaTangentLinearEquiv (R := R) (B := R)).symm 1))
       (φ.exists_iterate_leftInvariantDerivation_derivationComp_symmetricAlgebra_eq_zero _) := by
+  -- The exponential homomorphism of `𝔾ₐ` itself and the naturality lemma `expPointPolynomial_comp`
+  -- need the coordinate ring of `𝔾ₐ` to be a `ℚ`-algebra. Only `H` is assumed to be one, so we
+  -- compose `ℚ → H` with `φ`. As there is at most one ring homomorphism from `ℚ` to a given ring,
+  -- the resulting structure does not depend on `φ`.
   let : Algebra ℚ (SymmetricAlgebra R R) := (φ.toAlgHom.toRingHom.comp (algebraMap ℚ H)).toAlgebra
   let d := (gaTangentLinearEquiv (R := R) (B := R)).symm 1
   have hd := exists_iterate_leftInvariantDerivation_eq_zero d

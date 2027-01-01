@@ -128,6 +128,7 @@ theorem forall_isUnipotentPoint_eq_one_iff :
     (∀ u : WithConv (H →ₐ[k] k), IsUnipotentPoint u → u = 1) ↔
       ∀ d : Derivation k H (Bialgebra.CounitAlgebra k H k),
         (∀ x, ∃ n, (Bialgebra.leftInvariantDerivation d)^[n] x = 0) → d = 0 := by
+  -- The exponential homomorphisms need `H` to be a `ℚ`-algebra, which it is through `k`.
   let : Algebra ℚ H := ((algebraMap k H).comp (algebraMap ℚ k)).toAlgebra
   let φ₀ : H →ₐc[k] SymmetricAlgebra k k :=
     (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H)
