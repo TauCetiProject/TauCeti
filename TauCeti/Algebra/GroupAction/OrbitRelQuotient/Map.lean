@@ -42,7 +42,9 @@ orbit, the induced map is an equivalence.
   `SubMulAction.orbitRelQuotientMap_toClosure_surjective`).
   In general two points of `S` have the same `H`-orbit class exactly when an element of `H`
   carries one to the other in `X`
-  (`SubMulAction.quotientMk_eq_quotientMk_iff_exists_mem_smul_eq`).
+  (`SubMulAction.quotientMk_eq_quotientMk_iff_exists_mem_smul_eq`). An `H`-orbit lies over the
+  `G`-orbit of `x` exactly when it is the orbit of a translate of `x`
+  (`SubMulAction.orbitRelQuotientMap_eq_mk_iff`).
 * `SubMulAction.inclusionOfSubset` and `SubAddAction.inclusionOfSubset`: the inclusion of an
   `H`-invariant subset `S` into a `G`-invariant subset `T` containing it, equivariant along
   `H → G`; the orbit map of `S` factors through it
@@ -351,6 +353,31 @@ theorem quotientMk_eq_quotientMk_iff_exists_mem_smul_eq {s t : S} :
       ∃ h ∈ H, h • (s : X) = t := by
   rw [TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
   simp only [Subtype.exists, Subtype.ext_iff, val_smul, Subgroup.mk_smul, exists_prop]
+
+/-- The orbit map of an invariant subset sends the `H`-orbit of `s` to the `G`-orbit of `x` exactly
+when `s` is a translate of `x`. -/
+@[to_additive /-- The orbit map of an invariant subset sends the `H`-orbit of `s` to the `G`-orbit
+of `x` exactly when `s` is a translate of `x`. -/]
+theorem orbitRelQuotientMap_mk_eq_mk_iff {s : S} {x : X} :
+    S.orbitRelQuotientMap (Quotient.mk (orbitRel H S) s) = Quotient.mk (orbitRel G X) x ↔
+      ∃ g : G, (s : X) = g • x := by
+  rw [orbitRelQuotientMap_mk, eq_comm,
+    TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
+  simp only [eq_comm]
+
+/-- An `H`-orbit of `S` lies over the `G`-orbit of `x` exactly when it is the orbit of a translate
+of `x`. -/
+@[to_additive /-- An `H`-orbit of `S` lies over the `G`-orbit of `x` exactly when it is the orbit
+of a translate of `x`. -/]
+theorem orbitRelQuotientMap_eq_mk_iff {q : orbitRel.Quotient H S} {x : X} :
+    S.orbitRelQuotientMap q = Quotient.mk (orbitRel G X) x ↔
+      ∃ (g : G) (s : S), q = Quotient.mk (orbitRel H S) s ∧ (s : X) = g • x := by
+  induction q using Quotient.inductionOn with | h s =>
+  refine ⟨fun h ↦ ?_, fun ⟨g, t, hq, ht⟩ ↦ ?_⟩
+  · obtain ⟨g, hg⟩ := S.orbitRelQuotientMap_mk_eq_mk_iff.mp h
+    exact ⟨g, s, rfl, hg⟩
+  · rw [hq]
+    exact S.orbitRelQuotientMap_mk_eq_mk_iff.mpr ⟨g, ht⟩
 
 variable {S} {T : SubMulAction G X}
 

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Holder.OpenSet.Const
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Complex.TotallyReal.Basic
 import TauCeti.Analysis.Complex.UnitDisc.TotallyRealBoundary.Nonlinear
+import TauCeti.Analysis.Complex.Wirtinger.ConstantForcing
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Straightening
 
 /-!
@@ -46,6 +47,8 @@ transports the result back to `u`.
 ## Main declarations
 
 * `TauCeti.IsForcedDisc`: the equation and the boundary condition for `u ∈ C^{1,α}(D, E)`.
+* `TauCeti.IsForcedDisc.equation_closureExtend`: the equation for the extension to the closed disc.
+* `TauCeti.IsForcedDisc.norm_le`: the image bound, for a forcing which is constant far out.
 * `TauCeti.IsTotallyRealEmbedding.exists_contMDiffAt_isForcedDisc`: the chart `(p, u(1))`.
 * `TauCeti.IsTotallyRealEmbedding.exists_contDiffAt_isForcedDisc_and_eq_iff`: the solutions with a
   fixed value at `1`.
@@ -99,6 +102,35 @@ theorem isForcedDisc_const_iff {ι : N → E} {G : ℂ × E → E} {x : N} :
   · simp [z.property, h z (mem_unitBallOpens_iff_mem_ball.1 z.property)]
   · rw [closureExtend_const _ (by rw [closure_unitBallOpens]; exact sphere_subset_closedBall hw)]
     exact mem_range_self x
+
+/-- On the open disc, a forced disc solves the equation as a map on the closed disc. -/
+theorem IsForcedDisc.equation_closureExtend {ι : N → E} {G : ℂ × E → E}
+    {u : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E} (hu : IsForcedDisc ι G u) {z : ℂ}
+    (hz : z ∈ ball (0 : ℂ) 1) :
+    fderiv ℝ u.closureExtend z 1 + I • fderiv ℝ u.closureExtend z I =
+      G (z, u.closureExtend z) := by
+  have hz' : z ∈ unitBallOpens ℂ := mem_unitBallOpens_iff_mem_ball.2 hz
+  rw [(u.closureExtend_eventuallyEq_extend hz').fderiv_eq, hu.equation ⟨z, hz'⟩,
+    ← u.closureExtend_apply ⟨z, hz'⟩]
+
+/-- **The image bound for forced discs.** If the boundary submanifold `ι(N)` lies in the closed ball
+of radius `C`, and the forcing `G (z, w)` is a constant where `‖w‖ > C`, then every forced disc has
+values in that ball. -/
+theorem IsForcedDisc.norm_le [CompleteSpace E] {ι : N → E} {G : ℂ × E → E}
+    {u : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E} (hu : IsForcedDisc ι G u) {C : ℝ}
+    (hC : ∀ x, ‖ι x‖ ≤ C) {a : E} (ha : ∀ z ∈ ball (0 : ℂ) 1, ∀ w, C < ‖w‖ → G (z, w) = a)
+    (z : unitBallOpens ℂ) : ‖u z‖ ≤ C := by
+  rw [← u.closureExtend_apply z]
+  refine norm_le_of_fderiv_one_add_I_smul_fderiv_I_eq_of_norm_le_sphere
+    (G := fun z w ↦ G (z, w)) one_pos ?_ (fun y hy _ ↦ ?_)
+    (fun y hy _ ↦ hu.equation_closureExtend hy) ha (fun y hy ↦ ?_) z
+    (ball_subset_closedBall (mem_unitBallOpens_iff_mem_ball.1 z.property))
+  · simpa only [closure_unitBallOpens] using
+      continuousOn_closureExtend (k := 0) (convex_unitBallOpens ℂ) u
+  · exact (differentiableOn_closureExtend (k := 0) u).differentiableAt
+      ((unitBallOpens ℂ).isOpen.mem_nhds (mem_unitBallOpens_iff_mem_ball.2 hy))
+  · obtain ⟨x, hx⟩ := hu.boundary y hy
+    exact hx ▸ hC x
 
 /-! ### The equation in straightened coordinates -/
 

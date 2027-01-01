@@ -50,6 +50,8 @@ the non-nilpotent `1`, and `t` maps to a unit of `A₀` without being a unit of 
 ## Main results
 
 * `TauCeti.isRingTowerLimit_ringTowerLimit`: the compatible sequences form a limit.
+* `TauCeti.IsRingTowerLimit.π_surjective`: if all transitions are surjective, then so are the
+  projections of the limit.
 * `TauCeti.IsRingTowerLimit.isUnit_iff_isUnit_π`: in a tower whose transitions reflect units, an
   element of the limit is a unit exactly when its image in `Aₙ` is.
 * `TauCeti.IsRingTowerLimit.isLocalHom`: the projections of such a limit are local homomorphisms.
@@ -143,6 +145,29 @@ theorem π_lift (x : ∀ n, A n) (hx : ∀ n, τ n (x (n + 1)) = x n) (n : ℕ) 
 theorem eq_lift {x : ∀ n, A n} (hx : ∀ n, τ n (x (n + 1)) = x n) {r : R}
     (hr : ∀ n, π n r = x n) : r = h.lift x hx :=
   h.ext fun n => by rw [hr, π_lift]
+
+/-- If all transitions of the tower are surjective, then so are the projections of its limit. -/
+theorem π_surjective (hτ : ∀ n, Function.Surjective (τ n)) (n : ℕ) :
+    Function.Surjective (π n) := fun a => by
+  choose s hs using hτ
+  -- Below level `n` apply the transitions to `a`; above level `n` choose preimages.
+  let x : ∀ m, A m := fun m =>
+    if hm : m ≤ n then Nat.decreasingInduction (motive := fun k _ => A k) (fun k _ b => τ k b) a hm
+    else Nat.leRec (motive := fun k _ => A k) a (fun k _ b => s k b) (Nat.le_of_not_ge hm)
+  have hxn : x n = a := by simp [x]
+  have hup (m : ℕ) (hm : n ≤ m) : x (m + 1) = s m (x m) := by
+    have hx (k : ℕ) (hk : n ≤ k) :
+        x k = Nat.leRec (motive := fun k _ => A k) a (fun k _ b => s k b) hk := by
+      obtain rfl | hlt := hk.eq_or_lt
+      · rw [hxn, Nat.leRec_self]
+      · exact dite_eq_right (Nat.not_le.2 hlt)
+    rw [hx m hm, hx (m + 1) (Nat.le_succ_of_le hm), Nat.leRec_succ _ _ hm]
+  have hx (m : ℕ) : τ m (x (m + 1)) = x m := by
+    obtain hm | hm := Nat.lt_or_ge m n
+    · simp only [x, dite_eq_left hm.le, dite_eq_left (Nat.succ_le_of_lt hm)]
+      exact (Nat.decreasingInduction_succ_left _ _ (Nat.succ_le_of_lt hm) hm.le).symm
+    · rw [hup m hm, hs]
+  exact ⟨h.lift x hx, by rw [π_lift, hxn]⟩
 
 section liftRingHom
 

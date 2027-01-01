@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.TowerLimit
 import Mathlib.CategoryTheory.Functor.OfSequence
 import TauCeti.Algebra.Category.ModuleCat.Tower.Completion
 import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.Nilpotent
 
 /-!
 # The limit of an adic tower of rings
@@ -57,54 +59,56 @@ private theorem moduleTower_transition (n : ℕ) (x : A (n + 1)) :
   rw [ModuleTower.transition_def]
   delta moduleTower
   rw [Functor.ofOpSequence_map_homOfLE_succ]
+  -- The morphism of `moduleTower` is `τ n`, bundled first as an algebra map and then as linear.
   rfl
+
+/-- The projections of the limit ring, assembled into a map to the limit of `moduleTower`. -/
+private noncomputable def limHom : R →ₗ[R] (moduleTower h).lim :=
+  let (n : ℕ) : Algebra R (A n) := (π n).toAlgebra
+  (moduleTower h).limLift (fun n ↦ Algebra.linearMap R (A n)) fun n ↦
+    LinearMap.ext fun r ↦ (moduleTower_transition h n _).trans (h.τ_π n r)
+
+/-- The coordinates of `limHom` are the projections of the limit ring. -/
+private theorem limπ_limHom (n : ℕ) (r : R) :
+    (moduleTower h).limπ n (limHom h r) = (π n r : A n) := by
+  let (n : ℕ) : Algebra R (A n) := (π n).toAlgebra
+  rw [ModuleTower.limπ_apply]
+  exact ModuleTower.coe_limLift_apply _ _ _ r n
 
 /-- The limit ring is the limit of `moduleTower`. -/
 private noncomputable def limEquiv : R ≃ₗ[R] (moduleTower h).lim :=
-  let (n : ℕ) : Algebra R (A n) := (π n).toAlgebra
-  let f : R →ₗ[R] (moduleTower h).lim :=
-    (moduleTower h).limLift (fun n ↦ Algebra.linearMap R (A n)) fun n ↦
-      LinearMap.ext fun r ↦ (moduleTower_transition h n _).trans (h.τ_π n r)
-  have hf (n : ℕ) (r : R) : (moduleTower h).limπ n (f r) = (π n r : A n) := by
-    rw [ModuleTower.limπ_apply]
-    exact ModuleTower.coe_limLift_apply _ _ _ r n
-  LinearEquiv.ofBijective f <| by
-    refine ⟨fun r s hrs ↦ h.ext fun n ↦ (hf n r).symm.trans (hrs ▸ hf n s), fun x ↦ ?_⟩
+  LinearEquiv.ofBijective (limHom h) <| by
+    refine ⟨fun r s hrs ↦ h.ext fun n ↦
+      (limπ_limHom h n r).symm.trans (hrs ▸ limπ_limHom h n s), fun x ↦ ?_⟩
     let y (n : ℕ) : A n := (moduleTower h).limπ n x
     have hy (n : ℕ) : τ n (y (n + 1)) = y n := by
       rw [← moduleTower_transition h]
       exact LinearMap.congr_fun ((moduleTower h).transition_comp_limπ n) x
-    exact ⟨h.lift y hy, (moduleTower h).lim_ext fun n ↦ (hf n _).trans (h.π_lift y hy n)⟩
+    exact ⟨h.lift y hy,
+      (moduleTower h).lim_ext fun n ↦ (limπ_limHom h n _).trans (h.π_lift y hy n)⟩
 
 /-- The coordinates of `limEquiv` are the projections of the limit ring. -/
 private theorem limπ_limEquiv (n : ℕ) (r : R) :
     (moduleTower h).limπ n (limEquiv h r) = (π n r : A n) := by
-  rw [ModuleTower.limπ_apply]
-  exact ModuleTower.coe_limLift_apply _ _ _ r n
+  -- `limEquiv h` is `limHom h` as a function.
+  exact limπ_limHom h n r
 
 include h
-
-/-- Surjective transitions give surjective projections. -/
-private theorem π_surjective_of_transitions (hτ : ∀ n, Function.Surjective (τ n)) (n : ℕ) :
-    Function.Surjective (π n) := fun a ↦ by
-  obtain ⟨x, hx⟩ := (moduleTower h).limπ_surjective (fun k y ↦ by
-    obtain ⟨z, hz⟩ := hτ k y
-    exact ⟨z, (moduleTower_transition h k z).trans hz⟩) n a
-  exact ⟨(limEquiv h).symm x, by rw [← hx, ← limπ_limEquiv h, LinearEquiv.apply_symm_apply]⟩
 
 /-- The image of `J` at level one is the kernel of `A₁ → A₀`. -/
 private theorem map_ker_π_zero_one (hτ : ∀ n, Function.Surjective (τ n)) :
     (RingHom.ker (π 0)).map (π 1) = RingHom.ker (τ 0) := by
   rw [← h.comp_eq 0, ← RingHom.comap_ker,
-    Ideal.map_comap_of_surjective _ (h.π_surjective_of_transitions hτ 1)]
+    Ideal.map_comap_of_surjective _ (h.π_surjective hτ 1)]
 
 variable (hτ : ∀ n, Function.Surjective (τ n))
   (hker : ∀ n, RingHom.ker (τ (n + 1)) =
     (Ideal.map (π (n + 2)) (RingHom.ker (π 0))) ^ (n + 2))
 include hτ hker
 
-/-- An ideal of the limit which contains `J` at level one contains `J` at every positive level. -/
-private theorem map_ker_π_zero_le (K : Ideal R)
+/-- A finitely generated ideal of the limit which contains `J` at level one contains `J` at every
+positive level. -/
+private theorem map_ker_π_zero_le (K : Ideal R) (hKfg : K.FG)
     (hK : (RingHom.ker (π 0)).map (π 1) ≤ K.map (π 1)) (n : ℕ) :
     (RingHom.ker (π 0)).map (π (n + 1)) ≤ K.map (π (n + 1)) := by
   have htr (n : ℕ) (I : Ideal R) : (I.map (π (n + 1))).map (τ n) = I.map (π n) := by
@@ -122,13 +126,10 @@ private theorem map_ker_π_zero_le (K : Ideal R)
       exact sup_le_sup_left (Ideal.pow_le_pow_right (by omega)) _
     have hnil : J ^ (n + 3) = ⊥ := by
       rw [hJ, ← htr (n + 2), ← Ideal.map_pow, ← hker (n + 1), Ideal.map_eq_bot_iff_le_ker]
-    -- Modulo `K`, the ideal `J` is idempotent and nilpotent, hence zero.
-    let q := Ideal.Quotient.mk (K.map (π (n + 2)))
-    have hq : IsIdempotentElem (J.map q) := by
-      refine le_antisymm Ideal.mul_le_left ((Ideal.map_mono hsq).trans_eq ?_)
-      rw [Ideal.map_sup, Ideal.map_quotient_self, bot_sup_eq, Ideal.map_pow, sq]
-    rw [← Ideal.mk_ker (I := K.map (π (n + 2))), ← Ideal.map_eq_bot_iff_le_ker,
-      ← hq.pow_succ_eq (n + 2), ← Ideal.map_pow, hnil, Ideal.map_bot]
+    -- `J` is nilpotent, so `A (n + 2)` is `J`-adically complete and Nakayama's lemma applies.
+    have : IsAdicComplete J (A (n + 2)) :=
+      isAdicComplete_of_pow_smul_eq_bot (k := n + 3) (by simp [hnil])
+    exact Submodule.le_of_le_sup_smul_of_fg (I := J) (hKfg.map _) (by rwa [smul_eq_mul, ← sq])
 
 variable (hfg : (RingHom.ker (τ 0)).FG)
 include hfg
@@ -136,7 +137,7 @@ include hfg
 /-- A finitely generated ideal of the limit has the same image as `J` in each `Aₙ`. -/
 private theorem exists_fg_map_eq : ∃ K : Ideal R, K.FG ∧
     ∀ n, K.map (π n) = (RingHom.ker (π 0)).map (π n) := by
-  have hsurj := h.π_surjective_of_transitions hτ
+  have hsurj := h.π_surjective hτ
   have hone := h.map_ker_π_zero_one hτ
   obtain ⟨s, hs, hspan⟩ := Submodule.fg_def.1 hfg
   choose g hg using hsurj 1
@@ -151,7 +152,7 @@ private theorem exists_fg_map_eq : ∃ K : Ideal R, K.FG ∧
   obtain _ | n := n
   · rw [Ideal.map_eq_bot_iff_le_ker _ |>.2 le_rfl]
     exact bot_le
-  exact h.map_ker_π_zero_le hτ hker K (hone.trans hK1.symm).le n
+  exact h.map_ker_π_zero_le hτ hker K (Submodule.fg_span (hs.image g)) (hone.trans hK1.symm).le n
 
 omit hfg in
 /-- The tower of modules is `K`-adic when `K` has the same images as `J`. -/
@@ -171,8 +172,11 @@ private theorem isAdicSystem_moduleTower (K : Ideal R)
   change _ = (K ^ (n + 1) • ⊤ : Submodule R (A (n + 1)))
   rw [Ideal.smul_top_eq_map]
   refine Submodule.ext fun (x : A (n + 1)) ↦ ?_
-  refine (iff_of_eq (congrArg (· = (0 : A n)) (moduleTower_transition h n x))).trans ?_
-  exact SetLike.ext_iff.1 (hker' n) x
+  -- Identify the term of the functor with `A n`, and `algebraMap R (A (n + 1))` with `π (n + 1)`.
+  change (moduleTower h).transition n x = (0 : A n) ↔ x ∈ (K ^ (n + 1)).map (π (n + 1))
+  rw [moduleTower_transition, ← hker', RingHom.mem_ker]
+  -- The two sides differ only in how membership in the restricted ideal is written.
+  exact Iff.rfl
 
 /-- The limit is complete for a finitely generated ideal whose powers are the kernels. -/
 private theorem exists_fg_ker_π_eq_pow : ∃ K : Ideal R,
