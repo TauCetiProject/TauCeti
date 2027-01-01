@@ -90,18 +90,6 @@ theorem isAnalyticRing_iff_forall_exists_apply_lt_one :
   · obtain ⟨a, h0, h1⟩ := h x
     exact ⟨a, h0.ne', h1.ne⟩
 
-/-- If a point `x` of the Berkovich spectrum takes only the values `0` and `1`, so does the norm
-of its completed residue field `ℋ(x)`: the quotients of values of `x` are dense in `ℋ(x)`. -/
-private theorem norm_residueField_eq_zero_or_eq_one (x : Spectrum A)
-    (hx : ∀ a, x a = 0 ∨ x a = 1) (z : x.toMulRingSeminorm.ResidueField) :
-    ‖z‖ = 0 ∨ ‖z‖ = 1 := by
-  have hclosed : IsClosed {z : x.toMulRingSeminorm.ResidueField | ‖z‖ = 0 ∨ ‖z‖ = 1} :=
-    (isClosed_eq continuous_norm continuous_const).union
-      (isClosed_eq continuous_norm continuous_const)
-  refine x.toMulRingSeminorm.denseRange_residueMap_div.induction_on z hclosed fun c ↦ ?_
-  simp only [norm_div, MulRingSeminorm.norm_residueMap, coe_toMulRingSeminorm]
-  rcases hx c.2 with h | h <;> rcases hx c.1 with h' | h' <;> simp [h, h']
-
 /-- **Analytic rings have nondiscrete residue fields.** A seminormed commutative ring is analytic
 exactly when the completed residue field `ℋ(x)` at every point `x` of its Berkovich spectrum is
 nondiscrete, that is, contains an element of norm greater than `1`. -/
@@ -114,8 +102,8 @@ theorem isAnalyticRing_iff_forall_exists_one_lt_norm_residueField :
     exact (one_lt_inv₀ h0).2 h1
   · by_contra! hx
     obtain ⟨z, hz⟩ := h x
-    rcases norm_residueField_eq_zero_or_eq_one x (fun a ↦ or_iff_not_imp_left.2 (hx a)) z with
-      h | h <;> linarith
+    rcases x.toMulRingSeminorm.norm_residueField_eq_zero_or_eq_one
+      (fun a ↦ or_iff_not_imp_left.2 (hx a)) z with h | h <;> linarith
 
 end Spectrum
 
