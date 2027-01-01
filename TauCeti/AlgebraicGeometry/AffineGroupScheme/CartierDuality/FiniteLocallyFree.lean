@@ -47,6 +47,8 @@ inverse of the double-dual isomorphism `cartierDualDualIso`.
   `coordinateHopfAlgebraCartierDualIso`.
   `cartierDualFunctor_map` computes the dual of a morphism. The forward coordinate comparison
   comes from the unit of the equivalence by `coordinateHopfAlgebraCartierDualIso_hom`.
+* `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.isIso_iff_bijective`: a homomorphism is an
+  isomorphism exactly when its comorphism on coordinate Hopf algebras is bijective.
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso`:
   the comparison with the Hopf spectrum of the coordinate algebra in the ambient affine category.
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.cartierDualDualIso`: the double-dual
@@ -343,6 +345,16 @@ noncomputable abbrev coordinateHopfAlgebra (R : Type u) [CommRing R]
     FiniteLocallyFreeBicommutativeHopfAlgCat.{u} R :=
   (finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
     R).rightOp.inverse.obj (op G)
+
+/-- A homomorphism of finite locally free commutative affine group schemes is an isomorphism
+exactly when its comorphism on coordinate Hopf algebras is bijective. -/
+theorem isIso_iff_bijective {R : Type u} [CommRing R]
+    {G H : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} (f : G ⟶ H) :
+    IsIso f ↔ Function.Bijective
+      ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+        R).rightOp.inverse.map f.op).hom.hom := by
+  rw [← ConcreteCategory.isIso_iff_bijective, ← ObjectProperty.ι_map, isIso_iff_of_reflects_iso,
+    isIso_iff_of_reflects_iso, isIso_op_iff]
 
 /-- The Hopf spectrum of the coordinate Hopf algebra recovers the underlying group scheme
 over `Spec R`. -/
