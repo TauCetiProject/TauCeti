@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 import TauCeti.Analysis.Distribution.Mass.Extension
 import TauCeti.Analysis.Distribution.Rectifiable.OrientedPatch
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Bilipschitz
-import TauCeti.MeasureTheory.Measure.Regular.CompactPieces
+import TauCeti.MeasureTheory.Measure.Regular
 import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 /-!

@@ -30,6 +30,12 @@ an additive Haar measure, every null measurable set contains a σ-compact subset
 (`MeasureTheory.NullMeasurableSet.exists_isSigmaCompact_subset_ae_eq`). This reduces statements
 about measurable sets to statements about compact sets, up to a null set.
 
+If countably many measurable sets have a union of finite measure, then finitely many compact sets,
+each contained in one of them, exhaust the union up to arbitrarily small measure
+(`MeasureTheory.exists_finset_isCompact_measure_iUnion_sdiff_lt`). If the given sets are disjoint,
+then so are the compact pieces. This is how a measure or a current given by countably many charts is
+approximated by finitely many compact charts.
+
 For a weakly regular finite measure, the atoms of a measurable label with finitely many values
 contain closed sets whose union has complement of arbitrarily small measure
 (`Measurable.exists_isClosed_measure_compl_iUnion_le`). This is the closed approximation of a
@@ -78,6 +84,8 @@ measures given only through a domination bound, such as the variation of a sum o
   finite measure transfers to `Additive α` for Borel spaces.
 * `MeasureTheory.NullMeasurableSet.exists_isSigmaCompact_subset_ae_eq`: a null measurable set
   contains a σ-compact subset of full measure.
+* `MeasureTheory.exists_finset_isCompact_measure_iUnion_sdiff_lt`: finitely many compact pieces
+  exhaust a countable union of finite measure, up to arbitrarily small measure.
 * `IsSigmaCompact.exists_isCompact_subset_measure_ne_zero`: a σ-compact set of nonzero measure
   contains a compact set of nonzero measure, for every measure.
 * `MeasureTheory.Measure.MutuallySingular.exists_isCompact_subset_isOpen`: mutually singular
@@ -445,6 +453,36 @@ theorem NullMeasurableSet.exists_isSigmaCompact_subset_ae_eq [OpensMeasurableSpa
         (subset_iUnion (fun p : ℕ × ℕ ↦ K p.1 p.2) (n, k)))).trans (hKμ n k).le
   refine ⟨t, htu.trans hus, isSigmaCompact_iUnion_of_isCompact _ fun p ↦ hK p.1 p.2, ?_⟩
   exact (ae_eq_set.2 ⟨by simp [sdiff_eq_empty.2 htu], hnull⟩).trans hsu
+
+/-- **Finitely many compact pieces exhaust a countable union.** If `μ` is inner regular for compact
+sets and the union of the countably many measurable sets `A i` has finite measure, then for every
+`ε > 0` there are compact sets `C i ⊆ A i` and a finite set `s` of indices such that the part of the
+union outside `⋃ i ∈ s, C i` has measure less than `ε`. -/
+theorem exists_finset_isCompact_measure_iUnion_sdiff_lt {X ι : Type*} [TopologicalSpace X]
+    [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X] [Countable ι] {μ : Measure X}
+    [μ.InnerRegularCompactLTTop] {A : ι → Set X} (hA : ∀ i, MeasurableSet (A i))
+    (hμ : μ (⋃ i, A i) ≠ ∞) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ (C : ι → Set X) (s : Finset ι), (∀ i, IsCompact (C i)) ∧ (∀ i, C i ⊆ A i) ∧
+      μ ((⋃ i, A i) \ ⋃ i ∈ s, C i) < ε := by
+  obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_pos_sum_of_countable' hε ι
+  choose C hCA hC hCδ using fun i ↦ (hA i).exists_isCompact_sdiff_lt
+    (ne_top_of_le_ne_top hμ (measure_mono (subset_iUnion A i))) (hδ i).ne'
+  have hlt : μ ((⋃ i, A i) \ ⋃ i, C i) < ε :=
+    calc μ ((⋃ i, A i) \ ⋃ i, C i) ≤ μ (⋃ i, A i \ C i) := by
+          refine measure_mono ?_
+          rw [iUnion_sdiff]
+          exact iUnion_mono fun i ↦ sdiff_subset_sdiff_right (subset_iUnion C i)
+      _ ≤ ∑' i, δ i := (measure_iUnion_le _).trans (tsum_le_tsum fun i ↦ (hCδ i).le)
+      _ < ε := hδε
+  have hlim := tendsto_measure_iInter_atTop (μ := μ)
+    (s := fun s : Finset ι ↦ (⋃ i, A i) \ ⋃ i ∈ s, C i)
+    (fun s ↦ ((MeasurableSet.iUnion hA).diff
+      (s.measurableSet_biUnion fun i _ ↦ (hC i).measurableSet)).nullMeasurableSet)
+    (fun _ _ h ↦ sdiff_subset_sdiff_right (biUnion_subset_biUnion_left h))
+    ⟨∅, by simpa using hμ⟩
+  rw [← sdiff_iUnion, ← iUnion_eq_iUnion_finset] at hlim
+  obtain ⟨s, hs⟩ := (hlim.eventually_lt_const hlt).exists
+  exact ⟨C, s, hC, hCA, hs⟩
 
 /-- An inner regular measure `ν` carried by a set `U` is at most `ρ` as soon as `ν K ≤ ρ K` for
 every compact `K ⊆ U`. -/
