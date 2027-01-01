@@ -79,13 +79,11 @@ theorem _root_.MeasureTheory.MemLp.enorm_sum_apply_integral_smul_le [Fact (1 ≤
       ≤ ∫⁻ t, ‖∑ i, g i (φ i t • D (x i) t)‖ₑ ∂μ :=
         enorm_sum_apply_integral_le
           (fun i _ ↦ (hφ i).integrable_smul (Lp.memLp (D (x i)))) g
-    _ ≤ ∫⁻ t, ‖(G * H) t‖ₑ ∂μ := by
+    _ ≤ ∫⁻ t, ‖G t‖ₑ * ‖H t‖ₑ ∂μ := by
         refine lintegral_mono fun t ↦ ?_
         simpa [G, H] using hr.enorm_sum_apply_le_lawNorm_mul hs hmean hsecond
           (fun i ↦ φ i t • g i) (fun i ↦ D (x i) t)
-    _ ≤ eLpNorm G s μ * eLpNorm H r μ :=
-        lintegral_eNorm_le_eLpNorm_one.trans
-          (eLpNorm_le_eLpNorm_mul_eLpNorm_ennreal_of_pos one_pos)
+    _ ≤ eLpNorm G s μ * eLpNorm H r μ := TauCeti.lintegral_enorm_mul_enorm_le
     _ ≤ _ := by
         rw [← lawNorm_Lp_eq_eLpNorm_lawNorm hr_top]
         gcongr
@@ -122,7 +120,7 @@ theorem _root_.MeasureTheory.MemLp.enorm_sum_apply_integral_mul_smul_le {a a' b 
   let H (t : Ω) : ℝ≥0∞ := lawNorm u a (fun i ↦ ψ i t • x i)
   calc _ ≤ ∫⁻ t, ‖∑ i, g i ((χ i t * ψ i t) • A t (x i))‖ₑ ∂μ :=
         enorm_sum_apply_integral_le (fun i _ ↦ hint i) g
-    _ ≤ ∫⁻ t, ‖‖‖A t‖‖ₑ * (G * H) t‖ₑ ∂μ := by
+    _ ≤ ∫⁻ t, ‖‖A t‖‖ₑ * ‖(G * H) t‖ₑ ∂μ := by
         refine lintegral_mono fun t ↦ ?_
         calc ‖∑ i, g i ((χ i t * ψ i t) • A t (x i))‖ₑ
             = ‖∑ i, (χ i t • g i) (A t (ψ i t • x i))‖ₑ := by
@@ -133,12 +131,8 @@ theorem _root_.MeasureTheory.MemLp.enorm_sum_apply_integral_mul_smul_le {a a' b 
               gcongr
               exact (A t).lawNorm_comp_le _
           _ = _ := by simp only [eNorm_eq_self, eNorm_norm, Pi.mul_apply]; ring
-    _ ≤ eLpNorm (fun t ↦ ‖A t‖) r μ * eLpNorm (G * H) s μ := by
-        refine lintegral_eNorm_le_eLpNorm_one.trans ?_
-        simpa only [ENNReal.coe_one, one_mul] using
-          eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm_of_pos (p := r) (q := s) (μ := μ)
-            (f := fun t ↦ ‖A t‖) (g := G * H) (fun (y : ℝ) (z : ℝ≥0∞) ↦ ‖y‖ₑ * z) 1
-            (fun hA hGH ↦ (hA.eNorm.mul hGH.aemeasurable).aestronglyMeasurable) (by simp) one_pos
+    _ ≤ eLpNorm (fun t ↦ ‖A t‖) r μ * eLpNorm (G * H) s μ :=
+        TauCeti.lintegral_enorm_mul_enorm_le
     _ ≤ _ := by
         gcongr
         exact eLpNorm_le_eLpNorm_mul_eLpNorm_ennreal_of_pos (ENNReal.HolderConjugate.pos s r)

@@ -17,6 +17,7 @@ import TauCeti.Analysis.Normed.Operator.RBounded.TypeCotype
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.Holder.Split
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousComp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Factorization
 import TauCeti.Probability.Process.JohnNirenberg.UnitSum
 import TauCeti.Probability.RandomSums.IntegralPairing
@@ -138,11 +139,11 @@ theorem exists_familyBound_le_mul_eNorm_of_forall_eq_integral_smul [Fact (1 ≤ 
     refine ⟨K, fun {X _ _ Ω _ μ} D T hT ↦ familyBound_le_mul_eNorm_of_forall_eq_integral_smul
       hu.symmetricLaw one_le_two (hK Y) D fun F hF ↦ ?_⟩
     obtain ⟨φ, hφ, hF⟩ := hT F hF
+    have hφm : MemLp φ ∞ μ := (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
+      (hφ.trans_lt ENNReal.one_lt_top)
     refine ⟨φ, ?_, hF⟩
-    rw [eLpNorm_exponent_top (aestronglyMeasurable_of_eLpNorm_ne_top
-      (ne_top_of_le_ne_top ENNReal.one_ne_top hφ))] at hφ
-    filter_upwards [ae_le_eLpNormEssSup (f := φ) (μ := μ)] with t ht
-    simpa [← ofReal_norm] using ht.trans hφ
+    filter_upwards [hφm.ae_mem_closedBall_of_eLpNorm_top_le ENNReal.one_ne_top hφ] with t ht
+    simpa only [mem_closedBall_zero_iff, ENNReal.toReal_one] using ht
   have hr' : r ≠ ∞ := by
     rcases hr with h | ⟨rfl, -⟩
     exacts [h.ne_top, ENNReal.ofNat_ne_top]
@@ -257,16 +258,11 @@ private theorem exists_familyBound_integralMeans_le_of_cotype [r.HolderConjugate
       = lawNorm u 2 (fun i ↦ ∫ t, φ i t • A t (x i) ∂μ) := by simp only [(hFφ _ _).2]
     _ ≤ ∫⁻ t, lawNorm u 2 (fun i ↦ φ i t • A t (x i)) ∂μ :=
         lawNorm_integral_le_lintegral_lawNorm one_le_two fun i ↦ (hFφ i (x i)).1
-    _ ≤ ∫⁻ t, ‖‖‖A t‖‖ₑ * H t‖ₑ ∂μ := by
+    _ ≤ ∫⁻ t, ‖‖A t‖‖ₑ * ‖H t‖ₑ ∂μ := by
         refine lintegral_mono fun t ↦ ?_
         simpa only [map_smul, eNorm_eq_self, eNorm_norm] using
           (A t).lawNorm_comp_le fun i ↦ φ i t • x i
-    _ ≤ eLpNorm (fun t ↦ ‖A t‖) r μ * eLpNorm H s μ := by
-        refine lintegral_eNorm_le_eLpNorm_one.trans ?_
-        simpa only [ENNReal.coe_one, one_mul] using
-          eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm_of_pos (p := r) (q := s) (μ := μ)
-            (f := fun t ↦ ‖A t‖) (g := H) (fun (y : ℝ) (z : ℝ≥0∞) ↦ ‖y‖ₑ * z) 1
-            (fun hA hH ↦ (hA.eNorm.mul hH.aemeasurable).aestronglyMeasurable) (by simp) one_pos
+    _ ≤ eLpNorm (fun t ↦ ‖A t‖) r μ * eLpNorm H s μ := lintegral_enorm_mul_enorm_le
     _ ≤ eLpNorm (fun t ↦ ‖A t‖) r μ * (C * (1 : ℝ≥0) * lawNorm u 2 x) := by
         gcongr
         exact hC μ φ x 1 (by simpa using hφ)

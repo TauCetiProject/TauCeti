@@ -130,8 +130,7 @@ private theorem ae_enorm_im_inner_le (f : Lp ℂ 2 (volume : Measure E))
   rw [← hdiff, ← hΨs, ← hΨΦ]
   -- The general bound is stated with `RCLike.im`; over `ℂ` it is `Complex.im`.
   simpa only [RCLike.im_to_complex] using L2.enorm_im_inner_le_of_ae_im_inner_eq_zero (𝕜 := ℂ)
-    (w s) (F s) (Lp.aestronglyMeasurable (u s)) (Lp.aestronglyMeasurable (Φ s))
-    (by simpa only [RCLike.im_to_complex] using hs)
+    (w s) (F s) (Lp.aestronglyMeasurable (u s)) (by simpa only [RCLike.im_to_complex] using hs)
 
 /-- **The mass defect of an approximate forcing.** Let `u = S(·) f - i schrodingerRetardedL Φ`
 have a forcing `Φ` with `⟪u(s, x), Φ(s, x)⟫` real, and let `Ψ` be a second forcing, represented by

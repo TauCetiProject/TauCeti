@@ -82,7 +82,12 @@ theorem IsUnitLaw.lawNorm_le_mul_of_forall_enorm_sum_apply_le [q.HolderConjugate
     rw [_root_.map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [← walshCoeff_eq_integral, Pi.smul_apply', _root_.smul_apply, ← map_smul]
-    exact (StrongDual.re_extendRCLike_apply (𝕜 := 𝕜) (walshCoeff G {i}) (z i • x i)).symm
+    simp only [g, StrongDual.extendRCLikeₗᵢ_apply, StrongDual.re_extendRCLike_apply]
+  have hnorm : lawNorm rademacherMeasure r g =
+      lawNorm rademacherMeasure r (fun i ↦ walshCoeff G {i}) := by
+    simpa only [g, LinearIsometryEquiv.coe_toLinearIsometry] using
+      (StrongDual.extendRCLikeₗᵢ (𝕜 := 𝕜) (F := E)).toLinearIsometry.lawNorm_comp
+        fun i ↦ walshCoeff G {i}
   calc ‖∫ ω, G ω (∑ i, walsh {i} ω • z i • x i) ∂uniformOn Set.univ‖ₑ
       ≤ ‖∑ i, (z • g) i (x i)‖ₑ := by
         rw [hpair, ← ofReal_norm, ← ofReal_norm]
@@ -95,9 +100,7 @@ theorem IsUnitLaw.lawNorm_le_mul_of_forall_enorm_sum_apply_le [q.HolderConjugate
         exact hu.lawNorm_le_pi_div_two_mul_rademacherMeasure hr g
     _ = A * (ENNReal.ofReal (π / 2) *
           eLpNorm (rademacherProjection G) r (uniformOn Set.univ)) := by
-        rw [eLpNorm_rademacherProjection_eq_lawNorm]
-        exact congrArg (fun a ↦ A * (ENNReal.ofReal (π / 2) * a)) (LinearIsometry.lawNorm_comp
-          (StrongDual.extendRCLikeₗᵢ (𝕜 := 𝕜) (F := E)).toLinearIsometry _)
+        rw [eLpNorm_rademacherProjection_eq_lawNorm, hnorm]
     _ ≤ A * (ENNReal.ofReal (π / 2) * (C * eLpNorm G r (uniformOn Set.univ))) := by
         gcongr
         exact (rademacherProjection_bound_dual_iff (p := q) (q := r)).2 hC G

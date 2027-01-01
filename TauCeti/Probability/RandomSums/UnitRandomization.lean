@@ -10,6 +10,7 @@ public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.Symmetry
 
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousComp
 import TauCeti.Probability.Independence.PhaseContraction
 
 /-!
@@ -177,19 +178,15 @@ theorem eLpNorm_top_lawNorm_smul_le (hg : TauCeti.SymmetricLaw 𝕜 id g) (hp : 
     [MeasurableSpace Ω] {μ : Measure Ω} {f : ι → Ω → 𝕜} {M : ℝ≥0}
     (hf : ∀ i, eLpNorm (f i) ∞ μ ≤ M) (y : ι → E) :
     eLpNorm (fun t ↦ lawNorm g p (fun i ↦ f i t • y i)) ∞ μ ≤ M * lawNorm g p y := by
-  have hfm (i : ι) : AEStronglyMeasurable (f i) μ :=
-    aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top ENNReal.coe_ne_top (hf i))
-  have hbd (i : ι) : ∀ᵐ t ∂μ, ‖f i t‖ ≤ M := by
-    have h := hf i
-    rw [eLpNorm_exponent_top (hfm i)] at h
-    filter_upwards [ae_le_eLpNormEssSup (f := f i) (μ := μ)] with t ht
-    rw [← coe_nnNorm, NNReal.coe_le_coe, ← ENNReal.coe_le_coe, ← eNorm_eq_nnNorm]
-    exact ht.trans h
-  rw [eLpNorm_exponent_top (aestronglyMeasurable_lawNorm_smul (fun i ↦ (hfm i).aemeasurable) y)]
+  have hfm (i : ι) : MemLp (f i) ∞ μ :=
+    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 ((hf i).trans_lt ENNReal.coe_lt_top)
+  rw [eLpNorm_exponent_top (aestronglyMeasurable_lawNorm_smul
+    (fun i ↦ (hfm i).aestronglyMeasurable.aemeasurable) y)]
   refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
-  filter_upwards [ae_all_iff.2 hbd] with t ht
+  filter_upwards [ae_all_iff.2 fun i ↦
+    (hfm i).ae_mem_closedBall_of_eLpNorm_top_le ENNReal.coe_ne_top (hf i)] with t ht
   rw [eNorm_eq_self]
-  exact lawNorm_smul_le_of_forall_norm_le hg hp ht y
+  exact lawNorm_smul_le_of_forall_norm_le hg hp (fun i ↦ mem_closedBall_zero_iff.1 (ht i)) y
 
 /-- For a field-symmetric coefficient law and `1 ≤ p ≤ ∞`, the random norm of a weighted tuple
 is monotone in the modulus of each weight. Zero weights are allowed, and no moment of `g` is
