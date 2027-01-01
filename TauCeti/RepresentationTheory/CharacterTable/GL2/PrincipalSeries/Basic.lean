@@ -51,14 +51,14 @@ representation is not proved here.
 
 ## Implementation notes
 
-`TauCeti.GL2Borel.linearChar` and `TauCeti.GL2Borel.linearRep` are stated over an arbitrary
-commutative ring `R` for the group — the Borel subgroup itself is defined over any commutative
-ring — and over the weakest coefficients each needs: the character only multiplies values in `kˣ`,
-so it lives over a `CommMonoid k`, while the representation needs a module structure on the line
-and so lives over a `CommSemiring k`. Nothing in the inflation uses finiteness or the complex
-numbers, and neither does its bundled form `TauCeti.GL2BorelRep`, which is therefore stated over a
-`CommRing F`; the field and finiteness hypotheses enter only with `TauCeti.GL2PrincipalSeries`,
-where they supply the finite index that makes induction finite-dimensional.
+The character `TauCeti.GL2Borel.linearChar` is defined with the Borel subgroup in
+`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Borel.lean`. The representation
+`TauCeti.GL2Borel.linearRep` is stated over an arbitrary commutative ring `R` for the group, like
+the Borel subgroup itself, and over a `CommSemiring k`, since it needs a module structure on the
+line. Its bundled form `TauCeti.GL2BorelRep` has complex coefficients but uses no finiteness, and is
+therefore stated over a `CommRing F`; the field and finiteness hypotheses enter only with
+`TauCeti.GL2PrincipalSeries`, where they supply the finite index that makes induction
+finite-dimensional.
 
 The construction is universe-polymorphic in `F`. Although Mathlib's raw induced representation
 has a carrier in the universe of the group, `TauCeti.indFDRep` transports it to an equivalent small

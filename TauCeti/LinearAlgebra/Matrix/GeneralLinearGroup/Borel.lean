@@ -532,7 +532,7 @@ theorem linearChar_unipotentHom (α β : Rˣ →* kˣ) (b : R) :
 
 /-- **The pair of characters is recovered from the character it inflates to.** Restricting along
 the two coordinate embeddings of the split torus returns `α` and `β`, so distinct pairs inflate to
-distinct characters of `B`, hence to non-isomorphic one-dimensional representations. -/
+distinct characters of `B`. -/
 theorem linearChar_inj {α β α' β' : Rˣ →* kˣ} :
     linearChar (R := R) α β = linearChar α' β' ↔ α = α' ∧ β = β' := by
   refine ⟨fun h => ⟨MonoidHom.ext fun a => ?_, MonoidHom.ext fun d => ?_⟩, ?_⟩
@@ -544,8 +544,7 @@ theorem linearChar_inj {α β α' β' : Rˣ →* kˣ} :
     rfl
 
 /-- **The equal-character case is a determinant twist.** When the two characters agree, the Borel
-character is the restriction of `α ∘ det`, the linear character of `GL₂` whose principal series is
-the reducible one. -/
+character is the restriction to `B` of the character `α ∘ det` of `GL₂`. -/
 theorem linearChar_self (α : Rˣ →* kˣ) (g : GL2Borel R) :
     linearChar α α g = α (Matrix.GeneralLinearGroup.det (g : GL (Fin 2) R)) := by
   rw [det_diag, map_mul, linearChar_apply]
