@@ -178,13 +178,6 @@ theorem isUnit_universalMatrix : IsUnit (universalMatrix A a) :=
 variable {A a}
 variable {S : Type*} [CommRing S] [Algebra R S]
 
-/-- An algebra map out of the fixed-basis algebra sends the tautological basis to a fixed basis. -/
-theorem wittFrobeniusMul_map_universalMatrix (f : B →ₐ[R] S) :
-    A.wittFrobeniusMul a ((TruncatedWittVector.map (p := p) n (f : B →+* S)).mapMatrix
-      (universalMatrix A a)) =
-      (TruncatedWittVector.map (p := p) n (f : B →+* S)).mapMatrix (universalMatrix A a) := by
-  simp only [RingHom.mapMatrix_apply, wittFrobeniusMul_map, wittFrobeniusMul_universalMatrix]
-
 /-- Maps out of the fixed-basis algebra are determined by the image of its tautological matrix. -/
 @[ext]
 theorem algHom_ext {f g : B →ₐ[R] S}
@@ -265,10 +258,15 @@ theorem lift_universalMatrix_coeff (Y : Matrix ι ι (TruncatedWittVector p n S)
 def homEquiv :
     (B →ₐ[R] S) ≃ {Y : Matrix ι ι (TruncatedWittVector p n S) //
       A.wittFrobeniusMul a Y = Y ∧ IsUnit Y} where
-  toFun f := ⟨_, wittFrobeniusMul_map_universalMatrix f, (isUnit_universalMatrix A a).map
-    (TruncatedWittVector.map (p := p) n f.toRingHom).mapMatrix⟩
+  toFun f :=
+    ⟨(TruncatedWittVector.map (p := p) n f.toRingHom).mapMatrix (universalMatrix A a),
+      by simp only [RingHom.mapMatrix_apply, AlgHom.toRingHom_eq_coe, wittFrobeniusMul_map,
+        wittFrobeniusMul_universalMatrix],
+      (isUnit_universalMatrix A a).map (TruncatedWittVector.map (p := p) n f.toRingHom).mapMatrix⟩
   invFun Y := lift Y Y.property.1 Y.property.2
-  left_inv f := algHom_ext (map_universalMatrix_lift _ (wittFrobeniusMul_map_universalMatrix f)
+  left_inv f := algHom_ext (map_universalMatrix_lift _
+    (by simp only [RingHom.mapMatrix_apply, AlgHom.toRingHom_eq_coe, wittFrobeniusMul_map,
+      wittFrobeniusMul_universalMatrix])
     ((isUnit_universalMatrix A a).map (TruncatedWittVector.map (p := p) n f.toRingHom).mapMatrix))
   right_inv Y := Subtype.ext (map_universalMatrix_lift Y.val Y.property.1 Y.property.2)
 
