@@ -39,6 +39,8 @@ generation then identifies it with a finite-rank free abelian group.
   geometrically connected, and geometrically reduced.
 * `TauCeti.splitTorusCommHopfAlgProperty.of_groupLikeSetSpan_eq_top`: a reduced connected
   diagonalizable group is a split torus.
+* `TauCeti.torusCommHopfAlgProperty.splitTorusCommHopfAlgProperty_iff_groupLikeSpannedProperty`: a
+  torus is split exactly when its coordinate ring is spanned by its characters.
 * `TauCeti.torusCommHopfAlgProperty_quotient_identityComponent`: in characteristic zero the
   identity component of a diagonalizable closed subgroup is a torus.
 
@@ -164,6 +166,17 @@ theorem splitTorusCommHopfAlgProperty.of_groupLikeSetSpan_eq_top {k : Type u} [F
   have _ : IsMulTorsionFree G := isMulTorsionFree_of_isReduced_monoidAlgebra_of_connectedSpace k G
   exact (splitTorusCommHopfAlgProperty k).prop_of_iso i
     (splitTorusCommHopfAlgProperty_coordinateRing k G)
+
+/-- A torus is split exactly when its coordinate ring is spanned by its characters. -/
+theorem torusCommHopfAlgProperty.splitTorusCommHopfAlgProperty_iff_groupLikeSpannedProperty
+    {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : torusCommHopfAlgProperty k H) :
+    splitTorusCommHopfAlgProperty k H ↔ DiagonalizableGroup.groupLikeSpannedProperty k H := by
+  refine ⟨splitTorusCommHopfAlgProperty.groupLikeSpanned k H, fun hspan ↦ ?_⟩
+  have := (hH.geometricallyReduced k H).isReduced
+  have := (hH.geometricallyConnected k H).connectedSpace
+  exact splitTorusCommHopfAlgProperty.of_groupLikeSetSpan_eq_top H
+    ((DiagonalizableGroup.groupLikeSpannedProperty_iff k H).mp hspan)
 
 /-- **The identity component of a diagonalizable closed subgroup is a torus** in characteristic
 zero. -/

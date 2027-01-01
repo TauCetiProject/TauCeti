@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.SeparableDescent
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CharacterLattice
 public import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
+import TauCeti.Algebra.Bialgebra.GroupLike.Galois
 
 /-!
 # Rational characters and split groups of multiplicative type
@@ -39,6 +41,9 @@ to `χ`.
 * `TauCeti.multiplicativeTypeCommHopfAlgProperty.groupLikeSpannedProperty_iff_forall_smul_eq`: a
   group of multiplicative type is diagonalizable exactly when the Galois action on its geometric
   characters is trivial.
+* `multiplicativeTypeCommHopfAlgProperty.groupLikeSpannedProperty_baseChange_iff_forall_smul_eq`: it
+  becomes diagonalizable over an extension `K` exactly when the absolute Galois automorphisms
+  fixing `K` act trivially on its geometric characters.
 
 ## References
 
@@ -155,6 +160,31 @@ theorem groupLikeSpannedProperty_iff_forall_smul_eq
     refine span_groupLike_eq_top_of_surjective (K := AlgebraicClosure k)
       (fun χ ↦ hH.exists_groupLikeBaseChange_eq_of_forall_smul_eq (htriv · χ)) ?_
     exact hH.span_groupLike_algebraicClosure_eq_top
+
+/-- **A group of multiplicative type becomes diagonalizable over `K` exactly when the absolute
+Galois automorphisms fixing `K` act trivially on its geometric characters.** Here `K` is an
+extension of `k` with an embedding into the algebraic closure; `K / k` need not be separable. -/
+theorem groupLikeSpannedProperty_baseChange_iff_forall_smul_eq
+    (hH : multiplicativeTypeCommHopfAlgProperty k H) (K : Type u) [Field K] [Algebra k K]
+    [Algebra K (AlgebraicClosure k)] [IsScalarTower k K (AlgebraicClosure k)] :
+    DiagonalizableGroup.groupLikeSpannedProperty K
+        (FiniteTypeCommHopfAlgCat.baseChange (K := K) H) ↔
+      ∀ σ : Field.absoluteGaloisGroup k,
+        (∀ a : K, σ • algebraMap K (AlgebraicClosure k) a = algebraMap K (AlgebraicClosure k) a) →
+        ∀ χ : CommHopfAlgCat.geometricCharacterGroup H.obj, σ • χ = χ := by
+  refine ⟨fun h σ hσ χ ↦ Additive.ofMul.injective ?_, fun h ↦ ?_⟩
+  · rw [← CommHopfAlgCat.smul_eq_self_of_split h hσ (.ofMul χ), ← Additive.toMul.injective.eq_iff,
+      CommHopfAlgCat.toMul_smul, toMul_ofMul, toMul_ofMul]
+  have : IsAlgClosure K (AlgebraicClosure k) := ⟨inferInstance, .tower_top (K := k) K⟩
+  have : Normal K (AlgebraicClosure k) := IsAlgClosure.normal K _
+  rw [DiagonalizableGroup.groupLikeSpannedProperty_iff,
+    Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top]
+  refine (span_groupLike_eq_top_iff_forall_smul_eq (L := AlgebraicClosure k)
+    hH.span_groupLike_algebraicClosure_eq_top).mpr fun σ χ ↦ ?_
+  rw [← AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike]
+  refine h _ (fun a ↦ ?_) χ
+  rw [Field.absoluteGaloisGroup.smul_def, MulEquiv.apply_symm_apply,
+    AlgEquiv.restrictScalars_apply, AlgEquiv.commutes]
 
 end multiplicativeTypeCommHopfAlgProperty
 

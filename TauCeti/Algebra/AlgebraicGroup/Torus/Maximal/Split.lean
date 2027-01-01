@@ -36,6 +36,8 @@ the group over an algebraic closure of `F` is given by finitely many coefficient
 
 * `TauCeti.HopfIdeal.exists_splitMaximalTorus_of_splitTorus`: over any field, a split torus which is
   maximal over an algebraic closure is the torus of a chosen split maximal torus.
+* `TauCeti.HopfIdeal.exists_splitMaximalTorus_of_splitTorus_baseChange`: the same after an extension
+  of the field, for a torus defined over the ground field.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_splitMaximalTorus`: over an algebraically closed
   field, every maximal torus is the torus of a chosen split maximal torus, whose rank is the rank
   of the character lattice of the torus.
@@ -157,6 +159,27 @@ section Descent
 
 variable {F : Type u} [Field F] {G : CommHopfAlgCat.{u} F} [Algebra.FiniteType F G]
 
+/-- **A geometrically maximal torus which splits over `K` is the torus of a chosen split maximal
+torus over `K`.** Let `I` cut out a closed subgroup of an affine group `G` of finite type over a
+field `F` which is a maximal torus of `G` over the algebraic closure of `F`, and let `K` be an
+extension of `F` in this algebraic closure. If the subgroup becomes a split torus over `K`, then its
+base change is the torus of a chosen split maximal torus of `G_K`. -/
+theorem HopfIdeal.exists_splitMaximalTorus_of_splitTorus_baseChange {I : HopfIdeal F G}
+    (hI : HopfIdeal.IsMaximalTorus (AlgebraicClosure F)
+      (CommHopfAlgCat.baseChange (K := AlgebraicClosure F) G)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure F) I)) {K : Type u} [Field K]
+    [Algebra F K] [Algebra K (AlgebraicClosure F)] [IsScalarTower F K (AlgebraicClosure F)]
+    (hK : splitTorusCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.baseChange (K := K)
+      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of F G) I))) :
+    ∃ (r : ℕ) (T : SplitMaximalTorus K (CommHopfAlgCat.baseChange (K := K) G) r),
+      T.definingIdeal = CommHopfAlgCat.baseChangeHopfIdeal (K := K) I :=
+  have : Algebra.IsAlgebraic K (AlgebraicClosure F) := .tower_top (K := F) K
+  ⟨_, HopfIdeal.exists_splitMaximalTorus_of_splitTorus
+    ((splitTorusCommHopfAlgProperty K).prop_of_iso
+      (ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIso (K := K) I).symm) hK)
+    ((HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff
+      (E := K) (AlgebraicClosure F)).mpr hI)⟩
+
 /-- **A geometrically maximal torus splits over a finite Galois extension.** Let `I` cut out
 a closed subgroup of an affine group `G` of finite type over a field `F` which is a maximal torus of
 `G` over the algebraic closure of `F`. Then there is a finite Galois extension `E` of `F` over which
@@ -170,12 +193,7 @@ theorem SplitMaximalTorus.exists_finiteGalois_definingIdeal_eq {I : HopfIdeal F 
       T.definingIdeal = CommHopfAlgCat.baseChangeHopfIdeal (K := E) I := by
   obtain ⟨E, hE⟩ := (torusCommHopfAlgProperty.of_quotient_baseChangeHopfIdeal
     (H := FiniteTypeCommHopfAlgCat.of F G) hI.torus).exists_finiteGalois_split
-  have : Algebra.IsAlgebraic E (AlgebraicClosure F) := .tower_top (K := F) E
-  exact ⟨E, _, HopfIdeal.exists_splitMaximalTorus_of_splitTorus
-    ((splitTorusCommHopfAlgProperty E).prop_of_iso
-      (ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIso (K := E) I).symm) hE)
-    ((HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff
-      (E := E) (AlgebraicClosure F)).mpr hI)⟩
+  exact ⟨E, HopfIdeal.exists_splitMaximalTorus_of_splitTorus_baseChange hI hE⟩
 
 /-- **A split maximal torus over an algebraic extension is defined over a finite extension.** Let
 `G` be an affine group of finite type over a field `F`, and `Ω` an algebraic extension of `F`. Every
