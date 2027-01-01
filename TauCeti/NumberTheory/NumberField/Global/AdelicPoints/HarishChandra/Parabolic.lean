@@ -25,10 +25,11 @@ Iwasawa decomposition.
 
 The map depends on `C`, which is an explicit argument of
 `TauCeti.AdelicPoints.parabolicHarishChandra`. It satisfies `H_P(p x) = H_P(p) + H_P(x)` for
-`p ∈ P(𝔸_K)`, but it is not a homomorphism on `G(𝔸_K)`. It is invariant under left
-translation by `P(K)`, by the product formula. It is continuous, and replacing `C` by another
-compact subgroup, or `x` by `x d` with `d` in a compact set, changes `H_P(x)` by an element of a
-fixed compact subset of `a_P`.
+`p ∈ P(𝔸_K)`, but it is in general not a homomorphism on `G(𝔸_K)`. It is invariant under left
+translation by `P(K)`, by the product formula. When the group of rational characters of `P` is
+finitely generated, `H_P` is continuous, and replacing `C` by another compact subgroup `C'` with
+`G(𝔸_K) = P(𝔸_K) C'`, or `x` by `x d` with `d` in a compact set, changes `H_P(x)` by an element of
+a fixed compact subset of `a_P`.
 
 ## Main declarations
 
@@ -38,13 +39,14 @@ fixed compact subset of `a_P`.
 * `TauCeti.AdelicPoints.parabolicHarishChandra_mapDomain_mul`: `H_P(p x) = H_P(p) + H_P(x)`.
 * `TauCeti.AdelicPoints.parabolicHarishChandra_mapDomain_diagonal_mul`: `H_P(γ x) = H_P(x)` for
   `γ ∈ P(K)`.
-* `TauCeti.AdelicPoints.continuous_parabolicHarishChandra`: `H_P` is continuous.
+* `TauCeti.AdelicPoints.continuous_parabolicHarishChandra`: `H_P` is continuous, given
+  `G(𝔸_K) = P(𝔸_K) C` and finitely generated characters.
 * `TauCeti.AdelicPoints.parabolicHarishChandra_eq_zero_iff`: `H_P(x) = 0` exactly for
   `x ∈ P(𝔸_K)^1 C`.
 * `TauCeti.AdelicPoints.map_parabolicHarishChandra`: naturality in `(G, P, C)`, which for
   `P₁ ⊆ P₂` and a fixed `C` says that `H_{P₂}` is the image of `H_{P₁}` in `a_{P₂}`.
 * `TauCeti.AdelicPoints.exists_isCompact_forall_parabolicHarishChandra_mul_sub_mem`: bounded
-  dependence on `C` and on right translation by a compact set.
+  dependence on `C` and on right translation by a compact set, for finitely generated characters.
 
 ## References
 
@@ -78,11 +80,29 @@ def parabolicHarishChandra (φ : H →ₐc[K] HP) (C : Subgroup (AdelicPoints (�
 
 variable {φ : H →ₐc[K] HP} {C : Subgroup (AdelicPoints (𝓞 K) K H)}
 
+/-- The map `H_P` is the extension of the Harish-Chandra map of `P` along `P(𝔸_K) → G(𝔸_K) ⧸ C`. -/
+theorem parabolicHarishChandra_def (x : AdelicPoints (𝓞 K) K H) :
+    parabolicHarishChandra φ C x =
+      Function.extend
+        (fun p : AdelicPoints (𝓞 K) K HP ↦ (φ.mapDomain p : AdelicPoints (𝓞 K) K H ⧸ C))
+        (fun p ↦ (harishChandra K HP p).toAdd) 0 x :=
+  (rfl)
+
+/-- The map `H_P` is zero outside `P(𝔸_K) C`. -/
+theorem parabolicHarishChandra_eq_zero_of_notMem {x : AdelicPoints (𝓞 K) K H}
+    (hx : x ∉ ((φ.mapDomain (A := AdeleRing (𝓞 K) K)).range : Set (AdelicPoints (𝓞 K) K H)) *
+      (C : Set (AdelicPoints (𝓞 K) K H))) :
+    parabolicHarishChandra φ C x = 0 := by
+  rw [parabolicHarishChandra_def, Function.extend_apply', Pi.zero_apply]
+  rintro ⟨q, hq⟩
+  exact hx ⟨_, ⟨q, rfl⟩, _, QuotientGroup.eq.1 hq, mul_inv_cancel_left _ _⟩
+
 /-- The map `H_P` is invariant under right translation by `C`. -/
+@[simp]
 theorem parabolicHarishChandra_mul_of_mem (x : AdelicPoints (𝓞 K) K H)
     {c : AdelicPoints (𝓞 K) K H} (hc : c ∈ C) :
     parabolicHarishChandra φ C (x * c) = parabolicHarishChandra φ C x := by
-  rw [parabolicHarishChandra, parabolicHarishChandra, QuotientGroup.mk_mul_of_mem x hc]
+  rw [parabolicHarishChandra_def, parabolicHarishChandra_def, QuotientGroup.mk_mul_of_mem x hc]
 
 /-- The map `H_P` extends the Harish-Chandra map of `P`. -/
 theorem parabolicHarishChandra_mapDomain (hφ : Function.Surjective φ)
@@ -99,7 +119,7 @@ theorem parabolicHarishChandra_mapDomain (hφ : Function.Surjective φ)
       ((φ.isClosedEmbedding_mapDomain_of_surjective hφ).isCompact_preimage hC) h
     rw [map_mul, map_inv, inv_mul_eq_one] at this
     exact congrArg _ this
-  exact hfac.extend_apply 0 p
+  exact (parabolicHarishChandra_def _).trans (hfac.extend_apply 0 p)
 
 /-- **The defining formula of `H_P`**: `H_P(p c) = H_P(p)` for `p ∈ P(𝔸_K)` and `c ∈ C`. -/
 theorem parabolicHarishChandra_mapDomain_mul_of_mem (hφ : Function.Surjective φ)
@@ -117,7 +137,7 @@ theorem parabolicHarishChandra_mapDomain_mul_of_mem_apply (hφ : Function.Surjec
   rw [parabolicHarishChandra_mapDomain_mul_of_mem hφ hC p hc, harishChandra_apply]
 
 /-- The map `H_P` is zero on `C`. -/
-theorem parabolicHarishChandra_of_mem (hφ : Function.Surjective φ)
+theorem parabolicHarishChandra_eq_zero_of_mem (hφ : Function.Surjective φ)
     (hC : IsCompact (C : Set (AdelicPoints (𝓞 K) K H))) {c : AdelicPoints (𝓞 K) K H}
     (hc : c ∈ C) : parabolicHarishChandra φ C c = 0 := by
   simpa only [map_one, one_mul, toAdd_one] using
@@ -126,9 +146,9 @@ theorem parabolicHarishChandra_of_mem (hφ : Function.Surjective φ)
 /-- The map `H_P` is zero at the identity. -/
 theorem parabolicHarishChandra_one (hφ : Function.Surjective φ)
     (hC : IsCompact (C : Set (AdelicPoints (𝓞 K) K H))) : parabolicHarishChandra φ C 1 = 0 :=
-  parabolicHarishChandra_of_mem hφ hC C.one_mem
+  parabolicHarishChandra_eq_zero_of_mem hφ hC C.one_mem
 
-/-- For `P = G` the map `H_P` is the Harish-Chandra map of `G`, whatever `C` is. -/
+/-- For `P = G` the map `H_P` is the Harish-Chandra map of `G`, for every compact `C`. -/
 theorem parabolicHarishChandra_id (hC : IsCompact (C : Set (AdelicPoints (𝓞 K) K H)))
     (x : AdelicPoints (𝓞 K) K H) :
     parabolicHarishChandra (BialgHom.id K H) C x = (harishChandra K H x).toAdd := by
@@ -141,22 +161,17 @@ theorem parabolicHarishChandra_mapDomain_mul_of_mem_normOne (hφ : Function.Surj
     (hp : p ∈ normOne K HP) (x : AdelicPoints (𝓞 K) K H) :
     parabolicHarishChandra φ C (φ.mapDomain p * x) = parabolicHarishChandra φ C x := by
   rw [← ker_harishChandra, MonoidHom.mem_ker] at hp
-  by_cases hx : ∃ q : AdelicPoints (𝓞 K) K HP,
-      (φ.mapDomain q : AdelicPoints (𝓞 K) K H ⧸ C) = x
-  · obtain ⟨q, hq⟩ := hx
-    obtain ⟨c, hc, rfl⟩ : ∃ c ∈ C, φ.mapDomain q * c = x :=
-      ⟨_, QuotientGroup.eq.1 hq, mul_inv_cancel_left _ _⟩
+  by_cases hx : x ∈ ((φ.mapDomain (A := AdeleRing (𝓞 K) K)).range :
+      Set (AdelicPoints (𝓞 K) K H)) * (C : Set (AdelicPoints (𝓞 K) K H))
+  · obtain ⟨_, ⟨q, rfl⟩, c, hc, rfl⟩ := hx
     rw [← mul_assoc, ← map_mul, parabolicHarishChandra_mapDomain_mul_of_mem hφ hC _ hc,
       parabolicHarishChandra_mapDomain_mul_of_mem hφ hC _ hc, map_mul, hp, one_mul]
   · -- Outside `P(𝔸_K) C` both sides are the junk value.
-    have hx' : ¬ ∃ q : AdelicPoints (𝓞 K) K HP, (φ.mapDomain q : AdelicPoints (𝓞 K) K H ⧸ C) =
-        (φ.mapDomain p * x : AdelicPoints (𝓞 K) K H) := by
-      rintro ⟨q, hq⟩
-      refine hx ⟨p⁻¹ * q, QuotientGroup.eq.2 ?_⟩
-      rw [map_mul, map_inv, mul_inv_rev, inv_inv, mul_assoc]
-      exact QuotientGroup.eq.1 hq
-    rw [parabolicHarishChandra, parabolicHarishChandra, Function.extend_apply' _ _ _ hx,
-      Function.extend_apply' _ _ _ hx', Pi.zero_apply, Pi.zero_apply]
+    rw [parabolicHarishChandra_eq_zero_of_notMem hx, parabolicHarishChandra_eq_zero_of_notMem]
+    intro h
+    obtain ⟨_, ⟨q, rfl⟩, c, hc, hq⟩ := Set.mem_mul.1 h
+    refine hx (Set.mem_mul.2 ⟨_, ⟨p⁻¹ * q, rfl⟩, c, hc, ?_⟩)
+    rw [map_mul, map_inv, mul_assoc, hq, inv_mul_cancel_left]
 
 /-- **Invariance under rational points.** The map `H_P` is invariant under left translation by
 `P(K)`. -/
@@ -186,7 +201,8 @@ private theorem exists_mapDomain_mul_eq (x : AdelicPoints (𝓞 K) K H) :
       (φ.mapDomain p : AdelicPoints (𝓞 K) K H ⧸ C) = x := by
     obtain ⟨_, ⟨p, rfl⟩, c, hc, rfl⟩ := Set.mem_mul.1 (hG ▸ Set.mem_univ x)
     exact ⟨p, (QuotientGroup.mk_mul_of_mem _ hc).symm⟩
-  exact ⟨hx.choose, _, QuotientGroup.eq.1 hx.choose_spec, mul_inv_cancel_left _ _, dite_eq_left hx⟩
+  refine ⟨hx.choose, _, QuotientGroup.eq.1 hx.choose_spec, mul_inv_cancel_left _ _, ?_⟩
+  classical rw [parabolicHarishChandra_def, Function.extend_def, dite_eq_left hx]
 
 /-- **Uniqueness of `H_P`.** Given `G(𝔸_K) = P(𝔸_K) C`, the map `H_P` is the only one with
 `H_P(p c) = H_P(p)` for `p ∈ P(𝔸_K)` and `c ∈ C`. -/
@@ -209,7 +225,8 @@ theorem parabolicHarishChandra_mapDomain_mul (hφ : Function.Surjective φ)
   rw [hq, ← mul_assoc, ← map_mul, parabolicHarishChandra_mapDomain_mul_of_mem hφ hC _ hc, map_mul,
     toAdd_mul]
 
-/-- **Continuity of `H_P`**, when the group of rational characters of `P` is finitely generated. -/
+/-- **Continuity of `H_P`.** Given `G(𝔸_K) = P(𝔸_K) C`, the map `H_P` is continuous when the
+group of rational characters of `P` is finitely generated. -/
 theorem continuous_parabolicHarishChandra [Group.FG (GroupLike K HP)]
     (hφ : Function.Surjective φ) (hC : IsCompact (C : Set (AdelicPoints (𝓞 K) K H))) :
     Continuous (parabolicHarishChandra φ C) := by
@@ -222,9 +239,14 @@ theorem continuous_parabolicHarishChandra [Group.FG (GroupLike K HP)]
     obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective y
     obtain ⟨p, c, hc, rfl, -⟩ := exists_mapDomain_mul_eq hG x
     exact ⟨p, (QuotientGroup.mk_mul_of_mem _ hc).symm⟩
-  refine Continuous.comp (hq.continuous_iff.2 ?_) QuotientGroup.continuous_mk
-  exact (continuous_harishChandra K HP).congr fun p ↦
-    (parabolicHarishChandra_mapDomain hφ hC p).symm
+  -- By right invariance `H_P` factors through a map `F` on `G(𝔸_K) ⧸ C`.
+  obtain ⟨F, hF⟩ : ∃ F : AdelicPoints (𝓞 K) K H ⧸ C → RealCharacterSpace K HP,
+      ∀ x : AdelicPoints (𝓞 K) K H, parabolicHarishChandra φ C x = F x :=
+    ⟨_, parabolicHarishChandra_def⟩
+  refine (Continuous.comp (hq.continuous_iff.2 ?_) QuotientGroup.continuous_mk).congr
+    fun x ↦ (hF x).symm
+  refine (continuous_toAdd.comp (continuous_harishChandra K HP)).congr fun p ↦ ?_
+  rw [Function.comp_apply, Function.comp_apply, ← hF, parabolicHarishChandra_mapDomain hφ hC]
 
 /-- **The zeros of `H_P`**: given `G(𝔸_K) = P(𝔸_K) C`, `H_P(x) = 0` exactly when
 `x ∈ P(𝔸_K)^1 C`. -/
@@ -240,7 +262,7 @@ theorem parabolicHarishChandra_eq_zero_iff (hφ : Function.Surjective φ)
     rwa [← ker_harishChandra, MonoidHom.mem_ker]
   · rintro ⟨_, ⟨p, hp, rfl⟩, c, hc, rfl⟩
     exact (parabolicHarishChandra_mapDomain_mul_of_mem_normOne hφ hC hp c).trans
-      (parabolicHarishChandra_of_mem hφ hC hc)
+      (parabolicHarishChandra_eq_zero_of_mem hφ hC hc)
 
 /-- **Naturality of `H_P`.** Let `G → G'` be a homomorphism with coordinate map `f`, taking the
 subgroup `P` into `P'` through the coordinate map `g`, and the subgroup `C` into the compact
@@ -279,10 +301,11 @@ theorem parabolicHarishChandra_mul_sub_mem_image
   refine ⟨c * d, Set.mul_mem_mul hc rfl, ?_⟩
   rw [hp, mul_assoc, parabolicHarishChandra_mapDomain_mul hG' hφ hC', add_sub_cancel_left]
 
-/-- **Bounded dependence on `C` and on right translation.** Let `C` and `C'` be compact subgroups
-with `G(𝔸_K) = P(𝔸_K) C = P(𝔸_K) C'`, and `D` a compact subset of `G(𝔸_K)`. Then the difference
-of `H_P(x d)`, formed with `C'`, and `H_P(x)`, formed with `C`, stays in a compact subset of `a_P`
-for all `x ∈ G(𝔸_K)` and `d ∈ D`. -/
+/-- **Bounded dependence on `C` and on right translation.** Suppose that the group of rational
+characters of `P` is finitely generated. Let `C` and `C'` be compact subgroups with
+`G(𝔸_K) = P(𝔸_K) C = P(𝔸_K) C'`, and `D` a compact subset of `G(𝔸_K)`. Then the difference of
+`H_P(x d)`, formed with `C'`, and `H_P(x)`, formed with `C`, stays in a compact subset of `a_P` for
+all `x ∈ G(𝔸_K)` and `d ∈ D`. -/
 theorem exists_isCompact_forall_parabolicHarishChandra_mul_sub_mem [Group.FG (GroupLike K HP)]
     {C' : Subgroup (AdelicPoints (𝓞 K) K H)}
     (hG' : ((φ.mapDomain (A := AdeleRing (𝓞 K) K)).range : Set (AdelicPoints (𝓞 K) K H)) *

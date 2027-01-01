@@ -19,9 +19,11 @@ matrix `b` and `c ∈ C`,
 ```
 ⟨H₀(b c), χᵢ⟩ = log ‖bᵢᵢ‖.
 ```
-The two conditions on `C` hold for the standard maximal compact subgroup
-`TauCeti.AdelicPoints.generalLinearMaximalCompact`: it is compact, and `GLₙ(𝔸_K) = Bₙ(𝔸_K) C` by
-`TauCeti.AdelicPoints.range_mapDomain_upperTriangular_mul_generalLinearMaximalCompact`.
+This holds for every compact subgroup `C`. When `C` is the standard maximal compact subgroup
+`TauCeti.AdelicPoints.generalLinearMaxCompact`, every element of `GLₙ(𝔸_K)` is of the form
+`b c`, by the Iwasawa decomposition
+`TauCeti.AdelicPoints.range_mapDomain_upperTriangular_mul_generalLinearMaxCompact_eq_univ`, so
+the formula computes `⟨H₀(x), χᵢ⟩` for all `x ∈ GLₙ(𝔸_K)`.
 
 ## Main declarations
 

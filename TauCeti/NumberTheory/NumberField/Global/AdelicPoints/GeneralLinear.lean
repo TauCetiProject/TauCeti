@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GlobalPoints
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct
 public import TauCeti.Topology.Algebra.RestrictedProduct.Congr.Right
@@ -14,6 +15,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
@@ -50,6 +52,12 @@ correspond to `∏_v GL_ι(𝒪_v)`.
 * `TauCeti.AdelicPoints.pointsMulEquiv_finiteDiagonal`,
   `TauCeti.AdelicPoints.map_pointsMulEquiv_range_finiteDiagonal`: reading points as matrices
   carries the rational diagonal to the diagonal embedding `GLₙ(K) → GLₙ(𝔸_{K,f})`.
+* `TauCeti.AdelicPoints.pointsMulEquiv_finiteProjection`,
+  `TauCeti.AdelicPoints.pointsMulEquiv_localProjection`,
+  `TauCeti.AdelicPoints.pointsMulEquiv_infinitePlaceProjection`: the matrix of a component of an
+  adelic point of `GLₙ` is the component of its matrix.
+* `TauCeti.AdelicPoints.mem_range_mapDomain_upperTriangular_iff`: an adelic point of `GLₙ` comes
+  from the upper triangular subgroup exactly when its components are upper triangular.
 * `IsDedekindDomain.FiniteAdeleRing.generalLinearGroupContinuousMulEquiv`: the same isomorphism on
   invertible matrices over the finite adeles indexed by any finite type `ι`, given by the local
   components (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_apply`); it sends a rational
@@ -69,7 +77,7 @@ correspond to `∏_v GL_ι(𝒪_v)`.
 
 public section
 
-open IsDedekindDomain TensorProduct
+open IsDedekindDomain NumberField TensorProduct
 open scoped RestrictedProduct
 
 namespace TauCeti
@@ -281,6 +289,70 @@ theorem map_pointsMulEquiv_range_finiteDiagonal :
     (GeneralLinear.pointsMulEquiv (R := K) (A := K) n).toMonoidHom
     (GeneralLinear.pointsMulEquiv n).surjective]
   exact congrArg MonoidHom.range (MonoidHom.ext pointsMulEquiv_finiteDiagonal)
+
+/-- The matrix of the finite component of an adelic point of `GLₙ` is the finite component of its
+matrix. -/
+theorem pointsMulEquiv_finiteProjection
+    (x : AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :
+    GeneralLinear.pointsMulEquiv n (finiteProjection R K _ x) =
+      Matrix.GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing K) (FiniteAdeleRing R K))
+        (GeneralLinear.pointsMulEquiv n x) := by
+  rw [finiteProjection_def, GeneralLinear.pointsMulEquiv_mapValue]
+  ext; simp
+
+/-- The matrix of the local component at a finite place `v` of a finite adelic point of `GLₙ` is
+the local component at `v` of its matrix. -/
+theorem pointsMulEquiv_finiteLocalProjection (v : HeightOneSpectrum R)
+    (x : FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :
+    GeneralLinear.pointsMulEquiv n (finiteLocalProjection R K _ v x) =
+      Matrix.GeneralLinearGroup.map (FiniteAdeleRing.proj K v : FiniteAdeleRing R K →+* _)
+        (GeneralLinear.pointsMulEquiv n x) := by
+  rw [finiteLocalProjection_def, GeneralLinear.pointsMulEquiv_mapValue]
+  ext; simp
+
+/-- The matrix of the local component at a finite place `v` of an adelic point of `GLₙ` is the
+local component at `v` of its matrix. -/
+theorem pointsMulEquiv_localProjection (v : HeightOneSpectrum R)
+    (x : AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :
+    GeneralLinear.pointsMulEquiv n (localProjection R K _ v x) =
+      Matrix.GeneralLinearGroup.map (FiniteAdeleRing.proj K v : FiniteAdeleRing R K →+* _)
+        (Matrix.GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing K) (FiniteAdeleRing R K))
+          (GeneralLinear.pointsMulEquiv n x)) := by
+  rw [localProjection_apply, pointsMulEquiv_finiteLocalProjection, pointsMulEquiv_finiteProjection]
+
+/-- The matrix of the local component at an infinite place `w` of an adelic point of `GLₙ` is the
+local component at `w` of its matrix. -/
+theorem pointsMulEquiv_infinitePlaceProjection (w : InfinitePlace K)
+    (x : AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :
+    GeneralLinear.pointsMulEquiv n (infinitePlaceProjection R K _ w x) =
+      Matrix.GeneralLinearGroup.map (Pi.evalRingHom (fun v : InfinitePlace K ↦ v.Completion) w)
+        (Matrix.GeneralLinearGroup.map (RingHom.fst (InfiniteAdeleRing K) (FiniteAdeleRing R K))
+          (GeneralLinear.pointsMulEquiv n x)) := by
+  rw [infinitePlaceProjection_apply, infiniteLocalProjection_def, infiniteProjection_def,
+    GeneralLinear.pointsMulEquiv_mapValue, GeneralLinear.pointsMulEquiv_mapValue]
+  ext; simp
+
+/-- An adelic point of `GLₙ` is a point of the upper triangular subgroup exactly when its components
+at the infinite places and its finite component are upper triangular matrices. -/
+theorem mem_range_mapDomain_upperTriangular_iff
+    {x : AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)} :
+    x ∈ ((GeneralLinear.UpperTriangular.coordinateMap K n).hom.mapDomain
+        (A := AdeleRing R K)).range ↔
+      (∀ w, GeneralLinear.pointsMulEquiv n (infinitePlaceProjection R K _ w x) ∈
+        upperTriangularGroup (Fin n) w.Completion) ∧
+      GeneralLinear.pointsMulEquiv n (finiteProjection R K _ x) ∈
+        upperTriangularGroup (Fin n) (FiniteAdeleRing R K) := by
+  rw [GeneralLinear.UpperTriangular.mem_range_mapDomain_coordinateMap_iff]
+  simp only [pointsMulEquiv_infinitePlaceProjection, pointsMulEquiv_finiteProjection]
+  refine ⟨fun h ↦ ⟨fun w ↦ ?_, ?_⟩, fun ⟨hinf, hfin⟩ ↦ UpperTriangularGroup.mem_iff.2 ?_⟩
+  · rw [← UpperTriangularGroup.coe_map _ ⟨_, h⟩, ← UpperTriangularGroup.coe_map]
+    exact Subtype.property _
+  · rw [← UpperTriangularGroup.coe_map _ ⟨_, h⟩]
+    exact Subtype.property _
+  · intro i j hij
+    refine AdeleRing.ext (fun w ↦ ?_) fun v ↦ ?_
+    · simpa using UpperTriangularGroup.mem_iff.1 (hinf w) hij
+    · simpa using DFunLike.congr_fun (UpperTriangularGroup.mem_iff.1 hfin hij) v
 
 end AdelicPoints
 

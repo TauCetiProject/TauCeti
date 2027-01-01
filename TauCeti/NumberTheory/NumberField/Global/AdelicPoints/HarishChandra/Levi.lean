@@ -47,7 +47,7 @@ variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
   (l : H →ₐc[K] LaurentPolynomial K)
 
 /-- On the Levi subgroup `M = Z(λ)` of `P = P(λ)`, the Harish-Chandra map of `P` is that of `M`. -/
-theorem harishChandra_leviToParabolic
+theorem harishChandra_mapDomain_quotientMapOfLe_leviDefiningHopfIdeal
     (m : AdelicPoints (𝓞 K) K (H ⧸ (leviDefiningHopfIdeal l).toIdeal)) :
     (harishChandra K (H ⧸ (parabolicDefiningHopfIdeal l).toIdeal)
       ((CommHopfAlgCat.quotientMapOfLe (.of K H)
@@ -56,7 +56,7 @@ theorem harishChandra_leviToParabolic
   rw [leviRealCharacterSpaceEquiv_apply, harishChandra_mapDomain, toAdd_ofAdd]
 
 /-- The Harish-Chandra map of `P = P(λ)` is trivial on the unipotent subgroup `N = U(λ)`. -/
-theorem harishChandra_unipotentToParabolic
+theorem harishChandra_mapDomain_quotientMapOfLe_unipotentDefiningHopfIdeal_eq_one
     (n : AdelicPoints (𝓞 K) K (H ⧸ (unipotentDefiningHopfIdeal l).toIdeal)) :
     harishChandra K (H ⧸ (parabolicDefiningHopfIdeal l).toIdeal)
       ((CommHopfAlgCat.quotientMapOfLe (.of K H)
@@ -99,6 +99,7 @@ theorem parabolicHarishChandra_unipotent_mul_levi_mul_of_mem
   rw [h (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l),
     h (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l), ← map_mul,
     parabolicHarishChandra_mapDomain_mul_of_mem (CommHopfAlgCat.mkQuotient_surjective _ _) hC _ hc,
-    map_mul, harishChandra_unipotentToParabolic, one_mul, harishChandra_leviToParabolic]
+    map_mul, harishChandra_mapDomain_quotientMapOfLe_unipotentDefiningHopfIdeal_eq_one, one_mul,
+    harishChandra_mapDomain_quotientMapOfLe_leviDefiningHopfIdeal]
 
 end TauCeti.AdelicPoints

@@ -152,7 +152,7 @@ theorem apply_pow (a : RealCharacterSpace k H) (χ : GroupLike k H) (n : ℕ) :
 theorem apply_prod {k H : Type*} [CommSemiring k] [CommSemiring H] [HopfAlgebra k H] {ι : Type*}
     (a : RealCharacterSpace k H) (s : Finset ι) (χ : ι → GroupLike k H) :
     a (∏ i ∈ s, χ i) = ∑ i ∈ s, a (χ i) :=
-  map_sum (linearEquiv k H a) (fun i ↦ Additive.ofMul (χ i)) s
+  (congrArg (linearEquiv k H a) (ofMul_prod s χ)).trans (map_sum _ _ _)
 
 @[simp]
 theorem zero_apply (χ : GroupLike k H) : (0 : RealCharacterSpace k H) χ = 0 :=

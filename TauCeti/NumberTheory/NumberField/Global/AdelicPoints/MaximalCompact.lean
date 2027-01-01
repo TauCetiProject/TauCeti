@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.MaximalCompact
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Quotient
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ProductLevel
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ReductiveModel
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.MaximalCompact
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Archimedean
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactLevel
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.PermutationGL
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Iwasawa
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Subgroup.MaximalCompact
@@ -71,12 +71,14 @@ subgroup `Bₙ` it gives the Iwasawa decomposition of `GLₙ(𝔸_K)`.
 * `TauCeti.AdelicPoints.exists_isReductive_forall_eq_localPoints`: for a connected reductive group
   in characteristic zero, when every `𝒪_v` is compact, the factors at the finite places outside a
   finite set are the integral points of a reductive model.
-* `TauCeti.AdelicPoints.generalLinearMaximalCompact`,
-  `TauCeti.AdelicPoints.maximal_isCompact_generalLinearMaximalCompact`: the standard maximal
-  compact subgroup of `GLₙ(𝔸_K)`. It contains the permutation matrices
-  (`TauCeti.AdelicPoints.pointsMulEquiv_symm_permutationGL_mem_generalLinearMaximalCompact`).
-* `TauCeti.AdelicPoints.range_mapDomain_upperTriangular_mul_generalLinearMaximalCompact`: the
-  Iwasawa decomposition of `GLₙ(𝔸_K)`.
+* `TauCeti.AdelicPoints.generalLinearMaxCompact`,
+  `TauCeti.AdelicPoints.maximal_isCompact_generalLinearMaxCompact`: the standard maximal compact
+  subgroup of `GLₙ(𝔸_K)`. On matrices it is `K_∞ⁱ × GLₙ(Ô)`
+  (`TauCeti.AdelicPoints.generalLinearMaxCompact_eq_comap_maxCompactProd`), and it contains the
+  permutation matrices
+  (`TauCeti.AdelicPoints.pointsMulEquiv_symm_permutationGL_mem_generalLinearMaxCompact`).
+* `TauCeti.AdelicPoints.range_mapDomain_upperTriangular_mul_generalLinearMaxCompact_eq_univ`:
+  the Iwasawa decomposition of `GLₙ(𝔸_K)`.
 
 ## References
 
@@ -492,8 +494,8 @@ variable (R K n) in
 /-- **The standard maximal compact subgroup of `GLₙ(𝔸_K)`** is `∏_w C_w × ∏_v GLₙ(𝒪_v)`, where
 `C_w` is the orthogonal group `O(n)` at a real place `w` and the unitary group `U(n)` at a complex
 place. It is a maximal compact subgroup when every `𝒪_v` is compact
-(`TauCeti.AdelicPoints.maximal_isCompact_generalLinearMaximalCompact`). -/
-noncomputable def generalLinearMaximalCompact :
+(`TauCeti.AdelicPoints.maximal_isCompact_generalLinearMaxCompact`). -/
+noncomputable def generalLinearMaxCompact :
     Subgroup (AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :=
   placeProduct (fun w ↦ (w.maxCompact (Fin n)).comap (GeneralLinear.pointsMulEquiv n).toMonoidHom)
     fun v ↦ (generalLinear K n (∅ : Set (HeightOneSpectrum R))).localPoints v (Set.notMem_empty v)
@@ -502,8 +504,8 @@ variable (R K n) in
 /-- The standard maximal compact subgroup of `GLₙ(𝔸_K)` is the product over all places of the
 standard maximal compact subgroups at the infinite places and the integral points at the finite
 places. -/
-theorem generalLinearMaximalCompact_def :
-    generalLinearMaximalCompact R K n =
+theorem generalLinearMaxCompact_def :
+    generalLinearMaxCompact R K n =
       placeProduct
         (fun w ↦ (w.maxCompact (Fin n)).comap (GeneralLinear.pointsMulEquiv n).toMonoidHom)
         fun v ↦ (generalLinear K n (∅ : Set (HeightOneSpectrum R))).localPoints v
@@ -513,25 +515,27 @@ theorem generalLinearMaximalCompact_def :
 /-- An adelic point of `GLₙ` lies in the standard maximal compact subgroup exactly when its matrix
 is orthogonal at the real places, unitary at the complex places and in `GLₙ(𝒪_v)` at every finite
 place `v`. -/
-theorem mem_generalLinearMaximalCompact_iff
+@[simp]
+theorem mem_generalLinearMaxCompact_iff
     {x : AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)} :
-    x ∈ generalLinearMaximalCompact R K n ↔
+    x ∈ generalLinearMaxCompact R K n ↔
       (∀ w, GeneralLinear.pointsMulEquiv n (infinitePlaceProjection R K _ w x) ∈
         w.maxCompact (Fin n)) ∧
       ∀ v, GeneralLinear.pointsMulEquiv n (localProjection R K _ v x) ∈
         (Matrix.GeneralLinearGroup.map (n := Fin n)
           (v.adicCompletionIntegers K).subtype).range := by
-  simp only [generalLinearMaximalCompact, mem_placeProduct, mem_localPoints_generalLinear_iff,
+  simp only [generalLinearMaxCompact, mem_placeProduct, mem_localPoints_generalLinear_iff,
     Subgroup.mem_comap, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
 
 variable (R K n) in
 /-- **The standard compact subgroup of `GLₙ(𝔸_K)` is a maximal compact subgroup** when every `𝒪_v`
 is compact. -/
-theorem maximal_isCompact_generalLinearMaximalCompact
+theorem maximal_isCompact_generalLinearMaxCompact
     [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] :
     Maximal (fun P : Subgroup (AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) ↦
       IsCompact (P : Set (AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n))))
-      (generalLinearMaximalCompact R K n) := by
+      (generalLinearMaxCompact R K n) := by
+  rw [generalLinearMaxCompact_def]
   refine ((generalLinear K n ∅).maximal_isCompact_placeProduct_iff Set.finite_empty).2
     ⟨fun w ↦ ?_, fun v ↦ maximal_isCompact_localPoints_generalLinear _, .of_forall fun v ↦ ?_⟩
   · have h : (w.maxCompact (Fin n)).comap (GeneralLinear.pointsMulEquiv n).toMonoidHom =
@@ -544,58 +548,50 @@ theorem maximal_isCompact_generalLinearMaximalCompact
     exact (Subgroup.maximal_isCompact_comap_iff _).2 InfinitePlace.maximal_isCompact_maxCompact
   · rw [level_of_notMem _ (Set.notMem_empty v)]
 
-/-- An adelic point of `GLₙ` whose components at the infinite places and whose finite component are
-upper triangular matrices is a point of the upper triangular subgroup. -/
-private theorem mem_range_mapDomain_upperTriangular
-    {x : AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)}
-    (hinf : ∀ w, GeneralLinear.pointsMulEquiv n (infinitePlaceProjection R K _ w x) ∈
-      upperTriangularGroup (Fin n) w.Completion)
-    (hfin : GeneralLinear.pointsMulEquiv n (finiteProjection R K _ x) ∈
-      upperTriangularGroup (Fin n) (FiniteAdeleRing R K)) :
-    x ∈ ((GeneralLinear.UpperTriangular.coordinateMap K n).hom.mapDomain
-      (A := AdeleRing R K)).range := by
-  have hx : GeneralLinear.pointsMulEquiv n x ∈ upperTriangularGroup (Fin n) (AdeleRing R K) := by
-    rw [UpperTriangularGroup.mem_iff] at hfin ⊢
-    intro i j hij
-    -- `AdeleRing R K` is a type synonym of the product of the infinite and the finite adeles, and
-    -- the infinite adeles one of the product of the completions: compare the components.
-    refine Prod.ext (funext fun w ↦ Eq.trans ?_ (Pi.zero_apply w).symm) ?_
-    · simpa [GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointToGeneralLinear_apply]
-        using (UpperTriangularGroup.mem_iff.1 (hinf w)) hij
-    · simpa [GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointToGeneralLinear_apply]
-        using hfin hij
-  exact ⟨(GeneralLinear.UpperTriangular.pointsMulEquiv K n (A := AdeleRing R K)).symm ⟨_, hx⟩, by
-    rw [GeneralLinear.UpperTriangular.mapDomain_coordinateMap_pointsMulEquiv_symm,
-      MulEquiv.symm_apply_apply]⟩
+variable (R K n) in
+/-- The standard maximal compact subgroup of `GLₙ(𝔸_K)` is compact when every `𝒪_v` is compact. -/
+theorem isCompact_generalLinearMaxCompact
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] :
+    IsCompact (generalLinearMaxCompact R K n :
+      Set (AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n))) :=
+  (maximal_isCompact_generalLinearMaxCompact R K n).1
+
+variable (R K n) in
+/-- Reading adelic points of `GLₙ` as matrices, the standard maximal compact subgroup is the
+subgroup `K_∞ⁱ × GLₙ(Ô)` of `GLₙ(𝔸_K)`. -/
+theorem generalLinearMaxCompact_eq_comap_maxCompactProd :
+    generalLinearMaxCompact R K n =
+      (AdeleRing.maxCompactProd R K (Fin n) (FiniteAdeleRing.integralGL K (Fin n)).range).comap
+        (GeneralLinear.pointsMulEquiv n).toMonoidHom := by
+  ext x
+  simp only [mem_generalLinearMaxCompact_iff, pointsMulEquiv_infinitePlaceProjection,
+    pointsMulEquiv_localProjection, Subgroup.mem_comap, AdeleRing.mem_maxCompactProd_iff,
+    InfiniteAdeleRing.mem_maxCompact_iff, FiniteAdeleRing.mem_range_integralGL_iff_forall_place,
+    MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
 
 /-- Permutation matrices lie in the standard maximal compact subgroup of `GLₙ(𝔸_K)`. -/
-theorem pointsMulEquiv_symm_permutationGL_mem_generalLinearMaximalCompact
+theorem pointsMulEquiv_symm_permutationGL_mem_generalLinearMaxCompact
     (σ : Equiv.Perm (Fin n)) :
     (GeneralLinear.pointsMulEquiv (R := K) (A := AdeleRing R K) n).symm (permutationGL σ) ∈
-      generalLinearMaximalCompact R K n := by
-  refine mem_generalLinearMaximalCompact_iff.2 ⟨fun w ↦ ?_, fun v ↦ ⟨permutationGL σ, ?_⟩⟩
-  · rw [infinitePlaceProjection_apply, infiniteLocalProjection_def, infiniteProjection_def,
-      GeneralLinear.pointsMulEquiv_mapValue, GeneralLinear.pointsMulEquiv_mapValue,
-      MulEquiv.apply_symm_apply, map_permutationGL, map_permutationGL,
-      InfinitePlace.mem_maxCompact_iff, map_permutationGL,
-      mem_unitarySubgroup_GL_iff_mem_unitaryGroup, permutationGL_coe]
-    exact Matrix.permMatrix_mem_unitary _
-  · rw [localProjection_apply, finiteLocalProjection_def, finiteProjection_def,
-      GeneralLinear.pointsMulEquiv_mapValue, GeneralLinear.pointsMulEquiv_mapValue,
-      MulEquiv.apply_symm_apply, map_permutationGL, map_permutationGL, map_permutationGL]
+      generalLinearMaxCompact R K n := by
+  refine mem_generalLinearMaxCompact_iff.2 ⟨fun w ↦ ?_, fun v ↦ ⟨permutationGL σ, ?_⟩⟩
+  · simp only [pointsMulEquiv_infinitePlaceProjection, MulEquiv.apply_symm_apply,
+      map_permutationGL, InfinitePlace.mem_maxCompact_iff, permutationGL_mem_unitarySubgroup]
+  · simp only [pointsMulEquiv_localProjection, MulEquiv.apply_symm_apply, map_permutationGL]
 
 variable (R K n) in
 /-- **The Iwasawa decomposition of `GLₙ(𝔸_K)`**: every adelic point of `GLₙ` is the product of a
 point of the upper triangular subgroup and an element of the standard maximal compact subgroup. -/
-theorem range_mapDomain_upperTriangular_mul_generalLinearMaximalCompact :
+theorem range_mapDomain_upperTriangular_mul_generalLinearMaxCompact_eq_univ :
     (((GeneralLinear.UpperTriangular.coordinateMap K n).hom.mapDomain
         (A := AdeleRing R K)).range :
         Set (AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n))) *
-      (generalLinearMaximalCompact R K n : Set _) = Set.univ := by
+      (generalLinearMaxCompact R K n : Set _) = Set.univ := by
   refine Set.eq_univ_of_forall fun x ↦ ?_
   choose b hb k hk hbk using fun w : InfinitePlace K ↦
     InfinitePlace.exists_mem_upperTriangularGroup_mul_eq
       (GeneralLinear.pointsMulEquiv n (infinitePlaceProjection R K _ w x))
+  -- For the weights `-i`, raising the degree by at least `0` means being upper triangular.
   obtain ⟨u, hu, -⟩ := FiniteAdeleRing.exists_raisesDegree_mul_integralGL K
     (fun i : Fin n ↦ -(i : ℤ)) (GeneralLinear.pointsMulEquiv n (finiteProjection R K _ x)).val
   let c : AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n) :=
@@ -609,16 +605,15 @@ theorem range_mapDomain_upperTriangular_mul_generalLinearMaximalCompact :
   have hcfin : GeneralLinear.pointsMulEquiv n (finiteProjection R K _ c) =
       (FiniteAdeleRing.integralGL K (Fin n) u)⁻¹ := by
     rw [finiteProjection_infinitePlacesFiniteContinuousMulEquiv_symm, MulEquiv.apply_symm_apply]
-  refine ⟨x * c⁻¹, mem_range_mapDomain_upperTriangular (fun w ↦ ?_) ?_, c,
-    mem_generalLinearMaximalCompact_iff.2 ⟨fun w ↦ ?_, fun v ↦ ?_⟩, inv_mul_cancel_right x c⟩
+  refine ⟨x * c⁻¹, mem_range_mapDomain_upperTriangular_iff.2 ⟨fun w ↦ ?_, ?_⟩, c,
+    mem_generalLinearMaxCompact_iff.2 ⟨fun w ↦ ?_, fun v ↦ ?_⟩, inv_mul_cancel_right x c⟩
   · simpa only [map_mul, map_inv, hcinf, ← hbk w, mul_inv_cancel_right] using hb w
   · rw [UpperTriangularGroup.mem_iff, map_mul, map_mul, map_inv, map_inv, hcfin, inv_inv,
       Units.val_mul]
     exact fun i j hij ↦ Matrix.raisesDegree_zero_iff_blockTriangular.1 hu
       (OrderDual.toDual_lt_toDual.2 (neg_lt_neg (Int.ofNat_lt.2 hij)))
   · exact (hcinf w).symm ▸ hk w
-  · rw [localProjection_apply, finiteLocalProjection_def, GeneralLinear.pointsMulEquiv_mapValue,
-      hcfin]
+  · rw [localProjection_apply, pointsMulEquiv_finiteLocalProjection, hcfin]
     exact FiniteAdeleRing.mem_range_integralGL_iff_forall_place.1 (inv_mem ⟨u, rfl⟩) v
 
 end GeneralLinear

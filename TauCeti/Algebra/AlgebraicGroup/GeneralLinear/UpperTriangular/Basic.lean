@@ -25,6 +25,8 @@ The pointwise identifications are assembled into a natural isomorphism of group-
   upper-triangular matrices in `GL_n`.
 * `TauCeti.GeneralLinear.UpperTriangular.pointsMulEquiv`: its points over an `R`-algebra `A` are
   the group `TauCeti.upperTriangularGroup (Fin n) A`.
+* `TauCeti.GeneralLinear.UpperTriangular.mem_range_mapDomain_coordinateMap_iff`: a point of `GL_n`
+  comes from the subgroup exactly when its matrix is upper triangular.
 * `TauCeti.GeneralLinear.UpperTriangular.definingHopfIdeal_toIdeal_le_ker` and
   `TauCeti.GeneralLinear.UpperTriangular.definingHopfIdeal_toIdeal_le_ker_of_isUpperTriangular`:
   a coordinate morphism kills the defining Hopf ideal as soon as it kills the coordinates below
@@ -254,11 +256,30 @@ theorem quotientPointsHom_pointsMulEquiv_symm (g : upperTriangularGroup (Fin n) 
 
 /-- The inclusion of the upper-triangular subgroup into `GL_n`, on points, takes the point attached
 to an upper-triangular matrix to the point attached to the same matrix. -/
+-- `simp↓ high`: otherwise the general simp lemma `BialgHom.mapDomain_apply` rewrites the left-hand
+-- side first.
+@[simp↓ high]
 theorem mapDomain_coordinateMap_pointsMulEquiv_symm (g : upperTriangularGroup (Fin n) A) :
     (coordinateMap R n).hom.mapDomain ((pointsMulEquiv (R := R) (n := n) (A := A)).symm g) =
       (GeneralLinear.pointsMulEquiv (R := R) (A := A) n).symm g.val := by
   rw [← quotientPointsHom_pointsMulEquiv_symm, coordinateMap_def,
     CommHopfAlgCat.coe_quotientPointsHom]
+
+/-- A point of `GL_n` comes from a point of the upper-triangular subgroup exactly when its matrix is
+upper triangular. -/
+-- `simp↓ high`: otherwise `MonoidHom.mem_range'` and `BialgHom.mapDomain_apply` rewrite the
+-- left-hand side first.
+@[simp↓ high]
+theorem mem_range_mapDomain_coordinateMap_iff
+    {g : WithConv (GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] A)} :
+    g ∈ ((coordinateMap R n).hom.mapDomain (A := A)).range ↔
+      GeneralLinear.pointsMulEquiv n g ∈ upperTriangularGroup (Fin n) A := by
+  refine ⟨?_, fun h ↦ ⟨(pointsMulEquiv R n (A := A)).symm ⟨_, h⟩, ?_⟩⟩
+  · rintro ⟨y, rfl⟩
+    obtain ⟨b, rfl⟩ := (pointsMulEquiv R n (A := A)).symm.surjective y
+    rw [mapDomain_coordinateMap_pointsMulEquiv_symm, MulEquiv.apply_symm_apply]
+    exact b.property
+  · rw [mapDomain_coordinateMap_pointsMulEquiv_symm, MulEquiv.symm_apply_apply]
 
 variable {B : Type w'} [CommRing B] [Algebra R B]
 

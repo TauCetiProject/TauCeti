@@ -54,37 +54,37 @@ abbrev AdelicGL2 : Type := AdelicPoints (𝓞 ℚ) ℚ (GeneralLinear.coordinate
 
 /-- The map `H₀` of `GL₂` over `ℚ`, for the upper triangular subgroup and the standard maximal
 compact subgroup. -/
-def borelHeight : AdelicGL2 → RealCharacterSpace ℚ (UpperTriangular.coordinateHopfAlgebra ℚ 2) :=
+abbrev borelHeight : AdelicGL2 → RealCharacterSpace ℚ (UpperTriangular.coordinateHopfAlgebra ℚ 2) :=
   parabolicHarishChandra (UpperTriangular.coordinateMap ℚ 2).hom
-    (generalLinearMaximalCompact (𝓞 ℚ) ℚ 2)
+    (generalLinearMaxCompact (𝓞 ℚ) ℚ 2)
 
 /-- The adelic matrix `diag(a, d)`. -/
-def diag (a d : IdeleGroup (𝓞 ℚ) ℚ) : AdelicGL2 :=
+abbrev diag (a d : IdeleGroup (𝓞 ℚ) ℚ) : AdelicGL2 :=
   (GeneralLinear.pointsMulEquiv 2).symm (Matrix.GeneralLinearGroup.diagonal ![a, d])
 
 /-- The adelic permutation matrix of the transposition. -/
-def weyl : AdelicGL2 := (GeneralLinear.pointsMulEquiv 2).symm (permutationGL (Equiv.swap 0 1))
+abbrev weyl : AdelicGL2 := (GeneralLinear.pointsMulEquiv 2).symm (permutationGL (Equiv.swap 0 1))
 
 /-- The simple root `diag(a, d) ↦ a / d`, as a character of the upper triangular subgroup. -/
-def simpleRoot : GroupLike ℚ (UpperTriangular.coordinateHopfAlgebra ℚ 2) :=
+abbrev simpleRoot : GroupLike ℚ (UpperTriangular.coordinateHopfAlgebra ℚ 2) :=
   UpperTriangular.diagonalGroupLike ℚ 2 0 * (UpperTriangular.diagonalGroupLike ℚ 2 1)⁻¹
 
-private theorem isCompact_maximalCompact :
-    IsCompact (generalLinearMaximalCompact (𝓞 ℚ) ℚ 2 : Set AdelicGL2) :=
-  (maximal_isCompact_generalLinearMaximalCompact (𝓞 ℚ) ℚ 2).prop
-
 /-- `H₀` is continuous. -/
-theorem continuous_borelHeight : Continuous borelHeight :=
-  continuous_parabolicHarishChandra
-    (range_mapDomain_upperTriangular_mul_generalLinearMaximalCompact (𝓞 ℚ) ℚ 2)
-    (weightParabolicCoordinateMap_surjective ℚ _) isCompact_maximalCompact
+theorem continuous_borelHeight : Continuous borelHeight := by
+  rw [borelHeight]
+  exact continuous_parabolicHarishChandra
+    (range_mapDomain_upperTriangular_mul_generalLinearMaxCompact_eq_univ (𝓞 ℚ) ℚ 2)
+    (weightParabolicCoordinateMap_surjective ℚ _)
+    (isCompact_generalLinearMaxCompact (𝓞 ℚ) ℚ 2)
 
 private theorem borelHeight_diag_mul_of_mem (a d : IdeleGroup (𝓞 ℚ) ℚ) {c : AdelicGL2}
-    (hc : c ∈ generalLinearMaximalCompact (𝓞 ℚ) ℚ 2) (i : Fin 2) :
+    (hc : c ∈ generalLinearMaxCompact (𝓞 ℚ) ℚ 2) (i : Fin 2) :
     borelHeight (diag a d * c) (UpperTriangular.diagonalGroupLike ℚ 2 i) =
       Real.log (ideleNorm (![a, d] i) : ℝ≥0) := by
-  have h := parabolicHarishChandra_upperTriangular_diagonalGroupLike isCompact_maximalCompact
+  have h := parabolicHarishChandra_upperTriangular_diagonalGroupLike
+    (isCompact_generalLinearMaxCompact (𝓞 ℚ) ℚ 2)
     (UpperTriangularGroup.diagonalHom ![a, d]) hc i
+  rw [borelHeight, diag]
   rwa [UpperTriangularGroup.diag_diagonalHom, UpperTriangularGroup.coe_diagonalHom] at h
 
 /-- The first coordinate of `H₀(diag(a, d))` is `log ‖a‖`. -/
@@ -107,10 +107,10 @@ theorem simpleRoot_borelHeight_diag (a d : IdeleGroup (𝓞 ℚ) ℚ) :
     borelHeight_diag_zero, borelHeight_diag_one, sub_eq_add_neg]
 
 /-- The idele with the real number `y > 0` at the real place and `1` at the finite places. -/
-def realIdele (y : ℝ≥0ˣ) : IdeleGroup (𝓞 ℚ) ℚ := ideleNormSection ℚ Rat.infinitePlace y
+abbrev realIdele (y : ℝ≥0ˣ) : IdeleGroup (𝓞 ℚ) ℚ := ideleNormSection ℚ Rat.infinitePlace y
 
-private theorem ideleNorm_realIdele (y : ℝ≥0ˣ) : ideleNorm (realIdele y) = y :=
-  ideleNorm_ideleNormSection _ y
+private theorem ideleNorm_realIdele (y : ℝ≥0ˣ) : ideleNorm (realIdele y) = y := by
+  rw [realIdele, ideleNorm_ideleNormSection]
 
 /-- The simple-root coordinate of `H₀(diag(y, 1))` is `log y`. -/
 theorem simpleRoot_borelHeight_diag_realIdele (y : ℝ≥0ˣ) :
@@ -127,13 +127,15 @@ theorem borelHeight_diag_realIdele (y : ℝ≥0ˣ) :
     NNReal.coe_one, Real.log_one]
   exact ⟨rfl, rfl⟩
 
-private theorem weyl_mem : weyl ∈ generalLinearMaximalCompact (𝓞 ℚ) ℚ 2 :=
-  pointsMulEquiv_symm_permutationGL_mem_generalLinearMaximalCompact _
+private theorem weyl_mem : weyl ∈ generalLinearMaxCompact (𝓞 ℚ) ℚ 2 := by
+  rw [weyl]
+  exact pointsMulEquiv_symm_permutationGL_mem_generalLinearMaxCompact _
 
 /-- The permutation matrix `w` has height `0`. -/
-theorem borelHeight_weyl : borelHeight weyl = 0 :=
-  parabolicHarishChandra_of_mem (weightParabolicCoordinateMap_surjective ℚ _)
-    isCompact_maximalCompact weyl_mem
+theorem borelHeight_weyl : borelHeight weyl = 0 := by
+  rw [borelHeight]
+  exact parabolicHarishChandra_eq_zero_of_mem (weightParabolicCoordinateMap_surjective ℚ _)
+    (isCompact_generalLinearMaxCompact (𝓞 ℚ) ℚ 2) weyl_mem
 
 private theorem weyl_mul_diag (a d : IdeleGroup (𝓞 ℚ) ℚ) : weyl * diag a d = diag d a * weyl := by
   rw [weyl, diag, diag, ← map_mul, ← map_mul, permutationGL_mul_diagGL]
@@ -143,10 +145,10 @@ private theorem weyl_mul_diag (a d : IdeleGroup (𝓞 ℚ) ℚ) : weyl * diag a 
 
 private theorem simpleRoot_borelHeight_weyl_mul (y : ℝ≥0ˣ) :
     borelHeight (weyl * diag (realIdele y) 1) simpleRoot = -Real.log (y : ℝ≥0) := by
-  have h : borelHeight (diag 1 (realIdele y) * weyl) = borelHeight (diag 1 (realIdele y)) :=
-    parabolicHarishChandra_mul_of_mem _ weyl_mem
+  have h : borelHeight (diag 1 (realIdele y) * weyl) = borelHeight (diag 1 (realIdele y)) := by
+    rw [borelHeight, parabolicHarishChandra_mul_of_mem _ weyl_mem]
   rw [weyl_mul_diag, h, simpleRoot_borelHeight_diag]
-  simp [ideleNorm_realIdele]
+  simp
 
 /-- The simple-root coordinate of `H₀(w diag(2, 1))`, with `2` at the real place, is `-log 2`. -/
 theorem simpleRoot_borelHeight_weyl_mul_diag :
