@@ -7,10 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.MellinTransform.FractionalIntegral
-import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
-import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.FractionalCalculus.Continuity
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 
 /-!
@@ -18,7 +15,8 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 
 For `μ > 0`, let `I^μ f(x) = Γ(μ)⁻¹ ∫₀^x (x - t)^(μ - 1) f(t) dt`
 (`TauCeti.fractionalIntegral`). Raising the order by `1` gives a primitive, `(I^(μ + 1) f)' = I^μ f`
-for continuous `f`, and the derivative passes to the function up to a boundary term at `0`,
+for continuous `f` (`TauCeti.hasStrictDerivAt_fractionalIntegral_add_one_of_continuousOn`), and by
+integration by parts the derivative passes to the function up to a boundary term at `0`,
 `(I^μ f)'(x) = I^μ f'(x) + x^(μ - 1) f(0) / Γ(μ)`. Hence `I^μ` maps functions of class `C^n` on
 `[0, ∞)` to functions of class `C^n` on `(0, ∞)`, and `D^n I^μ f = I^μ f^(n)` when `f` and its
 derivatives of order less than `n` vanish at `0`.
@@ -27,7 +25,6 @@ derivatives of order less than `n` vanish at `0`.
 
 * `TauCeti.fractionalIntegral_add_one_of_hasDerivAt`: integration by parts,
   `I^(μ + 1) g'(x) = I^μ g(x) - x^μ g(0) / Γ(μ + 1)`.
-* `TauCeti.hasDerivAt_fractionalIntegral_add_one`: `(I^(μ + 1) f)' = I^μ f` for continuous `f`.
 * `TauCeti.hasDerivAt_fractionalIntegral`: the derivative of `I^μ f` for `f` of class `C^1`.
 * `TauCeti.contDiffOn_fractionalIntegral`: `I^μ` preserves the class `C^n`.
 * `TauCeti.iteratedDeriv_fractionalIntegral`: `D^n I^μ f = I^μ f^(n)` for functions with vanishing
@@ -93,117 +90,6 @@ private theorem fractionalIntegral_add_one_of_mem_Icc [CompleteSpace E] {μ T x 
   rw [min_eq_left hx.1, max_eq_right hx.1] at ht
   exact hd t (Ioo_subset_Ioo_right hx.2 ht)
 
-/-- Differentiation under the integral sign in the rescaled fractional integral: the function
-`y ↦ ∫₀¹ v^(μ - 1) g(y - y v) dv`. -/
-private theorem hasDerivAt_integral_rpow_smul_comp_of_continuousOn {μ T x : ℝ} (hμ : 0 < μ)
-    {g f : ℝ → E} (hg : ContinuousOn g (Icc 0 T)) (hd : ∀ t ∈ Ioo 0 T, HasDerivAt g (f t) t)
-    (hf : ContinuousOn f (Icc 0 T)) (hx : x ∈ Ioo 0 T) :
-    HasDerivAt (fun y ↦ ∫ v in (0 : ℝ)..1, v ^ (μ - 1) • g (y - y * v))
-      (∫ v in (0 : ℝ)..1, v ^ (μ - 1) • (1 - v) • f (x - x * v)) x := by
-  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hf
-  have hmem : ∀ y ∈ Ioo 0 T, MapsTo (fun v : ℝ ↦ y - y * v) (Icc 0 1) (Icc 0 T) :=
-    fun y hy v hv ↦ uIcc_subset_Icc (Ioo_subset_Icc_self hy) ⟨le_rfl, (hy.1.trans hy.2).le⟩
-      (by simpa [neg_add_eq_sub] using sub_mul_add_mem_uIcc (a := y) (b := 0) hv)
-  have hcomp : ∀ {h : ℝ → E}, ContinuousOn h (Icc 0 T) → ∀ y ∈ Ioo 0 T,
-      ContinuousOn (fun v : ℝ ↦ h (y - y * v)) (uIcc 0 1) := fun hh y hy ↦ by
-    rw [uIcc_of_le zero_le_one]
-    exact hh.comp (by fun_prop) (hmem y hy)
-  have hpow : IntervalIntegrable (fun v : ℝ ↦ v ^ (μ - 1)) volume 0 1 :=
-    intervalIntegral.intervalIntegrable_rpow' (by linarith)
-  refine (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (bound := fun v ↦ v ^ (μ - 1) * M) (F' := fun y v ↦ v ^ (μ - 1) • (1 - v) • f (y - y * v))
-    (isOpen_Ioo.mem_nhds hx) ?_ (hpow.smul_continuousOn (hcomp hg x hx)) ?_ ?_
-    (hpow.mul_const M) ?_).2
-  · filter_upwards [isOpen_Ioo.mem_nhds hx] with y hy
-    exact (hpow.smul_continuousOn (hcomp hg y hy)).def'.aestronglyMeasurable
-  · exact (hpow.smul_continuousOn
-      ((continuousOn_const.sub continuousOn_id).smul (hcomp hf x hx))).def'.aestronglyMeasurable
-  · refine ae_of_all _ fun v hv y hy ↦ ?_
-    rw [uIoc_of_le zero_le_one] at hv
-    rw [norm_smul_of_nonneg (Real.rpow_nonneg hv.1.le _),
-      norm_smul_of_nonneg (sub_nonneg.2 hv.2)]
-    have hb := hM _ (hmem y hy (Ioc_subset_Icc_self hv))
-    have h1 : (1 - v) * ‖f (y - y * v)‖ ≤ M := by
-      nlinarith [norm_nonneg (f (y - y * v)), hv.1]
-    exact mul_le_mul_of_nonneg_left h1 (Real.rpow_nonneg hv.1.le _)
-  · -- the endpoint `v = 1`, where `y - y v = 0`, is a null set
-    filter_upwards [(countable_singleton (1 : ℝ)).ae_notMem volume] with v hv1 hv y hy
-    rw [uIoc_of_le zero_le_one] at hv
-    have hv1 : v < 1 := lt_of_le_of_ne hv.2 hv1
-    have hy' : y - y * v ∈ Ioo 0 T := ⟨by nlinarith [hy.1], by nlinarith [hy.1, hy.2, hv.1]⟩
-    have hin : HasDerivAt (fun z : ℝ ↦ z - z * v) (1 - v) y := by
-      simpa using (hasDerivAt_id' y).fun_sub ((hasDerivAt_id' y).mul_const v)
-    exact ((hd _ hy').scomp y hin).const_smul _
-
-/-- Splitting `v^(μ - 1) = v^(μ - 1) (1 - v) + v^μ` in the rescaled fractional integral expresses
-`I^μ f(x)` through the integral with the extra factor `1 - v` and `I^(μ + 1) f(x)`. -/
-private theorem fractionalIntegral_eq_of_one_sub {μ x : ℝ} (hμ : 0 ≤ μ) {f : ℝ → E}
-    (hf : ContinuousOn f (uIcc 0 x)) :
-    x ^ μ • (Real.Gamma μ)⁻¹ • (∫ v in (0 : ℝ)..1, v ^ (μ - 1) • (1 - v) • f (x - x * v)) +
-      (μ / x) • fractionalIntegral (μ + 1) f x = fractionalIntegral μ f x := by
-  rcases hμ.eq_or_lt with rfl | hμ
-  · simp
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp [fractionalIntegral_def, Real.zero_rpow hμ.ne']
-  have hc : ContinuousOn (fun v : ℝ ↦ f (x - x * v)) (uIcc 0 1) := by
-    refine hf.comp (by fun_prop) fun v hv ↦ ?_
-    rw [uIcc_of_le zero_le_one] at hv
-    simpa [neg_add_eq_sub, uIcc_comm] using sub_mul_add_mem_uIcc (a := x) (b := 0) hv
-  have hsplit : ∫ v in (0 : ℝ)..1, v ^ (μ - 1) • (1 - v) • f (x - x * v) =
-      (∫ v in (0 : ℝ)..1, v ^ (μ - 1) • f (x - x * v)) -
-        ∫ v in (0 : ℝ)..1, v ^ (μ + 1 - 1) • f (x - x * v) := by
-    rw [← intervalIntegral.integral_sub
-      ((intervalIntegral.intervalIntegrable_rpow' (by linarith)).smul_continuousOn hc)
-      ((intervalIntegral.intervalIntegrable_rpow' (by linarith)).smul_continuousOn hc)]
-    refine intervalIntegral.integral_congr_ae (ae_of_all _ fun v hv ↦ ?_)
-    rw [uIoc_of_le zero_le_one] at hv
-    rw [add_sub_right_comm, Real.rpow_add_one hv.1.ne', sub_smul, one_smul, smul_sub, mul_smul]
-  have hcoef : μ / x * (x ^ (μ + 1) * (Real.Gamma (μ + 1))⁻¹) = x ^ μ * (Real.Gamma μ)⁻¹ := by
-    have hΓ := (Real.Gamma_pos_of_pos hμ).ne'
-    rw [Real.rpow_add_one hx, Real.Gamma_add_one hμ.ne']
-    field_simp
-  rw [hsplit, fractionalIntegral_eq_rpow_smul_integral, fractionalIntegral_eq_rpow_smul_integral]
-  simp only [smul_smul, hcoef, smul_sub, sub_add_cancel]
-
-/-- Raising the order of the fractional integral by `1` gives a primitive: for `μ > 0` and `f`
-continuous on `[0, T]`, `(I^(μ + 1) f)'(x) = I^μ f(x)` at every `x ∈ (0, T)`. -/
-theorem hasDerivAt_fractionalIntegral_add_one {μ T x : ℝ} (hμ : 0 < μ) {f : ℝ → E}
-    (hf : ContinuousOn f (Icc 0 T)) (hx : x ∈ Ioo 0 T) :
-    HasDerivAt (fractionalIntegral (μ + 1) f) (fractionalIntegral μ f x) x := by
-  by_cases hE : CompleteSpace E
-  swap
-  · simp only [fractionalIntegral_of_not_completeSpace hE, Pi.zero_apply]
-    exact hasDerivAt_zero x
-  -- `I^(μ + 1) f = I^μ G` for the primitive `G` of `f` that vanishes at `0`
-  set G : ℝ → E := fun y ↦ ∫ t in (0 : ℝ)..y, f t with hG
-  have hT : (0 : ℝ) ≤ T := (hx.1.trans hx.2).le
-  have hsub : ∀ y ∈ Ioo 0 T, uIcc 0 y ⊆ Icc 0 T := fun y hy ↦ by
-    rw [uIcc_of_le hy.1.le]
-    exact Icc_subset_Icc_right hy.2.le
-  have hGd : ∀ y ∈ Ioo 0 T, HasDerivAt G (f y) y := fun y hy ↦
-    hf.integral_hasDerivAt_of_mem_Ioo hy
-  have hGc : ContinuousOn G (Icc 0 T) := by
-    have := intervalIntegral.continuousOn_primitive_interval (μ := volume) (f := f) (a := 0)
-      (b := T) (by rw [uIcc_of_le hT]; exact hf.integrableOn_Icc)
-    rwa [uIcc_of_le hT] at this
-  have hIG : ∀ y ∈ Ioo 0 T, fractionalIntegral (μ + 1) f y = fractionalIntegral μ G y := by
-    intro y hy
-    simpa [hG] using fractionalIntegral_add_one_of_mem_Icc hμ hGc hGd hf
-      (Ioo_subset_Icc_self hy)
-  have hJ := (Real.hasDerivAt_rpow_const (p := μ) (Or.inl hx.1.ne')).smul
-    ((hasDerivAt_integral_rpow_smul_comp_of_continuousOn hμ hGc hGd hf hx).const_smul
-      (Real.Gamma μ)⁻¹)
-  refine (hJ.congr_of_eventuallyEq ?_).congr_deriv ?_
-  · filter_upwards [isOpen_Ioo.mem_nhds hx] with y hy
-    rw [hIG y hy, fractionalIntegral_eq_rpow_smul_integral, Pi.smul_apply', Pi.smul_apply]
-  · -- the coefficient identity `μ x^(μ - 1) = (μ / x) x^μ`
-    have hc : μ * x ^ (μ - 1) = μ / x * x ^ μ := by
-      rw [Real.rpow_sub_one hx.1.ne']
-      ring
-    rw [← fractionalIntegral_eq_of_one_sub hμ.le (hf.mono (hsub x hx)), hIG x hx,
-      fractionalIntegral_eq_rpow_smul_integral μ G x]
-    simp only [Pi.smul_apply, hc, mul_smul]
-
 /-- The derivative of the fractional integral of order `μ ≥ 0`: for `g` continuous on `[0, T]` with
 a derivative `g'` on `(0, T)` that is continuous on `[0, T]`,
 `(I^μ g)'(x) = I^μ g'(x) + x^(μ - 1) g(0) / Γ(μ)` at every `x ∈ (0, T)`. For `μ = 0` all terms are
@@ -217,8 +103,8 @@ theorem hasDerivAt_fractionalIntegral [CompleteSpace E] {μ T x : ℝ} (hμ : 0 
   · simpa [funext (fractionalIntegral_zero g)] using hasDerivAt_const x (0 : E)
   have hpow := (((Real.hasDerivAt_rpow_const (p := μ) (Or.inl hx.1.ne')).const_mul
     (Real.Gamma (μ + 1))⁻¹).smul_const (g 0))
-  refine (((hasDerivAt_fractionalIntegral_add_one hμ hg' hx).add hpow).congr_of_eventuallyEq
-    ?_).congr_deriv ?_
+  refine (((hasStrictDerivAt_fractionalIntegral_add_one_of_continuousOn hμ hg' hx).hasDerivAt.add
+    hpow).congr_of_eventuallyEq ?_).congr_deriv ?_
   · filter_upwards [isOpen_Ioo.mem_nhds hx] with y hy
     rw [Pi.add_apply, fractionalIntegral_add_one_of_mem_Icc hμ hg hd hg'
       (Ioo_subset_Icc_self hy), sub_add_cancel]

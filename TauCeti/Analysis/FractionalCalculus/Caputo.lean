@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.FractionalCalculus.RiemannLiouvilleDeriv
 import TauCeti.Analysis.Calculus.Taylor.Basic
+import TauCeti.Analysis.FractionalCalculus.Continuity
 import TauCeti.Analysis.FractionalCalculus.Deriv
 import TauCeti.Topology.Instances.RealVectorSpace
 
@@ -116,10 +117,10 @@ theorem caputoDeriv_eq_fractionalIntegral {α : ℝ} {m : ℕ} (hm : (m : ℝ) -
     caputoDeriv α f x = fractionalIntegral (m - α) (iteratedDerivWithin m f (Ici 0)) x := by
   obtain _ | n := m
   · have hα : α < 0 := by simpa using hm'
-    have hd := hasDerivAt_fractionalIntegral_add_one (μ := -α) (T := x + 1) (by linarith)
-      (hf.continuousOn.mono Icc_subset_Ici_self) ⟨hx, lt_add_one x⟩
+    have hd := hasStrictDerivAt_fractionalIntegral_add_one_of_continuousOn (μ := -α) (T := x + 1)
+      (by linarith) (hf.continuousOn.mono Icc_subset_Ici_self) ⟨hx, lt_add_one x⟩
     simpa [caputoDeriv_def, riemannLiouvilleDeriv_def, Nat.ceil_eq_zero.2 hα.le,
-      Nat.floor_of_nonpos hα.le, sub_eq_neg_add] using hd.deriv
+      Nat.floor_of_nonpos hα.le, sub_eq_neg_add] using hd.hasDerivAt.deriv
   have hceil : ⌈α⌉₊ = n + 1 := (Nat.ceil_eq_iff n.succ_ne_zero).2 ⟨by simpa using hm, hm'.le⟩
   have hfloor : ⌊α⌋₊ = n := by
     have hn : (n : ℝ) < α := by simpa using hm

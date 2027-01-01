@@ -37,6 +37,8 @@ on `(0, T]`, and `I^(μ + 1) f` has derivative `I^μ f` on `(0, T)`.
 * `TauCeti.hasStrictDerivAt_fractionalIntegral_add_one` gives the strict derivative
   `(I^(μ + 1) f)' = I^μ f` for `μ > 0` and integrable `f` at interior points where `I^μ f`
   is continuous. This gives the differentiation step in the Riemann–Liouville inverse laws.
+* `TauCeti.hasStrictDerivAt_fractionalIntegral_add_one_of_continuousOn`: for `μ > 0` and `f`
+  continuous on `[0, T]`, `(I^(μ + 1) f)' = I^μ f` on `(0, T)`.
 * `TauCeti.hasStrictDerivAt_fractionalIntegral_add_one_of_one_le`: for `μ ≥ 1` and integrable
   `f` on `(0, T]`, `(I^(μ + 1) f)' = I^μ f` on `(0, T)`.
 * `IntervalIntegrable.ae_hasDerivAt_fractionalIntegral_one` gives `(I^1 f)' = f` almost everywhere
@@ -199,6 +201,15 @@ theorem hasStrictDerivAt_fractionalIntegral_add_one {μ T x : ℝ} (hμ : 0 < μ
   filter_upwards [Ioo_mem_nhds hx.1 hx.2] with y hy
   rw [add_comm μ 1, ← fractionalIntegral_one, fractionalIntegral_fractionalIntegral one_pos
     hμ hf (Or.inl (by linarith)) (Ioo_subset_Ioc_self hy)]
+
+/-- For `μ > 0` and `f` continuous on `[0, T]`, `I^(μ + 1) f` has strict derivative `I^μ f`
+throughout `(0, T)`. -/
+theorem hasStrictDerivAt_fractionalIntegral_add_one_of_continuousOn {μ T x : ℝ} (hμ : 0 < μ)
+    {f : ℝ → E} (hf : ContinuousOn f (Icc 0 T)) (hx : x ∈ Ioo 0 T) :
+    HasStrictDerivAt (fractionalIntegral (μ + 1) f) (fractionalIntegral μ f x) x :=
+  hasStrictDerivAt_fractionalIntegral_add_one hμ
+    (hf.integrableOn_Icc.mono_set Ioc_subset_Icc_self) hx
+    ((continuousOn_fractionalIntegral hμ.le hf).continuousAt (Icc_mem_nhds hx.1 hx.2))
 
 /-- At orders `μ ≥ 1` integrability alone gives strict differentiability of `I^(μ + 1) f`
 with derivative `I^μ f` throughout `(0, T)`. -/

@@ -172,7 +172,7 @@ theorem riemannLiouvilleDeriv_sub_of_contDiffOn {α : ℝ} {n : ℕ} (hα : α �
       riemannLiouvilleDeriv α f x - riemannLiouvilleDeriv α g x := by
   by_cases hE : CompleteSpace E
   swap
-  · simp [riemannLiouvilleDeriv_def, fractionalIntegral_of_not_completeSpace hE, Pi.zero_def]
+  · simp [riemannLiouvilleDeriv_of_not_completeSpace hE]
   rcases hα.eq_or_lt with rfl | hα
   · rw [riemannLiouvilleDeriv_natCast _ hf.continuousOn hx,
       riemannLiouvilleDeriv_natCast _ hg.continuousOn hx,
