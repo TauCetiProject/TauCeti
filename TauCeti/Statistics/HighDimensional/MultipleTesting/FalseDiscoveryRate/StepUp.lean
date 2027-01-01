@@ -24,8 +24,8 @@ namespace TauCeti
 
 variable {m : ℕ} {β : ℕ → ℝ} {α : ℝ}
 
-/-- The step-up false discovery proportion as a sum over the true null hypotheses and the
-possible values of the step-up count. -/
+/-- For nondecreasing `β` and `0 ≤ α`, the step-up false discovery proportion is a sum over
+the true null hypotheses and the positive values of the step-up count. -/
 theorem falseDiscoveryProportion_stepUpRejections_eq_sum (hβ : Monotone β)
     (hα : 0 ≤ α) (I₀ : Finset (Fin m))
     (x : Fin m → ℝ) :
@@ -49,7 +49,8 @@ theorem falseDiscoveryProportion_stepUpRejections_eq_sum (hβ : Monotone β)
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {p : Ω → Fin m → ℝ} {I₀ : Finset (Fin m)}
 
-/-- The step-up false discovery rate as a weighted sum of joint probabilities. -/
+/-- For nondecreasing `β` and `0 ≤ α`, the step-up false discovery rate of an almost everywhere
+measurable family of p-values under a finite measure is a weighted sum of joint event measures. -/
 theorem integral_falseDiscoveryProportion_stepUpRejections_eq_sum [IsFiniteMeasure μ]
     (hβ : Monotone β) (hp : AEMeasurable p μ) (hα : 0 ≤ α) :
     ∫ ω, falseDiscoveryProportion I₀ (stepUpRejections β α (p ω)) ∂μ =

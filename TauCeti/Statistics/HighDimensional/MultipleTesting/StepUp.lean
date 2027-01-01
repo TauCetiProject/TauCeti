@@ -153,8 +153,9 @@ theorem one_le_stepUpCount_of_le {β : ℕ → ℝ} {α : ℝ} {x : Fin m → �
     (hx : x i ≤ α * β 1 / m) : 1 ≤ stepUpCount β α x :=
   le_stepUpCount β α x (card_pos.2 ⟨i, mem_filter.2 ⟨mem_univ _, hx⟩⟩)
 
-/-- If both the old and new p-values meet the threshold at `k`, updating that coordinate
-preserves the event that the step-up count equals `k`. -/
+/-- For nondecreasing `β` and `0 ≤ α`, if both the old and new values of coordinate `i` are
+at most `α * β k / m`, then updating that coordinate preserves the event that the step-up
+count equals `k`. -/
 theorem stepUpCount_update_eq_iff {β : ℕ → ℝ} (hβ : Monotone β) {α : ℝ} (hα : 0 ≤ α)
     {x : Fin m → ℝ} {i : Fin m} {y : ℝ} {k : ℕ} (hx : x i ≤ α * β k / m)
     (hy : y ≤ α * β k / m) :
