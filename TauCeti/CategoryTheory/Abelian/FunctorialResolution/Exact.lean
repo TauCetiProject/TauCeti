@@ -109,11 +109,8 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasCokernels C]
 /-- If the cokernel functor preserves homology, cosyzygies preserve short exact sequences. -/
 theorem shortExact_map_cosyzygyFunctor [ι.cokernelFunctor.PreservesZeroMorphisms]
     [ι.cokernelFunctor.PreservesHomology] {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ) :
-    (S.map (ι.cosyzygyFunctor n)).ShortExact := by
-  have := hS.exact.hasZeroObject
-  have := hS.mono_f
-  have := hS.epi_g
-  exact hS.map (ι.cosyzygyFunctor n)
+    (S.map (ι.cosyzygyFunctor n)).ShortExact :=
+  hS.map_of_preservesHomology (ι.cosyzygyFunctor n)
 
 end ShortExact
 
@@ -155,11 +152,8 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasCokernels C]
 
 /-- If `G` and `X ↦ coker (ι_X)` preserve homology, resolutions preserve short exact sequences. -/
 theorem shortExact_map_resolution {S : ShortComplex C} (hS : S.ShortExact) :
-    (S.map ι.resolution).ShortExact := by
-  have := hS.exact.hasZeroObject
-  have := hS.mono_f
-  have := hS.epi_g
-  exact hS.map ι.resolution
+    (S.map ι.resolution).ShortExact :=
+  hS.map_of_preservesHomology ι.resolution
 
 end ShortExactResolution
 
