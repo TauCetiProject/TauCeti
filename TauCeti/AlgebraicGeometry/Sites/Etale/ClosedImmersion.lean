@@ -181,17 +181,7 @@ variable [IsClosedImmersion i] (A : Type*) [Category* A]
 
 /-- **Direct image along a closed immersion is fully faithful** on small étale sheaves. -/
 noncomputable def fullyFaithfulSmallEtalePushforward : (i.smallEtalePushforward A).FullyFaithful :=
-  have : (i.smallEtalePushforward A).Full :=
-    Functor.IsCoverDense.full_sheafPushforwardContinuous _ _ _
-  have : (i.smallEtalePushforward A).Faithful :=
-    Functor.IsCoverDense.faithful_sheafPushforwardContinuous _ _ _
   .ofFullyFaithful _
-
-instance full_smallEtalePushforward : (i.smallEtalePushforward A).Full :=
-  (i.fullyFaithfulSmallEtalePushforward A).full
-
-instance faithful_smallEtalePushforward : (i.smallEtalePushforward A).Faithful :=
-  (i.fullyFaithfulSmallEtalePushforward A).faithful
 
 end FullyFaithful
 
