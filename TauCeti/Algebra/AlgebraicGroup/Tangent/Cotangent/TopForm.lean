@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 public import TauCeti.LinearAlgebra.Determinant.BaseChange
+import TauCeti.LinearAlgebra.ExteriorPower.Basis
 
 /-!
 # The line of invariant top-degree forms of an affine group
@@ -55,6 +56,9 @@ This file proves the three basic properties of this line, for a finite free cota
   (`TauCeti.HopfAlgebra.detLineCongr_cotangentSpaceEquiv_pointConjugationBialgEquiv_inv_apply`),
   which gives the formula `R_g^* ω = det (Ad g)⁻¹ ω`. The comparison of right translation of
   Kähler differentials with this action at the identity is not formalized here.
+
+Every element of the line is `c • dt₁ ∧ ⋯ ∧ dt_d` for functions `t₁, …, t_d` whose differentials
+are a basis of `ω` (`TauCeti.Bialgebra.exists_eq_smul_ιMulti_cotangentMap`).
 
 For a group of finite type over a field the cotangent space is finite-dimensional
 (`TauCeti.Bialgebra.instModuleFiniteCotangentSpace`), so `d` is the dimension of the group when it
@@ -138,6 +142,27 @@ theorem coe_topFormLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti (c : S) {x : TopFo
     cotangentSpaceBaseChangeEquiv_tmul_cotangentMap R S A (1 : S) (h i)
 
 end BaseChange
+
+section Coordinates
+
+variable {R A : Type*} [CommRing R] [CommRing A] [_root_.Bialgebra R A]
+  [Module.Free R (CotangentSpace R A)] [Module.Finite R (CotangentSpace R A)]
+
+/-- **Top forms in coordinates.** Every element of the top-form line is a multiple
+`c • dt₁ ∧ ⋯ ∧ dt_d` of the exterior product of the differentials of `t₁, …, t_d ∈ A` that are a
+basis of the cotangent space at the identity. -/
+theorem exists_eq_smul_ιMulti_cotangentMap [StrongRankCondition R] (η : TopFormLine R A) :
+    ∃ (t : Fin (finrank R (CotangentSpace R A)) → A) (c : R),
+      LinearIndependent R (cotangentMap R A ∘ t) ∧
+        Submodule.span R (Set.range (cotangentMap R A ∘ t)) = ⊤ ∧
+          η = c • exteriorPower.ιMulti R _ (cotangentMap R A ∘ t) := by
+  let b := Module.finBasis R (CotangentSpace R A)
+  choose t ht using fun i ↦ cotangentMap_surjective R A (b i)
+  obtain ⟨c, hc⟩ := b.exists_smul_ιMulti_eq η
+  have htb : cotangentMap R A ∘ t = b := funext ht
+  exact ⟨t, c, htb ▸ b.linearIndependent, htb ▸ b.span_eq, htb ▸ hc.symm⟩
+
+end Coordinates
 
 end Bialgebra
 

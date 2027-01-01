@@ -20,7 +20,9 @@ Let `K` be a nontrivially normed field, `A` a `K`-algebra and `x : A →ₐ[K] K
 `[a] ↦ D (z ↦ (f z) a) (w) v`
 
 on the cotangent space `𝔪 ⧸ 𝔪 ^ 2` (`TauCeti.PointTopology.pointDifferential`). It is well defined
-by the rule of Leibniz.
+by the rule of Leibniz. More generally, the same formula gives functionals on `I ⧸ I ^ 2` for every
+ideal `I` on which `f w` vanishes
+(`TauCeti.PointTopology.cotangentDifferential`).
 
 The differential of the inverse of an analytic chart at `x`
 (`TauCeti.PointTopology.IsAnalyticChart.tangentMap`) is injective, and a change of charts acts on
@@ -48,6 +50,62 @@ variable {K A E E' F G : Type*} [NontriviallyNormedField K] [CommRing A] [Algebr
   [NormedAddCommGroup F] [NormedSpace K F] [NormedAddCommGroup G] [NormedSpace K G]
   {x : A →ₐ[K] K}
 
+section CotangentDifferential
+
+variable {k B : Type*} [CommRing k] [Algebra k K] [CommRing B] [Algebra k B] {f : F → B →ₐ[k] K}
+  {w : F} {I : Ideal B}
+
+/-- The **differential** at `w` of a family `f` of points of a `k`-algebra `B`, with values in a
+`k`-algebra `K` and differentiable evaluations, for an ideal `I` of `B` on which `f w` vanishes. It
+sends a direction `v` to the functional on `I ⧸ I ^ 2` that takes the class of `a` to the derivative
+of `z ↦ f z a` at `w` in the direction `v`. -/
+noncomputable def cotangentDifferential (hI : ∀ a ∈ I, f w a = 0)
+    (hf : ∀ a, DifferentiableAt K (fun z ↦ f z a) w) : F →ₗ[K] (I.Cotangent →ₗ[k] K) where
+  toFun v := Ideal.Cotangent.lift
+    ({ toFun := fun a ↦ fderiv K (fun z ↦ f z a) w v
+       map_add' := fun a b ↦ by simp [fderiv_fun_add (hf a) (hf b)]
+       map_smul' := fun c a ↦ by simp [Algebra.smul_def, fderiv_const_mul (hf a)] } :
+      I →ₗ[k] K) fun a b ↦ by
+        simp [fderiv_fun_mul (hf a) (hf b), hI a a.property, hI b b.property]
+  map_add' u v := by
+    ext c
+    obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ c
+    simp
+  map_smul' r v := by
+    ext c
+    obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ c
+    simp
+
+/-- The differential evaluated on the class of an element `a` of the ideal. -/
+@[simp]
+theorem cotangentDifferential_toCotangent (hI : ∀ a ∈ I, f w a = 0)
+    (hf : ∀ a, DifferentiableAt K (fun z ↦ f z a) w) (v : F) (a : I) :
+    cotangentDifferential hI hf v (I.toCotangent a) = fderiv K (fun z ↦ f z a) w v := by
+  simp [cotangentDifferential]
+
+/-- **The chain rule** for a change of parameters `c`. -/
+theorem cotangentDifferential_comp {c : G → F} {c' : G →L[K] F} {u : G}
+    (hI : ∀ a ∈ I, f (c u) a = 0) (hf : ∀ a, DifferentiableAt K (fun z ↦ f z a) (c u))
+    (hc : HasFDerivAt c c' u) (hfc : ∀ a, DifferentiableAt K (fun z ↦ f (c z) a) u) (v : G) :
+    cotangentDifferential (f := fun z ↦ f (c z)) hI hfc v = cotangentDifferential hI hf (c' v) := by
+  ext b
+  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ b
+  have h : HasFDerivAt (fun z ↦ f (c z) a) ((fderiv K (fun z ↦ f z a) (c u)).comp c') u :=
+    (hf a).hasFDerivAt.comp u hc
+  simp [h.fderiv]
+
+/-- The differential depends only on the germ of the family. -/
+theorem cotangentDifferential_congr {g : F → B →ₐ[k] K} (hI : ∀ a ∈ I, f w a = 0)
+    (hf : ∀ a, DifferentiableAt K (fun z ↦ f z a) w) (hI' : ∀ a ∈ I, g w a = 0)
+    (hg : ∀ a, DifferentiableAt K (fun z ↦ g z a) w) (h : f =ᶠ[𝓝 w] g) :
+    cotangentDifferential hI hf = cotangentDifferential hI' hg := by
+  ext v b
+  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ b
+  have ha : (fun z ↦ f z a) =ᶠ[𝓝 w] fun z ↦ g z a := h.fun_comp (· (a : B))
+  rw [cotangentDifferential_toCotangent, cotangentDifferential_toCotangent, ha.fderiv_eq]
+
+end CotangentDifferential
+
 section Differential
 
 variable {f : F → A →ₐ[K] K} {w : F}
@@ -57,24 +115,8 @@ variable {f : F → A →ₐ[K] K} {w : F}
 takes the class of `a` to the derivative of `z ↦ f z a` at `w` in the direction `v`. -/
 noncomputable def pointDifferential (hx : f w = x)
     (hf : ∀ a, DifferentiableAt K (fun z ↦ f z a) w) :
-    F →ₗ[K] Module.Dual K (RingHom.ker (x : A →+* K)).Cotangent where
-  toFun v := (Ideal.Cotangent.lift
-    ({ toFun := fun a ↦ fderiv K (fun z ↦ f z a) w v
-       map_add' := fun a b ↦ by simp [fderiv_fun_add (hf a) (hf b)]
-       map_smul' := fun c a ↦ by
-        simp [fderiv_const_mul (hf a)] } :
-      RingHom.ker (x : A →+* K) →ₗ[K] K) fun a b ↦ by
-        have ha : f w a = 0 := hx ▸ a.property
-        have hb : f w b = 0 := hx ▸ b.property
-        simp [fderiv_fun_mul (hf a) (hf b), ha, hb])
-  map_add' u v := by
-    ext c
-    obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ c
-    simp
-  map_smul' r v := by
-    ext c
-    obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ c
-    simp
+    F →ₗ[K] Module.Dual K (RingHom.ker (x : A →+* K)).Cotangent :=
+  cotangentDifferential (fun _ ha ↦ by simpa [hx] using RingHom.mem_ker.1 ha) hf
 
 /-- The differential evaluated on the class of an element `a` vanishing at `x`. -/
 @[simp]
@@ -105,22 +147,14 @@ theorem pointDifferential_comp {c : G → F}
     (hfc : ∀ a, DifferentiableAt K (fun z ↦ f (c z) a) u) (v : G) :
     pointDifferential (f := fun z ↦ f (c z)) (hu ▸ hx) hfc v = pointDifferential hx hf (c' v) := by
   subst hu
-  ext b
-  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ b
-  have h : HasFDerivAt (fun z ↦ f (c z) a) ((fderiv K (fun z ↦ f z a) (c u)).comp c') u :=
-    (hf a).hasFDerivAt.comp u hc
-  simp [pointDifferential_toCotangent, h.fderiv]
+  exact cotangentDifferential_comp _ hf hc hfc v
 
 /-- The differential depends only on the germ of the family. -/
 theorem pointDifferential_congr {g : F → A →ₐ[K] K} (hx : f w = x)
     (hf : ∀ a, DifferentiableAt K (fun z ↦ f z a) w) (hx' : g w = x)
     (hg : ∀ a, DifferentiableAt K (fun z ↦ g z a) w) (h : f =ᶠ[𝓝 w] g) :
-    pointDifferential hx hf = pointDifferential hx' hg := by
-  ext v b
-  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ b
-  rw [pointDifferential_toCotangent, pointDifferential_toCotangent]
-  exact congrArg (fun L : F →L[K] K ↦ L v)
-    (Filter.EventuallyEq.fderiv_eq (Filter.EventuallyEq.fun_comp h (· a)))
+    pointDifferential hx hf = pointDifferential hx' hg :=
+  cotangentDifferential_congr _ hf _ hg h
 
 end Differential
 
@@ -143,28 +177,34 @@ theorem tangentMap_toCotangent (he : IsAnalyticChart e) (hx : x ∈ e.source) (v
       fderiv K (fun w ↦ e.symm w a) (e x) v :=
   pointDifferential_toCotangent ..
 
+omit [Algebra K A] in
+/-- **The coordinates of an analytic chart separate directions**: a coordinate vector along which
+the derivatives of all evaluations vanish is zero. The algebra need not be smooth. -/
+theorem eq_zero_of_forall_fderiv_symm_apply_eq_zero {k : Type*} [CommSemiring k] [Algebra k K]
+    [Algebra k A] {e : OpenPartialHomeomorph (A →ₐ[k] K) E} (he : IsAnalyticChart e) {w : E}
+    (hw : w ∈ e.target) {v : E} (hv : ∀ a, fderiv K (fun w ↦ e.symm w a) w v = 0) : v = 0 := by
+  obtain ⟨ι, _, a, Φ, hΦ, heΦ⟩ := he.exists_eventually_eq (e.map_target hw)
+  have hs : HasFDerivAt (fun w i ↦ e.symm w (a i))
+      (ContinuousLinearMap.pi fun i ↦ fderiv K (fun w ↦ e.symm w (a i)) w) w :=
+    hasFDerivAt_pi.2 fun i ↦ (he.analyticAt_symm_apply hw (a i)).differentiableAt.hasFDerivAt
+  have hid : (fun w ↦ Φ fun i ↦ e.symm w (a i)) =ᶠ[𝓝 w] id := by
+    filter_upwards [(e.continuousAt_symm hw).eventually heΦ, e.open_target.mem_nhds hw] with w h1 h2
+    rw [← h1, e.right_inv h2, id]
+  have h := ((hΦ.differentiableAt.hasFDerivAt.comp w hs).congr_of_eventuallyEq hid.symm).unique
+    (hasFDerivAt_id w)
+  have hpi : (ContinuousLinearMap.pi fun i ↦ fderiv K (fun w ↦ e.symm w (a i)) w) v = 0 := by
+    ext i
+    simpa using hv (a i)
+  simpa [hpi] using (congrArg (fun L : E →L[K] E ↦ L v) h).symm
+
 /-- The coordinates of an analytic chart separate directions: the derivatives of the evaluations
 determine a coordinate vector. The algebra need not be smooth. -/
 theorem tangentMap_injective (he : IsAnalyticChart e) (hx : x ∈ e.source) :
     Function.Injective (he.tangentMap hx) := by
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro v hv
-  have hd := (pointDifferential_eq_zero_iff _ _).1 hv
-  obtain ⟨ι, _, a, Φ, hΦ, heΦ⟩ := he.exists_eventually_eq hx
-  have hw := e.map_source hx
-  have hs : HasFDerivAt (fun w i ↦ e.symm w (a i))
-      (ContinuousLinearMap.pi fun i ↦ fderiv K (fun w ↦ e.symm w (a i)) (e x)) (e x) :=
-    hasFDerivAt_pi.2 fun i ↦ (he.analyticAt_symm_apply hw (a i)).differentiableAt.hasFDerivAt
-  have hΦ' : HasFDerivAt Φ (fderiv K Φ fun i ↦ x (a i)) (fun i ↦ e.symm (e x) (a i)) := by
-    rw [e.left_inv hx]; exact hΦ.differentiableAt.hasFDerivAt
-  have hid : (fun w ↦ Φ fun i ↦ e.symm w (a i)) =ᶠ[𝓝 (e x)] id := by
-    have hc : Tendsto e.symm (𝓝 (e x)) (𝓝 x) := e.tendsto_symm hx
-    filter_upwards [hc.eventually heΦ, e.open_target.mem_nhds hw] with w h1 h2
-    rw [← h1, e.right_inv h2, id]
-  have h := ((hΦ'.comp (e x) hs).congr_of_eventuallyEq hid.symm).unique (hasFDerivAt_id (e x))
-  have := congrArg (fun L : E →L[K] E ↦ L v) h
-  simpa [show (ContinuousLinearMap.pi fun i ↦ fderiv K (fun w ↦ e.symm w (a i)) (e x)) v = 0 from
-    funext fun i ↦ hd (a i)] using this.symm
+  exact he.eq_zero_of_forall_fderiv_symm_apply_eq_zero (e.map_source hx)
+    ((pointDifferential_eq_zero_iff _ _).1 hv)
 
 /-- The differentials of two analytic charts at `x` differ by the derivative of the change of
 coordinates. -/
