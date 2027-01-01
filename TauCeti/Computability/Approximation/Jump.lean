@@ -59,6 +59,20 @@ theorem jumpApproximation_eq_zero_iff (Z : Set ℕ) (s e : ℕ) :
   simp only [jumpApproximation]
   cases Code.evaln (Code.setAnswers Z) s (Denumerable.ofNat Code e) e <;> simp
 
+/-- An index belongs to `Z'` iff its bounded diagonal-halting approximation reaches `1` at some
+stage. -/
+theorem mem_jump_iff_exists_jumpApproximation_eq_one (Z : Set ℕ) (e : ℕ) :
+    e ∈ Z.jump ↔ ∃ s, Z.jumpApproximation s e = 1 := by
+  simp only [jumpApproximation_eq_one_iff, mem_jump, Part.dom_iff_mem]
+  constructor
+  · rintro ⟨y, hy⟩
+    obtain ⟨k, d, hd, -⟩ :=
+      Code.exists_evaln_eq_some_of_mem_eval (σ := Code.setAnswers Z) (by simp) hy
+    exact ⟨k, by simp [hd]⟩
+  · rintro ⟨s, hs⟩
+    obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 hs
+    exact ⟨d.output, Code.evaln_sound hd (by simp)⟩
+
 /-- The jump guesses are computable in `Z`, uniformly in the stage and argument. -/
 theorem computableIn₂_jumpApproximation (Z : Set ℕ) :
     ComputableIn₂ {Z.oracle} Z.jumpApproximation := by

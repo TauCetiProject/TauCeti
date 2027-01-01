@@ -32,6 +32,8 @@ particular not `REC`—is a jump ideal.
   under `Set.jump`.
 * `TauCeti.ReverseMathematics.isJumpIdeal_iff_modelsProblem_tj`: `ω`-model characterization of
   `Problem.tj`.
+* `TauCeti.ReverseMathematics.Problem.CodesJump.isJumpIdeal`: every Turing ideal satisfying a
+  problem that codes the jump is a jump ideal.
 * `TauCeti.ReverseMathematics.modelsProblem_kl_iff_isJumpIdeal`,
   `TauCeti.ReverseMathematics.isJumpIdeal_iff_modelsProblem_kl`: `ω`-model characterization of
   `Problem.kl`.
@@ -235,19 +237,23 @@ theorem isJumpIdeal_iff_modelsProblem_tj {S : Set (Set ℕ)} :
     IsJumpIdeal S ↔ IsTuringIdeal S ∧ ModelsProblem S Problem.tj := by
   rw [isJumpIdeal_iff, modelsProblem_tj_iff]
 
+/-- Every Turing ideal satisfying a problem that codes the jump is a jump ideal. -/
+theorem Problem.CodesJump.isJumpIdeal {P : Problem} (hP : P.CodesJump) {S : Set (Set ℕ)}
+    (hS : IsTuringIdeal S) (h : ModelsProblem S P) : IsJumpIdeal S := by
+  refine isJumpIdeal_iff.2 ⟨hS, fun {A} hA => ?_⟩
+  obtain ⟨X, hX, hXA, hsol⟩ := Problem.codesJump_iff.1 hP A
+  obtain ⟨Y, hY, hYS⟩ := modelsProblem_iff.1 h X hX (hS.mem_of_turingReducible hA hXA)
+  exact hS.mem_of_turingReducible (hS.join_mem hYS hA) (hsol Y hY)
+
 /-- A Turing ideal satisfies `Problem.kl` iff it is a jump ideal. -/
 theorem modelsProblem_kl_iff_isJumpIdeal {S : Set (Set ℕ)} (hS : IsTuringIdeal S) :
     ModelsProblem S Problem.kl ↔ IsJumpIdeal S := by
-  refine ⟨fun h => isJumpIdeal_iff.2 ⟨hS, fun {A} hA => ?_⟩,
-    fun hJ => modelsProblem_iff.2 fun X hX hXS => ?_⟩
-  · obtain ⟨X, hX, hXA, hsol⟩ := Problem.codesJump_iff.1 Problem.kl_codesJump A
-    obtain ⟨Y, hY, hYS⟩ := modelsProblem_iff.1 h X hX (hS.mem_of_turingReducible hA hXA)
-    exact hS.mem_of_turingReducible (hS.join_mem hYS hA) (hsol Y hY)
-  · obtain ⟨T, hT, hfin, rfl⟩ := Problem.mem_instances_kl.1 hX
-    obtain ⟨f, hf, hred⟩ :=
-      hT.exists_isNatPath_turingReducible_jump_jump hfin (TuringReducible.refl _)
-    exact ⟨encodeNatPath f, Problem.encodeNatPath_mem_solutions_kl.2 ⟨hT, hfin, hf⟩,
-      hJ.mem_of_turingReducible (hJ.jump_mem (hJ.jump_mem hXS)) hred⟩
+  refine ⟨Problem.kl_codesJump.isJumpIdeal hS, fun hJ => modelsProblem_iff.2 fun X hX hXS => ?_⟩
+  obtain ⟨T, hT, hfin, rfl⟩ := Problem.mem_instances_kl.1 hX
+  obtain ⟨f, hf, hred⟩ :=
+    hT.exists_isNatPath_turingReducible_jump_jump hfin (TuringReducible.refl _)
+  exact ⟨encodeNatPath f, Problem.encodeNatPath_mem_solutions_kl.2 ⟨hT, hfin, hf⟩,
+    hJ.mem_of_turingReducible (hJ.jump_mem (hJ.jump_mem hXS)) hred⟩
 
 /-- A collection of sets is a jump ideal iff it is a Turing ideal satisfying `Problem.kl`. -/
 theorem isJumpIdeal_iff_modelsProblem_kl {S : Set (Set ℕ)} :
