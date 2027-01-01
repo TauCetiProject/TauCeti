@@ -833,6 +833,26 @@ theorem ext_toPrelax {F G : StrictPseudoDoubleFunctor D E}
   subst hc
   rfl
 
+/-- A strict pseudo double functor sends unit cells to unit cells, up to the equalities
+`mapLoose_id` of their loose boundaries. -/
+theorem mapCell_unitCell_heq (F : StrictPseudoDoubleFunctor D E) {a c : D} (f : a ⟶ c) :
+    F.mapCell (unitCell f) ≍ unitCell (F.map f) := by
+  have h := F.mapUnit_naturality f
+  rw [F.mapUnit_eq_eqToIso, F.mapUnit_eq_eqToIso, GlobularIso.eqToIso_hom,
+    GlobularIso.eqToIso_hom] at h
+  exact ((vcomp_eqToHom_eq_eqToHom_vcomp_iff_heq _ _ _ _).1 h).symm
+
+/-- A strict pseudo double functor preserves loose composition of cells, up to the equalities
+`mapLoose_comp` of their loose boundaries. -/
+theorem mapCell_hcomp_heq (F : StrictPseudoDoubleFunctor D E) {a b c a' b' c' : D}
+    {m : Loose a b} {m' : Loose b c} {n : Loose a' b'} {n' : Loose b' c'}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'} (α : Cell m n f g) (β : Cell m' n' g h) :
+    F.mapCell (hcomp α β) ≍ hcomp (F.mapCell α) (F.mapCell β) := by
+  have h := F.mapComp_naturality α β
+  rw [F.mapComp_eq_eqToIso, F.mapComp_eq_eqToIso, GlobularIso.eqToIso_hom,
+    GlobularIso.eqToIso_hom] at h
+  exact ((vcomp_eqToHom_eq_eqToHom_vcomp_iff_heq _ _ _ _).1 h).symm
+
 variable (D) in
 /-- The identity strict pseudo double functor. -/
 def id : StrictPseudoDoubleFunctor D D where

@@ -48,6 +48,8 @@ valuation and its order.
   at which the place of `v` is less than `1` are those of `v`.
 * `IsDedekindDomain.HeightOneSpectrum.fieldPlace_injective`: distinct height one primes give
   distinct places.
+* `IsDedekindDomain.HeightOneSpectrum.isTrivialOn_fieldPlace`: when `A` is an algebra over a
+  field `k`, the place of a height one prime is trivial on `k`.
 * `IsDedekindDomain.HeightOneSpectrum.range_fieldPlace`: the places of height one primes of `A` are
   the places that are at most `1` on `A`.
 
@@ -151,6 +153,14 @@ that lie in `v`. -/
 theorem rep_fieldPlace_algebraMap_lt_one_iff {a : A} :
     (v.fieldPlace K).rep (algebraMap A K a) < 1 ↔ a ∈ v.asIdeal :=
   (v.valuation K).rep_fieldPlace_lt_one_iff.trans (v.valuation_lt_one_iff_mem a)
+
+/-- If `A` is an algebra over a field `k`, the place of a height one prime of `A` is trivial on
+`k`. -/
+theorem isTrivialOn_fieldPlace (k : Type*) [Field k] [Algebra k A] [Algebra k K]
+    [IsScalarTower k A K] : (v.fieldPlace K).IsTrivialOn k :=
+  Place.isTrivialOn_iff_forall_le_one.2 fun c ↦ by
+    rw [IsScalarTower.algebraMap_apply k A K]
+    exact v.rep_fieldPlace_algebraMap_le_one K _
 
 /-- Distinct height one primes of a Dedekind domain give distinct places of its fraction field. -/
 theorem fieldPlace_injective :

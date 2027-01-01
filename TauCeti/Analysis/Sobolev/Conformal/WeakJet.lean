@@ -44,6 +44,8 @@ exponent are proved. The existence of the exhaustion is a hypothesis here.
 
 * `TauCeti.ConformalSobolev.IsWeakJet.ae_eq_orthonormalJet`: a weak jet whose value is a `C¹` map is
   the orthonormal jet of that map.
+* `TauCeti.ConformalSobolev.isWeakJet_orthonormalJet`: the orthonormal jet of a `C¹` map is a weak
+  jet.
 * `TauCeti.ConformalSobolev.IsWeakJet.ae_eq_zero`: a weak jet with vanishing value vanishes.
 * `TauCeti.ConformalSobolev.continuousValue_injective`: the Sobolev embedding is injective.
 * `TauCeti.ConformalSobolev.IsWeakJet.cutoffCoeff`: the Leibniz rule for a `C¹` function.
@@ -105,6 +107,24 @@ theorem IsWeakJet.ae_eq_orthonormalJet [CompleteSpace V] (hρ : IsWeight U ρ)
   have hs : √(ρ z) ≠ 0 := (Real.sqrt_pos.2 (hρ.pos z hz)).ne'
   rw [orthonormalJet_apply, ← h₂]
   exact Prod.ext h₁ (Prod.ext (by simp [jetForm_apply, hs]) (by simp [jetForm_apply, hs]))
+
+/-- The orthonormal jet of a map that is `C¹` on `U` is a weak jet on `U`. -/
+theorem isWeakJet_orthonormalJet [CompleteSpace V] (hρ : IsWeight U ρ) {ξ : ℝ × ℝ → V}
+    (hξ : ContDiffOn ℝ 1 ξ U) :
+    IsWeakJet hρ.isOpen ρ (orthonormalJet ρ ξ) := by
+  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
+    rw [Measure.volume_eq_prod]
+    infer_instance
+  rw [isWeakJet_iff]
+  simp only [orthonormalJet_apply]
+  refine (hξ.hasWeakFDerivOn_fderiv (μ := volume) (Ω := ⟨U, hρ.isOpen⟩)).congr_ae_deriv ?_
+  filter_upwards [ae_restrict_mem hρ.isOpen.measurableSet] with z hz
+  have hs : √(ρ z) ≠ 0 := (Real.sqrt_pos.2 (hρ.pos z hz)).ne'
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  simp only [jetForm_apply, orthonormalJet_apply, smul_inv_smul₀ hs]
+  rw [← map_smul, ← map_smul, ← map_add]
+  congr 1
+  ext <;> simp
 
 /-- A weak jet with vanishing value vanishes. -/
 theorem IsWeakJet.ae_eq_zero [CompleteSpace V] (hρ : IsWeight U ρ) (hf : IsWeakJet hρ.isOpen ρ f)

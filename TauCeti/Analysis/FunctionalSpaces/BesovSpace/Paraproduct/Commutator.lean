@@ -147,8 +147,8 @@ theorem exists_toDistr_eq_besselPotential_paraproductLpCLM_sub_and_norm_le
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
       {f : Lp ℂ ∞ (volume : Measure E)} {a : E → ℂ} {K : ℝ≥0}, LipschitzWith K a →
       f =ᵐ[volume] a → ∀ v : BesovSpace F φ s p q, ∃ z : BesovSpace F φ s'' p q,
-        z.toDistr = besselPotential E F t (paraproductLpCLM p hN f v).toDistr -
-          (paraproductLpCLM p hN f (besselPotentialEquiv F φ p q t hs' v)).toDistr ∧
+        z.toDistr = besselPotential E F t (paraproductLpCLM p hN.le f v).toDistr -
+          (paraproductLpCLM p hN.le f (besselPotentialEquiv F φ p q t hs' v)).toDistr ∧
         ‖z‖ ≤ C * K * ‖v‖ := by
   have hα := sub_div_two_pow_div_two_pos hN
   obtain ⟨C, hC, hCc⟩ := exists_besselPotential_lowPass_smul_block_sub_eq (F := F) φ hN t
@@ -172,8 +172,8 @@ theorem exists_toDistr_eq_besselPotential_paraproductLpCLM_sub_and_norm_le
             ring_nf
   refine ⟨z, hz.unique ?_, hzn.trans ?_⟩
   · simp only [hc]
-    exact ((hasSum_paraproductLpCLM (r := p) hN f v).map (besselPotential E F t)
-      (besselPotential E F t).continuous).sub (hasSum_paraproductLpCLM (r := p) hN f _)
+    exact ((hasSum_paraproductLpCLM (r := p) hN.le f v).map (besselPotential E F t)
+      (besselPotential E F t).continuous).sub (hasSum_paraproductLpCLM (r := p) hN.le f _)
   · rw [norm_smul, lp.norm_toNorm, v.norm_weightedBlocks, Real.norm_of_nonneg (by positivity)]
     calc C₀ * (C * K * ‖v‖) ≤ max C₀ 0 * (C * K * ‖v‖) := by
           gcongr

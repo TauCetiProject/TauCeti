@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Subspace
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Positive
 
 /-!
 # Linear independence of the Eisenstein series with character
@@ -72,7 +72,7 @@ private theorem linearIndepOn_twistedDivisorSum_of_forall {e : ℕ} {S : Set (Ch
     (h : ∀ t₀, LinearIndepOn ℂ (fun (a : CharIndex N k) (n : {n : ℕ // n.Coprime N}) ↦
       DirichletCharacter.twistedDivisorSum e (a.psi.changeLevel a.u_dvd)
         (a.phi.changeLevel a.v_dvd) n) {a | a ∈ S ∧ a.t = t₀}) :
-    LinearIndepOn ℂ (fun (a : CharIndex N k) (n : {n : ℕ // n ≠ 0}) ↦
+    LinearIndepOn ℂ (fun (a : CharIndex N k) (n : ℕ+) ↦
       if a.t ∣ (n : ℕ) then DirichletCharacter.twistedDivisorSum e a.psi a.phi (n / a.t)
       else 0) S := by
   classical
@@ -91,7 +91,8 @@ private theorem linearIndepOn_twistedDivisorSum_of_forall {e : ℕ} {S : Set (Ch
   have hcoeff (m : ℕ) (hm : m.Coprime N) (hm₀ : m ≠ 0) :
       ∑ a ∈ s with a.val.t = t₀,
         g a * DirichletCharacter.twistedDivisorSum e a.val.psi a.val.phi m = 0 := by
-    have h := congrFun hsum ⟨t₀ * m, mul_ne_zero ht₀ hm₀⟩
+    let j : ℕ+ := ⟨t₀ * m, Nat.pos_of_ne_zero (mul_ne_zero ht₀ hm₀)⟩
+    have h := congrFun hsum j
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at h
     rw [Finset.sum_filter]
     refine (Finset.sum_congr rfl fun a ha ↦ ?_).trans h
@@ -103,9 +104,9 @@ private theorem linearIndepOn_twistedDivisorSum_of_forall {e : ℕ} {S : Set (Ch
     · have hat : a.val.t = t₀ := le_antisymm
         (Nat.le_of_dvd (Nat.pos_of_ne_zero ht₀)
           (((hm.coprime_dvd_right a.val.t_dvd).symm).dvd_of_dvd_mul_right hdvd)) hle
-      simp [hat, Nat.mul_div_cancel_left m (Nat.pos_of_ne_zero ht₀)]
+      simp [j, hat, Nat.mul_div_cancel_left m (Nat.pos_of_ne_zero ht₀)]
     · have hat : a.val.t ≠ t₀ := fun hat ↦ hdvd (hat ▸ dvd_mul_right _ _)
-      simp [hat, hdvd]
+      simp [j, hat, hdvd]
   -- The indices of `S` with `t = t₀`, as a subtype of the subtype `S`.
   let f (a : {a : S // a.val.t = t₀}) : {a | a ∈ S ∧ a.t = t₀} := ⟨a.val.val, a.val.property,
       a.property⟩
@@ -129,7 +130,7 @@ sequences: the sequences `n ↦ sigma_e^(psi,phi)(n / t)` on the multiples `n` o
 other positive integers, attached to distinct indices `(psi, phi, t)` are linearly independent
 for every exponent `e ≠ 0`. -/
 theorem linearIndependent_twistedDivisorSum {e : ℕ} (he : e ≠ 0) :
-    LinearIndependent ℂ fun (a : CharIndex N k) (n : {n : ℕ // n ≠ 0}) ↦
+    LinearIndependent ℂ fun (a : CharIndex N k) (n : ℕ+) ↦
       if a.t ∣ (n : ℕ) then DirichletCharacter.twistedDivisorSum e a.psi a.phi (n / a.t)
       else 0 := by
   rw [← linearIndepOn_univ_iff]
@@ -145,7 +146,7 @@ integers, are linearly independent on any set `S` of indices containing no index
 a different exchange `(phi, psi, t)`. -/
 theorem linearIndepOn_twistedDivisorSum_zero {S : Set (CharIndex N k)}
     (hS : ∀ a ∈ S, a.swap ∈ S → a.swap = a) :
-    LinearIndepOn ℂ (fun (a : CharIndex N k) (n : {n : ℕ // n ≠ 0}) ↦
+    LinearIndepOn ℂ (fun (a : CharIndex N k) (n : ℕ+) ↦
       if a.t ∣ (n : ℕ) then DirichletCharacter.twistedDivisorSum 0 a.psi a.phi (n / a.t)
       else 0) S := by
   refine linearIndepOn_twistedDivisorSum_of_forall fun t₀ ↦ ?_
@@ -164,12 +165,11 @@ Theorem 4.5.2): in weight `k ≥ 3`, the normalized raised series `E_k^(psi, phi
 distinct indices are linearly independent. -/
 theorem linearIndependent_form (hk : 3 ≤ (k : ℤ)) :
     LinearIndependent ℂ fun a : CharIndex N k ↦ a.form hk := by
-  refine LinearIndependent.of_comp (LinearMap.pi fun n : {n : ℕ // n ≠ 0} ↦
-    (PowerSeries.coeff (n : ℕ)).comp (ModularForm.qExpansionLinearMap one_pos
-      (one_mem_strictPeriods_Gamma1_map N) (k : ℤ))) ?_
+  refine LinearIndependent.of_comp (ModularForm.positiveQExpansionLinearMap one_pos
+    (one_mem_strictPeriods_Gamma1_map N) (k : ℤ)) ?_
   convert linearIndependent_twistedDivisorSum (N := N) (k := k) (e := k - 1) (by omega) using 1
   ext a n
-  simp [qExpansion_form_coeff _ hk n.property]
+  simp [qExpansion_form_coeff _ hk n.ne_zero]
 
 /-- In weight `k ≥ 3`, the Eisenstein series `E_k^(psi, phi, t)` of nebentypus `chi` are linearly
 independent in the character space `M_k(N, chi)`. -/
