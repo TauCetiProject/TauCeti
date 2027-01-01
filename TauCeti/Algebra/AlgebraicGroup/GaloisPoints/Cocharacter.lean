@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.ScalarConjugation
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.CentralPoint
 import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 
@@ -41,8 +42,11 @@ Let `G` be an affine group over `k` with coordinate Hopf algebra `H`, and let `L
 * `TauCeti.GaloisPoints.scalarConjCocharacter_smul`: the Galois action on conjugate cocharacters.
 * `TauCeti.GaloisPoints.smul_scalarConjCocharacter_eq_self_iff`: the condition `Ad(g) ∘ σ(ν) = ν`
   in terms of the values of `ν`.
-* `TauCeti.GaloisPoints.isCentralPoint_cocharacter_iff_forall_ofCocharacter`: a cocharacter is
-  central exactly when its values are.
+* `TauCeti.GaloisPoints.isCentralPoint_ofCocharacter`: the values of a central cocharacter are
+  central.
+* `TauCeti.GaloisPoints.isCentralPoint_cocharacter_iff_forall_ofCocharacter`: if `L` is a domain
+  with infinitely many units and `L ⊗[k] H` is a free `L`-module, a cocharacter is central exactly
+  when its values are.
 -/
 
 public section
@@ -301,9 +305,18 @@ theorem isCentralPoint_smul_cocharacter_iff :
   rw [smul_cocharacter_def]
   exact BialgHom.isCentralPoint_conjCocharacter_iff ..
 
+/-- The values of a central cocharacter are central. -/
+theorem isCentralPoint_ofCocharacter
+    (hν : HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv ν.toAlgHom)) (z : Lˣ) :
+    HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H)
+      (baseChangeEquiv k L H (ofCocharacter ν z)) := by
+  rw [ofCocharacter_apply, MulEquiv.apply_symm_apply]
+  exact hν.pointsHom z
+
 /-- **A cocharacter is central exactly when its values are central**, if `L` is a domain with
-infinitely many units, for instance an infinite field. -/
-theorem isCentralPoint_cocharacter_iff_forall_ofCocharacter [IsDomain L] [Infinite Lˣ]
+infinitely many units and the coordinate algebra `L ⊗[k] H` of `G_L` is a free `L`-module, for
+instance if `L` is an infinite field. -/
+theorem isCentralPoint_cocharacter_iff_forall_ofCocharacter [NoZeroDivisors L] [Infinite Lˣ]
     [Module.Free L (L ⊗[k] H)] :
     HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv ν.toAlgHom) ↔
       ∀ z : Lˣ, HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H)

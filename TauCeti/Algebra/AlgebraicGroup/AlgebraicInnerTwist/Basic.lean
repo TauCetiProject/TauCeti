@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AlgebraicCocycle.Cohomology
 public import TauCeti.Algebra.AlgebraicGroup.PureInnerTwist.Basic
+import TauCeti.GroupTheory.GroupExtension.Basic
 
 /-!
 # Inner twists rigidified by algebraic 1-cocycles
@@ -20,7 +21,7 @@ such that
 
 An isomorphism `(G'₁, ψ₁, b₁) ≅ (G'₂, ψ₂, b₂)` is a pair `(f, g)` of an isomorphism `f : G'₁ ≅ G'₂`
 over `k` and a point `g ∈ G(L)` with `f ∘ ψ₁ = ψ₂ ∘ Ad(g)` and `b₂ = g • b₁`, that is,
-`x₂(w) = g x₁(w) w(g)⁻¹`.
+`ν₂ = g ν₁ g⁻¹` and `x₂(w) = g x₁(w) w(g)⁻¹`.
 
 For the Weil group of `ℝ` or `ℂ` these are the **extended pure inner twists** of `G`. Compared with
 a pure inner twist, the cocycle need not be trivial on `Lˣ`, so more inner forms occur. The element
@@ -40,11 +41,22 @@ coordinate maps in the opposite direction.
   the cocycles.
 * `TauCeti.AlgebraicInnerTwist.ofPure`: the triple of a pure inner twist, by inflation.
 * `TauCeti.AlgebraicInnerTwist.ofIsCocomm`: the triple `(G, id, b)` of a commutative `G`.
+* `TauCeti.AlgebraicInnerTwist.ofCentralCocharacter`: for trivial `Gal(L/k)`, the triple
+  `(G, id, ν)` of a central cocharacter `ν`.
 
 ## Main results
 
 * `TauCeti.AlgebraicInnerTwist.hom_ext`: an isomorphism `(f, g)` is determined by `g`.
 * `TauCeti.AlgebraicInnerTwist.isBasic_mk_cocycle`: the algebraic 1-cocycle `b` is basic.
+
+## Implementation notes
+
+The structure, its isomorphisms and the groupoid are adapted from `TauCeti.RigidInnerTwist`,
+`TauCeti.RigidInnerTwist.Hom` and `TauCeti.RigidInnerTwist.homOfPoint` in
+`TauCeti.Algebra.AlgebraicGroup.RigidInnerTwist.Basic` and from their specialization
+`TauCeti.PureInnerTwist` in `TauCeti.Algebra.AlgebraicGroup.PureInnerTwist.Basic`, with an algebraic
+1-cocycle in place of a continuous one. The common calculations with `ψ`, `f` and `g` are in
+`TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation`.
 
 ## References
 
@@ -106,10 +118,8 @@ variable {P Q R : AlgebraicInnerTwist S H}
 
 /-- An isomorphism `(f, g)` is determined by the point `g`. -/
 theorem Hom.ext_point {a b : Hom P Q} (h : a.point = b.point) : a = b := by
-  have hiso : a.iso = b.iso := by
-    apply Iso.ext
-    apply baseChangeMap_injective_hom (K := L) (algebraMap k L).injective
-    rw [← cancel_mono P.iso.hom, a.baseChangeMap_comp, b.baseChangeMap_comp, h]
+  have hiso : a.iso = b.iso := iso_eq_of_baseChangeMap_hom_comp_eq (algebraMap k L).injective
+    a.baseChangeMap_comp (h ▸ b.baseChangeMap_comp)
   cases a
   cases b
   cases h
@@ -122,17 +132,12 @@ noncomputable instance : CategoryStruct (AlgebraicInnerTwist S H) where
   id P :=
     { iso := Iso.refl _
       point := 1
-      baseChangeMap_comp := by
-        rw [Iso.refl_hom, ← baseChangeFunctor_map, CategoryTheory.Functor.map_id, conjIso_one]
-        exact (Category.id_comp _).trans (Category.comp_id _).symm
+      baseChangeMap_comp := baseChangeMap_refl_hom_comp P.iso
       smul_cocycle := one_smul _ _ }
   comp a b :=
     { iso := b.iso ≪≫ a.iso
       point := b.point * a.point
-      baseChangeMap_comp := by
-        rw [Iso.trans_hom, ← baseChangeFunctor_map, CategoryTheory.Functor.map_comp,
-          Category.assoc, baseChangeFunctor_map, baseChangeFunctor_map, a.baseChangeMap_comp,
-          b.baseChangeMap_comp_assoc, conjIso_mul, Iso.trans_hom]
+      baseChangeMap_comp := baseChangeMap_trans_hom_comp a.baseChangeMap_comp b.baseChangeMap_comp
       smul_cocycle := by rw [mul_smul, a.smul_cocycle, b.smul_cocycle] }
 
 /-- An isomorphism `(f, g)` is determined by the point `g`. -/
@@ -170,11 +175,7 @@ noncomputable instance : Groupoid (AlgebraicInnerTwist S H) where
   inv {P Q} a :=
     { iso := (Hom.iso a).symm
       point := (Hom.point a)⁻¹
-      baseChangeMap_comp := by
-        have h := Hom.baseChangeMap_comp a
-        rw [← baseChangeFunctor_map, ← CategoryTheory.Functor.mapIso_hom] at h ⊢
-        rw [CategoryTheory.Functor.mapIso_symm, Iso.symm_hom, Iso.inv_comp_eq, conjIso_inv,
-          Iso.symm_hom, reassoc_of% h, Iso.hom_inv_id, Category.comp_id]
+      baseChangeMap_comp := baseChangeMap_symm_hom_comp (Hom.baseChangeMap_comp a)
       smul_cocycle := inv_smul_eq_iff.mpr (Hom.smul_cocycle a).symm }
   inv_comp a := hom_ext (by rw [comp_point, id_point, mul_inv_cancel])
   comp_inv a := hom_ext (by rw [comp_point, id_point, inv_mul_cancel])
@@ -258,7 +259,24 @@ noncomputable def ofIsCocomm [Coalgebra.IsCocomm k H] (b : AlgebraicCocycle S H)
   form := H
   iso := Iso.refl _
   cocycle := b
-  scalarConj_iso w := by simp [conjIso_of_isCocomm]
+  scalarConj_iso _ := scalarConj_refl_hom_of_conjIso_eq_refl (conjIso_of_isCocomm _)
+
+/-- If `Gal(L/k)` is trivial, for instance if `L = k`, a central cocharacter `ν` of `G_L` gives the
+triple `(G, id, ν)`, whose underlying group is `G` itself. Here `ν` also denotes the algebraic
+1-cocycle with Newton point `ν`. -/
+-- Exposed because the types of the other components depend on the component `form`.
+@[expose, simps]
+noncomputable def ofCentralCocharacter [Subsingleton (L ≃ₐ[k] L)]
+    (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L)
+    (hν : HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (WithConv.toConv ν.toAlgHom)) :
+    AlgebraicInnerTwist S H where
+  form := H
+  iso := Iso.refl _
+  cocycle := .ofCocharacter ν
+  scalarConj_iso w := scalarConj_refl_hom_of_conjIso_eq_refl <| conjIso_eq_refl_iff.mpr <| by
+    obtain ⟨z, rfl⟩ := S.inl_surjective w
+    rw [AlgebraicCocycle.apply_inl, AlgebraicCocycle.newtonPoint_ofCocharacter]
+    exact isCentralPoint_ofCocharacter hν z
 
 end AlgebraicInnerTwist
 

@@ -35,6 +35,12 @@ rational point, and fixes the isomorphism class of every representation of `G'(k
 * `TauCeti.AlgebraicInnerTwist.aut_iso_hom_eq_innerConjugationIso_hom`: an automorphism acts on `G'`
   as conjugation by the corresponding element of `G'(k)`.
 
+## Implementation notes
+
+The development is adapted from `TauCeti.Algebra.AlgebraicGroup.PureInnerTwist.Automorphism`, in
+particular from `TauCeti.PureInnerTwist.pointsEquiv_smul`, `TauCeti.PureInnerTwist.autEquiv` and
+`TauCeti.PureInnerTwist.aut_iso_hom_eq_innerConjugationIso_hom`.
+
 ## References
 
 * T. Kaletha, *Rigid inner forms vs isocrystals*, J. Eur. Math. Soc. 20 (2018), §4.
@@ -165,10 +171,8 @@ theorem point_autEquiv_symm (x : WithConv (P.form →ₐ[k] k)) :
 /-- An automorphism `(f, g)` of `(G', ψ, b)` acts on `G'` as conjugation by the corresponding
 element `ψ(g)` of `G'(k)`. -/
 theorem aut_iso_hom_eq_innerConjugationIso_hom (e : Aut P) :
-    (Hom.iso e.asIso.hom).hom = (P.form.innerConjugationIso (P.autEquiv e)).hom := by
-  apply baseChangeMap_injective_hom (K := L) (algebraMap k L).injective
-  rw [← conjIso_ofRational, ofRational_autEquiv, ← cancel_mono P.iso.hom,
-    conjIso_mapOver_hom_comp]
-  exact Hom.baseChangeMap_comp e.asIso.hom
+    (Hom.iso e.asIso.hom).hom = (P.form.innerConjugationIso (P.autEquiv e)).hom :=
+  hom_eq_innerConjugationIso_hom_of_baseChangeMap_comp_eq (algebraMap k L).injective
+    (P.ofRational_autEquiv e) (Hom.baseChangeMap_comp e.asIso.hom)
 
 end TauCeti.AlgebraicInnerTwist

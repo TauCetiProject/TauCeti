@@ -160,11 +160,9 @@ theorem point_autEquiv_symm (x : WithConv (P.form →ₐ[k] k)) :
 corresponding element `ψ(g)` of `G'(k)`. -/
 theorem aut_iso_hom_eq_innerConjugationIso_hom (e : Aut P) :
     (RigidInnerTwist.Hom.iso e.asIso.hom).hom =
-      (P.form.innerConjugationIso (P.autEquiv e)).hom := by
-  apply baseChangeMap_injective_hom (K := L) (algebraMap k L).injective
-  rw [← conjIso_ofRational, ofRational_autEquiv, ← cancel_mono P.iso.hom,
-    conjIso_mapOver_hom_comp]
-  exact RigidInnerTwist.Hom.baseChangeMap_comp e.asIso.hom
+      (P.form.innerConjugationIso (P.autEquiv e)).hom :=
+  hom_eq_innerConjugationIso_hom_of_baseChangeMap_comp_eq (algebraMap k L).injective
+    (P.ofRational_autEquiv e) (RigidInnerTwist.Hom.baseChangeMap_comp e.asIso.hom)
 
 end Galois
 

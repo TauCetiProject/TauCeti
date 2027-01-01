@@ -45,6 +45,13 @@ and for a rational point `Ad(g)` is the extension of scalars of conjugation over
 * `TauCeti.GaloisPoints.scalarConj_eq_self_of_comp_eq`: a homomorphism `F` over `L` with
   `F ∘ ψ₁ = ψ₂ ∘ Ad(g)` is fixed by `σ` if `σ(ψᵢ) = ψᵢ ∘ Ad(zᵢ)` and `z₂ = g z₁ σ(g)⁻¹`.
 * `TauCeti.GaloisPoints.conjIso_ofRational`: conjugation by a rational point.
+* `TauCeti.GaloisPoints.baseChangeMap_refl_hom_comp`,
+  `TauCeti.GaloisPoints.baseChangeMap_trans_hom_comp` and
+  `TauCeti.GaloisPoints.baseChangeMap_symm_hom_comp`: the pairs `(f, g)` of an isomorphism `f` over
+  `k` and a point `g` with `f ∘ ψ₁ = ψ₂ ∘ Ad(g)` are closed under composition and inverses.
+* `TauCeti.GaloisPoints.iso_eq_of_baseChangeMap_hom_comp_eq`: in such a pair, `g` determines `f`.
+* `TauCeti.GaloisPoints.hom_eq_innerConjugationIso_hom_of_baseChangeMap_comp_eq`: for `ψ₁ = ψ₂`, the
+  automorphism `f` is conjugation by the rational point `ψ₁(g)`.
 * `TauCeti.GaloisPoints.mem_range_innerAut_iff` and `TauCeti.GaloisPoints.smul_mem_range_innerAut`:
   the group of the automorphisms `Ad(g)` with `g ∈ G(L)`, and its stability under the scalar
   automorphisms.
@@ -403,5 +410,66 @@ theorem scalarConj_eq_self_of_comp_eq {H₁ H₂ : _root_.CommHopfAlgCat.{u} k} 
     simpa only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
       BialgHom.comp_assoc] using hσ
   rw [← _root_.CommHopfAlgCat.hom_ofHom (F.hom.scalarConj σ), (cancel_mono _).mp h]
+
+/-! ### Isomorphisms over `k` which are inner over `L`
+
+Let `ψᵢ : G_L ≅ G'ᵢ_L` be isomorphisms over `L`, let `f : G'₁ ≅ G'₂` be an isomorphism over `k`, and
+let `g ∈ G(L)`. The relation `f ∘ ψ₁ = ψ₂ ∘ Ad(g)` occurs in the definition of isomorphisms of inner
+twists that contain a cocycle. The pairs `(f, g)` with this relation form a groupoid, and `g`
+determines `f`. All statements are in coordinates, which reverses the order of composition. -/
+
+section BaseChangeMap
+
+variable {H₁ H₂ H₃ : _root_.CommHopfAlgCat.{u} k}
+  {ψ₁ : baseChange (K := L) H₁ ≅ baseChange (K := L) H}
+  {ψ₂ : baseChange (K := L) H₂ ≅ baseChange (K := L) H}
+  {ψ₃ : baseChange (K := L) H₃ ≅ baseChange (K := L) H} {g g' : GaloisPoints k H L}
+
+/-- The pair `(id, 1)` satisfies `id ∘ ψ = ψ ∘ Ad(1)`. -/
+theorem baseChangeMap_refl_hom_comp (ψ : baseChange (K := L) H₁ ≅ baseChange (K := L) H) :
+    baseChangeMap (K := L) (Iso.refl H₁).hom ≫ ψ.hom =
+      ψ.hom ≫ (conjIso (1 : GaloisPoints k H L)).hom := by
+  rw [Iso.refl_hom, baseChangeMap_id, conjIso_one, Iso.refl_hom, Category.id_comp,
+    Category.comp_id]
+
+/-- If `f ∘ ψ₁ = ψ₂ ∘ Ad(g)` and `f' ∘ ψ₂ = ψ₃ ∘ Ad(g')`, then
+`(f' ∘ f) ∘ ψ₁ = ψ₃ ∘ Ad(g' g)`. -/
+theorem baseChangeMap_trans_hom_comp {f : H₂ ≅ H₁} {f' : H₃ ≅ H₂}
+    (h : baseChangeMap (K := L) f.hom ≫ ψ₁.hom = ψ₂.hom ≫ (conjIso g).hom)
+    (h' : baseChangeMap (K := L) f'.hom ≫ ψ₂.hom = ψ₃.hom ≫ (conjIso g').hom) :
+    baseChangeMap (K := L) (f' ≪≫ f).hom ≫ ψ₁.hom = ψ₃.hom ≫ (conjIso (g' * g)).hom := by
+  rw [Iso.trans_hom, baseChangeMap_comp, Category.assoc, h, reassoc_of% h', conjIso_mul,
+    Iso.trans_hom]
+
+/-- If `f ∘ ψ₁ = ψ₂ ∘ Ad(g)`, then `f⁻¹ ∘ ψ₂ = ψ₁ ∘ Ad(g⁻¹)`. -/
+theorem baseChangeMap_symm_hom_comp {f : H₂ ≅ H₁}
+    (h : baseChangeMap (K := L) f.hom ≫ ψ₁.hom = ψ₂.hom ≫ (conjIso g).hom) :
+    baseChangeMap (K := L) f.symm.hom ≫ ψ₂.hom = ψ₁.hom ≫ (conjIso g⁻¹).hom := by
+  rw [← baseChangeFunctor_map, ← Functor.mapIso_hom] at h ⊢
+  rw [Functor.mapIso_symm, Iso.symm_hom, Iso.inv_comp_eq, conjIso_inv, Iso.symm_hom,
+    reassoc_of% h, Iso.hom_inv_id, Category.comp_id]
+
+/-- An isomorphism `f` over `k` with `f ∘ ψ₁ = ψ₂ ∘ Ad(g)` is determined by `g`, if the map
+`k → L` is injective and the coordinate algebra of `G'₁` is flat. -/
+theorem iso_eq_of_baseChangeMap_hom_comp_eq [Module.Flat k H₁]
+    (hL : Function.Injective (algebraMap k L)) {f f' : H₂ ≅ H₁}
+    (h : baseChangeMap (K := L) f.hom ≫ ψ₁.hom = ψ₂.hom ≫ (conjIso g).hom)
+    (h' : baseChangeMap (K := L) f'.hom ≫ ψ₁.hom = ψ₂.hom ≫ (conjIso g).hom) : f = f' := by
+  apply Iso.ext
+  apply baseChangeMap_injective_hom (K := L) hL
+  rw [← cancel_mono ψ₁.hom, h, h']
+
+/-- An automorphism `f` over `k` of `G'₁` with `f ∘ ψ₁ = ψ₁ ∘ Ad(g)` is conjugation by `x` if
+`x ∈ G'₁(k)` is the point `ψ₁(g)`. Here the map `k → L` is injective and the coordinate algebra of
+`G'₁` is flat. -/
+theorem hom_eq_innerConjugationIso_hom_of_baseChangeMap_comp_eq [Module.Flat k H₁]
+    (hL : Function.Injective (algebraMap k L)) {f : H₁ ⟶ H₁} {x : WithConv (H₁ →ₐ[k] k)}
+    (hx : ofRational k H₁ L x = mapOver ψ₁.hom g)
+    (h : baseChangeMap (K := L) f ≫ ψ₁.hom = ψ₁.hom ≫ (conjIso g).hom) :
+    f = (H₁.innerConjugationIso x).hom := by
+  apply baseChangeMap_injective_hom (K := L) hL
+  rw [← conjIso_ofRational, hx, ← cancel_mono ψ₁.hom, conjIso_mapOver_hom_comp, h]
+
+end BaseChangeMap
 
 end TauCeti.GaloisPoints

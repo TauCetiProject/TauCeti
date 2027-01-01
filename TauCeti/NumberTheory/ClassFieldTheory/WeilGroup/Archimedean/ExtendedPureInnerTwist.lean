@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AlgebraicInnerTwist.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.AlgebraicInnerTwist.Cohomology
+public import TauCeti.Algebra.GroupWithZero.Units.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.KottwitzSet.Basic
-import TauCeti.Algebra.GroupWithZero.Units.Basic
 
 /-!
 # Extended pure inner twists over an archimedean local field
@@ -25,7 +25,9 @@ the basic subset of Kottwitz's set `B(F, G)`
 For `F = ℝ` the cocycle `b` is a pair `(ν, J)`, where `J = x(j)`. If `ν` is central, all relations
 between `ψ` and `b` follow from the relation `σ(ψ) = ψ ∘ Ad(J)` for the complex conjugation `σ`.
 
-For `F = ℂ` the isomorphism classes are in bijection with the central cocharacters of `G`.
+For `F = ℂ` the isomorphism classes are in bijection with the central cocharacters of `G`. A central
+cocharacter `ν` corresponds to the triple `(G, id, ν)`
+(`TauCeti.AlgebraicInnerTwist.ofCentralCocharacter`).
 
 ## Main definitions
 
@@ -34,8 +36,6 @@ For `F = ℂ` the isomorphism classes are in bijection with the central cocharac
   twists over `ℝ` and `ℂ` of the affine group `G` with coordinate Hopf algebra `H`.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.extendedPureInnerTwistOfJ`: the extended pure inner twist
   over `ℝ` of an isomorphism `ψ` and a pair `(ν, J)`.
-* `TauCeti.ClassFieldTheory.WeilGroupComplex.extendedPureInnerTwistOfCocharacter`: the extended pure
-  inner twist `(G, id, ν)` over `ℂ` of a central cocharacter `ν`.
 * `TauCeti.ClassFieldTheory.WeilGroupComplex.extendedPureInnerTwistEquiv`: the classification over
   `ℂ` by central cocharacters.
 
@@ -123,7 +123,7 @@ noncomputable def extendedPureInnerTwistOfJ : ExtendedPureInnerTwist H where
     rw [hσν, smul_cocharacter_eq_self_of_isCentralPoint J hν])
   scalarConj_iso w := by
     have hz (z : ℂˣ) : conjIso (ofCocharacter ν z) = Iso.refl _ :=
-      conjIso_eq_refl_iff.mpr (isCentralPoint_cocharacter_iff_forall_ofCocharacter.mp hν z)
+      conjIso_eq_refl_iff.mpr (isCentralPoint_ofCocharacter hν z)
     obtain ⟨z, rfl⟩ | ⟨z, rfl⟩ := exists_includeComplex_or_j_mul w
     · simp [hz]
     · have hσz : Complex.conjAe • ofCocharacter ν z = ofCocharacter ν (Complex.conjAe • z) := by
@@ -145,57 +145,20 @@ abbrev ExtendedPureInnerTwist : Type _ := AlgebraicInnerTwist extension H
 
 variable {H}
 
-/-- The extended pure inner twist `(G, id, ν)` over `ℂ` of a central cocharacter `ν` of `G`. -/
--- Exposed because the types of the other components depend on the component `form`.
-@[expose, simps]
-noncomputable def extendedPureInnerTwistOfCocharacter (ν : ℂ ⊗[ℂ] H →ₐc[ℂ] LaurentPolynomial ℂ)
-    (hν : HopfAlgebra.IsCentralPoint (R := ℂ) (H := ℂ ⊗[ℂ] H) (WithConv.toConv ν.toAlgHom)) :
-    ExtendedPureInnerTwist H where
-  form := H
-  iso := Iso.refl _
-  cocycle := .ofCocharacter ν
-  scalarConj_iso w := by
-    have hw : conjIso (ofCocharacter ν w) = Iso.refl _ :=
-      conjIso_eq_refl_iff.mpr (isCentralPoint_cocharacter_iff_forall_ofCocharacter.mp hν w)
-    simp [hw]
-
 variable (H) in
 /-- **Extended pure inner twists over `ℂ` are classified by the central cocharacters of `G`**: the
-isomorphism class of `(G', ψ, b)` corresponds to the Newton point of `b`. -/
-noncomputable def extendedPureInnerTwistEquiv :
+isomorphism class of `(G', ψ, b)` corresponds to the Newton point of `b`. This is
+`TauCeti.AlgebraicInnerTwist.isoClassEquivCentralCocharacter` for the Weil group of `ℂ`. -/
+noncomputable abbrev extendedPureInnerTwistEquiv :
     Quotient (isIsomorphicSetoid (ExtendedPureInnerTwist H)) ≃
       {ν : ℂ ⊗[ℂ] H →ₐc[ℂ] LaurentPolynomial ℂ //
-        HopfAlgebra.IsCentralPoint (R := ℂ) (H := ℂ ⊗[ℂ] H) (WithConv.toConv ν.toAlgHom)} where
-  toFun := Quotient.lift
-    (fun P ↦ ⟨P.cocycle.newtonPoint, AlgebraicH1.isBasic_mk_iff.mp P.isBasic_mk_cocycle⟩)
-    fun _ _ ⟨e⟩ ↦ Subtype.ext (AlgebraicInnerTwist.Hom.newtonPoint_eq e.hom)
-  invFun ν := Quotient.mk _ (extendedPureInnerTwistOfCocharacter ν.val ν.property)
-  left_inv := by
-    rintro ⟨P⟩
-    refine Quotient.sound (AlgebraicInnerTwist.nonempty_iso_iff.mpr ?_)
-    rw [AlgebraicInnerTwist.algebraicClass_def, AlgebraicInnerTwist.algebraicClass_def]
-    exact congrArg AlgebraicH1.mk <| AlgebraicCocycle.newtonPoint_bijective.injective <|
-      AlgebraicCocycle.newtonPoint_ofCocharacter _
-  right_inv ν := Subtype.ext (by simp)
-
-@[simp]
-theorem coe_extendedPureInnerTwistEquiv_mk (P : ExtendedPureInnerTwist H) :
-    (extendedPureInnerTwistEquiv H (Quotient.mk _ P)).val = P.cocycle.newtonPoint :=
-  (rfl)
-
-@[simp]
-theorem extendedPureInnerTwistEquiv_symm_apply
-    (ν : {ν : ℂ ⊗[ℂ] H →ₐc[ℂ] LaurentPolynomial ℂ //
-      HopfAlgebra.IsCentralPoint (R := ℂ) (H := ℂ ⊗[ℂ] H) (WithConv.toConv ν.toAlgHom)}) :
-    (extendedPureInnerTwistEquiv H).symm ν =
-      Quotient.mk _ (extendedPureInnerTwistOfCocharacter ν.val ν.property) :=
-  (rfl)
+        HopfAlgebra.IsCentralPoint (R := ℂ) (H := ℂ ⊗[ℂ] H) (WithConv.toConv ν.toAlgHom)} :=
+  AlgebraicInnerTwist.isoClassEquivCentralCocharacter extension H
 
 /-- Over `ℂ` the group underlying an extended pure inner twist of `G` is isomorphic to `G`. -/
 theorem extendedPureInnerTwist_nonempty_form_iso (P : ExtendedPureInnerTwist H) :
-    Nonempty (P.form ≅ H) := by
-  obtain ⟨e⟩ := Quotient.exact ((extendedPureInnerTwistEquiv H).symm_apply_apply (Quotient.mk _ P))
-  exact ⟨AlgebraicInnerTwist.Hom.iso e.hom⟩
+    Nonempty (P.form ≅ H) :=
+  P.nonempty_form_iso
 
 end WeilGroupComplex
 

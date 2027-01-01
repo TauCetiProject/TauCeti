@@ -34,6 +34,8 @@ Newton point.
   class, with values in the basic classes.
 * `TauCeti.AlgebraicInnerTwist.isoClassEquivAlgebraicH1`: the bijection with `H¹_alg(W, G(L))` for
   commutative `G`.
+* `TauCeti.AlgebraicInnerTwist.isoClassEquivCentralCocharacter`: for trivial `Gal(L/k)`, the
+  bijection with the central cocharacters.
 * `TauCeti.AlgebraicInnerTwist.ofPureFunctor`: the functor from pure inner twists.
 
 ## Main results
@@ -41,10 +43,20 @@ Newton point.
 * `TauCeti.AlgebraicInnerTwist.nonempty_iso_iff`: isomorphism is equality of classes.
 * `TauCeti.AlgebraicInnerTwist.isoClassToAlgebraicH1_injective`: isomorphism classes embed in the
   basic classes.
+* `TauCeti.AlgebraicInnerTwist.nonempty_form_iso`: for trivial `Gal(L/k)` the group `G'` is
+  isomorphic to `G`.
 * `TauCeti.AlgebraicInnerTwist.fullyFaithfulOfPureFunctor`: the functor from pure inner twists is
   fully faithful.
 * `TauCeti.AlgebraicInnerTwist.exists_ofPure_eq_iff`: the triples that come from pure inner twists
   are those with trivial Newton point.
+
+## Implementation notes
+
+The classes of the triples and their comparison with isomorphism are adapted from
+`TauCeti.RigidInnerTwist.cohomologyClass`, `TauCeti.RigidInnerTwist.nonempty_iso_iff` and
+`TauCeti.RigidInnerTwist.isoClassToH1` in
+`TauCeti.Algebra.AlgebraicGroup.RigidInnerTwist.Cohomology`, and from their specializations to pure
+inner twists in `TauCeti.Algebra.AlgebraicGroup.PureInnerTwist.Cohomology`.
 
 ## References
 
@@ -126,8 +138,9 @@ theorem nonempty_iso_iff : Nonempty (P ≅ Q) ↔ P.algebraicClass = Q.algebraic
   exact ⟨(Groupoid.isoEquivHom P Q).symm (homOfPoint g hg)⟩
 
 variable (S H) in
-/-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, the isomorphism
-classes of triples `(G', ψ, b)` embed in the basic classes of `H¹_alg(W, G(L))`. -/
+/-- If `L` has infinitely many units and `k` is the fixed field of `Gal(L/k)`, for instance if `L/k`
+is a Galois extension of infinite fields, the isomorphism classes of triples `(G', ψ, b)` embed in
+the basic classes of `H¹_alg(W, G(L))`. -/
 theorem isoClassToAlgebraicH1_injective [Infinite Lˣ] :
     Function.Injective (isoClassToAlgebraicH1 S H) := by
   rintro ⟨P⟩ ⟨Q⟩ h
@@ -173,6 +186,55 @@ theorem isoClassEquivAlgebraicH1_symm_mk (b : AlgebraicCocycle S H) :
   rw [Equiv.symm_apply_eq, isoClassEquivAlgebraicH1_mk, algebraicClass_ofIsCocomm]
 
 end Commutative
+
+section TrivialGalois
+
+variable [Subsingleton (L ≃ₐ[k] L)] [Infinite Lˣ]
+
+variable (S H) in
+/-- **Classification for a trivial Galois group.** Let `L` have infinitely many units, let
+`Gal(L/k)` be trivial and let `k` be its fixed field, so that `L = k`. Then the isomorphism classes
+of triples `(G', ψ, b)` are in bijection with the central cocharacters of `G_L`: the class of
+`(G', ψ, b)` corresponds to the Newton point of `b`. -/
+noncomputable def isoClassEquivCentralCocharacter :
+    Quotient (isIsomorphicSetoid (AlgebraicInnerTwist S H)) ≃
+      {ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L //
+        HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (WithConv.toConv ν.toAlgHom)} where
+  toFun := Quotient.lift
+    (fun P ↦ ⟨P.cocycle.newtonPoint, AlgebraicH1.isBasic_mk_iff.mp P.isBasic_mk_cocycle⟩)
+    fun _ _ ⟨e⟩ ↦ Subtype.ext (Hom.newtonPoint_eq e.hom)
+  invFun ν := Quotient.mk _ (ofCentralCocharacter ν.val ν.property)
+  left_inv := by
+    rintro ⟨P⟩
+    refine Quotient.sound (nonempty_iso_iff.mpr ?_)
+    rw [algebraicClass_def, algebraicClass_def]
+    exact congrArg AlgebraicH1.mk <| AlgebraicCocycle.newtonPoint_bijective.injective <|
+      AlgebraicCocycle.newtonPoint_ofCocharacter _
+  right_inv ν := Subtype.ext (by simp)
+
+/-- The central cocharacter of the isomorphism class of `(G', ψ, b)` is the Newton point of `b`. -/
+@[simp]
+theorem coe_isoClassEquivCentralCocharacter_mk (P : AlgebraicInnerTwist S H) :
+    (isoClassEquivCentralCocharacter S H (Quotient.mk _ P)).val = P.cocycle.newtonPoint :=
+  (rfl)
+
+/-- The isomorphism class of a central cocharacter `ν` is the one of `(G, id, ν)`. -/
+@[simp]
+theorem isoClassEquivCentralCocharacter_symm_apply
+    (ν : {ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L //
+      HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (WithConv.toConv ν.toAlgHom)}) :
+    (isoClassEquivCentralCocharacter S H).symm ν =
+      Quotient.mk _ (ofCentralCocharacter ν.val ν.property) :=
+  (rfl)
+
+/-- Let `L` have infinitely many units, let `Gal(L/k)` be trivial and let `k` be its fixed field, so
+that `L = k`. Then the group `G'` of every triple `(G', ψ, b)` is isomorphic to `G`. -/
+theorem nonempty_form_iso (P : AlgebraicInnerTwist S H) : Nonempty (P.form ≅ H) := by
+  obtain ⟨e⟩ := Quotient.exact
+    ((isoClassEquivCentralCocharacter S H).symm_apply_apply (Quotient.mk _ P))
+  exact ⟨Hom.iso e.hom⟩
+
+end TrivialGalois
 
 end Galois
 
@@ -223,6 +285,10 @@ noncomputable def fullyFaithfulOfPureFunctor : (ofPureFunctor S H).FullyFaithful
         obtain ⟨w, rfl⟩ := S.rightHom_surjective σ
         simpa using
           (DFunLike.congr_fun (congrArg AlgebraicCocycle.toCrossedCocycle h) w).symm }
+
+instance : (ofPureFunctor S H).Full := (fullyFaithfulOfPureFunctor S H).full
+
+instance : (ofPureFunctor S H).Faithful := (fullyFaithfulOfPureFunctor S H).faithful
 
 /-- **Pure inner twists are the triples with trivial Newton point**, if `Gal(L/k)` is discrete, for
 instance if `L/k` is finite. -/
