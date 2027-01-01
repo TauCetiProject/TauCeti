@@ -42,11 +42,14 @@ decidable. Weighted, it counts the Hurwitz class number `TauCeti.hurwitzClassNum
   `TauCeti.IsReducedForm.neg_discrim_le_four_mul_c_sq`: the coefficients of a reduced form of
   discriminant `-D` satisfy `3 a² ≤ D ≤ 4 c²`.
 * `TauCeti.IsReducedForm.sqrt_div_two_le_c`: the real form `√D / 2 ≤ c` of the last bound.
+* `Nat.sum_reducedForms_eq_sum_sum`: a sum over `reducedForms D` as a double sum over the first
+  two coefficients `a` and `b`, which determine `c = (b² + D) / (4 a)`.
 
 ## Implementation notes
 
-The definitions are exposed, so that the kernel can evaluate `reducedForms D`, as `decide` does for
-the values of `TauCeti.hurwitzClassNumber`.
+The definitions are exposed, so that the kernel can evaluate `reducedForms D`, as `decide` does when
+it counts the forms in `TauCeti.primitiveReducedForms D`, and `IsReducedForm` in the double sum of
+`Nat.hurwitzClassNumber_eq_sum_sum`.
 
 ## References
 
@@ -214,5 +217,47 @@ theorem IsReducedForm.sqrt_div_two_le_c {f : BinaryQuadraticForm ℤ} (hf : IsRe
   have := Real.sqrt_le_sqrt h'
   rw [Real.sqrt_sq (by positivity)] at this
   linarith
+
+/-- **Reduced forms listed by their first two coefficients**: a sum over `reducedForms D` is the
+sum over the pairs `(a, b)` with `1 ≤ a ≤ √(D / 3)` and `-a < b ≤ a` for which `4 a` divides
+`b² + D` and the form `a x² + b x y + c y²` with `c = (b² + D) / (4 a)` is reduced. The discriminant
+`b² - 4 a c = -D` leaves no other choice for `c`. For `D = 0` both sides are `0`, since
+`reducedForms 0` and the range of `a` are empty. -/
+theorem _root_.Nat.sum_reducedForms_eq_sum_sum {M : Type*} [AddCommMonoid M] (D : ℕ)
+    (φ : BinaryQuadraticForm ℤ → M) :
+    ∑ f ∈ reducedForms D, φ f = ∑ a ∈ Icc 1 ((D / 3).sqrt : ℤ),
+      ∑ b ∈ Ioc (-a) a with 4 * a ∣ b ^ 2 + D ∧ IsReducedForm ⟨a, b, (b ^ 2 + D) / (4 * a)⟩,
+        φ ⟨a, b, (b ^ 2 + D) / (4 * a)⟩ := by
+  rcases eq_or_ne D 0 with rfl | hD
+  · simp
+  have hc {f : BinaryQuadraticForm ℤ} (hf : f ∈ reducedForms D) :
+      f.b ^ 2 + D = 4 * f.a * f.c := by
+    have hd := ((mem_reducedForms hD).1 hf).1
+    rw [BinaryQuadraticForm.discrim_def, discrim] at hd
+    lia
+  have hmk {f : BinaryQuadraticForm ℤ} (hf : f ∈ reducedForms D) :
+      ⟨f.a, f.b, (f.b ^ 2 + D) / (4 * f.a)⟩ = f := by
+    have ha := a_pos_of_mem_reducedForms hf
+    exact BinaryQuadraticForm.ext rfl rfl
+      (by rw [hc hf, Int.mul_ediv_cancel_left _ (by lia)])
+  rw [sum_sigma']
+  -- the bijection is `f ↦ (a, b)`, with inverse `(a, b) ↦ (a, b, (b² + D) / (4 a))`
+  refine sum_nbij' (fun f ↦ ⟨f.a, f.b⟩) (fun x ↦ ⟨x.1, x.2, (x.2 ^ 2 + D) / (4 * x.1)⟩)
+    (fun f hf ↦ ?_) (fun x hx ↦ ?_) (fun f hf ↦ hmk hf) (fun _ _ ↦ rfl)
+    fun f hf ↦ congrArg φ (hmk hf).symm
+  · have ha := a_pos_of_mem_reducedForms hf
+    obtain ⟨hd, hr⟩ := (mem_reducedForms hD).1 hf
+    have h3 := hr.three_mul_a_sq_le_neg_discrim
+    simp only [mem_sigma, mem_filter, mem_Icc, mem_Ioc, hmk hf]
+    refine ⟨⟨ha, ?_⟩, ?_, hc hf ▸ dvd_mul_right _ _, hr⟩
+    · rw [← Int.toNat_of_nonneg ha.le, Nat.cast_le, Nat.le_sqrt']
+      lia
+    · rw [isReducedForm_iff, abs_le, abs_eq ha.le] at hr
+      lia
+  · obtain ⟨-, hx⟩ := mem_sigma.1 hx
+    obtain ⟨-, hdvd, hr⟩ := mem_filter.1 hx
+    refine (mem_reducedForms hD).2 ⟨?_, hr⟩
+    rw [BinaryQuadraticForm.discrim_def, discrim, Int.mul_ediv_cancel' hdvd]
+    lia
 
 end TauCeti

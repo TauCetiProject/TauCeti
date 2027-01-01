@@ -34,6 +34,8 @@ separate. The definition involves no class groups, and it is a finite, decidable
 * `TauCeti.hurwitzClassNumber_eq_zero_of_mod_four_eq_one_or_two`: `H D = 0` when
   `D ≡ 1, 2 (mod 4)`, since a discriminant `b² - 4 a c` is `0` or `1` modulo `4`
   (`Int.discrim_emod_four`).
+* `Nat.hurwitzClassNumber_eq_sum_sum`: `H D` as a double sum over the first two coefficients of
+  the reduced forms. The kernel evaluates this sum for the values below.
 * The first values `H 3 = 1/3`, `H 4 = 1/2`, `H 7 = 1`, `H 8 = 1`, `H 12 = 4/3`, `H 15 = 2` and
   `H 16 = 3/2`; `H 12` and `H 16` exercise the two weights on non-primitive forms.
 * The values `H (4 n - t²)` for `n = 8, 16, 32` and `t² ≤ 4 n`, up to `H 128 = 7`, which the
@@ -108,32 +110,58 @@ theorem hurwitzClassNumber_eq_zero_of_mod_four_eq_one_or_two {D : ℕ} (hD : D %
   rw [hurwitzClassNumber_of_ne_zero (by lia), reducedForms_eq_empty_of_mod_four_eq_one_or_two hD,
     sum_empty]
 
+/-- **The Hurwitz class number as a double sum**: `H 0 = -1/12`, and for `D ≠ 0` the class number
+`H D` is the sum over the pairs `(a, b)` with `1 ≤ a ≤ √(D / 3)` and `-a < b ≤ a` for which `4 a`
+divides `b² + D` and the form `a x² + b x y + c y²` with `c = (b² + D) / (4 a)` is reduced, each
+counted with the `reducedFormWeight` of that form. -/
+theorem _root_.Nat.hurwitzClassNumber_eq_sum_sum (D : ℕ) :
+    hurwitzClassNumber D = if D = 0 then -1 / 12 else ∑ a ∈ Icc 1 ((D / 3).sqrt : ℤ),
+      ∑ b ∈ Ioc (-a) a with 4 * a ∣ b ^ 2 + D ∧ IsReducedForm ⟨a, b, (b ^ 2 + D) / (4 * a)⟩,
+        reducedFormWeight ⟨a, b, (b ^ 2 + D) / (4 * a)⟩ := by
+  split_ifs with hD
+  · rw [hD, hurwitzClassNumber_zero]
+  · rw [hurwitzClassNumber_of_ne_zero hD, Nat.sum_reducedForms_eq_sum_sum]
+
 /-! ### The first values -/
 
 /-- `H 3 = 1/3`: the only reduced form of discriminant `-3` is `x² + x y + y²`, which counts
 `1/3`. -/
-@[simp] theorem hurwitzClassNumber_three : hurwitzClassNumber 3 = 1 / 3 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_three : hurwitzClassNumber 3 = 1 / 3 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 4 = 1/2`: the only reduced form of discriminant `-4` is `x² + y²`, which counts `1/2`. -/
-@[simp] theorem hurwitzClassNumber_four : hurwitzClassNumber 4 = 1 / 2 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_four : hurwitzClassNumber 4 = 1 / 2 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 7 = 1`: the only reduced form of discriminant `-7` is `x² + x y + 2 y²`. -/
-@[simp] theorem hurwitzClassNumber_seven : hurwitzClassNumber 7 = 1 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_seven : hurwitzClassNumber 7 = 1 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 8 = 1`: the only reduced form of discriminant `-8` is `x² + 2 y²`. -/
-@[simp] theorem hurwitzClassNumber_eight : hurwitzClassNumber 8 = 1 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_eight : hurwitzClassNumber 8 = 1 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 12 = 4/3`: the reduced forms of discriminant `-12` are `x² + 3 y²` and the non-primitive
 `2 (x² + x y + y²)`, which counts `1/3`. -/
-@[simp] theorem hurwitzClassNumber_twelve : hurwitzClassNumber 12 = 4 / 3 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_twelve : hurwitzClassNumber 12 = 4 / 3 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 15 = 2`: the reduced forms of discriminant `-15` are `x² + x y + 4 y²` and
 `2 x² + x y + 2 y²`. -/
-@[simp] theorem hurwitzClassNumber_fifteen : hurwitzClassNumber 15 = 2 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_fifteen : hurwitzClassNumber 15 = 2 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 16 = 3/2`: the reduced forms of discriminant `-16` are `x² + 4 y²` and the non-primitive
 `2 (x² + y²)`, which counts `1/2`. -/
-@[simp] theorem hurwitzClassNumber_sixteen : hurwitzClassNumber 16 = 3 / 2 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_sixteen : hurwitzClassNumber 16 = 3 / 2 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-! ### The values for `T₈`, `T₁₆` and `T₃₂`
 
@@ -142,84 +170,117 @@ values. The Eichler–Selberg trace formula needs them for the traces of `T₈`,
 
 /-- `H 23 = 3`: the reduced forms of discriminant `-23` are `x² + x y + 6 y²` and
 `2 x² ± x y + 3 y²`. -/
-@[simp] theorem hurwitzClassNumber_twentyThree : hurwitzClassNumber 23 = 3 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_twentyThree : hurwitzClassNumber 23 = 3 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 28 = 2`: the reduced forms of discriminant `-28` are `x² + 7 y²` and
 `2 x² + 2 x y + 4 y²`. -/
-@[simp] theorem hurwitzClassNumber_twentyEight : hurwitzClassNumber 28 = 2 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_twentyEight : hurwitzClassNumber 28 = 2 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 31 = 3`: the reduced forms of discriminant `-31` are `x² + x y + 8 y²` and
 `2 x² ± x y + 4 y²`. -/
-@[simp] theorem hurwitzClassNumber_thirtyOne : hurwitzClassNumber 31 = 3 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_thirtyOne : hurwitzClassNumber 31 = 3 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 32 = 3`: the reduced forms of discriminant `-32` are `x² + 8 y²`, `2 x² + 4 y²` and
 `3 x² + 2 x y + 3 y²`. -/
-@[simp] theorem hurwitzClassNumber_thirtyTwo : hurwitzClassNumber 32 = 3 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_thirtyTwo : hurwitzClassNumber 32 = 3 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 39 = 4`: the reduced forms of discriminant `-39` are `x² + x y + 10 y²`, `2 x² ± x y + 5 y²`
 and `3 x² + 3 x y + 4 y²`. -/
-@[simp] theorem hurwitzClassNumber_thirtyNine : hurwitzClassNumber 39 = 4 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_thirtyNine : hurwitzClassNumber 39 = 4 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 47 = 5`: the reduced forms of discriminant `-47` are `x² + x y + 12 y²`, `2 x² ± x y + 6 y²`
 and `3 x² ± x y + 4 y²`. -/
-@[simp] theorem hurwitzClassNumber_fortySeven : hurwitzClassNumber 47 = 5 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_fortySeven : hurwitzClassNumber 47 = 5 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 48 = 10/3`: the reduced forms of discriminant `-48` are `x² + 12 y²`, `2 x² + 6 y²`,
 `3 x² + 4 y²` and the non-primitive `4 (x² + x y + y²)`, which counts `1/3`. -/
-@[simp] theorem hurwitzClassNumber_fortyEight : hurwitzClassNumber 48 = 10 / 3 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_fortyEight : hurwitzClassNumber 48 = 10 / 3 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 55 = 4`: the reduced forms of discriminant `-55` are `x² + x y + 14 y²`, `2 x² ± x y + 7 y²`
 and `4 x² + 3 x y + 4 y²`. -/
-@[simp] theorem hurwitzClassNumber_fiftyFive : hurwitzClassNumber 55 = 4 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_fiftyFive : hurwitzClassNumber 55 = 4 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 60 = 4`: the reduced forms of discriminant `-60` are `x² + 15 y²`, `2 x² + 2 x y + 8 y²`,
 `3 x² + 5 y²` and `4 x² + 2 x y + 4 y²`. -/
-@[simp] theorem hurwitzClassNumber_sixty : hurwitzClassNumber 60 = 4 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_sixty : hurwitzClassNumber 60 = 4 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 63 = 5`: the reduced forms of discriminant `-63` are `x² + x y + 16 y²`, `2 x² ± x y + 8 y²`,
 `3 x² + 3 x y + 6 y²` and `4 x² + x y + 4 y²`. -/
-@[simp] theorem hurwitzClassNumber_sixtyThree : hurwitzClassNumber 63 = 5 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_sixtyThree : hurwitzClassNumber 63 = 5 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 64 = 7/2`: the reduced forms of discriminant `-64` are `x² + 16 y²`, `2 x² + 8 y²`,
 `4 x² + 4 x y + 5 y²` and the non-primitive `4 (x² + y²)`, which counts `1/2`. -/
-@[simp] theorem hurwitzClassNumber_sixtyFour : hurwitzClassNumber 64 = 7 / 2 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_sixtyFour : hurwitzClassNumber 64 = 7 / 2 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 79 = 5`: the reduced forms of discriminant `-79` are `x² + x y + 20 y²`, `2 x² ± x y + 10 y²`
 and `4 x² ± x y + 5 y²`. -/
-@[simp] theorem hurwitzClassNumber_seventyNine : hurwitzClassNumber 79 = 5 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_seventyNine : hurwitzClassNumber 79 = 5 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 92 = 6`: the reduced forms of discriminant `-92` are `x² + 23 y²`, `2 x² + 2 x y + 12 y²`,
 `3 x² ± 2 x y + 8 y²` and `4 x² ± 2 x y + 6 y²`. -/
-@[simp] theorem hurwitzClassNumber_ninetyTwo : hurwitzClassNumber 92 = 6 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_ninetyTwo : hurwitzClassNumber 92 = 6 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 103 = 5`: the reduced forms of discriminant `-103` are `x² + x y + 26 y²`,
 `2 x² ± x y + 13 y²` and `4 x² ± 3 x y + 7 y²`. -/
-@[simp] theorem hurwitzClassNumber_oneHundredThree : hurwitzClassNumber 103 = 5 := by decide +kernel
+@[simp] theorem hurwitzClassNumber_oneHundredThree : hurwitzClassNumber 103 = 5 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
+  decide +kernel
 
 /-- `H 112 = 4`: the reduced forms of discriminant `-112` are `x² + 28 y²`, `2 x² + 14 y²`,
 `4 x² + 7 y²` and `4 x² + 4 x y + 8 y²`. -/
 @[simp] theorem hurwitzClassNumber_oneHundredTwelve : hurwitzClassNumber 112 = 4 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
   decide +kernel
 
 /-- `H 119 = 10`: the reduced forms of discriminant `-119` are `x² + x y + 30 y²`,
 `2 x² ± x y + 15 y²`, `3 x² ± x y + 10 y²`, `4 x² ± 3 x y + 8 y²`, `5 x² ± x y + 6 y²` and
 `6 x² + 5 x y + 6 y²`. -/
 @[simp] theorem hurwitzClassNumber_oneHundredNineteen : hurwitzClassNumber 119 = 10 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
   decide +kernel
 
 /-- `H 124 = 6`: the reduced forms of discriminant `-124` are `x² + 31 y²`, `2 x² + 2 x y + 16 y²`,
 `4 x² ± 2 x y + 8 y²` and `5 x² ± 4 x y + 7 y²`. -/
 @[simp] theorem hurwitzClassNumber_oneHundredTwentyFour : hurwitzClassNumber 124 = 6 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
   decide +kernel
 
 /-- `H 127 = 5`: the reduced forms of discriminant `-127` are `x² + x y + 32 y²`,
 `2 x² ± x y + 16 y²` and `4 x² ± x y + 8 y²`. -/
 @[simp] theorem hurwitzClassNumber_oneHundredTwentySeven : hurwitzClassNumber 127 = 5 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
   decide +kernel
 
 /-- `H 128 = 7`: the reduced forms of discriminant `-128` are `x² + 32 y²`, `2 x² + 16 y²`,
 `3 x² ± 2 x y + 11 y²`, `4 x² + 8 y²`, `4 x² + 4 x y + 9 y²` and `6 x² + 4 x y + 6 y²`. -/
 @[simp] theorem hurwitzClassNumber_oneHundredTwentyEight : hurwitzClassNumber 128 = 7 := by
+  rw [Nat.hurwitzClassNumber_eq_sum_sum]
   decide +kernel
 
 end TauCeti
