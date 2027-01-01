@@ -369,7 +369,7 @@ theorem adaptiveTable_count_eq_occCount (obs : X → Fin s → SignType)
         Nat.cast_zero]
 
 /-- There are at most as many retained rows as sample points. -/
-theorem card_adaptiveTable_pos_le (obs : X → Fin s → SignType)
+theorem card_adaptiveTable_count_pos_le (obs : X → Fin s → SignType)
     {Q : (Fin s → Fin 3) → ℚ}
     (hQ : ∀ e ∈ (adaptiveTable s Q).queries, Q e = ∑ x, ∏ j, (obs x j : ℚ) ^ (e j).val) :
     Fintype.card {σ // 0 < (adaptiveTable s Q).count σ} ≤ Fintype.card X := by
@@ -391,7 +391,8 @@ theorem card_adaptiveTable_queries_le (obs : X → Fin s → SignType)
   | succ s ih =>
     have hq := tail_moments obs hQ
     rw [adaptiveTable_succ, AdaptiveTable.extend_queries, AdaptiveTable.card_nextQueries]
-    refine (add_le_add (ih _ hq) (Nat.mul_le_mul_left 2 (card_adaptiveTable_pos_le _ hq))).trans ?_
+    refine (add_le_add (ih _ hq)
+      (Nat.mul_le_mul_left 2 (card_adaptiveTable_count_pos_le _ hq))).trans ?_
     exact le_of_eq (by ring)
 
 end Sample
