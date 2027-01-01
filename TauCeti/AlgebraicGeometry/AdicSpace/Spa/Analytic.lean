@@ -44,6 +44,8 @@ This file formalizes the analytic locus of the adic spectrum `Spa(A, A⁺)`.
   `Spv A` (and hence `Spa(A, A⁺)`) is analytic.
 * `TauCeti.ValuationSpectrum.spaAnalytic_eq_spa_of_isTateRing` : **Wedhorn Remark 7.40(3)**,
   for a Tate ring `A`, the analytic locus is the entire adic spectrum.
+* `TauCeti.ValuationSpectrum.isAnalyticPoint_of_isTopologicallyNilpotent_notMem_supp` : a point with
+  a topologically nilpotent element outside its support is analytic, in every ring with a topology.
 * `TauCeti.ValuationSpectrum.isAnalyticPoint_iff_not_le_supp_of_isAdic` : in an `I`-adic ring a
   point is analytic exactly when its support does not contain `I`.
 * `TauCeti.ValuationSpectrum.isAnalyticPoint_iff_exists_isTopologicallyNilpotent_notMem_supp` :
@@ -158,6 +160,17 @@ theorem isAnalyticPoint_iff_not_le_supp_of_isAdic {I : Ideal A} (hI : IsAdic I) 
     IsAnalyticPoint v ↔ ¬ I ≤ v.supp := by
   rw [isAnalyticPoint_def, not_iff_not]
   exact hI.isOpen_iff_le_of_isRadical (Ideal.IsPrime.isRadical inferInstance)
+
+/-- **A point at which a topologically nilpotent element does not vanish is analytic**, in every
+commutative ring with a topology: an open prime ideal contains all topologically nilpotent elements.
+Over a Huber ring the converse holds too
+(`isAnalyticPoint_iff_exists_isTopologicallyNilpotent_notMem_supp`). -/
+theorem isAnalyticPoint_of_isTopologicallyNilpotent_notMem_supp {a : A}
+    (ha : IsTopologicallyNilpotent a) {v : Spv A} (hv : a ∉ v.supp) : IsAnalyticPoint v := by
+  rw [isAnalyticPoint_def]
+  intro h
+  obtain ⟨n, hn⟩ := ha.exists_pow_mem_of_mem_nhds (h.mem_nhds (zero_mem v.supp))
+  exact hv (Ideal.IsPrime.mem_of_pow_mem inferInstance n hn)
 
 /-- **Analytic points pull back along adic homomorphisms**: if `φ : A → B` is adic and `w` is an
 analytic point of `Spv B`, then its pullback to `Spv A` is analytic. -/

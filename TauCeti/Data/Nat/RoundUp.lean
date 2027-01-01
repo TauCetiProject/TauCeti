@@ -14,6 +14,9 @@ import Mathlib.Tactic.Common
 
 * `Nat.exists_dvd_between_of_pos`: rounding `M` up to a multiple of a positive `q` overshoots by
   less than `q`.
+* `Nat.exists_le_add_and_eq_add_mul_add_or`: of two natural numbers, either the first is a multiple
+  of `a` above the second, or the second a multiple of `a'` above the first, up to an error of at
+  most `a + a'`.
 * `Nat.mul_sub_one_div`: the floor quotient just below a multiple of a positive divisor.
 * `Nat.mul_ceil_mul_div_le`: a ceiling bound for rounding a scaled input up to a multiple.
 * `Nat.ceil_sub_one_mul_div_eq_zero_of_nonpos`: the ceiling of `(p - 1) * x / p` vanishes for
@@ -33,6 +36,18 @@ theorem exists_dvd_between_of_pos {q : ℕ} (hq : 0 < q) (M : ℕ) :
     omega
   · have := Nat.mul_div_le (M + q - 1) q
     omega
+
+/-- For positive `a` and `a'` and any `m` and `n`, there are `j` and `t ≤ a + a'` with
+`m = n + j * a + t` or `n + t = m + j * a'`. -/
+theorem exists_le_add_and_eq_add_mul_add_or {a a' : ℕ} (ha : 0 < a) (ha' : 0 < a') (m n : ℕ) :
+    ∃ j t, t ≤ a + a' ∧ (m = n + j * a + t ∨ n + t = m + j * a') := by
+  -- round `m - n` down to a multiple of `a`, or `n - m` up to a multiple of `a'`
+  rcases le_total n m with hnm | hnm
+  · have := Nat.div_add_mod' (m - n) a
+    have := Nat.mod_lt (m - n) ha
+    exact ⟨(m - n) / a, (m - n) % a, by omega, .inl (by omega)⟩
+  · obtain ⟨_, ⟨j, rfl⟩, h₁, h₂⟩ := exists_dvd_between_of_pos ha' (n - m)
+    exact ⟨j, a' * j - (n - m), by omega, .inr (by rw [Nat.mul_comm j]; omega)⟩
 
 /-- For positive `n`, the floor quotient of `i * n - 1` by `n` is `i - 1`. -/
 theorem mul_sub_one_div {n i : ℕ} (hn : 0 < n) : (i * n - 1) / n = i - 1 := by
