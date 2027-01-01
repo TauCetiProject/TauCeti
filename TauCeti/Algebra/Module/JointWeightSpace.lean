@@ -23,49 +23,49 @@ Let `R` be a commutative semiring, and let `M` be an `R`-module on which `A` act
 maps, for example a module over an `R`-algebra `A`. Let `t : τ → A` be a family of elements. For
 `χ : τ → R` the *joint weight space* of `M` is the set of `m ∈ M` with `t a • m = χ a • m` for all
 `a`. Fix a family `χ : X → τ → R` of weights and sequences `e j : ℕ → A`. The module `M` is a
-*nilpotent weight module* if it is the sum of its weight spaces, and for every `m` and `j` the
-`e j n • m` are zero for all large `n`.
+*locally nilpotent weight module* if it is the sum of its weight spaces, and for every `m` and `j`
+the `e j n • m` are zero for all large `n`. The bound on `n` may depend on `m`.
 
 The example in mind is the divided-power form of a quantized enveloping algebra: `t` is the family
 of toral generators, `X` is the weight lattice, and the `e j` are the sequences of divided powers
-`Eᵢ^(n)` and `Fᵢ^(n)`. The nilpotent weight modules are then the integrable type-1 modules, which
-are the type-1 modules in the convention for quantum induction. In general this is stronger than
-`TauCeti.QuantizedEnvelopingAlgebra.IsTypeOne`, which does not ask that the divided powers
+`Eᵢ^(n)` and `Fᵢ^(n)`. The locally nilpotent weight modules are then the integrable type-1 modules,
+which are the type-1 modules in the convention for quantum induction. In general this is stronger
+than `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOne`, which does not ask that the divided powers
 eventually kill every vector. With only the `Fᵢ^(n)` one gets the type-1 modules over a Borel
 subalgebra in the same convention. No relation between the elements of `A` is assumed.
 
 Let `A` be a semiring, for example an `R`-algebra, whose linear maps commute with the action of `R`
-(`LinearMap.CompatibleSMul`). Then quotients and sums of nilpotent weight modules are nilpotent
-weight modules. Now let `R` be a ring. Say that `μ` and `ν` are separated by a unit if some
-`χ μ a - χ ν a` is a unit of `R`. If any two indices `μ ≠ ν` are separated by a unit, then the
-weight spaces are independent. If this holds whenever `χ μ ≠ χ ν`, then submodules of nilpotent
-weight modules are nilpotent weight modules; over a field this is always so. Both conclusions can
-fail for distinct weights that are not separated by units. On the `ℤ`-module `ℤ/2` with `t = 0`, the
-weight spaces for `0` and `2` are both the whole module. Over `ℤ` let `t` act on `ℤ²` as the
-diagonal matrix with entries `0` and `2`. Then the submodule of the `(a, b)` with `a - b` even is
-not the sum of its weight spaces for the weights `0` and `2`.
+(`LinearMap.CompatibleSMul`). Then quotients and sums of locally nilpotent weight modules are
+locally nilpotent weight modules. Now let `R` be a ring. Say that `μ` and `ν` are separated by a
+unit if some `χ μ a - χ ν a` is a unit of `R`. If any two indices `μ ≠ ν` are separated by a unit,
+then the weight spaces are independent. If this holds whenever `χ μ ≠ χ ν`, then submodules of
+locally nilpotent weight modules are locally nilpotent weight modules; over a field this is always
+so. Both conclusions can fail for distinct weights that are not separated by units. On the
+`ℤ`-module `ℤ/2` with `t = 0`, the weight spaces for `0` and `2` are both the whole module. Over `ℤ`
+let `t` act on `ℤ²` as the diagonal matrix with entries `0` and `2`. Then the submodule of the
+`(a, b)` with `a - b` even is not the sum of its weight spaces for the weights `0` and `2`.
 
 ## Main definitions
 
 * `TauCeti.jointWeightSpace t χ M`: the vectors on which every `t a` acts by `χ a`. This is the
   eventual eigenspace `Filter.eventualEigenspace` of the operators `t a • ·` for the filter `⊤` on a
   type with one element.
-* `TauCeti.IsNilpotentWeightModule t χ e M`: `M` is a nilpotent weight module.
+* `TauCeti.IsLocallyNilpotentWeightModule t χ e M`: `M` is a locally nilpotent weight module.
 
 ## Main results
 
 * `TauCeti.iSupIndep_jointWeightSpace`: weight spaces for weights separated by units are
   independent.
-* `TauCeti.IsNilpotentWeightModule.of_iSup_range_eq_top`,
-  `TauCeti.IsNilpotentWeightModule.of_surjective`, `TauCeti.IsNilpotentWeightModule.of_injective`:
-  sums and quotients of nilpotent weight modules, and submodules if any two different weights are
-  separated by a unit.
-* `TauCeti.IsNilpotentWeightModule.of_finite_ne_bot`: let `M` be the sum of its weight spaces, only
-  finitely many of which are not zero. If `e j n` maps the weight `μ` to a weight `s j n μ`, and for
-  fixed `j` and `μ` the `s j n μ` leave every finite set of weights as `n` grows, then every vector
-  is killed by `e j n` for all large `n`.
-* `TauCeti.IsNilpotentWeightModule.of_finite`: the same if `M` is finite over `R` and its weight
-  spaces are independent.
+* `TauCeti.IsLocallyNilpotentWeightModule.of_iSup_range_eq_top`,
+  `TauCeti.IsLocallyNilpotentWeightModule.of_surjective`,
+  `TauCeti.IsLocallyNilpotentWeightModule.of_injective`: sums and quotients of locally nilpotent
+  weight modules, and submodules if any two different weights are separated by a unit.
+* `TauCeti.IsLocallyNilpotentWeightModule.of_finite_ne_bot`: let `M` be the sum of its weight
+  spaces, only finitely many of which are not zero. If `e j n` maps the weight `μ` to a weight
+  `s j n μ`, and for fixed `j` and `μ` the `s j n μ` leave every finite set of weights as `n` grows,
+  then every vector is killed by `e j n` for all large `n`.
+* `TauCeti.IsLocallyNilpotentWeightModule.of_finite`: the same if `M` is finite over `R` and its
+  weight spaces are independent.
 -/
 
 public section
@@ -104,24 +104,25 @@ variable {t : τ → A} {χ : X → τ → R} {e : σ → ℕ → A}
   {M : Type*} [AddCommMonoid M] [Module R M] [DistribSMul A M] [SMulCommClass A R M]
 
 variable (t χ e M) in
-/-- `M` is a *nilpotent weight module* for the elements `t a`, the weights `χ μ` and the sequences
-`e j` if it is the sum of its weight spaces, and `e j n • m = 0` for all large `n`, for every `j`
-and every `m`. -/
-structure IsNilpotentWeightModule : Prop where
+/-- `M` is a *locally nilpotent weight module* for the elements `t a`, the weights `χ μ` and the
+sequences `e j` if it is the sum of its weight spaces, and `e j n • m = 0` for all large `n`, for
+every `j` and every `m`. The bound on `n` may depend on `m`. -/
+structure IsLocallyNilpotentWeightModule : Prop where
   iSup_jointWeightSpace : ⨆ μ, jointWeightSpace t (χ μ) M = ⊤
   eventually_smul_eq_zero (m : M) (j : σ) : ∀ᶠ n in atTop, e j n • m = 0
 
-namespace IsNilpotentWeightModule
+namespace IsLocallyNilpotentWeightModule
 
 /-- Let `B` be a second type that acts on `M`, with elements `t' i` and sequences `e' j`. Suppose
 that `t' i` acts on `M` as `t (a i)`, and that for each `j` the sequence `e' j` acts as the one
-sequence `e (b j)`, that is, `e' j n` acts as `e (b j) n` for every `n`. Then a nilpotent weight
-module for `A`, with the weights `χ μ`, is one for `B`, with the weights `χ μ ∘ a`. -/
+sequence `e (b j)`, that is, `e' j n` acts as `e (b j) n` for every `n`. Then a locally
+nilpotent weight module for `A`, with the weights `χ μ`, is one for `B`, with the weights
+`χ μ ∘ a`. -/
 theorem of_smul_eq {B : Type*} [DistribSMul B M] [SMulCommClass B R M]
-    {τ' σ' : Type*} {t' : τ' → B} {e' : σ' → ℕ → B} (h : IsNilpotentWeightModule t χ e M)
+    {τ' σ' : Type*} {t' : τ' → B} {e' : σ' → ℕ → B} (h : IsLocallyNilpotentWeightModule t χ e M)
     (a : τ' → τ) (b : σ' → σ) (ht : ∀ i (m : M), t' i • m = t (a i) • m)
     (he : ∀ j n (m : M), e' j n • m = e (b j) n • m) :
-    IsNilpotentWeightModule t' (fun μ i => χ μ (a i)) e' M where
+    IsLocallyNilpotentWeightModule t' (fun μ i => χ μ (a i)) e' M where
   iSup_jointWeightSpace := top_le_iff.1 (h.iSup_jointWeightSpace ▸
     iSup_mono fun _ m hm => mem_jointWeightSpace.2 fun i =>
       (ht i m).trans (mem_jointWeightSpace.1 hm (a i)))
@@ -130,12 +131,12 @@ theorem of_smul_eq {B : Type*} [DistribSMul B M] [SMulCommClass B R M]
 
 /-- Let `M` be the sum of its weight spaces, only finitely many of which are not zero. If `e j n`
 maps the weight `μ` to the weight `s j n μ`, and for all `j` and `μ` the weights `s j n μ` leave
-every finite set as `n` grows, then `M` is a nilpotent weight module. -/
+every finite set as `n` grows, then `M` is a locally nilpotent weight module. -/
 theorem of_finite_ne_bot (hfin : {μ | jointWeightSpace t (χ μ) M ≠ ⊥}.Finite)
     (h : ⨆ μ, jointWeightSpace t (χ μ) M = ⊤) {s : σ → ℕ → X → X}
     (hs : ∀ j μ, Tendsto (fun n => s j n μ) atTop cofinite)
     (he : ∀ j n μ, ∀ m ∈ jointWeightSpace t (χ μ) M,
-      e j n • m ∈ jointWeightSpace t (χ (s j n μ)) M) : IsNilpotentWeightModule t χ e M where
+      e j n • m ∈ jointWeightSpace t (χ (s j n μ)) M) : IsLocallyNilpotentWeightModule t χ e M where
   iSup_jointWeightSpace := h
   eventually_smul_eq_zero m j := by
     refine eventually_smul_eq_zero_of_iSup_range_eq_top
@@ -146,17 +147,17 @@ theorem of_finite_ne_bot (hfin : {μ | jointWeightSpace t (χ μ) M ≠ ⊥}.Fin
 
 /-- Let `M` be finite over `R` and the sum of its weight spaces, and let these be independent. If
 `e j n` maps the weight `μ` to the weight `s j n μ`, and for all `j` and `μ` the weights `s j n μ`
-leave every finite set as `n` grows, then `M` is a nilpotent weight module, because it has only
-finitely many weights. By `iSupIndep_jointWeightSpace` this applies if the weights are separated by
-units. -/
+leave every finite set as `n` grows, then `M` is a locally nilpotent weight module, because it has
+only finitely many weights. By `iSupIndep_jointWeightSpace` this applies if the weights are
+separated by units. -/
 theorem of_finite [Module.Finite R M] (hind : iSupIndep fun μ => jointWeightSpace t (χ μ) M)
     (h : ⨆ μ, jointWeightSpace t (χ μ) M = ⊤) {s : σ → ℕ → X → X}
     (hs : ∀ j μ, Tendsto (fun n => s j n μ) atTop cofinite)
     (he : ∀ j n μ, ∀ m ∈ jointWeightSpace t (χ μ) M,
-      e j n • m ∈ jointWeightSpace t (χ (s j n μ)) M) : IsNilpotentWeightModule t χ e M :=
+      e j n • m ∈ jointWeightSpace t (χ (s j n μ)) M) : IsLocallyNilpotentWeightModule t χ e M :=
   of_finite_ne_bot (hind.finite_ne_bot_of_fg (h ▸ Module.Finite.fg_top)) h hs he
 
-end IsNilpotentWeightModule
+end IsLocallyNilpotentWeightModule
 
 end DistribSMul
 
@@ -188,15 +189,15 @@ end JointWeightSpace
 
 variable {t : τ → A} {χ : X → τ → R} {e : σ → ℕ → A}
 
-namespace IsNilpotentWeightModule
+namespace IsLocallyNilpotentWeightModule
 
-/-- A module that is the sum of the images of nilpotent weight modules is a nilpotent weight
-module. -/
+/-- A module that is the sum of the images of locally nilpotent weight modules is a locally
+nilpotent weight module. -/
 theorem of_iSup_range_eq_top {κ : Type*} {N : κ → Type*} [∀ i, AddCommMonoid (N i)]
     [∀ i, Module R (N i)] [∀ i, Module A (N i)] [∀ i, SMulCommClass A R (N i)]
     [∀ i, LinearMap.CompatibleSMul (N i) M R A]
-    (hN : ∀ i, IsNilpotentWeightModule t χ e (N i)) (g : ∀ i, N i →ₗ[A] M)
-    (hg : ⨆ i, LinearMap.range (g i) = ⊤) : IsNilpotentWeightModule t χ e M where
+    (hN : ∀ i, IsLocallyNilpotentWeightModule t χ e (N i)) (g : ∀ i, N i →ₗ[A] M)
+    (hg : ⨆ i, LinearMap.range (g i) = ⊤) : IsLocallyNilpotentWeightModule t χ e M where
   iSup_jointWeightSpace := Submodule.eq_top_iff'.2 fun m => by
     induction m using iSup_range_induction g hg with
     | image i x =>
@@ -211,18 +212,20 @@ theorem of_iSup_range_eq_top {κ : Type*} {N : κ → Type*} [∀ i, AddCommMono
     filter_upwards [(hN i).eventually_smul_eq_zero x j] with n hn
     rw [← map_smul, hn, map_zero]
 
-/-- Quotients of nilpotent weight modules are nilpotent weight modules. -/
-theorem of_surjective [LinearMap.CompatibleSMul M M' R A] (h : IsNilpotentWeightModule t χ e M)
-    (g : M →ₗ[A] M') (hg : Function.Surjective g) : IsNilpotentWeightModule t χ e M' :=
+/-- Quotients of locally nilpotent weight modules are locally nilpotent weight modules. -/
+theorem of_surjective [LinearMap.CompatibleSMul M M' R A]
+    (h : IsLocallyNilpotentWeightModule t χ e M) (g : M →ₗ[A] M') (hg : Function.Surjective g) :
+    IsLocallyNilpotentWeightModule t χ e M' :=
   of_iSup_range_eq_top (fun _ : Unit => h) (fun _ => g)
     (by rw [iSup_const, LinearMap.range_eq_top.2 hg])
 
-/-- Being a nilpotent weight module is invariant under `A`-linear equivalences. -/
-theorem of_linearEquiv [LinearMap.CompatibleSMul M M' R A] (h : IsNilpotentWeightModule t χ e M)
-    (g : M ≃ₗ[A] M') : IsNilpotentWeightModule t χ e M' :=
+/-- Being a locally nilpotent weight module is invariant under `A`-linear equivalences. -/
+theorem of_linearEquiv [LinearMap.CompatibleSMul M M' R A]
+    (h : IsLocallyNilpotentWeightModule t χ e M) (g : M ≃ₗ[A] M') :
+    IsLocallyNilpotentWeightModule t χ e M' :=
   h.of_surjective g.toLinearMap g.surjective
 
-end IsNilpotentWeightModule
+end IsLocallyNilpotentWeightModule
 
 end LinearMap
 
@@ -250,24 +253,25 @@ theorem iSupIndep_jointWeightSpace (hχ : Pairwise fun μ ν => ∃ a, IsUnit (�
   simp only [jointWeightSpace_eq_iInf_eigenspace]
   exact iSupIndep_iInf_eigenspace_of_isUnit_sub _ hχ
 
-/-- A nilpotent weight module with independent weight spaces is the direct sum of its weight spaces.
-By `iSupIndep_jointWeightSpace` this applies if the weights are separated by units. -/
-theorem IsNilpotentWeightModule.isInternal_jointWeightSpace [DecidableEq X]
-    (hind : iSupIndep fun μ => jointWeightSpace t (χ μ) M) (h : IsNilpotentWeightModule t χ e M) :
+/-- A locally nilpotent weight module with independent weight spaces is the direct sum of its weight
+spaces. By `iSupIndep_jointWeightSpace` this applies if the weights are separated by units. -/
+theorem IsLocallyNilpotentWeightModule.isInternal_jointWeightSpace [DecidableEq X]
+    (hind : iSupIndep fun μ => jointWeightSpace t (χ μ) M)
+    (h : IsLocallyNilpotentWeightModule t χ e M) :
     DirectSum.IsInternal fun μ => jointWeightSpace t (χ μ) M :=
   DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hind h.iSup_jointWeightSpace
 
 end DistribSMul
 
-/-- If any two different weights are separated by a unit, submodules of nilpotent weight modules are
-nilpotent weight modules. The weights `χ μ` may repeat. -/
-theorem IsNilpotentWeightModule.of_injective [Semiring A]
+/-- If any two different weights are separated by a unit, submodules of locally nilpotent weight
+modules are locally nilpotent weight modules. The weights `χ μ` may repeat. -/
+theorem IsLocallyNilpotentWeightModule.of_injective [Semiring A]
     {M : Type*} [AddCommGroup M] [Module R M] [Module A M] [SMulCommClass A R M]
     {M' : Type*} [AddCommGroup M'] [Module R M'] [Module A M'] [SMulCommClass A R M']
     [LinearMap.CompatibleSMul M' M R A]
     (hχ : ∀ μ ν, χ μ ≠ χ ν → ∃ a, IsUnit (χ μ a - χ ν a))
-    (h : IsNilpotentWeightModule t χ e M) (g : M' →ₗ[A] M) (hg : Function.Injective g) :
-    IsNilpotentWeightModule t χ e M' where
+    (h : IsLocallyNilpotentWeightModule t χ e M) (g : M' →ₗ[A] M) (hg : Function.Injective g) :
+    IsLocallyNilpotentWeightModule t χ e M' where
   iSup_jointWeightSpace := by
     -- The image of a weight space of `M'` is the part of the range of `g` in that weight space of
     -- `M`, and the range of `g` is the sum of these parts.

@@ -38,7 +38,8 @@ The weight spaces of a `U_R`-module are those of the `B_R`-module that it is by 
 
 * `mem_negativeBorelWeightSpace_iff_toralBinomial`: the `[K_y; c choose n]` determine the weight
   spaces.
-* `negativeBorelDividedF_smul_mem`: `Fᵢ^(n)` maps the weight `μ` to the weight `μ - n αᵢ`.
+* `negativeBorelDividedF_smul_mem_negativeBorelWeightSpace`: `Fᵢ^(n)` maps the weight `μ` to the
+  weight `μ - n αᵢ`.
 * `iSupIndep_negativeBorelWeightSpace`: weight spaces are independent, over every `R`.
 * `isHereditaryPretorsionClass_negativeBorelTypeOneModules`: the type-1 modules are closed under
   submodules, quotients and direct sums.
@@ -77,7 +78,7 @@ noncomputable abbrev negativeBorelWeightSpace (μ : X) : Submodule R M :=
 /-- A `B_R`-module is *type-1* if it is the sum of its weight spaces for the weights `μ ∈ X` and,
 for each `i`, every vector is killed by `Fᵢ^(n)` for all large `n`. -/
 abbrev IsNegativeBorelTypeOne : Prop :=
-  IsNilpotentWeightModule (negativeBorelToral D R) (specializedToralValue D R)
+  IsLocallyNilpotentWeightModule (negativeBorelToral D R) (specializedToralValue D R)
     (negativeBorelDividedF D R) M
 
 /-- **The weight spaces of a `B_R`-module are independent**, over every `R`. -/
@@ -123,8 +124,8 @@ theorem mem_negativeBorelWeightSpace_iff_toralBinomial {μ : X} {m : M} :
   exact hb.trans (congrArg (· • m) (specializedNegativeBorelCharacter_toral D μ R a))
 
 /-- `Fᵢ^(n)` maps vectors of weight `μ` to vectors of weight `μ - n αᵢ`. -/
-theorem negativeBorelDividedF_smul_mem {μ : X} {m : M} (hm : m ∈ negativeBorelWeightSpace D R M μ)
-    (i : ι) (n : ℕ) :
+theorem negativeBorelDividedF_smul_mem_negativeBorelWeightSpace {μ : X} {m : M}
+    (hm : m ∈ negativeBorelWeightSpace D R M μ) (i : ι) (n : ℕ) :
     negativeBorelDividedF D R i n • m ∈ negativeBorelWeightSpace D R M (μ - n • D.root i) := by
   refine mem_negativeBorelWeightSpace_iff_toralBinomial.2 fun y c l => ?_
   have hpair : D.pairing (μ - n • D.root i) y + c =
@@ -139,7 +140,7 @@ theorem IsNegativeBorelTypeOne.of_injective {M' : Type*} [AddCommGroup M'] [Modu
     [Module (specializedNegativeBorel D R) M'] [IsScalarTower R (specializedNegativeBorel D R) M']
     (h : IsNegativeBorelTypeOne D R M) (g : M' →ₗ[specializedNegativeBorel D R] M)
     (hg : Function.Injective g) : IsNegativeBorelTypeOne D R M' :=
-  IsNilpotentWeightModule.of_injective (fun _ _ hne =>
+  IsLocallyNilpotentWeightModule.of_injective (fun _ _ hne =>
     pairwise_exists_isUnit_specializedToralValue_sub D R (ne_of_apply_ne _ hne)) h g hg
 
 /-- A type-1 `B_R`-module is the direct sum of its weight spaces. -/
@@ -152,7 +153,7 @@ theorem isNegativeBorelTypeOne_of_finite [Module.Finite R M]
     (h : ⨆ μ, negativeBorelWeightSpace D R M μ = ⊤) : IsNegativeBorelTypeOne D R M := by
   refine .of_finite (iSupIndep_negativeBorelWeightSpace D R M) h
     (s := fun i n μ => μ - n • D.root i) (fun i μ => ?_)
-    fun i n μ m hm => negativeBorelDividedF_smul_mem hm i n
+    fun i n μ m hm => negativeBorelDividedF_smul_mem_negativeBorelWeightSpace hm i n
   rw [← Nat.cofinite_eq_atTop]
   refine Function.Injective.tendsto_cofinite fun n n' hn => ?_
   have := congrArg (D.pairing · (D.coroot i)) (sub_right_injective hn)
@@ -200,13 +201,13 @@ variable {ι : Type uι} {X : Type uX} {Y : Type uY} [AddCommGroup X] [AddCommGr
 /-- The class of type-1 `B_R`-modules. -/
 abbrev negativeBorelTypeOneModules :
     ObjectProperty (ModuleCat.{w} (specializedNegativeBorel D R)) :=
-  nilpotentWeightModules (negativeBorelToral D R) (specializedToralValue D R)
+  locallyNilpotentWeightModules (negativeBorelToral D R) (specializedToralValue D R)
     (negativeBorelDividedF D R)
 
 /-- **The type-1 `B_R`-modules are closed under submodules, quotients and direct sums.** -/
 instance isHereditaryPretorsionClass_negativeBorelTypeOneModules :
     (negativeBorelTypeOneModules.{w} D R).IsHereditaryPretorsionClass :=
-  isHereditaryPretorsionClass_nilpotentWeightModules fun _ _ hne =>
+  isHereditaryPretorsionClass_locallyNilpotentWeightModules fun _ _ hne =>
     pairwise_exists_isUnit_specializedToralValue_sub D R (ne_of_apply_ne _ hne)
 
 /-- The category of type-1 `B_R`-modules has enough injectives. -/

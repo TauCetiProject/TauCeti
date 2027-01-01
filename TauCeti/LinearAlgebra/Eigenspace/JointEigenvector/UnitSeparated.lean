@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Invariant
+import TauCeti.LinearAlgebra.Submodule.ISupMap
 
 /-!
 # Joint eigenspaces for eigenvalues that are separated by units
@@ -59,10 +60,7 @@ theorem inf_iSup_iInf_eigenspace_of_isUnit_sub (p : Submodule R M)
   have hg' : Pairwise fun c d : Set.range g => ∃ i, IsUnit ((c : ι → R) i - (d : ι → R) i) := by
     rintro ⟨_, j, rfl⟩ ⟨_, l, rfl⟩ h
     exact hg j l fun e => h (Subtype.ext e)
-  refine le_antisymm (fun m ⟨hmp, hm⟩ => ?_) (iSup_inf_le_inf_iSup ..)
-  obtain ⟨v, hv, rfl⟩ := (Submodule.mem_iSup_iff_exists_finsupp _ _).1 hm
-  exact sum_mem fun c hc => Submodule.mem_iSup_of_mem c
-    ⟨p.mem_of_sum_mem_iInf_eigenspace_of_isUnit_sub hp (hg'.set_pairwise _) (fun d _ => hv d) hmp
-      hc, hv c⟩
+  exact inf_iSup_eq_iSup_inf_of_forall_sum_mem fun _ _ hx hs _ hk =>
+    p.mem_of_sum_mem_iInf_eigenspace_of_isUnit_sub hp (hg'.set_pairwise _) hx hs hk
 
 end Submodule
