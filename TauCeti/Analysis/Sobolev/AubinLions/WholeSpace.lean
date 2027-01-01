@@ -205,7 +205,7 @@ theorem exists_subseq_forall_isBounded_tendsto_eLpNorm_restrictOfSubsetL_of_hasW
           (volume.restrict (Ioo a b))) atTop (𝓝 0) := by
   -- Extract diagonally over the balls of radius `k`, passing to further subsequences.
   obtain ⟨φ, hφ, hP⟩ := extraction_forall_of_antitone
-    (P := fun k l ↦ ∀ B ⊆ ball (0 : E) k, ∃ g : ℝ → Lp F 2 (μ.restrict B),
+    (P := fun (k : ℕ) l ↦ ∀ B ⊆ ball (0 : E) k, ∃ g : ℝ → Lp F 2 (μ.restrict B),
       MemLp g p (volume.restrict (Ioo a b)) ∧
       Tendsto (fun n ↦ eLpNorm (fun t ↦ Lp.restrictOfSubsetL (t := ((⊤ : Opens E) : Set E))
           (subset_univ B) (WeakDerivStep.prev _ (u n t)) - g t) p

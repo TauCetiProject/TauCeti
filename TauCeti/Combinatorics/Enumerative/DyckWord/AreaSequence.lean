@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.Enumerative.DyckWord
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Data.List.ChainOfFn
 import TauCeti.Combinatorics.Enumerative.Composition
+import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.Order.SuccPred.IntermediateValue
 
@@ -294,15 +295,11 @@ theorem apply_le (a : DyckArea n) (j : Fin n) : a j ≤ j := by
 /-- Between a lower and a higher row area the path visits every intermediate level. -/
 theorem exists_level_between (a : DyckArea n) {i j : Fin n} {k : ℕ} (h : i < j) (hi : a i ≤ k)
     (hj : k < a j) : ∃ l, i ≤ l ∧ l < j ∧ a l = k := by
-  let f := Function.extend Fin.val a (0 : ℕ → ℕ)
-  have hf (l : Fin n) : f l.val = a l := Fin.val_injective.extend_apply _ _ _
-  have step (l : ℕ) (_ : i.val ≤ l) (hl : l < j.val) : f (l + 1) ≤ Order.succ (f l) := by
-    rw [hf ⟨l + 1, by omega⟩, hf ⟨l, by omega⟩, Nat.succ_eq_succ]
-    exact a.apply_le_apply_add_one rfl
-  obtain ⟨l, ⟨hil, hlj⟩, he⟩ := Nat.exists_mem_Icc_eq_of_le_succ h.le step
-    ((hf i).le.trans hi) (hj.le.trans (hf j).ge)
-  have hne : l ≠ j.val := by rintro rfl; rw [hf] at he; omega
-  exact ⟨⟨l, by omega⟩, hil, Fin.lt_def.mpr (hlj.lt_of_ne hne), (hf ⟨l, by omega⟩).symm.trans he⟩
+  obtain ⟨l, ⟨hil, hlj⟩, he⟩ := h.le.exists_mem_Icc_eq_of_le_succ (f := a)
+    (fun l _ hl ↦ by
+      rw [Order.succ_eq_add_one]
+      exact a.apply_le_apply_add_one (Fin.val_orderSucc_of_lt (by omega))) hi hj.le
+  exact ⟨l, hil, hlj.lt_of_ne (by rintro rfl; omega), he⟩
 
 /-- Every positive row area has an earlier row one level below it. -/
 theorem exists_prev_level (a : DyckArea n) {j : Fin n} (hj : 0 < a j) :
