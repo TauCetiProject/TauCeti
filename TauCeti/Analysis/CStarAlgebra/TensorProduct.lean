@@ -304,6 +304,22 @@ theorem topologicalClosure_adjoin_tmul :
   | tmul a b => exact NonUnitalStarAlgebra.subset_adjoin ℂ _ ⟨(a, b), rfl⟩
   | add x y hx hy => rw [map_add]; exact add_mem hx hy
 
+open Filter Topology in
+/-- Pointwise convergence of star homomorphisms on elementary tensors implies pointwise
+convergence on the entire C⋆-tensor product. -/
+theorem _root_.NonUnitalStarAlgHom.tendsto_of_tmul {D : Type*} [NonUnitalCStarAlgebra D]
+    {ι : Type*} {l : Filter ι} {f : ι → CStarTensorProduct N →⋆ₙₐ[ℂ] D}
+    {g : CStarTensorProduct N →⋆ₙₐ[ℂ] D}
+    (h : ∀ a b, Tendsto (fun i ↦ f i (of N (a ⊗ₜ b))) l (𝓝 (g (of N (a ⊗ₜ b)))))
+    (x : CStarTensorProduct N) : Tendsto (fun i ↦ f i x) l (𝓝 (g x)) := by
+  refine NonUnitalStarAlgHom.tendsto_of_dense_adjoin
+    (s := Set.range fun p : A × B ↦ of N (p.1 ⊗ₜ p.2)) ?_ ?_ x
+  · rw [dense_iff_closure_eq, ← NonUnitalStarSubalgebra.coe_topologicalClosure,
+      topologicalClosure_adjoin_tmul]
+    simp
+  · rintro _ ⟨⟨a, b⟩, rfl⟩
+    exact h a b
+
 /-- To prove a closed property of every element of `CStarTensorProduct N`, it suffices to prove
 it on `A ⊗[ℂ] B`. -/
 @[elab_as_elim]

@@ -7,12 +7,13 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.DeterminantCharacter
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
+public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Langlands.HeckeSatake
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdeleRing
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.NumberTheory.NumberField.FinitePlace.AbsNorm
+import TauCeti.RepresentationTheory.Langlands.SatakeParameter.LinearCharacter
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
@@ -46,6 +47,8 @@ Hecke character along that homomorphism.
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.exists_hasSphericalCharacter_detRepresentation_iff`:
   `μ ∘ det` has a spherical character at `v` exactly when `μ` is unramified at `v`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.exists_hasSatakeParameterAt_detRepresentation_iff`: the
+  same for Satake parameters.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.hasSatakeParameterAt_detRepresentation_fin_one_iff`:
   the Satake parameters of `μ` as a representation of `GL_1`.
 * `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_eq_prod_map_heckeSatake`: its Satake
@@ -53,6 +56,8 @@ Hecke character along that homomorphism.
   others.
 * `TauCeti.Langlands.hasSatakeParameterAt_detRepresentation_fin_one_iff`: for `n = 1`, the Satake
   parameter of `μ` at an unramified place is its value at the prime idele class.
+* `TauCeti.Langlands.hasSatakeParameterAt_detRepresentation_iff`: the same as a statement about
+  conjugacy classes in `GL_n(ℂ)`.
 * `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_ne_prod_nsmul`: for `n ≥ 2` it has the
   scalar parameters of `χ` at no finite place. In particular it does not have them at almost all
   places (`TauCeti.Langlands.not_eventually_glnHeckePolynomial_detRepresentation_eq`).
@@ -88,6 +93,16 @@ theorem detRepresentation_apply (μ : HeckeCharacter K) (g : GL ι (FiniteAdeleR
     (x : ℂ) : μ.detRepresentation ι g x = (μ.finitePart (GeneralLinearGroup.det g) : ℂ) * x := by
   simp [detRepresentation_def]
 
+/-- The twist of `χ ∘ det` by a Hecke character `μ` is `(χ μ) ∘ det`. -/
+@[simp]
+theorem charTwist_detRepresentation (μ χ : HeckeCharacter K) :
+    Representation.charTwist
+        ((μ.finitePart : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ).comp GeneralLinearGroup.det)
+        (χ.detRepresentation ι) =
+      (χ * μ).detRepresentation ι := by
+  ext
+  simp [mul_comm]
+
 /-- The component of `μ ∘ det` at a finite place `v` is `μ_v ∘ det`, for the component `μ_v` of `μ`
 at `v`. -/
 theorem detRepresentation_comp_ofAdicCompletionGL (μ : HeckeCharacter K)
@@ -122,6 +137,14 @@ theorem exists_hasSphericalCharacter_detRepresentation_iff [Nonempty ι] (μ : H
   rw [detRepresentation_comp_ofAdicCompletionGL,
     Representation.exists_hasSphericalCharacter_ofLinearCharacter_iff,
     integralGL_le_ker_finiteComponent_comp_det_iff]
+
+/-- For `n ≠ 0`, the representation `μ ∘ det` of `GL_n` has a Satake parameter at the finite place
+`v` exactly when `μ` is unramified at `v`. -/
+theorem exists_hasSatakeParameterAt_detRepresentation_iff {n : ℕ} [NeZero n] (μ : HeckeCharacter K)
+    (v : HeightOneSpectrum (𝓞 K)) :
+    (∃ t, (μ.detRepresentation (Fin n)).HasSatakeParameterAt v t) ↔ μ.conductorExponent v = 0 :=
+  Representation.exists_hasSatakeParameterAt_iff.trans
+    (μ.exists_hasSphericalCharacter_detRepresentation_iff v)
 
 /-- **The Satake parameters of a Hecke character.** As a representation of `GL₁(𝔸ᶠ)`, the Hecke
 character `χ` has the Satake parameter `t` at the finite place `v` exactly if it is unramified at
@@ -244,5 +267,25 @@ theorem not_eventually_glnHeckePolynomial_detRepresentation_eq (hn : n ≠ 0)
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
     (v.adicCompletionIntegers K) (v.adicCompletion K)
   exact glnHeckePolynomial_detRepresentation_ne_prod_nsmul hn χ hθ hϖ hπ (h ϖ π hϖ hπ)
+
+/-- **The Satake parameters of `μ ∘ det` as conjugacy classes.** The representation `μ ∘ det` of
+`GL_{n + 1}` has the Satake parameter `t` at `v` exactly if `μ` is unramified at `v` and `t` is
+semisimple with eigenvalues `heckeSatake v {(μ, n)}`, that is `μ(ϖ_v) q_v^{n / 2 - j}` for
+`0 ≤ j ≤ n`. -/
+theorem hasSatakeParameterAt_detRepresentation_iff {t : GL (Fin (n + 1)) ℂ} :
+    (μ.detRepresentation (Fin (n + 1))).HasSatakeParameterAt v t ↔
+      μ.conductorExponent v = 0 ∧ Module.End.IsSemisimple t.val.mulVecLin ∧
+        t.val.charpoly.roots = heckeSatake v {(μ, n)} := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+    (v.adicCompletionIntegers K) (v.adicCompletion K)
+  have hval : Valued.v (π : v.adicCompletion K) = WithZero.exp (-1) :=
+    hπ ▸ v.valued_algebraMap_eq_exp_neg_one_of_irreducible hϖ
+  rw [Representation.hasSatakeParameterAt_iff,
+    HeckeCharacter.detRepresentation_comp_ofAdicCompletionGL,
+    Representation.hasSatakeParameter_ofLinearCharacter_comp_det_iff hϖ hπ,
+    μ.integralGL_le_ker_finiteComponent_comp_det_iff]
+  refine and_congr_right fun hv ↦ ?_
+  rw [heckeSatake_singleton, v.natCard_residueField_adicCompletionIntegers_eq_absNorm (K := K),
+    ← HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass hv hval, MonoidHom.coe_ofClass]
 
 end TauCeti.Langlands
