@@ -69,7 +69,7 @@ section Chart
 
 variable {I : Ideal (MvPolynomial (Fin (n + 1)) k)}
   (hI : I.IsHomogeneous (homogeneousSubmodule (Fin (n + 1)) k))
-  {A : Type*} [CommRing A] [Algebra k A] (ψ : MvPolynomial (Fin (n + 1)) k →ₐ[k] A)
+  {A : Type*} [CommSemiring A] [Algebra k A] (ψ : MvPolynomial (Fin (n + 1)) k →ₐ[k] A)
   (hψ : ∀ f ∈ I, ψ f = 0)
 
 variable (I) in
@@ -100,14 +100,14 @@ variable {ℓ : MvPolynomial (Fin (n + 1)) k} {i : Fin (n + 1)}
 
 private theorem toLinearChart_apply (f : MvPolynomial (Fin (n + 1)) k) :
     toLinearChart I ℓ i f = algebraMap _ _ (Ideal.Quotient.mk (I ⊔ Ideal.span {ℓ - 1}) f) := by
-  rw [toLinearChart, AlgHom.comp_apply]
-  exact Algebra.algHom_apply _ _ _ _
+  rw [toLinearChart, AlgHom.comp_apply,
+    Algebra.algHom, IsScalarTower.toAlgHom_apply, Ideal.Quotient.mkₐ_eq_mk]
 
 private theorem toStandardChart_apply (f : MvPolynomial (Fin (n + 1)) k) :
     toStandardChart I ℓ i f = algebraMap _ _ (Ideal.Quotient.mk
       (I.map (RingHomClass.toRingHom (dehomogenize (R := k) i))) (dehomogenize i f)) := by
-  rw [toStandardChart, AlgHom.comp_apply, AlgHom.comp_apply]
-  exact Algebra.algHom_apply _ _ _ _
+  rw [toStandardChart, AlgHom.comp_apply, AlgHom.comp_apply,
+    Algebra.algHom, IsScalarTower.toAlgHom_apply, Ideal.Quotient.mkₐ_eq_mk]
 
 private theorem toLinearChart_eq_zero {f : MvPolynomial (Fin (n + 1)) k} (hf : f ∈ I) :
     toLinearChart I ℓ i f = 0 := by
@@ -120,9 +120,11 @@ private theorem toLinearChart_self : toLinearChart I ℓ i ℓ = 1 := by
 private theorem toStandardChart_eq_zero {f : MvPolynomial (Fin (n + 1)) k} (hf : f ∈ I) :
     toStandardChart I ℓ i f = 0 := by
   have h : Ideal.Quotient.mk (I.map (RingHomClass.toRingHom (dehomogenize (R := k) i)))
-      (dehomogenize i f) = 0 :=
-    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem (RingHomClass.toRingHom _) hf)
-  exact (toStandardChart_apply f).trans ((congrArg _ h).trans (map_zero _))
+      (dehomogenize i f) = 0 := by
+    rw [Ideal.Quotient.eq_zero_iff_mem]
+    simpa only [RingHom.coe_coe] using
+      Ideal.mem_map_of_mem (RingHomClass.toRingHom (dehomogenize (R := k) i)) hf
+  rw [toStandardChart_apply, h, map_zero]
 
 private theorem toStandardChart_X_self : toStandardChart I ℓ i (X i) = 1 := by
   rw [toStandardChart_apply, dehomogenize_X, Fin.insertNth_apply_same, map_one, map_one]
@@ -163,7 +165,8 @@ private theorem standardChartLift_toStandardChart (hℓ : ℓ.IsHomogeneous 1) {
 
 /-- Algebra maps out of the ring of the chart `ℓ = 1` are determined by the images of the
 variables. -/
-private theorem linearChart_algHom_ext {φ₁ φ₂ : LinearChart I ℓ i →ₐ[k] A}
+private theorem linearChart_algHom_ext {A : Type*} [Semiring A] [Algebra k A]
+    {φ₁ φ₂ : LinearChart I ℓ i →ₐ[k] A}
     (h : ∀ j, φ₁ (toLinearChart I ℓ i (X j)) = φ₂ (toLinearChart I ℓ i (X j))) : φ₁ = φ₂ := by
   refine IsLocalization.algHom_ext
     (Submonoid.powers (Ideal.Quotient.mk (I ⊔ Ideal.span {ℓ - 1}) (X i)))
@@ -172,7 +175,8 @@ private theorem linearChart_algHom_ext {φ₁ φ₂ : LinearChart I ℓ i →ₐ
 
 /-- Algebra maps out of the ring of the standard chart `x_i = 1` are determined by the images of
 the variables. -/
-private theorem standardChart_algHom_ext {φ₁ φ₂ : StandardChart I ℓ i →ₐ[k] A}
+private theorem standardChart_algHom_ext {A : Type*} [Semiring A] [Algebra k A]
+    {φ₁ φ₂ : StandardChart I ℓ i →ₐ[k] A}
     (h : ∀ j, φ₁ (toStandardChart I ℓ i (X j)) = φ₂ (toStandardChart I ℓ i (X j))) : φ₁ = φ₂ := by
   refine IsLocalization.algHom_ext (Submonoid.powers (Ideal.Quotient.mk
       (I.map (RingHomClass.toRingHom (dehomogenize (R := k) i))) (dehomogenize i ℓ)))

@@ -58,14 +58,19 @@ theorem aeval_smul_comp_X_eq_zero {R S A : Type*} [CommSemiring R] [CommSemiring
 
 /-- Normalizing the images of the variables by a linear form kills both the homogeneous
 ideal and the equation setting that form to one. -/
-theorem sup_span_le_ker_aeval {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+theorem sup_span_le_ker_aeval {R A : Type*} [CommRing R] [CommSemiring A] [Algebra R A]
     {I : Ideal (MvPolynomial σ R)} (hI : I.IsHomogeneous (homogeneousSubmodule σ R))
     (ψ : MvPolynomial σ R →ₐ[R] A) (hψ : ∀ f ∈ I, ψ f = 0)
     {ℓ : MvPolynomial σ R} (hℓ : ℓ.IsHomogeneous 1) {w : A} (hw : ψ ℓ * w = 1) :
     I ⊔ Ideal.span {ℓ - 1} ≤ RingHom.ker (aeval (R := R) (w • fun j ↦ ψ (X j)) :
       MvPolynomial σ R →+* A) := by
   refine sup_le (fun _ hg ↦ RingHom.mem_ker.mpr (hI.aeval_smul_comp_X_eq_zero ψ hψ w hg)) ?_
-  simp [RingHom.mem_ker, hℓ.aeval_smul_comp_X, mul_comm w, hw]
+  rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, RingHom.coe_coe]
+  -- Keep subtraction in the source since the target is only a semiring.
+  have h : aeval (R := R) (w • fun j ↦ ψ (X j)) ℓ = 1 := by
+    simp [hℓ.aeval_smul_comp_X, mul_comm w, hw]
+  rw [sub_eq_add_neg, map_add, h, ← map_one (aeval (R := R) (w • fun j ↦ ψ (X j))),
+    ← map_add, add_neg_cancel, map_zero]
 
 
 /-- A proper homogeneous ideal over a semifield vanishes at the origin. -/

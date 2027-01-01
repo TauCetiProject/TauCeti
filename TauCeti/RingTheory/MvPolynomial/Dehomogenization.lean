@@ -296,9 +296,10 @@ theorem _root_.Ideal.IsHomogeneous.map_dehomogenize_le_ker_aeval
     I.map (RingHomClass.toRingHom (dehomogenize (R := R) i)) ≤
       RingHom.ker (aeval (R := R) (fun j ↦ z * ψ (X (i.succAbove j))) :
         MvPolynomial (Fin n) R →+* A) :=
-  Ideal.map_le_iff_le_comap.mpr fun f hf ↦ RingHom.mem_ker.mpr
-    ((f.aeval_mul_dehomogenize i (x := fun j ↦ ψ (X j)) ((mul_comm _ _).trans hz)).trans
-      (hI.aeval_smul_comp_X_eq_zero ψ hψ z hf))
+  Ideal.map_le_iff_le_comap.mpr fun f hf ↦ by
+    rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe,
+      f.aeval_mul_dehomogenize i (x := fun j ↦ ψ (X j)) ((mul_comm _ _).trans hz)]
+    exact hI.aeval_smul_comp_X_eq_zero ψ hψ z hf
 
 end CommSemiring
 
