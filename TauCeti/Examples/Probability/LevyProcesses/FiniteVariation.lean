@@ -137,12 +137,13 @@ example : ∃ T : LevyTriplet, HasLevyTriplet (cauchyMeasure 0 1) T ∧ T.gaussV
 Skorokhod space, whose value at time `1` is standard Cauchy. Although `σ² = 0`, almost every path
 has unbounded variation on every interval. So the condition `∫ min (1, |x|) dν < ∞` of the criterion
 cannot be dropped. -/
-example : ∃ Q : Measure (Cadlag ℝ), IsLevyProcess (fun t (x : Cadlag ℝ) ↦ x t) Q ∧
-    Q.map (fun x ↦ x 1) = cauchyMeasure 0 1 ∧
+example : ∃ Q : Measure (Cadlag ℝ), IsLevyProcess Cadlag.coord Q ∧
+    Q.map (Cadlag.coord 1) = cauchyMeasure 0 1 ∧
     ∀ᵐ x : Cadlag ℝ ∂Q, ∀ s t : ℝ≥0, s < t → ¬ BoundedVariationOn (fun u ↦ x u) (Icc s t) := by
   obtain ⟨T, hT⟩ := exists_hasLevyTriplet_cauchyMeasure 0 1
   obtain ⟨Q, ⟨hQ, hQ1⟩, -⟩ := hT.isInfinitelyDivisible.existsUnique_levyLaw
-  exact ⟨Q, hQ, hQ1, hQ.ae_forall_not_boundedVariationOn (hQ1 ▸ hT) fun h ↦
-    h.2.ne (hT.lintegral_min_one_abs_eq_top_of_cauchyMeasure one_ne_zero)⟩
+  refine ⟨Q, hQ, hQ1, ?_⟩
+  simpa only [Cadlag.coord_apply] using hQ.ae_forall_not_boundedVariationOn (hQ1 ▸ hT) fun h ↦
+    h.2.ne (hT.lintegral_min_one_abs_eq_top_of_cauchyMeasure one_ne_zero)
 
 end TauCeti.Examples.FiniteVariation

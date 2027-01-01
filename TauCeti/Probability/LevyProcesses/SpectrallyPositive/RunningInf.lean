@@ -32,8 +32,9 @@ namespace TauCeti
 /-- Under the law `Q` of a spectrally positive Lévy process on the Skorokhod space, the running
 infimum of almost every path is a continuous function of time. -/
 theorem IsSpectrallyPositive.ae_continuous_runningInf {Q : Measure (Cadlag ℝ)}
-    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) :
-    ∀ᵐ x ∂Q, Continuous (Cadlag.runningInf x) :=
-  hQ.ae_leftLim_le.mono fun _ ↦ Cadlag.continuous_runningInf_of_forall_leftLim_le
+    (hQ : IsSpectrallyPositive Cadlag.coord Q) :
+    ∀ᵐ x ∂Q, Continuous (Cadlag.runningInf x) := by
+  rw [Cadlag.coord_def] at hQ
+  exact hQ.ae_leftLim_le.mono fun _ ↦ Cadlag.continuous_runningInf_of_forall_leftLim_le
 
 end TauCeti

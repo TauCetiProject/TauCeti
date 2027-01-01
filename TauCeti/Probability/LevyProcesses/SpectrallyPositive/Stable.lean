@@ -31,6 +31,10 @@ This file proves:
   `α`-stable if and only if `X 1` has Nolan's stable law `S₀(α, 1, s_α, m_α)`, with the scale
   `s_α = (-cos (π α / 2)) ^ (1 / α)` (`TauCeti.Probability.stableScale`) and the location
   `m_α = s_α tan (π α / 2)` (`TauCeti.Probability.stableLocation`);
+* `TauCeti.IsStableSpectrallyPositive.gaussVar_eq_zero`: below index two the Gaussian variance
+  vanishes;
+* `TauCeti.IsStableSpectrallyPositive.levyMeasure_eq`: the Lévy density on the positive half-line
+  is `x ^ (-(α + 1)) / Γ(-α)`, vanishing at index two;
 * `TauCeti.IsStableSpectrallyPositive.logLaplaceRightInv_eq`: the right inverse of the Laplace
   exponent is `Φ(q) = q ^ (1 / α)`;
 * `TauCeti.IsStableSpectrallyPositive.map_eq_stableMeasure`: `X t` has the law of
@@ -47,8 +51,7 @@ A law on `ℝ` is determined by its Laplace exponent on `(0, ∞)`
 (`TauCeti.IsLevyProcessInLaw.map_path_eq`), so the exponent `s ^ α` determines the law of `X`.
 Conversely, the Lévy measure of `S₀(α, 1, s_α, m_α)` is carried by `(0, ∞)`, and the law
 itself has full support. Thus a Lévy process with this marginal has no negative jumps and
-is not a subordinator. Below index two, its Gaussian variance vanishes and its jump density
-on the positive half-line is `x ^ (-(α + 1)) / Γ(-α)`.
+is not a subordinator.
 
 ## References
 
@@ -188,6 +191,15 @@ theorem gaussVar_eq_zero (hX : IsStableSpectrallyPositive α X P) (hα : α ∈ 
   rw [(isStableSpectrallyPositive_iff h hX.isLevyProcess).1 hX] at hT
   exact hT.gaussVar_eq_zero_of_stableMeasure hα.2
 
+/-- The time-one Lévy measure has density `x ^ (-(α + 1)) / Γ(-α)` on the positive half-line
+and zero elsewhere. At `α = 2` it vanishes since `Real.Gamma (-2) = 0`. -/
+theorem levyMeasure_eq (hX : IsStableSpectrallyPositive α X P) (hα : α ∈ Ioc 1 2)
+    {T : LevyTriplet} (hT : HasLevyTriplet (P.map (X 1)) T) :
+    T.levyMeasure = volume.withDensity (fun x : ℝ ↦
+      if 0 < x then ENNReal.ofReal (x ^ (-(α + 1)) / Real.Gamma (-α)) else 0) := by
+  rw [(isStableSpectrallyPositive_iff hα hX.isLevyProcess).1 hX] at hT
+  exact hT.levyMeasure_of_stableMeasure_stableScale hα.1
+
 variable (hX : IsStableSpectrallyPositive α X P)
 include hX
 
@@ -228,7 +240,6 @@ end IsStableSpectrallyPositive
 spectrally positive `α`-stable. -/
 theorem existsUnique_isStableSpectrallyPositive (hα : α ∈ Ioc 1 2) :
     ∃! Q : Measure (Cadlag ℝ), IsStableSpectrallyPositive α Cadlag.coord Q := by
-  rw [Cadlag.coord_def]
   have hID := (isStableLawWithIndex_stableMeasure ⟨zero_lt_one.trans hα.1, hα.2⟩ (β := 1)
     (by simp) (stableScale_pos hα) (stableLocation α)).isStableLaw.isInfinitelyDivisible
   obtain ⟨Q, hQ, huniq⟩ := hID.existsUnique_levyLaw

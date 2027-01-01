@@ -271,8 +271,9 @@ of the canonical filtration. -/
 theorem isStoppingTime_entrance (n : ℕ) :
     IsStoppingTime (canonicalFiltration ℝ).rightCont (entrance n) := by
   simp_rw [funext (entrance_def n)]
-  exact Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
-    (canonicalFiltration_le_iff.1 (Filtration.le_rightCont _))
+  have h := canonicalFiltration_le_iff.1 (Filtration.le_rightCont (canonicalFiltration ℝ))
+  rw [coord_def] at h
+  exact h.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
     (fun w ↦ w.isCadlag.isRightContinuous) isOpen_Iio 0
 
 /-- The lifetime is a stopping time for the right-continuous hull of the canonical filtration. -/

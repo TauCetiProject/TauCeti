@@ -37,10 +37,11 @@ whose level `-a` the path passes strictly below, the path and its running infimu
 at the first-passage time. For `a < 0` this fails, since the path starts at `0 < -a`, so that its
 first-passage time is `0`. -/
 theorem IsSpectrallyPositive.ae_apply_firstPassageBelow {Q : Measure (Cadlag ℝ)}
-    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) :
+    (hQ : IsSpectrallyPositive Cadlag.coord Q) :
     ∀ᵐ x ∂Q, ∀ a : ℝ, 0 ≤ a → Cadlag.firstPassageBelow a x ≠ ⊤ →
       x (Cadlag.firstPassageBelow a x).toNNReal = -a ∧
         Cadlag.runningInf x (Cadlag.firstPassageBelow a x).toNNReal = -a := by
+  rw [Cadlag.coord_def] at hQ
   filter_upwards [hQ.ae_leftLim_le, hQ.isLevyProcess.ae_eval_zero] with x hx h0 a ha h
   have hpass := Cadlag.apply_firstPassageBelow (hx _) (by simpa [h0] using ha) h
   exact ⟨hpass, (Cadlag.runningInf_firstPassageBelow a x).trans hpass⟩

@@ -180,6 +180,13 @@ theorem measurable_eval [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpace E
   rw [hC, ← hfg]
   exact hm (measurableSet_singleton 0)
 
+/-- The coordinate process is measurable at each fixed time. -/
+@[fun_prop]
+theorem measurable_coord [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpace E] (t : ℝ≥0) :
+    Measurable (coord t : Cadlag E → E) := by
+  rw [coord_def]
+  exact measurable_eval t
+
 /-- The set of paths continuous at a given time is Borel for the J1 topology. -/
 @[measurability]
 theorem measurableSet_setOf_continuousAt [PseudoEMetricSpace E] (t : ℝ≥0) :

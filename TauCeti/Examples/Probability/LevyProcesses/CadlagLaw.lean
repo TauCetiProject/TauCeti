@@ -41,7 +41,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Q : Measure (
 
 /-- **Brownian motion.** The law on `D([0, ∞); ℝ)` of the Lévy process with law `N(0, 1)` at time
 `1` is the image of Wiener measure. -/
-example : IsLevyProcess (fun t (x : Cadlag ℝ) ↦ x t) Q ∧ Q.map (fun x ↦ x 1) = gaussianReal 0 1 ↔
+example : IsLevyProcess Cadlag.coord Q ∧ Q.map (Cadlag.coord 1) = gaussianReal 0 1 ↔
     Q = wienerMeasure.map Cadlag.ofContinuous := by
   have hW : IsLevyProcess (fun t ω ↦ Cadlag.ofContinuous ω t) wienerMeasure := by
     simpa only [Cadlag.coe_ofContinuous] using
@@ -55,8 +55,8 @@ its law is the law on `D([0, ∞); ℝ)` of the Lévy process whose law at time 
 mean `r`. -/
 example {ℱ : Filtration ℝ≥0 mΩ} {r : ℝ≥0} {Y : Ω → Cadlag ℝ}
     (hY : Probability.IsFilteredPoissonProcess ℱ r (fun t ω ↦ Y ω t) P) :
-    IsLevyProcess (fun t (x : Cadlag ℝ) ↦ x t) Q ∧
-      Q.map (fun x ↦ x 1) = (poissonMeasure r).map (Nat.cast : ℕ → ℝ) ↔ Q = P.map Y := by
+    IsLevyProcess Cadlag.coord Q ∧
+      Q.map (Cadlag.coord 1) = (poissonMeasure r).map (Nat.cast : ℕ → ℝ) ↔ Q = P.map Y := by
   have hL : IsLevyProcess (fun t ω ↦ Y ω t) P :=
     ⟨hY.isLevyProcessInLaw, .of_forall fun ω ↦ (Y ω).isCadlag⟩
   rw [hL.eq_map_cadlag_iff, (hY.hasLaw_eval 1).map_eq, mul_one]
@@ -64,7 +64,7 @@ example {ℱ : Filtration ℝ≥0 mΩ} {r : ℝ≥0} {Y : Ω → Cadlag ℝ}
 /-- **Deterministic drift.** The law on `D([0, ∞); ℝ)` of the Lévy process with law `δ_b` at time
 `1` is the Dirac mass at the path `t ↦ b t`. -/
 example (b : ℝ) :
-    IsLevyProcess (fun t (x : Cadlag ℝ) ↦ x t) Q ∧ Q.map (fun x ↦ x 1) = Measure.dirac b ↔
+    IsLevyProcess Cadlag.coord Q ∧ Q.map (Cadlag.coord 1) = Measure.dirac b ↔
       Q = Measure.dirac (Cadlag.ofContinuous ⟨fun t : ℝ≥0 ↦ b * t, by fun_prop⟩) := by
   let x : Cadlag ℝ := .ofContinuous ⟨fun t : ℝ≥0 ↦ b * t, by fun_prop⟩
   have hx (t : ℝ≥0) : x t = b * t := by simp only [x, Cadlag.coe_ofContinuous, ContinuousMap.coe_mk]

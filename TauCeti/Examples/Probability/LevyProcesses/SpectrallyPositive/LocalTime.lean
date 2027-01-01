@@ -25,7 +25,7 @@ namespace TauCeti.Examples.SpectrallyPositive
 /-- Minus the running infimum of a spectrally positive Lévy process increases only at zeros of the
 reflected process, its Stieltjes measure is carried by these zeros, and its inverse is the
 first-passage time below a level. -/
-example {Q : Measure (Cadlag ℝ)} (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) :
+example {Q : Measure (Cadlag ℝ)} (hQ : IsSpectrallyPositive Cadlag.coord Q) :
     ∀ᵐ x ∂Q, (∀ s t, s ≤ t → runningInf x t < runningInf x s →
         ∃ u ∈ Icc s t, reflected x u = 0) ∧
       (∃ μ : Measure ℝ≥0, (∀ s t, s ≤ t →
