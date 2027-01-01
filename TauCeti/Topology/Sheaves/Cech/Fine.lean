@@ -45,11 +45,11 @@ bicomplex (`TopCat.Sheaf.quasiIso_totalCoaugmentation_cechAugmentation₀_of_isF
   of unity subordinate to a family of opens is acyclic for it; for a sheaf of modules, a partition
   of unity of the underlying sheaf of abelian groups suffices.
 * `TopCat.Sheaf.quasiIso_cechAugmentation_of_isFine`: a fine sheaf is acyclic for every open cover.
+* `TopCat.Sheaf.quasiIso_cechAugmentation_of_isFine_moduleCat`: the same for a sheaf of modules
+  whose underlying sheaf of abelian groups is fine.
 * `TopCat.Sheaf.quasiIso_totalCoaugmentation_cechAugmentation₀_of_isFine`: for a complex of fine
   sheaves, the edge map from its global sections to the total complex of its Čech bicomplex is a
   quasi-isomorphism.
-* `TopCat.Sheaf.quasiIso_cechAugmentation_of_isFine_moduleCat`: the same for a sheaf of modules
-  whose underlying sheaf of abelian groups is fine.
 
 ## References
 
