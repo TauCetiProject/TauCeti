@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.LeftStep
+public import Mathlib.Topology.Order.Compact
 public import Mathlib.Topology.Order.LeftRightNhds
+public import Mathlib.Topology.UniformSpace.UniformConvergence
+import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Data.Set.FiniteExhaustion
 
 /-!
@@ -29,6 +32,8 @@ handles both kinds of times, without any density assumption on the order.
 * `ContinuousWithinAt.tendsto_comp_leftStep`: along such left steps, the values of a function that
   is left-continuous at `t`, and does not jump there if `t` covers another point, converge to its
   value at `t`.
+* `Continuous.tendstoUniformlyOn_comp_leftStep`: on a densely ordered index, for a continuous
+  function this convergence is uniform on every `[⊥, T]`.
 * `TauCeti.exists_seq_finset_eventually_le_leftStep`: an increasing sequence of finite sets whose
   left steps at `t` are eventually above each `a < t`.
 * `TauCeti.isCountablyGenerated_atTop_of_eventually_le_leftStep`: countably many finite sets with
@@ -82,6 +87,28 @@ theorem ContinuousWithinAt.tendsto_comp_leftStep {α E : Type*} [TopologicalSpac
     rw [hcov p hp]
     exact tendsto_const_nhds.congr' ((hs p hp).mono fun n hn ↦ congrArg f hn.symm)
   · exact hf.tendsto.comp (hs' ht (not_exists.1 h))
+
+/-- On a densely ordered time index with compact intervals, let the left steps at every time `t` be
+eventually above each `a < t`. Then the values of a continuous function at the left steps converge
+to the function, uniformly on every `[⊥, T]`. -/
+theorem Continuous.tendstoUniformlyOn_comp_leftStep [OrderTopology ι] [DenselyOrdered ι]
+    [CompactIccSpace ι] {α E : Type*} [UniformSpace E] {l : Filter α} {s : α → Finset ι} {f : ι → E}
+    (hf : Continuous f)
+    (hs : ∀ t, ∀ a < t, ∀ᶠ n in l, a ≤ (s n).leftStep t) (T : ι) :
+    TendstoUniformlyOn (fun n t ↦ f ((s n).leftStep t)) f l (Iic T) := by
+  rw [← Icc_bot, ← tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact isCompact_Icc]
+  refine (tendstoLocallyUniformly_iff_forall_tendsto.2 fun t ↦ ?_).tendstoLocallyUniformlyOn
+  -- It suffices that `(s n).leftStep x` tends to `t` as `x` tends to `t` and `n` along `l`.
+  suffices h : Tendsto (fun p : α × ι ↦ (s p.1).leftStep p.2) (l ×ˢ 𝓝 t) (𝓝 t) from
+    ((hf.tendsto t).comp tendsto_snd |>.prodMk_nhds ((hf.tendsto t).comp h)).mono_right
+      (nhds_le_uniformity (f t))
+  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
+  · obtain ⟨b, hab, hbt⟩ := exists_between ha
+    obtain ⟨c, hac, hcb⟩ := exists_between hab
+    filter_upwards [(hs b c hcb).prod_mk (lt_mem_nhds hbt)] with p hp
+    exact hac.trans_le (hp.1.trans ((s p.1).leftStep_mono hp.2.le))
+  · filter_upwards [tendsto_snd.eventually (gt_mem_nhds ha)] with p hp
+    exact ((s p.1).leftStep_le p.2).trans_lt hp
 
 omit [TopologicalSpace ι] in
 /-- Let `y` be the limit of `f` along `atTop` on `Iio t`, that is the left limit of `f` at `t`, or
