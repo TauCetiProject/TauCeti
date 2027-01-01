@@ -63,17 +63,6 @@ variable {A : Type u} [Ring A] {D : LabelledCovers.{u, v} A I}
   {E : I → ModuleCat.{v} A} {ι : ∀ i, D.L i ⟶ E i} [∀ i, Injective (E i)]
   {B : ExactStructure (ModuleCat.{v} A)} {M : ModuleCat.{v} A}
 
-/-- On a preorder, a proper costandard detects exactly the nonzero multiplicities
-of its label in a standard flag. No finiteness of the endomorphism weight is needed. -/
-theorem IsPrestandardlyStratified.multiplicities_ne_zero_iff_exists_properCostandard_hom
-    [Preorder I] (h : IsPrestandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i))
-    (hM : B.hasFiniteFlag (ObjectProperty.ofObj (standardQuotient D.P)).isoClosure M) (j : I) :
-    hM.multiplicities j ≠ 0 ↔ ∃ g : M ⟶ properCostandard ι j, g ≠ 0 := by
-  have hw : Subsingleton (M ⟶ properCostandard ι j) ↔ hM.multiplicities j = 0 := by
-    simpa [Module.length_eq_zero_iff, not_subsingleton (Module.End A (D.L j))] using
-      congrArg (· = 0) (h.length_hom_properCostandard ℤ hι hM j)
-  rw [← nontrivial_iff_exists_ne, ← not_subsingleton_iff_nontrivial, hw]
-
 namespace IsStandardlyStratified
 
 variable [PartialOrder I] (h : IsStandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i))
@@ -82,13 +71,13 @@ include h hι
 
 /-- For a partial order the ordinary costandard also detects the presence of a label.
 The flag can use any exact structure on the module category. -/
-theorem multiplicities_ne_zero_iff_exists_costandard_hom
+theorem multiplicities_ne_zero_iff_exists_costandard_hom_ne_zero
     (hM : B.hasFiniteFlag (ObjectProperty.ofObj (standardQuotient D.P)).isoClosure M) (j : I) :
     hM.multiplicities j ≠ 0 ↔ ∃ g : M ⟶ costandard E j, g ≠ 0 := by
   constructor
   · intro hj
     obtain ⟨g, hg⟩ :=
-      (h.multiplicities_ne_zero_iff_exists_properCostandard_hom hι hM j).mp hj
+      (h.multiplicities_ne_zero_iff_exists_properCostandard_hom_ne_zero hι hM j).mp hj
     exact ⟨g ≫ properCostandardToCostandard (socle_comp_eq_zero_of_not_le hι j),
       fun e ↦ hg (zero_of_comp_mono _ e)⟩
   · rintro ⟨g, hg⟩ hj
@@ -112,14 +101,14 @@ theorem essentialLE_eq_reflTransGen_multiplicities :
   rw [essentialLE_def]
   refine iff_of_eq (congrArg (fun r ↦ Relation.ReflTransGen r a b) ?_)
   ext i j
-  refine or_congr ?_ (h.multiplicities_ne_zero_iff_exists_costandard_hom hι _ j).symm
+  refine or_congr ?_ (h.multiplicities_ne_zero_iff_exists_costandard_hom_ne_zero hι _ j).symm
   rw [(D.cover i).jordanHolderMultiplicity_ne_zero_iff_exists_ne_zero]
   exact ModuleCat.homAddEquiv.toEquiv.exists_congr fun _ ↦
     ModuleCat.homAddEquiv.map_ne_zero_iff.symm
 
 /-- The upper set computed from the two multiplicity tables is the principal upper set
 of the essential order. -/
-theorem mem_essentialUpperFinset_iff [Fintype I] [DecidableEq I] (i j : I) :
+theorem mem_essentialUpperFinset_iff_essentialLE [Fintype I] [DecidableEq I] (i j : I) :
     j ∈ essentialUpperFinset
       (fun k l ↦ jordanHolderMultiplicity A (standardQuotient D.P l) (D.L k))
       (fun k l ↦ (h.hasFiniteFlag_standardQuotient_P k).multiplicities l) i ↔
