@@ -13,10 +13,13 @@ import TauCeti.LinearAlgebra.Trace.Basic
 /-!
 # A divergence-free field built from first derivatives
 
-For a scalar function `f` and two fixed vectors `v` and `w`, the vector field
-`y ↦ Df(y) w • v - Df(y) v • w` has divergence `D²f(v, w) - D²f(w, v)`. It is therefore
-divergence-free wherever the derivative of `f` is differentiable and the second derivative of `f`
-is symmetric. For two vectors `eⱼ`, `eₖ` of an orthonormal basis this is the field
+Let `f` be a scalar function on a finite-dimensional space, and let `v` and `w` be two fixed
+vectors. At a point where the derivative of `f` is differentiable, the vector field
+`y ↦ Df(y) w • v - Df(y) v • w` has divergence `D²f(v, w) - D²f(w, v)`, the divergence being the
+trace of the derivative. It therefore vanishes where the second derivative of `f` is moreover
+symmetric. On an infinite-dimensional space the trace `LinearMap.trace` is zero by convention, so
+that the statement below holds there for that reason alone, and the formula for the divergence has
+no content. For two vectors `eⱼ`, `eₖ` of an orthonormal basis this is the field
 `∂ₖf eⱼ - ∂ⱼf eₖ`, whose flux through a hypersurface with unit normal `ν` is the integral of the
 tangential derivative `νⱼ ∂ₖf - νₖ ∂ⱼf`.
 
