@@ -35,6 +35,9 @@ A short exact sequence `1 → A → G → B → 1` of groups gives a bijection `
 (`Function.MulExact.equivProd`, `Function.Exact.equivProd`). Its first component is the map
 `G → B`, and right multiplication by the image of `a : A` multiplies the second component by `a`.
 Its inverse sends `(b, a)` to an element over `b` and `(b, a * a')` to that element times `i a'`.
+In particular the source of a homomorphism `f` is in bijection with `ker f × range f`, with `f` as
+second projection (`MonoidHom.exists_ker_prod_range_equiv`,
+`AddMonoidHom.exists_ker_prod_range_equiv`).
 
 An exact pair of linear maps `M₁ → M₂ → M₃` stays exact after conjugating each term by a
 semilinear equivalence over a ring isomorphism (`Function.Exact.conj_semilinearEquiv`); this
@@ -193,6 +196,21 @@ theorem equivProd_symm_mul (b : B) (a a' : A) :
 end EquivProd
 
 end Function.MulExact
+
+/-- The source of a group homomorphism `f` is in bijection with `ker f × range f`, in such a way
+that `f` becomes the second projection. The bijection depends on a choice of preimages. -/
+@[to_additive exists_ker_prod_range_equiv
+  /-- The source of a homomorphism `f` of additive groups is in bijection with `ker f × range f`, in
+such a way that `f` becomes the second projection. The bijection depends on a choice of
+preimages. -/]
+theorem MonoidHom.exists_ker_prod_range_equiv {G H : Type*} [Group G] [Group H] (f : G →* H) :
+    ∃ e : f.ker × f.range ≃ G, ∀ p, f (e p) = p.2 := by
+  have h : Function.MulExact f.ker.subtype f.rangeRestrict :=
+    f.mulExact_subtype_ker_map.codRestrict f.range _
+  refine ⟨(Equiv.prodComm _ _).trans
+    (h.equivProd f.ker.subtype_injective f.rangeRestrict_surjective).symm, fun p ↦ ?_⟩
+  exact congrArg Subtype.val
+    (h.apply_equivProd_symm f.ker.subtype_injective f.rangeRestrict_surjective p.swap)
 
 namespace Function.Exact
 

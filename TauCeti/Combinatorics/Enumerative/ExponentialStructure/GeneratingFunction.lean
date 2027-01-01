@@ -13,12 +13,12 @@ import TauCeti.Combinatorics.Enumerative.Bell.Finpartition
 /-!
 # The exponential formula for exponential structures
 
-Let `Q` be an exponential structure and let `M(n)` be the number of minimal elements of `Q n`. The
-elements below an element `π` of `Q n` form the product of the `Q i` over the parts `i` of exactly
-one partition of `n`, the *type* of `π`. This file proves Stanley's compositional formula. Give `π`
-the weight `g k * ∏ f i`, where `i` runs over the `k` parts of its type, and let `h n` be the sum of
-the weights of the elements of `Q n`. If `f 0 = 0`, then `∑ h(n) Xⁿ / (n! M(n))` is the composite of
-`∑ g(k) Xᵏ / k!` with `∑ f(n) Xⁿ / (n! M(n))`. For `g = 1` this is the exponential formula.
+Let `Q` be an exponential structure and let `M(n)` be the number of minimal elements of `Q n`. This
+file proves Stanley's compositional formula. Give an element `π` of `Q n` the weight `g k * ∏ f i`,
+where `i` runs over the `k` parts of its type (`TauCeti.IsExponentialStructure.type`), and let `h n`
+be the sum of the weights of the elements of `Q n`. If `f 0 = 0`, then `∑ h(n) Xⁿ / (n! M(n))` is
+the composite of `∑ g(k) Xᵏ / k!` with `∑ f(n) Xⁿ / (n! M(n))`. For `g = 1` this is the exponential
+formula.
 
 For the partition lattices `Π_n` every `M(n)` is `1`, the type of a set partition consists of its
 block sizes, and the formula is `TauCeti.egf_sum_finpartition_eq_subst`. The general case follows
@@ -145,20 +145,18 @@ end Semiring
 variable [CommRing K] [Algebra ℚ K] [∀ n, Fintype (Q n)]
 
 /-- **The compositional formula for exponential structures** (Stanley, *Enumerative Combinatorics*,
-vol. 2, Theorem 5.5.4). Let `f 0 = 0`. Suppose that every element `π` of `Q n` has the weight
-`w n π = g k * ∏ f i`, where the product is over the `k` parts `i` of the partition `p` of `n` for
-which the elements below `π` form the product of the `Q i`. If `h n` is the sum of the weights of
-the elements of `Q n`, then `∑ h(n) Xⁿ / (n! M(n))` is the composite of `∑ g(k) Xᵏ / k!` with
+vol. 2, Theorem 5.5.4). Let `f 0 = 0`. Give an element of `Q n` the weight `g k * ∏ f i`, where the
+product is over the `k` parts `i` of its type, and let `h n` be the sum of the weights of the
+elements of `Q n`. Then `∑ h(n) Xⁿ / (n! M(n))` is the composite of `∑ g(k) Xᵏ / k!` with
 `∑ f(n) Xⁿ / (n! M(n))`. -/
-theorem denomEGF_sum_eq_subst (hQ : IsExponentialStructure Q) (f g : ℕ → K) (hf : f 0 = 0)
-    (w : ∀ n, Q n → K)
-    (hw : ∀ n (π : Q n), ∃ p : n.Partition, Nonempty (Set.Iic π ≃o ((i : p.parts) → Q i)) ∧
-      w n π = g (Multiset.card p.parts) * (p.parts.map f).prod) :
-    denomEGF Q (fun n => ∑ π, w n π) = (egf g).subst (denomEGF Q f) := by
+theorem denomEGF_sum_eq_subst (hQ : IsExponentialStructure Q) (f g : ℕ → K) (hf : f 0 = 0) :
+    denomEGF Q (fun n => ∑ π : Q n,
+        g (Multiset.card (hQ.type π).parts) * ((hQ.type π).parts.map f).prod) =
+      (egf g).subst (denomEGF Q f) := by
   rw [denomEGF_eq_egf, denomEGF_eq_egf, ← egf_sum_finpartition_eq_subst _ _ (by simp [hf])]
   congr 1 with n
-  rw [← Algebra.smul_def, hQ.one_div_denom_smul_sum_eq_sum_partition (w n)
-    (fun p => g (Multiset.card p.parts) * (p.parts.map f).prod) (hw n)]
+  rw [← Algebra.smul_def, hQ.one_div_denom_smul_sum_type_eq_sum_partition
+    fun p => g (Multiset.card p.parts) * (p.parts.map f).prod]
   have h := sum_finpartition_map_card_parts_eq_sum_partition (univ : Finset (Fin n))
     fun m => g (Multiset.card m) * (m.map fun i => algebraMap ℚ K (1 / denom Q i) * f i).prod
   rw [card_univ, Fintype.card_fin] at h
@@ -171,17 +169,13 @@ theorem denomEGF_sum_eq_subst (hQ : IsExponentialStructure Q) (f g : ℕ → K) 
   rw [Multiset.prod_map_mul, mul_left_comm, Algebra.smul_def (R := ℚ), hprod]
 
 /-- **The exponential formula for exponential structures** (Stanley, *Enumerative Combinatorics*,
-vol. 2, Corollary 5.5.5). Let `f 0 = 0`. Suppose that every element `π` of `Q n` has the weight
-`w n π = ∏ f i`, where the product is over the parts `i` of the partition `p` of `n` for which the
-elements below `π` form the product of the `Q i`. If `h n` is the sum of the weights of the elements
-of `Q n`, then `∑ h(n) Xⁿ / (n! M(n))` is the exponential of `∑ f(n) Xⁿ / (n! M(n))`. -/
-theorem denomEGF_sum_eq_exp (hQ : IsExponentialStructure Q) (f : ℕ → K) (hf : f 0 = 0)
-    (w : ∀ n, Q n → K)
-    (hw : ∀ n (π : Q n), ∃ p : n.Partition, Nonempty (Set.Iic π ≃o ((i : p.parts) → Q i)) ∧
-      w n π = (p.parts.map f).prod) :
-    denomEGF Q (fun n => ∑ π, w n π) = (exp K).subst (denomEGF Q f) := by
-  rw [← egf_one]
-  exact hQ.denomEGF_sum_eq_subst f 1 hf w (by simpa using hw)
+vol. 2, Corollary 5.5.5). Let `f 0 = 0`. Give an element of `Q n` the weight `∏ f i`, where the
+product is over the parts `i` of its type, and let `h n` be the sum of the weights of the elements
+of `Q n`. Then `∑ h(n) Xⁿ / (n! M(n))` is the exponential of `∑ f(n) Xⁿ / (n! M(n))`. -/
+theorem denomEGF_sum_eq_exp (hQ : IsExponentialStructure Q) (f : ℕ → K) (hf : f 0 = 0) :
+    denomEGF Q (fun n => ∑ π : Q n, ((hQ.type π).parts.map f).prod) =
+      (exp K).subst (denomEGF Q f) := by
+  simpa [egf_one] using hQ.denomEGF_sum_eq_subst f 1 hf
 
 omit [∀ n, Fintype (Q n)] in
 /-- The numbers of elements of the members of an exponential structure satisfy
@@ -191,12 +185,14 @@ theorem denomEGF_natCard_eq_exp (hQ : IsExponentialStructure Q) :
       (exp K).subst (denomEGF Q fun n => if n = 0 then 0 else 1) := by
   have := hQ.finite
   have (n : ℕ) := Fintype.ofFinite (Q n)
-  rw [← hQ.denomEGF_sum_eq_exp _ (by simp) (fun _ _ => 1) fun n π => ?_]
-  · simp
-  · obtain ⟨p, hp⟩ := hQ.exists_nonempty_orderIso_Iic π
-    refine ⟨p, hp, (Multiset.prod_eq_one fun x hx => ?_).symm⟩
-    obtain ⟨i, hi, rfl⟩ := Multiset.mem_map.1 hx
-    simp [(p.parts_pos hi).ne']
+  rw [← hQ.denomEGF_sum_eq_exp _ (by simp)]
+  congr 1 with n
+  have hprod (π : Q n) :
+      ((hQ.type π).parts.map fun i => if i = 0 then (0 : K) else 1).prod = 1 :=
+    Multiset.prod_eq_one fun x hx => by
+      obtain ⟨i, hi, rfl⟩ := Multiset.mem_map.1 hx
+      simp [((hQ.type π).parts_pos hi).ne']
+  simp [hprod]
 
 end IsExponentialStructure
 

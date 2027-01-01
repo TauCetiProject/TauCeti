@@ -31,9 +31,12 @@ subdiagram that eventually exhausts a directed diagram has the same colimit
 (`TauCeti.ModuleCat.isColimitPrecomposeOfInjective`).
 
 Conversely, every element of a filtered colimit of modules comes from some member of the diagram
-(`TauCeti.ModuleCat.colimit_exists_rep`), again with no universe constraints, and an element
-vanishing in the colimit already vanishes further along the diagram
-(`TauCeti.ModuleCat.colimit_rep_eq_zero`), when the forgetful functor preserves the colimit.
+(`TauCeti.ModuleCat.colimit_exists_rep`), again with no universe constraints. When the forgetful
+functor preserves the colimit, an element vanishes in the colimit exactly when it vanishes further
+along the diagram (`CategoryTheory.Limits.IsColimit.ι_apply_eq_zero_iff`,
+`TauCeti.ModuleCat.colimit_rep_eq_zero`). Over a directed order in `Type`, such as `ℕ`, the
+forgetful functor preserves the colimits of modules in every universe, so this holds for every
+colimit cocone (`CategoryTheory.Limits.IsColimit.ι_apply_eq_zero_iff_of_isDirectedOrder`).
 For an ideal `K`, membership in `K • ⊤` in the colimit is already visible at a stage
 (`TauCeti.ModuleCat.exists_map_mem_smul_top_of_isColimit`).
 Bilinear maps of these colimits are in `TauCeti.Algebra.Category.ModuleCat.SiftedColimits`.
@@ -57,6 +60,47 @@ instance forget_preservesFilteredColimits (R : Type v) [Ring R] :
       (CategoryTheory.forget AddCommGrpCat.{u})
 
 end ModuleCat
+
+namespace CategoryTheory.Limits.IsColimit
+
+universe u v w
+
+variable {R : Type*} [Ring R]
+
+/-- **An element of a filtered colimit of modules vanishes in the colimit exactly when it vanishes
+further along the diagram.** This holds for every colimit cocone which the forgetful functor to
+types preserves. The universes of the index category, the ring and the modules are independent. -/
+theorem ι_apply_eq_zero_iff {J : Type u} [Category.{w} J] {F : J ⥤ ModuleCat.{v} R}
+    [IsFiltered J] [PreservesColimit F (forget (ModuleCat.{v} R))] {c : Cocone F}
+    (hc : IsColimit c) {i : J} (x : F.obj i) :
+    c.ι.app i x = 0 ↔ ∃ (j : J) (f : i ⟶ j), F.map f x = 0 := by
+  constructor
+  · intro hx
+    obtain ⟨j, f, _, h⟩ :=
+      Concrete.isColimit_exists_of_rep_eq F hc x (0 : F.obj i) (hx.trans (map_zero _).symm)
+    exact ⟨j, f, h.trans (map_zero _)⟩
+  · rintro ⟨j, f, hx⟩
+    rw [← c.w f, ConcreteCategory.comp_apply, hx, map_zero]
+
+/-- **An element of a directed colimit of modules vanishes in the colimit exactly when it vanishes
+at a later index**: `CategoryTheory.Limits.IsColimit.ι_apply_eq_zero_iff` for an order in `Type`,
+such as `ℕ`. The forgetful functor preserves these colimits for modules in every universe, so this
+is not a hypothesis. This is a converse of
+`TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero`. -/
+theorem ι_apply_eq_zero_iff_of_isDirectedOrder {ι : Type} [Preorder ι] [IsDirectedOrder ι]
+    {F : ι ⥤ ModuleCat.{v} R} {c : Cocone F} (hc : IsColimit c) {i : ι} (x : F.obj i) :
+    c.ι.app i x = 0 ↔ ∃ (j : ι) (hij : i ≤ j), F.map (homOfLE hij) x = 0 := by
+  have : Nonempty ι := ⟨i⟩
+  -- The forgetful functor preserves filtered colimits in every universe, as it does for abelian
+  -- groups. The instance is supplied by hand, as instance search gets stuck on universe
+  -- constraints.
+  have : PreservesColimitsOfShape ι (forget (ModuleCat.{v} R)) :=
+    inferInstanceAs (PreservesColimitsOfShape ι (forget₂ (ModuleCat.{v} R)
+      AddCommGrpCat.{v} ⋙ forget AddCommGrpCat.{v}))
+  exact (hc.ι_apply_eq_zero_iff x).trans
+    ⟨fun ⟨j, f, h⟩ ↦ ⟨j, leOfHom f, h⟩, fun ⟨j, hij, h⟩ ↦ ⟨j, homOfLE hij, h⟩⟩
+
+end CategoryTheory.Limits.IsColimit
 
 namespace TauCeti.ModuleCat
 
@@ -117,10 +161,8 @@ Mathlib's lemma needs modules in `ModuleCat.{max t w} R`, while here the univers
 category and of the modules are independent. -/
 theorem colimit_rep_eq_zero [IsFiltered J] [HasColimit F]
     [PreservesColimit F (forget (_root_.ModuleCat.{v} R))] {i : J} (x : F.obj i)
-    (hx : (colimit.ι F i).hom x = 0) : ∃ (j : J) (f : i ⟶ j), (F.map f).hom x = 0 := by
-  obtain ⟨j, f, _, h⟩ :=
-    Concrete.colimit_exists_of_rep_eq F x (0 : F.obj i) (hx.trans (map_zero _).symm)
-  exact ⟨j, f, h.trans (map_zero _)⟩
+    (hx : (colimit.ι F i).hom x = 0) : ∃ (j : J) (f : i ⟶ j), (F.map f).hom x = 0 :=
+  ((colimit.isColimit F).ι_apply_eq_zero_iff x).1 hx
 
 /-- In a filtered colimit of modules, if the image in the colimit of an element `x` of a stage lies
 in `K • ⊤` for an ideal `K`, then this holds for the image of `x` at some later stage. -/

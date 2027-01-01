@@ -42,11 +42,11 @@ variable {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 open MeasureTheory.Integrable in
-/-- Inverse Fourier core inputs whose frequency data vanish near zero are dense in
+/-- Inverse Fourier core inputs with compact frequency support avoiding zero are dense in
 Bochner `Lᵖ` on a nonzero space when `1 < p < ∞`. -/
-theorem dense_image_toLp_zero_notMem_tsupport (hp : 1 < p) (hp_top : p ≠ ∞) :
+theorem dense_image_toLp_hasCompactSupport_zero_notMem_tsupport (hp : 1 < p) (hp_top : p ≠ ∞) :
     Dense ((toLp : fourierInvLpDomain V X p → Lp X p (volume : Measure V)) ''
-      {a | 0 ∉ tsupport (a : V → X)}) := by
+      {a | HasCompactSupport (a : V → X) ∧ 0 ∉ tsupport (a : V → X)}) := by
   intro f
   refine (denseRange_toLp hp_top).induction_on f isClosed_closure fun a ↦ ?_
   apply EMetric.mem_closure_iff.2
@@ -59,7 +59,7 @@ theorem dense_image_toLp_zero_notMem_tsupport (hp : 1 < p) (hp_top : p ≠ ∞) 
     rw [← funext (hψc.toSchwartzMap_toFun hψd), ← SchwartzMap.fourierInv_coe]
     exact (𝓕⁻ (hψc.toSchwartzMap hψd)).memLp p (zero_lt_one.trans hp).ne' volume
   let b : fourierInvLpDomain V X p := ⟨ψ, mem_fourierInvLpDomain.mpr ⟨hψi, hψp⟩⟩
-  refine ⟨toLp b, ⟨b, hψ0, rfl⟩, ?_⟩
+  refine ⟨toLp b, ⟨b, ⟨hψc, hψ0⟩, rfl⟩, ?_⟩
   rw [toLp_def, toLp_def, Lp.edist_toLp_toLp]
   exact le_add_self.trans_lt hψε
 
@@ -85,9 +85,9 @@ theorem tendsto_apply_zero_of_fourier_support_shrinks {l : Filter ι}
     (f : Lp X p (volume : Measure V)) :
     Tendsto (fun i ↦ T i f) l (𝓝 0) := by
   refine ContinuousLinearMap.tendsto_apply_of_dense
-    (TauCeti.fourierInvLpDomain.dense_image_toLp_zero_notMem_tsupport hp hp_top)
+    (TauCeti.fourierInvLpDomain.dense_image_toLp_hasCompactSupport_zero_notMem_tsupport hp hp_top)
     (g := 0) hbound ?_ f
-  rintro _ ⟨a, ha, rfl⟩
+  rintro _ ⟨a, ⟨-, ha⟩, rfl⟩
   have hz : (tsupport (a : V → X))ᶜ ∈ 𝓝 (0 : V) :=
     (isClosed_tsupport (a : V → X)).isOpen_compl.mem_nhds ha
   apply tendsto_const_nhds.congr'

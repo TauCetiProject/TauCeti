@@ -148,7 +148,8 @@ theorem energy_sum_smul_lt {u : ℕ → V} {lam : ℕ → ℝ} {n : ℕ} {ε : �
     rw [map_sum]
     simp only [map_smul]
     exact fun h0 ↦ hc (funext (Fintype.linearIndependent_iff.1 hli c h0))
-  have hle := energy_le_mul_norm_sq_of_mem_span hlam hu heq hv
+  have hle := energy_le_mul_norm_sq_of_mem_span (fun i : Fin (n + 1) ↦ hlam i i.is_le) hu
+    (fun i ↦ heq i i.is_le) hv
   have : 0 < ‖P.inclusion (∑ i, c i • u i)‖ ^ 2 := by positivity
   nlinarith
 
@@ -196,7 +197,8 @@ theorem eigenvalue_eq_rayleighMinMax_of_forall_mem (hb : ∀ k, P.inclusion (u k
     Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ hL i i.is_le)
   exact le_antisymm (eigenvalue_le_rayleighMinMax b hb hlam heq ⟨_, hspanL, hspan⟩)
     ((rayleighMinMax_le_iSup hspanL hspan).trans
-      (iSup_rayleigh_span_eq (fun _ hi ↦ hlam hi) hu heq).le)
+      (iSup_rayleigh_span_eq (i := Fin.last n) (fun i ↦ hlam i.is_le)
+        (hu.comp _ Fin.val_injective) fun i ↦ heq i).le)
 
 /-- **Convergence of the Ritz values.** Let `j u₀, j u₁, …` be a Hilbert basis of `H` formed by
 variational eigenvectors with nondecreasing eigenvalues `λₖ`, and let `Lₘ` be submodules of `V`

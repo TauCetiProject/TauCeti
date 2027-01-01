@@ -64,6 +64,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `unstableIntegral_eq_integral` and `unstableIntegral_eq_integral_unstableFrame`: the integral in a
   positively oriented basis, and in terms of the unstable frame.
 * `unstableIntegral_neg_orientation`: reversing the orientation reverses the sign.
+* `abs_unstableIntegral`: the absolute value of the integral, in any basis.
 * `IsMorseSmale.unstableIntegral_add`, `unstableIntegral_smul`: linearity.
 * `unstableIntegral_congr`: the integral depends only on the values of the form on `W^u(x)`.
 * `unstableIntegral_mpullback_flow`: the integral is invariant under the flow.
@@ -122,6 +123,16 @@ theorem unstableIntegral_eq_signBasis_mul (θ : RoughForm 𝓘(ℝ, E) M ℝ k)
       ∫ c, mpullback 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E) (hX.unstableParam φ) θ c b
         ∂b.addHaar :=
   Basis.integral_signed_apply_eq _ _ b _
+
+/-- The absolute value of the integral over an unstable manifold does not depend on the orientation:
+it is that of the integral of the pullback in any basis. -/
+theorem abs_unstableIntegral (θ : RoughForm 𝓘(ℝ, E) M ℝ k)
+    (b : Basis (Fin k) ℝ ({i // φ.weight i < 0} → ℝ)) :
+    |hX.unstableIntegral o hk θ| =
+      |∫ c, mpullback 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E) (hX.unstableParam φ) θ c b
+        ∂b.addHaar| := by
+  rw [unstableIntegral_eq_signBasis_mul θ b, abs_mul]
+  rcases Int.units_eq_one_or ((o.reindex ℝ _ (finCongr hk)).signBasis b) with h | h <;> simp [h]
 
 /-- The integral over an unstable manifold is the integral of the pullback along its
 parametrization, against any positively oriented basis. -/
