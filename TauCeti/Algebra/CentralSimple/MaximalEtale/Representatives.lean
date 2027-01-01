@@ -9,7 +9,6 @@ public import TauCeti.Algebra.CentralSimple.MaximalEtale.Basic
 public import TauCeti.FieldTheory.Galois.GaloisSet.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Pointwise
 import TauCeti.FieldTheory.Galois.GaloisSet.Etale
-import TauCeti.RingTheory.Etale.Splitting
 
 /-!
 # Representatives of the conjugacy classes of maximal étale subalgebras
@@ -84,22 +83,6 @@ theorem exists_isMaximalEtaleTransversal :
   · rintro _ ⟨⟨ω, rfl⟩, hω⟩
     rw [(hconj ω ⟨E, hE⟩).1 hω]
 
-variable (K A) in
-/-- To a maximal étale subalgebra one can attach a relabelling orbit of Galois sets that determines
-the subalgebra up to isomorphism. -/
-private theorem exists_orbit_forall_nonempty_algEquiv [FiniteDimensional K A] :
-    ∃ Φ : {E : Subalgebra K A // E.IsMaximalEtale} →
-        MulAction.orbitRel.Quotient (Equiv.Perm (Fin (deg K A))) (GaloisSet K (deg K A)),
-      ∀ E F, Φ E = Φ F → Nonempty (F.val ≃ₐ[K] E.val) := by
-  have (E : {E : Subalgebra K A // E.IsMaximalEtale}) := E.property.isMulCommutative
-  have (E : {E : Subalgebra K A // E.IsMaximalEtale}) : Algebra.Etale K E.val := E.property.etale
-  have hℓ (E : {E : Subalgebra K A // E.IsMaximalEtale}) :
-      Nonempty (Fin (deg K A) ≃ (E.val →ₐ[K] SeparableClosure K)) :=
-    ⟨(Finite.equivFinOfCardEq
-      ((Algebra.Etale.card_algHom_eq_finrank K E.val _).trans E.property.finrank_eq)).symm⟩
-  refine ⟨fun E ↦ Quotient.mk'' (GaloisSet.ofAlgebra E.val (hℓ E).some), fun E F h ↦ ?_⟩
-  rwa [Quotient.eq'', MulAction.orbitRel_apply, GaloisSet.ofAlgebra_mem_orbit_ofAlgebra_iff] at h
-
 end Def
 
 variable {K A : Type*} [Field K] [Ring A] [Algebra K A] [Algebra.IsCentral K A] [IsSimpleRing A]
@@ -122,9 +105,17 @@ labelled Galois sets of size `deg K A` over `K`, then every transversal for the 
 subalgebras of `A` is finite. -/
 protected theorem finite [Finite (GaloisSet K (deg K A))] (hS : IsMaximalEtaleTransversal S) :
     S.Finite := by
-  obtain ⟨Φ, hΦ⟩ := exists_orbit_forall_nonempty_algEquiv K A
-  exact Finite.of_injective (fun E : S ↦ Φ ⟨E, hS.isMaximalEtale E E.property⟩) fun E F h ↦
-    Subtype.ext (hS.eq_of_nonempty_algEquiv F.property E.property (hΦ _ _ h)).symm
+  have hmax (E : S) : E.val.IsMaximalEtale := hS.isMaximalEtale E E.property
+  have (E : S) := (hmax E).isMulCommutative
+  have (E : S) : Algebra.Etale K E.val := (hmax E).etale
+  -- Label the points of each member, and send it to the orbit of the resulting Galois set.
+  let Φ (E : S) :
+      MulAction.orbitRel.Quotient (Equiv.Perm (Fin (deg K A))) (GaloisSet K (deg K A)) :=
+    Quotient.mk'' (.ofAlgebra E.val
+      ((GaloisSet.nonempty_equiv_algHom_iff E.val).2 (hmax E).finrank_eq).some)
+  exact Finite.of_injective Φ fun E F h ↦
+    Subtype.ext (hS.eq_of_nonempty_algEquiv F.property E.property
+      ((GaloisSet.ofAlgebra_mem_orbit_ofAlgebra_iff _ _).1 (Quotient.exact' h))).symm
 
 /-- An element of a central simple algebra `A` with separable reduced characteristic polynomial is
 conjugate, by a unit of `A`, to an element of exactly one member of a transversal. -/
@@ -139,10 +130,7 @@ theorem existsUnique_smul_mem (hS : IsMaximalEtaleTransversal S) {a : A}
     rw [hu]
     exact Algebra.self_mem_adjoin_singleton K a
   · rintro ⟨u, hu⟩
-    have h : (MulSemiringAction.toAlgEquiv K A u⁻¹).toAlgHom =
-        MulSemiringAction.toAlgHom K A u⁻¹ := AlgHom.ext fun x ↦ by simp
-    have hmax := (hS.isMaximalEtale F hF).map (MulSemiringAction.toAlgEquiv K A u⁻¹)
-    rw [h] at hmax
+    have hmax := (Subalgebra.isMaximalEtale_map_toAlgHom_iff u⁻¹).2 (hS.isMaximalEtale F hF)
     exact ⟨u⁻¹, hmax.eq_adjoin_singleton (Subalgebra.mem_map_toAlgHom_iff.2 (by rwa [inv_inv]))
       ha.squarefree⟩
 

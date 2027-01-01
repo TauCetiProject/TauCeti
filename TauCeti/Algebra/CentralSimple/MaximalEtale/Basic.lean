@@ -40,6 +40,8 @@ separable maximal subfield (`TauCeti.Algebra.exists_subalgebra_isField_isSeparab
 
 ## Main results
 
+* `Subalgebra.isMaximalEtale_map_toAlgHom_iff`: the image of a subalgebra under an automorphism
+  given by a group action, such as conjugation, is maximal étale exactly when the subalgebra is.
 * `Subalgebra.IsMaximalEtale.centralizer_eq`: a maximal étale subalgebra is its own centralizer.
 * `Subalgebra.IsMaximalEtale.nonempty_algEquiv_iff`: two maximal étale subalgebras are isomorphic
   exactly when they are conjugate.
@@ -81,6 +83,22 @@ theorem IsMaximalEtale.map {B : Type*} [Ring B] [Algebra K B] {E : Subalgebra K 
     AlgEquiv.Algebra.isSeparable e, by
       rw [← e.toLinearEquiv.finrank_eq, h.finrank_eq, deg_eq_of_algEquiv f]⟩
 
+/-- If a group acts on `A` by algebra automorphisms, for example `ConjAct Aˣ` by conjugation, then
+the image of a subalgebra under an element of the group is maximal étale exactly when the subalgebra
+is. -/
+@[simp]
+theorem isMaximalEtale_map_toAlgHom_iff {G : Type*} [Group G] [MulSemiringAction G A]
+    [SMulCommClass G K A] {E : Subalgebra K A} (g : G) :
+    (E.map (MulSemiringAction.toAlgHom K A g)).IsMaximalEtale ↔ E.IsMaximalEtale := by
+  have key {F : Subalgebra K A} (g : G) (h : F.IsMaximalEtale) :
+      (F.map (MulSemiringAction.toAlgHom K A g)).IsMaximalEtale := by
+    have hg : (MulSemiringAction.toAlgEquiv K A g).toAlgHom = MulSemiringAction.toAlgHom K A g :=
+      AlgHom.ext fun x ↦ by simp
+    exact hg ▸ h.map (MulSemiringAction.toAlgEquiv K A g)
+  have hE : (E.map (MulSemiringAction.toAlgHom K A g)).map (MulSemiringAction.toAlgHom K A g⁻¹) =
+      E := Subalgebra.ext fun x ↦ by simp
+  exact ⟨fun h ↦ hE ▸ key g⁻¹ h, key g⟩
+
 /-- A maximal étale subalgebra of a finite-dimensional algebra is an étale algebra over the base
 field. -/
 theorem IsMaximalEtale.etale [FiniteDimensional K A] {E : Subalgebra K A} (h : E.IsMaximalEtale) :
@@ -89,6 +107,15 @@ theorem IsMaximalEtale.etale [FiniteDimensional K A] {E : Subalgebra K A} (h : E
   have := h.isMulCommutative
   have := h.isSeparable
   .of_isSeparable K E
+
+/-- A maximal étale subalgebra is reduced: the minimal polynomial of each of its elements is
+squarefree. -/
+theorem IsMaximalEtale.isReduced {E : Subalgebra K A} (h : E.IsMaximalEtale) : IsReduced E where
+  eq_zero x := fun ⟨n, hn⟩ ↦ by
+    have := h.isSeparable
+    have hX : minpoly K x ∣ .X :=
+      (Algebra.IsSeparable.isSeparable K x).squarefree.isRadical n _ (minpoly.dvd K x (by simpa))
+    simpa using Polynomial.aeval_eq_zero_of_dvd_aeval_eq_zero hX (minpoly.aeval K x)
 
 end Def
 
@@ -99,8 +126,7 @@ variable {K A : Type*} [Field K] [Ring A] [Algebra K A] [Algebra.IsCentral K A] 
 theorem IsMaximalEtale.centralizer_eq (h : E.IsMaximalEtale) :
     centralizer K (E : Set A) = E := by
   have := h.isMulCommutative
-  have := h.etale
-  have := Algebra.FormallyUnramified.isReduced_of_field K E
+  have := h.isReduced
   refine le_antisymm (fun a ha ↦ ?_) fun a ha ↦
     (mem_centralizer_iff K).2 fun b hb ↦ setLike_mul_comm hb ha
   simpa using mem_range_of_forall_commute h.finrank_eq (f := E.val) Subtype.val_injective
@@ -122,17 +148,14 @@ theorem IsMaximalEtale.nonempty_algEquiv_iff (hE : E.IsMaximalEtale) :
   constructor
   · rintro ⟨e⟩
     have := hE.isMulCommutative
-    have := hE.etale
-    have := Algebra.FormallyUnramified.isReduced_of_field K E
+    have := hE.isReduced
     obtain ⟨u, hu⟩ := exists_unit_conj_of_finrank_eq_deg hE.finrank_eq (f := E.val)
       (g := F.val.comp e.toAlgHom) Subtype.val_injective (Subtype.val_injective.comp e.injective)
     have h : (MulSemiringAction.toAlgHom K A (ConjAct.toConjAct u)).comp E.val =
-        F.val.comp e.toAlgHom := AlgHom.ext fun x ↦ by
-      rw [hu, AlgHom.comp_apply, MulSemiringAction.toAlgHom_apply, ConjAct.units_smul_def,
-        ConjAct.ofConjAct_toConjAct]
+        F.val.comp e.toAlgHom := AlgHom.ext fun x ↦ by simp [hu, ConjAct.units_smul_def]
     refine ⟨ConjAct.toConjAct u, ?_⟩
-    rw [← range_comp_val, h, AlgHom.range_comp, (AlgHom.range_eq_top _).2 e.surjective,
-      Algebra.map_top, range_val]
+    rw [← range_comp_val, h]
+    simp [AlgHom.range_comp, (AlgHom.range_eq_top e.toAlgHom).2 e.surjective, range_val]
   · rintro ⟨u, rfl⟩
     exact ⟨E.equivMapOfInjective _ (MulAction.injective u)⟩
 

@@ -23,7 +23,7 @@ The proof makes `A` a representation of the monoid `FreeMonoid ι × Aᵐᵒᵖ`
 `i` acts by left multiplication by `a i` and `Aᵐᵒᵖ` acts by right multiplication. An equivalence
 between the representations of `a` and of `b` is left multiplication by a unit `u` with
 `u * a i = b i * u`. So the statement is the Noether–Deuring theorem for representations of a
-monoid, `Representation.nonempty_equiv_of_nonempty_equiv_baseChange`. For one matrix it is
+monoid, `Representation.nonempty_equiv_of_nonempty_equiv_baseChange`. The case of one matrix is
 `Matrix.exists_gl_mul_eq_mul_of_map`.
 
 ## References

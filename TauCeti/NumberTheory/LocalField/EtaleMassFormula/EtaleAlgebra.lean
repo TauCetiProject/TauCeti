@@ -9,7 +9,6 @@ public import TauCeti.FieldTheory.Galois.GaloisSet.Etale
 public import TauCeti.NumberTheory.LocalField.EtaleMassFormula.EtaleWeight
 public import TauCeti.NumberTheory.LocalField.EtaleMassFormula.Relabelling
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
-import TauCeti.RingTheory.Etale.Splitting
 
 /-!
 # The étale mass as a sum over étale algebras
@@ -76,21 +75,14 @@ theorem tsum_etaleDiscriminantExponent (n : ℕ) {ι : Type*} (A : ι → Type u
         (Nat.card 𝓀[K] : ℝ≥0∞) ^ etaleDiscriminantExponent K (A i)) =
       etaleMass K n := by
   -- Label the `n` points of each `A i`, and send `i` to the orbit of the resulting Galois set.
-  have hℓ (i : ι) : Nonempty (Fin n ≃ (A i →ₐ[K] SeparableClosure K)) := by
-    have : Module.Finite K (A i) := Algebra.FormallyUnramified.finite_of_free K (A i)
-    exact ⟨(Finite.equivFinOfCardEq
-      ((Algebra.Etale.card_algHom_eq_finrank K (A i) _).trans (hdeg i))).symm⟩
-  let ℓ (i : ι) := (hℓ i).some
+  let ℓ (i : ι) := ((GaloisSet.nonempty_equiv_algHom_iff (A i)).2 (hdeg i)).some
   let Φ (i : ι) : MulAction.orbitRel.Quotient (Equiv.Perm (Fin n)) (GaloisSet K n) :=
     Quotient.mk'' (GaloisSet.ofAlgebra (A i) (ℓ i))
   have hΦ : Function.Bijective Φ := by
     refine ⟨fun i j h ↦ (hinj j i ((GaloisSet.ofAlgebra_mem_orbit_ofAlgebra_iff _ _).1
       (Quotient.exact' h))).symm, fun ω ↦ ?_⟩
     obtain ⟨B, _, _, _, ℓB, hB⟩ := GaloisSet.exists_eq_ofAlgebra ω.out
-    have hBdeg : Module.finrank K B = n := by
-      rw [← Algebra.Etale.card_algHom_eq_finrank K B (SeparableClosure K), ← Nat.card_congr ℓB,
-        Nat.card_eq_fintype_card, Fintype.card_fin]
-    obtain ⟨i, hi⟩ := hsurj B hBdeg
+    obtain ⟨i, hi⟩ := hsurj B ((GaloisSet.nonempty_equiv_algHom_iff B).1 ⟨ℓB⟩)
     refine ⟨i, (Quotient.sound' ?_).trans ω.out_eq'⟩
     rw [MulAction.orbitRel_apply, hB]
     exact (GaloisSet.ofAlgebra_mem_orbit_ofAlgebra_iff _ _).2 hi

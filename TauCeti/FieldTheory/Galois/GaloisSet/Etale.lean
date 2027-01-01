@@ -8,13 +8,15 @@ module
 public import TauCeti.FieldTheory.Galois.GaloisSet.Relabelling
 public import TauCeti.RingTheory.Etale.Galois
 import TauCeti.FieldTheory.KrullTopology
+import TauCeti.RingTheory.Etale.Splitting
 
 /-!
 # The labelled Galois sets of étale algebras
 
 An étale algebra `A` over a field `K` has finitely many points `A →ₐ[K] SeparableClosure K`, on
 which the absolute Galois group acts by postcomposition. A labelling `ℓ` of these points by
-`Fin n` turns this action into a labelled Galois set, `TauCeti.GaloisSet.ofAlgebra A ℓ`.
+`Fin n` turns this action into a labelled Galois set, `TauCeti.GaloisSet.ofAlgebra A ℓ`. Such a
+labelling exists exactly when `A` has degree `n` (`TauCeti.GaloisSet.nonempty_equiv_algHom_iff`).
 
 By Grothendieck's Galois theory for a field (`TauCeti.exists_mulActionHom_algHom_bijective` and
 `Algebra.Etale.algEquivEquivEquivariant`), this accounts for all labelled Galois sets up to
@@ -54,6 +56,14 @@ variable {K : Type u} [Field K] {n : ℕ}
 section ofAlgebra
 
 variable (A : Type*) [CommRing A] [Algebra K A] [Algebra.Etale K A]
+
+/-- The points of an étale algebra `A` over `K` can be labelled by `Fin n` exactly when `A` has
+dimension `n`. -/
+theorem nonempty_equiv_algHom_iff :
+    Nonempty (Fin n ≃ (A →ₐ[K] SeparableClosure K)) ↔ Module.finrank K A = n := by
+  have : Module.Finite K A := Algebra.FormallyUnramified.finite_of_free K A
+  rw [← Algebra.Etale.card_algHom_eq_finrank K A (SeparableClosure K)]
+  exact ⟨fun ⟨ℓ⟩ ↦ Nat.card_eq_of_equiv_fin ℓ.symm, fun h ↦ ⟨(Finite.equivFinOfCardEq h).symm⟩⟩
 
 /-- The labelled Galois set of an étale algebra `A`: the action of the absolute Galois group on
 the points `A →ₐ[K] SeparableClosure K` by postcomposition, transported to `Fin n` along a
