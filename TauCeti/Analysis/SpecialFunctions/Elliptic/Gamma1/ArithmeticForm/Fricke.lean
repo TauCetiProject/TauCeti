@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Cusps
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YMu.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.WeakForm
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Fricke.Weight
 import TauCeti.NumberTheory.ModularForms.Fricke.Operator
 import TauCeti.NumberTheory.ModularForms.QExpansion.Affine
 import TauCeti.NumberTheory.ModularForms.WeakForm.CuspTransport
@@ -71,7 +72,11 @@ theorem quotientMuMarkedWeierstrassCurve_marking :
     (z.quotientMuMarkedWeierstrassCurve N).marking ≫
       eqToHom (by simp only [quotientMuMarkedWeierstrassCurve_curve]) =
         (multiplicativeLevelEquiv _ (z.quotientMuMarking N)).val := by
-  exact Category.comp_id (multiplicativeLevelEquiv _ (z.quotientMuMarking N)).val
+  have transport (X Y : MuMarkedWeierstrassCurve ℂ N) (h : X = Y) :
+      X.marking ≫ eqToHom (by simp only [h]) = Y.marking := by
+    subst Y
+    simp
+  exact transport _ _ (z.quotientMuMarkedWeierstrassCurve_def N)
 
 /-- The marking on the quotient is the unique one sending the standard primitive root
 to the point of `-z/N`. -/
@@ -100,8 +105,8 @@ end UpperHalfPlane
 
 namespace TauCeti
 
-variable {N : ℕ} [NeZero N] {k : ℤ}
-  {f : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A}
+variable {N : ℕ} [NeZero N] {k l : ℤ}
+  {f g : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A}
 
 /-- The quotient-isogeny pullback evaluated in the frame `2πi du` on the pointed family. -/
 def quotientAvatar (k : ℤ)
@@ -111,6 +116,50 @@ def quotientAvatar (k : ℤ)
 theorem quotientAvatar_apply (z : ℍ) : quotientAvatar k f z =
     (2 * Real.pi * I) ^ (-k) * f (.of ℂ ℂ) (z.quotientMuMarkedWeierstrassCurve N) := (rfl)
 
+/-- The zero rule pulls back to zero in every weight. -/
+@[simp]
+theorem quotientAvatar_zero : quotientAvatar (N := N) k 0 = 0 := by
+  ext z
+  simp [quotientAvatar_apply]
+
+/-- Pullback along the quotient family preserves addition. -/
+@[simp]
+theorem quotientAvatar_add :
+    quotientAvatar k (f + g) = quotientAvatar k f + quotientAvatar k g := by
+  ext z
+  simp [quotientAvatar_apply, mul_add]
+
+/-- Pullback along the quotient family preserves negation. -/
+@[simp]
+theorem quotientAvatar_neg : quotientAvatar k (-f) = -quotientAvatar k f := by
+  ext z
+  simp [quotientAvatar_apply]
+
+/-- Pullback along the quotient family preserves subtraction. -/
+@[simp]
+theorem quotientAvatar_sub :
+    quotientAvatar k (f - g) = quotientAvatar k f - quotientAvatar k g := by
+  simp [sub_eq_add_neg]
+
+/-- Pullback along the quotient family is complex linear. -/
+@[simp]
+theorem quotientAvatar_smul (c : ℂ) : quotientAvatar k (c • f) = c • quotientAvatar k f := by
+  ext z
+  simp [quotientAvatar_apply, mul_left_comm]
+
+/-- The unit rule pulls back to one in weight zero. -/
+@[simp]
+theorem quotientAvatar_one : quotientAvatar (N := N) 0 1 = 1 := by
+  ext z
+  simp [quotientAvatar_apply]
+
+/-- Pullback preserves products when the weights are added. -/
+theorem quotientAvatar_mul :
+    quotientAvatar (k + l) (f * g) = quotientAvatar k f * quotientAvatar l g := by
+  ext z
+  simp only [quotientAvatar_apply, Pi.mul_apply, neg_add, zpow_add₀ two_pi_I_ne_zero]
+  ac_rfl
+
 /-- The pullback along the quotient family has weight factor `(-z)⁻ᵏ` at the Fricke transform. -/
 theorem quotientAvatar_eq_mul_analyticAvatar
     (hf : WeierstrassCurve.HasWeight k (f (.of ℂ ℂ))) (z : ℍ) :
@@ -118,6 +167,18 @@ theorem quotientAvatar_eq_mul_analyticAvatar
   rw [quotientAvatar_apply, analyticAvatar_apply,
     hf.apply_of_smul_eq (z.frickeVariableChange_smul_quotientMuMarkedWeierstrassCurve N),
     Units.val_zpow_eq_zpow_val, val_frickeVariableChange_u, ← inv_neg, inv_zpow', mul_left_comm]
+
+/-- The quotient pullback is the unnormalized Fricke slash scaled by `(-1)^k N`. -/
+theorem quotientAvatar_eq_smul_slash_frickeGL
+    (hf : WeierstrassCurve.HasWeight k (f (.of ℂ ℂ))) :
+    quotientAvatar k f = ((-1 : ℂ) ^ k * N) • (analyticAvatar k f ∣[k] frickeGL ℝ N) := by
+  funext z
+  have hs := (hf.comp (ofPoint (Complex.isPrimitiveRoot_exp N
+    (NeZero.ne N)).isPrimitiveSection)).smul ((2 * Real.pi * I) ^ (-k))
+  simpa only [quotientAvatar_apply, quotientMuMarkedWeierstrassCurve_eq_ofPoint,
+    funext (analyticAvatar_apply (k := k) (f := f)), muMarkedWeierstrassCurve_def,
+    Pi.smul_apply, smul_eq_mul, Function.comp_apply] using
+      z.apply_quotientMarkingExactOrder_eq_mul_slash_frickeGL hs
 
 /-- In terms of the translate by inversion, the quotient pullback is a dilation by `N`
 with scalar `(-N)^k`. -/
@@ -154,7 +215,6 @@ theorem IsWeakArithmeticForm.laurentQExpansion_quotientAvatar
 /-- The expansion at infinity on the quotient family determines a weak arithmetic form
 of given weight over every complex algebra. -/
 theorem IsWeakArithmeticForm.eq_of_laurentQExpansion_quotientAvatar_eq
-    {g : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A}
     (hf : IsWeakArithmeticForm k f) (hg : IsWeakArithmeticForm k g)
     (h : laurentQExpansion 1 (quotientAvatar k f) = laurentQExpansion 1 (quotientAvatar k g)) :
     f = g := by
