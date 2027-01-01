@@ -39,6 +39,8 @@ the Edelman–Kostlan formula `TauCeti.lintegral_encard_zeros_eq`, by
   expression of the monomials `1, t, …, tⁿ` is positive at every `t`.
 * `TauCeti.zeroIntensity_one_pow`: away from `t = ±1` the Edelman–Kostlan zero intensity of the
   monomials is `ρₙ(t)`.
+* `TauCeti.kacIntensity_eq_sqrt_sum_div`: away from `t = ±1`, a formula for `ρₙ(t)` without poles,
+  in terms of sums with nonnegative terms.
 * `TauCeti.kacIntensity_le`: `ρₙ ≤ n / π` everywhere.
 * `TauCeti.kacIntensity_neg` and `TauCeti.kacIntensity_inv`: `ρₙ(−t) = ρₙ(t)` and, for `t ≠ 0`,
   `ρₙ(t⁻¹) = t² ρₙ(t)`.
@@ -236,6 +238,45 @@ theorem zeroIntensity_one_pow {n : ℕ} {t : ℝ} (ht : t ^ 2 ≠ 1) :
     ring
   rw [key, Real.sqrt_div' _ (sq_nonneg Q0), Real.sqrt_sq hpos.le]
   ring
+
+/-- The Gram expression of the monomials `1, t, …, tⁿ` for the identity covariance as a polynomial
+in `t²` with nonnegative coefficients (Lagrange's identity). -/
+private theorem sum_pow_mul_sub_sq (n : ℕ) (t : ℝ) :
+    (∑ i ∈ range (n + 1), t ^ i * t ^ i) *
+          (∑ i ∈ range (n + 1), (i * t ^ (i - 1)) * (i * t ^ (i - 1))) -
+        (∑ i ∈ range (n + 1), t ^ i * (i * t ^ (i - 1))) ^ 2 =
+      ∑ j ∈ range (n + 1), ∑ i ∈ range j, ((j : ℝ) - i) ^ 2 * (t ^ 2) ^ (i + j - 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- The pairs `(i, n + 1)` contribute the squares of the minors `tⁱ (tⁿ⁺¹)′ - tⁿ⁺¹ (tⁱ)′`.
+    have h : ∑ i ∈ range (n + 1), (((n + 1 : ℕ) : ℝ) - i) ^ 2 * (t ^ 2) ^ (i + (n + 1) - 1) =
+        (∑ i ∈ range (n + 1), t ^ i * t ^ i) * ((n + 1 : ℕ) * t ^ n) ^ 2 -
+          2 * (∑ i ∈ range (n + 1), t ^ i * (i * t ^ (i - 1))) *
+            ((n + 1 : ℕ) * t ^ n * t ^ (n + 1)) +
+          (∑ i ∈ range (n + 1), (i * t ^ (i - 1)) * (i * t ^ (i - 1))) * (t ^ (n + 1)) ^ 2 := by
+      simp only [sum_mul, mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
+      refine sum_congr rfl fun i _ ↦ ?_
+      rcases i with _ | i
+      · simp
+        ring
+      · rw [show i + 1 + (n + 1) - 1 = i + n + 1 by omega, Nat.add_sub_cancel]
+        push_cast
+        ring
+    rw [sum_range_succ (fun j ↦ ∑ i ∈ range j, _) (n + 1), ← ih, h]
+    simp only [sum_range_succ _ (n + 1), Nat.add_sub_cancel]
+    ring
+
+/-- **Kac's intensity without poles.** Away from `t = ±1`,
+`ρₙ(t) = (∑_{i < j ≤ n} (j − i)² t^{2(i + j − 1)})^{1/2} / (π ∑_{i ≤ n} t^{2i})`. The right side is
+continuous on all of `ℝ`, and the sums are polynomials in `t²` with nonnegative coefficients. -/
+theorem kacIntensity_eq_sqrt_sum_div {n : ℕ} {t : ℝ} (ht : t ^ 2 ≠ 1) :
+    kacIntensity n t =
+      √(∑ j ∈ range (n + 1), ∑ i ∈ range j, ((j : ℝ) - i) ^ 2 * (t ^ 2) ^ (i + j - 1)) /
+        (Real.pi * ∑ i ∈ range (n + 1), (t ^ 2) ^ i) := by
+  rw [← zeroIntensity_one_pow ht, zeroIntensity_def, zeroGram_one_pow_eq,
+    dotProduct_one_mulVec_pow, sum_pow_mul_sub_sq]
+  simp only [← sq, pow_right_comm t 2]
 
 /-- The zero intensity of the monomials for the identity covariance agrees with Kac's intensity
 almost everywhere: they can differ only at `t = ±1`. -/
