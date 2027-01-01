@@ -50,8 +50,8 @@ agree propositionally, without requiring explicit equality transports, and
 ## Main statements
 
 * `CategoryTheory.Bicategory.associatorNatIso`: joint naturality of the associator;
-* `CategoryTheory.Bicategory.horizontalCompose`, `CategoryTheory.Bicategory.horizontalComposeIso`
-  and `CategoryTheory.Bicategory.horizontalAssociatorIso`: pointwise horizontal composition of
+* `CategoryTheory.Functor.horizontalCompose`, `CategoryTheory.Iso.horizontalComposeIso`
+  and `CategoryTheory.Functor.horizontalAssociatorIso`: pointwise horizontal composition of
   functors into hom-categories, of natural isomorphisms between them, and its associator;
 * `CategoryTheory.Bicategory.rightUnitor_trans_leftUnitor_symm_naturality`: naturality in `X`;
 * `CategoryTheory.Bicategory.rightUnitor_trans_leftUnitor_symm_naturality_id`,
@@ -109,65 +109,68 @@ variable {D : Type*} [Category D]
 
 /-- Pointwise horizontal composition of two functors into composable hom-categories.
 
-The body is exposed because the components of `CategoryTheory.Bicategory.horizontalComposeIso`
-and `CategoryTheory.Bicategory.horizontalAssociatorIso` are morphisms between its values, so
+The body is exposed because the components of `CategoryTheory.Iso.horizontalComposeIso`
+and `CategoryTheory.Functor.horizontalAssociatorIso` are morphisms between its values, so
 their component formulas only elaborate when it computes; its action is characterized by
-`CategoryTheory.Bicategory.horizontalCompose_obj` and
-`CategoryTheory.Bicategory.horizontalCompose_map`. -/
+`CategoryTheory.Functor.horizontalCompose_obj` and
+`CategoryTheory.Functor.horizontalCompose_map`. -/
 @[expose]
-def horizontalCompose {a b c : B} (F : D ⥤ (a ⟶ b)) (G : D ⥤ (b ⟶ c)) : D ⥤ (a ⟶ c) :=
+def _root_.CategoryTheory.Functor.horizontalCompose {a b c : B} (F : D ⥤ (a ⟶ b))
+    (G : D ⥤ (b ⟶ c)) : D ⥤ (a ⟶ c) :=
   F.prod' G ⋙ Functor.uncurry.obj (precomposing a b c)
 
 /-- Pointwise horizontal composition composes the values of the two functors. -/
 @[simp]
-theorem horizontalCompose_obj {a b c : B} (F : D ⥤ (a ⟶ b)) (G : D ⥤ (b ⟶ c)) (X : D) :
-    (horizontalCompose F G).obj X = F.obj X ≫ G.obj X := rfl
+theorem _root_.CategoryTheory.Functor.horizontalCompose_obj {a b c : B} (F : D ⥤ (a ⟶ b))
+    (G : D ⥤ (b ⟶ c)) (X : D) :
+    (F.horizontalCompose G).obj X = F.obj X ≫ G.obj X := rfl
 
 /-- Pointwise horizontal composition acts on morphisms by the whiskered composite. -/
 @[simp]
-theorem horizontalCompose_map {a b c : B} (F : D ⥤ (a ⟶ b)) (G : D ⥤ (b ⟶ c)) {X Y : D}
-    (f : X ⟶ Y) :
-    (horizontalCompose F G).map f = F.map f ▷ G.obj X ≫ F.obj Y ◁ G.map f := (rfl)
+theorem _root_.CategoryTheory.Functor.horizontalCompose_map {a b c : B} (F : D ⥤ (a ⟶ b))
+    (G : D ⥤ (b ⟶ c)) {X Y : D} (f : X ⟶ Y) :
+    (F.horizontalCompose G).map f = F.map f ▷ G.obj X ≫ F.obj Y ◁ G.map f := (rfl)
 
 /-- Pointwise horizontal composition of natural isomorphisms. -/
-def horizontalComposeIso {a b c : B} {F F' : D ⥤ (a ⟶ b)} {G G' : D ⥤ (b ⟶ c)}
-    (η : F ≅ F') (θ : G ≅ G') : horizontalCompose F G ≅ horizontalCompose F' G' :=
+def _root_.CategoryTheory.Iso.horizontalComposeIso {a b c : B} {F F' : D ⥤ (a ⟶ b)}
+    {G G' : D ⥤ (b ⟶ c)} (η : F ≅ F') (θ : G ≅ G') :
+    F.horizontalCompose G ≅ F'.horizontalCompose G' :=
   Functor.isoWhiskerRight
     (Functor.isoWhiskerLeft (Functor.diag D) (NatIso.prod η θ))
     (Functor.uncurry.obj (precomposing a b c))
 
 /-- The forward component of the horizontal composite of two natural isomorphisms. -/
 @[simp]
-theorem horizontalComposeIso_hom_app {a b c : B} {F F' : D ⥤ (a ⟶ b)} {G G' : D ⥤ (b ⟶ c)}
-    (η : F ≅ F') (θ : G ≅ G') (X : D) :
-    (horizontalComposeIso η θ).hom.app X =
+theorem _root_.CategoryTheory.Iso.horizontalComposeIso_hom_app {a b c : B} {F F' : D ⥤ (a ⟶ b)}
+    {G G' : D ⥤ (b ⟶ c)} (η : F ≅ F') (θ : G ≅ G') (X : D) :
+    (η.horizontalComposeIso θ).hom.app X =
       η.hom.app X ▷ G.obj X ≫ F'.obj X ◁ θ.hom.app X := (rfl)
 
 /-- The inverse component of the horizontal composite of two natural isomorphisms. -/
 @[simp]
-theorem horizontalComposeIso_inv_app {a b c : B} {F F' : D ⥤ (a ⟶ b)} {G G' : D ⥤ (b ⟶ c)}
-    (η : F ≅ F') (θ : G ≅ G') (X : D) :
-    (horizontalComposeIso η θ).inv.app X =
+theorem _root_.CategoryTheory.Iso.horizontalComposeIso_inv_app {a b c : B} {F F' : D ⥤ (a ⟶ b)}
+    {G G' : D ⥤ (b ⟶ c)} (η : F ≅ F') (θ : G ≅ G') (X : D) :
+    (η.horizontalComposeIso θ).inv.app X =
       η.inv.app X ▷ G'.obj X ≫ F.obj X ◁ θ.inv.app X := (rfl)
 
 /-- The associator of pointwise horizontal composition. -/
-def horizontalAssociatorIso {a b c d : B} (F : D ⥤ (a ⟶ b)) (G : D ⥤ (b ⟶ c))
-    (H : D ⥤ (c ⟶ d)) :
-    horizontalCompose (horizontalCompose F G) H ≅ horizontalCompose F (horizontalCompose G H) :=
+def _root_.CategoryTheory.Functor.horizontalAssociatorIso {a b c d : B} (F : D ⥤ (a ⟶ b))
+    (G : D ⥤ (b ⟶ c)) (H : D ⥤ (c ⟶ d)) :
+    (F.horizontalCompose G).horizontalCompose H ≅ F.horizontalCompose (G.horizontalCompose H) :=
   Functor.isoWhiskerLeft ((F.prod' G).prod' H) (associatorNatIso a b c d)
 
 /-- The forward component of the associator of pointwise horizontal composition. -/
 @[simp]
-theorem horizontalAssociatorIso_hom_app {a b c d : B} (F : D ⥤ (a ⟶ b)) (G : D ⥤ (b ⟶ c))
-    (H : D ⥤ (c ⟶ d)) (X : D) :
-    (horizontalAssociatorIso F G H).hom.app X = (α_ (F.obj X) (G.obj X) (H.obj X)).hom :=
+theorem _root_.CategoryTheory.Functor.horizontalAssociatorIso_hom_app {a b c d : B}
+    (F : D ⥤ (a ⟶ b)) (G : D ⥤ (b ⟶ c)) (H : D ⥤ (c ⟶ d)) (X : D) :
+    (F.horizontalAssociatorIso G H).hom.app X = (α_ (F.obj X) (G.obj X) (H.obj X)).hom :=
   (rfl)
 
 /-- The inverse component of the associator of pointwise horizontal composition. -/
 @[simp]
-theorem horizontalAssociatorIso_inv_app {a b c d : B} (F : D ⥤ (a ⟶ b)) (G : D ⥤ (b ⟶ c))
-    (H : D ⥤ (c ⟶ d)) (X : D) :
-    (horizontalAssociatorIso F G H).inv.app X = (α_ (F.obj X) (G.obj X) (H.obj X)).inv :=
+theorem _root_.CategoryTheory.Functor.horizontalAssociatorIso_inv_app {a b c d : B}
+    (F : D ⥤ (a ⟶ b)) (G : D ⥤ (b ⟶ c)) (H : D ⥤ (c ⟶ d)) (X : D) :
+    (F.horizontalAssociatorIso G H).inv.app X = (α_ (F.obj X) (G.obj X) (H.obj X)).inv :=
   (rfl)
 
 end HorizontalCompose

@@ -329,24 +329,24 @@ private def compositorIso {D : Type*} [Category D] {a b c d e k : B}
     (L₁ : D ⥤ (a ⟶ b)) (L₂ : D ⥤ (b ⟶ c)) (R₁ : D ⥤ (c ⟶ d))
     (R₂ : D ⥤ (d ⟶ e)) (R₁e : D ⥤ (b ⟶ k)) (L₂b : D ⥤ (k ⟶ d))
     (L₁₂ : D ⥤ (a ⟶ c)) (R₁₂ : D ⥤ (c ⟶ e))
-    (NL : L₁₂ ≅ horizontalCompose L₁ L₂) (NR : R₁₂ ≅ horizontalCompose R₁ R₂)
-    (T : horizontalCompose L₂ R₁ ≅ horizontalCompose R₁e L₂b) :
-    horizontalCompose L₁₂ R₁₂ ≅
-      horizontalCompose (horizontalCompose L₁ R₁e) (horizontalCompose L₂b R₂) :=
-  horizontalComposeIso NL (Iso.refl _) ≪≫ horizontalComposeIso (Iso.refl _) NR ≪≫
-    horizontalAssociatorIso L₁ L₂ (horizontalCompose R₁ R₂) ≪≫
-    horizontalComposeIso (Iso.refl _) (horizontalAssociatorIso L₂ R₁ R₂).symm ≪≫
-    horizontalComposeIso (Iso.refl _) (horizontalComposeIso T (Iso.refl _)) ≪≫
-    horizontalComposeIso (Iso.refl _) (horizontalAssociatorIso R₁e L₂b R₂) ≪≫
-    (horizontalAssociatorIso L₁ R₁e (horizontalCompose L₂b R₂)).symm
+    (NL : L₁₂ ≅ L₁.horizontalCompose L₂) (NR : R₁₂ ≅ R₁.horizontalCompose R₂)
+    (T : L₂.horizontalCompose R₁ ≅ R₁e.horizontalCompose L₂b) :
+    L₁₂.horizontalCompose R₁₂ ≅
+      (L₁.horizontalCompose R₁e).horizontalCompose (L₂b.horizontalCompose R₂) :=
+  NL.horizontalComposeIso (Iso.refl _) ≪≫ (Iso.refl _).horizontalComposeIso NR ≪≫
+    L₁.horizontalAssociatorIso L₂ (R₁.horizontalCompose R₂) ≪≫
+    (Iso.refl _).horizontalComposeIso (L₂.horizontalAssociatorIso R₁ R₂).symm ≪≫
+    (Iso.refl _).horizontalComposeIso (T.horizontalComposeIso (Iso.refl _)) ≪≫
+    (Iso.refl _).horizontalComposeIso (R₁e.horizontalAssociatorIso L₂b R₂) ≪≫
+    (L₁.horizontalAssociatorIso R₁e (L₂b.horizontalCompose R₂)).symm
 
 omit [SemistrictMonoidal B] in
 private theorem compositorIso_hom_app {D : Type*} [Category D] {a b c d e k : B}
     (L₁ : D ⥤ (a ⟶ b)) (L₂ : D ⥤ (b ⟶ c)) (R₁ : D ⥤ (c ⟶ d))
     (R₂ : D ⥤ (d ⟶ e)) (R₁e : D ⥤ (b ⟶ k)) (L₂b : D ⥤ (k ⟶ d))
     (L₁₂ : D ⥤ (a ⟶ c)) (R₁₂ : D ⥤ (c ⟶ e))
-    (NL : L₁₂ ≅ horizontalCompose L₁ L₂) (NR : R₁₂ ≅ horizontalCompose R₁ R₂)
-    (T : horizontalCompose L₂ R₁ ≅ horizontalCompose R₁e L₂b) (X : D) :
+    (NL : L₁₂ ≅ L₁.horizontalCompose L₂) (NR : R₁₂ ≅ R₁.horizontalCompose R₂)
+    (T : L₂.horizontalCompose R₁ ≅ R₁e.horizontalCompose L₂b) (X : D) :
     (compositorIso L₁ L₂ R₁ R₂ R₁e L₂b L₁₂ R₁₂ NL NR T).hom.app X =
       NL.hom.app X ▷ R₁₂.obj X ≫ (L₁.obj X ≫ L₂.obj X) ◁ NR.hom.app X ≫
       (α_ (L₁.obj X) (L₂.obj X) (R₁.obj X ≫ R₂.obj X)).hom ≫
@@ -354,15 +354,15 @@ private theorem compositorIso_hom_app {D : Type*} [Category D] {a b c d e k : B}
       L₁.obj X ◁ (T.hom.app X ▷ R₂.obj X) ≫
       L₁.obj X ◁ (α_ (R₁e.obj X) (L₂b.obj X) (R₂.obj X)).hom ≫
       (α_ (L₁.obj X) (R₁e.obj X) (L₂b.obj X ≫ R₂.obj X)).inv := by
-  simp only [compositorIso, Iso.trans_hom, NatTrans.comp_app, horizontalComposeIso_hom_app,
-    horizontalAssociatorIso_hom_app, horizontalAssociatorIso_inv_app, Iso.symm_hom,
-    Iso.refl_hom, NatTrans.id_app]
-  -- The component formulas are morphisms between values of `horizontalCompose`, while the
-  -- statement writes these values as composites such as `L₁.obj X ≫ L₂.obj X`. The rewritten
-  -- goal is therefore not type correct at instance transparency, so `horizontalCompose_obj`
-  -- cannot rewrite it, and the exposed body is unfolded instead.
-  dsimp only [horizontalCompose, Functor.comp_obj, Functor.prod', Functor.uncurry, precomposing,
-    precomp]
+  simp only [compositorIso, Iso.trans_hom, NatTrans.comp_app, Iso.horizontalComposeIso_hom_app,
+    Functor.horizontalAssociatorIso_hom_app, Functor.horizontalAssociatorIso_inv_app,
+    Iso.symm_hom, Iso.refl_hom, NatTrans.id_app]
+  -- The component formulas are morphisms between values of `Functor.horizontalCompose`, while
+  -- the statement writes these values as composites such as `L₁.obj X ≫ L₂.obj X`. The rewritten
+  -- goal is therefore not type correct at instance transparency, so
+  -- `Functor.horizontalCompose_obj` cannot rewrite it, and the exposed body is unfolded instead.
+  dsimp only [Functor.horizontalCompose, Functor.comp_obj, Functor.prod', Functor.uncurry,
+    precomposing, precomp]
   simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.comp_id]
 
 private abbrev tensorCompositorDomain (a b c : B × B) :=
@@ -423,11 +423,11 @@ private def tensorCompositorNatIso (a b c : B × B) :
     (tensorLeft a.1).mapFunctor a.2 c.2
   let R₁₂ := pf ⋙ Functor.uncurry.obj (precomposing a.1 b.1 c.1) ⋙
     (tensorRight c.2).mapFunctor a.1 c.1
-  let NL : L₁₂ ≅ horizontalCompose L₁ L₂ := Functor.isoWhiskerLeft pg
+  let NL : L₁₂ ≅ L₁.horizontalCompose L₂ := Functor.isoWhiskerLeft pg
     ((tensorLeft a.1).toPseudofunctor.mapCompNatIso a.2 b.2 c.2)
-  let NR : R₁₂ ≅ horizontalCompose R₁ R₂ := Functor.isoWhiskerLeft pf
+  let NR : R₁₂ ≅ R₁.horizontalCompose R₂ := Functor.isoWhiskerLeft pf
     ((tensorRight c.2).toPseudofunctor.mapCompNatIso a.1 b.1 c.1)
-  let T : horizontalCompose L₂ R₁ ≅ horizontalCompose R₁e L₂b :=
+  let T : L₂.horizontalCompose R₁ ≅ R₁e.horizontalCompose L₂b :=
     Functor.isoWhiskerLeft (f₁.prod' g₂) (tensoratorNatIso a.1 b.1 b.2 c.2)
   exact compositorIso L₁ L₂ R₁ R₂ R₁e L₂b L₁₂ R₁₂ NL NR T
 
@@ -436,9 +436,9 @@ private theorem tensorCompositorNatIso_hom_app {a b c : B × B}
     (tensorCompositorNatIso a b c).hom.app ((f.1, g.1), (f.2, g.2)) =
       (tensorMapComp f.1 g.1 f.2 g.2).hom := by
   dsimp only [tensorCompositorNatIso]
-  -- `tensorCompositorNatIso` is `compositorIso` between `horizontalCompose` functors that agree
-  -- with `tensorCompositorSource` and `tensorCompositorTarget` only after unfolding the
-  -- reindexing and `tensorHomFunctor`, so its component formula is applied with `erw`.
+  -- `tensorCompositorNatIso` is `compositorIso` between `Functor.horizontalCompose` functors
+  -- that agree with `tensorCompositorSource` and `tensorCompositorTarget` only after unfolding
+  -- the reindexing and `tensorHomFunctor`, so its component formula is applied with `erw`.
   erw [compositorIso_hom_app]
   simp only [Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
     Pseudofunctor.mapCompNatIso_hom_app]
