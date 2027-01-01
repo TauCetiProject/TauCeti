@@ -127,17 +127,16 @@ section Realify
 variable (n 𝕜 : Type*) [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
 /-- **The realification is a global matrix-cover model of `GL(n, 𝕜)`**, for `𝕜 = ℝ` or `ℂ`: it is an
-isomorphism of `GL(n, 𝕜)` onto a self-adjoint linear group. The body is exposed so that the size of
-the matrices reduces to `Fintype.card (n ⊕ n)`, which the statement of `val_generalLinearRealify_π`
-needs. -/
-@[expose]
+isomorphism of `GL(n, 𝕜)` onto a self-adjoint linear group. The size of the matrices and the
+numbering of their coordinates are not part of the API. -/
 def generalLinearRealify : FiniteCartanMatrixModel (GL n 𝕜) :=
   (Subgroup.isSelfAdjointLinearGroup_range_realify n 𝕜).finiteCartanMatrixModel.congr
     (realifyEquivRange n 𝕜).symm
 
 /-- The covering homomorphism of the model `generalLinearRealify n 𝕜` is the realification, with the
-coordinates numbered by `Fintype.equivFin (n ⊕ n)`. -/
-theorem val_generalLinearRealify_π (g : GL n 𝕜) :
+coordinates numbered by `Fintype.equivFin (n ⊕ n)`. The statement needs that
+`(generalLinearRealify n 𝕜).N` reduces to `Fintype.card (n ⊕ n)`, by unfolding the model. -/
+private theorem val_generalLinearRealify_π (g : GL n 𝕜) :
     ((generalLinearRealify n 𝕜).π g).val =
       (Fintype.equivFin (n ⊕ n)).reindexGL ℝ (realify n 𝕜 g) := by
   rw [← realifyEquivRange_apply]
@@ -155,9 +154,8 @@ theorem generalLinearRealify_cartanInvolution_apply (g : GL n 𝕜) :
   apply ((Fintype.equivFin (n ⊕ n)).reindexGL ℝ).injective
   rw [map_inv, map_inv, GeneralLinearGroup.realify_star, ← Equiv.star_reindexGL,
     ← val_generalLinearRealify_π, ← val_generalLinearRealify_π]
-  -- the two sides differ only in the size of the matrices: `(generalLinearRealify n 𝕜).N` reduces
-  -- to `Fintype.card (n ⊕ n)` by unfolding the model. The type of the matrices depends on the size,
-  -- so `map_cartanInvolution` cannot be used to rewrite
+  -- the two sides differ only in the size of the matrices, see `val_generalLinearRealify_π`. The
+  -- type of the matrices depends on the size, so `map_cartanInvolution` cannot be used to rewrite
   exact (congrArg Subtype.val ((generalLinearRealify n 𝕜).map_cartanInvolution g)).trans
     (Subgroup.coe_restrictStarInv_apply _ _)
 
