@@ -15,11 +15,15 @@ a section over an open `U` of an invertible sheaf on `X`, without zeros on `f(Y)
 on `f⁻¹ U` are pullbacks of functions on `U`, then sections over `f⁻¹ U` are pullbacks of multiples
 of `s₀` (`Scheme.Hom.exists_pullbackSections_smul_eq`), and each section over `U` pulls back to zero
 after subtracting a multiple of `s₀` (`Scheme.Hom.exists_pullbackSections_sub_smul_eq_zero`).
+
+For a bundled line bundle `L` on `X`, the nonvanishing locus of the pull-back of a global section
+`s` of `L`, as a section of the pulled-back line bundle, is the preimage of the nonvanishing locus
+of `s` (`InvertibleSheaf.nonvanishingLocus_pullbackSections`).
 -/
 
 public section
 
-open CategoryTheory TopologicalSpace AlgebraicGeometry.Scheme.Modules
+open CategoryTheory TopologicalSpace AlgebraicGeometry AlgebraicGeometry.Scheme.Modules
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -52,3 +56,21 @@ theorem exists_pullbackSections_sub_smul_eq_zero (M : X.Modules)
     fun _ hc ↦ (map_sub _ _ _).trans (sub_eq_zero.mpr hc.symm)
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+variable {X Y : Scheme.{u}}
+
+/-- The locus where the pull-back of a global section of a line bundle generates the pulled-back
+line bundle is the preimage of the locus where the section generates. -/
+theorem nonvanishingLocus_pullbackSections (g : Y ⟶ X) (L : InvertibleSheaf X)
+    (s : Γ(L.obj, ⊤)) :
+    ((InvertibleSheaf.pullback g).obj L).obj.nonvanishingLocus (U := ⊤)
+        (g.pullbackSections L.obj ⊤ s) =
+      g ⁻¹ᵁ L.obj.nonvanishingLocus s :=
+  -- The module underlying the pulled-back line bundle is by definition the pull-back of the
+  -- underlying module (`InvertibleSheaf.pullback_obj_obj`), and `g ⁻¹ᵁ ⊤` is by definition `⊤`
+  -- (`Scheme.Hom.preimage_top`), so the module-level lemma applies as stated.
+  g.nonvanishingLocus_pullbackSections s
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf
