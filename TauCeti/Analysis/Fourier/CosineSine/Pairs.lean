@@ -7,10 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Fourier.CosineSine
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Fourier.CosineSine.Inversion
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Harmonic
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Exp
 import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
 
 /-!
@@ -107,14 +107,11 @@ theorem tendsto_fourierSin_div_sq_add_sq (ha : 0 < a.re) {ξ : ℝ} (hξ : 0 < �
     Tendsto (fun R : ℝ ↦ 2 * ∫ x in (0 : ℝ)..R,
         (Real.sin (2 * π * x * ξ) : ℂ) * ((x : ℂ) / ((x : ℂ) ^ 2 + a ^ 2)))
       atTop (𝓝 (π * exp (-(2 * π * a * ξ)))) := by
-  have hof : ContDiff ℝ 1 fun x : ℝ ↦ (x : ℂ) := ofRealCLM.contDiff
-  have hd : ContDiff ℝ 1 (fun x : ℝ ↦ exp (-(2 * π * a * x))) := by fun_prop
-  obtain ⟨C, hC⟩ := hd.contDiffOn.exists_lipschitzOnWith one_ne_zero
-    (convex_Icc (ξ - 1) (ξ + 1)) isCompact_Icc
-  have hle : ξ - 1 ≤ ξ + 1 := by linarith
-  have hbv := hC.locallyBoundedVariationOn _ _ (left_mem_Icc.mpr hle) (right_mem_Icc.mpr hle)
-  rw [inter_self] at hbv
-  have hc := hd.continuous.continuousAt (x := ξ)
+  have hbv : BoundedVariationOn (fun x : ℝ ↦ exp (-(2 * π * a * x))) (Icc (ξ - 1) (ξ + 1)) := by
+    simpa only [neg_mul, uIcc_of_le (by linarith : ξ - 1 ≤ ξ + 1)] using
+      (absolutelyContinuousOnInterval_exp_mul_ofReal (-(2 * π * a)) (ξ - 1)
+        (ξ + 1)).boundedVariationOn
+  have hc := (by fun_prop : Continuous fun x : ℝ ↦ exp (-(2 * π * a * x))).continuousAt (x := ξ)
   have h := (tendsto_fourierSin_inversion (integrableOn_exp_neg_two_pi_mul ha) hξ
     ⟨1, one_pos, hbv⟩ hc.continuousWithinAt hc.continuousWithinAt).const_mul (π : ℂ)
   rw [add_self_div_two] at h
