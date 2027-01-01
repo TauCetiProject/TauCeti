@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
 public import TauCeti.Algebra.MonoidAlgebra.CocycleTwist
 public import TauCeti.GroupTheory.CrossedCocycle.DualAction
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.Weyl
@@ -45,8 +46,8 @@ The actions of the Weyl group on `N` and of the relative Weyl group on the fixed
 
 ## Main results
 
-* `RootPairing.exists_twoWeylVector_comp_weylCoweightAction_eq`: the displacement `w Σ - Σ` is
-  twice a homomorphism on the coweights.
+* `RootPairing.exists_coweightCocharacter_twoWeylVector_comp_weylCoweightAction_eq`: the
+  displacement `w Σ - Σ` is twice a cocharacter of the dual torus.
 * `RootPairing.mem_monoidAlgebraInvariants_weylTwist_iff`: the relation between the coefficients of
   an invariant function.
 * `RootPairing.weylTwist_ofIdx`, `RootPairing.mem_monoidAlgebraInvariants_weylTwist_iff_ofIdx`: the
@@ -137,16 +138,15 @@ theorem toLinearMap_twoWeylVector_weylCoweightAction [Finite ι] (b : P.Base) (w
   rw [map_neg, LinearMap.neg_apply]
   lia
 
-/-- **The Weyl displacement of `Σ` is divisible by `2`**, as a homomorphism on the coweights: for
-`w` in the Weyl group there is `δ` with `⟨Σ, w μ⟩ = 2 δ(μ) + ⟨Σ, μ⟩`, where `Σ` is the sum of the
-positive roots. The homomorphisms are written multiplicatively. -/
-theorem exists_twoWeylVector_comp_weylCoweightAction_eq [Finite ι] (b : P.Base)
+/-- **The Weyl displacement of `Σ` is divisible by `2`**: for `w` in the Weyl group there is a
+cocharacter `δ` of the dual torus with `⟨Σ, w μ⟩ = 2 δ(μ) + ⟨Σ, μ⟩`, where `Σ` is the sum of the
+positive roots. The cocharacters are written multiplicatively. -/
+theorem exists_coweightCocharacter_twoWeylVector_comp_weylCoweightAction_eq [Finite ι] (b : P.Base)
     (w : P.weylGroup) :
     ∃ δ : Multiplicative N →* Multiplicative ℤ,
-      (P.toLinearMap (twoWeylVector P b)).toAddMonoidHom.toMultiplicative.comp
-          (P.weylCoweightAction w).toMonoidHom =
-        δ ^ 2 * (P.toLinearMap (twoWeylVector P b)).toAddMonoidHom.toMultiplicative :=
-  ⟨(P.toLinearMap (-latticeDotAction P b w 0)).toAddMonoidHom.toMultiplicative.comp
+      (P.flip.coweightCocharacter (twoWeylVector P b)).comp (P.weylCoweightAction w).toMonoidHom =
+        δ ^ 2 * P.flip.coweightCocharacter (twoWeylVector P b) :=
+  ⟨(P.flip.coweightCocharacter (-latticeDotAction P b w 0)).comp
     (P.weylCoweightAction w).toMonoidHom, MonoidHom.ext fun μ ↦ Multiplicative.toAdd.injective <| by
       simpa using P.toLinearMap_twoWeylVector_weylCoweightAction b w μ⟩
 

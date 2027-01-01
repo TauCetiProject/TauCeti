@@ -89,11 +89,16 @@ local notation "ιG" => CentralPushout.inl hε (toMultiplicativeZMod_surjective 
 abbrev FiberRing (q : kˣ) : Type u :=
   𝒪E ⧸ Ideal.span {dCoordinate hε - algebraMap k _ (q : k)}
 
+/-- The defining relation of the fibre over `q`: the function `[(g, z)] ↦ z²` is `q` there. -/
+@[simp]
+theorem FiberRing.mk_dCoordinate (q : kˣ) :
+    (Ideal.Quotient.mk _ (dCoordinate hε) : FiberRing hε q) = algebraMap k (FiberRing hε q) q := by
+  rw [← sub_eq_zero, ← Ideal.Quotient.mk_algebraMap, ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
+  exact Ideal.mem_span_singleton_self _
+
 section Points
 
-variable {A : Type w} [CommRing A] [Algebra k A]
-
-variable {hε} {q : kˣ}
+variable {hε} {q : kˣ} {A : Type w} [CommRing A] [Algebra k A]
 
 /-- The function `[(g, z)] ↦ z²` is invariant under `y ↦ g y h⁻¹` for points `g` and `h` of `G`. -/
 theorem mul_mul_inv_ofConv_dCoordinate (g h : WithConv (H →ₐ[k] A)) (y : WithConv (𝒪E →ₐ[k] A)) :
@@ -144,13 +149,10 @@ theorem fiberPoint_ofConv (p : 𝒪E) : (fiberPoint hε q).ofConv p = Ideal.Quot
   (rfl)
 
 /-- The tautological point lies in the fibre over `q`. -/
--- The priority is `high` because otherwise `fiberPoint_ofConv` applies first.
-@[simp high]
+-- Not `@[simp]`: `fiberPoint_ofConv` and `FiberRing.mk_dCoordinate` already prove it.
 theorem fiberPoint_ofConv_dCoordinate :
     (fiberPoint hε q).ofConv (dCoordinate hε) = algebraMap k (FiberRing hε q) q := by
-  rw [fiberPoint_ofConv, ← sub_eq_zero, ← Ideal.Quotient.mk_algebraMap, ← map_sub,
-    Ideal.Quotient.eq_zero_iff_mem]
-  exact Ideal.mem_span_singleton_self _
+  rw [fiberPoint_ofConv, FiberRing.mk_dCoordinate]
 
 variable {q}
 
@@ -279,6 +281,16 @@ theorem exists_mapDomain_inl_mul_eq {A : Type*} [CommRing A] [Algebra k A]
       exact ((q.isUnit.map (algebraMap k A)).mul_right_cancel ((one_mul _).trans h)).symm
   exact ⟨g, by rw [hg, inv_mul_cancel_right]⟩
 
+/-- The point `g y₀` is the specialization at `g` of the translate by `y₀` of the universal point of
+`G`. -/
+private theorem mapValue_mapDomain_inl_mul {A : Type*} [CommRing A] [Algebra k A]
+    (y₀ : WithConv (𝒪E →ₐ[k] k)) (g : WithConv (H →ₐ[k] A)) :
+    AlgHom.mapValue g.ofConv (mapDomain ιG (toConv (AlgHom.id k H)) *
+      AlgHom.mapValue (Algebra.ofId k H) y₀) =
+        mapDomain ιG g * AlgHom.mapValue (Algebra.ofId k A) y₀ := by
+  rw [map_mul, AlgHom.mapValue_mapValue_ofId, ← mapDomain_mapValue_apply, AlgHom.mapValue_apply,
+    ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+
 /-- **The fibre over `q` is a translate of `G`**: for a rational point `y₀` in the fibre, this is
 the isomorphism of coordinate rings given by `g ↦ g y₀`. -/
 def fiberEquiv (hy₀ : y₀.ofConv (dCoordinate hε) = q) : FiberRing hε q ≃ₐ[k] H :=
@@ -298,10 +310,7 @@ def fiberEquiv (hy₀ : y₀.ofConv (dCoordinate hε) = q) : FiberRing hε q ≃
       exact toConv_injective hg')
     (by
       rw [comp_evalFiber, ← evalFiber_fiberPoint (hε := hε) (q := q)]
-      congr 1
-      rw [map_mul, AlgHom.mapValue_mapValue_ofId, ← mapDomain_mapValue_apply, AlgHom.mapValue_apply,
-        ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
-      exact h.choose_spec)
+      simp only [mapValue_mapDomain_inl_mul, h.choose_spec])
 
 /-- The value at a point `g` of `G` of the function on `G` given by a function on the fibre over
 `q` is the value of the latter at `g y₀`. -/
@@ -310,13 +319,8 @@ theorem ofConv_fiberEquiv {A : Type*} [CommRing A] [Algebra k A]
     g.ofConv (fiberEquiv hy₀ p) =
       evalFiber (mapDomain ιG g * AlgHom.mapValue (Algebra.ofId k A) y₀)
         (mapDomain_inl_mul_ofConv_dCoordinate hy₀ g) p := by
-  have h : AlgHom.mapValue g.ofConv (mapDomain ιG (toConv (AlgHom.id k H)) *
-      AlgHom.mapValue (Algebra.ofId k H) y₀) =
-        mapDomain ιG g * AlgHom.mapValue (Algebra.ofId k A) y₀ := by
-    rw [map_mul, AlgHom.mapValue_mapValue_ofId, ← mapDomain_mapValue_apply, AlgHom.mapValue_apply,
-      ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
   rw [fiberEquiv, AlgEquiv.ofAlgHom_apply, ← AlgHom.comp_apply, comp_evalFiber]
-  simp only [h]
+  simp only [mapValue_mapDomain_inl_mul]
 
 /-- **Invariant functions on the fibre over `q` are twisted class functions on `G`**, after
 translation by a rational point `y₀` in the fibre, for the composite of `τ` with conjugation
@@ -333,7 +337,8 @@ theorem fiberEquiv_mem_twistedClassFunctions_iff (hy₀ : y₀.ofConv (dCoordina
         mapDomain ιG g * (mapDomain ιG x * AlgHom.mapValue (Algebra.ofId k A) y₀) *
           (mapDomain ιG (mapDomain τ g))⁻¹ := by
     rw [mapDomain_comp, MonoidHom.comp_apply, map_mul, map_mul, map_inv,
-      CentralPushout.mapDomain_inl_mapDomain_conjugationBialgEquiv]
+      (CentralPushout.isNormal_kerOfSurjective_inl hε
+        (toMultiplicativeZMod_surjective 2)).mapDomain_mapDomain_conjugationBialgEquiv]
     group
   rw [mem_twistedClassFunctions_iff_forall_commRing, mem_fiberClassFunctions_iff_forall]
   refine ⟨fun h A _ _ g y hy ↦ ?_, fun h A _ _ g x ↦ ?_⟩
@@ -379,12 +384,8 @@ def fiberClassFunctionsEquivOfSq (hz : z ^ 2 = q) (τ : H →ₐc[k] H) :
     fiberClassFunctions hε q τ ≃ₐ[k] twistedClassFunctions τ :=
   (fiberClassFunctionsEquiv (mk_one_ofConv_dCoordinate hε hz) τ).trans <|
     Subalgebra.equivOfEq _ _ <| by
-      rw [CentralPushout.toBialgHom_conjugationBialgEquiv_mk]
-      congr
-      refine BialgHom.ext fun a ↦ ?_
-      have h := AlgHom.congr_fun (HopfAlgebra.pointConjugationAlgHom_one (R := k) (H := H)) a
-      rw [← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom] at h
-      exact congrArg τ h
+      rw [CentralPushout.conjugationBialgEquiv_mk_one, BialgEquiv.refl_toBialgHom,
+        BialgHom.comp_id]
 
 /-- The isomorphism given by a square root `z` of `q` is the translation by `[(1, z)]`. -/
 @[simp]

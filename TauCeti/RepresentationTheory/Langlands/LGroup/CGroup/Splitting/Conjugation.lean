@@ -87,8 +87,8 @@ theorem mapDomain_inl_mul_splittingPoint_mul_inv {n : WithConv (H →ₐ[k] A)} 
   let _ : Algebra k B := ((algebraMap A B).comp (algebraMap k A)).toAlgebra
   have : IsScalarTower k A B := .of_algebraMap_eq fun _ ↦ rfl
   let i : A →ₐ[k] B := IsScalarTower.toAlgHom k A B
-  obtain ⟨z, hz⟩ := exists_unit_eq_pow_iff.mpr
-    ⟨r, show (Units.map i.toMonoidHom u : B) = r ^ 2 from hr.symm⟩
+  have hu : (Units.map i.toMonoidHom u : B) = r ^ 2 := by simp [i, hr]
+  obtain ⟨z, hz⟩ := exists_unit_eq_pow_iff.mpr ⟨r, hu⟩
   refine AlgHom.mapValue_injective (φ := i) (FaithfulSMul.algebraMap_injective A B) ?_
   simp only [map_mul, ← mapDomain_mapValue_apply, mapValue_splittingPoint,
     Cocharacter.mapValue_pointsHom]
@@ -107,7 +107,8 @@ theorem commute_mapDomain_inl_splittingPoint (t : WithConv (MonoidAlgebra k X �
 theorem comp_conjugationBialgEquiv_splittingPoint (q : kˣ) :
     π.comp (CentralPushout.conjugationBialgEquiv (splittingPoint hε hψ k q)).toBialgHom = π := by
   let t : WithConv (MonoidAlgebra k X →ₐ[k] MonoidAlgebra k X) := toConv (AlgHom.id k _)
-  have h := CentralPushout.mapDomain_inl_mapDomain_conjugationBialgEquiv
+  have h := (CentralPushout.isNormal_kerOfSurjective_inl hε
+    (toMultiplicativeZMod_surjective 2)).mapDomain_mapDomain_conjugationBialgEquiv
     (splittingPoint hε hψ k q) (mapDomain π t)
   rw [mapValue_splittingPoint, ← (commute_mapDomain_inl_splittingPoint hε hψ t _).eq,
     mul_inv_cancel_right] at h

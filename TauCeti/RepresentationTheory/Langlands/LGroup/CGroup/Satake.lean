@@ -73,8 +73,7 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] [Finite ι] {P : Roo
   (hε : HopfAlgebra.IsCentralPoint (toConv ε.toAlgHom))
   {π : H →ₐc[k] MonoidAlgebra k (Multiplicative N)}
   (hψ : (π.cocharacter
-    (P.toLinearMap (twoWeylVector P b)).toAddMonoidHom.toMultiplicative).restrictToRootsOfUnityGroup
-      2 = ε)
+    (P.flip.coweightCocharacter (twoWeylVector P b))).restrictToRootsOfUnityGroup 2 = ε)
   {τ : H →ₐc[k] H}
   (hτ : π.comp τ = (MonoidAlgebra.mapDomainBialgHom k
     s.coweightMap.toAddMonoidHom.toMultiplicative).comp π)
@@ -87,7 +86,8 @@ private theorem domCongr_torusRestrict_mem (q : kˣ) (p : fiberClassFunctions h�
       (P.fixedWeylTwist s b q).monoidAlgebraInvariants := by
   refine (P.mem_monoidAlgebraInvariants_fixedWeylTwist_iff s b q).mpr fun w μ ↦ ?_
   obtain ⟨n, hnτ, hn⟩ := mem_weylGroupOfFixedPoints_iff_exists_conjugatesBy.mp (hW w)
-  obtain ⟨δ, hδ⟩ := P.exists_twoWeylVector_comp_weylCoweightAction_eq b (w : P.weylGroup)
+  obtain ⟨δ, hδ⟩ :=
+    P.exists_coweightCocharacter_twoWeylVector_comp_weylCoweightAction_eq b (w : P.weylGroup)
   let e := s.coweightMap.fixedSubgroupEquivFixedSubmodule
   have hδμ : P.toLinearMap (twoWeylVector P b) (P.fixedWeylCoweightAction s w μ).toAdd =
       2 * (δ (e.symm μ : Multiplicative N)).toAdd + P.toLinearMap (twoWeylVector P b) μ.toAdd := by

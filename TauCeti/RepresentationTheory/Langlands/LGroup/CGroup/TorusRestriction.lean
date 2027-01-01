@@ -19,11 +19,12 @@ fibre of `E → 𝔾ₘ`, `[(g, z)] ↦ z²`, over `q`. So a function `p` on thi
 invariant under `y ↦ g y τ(g)⁻¹`, for an endomorphism `τ` of `G` that preserves `D(X)`, has a
 restriction `t ↦ p(t λ(q))` to `D(X)`, which does not involve a square root of `q`.
 
-Let `n` be a point of `G` that is fixed by `τ` and acts on `D(X)` through an injective `w`, and
-suppose that `ψ ∘ w = ψ + 2 δ`. Then `n λ(q) n⁻¹ = δ(q) λ(q)`
+Let `n` be a point of `G` with values in a `k`-algebra `A`. Suppose that `n` is fixed by `τ` and
+acts on `D(X)` through an injective `w`, and that `ψ ∘ w = ψ + 2 δ`. Then `n λ(q) n⁻¹ = δ(q) λ(q)`
 (`TauCeti.Langlands.CGroup.mapDomain_inl_mul_splittingPoint_mul_inv`). So the restriction of `p` has
 a symmetry: if the characters `x` and `w x` are both fixed by the endomorphism `φ` through which `τ`
-acts on the characters, then the coefficient at `w x` is `q ^ δ(x)` times the coefficient at `x`.
+acts on the characters, then the coefficient at `w x` is `q ^ δ(x)` times the coefficient at `x`, as
+an equality in `A`. For a rational point `n` this is an equality in `k`.
 
 If `z² = q`, then the restriction of `p` is the restriction to `D(X)` of the twisted class function
 `g ↦ p([(g, z)])` on `G`, multiplied by `z ^ ψ(x)` on the character `x`.
@@ -145,7 +146,7 @@ theorem algebraMap_coeff_torusRestrict_of_eq {n : WithConv (H →ₐ[k] A)} {w :
       (toMultiplicativeZMod_surjective 2)) ?_
     have h := mapDomain_inl_mul_splittingPoint_mul_inv hε hψ hn hδ u
     simp only [mapDomain_comp, MonoidHom.comp_apply, hnτ, map_mul, map_inv, ← hc,
-      CentralPushout.mapDomain_inl_mapDomain_conjugationBialgEquiv, mapValue_ofId_splittingPoint,
+      HopfIdeal.IsNormal.mapDomain_mapDomain_conjugationBialgEquiv, mapValue_ofId_splittingPoint,
       ← hu]
     rw [← mul_inv_eq_iff_eq_mul] at h
     rw [← h]
@@ -193,7 +194,7 @@ theorem mapDomain_torusRestrict_eq_charTwist {z : kˣ} (hz : z ^ 2 = q)
   simp only [mapValue_ofId_splittingPoint, hq, hpt] at h
   rw [← h', mapDomain_apply_apply, mapDomain_apply_apply] at h
   rw [mapDomain_torusRestrict]
-  exact h
+  simpa [t, t', c] using h
 
 /-- **Injectivity of the restriction to `D(X)`**: `torusRestrict` is injective exactly when the
 twisted Chevalley restriction map is, for the composite of `τ` with conjugation by `λ(q)`. -/
