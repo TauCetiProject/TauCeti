@@ -21,8 +21,9 @@ on `ℤ` of quasiperiod `N` whose constituents have degree at most `d` is annihi
 `Δ_[N]^[d + 1]`, over every ring. Conversely, if `N` and `d!` are invertible, every function
 annihilated by `Δ_[N]^[d + 1]` is such a quasipolynomial. The same criterion holds for sequences on
 `ℕ`, which are then polynomial functions on each residue class modulo `N`. For `N > 0`, a function
-on `ℤ` annihilated by `Δ_[N]^[d + 1]` is determined by its values at all large natural numbers, and
-so is a quasipolynomial over every commutative ring.
+on `ℤ` annihilated by `Δ_[N]^[d + 1]` is determined by its values at all large natural numbers.
+Hence, over every commutative ring, two quasipolynomials that agree at all large natural numbers are
+equal.
 
 ## Main results
 

@@ -7,13 +7,14 @@ module
 
 public import TauCeti.Algebra.Polynomial.Quasipolynomial.Basic
 public import TauCeti.RingTheory.PowerSeries.Reciprocity
+import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Polynomial.Div
 import TauCeti.Algebra.Polynomial.Quasipolynomial.ForwardDiff
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.PolynomialSequence
-import TauCeti.RingTheory.PowerSeries.Rational.ExceptionalCorrection
 
 /-!
 # Generating functions of quasipolynomials
