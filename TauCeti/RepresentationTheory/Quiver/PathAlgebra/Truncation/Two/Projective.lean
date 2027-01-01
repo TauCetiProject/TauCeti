@@ -71,7 +71,7 @@ local notation "P" => rightProjective k
 abbrev vertexGenerator (i : Q) : P i := spanSingletonGenerator (op (vertexClass k i))
 
 /-- The underlying element of the projective generator is the vertex idempotent. -/
-@[simp] theorem vertexGenerator_val (i : Q) :
+theorem vertexGenerator_val (i : Q) :
     (vertexGenerator k i).val.unop = vertexClass k i := by
   rw [vertexGenerator, coe_spanSingletonGenerator, unop_op]
 
