@@ -10,9 +10,11 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.LHom.Admissible
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Character
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Commutative
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Semisimple
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ContinuousDet
 
 /-!
 # L-homomorphisms between general linear groups
@@ -36,6 +38,7 @@ L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` from `GL₁` to `GL_n
 ## Main definitions
 
 * `TauCeti.Langlands.LHom.generalLinearHom`: the matrix part `GL_n(E) × W → GL_m(E)`.
+* `TauCeti.Langlands.LHom.detCharacter`: the character `w ↦ det φ(1, w)` of `W`.
 * `TauCeti.Langlands.LHom.ofContinuousMonoidHom`: the L-homomorphism of `r : W → GL_m(E)`.
 * `TauCeti.Langlands.LHom.determinantZPow`: the L-homomorphism `det ^ k` from `GL_n` to `GL₁`.
 * `TauCeti.Langlands.LHom.diagonalZPow`: the L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` from
@@ -65,6 +68,11 @@ L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` from `GL₁` to `GL_n
   `TauCeti.Langlands.LHom.determinantZPow_comp_determinantZPow`,
   `TauCeti.Langlands.LHom.determinantZPow_comap`, `TauCeti.Langlands.LHom.smul_determinantZPow`:
   the identity, composition, pull-back and conjugation for `det ^ k`.
+* `TauCeti.Langlands.LHom.exists_hom_eq_hom_determinantZPow`: over a domain, every L-homomorphism
+  from the L-group of `GL_n` to that of `GL₁` is a power of the determinant on `GL_n`.
+* `TauCeti.Langlands.LHom.exists_det_generalLinearHom_eq`: over a domain, the determinant of every
+  L-homomorphism `φ` from the L-group of `GL_n` to that of `GL_m` is `(t, w) ↦ det(t) ^ k χ(w)`, for
+  an integer `k` and `χ = detCharacter φ`.
 * `TauCeti.Langlands.LHom.generalLinearHom_diagonalZPow_apply`: the map
   `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` on points.
 * `TauCeti.Langlands.LHom.determinantZPow_comp_diagonalZPow`,
@@ -110,6 +118,11 @@ theorem generalLinearHom_apply (x : GL (Fin n) E × W) :
       pointsMulEquiv m (BialgHom.mapDomain φ.hom.hom ((pointsMulEquiv (R := E) n).symm x.1)) *
         pointsMulEquiv m (φ.cocycle x.2) := by
   simp [generalLinearHom]
+
+/-- The matrix part on `GL_n(E)` is given by the homomorphism of affine groups. -/
+theorem generalLinearHom_mk_one (t : GL (Fin n) E) :
+    φ.generalLinearHom (t, 1) = GeneralLinear.matrixHom φ.hom.hom E t := by
+  rw [generalLinearHom_apply, φ.cocycle.apply_one, map_one, mul_one, GeneralLinear.matrixHom_apply]
 
 /-- **An L-homomorphism with trivial cocycle** has the matrix part `(t, w) ↦ f(t)`, where `f` is its
 homomorphism of affine groups on invertible matrices. -/
@@ -170,6 +183,16 @@ theorem generalLinearHom_comap_apply {W' : Type*} [Group W'] [TopologicalSpace W
     generalLinearHom (φ.comap ι) x = φ.generalLinearHom (x.1, ι x.2) := by
   rw [generalLinearHom_apply, generalLinearHom_apply]
   exact congrArg₂ (· * ·) (by rw [comap_hom]) (congrArg _ (φ.comap_cocycle_apply ι x.2))
+
+/-- **The determinant of `φ(1, w)`**, as a continuous character of `W`. -/
+def detCharacter : W →ₜ* Eˣ :=
+  (GeneralLinearGroup.continuousDet (Fin m) E).comp <|
+    φ.generalLinearHom.comp (ContinuousMonoidHom.inr (GL (Fin n) E) W)
+
+@[simp]
+theorem detCharacter_apply (w : W) :
+    φ.detCharacter w = GeneralLinearGroup.det (φ.generalLinearHom (1, w)) := by
+  simp [detCharacter]
 
 /-- **Admissible L-homomorphisms between general linear groups preserve semisimple matrices**: if
 `t` is semisimple, then so is `φ(t, w)` for every `w`. -/
@@ -364,6 +387,38 @@ theorem smul_determinantZPow
     g • determinantZPow E W n k = determinantZPow E W n k :=
   LHom.ext (by rw [smul_hom, CommHopfAlgCat.smul_hom_of_isCocomm]) <|
     CrossedCocycle.ext fun w ↦ by simp [smul_cocycle]
+
+omit [IsTopologicalRing E] in
+/-- **Every L-homomorphism from `GL_n` to `GL₁` is a power of the determinant on `GL_n`**: over a
+domain its homomorphism of affine groups is that of `det ^ k`, for an integer `k`. -/
+theorem exists_hom_eq_hom_determinantZPow [IsDomain E]
+    (φ : LHom (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E n))
+      (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E 1))) :
+    ∃ k : ℤ, φ.hom = (determinantZPow E W n k).hom := by
+  obtain ⟨k, hk⟩ := GeneralLinear.exists_eq_determinantGroupLike_zpow
+    (φ.hom.hom.mapGroupLike (GeneralLinear.determinantGroupLike E 1))
+  refine ⟨k, _root_.CommHopfAlgCat.hom_ext ?_⟩
+  rw [determinantZPow_hom, ← hk, GeneralLinear.coordinateBialgHomOfGroupLike_mapGroupLike,
+    _root_.CommHopfAlgCat.hom_ofHom]
+
+/-- **The determinant of an L-homomorphism from the L-group of `GL_n` to that of `GL_m`**: over a
+domain it is `(t, w) ↦ det(t) ^ k χ(w)`, for an integer `k` and the character `χ(w) = det φ(1, w)`
+of `W`, which is `detCharacter φ`. For `m = 1` this describes all L-homomorphisms to the L-group of
+`GL₁` on points. -/
+theorem exists_det_generalLinearHom_eq [IsDomain E]
+    (φ : LHom (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E n))
+      (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E m))) :
+    ∃ k : ℤ, ∀ t w, GeneralLinearGroup.det (φ.generalLinearHom (t, w)) =
+      GeneralLinearGroup.det t ^ k * φ.detCharacter w := by
+  obtain ⟨k, hk⟩ := GeneralLinear.exists_eq_determinantGroupLike_zpow
+    (φ.hom.hom.mapGroupLike (GeneralLinear.determinantGroupLike E m))
+  refine ⟨k, fun t w ↦ ?_⟩
+  have h : GeneralLinearGroup.det (φ.generalLinearHom (t, 1)) = GeneralLinearGroup.det t ^ k := by
+    rw [generalLinearHom_mk_one, GeneralLinear.matrixHom_apply,
+      ← GeneralLinear.characterValue_determinantGroupLike, GroupLike.characterValue_mapDomain, hk,
+      GroupLike.characterValue_zpow, GeneralLinear.characterValue_determinantGroupLike,
+      MulEquiv.apply_symm_apply]
+  rw [detCharacter_apply, ← h, ← map_mul, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
 
 /-! ### Powers of the determinant on the diagonal -/
 
