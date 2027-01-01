@@ -149,6 +149,20 @@ theorem pushforwardForm_detCircle_add_eq_iff_adCenterProjection_eq
     Matrix.UnitaryGroup.contMDiff_detCircle hfφ
     (fun _ ↦ centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap.symm) hc η
 
+omit [IB.Boundaryless] [IU.Boundaryless] in
+include hA in
+/-- `A + η` has the determinant connection of `A` exactly when `η` is trace-free, that is when its
+central part vanishes. -/
+theorem pushforwardForm_detCircle_add_eq_self_iff_adCenterProjection_eq_zero
+    (hfφ : ∀ b (p : P b) (g : Matrix.unitaryGroup n ℂ), f b (op g • p) = op (detCircle g) • f b p)
+    (η : adTensorialForms (Matrix.unitaryGroup n ℂ) P IB IU 1) :
+    pushforwardForm IU (𝓡 1) f hf detCircle (A + (η : SmoothForm _ _ EU 1)) =
+        pushforwardForm IU (𝓡 1) f hf detCircle A ↔
+      adCenterProjection (Matrix.unitaryGroup n ℂ) P IB IU 1 η = 0 := by
+  have h := pushforwardForm_detCircle_add_eq_iff_adCenterProjection_eq (hf := hf) hA hfφ
+    (c := 0) (map_zero _) η
+  rwa [ZeroMemClass.coe_zero, add_zero] at h
+
 end General
 
 /-! ### Surfaces -/

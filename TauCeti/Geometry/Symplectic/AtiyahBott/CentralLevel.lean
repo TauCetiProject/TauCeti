@@ -50,6 +50,10 @@ represents the momentum map on `H⁰(Σ; 𝔷_P)` for the `L²` pairing of secti
 `⟨μ(A), ξ'⟩ = ∫_Σ κ(ξ, ξ') vol`
 (`TauCeti.PrincipalBundle.atiyahBottMoment_apply_eq_of_baseFormSMul_mem_adCenterCurvatureLevel`).
 
+The Atiyah–Bott form itself is block diagonal for the splitting of `𝔨`: the central part of a
+one-form is orthogonal to the one-forms with values in `[𝔨, 𝔨]`
+(`TauCeti.PrincipalBundle.atiyahBottForm_adCenterProjection_left_eq_zero`).
+
 ## Main results
 
 * `TauCeti.PrincipalBundle.atiyahBottMoment_apply_eq_of_baseFormSMul_mem_adCenterCurvatureLevel`:
@@ -101,6 +105,16 @@ variable {B G : Type*}
   (o : Manifold.Orientation IB B (Fin 2))
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+
+omit [T2Space B] in
+/-- **The central part is `Ω`-orthogonal to the forms with values in the derived algebra**: if
+`p_𝔷 b = 0`, then `Ω(p_𝔷 a, b) = 0`. So the Atiyah–Bott form is block diagonal for the splitting
+`𝔨 = 𝔷 ⊕ 𝔨_ss`. -/
+theorem atiyahBottForm_adCenterProjection_left_eq_zero (a : adTensorialForms G P IB IG 1)
+    {b : adTensorialForms G P IB IG 1} (hb : adCenterProjection G P IB IG 1 b = 0) :
+    atiyahBottForm hκ o (adCenterProjection G P IB IG 1 a) b = 0 := by
+  rw [atiyahBottForm_apply, ← SmoothForm.integralTopFormₗ_apply,
+    adPairing_adCenterProjection_left_eq_zero a hb, map_zero]
 
 /-- **Against `H⁰(Σ; 𝔷_P)`, the central-curvature level pairs as the curvature**: for `η` in the
 level through `A` and `ξ ∈ H⁰(Σ; 𝔷_P)`, `∫_Σ κ(η, ξ) = ⟨μ(A), ξ⟩`. -/

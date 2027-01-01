@@ -45,6 +45,8 @@ for a parallel `ξ` do they describe the action on connections and its moment ma
 * `TauCeti.AssociatedBundle.sobolevAtiyahBottForm_inclusion`: the form does not depend on the order
   of the Sobolev space.
 * `TauCeti.AssociatedBundle.sobolevAtiyahBottForm_self`: the form is alternating.
+* `TauCeti.AssociatedBundle.eq_zero_of_forall_mem_sobolevAtiyahBottForm_eq_zero`: the form is
+  nondegenerate on the classes of a space of smooth one-forms on which the Atiyah–Bott form is so.
 * `TauCeti.AssociatedBundle.sobolevStabilizerMoment_ofContMDiffSection`: for parallel `ξ`, the
   quadratic function extends the component `⟨m, ξ⟩` of the moment map on smooth forms.
 * `TauCeti.AssociatedBundle.sobolevAtiyahBottForm_sobolevInfinitesimalAction_comm`: the linear map
@@ -170,6 +172,23 @@ theorem sobolevAtiyahBottForm_self (hκs : ∀ u v, κ u v = κ v u) (a : B.sobo
       (funext fun η ↦ ?_)) a
   rw [Function.comp_apply, sobolevAtiyahBottForm_ofContMDiffSection]
   exact atiyahBottForm_isAlt hκ o hκs η
+
+/-- **Nondegeneracy on spaces of smooth one-forms.** Let `ℋ` be the space of the classes in `H^s` of
+the one-forms in a space `N` of smooth one-forms. If the Atiyah–Bott form is nondegenerate on `N`,
+then the Atiyah–Bott form on `H^s` is nondegenerate on `ℋ`. -/
+theorem eq_zero_of_forall_mem_sobolevAtiyahBottForm_eq_zero
+    {N : Submodule ℝ (adTensorialForms G P I₀ IG 1)}
+    (hN : ((atiyahBottForm hκ o).restrict N).Nondegenerate) {ℋ : Submodule ℝ (B.sobolevSpace s)}
+    (hℋ : ∀ a, a ∈ ℋ ↔
+      ∃ η ∈ N, B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) = a)
+    (v : ℋ) (hv : ∀ w : ℋ, sobolevAtiyahBottForm hκ o B hs v w = 0) : v = 0 := by
+  obtain ⟨v, hv'⟩ := v
+  obtain ⟨η, hη, rfl⟩ := (hℋ v).1 hv'
+  have h := hN.1 ⟨η, hη⟩ fun η' ↦ by
+    simpa using hv ⟨_, (hℋ _).2 ⟨η', η'.property, rfl⟩⟩
+  have h0 : η = 0 := congrArg Subtype.val h
+  exact Subtype.ext (by simp only [h0, LinearEquiv.map_zero, LinearMap.map_zero,
+    ZeroMemClass.coe_zero])
 
 /-- For a symmetric `κ`, the Atiyah–Bott form on `H^s` is antisymmetric. -/
 theorem sobolevAtiyahBottForm_swap (hκs : ∀ u v, κ u v = κ v u) (a b : B.sobolevSpace s) :
