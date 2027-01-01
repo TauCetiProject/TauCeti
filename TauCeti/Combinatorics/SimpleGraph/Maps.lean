@@ -10,8 +10,10 @@ public import Mathlib.Algebra.Order.Group.End
 public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Combinatorics.SimpleGraph.Operations
+public import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
 import Mathlib.Algebra.Group.Action.Basic
 import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
+import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
 # Pulling simple graphs back and pushing them forward
@@ -37,6 +39,7 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
 * `SimpleGraph.Hom.isoOfBijective` — a bijective endomorphism of a graph with finitely many edges,
   as an automorphism;
 * `SimpleGraph.Iso.compl` — a graph isomorphism as an isomorphism of the complements;
+* `SimpleGraph.Iso.dartEquiv` — the bijection of darts induced by a graph isomorphism;
 * `SimpleGraph.Iso.deleteEdges` — a graph isomorphism as an isomorphism between the graphs with a
   set of edges and its image deleted;
 * `SimpleGraph.Iso.instMulActionEdgeSet` — the action of `G ≃g G` on `G.edgeSet`, with
@@ -354,6 +357,36 @@ theorem symm_mapDart_mapDart {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g
     e.symm.toHom.mapDart (e.toHom.mapDart d) = d := by
   rw [← Hom.mapDart_comp, e.symm_toHom_comp_toHom]
   exact Hom.mapDart_id d
+
+/-- The bijection of darts induced by an isomorphism of simple graphs. -/
+@[expose]
+def dartEquiv {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) : G.Dart ≃ H.Dart where
+  toFun := e.toHom.mapDart
+  invFun := e.symm.toHom.mapDart
+  left_inv := e.symm_mapDart_mapDart
+  right_inv := e.symm.symm_mapDart_mapDart
+
+@[simp]
+theorem dartEquiv_apply {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (d : G.Dart) :
+    e.dartEquiv d = e.toHom.mapDart d :=
+  (rfl)
+
+@[simp]
+theorem dartEquiv_symm {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
+    e.dartEquiv.symm = e.symm.dartEquiv :=
+  (rfl)
+
+/-- The tail of the image of a dart under an isomorphism. -/
+theorem fst_dartEquiv_apply {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (d : G.Dart) :
+    (e.dartEquiv d).fst = e d.fst := by
+  simp
+
+/-- The bijection of darts induced by an isomorphism commutes with reversing darts. -/
+@[simp]
+theorem permCongr_dartReversal {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
+    e.dartEquiv.permCongr G.dartReversal = H.dartReversal :=
+  (Equiv.permCongr_eq_iff_semiconj _).2 fun d ↦ by
+    simp only [dartEquiv_apply, dartReversal_apply, Hom.mapDart_symm]
 
 /-- Mapping a dart along the inverse of a composite isomorphism maps it along the inverse of each
 factor in turn. -/

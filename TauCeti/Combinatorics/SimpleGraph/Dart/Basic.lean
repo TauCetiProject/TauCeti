@@ -24,6 +24,7 @@ summand. This turns quadratic forms of graph matrices into sums over edges.
 
 ## Main definitions
 
+* `SimpleGraph.dartReversal`: the reversal of darts, as a permutation.
 * `SimpleGraph.dartFstEquivNeighborSet`: the equivalence between the darts with tail `u` and the
   neighbour set of `u`.
 
@@ -93,6 +94,30 @@ theorem Dart.ne_symm (a : G.Dart) : a ≠ a.symm :=
 /-- A dart is the reversal of another exactly when the other is the reversal of the first. -/
 theorem Dart.eq_symm_comm {a b : G.Dart} : a = b.symm ↔ b = a.symm :=
   Dart.symm_involutive.eq_iff.symm.trans eq_comm
+
+/-- The reversal of the darts of a simple graph, as a permutation. -/
+def dartReversal (G : SimpleGraph V) : Equiv.Perm G.Dart :=
+  Dart.symm_involutive.toPerm _
+
+@[simp]
+theorem dartReversal_apply (d : G.Dart) : G.dartReversal d = d.symm :=
+  rfl
+
+/-- The reversal of darts is an involution. -/
+theorem dartReversal_involutive : Function.Involutive G.dartReversal :=
+  Dart.symm_involutive
+
+/-- The reversal of darts fixes no dart. -/
+theorem dartReversal_apply_ne (d : G.Dart) : G.dartReversal d ≠ d :=
+  Dart.symm_ne d
+
+@[simp]
+theorem dartReversal_symm : G.dartReversal.symm = G.dartReversal :=
+  rfl
+
+@[simp]
+theorem dartReversal_inv : G.dartReversal⁻¹ = G.dartReversal :=
+  rfl
 
 /-- Two consecutive darts have different edges exactly when the second is not the reverse of the
 first. -/

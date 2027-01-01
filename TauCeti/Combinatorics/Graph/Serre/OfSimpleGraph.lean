@@ -338,11 +338,7 @@ darts. -/
 def toSerreGraphAut : (G ≃g G) →* G.toSerreGraph.Aut where
   toFun φ :=
     { equivV := φ.toEquiv
-      equivE :=
-        { toFun := φ.toHom.mapDart
-          invFun := φ.symm.toHom.mapDart
-          left_inv := fun e => Dart.ext _ _ (Prod.ext (by simp) (by simp))
-          right_inv := fun e => Dart.ext _ _ (Prod.ext (by simp) (by simp)) }
+      equivE := φ.dartEquiv
       map_src := fun _ => rfl
       map_rev := fun _ => rfl }
   map_one' := SerreGraph.Iso.ext (fun _ => rfl) fun _ => rfl
