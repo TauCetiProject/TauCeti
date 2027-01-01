@@ -19,8 +19,9 @@ import TauCeti.MeasureTheory.Measure.Atom
 /-!
 # Infinite-dimensional `Lᵖ` spaces
 
-Two classes of measures have infinite-dimensional `Lᵖ` spaces for every exponent `p`, because they
-carry infinitely many pairwise disjoint sets of finite positive measure.
+For two classes of measures `μ`, the space `Lᵖ(μ; E)` is infinite dimensional for every exponent `p`
+and every nonzero `E`, because `μ` has infinitely many pairwise disjoint sets of finite positive
+measure.
 
 * A locally finite measure that is positive on nonempty open sets, on an infinite Hausdorff space
   (`TauCeti.not_finiteDimensional_Lp_of_infinite`): the space contains infinitely many pairwise
@@ -28,9 +29,10 @@ carry infinitely many pairwise disjoint sets of finite positive measure.
   Riemannian volume of a manifold of positive dimension.
 * A nonzero measure without atoms (`TauCeti.not_finiteDimensional_Lp_of_noAtoms`): every set of
   positive measure splits into a set of finite positive measure and a remainder of positive measure.
-  For a σ-finite measure that gives points measure zero, this applies to the restriction to any set
-  of positive measure (`TauCeti.not_finiteDimensional_Lp_restrict_of_nullSingletonClass`), such as
-  the Lebesgue measure on `[0, 1]`.
+  For a σ-finite measure on a countably separated measurable space that gives points measure zero,
+  this applies to the restriction to any set of positive measure
+  (`TauCeti.not_finiteDimensional_Lp_restrict_of_nullSingletonClass`), such as the Lebesgue measure
+  on `[0, 1]`.
 -/
 
 public section
