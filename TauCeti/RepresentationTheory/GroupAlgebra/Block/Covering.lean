@@ -29,7 +29,7 @@ For a finite normal subgroup `N`:
 
 * `B` covers `b` exactly when `B b ≠ 0`;
 * the blocks of `R[N]` covered by `B` form exactly one orbit under conjugation by `G`, when `R`
-  embeds in an Artinian commutative ring, for instance when `R` is a domain;
+  embeds in a Noetherian commutative ring, for instance when `R` is a domain;
 * if `G` is finite, every block of `R[N]` is covered by some block of `R[G]`, for the same rings
   `R`;
 * for a nonzero representation `V` in `B` over a field, `B` covers `b` exactly when some irreducible
@@ -316,11 +316,11 @@ theorem IsBlockIdempotent.exists_blockCovers_left_of_completeOrthogonalIdempoten
   exact hb.ne_zero <| Subtype.ext <|
     mapDomain_injective N.subtype_injective (h0.trans (mapDomain_zero _).symm)
 
-variable {K : Type*} [CommRing K] [IsArtinianRing K] {f : R →+* K}
+variable {K : Type*} [CommRing K] [IsNoetherianRing K] {f : R →+* K}
 
-/-- **Every block of `R[G]` covers a block of `R[N]`**, if `R` embeds in an Artinian commutative
-ring `K`: for instance if `R` is a domain, with `K` its fraction field, or if `R` is Artinian, with
-`K = R`. -/
+/-- **Every block of `R[G]` covers a block of `R[N]`**, if `R` embeds in a Noetherian
+commutative ring `K`: for instance if `R` is a domain, with `K` its fraction field, or if `R` is
+Noetherian, with `K = R`. -/
 theorem IsBlockIdempotent.exists_blockCovers_right (hf : Function.Injective f) (N : Subgroup G)
     [N.Normal] [Finite N] {B : Subalgebra.center R R[G]} (hB : IsBlockIdempotent B) :
     ∃ b : Subalgebra.center R R[N], IsBlockIdempotent b ∧ BlockCovers B b :=
@@ -328,9 +328,9 @@ theorem IsBlockIdempotent.exists_blockCovers_right (hf : Function.Injective f) (
   let ⟨i, hi⟩ := hB.exists_blockCovers_right_of_completeOrthogonalIdempotents hb hbp
   ⟨b i, hbp i, hi⟩
 
-/-- **Every block of `R[N]` is covered by a block of `R[G]`**, if `R` embeds in an Artinian
+/-- **Every block of `R[N]` is covered by a block of `R[G]`**, if `R` embeds in a Noetherian
 commutative ring `K`: for instance if `R` is a domain, with `K` its fraction field, or if `R` is
-Artinian, with `K = R`. -/
+Noetherian, with `K = R`. -/
 theorem IsBlockIdempotent.exists_blockCovers_left [Finite G] (hf : Function.Injective f)
     {b : Subalgebra.center R R[N]} (hb : IsBlockIdempotent b) :
     ∃ B : Subalgebra.center R R[G], IsBlockIdempotent B ∧ BlockCovers B b :=
