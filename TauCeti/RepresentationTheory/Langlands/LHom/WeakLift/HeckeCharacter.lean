@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Langlands.DeterminantSatake
 public import TauCeti.RepresentationTheory.Langlands.LHom.WeakLift.Basic
 
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.PrimeDensity
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Weak lifts to `GL₁` and Hecke characters
@@ -31,6 +32,10 @@ multiplicity one for Hecke characters. We find it in two cases.
 * `W` is the absolute Galois group of `K` and `r` is given by a character `χ`. Then `μ` is the Hecke
   character of finite order that corresponds to `χ` under the Artin map.
 
+If the scalar matrices act on `π` through a Hecke character `ω`, we also find the weak lift along
+every L-homomorphism from `GL_n` to `GL₁`. Such a homomorphism is `(t, w) ↦ (det(t) ^ k χ(w), w)`,
+and the weak lift is the product of `ω ^ k` and the weak lift along `χ`.
+
 In both cases uniformizers correspond to arithmetic Frobenius elements. For `W_{L/K}` the sets `Φ v`
 of Frobenius elements are arbitrary sets of elements whose image in the idele class group `C_K` is
 the class of a uniformizer at `v`.
@@ -40,7 +45,10 @@ the class of a uniformizer at `v`.
 * `TauCeti.Langlands.LHom.isWeakLift_ofContinuousMonoidHom_detRepresentation_iff`: when a Hecke
   character is a weak lift along `r`.
 * `TauCeti.Langlands.LHom.IsWeakLift.heckeCharacter_eq`: a Hecke character that is a weak lift of
-  `π` along a given L-homomorphism is unique.
+  `π` along a given L-homomorphism is unique. So one of them determines all
+  (`TauCeti.Langlands.LHom.IsWeakLift.detRepresentation_iff_eq`).
+* `TauCeti.Langlands.LHom.isWeakLift_detRepresentation_zpow_mul`: the weak lift of `π` along an
+  L-homomorphism `(t, w) ↦ (det(t) ^ k χ(w), w)`, if `π` has a central character.
 * `TauCeti.Langlands.LHom.isWeakLift_detRepresentation_relativeGlobalWeilHomEquiv_symm`,
   `TauCeti.Langlands.LHom.isWeakLift_detRepresentation_iff_eq_relativeGlobalWeilHomEquiv_symm`:
   the weak lift along a quasicharacter of `W_{L/K}`.
@@ -48,6 +56,9 @@ the class of a uniformizer at `v`.
   of the norm.
 * `TauCeti.Langlands.LHom.isWeakLift_detRepresentation_iff_eq_ideleClassCharacter`: the weak lift
   along a character of the absolute Galois group.
+* `TauCeti.Langlands.LHom.isWeakLift_detRepresentation_iff_eq_zpow_mul_ideleClassCharacter`,
+  `TauCeti.Langlands.LHom.existsUnique_isWeakLift_detRepresentation_frobeniusSet`: **functoriality
+  from `GL_n` to `GL₁`** for the Galois form of the L-group, along every L-homomorphism.
 
 ## References
 
@@ -96,6 +107,16 @@ theorem IsWeakLift.heckeCharacter_eq
   rw [← (hasSatakeParameterAt_detRepresentation_fin_one_iff.1 (h t ht w hw)).2,
     (hasSatakeParameterAt_detRepresentation_fin_one_iff.1 (h' w hw)).2]
 
+/-- **The Hecke characters that are weak lifts, from one of them**: if the Hecke character `ν` is a
+weak lift of `π` along `φ` and there are Frobenius elements at almost all places, then a Hecke
+character is a weak lift of `π` along `φ` exactly if it is `ν`. -/
+theorem IsWeakLift.detRepresentation_iff_eq
+    {φ : LHom (1 : W →* Aut (coordinateHopfAlgebra ℂ n)) (1 : W →* Aut (coordinateHopfAlgebra ℂ 1))}
+    {ν : HeckeCharacter K} (h : φ.IsWeakLift Φ π (ν.detRepresentation (Fin 1)))
+    (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
+    φ.IsWeakLift Φ π (μ.detRepresentation (Fin 1)) ↔ μ = ν :=
+  ⟨fun hμ ↦ hμ.heckeCharacter_eq h hΦ, fun hμ ↦ hμ ▸ h⟩
+
 /-- If at almost all places `v` the determinant of `r` at the Frobenius elements is the value of `μ`
 at the class of a uniformizer, then `μ` is a weak lift along `r` of every `π` with Satake parameters
 at almost all places. -/
@@ -110,6 +131,40 @@ theorem isWeakLift_detRepresentation_of_exists_ofAdicCompletion {r : W →ₜ* G
   obtain ⟨ϖ, hϖ, h⟩ := hr w hw
   rw [h, ← HeckeCharacter.finiteComponent_apply,
     HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass hv hϖ]
+
+/-- **Weak lifts to `GL₁` along `det ^ k · χ`.** Let `φ` be an L-homomorphism from `GL_n` to `GL₁`
+with matrix part `(t, w) ↦ det(t) ^ k χ(w)`. By `exists_det_generalLinearHom_eq` every one is of
+this form. Suppose that `π` has Satake parameters at almost all places and that the scalar matrices
+act on it through the finite part of a Hecke character `ω`. If at almost all places `v` the value of
+`χ` at the Frobenius elements is the value of the Hecke character `ν` at the class of a uniformizer,
+then `ω ^ k * ν` is a weak lift of `π` along `φ`. -/
+theorem isWeakLift_detRepresentation_zpow_mul
+    {φ : LHom (1 : W →* Aut (coordinateHopfAlgebra ℂ n)) (1 : W →* Aut (coordinateHopfAlgebra ℂ 1))}
+    {k : ℤ} {χ : W → ℂˣ} {ω ν : HeckeCharacter K}
+    (hφ : ∀ t w, GeneralLinearGroup.det (φ.generalLinearHom (t, w)) =
+      GeneralLinearGroup.det t ^ k * χ w)
+    (hπ : ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t)
+    (hω : ∀ z x, π (GeneralLinearGroup.scalar (Fin n) z) x = (ω.finitePart z : ℂ) • x)
+    (hν : ∀ᶠ v in cofinite, ∀ w ∈ Φ v, ∃ ϖ : (v.adicCompletion K)ˣ,
+      Valued.v (ϖ : v.adicCompletion K) = WithZero.exp (-1) ∧
+        χ w = ν (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v ϖ)) :
+    φ.IsWeakLift Φ π ((ω ^ k * ν).detRepresentation (Fin 1)) := by
+  rw [isWeakLift_iff]
+  filter_upwards [hπ, hν, ω.eventually_conductorExponent_eq_zero,
+    ν.eventually_conductorExponent_eq_zero, (ω ^ k * ν).eventually_conductorExponent_eq_zero]
+    with v ⟨t, ht⟩ hν hωv hνv hv
+  refine ⟨t, ht, fun w hw ↦ hasSatakeParameterAt_detRepresentation_fin_one_iff.2 ⟨hv, ?_⟩⟩
+  obtain ⟨ϖ, hϖ, h⟩ := hν w hw
+  obtain ⟨ϖ', π', hϖ', hπ'⟩ :=
+    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit (v.adicCompletionIntegers K)
+      (v.adicCompletion K)
+  have hdet := (ht.apply_unitsMap_eq_one_and_det_eq (ω := (ω.finitePart : _ →* ℂˣ)) hω hϖ' hπ').2
+  rw [MonoidHom.coe_ofClass, HeckeCharacter.finitePart_unitsOfAdicCompletion,
+    HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass hωv
+      (hπ' ▸ v.valued_algebraMap_eq_exp_neg_one_of_irreducible hϖ')] at hdet
+  rw [hφ, hdet, h, ← HeckeCharacter.finiteComponent_apply,
+    HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass hνv hϖ]
+  simp
 
 end General
 
@@ -151,8 +206,8 @@ theorem isWeakLift_detRepresentation_iff_eq_relativeGlobalWeilHomEquiv_symm
     (hψ : ∀ w, GeneralLinearGroup.det (r w) = ψ w) :
     (ofContinuousMonoidHom n r).IsWeakLift Φ π (μ.detRepresentation (Fin 1)) ↔
       μ = (relativeGlobalWeilHomEquiv K L ℂˣ).symm ψ :=
-  have h := isWeakLift_detRepresentation_relativeGlobalWeilHomEquiv_symm hπ hΦ hψ
-  ⟨fun hμ ↦ hμ.heckeCharacter_eq h hne, fun hμ ↦ hμ ▸ h⟩
+  (isWeakLift_detRepresentation_relativeGlobalWeilHomEquiv_symm hπ hΦ hψ).detRepresentation_iff_eq
+    hne
 
 /-- **The weak lift along a power of the norm**: along the quasicharacter `‖·‖ ^ s` of `W_{L/K}`,
 the only Hecke character that is a weak lift of `π` is `|·| ^ (-s)`. In particular the norm, which
@@ -187,13 +242,47 @@ theorem isWeakLift_detRepresentation_iff_eq_ideleClassCharacter
     (hχ : ∀ σ, GeneralLinearGroup.det (r σ) = χ σ) :
     (ofContinuousMonoidHom n r).IsWeakLift (fun v ↦ GaloisRep.frobeniusSet {v}) π
         (μ.detRepresentation (Fin 1)) ↔ μ = χ.ideleClassCharacter := by
-  have h : (ofContinuousMonoidHom n r).IsWeakLift (fun v ↦ GaloisRep.frobeniusSet {v}) π
-      (HeckeCharacter.detRepresentation χ.ideleClassCharacter (Fin 1)) :=
-    isWeakLift_detRepresentation_of_exists_ofAdicCompletion hπ <| .of_forall fun v σ hσ ↦
-      let ⟨ϖ, hϖ, h⟩ := χ.exists_ideleClassCharacter_ofAdicCompletion_eq_of_mem_frobeniusSet hσ
-      ⟨ϖ, hϖ, by rw [h, hχ]⟩
-  exact ⟨fun hμ ↦ hμ.heckeCharacter_eq h
-    (.of_forall fun v ↦ GaloisRep.exists_mem_frobeniusSet_singleton v), fun hμ ↦ hμ ▸ h⟩
+  refine IsWeakLift.detRepresentation_iff_eq
+    (isWeakLift_detRepresentation_of_exists_ofAdicCompletion hπ <| .of_forall fun v σ hσ ↦ ?_)
+    (.of_forall fun v ↦ GaloisRep.exists_mem_frobeniusSet_singleton v)
+  obtain ⟨ϖ, hϖ, h⟩ := χ.exists_ideleClassCharacter_ofAdicCompletion_eq_of_mem_frobeniusSet hσ
+  exact ⟨ϖ, hϖ, by rw [h, hχ]⟩
+
+/-- **The weak lift to `GL₁` over the Galois group.** Let `φ` be the L-homomorphism
+`(t, σ) ↦ (det(t) ^ k χ(σ), σ)` from `GL_n` to `GL₁`. If `π` has Satake parameters at almost all
+places and the scalar matrices act on `π` through the finite part of `ω`, then the only Hecke
+character that is a weak lift of `π` along `φ` is the product of `ω ^ k` and the Hecke character of
+`χ`. -/
+theorem isWeakLift_detRepresentation_iff_eq_zpow_mul_ideleClassCharacter
+    {φ : LHom (1 : Field.absoluteGaloisGroup K →* Aut (coordinateHopfAlgebra ℂ n))
+      (1 : Field.absoluteGaloisGroup K →* Aut (coordinateHopfAlgebra ℂ 1))}
+    {k : ℤ} {ω : HeckeCharacter K}
+    (hφ : ∀ t σ, GeneralLinearGroup.det (φ.generalLinearHom (t, σ)) =
+      GeneralLinearGroup.det t ^ k * χ σ)
+    (hπ : ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t)
+    (hω : ∀ z x, π (GeneralLinearGroup.scalar (Fin n) z) x = (ω.finitePart z : ℂ) • x) :
+    φ.IsWeakLift (fun v ↦ GaloisRep.frobeniusSet {v}) π (μ.detRepresentation (Fin 1)) ↔
+      μ = ω ^ k * χ.ideleClassCharacter :=
+  IsWeakLift.detRepresentation_iff_eq
+    (isWeakLift_detRepresentation_zpow_mul hφ hπ hω <| .of_forall fun _ _ hσ ↦
+      (χ.exists_ideleClassCharacter_ofAdicCompletion_eq_of_mem_frobeniusSet hσ).imp
+        fun _ h ↦ ⟨h.1, h.2.symm⟩)
+    (.of_forall fun v ↦ GaloisRep.exists_mem_frobeniusSet_singleton v)
+
+/-- **Functoriality from `GL_n` to `GL₁` for the Galois form of the L-group.** Let `φ` be any
+L-homomorphism over the absolute Galois group from the L-group of `GL_n` to that of `GL₁`. If `π`
+has Satake parameters at almost all places and the scalar matrices act on `π` through the finite
+part of a Hecke character, then exactly one Hecke character is a weak lift of `π` along `φ`. -/
+theorem existsUnique_isWeakLift_detRepresentation_frobeniusSet
+    (φ : LHom (1 : Field.absoluteGaloisGroup K →* Aut (coordinateHopfAlgebra ℂ n))
+      (1 : Field.absoluteGaloisGroup K →* Aut (coordinateHopfAlgebra ℂ 1))) {ω : HeckeCharacter K}
+    (hπ : ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t)
+    (hω : ∀ z x, π (GeneralLinearGroup.scalar (Fin n) z) x = (ω.finitePart z : ℂ) • x) :
+    ∃! μ : HeckeCharacter K,
+      φ.IsWeakLift (fun v ↦ GaloisRep.frobeniusSet {v}) π (μ.detRepresentation (Fin 1)) :=
+  let ⟨_, hk⟩ := φ.exists_det_generalLinearHom_eq
+  ⟨_, (isWeakLift_detRepresentation_iff_eq_zpow_mul_ideleClassCharacter hk hπ hω).2 rfl,
+    fun _ ↦ (isWeakLift_detRepresentation_iff_eq_zpow_mul_ideleClassCharacter hk hπ hω).1⟩
 
 end Galois
 

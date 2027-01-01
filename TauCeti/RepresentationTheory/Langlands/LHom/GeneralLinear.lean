@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.LHom.Admissible
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
+import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Character
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Commutative
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Semisimple
 import TauCeti.Algebra.BigOperators.ZPow
@@ -58,6 +60,9 @@ L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` from `GL₁` to `GL_n
   `TauCeti.Langlands.LHom.determinantZPow_comp_determinantZPow`,
   `TauCeti.Langlands.LHom.determinantZPow_comap`, `TauCeti.Langlands.LHom.smul_determinantZPow`:
   the identity, composition, pull-back and conjugation for `det ^ k`.
+* `TauCeti.Langlands.LHom.exists_hom_eq_hom_determinantZPow`,
+  `TauCeti.Langlands.LHom.exists_det_generalLinearHom_eq`: every L-homomorphism from the L-group of
+  `GL_n` to that of `GL₁` is `(t, w) ↦ (det(t) ^ k χ(w), w)`.
 * `TauCeti.Langlands.LHom.generalLinearHom_diagonalZPow_apply`: the map
   `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` on points.
 * `TauCeti.Langlands.LHom.determinantZPow_comp_diagonalZPow`,
@@ -145,6 +150,16 @@ theorem generalLinearHom_comap_apply {W' : Type*} [Group W'] [TopologicalSpace W
     generalLinearHom (φ.comap ι) x = φ.generalLinearHom (x.1, ι x.2) := by
   rw [generalLinearHom_apply, generalLinearHom_apply]
   exact congrArg₂ (· * ·) (by rw [comap_hom]) (congrArg _ (φ.comap_cocycle_apply ι x.2))
+
+/-- **The determinant of `φ(1, w)`**, as a continuous character of `W`. -/
+def detCharacter : W →ₜ* Eˣ :=
+  (⟨GeneralLinearGroup.det, GeneralLinearGroup.continuous_det⟩ : GL (Fin m) E →ₜ* Eˣ).comp <|
+    φ.generalLinearHom.comp (ContinuousMonoidHom.inr (GL (Fin n) E) W)
+
+@[simp]
+theorem detCharacter_apply (w : W) :
+    φ.detCharacter w = GeneralLinearGroup.det (φ.generalLinearHom (1, w)) :=
+  (rfl)
 
 /-! ### Homomorphisms from `W` -/
 
@@ -303,6 +318,34 @@ theorem smul_determinantZPow
     g • determinantZPow E W n k = determinantZPow E W n k :=
   LHom.ext (by rw [smul_hom, CommHopfAlgCat.smul_hom_of_isCocomm]) <|
     CrossedCocycle.ext fun w ↦ by simp [smul_cocycle]
+
+omit [IsTopologicalRing E] in
+/-- **Every L-homomorphism from `GL_n` to `GL₁` is a power of the determinant on `GL_n`**: over a
+domain its homomorphism of affine groups is that of `det ^ k`, for an integer `k`. -/
+theorem exists_hom_eq_hom_determinantZPow [IsDomain E]
+    (φ : LHom (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E n))
+      (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E 1))) :
+    ∃ k : ℤ, φ.hom = (determinantZPow E W n k).hom := by
+  obtain ⟨k, hk⟩ := GeneralLinear.exists_eq_determinantGroupLike_zpow
+    (φ.hom.hom.mapGroupLike (GeneralLinear.determinantGroupLike E 1))
+  refine ⟨k, _root_.CommHopfAlgCat.hom_ext ?_⟩
+  rw [determinantZPow_hom, ← hk, GeneralLinear.coordinateBialgHomOfGroupLike_mapGroupLike,
+    _root_.CommHopfAlgCat.hom_ofHom]
+
+/-- **The L-homomorphisms from the L-group of `GL_n` to that of `GL₁` on points**: over a domain,
+every one of them is `(t, w) ↦ det(t) ^ k χ(w)`, for an integer `k` and the character
+`χ(w) = φ(1, w)` of `W`, which is `detCharacter φ`. -/
+theorem exists_det_generalLinearHom_eq [IsDomain E]
+    (φ : LHom (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E n))
+      (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E 1))) :
+    ∃ k : ℤ, ∀ t w, GeneralLinearGroup.det (φ.generalLinearHom (t, w)) =
+      GeneralLinearGroup.det t ^ k * φ.detCharacter w := by
+  obtain ⟨k, hk⟩ := φ.exists_hom_eq_hom_determinantZPow
+  refine ⟨k, fun t w ↦ ?_⟩
+  have h : GeneralLinearGroup.det (φ.generalLinearHom (t, 1)) = GeneralLinearGroup.det t ^ k := by
+    simpa [generalLinearHom_apply, ← hk, -determinantZPow_hom] using
+      det_generalLinearHom_determinantZPow_apply (W := W) k (t, 1)
+  rw [detCharacter_apply, ← h, ← map_mul, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
 
 /-! ### Powers of the determinant on the diagonal -/
 
