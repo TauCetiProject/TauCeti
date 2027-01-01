@@ -58,6 +58,9 @@ theorem Subgroup.isLattice_of_smulInvariantMeasure [T2Space G] (Γ : Subgroup G)
   have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace G
   let e : (G ⧸ Γ) ≃ₜ orbitRel.Quotient Γ G :=
     (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Γ).symm
+  -- By definition, QuotientGroup.rightRel Γ is the orbit relation for left multiplication by Γ.
+  have he_mk (x : G) : e x = Quotient.mk (orbitRel Γ G) x⁻¹ :=
+    QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel_symm_mk Γ x
   have he : MeasurableEmbedding e := e.measurableEmbedding
   let κ := ν.map e
   have : NeZero κ := ⟨(Measure.map_ne_zero_iff he.measurable.aemeasurable).mpr (NeZero.ne ν)⟩
@@ -68,11 +71,8 @@ theorem Subgroup.isLattice_of_smulInvariantMeasure [T2Space G] (Γ : Subgroup G)
     · intro g q
       obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
       -- Inversion takes left translation by g to right translation by its inverse.
-      dsimp only [e]
-      rw [MulAction.Quotient.smul_coe, smul_eq_mul,
-        QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel_symm_mk,
-        QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel_symm_mk, mul_inv_rev]
-      rfl
+      rw [MulAction.Quotient.smul_coe, smul_eq_mul, he_mk, he_mk, mul_inv_rev,
+        orbitRel.Quotient.smul_mk, op_smul_eq_mul]
   obtain ⟨m', hm', hκ⟩ := Γ.exists_isHaarMeasure_quotientMeasureEqMeasurePreimage κ
   obtain ⟨s, -, hs⟩ := Γ.exists_isFundamentalDomain_mul_left m'
   have : Countable Γ := countable_of_Lindelof_of_discrete
