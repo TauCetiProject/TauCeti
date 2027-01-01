@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Power
 public import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Pencil
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.UniversalProperty
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Coordinate.Point
 
 /-!
@@ -61,7 +62,10 @@ thickenings `D_m`, on which the pencil `[y : w] : D_m → ℙ¹` is defined.
 
 * OpenAI, the formal library accompanying the OpenAI Math Release preprints, repository
   openai/math, folder lean/OAI/AlgebraicGeometry/FunctionFieldBSD, commit 25d68c0, file
-  SurfaceFlags/Basic.lean (`BFlag`): the notion of flag, there presented by families of germs.
+  SurfaceFlags/Basic.lean (`BFlag`, with `BFlag.z`, `BFlag.axis` and `BFlag.pull`): the notion
+  of flag, there presented by families of germs, its section `z`, its axes and its pull-back; and
+  file SurfaceFlags/Spec.lean (`BFlag.D`, `BFlag.K`, `BFlag.generatesD`): the thickenings `D_m`,
+  the closed subschemes `K_{b,m,n}` and the generation of `H` by `y` and `w` along `D`.
 * OpenAI, *The Tate conjecture for divisors in positive characteristic*, OpenAI Math Release
   preprint (2026), Definition 3.5: the configuration of two curves meeting in a corner, which the
   one curve `D` with its pencil `[y : w]` and marks replaces.
@@ -122,12 +126,12 @@ namespace Flag
 variable {X Y : Scheme.{u}} (F : Flag X)
 
 /-- The section `z = y + w` of `H`. -/
-@[expose] def z : Γ(F.H.obj, ⊤) := F.y + F.w
+def z : Γ(F.H.obj, ⊤) := F.y + F.w
 
 theorem z_def : F.z = F.y + F.w := (rfl)
 
 /-- The open subscheme `U_z` on which `z = y + w` generates `H`; the marks are sections over it. -/
-@[expose] def openZ : X.Opens := F.H.obj.nonvanishingLocus F.z
+def openZ : X.Opens := F.H.obj.nonvanishingLocus F.z
 
 theorem openZ_def : F.openZ = F.H.obj.nonvanishingLocus F.z := (rfl)
 
@@ -175,7 +179,7 @@ theorem thickeningIdeal_le_thickeningIdeal {m n : ℕ} (h : m ≤ n) :
   Scheme.IdealSheafData.pow_le_pow_right _ h
 
 /-- The thickenings increase with `m`: their ideal sheaves decrease. -/
-theorem antitone_thickeningIdeal : Antitone F.thickeningIdeal :=
+theorem thickeningIdeal_antitone : Antitone F.thickeningIdeal :=
   fun _ _ h ↦ F.thickeningIdeal_le_thickeningIdeal h
 
 /-- For `m ≥ 1`, the thickening `D_m` has the same support as the curve `D`. -/
@@ -245,20 +249,14 @@ duals. -/
   y := f.pullbackSectionsLE F.H.obj ⊤ ⊤ f.preimage_top.ge F.y
   w := f.pullbackSectionsLE F.H.obj ⊤ ⊤ f.preimage_top.ge F.w
   nonvanishingLocus_sup_eq_top := by
-    have hx : ((InvertibleSheaf.pullback f).obj F.Hx).obj.nonvanishingLocus
-        (f.pullbackSectionsLE F.Hx.obj ⊤ ⊤ f.preimage_top.ge F.x) =
-          f ⁻¹ᵁ F.Hx.obj.nonvanishingLocus F.x :=
-      f.nonvanishingLocus_pullbackSectionsLE_top F.x
-    have hy : ((InvertibleSheaf.pullback f).obj F.H).obj.nonvanishingLocus
-        (f.pullbackSectionsLE F.H.obj ⊤ ⊤ f.preimage_top.ge F.y) =
-          f ⁻¹ᵁ F.H.obj.nonvanishingLocus F.y :=
-      f.nonvanishingLocus_pullbackSectionsLE_top F.y
-    have hw : ((InvertibleSheaf.pullback f).obj F.H).obj.nonvanishingLocus
-        (f.pullbackSectionsLE F.H.obj ⊤ ⊤ f.preimage_top.ge F.w) =
-          f ⁻¹ᵁ F.H.obj.nonvanishingLocus F.w :=
-      f.nonvanishingLocus_pullbackSectionsLE_top F.w
-    rw [hx, hy, hw, ← Scheme.Hom.preimage_sup, ← Scheme.Hom.preimage_sup,
-      F.nonvanishingLocus_sup_eq_top, Scheme.Hom.preimage_top]
+    have h := congrArg (f ⁻¹ᵁ ·) F.nonvanishingLocus_sup_eq_top
+    simp only [Scheme.Hom.preimage_sup, Scheme.Hom.preimage_top,
+      ← Scheme.Hom.nonvanishingLocus_pullbackSectionsLE_top] at h
+    -- `h` is stated for the module pull-backs `(Scheme.Modules.pullback f).obj _`, which are the
+    -- underlying sheaves of the line-bundle pull-backs by `InvertibleSheaf.pullback_obj_obj`
+    -- (proved by `rfl`). That lemma cannot be rewritten, since the types of the sections depend
+    -- on the module, so the definitional equality is used here.
+    exact h
   mark b i :=
     ((Functor.Monoidal.μIso (InvertibleSheaf.pullback f) F.H F.Hx.dual).inv ≫
         ((InvertibleSheaf.pullback f).obj F.H ◁
@@ -279,8 +277,11 @@ theorem pullback_y : (F.pullback f).y = f.pullbackSectionsLE F.H.obj ⊤ ⊤ f.p
 theorem pullback_w : (F.pullback f).w = f.pullbackSectionsLE F.H.obj ⊤ ⊤ f.preimage_top.ge F.w :=
   (rfl)
 
-theorem pullback_z : (F.pullback f).z = f.pullbackSectionsLE F.H.obj ⊤ ⊤ f.preimage_top.ge F.z :=
-  (map_add _ F.y F.w).symm
+theorem pullback_z : (F.pullback f).z = f.pullbackSectionsLE F.H.obj ⊤ ⊤ f.preimage_top.ge F.z := by
+  rw [z_def, z_def, pullback_y, pullback_w, map_add]
+  -- The two sums differ only in the addition on the sections of `f^* H`, read as a line bundle or
+  -- as a module; these agree by `InvertibleSheaf.pullback_obj_obj` (proved by `rfl`).
+  rfl
 
 /-- The axis sections of a pulled-back flag are the pulled-back axis sections. -/
 theorem pullback_axis (b : Axis) :
@@ -302,8 +303,31 @@ theorem pullback_mark (b : Axis) (i : ℕ) :
 `x` generates `H_x`. -/
 @[simp] theorem nonvanishingLocus_pullback_x :
     (F.pullback f).Hx.obj.nonvanishingLocus (F.pullback f).x =
-      f ⁻¹ᵁ F.Hx.obj.nonvanishingLocus F.x :=
-  f.nonvanishingLocus_pullbackSectionsLE_top F.x
+      f ⁻¹ᵁ F.Hx.obj.nonvanishingLocus F.x := by
+  -- `InvertibleSheaf.pullback_obj_obj` (proved by `rfl`) cannot be rewritten, since the type of
+  -- the section depends on the module, so the definitional equality is used here.
+  rw [pullback_x]
+  exact f.nonvanishingLocus_pullbackSectionsLE_top F.x
+
+/-- The pulled-back section `f^* y` generates `f^* H` exactly on the preimage of the locus where
+`y` generates `H`. -/
+@[simp] theorem nonvanishingLocus_pullback_y :
+    (F.pullback f).H.obj.nonvanishingLocus (F.pullback f).y =
+      f ⁻¹ᵁ F.H.obj.nonvanishingLocus F.y := by
+  -- `InvertibleSheaf.pullback_obj_obj` (proved by `rfl`) cannot be rewritten, since the type of
+  -- the section depends on the module, so the definitional equality is used here.
+  rw [pullback_y]
+  exact f.nonvanishingLocus_pullbackSectionsLE_top F.y
+
+/-- The pulled-back section `f^* w` generates `f^* H` exactly on the preimage of the locus where
+`w` generates `H`. -/
+@[simp] theorem nonvanishingLocus_pullback_w :
+    (F.pullback f).H.obj.nonvanishingLocus (F.pullback f).w =
+      f ⁻¹ᵁ F.H.obj.nonvanishingLocus F.w := by
+  -- `InvertibleSheaf.pullback_obj_obj` (proved by `rfl`) cannot be rewritten, since the type of
+  -- the section depends on the module, so the definitional equality is used here.
+  rw [pullback_w]
+  exact f.nonvanishingLocus_pullbackSectionsLE_top F.w
 
 /-- The pulled-back axis section `f^* a_b` generates `f^* H` exactly on the preimage of the locus
 where `a_b` generates `H`. -/
@@ -311,12 +335,13 @@ where `a_b` generates `H`. -/
     (F.pullback f).H.obj.nonvanishingLocus ((F.pullback f).axis b) =
       f ⁻¹ᵁ F.H.obj.nonvanishingLocus (F.axis b) := by
   cases b
-  · exact f.nonvanishingLocus_pullbackSectionsLE_top F.y
-  · exact f.nonvanishingLocus_pullbackSectionsLE_top F.w
+  · rw [axis_y, axis_y, nonvanishingLocus_pullback_y]
+  · rw [axis_w, axis_w, nonvanishingLocus_pullback_w]
 
 /-- The open `U_z` of a pulled-back flag is the preimage of `U_z`. -/
-@[simp] theorem openZ_pullback : (F.pullback f).openZ = f ⁻¹ᵁ F.openZ :=
-  F.nonvanishingLocus_pullbackSectionsLE_y_add_w f
+@[simp] theorem openZ_pullback : (F.pullback f).openZ = f ⁻¹ᵁ F.openZ := by
+  rw [openZ_def, openZ_def, z_def, z_def, pullback_y, pullback_w]
+  exact F.nonvanishingLocus_pullbackSectionsLE_y_add_w f
 
 /-- The curve of a pulled-back flag is the pull-back of the curve. -/
 @[simp] theorem zeroIdealSheaf_pullback_x :
@@ -324,12 +349,25 @@ where `a_b` generates `H`. -/
   rw [pullback_x, Scheme.Hom.pullbackSectionsLE_top]
   exact F.Hx.zeroIdealSheaf_pullbackSections f F.x
 
+/-- The axis `Y` of a pulled-back flag is the pull-back of the axis `Y`. -/
+@[simp] theorem zeroIdealSheaf_pullback_y :
+    (F.pullback f).H.zeroIdealSheaf (F.pullback f).y = (F.H.zeroIdealSheaf F.y).comap f := by
+  rw [pullback_y, Scheme.Hom.pullbackSectionsLE_top]
+  exact F.H.zeroIdealSheaf_pullbackSections f F.y
+
+/-- The axis `W` of a pulled-back flag is the pull-back of the axis `W`. -/
+@[simp] theorem zeroIdealSheaf_pullback_w :
+    (F.pullback f).H.zeroIdealSheaf (F.pullback f).w = (F.H.zeroIdealSheaf F.w).comap f := by
+  rw [pullback_w, Scheme.Hom.pullbackSectionsLE_top]
+  exact F.H.zeroIdealSheaf_pullbackSections f F.w
+
 /-- The axes of a pulled-back flag are the pull-backs of the axes. -/
 @[simp] theorem zeroIdealSheaf_pullback_axis (b : Axis) :
     (F.pullback f).H.zeroIdealSheaf ((F.pullback f).axis b) =
       (F.H.zeroIdealSheaf (F.axis b)).comap f := by
-  rw [pullback_axis, Scheme.Hom.pullbackSectionsLE_top]
-  exact F.H.zeroIdealSheaf_pullbackSections f (F.axis b)
+  cases b
+  · rw [axis_y, axis_y, zeroIdealSheaf_pullback_y]
+  · rw [axis_w, axis_w, zeroIdealSheaf_pullback_w]
 
 /-- The thickenings of a pulled-back flag are the pull-backs of the thickenings:
 `D_m` pulls back to `D_m`. -/
@@ -373,8 +411,7 @@ theorem sup_nonvanishingLocus_pullback_y_w_eq_top {T : Scheme.{u}} (g : T ⟶ X)
     (hg : Set.range g ⊆ (F.Hx.zeroIdealSheaf F.x).support) :
     (F.pullback g).H.obj.nonvanishingLocus (F.pullback g).y ⊔
       (F.pullback g).H.obj.nonvanishingLocus (F.pullback g).w = ⊤ := by
-  rw [← axis_y, ← axis_w, nonvanishingLocus_pullback_axis, nonvanishingLocus_pullback_axis,
-    ← Scheme.Hom.preimage_sup]
+  rw [nonvanishingLocus_pullback_y, nonvanishingLocus_pullback_w, ← Scheme.Hom.preimage_sup]
   exact top_unique fun q _ ↦ F.support_zeroIdealSheaf_x_subset (hg (Set.mem_range_self q))
 
 /-- The morphism `[y : w] : T ⟶ ℙ¹_R` given by the pencil of the flag on a scheme `T` over the
@@ -396,15 +433,34 @@ variable {T : Scheme.{u}} (g : T ⟶ X) (hg : Set.range g ⊆ (F.Hx.zeroIdealShe
 @[simp] theorem pencil_preimage_basicOpen_zero :
     F.pencil g hg c ⁻¹ᵁ Proj.basicOpen (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R)
       (MvPolynomial.X ⟨0⟩) = g ⁻¹ᵁ F.H.obj.nonvanishingLocus F.y := by
-  rw [pencil, InvertibleSheaf.projectiveMap_preimage_basicOpen, Matrix.cons_val_zero, ← axis_y,
-    nonvanishingLocus_pullback_axis, axis_y]
+  rw [pencil, InvertibleSheaf.projectiveMap_preimage_basicOpen, Matrix.cons_val_zero,
+    nonvanishingLocus_pullback_y]
 
 /-- The pencil sends the locus where `w` generates to the chart of the second coordinate. -/
 @[simp] theorem pencil_preimage_basicOpen_one :
     F.pencil g hg c ⁻¹ᵁ Proj.basicOpen (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R)
       (MvPolynomial.X ⟨1⟩) = g ⁻¹ᵁ F.H.obj.nonvanishingLocus F.w := by
-  rw [pencil, InvertibleSheaf.projectiveMap_preimage_basicOpen]
-  exact F.nonvanishingLocus_pullback_axis g .w
+  rw [pencil, InvertibleSheaf.projectiveMap_preimage_basicOpen, Matrix.cons_val_one,
+    Matrix.cons_val_fin_one, nonvanishingLocus_pullback_w]
+
+/-- The pencil is natural in the morphism to the curve: precomposed with `h : T' ⟶ T`, the pencil
+on `T` is the pencil on `T'`, with the coefficients read through `h`. For instance, the pencil on
+a thickening `D_n` restricts to the pencil on `D_m ⊆ D_n`. -/
+theorem comp_pencil {T' : Scheme.{u}} (h : T' ⟶ T) :
+    h ≫ F.pencil g hg c =
+      F.pencil (h ≫ g) ((Set.range_comp_subset_range h g).trans hg) (h.appTop.hom.comp c) := by
+  simp only [pencil]
+  rw [InvertibleSheaf.comp_projectiveMap]
+  -- `Scheme.Modules.pullbackComp` compares the module pull-backs, which are the underlying sheaves
+  -- of the line-bundle pull-backs by `InvertibleSheaf.pullback_obj_obj` (proved by `rfl`).
+  let e : ((InvertibleSheaf.pullback h).obj (F.pullback g).H).obj ≅ (F.pullback (h ≫ g)).H.obj :=
+    (Scheme.Modules.pullbackComp h g).app F.H.obj
+  refine InvertibleSheaf.projectiveMap_eq_of_iso _ _ _ _ _ e fun ⟨j⟩ ↦ ?_
+  fin_cases j
+  · simp only [Fin.zero_eta, pullback_y]
+    exact g.pullbackSectionsLE_comp_hom F.H.obj ⊤ h ⊤ g.preimage_top.ge h.preimage_top.ge F.y
+  · simp only [Fin.mk_one, Matrix.cons_val_one, pullback_w]
+    exact g.pullbackSectionsLE_comp_hom F.H.obj ⊤ h ⊤ g.preimage_top.ge h.preimage_top.ge F.w
 
 /-- The fibre of the pencil over the hyperplane of the first coordinate is the pull-back of the
 axis `Y`. On a thickening `D_m` it is the closed subscheme `K_{Y,m,1}`. -/
@@ -414,7 +470,7 @@ axis `Y`. On a thickening `D_m` it is the closed subscheme `K_{Y,m,1}`. -/
           inferInstance⟩ (Proj.polynomialCoordinateSection ⊤ ⟨0⟩)).comap (F.pencil g hg c) =
       (F.H.zeroIdealSheaf F.y).comap g := by
   rw [pencil, InvertibleSheaf.comap_zeroIdealSheaf_projectiveMap_coordinate, Matrix.cons_val_zero,
-    ← axis_y, zeroIdealSheaf_pullback_axis, axis_y]
+    zeroIdealSheaf_pullback_y]
 
 /-- The fibre of the pencil over the hyperplane of the second coordinate is the pull-back of the
 axis `W`. On a thickening `D_m` it is the closed subscheme `K_{W,m,1}`. -/
@@ -423,8 +479,8 @@ axis `W`. On a thickening `D_m` it is the closed subscheme `K_{W,m,1}`. -/
         ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) 1,
           inferInstance⟩ (Proj.polynomialCoordinateSection ⊤ ⟨1⟩)).comap (F.pencil g hg c) =
       (F.H.zeroIdealSheaf F.w).comap g := by
-  rw [pencil, InvertibleSheaf.comap_zeroIdealSheaf_projectiveMap_coordinate]
-  exact F.zeroIdealSheaf_pullback_axis g .w
+  rw [pencil, InvertibleSheaf.comap_zeroIdealSheaf_projectiveMap_coordinate, Matrix.cons_val_one,
+    Matrix.cons_val_fin_one, zeroIdealSheaf_pullback_w]
 
 end Pencil
 
