@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradien
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Cogeodesic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Hyperregular
+import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
 
 /-!
 # The Legendre transform of the mechanical Lagrangian of a metric
@@ -37,6 +38,8 @@ covector kinetic energy `‖p‖² / 2` of `Cogeodesic.lean` plus the potential.
   Hamiltonian is as smooth as the metric.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.kineticHamiltonian_eq_of_isMIntegralCurveOn`: the
   kinetic Hamiltonian is conserved along the integral curves of its Hamiltonian vector field.
+* `hamiltonianVectorField_kineticHamiltonian_zeroSection`, in the same namespace: this vector field
+  vanishes at the zero covectors.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiff_mechanicalLagrangian` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiff_mechanicalLagrangian_zero`: smoothness
   of mechanical and kinetic Lagrangians.
@@ -138,6 +141,53 @@ theorem kineticHamiltonian_eq_of_isMIntegralCurveOn (hk : k ≠ 0)
     |>.isHamiltonianVectorField_hamiltonianVectorField g.kineticHamiltonian)
     |>.apply_eq_of_isMIntegralCurveOn hs hδ
       (fun _ _ ↦ g.contMDiff_kineticHamiltonian.mdifferentiable hk _) ht₀ ht
+
+/-- **Zero covectors are critical points of the kinetic Hamiltonian** `½ g⁻¹(ξ, ξ)`, which is
+quadratic in `ξ`. -/
+@[simp]
+theorem mvfderiv_kineticHamiltonian_zeroSection (x : M) :
+    mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) g.kineticHamiltonian
+      (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x) = 0 := by
+  by_cases hd : MDifferentiableAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) g.kineticHamiltonian
+      (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x)
+  swap
+  · simp [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hd]
+  have hsmul (y : M) (ξ : TangentSpace I y →L[ℝ] ℝ) (t : ℝ) :
+      g.kineticHamiltonian ⟨y, t • ξ⟩ = t ^ 2 * g.kineticHamiltonian ⟨y, ξ⟩ := by
+    simp only [kineticHamiltonian_apply, ContinuousLinearMap.toLinearMap_smul, map_smul,
+      LinearMap.smul_apply, smul_eq_mul]
+    ring
+  ext w
+  obtain ⟨⟨u, ξ⟩, rfl⟩ := (Bundle.zeroSectionTangentEquiv (I := I) x).symm.surjective w
+  -- The Hamiltonian vanishes on the zero section.
+  have hhor := (mvfderiv_comp_apply x hd (mdifferentiableAt_zeroSection ℝ _) u).symm
+  have h0 : g.kineticHamiltonian ∘
+      zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) = fun _ ↦ 0 :=
+    funext fun y ↦ by simpa [zeroSection] using hsmul y 0 0
+  rw [h0, mvfderiv_const, zero_apply] at hhor
+  -- On the scalar line through a covector it is a multiple of `t ^ 2`.
+  have hline : MDifferentiableAt 𝓘(ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
+      (fun t : ℝ ↦ (⟨x, t • ξ⟩ : CotangentBundle I M)) 0 := by
+    simpa only [one_smul] using (TotalSpace.hasMFDerivAt_smul_curve (IB := I)
+      (⟨x, ξ⟩ : CotangentBundle I M) (hasDerivAt_id' (0 : ℝ))).mdifferentiableAt
+  have hver := (mvfderiv_comp_apply_of_eq (0 : ℝ) hd hline (by simp [zeroSection]) (1 : ℝ)).symm
+  have h1 : g.kineticHamiltonian ∘ (fun t : ℝ ↦ (⟨x, t • ξ⟩ : CotangentBundle I M)) =
+      fun t ↦ t ^ 2 * g.kineticHamiltonian ⟨x, ξ⟩ := funext (hsmul x ξ)
+  have hd1 : HasFDerivAt (fun t : ℝ ↦ t ^ 2 * g.kineticHamiltonian ⟨x, ξ⟩) (0 : ℝ →L[ℝ] ℝ) 0 := by
+    simpa using ((hasDerivAt_pow 2 (0 : ℝ)).mul_const _).hasFDerivAt
+  rw [h1, mvfderiv_eq_fderiv, hd1.fderiv, ContinuousLinearMap.zero_comp] at hver
+  rw [Bundle.zeroSectionTangentEquiv_symm_eq, map_add, Bundle.zeroSectionTangentEquiv_symm_inr,
+    hhor, zero_add, zero_apply]
+  -- The right-hand side of `hver` is the zero map of `ℝ` applied to `1`.
+  exact hver
+
+/-- **The Hamiltonian vector field of `½ g⁻¹(ξ, ξ)` vanishes at the zero covectors.** -/
+@[simp]
+theorem hamiltonianVectorField_kineticHamiltonian_zeroSection (x : M) :
+    (CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian
+      (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x) = 0 :=
+  CotangentBundle.isSymplectic_symplecticForm.isNondegenerate.hamiltonianVectorField_eq_zero_iff.2
+    (g.mvfderiv_kineticHamiltonian_zeroSection x)
 
 end KineticHamiltonian
 

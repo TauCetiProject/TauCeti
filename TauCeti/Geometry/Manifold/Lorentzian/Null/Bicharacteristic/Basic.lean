@@ -7,10 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialOperator.NormallyHyperbolic.Basic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.GeodesicSpray
-import TauCeti.Analysis.Calculus.TangentCone.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Maximal
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Existence
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # Null bicharacteristics and null geodesics
@@ -27,9 +24,11 @@ Suppose that the tangent bundle of `M` is boundaryless, for instance that `M` ha
 null bicharacteristics are the null geodesics, lifted to `T*M` by the metric: a curve
 `t ↦ (x(t), ξ(t))` is a null bicharacteristic exactly when `x` is a geodesic of the Levi-Civita
 connection with null velocity `x' = ξ^♯`. In particular the projection to `M` is an affinely
-parametrized null geodesic. If `M` is also Hausdorff, then, since `H` is conserved and the velocity
-of a geodesic vanishes nowhere or everywhere, an integral curve over an interval is a null
-bicharacteristic as soon as it meets the characteristic set.
+parametrized null geodesic.
+
+On every `M`, also with boundary, `H` is conserved and its Hamiltonian vector field vanishes at the
+zero covectors. So an integral curve over an interval is a null bicharacteristic as soon as it meets
+the characteristic set.
 
 The parameter sets are arbitrary sets with unique derivatives, so half-open and compact intervals
 are included.
@@ -155,11 +154,14 @@ theorem IsLeviCivitaConnection.isNullBicharacteristicOn_apply_curveVelocityWithi
   refine and_congr_right fun _ ↦ forall₂_congr fun t _ ↦ and_iff_right ?_
   exact (g.eq_sharp_iff _ _ _).2 fun _ ↦ rfl
 
-/-- **An integral curve which meets the characteristic set stays in it.** On a Hausdorff manifold
-with boundaryless tangent bundle, an integral curve of the kinetic Hamiltonian vector field on a
-preconnected parameter set whose covector is null at one parameter is a null bicharacteristic. -/
-theorem isNullBicharacteristicOn_of_isMIntegralCurveOn [T2Space M]
-    (hs : IsPreconnected s)
+end BoundarylessTangentBundle
+
+/-- **An integral curve which meets the characteristic set stays in it.** For a metric of class `C²`
+or better, an integral curve of the kinetic Hamiltonian vector field on a preconnected parameter set
+whose covector is null at one parameter is a null bicharacteristic. The manifold may have a boundary
+and need not be Hausdorff. -/
+theorem isNullBicharacteristicOn_of_isMIntegralCurveOn {k : ℕ∞ω}
+    {g : ContMDiffNondegenerateMetric (I := I) (M := M) k} (hk : 2 ≤ k) (hs : IsPreconnected s)
     (hδ : IsMIntegralCurveOn δ
       ((CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian) s)
     {t₀ : ℝ} (ht₀ : t₀ ∈ s)
@@ -167,25 +169,17 @@ theorem isNullBicharacteristicOn_of_isMIntegralCurveOn [T2Space M]
       ((δ t₀).snd : TangentSpace I (δ t₀).proj →ₗ[ℝ] ℝ)) :
     g.IsNullBicharacteristicOn δ s := by
   refine ⟨hδ, fun t ht ↦ ?_⟩
-  obtain rfl | hne := eq_or_ne t t₀
-  · exact h
-  have hu : UniqueDiffOn ℝ s := hs.uniqueDiffOn ht ht₀ hne
-  have hcov := g.isLeviCivitaConnection_leviCivitaConnection
-  have : ContMDiffCovariantDerivative g.leviCivitaConnection 1 :=
-    hcov.contMDiffCovariantDerivative (by simp) (by simp)
-  have hv {r : ℝ} (hr : r ∈ s) :=
-    curveVelocityWithin_proj_eq_sharp_of_isMIntegralCurveOn_kineticHamiltonian (hu r hr) hδ hr
   rw [isNull_dualForm_snd_iff] at h ⊢
-  refine ⟨(g.kineticHamiltonian_eq_of_isMIntegralCurveOn (by simp) hs hδ ht₀ ht).trans h.1,
-    fun h0 ↦ ?_⟩
-  -- The covector vanishes only where the velocity of the projected geodesic does.
-  refine (hcov.isGeodesicOn_proj_of_isMIntegralCurveOn_kineticHamiltonian hu
-    hδ).curveVelocityWithin_ne_zero hs ht₀ ht (fun h1 ↦ h.2 ?_) ?_
-  · rw [hv ht₀, map_eq_zero_iff _ (g.sharp _).injective] at h1
-    exact ContinuousLinearMap.coe_injective h1
-  · rw [hv ht, h0, ContinuousLinearMap.toLinearMap_zero, map_zero]
-
-end BoundarylessTangentBundle
+  refine ⟨(g.kineticHamiltonian_eq_of_isMIntegralCurveOn (two_pos.trans_le hk).ne' hs hδ ht₀
+    ht).trans h.1, fun h0 ↦ h.2 ?_⟩
+  -- The vector field vanishes at a zero covector, so an integral curve through one is constant.
+  have hδt : δ t = zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (δ t).proj :=
+    TotalSpace.ext rfl (heq_of_eq h0)
+  have hfield := CotangentBundle.isSymplectic_symplecticForm.isNondegenerate
+    |>.contMDiff_hamiltonianVectorField (n := 1) (by simp)
+      (g.contMDiff_kineticHamiltonian.of_le (by simpa [one_add_one_eq_two] using hk))
+  rw [hδ.apply_eq_of_eq_zero hs ht (hfield _)
+    (by rw [hδt]; exact g.hamiltonianVectorField_kineticHamiltonian_zeroSection _) ht₀, h0]
 
 /-- **Null bicharacteristics of a normally hyperbolic operator.** Let `P` be a normally hyperbolic
 operator of `g` on a bundle with nonzero fibres. The null bicharacteristics of `g` are the integral
