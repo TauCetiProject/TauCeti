@@ -9,14 +9,15 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.OneParameter
+public import TauCeti.RingTheory.Derivation.FormalFlow
+public import TauCeti.RingTheory.PowerSeries.EvalAt
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+import TauCeti.Analysis.Analytic.Basic
 import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Data.Nat.Choose.Cast
-import TauCeti.RingTheory.Derivation.FormalFlow
-import TauCeti.RingTheory.PowerSeries.EvalAt
 
 /-!
 # The convergent exponential of a tangent vector
@@ -51,6 +52,8 @@ If `D` is locally nilpotent, then the series is a finite sum, and the exponentia
 
 ## Main results
 
+* `TauCeti.Bialgebra.normedExp_apply_eq_evalAt`: the exponential as the value of the formal integral
+  curve.
 * `TauCeti.Bialgebra.hasSum_normedExp_apply`: the values of the exponential as sums of series.
 * `TauCeti.Bialgebra.normedExp_add`: the one-parameter law `exp((a + b) d) = exp(a d) * exp(b d)`.
 * `TauCeti.Bialgebra.normedExp_neg`: for an affine group, `exp(-b d)` is the inverse of `exp(b d)`.
@@ -150,11 +153,12 @@ noncomputable def normedExp (b : B) : WithConv (H →ₐ[𝕜] B) :=
         (summable_norm_coeff_formalCurve_smul_pow d b x)
         (summable_norm_coeff_formalCurve_smul_pow d b y)]
 
-/-- The exponential is the value at `b` of the formal integral curve. -/
-private theorem normedExp_apply_eq_evalAt (b : B) (h : H) :
+/-- The exponential is the value at `b` of the formal integral curve of the left-invariant
+derivation at the identity. -/
+theorem normedExp_apply_eq_evalAt (b : B) (h : H) :
     (normedExp d b).ofConv h = ((leftInvariantDerivation d).formalCurve
       (_root_.Bialgebra.counitAlgHom 𝕜 H) h).evalAt b :=
-  rfl
+  (rfl)
 
 /-- The value of the exponential at a function is the sum of its exponential series. -/
 theorem hasSum_normedExp_apply (b : B) (h : H) :
@@ -183,21 +187,15 @@ theorem normedExp_smul (c : 𝕜) (b : B) : normedExp (c • d) b = normedExp d 
 theorem hasDerivAt_normedExp_smul_apply (b : B) (h : H) :
     HasDerivAt (fun t : 𝕜 ↦ (normedExp d (t • b)).ofConv h)
       (CounitAlgebra.algEquivSelf 𝕜 H 𝕜 (d h) • b) 0 := by
-  let p : FormalMultilinearSeries 𝕜 𝕜 B := fun n ↦ ContinuousMultilinearMap.mkPiRing 𝕜 (Fin n)
-    (((n ! : 𝕜)⁻¹ * Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h)) • b ^ n)
-  have hcoeff (n : ℕ) : p.coeff n =
-      ((n ! : 𝕜)⁻¹ * Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h)) • b ^ n := by
-    simp only [p, FormalMultilinearSeries.coeff, ContinuousMultilinearMap.mkPiRing_apply,
-      Pi.one_apply, prod_const_one, one_smul]
-  have hp : HasFPowerSeriesAt (fun t : 𝕜 ↦ (normedExp d (t • b)).ofConv h) p 0 := by
-    refine hasFPowerSeriesAt_iff.2 (.of_forall fun t ↦ ?_)
-    convert hasSum_normedExp_apply d (t • b) h using 2 with n
-    · rw [hcoeff, smul_pow, smul_comm]
-    · rw [zero_add]
+  have hp := (hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum (x := (0 : 𝕜)) (a := fun n : ℕ ↦
+    ((n ! : 𝕜)⁻¹ * Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h)) • b ^ n)
+    (f := fun t : 𝕜 ↦ (normedExp d (t • b)).ofConv h) one_pos fun t _ ↦ by
+      simpa only [zero_add, smul_pow, smul_comm (t ^ _)] using
+        hasSum_normedExp_apply d (t • b) h).hasFPowerSeriesAt
   convert hp.hasDerivAt using 1
-  rw [FormalMultilinearSeries.apply_eq_prod_smul_coeff, prod_const_one, one_smul, hcoeff,
-    Function.iterate_one, counit_leftInvariantDerivation, Nat.factorial_one, Nat.cast_one, inv_one,
-    one_mul, pow_one]
+  rw [FormalMultilinearSeries.apply_eq_prod_smul_coeff, prod_const_one, one_smul,
+    coeff_mkPiRingSeries, Function.iterate_one, counit_leftInvariantDerivation, Nat.factorial_one,
+    Nat.cast_one, inv_one, one_mul, pow_one]
 
 end Ring
 
