@@ -42,8 +42,8 @@ over `E`. The elements of `Aˣ` that conjugate `t` to an element of `T` are thos
 
 ## Main results
 
-* `Subalgebra.weylDiscriminant_ne_zero_iff`: `D(t) ≠ 0` exactly when `t a - a t ∈ E` implies
-  `a ∈ E`.
+* `Subalgebra.weylDiscriminant_ne_zero_iff`: over a field, if `A ⧸ E` is finite-dimensional, then
+  `D(t) ≠ 0` exactly when `t a - a t ∈ E` implies `a ∈ E`.
 
 If `E` is commutative and `A` finite-dimensional over a field:
 
@@ -79,7 +79,7 @@ theorem le_comap_id_sub_mulLeftRight :
     (E.val_mem_of_mem_units t.property))
 
 /-- The **Weyl discriminant** `det (1 - Ad(t)⁻¹ | A ⧸ E)` of a unit `t` of `A` that lies in the
-subalgebra `E` together with its inverse. -/
+subalgebra `E` together with its inverse. It is `1` if `A ⧸ E` has no finite basis. -/
 noncomputable def weylDiscriminant : K :=
   LinearMap.det (E.toSubmodule.mapQ E.toSubmodule _ (E.le_comap_id_sub_mulLeftRight t))
 
@@ -216,6 +216,7 @@ section Conjugation
 
 variable [CommRing K] [Algebra K A] {E : Subalgebra K A} {t t' : E.toSubmonoid.units} {n : Aˣ}
 
+open scoped Pointwise in
 /-- The Weyl discriminant is invariant under conjugation by the units that stabilize `E`. -/
 theorem weylDiscriminant_conj_of_mem_conjStabilizer (hn : n ∈ E.toSubmodule.conjStabilizer)
     (h : n * t * n⁻¹ = (t' : Aˣ)) : E.weylDiscriminant t' = E.weylDiscriminant t := by
@@ -224,12 +225,8 @@ theorem weylDiscriminant_conj_of_mem_conjStabilizer (hn : n ∈ E.toSubmodule.co
   have he' (a : A) : e.symm a = (n⁻¹ : Aˣ) * a * n := by
     rw [LinearEquiv.symm_apply_eq, he]
     simp [mul_assoc]
-  have hmap : E.toSubmodule.map (e : A →ₗ[K] A) = E.toSubmodule := by
-    rw [Submodule.mem_conjStabilizer_iff] at hn
-    refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun a ha ↦ ?_) fun a ha ↦
-      ⟨e.symm a, ?_, e.apply_symm_apply a⟩
-    · simpa [he] using hn.1 a ha
-    · simpa [he'] using hn.2 a ha
+  have hmap : E.toSubmodule.map (e : A →ₗ[K] A) = E.toSubmodule :=
+    MulAction.mem_stabilizer_iff.1 (Submodule.mem_conjStabilizer_iff_toConjAct.1 hn)
   rw [weylDiscriminant_def, weylDiscriminant_def]
   refine Eq.trans (congrArg _ (Submodule.linearMap_qext _ (LinearMap.ext fun a ↦ ?_)))
     (LinearMap.det_conj _ (Submodule.Quotient.equiv E.toSubmodule E.toSubmodule e hmap))
@@ -257,9 +254,7 @@ theorem mem_conjStabilizer_of_weylDiscriminant_ne_zero (ht : E.weylDiscriminant 
 element of `T`, then `n` normalizes `T`. -/
 theorem mem_normalizer_units_of_weylDiscriminant_ne_zero (ht : E.weylDiscriminant t ≠ 0)
     (hn : n * t * n⁻¹ = (t' : Aˣ)) : n ∈ Subgroup.normalizer (E.toSubmonoid.units : Set Aˣ) :=
-  mem_normalizer_units_of_forall_conj_mem <|
-    Submodule.mem_conjStabilizer_iff_forall_mul_mul_inv_mem.1
-      (mem_conjStabilizer_of_weylDiscriminant_ne_zero ht hn)
+  E.conjStabilizer_le_normalizer_units (mem_conjStabilizer_of_weylDiscriminant_ne_zero ht hn)
 
 /-- If `E` is commutative, elements of `T` that are conjugate in `Aˣ` have the same Weyl
 discriminant. -/

@@ -319,7 +319,54 @@ private theorem conjProdFormula_of_normed {P : A →ₗ[K] E}
 
 end ChangeOfVariables
 
+section RegularNorm
+
+variable (K A : Type*) [NontriviallyNormedField K] [IsUltrametricDist K] [Ring A] [Algebra K A]
+  [FiniteDimensional K A]
+
 open scoped Matrix.Norms.Elementwise in
+/-- The norm on a finite-dimensional algebra `A` given by the largest matrix entry in the regular
+representation. -/
+private noncomputable abbrev regularNormedRing : NormedRing A :=
+  let _ : NormedRing (Matrix (Fin (Module.finrank K A)) (Fin (Module.finrank K A)) K) :=
+    Matrix.elementwiseNormedRing
+  .induced A _ (Algebra.leftMulMatrix (Module.finBasis K A)) (Algebra.leftMulMatrix_injective _)
+
+open scoped Matrix.Norms.Elementwise in
+private theorem regularNorm_def (a : A) :
+    @norm A (regularNormedRing K A).toNorm a = ‖Algebra.leftMulMatrix (Module.finBasis K A) a‖ :=
+  rfl
+
+open scoped Matrix.Norms.Elementwise in
+/-- `A` is a normed algebra for the norm of the regular representation. -/
+private noncomputable abbrev regularNormedAlgebra :
+    @NormedAlgebra K A _ (regularNormedRing K A).toSeminormedRing :=
+  let _ := regularNormedRing K A
+  { norm_smul_le r a := by
+      rw [regularNorm_def, map_smul, regularNorm_def]
+      exact norm_smul_le r _ }
+
+open scoped Matrix.Norms.Elementwise in
+private theorem isUltrametricDist_regularNormedRing :
+    @IsUltrametricDist A (regularNormedRing K A).toDist :=
+  let _ := regularNormedRing K A
+  IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm fun x y ↦ by
+    rw [regularNorm_def, map_add, regularNorm_def, regularNorm_def]
+    exact IsUltrametricDist.norm_add_le_max _ _
+
+/-- The norm of the regular representation induces the module topology. -/
+private theorem eq_regularNormedRing_topology [CompleteSpace K] [tA : TopologicalSpace A]
+    [IsModuleTopology K A] : tA = (regularNormedRing K A).toUniformSpace.toTopologicalSpace := by
+  let N := regularNormedRing K A
+  let _ := regularNormedAlgebra K A
+  have h : @IsModuleTopology K _ A _ _ N.toUniformSpace.toTopologicalSpace :=
+    let _ : TopologicalSpace A := N.toUniformSpace.toTopologicalSpace
+    isModuleTopologyOfFiniteDimensional
+  exact (_root_.eq_moduleTopology K A).trans
+    (@_root_.eq_moduleTopology K _ A _ _ N.toUniformSpace.toTopologicalSpace h).symm
+
+end RegularNorm
+
 /-- The statement of `Subalgebra.exists_isLocalHomeomorph_conj_prod` for a normed field. The module
 topology of `A` is that of the largest matrix entry in the regular representation. -/
 private theorem conjProdFormula_of_normedField {K A : Type*} [NontriviallyNormedField K]
@@ -327,25 +374,11 @@ private theorem conjProdFormula_of_normedField {K A : Type*} [NontriviallyNormed
     [FiniteDimensional K A] [tA : TopologicalSpace A] [IsModuleTopology K A]
     {E : Subalgebra K A} [IsMulCommutative E] {P : A →ₗ[K] E}
     (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) (g : A) : ConjProdFormula P g := by
-  let b := Module.finBasis K A
-  let _ : NormedRing (Matrix (Fin (Module.finrank K A)) (Fin (Module.finrank K A)) K) :=
-    Matrix.elementwiseNormedRing
-  let N : NormedRing A := NormedRing.induced A _ (Algebra.leftMulMatrix b)
-    (Algebra.leftMulMatrix_injective b)
-  let _ : NormedAlgebra K A :=
-    { norm_smul_le := fun r a ↦ by
-        refine (congrArg norm (map_smul (Algebra.leftMulMatrix b) r a)).trans_le ?_
-        exact norm_smul_le r (Algebra.leftMulMatrix b a) }
-  have hmod : @IsModuleTopology K _ A _ _ N.toUniformSpace.toTopologicalSpace :=
-    let _ : TopologicalSpace A := N.toUniformSpace.toTopologicalSpace
-    isModuleTopologyOfFiniteDimensional
-  have hA : tA = N.toUniformSpace.toTopologicalSpace :=
-    (_root_.eq_moduleTopology K A).trans
-      (@_root_.eq_moduleTopology K _ A _ _ N.toUniformSpace.toTopologicalSpace hmod).symm
+  let N := regularNormedRing K A
+  let _ := regularNormedAlgebra K A
+  have hA := eq_regularNormedRing_topology K A
   subst hA
-  have : IsUltrametricDist A := IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm
-    fun x y ↦ (congrArg norm (map_add (Algebra.leftMulMatrix b) x y)).trans_le
-      (IsUltrametricDist.norm_add_le_max _ _)
+  have := isUltrametricDist_regularNormedRing K A
   have : CompleteSpace A := FiniteDimensional.completeSpace K A
   exact conjProdFormula_of_normed hPl g
 

@@ -218,10 +218,9 @@ private theorem exists_partition [MeasurableSpace Aˣ] [BorelSpace Aˣ] {P : A �
     MeasurableSet.disjointed fun n ↦ (hV _).measurableSet, fun n s x ↦ ?_,
     fun n x hx ↦ disjointed_subset _ n hx, fun F x ↦ ?_⟩
   · simp only [disjointed_eq_inter_compl, mem_inter_iff, mem_iInter, mem_compl_iff, hVs]
-  · obtain ⟨n, hn⟩ := mem_iUnion.1 ((iUnion_disjointed (f := fun n ↦ V (g n))).symm ▸
-      hg (mem_univ x))
-    rw [tsum_eq_single n fun m hm ↦ indicator_of_notMem (fun hx ↦
-      (disjoint_disjointed (fun n ↦ V (g n)) hm).le_bot ⟨hx, hn⟩) F, indicator_of_mem hn]
+  · have h := congrFun
+      (indicator_iUnion_of_pairwise_disjoint _ (disjoint_disjointed fun n ↦ V (g n)) F) x
+    rwa [iUnion_disjointed, univ_subset_iff.1 hg, indicator_univ, eq_comm] at h
 
 section Formula
 
