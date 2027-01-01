@@ -51,7 +51,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
 In the namespace `TauCeti.SmoothTwoForm`:
 
 * `hamiltonianGrading_eq_of_nonempty_rigidCappingSpace`: the grading of the output.
-* `rigidCappingSpace_vadd` and `cappingCount_vadd`: the recapping laws.
+* `rigidCappingSpace_vadd_vadd` and `cappingCount_vadd_vadd`: the recapping laws.
 * `finite_setOf_cappingCount_ne_zero_and_area_lt`: finitely many classes with a nonzero count below
   every area level, for the capping family.
 
@@ -172,7 +172,7 @@ variable (hσ hc hHs hHouts P K J κ κ' A)
 /-- **The recapping law of the rigid spaces.** The rigid pairs of class `A` relative to the cap
 classes `B + κ` and `B' + κ'` are those of class `A + B - B'` relative to `κ` and `κ'`. -/
 @[simp]
-theorem rigidCappingSpace_vadd (B B' : SphericalPeriodGroup a ch) :
+theorem rigidCappingSpace_vadd_vadd (B B' : SphericalPeriodGroup a ch) :
     rigidCappingSpace hσ hc hHs hHouts P K J (B +ᵥ κ) (B' +ᵥ κ') A =
       rigidCappingSpace hσ hc hHs hHouts P K J κ κ' (A + B - B') := by
   ext f
@@ -184,10 +184,10 @@ theorem rigidCappingSpace_vadd (B B' : SphericalPeriodGroup a ch) :
 /-- **The recapping law of the counts.** The count in the class `A` relative to the cap classes
 `B + κ` and `B' + κ'` is the count in the class `A + B - B'` relative to `κ` and `κ'`. -/
 @[simp]
-theorem cappingCount_vadd (B B' : SphericalPeriodGroup a ch) :
+theorem cappingCount_vadd_vadd (B B' : SphericalPeriodGroup a ch) :
     cappingCount hσ hc hHs hHouts P K J (B +ᵥ κ) (B' +ᵥ κ') A =
       cappingCount hσ hc hHs hHouts P K J κ κ' (A + B - B') := by
-  rw [cappingCount_def, cappingCount_def, rigidCappingSpace_vadd]
+  rw [cappingCount_def, cappingCount_def, rigidCappingSpace_vadd_vadd]
 
 end Recapping
 

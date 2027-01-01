@@ -169,11 +169,14 @@ theorem hamiltonianAction_le_of_cappingKernel_ne_zero {B : Puncture → ℝ}
   obtain ⟨f, hf⟩ := nonempty_rigidCappingSpace_of_cappingKernel_ne_zero h
   obtain ⟨hf, u, hu, -, huA, -⟩ := mem_rigidCappingSpace.1 hf
   have hL : 4 < f.1 := hP hf
-  have := hu.hamiltonianAction_le_add_area_cappingClass_add (T₀ := max T₀ 1) hL hσ ha hH hHs
-    (hJ.contDiffOn hL) (hJ.tames hL)
+  -- The energy is nonnegative and, by the uniform energy cutoff, at most the action difference
+  -- plus the constant, as the class vanishes.
+  have h := hu.setIntegral_floerEnergyDensity_plumbedPerturbation_le (T₁ := max T₀ 1) hL hσ ha hH
+    hHs (hJ.contDiffOn hL) (hJ.tames hL)
     (fun s t x hs ↦ congrFun (hJ.apply_endChart_zero hL hs t) x) (Jinf := fun t ↦ Jr inf (-t))
     (fun s t x hs ↦ congrFun (hJ.apply_endChart_inf hL hs t) x) hB p.2 p'.2
-  rwa [huA, map_zero, add_zero] at this
+  rw [huA, map_zero, add_zero] at h
+  linarith [hu.setIntegral_floerEnergyDensity_nonneg hσ.isNondegenerate (hJ.tames hL)]
 
 include ha in
 /-- The coefficients of the capping operator satisfy the action bound of
@@ -214,7 +217,7 @@ theorem cappingKernel_vadd_right (B : SphericalPeriodGroup a ch) :
       cappingCount hσ hc (hHs zero) (hHs inf) P
         (plumbedPerturbation (Pi.single inf (H one)) H one) J κ κ' (-B) := by
   simpa [cappingKernel_def] using congrArg (Nat.cast (R := ZMod 2))
-    (cappingCount_vadd hσ hc (hHs zero) (hHs inf) P
+    (cappingCount_vadd_vadd hσ hc (hHs zero) (hHs inf) P
       (plumbedPerturbation (Pi.single inf (H one)) H one) J κ κ' 0 0 B)
 
 end Recapping

@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Center
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.ModuliSpace
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Defs
-import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere.Class
+import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping.Perturbation
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass.LoopLimit
@@ -31,14 +31,20 @@ attaches to `u` and cap classes `κ` of `x` and `κ'` of `y`
 * the index `2 c₁(A) + μ(x, κ) - μ(y, κ')`, for the gradings `μ` of capped orbits, which is the
   expected dimension of the space of solutions near `u`. It does not depend on the caps.
 
+For a solution `u` of the Floer equation of a perturbation `K` which is `H_r(t) dt` far out on the
+ends `0` and `∞` and vanishes near the capped puncture, the file proves that the loops of `u`
+converge in `C¹` at the three punctures, the energy identity
+
+`E(u) = 𝒜(x, κ) - 𝒜(y, κ') + area(A) - ∫ R_K(u)`,
+
+where `R_K` is the curvature of `K`, and the action estimate `𝒜(y, κ') ≤ 𝒜(x, κ) + area(A) + C`
+when the integrated curvature is at least `-C`.
+
 The *capping family* consists of the Floer data `K_L`, `L > 4`, on the capped plane which plumb the
 negative plane with Hamiltonian `H_1` into the input end `1` of the pair of pants with Hamiltonians
-`H_r`, along a neck of length `L`. For its solutions the file proves the energy identity
-
-`E(u) = 𝒜(x, κ) - 𝒜(y, κ') + area(A) - ∫ R_{K_L}(u)`
-
-and, as the curvatures `R_{K_L}` have integrals bounded uniformly in `L`, the action estimate
-`𝒜(y, κ') ≤ 𝒜(x, κ) + area(A) + C` with a constant `C` which does not depend on `L`.
+`H_r`, along a neck of length `L`. As the curvatures `R_{K_L}` have integrals bounded uniformly in
+`L`, the energies of its solutions are bounded by `𝒜(x, κ) - 𝒜(y, κ') + area(A) + C` with a
+constant `C` which does not depend on `L`.
 
 ## Main definitions
 
@@ -53,10 +59,13 @@ In the namespace `TauCeti.SmoothTwoForm.IsFloerPuncturedSphere`:
 
 * `cappingClass_vadd_vadd`: the recapping law of the class.
 * `cappingIndex_eq_cappingIndex`: the index does not depend on the caps.
-* `hasLoopLimit_of_capping`: the loops of a solution of the capping family converge in `C¹` at the
-  three punctures `0`, `1` and `∞`.
+* `hasLoopLimit_of_capping`: the loops of a solution converge in `C¹` at the three punctures `0`,
+  `1` and `∞`.
 * `setIntegral_floerEnergyDensity_eq_action_sub_action_of_capping`: the energy identity.
+* `setIntegral_floerEnergyDensity_le_of_capping`: the energy cutoff.
 * `hamiltonianAction_le_add_area_cappingClass_add`: the action estimate.
+* `setIntegral_floerEnergyDensity_plumbedPerturbation_le`: the energy cutoff of the capping family,
+  uniformly in the neck length.
 
 ## References
 
@@ -78,58 +87,17 @@ namespace TauCeti.Floer
 
 open TauCeti.ThricePuncturedSphere.Puncture
 
-/-- The pair of pants lies in the capped plane `ℂ ∖ {0}`. -/
-theorem thricePuncturedSphereReal_subset_movingEndsDomain_zero :
-    thricePuncturedSphereReal ⊆ movingEndsDomain fun _ : Unit ↦ 0 :=
-  fun _ hz _ ↦ hz.1
-
-/-- The puncture `1` of the pair of pants lies in the capped plane `ℂ ∖ {0}`. -/
-theorem equivRealProdCLM_endCenter_one_mem_movingEndsDomain_zero :
-    equivRealProdCLM one.endCenter ∈ movingEndsDomain fun _ : Unit ↦ 0 := by
-  simp
-
-/-- Up to the null set `{1}`, the capped plane `ℂ ∖ {0}` is the pair of pants. -/
-theorem movingEndsDomain_zero_ae_eq_thricePuncturedSphereReal :
-    (movingEndsDomain fun _ : Unit ↦ 0) =ᵐ[volume] thricePuncturedSphereReal :=
-  Filter.eventuallyEqSet_iff.2 <| ae_mem_thricePuncturedSphereReal.mono fun _ hz ↦
-    iff_of_true (thricePuncturedSphereReal_subset_movingEndsDomain_zero hz) hz
-
-/-- The input end of the capped plane `ℂ ∖ {0}` is the end `0` of the pair of pants. -/
-theorem realChart_zero_add_one_mul_cylindricalEndLift_zero :
-    realChart (fun z ↦ (0 : ℂ) + 1 * zero.cylindricalEndLift z) = endChart zero := by
-  funext z
-  rw [← realChart_add_mul_endChart_zero, TauCeti.Complex.realChart_zero_add_one_mul]
-
-variable {M : Type*} {H : Puncture → ℝ → M → ℝ} {L : ℝ}
-
-/-- On the input end `0` and on the output end `∞`, beyond the height `L`, the datum of the capping
-family is `H_r(t) dt`, read through the end lift. -/
-theorem plumbedPerturbation_single_inf_one_cylindricalEndLift (hL : 2 < L) {r : Puncture}
-    (hr : r ≠ one) (hH : Periodic (H r) 1) {z : ℂ} (hz : L ≤ r.endSign * z.re) (x : M) (v : ℂ) :
-    plumbedPerturbation (Pi.single inf (H one)) H one L (r.cylindricalEndLift z) x
-      (deriv r.cylindricalEndLift z * v) = v.im * H r z.im x := by
-  rw [plumbedPerturbation_single_inf_eq_smul_endAngularForm (by decide) hL r
-      (by rwa [re_endCoord_cylindricalEndLift]), update_of_ne hr, smul_apply,
-    endAngularForm_cylindricalEndLift, apply_im_endCoord_cylindricalEndLift hH, smul_eq_mul,
+/-- On an end `r` on which `K` is `h(t) dt` beyond the height `T₀`, the pullback of `K` along the
+end lift sends `v` to `Im v · h(t)`. -/
+private theorem apply_cylindricalEndLift_of_eq_smul_endAngularForm {M : Type*}
+    {K : ℂ → M → ℂ →L[ℝ] ℝ} {h : ℝ → M → ℝ} {r : Puncture} {T₀ : ℝ}
+    (hK : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K w x = h (r.endCoord w).im x • r.endAngularForm w)
+    (hh : Periodic h 1) {z : ℂ} (hz : T₀ ≤ r.endSign * z.re) (x : M) (v : ℂ) :
+    K (r.cylindricalEndLift z) x (deriv r.cylindricalEndLift z * v) = v.im * h z.im x := by
+  rw [hK _ x (by rwa [re_endCoord_cylindricalEndLift]), smul_apply,
+    endAngularForm_cylindricalEndLift, apply_im_endCoord_cylindricalEndLift hh, smul_eq_mul,
     mul_comm]
-
-/-- The datum of the capping family at a neck length `L > 4` is smooth on the capped plane
-`ℂ ∖ {0}`, in real coordinates. -/
-theorem contMDiffAt_plumbedPerturbation_of_mem_movingEndsDomain_zero {E G : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G] {I : ModelWithCorners ℝ E G}
-    [TopologicalSpace M] [ChartedSpace G M] {n : ℕ∞} (hH : ∀ r, Periodic (H r) 1)
-    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (H r))) (hL : 4 < L) :
-    ∀ z ∈ movingEndsDomain fun _ : Unit ↦ 0, ∀ (x : M) (v : ℂ),
-      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry fun z x ↦
-        plumbedPerturbation (Pi.single inf (H one)) H one L (equivRealProdCLM.symm z) x v)
-        (z, x) := by
-  intro z hz x v
-  have hφ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ, ℂ).prod I) n
-      fun p : (ℝ × ℝ) × M ↦ (equivRealProdCLM.symm p.1, p.2) :=
-    (equivRealProdCLM.symm.contDiff.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
-  exact ((contMDiffAt_plumbedPerturbation_single_inf (by decide) hH hHs hL
-    (eq_endCenter_one_or_of_ne_zero (hz ())) x).comp (z, x) hφ.contMDiffAt).clm_apply
-      contMDiffAt_const
 
 end TauCeti.Floer
 
@@ -317,98 +285,109 @@ end Index
 section Energy
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M]
-  {H : Puncture → ℝ → M → ℝ} {L T₀ : ℝ}
+  {H : Puncture → ℝ → M → ℝ} {T₀ T₁ : ℝ}
   {J₀ Jinf : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-/-- **The loops of a solution of the capping family converge in `C¹`.** Let `u` solve the member at
-the neck length `L > 4` of the capping family in a closed manifold, for almost complex structures
-which are smooth and tame on the capped plane and depend only on the angle beyond the height `T₀` of
-the ends. Then the loops of `u` converge in `C¹` to its input orbit at the puncture `0`, to the
-constant loop at `u(1)` at the capped puncture `1`, and to its output orbit at `∞`. -/
+/-- **The loops of a Floer solution on the capped plane converge in `C¹`.** Let `u` solve the Floer
+equation on the capped plane `ℂ ∖ {0}` in a closed manifold, for a smooth perturbation `K` which
+beyond the height `T₀` of the ends `0` and `∞` of the pair of pants is `H_r(t) dt`, for smooth
+Hamiltonians of period one, and for almost complex structures which are smooth and tame on the
+capped plane and depend only on the angle beyond the height `T₁` of these ends. Then the loops of
+`u` converge in `C¹` to its input orbit at the puncture `0`, to the constant loop at `u(1)` at the
+capped puncture `1` (which holds for every solution,
+`TauCeti.Floer.hasLoopLimit_comp_endChart_of_contMDiffAt`), and to its output orbit at `∞`. -/
 theorem hasLoopLimit_of_capping {x y : ℝ → M}
-    (hu : IsFloerPuncturedSphere σ (fun _ : Unit ↦ 0) (fun _ ↦ 1)
-      (plumbedPerturbation (Pi.single inf (H one)) H one L) J (fun _ ↦ x) y u)
-    (hL : 4 < L) (hω : σ.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H q)))
+    (hu : IsFloerPuncturedSphere σ (fun _ : Unit ↦ 0) (fun _ ↦ 1) K J (fun _ ↦ x) y u)
+    (hω : σ.IsNondegenerate)
+    (hK : ∀ z ∈ movingEndsDomain fun _ : Unit ↦ 0, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+        (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
+    (hKH : ∀ r ≠ one, ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K w x = H r (r.endCoord w).im x • r.endAngularForm w)
+    (hH : ∀ r, Periodic (H r) 1)
+    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H r)))
     (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
       ((movingEndsDomain fun _ : Unit ↦ 0) ×ˢ (extChartAt I α).target))
     (hJt : ∀ z ∈ movingEndsDomain fun _ : Unit ↦ 0, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
-    (hJ₀ : ∀ s t x, T₀ ≤ s → J (endChart zero (s, t)) x = J₀ t x)
-    (hJinf : ∀ s t x, T₀ ≤ s → J (endChart inf (-s, t)) x = Jinf t x) :
+    (hJ₀ : ∀ s t x, T₁ ≤ s → J (endChart zero (s, t)) x = J₀ t x)
+    (hJinf : ∀ s t x, T₁ ≤ s → J (endChart inf (-s, t)) x = Jinf t x) :
     HasLoopLimit I (u ∘ endChart zero) x ∧
       HasLoopLimit I (u ∘ endChart one) (fun _ ↦ u (equivRealProdCLM one.endCenter)) ∧
       HasLoopLimit I (fun z ↦ u (endChart inf (-z.1, z.2))) y := by
-  have hK := contMDiffAt_plumbedPerturbation_of_mem_movingEndsDomain_zero (n := ⊤) hH hHs hL
-  refine ⟨?_, ?_, ?_⟩
-  · have h := (hu.mem_periodicSolutions_and_hasLoopLimit_input (T₀ := max L T₀) (i := ()) hω hK hJ
-      hJt one_ne_zero (fun z x v hz ↦ by
-        simpa using plumbedPerturbation_single_inf_one_cylindricalEndLift (H := H) (r := zero)
-          (by linarith) (by decide) (hH zero) (by simpa using (le_max_left _ _).trans hz) x v)
+  refine ⟨?_, hasLoopLimit_comp_endChart_of_contMDiffAt
+    (hu.contMDiffOn_one.mono thricePuncturedSphereReal_subset_movingEndsDomain_zero) (by decide)
+    hu.contMDiffAt_endCenter_one, ?_⟩
+  · have h := (hu.mem_periodicSolutions_and_hasLoopLimit_input (T₀ := max T₀ T₁) (i := ()) hω hK
+      hJ hJt one_ne_zero (fun z x v hz ↦ by
+        simpa using apply_cylindricalEndLift_of_eq_smul_endAngularForm (hKH zero (by decide))
+          (hH zero) (by simpa using (le_max_left _ _).trans hz) x v)
       (hH zero) (hHs zero) (Jq := J₀) fun s t x hs ↦ by
         rw [realChart_zero_add_one_mul_cylindricalEndLift_zero]
         exact hJ₀ s t x ((le_max_right _ _).trans hs)).2
     rwa [realChart_zero_add_one_mul_cylindricalEndLift_zero] at h
-  · obtain ⟨Φ, hΦ, hs, hv⟩ :=
-      exists_partialDiffeomorph_eventually_forall_mem_and_norm_le hu.contMDiffAt_endCenter_one
-    have h := HasLoopLimit.of_partialDiffeomorph (contMDiffOn_comp_endChart_of_ne_inf
-      (hu.contMDiffOn_one.mono thricePuncturedSphereReal_subset_movingEndsDomain_zero)
-      (by decide)) contDiff_const (fun _ ↦ rfl) (fun _ ↦ Φ.map_source hΦ) hs hv
-    rwa [show (Φ.symm ∘ fun _ : ℝ ↦ Φ (u (equivRealProdCLM one.endCenter))) = fun _ ↦ _ from
-      funext fun _ ↦ Φ.left_inv hΦ] at h
-  · exact (hu.mem_periodicSolutions_and_hasLoopLimit_output (T₀ := max L T₀) hω hK hJ hJt
-      (fun z x v hz ↦ plumbedPerturbation_single_inf_one_cylindricalEndLift (by linarith)
-        (by decide) (hH inf) (by rw [endSign_inf]; linarith [le_max_left L T₀]) x v)
+  · exact (hu.mem_periodicSolutions_and_hasLoopLimit_output (T₀ := max T₀ T₁) hω hK hJ hJt
+      (fun z x v hz ↦ apply_cylindricalEndLift_of_eq_smul_endAngularForm (hKH inf (by decide))
+        (hH inf) (by rw [endSign_inf]; linarith [le_max_left T₀ T₁]) x v)
       (hH inf) (hHs inf) fun s t x hs ↦ hJinf s t x ((le_max_right _ _).trans hs)).2
 
 variable {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
   {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H zero t)) 1}
   {y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H inf t)) 1}
-  (hu : IsFloerPuncturedSphere σ (fun _ : Unit ↦ 0) (fun _ ↦ 1)
-    (plumbedPerturbation (Pi.single inf (H one)) H one L) J (fun _ ↦ x.val) y.val u)
-  (hL : 4 < L) (hσ : σ.IsSymplectic)
+  (hu : IsFloerPuncturedSphere σ (fun _ : Unit ↦ 0) (fun _ ↦ 1) K J (fun _ ↦ x.val) y.val u)
+  (hσ : σ.IsSymplectic)
   (ha : ∀ p b, a (hurewiczIntHom M p 1 b) = sphereIntegralHom p hσ₁ hdσ b)
-  (hH : ∀ q, Periodic (H q) 1)
-  (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H q)))
+  (hK : ∀ z ∈ movingEndsDomain fun _ : Unit ↦ 0, ∀ (x : M) (v : ℂ),
+    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
+  (hKH : ∀ r ≠ one, ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+    K w x = H r (r.endCoord w).im x • r.endAngularForm w)
+  (hK₁ : ∀ w x, T₀ ≤ (one.endCoord w).re → K w x = 0)
+  (hH : ∀ r, Periodic (H r) 1)
+  (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H r)))
   (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
     ((movingEndsDomain fun _ : Unit ↦ 0) ×ˢ (extChartAt I α).target))
   (hJt : ∀ z ∈ movingEndsDomain fun _ : Unit ↦ 0, ∀ x,
     (hσ.isNondegenerate.symplecticFormAt x).Tames (J z x))
-  (hJ₀ : ∀ s t x, T₀ ≤ s → J (endChart zero (s, t)) x = J₀ t x)
-  (hJinf : ∀ s t x, T₀ ≤ s → J (endChart inf (-s, t)) x = Jinf t x)
+  (hJ₀ : ∀ s t x, T₁ ≤ s → J (endChart zero (s, t)) x = J₀ t x)
+  (hJinf : ∀ s t x, T₁ ≤ s → J (endChart inf (-s, t)) x = Jinf t x)
 
-include hL hH hJ hJt hJ₀ hJinf
+include hK hKH hK₁ hH hJ hJt hJ₀ hJinf
 
-/-- **The energy identity of the capping family at capped orbits.** The energy over the capped plane
-of a solution `u` of the member at `L > 4` is `𝒜(x, κ) - 𝒜(y, κ') + area(A) - ∫ R(u)`, where `A` is
-the class of `u` relative to the cap classes `κ` and `κ'` of its orbits and `R` is the curvature of
-the datum of the member. -/
+/-- **The energy identity on the capped plane at capped orbits.** Let `u` be a Floer solution on the
+capped plane `ℂ ∖ {0}` in a closed symplectic manifold, for a smooth perturbation `K` which beyond
+the height `T₀` is `H_r(t) dt` on the ends `r = 0` and `r = ∞` of the pair of pants and vanishes on
+the end of the capped puncture `1`, and for smooth tame almost complex structures which depend only
+on the angle beyond the height `T₁` of the ends. Then the energy of `u` is
+`𝒜(x, κ) - 𝒜(y, κ') + area(A) - ∫ R_K(u)`, where `A` is the class of `u` relative to the cap classes
+`κ` and `κ'` of its orbits and `R_K` is the curvature of `K`. -/
 theorem setIntegral_floerEnergyDensity_eq_action_sub_action_of_capping (κ : OrbitCapClass a ch x)
     (κ' : OrbitCapClass a ch y) :
     ∫ z in movingEndsDomain fun _ : Unit ↦ 0, σ.floerEnergyDensity
-        (fun z x ↦ plumbedPerturbation (Pi.single inf (H one)) H one L
-          (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ plumbedPerturbation (Pi.single inf (H one)) H one L
-          (equivRealProdCLM.symm z) x Complex.I) u z =
+        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z =
       CappedOrbit.hamiltonianAction hσ ha (hHs zero) ⟨x, κ⟩ -
         CappedOrbit.hamiltonianAction hσ ha (hHs inf) ⟨y, κ'⟩ +
         PeriodGroup.area _ _ (hu.cappingClass κ κ') -
         ∫ z in movingEndsDomain fun _ : Unit ↦ 0, σ.hamiltonianCurvature
-          (fun z x ↦ plumbedPerturbation (Pi.single inf (H one)) H one L
-            (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ plumbedPerturbation (Pi.single inf (H one)) H one L
-            (equivRealProdCLM.symm z) x Complex.I) z (u z) := by
+          (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z) := by
   have hω := hσ.isNondegenerate
-  have hK := contMDiffAt_plumbedPerturbation_of_mem_movingEndsDomain_zero (n := ⊤) hH hHs hL
   have hS := thricePuncturedSphereReal_subset_movingEndsDomain_zero
-  obtain ⟨h₀, h₁, h⟩ := hu.hasLoopLimit_of_capping hL hω hH hHs hJ hJt hJ₀ hJinf
+  obtain ⟨h₀, h₁, h⟩ := hu.hasLoopLimit_of_capping hω hK hKH hH hHs hJ hJt hJ₀ hJinf
+  -- On the pair of pants `K` is cylindrical on all three ends, with Hamiltonian `0` at the end `1`.
+  have hKH' (r : Puncture) (w : ℂ) (x : M) (hw : T₀ ≤ r.endSign * (r.endCoord w).re) :
+      K w x = update H one 0 r (r.endCoord w).im x • r.endAngularForm w := by
+    rcases eq_or_ne r one with rfl | hr
+    · rw [update_self, Pi.zero_apply, Pi.zero_apply, zero_smul]
+      exact hK₁ w x (by simpa using hw)
+    · rw [update_of_ne hr]
+      exact hKH r hr w x hw
   have hcap := exists_isSmoothBasedCap_orbitLoop
     (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs zero)) x
   have hcap' := exists_isSmoothBasedCap_orbitLoop
     (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs inf)) y
   have e := hω.integral_floerEnergyDensity_eq_action_add_action_sub_action_of_hasLoopLimit
-    (H := update H one 0) (T₀ := L) (fun z hz x v ↦ (hK z (hS hz) x v).of_le (by simp))
-    (fun r w x hw ↦ plumbedPerturbation_single_inf_eq_smul_endAngularForm (by decide)
-      (by linarith) r hw x)
+    (H := update H one 0) (fun z hz x v ↦ (hK z (hS hz) x v).of_le (by simp)) hKH'
     (forall_update_zero (P := fun f ↦ Periodic f 1) (fun _ ↦ rfl) hH one)
     (forall_update_zero (P := fun f ↦ ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry f))
       contMDiff_const (fun r ↦ (hHs r).of_le (by simp)) one)
@@ -426,22 +405,93 @@ theorem setIntegral_floerEnergyDensity_eq_action_sub_action_of_capping (κ : Orb
     hu.cappingClass_def]
   simp only [CappedOrbit.hamiltonianAction, CappedOrbit.action_def]
 
-/-- **The action estimate for the capping family.** If `|H_r| ≤ B r` for the Hamiltonians of the
-three ends, then a solution of the member at `L > 4` with orbits `x` and `y` and class `A` relative
-to the cap classes `κ` and `κ'` satisfies
-`𝒜(y, κ') ≤ 𝒜(x, κ) + area(A) + (B 1 + ∑ r, B r)`. The constant does not depend on `L`. -/
-theorem hamiltonianAction_le_add_area_cappingClass_add {B : Puncture → ℝ}
-    (hB : ∀ r t x, |H r t x| ≤ B r) (κ : OrbitCapClass a ch x) (κ' : OrbitCapClass a ch y) :
+/-- **The energy cutoff on the capped plane.** For a Floer solution `u` on the capped plane as in
+`setIntegral_floerEnergyDensity_eq_action_sub_action_of_capping`, whose integrated curvature is at
+least `-C`, the energy is at most `𝒜(x, κ) - 𝒜(y, κ') + area(A) + C`, where `A` is the class of `u`
+relative to the cap classes `κ` and `κ'`. -/
+theorem setIntegral_floerEnergyDensity_le_of_capping {C : ℝ}
+    (hC : -C ≤ ∫ z in movingEndsDomain fun _ : Unit ↦ 0, σ.hamiltonianCurvature
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z))
+    (κ : OrbitCapClass a ch x) (κ' : OrbitCapClass a ch y) :
+    ∫ z in movingEndsDomain fun _ : Unit ↦ 0, σ.floerEnergyDensity
+        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z ≤
+      CappedOrbit.hamiltonianAction hσ ha (hHs zero) ⟨x, κ⟩ -
+        CappedOrbit.hamiltonianAction hσ ha (hHs inf) ⟨y, κ'⟩ +
+        PeriodGroup.area _ _ (hu.cappingClass κ κ') + C := by
+  rw [hu.setIntegral_floerEnergyDensity_eq_action_sub_action_of_capping hσ ha hK hKH hK₁ hH hHs hJ
+    hJt hJ₀ hJinf κ κ']
+  linarith
+
+/-- **The action estimate on the capped plane.** For a Floer solution `u` on the capped plane as in
+`setIntegral_floerEnergyDensity_eq_action_sub_action_of_capping`, whose integrated curvature is at
+least `-C`, and all cap classes `κ` and `κ'` of its orbits, `𝒜(y, κ') ≤ 𝒜(x, κ) + area(A) + C`,
+where `A` is the class of `u` relative to `κ` and `κ'`. -/
+theorem hamiltonianAction_le_add_area_cappingClass_add {C : ℝ}
+    (hC : -C ≤ ∫ z in movingEndsDomain fun _ : Unit ↦ 0, σ.hamiltonianCurvature
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z))
+    (κ : OrbitCapClass a ch x) (κ' : OrbitCapClass a ch y) :
     CappedOrbit.hamiltonianAction hσ ha (hHs inf) ⟨y, κ'⟩ ≤
       CappedOrbit.hamiltonianAction hσ ha (hHs zero) ⟨x, κ⟩ +
-        PeriodGroup.area _ _ (hu.cappingClass κ κ') + (B one + ∑ r, B r) := by
-  have h := hu.setIntegral_floerEnergyDensity_eq_action_sub_action_of_capping hL hσ ha hH hHs hJ hJt
-    hJ₀ hJinf κ κ'
-  have hC := σ.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_le
-    (q := one) (by decide) hH (fun r ↦ (hHs r).of_le (by simp)) hB hL u
-    (movingEndsDomain fun _ : Unit ↦ 0)
-  linarith [hu.setIntegral_floerEnergyDensity_nonneg hσ.isNondegenerate hJt, (abs_le.1 hC).1]
+        PeriodGroup.area _ _ (hu.cappingClass κ κ') + C := by
+  linarith [hu.setIntegral_floerEnergyDensity_le_of_capping hσ ha hK hKH hK₁ hH hHs hJ hJt hJ₀
+    hJinf hC κ κ', hu.setIntegral_floerEnergyDensity_nonneg hσ.isNondegenerate hJt]
 
 end Energy
+
+section CappingFamily
+
+variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M]
+  {H : Puncture → ℝ → M → ℝ} {L T₁ : ℝ}
+  {J₀ Jinf : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+  {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
+  {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H zero t)) 1}
+  {y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H inf t)) 1}
+
+/-- **The energy cutoff of the capping family, uniformly in the neck length.** If `|H_r| ≤ B r` for
+the Hamiltonians of the three ends, then a solution `u` of the member at `L > 4` of the capping
+family, with orbits `x` and `y` and class `A` relative to the cap classes `κ` and `κ'`, has energy
+at most `𝒜(x, κ) - 𝒜(y, κ') + area(A) + (B 1 + ∑ r, B r)`, for smooth tame almost complex
+structures which depend only on the angle beyond the height `T₁` of the ends. The constant does not
+depend on `L`. -/
+theorem setIntegral_floerEnergyDensity_plumbedPerturbation_le
+    (hu : IsFloerPuncturedSphere σ (fun _ : Unit ↦ 0) (fun _ ↦ 1)
+      (plumbedPerturbation (Pi.single inf (H one)) H one L) J (fun _ ↦ x.val) y.val u)
+    (hL : 4 < L) (hσ : σ.IsSymplectic)
+    (ha : ∀ p b, a (hurewiczIntHom M p 1 b) = sphereIntegralHom p hσ₁ hdσ b)
+    (hH : ∀ r, Periodic (H r) 1)
+    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H r)))
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+      ((movingEndsDomain fun _ : Unit ↦ 0) ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ movingEndsDomain fun _ : Unit ↦ 0, ∀ x,
+      (hσ.isNondegenerate.symplecticFormAt x).Tames (J z x))
+    (hJ₀ : ∀ s t x, T₁ ≤ s → J (endChart zero (s, t)) x = J₀ t x)
+    (hJinf : ∀ s t x, T₁ ≤ s → J (endChart inf (-s, t)) x = Jinf t x) {B : Puncture → ℝ}
+    (hB : ∀ r t x, |H r t x| ≤ B r) (κ : OrbitCapClass a ch x) (κ' : OrbitCapClass a ch y) :
+    ∫ z in movingEndsDomain fun _ : Unit ↦ 0, σ.floerEnergyDensity
+        (fun z x ↦ plumbedPerturbation (Pi.single inf (H one)) H one L
+          (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ plumbedPerturbation (Pi.single inf (H one)) H one L
+          (equivRealProdCLM.symm z) x Complex.I) u z ≤
+      CappedOrbit.hamiltonianAction hσ ha (hHs zero) ⟨x, κ⟩ -
+        CappedOrbit.hamiltonianAction hσ ha (hHs inf) ⟨y, κ'⟩ +
+        PeriodGroup.area _ _ (hu.cappingClass κ κ') + (B one + ∑ r, B r) :=
+  -- Beyond the height `L` the datum is `H_r(t) dt` on the ends `0` and `∞` and vanishes on the
+  -- capped end, and its integrated curvature is bounded uniformly in `L`.
+  hu.setIntegral_floerEnergyDensity_le_of_capping (T₀ := L) hσ ha
+    (fun z hz x v ↦ contMDiffAt_plumbedPerturbation_single_inf_one_apply hH hHs hL (hz ()) x v)
+    (fun r hr w x hw ↦ plumbedPerturbation_eq_smul_endAngularForm_of_ne (by decide)
+      (by linarith) hr (by linarith) x)
+    (fun w x hw ↦ by
+      simpa using plumbedPerturbation_single_inf_eq_smul_endAngularForm (Hb := H) (q := one)
+        (by decide) (show 2 < L by linarith) one
+        (show L ≤ one.endSign * (one.endCoord w).re by simpa using hw) x)
+    hH hHs hJ hJt hJ₀ hJinf
+    (abs_le.1 (σ.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_le (q := one)
+      (by decide) hH (fun r ↦ (hHs r).of_le (by simp)) hB hL u _)).1 κ κ'
+
+end CappingFamily
 
 end TauCeti.SmoothTwoForm.IsFloerPuncturedSphere

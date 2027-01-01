@@ -141,9 +141,9 @@ theorem contDiffOn_pants (α : M) : ContDiffOn ℝ (⊤ : ℕ∞) (almostComplex
   have hL' := le_max_right 5 (2 * ((positiveEndCoord one p.1).1 + 1))
   refine ⟨_, (isOpen_fst_positiveEndCoord_lt one
     (max 5 (2 * ((positiveEndCoord one p.1).1 + 1)) / 2)).prod isOpen_univ,
-    ⟨⟨hp.1, show _ < _ by linarith⟩, mem_univ _⟩, ?_⟩
-  have hS : thricePuncturedSphereReal ⊆ movingEndsDomain fun _ : Unit ↦ 0 := fun _ hz _ ↦ hz.1
-  refine ((h.contDiffOn hL α).mono (inter_subset_left.trans (Set.prod_mono_left hS))).congr
+    ⟨⟨hp.1, mem_preimage.2 (mem_Iio.2 (by linarith))⟩, mem_univ _⟩, ?_⟩
+  refine ((h.contDiffOn hL α).mono (inter_subset_left.trans
+    (Set.prod_mono_left thricePuncturedSphereReal_subset_movingEndsDomain_zero))).congr
     fun q hq ↦ ContinuousLinearMap.ext fun v ↦ ?_
   rw [almostComplexInChartAt_apply, almostComplexInChartAt_apply,
     h.eq_pants hL q.1 hq.1.1 (le_of_lt hq.2.1.2)]

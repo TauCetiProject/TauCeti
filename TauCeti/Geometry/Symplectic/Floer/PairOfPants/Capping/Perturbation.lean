@@ -91,6 +91,8 @@ negative planes and the output by a positive plane.
   `TauCeti.Floer.contMDiffAt_plumbedPerturbation_single_inf` is the statement at a fixed length,
   and `TauCeti.Floer.mdifferentiableAt_plumbedPerturbation_single_inf` its consequence that the
   datum is differentiable in the target point.
+* `TauCeti.Floer.contMDiffAt_plumbedPerturbation_single_inf_one_apply`: for the capped input `1`,
+  the components of the datum are of class `C^n` on the capped plane `ℂ ∖ {0}`, in real coordinates.
 * `TauCeti.Floer.contDiffAt_uncurry_plumbedPerturbation_single_inf_family`,
   `TauCeti.Floer.contDiffAt_uncurry_plumbedPerturbation_single_inf`: the same for a vector space
   target, in real coordinates on the domain.
@@ -544,6 +546,25 @@ theorem contMDiffAt_uncurry_plumbedPerturbation_single_inf_apply {n : ℕ∞} (h
           v) (p, x) :=
   ((contMDiffAt_plumbedPerturbation_single_inf_family hq hHb hHbs hpL hp x).comp (p, x)
     contMDiff_prodMk_equivRealProdCLM_symm.contMDiffAt).clm_apply contMDiffAt_const
+
+/-- **The capping family of the input `1` is smooth on the capped plane.** For period-one
+Hamiltonians `Hb` of class `C^n` on `ℝ × M` and neck length `L > 4`, every component of the datum
+obtained by plumbing the negative plane with Hamiltonian `Hb 1` into the input end `1` is `C^n`
+jointly in the domain point in real coordinates and the target point, at every point of the capped
+plane `ℂ ∖ {0}`. -/
+theorem contMDiffAt_plumbedPerturbation_single_inf_one_apply {n : ℕ∞}
+    (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (Hb r))) (hL : 4 < L)
+    {z : ℝ × ℝ} (hz : Complex.equivRealProdCLM.symm z ≠ 0) (x : M) (v : ℂ) :
+    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry fun z x ↦
+      plumbedPerturbation (Pi.single inf (Hb one)) Hb one L (Complex.equivRealProdCLM.symm z) x v)
+      (z, x) := by
+  have hφ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ, ℂ).prod I) n
+      fun p : (ℝ × ℝ) × M ↦ (Complex.equivRealProdCLM.symm p.1, p.2) :=
+    (Complex.equivRealProdCLM.symm.contDiff.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
+  exact ((contMDiffAt_plumbedPerturbation_single_inf (by decide) hHb hHbs hL
+    (eq_endCenter_one_or_of_ne_zero hz) x).comp (z, x) hφ.contMDiffAt).clm_apply
+      contMDiffAt_const
 
 section VectorSpace
 

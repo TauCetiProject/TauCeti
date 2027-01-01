@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping.ModuliSpace
-import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants.Finite
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capping
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capping.FormIntegral
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capping.CapClass.Finite
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Topology.Instances.Real.Periodic
 
@@ -75,45 +73,35 @@ variable {E G : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H zero t)) 1}
   {y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H inf t)) 1}
 
-/-- Every closed two-form has bounded integrals over the solutions of the capping family of bounded
-energy, uniformly in the neck length. -/
-private theorem exists_forall_norm_setIntegral_capping_le (hω : σ.IsNondegenerate)
+omit [CompactSpace M] [T2Space M] in
+/-- A solution of the capping family is smooth on the pair of pants, and a bound on its energy over
+the capped plane bounds its energy over the pair of pants. -/
+private theorem contMDiffOn_and_lintegral_le_of_capping (hω : σ.IsNondegenerate)
     (hH : ∀ r, Periodic (H r) 1)
     (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H r)))
-    (hJ : IsCappingStructure hω J Ja Jb Jr T₀)
-    (hnd : ∀ r, ∀ p ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H r t)) 1,
-      IsNondegenerateFixedPt I
-        (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H r t)) 0 1) (p 0))
-    {φ : RoughForm I M ℝ 2} (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0) (E₀ : ℝ) :
-    ∃ C, ∀ L, 4 < L → ∀ ⦃u : ℝ × ℝ → M⦄, ∀ _ : IsFloerPuncturedSphere σ
-      (fun _ : Unit ↦ 0) (fun _ ↦ 1) (plumbedPerturbation (Pi.single inf (H one)) H one L) (J L)
-      (fun _ ↦ x.val) y.val u,
-      ∫ z in movingEndsDomain fun _ : Unit ↦ 0, σ.floerEnergyDensity
+    (hJ : IsCappingStructure hω J Ja Jb Jr T₀) {L : ℝ} (hL : 4 < L) {u : ℝ × ℝ → M}
+    (hu : IsFloerPuncturedSphere σ (fun _ : Unit ↦ 0) (fun _ ↦ 1)
+      (plumbedPerturbation (Pi.single inf (H one)) H one L) (J L) (fun _ ↦ x.val) y.val u)
+    {E₀ : ℝ} (hE : ∫ z in movingEndsDomain fun _ : Unit ↦ 0, σ.floerEnergyDensity
+      (fun z x ↦ plumbedPerturbation (Pi.single inf (H one)) H one L (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ plumbedPerturbation (Pi.single inf (H one)) H one L
+        (equivRealProdCLM.symm z) x Complex.I) u z ≤ E₀) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u thricePuncturedSphereReal ∧
+      ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (σ.floerEnergyDensity
         (fun z x ↦ plumbedPerturbation (Pi.single inf (H one)) H one L
           (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ plumbedPerturbation (Pi.single inf (H one)) H one L
-          (equivRealProdCLM.symm z) x Complex.I) u z ≤ E₀ →
-      ∀ R, ‖∫ z in equivRealProdCLM.symm ⁻¹' truncation R,
-        φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]‖ ≤ C := by
-  have hS := thricePuncturedSphereReal_subset_movingEndsDomain_zero
-  obtain ⟨C, hC⟩ :=
-    hω.exists_forall_norm_setIntegral_plumbedPerturbation_single_inf_le_of_floer hφ hdφ
-      (q := one) (by decide) hH (fun r ↦ (hHs r).of_le (by simp))
-      (fun α ↦ (hJ.contDiffOn_plane α).continuousOn) hJ.tames_plane
-      (fun α ↦ (hJ.contDiffOn_pants α).of_le (by simp))
-      (fun _ hz ↦ hJ.tames_pants hz) hJ.eq_pants (fun _ hL w _ ↦ hJ.eq_plane hL w)
-      (fun r s t x hs ↦ congrFun (hJ.apply_positiveEndChart r s t hs) x)
-      (fun r p hp ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
-        ((hHs r).of_le (by simp)) hp (hnd r p hp)) E₀
-  refine ⟨C, fun L hL u hu hE ↦ hC L hL ?_ (fun z hz ↦ hu.isComplexLinearMap z (hS hz)) ?_⟩
-  · exact ((hu.contMDiffOn hω (contMDiffAt_plumbedPerturbation_of_mem_movingEndsDomain_zero
-      (n := ⊤) hH hHs hL) (hJ.contDiffOn hL)).mono hS).of_le (by simp)
-  · rw [← setLIntegral_congr movingEndsDomain_zero_ae_eq_thricePuncturedSphereReal]
-    exact hω.floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le
-      (isOpen_movingEndsDomain _).measurableSet
-      (K := fun _ ↦ plumbedPerturbation (Pi.single inf (H one)) H one L) (J := fun _ ↦ J L)
-      (u := fun _ ↦ u) (fun _ ↦ hJ.tames hL) (fun _ ↦ hu.isComplexLinearMap)
-      (fun _ ↦ hu.integrableOn) (fun _ ↦ hE) |>.2.2 0
+          (equivRealProdCLM.symm z) x Complex.I) u z) ≤ ENNReal.ofReal E₀ := by
+  refine ⟨(hu.contMDiffOn hω (fun z hz ↦ contMDiffAt_plumbedPerturbation_single_inf_one_apply hH
+    hHs hL (hz ())) (hJ.contDiffOn hL)).mono thricePuncturedSphereReal_subset_movingEndsDomain_zero,
+    ?_⟩
+  -- The capped plane is the pair of pants up to a null set.
+  rw [← setLIntegral_congr movingEndsDomain_zero_ae_eq_thricePuncturedSphereReal]
+  exact hω.floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le
+    (isOpen_movingEndsDomain _).measurableSet
+    (K := fun _ ↦ plumbedPerturbation (Pi.single inf (H one)) H one L) (J := fun _ ↦ J L)
+    (u := fun _ ↦ u) (fun _ ↦ hJ.tames hL) (fun _ ↦ hu.isComplexLinearMap)
+    (fun _ ↦ hu.integrableOn) (fun _ ↦ hE) |>.2.2 0
 
 /-- **Solutions of the capping family of bounded energy represent finitely many classes.** Let `σ`
 be a nondegenerate two-form on a closed manifold, not necessarily closed, and let the one-periodic
@@ -138,7 +126,6 @@ theorem finite_setOf_cappingClass_eq_and_setIntegral_floerEnergyDensity_le
             (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ plumbedPerturbation (Pi.single inf (H one)) H one L
             (equivRealProdCLM.symm z) x Complex.I) u z ≤ E₀}.Finite := by
-  -- The classes are determined by the glued cap classes, of which there are finitely many.
   let ι := {p : ℝ × (ℝ × ℝ → M) // 4 < p.1 ∧ ∃ _ : IsFloerPuncturedSphere σ
       (fun _ : Unit ↦ 0) (fun _ ↦ 1) (plumbedPerturbation (Pi.single inf (H one)) H one p.1)
       (J p.1) (fun _ ↦ x.val) y.val p.2,
@@ -147,32 +134,40 @@ theorem finite_setOf_cappingClass_eq_and_setIntegral_floerEnergyDensity_le
         (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ plumbedPerturbation (Pi.single inf (H one)) H one p.1
         (equivRealProdCLM.symm z) x Complex.I) p.2 z ≤ E₀}
+  have hL (j : ι) : 4 < j.val.1 := j.property.1
   have hu (j : ι) := j.property.2.choose
-  have hlim (j : ι) := (hu j).hasLoopLimit_of_capping (T₀ := max T₀ 1) j.property.1 hω hH hHs
-    (hJ.contDiffOn j.property.1) (hJ.tames j.property.1)
-    (fun s t x hs ↦ congrFun (hJ.apply_endChart_zero j.property.1 hs t) x)
-    (Jinf := fun t ↦ Jr inf (-t))
-    fun s t x hs ↦ congrFun (hJ.apply_endChart_inf j.property.1 hs t) x
+  have hE (j : ι) := contMDiffOn_and_lintegral_le_of_capping hω hH hHs hJ (hL j) (hu j)
+    j.property.2.choose_spec
+  have hlim (j : ι) := (hu j).hasLoopLimit_of_capping (T₀ := j.val.1) (T₁ := max T₀ 1) hω
+    (fun z hz ↦ contMDiffAt_plumbedPerturbation_single_inf_one_apply hH hHs (hL j) (hz ()))
+    (fun r hr w x hw ↦ plumbedPerturbation_eq_smul_endAngularForm_of_ne (by decide)
+      (by linarith [hL j]) hr (by linarith [hL j]) x)
+    hH hHs (hJ.contDiffOn (hL j)) (hJ.tames (hL j))
+    (fun s t x hs ↦ congrFun (hJ.apply_endChart_zero (hL j) hs t) x) (Jinf := fun t ↦ Jr inf (-t))
+    fun s t x hs ↦ congrFun (hJ.apply_endChart_inf (hL j) hs t) x
   have hcap := exists_isSmoothBasedCap_orbitLoop
     (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs zero)) x
   have hcap' := exists_isSmoothBasedCap_orbitLoop
     (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs inf)) y
-  choose C hC using fun φ : closedForms I M 2 ↦ exists_forall_norm_setIntegral_capping_le
-    (x := x) (y := y) hω hH hHs hJ hnd (φ.val.isSmoothForm.of_le (by simp))
-    ((mem_closedForms I _).mp φ.property) E₀
   obtain ⟨D, hD⟩ := SphericalCapClass.mk_surjective (OrbitCapClass.toSphericalCapClass κ)
-  have hfin := SphericalCapClass.finite_range_pantsGlue_mk_of_forall_norm_setIntegral_le
-    (a := a) (c := ch) (u := fun j : ι ↦ j.val.2)
-    (fun j ↦ ((hu j).contMDiffOn hω (contMDiffAt_plumbedPerturbation_of_mem_movingEndsDomain_zero
-      (n := ⊤) hH hHs j.property.1) (hJ.contDiffOn j.property.1)).mono
-        thricePuncturedSphereReal_subset_movingEndsDomain_zero)
+  -- The classes are determined by the glued cap classes: the solutions glue the cap `D` of `x` and
+  -- the constant caps at their values at `1` to finitely many cap classes of `y`.
+  have hfin := hω.finite_range_pantsGlue_plumbedPerturbation_single_inf_of_floer (q := one)
+    (a := a) (ch := ch) (L := fun j : ι ↦ j.val.1) (u := fun j : ι ↦ j.val.2) (by decide) hH
+    (fun r ↦ (hHs r).of_le (by simp)) (fun α ↦ (hJ.contDiffOn_plane α).continuousOn)
+    hJ.tames_plane (fun α ↦ (hJ.contDiffOn_pants α).of_le (by simp))
+    (fun _ hz ↦ hJ.tames_pants hz) hJ.eq_pants (fun _ hL w _ ↦ hJ.eq_plane hL w)
+    (fun r s t x hs ↦ congrFun (hJ.apply_positiveEndChart r s t hs) x)
+    (fun r p hp ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
+      ((hHs r).of_le (by simp)) hp (hnd r p hp)) hL (fun j ↦ (hE j).1)
+    (fun j z hz ↦ (hu j).isComplexLinearMap z
+      (thricePuncturedSphereReal_subset_movingEndsDomain_zero hz)) (fun j ↦ (hE j).2)
     (fun j ↦ (hu j).tendsto_endChart_zero_orbitLoop)
     (fun j ↦ tendsto_comp_endChart_of_continuousAt (hu j).contMDiffAt_endCenter_one.continuousAt)
     (fun j ↦ (hu j).tendsto_output_orbitLoop (x := fun _ ↦ x))
     (fun j ↦ ⟨_, (hlim j).1⟩) (fun j ↦ ⟨_, (hlim j).2.1⟩) (fun j ↦ ⟨_, (hlim j).2.2⟩)
-    (fun _ ↦ hcap) (fun _ ↦ ⟨_, isSmoothBasedCap_refl (I := I) _⟩) hcap' C
+    (fun _ ↦ hcap) (fun _ ↦ ⟨_, isSmoothBasedCap_refl (I := I) _⟩) hcap'
     (fun φ ↦ |RawCap.area (φ.val : RoughForm I M ℝ 2) hcap D|) 0
-    (fun φ j ↦ .of_forall (hC φ _ j.property.1 (hu j) j.property.2.choose_spec))
     (fun _ ↦ D) (fun _ ↦ (isSmoothBasedCap_refl (I := I) _).homotopyClass) (fun _ _ ↦ le_rfl)
     fun φ _ ↦ by
       rw [IsSmoothBasedCap.homotopyClass_refl, RawCap.area_id (φ.val.isSmoothForm.of_le (by simp))
@@ -209,14 +204,10 @@ theorem finite_setOf_cappingClass_eq_and_area_lt (hσ : σ.IsSymplectic)
       CappedOrbit.hamiltonianAction hσ ha (hHs inf) ⟨y, κ'⟩ + Λ + (B one + ∑ r, B r))).subset ?_
   rintro _ ⟨⟨L, hL, u, hu, rfl⟩, hΛ⟩
   refine ⟨L, hL, u, hu, rfl, ?_⟩
-  have h := hu.setIntegral_floerEnergyDensity_eq_action_sub_action_of_capping (T₀ := max T₀ 1) hL hσ
-    ha hH hHs (hJ.contDiffOn hL) (hJ.tames hL)
+  have h := hu.setIntegral_floerEnergyDensity_plumbedPerturbation_le (T₁ := max T₀ 1) hL hσ ha hH
+    hHs (hJ.contDiffOn hL) (hJ.tames hL)
     (fun s t x hs ↦ congrFun (hJ.apply_endChart_zero hL hs t) x) (Jinf := fun t ↦ Jr inf (-t))
-    (fun s t x hs ↦ congrFun (hJ.apply_endChart_inf hL hs t) x) κ κ'
-  have hC := σ.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_le
-    (q := one) (by decide) hH (fun r ↦ (hHs r).of_le (by simp)) hB hL u
-    (movingEndsDomain fun _ : Unit ↦ 0)
-  rw [h]
-  linarith [(abs_le.1 hC).1]
+    (fun s t x hs ↦ congrFun (hJ.apply_endChart_inf hL hs t) x) hB κ κ'
+  linarith
 
 end TauCeti.SmoothTwoForm
