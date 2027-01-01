@@ -19,8 +19,8 @@ relations between the rows.
 
 * `Matrix.rank_submatrix_id_of_col_eq_zero`: a choice of columns which misses only zero columns
   has the rank of the whole matrix.
-* `Matrix.linearIndepOn_row_submatrix_id_iff`: for such a choice of columns, a set of rows is
-  linearly independent exactly when it is in the whole matrix.
+* `Matrix.linearIndepOn_row_submatrix_id_iff_of_col_eq_zero`: for such a choice of columns, a set
+  of rows is linearly independent exactly when it is in the whole matrix.
 -/
 
 public section
@@ -39,8 +39,8 @@ theorem rank_submatrix_id_of_col_eq_zero {R m n n₀ : Type*} [Semiring R] {A : 
 /-- **Zero columns do not change the independence of rows.** If every column of `A` outside the
 range of `f` is zero, then a set of rows is linearly independent in the matrix of the columns of `A`
 chosen by `f` exactly when it is linearly independent in `A`. -/
-theorem linearIndepOn_row_submatrix_id_iff {R m n n₀ : Type*} [Semiring R] {A : Matrix m n R}
-    {f : n₀ → n} (h : ∀ j ∉ Set.range f, A.col j = 0) {s : Set m} :
+theorem linearIndepOn_row_submatrix_id_iff_of_col_eq_zero {R m n n₀ : Type*} [Semiring R]
+    {A : Matrix m n R} {f : n₀ → n} (h : ∀ j ∉ Set.range f, A.col j = 0) {s : Set m} :
     LinearIndepOn R (A.submatrix id f).row s ↔ LinearIndepOn R A.row s := by
   have hrow : (A.submatrix id f).row = LinearMap.funLeft R R f ∘ A.row :=
     funext fun i ↦ row_submatrix_eq_comp A id f i

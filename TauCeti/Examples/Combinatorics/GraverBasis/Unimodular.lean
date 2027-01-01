@@ -9,7 +9,6 @@ public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.Combinatorics.GraverBasis
 import Mathlib.Basic.Real.Basic
 import TauCeti.Combinatorics.GraverBasis.Unimodular
-import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.IncMatrix.Rank
 import TauCeti.Combinatorics.SimpleGraph.IncMatrix.TotallyUnimodular
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -88,7 +87,7 @@ example (R : Type*) [Semiring R] [IsCancelAdd R] [StrongRankCondition R] :
         ((1 : Matrix (Fin 3) (Fin 3) R).submatrix id Prod.snd)
     A.rank = 4 ∧ ∀ z, LinearIndepOn R A.row {z}ᶜ :=
   ⟨by simp [rank_fromRows_one_submatrix_fst_snd],
-    linearIndepOn_row_fromRows_one_submatrix_fst_snd R⟩
+    linearIndepOn_row_fromRows_one_submatrix_fst_snd_compl_singleton R⟩
 
 -- The minors of `(2 2)` are `2`, so the theorem applies with `δ = 2`.
 example : !![(2 : ℤ), 2].graverBasis = !![(2 : ℤ), 2].circuits := by

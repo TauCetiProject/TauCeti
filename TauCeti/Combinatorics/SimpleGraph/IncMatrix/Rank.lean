@@ -48,9 +48,9 @@ incidence matrix of a triangle are linearly independent.
   `SimpleGraph.linearIndepOn_row_submatrix_incMatrix_iff`: leaving out columns outside the edges
   changes neither the rank nor the linear independence of rows.
 * `Matrix.rank_fromRows_one_submatrix_fst_snd` and
-  `Matrix.linearIndepOn_row_fromRows_one_submatrix_fst_snd`: the matrix of row and column sums of
-  `m × n` tables with `m, n ≥ 1` has rank `m + n - 1`, and any `m + n - 1` of its rows are linearly
-  independent.
+  `Matrix.linearIndepOn_row_fromRows_one_submatrix_fst_snd_compl_singleton`: the matrix of row and
+  column sums of `m × n` tables with `m, n ≥ 1` has rank `m + n - 1`, and any `m + n - 1` of its
+  rows are linearly independent.
 
 ## References
 
@@ -87,7 +87,7 @@ theorem linearIndepOn_row_submatrix_incMatrix_iff [Semiring R] {f : ι → Sym2 
     (hf : G.edgeSet ⊆ Set.range f) {s : Set V} :
     LinearIndepOn R ((G.incMatrix R).submatrix id f).row s ↔
       LinearIndepOn R (G.incMatrix R).row s :=
-  linearIndepOn_row_submatrix_id_iff fun _ he ↦
+  linearIndepOn_row_submatrix_id_iff_of_col_eq_zero fun _ he ↦
     col_incMatrix_of_notMem_edgeSet (mt (@hf _) he)
 
 end Columns
@@ -184,86 +184,100 @@ end LinearIndependence
 
 section Rank
 
-/-- If every vertex `v` of a finite set `s` is joined by an edge to a vertex `p v` with a smaller
+/-- If every vertex `v` of a set `s` is joined by an edge to a vertex `p v` with a smaller
 value of `d`, then the columns of the incidence matrix at these edges are linearly independent. -/
 private theorem linearIndependent_col_incMatrix {R : Type*} [Semiring R] [IsCancelAdd R]
-    {s : Set V} [Finite s] {p : s → V} {d : V → ℕ}
+    {s : Set V} {p : s → V} {d : V → ℕ}
     (hp : ∀ v : s, G.Adj v (p v)) (hd : ∀ v : s, d (p v) < d v) :
     LinearIndependent R fun v : s ↦ (G.incMatrix R).col s(↑v, p v) := by
   classical
-  have := Fintype.ofFinite s
-  refine Fintype.linearIndependent_iffₛ.2 fun f g hfg ↦ by_contra fun hne ↦ ?_
+  refine linearIndependent_iff'ₛ.2 fun t f g hfg ↦ by_contra fun hne ↦ ?_
   -- At a vertex `v` with `f v ≠ g v` and `d v` maximal, the coordinate `v` tells `f` from `g`.
-  obtain ⟨v, hv, hmax⟩ := Finset.exists_max_image {v | f v ≠ g v} (fun v ↦ d v)
+  obtain ⟨v, hv, hmax⟩ := Finset.exists_max_image {v ∈ t | f v ≠ g v} (fun v ↦ d v)
     (by simpa [Finset.filter_nonempty_iff] using hne)
-  rw [Finset.mem_filter_univ] at hv
-  have hcoord (f : s → R) : (∑ w, f w • (G.incMatrix R).col s(↑w, p w)) v =
-      f v + ∑ w, if (v : V) = p w then f w else 0 := by
+  obtain ⟨hvt, hv⟩ := Finset.mem_filter.1 hv
+  have hcoord (f : s → R) : (∑ w ∈ t, f w • (G.incMatrix R).col s(↑w, p w)) v =
+      f v + ∑ w ∈ t, if (v : V) = p w then f w else 0 := by
     simp [(hp _).col_incMatrix_mk, -col_apply, Finset.sum_add_distrib, Pi.single_apply,
-      Subtype.coe_inj]
+      Subtype.coe_inj, hvt]
   have hv' := congrFun hfg v
   rw [hcoord, hcoord] at hv'
   refine hv (add_right_cancel (hv'.trans (congrArg (g v + ·) ?_)))
-  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  refine Finset.sum_congr rfl fun w hwt ↦ ?_
   split_ifs with hw
   · have hdw : d v < d w := hw ▸ hd w
     by_contra hgf
-    exact (hmax w ((Finset.mem_filter_univ w).2 (Ne.symm hgf))).not_gt hdw
+    exact (hmax w (Finset.mem_filter.2 ⟨hwt, Ne.symm hgf⟩)).not_gt hdw
   · rfl
+
+/-- Every vector in the column span of the incidence matrix of a graph with a colouring by two
+colours has finite support, and it has the same coordinate sum over both colour classes of the
+connected component of `u`. -/
+private theorem span_col_incMatrix_le {R : Type*} [Semiring R] (C : G.Coloring (Fin 2)) (u : V) :
+    Submodule.span R (Set.range (G.incMatrix R).col) ≤
+      (LinearMap.eqLocus
+        (Finsupp.linearCombination R ({v | G.Reachable v u ∧ C v = 0}.indicator (1 : V → R)))
+        (Finsupp.linearCombination R ({v | G.Reachable v u ∧ C v = 1}.indicator (1 : V → R)))).map
+      Finsupp.lcoeFun := by
+  classical
+  rw [Submodule.span_le]
+  rintro _ ⟨e, rfl⟩
+  by_cases he : e ∈ G.edgeSet
+  · induction e with
+    | mk x y =>
+      refine ⟨.single x 1 + .single y 1, LinearMap.mem_eqLocus.2 ?_, ?_⟩
+      · have hxy : G.Reachable x u ↔ G.Reachable y u :=
+          ⟨(Adj.reachable he).symm.trans, (Adj.reachable he).trans⟩
+        have hC : C x ≠ C y := C.valid he
+        simp only [map_add, Finsupp.linearCombination_single, one_smul, Set.indicator_apply,
+          Set.mem_ofPred_eq, Pi.one_apply, hxy]
+        generalize C x = i, C y = j at hC
+        by_cases hy : G.Reachable y u <;> fin_cases i <;> fin_cases j <;> simp_all
+      · rw [Adj.col_incMatrix_mk he, map_add, Finsupp.lcoeFun_apply, Finsupp.lcoeFun_apply,
+          Finsupp.coe_single, Finsupp.coe_single]
+  · exact ⟨0, zero_mem _, by rw [col_incMatrix_of_notMem_edgeSet he, map_zero]⟩
 
 /-- Two vectors in the column span of the incidence matrix of a bipartite graph which agree at all
 other vertices of the connected component of `u` agree at `u`, because each of them has the same
 coordinate sum over both colour classes of the component. -/
-private theorem eq_of_mem_span_col_incMatrix [Finite V] {R : Type*} [Semiring R] [IsCancelAdd R]
+private theorem eq_of_mem_span_col_incMatrix {R : Type*} [Semiring R] [IsCancelAdd R]
     (hG : G.IsBipartite) {u : V} {z z' : V → R}
     (hz : z ∈ Submodule.span R (Set.range (G.incMatrix R).col))
     (hz' : z' ∈ Submodule.span R (Set.range (G.incMatrix R).col))
     (h : ∀ v ≠ u, G.Reachable v u → z v = z' v) : z u = z' u := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨C⟩ := hG
-  -- `L i` is the coordinate sum over the vertices of colour `i` in the component of `u`.
-  let L (i : Fin 2) : (V → R) →ₗ[R] R :=
-    Fintype.linearCombination R fun v ↦ if G.Reachable v u ∧ C v = i then 1 else 0
-  have hLapply (i : Fin 2) (z : V → R) :
-      L i z = ∑ v, if G.Reachable v u ∧ C v = i then z v else 0 := by
-    simp [L, Fintype.linearCombination_apply]
-  have hL : Set.EqOn (L 0) (L 1) (Set.range (G.incMatrix R).col) := by
-    rintro _ ⟨e, rfl⟩
-    by_cases he : e ∈ G.edgeSet
-    · induction e with
-      | mk x y =>
-        have hxy : G.Reachable x u ↔ G.Reachable y u :=
-          ⟨(Adj.reachable he).symm.trans, (Adj.reachable he).trans⟩
-        have hC := C.valid he
-        have hLxy (i : Fin 2) : L i ((G.incMatrix R).col s(x, y)) =
-            (if G.Reachable x u ∧ C x = i then 1 else 0) +
-              if G.Reachable y u ∧ C y = i then 1 else 0 := by
-          rw [Adj.col_incMatrix_mk he, map_add]
-          simp [L, Fintype.linearCombination_apply_single]
-        rw [hLxy, hLxy, hxy]
-        generalize C x = i, C y = j at hC
-        by_cases hy : G.Reachable y u <;> fin_cases i <;> fin_cases j <;> simp_all
-    · rw [col_incMatrix_of_notMem_edgeSet he, map_zero, map_zero]
-  have hL' (i : Fin 2) (hi : C u ≠ i) : L i z = L i z' := by
-    rw [hLapply, hLapply]
-    refine Finset.sum_congr rfl fun v _ ↦ ?_
-    split_ifs with hv
-    · exact h v (fun hvu ↦ hi (hvu ▸ hv.2)) hv.1
-    · rfl
-  have hLu : L (C u) z = L (C u) z' := by
-    have h0 := LinearMap.eqOn_span hL hz
-    have h1 := LinearMap.eqOn_span hL hz'
-    obtain hu | hu : C u = 0 ∨ C u = 1 := by lia
-    · rw [hu, h0, h1, hL' 1 (by simp [hu])]
-    · rw [hu, ← h0, ← h1, hL' 0 (by simp [hu])]
-  rw [hLapply, hLapply, ← Finset.add_sum_erase _ _ (Finset.mem_univ u),
-    ← Finset.add_sum_erase _ _ (Finset.mem_univ u), ite_eq_left ⟨.rfl, rfl⟩,
-    ite_eq_left ⟨.rfl, rfl⟩] at hLu
-  refine add_right_cancel (hLu.trans (congrArg (z' u + ·) (Finset.sum_congr rfl fun v hv ↦ ?_)))
-  split_ifs with hvu
-  · exact (h v (Finset.ne_of_mem_erase hv) hvu.1).symm
-  · rfl
+  obtain ⟨ζ, hζ, rfl⟩ := span_col_incMatrix_le C u hz
+  obtain ⟨ζ', hζ', rfl⟩ := span_col_incMatrix_le C u hz'
+  simp only [Finsupp.lcoeFun_apply] at h ⊢
+  rw [SetLike.mem_coe, LinearMap.mem_eqLocus] at hζ hζ'
+  -- Split off the value at `u`. What remains depends only on the other vertices of the component.
+  let P (v : V) : Prop := v ≠ u ∧ G.Reachable v u
+  have hL (i : Fin 2) (ξ : V →₀ R) :
+      Finsupp.linearCombination R ({v | G.Reachable v u ∧ C v = i}.indicator (1 : V → R)) ξ =
+        (if C u = i then ξ u else 0) + Finsupp.linearCombination R
+          ({v | G.Reachable v u ∧ C v = i}.indicator (1 : V → R)) (ξ.filter P) := by
+    induction ξ using Finsupp.induction_linear with
+    | zero => simp [Finsupp.filter_zero]
+    | add ξ ξ' hξ hξ' =>
+      rw [map_add, hξ, hξ', Finsupp.filter_add, map_add, add_add_add_comm]
+      split_ifs <;> simp
+    | single v a =>
+      by_cases hvu : v = u
+      · simp [P, hvu, Set.indicator_apply]
+      · by_cases hr : G.Reachable v u <;> simp [P, hvu, hr]
+  have hP : ζ.filter P = ζ'.filter P := by
+    ext v
+    by_cases hv : P v
+    · simp [hv, h v hv.1 hv.2]
+    · simp [hv]
+  rw [hL, hL 1, hP] at hζ
+  rw [hL, hL 1] at hζ'
+  obtain hu | hu : C u = 0 ∨ C u = 1 := by lia
+  · simp only [hu, ite_true, zero_ne_one, ite_false] at hζ hζ'
+    exact add_right_cancel (hζ.trans hζ'.symm)
+  · simp only [hu, ite_true, one_ne_zero, ite_false] at hζ hζ'
+    exact add_right_cancel (hζ.symm.trans hζ')
 
 /-- **The rank of the incidence matrix of a bipartite graph.** Over every semiring with cancellative
 addition and the strong rank condition, for example a field of any characteristic, `ℤ` or `ℕ`, the
@@ -350,8 +364,8 @@ theorem rank_fromRows_one_submatrix_fst_snd [Fintype ι] [Fintype κ] [Nonempty 
 
 /-- The rows of the matrix of row and column sums of `m × n` tables with `m, n ≥ 1` are linearly
 independent once any one of them is left out. -/
-theorem linearIndepOn_row_fromRows_one_submatrix_fst_snd [Nonempty ι] [Nonempty κ] (R : Type*)
-    [Semiring R] [IsCancelAdd R] (z : ι ⊕ κ) :
+theorem linearIndepOn_row_fromRows_one_submatrix_fst_snd_compl_singleton [Nonempty ι] [Nonempty κ]
+    (R : Type*) [Semiring R] [IsCancelAdd R] (z : ι ⊕ κ) :
     LinearIndepOn R (fromRows ((1 : Matrix ι ι R).submatrix id Prod.fst)
       ((1 : Matrix κ κ R).submatrix id Prod.snd)).row {z}ᶜ := by
   rw [fromRows_one_submatrix_fst_snd, SimpleGraph.linearIndepOn_row_submatrix_incMatrix_iff
