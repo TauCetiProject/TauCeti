@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.MaxComponentSize
 public import TauCeti.Combinatorics.SimpleGraph.Exploration.Blocks
 import Mathlib.Data.Finset.Sort
+import Mathlib.Data.List.GetD
 import Mathlib.Order.Prod.Lex.Basic
 
 /-!
@@ -154,17 +155,15 @@ theorem explorationBlock_def (i : ℕ) :
 theorem explorationBlock_eq_getElem {i : ℕ} (hi : i < #G.explorationBlocks) :
     G.explorationBlock i =
       G.rankedExplorationBlocks[i]'(by rwa [G.length_rankedExplorationBlocks]) := by
-  have hi' : i < G.rankedExplorationBlocks.length := by rwa [G.length_rankedExplorationBlocks]
-  rw [explorationBlock_def, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi',
-    Option.getD_some]
+  rw [explorationBlock_def]
+  exact List.getD_eq_getElem _ _ (by rwa [G.length_rankedExplorationBlocks])
 
 /-- From index `#G.explorationBlocks` onward, `G.explorationBlock` returns the pad `(0, 0)`. -/
 @[simp]
 theorem explorationBlock_of_le {i : ℕ} (hi : #G.explorationBlocks ≤ i) :
     G.explorationBlock i = (0, 0) := by
-  have hi' : G.rankedExplorationBlocks.length ≤ i := by rwa [G.length_rankedExplorationBlocks]
-  rw [explorationBlock_def, List.getD_eq_getElem?_getD, List.getElem?_eq_none hi',
-    Option.getD_none]
+  rw [explorationBlock_def]
+  exact List.getD_eq_default _ _ (by rwa [G.length_rankedExplorationBlocks])
 
 /-- On an empty graph, every rank is padded with `(0, 0)`. -/
 @[simp]
@@ -215,16 +214,6 @@ theorem sum_range_explorationBlock {M : Type*} [AddCommMonoid M] (f : ℕ × ℕ
   rw [sum_image fun i hi j hj hij ↦
     G.injOn_explorationBlock (mem_range.1 hi) (mem_range.1 hj) hij]
 
-/-- Padding blocks have zero surplus opportunities. -/
-theorem explorationOpportunities_explorationBlock_of_le {i : ℕ} (hi : #G.explorationBlocks ≤ i) :
-    G.explorationOpportunities (G.explorationBlock i) = 0 := by
-  rw [G.explorationBlock_of_le hi, G.explorationOpportunities_of_le le_rfl]
-
-/-- Padding blocks have zero surplus edges. -/
-theorem explorationSurplus_explorationBlock_of_le {i : ℕ} (hi : #G.explorationBlocks ≤ i) :
-    G.explorationSurplus (G.explorationBlock i) = 0 := by
-  rw [G.explorationBlock_of_le hi, G.explorationSurplus_of_le le_rfl]
-
 /-! ### Ranked block sizes and the largest component -/
 
 /-- The length of the `i`-th ranked exploration block, padded with `0` beyond the number of
@@ -268,19 +257,28 @@ theorem explorationBlockSize_eq_zero_iff {i : ℕ} :
     G.explorationBlockSize i = 0 ↔ #G.explorationBlocks ≤ i := by
   rw [← Nat.le_zero, ← not_lt, G.explorationBlockSize_pos_iff, not_lt]
 
+/-- Among genuine ranks, an earlier rank has either strictly larger length or equal length and
+strictly smaller starting time. -/
+private theorem explorationBlockSize_lt_or_eq_and_fst_lt {i j : ℕ}
+    (hij : i < j) (hj : j < #G.explorationBlocks) :
+    G.explorationBlockSize j < G.explorationBlockSize i ∨
+      (G.explorationBlockSize i = G.explorationBlockSize j ∧
+        (G.explorationBlock i).1 < (G.explorationBlock j).1) := by
+  have hi : i < #G.explorationBlocks := hij.trans hj
+  have hpw := (List.pairwise_iff_getElem.1 G.pairwise_rankedExplorationBlocks)
+    i j (by rwa [G.length_rankedExplorationBlocks])
+    (by rwa [G.length_rankedExplorationBlocks]) hij
+  rw [explorationBlockSize_def, explorationBlockSize_def,
+    G.explorationBlock_eq_getElem hi, G.explorationBlock_eq_getElem hj]
+  exact hpw
+
 /-- The ranked exploration block sizes are nonincreasing. -/
 theorem antitone_explorationBlockSize : Antitone G.explorationBlockSize := by
   intro i j hij
   rcases eq_or_lt_of_le hij with rfl | hlt
   · exact le_rfl
   by_cases hj : j < #G.explorationBlocks
-  · have hi : i < #G.explorationBlocks := hlt.trans hj
-    have hpw := (List.pairwise_iff_getElem.1 G.pairwise_rankedExplorationBlocks)
-      i j (by rwa [G.length_rankedExplorationBlocks])
-      (by rwa [G.length_rankedExplorationBlocks]) hlt
-    rw [explorationBlockSize_def, explorationBlockSize_def,
-      G.explorationBlock_eq_getElem hi, G.explorationBlock_eq_getElem hj]
-    rcases hpw with h | ⟨h, -⟩ <;> omega
+  · rcases G.explorationBlockSize_lt_or_eq_and_fst_lt hlt hj with h | ⟨h, -⟩ <;> omega
   · rw [G.explorationBlockSize_of_le (not_lt.1 hj)]
     exact Nat.zero_le _
 
@@ -289,13 +287,7 @@ theorem explorationBlock_fst_lt_of_explorationBlockSize_eq {i j : ℕ}
     (hij : i < j) (hj : j < #G.explorationBlocks)
     (h : G.explorationBlockSize i = G.explorationBlockSize j) :
     (G.explorationBlock i).1 < (G.explorationBlock j).1 := by
-  have hi : i < #G.explorationBlocks := hij.trans hj
-  have hpw := (List.pairwise_iff_getElem.1 G.pairwise_rankedExplorationBlocks)
-    i j (by rwa [G.length_rankedExplorationBlocks]) (by rwa [G.length_rankedExplorationBlocks]) hij
-  rw [explorationBlockSize_def, explorationBlockSize_def,
-    G.explorationBlock_eq_getElem hi, G.explorationBlock_eq_getElem hj] at h
-  rw [G.explorationBlock_eq_getElem hi, G.explorationBlock_eq_getElem hj]
-  rcases hpw with h' | ⟨-, h'⟩
+  rcases G.explorationBlockSize_lt_or_eq_and_fst_lt hij hj with h' | ⟨-, h'⟩
   · omega
   · exact h'
 
@@ -333,6 +325,7 @@ theorem explorationBlockSize_zero : G.explorationBlockSize 0 = G.maxComponentSiz
       G.ncard_supp_eq_of_mem_explorationBlockVertices hb hv]
     rw [← G.image_range_explorationBlock, mem_image] at hb
     obtain ⟨i, -, rfl⟩ := hb
+    rw [← explorationBlockSize_def]
     exact G.antitone_explorationBlockSize (Nat.zero_le i)
 
 end SimpleGraph
