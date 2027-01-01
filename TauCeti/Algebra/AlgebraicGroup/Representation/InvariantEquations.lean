@@ -124,10 +124,7 @@ private theorem ofConv_mul_mapDomain_apply
     (fun l ↦ (h * BialgHom.mapDomain φ g).ofConv (f i l)) =
       (fun l ↦ h.ofConv (f i l)) ᵥ* (pointsMulEquiv m (BialgHom.mapDomain σ g)).val := by
   ext l
-  have := AlgHom.convMul_toConv_comp_apply h.ofConv g.ofConv (φ : H →ₐ[k] K) (f i l)
-  rw [hf] at this
-  rw [BialgHom.mapDomain_apply]
-  refine this.trans ?_
+  rw [BialgHom.mapDomain_apply, ← toConv_ofConv h, AlgHom.convMul_toConv_comp_apply, hf]
   simp [vecMul, dotProduct, genericMatrix_apply]
 
 /-- If `f(h g) = f(h) σ(g)` for `g` in `G`, then `f(h) c⁻¹` is invariant under right translation by
@@ -148,7 +145,8 @@ private theorem mulInvEntry_mem_rightInvariants
       pointsMulEquiv_symm_mulInvEntry, ofConv_mul_mapDomain_apply hf, map_mul, _root_.mul_inv_rev,
       Units.val_mul, vecMul_vecMul, ← mul_assoc]
     simp
-  rwa [BialgHom.mapDomain_apply] at this
+  rwa [BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv,
+    Algebra.TensorProduct.includeLeft_apply] at this
 
 /-- The graph of `σ` is cut out by invariant functions if it consists of the pairs `(h, c)` with
 `f(h) = f(1) c`, for a matrix `f` of functions with `f(h g) = f(h) σ(g)`. -/
@@ -169,6 +167,8 @@ private theorem mem_span_rightInvariants_of_graphHom_eq_zero
         counit (R := k) y = 0}
   -- The universal point `(h, c)` of the subscheme cut out by the invariant functions.
   let t : WithConv (H ⊗[k] coordinateHopfAlgebra k m →ₐ[k] _ ⧸ J) := toConv (Ideal.Quotient.mkₐ k J)
+  have ht_apply (y) : t.ofConv y = Ideal.Quotient.mk J y := by
+    rw [ofConv_toConv, Ideal.Quotient.mkₐ_eq_mk]
   obtain ⟨⟨h, c⟩, ht⟩ := (AffineGroup.Product.pointsMulEquiv
     (R := k) (H₁ := H) (H₂ := coordinateHopfAlgebra k m)).symm.surjective t
   -- It satisfies `f(h) c⁻¹ = f(1)`, so it comes from a point `g` of `G`.
@@ -177,17 +177,15 @@ private theorem mem_span_rightInvariants_of_graphHom_eq_zero
         fun l ↦ algebraMap k _ (counit (f i l)) := by
       ext j
       rw [← pointsMulEquiv_symm_mulInvEntry, ht, ← counit_mulInvEntry, ← AlgHom.commutes t.ofConv,
-        ← sub_eq_zero, ← map_sub]
-      refine Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span ⟨?_, ?_⟩)
+        ← sub_eq_zero, ← map_sub, ht_apply, Ideal.Quotient.eq_zero_iff_mem]
+      refine Ideal.subset_span ⟨?_, ?_⟩
       · exact sub_mem (mulInvEntry_mem_rightInvariants hf i j) (Subalgebra.algebraMap_mem _ _)
       · simp
     rw [← hone, vecMul_vecMul, ← Units.val_mul, inv_mul_cancel, Units.val_one, vecMul_one]
   rw [(pointsMulEquiv m).injective.eq_iff] at hg
   subst hg
-  have hg : t = BialgHom.mapDomain (graphHom φ σ) g := ht.symm.trans (mapDomain_graphHom φ σ g).symm
-  rw [← Ideal.Quotient.eq_zero_iff_mem]
-  refine (DFunLike.congr_fun (congrArg ofConv hg) x).trans ?_
-  rw [BialgHom.mapDomain_apply_apply, hx, map_zero]
+  rw [← Ideal.Quotient.eq_zero_iff_mem, ← ht_apply, ← ht, ← mapDomain_graphHom,
+    BialgHom.mapDomain_apply_apply, hx, map_zero]
 
 end Graph
 
@@ -206,9 +204,11 @@ private theorem endOfPoint_mem_range_of_basis {m : ℕ} (b : Module.Basis (Fin m
     endOfPoint V h (1 ⊗ₜ i x) ∈ LinearMap.range (i.baseChange A) := by
   have hle : Submodule.span k (Set.range b) ≤
       ((LinearMap.range (i.baseChange A)).restrictScalars k).comap
-        ((endOfPoint V h).restrictScalars k ∘ₗ TensorProduct.mk k A V 1 ∘ₗ i) :=
-    Submodule.span_le.2 (Set.range_subset_iff.2 hb)
-  exact hle (b.mem_span x)
+        ((endOfPoint V h).restrictScalars k ∘ₗ TensorProduct.mk k A V 1 ∘ₗ i) := by
+    rw [Submodule.span_le]
+    rintro _ ⟨l, rfl⟩
+    simpa using hb l
+  simpa using hle (b.mem_span x)
 
 /-- The graph of the representation of `G` on a free module `U`, if `G` is the stabilizer of `U` in
 a representation `V` of `G'`. -/
@@ -244,14 +244,14 @@ private theorem mem_span_rightInvariants_of_graphHom_coordinateBialgHom_eq_zero 
   obtain ⟨g, rfl⟩ := hstab A h (endOfPoint_mem_range_of_basis b i h.ofConv fun l ↦ ⟨_, hact l⟩)
   refine ⟨g, rfl, ?_⟩
   -- The functionals `b.coord j ∘ r` on `V` restrict to the coordinates of `U`, so `c = σ(g)`.
-  have hg (ξ) := (ofConv_mul_mapDomain_apply hf 1 g ξ).symm.trans
-    ((congrArg (fun h : WithConv (H →ₐ[k] A) ↦ fun l ↦ h.ofConv (f ξ l)) (one_mul _)).trans (hc ξ))
+  have hg (ξ) := ofConv_mul_mapDomain_apply hf 1 g ξ
+  simp only [one_mul, hc] at hg
   ext j l
   have := congrFun (hg (b.coord j ∘ₗ r)) l
   have hδ (l) : counit (R := k) (f (b.coord j ∘ₗ r) l) = (1 : Matrix _ _ k) j l := by
     simp [f, ← LinearMap.comp_apply r, hr, Matrix.one_apply, Finsupp.single_apply]
   simp only [AlgHom.convOne_apply, hδ] at this
-  simpa [vecMul, dotProduct, Matrix.one_apply] using this
+  simpa [vecMul, dotProduct, Matrix.one_apply] using this.symm
 
 /-- **The graph of a stabilizer is cut out by invariant functions.** Let `φ : H →ₐc[k] K` present a
 homomorphism `G → G'` of affine groups, let `V` be a projective representation of `G'` and let `U`
@@ -296,8 +296,8 @@ theorem exists_bialgHom_tensorProduct_forall_mem_span_rightInvariants [Module.Fi
     have h2 : i.baseChange A ∘ₗ (LinearMap.fst k U P).baseChange A =
         (LinearMap.fst k V P).baseChange A ∘ₗ (i.prodMap .id).baseChange A := by
       rw [← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp, LinearMap.fst_comp_prodMap]
-    refine ⟨(LinearMap.fst k U P).baseChange A z, (LinearMap.congr_fun h2 z).trans ?_⟩
-    rw [LinearMap.comp_apply, hz]
+    refine ⟨(LinearMap.fst k U P).baseChange A z, ?_⟩
+    rw [← LinearMap.comp_apply, h2, LinearMap.comp_apply, hz]
     simpa using h1
 
 end Comodule
@@ -337,7 +337,7 @@ private theorem HopfIdeal.exists_bialgHom_tensorProduct_forall_mem_span_rightInv
       (Ideal.Quotient.mkₐ k I.toIdeal).toLinearMap ∘ₗ SMulMemClass.subtype W
     have hU : U.toSubmodule = LinearMap.ker q := by
       ext x
-      exact (I.mem_definingSubcomodule W x).trans Ideal.Quotient.eq_zero_iff_mem.symm
+      simp [U, q, Ideal.Quotient.eq_zero_iff_mem]
     exact hU ▸ LinearMap.exists_leftInverse_subtype_ker_of_projective_range q
   refine Comodule.exists_bialgHom_tensorProduct_forall_mem_span_rightInvariants
     U.subtype.toLinearMap r (by rw [Subcomodule.subtype_toLinearMap]; exact hr)
@@ -353,7 +353,8 @@ private theorem HopfIdeal.exists_bialgHom_tensorProduct_forall_mem_span_rightInv
       have h1 := hh ⟨x, (I.mem_definingSubcomodule W x).2 ((I.mem_definingSubspace W x).1 hx)⟩
       rwa [hrange, Subcomodule.subtype_toLinearMap, SMulMemClass.subtype_apply] at h1
     exact fun _ hy ↦ hle hy
-  exact ⟨g, (congrFun (CommHopfAlgCat.coe_quotientPointsHom H I _) g).symm.trans hg⟩
+  rw [CommHopfAlgCat.coe_quotientPointsHom] at hg
+  exact ⟨g, hg⟩
 
 variable {H : Type v} [CommRing H] [_root_.HopfAlgebra k H] [Module.Flat k H]
   {K : Type w} [CommRing K] [_root_.HopfAlgebra k K] [Module.Flat k K]
@@ -386,9 +387,10 @@ theorem _root_.BialgHom.exists_bialgHom_tensorProduct_forall_mem_span_rightInvar
   have hψ : Function.Injective ψ :=
     Bialgebra.Quotient.liftBialgHom_injective I.toIdeal φ hI.le hI.ge
   refine ⟨m, ψ.comp Φ, ?_, fun x hx ↦ ?_⟩
-  · rw [BialgHom.comp_assoc, hΦ]
+  · rw [BialgHom.comp_assoc, hΦ, CommHopfAlgCat.hom_mkQuotient]
     exact Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom I.toIdeal φ hI.le
-  · refine Ideal.span_mono ?_ (h x (hψ (hx.trans (map_zero ψ).symm)))
+  · rw [BialgHom.comp_apply, map_eq_zero_iff ψ hψ] at hx
+    refine Ideal.span_mono ?_ (h x hx)
     rw [BialgHom.comp_toAlgHom]
     exact fun y hy ↦ ⟨AlgHom.rightInvariants_le_comp _ _ hy.1, hy.2⟩
 
@@ -410,7 +412,7 @@ theorem
       (IsNoetherian.noetherian _)
   refine ⟨n, m, Φ, fun y ↦ ?_, h⟩
   obtain ⟨x, rfl⟩ := hφ y
-  exact ⟨_, DFunLike.congr_fun hΦ x⟩
+  exact ⟨Bialgebra.TensorProduct.includeLeft x, by rw [← BialgHom.comp_apply, hΦ]⟩
 
 end Dedekind
 
