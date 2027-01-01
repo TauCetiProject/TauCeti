@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.Span.GroupAction
 import TauCeti.LinearAlgebra.Span.Unitriangular
 import TauCeti.LinearAlgebra.Span.UnitsSMul
 import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
+import TauCeti.QuantumGroups.QuantumInteger.Gaussian
 
 /-!
 # The two families of monomials of type `A₂`
