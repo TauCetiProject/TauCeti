@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.InvolutionOver
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Pullback
 public import TauCeti.CategoryTheory.InvolutiveDual.Sesquilinear
-public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
 /-!
 # Hermitian bundles
@@ -31,13 +32,18 @@ both base change in `S` and the Frobenius twist.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.InvolutionOver`: involutions of a scheme over a base;
 * `TauCeti.AlgebraicGeometry.InvolutionOver.duality`: the sesquilinear duality
   `E ↦ 𝓗om(σ^* E, w^* L)`;
 * `TauCeti.AlgebraicGeometry.HermitianBundle`: hermitian bundles of rank `n`, with the
-  form-preserving morphisms;
+  form-preserving morphisms, and `TauCeti.AlgebraicGeometry.HermitianBundle.mk` from a form with an
+  invariant pairing;
 * `TauCeti.AlgebraicGeometry.HermitianBundle.pullback`: pullback along equivariant morphisms, with
-  its compatibility `TauCeti.AlgebraicGeometry.HermitianBundle.pullbackCompIso` with composition.
+  its compatibilities `TauCeti.AlgebraicGeometry.HermitianBundle.pullbackIsoIdOfEq` with the
+  identity and `TauCeti.AlgebraicGeometry.HermitianBundle.pullbackCompIsoOfEq` with composition;
+* `TauCeti.AlgebraicGeometry.HermitianBundle.frobeniusTwist`: the Frobenius twist of a hermitian
+  bundle on `S × X'` over a finite field. By
+  `TauCeti.AlgebraicGeometry.HermitianBundle.pullbackSndTwistIso` bundles pulled back from `X'` are
+  isometric to their twist.
 
 ## References
 
@@ -55,17 +61,6 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
 open FiniteLocallyFreeSheaf
-
-/-- An involution of a scheme `Z` over `X`: an endomorphism `σ` of `Z` with `σ ∘ σ = id` that
-commutes with the structure morphism `w : Z ⟶ X`. -/
-@[ext]
-structure InvolutionOver {Z X : Scheme.{u}} (w : Z ⟶ X) where
-  /-- The underlying endomorphism. -/
-  hom : Z ⟶ Z
-  hom_comp_hom : hom ≫ hom = 𝟙 Z
-  hom_comp : hom ≫ w = w
-
-attribute [reassoc (attr := simp)] InvolutionOver.hom_comp_hom InvolutionOver.hom_comp
 
 noncomputable section
 
@@ -86,22 +81,6 @@ def duality (σ : InvolutionOver w) (L : FiniteLocallyFreeSheaf X) :
   valueIso := (pullbackCompIsoOfEq σ.hom_comp).app L
   map_valueIso_comp :=
     pullback_map_pullbackCompIsoOfEq_hom_app_comp_of_comp_eq_id σ.hom_comp_hom _ _ L
-
-/-- The involution `id_S × σ` of `S × Z` over `X`, for an involution `σ` of `Z` over `X` and schemes
-`S` and `X` over a base. -/
-@[expose]
-def baseChange {B S : Scheme.{u}} (σ : InvolutionOver w) (s : S ⟶ B) (f : X ⟶ B) :
-    InvolutionOver (Limits.pullback.snd s (w ≫ f) ≫ w) where
-  hom := Limits.pullback.mapSnd s (w ≫ f) (w ≫ f) σ.hom (σ.hom_comp_assoc f)
-  hom_comp_hom := by ext <;> simp
-  hom_comp := by simp
-
-/-- The endomorphism underlying `baseChange` is `id_S × σ`. -/
-@[simp]
-theorem baseChange_hom {B S : Scheme.{u}} (σ : InvolutionOver w) (s : S ⟶ B) (f : X ⟶ B) :
-    (σ.baseChange s f).hom =
-      Limits.pullback.mapSnd s (w ≫ f) (w ≫ f) σ.hom (σ.hom_comp_assoc f) :=
-  (rfl)
 
 /-- Pullback along a morphism over `X` that commutes with the involutions commutes with the
 sesquilinear dualities. -/
@@ -147,7 +126,31 @@ namespace HermitianBundle
 def toFixedRank : HermitianBundle σ L n ⥤ FixedRank Z n :=
   (isConstantRank Z n).lift (ObjectProperty.ι _ ⋙ SymmetricSpace.forget _ _) fun E ↦ E.property
 
+/-- A morphism of hermitian bundles is determined by that of the vector bundles. -/
+instance : (toFixedRank σ L n).Faithful :=
+  have : (toFixedRank σ L n ⋙ ObjectProperty.ι _).Faithful :=
+    inferInstanceAs (ObjectProperty.ι _ ⋙ SymmetricSpace.forget _ _).Faithful
+  Functor.Faithful.of_comp _ (ObjectProperty.ι _)
+
+/-- A morphism of hermitian bundles is an isomorphism if it is one of vector bundles. -/
+instance : (toFixedRank σ L n).ReflectsIsomorphisms :=
+  have : (toFixedRank σ L n ⋙ ObjectProperty.ι _).ReflectsIsomorphisms :=
+    inferInstanceAs (ObjectProperty.ι _ ⋙ SymmetricSpace.forget _ _).ReflectsIsomorphisms
+  reflectsIsomorphisms_of_comp _ (ObjectProperty.ι _)
+
 variable {σ σ' σ'' L n}
+
+/-- The hermitian bundle of a vector bundle `E` of rank `n` and an isomorphism
+`E ≅ 𝓗om(σ^* E, w^* L)` whose pairing is invariant under the exchange of the arguments. -/
+@[expose, simps]
+def mk (E : FixedRank Z n) (form : E.obj ≅ (σ.duality L).dual.obj (Opposite.op E.obj))
+    (h : (σ.duality L).flip (SesquilinearDuality.pairing form.hom) =
+      SesquilinearDuality.pairing form.hom) : HermitianBundle σ L n where
+  obj :=
+    { carrier := E.obj
+      form := form
+      app_comp_map_form := ((σ.duality L).doubleDual_app_comp_map_eq_iff _ _).mpr h }
+  property := E.property
 
 /-- The form of a hermitian bundle as an isomorphism `E ≅ (σ^* E)^∨ ⊗ w^* L`. -/
 def formIso (E : HermitianBundle σ L n) :
@@ -171,6 +174,7 @@ def pullback (g : Y ⟶ Z) (hg : g ≫ w = w') (h : σ'.hom ≫ g = g ≫ σ.hom
     HermitianBundle σ L n ⥤ HermitianBundle σ' L n :=
   ObjectProperty.lift _
     (ObjectProperty.ι _ ⋙ (InvolutionOver.pullbackStructure hg h L).mapHermitianSpace)
+    -- The vector bundle of the image is `g^* E` by definition.
     fun E ↦ ((FixedRank.pullback g).obj ((toFixedRank σ L n).obj E)).property
 
 /-- The pairing of the pullback of a hermitian bundle `E` along `g` is the pullback of the pairing
@@ -182,9 +186,41 @@ theorem pairing_pullback_obj_form (g : Y ⟶ Z) (hg : g ≫ w = w') (h : σ'.hom
         (SesquilinearDuality.pairing E.obj.form.hom) :=
   (InvolutionOver.pullbackStructure hg h L).pairing_mapHermitianSpace_obj_form E.obj
 
+/-- Pulling back hermitian bundles along a morphism equal to the identity is the identity: the
+comparison `g^* E ≅ E` preserves the forms. -/
+def pullbackIsoIdOfEq {g : Z ⟶ Z} (hid : g = 𝟙 Z) (hg : g ≫ w = w)
+    (h : σ.hom ≫ g = g ≫ σ.hom) : pullback (L := L) (n := n) g hg h ≅ 𝟭 (HermitianBundle σ L n) :=
+  NatIso.ofComponents
+    (fun E ↦ ObjectProperty.isoMk _
+      (((InvolutionOver.pullbackStructure hg h L).mapHermitianSpaceIsoId
+        (FiniteLocallyFreeSheaf.pullbackIsoIdOfEq hid)
+        (fun E ↦ pullbackCompIsoOfCommSq_hom_app_of_eq_id hid hid ⟨h⟩ E)
+        (pullbackIsoIdOfEq_hom_app_pullback_obj hid hg L)).app E.obj))
+    -- Morphisms of hermitian bundles are determined by those of the underlying vector bundles.
+    fun φ ↦ ObjectProperty.hom_ext _ <| SymmetricSpace.hom_ext
+      ((FiniteLocallyFreeSheaf.pullbackIsoIdOfEq hid).hom.naturality φ.hom.hom)
+
+/-- On the underlying vector bundles, `pullbackIsoIdOfEq` is the comparison of the pullback with the
+identity. -/
+@[simp]
+theorem pullbackIsoIdOfEq_hom_app_hom_hom {g : Z ⟶ Z} (hid : g = 𝟙 Z) (hg : g ≫ w = w)
+    (h : σ.hom ≫ g = g ≫ σ.hom) (E : HermitianBundle σ L n) :
+    ((pullbackIsoIdOfEq hid hg h).hom.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackIsoIdOfEq hid).hom.app E.obj.carrier :=
+  (rfl)
+
+/-- On the underlying vector bundles, the inverse of `pullbackIsoIdOfEq` is the inverse comparison
+of the pullback with the identity. -/
+@[simp]
+theorem pullbackIsoIdOfEq_inv_app_hom_hom {g : Z ⟶ Z} (hid : g = 𝟙 Z) (hg : g ≫ w = w)
+    (h : σ.hom ≫ g = g ≫ σ.hom) (E : HermitianBundle σ L n) :
+    ((pullbackIsoIdOfEq hid hg h).inv.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackIsoIdOfEq hid).inv.app E.obj.carrier :=
+  (rfl)
+
 /-- Pulling back hermitian bundles twice is pulling back along the composite: the comparison
 `f^* g^* E ≅ (g ∘ f)^* E` preserves the forms. -/
-def pullbackCompIso {f : W ⟶ Y} {g : Y ⟶ Z} {k : W ⟶ Z} (hfg : f ≫ g = k) (hf : f ≫ w' = w'')
+def pullbackCompIsoOfEq {f : W ⟶ Y} {g : Y ⟶ Z} {k : W ⟶ Z} (hfg : f ≫ g = k) (hf : f ≫ w' = w'')
     (hg : g ≫ w = w') (hk : k ≫ w = w'') (h : σ''.hom ≫ f = f ≫ σ'.hom)
     (h' : σ'.hom ≫ g = g ≫ σ.hom) (h'' : σ''.hom ≫ k = k ≫ σ.hom) :
     pullback (L := L) (n := n) g hg h' ⋙ pullback f hf h ≅ pullback k hk h'' :=
@@ -192,32 +228,89 @@ def pullbackCompIso {f : W ⟶ Y} {g : Y ⟶ Z} {k : W ⟶ Z} (hfg : f ≫ g = k
     (fun E ↦ ObjectProperty.isoMk _
       (((InvolutionOver.pullbackStructure hg h' L).mapHermitianSpaceCompIso
         (InvolutionOver.pullbackStructure hf h L) (InvolutionOver.pullbackStructure hk h'' L)
-        (pullbackCompIsoOfEq hfg)
+        (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hfg)
         (fun E ↦ pullbackCompIsoOfCommSq_hom_app_of_comp_eq hfg hfg ⟨h⟩ ⟨h'⟩ ⟨h''⟩ E)
         (pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_app hfg hg hf hk
           L).symm).app E.obj))
     -- Morphisms of hermitian bundles are determined by those of the underlying vector bundles.
     fun φ ↦ ObjectProperty.hom_ext _ <|
-      SymmetricSpace.hom_ext ((pullbackCompIsoOfEq hfg).hom.naturality φ.hom.hom)
+      SymmetricSpace.hom_ext
+        ((FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hfg).hom.naturality φ.hom.hom)
 
-/-- On the underlying vector bundles, `pullbackCompIso` is the comparison of the pullbacks. -/
+/-- On the underlying vector bundles, `pullbackCompIsoOfEq` is the comparison of the pullbacks. -/
 @[simp]
-theorem pullbackCompIso_hom_app_hom_hom {f : W ⟶ Y} {g : Y ⟶ Z} {k : W ⟶ Z} (hfg : f ≫ g = k)
-    (hf : f ≫ w' = w'') (hg : g ≫ w = w') (hk : k ≫ w = w'') (h : σ''.hom ≫ f = f ≫ σ'.hom)
-    (h' : σ'.hom ≫ g = g ≫ σ.hom) (h'' : σ''.hom ≫ k = k ≫ σ.hom) (E : HermitianBundle σ L n) :
-    ((pullbackCompIso hfg hf hg hk h h' h'').hom.app E).hom.hom =
-      (pullbackCompIsoOfEq hfg).hom.app E.obj.carrier :=
+theorem pullbackCompIsoOfEq_hom_app_hom_hom {f : W ⟶ Y} {g : Y ⟶ Z} {k : W ⟶ Z}
+    (hfg : f ≫ g = k) (hf : f ≫ w' = w'') (hg : g ≫ w = w') (hk : k ≫ w = w'')
+    (h : σ''.hom ≫ f = f ≫ σ'.hom) (h' : σ'.hom ≫ g = g ≫ σ.hom) (h'' : σ''.hom ≫ k = k ≫ σ.hom)
+    (E : HermitianBundle σ L n) :
+    ((pullbackCompIsoOfEq hfg hf hg hk h h' h'').hom.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hfg).hom.app E.obj.carrier :=
   (rfl)
 
-/-- On the underlying vector bundles, the inverse of `pullbackCompIso` is the inverse comparison of
-the pullbacks. -/
+/-- On the underlying vector bundles, the inverse of `pullbackCompIsoOfEq` is the inverse comparison
+of the pullbacks. -/
 @[simp]
-theorem pullbackCompIso_inv_app_hom_hom {f : W ⟶ Y} {g : Y ⟶ Z} {k : W ⟶ Z} (hfg : f ≫ g = k)
-    (hf : f ≫ w' = w'') (hg : g ≫ w = w') (hk : k ≫ w = w'') (h : σ''.hom ≫ f = f ≫ σ'.hom)
-    (h' : σ'.hom ≫ g = g ≫ σ.hom) (h'' : σ''.hom ≫ k = k ≫ σ.hom) (E : HermitianBundle σ L n) :
-    ((pullbackCompIso hfg hf hg hk h h' h'').inv.app E).hom.hom =
-      (pullbackCompIsoOfEq hfg).inv.app E.obj.carrier :=
+theorem pullbackCompIsoOfEq_inv_app_hom_hom {f : W ⟶ Y} {g : Y ⟶ Z} {k : W ⟶ Z}
+    (hfg : f ≫ g = k) (hf : f ≫ w' = w'') (hg : g ≫ w = w') (hk : k ≫ w = w'')
+    (h : σ''.hom ≫ f = f ≫ σ'.hom) (h' : σ'.hom ≫ g = g ≫ σ.hom) (h'' : σ''.hom ≫ k = k ≫ σ.hom)
+    (E : HermitianBundle σ L n) :
+    ((pullbackCompIsoOfEq hfg hf hg hk h h' h'').inv.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hfg).inv.app E.obj.carrier :=
   (rfl)
+
+/-! ### The Frobenius twist -/
+
+section FrobeniusTwist
+
+open Scheme (partialFrobenius partialFrobenius_fst partialFrobenius_fst_assoc
+  partialFrobenius_comp_mapSnd)
+
+variable {k : Type u} [Field k] {X X' : Scheme.{u}} {ν : X' ⟶ X} {σ : InvolutionOver ν}
+  {f : X ⟶ Spec (.of k)} {L : FiniteLocallyFreeSheaf X} {n : ℕ} {S : Over (Spec (.of k))}
+  {p : ℕ} [Fact p.Prime] [CharP k p] {a : ℕ} {ha : Nat.card k = p ^ a}
+
+/-- The **Frobenius twist** of hermitian bundles on `S × X'`: the pullback along `Frob_S × id`,
+which commutes with the involution `id_S × σ`. -/
+@[expose, simps! obj_obj_carrier map_hom_hom]
+def frobeniusTwist (ha : Nat.card k = p ^ a) :
+    HermitianBundle (σ.baseChange S.hom f) L n ⥤ HermitianBundle (σ.baseChange S.hom f) L n :=
+  pullback
+    (partialFrobenius (IsPullback.of_hasPullback S.hom (ν ≫ f)).flip ha)
+    (partialFrobenius_fst_assoc _ ha _)
+    (partialFrobenius_comp_mapSnd ha S.hom σ.hom (σ.hom_comp_assoc f)).symm
+
+variable (σ f L n S) in
+/-- The pullback of hermitian bundles from `X'` to `S × X'`. -/
+abbrev pullbackSnd : HermitianBundle σ L n ⥤ HermitianBundle (σ.baseChange S.hom f) L n :=
+  pullback (Limits.pullback.snd S.hom (ν ≫ f)) rfl (by simp)
+
+variable (σ f L n S ha) in
+/-- The pullback of a hermitian bundle from `X'` to `S × X'` is isometric to its own Frobenius
+twist, since `pr ∘ (Frob_S × id) = pr` for the projection `pr : S × X' ⟶ X'`. -/
+def pullbackSndTwistIso :
+    pullbackSnd σ f L n S ⋙ frobeniusTwist ha ≅ pullbackSnd σ f L n S :=
+  pullbackCompIsoOfEq (partialFrobenius_fst _ ha) _ _ _ _ _ _
+
+/-- On the underlying vector bundles, `pullbackSndTwistIso` is the comparison of the pullbacks. -/
+@[simp]
+theorem pullbackSndTwistIso_hom_app_hom_hom (E : HermitianBundle σ L n) :
+    ((pullbackSndTwistIso σ f L n S ha).hom.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq
+        (partialFrobenius_fst (IsPullback.of_hasPullback S.hom (ν ≫ f)).flip ha)).hom.app
+          E.obj.carrier :=
+  pullbackCompIsoOfEq_hom_app_hom_hom _ _ _ _ _ _ _ E
+
+/-- On the underlying vector bundles, the inverse of `pullbackSndTwistIso` is the inverse
+comparison of the pullbacks. -/
+@[simp]
+theorem pullbackSndTwistIso_inv_app_hom_hom (E : HermitianBundle σ L n) :
+    ((pullbackSndTwistIso σ f L n S ha).inv.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq
+        (partialFrobenius_fst (IsPullback.of_hasPullback S.hom (ν ≫ f)).flip ha)).inv.app
+          E.obj.carrier :=
+  pullbackCompIsoOfEq_inv_app_hom_hom _ _ _ _ _ _ _ E
+
+end FrobeniusTwist
 
 end HermitianBundle
 

@@ -168,6 +168,7 @@ def natIsoMk {J : Type*} [Category* J] {H H' : J ⥤ SymmetricSpace F η}
     (he : ∀ j, e.hom.app j ≫ (H'.obj j).form.hom ≫ F.map (e.hom.app j).op = (H.obj j).form.hom) :
     H ≅ H' :=
   NatIso.ofComponents (fun j ↦ isoMk (e.app j) (he j))
+    -- The functor `forget` and the components of `isoMk` are evaluated by definition.
     fun f ↦ hom_ext (e.hom.naturality f)
 
 /-! ### Duality-preserving functors -/

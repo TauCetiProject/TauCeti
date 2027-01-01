@@ -655,19 +655,16 @@ theorem pullbackCompIsoId_hom_app_eq {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 
 theorem pullbackCompIsoOfEq_id_comp_hom_app (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
     (pullbackCompIsoOfEq (Category.id_comp f)).hom.app E =
       (pullbackId X).hom.app ((pullback f).obj E) := by
-  have h := pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_app
-    (Category.id_comp (𝟙 X)) (Category.id_comp f) (Category.id_comp f) (Category.id_comp f) E
-  have h' : (pullbackCompIsoOfEq (Category.id_comp (𝟙 X))).hom.app ((pullback f).obj E) =
-      (pullback (𝟙 X)).map ((pullbackId X).hom.app ((pullback f).obj E)) := by
-    have := pullbackComp_id_hom (𝟙 X) ((pullback f).obj E)
-    rw [← cancel_epi ((pullback (𝟙 X)).map ((pullbackId X).inv.app _)), ← Functor.map_comp,
-      Iso.inv_hom_id_app, pullbackCompIsoOfEq_hom_app]
-    exact this.trans ((pullback (𝟙 X)).map_id _).symm
-  rw [h', cancel_mono] at h
-  have hn := (pullbackId X).hom.naturality ((pullbackCompIsoOfEq (Category.id_comp f)).hom.app E)
-  have hn' := (pullbackId X).hom.naturality ((pullbackId X).hom.app ((pullback f).obj E))
-  rw [h] at hn
-  simpa using hn.symm.trans hn'
+  apply ObjectProperty.hom_ext
+  simp [Scheme.Modules.pullbackComp_id_left_hom_app]
+
+/-- For `g = 𝟙 X`, the comparison of `g^* f^* E` with `f^* E` for the identity is that along
+`g ≫ f = f`. -/
+theorem pullbackIsoIdOfEq_hom_app_pullback_obj {g : X ⟶ X} (hg : g = 𝟙 X) {f : X ⟶ Y}
+    (h : g ≫ f = f) (E : FiniteLocallyFreeSheaf Y) :
+    (pullbackIsoIdOfEq hg).hom.app ((pullback f).obj E) = (pullbackCompIsoOfEq h).hom.app E := by
+  subst hg
+  rw [pullbackIsoIdOfEq_rfl, pullbackCompIsoOfEq_id_comp_hom_app]
 
 /-- If `f ≫ g = 𝟙 X`, the two identifications of `f^* g^* h^* E` with `h^* E`, for `g ≫ h = k` and
 `f ≫ k = h`, agree. -/
@@ -684,13 +681,9 @@ agree. -/
 theorem pullback_map_pullbackCompIsoId_hom_app {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 X)
     (hgf : g ≫ f = 𝟙 Y) (E : FiniteLocallyFreeSheaf Y) :
     (pullback f).map ((pullbackCompIsoId hgf).hom.app E) =
-      (pullbackCompIsoId hfg).hom.app ((pullback f).obj E) := by
-  -- This is the triangle identity of the equivalence `pullbackEquivOfIso`.
-  have h := (pullbackEquivOfIso ⟨f, g, hfg, hgf⟩).functor_unitIso_comp E
-  rw [pullbackEquivOfIso_unitIso, pullbackEquivOfIso_counitIso] at h
-  rw [← cancel_epi ((pullback f).map ((pullbackCompIsoId hgf).inv.app E)), ← Functor.map_comp,
-    Iso.inv_hom_id_app]
-  exact ((pullback f).map_id E).trans h.symm
+      (pullbackCompIsoId hfg).hom.app ((pullback f).obj E) :=
+  -- The functor, the unit and the counit of `pullbackEquivOfIso` are these by definition.
+  ((pullbackEquivOfIso ⟨f, g, hfg, hgf⟩).counit_app_functor E).symm
 
 /-- For a commutative square and morphisms `r ≫ v = r'` and `b ≫ v = b'`, the two identifications
 of `t^* r^* v^* E` with the pullback of `E` along the composite agree. -/
