@@ -17,6 +17,10 @@ apply to direct sums of representations.
 
 The group-algebra comparison follows Mathlib's `Representation.finsuppLEquivFreeAsModule`,
 with an arbitrary representation in place of the regular representation.
+
+If `G` also acts on the index set `S`, then `Representation.permFinsupp S ρ` is the representation
+on `S →₀ V` which moves the indices and acts on the coefficients:
+`g (single w y) = single (g • w) (ρ g y)`.
 -/
 
 public section
@@ -71,5 +75,39 @@ theorem finsuppAsModuleEquiv_symm_apply
     (ρ : Representation k G V) (ι : Type*) (f : ι →₀ ρ.asModule) (i : ι) :
     DFunLike.coe (F := ι →₀ V) ((ρ.finsuppAsModuleEquiv ι).symm f) i =
       ρ.asModuleEquiv (f i) := (rfl)
+
+section Perm
+
+open Finsupp
+
+variable {k G V S : Type*} [Semiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+
+section Monoid
+
+variable [MulAction G S] (ρ : Representation k G V)
+
+variable (S) in
+/-- The representation on `S →₀ V` with `g (single w y) = single (g • w) (ρ g y)`, for a set `S`
+with an action of `G` and a representation `ρ` on `V`. -/
+noncomputable def permFinsupp : Representation k G (S →₀ V) where
+  toFun g := lmapDomain V k (g • · : S → S) ∘ₗ mapRange.linearMap (ρ g)
+  map_one' := lhom_ext fun w y ↦ by simp
+  map_mul' g h := lhom_ext fun w y ↦ by simp [mul_smul]
+
+/-- The action on a function with one nonzero value. -/
+@[simp]
+theorem permFinsupp_single (g : G) (w : S) (y : V) :
+    permFinsupp S ρ g (single w y) = single (g • w) (ρ g y) := by
+  simp [permFinsupp]
+
+end Monoid
+
+/-- The values of a translate under the action of a group. -/
+@[simp]
+theorem permFinsupp_apply {G : Type*} [Group G] [MulAction G S] (ρ : Representation k G V) (g : G)
+    (x : S →₀ V) (w : S) : permFinsupp S ρ g x w = ρ g (x (g⁻¹ • w)) :=
+  (mapDomain_equiv_apply (f := MulAction.toPerm g) (mapRange.linearMap (ρ g) x) w).trans (by simp)
+
+end Perm
 
 end Representation
