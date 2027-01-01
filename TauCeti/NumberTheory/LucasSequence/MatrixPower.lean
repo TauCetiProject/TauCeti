@@ -120,8 +120,8 @@ namespace LinearMap.GeneralLinearGroup
 variable {R V : Type*} [CommRing R] [IsDomain R] [AddCommGroup V] [Module R V] [Module.Free R V]
 
 /-- **Scalar powers of a nonscalar automorphism in rank two**: for `g ∈ GL(V)` with `V` free of
-rank two over a domain and `g` not central, `g ^ n` is central exactly when the Lucas sequence at the trace
-and the determinant of `g` vanishes at `n`. -/
+rank two over a domain and `g` not central, `g ^ n` is central exactly when the Lucas sequence at
+the trace and the determinant of `g` vanishes at `n`. -/
 theorem pow_mem_center_iff_lucasU_eq_zero (hV : finrank R V = 2) {g : GeneralLinearGroup R V}
     (hg : g ∉ Subgroup.center (GeneralLinearGroup R V)) (n : ℕ) :
     g ^ n ∈ Subgroup.center (GeneralLinearGroup R V) ↔
@@ -129,7 +129,8 @@ theorem pow_mem_center_iff_lucasU_eq_zero (hV : finrank R V = 2) {g : GeneralLin
   cases n with
   | zero => simp [one_mem]
   | succ n =>
-    rw [mem_center_iff_exists_eq_smul_one, Units.val_pow_eq_pow_val, pow_add_one_eq_lucasU_smul_sub_of_finrank_eq_two hV]
+    rw [mem_center_iff_exists_eq_smul_one, Units.val_pow_eq_pow_val,
+      pow_add_one_eq_lucasU_smul_sub_of_finrank_eq_two hV]
     refine ⟨fun ⟨a, ha⟩ ↦ by_contra fun hU ↦ hg ?_,
       fun hU ↦ ⟨-(LinearMap.det g.val * lucasU (trace R V g.val) (LinearMap.det g.val) n), ?_⟩⟩
     · rw [sub_eq_iff_eq_add, ← add_smul] at ha

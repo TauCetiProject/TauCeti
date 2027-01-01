@@ -11,15 +11,18 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.GoodReduction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 public import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
+-- Proof-only: the determinant on torsion is the cyclotomic character, which is `N(v)` at `Frob_v`.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Determinant
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cyclotomic
 -- Proof-only: reduction intertwines endomorphisms acting on residues.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Reduction.ResidueAction
 -- Proof-only: good reduction over the localization passes to a valuation ring above it.
 import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
--- Proof-only: the trace and the determinant of the Frobenius isogeny on torsion.
+-- Proof-only: the trace of the Frobenius isogeny on torsion.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.PowTrace
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Torsion
 -- Proof-only: localizations of the ring of algebraic integers at primes are valuation rings.
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.FinitePlace
+import TauCeti.NumberTheory.NumberField.IntegralClosure
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.Invariant.Profinite.ValuationSubring
 import TauCeti.RingTheory.Valuation.Dominates
@@ -37,7 +40,7 @@ invertible in `F`, reduction identifies `W(L)[n]` with the `n`-torsion of `C`
 (`WeierstrassCurve.torsionSpecialization`) and carries `g` to the `q`-power Frobenius of `C`. So
 on `W(L)[n]`, modulo `n`,
 
-`tr g = a_q` and `det g = q`,
+`tr g = a_q`,
 
 where `a_q = q + 1 - #C(F)` is the Frobenius trace of `C`.
 
@@ -45,13 +48,13 @@ Over a number field `K` the elements of the Frobenius set of a finite place `v`
 (`TauCeti.GaloisRep.frobeniusSet`) are of this kind. If `W` has good reduction at `v` and `v` does
 not contain `n`, every arithmetic Frobenius `σ ∈ G_K` above `v` acts on `E[n] = W(K^alg)[n]` with
 trace `a_v` and determinant `N(v)` modulo `n`. Neither depends on `n`, which is what makes the mod
-`n` representations of `W` a compatible system.
+`n` representations of `W` a compatible system. The determinant needs no good reduction: it is the
+cyclotomic character modulo `n` (`WeierstrassCurve.det_torsionGaloisRepresentation`).
 
 ## Main results
 
-* `WeierstrassCurve.trace_torsionGaloisRepresentation_of_forall_sub_pow_lt_one` and
-  `WeierstrassCurve.det_torsionGaloisRepresentation_of_forall_sub_pow_lt_one`: the trace and the
-  determinant of a Frobenius element of a valued field.
+* `WeierstrassCurve.trace_torsionGaloisRepresentation_of_forall_sub_pow_lt_one`: the trace of a
+  Frobenius element of a valued field.
 * `WeierstrassCurve.trace_torsionGaloisRepresentation_of_mem_frobeniusSet` and
   `WeierstrassCurve.det_torsionGaloisRepresentation_of_mem_frobeniusSet`: the trace and the
   determinant of an arithmetic Frobenius element above a finite place of a number field.
@@ -136,25 +139,6 @@ theorem trace_torsionGaloisRepresentation_of_forall_sub_pow_lt_one
       (K := AlgebraicClosure (ResidueField v.valuationSubring)) _ 1, pow_one]
   rwa [← map_natCast (algebraMap F _), _root_.map_ne_zero]
 
-omit [Finite F] in
-/-- **The determinant of a Frobenius element on `E[n]`.** In the situation of
-`WeierstrassCurve.trace_torsionGaloisRepresentation_of_forall_sub_pow_lt_one`, the determinant of
-`g` on `W(L)[n]` is the number `q` of elements of `F`, modulo `n`. -/
-theorem det_torsionGaloisRepresentation_of_forall_sub_pow_lt_one
-    (hC : (integralModel v.valuationSubring (W⁄L)).map (residue v.valuationSubring) =
-      C.baseChange (ResidueField v.valuationSubring))
-    (hg : ∀ x, v x ≤ 1 → v (g x - x ^ Nat.card F) < 1) (hn : (n : F) ≠ 0) :
-    LinearMap.det (W.torsionGaloisRepresentation L n g) = Nat.card F := by
-  classical
-  -- for infinite `F` the Frobenius condition `hg` reads `v (g 0 - 1) < 1` at `0`
-  have : Finite F := Nat.finite_of_card_ne_zero fun h ↦ by simpa [h] using hg 0 (by simp)
-  have := isElliptic_of_map_residue_eq v hC
-  obtain ⟨e, he⟩ := exists_conj_torsionGaloisRepresentation_eq v
-    (IsScalarTower.toAlgHom F _ (AlgebraicClosure (ResidueField v.valuationSubring))) hC hg hn
-  rw [← LinearMap.det_conj _ e, ← LinearMap.comp_assoc, ← LinearEquiv.conj_apply, he,
-    Hom.det_torsionLinearMap_ofIsogeny_baseChangeFrobenius]
-  rwa [← map_natCast (algebraMap F _), _root_.map_ne_zero]
-
 end Valued
 
 /-! ### Frobenius elements over a number field -/
@@ -223,14 +207,15 @@ private theorem exists_valuationSubring_of_mem_frobeniusSet
   rw [AlgEquiv.smul_def, hQv, ← Ideal.absNorm_eq_natCard, v.absNorm_eq_natCard_residueField] at this
   exact A.mem_nonunits_iff.mp this
 
-variable [W.HasGoodReduction (Localization.AtPrime v.asIdeal)]
-  {σ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K} [DecidableEq (AlgebraicClosure K)] {n : ℕ}
+variable {σ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K} [DecidableEq (AlgebraicClosure K)]
+  {n : ℕ}
 
 /-- **The trace of `Frob_v` on `E[n]` is `a_v`.** Let `W` be an elliptic curve over a number field
 `K` with good reduction at a finite place `v`, and let `n ∉ v`. Every arithmetic Frobenius element
 `σ ∈ Gal(K^alg/K)` above `v` acts on `W(K^alg)[n]` with trace the Frobenius trace of the reduction
 of `W` at `v`, modulo `n`. -/
 theorem trace_torsionGaloisRepresentation_of_mem_frobeniusSet
+    [W.HasGoodReduction (Localization.AtPrime v.asIdeal)]
     (hσ : σ ∈ frobeniusSet {v}) (hn : (n : 𝓞 K) ∉ v.asIdeal) :
     LinearMap.trace (ZMod n) _ (W.torsionGaloisRepresentation (AlgebraicClosure K) n σ) =
       (W.reduction (Localization.AtPrime v.asIdeal)).frobeniusTrace := by
@@ -240,18 +225,27 @@ theorem trace_torsionGaloisRepresentation_of_mem_frobeniusSet
     (by rwa [← map_natCast (algebraMap (𝓞 K) _), Ne, Ideal.algebraMap_residueField_eq_zero])
 
 /-- **The determinant of `Frob_v` on `E[n]` is `N(v)`.** Let `W` be an elliptic curve over a number
-field `K` with good reduction at a finite place `v`, and let `n ∉ v`. Every arithmetic Frobenius
-element `σ ∈ Gal(K^alg/K)` above `v` acts on `W(K^alg)[n]` with determinant the norm of `v`, modulo
-`n`. -/
-theorem det_torsionGaloisRepresentation_of_mem_frobeniusSet
+field `K`, let `v` be a finite place, and let `n ∉ v`. Every arithmetic Frobenius element
+`σ ∈ Gal(K^alg/K)` above `v` acts on `W(K^alg)[n]` with determinant the norm of `v`, modulo `n`.
+Good reduction at `v` is not needed. -/
+theorem det_torsionGaloisRepresentation_of_mem_frobeniusSet [W.IsElliptic]
     (hσ : σ ∈ frobeniusSet {v}) (hn : (n : 𝓞 K) ∉ v.asIdeal) :
     LinearMap.det (W.torsionGaloisRepresentation (AlgebraicClosure K) n σ) =
       Ideal.absNorm v.asIdeal := by
-  have := v.finite_residueField
-  obtain ⟨A, _, _, _, hC, hg⟩ := exists_valuationSubring_of_mem_frobeniusSet (W := W) hσ
-  rw [v.absNorm_eq_natCard_residueField]
-  exact det_torsionGaloisRepresentation_of_forall_sub_pow_lt_one A.valuation hC hg
-    (by rwa [← map_natCast (algebraMap (𝓞 K) _), Ne, Ideal.algebraMap_residueField_eq_zero])
+  obtain ⟨_, hv, Q, -, hQv, hσ⟩ := mem_frobeniusSet.mp hσ
+  rw [Set.mem_singleton_iff.mp hv] at hQv
+  have hn0 : n ≠ 0 := by
+    rintro rfl
+    exact hn (by simp)
+  have : NeZero (n : K) := ⟨Nat.cast_ne_zero.mpr hn0⟩
+  have : NeZero n := ⟨hn0⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) n
+  have h := localModularCyclotomicCharacter_eq_absNorm n hσ <| by
+    rwa [← map_natCast (algebraMap (𝓞 K) _), ← Ideal.mem_comap, ← Ideal.under_def, hQv]
+  rw [hQv] at h
+  rw [W.det_torsionGaloisRepresentation hζ σ, hζ.autToPow_eq_modularCyclotomicCharacter n K σ]
+  -- `G_K` is by definition `Gal(K^alg/K)`, so the formula for the character applies to `σ`
+  exact (congrArg Units.val (localModularCyclotomicCharacter_apply K n σ)).symm.trans h
 
 end NumberField
 
