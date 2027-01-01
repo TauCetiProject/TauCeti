@@ -249,11 +249,13 @@ theorem delBarLaplacian_delBarHarmonicProjection (hkl : k + l = 2 * d) (α : Smo
   LinearMap.mem_ker.1 (Submodule.projection_apply_mem _ α)
 
 /-- The harmonic projection fixes exactly the harmonic forms. -/
+@[simp]
 theorem delBarHarmonicProjection_eq_self_iff (hkl : k + l = 2 * d) {α : SmoothForm I₀ M ℂ k} :
     J.delBarHarmonicProjection o hJ hkl α = α ↔ J.delBarLaplacian o hkl α = 0 :=
   (Submodule.projection_eq_self_iff _ α).trans LinearMap.mem_ker
 
 /-- The harmonic projection vanishes exactly on the range of the Dolbeault Laplacian. -/
+@[simp]
 theorem delBarHarmonicProjection_eq_zero_iff (hkl : k + l = 2 * d) {α : SmoothForm I₀ M ℂ k} :
     J.delBarHarmonicProjection o hJ hkl α = 0 ↔ α ∈ LinearMap.range (J.delBarLaplacian o hkl) :=
   Submodule.projection_apply_eq_zero_iff _
