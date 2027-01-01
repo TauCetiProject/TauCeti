@@ -18,7 +18,7 @@ trace class even when continuity is given only for the defining vectors.
 Every trace-class operator `T` is a sum `∑ₖ ⟪uₖ, ·⟫ vₖ` with `∑ₖ ‖uₖ‖ ‖vₖ‖ ≤ ‖T‖₁` that converges
 in the trace norm (`TauCeti.exists_hasSum_traceClassRankOne`), so the rank-one operators span a
 dense subspace of the trace class (`TauCeti.dense_span_range_traceClassRankOne`). Hence a
-continuous linear map on the trace class is determined by its values on them
+continuous linear map from the trace class to a Hausdorff module is determined by its values on them
 (`TauCeti.continuousLinearMap_ext_traceClassRankOne`), and the trace class of separable Hilbert
 spaces is separable.
 -/
@@ -85,7 +85,7 @@ variable {𝕜}
 
 /-- A series `∑ₖ ⟪uₖ, ·⟫ vₖ` with `∑ₖ ‖uₖ‖ ‖vₖ‖ < ∞` that sums to `T` in operator norm sums to `T`
 in the trace norm. -/
-theorem hasSum_traceClassRankOne {κ : Type*} {u : κ → F} {v : κ → E}
+theorem _root_.Summable.hasSum_traceClassRankOne {κ : Type*} {u : κ → F} {v : κ → E}
     (huv : Summable fun k ↦ ‖u k‖ * ‖v k‖) {T : ((traceClass 𝕜).operatorGauge F E).Carrier}
     (hT : HasSum (fun k ↦ rankOne 𝕜 (v k) (u k)) T.toContinuousLinearMap) :
     HasSum (fun k ↦ traceClassRankOne 𝕜 (v k) (u k)) T := by
@@ -106,7 +106,7 @@ theorem exists_hasSum_traceClassRankOne {F : Type u} [NormedAddCommGroup F] [Inn
       ∑' k, ‖u k‖ * ‖v k‖ ≤ ‖T‖ ∧ HasSum (fun k ↦ traceClassRankOne 𝕜 (v k) (u k)) T := by
   obtain ⟨κ, u, v, huv, hle, hT⟩ :=
     ContinuousLinearMap.exists_hasSum_rankOne_of_mem_traceClass T.mem_finiteSubmodule
-  refine ⟨κ, u, v, huv, hle.trans_eq ?_, hasSum_traceClassRankOne huv hT⟩
+  refine ⟨κ, u, v, huv, hle.trans_eq ?_, huv.hasSum_traceClassRankOne hT⟩
   rw [OperatorGauge.Carrier.norm_def, operatorGauge_apply, gauge_traceClass,
     ContinuousLinearMap.nuclearENorm_def, ENNReal.tsum_toReal_eq fun _ ↦ ENNReal.coe_ne_top]
   simp
@@ -128,8 +128,8 @@ instance [TopologicalSpace.SeparableSpace E] [TopologicalSpace.SeparableSpace F]
     ← (dense_span_range_traceClassRankOne 𝕜 E F).closure_eq]
   exact (h.span (R := 𝕜)).closure
 
-/-- Continuous semilinear maps on the trace class that agree on the rank-one operators are
-equal. -/
+/-- Continuous semilinear maps from the trace class to a Hausdorff topological module that agree on
+the rank-one operators are equal. -/
 theorem continuousLinearMap_ext_traceClassRankOne {R : Type*} [Semiring R] {σ : 𝕜 →+* R}
     {G : Type*} [TopologicalSpace G] [T2Space G] [AddCommMonoid G] [Module R G]
     {f g : ((traceClass 𝕜).operatorGauge F E).Carrier →SL[σ] G}

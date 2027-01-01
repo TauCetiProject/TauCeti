@@ -17,8 +17,8 @@ import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 /-!
 # The Bendat–Sherman criterion
 
-For a function `f` on `[0, ∞)`, operator convexity together with `f 0 ≤ 0` is equivalent to
-operator monotonicity of `t ↦ f t / t` on `(0, ∞)`. This is how the operator convex powers
+For a continuous function `f` on `[0, ∞)`, operator convexity together with `f 0 ≤ 0` is equivalent
+to operator monotonicity of `t ↦ f t / t` on `(0, ∞)`. This is how the operator convex powers
 `t ^ r`, `1 ≤ r ≤ 2`, and the operator convexity of `t log t` are reduced to operator
 monotonicity of `t ^ (r - 1)` and of `log`.
 

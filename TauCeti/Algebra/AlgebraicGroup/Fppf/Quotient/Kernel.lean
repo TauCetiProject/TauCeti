@@ -43,8 +43,9 @@ morphism of fppf points induced by `f`.
 * `TauCeti.CommHopfAlgCat.isIso_kernelFppfQuotientHom_of_exists_lift`: the comparison is an
   isomorphism when points of `Spec H` lift to `Spec K` fppf-locally.
 * `TauCeti.CommHopfAlgCat.isIso_kernelFppfQuotientHom`: in particular, it is an isomorphism when
-  `f` is faithfully flat and of finite presentation.
-* `TauCeti.CommHopfAlgCat.kernelFppfQuotientIso`: **the fppf first isomorphism theorem**.
+  `f` is faithfully flat and of finite presentation. This is the fppf first isomorphism theorem.
+* `CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq`: if the comparison is an isomorphism, then the fppf
+  quotient by a closed subgroup equal to the kernel is represented by `Spec H`.
 
 ## References
 
@@ -208,7 +209,8 @@ theorem isIso_kernelFppfQuotientHom_of_exists_lift (f : H ⟶ K)
       F.mapGrp.map (kernelPointwiseQuotientPresheafGrpHom f)) := inferInstance
   exact this
 
-/-- If `f` is faithfully flat and of finite presentation, the comparison from the fppf quotient
+/-- **The fppf first isomorphism theorem for affine groups.** If `f` is faithfully flat and of
+finite presentation, the comparison from the fppf quotient
 of `Spec K` by the kernel of `f` to the fppf points of `Spec H` is an isomorphism of group objects
 in fppf sheaves. -/
 theorem isIso_kernelFppfQuotientHom (f : H ⟶ K)
@@ -218,23 +220,27 @@ theorem isIso_kernelFppfQuotientHom (f : H ⟶ K)
   isIso_kernelFppfQuotientHom_of_exists_lift f fun _ ↦
     f.hom.toAlgHom.exists_faithfullyFlat_lift hflat hfp
 
-/-- **The fppf first isomorphism theorem for affine groups.** If `f : H ⟶ K` is faithfully flat
-and of finite presentation, then the fppf quotient of `Spec K` by the kernel of the represented
-homomorphism `Spec K ⟶ Spec H` is represented by `Spec H`. -/
-noncomputable def kernelFppfQuotientIso (f : H ⟶ K)
-    (hflat : f.hom.toAlgHom.toRingHom.FaithfullyFlat)
-    (hfp : f.hom.toAlgHom.toRingHom.FinitePresentation) :
-    fppfQuotientSheaf K (kernelHopfIdeal f) (isNormal_kernelHopfIdeal f) ≅
-      pointsFppfGroupObject H :=
-  have := isIso_kernelFppfQuotientHom f hflat hfp
-  asIso (kernelFppfQuotientHom f)
+/-- **The fppf quotient by a subgroup equal to the kernel.** Let the closed subgroup cut out
+by `I` be the kernel of the homomorphism `Spec K ⟶ Spec H` represented by `f`. If the comparison
+`kernelFppfQuotientHom f` is an isomorphism, for instance because `f` is faithfully flat and of
+finite presentation (`isIso_kernelFppfQuotientHom`), then the fppf quotient of `Spec K` by the
+subgroup is represented by `Spec H`. -/
+noncomputable def _root_.CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq (f : H ⟶ K)
+    [IsIso (kernelFppfQuotientHom f)] {I : HopfIdeal R K} (h : kernelHopfIdeal f = I) :
+    fppfQuotientSheaf K I (h ▸ isNormal_kernelHopfIdeal f) ≅ pointsFppfGroupObject H :=
+  eqToIso (by simp only [h]) ≪≫ asIso (kernelFppfQuotientHom f)
 
-/-- The forward map of the fppf first isomorphism is the kernel-quotient comparison. -/
-@[simp]
-theorem kernelFppfQuotientIso_hom (f : H ⟶ K)
-    (hflat : f.hom.toAlgHom.toRingHom.FaithfullyFlat)
-    (hfp : f.hom.toAlgHom.toRingHom.FinitePresentation) :
-    (kernelFppfQuotientIso f hflat hfp).hom = kernelFppfQuotientHom f :=
-  (rfl)
+/-- The isomorphism of `fppfQuotientIsoOfKernelEq` carries the quotient projection to the morphism
+of fppf points induced by `f`. -/
+@[reassoc (attr := simp)]
+theorem _root_.CommHopfAlgCat.Hom.fppfQuotientProjection_comp_fppfQuotientIsoOfKernelEq_hom
+    (f : H ⟶ K) [IsIso (kernelFppfQuotientHom f)] {I : HopfIdeal R K}
+    (h : kernelHopfIdeal f = I) :
+    fppfQuotientProjection K I (h ▸ isNormal_kernelHopfIdeal f) ≫
+        (f.fppfQuotientIsoOfKernelEq h).hom =
+      pointsFppfGroupObjectMap f := by
+  subst h
+  simp [_root_.CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq,
+    fppfQuotientProjection_comp_kernelFppfQuotientHom]
 
 end TauCeti.CommHopfAlgCat

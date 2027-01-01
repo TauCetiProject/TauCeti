@@ -13,6 +13,7 @@ import Mathlib.CategoryTheory.Limits.EssentiallySmall
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 import TauCeti.Algebra.Category.CommAlgCat.HasColimits
 import TauCeti.GroupTheory.CrossedCocycle.Corepresentable
+import TauCeti.GroupTheory.CrossedCocycle.Lift
 
 /-!
 # Twisting actions on affine group schemes by crossed cocycles
@@ -375,11 +376,9 @@ theorem finiteType_of_crossedCocycle {A : CommAlgCat.{w'} R}
       obtain ⟨y, hy⟩ := hη
       exact ⟨x * pointsAction ρ B θ y, by
         rw [map_mul, mapValue_pointsAction, hx, hy, c.apply_mul]⟩
-  choose x hx using hx
   -- The universal crossed cocycle has values in `B`.
-  let c' : CrossedCocycle (pointsAction ρ B) := ⟨x, fun θ η ↦
-    AlgHom.mapValue_injective (φ := B.val) Subtype.val_injective <| by
-      rw [map_mul, mapValue_pointsAction, hx, hx, hx, c.apply_mul]⟩
+  obtain ⟨c', hc'⟩ := (CrossedCocycle.exists_map_eq_iff_forall_mem_range
+    (mapValue_pointsAction ρ B.val) (AlgHom.mapValue_injective Subtype.val_injective)).2 hx
   let f : A ⟶ .of R B := (e.homEquiv (Y := .of R B)).symm c'
   have hf : f ≫ CommAlgCat.ofHom B.val = 𝟙 A := by
     let m : CrossedCocycle (pointsAction ρ B) → CrossedCocycle (pointsAction ρ A) :=
@@ -387,9 +386,7 @@ theorem finiteType_of_crossedCocycle {A : CommAlgCat.{w'} R}
     -- The value of the functor at `B.val` is `CrossedCocycle.map`, by definition of the functor.
     have h₁ : e.homEquiv (f ≫ CommAlgCat.ofHom B.val) = m (e.homEquiv f) := e.homEquiv_comp _ f
     have h₂ : e.homEquiv f = c' := (e.homEquiv (Y := .of R B)).apply_symm_apply c'
-    have h₃ : m c' = c := CrossedCocycle.ext fun θ ↦
-      (CrossedCocycle.map_apply _ _ c' θ).trans (hx θ)
-    exact e.homEquiv.injective (h₁.trans ((congrArg m h₂).trans h₃))
+    exact e.homEquiv.injective (h₁.trans ((congrArg m h₂).trans hc'))
   refine ⟨Subalgebra.fg_def.2 ⟨U, hSfin.biUnion fun θ _ ↦ T.finite_toSet.image _,
     top_unique fun a _ ↦ ?_⟩⟩
   have ha : (f.hom a : A) = a := congrArg (fun g : A ⟶ A ↦ g.hom a) hf

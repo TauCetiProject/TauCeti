@@ -53,6 +53,8 @@ of `Lie(G)`.
 * `Derivation.mapValue_commutatorElement_firstOrderAlgEquiv_mul_firstOrderPoint`,
   `Derivation.inv_mul_inv_mul_firstOrderPoint`: the mixed gauge product, for general and for
   constant gauge labels.
+* `Derivation.inv_mul_inv_mul_firstOrderPoint_add_smul`: the mixed gauge product for labels with
+  given first-order terms, without a transport of the labels along derivations of `B`.
 * `Derivation.gauge_symmetryHom_commutatorElement_firstOrderPair`: the label of the commutator path
   of two first-order symmetries in the gauge groupoid.
 * `Derivation.eq_lie_iff_commutatorElement_firstOrderPair`: over `B[ε₁, ε₂]` the commutator
@@ -172,6 +174,31 @@ theorem inv_mul_inv_mul_firstOrderPoint (x y : Derivation R H (Bialgebra.CounitA
   rw [commutatorElement_def, firstOrderPoint_neg, firstOrderPoint_neg, inv_inv, inv_inv, neg_lie,
     lie_neg, neg_neg, ← lie_skew] at h
   simpa only [mul_comm t s] using h
+
+/-- **Gauge labels which change along the path**: if the label `y` of the second step has the
+first-order term `s y'`, and the label `x` of the third step has the first-order term `t x'`, the
+mixed coefficient of the four steps is `-⁅x, y⁆ + y' - x'`. -/
+theorem inv_mul_inv_mul_firstOrderPoint_add_smul
+    (x y x' y' : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    (firstOrderPoint t ht y)⁻¹ * (firstOrderPoint s hs (x + t • x'))⁻¹ *
+        firstOrderPoint t ht (y + s • y') * firstOrderPoint s hs x =
+      firstOrderPoint (s * t) (by rw [mul_mul_mul_comm, hs, zero_mul]) (-⁅x, y⁆ + y' - x') := by
+  have hst : s * t * t = 0 := by rw [mul_assoc, ht, mul_zero]
+  have hts : s * t * s = 0 := by rw [mul_right_comm, hs, zero_mul]
+  have hsts : s * t * (s * t) = 0 := by rw [← mul_assoc, hts, zero_mul]
+  rw [sub_eq_add_neg, firstOrderPoint_add _ hsts, firstOrderPoint_add _ hsts,
+    firstOrderPoint_neg _ hsts x', ← inv_mul_inv_mul_firstOrderPoint hs ht, firstOrderPoint_add,
+    firstOrderPoint_add, firstOrderPoint_smul, firstOrderPoint_smul]
+  simp only [mul_comm t s, mul_inv_rev]
+  -- the points with parameter `s t` commute with all others
+  have hy := commute_firstOrderPoint _ hsts hs hts y' x
+  have hx (z : Derivation R H (Bialgebra.CounitAlgebra R H B)) :=
+    ((commute_firstOrderPoint _ hsts hs hts x' z).inv_right.mul_right
+      (((commute_firstOrderPoint _ hsts ht hst x' y).mul_right
+        (commute_firstOrderPoint _ hsts hsts (by rw [hsts]) x' y')).mul_right
+          (commute_firstOrderPoint _ hsts hs hts x' z))).inv_left.eq
+  simp only [mul_assoc] at hx ⊢
+  rw [hx, hy.left_comm]
 
 /-! ### Two dual numbers -/
 

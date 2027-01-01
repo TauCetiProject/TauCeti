@@ -22,7 +22,7 @@ form a dual Banach space. For compact `X` the isometric embedding is the case `p
 `TauCeti.SchattenClass.tracePairing`.
 
 The operator that represents a functional `φ` is given by its matrix coefficients,
-`⟪y, X x⟫ = φ (⟪y, ·⟫ x)` (`TauCeti.inner_traceClassDualEquiv_symm_apply`). By the Riesz
+`⟪y, X x⟫ = φ (⟪y, ·⟫ x)` (`StrongDual.inner_traceClassDualEquiv_symm_apply`). By the Riesz
 representation theorem these define a bounded operator, and `T ↦ Tr (X T)` agrees with `φ` because
 the rank-one operators span a dense subspace of the trace class.
 
@@ -30,9 +30,9 @@ the rank-one operators span a dense subspace of the trace class.
 
 * `TauCeti.traceClassDualEquiv`: the linear isometric equivalence `X ↦ (T ↦ Tr (X T))` of
   `F →L[𝕜] E` with the dual of the trace-class operators `E → F`.
-* `TauCeti.inner_traceClassDualEquiv_symm_apply`: the matrix coefficients of the inverse.
+* `StrongDual.inner_traceClassDualEquiv_symm_apply`: the matrix coefficients of the inverse.
 * `TauCeti.traceClassDualEquiv_id`: the trace corresponds to the identity operator.
-* `TauCeti.trace_traceClassDualEquiv_symm_comp`: `φ T = Tr (X T)` for the operator `X` that
+* `StrongDual.trace_traceClassDualEquiv_symm_comp`: `φ T = Tr (X T)` for the operator `X` that
   represents `φ`.
 
 ## References
@@ -90,8 +90,8 @@ private def traceClassPairing :
 variable {𝕜 E F} in
 private theorem traceClassPairing_apply (X : F →L[𝕜] E)
     (T : ((traceClass 𝕜).operatorGauge E F).Carrier) :
-    traceClassPairing 𝕜 E F X T = (X ∘L T.toContinuousLinearMap).trace :=
-  rfl
+    traceClassPairing 𝕜 E F X T = (X ∘L T.toContinuousLinearMap).trace := by
+  simp only [traceClassPairing, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.mkContinuous_apply]
 
 variable {𝕜 E F} in
 private theorem norm_traceClassPairing (X : F →L[𝕜] E) : ‖traceClassPairing 𝕜 E F X‖ = ‖X‖ := by
@@ -125,10 +125,12 @@ variable {𝕜 E F}
 
 /-- The functional on the trace class given by the bounded operator `X` is `T ↦ Tr (X T)`. -/
 @[simp]
-theorem traceClassDualEquiv_apply (X : F →L[𝕜] E)
+theorem _root_.ContinuousLinearMap.traceClassDualEquiv_apply (X : F →L[𝕜] E)
     (T : ((traceClass 𝕜).operatorGauge E F).Carrier) :
-    traceClassDualEquiv 𝕜 E F X T = (X ∘L T.toContinuousLinearMap).trace :=
-  (rfl)
+    traceClassDualEquiv 𝕜 E F X T = (X ∘L T.toContinuousLinearMap).trace := by
+  rw [traceClassDualEquiv]
+  exact (DFunLike.congr_fun (congrFun (LinearIsometryEquiv.coe_ofSurjective _ _) X) T).trans
+    (traceClassPairing_apply X T)
 
 variable (𝕜 E) in
 /-- The trace itself is the functional given by the identity operator. -/
@@ -140,7 +142,7 @@ theorem traceClassDualEquiv_id : traceClassDualEquiv 𝕜 E E (.id 𝕜 E) = tra
 /-- A continuous functional `φ` on the trace class is `T ↦ Tr (X T)` for the operator `X` that
 represents it. -/
 @[simp]
-theorem trace_traceClassDualEquiv_symm_comp
+theorem _root_.StrongDual.trace_traceClassDualEquiv_symm_comp
     (φ : StrongDual 𝕜 ((traceClass 𝕜).operatorGauge E F).Carrier)
     (T : ((traceClass 𝕜).operatorGauge E F).Carrier) :
     ((traceClassDualEquiv 𝕜 E F).symm φ ∘L T.toContinuousLinearMap).trace = φ T := by
@@ -149,10 +151,10 @@ theorem trace_traceClassDualEquiv_symm_comp
 /-- The operator that represents a continuous functional `φ` on the trace class has the matrix
 coefficients `⟪y, X x⟫ = φ (⟪y, ·⟫ x)`. -/
 @[simp]
-theorem inner_traceClassDualEquiv_symm_apply
+theorem _root_.StrongDual.inner_traceClassDualEquiv_symm_apply
     (φ : StrongDual 𝕜 ((traceClass 𝕜).operatorGauge E F).Carrier) (x : F) (y : E) :
     ⟪y, (traceClassDualEquiv 𝕜 E F).symm φ x⟫_𝕜 = φ (traceClassRankOne 𝕜 x y) := by
-  rw [← trace_traceClassDualEquiv_symm_comp, toContinuousLinearMap_traceClassRankOne,
+  rw [← StrongDual.trace_traceClassDualEquiv_symm_comp, toContinuousLinearMap_traceClassRankOne,
     trace_comp_rankOne]
 
 end TauCeti
