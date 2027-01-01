@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
+import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 
 /-!
@@ -40,6 +44,8 @@ sesquilinear form on a space without a chosen norm.
 * `LinearMap.PairingSpace.inner_def`: the inner product is `P`.
 * `LinearMap.PairingSpace.inner_starProjection`: the pairing of the projections to the line of `Θ`
   is the line pairing.
+* `Matrix.PosDef.isPosDef_toLinearMap₂'Aux`: the sesquilinear form of a positive definite matrix is
+  positive definite.
 * `LinearMap.IsPosDef.isCompl_orthogonalBilin`: a finite-dimensional subspace is complemented by its
   orthogonal complement.
 * `LinearMap.IsPosDef.mem_sup_orthogonalBilin`: a criterion for a vector to be the sum of a vector
@@ -86,6 +92,26 @@ theorem _root_.ContinuousLinearMap.isPosDef_toLinearMap₁₂ {X : Type*} [AddCo
     (hB : ∀ x y, starRingEnd 𝕜 (B x y) = B y x) (hpos : ∀ x, x ≠ 0 → 0 < RCLike.re (B x x)) :
     B.toLinearMap₁₂.IsPosDef :=
   ⟨LinearMap.isSymm_def.2 hB, hpos⟩
+
+/-- The inner product of an inner product space is positive definite as a sesquilinear form. -/
+instance isPosDef_innerₛₗ {E : Type*} [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] :
+    (innerₛₗ 𝕜 (E := E)).IsPosDef :=
+  ⟨⟨fun x y ↦ inner_conj_symm y x⟩, fun v hv ↦ by
+    simpa using pow_pos (norm_pos_iff.2 hv) 2⟩
+
+open scoped ComplexOrder Matrix in
+/-- The sesquilinear form `(x, y) ↦ star x ⬝ᵥ M *ᵥ y` of a positive definite matrix `M` is positive
+definite. -/
+theorem _root_.Matrix.PosDef.isPosDef_toLinearMap₂'Aux {n : Type*} [Fintype n] {M : Matrix n n 𝕜}
+    (hM : M.PosDef) :
+    (Matrix.toLinearMap₂'Aux (starRingEnd 𝕜) (RingHom.id 𝕜) M).IsPosDef where
+  isSymm := ⟨fun x y ↦ by
+    rw [Matrix.toLinearMap₂'Aux_star_apply, Matrix.toLinearMap₂'Aux_star_apply, starRingEnd_apply,
+      Matrix.star_dotProduct, star_star, Matrix.star_mulVec, hM.isHermitian.eq,
+      Matrix.dotProduct_mulVec]⟩
+  re_apply_self_pos v hv := by
+    rw [Matrix.toLinearMap₂'Aux_star_apply]
+    exact hM.re_dotProduct_pos hv
 
 open scoped ComplexOrder in
 /-- The diagonal values of a positive definite form are positive off the origin, in the order on `𝕜`

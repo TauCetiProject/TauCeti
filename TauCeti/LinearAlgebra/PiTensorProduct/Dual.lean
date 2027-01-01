@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.PiTensorProduct.Dual
 import Mathlib.LinearAlgebra.PiTensorProduct.Basis
+import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Map
 
 /-!
@@ -33,6 +34,7 @@ Over a ring with zero divisors this fails: over `ℤ/4`, the tensor square of `�
   modules over a nontrivial commutative semiring without zero divisors is nonzero.
 * `PiTensorProduct.tprod_eq_zero_iff`: such a pure tensor vanishes exactly when one of its factors
   does.
+* `PiTensorProduct.nontrivial_iff`: such a tensor product is nonzero exactly when all factors are.
 -/
 
 public section
@@ -83,5 +85,15 @@ theorem tprod_eq_zero_iff {v : ∀ i, M i} : tprod R v = 0 ↔ ∃ i, v i = 0 :=
   refine ⟨fun h ↦ ?_, fun ⟨i, hi⟩ ↦ (tprod R).map_coord_zero i hi⟩
   by_contra hv
   exact tprod_ne_zero (fun i hi ↦ hv ⟨i, hi⟩) h
+
+/-- Over a nontrivial commutative semiring without zero divisors, a tensor product of finitely many
+projective modules is nonzero exactly when all of its factors are. -/
+@[simp]
+theorem nontrivial_iff : Nontrivial (⨂[R] i, M i) ↔ ∀ i, Nontrivial (M i) := by
+  refine ⟨fun _ i ↦ ?_, fun _ ↦ ?_⟩
+  · obtain ⟨v, hv⟩ := exists_tprod_ne_zero R M
+    exact nontrivial_of_ne (v i) 0 fun hi ↦ hv (tprod_eq_zero_iff.2 ⟨i, hi⟩)
+  · choose v hv using fun i ↦ exists_ne (0 : M i)
+    exact nontrivial_of_ne _ _ (tprod_ne_zero hv)
 
 end PiTensorProduct
