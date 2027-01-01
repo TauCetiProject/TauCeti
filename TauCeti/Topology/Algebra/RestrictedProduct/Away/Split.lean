@@ -25,6 +25,8 @@ themselves, so that it applies directly to restricted products such as the domai
 ## Main definitions and results
 
 * `TauCeti.restrictedProductSplit`: the splitting at a finite set `T`, with its coordinate lemmas.
+* `TauCeti.restrictedProductSplit_mem_prod_integralSubgroup_iff`: the splitting carries the subgroup
+  of integral points to the product of those over `T` and over the complement.
 * `TauCeti.continuous_restrictedProductSplit`, `TauCeti.continuous_restrictedProductSplit_symm`:
   the splitting is continuous, and so is its inverse when the reference sets outside `T` are open.
 * `TauCeti.preimage_restrictedProductSplit_symm_box`: a box pulls back to the product of the box
@@ -90,6 +92,18 @@ theorem restrictedProductSplit_apply_fst (x : Πʳ i, [G i, B i]) (i : T) :
 theorem restrictedProductSplit_apply_snd (x : Πʳ i, [G i, B i]) (i : {i // i ∉ T}) :
     (restrictedProductSplit B T x).2 i = x i :=
   awayDecomposition_snd (T : Set ι) T.finite_toSet (fun i ↦ Subgroup.ofClass (B i)) x i
+
+/-- The splitting of a restricted product at a finite set `T` of indices carries `∏ i, U i` to the
+product of `∏ i ∈ T, U i` and `∏ i ∉ T, U i`. -/
+@[simp]
+theorem restrictedProductSplit_mem_prod_integralSubgroup_iff (U : ∀ i, Subgroup (G i))
+    (T : Finset ι) (x : Πʳ i, [G i, (U i : Set (G i))]) :
+    restrictedProductSplit U T x ∈ (Subgroup.pi univ fun i : T ↦ U i).prod
+        (integralSubgroup fun i : {i // i ∉ T} ↦ U i) ↔ x ∈ integralSubgroup U := by
+  simp only [Subgroup.mem_prod, Subgroup.mem_pi, mem_univ, true_implies, mem_integralSubgroup,
+    restrictedProductSplit_apply_fst, restrictedProductSplit_apply_snd]
+  exact ⟨fun h i ↦ by_cases (fun hi : i ∈ T ↦ h.1 ⟨i, hi⟩) fun hi ↦ h.2 ⟨i, hi⟩,
+    fun h ↦ ⟨fun i ↦ h i, fun i ↦ h i⟩⟩
 
 /-- The inverse of `restrictedProductSplit B T` takes its coordinates in `T` from the finite
 component. -/

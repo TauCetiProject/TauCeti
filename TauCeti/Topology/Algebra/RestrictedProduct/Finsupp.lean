@@ -82,9 +82,8 @@ theorem ker_restrictedProductFinsupp (hv : ∀ i, (v i).ker = U i) :
   rw [MonoidHom.mem_ker, mem_integralSubgroup, ← Multiplicative.toAdd.injective.eq_iff,
     Finsupp.ext_iff]
   refine forall_congr' fun i ↦ ?_
-  rw [toAdd_restrictedProductFinsupp_apply, ← hv i, MonoidHom.mem_ker,
-    ← Multiplicative.toAdd.injective.eq_iff]
-  rfl
+  rw [toAdd_restrictedProductFinsupp_apply, ← hv i, MonoidHom.mem_ker, toAdd_one,
+    FunLike.coe_zero, Pi.zero_apply, toAdd_eq_zero]
 
 /-- `restrictedProductFinsupp` is surjective when every `v i` is. -/
 theorem restrictedProductFinsupp_surjective (hv : ∀ i, U i ≤ (v i).ker)
@@ -95,14 +94,10 @@ theorem restrictedProductFinsupp_surjective (hv : ∀ i, U i ≤ (v i).ker)
   have hn : ∀ᶠ i in Filter.cofinite, n.toAdd i = 0 :=
     Filter.eventually_cofinite.mpr <| by
       simpa [Function.HasFiniteSupport, Function.support] using n.toAdd.hasFiniteSupport
-  let x : Πʳ i, [G i, (U i : Set (G i))] := ⟨fun i ↦ if n.toAdd i = 0 then 1 else g i,
-    hn.mono fun i hi ↦ by
-      beta_reduce
-      rw [ite_eq_left hi]
-      exact one_mem (U i)⟩
-  refine ⟨x, Multiplicative.toAdd.injective (Finsupp.ext fun i ↦ ?_)⟩
-  rw [toAdd_restrictedProductFinsupp_apply]
-  change (v i (if n.toAdd i = 0 then 1 else g i)).toAdd = _
+  have hx : ∀ᶠ i in Filter.cofinite, (if n.toAdd i = 0 then 1 else g i) ∈ (U i : Set (G i)) :=
+    hn.mono fun i hi ↦ by simp [hi]
+  refine ⟨.mk _ hx, Multiplicative.toAdd.injective (Finsupp.ext fun i ↦ ?_)⟩
+  rw [toAdd_restrictedProductFinsupp_apply, RestrictedProduct.mk_apply]
   split_ifs with hi
   · rw [map_one, hi, toAdd_one]
   · rw [hg, toAdd_ofAdd]

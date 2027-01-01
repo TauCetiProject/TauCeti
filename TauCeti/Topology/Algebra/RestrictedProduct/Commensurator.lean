@@ -25,8 +25,6 @@ pair. An example is `∏_p GL_n(ℤ_p)` in the group of points of `GL_n` over th
 
 ## Main results
 
-* `TauCeti.restrictedProductSplit_mem_prod_integralSubgroup_iff`: the splitting of a restricted
-  product at a finite set of indices splits the subgroup of integral points.
 * `TauCeti.commensurator_integralSubgroup`: the commensurator of `∏ U i`.
 
 ## References
@@ -42,18 +40,6 @@ open scoped Pointwise RestrictedProduct
 namespace TauCeti
 
 variable {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)] (U : ∀ i, Subgroup (G i))
-
-/-- The splitting of a restricted product at a finite set `T` of indices carries `∏ i, U i` to the
-product of `∏ i ∈ T, U i` and `∏ i ∉ T, U i`. -/
-@[simp]
-theorem restrictedProductSplit_mem_prod_integralSubgroup_iff (T : Finset ι)
-    (x : Πʳ i, [G i, (U i : Set (G i))]) :
-    restrictedProductSplit U T x ∈ (Subgroup.pi univ fun i : T ↦ U i).prod
-        (integralSubgroup fun i : {i // i ∉ T} ↦ U i) ↔ x ∈ integralSubgroup U := by
-  simp only [Subgroup.mem_prod, Subgroup.mem_pi, mem_univ, true_implies, mem_integralSubgroup,
-    restrictedProductSplit_apply_fst, restrictedProductSplit_apply_snd]
-  exact ⟨fun h i ↦ by_cases (fun hi : i ∈ T ↦ h.1 ⟨i, hi⟩) fun hi ↦ h.2 ⟨i, hi⟩,
-    fun h ↦ ⟨fun i ↦ h i, fun i ↦ h i⟩⟩
 
 /-- The commensurator of `∏ i, U i`, computed after splitting at a finite set of indices. -/
 private theorem mem_commensurator_integralSubgroup_iff_split (T : Finset ι)

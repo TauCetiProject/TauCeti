@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.PiTensorProduct.Restricted
 public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 public import TauCeti.Topology.Algebra.RestrictedProduct.UpdateFinset
 
-import TauCeti.NumberTheory.HeckeRing.Map.MulEquiv
 import TauCeti.Topology.Algebra.RestrictedProduct.Away.Split
 import TauCeti.Topology.Algebra.RestrictedProduct.Commensurator
 import TauCeti.Topology.Algebra.RestrictedProduct.Finprod
@@ -105,18 +104,13 @@ theorem mk_integralSubgroup_eq_mk_iff {x y : (⊤ : Submonoid (RestrictedProduct
     · exact (mem_integralSubgroup H _).mpr ha
     · exact (mem_integralSubgroup H _).mpr hb
 
-/-- The double coset of `g` is trivial exactly when `g` lies in the subgroup. -/
-private theorem mk_eq_one_iff' {K : Type*} [Group K] {U : Subgroup K} {g : (⊤ : Submonoid K)} :
-    mk U U g = 1 ↔ g.val ∈ U := by
-  rw [← mem_toSet_iff, toSet_one, SetLike.mem_coe]
-
 /-- Whether a coordinate of an element of a restricted product is integral depends only on the
 double coset of the element. -/
 theorem apply_mem_iff_of_mk_eq_mk {x y : (⊤ : Submonoid (RestrictedProductGroup H))}
     (h : mk (integralSubgroup H) (integralSubgroup H) x =
       mk (integralSubgroup H) (integralSubgroup H) y) (i : ι) : x.val i ∈ H i ↔ y.val i ∈ H i := by
   have hi := mk_integralSubgroup_eq_mk_iff.mp h i
-  rw [← mk_eq_one_iff' (g := ⟨x.val i, Submonoid.mem_top _⟩), hi, mk_eq_one_iff']
+  rw [← mk_eq_one_iff (g := ⟨x.val i, Submonoid.mem_top _⟩), hi, mk_eq_one_iff]
 
 end HeckeCoset
 
@@ -130,35 +124,14 @@ section Stage
 
 variable (S : Finset ι)
 
-/-- The Hecke ring of a restricted product, after splitting at a finite set of indices. -/
-private noncomputable def splitAlgEquiv :
-    𝕋 (⊤ : Submonoid (RestrictedProductGroup H)) (integralSubgroup H) R ≃ₐ[R]
-      𝕋 (⊤ : Submonoid ((∀ i : S, G i) × RestrictedProductGroup fun i : {i // i ∉ S} ↦ H i))
-        ((Subgroup.pi Set.univ fun i : S ↦ H i).prod
-          (integralSubgroup fun i : {i // i ∉ S} ↦ H i)) R :=
-  mapMulEquiv R (restrictedProductSplit H S) (by simp)
-    (restrictedProductSplit_mem_prod_integralSubgroup_iff H S)
-
 /-- **The Hecke ring of finitely many factors, in the Hecke ring of a restricted product.** As
 functions, this is extension by zero from the elements that are integral outside `S`
 (`ofFiniteAlgHom_apply_mk_of_forall_mem`, `ofFiniteAlgHom_apply_mk_of_notMem`). -/
 noncomputable def ofFiniteAlgHom :
     𝕋 (⊤ : Submonoid (∀ i : S, G i)) (Subgroup.pi Set.univ fun i : S ↦ H i) R →ₐ[R]
       𝕋 (⊤ : Submonoid (RestrictedProductGroup H)) (integralSubgroup H) R :=
-  (splitAlgEquiv R S).symm.toAlgHom.comp (inlAlgHom _ R)
-
-private theorem splitAlgEquiv_ofFiniteAlgHom
-    (F : 𝕋 (⊤ : Submonoid (∀ i : S, G i)) (Subgroup.pi Set.univ fun i : S ↦ H i) R) :
-    splitAlgEquiv R S (ofFiniteAlgHom R S F) = inlAlgHom _ R F :=
-  (splitAlgEquiv R S).apply_symm_apply _
-
-private theorem ofFiniteAlgHom_apply_mk
-    (F : 𝕋 (⊤ : Submonoid (∀ i : S, G i)) (Subgroup.pi Set.univ fun i : S ↦ H i) R)
-    (x : (⊤ : Submonoid (RestrictedProductGroup H))) :
-    ofFiniteAlgHom R S F (HeckeCoset.mk _ _ x) =
-      inlAlgHom (integralSubgroup fun i : {i // i ∉ S} ↦ H i) R F
-        (HeckeCoset.mk _ _ ⟨restrictedProductSplit H S x.val, Submonoid.mem_top _⟩) := by
-  rw [← splitAlgEquiv_ofFiniteAlgHom, splitAlgEquiv, mapMulEquiv_apply_mk]
+  inlAlgHomOfMulEquiv R (restrictedProductSplit H S)
+    (restrictedProductSplit_mem_prod_integralSubgroup_iff H S)
 
 variable {S}
 
@@ -171,7 +144,7 @@ theorem ofFiniteAlgHom_apply_mk_of_forall_mem
     ofFiniteAlgHom R S F (HeckeCoset.mk (integralSubgroup H) (integralSubgroup H) x) =
       F (HeckeCoset.mk (Subgroup.pi Set.univ fun i : S ↦ H i)
         (Subgroup.pi Set.univ fun i : S ↦ H i) ⟨fun i ↦ x.val i, Submonoid.mem_top _⟩) := by
-  rw [ofFiniteAlgHom_apply_mk, inlAlgHom_apply_mk_of_mem]
+  rw [ofFiniteAlgHom, inlAlgHomOfMulEquiv_apply_mk_of_mem]
   · exact congrArg F (HeckeCoset.mk_congr_val (funext fun i ↦ by simp))
   · exact (mem_integralSubgroup _ _).mpr fun i ↦ by simpa using hx i i.property
 
@@ -181,7 +154,7 @@ theorem ofFiniteAlgHom_apply_mk_of_notMem
     (F : 𝕋 (⊤ : Submonoid (∀ i : S, G i)) (Subgroup.pi Set.univ fun i : S ↦ H i) R)
     {x : (⊤ : Submonoid (RestrictedProductGroup H))} {i : ι} (hi : i ∉ S) (hx : x.val i ∉ H i) :
     ofFiniteAlgHom R S F (HeckeCoset.mk (integralSubgroup H) (integralSubgroup H) x) = 0 := by
-  rw [ofFiniteAlgHom_apply_mk, inlAlgHom_apply_mk_of_notMem]
+  rw [ofFiniteAlgHom, inlAlgHomOfMulEquiv_apply_mk_of_notMem]
   exact fun h ↦ hx (by simpa using (mem_integralSubgroup _ _).mp h ⟨i, hi⟩)
 
 /-- `ofFiniteAlgHom` sends the double coset of `g` to the double coset of `g` extended by `1`. -/
@@ -191,18 +164,14 @@ theorem ofFiniteAlgHom_single_mk [DecidableEq ι] (g : (⊤ : Submonoid (∀ i :
         (Subgroup.pi Set.univ fun i : S ↦ H i) g) a) =
       single R (HeckeCoset.mk (integralSubgroup H) (integralSubgroup H)
         ⟨RestrictedProduct.updateFinset 1 S g.val, Submonoid.mem_top _⟩) a := by
-  apply (splitAlgEquiv R S).injective
-  rw [splitAlgEquiv_ofFiniteAlgHom, inlAlgHom_single_mk, splitAlgEquiv, mapMulEquiv_single_mk]
-  refine congrArg (single R · a) (HeckeCoset.mk_congr_val (Prod.ext ?_ ?_))
-  · ext i
-    simp
-  · ext i
-    simp [i.property]
+  rw [ofFiniteAlgHom, inlAlgHomOfMulEquiv_single_mk]
+  refine congrArg (single R · a) (HeckeCoset.mk_congr_val (RestrictedProduct.ext _ _ fun i ↦ ?_))
+  by_cases hi : i ∈ S <;> simp [hi]
 
 variable (S) in
 /-- The Hecke ring of finitely many factors embeds in that of the restricted product. -/
 theorem ofFiniteAlgHom_injective : Function.Injective (ofFiniteAlgHom (H := H) R S) :=
-  (splitAlgEquiv R S).symm.injective.comp (inlAlgHom_injective R)
+  inlAlgHomOfMulEquiv_injective R _ _
 
 /-- **The image of a finite stage is characterized by support**: it consists of the functions that
 vanish at every element which is not integral at some index outside `S`. -/
@@ -211,19 +180,8 @@ theorem mem_range_ofFiniteAlgHom_iff
     F ∈ (ofFiniteAlgHom R S).range ↔
       ∀ x : (⊤ : Submonoid (RestrictedProductGroup H)), (∃ i ∉ S, x.val i ∉ H i) →
         F (HeckeCoset.mk (integralSubgroup H) (integralSubgroup H) x) = 0 := by
-  refine ⟨?_, fun hF ↦ ?_⟩
-  · rintro ⟨F, rfl⟩ x ⟨i, hi, hx⟩
-    exact ofFiniteAlgHom_apply_mk_of_notMem R F hi hx
-  · have hmem : splitAlgEquiv R S F ∈ leftFactor (Subgroup.pi Set.univ fun i : S ↦ H i)
-        (integralSubgroup fun i : {i // i ∉ S} ↦ H i) R := (mem_leftFactor_iff R).mpr fun g hg ↦ by
-      rw [splitAlgEquiv, mapMulEquiv_apply_mk_symm]
-      refine hF _ ?_
-      simp only [mem_integralSubgroup, not_forall] at hg
-      obtain ⟨i, hi⟩ := hg
-      exact ⟨i, i.property, by
-        rwa [restrictedProductSplit_symm_apply_of_notMem H S g.val i.property]⟩
-    exact ⟨leftFactorAlgEquiv _ _ R ⟨_, hmem⟩, (splitAlgEquiv R S).injective
-      ((splitAlgEquiv_ofFiniteAlgHom R S _).trans (inlAlgHom_leftFactorAlgEquiv R ⟨_, hmem⟩))⟩
+  rw [ofFiniteAlgHom, mem_range_inlAlgHomOfMulEquiv_iff]
+  simp [mem_integralSubgroup]
 
 /-- Larger finite sets of indices give larger subrings. -/
 theorem range_ofFiniteAlgHom_mono :
@@ -248,7 +206,7 @@ theorem exists_ofFiniteAlgHom_eq
 
 /-- Finitely many elements of the Hecke ring of a restricted product come from a common finite
 stage; this is the case of two elements. -/
-theorem exists_ofFiniteAlgHom_eq₂
+theorem exists_mem_range_ofFiniteAlgHom_and_mem_range
     (F F' : 𝕋 (⊤ : Submonoid (RestrictedProductGroup H)) (integralSubgroup H) R) :
     ∃ S : Finset ι, F ∈ (ofFiniteAlgHom R S).range ∧ F' ∈ (ofFiniteAlgHom R S).range := by
   classical
@@ -262,21 +220,13 @@ theorem mul_comm_top_integralSubgroup
     (h : ∀ i, ∀ f g : 𝕋 (⊤ : Submonoid (G i)) (H i) R, f * g = g * f)
     (F F' : 𝕋 (⊤ : Submonoid (RestrictedProductGroup H)) (integralSubgroup H) R) :
     F * F' = F' * F := by
-  obtain ⟨S, ⟨f, rfl⟩, ⟨f', rfl⟩⟩ := exists_ofFiniteAlgHom_eq₂ R F F'
+  obtain ⟨S, ⟨f, rfl⟩, ⟨f', rfl⟩⟩ := exists_mem_range_ofFiniteAlgHom_and_mem_range R F F'
   exact (map_mul _ f f').symm.trans
     ((congrArg _ (mul_comm_top_pi R (fun i : S ↦ h i) f f')).trans (map_mul _ f' f))
 
 end Stage
 
 /-! ### The restricted tensor product -/
-
-/-- As a function, the identity of a Hecke ring is the indicator function of the subgroup. -/
-private theorem one_apply_mk' {K : Type*} [Group K] {U : Subgroup K}
-    (g : (⊤ : Submonoid K)) :
-    (1 : 𝕋 (⊤ : Submonoid K) U R) (HeckeCoset.mk U U g) = (U : Set K).indicator 1 g.val := by
-  classical
-  rw [one_def, single_apply, Set.indicator_apply]
-  exact ite_congr (propext (eq_comm.trans HeckeCoset.mk_eq_one_iff')) (fun _ ↦ rfl) fun _ ↦ rfl
 
 /-- The value at `x` of a pure tensor at a finite stage, for a family `f` extended by identities, is
 the product of the values of the `f i` at the coordinates of `x`. -/
@@ -288,7 +238,7 @@ private theorem ofFiniteAlgHom_piTensor_tprod_apply_mk {S : Finset ι}
       ∏ᶠ i, f i (HeckeCoset.mk (H i) (H i) ⟨x.val i, Submonoid.mem_top _⟩) := by
   let φ (i : ι) (g : G i) : R := f i (HeckeCoset.mk (H i) (H i) ⟨g, Submonoid.mem_top _⟩)
   have hφ : ∀ i ∉ S, φ i = (H i : Set (G i)).indicator 1 := fun i hi ↦ funext fun g ↦ by
-    simp only [φ, hf i hi, one_apply_mk']
+    simp only [φ, hf i hi, one_apply_mk]
   by_cases hx : ∀ i ∉ S, x.val i ∈ H i
   · rw [ofFiniteAlgHom_apply_mk_of_forall_mem R _ hx, piTensorTopAlgEquiv_tprod_apply_mk]
     exact (Finset.prod_coe_sort S fun i ↦ φ i (x.val i)).trans
@@ -468,7 +418,7 @@ theorem ofFactorAlgHom_apply_mk_of_forall_mem (i : ι) (f : 𝕋 (⊤ : Submonoi
   rw [ofFactorAlgHom_eq_restrictedTensorTopAlgEquiv R i f (finite_mulSingle_ne_one R i f),
     restrictedTensorTopAlgEquiv_tprod_apply_mk, finprod_eq_single _ i fun j hj ↦ ?_,
     Pi.mulSingle_eq_same]
-  rw [Pi.mulSingle_eq_of_ne hj, one_apply_mk', Set.indicator_of_mem (hx j hj), Pi.one_apply]
+  rw [Pi.mulSingle_eq_of_ne hj, one_apply_mk, Set.indicator_of_mem (hx j hj), Pi.one_apply]
 
 /-- The value of `ofFactorAlgHom R i f` at an element that is not integral at some index other than
 `i` is zero. -/
@@ -498,9 +448,9 @@ theorem ofFactorAlgHom_single_mk (i : ι) (g : (⊤ : Submonoid (G i))) (a : R) 
   refine congrArg (single R · a) (HeckeCoset.mk_congr_val (RestrictedProduct.ext _ _ fun j ↦ ?_))
   by_cases hj : j ∈ ({i} : Finset ι)
   · simp [hj]
-  · rw [RestrictedProduct.updateFinset_apply_of_notMem _ _ hj, RestrictedProduct.mulSingle_eq_of_ne]
-    · rfl
-    · simpa using hj
+  · rw [RestrictedProduct.updateFinset_apply_of_notMem _ _ hj, RestrictedProduct.mulSingle_eq_of_ne,
+      RestrictedProduct.one_apply]
+    simpa using hj
 
 /-- The Hecke ring of one factor embeds in that of the restricted product. -/
 theorem ofFactorAlgHom_injective (i : ι) : Function.Injective (ofFactorAlgHom (H := H) R i) := by

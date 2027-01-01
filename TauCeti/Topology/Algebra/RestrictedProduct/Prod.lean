@@ -12,9 +12,9 @@ public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 
 A restricted product of groups `G i × K i` with respect to subgroups `U i × V i` is the product of
 the restricted products of the `G i` with respect to the `U i` and of the `K i` with respect to the
-`V i`, and the subgroup of integral points splits accordingly. For instance, when the points of a
-group over almost every `ℚ_p` split as a product `G i × K i`, compatibly with the integral points,
-so do its adelic points.
+`V i`, for any filter. For the cofinite filter, the subgroup of integral points splits accordingly.
+For instance, when the points of a group over almost every `ℚ_p` split as a product `G i × K i`,
+compatibly with the integral points, so do its adelic points.
 
 For a finite family of restricted products over the same index type, see
 `TauCeti.piRestrictedProduct`. For a restricted product over a sum of two index types, see
@@ -41,13 +41,13 @@ open scoped RestrictedProduct
 namespace TauCeti
 
 variable {ι : Type*} {G K : ι → Type*} [∀ i, Group (G i)] [∀ i, Group (K i)]
-  (U : ∀ i, Subgroup (G i)) (V : ∀ i, Subgroup (K i))
+  {𝓕 : Filter ι} (U : ∀ i, Subgroup (G i)) (V : ∀ i, Subgroup (K i))
 
 /-- **The restricted product of the `G i × K i` with respect to the `U i × V i` is the product of
 the two restricted products**, by separating the components of each coordinate. -/
 def restrictedProductProd :
-    (Πʳ i, [G i × K i, ((U i).prod (V i) : Set (G i × K i))]) ≃*
-      (Πʳ i, [G i, (U i : Set (G i))]) × Πʳ i, [K i, (V i : Set (K i))] where
+    (Πʳ i, [G i × K i, ((U i).prod (V i) : Set (G i × K i))]_[𝓕]) ≃*
+      (Πʳ i, [G i, (U i : Set (G i))]_[𝓕]) × Πʳ i, [K i, (V i : Set (K i))]_[𝓕] where
   toFun x := (⟨fun i ↦ (x i).1, x.eventually.mono fun _ h ↦ (Subgroup.mem_prod.mp h).1⟩,
     ⟨fun i ↦ (x i).2, x.eventually.mono fun _ h ↦ (Subgroup.mem_prod.mp h).2⟩)
   invFun y := ⟨fun i ↦ (y.1 i, y.2 i), (y.1.eventually.and y.2.eventually).mono fun _ h ↦
@@ -59,21 +59,21 @@ def restrictedProductProd :
 /-- The first components of the coordinates. -/
 @[simp]
 theorem restrictedProductProd_apply_fst
-    (x : Πʳ i, [G i × K i, ((U i).prod (V i) : Set (G i × K i))]) (i : ι) :
+    (x : Πʳ i, [G i × K i, ((U i).prod (V i) : Set (G i × K i))]_[𝓕]) (i : ι) :
     (restrictedProductProd U V x).1 i = (x i).1 :=
   (rfl)
 
 /-- The second components of the coordinates. -/
 @[simp]
 theorem restrictedProductProd_apply_snd
-    (x : Πʳ i, [G i × K i, ((U i).prod (V i) : Set (G i × K i))]) (i : ι) :
+    (x : Πʳ i, [G i × K i, ((U i).prod (V i) : Set (G i × K i))]_[𝓕]) (i : ι) :
     (restrictedProductProd U V x).2 i = (x i).2 :=
   (rfl)
 
 /-- The coordinates of the element with given components. -/
 @[simp]
 theorem restrictedProductProd_symm_apply
-    (y : (Πʳ i, [G i, (U i : Set (G i))]) × Πʳ i, [K i, (V i : Set (K i))]) (i : ι) :
+    (y : (Πʳ i, [G i, (U i : Set (G i))]_[𝓕]) × Πʳ i, [K i, (V i : Set (K i))]_[𝓕]) (i : ι) :
     (restrictedProductProd U V).symm y i = (y.1 i, y.2 i) :=
   (rfl)
 
