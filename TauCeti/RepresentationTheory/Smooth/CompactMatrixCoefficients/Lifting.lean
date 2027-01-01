@@ -112,7 +112,8 @@ theorem HasCompactMatrixCoefficients.exists_comp_eq_of_surjective_of_isIrreducib
     {σ : Representation 𝕜 G U} {τ : Representation 𝕜 G U'} [IsSmooth σ]
     (p : σ.IntertwiningMap τ) (hp : Surjective p) (f : ρ.IntertwiningMap τ) :
     ∃ g : ρ.IntertwiningMap σ, p.comp g = f := by
-  have := isAdmissible (ρ := ρ) hG
+  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_le ⊤
+  have := isAdmissible (ρ := ρ) U₀ hU₀ hA
   -- The smooth dual is irreducible, so it contains a nonzero linear form.
   have := (IsIrreducible.smoothDual (ρ := ρ) ‹_› hG).nontrivial
   obtain ⟨⟨l, hls⟩, hl0⟩ := exists_ne (0 : ρ.dual.smoothVectors.toSubmodule)

@@ -23,7 +23,7 @@ operators into the normed space `TauCeti.AdjointableMap A E F` and equips the en
 order, continuous functional calculus, and orthogonal projections. Adjointable isometries and module
 unitaries are developed in `TauCeti.Analysis.CStarAlgebra.Module.Unitary`, the operator modulus in
 `TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Order`, and the case `A = ℂ` in
-`TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Complex`.
+`TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Complex.Basic`.
 
 The algebraic and normed-space API (adjoints, composition, the star algebra `AdjointableMap A E E`,
 its natural action on `E`, self-adjointness, and idempotents) only assumes that `A` is a

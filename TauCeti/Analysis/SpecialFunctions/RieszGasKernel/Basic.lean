@@ -39,6 +39,8 @@ conditional strict negative definiteness of `‖x - y‖ ^ α`, `0 < α < 2`, fr
 
 ## Main statements
 
+* `TauCeti.toReal_gasKernel_smul`: for `s ≠ 0`, the real representative of the kernel is
+  homogeneous, `g(c • x) = ‖c‖ ^ (-s) * g(x)`.
 * `TauCeti.kappa_mul_gasKernel_add_le_gasKernel_sub`: for `s < 0`,
   `κ_s (g(x) + g(y)) ≤ g(x - y)`.
 * `TauCeti.min_gasKernel_sub_log_two_le`: for `s = 0`, `min (g(x)) (g(y)) - log 2 ≤ g(x - y)`.
@@ -124,6 +126,15 @@ theorem continuous_toReal_gasKernel_of_neg {s : ℝ} (hs : s < 0) :
     Continuous fun x : E ↦ (gasKernel s x).toReal := by
   simp_rw [toReal_gasKernel_of_ne_zero hs.ne]
   exact (continuous_norm.rpow_const fun _ ↦ .inr (neg_nonneg.2 hs.le)).div_const s
+
+/-- For `s ≠ 0`, the real representative of the kernel is homogeneous of degree `-s`. This
+includes `c = 0` and the pole, where both sides vanish. -/
+theorem toReal_gasKernel_smul {𝕜 : Type*} [SeminormedAddGroup 𝕜] [SMul 𝕜 E]
+    [NormSMulClass 𝕜 E]
+    {s : ℝ} (hs : s ≠ 0) (c : 𝕜) (x : E) :
+    (gasKernel s (c • x)).toReal = ‖c‖ ^ (-s) * (gasKernel s x).toReal := by
+  rw [toReal_gasKernel_of_ne_zero hs, toReal_gasKernel_of_ne_zero hs, norm_smul,
+    Real.mul_rpow (norm_nonneg c) (norm_nonneg x), mul_div_assoc]
 
 /-- The real representative vanishes at the pole for every exponent. -/
 @[simp] theorem toReal_gasKernel_apply_zero (s : ℝ) :
