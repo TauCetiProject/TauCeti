@@ -94,9 +94,15 @@ private theorem fderiv_toLp_comp_extChartAt_symm {α : Type*} [Finite α] (u : �
   have hf : DifferentiableAt ℝ (fun x ↦ WithLp.toLp 2 fun a ↦ u a ((extChartAt I q).symm x)) x :=
     differentiableAt_euclidean.2 hd
   ext a
-  have h1 := ((EuclideanSpace.proj (𝕜 := ℝ) a).hasFDerivAt.comp x hf.hasFDerivAt).fderiv
-  exact (congrArg (fun T ↦ T (VectorField.mpullback 𝓘(ℝ, E) I (extChartAt I q).symm e x))
-    h1).symm.trans (fderiv_chart_apply_mpullback hx)
+  have h1 (v : E) : fderiv ℝ (u a ∘ (extChartAt I q).symm) x v =
+      (fderiv ℝ (fun x ↦ WithLp.toLp 2 fun a ↦ u a ((extChartAt I q).symm x)) x v) a := by
+    have h := (EuclideanSpace.proj (𝕜 := ℝ) a).hasFDerivAt.comp x hf.hasFDerivAt
+    simp only [EuclideanSpace.coe_proj, Function.comp_def] at h
+    rw [Function.comp_def, h.fderiv, ContinuousLinearMap.comp_apply, EuclideanSpace.coe_proj]
+  rw [PiLp.toLp_apply]
+  -- The pulled-back field takes values in `TangentSpace 𝓘(ℝ, E) x`, which is `E` only by
+  -- definition, so `h1` is applied by unification rather than by `rw`.
+  exact (h1 _).symm.trans (fderiv_chart_apply_mpullback hx)
 
 end Chart
 
