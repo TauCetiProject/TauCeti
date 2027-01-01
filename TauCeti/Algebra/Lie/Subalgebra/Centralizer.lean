@@ -71,7 +71,6 @@ theorem centralizer_empty : centralizer R (∅ : Set L) = ⊤ := by
 
 variable (R) in
 /-- The centralizer of a single element is its annihilator for the adjoint action. -/
-@[simp]
 theorem centralizer_singleton (y : L) : centralizer R {y} = TauCeti.lieAnnihilator R L y := by
   ext x
   rw [mem_centralizer_iff, Set.forall_mem_singleton, TauCeti.mem_lieAnnihilator_iff_lie_eq_zero]
