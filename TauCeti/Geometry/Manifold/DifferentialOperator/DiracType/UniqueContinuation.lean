@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialOperator.DiracType
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.InnerProductSpace.Dual.InnerProduct
 import TauCeti.Analysis.PDE.DiracType.UniqueContinuation
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Jet
@@ -94,15 +95,10 @@ private theorem fderiv_toLp_comp_extChartAt_symm {α : Type*} [Finite α] (u : �
   have hf : DifferentiableAt ℝ (fun x ↦ WithLp.toLp 2 fun a ↦ u a ((extChartAt I q).symm x)) x :=
     differentiableAt_euclidean.2 hd
   ext a
-  have h1 (v : E) : fderiv ℝ (u a ∘ (extChartAt I q).symm) x v =
-      (fderiv ℝ (fun x ↦ WithLp.toLp 2 fun a ↦ u a ((extChartAt I q).symm x)) x v) a := by
-    have h := (EuclideanSpace.proj (𝕜 := ℝ) a).hasFDerivAt.comp x hf.hasFDerivAt
-    simp only [EuclideanSpace.coe_proj, Function.comp_def] at h
-    rw [Function.comp_def, h.fderiv, ContinuousLinearMap.comp_apply, EuclideanSpace.coe_proj]
   rw [PiLp.toLp_apply]
   -- The pulled-back field takes values in `TangentSpace 𝓘(ℝ, E) x`, which is `E` only by
-  -- definition, so `h1` is applied by unification rather than by `rw`.
-  exact (h1 _).symm.trans (fderiv_chart_apply_mpullback hx)
+  -- definition, so `fderiv_piLp_apply` is applied by unification rather than by `rw`.
+  exact (hf.fderiv_piLp_apply a _).symm.trans (fderiv_chart_apply_mpullback hx)
 
 end Chart
 
@@ -207,20 +203,22 @@ private theorem sum_symbolMatrix_mvfderiv [Fintype ι] {y : M}
     add_sub_cancel_left]
   simp only [symbolMatrix_eq_repr S hS T hT, ← map_sum]
   congr 1
-  -- The differential `duₐ` is `∑ᵢ duₐ(eᵢ) eᵢ♭`, and the symbol is linear in the covector.
-  have hu (a : α) : mvfderiv I (u a) y = ∑ i, mvfderiv I (u a) y (e i y) • innerSL ℝ (e i y) := by
-    simpa [hB] using (B.sum_apply_smul_innerSL (mvfderiv I (u a) y)).symm
-  calc _ = ∑ i, ∑ a, mvfderiv I (u a) y (e i y) •
-        sectionPrincipalSymbolₗ I BoundarylessManifold.isInteriorPoint D (innerSL ℝ (e i y))
-          (s a y) := Finset.sum_congr rfl fun i _ ↦ by
-        rw [← S.sum_repr_symm, map_sum]
-        exact Finset.sum_congr rfl fun a _ ↦ by rw [map_smul, hS, sectionPrincipalSymbolₗ_apply]
+  -- The covectors `eᵢ♭` and vectors `eᵢ` contract every covector `ξ` back to itself, so the
+  -- leading coefficient of `D` on `duₐ ⊗ sₐ` is `∑ᵢ σ(D)(eᵢ♭)(duₐ(eᵢ) sₐ)`.
+  have hce (ξ : TangentSpace I y →L[ℝ] ℝ) : ∑ i, ξ (e i y) • innerSL ℝ (e i y) = ξ := by
+    simpa [hB] using B.sum_apply_smul_innerSL ξ
+  calc _ = ∑ i, ∑ a, sectionPrincipalSymbol I BoundarylessManifold.isInteriorPoint D
+        (innerSL ℝ (e i y)) (mvfderiv I (u a) y (e i y) • s a y) :=
+        Finset.sum_congr rfl fun i _ ↦ by
+          rw [← S.sum_repr_symm, map_sum]
+          exact Finset.sum_congr rfl fun a _ ↦ by rw [map_smul, hS, map_smul]
     _ = _ := by
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
-      rw [← sectionPrincipalSymbolₗ_apply]
-      conv_rhs => rw [hu a, map_sum, LinearMap.sum_apply]
-      simp only [map_smul, LinearMap.smul_apply]
+      rw [← sectionPrincipalCoefficient_smulRight,
+        sectionPrincipalCoefficient_apply_eq_sum _ D (fun i ↦ innerSL ℝ (e i y)) (fun i ↦ e i y)
+          hce]
+      simp only [ContinuousLinearMap.smulRight_apply]
 
 /-! ### Transfer to a chart -/
 
