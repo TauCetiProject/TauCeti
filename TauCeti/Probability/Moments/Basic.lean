@@ -95,7 +95,7 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `TauCeti.tendsto_mgf_sub_one_div_nhdsGT_zero` and `TauCeti.tendsto_cgf_div_nhdsGT_zero`: the
   right derivatives of the moment and cumulant generating functions at `0` are the mean, when
   `exp (t₀ X)` is integrable for some `t₀ > 0`, with no exponential moment at negative arguments.
-* `TauCeti.tendsto_mgf_sub_sub_div_sq_nhdsGT_zero`: the second-order expansion
+* `MeasureTheory.MemLp.tendsto_mgf_sub_sub_div_sq_nhdsGT_zero`: the second-order expansion
   `mgf X μ t = μ(Ω) + t E X + t² E X² / 2 + o(t²)` as `t → 0⁺`, under the same condition for a
   square-integrable `X`.
 -/
@@ -576,8 +576,8 @@ theorem tendsto_cgf_div_nhdsGT_zero [IsProbabilityMeasure μ] (hX : Integrable X
 square-integrable `X` with `exp (t₀ X)` integrable for some `t₀ > 0`,
 `(mgf X μ t - μ(Ω) - t E X) / t² → E X² / 2` as `t → 0⁺`. Nothing is assumed for `t < 0`, so `0`
 need not lie in the interior of `integrableExpSet X μ`. The hypotheses force `μ` to be finite. -/
-theorem tendsto_mgf_sub_sub_div_sq_nhdsGT_zero (hX : MemLp X 2 μ) {t₀ : ℝ} (ht₀ : 0 < t₀)
-    (hexp : Integrable (fun ω ↦ exp (t₀ * X ω)) μ) :
+theorem _root_.MeasureTheory.MemLp.tendsto_mgf_sub_sub_div_sq_nhdsGT_zero (hX : MemLp X 2 μ)
+    {t₀ : ℝ} (ht₀ : 0 < t₀) (hexp : Integrable (fun ω ↦ exp (t₀ * X ω)) μ) :
     Tendsto (fun t ↦ (mgf X μ t - μ.real univ - t * ∫ ω, X ω ∂μ) / t ^ 2) (𝓝[>] 0)
       (𝓝 ((∫ ω, X ω ^ 2 ∂μ) / 2)) := by
   -- The measure is finite, as `1 ≤ 2 exp y + y ^ 2` for every `y`.

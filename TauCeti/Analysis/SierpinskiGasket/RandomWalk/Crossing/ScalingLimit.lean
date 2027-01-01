@@ -8,9 +8,7 @@ module
 public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Crossing.Scaled
 
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.GaltonWatson.KestenStigum
-import TauCeti.Probability.Moments.Basic
 
 /-!
 # The scaling limit of the crossing times of the Sierpiński gasket
@@ -28,18 +26,14 @@ The crossing time has the law of generation `n` of the Galton–Watson process w
 distribution. Its limit has mean `1`, so by the Kesten–Stigum theorem it vanishes with the
 probability of extinction, which is `0` because every individual has at least two children.
 
-The second moment is read off the functional equation `Φ(5 u) = Φ(u)² / (4 - 3 Φ(u))` of the Laplace
-transform `Φ` of a limit `Z`. As `E[Z] = 1` and `E[Z²] < ∞`, the expansion
-`Φ(u) = 1 - u + E[Z²] u² / 2 + o(u²)` holds as `u → 0⁺`, and comparing the coefficients of `u²` on
-the two sides gives `25 E[Z²] / 2 = 16 + 5 E[Z²] / 2`.
+The first two moments are those of every limit in distribution of the scaled crossing times, which
+are computed in `TauCeti.Analysis.SierpinskiGasket.RandomWalk.Crossing.Scaled`.
 
 ## Main results
 
 * `TauCeti.SierpinskiGasket.exists_tendstoInDistribution_scaledCrossingTime`: the scaling limit.
-* `MeasureTheory.TendstoInDistribution.integral_sq_eq_of_scaledCrossingTime`,
-  `MeasureTheory.TendstoInDistribution.variance_eq_of_scaledCrossingTime`: a limit in distribution
-  of the scaled crossing times has second moment `8/5` and variance `3/5`.
-* `MeasureTheory.TendstoInDistribution.ae_pos_of_scaledCrossingTime`: it is almost surely positive.
+* `MeasureTheory.TendstoInDistribution.ae_pos_of_scaledCrossingTime`: every limit in distribution of
+  the scaled crossing times is almost surely positive.
 
 ## References
 
@@ -53,76 +47,6 @@ noncomputable section
 
 open Filter MeasureTheory ProbabilityTheory Set TauCeti.Probability TauCeti.SierpinskiGasket
 open scoped Topology
-
-/-! ### Moments of a limit in distribution -/
-
-namespace MeasureTheory.TendstoInDistribution
-
-variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] {Z : Ω → ℝ}
-
-/-- A limit in distribution of the scaled crossing times has a second moment. -/
-theorem memLp_two_of_scaledCrossingTime
-    (h : TendstoInDistribution scaledCrossingTime atTop Z
-      (fun n ↦ walkLaw n (cornerVertex n 0)) P) :
-    MemLp Z 2 P := by
-  simpa using h.memLp_comp_of_bound continuous_id (p := 2) (M := Real.toNNReal √(8 / 5))
-    (.of_forall fun n ↦ by
-      simpa only [ENNReal.ofReal_ofNat, Function.id_comp, ENNReal.ofNNReal_toNNReal] using
-        eLpNorm_two_scaledCrossingTime_le n)
-
-/-- **The second moment of the scaling limit.** A limit in distribution of the scaled crossing times
-has second moment `8/5`, the limit of their second moments. -/
-theorem integral_sq_eq_of_scaledCrossingTime
-    (h : TendstoInDistribution scaledCrossingTime atTop Z
-      (fun n ↦ walkLaw n (cornerVertex n 0)) P) :
-    ∫ ω, Z ω ^ 2 ∂P = 8 / 5 := by
-  -- `a u = (Φ(u) - 1 + u) / u ^ 2` tends to half the second moment, for `Φ` the Laplace transform.
-  set a : ℝ → ℝ := fun u ↦ ((∫ ω, Real.exp (-(u * Z ω)) ∂P) - 1 + u) / u ^ 2 with ha
-  have hlim : Tendsto a (𝓝[>] 0) (𝓝 ((∫ ω, Z ω ^ 2 ∂P) / 2)) := by
-    have hexp : Integrable (fun ω ↦ Real.exp (1 * -Z ω)) P := by
-      simpa only [one_mul] using TauCeti.MeasureTheory.integrable_exp_neg_of_ae_nonneg
-        h.aemeasurable_limit h.ae_nonneg_of_scaledCrossingTime
-    simpa [ha, mgf, integral_neg, h.integral_eq_one_of_scaledCrossingTime] using
-      TauCeti.tendsto_mgf_sub_sub_div_sq_nhdsGT_zero h.memLp_two_of_scaledCrossingTime.neg
-        one_pos hexp
-  have hu : Tendsto (fun u : ℝ ↦ u) (𝓝[>] 0) (𝓝 0) := nhdsWithin_le_nhds
-  have hlim5 : Tendsto (fun u ↦ a (5 * u)) (𝓝[>] 0) (𝓝 ((∫ ω, Z ω ^ 2 ∂P) / 2)) := by
-    refine hlim.comp (tendsto_nhdsWithin_iff.2 ⟨by simpa using hu.const_mul 5, ?_⟩)
-    filter_upwards [self_mem_nhdsWithin] with u hu0
-    exact mul_pos (by norm_num) (mem_Ioi.1 hu0)
-  -- The functional equation in terms of `a`, divided by `u ^ 2`.
-  have heq : ∀ᶠ u in 𝓝[>] (0 : ℝ), 16 + 5 * a u - 25 * a (5 * u) =
-      u * (75 * a (5 * u) + 17 * a u) - u ^ 2 * (75 * (a u * a (5 * u)) + a u ^ 2) := by
-    filter_upwards [self_mem_nhdsWithin] with u hu0
-    have hu0 : 0 < u := hu0
-    have hΦ (v : ℝ) (hv : 0 < v) :
-        ∫ ω, Real.exp (-(v * Z ω)) ∂P = 1 - v + a v * v ^ 2 := by
-      rw [ha]
-      field_simp
-      ring
-    have hle : ∫ ω, Real.exp (-(u * Z ω)) ∂P ≤ 1 :=
-      TauCeti.MeasureTheory.integral_exp_neg_le_one_of_ae_nonneg <|
-        h.ae_nonneg_of_scaledCrossingTime.mono fun ω hω ↦ mul_nonneg hu0.le hω
-    have hfe := h.integral_exp_neg_five_mul_of_scaledCrossingTime hu0.le
-    rw [eq_div_iff (by linarith), hΦ u hu0, hΦ (5 * u) (by positivity)] at hfe
-    refine mul_left_cancel₀ (pow_pos hu0 2).ne' ?_
-    linear_combination -hfe
-  have hL := ((hlim.const_mul 5).const_add 16).sub (hlim5.const_mul 25)
-  have hR := (hu.mul ((hlim5.const_mul 75).add (hlim.const_mul 17))).sub
-    ((hu.pow 2).mul (((hlim.mul hlim5).const_mul 75).add (hlim.pow 2)))
-  have := tendsto_nhds_unique (hL.congr' heq) hR
-  linarith
-
-/-- A limit in distribution of the scaled crossing times has variance `3/5`. -/
-theorem variance_eq_of_scaledCrossingTime
-    (h : TendstoInDistribution scaledCrossingTime atTop Z
-      (fun n ↦ walkLaw n (cornerVertex n 0)) P) :
-    Var[Z; P] = 3 / 5 := by
-  rw [variance_eq_sub h.memLp_two_of_scaledCrossingTime, h.integral_eq_one_of_scaledCrossingTime]
-  simp only [Pi.pow_apply, h.integral_sq_eq_of_scaledCrossingTime]
-  norm_num
-
-end MeasureTheory.TendstoInDistribution
 
 /-! ### Existence of the limit -/
 

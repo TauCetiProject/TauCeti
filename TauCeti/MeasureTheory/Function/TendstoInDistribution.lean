@@ -40,8 +40,8 @@ the laws also carries the limit law, and the mapping theorem: convergence in dis
 preserved by maps continuous at almost every point of the limit law, and reflected by closed
 embeddings and by inducing maps. Convergence in distribution of two families that are independent at
 each index, to independent limits, gives convergence of the pairs. A uniform bound on a higher
-moment also gives convergence of the moments of a continuous function of the random variables, and a
-uniform bound on a moment passes to the limit along a nontrivial filter.
+moment also gives convergence of the moments of a continuous function of the random variables, and
+along a nontrivial filter a uniform bound on a moment makes the same moment of the limit finite.
 
 ## Main statements
 
@@ -501,6 +501,19 @@ theorem TendstoInDistribution.tendsto_eLpNorm_comp_of_bound
       (h.forall_aemeasurable _), eLpNorm_map_measure hG.aestronglyMeasurable h.aemeasurable_limit]
     using hlim
 
+/-- A bound `M` on the `Lᵖ` seminorm of `G ∘ X`, for `0 < p` and an almost everywhere measurable
+`X`, bounds the integral of `‖G‖ₑ ^ p` against the image measure by `M ^ p`. -/
+private theorem lintegral_rpow_enorm_map_le_of_eLpNorm_comp_le
+    {S Ω E : Type*} [MeasurableSpace S] [MeasurableSpace Ω] [TopologicalSpace E]
+    [ContinuousENorm E] {P : Measure S} {X : S → Ω} (hX : AEMeasurable X P) {G : Ω → E}
+    {p : ℝ} (hp : 0 < p) {M : ℝ≥0} (hM : eLpNorm (G ∘ X) (.ofReal p) P ≤ M) :
+    ∫⁻ x, ‖G x‖ₑ ^ p ∂P.map X ≤ (M ^ p : ℝ≥0) := by
+  have h := TauCeti.lintegral_rpow_enorm_le_rpow_eLpNorm (μ := P)
+    (Real.toNNReal_pos.2 hp).ne' (G ∘ X)
+  rw [Real.coe_toNNReal p hp.le] at h
+  rw [ENNReal.coe_rpow_of_nonneg _ hp.le]
+  exact ((lintegral_map_le _ hX).trans h).trans (ENNReal.rpow_le_rpow hM hp.le)
+
 /-- **Convergence of expectations.** Along random variables `X i` converging in distribution to
 `Z`, an eventual uniform bound on a moment of order `p > 1` of `G ∘ X i`, for a continuous real
 function `G`, gives convergence of the expectations of `G ∘ X i` to that of `G ∘ Z`. -/
@@ -508,18 +521,10 @@ theorem TendstoInDistribution.tendsto_integral_comp_of_bound {l : Filter ι} {X 
     {Z : Ω' → E} (h : TendstoInDistribution X l Z μ μ') {G : E → ℝ} (hG : Continuous G)
     {p : ℝ} (hp : 1 < p) {M : ℝ≥0} (hM : ∀ᶠ i in l, eLpNorm (G ∘ X i) (.ofReal p) (μ i) ≤ M) :
     Tendsto (fun i ↦ ∫ ω, G (X i ω) ∂μ i) l (𝓝 (∫ ω, G (Z ω) ∂μ')) := by
-  have hp0 : 0 < p := one_pos.trans hp
-  have hlint (ν : Measure E) : ∫⁻ x, ‖G x‖ₑ ^ p ∂ν = eLpNorm G (.ofReal p) ν ^ p := by
-    simpa only [ENNReal.toReal_ofReal hp0.le] using lintegral_rpow_enorm_eq_eLpNorm_rpow
-      (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top hG.aestronglyMeasurable (μ := ν)
   have hlim := TauCeti.tendsto_integral_of_rpow_bound hG
     ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1 h.tendsto) hp
-    (C := M ^ p) (hM.mono fun i hi ↦ by
-      rw [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
-        Measure.coe_toProbabilityMeasure,
-        hlint, eLpNorm_map_measure hG.aestronglyMeasurable (h.forall_aemeasurable i),
-        ENNReal.coe_rpow_of_nonneg _ hp0.le]
-      gcongr)
+    (hM.mono fun i hi ↦ lintegral_rpow_enorm_map_le_of_eLpNorm_comp_le (h.forall_aemeasurable i)
+      (one_pos.trans hp) hi)
   simpa only [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
     Measure.coe_toProbabilityMeasure, integral_map (h.forall_aemeasurable _)
       hG.aestronglyMeasurable, integral_map h.aemeasurable_limit hG.aestronglyMeasurable]
@@ -541,17 +546,10 @@ theorem TendstoInDistribution.memLp_comp_of_bound
   · rw [ENNReal.ofReal_of_nonpos hp, memLp_zero_iff]
     exact ⟨hG.aestronglyMeasurable.comp_aemeasurable h.aemeasurable_limit, measure_lt_top _ _⟩
   refine (memLp_map_measure_iff hG.aestronglyMeasurable h.aemeasurable_limit).1 ?_
-  refine hG.memLp_of_tendsto_of_rpow_bound (C := M ^ p)
+  exact hG.memLp_of_tendsto_of_rpow_bound
     ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1 h.tendsto)
-    (hM.mono fun i hi ↦ ?_)
-  have hlint := lintegral_rpow_enorm_eq_eLpNorm_rpow (ENNReal.ofReal_pos.2 hp).ne'
-    ENNReal.ofReal_ne_top hG.aestronglyMeasurable (μ := (P i).map (X i))
-  rw [ENNReal.toReal_ofReal hp.le] at hlint
-  rw [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
-    Measure.coe_toProbabilityMeasure, hlint,
-    eLpNorm_map_measure hG.aestronglyMeasurable (h.forall_aemeasurable i),
-    ENNReal.coe_rpow_of_nonneg _ hp.le]
-  gcongr
+    (hM.mono fun i hi ↦
+      lintegral_rpow_enorm_map_le_of_eLpNorm_comp_le (h.forall_aemeasurable i) hp hi)
 
 section BoundedInProbability
 
