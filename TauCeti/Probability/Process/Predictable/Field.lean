@@ -20,6 +20,7 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Process.Predictable.Integrand
 import TauCeti.Probability.Process.TimeIntegral
 
 /-!
@@ -650,21 +651,20 @@ theorem memLp_two_iff_lintegral_fieldEnergy_ne_top {P : Measure Ω} [SFinite P] 
   rw [hg.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top, lintegral_fieldEnergy hg,
     lt_top_iff_ne_top]
 
+omit [SFinite ν] in
 /-- The energy of a predictable field is a predictable process in the horizon. -/
 theorem IsPredictableField.measurable_uncurry_fieldEnergy (hg : IsPredictableField ℱ g) :
     Measurable[ℱ.predictable] fun p : ℝ≥0 × Ω ↦ ν.fieldEnergy g p.1 p.2 := by
-  let F : ℝ≥0 → Ω → ℝ≥0∞ := fun s ω ↦ ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν
-  have hF : IsStronglyPredictable ℱ F := by
-    have hg' := isPredictableField_iff.1 hg
-    -- integrate over `E` with the predictable σ-algebra on `ℝ≥0 × Ω`
+  have hg' : IsPredictableIntegrand ℱ fun q : ℝ≥0 × Ω × E ↦ ‖g q.1 q.2.2 q.2.1‖ₑ ^ 2 := by
+    have h := isPredictableField_iff.1 hg
+    refine isPredictableIntegrand_iff.2 ?_
     let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
-    rw [IsStronglyPredictable, Function.uncurry_def]
-    exact ((hg'.eNorm.pow_const 2).lintegral_prod_right' (ν := ν)).stronglyMeasurable
-  have h := (hF.isStronglyProgressive.isProgressive.isStronglyPredictable_setLIntegral_Iic
-    nnvolume).stronglyMeasurable_uncurry.measurable
-  convert h using 2 with p
-  rw [Measure.fieldEnergy_eq_setLIntegral (hg.measurable_section _).aemeasurable]
-  exact setLIntegral_congr ((Ioc_ae_eq_Icc (μ := nnvolume)).trans (by rw [← bot_eq_zero, Icc_bot]))
+    exact h.eNorm.pow_const 2
+  simp only [Measure.fieldEnergy_def, Probability.timeMeasure_eq_nnvolume_restrict]
+  by_cases hν : SFinite ν
+  · simpa only [Measure.restrict_prod_eq_prod_univ] using
+      hg'.measurable_setLIntegral_Ioc_prod ν univ
+  · simp only [Measure.prod_eq_zero_of_not_sfinite hν, lintegral_zero_measure, measurable_const]
 
 /-- The norms of the sections of a predictable field form a predictable process. -/
 theorem IsPredictableField.isStronglyPredictable_fieldSectionNorm (hg : IsPredictableField ℱ g) :
@@ -680,6 +680,7 @@ theorem IsPredictableField.isStronglyPredictable_fieldSectionNorm (hg : IsPredic
   simp only [h]
   exact (hg'.eNorm.eLpNorm_prod_right (p := 2) (ν := ν)).ennreal_toReal.stronglyMeasurable
 
+omit [SFinite ν] in
 /-- The energy up to the time `T` is known at the time `T`. -/
 theorem IsPredictableField.measurable_fieldEnergy (hg : IsPredictableField ℱ g) (T : ℝ≥0) :
     Measurable[ℱ T] (ν.fieldEnergy g T) :=
@@ -751,6 +752,7 @@ theorem IsPredictableField.exists_ae_eq_const_of_indep {P : Measure Ω} {T : ℝ
   have hind : IndepFun F G P := indep_of_indep_of_le_right hF hG.comap_le
   exact (hind.congr .rfl hFG.symm).exists_ae_eq_const
 
+omit [SFinite ν] in
 /-- Switching a predictable field off when its energy exceeds a level leaves it predictable. -/
 theorem IsPredictableField.fieldEnergyCutoff (hg : IsPredictableField ℱ g) (c : ℝ≥0∞) :
     IsPredictableField ℱ (ν.fieldEnergyCutoff c g) := by

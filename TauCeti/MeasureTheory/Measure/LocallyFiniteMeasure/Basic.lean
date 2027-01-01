@@ -23,9 +23,12 @@ A marked locally finite measure on `S × E` is a measure whose projection to `S`
 compact sets, so the marks in `E` need no topology. On an `R1Space` with measurable open sets
 this says exactly that every cylinder `K ×ˢ univ` over a compact `K` has finite mass
 (`MeasureTheory.Measure.isFiniteMeasureOnCompacts_fst_iff`), and such a measure is bundled by
-`TauCeti.MarkedLocallyFiniteMeasure.mk'`. Its ground measure, the projection to `S`, is a
-locally finite measure (`TauCeti.MarkedLocallyFiniteMeasure.ground`). On a σ-compact `S`, a
-marked locally finite measure is σ-finite.
+`TauCeti.MarkedLocallyFiniteMeasure.mk'`. On a linear order with least element `⊥` it suffices that
+the cylinders over `{⊥}` and over the intervals `(⊥, t]` have finite mass
+(`MeasureTheory.Measure.measure_prod_univ_lt_top_of_forall_Ioc`). The ground measure of a marked
+locally finite measure, its projection to `S`, is a locally finite measure
+(`TauCeti.MarkedLocallyFiniteMeasure.ground`). On a σ-compact `S`, a marked locally finite measure
+is σ-finite.
 
 ## Main definitions
 
@@ -190,6 +193,20 @@ theorem toMeasure_nsmul (n : ℕ) (μ : MarkedLocallyFiniteMeasure S E) :
 /-- Marked locally finite measures form an additive commutative monoid under superposition. -/
 instance : AddCommMonoid (MarkedLocallyFiniteMeasure S E) :=
   toMeasure_injective.addCommMonoid _ toMeasure_zero toMeasure_add fun _ _ ↦ toMeasure_nsmul _ _
+
+/-- On a linear order with least element `⊥`, a measure on `S × E` that is finite on the cylinders
+over `{⊥}` and over the intervals `(⊥, t]` is finite on the cylinder over every compact set. -/
+theorem _root_.MeasureTheory.Measure.measure_prod_univ_lt_top_of_forall_Ioc [LinearOrder S]
+    [OrderBot S] [ClosedIciTopology S] {μ : Measure (S × E)} (h0 : μ ({⊥} ×ˢ univ) < ∞)
+    (h : ∀ t : S, μ (Ioc ⊥ t ×ˢ univ) < ∞) {K : Set S} (hK : IsCompact K) :
+    μ (K ×ˢ univ) < ∞ := by
+  obtain ⟨t, ht⟩ := hK.bddAbove
+  have hsub : (K ×ˢ univ : Set (S × E)) ⊆ ({⊥} ×ˢ univ) ∪ (Ioc ⊥ t ×ˢ univ) := fun p hp ↦ by
+    rcases eq_or_ne p.1 ⊥ with hp0 | hp0
+    · exact .inl ⟨hp0, trivial⟩
+    · exact .inr ⟨⟨bot_lt_iff_ne_bot.2 hp0, ht hp.1⟩, trivial⟩
+  exact (measure_mono hsub).trans_lt ((measure_union_le _ _).trans_lt
+    (ENNReal.add_lt_top.2 ⟨h0, h t⟩))
 
 /-- A measure on `S × E` that is finite on every cylinder `K ×ˢ univ` over a compact set `K`, as
 a marked locally finite measure, on an `R1Space` with measurable open sets. -/

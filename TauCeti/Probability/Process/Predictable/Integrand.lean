@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Predictable
+public import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.Probability.Process.AccumulatedEnergy
+import TauCeti.Probability.Process.Filtration.Progressive
 import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
@@ -17,11 +20,17 @@ A marked predictable integrand is measurable in time and sample for the predicta
 σ-algebra and jointly measurable with the mark. For an adapted random measure, its
 restriction to times strictly before the current time is predictable. Hence any measurable
 function of time, this strict past and the mark gives a predictable integrand.
+
+The sections of a predictable integrand at a sample point are measurable in time and mark
+(`TauCeti.IsPredictableIntegrand.measurable_section`), and the integral of a predictable `f ≥ 0`
+over `(0, t] × B` is predictable in `(t, ω)`
+(`TauCeti.IsPredictableIntegrand.measurable_setLIntegral_Ioc_prod`).
 -/
 
 public section
 
 open MeasureTheory Set
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -68,7 +77,40 @@ theorem IsPredictableIntegrand.measurable [ClosedIicTopology ι] [OpensMeasurabl
     Measurable fun q : (ι × Ω) × E ↦ H (q.1.1, q.1.2, q.2) :=
   hH.mono (MeasurableSpace.prod_mono 𝓕.predictable_le_prod le_rfl) le_rfl
 
+/-- The section of a predictable integrand at a sample point is measurable in time and mark. -/
+theorem IsPredictableIntegrand.measurable_section [ClosedIicTopology ι] [OpensMeasurableSpace ι]
+    {H : ι × Ω × E → β} (hH : IsPredictableIntegrand 𝓕 H) (ω : Ω) :
+    Measurable fun p : ι × E ↦ H (p.1, ω, p.2) :=
+  hH.measurable.comp ((measurable_fst.prodMk measurable_const).prodMk measurable_snd)
+
 end IsPredictableIntegrand
+
+/-- The integral of a predictable `f ≥ 0` over `(0, t] × B` against `dt ⊗ Q(dz)` is predictable in
+`(t, ω)`. Neither measurability of `B` nor finiteness is needed. If `Q` is not s-finite, the product
+measure is `0` by the convention of Mathlib. -/
+theorem IsPredictableIntegrand.measurable_setLIntegral_Ioc_prod {𝓕 : Filtration ℝ≥0 mΩ}
+    {f : ℝ≥0 × Ω × E → ℝ≥0∞} (hf : IsPredictableIntegrand 𝓕 f) (Q : Measure E) (B : Set E) :
+    Measurable[𝓕.predictable] fun p : ℝ≥0 × Ω ↦
+      ∫⁻ q in Ioc 0 p.1 ×ˢ B, f (q.1, p.2, q.2) ∂(nnvolume.prod Q) := by
+  by_cases hQ : SFinite Q
+  swap
+  · simp only [Measure.prod_eq_zero_of_not_sfinite hQ, Measure.restrict_zero,
+      lintegral_zero_measure, measurable_const]
+  have hF : Measurable[𝓕.predictable] fun p : ℝ≥0 × Ω ↦ ∫⁻ z in B, f (p.1, p.2, z) ∂Q := by
+    have h := isPredictableIntegrand_iff.1 hf
+    let _ : MeasurableSpace (ℝ≥0 × Ω) := 𝓕.predictable
+    exact h.lintegral_prod_right' (ν := Q.restrict B)
+  have hprog : IsProgressive 𝓕 fun s ω ↦ ∫⁻ z in B, f (s, ω, z) ∂Q :=
+    𝓕.measurable_progressive_iff.1 (hF.mono 𝓕.predictable_le_progressive le_rfl)
+  have heq (p : ℝ≥0 × Ω) : ∫⁻ q in Ioc 0 p.1 ×ˢ B, f (q.1, p.2, q.2) ∂(nnvolume.prod Q) =
+      ∫⁻ s in Iic p.1, ∫⁻ z in B, f (s, p.2, z) ∂Q ∂nnvolume := by
+    have hae : (Ioc 0 p.1 : Set ℝ≥0) =ᵐ[nnvolume] Iic p.1 := by
+      rw [← Icc_bot, bot_eq_zero']
+      exact Ioc_ae_eq_Icc
+    rw [← Measure.prod_restrict, lintegral_prod _ (hf.measurable_section p.2).aemeasurable,
+      Measure.restrict_congr_set hae]
+  simp only [heq]
+  exact (hprog.isStronglyPredictable_setLIntegral_Iic nnvolume).measurable
 
 variable {ι : Type*} [LinearOrder ι] [OrderBot ι] [DenselyOrdered ι] [TopologicalSpace ι]
   [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
