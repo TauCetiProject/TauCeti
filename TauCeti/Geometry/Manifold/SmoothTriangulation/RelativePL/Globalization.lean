@@ -39,23 +39,35 @@ variable {ι : Type u} {κ : Type v} {E H M V : Type*} [Fintype ι] [Fintype κ]
 and a finite PL matching extending the original relative comparison. -/
 structure RelativeComparisonState (f₀ : Realization K₀ ≃ₜ M) (g₀ : Realization L₀ ≃ₜ M)
     (A : Set (Realization K₀)) where
+  /-- The vertex type of the current source complex. -/
   source : Type u
+  /-- The vertex type of the current target complex. -/
   target : Type v
+  /-- The finiteness of the source vertex type. -/
   sourceFinite : Fintype source
+  /-- The finiteness of the target vertex type. -/
   targetFinite : Fintype target
+  /-- The current source complex. -/
   K : _root_.AbstractSimplicialComplex source
+  /-- The current target complex. -/
   L : _root_.AbstractSimplicialComplex target
+  /-- The coordinate reference from the current source realization to the original one. -/
   q : Realization K ≃ₜ Realization K₀
+  /-- The coordinate reference from the current target realization to the original one. -/
   r : Realization L ≃ₜ Realization L₀
   qPL : letI := sourceFinite; IsPLHomeomorph q
   rPL : letI := targetFinite; IsPLHomeomorph r
   qBound : letI := sourceFinite; HasInverseCoordinateBound q
   rBound : letI := targetFinite; HasInverseCoordinateBound r
+  /-- The current source star immersion, a homeomorphism onto `M`. -/
   f : Realization K ≃ₜ M
+  /-- The current target star immersion, a homeomorphism onto `M`. -/
   g : Realization L ≃ₜ M
   fStar : IsStarMImmersion I ∞ f
   gStar : IsStarMImmersion I ∞ g
+  /-- The region of the current source realization on which the comparison is PL. -/
   S : Set (Realization K)
+  /-- A finite geometric complex whose space is the region `S` in coordinates. -/
   P : Geometry.SimplicialComplex ℝ (source → ℝ)
   finite_faces : P.faces.Finite
   space_eq : P.space = (fun x : Realization K => (x.val : source → ℝ)) '' S

@@ -127,7 +127,7 @@ private theorem mem_cthickening_of_two_norm_sub_lt {A : Set E} {a b c : E} {δ r
 the same cutoff for two embeddings and make each change arbitrarily small in the original
 coordinate Lipschitz norm by taking sufficiently fine subdivisions. -/
 theorem eventually_exists_rectification_of_cutoff
-    [Fintype ι] [LinearOrder ι] [FiniteDimensional ℝ E] (h : IsStarImmersion n f) (hn : 1 ≤ n)
+    [Fintype ι] [LinearOrder ι] (h : IsStarImmersion n f) (hn : 1 ≤ n)
     (hf : Injective f) {A U : Set E} {r : ℝ} (hr : 0 < r) {ψ : E → ℝ}
     (hψ : ContDiff ℝ ∞ ψ) (hψ01 : MapsTo ψ univ (Icc 0 1)) (hψU : Function.support ψ ⊆ U)
     (hψ1 : EqOn ψ (fun _ => 1) (cthickening r A)) {ε : ℝ} (hε : 0 < ε) :

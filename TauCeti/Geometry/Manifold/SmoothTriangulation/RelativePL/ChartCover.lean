@@ -31,11 +31,17 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-- A closed polyhedral core for rectification and a compact inner region for retaining
 coverage throughout a finite sequence of sufficiently small later perturbations. -/
 structure BufferedChartCore (I : ModelWithCorners ℝ E H) (x : M) where
+  /-- The closed convex polyhedral core, in chart coordinates, which is rectified. -/
   core : Set E
+  /-- The compact inner region, in chart coordinates, whose covering is retained. -/
   inner : Set E
+  /-- The compact patch in the chart target containing a buffer around the core. -/
   patch : Set E
+  /-- The buffer radius around the core. -/
   radius : ℝ
+  /-- The radius around the core on which the cutoff is identically one. -/
   plateau : ℝ
+  /-- The smooth cutoff, equal to one near the core and supported near it. -/
   cutoff : E → ℝ
   polyhedral : IsConvexPolyhedron core
   compact_core : IsCompact core

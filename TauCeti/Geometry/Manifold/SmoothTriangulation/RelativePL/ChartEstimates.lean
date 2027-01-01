@@ -272,8 +272,13 @@ variable {ι E H M V : Type*} [LinearOrder ι]
 /-- Smooth representatives defining the ambient error of a chart patch. -/
 structure AmbientChartData (I : ModelWithCorners ℝ E H) (n : WithTop ℕ∞)
     (f : Realization K → M) (x₀ : M) (B U : Set E) (θ : E → ℝ) (e : M → V) where
+  /-- A global smooth representative of the chart coordinates on the image of the chart
+    complex. -/
   coordinates : M → E
+  /-- A global smooth representative of the cutoff `θ` read in the chart over `B`, vanishing off
+    that part of the chart source. -/
   cutoff : M → ℝ
+  /-- A compactly supported smooth representative of `e` read through the inverse chart on `U`. -/
   inverse : E → V
   smooth_coordinates : ContMDiff I 𝓘(ℝ, E) n coordinates
   smooth_cutoff : ContMDiff I 𝓘(ℝ) n cutoff
