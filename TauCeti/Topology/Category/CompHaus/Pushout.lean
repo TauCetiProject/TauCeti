@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.MilnorSquare.PatchedModule
 public import TauCeti.RingTheory.Pullback
 public import TauCeti.Topology.ContinuousMap.Algebra
 public import TauCeti.Topology.ContinuousMap.Compact
+public import TauCeti.Topology.ContinuousMap.Pushout
 public import TauCeti.Topology.Instances.Shrink
 public import TauCeti.Topology.TietzeExtension
 
@@ -407,11 +408,10 @@ theorem mem_patchedSubgroup_compRightRingHom_iff {n : Type*} [Fintype n] [Decida
     {u : GL n C(S, A)} {p : (n → C(X, A)) × (n → C(Y, A))} :
     p ∈ (compRightRingHom A i).patchedSubgroup (compRightRingHom A j) u ↔
       ∀ s, (u : Matrix n n C(S, A)).map (FunLike.evalRingHom C(S, A) s) *ᵥ (fun k ↦ p.1 k (i s)) =
-        fun k ↦ p.2 k (j s) := by
-  simp only [RingHom.mem_patchedSubgroup, funext_iff, ContinuousMap.ext_iff, mulVec, dotProduct,
-    FunLike.coe_sum, Finset.sum_apply, mul_apply, Function.comp_apply,
-    compRightRingHom_apply_apply, map_apply, FunLike.evalRingHom_apply]
-  exact forall_comm
+        fun k ↦ p.2 k (j s) :=
+  -- By definition, `compRightRingHom A f` is the ring homomorphism underlying the algebra map
+  -- `ContinuousMap.compRightAlgHom ℤ A f`.
+  ContinuousMap.mem_patchedSubgroup_compRightAlgHom_iff (R := ℤ)
 
 /-- **The ring of functions on a pushout of compact Hausdorff spaces** is the fibre product
 `RingHom.pullback` of the restrictions `C(X, A) → C(S, A)` and `C(Y, A) → C(S, A)`. This is

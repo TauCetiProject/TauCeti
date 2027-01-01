@@ -31,7 +31,8 @@ continuous sections is `TauCeti.ContinuousSection`.
 
 * `TauCeti.FiniteRankAtlas.Section`: the continuous sections of a bundle atlas, with their
   `C(X, 𝕜)`-module structure and the compatible `𝕜`-module structure.
-* `TauCeti.FiniteRankAtlas.Section.map`: the action of a bundle morphism on sections.
+* `TauCeti.FiniteRankAtlas.Section.map`: the action of a bundle morphism on sections, and
+  `TauCeti.FiniteRankAtlas.Section.mapEquiv`, the same for an isomorphism.
 * `TauCeti.FiniteRankAtlas.sectionFunctor`: the section functor to `ModuleCat C(X, 𝕜)`.
 * `TauCeti.FiniteRankAtlas.trivialConstSectionEquiv`: the sections of the trivial bundle of rank `n`
   are the `n`-tuples of continuous functions, with basis
@@ -180,6 +181,18 @@ def map (f : A ⟶ D) : A.Section →ₗ[C(X, 𝕜)] D.Section where
 theorem map_comp (f : A ⟶ D) (g : D ⟶ C) : map (f ≫ g) = map g ∘ₗ map f := by ext; simp
 
 @[simp] theorem map_add (f g : A ⟶ D) : map (f + g) = map f + map g := by ext; simp
+
+/-- Isomorphic bundles have isomorphic modules of sections. -/
+def mapEquiv (e : A ≅ D) : A.Section ≃ₗ[C(X, 𝕜)] D.Section :=
+  .ofLinearMap (map e.hom) (map e.inv) (by rw [← map_comp, e.inv_hom_id, map_id])
+    (by rw [← map_comp, e.hom_inv_id, map_id])
+
+@[simp] theorem mapEquiv_apply (e : A ≅ D) (s : A.Section) : mapEquiv e s = map e.hom s := (rfl)
+
+theorem mapEquiv_apply_apply (e : A ≅ D) (s : A.Section) (x : X) :
+    mapEquiv e s x = e.hom.fiberMap x (s x) := (rfl)
+
+@[simp] theorem mapEquiv_symm (e : A ≅ D) : (mapEquiv e).symm = mapEquiv e.symm := (rfl)
 
 end Section
 

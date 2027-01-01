@@ -80,23 +80,10 @@ theorem map_milnorBoundary_mk (a : ClutchingFrames i j u E)
   rw [KZero.splitK0Equiv_symm_classOf, RingHom.milnorBoundary_mk, map_sub, map_nsmul,
     KZero.map_of_finiteProjectiveModulesRegular]
   congr 1
-  apply KZero.map_of_linearEquiv
-  rw [RingHom.patchedFiniteProjective_obj, KZero.finiteProjectiveRightEquivalence_functor_obj_obj]
-  -- `e` identifies the scalars of right modules. The sections are a right module by restriction of
-  -- scalars along `o : Rᵐᵒᵖ ≃+* R`, for `R` the ring of functions on the pushout.
-  let e := (continuousMapPushoutRingEquiv i j 𝕜).symm.op
-  let o := (RingEquiv.toOpposite C(↥(pushout i j), 𝕜)).symm
-  have : RingHomCompTriple
-      (RingHomClass.toRingHom (continuousMapPushoutOpRingEquiv i j 𝕜).symm)
-      (RingHomClass.toRingHom o.symm) (RingHomClass.toRingHom e) := ⟨by ext; simp [e, o]⟩
-  have : RingHomCompTriple (RingHomClass.toRingHom o)
-      (RingHomClass.toRingHom (continuousMapPushoutOpRingEquiv i j 𝕜))
-      (RingHomClass.toRingHom e.symm) := ⟨by ext; simp [e, o]⟩
-  have he : RingHom.op (RingHomClass.toRingHom (continuousMapPushoutRingEquiv i j 𝕜).symm) =
-      RingHomClass.toRingHom e := by ext; simp [e]
-  rw [he]
-  exact BalancedExtension.equivOfSemilinearEquiv <| a.sectionsEquiv.symm.trans
-    (o.restrictScalarsSemilinearEquiv (.of _ (ContinuousSection 𝕜 (Fin k → 𝕜) E))).symm
+  rw [← KZero.splitK0Equiv_symm_of]
+  refine KZero.map_of_semilinearEquiv (o := continuousMapPushoutOpRingEquiv i j 𝕜) (by simp) _ _ ?_
+  rw [RingHom.patchedFiniteProjective_obj]
+  exact a.sectionsEquiv
 
 section Homeomorph
 
