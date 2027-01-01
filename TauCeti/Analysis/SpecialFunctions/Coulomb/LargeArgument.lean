@@ -18,8 +18,9 @@ For fixed `ℓ` and real `η`, the outgoing wave has the asymptotic expansion (D
 
 `H⁺_ℓ(η, ρ) ∼ e^{iθ_ℓ(η,ρ)} ∑ (ℓ + 1 + iη)_k (−ℓ + iη)_k / (k! (2iρ)^k)` as `ρ → ∞`,
 
-where `θ_ℓ(η, ρ) = ρ − η log(2ρ) − ℓπ/2 + σ_ℓ(η)`. It is the expansion of Tricomi's function
-`U(ℓ + 1 + iη, 2ℓ + 2, z)` at `z = −2iρ`. The incoming wave `H⁻_ℓ` has the conjugate expansion.
+where `θ_ℓ(η, ρ) = ρ − η log(2ρ) − ℓπ/2 + σ_ℓ(η)`. It follows from the expansion of Tricomi's
+function `U(a, 2ℓ + 2, z)`, whose leading term is `z^{−a}`, after multiplication by `e^{iθ_ℓ} z^a`,
+with `a = ℓ + 1 + iη` and `z = −2iρ`. The incoming wave `H⁻_ℓ` has the conjugate expansion.
 With `c_k = f_k + i g_k` the coefficient of `ρ^{−k}`, the real part of `H⁺_ℓ` gives
 
 `G_ℓ(η, ρ) ∼ cos θ_ℓ ∑ f_k ρ^{−k} − sin θ_ℓ ∑ g_k ρ^{−k}`.
@@ -39,7 +40,8 @@ In each case the remainder after `N` terms is `O(ρ^{−N})`. The real sequences
 * `TauCeti.conj_coulombHankelCoeff`: the conjugate coefficients are those at `−η`, up to `(−1)^k`.
 * `TauCeti.hasAsymptoticExpansion_coulombHPlus`, `TauCeti.coulombHPlus_sub_sum_isBigO`: the
   expansion of `H⁺_ℓ`.
-* `TauCeti.coulombHMinus_sub_sum_isBigO`: the expansion of `H⁻_ℓ`.
+* `TauCeti.hasAsymptoticExpansion_coulombHMinus`, `TauCeti.coulombHMinus_sub_sum_isBigO`: the
+  expansion of `H⁻_ℓ`.
 * `TauCeti.coulombG_sub_sum_isBigO`: the expansion of `G_ℓ`.
 
 The derivation from the expansion of Tricomi's function on the imaginary axis follows
@@ -123,14 +125,9 @@ theorem im_coulombHankelCoeff_succ (ℓ : ℕ) (η : ℝ) (k : ℕ) :
 /-- Conjugation of the coefficients changes the sign of `η`, up to the factor `(−1)^k`. -/
 theorem conj_coulombHankelCoeff (ℓ : ℕ) (η : ℝ) (k : ℕ) :
     conj (coulombHankelCoeff ℓ η k) = (-1) ^ k * coulombHankelCoeff ℓ (-η) k := by
-  have ha : conj ((ℓ : ℂ) + 1 + η * I) = ℓ + 1 + (-η : ℝ) * I := by simp
-  have hb : conj (-(ℓ : ℂ) + η * I) = -ℓ + (-η : ℝ) * I := by simp
-  have hd : conj ((2 * I) ^ k) = (-1) ^ k * (2 * I) ^ k := by
-    rw [map_pow, map_mul, map_ofNat, conj_I, mul_neg, neg_pow]
   have hs : ((-1 : ℂ) ^ k)⁻¹ = (-1) ^ k := by rw [← inv_pow, inv_neg_one]
-  rw [coulombHankelCoeff_def, coulombHankelCoeff_def, map_div₀, map_mul, map_mul,
-    RingHom.map_ascPochhammer_eval, RingHom.map_ascPochhammer_eval, ha, hb, hd, map_natCast]
-  simp only [div_eq_mul_inv, mul_inv, hs]
+  simp [coulombHankelCoeff_def, RingHom.map_ascPochhammer_eval, conj_ofNat, neg_pow (2 * I),
+    div_eq_mul_inv, hs]
   ring
 
 /-! ### The expansions -/
@@ -161,6 +158,20 @@ theorem hasAsymptoticExpansion_coulombHPlus (ℓ : ℕ) (η : ℝ) :
     rw [coulombHankelCoeff_def, hb, smul_eq_mul, neg_mul, neg_pow (2 * I)]
     field_simp
   · simp only [Function.comp_apply, smul_eq_mul, coulombHPlus_def]
+
+/-- **The expansion of the incoming wave for large radius** (DLMF 33.11.1, lower sign): as
+`ρ → ∞`, `H⁻_ℓ(η, ρ) ∼ ∑ conj(c_k) e^{−iθ_ℓ(η,ρ)} ρ^{−k}`, with `c_k` the coefficients of the
+outgoing wave. -/
+theorem hasAsymptoticExpansion_coulombHMinus (ℓ : ℕ) (η : ℝ) :
+    HasAsymptoticExpansion atTop
+      (fun k (ρ : ℝ) => cexp (-(coulombTheta ℓ η ρ * I)) * ((ρ : ℂ) ^ k)⁻¹)
+      (fun k => conj (coulombHankelCoeff ℓ η k)) (coulombHMinus ℓ η) := by
+  refine .of_isBigO fun N => .of_norm_norm
+    (((hasAsymptoticExpansion_coulombHPlus ℓ η).isBigO N).norm_norm.congr ?_ ?_) <;>
+  · -- each side is the norm of the conjugate of that for the outgoing wave
+    intro ρ
+    rw [← norm_conj]
+    simp [← exp_conj]
 
 /-- The remainder in the expansion of the outgoing wave, in terms of the coefficients `c_k`. -/
 private theorem coulombHPlus_sub_sum_coulombHankelCoeff_isBigO (ℓ : ℕ) (η : ℝ) (N : ℕ) :
@@ -199,20 +210,10 @@ theorem coulombHMinus_sub_sum_isBigO (ℓ : ℕ) (η : ℝ) (N : ℕ) :
             ((k ! : ℂ) * (-2 * (ρ : ℂ) * I) ^ k)) =O[atTop]
       fun ρ : ℝ => ρ ^ (-(N : ℤ)) := by
   refine IsBigO.of_norm_left
-    ((coulombHPlus_sub_sum_coulombHankelCoeff_isBigO ℓ η N).norm_left.congr_left fun ρ => ?_)
+    ((coulombHPlus_sub_sum_isBigO ℓ η N).norm_left.congr_left fun ρ => ?_)
   -- the remainder is the conjugate of that of the outgoing wave
-  rw [← norm_conj, map_sub, conj_coulombHPlus, map_mul, ← exp_conj, map_mul, conj_ofReal, conj_I,
-    mul_neg, map_sum]
-  refine congrArg (fun S => ‖_ - _ * S‖) (Finset.sum_congr rfl fun k _ => ?_)
-  have hs : ((-1 : ℂ) ^ k)⁻¹ = (-1) ^ k := by rw [← inv_pow, inv_neg_one]
-  have hz : (-2 * (ρ : ℂ) * I) ^ k = (-1) ^ k * (2 * I) ^ k * (ρ : ℂ) ^ k := by
-    rw [← mul_pow, ← mul_pow]
-    congr 1
-    ring
-  rw [map_mul, conj_coulombHankelCoeff, map_inv₀, map_pow, conj_ofReal, coulombHankelCoeff_def,
-    ofReal_neg, neg_mul, ← sub_eq_add_neg, ← sub_eq_add_neg, hz]
-  simp only [div_eq_mul_inv, mul_inv, hs]
-  ring
+  rw [← norm_conj]
+  simp [RingHom.map_ascPochhammer_eval, conj_ofNat, ← exp_conj, sub_eq_add_neg]
 
 /-- **The remainder in the expansion of the irregular wave** (DLMF 33.11.2): for every `N`, with
 `c_k = f_k + i g_k` the coefficients of the outgoing wave,
@@ -228,19 +229,9 @@ theorem coulombG_sub_sum_isBigO (ℓ : ℕ) (η : ℝ) (N : ℕ) :
   refine (IsBigO.of_bound 1 (.of_forall fun ρ => ?_)).trans
     (coulombHPlus_sub_sum_coulombHankelCoeff_isBigO ℓ η N)
   -- the remainder is the real part of that of the outgoing wave
-  have hS : ∑ k ∈ Finset.range N, coulombHankelCoeff ℓ η k * ((ρ : ℂ) ^ k)⁻¹ =
-      (∑ k ∈ Finset.range N, (coulombHankelCoeff ℓ η k).re * (ρ ^ k)⁻¹ : ℝ) +
-        (∑ k ∈ Finset.range N, (coulombHankelCoeff ℓ η k).im * (ρ ^ k)⁻¹ : ℝ) * I := by
-    push_cast
-    rw [Finset.sum_mul, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    conv_lhs => rw [← re_add_im (coulombHankelCoeff ℓ η k)]
-    ring
-  rw [one_mul, hS, coulombG_eq_re_coulombHPlus, ← ofReal_sub, norm_real, Real.norm_eq_abs]
-  generalize ∑ k ∈ Finset.range N, (coulombHankelCoeff ℓ η k).re * (ρ ^ k)⁻¹ = A
-  generalize ∑ k ∈ Finset.range N, (coulombHankelCoeff ℓ η k).im * (ρ ^ k)⁻¹ = B
+  rw [one_mul, coulombG_eq_re_coulombHPlus, ← ofReal_sub, norm_real, Real.norm_eq_abs]
   refine (le_of_eq ?_).trans (abs_re_le_norm _)
   rw [sub_re, mul_re, exp_ofReal_mul_I_re, exp_ofReal_mul_I_im]
-  simp
+  simp only [re_sum, im_sum, ← ofReal_pow, ← ofReal_inv, re_mul_ofReal, im_mul_ofReal]
 
 end TauCeti
