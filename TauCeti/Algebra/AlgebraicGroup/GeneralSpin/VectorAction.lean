@@ -192,6 +192,17 @@ theorem mkQuotient_comp_detKernelVectorActionMap :
         (QuadraticOrthogonal.definingHopfIdeal R n q) ≫ vectorActionMap b :=
   CommHopfAlgCat.mkQuotient_comp_liftQuotient _ _ _
 
+/-- In coordinates, the vector action to `ker(det)` followed by the inclusion `ker(det) ⊆ O(q)` is
+the vector action to `O(q)`. -/
+@[reassoc (attr := simp)]
+theorem quotientMapOfLe_comp_detKernelVectorActionMap :
+    CommHopfAlgCat.quotientMapOfLe (GeneralLinear.coordinateHopfAlgebra R n)
+        (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R n q) ≫
+      detKernelVectorActionMap b = vectorActionMap b :=
+  CommHopfAlgCat.mkQuotient_hom_ext <| by
+    rw [CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe_assoc,
+      mkQuotient_comp_detKernelVectorActionMap]
+
 /-- **The vector action to `ker(det)` followed by the inclusion into `GLₙ`** is the vector action
 to `O(q)` followed by the inclusion into `GLₙ`. -/
 @[reassoc (attr := simp)]

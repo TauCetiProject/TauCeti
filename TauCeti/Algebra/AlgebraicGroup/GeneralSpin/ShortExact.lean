@@ -257,9 +257,9 @@ variable {q : QuadraticForm R (Fin n → R)} (b : Module.Basis (Fin N) R (Cliffo
 /-- The vector actions of `GSpin(q)` to `ker(det)` and to `O(q)` have the same kernel. -/
 theorem kernelHopfIdeal_detKernelVectorActionMap :
     kernelHopfIdeal (detKernelVectorActionMap b) = kernelHopfIdeal (vectorActionMap b) := by
-  rw [← kernelHopfIdeal_comp_of_surjective _ (mkQuotient_surjective _ _)
-      (detKernelVectorActionMap b), mkQuotient_comp_detKernelVectorActionMap,
-    kernelHopfIdeal_comp_of_surjective _ (mkQuotient_surjective _ _)]
+  rw [← kernelHopfIdeal_comp_of_surjective _ (CommHopfAlgCat.quotientMapOfLe_surjective _
+      (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R n q))
+      (detKernelVectorActionMap b), quotientMapOfLe_comp_detKernelVectorActionMap]
 
 /-- **`GSpin(q)(A) → SO(q)(A)` is surjective for every local `R`-algebra `A` which splits `q`**, for
 `q` of odd rank. -/
@@ -269,44 +269,26 @@ theorem exists_comp_detKernelVectorActionMap_eq {A : Type w} [CommRing A] [Algeb
     ∃ z : coordinateHopfAlgebra b →ₐ[R] A,
       z.comp ((detKernelVectorActionMap b).hom :
         QuadraticOrthogonal.detKernelCoordinateHopfAlgebra R n q →ₐ[R] _) = y := by
-  let τ := mkQuotient (GeneralLinear.coordinateHopfAlgebra R n)
-    (QuadraticOrthogonal.detKernelHopfIdeal R n q)
-  let τ₀ := mkQuotient (GeneralLinear.coordinateHopfAlgebra R n)
-    (QuadraticOrthogonal.definingHopfIdeal R n q)
   let σ := CommHopfAlgCat.quotientMapOfLe (GeneralLinear.coordinateHopfAlgebra R n)
     (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R n q)
-  have hσ : τ₀ ≫ σ = τ := CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe _ _
+  -- the point `p` of `O(q)` underlying the point `y` of `SO(q)`
   let p : HopfAlgebra.points (R := R) (H := QuadraticOrthogonal.coordinateHopfAlgebra R n q)
       (CommAlgCat.of R A) :=
-    toConv (y.comp (σ.hom : QuadraticOrthogonal.coordinateHopfAlgebra R n q →ₐ[R] _))
-  -- the points `y` of `SO(q)` and `p` of `O(q)` have the same image in `GLₙ`
-  have hy : (p.ofConv.comp (τ₀.hom : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R]
-        QuadraticOrthogonal.coordinateHopfAlgebra R n q)) =
-      y.comp (τ.hom : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R]
-        QuadraticOrthogonal.detKernelCoordinateHopfAlgebra R n q) := by
-    rw [ofConv_toConv, ← hσ, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom,
-      AlgHom.comp_assoc]
+    (CommHopfAlgCat.Hom.mapPointsFunctor σ).app (CommAlgCat.of R A) (toConv y)
   have hp : (QuadraticOrthogonal.pointsMulEquiv R n q A p : GL (Fin n) A) =
       QuadraticOrthogonal.detKernelPointsMulEquiv R n q A (toConv y) := by
     rw [← QuadraticOrthogonal.pointsMulEquiv_coe, ← QuadraticOrthogonal.detKernelPointsMulEquiv_coe,
-      CommHopfAlgCat.quotientPointsHom_apply, CommHopfAlgCat.quotientPointsHom_apply, hy]
+      CommHopfAlgCat.quotientPointsHom_mapPointsFunctor_quotientMapOfLe_app]
   obtain ⟨g, hg⟩ := exists_toConv_comp_vectorActionMap_eq_of_det_eq_one b hn hP p <| by
     rw [hp]
     exact ((QuadraticOrthogonal.mem_detKernelPointsSubgroup_iff _).mp (Subtype.property _)).2
-  -- the vector actions to `SO(q)` and `O(q)` agree on `GLₙ`
-  have hτ : ((detKernelVectorActionMap b).hom : _ →ₐ[R] coordinateHopfAlgebra b).comp
-        (τ.hom : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R]
-          QuadraticOrthogonal.detKernelCoordinateHopfAlgebra R n q) =
-      ((vectorActionMap b).hom : _ →ₐ[R] coordinateHopfAlgebra b).comp
-        (τ₀.hom : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R]
-          QuadraticOrthogonal.coordinateHopfAlgebra R n q) := by
-    have h := congrArg (fun φ : GeneralLinear.coordinateHopfAlgebra R n ⟶ coordinateHopfAlgebra b ↦
-      φ.hom.toAlgHom) (mkQuotient_comp_detKernelVectorActionMap b)
-    simpa only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom] using h
-  exact ⟨g.ofConv, (AlgHom.cancel_right (mkQuotient_surjective _
-    (QuadraticOrthogonal.detKernelHopfIdeal R n q))).mp <| by
-      rw [← hg, ofConv_toConv, AlgHom.comp_assoc, ← hτ, ← AlgHom.comp_assoc] at hy
-      exact hy⟩
+  have hσ : Function.Surjective (σ.hom : QuadraticOrthogonal.coordinateHopfAlgebra R n q →ₐ[R]
+      QuadraticOrthogonal.detKernelCoordinateHopfAlgebra R n q) :=
+    CommHopfAlgCat.quotientMapOfLe_surjective _ _
+  refine ⟨g.ofConv, (AlgHom.cancel_right hσ).mp ?_⟩
+  rw [← quotientMapOfLe_comp_detKernelVectorActionMap, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.comp_toAlgHom, ← AlgHom.comp_assoc] at hg
+  exact toConv_injective (hg.trans (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply σ _ _))
 
 /-- **The exact sequence `1 → 𝔾_m → GSpin(q) → SO(q) → 1`** of affine groups over `R`, for `q`
 nondegenerate of odd rank. -/
