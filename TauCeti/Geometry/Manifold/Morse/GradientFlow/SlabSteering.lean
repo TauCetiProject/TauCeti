@@ -293,7 +293,7 @@ theorem PartialDiffeomorph.exists_forall_exists_mem_frameTopology_negGradientFlo
     exact ⟨_, contMDiff_neg_mgradient (n := k) hf, g.inner_neg_mgradient_apply f⟩
   obtain ⟨hN, B, hB, hXB⟩ := Φ.exists_contDiffOn_mfderiv_eq_smul hΦ hf hX
   obtain ⟨r, hr, hrN, v, C, hv, hvs, hvB, hδ⟩ :=
-    exists_contDiff_eqOn_closedBall_timeDependentFlow_mem_ball hk hN hB
+    exists_contDiff_eqOn_closedBall_timeDependentFlow_mem_ball (by exact_mod_cast hk) hN hB
       ⟨hq, g.mvfderiv_lt_zero_of_inner_eq_neg_mvfderiv (hgX _) hreg⟩
   refine ⟨r, hr, fun q hq ↦ (hrN hq).1, v, C, hv, hvs, hδ, fun 𝒲 h𝒲 ↦ ?_⟩
   obtain ⟨ε, hε, hreal⟩ :=
