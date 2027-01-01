@@ -68,6 +68,7 @@ coefficient `1` in `∏_{i ∈ ℤ} k` is not a Laurent series.
   compatible with the stage inclusions.
 * `TauCeti.MixedComplex.isIso_toPeriodicCyclic_f_of_isZero`: if `M` vanishes in negative degrees,
   the stage `r` already computes `CP(M)` in every degree `n ≤ 2 r + 1`.
+* `TauCeti.MixedComplex.periodicCyclic_d_eq_zero`: the differential vanishes if `b = B = 0`.
 * `TauCeti.MixedComplex.toPeriodicCyclic_comp_periodicCyclicMap`: `CP(f)` restricts to `f` on
   each stage.
 * `TauCeti.MixedComplex.negativeCyclicToPeriodicCyclic_naturality`: the canonical map
@@ -512,6 +513,14 @@ lemma periodicCyclicX_hom_ext {n : ℤ} {Z : C} {f g : M.periodicCyclic.X n ⟶ 
     (h : ∀ r, (M.toPeriodicCyclic r).f n ≫ f = (M.toPeriodicCyclic r).f n ≫ g) : f = g :=
   (isColimitOfPreserves (HomologicalComplex.eval C _ n)
     (colimit.isColimit M.periodicCyclicDiagram)).hom_ext h
+
+/-- If `b = B = 0`, the differential of `CP(M)` vanishes. -/
+lemma periodicCyclic_d_eq_zero (hb : ∀ i j, M.complex.d i j = 0) (hB : ∀ i j, M.B i j = 0)
+    (n m : ℤ) : M.periodicCyclic.d n m = 0 :=
+  M.periodicCyclicX_hom_ext fun r ↦ by
+    have h : (M.periodicCyclicStage r).d n m = 0 :=
+      (M.periodicCyclicStage_d r n m).trans (M.negativeCyclic_d_eq_zero hb hB _ _)
+    rw [HomologicalComplex.Hom.comm, h, zero_comp, comp_zero]
 
 /-- The morphism out of `CP(M)_n` given by morphisms out of the terms of the stages in degree `n`
 compatible with the stage inclusions. -/

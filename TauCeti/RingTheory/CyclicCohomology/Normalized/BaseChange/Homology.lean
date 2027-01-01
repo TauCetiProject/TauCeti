@@ -34,6 +34,9 @@ Here `HH_n` is the homology of the normalized Hochschild complex, which is the H
 of `A` with coefficients in `A` by `TauCeti.hochschildHomologySelfIso`. No hypothesis is made on
 `A`; if `A` is not flat over `R` this is not the derived (Shukla) version of Hochschild homology.
 
+For negative and periodic cyclic homology, which need a finiteness condition on `S`, see
+`TauCeti.RingTheory.CyclicCohomology.Normalized.BaseChange.ProductTotalization`.
+
 ## Main definitions
 
 * `TauCeti.normalizedHochschildChains.homologyBaseChange`: the comparison map for `HH_n`.
