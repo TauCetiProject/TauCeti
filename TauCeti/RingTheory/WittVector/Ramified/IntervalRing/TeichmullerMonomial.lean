@@ -32,6 +32,8 @@ larger of the two monomials by the factor `c`, the value of `π`, and there is a
 ## Main definitions
 
 * `TauCeti.RamifiedWittVector.teichmullerMonomial`: the element `πⁱ [a]` of `B_[r,s]`.
+* `TauCeti.RamifiedWittVector.teichmullerHom`: the multiplicative map `a ↦ [a]` from `A` to
+  `B_[r,s]`.
 * `IsPowMul.teichmullerLift`: the multiplicative map `a ↦ [a]` to `B_[r,s]` on a subalgebra `A⁺`
   of `{f ≤ 1}`.
 
@@ -125,6 +127,18 @@ theorem teichmullerMonomial_one_right (i : ℤ) : t i 1 = ((u ^ i : Bˣ) : B) :=
   have h : τ 1 = 1 := Subtype.ext (by simp)
   rw [teichmullerMonomial_def, h, map_one, mul_one]
 
+variable (hpow hπ hc hr hs) in
+/-- The **Teichmüller map** `a ↦ [a]`, as a multiplicative map from `A` to `B_[r,s]`. -/
+noncomputable def teichmullerHom : A →*₀ B where
+  __ := (algebraMap Wᵇ B : Wᵇ →* B).comp τ
+  map_zero' := by simp [← teichmullerMonomial_zero_left]
+
+/-- The defining equation of the Teichmüller map. -/
+@[simp]
+theorem teichmullerHom_apply (a : A) :
+    teichmullerHom hpow hπ hc hr hs a = algebraMap Wᵇ B (τ a) :=
+  (rfl)
+
 /-- The product of two monomials is `πⁱ [a] * πʲ [b] = πⁱ⁺ʲ [a b]`. -/
 theorem teichmullerMonomial_mul_teichmullerMonomial (i j : ℤ) (a b : A) :
     t i a * t j b = t (i + j) (a * b) := by
@@ -189,6 +203,13 @@ theorem intervalRingRestrict_teichmullerMonomial {r' s' : ℝ} (h₁ : r ≤ r')
       teichmullerMonomial hpow hπ hc _ _ i a := by
   rw [teichmullerMonomial_def, map_mul, AlgHom.commutes,
     intervalRingRestrict_intervalRingUniformizer_zpow, teichmullerMonomial_def]
+
+/-- The isomorphism `B_[r,s] ≃ B_[s,r]` preserves monomials. -/
+@[simp]
+theorem intervalRingComm_teichmullerMonomial (i : ℤ) (a : A) :
+    intervalRingComm hpow hπ hc hr hs (t i a) = teichmullerMonomial hpow hπ hc hs hr i a := by
+  rw [teichmullerMonomial_def, map_mul, intervalRingComm_algebraMap,
+    map_intervalRingUniformizer_zpow, teichmullerMonomial_def]
 
 /-- The Frobenius sends `πⁱ [a]` to `πⁱ [a ^ q]`. -/
 @[simp]
