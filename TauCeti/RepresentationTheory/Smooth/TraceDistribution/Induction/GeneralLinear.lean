@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GeneralLinear
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.Induction
 import Mathlib.MeasureTheory.Measure.Haar.Basic
+import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.Topology.Algebra.Group.Units
@@ -83,13 +84,18 @@ private theorem inflation_obj_ρ_apply {A : Type u} [CommRing A] (r : Aˣ)
     rw [leviProdUnitriangularHomeomorph_apply, map_mul,
       Units.blockModulusChar_eq_one_of_mem_unitriangularSubgroup r (p := Subgroup.inclusion _ n)
         n.property, mul_one]
+  -- The restriction to `P` acts through the Levi projection, which sends `a n` to `a`.
+  have hres : ((resFunctor A (continuousLeviProjection b F)).obj W).obj.ρ
+      (leviProdUnitriangularHomeomorph b F (a, n)) = W.obj.ρ a := by
+    rw [resFunctor_obj_obj_ρ_apply, continuousLeviProjection_apply,
+      leviProjection_leviProdUnitriangularHomeomorph]
+  rw [Units.blockModulusChar_def] at h ⊢
   refine LinearMap.ext fun v ↦ (twist_obj_obj_ρ_apply _
     (Subgroup.isSmoothCharacter_modulusChar _ _ _ r)
     ((resFunctor A (continuousLeviProjection b F)).obj W) _ v).trans ?_
-  rw [Units.blockModulusChar_def] at h ⊢
-  exact congrArg₂ (fun (c : Aˣ) a' ↦ c • W.obj.ρ a' v) h
-    ((continuousLeviProjection_apply _).trans
-      (leviProjection_leviProdUnitriangularHomeomorph (a, n)))
+  rw [h, hres, Units.smul_def]
+  -- Not a rewrite: `v` is typed in the restricted representation, whose module is that of `W`.
+  exact (LinearMap.smul_apply _ (W.obj.ρ a) v).symm
 
 /-- The unipotent radical `N` acts trivially on `δ_P^{1/2} ⊗ σ`. -/
 private theorem inflation_obj_ρ_apply_one {A : Type u} [CommRing A] (r : Aˣ)

@@ -155,19 +155,19 @@ theorem coe_leviProdUnitriangularHomeomorph_apply [IsTopologicalRing R]
     (leviProdUnitriangularHomeomorph b R p : GL m R) = p.1 * p.2 :=
   (rfl)
 
-/-- The Levi projection of `m * n` is `m`. -/
-@[simp]
-theorem leviProjection_leviProdUnitriangularHomeomorph [IsTopologicalRing R]
-    (p : leviSubgroup b R × unitriangularSubgroup b R) :
-    leviProjection b R (leviProdUnitriangularHomeomorph b R p) = p.1 :=
-  congrArg Prod.fst ((leviProdUnitriangularHomeomorph b R).symm_apply_apply p)
-
 /-- The block diagonal factor of `p` in the Levi decomposition is the Levi projection of `p`. -/
 @[simp]
 theorem leviProdUnitriangularHomeomorph_symm_apply_fst [IsTopologicalRing R]
     (p : blockTriangularGroup R b) :
     ((leviProdUnitriangularHomeomorph b R).symm p).1 = leviProjection b R p :=
   (rfl)
+
+/-- The Levi projection of `m * n` is `m`. -/
+@[simp]
+theorem leviProjection_leviProdUnitriangularHomeomorph [IsTopologicalRing R]
+    (p : leviSubgroup b R × unitriangularSubgroup b R) :
+    leviProjection b R (leviProdUnitriangularHomeomorph b R p) = p.1 := by
+  rw [← leviProdUnitriangularHomeomorph_symm_apply_fst, Homeomorph.symm_apply_apply]
 
 /-- The block upper unitriangular factor of `p` in the Levi decomposition is `(φ p)⁻¹ * p`, for the
 Levi projection `φ`. -/

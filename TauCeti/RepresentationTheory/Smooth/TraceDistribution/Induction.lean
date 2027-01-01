@@ -134,7 +134,8 @@ private def evalInvariants (X : SmoothRep.{max v w} A H) (K : OpenSubgroup G) (y
 
 private theorem evalInvariants_mul_of_mem (X : SmoothRep.{max v w} A H) (K : OpenSubgroup G) (y : G)
     {k : G} (hk : k ∈ K) : evalInvariants X K (y * k) = evalInvariants X K y :=
-  LinearMap.ext fun w ↦ congr(($(w.property ⟨k, hk⟩)).val.val y)
+  LinearMap.ext fun w ↦ (indFunctor_obj_ρ_apply_val_val X k w.val y).symm.trans
+    congr(($(w.property ⟨k, hk⟩)).val.val y)
 
 variable [T2Space G] (X : SmoothRep.{max v w} A H) (ν : HaarMeasureWithValues A H)
 
@@ -155,7 +156,8 @@ private def spread (K : OpenSubgroup G) {f : compactlySupported A G A}
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
 
-/-- Evaluation at `x` after `spread` at `y` is the operator of the test function `f(x⁻¹ h y)`. -/
+/-- Evaluation at `x` after `spread` at `y` is the operator of the test function `f(x⁻¹ h y)`. This
+holds by the definitions of these two maps. -/
 private theorem evalInvariants_comp_spread (K : OpenSubgroup G) {f : compactlySupported A G A}
     (hf : f ∈ invariants ((compactlySupportedRep A G G A).comp (K : Subgroup G).subtype))
     (x y : G) : evalInvariants X K x ∘ₗ spread hH X ν K hf y =
@@ -192,22 +194,6 @@ private theorem integrable_conj_mul (hH : IsClosed (H : Set G)) (g : G) (ν : Me
     exact hkh ⟨mem_univ _, ⟨k, (k : G)⁻¹ * (g * h) * k⟩, ⟨k.property, subset_tsupport _ hne⟩, by
       simp [mul_assoc]⟩
   simp [this]
-
-omit [IsTopologicalGroup G] [CompactSpace K] in
-/-- In the coordinates `H = M N` the measure of `H ∩ K` is the product of the measures of `M ∩ K`
-and `N ∩ K`, if `m n ∈ K` implies `m ∈ K`. -/
-private theorem measureReal_map_prod_subgroupOf {M N : Subgroup G} (e : M × N ≃ₜ H)
-    (he : ∀ p, (e p : G) = p.1 * p.2) (hK : IsOpen (K : Set G))
-    (hKM : ∀ (m : M) (n : N), (m * n : G) ∈ K → (m : G) ∈ K) (μM : Measure M) (μN : Measure N)
-    [SFinite μN] : ((μM.prod μN).map e).real (K.subgroupOf H) =
-      μM.real (K.subgroupOf M) * μN.real (K.subgroupOf N) := by
-  have hm : MeasurableSet (K.subgroupOf H : Set H) :=
-    (hK.preimage continuous_subtypeVal).measurableSet
-  rw [← measureReal_prod_prod, map_measureReal_apply e.measurable hm]
-  congr 1
-  ext p
-  simp only [mem_preimage, SetLike.mem_coe, Subgroup.mem_subgroupOf, mem_prod, he]
-  exact ⟨fun h ↦ ⟨hKM _ _ h, (K.mul_mem_cancel_left (hKM _ _ h)).1 h⟩, fun h ↦ mul_mem h.1 h.2⟩
 
 variable [T2Space G] (X : SmoothRep.{max v w} 𝕜 H)
 
@@ -299,7 +285,7 @@ private theorem smul_integratedAction_eq_sum (hH : IsClosed (H : Set G))
     _root_.map_sum]
   refine integral_eq_measureReal_mul_sum κ (K₀.isOpen.preimage continuous_subtypeVal)
     fun y k hk ↦ ?_
-  have hk : (k : G) ∈ K₀ := hk
+  have hk : (k : G) ∈ K₀ := Subgroup.mem_subgroupOf.1 hk
   rw [Subgroup.coe_mul, slice_right_mul_of_mem hH hf x (y : G) hk, hw _ _ hk]
 
 /-- The trace of an operator `T` of the form `∑ S i ∘ E i`, up to constants, by cyclicity. -/
@@ -362,7 +348,7 @@ private theorem mul_traceDistribution_indFunctor_obj (hG : HasCofinalUnitProOrde
     rw [hT]
     exact smul_integratedAction_eq_sum X hH hK hHK μ ν κ hf₂ (w := w.val)
       (fun y k hk ↦ congr($(evalInvariants_mul_of_mem X K₀ y hk) w)) x
-  · have hk : (k : G) ∈ K₀ := hk
+  · have hk : (k : G) ∈ K₀ := Subgroup.mem_subgroupOf.1 hk
     rw [Subgroup.coe_mul, slice_right_mul_of_mem hH hf₂ _ (y : G) hk,
       slice_mul_of_mem hH hf₁ (y : G) y hk]
 
@@ -452,8 +438,8 @@ theorem traceDistribution_indFunctor_obj_of_homeomorph {M N : Subgroup G}
     have : e (m, n) = e (m, 1) * e (1, n) := Subtype.ext (by simp [he])
     rw [this, character, map_mul, hσ, mul_one, character]
   rw [traceDistribution_indFunctor_obj X hG hH hK hHK μ ((μM.prod μN).map e) κ f,
-    measureReal_map_prod_subgroupOf e he hK hKM μM μN,
-    e.isClosedEmbedding.measurableEmbedding.integral_map]
+    ← e.toMeasurableEquiv_coe, measureReal_map_prod_subgroupOf e.toMeasurableEquiv he hKM μM μN,
+    e.toMeasurableEquiv_coe, e.isClosedEmbedding.measurableEmbedding.integral_map]
   congr 1
   -- Fubini on `M × N`, and then on `K × N` for fixed `m`.
   have hint := (integrable_conj_mul hH 1 ((μM.prod μN).map e) κ f (θ := X.obj.ρ.character)

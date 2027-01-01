@@ -8,7 +8,6 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSystem
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
@@ -25,12 +24,9 @@ that every element of `GL m F` is the product of an element of the compact group
 element of `P`. Hence the quotient `GL m F ⧸ P` is compact. This is the hypothesis under which
 parabolic induction from `P` is exact.
 
-The Levi projection of `P` maps `P ∩ GL m 𝒪[F]` to `GL m 𝒪[F]`.
-
 ## Main results
 
 * `TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup`: the Iwasawa decomposition.
-* `TauCeti.leviProjection_mem_integralGL_integer`: the Levi projection preserves integrality.
 * `TauCeti.compactSpace_quotient_blockTriangularGroup`: `GL m F ⧸ P` is compact.
 * `TauCeti.compactSpace_quotient_glTitsSystem_subgroupB`: the full flag variety, described by the
   standard Tits system of `GLₙ₊₁(F)`, is compact.
@@ -55,21 +51,6 @@ theorem exists_mem_integralGL_mul_mem_blockTriangularGroup {F : Type*} [Field F]
     rw [(valuation F).integralGL_integer_eq]
     exact ⟨W, rfl⟩
   exact ⟨k⁻¹, inv_mem hk, k * g, mem_blockTriangularGroup_iff.2 hW, (inv_mul_cancel_left k g).symm⟩
-
-/-- **The Levi projection preserves integrality**: over the ring of integers `𝒪` of a valuation, the
-block diagonal part of a block upper triangular matrix in `GL m 𝒪` is in `GL m 𝒪`. -/
-theorem leviProjection_mem_integralGL_integer {F Γ₀ m α : Type*} [Field F]
-    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} [Fintype m] [DecidableEq m]
-    [LinearOrder α] {b : m → α} {p : blockTriangularGroup F b}
-    (hp : (p : GL m F) ∈ integralGL v.integer F m) :
-    (leviProjection b F p : GL m F) ∈ integralGL v.integer F m := by
-  rw [mem_integralGL_integer_iff] at hp ⊢
-  have h (q : blockTriangularGroup F b) (hq : ∀ i j, (q : GL m F).val i j ∈ v.integer) (i j : m) :
-      (leviProjection b F q : GL m F).val i j ∈ v.integer := by
-    rw [coe_leviProjection, blockDiagonalPart_apply]
-    split_ifs
-    exacts [hq i j, zero_mem _]
-  exact ⟨h p hp.1, by simpa using h p⁻¹ (by simpa using hp.2)⟩
 
 /-- **The partial flag varieties of `GL m F` are compact** for a nonarchimedean local field `F`:
 the quotient by a standard parabolic subgroup is compact. -/

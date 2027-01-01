@@ -89,15 +89,10 @@ theorem map_mul_prod_eq_smul_of_isOpen {G : Type*} [Group G] [TopologicalSpace G
   have hμ₁ : μ K ≠ ∞ := hKc.measure_lt_top.ne
   -- The Haar measure of `K` is a multiple of the restriction of `μ`.
   have hκ : κ = (κ univ / μ K) • μ.comap ((↑) : K → G) := by
-    have : (μ.comap K.subtype).IsHaarMeasure :=
-      IsHaarMeasure.comap (mH := inferInstance) μ (f := K.subtype) hK.isOpenEmbedding_subtypeVal
-    have h := isMulInvariant_eq_smul_of_compactSpace κ (μ.comap K.subtype)
-    have hu : κ univ = haarScalarFactor κ (μ.comap K.subtype) * μ K := by
-      refine (congrArg (· univ) h).trans ?_
-      rw [smul_apply, show μ.comap K.subtype univ = μ K from
-        (he.comap_apply μ univ).trans (by simp), ENNReal.smul_def, smul_eq_mul]
-    rw [hu, ENNReal.mul_div_cancel_right hμ₀ hμ₁]
-    exact h
+    have : (μ.comap ((↑) : K → G)).IsMulLeftInvariant := .comap μ (f := K.subtype) he
+    refine (isMulLeftInvariant_eq_of_measure_univ_eq _ κ ?_).symm
+    rw [smul_apply, he.comap_apply, image_univ, Subtype.range_coe, smul_eq_mul,
+      ENNReal.div_mul_cancel hμ₀ hμ₁]
   refine ext_of_lintegral _ fun f hf ↦ ?_
   rw [lintegral_map hf (by fun_prop), lintegral_prod _ (by fun_prop), lintegral_smul_measure,
     smul_eq_mul, mul_assoc]
