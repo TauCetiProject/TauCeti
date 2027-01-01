@@ -50,9 +50,8 @@ open TauCeti.Examples.HomogeneousLift
 variable (p : ℕ) [Fact p.Prime]
 
 /-- The residue of `2` in the residue field of `ℤ_[2]` is `0`. -/
-private theorem residue_two : IsLocalRing.residue ℤ_[2] 2 = 0 := by
-  rw [IsLocalRing.residue_eq_zero_iff, PadicInt.maximalIdeal_eq_span_p]
-  exact Ideal.mem_span_singleton_self _
+private theorem residue_two : IsLocalRing.residue ℤ_[2] 2 = 0 :=
+  PadicInt.residue_natCast_p (p := 2)
 
 /-! ### The map `(z² + 2) / z` -/
 

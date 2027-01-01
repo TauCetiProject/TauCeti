@@ -8,7 +8,6 @@ module
 public import TauCeti.Dynamics.RationalMap.Action
 public import TauCeti.LinearAlgebra.Projectivization.Reduction
 
-import TauCeti.Algebra.Polynomial.Homogenize.Basic
 import TauCeti.RingTheory.LocalRing.MvPolynomial
 import TauCeti.RingTheory.Polynomial.Resultant.LinearSubst
 
@@ -137,9 +136,7 @@ theorem mk_eq_mk_iff [FaithfulSMul R K] {G : HomogeneousLift K d} (hF : F.IsNorm
     simpa [coeffs, Units.smul_def] using congrFun hu (i, m)
   · rintro ⟨u, rfl⟩
     refine ⟨Units.map (algebraMap R K) u, HomogeneousLift.ext (funext fun i ↦ ?_)⟩
-    have hi := hG.map_eq_forms i
-    rw [Pi.smul_apply, Units.smul_def, smul_eq_C_mul, map_mul, map_C, hF.map_eq_forms] at hi
-    rw [← hi, forms_smul, Pi.smul_apply, smul_eq_C_mul, Units.coe_map, MonoidHom.coe_ofClass]
+    simp [← hF.map_eq_forms, ← hG.map_eq_forms, Units.smul_def, Algebra.smul_def]
 
 /-- Whether the resultant of a normalized lift of a rational map is a unit does not depend on the
 lift. -/
@@ -219,27 +216,32 @@ theorem mk_reduction_eq_mk_reduction [FaithfulSMul R K] (hF : F.IsNormalizedMode
   ext i : 2
   simp [Units.smul_def, smul_eq_C_mul]
 
-/-- Normalized lifts with unit resultants compose: substituting the model of the inner lift into
-that of the outer one gives a normalized model of the composite. -/
+/-- Substituting a normalized model into a normalized model with unit resultant gives a normalized
+model of the composite. The inner lift need not have unit resultant: the reduced forms of the outer
+lift generate a power of each variable, so they do not both vanish at the reduced forms of the inner
+one, which are not both zero. -/
 theorem comp [FaithfulSMul R K] (hF : F.IsNormalizedModel P) (hG : G.IsNormalizedModel Q)
-    (hP : IsUnit ((P 0).binaryResultant (P 1) d d))
-    (hQ : IsUnit ((Q 0).binaryResultant (Q 1) e e)) :
+    (hP : IsUnit ((P 0).binaryResultant (P 1) d d)) :
     (F.comp G).IsNormalizedModel fun i ↦ aeval Q (P i) where
   map_eq_forms i := by
     rw [map_aeval_eq_aeval_map_map, hF.map_eq_forms, forms_comp]
     exact congrArg (aeval · _) (funext hG.map_eq_forms)
   exists_isUnit_coeff := by
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp ((hF.reduction hP).comp (hG.reduction hQ)).forms_ne_zero
-    refine ⟨i, map_residue_ne_zero_iff.mp ?_⟩
-    rw [map_aeval_eq_aeval_map_map]
-    rwa [forms_comp, forms_reduction, funext (hG.forms_reduction hQ)] at hi
+    obtain ⟨k, hk⟩ := hG.exists_isUnit_coeff
+    obtain ⟨q, -, hq⟩ := (hF.reduction hP).exists_sum_mul_forms_eq_X_pow
+    simp_rw [← map_residue_ne_zero_iff] at hk ⊢
+    contrapose! hk
+    have h := congrArg (aeval fun i ↦ MvPolynomial.map (residue R) (Q i)) (hq k)
+    simp only [map_sum, map_mul, map_pow, aeval_X, forms_reduction, ← map_aeval_eq_aeval_map_map,
+      hk, mul_zero, Finset.sum_const_zero] at h
+    exact eq_zero_of_pow_eq_zero h.symm
 
 /-- Reduction of normalized lifts commutes with composition. -/
 @[simp]
 theorem reduction_comp [FaithfulSMul R K] (hF : F.IsNormalizedModel P)
     (hG : G.IsNormalizedModel Q) (hP : IsUnit ((P 0).binaryResultant (P 1) d d))
     (hQ : IsUnit ((Q 0).binaryResultant (Q 1) e e)) :
-    (hF.comp hG hP hQ).reduction (hF.isUnit_binaryResultant_comp hG hP hQ) =
+    (hF.comp hG hP).reduction (hF.isUnit_binaryResultant_comp hG hP hQ) =
       (hF.reduction hP).comp (hG.reduction hQ) := by
   ext i : 2
   rw [forms_reduction, map_aeval_eq_aeval_map_map, forms_comp, forms_reduction,
@@ -254,12 +256,13 @@ theorem isNormalizedModel_ofConst {y : Fin 2 → R} {i : Fin 2} (hi : IsUnit (y 
   map_eq_forms j := by simp
   exists_isUnit_coeff := ⟨i, 0, by simpa using hi⟩
 
-/-- The homogeneous lift of a polynomial with coefficients in `R` is normalized. -/
-theorem isNormalizedModel_ofPolynomial_map [FaithfulSMul R K] (p : R[X]) :
+/-- The homogeneous lift of a polynomial with coefficients in `R` is normalized, provided that its
+degree does not drop over `K`. -/
+theorem isNormalizedModel_ofPolynomial_map {p : R[X]}
+    (hp : (p.map (algebraMap R K)).natDegree = p.natDegree) :
     (ofPolynomial (p.map (algebraMap R K))).IsNormalizedModel p.toTupleMvPolynomial where
   map_eq_forms i := by
-    rw [forms_ofPolynomial, Polynomial.toTupleMvPolynomial_map
-      (Polynomial.natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective R K) p)]
+    rw [forms_ofPolynomial, Polynomial.toTupleMvPolynomial_map hp]
   exists_isUnit_coeff := ⟨1, Finsupp.single 1 p.natDegree, by
     simp [Polynomial.toTupleMvPolynomial_one_eq, coeff_X_pow]⟩
 
@@ -384,7 +387,7 @@ theorem mul (hf : HasGoodReduction R f) (hg : HasGoodReduction R g) :
     HasGoodReduction R (f * g) := by
   obtain ⟨d, F, P, rfl, hF, hP⟩ := (hasGoodReduction_iff R).mp hf
   obtain ⟨e, G, Q, rfl, hG, hQ⟩ := (hasGoodReduction_iff R).mp hg
-  rw [← mk_comp, (hF.comp hG hP hQ).hasGoodReduction_mk_iff]
+  rw [← mk_comp, (hF.comp hG hP).hasGoodReduction_mk_iff]
   exact hF.isUnit_binaryResultant_comp hG hP hQ
 
 /-- **Reduction commutes with composition.** -/
@@ -394,19 +397,21 @@ theorem reduction_mul (hf : HasGoodReduction R f) (hg : HasGoodReduction R g) :
   obtain ⟨d, F, P, rfl, hF, hP⟩ := (hasGoodReduction_iff R).mp hf
   obtain ⟨e, G, Q, rfl, hG, hQ⟩ := (hasGoodReduction_iff R).mp hg
   rw [hf.reduction_eq_mk rfl hF hP, hg.reduction_eq_mk rfl hG hQ,
-    (hf.mul hg).reduction_eq_mk (mk_comp F G) (hF.comp hG hP hQ)
+    (hf.mul hg).reduction_eq_mk (mk_comp F G) (hF.comp hG hP)
       (hF.isUnit_binaryResultant_comp hG hP hQ), hF.reduction_comp hG hP hQ, mk_comp]
 
 end HasGoodReduction
 
 /-! ### Linear maps -/
 
+omit [FaithfulSMul R K] in
 /-- The map of a matrix in `GL₂(R)` has good reduction. -/
 @[simp]
 theorem hasGoodReduction_mk_ofGL_map (γ : GL (Fin 2) R) :
     HasGoodReduction R (mk (ofGL (Matrix.GeneralLinearGroup.map (algebraMap R K) γ))) := by
-  rw [(HomogeneousLift.isNormalizedModel_ofGL_map γ).hasGoodReduction_mk_iff,
-    Matrix.binaryResultant_toMvPolynomial]
+  refine (hasGoodReduction_iff R).mpr
+    ⟨1, _, _, rfl, HomogeneousLift.isNormalizedModel_ofGL_map γ, ?_⟩
+  rw [Matrix.binaryResultant_toMvPolynomial]
   exact γ.isUnit.map Matrix.detMonoidHom
 
 /-- The reduction of the map of a matrix in `GL₂(R)` is the map of its residue. -/
@@ -419,6 +424,7 @@ theorem HasGoodReduction.reduction_mk_ofGL_map {γ : GL (Fin 2) R}
   refine mk_eq_mk_of_forms_eq (funext fun i ↦ ?_)
   simp [Matrix.toMvPolynomial_map]
 
+omit [FaithfulSMul R K] in
 /-- The identity map has good reduction. -/
 @[simp]
 theorem hasGoodReduction_one : HasGoodReduction R (1 : RationalMap K) := by
@@ -446,11 +452,12 @@ theorem HasGoodReduction.reduction_pow (hf : HasGoodReduction R f) (n : ℕ) :
 
 /-! ### Constant maps -/
 
+omit [FaithfulSMul R K] in
 /-- The constant map at a primitive integral vector has good reduction. -/
 theorem hasGoodReduction_mk_ofConst {y : Fin 2 → R} {i : Fin 2} (hi : IsUnit (y i)) :
-    HasGoodReduction R (mk (ofConst (algebraMap R K ∘ y) hi.algebraMap_comp_ne_zero)) := by
-  rw [(HomogeneousLift.isNormalizedModel_ofConst hi).hasGoodReduction_mk_iff]
-  simp
+    HasGoodReduction R (mk (ofConst (algebraMap R K ∘ y) hi.algebraMap_comp_ne_zero)) :=
+  (hasGoodReduction_iff R).mpr
+    ⟨0, _, _, rfl, HomogeneousLift.isNormalizedModel_ofConst hi, by simp⟩
 
 /-- The reduction of the constant map at a primitive integral vector is the constant map at its
 residue. -/
@@ -471,7 +478,7 @@ theorem hasGoodReduction_ofPolynomial_map_iff {p : R[X]} :
       IsUnit p.leadingCoeff ∨ p.natDegree = 0 := by
   have hp := Polynomial.natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective R K) p
   rw [← mk_ofPolynomial,
-    (HomogeneousLift.isNormalizedModel_ofPolynomial_map p).hasGoodReduction_mk_iff, hp,
+    (HomogeneousLift.isNormalizedModel_ofPolynomial_map hp).hasGoodReduction_mk_iff, hp,
     Polynomial.binaryResultant_toTupleMvPolynomial]
   rcases eq_or_ne p.natDegree 0 with h | h
   · simp [h]
@@ -482,7 +489,8 @@ theorem hasGoodReduction_ofPolynomial_map_iff {p : R[X]} :
 theorem HasGoodReduction.reduction_ofPolynomial_map {p : R[X]}
     (h : HasGoodReduction R (ofPolynomial (p.map (algebraMap R K)))) :
     h.reduction = ofPolynomial (p.map (residue R)) := by
-  have hF := HomogeneousLift.isNormalizedModel_ofPolynomial_map (K := K) p
+  have hF := HomogeneousLift.isNormalizedModel_ofPolynomial_map (K := K) (p := p)
+    (Polynomial.natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective R K) p)
   have hp := Polynomial.natDegree_map_eq_iff.mpr <|
     (hasGoodReduction_ofPolynomial_map_iff.mp h).imp_left (residue_ne_zero_iff_isUnit _).mpr
   have hP := hF.hasGoodReduction_mk_iff.mp (by rwa [mk_ofPolynomial])

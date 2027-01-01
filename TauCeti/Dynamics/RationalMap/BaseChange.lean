@@ -10,6 +10,8 @@ public import TauCeti.Dynamics.PeriodicPts.Preperiodic
 public import TauCeti.Dynamics.RationalMap.Action
 public import TauCeti.LinearAlgebra.Projectivization.BaseChange
 
+import TauCeti.Dynamics.RationalMap.GoodReduction
+
 /-!
 # Base change of rational maps of the projective line
 
@@ -86,31 +88,17 @@ theorem map_ofPolynomial (σ : K →+* L) (p : K[X]) :
 theorem map_injective (σ : K →+* L) : Function.Injective (map σ) := by
   intro f g h
   induction f with | mk d F => induction g with | mk e G =>
-  have hd := congrArg degree h
-  simp only [degree_map, degree_mk] at hd
-  subst e
-  have hmap : mk (F.map σ) = mk (G.map σ) := by simpa only [map_mk] using h
-  obtain ⟨c, hc⟩ := mk_eq_mk_iff.mp hmap
-  -- Compare the two lifts as projective points in the space of coefficient tuples.
-  let coeffs (H : HomogeneousLift K d) (j : Fin 2 × (Fin 2 →₀ ℕ)) :=
-    (H.forms j.1).coeff j.2
-  have coeffs_ne_zero (H : HomogeneousLift K d) : coeffs H ≠ 0 := by
-    intro hz
-    apply H.forms_ne_zero
-    funext i
-    exact MvPolynomial.ext _ _ fun m ↦ by simpa [coeffs] using congrFun hz (i, m)
-  have hproj :
-      σ.mapProjective (Projectivization.mk K (coeffs G) (coeffs_ne_zero G)) =
-        σ.mapProjective (Projectivization.mk K (coeffs F) (coeffs_ne_zero F)) := by
-    rw [RingHom.mapProjective_mk, RingHom.mapProjective_mk, Projectivization.mk_eq_mk_iff]
-    refine ⟨c, funext fun j ↦ ?_⟩
-    simpa [coeffs, Units.smul_def, smul_eq_C_mul, coeff_C_mul, coeff_map] using
-      congrArg (fun H : HomogeneousLift L d ↦ (H.forms j.1).coeff j.2) hc
-  obtain ⟨a, ha⟩ := (Projectivization.mk_eq_mk_iff _ _ _ _ _).mp
-    (σ.mapProjective_injective hproj)
-  apply mk_eq_mk_iff.mpr
-  refine ⟨a, HomogeneousLift.forms_injective (funext fun i ↦ MvPolynomial.ext _ _ fun m ↦ ?_)⟩
-  simpa [coeffs, Units.smul_def, smul_eq_C_mul, coeff_C_mul] using congrFun ha (i, m)
+  obtain rfl : d = e := by simpa using congrArg degree h
+  let := σ.toAlgebra
+  -- Over the field `K` every nonzero coefficient is a unit, so the forms of a lift are a normalized
+  -- model of its extension.
+  have hmodel (H : HomogeneousLift K d) : (H.map σ).IsNormalizedModel H.forms := by
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp H.forms_ne_zero
+    obtain ⟨m, hm⟩ := ne_zero_iff.mp hi
+    exact ⟨fun j ↦ (H.forms_map σ j).symm, i, m, hm.isUnit⟩
+  rw [map_mk, map_mk, (hmodel F).mk_eq_mk_iff (hmodel G)] at h
+  obtain ⟨u, hu⟩ := h
+  exact mk_eq_mk_iff.mpr ⟨u, HomogeneousLift.forms_injective hu⟩
 
 /-- Extending a point and evaluating the extended map gives the extension of its image. -/
 @[simp]

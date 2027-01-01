@@ -103,6 +103,7 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   not a unit of `ℤ_[2]` (`PadicInt.not_isUnit_two`), `p ^ (k + 1)` does not divide `p ^ k` times a
   unit (`PadicInt.not_p_pow_succ_dvd_p_pow_mul`), and `p` is not in `(p) ^ 2`
   (`PadicInt.p_notMem_span_p_sq`).
+* `PadicInt.residue_natCast_p`: the residue of `p` in the residue field of `ℤ_[p]` is `0`.
 * `PadicInt.pow_factorization_smul_eq_zero_iff`: in a module over a `ℤ_[p]`-algebra, an element
   is killed by `m ≠ 0` exactly when it is killed by the `p`-part of `m`.
 * `PadicInt.map_maximalIdeal_eq_span_p`: the maximal ideal of `ℤ_[p]` extends along any ring
@@ -367,6 +368,10 @@ theorem inv_eq_inverse (z : ℤ_[p]) : z.inv = Ring.inverse z := by
 /-- An element of `ℤ_p` is a nonunit exactly when it is divisible by `p`. -/
 theorem not_isUnit_iff_dvd {z : ℤ_[p]} : ¬IsUnit z ↔ (p : ℤ_[p]) ∣ z := by
   rw [not_isUnit_iff, norm_lt_one_iff_dvd]
+
+/-- The residue of `p` in the residue field of `ℤ_[p]` is `0`. -/
+theorem residue_natCast_p : IsLocalRing.residue ℤ_[p] (p : ℤ_[p]) = 0 :=
+  (IsLocalRing.residue_eq_zero_iff _).mpr p_nonunit
 
 /-- An integer is a unit in `ℤ_p` exactly when `p` does not divide it. -/
 theorem isUnit_intCast_iff {z : ℤ} : IsUnit (z : ℤ_[p]) ↔ ¬(p : ℤ) ∣ z := by
