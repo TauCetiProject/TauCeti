@@ -12,7 +12,6 @@ import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Bruhat
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Chamber
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # The subgroups containing the minimal parabolic subgroup
@@ -84,12 +83,6 @@ private abbrev normalizerImage (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (
     (Q : Subgroup (GL m ℝ)) : Subgroup (𝔞 ≃ₗ[ℝ] 𝔞) :=
   (Q.subgroupOf (G.orthogonalNormalizer 𝔞)).map (G.orthogonalNormalizerToLinearEquiv 𝔞)
 
-/-- The Lie algebra of a transpose-stable `G` is transpose-stable, in the form used below. -/
-private theorem transpose_mem_of_star_mem (hstar : ∀ g ∈ G, star g ∈ G) :
-    ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra := fun _ hX ↦
-  mem_linearLieSubalgebra_iff.1
-    (transpose_mem_linearLieSubalgebra_l2_opNorm hstar (mem_linearLieSubalgebra_iff.2 hX))
-
 namespace IsMaximalAbelianSymmetric
 
 variable (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
@@ -132,7 +125,7 @@ private theorem dynamicUnipotent_apply_le {Q : Subgroup (GL m ℝ)} {H₀ : 𝔞
 non-negative at the restricted roots positive at `H₀`, and `W_Q` contains the reflection in every
 restricted root vanishing at `X`. -/
 private theorem exists_forall_reflection_mem
-    (hstar : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra) {H₀ : 𝔞}
+    (hstar : ∀ g ∈ G, star g ∈ G) {H₀ : 𝔞}
     (hH₀ : G.IsRegularElement 𝔞 H₀) {Q : Subgroup (GL m ℝ)} (hQ : Q ≤ G)
     (hPQ : G.minimalParabolic 𝔞 H₀ ≤ Q) [Finite (normalizerImage G 𝔞 Q)] :
     ∃ X : 𝔞, (∀ w ∈ normalizerImage G 𝔞 Q, w X = X) ∧
@@ -145,7 +138,8 @@ private theorem exists_forall_reflection_mem
   set X : 𝔞 := ∑ w : normalizerImage G 𝔞 Q, (w : 𝔞 ≃ₗ[ℝ] 𝔞) H₀
   have hfix (w : 𝔞 ≃ₗ[ℝ] 𝔞) (hw : w ∈ normalizerImage G 𝔞 Q) : w X = X := by
     rw [map_sum]
-    exact Fintype.sum_equiv (Equiv.mulLeft ⟨w, hw⟩) _ _ fun _ ↦ rfl
+    exact Fintype.sum_equiv (Equiv.mulLeft ⟨w, hw⟩) _ _ fun _ ↦ by
+      rw [Equiv.coe_mulLeft, coe_mul, mul_apply_eq_comp]
   have hreg := (isRegularElement_iff_forall_restrictedRoots_apply_ne_zero h𝔞.isSymm h𝔞.commute
     h𝔞.mem_linearLieAlgebra H₀).1 hH₀
   -- A reflection outside `W_Q` comes from a root with the same sign at `H₀` and at every `w H₀`.
@@ -155,9 +149,8 @@ private theorem exists_forall_reflection_mem
           normalizerImage G 𝔞 Q) : 0 < μ H₀ * μ X := by
     obtain ⟨-, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
     obtain ⟨hZG, hZμ⟩ := mem_restrictedRootSpace.1 hZ
-    have hZTμ (H : 𝔞) : (H : Matrix m m ℝ) * Zᵀ - Zᵀ * H = (-μ H) • Zᵀ := by
-      rw [(h𝔞.isSymm H H.property).mul_transpose_sub_transpose_mul_eq_neg_smul (hZμ H),
-        neg_smul]
+    obtain ⟨hZTG, hZTμ⟩ := mem_restrictedRootSpace.1
+      ((transpose_mem_restrictedRootSpace_neg_iff hstar h𝔞.isSymm).2 hZ)
     have hmem {w : 𝔞 ≃ₗ[ℝ] 𝔞} (hw : w ∈ normalizerImage G 𝔞 Q) {A : Matrix m m ℝ}
         (hA : A ∈ G.linearLieAlgebra) {c : ℝ} (hc : 0 < c)
         (hAc : (w H₀ : Matrix m m ℝ) * A - A * (w H₀ : Matrix m m ℝ) = c • A) :
@@ -167,13 +160,12 @@ private theorem exists_forall_reflection_mem
     have hnonneg (w : normalizerImage G 𝔞 Q) : 0 ≤ μ H₀ * μ ((w : 𝔞 ≃ₗ[ℝ] 𝔞) H₀) := by
       by_contra! hneg
       have h1 := one_mem (normalizerImage G 𝔞 Q)
-      have hZTG := hstar Z hZG
       refine hr ?_
       rcases mul_neg_iff.1 hneg with ⟨h0, hw⟩ | ⟨h0, hw⟩
       · exact h𝔞.reflection_mem_normalizerImage hQ hμ0 hZ0 hZμ
-          (hmem h1 hZG h0 (hZμ H₀)) (hmem w.property hZTG (neg_pos.2 hw) (hZTμ _))
+          (hmem h1 hZG h0 (hZμ H₀)) (hmem w.property hZTG (by simpa using hw) (hZTμ _))
       · exact h𝔞.reflection_mem_normalizerImage hQ hμ0 hZ0 hZμ
-          (hmem w.property hZG hw (hZμ _)) (hmem h1 hZTG (neg_pos.2 h0) (hZTμ H₀))
+          (hmem w.property hZG hw (hZμ _)) (hmem h1 hZTG (by simpa using h0) (hZTμ H₀))
     rw [map_sum, Finset.mul_sum]
     exact Finset.sum_pos' (fun w _ ↦ hnonneg w)
       ⟨1, Finset.mem_univ _, by simpa using mul_self_pos.2 (hreg μ hμ)⟩
@@ -212,7 +204,7 @@ private theorem dynamicParabolic_le_of_forall_reflection_mem {X : 𝔞}
     (h𝔞.isSymm X X.property) hPX).1 hg
   -- `k` acts by an element of `W(Σ)` fixing `X`, so as some `k' ∈ Q`, and `k'⁻¹ * k ∈ M ≤ Q`.
   obtain ⟨k', hk', hkk'⟩ := mem_map.1 <| h𝔞.mem_of_mem_restrictedWeylGroup_of_apply_eq_self
-    (transpose_mem_of_star_mem hstar) h
+    (fun _ ↦ transpose_mem_linearLieAlgebra_l2_opNorm hstar) h
     (((h𝔞.linearComponentCondition_iff_range_eq hG hstar hexp).1 hcomp).le ⟨⟨k, hk⟩, rfl⟩)
     (orthogonalNormalizerToLinearEquiv_apply_eq_self_iff.2 hkX)
   have hM : (k' : GL m ℝ)⁻¹ * k ∈ Q := hPQ <| orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀ <|
@@ -229,24 +221,22 @@ theorem exists_eq_dynamicParabolic_of_le {Q : Subgroup (GL m ℝ)} (hQ : Q ≤ G
     (hPQ : G.minimalParabolic 𝔞 H₀ ≤ Q) : ∃ X ∈ 𝔞, Q = G.dynamicParabolic X := by
   have hexp := hcomp.expUnit_smul_mem hG hstar
   lift H₀ to 𝔞 using hH₀.mem
-  have hstar' := transpose_mem_of_star_mem hstar
   have hW : normalizerImage G 𝔞 Q ≤ G.restrictedWeylGroup 𝔞 :=
     (map_le_range _ _).trans
       ((h𝔞.linearComponentCondition_iff_range_eq hG hstar hexp).1 hcomp).le
-  have := h𝔞.finite_restrictedWeylGroup hstar'
+  have := h𝔞.finite_restrictedWeylGroup fun _ ↦ transpose_mem_linearLieAlgebra_l2_opNorm hstar
   have := Finite.of_injective _ (inclusion_injective hW)
-  obtain ⟨X, hfix, hpos, hX⟩ := h𝔞.exists_forall_reflection_mem hstar' hH₀ hQ hPQ
+  obtain ⟨X, hfix, hpos, hX⟩ := h𝔞.exists_forall_reflection_mem hstar hH₀ hQ hPQ
   have hPX := (h𝔞.minimalParabolic_le_dynamicParabolic_iff hG H₀ X).2 hpos
   refine ⟨X, X.property, le_antisymm (fun g hg ↦ ?_)
     (h𝔞.dynamicParabolic_le_of_forall_reflection_mem hG hstar hcomp hH₀ hPX hPQ hX)⟩
-  obtain ⟨k, hk, hgk⟩ := h𝔞.exists_mem_doubleCoset_minimalParabolic hG hstar hexp hH₀ (hQ hg)
-  refine (h𝔞.mem_dynamicParabolic_iff_exists_mem_doubleCoset hG hstar hexp hH₀
-    (h𝔞.isSymm X X.property) hPX).2 ⟨k, hk, ?_, hgk⟩
+  obtain ⟨k, hk, hkQ, hgk⟩ :=
+    (h𝔞.mem_iff_exists_mem_doubleCoset_of_minimalParabolic_le hG hstar hexp hH₀ hQ hPQ).1 hg
   -- `k ∈ Q` acts by an element of `W_Q`, which fixes `X`.
-  obtain ⟨p, hp, p', hp', rfl⟩ := DoubleCoset.mem_doubleCoset.1 hgk
-  have hkQ : k ∈ Q := (mul_mem_cancel_left (hPQ hp)).1 ((mul_mem_cancel_right (hPQ hp')).1 hg)
-  exact (orthogonalNormalizerToLinearEquiv_apply_eq_self_iff (k := ⟨k, hk⟩)).1
-    (hfix _ (mem_map.2 ⟨⟨k, hk⟩, mem_subgroupOf.2 hkQ, rfl⟩))
+  exact (h𝔞.mem_dynamicParabolic_iff_exists_mem_doubleCoset hG hstar hexp hH₀
+    (h𝔞.isSymm X X.property) hPX).2 ⟨k, hk,
+      (orthogonalNormalizerToLinearEquiv_apply_eq_self_iff (k := ⟨k, hk⟩)).1
+        (hfix _ (mem_map.2 ⟨⟨k, hk⟩, mem_subgroupOf.2 hkQ, rfl⟩)), hgk⟩
 
 /-- Under the component condition, every subgroup of `G` containing the minimal parabolic subgroup
 of a regular element of `𝔞` is closed. -/
@@ -287,13 +277,12 @@ theorem dynamicParabolic_le_iff {X Y : Matrix m m ℝ} (hX : X ∈ 𝔞) (hY : Y
     obtain ⟨hZG, hZμ⟩ := mem_restrictedRootSpace.1 hZ
     have hμY := (apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hZ hZ0 Y).2
       (h Z hZG ((apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hZ hZ0 X).1 hμX).symm).symm
-    have hZTμ := (h𝔞.isSymm Y Y.property).mul_transpose_sub_transpose_mul_eq_neg_smul (hZμ Y)
-    rw [← neg_smul] at hZTμ
+    obtain ⟨hZTG, hZTμ⟩ := mem_restrictedRootSpace.1
+      ((transpose_mem_restrictedRootSpace_neg_iff hstar h𝔞.isSymm).2 hZ)
     exact h𝔞.reflection_mem_normalizerImage (dynamicParabolic_le _ _) hμ0 hZ0 hZμ
       ((mem_linearLieAlgebra_dynamicParabolic_iff_of_commutator_eq_smul hZG hZ0 (hZμ Y)).2 hμY.ge)
-      ((mem_linearLieAlgebra_dynamicParabolic_iff_of_commutator_eq_smul
-        (transpose_mem_of_star_mem hstar Z hZG) (transpose_eq_zero.not.2 hZ0) hZTμ).2
-          (by simp [hμY]))
+      ((mem_linearLieAlgebra_dynamicParabolic_iff_of_commutator_eq_smul hZTG
+        (transpose_eq_zero.not.2 hZ0) (hZTμ Y)).2 (by simp [hμY]))
 
 /-- **The dynamic parabolic subgroups containing `P` are determined by centralizers**: let `G` be a
 closed transpose-stable subgroup of `GL m ℝ` satisfying the component condition. Let `X, Y ∈ 𝔞`

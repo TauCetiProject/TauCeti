@@ -104,6 +104,28 @@ private theorem exists_apply_eq_two_and_eq_reflection {W W' : Subgroup (𝔞 ≃
       (TauCeti.isSymm_reTraceForm ℝ m m),
     ⟨_, hW hγ⟩, mem_subgroupOf.2 hγ, by simp⟩
 
+omit h𝔞 in
+/-- `W(Σ)` contains the reflection in every restricted root. -/
+private theorem reflection_mem {γ : Dual ℝ 𝔞} (hγ : γ ∈ G.restrictedRoots 𝔞) (hγ0 : γ ≠ 0) :
+    reflection (LinearMap.BilinForm.apply_coroot
+      (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hγ0) ∈
+        G.restrictedWeylGroup 𝔞 :=
+  LinearMap.BilinForm.reflectionSubgroup_image_coroot_le_iff.1 (restrictedWeylGroup_def G 𝔞).ge
+    γ hγ0 hγ
+
+omit h𝔞 in
+/-- The reflections in the restricted roots, as elements of `W(Σ)`, in the form used by the theorems
+on groups containing the reflections in a family of hyperplanes. -/
+private theorem exists_restrictedWeylGroup_eq_reflection (γ : G.restrictedRoots 𝔞) :
+    ∃ (c : 𝔞) (hc : (γ : Dual ℝ 𝔞) c = 2),
+      (∀ x, (γ : Dual ℝ 𝔞) x = 0 → (TauCeti.reTraceForm ℝ m m).restrict 𝔞 x c = 0) ∧
+        ∃ g, LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp
+          (G.restrictedWeylGroup 𝔞).subtype g = (reflection hc).toLinearMap :=
+  have hγ0 := (mem_restrictedRoots_iff_exists.1 γ.property).1
+  let ⟨c, hc, horth, g, _, hg⟩ :=
+    exists_apply_eq_two_and_eq_reflection le_rfl hγ0 (reflection_mem γ.property hγ0)
+  ⟨c, hc, horth, g, hg⟩
+
 /-! ### The Weyl group is finite and transitive on the chambers -/
 
 /-- **The restricted Weyl group is finite** if the Lie algebra of `G` is stable under
@@ -150,17 +172,11 @@ theorem exists_mem_restrictedWeylGroup_forall_pos_iff
     ∃ w ∈ G.restrictedWeylGroup 𝔞, ∀ μ ∈ G.restrictedRoots 𝔞, (0 < μ (w x) ↔ 0 < μ y) := by
   have := h𝔞.finite_restrictedWeylGroup hstar
   -- `W(Σ)` is finite and contains the reflections, so it moves `x` into the closed chamber of `y`.
-  have hle := LinearMap.BilinForm.reflectionSubgroup_image_coroot_le_iff.1
-    (restrictedWeylGroup_def G 𝔞).ge
   obtain ⟨⟨w, hw⟩, h⟩ := Representation.exists_apply_mem_closedChamber
     (LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp (G.restrictedWeylGroup 𝔞).subtype)
     (α := fun γ : G.restrictedRoots 𝔞 ↦ (γ : Dual ℝ 𝔞))
     (B := (TauCeti.reTraceForm ℝ m m).restrict 𝔞) (TauCeti.posDef_reTraceForm_restrict 𝔞)
-    (fun ⟨γ, hγ⟩ ↦
-      have hγ0 := (mem_restrictedRoots_iff_exists.1 hγ).1
-      let ⟨c, hc, horth, g, _, hg⟩ :=
-        exists_apply_eq_two_and_eq_reflection le_rfl hγ0 (hle γ hγ0 hγ)
-      ⟨c, hc, horth, g, hg⟩) y x
+    exists_restrictedWeylGroup_eq_reflection y x
   have hreg := isRegularElement_iff_forall_restrictedRoots_apply_ne_zero h𝔞.isSymm h𝔞.commute
     h𝔞.mem_linearLieAlgebra
   refine ⟨w, hw, fun μ hμ ↦ ?_⟩
@@ -243,17 +259,11 @@ theorem mem_of_mem_restrictedWeylGroup_of_apply_eq_self
     {w : 𝔞 ≃ₗ[ℝ] 𝔞} (hw : w ∈ G.restrictedWeylGroup 𝔞) (hwY : w Y = Y) : w ∈ W := by
   have := h𝔞.finite_restrictedWeylGroup hstar
   have := (G.finite_restrictedRoots 𝔞).to_subtype
-  have hle := LinearMap.BilinForm.reflectionSubgroup_image_coroot_le_iff.1
-    (restrictedWeylGroup_def G 𝔞).ge
   have h := Representation.mem_of_apply_eq_self
     (LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp (G.restrictedWeylGroup 𝔞).subtype)
     (α := fun γ : G.restrictedRoots 𝔞 ↦ (γ : Dual ℝ 𝔞))
     (B := (TauCeti.reTraceForm ℝ m m).restrict 𝔞) (TauCeti.posDef_reTraceForm_restrict 𝔞)
-    (fun ⟨γ, hγ⟩ ↦
-      have hγ0 := (mem_restrictedRoots_iff_exists.1 hγ).1
-      let ⟨c, hc, horth, g, _, hg⟩ :=
-        exists_apply_eq_two_and_eq_reflection le_rfl hγ0 (hle γ hγ0 hγ)
-      ⟨c, hc, horth, g, hg⟩)
+    (fun γ ↦ let ⟨c, hc, _, hg⟩ := exists_restrictedWeylGroup_eq_reflection γ; ⟨c, hc, hg⟩)
     (fun g x hx hgx ↦ ?_) (H := (W ⊓ G.restrictedWeylGroup 𝔞).subgroupOf (G.restrictedWeylGroup 𝔞))
     (y := Y) (fun ⟨γ, hγ⟩ h0 ↦ ?_) (g := ⟨w, hw⟩) (by simpa using hwY)
   · exact (mem_inf.1 (mem_subgroupOf.1 h)).1
@@ -264,7 +274,7 @@ theorem mem_of_mem_restrictedWeylGroup_of_apply_eq_self
     exact Subtype.ext (h𝔞.eq_one_of_forall_pos hstar hx' g.property fun μ _ h1 ↦ by rwa [hgx'])
   · have hγ0 := (mem_restrictedRoots_iff_exists.1 hγ).1
     exact exists_apply_eq_two_and_eq_reflection inf_le_right hγ0
-      (mem_inf.2 ⟨hW γ hγ hγ0 h0, hle γ hγ0 hγ⟩)
+      (mem_inf.2 ⟨hW γ hγ hγ0 h0, reflection_mem hγ hγ0⟩)
 
 /-- **Correcting an element of `N_K(𝔞)` by the Weyl group.** Let `H₀ ∈ 𝔞` be regular and
 `k ∈ N_K(𝔞)`. Some element of `W(Σ)` moves `k * H₀ * kᵀ` back to the chamber of `H₀`. If every such
