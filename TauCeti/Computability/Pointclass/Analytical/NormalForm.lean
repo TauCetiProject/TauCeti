@@ -12,7 +12,7 @@ public import TauCeti.SetTheory.Descriptive.WellFoundedTree
 import TauCeti.Computability.Pointclass.Analytical.Closure
 import TauCeti.Computability.Pointclass.Analytical.Discrete
 import TauCeti.Computability.Pointclass.Arithmetical.Tree
-import TauCeti.Computability.SingleOracle.HaltingTreeCode
+import TauCeti.Computability.SingleOracle.HaltingTree.Code
 
 /-!
 # Kleene normal form for `Σ¹₁` and `Π¹₁`

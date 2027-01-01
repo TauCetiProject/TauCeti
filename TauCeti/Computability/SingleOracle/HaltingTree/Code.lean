@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Computability.SingleOracle.HaltingTree
+public import TauCeti.Computability.SingleOracle.HaltingTree.Basic
 public import TauCeti.Computability.TreeCode
 import TauCeti.Computability.Partrec.Code
 
