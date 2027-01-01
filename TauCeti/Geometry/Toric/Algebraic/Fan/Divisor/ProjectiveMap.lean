@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Immersion
+public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.UniversalProperty
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.NonvanishingLocus
 import TauCeti.RingTheory.MvPolynomial.ToricIdeal.Basic
@@ -127,17 +128,6 @@ theorem appLE_sectionRatio_divisorSheafCharacterSection {σ : Φ.cones} (u w : �
   rw [← Iso.inv_hom_id_apply (ι.appIso ⊤) r, hratio, ι.appIso_hom', ← CommRingCat.comp_apply,
     Scheme.Hom.map_appLE]
 
-variable (Φ) in
-/-- The structure homomorphism `R →+* Γ(X_{Φ,R}, ⊤)` of the toric scheme over `Spec R`. -/
-private def coefficientHom : R →+* Γ(Φ.finiteFanScheme R, ⊤) :=
-  ((Scheme.ΓSpecIso (.of R)).inv ≫ (Φ.finiteFanSchemeToSpec R).appTop).hom
-
-omit [Nonempty Φ.cones] in
-variable (Φ) in
-private theorem coefficientHom_def :
-    Φ.coefficientHom R = ((Scheme.ΓSpecIso (.of R)).inv ≫ (Φ.finiteFanSchemeToSpec R).appTop).hom :=
-  rfl
-
 /-- On the chart of `σ` on whose rays `u` satisfies the Cartier equations, a polynomial in the
 ratios `χ^w / χ^u` is its value at the monomials `χ^{w - u}`. -/
 private theorem appLE_coordinateRingHom {σ : Φ.cones} (u : Φ.divisorWeights a)
@@ -149,7 +139,8 @@ private theorem appLE_coordinateRingHom {σ : Φ.cones} (u : Φ.divisorWeights a
           (((Φ.divisorInvertibleSheaf R a).obj.nonvanishingLocus
             (Φ.divisorSheafCharacterSections R a u)).topIso.hom
               ((Φ.divisorInvertibleSheaf R a).coordinateRingHom
-                (Φ.divisorSheafCharacterSections R a) (Φ.coefficientHom R) u q))) =
+                (Φ.divisorSheafCharacterSections R a)
+                (Scheme.Modules.baseRingToGlobalSections R (Φ.finiteFanScheme R)) u q))) =
       MvPolynomial.aeval (fun w : Φ.divisorWeights a ↦
         (single ⟨w.val - u.val, (mem_coneDivisorWeights_iff_sub_mem_dualSemigroup hu).1
           (Φ.divisorWeights_subset_coneDivisorWeights σ a w.property)⟩ 1 :
@@ -170,7 +161,7 @@ private theorem appLE_coordinateRingHom {σ : Φ.cones} (u : Φ.divisorWeights a
     rw [InvertibleSheaf.coordinateRingHom_C, Iso.inv_hom_id_apply, MvPolynomial.aeval_C]
     refine (congrArg _ ?_).trans (Iso.inv_hom_id_apply _ _)
     refine Eq.trans ?_ hr
-    rw [coefficientHom_def, CommRingCat.hom_comp, RingHom.comp_apply]
+    rw [Scheme.Modules.baseRingToGlobalSections_apply, finiteFanScheme_over]
     exact ConcreteCategory.congr_hom ((Φ.affineChartι R σ).map_appLE h (homOfLE le_top).op) _
 
 /-- Suppose that every cone has a local Cartier character. Then the coordinate homomorphism at
@@ -184,7 +175,8 @@ private theorem surjective_coordinateRingHom_divisorSheafCharacterSections
     (hgen : AddSubmonoid.closure ((· - u.val) '' Φ.divisorWeights a) =
       dualSemigroup Φ.lattice σ.val) :
     Function.Surjective ((Φ.divisorInvertibleSheaf R a).coordinateRingHom
-      (Φ.divisorSheafCharacterSections R a) (Φ.coefficientHom R) u) := by
+      (Φ.divisorSheafCharacterSections R a)
+      (Scheme.Modules.baseRingToGlobalSections R (Φ.finiteFanScheme R)) u) := by
   have hU : (Φ.divisorInvertibleSheaf R a).obj.nonvanishingLocus
       (Φ.divisorSheafCharacterSections R a u) = (Φ.affineChartι R σ).opensRange :=
     nonvanishingLocus_divisorSheafCharacterSection_eq_opensRange R hD u.property hσ
@@ -230,14 +222,14 @@ over `R` with one homogeneous coordinate for each `u ∈ W_Φ(D)`. -/
 def divisorProjectiveMap :
     Φ.finiteFanScheme R ⟶ Proj (MvPolynomial.homogeneousSubmodule (Φ.divisorWeights a) R) :=
   (Φ.divisorInvertibleSheaf R a).projectiveMap (Φ.divisorSheafCharacterSections R a)
-    ((Scheme.ΓSpecIso (.of R)).inv ≫ (Φ.finiteFanSchemeToSpec R).appTop).hom hcover
+    (Scheme.Modules.baseRingToGlobalSections R (Φ.finiteFanScheme R)) hcover
 
 /-- The morphism of an invariant divisor is the morphism to projective space defined by its
 character sections, with the coefficients of the structure morphism to `Spec R`. -/
 theorem divisorProjectiveMap_def :
     divisorProjectiveMap R hcover =
       (Φ.divisorInvertibleSheaf R a).projectiveMap (Φ.divisorSheafCharacterSections R a)
-        ((Scheme.ΓSpecIso (.of R)).inv ≫ (Φ.finiteFanSchemeToSpec R).appTop).hom hcover :=
+        (Scheme.Modules.baseRingToGlobalSections R (Φ.finiteFanScheme R)) hcover :=
   (rfl)
 
 /-- The morphism of an invariant divisor to projective space is a morphism over `Spec R`. -/
@@ -246,7 +238,8 @@ theorem divisorProjectiveMap_toSpecCoeff :
     divisorProjectiveMap R hcover ≫
         Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (Φ.divisorWeights a) R) =
       Φ.finiteFanSchemeToSpec R :=
-  (Φ.divisorInvertibleSheaf R a).projectiveMap_appTop_toSpecCoeff _ hcover _
+  ((Φ.divisorInvertibleSheaf R a).projectiveMap_toSpecCoeff _ _ hcover).trans
+    (Scheme.toSpecΓ_SpecMap_baseRingToGlobalSections _ R)
 
 /-- The preimage of the standard open set `D₊(x_u)` is the locus where `χ^u` generates `O(D)`. -/
 @[simp]
@@ -297,7 +290,7 @@ theorem eq_divisorProjectiveMap_of_pullback
     g = divisorProjectiveMap R hcover := by
   have hc := (Φ.divisorInvertibleSheaf R a).projectiveMap_toSpecCoeff
     (Φ.divisorSheafCharacterSections R a)
-    ((Scheme.ΓSpecIso (.of R)).inv ≫ (Φ.finiteFanSchemeToSpec R).appTop).hom hcover
+    (Scheme.Modules.baseRingToGlobalSections R (Φ.finiteFanScheme R)) hcover
   rw [← divisorProjectiveMap_def, divisorProjectiveMap_toSpecCoeff] at hc
   rw [divisorProjectiveMap_def]
   exact (Φ.divisorInvertibleSheaf R a).eq_projectiveMap_of_pullback _ _ g (hg.trans hc) e hs
@@ -342,7 +335,7 @@ theorem isClosedImmersion_divisorProjectiveMap
       (∀ ρ : Φ.Ray, ρ.toCone ≤ σ ↔ u ρ.primitiveGenerator = -a ρ) ∧
         AddSubmonoid.closure ((· - u) '' Φ.divisorWeights a) = dualSemigroup Φ.lattice σ.val) :
     IsClosedImmersion (divisorProjectiveMap R hcover) := by
-  rw [divisorProjectiveMap_def, ← coefficientHom_def]
+  rw [divisorProjectiveMap_def]
   refine InvertibleSheaf.isClosedImmersion_projectiveMap_of_surjective _ _ _ hcover
     (fun u ↦ ?_) fun u ↦ ?_
   · obtain ⟨σ, hσ, -⟩ := h u u.property
