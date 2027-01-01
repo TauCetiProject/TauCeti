@@ -106,8 +106,10 @@ private theorem exists_isPolystable_evalInvariantWord_eq
   obtain ⟨c, hc, rfl⟩ :=
     χ.exists_isPolystable_evalCocycle_eq isGeometricallyReductive_coordinateHopfAlgebra
   -- The action of `Γ` through `q` is trivial, so `c` is a homomorphism.
-  let c' : Γ →* 𝐏[k, n].obj (.of k k) := CrossedCocycle.equivMonoidHom c
-  have hc' (γ : Γ) : c' γ = c γ := CrossedCocycle.equivMonoidHom_apply c γ
+  let c' : Γ →* 𝐏[k, n].obj (.of k k) := CrossedCocycle.equivMonoidHom <|
+    c.comapOfEq (.id Γ) (by rw [MonoidHom.one_comp, MonoidHom.one_comp])
+  have hc' (γ : Γ) : c' γ = c γ :=
+    (CrossedCocycle.equivMonoidHom_apply _ γ).trans (c.comapOfEq_apply _ _ γ)
   have hr (γ : Γ) : c γ = (pointsMulEquiv n).symm ((pointsMulEquiv n).toMonoidHom.comp c' γ) :=
     (hc' γ).symm.trans ((pointsMulEquiv n).symm_apply_apply (c' γ)).symm
   refine ⟨c, (pointsMulEquiv n).toMonoidHom.comp c', hr, hc, hom_ext fun γ f ↦ ?_⟩

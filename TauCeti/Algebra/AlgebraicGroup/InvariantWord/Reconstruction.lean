@@ -259,12 +259,16 @@ theorem coe_polystableClassEquivPseudocharacter_mk (hH : Bialgebra.IsGeometrical
     (polystableClassEquivPseudocharacter hH (Quotient.mk _ c)).val =
       RelativePseudocharacter.ofHom (action ρ).coordinateInl.hom
         ((semidirectPoint ρ k).comp c.val.toSemidirectHom) := by
-  refine Eq.trans ?_ (coe_excursionFamilyEquiv_ofCocycle (A := .of k k) c.val)
-  refine congrArg (fun Θ ↦ (excursionFamilyEquiv Θ).val) ?_
   have h := ExcursionFamily.homEquiv_symm_ofCocycle (R := .of k k)
     (hφ := map_pointsFunctorAction ρ) c.val
   have h' := polystableClassEquiv_mk (φ := pointsFunctorAction ρ)
     (hφ := map_pointsFunctorAction ρ) hH c
+  -- The statement uses `pointsAction ρ k`, which is `pointsFunctorAction ρ (.of k k)` by
+  -- definition. This blocks `rw`, so the next steps unfold `polystableClassEquivPseudocharacter`
+  -- as a composite (`Equiv.trans_apply`) of `polystableClassEquiv`, `ExcursionFamily.homEquiv` and
+  -- `excursionFamilyEquiv`.
+  refine Eq.trans ?_ (coe_excursionFamilyEquiv_ofCocycle (A := .of k k) c.val)
+  refine congrArg (fun Θ ↦ (excursionFamilyEquiv Θ).val) ?_
   exact (congrArg ExcursionFamily.homEquiv (h'.trans h.symm)).trans (Equiv.apply_symm_apply _ _)
 
 end TauCeti.ConstantGroup

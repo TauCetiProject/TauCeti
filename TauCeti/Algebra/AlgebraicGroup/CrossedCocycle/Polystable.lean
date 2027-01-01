@@ -36,6 +36,8 @@ each gauge transformation that fixes the values of `c` at `δ` fixes `c`.
 * `TauCeti.crossedCocycleFunctor.isPolystable_congr`: the condition depends only on the action of
   `Γ` on `G`.
 * `WithConv.isPolystable_smul_iff`: the condition is invariant under gauge transformations.
+* `Function.Surjective.isPolystable_comap_iff`: the condition is preserved and reflected by the
+  restriction along a surjective homomorphism.
 * `TauCeti.crossedCocycleFunctor.IsPolystable.exists_forall_smul_eq` and
   `TauCeti.crossedCocycleFunctor.isPolystable_iff_exists_forall_smul_eq`: the criterion with one
   tuple.
@@ -108,10 +110,39 @@ theorem _root_.WithConv.isPolystable_smul_iff (g : 𝐏[k, H].obj (.of k k)) :
   -- The component of the identity `𝟙 _` at `k` sends each point to itself, by definition.
   exact hasClosedGaugeOrbit_smul_iff 𝐏[k, H] φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift ε)) g
 
+/-- The restriction of a crossed cocycle along a surjective homomorphism of groups is polystable
+exactly when the crossed cocycle is. -/
+theorem _root_.Function.Surjective.isPolystable_comap_iff {Δ : Type*} [Group Δ] {f : Δ →* Γ}
+    (hf : Function.Surjective f) :
+    IsPolystable φ hφ (q := q.comp f) (c.comap f) ↔ IsPolystable φ hφ c := by
+  refine ⟨fun h n δ ↦ ?_, fun h n δ ↦ ?_⟩
+  · choose σ hσ using fun i ↦ hf (δ i)
+    obtain ⟨m, ε, t, ht, hε⟩ := h n σ
+    have hlift : f.comp (FreeGroup.lift ε) = FreeGroup.lift (f ∘ ε) :=
+      FreeGroup.ext_hom _ _ fun i ↦ by simp
+    refine ⟨m, f ∘ ε, t, by rw [Function.comp_assoc, ht]; exact funext hσ, ?_⟩
+    refine (hasClosedGaugeOrbit_congr (hφ := hφ)
+      (fun R ↦ congrArg (fun g ↦ (φ R).comp (q.comp g)) hlift) fun w ↦ ?_).1 hε
+    simpa using congrArg (c ·) (DFunLike.congr_fun hlift w)
+  · obtain ⟨m, ε, t, ht, hε⟩ := h n (f ∘ δ)
+    choose σ hσ using fun i ↦ hf (ε i)
+    -- The image of the tuple `(σ, δ)` in `Γ` has the same entries as `ε`.
+    have hu : Function.Surjective (Fin.append id t) := fun i ↦ ⟨Fin.castAdd n i, by simp⟩
+    have hlift : f.comp (FreeGroup.lift (Fin.append σ δ)) =
+        (FreeGroup.lift ε).comp (FreeGroup.map (Fin.append id t)) :=
+      FreeGroup.ext_hom _ _ (Fin.addCases (by simp [hσ]) fun i ↦ by
+        simpa using (congrFun ht i).symm)
+    refine ⟨m + n, Fin.append σ δ, Fin.natAdd m, funext (Fin.append_right σ δ), ?_⟩
+    refine (hasClosedGaugeOrbit_congr
+      (fun R ↦ congrArg (fun g ↦ (φ R).comp (q.comp g)) hlift) fun w ↦ ?_).2
+        (((FreeGroup.map_surjective hu).hasClosedGaugeOrbit_comap_iff (hφ := hφ) (ν := 𝟙 _)
+          (θ := q.comp (FreeGroup.lift ε)) (c := c.comap (FreeGroup.lift ε))).2 hε)
+    simpa using congrArg (c ·) (DFunLike.congr_fun hlift w)
+
 /-- Let `H` be Noetherian. For a polystable crossed cocycle `c` there is a tuple `δ` such that the
 orbit of `c ∘ δ` is closed, and such that each gauge transformation that fixes the values of `c` at
-`δ` fixes `c`. Here `k` can be an arbitrary ring. Over an algebraically closed field this is an
-equivalence, by `isPolystable_iff_exists_forall_smul_eq`. -/
+`δ` fixes `c`. Here `k` can be an arbitrary ring. Over an algebraically closed field and for `H` of
+finite type this is an equivalence, by `isPolystable_iff_exists_forall_smul_eq`. -/
 theorem IsPolystable.exists_forall_smul_eq [IsNoetherianRing H] (hc : IsPolystable φ hφ c) :
     ∃ (n : ℕ) (δ : Fin n → Γ),
       HasClosedGaugeOrbit 𝐏[k, H] φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift δ))

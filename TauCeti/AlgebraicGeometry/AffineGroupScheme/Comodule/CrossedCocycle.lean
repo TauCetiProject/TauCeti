@@ -392,6 +392,8 @@ private theorem hasClosedGaugeOrbit_iff_id {ψ : ∀ R, Δ →* MulAut (N.obj R)
     {d : CrossedCocycle ((ψ (.of k k)).comp (MonoidHom.id Δ))} (hc : ∀ δ, c δ = d δ) :
     HasClosedGaugeOrbit N φ hφ ν c ↔ HasClosedGaugeOrbit N ψ hψ ν d := by
   subst h
+  -- The action `((φ R).comp θ).comp (.id Δ)` is `(φ R).comp θ` by definition (`MonoidHom.comp_id`).
+  -- So `c` and `d` have the same type, and `e` corepresents the same functor for both actions.
   obtain rfl : c = d := CrossedCocycle.ext hc
   refine exists_congr fun A ↦ exists_congr fun e ↦ exists_congr fun x ↦ and_congr_right' ?_
   have he : gaugeAction N φ hφ ν θ e =
