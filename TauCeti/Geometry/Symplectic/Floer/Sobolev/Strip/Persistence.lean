@@ -13,9 +13,16 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Constant
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space and `F₀`, `F₁` two subspaces of `V`,
 such as two linear Lagrangians. A Floer strip `w₀` whose linearized operator
-`D₀ : W^{1,p}_F(ℝ × [0, 1], V) → Lᵖ` is an isomorphism is regular of index `0`: it is one of the
-rigid strips counted in Lagrangian Floer theory. This file shows that such a strip persists, as
-exactly one strip, when the Floer data `(J, K_s, K_t)` are perturbed.
+`D₀ : W^{1,p}_F(ℝ × [0, 1], V) → Lᵖ` is an isomorphism is regular of index `0`, and is called rigid
+here. This file shows that such a strip persists, as exactly one strip, when the Floer data
+`(J, K_s, K_t)` are perturbed.
+
+Examples are the constant strip at a transverse intersection point, for the data without Hamiltonian
+perturbation described below, and the regular strips of index `0` which a continuation map counts,
+for data depending on `s`. The strips counted by the Floer differential are not of this kind: their
+data do not depend on `s`, so along such a strip `w`, which does depend on `s`, the linearized
+operator has the nonzero element `∂s w` in its kernel. They have index `1` and are counted modulo
+translation in `s`.
 
 **Perturbing the data.** Let `2 < p < ∞`, and let `M₀` be a coefficient field on jets whose
 first-order operator is an isomorphism `W^{1,p}_F → Lᵖ`, such as that of `D₀`. There are `δ > 0` and
