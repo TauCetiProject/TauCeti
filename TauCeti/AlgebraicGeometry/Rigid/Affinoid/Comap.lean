@@ -24,10 +24,12 @@ conversely injectivity on classical points is local on the target
 (`AlgHom.maximalSpectrumComap_injective_of_forall_comapSections`). If `φ` is finite, the
 coordinate algebra of `U.comap φ` is the algebraic base change `𝒪(U) ⊗[A] B`
 (`TauCeti.AffinoidSubdomain.isAffinoidSubdomainMap_inr_comap`), and pullback of functions is
-`f ↦ f ⊗ 1` (`TauCeti.AffinoidSubdomain.comapSections_eq_inl`). Hence if `φ` is finite, then so
-is pullback of functions (`TauCeti.AffinoidSubdomain.comapSections_finite`), and if `φ` is
-surjective, then so is pullback of functions (`TauCeti.AffinoidSubdomain.comapSections_surjective`):
-closed immersions restrict over affinoid subdomains ([Bosch, §4.2, Remark 2]).
+`f ↦ f ⊗ 1` (`TauCeti.AffinoidSubdomain.comapSections_eq_inl`, the pushout case of the
+comparison `TauCeti.AffinoidSubdomain.sectionsAlgEquiv_comp_comapSections` with any representing
+algebra). Hence if `φ` is finite, then so is pullback of functions
+(`TauCeti.AffinoidSubdomain.comapSections_finite`), and if `φ` is surjective, then so is pullback
+of functions (`TauCeti.AffinoidSubdomain.comapSections_surjective`): closed immersions restrict
+over affinoid subdomains ([Bosch, §4.2, Remark 2]).
 
 Only algebraic affinoidness is assumed: no norms on `A` or `B` are selected. The coordinate
 algebras retain nilpotents. This constructs morphisms of sites and their coordinate presheaves,
@@ -190,19 +192,30 @@ theorem isAffinoidSubdomainMap_inr_comap (U : AffinoidSubdomain K A) {φ : A →
   rw [coe_comap]
   exact U.isAffinoidSubdomainMap.preimage_inr_of_finite hB.out hφ
 
+/-- Pullback of functions is compatible with any representation of `U.comap φ`: if `θ : B → D`
+represents `U.comap φ` and `χ : 𝒪(U) → D` satisfies `χ ∘ (A → 𝒪(U)) = θ ∘ φ`, then under the
+resulting identification of `𝒪(U.comap φ)` with `D`, pullback of functions is `χ`. -/
+theorem sectionsAlgEquiv_comp_comapSections (U : AffinoidSubdomain K A) {φ : A →ₐ[K] B}
+    {D : Type u} [CommRing D] [Algebra K D] {θ : B →ₐ[K] D}
+    (h : IsAffinoidSubdomainMap θ (U.comap φ : Set (MaximalSpectrum B)))
+    (χ : U.sections →ₐ[K] D) (hχ : χ.comp U.toSections = θ.comp φ) :
+    ((U.comap φ).sectionsAlgEquiv h).toAlgHom.comp (U.comapSections φ) = χ :=
+  -- Both sides extend `θ ∘ φ` along the structure map of `U`.
+  U.isAffinoidSubdomainMap.algHom_ext h.isAffinoidAlgebra <| AlgHom.ext fun a ↦ by
+    simpa using (AlgHom.congr_fun hχ a).symm
+
 /-- If the second map `B → 𝒪(U) ⊗[A] B` to the algebraic pushout represents `U.comap φ`, then
 pullback of functions is the first map `𝒪(U) → 𝒪(U) ⊗[A] B`, `f ↦ f ⊗ 1`, under the resulting
-identification of `𝒪(U.comap φ)` with `𝒪(U) ⊗[A] B`. -/
+identification of `𝒪(U.comap φ)` with `𝒪(U) ⊗[A] B`. This is
+`TauCeti.AffinoidSubdomain.sectionsAlgEquiv_comp_comapSections` for the pushout square. -/
 theorem comapSections_eq_inl (U : AffinoidSubdomain K A) {φ : A →ₐ[K] B}
     (h : IsAffinoidSubdomainMap (AlgHom.Pushout.inr U.toSections φ)
       (U.comap φ : Set (MaximalSpectrum B))) :
     U.comapSections φ =
-      ((U.comap φ).sectionsAlgEquiv h).symm.toAlgHom.comp (AlgHom.Pushout.inl U.toSections φ) :=
-  -- Both sides extend `inr ∘ φ` along the structure map of `U`.
-  U.isAffinoidSubdomainMap.algHom_ext (U.comap φ).isAffinoidAlgebra <| AlgHom.ext fun a ↦ by
-    have h' := AlgHom.congr_fun (AlgHom.Pushout.inl_comp U.toSections φ) a
-    simp only [AlgHom.comp_apply] at h'
-    simp [h']
+      ((U.comap φ).sectionsAlgEquiv h).symm.toAlgHom.comp (AlgHom.Pushout.inl U.toSections φ) := by
+  rw [← U.sectionsAlgEquiv_comp_comapSections h _ (AlgHom.Pushout.inl_comp U.toSections φ)]
+  ext
+  simp
 
 /-- **Closed immersions restrict over affinoid subdomains.** If `φ : A → B` is surjective, then
 so is pullback of functions `𝒪(U) → 𝒪(U.comap φ)` ([Bosch, §4.2, Remark 2]). -/
