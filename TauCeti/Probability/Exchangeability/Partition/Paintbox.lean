@@ -43,15 +43,16 @@ each finite restriction of a paintbox.
   which labels of the same colour `some k` form a block and each label of colour `none` is a
   singleton.
 * `TauCeti.paintbox`: the paintbox, a Markov kernel from mass partitions to partitions of `ℕ`.
-* `TauCeti.IsBoxAssignment p a`: `a` sends the blocks of `p` to distinct boxes, or singleton
-  blocks to the dust. `TauCeti.boxAssignmentEquiv` identifies these assignments with the colourings
+* `Setoid.IsBoxAssignment p a`: `a` sends the blocks of `p` to distinct boxes, or singleton
+  blocks to the dust. `Setoid.boxAssignmentEquiv` identifies these assignments with the colourings
   whose partition by colour is `p`.
 
 ## Main statements
 
-* `TauCeti.map_comap_paintbox`: the paintbox is invariant under restriction along every
-  injection `ℕ → ℕ`; in particular it is exchangeable (`TauCeti.isPartitionExchangeable_paintbox`),
-  and so is every mixture of paintboxes (`TauCeti.isPartitionExchangeable_paintbox_comp`).
+* `TauCeti.isPartitionExchangeable_paintbox`: the paintbox is exchangeable, and so is every mixture
+  of paintboxes (`TauCeti.isPartitionExchangeable_paintbox_comp`). Its invariance under restriction
+  along every injection `ℕ → ℕ` is then an instance of
+  `MeasureTheory.Measure.IsPartitionExchangeable.map_comap_eq_self`.
 * `TauCeti.paintbox_preimage_comap_val_singleton`: the probability that the paintbox restricts to
   a given partition `p` of the first `n` labels is the sum, over the colourings
   `c : Fin n → Option ℕ` inducing `p`, of `∏ₐ w (c a)`, where `w (some k) = s k` and
@@ -268,26 +269,20 @@ theorem paintbox_apply (s : MassPartition) :
 instance : IsMarkovKernel paintbox :=
   ⟨fun s => by rw [paintbox_apply]; infer_instance⟩
 
-/-- **The paintbox is invariant under restriction along any injection `ℕ → ℕ`**: for every
-injection `f : ℕ → ℕ`, the image of `paintbox s` under `Setoid.comap f` is `paintbox s`; `f` need
-not be a permutation. -/
-theorem map_comap_paintbox (s : MassPartition) {f : ℕ → ℕ} (hf : Function.Injective f) :
-    (paintbox s).map (Setoid.comap f) = paintbox s := by
+/-- **The paintbox is exchangeable.** -/
+theorem isPartitionExchangeable_paintbox (s : MassPartition) :
+    (paintbox s).IsPartitionExchangeable := by
+  refine Measure.isPartitionExchangeable_iff.2 fun τ _ => ?_
   -- The points of distinct labels are independent and uniform, so are those of the relabelled
   -- labels.
   have hp := measurable_paintboxSetoid_boxIndex_left s
-  have hr : Measurable fun (u : ℕ → I) (i : ℕ) => u (f i) := by fun_prop
-  have h : (Setoid.comap f ∘ fun u : ℕ → I => paintboxSetoid fun i => s.boxIndex (u i)) =
-      (fun u : ℕ → I => paintboxSetoid fun i => s.boxIndex (u i)) ∘ fun u i => u (f i) := by
+  have hr : Measurable fun (u : ℕ → I) (i : ℕ) => u (τ i) := by fun_prop
+  have h : (Setoid.comap τ ∘ fun u : ℕ → I => paintboxSetoid fun i => s.boxIndex (u i)) =
+      (fun u : ℕ → I => paintboxSetoid fun i => s.boxIndex (u i)) ∘ fun u i => u (τ i) := by
     funext u
-    exact comap_paintboxSetoid _ hf
-  rw [paintbox_apply, Measure.map_map (Setoid.measurable_comap f) hp, h,
-    ← Measure.map_map hp hr, Measure.map_infinitePi_infinitePi_of_inj hf]
-
-/-- **The paintbox is exchangeable.** -/
-theorem isPartitionExchangeable_paintbox (s : MassPartition) :
-    (paintbox s).IsPartitionExchangeable :=
-  Measure.isPartitionExchangeable_iff.2 fun τ _ => map_comap_paintbox s τ.injective
+    exact comap_paintboxSetoid _ τ.injective
+  rw [paintbox_apply, Measure.map_map (Setoid.measurable_comap τ) hp, h,
+    ← Measure.map_map hp hr, Measure.map_infinitePi_infinitePi_of_inj τ.injective]
 
 /-- **A mixture of paintboxes is exchangeable**, whatever the mixing measure. -/
 theorem isPartitionExchangeable_paintbox_comp (ν : Measure MassPartition) :
@@ -302,7 +297,7 @@ theorem paintbox_zero : paintbox 0 = Measure.dirac ⊥ := by
   simp_rw [paintbox_apply, hnone, paintboxSetoid_none]
   rw [Measure.map_const, measure_univ, one_smul]
 
-/-! ### The cylinder masses of the paintbox -/
+/-! ### The cylinder masses of the paintbox, labelwise -/
 
 /-- **The cylinder masses of the paintbox, labelwise.** The paintbox of `s` restricts to the
 partition `p` of the first `n` labels with probability the sum, over the colourings
@@ -336,7 +331,13 @@ theorem paintbox_preimage_comap_val_singleton (s : MassPartition) {n : ℕ} (p :
   rw [Measure.map_apply hc (measurableSet_singleton _)]
   exact MassPartition.volume_setOf_boxIndex_eq s (c.val a)
 
-section IsBoxAssignment
+end TauCeti
+
+/-! ### Box assignments of the blocks of a partition -/
+
+namespace Setoid
+
+open TauCeti
 
 variable {α κ : Type*} {p : Setoid α}
 
@@ -353,7 +354,7 @@ structure IsBoxAssignment (p : Setoid α) (a : Quotient p → Option κ) : Prop 
 the blocks of `p` colours each label by the box of its block, and the partition by this colouring
 is `p`; every colouring inducing `p` arises from exactly one box assignment. -/
 def boxAssignmentEquiv (p : Setoid α) :
-    {a : Quotient p → Option κ // IsBoxAssignment p a} ≃
+    {a : Quotient p → Option κ // p.IsBoxAssignment a} ≃
       {c : α → Option κ // paintboxSetoid c = p} where
   toFun a := ⟨a.val ∘ Quotient.mk p, by
     ext i j
@@ -387,23 +388,27 @@ def boxAssignmentEquiv (p : Setoid α) :
 
 @[simp]
 theorem coe_boxAssignmentEquiv_symm_apply_mk (c : {c : α → Option κ // paintboxSetoid c = p})
-    (i : α) : ((boxAssignmentEquiv p).symm c : Quotient p → Option κ) (Quotient.mk p i) = c.val i :=
+    (i : α) : (p.boxAssignmentEquiv.symm c : Quotient p → Option κ) (Quotient.mk p i) = c.val i :=
   (rfl)
 
 @[simp]
-theorem coe_boxAssignmentEquiv_apply (a : {a : Quotient p → Option κ // IsBoxAssignment p a}) :
-    (boxAssignmentEquiv p a : α → Option κ) = a.val ∘ Quotient.mk p :=
+theorem coe_boxAssignmentEquiv_apply (a : {a : Quotient p → Option κ // p.IsBoxAssignment a}) :
+    (p.boxAssignmentEquiv a : α → Option κ) = a.val ∘ Quotient.mk p :=
   (rfl)
 
 /-- A block that a box assignment sends to the dust is a singleton. -/
 theorem IsBoxAssignment.card_eq_one_of_eq_none {a : Quotient p → Option κ}
-    (ha : IsBoxAssignment p a) {B : Quotient p} (hB : a B = none) :
+    (ha : p.IsBoxAssignment a) {B : Quotient p} (hB : a B = none) :
     Nat.card {i // Quotient.mk p i = B} = 1 := by
   induction B using Quotient.inductionOn with | h i => ?_
   refine Nat.card_eq_one_iff_exists.2 ⟨⟨i, rfl⟩, fun j => Subtype.ext ?_⟩
   exact (ha.eq_of_rel_of_eq_none (p.symm' (Quotient.exact j.property)) hB).symm
 
-end IsBoxAssignment
+end Setoid
+
+namespace TauCeti
+
+/-! ### The cylinder masses of the paintbox, blockwise -/
 
 open Classical in
 /-- **The cylinder masses of the paintbox.** The paintbox of `s` restricts to the partition `p` of
@@ -413,12 +418,12 @@ of the product over the blocks `B` of `s k ^ #B` when `B` goes to the box `k`, a
 theorem paintbox_preimage_comap_val_singleton_eq_tsum_isBoxAssignment (s : MassPartition) {n : ℕ}
     (p : Setoid (Fin n)) :
     paintbox s (Setoid.comap Fin.val ⁻¹' {p}) =
-      ∑' a : {a : Quotient p → Option ℕ // IsBoxAssignment p a},
+      ∑' a : {a : Quotient p → Option ℕ // p.IsBoxAssignment a},
         ∏ B, ENNReal.ofReal ((a.val B).elim s.dust
           fun k => (s : ℕ → ℝ) k ^ Nat.card {i // Quotient.mk p i = B}) := by
-  rw [paintbox_preimage_comap_val_singleton, ← (boxAssignmentEquiv p).tsum_eq]
+  rw [paintbox_preimage_comap_val_singleton, ← p.boxAssignmentEquiv.tsum_eq]
   refine tsum_congr fun a => ?_
-  simp only [coe_boxAssignmentEquiv_apply, Function.comp_apply]
+  simp only [Setoid.coe_boxAssignmentEquiv_apply, Function.comp_apply]
   rw [← Finset.prod_fiberwise' Finset.univ (Quotient.mk p)
       fun B => ENNReal.ofReal ((a.val B).elim s.dust (s : ℕ → ℝ))]
   refine Finset.prod_congr rfl fun B _ => ?_
