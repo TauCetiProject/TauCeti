@@ -58,8 +58,14 @@ the entries of `chainPosition w i j` and of their successors determine `w`.
   translate of the standard chain can be tested after a base change.
 * `TauCeti.ProjectiveLattice.hasChainPosition_smul_standardChain_iff`: the double coset form of the
   relative position.
+* `TauCeti.ProjectiveLattice.IsStandardChain.forall_smul_standardChain_eq`: a criterion for a matrix
+  to carry the standard chain to a given translate `Λ`, in terms of its columns.
+* `TauCeti.ProjectiveLattice.exists_forall_col_mem_and_map_eq`: a matrix whose `j`-th column lies in
+  `Λ j` and which carries the standard chain to `Λ` after base change to a given local ring.
 * `TauCeti.ProjectiveLattice.HasChainPosition.mul_of_length_mul_eq`: relative positions compose if
   their lengths add up.
+* `TauCeti.ProjectiveLattice.HasChainPosition.abs_toAdd_left_le_of_isBoundedBy`: a bound for the
+  relative position of two bounded chains.
 * `TauCeti.ProjectiveLattice.IsStandardChain.exists_hasChainPosition` and
   `TauCeti.ProjectiveLattice.HasChainPosition.unique`: existence and uniqueness of the relative
   position over a discrete valuation ring.
@@ -339,6 +345,15 @@ theorem HasChainPosition.hasRelativePosition (h : HasChainPosition hξ w Λ Λ')
     iwahoriWeylLift_smul_diagonal]
   exact hasRelativePosition_diagonal_diagonal _ _
 
+/-- **Relative positions of bounded chains are bounded.** Let `w = (a, σ)` be the relative position
+of the chains `Λ` and `Λ'`. If the last member of `Λ` is bounded by `ξ ^ N` and the last member of
+`Λ'` by `ξ ^ N'`, then the entries of `a` have absolute value at most `N + N'`. -/
+theorem HasChainPosition.abs_toAdd_left_le_of_isBoundedBy (h : HasChainPosition hξ w Λ Λ')
+    (hξB : ¬IsUnit ξ) {i : ι} (hi : IsMax i) {N N' : ℕ} (hN : (Λ i).IsBoundedBy (ξ ^ N))
+    (hN' : (Λ' i).IsBoundedBy (ξ ^ N')) (k : ι) : |(w.left k).toAdd| ≤ N + N' := by
+  simpa [chainPosition_of_isMax _ hi] using
+    (h.hasRelativePosition i i).abs_apply_le_of_isBoundedBy hξB hN hN' k
+
 end HasChainPosition
 
 section BaseChange
@@ -430,6 +445,28 @@ theorem forall_smul_standardChain_eq_iff {g g' : GL ι K} :
       exact forall_map_smul_standardChain_eq_iff_mem.mpr hx
   rw [← hstab]
   exact forall_congr' fun i ↦ by rw [mul_smul, inv_smul_eq_iff, eq_comm]
+
+/-- Let `Λ` be a translate of the standard chain. An invertible matrix `X` carries the standard
+chain to `Λ` if it carries the standard lattice to the last member of `Λ` and if its `j`-th column
+lies in `Λ j` for every `j`. -/
+theorem IsStandardChain.forall_smul_standardChain_eq (h : IsStandardChain hξ Λ) {X : GL ι K}
+    {m : ι} (hm : IsMax m) (hX : X • standard B K ι = Λ m) (hcol : ∀ j, X.val.col j ∈ Λ j) (i : ι) :
+    X • standardChain hξ i = Λ i := by
+  obtain ⟨g, hg⟩ := h
+  have hmem : g⁻¹ * X ∈ MulAction.stabilizer (GL ι K) (standard B K ι) := by
+    rw [MulAction.mem_stabilizer_iff, mul_smul, hX, ← hg, standardChain_of_isMax hm,
+      inv_smul_smul]
+  rw [stabilizer_standard] at hmem
+  obtain ⟨y, hy⟩ := hmem
+  rw [← hg i, ← mul_inv_cancel_left g X, ← hy, mul_smul]
+  congr 1
+  refine forall_map_smul_standardChain_eq_iff.2 (fun k j hjk ↦ ?_) i
+  have hj := hcol j
+  rw [← hg, mem_GL_smul, ← col_mul_eq_mulVec_col, ← Units.val_mul, ← hy, standardChain_def,
+    mem_diagonal] at hj
+  obtain ⟨b, hb⟩ := hj k
+  refine ⟨b, FaithfulSMul.algebraMap_injective B K ?_⟩
+  simpa [hjk] using hb
 
 /-- Translates of the standard chain by `g` and `g'` are in relative position `w` exactly when
 `g⁻¹ g'` lies in the double coset `I m_w I` of the subgroup `I` of the matrices in `GL_ι(B)` that
@@ -556,6 +593,40 @@ private theorem exists_mem_forall_mulVec_ne [IsLocalRing B'] (f : B →+* B')
   exact (Ideal.ne_top_iff_one _).1 (maximalIdeal.isMaximal B').ne_top
     (FaithfulSMul.algebraMap_injective B' _ h₁ ▸ hb)
 
+omit [FaithfulSMul B (Localization.Away (m : B))] in
+/-- **Lifting a frame adapted to a chain.** Let `B'` be a local ring in which `m` is not a unit, and
+suppose that the base change of the chain `Λ` along `f : B → B'` is the translate `g • L` of the
+standard chain `L`. Then there is a matrix `X` over `B[1/m]` whose `j`-th column lies in `Λ j`, for
+every `j`, and whose image over `B'[1/m]` is `g y` for some `y ∈ GL_ι(B')` which preserves `L`. -/
+theorem exists_forall_col_mem_and_map_eq [IsLocalRing B'] (f : B →+* B') (hm : ¬IsUnit (m : B'))
+    {hB' : IsUnit (algebraMap B' (Localization.Away (m : B')) m)}
+    {g : GL ι (Localization.Away (m : B'))}
+    (hg : ∀ i, g • standardChain hB' i = (Λ i).awayNatCastBaseChange f) :
+    ∃ (X : Matrix ι ι (Localization.Away (m : B))) (y : GL ι B'), (∀ j, X.col j ∈ Λ j) ∧
+      X.map (Localization.awayNatCastMap m f) =
+        (g * GeneralLinearGroup.map (algebraMap B' (Localization.Away (m : B'))) y).val ∧
+      ∀ i : ι, GeneralLinearGroup.map (algebraMap B' (Localization.Away (m : B'))) y •
+        standardChain hB' i = standardChain hB' i := by
+  choose v hvΛ hv using exists_mem_forall_mulVec_ne f hg
+  let X : Matrix ι ι (Localization.Away (m : B)) := (of v)ᵀ
+  have hcol (j : ι) : ((↑g⁻¹ : Matrix ι ι _) * X.map (Localization.awayNatCastMap m f)).col j =
+      (↑g⁻¹ : Matrix ι ι _) *ᵥ (Localization.awayNatCastMap m f).compLeft ι (v j) := by
+    have hXj : (X.map (Localization.awayNatCastMap m f)).col j =
+        (Localization.awayNatCastMap m f).compLeft ι (v j) := by
+      ext i
+      simp [X]
+    rw [col_mul_eq_mulVec_col, hXj]
+  obtain ⟨y, hy, hstab⟩ := exists_map_eq_and_forall_smul_standardChain_eq (hξ := hB') hm
+    (X := (↑g⁻¹ : Matrix ι ι _) * X.map (Localization.awayNatCastMap m f))
+    (fun j ↦ by
+      rw [hcol, ← mem_GL_smul, hg]
+      exact compLeft_mem_awayNatCastBaseChange f (hvΛ j))
+    (fun j b hb hj ↦ hv j b hb (by rw [← hcol, col_apply, hj]))
+  refine ⟨X, y, fun j ↦ ?_, ?_, hstab⟩
+  · rw [show X.col j = v j by ext i; simp [X]]
+    exact hvΛ j
+  · rw [Units.val_mul, GeneralLinearGroup.val_map_apply, hy, Units.mul_inv_cancel_left]
+
 /-- **Translates of the standard chain descend.** Let `B` be a domain with fraction field `B[1/m]`,
 let `B'` be a local ring on which `m` is a nonzerodivisor, and let `f : B → B'` be a map such that
 `B ⧸ (m) → B' ⧸ (m)` is injective.
@@ -573,38 +644,18 @@ theorem isStandardChain_awayNatCastBaseChange_iff [IsDomain B]
       obtain ⟨b, rfl⟩ := (IsLocalization.atUnit B (Localization.Away (m : B)) _ hmB).surjective x
       exact ⟨b, (AlgEquiv.commutes _ b).symm⟩
     exact ⟨1, fun i ↦ eq_of_surjective_algebraMap hs _ _⟩
-  choose v hvΛ hv using exists_mem_forall_mulVec_ne f hg
-  let X : Matrix ι ι (Localization.Away (m : B)) := (of v)ᵀ
-  have hcol (j : ι) : ((↑g⁻¹ : Matrix ι ι _) * X.map (Localization.awayNatCastMap m f)).col j =
-      (↑g⁻¹ : Matrix ι ι _) *ᵥ (Localization.awayNatCastMap m f).compLeft ι (v j) := by
-    have hXj : (X.map (Localization.awayNatCastMap m f)).col j =
-        (Localization.awayNatCastMap m f).compLeft ι (v j) := by
-      ext i
-      simp [X]
-    rw [col_mul_eq_mulVec_col, hXj]
-  obtain ⟨y, hy, hstab⟩ := exists_map_eq_and_forall_smul_standardChain_eq (hξ := hB') hm
-    (X := (↑g⁻¹ : Matrix ι ι _) * X.map (Localization.awayNatCastMap m f))
-    (fun j ↦ by
-      rw [hcol, ← mem_GL_smul, hg]
-      exact compLeft_mem_awayNatCastBaseChange f (hvΛ j))
-    (fun j b hb hj ↦ hv j b hb (by rw [← hcol, col_apply, hj]))
-  have hgy : (g : Matrix ι ι _) * (y : Matrix ι ι B').map (algebraMap B' _) =
-      X.map (Localization.awayNatCastMap m f) := by
-    rw [hy, Units.mul_inv_cancel_left]
+  obtain ⟨X, y, -, hX, hstab⟩ := exists_forall_col_mem_and_map_eq f hm hg
   let := IsFractionRing.toField B (K := Localization.Away (m : B))
   have : Nontrivial (Localization.Away (m : B')) :=
     (FaithfulSMul.algebraMap_injective B' _).nontrivial
-  have hX : X.det ≠ 0 := fun h ↦ by
-    have := congrArg det hgy
-    rw [← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, ← RingHom.map_det, h, map_zero,
-      det_mul, ← RingHom.map_det] at this
-    exact ((g.isUnit.map detMonoidHom).mul ((y.isUnit.map detMonoidHom).map _)).ne_zero this
-  refine ⟨GeneralLinearGroup.mkOfDetNeZero X hX, fun i ↦ awayNatCastBaseChange_injective f hf ?_⟩
+  have hX₀ : X.det ≠ 0 := fun h ↦ by
+    refine (isUnits_det_units (g * GeneralLinearGroup.map (algebraMap B' _) y)).ne_zero ?_
+    rw [← hX, ← RingHom.mapMatrix_apply, ← RingHom.map_det, h, map_zero]
+  refine ⟨GeneralLinearGroup.mkOfDetNeZero X hX₀, fun i ↦ awayNatCastBaseChange_injective f hf ?_⟩
   have hgX : GeneralLinearGroup.map (Localization.awayNatCastMap m f)
-      (GeneralLinearGroup.mkOfDetNeZero X hX) =
+      (GeneralLinearGroup.mkOfDetNeZero X hX₀) =
         g * GeneralLinearGroup.map (algebraMap B' _) y := Units.ext <| by
-    rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mkOfDetNeZero, Units.val_mul,
-      GeneralLinearGroup.val_map_apply, hgy]
+    rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mkOfDetNeZero, hX]
   rw [awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standardChain f hB hB', hgX, mul_smul,
     hstab, hg]
 

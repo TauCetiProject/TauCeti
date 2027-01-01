@@ -47,6 +47,8 @@ position `s`. If `ℓ(w s) > ℓ(w)`, then `Φ` and `Λ'` are in relative positi
   and the chains in relative position `s` to `Λ`.
 * `TauCeti.ProjectiveLattice.HasChainPosition.or_swap_mul`: the version of
   `TauCeti.ProjectiveLattice.HasChainPosition.or_mul_swap` for a simple reflection on the left.
+* `TauCeti.ProjectiveLattice.exists_iwahoriWeylBruhatLE_swap_mul_iff`: the pairs of chains in a
+  relative position at most `s x` in the Bruhat order, if `s` lengthens `x`.
 
 ## References
 
@@ -253,6 +255,43 @@ theorem HasChainPosition.or_swap_mul (hmax : (Ideal.span {ξ}).IsMaximal)
   have hsw : w⁻¹ * s = (s * w)⁻¹ := by rw [_root_.mul_inv_rev, ← map_inv, swap_inv]
   simpa only [hsw, hasChainPosition_inv_iff] using
     (hasChainPosition_inv_iff.2 h').or_mul_swap hmax h
+
+/-- **One step of a gallery.** Suppose that `ξ` generates a maximal ideal, and that the
+transposition `s` of two adjacent indices lengthens `x`. Then `Λ` and `Λ''` are in a relative
+position at most `s x` in the Bruhat order exactly when `Λ`, or some chain in relative position `s`
+to `Λ`, is in a relative position at most `x` to `Λ''`. -/
+theorem exists_iwahoriWeylBruhatLE_swap_mul_iff (hmax : (Ideal.span {ξ}).IsMaximal) {k : Fin n}
+    (hx : (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) x) <
+      (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1)
+          (inr (swap k.castSucc k.succ) * x))) :
+    (∃ y, (diagonalRootBase.{v} n).IwahoriWeylBruhatLE
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) y)
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (inr (swap k.castSucc k.succ) * x)) ∧
+        HasChainPosition hξ y Λ Λ'') ↔
+      ∃ y, (diagonalRootBase.{v} n).IwahoriWeylBruhatLE
+          (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) y)
+          (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) x) ∧
+        (HasChainPosition hξ y Λ Λ'' ∨ ∃ Λ',
+          HasChainPosition hξ (inr (swap k.castSucc k.succ)) Λ Λ' ∧
+            HasChainPosition hξ y Λ' Λ'') := by
+  have hlift (y) := iwahoriWeylBruhatLE_affineSimpleReflection_mul_iff.{v} (t := some k) (v := y)
+    (by rwa [affineSimpleReflection_some])
+  simp only [affineSimpleReflection_some] at hlift
+  have hs (y : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) :
+      inr (swap k.castSucc k.succ) * (inr (swap k.castSucc k.succ) * y) = y := by
+    rw [← mul_assoc, ← map_mul, Equiv.swap_mul_self, map_one, one_mul]
+  simp only [hlift]
+  constructor
+  · rintro ⟨y, hy | hy, h⟩
+    · exact ⟨y, hy, .inl h⟩
+    · exact ⟨_, hy, .inr ((hs y).symm ▸ h).exists_of_mul⟩
+  · rintro ⟨y, hy, h | ⟨Λ', h, h'⟩⟩
+    · exact ⟨y, .inl hy, h⟩
+    · obtain h | h := (hasChainPosition_swap_comm.1 h).or_swap_mul hmax h'
+      · exact ⟨y, .inl hy, h⟩
+      · exact ⟨_, .inr (by rwa [hs]), h⟩
 
 end Length
 

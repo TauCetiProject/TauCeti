@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect.AffineLine
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Flag
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Flag.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.SimpleReflection
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
@@ -38,6 +38,8 @@ line, without `g L`.
   variety.
 * `TauCeti.AffineGrassmannian.panelChain_injective` and
   `TauCeti.AffineGrassmannian.panelLine_app_injective`: for `a < b`, the chain determines `c`.
+* `TauCeti.AffineGrassmannian.panelChain_eq_of_mul_eq_one`: for `a < b` and `c d = 1`, the chain of
+  `c` is `g (1 + [d] E_ba) L`, so that `g L` is the point `d = 0` of a second chart.
 * `TauCeti.AffineGrassmannian.hasChainPosition_swap_iff_exists_panelChain`: over a perfect ring
   and for `a ⋖ b`, the flags in relative position `s` to `g L` are the chains
   `g (1 + [c] E_ab) s L`.
@@ -115,6 +117,38 @@ theorem panelChain_injective [CharP S p] (hab : a < b)
   have h := map_dvd (WittVector.constantCoeff (p := p) (R := S)) h
   rw [map_natCast, CharP.cast_eq_zero, zero_dvd_iff, map_sub, sub_eq_zero] at h
   simpa [eq_comm] using h
+
+/-- **The second chart of a panel.** If `c d = 1`, then the chain `g (1 + [c] E_ab) s L` of the
+panel is `g (1 + [d] E_ba) L`. For `d = 0` the latter is `g L`, the point of the panel at infinity.
+-/
+theorem panelChain_eq_of_mul_eq_one (hab : a < b) (g : GL (Fin n) (Localization.Away (p : 𝕎 S)))
+    {c d : S} (h : c * d = 1) (i : Fin n) : panelChain hab.ne g c i =
+      (g * transvectionUnit hab.ne' (algebraMap (𝕎 S) _ (WittVector.teichmuller p d))) •
+        standardChain (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S)) i := by
+  have h : WittVector.teichmuller p c * WittVector.teichmuller p d = 1 := by
+    rw [← map_mul, h, map_one]
+  set x := WittVector.teichmuller p c
+  set y := WittVector.teichmuller p d
+  -- The two matrices differ by a matrix that is upper triangular.
+  have hu : (transvectionUnit hab.ne' (algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) y))⁻¹ *
+      (transvectionUnit hab.ne (algebraMap (𝕎 S) _ x) * permutationGL (swap a b)) =
+        GeneralLinearGroup.map (algebraMap (𝕎 S) _)
+          (transvectionUnit hab.ne' (-y) * (transvectionUnit hab.ne x *
+            permutationGL (swap a b))) := by
+    simp only [map_mul, map_transvectionUnit, map_permutationGL, transvectionUnit_inv, map_neg]
+  rw [panelChain_apply, mul_assoc, mul_smul, mul_smul g, smul_left_cancel_iff, ← inv_smul_eq_iff,
+    ← mul_smul, hu]
+  refine forall_map_smul_standardChain_eq_iff.2 (fun k l hkl ↦ ?_) i
+  rw [← mul_assoc, coe_mul_permutationGL_apply, coe_mul_transvectionUnit_apply,
+    coe_transvectionUnit_eq_one_add_single]
+  simp only [Matrix.add_apply, Matrix.one_apply, Matrix.single_apply]
+  obtain rfl | hla := eq_or_ne l a
+  · obtain rfl | hkb := eq_or_ne b k
+    · simp [hab.ne, hab.ne', mul_comm y, h]
+    · simp [hkl.ne', hkb, hkb.symm]
+  obtain rfl | hlb := eq_or_ne l b
+  · simp [hab.ne, hkl.ne, (hab.trans hkl).ne']
+  · simp [swap_apply_of_ne_of_ne hla hlb, hlb, hkl.ne', hla.symm]
 
 /-- **The chains in relative position `s` to `g L`** over a perfect ring `S` of characteristic `p`,
 for the transposition `s` of two adjacent indices `a ⋖ b`, are the chains `panelChain hab g c` for

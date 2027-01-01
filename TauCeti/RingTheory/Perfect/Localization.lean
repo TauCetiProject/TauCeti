@@ -20,7 +20,8 @@ saturation of the submonoid is needed, and `S` may be the zero ring.
 
 ## Main results
 
-* `IsLocalization.perfectRing`: a localization of a perfect ring is perfect.
+* `IsLocalization.perfectRing`: a localization of a perfect ring is perfect, and
+  `Localization.perfectRing`, the instance for `Localization M`.
 -/
 
 public section
@@ -49,3 +50,9 @@ theorem IsLocalization.perfectRing {R : Type*} [CommRing R] (p : ℕ) [ExpChar R
     beta_reduce
     rw [← IsLocalization.mk'_pow, frobeniusEquiv_symm_pow_p, IsLocalization.mk'_eq_iff_eq,
       SubmonoidClass.coe_pow, hs]
+
+/-- The localization of a perfect ring of exponential characteristic `p` at a submonoid is
+perfect. -/
+instance Localization.perfectRing {R : Type*} [CommRing R] (p : ℕ) [ExpChar R p] [PerfectRing R p]
+    (M : Submonoid R) : PerfectRing (Localization M) p :=
+  IsLocalization.perfectRing p M _
