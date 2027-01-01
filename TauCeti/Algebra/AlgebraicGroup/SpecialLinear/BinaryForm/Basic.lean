@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Polynomial
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.BinaryMonomial
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 public import Mathlib.Data.Nat.Digits.Defs
 import Mathlib.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Module
@@ -20,6 +21,7 @@ import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.Algebra.MvPolynomial.Fin.Two
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.TensorProduct.MvPolynomial
+import TauCeti.RingTheory.TensorProduct.MvPolynomial.LeftUnitor
 
 /-!
 # Binary forms as rational representations of `SL₂`
@@ -290,6 +292,19 @@ theorem algebraTensorAlgEquiv_endOfPoint_polynomialComodule
   refine congrArg (MvPolynomial.aeval · f) (funext fun i ↦ Finset.sum_congr rfl fun j _ ↦ ?_)
   rw [← Comodule.coefficientMatrix_apply, ← WithConv.algHom_inv_apply, ofConv_coefficientMatrix,
     map_inv]
+
+open MvPolynomial in
+attribute [local instance] polynomialComodule in
+/-- A point of `SLₙ(R)` acts on the polynomial functions on the standard representation by the
+substitution of its inverse. -/
+@[simp]
+theorem basePointsRepresentation_polynomialComodule
+    (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] R))
+    (f : MvPolynomial (Fin n) R) :
+    Comodule.basePointsRepresentation (MvPolynomial (Fin n) R) g f =
+      linearSubst ((pointsMulEquiv (A := R) R n g)⁻¹ : Matrix.SpecialLinearGroup (Fin n) R) f := by
+  rw [Comodule.basePointsRepresentation_apply, ← algebraTensorAlgEquiv_self_apply,
+    algebraTensorAlgEquiv_endOfPoint_polynomialComodule, linearSubst_eq_aeval]
 
 /-! ### Binary forms -/
 

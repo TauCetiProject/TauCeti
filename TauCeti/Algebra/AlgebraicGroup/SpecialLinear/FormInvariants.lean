@@ -78,17 +78,6 @@ local notation "OSL" => coordinateHopfAlgebra K n
 
 attribute [local instance] standardComodule polynomialComodule
 
-variable {K n} in
-/-- A point of `SLₙ(K)` acts on the polynomial functions on the standard representation by the
-substitution of its inverse. -/
-@[simp]
-theorem basePointsRepresentation_polynomialComodule (g : WithConv (OSL →ₐ[K] K))
-    (f : MvPolynomial (Fin n) K) :
-    Comodule.basePointsRepresentation (MvPolynomial (Fin n) K) g f =
-      linearSubst ((pointsMulEquiv (A := K) K n g)⁻¹ : Matrix.SpecialLinearGroup (Fin n) K) f := by
-  rw [Comodule.basePointsRepresentation_apply, ← algebraTensorAlgEquiv_self_apply,
-    algebraTensorAlgEquiv_endOfPoint_polynomialComodule, linearSubst_eq_aeval]
-
 variable {K n d} in
 /-- A point of `SLₙ(K)` evaluated at the antipode of a matrix coefficient of the forms of
 degree `d` is a coefficient of the substituted monomial. -/
