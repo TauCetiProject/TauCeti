@@ -97,7 +97,7 @@ example : allocationLaw (fun _ ↦ 1) 1 1 ≠ sumCond (tiltedLaw (fun _ ↦ 1) 0
     rw [allocationLaw_eq_zero_iff] at h
     simp at h
   have hright : sumCond (tiltedLaw (fun _ ↦ 1) 0) 1 1 = 0 := by
-    rw [sumCond_eq_allocationLaw, allocationLaw_eq_zero_iff]
+    rw [Measure.sumCond_eq_allocationLaw, allocationLaw_eq_zero_iff]
     left
     rw [allocationZ_one, tiltedLaw_singleton]
     simp

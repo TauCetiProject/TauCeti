@@ -44,7 +44,7 @@ when the generating series is infinite at every nonzero parameter.
 * `TauCeti.Condensation.allocationLaw_map_piCongrLeft`: exchangeability of the boxes.
 * `TauCeti.Condensation.allocationLaw_tilt`: invariance under a tilt with finite, nonzero factors
   `c` and `q`.
-* `TauCeti.Condensation.sumCond_eq_allocationLaw`: the product measure of any `μ` on `ℕ`,
+* `MeasureTheory.Measure.sumCond_eq_allocationLaw`: the product measure of any `μ` on `ℕ`,
   conditioned on the total, is the allocation with weights `k ↦ μ {k}`.
 * `TauCeti.Condensation.allocationLaw_eq_cond`: conditioning a product of tilted laws gives the
   allocation law when the generating series is finite at the nonzero tilt parameter.
@@ -127,7 +127,7 @@ theorem allocationZ_tilt (w : ℕ → ℝ≥0∞) (c q : ℝ≥0∞) (n b : ℕ)
 
 /-- Under the product measure of `n` copies of any measure `μ` on `ℕ`, the mass of the words of
 sum `b` is the normalizer for the weights `k ↦ μ {k}`. -/
-theorem wordLaw_setOf_sum_eq (μ : Measure ℕ) (n b : ℕ) :
+theorem _root_.MeasureTheory.Measure.wordLaw_setOf_sum_eq (μ : Measure ℕ) (n b : ℕ) :
     wordLaw μ n {y | ∑ i, y i = b} = allocationZ (fun k ↦ μ {k}) n b := by
   have hset : {y : Fin n → ℕ | ∑ i, y i = b} =
       (Finset.Nat.antidiagonalTuple n b : Set (Fin n → ℕ)) :=
@@ -177,17 +177,17 @@ theorem allocationLaw_singleton (w : ℕ → ℝ≥0∞) (n b : ℕ) (y : Fin n 
 /-- The product measure of `n` copies of `μ` conditioned on the total `b` is the allocation of `b`
 balls in `n` boxes with weights `k ↦ μ {k}`. This holds for every measure `μ` on `ℕ`. When the words
 of sum `b` have mass `0` or `∞`, both sides are the zero measure. -/
-theorem sumCond_eq_allocationLaw (μ : Measure ℕ) (n b : ℕ) :
+theorem _root_.MeasureTheory.Measure.sumCond_eq_allocationLaw (μ : Measure ℕ) (n b : ℕ) :
     sumCond μ n b = allocationLaw (fun k ↦ μ {k}) n b := by
   refine Measure.ext_of_singleton fun y ↦ ?_
   classical
-  rw [sumCond_def, cond_apply_singleton, wordLaw_setOf_sum_eq,
+  rw [sumCond_def, cond_apply_singleton, μ.wordLaw_setOf_sum_eq,
     TauCeti.pi_singleton (fun _ : Fin n ↦ μ) y, allocationLaw_singleton]
   simp only [Set.mem_ofPred_eq, ENNReal.div_eq_inv_mul]
 
 private theorem allocationLaw_eq_sumCond (w : ℕ → ℝ≥0∞) (n b : ℕ) :
     allocationLaw w n b = sumCond (Measure.sum fun k ↦ w k • Measure.dirac k) n b := by
-  rw [sumCond_eq_allocationLaw]
+  rw [Measure.sumCond_eq_allocationLaw]
   simp only [Measure.sum_smul_dirac_singleton]
 
 /-- Under `allocationLaw w n b`, almost every word has sum `b`. -/
@@ -285,7 +285,7 @@ theorem allocationLaw_map_piCongrLeft (w : ℕ → ℝ≥0∞) (n b : ℕ) (σ :
 private theorem allocationLaw_eq_cond_of_ne_top {w : ℕ → ℝ≥0∞} {s : ℝ≥0∞}
     (hs : s ≠ 0) (hst : s ≠ ∞) (hΦ : ∑' k, w k * s ^ k ≠ ∞) (n b : ℕ) :
     allocationLaw w n b = sumCond (tiltedLaw w s) n b := by
-  rw [sumCond_eq_allocationLaw]
+  rw [(tiltedLaw w s).sumCond_eq_allocationLaw]
   by_cases hΦ0 : ∑' k, w k * s ^ k = 0
   · have hw0 (k : ℕ) : w k = 0 := by
       by_contra hk
@@ -309,9 +309,9 @@ theorem allocationLaw_eq_cond {w : ℕ → ℝ≥0∞} {s : ℝ≥0∞} (hs : s 
   by_cases hst : s = ∞
   · subst s
     have hle : (1 : ℝ≥0∞) ≤ ∞ := le_top
-    have hΦ1 := (ENNReal.monotone_tsum_mul_pow w hle).trans_lt (lt_top_iff_ne_top.mpr hΦ)
+    have hΦ1 := ne_top_of_le_ne_top hΦ (ENNReal.monotone_tsum_mul_pow w hle)
     rw [tiltedLaw_top_eq_one hΦ]
-    exact allocationLaw_eq_cond_of_ne_top one_ne_zero ENNReal.one_ne_top hΦ1.ne n b
+    exact allocationLaw_eq_cond_of_ne_top one_ne_zero ENNReal.one_ne_top hΦ1 n b
   · exact allocationLaw_eq_cond_of_ne_top hs hst hΦ n b
 
 end TauCeti.Condensation
