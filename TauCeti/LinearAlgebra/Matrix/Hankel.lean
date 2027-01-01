@@ -12,11 +12,11 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Vandermonde
+public import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.RingTheory.Artinian.Module
-import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Algebra.LinearRecurrence.Basic
 
 /-!
@@ -385,6 +385,17 @@ theorem dotProduct_hankelMatrix_mulVec (m : ℕ → R) {n : ℕ} (ξ η : Fin n 
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   ring
 
+/-- The Hankel form on the coefficient vectors of two polynomials of degree less than `n` is the
+value `L_m (p * q)` of the Riesz functional. -/
+theorem dotProduct_hankelMatrix_mulVec_degreeLTEquiv (m : ℕ → R) {n : ℕ}
+    (p q : degreeLT R n) :
+    degreeLTEquiv R n p ⬝ᵥ (hankelMatrix m n *ᵥ degreeLTEquiv R n q) =
+      rieszFunctional m (p * q) := by
+  -- the inverse of `degreeLTEquiv R n` is `ξ ↦ ∑ i, monomial i (ξ i)` by definition
+  have h (r : degreeLT R n) : (r : R[X]) = ∑ i : Fin n, monomial i (degreeLTEquiv R n r i) :=
+    congrArg Subtype.val ((degreeLTEquiv R n).symm_apply_apply r).symm
+  rw [dotProduct_hankelMatrix_mulVec, ← h, ← h]
+
 /-- Multiplying by `X ^ i` shifts the sequence: `L_m (p * X ^ i) = L_{m (· + i)} p`. -/
 theorem rieszFunctional_mul_X_pow (m : ℕ → R) (p : R[X]) (i : ℕ) :
     rieszFunctional m (p * X ^ i) = rieszFunctional (fun k => m (k + i)) p := by
@@ -618,21 +629,15 @@ theorem hankelDet_eq_zero_iff_exists_rieszFunctional_mul_X_pow_eq_zero [CommRing
   have key (p : degreeLT R n) (i : Fin n) :
       (hankelMatrix m n *ᵥ degreeLTEquiv R n p) i =
         rieszFunctional m ((p : R[X]) * X ^ (i : ℕ)) := by
-    have hp : (p : R[X]) = ∑ j : Fin n, monomial j (degreeLTEquiv R n p j) :=
-      -- Expand in coefficients below degree n; degreeLTEquiv gives exactly these coefficients.
-      by simpa [degreeLTEquiv, sum_monomial_eq] using
-        ((p : R[X]).sum_fin (fun i a ↦ monomial i a) (by simp)
-          (mem_degreeLT.1 p.property)).symm
-    have hi : (∑ j : Fin n, monomial (j : ℕ) ((Pi.single i 1 : Fin n → R) j)) =
-        (X ^ (i : ℕ) : R[X]) := by
-      rw [Finset.sum_eq_single i]
-      · simp [X_pow_eq_monomial]
-      · intro j _ hj
-        simp [Pi.single_eq_of_ne hj]
-      · simp
-    have h := dotProduct_hankelMatrix_mulVec m (Pi.single i 1) (degreeLTEquiv R n p)
-    rw [hi, ← hp, single_dotProduct, one_mul, mul_comm] at h
-    exact h
+    have hx : (X ^ (i : ℕ) : R[X]) ∈ degreeLT R n := by
+      simpa only [X_pow_eq_monomial] using monomial_coe_mem_degreeLT i (1 : R)
+    -- `degreeLTEquiv R n` reads coefficients, so `X ^ i` has coefficient vector `Pi.single i 1`.
+    have hi : (Pi.single i 1 : Fin n → R) = degreeLTEquiv R n ⟨X ^ (i : ℕ), hx⟩ := by
+      ext j
+      simp [degreeLTEquiv, coeff_X_pow, Pi.single_apply, Fin.ext_iff]
+    have h := dotProduct_hankelMatrix_mulVec_degreeLTEquiv m ⟨X ^ (i : ℕ), hx⟩ p
+    rw [← hi, single_dotProduct, one_mul] at h
+    rw [h, mul_comm]
   rw [← det_hankelMatrix, ← exists_mulVec_eq_zero_iff]
   constructor
   · rintro ⟨v, hv, hHv⟩
