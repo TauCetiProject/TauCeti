@@ -31,12 +31,12 @@ The comparison applies to every additive code, without self-orthogonality. When 
 self-orthogonal it also identifies the carrier and form of the bundled integral lattice.
 The embedding `realEmbedding` and the carrier `realLattice` are defined for every modulus
 `m : ℕ`; at `m = 0` the embedding is zero (`(√0)⁻¹ = 0`), so `realLattice 0 C` is the zero
-submodule. Injectivity, the full-lattice and `ℤ`-lattice instances, the inclusion criterion for
-`realLattice`, the expression of the unscaled carrier as `√m` times `realLattice`, the
-scalar-extension isometry, and the comparison with the integral lattice assume `[NeZero m]`. The
-coordinate type is arbitrary except where it is assumed finite: for discreteness, the full-lattice
-and `ℤ`-lattice instances, the carriers of the zero and full codes, scalar extension, and bilinear
-forms.
+submodule. Injectivity, the full-lattice and `ℤ`-lattice instances, the inclusion criterion and
+relative index for `realLattice`, the expression of the unscaled carrier as `√m` times
+`realLattice`, the scalar-extension isometry, and the comparison with the integral lattice assume
+`[NeZero m]`. The coordinate type is arbitrary except where it is assumed finite: for
+discreteness, the full-lattice and `ℤ`-lattice instances, the carriers of the zero and full codes,
+scalar extension, and bilinear forms.
 
 The unscaled real carrier `unscaledRealLattice m C` consists of the integer vectors of `ι → ℝ`
 reducing to codewords, and `realLattice m C` is its multiple by `(√m)⁻¹`. When the coordinate
@@ -151,6 +151,16 @@ theorem realLattice_le_realLattice_iff [NeZero m] {C D : AddSubgroup (ι → ZMo
   rw [Submodule.map_le_map_iff_of_injective
     (f := (realEmbedding m).restrictScalars ℤ) (realEmbedding_injective m),
     lattice_le_lattice_iff]
+
+/-- The relative index of the normalized carrier of `C` in that of `D` is the relative index of
+`C` in `D`. -/
+@[simp]
+theorem relIndex_realLattice [NeZero m] (C D : AddSubgroup (ι → ZMod m)) :
+    (realLattice m C).toAddSubgroup.relIndex (realLattice m D).toAddSubgroup = C.relIndex D := by
+  have hinj : Function.Injective ((realEmbedding m (ι := ι)).restrictScalars ℤ) :=
+    realEmbedding_injective m
+  simp only [realLattice, Submodule.map_toAddSubgroup]
+  rw [AddSubgroup.relIndex_map_map_of_injective _ _ hinj, relIndex_lattice]
 
 /-- The unscaled real Construction A carrier: the integer vectors in `ι → ℝ` reducing to the
 additive code `C` modulo `m`. -/

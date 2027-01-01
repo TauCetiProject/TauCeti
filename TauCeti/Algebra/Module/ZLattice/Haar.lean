@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
 # Basis Haar measures and lattice covolumes
@@ -17,6 +18,8 @@ The covolume of the integer span of a real basis is the scalar comparing the giv
 to the basis Haar measure. This identifies the normalization in a lattice covolume with
 the one used for change of variables between spaces with independent Haar measures. For any full
 lattice, the covolumes for two Haar measures differ by the scalar comparing the measures.
+In particular the standard lattice `ℤ^ι` in `ι → ℝ` has covolume one
+(`ZLattice.covolume_span_int_basisFun`).
 -/
 
 public section
@@ -66,6 +69,12 @@ theorem covolume_eq_addHaarScalarFactor_mul_covolume [FiniteDimensional ℝ E] (
 @[simp] theorem covolume_span_addHaar :
     covolume (span ℤ (Set.range b)) b.addHaar = 1 := by
   simp [covolume_span_eq_addHaarScalarFactor]
+
+/-- The standard lattice `ℤ^κ` in `κ → ℝ` has covolume one. -/
+@[simp]
+theorem covolume_span_int_basisFun (κ : Type*) [Fintype κ] :
+    covolume (span ℤ (Set.range (Pi.basisFun ℝ κ))) = 1 := by
+  simpa [Module.Basis.addHaar_basisFun] using covolume_span_addHaar (Pi.basisFun ℝ κ)
 
 /-- For a translation-invariant measure, changing the basis from `b` to `c` multiplies the
 covolume of its integer span by the absolute determinant of the change of basis.

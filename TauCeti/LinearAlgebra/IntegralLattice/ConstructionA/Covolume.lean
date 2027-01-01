@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Algebra.Field.ZMod
 
 import TauCeti.Algebra.Module.ZLattice.Covolume
+import TauCeti.Algebra.Module.ZLattice.Haar
 import TauCeti.Algebra.Module.ZLattice.Scaling
 import TauCeti.LinearAlgebra.FiniteDimensional.Fiber
 
@@ -79,6 +80,7 @@ variable {p : ℕ} [Fact p.Prime]
 
 /-- For a linear code of dimension `k` and length `n` over `ZMod p`, the unscaled Construction A
 lattice has covolume `p ^ (n - k)`. -/
+@[simp high]
 theorem covolume_unscaledRealLattice_of_prime (C : Submodule (ZMod p) (ι → ZMod p)) :
     ZLattice.covolume (unscaledRealLattice p C.toAddSubgroup) =
       (p : ℝ) ^ (Fintype.card ι - finrank (ZMod p) C) := by
@@ -88,6 +90,7 @@ theorem covolume_unscaledRealLattice_of_prime (C : Submodule (ZMod p) (ι → ZM
 
 /-- For a linear code of dimension `k` and length `n` over `ZMod p`, the normalized
 Construction A lattice has covolume `p ^ (n / 2 - k)`. -/
+@[simp high]
 theorem covolume_realLattice_of_prime (C : Submodule (ZMod p) (ι → ZMod p)) :
     ZLattice.covolume (realLattice p C.toAddSubgroup) =
       (p : ℝ) ^ ((Fintype.card ι : ℝ) / 2 - finrank (ZMod p) C) := by
