@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Sites.DenseSubsite.OneHypercoverDense
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SmallEtale.Basic
 import Mathlib.CategoryTheory.Sites.Equivalence
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
+import TauCeti.CategoryTheory.Sites.DenseSubsite.Basic
 
 /-!
 # Schemes étale over an algebraic space
@@ -257,7 +258,7 @@ restricts to `G`. -/
 noncomputable def smallEtaleSchemeSheafEquivFunctorIso
     (G : Sheaf (smallEtaleSchemeTopology F) A) :
     (toSmallEtale F).op ⋙ ((smallEtaleSchemeSheafEquiv F A).functor.obj G).obj ≅ G.obj :=
-  (sheafToPresheaf _ _).mapIso ((smallEtaleSchemeSheafEquiv F A).unitIso.symm.app G)
+  Functor.IsDenseSubsite.sheafEquivFunctorIso (toSmallEtale F) G
 
 variable {F A} in
 /-- The isomorphism `smallEtaleSchemeSheafEquivFunctorIso` is natural: the extension of a morphism
@@ -268,7 +269,7 @@ theorem smallEtaleSchemeSheafEquivFunctorIso_hom_naturality
     Functor.whiskerLeft (toSmallEtale F).op ((smallEtaleSchemeSheafEquiv F A).functor.map φ).hom ≫
         (smallEtaleSchemeSheafEquivFunctorIso G').hom =
       (smallEtaleSchemeSheafEquivFunctorIso G).hom ≫ φ.hom :=
-  congr($((smallEtaleSchemeSheafEquiv F A).unitIso.inv.naturality φ).hom)
+  Functor.IsDenseSubsite.sheafEquivFunctorIso_hom_naturality (toSmallEtale F) φ
 
 end Sheaves
 

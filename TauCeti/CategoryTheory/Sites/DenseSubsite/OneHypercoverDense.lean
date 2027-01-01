@@ -37,11 +37,14 @@ essentially small.
 
 * `CategoryTheory.Functor.IsCoverDense.exists_ofArrows_mem`: every object of `D` has a `w`-small
   covering family by objects in the image of `G`.
+* `CategoryTheory.Functor.isCoverDense_of_exists_ofArrows_mem`: conversely, `G` is cover-dense if
+  every object of `D` has a covering family by objects in the image of `G`.
 * `CategoryTheory.Functor.isOneHypercoverDense_of_hasCofinalSmallCovers`: a fully faithful dense
   subsite of a site with pullbacks and cofinal `w`-small covers is `1`-hypercover dense for `w`.
-* `CategoryTheory.Functor.exists_isOneHypercoverDense_ι`: a site with finite limits whose objects
-  have `w`-small covering families by objects of an essentially `w`-small category has a
-  `1`-hypercover dense, essentially `w`-small full subcategory that is closed under finite limits.
+* `CategoryTheory.Functor.exists_isOneHypercoverDense_ι`: a locally `w`-small site with finite
+  limits whose objects have `w`-small covering families by objects in the image of a functor from an
+  essentially `w`-small category has a `1`-hypercover dense, essentially `w`-small full subcategory
+  with finite limits, preserved by the inclusion.
 -/
 
 public section
@@ -71,6 +74,15 @@ theorem IsCoverDense.exists_ofArrows_mem [K.HasCofinalSmallCovers.{w}] [G.IsCove
   rw [← (s i).fac, ← Category.assoc]
   exact (Sieve.ofArrows _ _).downward_closed (Sieve.ofArrows_mk _ _ i) _
 
+/-- A functor `G : C ⥤ D` is cover-dense if every object of `D` has a covering family by objects in
+the image of `G`. -/
+theorem isCoverDense_of_exists_ofArrows_mem
+    (hG : ∀ X : D, ∃ (ι : Type*) (U : ι → C) (f : ∀ i, G.obj (U i) ⟶ X),
+      Sieve.ofArrows _ f ∈ K X) : G.IsCoverDense K where
+  is_cover X :=
+    have ⟨_, _, f, hf⟩ := hG X
+    K.superset_covering (Sieve.ofArrows_le_iff.2 fun i ↦ Presieve.in_coverByImage _ (f i)) hf
+
 /-- **Dense subsites with cofinal small covers are `1`-hypercover dense.** If `G` is fully
 faithful and makes `C` a dense subsite of `D`, `D` has pullbacks and `K` has cofinal `w`-small
 covers, then `G` is `1`-hypercover dense for `w`. Mathlib's
@@ -85,8 +97,7 @@ theorem isOneHypercoverDense_of_hasCofinalSmallCovers [G.IsDenseSubsite J K] [Ha
 and let `G : C ⥤ D` be a functor from an essentially `w`-small category such that every object of
 `D` has a `w`-small covering family by objects in the image of `G`. Then `D` has an essentially
 `w`-small full subcategory with finite limits, preserved by the inclusion into `D`, which is
-cover-dense and, for the induced topology, `1`-hypercover dense for `w`. The proof takes the closure
-of the image of `G` under finite limits. -/
+cover-dense and, for the induced topology, `1`-hypercover dense for `w`. -/
 theorem exists_isOneHypercoverDense_ι [EssentiallySmall.{w} C] [LocallySmall.{w} D]
     [HasFiniteLimits D]
     (hG : ∀ X : D, ∃ (ι : Type w) (U : ι → C) (f : ∀ i, G.obj (U i) ⟶ X),
@@ -95,15 +106,14 @@ theorem exists_isOneHypercoverDense_ι [EssentiallySmall.{w} C] [LocallySmall.{w
       (_ : HasFiniteLimits Q.FullSubcategory) (_ : PreservesFiniteLimits Q.ι)
       (_ : Q.ι.IsCoverDense K),
       Q.ι.IsOneHypercoverDense.{w} (Q.ι.inducedTopology K) K := by
+  -- The closure of the image of `G` under finite limits.
   let Q := (G.essImage ⊔ .singleton (⊤_ D)).limitClosure WalkingCospan
   have hle : G.essImage ⊔ .singleton (⊤_ D) ≤ Q := ObjectProperty.le_limitsClosure _ _
   have hcover (X : D) : ∃ (ι : Type w) (U : ι → Q.FullSubcategory) (f : ∀ i, Q.ι.obj (U i) ⟶ X),
       Sieve.ofArrows _ f ∈ K X :=
     have ⟨ι, U, f, hf⟩ := hG X
     ⟨ι, fun i ↦ ⟨G.obj (U i), hle _ (.inl (G.obj_mem_essImage _))⟩, f, hf⟩
-  have hdense : Q.ι.IsCoverDense K := ⟨fun X ↦
-    have ⟨_, _, f, hf⟩ := hcover X
-    K.superset_covering ((Sieve.ofArrows_le_iff).2 fun i ↦ Presieve.in_coverByImage _ (f i)) hf⟩
+  have hdense : Q.ι.IsCoverDense K := isCoverDense_of_exists_ofArrows_mem _ _ hcover
   let T : Q.FullSubcategory := ⟨⊤_ D, hle _ (.inr (by simp))⟩
   have hT : IsTerminal T := .isTerminalOfObj Q.ι _ terminalIsTerminal
   have := hT.hasTerminal

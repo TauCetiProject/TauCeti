@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.Basic
 public import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
 
+import TauCeti.CategoryTheory.Sites.DenseSubsite.OneHypercoverDense
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
@@ -70,12 +71,8 @@ theorem exists_mem_smallNisnevichTopology (X : S.Etale) :
     (isNisnevichCovering_of_zariski 𝒰.openCover.mem₀)
 
 instance isCoverDense_smallNisnevichTopology :
-    (AffineEtale.Spec S).IsCoverDense S.smallNisnevichTopology where
-  is_cover X := by
-    obtain ⟨ι, U, f, hf⟩ := exists_mem_smallNisnevichTopology X
-    refine GrothendieckTopology.superset_covering _ ?_ hf
-    rw [Sieve.ofArrows_le_iff]
-    exact fun i ↦ Presieve.in_coverByImage _ (f i)
+    (AffineEtale.Spec S).IsCoverDense S.smallNisnevichTopology :=
+  Functor.isCoverDense_of_exists_ofArrows_mem _ _ exists_mem_smallNisnevichTopology
 
 variable (S) in
 /-- The topology on the small affine étale site induced by `Spec` from the small Nisnevich

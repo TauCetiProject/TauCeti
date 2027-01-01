@@ -41,6 +41,8 @@ adaptedness of `TopCat.Presheaf.IsAdapted` for every sheaf.
 * `CategoryTheory.Functor.IsCoverDense.isPointwiseRightKanExtension`: this extension is pointwise.
 * `CategoryTheory.Functor.IsCoverDense.isIso_ranAdjunction_unit_app`: when restriction admits
   a right Kan extension functor, its adjunction unit is an isomorphism at a sheaf.
+* `CategoryTheory.Functor.IsDenseSubsite.sheafEquivFunctorIso`: when restriction along a dense
+  subsite is an equivalence of categories of sheaves, the extension of a sheaf restricts to it.
 
 ## References
 
@@ -133,5 +135,28 @@ theorem isIso_ranAdjunction_unit_app [∀ F : Cᵒᵖ ⥤ A, G.op.HasRightKanExt
   (G.op.isIso_ranAdjunction_unit_app_iff ℱ.obj).mpr (isRightKanExtension G K ℱ)
 
 end CategoryTheory.Functor.IsCoverDense
+
+namespace CategoryTheory.Functor.IsDenseSubsite
+
+variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
+  {J : GrothendieckTopology C} {K : GrothendieckTopology D} (G : C ⥤ D) {A : Type w}
+  [Category.{w'} A] [G.IsDenseSubsite J K] [(G.sheafPushforwardContinuous A J K).IsEquivalence]
+
+/-- If restriction along a dense subsite `G : (C, J) ⥤ (D, K)` is an equivalence of categories of
+sheaves, the extension of a sheaf `P` on `C` to `D` restricts to `P`. -/
+noncomputable def sheafEquivFunctorIso (P : Sheaf J A) :
+    G.op ⋙ ((sheafEquiv J K G A).functor.obj P).obj ≅ P.obj :=
+  (sheafToPresheaf _ _).mapIso ((sheafEquiv J K G A).unitIso.symm.app P)
+
+/-- The isomorphism `sheafEquivFunctorIso` is natural: the extension of a morphism of sheaves `φ`
+restricts to `φ`. -/
+@[reassoc]
+theorem sheafEquivFunctorIso_hom_naturality {P P' : Sheaf J A} (φ : P ⟶ P') :
+    whiskerLeft G.op ((sheafEquiv J K G A).functor.map φ).hom ≫
+        (sheafEquivFunctorIso (K := K) G P').hom =
+      (sheafEquivFunctorIso (K := K) G P).hom ≫ φ.hom :=
+  congr($((sheafEquiv J K G A).unitIso.inv.naturality φ).hom)
+
+end CategoryTheory.Functor.IsDenseSubsite
 
 end

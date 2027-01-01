@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Sheaf.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 
+import TauCeti.CategoryTheory.Sites.DenseSubsite.OneHypercoverDense
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
@@ -89,12 +90,8 @@ theorem exists_ofArrows_toEtale_mem (U : (Spec (.of K)).Etale) :
     (Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr ⟨_, 𝒰.covers x⟩)
 
 instance isCoverDense_toEtale :
-    (toEtale (Spec (.of K))).IsCoverDense (Scheme.smallEtaleTopology _) where
-  is_cover U := by
-    obtain ⟨ι, V, f, hf⟩ := exists_ofArrows_toEtale_mem K U
-    refine GrothendieckTopology.superset_covering _ ?_ hf
-    rw [Sieve.ofArrows_le_iff]
-    exact fun i ↦ ⟨{ obj := V i, lift := 𝟙 _, map := f i }⟩
+    (toEtale (Spec (.of K))).IsCoverDense (Scheme.smallEtaleTopology _) :=
+  Functor.isCoverDense_of_exists_ofArrows_mem _ _ (exists_ofArrows_toEtale_mem K)
 
 /-- The topology on finite étale `K`-schemes induced by the small étale topology of `Spec K`. -/
 noncomputable abbrev fieldTopology : GrothendieckTopology (FiniteEtaleScheme (Spec (.of K))) :=

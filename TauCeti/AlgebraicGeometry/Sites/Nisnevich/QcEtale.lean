@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.Affine
 
+import TauCeti.CategoryTheory.Sites.DenseSubsite.OneHypercoverDense
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
@@ -134,12 +135,8 @@ theorem exists_mem_smallNisnevichTopology [QuasiSeparatedSpace X] (V : X.Etale) 
   exact ⟨ι', fun i ↦ mk ((AffineEtale.Spec X).obj (U i)).hom, f, hf⟩
 
 instance isCoverDense_smallNisnevichTopology [QuasiSeparatedSpace X] :
-    (ι X).IsCoverDense X.smallNisnevichTopology where
-  is_cover V := by
-    obtain ⟨ι', U, f, hf⟩ := exists_mem_smallNisnevichTopology V
-    refine GrothendieckTopology.superset_covering _ ?_ hf
-    rw [Sieve.ofArrows_le_iff]
-    exact fun i ↦ Presieve.in_coverByImage _ (f i)
+    (ι X).IsCoverDense X.smallNisnevichTopology :=
+  Functor.isCoverDense_of_exists_ofArrows_mem _ _ exists_mem_smallNisnevichTopology
 
 end QcEtale
 

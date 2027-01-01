@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SmallEtale.SchemeSite
 import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 import TauCeti.Algebra.Category.Ring.Small
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Compact
+import TauCeti.CategoryTheory.Sites.DenseSubsite.Basic
+import TauCeti.CategoryTheory.Sites.DenseSubsite.OneHypercoverDense
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
@@ -19,8 +21,8 @@ For an algebraic space `F` over `Scheme.{u}`, the affine schemes étale over `F`
 subcategory `Spaces.AlgSpace.SmallEtaleAffine F` of the small étale site of `F`. Its objects are the
 commutative rings `R` with an étale morphism `h_{Spec R} ⟶ F`. Every algebraic space étale over `F`
 is covered by a `u`-small family of such objects, so restriction to this subcategory, with the
-induced topology, is an equivalence of categories of sheaves
-(`Spaces.AlgSpace.smallEtaleAffineSheafEquiv`).
+induced topology, is an equivalence of categories of sheaves with values in a category with
+`u`-small limits (`Spaces.AlgSpace.smallEtaleAffineSheafEquiv`).
 
 Unlike the small étale site itself, this category is essentially `u`-small
 (`Spaces.AlgSpace.SmallEtaleAffine.essentiallySmall`). Indeed, let `h_U ⟶ F` be an étale atlas. If
@@ -41,7 +43,7 @@ The construction follows that of Mathlib's affine étale site of a scheme.
   small.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.smallEtaleAffineTopology`: the étale topology on it.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.smallEtaleAffineSheafEquiv`: the equivalence of
-  categories of sheaves, and
+  categories of sheaves, for coefficients with `u`-small limits, and
   `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.smallEtaleAffineSheafEquivFunctorIso`: the extension of
   a sheaf from affine schemes restricts to it.
 
@@ -112,11 +114,8 @@ theorem exists_ofArrows_mem_smallEtaleTopology (V : SmallEtale F) :
   rw [← pointSet.map_yoneda_map_homeomorphOfScheme]
   exact (pointSet.map_map (j i).hom a.left.hom _).symm
 
-instance isCoverDense_toSmallEtale : (toSmallEtale F).IsCoverDense (smallEtaleTopology F) where
-  is_cover V :=
-    have ⟨_, _, f, hf⟩ := exists_ofArrows_mem_smallEtaleTopology V
-    GrothendieckTopology.superset_covering _
-      ((Sieve.ofArrows_le_iff).2 fun i ↦ Presieve.in_coverByImage _ (f i)) hf
+instance isCoverDense_toSmallEtale : (toSmallEtale F).IsCoverDense (smallEtaleTopology F) :=
+  Functor.isCoverDense_of_exists_ofArrows_mem _ _ exists_ofArrows_mem_smallEtaleTopology
 
 /-- If `Spec R` is étale over `F` and `h_U ⟶ F` is an étale atlas, then `R` embeds into a ring `B`
 with `Spec B` étale over `U`. -/
@@ -231,8 +230,9 @@ instance isEquivalence_sheafPushforwardContinuous_smallEtaleAffine_toSmallEtale 
       (smallEtaleTopology F)).IsEquivalence :=
   Functor.isEquivalence_of_isOneHypercoverDense.{u} _ _ _ A
 
-/-- **Sheaves on the small étale site of `F` are sheaves on the affine schemes étale over `F`.** The
-inverse functor restricts a sheaf to affine schemes. -/
+/-- **Sheaves on the small étale site of `F` are sheaves on the affine schemes étale over `F`**, for
+values in a category with `u`-small limits. The inverse functor restricts a sheaf to affine
+schemes. -/
 noncomputable def smallEtaleAffineSheafEquiv :
     Sheaf (smallEtaleAffineTopology F) A ≌ Sheaf (smallEtaleTopology F) A :=
   Functor.IsDenseSubsite.sheafEquiv _ _ (toSmallEtale F) A
@@ -249,7 +249,7 @@ variable {F A} in
 noncomputable def smallEtaleAffineSheafEquivFunctorIso
     (G : Sheaf (smallEtaleAffineTopology F) A) :
     (toSmallEtale F).op ⋙ ((smallEtaleAffineSheafEquiv F A).functor.obj G).obj ≅ G.obj :=
-  (sheafToPresheaf _ _).mapIso ((smallEtaleAffineSheafEquiv F A).unitIso.symm.app G)
+  Functor.IsDenseSubsite.sheafEquivFunctorIso (toSmallEtale F) G
 
 variable {F A} in
 /-- The isomorphism `smallEtaleAffineSheafEquivFunctorIso` is natural: the extension of a morphism
@@ -260,7 +260,7 @@ theorem smallEtaleAffineSheafEquivFunctorIso_hom_naturality
     Functor.whiskerLeft (toSmallEtale F).op ((smallEtaleAffineSheafEquiv F A).functor.map φ).hom ≫
         (smallEtaleAffineSheafEquivFunctorIso G').hom =
       (smallEtaleAffineSheafEquivFunctorIso G).hom ≫ φ.hom :=
-  congr($((smallEtaleAffineSheafEquiv F A).unitIso.inv.naturality φ).hom)
+  Functor.IsDenseSubsite.sheafEquivFunctorIso_hom_naturality (toSmallEtale F) φ
 
 end Sheaves
 

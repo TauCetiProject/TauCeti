@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.LocallySmall
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SmallEtale.AffineSite
 public import TauCeti.CategoryTheory.Sites.Pullback.OneHypercoverDense
 
@@ -40,10 +39,11 @@ left exact. For a morphism of algebraic spaces `F' ⟶ F`, the base change funct
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.hasSheafify_smallEtaleTopology`: sheafification on the
-  small étale site, for coefficients in which presheaves on the affine étale site can be sheafified,
-  such as the concrete categories of `hasSheafify_smallEtaleAffineTopology`.
+  small étale site, for coefficients with `u`-small limits in which presheaves on the affine étale
+  site can be sheafified, such as the concrete categories of `hasSheafify_smallEtaleAffineTopology`.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.wEqualsLocallyBijective_smallEtaleTopology`: the
-  morphisms inverted by sheafification are the locally bijective ones.
+  morphisms inverted by sheafification are the locally bijective ones, for coefficients with
+  `u`-small limits for which this holds on the affine étale site.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.isGrothendieckAbelian_sheaf_smallEtaleTopology`:
   sheaves on the small étale site form a Grothendieck abelian category, for coefficients in a
   Grothendieck abelian category in which presheaves on the affine étale site can be sheafified.
@@ -66,27 +66,23 @@ universe u
 
 variable (F : AlgSpace.{u})
 
-/-- The small étale site of an algebraic space is locally small. -/
-instance locallySmall_smallEtale : LocallySmall.{u} (SmallEtale F) :=
-  locallySmall_of_faithful (MorphismProperty.Over.forget _ ⊤ F ⋙ Over.forget F)
-
 /-! ### Sheafification -/
 
 section Sheafify
 
 variable {A : Type*} [Category* A] [HasLimitsOfSize.{u, u} A]
 
-/-- Presheaves on the small étale site of `F` can be sheafified whenever presheaves on the affine
-étale site can. -/
+/-- If `A` has `u`-small limits, presheaves on the small étale site of `F` with values in `A` can be
+sheafified whenever presheaves on the affine étale site can. -/
 instance hasSheafify_smallEtaleTopology [HasSheafify (smallEtaleAffineTopology F) A] :
     HasSheafify (smallEtaleTopology F) A :=
   have : HasFiniteLimits A := hasFiniteLimits_of_hasLimitsOfSize.{u, u} A
   Functor.IsDenseSubsite.hasSheafify_of_isEquivalence
     (smallEtaleAffineTopology F) (smallEtaleTopology F) (SmallEtaleAffine.toSmallEtale F)
 
-/-- A morphism of presheaves on the small étale site of `F` becomes an isomorphism after
-sheafification exactly when it is locally bijective, whenever this holds on the affine étale
-site. -/
+/-- If `A` has `u`-small limits, a morphism of presheaves on the small étale site of `F` with values
+in `A` becomes an isomorphism after sheafification exactly when it is locally bijective, whenever
+this holds on the affine étale site. -/
 instance wEqualsLocallyBijective_smallEtaleTopology {FA : A → A → Type*} {CA : A → Type*}
     [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA]
     [(smallEtaleAffineTopology F).WEqualsLocallyBijective A] :
@@ -104,7 +100,8 @@ variable {A : Type*} [Category.{u} A] {FA : A → A → Type*} {CA : A → Type 
   [PreservesFilteredColimitsOfSize.{u, u} (forget A)]
 
 /-- Presheaves on the affine étale site of `F` can be sheafified, with values in a concrete category
-whose forgetful functor preserves limits and filtered colimits and reflects isomorphisms. -/
+with limits and colimits whose forgetful functor preserves limits and filtered colimits and reflects
+isomorphisms. -/
 instance hasSheafify_smallEtaleAffineTopology : HasSheafify (smallEtaleAffineTopology F) A :=
   hasSheafifyEssentiallySmallSite.{u} _ _
 
