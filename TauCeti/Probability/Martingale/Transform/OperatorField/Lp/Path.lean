@@ -100,9 +100,7 @@ theorem exists_Lp_extension_isTransformPath (hp : 1 < p) (hptop : p ≠ ∞)
       exact eLorentzNorm_top_le_eLpNorm.trans ((hC hab hw ha hb hwb).trans
         (mul_le_mul_right (eLpNorm_le_eLpNorm_runningMax le_rfl hwb.aestronglyMeasurable) _)))
     hp.le hptop (Lp.memLp u) hf
-  have ht' : IsTransformPath μ z v f g t :=
-    ⟨ht.aestronglyMeasurable_path, ht.aestronglyMeasurable_terminal, by
-      simpa only [ContinuousLinearMap.coe_restrictScalars'] using ht.ae_tendsto⟩
+  have ht' : IsTransformPath μ z v f g t := (isTransformPath_restrictScalars ℝ).1 ht
   exact ⟨g, ht'.congr (fun _ ↦ .rfl) (fun _ ↦ .rfl)
     (ht'.ae_eq_of_tendsto_eLpNorm_sub (zero_lt_one.trans hp).ne' (hlim u f hf))⟩
 

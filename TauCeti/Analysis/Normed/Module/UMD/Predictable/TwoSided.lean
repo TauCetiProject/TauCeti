@@ -114,10 +114,8 @@ theorem CubeBound.exists_isTransformPath_smul [SigmaFiniteFiltration μ F]
       ext ω
       simp only [martingaleTransform_apply, ContinuousLinearMap.lsmulReal_apply])
     hp hptop hu hf
-  refine ⟨h, t, ht.aestronglyMeasurable_path, ht.aestronglyMeasurable_terminal, ?_⟩
-  filter_upwards [ht.ae_tendsto, hz.ae_eq_mk, ae_all_iff.mpr fun j ↦ (hv j).ae_eq_mk]
-    with ω hω hZω hVω
-  simpa only [hZω, hVω, Z, V] using hω
+  exact ⟨h, t, (isTransformPath_congr_coeff (hz.ae_eq_mk.mono fun ω hω x ↦ by rw [hω])
+    fun j ↦ (hv j).ae_eq_mk.mono fun ω hω x ↦ by rw [hω]).2 ht⟩
 
 /-- Predictable scalar contractions on a generating integer-time filtration have a unique
 bounded real-linear extension to Bochner Lᵖ, with norm at most any admissible UMD cube
