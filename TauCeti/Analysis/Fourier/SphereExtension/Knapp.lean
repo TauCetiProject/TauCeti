@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.Analysis.Fourier.Extension
 
 import Mathlib.Analysis.Real.Pi.Bounds
@@ -21,7 +22,8 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 # The Knapp example for Fourier extension from the sphere
 
 The Fourier extension from the unit sphere of a finite-dimensional real inner product space `E` is
-`fourierExtension μ`, where `μ` is the surface measure of the sphere pushed forward to `E`.
+`VectorFourier.fourierIntegral 𝐞 μ (-innerₗ E)`, where `μ` is the surface measure of the sphere
+pushed forward to `E`.
 
 In dimension `d ≥ 2`, an estimate from `L²` of the sphere to `L^q(E)` for every square-integrable
 function can hold only if `q ≥ 2 (d + 1) / (d - 1)`. The proof is the Knapp example: the indicator
@@ -29,7 +31,7 @@ of a spherical cap of radius `δ` has a Fourier extension bounded from below on 
 
 ## Main results
 
-* `TauCeti.ofReal_two_mul_finrank_add_one_div_le_of_eLpNorm_fourierExtension_le`: the necessary
+* `TauCeti.ofReal_two_mul_finrank_add_one_div_le_of_eLpNorm_fourierIntegral_le`: the necessary
   range of exponents.
 
 ## References
@@ -46,7 +48,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Metric Set
-open scoped InnerProductSpace ENNReal NNReal Pointwise
+open scoped InnerProductSpace ENNReal NNReal Pointwise FourierTransform
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -268,8 +270,9 @@ private theorem knapp_phase {e z : E} (he : ‖e‖ = 1) {δ : ℝ} (hδ : 0 < �
 private theorem knapp_eLpNorm_le {q : ℝ≥0∞} (hq : q ≠ 0) {C : ℝ≥0∞} (hC : C ≠ ∞)
     (h : ∀ g : E → ℂ,
       MemLp g 2 ((volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E)) →
-      eLpNorm (fourierExtension
-        ((volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E)) g) q volume ≤
+      eLpNorm (VectorFourier.fourierIntegral 𝐞
+        ((volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E)) (-innerₗ E) g)
+        q volume ≤
         C * eLpNorm g 2 ((volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E)))
     {e : E} (he : ‖e‖ = 1) {δ : ℝ} (hδ : 0 < δ) :
     ((volume : Measure E).toSphere (knappCap e δ)).toReal / 2 *
@@ -304,15 +307,15 @@ private theorem knapp_eLpNorm_le {q : ℝ≥0∞} (hq : q ≠ 0) {C : ℝ≥0∞
       ENNReal.ofReal_toReal (measure_ne_top _ _)]
     norm_num
   have hlower : ENNReal.ofReal (m / 2) * volume Q ^ (1 / q.toReal) ≤
-      eLpNorm (fourierExtension σ (S.indicator fun _ ↦ (1 : ℂ))) q volume := by
+      eLpNorm (VectorFourier.fourierIntegral 𝐞 σ (-innerₗ E)
+          (S.indicator fun _ ↦ (1 : ℂ))) q volume := by
     refine mul_rpow_le_eLpNorm_of_ae_le hq (isOpen_knappTube e hδ).measurableSet
       (by rw [hQ]; exact (ENNReal.ofReal_pos.2 hT).ne') (ae_of_all _ fun x hx ↦ ?_)
-    rw [← ofReal_norm]
-    rw [knappTube, Set.mem_smul_set] at hx
+    rw [← ofReal_norm]; rw [knappTube, Set.mem_smul_set] at hx
     obtain ⟨_, ⟨z, hz, rfl⟩, rfl⟩ := hx
     refine ENNReal.ofReal_le_ofReal ?_
     rw [← hreal]
-    refine measureReal_div_two_le_norm_fourierExtension_indicator σ hS hfin
+    refine measureReal_div_two_le_norm_fourierIntegral_indicator σ hS hfin
       (φ₀ := 2 * Real.pi * ⟪((1 / 16 : ℝ) / δ ^ 2) • (ℝ ∙ e)ᗮ.normalDilation δ z, e⟫_ℝ) ?_
     rintro _ ⟨ω, hω, rfl⟩
     rw [← mul_sub, ← inner_sub_right]
@@ -401,12 +404,13 @@ private theorem knapp_combine {d : ℕ} (hd : 1 ≤ d) {δ q V m C : ℝ}
 unit sphere maps `L²` of the sphere boundedly into `L^q(E)`, for some `q ≠ 0` in `ℝ≥0∞`, then
 `q ≥ 2 (d + 1) / (d - 1)`. Here the sphere is equipped with its surface measure pushed forward
 to `E`. -/
-theorem ofReal_two_mul_finrank_add_one_div_le_of_eLpNorm_fourierExtension_le
+theorem ofReal_two_mul_finrank_add_one_div_le_of_eLpNorm_fourierIntegral_le
     (hd : 2 ≤ Module.finrank ℝ E) {q : ℝ≥0∞} (hq : q ≠ 0) {C : ℝ≥0∞} (hC : C ≠ ∞)
     (h : ∀ g : E → ℂ,
       MemLp g 2 ((volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E)) →
-      eLpNorm (fourierExtension
-        ((volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E)) g) q volume ≤
+      eLpNorm (VectorFourier.fourierIntegral 𝐞
+        ((volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E)) (-innerₗ E) g)
+        q volume ≤
         C * eLpNorm g 2 ((volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E))) :
     ENNReal.ofReal
       (2 * ((Module.finrank ℝ E : ℝ) + 1) / ((Module.finrank ℝ E : ℝ) - 1)) ≤ q := by
