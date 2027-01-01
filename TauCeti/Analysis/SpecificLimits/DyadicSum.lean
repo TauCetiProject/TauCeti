@@ -87,6 +87,10 @@ every `t > 0` and is at most a constant times `t^{-r/2}`. This is the discrete a
 `∫₀^∞ λ^{r-1} exp (-c λ² t) dλ = C t^{-r/2}`, at the dyadic frequencies `λ = 2^j`. It sums the
 bounds `2^{rj} exp (-c 4^j t)` for `r` derivatives of the heat flow on a Littlewood–Paley block.
 
+For a family of extended nonnegative coefficients bounded by one, a bilateral sum weighted by
+powers of two is controlled by a root of another such sum with a faster growing weight. This is
+Lemme 4 of Gérard–Meyer–Oru and is used to interpolate between Lebesgue norms of square functions.
+
 Finally, for a base `b > 1`, a function `R` antitone on `(0, ∞)` is bounded by step functions
 built from its values at the left endpoints of the scales `b ^ n s`: on `(0, s]` by the values
 `R (b⁻¹ ^ (n + 1) s)` on `(b⁻¹ ^ (n + 1) s, b⁻¹ ^ n s]`, and on `[s, ∞)` by the values `R (b ^ n s)`
@@ -145,19 +149,16 @@ dyadic series.
 * `AntitoneOn.le_tsum_indicator_Ioc`, `AntitoneOn.le_tsum_indicator_Ico`: a function antitone on
   `(0, ∞)` is bounded on `(0, s]` and on `[s, ∞)` by its values at the left endpoints of the
   intervals between consecutive scales `b ^ n s`.
+* `ENNReal.tsum_mul_two_rpow_le`: a bilateral dyadic sum of coefficients bounded by one is
+  controlled by a fractional power of the sum with a faster growing dyadic weight.
+* `ENNReal.inv_one_sub_two_rpow_add_two_rpow_ne_top`: the geometric-series factor in the
+  bilateral interpolation bound is finite.
+* `ENNReal.ofReal_two_zpow_rpow`: the `ℝ≥0∞` image of an integer power of two raised to a real
+  exponent is the dyadic weight with the product exponent.
 
 ## References
 
 * L. Grafakos, *Classical Fourier Analysis*, 3rd ed., proof of Theorem 6.2.7.
-
-## Bilateral dyadic interpolation
-
-For a family of extended nonnegative coefficients bounded by one, a bilateral sum weighted by
-powers of two is controlled by a root of another such sum with a faster growing weight. This
-estimate is used to interpolate between Lebesgue norms of square functions. This is
-Gérard–Meyer–Oru, Lemme 4.
-
-### Reference
 
 * P. Gérard, Y. Meyer, F. Oru, *Inégalités de Sobolev précisées*, Séminaire EDP (Polytechnique)
   1996–1997, exp. no. 4, Lemme 4 ((3.3), p. IV-4).
