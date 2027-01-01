@@ -248,7 +248,7 @@ end BaseChange
 universe w
 
 /-- The category of elements of a weight whose values are all singletons is the base category. -/
-theorem _root_.CategoryTheory.Functor.isEquivalence_categoryOfElementsπ
+theorem _root_.CategoryTheory.Functor.isEquivalence_elementsπ
     (W : C ⥤ Type w) [∀ c, Nonempty (W.obj c)]
     [∀ c, Subsingleton (W.obj c)] : (π W).IsEquivalence where
   full := ⟨fun f ↦ ⟨homMk f (Subsingleton.elim _ _), rfl⟩⟩
@@ -259,7 +259,7 @@ instance : (π ((Functor.const C).obj PUnit.{w + 1})).IsEquivalence :=
   have (c : C) : Nonempty (((Functor.const C).obj PUnit.{w + 1}).obj c) := ⟨PUnit.unit⟩
   have (c : C) : Subsingleton (((Functor.const C).obj PUnit.{w + 1}).obj c) :=
     inferInstanceAs (Subsingleton PUnit)
-  isEquivalence_categoryOfElementsπ _
+  isEquivalence_elementsπ _
 
 end Functor.Elements
 
