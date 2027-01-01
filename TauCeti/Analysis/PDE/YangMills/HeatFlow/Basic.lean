@@ -807,7 +807,7 @@ theorem connectionCovariantDerivative_connectionCurvature (h : IsDynamicYangMill
 
 /-- At a fixed interior dynamic time `t`, a dynamic Yang–Mills heat flow restricts to a covariant
 one. -/
-theorem isCovariantYangMillsHeatFlow (h : IsDynamicYangMillsHeatFlow J I A) {t : ℝ}
+theorem isCovariantYangMillsHeatFlow_slice (h : IsDynamicYangMillsHeatFlow J I A) {t : ℝ}
     (ht : t ∈ interior I) :
     IsCovariantYangMillsHeatFlow J fun z ↦
       A (z.1, t, z.2) ∘L (ContinuousLinearMap.id ℝ ℝ).prodMap (ContinuousLinearMap.inr ℝ ℝ E) := by
@@ -826,8 +826,8 @@ restriction of `B = F_{u ·}` solves the linearised flow around the covariant fl
 every constant vector `u`. For `u = (0, 1, 0)` this is `B_j = F_{0j}`, `B_s = F_{0s}`. The statement
 is for the interior heat times, at which the curvature is a derivative of the connection on
 `J × I × E`. -/
-theorem isLinearizedYangMillsHeatFlow_connectionCurvature (h : IsDynamicYangMillsHeatFlow J I A)
-    {t : ℝ} (ht : t ∈ interior I) (u : ℝ × ℝ × E) :
+theorem isLinearizedYangMillsHeatFlow_connectionCurvature_slice
+    (h : IsDynamicYangMillsHeatFlow J I A) {t : ℝ} (ht : t ∈ interior I) (u : ℝ × ℝ × E) :
     IsLinearizedYangMillsHeatFlow (interior J)
       (fun z ↦
         A (z.1, t, z.2) ∘L (ContinuousLinearMap.id ℝ ℝ).prodMap (ContinuousLinearMap.inr ℝ ℝ E))
@@ -844,7 +844,7 @@ theorem isLinearizedYangMillsHeatFlow_connectionCurvature (h : IsDynamicYangMill
 /-- **The derivative of a family of flows solves the linearised flow**: at a fixed interior dynamic
 time `t`, the restriction of `B = ∂_uA` solves the linearised flow around the covariant flow at time
 `t`, for every constant vector `u`. For `u = (0, 1, 0)` this is `B = ∂_tA`. -/
-theorem isLinearizedYangMillsHeatFlow_fderiv (h : IsDynamicYangMillsHeatFlow J I A)
+theorem isLinearizedYangMillsHeatFlow_fderiv_slice (h : IsDynamicYangMillsHeatFlow J I A)
     {t : ℝ} (ht : t ∈ interior I) (u : ℝ × ℝ × E) :
     IsLinearizedYangMillsHeatFlow (interior J)
       (fun z ↦

@@ -43,7 +43,7 @@ theorems through `TauCeti.isCovariantYangMillsHeatFlow_iff` and
 * `TauCeti.isCovariantYangMillsHeatFlow_iff_of_localCaloric`,
   `TauCeti.IsCovariantYangMillsHeatFlow.fderiv_sum_fderiv_of_localCaloric`.
 * `TauCeti.isLinearizedYangMillsHeatFlow_iff_of_localCaloric`,
-  `TauCeti.IsLinearizedYangMillsHeatFlow.congr_sub_of_localCaloric`.
+  `TauCeti.IsLinearizedYangMillsHeatFlow.congr_sub_connectionCovariantDerivative_of_localCaloric`.
 * `TauCeti.IsDynamicYangMillsHeatFlow.fderiv_apply_of_localCaloric`,
   `TauCeti.IsDynamicYangMillsHeatFlow.fderiv_connectionCurvature_of_localCaloric`.
 * `TauCeti.isCovariantYangMillsHeatFlow_iff_of_deTurck`.
@@ -208,8 +208,8 @@ theorem isLinearizedYangMillsHeatFlow_iff_of_localCaloric (b : OrthonormalBasis 
 /-- **The residual gauge freedom of the linearised flow.** In the local caloric gauge `A_s = 0`, let
 `B` solve the linearised flow with `B_s = 0`, and let `C` be a `C³` function of the space variable
 only. Then `B - D C` solves the linearised flow and again has vanishing `s`-component. -/
-theorem IsLinearizedYangMillsHeatFlow.congr_sub_of_localCaloric {C : E → 𝔸}
-    (h : IsLinearizedYangMillsHeatFlow J A B) (hA : IsCovariantYangMillsHeatFlow J A)
+theorem IsLinearizedYangMillsHeatFlow.congr_sub_connectionCovariantDerivative_of_localCaloric
+    {C : E → 𝔸} (h : IsLinearizedYangMillsHeatFlow J A B) (hA : IsCovariantYangMillsHeatFlow J A)
     (hA0 : ∀ z ∈ interior J ×ˢ univ, A z (1, 0) = 0)
     (hB0 : ∀ z ∈ interior J ×ˢ univ, B z (1, 0) = 0) (hC : ContDiff ℝ 3 C)
     (hB' : ContDiffOn ℝ ∞ B' (J ×ˢ univ))
