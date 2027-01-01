@@ -20,6 +20,8 @@ Let `ρ` be a representation of a group `G` and `K` a subgroup of `G`. If the tr
 * `Representation.IsGFinite.apply_of_mul_eq`: the statement for any two homomorphisms to `G`, which
   can be a monoid, that `a` conjugates into each other.
 * `Representation.IsGFinite.apply_conj_smul`: the statement for `K` and `a K a⁻¹`.
+* `Representation.isGFinite_comp_conj_smul_subtype_iff`: `ρ a v` is finite under `a K a⁻¹` if and
+  only if `v` is finite under `K`.
 -/
 
 public section
@@ -47,5 +49,16 @@ theorem IsGFinite.apply_conj_smul {G : Type*} [Group G] {ρ : Representation k G
     IsGFinite (ρ.comp (MulAut.conj a • K).subtype) (ρ a v) :=
   hv.apply_of_mul_eq (Subgroup.equivSMul (MulAut.conj a) K).symm fun u ↦ by
     simp [Subgroup.equivSMul_conj_symm_apply_coe, mul_assoc]
+
+/-- The vector `ρ a v` is finite under the conjugate `a K a⁻¹` of a subgroup `K` if and only if `v`
+is finite under `K`. -/
+@[simp]
+theorem isGFinite_comp_conj_smul_subtype_iff {G : Type*} [Group G] {ρ : Representation k G V}
+    {K : Subgroup G} {a : G} {v : V} :
+    IsGFinite (ρ.comp (MulAut.conj a • K).subtype) (ρ a v) ↔ IsGFinite (ρ.comp K.subtype) v := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.apply_conj_smul a⟩
+  have h' := h.apply_conj_smul a⁻¹
+  rwa [map_inv, inv_smul_smul, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one,
+    one_apply_eq_self] at h'
 
 end Representation
