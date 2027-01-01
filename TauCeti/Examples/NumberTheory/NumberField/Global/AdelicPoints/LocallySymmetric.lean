@@ -99,6 +99,11 @@ noncomputable def rationalToGLReal :
     WithConv (coordinateHopfAlgebra ℚ 2 →ₐ[ℚ] ℚ) →* GL (Fin 2) ℝ :=
   (GeneralLinearGroup.map (algebraMap ℚ ℝ)).comp (pointsMulEquiv (R := ℚ) (A := ℚ) 2).toMonoidHom
 
+/-- The image of a rational point in `GL₂(ℝ)` is its matrix, with entries mapped to `ℝ`. -/
+theorem rationalToGLReal_apply (γ : WithConv (coordinateHopfAlgebra ℚ 2 →ₐ[ℚ] ℚ)) :
+    rationalToGLReal γ = GeneralLinearGroup.map (algebraMap ℚ ℝ) (pointsMulEquiv 2 γ) :=
+  (rfl)
+
 /-- The rational points of `GL₂` act on `ℍ` through the action of `GL₂(ℝ)`, in which a matrix of
 negative determinant acts by `z ↦ (a w + b) / (c w + d)`, for `w` the complex conjugate of `z`. -/
 noncomputable abbrev actionUpperHalfPlane :
@@ -115,9 +120,8 @@ theorem map_rationalToGLReal_levelArithmetic :
   have key (γ : WithConv (coordinateHopfAlgebra ℚ 2 →ₐ[ℚ] ℚ)) :
       γ ∈ levelArithmetic 1 (integralLevel 2) ↔ pointsMulEquiv (R := ℚ) (A := ℚ) 2 γ ∈
         (GeneralLinearGroup.map (n := Fin 2) (algebraMap ℤ ℚ)).range := by
-    rw [levelArithmetic_one, Subgroup.mem_comap, Subgroup.mem_comap, finiteDiagonal_def,
-      ← map_algebraMap_mem_range_integralGL_iff (R := ℤ)]
-    exact iff_of_eq (congrArg (· ∈ _) (GeneralLinear.pointsMulEquiv_mapValue 2 _ γ))
+    rw [levelArithmetic_one, Subgroup.mem_comap, Subgroup.mem_comap, MonoidHom.coe_ofClass,
+      pointsMulEquiv_finiteDiagonal, map_algebraMap_mem_range_integralGL_iff]
   have hcomp (g : GL (Fin 2) ℤ) : GeneralLinearGroup.map (algebraMap ℚ ℝ)
       (GeneralLinearGroup.map (algebraMap ℤ ℚ) g) = GeneralLinearGroup.map (algebraMap ℤ ℝ) g := by
     ext
@@ -126,11 +130,12 @@ theorem map_rationalToGLReal_levelArithmetic :
   constructor
   · rintro ⟨γ, hγ, rfl⟩
     obtain ⟨g, hg⟩ := (key γ).1 hγ
-    exact ⟨g, (hcomp g).symm.trans (congrArg _ hg)⟩
+    exact ⟨g, by rw [rationalToGLReal_apply, ← hg, hcomp]⟩
   · rintro ⟨g, rfl⟩
-    have h := (pointsMulEquiv (R := ℚ) (A := ℚ) 2).apply_symm_apply
-      (GeneralLinearGroup.map (algebraMap ℤ ℚ) g)
-    exact ⟨_, (key _).2 ⟨g, h.symm⟩, (congrArg _ h).trans (hcomp g)⟩
+    refine ⟨(pointsMulEquiv 2).symm (GeneralLinearGroup.map (algebraMap ℤ ℚ) g),
+      (key _).2 ⟨g, ?_⟩, ?_⟩
+    · rw [MulEquiv.apply_symm_apply]
+    · rw [rationalToGLReal_apply, MulEquiv.apply_symm_apply, hcomp]
 
 /-- **`GL₂` over `ℚ` at level one**: with archimedean factor `ℍ` and level `GL₂(Ô)`, the locally
 symmetric space is `GL₂(ℤ)\ℍ`, through `[z] ↦ [z, 1]`. -/

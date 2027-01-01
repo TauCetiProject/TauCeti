@@ -27,11 +27,14 @@ The case that gives the space its name is that of a connected reductive group `G
 field `K`, a compact open `U`, and the symmetric space `E = G(K_∞)/C A_∞` of `G`. Here
 `K_∞ = K ⊗_ℚ ℝ`, `C` is a maximal compact subgroup of `G(K_∞)`, and `A_∞` is the identity component
 of the real points of the maximal `ℚ`-split torus in the centre of `Res_{K/ℚ} G`. The group `G(K)`
-acts on `E` through the diagonal `G(K) → G(K_∞)`. The factor `E` is a parameter here, because
-different models of the symmetric space are in use, for instance the conjugacy class `X` of a
-Shimura datum `(G, X)`, for which `X_U` is the space of analytic points
-`TauCeti.Shimura.AnalyticPoints` of the Shimura variety. Only the action of `G(K)` enters. An action
-of `G(K_∞)` on `E` gives one of `G(K)` by `MulAction.compHom`.
+acts on `E` through the diagonal `G(K) → G(K_∞)`.
+
+The factor `E` is a parameter here, because other spaces are used as well. For the conjugacy class
+`X` of a Shimura datum `(G, X)`, `X_U` is the space of analytic points
+`TauCeti.Shimura.AnalyticPoints` of the Shimura variety. In general `X` is not the symmetric space
+above: for `GL₂` over `ℚ` the symmetric space is the upper half-plane, and the usual `X` is the
+union of the upper and the lower half-plane. Only the action of `G(K)` enters. An action of
+`G(K_∞)` on `E` gives one of `G(K)` by `MulAction.compHom`.
 
 ## Main definitions
 
