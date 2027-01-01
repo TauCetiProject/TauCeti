@@ -200,10 +200,9 @@ theorem quotientSheaf.isPullback_map_restrictRel [Mono g]
   -- By stability the orbit map factors through `g`, and by reflexivity it is a split epimorphism
   -- onto `U'`, hence a covering.
   obtain ⟨c, hc⟩ := hg (pullback.snd g t) (pullback.fst g t) pullback.condition.symm
-  obtain ⟨e, het, hes⟩ := Rel.ofPairHom_iff.1
-    ((‹IsEquivalenceRelation t s›.equivalence_ofPairHom U').refl g)
-  have hec : pullback.lift (𝟙 U') e (by simp [het]) ≫ c = 𝟙 U' := by
-    simp [← cancel_mono g, hc, hes]
+  have h : IsEquivalenceRelation t s := ‹_›
+  have hec : pullback.lift (𝟙 U') (g ≫ h.refl) (by simp) ≫ c = 𝟙 U' := by
+    simp [← cancel_mono g, hc]
   have hcov : Sieve.generate (Presieve.singleton c) ∈ J U' := by
     convert J.top_mem U'
     rw [← Sieve.id_mem_iff_eq_top]

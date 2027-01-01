@@ -139,9 +139,9 @@ theorem mem_orbitOpens {x : U} : x ∈ orbitOpens s t g ↔ ∃ r : R, t r ∈ S
 theorem range_subset_orbitOpens [h : IsEquivalenceRelation t s] :
     Set.range g ⊆ orbitOpens s t g := by
   rintro _ ⟨x, rfl⟩
-  obtain ⟨e, het, hes⟩ := Rel.ofPairHom_iff.1 ((h.equivalence_ofPairHom U').refl g)
-  exact (mem_orbitOpens s t g).2 ⟨e x, ⟨x, by rw [← het, Scheme.Hom.comp_apply]⟩,
-    by rw [← Scheme.Hom.comp_apply, hes]⟩
+  exact (mem_orbitOpens s t g).2 ⟨(g ≫ h.refl) x,
+    ⟨x, by rw [← Scheme.Hom.comp_apply, Category.assoc, h.reflexivity₁, Category.comp_id]⟩,
+    by rw [← Scheme.Hom.comp_apply, Category.assoc, h.reflexivity₂, Category.comp_id]⟩
 
 /-- For an equivalence relation, the orbit of `g` is stable under the relation: its inverse images
 in `R` along the two projections agree. -/
@@ -149,21 +149,18 @@ theorem preimage_orbitOpens [h : IsEquivalenceRelation t s] :
     s ⁻¹ᵁ orbitOpens s t g = t ⁻¹ᵁ orbitOpens s t g := by
   have key (x : R) (hx : s x ∈ orbitOpens s t g) : t x ∈ orbitOpens s t g := by
     obtain ⟨r, hr, hrx⟩ := (mem_orbitOpens s t g).1 hx
-    -- The pair `(r, x)` with `s r = s x` gives the arrow from `t r` to `t x`.
-    obtain ⟨z, hz, hz'⟩ := Scheme.Pullback.exists_preimage_pullback r x hrx
-    obtain ⟨e, het, hes⟩ := Rel.ofPairHom_iff.1 <| (h.equivalence_ofPairHom _).trans
-      (Rel.ofPairHom_iff.2 ⟨pullback.fst s s, rfl, rfl⟩) ((h.equivalence_ofPairHom _).symm
-        (Rel.ofPairHom_iff.2 ⟨pullback.snd s s, rfl, pullback.condition.symm⟩))
-    exact (mem_orbitOpens s t g).2
-      ⟨e z, by rwa [← Scheme.Hom.comp_apply, het, Scheme.Hom.comp_apply, hz],
-        by rw [← Scheme.Hom.comp_apply, hes, Scheme.Hom.comp_apply, hz']⟩
-  -- The inverse `i : R ⟶ R` of the relation exchanges `s` and `t`.
-  obtain ⟨i, hit, his⟩ := Rel.ofPairHom_iff.1 <| (h.equivalence_ofPairHom R).symm
-    (Rel.ofPairHom_iff.2 ⟨𝟙 R, Category.id_comp t, Category.id_comp s⟩)
+    -- Since `s r = s x`, composing `r` with the inverse of `x` relates `t r` to `t x`.
+    obtain ⟨z, hz, hz'⟩ := Scheme.Pullback.exists_preimage_pullback r (h.symm x)
+      (by rw [hrx, ← Scheme.Hom.comp_apply, h.symmetry₁])
+    exact (mem_orbitOpens s t g).2 ⟨h.trans z,
+      by rwa [← Scheme.Hom.comp_apply, h.transitivity₁, Scheme.Hom.comp_apply, hz],
+      by rw [← Scheme.Hom.comp_apply, h.transitivity₂, Scheme.Hom.comp_apply, hz',
+        ← Scheme.Hom.comp_apply, h.symmetry₂]⟩
+  -- The inverse `h.symm : R ⟶ R` of the relation exchanges `s` and `t`.
   ext x
   refine ⟨key x, fun hx ↦ ?_⟩
-  have := key (i x) (by rwa [← Scheme.Hom.comp_apply, his])
-  rwa [← Scheme.Hom.comp_apply, hit] at this
+  have := key (h.symm x) (by rwa [← Scheme.Hom.comp_apply, h.symmetry₂])
+  rwa [← Scheme.Hom.comp_apply, h.symmetry₁] at this
 
 /-! ### The quotient of the restriction is open -/
 
