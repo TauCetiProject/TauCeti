@@ -161,16 +161,6 @@ theorem analyticAt_symm_ofConv_apply
     (hw : w ∈ e.target) (h : H) : AnalyticAt K (fun z ↦ (e.symm z).ofConv h) w := by
   simpa using (mem_atlas_withConv_iff.1 he).analyticAt_symm_apply (w := w) (by simpa using hw) h
 
-omit [Algebra.Smooth k H] in
-/-- Let `K` be complete and `H` of finite type. A family of points of `Spec H` whose evaluations are
-analytic at `w` is continuous near `w`. -/
-theorem eventually_continuousAt_of_analyticAt_ofConv [Algebra.FiniteType k H] {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace K F] {ψ : F → WithConv (H →ₐ[k] K)} {w : F}
-    (hψ : ∀ h, AnalyticAt K (fun z ↦ (ψ z).ofConv h) w) : ∀ᶠ z in 𝓝 w, ContinuousAt ψ z := by
-  filter_upwards [eventually_forall_analyticAt hψ] with z hz
-  exact isHomeomorph_ofConv.isInducing.continuousAt_iff.2
-    (continuousAt_iff.2 fun h ↦ (hz h).continuousAt)
-
 section Evaluation
 
 variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 K]

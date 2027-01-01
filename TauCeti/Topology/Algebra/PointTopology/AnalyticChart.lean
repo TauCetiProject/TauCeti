@@ -30,7 +30,8 @@ compatible: the change of coordinates between them is analytic
 
 If `K` is complete, `A` is of finite type and the evaluations of a family of points are analytic at
 a parameter, they are all analytic on a common neighbourhood of it
-(`TauCeti.PointTopology.eventually_forall_analyticAt`).
+(`TauCeti.PointTopology.eventually_forall_analyticAt`), and the family is continuous there
+(`TauCeti.PointTopology.eventually_continuousAt_of_analyticAt_ofConv`).
 
 Analytic charts are preserved by linear changes of coordinates, and by homeomorphisms between
 spaces of points that change the evaluations linearly
@@ -74,6 +75,15 @@ theorem eventually_forall_analyticAt [CompleteSpace K] [Algebra.FiniteType k A]
   | algebraMap c => simpa using analyticAt_const
   | add a b _ _ ha hb => simpa using ha.fun_add hb
   | mul a b _ _ ha hb => simpa using ha.fun_mul hb
+
+/-- Let `K` be complete and `A` of finite type. A family of points whose evaluations are analytic at
+`z` is continuous near `z`. -/
+theorem eventually_continuousAt_of_analyticAt_ofConv [CompleteSpace K] [Algebra.FiniteType k A]
+    {f : F → WithConv (A →ₐ[k] K)} {z : F}
+    (hf : ∀ a, AnalyticAt K (fun z ↦ (f z).ofConv a) z) : ∀ᶠ y in 𝓝 z, ContinuousAt f y := by
+  filter_upwards [eventually_forall_analyticAt hf] with y hy
+  exact isHomeomorph_ofConv.isInducing.continuousAt_iff.2
+    (continuousAt_iff.2 fun a ↦ (hy a).continuousAt)
 
 /-- A chart `e` of the points `A →ₐ[k] K` is **analytic** if every evaluation is analytic in its
 coordinates, and its coordinates are locally analytic functions of finitely many evaluations. -/

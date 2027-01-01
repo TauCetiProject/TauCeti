@@ -73,7 +73,7 @@ The characteristic of `K` is arbitrary.
   isomorphisms of groups.
 * `TauCeti.GaugeMeasure.gaugeMeasure_image_eq_chartMeasure`,
   `TauCeti.GaugeMeasure.map_restrict_chartMeasure_eq_restrict_gaugeMeasure`,
-  `TauCeti.GaugeMeasure.gaugeMeasure_image_chart_symm`: the formula in coordinates.
+  `TauCeti.GaugeMeasure.gaugeMeasure_image_symm_eq_chartMeasure`: the formula in coordinates.
 
 ## References
 
@@ -460,7 +460,8 @@ theorem map_mapDomainContinuousMulEquiv_gaugeMeasure {H' : Type*} [CommRing H']
     exact (φ.cotangentSpaceEquiv_cotangentMap (t i)).symm
   refine map_gaugeMeasure_of_ofConv_eq (by simpa using h0) h0 _ (t := φ ∘ t) ht' (c := c) ?_
     (Bialgebra.coe_eq_smul_ιMulti_iff.2 hη) rfl fun x i ↦ ?_
-  · rw [hη, map_smul, Submodule.coe_smul, LinearEquiv.coe_detLineCongr_of_coe_eq_ιMulti _ rfl]
+  · rw [hη, map_smul, Submodule.coe_smul,
+      LinearEquiv.coe_detLineCongr_of_coe_eq_ιMulti _ (exteriorPower.ιMulti_apply_coe _ _ _)]
     congr 2
     ext i
     exact φ.cotangentSpaceEquiv_cotangentMap (t i)
@@ -543,7 +544,7 @@ theorem map_restrict_chartMeasure_eq_restrict_gaugeMeasure (η : TopFormLine k H
 /-- **The measure of a gauge form in a chart.** If `e` is a chart in the analytic atlas of `G(K)`
 and `η = f dx₁ ∧ ⋯ ∧ dx_d` in this chart, then `|η|(e⁻¹(s)) = ∫_s |f(x)|_K dx` for every subset `s`
 of the target of `e`. -/
-theorem gaugeMeasure_image_chart_symm (η : TopFormLine k H)
+theorem gaugeMeasure_image_symm_eq_chartMeasure (η : TopFormLine k H)
     {e : OpenPartialHomeomorph (WithConv (H →ₐ[k] K)) (ModelSpace k H K)}
     (he : e ∈ atlas _ (WithConv (H →ₐ[k] K))) (hse : s ⊆ e.target) :
     gaugeMeasure K η (e.symm '' s) = chartMeasure 1 (pullbackCoeff η e.symm) s := by

@@ -236,7 +236,7 @@ theorem finrank_cotangentSpace [Nontrivial R] :
     Module.finrank R (CotangentSpace R (SymmetricAlgebra R R)) = 1 := by
   obtain ⟨φ, hφ⟩ := exists_apply_cotangentMap_ι_one_eq_one R
   exact Module.finrank_of_bijective_toSpanSingleton <|
-    Submodule.bijective_toSpanSingleton_of_apply_eq_one
+    Submodule.toSpanSingleton_bijective_of_apply_eq_one
       (span_singleton_cotangentMap_ι_one_eq_top R) hφ
 
 /-- The cotangent class of the coordinate `ι(1)` of `𝔾ₐ` is not zero. -/
