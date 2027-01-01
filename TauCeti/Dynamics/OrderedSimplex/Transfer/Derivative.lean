@@ -27,6 +27,8 @@ for the spectral analysis of the transfer operators on `C¹(Δ; ℂ)`.
 
 * `TauCeti.contDiffOn_transferOp_iterate`: for `Re s > 1`, every iterate of the transfer operator
   preserves continuously differentiable functions on the ordered simplex.
+* `TauCeti.hasFDerivWithinAt_transferOp_iterate`, `TauCeti.fderivWithin_transferOp_iterate`:
+  the derivative of an iterate on the simplex is the sum of the derivatives of its word terms.
 * `TauCeti.norm_fderivWithin_transferOp_iterate_le`: for `Re s > 1`, the derivative of `L_s^m f`
   satisfies the two-norm inequality with explicit constants.
 * `TauCeti.exists_norm_fderivWithin_transferOp_iterate_le`: for `Re s > 1`, the iterates preserve
@@ -47,7 +49,8 @@ namespace TauCeti
 
 variable {d : ℕ}
 
-/-- The derivative of the term `exp (-s T_u) f ∘ F_u` of a word. -/
+/-- Formula for the within-derivative of a word term `exp (-s T_u) f ∘ F_u` at a point of the
+ordered simplex when `f` is differentiable on the simplex. -/
 private noncomputable def wordTermDeriv (u : List (ℕ × Fin d)) (s : ℂ)
     (f : (Fin d → ℝ) → ℂ) (x : Fin d → ℝ) : (Fin d → ℝ) →L[ℝ] ℂ :=
   Complex.exp (-s * wordDelay u x) •
@@ -69,8 +72,9 @@ private theorem hasFDerivWithinAt_exp_wordDelay_mul (u : List (ℕ × Fin d)) (s
   have hc : HasFDerivWithinAt (fun y => (wordDelay u y : ℂ))
       (Complex.ofRealCLM.comp (fderivWithin ℝ (wordDelay u) (orderedSimplex d) x))
       (orderedSimplex d) x :=
-    (Complex.ofRealCLM.hasFDerivAt.comp_hasFDerivWithinAt x hT).congr_of_eventuallyEq
-      (Eventually.of_forall fun y => (Complex.ofRealCLM_apply _).symm) (by simp)
+    (Complex.ofRealCLM.hasFDerivAt.comp_hasFDerivWithinAt x hT).congr'
+      (fun y _ => (Complex.ofRealCLM_apply (wordDelay u y)).symm) hx
+  unfold wordTermDeriv
   exact (hc.const_mul (-s)).cexp.mul ((hf _ hux).hasFDerivWithinAt.comp x hF (mapsTo_wordMap u))
 
 private theorem norm_wordTermDeriv_le (u : List (ℕ × Fin d)) (s : ℂ)
@@ -121,6 +125,7 @@ private theorem continuousOn_wordTermDeriv (u : List (ℕ × Fin d)) (s : ℂ)
       (fderivWithin ℝ (wordDelay u) (orderedSimplex d) x)) (orderedSimplex d) :=
     (continuousOn_const.clm_comp
       ((contDiffOn_wordDelay u 1).continuousOn_fderivWithin hu le_rfl)).const_smul (-s)
+  unfold wordTermDeriv
   exact (he.smul h₁).add ((hf.continuousOn.comp hF (mapsTo_wordMap u)).smul (he.smul h₂))
 
 private theorem hasFDerivWithinAt_tsum_exp_wordDelay_mul {s : ℂ} (hs : 1 < s.re)
@@ -177,15 +182,12 @@ private theorem hasFDerivWithinAt_tsum_exp_wordDelay_mul {s : ℂ} (hs : 1 < s.r
   · intro y hy
     exact (summable_norm_exp_wordDelay_mul hs hK₀ m hy).of_norm.hasSum
 
-/-- For `1 < Re s`, the iterates of the transfer operator preserve `C¹` functions on the ordered
-simplex, and the derivative within the simplex is the series of the derivatives `wordTermDeriv`
-of the terms of all words. -/
-private theorem transferOp_iterate_derivative {s : ℂ} (hs : 1 < s.re)
+private theorem hasFDerivWithinAt_transferOp_iterate_aux {s : ℂ} (hs : 1 < s.re)
     {f : (Fin d → ℝ) → ℂ} (hf : ContDiffOn ℝ 1 f (orderedSimplex d)) (m : ℕ) :
-    ContDiffOn ℝ 1 ((transferOp d s)^[m] f) (orderedSimplex d) ∧
-      ∀ w ∈ orderedSimplex d,
-        fderivWithin ℝ ((transferOp d s)^[m] f) (orderedSimplex d) w =
-          ∑' u : Fin m → ℕ × Fin d, wordTermDeriv (List.ofFn u) s f w := by
+    (∀ w ∈ orderedSimplex d, HasFDerivWithinAt ((transferOp d s)^[m] f)
+      (∑' u : Fin m → ℕ × Fin d, wordTermDeriv (List.ofFn u) s f w) (orderedSimplex d) w) ∧
+      ContinuousOn (fun w => ∑' u : Fin m → ℕ × Fin d, wordTermDeriv (List.ofFn u) s f w)
+        (orderedSimplex d) := by
   obtain ⟨K₀, hK₀⟩ := (isCompact_orderedSimplex d).exists_bound_of_continuousOn hf.continuousOn
   obtain ⟨hder, hcont⟩ := hasFDerivWithinAt_tsum_exp_wordDelay_mul hs hf m
   have heq : EqOn ((transferOp d s)^[m] f)
@@ -193,29 +195,62 @@ private theorem transferOp_iterate_derivative {s : ℂ} (hs : 1 < s.re)
         Complex.exp (-s * wordDelay (List.ofFn u) y) * f (wordMap (List.ofFn u) y))
       (orderedSimplex d) :=
     fun y hy => transferOp_iterate_apply hs hK₀ m hy
-  have hG : ∀ w ∈ orderedSimplex d,
-      HasFDerivWithinAt ((transferOp d s)^[m] f)
-        (∑' u : Fin m → ℕ × Fin d, wordTermDeriv (List.ofFn u) s f w)
-        (orderedSimplex d) w :=
-    fun w hw => (hder w hw).congr' heq hw
-  have hfd : ∀ w ∈ orderedSimplex d,
-      fderivWithin ℝ ((transferOp d s)^[m] f) (orderedSimplex d) w =
-        ∑' u : Fin m → ℕ × Fin d, wordTermDeriv (List.ofFn u) s f w :=
-    fun w hw => (hG w hw).fderivWithin (uniqueDiffOn_orderedSimplex d w hw)
-  refine ⟨?_, hfd⟩
-  rw [show (1 : WithTop ℕ∞) = 0 + 1 by norm_num,
-    contDiffOn_succ_iff_fderivWithin (uniqueDiffOn_orderedSimplex d)]
-  refine ⟨fun w hw => (hG w hw).differentiableWithinAt, fun h => ?_, ?_⟩
-  · exact absurd h (by simp)
-  · rw [contDiffOn_zero]
-    exact hcont.congr fun w hw => hfd w hw
+  exact ⟨fun w hw => (hder w hw).congr' heq hw, hcont⟩
+
+/-- The sum of the within-derivatives of the word terms is a derivative within the ordered
+simplex of an iterate of the transfer operator. Outside the simplex this holds because the
+simplex is closed. -/
+theorem hasFDerivWithinAt_transferOp_iterate {s : ℂ} (hs : 1 < s.re)
+    {f : (Fin d → ℝ) → ℂ} (hf : ContDiffOn ℝ 1 f (orderedSimplex d)) (m : ℕ)
+    (w : Fin d → ℝ) :
+    HasFDerivWithinAt ((transferOp d s)^[m] f)
+      (∑' u : Fin m → ℕ × Fin d,
+        fderivWithin ℝ (fun y => Complex.exp (-s * wordDelay (List.ofFn u) y) *
+          f (wordMap (List.ofFn u) y)) (orderedSimplex d) w)
+      (orderedSimplex d) w := by
+  by_cases hw : w ∈ orderedSimplex d
+  · have hterm (u : Fin m → ℕ × Fin d) :
+        fderivWithin ℝ (fun y => Complex.exp (-s * wordDelay (List.ofFn u) y) *
+          f (wordMap (List.ofFn u) y)) (orderedSimplex d) w =
+          wordTermDeriv (List.ofFn u) s f w :=
+      (hasFDerivWithinAt_exp_wordDelay_mul (List.ofFn u) s
+        (hf.differentiableOn one_ne_zero) hw).fderivWithin (uniqueDiffOn_orderedSimplex d w hw)
+    rw [tsum_congr hterm]
+    exact (hasFDerivWithinAt_transferOp_iterate_aux hs hf m).1 w hw
+  · exact .of_notMem_closure (by simpa only [(isCompact_orderedSimplex d).isClosed.closure_eq]
+      using hw)
+
+/-- The derivative within the ordered simplex of an iterate of the transfer operator is the
+sum of the within-derivatives of its word terms. Outside the simplex all these derivatives
+are zero. -/
+theorem fderivWithin_transferOp_iterate {s : ℂ} (hs : 1 < s.re)
+    {f : (Fin d → ℝ) → ℂ} (hf : ContDiffOn ℝ 1 f (orderedSimplex d)) (m : ℕ)
+    (w : Fin d → ℝ) :
+    fderivWithin ℝ ((transferOp d s)^[m] f) (orderedSimplex d) w =
+      ∑' u : Fin m → ℕ × Fin d,
+        fderivWithin ℝ (fun y => Complex.exp (-s * wordDelay (List.ofFn u) y) *
+          f (wordMap (List.ofFn u) y)) (orderedSimplex d) w := by
+  by_cases hw : w ∈ orderedSimplex d
+  · exact (hasFDerivWithinAt_transferOp_iterate hs hf m w).fderivWithin
+      (uniqueDiffOn_orderedSimplex d w hw)
+  · have hnot : w ∉ closure (orderedSimplex d) := by
+      simpa only [(isCompact_orderedSimplex d).isClosed.closure_eq] using hw
+    have hacc : ¬ AccPt w (𝓟 (orderedSimplex d)) := fun h => hnot h.clusterPt.mem_closure
+    simp only [fderivWithin_zero_of_not_accPt hacc, tsum_zero]
 
 /-- For `1 < Re s`, every iterate of the transfer operator preserves continuously differentiable
 functions on the ordered simplex. -/
 theorem contDiffOn_transferOp_iterate {s : ℂ} (hs : 1 < s.re)
     {f : (Fin d → ℝ) → ℂ} (hf : ContDiffOn ℝ 1 f (orderedSimplex d)) (m : ℕ) :
-    ContDiffOn ℝ 1 ((transferOp d s)^[m] f) (orderedSimplex d) :=
-  (transferOp_iterate_derivative hs hf m).1
+    ContDiffOn ℝ 1 ((transferOp d s)^[m] f) (orderedSimplex d) := by
+  obtain ⟨hder, hcont⟩ := hasFDerivWithinAt_transferOp_iterate_aux hs hf m
+  rw [show (1 : WithTop ℕ∞) = 0 + 1 by norm_num,
+    contDiffOn_succ_iff_fderivWithin (uniqueDiffOn_orderedSimplex d)]
+  refine ⟨fun w hw => (hder w hw).differentiableWithinAt, fun h => ?_, ?_⟩
+  · exact absurd h (by simp)
+  · rw [contDiffOn_zero]
+    exact hcont.congr fun w hw => (hder w hw).fderivWithin
+      (uniqueDiffOn_orderedSimplex d w hw)
 
 /-- For `1 < Re s`, on the ordered simplex, the derivative of an iterate of the transfer operator
 satisfies the two-norm inequality with explicit constants. -/
@@ -236,24 +271,17 @@ theorem norm_fderivWithin_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re)
     (hf.continuousOn_fderivWithin (uniqueDiffOn_orderedSimplex d) le_rfl)
   set e : (Fin m → ℕ × Fin d) → ℝ := fun u =>
     Real.exp (-s.re * wordDelay (List.ofFn u) w)
-  have hn₀ : ∀ u : Fin m → ℕ × Fin d,
-      ‖Complex.exp (-s * wordDelay (List.ofFn u) w) * f (wordMap (List.ofFn u) w)‖ =
-        e u * ‖f (wordMap (List.ofFn u) w)‖ := by
+  have hs_norm {g : (Fin d → ℝ) → ℂ} {K : ℝ} (hK : ∀ y ∈ orderedSimplex d, ‖g y‖ ≤ K) :
+      Summable fun u : Fin m → ℕ × Fin d => e u * ‖g (wordMap (List.ofFn u) w)‖ := by
+    refine (summable_norm_exp_wordDelay_mul hs hK m hw).congr ?_
     intro u
     rw [norm_mul, Complex.norm_exp_mul_ofReal, Complex.neg_re]
-  have hn₁ : ∀ u : Fin m → ℕ × Fin d,
-      ‖Complex.exp (-s * wordDelay (List.ofFn u) w) *
-        (‖fderivWithin ℝ f (orderedSimplex d) (wordMap (List.ofFn u) w)‖ : ℂ)‖ =
-        e u * ‖fderivWithin ℝ f (orderedSimplex d) (wordMap (List.ofFn u) w)‖ := by
-    intro u
-    rw [norm_mul, Complex.norm_exp_mul_ofReal, Complex.neg_re, Complex.norm_real, norm_norm]
-  have hs₀ : Summable fun u : Fin m → ℕ × Fin d => e u * ‖f (wordMap (List.ofFn u) w)‖ :=
-    (summable_norm_exp_wordDelay_mul hs hK₀ m hw).congr hn₀
+  have hs₀ := hs_norm hK₀
   have hs₁ : Summable fun u : Fin m → ℕ × Fin d =>
-      e u * ‖fderivWithin ℝ f (orderedSimplex d) (wordMap (List.ofFn u) w)‖ :=
-    (summable_norm_exp_wordDelay_mul (f := fun y =>
-      (‖fderivWithin ℝ f (orderedSimplex d) y‖ : ℂ)) (C := K₁) hs
-        (fun y hy => by simpa using hK₁ y hy) m hw).congr hn₁
+      e u * ‖fderivWithin ℝ f (orderedSimplex d) (wordMap (List.ofFn u) w)‖ := by
+    simpa only [Complex.norm_real, norm_norm] using
+      hs_norm (g := fun y => (‖fderivWithin ℝ f (orderedSimplex d) y‖ : ℂ))
+        (fun y hy => by simpa only [Complex.norm_real, norm_norm] using hK₁ y hy)
   have hr₀ := transferOp_iterate_ofReal (h := fun y => ‖f y‖) hs
     (fun y hy => by simpa using hK₀ y hy) m hw
   have hr₁ := transferOp_iterate_ofReal (h := fun y =>
@@ -271,7 +299,8 @@ theorem norm_fderivWithin_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re)
     refine h.trans_eq ?_
     dsimp [e, C, D, ρ]
     ring
-  rw [(transferOp_iterate_derivative hs hf m).2 w hw]
+  rw [((hasFDerivWithinAt_transferOp_iterate_aux hs hf m).1 w hw).fderivWithin
+    (uniqueDiffOn_orderedSimplex d w hw)]
   exact tsum_of_norm_bounded
     ((hs₀.hasSum.mul_left (C * ‖s‖)).add (hs₁.hasSum.mul_left (D * ρ ^ m))) hle
 
