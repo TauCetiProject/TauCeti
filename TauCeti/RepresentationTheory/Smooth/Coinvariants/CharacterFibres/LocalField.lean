@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.AddChar.CharacterReflexive
-public import TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibres
+public import TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibres.Basic
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 
 /-!
@@ -18,7 +18,8 @@ values in the units of a commutative ring `A`. If the values of `ψ` other than 
 by units, as they do when `A` is a field, then vectors of smooth representations of `V` over `A` can
 be averaged against the characters `x ↦ ψ (B x y)`
 (`LinearMap.IsAveragingPairing`). Hence the results of
-`TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibres` apply to these representations.
+`TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibres.Basic` apply to these
+representations.
 
 ## Main results
 

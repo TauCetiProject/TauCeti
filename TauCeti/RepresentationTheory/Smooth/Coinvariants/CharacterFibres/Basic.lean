@@ -14,6 +14,7 @@ import TauCeti.RepresentationTheory.Coinvariants.DirectedUnion
 import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.RepresentationTheory.Smooth.Character
 import TauCeti.Topology.Algebra.Group.CharacterAnnihilator.UnitProOrder
+import TauCeti.Topology.Algebra.Group.Neighborhood
 
 /-!
 # Smooth representations of an abelian group, fibre by fibre
@@ -170,9 +171,7 @@ private theorem exists_mem_ker_comp {y : Y} {v : V}
     refine (eq_top_iff.2 fun x _ ↦ ?_).symm
     obtain ⟨C, hC, hx⟩ := hL.exists_mem (hLψ x.toAdd)
     exact le_iSup K ⟨C, hC⟩ ((Multiplicative.mem_toSubgroup _ _).2 hx)
-  have : Nonempty {C : AddSubgroup X // C.IsCharacterReflexive ψ L} :=
-    have ⟨C, hC, _⟩ := hL.exists_subset_of_mem_nhds Filter.univ_mem
-    ⟨⟨C, hC⟩⟩
+  have := hL.nonempty
   rw [← coinvariantsKer_comp_of_surjective σ (⊤ : Subgroup (Multiplicative X)).subtype
     fun x ↦ ⟨⟨x, Subgroup.mem_top x⟩, rfl⟩,
     σ.mem_coinvariantsKer_comp_subtype_iff_exists hK hKtop] at h
@@ -246,18 +245,18 @@ private theorem exists_forall_mem_ker_comp {K : Set Y} (hK : IsCompact K) {v : V
       v ∈ Coinvariants.ker (σ.comp C'.toSubgroup.subtype) :=
     coinvariantsKer_comp_le (σ.comp C'.toSubgroup.subtype)
       (Subgroup.inclusion (AddSubgroup.toSubgroup.monotone h)) hy
-  refine hK.induction_on (p := fun S ↦ ∃ C : AddSubgroup X, C.IsCharacterReflexive ψ L ∧
-      ∀ y ∈ S, v ∈ Coinvariants.ker
-        ((charTwist (L.pairingChar ψ y)⁻¹ τ).comp C.toSubgroup.subtype))
-    ((hL.exists_subset_of_mem_nhds Filter.univ_mem).imp fun C hC ↦ ⟨hC.left, by simp⟩)
-    (fun S T hST ⟨C, hC, h⟩ ↦ ⟨C, hC, fun y hy ↦ h y (hST hy)⟩)
-    (fun S T ⟨C, hC, h⟩ ⟨C', hC', h'⟩ ↦ ?_) fun y _ ↦ ?_
-  · obtain ⟨D, hD, h₁, h₂⟩ := hL.exists_ge_ge hC hC'
-    exact ⟨D, hD, fun y hy ↦ hy.elim (fun hy ↦ mono h₁ (h y hy)) fun hy ↦ mono h₂ (h' y hy)⟩
-  · obtain ⟨C, hC, hy⟩ := exists_mem_ker_comp hL hLψ (hv y)
-    refine ⟨_, mem_nhdsWithin_of_mem_nhds (hC.eventually_sub_mem_characterAnnihilator y), C, hC,
-      fun t ht ↦ ?_⟩
-    rwa [charTwist_comp_subtype_congr τ ht]
+  have := hL.nonempty
+  obtain ⟨C, hCK⟩ := hK.elim_directed_cover
+    (fun C : {C : AddSubgroup X // C.IsCharacterReflexive ψ L} ↦ {y | v ∈ Coinvariants.ker
+      ((charTwist (L.pairingChar ψ y)⁻¹ τ).comp C.val.toSubgroup.subtype)})
+    (fun C ↦ isOpen_iff_mem_nhds.2 fun y hy ↦
+      (C.property.eventually_sub_mem_characterAnnihilator y).mono fun t ht ↦ by
+        rwa [charTwist_comp_subtype_congr τ ht])
+    (fun y _ ↦ have ⟨C, hC, hy⟩ := exists_mem_ker_comp hL hLψ (hv y)
+      Set.mem_iUnion.2 ⟨⟨C, hC⟩, hy⟩)
+    (fun C₁ C₂ ↦ have ⟨C, hC, h₁, h₂⟩ := hL.exists_ge_ge C₁.property C₂.property
+      ⟨⟨C, hC⟩, fun _ ↦ mono h₁, fun _ ↦ mono h₂⟩)
+  exact ⟨C, C.property, hCK⟩
 
 omit [IsTopologicalAddGroup Y] in
 /-- If a vector `v` fixed by `U` dies in the twisted coinvariants of `C` at a point `y` of `U^⊥`,
@@ -345,13 +344,11 @@ theorem exists_forall_sub_mem_coinvariantsKer_charTwist_inv {K : Set Y} (hK : Is
   -- One neighbourhood `D` of `0` serves all points of `K`.
   obtain ⟨D, hD, hDw⟩ : ∃ D ∈ 𝓝 (0 : Y), ∀ c ∈ K, ∃ u, ∀ y, y - c ∈ D →
       u - w y ∈ Coinvariants.ker (charTwist (L.pairingChar ψ y)⁻¹ τ) := by
-    let := IsTopologicalAddGroup.rightUniformSpace Y
-    have := isUniformAddGroup_of_addCommGroup (G := Y)
     choose! u hu using hw
-    obtain ⟨W, hW, h⟩ := lebesgue_number_lemma_nhds hK hu
-    rw [uniformity_eq_comap_nhds_zero_swapped, Filter.mem_comap] at hW
-    obtain ⟨D, hD, hDW⟩ := hW
-    exact ⟨D, hD, fun c hc ↦ (h c hc).elim fun z hz ↦ ⟨u z, fun y hy ↦ hz (hDW hy)⟩⟩
+    obtain ⟨D, hD, h⟩ := hK.lebesgue_number_lemma_nhds_zero hu
+    refine ⟨D, hD, fun c hc ↦ ?_⟩
+    obtain ⟨z, -, hz⟩ := h c hc
+    exact ⟨u z, fun y hy ↦ by simpa using hz (y - c) hy⟩
   obtain ⟨C, hC, hCD⟩ := hL.exists_characterAnnihilator_subset_of_mem_nhds hD
   choose! u hu using hDw
   -- For each of the finitely many cosets of `C^⊥` meeting `K`, choose a point `c` of `K` in it.

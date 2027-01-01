@@ -11,6 +11,7 @@ public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.Algebra.Module.Defs
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 
 /-!
 # Character sums averaged over subgroup translates
@@ -28,10 +29,9 @@ the thick-place contribution in Levent Alpöge's `Deduction.CharacterBalanceMove
 
 Summing instead over representatives of the cosets of `N` in a subgroup `K` of a commutative
 group, for a character trivial on `N`, gives the index `[K : N]` or zero according as the character
-is trivial on `K` or not (`MonoidHom.sum_quotient_subgroupOf_out`). Over a ring with zero divisors
-this holds if the values `χ g ≠ 1` differ from `1` by non-zero-divisors
-(`MonoidHom.sum_quotient_subgroupOf_out_of_mem_nonZeroDivisors`). This is the character sum of
-finite Fourier inversion over a subquotient `K / N`
+is trivial on `K` or not (`MonoidHom.sum_quotient_subgroupOf_out`), provided that the values
+`χ g ≠ 1` differ from `1` by non-zero-divisors, as they do over a domain. This is the character sum
+of finite Fourier inversion over a subquotient `K / N`
 (`MonoidHom.sum_sum_smul_quotient_subgroupOf_out`).
 -/
 
@@ -85,9 +85,9 @@ namespace MonoidHom
 `N`, the sum of `χ` over representatives of the cosets of `N` in `K` is `[K : N]` when `χ` is
 trivial on `K`, and `0` otherwise, provided that the values `χ g ≠ 1` on `K` differ from `1` by
 non-zero-divisors. -/
-theorem sum_quotient_subgroupOf_out_of_mem_nonZeroDivisors {G 𝕜 : Type*} [CommGroup G]
-    [CommRing 𝕜] (χ : G →* 𝕜) {K N : Subgroup G} [Fintype (K ⧸ N.subgroupOf K)]
-    (hN : ∀ g ∈ N, χ g = 1) (hχ : ∀ g ∈ K, χ g ≠ 1 → χ g - 1 ∈ nonZeroDivisors 𝕜)
+theorem sum_quotient_subgroupOf_out {G 𝕜 : Type*} [CommGroup G] [CommRing 𝕜] (χ : G →* 𝕜)
+    {K N : Subgroup G} [Fintype (K ⧸ N.subgroupOf K)] (hN : ∀ g ∈ N, χ g = 1)
+    (hχ : ∀ g ∈ K, χ g ≠ 1 → χ g - 1 ∈ nonZeroDivisors 𝕜)
     [Decidable (∀ g ∈ K, χ g = 1)] :
     ∑ b : K ⧸ N.subgroupOf K, χ (b.out : G) =
       if ∀ g ∈ K, χ g = 1 then (Fintype.card (K ⧸ N.subgroupOf K) : 𝕜) else 0 := by
@@ -101,25 +101,12 @@ theorem sum_quotient_subgroupOf_out_of_mem_nonZeroDivisors {G 𝕜 : Type*} [Com
   · simp [hK _ (Subtype.prop _)]
   · push Not at hK
     obtain ⟨g, hg, hg1⟩ := hK
-    -- Translating the sum by `g` multiplies it by `χ g`.
-    refine (mul_left_mem_nonZeroDivisors_eq_zero_iff (hχ g hg hg1)).1 ?_
-    have hg' : χ g = QuotientGroup.lift _ _ hN' ((⟨g, hg⟩ : K) : K ⧸ N.subgroupOf K) := by
-      rw [QuotientGroup.lift_mk, MonoidHom.comp_apply, Subgroup.coe_subtype]
     simp_rw [← hχ']
-    rw [sub_mul, one_mul, sub_eq_zero, hg', Finset.mul_sum]
-    simp_rw [← map_mul]
-    exact (Group.mulLeft_bijective _).sum_comp fun b ↦ QuotientGroup.lift _ _ hN' b
-
-/-- **Character sums over a subquotient, over a domain.** For a character `χ` of a commutative group
-trivial on `N`, the sum of `χ` over representatives of the cosets of `N` in `K` is `[K : N]` when
-`χ` is trivial on `K`, and `0` otherwise. -/
-theorem sum_quotient_subgroupOf_out {G 𝕜 : Type*} [CommGroup G] [CommRing 𝕜] [IsDomain 𝕜]
-    (χ : G →* 𝕜) {K N : Subgroup G} [Fintype (K ⧸ N.subgroupOf K)] (hN : ∀ g ∈ N, χ g = 1)
-    [Decidable (∀ g ∈ K, χ g = 1)] :
-    ∑ b : K ⧸ N.subgroupOf K, χ (b.out : G) =
-      if ∀ g ∈ K, χ g = 1 then (Fintype.card (K ⧸ N.subgroupOf K) : 𝕜) else 0 :=
-  χ.sum_quotient_subgroupOf_out_of_mem_nonZeroDivisors hN fun _ _ h ↦
-    mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.2 h)
+    refine (Additive.toMul.sum_comp _).symm.trans <|
+      AddChar.sum_eq_zero_of_sub_one_mem_nonZeroDivisors
+        (φ := AddChar.toAddMonoidHomEquiv.symm (QuotientGroup.lift _ _ hN').toAdditive)
+        (b := Additive.ofMul ((⟨g, hg⟩ : K) : K ⧸ N.subgroupOf K)) ?_
+    simpa using hχ g hg hg1
 
 /-- **Finite Fourier inversion at the identity.** Let `c` be a pairing of commutative groups `P` and
 `Q`, and let `N_P ≤ K_P` and `N_Q ≤ K_Q` be pairs of subgroups of finite index such that `c` is
@@ -143,7 +130,7 @@ theorem sum_sum_smul_quotient_subgroupOf_out {k E P Q : Type*} [CommRing k] [Add
     rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
     exact ⟨h₃ _ a.out.property, fun h q hq ↦ h₁ _ h q hq⟩
   rw [Finset.sum_comm]
-  simp_rw [← Finset.sum_smul, sum_quotient_subgroupOf_out_of_mem_nonZeroDivisors _
+  simp_rw [← Finset.sum_smul, sum_quotient_subgroupOf_out _
     (h₂ _ (Subtype.prop _)) (hc _ (Subtype.prop _)), hone, ite_smul, zero_smul,
     Finset.sum_ite_eq' Finset.univ (1 : KP ⧸ NP.subgroupOf KP), Finset.mem_univ, ite_true,
     Nat.cast_smul_eq_nsmul]

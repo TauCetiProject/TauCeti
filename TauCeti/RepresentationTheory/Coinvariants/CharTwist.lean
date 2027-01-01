@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Coinvariants
+public import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # The coinvariant kernel of a character twist
@@ -144,29 +145,34 @@ theorem apply_mem_coinvariantsKer_charTwist_inv_iff {θ θ' : N →* kˣ} {g : G
 variable {θ : N →* kˣ} {H : Subgroup G}
   (hθ : ∀ h ∈ H, ∀ n, θ (MulAut.conjNormal h n) = θ n)
 
+/-- The coinvariant kernel of the twist by `θ⁻¹` of the restriction of `ρ` to `N`, as a
+subrepresentation of the restriction of `ρ` to a subgroup `H` whose elements fix `θ`. -/
+private noncomputable def twistedCoinvariantsKer : Subrepresentation (ρ.comp H.subtype) where
+  toSubmodule := Coinvariants.ker (charTwist θ⁻¹ (ρ.comp N.subtype))
+  apply_mem_toSubmodule h _ hv :=
+    (ρ.apply_mem_coinvariantsKer_charTwist_inv_iff fun n ↦ (hθ h h.property n).symm).2 hv
+
 /-- **The twisted coinvariants** `V_{N,θ}` of a representation of `G`, for a character `θ` of a
 normal subgroup `N`, as a representation of a subgroup `H` whose elements fix `θ`. For `θ = 1` this
 is the restriction to `H` of Mathlib's `Representation.toCoinvariants`. -/
 noncomputable def toTwistedCoinvariants :
     Representation k H (Coinvariants (charTwist θ⁻¹ (ρ.comp N.subtype))) :=
-  quotient (ρ.comp H.subtype) _ fun h _ hv ↦
-    (ρ.apply_mem_coinvariantsKer_charTwist_inv_iff fun n ↦ (hθ h h.property n).symm).2 hv
+  (ρ.twistedCoinvariantsKer hθ).quotient
 
 /-- The quotient map from the restriction of `ρ` to `H` to the twisted coinvariants. -/
 noncomputable def toTwistedCoinvariantsMkQ :
-    IntertwiningMap (ρ.comp H.subtype) (ρ.toTwistedCoinvariants hθ) where
-  __ := Coinvariants.mk _
-  isIntertwining' _ := rfl
+    IntertwiningMap (ρ.comp H.subtype) (ρ.toTwistedCoinvariants hθ) :=
+  (ρ.twistedCoinvariantsKer hθ).mkQ
 
 @[simp]
 theorem toTwistedCoinvariantsMkQ_apply (v : V) :
     ρ.toTwistedCoinvariantsMkQ hθ v = Coinvariants.mk _ v :=
-  (rfl)
+  congrFun (Subrepresentation.coe_mkQ _) v
 
 /-- The quotient map to the twisted coinvariants is surjective. -/
 theorem toTwistedCoinvariantsMkQ_surjective :
     Function.Surjective (ρ.toTwistedCoinvariantsMkQ hθ) :=
-  Coinvariants.mk_surjective _
+  (ρ.twistedCoinvariantsKer hθ).mkQ_surjective
 
 @[simp]
 theorem toTwistedCoinvariants_apply_mk (h : H) (v : V) :
@@ -188,28 +194,25 @@ variable {ρ} in
 noncomputable def toTwistedCoinvariantsLift {W : Type*} [AddCommGroup W] [Module k W]
     {σ : Representation k H W} (f : IntertwiningMap (ρ.comp H.subtype) σ)
     (hf : ∀ (n : N) v, f (ρ n v) = (θ n : k) • f v) :
-    IntertwiningMap (ρ.toTwistedCoinvariants hθ) σ where
-  __ := Submodule.liftQ _ f.toLinearMap <| coinvariantsKer_charTwist_inv_le_iff.2 fun n v ↦ by
+    IntertwiningMap (ρ.toTwistedCoinvariants hθ) σ :=
+  (ρ.twistedCoinvariantsKer hθ).liftQ f <| coinvariantsKer_charTwist_inv_le_iff.2 fun n v ↦ by
     simp [hf]
-  isIntertwining' h := LinearMap.ext fun x ↦ by
-    obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ x
-    exact IntertwiningMap.isIntertwining _ _ f h v
 
 @[simp]
 theorem toTwistedCoinvariantsLift_apply_mk {W : Type*} [AddCommGroup W] [Module k W]
     {σ : Representation k H W} (f : IntertwiningMap (ρ.comp H.subtype) σ)
     (hf : ∀ (n : N) v, f (ρ n v) = (θ n : k) • f v) (v : V) :
     toTwistedCoinvariantsLift hθ f hf (Coinvariants.mk _ v) = f v :=
-  (rfl)
+  Subrepresentation.liftQ_mk _ f _ v
 
 /-- Two maps of representations out of the twisted coinvariants agree if they agree on classes. -/
 @[ext high]
 theorem toTwistedCoinvariants_hom_ext {W : Type*} [AddCommGroup W] [Module k W]
     {σ : Representation k H W} {f f' : IntertwiningMap (ρ.toTwistedCoinvariants hθ) σ}
     (h : ∀ v, f (Coinvariants.mk _ v) = f' (Coinvariants.mk _ v)) : f = f' :=
-  DFunLike.ext _ _ fun x ↦ by
-    obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ x
-    exact h v
+  have h' : f.comp (ρ.toTwistedCoinvariantsMkQ hθ) = f'.comp (ρ.toTwistedCoinvariantsMkQ hθ) :=
+    DFunLike.ext _ _ fun v ↦ by simpa using h v
+  (ρ.twistedCoinvariantsKer hθ).quotient_hom_ext h'
 
 end Normal
 

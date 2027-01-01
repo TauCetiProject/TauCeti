@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Coinvariants.CharTwist
-public import TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibres
+public import TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibres.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 import TauCeti.RepresentationTheory.Coinduced.Reciprocity
 
@@ -31,8 +31,8 @@ the coinvariants `V_N`, and we obtain the exact sequence
 of Bernstein and Zelevinsky. No finiteness condition is imposed on `V`.
 
 The class of `ρ g v` in `V_{N,θ}` vanishes exactly when `v` dies in the fibre of `V` at `q g`, so
-the results of `TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibres` apply: the support
-of a vector is compact, a vector is determined by its fibres, and a function in the compact
+the results of `TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibres.Basic` apply: the
+support of a vector is compact, a vector is determined by its fibres, and a function in the compact
 induction defines a locally constant family of classes with compact support, which comes from a
 vector.
 
@@ -338,11 +338,6 @@ theorem coinvariantsKerEquivCompactInduction_apply_apply
   rw [coinvariantsKerEquivCompactInduction, IntertwiningMap.coe_ofBijective,
     coe_kerToCompactInduction_apply, toCoind_apply_apply]
 
-private theorem exists_coinvariantsKerEquivCompactInduction_eq
-    (f : (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction.toSubmodule) :
-    ∃ v, h.coinvariantsKerEquivCompactInduction ρ hL hq v = f :=
-  ⟨_, (h.coinvariantsKerEquivCompactInduction ρ hL hq).apply_symm_apply f⟩
-
 /-- If the orbit of `θ` consists of the nonzero points of `Y`, the embedding of the compact
 induction `c-Ind_H^G V_{N,θ}` into `V`. It sends a function `f` to the vector `v` of the kernel of
 `V → V_N` with `[ρ g v] = f g` for all `g`. -/
@@ -366,7 +361,7 @@ theorem mk_apply_compactInductionToRep
     (f : (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction.toSubmodule) (g : G) :
     Coinvariants.mk (charTwist θ⁻¹ (ρ.comp N.subtype))
       (ρ g (h.compactInductionToRep ρ hL hq f)) = f.val.val g := by
-  obtain ⟨v, rfl⟩ := h.exists_coinvariantsKerEquivCompactInduction_eq ρ hL hq f
+  obtain ⟨v, rfl⟩ := EquivLike.surjective (h.coinvariantsKerEquivCompactInduction ρ hL hq) f
   rw [compactInductionToRep_coinvariantsKerEquivCompactInduction,
     coinvariantsKerEquivCompactInduction_apply_apply]
 
@@ -383,7 +378,7 @@ theorem exact_compactInductionToRep_toCoinvariantsMkQ :
   refine (Coinvariants.mk_eq_zero (ρ.comp N.subtype)).trans ⟨fun hv ↦ ⟨_,
     h.compactInductionToRep_coinvariantsKerEquivCompactInduction ρ hL hq ⟨v, hv⟩⟩, ?_⟩
   rintro ⟨f, rfl⟩
-  obtain ⟨v, rfl⟩ := h.exists_coinvariantsKerEquivCompactInduction_eq ρ hL hq f
+  obtain ⟨v, rfl⟩ := EquivLike.surjective (h.coinvariantsKerEquivCompactInduction ρ hL hq) f
   rw [compactInductionToRep_coinvariantsKerEquivCompactInduction]
   exact v.property
 

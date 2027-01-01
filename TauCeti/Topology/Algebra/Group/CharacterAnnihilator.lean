@@ -57,9 +57,11 @@ smooth Stone–von Neumann theorem.
   annihilators reverses the inclusions into a character-reflexive subgroup.
 * `AddSubgroup.IsCharacterReflexive.finite_quotient`: the subquotients of character-reflexive
   subgroups are finite.
-* `LinearMap.HasCharacterReflexiveSubgroups.exists_ge_ge`,
+* `LinearMap.HasCharacterReflexiveSubgroups.nonempty`,
+  `LinearMap.HasCharacterReflexiveSubgroups.exists_ge_ge`,
   `LinearMap.HasCharacterReflexiveSubgroups.exists_mem`: with enough character-reflexive subgroups,
-  they form a directed family, which covers the `v` with `ψ (L v w) = 1` for all `w` near `0`.
+  they form a nonempty directed family, which covers the `v` with `ψ (L v w) = 1` for all `w` near
+  `0`.
 * `LinearMap.HasCharacterReflexiveSubgroups.eq_zero_of_forall_apply_eq_one`: with enough
   character-reflexive subgroups, the characters `v ↦ ψ (L v w)` separate the points of a T1
   space `V`.
@@ -217,6 +219,13 @@ theorem HasCharacterReflexiveSubgroups.eq_zero_of_forall_apply_eq_one [T1Space V
   by_contra h
   obtain ⟨U, hU, hUv⟩ := hL.exists_subset_of_mem_nhds (isOpen_compl_singleton.mem_nhds (Ne.symm h))
   exact hUv (hU.mem_iff.2 fun w _ ↦ hv w) rfl
+
+/-- With enough character-reflexive subgroups, there is at least one. -/
+theorem HasCharacterReflexiveSubgroups.nonempty {L : V →ₗ[R] W →ₗ[R] R} {ψ : AddChar R M}
+    (hL : L.HasCharacterReflexiveSubgroups ψ) :
+    Nonempty {U : AddSubgroup V // U.IsCharacterReflexive ψ L} :=
+  have ⟨U, hU, _⟩ := hL.exists_subset_of_mem_nhds Filter.univ_mem
+  ⟨⟨U, hU⟩⟩
 
 /-- With enough character-reflexive subgroups, any two of them lie in a third. -/
 theorem HasCharacterReflexiveSubgroups.exists_ge_ge {L : V →ₗ[R] W →ₗ[R] R} {ψ : AddChar R M}

@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-import TauCeti.Data.Nat.Cast.Prime
+import TauCeti.Algebra.Ring.SubOnePow
 import TauCeti.RingTheory.RootsOfUnity.Connected
 
 /-!
@@ -41,7 +41,7 @@ theorem existsUnique_compAddMonoidHom {p : ℕ} [Fact p.Prime] {R M : Type*} [Co
   have hχpow (x : M) : χ x ^ p = 1 := by
     rw [← χ.map_nsmul_eq_pow, hM, χ.map_zero_eq_one]
   have hp : IsUnit (p : R) :=
-    TauCeti.isUnit_natCast_of_pow_eq_one_of_isUnit_sub_one Fact.out (hψpow 1) hψ
+    (Fact.out : p.Prime).isUnit_natCast_of_pow_eq_one (k := 1) (by simpa using hψpow 1) hψ
   have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
   obtain ⟨I, hI⟩ := Ideal.exists_maximal R
   let q := Ideal.Quotient.mk I

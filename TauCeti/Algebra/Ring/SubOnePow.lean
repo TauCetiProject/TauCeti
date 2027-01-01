@@ -51,6 +51,7 @@ nilpotent, this shows that the powers `x ^ (p ^ n * (q - 1))` eventually equal `
 * `Nat.Prime.dvd_sub_pow_iff_dvd_pow_sub_pow`: for commuting `x` and `y`,
   `(p : A) ∣ (x - y) ^ p ^ k ↔ (p : A) ∣ x ^ p ^ k - y ^ p ^ k`.
 * `Nat.Prime.dvd_sub_one_pow_of_pow_eq_one`: `(p : A) ∣ (x - 1) ^ p ^ k` when `x ^ p ^ k = 1`.
+* `Nat.Prime.isUnit_natCast_of_pow_eq_one`: if moreover `x - 1` is a unit, then so is `p`.
 * `TauCeti.exists_one_add_pow_prime_eq`: for a prime `p`,
   `(1 + x) ^ p = 1 + p x + x ^ p + p x ^ 2 w` for some `w`.
 * `TauCeti.exists_one_add_pow_prime_eq_of_sq_eq_nsmul`: for a prime `p > 3`, if
@@ -84,6 +85,12 @@ theorem Nat.Prime.dvd_sub_pow_iff_dvd_pow_sub_pow (hp : p.Prime) {x y : A} (h : 
 theorem Nat.Prime.dvd_sub_one_pow_of_pow_eq_one (hp : p.Prime) {x : A} {k : ℕ}
     (hx : x ^ p ^ k = 1) : (p : A) ∣ (x - 1) ^ p ^ k :=
   (hp.dvd_sub_pow_iff_dvd_pow_sub_pow (Commute.one_right x) k).2 (by simp [hx])
+
+/-- If `x ^ p ^ k = 1` in a ring, for a prime `p`, and `x - 1` is a unit, then `p` is a unit. -/
+theorem Nat.Prime.isUnit_natCast_of_pow_eq_one (hp : p.Prime) {x : A} {k : ℕ}
+    (hx : x ^ p ^ k = 1) (h : IsUnit (x - 1)) : IsUnit (p : A) := by
+  obtain ⟨c, hc⟩ := hp.dvd_sub_one_pow_of_pow_eq_one hx
+  exact ((Nat.cast_commute p c).isUnit_mul_iff.1 (hc ▸ h.pow _)).1
 
 namespace TauCeti
 

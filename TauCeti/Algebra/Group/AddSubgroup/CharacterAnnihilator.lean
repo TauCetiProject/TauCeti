@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Module.LinearMap.Basic
 public import Mathlib.LinearAlgebra.BilinearMap
 public import TauCeti.Algebra.Group.AddChar.Basic
 import Mathlib.GroupTheory.Perm.Cycle.Type
+import TauCeti.Algebra.Ring.SubOnePow
 import TauCeti.Data.Nat.Cast.Prime
 
 /-!
@@ -125,10 +126,10 @@ theorem isUnit_card_quotient_of_forall_notMem {A : Type*} [CommRing A]
     rwa [hc, ← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf,
       Multiplicative.mem_toSubgroup] at h1
   obtain ⟨y, hy, hy'⟩ := h _ hx
-  refine TauCeti.isUnit_natCast_of_pow_eq_one_of_isUnit_sub_one hp ?_ (hψ _ hy)
+  refine hp.isUnit_natCast_of_pow_eq_one (k := 1) ?_ (hψ _ hy)
   have h1 := hy' _ hxp
   rw [← L.pairingChar_apply, map_pow, pairingChar_apply] at h1
-  rw [← Units.val_pow_eq_pow_val, h1, Units.val_one]
+  rw [pow_one, ← Units.val_pow_eq_pow_val, h1, Units.val_one]
 
 end LinearMap
 
