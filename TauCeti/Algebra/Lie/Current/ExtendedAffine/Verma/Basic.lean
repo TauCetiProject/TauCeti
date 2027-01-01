@@ -325,6 +325,14 @@ theorem smoothModules_extendedVermaModule :
   (smoothModules _).prop_of_epi (ModuleCat.ofHom (Submodule.factor h))
     (smoothModules_quotient_extendedOrderLeftIdeal Φ hΦ hΦs a 1)
 
+variable (Φ hΦ hΦs a χ δ) in
+/-- **The extended Verma module is smooth** for the left ideals `I'_n` of natural orders, the family
+defining the completion `Û'`, which acts on it by `TauCeti.ModuleTower.limSmul`. -/
+theorem smoothModules_natCast_extendedVermaModule :
+    smoothModules (fun n : ℕ ↦ extendedOrderLeftIdeal Φ hΦ hΦs a n) (ModuleCat.of UK' M) :=
+  (smoothModules_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a).ge _
+    (smoothModules_extendedVermaModule Φ hΦ hΦs a χ δ)
+
 /-! ### The grading by the degree element -/
 
 section Grading
