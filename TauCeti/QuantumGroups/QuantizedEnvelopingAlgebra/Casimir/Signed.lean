@@ -127,6 +127,7 @@ variable (hq : IsGenericQuantumParameter q) {φ : X → ℤ} (hφ : D.IsCasimirE
 
 /-- On the twist by `σ` of a type-1 weight module `M`, `Ω^σ` is the quantum Casimir operator `Ω` of
 `M`. The hypotheses are on the twist; those on `M` follow. -/
+@[simp]
 theorem signedCasimirOperator_toSignTwist (hM : IsSignedWeightModule D q (SignTwist D q σ M) σ)
     (hfin : IsPositiveLocallyFinite D q (SignTwist D q σ M)) (m : M) :
     signedCasimirOperator hq hM hfin hφ (toSignTwist D q σ M m) =

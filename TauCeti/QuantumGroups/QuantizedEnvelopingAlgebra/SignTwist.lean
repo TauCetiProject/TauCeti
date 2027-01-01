@@ -192,8 +192,20 @@ product. -/
     hom_ext (by simp) (by simp) (by simp [mul_comm])
   exact DFunLike.congr_fun h u
 
+/-- The diagonal scaling of the generators by the signs `σ(dᵢ hᵢ)` is an involution. With this
+lemma, `simp` still proves `τ_σ(τ_σ(x⁺)) = x⁺` after rewriting with `signTwist_positiveHalf`. -/
+@[simp]
+theorem halfScale_sign_halfScale_sign (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    halfScale _ _ (fun i => ((σ (.ofAdd (D.simpleTorus i)) : ℤ) : K))
+      (halfScale _ _ (fun i => ((σ (.ofAdd (D.simpleTorus i)) : ℤ) : K)) x) = x := by
+  rw [← AlgHom.comp_apply, halfScale_comp_halfScale,
+    show ((fun i => ((σ (.ofAdd (D.simpleTorus i)) : ℤ) : K)) *
+      fun i => ((σ (.ofAdd (D.simpleTorus i)) : ℤ) : K)) = 1 from
+        funext fun _ => Int.cast_units_mul_self _, halfScale_one, AlgHom.id_apply]
+
 /-- On the positive half, the sign twist is the diagonal scaling of the generators by the signs
 `σ(dᵢ hᵢ)`. -/
+@[simp]
 theorem signTwist_positiveHalf (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
     signTwist D q σ (positiveHalf D q x) = positiveHalf D q
       (halfScale _ _ (fun i => ((σ (.ofAdd (D.simpleTorus i)) : ℤ) : K)) x) := by
