@@ -41,7 +41,7 @@ requires.
 ## Main results
 
 * `AnalyticAt.semianalyticAt_setOf_eventually_apply_add_smul_eq_zero`: the incidence set is
-  semianalytic.
+  semianalytic at every pair based at a point of analyticity.
 * `AnalyticOnNhd.isMeagre_setOf_exists_eventually_apply_add_smul_eq_zero`,
   `AnalyticOnNhd.isMeagre_setOf_exists_eventually_apply_add_smul_eq_zero_of_isPreconnected`:
   Lemma 3, the singular directions form a meagre set.
@@ -51,16 +51,17 @@ requires.
 
 ## Proof of Lemma 3
 
-We follow Łojasiewicz. Normalize the directions off the nowhere dense hyperplane `ℓ = 0` by
-`ℓ v = 1`. The normalized incidence set is semianalytic, hence covered by countably many analytic
-charts of analytic submanifolds. Along the parametrization `y ↦ (g y, h y)` of one chart, the swept
-map `(y, t) ↦ g y + t • h y` takes values in the zero set of `f`, which has empty interior, so its
-rank is less than the dimension of the space. Since `h y` is transverse to the range of the
-derivative of `h`, the Lefschetz–Whitehead estimate `HasFDerivAt.finrank_range_lt_of_infinite`
-(Lemma 2) bounds the rank of `h` by the dimension minus two. The cone `(y, t) ↦ t • h y` therefore
-has rank less than the dimension, and its image, which contains every singular direction of the
-chart off `ℓ = 0`, is meagre by Sard's theorem (Lemma 1,
-`TauCeti.isMeagre_image_criticalPoints_of_isFredholm`).
+The argument is Łojasiewicz's, except for the normalization of the directions: the source takes unit
+vectors, while here they are normalized by `ℓ v = 1` off the nowhere dense hyperplane `ℓ = 0` of a
+nonzero linear functional `ℓ`. The normalized incidence set is semianalytic at each of its points,
+hence covered by countably many analytic charts of analytic submanifolds. Along the parametrization
+`y ↦ (g y, h y)` of one chart, the swept map `(y, t) ↦ g y + t • h y` takes values in the zero set
+of `f`, which has empty interior, so its rank is less than the dimension of the space. Since `ℓ` is
+constant along `h`, the direction `h y` is transverse to the range of the derivative of `h`, so the
+Lefschetz–Whitehead estimate `HasFDerivAt.finrank_range_lt_of_infinite` (Lemma 2) bounds the rank of
+`h` by the dimension minus two. The cone `(y, t) ↦ t • h y` therefore has rank less than the
+dimension, and its image, which contains every singular direction of the chart off `ℓ = 0`, is
+meagre by Sard's theorem (Lemma 1, `TauCeti.isMeagre_image_criticalPoints_of_isFredholm`).
 
 ## References
 
@@ -393,7 +394,8 @@ variable [FiniteDimensional ℝ E]
 of a set `G i` and vanishing near no point of it, the directions that are nonsingular for every
 `f i` at every point of `G i` form a residual set. -/
 theorem setOf_forall_forall_not_eventually_apply_add_smul_eq_zero_mem_residual {ι : Type*}
-    [Countable ι] {f : ι → E → F} {G : ι → Set E} (hf : ∀ i, AnalyticOnNhd ℝ (f i) (G i))
+    [Countable ι] {F : ι → Type*} [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace ℝ (F i)]
+    {f : ∀ i, E → F i} {G : ι → Set E} (hf : ∀ i, AnalyticOnNhd ℝ (f i) (G i))
     (h0 : ∀ i, ∀ x ∈ G i, ¬ f i =ᶠ[𝓝 x] 0) :
     {v : E | ∀ i, ∀ u ∈ G i, ¬ ∀ᶠ ξ in 𝓝 (0 : ℝ), f i (u + ξ • v) = 0} ∈ residual E := by
   have h : (⋃ i, {v : E | ∃ u ∈ G i, ∀ᶠ ξ in 𝓝 (0 : ℝ), f i (u + ξ • v) = 0})ᶜ ∈ residual E :=
@@ -407,7 +409,8 @@ theorem setOf_forall_forall_not_eventually_apply_add_smul_eq_zero_mem_residual {
 every point of a set `G i` and vanishing near no point of it, the directions that are nonsingular
 for every `f i` at every point of `G i` are dense. -/
 theorem dense_setOf_forall_forall_not_eventually_apply_add_smul_eq_zero {ι : Type*} [Countable ι]
-    {f : ι → E → F} {G : ι → Set E} (hf : ∀ i, AnalyticOnNhd ℝ (f i) (G i))
+    {F : ι → Type*} [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace ℝ (F i)]
+    {f : ∀ i, E → F i} {G : ι → Set E} (hf : ∀ i, AnalyticOnNhd ℝ (f i) (G i))
     (h0 : ∀ i, ∀ x ∈ G i, ¬ f i =ᶠ[𝓝 x] 0) :
     Dense {v : E | ∀ i, ∀ u ∈ G i, ¬ ∀ᶠ ξ in 𝓝 (0 : ℝ), f i (u + ξ • v) = 0} :=
   dense_of_mem_residual
