@@ -23,6 +23,9 @@ ideles.
 
 This is the adelic form of the local construction `Continuous.normCharacterDet`.
 
+The complex-valued character `HeckeCharacter.compDet n (quadraticHeckeCharacter F E)` pulls
+back the quadratic Hecke character along the determinant.
+
 ## Main definitions
 
 * `TauCeti.ClassFieldTheory.quadraticIdeleCharacterDet F E n`: the character `g ↦ η_{E/F}(det g)`
@@ -34,8 +37,9 @@ This is the adelic form of the local construction `Continuous.normCharacterDet`.
   `η_{E/F}(det g)`.
 * `TauCeti.ClassFieldTheory.quadraticIdeleCharacterDet_map`: the character is trivial on
   `GL_n(F)`.
-* `TauCeti.ClassFieldTheory.compDet_quadraticHeckeCharacter_eq_one_iff`: the complex character
-  is trivial precisely when the determinant class is a norm.
+* `TauCeti.ClassFieldTheory.compDet_quadraticHeckeCharacter_eq_one_iff`: the complex-valued
+  determinant character takes the value `1` at `g` exactly when the idele class of `det g` is a
+  norm from `E`.
 
 ## References
 
