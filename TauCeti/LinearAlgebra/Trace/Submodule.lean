@@ -159,7 +159,8 @@ theorem trace_eq_zero_of_isInternal_of_mapsTo_ne {R M ι : Type*} [CommSemiring 
   -- As `M` is finite, finitely many of the projections `p i` add up to the identity.
   let T := s.biUnion fun x ↦ (DirectSum.decompose N x).support
   have hT : ∑ i ∈ T, p i = LinearMap.id := ext_on hs fun x hx ↦ by
-    rw [LinearMap.sum_apply, LinearMap.id_apply, ← Finset.sum_subset (Finset.subset_biUnion_of_mem _ hx)]
+    rw [LinearMap.sum_apply, LinearMap.id_apply,
+      ← Finset.sum_subset (Finset.subset_biUnion_of_mem _ hx)]
     · exact DirectSum.sum_support_decompose N x
     · exact fun i _ hi ↦ by rw [hp, DFinsupp.notMem_support_iff.mp hi, ZeroMemClass.coe_zero]
   have hpf (i : ι) : p i * (f * p i) = 0 := ext fun x ↦ by

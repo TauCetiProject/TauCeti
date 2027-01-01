@@ -107,7 +107,8 @@ private theorem exists_ne_zero_forall_separatingLeft_baseChangeCocharacter {R H 
     (Multiplicative.ofAdd '' {n | n < 0}) (by
       rintro _ ⟨n, hn, rfl⟩
       rw [← ofAdd_neg]
-      exact Derivation.separatingLeft_domRestrict₁₂_killingForm_of_baseChange π (πS L) (hπ L) (hL n hn))
+      exact Derivation.separatingLeft_domRestrict₁₂_killingForm_of_baseChange π (πS L)
+        (hπ L) (hL n hn))
   refine ⟨a, ha, fun S _ _ hS n hn ↦ ?_⟩
   rw [ofAdd_neg]
   exact hκ S hS (πS S) (hπ S) _ ⟨n, hn, rfl⟩

@@ -16,8 +16,8 @@ public import TauCeti.Algebra.Lie.Hom
 public import TauCeti.LinearAlgebra.Basis.Semilinear
 public import TauCeti.LinearAlgebra.Complex.RealForm
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
+import TauCeti.Algebra.Lie.Killing.BaseChange
 import TauCeti.Algebra.Lie.Killing.Basic
-import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.Semilinear
 
 /-!
@@ -249,23 +249,11 @@ theorem complexBasis_repr_map (x : L) (i : ι) :
 real basis of `𝔲` the matrix of `ad X ∘ ad Y` for `X, Y ∈ 𝔲` is the same over `ℝ` and over `ℂ`. -/
 theorem killingForm_realForm (x y : hτ.realForm) :
     (killingForm ℝ hτ.realForm x y : ℂ) = killingForm ℂ L x y := by
-  by_cases hfin : ¬FiniteDimensional ℝ hτ.realForm
-  · have hL : ¬FiniteDimensional ℂ L := fun _ ↦ hfin <| by
-      have : FiniteDimensional ℝ L := Module.Finite.trans ℂ L
-      infer_instance
-    rw [killingForm_apply_apply, killingForm_apply_apply,
-      TauCeti.LinearMap.trace_eq_zero_of_not_finite hfin,
-      TauCeti.LinearMap.trace_eq_zero_of_not_finite hL, LinearMap.zero_apply, LinearMap.zero_apply,
-      Complex.ofReal_zero]
-  rw [not_not] at hfin
   -- Transport along real-form descent, then use the base-change formula for the Killing form.
   rw [← one_smul ℂ (x : L), ← one_smul ℂ (y : L), ← complexificationEquiv_tmul,
     ← complexificationEquiv_tmul, LieAlgebra.killingForm_of_equiv_apply]
-  -- The Killing form is the trace form of the adjoint representation.
-  change ((LieModule.traceForm ℝ hτ.realForm hτ.realForm x y : ℝ) : ℂ) =
-    LieModule.traceForm ℂ (ℂ ⊗[ℝ] hτ.realForm) (ℂ ⊗[ℝ] hτ.realForm) (1 ⊗ₜ x) (1 ⊗ₜ y)
-  rw [LieModule.traceForm_baseChange, LinearMap.BilinForm.baseChange_tmul, one_mul,
-    Algebra.smul_def, mul_one, Complex.coe_algebraMap]
+  rw [killingForm_baseChange, LinearMap.BilinForm.baseChange_tmul, one_mul, Algebra.smul_def,
+    mul_one, Complex.coe_algebraMap]
 
 end IsLieConjugation
 

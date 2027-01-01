@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.TraceForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 public import TauCeti.LinearAlgebra.BilinearMap.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 import TauCeti.Algebra.Lie.Killing.BaseChange
 import TauCeti.LinearAlgebra.Trace.Submodule
 import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
@@ -35,12 +36,12 @@ positive characteristics.
   not inverse to each other are orthogonal for the Killing form.
 * `Derivation.killingForm_cotangentDualBaseChangeEquiv_tmul`: the Killing form of `G_S` is the base
   change of the Killing form of `G`.
-* `Derivation.separatingLeft_domRestrict₁₂_killingForm_baseChange_iff`: the same for the pairing of two weight
-  spaces, stated for left separation.
-* `Derivation.separatingLeft_domRestrict₁₂_killingForm_of_baseChange`: left separation descends along an injective
-  base change.
-* `Derivation.exists_ne_zero_forall_separatingLeft_domRestrict₁₂_killingForm`: left separation of the pairings
-  `𝔤_α × 𝔤_{-α}` spreads out from the generic fibre.
+* `Derivation.separatingLeft_domRestrict₁₂_killingForm_baseChange_iff`: the same for the pairing of
+  two weight spaces, stated for left separation.
+* `Derivation.separatingLeft_domRestrict₁₂_killingForm_of_baseChange`: left separation descends
+  along an injective base change.
+* `Derivation.exists_ne_zero_forall_separatingLeft_domRestrict₁₂_killingForm`: left separation of
+  the pairings `𝔤_α × 𝔤_{-α}` spreads out from the generic fibre.
 
 ## References
 
@@ -54,16 +55,14 @@ open TauCeti TensorProduct Module
 
 namespace Derivation
 
-universe u v
+section General
 
-variable {R S : Type u} {H : Type v} {M : Type*} [CommRing R] [CommRing S] [Algebra R S]
-  [CommRing H] [HopfAlgebra R H] [CommGroup M] [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Free R (Bialgebra.CotangentSpace R H)]
+variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+  [Module.Finite R (Bialgebra.CotangentSpace R H)]
 
-omit [Module.Free R (Bialgebra.CotangentSpace R H)] in
 /-- **Weight spaces of characters that are not inverse to each other are orthogonal** for the
 Killing form, over any commutative ring. -/
-theorem killingForm_eq_zero_of_mem_adjointWeightSpace
+theorem killingForm_eq_zero_of_mem_adjointWeightSpace {M : Type*} [CommGroup M]
     [Module.Projective R (Bialgebra.CotangentSpace R H)] {π : H →ₐc[R] MonoidAlgebra R M}
     {α β : M} (hαβ : α * β ≠ 1) {x y : Dual R (Bialgebra.CotangentSpace R H)}
     (hx : x ∈ adjointWeightSpace π α) (hy : y ∈ adjointWeightSpace π β) :
@@ -80,21 +79,25 @@ theorem killingForm_eq_zero_of_mem_adjointWeightSpace
 two tangent vectors, the Killing form of the Lie algebra of `S ⊗[R] H` takes the value
 `s * t * κ(x, y)`, where `κ` is the Killing form of the Lie algebra of `H`. -/
 @[simp]
-theorem killingForm_cotangentDualBaseChangeEquiv_tmul (s t : S)
+theorem killingForm_cotangentDualBaseChangeEquiv_tmul {S : Type*} [CommRing S] [Algebra R S]
+    [Module.Free R (Bialgebra.CotangentSpace R H)] (s t : S)
     (x y : Dual R (Bialgebra.CotangentSpace R H)) :
     killingForm S (Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H)))
         (cotangentDualBaseChangeEquiv R S H (s ⊗ₜ x))
         (cotangentDualBaseChangeEquiv R S H (t ⊗ₜ y)) =
       s * t * algebraMap R S
         (killingForm R (Dual R (Bialgebra.CotangentSpace R H)) x y) := by
-  let e : S ⊗[R] Dual R (Bialgebra.CotangentSpace R H) ≃ₗ⁅S⁆
-      Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H)) :=
-    { cotangentDualBaseChangeEquiv R S H with
-      map_lie' := cotangentDualBaseChangeEquiv_bracket _ _ }
-  -- `e` is `cotangentDualBaseChangeEquiv` together with its compatibility with the brackets.
-  have he (z) : cotangentDualBaseChangeEquiv R S H z = e z := rfl
-  rw [he, he, LieAlgebra.killingForm_of_equiv_apply, killingForm_baseChange,
+  rw [← cotangentDualBaseChangeLieEquiv_apply, ← cotangentDualBaseChangeLieEquiv_apply,
+    LieAlgebra.killingForm_of_equiv_apply, killingForm_baseChange,
     LinearMap.BilinForm.baseChange_tmul, Algebra.smul_def, mul_comm]
+
+end General
+
+universe u v
+
+variable {R S : Type u} {H : Type v} {M : Type*} [CommRing R] [CommRing S] [Algebra R S]
+  [CommRing H] [HopfAlgebra R H] [CommGroup M] [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Free R (Bialgebra.CotangentSpace R H)]
 
 section BaseChange
 
@@ -181,7 +184,8 @@ theorem exists_ne_zero_forall_separatingLeft_domRestrict₁₂_killingForm [IsDo
   · rintro ⟨x, hx⟩ -
     rw [adjointWeightSpace_baseChange π πS hπ, hW] at hx
     exact Subtype.ext (by simpa using hx)
-  · refine (separatingLeft_domRestrict₁₂_killingForm_baseChange_iff π πS hπ α α⁻¹).mpr (hS α hα S ?_)
+  · refine (separatingLeft_domRestrict₁₂_killingForm_baseChange_iff π πS hπ α α⁻¹).mpr
+      (hS α hα S ?_)
     rw [map_prod, IsUnit.prod_iff] at hu
     refine hu α (Finset.mem_filter.mpr ⟨?_, hα⟩)
     rw [Set.Finite.mem_toFinset, Set.mem_insert_iff, mem_nontrivialAdjointWeights]

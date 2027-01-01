@@ -57,8 +57,9 @@ out by `I`.
 
 ## Main declarations
 
-* `TauCeti.HopfIdeal.isBorelCandidate_parabolicDefiningHopfIdeal`: `P(λ)` is smooth, connected and
-  solvable if `Z(λ)` is solvable, over any field.
+* `TauCeti.HopfIdeal.isBorelCandidate_parabolicDefiningHopfIdeal`: for a cocharacter `λ` of
+  a smooth connected affine group over any field, `P(λ)` is smooth, connected and solvable if `Z(λ)`
+  is solvable.
 * `TauCeti.HopfIdeal.IsBorelCandidate.exists_isBorelOverAlgClosed_le_unipotentDefiningHopfIdeal`:
   a smooth connected solvable subgroup of `P(λ)` lies in a Borel subgroup of `G` that contains
   `U(λ)`, in any characteristic.

@@ -73,7 +73,8 @@ the kernel of `M' → M` is torsion, it vanishes wherever `M'` is free.
 * `LinearMap.exists_ne_zero_forall_lTensor_injective`: over a domain, an injective homomorphism
   of such modules stays injective after every base change that inverts a suitable nonzero scalar.
 * `LinearMap.SeparatingLeft.exists_ne_zero_forall_baseChange₂`: over a domain, a left-separating
-  pairing stays left-separating after every base change that inverts a suitable nonzero scalar.
+  pairing `M × N → L` with `N` and `L` finite stays left-separating after every base change that
+  inverts a suitable nonzero scalar.
 * `Module.exists_ne_zero_forall_free_tensorProduct`: over a domain, a finite module becomes free
   after every base change that inverts a suitable nonzero scalar.
 

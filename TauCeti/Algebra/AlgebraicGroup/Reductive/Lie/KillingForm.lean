@@ -27,8 +27,9 @@ closure.
 
 ## Main results
 
-* `TauCeti.reductiveCommHopfAlgProperty.separatingLeft_domRestrict₁₂_killingForm`: no nonzero vector of a weight
-  `α` of infinite order is orthogonal to the vectors of weight `-α` for the Killing form.
+* `TauCeti.reductiveCommHopfAlgProperty.separatingLeft_domRestrict₁₂_killingForm`: no nonzero
+  vector of a weight `α` of infinite order is orthogonal to the vectors of weight `-α` for the
+  Killing form.
 
 ## References
 
