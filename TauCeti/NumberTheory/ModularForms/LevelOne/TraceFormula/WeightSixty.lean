@@ -28,7 +28,8 @@ This file computes it from the Eichler–Selberg trace formula
   `P₆₀(t, n) = E₅₈(t, n)`, which are integers computed by iterating their recurrence
   (`TauCeti.dickson_eval_intCast`). So the trace is the image of a rational number
   (`TauCeti.trace_heckeTCuspLevelOne_eq_ratCast`, in every even weight `w + 2 ≥ 4`), and the kernel
-  checks a rational equality for it.
+  checks a rational equality for it, with the class numbers written as the double sums of
+  `Nat.hurwitzClassNumber_eq_sum_sum`.
 * `T_{2^j} = E_j(T₂, 2⁵⁹)` and the expansion of `X ^ j` in the `E_i` write the trace of `T₂ʲ`
   through those of `T₁, T₂, …, T_{2^j}` (`TauCeti.trace_pow_heckeTCuspLevelOne_eq_sum`), so the
   traces of the powers of `T₂` follow from the traces above and `dim S₆₀(SL(2, ℤ)) = 5`.
@@ -83,14 +84,18 @@ formula. -/
 @[simp]
 theorem trace_heckeTCuspLevelOne_sixty_two :
     LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 2) = -449691864 := by
-  exact_mod_cast trace_heckeTCuspLevelOne_sixty_eq_intCast 2 (-449691864) (by decide +kernel)
+  exact_mod_cast trace_heckeTCuspLevelOne_sixty_eq_intCast 2 (-449691864) <| by
+    simp only [Nat.hurwitzClassNumber_eq_sum_sum]
+    decide +kernel
 
 /-- **The trace of `T₄` on `S₆₀(SL(2, ℤ))` is `1738819379139544640`**, by the Eichler–Selberg
 trace formula. -/
 @[simp]
 theorem trace_heckeTCuspLevelOne_sixty_four :
     LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 4) = 1738819379139544640 := by
-  exact_mod_cast trace_heckeTCuspLevelOne_sixty_eq_intCast 4 1738819379139544640 (by decide +kernel)
+  exact_mod_cast trace_heckeTCuspLevelOne_sixty_eq_intCast 4 1738819379139544640 <| by
+    simp only [Nat.hurwitzClassNumber_eq_sum_sum]
+    decide +kernel
 
 /-- **The trace of `T₈` on `S₆₀(SL(2, ℤ))` is `-345163648945131266751137280`**, by the
 Eichler–Selberg trace formula. -/
@@ -98,7 +103,9 @@ Eichler–Selberg trace formula. -/
 theorem trace_heckeTCuspLevelOne_sixty_eight :
     LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 8) = -345163648945131266751137280 := by
   exact_mod_cast trace_heckeTCuspLevelOne_sixty_eq_intCast 8
-    (-345163648945131266751137280) (by decide +kernel)
+    (-345163648945131266751137280) <| by
+    simp only [Nat.hurwitzClassNumber_eq_sum_sum]
+    decide +kernel
 
 /-- **The trace of `T₁₆` on `S₆₀(SL(2, ℤ))` is `694835480494500010980166187386081280`**, by the
 Eichler–Selberg trace formula. -/
@@ -106,7 +113,9 @@ Eichler–Selberg trace formula. -/
 theorem trace_heckeTCuspLevelOne_sixty_sixteen :
     LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 16) = 694835480494500010980166187386081280 := by
   exact_mod_cast trace_heckeTCuspLevelOne_sixty_eq_intCast 16
-    694835480494500010980166187386081280 (by decide +kernel)
+    694835480494500010980166187386081280 <| by
+    simp only [Nat.hurwitzClassNumber_eq_sum_sum]
+    decide +kernel
 
 /-- **The trace of `T₃₂` on `S₆₀(SL(2, ℤ))` is
 `-1074522626525330530995966308544265757955293184`**, by the Eichler–Selberg trace formula. -/
@@ -115,7 +124,9 @@ theorem trace_heckeTCuspLevelOne_sixty_thirtyTwo :
     LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 32) =
       -1074522626525330530995966308544265757955293184 := by
   exact_mod_cast trace_heckeTCuspLevelOne_sixty_eq_intCast 32
-    (-1074522626525330530995966308544265757955293184) (by decide +kernel)
+    (-1074522626525330530995966308544265757955293184) <| by
+    simp only [Nat.hurwitzClassNumber_eq_sum_sum]
+    decide +kernel
 
 /-! ### The characteristic polynomial of `T₂` -/
 
