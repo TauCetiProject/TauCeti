@@ -271,7 +271,8 @@ private theorem separatedNhds_mk {p q : X × I} (hp : p ∉ reducedSuspensionLoc
   have h₃ : SeparatedNhds {p} {q} :=
     .of_finite (Set.finite_singleton p) (Set.finite_singleton q) (by simpa using hpq)
   obtain ⟨U, V, hU, hV, hpU, hqV, hUV⟩ := (h₁.union_right h₂).union_right h₃
-  have hLV : reducedSuspensionLocus X x₀ ⊆ V := fun z hz ↦ hqV (.inl hz)
+  have hLV : reducedSuspensionLocus X x₀ ⊆ V := fun z hz ↦
+    hqV (.inl (by simpa using mem_reducedSuspensionLocus.1 hz))
   have hUL {z} (hz : z ∈ U) : z ∉ reducedSuspensionLocus X x₀ :=
     fun h ↦ Set.disjoint_left.1 hUV hz (hLV h)
   -- Both open sets are unions of fibres of the projection, so their images are open.
@@ -289,17 +290,17 @@ private theorem separatedNhds_mk {p q : X × I} (hp : p ∉ reducedSuspensionLoc
   exact Set.disjoint_left.1 hUV hz (hV'.subset hzV)
 
 /-- The reduced suspension of a Hausdorff space is Hausdorff. -/
-instance instT2Space : T2Space (ReducedSuspension X x₀) where
-  t2 a b hab := by
-    obtain ⟨p, rfl⟩ := mk_surjective a
-    obtain ⟨q, rfl⟩ := mk_surjective b
-    have hpq : p ≠ q := fun h ↦ hab (congrArg mk h)
-    simp only [← Set.singleton_subset_iff]
-    by_cases hp : p ∈ reducedSuspensionLocus X x₀
-    · -- Not both points lie in the collapsed locus, which is sent to the basepoint.
-      have hq : q ∉ reducedSuspensionLocus X x₀ := fun hq ↦ hab (mk_eq_mk_iff.2 (.inr ⟨hp, hq⟩))
-      exact (separatedNhds_mk hq hpq.symm).symm
-    · exact separatedNhds_mk hp hpq
+instance instT2Space : T2Space (ReducedSuspension X x₀) := by
+  refine t2Space_iff_disjoint_nhds.2 fun a b hab ↦ ?_
+  obtain ⟨p, rfl⟩ := mk_surjective a
+  obtain ⟨q, rfl⟩ := mk_surjective b
+  have hpq : p ≠ q := fun h ↦ hab (congrArg mk h)
+  rw [← nhdsSet_singleton, ← nhdsSet_singleton, ← separatedNhds_iff_disjoint]
+  by_cases hp : p ∈ reducedSuspensionLocus X x₀
+  · -- Not both points lie in the collapsed locus, which is sent to the basepoint.
+    have hq : q ∉ reducedSuspensionLocus X x₀ := fun hq ↦ hab (mk_eq_mk_iff.2 (.inr ⟨hp, hq⟩))
+    exact (separatedNhds_mk hq hpq.symm).symm
+  · exact separatedNhds_mk hp hpq
 
 end Separation
 

@@ -82,7 +82,7 @@ elements, which may be empty.
   `ContinuousMap.isWeakHomotopyEquivalence_iff_forall_mappingPathFiber`: a map is `n`-connected,
   or a weak homotopy equivalence, exactly when its homotopy fibres are nonempty and
   `(n - 1)`-connected, or weakly contractible.
-* `ContinuousMap.IsNConnected.mappingPathFiberMap`: if `q` is `n`-connected, so is the map from the
+* `ContinuousMap.IsNConnected.mappingPathFiber_map`: if `q` is `n`-connected, so is the map from the
   homotopy fibre of `f ∘ q` to that of `f`.
 
 ## References
@@ -669,7 +669,7 @@ variable {E B K : Type u} [TopologicalSpace E] [TopologicalSpace B] [Topological
 `n`-connected, then for every map `f : B → K` and every point `k` of `K` the map
 `(e, γ) ↦ (q e, γ)` from the homotopy fibre of `f ∘ q` to that of `f` is `n`-connected: it is the
 base change of `q` along the source projection of the homotopy fibre of `f`, a fibration. -/
-theorem _root_.ContinuousMap.IsNConnected.mappingPathFiberMap (f : C(B, K)) (k : K)
+theorem _root_.ContinuousMap.IsNConnected.mappingPathFiber_map (f : C(B, K)) (k : K)
     {n : ℕ} (hq : q.IsNConnected n) :
     (map q (.id K) (ContinuousMap.id_comp (f.comp q)) (ContinuousMap.id_apply k) :
       C(MappingPathFiber (f.comp q) k, MappingPathFiber f k)).IsNConnected n := by
