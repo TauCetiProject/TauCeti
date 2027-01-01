@@ -16,9 +16,10 @@ import Mathlib.Analysis.Convex.Mul
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.Independence.CharacteristicFunction
+import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.PowSubExp
-import TauCeti.MeasureTheory.Integral.Bochner.Truncation
+import TauCeti.MeasureTheory.Function.L1Space.Truncation
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.Probability.InfinitelyDivisible.Exponent
@@ -40,8 +41,10 @@ characteristic functions of the convergent row sums.
 * `TauCeti.accompanyingCompoundPoisson`: the accompanying compound Poisson law of a finite
   family of laws.
 * `tendsto_prod_charFun_sub_charFun_accompanyingCompoundPoisson_of_sum_boundedDiffMoment_le`:
-  asymptotic equivalence of an infinitesimal array and its accompanying laws when the sum of the
-  bounded second moments of the symmetrized laws is bounded (Kallenberg, Proposition 7.11).
+  pointwise convergence to zero of the difference between the product of the marginal
+  characteristic functions and the accompanying law's characteristic function when the sums of
+  bounded second moments of the symmetrized laws are eventually bounded (adapted from Kallenberg,
+  Proposition 7.11).
 * `TauCeti.tendsto_prod_charFun_sub_charFun_accompanyingCompoundPoisson`: the case of convergent row
   sums, for which the sums of `boundedDiffMoment` over the rows are eventually bounded
   (`TauCeti.exists_eventually_sum_boundedDiffMoment_le`).
@@ -67,8 +70,8 @@ namespace TauCeti
 
 /-! ### Elementary comparisons -/
 
-/-- The expectation of a real random variable clipped to `[-1, 1]`, that is,
-`∫ x, clipUnit x ∂μ`. -/
+/-- The integral `∫ x, clipUnit x ∂μ`, which is the mean after clipping to `[-1, 1]`
+when `μ` is a probability law. -/
 def clippedMean (μ : Measure ℝ) : ℝ := ∫ x, clipUnit x ∂μ
 
 /-- Unfolding `clippedMean`. -/
@@ -90,8 +93,8 @@ theorem abs_clippedMean_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {ε : �
       rw [indicator_of_mem this]
       linarith [(abs_le.2 (clipUnit_mem_Icc x))]
     · have : x ∉ {x : ℝ | ε < |x|} := hx
-      rw [indicator_of_notMem this, add_zero]
-      exact (abs_clipUnit_le_abs x).trans (not_lt.1 hx)
+      rw [indicator_of_notMem this, add_zero, clipUnit_def]
+      exact (abs_max_min_le_abs zero_le_one x).trans (not_lt.1 hx)
   · rw [integral_add (integrable_const ε) ((integrable_const (1 : ℝ)).indicator hs),
       integral_indicator_const _ hs]
     simp
@@ -130,28 +133,32 @@ private theorem sq_clip_sub_center_le {μ : Measure ℝ} [IsProbabilityMeasure �
   set c := clippedMean μ
   have hf : Integrable (fun x ↦ clipUnit x - clipUnit y) μ :=
     integrable_clipUnit.sub (integrable_const _)
+  have hpt (x : ℝ) : (clipUnit x - clipUnit y) ^ 2 ≤ 4 * min 1 ((x - y) ^ 2) := by
+    have hlip : (clipUnit x - clipUnit y) ^ 2 ≤ (x - y) ^ 2 := by
+      simpa only [sq_abs] using
+        pow_le_pow_left₀ (abs_nonneg _) (abs_clipUnit_sub_clipUnit_le x y) 2
+    rcases le_total 1 ((x - y) ^ 2) with h | h
+    · rw [min_eq_left h]
+      have hbounded : |clipUnit x - clipUnit y| ≤ 2 :=
+        (abs_sub _ _).trans
+          (by linarith [abs_le.2 (clipUnit_mem_Icc x), abs_le.2 (clipUnit_mem_Icc y)])
+      rw [← sq_abs]
+      nlinarith [abs_nonneg (clipUnit x - clipUnit y)]
+    · rw [min_eq_right h]
+      nlinarith [sq_nonneg (x - y)]
+  have hmajor := (integrable_min_one_sq_sub (μ := μ) y).const_mul 4
   have hf2 : Integrable (fun x ↦ (clipUnit x - clipUnit y) ^ 2) μ :=
-    Integrable.of_bound
-        (Continuous.aestronglyMeasurable (by have := continuous_clipUnit; fun_prop)) 4 <|
-        .of_forall fun x ↦ by
-      rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-      exact sq_clipUnit_sub_clipUnit_le_four x y
+    hmajor.mono' (Continuous.aestronglyMeasurable (by have := continuous_clipUnit; fun_prop))
+      (.of_forall fun x ↦ by
+        rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+        exact hpt x)
   have hJ := (Even.convexOn_pow (n := 2) even_two).map_integral_le
     (continuousOn_pow 2) isClosed_univ (.of_forall fun _ ↦ mem_univ _) hf hf2
   have heq : ∫ x, clipUnit x - clipUnit y ∂μ = c - clipUnit y := by
     rw [integral_sub integrable_clipUnit (integrable_const _), integral_const]
     simp only [probReal_univ, one_smul, ← clippedMean_def, c]
   rw [heq] at hJ
-  have hmono : ∫ x, (clipUnit x - clipUnit y) ^ 2 ∂μ ≤
-      ∫ x, 4 * min 1 ((x - y) ^ 2) ∂μ := by
-    refine integral_mono hf2 ((integrable_min_one_sq_sub y).const_mul 4) fun x ↦ ?_
-    have h1 : (clipUnit x - clipUnit y) ^ 2 ≤ (x - y) ^ 2 := by
-      simpa only [sq_abs] using
-        pow_le_pow_left₀ (abs_nonneg _) (abs_clipUnit_sub_clipUnit_le x y) 2
-    have h2 : (clipUnit x - clipUnit y) ^ 2 ≤ 4 := sq_clipUnit_sub_clipUnit_le_four x y
-    rcases le_total 1 ((x - y) ^ 2) with h | h
-    · rw [min_eq_left h]; linarith
-    · rw [min_eq_right h]; nlinarith [sq_nonneg (x - y)]
+  have hmono := integral_mono hf2 hmajor hpt
   rw [integral_const_mul] at hmono
   nlinarith [hJ.trans hmono]
 
@@ -318,9 +325,7 @@ theorem accompanyingCompoundPoisson_def {ι : Type*} [Fintype ι] (ρ : ι → M
 instance isProbabilityMeasure_accompanyingCompoundPoisson {ι : Type*} [Fintype ι]
     (ρ : ι → Measure ℝ) : IsProbabilityMeasure (accompanyingCompoundPoisson ρ) := by
   rw [accompanyingCompoundPoisson_def]
-  constructor
-  rw [Measure.map_apply (measurable_add_const _) MeasurableSet.univ, Set.preimage_univ,
-    measure_univ]
+  infer_instance
 
 /-- The accompanying compound Poisson law of a finite family of finite measures is infinitely
 divisible. -/
@@ -495,12 +500,13 @@ private theorem eventually_centered_charFun_bounds
   intro j
   exact ⟨hsmall j, hbound j⟩
 
-/-- **Kallenberg's accompanying laws under bounded second moments of the symmetrized laws**
-(Kallenberg, Proposition 7.11). Let `X n j`, `j < m n`, be an infinitesimal triangular array of
-almost everywhere measurable real random variables whose rows have eventually bounded sums of
-`boundedDiffMoment`. Then for every `t`, the product of the characteristic functions of row `n` at
-`t` differs from the characteristic function of its accompanying compound Poisson law by an
-amount tending to `0`. This form does not assume that the row sums converge. -/
+/-- **Accompanying laws under bounded second moments of the symmetrized laws**
+(adapted from Kallenberg, Proposition 7.11). Let `X n j`, `j < m n`, be an infinitesimal
+triangular array of almost everywhere measurable real random variables on probability spaces
+whose rows have eventually bounded sums of `boundedDiffMoment`. Then for every `t`, the
+product of the characteristic functions of row `n` at `t` differs from the characteristic
+function of its accompanying compound Poisson law by an amount tending to `0`. This form does
+not assume that the row sums converge. -/
 theorem tendsto_prod_charFun_sub_charFun_accompanyingCompoundPoisson_of_sum_boundedDiffMoment_le
     {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {m : ℕ → ℕ}
     {μ : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (μ n)]
@@ -550,9 +556,10 @@ theorem tendsto_prod_charFun_sub_charFun_accompanyingCompoundPoisson_of_sum_boun
       rw [div_lt_iff₀ hden]
       nlinarith
 
-/-- **Kallenberg's accompanying laws** (Kallenberg, Proposition 7.11). Let `X n j`, `j < m n`, be an
-infinitesimal triangular array of almost everywhere measurable real random variables, independent
-within each row, whose row sums converge in distribution. Then for every `t`, the product of the
+/-- **Accompanying laws for convergent row sums** (adapted from Kallenberg, Proposition 7.11).
+Let `X n j`, `j < m n`, be an infinitesimal triangular array of almost everywhere measurable real
+random variables on probability spaces, independent within each row, whose row sums converge
+in distribution to a random variable on a probability space. Then for every `t`, the product of the
 characteristic functions of row `n` at `t` differs from the characteristic function of its
 accompanying compound Poisson law `accompanyingCompoundPoisson (fun j ↦ (μ n).map (X n j))`
 by an amount tending to `0`. -/

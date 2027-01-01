@@ -74,9 +74,9 @@ theorem isInfinitesimalArray_iff {μ : ∀ n, Measure (Ω n)} {X : ∀ n, Fin (m
       ∀ ε > 0, Tendsto (fun n ↦ ⨆ j, μ n {ω | ε < ‖X n j ω‖}) atTop (𝓝 0) :=
   Iff.rfl
 
-/-- The law form of infinitesimality for an array of almost everywhere measurable random
-variables in a seminormed group: for `ε > 0` and `η > 0`, eventually every member of the row has
-mass at most `η` on the set of points `x` with `ε < ‖x‖`. -/
+/-- For an infinitesimal array of almost everywhere measurable random variables in a seminormed
+group with measurable open sets, and for `ε > 0` and `η > 0`, eventually every law in the row
+assigns real-valued mass at most `η` to the tail `ε < ‖x‖`. -/
 theorem IsInfinitesimalArray.eventually_measureReal_map_norm_gt_le
     [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : ∀ n, Measure (Ω n)} {X : ∀ n, Fin (m n) → Ω n → E}

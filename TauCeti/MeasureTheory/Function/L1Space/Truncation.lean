@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.Topology.Order.ProjIcc
-import Mathlib.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Function.LpSeminorm.Clipping
 
 /-!
 # Integrability of bounded truncations
@@ -22,25 +22,17 @@ open MeasureTheory
 
 namespace TauCeti
 
-/-- An almost everywhere measurable function clipped to `[-1, 1]` is integrable against a
-finite measure. -/
-theorem integrable_clipUnit_comp {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    [IsFiniteMeasure μ] {f : α → ℝ} (hf : AEMeasurable f μ) :
-    Integrable (fun x ↦ clipUnit (f x)) μ :=
-  Integrable.of_bound
-    (continuous_clipUnit.measurable.comp_aemeasurable hf).aestronglyMeasurable 1 <|
-    .of_forall fun x ↦ by
-      simpa [Real.norm_eq_abs] using abs_le.2 (clipUnit_mem_Icc (f x))
-
 /-- Clipping to `[-1, 1]` is integrable against a finite measure. -/
 theorem integrable_clipUnit {μ : Measure ℝ} [IsFiniteMeasure μ] :
-    Integrable clipUnit μ :=
-  integrable_clipUnit_comp aemeasurable_id
+    Integrable clipUnit μ := by
+  simpa only [← clipUnit_def, id_eq] using
+    (aemeasurable_id (μ := μ)).aestronglyMeasurable.integrable_max_min 1
 
 /-- Clipping the translate `y - c` to `[-1, 1]` is integrable against a finite measure. -/
 theorem integrable_clipUnit_sub_const {μ : Measure ℝ} [IsFiniteMeasure μ] (c : ℝ) :
-    Integrable (fun y : ℝ ↦ clipUnit (y - c)) μ :=
-  integrable_clipUnit_comp (by fun_prop)
+    Integrable (fun y : ℝ ↦ clipUnit (y - c)) μ := by
+  have hf : AEMeasurable (fun y : ℝ ↦ y - c) μ := by fun_prop
+  simpa only [← clipUnit_def] using hf.aestronglyMeasurable.integrable_max_min 1
 
 /-- The square of an almost everywhere measurable real function truncated at `1` is integrable
 against a finite measure. -/

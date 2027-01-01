@@ -127,14 +127,6 @@ theorem clipUnit_mem_Icc (t : ℝ) : clipUnit t ∈ Icc (-1 : ℝ) 1 := by
 theorem clipUnit_of_mem {t : ℝ} (ht : t ∈ Icc (-1 : ℝ) 1) : clipUnit t = t := by
   rw [clipUnit_eq_projIcc, projIcc_of_mem _ ht]
 
-/-- The squared difference of two values clipped to `[-1, 1]` is at most four. -/
-theorem sq_clipUnit_sub_clipUnit_le_four (x y : ℝ) : (clipUnit x - clipUnit y) ^ 2 ≤ 4 := by
-  have h : |clipUnit x - clipUnit y| ≤ 2 :=
-    (abs_sub _ _).trans
-      (by linarith [abs_le.2 (clipUnit_mem_Icc x), abs_le.2 (clipUnit_mem_Icc y)])
-  rw [← sq_abs]
-  nlinarith [abs_nonneg (clipUnit x - clipUnit y)]
-
 /-- Clipping is continuous. -/
 @[fun_prop]
 theorem continuous_clipUnit : Continuous clipUnit := by
@@ -144,11 +136,6 @@ theorem continuous_clipUnit : Continuous clipUnit := by
 /-- Clipping is `1`-Lipschitz: `|clipUnit s - clipUnit t| ≤ |s - t|`. -/
 theorem abs_clipUnit_sub_clipUnit_le (s t : ℝ) : |clipUnit s - clipUnit t| ≤ |s - t| := by
   simpa only [clipUnit_eq_projIcc] using abs_projIcc_sub_projIcc (by norm_num : (-1 : ℝ) ≤ 1)
-
-/-- Clipping does not increase the absolute value: `|clipUnit t| ≤ |t|`. -/
-theorem abs_clipUnit_le_abs (t : ℝ) : |clipUnit t| ≤ |t| := by
-  simpa [clipUnit_of_mem (show (0 : ℝ) ∈ Icc (-1 : ℝ) 1 by norm_num)] using
-    abs_clipUnit_sub_clipUnit_le t 0
 
 end TauCeti
 

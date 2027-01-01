@@ -14,7 +14,7 @@ import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.IntegralCharFun
-import TauCeti.MeasureTheory.Integral.Bochner.Truncation
+import TauCeti.MeasureTheory.Function.L1Space.Truncation
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
@@ -358,7 +358,9 @@ theorem _root_.Finset.prod_norm_charFun_le_setAverage_exp {ι : Type*} [IsProbab
 
 /-! ### Bounded second moment of the symmetrized law -/
 
-/-- The bounded second moment of the difference of two independent samples of `μ`. -/
+/-- The iterated integral of the squared difference truncated at `1` against `μ` twice.
+For a probability law, this is the bounded second moment of the difference of two independent
+samples. -/
 noncomputable def boundedDiffMoment (μ : Measure ℝ) : ℝ :=
   ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ
 
@@ -367,8 +369,9 @@ theorem boundedDiffMoment_def (μ : Measure ℝ) :
     boundedDiffMoment μ = ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ := (rfl)
 
 /-- `boundedDiffMoment μ` is nonnegative. -/
-theorem boundedDiffMoment_nonneg (μ : Measure ℝ) : 0 ≤ boundedDiffMoment μ :=
-  integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ le_min zero_le_one (sq_nonneg _)
+theorem boundedDiffMoment_nonneg (μ : Measure ℝ) : 0 ≤ boundedDiffMoment μ := by
+  rw [boundedDiffMoment_def]
+  exact integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ le_min zero_le_one (sq_nonneg _)
 
 /-- For a probability measure, the integral of the sinc deficit against its symmetrized law
 is the average of the squared-modulus deficit of its characteristic function. -/
