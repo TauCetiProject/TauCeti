@@ -80,6 +80,7 @@ theorem _root_.MDifferentiableAt.chernConnection_tmul [ContMDiffVectorBundle 1 F
 
 /-- **The curvature of a tensor product.** The curvature of the Chern connection of a tensor product
 of Hermitian holomorphic vector bundles with smooth metrics is `R ⊗ 1 + 1 ⊗ R`. -/
+@[simp]
 theorem curvatureTensor_chernConnection_tmul [FiniteDimensional ℂ E] [T2Space M]
     [ContMDiffVectorBundle ∞ F V 𝓘(ℂ, E)] [ContMDiffVectorBundle ∞ G W 𝓘(ℂ, E)]
     [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ F V]

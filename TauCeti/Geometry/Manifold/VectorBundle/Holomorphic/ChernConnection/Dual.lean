@@ -106,6 +106,7 @@ variable [FiniteDimensional ℂ E] [T2Space M] [ContMDiffVectorBundle ∞ F V �
 /-- **The curvature of the dual bundle.** The curvature of the Chern connection of the dual of a
 Hermitian holomorphic vector bundle with a smooth metric is the negative of the transpose of the
 curvature of the bundle: `(R(u, v) φ)(a) = -φ(R(u, v) a)`. -/
+@[simp]
 theorem curvatureTensor_chernConnection_dual_apply [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ F V]
     (x : M) (u v : TangentSpace 𝓘(ℝ, E) x) (φ : V x →L[ℂ] Trivial M ℂ x) (a : V x) :
     (chernConnection E (F →L[ℂ] ℂ) (fun x ↦ V x →L[ℂ] Trivial M ℂ x)

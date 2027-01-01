@@ -19,7 +19,8 @@ the model fibres. Then the Cauchy–Riemann operators satisfy
 
 `∂bar (m(s, t)) = m(∂bar s, t) + m(s, ∂bar t)`
 
-at every point where `s` and `t` are real differentiable (`ContinuousLinearMap.dbarSection_apply₂`).
+at every point where `s` and `t` are real differentiable
+(`ContinuousLinearMap.dbarSection_of_bilinear`).
 The two instances are the tensor product, `∂bar (s ⊗ t) = ∂bar s ⊗ t + s ⊗ ∂bar t`
 (`MDifferentiableAt.dbarSection_tmul`), and the evaluation of homomorphisms,
 `∂bar (φ s) = (∂bar φ) s + φ (∂bar s)` (`MDifferentiableAt.dbarSection_clm_apply`). The latter
@@ -74,7 +75,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 V₃ y` be maps which near `x`, in the trivializations `e₁`, `e₂`, `e₃`, are a fixed complex bilinear
 map `B`. Then `∂bar (m(s, t)) = m(∂bar s, t) + m(s, ∂bar t)` at `x`, for sections `s` and `t` real
 differentiable at `x`. -/
-theorem _root_.ContinuousLinearMap.dbarSection_apply₂ {m : Π y : M, V₁ y → V₂ y → V₃ y}
+theorem _root_.ContinuousLinearMap.dbarSection_of_bilinear {m : Π y : M, V₁ y → V₂ y → V₃ y}
     (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃)
     (e₁ : Trivialization F₁ (π F₁ V₁)) [MemTrivializationAtlas e₁]
     (e₂ : Trivialization F₂ (π F₂ V₂)) [MemTrivializationAtlas e₂]
@@ -130,7 +131,7 @@ theorem _root_.MDifferentiableAt.dbarSection_clm_apply {φ : Π x : M, V₁ x �
   let e₂ := trivializationAt F₂ V₂ x
   have hx₁ : x ∈ e₁.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
   have hx₂ : x ∈ e₂.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-  refine (ContinuousLinearMap.id ℂ (F₁ →L[ℂ] F₂)).dbarSection_apply₂
+  refine (ContinuousLinearMap.id ℂ (F₁ →L[ℂ] F₂)).dbarSection_of_bilinear
     (m := fun y (φ : V₁ y →L[ℂ] V₂ y) a ↦ φ a) (e₁.continuousLinearMap (RingHom.id ℂ) e₂) e₁ e₂
     (by rw [Trivialization.baseSet_continuousLinearMap]; exact ⟨hx₁, hx₂⟩) hx₁ hx₂
     (eventually_of_mem ((e₂.open_baseSet.inter e₁.open_baseSet).mem_nhds ⟨hx₂, hx₁⟩)
@@ -191,7 +192,7 @@ theorem _root_.MDifferentiableAt.dbarSection_tmul
   let e₂ := trivializationAt F₂ V₂ x
   have hx₁ : x ∈ e₁.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
   have hx₂ : x ∈ e₂.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-  refine (ProjectiveTensor.tmulL ℂ F₁ F₂).dbarSection_apply₂
+  refine (ProjectiveTensor.tmulL ℂ F₁ F₂).dbarSection_of_bilinear
     (m := fun y (a : V₁ y) (b : V₂ y) ↦ a ⊗ₜ[ℂ] b) e₁ e₂ (e₁.tensorProduct ℂ e₂) hx₁ hx₂
     (by rw [Trivialization.baseSet_tensorProduct]; exact ⟨hx₁, hx₂⟩)
     (eventually_of_mem ((e₁.open_baseSet.inter e₂.open_baseSet).mem_nhds ⟨hx₁, hx₂⟩)
