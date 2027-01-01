@@ -805,6 +805,12 @@ def pushforwardOperator (Φ : M ≃ₘ^n⟮I, J⟯ N) :
     Module.End ℂ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ ≃ₐ[ℂ] Module.End ℂ C^n⟮J, N; 𝓘(ℝ, ℂ), ℂ⟯ :=
   (compRightComplexAlgEquiv Φ.symm).toLinearEquiv.conjAlgEquiv ℂ
 
+/-- The pushforward of an operator along `Φ` is its conjugation by precomposition with `Φ⁻¹`. -/
+theorem pushforwardOperator_apply_eq_conj (Φ : M ≃ₘ^n⟮I, J⟯ N)
+    (P : Module.End ℂ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    pushforwardOperator Φ P = (compRightComplexAlgEquiv Φ.symm).toLinearEquiv.conj P :=
+  LinearEquiv.conjAlgEquiv_apply ..
+
 @[simp]
 theorem pushforwardOperator_apply_apply (Φ : M ≃ₘ^n⟮I, J⟯ N)
     (P : Module.End ℂ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (u : C^n⟮J, N; 𝓘(ℝ, ℂ), ℂ⟯) (y : N) :
