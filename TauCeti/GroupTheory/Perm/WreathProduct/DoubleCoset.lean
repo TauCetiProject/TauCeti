@@ -71,6 +71,8 @@ theorem fiberSubgroup_eq_comap {κ : Type*} (c : ι → κ) :
     fiberSubgroup D c = (TauCeti.fiberSubgroup c).comap SemidirectProduct.rightHom :=
   (rfl)
 
+/-- A wreath-product element belongs to the fibre subgroup exactly when its top permutation
+preserves the colouring at every point. -/
 @[simp]
 theorem mem_fiberSubgroup {κ : Type*} {c : ι → κ} {w : WreathProduct D ι} :
     w ∈ fiberSubgroup D c ↔ ∀ x, c (w.right x) = c x := by
@@ -82,8 +84,10 @@ theorem blockSubgroup_eq_fiberSubgroup (A : Set ι) :
     blockSubgroup D A = fiberSubgroup D (fun x ↦ x ∈ A) :=
   (rfl)
 
+/-- A wreath-product element belongs to the block subgroup exactly when its top permutation
+preserves membership in the block at every point. -/
 @[simp]
-theorem mem_blockSubgroup_iff {A : Set ι} {w : WreathProduct D ι} :
+theorem mem_blockSubgroup {A : Set ι} {w : WreathProduct D ι} :
     w ∈ blockSubgroup D A ↔ ∀ x, w.right x ∈ A ↔ x ∈ A := by
   rw [blockSubgroup_eq_fiberSubgroup, mem_fiberSubgroup]
   exact forall_congr' fun _ ↦ ⟨iff_of_eq, propext⟩
@@ -95,16 +99,9 @@ decidable. -/
 theorem blockSubgroup_eq_fiberSubgroup_decide (A : Set ι) [DecidablePred (· ∈ A)] :
     blockSubgroup D A = fiberSubgroup D (fun x ↦ decide (x ∈ A)) := by
   ext w
-  rw [mem_blockSubgroup_iff, mem_fiberSubgroup]
+  rw [mem_blockSubgroup, mem_fiberSubgroup]
   exact forall_congr' fun _ ↦ ⟨decide_congr, fun h ↦ by
     simpa only [decide_eq_true_eq] using iff_of_eq (congrArg (· = true) h)⟩
-
-/-- The base group is contained in every fibre subgroup. -/
-theorem inl_mem_fiberSubgroup {κ : Type*} (c : ι → κ) (d : ι → D) :
-    (SemidirectProduct.inl d : WreathProduct D ι) ∈ fiberSubgroup D c := by
-  rw [mem_fiberSubgroup, SemidirectProduct.right_inl]
-  intro x
-  rw [Equiv.Perm.one_apply]
 
 /-- The top permutation preserves a colouring if and only if the element lies in the
 corresponding fibre subgroup of the wreath product. -/
