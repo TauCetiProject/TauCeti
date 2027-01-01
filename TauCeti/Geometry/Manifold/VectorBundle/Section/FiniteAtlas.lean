@@ -93,9 +93,10 @@ the model space. Neither finite rank of the fibres nor Hausdorffness of the base
   `ContMDiffSection.frameTopology` on `C^n`, `C^k`, and `C^∞` sections.
 * `ContMDiffSection.exists_finiteAtlasSeminorm_le_of_continuous`: a continuous linear map of smooth
   sections loses finitely many derivatives in finite-atlas seminorms.
-* `ContMDiffSection.completeSpace_finiteAtlas` and
-  `ContMDiffSection.isNormableSpace_frameTopology_of_compactSpace`: Banach completeness and
-  normability on compact manifolds.
+* `ContMDiffSection.completeSpace_finiteAtlas`,
+  `ContMDiffSection.isNormableSpace_frameTopology_of_compactSpace` and
+  `ContMDiffSection.exists_continuousLinearEquiv_completeSpace_of_compactSpace`: Banach
+  completeness, normability, and identification with a Banach space on compact manifolds.
 
 ## References
 
@@ -112,12 +113,14 @@ open scoped ContDiff Manifold TauCeti.ManifoldWeakWhitney
 
 namespace ContMDiffSection
 
+universe uM uV
+
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {M : Type uM} [TopologicalSpace M] [ChartedSpace H M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)]
+  {V : M → Type uV} [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)]
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle 𝕜 F V]
 
@@ -804,6 +807,24 @@ theorem isNormableSpace_frameTopology_of_compactSpace [CompactSpace M] [LocallyC
     TauCeti.exists_finite_compact_chart_cover_of_opens_cover (I := I) U hcover
   exact ⟨⟨_, withSeminorms_finiteAtlasSeminorm_of_cover k
     (fun i ↦ e (r i)) (fun i ↦ U (r i)) (fun i ↦ hU (r i)) hK e U hU hcover⟩⟩
+
+/-- **`C^k` bundle sections on a compact manifold form a Banach space.** On a compact manifold over
+`ℝ` or `ℂ` modelled on a locally compact space, possibly with boundary and corners, the `C^k`
+sections of a bundle with complete model fibre, with `ContMDiffSection.frameTopology` for any
+covering smooth frame system, are continuously linearly equivalent to a Banach space. -/
+theorem exists_continuousLinearEquiv_completeSpace_of_compactSpace [IsRCLikeNormedField 𝕜]
+    [CompleteSpace F] [CompactSpace M] [LocallyCompactSpace H] (hcover : ∀ y : M, ∃ j, y ∈ U j) :
+    letI := frameTopology (I := I) (n := k) e U hU
+    ∃ (G : Type (max uM uV)) (_ : NormedAddCommGroup G) (_ : NormedSpace 𝕜 G) (_ : CompleteSpace G),
+      Nonempty (Cₛ^k⟮I; F, V⟯ ≃L[𝕜] G) := by
+  obtain ⟨N, r, c, K, hK⟩ :=
+    TauCeti.exists_finite_compact_chart_cover_of_opens_cover (I := I) U hcover
+  rw [← frameTopology_eq_of_extChartAt_interior_cover (n := k) (fun i ↦ e (r i))
+    (fun i ↦ U (r i)) (fun i ↦ hU (r i)) hK e U hU hcover]
+  let _ := finiteAtlasNormedAddCommGroup (𝕜 := 𝕜) k (fun i ↦ e (r i)) (fun i ↦ U (r i))
+    (fun i ↦ hU (r i)) hK
+  exact ⟨Cₛ^k⟮I; F, V⟯, inferInstance, finiteAtlasNormedSpace k _ _ _ hK,
+    completeSpace_finiteAtlas (𝕜 := 𝕜) k _ _ _ hK, ⟨ContinuousLinearEquiv.refl 𝕜 _⟩⟩
 
 end CompactBase
 

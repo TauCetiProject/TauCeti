@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 import TauCeti.Analysis.Sobolev.Wkp.Nonseparable
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteAtlas
-import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Smoothing
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection.Continuity
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
@@ -108,20 +107,21 @@ theorem isClosedEmbedding_ofContMDiffSection_top {κ : Type*} (e : κ → Trivia
     letI := frameTopology (I := 𝓘(ℝ, E)) (n := k) e U hU
     IsClosedEmbedding (ofContMDiffSection A μ ∞ k) := by
   have := A.compactSpace
-  -- The topology is that of the Banach space of `Cᵏ` sections for a finite atlas.
-  obtain ⟨N, r, c, K, hK⟩ :=
-    exists_finite_compact_chart_cover_of_opens_cover (I := 𝓘(ℝ, E)) U hcover
-  have hcover' := cover_of_extChartAt_cover (extChartAt_cover_of_interior_cover hK)
-  rw [frameTopology_eq_of_covers e U hU hcover (fun i ↦ e (r i)) (fun i ↦ U (r i))
-    (fun i ↦ hU (r i)) hcover']
-  let _ := finiteAtlasNormedAddCommGroup k (fun i ↦ e (r i)) (fun i ↦ U (r i)) (fun i ↦ hU (r i)) hK
-  let _ := finiteAtlasNormedSpace k (fun i ↦ e (r i)) (fun i ↦ U (r i)) (fun i ↦ hU (r i)) hK
-  have := completeSpace_finiteAtlas k (fun i ↦ e (r i)) (fun i ↦ U (r i)) (fun i ↦ hU (r i)) hK
-  let T : Cₛ^k⟮𝓘(ℝ, E); F, V⟯ →L[ℝ] SobolevSection A μ ∞ k :=
-    ⟨ofContMDiffSection A μ ∞ k, continuous_ofContMDiffSection A μ ∞ k _ _ _ hcover'⟩
+  let _ := frameTopology (I := 𝓘(ℝ, E)) (n := k) e U hU
+  -- Identify the `Cᵏ` sections with a Banach space `G`, and apply the open mapping theorem on `G`.
+  obtain ⟨G, _, _, _, ⟨L⟩⟩ :=
+    exists_continuousLinearEquiv_completeSpace_of_compactSpace (I := 𝓘(ℝ, E)) k e U hU hcover
+  let T : G →L[ℝ] SobolevSection A μ ∞ k :=
+    ⟨ofContMDiffSection A μ ∞ k ∘ₗ L.symm.toLinearMap,
+      (continuous_ofContMDiffSection A μ ∞ k e U hU hcover).comp L.symm.continuous⟩
+  have hrange : range T = range (ofContMDiffSection A μ ∞ k) :=
+    L.symm.surjective.range_comp (ofContMDiffSection A μ ∞ k)
   obtain ⟨C, hC⟩ := T.antilipschitz_of_injective_of_isClosed_range
-    (ofContMDiffSection_injective A μ ∞ k) (isClosed_range_ofContMDiffSection_top A μ k)
-  exact hC.isClosedEmbedding T.uniformContinuous
+    ((ofContMDiffSection_injective A μ ∞ k).comp L.symm.injective)
+    (hrange ▸ isClosed_range_ofContMDiffSection_top A μ k)
+  have hT : T ∘ L = ofContMDiffSection A μ ∞ k :=
+    funext fun s ↦ congrArg (ofContMDiffSection A μ ∞ k) (L.symm_apply_apply s)
+  exact hT ▸ (hC.isClosedEmbedding T.uniformContinuous).comp L.toHomeomorph.isClosedEmbedding
 
 end FiniteOrder
 

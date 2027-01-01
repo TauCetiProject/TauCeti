@@ -261,7 +261,7 @@ private theorem exists_iteratedLineDerivZeroL_restrictL_ae_eq {x₀ : E} {r : �
   -- A smooth cutoff equal to one on `B(x₀, r / 2)` and supported in `B(x₀, 3r / 4)`.
   let ζ : ContDiffBump x₀ := ⟨r / 2, 3 * r / 4, by positivity, by linarith⟩
   have hζ : ζ.rOut < r := by
-    change 3 * r / 4 < r
+    simp only [ζ]
     linarith
   obtain ⟨v, hv⟩ := exists_value_bump_mul_truncPow (mu := mu) hsub he k t ζ hζ
   refine ⟨v, ?_, ?_⟩

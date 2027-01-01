@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteAtlas
-import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
 
 /-!
 # The Sobolev class of a `Cᵏ` section depends continuously on the section
@@ -87,17 +86,14 @@ theorem continuous_ofContMDiffSection {κ : Type*} (e : κ → Trivialization F 
     letI := frameTopology (I := 𝓘(ℝ, E)) (n := k) e U hU
     Continuous (ofContMDiffSection A μ p k) := by
   have := A.compactSpace
-  -- The topology is that of the Banach space of `Cᵏ` sections for a finite atlas.
-  obtain ⟨N, r, c, K, hK⟩ :=
-    exists_finite_compact_chart_cover_of_opens_cover (I := 𝓘(ℝ, E)) U hcover
-  have hcover' := cover_of_extChartAt_cover (extChartAt_cover_of_interior_cover hK)
-  rw [frameTopology_eq_of_covers e U hU hcover (fun i ↦ e (r i)) (fun i ↦ U (r i))
-    (fun i ↦ hU (r i)) hcover']
-  let _ := finiteAtlasNormedAddCommGroup k (fun i ↦ e (r i)) (fun i ↦ U (r i)) (fun i ↦ hU (r i)) hK
-  let _ := finiteAtlasNormedSpace k (fun i ↦ e (r i)) (fun i ↦ U (r i)) (fun i ↦ hU (r i)) hK
-  have := completeSpace_finiteAtlas k (fun i ↦ e (r i)) (fun i ↦ U (r i)) (fun i ↦ hU (r i)) hK
-  exact (ofContMDiffSection A μ p k).continuous_of_seq_closed_graph fun u s w hu hw ↦
-    eq_ofContMDiffSection_of_tendsto (fun x ↦ ((continuous_eval_const _ _ _ hcover' x).tendsto
-      s).comp hu) hw
+  let _ := frameTopology (I := 𝓘(ℝ, E)) (n := k) e U hU
+  -- Identify the `Cᵏ` sections with a Banach space `G`, and apply the closed graph theorem on `G`.
+  obtain ⟨G, _, _, _, ⟨L⟩⟩ :=
+    exists_continuousLinearEquiv_completeSpace_of_compactSpace (I := 𝓘(ℝ, E)) k e U hU hcover
+  have hT : Continuous (ofContMDiffSection A μ p k ∘ₗ L.symm.toLinearMap) :=
+    LinearMap.continuous_of_seq_closed_graph _ fun u g w hu hw ↦
+      eq_ofContMDiffSection_of_tendsto (fun x ↦ (((continuous_eval_const e U hU hcover x).comp
+        L.symm.continuous).tendsto g).comp hu) hw
+  exact (hT.comp L.continuous).congr fun s ↦ congrArg _ (L.symm_apply_apply s)
 
 end TauCeti.SobolevSection
