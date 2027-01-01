@@ -48,6 +48,7 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   `WittVector.teichmuller_add_verschiebung_coeff_succ`: the Witt coordinates of `[a] + V x`.
 * `WittVector.eq_teichmuller_add_verschiebung_shift`: every Witt vector `x` is
   `[x₀] + V (x.shift 1)`.
+* `WittVector.verschiebung_shift_one_of_coeff_zero`: if `x₀ = 0`, then `x = V (x.shift 1)`.
 * `WittVector.add_verschiebung_coeff_one`: the first Witt coordinate of `y + V z` is `y₁ + z₀`.
 * `WittVector.sub_coeff_zero`: the zeroth Witt coordinate of `x - y` is `x₀ - y₀`.
 * `WittVector.iterate_verschiebung_coeff_self`: the `n`-th Witt coordinate of `Vⁿ x` is `x₀`.
@@ -152,6 +153,13 @@ theorem eq_teichmuller_add_verschiebung_shift (x : 𝕎 R) :
   ext (_ | n)
   · rw [teichmuller_add_verschiebung_coeff_zero]
   · rw [teichmuller_add_verschiebung_coeff_succ, shift_coeff, add_comm]
+
+/-- A Witt vector `x` with vanishing zeroth Witt coordinate is `V (x.shift 1)`. -/
+theorem verschiebung_shift_one_of_coeff_zero {x : 𝕎 R} (h : x.coeff 0 = 0) :
+    verschiebung (x.shift 1) = x := by
+  have hx := eq_teichmuller_add_verschiebung_shift x
+  rw [h, teichmuller_zero, zero_add] at hx
+  exact hx.symm
 
 /-- The first Witt coordinate of `y + V z` is `y₁ + z₀`. -/
 theorem add_verschiebung_coeff_one (y z : 𝕎 R) :

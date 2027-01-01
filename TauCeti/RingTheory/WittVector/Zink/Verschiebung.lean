@@ -100,9 +100,7 @@ theorem verschiebung_zinkUnit_of_eq_two (hp2 : p = 2) :
     verschiebung (zinkUnit p R) = p - teichmuller p (p : R) := by
   have h0 : ((p : 𝕎 R) - teichmuller p (p : R)).coeff 0 = 0 := by
     rw [sub_coeff_zero, teichmuller_coeff_zero, ← constantCoeff_apply, map_natCast, sub_self]
-  have h := eq_teichmuller_add_verschiebung_shift ((p : 𝕎 R) - teichmuller p (p : R))
-  rw [h0, teichmuller_zero, zero_add] at h
-  simpa [zinkUnit, hp2] using h.symm
+  simpa [zinkUnit, hp2] using verschiebung_shift_one_of_coeff_zero h0
 
 /-- Lau's unit is compatible with every ring homomorphism. -/
 @[simp]
@@ -250,9 +248,8 @@ theorem exists_zinkVerschiebung_eq {y : 𝕎 R} (hy : y ∈ zinkRing π hπ) (hy
   -- The reduction of `y` has vanishing zeroth coordinate, so it is `V (F c) = p c` in `W(k)`.
   obtain ⟨c, hc⟩ : ∃ c, map π y = verschiebung (frobenius c) := by
     obtain ⟨c, hc⟩ := (frobenius_bijective p k).surjective ((map π y).shift 1)
-    have h := eq_teichmuller_add_verschiebung_shift (map π y)
-    rw [map_coeff, hy0, map_zero, teichmuller_zero, zero_add] at h
-    exact ⟨c, hc ▸ h⟩
+    have h0 : (map π y).coeff 0 = 0 := by rw [map_coeff, hy0, map_zero]
+    exact ⟨c, hc ▸ (verschiebung_shift_one_of_coeff_zero h0).symm⟩
   -- So `t = y - V' (F (s c))` lies in `W^(𝔞)`, because `V' (F (s c)) = V u₀ · s c` and
   -- `s (p c) = p · s c`.
   set t := y - zinkVerschiebung p R (frobenius (residueSection π hπ c)) with ht_def
@@ -266,11 +263,8 @@ theorem exists_zinkVerschiebung_eq {y : 𝕎 R} (hy : y ∈ zinkRing π hπ) (hy
       zinkVerschiebung_apply, mul_one]
     ring
   -- Since `t` has vanishing zeroth coordinate, `t = V t'` with `t' ∈ W^(𝔞)`.
-  have htV : verschiebung (t.shift 1) = t := by
-    have h := eq_teichmuller_add_verschiebung_shift t
-    rw [sub_coeff_zero, hy0, coeff_zero_zinkVerschiebung, sub_zero, teichmuller_zero,
-      zero_add] at h
-    exact h.symm
+  have htV : verschiebung (t.shift 1) = t := verschiebung_shift_one_of_coeff_zero (by
+    rw [sub_coeff_zero, hy0, coeff_zero_zinkVerschiebung, sub_zero])
   have ht' : t.shift 1 ∈ decayingIdeal p (ker π) :=
     verschiebung_mem_decayingIdeal_iff.1 (by rwa [htV])
   -- Then `y = V' (F (s c) + u₀⁻¹ t')`.
