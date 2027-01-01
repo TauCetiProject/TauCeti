@@ -39,12 +39,11 @@ variable (B : Scheme.{u}) (N : ℕ)
 is affine over the base scheme. -/
 instance isAffineHom_gammaOneLevelThreeFamily_structureMap :
     IsAffineHom (gammaOneLevelThreeFamily B N).structureMap := by
-  let U := EllObj.universalLevelThree B
-  rw [gammaOneLevelThreeFamily_structureMap]
-  -- The rewrite leaves the source of the composite written as the base of the family. Restate it
-  -- as the representing scheme, where the instances for the two factors live; the two agree by
-  -- `gammaOneLevelThreeFamily_base`, which holds by unfolding.
-  exact inferInstanceAs (IsAffineHom (((gammaOneRelRepData B N).rep U).hom ≫ U.structureMap))
+  have : MorphismProperty.IsStableUnderComposition @IsAffineHom.{u} :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  have hD : (gammaOneRelRepData B N).HasProperty @IsAffineHom :=
+    (hasProperty_isFinite_gammaOneRelRepData B N).mono fun _ _ _ (_ : IsFinite _) ↦ inferInstance
+  exact hD.baseChangeFunctor_obj_rep_structureMap _ inferInstance
 
 /-- If `N` is invertible on the base of the universal level-three curve, the base of the universal
 pointed full level-three curve is smooth of relative dimension one over the base scheme. The level
@@ -56,9 +55,10 @@ theorem smoothOfRelativeDimension_gammaOneLevelThreeFamily_structureMap
   let U := EllObj.universalLevelThree B
   have := etale_gammaOneRelRepData_rep_hom U hN
   rw [gammaOneLevelThreeFamily_structureMap]
-  -- An étale morphism is smooth of relative dimension `0`, and relative dimensions add up. As in
-  -- `isAffineHom_gammaOneLevelThreeFamily_structureMap`, the source is restated as the
-  -- representing scheme.
+  -- An étale morphism is smooth of relative dimension `0`, and relative dimensions add up. The
+  -- rewrite leaves the source of the composite written as the base of the family. Restate it as
+  -- the representing scheme, where the instances for the two factors live; the two agree by
+  -- `gammaOneLevelThreeFamily_base`, which holds by unfolding.
   exact inferInstanceAs
     (SmoothOfRelativeDimension (0 + 1) (((gammaOneRelRepData B N).rep U).hom ≫ U.structureMap))
 
