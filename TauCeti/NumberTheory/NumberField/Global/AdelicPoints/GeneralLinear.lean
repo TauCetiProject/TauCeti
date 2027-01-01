@@ -53,10 +53,12 @@ correspond to `∏_v GL_ι(𝒪_v)`.
 * `TauCeti.AdelicPoints.pointsMulEquiv_finiteDiagonal`,
   `TauCeti.AdelicPoints.map_pointsMulEquiv_range_finiteDiagonal`: reading points as matrices
   carries the rational diagonal to the diagonal embedding `GLₙ(K) → GLₙ(𝔸_{K,f})`.
-* `TauCeti.AdelicPoints.pointsMulEquiv_finiteProjection`,
-  `TauCeti.AdelicPoints.pointsMulEquiv_localProjection`,
-  `TauCeti.AdelicPoints.pointsMulEquiv_infinitePlaceProjection`: the matrix of a component of an
-  adelic point of `GLₙ` is the component of its matrix.
+* `TauCeti.AdelicPoints.pointsMulEquiv_infiniteProjection`,
+  `TauCeti.AdelicPoints.pointsMulEquiv_finiteProjection`: the matrices of the two components of an
+  adelic point are the components of its matrix.
+* `TauCeti.AdelicPoints.pointsMulEquiv_localProjection`,
+  `TauCeti.AdelicPoints.pointsMulEquiv_infinitePlaceProjection`: the matrix of the component of an
+  adelic point at a place is the component of its matrix at that place.
 * `TauCeti.AdelicPoints.mem_range_mapDomain_upperTriangular_iff`: an adelic point of `GLₙ` comes
   from the upper triangular subgroup exactly when its components are upper triangular.
 * `TauCeti.AdelicPoints.map_snd_onPoints`: for a closed immersion of an affine group into `GLₙ`, the
@@ -281,6 +283,36 @@ theorem pointsMulEquiv_finiteDiagonal
         (GeneralLinear.pointsMulEquiv n g) := by
   rw [finiteDiagonal_def, GeneralLinear.pointsMulEquiv_mapValue, Algebra.toRingHom_ofId]
 
+/-- The matrix of the infinite component of an adelic point `x` of `GLₙ` is the infinite component
+of the matrix of `x`. -/
+-- `simp↓ high`, here and for the other projections: otherwise `GeneralLinear.pointsMulEquiv_apply`
+-- rewrites the left-hand side first.
+@[simp↓ high]
+theorem pointsMulEquiv_infiniteProjection
+    (x : AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :
+    GeneralLinear.pointsMulEquiv n (infiniteProjection R K _ x) =
+      Matrix.GeneralLinearGroup.map
+        (RingHom.fst (NumberField.InfiniteAdeleRing K) (FiniteAdeleRing R K))
+        (GeneralLinear.pointsMulEquiv n x) := by
+  rw [infiniteProjection_def, GeneralLinear.pointsMulEquiv_mapValue]
+  ext
+  simp only [Matrix.GeneralLinearGroup.map_apply, RingHom.coe_coe, AlgHom.fst_apply,
+    RingHom.coe_fst]
+
+/-- The matrix of the finite component of an adelic point `x` of `GLₙ` is the finite component of
+the matrix of `x`. -/
+@[simp↓ high]
+theorem pointsMulEquiv_finiteProjection
+    (x : AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :
+    GeneralLinear.pointsMulEquiv n (finiteProjection R K _ x) =
+      Matrix.GeneralLinearGroup.map
+        (RingHom.snd (NumberField.InfiniteAdeleRing K) (FiniteAdeleRing R K))
+        (GeneralLinear.pointsMulEquiv n x) := by
+  rw [finiteProjection_def, GeneralLinear.pointsMulEquiv_mapValue]
+  ext
+  simp only [Matrix.GeneralLinearGroup.map_apply, RingHom.coe_coe, AlgHom.snd_apply,
+    RingHom.coe_snd]
+
 variable (R K n) in
 /-- Reading finite adelic points of `GLₙ` as matrices carries the rational points onto the rational
 matrices. -/
@@ -292,19 +324,6 @@ theorem map_pointsMulEquiv_range_finiteDiagonal :
     (GeneralLinear.pointsMulEquiv (R := K) (A := K) n).toMonoidHom
     (GeneralLinear.pointsMulEquiv n).surjective]
   exact congrArg MonoidHom.range (MonoidHom.ext pointsMulEquiv_finiteDiagonal)
-
-/-- The matrix of the finite component of an adelic point of `GLₙ` is the finite component of its
-matrix. -/
--- `simp↓ high`, here and for the other projections: otherwise `GeneralLinear.pointsMulEquiv_apply`
--- rewrites the left-hand side first.
-@[simp↓ high]
-theorem pointsMulEquiv_finiteProjection
-    (x : AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :
-    GeneralLinear.pointsMulEquiv n (finiteProjection R K _ x) =
-      Matrix.GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing K) (FiniteAdeleRing R K))
-        (GeneralLinear.pointsMulEquiv n x) := by
-  rw [finiteProjection_def, GeneralLinear.pointsMulEquiv_mapValue]
-  ext; simp
 
 /-- The matrix of the local component at a finite place `v` of a finite adelic point of `GLₙ` is
 the local component at `v` of its matrix. -/

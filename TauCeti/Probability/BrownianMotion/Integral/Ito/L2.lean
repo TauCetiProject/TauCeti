@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 import TauCeti.Probability.BrownianMotion.Integral.Process
@@ -30,6 +31,8 @@ horizon `T` with the terminal `L²` integral `hW.l2Integral T`. Extending
 * `TauCeti.Probability.IsItoIntegral.continuous_toLp` and
   `TauCeti.Probability.IsItoIntegral.tendsto_eLpNorm_sub`: `L²(P)` time continuity of the integral
   process.
+* `TauCeti.Probability.IsItoIntegral.tendsto_eLpNorm_sub_of_bound`: dominated convergence for Itô
+  integrals of uniformly bounded integrands, in `L²(P)`.
 * `TauCeti.Probability.IsItoIntegral.integral_eq_zero`: zero expectation at every horizon.
   `TauCeti.Probability.IsItoIntegral.integral_eq_zero_of_lintegral_ne_top` gives it at a single
   time `t` when only the energy of the integrand on `(0, t]` is finite.
@@ -167,6 +170,29 @@ theorem IsItoIntegral.tendsto_eLpNorm_sub (hI : IsItoIntegral ℱ P W H I)
     Tendsto (fun s ↦ eLpNorm (I s - I t) 2 P) (𝓝 t) (𝓝 0) :=
   (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ (fun s ↦ hI.memLp hW hH s) _ (hI.memLp hW hH t)).mp
     ((IsItoIntegral.continuous_toLp hW hH hI).continuousAt (x := t)).tendsto
+
+/-- **Dominated convergence for Itô integrals.** If integrands `G n`, bounded by one constant,
+converge to `H` almost everywhere on `(0, t] × Ω`, then their Itô integrals converge at time `t` in
+`L²(P)` to the Itô integral of `H`. -/
+theorem IsItoIntegral.tendsto_eLpNorm_sub_of_bound (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) {G S : ℕ → ℝ≥0 → Ω → ℝ}
+    (hS : ∀ n, IsItoIntegral ℱ P W (G n) (S n)) {t : ℝ≥0} {C : ℝ}
+    (hC : ∀ n, ∀ᵐ p ∂(timeMeasure t).prod P, ‖G n p.1 p.2‖ ≤ C)
+    (hlim : ∀ᵐ p ∂(timeMeasure t).prod P, Tendsto (fun n ↦ G n p.1 p.2) atTop (𝓝 (H p.1 p.2))) :
+    Tendsto (fun n ↦ eLpNorm (S n t - I t) 2 P) atTop (𝓝 0) := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hm {K J : ℝ≥0 → Ω → ℝ} (hJ : IsItoIntegral ℱ P W K J) :
+      AEStronglyMeasurable (Function.uncurry K) ((timeMeasure t).prod P) :=
+    (hJ.isStronglyPredictable.mono ℱ.predictable_le_prod).aestronglyMeasurable
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (tendsto_eLpNorm_sub_of_ae_norm_le (M := fun n ↦ Function.uncurry (G n))
+      (M₀ := Function.uncurry H) (q := 2) (by simp) (fun n ↦ hm (hS n)) hC hlim)
+    (fun _ ↦ zero_le) fun n ↦ ?_
+  refine (ENNReal.pow_right_strictMono two_ne_zero).le_iff_le.1 ?_
+  rw [eLpNorm_two_sq_eq_lintegral (((hS n).aestronglyMeasurable hW.adapted t).sub
+      (hI.aestronglyMeasurable hW.adapted t)),
+    eLpNorm_two_sq_eq_lintegral ((hm (hS n)).sub (hm hI))]
+  exact ((hS n).sub hI).lintegral_eNorm_sq_le hW t
 
 /-! ### Doob uniform approximation -/
 
