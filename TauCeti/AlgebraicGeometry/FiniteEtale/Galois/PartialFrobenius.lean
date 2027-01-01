@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.ComplementaryFrobenius
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant.Galois
 public import TauCeti.AlgebraicGeometry.FiniteEtale.NormalProduct
+public import TauCeti.CategoryTheory.Galois.Equivalence
 public import TauCeti.CategoryTheory.Galois.Product
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Clopen
@@ -272,11 +273,7 @@ noncomputable def equivariantEquivContAction :
     Equivariant (Scheme.partialFrobenius h ha) ≌
       ContAction FintypeCat (Aut (fiber (z ≫ fst)) × Aut (fiber (z ≫ snd))) :=
   have := fiberFunctor_equivariant_partialFrobenius h ha z
-  equivContActionProd (fun U V _ _ ↦ isConnected_externalProduct h ha U V)
-    (fun T _ ↦ have ⟨U, V, β, hβ⟩ := exists_epi_externalProduct h ha T
-      ⟨U, V, _, 𝟙 _, β, inferInstance, hβ⟩)
-    (pullbackEquivariantCompFiberIso fst (Scheme.partialFrobenius_fst h ha) z)
-    (pullbackEquivariantSndCompFiberIso h ha z)
+  functorToContActionEquivOfContinuousMulEquiv _ (autEquivariantFiberEquivProd h ha z).symm
 
 /-- The set underlying the image of an equivariant cover is its geometric fibre. -/
 theorem equivariantEquivContAction_functor_comp_forget :
@@ -302,8 +299,7 @@ theorem equivariantEquivContAction_functor_obj_obj_ρ_apply
     (t : (Equivariant.forget (Scheme.partialFrobenius h ha) ⋙ fiber z).obj T) :
     (((equivariantEquivContAction h ha z).functor.obj T).obj.ρ τ).asHom t =
       (autEquivariantFiberEquivProd h ha z).symm τ • t :=
-  have := fiberFunctor_equivariant_partialFrobenius h ha z
-  equivContActionProd_functor_obj_obj_ρ_apply _ _ _ _ T τ t
+  (rfl)
 
 /-- Under Drinfeld's lemma, a morphism of equivariant covers goes to the induced map of geometric
 fibres. -/
@@ -319,16 +315,25 @@ noncomputable def pullbackEquivariantCompEquivContActionIso :
     pullbackEquivariant fst (Scheme.partialFrobenius_fst h ha) ⋙
         (equivariantEquivContAction h ha z).functor ≅
       functorToContAction (fiber (z ≫ fst)) ⋙ ContAction.res _ (.fst _ _) :=
-  have := fiberFunctor_equivariant_partialFrobenius h ha z
-  compEquivContActionProdFstIso _ _ _ _
+  -- By definition, `equivariantEquivContAction` is given by restriction along
+  -- `(autEquivariantFiberEquivProd h ha z).symm`.
+  Iso.compFunctorToContActionResIso
+    (pullbackEquivariantCompFiberIso fst (Scheme.partialFrobenius_fst h ha) z)
+    (autEquivariantFiberEquivProd h ha z).symm.toContinuousMonoidHom (.fst _ _) fun τ _ y ↦ by
+      simpa using autEquivariantFiberEquivProd_apply_fst_smul h ha z
+        ((autEquivariantFiberEquivProd h ha z).symm τ) y
 
 /-- Under Drinfeld's lemma, the base change of a finite étale `Y`-scheme corresponds to its fibre,
 with `π₁(X) × π₁(Y)` acting through `π₁(Y)`. -/
 noncomputable def pullbackEquivariantSndCompEquivContActionIso :
     pullbackEquivariantSnd h ha ⋙ (equivariantEquivContAction h ha z).functor ≅
       functorToContAction (fiber (z ≫ snd)) ⋙ ContAction.res _ (.snd _ _) :=
-  have := fiberFunctor_equivariant_partialFrobenius h ha z
-  compEquivContActionProdSndIso _ _ _ _
+  -- By definition, `equivariantEquivContAction` is given by restriction along
+  -- `(autEquivariantFiberEquivProd h ha z).symm`.
+  Iso.compFunctorToContActionResIso (pullbackEquivariantSndCompFiberIso h ha z)
+    (autEquivariantFiberEquivProd h ha z).symm.toContinuousMonoidHom (.snd _ _) fun τ _ y ↦ by
+      simpa using autEquivariantFiberEquivProd_apply_snd_smul h ha z
+        ((autEquivariantFiberEquivProd h ha z).symm τ) y
 
 /-- The components of `pullbackEquivariantCompEquivContActionIso` are those of
 `pullbackEquivariantCompFiberIso`. -/
@@ -336,8 +341,7 @@ noncomputable def pullbackEquivariantSndCompEquivContActionIso :
 theorem pullbackEquivariantCompEquivContActionIso_hom_app_hom_hom (U : FiniteEtaleScheme X) :
     ((pullbackEquivariantCompEquivContActionIso h ha z).hom.app U).hom.hom =
       (pullbackEquivariantCompFiberIso fst (Scheme.partialFrobenius_fst h ha) z).hom.app U :=
-  have := fiberFunctor_equivariant_partialFrobenius h ha z
-  compEquivContActionProdFstIso_hom_app_hom_hom _ _ _ _ U
+  Iso.compFunctorToContActionResIso_hom_app_hom_hom _ _ _ _ _
 
 /-- The components of `pullbackEquivariantSndCompEquivContActionIso` are those of
 `pullbackEquivariantSndCompFiberIso`. -/
@@ -345,8 +349,7 @@ theorem pullbackEquivariantCompEquivContActionIso_hom_app_hom_hom (U : FiniteEta
 theorem pullbackEquivariantSndCompEquivContActionIso_hom_app_hom_hom (V : FiniteEtaleScheme Y) :
     ((pullbackEquivariantSndCompEquivContActionIso h ha z).hom.app V).hom.hom =
       (pullbackEquivariantSndCompFiberIso h ha z).hom.app V :=
-  have := fiberFunctor_equivariant_partialFrobenius h ha z
-  compEquivContActionProdSndIso_hom_app_hom_hom _ _ _ _ V
+  Iso.compFunctorToContActionResIso_hom_app_hom_hom _ _ _ _ _
 
 /-- The components of the inverse of `pullbackEquivariantCompEquivContActionIso` are those of the
 inverse of `pullbackEquivariantCompFiberIso`. -/
@@ -354,8 +357,7 @@ inverse of `pullbackEquivariantCompFiberIso`. -/
 theorem pullbackEquivariantCompEquivContActionIso_inv_app_hom_hom (U : FiniteEtaleScheme X) :
     ((pullbackEquivariantCompEquivContActionIso h ha z).inv.app U).hom.hom =
       (pullbackEquivariantCompFiberIso fst (Scheme.partialFrobenius_fst h ha) z).inv.app U :=
-  have := fiberFunctor_equivariant_partialFrobenius h ha z
-  compEquivContActionProdFstIso_inv_app_hom_hom _ _ _ _ U
+  Iso.compFunctorToContActionResIso_inv_app_hom_hom _ _ _ _ _
 
 /-- The components of the inverse of `pullbackEquivariantSndCompEquivContActionIso` are those of the
 inverse of `pullbackEquivariantSndCompFiberIso`. -/
@@ -363,8 +365,7 @@ inverse of `pullbackEquivariantSndCompFiberIso`. -/
 theorem pullbackEquivariantSndCompEquivContActionIso_inv_app_hom_hom (V : FiniteEtaleScheme Y) :
     ((pullbackEquivariantSndCompEquivContActionIso h ha z).inv.app V).hom.hom =
       (pullbackEquivariantSndCompFiberIso h ha z).inv.app V :=
-  have := fiberFunctor_equivariant_partialFrobenius h ha z
-  compEquivContActionProdSndIso_inv_app_hom_hom _ _ _ _ V
+  Iso.compFunctorToContActionResIso_inv_app_hom_hom _ _ _ _ _
 
 end FundamentalGroup
 
