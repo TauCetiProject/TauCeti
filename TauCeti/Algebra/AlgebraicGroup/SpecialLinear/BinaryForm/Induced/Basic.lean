@@ -59,7 +59,8 @@ and to be the module of binary forms of degree `d` for `n = d ≥ 0`, over every
   `TauCeti.SpecialLinear.binaryFormsInducedHom_bijective`: the isomorphism of comodules from the
   binary forms of degree `d` onto the comodule induced from the character `χ⁻ᵈ`.
 * `TauCeti.SpecialLinear.inducedEval_binaryFormsInducedHom`: evaluation at the identity is
-  `f ↦ f(1, 0)`.
+  `f ↦ f(1, 0)`, which is the coefficient of `xᵈ`
+  (`TauCeti.SpecialLinear.inducedEval_binaryFormsInducedHom_eq_coeff`).
 * `TauCeti.SpecialLinear.induced_diagonalGroupLike_zpow_eq_bot_of_pos`: the comodule induced
   from `χⁿ` with `n > 0` is zero.
 
@@ -371,6 +372,23 @@ theorem inducedEval_binaryFormsInducedHom {d : ℕ} (f : binaryForms R d) :
   rw [← Comodule.counit_inducedGroupLikeLeftRegularHom, hf, counit_columnOrbitHom]
   refine congrArg (MvPolynomial.eval · (f : MvPolynomial (Fin 2) R)) (funext fun i ↦ ?_)
   fin_cases i <;> simp
+
+/-- Under `binaryFormsInducedHom`, evaluation at the identity `Comodule.inducedEval` reads off the
+coefficient of `xᵈ` of a binary form of degree `d`. -/
+theorem inducedEval_binaryFormsInducedHom_eq_coeff {d : ℕ} (f : binaryForms R d) :
+    letI := polynomialComodule R 2
+    letI := Comodule.groupLike (R := R) (C := UpperTriangular.coordinateHopfAlgebra R 2) (M := R)
+      (UpperTriangular.diagonalGroupLike R 2 0 ^ d)⁻¹
+    letI := Comodule.Corestrict
+      (M := Comodule.induced (UpperTriangular.coordinateMap R 2).hom.toCoalgHom R)
+      (UpperTriangular.coordinateMap R 2).hom.toCoalgHom
+    Comodule.inducedEval (UpperTriangular.coordinateMap R 2).hom.toCoalgHom
+        (binaryFormsInducedHom R d f) =
+      (f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 d) := by
+  let _ := polynomialComodule R 2
+  -- `coeff_single_eq_eval` evaluates at the basis vector `Pi.single 0 1`, which is `![1, 0]`.
+  have hv : (![1, 0] : Fin 2 → R) = Pi.single 0 1 := by ext i; fin_cases i <;> simp
+  rw [inducedEval_binaryFormsInducedHom, hv, (mem_binaryForms.mp f.property).coeff_single_eq_eval]
 
 /-- **Induction from a positive power of the diagonal character vanishes.** For `n > 0` the
 comodule induced from the character `χⁿ` of the upper-triangular subgroup of `SL₂` is zero: its
