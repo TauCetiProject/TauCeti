@@ -65,14 +65,8 @@ variable (D : T.RootGroups P) {I : HopfIdeal R H} (hI : I ≤ T.definingIdeal) (
 
 private theorem toIdeal_le_ker {i : ι}
     (h : I ≤ HopfIdeal.kerOfSurjective (D.rootHom i).hom (D.rootHom_surjective i)) :
-    I.toIdeal ≤ RingHom.ker (D.rootHom i).hom.toAlgHom.toRingHom := fun _ hy ↦
-  BialgHom.mem_ker_toAlgHom_toRingHom.mpr ((HopfIdeal.mem_kerOfSurjective _ _).mp (h hy))
-
-private theorem hom_liftQuotient_comp {i : ι}
-    (h : I ≤ HopfIdeal.kerOfSurjective (D.rootHom i).hom (D.rootHom_surjective i)) :
-    (CommHopfAlgCat.liftQuotient I (D.rootHom i) (D.toIdeal_le_ker h)).hom.comp
-      (CommHopfAlgCat.mkQuotient H I).hom = (D.rootHom i).hom := by
-  rw [← CommHopfAlgCat.hom_comp, CommHopfAlgCat.mkQuotient_comp_liftQuotient]
+    I.toIdeal ≤ RingHom.ker (D.rootHom i).hom.toAlgHom.toRingHom :=
+  (HopfIdeal.toIdeal_le_toIdeal.mpr h).trans_eq (HopfIdeal.kerOfSurjective_toIdeal _ _)
 
 private theorem mapDomain_mkQuotient_liftQuotient {i : ι}
     (h : I ≤ HopfIdeal.kerOfSurjective (D.rootHom i).hom (D.rootHom_surjective i))
@@ -80,7 +74,8 @@ private theorem mapDomain_mkQuotient_liftQuotient {i : ι}
     (CommHopfAlgCat.mkQuotient H I).hom.mapDomain
         ((CommHopfAlgCat.liftQuotient I (D.rootHom i) (D.toIdeal_le_ker h)).hom.mapDomain x) =
       (D.rootHom i).hom.mapDomain x := by
-  rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, D.hom_liftQuotient_comp h]
+  rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← CommHopfAlgCat.hom_comp,
+    CommHopfAlgCat.mkQuotient_comp_liftQuotient]
 
 /-- **The root groups of a closed subgroup.** Let `K` be a closed subgroup that contains the torus
 `T`, with Hopf ideal `I`, and let `p` be a set of roots that is stable under the reflections in its
@@ -93,8 +88,8 @@ noncomputable def codRestrict : (T.codRestrict hI).RootGroups (P.restrictIdx p h
     CommHopfAlgCat.liftQuotient_surjective_of_surjective I _ _ (D.rootHom_surjective i)
   hasConjugationWeight i := by
     refine .of_comp (CommHopfAlgCat.mkQuotient_surjective H I) ?_
-    rw [hom_codRestrict_coordinateMap_comp, D.hom_liftQuotient_comp (hx i i.property),
-      RootPairing.restrictIdx_root]
+    rw [hom_codRestrict_coordinateMap_comp, ← CommHopfAlgCat.hom_comp,
+      CommHopfAlgCat.mkQuotient_comp_liftQuotient, RootPairing.restrictIdx_root]
     exact D.hasConjugationWeight i
   range_sup_iSup_range_eq_top := by
     have hinj := (CommHopfAlgCat.mkQuotient H I).hom.dualCotangentMap_injective_of_surjective
@@ -103,8 +98,8 @@ noncomputable def codRestrict : (T.codRestrict hI).RootGroups (P.restrictIdx p h
     rw [Submodule.map_top, Submodule.map_sup, Submodule.map_iSup, ← LinearMap.range_comp,
       ← Derivation.dualCotangentMap_comp, hom_codRestrict_coordinateMap_comp]
     refine hLie.trans (sup_le_sup_left (iSup_mono fun i ↦ ?_) _)
-    rw [← LinearMap.range_comp, ← Derivation.dualCotangentMap_comp,
-      D.hom_liftQuotient_comp (hx i i.property)]
+    rw [← LinearMap.range_comp, ← Derivation.dualCotangentMap_comp, ← CommHopfAlgCat.hom_comp,
+      CommHopfAlgCat.mkQuotient_comp_liftQuotient]
   mapDomain_mul_opposite i A _ _ a b c hc := by
     refine BialgHom.mapDomain_injective_of_surjective _
       (CommHopfAlgCat.mkQuotient_surjective H I) ?_

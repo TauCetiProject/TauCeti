@@ -51,8 +51,9 @@ variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteTyp
   (T : SplitMaximalTorus R H r) {I : HopfIdeal R H} (hI : I ≤ T.definingIdeal)
 
 private theorem toIdeal_le_ker (hI : I ≤ T.definingIdeal) :
-    I.toIdeal ≤ RingHom.ker T.coordinateMap.hom.toAlgHom.toRingHom := fun x hx ↦
-  BialgHom.mem_ker_toAlgHom_toRingHom.mpr ((T.mem_definingIdeal x).mp (hI hx))
+    I.toIdeal ≤ RingHom.ker T.coordinateMap.hom.toAlgHom.toRingHom :=
+  (HopfIdeal.toIdeal_le_toIdeal.mpr (hI.trans_eq T.definingIdeal_eq_kerOfSurjective)).trans_eq
+    (HopfIdeal.kerOfSurjective_toIdeal _ _)
 
 /-- **A split maximal torus of a closed subgroup.** If a closed subgroup `K` of `G`, with Hopf ideal
 `I`, contains the split maximal torus `T` of `G`, then `T` is a split maximal torus of `K`. -/
