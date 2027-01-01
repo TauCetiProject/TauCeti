@@ -8,12 +8,12 @@ module
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.PositiveCohomologyAssignment
-import TauCeti.Analysis.Normed.Group.SphereAvoidance
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.LipschitzGraph
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.LipschitzGraph
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.Finite
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.Minimal
+import TauCeti.Topology.MetricSpace.SphereAvoidance
 
 /-!
 # The support of a positive cohomology assignment is a Lipschitz graph near a dense set of points
@@ -130,7 +130,7 @@ theorem exists_mem_exists_lipschitzOnWith_eventually_mem_iff [MeasurableSpace E]
   obtain ⟨V, O, ε, ξ, hV, hξ, hVN, hcount, hfin⟩ :=
     A.exists_isCenteredDiscFamily_forall_finite hE.ge hZc hU hZ (N := N') (inter_mem
       (extChartAt_target_mem_nhds y) (extChartAt_preimage_mem_nhds (interior_mem_nhds.2 hN)))
-  obtain ⟨R₀, hR₀, hR₀ε, hR₀Z⟩ := hcount.exists_pos_lt_forall_norm_eq_notMem hV.pos
+  obtain ⟨R₀, hR₀, hR₀ε, hR₀Z⟩ := hcount.exists_pos_lt_forall_dist_eq_notMem 0 hV.pos
   have hVφ (q) (hq : q ∈ O) (z) (hz : z ∈ ball (0 : ℂ) ε) : V q z ∈ φ.target := (hVN q hq z hz).1
   -- A disc `q₁` of the family of minimal charge.
   obtain ⟨q₁, hq₁, hq₁Z, R, hR, -, hiso, hmeet⟩ := A.exists_forall_eq_zero_and_eventually_exists_mem
@@ -144,7 +144,7 @@ theorem exists_mem_exists_lipschitzOnWith_eventually_mem_iff [MeasurableSpace E]
             (f := fun z ↦ (q, z)) (by fun_prop))
         (hVφ q hq z hz) (hV.cauchyRiemann q hq z hz)).isPseudoholomorphicWithinAt)
     hfin hξ (by rw [hV.apply_zero _ hξ, extChartAt_to_inv]; exact hy) hR₀ hR₀ε
-    fun z hz hzZ ↦ hR₀Z z hz ⟨mem_ball_zero_iff.2 (hz.trans_lt hR₀ε), hzZ⟩
+    fun z hz hzZ ↦ hR₀Z z (by rwa [dist_zero_right]) ⟨mem_ball_zero_iff.2 (hz.trans_lt hR₀ε), hzZ⟩
   have h0 : V q₁ 0 = q₁.1 := hV.apply_zero q₁ hq₁
   have hq₁N : q₁.1 ∈ N' := h0 ▸ hVN q₁ hq₁ 0 (mem_ball_self hV.pos)
   have hq₁Z' : φ.symm q₁.1 ∈ Z := by rwa [← h0]

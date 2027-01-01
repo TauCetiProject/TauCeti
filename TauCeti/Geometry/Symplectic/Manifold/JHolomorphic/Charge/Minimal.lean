@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.PositiveCohomologyAssignment
-import TauCeti.Analysis.Normed.Group.SphereAvoidance
 import TauCeti.Analysis.Complex.UnitDisc.Basic
 import TauCeti.Analysis.Complex.UnitDisc.Subdisc
 import TauCeti.Geometry.Symplectic.Manifold.DiscFamilyCharge
+import TauCeti.Topology.MetricSpace.SphereAvoidance
 
 /-!
 # Discs of minimal charge
@@ -95,9 +95,9 @@ private theorem isCompact_preimage_scaledDisc (hZ : IsClosed Z) {f : ℂ → Y} 
 private def HasCharge (f : ℂ → Y) (R : ℝ) (k : ℤ) : Prop :=
   ∃ (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)), (∀ z : 𝔻, σ z = f (R * z)) ∧ A.charge σ h = k
 
-variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {D : P → ℂ → Y} {O : Set P} {ε : ℝ}
+variable {P : Type*} [TopologicalSpace P] {D : P → ℂ → Y} {O : Set P} {ε : ℝ}
 
-omit [ChartedSpace H Y] [NormedSpace ℝ P] in
+omit [ChartedSpace H Y] in
 /-- If the disc `D q₁` misses `Z` on the closed annulus `ρ ≤ ‖z‖ ≤ R`, so do the nearby discs. -/
 private theorem eventually_forall_norm_lt (hZ : IsClosed Z) (hO : IsOpen O)
     (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε)) {q₁ : P} (hq₁ : q₁ ∈ O) {R ρ : ℝ} (hRε : R < ε)
@@ -121,11 +121,11 @@ private def discFamily (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε)) {R : �
     (by fun_prop) fun p ↦
       ⟨p.1.property, closedBall_subset_ball hRε (mul_coe_mem_closedBall hR p.2)⟩
 
-omit [ChartedSpace H Y] [NormedSpace ℝ P] in
+omit [ChartedSpace H Y] in
 private theorem discFamily_apply (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε)) {R : ℝ}
     (hR : 0 < R) (hRε : R < ε) (q : O) (z : 𝔻) : discFamily hD hR hRε (q, z) = D q (R * z) := rfl
 
-omit [ChartedSpace H Y] [NormedSpace ℝ P] in
+omit [ChartedSpace H Y] in
 /-- If `D q₁` misses `Z` on the closed annulus `ρ ≤ ‖z‖ ≤ R`, the rescaled discs near it meet `Z`
 in a fixed compact set. -/
 private theorem eventually_discFamily_mem (hZ : IsClosed Z) (hO : IsOpen O)
@@ -141,7 +141,7 @@ private theorem eventually_discFamily_mem (hZ : IsClosed Z) (hO : IsOpen O)
 
 /-- **The charge is locally constant along a family of discs**, as long as the discs miss `Z` near
 the boundary. -/
-private theorem eventually_hasCharge (hZ : IsClosed Z) (hO : IsOpen O)
+private theorem eventually_hasCharge [LocallyPathConnectedSpace P] (hZ : IsClosed Z) (hO : IsOpen O)
     (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε)) {q₁ : P} (hq₁ : q₁ ∈ O) {R ρ : ℝ} (hR : 0 < R)
     (hRε : R < ε) (hρ : ρ < R) (h : ∀ z ∈ closedBall (0 : ℂ) R, D q₁ z ∈ Z → ‖z‖ < ρ) {k : ℤ}
     (hk : A.HasCharge (D q₁) R k) : ∀ᶠ q in 𝓝 q₁, A.HasCharge (D q) R k := by
@@ -158,8 +158,8 @@ include A in
 /-- **Nearby discs keep meeting the support.** If the `J`-holomorphic disc `D q₁` meets `Z` on the
 disc of radius `R` only at its centre, then the discs `D q` with `q` near `q₁` meet `Z` at points
 arbitrarily close to their centres. -/
-private theorem eventually_exists_mem_ball (hZ : IsClosed Z) (hO : IsOpen O)
-    (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε))
+private theorem eventually_exists_mem_ball [LocallyPathConnectedSpace P] (hZ : IsClosed Z)
+    (hO : IsOpen O) (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε))
     (hhol : ∀ q ∈ O, IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
       (D q) (ball 0 ε)) {q₁ : P} (hq₁ : q₁ ∈ O) (h₁ : D q₁ 0 ∈ Z) {R ρ : ℝ} (hR : 0 < R)
     (hRε : R < ε) (hρ : ρ < R) (h : ∀ z ∈ closedBall (0 : ℂ) R, D q₁ z ∈ Z → ‖z‖ < ρ)
@@ -257,18 +257,19 @@ private theorem exists_hasCharge (hZ : IsClosed Z) {f : ℂ → Y} {R ρ : ℝ} 
 
 include A
 
-/-- **Discs of minimal charge.** Let `D q`, for parameters `q` in an open set `O` of a normed space,
-be a jointly continuous family of `J`-holomorphic discs of radius `ε`, whose concentric subdiscs
-meet the closed set `Z` in a finite set whenever they meet it in a compact set. Suppose that `D q₀`
-maps its centre into `Z`, and misses `Z` on the circle of some radius `R₀ < ε`. If `Z` carries a
-positive cohomology assignment, there are a parameter `q₁ ∈ O` with `D q₁ 0 ∈ Z` and a radius
-`R > 0` such that
+/-- **Discs of minimal charge.** Let `D q`, for parameters `q` in an open set `O` of a locally path
+connected space, be a jointly continuous family of `J`-holomorphic discs of radius `ε`, whose
+concentric subdiscs meet the closed set `Z` in a finite set whenever they meet it in a compact set.
+Suppose that `D q₀` maps its centre into `Z`, and misses `Z` on the circle of some radius `R₀ < ε`.
+If `Z` carries a positive cohomology assignment, there are a parameter `q₁ ∈ O` with `D q₁ 0 ∈ Z`
+and a radius `R > 0` such that
 
 * for `q` near `q₁`, if `D q` maps its centre into `Z`, then it meets `Z` nowhere else on the disc
   of radius `R`;
 * for every `ρ > 0`, the discs `D q` with `q` near `q₁` (depending on `ρ`) meet `Z` at a point of
   the disc of radius `ρ`. -/
-theorem exists_forall_eq_zero_and_eventually_exists_mem (hZ : IsClosed Z) (hO : IsOpen O)
+theorem exists_forall_eq_zero_and_eventually_exists_mem [LocallyPathConnectedSpace P]
+    (hZ : IsClosed Z) (hO : IsOpen O)
     (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε))
     (hhol : ∀ q ∈ O, IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
       (D q) (ball 0 ε))
@@ -288,7 +289,9 @@ theorem exists_forall_eq_zero_and_eventually_exists_mem (hZ : IsClosed Z) (hO : 
   let p : ℕ → Prop := fun k ↦ ∃ q ∈ O, D q 0 ∈ Z ∧ ∃ R > 0, R < ε ∧
     (∃ ρ < R, ∀ z ∈ closedBall (0 : ℂ) R, D q z ∈ Z → ‖z‖ < ρ) ∧ A.HasCharge (D q) R k
   have hp : ∃ k, p k := by
-    obtain ⟨ρ, hρ, hρZ⟩ := (hDc hq₀ hR₀ε).exists_lt_forall_norm_lt hZ hR₀Z
+    obtain ⟨ρ, hρ, hρZ⟩ := (hDc hq₀ hR₀ε).exists_lt_forall_dist_lt hZ
+      fun z hz ↦ hR₀Z z (by rwa [← dist_zero_right])
+    simp only [dist_zero_right] at hρZ
     obtain ⟨k, hk⟩ := A.exists_hasCharge hZ hR₀ (hDc hq₀ hR₀ε) hρ hρZ
     refine ⟨k.toNat, q₀, hq₀, h₀, R₀, hR₀, hR₀ε, ⟨ρ, hρ, hρZ⟩, ?_⟩
     rwa [Int.toNat_of_nonneg (hk.pos hR₀ (hhol' hq₀ hR₀ε) h₀).le]
