@@ -66,7 +66,7 @@ theorem CubeBound.eLpNorm_sum_gridHaarFun_smul_le (hC : CubeBound 𝕜 E p C)
       fun x ↦ ∑ i ∈ s, gridHaarFun b i x • J (a i • v i) := by
     funext x
     refine Finset.sum_congr rfl fun i hi ↦ ?_
-    rw [gridPiece_eq_gridHaarFun_smul_integral hf.integrableOn, map_smul, smul_comm]
+    rw [hf.integrableOn.gridPiece_eq_gridHaarFun_smul_integral, map_smul, smul_comm]
     simp only [f, hb.integral_gridHaarFun_smul_sum, ite_eq_left hi]
   rw [he] at h
   simpa only [f, J, Completion.coe_toComplₗᵢ, eLpNorm_sum_gridHaarFun_completion] using h
@@ -91,8 +91,9 @@ private theorem gridHaarFun_bound_completion [Fact (1 ≤ p)]
     exact congrArg (eLpNorm · p volume)
       (funext fun x ↦ (Finset.sum_coe_sort s fun i ↦ gridHaarFun b i x • w i).symm)
   let J := (Completion.toComplₗᵢ : E →ₗᵢ[𝕜] Completion E)
-  have hd : DenseRange (fun w : ℤ × ℤ → E ↦ fun i ↦ J (w i)) :=
-    DenseRange.piMap fun _ ↦ Completion.denseRange_coe
+  have hd : DenseRange (fun w : ℤ × ℤ → E ↦ fun i ↦ J (w i)) := by
+    simp only [J, Completion.coe_toComplₗᵢ]
+    exact DenseRange.piMap fun _ ↦ Completion.denseRange_coe
   have ha : Continuous (fun w : ℤ × ℤ → Completion E ↦ fun i ↦ a i • w i) := by fun_prop
   refine hd.induction_on v (isClosed_le (hc.comp ha)
     ((ENNReal.continuous_const_mul ENNReal.coe_ne_top).comp hc)) fun w ↦ ?_
@@ -115,7 +116,7 @@ theorem cubeBound_iff_gridHaarFun_phase_bound (hp1 : 1 ≤ p) (hp : p ≠ ∞)
   have hf := (Lp.memLp f).locallyIntegrable hp1
   let v (i : ℤ × ℤ) := ∫ y, gridHaarFun b i y • f y
   have he (i : ℤ × ℤ) (x : ℝ) : gridPiece b i f x = gridHaarFun b i x • v i :=
-    gridPiece_eq_gridHaarFun_smul_integral (hf.integrableOn_dyadicGridCell b i.1 i.2) x
+    (hf.integrableOn_dyadicGridCell b i.1 i.2).gridPiece_eq_gridHaarFun_smul_integral x
   apply (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp
   rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal, ofReal_norm, ofReal_norm,
     Lp.eNorm_def, Lp.eNorm_def,

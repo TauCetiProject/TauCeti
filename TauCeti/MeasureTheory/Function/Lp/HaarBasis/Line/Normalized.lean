@@ -14,9 +14,10 @@ import TauCeti.Analysis.Fourier.Haar.Grid.Piece
 # Normalized Haar functions on shifted grids of the line
 
 The real function `gridHaarFun b i` has square integral one and mean zero. On a
-compatible grid these functions are their own biorthogonal tests. Pairing a finite
-Haar polynomial with one of them recovers the corresponding vector coefficient,
-including zero for a cell outside the selection.
+compatible grid these functions are their own biorthogonal tests. For coefficients
+in a Banach space, pairing a finite Haar polynomial with one of these tests recovers
+the corresponding vector coefficient, including zero for an omitted cell. For
+incomplete spaces, the polynomial norm bounds use coefficient recovery in the completion.
 
 The pointwise projection `gridPiece` is the product of this normalized function and
 the Bochner integral against it. Only integrability on the cell is needed. The
@@ -69,14 +70,18 @@ theorem gridHaarFun_mul_self (b : ℤ → ℝ) (i : ℤ × ℤ) (x : ℝ) :
   simp only [gridHaarFun_apply, dyadicGridCell_eq_Ico, indicator, mem_Ico]
   split_ifs <;> simp only [neg_mul_neg, ← mul_inv, Real.mul_self_sqrt hl.le, zero_mul] <;> grind
 
+/-- Normalized grid Haar functions are measurable. -/
+@[fun_prop]
+theorem measurable_gridHaarFun (b : ℤ → ℝ) (i : ℤ × ℤ) : Measurable (gridHaarFun b i) := by
+  unfold gridHaarFun
+  fun_prop
+
 /-- Every normalized grid Haar function belongs to all Lᵖ spaces, including L∞. -/
 theorem memLp_gridHaarFun (p : ℝ≥0∞) (b : ℤ → ℝ) (i : ℤ × ℤ) :
     MemLp (gridHaarFun b i) p volume := by
-  have h : Measurable (gridHaarFun b i) := by
-    unfold gridHaarFun
-    fun_prop
   refine (memLp_indicator_const p (measurableSet_dyadicGridCell b i.1 i.2).nullMeasurableSet
-    (√((2 : ℝ) ^ (-i.1)))⁻¹ (Or.inr (by simp))).of_le h.aestronglyMeasurable ?_
+    (√((2 : ℝ) ^ (-i.1)))⁻¹ (Or.inr (by simp))).of_le
+      (measurable_gridHaarFun b i).aestronglyMeasurable ?_
   refine ae_of_all _ fun x ↦ ?_
   rw [Real.norm_eq_abs, Real.norm_eq_abs, ← sq_le_sq, sq, gridHaarFun_mul_self, sq]
   simp only [indicator]
@@ -94,7 +99,8 @@ theorem integral_gridHaarFun_mul_self (b : ℤ → ℝ) (i : ℤ × ℤ) :
 
 /-- The Haar projection is synthesis from the normalized integral coefficient.
 The input need only be integrable on the given cell. -/
-theorem gridPiece_eq_gridHaarFun_smul_integral {b : ℤ → ℝ} {i : ℤ × ℤ} {f : ℝ → E}
+theorem _root_.MeasureTheory.IntegrableOn.gridPiece_eq_gridHaarFun_smul_integral
+    {b : ℤ → ℝ} {i : ℤ × ℤ} {f : ℝ → E}
     (hf : IntegrableOn f (dyadicGridCell b i.1 i.2) volume) (x : ℝ) :
     gridPiece b i f x = gridHaarFun b i x • ∫ y, gridHaarFun b i y • f y := by
   let a := dyadicGridPoint b i.1 i.2
@@ -117,7 +123,7 @@ theorem gridPiece_gridHaarFun_self (b : ℤ → ℝ) (i : ℤ × ℤ) :
     gridPiece b i (gridHaarFun b i) = gridHaarFun b i := by
   have hi := memLp_one_iff_integrable.mp (memLp_gridHaarFun 1 b i)
   ext x
-  rw [gridPiece_eq_gridHaarFun_smul_integral hi.integrableOn]
+  rw [hi.integrableOn.gridPiece_eq_gridHaarFun_smul_integral]
   simp only [smul_eq_mul, integral_gridHaarFun_mul_self, mul_one]
 
 /-- The two halves of a normalized grid Haar function cancel. -/
@@ -128,6 +134,12 @@ theorem integral_gridHaarFun (b : ℤ → ℝ) (i : ℤ × ℤ) :
 
 variable {b : ℤ → ℝ}
 
+/-- Projection onto a different cell of a compatible grid annihilates a Haar function. -/
+@[simp]
+theorem IsDyadicOffset.gridPiece_gridHaarFun_of_ne (hb : IsDyadicOffset b)
+    {i j : ℤ × ℤ} (hij : i ≠ j) : gridPiece b i (gridHaarFun b j) = 0 := by
+  rw [← gridPiece_gridHaarFun_self b j, hb.gridPiece_gridPiece, ite_eq_right hij]
+
 /-- The normalized Haar functions on a compatible grid are their own biorthogonal
 tests for every exponent. -/
 theorem IsDyadicOffset.biorthogonalAt_gridHaarFun (hb : IsDyadicOffset b) (p : ℝ≥0∞) :
@@ -136,28 +148,19 @@ theorem IsDyadicOffset.biorthogonalAt_gridHaarFun (hb : IsDyadicOffset b) (p : �
   memLp_right := memLp_gridHaarFun _ b
   integral_mul_conj_self i := by simp
   integral_mul_conj_of_ne i j hij := by
-    have hz : gridPiece b i (gridHaarFun b j) = 0 := by
-      rw [← gridPiece_gridHaarFun_self b j, hb.gridPiece_gridPiece, ite_eq_right hij]
     have hi := memLp_one_iff_integrable.mp (memLp_gridHaarFun 1 b j)
-    have h := congrFun hz (dyadicGridPoint b i.1 i.2)
-    rw [gridPiece_eq_gridHaarFun_smul_integral hi.integrableOn, gridHaarFun_def] at h
+    have h := congrFun (hb.gridPiece_gridHaarFun_of_ne hij) (dyadicGridPoint b i.1 i.2)
+    rw [hi.integrableOn.gridPiece_eq_gridHaarFun_smul_integral, gridHaarFun_def] at h
     have hn : √((2 : ℝ) ^ i.1) ≠ 0 := by positivity
     simpa [haarStep_apply, smul_eq_mul, hn] using h
 
-/-- Pairing a finite Haar polynomial with a normalized Haar function extracts
-the vector coefficient of that cell, or zero for an omitted cell. -/
+/-- For coefficients in a Banach space, pairing a finite Haar polynomial with a normalized
+Haar function extracts the vector coefficient of that cell, or zero for an omitted cell. -/
 @[simp]
 theorem IsDyadicOffset.integral_gridHaarFun_smul_sum [CompleteSpace E] (hb : IsDyadicOffset b)
     (s : Finset (ℤ × ℤ)) (v : ℤ × ℤ → E) (i : ℤ × ℤ) :
     ∫ x, gridHaarFun b i x • (∑ j ∈ s, gridHaarFun b j x • v j) =
       if i ∈ s then v i else 0 := by
-  have h (j : ℤ × ℤ) : Integrable (fun x ↦ gridHaarFun b i x * gridHaarFun b j x) :=
-    (memLp_gridHaarFun 2 b i).integrable_mul (memLp_gridHaarFun 2 b j)
-  simp_rw [Finset.smul_sum, smul_smul]
-  rw [integral_finsetSum _ fun j _ ↦ (h j).smul_const _]
-  have he (j : ℤ × ℤ) : ∫ x, gridHaarFun b i x * gridHaarFun b j x =
-      if i = j then 1 else 0 := by
-    simpa using (hb.biorthogonalAt_gridHaarFun 2).integral_mul_conj i j
-  simp [integral_smul_const, he, ite_smul]
+  simpa using (hb.biorthogonalAt_gridHaarFun 2).integral_smul_finsetSum_conj_smul s v i
 
 end TauCeti
