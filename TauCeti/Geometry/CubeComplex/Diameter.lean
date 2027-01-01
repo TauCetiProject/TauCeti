@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.CubeComplex.Metric
-public import Mathlib.Topology.EMetricSpace.Diam
 
 /-!
 # Diameters of cubes in the string pseudometrics
@@ -26,28 +25,6 @@ universe u
 namespace TauCeti.CubeComplex
 
 variable {k : ℕ}
-
-/-- The `ℓ¹` distance on a unit cube is bounded by its dimension. -/
-theorem cubeEll1Dist_le_dim (a b : unitCube k) : cubeEll1Dist a b ≤ k := by
-  rw [cubeEll1Dist_eq_sum]
-  calc
-    _ ≤ ∑ _ : Fin k, (1 : ℝ≥0∞) := by
-      refine Finset.sum_le_sum fun i _ ↦ ?_
-      rw [edist_dist]
-      simpa using ENNReal.ofReal_le_ofReal
-        (Real.dist_le_of_mem_Icc_01 (coord_mem_Icc a i) (coord_mem_Icc b i))
-    _ = k := by simp
-
-/-- The Euclidean distance on a unit cube is bounded by the square root of its dimension. -/
-theorem edist_unitCube_le_sqrt (a b : unitCube k) : edist a b ≤ ENNReal.ofReal √k := by
-  rw [edist_dist, Subtype.dist_eq, EuclideanSpace.dist_eq]
-  apply ENNReal.ofReal_le_ofReal
-  apply Real.sqrt_le_sqrt
-  calc
-    _ ≤ ∑ _ : Fin k, (1 : ℝ) :=
-      Finset.sum_le_sum fun i _ ↦ pow_le_one₀ dist_nonneg
-        (Real.dist_le_of_mem_Icc_01 (coord_mem_Icc a i) (coord_mem_Icc b i))
-    _ = k := by simp
 
 variable {X : CubeComplex.{u}}
 
@@ -79,7 +56,7 @@ private theorem ediam_range_of_opposite_vertices {Y : Type u} [PseudoEMetricSpac
 variable {ι : Type u} (dim : ι → ℕ)
 
 /-- In a disjoint union the `ℓ¹` diameter of each cube is its dimension. -/
-theorem ediam_range_toEll1Space_proj_disjointCubes (i : ι) :
+@[simp] theorem ediam_range_toEll1Space_proj_disjointCubes (i : ι) :
     Metric.ediam (range fun a : unitCube (dim i) ↦
       toEll1Space (X := disjointCubes dim) ((disjointCubes dim).proj ⟨i, a⟩)) =
         dim i := by
@@ -88,7 +65,7 @@ theorem ediam_range_toEll1Space_proj_disjointCubes (i : ι) :
   rw [edist_toEll1Space, ell1Dist_disjointCubes, cubeEll1Dist_cubeVertex_not]
 
 /-- In a disjoint union the `ℓ²` diameter of each cube is the square root of its dimension. -/
-theorem ediam_range_toEll2Space_proj_disjointCubes (i : ι) :
+@[simp] theorem ediam_range_toEll2Space_proj_disjointCubes (i : ι) :
     Metric.ediam (range fun a : unitCube (dim i) ↦
       toEll2Space (X := disjointCubes dim) ((disjointCubes dim).proj ⟨i, a⟩)) =
         ENNReal.ofReal √(dim i) := by

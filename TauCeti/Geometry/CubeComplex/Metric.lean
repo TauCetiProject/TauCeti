@@ -113,6 +113,28 @@ theorem cubeEll1Dist_le_sqrt_mul_edist (a b : unitCube k) :
   simpa only [PiLp.sub_apply, Real.norm_eq_abs, Fintype.card_fin] using
     PiLp.sum_norm_le_sqrt_card_mul_norm (a.val - b.val)
 
+/-- The `ℓ¹` distance on a unit cube is bounded by its dimension. -/
+theorem cubeEll1Dist_le_dim (a b : unitCube k) : cubeEll1Dist a b ≤ k := by
+  rw [cubeEll1Dist_eq_sum]
+  calc
+    _ ≤ ∑ _ : Fin k, (1 : ℝ≥0∞) := by
+      refine Finset.sum_le_sum fun i _ ↦ ?_
+      rw [edist_dist]
+      simpa using ENNReal.ofReal_le_ofReal
+        (Real.dist_le_of_mem_Icc_01 (coord_mem_Icc a i) (coord_mem_Icc b i))
+    _ = k := by simp
+
+/-- The Euclidean distance on a unit cube is bounded by the square root of its dimension. -/
+theorem edist_unitCube_le_sqrt (a b : unitCube k) : edist a b ≤ ENNReal.ofReal √k := by
+  rw [edist_dist, Subtype.dist_eq, EuclideanSpace.dist_eq]
+  apply ENNReal.ofReal_le_ofReal
+  apply Real.sqrt_le_sqrt
+  calc
+    _ ≤ ∑ _ : Fin k, (1 : ℝ) :=
+      Finset.sum_le_sum fun i _ ↦ pow_le_one₀ dist_nonneg
+        (Real.dist_le_of_mem_Icc_01 (coord_mem_Icc a i) (coord_mem_Icc b i))
+    _ = k := by simp
+
 /-- Opposite vertices of `[0,1]^k` are at `ℓ¹` distance `k`. -/
 theorem cubeEll1Dist_cubeVertex_not (v : Fin k → Bool) :
     cubeEll1Dist (cubeVertex v) (cubeVertex fun i ↦ !v i) = k := by
