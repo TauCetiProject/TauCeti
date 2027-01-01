@@ -13,10 +13,12 @@ public import TauCeti.RingTheory.LaurentSeries.Units
 /-!
 # Loop factorization for diagonalizable groups over an arbitrary ring
 
-Let `D(M)` be the diagonalizable group with character group `M` over a commutative ring `k`, and let
-`R` be a commutative `k`-algebra. No condition is put on `M` or on `R`; in particular `M` need not
-be commutative, and `R` can have nilpotent elements and a disconnected spectrum. For `M = ℤⁿ` the
-group is a split torus.
+For a commutative group `M`, let `D(M)` be the diagonalizable group with character group `M` over a
+commutative ring `k`. Its points in a commutative `k`-algebra `A` are the characters `M →* Aˣ`. For
+`M = ℤⁿ` the group is a split torus. The statements below hold for every group `M`, with `D(M)(A)`
+read as the group of characters `M →* Aˣ`; these are the points of the diagonalizable group of the
+abelianization of `M`. No condition is put on the commutative `k`-algebra `R` of coefficients: it
+can have nilpotent elements and a disconnected spectrum.
 
 This file describes the loops `D(M)(R⸨t⸩)`. For a homomorphism `l` from `M` to the locally constant
 functions `Spec R → ℤ`, there is a loop `tˡ`, which over the clopen subsets of `Spec R` on which
@@ -47,6 +49,8 @@ The statement of the loop factorization and its use for the coset spaces follow 
   when its values at the characters lie in `TauCeti.LaurentSeries.negativeUnits R`.
 * `TauCeti.DiagonalizableGroup.negativeLoopSubgroup_eq_bot`: over a reduced ring the only strictly
   negative loop is the identity.
+* `TauCeti.DiagonalizableGroup.mapValue_locallyConstantLoopPoint` and
+  `TauCeti.DiagonalizableGroup.mapValue_loopFactorizationEquiv`: naturality in `R`.
 * `TauCeti.DiagonalizableGroup.exists_polynomialLoop_mul_positiveLoop`: every loop is the product of
   a polynomial loop and a positive loop.
 * `TauCeti.DiagonalizableGroup.polynomialLoopCosetToLoopCoset_app_bijective`: the comparison of
@@ -79,9 +83,9 @@ section CommSemiring
 variable [CommSemiring k] [Algebra k R]
 
 variable (k M R) in
-/-- **The loops `tˡ`** of the diagonalizable group with character group `M`, for homomorphisms `l`
-from `M` to the locally constant functions `Spec R → ℤ`. The value of `tˡ` at a character `m` is the
-locally constant power `t ^ l m` of `t`. -/
+/-- **The loops `tˡ`**, for homomorphisms `l` from `M` to the locally constant functions
+`Spec R → ℤ`. As a character `M →* R⸨t⸩ˣ`, the loop `tˡ` sends `m` to the locally constant power
+`t ^ l m` of `t`. -/
 noncomputable def locallyConstantLoopPoint :
     (M →* Multiplicative (LocallyConstant (PrimeSpectrum R) ℤ)) →*
       WithConv (MonoidAlgebra k M →ₐ[k] R⸨X⸩) :=
@@ -91,8 +95,26 @@ noncomputable def locallyConstantLoopPoint :
 -- Not `@[simp]`: `pointsMulEquiv_apply` already simplifies the left-hand side.
 theorem pointsMulEquiv_locallyConstantLoopPoint
     (l : M →* Multiplicative (LocallyConstant (PrimeSpectrum R) ℤ)) (m : M) :
-    pointsMulEquiv (locallyConstantLoopPoint k M R l) m = unitXPow R (l m) :=
-  DFunLike.congr_fun ((pointsMulEquiv (R := k)).apply_symm_apply ((unitXPow R).comp l)) m
+    pointsMulEquiv (locallyConstantLoopPoint k M R l) m = unitXPow R (l m) := by
+  rw [locallyConstantLoopPoint, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass, MulEquiv.apply_symm_apply, MonoidHom.compHom_apply_apply,
+    MonoidHom.comp_apply]
+
+/-- **`tˡ` is natural in `R`.** Applying an algebra map `f : R →ₐ[k] S` to the coefficients of `tˡ`
+gives the loop over `S` whose exponent at `m` is `l m` composed with `Spec f`. -/
+theorem mapValue_locallyConstantLoopPoint {S : Type w'} [CommRing S] [Algebra k S] (f : R →ₐ[k] S)
+    (l : M →* Multiplicative (LocallyConstant (PrimeSpectrum R) ℤ)) :
+    AlgHom.mapValue (HahnSeries.mapAlgHom f) (locallyConstantLoopPoint k M R l) =
+      locallyConstantLoopPoint k M S ((LocallyConstant.comapAddMonoidHom
+        ⟨PrimeSpectrum.comap (f : R →+* S), PrimeSpectrum.continuous_comap _⟩).toMultiplicative.comp
+          l) := by
+  refine pointsMulEquiv.injective (MonoidHom.ext fun m ↦ ?_)
+  have h (u : R⸨X⸩ˣ) : Units.map (HahnSeries.mapAlgHom f).toMonoidHom u =
+      Units.map ((HahnSeries.mapRingHom (f : R →+* S) : R⸨X⸩ →+* S⸨X⸩) : R⸨X⸩ →* S⸨X⸩) u :=
+    Units.ext (by simp)
+  rw [pointsMulEquiv_mapValue, MonoidHom.comp_apply, pointsMulEquiv_locallyConstantLoopPoint,
+    pointsMulEquiv_locallyConstantLoopPoint, h, map_unitXPow]
+  simp
 
 /-- A loop whose values at characters are Laurent polynomials is a polynomial loop. -/
 private theorem mem_range_mapValue_toLaurentSeriesAlgHom {R : Type w} [CommSemiring R] [Algebra k R]
@@ -142,15 +164,16 @@ theorem mem_negativeLoopSubgroup_iff {g : WithConv (MonoidAlgebra k M →ₐ[k] 
   · -- Both sides are linear in `x`, so it suffices to test the group elements.
     let L : MonoidAlgebra k M →ₗ[k] R⸨X⸩ :=
       g.ofConv.toLinearMap - Algebra.linearMap k R⸨X⸩ ∘ₗ Coalgebra.counit
-    have hL : L x ∈ principalPartSubmodule k R 0 := by
-      induction x using MonoidAlgebra.induction_linear with
-      | zero => simp
-      | add x y hx hy => exact map_add L x y ▸ add_mem hx hy
-      | single m a =>
-        have hs : MonoidAlgebra.single m a = a • MonoidAlgebra.single m (1 : k) := by simp
-        rw [hs, map_smul]
-        exact Submodule.smul_mem _ _ ((hval m).1 (mem_negativeUnits_iff.1 (h m)).1)
-    exact hL
+    have hL (y : MonoidAlgebra k M) :
+        L y = g.ofConv y - algebraMap k R⸨X⸩ (Coalgebra.counit y) := by simp [L]
+    rw [← hL]
+    induction x using MonoidAlgebra.induction_linear with
+    | zero => simp
+    | add x y hx hy => exact map_add L x y ▸ add_mem hx hy
+    | single m a =>
+      have hs : MonoidAlgebra.single m a = a • MonoidAlgebra.single m (1 : k) := by simp
+      rw [hs, map_smul, hL]
+      exact Submodule.smul_mem _ _ ((hval m).1 (mem_negativeUnits_iff.1 (h m)).1)
 
 /-- Over a reduced ring the only strictly negative loop of `D(M)` is the identity. -/
 theorem negativeLoopSubgroup_eq_bot [IsReduced R] :
@@ -236,9 +259,22 @@ theorem loopFactorizationEquiv_symm_apply_fst_apply (g : WithConv (MonoidAlgebra
     ((loopFactorizationEquiv k M R).symm g).1 m =
       unitOrderLocallyConstant R (pointsMulEquiv g m) := by
   obtain ⟨x, rfl⟩ := (loopFactorizationEquiv k M R).surjective g
-  rw [MulEquiv.symm_apply_apply, ← unitsMulEquiv_symm_apply_fst]
-  exact (congrArg Prod.fst (((unitsMulEquiv R).symm_apply_eq).2
-    (pointsMulEquiv_loopFactorizationHom x m))).symm
+  rw [MulEquiv.symm_apply_apply, ← unitsMulEquiv_symm_apply_fst, loopFactorizationEquiv,
+    MulEquiv.ofBijective_apply, pointsMulEquiv_loopFactorizationHom, MulEquiv.symm_apply_apply]
+
+/-- **The factorization is natural in `R`.** An algebra map `f : R →ₐ[k] S` acts on the three
+factors of a loop separately. -/
+theorem mapValue_loopFactorizationEquiv {S : Type w'} [CommRing S] [Algebra k S] (f : R →ₐ[k] S)
+    (x : (M →* Multiplicative (LocallyConstant (PrimeSpectrum R) ℤ)) ×
+      negativeLoopSubgroup k (MonoidAlgebra k M) R × WithConv (MonoidAlgebra k M →ₐ[k] R⟦X⟧)) :
+    AlgHom.mapValue (HahnSeries.mapAlgHom f) (loopFactorizationEquiv k M R x) =
+      loopFactorizationEquiv k M S
+        ((LocallyConstant.comapAddMonoidHom ⟨PrimeSpectrum.comap (f : R →+* S),
+            PrimeSpectrum.continuous_comap _⟩).toMultiplicative.comp x.1,
+          ⟨_, negativeLoopSubgroup_le_comap_mapValue f x.2.1.property⟩,
+          AlgHom.mapValue (PowerSeries.mapAlgHom f) x.2.2) := by
+  simp only [loopFactorizationEquiv_apply, map_mul, mapValue_locallyConstantLoopPoint,
+    AlgHom.mapValue_mapValue, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg]
 
 end Points
 

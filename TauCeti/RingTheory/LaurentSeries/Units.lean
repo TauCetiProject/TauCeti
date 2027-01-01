@@ -60,8 +60,9 @@ then multiplication by a suitable `w` moves them into `I²`.
   trivial.
 * `TauCeti.LaurentSeries.exists_mem_negativeUnits_mul_eq`: a unit of order zero is the product of an
   element of `negativeUnits R` and a unit power series.
-* `TauCeti.LaurentSeries.unitOrderLocallyConstant_map`, `TauCeti.LaurentSeries.map_unitXPow` and
-  `TauCeti.LaurentSeries.negativeUnits_le_comap_map`: naturality in `R`.
+* `TauCeti.LaurentSeries.unitOrderLocallyConstant_map`, `TauCeti.LaurentSeries.map_unitXPow`,
+  `TauCeti.LaurentSeries.negativeUnits_le_comap_map` and `TauCeti.LaurentSeries.map_unitsMulEquiv`:
+  naturality in `R`.
 
 ## References
 
@@ -148,12 +149,16 @@ noncomputable def unitOrderLocallyConstant :
   map_one' := Multiplicative.toAdd.injective <| LocallyConstant.ext orderAt_one
   map_mul' u v := Multiplicative.toAdd.injective <| LocallyConstant.ext (orderAt_mul u v)
 
+private theorem toAdd_unitOrderLocallyConstant_apply (u : R⸨X⸩ˣ) (p : PrimeSpectrum R) :
+    (unitOrderLocallyConstant R u).toAdd p = orderAt u p :=
+  rfl
+
 /-- The order of `u` at `p` is `n` exactly when `n` is the least exponent whose coefficient is not
 in `p`. -/
 theorem unitOrderLocallyConstant_apply_eq_iff {u : R⸨X⸩ˣ} {p : PrimeSpectrum R} {n : ℤ} :
     (unitOrderLocallyConstant R u).toAdd p = n ↔
-      (u : R⸨X⸩).coeff n ∉ p.asIdeal ∧ ∀ m < n, (u : R⸨X⸩).coeff m ∈ p.asIdeal :=
-  orderAt_eq_iff
+      (u : R⸨X⸩).coeff n ∉ p.asIdeal ∧ ∀ m < n, (u : R⸨X⸩).coeff m ∈ p.asIdeal := by
+  rw [toAdd_unitOrderLocallyConstant_apply, orderAt_eq_iff]
 
 /-- Over a reduced ring with connected spectrum, for example over a domain, the order is constant,
 with value the order of the Laurent series. -/
@@ -221,6 +226,11 @@ noncomputable def unitXPow : Multiplicative (LocallyConstant (PrimeSpectrum R) �
     Additive.ofMul (unitX : R⸨X⸩ˣ)).toMul) fun f g ↦ by
       simp only [toAdd_mul, ← LocallyConstant.comapAddMonoidHom_apply, map_add, add_smul, toMul_add]
 
+private theorem unitXPow_apply (f : Multiplicative (LocallyConstant (PrimeSpectrum R) ℤ)) :
+    unitXPow R f = (f.toAdd.comap ⟨comap (C : R →+* R⸨X⸩), continuous_comap _⟩ •
+      Additive.ofMul (unitX : R⸨X⸩ˣ)).toMul :=
+  rfl
+
 /-- The coefficient of `Xᶠ` at `n` is the idempotent of the clopen set `f⁻¹{n}`. -/
 @[simp]
 theorem coeff_unitXPow (f : Multiplicative (LocallyConstant (PrimeSpectrum R) ℤ)) (n : ℤ) :
@@ -232,7 +242,8 @@ theorem coeff_unitXPow (f : Multiplicative (LocallyConstant (PrimeSpectrum R) �
     exact Set.range_comp_subset_range _ _
   have h : (unitXPow R f : R⸨X⸩) = ∑ m ∈ f.toAdd.range_finite.toFinset,
       single m (fiberIdempotent f.toAdd.isLocallyConstant m) := by
-    refine (Units.val_locallyConstant_smul _ hs _).trans (Finset.sum_congr rfl fun m _ ↦ ?_)
+    rw [unitXPow_apply, Units.val_locallyConstant_smul _ hs]
+    refine Finset.sum_congr rfl fun m _ ↦ ?_
     rw [← map_fiberIdempotent_comap, toMul_ofMul, val_unitX_zpow, C_apply, single_mul_single,
       add_zero, one_mul]
   rw [h, coeff_sum]
@@ -244,8 +255,11 @@ theorem coeff_unitXPow (f : Multiplicative (LocallyConstant (PrimeSpectrum R) �
 
 /-- For a constant function `f = n`, the unit `Xᶠ` is the power `Xⁿ`. -/
 @[simp]
-theorem unitXPow_const (n : ℤ) : unitXPow R (.ofAdd (.const _ n)) = unitX ^ n :=
-  congrArg Additive.toMul (Units.const_locallyConstant_smul n (Additive.ofMul (unitX : R⸨X⸩ˣ)))
+theorem unitXPow_const (n : ℤ) : unitXPow R (.ofAdd (.const _ n)) = unitX ^ n := by
+  have h : (LocallyConstant.const (PrimeSpectrum R) n).comap
+      ⟨comap (C : R →+* R⸨X⸩), continuous_comap _⟩ = .const _ n :=
+    LocallyConstant.ext fun _ ↦ by simp
+  rw [unitXPow_apply, toAdd_ofAdd, h, Units.const_locallyConstant_smul, toMul_zsmul, toMul_ofMul]
 
 /-- The order of `Xᶠ` is `f`. -/
 @[simp]
@@ -256,6 +270,18 @@ theorem unitOrderLocallyConstant_unitXPow
     unitOrderLocallyConstant_apply_eq_iff.2 ?_
   simp only [coeff_unitXPow, fiberIdempotent_mem_iff]
   exact ⟨not_not.2 rfl, fun m hm ↦ hm.ne'⟩
+
+/-- The order of `Xⁿ` is the constant function `n`. -/
+@[simp]
+theorem unitOrderLocallyConstant_unitX_zpow (n : ℤ) :
+    unitOrderLocallyConstant R (unitX ^ n) = .ofAdd (.const _ n) := by
+  rw [← unitXPow_const, unitOrderLocallyConstant_unitXPow]
+
+/-- The order of the variable `X` is the constant function `1`. -/
+@[simp]
+theorem unitOrderLocallyConstant_unitX :
+    unitOrderLocallyConstant R unitX = .ofAdd (.const _ 1) := by
+  rw [← unitOrderLocallyConstant_unitX_zpow, zpow_one]
 
 /-- **Naturality of `Xᶠ`.** For `φ : R →+* S`, the image of `Xᶠ` in `S⸨X⸩` is the power of `X` whose
 exponent is `f` composed with `Spec φ`. -/
@@ -291,24 +317,21 @@ variable {R : Type*} [Ring R]
 variable (R) in
 /-- The group of the units `w` of `R⸨X⸩` such that `w - 1` and `w⁻¹ - 1` lie in `X⁻¹R[X⁻¹]`. These
 are the units of `R[X⁻¹]` with constant term `1`. -/
-def negativeUnits : Subgroup R⸨X⸩ˣ where
-  carrier := {w | (w : R⸨X⸩) - 1 ∈ principalPartSubmodule R R 0 ∧
-    ((w⁻¹ : R⸨X⸩ˣ) : R⸨X⸩) - 1 ∈ principalPartSubmodule R R 0}
-  one_mem' := by simp
-  inv_mem' h := by simpa using h.symm
-  mul_mem' {v w} hv hw := by
-    have key {a b : R⸨X⸩} (ha : a - 1 ∈ principalPartSubmodule R R 0)
-        (hb : b - 1 ∈ principalPartSubmodule R R 0) :
-        a * b - 1 ∈ principalPartSubmodule R R 0 := by
-      rw [mul_sub_one_eq_add_add_mul]
-      exact add_mem (add_mem ha hb) (principalPartSubmodule_monotone (by norm_num)
-        (mul_mem_principalPartSubmodule ha hb))
-    exact ⟨by simpa using key hv.1 hw.1, by simpa using key hw.2 hv.2⟩
+noncomputable def negativeUnits : Subgroup R⸨X⸩ˣ :=
+  Submonoid.units
+    { carrier := {f | f - 1 ∈ principalPartSubmodule R R 0}
+      one_mem' := by simp
+      mul_mem' {a b} ha hb := by
+        rw [Set.mem_ofPred_eq, mul_sub_one_eq_add_add_mul]
+        exact add_mem (add_mem ha hb) (principalPartSubmodule_monotone (by norm_num)
+          (mul_mem_principalPartSubmodule ha hb)) }
 
+/-- A unit `w` lies in `negativeUnits R` exactly when `w - 1` and `w⁻¹ - 1` lie in
+`X⁻¹R[X⁻¹]`. -/
 theorem mem_negativeUnits_iff {w : R⸨X⸩ˣ} :
     w ∈ negativeUnits R ↔ (w : R⸨X⸩) - 1 ∈ principalPartSubmodule R R 0 ∧
       ((w⁻¹ : R⸨X⸩ˣ) : R⸨X⸩) - 1 ∈ principalPartSubmodule R R 0 :=
-  Iff.rfl
+  Submonoid.mem_units_iff _ _
 
 /-- **Naturality of `negativeUnits`.** For `φ : R →+* S`, the image of `negativeUnits R` in `S⸨X⸩ˣ`
 is contained in `negativeUnits S`. -/
@@ -316,6 +339,7 @@ theorem negativeUnits_le_comap_map {S : Type*} [Ring S] (φ : R →+* S) :
     negativeUnits R ≤ (negativeUnits S).comap
       (Units.map ((mapRingHom φ : R⸨X⸩ →+* S⸨X⸩) : R⸨X⸩ →* S⸨X⸩)) := by
   refine fun w hw ↦ Subgroup.mem_comap.2 (mem_negativeUnits_iff.2 ⟨?_, ?_⟩)
+  all_goals rw [mem_negativeUnits_iff] at hw
   · simpa using mapRingHom_mem_principalPartSubmodule (l := S) φ hw.1
   · simpa [← map_inv] using mapRingHom_mem_principalPartSubmodule (l := S) φ hw.2
 
@@ -326,6 +350,7 @@ private theorem coeff_zero_of_sub_one_mem {f : R⸨X⸩} (hf : f - 1 ∈ princip
 /-- Over a reduced ring the group `negativeUnits R` is trivial. -/
 theorem negativeUnits_eq_bot [IsReduced R] : negativeUnits R = ⊥ := by
   refine (Subgroup.eq_bot_iff_forall _).2 fun w hw ↦ ?_
+  rw [mem_negativeUnits_iff] at hw
   nontriviality R
   -- Let `a` be the lowest coefficient of `w`, and compare lowest coefficients in `w (w⁻¹ a) = a`.
   set a : R := (w : R⸨X⸩).leadingCoeff with ha
@@ -354,6 +379,7 @@ theorem disjoint_negativeUnits_range_map_ofPowerSeries :
     Disjoint (negativeUnits R) (Units.map (ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩)).range := by
   refine Subgroup.disjoint_def.2 ?_
   rintro _ hw ⟨v, rfl⟩
+  rw [mem_negativeUnits_iff] at hw
   refine Units.ext (sub_eq_zero.1 ?_)
   refine Submodule.disjoint_def.1 (disjoint_lattice_principalPartSubmodule (R := R) 0) _
     (mem_lattice_iff.2 fun n hn ↦ ?_) hw.1
@@ -374,7 +400,7 @@ theorem negativeUnits_le_range_map_toLaurentSeries :
       exact hn this
     rwa [Function.mem_support, coeff_truncLT_of_lt hn1]
   exact fun w hw ↦ exists_units_map_eq_of_mem_range LaurentPolynomial.toLaurentSeries_injective
-    (key hw.1) (key hw.2)
+    (key (mem_negativeUnits_iff.1 hw).1) (key (mem_negativeUnits_iff.1 hw).2)
 
 /-- A nilpotent principal part `ν` gives the element `1 - ν` of `negativeUnits R`. -/
 theorem exists_mem_negativeUnits_val_eq_one_sub {ν : R⸨X⸩} (hν : IsNilpotent ν)
@@ -389,7 +415,7 @@ theorem exists_mem_negativeUnits_val_eq_one_sub {ν : R⸨X⸩} (hν : IsNilpote
   -- The inverse of `1 - ν` is the finite geometric series.
   have hd' : 1 - ν ^ (d + 1) = 1 := by rw [pow_succ, hd, zero_mul, sub_zero]
   refine ⟨⟨_, _, (mul_neg_geom_sum ν (d + 1)).trans hd', (geom_sum_mul_neg ν (d + 1)).trans hd'⟩,
-    ⟨?_, ?_⟩, rfl⟩
+    mem_negativeUnits_iff.2 ⟨?_, ?_⟩, rfl⟩
   · simpa using hν'
   · simpa [Finset.sum_range_succ'] using Submodule.sum_mem _ fun i _ ↦ hpp i
 
@@ -411,6 +437,8 @@ theorem negativeUnits_le_ker_unitOrderLocallyConstant :
     orderAt_le_iff.2 ⟨0, le_rfl, by
       rw [coeff_zero_of_sub_one_mem hv]
       exact p.isPrime.one_notMem⟩
+  rw [mem_negativeUnits_iff] at hw
+  rw [toAdd_unitOrderLocallyConstant_apply]
   exact le_antisymm (key hw.1) (neg_nonpos.1 (orderAt_inv w p ▸ key hw.2))
 
 /-- The order of an element of `negativeUnits R` is zero. -/
@@ -540,6 +568,18 @@ theorem unitsMulEquiv_symm_apply_fst (u : R⸨X⸩ˣ) :
   obtain ⟨⟨f, w, v⟩, rfl⟩ := (unitsMulEquiv R).surjective u
   rw [MulEquiv.symm_apply_apply, unitsMulEquiv_apply]
   simp
+
+/-- **Naturality of the decomposition.** A homomorphism `φ : R →+* S` acts on the three components
+of a unit of `R⸨X⸩` separately. -/
+theorem map_unitsMulEquiv {S : Type*} [CommRing S] (φ : R →+* S)
+    (x : Multiplicative (LocallyConstant (PrimeSpectrum R) ℤ) × negativeUnits R × R⟦X⟧ˣ) :
+    Units.map ((mapRingHom φ : R⸨X⸩ →+* S⸨X⸩) : R⸨X⸩ →* S⸨X⸩) (unitsMulEquiv R x) =
+      unitsMulEquiv S (.ofAdd (x.1.toAdd.comap ⟨comap φ, continuous_comap φ⟩),
+        ⟨_, negativeUnits_le_comap_map φ x.2.1.property⟩,
+        Units.map (PowerSeries.map φ : R⟦X⟧ →* S⟦X⟧) x.2.2) := by
+  simp only [unitsMulEquiv_apply, map_mul, map_unitXPow]
+  congr 2
+  exact Units.ext (by simp [mapRingHom_apply, map_ofPowerSeries])
 
 end Decomposition
 
