@@ -59,8 +59,9 @@ The structure is built in two steps.
 
 * `TauCeti.ReducedSuspension.cylinderRelCWComplex_map_cylinderCellEquiv_symm`,
   `TauCeti.ReducedSuspension.cylinderRelCWComplex_openCell_cylinderCellEquiv_symm`,
-  `TauCeti.ReducedSuspension.cylinderRelCWComplex_closedCell_cylinderCellEquiv_symm`: the
-  characteristic maps, open cells and closed cells of the relative cylinder.
+  `TauCeti.ReducedSuspension.cylinderRelCWComplex_closedCell_cylinderCellEquiv_symm`,
+  `TauCeti.ReducedSuspension.cylinderRelCWComplex_cellFrontier_cylinderCellEquiv_symm`: the
+  characteristic maps, open cells, closed cells and cell frontiers of the relative cylinder.
 * `TauCeti.ReducedSuspension.cwComplex_map_cellEquiv_symm`: the characteristic map of the cell
   over an `n`-cell of `X` is the suspension of its characteristic map.
 * `TauCeti.ReducedSuspension.cwComplex_openCell_cellEquiv_symm`,
@@ -170,8 +171,8 @@ theorem cylinderRelCWComplex_map_cylinderCellEquiv_symm (x : Fin (n + 1) → ℝ
     (baseSubcomplex X x₀).relCWComplex, RelCWComplex.Subcomplex.map_relCWComplex]
   simp [cylinderCellEquiv]
 
--- This lemma and the next have high priority, since the lemmas on images of cells, on cylinders and
--- on subcomplexes also apply to their left sides.
+-- This lemma and the next two have high priority, since the lemmas on images of cells, on cylinders
+-- and on subcomplexes also apply to their left sides.
 /-- The open cell of the cylinder over an `n`-cell of `X` is the product of its open cell with the
 open interval `(0, 1)`. -/
 @[simp high]
@@ -196,6 +197,21 @@ theorem cylinderRelCWComplex_closedCell_cylinderCellEquiv_symm :
     (id_image_base X x₀),
     image_id, @closedCell_relCWComplexCylinder X _ univ (baseSubcomplex X x₀)
     (baseSubcomplex X x₀).relCWComplex, RelCWComplex.Subcomplex.closedCell_relCWComplex]
+  simp [cylinderCellEquiv]
+
+/-- The frontier of the cell of the cylinder over an `n`-cell of `X` consists of the product of its
+frontier with the interval and of its closed cell at the two ends. -/
+@[simp high]
+theorem cylinderRelCWComplex_cellFrontier_cylinderCellEquiv_symm :
+    @cellFrontier (X × I) _ univ _ (cylinderRelCWComplex X x₀) (n + 1)
+        ((cylinderCellEquiv X x₀ n).symm c) =
+      cellFrontier n c.val ×ˢ univ ∪ closedCell n c.val ×ˢ {0, 1} := by
+  let := relCWComplexCylinderAux X x₀
+  rw [IsClosedEmbedding.id.cellFrontier_relCWComplex ((image_id _).trans univ_prod_univ)
+    (id_image_base X x₀),
+    image_id, @cellFrontier_relCWComplexCylinder X _ univ (baseSubcomplex X x₀)
+    (baseSubcomplex X x₀).relCWComplex, RelCWComplex.Subcomplex.cellFrontier_relCWComplex,
+    RelCWComplex.Subcomplex.closedCell_relCWComplex]
   simp [cylinderCellEquiv]
 
 end Cylinder
@@ -223,11 +239,6 @@ variable (X x₀) in
 private abbrev quotientHomeomorph :
     (reducedSuspensionPair X x₀).ordinaryPairQuotient ≃ₜ ReducedSuspension X x₀ :=
   (homeomorphOrdinaryPairQuotient X x₀).symm
-
-omit [T2Space X] [CWComplex (univ : Set X)] hx₀ in
-private theorem quotientHomeomorph_π (p : X × I) :
-    quotientHomeomorph X x₀ ((reducedSuspensionPair X x₀).ordinaryPairQuotientπ p) = mk p := by
-  rw [Homeomorph.symm_apply_eq, homeomorphOrdinaryPairQuotient_mk]
 
 variable (X x₀) in
 omit [T2Space X] [CWComplex (univ : Set X)] hx₀ in
@@ -296,7 +307,7 @@ private theorem cwComplex_map_cellEquiv_symm_eq {n : ℕ}
         ((cylinderCellEquiv X x₀ n).symm c) y) :=
   (map_quotientCellEquiv_symm (.inr ((cylinderCellEquiv X x₀ n).symm c)) y).trans <|
     (congrArg _ (ordinaryPairQuotientCWComplex_map_inr (hB := cylinderRelCWComplex X x₀)
-      ((cylinderCellEquiv X x₀ n).symm c) ⟨y, hy⟩)).trans (quotientHomeomorph_π _)
+      ((cylinderCellEquiv X x₀ n).symm c) ⟨y, hy⟩)).trans (homeomorphOrdinaryPairQuotient_symm_π _)
 
 /-- **The cells of the reduced suspension are suspensions.** The characteristic map of the
 `(n + 1)`-cell of `ΣX` over an `n`-cell `c` of `X` with characteristic map `φ` sends `x` to
@@ -341,7 +352,7 @@ theorem cwComplex_map_zero (c : cell (univ : Set (ReducedSuspension X x₀)) 0) 
   · rw [map_quotientCellEquiv_symm]
     exact (congrArg _ (ordinaryPairQuotientCWComplex_map_inl
       (hB := cylinderRelCWComplex X x₀) c x)).trans
-        ((Homeomorph.symm_apply_eq _).2 homeomorphOrdinaryPairQuotient_basepoint.symm)
+        homeomorphOrdinaryPairQuotient_symm_basepoint
   · exact (IsEmpty.false c).elim
 
 /-- **The reduced suspension has exactly one `0`-cell**, whose characteristic map is the basepoint

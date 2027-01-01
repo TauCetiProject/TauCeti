@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.Algebra.Bialgebra.GroupLike.Torsion
 import TauCeti.Algebra.MonoidAlgebra.Torsion
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
@@ -29,6 +30,10 @@ generation then identifies it with a finite-rank free abelian group.
 * `TauCeti.splitTorusCommHopfAlgProperty_coordinateRing`: the coordinate Hopf algebra of a
   finitely generated torsion-free commutative group is a split torus.
 * `TauCeti.splitTorusCommHopfAlgProperty.groupLikeSpanned`: every split torus is diagonalizable.
+* `TauCeti.splitTorusCommHopfAlgProperty.span_groupLike_eq_top`: the coordinate algebra of a split
+  torus is spanned by the characters of the torus.
+* `TauCeti.splitTorusCommHopfAlgProperty.isMulTorsionFree_groupLike`: the characters of a split
+  torus form a torsion-free group.
 * `iff_multiplicativeType_and_geometricallyConnected_and_geometricallyReduced`: a finite-type
   commutative Hopf algebra over a field is a torus exactly when it is of multiplicative type,
   geometrically connected, and geometrically reduced.
@@ -76,6 +81,22 @@ theorem splitTorusCommHopfAlgProperty.groupLikeSpanned
   exact (DiagonalizableGroup.groupLikeSpannedProperty k).prop_of_iso e
     ((DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mpr
       (MonoidAlgebra.groupLikeSetSpan_eq_top (R := k) _))
+
+/-- The coordinate algebra of a split torus is spanned by the characters of the torus. -/
+theorem splitTorusCommHopfAlgProperty.span_groupLike_eq_top
+    {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : splitTorusCommHopfAlgProperty k H) :
+    Submodule.span k (Set.range (GroupLike.val (R := k) (A := H))) = ⊤ :=
+  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 <|
+    (DiagonalizableGroup.groupLikeSpannedProperty_iff k H).1 (hH.groupLikeSpanned k H)
+
+/-- The characters of a split torus form a torsion-free group. -/
+theorem splitTorusCommHopfAlgProperty.isMulTorsionFree_groupLike
+    {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : splitTorusCommHopfAlgProperty k H) : IsMulTorsionFree (GroupLike k H) := by
+  have : IsReduced H := (hH.torus.geometricallyReduced k H).isReduced
+  have : ConnectedSpace (PrimeSpectrum H) := (hH.torus.geometricallyConnected k H).connectedSpace
+  exact isMulTorsionFree_groupLike_of_isReduced_of_connectedSpace k H
 
 namespace torusCommHopfAlgProperty
 

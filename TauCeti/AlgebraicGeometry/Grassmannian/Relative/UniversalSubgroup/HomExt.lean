@@ -28,9 +28,9 @@ of `G` by the points of `L`. Over an affine base the whole classification is
 `Module.Grassmannian.hopfIdealLocusEquivClosedSubgroupScheme`. Over a general base, the existence
 half for `T = X`, that every such subgroup scheme of `G` is the inverse image of `Z` along a section
 of `L`, is
-`CategoryTheory.Over.existsUnique_comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left_eq`;
-that every such subgroup scheme of `G ×_X T` is the inverse image of `Z` along some morphism
-`T ⟶ L` over `X` is not proved here.
+`CategoryTheory.Over.existsUnique_comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left_eq`, and
+the existence half for a general `X`-scheme `T`, with the resulting bijection, is
+`CategoryTheory.Over.grassmannianHopfIdealLocusHomEquiv`.
 
 The universal family is the base change to `L` of the universal quotient closed subscheme
 `Q ⊆ G(k, π_* 𝒪_G) ×_X G` (`AlgebraicGeometry.Scheme.Hom.grassmannianUniversalIdeal`), so its

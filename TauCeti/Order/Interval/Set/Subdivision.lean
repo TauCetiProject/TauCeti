@@ -16,6 +16,7 @@ import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Order.Interval.Set.Disjoint
 import Mathlib.Order.Lattice.Nat
 import TauCeti.Data.Fin.Basic
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Intervals inside the cells of a subdivision
@@ -59,6 +60,8 @@ a sum of indicators, takes the value of that cell. For a monotone sequence, the 
 * `TauCeti.ne_zero_of_map_zero_of_map_last`: a family from `a` to `b ≠ a` has at least one cell;
 * `TauCeti.exists_mem_Icc_castSucc_succ_of_map_zero_of_map_last`: every point of `[a, b]` lies in
   a cell of a family from `a` to `b ≠ a`;
+* `Monotone.mem_Icc_iff_exists_mem_Icc_castSucc_succ`: the closed cells of a monotone family
+  with at least one cell cover exactly the interval between its first and last entries;
 * `Monotone.mem_Icc_of_map_zero_of_map_last`: every point of a monotone subdivision from `a` to
   `b` lies in `Icc a b`;
 * `Monotone.mem_uIcc_of_map_zero_of_map_last`: every point of a monotone subdivision from `a` to
@@ -256,6 +259,13 @@ theorem exists_mem_Icc_castSucc_succ_of_map_zero_of_map_last {α : Type*} [Linea
     (hb : s (Fin.last N) = b) (hx : x ∈ Icc a b) :
     ∃ i : Fin N, x ∈ Icc (s i.castSucc) (s i.succ) :=
   exists_mem_Icc_castSucc_succ s (ne_zero_of_map_zero_of_map_last hab ha hb) (ha ▸ hb ▸ hx)
+
+/-- For a monotone family with at least one cell, a point lies between the first and last entries
+exactly when it lies in one of the successive closed cells. -/
+theorem _root_.Monotone.mem_Icc_iff_exists_mem_Icc_castSucc_succ {α : Type*} [LinearOrder α]
+    {x : α} {N : ℕ} {s : Fin (N + 1) → α} (hs : Monotone s) (hN : N ≠ 0) :
+    x ∈ Icc (s 0) (s (Fin.last N)) ↔ ∃ i : Fin N, x ∈ Icc (s i.castSucc) (s i.succ) :=
+  ⟨exists_mem_Icc_castSucc_succ s hN, fun ⟨i, hi⟩ ↦ hs.Icc_castSucc_succ_subset i hi⟩
 
 /-- A bound for the cell widths of a mesh of a nondegenerate interval is nonnegative: there is at
 least one cell. -/

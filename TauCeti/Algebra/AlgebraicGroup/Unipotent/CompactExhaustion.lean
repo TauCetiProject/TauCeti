@@ -10,15 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import TauCeti.Topology.Algebra.PointTopology.Group
-import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
-import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactExhaustion
-import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
-import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
-import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
+import TauCeti.NumberTheory.LocalField.UpperUnitriangular
 
 /-!
 # Unipotent groups over local fields are unions of compact subgroups
@@ -27,8 +21,8 @@ Let `F` be a nonarchimedean local field of residue characteristic `p`, let `A` b
 which `p` is a unit, and let `U` be a unipotent group of finite type over `F`. Then `U(F)` is the
 union of an increasing sequence of compact subgroups of pro-order invertible in `A`
 (`TauCeti.HasUnitProOrder`). For the proof, `U` is a closed subgroup of a group of upper
-unitriangular matrices, and conjugation by the powers of `diag(1, ϖ⁻¹, ϖ⁻², …)`, for a uniformizer
-`ϖ`, contracts each such matrix into a given compact open pro-`p` subgroup of `GL_n(F)`.
+unitriangular matrices, for which this is
+`TauCeti.exists_monotone_isOpen_compactSpace_hasUnitProOrder_iSup_eq_top_of_upperUnitriangular`.
 
 No hypothesis of smoothness or connectedness is needed, and `F` may have positive characteristic.
 
@@ -88,18 +82,10 @@ theorem unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrde
       rfl
     rw [UpperUnitriangularGroup.mem_iff, h]
     exact hb.map x.ofConv
-  -- Conjugation by the powers of `diag(1, ϖ⁻¹, ϖ⁻², …)` contracts the upper unitriangular group.
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[F]
-  let ϖ : Fˣ := Units.mk0 (π : F) fun h ↦ hπ.ne_zero (Subtype.ext h)
-  have hϖ : IsTopologicallyNilpotent (ϖ : F) := hπ.isTopologicallyNilpotent_coe
-  obtain ⟨s, hs⟩ := hϖ.exists_forall_lt_isTopologicallyNilpotent_mul_inv (ι := Fin n)
-  obtain ⟨J, hJc, hJ⟩ := GeneralLinear.exists_openSubgroup_isCompact_isProP F (Fin n) p
-  have : CompactSpace J.toSubgroup := isCompact_iff_compactSpace.mp hJc
-  have : IsTopologicalGroup J := inferInstanceAs (IsTopologicalGroup J.toSubgroup)
-  exact hf.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_top (J := J.toSubgroup)
-    (hJ.hasUnitProOrder hp) (t := Matrix.GeneralLinearGroup.diagonal s)
-    fun x ↦ (tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup hs
-      (hfu x)).eventually (J.isOpen.mem_nhds J.one_mem)
+  obtain ⟨K, hK, htop, h⟩ :=
+    exists_monotone_isOpen_compactSpace_hasUnitProOrder_iSup_eq_top_of_upperUnitriangular
+      hf hfu hp
+  exact ⟨K, hK, htop, fun i ↦ (h i).2⟩
 
 /-- **The rational points of a unipotent closed subgroup form an increasing union of compact
 subgroups.** Let `I` cut out a unipotent closed subgroup of finite type of an affine group `Spec H`

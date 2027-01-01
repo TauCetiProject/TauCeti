@@ -31,6 +31,12 @@ Every dynamic Levi contains the center (`BialgHom.mem_levi_of_isCentralPoint`), 
 whole group exactly when the cocharacter is central
 (`BialgHom.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint`).
 
+If a cocharacter factors through a commutative closed subgroup, then its dynamic Levi contains this
+subgroup (`BialgHom.leviDefiningHopfIdeal_le_ker_of_isCocomm`). So two cocharacters that factor
+through a commutative closed subgroup commute: each factors through the dynamic Levi of the other.
+Two commuting cocharacters with commutative dynamic Levis have the same dynamic Levi
+(`BialgHom.leviDefiningHopfIdeal_eq_of_isCocomm`).
+
 In particular the cocharacter takes its values in its own dynamic Levi
 (`BialgHom.leviCocharacter`), and they are central there
 (`BialgHom.isCentralPoint_pointsHom_leviCocharacter`).
@@ -160,6 +166,38 @@ theorem mem_levi_of_isCentralPoint (l : H →ₐc[R] LaurentPolynomial R) {g : W
   rw [AlgHom.mapValue_apply, ← constPoint_apply] at h
   rw [mem_levi_iff, conjugate_apply, mul_inv_eq_iff_eq_mul]
   exact h.symm
+
+/-- **A commutative closed subgroup centralizes the cocharacters through it**: if the cocharacter
+`l` and the point `m` of `G` factor through the commutative closed subgroup cut out by `I`, then `m`
+factors through the dynamic Levi `Z(l)`. For a second cocharacter `m`, regarded as a point with
+values in the Laurent polynomials, this says that `l` and `m` commute. -/
+theorem leviDefiningHopfIdeal_le_ker_of_isCocomm {I : HopfIdeal R H}
+    [Coalgebra.IsCocomm R (H ⧸ I.toIdeal)] {l : H →ₐc[R] LaurentPolynomial R} {m : H →ₐ[R] A}
+    (hl : I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom)
+    (hm : I.toIdeal ≤ RingHom.ker m.toRingHom) :
+    (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker m.toRingHom := by
+  obtain ⟨y, hy⟩ := (HopfIdeal.mem_range_mapDomain_mkBialgHom_iff (g := toConv m) I).mpr hm
+  -- In the coordinate ring of the subgroup, every point commutes with `l`.
+  have h := (mem_levi_iff_of_surjective (Bialgebra.Quotient.mkBialgHom I.toIdeal)
+    Ideal.Quotient.mk_surjective (Bialgebra.Quotient.liftBialgHom I.toIdeal l hl) y).mp
+      (levi_eq_top.ge (Subgroup.mem_top _))
+  rwa [hy, Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom, mem_levi_iff_toIdeal_le_ker] at h
+
+/-- **Commuting cocharacters with commutative dynamic Levis have the same dynamic Levi.** The
+hypothesis `h` says that `m` factors through `Z(l)`, that is, that `l` and `m` commute. -/
+theorem leviDefiningHopfIdeal_eq_of_isCocomm {l m : H →ₐc[R] LaurentPolynomial R}
+    [Coalgebra.IsCocomm R (H ⧸ (leviDefiningHopfIdeal l).toIdeal)]
+    [Coalgebra.IsCocomm R (H ⧸ (leviDefiningHopfIdeal m).toIdeal)]
+    (h : (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom) :
+    leviDefiningHopfIdeal m = leviDefiningHopfIdeal l := by
+  -- The projection to the coordinate ring of `Z(l)` is a point of `G` through `Z(l)`.
+  have key {l m : H →ₐc[R] LaurentPolynomial R}
+      [Coalgebra.IsCocomm R (H ⧸ (leviDefiningHopfIdeal l).toIdeal)]
+      (h : (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom) :
+      (leviDefiningHopfIdeal m).toIdeal ≤ (leviDefiningHopfIdeal l).toIdeal := by
+    have hker := Bialgebra.Quotient.ker_mkBialgHom (R := R) (leviDefiningHopfIdeal l).toIdeal
+    exact (leviDefiningHopfIdeal_le_ker_of_isCocomm h hker.ge).trans hker.le
+  exact le_antisymm (key h) (key (leviDefiningHopfIdeal_le_ker_symm h))
 
 /-- The cocharacter `l` as a cocharacter of its dynamic Levi `Z(l)`. -/
 noncomputable def leviCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
