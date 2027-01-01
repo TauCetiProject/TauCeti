@@ -29,6 +29,11 @@ taken in `Rep ℤ G`.
 * `Representation.restrictScalars`: a representation over `k`, read as a representation over a
   compatible semiring `R` with the same operators.
 * `Representation.Equiv.restrictScalars`: the same change of scalars on equivalences.
+* `Representation.Equiv.map_symm_map_restrictScalars`,
+  `Representation.Equiv.map_map_symm_restrictScalars`: the images of `R`-submodules under an
+  equivalence over `k` and under its inverse undo each other.
+* `Representation.Equiv.map_trans_restrictScalars`: the images of `R`-submodules under a composite
+  of two equivalences over `k`.
 * `Representation.restrictScalars_prod`: restriction of scalars commutes with products of
   representations.
 -/
@@ -84,6 +89,37 @@ theorem Equiv.restrictScalars_symm_apply (e : ρ.Equiv σ) (w : W) :
 theorem Equiv.restrictScalars_toLinearEquiv (e : ρ.Equiv σ) :
     (e.restrictScalars R).toLinearEquiv = e.toLinearEquiv.restrictScalars R :=
   (rfl)
+
+variable {R}
+
+omit [LinearMap.CompatibleSMul V V R k] [LinearMap.CompatibleSMul W W R k] in
+/-- The image of an `R`-submodule under an equivalence of representations over `k` is carried back
+to it by the inverse. -/
+@[simp]
+theorem Equiv.map_symm_map_restrictScalars [LinearMap.CompatibleSMul W V R k] (e : ρ.Equiv σ)
+    (L : Submodule R V) :
+    (L.map (e.toLinearMap.restrictScalars R)).map (e.symm.toLinearMap.restrictScalars R) = L := by
+  ext
+  simp
+
+omit [LinearMap.CompatibleSMul V V R k] [LinearMap.CompatibleSMul W W R k] in
+/-- The image of an `R`-submodule under the inverse of an equivalence of representations over `k`
+is carried back to it by the equivalence. -/
+@[simp]
+theorem Equiv.map_map_symm_restrictScalars [LinearMap.CompatibleSMul W V R k] (e : ρ.Equiv σ)
+    (M : Submodule R W) :
+    (M.map (e.symm.toLinearMap.restrictScalars R)).map (e.toLinearMap.restrictScalars R) = M := by
+  ext
+  simp
+
+omit [LinearMap.CompatibleSMul V V R k] [LinearMap.CompatibleSMul W W R k] in
+/-- The image of an `R`-submodule under a composite of equivalences of representations over `k`. -/
+theorem Equiv.map_trans_restrictScalars {U : Type*} [AddCommMonoid U] [Module k U] [Module R U]
+    [LinearMap.CompatibleSMul W U R k] [LinearMap.CompatibleSMul V U R k]
+    {τ : Representation k G U} (e : ρ.Equiv σ) (e' : σ.Equiv τ) (L : Submodule R V) :
+    L.map ((e.trans e').toLinearMap.restrictScalars R) =
+      (L.map (e.toLinearMap.restrictScalars R)).map (e'.toLinearMap.restrictScalars R) := by
+  rw [← Submodule.map_comp, ← LinearMap.restrictScalars_comp, ← Equiv.toLinearMap_trans]
 
 end Equivalence
 
