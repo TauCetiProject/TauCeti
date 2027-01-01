@@ -23,8 +23,8 @@ that line bundles also act on the vector bundles `FixedRank X r` of rank `r`.
 
 * The instances `MonoidalLeftAction (InvertibleSheaf X) X.Modules`,
   `MonoidalLeftAction (InvertibleSheaf X) (FiniteLocallyFreeSheaf X)` and
-  `(isConstantRank X r).IsStableUnderLeftAction (InvertibleSheaf X)`. The second provides the action
-  on `FixedRank X r`.
+  `(isConstantRank X r).IsStableUnderLeftAction (InvertibleSheaf X)`. The stability of
+  `isConstantRank X r` provides the action on `FixedRank X r`.
 * `FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso`: the action commutes with pullback,
   compatibly with tensor products and the unit
   (`FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_tensor`,
