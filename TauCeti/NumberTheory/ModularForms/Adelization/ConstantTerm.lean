@@ -247,9 +247,9 @@ private theorem constantTerm_eq_intervalAverage
           (isFundamentalDomain_preimage_ratFundamentalDomain hm _)
           (apply_mul_of_mem_ofRat_range_inf hinv) (measurable_apply_coe_mul hinv hm hx hφ)
     _ = ⨍ a in ratFundamentalDomain m, φ (upperRightHom a * x) ∂μ := by
-        rw [setAverage_finTwoMeasure μ fun u ↦ φ (u * x)]
+        rw [setAverage_finTwoMeasure_coe μ fun g ↦ φ (g * x)]
         simp only [Set.mem_ofPred_eq, ContinuousMulEquiv.symm_apply_apply, toAdd_ofAdd,
-          Set.ofPred_mem_eq, coe_finTwoContinuousMulEquiv_apply]
+          Set.ofPred_mem_eq]
     _ = ⨍ a in ratFundamentalDomain m,
           φ (ofReal (upperRightHom (AdeleRing.ratRealComponent a)) * x) ∂μ :=
         setAverage_congr_fun (measurableSet_ratFundamentalDomain m) <| .of_forall fun a ha ↦ by

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import Mathlib.MeasureTheory.Integral.IntervalAverage
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
@@ -39,6 +41,8 @@ its restriction to `ℝ`. This is how adelic Fourier coefficients become classic
 
 * `TauCeti.GlobalNumberFields.existsUnique_sub_algebraMap_mem_ratFundamentalDomain`: it is a set of
   representatives for `𝔸 / ℚ`.
+* `TauCeti.GlobalNumberFields.isAddFundamentalDomain_ratFundamentalDomain`: it is a fundamental
+  domain for `ℚ` acting on `𝔸`, for every measure on `𝔸`.
 * `TauCeti.GlobalNumberFields.iUnion_ratFundamentalDomain_add_algebraMap`: its rational translates
   cover `𝔸`.
 * `TauCeti.GlobalNumberFields.setAverage_ratFundamentalDomain`: the mean over it of a function of
@@ -148,6 +152,15 @@ theorem existsUnique_sub_algebraMap_mem_ratFundamentalDomain {m : ℤ} (hm : 0 <
     rw [abs_mul, abs_of_pos hm', mul_lt_mul_iff_right₀ hm'] at hlt
     have hn0 : n = 0 := Int.abs_lt_one_iff.1 (by exact_mod_cast hlt)
     rwa [hn0, Int.cast_zero, mul_zero, sub_eq_zero] at hqn
+
+/-- **For `m > 0` the set `[0, m) × m Ô` is a fundamental domain for `ℚ` acting on its adeles**, for
+every measure on the adeles. -/
+theorem isAddFundamentalDomain_ratFundamentalDomain {m : ℤ} (hm : 0 < m)
+    (μ : Measure (AdeleRing R ℚ)) :
+    IsAddFundamentalDomain (AdeleRing.principalSubgroup R ℚ) (ratFundamentalDomain m) μ :=
+  .of_existsUnique_sub (algebraMap ℚ (AdeleRing R ℚ)) (fun _ ↦ Iff.rfl)
+    (measurableSet_ratFundamentalDomain m).nullMeasurableSet
+    (existsUnique_sub_algebraMap_mem_ratFundamentalDomain hm)
 
 /-- For `m > 0` the rational translates of `[0, m) × m Ô` cover the full rational adele ring. -/
 theorem iUnion_ratFundamentalDomain_add_algebraMap {m : ℤ} (hm : 0 < m) :
