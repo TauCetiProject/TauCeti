@@ -14,10 +14,10 @@ import TauCeti.RingTheory.Polynomial.DegreeLT
 # Polynomials in the completion at infinity
 
 `RatFunc.CompletionAtInfty k` is Mathlib's completion `k((T⁻¹))` of `k(T)` for the valuation at
-infinity. This file makes it an algebra over the polynomial ring `k[X]`, through `k(T)`, and
-computes the valuation of the image of a polynomial: `p ≠ 0` has valuation `exp (deg p)`
-(`RatFunc.CompletionAtInfty.valued_algebraMap_polynomial`), so that `|p| = q ^ deg p` in the
-normalization `|T| = q`.
+infinity. This file records that it is a complete space, makes it an algebra over the polynomial
+ring `k[X]`, through `k(T)`, and computes the valuation of the image of a polynomial: `p ≠ 0` has
+valuation `exp (deg p)` (`RatFunc.CompletionAtInfty.valued_algebraMap_polynomial`), so that
+`|p| = q ^ deg p` in the normalization `|T| = q`.
 
 Over a finite field `k` it follows that only finitely many polynomials have valuation at most any
 given bound (`RatFunc.CompletionAtInfty.finite_setOf_valued_algebraMap_le`): `k[X]` is discrete in
@@ -47,6 +47,11 @@ instance : FaithfulSMul k[X] (CompletionAtInfty k) :=
   (faithfulSMul_iff_algebraMap_injective _ _).2 <| by
     rw [IsScalarTower.algebraMap_eq k[X] (RatFunc k)]
     exact (algebraMap (RatFunc k) _).injective.comp (IsFractionRing.injective _ _)
+
+/-- `k((T⁻¹))` is complete: it is the uniform completion of `k(T)` for the valuation at
+infinity. -/
+instance : CompleteSpace (CompletionAtInfty k) :=
+  @UniformSpace.Completion.completeSpace (RatFunc k) (inftyValued k).toUniformSpace
 
 variable {k}
 

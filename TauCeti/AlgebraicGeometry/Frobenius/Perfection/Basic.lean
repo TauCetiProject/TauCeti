@@ -327,7 +327,7 @@ def perfectionCover : (X.perfection p hX).OpenCover :=
 
 instance isOpenImmersion_perfectionCover_f (U : X.AffineZariskiSite) :
     IsOpenImmersion ((X.perfectionCover p hX).f U) :=
-  isOpenImmersion_relativeGluingData_cover_f (X.coequifibered_toPerfectionPresheaf p hX) U
+  isOpenImmersion_relativeGluingDataChart (X.coequifibered_toPerfectionPresheaf p hX) U
 
 theorem perfectionCover_X (U : X.AffineZariskiSite) :
     (X.perfectionCover p hX).X U =
@@ -340,7 +340,7 @@ from `Γ(X, U)` to its colimit perfection. -/
 theorem perfectionCover_f_fromPerfection (U : X.AffineZariskiSite) :
     (X.perfectionCover p hX).f U ≫ X.fromPerfection p hX =
       Spec.map ((X.toPerfectionPresheaf p hX).app (op U.val)) ≫ U.property.fromSpec :=
-  relativeGluingData_cover_f_toBase (X.coequifibered_toPerfectionPresheaf p hX) U
+  relativeGluingDataChart_toBase (X.coequifibered_toPerfectionPresheaf p hX) U
 
 /-- The map from the ring of sections of `X` over an open to its colimit perfection is
 `p`-radical. -/
@@ -358,7 +358,7 @@ the perfection of `X` is `Spec (ColimitPerfection Γ(X, U))`. -/
 theorem isPullback_perfectionCover (U : X.AffineZariskiSite) :
     IsPullback (Spec.map ((X.toPerfectionPresheaf p hX).app (op U.val)) ≫ U.property.isoSpec.inv)
       ((X.perfectionCover p hX).f U) U.val.ι (X.fromPerfection p hX) :=
-  isPullback_relativeGluingData_cover (X.coequifibered_toPerfectionPresheaf p hX) U
+  isPullback_relativeGluingDataChart (X.coequifibered_toPerfectionPresheaf p hX) U
 
 /-- The structure morphism of the perfection is affine. -/
 instance isAffineHom_fromPerfection : IsAffineHom (X.fromPerfection p hX) :=

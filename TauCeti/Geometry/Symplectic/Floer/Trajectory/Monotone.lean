@@ -282,11 +282,9 @@ theorem isCompact_setOf_index_eq_one (κ₀ : OrbitCapClass a c x₀) (κ₁ : O
     ⟨⟨w, hw.contMDiff_one.continuous⟩, mem_floerTrajectorySpace.2 hw⟩
   refine ⟨Quotient.mk _ g, (FloerModuliSpace.index_mk hσ hc hH g κ₀ κ₁).trans hw₁, φ, hφ, ?_⟩
   -- Translating a representative does not change its class.
-  have hq' (n : ℕ) : q (φ n) = Quotient.mk _ ((translationFlow ((1, 0) : ℝ × ℝ)).restrict
-      isInvariant_translationFlow_floerTrajectorySpace (s n) (f (φ n))) := by
-    rw [← hfq, Flow.quotient_mk_restrict_apply]
-  simp only [comp_def, hq']
-  refine (continuous_quotient_mk'.tendsto g).comp (tendsto_subtype_rng.2 ?_)
+  simp only [comp_def, ← hfq]
+  refine Flow.tendsto_quotient_mk_of_tendsto_apply isInvariant_translationFlow_floerTrajectorySpace
+    (τ := fun n ↦ s n) ?_
   have : TopologicalSpace.MetrizableSpace M := Manifold.metrizableSpace I M
   let := TopologicalSpace.metrizableSpaceMetric M
   refine ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 (tendstoLocallyUniformlyOn_univ.1 <|
