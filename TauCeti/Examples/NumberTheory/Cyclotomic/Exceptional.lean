@@ -6,17 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
-public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
+public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Exceptional
 public import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.Quadratic.Model
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
-import TauCeti.NumberTheory.Cyclotomic.RootsOfUnity
-import TauCeti.NumberTheory.Padics.Squares
-import TauCeti.RingTheory.RootsOfUnity.Eighth
 
 /-!
 # Checks for exceptional fields
@@ -82,13 +79,10 @@ theorem isSquare_neg_two : IsSquare (-2 : QuadraticAlgebra ℚ (-2) 0) :=
 
 /-- The field `ℚ(√-2)` contains no square root of `-1`: it would give a primitive eighth root of
 unity, of degree `4` over `ℚ`. -/
-theorem not_isSquare_neg_one_sqrtNegTwo : ¬ IsSquare (-1 : QuadraticAlgebra ℚ (-2) 0) := fun h ↦ by
-  obtain ⟨x, hx⟩ := h.exists_sq
-  obtain ⟨s, hs⟩ := isSquare_neg_two.exists_sq
-  have hζ := isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two hx.symm hs.symm
-  have h := hζ.lcm_totient_le_finrank_rat hζ
-  rw [QuadraticAlgebra.finrank_eq_two] at h
-  exact absurd h (by decide)
+theorem not_isSquare_neg_one_sqrtNegTwo : ¬ IsSquare (-1 : QuadraticAlgebra ℚ (-2) 0) :=
+  not_isSquare_neg_one_of_irreducible_cyclotomic_eight_of_isSquare_two_or_neg_two (K := ℚ)
+    (Polynomial.cyclotomic.irreducible_rat (by norm_num))
+    (by rw [QuadraticAlgebra.finrank_eq_two]; norm_num) (.inr isSquare_neg_two)
 
 example : ¬ IsExceptional (QuadraticAlgebra ℚ (-2) 0) :=
   IsExceptional.not_of_sqrt_neg_two_mem isSquare_neg_two
@@ -112,66 +106,9 @@ example : ¬ IsExceptional ℝ := by
 
 section PadicTwo
 
-/-- **`ℚ_2` is exceptional.** -/
-theorem isExceptional_ratPadic_two : IsExceptional ℚ_[2] :=
-  .of_irreducible_cyclotomic le_rfl (irreducible_cyclotomic_prime_pow_ratPadic 2 3)
-
-/-- `2` is not a square in `ℚ_2`, as it has odd valuation. -/
-theorem not_isSquare_two_ratPadic : ¬ IsSquare (2 : ℚ_[2]) :=
-  Padic.not_isSquare_of_odd_valuation_of_norm_eq (y := (2 : ℕ)) (by simp) (by simp)
-
-/-- `-2` is not a square in `ℚ_2`, as it has odd valuation. -/
-theorem not_isSquare_neg_two_ratPadic : ¬ IsSquare (-2 : ℚ_[2]) :=
-  Padic.not_isSquare_of_odd_valuation_of_norm_eq (y := (2 : ℕ)) (by simp) (by simp)
-
-section Quadratic
-
-variable {F : Type*} [Field F] [Algebra ℚ_[2] F]
-
-/-- A quadratic extension of `ℚ_2` containing a square root of `2` or of `-2` contains no square
-root of `-1`: it would contain a primitive eighth root of unity, of degree `4` over `ℚ_2`. -/
-theorem not_isSquare_neg_one_of_finrank_eq_two (hF : Module.finrank ℚ_[2] F = 2)
-    (h : IsSquare (2 : F) ∨ IsSquare (-2 : F)) : ¬ IsSquare (-1 : F) := fun h1 ↦ by
-  have : CharZero F := charZero_of_injective_algebraMap (algebraMap ℚ_[2] F).injective
-  have : IsCyclotomicExtension {4} F (CyclotomicField 4 F) :=
-    CyclotomicField.isCyclotomicExtension 4 F
-  have : FiniteDimensional ℚ_[2] F := .of_finrank_pos (by omega)
-  have : FiniteDimensional F (CyclotomicField 4 F) :=
-    IsCyclotomicExtension.finiteDimensional {4} F _
-  have : FiniteDimensional ℚ_[2] (CyclotomicField 4 F) := .trans ℚ_[2] F _
-  obtain ⟨ζ, hζ⟩ : ∃ ζ : CyclotomicField 4 F, IsPrimitiveRoot ζ (2 ^ 3) :=
-    IsCyclotomicExtension.exists_isPrimitiveRoot_eight _ h
-  have hle := hζ.lcm_totient_le_finrank hζ
-    (by simpa only [Nat.lcm_self] using irreducible_cyclotomic_prime_pow_ratPadic 2 3)
-  rw [← Module.finrank_mul_finrank ℚ_[2] F, hF,
-    (IsCyclotomicExtension.finrank_four_eq_one_iff F _).2 h1] at hle
-  exact absurd hle (by decide)
-
-/-- For a quadratic extension `F` of `ℚ_2` the field `F(μ₄)` contains no primitive sixteenth root of
-unity, as these have degree `8` over `ℚ_2`. -/
-theorem not_isPrimitiveRoot_sixteen_of_finrank_eq_two (hF : Module.finrank ℚ_[2] F = 2)
-    (E : Type*) [Field E] [Algebra F E] [IsCyclotomicExtension {4} F E] (ξ : E) :
-    ¬ IsPrimitiveRoot ξ (2 ^ (3 + 1)) := fun hξ ↦ by
-  let _ : Algebra ℚ_[2] E := ((algebraMap F E).comp (algebraMap ℚ_[2] F)).toAlgebra
-  have : IsScalarTower ℚ_[2] F E := .of_algebraMap_eq fun _ ↦ rfl
-  have : FiniteDimensional ℚ_[2] F := .of_finrank_pos (by omega)
-  have : FiniteDimensional F E := IsCyclotomicExtension.finiteDimensional {4} F E
-  have : FiniteDimensional ℚ_[2] E := .trans ℚ_[2] F E
-  have hle := hξ.lcm_totient_le_finrank hξ
-    (by simpa only [Nat.lcm_self] using irreducible_cyclotomic_prime_pow_ratPadic 2 4)
-  rw [← Module.finrank_mul_finrank ℚ_[2] F E, hF] at hle
-  have h4 := IsCyclotomicExtension.finrank_le_totient (n := 4) F E
-  rw [show Nat.totient 4 = 2 by decide] at h4
-  rw [show Nat.totient (Nat.lcm (2 ^ (3 + 1)) (2 ^ (3 + 1))) = 8 by decide] at hle
-  omega
-
-end Quadratic
+example : IsExceptional ℚ_[2] := .ratPadic_two
 
 section SqrtTwoPadic
-
-/-- `2` is not a square in `ℚ_2`, so `QuadraticAlgebra ℚ_[2] 2 0` is the field `ℚ_2(√2)`. -/
-local instance factNotIsSquareTwoPadic : Fact (¬ IsSquare (2 : ℚ_[2])) :=
-  ⟨not_isSquare_two_ratPadic⟩
 
 private theorem omega_mul_omega_sqrtTwoPadic :
     (QuadraticAlgebra.omega * QuadraticAlgebra.omega : QuadraticAlgebra ℚ_[2] 2 0) = 2 := by
@@ -195,7 +132,7 @@ private theorem exists_apply_eq_inv_sqrtTwoPadic (L : Type*) [Field L]
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω (2 ^ 4)
   obtain ⟨σ, hσ⟩ := (hζ.exists_apply_eq_inv_iff_aeval_inv_of_normal (F := ℚ_[2])).2
     ((hζ.exists_apply_eq_inv_iff_aeval_inv _).1
-      (isExceptional_ratPadic_two.exists_apply_eq_inv 4 (CyclotomicField (2 ^ 4) ℚ_[2])))
+      (IsExceptional.ratPadic_two.exists_apply_eq_inv 4 (CyclotomicField (2 ^ 4) ℚ_[2])))
   -- The square of `ζ ^ 2 + ζ⁻¹ ^ 2` is `2`, so this element is `√2` or `-√2`, and `σ` fixes it.
   set t := algebraMap F Ω QuadraticAlgebra.omega with ht
   have h8 : ζ ^ 8 = -1 :=
@@ -234,17 +171,16 @@ theorem isExceptional_sqrtTwoPadic : IsExceptional (QuadraticAlgebra ℚ_[2] 2 0
   rw [IsGalois.card_aut_eq_finrank,
     IsCyclotomicExtension.finrank_prime_pow_eq_finrank_mul_pow_sub (ν := 4) Nat.prime_two
       two_ne_zero (by norm_num) (by norm_num) hζ
-      (not_isPrimitiveRoot_sixteen_of_finrank_eq_two hF E) L,
-    IsCyclotomicExtension.finrank_four_eq_two (not_isSquare_neg_one_of_finrank_eq_two hF h2) E]
+      (IsCyclotomicExtension.not_isPrimitiveRoot_of_finrank_mul_totient_lt (m := 4)
+        (irreducible_cyclotomic_prime_pow_ratPadic 2 4) (by rw [hF]; decide) E) L,
+    IsCyclotomicExtension.finrank_four_eq_two
+      (not_isSquare_neg_one_of_irreducible_cyclotomic_eight_of_isSquare_two_or_neg_two
+        (irreducible_cyclotomic_prime_pow_ratPadic 2 3) (by rw [hF]; norm_num) h2) E]
   norm_num
 
 end SqrtTwoPadic
 
 section SqrtNegTwoPadic
-
-/-- `-2` is not a square in `ℚ_2`, so `QuadraticAlgebra ℚ_[2] (-2) 0` is the field `ℚ_2(√-2)`. -/
-local instance factNotIsSquareNegTwoPadic : Fact (¬ IsSquare (-2 : ℚ_[2])) :=
-  ⟨not_isSquare_neg_two_ratPadic⟩
 
 /-- The element `√-2` of `ℚ_2(√-2)` is a square root of `-2`. -/
 theorem isSquare_neg_two_sqrtNegTwoPadic : IsSquare (-2 : QuadraticAlgebra ℚ_[2] (-2) 0) :=

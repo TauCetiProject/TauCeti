@@ -22,8 +22,8 @@ roots of unity.
 
 * `TauCeti.isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two`: for `x² = -1` and
   `s² = -2`, `(1 + x)/s` is a primitive eighth root of unity.
-* `TauCeti.exists_isPrimitiveRoot_eight`: a field where `2 ≠ 0` and `-1` and `2` are squares
-  contains a primitive eighth root of unity.
+* `TauCeti.exists_isPrimitiveRoot_eight`: a field where `2 ≠ 0` and `-1` and one of `2`, `-2` are
+  squares contains a primitive eighth root of unity.
 -/
 
 public section
@@ -46,11 +46,13 @@ theorem isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two {F : Type*
     exact isPrimitiveRoot_four_of_sq_eq_neg_one (by rw [neg_sq, hx])
   exact .of_pow two_ne_zero h4
 
-/-- A field where `2 ≠ 0` and `-1` and `2` are squares contains a primitive eighth root of unity. -/
+/-- A field where `2 ≠ 0`, `-1` is a square, and `2` or `-2` is a square, contains a primitive
+eighth root of unity. -/
 theorem exists_isPrimitiveRoot_eight {F : Type*} [Field F] [NeZero (2 : F)]
-    (h1 : IsSquare (-1 : F)) (h2 : IsSquare (2 : F)) : ∃ ζ : F, IsPrimitiveRoot ζ 8 := by
+    (h1 : IsSquare (-1 : F)) (h2 : IsSquare (2 : F) ∨ IsSquare (-2 : F)) :
+    ∃ ζ : F, IsPrimitiveRoot ζ 8 := by
   obtain ⟨x, hx⟩ := h1.exists_sq
-  obtain ⟨s, hs⟩ := (neg_one_mul (2 : F) ▸ h1.mul h2).exists_sq
+  obtain ⟨s, hs⟩ := (h2.elim (fun h ↦ neg_one_mul (2 : F) ▸ h1.mul h) id).exists_sq
   exact ⟨_, isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two hx.symm hs.symm⟩
 
 end TauCeti

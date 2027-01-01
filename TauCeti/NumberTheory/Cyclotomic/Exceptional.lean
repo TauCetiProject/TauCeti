@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Cyclotomic.Gal
+public import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.Algebra.CharP.Two
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.NumberTheory.Cyclotomic.Aut
@@ -45,8 +46,9 @@ fields (a real place, a totally real intersection with `ℚ(μ_{2^∞})`, an odd
 * `TauCeti.IsExceptional.exists_apply_eq_inv`: over an exceptional field, every two-power
   cyclotomic extension has an automorphism inverting the roots of unity.
 * `TauCeti.IsExceptional.of_extension`: exceptionality descends from an extension to its base.
-* `TauCeti.IsExceptional.of_irreducible_cyclotomic`, `TauCeti.IsExceptional.rat`: a field over
-  which `Φ_{2^ν}` is irreducible for some `ν ≥ 3` is exceptional; so is `ℚ`.
+* `TauCeti.IsExceptional.of_irreducible_cyclotomic`, `TauCeti.IsExceptional.rat`,
+  `TauCeti.IsExceptional.ratPadic_two`: a field over which `Φ_{2^ν}` is irreducible for some `ν ≥ 3`
+  is exceptional; so are `ℚ` and `ℚ_2`.
 * `TauCeti.IsExceptional.not_of_sqrt_neg_one_mem`, `TauCeti.IsExceptional.not_of_sqrt_neg_two_mem`,
   `TauCeti.IsExceptional.not_of_charP`: a field containing a square root of `-1` or of `-2`, or of
   positive characteristic, is not exceptional.
@@ -149,6 +151,10 @@ theorem of_irreducible_cyclotomic {ν : ℕ} (hν : 3 ≤ ν) (h : Irreducible (
 /-- **`ℚ` is exceptional**, since `(ZMod 8)ˣ` is noncyclic. -/
 theorem rat : IsExceptional ℚ :=
   of_irreducible_cyclotomic (ν := 3) le_rfl (cyclotomic.irreducible_rat (by norm_num))
+
+/-- **`ℚ_2` is exceptional**, since `Φ₈` is irreducible over `ℚ_2`. -/
+theorem ratPadic_two : IsExceptional ℚ_[2] :=
+  of_irreducible_cyclotomic le_rfl (irreducible_cyclotomic_prime_pow_ratPadic 2 3)
 
 /-- **A field containing a square root of `-1` is not exceptional**: an automorphism of
 `F(μ₄) / F` fixes a fourth root of unity of `F`, so it does not invert it. -/

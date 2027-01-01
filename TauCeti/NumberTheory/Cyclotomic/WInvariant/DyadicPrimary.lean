@@ -253,7 +253,6 @@ theorem natCard_primary_two_of_irreducible_cyclotomic [∀ n, HasEnoughRootsOfUn
     have := hζ.neZero'
     exact NeZero.nat_of_neZero (algebraMap F K)
   have : IsCyclotomicExtension {4} F E := CyclotomicField.isCyclotomicExtension 4 F
-  have : FiniteDimensional F E := IsCyclotomicExtension.finiteDimensional {4} F E
   have hE : Module.finrank F E = 2 := by
     have h4 : Irreducible (cyclotomic 4 F) := by
       simpa using irreducible_cyclotomic_pow_mono 2 (by norm_num : 2 ≤ 3) h
@@ -263,11 +262,8 @@ theorem natCard_primary_two_of_irreducible_cyclotomic [∀ n, HasEnoughRootsOfUn
     simp [(IsCyclotomicExtension.finrank_four_eq_one_iff F E).2 h1] at hE
   have hζE : IsPrimitiveRoot (IsCyclotomicExtension.zeta 4 F E) (2 ^ 2) :=
     IsCyclotomicExtension.zeta_spec 4 F E
-  -- A primitive eighth root of unity has degree `4 > [E : F]`, so `E` contains none.
-  have hmax (ξ : E) : ¬ IsPrimitiveRoot ξ (2 ^ (2 + 1)) := fun hξ ↦ by
-    have hle := hξ.lcm_totient_le_finrank hξ (by simpa only [Nat.lcm_self] using h)
-    rw [hE] at hle
-    exact absurd hle (by decide)
+  have hmax := IsCyclotomicExtension.not_isPrimitiveRoot_of_finrank_mul_totient_lt (m := 4) h
+    (by rw [Module.finrank_self]; decide) E
   have hF : IsExceptional F := .of_irreducible_cyclotomic le_rfl h
   classical
   rw [natCard_primary_two_eq_ite E hζE hmax hi, ite_eq_right h1, ite_eq_left hF]
