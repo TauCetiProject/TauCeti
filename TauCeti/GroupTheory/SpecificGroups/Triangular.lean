@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Basic
+public import TauCeti.LinearAlgebra.Matrix.Antitranspose
 -- Private: `fin_cases` is used only inside proofs.
 import Mathlib.Tactic.FinCases
+import TauCeti.Algebra.Group.MulOpposite
 
 /-!
 # The triangular group
@@ -117,6 +119,41 @@ instance : Group TriangularGroup where
   inv_mul_cancel g := by
     ext <;> simp [Real.exp_neg] <;> field_simp <;> ring
 
+/-- Anti-diagonal reflection of a triangular matrix, exchanging `a` and `d`. -/
+def reflect (g : TriangularGroup) : TriangularGroup := ⟨g.d, g.b, g.a, g.τ⟩
+
+/-- The reflected coordinates in the order `(a, b, d, τ)`. -/
+theorem reflect_apply (g : TriangularGroup) : reflect g = ⟨g.d, g.b, g.a, g.τ⟩ := (rfl)
+
+/-- Reflection exchanges the `(1, 2)` entry with the `(2, 3)` entry. -/
+@[simp] theorem reflect_a (g : TriangularGroup) : (reflect g).a = g.d := (rfl)
+
+/-- Reflection fixes the `(1, 3)` entry. -/
+@[simp] theorem reflect_b (g : TriangularGroup) : (reflect g).b = g.b := (rfl)
+
+/-- Reflection exchanges the `(2, 3)` entry with the `(1, 2)` entry. -/
+@[simp] theorem reflect_d (g : TriangularGroup) : (reflect g).d = g.a := (rfl)
+
+/-- Reflection fixes the logarithmic dilation. -/
+@[simp] theorem reflect_τ (g : TriangularGroup) : (reflect g).τ = g.τ := (rfl)
+
+/-- Anti-diagonal reflection reverses multiplication. -/
+@[simp] theorem reflect_mul (g h : TriangularGroup) :
+    reflect (g * h) = reflect h * reflect g := by
+  ext <;> simp [add_comm, mul_comm]
+
+/-- Anti-diagonal reflection is an involution. -/
+@[simp] theorem reflect_reflect (g : TriangularGroup) : reflect (reflect g) = g := by
+  ext <;> simp
+
+/-- Anti-diagonal reflection fixes the identity. -/
+@[simp] theorem reflect_one : reflect (1 : TriangularGroup) = 1 := by
+  ext <;> simp
+
+/-- Anti-diagonal reflection commutes with inversion. -/
+@[simp] theorem reflect_inv (g : TriangularGroup) : reflect g⁻¹ = (reflect g)⁻¹ :=
+  map_inv_of_map_mul_rev reflect_mul g
+
 /-- The matrix `[[1, a, b], [0, e^τ, d], [0, 0, 1]]` of `(a, b, d, τ)`. -/
 def toMatrix (g : TriangularGroup) : Matrix (Fin 3) (Fin 3) ℝ :=
   !![1, g.a, g.b; 0, Real.exp g.τ, g.d; 0, 0, 1]
@@ -125,6 +162,13 @@ def toMatrix (g : TriangularGroup) : Matrix (Fin 3) (Fin 3) ℝ :=
 theorem toMatrix_def (g : TriangularGroup) :
     toMatrix g = !![1, g.a, g.b; 0, Real.exp g.τ, g.d; 0, 0, 1] := by
   rw [toMatrix]
+
+/-- Reflection corresponds to the antitranspose of the matrix realization. -/
+@[simp] theorem toMatrix_reflect (g : TriangularGroup) :
+    toMatrix (reflect g) = (toMatrix g).antitranspose := by
+  ext i j : 2
+  rw [Matrix.antitranspose_apply]
+  fin_cases i <;> fin_cases j <;> rfl
 
 /-- **Matrix realization**: `toMatrix` is multiplicative and injective. -/
 theorem toMatrix_mul :
