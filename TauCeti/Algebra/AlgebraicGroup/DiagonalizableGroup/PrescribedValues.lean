@@ -23,8 +23,8 @@ divisible group can be prescribed on linearly independent elements
 For a split torus the characters are the elements of the lattice `M = ℤʳ`. Divisibility cannot be
 omitted: the character `2` of `𝔾ₘ` takes only squares as values.
 
-Without divisibility, the points still separate the characters of a split torus if the unit group has
-exponent zero (`TauCeti.eval_injective_of_exponent_eq_zero`), for example over a domain with
+Without divisibility, the points still separate the characters of a split torus if the unit group
+has exponent zero (`TauCeti.eval_injective_of_exponent_eq_zero`), for example over a domain with
 infinitely many units (`Units.exponent_eq_zero_iff_infinite`).
 -/
 

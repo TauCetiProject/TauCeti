@@ -152,8 +152,8 @@ theorem isSimpleRootHom_dualRootModel (i : (diagonalRootBase.{u} n).flip.support
     (h : (i : DiagonalRootIndex.{u} (n + 1)) = diagonalSimpleRootIndex n j) :
     (dualRootModel R n).IsSimpleRootHom i
       (rootSubgroupCoordinateMap (R := R) (Fin.castSucc_lt_succ (i := j)).ne) := by
-  have hi : (i : DiagonalRootIndex.{u} (n + 1)) ∈ (diagonalRootBase.{u} n).support :=
-    (diagonalRootBase.{u} n).flip_support ▸ i.property
+  have hi : (i : DiagonalRootIndex.{u} (n + 1)) ∈ (diagonalRootBase.{u} n).support := by
+    simpa only [RootPairing.Base.flip_support] using i.property
   rw [dualRootModel_eq_map]
   exact ((rootModel R n).isSimpleRootHom_map_iff (i := ⟨i, hi⟩) (diagonalRootDatumEquivFlip (n + 1))
     _ (by simp)).mpr (isSimpleRootHom_rootModel R n _ h)

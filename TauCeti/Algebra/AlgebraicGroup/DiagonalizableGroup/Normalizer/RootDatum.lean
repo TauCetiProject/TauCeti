@@ -104,7 +104,8 @@ theorem exists_mem_posRoots_eq_ofAdd_root [Module.Finite R (Bialgebra.CotangentS
 lattice is embedded into the characters of `D(M)` by `f`, such that the nontrivial adjoint weights
 are among the images of the roots. Then the image of `n α_i` with `n ≥ 2` is not an adjoint
 weight. -/
-theorem adjointWeightSpace_ofAdd_map_root_pow_eq_bot [Module.Finite R (Bialgebra.CotangentSpace R H)]
+theorem adjointWeightSpace_ofAdd_map_root_pow_eq_bot
+    [Module.Finite R (Bialgebra.CotangentSpace R H)]
     [Module.Projective R (Bialgebra.CotangentSpace R H)] {X : Type*} [AddCommGroup X]
     {P : RootDatum ι X N} [P.IsReduced] {f : X →+ M} (hf : Function.Injective f)
     (hroot : Derivation.nontrivialAdjointWeights π ⊆

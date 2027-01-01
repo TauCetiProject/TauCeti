@@ -170,9 +170,7 @@ restriction of the action of `W` along `g`. -/
 @[simp]
 theorem dualGroupAction_comp_coordinate (f : W →* Field.absoluteGaloisGroup k) (g : W' →* W) :
     (D.dualGroupAction N' (f.comp g)).coordinate = (D.dualGroupAction N' f).coordinate.comp g :=
-  (congrArg PinnedAction.coordinate (N'.pinnedLift_comp
-    (a := (D.base.dualGaloisAction D.basedGaloisAction).comp f) g)).trans
-      (PinnedAction.comp_coordinate _ g)
+  MonoidHom.ext fun w ↦ by simp only [PinnedAction.coordinate_apply, MonoidHom.comp_apply]
 
 end Field
 
