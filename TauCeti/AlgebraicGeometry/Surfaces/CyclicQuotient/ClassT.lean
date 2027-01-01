@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.ModEq
+import Mathlib.Data.Nat.Prime.Basic
 
 /-!
 # Class T weights of cyclic surface quotients
@@ -16,6 +17,7 @@ A class T presentation expresses the order as `r = d * n ^ 2` and the second wei
 We characterize the weights admitting a class T presentation by a divisibility test
 and show that they are automatically coprime to the order. This is an arithmetic
 criterion for the presentation, without any assertion about smoothability.
+For the scalar action with weights `(1, 1)`, the possible orders are exactly 1, 2 and 4.
 
 ## References
 
@@ -62,5 +64,25 @@ theorem coprime_classT_weight {d n a : ℕ} (hp : 0 < d * n * a) :
   apply coprime_of_dvd_succ_sq
   rw [Nat.sub_add_cancel hp]
   exact order_dvd_sq d n a
+
+/-- The scalar cyclic quotient admits a class T presentation of the same order
+exactly in orders one, two and four. Order one includes the trivial action. -/
+theorem exists_classT_scalar_iff {r : ℕ} :
+    (∃ d n a : ℕ, 0 < d * n * a ∧ n.Coprime a ∧
+      r = d * n ^ 2 ∧ 1 ≡ d * n * a - 1 [MOD r]) ↔ r = 1 ∨ r = 2 ∨ r = 4 := by
+  rw [← dvd_sq_iff_exists_classT]
+  constructor
+  · intro h
+    obtain ⟨k, hk, rfl⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp h
+    have : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+    rcases this with rfl | rfl | rfl <;> decide
+  · rintro (rfl | rfl | rfl) <;> decide
+
+/-- The scalar quotient of order three has no class T presentation of that order. -/
+theorem not_exists_classT_scalar_three :
+    ¬ ∃ d n a : ℕ, 0 < d * n * a ∧ n.Coprime a ∧
+      3 = d * n ^ 2 ∧ 1 ≡ d * n * a - 1 [MOD 3] := by
+  rw [exists_classT_scalar_iff]
+  decide
 
 end TauCeti.CyclicQuotient

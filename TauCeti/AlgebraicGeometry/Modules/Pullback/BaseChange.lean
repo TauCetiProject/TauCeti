@@ -18,6 +18,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
@@ -1156,6 +1157,19 @@ theorem span_range_pullbackSectionsLE {U : X.Opens} (hU : IsAffineOpen U) {V : Y
   let := IsScalarTower.of_compHom Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V)
   have h := (g.isBaseChange_pullbackSectionsLE_appLE M hU hV hVU).span_range_eq_top
   rwa [LinearMap.coe_toLinearMapOfCompHom] at h
+
+/-- Over affine opens `U` and `V ≤ g ⁻¹ᵁ U`, the range on sections of a morphism
+from the pullback of a quasi-coherent module is spanned by the images of the
+pulled-back sections over `U`. -/
+theorem range_appₗ_pullback {N : Y.Modules} (φ : (pullback g).obj M ⟶ N)
+    {U : X.Opens} (hU : IsAffineOpen U) {V : Y.Opens} (hV : IsAffineOpen V)
+    (hVU : V ≤ g ⁻¹ᵁ U) :
+    LinearMap.range (φ.appₗ V) = Submodule.span Γ(Y, V)
+      (Set.range (fun s ↦ φ.app V (g.pullbackSectionsLE M U V hVU s))) := by
+  have hs := Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := Γ(Y, V))
+    (g.span_range_pullbackSectionsLE M hU hV hVU) (φ.appₗ V)
+  simpa only [← LinearMap.coe_range, Submodule.span_eq, Function.comp_def, Modules.Hom.appₗ_apply]
+    using hs
 
 /-- Pullback of sections to affine opens `U` and `V ≤ g⁻¹ U` is injective whenever the scalar-unit
 map `m ↦ 1 ⊗ m` into `Γ(Y, V) ⊗[Γ(X, U)] Γ(M, U)` is injective. -/

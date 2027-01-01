@@ -46,10 +46,13 @@ of projective space.
 
 ## Main results
 
+* `Projectivization.instIndiscreteTopology`: `ℙ K V` is indiscrete when `V` is.
 * `Projectivization.isOpen_linearProjectionDomain`: the points where a continuous linear map does
   not vanish form an open set.
 * `Projectivization.continuousOn_normalizedRep`: the representative normalized by a continuous
   linear form depends continuously on the point where the form does not vanish.
+* `LinearMap.normalizedRepHomeomorph`: normalization identifies the chart of a continuous
+  linear form with its level set at one.
 * `Projectivization.isClosed_setOfPred_mem_submodule`: for a T₁ space `V` whose projective space
   is Hausdorff, the incidence relation is closed in `ℙ K V × V`.
 * `ContinuousLinearEquiv.mapProjectivization`: a continuous semilinear equivalence
@@ -98,6 +101,11 @@ section Topology
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
 
 variable [TopologicalSpace V]
+
+/-- The projective space of a space with the indiscrete topology is indiscrete. -/
+instance instIndiscreteTopology [IndiscreteTopology V] : IndiscreteTopology (ℙ K V) :=
+  .of_forall_inseparable <| isQuotientMap_mk'.surjective.forall₂.2 fun v w ↦
+    (Inseparable.all v w).map continuous_mk'
 
 /-- The set of points at which a continuous linear map does not vanish, the domain of
 `Projectivization.linearProjection G`, is open. -/
@@ -310,6 +318,37 @@ theorem continuousOn_normalizedRep {f : V →ₗ[K] K} (hf : Continuous f) :
   refine (((hf.comp continuous_subtypeVal).continuousAt.inv₀ hfv).smul
     continuous_subtypeVal.continuousAt).congr (Filter.Eventually.of_forall fun w ↦ ?_)
   simp [mk'_eq_mk]
+
+/-- The affine chart of a continuous linear form, with coordinates in the hyperplane
+where the form takes value one. For the zero form both spaces are empty. -/
+noncomputable def _root_.LinearMap.normalizedRepHomeomorph (f : V →ₗ[K] K) (hf : Continuous f) :
+    ↥(linearProjectionDomain f) ≃ₜ {v : V // f v = 1} where
+  toFun x := ⟨normalizedRep f x, apply_normalizedRep x.property⟩
+  invFun v := ⟨mk K v.val (by intro h; simpa [h] using v.property), by
+    rw [mk_mem_linearProjectionDomain_iff, v.property]
+    exact one_ne_zero⟩
+  left_inv x := Subtype.ext (mk_normalizedRep x.property)
+  right_inv v := by
+    apply Subtype.ext
+    simp only [normalizedRep_mk, v.property, inv_one, one_smul]
+  continuous_toFun :=
+    (continuousOn_iff_continuous_domRestrict.mp (continuousOn_normalizedRep hf)).subtype_mk _
+  continuous_invFun := by
+    apply Continuous.subtype_mk
+    exact continuous_mk continuous_subtypeVal _
+
+@[simp]
+theorem _root_.LinearMap.coe_normalizedRepHomeomorph_apply (f : V →ₗ[K] K) (hf : Continuous f)
+    (x : linearProjectionDomain f) :
+    (f.normalizedRepHomeomorph hf x).val = normalizedRep f x :=
+  (rfl)
+
+@[simp]
+theorem _root_.LinearMap.coe_normalizedRepHomeomorph_symm_apply (f : V →ₗ[K] K) (hf : Continuous f)
+    (v : {v : V // f v = 1}) :
+    ((f.normalizedRepHomeomorph hf).symm v).val =
+      mk K v.val (by intro h; simpa [h] using v.property) :=
+  (rfl)
 
 end NormalizedRep
 

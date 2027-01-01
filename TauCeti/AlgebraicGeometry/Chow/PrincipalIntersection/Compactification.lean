@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Chow.DivisorClass
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FunctionField
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.GenericFiber
+import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 
 /-!
 # Two functions with the same divisor at infinity
@@ -22,9 +23,11 @@ differ by a unit near each point of `P` outside `A`: such a point has a neighbou
 with a unit `a` on `U` such that `f = g * a` on `A ∩ U`. The example to have in mind is the affine
 line `A = 𝔸¹_X` in the projective line `P` over `X`, with the functions `x - 1` and `x`.
 
-For a cycle `α` on `A`, the cycle `f · α - g · α` is a sum of divisors of the rational functions
-`f / g` on closed subvarieties `W` of `A`. These rational functions are units on the closures of the
-`W` in `P` near the points outside `A`, so the closures in `P` of these rational equivalences have
+For a cycle `α` on `A`, the cycle `f · α - g · α` is a sum of divisors of rational functions on
+closed subvarieties `W` of `A`. The rational function on `W` is `f / g`, where a function that
+vanishes on `W` is first replaced by `1`. If neither or both of `f` and `g` vanish on `W`, it is a
+unit on the closure of `W` in `P` near the points outside `A`. If exactly one of them vanishes on
+`W`, that closure is contained in `A`. So the closures in `P` of these rational equivalences have
 the same cycle. Pushing them forward along the proper morphism `π` gives the results:
 
 * `p_* (f · α - g · α)` is rationally equivalent to zero, although `p` need not be proper;
@@ -157,7 +160,8 @@ theorem mem_ratEquiv_of_coe_eq_map_principalIntersection_sub {n : ℤ}
   refine induced_over_of_isImmersion k (j := j) (π := π) ?_
   intro _ _ _ _ _ _ _ _ hd
   classical
-  -- the rational functions `f / g` on the closures of the points of `α`
+  -- the rational functions `f / g` on the closures of the points of `α`, with `1` in place of a
+  -- function that vanishes on the closure
   obtain ⟨r, hαr, hr⟩ := RatEquivFamily.exists_cycle_ofSupport_eq_principalIntersection_sub α f g
   have hv {h : Γ(A, ⊤)} {v : A} :=
     germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff (f := h) (v := v)
@@ -211,7 +215,6 @@ theorem map_principalIntersection_single_sub [DecidableEq A]
     (i ≫ j).functionFieldMap_imageι_comp_toImage π (Category.assoc _ _ _)
   have hC : (G.closure j hd (add_zero n)).cycle = AlgebraicCycle.map ι height height
       (AlgebraicCycle.div (Units.map (ι ≫ π).functionFieldMap.hom.toMonoidHom r)) := by
-    have : IsLocallyNoetherian (i ≫ j).image := LocallyOfFiniteType.isLocallyNoetherian ι
     -- the closure of the family with the member `(W, r')` has by definition the single member
     -- `ι : V ⟶ P`, with the rational function that corresponds to `r'`
     refine (RatEquivFamily.cycle_single ι

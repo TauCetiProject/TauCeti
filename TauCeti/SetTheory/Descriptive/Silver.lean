@@ -17,8 +17,9 @@ import TauCeti.Topology.Perfect
 /-!
 # Silver's theorem
 
-Silver's theorem says that a Borel equivalence relation `E` on a Polish space has countably many
-classes or a continuous injection of Cantor space whose distinct points are `E`-inequivalent.
+Silver's theorem says that a coanalytic equivalence relation `E` on a Polish space has countably
+many classes or a continuous injection of Cantor space whose distinct points are `E`-inequivalent.
+This file proves it for Borel `E`, a special case.
 B. D. Miller's category proof splits it into two halves. The G₀ dichotomy, applied to the
 inequivalence relation of `E`, turns uncountably many classes into a continuous map
 `φ : (ℕ → Bool) → X` sending the edges of `gSGraph S` to `E`-inequivalent pairs, for every set of
@@ -52,10 +53,11 @@ the ambient space and for any finer relation `R`.
   sending the edges of `gSGraph S` to inequivalent pairs is meagre, for dense `S`.
 * `Setoid.hasCantorAntichainOn_range_of_forall_gSGraph_adj`: such a continuous map carries a
   Cantor antichain of `E` inside its range.
-* `Setoid.silver_dichotomy`: **Silver's theorem**, a Borel equivalence relation on a Polish space
-  has countably many classes or a Cantor antichain on the whole space.
-* `Setoid.silver_dichotomy_standardBorel`: on a standard Borel space, countably many classes or a
-  measurable embedding of Cantor space with pairwise inequivalent values.
+* `Setoid.silver_dichotomy`: **Silver's theorem for Borel relations**, a Borel equivalence relation
+  on a Polish space has countably many classes or a Cantor antichain on the whole space.
+* `Setoid.silver_dichotomy_standardBorel`: for a Borel equivalence relation on a standard Borel
+  space, countably many classes or a measurable embedding of Cantor space with pairwise inequivalent
+  values.
 * `Setoid.mk_quotient_le_aleph0_or_eq_continuum`: the cardinality form, on a standard Borel space
   a Borel equivalence relation has at most `ℵ₀` or exactly `𝔠` classes.
 * `Setoid.countable_or_hasCantorAntichainOn_of_measurableSet`: the relative form, for a Borel
@@ -72,7 +74,8 @@ the ambient space and for any finer relation `R`.
 ## References
 
 * B. D. Miller, *The graph-theoretic approach to descriptive set theory*, Bulletin of Symbolic
-  Logic 18 (2012), 554–575, the proof of Silver's theorem from the G₀ dichotomy.
+  Logic 18 (2012), 554–575, Theorem 11 (stated for coanalytic relations) and its proof from the G₀
+  dichotomy.
 * B. D. Miller, *Forceless, ineffective, powerless proofs of descriptive dichotomy theorems*,
   lecture notes, Lecture I (Silver's theorem by the category route).
 * J. H. Silver, *Counting the number of equivalence classes of Borel and coanalytic equivalence
@@ -128,9 +131,10 @@ theorem hasCantorAntichainOn_range_of_forall_gSGraph_adj [TopologicalSpace X] [M
 
 /-! ### The forms of Silver's theorem -/
 
-/-- **Silver's theorem.** A Borel equivalence relation on a Polish space has countably many
-classes, or a Cantor antichain on the whole space: a continuous map of Cantor space sending
-distinct points to inequivalent points. -/
+/-- **Silver's theorem for Borel relations.** A Borel equivalence relation on a Polish space has
+countably many classes, or a Cantor antichain on the whole space: a continuous map of Cantor space
+sending distinct points to inequivalent points. Silver's theorem covers the wider class of
+coanalytic equivalence relations. -/
 theorem silver_dichotomy [TopologicalSpace X] [PolishSpace X] [MeasurableSpace X] [BorelSpace X]
     (E : Setoid X) (hE : MeasurableSet {p : X × X | E p.1 p.2}) :
     Countable (Quotient E) ∨ E.HasCantorAntichainOn univ := by

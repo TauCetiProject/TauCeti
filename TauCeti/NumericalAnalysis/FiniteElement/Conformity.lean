@@ -32,6 +32,8 @@ problems.
 
 ## Main results
 
+* `TopologicalSpace.Opens.submoduleW1pOf` realizes a space of representatives as a Sobolev
+  subspace on an open set, independently of the choice of finite element.
 * `TauCeti.SimplicialMesh.exists_lipschitzOnWith_of_contDiffOn`: a function that is `C^n`, for
   some `n ≠ 0`, on each closed cell has a common Lipschitz constant on the closed cells.
 * `TauCeti.SimplicialMesh.gradient_ae_eq_of_value_ae_eq`: the weak gradient on a cell of a function
@@ -54,6 +56,38 @@ public section
 
 open Set MeasureTheory
 open scoped NNReal ENNReal Gradient
+
+namespace TopologicalSpace.Opens
+
+open TauCeti TopologicalSpace
+
+variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {S T : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ)}
+
+variable (Ω p S) in
+/-- The subspace of `W^{1,p}(Ω)` whose elements agree almost everywhere on `Ω` with
+a function in `S`. This realizes a space of finite element representatives in Sobolev space. -/
+noncomputable def submoduleW1pOf : Submodule ℝ (W1p volume Ω p) where
+  carrier := {u | ∃ v ∈ S, W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v}
+  zero_mem' := ⟨0, zero_mem _, W1p.value_zero_ae⟩
+  add_mem' := by
+    rintro u w ⟨v, hv, huv⟩ ⟨v', hv', hwv⟩
+    exact ⟨v + v', add_mem hv hv', W1p.value_add_ae_of_ae_eq huv hwv⟩
+  smul_mem' := by
+    rintro c u ⟨v, hv, huv⟩
+    exact ⟨c • v, Submodule.smul_mem _ c hv, W1p.value_smul_ae_of_ae_eq c huv⟩
+
+/-- Membership in the Sobolev space represented by `S` amounts to having a representative in
+`S` almost everywhere on `Ω`. -/
+theorem mem_submoduleW1pOf_iff {u : W1p volume Ω p} :
+    u ∈ Ω.submoduleW1pOf p S ↔ ∃ v ∈ S, W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v :=
+  Iff.rfl
+
+/-- Enlarging the space of representatives enlarges the corresponding Sobolev subspace. -/
+theorem submoduleW1pOf_mono (h : S ≤ T) : Ω.submoduleW1pOf p S ≤ Ω.submoduleW1pOf p T :=
+  fun _ ⟨v, hv, huv⟩ ↦ ⟨v, h hv, huv⟩
+
+end TopologicalSpace.Opens
 
 namespace TauCeti
 

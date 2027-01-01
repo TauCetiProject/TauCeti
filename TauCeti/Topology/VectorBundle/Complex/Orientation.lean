@@ -39,6 +39,9 @@ induces its complex orientation (`TauCeti.AlmostComplexStructure.orientation_eq_
 
 * `TauCeti.Bundle.ContinuousComplexStructure.orientation_apply`: its orientation of the fibre over
   `b` is the complex orientation of `J b`.
+* `TauCeti.Bundle.ContinuousComplexStructure.map_orientation_eq_orientation`: on a real plane
+  bundle with a complex structure, a complex-linear frame of a fibre carries the complex
+  orientation of `ℂ` to the complex orientation.
 
 ## References
 
@@ -115,5 +118,19 @@ theorem orientation_apply (b : B) :
     J.orientation hk b =
       (J.almostComplexStructureAt b).orientation ((VectorBundle.finrank_eq ℝ F V b).trans hk) :=
   (rfl)
+
+/-- On a real plane bundle, with any two-dimensional model fibre, a complex-linear frame of a fibre
+carries the complex orientation of `ℂ` to the orientation of the complex structure. -/
+theorem map_orientation_eq_orientation (hF : finrank ℝ F = 2) {b : B} {φ : ℂ ≃L[ℝ] J.Fiber b}
+    (hφ : ∀ z, φ z = z • φ 1) :
+    Complex.orientation.map (Fin 2) (φ.trans (J.fiberEquiv b)).toLinearEquiv =
+      J.orientation hF b := by
+  have := VectorBundle.finiteDimensional ℝ F V b
+  rw [orientation_apply, ← AlmostComplexStructure.orientation_ofComplexModule_complex]
+  refine AlmostComplexStructure.map_orientation
+    ((isComplexLinearMap_iff_apply _ _ _).2 fun z ↦ ?_) _
+  have h : φ (Complex.I • z) = Complex.I • φ z := by
+    rw [hφ, hφ z, smul_eq_mul, mul_smul]
+  simpa using (congrArg (J.fiberEquiv b) h).trans (J.fiberEquiv_I_smul b (φ z))
 
 end TauCeti.Bundle.ContinuousComplexStructure

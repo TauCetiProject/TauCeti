@@ -14,6 +14,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Int.MulPred
+import TauCeti.Data.Nat.Triangle
 
 /-!
 # q-factorials and q-Pochhammer products
@@ -80,8 +81,11 @@ factorial.
 * `TauCeti.qFactorial_base_zero`, `TauCeti.qFactorial_dvd_of_le`, `TauCeti.isUnit_qFactorial_iff`:
   `q = 0` specialization, divisibility by index, and unit characterization for `[n]_q!`.
 * `TauCeti.qPochhammer_base_zero`, `TauCeti.qPochhammer_dvd_of_le`,
-  `TauCeti.isUnit_qPochhammer_iff`, `TauCeti.isUnit_qPochhammer_self_iff`: `q = 0` specialization,
+  `TauCeti.isUnit_qPochhammer_iff`, `TauCeti.isUnit_qPochhammer_pow_succ_iff`,
+  `TauCeti.isUnit_qPochhammer_self_iff`: `q = 0` specialization,
   divisibility by index, and unit characterizations for `(x; q)_n` and `(q; q)_n`.
+* `TauCeti.qPochhammer_mul_pow_inv`: reversal of the factors, `(x q ^ n; q⁻¹)_n = (x q; q)_n` for a
+  unit `q`. As the value of a polynomial, `Polynomial.eval_mul_pow_qPochhammer_X_C_inv`.
 * `TauCeti.qPochhammer_inv`, `TauCeti.qPochhammer_inv_self`: for units `x` and `q`,
   `(x⁻¹; q⁻¹)_n = (-1) ^ n x⁻ⁿ q^{-n(n-1)/2} (x; q)_n`, and in particular
   `(q⁻¹; q⁻¹)_n = (-1) ^ n q^{-n(n+1)/2} (q; q)_n`.
@@ -374,20 +378,39 @@ theorem qPochhammer_inv (x q : Rˣ) (n : ℕ) :
 theorem qPochhammer_inv_self (q : Rˣ) (n : ℕ) :
     qPochhammer (↑q⁻¹ : R) ↑q⁻¹ n =
       (-1) ^ n * (↑q⁻¹ : R) ^ (n * (n + 1) / 2) * qPochhammer (q : R) q n := by
-  have hexp : n * (n + 1) / 2 = n + n * (n - 1) / 2 := by
-    simpa [mul_comm, add_comm] using Nat.triangle_succ n
-  rw [qPochhammer_inv, hexp, pow_add, mul_assoc ((-1 : R) ^ n)]
+  rw [qPochhammer_inv, Nat.mul_succ_div_two_eq_add_mul_sub_one_div_two, pow_add,
+    mul_assoc ((-1 : R) ^ n)]
+
+/-- Inversion of the parameters in the reciprocal of `(x; q)_n`: for units `x` and `q`,
+`((x⁻¹; q⁻¹)_n)⁻¹ʳ = (-1) ^ n x ^ n q ^ (n (n - 1) / 2) ((x; q)_n)⁻¹ʳ`. -/
+theorem ringInverse_qPochhammer_inv (x q : Rˣ) (n : ℕ) :
+    Ring.inverse (qPochhammer (↑x⁻¹ : R) ↑q⁻¹ n) =
+      (-1) ^ n * (x : R) ^ n * (q : R) ^ (n * (n - 1) / 2) *
+        Ring.inverse (qPochhammer (x : R) q n) := by
+  have hu : (-1) ^ n * (↑x⁻¹ : R) ^ n * (↑q⁻¹ : R) ^ (n * (n - 1) / 2) =
+      (((-1) ^ n * x ^ n * q ^ (n * (n - 1) / 2))⁻¹ : Rˣ) := by
+    simp [mul_comm, mul_left_comm, mul_assoc, ← inv_pow]
+  rw [qPochhammer_inv, hu, Ring.inverse_mul (Or.inl (Units.isUnit _)), Ring.inverse_unit]
+  simp [mul_comm]
 
 /-- Inversion of the parameter in the reciprocal of `(q; q)_n`: for a unit `q`,
 `((q⁻¹; q⁻¹)_n)⁻¹ʳ = (-1) ^ n q ^ (n (n + 1) / 2) ((q; q)_n)⁻¹ʳ`. -/
 theorem ringInverse_qPochhammer_inv_self (q : Rˣ) (n : ℕ) :
     Ring.inverse (qPochhammer (↑q⁻¹ : R) ↑q⁻¹ n) =
       (-1) ^ n * (q : R) ^ (n * (n + 1) / 2) * Ring.inverse (qPochhammer (q : R) q n) := by
-  have hu : (-1) ^ n * (↑q⁻¹ : R) ^ (n * (n + 1) / 2) =
-      (((-1) ^ n * q ^ (n * (n + 1) / 2))⁻¹ : Rˣ) := by
-    simp [mul_comm, ← inv_pow]
-  rw [qPochhammer_inv_self, hu, Ring.inverse_mul (Or.inl (Units.isUnit _)), Ring.inverse_unit]
-  simp [mul_comm]
+  rw [ringInverse_qPochhammer_inv, Nat.mul_succ_div_two_eq_add_mul_sub_one_div_two, pow_add,
+    mul_assoc ((-1 : R) ^ n)]
+
+/-- Reversal of the factors: `(x q ^ n; q⁻¹)_n = (x q; q)_n` for a unit `q`. Both products have the
+factors `1 - x q ^ i` with `1 ≤ i ≤ n`. -/
+theorem qPochhammer_mul_pow_inv (x : R) (q : Rˣ) (n : ℕ) :
+    qPochhammer (x * (q : R) ^ n) ↑q⁻¹ n = qPochhammer (x * q) q n := by
+  rw [qPochhammer_def, qPochhammer_def, ← prod_range_reflect]
+  refine prod_congr rfl fun i hi ↦ ?_
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt (mem_range.1 hi)
+  have h : (q : R) ^ d * (↑q⁻¹ : R) ^ d = 1 := by rw [← mul_pow, q.mul_inv, one_pow]
+  rw [show i + d + 1 - 1 - i = d by lia]
+  linear_combination -(x * (q : R) ^ (i + 1)) * h
 
 /-- The q-Pochhammer product at a negative power of its base, as in a terminating basic
 hypergeometric series: for a unit `q`,
@@ -429,10 +452,15 @@ theorem isUnit_qPochhammer_iff (x q : R) (n : ℕ) :
     IsUnit (qPochhammer x q n) ↔ ∀ i < n, IsUnit (1 - x * q ^ i) := by
   simp [qPochhammer_def, IsUnit.prod_iff]
 
+/-- `(q ^ (m + 1); q)_n` is a unit if and only if each `1 - q ^ (m + i + 1)` (`i < n`) is a unit. -/
+theorem isUnit_qPochhammer_pow_succ_iff (q : R) (m n : ℕ) :
+    IsUnit (qPochhammer (q ^ (m + 1)) q n) ↔ ∀ i < n, IsUnit (1 - q ^ (m + i + 1)) := by
+  simp only [isUnit_qPochhammer_iff, ← pow_add, add_right_comm]
+
 /-- `(q; q)_n` is a unit if and only if each `1 - q ^ (i + 1)` (`i < n`) is a unit. -/
 theorem isUnit_qPochhammer_self_iff (q : R) (n : ℕ) :
     IsUnit (qPochhammer q q n) ↔ ∀ i < n, IsUnit (1 - q ^ (i + 1)) := by
-  simp [qPochhammer_self, IsUnit.prod_iff]
+  simpa using isUnit_qPochhammer_pow_succ_iff q 0 n
 
 end CommRing
 
@@ -863,6 +891,13 @@ theorem _root_.Polynomial.map_qPochhammer {R S : Type*} [CommRing R] [CommRing S
 theorem _root_.Polynomial.eval_qPochhammer {R : Type*} [CommRing R] (a : R) (x q : R[X])
     (n : ℕ) : (qPochhammer x q n).eval a = qPochhammer (x.eval a) (q.eval a) n :=
   TauCeti.map_qPochhammer (evalRingHom a) x q n
+
+/-- The value of the polynomial `(X; q⁻¹)_n` at `x q ^ n` is `(x q; q)_n`, for a unit `q`. -/
+theorem _root_.Polynomial.eval_mul_pow_qPochhammer_X_C_inv {R : Type*} [CommRing R] (x : R)
+    (q : Rˣ) (n : ℕ) :
+    (qPochhammer Polynomial.X (Polynomial.C (↑q⁻¹ : R)) n).eval (x * (q : R) ^ n) =
+      qPochhammer (x * q) q n := by
+  rw [Polynomial.eval_qPochhammer, Polynomial.eval_X, Polynomial.eval_C, qPochhammer_mul_pow_inv]
 
 end Polynomial
 

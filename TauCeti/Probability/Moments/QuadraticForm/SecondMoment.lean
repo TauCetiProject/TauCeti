@@ -230,7 +230,7 @@ theorem integrable_and_integral_norm_sum_offDiag_mul_star_mul_le
   have ht' : ∀ p ∈ t, p.swap ∉ t := fun p hp hswap ↦ (ht_lt p hp).not_gt (ht_lt p.swap hswap)
   have hu' : ∀ p ∈ u, p.swap ∉ u := fun p hp hswap ↦ (hu_lt p hp).not_gt (hu_lt p.swap hswap)
   have hsplit (ω : Ω) : (∑ p ∈ s, Y p ω) = (∑ p ∈ t, Y p ω) + ∑ p ∈ u, Y p ω := by
-    simp only [s, t, u, TauCeti.sum_offDiag_eq_sum_lt_add_swap, univ_product_univ,
+    simp only [s, t, u, Finset.sum_offDiag_eq_sum_lt_add_swap, univ_product_univ,
       sum_add_distrib, sum_map,
       Equiv.coe_toEmbedding, Equiv.prodComm_apply]
   obtain ⟨hti, htb⟩ := hbound t (fun p hp ↦ (ht_lt p hp).ne) ht'

@@ -42,7 +42,9 @@ general `x = Σ aᵢ ⊗ bᵢ` is a finite sum, and `‖(φ ⊗ id) x - (β α �
 
 ## References
 
-* B. Blackadar, *Operator Algebras: Theory of C*-Algebras and von Neumann Algebras*, IV.3.1.8.
+* B. Blackadar, *Operator Algebras: Theory of C*-Algebras and von Neumann Algebras*, IV.3.1.4 for
+  nuclear completely positive contractions, and Theorem IV.3.1.5, (ii) ⇒ (i), for the equality of
+  the two norms when the identity is nuclear.
 -/
 
 public section

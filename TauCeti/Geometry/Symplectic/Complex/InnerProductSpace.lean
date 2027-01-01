@@ -20,7 +20,9 @@ structure rather than a global instance, since it depends on `J`.
 
 When the map in `TauCeti.AlmostComplexStructure.ofLinearMap` is a linear isometry, the resulting
 almost complex structure is orthogonal even on a seminormed space
-(`TauCeti.AlmostComplexStructure.real_inner_ofLinearMap_ofLinearMap`).
+(`TauCeti.AlmostComplexStructure.real_inner_ofLinearMap_ofLinearMap`). Orthogonality also
+passes along complex-linear isometric equivalences
+(`TauCeti.AlmostComplexStructure.inner_apply_apply_of_isComplexLinearMap`).
 
 `TauCeti.AlmostComplexStructure.norm_apply` supplies norm preservation from preservation of the
 real inner product, and `TauCeti.AlmostComplexStructure.inner_apply_apply_of_norm_apply` the
@@ -85,6 +87,17 @@ theorem real_inner_ofLinearMap_ofLinearMap {F : Type*} [FunLike F V V]
     ⟪ofLinearMap T hT v, ofLinearMap T hT w⟫ = ⟪v, w⟫ :=
   inner_apply_apply_of_norm_apply (fun u ↦ by
     rw [ofLinearMap_apply, SemilinearIsometryClass.norm_map]) v w
+
+/-- Orthogonality passes along a complex-linear linear isometry equivalence: if `J` is orthogonal
+and `f` intertwines `J` with `J'`, then `J'` is orthogonal. -/
+theorem inner_apply_apply_of_isComplexLinearMap {V' : Type*} [SeminormedAddCommGroup V']
+    [InnerProductSpace ℝ V'] {J : AlmostComplexStructure V} {J' : AlmostComplexStructure V'}
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) {f : V ≃ₗᵢ[ℝ] V'}
+    (hf : IsComplexLinearMap J J' f.toLinearMap) (v w : V') : ⟪J' v, J' w⟫ = ⟪v, w⟫ := by
+  have hfJ : ∀ v, f (J v) = J' (f v) := (isComplexLinearMap_iff_apply J J' f.toLinearMap).1 hf
+  obtain ⟨v, rfl⟩ := f.surjective v
+  obtain ⟨w, rfl⟩ := f.surjective w
+  rw [← hfJ, ← hfJ, f.inner_map_map, f.inner_map_map, hJ]
 
 end Orthogonality
 

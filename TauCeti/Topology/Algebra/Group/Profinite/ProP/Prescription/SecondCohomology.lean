@@ -38,6 +38,9 @@ through its orientation (Serre's exposé, §9); that specialization lives in
 
 ## Main results
 
+All results assume the prescription property; all but the second also assume that every reduction
+`H²(G, I(χ)/pⁱ⁺¹) → H²(G, I(χ)/p)` is surjective and that `H²(G, I(χ)/p)` has order `p`.
+
 * `TauCeti.HasPrescriptionProperty.natCard_H2_zModTwist`: `H²(G, I(χ)/pⁱ)` has order `pⁱ`.
 * `TauCeti.HasPrescriptionProperty.addOrderOf_eq_pow_of_explicitCoeff2_reduce_ne_zero`: a class
   of `H²(G, I(χ)/pⁱ⁺¹)` with nonzero reduction to `H²(G, I(χ)/p)` has order `pⁱ⁺¹`.
@@ -51,8 +54,8 @@ through its orientation (Serre's exposé, §9); that specialization lives in
 
 * J.-P. Serre, *Structure de certains pro-p-groupes (d'après Demuškin)*, Séminaire Bourbaki 8
   (1962/63), exposé 252, §9.
-* J. P. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §2,
-  Proposition 6.
+* J. P. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §3,
+  Proposition 6, condition (1) (the prescription property).
 -/
 
 public section

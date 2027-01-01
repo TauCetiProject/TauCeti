@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
+import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
+import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 
 /-!
 # Polynomial coordinates inside the general linear coordinate algebra
@@ -34,6 +36,10 @@ For this inclusion the bundled coordinate algebra of `GLₙ` is an algebra over 
 polynomial coordinates (`TauCeti.GeneralLinear.polynomialCoordinateAlgebra`), and it is their
 localization away from the determinant
 (`TauCeti.GeneralLinear.isLocalization_away_polynomialCoordinateAlgebra`).
+
+The coordinate algebra of `GLₙ` is a free module over every commutative ring. For the polynomial
+ring in the matrix entries and its quotient by the determinant are free, and freeness passes to the
+localization away from the determinant (`Module.Free.of_isLocalization_away`).
 -/
 
 public section
@@ -52,6 +58,14 @@ theorem coordinateRingMap_injective : Function.Injective (coordinateRingMap R n)
     (Submonoid.powers_le.mpr (Matrix.det_mvPolynomialX_mem_nonZeroDivisors
       (R := R) (n := Fin n)))
   simpa only [coordinateRingMap_apply] using h
+
+/-- The coordinate ring of `GLₙ` is a free module over every commutative ring. -/
+instance free_coordinateRing : Module.Free R (CoordinateRing R n) :=
+  .of_isLocalization_away _ (Matrix.det_mvPolynomialX_mem_nonZeroDivisors (R := R) (n := Fin n))
+
+/-- The coordinate Hopf algebra of `GLₙ` is a free module over every commutative ring. -/
+instance free_coordinateHopfAlgebra : Module.Free R (coordinateHopfAlgebra R n) :=
+  .of_equiv (coordinateHopfAlgebraAlgEquiv R n).toLinearEquiv
 
 /-- The determinant localization map transported across the bundled coordinate algebras. -/
 private noncomputable def polynomialCoordinateAlgHom :

@@ -376,6 +376,13 @@ theorem faceCount_pos [Nonempty D] [Finite M.Face] : 0 < M.faceCount := by
   rw [← M.natCard_face]
   exact Nat.card_pos
 
+variable {M} in
+/-- All darts of a map with one face lie in this face. -/
+theorem faceOf_eq_of_faceCount_eq_one (h : M.faceCount = 1) (d d' : D) :
+    M.faceOf d = M.faceOf d' :=
+  have := (Nat.card_eq_one_iff_unique.1 (M.natCard_face.trans h)).1
+  Subsingleton.elim _ _
+
 /-- **Every edge has two darts.** If `D` is infinite, then both sides are `0`. -/
 theorem two_mul_edgeCount : 2 * M.edgeCount = Nat.card D := by
   rw [edgeCount_def]

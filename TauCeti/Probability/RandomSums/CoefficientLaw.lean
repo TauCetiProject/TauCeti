@@ -48,9 +48,15 @@ unit laws, and `ProbabilityTheory.gaussianReal 0 1` and
 characterizations `MeasureTheory.Measure.isUnitLaw_iff_eq_rademacherMeasure`,
 `MeasureTheory.Measure.isUnitLaw_iff_eq_phaseLaw`,
 `MeasureTheory.Measure.isStandardGaussianLaw_iff_eq_gaussianReal` and
-`MeasureTheory.Measure.isStandardGaussianLaw_iff_eq_properComplexGaussianScalar`. The conjugate of
+`MeasureTheory.Measure.isStandardGaussianLaw_iff_eq_properComplexGaussianScalar`. Isomorphisms of
+the scalar field which preserve real parts carry unit laws to unit laws
+(`MeasureTheory.Measure.IsUnitLaw.map_ringEquiv`) and standard Gaussian laws to standard Gaussian
+laws (`MeasureTheory.Measure.IsStandardGaussianLaw.map_ringEquiv`). In particular the conjugate of
 a unit law is a unit law (`MeasureTheory.Measure.IsUnitLaw.map_star`), so a unit probability law
-is invariant under conjugation (`MeasureTheory.Measure.IsUnitLaw.map_star_eq`).
+is invariant under conjugation (`MeasureTheory.Measure.IsUnitLaw.map_star_eq`). More generally,
+every s-finite measure that is invariant under multiplication by the scalars of modulus one is
+invariant under conjugation (`TauCeti.SymmetricLaw.map_star_eq`): conjugation rotates each scalar,
+and such a measure is preserved by an independent random rotation.
 
 Every positive moment of a unit probability law is one
 (`MeasureTheory.Measure.IsUnitLaw.eLpNorm_id`); a unit law of finite mass has finite moments at
@@ -167,18 +173,25 @@ theorem IsUnitLaw.unique {μ ν : Measure 𝕜} [IsProbabilityMeasure μ] [IsPro
       simpa [Function.comp_def, smul_eq_mul, mul_comm] using hright.symm
     _ = ν := hleft
 
-/-- The image of a unit law under complex conjugation is a unit law. -/
-theorem IsUnitLaw.map_star {ν : Measure 𝕜} (hν : IsUnitLaw ν) : IsUnitLaw (ν.map star) := by
-  have hs : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
+/-- A ring equivalence preserving real parts sends unit laws to unit laws. -/
+theorem IsUnitLaw.map_ringEquiv {𝕜' : Type*} [RCLike 𝕜'] [MeasurableSpace 𝕜'] [BorelSpace 𝕜']
+    {ν : Measure 𝕜} (hν : IsUnitLaw ν) (e : 𝕜 ≃+* 𝕜')
+    (hre : ∀ z, RCLike.re (e z) = RCLike.re z) :
+    IsUnitLaw (ν.map e) := by
+  have hn (z : 𝕜) : ‖e z‖ = ‖z‖ := e.toRingHom.norm_map_of_re hre z
+  have he : Measurable e := (AddMonoidHomClass.isometry_of_norm e hn).continuous.measurable
   refine isUnitLaw_iff.2 ⟨?_, fun a ha ↦ ?_⟩
-  · rw [ae_map_iff hs.aemeasurable (measurableSet_eq_fun measurable_norm measurable_const)]
-    filter_upwards [hν.ae_norm_eq_one] with z hz
-    simpa using hz
-  · have hcomp : (a * ·) ∘ (star : 𝕜 → 𝕜) = star ∘ (star a * ·) := by
+  · rw [ae_map_iff he.aemeasurable (measurableSet_eq_fun measurable_norm measurable_const)]
+    simpa only [hn] using hν.ae_norm_eq_one
+  · have hcomp : (a * ·) ∘ e = e ∘ (e.symm a * ·) := by
       ext z
-      simp [mul_comm]
-    rw [map_map (measurable_const_mul a) hs, hcomp, ← map_map hs (measurable_const_mul _),
-      hν.map_const_mul (by simpa using ha)]
+      simp
+    rw [map_map (measurable_const_mul a) he, hcomp, ← map_map he (measurable_const_mul _),
+      hν.map_const_mul (by simpa [ha] using (hn (e.symm a)).symm)]
+
+/-- The image of a unit law under complex conjugation is a unit law. -/
+theorem IsUnitLaw.map_star {ν : Measure 𝕜} (hν : IsUnitLaw ν) : IsUnitLaw (ν.map star) :=
+  hν.map_ringEquiv (starRingAut : 𝕜 ≃+* 𝕜) RCLike.conj_re
 
 /-- A unit probability law is invariant under complex conjugation. -/
 theorem IsUnitLaw.map_star_eq {ν : Measure 𝕜} [IsProbabilityMeasure ν] (hν : IsUnitLaw ν) :
@@ -198,6 +211,50 @@ theorem isUnitLaw_rademacherMeasure : IsUnitLaw rademacherMeasure where
 @[simp]
 theorem isUnitLaw_phaseLaw : IsUnitLaw phaseLaw :=
   isUnitLaw_iff.2 ⟨ae_norm_eq_one_phaseLaw, fun _ ha ↦ phaseLaw_map_const_mul ha⟩
+
+/-- **Conjugation invariance.** An s-finite scalar measure that is invariant under multiplication by
+every scalar of modulus one, such as a unit probability law or a standard Gaussian law, is invariant
+under conjugation. Its total mass may be infinite. -/
+theorem _root_.TauCeti.SymmetricLaw.map_star_eq {ν : Measure 𝕜} [SFinite ν]
+    (hν : SymmetricLaw 𝕜 id ν) : ν.map star = ν := by
+  rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with h | h
+  · have hstar : (star : 𝕜 → 𝕜) = id := funext fun z ↦ by
+      rw [RCLike.star_def, RCLike.conj_eq_re_sub_im, h, mul_zero, sub_zero]
+      simpa [h] using RCLike.re_add_im z
+    rw [hstar, Measure.map_id]
+  -- Over a complex field, rotate by an independent scalar with a unit probability law `u`.
+  obtain ⟨u, _, hu⟩ : ∃ u : Measure 𝕜, IsProbabilityMeasure u ∧ IsUnitLaw u := by
+    let e := (RCLike.complexRingEquiv h).symm
+    have hre (z : ℂ) : RCLike.re (e z) = RCLike.re z := by simp [e]
+    have he : Measurable e :=
+      (AddMonoidHomClass.isometry_of_norm e (e.toRingHom.norm_map_of_re hre)).continuous.measurable
+    exact ⟨phaseLaw.map e, (isProbabilityMeasure_map_iff he.aemeasurable).2 inferInstance,
+      isUnitLaw_phaseLaw.map_ringEquiv e hre⟩
+  have hs : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
+  have hrot : MeasurePreserving (fun q : 𝕜 × 𝕜 ↦ q.2 * q.1) (ν.prod u) ν :=
+    (⟨by fun_prop, hν.map_prod_smul hu.ae_norm_eq_one⟩ :
+      MeasurePreserving (fun q : 𝕜 × 𝕜 ↦ q.1 • q.2) (u.prod ν) ν).comp measurePreserving_swap
+  -- The unimodular scalar `c z` with `star z = c z * z`.
+  let c : 𝕜 → 𝕜 := fun z ↦ if z = 0 then 1 else star z / z
+  have hc : Measurable c :=
+    Measurable.ite (measurableSet_singleton 0) measurable_const (hs.div measurable_id)
+  have hc1 (z : 𝕜) : ‖c z‖ = 1 := by
+    by_cases hz : z = 0 <;> simp [c, hz]
+  have hcz (z : 𝕜) : star z = c z * z := by
+    by_cases hz : z = 0 <;> simp [c, hz]
+  -- Conjugating the rotation and multiplying it by `c z` preserves the joint law.
+  have hF : MeasurePreserving (fun q : 𝕜 × 𝕜 ↦ (q.1, c q.1 * star q.2)) (ν.prod u) (ν.prod u) :=
+    (MeasurePreserving.id ν).skew_product (g := fun z w ↦ c z * star w) (by fun_prop)
+      (.of_forall fun z ↦ by
+        rw [← Function.comp_def (c z * ·) star, ← map_map (measurable_const_mul _) hs,
+          hu.map_star_eq, hu.map_const_mul (hc1 z)])
+  have hcomp : star ∘ (fun q : 𝕜 × 𝕜 ↦ q.2 * q.1) =
+      (fun q : 𝕜 × 𝕜 ↦ q.2 * q.1) ∘ fun q ↦ (q.1, c q.1 * star q.2) := by
+    ext q
+    simp only [Function.comp_apply, star_mul, hcz q.1]
+    ring
+  nth_rw 1 [← hrot.map_eq]
+  rw [map_map hs hrot.measurable, hcomp, (hrot.comp hF).map_eq]
 
 /-- A real probability law is a unit law exactly when it is the Rademacher law. -/
 theorem isUnitLaw_iff_eq_rademacherMeasure {ν : Measure ℝ} [IsProbabilityMeasure ν] :
@@ -233,6 +290,84 @@ theorem IsStandardGaussianLaw.isProbabilityMeasure {ν : Measure 𝕜}
   -- The projection along zero is a Dirac mass.
   exact ⟨by simpa using congrArg (fun m : Measure ℝ ↦ m Set.univ) (hν 0)⟩
 
+section Moments
+
+variable [OpensMeasurableSpace 𝕜]
+
+/-- Every real projection of a standard Gaussian law has finite moments of all finite
+orders. -/
+theorem IsStandardGaussianLaw.memLp_re_mul {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν)
+    (a : 𝕜) {p : ℝ≥0∞} (hp : p ≠ ∞) : MemLp (fun z ↦ RCLike.re (a * z)) p ν := by
+  have h := memLp_id_gaussianReal' (μ := 0)
+    (v := ‖a‖₊ ^ 2 / (1 + ‖(RCLike.I : 𝕜)‖₊)) p hp
+  have hm : Measurable fun z : 𝕜 ↦ RCLike.re (a * z) := Continuous.measurable (by fun_prop)
+  rw [← hν a] at h
+  exact (memLp_map_measure_iff aestronglyMeasurable_id hm.aemeasurable).1 h
+
+/-- A standard Gaussian law has finite moments of all finite orders. -/
+theorem IsStandardGaussianLaw.memLp_id {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν)
+    {p : ℝ≥0∞} (hp : p ≠ ∞) : MemLp id p ν := by
+  refine memLp_re_im_iff.1 ⟨by simpa using hν.memLp_re_mul 1 hp, ?_⟩
+  -- The imaginary part is, up to sign, the real projection along `I`.
+  have h := (hν.memLp_re_mul RCLike.I hp).neg
+  simp only [RCLike.I_mul_re] at h
+  simpa [Pi.neg_def] using h
+
+/-- A standard Gaussian law has second absolute moment one. -/
+theorem IsStandardGaussianLaw.integral_norm_sq {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
+    ∫ z, ‖z‖ ^ 2 ∂ν = 1 := by
+  -- The second moment of each real projection is its Gaussian variance.
+  have hproj (a : 𝕜) :
+      ∫ z, RCLike.re (a * z) ^ 2 ∂ν = ‖a‖ ^ 2 / (1 + ‖(RCLike.I : 𝕜)‖) := by
+    have hm : Measurable fun z : 𝕜 ↦ RCLike.re (a * z) := Continuous.measurable (by fun_prop)
+    have hvar := variance_of_integral_eq_zero (X := id) aemeasurable_id
+      (by simp [integral_id_gaussianReal] : ∫ x, id x ∂gaussianReal 0
+        (‖a‖₊ ^ 2 / (1 + ‖(RCLike.I : 𝕜)‖₊)) = 0)
+    rw [variance_id_gaussianReal] at hvar
+    rw [← integral_map (f := fun x : ℝ ↦ x ^ 2) hm.aemeasurable (by fun_prop), hν a]
+    simpa using hvar.symm
+  have hsq (z : 𝕜) : ‖z‖ ^ 2 = RCLike.re (1 * z) ^ 2 + RCLike.re (RCLike.I * z) ^ 2 := by
+    rw [RCLike.norm_sq_eq_def, one_mul, RCLike.I_mul_re]
+    ring
+  simp_rw [hsq]
+  rw [integral_add (hν.memLp_re_mul 1 ENNReal.ofNat_ne_top).integrable_sq
+    (hν.memLp_re_mul RCLike.I ENNReal.ofNat_ne_top).integrable_sq, hproj, hproj, ← add_div]
+  rcases eq_or_ne (RCLike.I : 𝕜) 0 with h | h
+  · simp [h]
+  · rw [RCLike.norm_I_of_ne_zero h]
+    norm_num
+
+/-- The scalar `L²` norm of a standard Gaussian law is one. -/
+theorem IsStandardGaussianLaw.eLpNorm_id_two {ν : Measure 𝕜}
+    (hν : IsStandardGaussianLaw ν) : eLpNorm id 2 ν = 1 := by
+  rw [(hν.memLp_id (by simp)).eLpNorm_two_eq_ofReal_sqrt_integral]
+  simp only [id_eq, hν.integral_norm_sq, Real.sqrt_one, ENNReal.ofReal_one]
+
+/-- The scalar `Lˢ` norm of a standard Gaussian law is nonzero at every exponent `s ≠ 0`,
+including infinity. -/
+theorem IsStandardGaussianLaw.eLpNorm_id_ne_zero {ν : Measure 𝕜}
+    (hν : IsStandardGaussianLaw ν) {s : ℝ≥0∞} (hs : s ≠ 0) : eLpNorm id s ν ≠ 0 := by
+  rw [Ne, eLpNorm_eq_zero_iff hs, ← eLpNorm_eq_zero_iff two_ne_zero, hν.eLpNorm_id_two]
+  exact one_ne_zero
+
+/-- A standard Gaussian law is centred. -/
+theorem IsStandardGaussianLaw.integral_id {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
+    ∫ z, z ∂ν = 0 := by
+  -- Each real projection has the law of a centred real Gaussian.
+  have hproj (a : 𝕜) : ∫ z, RCLike.re (a * z) ∂ν = 0 := by
+    have hm : Measurable fun z : 𝕜 ↦ RCLike.re (a * z) := Continuous.measurable (by fun_prop)
+    rw [← integral_map (f := fun x : ℝ ↦ x) hm.aemeasurable (by fun_prop), hν a]
+    exact integral_id_gaussianReal
+  have := hν.isProbabilityMeasure
+  have hint : Integrable (fun z : 𝕜 ↦ z) ν := (hν.memLp_id ENNReal.one_ne_top).integrable le_rfl
+  refine RCLike.ext ?_ ?_
+  · rw [← integral_re hint]
+    simpa using hproj 1
+  · rw [← integral_im hint]
+    simpa [RCLike.I_mul_re, integral_neg] using hproj RCLike.I
+
+end Moments
+
 variable [BorelSpace 𝕜]
 
 /-- There is only one standard Gaussian law on `𝕜`. -/
@@ -255,69 +390,6 @@ theorem IsStandardGaussianLaw.map_const_mul {ν : Measure 𝕜} (hν : IsStandar
 theorem IsStandardGaussianLaw.symmetricLaw {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
     SymmetricLaw 𝕜 (id : 𝕜 → 𝕜) ν := symmetricLaw_iff.2 fun a ha ↦
   ⟨by fun_prop, aemeasurable_id, by simpa [smul_eq_mul] using hν.map_const_mul ha⟩
-
-/-- Every real projection of a standard Gaussian law has finite moments of all finite
-orders. -/
-theorem IsStandardGaussianLaw.memLp_re_mul {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν)
-    (a : 𝕜) {p : ℝ≥0∞} (hp : p ≠ ∞) : MemLp (fun z ↦ RCLike.re (a * z)) p ν := by
-  have h := memLp_id_gaussianReal' (μ := 0)
-    (v := ‖a‖₊ ^ 2 / (1 + ‖(RCLike.I : 𝕜)‖₊)) p hp
-  rw [← hν a] at h
-  exact (memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)).1 h
-
-/-- A standard Gaussian law has finite moments of all finite orders. -/
-theorem IsStandardGaussianLaw.memLp_id {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν)
-    {p : ℝ≥0∞} (hp : p ≠ ∞) : MemLp id p ν := by
-  refine memLp_re_im_iff.1 ⟨by simpa using hν.memLp_re_mul 1 hp, ?_⟩
-  -- The imaginary part is, up to sign, the real projection along `I`.
-  have h := (hν.memLp_re_mul RCLike.I hp).neg
-  simp only [RCLike.I_mul_re] at h
-  simpa [Pi.neg_def] using h
-
-/-- A standard Gaussian law has second absolute moment one. -/
-theorem IsStandardGaussianLaw.integral_norm_sq {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
-    ∫ z, ‖z‖ ^ 2 ∂ν = 1 := by
-  -- The second moment of each real projection is its Gaussian variance.
-  have hproj (a : 𝕜) :
-      ∫ z, RCLike.re (a * z) ^ 2 ∂ν = ‖a‖ ^ 2 / (1 + ‖(RCLike.I : 𝕜)‖) := by
-    have hm : AEMeasurable (fun z : 𝕜 ↦ RCLike.re (a * z)) ν := by fun_prop
-    have hvar := variance_of_integral_eq_zero (X := id) aemeasurable_id
-      (by simp [integral_id_gaussianReal] : ∫ x, id x ∂gaussianReal 0
-        (‖a‖₊ ^ 2 / (1 + ‖(RCLike.I : 𝕜)‖₊)) = 0)
-    rw [variance_id_gaussianReal] at hvar
-    rw [← integral_map (f := fun x : ℝ ↦ x ^ 2) hm (by fun_prop), hν a]
-    simpa using hvar.symm
-  have hsq (z : 𝕜) : ‖z‖ ^ 2 = RCLike.re (1 * z) ^ 2 + RCLike.re (RCLike.I * z) ^ 2 := by
-    rw [RCLike.norm_sq_eq_def, one_mul, RCLike.I_mul_re]
-    ring
-  simp_rw [hsq]
-  rw [integral_add (hν.memLp_re_mul 1 ENNReal.ofNat_ne_top).integrable_sq
-    (hν.memLp_re_mul RCLike.I ENNReal.ofNat_ne_top).integrable_sq, hproj, hproj, ← add_div]
-  rcases eq_or_ne (RCLike.I : 𝕜) 0 with h | h
-  · simp [h]
-  · rw [RCLike.norm_I_of_ne_zero h]
-    norm_num
-
-/-- The scalar `L²` norm of a standard Gaussian law is one. -/
-theorem IsStandardGaussianLaw.eLpNorm_id_two {ν : Measure 𝕜}
-    (hν : IsStandardGaussianLaw ν) : eLpNorm id 2 ν = 1 := by
-  rw [(hν.memLp_id (by simp)).eLpNorm_two_eq_ofReal_sqrt_integral]
-  simp only [id_eq, hν.integral_norm_sq, Real.sqrt_one, ENNReal.ofReal_one]
-
-/-- A standard Gaussian law is centred. -/
-theorem IsStandardGaussianLaw.integral_id {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
-    ∫ z, z ∂ν = 0 := by
-  -- Each real projection has the law of a centred real Gaussian.
-  have hproj (a : 𝕜) : ∫ z, RCLike.re (a * z) ∂ν = 0 := by
-    rw [← integral_map (f := fun x : ℝ ↦ x) (by fun_prop) (by fun_prop), hν a]
-    exact integral_id_gaussianReal
-  have := hν.isProbabilityMeasure
-  have hint : Integrable (fun z : 𝕜 ↦ z) ν := (hν.memLp_id ENNReal.one_ne_top).integrable le_rfl
-  refine RCLike.ext ?_ ?_
-  · rw [← integral_re hint]
-    simpa using hproj 1
-  · rw [← integral_im hint]
-    simpa [RCLike.I_mul_re, integral_neg] using hproj RCLike.I
 
 /-- The real standard normal law is a standard Gaussian law. -/
 @[simp]

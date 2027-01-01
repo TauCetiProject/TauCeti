@@ -47,6 +47,10 @@ inverse of the double-dual isomorphism `cartierDualDualIso`.
   `coordinateHopfAlgebraCartierDualIso`.
   `cartierDualFunctor_map` computes the dual of a morphism. The forward coordinate comparison
   comes from the unit of the equivalence by `coordinateHopfAlgebraCartierDualIso_hom`.
+* `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.finrank_coordinateHopfAlgebra_pos`: over a
+  local ring, the coordinate Hopf algebra has positive rank.
+* `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.isIso_iff_bijective`: a homomorphism is an
+  isomorphism exactly when its comorphism on coordinate Hopf algebras is bijective.
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso`:
   the comparison with the Hopf spectrum of the coordinate algebra in the ambient affine category.
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.cartierDualDualIso`: the double-dual
@@ -343,6 +347,25 @@ noncomputable abbrev coordinateHopfAlgebra (R : Type u) [CommRing R]
     FiniteLocallyFreeBicommutativeHopfAlgCat.{u} R :=
   (finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
     R).rightOp.inverse.obj (op G)
+
+/-- Over a local ring, the coordinate Hopf algebra of a finite locally free commutative affine group
+scheme, which is then free, has positive rank. -/
+theorem finrank_coordinateHopfAlgebra_pos {R : Type u} [CommRing R] [IsLocalRing R]
+    (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
+    0 < Module.finrank R (coordinateHopfAlgebra R G) := by
+  have : Module.Free R (coordinateHopfAlgebra R G) := Module.free_of_flat_of_isLocalRing
+  have : Nontrivial (coordinateHopfAlgebra R G) := Bialgebra.nontrivial R
+  exact (Module.finrank_pos_iff_of_free R _).2 inferInstance
+
+/-- A homomorphism of finite locally free commutative affine group schemes is an isomorphism
+exactly when its comorphism on coordinate Hopf algebras is bijective. -/
+theorem isIso_iff_bijective {R : Type u} [CommRing R]
+    {G H : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} (f : G ⟶ H) :
+    IsIso f ↔ Function.Bijective
+      ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+        R).rightOp.inverse.map f.op).hom.hom := by
+  rw [← ConcreteCategory.isIso_iff_bijective, ← ObjectProperty.ι_map, isIso_iff_of_reflects_iso,
+    isIso_iff_of_reflects_iso, isIso_op_iff]
 
 /-- The Hopf spectrum of the coordinate Hopf algebra recovers the underlying group scheme
 over `Spec R`. -/
