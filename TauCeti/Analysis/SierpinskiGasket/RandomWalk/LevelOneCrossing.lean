@@ -277,12 +277,7 @@ theorem map_hittingAfter_prodMk_exit_levelNetwork_one_walk :
         ← ofReal_measureReal,
         markovChainLaw_levelNetwork_one_real_hittingAfter_eq_and_eq hz k,
         ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat, ← div_eq_mul_inv]
-    · have h0 : crossingLaw.map (Nat.cast : ℕ → WithTop ℕ) {t} = 0 := by
-        rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton t)]
-        refine measure_mono_null (fun k hk ↦ ?_) (ae_iff.1 ae_two_le_crossingLaw)
-        rw [Set.mem_ofPred_eq]
-        exact fun h2 ↦ ht ⟨k - 2, by rwa [Nat.sub_add_cancel h2]⟩
-      rw [h0, zero_mul]
+    · rw [map_natCast_crossingLaw_singleton_eq_zero (not_exists.1 ht), zero_mul]
       exact zero_le
   · rw [(uniformOn_eq_zero_iff (Set.toFinite _)).2 (by simpa using hz), mul_zero]
     exact zero_le

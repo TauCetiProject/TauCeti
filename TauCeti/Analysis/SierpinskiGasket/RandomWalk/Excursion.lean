@@ -26,8 +26,9 @@ length in law for every `n` and `x`: it takes `k + 2` steps with probability `(1
 The point reached is independent of the length, and its law is that of one step from `x` of the walk
 of level `n`, that is, each neighbour of `x` in the level-`n` graph is equally likely. This is one
 step of the decimation of the walk, by which the walk of level `n + 1` watched on `V_n` is the walk
-of level `n`, slowed down by independent durations. That statement about whole paths follows from
-the one-step form with the strong Markov property; it is not proved here.
+of level `n`, slowed down by independent durations. That statement about whole paths,
+`TauCeti.SierpinskiGasket.map_skeleton_durations_succ`, follows from the one-step form with the
+strong Markov property.
 
 For `n = 0` and `x = p₀` the excursion is the crossing of the level-`1` graph, from `p₀` to `p₁` or
 `p₂` (Barlow, Lemma 2.16). Barlow deduces the case of a general `x` from the symmetries of the two
