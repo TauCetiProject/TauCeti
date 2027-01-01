@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import Mathlib.LinearAlgebra.FreeModule.Int
 import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
 # Integer relations between finite families in an abelian group
@@ -28,6 +29,9 @@ and `F` whose rows are such relations, with `|det U| = [ℤ·r : ℤ·r ∩ ℤ�
 
 ## Main results
 
+* `AddSubgroup.index_dvd_det`, `Subgroup.index_dvd_det`: if `n` elements generate an abelian group,
+  then the index of a subgroup divides the determinant of every square matrix of relations modulo
+  that subgroup.
 * `Submodule.exists_basis_comap_natAbs_det_eq_relIndex`: if `[ℤ·r : ℤ·r ∩ L]` is finite, the
   integer vectors `m` with `∑ⱼ mⱼ rⱼ ∈ L` have a basis indexed by `n` whose determinant has
   absolute value `[ℤ·r : ℤ·r ∩ L]`.
@@ -41,6 +45,43 @@ public section
 open Matrix Module
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- **The index divides the determinant of relations.** Let the finite family `r` generate an
+abelian group, and let the rows of the square integer matrix `A` be relations of `r` modulo a
+subgroup `L`. Then the index of `L` divides the determinant of `A`. If `L` has infinite index, then
+its index is `0` by convention, and the statement says that `A.det = 0`. -/
+theorem AddSubgroup.index_dvd_det {E : Type*} [AddCommGroup E] (L : AddSubgroup E) {r : n → E}
+    (hr : AddSubgroup.closure (Set.range r) = ⊤) {A : Matrix n n ℤ}
+    (hA : ∀ i, ∑ j, A i j • r j ∈ L) : (L.index : ℤ) ∣ A.det := by
+  let f := (Fintype.linearCombination ℤ r).toAddMonoidHom
+  have hf : Function.Surjective f := by
+    rw [← AddMonoidHom.range_eq_top, ← LinearMap.range_toAddSubgroup,
+      Fintype.range_linearCombination, ← hr, Submodule.span_int_eq_addSubgroupClosure]
+  rw [← AddSubgroup.index_comap_of_surjective L hf, ← A.det_transpose, Int.natCast_dvd,
+    ← Aᵀ.natCard_quotient_range_mulVecLin_eq_natAbs_det]
+  refine AddSubgroup.index_dvd_of_le (H := (LinearMap.range Aᵀ.mulVecLin).toAddSubgroup) ?_
+  rintro _ ⟨x, rfl⟩
+  have : f (Aᵀ.mulVecLin x) = ∑ i, x i • ∑ j, A i j • r j := by
+    simp only [f, LinearMap.toAddMonoidHom_coe, Fintype.linearCombination_apply, mulVecLin_apply,
+      mulVec, dotProduct, transpose_apply, Finset.sum_smul, Finset.smul_sum, smul_smul]
+    rw [Finset.sum_comm]
+    simp only [mul_comm]
+  exact AddSubgroup.mem_comap.2 (this ▸ sum_mem fun i _ ↦ zsmul_mem (hA i) _)
+
+/-- **The index divides the determinant of relations**, in multiplicative notation. Let the finite
+family `g` generate a commutative group, and let the rows of the square integer matrix `A` be
+relations of `g` modulo a subgroup `N`. Then the index of `N` divides the determinant of `A`. -/
+theorem Subgroup.index_dvd_det {G : Type*} [CommGroup G] (N : Subgroup G) {g : n → G}
+    (hg : Subgroup.closure (Set.range g) = ⊤) {A : Matrix n n ℤ}
+    (hA : ∀ i, ∏ j, g j ^ A i j ∈ N) : (N.index : ℤ) ∣ A.det := by
+  rw [← N.index_toAddSubgroup]
+  -- `hA` is the additive hypothesis, because sums and multiples in `Additive G` are by definition
+  -- products and powers in `G`
+  refine N.toAddSubgroup.index_dvd_det (r := fun j ↦ Additive.ofMul (g j)) ?_ hA
+  have h := congrArg Subgroup.toAddSubgroup hg
+  rw [Subgroup.toAddSubgroup_closure] at h
+  -- the preimage of `Set.range g` under `Additive.toMul` is by definition the range of the family
+  exact h
 
 /-- **The lattice of integer relations.** Let `r` be a finite family in an abelian group and `L`
 a subgroup with `[ℤ·r : ℤ·r ∩ L]` finite. The integer vectors `m` with `∑ⱼ mⱼ rⱼ ∈ L` form a
