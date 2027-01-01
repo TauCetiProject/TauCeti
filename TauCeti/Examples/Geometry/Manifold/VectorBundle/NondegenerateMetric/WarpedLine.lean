@@ -64,9 +64,7 @@ private theorem cov_gradient_lineMetric {c : ℝ} (hc : c ≠ 0) {a : ℝ → �
     {D : CovariantDerivative 𝓘(ℝ) ℝ (fun t : ℝ ↦ TangentSpace 𝓘(ℝ) t)}
     (hD : (lineMetric c hc).IsLeviCivitaConnection D) (t : ℝ) (u : TangentSpace 𝓘(ℝ) t) :
     D ((lineMetric c hc).gradient a) t u = (c⁻¹ * deriv (deriv a) t) • u := by
-  have ha' : DifferentiableAt ℝ (deriv a) t :=
-    (contDiff_succ_iff_deriv.1 (one_add_one_eq_two (R := ℕ∞ω) ▸ ha)).2.2.differentiable
-      one_ne_zero t
+  have ha' : DifferentiableAt ℝ (deriv a) t := ha.differentiable_deriv_two t
   rw [gradient_lineMetric]
   refine (hD.isMetricCompatible.eq_fderiv_of_forall_apply_eq hD.isTorsionFree (lineMetric_apply hc)
     (ha'.const_mul c⁻¹) u).trans ?_
@@ -85,19 +83,11 @@ theorem exists_sectionalCurvature_warpedLine {a : ℝ → ℝ} (ha : ContMDiff �
         ∀ (p : ℝ × ℝ) (u : TangentSpace 𝓘(ℝ) p.1) (v : TangentSpace 𝓘(ℝ) p.2), u ≠ 0 → v ≠ 0 →
           g.sectionalCurvature cov p ((tangentSpaceProdEquiv p).symm (u, 0))
             ((tangentSpaceProdEquiv p).symm (0, v)) = -deriv (deriv a) p.1 / (c * a p.1) := by
-  have hex {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-      {H : Type} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type} [TopologicalSpace M]
-      [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-      (g : ContMDiffNondegenerateMetric (I := I) (M := M) 2) :
-      ∃ cov, ContMDiffCovariantDerivative cov 1 ∧ g.IsLeviCivitaConnection cov := by
-    have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-    obtain ⟨cov, hcov, hm, ht⟩ := g.exists_leviCivitaConnection (l := 1) (by simp)
-      one_add_one_eq_two.le g.isStrong
-    exact ⟨cov, hcov, isLeviCivitaConnection_iff_isMetricCompatible_and_isTorsionFree.2 ⟨hm, ht⟩⟩
-  obtain ⟨cov, hcov, h⟩ :=
-    hex ((lineMetric c hc).warpedProdTangentSpace a ha ha₀ (lineMetric d hd))
-  obtain ⟨D₁, hD₁, h₁⟩ := hex (lineMetric c hc)
-  obtain ⟨D₂, hD₂, h₂⟩ := hex (lineMetric d hd)
+  have hl : (1 : ℕ∞ω) + 1 ≤ 2 := one_add_one_eq_two.le
+  obtain ⟨cov, hcov, h⟩ := exists_isLeviCivitaConnection
+    ((lineMetric c hc).warpedProdTangentSpace a ha ha₀ (lineMetric d hd)) (by simp) hl
+  obtain ⟨D₁, hD₁, h₁⟩ := (lineMetric c hc).exists_isLeviCivitaConnection (by simp) hl
+  obtain ⟨D₂, hD₂, h₂⟩ := (lineMetric d hd).exists_isLeviCivitaConnection (by simp) hl
   refine ⟨cov, hcov, h, fun p u v hu hv ↦ ?_⟩
   have hu' := lineMetric_apply_self_ne_zero hc p.1 hu
   have hv' := lineMetric_apply_self_ne_zero hd p.2 hv

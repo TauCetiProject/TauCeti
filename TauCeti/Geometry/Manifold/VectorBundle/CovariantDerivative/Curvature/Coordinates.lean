@@ -167,7 +167,8 @@ theorem curvatureTensor_symm_trivializationAt_bundle {x : M}
     (contMDiffOn_symm_baseSet w).mono inter_subset_left
   -- Coordinate vector fields commute, so curvature reduces to a commutator of covariant
   -- derivatives.
-  have h := cov.curvatureTensor_apply_of_contMDiffOn x hOopen hxO (hX a) (hX c) hσw
+  have h := cov.curvatureTensor_apply_of_contMDiffOn x hOopen hxO ((hX a).of_le (by simp))
+    ((hX c).of_le (by simp)) (hσw.of_le (by simp))
   have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
   rw [h, curvatureOperator_apply, mlieBracket_symm_trivializationAt x₀ hx a c, map_zero, sub_zero]
   -- Compute each iterated derivative via `covariantDerivative_symm_comp_apply_symm_bundle`.

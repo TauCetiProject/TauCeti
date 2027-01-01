@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 public import Mathlib.Geometry.Manifold.VectorField.LieBracket
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative
@@ -26,9 +27,10 @@ We use the sign convention of Lee.  The arguments to Mathlib's `CovariantDerivat
 as `cov σ x (X x) = ∇ X σ`, so the order in the defining formula is worth making explicit.
 The operator is alternating in its vector-field arguments.  For a smooth connection it takes
 smooth fields and sections to a smooth section.  For a connection of class `C^n`, `1 ≤ n`, it is
-linear over scalar functions in all three arguments, for vector fields of class `C^n` and sections
-of class `C^(n + 1)`; this is the tensoriality statement behind the pointwise `(1,3)`-curvature
-tensor of a connection on the tangent bundle.
+linear over `C^n` functions in its vector-field arguments, which are of class `C^n`, and over
+`C^(n + 1)` functions in its section argument, which is of class `C^(n + 1)`; this is the
+tensoriality statement behind the pointwise `(1,3)`-curvature tensor of a connection on the tangent
+bundle.
 
 ## Main definitions and results
 
@@ -42,12 +44,13 @@ tensor of a connection on the tangent bundle.
 * `CovariantDerivative.curvatureOperator_smul_first`,
   `CovariantDerivative.curvatureOperator_smul_second`, and
   `CovariantDerivative.curvatureOperator_smul_section`: the curvature of a `C^n` connection,
-  `1 ≤ n`, is linear over functions in each argument.
+  `1 ≤ n`, is linear over `C^n` functions in its vector-field arguments and over `C^(n + 1)`
+  functions in its section argument.
 * `CovariantDerivative.curvatureOperator_congr`: on finite-rank smooth bundles over
   finite-dimensional Hausdorff manifolds, curvature at a point depends only on the values of
   its three inputs there.
 * `CovariantDerivative.curvatureOperator_congr_of_eventuallyEq`: curvature agrees at a point
-  when its inputs agree in a neighborhood of that point;
+  when its inputs agree near that point with `C^n` vector fields and a `C^(n + 1)` section;
   `CovariantDerivative.curvatureOperator_congr_of_eventuallyEq_of_mdifferentiableAt` only asks
   for differentiability near the point.
 * `CovariantDerivative.curvatureOperator_congr_covariantDerivative`: two connections which agree
@@ -256,8 +259,9 @@ end Smooth
 
 /-! ### Tensoriality for connections of finite order
 
-For a connection of class `C^n`, `1 ≤ n`, the curvature operator is linear over functions in its
-three arguments, for vector fields of class `C^n` and sections of class `C^(n + 1)`. -/
+For a connection of class `C^n`, `1 ≤ n`, the curvature operator is linear over `C^n` functions in
+its vector-field arguments and over `C^(n + 1)` functions in its section argument, for vector fields
+of class `C^n` and sections of class `C^(n + 1)`. -/
 
 section FiniteOrder
 
@@ -381,7 +385,7 @@ theorem curvatureOperator_neg_section (hn : 1 ≤ n)
   rw [← curvatureOperator_add_section hn hX hY hσ.neg_section hσ, neg_add_cancel,
     curvatureOperator_zero_section]
 
-/-- Curvature is linear over functions in its first vector-field argument. -/
+/-- Curvature is linear over `C^n` functions in its first vector-field argument. -/
 theorem curvatureOperator_smul_first (hn : 1 ≤ n)
     (hf : ContMDiff I 𝓘(ℝ) n f) (hX : CMDiff n (T% X))
     (hσ : CMDiff (n + 1) (T% σ)) :
@@ -412,7 +416,7 @@ theorem curvatureOperator_smul_first (hn : 1 ≤ n)
   change A - (B + C) - (-C + D) = A - B - D
   abel
 
-/-- Curvature is linear over functions in its second vector-field argument. -/
+/-- Curvature is linear over `C^n` functions in its second vector-field argument. -/
 theorem curvatureOperator_smul_second (hn : 1 ≤ n)
     (hf : ContMDiff I 𝓘(ℝ) n f) (hY : CMDiff n (T% Y))
     (hσ : CMDiff (n + 1) (T% σ)) :
@@ -421,7 +425,7 @@ theorem curvatureOperator_smul_second (hn : 1 ≤ n)
     curvatureOperator_smul_first hn hf hY hσ, curvatureOperator_antisymm cov Y X σ]
   simp
 
-/-- Curvature is linear over functions in its section argument. -/
+/-- Curvature is linear over `C^(n + 1)` functions in its section argument. -/
 theorem curvatureOperator_smul_section (hn : 1 ≤ n)
     (hf : ContMDiff I 𝓘(ℝ) (n + 1) f) (hX : CMDiff n (T% X))
     (hY : CMDiff n (T% Y)) (hσ : CMDiff (n + 1) (T% σ)) :
@@ -536,8 +540,6 @@ theorem curvatureOperator_congr [ENat.LEInfty n] (hn : 1 ≤ n)
     (hσ : CMDiff (n + 1) (T% σ)) (hσ' : CMDiff (n + 1) (T% σ'))
     (hXX' : X x = X' x) (hYY' : Y x = Y' x) (hσσ' : σ x = σ' x) :
     curvatureOperator cov X Y σ x = curvatureOperator cov X' Y' σ' x := by
-  have : ENat.LEInfty (n + 1) :=
-    ⟨by simpa using ne_top_of_le_ne_top (by simp) (ENat.LEInfty.out (m := n))⟩
   have : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
     TangentBundle.contMDiffVectorBundle
   calc

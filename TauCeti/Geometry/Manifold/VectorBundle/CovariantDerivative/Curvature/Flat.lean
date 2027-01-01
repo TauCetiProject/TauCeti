@@ -129,7 +129,8 @@ theorem curvatureTensor_apply_eq_zero_of_cov_eq_zero {U : Set M} (hU : IsOpen U)
     cov.curvatureTensor x u v (σ x) = 0 := by
   obtain ⟨X, hX, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
   obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
-  rw [cov.curvatureTensor_apply_of_contMDiffOn x hU hx hX.contMDiffOn hY.contMDiffOn hσ]
+  rw [cov.curvatureTensor_apply_of_contMDiffOn x hU hx (hX.of_le (by simp)).contMDiffOn
+    (hY.of_le (by simp)).contMDiffOn (hσ.of_le (by simp))]
   exact cov.curvatureOperator_eq_zero_of_eventually_cov_eq_zero
     (eventually_of_mem (hU.mem_nhds hx) hpar)
 

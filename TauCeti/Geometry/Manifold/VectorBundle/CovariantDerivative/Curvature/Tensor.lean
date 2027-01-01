@@ -25,7 +25,7 @@ independence theorem `CovariantDerivative.curvatureOperator_congr`. Its characte
 equation `curvatureTensor_apply` computes it on any smooth fields and section, so callers
 do not depend on the chosen extensions; `curvatureTensor_apply_of_contMDiff` does so for `C¹`
 fields and a `C²` section, and `curvatureTensor_apply_of_contMDiffOn` for inputs which are only
-smooth near the point, such as local frames. No metric or torsion assumption is needed.
+of this class near the point, such as local frames. No metric or torsion assumption is needed.
 
 The connection is only assumed to be of class `C¹`, as the Levi-Civita connection of a `C²` metric
 is. Smooth connections are included through the instance
@@ -192,31 +192,32 @@ theorem curvatureTensor_apply (x : M)
     (hσ.of_le (by simp))
 
 /-- The pointwise tensor agrees with the curvature operator on vector fields and a bundle section
-which are smooth on a neighbourhood of the point, such as the members of a local frame. -/
+which are of class `C¹` and `C²` respectively on a neighbourhood of the point, such as the members
+of a local frame. -/
 theorem curvatureTensor_apply_of_contMDiffOn (x : M) {U : Set M} (hU : IsOpen U) (hx : x ∈ U)
     {X Y : Π y : M, TangentSpace I y} {σ : Π y : M, V y}
-    (hX : CMDiff[U] ∞ (T% X)) (hY : CMDiff[U] ∞ (T% Y)) (hσ : CMDiff[U] ∞ (T% σ)) :
+    (hX : CMDiff[U] 1 (T% X)) (hY : CMDiff[U] 1 (T% Y)) (hσ : CMDiff[U] 2 (T% σ)) :
     cov.curvatureTensor x (X x) (Y x) (σ x) = cov.curvatureOperator X Y σ x := by
   -- Cut the inputs off by a bump function equal to one near `x` and supported in `U`.
   obtain ⟨ρ, hρ, -⟩ :=
     (SmoothBumpFunction.nhds_basis_support (I := I) (hU.mem_nhds hx)).mem_iff.mp (hU.mem_nhds hx)
-  have hX' : CMDiff ∞ (T% ((ρ : M → ℝ) • X)) :=
-    ρ.contMDiff.contMDiffOn.smul_section_of_tsupport hU hρ hX
-  have hY' : CMDiff ∞ (T% ((ρ : M → ℝ) • Y)) :=
-    ρ.contMDiff.contMDiffOn.smul_section_of_tsupport hU hρ hY
-  have hσ' : CMDiff ∞ (T% ((ρ : M → ℝ) • σ)) :=
-    ρ.contMDiff.contMDiffOn.smul_section_of_tsupport hU hρ hσ
+  have hX' : CMDiff 1 (T% ((ρ : M → ℝ) • X)) :=
+    (ρ.contMDiff.of_le (by simp)).contMDiffOn.smul_section_of_tsupport hU hρ hX
+  have hY' : CMDiff 1 (T% ((ρ : M → ℝ) • Y)) :=
+    (ρ.contMDiff.of_le (by simp)).contMDiffOn.smul_section_of_tsupport hU hρ hY
+  have hσ' : CMDiff 2 (T% ((ρ : M → ℝ) • σ)) :=
+    (ρ.contMDiff.of_le (by simp)).contMDiffOn.smul_section_of_tsupport hU hρ hσ
   have hρx : (ρ : M → ℝ) x = 1 := ρ.eventuallyEq_one.self_of_nhds
   -- The cut-off fields agree with the inputs near `x`. The tangent fields are compared at the
   -- type `TangentSpace I y`, which is `E` by definition, so `rfl` closes the comparison.
-  rw [curvatureOperator_congr_of_eventuallyEq (n := 1) le_rfl (hX'.of_le (by simp))
-    (hY'.of_le (by simp)) (hσ'.of_le (by simp))
+  rw [curvatureOperator_congr_of_eventuallyEq (n := 1) le_rfl hX' hY'
+    (by rwa [one_add_one_eq_two])
     (ρ.eventuallyEq_one.mono fun y hy ↦ by
       simp only [Pi.smul_apply', hy, Pi.one_apply, one_smul]; rfl)
     (ρ.eventuallyEq_one.mono fun y hy ↦ by
       simp only [Pi.smul_apply', hy, Pi.one_apply, one_smul]; rfl)
     (ρ.eventuallyEq_one.mono fun y hy ↦ by simp only [Pi.smul_apply', hy, Pi.one_apply, one_smul]),
-    ← curvatureTensor_apply cov x hX' hY' hσ']
+    ← curvatureTensor_apply_of_contMDiff cov x hX' hY' hσ']
   simp only [Pi.smul_apply', hρx, one_smul]
 
 /-- Evaluation on smooth sections uniquely characterizes the pointwise curvature tensor. -/

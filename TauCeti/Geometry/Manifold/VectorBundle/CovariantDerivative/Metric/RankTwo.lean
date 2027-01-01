@@ -200,8 +200,8 @@ theorem mextDeriv_connectionForm_eq_neg_sectionalCurvature (hs : IsLocalFrameOn 
   have h := hs.mextDeriv_connectionForm_eq_coeff_curvatureOperator (by simp) hu ho hcov hx
     ((hs.contMDiffOn 0).of_le (by simp)) ((hs.contMDiffOn 1).of_le (by simp)) 0 1
   rw [hs.coeff_eq_inner hx (ho x hx),
-    ← cov.curvatureTensor_apply_of_contMDiffOn x hu hx (hs.contMDiffOn 0)
-      (hs.contMDiffOn 1) (hs.contMDiffOn 0)] at h
+    ← cov.curvatureTensor_apply_of_contMDiffOn x hu hx ((hs.contMDiffOn 0).of_le (by simp))
+      ((hs.contMDiffOn 1).of_le (by simp)) ((hs.contMDiffOn 0).of_le (by simp))] at h
   have hpair : Orthonormal ℝ ![s 0 x, s 1 x] := by
     convert ho x hx using 1
     ext i
