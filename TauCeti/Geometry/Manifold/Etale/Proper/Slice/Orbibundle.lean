@@ -13,10 +13,11 @@ public import TauCeti.Geometry.Manifold.Etale.Proper.Slice.Connection
 
 Let a Lie group `G` act on `M` and let `σ : X → M` be a family of slices, a map whose slice map
 `(h, y) ↦ h • σ y` is a local diffeomorphism `G × X → M`. The pullback of the action groupoid
-`G ⋉ M` along `σ` is the slice presentation of the orbit space `M ⧸ G`: its objects are the points
-of `X` and its arrows `x ⟶ y` are the elements `h` with `h • σ x = σ y`. They act on `X × G` by
-`(x, t) ↦ (y, h t)` (`TauCeti.GroupoidAction.instInducedActionCategoryProd`), and this is the lift
-to the presentation of the projection `M → M ⧸ G`.
+`G ⋉ M` along `σ` is the slice presentation of the orbit space of the saturation `G • σ(X)`, an
+open subset of `M`, and so of the whole orbit space `M ⧸ G` when the slices meet every orbit: its
+objects are the points of `X` and its arrows `x ⟶ y` are the elements `h` with `h • σ x = σ y`.
+They act on `X × G` by `(x, t) ↦ (y, h t)` (`TauCeti.GroupoidAction.instInducedActionCategoryProd`),
+and this is the lift to the presentation of the projection `G • σ(X) → G • σ(X) ⧸ G`.
 
 This file identifies that action with a principal orbibundle
 (`TauCeti.slicePrincipalOrbibundle`), the one on the trivial bundle whose transition functor is the
@@ -38,8 +39,8 @@ on the principal orbibundle
 is constant along the arrows. So for a locally free action of a compact Lie group the principal
 orbibundle of every slice presentation carries an invariant connection
 (`TauCeti.exists_isInvariantConnectionForm_slicePrincipalOrbibundle`). For the stabilizer `G_c` of a
-value `c` acting locally freely on a level `μ⁻¹(c)` of a moment map, this is the level
-bundle over the reduced orbifold with a connection.
+value `c` acting locally freely on a level `μ⁻¹(c)` of a moment map, and slices meeting every orbit
+of the level, this is the level bundle over the reduced orbifold with a connection.
 
 ## Main definitions
 

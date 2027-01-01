@@ -149,7 +149,7 @@ map `P x → P y` commuting with the right action of `G`, identities act by the 
 by composites, and the action read in the preferred trivializations of `P` at the source and the
 target of every total arrow, an element of `G`, is `C^n` in the total arrow. -/
 @[ext]
-structure PrincipalOrbibundle where
+structure PrincipalOrbibundle [PrincipalBundle G P] where
   /-- The action `P x → P y` of an arrow `a : x ⟶ y`, which commutes with the right action. -/
   act {x y : C} : (x ⟶ y) → P x →[Gᵐᵒᵖ] P y
   /-- Identity arrows act by the identity. -/
@@ -164,7 +164,7 @@ structure PrincipalOrbibundle where
 
 namespace PrincipalOrbibundle
 
-variable {J IG n G P} (ρ : PrincipalOrbibundle J IG n G P)
+variable {J IG n G P} [PrincipalBundle G P] (ρ : PrincipalOrbibundle J IG n G P)
 
 @[simp]
 theorem act_id_apply (x : C) (p : P x) : ρ.act (𝟙 x) p = p := by
@@ -246,8 +246,7 @@ theorem toGroupoidAction_act_smul (a : Quiver.Total C) (g : Gᵐᵒᵖ) (v : Man
 
 section Smooth
 
-variable [PrincipalBundle G P]
-  {E H : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
   {I : ModelWithCorners 𝕜 E H} [ChartedSpace H C]
 
 /-- In the preferred trivializations at `x₀` and `y₀`, the fibre coordinate of `a • w` is the
@@ -298,7 +297,7 @@ end Smooth
 
 section TransitionFunctor
 
-variable [PrincipalBundle G P] (s : ∀ x, P x)
+variable (s : ∀ x, P x)
 
 /-- The **transition functor** of a principal orbibundle along a global section `s` of `P` on the
 objects, for instance after restriction to trivializing charts: the functor `F` to `G`, viewed as a
@@ -391,7 +390,7 @@ end OfFunctor
 
 section Isotropy
 
-variable [PrincipalBundle G P] {x : C}
+variable {x : C}
 
 /-- The **isotropy homomorphism** of a principal orbibundle at a point `p` over the object `x`: an
 arrow `f : x ⟶ x` is sent to the `g` with `f • p = p · g`. Every arrow is kept, including those
