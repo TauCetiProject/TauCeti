@@ -46,6 +46,7 @@ expanded in `|w| > |z|`. For functions `F` of `w` alone `ρₙ(F)` is the smeare
 * `VertexOperator.coordinateChange_smul`, `VertexOperator.coordinateChange_mul`: linearity over
   Laurent series and functoriality.
 * `VertexOperator.coordinateChange_derivative_smul_idField`: `φ*(φ' id) = id`.
+* `VertexOperator.coordinateChange_derivative`: the chain rule `φ*(∂B) = ∂(φ*(φ' B))`.
 * `VertexOperator.nthProduct_coordinateChange`: the products of transformed fields.
 * `VertexOperator.nthProduct_coordinateChange_of_forall_lt`: the highest nonzero product is only
   multiplied by a power of `φ'`.
@@ -142,6 +143,14 @@ theorem coordinateChange_derivative_smul_idField (φ : FormalCoordinate R) :
   split_ifs with hn
   · rw [hn, coeff_single_same, one_smul]
   · rw [coeff_single_of_ne (Ne.symm hn), zero_smul]
+
+/-- **The chain rule for transformed fields:** `φ*(∂B) = ∂(φ*(φ' B))`. -/
+theorem coordinateChange_derivative (φ : FormalCoordinate R) (B : VertexOperator R V) :
+    coordinateChange φ (derivative B) = derivative (coordinateChange φ
+      (_root_.LaurentSeries.derivative R (φ.toPowerSeries : R⸨X⸩) • B)) := by
+  refine ext_ncoeff fun n ↦ ?_
+  rw [← one_smul R ((derivative _)[[n]]), ← smear_single, smear_derivative, smear_coordinateChange,
+    smear_smul, ← derivative_substAlgEquiv, ncoeff_coordinateChange, smear_derivative]
 
 /-! ### Products -/
 
