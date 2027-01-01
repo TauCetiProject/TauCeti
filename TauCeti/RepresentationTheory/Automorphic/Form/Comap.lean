@@ -92,14 +92,11 @@ theorem isCenterFinite_comap [CompleteSpace E] [CompleteSpace E']
   have hp (x : ℂ ⊗[ℝ] GroupLieAlgebra I' P) : φ.groupLieAlgebraLieHom.baseChange ℂ x =
       (φ.toMonoidHom.groupLieAlgebraMap I' I).toLinearMap.baseChange ℂ x := by
     rw [← φ.toLinearMap_groupLieAlgebraLieHom, ← LieHom.coe_baseChange, LieHom.coe_toLinearMap]
-  refine hf.map_of_surjective_of_map_lie (φ.groupLieAlgebraLieHom.baseChange ℂ) ?_
+  refine hf.map_of_surjective_of_map_lie (φ.groupLieAlgebraLieHom.baseChange ℂ)
+    (LieHom.baseChange_surjective ℂ _ (by rwa [φ.coe_groupLieAlgebraLieHom]))
     (comap φ ψ).toLinearMap fun x v ↦ ?_
-  · intro y
-    obtain ⟨x, hx⟩ := LinearMap.lTensor_surjective ℂ
-      (g := (φ.toMonoidHom.groupLieAlgebraMap I' I).toLinearMap) hφ y
-    exact ⟨x, (hp x).trans hx⟩
-  · rw [hp]
-    exact comap_lie φ ψ x v
+  rw [hp]
+  exact comap_lie φ ψ x v
 
 /-- **The pullback of an automorphic form is an automorphic form.** Let `φ : P → G` be a smooth
 homomorphism with surjective differential and `ψ : D' → D` a continuous homomorphism. If `φ × ψ`
