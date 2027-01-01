@@ -87,7 +87,6 @@ variable {𝒮 : Type*} {𝒳 : Type*} [Category* 𝒮] [Category* 𝒳] {p : �
 
 /-- The morphism in the fibre over `S` given by a morphism between the underlying objects lying
 over `𝟙 S`. Unlike `Fiber.homMk`, its endpoints are the given objects of the fibre. -/
-@[expose]
 def homOfLift {a b : Fiber p S} (φ : fiberInclusion.obj a ⟶ fiberInclusion.obj b)
     [hφ : IsHomLift p (𝟙 S) φ] : a ⟶ b :=
   ⟨φ, hφ⟩
@@ -97,30 +96,29 @@ instance isHomLift_id (a : Fiber p S) : IsHomLift p (𝟙 S) (𝟙 (fiberInclusi
 
 @[simp]
 lemma fiberInclusion_map_homOfLift {a b : Fiber p S}
-    (φ : fiberInclusion.obj a ⟶ fiberInclusion.obj b) [IsHomLift p (𝟙 S) φ] :
-    fiberInclusion.map (homOfLift φ) = φ :=
+    (φ : fiberInclusion.obj a ⟶ fiberInclusion.obj b) [hφ : IsHomLift p (𝟙 S) φ] :
+    fiberInclusion.map (homOfLift (hφ := hφ) φ) = φ :=
   (rfl)
 
 /-- The isomorphism in the fibre over `S` given by an isomorphism between the underlying objects
 lying over `𝟙 S`. -/
-@[expose]
 def isoOfLift {a b : Fiber p S} (e : fiberInclusion.obj a ≅ fiberInclusion.obj b)
-    [IsHomLift p (𝟙 S) e.hom] : a ≅ b where
-  hom := homOfLift e.hom
+    [he : IsHomLift p (𝟙 S) e.hom] : a ≅ b where
+  hom := homOfLift (hφ := he) e.hom
   inv := homOfLift e.inv
   hom_inv_id := hom_ext e.hom_inv_id
   inv_hom_id := hom_ext e.inv_hom_id
 
 @[simp]
 lemma fiberInclusion_map_isoOfLift_hom {a b : Fiber p S}
-    (e : fiberInclusion.obj a ≅ fiberInclusion.obj b) [IsHomLift p (𝟙 S) e.hom] :
-    fiberInclusion.map (isoOfLift e).hom = e.hom :=
+    (e : fiberInclusion.obj a ≅ fiberInclusion.obj b) [he : IsHomLift p (𝟙 S) e.hom] :
+    fiberInclusion.map (isoOfLift (he := he) e).hom = e.hom :=
   (rfl)
 
 @[simp]
 lemma fiberInclusion_map_isoOfLift_inv {a b : Fiber p S}
-    (e : fiberInclusion.obj a ≅ fiberInclusion.obj b) [IsHomLift p (𝟙 S) e.hom] :
-    fiberInclusion.map (isoOfLift e).inv = e.inv :=
+    (e : fiberInclusion.obj a ≅ fiberInclusion.obj b) [he : IsHomLift p (𝟙 S) e.hom] :
+    fiberInclusion.map (isoOfLift (he := he) e).inv = e.inv :=
   (rfl)
 
 /-- Morphisms in the fibre over `R` into the domain of a cartesian morphism are determined by

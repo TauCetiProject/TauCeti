@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Action.Basic
-public import TauCeti.CategoryTheory.Exact.Monoidal
+public import TauCeti.CategoryTheory.Exact.Cartesian
 public import TauCeti.CategoryTheory.Exact.QConstruction.Extension.Fiber
 public import TauCeti.CategoryTheory.Monoidal.Core
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Pullback
@@ -97,14 +97,14 @@ theorem quotient_map_actionHomRight (X : Core C) {S T : E.ExtQ} (h : S ⟶ T) :
 theorem quotient_map_actionHomLeft {X Y : Core C} (f : X ⟶ Y) (S : E.ExtQ) :
     (quotient E).map (f ⊵ₗ S) = 𝟙 ((quotient E).obj S) :=
   ((quotient_map_eq_ofIso_hom_iff (f ⊵ₗ S) (Iso.refl S.X₃)).2
-    ⟨inferInstanceAs (IsIso (f.iso.hom ▷ S.X₂)), by simp⟩).trans (by simp)
+    ⟨by rw [actionHomLeft_middleMap]; infer_instance, by simp⟩).trans (by simp)
 
 /-- The associativity isomorphism of the action lies over the identity of the quotient term. -/
 @[simp]
 theorem quotient_map_actionAssocIso_hom (X Y : Core C) (S : E.ExtQ) :
     (quotient E).map (αₗ X Y S).hom = 𝟙 ((quotient E).obj S) :=
   ((quotient_map_eq_ofIso_hom_iff (αₗ X Y S).hom (Iso.refl S.X₃)).2
-    ⟨inferInstanceAs (IsIso (α_ X.of Y.of S.X₂).hom), by simp⟩).trans (by simp)
+    ⟨by rw [actionAssocIso_hom_middleMap]; infer_instance, by simp⟩).trans (by simp)
 
 @[simp]
 theorem quotient_map_actionAssocIso_inv (X Y : Core C) (S : E.ExtQ) :
@@ -117,7 +117,7 @@ theorem quotient_map_actionAssocIso_inv (X Y : Core C) (S : E.ExtQ) :
 theorem quotient_map_actionUnitIso_hom (S : E.ExtQ) :
     (quotient E).map (λₗ[Core C] S).hom = 𝟙 ((quotient E).obj S) :=
   ((quotient_map_eq_ofIso_hom_iff (λₗ[Core C] S).hom (Iso.refl S.X₃)).2
-    ⟨inferInstanceAs (IsIso (λ_ S.X₂).hom), by simp [leftUnitor_hom]⟩).trans (by simp)
+    ⟨by rw [actionUnitIso_hom_middleMap]; infer_instance, by simp [leftUnitor_hom]⟩).trans (by simp)
 
 @[simp]
 theorem quotient_map_actionUnitIso_inv (S : E.ExtQ) :
@@ -173,11 +173,9 @@ noncomputable instance instMonoidalLeftActionStructCoreFiber :
   actionHomRight X _ _ φ :=
     Fiber.homOfLift (hφ := isHomLift_actionHomRight X φ) (X ⊴ₗ Fiber.fiberInclusion.map φ)
   actionAssocIso X Y a :=
-    @Fiber.isoOfLift _ _ _ _ _ _ _ _ (αₗ X Y (Fiber.fiberInclusion.obj a))
-      (isHomLift_actionAssocIso_hom X Y a)
+    Fiber.isoOfLift (he := isHomLift_actionAssocIso_hom X Y a) (αₗ X Y (Fiber.fiberInclusion.obj a))
   actionUnitIso a :=
-    @Fiber.isoOfLift _ _ _ _ _ _ _ _ (λₗ[Core C] (Fiber.fiberInclusion.obj a))
-      (isHomLift_actionUnitIso_hom a)
+    Fiber.isoOfLift (he := isHomLift_actionUnitIso_hom a) (λₗ[Core C] (Fiber.fiberInclusion.obj a))
 
 @[simp]
 theorem fiberInclusion_obj_actionObj (X : Core C) (a : Fiber (quotient E) Z) :
@@ -187,50 +185,58 @@ theorem fiberInclusion_obj_actionObj (X : Core C) (a : Fiber (quotient E) Z) :
 @[simp]
 theorem fiberInclusion_map_actionHomLeft {X Y : Core C} (f : X ⟶ Y) (a : Fiber (quotient E) Z) :
     Fiber.fiberInclusion.map (f ⊵ₗ a) = f ⊵ₗ Fiber.fiberInclusion.obj a :=
-  rfl
+  Fiber.fiberInclusion_map_homOfLift (hφ := isHomLift_actionHomLeft f a) _
 
 @[simp]
 theorem fiberInclusion_map_actionHomRight (X : Core C) {a b : Fiber (quotient E) Z} (φ : a ⟶ b) :
     Fiber.fiberInclusion.map (X ⊴ₗ φ) = X ⊴ₗ Fiber.fiberInclusion.map φ :=
-  rfl
+  Fiber.fiberInclusion_map_homOfLift (hφ := isHomLift_actionHomRight X φ) _
+
+@[simp]
+theorem fiberInclusion_map_actionHom {X Y : Core C} (f : X ⟶ Y) {a b : Fiber (quotient E) Z}
+    (φ : a ⟶ b) : Fiber.fiberInclusion.map (f ⊙ₗₘ φ) = f ⊙ₗₘ Fiber.fiberInclusion.map φ := by
+  -- This is the default value of the field `actionHom`.
+  have h : f ⊙ₗₘ φ = f ⊵ₗ a ≫ Y ⊴ₗ φ := rfl
+  rw [h, Functor.map_comp, fiberInclusion_map_actionHomLeft, fiberInclusion_map_actionHomRight]
+  exact (actionHom_def f (Fiber.fiberInclusion.map φ)).symm
 
 @[simp]
 theorem fiberInclusion_map_actionAssocIso_hom (X Y : Core C) (a : Fiber (quotient E) Z) :
     Fiber.fiberInclusion.map (αₗ X Y a).hom = (αₗ X Y (Fiber.fiberInclusion.obj a)).hom :=
-  (rfl)
+  Fiber.fiberInclusion_map_isoOfLift_hom (he := isHomLift_actionAssocIso_hom X Y a) _
 
 @[simp]
 theorem fiberInclusion_map_actionAssocIso_inv (X Y : Core C) (a : Fiber (quotient E) Z) :
     Fiber.fiberInclusion.map (αₗ X Y a).inv = (αₗ X Y (Fiber.fiberInclusion.obj a)).inv :=
-  (rfl)
+  Fiber.fiberInclusion_map_isoOfLift_inv (he := isHomLift_actionAssocIso_hom X Y a) _
 
 @[simp]
 theorem fiberInclusion_map_actionUnitIso_hom (a : Fiber (quotient E) Z) :
     Fiber.fiberInclusion.map (λₗ[Core C] a).hom = (λₗ[Core C] (Fiber.fiberInclusion.obj a)).hom :=
-  (rfl)
+  Fiber.fiberInclusion_map_isoOfLift_hom (he := isHomLift_actionUnitIso_hom a) _
 
 @[simp]
 theorem fiberInclusion_map_actionUnitIso_inv (a : Fiber (quotient E) Z) :
     Fiber.fiberInclusion.map (λₗ[Core C] a).inv = (λₗ[Core C] (Fiber.fiberInclusion.obj a)).inv :=
-  (rfl)
+  Fiber.fiberInclusion_map_isoOfLift_inv (he := isHomLift_actionUnitIso_hom a) _
 
 /-- **Direct sum acts on the fibres of `ExtQ(E) ⥤ Q(E)`**: an object `X` sends the conflation
 `A ↣ B ↠ Z` to `X ⊕ A ↣ X ⊕ B ↠ Z`. -/
 noncomputable instance instMonoidalLeftActionCoreFiber :
     MonoidalLeftAction (Core C) (Fiber (quotient E) Z) where
   actionHom_def _ _ := rfl
-  actionHomRight_id _ _ := Fiber.hom_ext (actionHomRight_id _ _)
-  id_actionHomLeft _ _ := Fiber.hom_ext (id_actionHomLeft _ _)
-  actionHom_comp f f' φ φ' := Fiber.hom_ext
-    (actionHom_comp f f' (Fiber.fiberInclusion.map φ) (Fiber.fiberInclusion.map φ'))
-  actionAssocIso_hom_naturality f g φ := Fiber.hom_ext
-    (actionAssocIso_hom_naturality f g (Fiber.fiberInclusion.map φ))
-  actionUnitIso_hom_naturality _ := Fiber.hom_ext (actionUnitIso_hom_naturality _)
-  whiskerLeft_actionHomLeft _ _ _ _ _ := Fiber.hom_ext (whiskerLeft_actionHomLeft _ _ _)
-  whiskerRight_actionHomLeft _ _ _ := Fiber.hom_ext (whiskerRight_actionHomLeft _ _ _)
-  associator_actionHom _ _ _ _ := Fiber.hom_ext (associator_actionHom _ _ _ _)
-  leftUnitor_actionHom _ _ := Fiber.hom_ext (leftUnitor_actionHom _ _)
-  rightUnitor_actionHom _ _ := Fiber.hom_ext (rightUnitor_actionHom _ _)
+  actionHomRight_id _ _ := Fiber.hom_ext (by simp)
+  id_actionHomLeft _ _ := Fiber.hom_ext (by simp)
+  actionHom_comp _ _ _ _ := Fiber.hom_ext (by simp)
+  actionAssocIso_hom_naturality f g φ := Fiber.hom_ext <| by
+    simpa using actionAssocIso_hom_naturality f g (Fiber.fiberInclusion.map φ)
+  actionUnitIso_hom_naturality _ := Fiber.hom_ext (by simp)
+  whiskerLeft_actionHomLeft _ _ _ _ _ := Fiber.hom_ext (by simp)
+  whiskerRight_actionHomLeft X f a := Fiber.hom_ext <| by
+    simpa using whiskerRight_actionHomLeft X f (Fiber.fiberInclusion.obj a)
+  associator_actionHom _ _ _ _ := Fiber.hom_ext (by simp)
+  leftUnitor_actionHom _ _ := Fiber.hom_ext (by simp)
+  rightUnitor_actionHom _ _ := Fiber.hom_ext (by simp)
 
 end Fiber
 

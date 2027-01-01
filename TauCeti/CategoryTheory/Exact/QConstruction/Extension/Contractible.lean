@@ -13,8 +13,10 @@ import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
 # Quillen's category of extensions is contractible
 
 The classifying space of Quillen's category of extensions `ExtQ(E)` is contractible, for every exact
-category `E`. In the fibration sequence over `Q(E)` which compares the Q-construction with the group
-completion of the groupoid of isomorphisms, it is the contractible total space.
+category `E`. The comparison of the Q-construction with the group completion of the groupoid of
+isomorphisms uses this to show that the localization of `ExtQ(E)` at the action of that groupoid is
+contractible. This localization, and not `ExtQ(E)` itself, is the total space of the fibration over
+`Q(E)`.
 
 For a conflation `A ↣ B ↠ C` there are morphisms of `ExtQ(E)`
 
@@ -54,7 +56,9 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBin
 
 variable (E : ExactStructure C)
 
-/-- The functor from `ExtQ(E)` to itself which sends a conflation `A ↣ B ↠ C` to `0 ↣ B = B`. -/
+/-- The functor from `ExtQ(E)` to itself which sends a conflation `A ↣ B ↠ C` to `0 ↣ B = B`.
+Its body is exposed because the statements on its values on morphisms typecheck only by its values
+on objects. -/
 @[expose]
 noncomputable def zeroKernel : E.ExtQ ⥤ E.ExtQ where
   obj S := ⟨_, E.conflation_zero_id S.X₂⟩

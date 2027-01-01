@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.CategoryTheory.Exact.Functor
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Pullback
 
 /-!
 # Exact structures with a biexact tensor product
@@ -23,21 +21,11 @@ The motivating instance is the canonical exact structure on the abelian category
 finite-dimensional representations of a monoid over a field: the tensor product over a field is
 exact in each variable, while short exact sequences of representations need not split.
 
-The direct sum is not biexact in this sense, since `X ⊞ -` is not additive. For a cartesian monoidal
-structure, whose tensor product is the direct sum, adding `X` to the first two terms of a conflation
-`A ↣ B ↠ Z` gives a conflation `X ⊗ A ↣ X ⊗ B ↠ Z` with the same quotient.
-
 ## Main definitions
 
 * `TauCeti.ExactStructure.IsMonoidal`: the tensor product of `C` is biexact for `E`.
 * `TauCeti.ExactStructure.isMonoidal_of_preserves_reflects`: transfer of tensor biexactness
   along a strong monoidal additive functor preserving and reflecting conflations.
-
-## Main results
-
-* `TauCeti.ExactStructure.conflation_whiskerLeft_snd` and
-  `TauCeti.ExactStructure.conflation_whiskerRight_fst`: direct sum of an object with the first two
-  terms of a conflation, for a cartesian monoidal structure.
 
 ## References
 
@@ -86,55 +74,6 @@ theorem isMonoidal_of_preserves_reflects
         have h := ((hF.comp (IsMonoidal.isConflationExact_tensorRight (E := E')
           (F.obj X))).of_iso (Functor.Monoidal.commTensorRight F X)).map_conflation hS
         simpa only [ShortComplex.map_comp] using h }
-
-section Cartesian
-
-open CartesianMonoidalCategory
-
-variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
-  [CartesianMonoidalCategory C] (E : ExactStructure C)
-
-/-- For a cartesian monoidal structure, the second projection is a deflation. -/
-theorem isDeflation_snd (X Y : C) : E.IsDeflation (snd X Y) :=
-  E.isDeflation_g (S := ShortComplex.mk (lift (𝟙 X) 0) (snd X Y) (by simp))
-    (E.conflation_of_splitting
-      { r := fst X Y
-        s := lift 0 (𝟙 Y)
-        id := by ext <;> simp [Preadditive.add_comp] })
-
-/-- For a cartesian monoidal structure, the first projection is a deflation. -/
-theorem isDeflation_fst (X Y : C) : E.IsDeflation (fst X Y) :=
-  E.isDeflation_g (S := ShortComplex.mk (lift 0 (𝟙 Y)) (fst X Y) (by simp))
-    (E.conflation_of_splitting
-      { r := snd X Y
-        s := lift (𝟙 X) 0
-        id := by ext <;> simp [Preadditive.add_comp] })
-
-/-- For a cartesian monoidal structure, adding an object on the left preserves inflations. -/
-theorem isInflation_whiskerLeft (X : C) {A B : C} {i : A ⟶ B} (hi : E.IsInflation i) :
-    E.IsInflation (X ◁ i) :=
-  E.isInflation_of_isPullback (isPullback_snd_whiskerLeft X i).flip hi (E.isDeflation_snd X B)
-
-/-- For a cartesian monoidal structure, adding an object on the right preserves inflations. -/
-theorem isInflation_whiskerRight {A B : C} {i : A ⟶ B} (hi : E.IsInflation i) (X : C) :
-    E.IsInflation (i ▷ X) :=
-  E.isInflation_of_isPullback (isPullback_fst_whiskerRight i X).flip hi (E.isDeflation_fst B X)
-
-/-- For a cartesian monoidal structure, adding an object `X` to the first two terms of a conflation
-`A ↣ B ↠ Z` gives a conflation `X ⊗ A ↣ X ⊗ B ↠ Z`. -/
-theorem conflation_whiskerLeft_snd (X : C) {S : ShortComplex C} (hS : E.Conflation S) :
-    E.Conflation (ShortComplex.mk (X ◁ S.f) (snd X S.X₂ ≫ S.g) (by simp)) := by
-  obtain ⟨K, k, hk, hK⟩ := (E.isDeflation_iff _).1 (E.isDeflation_snd X S.X₂)
-  exact E.conflation_comp_of_isPullback hS hK (isPullback_snd_whiskerLeft X S.f).flip
-
-/-- For a cartesian monoidal structure, adding an object `X` to the first two terms of a conflation
-`A ↣ B ↠ Z` on the right gives a conflation `A ⊗ X ↣ B ⊗ X ↠ Z`. -/
-theorem conflation_whiskerRight_fst {S : ShortComplex C} (hS : E.Conflation S) (X : C) :
-    E.Conflation (ShortComplex.mk (S.f ▷ X) (fst S.X₂ X ≫ S.g) (by simp)) := by
-  obtain ⟨K, k, hk, hK⟩ := (E.isDeflation_iff _).1 (E.isDeflation_fst S.X₂ X)
-  exact E.conflation_comp_of_isPullback hS hK (isPullback_fst_whiskerRight S.f X).flip
-
-end Cartesian
 
 end ExactStructure
 

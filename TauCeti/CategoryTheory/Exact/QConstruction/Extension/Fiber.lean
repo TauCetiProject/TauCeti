@@ -114,7 +114,9 @@ section Fiber
 variable {A B A' B' Z : C} {i : A ⟶ B} {p : B ⟶ Z} {w : i ≫ p = 0} {i' : A' ⟶ B'} {p' : B' ⟶ Z}
   {w' : i' ≫ p' = 0}
 
-/-- The object of the fibre of `ExtQ(E) ⥤ Q(E)` over `Z` given by a conflation `A ↣ B ↠ Z`. -/
+/-- The object of the fibre of `ExtQ(E) ⥤ Q(E)` over `Z` given by a conflation `A ↣ B ↠ Z`.
+Its body is exposed because the statements on morphisms between such objects typecheck only by
+unfolding it. -/
 @[expose]
 noncomputable def fiberMk (h : E.Conflation (ShortComplex.mk i p w)) :
     Fiber (quotient E) (QConstruction.mk E Z) :=
@@ -142,7 +144,9 @@ theorem isHomLift_id_iff {h : E.Conflation (ShortComplex.mk i p w)}
   have key := quotient_map_eq_ofIso_hom_iff φ (Iso.refl Z)
   rw [ofIso_refl, Iso.refl_hom, Iso.refl_hom, Category.comp_id] at key
   refine Iff.trans ⟨fun H ↦ ?_, fun H ↦ ?_⟩ key
-  · exact (@IsHomLift.eq_of_isHomLift _ _ _ _ (quotient E) _ _ _ φ H).symm
+  · -- The quotient terms of the source and target are `Z` by definition, hence `eqToHom_refl`.
+    rw [IsHomLift.fac' (quotient E) (𝟙 (QConstruction.mk E Z)) φ, Category.id_comp, eqToHom_trans]
+    exact eqToHom_refl _ _
   · exact H ▸ IsHomLift.map (quotient E) φ
 
 /-- Morphisms of the fibre over `Z` from `A ↣ B ↠ Z` to `A' ↣ B' ↠ Z` are the isomorphisms `B ≅ B'`
@@ -187,7 +191,8 @@ open ZeroObject
 
 variable (E) in
 /-- The functor from the groupoid of isomorphisms of `C` to `ExtQ(E)` which sends `A` to the
-conflation `A = A ↠ 0`. -/
+conflation `A = A ↠ 0`. Its body is exposed because the statements on its values on morphisms
+typecheck only by its values on objects. -/
 @[expose]
 noncomputable def ofCore : Core C ⥤ E.ExtQ where
   obj A := ⟨_, E.conflation_id_zero A.of⟩
@@ -214,10 +219,10 @@ instance : (ofCore E).Faithful where
 there is at most one Q-morphism into zero. -/
 instance : (ofCore E).Full where
   map_surjective {A B} h := by
-    have : IsIso h.middleMap := ((quotient_map_eq_ofIso_hom_iff h (Iso.refl _)).1
-      ((subsingleton_hom_of_isZero (E := E) 0 (isZero_zero C)).elim _ _)).1
-    let e : A.of ≅ B.of := @asIso _ _ _ _ h.middleMap this
-    exact ⟨⟨e⟩, hom_ext rfl⟩
+    have : IsIso (X := A.of) (Y := B.of) h.middleMap :=
+      ((quotient_map_eq_ofIso_hom_iff h (Iso.refl _)).1
+        ((subsingleton_hom_of_isZero (E := E) 0 (isZero_zero C)).elim _ _)).1
+    exact ⟨⟨asIso (X := A.of) (Y := B.of) h.middleMap⟩, hom_ext rfl⟩
 
 theorem ofCore_comp_quotient :
     ofCore E ⋙ quotient E = (CategoryTheory.Functor.const (Core C)).obj (QConstruction.mk E 0) :=
@@ -226,7 +231,8 @@ theorem ofCore_comp_quotient :
 
 variable (E) in
 /-- The functor `A ↦ (A = A ↠ 0)` from the groupoid of isomorphisms of `C` to the fibre of
-`ExtQ(E) ⥤ Q(E)` over zero. -/
+`ExtQ(E) ⥤ Q(E)` over zero. Its body is exposed because the statement on its values on morphisms
+typechecks only by its values on objects. -/
 @[expose]
 noncomputable def coreToFiberZero :
     Core C ⥤ Fiber (quotient E) (QConstruction.mk E 0) :=
@@ -237,13 +243,24 @@ theorem coreToFiberZero_comp_fiberInclusion :
     coreToFiberZero E ⋙ Fiber.fiberInclusion = ofCore E :=
   Fiber.inducedFunctor_comp _
 
+@[simp]
+theorem fiberInclusion_obj_coreToFiberZero_obj (A : Core C) :
+    Fiber.fiberInclusion.obj ((coreToFiberZero E).obj A) = (ofCore E).obj A :=
+  (rfl)
+
+@[simp]
+theorem fiberInclusion_map_coreToFiberZero_map {A B : Core C} (f : A ⟶ B) :
+    Fiber.fiberInclusion.map ((coreToFiberZero E).map f) = (ofCore E).map f :=
+  (rfl)
+
 instance : (coreToFiberZero E).Faithful :=
-  have : (coreToFiberZero E ⋙ Fiber.fiberInclusion).Faithful :=
-    inferInstanceAs (ofCore E).Faithful
+  have : (coreToFiberZero E ⋙ Fiber.fiberInclusion).Faithful := by
+    rw [coreToFiberZero_comp_fiberInclusion]; infer_instance
   Functor.Faithful.of_comp _ Fiber.fiberInclusion
 
 instance : (coreToFiberZero E).Full :=
-  have : (coreToFiberZero E ⋙ Fiber.fiberInclusion).Full := inferInstanceAs (ofCore E).Full
+  have : (coreToFiberZero E ⋙ Fiber.fiberInclusion).Full := by
+    rw [coreToFiberZero_comp_fiberInclusion]; infer_instance
   Functor.Full.of_comp_faithful _ Fiber.fiberInclusion
 
 instance : (coreToFiberZero E).EssSurj where
@@ -257,10 +274,14 @@ instance : (coreToFiberZero E).EssSurj where
 variable (E) in
 /-- **The fibre over zero.** The functor `A ↦ (A = A ↠ 0)` is an equivalence from the groupoid of
 isomorphisms of `C` to the fibre of `ExtQ(E) ⥤ Q(E)` over the zero object. -/
-@[expose, simps! functor]
 noncomputable def coreEquivalenceFiberZero :
     Core C ≌ Fiber (quotient E) (QConstruction.mk E 0) :=
   have : (coreToFiberZero E).IsEquivalence := {}
   (coreToFiberZero E).asEquivalence
+
+@[simp]
+theorem coreEquivalenceFiberZero_functor :
+    (coreEquivalenceFiberZero E).functor = coreToFiberZero E :=
+  (rfl)
 
 end TauCeti.ExactStructure.ExtQ

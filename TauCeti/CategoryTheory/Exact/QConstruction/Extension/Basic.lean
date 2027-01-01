@@ -170,7 +170,8 @@ theorem isoOfMiddle_hom_kernelMap_comp_f (e₂ : S.X₂ ≅ T.X₂) (e₃ : S.X�
   rw [Iso.eq_comp_inv, Category.assoc, ← isoOfMiddle_hom_middleMap e₂ e₃ w, Hom.w]
 
 variable (E) in
-/-- The functor from `ExtQ(E)` to `C` which sends a conflation to its middle term. -/
+/-- The functor from `ExtQ(E)` to `C` which sends a conflation to its middle term. Its body is
+exposed because `middle_map` typechecks only by the values on objects. -/
 @[expose, simps]
 def middle : E.ExtQ ⥤ C where
   obj S := S.X₂
@@ -180,7 +181,8 @@ instance : (middle E).Faithful where
   map_injective w := hom_ext w
 
 variable (E) in
-/-- The functor from `ExtQ(E)` to `Cᵒᵖ` which sends a conflation to its kernel term. -/
+/-- The functor from `ExtQ(E)` to `Cᵒᵖ` which sends a conflation to its kernel term. Its body is
+exposed because `kernel_map` typechecks only by the values on objects. -/
 @[expose, simps]
 def kernel : E.ExtQ ⥤ Cᵒᵖ where
   obj S := .op S.X₁
@@ -188,8 +190,8 @@ def kernel : E.ExtQ ⥤ Cᵒᵖ where
 
 /-- A morphism of `ExtQ(E)` is invertible exactly when both of its inflations are. -/
 theorem isIso_iff (h : S ⟶ T) : IsIso h ↔ IsIso h.kernelMap ∧ IsIso h.middleMap := by
-  refine ⟨fun _ ↦ ⟨(isIso_op_iff _).1 (inferInstanceAs (IsIso ((kernel E).map h))),
-    inferInstanceAs (IsIso ((middle E).map h))⟩, fun ⟨_, _⟩ ↦ ?_⟩
+  refine ⟨fun _ ↦ ⟨(isIso_op_iff _).1 (by rw [← kernel_map]; exact (kernel E).map_isIso h),
+    by rw [← middle_map]; exact (middle E).map_isIso h⟩, fun ⟨_, _⟩ ↦ ?_⟩
   have : h = (isoMk (asIso h.kernelMap).symm (asIso h.middleMap)
       ((Iso.inv_comp_eq _).2 h.w.symm)).hom :=
     hom_ext rfl
@@ -267,7 +269,7 @@ pullback. -/
 theorem isPullback (r : IntermediateRow h) : IsPullback r.π h.middleMap r.toTarget T.g :=
   let φ : ShortComplex.mk _ r.π r.zero ⟶ T.toShortComplex :=
     ShortComplex.homMk (𝟙 _) h.middleMap r.toTarget (by simp) (by simp)
-  have : IsIso φ.τ₁ := inferInstanceAs (IsIso (𝟙 _))
+  have : IsIso φ.τ₁ := by rw [ShortComplex.homMk_τ₁]; infer_instance
   (E.isPullback_of_conflation_of_isIso₁ φ r.conflation T.conflation).flip
 
 end IntermediateRow
