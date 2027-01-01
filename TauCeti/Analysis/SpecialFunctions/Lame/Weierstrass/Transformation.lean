@@ -36,16 +36,23 @@ imaginary representative `τ = iK(k′)/K(k)`.
   holomorphic on an open set, for every complex `ν` and `h`.
 * `UpperHalfPlane.isLameWeierstrassSolution_iff`: the same for an integer order, with
   `PeriodPair.IsLameWeierstrassSolution`.
-* `TauCeti.isLameWeierstrassSolution_iff_of_modulus`: the equivalence in terms of `k`, with
-  `z = 2K(k)u + iK(k′)`.
+* `TauCeti.lame_iff_lame_weierstrass_of_modulus` and
+  `TauCeti.isLameWeierstrassSolution_iff_of_modulus` give the corresponding equivalences for a
+  real modulus `k`, with `z = 2K(k)u + iK(k′)`.
 * `TauCeti.lame_weierstrass_constants`: the constants `e₁ = (2K)²(2 − k²)/3`,
   `e₂ = (2K)²(2k² − 1)/3`, `e₃ = −(2K)²(1 + k²)/3` satisfy the conditions of DLMF 29.2.6.
 
 ## Implementation notes
 
 The poles of `sn(z|τ)` at `z = 2mK + (2n + 1)iK′` correspond under the substitution to poles of
-`℘(u)` at `u = m + nτ`. The equations remain equivalent there. Multiplying the shifted equation by
-`θ_s²(v)` with `v = z − iK′` and passing to the limit gives `ν(ν + 1) w(z) = 0` at the pole.
+`℘(u)` at `u = m + nτ`. Lean assigns the value `0` to each function at its poles, so
+the pointwise equations there read `w′′ + h w = 0` and `Λ′′ = B Λ`. These extra conditions can
+exclude classical solutions. For example, when `n = 1`, a local solution with a double zero at
+the pole has nonzero second derivative there. For the classical interpretation, take `U` disjoint
+from the poles of `sn`.
+
+The pointwise equations remain equivalent at the poles. Multiplying the shifted equation
+by `θ_s²(v)` with `v = z − iK′` and passing to the limit gives `ν(ν + 1) w(z) = 0` at the pole.
 
 The proof follows `lameWeierstrassForm_of_isLameSolutionOn` in `DLMF/Lame/WeierstrassForm.lean` of
 B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), which has one implication for
@@ -147,7 +154,8 @@ namespace UpperHalfPlane
 `k = thetaModulus τ` and `iK′ = τK`, a function `w` holomorphic on an open set `U` solves
 `w′′ + (h − ν(ν + 1) k² sn²(z|τ)) w = 0` on `U` if and only if `Λ(u) = w(2Ku + iK′)` solves
 `Λ′′ = (ν(ν + 1) ℘ + B) Λ`, `B = (2K)² (ν(ν + 1)(1 + k²)/3 − h)`, for `2Ku + iK′ ∈ U`. Here `℘` is
-the Weierstrass function of the lattice `ℤτ + ℤ`. -/
+the Weierstrass function of the lattice `ℤτ + ℤ`.
+At poles, the equations use Lean’s values `sn = 0` and `℘ = 0`. -/
 theorem lame_iff_lame_weierstrass (τ : ℍ) (ν h : ℂ) {w : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
     (hw : DifferentiableOn ℂ w U) :
     (∀ z ∈ U, deriv (deriv w) z +
@@ -189,7 +197,7 @@ theorem lame_iff_lame_weierstrass (τ : ℍ) (ν h : ℂ) {w : ℂ → ℂ} {U :
 open set `U` solves `w′′ + (h − n(n + 1) k² sn²(z|τ)) w = 0` on `U` if and only if
 `u ↦ w(2Ku + iK′)` is a solution in the sense of `PeriodPair.IsLameWeierstrassSolution` for the
 lattice `ℤτ + ℤ` and the parameter `B = (2K)² (n(n + 1)(1 + k²)/3 − h)`, on the set of `u` with
-`2Ku + iK′ ∈ U`. -/
+`2Ku + iK′ ∈ U`. At poles, the equations use Lean’s values `sn = 0` and `℘ = 0`. -/
 theorem isLameWeierstrassSolution_iff (τ : ℍ) (n : ℕ) (h : ℂ) {w : ℂ → ℂ} {U : Set ℂ}
     (hU : IsOpen U) (hw : DifferentiableOn ℂ w U) :
     τ.periodPair.IsLameWeierstrassSolution n
@@ -211,9 +219,31 @@ open TauCeti.Real (legendreK)
 
 /-- **The Weierstrass form of Lamé's equation for a modulus `0 < |k| < 1`**
 (DLMF 29.2.6–29.2.9): with `K = legendreK k`, `K′ = legendreK √(1 − k²)` and `τ = iK′/K`, a function
-`w` holomorphic on an open set `U` solves `w′′ + (h − n(n + 1) k² sn²(z|τ)) w = 0` on `U` if and
+`w` holomorphic on an open set `U` solves `w′′ + (h − ν(ν + 1) k² sn²(z|τ)) w = 0` on `U` if and
 only if `u ↦ w(2Ku + iK′)` solves the Weierstrass form for the lattice `ℤτ + ℤ` and
-`B = (2K)² (n(n + 1)(1 + k²)/3 − h)`, on the set of `u` with `2Ku + iK′ ∈ U`. -/
+`B = (2K)² (ν(ν + 1)(1 + k²)/3 − h)`, on the set of `u` with `2Ku + iK′ ∈ U`.
+At poles, the equations use Lean’s values `sn = 0` and `℘ = 0`. -/
+theorem lame_iff_lame_weierstrass_of_modulus {k : ℝ} (hk₀ : k ≠ 0) (hk : k ^ 2 < 1)
+    (ν h : ℂ) {w : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U) (hw : DifferentiableOn ℂ w U) :
+    (∀ z ∈ U, deriv (deriv w) z + (h - ν * (ν + 1) * k ^ 2 *
+        jacobiSnTau (I * (legendreK √(1 - k ^ 2) / legendreK k : ℝ)) z ^ 2) * w z = 0) ↔
+      ∀ u : ℂ, 2 * legendreK k * u + I * legendreK √(1 - k ^ 2) ∈ U →
+        deriv (deriv fun u ↦ w (2 * legendreK k * u + I * legendreK √(1 - k ^ 2))) u =
+          (ν * (ν + 1) * ℘[(mk _ (im_I_mul_legendreK_div_pos hk₀ hk)).periodPair] u +
+            (2 * legendreK k) ^ 2 * (ν * (ν + 1) * (1 + k ^ 2) / 3 - h)) *
+              w (2 * legendreK k * u + I * legendreK √(1 - k ^ 2)) := by
+  obtain ⟨hτ, hτK⟩ := thetaModulus_jacobiK_I_mul_legendreK_div hk₀ hk
+  have hK : (legendreK k : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.legendreK_pos hk).ne'
+  have hK' : I * ((legendreK √(1 - k ^ 2) / legendreK k : ℝ) : ℂ) * legendreK k =
+      I * legendreK √(1 - k ^ 2) := by
+    rw [ofReal_div, mul_assoc, div_mul_cancel₀ _ hK]
+  have hsq : ((|k| : ℝ) : ℂ) ^ 2 = k ^ 2 := by rw [← ofReal_pow, sq_abs, ofReal_pow]
+  simpa only [coe_mk, hτ, hτK, hK', hsq] using
+    (mk _ (im_I_mul_legendreK_div_pos hk₀ hk)).lame_iff_lame_weierstrass ν h hU hw
+
+/-- The integer-order case of `lame_iff_lame_weierstrass_of_modulus` for `0 < |k| < 1`,
+expressed using `PeriodPair.IsLameWeierstrassSolution`.
+At poles, the equations use Lean’s values `sn = 0` and `℘ = 0`. -/
 theorem isLameWeierstrassSolution_iff_of_modulus {k : ℝ} (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) (n : ℕ)
     (h : ℂ) {w : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U) (hw : DifferentiableOn ℂ w U) :
     (mk _ (im_I_mul_legendreK_div_pos hk₀ hk)).periodPair.IsLameWeierstrassSolution n
@@ -222,14 +252,9 @@ theorem isLameWeierstrassSolution_iff_of_modulus {k : ℝ} (hk₀ : k ≠ 0) (hk
         ((fun u : ℂ ↦ 2 * legendreK k * u + I * legendreK √(1 - k ^ 2)) ⁻¹' U) ↔
       ∀ z ∈ U, deriv (deriv w) z + (h - n * (n + 1) * k ^ 2 *
         jacobiSnTau (I * (legendreK √(1 - k ^ 2) / legendreK k : ℝ)) z ^ 2) * w z = 0 := by
-  obtain ⟨hτ, hτK⟩ := thetaModulus_jacobiK_I_mul_legendreK_div hk₀ hk
-  have hK : (legendreK k : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.legendreK_pos hk).ne'
-  have hK' : I * ((legendreK √(1 - k ^ 2) / legendreK k : ℝ) : ℂ) * legendreK k =
-      I * legendreK √(1 - k ^ 2) := by
-    rw [ofReal_div, mul_assoc, div_mul_cancel₀ _ hK]
-  have hsq : ((|k| : ℝ) : ℂ) ^ 2 = k ^ 2 := by rw [← ofReal_pow, sq_abs, ofReal_pow]
-  simpa only [coe_mk, hτ, hτK, hK', hsq] using
-    (mk _ (im_I_mul_legendreK_div_pos hk₀ hk)).isLameWeierstrassSolution_iff n h hU hw
+  rw [PeriodPair.isLameWeierstrassSolution_def,
+    lame_iff_lame_weierstrass_of_modulus hk₀ hk n h hU hw]
+  exact and_iff_right (hw.comp (by fun_prop) fun _ hu ↦ hu)
 
 /-- **The constants of the Weierstrass form** (DLMF 29.2.6): for `k² < 1`, `K = legendreK k`,
 `e₁ = (2K)²(2 − k²)/3`, `e₂ = (2K)²(2k² − 1)/3` and `e₃ = −(2K)²(1 + k²)/3` one has `e₂ < e₁`,

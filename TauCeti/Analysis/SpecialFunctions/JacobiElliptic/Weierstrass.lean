@@ -54,6 +54,8 @@ the law at `u = K` gives the quasi-period `η(1) = 2ζ(1/2) = 4K(E − (2 − k�
 * `TauCeti.weierstrassP_div_two_mul_jacobiK` gives the same law at `z = u/(2K)` when `θ_s(u|τ) ≠ 0`.
 * `TauCeti.weierstrassP_one_half`, `TauCeti.weierstrassP_one_add_tau_div_two`,
   `TauCeti.weierstrassP_tau_div_two`: the values of `(2K)⁻² ℘` at the half-periods.
+* `TauCeti.weierstrassP_half_periods_of_modulus` gives the half-period values `e₁, e₂, e₃` of `℘`
+  for a real modulus `0 < |k| < 1`, with `τ = iK(k′)/K(k)` and `K(k) = legendreK k`.
 * `TauCeti.weierstrassP_jacobiK` combines the law at `u/(2K)` with the three half-period values.
 * `TauCeti.weierstrassP_add_one_half_sub`, `TauCeti.weierstrassP_add_one_add_tau_div_two_sub`,
   `TauCeti.weierstrassP_add_tau_div_two_sub`: the translates `℘(z + ωⱼ) − eⱼ` by the half-periods in
