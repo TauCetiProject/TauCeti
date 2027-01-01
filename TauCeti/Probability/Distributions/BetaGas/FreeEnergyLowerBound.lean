@@ -120,12 +120,9 @@ private theorem integrable_and_integral_log_expansion (n : ℕ) (β : ℝ) (hV :
         (fun p ↦ by simp) (f := fun _ ↦ I), Finset.sum_const, ← Fintype.card_subtype,
       card_finStrictUpper, nsmul_eq_mul, Nat.cast_choose_two ℝ]
   rw [integral_add (hsumV.const_mul _) (hsumL.const_mul _), integral_const_mul,
-    integral_const_mul, integral_finsetSum _ fun i _ ↦ hVi i, hL]
-  have hV' (i : Fin n) : ∫ x, V (x i) ∂P = ∫ x, V x ∂μ :=
-    integral_comp_eval hV.aestronglyMeasurable
+    integral_const_mul, TauCeti.integral_finset_sum_comp_eval _ fun _ _ ↦ hV, hL]
   simp only [Finset.sum_const, nsmul_eq_mul, ← Finset.sum_mul] at hcount
-  simp only [hV', Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-    Nat.cast_sum]
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_sum]
   rw [hcount]
   ring
 
