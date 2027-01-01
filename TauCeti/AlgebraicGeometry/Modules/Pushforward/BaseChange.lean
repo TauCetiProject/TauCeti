@@ -42,6 +42,9 @@ immersion, no hypothesis on `f` or on the sheaf is needed
   characterization through the units of the adjunctions, and
   `AlgebraicGeometry.Scheme.Modules.pushforwardBaseChange_app_app_pullbackSectionsLE`, its effect on
   pulled-back sections;
+* `AlgebraicGeometry.Scheme.Modules.pullbackSections_pushforward_eq_zero_iff`: when the base
+  change morphism is an isomorphism at `M`, a section of `f_* M` pulls back to zero along `g`
+  exactly when it pulls back to zero along `g'`;
 * `CategoryTheory.CommSq.pullback_map_unitToPushforwardObjUnit_comp_pushforwardBaseChange`:
   the comparison respects the maps from the structure sheaves.
 * `AlgebraicGeometry.Scheme.Modules.pullback_map_unit_comp_pushforwardBaseChange_app`: on a pullback
@@ -225,6 +228,21 @@ lemma pushforwardBaseChange_app_app_pullbackSections (w : CommSq g' f' f g) (M :
   -- the composites and `pullbackSections`.
   exact (congrArg _ (Scheme.Hom.pullbackSections_apply g _ W s)).trans
     (h.trans (congrArg _ (Scheme.Hom.pullbackSections_apply g' M (f ⁻¹ᵁ W) s).symm))
+
+/-- **Pullbacks of sections of a direct image under an isomorphic base change.** For a
+commutative square `g' : X' ⟶ X`, `f' : X' ⟶ S'` over `f : X ⟶ S`, `g : S' ⟶ S` whose base change
+morphism `g^* f_* M ⟶ f'_* g'^* M` is an isomorphism, a global section `σ` of `M`, viewed as a
+section of `f_* M`, pulls back to zero along `g` exactly when it pulls back to zero along `g'`. -/
+theorem pullbackSections_pushforward_eq_zero_iff (w : CommSq g' f' f g) (M : X.Modules)
+    [IsIso ((pushforwardBaseChange w).app M)] (σ : Γ(M, ⊤)) :
+    g.pullbackSections ((pushforward f).obj M) ⊤ σ = 0 ↔ g'.pullbackSections M ⊤ σ = 0 := by
+  have hinj : Function.Injective
+      (((pushforwardBaseChange w).app M).app (g ⁻¹ᵁ ⊤)) :=
+    (ConcreteCategory.bijective_of_isIso _).1
+  rw [← hinj.eq_iff, pushforwardBaseChange_app_app_pullbackSections w M ⊤ σ, map_zero]
+  -- The remaining restriction is along an equality of opens, so it is injective; the two
+  -- pullbacks of `σ` along `g'`, over `f⁻¹ ⊤` and over `⊤`, are the same section.
+  exact map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso _).1
 
 /-- The base change morphism sends the pullback along `g` of a section `s` of `f_* M` over an open
 `W` of `S`, restricted to an open `W' ⊆ g⁻¹ W` of `S'`, to the pullback of `s` along `g'` restricted

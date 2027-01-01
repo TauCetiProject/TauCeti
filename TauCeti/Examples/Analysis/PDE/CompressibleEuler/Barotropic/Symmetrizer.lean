@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Barotropic.SymbolCone
+import TauCeti.Analysis.InnerProductSpace.Dual.InnerSL
 
 /-!
 # Examples for the symmetric hyperbolic barotropic Euler system
@@ -186,9 +187,8 @@ theorem det_symbol_η :
 theorem η_not_sound :
     |η (1, 0)| ≠ (law (1 / 2) one_half_pos).soundSpeed 1 *
       ‖η.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin 2)))‖ := by
-  rw [soundSpeed_law_half, show η.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin 2))) =
-    innerSL ℝ (EuclideanSpace.single 0 1) from ContinuousLinearMap.ext fun x ↦ by simp,
-    innerSL_apply_norm]
+  rw [soundSpeed_law_half,
+    InnerProductSpace.norm_comp_inr_eq (g := EuclideanSpace.single 0 1) fun x ↦ by simp]
   simp
 
 end TauCeti.CompressibleEuler.BarotropicSymmetrizerExamples
