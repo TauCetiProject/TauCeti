@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
-public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
+public import TauCeti.RepresentationTheory.InvariantForm.Unitarizable
 
 /-!
 # The inner product of a unitary representation as an invariant form
@@ -19,6 +19,8 @@ forms (`Representation.IsInvariantSesqForm`), whose API then applies to the inne
 
 * `ContRepresentation.IsUnitary.isInvariantSesqForm_innerₛₗ`: the inner product of a unitary
   representation is an invariant sesquilinear form.
+* `ContRepresentation.IsUnitary.isUnitarizable`: unitary representations are unitarizable
+  (`Representation.IsUnitarizable`).
 -/
 
 public section
@@ -31,5 +33,10 @@ variable {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G] [NormedAddCommGroup V] [Inn
 theorem IsUnitary.isInvariantSesqForm_innerₛₗ {π : ContRepresentation 𝕜 G V} (hπ : IsUnitary π) :
     Representation.IsInvariantSesqForm π.toRepresentation (innerₛₗ 𝕜 (E := V)) :=
   Representation.isInvariantSesqForm_iff.mpr fun g x y ↦ hπ.inner_map_map g x y
+
+/-- A unitary representation is unitarizable, by its inner product. -/
+theorem IsUnitary.isUnitarizable {π : ContRepresentation 𝕜 G V} (hπ : IsUnitary π) :
+    π.toRepresentation.IsUnitarizable :=
+  Representation.isUnitarizable_iff.2 ⟨innerₛₗ 𝕜, inferInstance, hπ.isInvariantSesqForm_innerₛₗ⟩
 
 end ContRepresentation
