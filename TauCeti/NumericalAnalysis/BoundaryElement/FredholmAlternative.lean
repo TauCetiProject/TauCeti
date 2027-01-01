@@ -51,8 +51,6 @@ his eigenvalues `±1` become `±1/2`.
 * `Set.IsC2Domain.integral_eq_zero_of_half_smul_add_adjointDoubleLayer_eq`: on a bounded `C²`
   domain, if `(1/2 + K') ψ = g` then `∫ g dσ = 0`.
 
-The last three results assume `E ≠ 0` (`Nontrivial E`), that is, ambient dimension at least two.
-
 ## References
 
 * R. Kress, *Linear Integral Equations*, 3rd ed., Springer, 2014, Chapters 3 and 4 (Riesz's
@@ -119,8 +117,6 @@ theorem bijective_smul_one_sub_boundaryOperators_iff_injective (hΩ : Ω.IsC2Dom
   exact ⟨fun h ↦ h.1.1, fun hinj ↦
     have hA' := (hAc.bijective_smul_one_sub_iff_injective hc).2 hinj
     ⟨hA', hbij.1 hA'⟩⟩
-
-variable [Nontrivial E]
 
 /-- **Gauss's integral for the double-layer operator** (Kress, Example 6.17): on the boundary of a
 bounded `C²` domain, the integral operator `K` of the double-layer kernel sends the constant `1`
