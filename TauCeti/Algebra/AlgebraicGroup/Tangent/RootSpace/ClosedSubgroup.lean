@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+import TauCeti.Algebra.Module.Projective.Vanishing
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Weights of the Lie algebra of a closed subgroup
@@ -16,10 +18,20 @@ Let a diagonalizable group `D(M)` map to a closed subgroup `K` of an affine grou
 action of `D(M)` on `Lie G` preserves `Lie K`, so `Lie K` is the sum of its intersections with the
 weight spaces of `Lie G`.
 
+Over a commutative ring `R` for which the cotangent spaces of `G` and `K` are finite projective,
+`Lie K` is a direct summand of `Lie G` that is preserved by the projections onto the weight spaces.
+If the spectrum of `R` is connected, it follows that a weight space `𝔤_α` lies in `Lie K` as soon as
+its scalar extension to one nonzero `R`-algebra lies in that of `Lie K`. For a Borel subgroup `K`
+this says that the positive roots can be read off after any base change, for instance on one fibre.
+
 ## Main declarations
 
 * `TauCeti.HopfIdeal.lieSubalgebra_toSubmodule_eq_iSup_inf_adjointWeightSpace`: the weight
   decomposition of the Lie algebra of a closed subgroup.
+* `Derivation.adjointWeightSpace_le_range_dualCotangentMap_of_baseChange_le` and
+  `TauCeti.HopfIdeal.adjointWeightSpace_le_comap_lieSubalgebra_of_baseChange_le`: over a ring with
+  connected spectrum, containment of a weight space in the Lie algebra of a closed subgroup can be
+  tested after base change to one nonzero ring.
 
 ## References
 
@@ -29,10 +41,72 @@ weight spaces of `Lie G`.
 public section
 
 open Module
+open scoped TensorProduct
+
+universe u
+
+namespace Derivation
+
+open TauCeti
+
+variable {R H L M : Type*} [CommRing R] [CommRing H] [CommRing L] [HopfAlgebra R H]
+  [HopfAlgebra R L] [CommGroup M]
+variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R L)]
+
+/-- **Containment of a weight space in the Lie algebra of a closed subgroup can be tested after
+base change to one nonzero ring.** Let `φ : H → L` be the coordinate map of a closed subgroup over a
+ring with connected spectrum, containing the image of a diagonalizable group `D(M)`. If the scalar
+extension of the weight space `𝔤_α` lies in that of the Lie algebra of the subgroup, then `𝔤_α` lies
+in the Lie algebra of the subgroup. Of the closed immersion only the surjectivity of the cotangent
+map is used. -/
+theorem adjointWeightSpace_le_range_dualCotangentMap_of_baseChange_le
+    [PreconnectedSpace (PrimeSpectrum R)] (S : Type*) [Ring S] [Algebra R S] [Nontrivial S]
+    {φ : H →ₐc[R] L} (hφ : Function.Surjective (Bialgebra.cotangentSpaceMap φ))
+    (π : L →ₐc[R] MonoidAlgebra R M) (α : M)
+    (h : (adjointWeightSpace (π.comp φ) α).baseChange S ≤
+      (LinearMap.range (dualCotangentMap φ)).baseChange S) :
+    adjointWeightSpace (π.comp φ) α ≤ LinearMap.range (dualCotangentMap φ) := by
+  have : Module.Finite R (Bialgebra.CotangentSpace R L) :=
+    .of_surjective _ hφ
+  have hc := (π.comp φ).isCompl_adjointWeightSpace α
+  rw [← Submodule.range_projection hc] at h ⊢
+  exact LinearMap.IsIdempotentElem.range_le_of_baseChange_le
+    (isComplemented_range_dualCotangentMap hφ) (Submodule.isIdempotentElem_projection hc)
+    (LinearMap.range_le_comap_range_of_comp_eq
+      (LinearMap.ext (φ.projection_dualCotangentMap π α))) h
+
+end Derivation
 
 namespace TauCeti.HopfIdeal
 
-universe u
+section CommRing
+
+variable {R H M : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup M]
+
+/-- **Containment of a weight space in the Lie algebra of a closed subgroup can be tested after
+base change to one nonzero ring**, for a closed subgroup cut out by a Hopf ideal `I`. The hypothesis
+`hπ` says that `π : D(M) → G` factors through the subgroup. -/
+theorem adjointWeightSpace_le_comap_lieSubalgebra_of_baseChange_le
+    [PreconnectedSpace (PrimeSpectrum R)] (S : Type*) [Ring S] [Algebra R S] [Nontrivial S]
+    [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] (I : HopfIdeal R H)
+    [Module.Projective R (Bialgebra.CotangentSpace R (H ⧸ I.toIdeal))]
+    (π : H →ₐc[R] MonoidAlgebra R M) (hπ : ∀ x ∈ I, π x = 0) (α : M)
+    (h : (Derivation.adjointWeightSpace π α).baseChange S ≤
+      ((I.lieSubalgebra (B := R)).toSubmodule.comap
+        (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap).baseChange S) :
+    Derivation.adjointWeightSpace π α ≤ (I.lieSubalgebra (B := R)).toSubmodule.comap
+      (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap := by
+  have hq : Function.Surjective (Bialgebra.cotangentSpaceMap
+      (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)) :=
+    Bialgebra.cotangentSpaceMap_surjective Ideal.Quotient.mk_surjective
+  have hπ' := Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom I.toIdeal π fun x hx ↦ hπ x hx
+  rw [I.comap_cotangentLinearEquiv_lieSubalgebra, ← hπ'] at h ⊢
+  exact Derivation.adjointWeightSpace_le_range_dualCotangentMap_of_baseChange_le S hq _ α h
+
+end CommRing
 
 variable {k H M : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
   [CommGroup M]

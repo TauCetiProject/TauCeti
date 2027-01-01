@@ -55,8 +55,12 @@ the map on raw symbols.
   `TauCeti.RawPolylogSymbols.weightFourCobracketThreeOne_double`,
   `TauCeti.RawPolylogSymbols.weightFourCobracketTwoTwo_single` and
   `TauCeti.RawPolylogSymbols.weightFourCobracketTwoTwo_double`: the values on generators.
-* `TauCeti.RawPolylogSymbols.weightFourCobracketTwoTwo_double_swap`: the `Λ²B₂` component of
-  `δD₃₁(x, y) + δD₃₁(y, x)` vanishes.
+* `TauCeti.RawPolylogSymbols.weightFourCobracketThreeOne_double_swap` and
+  `TauCeti.RawPolylogSymbols.weightFourCobracketTwoTwo_double_swap` show that swapping the
+  arguments of a double symbol negates both components of its cobracket.
+* `TauCeti.RawPolylogSymbols.weightFourCobracket_weightFourReversal` shows that reversal negates
+  the raw cobracket. In particular, `δ` vanishes on `S₄(x) + S₄(x⁻¹)` and
+  `D₃₁(x, y) + D₃₁(y, x)`.
 * `TauCeti.RawPolylogSymbols.weightFourCobracket_double_one_one`: `δD₃₁(1, 1) = 0`.
 * `TauCeti.RawPolylogSymbols.map_comp_weightFourCobracket`: the cobracket commutes with the maps
   induced by a field embedding.
@@ -109,6 +113,17 @@ theorem weightFourCobracketTwoTwo_double_swap (x y : Fˣ) :
   congr 1
   ext i
   fin_cases i <;> simp
+
+/-- Reversal negates the exterior-square component of the raw weight-four cobracket. -/
+@[simp]
+theorem weightFourCobracketTwoTwo_weightFourReversal (s : RawPolylogSymbols F) :
+    weightFourCobracketTwoTwo (weightFourReversal s) = -weightFourCobracketTwoTwo s := by
+  have h : weightFourCobracketTwoTwo ∘ₗ weightFourReversal =
+      -(weightFourCobracketTwoTwo (F := F)) := by
+    refine hom_ext (fun x ↦ by simp) fun x y ↦ ?_
+    rw [LinearMap.comp_apply, weightFourReversal_double, LinearMap.neg_apply,
+      weightFourCobracketTwoTwo_double_swap x y]
+  exact LinearMap.congr_fun h s
 
 /-- The `Λ²B₂` component vanishes on the diagonal double symbols `D₃₁(x, x)`. -/
 @[simp high]
@@ -165,6 +180,26 @@ theorem weightFourCobracketThreeOne_double (x y : Fˣ) :
         (PolylogPresentation.single x : PolylogWeightThree F) ⊗ₜ unitVector (1 - (y : F)⁻¹) -
         (PolylogPresentation.single y : PolylogWeightThree F) ⊗ₜ unitVector (1 - (x : F)⁻¹) :=
   lift_double _ _ _ _
+
+/-- The tensor component of the raw cobracket is antisymmetric on double symbols,
+also when an argument is one. -/
+theorem weightFourCobracketThreeOne_double_swap (x y : Fˣ) :
+    weightFourCobracketThreeOne (double y x) = -weightFourCobracketThreeOne (double x y) := by
+  simp only [weightFourCobracketThreeOne_double, PolylogWeightThree.double_comm y x,
+    ← inv_div x y, PolylogWeightThree.single_inv, ofMul_inv,
+    ← neg_sub (unitVector (1 - (x : F))) (unitVector (1 - (y : F))), tmul_neg]
+  abel
+
+/-- Reversal negates the tensor component of the raw weight-four cobracket. -/
+@[simp]
+theorem weightFourCobracketThreeOne_weightFourReversal (s : RawPolylogSymbols F) :
+    weightFourCobracketThreeOne (weightFourReversal s) = -weightFourCobracketThreeOne s := by
+  have h : weightFourCobracketThreeOne ∘ₗ weightFourReversal =
+      -(weightFourCobracketThreeOne (F := F)) := by
+    refine hom_ext (fun x ↦ by simp [tmul_neg]) fun x y ↦ ?_
+    rw [LinearMap.comp_apply, weightFourReversal_double, LinearMap.neg_apply,
+      weightFourCobracketThreeOne_double_swap x y]
+  exact LinearMap.congr_fun h s
 
 /-- The `L₃ ⊗ U` component at the degenerate second argument `1`:
 `δ₃₁D₃₁(x, 1) = D₂₁(x, 1) ⊗ x + S₃(x) ⊗ u(1−x) − S₃(1) ⊗ u(1−1/x)`. -/
@@ -223,6 +258,13 @@ theorem weightFourCobracket_apply (s : RawPolylogSymbols F) :
 theorem weightFourCobracket_double_one_one :
     weightFourCobracket (double (1 : Fˣ) 1) = 0 := by
   simp
+
+/-- Reversal negates the raw cobracket. Equivalently the cobracket vanishes on every
+inversion pair of single symbols and every symmetric pair of double symbols. -/
+theorem weightFourCobracket_weightFourReversal (s : RawPolylogSymbols F) :
+    weightFourCobracket (weightFourReversal s) = -weightFourCobracket s := by
+  simp only [weightFourCobracket_apply, weightFourCobracketThreeOne_weightFourReversal,
+    weightFourCobracketTwoTwo_weightFourReversal, Prod.neg_mk]
 
 /-- **Functoriality.** The raw weight-four cobracket commutes with the maps induced by a field
 embedding `f : F →+* K`, in both components. -/

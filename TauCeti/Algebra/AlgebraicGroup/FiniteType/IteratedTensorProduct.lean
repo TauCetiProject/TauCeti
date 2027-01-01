@@ -122,18 +122,27 @@ noncomputable def iteratedTensorProductPointsMulEquiv (A : CommAlgCat.{v} R)
       (∀ i, HopfAlgebra.points (R := R) (H := H i) A) :=
   _root_.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv R A (fun i => (H i).obj)
 
+/-- The coordinate `i` of a point of a finite product of affine groups is its image under the
+projection to the factor `i`. -/
+@[simp]
+theorem iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain (A : CommAlgCat.{v} R)
+    (H : ι → FiniteTypeCommHopfAlgCat.{u, max u w} R)
+    (p : HopfAlgebra.points (R := R) (H := iteratedTensorProduct R H) A) (i : ι) :
+    iteratedTensorProductPointsMulEquiv R A H p i =
+      BialgHom.mapDomain (toBialgHom (includeFactor R H i)) p := by
+  rw [toBialgHom_includeFactor]
+  -- The finite-type equivalence uses the ambient equivalence on the underlying algebras.
+  exact _root_.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain R A
+    (fun j ↦ (H j).obj) p i
+
 /-- Evaluating the tuple at one factor is restriction along the corresponding coordinate
 inclusion. -/
-@[simp] theorem iteratedTensorProductPointsMulEquiv_apply (A : CommAlgCat.{v} R)
+theorem iteratedTensorProductPointsMulEquiv_apply (A : CommAlgCat.{v} R)
     (H : ι → FiniteTypeCommHopfAlgCat.{u, max u w} R)
     (p : HopfAlgebra.points (R := R) (H := iteratedTensorProduct R H) A) (i : ι) :
     iteratedTensorProductPointsMulEquiv R A H p i =
       ((pointsFunctor (R := R)).map (includeFactor R H i).op).app A p := by
-  rw [← mapDomain_eq_pointsFunctor_map, toBialgHom_includeFactor]
-  -- The finite-type equivalence uses the ambient equivalence on the underlying algebras.
-  exact (_root_.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_apply R A
-    (fun j ↦ (H j).obj) p i).trans (CommHopfAlgCat.mapDomain_eq_pointsFunctor_map
-      (_root_.CommHopfAlgCat.includeFactor R (fun j ↦ (H j).obj) i) A p).symm
+  rw [← mapDomain_eq_pointsFunctor_map, iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain]
 
 /-- Changing the coefficient algebra of a product point changes each of its coordinates
 by the same algebra map. -/

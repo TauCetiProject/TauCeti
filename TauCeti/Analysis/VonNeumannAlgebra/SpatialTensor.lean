@@ -415,6 +415,17 @@ theorem commutant_spatialTensor_bot_left (N : VonNeumannAlgebra F) :
 theorem spatialTensor_top_top :
     spatialTensor ((⊤ : VonNeumannAlgebra E) : Set (E →L[ℂ] E))
       ((⊤ : VonNeumannAlgebra F) : Set (F →L[ℂ] F)) = ⊤ := by simp
+/-- On nontrivial `E` and `F`, `spatialTensor M N` consists of all bounded operators iff both `M`
+and `N` do. -/
+@[simp]
+theorem spatialTensor_eq_top_iff [Nontrivial E] [Nontrivial F] {M : VonNeumannAlgebra E}
+    {N : VonNeumannAlgebra F} :
+    spatialTensor (M : Set (E →L[ℂ] E)) (N : Set (F →L[ℂ] F)) = ⊤ ↔ M = ⊤ ∧ N = ⊤ := by
+  refine ⟨fun h ↦ ⟨eq_top_iff.2 fun x _ ↦ ?_, eq_top_iff.2 fun y _ ↦ ?_⟩, ?_⟩
+  · exact (rTensorCompletion_mem_spatialTensor_iff (F := F)).1 (h ▸ mem_top)
+  · exact (lTensorCompletion_mem_spatialTensor_iff (E := E)).1 (h ▸ mem_top)
+  · rintro ⟨rfl, rfl⟩
+    exact spatialTensor_top_top
 /-- The carrier of `spatialTensor M ⊥` is `{x.rTensorCompletion F | x ∈ M}` on the nose. -/
 theorem coe_spatialTensor_bot_right (M : VonNeumannAlgebra E) :
     (spatialTensor (M : Set (E →L[ℂ] E)) ((⊥ : VonNeumannAlgebra F) : Set (F →L[ℂ] F)) :

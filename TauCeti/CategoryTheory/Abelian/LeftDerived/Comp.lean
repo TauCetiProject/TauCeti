@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.LeftDerived
 public import TauCeti.Algebra.Homology.HomotopyCategory.PreservesHomology
 public import TauCeti.Algebra.Homology.Opposite
 
+import TauCeti.Algebra.Homology.Additive
 import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 import TauCeti.CategoryTheory.Abelian.LeftDerived
 
@@ -186,11 +187,8 @@ theorem leftDerivedCompIso_naturality_right (F : C ⥤ D) [F.Additive] {U₁ U�
           ((F.mapHomologicalComplex (.down ℕ)).obj P.complex) ≫
         (Functor.mapHomologicalComplexCompIso e₂ (.down ℕ)).hom.app P.complex =
       (Functor.mapHomologicalComplexCompIso e₁ (.down ℕ)).hom.app P.complex ≫
-        (NatTrans.mapHomologicalComplex τ (.down ℕ)).app P.complex := by
-    ext i
-    simp only [HomologicalComplex.comp_f, NatTrans.mapHomologicalComplex_app_f,
-      Functor.mapHomologicalComplexCompIso_hom_app_f]
-    exact NatTrans.congr_app h (P.complex.X i)
+        (NatTrans.mapHomologicalComplex τ (.down ℕ)).app P.complex :=
+    NatTrans.mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app e₁ e₂ h _ P.complex
   simp only [← HomologicalComplex.homologyMap_comp, hcomp]
 
 /-- In degree zero, `leftDerivedCompIso` is compatible with the canonical maps `L₀F ⟶ F` and
@@ -323,10 +321,8 @@ theorem leftDerivedPrecompIso_naturality {F₁ F₂ : C ⥤ D} {G₁ G₂ : B �
   have hc : (NatTrans.mapHomologicalComplex τ _).app (V.mapProjectiveResolution P).complex ≫
       (mapHomologicalComplexCompIso e₂ _).hom.app P.complex =
       (mapHomologicalComplexCompIso e₁ _).hom.app P.complex ≫
-        (NatTrans.mapHomologicalComplex σ _).app P.complex := by
-    ext i
-    -- Degreewise, both sides are the components of the two sides of `h`.
-    exact NatTrans.congr_app h (P.complex.X i)
+        (NatTrans.mapHomologicalComplex σ _).app P.complex :=
+    NatTrans.mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app e₁ e₂ h _ P.complex
   -- The intermediate complexes agree only up to unfolding `Functor.comp_obj` and
   -- `Functor.mapProjectiveResolution_complex`, so `rw` cannot match the composites. They are
   -- reassociated and compared through `homologyMap_comp` by unification instead.

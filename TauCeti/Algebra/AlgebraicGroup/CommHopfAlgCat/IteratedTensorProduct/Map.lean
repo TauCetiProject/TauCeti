@@ -23,8 +23,8 @@ with the laws for identities, composites and reindexing.
 
 ## Main results
 
-* `CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_map`: on points, the homomorphism acts in each
-  factor by its component.
+* `CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductMap`: on
+  points, the homomorphism acts in each factor by its component.
 * `CommHopfAlgCat.iteratedTensorProductReindex_map`: the map of a family commutes with reindexing.
 * `CommHopfAlgCat.iteratedTensorProductMap_projectFactor`: the embedding of a factor is natural.
 * `CommHopfAlgCat.iteratedTensorProductMap_surjective` and
@@ -86,18 +86,16 @@ theorem iteratedTensorProductMap_comp {H H' H'' : ι → CommHopfAlgCat.{max u w
 of points to the tuple of the images of `g i`. The rule fires before the evaluation of the tuple
 at `i`. -/
 @[simp↓]
-theorem iteratedTensorProductPointsMulEquiv_map (A : CommAlgCat.{v} R)
-    {H H' : ι → CommHopfAlgCat.{max u w} R} (f : ∀ i, H i ⟶ H' i)
+theorem iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductMap
+    (A : CommAlgCat.{v} R) {H H' : ι → CommHopfAlgCat.{max u w} R} (f : ∀ i, H i ⟶ H' i)
     (p : HopfAlgebra.points (R := R) (H := iteratedTensorProduct R H') A) (i : ι) :
-    iteratedTensorProductPointsMulEquiv R A H (((TauCeti.CommHopfAlgCat.pointsFunctor (R := R)).map
-          (iteratedTensorProductMap R f).op).app A p) i =
-      ((TauCeti.CommHopfAlgCat.pointsFunctor (R := R)).map (f i).op).app A
-        (iteratedTensorProductPointsMulEquiv R A H' p i) := by
-  refine (iteratedTensorProductPointsMulEquiv_apply R A H _ i).trans ?_
-  refine (TauCeti.CommHopfAlgCat.pointsFunctor_map_comp_app_apply _ _ A p).symm.trans ?_
-  rw [includeFactor_iteratedTensorProductMap]
-  refine (TauCeti.CommHopfAlgCat.pointsFunctor_map_comp_app_apply _ _ A p).trans ?_
-  exact congrArg _ (iteratedTensorProductPointsMulEquiv_apply R A H' p i).symm
+    iteratedTensorProductPointsMulEquiv R A H
+        (BialgHom.mapDomain (iteratedTensorProductMap R f).hom p) i =
+      BialgHom.mapDomain (f i).hom (iteratedTensorProductPointsMulEquiv R A H' p i) := by
+  rw [iteratedTensorProductMap,
+    iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductDesc,
+    iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain, hom_comp, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply]
 
 /-- Reindexing along `f : ι → κ`, followed by the map of a family over `κ`, is the map of the
 reindexed family, followed by reindexing. -/
@@ -113,7 +111,7 @@ theorem iteratedTensorProductReindex_map {H H' : κ → CommHopfAlgCat.{max u w}
       includeFactor_iteratedTensorProductReindex R H' f i]
 
 /-- **The embedding of a factor is natural in the factors.** -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem iteratedTensorProductMap_projectFactor {H H' : ι → CommHopfAlgCat.{max u w} R}
     (f : ∀ i, H i ⟶ H' i) (i : ι) :
     iteratedTensorProductMap R f ≫ projectFactor R H' i = projectFactor R H i ≫ f i :=

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Splitting
+public import TauCeti.Algebra.Homology.DG.Module.Right.Shifted
 public import TauCeti.Algebra.Homology.ModuleCat.Shift.Sequence
 
 /-!

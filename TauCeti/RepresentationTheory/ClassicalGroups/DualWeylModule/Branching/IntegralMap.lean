@@ -207,7 +207,8 @@ private theorem map_mvPolynomialMulLeft_blockSucc_branchVector {R S : Type*} [Co
         (branchVector R (hγ.trans (Nat.le_succ N)) hκ (hγ.trans hNn) (hκ.trans hNn))) =
       mvPolynomialMulLeft (blockSucc (x.map φ)ᵀ)
         (branchVector S (hγ.trans (Nat.le_succ N)) hκ (hγ.trans hNn) (hκ.trans hNn)) := by
-  rw [map_mvPolynomialMulLeft, map_branchVector, map_blockSucc, transpose_map]
+  rw [map_mvPolynomialMulLeft, map_branchVector, map_blockSucc (map_zero φ) (map_one φ),
+    transpose_map]
 
 /-- Extracting the shifted monomial coefficient of `c * branchKernel` on the cleared variable
 matrix recovers `eval x (fPoly.coeff δ)`. -/
@@ -465,7 +466,9 @@ private theorem map_mul_schurMatrix_diagonal_snoc_blockSucc {R S : Type*} [CommR
       B.map (Int.castRingHom S) *
         schurMatrix ν (diagonal (Fin.snoc 1 (φ s)) * blockSucc (G.map φ)) := by
   rw [Matrix.map_mul, Matrix.map_map_intCastRingHom φ B, ← schurMatrix_map, Matrix.map_mul,
-    Matrix.map_diagonal_snoc_one, map_blockSucc]
+    Matrix.diagonal_map (map_zero φ), map_blockSucc (map_zero φ) (map_one φ)]
+  congr 3
+  exact congrArg diagonal ((Fin.comp_snoc φ 1 s).trans (by rw [map_comp_one]))
 
 private theorem map_smul_schurMatrix_mul {R S : Type*} [CommRing R] [CommRing S]
     (φ : R →+* S) {N : ℕ} {κ₀ ν : YoungDiagram} (k : ℕ)

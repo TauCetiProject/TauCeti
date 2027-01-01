@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Bernoulli
+public import TauCeti.Statistics.EValue.Bernoulli
 public import TauCeti.Statistics.EValue.Class
 public import TauCeti.Topology.UnitInterval.Quarter
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -16,6 +17,10 @@ import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 * For the Bernoulli law with parameter `1/4`, the e-variables are the functions `X` with
   `X true / 4 + 3 X false / 4 ≤ 1`, for example `(4, 0)`, `(2, 2/3)` and `(1, 1)`.
+* For the Bernoulli laws with parameter at most `1/4`, the function `(4, 0)` is an e-variable. The
+  function `(0, 4/3)` is not one, although it is an e-variable for the parameter `1/4`. Against the
+  parameter `1/2`, the likelihood ratio is `(2, 2/3)`, and the greatest expected logarithm of an
+  e-variable is `log (4/3) / 2`.
 * For the null `{δ_false}` on `Bool`, an e-variable may be infinite at `true`, an observation which
   is impossible under the null. An e-variable which is infinite wherever another one is, up to a
   null set for the counting measure, takes the value `∞` at `true`.
@@ -56,6 +61,62 @@ example : IsEVar (fun b ↦ cond b 2 (2 / 3)) {Ber(true, false, quarter)} := by
 
 example : IsEVar 1 {Ber(true, false, quarter)} :=
   isEVar_one_iff.2 (by simp)
+
+/-! ### Bernoulli laws with parameter at most `1/4` -/
+
+/-- The e-variables for the Bernoulli laws with parameter at most `1/4` are those for the parameter
+`1/4` with value at most `1` at `false`. -/
+theorem isEVar_bernoulliMeasure_Iic_quarter_iff {X : Bool → ℝ≥0∞} :
+    IsEVar X (bernoulliMeasure true false '' Iic quarter) ↔
+      X false ≤ 1 ∧ X true / 4 + 3 * X false / 4 ≤ 1 := by
+  rw [isEVar_bernoulliMeasure_Iic_iff, ← isEVar_bernoulliMeasure_iff,
+    isEVar_bernoulliMeasure_quarter_iff]
+
+example : IsEVar (fun b ↦ cond b 4 0) (bernoulliMeasure true false '' Iic quarter) := by
+  rw [isEVar_bernoulliMeasure_Iic_quarter_iff]
+  simp [ENNReal.div_self]
+
+example : IsEVar (fun b ↦ cond b 0 (4 / 3)) {Ber(true, false, quarter)} := by
+  rw [isEVar_bernoulliMeasure_quarter_iff]
+  simp [ENNReal.mul_div_cancel, ENNReal.div_self]
+
+example : ¬ IsEVar (fun b ↦ cond b 0 (4 / 3)) (bernoulliMeasure true false '' Iic quarter) := by
+  rw [isEVar_bernoulliMeasure_Iic_quarter_iff]
+  refine fun h ↦ h.1.not_gt ?_
+  rw [Bool.cond_false, ENNReal.lt_div_iff_mul_lt (by simp) (by simp)]
+  norm_num
+
+/-- The likelihood ratio of the Bernoulli laws of parameters `1/2` and `1/4` is `2` at `true`. -/
+theorem bernoulliLikelihoodRatio_half_quarter_true :
+    bernoulliLikelihoodRatio half quarter true = 2 := by
+  rw [bernoulliLikelihoodRatio_true, coe_half, coe_quarter,
+    ← ENNReal.ofReal_div_of_pos (by norm_num)]
+  norm_num
+
+/-- The likelihood ratio of the Bernoulli laws of parameters `1/2` and `1/4` is `2 / 3` at
+`false`. -/
+theorem bernoulliLikelihoodRatio_half_quarter_false :
+    bernoulliLikelihoodRatio half quarter false = 2 / 3 := by
+  rw [bernoulliLikelihoodRatio_false, coe_half, coe_quarter, ← ENNReal.ofReal_ofNat 2,
+    ← ENNReal.ofReal_ofNat 3, ← ENNReal.ofReal_div_of_pos (by norm_num),
+    ← ENNReal.ofReal_div_of_pos (by norm_num)]
+  norm_num
+
+/-- The greatest expected logarithm under the fair Bernoulli law of an e-variable for the Bernoulli
+laws with parameter at most `1/4` is `log (4/3) / 2`. -/
+theorem isGreatest_erealIntegral_log_bernoulliMeasure_Iic_quarter :
+    IsGreatest ((fun X ↦ erealIntegral Ber(true, false, half) fun b ↦ ENNReal.log (X b)) ''
+      {X | IsEVar X (bernoulliMeasure true false '' Iic quarter)})
+      (Real.log (4 / 3) / 2 : ℝ) := by
+  have h : klBin half quarter = Real.log (4 / 3) / 2 := by
+    rw [klBin_def, coe_half, coe_quarter, show (4 / 3 : ℝ) = 2 * (2 / 3) by norm_num,
+      Real.log_mul (by norm_num) (by norm_num)]
+    norm_num
+    ring
+  rw [← h]
+  refine isGreatest_erealIntegral_log_bernoulliMeasure_Iic (fun h ↦ ?_) (Subtype.coe_le_coe.1 ?_)
+  · simpa using congrArg Subtype.val h
+  · norm_num
 
 /-! ### Infinite e-values -/
 

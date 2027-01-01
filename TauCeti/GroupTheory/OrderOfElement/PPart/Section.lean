@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Torsion
 public import TauCeti.GroupTheory.OrderOfElement.PPart
 import TauCeti.Algebra.Group.Conj
 import TauCeti.GroupTheory.Subgroup.Centralizer
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # `p`-sections of a group

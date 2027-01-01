@@ -9,6 +9,7 @@ public import Mathlib.Data.ZMod.QuotientRing
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.RepresentationTheory.Coinvariants
+public import TauCeti.RepresentationTheory.Coinvariants.MonoidHom
 public import TauCeti.RepresentationTheory.Cyclic.IntSign
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Algebra.BigOperators.Finset.Range
@@ -51,8 +52,6 @@ representation is the sign representation `TauCeti.intSignRep`.
   `n` acts by `τ ^ n`.
 * `AddMonoidHom.zpowersIntertwiningMap f hf`: an additive map `f` with `f ∘ τ = υ ∘ f`, as an
   intertwining map of these representations.
-* `MonoidHom.toCoinvariants κ τ`: for `κ : G →* Multiplicative A`, the composite of `κ` with the
-  quotient map onto the `τ`-coinvariants.
 * `MonoidHom.TwistedConjClasses.toCoinvariants κ hκ`: for `κ` with `κ ∘ σ = τ ∘ κ`, the induced
   map from `σ`-conjugacy classes to the `τ`-coinvariants, the abstract Kottwitz invariant.
 * `AddEquiv.twistedConjClassesEquivCoinvariants τ`: the `τ`-conjugacy classes of
@@ -77,13 +76,9 @@ representation is the sign representation `TauCeti.intSignRep`.
   `κ (g * b * (σ g)⁻¹) = κ b + κ g - τ (κ g)`.
 * `MonoidHom.toCoinvariants_mul_mul_inv_map`: if `κ ∘ σ = τ ∘ κ`, the coinvariant class of `κ b`
   is invariant under `σ`-conjugation `b ↦ g * b * (σ g)⁻¹`.
-* `MonoidHom.toCoinvariants_surjective`: the coinvariant class map of a surjective `κ` is
-  surjective.
 * `MonoidHom.toCoinvariants_id_eq_iff`: for `G = Multiplicative A`, `σ = τ` and the identity
   homomorphism, two elements have the same coinvariant class exactly when they are
   `σ`-conjugate.
-* `MonoidHom.map_toCoinvariants`: naturality of `MonoidHom.toCoinvariants` in compatible group
-  homomorphisms and intertwining maps.
 * `MonoidHom.TwistedConjClasses.toCoinvariants_mk`: the Kottwitz invariant of the class of `b` is
   the coinvariant class of `κ b`, and `MonoidHom.TwistedConjClasses.eq_toCoinvariants`: it is the
   only map on classes with this property.
@@ -294,21 +289,8 @@ end AddMonoidHom
 
 namespace MonoidHom
 
-variable {G H A B : Type*} [Group G] [Group H] [AddCommGroup A] [AddCommGroup B]
-
-/-- The composite of `κ : G →* Multiplicative A` with the quotient map from `A` onto its
-`τ`-coinvariants. When `κ ∘ σ = τ ∘ κ` for an endomorphism `σ` of `G`, its value at `b` depends
-only on the `σ`-conjugacy class of `b` (`MonoidHom.toCoinvariants_mul_mul_inv_map`). -/
-noncomputable def toCoinvariants (κ : G →* Multiplicative A) (τ : A ≃+ A) :
-    G →* Multiplicative τ.zpowersRepresentation.Coinvariants :=
-  (Coinvariants.mk τ.zpowersRepresentation).toAddMonoidHom.toMultiplicative.comp κ
-
-@[simp]
-theorem toAdd_toCoinvariants_apply (κ : G →* Multiplicative A) (τ : A ≃+ A) (b : G) :
-    (κ.toCoinvariants τ b).toAdd = Coinvariants.mk τ.zpowersRepresentation (κ b).toAdd :=
-  (rfl)
-
-variable {σ : G →* G} {τ : A ≃+ A} {κ : G →* Multiplicative A}
+variable {G A : Type*} [Group G] [AddCommGroup A] {σ : G →* G} {τ : A ≃+ A}
+  {κ : G →* Multiplicative A}
 
 /-- The additive representative formula: if `κ ∘ σ = t ∘ κ` for a map `t : A → A`, then
 `κ (g * b * (σ g)⁻¹) = κ b + κ g - t (κ g)`. -/
@@ -320,26 +302,19 @@ theorem toAdd_apply_mul_mul_inv_map {t : A → A} (hκ : ∀ g, (κ (σ g)).toAd
 /-- If `κ ∘ σ = τ ∘ κ`, the coinvariant class of `κ b` is invariant under `σ`-conjugation
 `b ↦ g * b * (σ g)⁻¹`. -/
 theorem toCoinvariants_mul_mul_inv_map (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd) (g b : G) :
-    κ.toCoinvariants τ (g * b * (σ g)⁻¹) = κ.toCoinvariants τ b := by
+    κ.toCoinvariants τ.zpowersRepresentation (g * b * (σ g)⁻¹) =
+      κ.toCoinvariants τ.zpowersRepresentation b := by
   apply Multiplicative.toAdd.injective
   rw [toAdd_toCoinvariants_apply, toAdd_toCoinvariants_apply, toAdd_apply_mul_mul_inv_map hκ,
     AddEquiv.zpowersRepresentation_mk_eq_mk_iff]
   exact ⟨-(κ g).toAdd, by rw [map_neg]; abel⟩
 
-/-- If `κ` is surjective, so is its coinvariant class map. -/
-theorem toCoinvariants_surjective (hκ : Function.Surjective κ) :
-    Function.Surjective (κ.toCoinvariants τ) := by
-  intro x
-  obtain ⟨a, ha⟩ := Coinvariants.mk_surjective _ x.toAdd
-  obtain ⟨b, hb⟩ := hκ (Multiplicative.ofAdd a)
-  exact ⟨b, Multiplicative.toAdd.injective (by simp [hb, ha])⟩
-
 /-- For `G = Multiplicative A` with the endomorphism induced by `τ` and the identity
 homomorphism, two elements have the same coinvariant class exactly when they are
 `τ`-conjugate. -/
 theorem toCoinvariants_id_eq_iff {a b : Multiplicative A} :
-    (MonoidHom.id (Multiplicative A)).toCoinvariants τ a =
-        (MonoidHom.id (Multiplicative A)).toCoinvariants τ b ↔
+    (MonoidHom.id (Multiplicative A)).toCoinvariants τ.zpowersRepresentation a =
+        (MonoidHom.id (Multiplicative A)).toCoinvariants τ.zpowersRepresentation b ↔
       ∃ c, c * a * (τ.toMultiplicative c)⁻¹ = b := by
   rw [← Multiplicative.toAdd.injective.eq_iff, toAdd_toCoinvariants_apply,
     toAdd_toCoinvariants_apply, AddEquiv.zpowersRepresentation_mk_eq_mk_iff]
@@ -349,17 +324,6 @@ theorem toCoinvariants_id_eq_iff {a b : Multiplicative A} :
       Multiplicative.toAdd.injective (by simpa [sub_eq_add_neg] using hc)⟩
   · rintro ⟨c, rfl⟩
     exact ⟨c.toAdd, by simp [sub_eq_add_neg]⟩
-
-variable {υ : B ≃+ B} {κ' : H →* Multiplicative B}
-
-/-- Naturality: if `φ : G →* H` and an intertwining additive map `f : A →+ B` satisfy
-`f ∘ κ = κ' ∘ φ`, then the coinvariant class maps commute with `φ` and the map induced by `f` on
-coinvariants. -/
-theorem map_toCoinvariants (φ : G →* H) (f : A →+ B) (hf : ∀ a, f (τ a) = υ (f a))
-    (hfκ : ∀ g, f (κ g).toAdd = (κ' (φ g)).toAdd) (b : G) :
-    Coinvariants.map _ _ (f.zpowersIntertwiningMap hf) (κ.toCoinvariants τ b).toAdd =
-      (κ'.toCoinvariants υ (φ b)).toAdd := by
-  simp [hfκ]
 
 end MonoidHom
 
@@ -374,14 +338,14 @@ this is the induced map from `σ`-conjugacy classes to the integral `τ`-coinvar
 noncomputable def toCoinvariants (κ : G →* Multiplicative A)
     (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd) :
     σ.TwistedConjClasses → τ.zpowersRepresentation.Coinvariants :=
-  lift (fun b ↦ (κ.toCoinvariants τ b).toAdd) fun g b ↦ by
+  lift (fun b ↦ (κ.toCoinvariants τ.zpowersRepresentation b).toAdd) fun g b ↦ by
     rw [MonoidHom.toCoinvariants_mul_mul_inv_map hκ]
 
 /-- The Kottwitz invariant of the class of `b` is the coinvariant class of `κ b`. -/
 @[simp]
 theorem toCoinvariants_mk (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd) (b : G) :
     toCoinvariants κ hκ (mk σ b) = Coinvariants.mk τ.zpowersRepresentation (κ b).toAdd :=
-  (lift_mk _ _ b).trans (MonoidHom.toAdd_toCoinvariants_apply κ τ b)
+  (lift_mk _ _ b).trans (MonoidHom.toAdd_toCoinvariants_apply κ _ b)
 
 section CommGroup
 
@@ -409,12 +373,14 @@ end CommGroup
 theorem toCoinvariants_mk_twistedNorm (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd)
     (n : ℕ) (b : G) :
     toCoinvariants κ hκ (mk σ (σ.twistedNorm n b)) = n • toCoinvariants κ hκ (mk σ b) := by
-  have h (x : G) : κ.toCoinvariants τ (σ x) = κ.toCoinvariants τ x := by
+  have h (x : G) : κ.toCoinvariants τ.zpowersRepresentation (σ x) =
+      κ.toCoinvariants τ.zpowersRepresentation x := by
     apply Multiplicative.ext
     rw [toAdd_toCoinvariants_apply, hκ, AddEquiv.zpowersRepresentation_mk_self_apply,
       toAdd_toCoinvariants_apply]
   simpa only [toCoinvariants_mk, toAdd_pow, toAdd_toCoinvariants_apply] using
-    congrArg Multiplicative.toAdd (map_twistedNorm_eq_pow (κ.toCoinvariants τ) h n b)
+    congrArg Multiplicative.toAdd
+      (map_twistedNorm_eq_pow (κ.toCoinvariants τ.zpowersRepresentation) h n b)
 
 /-- A function on `σ`-conjugacy classes sending the class of each `b` to the coinvariant class of
 `κ b` is the Kottwitz invariant. -/
@@ -430,7 +396,8 @@ theorem eq_toCoinvariants (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd)
 class. -/
 theorem toCoinvariants_surjective (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd)
     (hs : Function.Surjective κ) : Function.Surjective (toCoinvariants κ hκ) := fun x ↦ by
-  obtain ⟨b, hb⟩ := κ.toCoinvariants_surjective (τ := τ) hs (Multiplicative.ofAdd x)
+  obtain ⟨b, hb⟩ :=
+    κ.toCoinvariants_surjective (ρ := τ.zpowersRepresentation) hs (Multiplicative.ofAdd x)
   exact ⟨mk σ b, by rw [toCoinvariants_mk, ← toAdd_toCoinvariants_apply, hb, toAdd_ofAdd]⟩
 
 variable {σ' : H →* H} {υ : B ≃+ B} {κ' : H →* Multiplicative B}
@@ -447,7 +414,8 @@ theorem map_toCoinvariants (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd)
       toCoinvariants κ' hκ' (map φ hφ c) := by
   obtain ⟨b, rfl⟩ := mk_surjective σ c
   rw [toCoinvariants_mk, map_mk, toCoinvariants_mk, ← toAdd_toCoinvariants_apply,
-    MonoidHom.map_toCoinvariants φ f hf hfκ, toAdd_toCoinvariants_apply]
+    MonoidHom.map_toCoinvariants φ (f.zpowersIntertwiningMap hf) (by simpa using hfκ),
+    toAdd_toCoinvariants_apply]
 
 end MonoidHom.TwistedConjClasses
 

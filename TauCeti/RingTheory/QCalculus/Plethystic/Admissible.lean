@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.RingTheory.QCalculus.Plethystic.Logarithm
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Adjoin
 
 /-!
 # Plethystic coefficients and admissible power series
@@ -237,12 +238,8 @@ theorem coeff_plethysticLog_mem_range_eval₂ {q : Rˣ}
       ← zpow_natCast, zpow_comm, zpow_natCast, Units.val_pow_eq_pow_val]
   · obtain ⟨p, hp⟩ := h n
     rw [← hp]
-    clear hp
-    induction p using LaurentPolynomial.induction_on' with
-    | add p p' hp hp' => rw [map_add]; exact add_mem hp hp'
-    | C_mul_T k c =>
-      rw [map_mul, LaurentPolynomial.eval₂_C, LaurentPolynomial.eval₂_T]
-      exact mul_mem (by simp) (Subring.subset_closure ⟨k, rfl⟩)
+    refine RingHom.map_mem_of_map_T_mem _ ?_ ?_ p <;> rw [LaurentPolynomial.eval₂_T]
+    exacts [Subring.subset_closure ⟨1, rfl⟩, Subring.subset_closure ⟨-1, rfl⟩]
 
 /-- A series with constant coefficient `1` and coefficients in `ℤ[q, q⁻¹]` is admissible. The
 converse fails: the coefficients of an admissible series can have the denominators `1 - q ^ n`. -/

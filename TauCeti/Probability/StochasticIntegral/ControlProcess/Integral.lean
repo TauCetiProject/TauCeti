@@ -9,6 +9,7 @@ public import TauCeti.Probability.StochasticIntegral.ControlProcess.Approximatio
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.IntegralLimit
+import TauCeti.Topology.Order.Cadlag.UniformLimit
 
 /-!
 # The stochastic integral against a process with a control process
@@ -53,6 +54,14 @@ of the integral.
 * `ContinuousLinearMap.ae_isRightContinuous_stochIntegral`,
   `aestronglyMeasurable_stochIntegral`: the integral has almost surely right-continuous paths, and
   almost everywhere strongly measurable values, if the integrator does.
+* `ContinuousLinearMap.ae_isCadlag_stochIntegral`,
+  `ContinuousLinearMap.ae_continuous_stochIntegral`: the integral has almost surely càdlàg paths if
+  the integrator does, and almost surely continuous paths if the integrator does. The measure need
+  not be finite.
+* `ContinuousLinearMap.IsStochIntegrable.ite_le`, `stoppedProcess_right`, `stopIndicator_right`,
+  `smul_right`, `neg_right`, `add_right`, `sub_right`: integrability of the restriction of the
+  integrand to the times before a stopping time, and with respect to stopped integrators, multiples,
+  sums and differences.
 * `ContinuousLinearMap.IsControlProcess.stochIntegral_simpleProcess`: the stochastic integral
   extends the elementary integral.
 * `MeasureTheory.IsStronglyPredictable.stochIntegral_congr_of_bot_lt`,
@@ -75,8 +84,9 @@ of the integral.
 Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: files
 `BrownianMotion/Integral/Construction.lean` (the declarations `IsStochIntegrable` and
-`stochIntegral`, and the first lemmas about them) and `BrownianMotion/Integral/Properties.lean` (the
-sections on the regularity and the characterization of the integral), by Rémy Degenne.
+`stochIntegral`, and the first lemmas about them), `BrownianMotion/Integral/Properties.lean` (the
+sections on the regularity and the characterization of the integral) and
+`BrownianMotion/Integral/Jump.lean` (the statement of `ae_isCadlag_stochIntegral`), by Rémy Degenne.
 -/
 
 public section
@@ -161,6 +171,58 @@ theorem congr (hV : B.IsStochIntegrable V X 𝓕 P)
     B.IsStochIntegrable V X' 𝓕 P :=
   let ⟨A, hA, h'⟩ := hV
   ⟨A, hA.congr h, h'⟩
+
+/-- The restriction of an `X`-integrable process to the times `t ≤ τ` is `X`-integrable, for every
+stopping time `τ`. -/
+theorem ite_le {τ : Ω → WithTop ι} (hV : B.IsStochIntegrable V X 𝓕 P) (hτ : IsStoppingTime 𝓕 τ) :
+    B.IsStochIntegrable (fun (t : ι) ω ↦ if (t : WithTop ι) ≤ τ ω then V t ω else 0) X 𝓕 P :=
+  let ⟨A, hA, h⟩ := hV
+  ⟨A, hA, h.ite_le hτ⟩
+
+/-! ### Integrability with respect to other integrators -/
+
+/-- An `X`-integrable process is integrable with respect to `X` stopped at any random time. -/
+theorem stoppedProcess_right (hV : B.IsStochIntegrable V X 𝓕 P) (τ : Ω → WithTop ι) :
+    B.IsStochIntegrable V (stoppedProcess X τ) 𝓕 P :=
+  let ⟨A, hA, h⟩ := hV
+  ⟨A, hA.stoppedProcess τ, h⟩
+
+/-- An `X`-integrable process is integrable with respect to `1_{τ > ⊥} X^τ`, for any random time
+`τ`. -/
+theorem stopIndicator_right (hV : B.IsStochIntegrable V X 𝓕 P) (τ : Ω → WithTop ι) :
+    B.IsStochIntegrable V (stopIndicator τ X) 𝓕 P :=
+  let ⟨A, hA, h⟩ := hV
+  ⟨A, hA.stopIndicator τ, h⟩
+
+/-- An `X`-integrable process is integrable with respect to every scalar multiple of `X`. -/
+theorem smul_right (hV : B.IsStochIntegrable V X 𝓕 P) (c : ℝ) :
+    B.IsStochIntegrable V (c • X) 𝓕 P :=
+  let ⟨_, hA, h⟩ := hV
+  ⟨_, hA.smul c, h.const_mul_control (abs_nonneg c)⟩
+
+/-- An `X`-integrable process is integrable with respect to `-X`. -/
+theorem neg_right (hV : B.IsStochIntegrable V X 𝓕 P) : B.IsStochIntegrable V (-X) 𝓕 P :=
+  let ⟨A, hA, h⟩ := hV
+  ⟨A, hA.neg, h⟩
+
+/-- A process which is integrable with respect to `X` and to `X'` is integrable with respect to
+`X + X'`, if `X` has almost everywhere strongly measurable values and almost surely right-continuous
+paths. -/
+theorem add_right [CompactIccSpace ι] (hVX : B.IsStochIntegrable V X 𝓕 P)
+    (hVX' : B.IsStochIntegrable V X' 𝓕 P) (hX : ∀ t, AEStronglyMeasurable (X t) P)
+    (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) : B.IsStochIntegrable V (X + X') 𝓕 P :=
+  let ⟨_, hA₁, h₁⟩ := hVX
+  let ⟨_, hA₂, h₂⟩ := hVX'
+  ⟨_, hA₁.add hX_rc hX hA₂, (h₁.add_control h₂ hA₁.monotone hA₁.isRightContinuous
+    hA₂.monotone hA₂.isRightContinuous).const_mul_control zero_le_two⟩
+
+/-- A process which is integrable with respect to `X` and to `X'` is integrable with respect to
+`X - X'`, if `X` has almost everywhere strongly measurable values and almost surely right-continuous
+paths. -/
+theorem sub_right [CompactIccSpace ι] (hVX : B.IsStochIntegrable V X 𝓕 P)
+    (hVX' : B.IsStochIntegrable V X' 𝓕 P) (hX : ∀ t, AEStronglyMeasurable (X t) P)
+    (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) : B.IsStochIntegrable V (X - X') 𝓕 P := by
+  simpa only [sub_eq_add_neg] using hVX.add_right hVX'.neg_right hX hX_rc
 
 end IsStochIntegrable
 
@@ -275,7 +337,7 @@ theorem aestronglyMeasurable_stochIntegral [CompleteSpace G]
     filter_upwards [ae_all_iff.2 fun n ↦ (hW n).ae_eq_mk] with ω hω
     simp only [h, hω]
 
-/-! ### Right-continuity -/
+/-! ### Regularity of the paths -/
 
 /-- The stochastic integral has almost surely right-continuous paths, if `X` does and has almost
 everywhere strongly measurable values. -/
@@ -293,6 +355,32 @@ theorem ae_isRightContinuous_stochIntegral [CompleteSpace G]
   obtain ⟨k, hk⟩ := (hW.eventually_lt_controlTime ω t).exists
   exact hω k t (mem_nhdsWithin_of_mem_nhds
     ((isOpen_Iio.preimage WithTop.continuous_coe).mem_nhds hk))
+
+/-- The stochastic integral against a process with almost surely càdlàg paths has almost surely
+càdlàg paths. The integrand need not be `X`-integrable, and the measure need not be finite. -/
+theorem ae_isCadlag_stochIntegral [CompleteSpace G] (hX : ∀ t, AEStronglyMeasurable (X t) P)
+    (hX_cadlag : ∀ᵐ ω ∂P, IsCadlag (X · ω)) :
+    ∀ᵐ ω ∂P, IsCadlag (B.stochIntegral V X 𝓕 P · ω) := by
+  rcases stochIntegral_eq_zero_or B V X 𝓕 P with ⟨-, h⟩ | ⟨A, W, hW, h⟩
+  · rw [h]
+    exact ae_of_all _ fun _ ↦ continuous_const.isCadlag
+  rw [h]
+  filter_upwards [hW.ae_tendstoLocallyUniformly hX
+    (hX_cadlag.mono fun _ hω ↦ hω.isRightContinuous), hX_cadlag] with ω h_lim hω
+  exact h_lim.isCadlag (.of_forall fun n ↦ (W n).isCadlag_integral hω)
+
+/-- The stochastic integral against a process with almost surely continuous paths has almost surely
+continuous paths. The integrand need not be `X`-integrable, and the measure need not be finite. -/
+theorem ae_continuous_stochIntegral [CompleteSpace G] (hX : ∀ t, AEStronglyMeasurable (X t) P)
+    (hX_cont : ∀ᵐ ω ∂P, Continuous (X · ω)) :
+    ∀ᵐ ω ∂P, Continuous (B.stochIntegral V X 𝓕 P · ω) := by
+  rcases stochIntegral_eq_zero_or B V X 𝓕 P with ⟨-, h⟩ | ⟨A, W, hW, h⟩
+  · rw [h]
+    exact ae_of_all _ fun _ ↦ continuous_const
+  rw [h]
+  filter_upwards [hW.ae_tendstoLocallyUniformly hX
+    (hX_cont.mono fun _ hω ↦ hω.isCadlag.isRightContinuous), hX_cont] with ω h_lim hω
+  exact h_lim.continuous (.of_forall fun n ↦ (W n).continuous_integral hω)
 
 /-! ### Characterization by approximation -/
 
