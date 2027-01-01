@@ -87,6 +87,28 @@ theorem conjugationQuotient_eq :
     conjugationQuotient R H = Spec (CommRingCat.of (conjugationInvariants R H)) := by
   rw [conjugationInvariants_def]
 
+/-- The conjugation quotient is the spectrum of the algebra of regular class functions. -/
+theorem conjugationQuotient_eq_spec_classFunctions :
+    conjugationQuotient R H = Spec (CommRingCat.of (classFunctions R H)) := by
+  rw [conjugationQuotient_eq, conjugationInvariants_eq_classFunctions]
+
+/-- Transported to the spectrum of class functions, the quotient map is induced by their
+inclusion into the coordinate algebra. -/
+@[reassoc]
+theorem conjugationQuotientMap_comp_eqToHom :
+    conjugationQuotientMap R H ≫ eqToHom (conjugationQuotient_eq_spec_classFunctions R H) =
+      Spec.map (CommRingCat.ofHom (classFunctions R H).val.toRingHom) := by
+  let := conjugationComoduleAlgebra (R := R) (H := H)
+  have transport (S T : Subalgebra R H) (h : S = T) :
+      Spec.map (CommRingCat.ofHom S.val.toRingHom) ≫
+          eqToHom (congrArg (fun U : Subalgebra R H ↦ Spec (CommRingCat.of U)) h) =
+        Spec.map (CommRingCat.ofHom T.val.toRingHom) := by
+    subst T
+    simp
+  rw [conjugationQuotientMap_def, ComoduleAlgebra.AffineQuotient.projection_def]
+  exact transport _ _ ((conjugationInvariants_def R H).symm.trans
+    (conjugationInvariants_eq_classFunctions R H))
+
 /-- **The quotient morphism `χ_H` is conjugation invariant**: composing it with the conjugation
 action `Spec (H ⊗[R] H) ⟶ H` or with the projection `Spec (H ⊗[R] H) ⟶ H` gives the same
 morphism. -/

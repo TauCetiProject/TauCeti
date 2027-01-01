@@ -10,9 +10,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.InnerTwist.Basic
 /-!
 # Scalar extension of the conjugacy quotient isomorphism of an inner twist
 
-The isomorphism of class-function algebras induced by an inner twist is compatible with scalar
-extension along any field extension. Over a common extension of the new field and the splitting
-field, its pullback is the geometric pullback, using the canonical tensor-tower comparisons.
+If the splitting-field automorphisms have fixed field the base field, the class-function
+isomorphism of an inner twist is compatible with extension to any commutative base algebra.
+Over a common algebra for the new base and the splitting field, it agrees with the geometric
+pullback under the canonical tensor-tower comparisons.
 -/
 
 public section
@@ -29,16 +30,21 @@ variable {k L : Type u} [Field k] [Field L] [Algebra k L]
 variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 variable {H H' : _root_.CommHopfAlgCat.{u} k}
 variable {e : baseChange (K := L) H' ≅ baseChange (K := L) H}
-variable (E : Type u) [CommRing E] [Algebra k E]
 
-/-- The extension of the descended inner-twist isomorphism to a field extension. -/
+section ScalarExtension
+
+variable (E : Type*) [CommRing E] [Algebra k E]
+
+/-- Extend the class-function equivalence of an inner twist to a commutative algebra.
+The splitting-field automorphisms must have fixed field the base field. -/
 noncomputable def classFunctionsInnerTwistEquivBaseChange (he : IsInnerTwist e) :
     classFunctions E (E ⊗[k] H') ≃ₐ[E] classFunctions E (E ⊗[k] H) :=
   (classFunctionsBaseChangeEquiv k E H').symm.trans <|
     (Algebra.TensorProduct.congr .refl (classFunctionsInnerTwistEquiv he)).trans
       (classFunctionsBaseChangeEquiv k E H)
 
-/-- The scalar extension acts on an elementary class function by extending its pullback. -/
+/-- If the splitting-field automorphisms have fixed field `k`, extending an inner twist
+to the commutative `k`-algebra `E` acts on an elementary tensor by extending its pullback. -/
 @[simp]
 theorem coe_classFunctionsInnerTwistEquivBaseChange_tmul (he : IsInnerTwist e)
     (s : E) (f : classFunctions k H') :
@@ -47,12 +53,15 @@ theorem coe_classFunctionsInnerTwistEquivBaseChange_tmul (he : IsInnerTwist e)
       s ⊗ₜ[k] (classFunctionsInnerTwistEquiv he f : H) := by
   simp [classFunctionsInnerTwistEquivBaseChange, coe_classFunctionsBaseChangeEquiv_tmul]
 
-variable {M : Type u} [CommRing M] [Algebra k M] [Algebra L M] [Algebra E M]
+end ScalarExtension
+
+variable (E : Type u) [CommRing E] [Algebra k E]
+variable {M : Type*} [CommRing M] [Algebra k M] [Algebra L M] [Algebra E M]
   [IsScalarTower k L M] [IsScalarTower k E M]
 
-/-- Over any common extension of the splitting field and the new base field, the scalar
-extension of the inner-twist isomorphism induces the geometric pullback. The two sides are
-identified in the coordinate algebra over the common extension by the tower comparisons. -/
+/-- If the splitting-field automorphisms have fixed field `k`, extending the inner-twist
+isomorphism to a commutative `k`-algebra `E` agrees with geometric pullback in a common
+algebra `M` with compatible scalar towers through `E` and the splitting field `L`. -/
 theorem baseChangeTowerIso_classFunctionsInnerTwistEquivBaseChange_apply
     (he : IsInnerTwist e) (f : classFunctions E (E ⊗[k] H')) :
     (baseChangeTowerIso (E := E) k M H).hom.hom
@@ -65,21 +74,26 @@ theorem baseChangeTowerIso_classFunctionsInnerTwistEquivBaseChange_apply
   obtain ⟨z, rfl⟩ := (classFunctionsBaseChangeEquiv k E H').surjective f
   induction z using TensorProduct.inductionOn with
   | tmul s x =>
+    simp only [Iso.trans_hom, Iso.symm_hom]
+    rw [Functor.mapIso_hom, baseChangeFunctor_map]
     simp only [coe_classFunctionsInnerTwistEquivBaseChange_tmul,
-      coe_classFunctionsBaseChangeEquiv_tmul, Iso.trans_hom, Iso.symm_hom,
-      _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply, Functor.mapIso_hom]
-    rw [baseChangeTowerIso_hom_apply (E := E) (k := k) (K := M) (H := H),
-      baseChangeTowerIso_hom_apply (E := E) (k := k) (K := M) (H := H'),
-      baseChangeTowerIso_inv_apply (E := L) (k := k) (K := M) (H := H'),
-      baseChangeMap_apply_tmul, ← one_tmul_classFunctionsInnerTwistEquiv_apply he x,
-      baseChangeTowerIso_hom_apply (E := L) (k := k) (K := M) (H := H), one_smul]
+      coe_classFunctionsBaseChangeEquiv_tmul, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
+    simp only [baseChangeTowerIso_hom_apply (E := E) k M H,
+      baseChangeTowerIso_hom_apply (E := E) k M H',
+      baseChangeTowerIso_inv_apply (E := L) k M H']
+    -- Use the geometric comparison backwards on this elementary tensor before reducing
+    -- the outer tower comparison, which needs the coordinate to be a pure tensor.
+    rw [baseChangeMap_apply_tmul, ← one_tmul_classFunctionsInnerTwistEquiv_apply he x]
+    simp only [baseChangeTowerIso_hom_apply (E := L) k M H, one_smul]
   | add x y hx hy => simp only [map_add, Subalgebra.coe_add, TensorProduct.tmul_add, hx, hy]
 
-/-- After extension of the base field, the transported geometric pullback still has a unique
-descent on class functions. For an algebraic splitting field and an arbitrary extension field
-`E`, one can take `M` to be an algebraic closure of `E` and embed the splitting field in it. -/
+/-- If the splitting-field automorphisms have fixed field the base field and the common
+algebra `M` has compatible towers through the splitting field `L` and the new base `E`,
+with `E → M` injective, the geometric pullback of an inner twist descends uniquely over `E`. For
+an algebraic splitting field and an extension
+field `E`, one may take an algebraic closure of `E` as `M`. -/
 theorem existsUnique_classFunctionsInnerTwistEquiv_baseChange
-    [Module.Flat E (E ⊗[k] H)] (hEM : Function.Injective (algebraMap E M))
+    (hEM : Function.Injective (algebraMap E M))
     (he : IsInnerTwist e) :
     ∃! q : classFunctions E (E ⊗[k] H') ≃ₐ[E] classFunctions E (E ⊗[k] H),
       ∀ f : classFunctions E (E ⊗[k] H'),
