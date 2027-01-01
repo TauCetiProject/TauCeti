@@ -39,7 +39,7 @@ universe v₁ v₂ u₁ u₂
 namespace CategoryTheory.Functor
 
 open MonoidalCategory MonoidalOpposite LaxMonoidal
-open scoped MonObj Obj
+open scoped _root_.CategoryTheory.MonObj Obj
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
