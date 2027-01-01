@@ -17,6 +17,8 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Weyl
 -- `Representation.HasCoefficientsIn` and `Submonoid.polynomialFunctions`, in which rationality is
 -- restated for the matrix group `Matrix.symplecticGroup`.
 public import TauCeti.RepresentationTheory.HasCoefficientsIn
+-- Evaluating a polynomial pointwise at functions of a subalgebra stays in the subalgebra.
+import TauCeti.Algebra.MvPolynomial.Eval
 
 /-!
 # Weights of the symplectic group
@@ -186,24 +188,9 @@ rational.** The matrix entries of `ρ (leviHom A)` are polynomials in the entrie
 theorem IsRationalSpRep.isRationalRep_comp_leviHom {ρ : Representation ℂ (GLSymplecticFin m ℂ) W}
     (h : IsRationalSpRep ρ) : IsRationalRep (ρ.comp GLSymplecticFin.leviHom) := by
   obtain ⟨b, P, hP⟩ := h
-  -- the matrix entries of the Levi embedding, as functions on `GL m ℂ`
-  set x : Fin (m + m) × Fin (m + m) → GL (Fin m) ℂ → ℂ := fun p A =>
-    (((GLSymplecticFin.leviHom A : GLSymplecticFin m ℂ) : GL (Fin (m + m)) ℂ) :
-      Matrix (Fin (m + m)) (Fin (m + m)) ℂ) p.1 p.2 with hx
-  have hrange : (MvPolynomial.aeval x).range ≤ rationalFunctions ℂ m := by
-    rw [MvPolynomial.aeval_range]
-    exact Algebra.adjoin_le
-      (Set.range_subset_iff.mpr GLSymplecticFin.entry_leviHom_mem_rationalFunctions)
   refine (isRationalRep_iff_forall_mem_rationalFunctions b).mpr fun i j => ?_
-  have hfun : (fun A : GL (Fin m) ℂ =>
-      LinearMap.toMatrix b b ((ρ.comp GLSymplecticFin.leviHom) A) i j) =
-        MvPolynomial.aeval x (P i j) := by
-    funext A
-    rw [MonoidHom.comp_apply, hP]
-    simpa [aeval_eq_eval, hx] using
-      (comp_aeval_apply x (Pi.evalAlgHom ℂ (fun _ : GL (Fin m) ℂ => ℂ) A) (P i j)).symm
-  rw [hfun]
-  exact hrange (AlgHom.mem_range_self _ _)
+  simpa only [MonoidHom.comp_apply, hP, aeval_eq_eval] using
+    aeval_apply_mem_subalgebra (P i j) GLSymplecticFin.entry_leviHom_mem_rationalFunctions
 
 end Rational
 

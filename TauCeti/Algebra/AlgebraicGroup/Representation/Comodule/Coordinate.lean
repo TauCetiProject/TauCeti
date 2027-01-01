@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate.Points
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
 # Comodule structures and coordinate representation maps
@@ -154,6 +153,6 @@ theorem basePointsRepresentation_comoduleOfCoordinateBialgHom (b : Basis (Fin n)
   have hg := Comodule.mapDomain_coordinateBialgHom (H := H) b g
   rw [coordinateBialgHom_comoduleOfCoordinateBialgHom] at hg
   rw [hg, GeneralLinear.pointToGeneralLinear_generalLinearToPoint,
-    LinearMap.coe_unitsMap_toMatrixAlgEquiv, MonoidHom.coe_toHomUnits, Matrix.toLin_toMatrix]
+    Representation.coe_matrixHom, Matrix.toLin_toMatrix]
 
 end Module.Basis
