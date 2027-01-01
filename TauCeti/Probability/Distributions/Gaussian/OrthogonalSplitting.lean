@@ -39,6 +39,10 @@ identities turn a norm into an average of scalar moduli.
   onto `F` and `Fᗮ` is `stdGaussian F ⊗ stdGaussian Fᗮ`.
 * `Submodule.map_add_prod_stdGaussian`: the addition map carries
   `stdGaussian F ⊗ stdGaussian Fᗮ` to `stdGaussian E`.
+* `Submodule.stdGaussian_eq_lintegral_stdGaussian_section`: Fubini along the splitting. The measure
+  `γ_E(A)` of a null measurable set is the `γ_{Fᗮ}`-average of the `γ_F`-measures of its sections
+  `{y ∈ F | z + y ∈ A}`. If a property holds almost everywhere on `E`, then it holds almost
+  everywhere on almost every section (`Submodule.ae_ae_add_of_ae_stdGaussian`).
 * `Submodule.stdGaussian_preimage_orthogonalProjectionOnto`: for any `U ⊆ F`, the cylinder
   `U ⊕ Fᗮ`, the preimage of `U` under the orthogonal projection onto `F` (see
   `Submodule.preimage_orthogonalProjectionOnto_eq`), has Gaussian measure `γ_F(U)`.
@@ -51,7 +55,8 @@ identities turn a norm into an average of scalar moduli.
 * `TauCeti.Probability.map_const_mul_stdGaussian_real`: scaling it by `c` gives
   `gaussianReal 0 (c ^ 2)`.
 * `TauCeti.Probability.map_cdf_inner_stdGaussian_of_norm_eq_one`: for a unit vector `ν`, the
-  level `Φ ⟪x, ν⟫` is uniform on `[0, 1]`.
+  level `Φ ⟪x, ν⟫` is uniform on `[0, 1]`. Hence `{x | Φ ⟪x, ν⟫ < v}` has measure `v` for
+  `0 ≤ v ≤ 1` (`TauCeti.Probability.measureReal_stdGaussian_setOf_cdf_inner_lt`).
 * `TauCeti.Probability.map_inner_stdGaussian_eq_of_norm_eq`: the law of `⟪g, v⟫_𝕜` depends only
   on `‖v‖`, and `TauCeti.Probability.lintegral_eNorm_inner_rpow_stdGaussian` gives its absolute
   moments as `‖v‖ₑ ^ r` times those for a unit vector.
@@ -116,6 +121,35 @@ theorem map_add_prod_stdGaussian (F : Submodule ℝ E) :
   convert Measure.map_id
   funext x
   exact F.starProjection_add_starProjection_orthogonal x
+
+/-- **Orthogonal splitting over the complement.** The addition map `Fᗮ × F → E`, `(z, y) ↦ z + y`,
+preserves the standard Gaussian measures. Here the base `Fᗮ` of the sections parallel to `F` is the
+first factor; `Submodule.map_add_prod_stdGaussian` has the factors in the other order. -/
+theorem measurePreserving_add_prod_stdGaussian (F : Submodule ℝ E) :
+    MeasurePreserving (fun p : Fᗮ × F ↦ (p.1 : E) + p.2)
+      ((stdGaussian Fᗮ).prod (stdGaussian F)) (stdGaussian E) := by
+  have h : MeasurePreserving (fun p : F × Fᗮ ↦ (p.1 : E) + p.2)
+      ((stdGaussian F).prod (stdGaussian Fᗮ)) (stdGaussian E) :=
+    ⟨by fun_prop, F.map_add_prod_stdGaussian⟩
+  simpa only [Function.comp_def, Prod.fst_swap, Prod.snd_swap, add_comm] using
+    h.comp Measure.measurePreserving_swap
+
+/-- **Fubini along the orthogonal splitting.** For a subspace `F` and a set `A ⊆ E` that is null
+measurable for `γ_E`, the Gaussian measure `γ_E(A)` is the `γ_{Fᗮ}`-average over `z ∈ Fᗮ` of the
+`γ_F`-measures of the sections `{y ∈ F | z + y ∈ A}`. -/
+theorem stdGaussian_eq_lintegral_stdGaussian_section (F : Submodule ℝ E) {A : Set E}
+    (hA : NullMeasurableSet A (stdGaussian E)) :
+    stdGaussian E A = ∫⁻ z : Fᗮ, stdGaussian F {y : F | (z : E) + y ∈ A} ∂stdGaussian Fᗮ := by
+  have h := F.measurePreserving_add_prod_stdGaussian
+  rw [← h.measure_preimage hA, Measure.prod_apply₀ (hA.preimage h.quasiMeasurePreserving)]
+  simp only [preimage, mem_ofPred_eq]
+
+/-- A property that holds `γ_E`-almost everywhere on `E` holds `γ_F`-almost everywhere on the
+section `z + F` for `γ_{Fᗮ}`-almost every `z ∈ Fᗮ`. -/
+theorem ae_ae_add_of_ae_stdGaussian (F : Submodule ℝ E) {p : E → Prop}
+    (h : ∀ᵐ x ∂stdGaussian E, p x) :
+    ∀ᵐ (z : Fᗮ) ∂(stdGaussian Fᗮ), ∀ᵐ (y : F) ∂(stdGaussian F), p (z + y) :=
+  Measure.ae_ae_of_ae_prod (F.measurePreserving_add_prod_stdGaussian.quasiMeasurePreserving.ae h)
 
 /-- **The Gaussian measure of a cylinder.** For any `U ⊆ F`, the cylinder `U ⊕ Fᗮ`, the
 preimage of `U` under the orthogonal projection onto `F`, has standard Gaussian measure
@@ -207,6 +241,20 @@ theorem map_cdf_inner_stdGaussian_of_norm_eq_one {ν : E} (hν : ‖ν‖ = 1) :
     (by fun_prop : Measurable fun x : E ↦ ⟪x, ν⟫)
   rw [map_inner_stdGaussian_of_norm_eq_one hν, Measure.cdf_map_eq_volume_restrict] at hmap
   exact hmap.symm
+
+/-- For a unit vector `ν` and `0 ≤ v ≤ 1`, the set where the level `Φ ⟪x, ν⟫` lies below `v` has
+standard Gaussian measure `v`. -/
+theorem measureReal_stdGaussian_setOf_cdf_inner_lt {ν : E} (hν : ‖ν‖ = 1) {v : ℝ} (hv₀ : 0 ≤ v)
+    (hv₁ : v ≤ 1) : (stdGaussian E).real {x | cdf (gaussianReal 0 1) ⟪x, ν⟫ < v} = v := by
+  have hm : Measurable fun x : E ↦ cdf (gaussianReal 0 1) ⟪x, ν⟫ :=
+    (cdf (gaussianReal 0 1)).mono.measurable.comp (by fun_prop)
+  have hinter : Iio v ∩ Icc (0 : ℝ) 1 = Ico 0 v := by
+    ext t
+    simp only [mem_inter_iff, mem_Iio, mem_Icc, mem_Ico]
+    grind
+  rw [← preimage_ofPred_eq (p := (· < v)), Iio_def, ← map_measureReal_apply hm measurableSet_Iio,
+    map_cdf_inner_stdGaussian_of_norm_eq_one hν, measureReal_restrict_apply measurableSet_Iio,
+    hinter, Real.volume_real_Ico_of_le hv₀, sub_zero]
 
 /-- Under the standard Gaussian, an affine hyperplane `{x | ⟪x, ν⟫ = a}` orthogonal to a nonzero
 vector `ν` is a null set. -/
