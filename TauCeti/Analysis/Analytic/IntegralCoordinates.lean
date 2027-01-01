@@ -107,5 +107,5 @@ theorem AnalyticAt.exists_eventually_eq_sum_mul_prod_pow {n : ℕ} {z : X → Fi
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [hcx i, Finset.sum_mul]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
-    simp [Fin.consEquiv, Fin.prod_univ_succ, Fin.tail]
+    simp only [Fin.consEquiv_apply, Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ, Fin.tail_def]
     ring

@@ -8,14 +8,12 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Operations
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Complex.Basic
-import Mathlib.Algebra.Polynomial.GroupRingAction
-import Mathlib.Algebra.Polynomial.Lifts
-import Mathlib.Analysis.Analytic.Polynomial
-import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.Analysis.Analytic.IntegralCoordinates
 import TauCeti.Analysis.Analytic.Inverse
 import TauCeti.Analysis.Analytic.Order
+import TauCeti.Analysis.Analytic.Polynomial.Basic
 import TauCeti.Analysis.Polynomial.Order
+import TauCeti.RingTheory.Invariant.Orbit.Polynomial
 import TauCeti.RingTheory.Invariant.Orbit.Separation
 
 /-!
@@ -26,8 +24,7 @@ Let a finite group `G` act on a commutative `ℂ`-algebra `A` and on a space `E`
 `F = (f₁, …, fₘ) : E → ℂᵐ`. This file proves that a holomorphic function `u` of finitely many
 elements of `A` which, near a point `x₀`, is invariant under the stabilizer of `x₀` is of the form
 `u = Γ ∘ F` near `x₀`, with `Γ` holomorphic at `F x₀`. So the ring of invariant germs at `x₀` is a
-quotient of a ring of convergent power series: it is the analytic algebra which is the local ring
-of the quotient `E / G` at the image of `x₀`.
+quotient of a ring of convergent power series.
 
 The space `E` carries only a topology for which the elements of `A` are continuous functions. For
 `A` the polynomial functions on a complex vector space `V` on which `G` acts linearly, and `E = V`,
@@ -67,26 +64,6 @@ namespace TauCeti
 variable {G A : Type*} [Group G] [CommRing A] [Algebra ℂ A] [MulSemiringAction G A]
   [SMulCommClass G ℂ A] {ι : Type*} {f : ι → A}
 
-section OrbitPolynomial
-
-/-- If `f` generates the invariants, the orbit polynomial `∏ (X - g • a)` of every `a` has
-coefficients which are polynomials in `f`. -/
-private theorem exists_map_aeval_eq_prodXSubSMul [Fintype G]
-    (hf : Algebra.adjoin ℂ (Set.range f) = FixedPoints.subalgebra ℂ A G) (a : A) :
-    ∃ P : (MvPolynomial ι ℂ)[X], P.map (aeval (R := ℂ) f : MvPolynomial ι ℂ →+* A) =
-      prodXSubSMul G A a := by
-  refine (Polynomial.mem_lifts _).1 ((Polynomial.lifts_iff_coeff_lifts _).2 fun n ↦ ?_)
-  have h := hf.ge (FixedPoints.mem_subalgebra.2 fun g ↦ prodXSubSMul.coeff G A a g n)
-  rw [Algebra.adjoin_range_eq_range_aeval] at h
-  exact h
-
-omit [SMulCommClass G ℂ A] in
-/-- At every point `χ`, the value of `a` is a root of the specialized orbit polynomial of `a`. -/
-private theorem isRoot_map_prodXSubSMul [Fintype G] (χ : A →ₐ[ℂ] ℂ) (a : A) :
-    ((prodXSubSMul G A a).map (χ : A →+* ℂ)).IsRoot (χ a) := by
-  rw [Polynomial.IsRoot, Polynomial.eval_map]
-  exact (Polynomial.eval₂_at_apply (χ : A →+* ℂ) a).trans (by rw [prodXSubSMul.eval, map_zero])
-
 /-- Specializing the coefficients of a lift of a polynomial over `A` at the values of `f` at a
 point `χ` gives the specialization of that polynomial at `χ`. -/
 private theorem map_eval_eq_map {P : (MvPolynomial ι ℂ)[X]} {Q : A[X]}
@@ -96,19 +73,14 @@ private theorem map_eval_eq_map {P : (MvPolynomial ι ℂ)[X]} {Q : A[X]}
   congr 1
   ext <;> simp
 
-/-- The value of a polynomial with polynomial coefficients is jointly analytic in the parameters
-and the variable. -/
-private theorem analyticAt_eval_map_eval [Fintype ι] (P : (MvPolynomial ι ℂ)[X])
-    (q : (ι → ℂ) × ℂ) : AnalyticAt ℂ (fun q : (ι → ℂ) × ℂ ↦ (P.map (eval q.1)).eval q.2) q := by
-  simp only [Polynomial.eval_map, Polynomial.eval₂_eq_sum_range]
-  refine Finset.analyticAt_fun_sum _ fun n _ ↦ ?_
-  exact ((AnalyticOnNhd.eval_mvPolynomial (P.coeff n) q.1 trivial).comp analyticAt_fst).mul
-    (analyticAt_snd.pow n)
-
-end OrbitPolynomial
-
 variable [Finite G] [Fintype ι] {E : Type*} [TopologicalSpace E] [MulAction G E]
   {ev : E → A →ₐ[ℂ] ℂ} {x₀ : E}
+
+omit [SMulCommClass G ℂ A] [Finite G] [TopologicalSpace E] in
+/-- The value of `a` at a translate of `x` is the value at `x` of the inverse translate of `a`. -/
+private theorem apply_smul_eq (hev : ∀ (g : G) x a, ev (g • x) (g • a) = ev x a) (g : G) (x : E)
+    (a : A) : ev (g • x) a = ev x (g⁻¹ • a) := by
+  rw [← hev g x, smul_inv_smul]
 
 section Stabilizer
 
@@ -123,44 +95,30 @@ private theorem exists_analyticAt_eventually_eq_of_forall_ne
     (hne : ∀ g ∉ stabilizer G x₀, ev (g • x₀) p ≠ ev x₀ p) :
     ∃ Γ : (ι → ℂ) → ℂ, AnalyticAt ℂ Γ (fun i ↦ ev x₀ (f i)) ∧
       ∀ᶠ x in 𝓝 x₀, ev x p = Γ fun i ↦ ev x (f i) := by
-  classical
   have := Fintype.ofFinite G
-  obtain ⟨P, hP⟩ := exists_map_aeval_eq_prodXSubSMul hf p
+  obtain ⟨P, hP⟩ := prodXSubSMul.exists_map_aeval_eq hf p
   -- The value of `p` at `x₀` is a simple root of the specialized orbit polynomial.
   have hord :
       analyticOrderAt (fun w ↦ (P.map (eval fun i ↦ ev x₀ (f i))).eval w) (ev x₀ p) = 1 := by
     simp only [map_eval_eq_map hP]
-    have hmonic := (prodXSubSMul.monic G A p).map (ev x₀ : A →+* ℂ)
-    rw [Polynomial.analyticOrderAt_eval hmonic.ne_zero, ← Polynomial.count_roots, prodXSubSMul,
-      Polynomial.map_prod]
-    simp only [Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
-    have hroots := Polynomial.roots_multiset_prod_X_sub_C
-      (Finset.univ.val.map fun t ↦ ev x₀ (ofQuotientStabilizer G p t))
-    rw [Multiset.map_map] at hroots
-    refine (congrArg (fun s ↦ ((Multiset.count (ev x₀ p) s : ℕ) : ℕ∞)) hroots).trans ?_
-    rw [Multiset.count_map]
-    -- Only the coset of `1` gives a translate of `p` with the same value at `x₀` as `p`.
-    refine Nat.cast_eq_one.2 (Finset.card_eq_one (s := Finset.univ.filter _) |>.2
-      ⟨QuotientGroup.mk 1, Finset.ext fun t ↦ ?_⟩)
-    induction t using QuotientGroup.induction_on with | H g => ?_
-    simp only [Finset.mem_filter_univ, Finset.mem_singleton, ofQuotientStabilizer_mk]
-    have hg : ev x₀ (g • p) = ev (g⁻¹ • x₀) p := by
-      rw [← hev g⁻¹ x₀ (g • p), inv_smul_smul]
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · have hmem : g ∈ stabilizer G x₀ :=
-        inv_mem_iff.1 (by_contra fun h' ↦ hne _ h' (hg.symm.trans h.symm))
-      exact QuotientGroup.eq.2 (by simpa using hp g hmem)
-    · have h' : g • p = p := by simpa using QuotientGroup.eq.1 h
-      exact congrArg (ev x₀) h'.symm
+    rw [Polynomial.analyticOrderAt_eval
+      ((prodXSubSMul.monic G A p).map (ev x₀ : A →+* ℂ)).ne_zero]
+    refine congrArg Nat.cast (prodXSubSMul.rootMultiplicity_map_eq_one fun g hg ↦ ?_)
+    -- A translate of `p` with the same value at `x₀` as `p` is `p`, as `g` fixes `x₀`.
+    by_contra hgp
+    refine hne g⁻¹ (fun h ↦ hgp (hp g (inv_mem_iff.1 h))) ?_
+    rw [apply_smul_eq hev, inv_inv]
+    exact hg
   obtain ⟨-, hzero, hderiv⟩ := analyticOrderAt_eq_one_iff.1 hord
-  obtain ⟨Γ, hΓ, -, -, hiff⟩ := (analyticAt_eval_map_eval P
-    (fun i ↦ ev x₀ (f i), ev x₀ p)).exists_analyticAt_eventually_eq_zero_iff hzero hderiv
+  obtain ⟨Γ, hΓ, -, -, hiff⟩ := (analyticAt_fst.eval_map_eval analyticAt_snd P
+    (x := (fun i ↦ ev x₀ (f i), ev x₀ p))).exists_analyticAt_eventually_eq_zero_iff hzero hderiv
   refine ⟨Γ, hΓ, ?_⟩
   have hF : Tendsto (fun x i ↦ ev x (f i)) (𝓝 x₀) (𝓝 fun i ↦ ev x₀ (f i)) :=
     tendsto_pi_nhds.2 fun i ↦ hcont (f i)
   filter_upwards [(hF.prodMk_nhds (hcont p)).eventually hiff] with x hx
-  exact (hx.1 (by simpa only [map_eval_eq_map hP] using
-    (isRoot_map_prodXSubSMul (G := G) (ev x) p).eq_zero)).symm
+  refine (hx.1 ?_).symm
+  simp only [map_eval_eq_map hP]
+  exact Polynomial.IsRoot.map (ev x : A →+* ℂ) (prodXSubSMul.eval G A p)
 
 /-- **Elements fixed by a stabilizer are holomorphic functions of the invariants.** Let the finite
 family `f` generate the invariants of the finite group `G` on `A`, and let `x₀` be a point of `E`
@@ -183,16 +141,18 @@ theorem exists_analyticAt_eventually_eq_of_smul_eq
     have hne (s : stabilizer G x₀) :
         (ev (h • x₀)).comp (MulSemiringAction.toAlgHom ℂ A s) ≠ ev x₀ := fun hs ↦ hh <| by
       have hx : (s : G)⁻¹ • h • x₀ = x₀ := hinj <| AlgHom.ext fun b ↦ by
-        rw [← hs, ← hev (s : G), smul_inv_smul]
-        rfl
+        rw [apply_smul_eq hev, inv_inv, ← hs, AlgHom.comp_apply, MulSemiringAction.toAlgHom_apply,
+          Subgroup.smul_def]
       rw [mem_stabilizer_iff, inv_smul_eq_iff.1 hx]
       exact s.property
     obtain ⟨q, hq, h0, h1⟩ := FixedPoints.exists_mem_subalgebra_eq_zero_and_eq_one hne
     exact ⟨q, hq, h1, fun _ ↦ h0⟩
   choose q hq hq1 hq0 using hsep
   let Q := ∏ h, q h
-  have hQ : ∀ g ∈ stabilizer G x₀, g • Q = Q := fun g hg ↦
-    (Subalgebra.prod_mem (FixedPoints.subalgebra ℂ A (stabilizer G x₀)) fun h _ ↦ hq h) ⟨g, hg⟩
+  have hQ : ∀ g ∈ stabilizer G x₀, g • Q = Q := fun g hg ↦ by
+    have h : Q ∈ FixedPoints.subalgebra ℂ A (stabilizer G x₀) :=
+      Subalgebra.prod_mem _ fun h _ ↦ hq h
+    simpa only [Subgroup.smul_def] using FixedPoints.mem_subalgebra.1 h ⟨g, hg⟩
   have hQ1 : ev x₀ Q = 1 := by simp [Q, hq1]
   have hQ0 (g : G) (hg : g ∉ stabilizer G x₀) : ev (g • x₀) Q = 0 := by
     rw [map_prod]
@@ -228,12 +188,11 @@ private theorem exists_eventually_eq_sum_mul
       ∀ s : stabilizer G x₀, ∀ᶠ x in 𝓝 x₀,
         u (fun j ↦ ev (s • x) (z j)) = ∑ α, c α (fun i ↦ ev (s • x) (f i)) * ev (s • x) (m α) := by
   have := Fintype.ofFinite G
-  choose P hP using fun j ↦ exists_map_aeval_eq_prodXSubSMul hf (z j)
+  choose P hP using fun j ↦ prodXSubSMul.exists_map_aeval_eq hf (z j)
   -- The evaluations at the translates of `x` by the stabilizer tend to the evaluation at `x₀`.
   have htrans (s : stabilizer G x₀) (a : A) :
       Tendsto (fun x ↦ ev (s • x) a) (𝓝 x₀) (𝓝 (ev x₀ a)) := by
-    have h (x : E) : ev (s • x) a = ev x ((s : G)⁻¹ • a) :=
-      (hev (s : G)⁻¹ ((s : G) • x) a).symm.trans (by rw [inv_smul_smul])
+    have h (x : E) : ev (s • x) a = ev x ((s : G)⁻¹ • a) := apply_smul_eq hev s x a
     have h₀ : ev x₀ ((s : G)⁻¹ • a) = ev x₀ a :=
       (h x₀).symm.trans (congrArg (ev · a) s.property)
     rw [← h₀]
@@ -247,14 +206,14 @@ private theorem exists_eventually_eq_sum_mul
     (hu.comp_of_eq analyticAt_snd rfl)
     (tendsto_iSup.2 fun s ↦ tendsto_map'_iff.2 (tendsto_pi_nhds.2 fun i ↦ htrans s (f i)))
     (tendsto_iSup.2 fun s ↦ tendsto_map'_iff.2 (tendsto_pi_nhds.2 fun j ↦ htrans s (z j)))
-    (fun j ↦ analyticAt_eval_map_eval (P j) _)
+    (fun j ↦ analyticAt_fst.eval_map_eval analyticAt_snd (P j))
     (fun j ↦ by
       simp only [map_eval_eq_map (hP j)]
       exact Polynomial.analyticOrderAt_eval
         ((prodXSubSMul.monic G A (z j)).map (ev x₀ : A →+* ℂ)).ne_zero _)
     (fun j ↦ .of_forall fun x ↦ by
-      simpa only [map_eval_eq_map (hP j)] using
-        (isRoot_map_prodXSubSMul (G := G) (ev x) (z j)).eq_zero)
+      simp only [map_eval_eq_map (hP j)]
+      exact Polynomial.IsRoot.map (ev x : A →+* ℂ) (prodXSubSMul.eval G A (z j)))
   simp only [eventually_iSup, eventually_map] at hdiv
   exact ⟨_, inferInstance, fun α ↦ ∏ j, (z j - algebraMap ℂ A (ev x₀ (z j))) ^ (α j : ℕ), c, hc,
     by simpa using hdiv⟩
@@ -291,15 +250,14 @@ theorem exists_analyticAt_eventually_eq_comp_invariants
   have key (s : stabilizer G x₀) : u (fun j ↦ ev x (z j)) =
       ∑ α, c α (fun i ↦ ev x (f i)) * ev x ((s : G) • m α) := by
     have hfx (i : ι) : ev (s⁻¹ • x) (f i) = ev x (f i) := by
-      have hi : (s : G) • f i = f i := hf.le (Algebra.subset_adjoin ⟨i, rfl⟩) s
-      rw [← hev (s : G), hi]
-      exact congrArg (ev · (f i)) (smul_inv_smul s x)
+      have hi : (s : G) • f i = f i :=
+        FixedPoints.mem_subalgebra.1 (hf.le (Algebra.subset_adjoin ⟨i, rfl⟩)) s
+      rw [Subgroup.smul_def, apply_smul_eq hev, Subgroup.coe_inv, inv_inv, hi]
     rw [← hxu s]
     refine (hx s).trans ?_
     simp only [hfx]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
-    rw [← hev (s : G) (s⁻¹ • x) (m α)]
-    exact congrArg (fun y ↦ _ * ev y _) (smul_inv_smul s x)
+    rw [Subgroup.smul_def, apply_smul_eq hev, Subgroup.coe_inv, inv_inv]
   rw [eq_inv_mul_iff_mul_eq₀ hcard, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const,
     Finset.sum_congr rfl fun s _ ↦ key s, Finset.sum_comm]
   simp only [← Finset.mul_sum, ← map_sum, hxΓ]
