@@ -26,6 +26,8 @@ semicontinuity lemmas for `EReal`-valued families:
 * `EReal.tendsto_coe_mul_add_coe_mul_sub`: weighted sums `s a + t b - r` with nonnegative real
   weights and a real correction preserve limits when both endpoint limits are different from `⊤`
   (allowing endpoint limits equal to `⊥`).
+* `EReal.tendsto_coe_mul_add_of_tendsto_one_of_tendsto_zero`: multiplying a real function by a
+  factor that tends to `1` and adding a term that tends to `0` preserves its limit in `EReal`.
 * `EReal.limsup_mul_eq_of_tendsto_one`: multiplying an `EReal`-valued family by factors converging
   to `1` preserves its `limsup`.
 * `EReal.limsup_coe_add`, `EReal.liminf_coe_add`: adding a real constant commutes with `limsup`
@@ -135,6 +137,18 @@ theorem tendsto_coe_mul_add_coe_mul_sub {ι : Type*} {l : Filter ι}
     (tendsto_const_nhds (x := ((-r : ℝ) : EReal)))
     (EReal.add_ne_top hsa htb) (EReal.coe_ne_top _)
   simpa only [EReal.coe_neg, ← sub_eq_add_neg] using hR
+
+/-- Multiplying a real function by a factor that tends to `1` and adding a term that tends to `0`
+does not change its limit in `EReal`. -/
+theorem tendsto_coe_mul_add_of_tendsto_one_of_tendsto_zero {α : Type*} {l : Filter α}
+    {V r e : α → ℝ} {L : EReal} (hV : Tendsto (fun s ↦ (V s : EReal)) l (𝓝 L))
+    (hr : Tendsto r l (𝓝 1)) (he : Tendsto e l (𝓝 0)) :
+    Tendsto (fun s ↦ ((V s * r s + e s : ℝ) : EReal)) l (𝓝 L) := by
+  have hmul : Tendsto (fun s ↦ (V s : EReal) * (r s : EReal)) l (𝓝 (L * (1 : ℝ))) :=
+    EReal.Tendsto.mul hV (EReal.tendsto_coe.2 hr) (.inr (EReal.coe_ne_bot _))
+      (.inr (EReal.coe_ne_top _)) (.inr (by simp)) (.inr (by simp))
+  simpa using EReal.Tendsto.add hmul (EReal.tendsto_coe.2 he) (.inr (EReal.coe_ne_bot 0))
+    (.inr (EReal.coe_ne_top 0))
 
 /-- For real `a ≥ 0`, the ratios `⌈a * n⌉₊ / n` tend to `a` in `EReal`. -/
 theorem tendsto_natCeil_mul_div_atTop {a : ℝ} (ha : 0 ≤ a) :

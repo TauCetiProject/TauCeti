@@ -14,6 +14,7 @@ import Mathlib.Algebra.Order.Pi
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.Data.EReal.BigOperators
 import TauCeti.Analysis.Convex.Deriv
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.Topology.Instances.EReal.Affine
 
 /-!
@@ -102,10 +103,8 @@ theorem convex_setOf_exists_le_ofReal {E ι : Type*} [AddCommMonoid E] [SMul ℝ
     _ ≤ a • ENNReal.ofReal (v i) + b • ENNReal.ofReal (v' i) := by
         gcongr
         exacts [hxv i, hyv' i]
-    _ = ENNReal.ofReal (a * v i + b * v' i) := by
-        rw [ENNReal.ofReal_add (mul_nonneg a.coe_nonneg (hv i)) (mul_nonneg b.coe_nonneg (hv' i)),
-          ENNReal.ofReal_mul a.coe_nonneg, ENNReal.ofReal_mul b.coe_nonneg]
-        simp [ENNReal.smul_def]
+    _ = ENNReal.ofReal (a * v i + b * v' i) :=
+        ENNReal.smul_ofReal_add_smul_ofReal a b (hv i) (hv' i)
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 
