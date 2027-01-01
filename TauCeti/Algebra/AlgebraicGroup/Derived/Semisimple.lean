@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Reductive
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Construction
 import TauCeti.Algebra.AlgebraicGroup.Derived.FreeBaseChange
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Normal

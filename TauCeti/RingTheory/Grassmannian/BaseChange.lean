@@ -26,6 +26,9 @@ The same holds for kernels of varying rank: base change of a kernel with finite 
 quotient keeps the quotient finite projective, with the pulled-back stalk ranks, and base change
 kernels are transitive along towers of coefficient algebras.
 
+The quotient by the base change `map f N` of a point is the base change of the quotient by `N`
+(`Module.Grassmannian.quotientMapEquiv`).
+
 The extended kernel is spanned by the tensors `1 ⊗ x` (`toSubmodule_baseChange_eq_span`).
 Extension of scalars commutes with transport along a linear equivalence
 (`grassmannianCongr_baseChange`); for a linear isomorphism `M ≃ H` with an `R`-algebra carrying
@@ -334,6 +337,61 @@ theorem _root_.IsBaseChange.grassmannianEquiv_baseChange_of_span_le (hf : IsBase
   exact hf.map_cancelBaseChange_baseChange_span V.toSubmodule C
 
 end Span
+
+section Quotient
+
+variable (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A))
+
+-- The body of Mathlib's `baseChangeMkQEquiv` is not exposed and it has no evaluation lemma, so the
+-- definition repeats its body.
+/-- **The quotient by the base change of a point is the base change of the quotient.** For
+`f : A →ₐ[R] B`, which makes `B` an `A`-algebra, the quotient of `B ⊗[R] M` by `map f N` is
+`B ⊗[A] ((A ⊗[R] M) ⧸ N)`. -/
+noncomputable def quotientMapEquiv :
+    letI : Algebra A B := f.toRingHom.toAlgebra
+    ((B ⊗[R] M) ⧸ (map f N).toSubmodule) ≃ₗ[B] B ⊗[A] ((A ⊗[R] M) ⧸ N.toSubmodule) :=
+  letI : Algebra A B := f.toRingHom.toAlgebra
+  haveI : IsScalarTower R A B := .of_algebraMap_eq' f.comp_algebraMap.symm
+  (Submodule.quotEquivOfEq _ _ (map_toSubmodule f N)).trans
+    ((baseChangeMkQ B N.toSubmodule).quotKerEquivOfSurjective
+      (baseChangeMkQ_surjective N.toSubmodule))
+
+/-- `Module.Grassmannian.quotientMapEquiv` sends the class of `b ⊗ m` to `b ⊗ [1 ⊗ m]`. -/
+@[simp]
+theorem quotientMapEquiv_mk_tmul (b : B) (m : M) :
+    letI : Algebra A B := f.toRingHom.toAlgebra
+    quotientMapEquiv f N (Submodule.Quotient.mk (b ⊗ₜ m)) =
+      b ⊗ₜ Submodule.Quotient.mk (1 ⊗ₜ m) := by
+  algebraize [f.toRingHom]
+  rw [quotientMapEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
+  exact baseChangeMkQ_tmul ..
+
+/-- `Module.Grassmannian.quotientMapEquiv` sends the class of the image of `x` to `1 ⊗ [x]`. -/
+@[simp]
+theorem quotientMapEquiv_mk_rTensor (x : A ⊗[R] M) :
+    letI : Algebra A B := f.toRingHom.toAlgebra
+    quotientMapEquiv f N (Submodule.Quotient.mk (f.toLinearMap.rTensor M x)) =
+      1 ⊗ₜ Submodule.Quotient.mk x := by
+  algebraize [f.toRingHom]
+  rw [quotientMapEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
+  -- `algebraize` makes `f` the structure map of `B` as an `A`-algebra
+  have hf : IsScalarTower.toAlgHom R A B = f := AlgHom.ext fun _ ↦ rfl
+  simpa only [hf, Submodule.mkQ_apply] using baseChangeMkQ_rTensor (B := B) N.toSubmodule x
+
+/-- The inverse of `Module.Grassmannian.quotientMapEquiv` sends `b ⊗ [x]` to the class of `b` times
+the image of `x`. -/
+@[simp]
+theorem quotientMapEquiv_symm_tmul_mk (b : B) (x : A ⊗[R] M) :
+    letI : Algebra A B := f.toRingHom.toAlgebra
+    (quotientMapEquiv f N).symm (b ⊗ₜ Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (b • f.toLinearMap.rTensor M x) := by
+  let _ : Algebra A B := f.toRingHom.toAlgebra
+  rw [LinearEquiv.symm_apply_eq, Submodule.Quotient.mk_smul, map_smul, quotientMapEquiv_mk_rTensor,
+    smul_tmul', smul_eq_mul, mul_one]
+
+end Quotient
 
 section Kernel
 

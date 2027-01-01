@@ -8,9 +8,10 @@ module
 public import TauCeti.GroupTheory.CrossedCocycle.Inflation
 public import TauCeti.RepresentationTheory.Langlands.LParameter.Basic
 import TauCeti.GroupTheory.CrossedCocycle.Continuous
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
-# L-parameters that are trivial on an open normal subgroup
+# L-parameters that are trivial on a normal subgroup
 
 Let `Γ` be a topological group with a continuous homomorphism `η` to a topological group `Q` that
 acts on an affine group `G`, and let `N` be an open normal subgroup of `Γ` on which the action is
@@ -19,12 +20,20 @@ cocycles. Hence the L-parameters of `Γ` that are trivial on `N` are the crossed
 abstract group `Γ ⧸ N`, by inflation. This is compatible with change of coefficients and, if `Q` is
 discrete, with gauge.
 
-As in `TauCeti/GroupTheory/CrossedCocycle/Inflation.lean`, the action `ρ'` of `Γ ⧸ N` is given with
-a hypothesis that it induces the action of `Γ`.
+As in `TauCeti/GroupTheory/CrossedCocycle/Inflation.lean`, the action `ρ'` of `Γ ⧸ N` in this
+bijection is given with a hypothesis that it induces the action of `Γ`.
+
+For a normal subgroup `N` that need not be open, the quotient `Γ ⧸ N` has the quotient topology.
+Here it is not sufficient that `N` acts trivially: suppose that the homomorphism from `Γ` to `Q` is
+the pullback of a continuous homomorphism `Γ ⧸ N → Q`. If `Γ` is weakly locally compact, the
+L-parameters of `Γ` that are trivial on `N` are the L-parameters of the topological group `Γ ⧸ N`
+for this homomorphism.
 
 ## Main definitions
 
-* `TauCeti.LParameter.inflateEquiv`: the bijection.
+* `TauCeti.LParameter.inflateEquiv`: the bijection for an open normal subgroup.
+* `TauCeti.LParameter.quotientEquiv`: the bijection with the L-parameters of the topological group
+  `Γ ⧸ N`, if the homomorphism to `Q` is defined on `Γ ⧸ N`.
 
 ## References
 
@@ -88,5 +97,52 @@ theorem coe_inflateEquiv_smul [IsTopologicalRing R] [DiscreteTopology Q]
     (g : WithConv (H →ₐ[R] A)) (d : CrossedCocycle (pointsAction ρ' A)) :
     (inflateEquiv hN hρ (g • d)).val = g • (inflateEquiv hN hρ d).val :=
   toCrossedCocycle_injective <| by simp
+
+section Quotient
+
+variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [SeparatelyContinuousMul Γ]
+  [WeaklyLocallyCompactSpace Γ] {N : Subgroup Γ} [N.Normal] {η : Γ ⧸ N →ₜ* Q}
+
+omit [TopologicalSpace R] [SeparatelyContinuousMul Γ] [WeaklyLocallyCompactSpace Γ] in
+/-- The action of `Γ ⧸ N` on the points induces the action of `Γ`. -/
+private theorem pointsAction_comp_mk (γ : Γ) :
+    (pointsAction ρ A).comp (η : Γ ⧸ N →* Q) γ =
+      (pointsAction ρ A).comp (η.comp (QuotientTopGroup.mk N) : Γ →* Q) γ := by
+  simp
+
+/-- **L-parameters of a topological quotient.** Let `N` be a normal subgroup of a weakly locally
+compact group `Γ`, not necessarily open, and let the homomorphism from `Γ` to `Q` be the pullback of
+a continuous homomorphism `η : Γ ⧸ N → Q`. Restriction along `Γ → Γ ⧸ N` is a bijection from the
+L-parameters of `Γ ⧸ N` for `η` onto the L-parameters of `Γ` that are trivial on `N`. -/
+noncomputable def quotientEquiv :
+    LParameter ρ η A ≃
+      {φ : LParameter ρ (η.comp (QuotientTopGroup.mk N)) A // ∀ γ ∈ N, φ γ = 1} :=
+  -- Inflation of crossed cocycles preserves and reflects the condition on compact subsets.
+  (equivCrossedCocycle.trans <| (CrossedCocycle.inflateEquiv pointsAction_comp_mk).subtypeEquiv
+    (q := fun c ↦ IsCondensedFamily c.val) fun c ↦ by
+      rw [CrossedCocycle.coe_inflateEquiv_apply, funext (CrossedCocycle.inflate_apply _ c)]
+      exact QuotientGroup.isOpenQuotientMap_mk.isCondensedFamily_iff).trans
+    { toFun c := ⟨⟨c.val.val, c.property⟩, c.val.property⟩
+      invFun φ := ⟨⟨φ.val.toCrossedCocycle, φ.property⟩, φ.val.isCondensedFamily⟩ }
+
+@[simp]
+theorem coe_quotientEquiv (ψ : LParameter ρ η A) :
+    (quotientEquiv ψ).val = ψ.comap (QuotientTopGroup.mk N) := by
+  have h : (quotientEquiv ψ).val.toCrossedCocycle =
+      ψ.toCrossedCocycle.inflate pointsAction_comp_mk := by
+    simp only [quotientEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply, Equiv.coe_fn_mk,
+      coe_equivCrossedCocycle_apply, CrossedCocycle.coe_inflateEquiv_apply]
+  refine ext fun γ ↦ ?_
+  rw [← toCrossedCocycle_apply, h, CrossedCocycle.inflate_apply, toCrossedCocycle_apply,
+    comap_apply, QuotientTopGroup.mk_apply]
+
+@[simp]
+theorem quotientEquiv_symm_apply
+    (φ : {φ : LParameter ρ (η.comp (QuotientTopGroup.mk N)) A // ∀ γ ∈ N, φ γ = 1}) (γ : Γ) :
+    quotientEquiv.symm φ (γ : Γ ⧸ N) = φ.val γ := by
+  obtain ⟨ψ, rfl⟩ := quotientEquiv.surjective φ
+  rw [Equiv.symm_apply_apply, coe_quotientEquiv, comap_apply, QuotientTopGroup.mk_apply]
+
+end Quotient
 
 end TauCeti.LParameter

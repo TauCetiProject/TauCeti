@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import TauCeti.Topology.Algebra.Group.Connected
-import Mathlib.Topology.CompactOpen
 -- Proof-only: continuity of a parametric integral under a uniform bound.
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Dynamics.Ergodic.Action.Map
@@ -38,9 +37,6 @@ the measure is left-invariant.
   (`Measure.isClosed_smulStabilizer` and `Measure.isClosed_connectedSMulStabilizer`).
 * A connected subgroup that preserves the measure lies in the identity component
   of its stabilizer (`Measure.le_connectedSMulStabilizer`).
-* `MeasureTheory.SMulInvariantMeasure.topologicalClosure` and
-  `MeasureTheory.VAddInvariantMeasure.topologicalClosure` extend invariance under a subgroup
-  to its closure for a regular measure and a continuous action.
 * `MeasureTheory.Measure.isClosed_setOf_map_smul_eq_self`,
   `MeasureTheory.Measure.isClosed_setOf_map_vadd_eq_self`: the elements whose action preserves a
   finite measure form a closed set.
@@ -56,43 +52,6 @@ public section
 
 open Set Topology
 open scoped BoundedContinuousFunction
-
-namespace MeasureTheory
-
-/-- For a continuous action on a space with measurable open sets, a subgroup that preserves
-a regular measure has a closure that preserves the same measure. -/
-@[to_additive /-- For a continuous additive action on a space with measurable open sets, an
-additive subgroup that preserves a regular measure has a closure that preserves it. -/]
-theorem SMulInvariantMeasure.topologicalClosure {G X : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [TopologicalSpace X] [MulAction G X] [ContinuousSMul G X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] {ν : Measure X} [ν.Regular]
-    {H : Subgroup G} [SMulInvariantMeasure H X ν] :
-    SMulInvariantMeasure H.topologicalClosure X ν := by
-  let F : C(G, C(X, X)) := (⟨fun p : G × X ↦ p.1 • p.2, continuous_smul⟩ : C(G × X, X)).curry
-  have hle (g : H.topologicalClosure) (S : Set X) : ν ((g • ·) ⁻¹' S) ≤ ν S := by
-    rw [S.measure_eq_iInf_isOpen ν]
-    refine le_iInf fun U ↦ le_iInf fun hs ↦ le_iInf fun ho ↦ ?_
-    refine le_trans (measure_mono (preimage_mono hs)) ?_
-    rw [(ho.preimage (continuous_const_smul g)).measure_eq_iSup_isCompact ν]
-    refine iSup_le fun K ↦ iSup_le fun hK ↦ iSup_le fun hk ↦ ?_
-    -- Nearby group elements also send the compact set into the open set.
-    have hg : g.val ∈ closure (H : Set G) := g.property
-    have h := (ContinuousMap.isOpen_setOfPred_mapsTo hk ho).preimage F.continuous
-    have hF (b : G) : b ∈ F ⁻¹' {f | MapsTo f K U} ↔ K ⊆ (b • ·) ⁻¹' U := by
-      simp only [mem_preimage, mem_ofPred_eq, F, MapsTo, ContinuousMap.curry_apply,
-        ContinuousMap.coe_mk, subset_def]
-    obtain ⟨b, hb, hb'⟩ := mem_closure_iff.mp hg _ h ((hF g.val).mpr hK)
-    have hsub : K ⊆ ((⟨b, hb'⟩ : H) • ·) ⁻¹' U := by
-      simpa only [Subgroup.smul_def] using (hF b).mp hb
-    exact (measure_mono hsub).trans
-      (SMulInvariantMeasure.measure_preimage_smul (⟨b, hb'⟩ : H) ho.measurableSet).le
-  constructor
-  intro g S _
-  refine le_antisymm (hle g S) ?_
-  simpa only [preimage_preimage, Function.comp_def, smul_inv_smul, preimage_id']
-    using hle g⁻¹ ((g • ·) ⁻¹' S)
-
-end MeasureTheory
 
 namespace MeasureTheory.Measure
 

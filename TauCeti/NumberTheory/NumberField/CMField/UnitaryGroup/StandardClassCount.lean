@@ -11,17 +11,18 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.Data.Matrix.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.Definite
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GenusGram
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Standard
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Signed
 import TauCeti.NumberTheory.NumberField.CMField.Gram.Data
+import TauCeti.NumberTheory.NumberField.Global.Approximation.Different
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # Counting Hermitian genus classes from short bases
 
-A rational basis of each point lattice with small coordinates bounds the entries of its Gram
-matrix at every infinite place. Rounding the entries of the inverse finite frame in that basis
-gives the additional mixed Gram matrix needed to distinguish classes. This turns coordinate and
-scalar approximation bounds into an explicit count for the standard definite genus. When a
+An `E`-basis of `E^n` contained in a point lattice and with small coordinates has a Gram matrix with
+bounded entries at every infinite place. Rounding the entries of the inverse finite frame in that
+basis gives the additional mixed Gram matrix needed to distinguish classes. This turns coordinate
+and scalar approximation bounds into an explicit count for the standard definite genus. When a
 positive integer `N` lies in the different of `E`, both hypotheses hold, by the short bases of
 definite spaces and the effective approximation of finite adeles.
 
@@ -42,7 +43,7 @@ variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [De
 
 /-- **Counting the standard definite genus from short bases.** Let `f` be the number of infinite
 places of `E`, `n` the rank and `c = 6 N (f n)²`. Suppose that for every `g ∈ G_f` the lattice of
-the standard space moved by `(1, g)` has an `E`-basis of vectors whose coordinates `y_i` satisfy
+the standard space moved by `(1, g)` contains an `E`-basis of `E^n` whose coordinates `y_i` satisfy
 `w y_i ≤ c` at every infinite place `w`, and that every finite adele is within an integral adele
 of some `a ∈ E` with `w a ≤ (2 f)² N` at every infinite place `w`. Then the double coset space
 `Γ_f \ G_f / K` of the standard genus is finite with at most `(1 + 2 c³) ^ (4 f n²)` elements. -/
@@ -130,8 +131,13 @@ theorem finite_and_natCard_doubleCosetQuotient_standard_le_of_mem_differentIdeal
       0 z
     refine ⟨a, ha, fun w ↦ (hw w).trans_eq' ?_ |>.trans ?_⟩
     · rw [Pi.zero_apply, zero_sub, norm_neg, InfinitePlace.norm_embedding_eq]
-    · rw [map_natCast, Complex.norm_natCast, hd]
+    · have hf : (Fintype.card (InfinitePlace E) : ℝ) ≤ Fintype.card (InfinitePlace E) ^ 2 := by
+        exact_mod_cast Nat.le_self_pow two_ne_zero _
+      rw [map_natCast, Complex.norm_natCast, hd]
       push_cast
+      rw [mul_div_cancel_left₀ _ two_ne_zero]
+      have hs : √(Fintype.card (InfinitePlace E) : ℝ) ≤ Fintype.card (InfinitePlace E) :=
+        (Real.sqrt_le_left (Nat.cast_nonneg _)).2 hf
       nlinarith [hN₀]
 
 end TauCeti.FramedHermitianSpace

@@ -56,6 +56,9 @@ vertex stay connected without the vertex.
   open.
 * `AbstractSimplicialComplex.image_range_faceInclusion_mem_nhds`: the image of the closed simplex is
   then a neighbourhood of every point of the image of the open simplex.
+* `AbstractSimplicialComplex.continuous_of_continuousOn_image_range_faceInclusion`: a map from a
+  triangulated manifold is continuous if it is continuous on the image of every closed simplex with
+  `dim E + 1` vertices.
 -/
 
 public section
@@ -236,6 +239,48 @@ theorem image_range_faceInclusion_mem_nhds (σ : Face K)
     κ '' range (faceInclusion K σ) ∈ 𝓝 y :=
   Filter.mem_of_superset ((isOpen_image_setOf_support_eq I κ σ.property hcard).mem_nhds hy)
     (image_mono fun x hx => (mem_range_faceInclusion_iff K σ x).2 (Eq.subset hx))
+
+include κ in
+/-- In a triangulation of a manifold modelled on a finite-dimensional space `E`, every closed
+simplex lies in one with `dim E + 1` vertices. The triangulation need not be smooth. -/
+theorem exists_card_eq_and_range_faceInclusion_subset (τ : Face K) :
+    ∃ σ : Face K, σ.val.card = finrank ℝ E + 1 ∧
+      range (faceInclusion K τ) ⊆ range (faceInclusion K σ) := by
+  let := κ.symm.chartedSpace (H := H)
+  obtain ⟨σ, hσ, hτσ, hcard⟩ := (isPure_of_chartedSpace I).exists_coface τ.property
+  exact ⟨⟨σ, hσ⟩, hcard, fun x hx ↦ (mem_range_faceInclusion_iff K _ x).2
+    (((mem_range_faceInclusion_iff K τ x).1 hx).trans hτσ)⟩
+
+/-- In a triangulation of a manifold modelled on a finite-dimensional space `E`, the images of the
+closed simplices with `dim E + 1` vertices cover the manifold. The triangulation need not be
+smooth. -/
+theorem exists_card_eq_and_mem_image_range_faceInclusion (y : M) :
+    ∃ σ : Face K, σ.val.card = finrank ℝ E + 1 ∧ y ∈ κ '' range (faceInclusion K σ) := by
+  obtain ⟨σ, hcard, hσ⟩ :=
+    exists_card_eq_and_range_faceInclusion_subset I κ (carrier K (κ.symm y))
+  exact ⟨σ, hcard, κ.symm y, hσ (mem_range_faceInclusion_carrier K _), κ.apply_symm_apply y⟩
+
+/-- In a triangulation of a manifold modelled on a finite-dimensional space `E`, the points in the
+open simplices with `dim E + 1` vertices form an open set. The triangulation need not be smooth. -/
+theorem isOpen_setOf_card_support_symm_eq :
+    IsOpen {y : M | (κ.symm y).val.support.card = finrank ℝ E + 1} := by
+  refine isOpen_iff_mem_nhds.2 fun y hy ↦ Filter.mem_of_superset
+    ((isOpen_image_setOf_support_eq I κ (support_mem K (κ.symm y)) hy).mem_nhds
+      ⟨κ.symm y, rfl, κ.apply_symm_apply y⟩) ?_
+  rintro _ ⟨x, hx, rfl⟩
+  rw [mem_ofPred_eq] at hx hy ⊢
+  rwa [κ.symm_apply_apply, hx]
+
+/-- A map from a triangulated manifold is continuous if it is continuous on the image of every
+closed simplex with `dim E + 1` vertices. The triangulation need not be smooth. -/
+theorem continuous_of_continuousOn_image_range_faceInclusion {Y : Type*} [TopologicalSpace Y]
+    {p : M → Y} (hp : ∀ σ : Face K, σ.val.card = finrank ℝ E + 1 →
+      ContinuousOn p (κ '' range (faceInclusion K σ))) : Continuous p := by
+  rw [← κ.comp_continuous_iff', continuous_iff_faceInclusion]
+  intro τ
+  obtain ⟨σ, hcard, hτσ⟩ := exists_card_eq_and_range_faceInclusion_subset I κ τ
+  exact (hp σ hcard).comp_continuous (κ.continuous.comp (continuous_faceInclusion K τ))
+    fun x ↦ mem_image_of_mem κ (hτσ (mem_range_self x))
 
 end Homeomorph
 

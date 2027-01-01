@@ -37,6 +37,7 @@ presentation and descends the resulting quadratic form to the tensor product.
 * `QuadraticMap.IsTotallyIsotropic.scalarExtension` preserves vanishing on a submodule.
 * `QuadraticForm.cancelScalarExtension` identifies extension in two steps with
   extension in one.
+* `QuadraticForm.scalarExtension_rTensor`: the extension is natural in the algebra.
 * `QuadraticMap.IsometryEquiv.scalarExtension` transports isometries along the
   same scalar extension, preserving identities, composition and inverses.
 * `LinearMap.BilinForm.toQuadraticMap_baseChange` relates extension of bilinear forms
@@ -273,6 +274,23 @@ theorem cancelScalarExtension_symm_tmul (Q : QuadraticForm R M) (a : A) (m : M) 
   AlgebraTensorModule.cancelBaseChange_symm_tmul R K A a m
 
 end Tower
+
+/-- **Scalar extension of quadratic forms is natural in the algebra**: `Q_B` at the image of `x`
+along `φ : A →ₐ[R] B` is the image of `Q_A x`. -/
+theorem scalarExtension_rTensor {B : Type*} [CommRing B] [Algebra R B] (Q : QuadraticForm R M)
+    (φ : A →ₐ[R] B) (x : A ⊗[R] M) :
+    Q.scalarExtension B (φ.toLinearMap.rTensor M x) = φ (Q.scalarExtension A x) := by
+  algebraize [φ.toRingHom]
+  have h : cancelScalarExtension A B Q (1 ⊗ₜ x) = φ.toLinearMap.rTensor M x := by
+    induction x with
+    | add x y hx hy => rw [tmul_add, map_add, map_add, hx, hy]
+    | tmul a m =>
+      rw [cancelScalarExtension_tmul, LinearMap.rTensor_tmul, Algebra.smul_def, mul_one]
+      -- the algebra structure of `B` over `A` is by definition the one given by `φ`
+      rfl
+  rw [← h, QuadraticMap.IsometryEquiv.map_app, scalarExtension_one_tmul]
+  -- again by definition of the algebra structure
+  rfl
 
 section Radical
 

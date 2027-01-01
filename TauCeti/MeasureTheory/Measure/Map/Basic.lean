@@ -20,10 +20,6 @@ A pushforward keeps the total mass of a measure, the image under `Subtype.val` o
 on compact sets is finite on the compact sets inside the subtype, and an injective map does not
 change the largest mass of a value of a function. The image in `ℂ` of a measure on `ℝ` is invariant
 under conjugation.
-
-If a transformation preserves the measure of measurable preimages, composing with it
-preserves the distribution of a measurable function when the composition is almost
-everywhere measurable.
 -/
 
 public section
@@ -36,17 +32,6 @@ namespace MeasureTheory.Measure
 theorem map_apply_univ {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     {μ : Measure α} {f : α → β} (hf : AEMeasurable f μ) : μ.map f univ = μ univ := by
   rw [map_apply_of_aemeasurable hf MeasurableSet.univ, preimage_univ]
-
-/-- A transformation `T` that preserves the measure of measurable preimages preserves
-the law of any measurable function `f` whose composition with `T` has an almost
-everywhere measurable representative `g`. The transformation itself need not be measurable. -/
-theorem map_eq_map_of_ae_eq_comp {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ : Measure α} {T : α → α} {f g : α → β}
-    (hT : ∀ s, MeasurableSet s → μ (T ⁻¹' s) = μ s) (hf : Measurable f) (hg : AEMeasurable g μ)
-    (he : g =ᵐ[μ] f ∘ T) : μ.map g = μ.map f := by
-  ext S hS
-  rw [map_apply_of_aemeasurable hg hS, map_apply hf hS, ← hT _ (hf hS)]
-  exact measure_congr (he.preimage S)
 
 /-- `Measure.map` takes the same value on two maps into the same space, on two measure spaces, if
 neither map is almost everywhere measurable: the same default Dirac mass for both. -/

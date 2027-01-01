@@ -25,7 +25,7 @@ The points of a discrete subgroup of a topological group form a locally finite f
 (`Subgroup.locallyFinite_singleton`), so a compact set meets only finitely many of them
 (`Subgroup.finite_preimage_coe_of_isCompact`), and it contains boundedly many points of each coset
 (`Subgroup.exists_forall_encard_smul_mem_le`).
-In a σ-compact topological group, every discrete subgroup is countable
+In a σ-compact `T₁` topological group, every discrete subgroup is countable
 (`Subgroup.countable_of_discreteTopology`).
 
 Conversely, discreteness of a subgroup `K` of a group with separately continuous multiplication
@@ -71,8 +71,6 @@ instance discreteTopology_subgroupOf (N : Subgroup G) : DiscreteTopology (Γ.sub
   .preimage_of_continuous_injective (Γ : Set G) continuous_subtypeVal Subtype.val_injective
 
 /-- The points of a discrete subgroup form a locally finite family in the ambient group. -/
-@[to_additive /-- The points of a discrete additive subgroup form a locally finite family in the
-ambient group. -/]
 theorem locallyFinite_singleton [IsTopologicalGroup G] :
     LocallyFinite fun γ : Γ ↦ ({(γ : G)} : Set G) := by
   have hd : IsDiscrete (Γ : Set G) := isDiscrete_iff_discreteTopology.mpr inferInstance
@@ -103,13 +101,13 @@ theorem exists_forall_encard_smul_mem_le [IsTopologicalGroup G] {K : Set G} (hK 
     (Γ.tendsto_coe_cofinite_of_isDiscrete (isDiscrete_iff_discreteTopology.mpr ‹_›))
   exact MulAction.exists_forall_encard_smul_mem_le hK
 
-/-- A discrete subgroup of a σ-compact topological group is countable. -/
-@[to_additive /-- A discrete additive subgroup of a σ-compact topological additive group is
+/-- A discrete subgroup of a σ-compact `T₁` topological group is countable. -/
+@[to_additive /-- A discrete additive subgroup of a σ-compact `T₁` topological additive group is
 countable. -/]
-theorem countable_of_discreteTopology [IsTopologicalGroup G] [SigmaCompactSpace G] :
+theorem countable_of_discreteTopology [IsTopologicalGroup G] [SigmaCompactSpace G] [T1Space G] :
     Countable Γ :=
-  Set.countable_univ_iff.mp
-    (Γ.locallyFinite_singleton.countable_univ fun _ ↦ Set.singleton_nonempty _)
+  have : SigmaCompactSpace Γ := Γ.isClosed_of_discreteTopology.sigmaCompactSpace
+  countable_of_Lindelof_of_discrete
 
 end Trace
 

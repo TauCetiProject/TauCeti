@@ -11,7 +11,7 @@ import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.ShiftedSolvability
 import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.VanishingMeanOscillation
 import TauCeti.Analysis.PDE.Regularity.Hessian.Shifted.Solvability
 import TauCeti.Analysis.Normed.Module.Ball
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 import TauCeti.MeasureTheory.Measure.Restrict
 
