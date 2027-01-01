@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.GroupTheory.Index.Inverse
+import TauCeti.GroupTheory.Index.Map
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
@@ -50,6 +51,8 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
 
 * `LinearMap.finiteIndex_range_of_injective`: the image of an injective map between finitely
   generated abelian groups of equal rank has finite index.
+* `LinearMap.finite_quotient_range_toMultiplicative_of_injective`: so the cokernel, written
+  multiplicatively, is finite.
 * `LinearMap.injective_of_finiteIndex_range`: conversely, a map from a finitely generated free
   abelian group to one of equal rank is injective if its image has finite index.
 * `LinearMap.exists_comp_eq_nsmul_id_of_injective`: an injective map between finitely generated
@@ -127,6 +130,15 @@ theorem finiteIndex_range_of_injective [Module.Finite ℤ N] {f : M →ₗ[ℤ] 
   -- The quotient module is by definition the quotient by the underlying additive subgroup.
   have : Finite (N ⧸ (range f).toAddSubgroup) := ‹Finite (N ⧸ range f)›
   exact AddSubgroup.finiteIndex_of_finite_quotient
+
+/-- The cokernel of an injective `ℤ`-linear map into a finitely generated abelian group of the same
+rank is finite. Here the cokernel is written multiplicatively, as for the characters of
+diagonalizable groups. -/
+theorem finite_quotient_range_toMultiplicative_of_injective [Module.Finite ℤ N] {f : M →ₗ[ℤ] N}
+    (hf : Function.Injective f) (hrank : Module.finrank ℤ M = Module.finrank ℤ N) :
+    Finite (Multiplicative N ⧸ f.toAddMonoidHom.toMultiplicative.range) := by
+  rw [AddMonoidHom.finite_quotient_range_toMultiplicative_iff, ← range_toAddSubgroup]
+  exact finiteIndex_range_of_injective hf hrank
 
 /-- A `ℤ`-linear map from a finitely generated free abelian group to an abelian group of the same
 rank is injective if its image has finite index. -/

@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import Mathlib.RingTheory.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
-import TauCeti.RingTheory.Finiteness.FiniteProjectiveDescent
 
 /-!
 # Smoothness descends along isogenies
@@ -50,13 +49,7 @@ theorem algebraSmooth (hf : IsIsogeny f) [Algebra.Smooth R K] [Algebra.FiniteTyp
   let := f.hom.toAlgHom.toAlgebra
   have : IsScalarTower R H K := .of_algebraMap_eq fun x ↦ (f.hom.toAlgHom.commutes x).symm
   have : Module.FaithfullyFlat H K := RingHom.faithfullyFlat_algebraMap_iff.mp hf.faithfullyFlat
-  -- The target is finitely presented, because `K` is a finite projective `H`-module.
-  have : Algebra.FinitePresentation H K := .of_restrict_scalars_finitePresentation R H K
   have : Module.Finite H K := hf.finite
-  have : Module.FinitePresentation H K := .of_finite_of_finitePresentation H K
-  have : Module.Projective H K := Module.Flat.projective_of_finitePresentation
-  have : Algebra.FinitePresentation R H :=
-    .of_finite_projective_of_faithfullyFlat (B := K)
-  exact .of_smooth_of_faithfullyFlat R H K
+  exact .of_finite_of_faithfullyFlat R H K
 
 end TauCeti.CommHopfAlgCat.IsIsogeny

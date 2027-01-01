@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Chain
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 
 import TauCeti.Data.Fin.VecNotation
+import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 
@@ -50,6 +51,9 @@ weight-space vectors.
   carries coroots to the coroots matched by the index bijection.
 * `RootPairing.Hom.bijective_weightMap_iff_coweightMap`: the weight map is bijective exactly when
   the coweight map is.
+* `RootPairing.Hom.injective_weightMap_of_finite_quotient_rootSpan`: a morphism of root data of the
+  same finite rank is injective on characters if the root lattice of the target has finite index in
+  the character lattice.
 * `RootPairing.Hom.isValuedIn`: the target root pairing takes values in any coefficient ring in
   which the source root pairing takes values. `RootPairing.Hom.isValuedIn_source` is the converse.
 * `RootPairing.Hom.pairingIn_indexEquiv`: the index bijection preserves pairings valued in a
@@ -264,6 +268,28 @@ theorem isReduced [P.IsReduced] : P₂.IsReduced := by
   · rw [← Hom.root_weightMap_apply P P₂ i f, hroot, map_neg, Hom.root_weightMap_apply P P₂ j f]
 
 end Injective
+
+/-- Let `f` be a morphism of root data of the same rank, where the character lattice of the source
+is finitely generated. Then `f` is injective on characters if the root lattice of the target has
+finite index in the character lattice, for instance if the target is semisimple
+(`RootPairing.finite_quotient_rootSpan_of_corootKer_eq_bot`). The source need not be assumed
+semisimple. -/
+theorem injective_weightMap_of_finite_quotient_rootSpan {M N M₂ N₂ : Type*} [AddCommGroup M]
+    [AddCommGroup N] [AddCommGroup M₂] [AddCommGroup N₂] {P : RootPairing ι ℤ M N}
+    {P₂ : RootPairing ι₂ ℤ M₂ N₂} (f : P.Hom P₂) [Module.Finite ℤ M]
+    (hrank : Module.finrank ℤ M = Module.finrank ℤ M₂) (h : Finite (M₂ ⧸ P₂.rootSpan ℤ)) :
+    Injective f.weightMap := by
+  have : Module.IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
+  have hle : P₂.rootSpan ℤ ≤ LinearMap.range f.weightMap := by
+    rw [rootSpan, Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    exact ⟨P.root (f.indexEquiv.symm i), by
+      rw [f.root_weightMap_apply P P₂, _root_.Equiv.apply_symm_apply]⟩
+  -- The quotient module is by definition the quotient by the underlying additive subgroup.
+  have : Finite (M₂ ⧸ (P₂.rootSpan ℤ).toAddSubgroup) := h
+  have : (P₂.rootSpan ℤ).toAddSubgroup.FiniteIndex := AddSubgroup.finiteIndex_of_finite_quotient
+  exact LinearMap.injective_of_finiteIndex_range
+    (AddSubgroup.finiteIndex_of_le (Submodule.toAddSubgroup_mono hle)) hrank
 
 section Chain
 

@@ -19,6 +19,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Generation
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
 /-!
 # Central quotients of the Chevalley group schemes over `ℤ`

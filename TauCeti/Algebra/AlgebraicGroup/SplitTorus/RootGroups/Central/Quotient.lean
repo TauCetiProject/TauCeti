@@ -22,7 +22,7 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Reductive
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
-import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
+import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.RingTheory.Idempotents.Connected.Geometric
 
@@ -205,7 +205,7 @@ given by `φ`. It is a split group with root datum `Q` (`centralQuotientTorus`,
 `centralQuotientRootGroups`). -/
 noncomputable def centralQuotient : FiniteTypeCommHopfAlgCat.{u, u} R :=
   ⟨coinvariants (D.isCentral_torusKernel hconn φ).isNormal,
-    have := φ.finite_quotient_range_weightMap hφ rfl
+    have := LinearMap.finite_quotient_range_toMultiplicative_of_injective hφ rfl
     have : Algebra.FinitePresentation R (T.torusKernel φ).coinvariants := inferInstance
     inferInstanceAs (Algebra.FiniteType R (T.torusKernel φ).coinvariants)⟩
 
@@ -228,7 +228,7 @@ theorem centralQuotientι_def : D.centralQuotientι hconn φ hφ =
 
 /-- **The projection onto the central quotient is a central isogeny.** -/
 theorem isCentralIsogeny_centralQuotientι : IsCentralIsogeny (D.centralQuotientι hconn φ hφ) :=
-  have := φ.finite_quotient_range_weightMap hφ rfl
+  have := LinearMap.finite_quotient_range_toMultiplicative_of_injective hφ rfl
   isCentralIsogeny_coinvariantsι_of_finite (D.isCentral_torusKernel hconn φ)
 
 /-- The kernel of the projection onto the central quotient is the kernel of the homomorphism of
@@ -236,7 +236,7 @@ tori. -/
 @[simp]
 theorem kernelHopfIdeal_centralQuotientι :
     kernelHopfIdeal (D.centralQuotientι hconn φ hφ) = T.torusKernel φ :=
-  have := φ.finite_quotient_range_weightMap hφ rfl
+  have := LinearMap.finite_quotient_range_toMultiplicative_of_injective hφ rfl
   kernelHopfIdeal_coinvariantsι_of_finite (D.isCentral_torusKernel hconn φ).isNormal
 
 /-- **The sequence `1 → Z → G → G' → 1` is exact**, for the diagonalizable group `Z` with character
@@ -245,7 +245,7 @@ theorem isShortExact_centralQuotientι :
     IsShortExact (D.centralQuotientι hconn φ hφ) (_root_.CommHopfAlgCat.ofHom
       (T.coordinateMap.hom.diagonalizableKernelMap
         φ.weightMap.toAddMonoidHom.toMultiplicative)) :=
-  have := φ.finite_quotient_range_weightMap hφ rfl
+  have := LinearMap.finite_quotient_range_toMultiplicative_of_injective hφ rfl
   T.coordinateMap.hom.isShortExact_coinvariantsι_diagonalizableKernelMap T.surjective _
     (D.isCentral_torusKernel hconn φ).isNormal
 
