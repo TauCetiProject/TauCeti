@@ -117,6 +117,7 @@ original number; this builds unit parameters from positive reals.
 * `Real.sqrt_div_le_sqrt_div_add_sqrt_div`: dividing by `p ≥ 0` preserves a square-root triangle
   inequality `√x ≤ √a + √b`.
 * `Real.inv_sqrt_pow_mul_pow`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `0 < a` and `2p ≤ n`.
+* `Real.one_div_mul_inv_sqrt_mul_sq`: `1 / (c * (√(c * a))⁻¹ ^ 2) = a` for `c ≠ 0`, `0 ≤ c * a`.
 * `Real.map_inv_sqrt_sq_mul`: a ring homomorphism `f` out of `ℝ` satisfies `f (√a)⁻¹ ^ 2 * f a = 1`.
 * `Real.sqrt_pow`: `√(x ^ n) = √x ^ n` for `0 ≤ x`.
 * `Real.sqrt_sqrt_pow_four`: `√(√x) ^ 4 = x` for `0 ≤ x`.
@@ -501,6 +502,12 @@ theorem inv_sqrt_pow_mul_pow {a : ℝ} (ha : 0 < a) {n p : ℕ} (h : 2 * p ≤ n
 /-- `(√a)⁻¹ ^ 2 * a = 1` for `0 < a`. -/
 theorem inv_sqrt_sq_mul {a : ℝ} (ha : 0 < a) : (√a)⁻¹ ^ 2 * a = 1 := by
   simpa using inv_sqrt_pow_mul_pow ha (n := 2) (p := 1) le_rfl
+
+/-- For `c ≠ 0` and `0 ≤ c * a`, the scale `s = (√(c * a))⁻¹` satisfies `1 / (c * s ^ 2) = a`. At
+`c = 2` this is the rate `a` of the Gaussian factor `exp (-x ^ 2 / (2 * s ^ 2))`. -/
+theorem one_div_mul_inv_sqrt_mul_sq {c a : ℝ} (hc : c ≠ 0) (h : 0 ≤ c * a) :
+    1 / (c * (√(c * a))⁻¹ ^ 2) = a := by
+  rw [inv_pow, sq_sqrt h, one_div, mul_inv, inv_inv, inv_mul_cancel_left₀ hc]
 
 /-- Scaling a centred average of `n` reals by `√n` gives their normalised centred sum:
 `√n (n⁻¹ ∑ᵢ yᵢ - c) = (√n)⁻¹ ∑ᵢ (yᵢ - c)`. Both sides vanish for `n = 0`. -/
