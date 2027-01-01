@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Basic
 public import TauCeti.RepresentationTheory.Cyclic.CharacterGroup
+public import TauCeti.RepresentationTheory.Smooth.Averaging.BaseChange
 import TauCeti.Algebra.Coalgebra.GroupLike.Finite
 import TauCeti.GroupTheory.GroupAction.Period
 import TauCeti.LinearAlgebra.Contraction.FractionRing
@@ -47,6 +48,9 @@ group, see `TauCeti.MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresenta
   action on characters.
 * `TauCeti.mem_invariants_rationalCocharacterRepresentation_iff`: a rational cocharacter is
   invariant exactly when pairing with it is a `Γ`-invariant function on `X(T)`.
+* `TauCeti.dualTensorHom_rationalAverage_cocharacterRepresentation_mk`: if `Γ` is finite, the
+  average of a cocharacter `λ` over `Γ` pairs with a character `χ` as the average of the integers
+  `⟨λ, γ χ⟩`.
 * `TauCeti.MultiplicativeType.rationalCocharacterRepresentation_cocharacterAverage`: averages are
   invariant under `σ`; `TauCeti.MultiplicativeType.dualTensorHom_cocharacterAverage_smul`: so are
   their pairings with the characters.
@@ -139,6 +143,18 @@ theorem mem_invariants_rationalCocharacterRepresentation_iff
     Representation.mem_invariants_dual_tprod_iff (dualTensorHom_injective_of_isFractionRing _ _ _)]
   simp only [Representation.trivial_apply, Representation.ofMulDistribMulAction_apply_apply,
     Additive.forall, toMul_ofMul]
+
+/-- **The pairing of a Galois average with characters.** If `Γ` is finite, the average of a
+cocharacter `λ` over `Γ` pairs with a character `χ` as the average of the integers `⟨λ, γ χ⟩`. -/
+theorem dualTensorHom_rationalAverage_cocharacterRepresentation_mk [Fintype (L ≃ₐ[k] L)]
+    (l : CocharacterGroup k L H) (χ : CharacterGroup k L H) :
+    dualTensorHom ℤ _ ℚ ((cocharacterRepresentation k L H).rationalAverage
+        (Coinvariants.mk _ l)) (.ofMul χ) =
+      (∑ γ : L ≃ₐ[k] L, l (.ofMul (γ • χ)) : ℤ) / Nat.card (L ≃ₐ[k] L) := by
+  have h := (ofMulDistribMulAction (L ≃ₐ[k] L)
+    (CharacterGroup k L H)).dualTensorHom_rationalAverage_mk l (.ofMul χ)
+  rw [← cocharacterRepresentation_def] at h
+  simpa only [ofMulDistribMulAction_apply_apply, toMul_ofMul] using h
 
 /-! ### The action of an automorphism on cocharacters, and averages -/
 
