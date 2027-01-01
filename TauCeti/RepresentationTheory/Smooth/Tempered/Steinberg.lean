@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.GeneralizedSteinberg
 public import TauCeti.RepresentationTheory.Smooth.Tempered.Basic
 import TauCeti.NumberTheory.LocalField.SteinbergCharacter
 import TauCeti.RepresentationTheory.Smooth.GeneralizedSteinberg.GeneralLinear
-import TauCeti.RepresentationTheory.Smooth.Jacquet.Steinberg.Normalized
+import TauCeti.RepresentationTheory.Smooth.Jacquet.Steinberg.Exponent
 
 /-!
 # The Steinberg representation of `GL₂` is tempered
@@ -56,17 +56,9 @@ theorem satisfiesStrictCasselmanCriterion_generalizedSteinberg_empty :
       HasFiniteProjectiveInvariants.finite_invariants U hU (hasUnitProOrder_of_algebra ℚ)⟩,
     (hasIotaUnitaryCentralCharacter_iff _ _ _).2 ⟨1, fun z v ↦ by simp, by simp⟩,
     fun r b χ hχ a ha ha' ↦ ?_⟩
-  have hlt : blockScalarModulus F b a < 1 := by
-    rw [mem_blockCompactModCenter_iff] at ha'
-    push Not at ha'
-    obtain ⟨i, j, hij⟩ := ha'
-    have hb : b i ≠ b j := fun h ↦ hij (by rw [h])
-    obtain h | h := hb.lt_or_gt
-    · exact blockScalarModulus_lt_one ha h ((mem_blockNegativeCone_iff.1 ha _ _ h).lt_of_ne hij)
-    · exact blockScalarModulus_lt_one ha h
-        ((mem_blockNegativeCone_iff.1 ha _ _ h).lt_of_ne hij.symm)
   have h : blockScalarModulus F b a ^ 2 < blockScalarModulus F b a :=
-    pow_lt_self_of_lt_one₀ (blockScalarModulus_pos a) hlt one_lt_two
+    pow_lt_self_of_lt_one₀ (blockScalarModulus_pos a)
+      (blockScalarModulus_lt_one_of_notMem_blockCompactModCenter ha ha') one_lt_two
   rw [(isBlockExponent_generalizedSteinberg_empty_iff (q := Units.mk0 _ hq0) rfl).1 hχ,
     MonoidHom.comp_apply, val_blockModulusChar_blockScalar rfl, Complex.norm_nnratCast]
   exact_mod_cast h

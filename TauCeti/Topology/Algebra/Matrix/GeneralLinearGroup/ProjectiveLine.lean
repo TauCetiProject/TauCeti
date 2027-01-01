@@ -5,19 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSystem
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjectiveLine
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 /-!
 # The big cell of the projective line is open
 
-Let `F` be a topological field, `B` the upper triangular subgroup of `GL₂(F)`, `N` the upper
-unitriangular subgroup and `w` the Weyl element. By the Bruhat decomposition the flag variety
+Let `F` be a Hausdorff topological field, `B` the upper triangular subgroup of `GL₂(F)`, `N` the
+upper unitriangular subgroup and `w` the Weyl element. By the Bruhat decomposition the flag variety
 `GL₂(F) ⧸ B`, which is the projective line over `F`, is the disjoint union of the base point `B`
 and of the orbit `N w B`, on which `N` acts simply transitively
 (`TauCeti.GL2Borel.range_quotientMk_mul_gl2WeylElement`,
@@ -28,6 +26,8 @@ and of the orbit `N w B`, on which `N` acts simply transitively
 
 * `TauCeti.GL2Borel.isOpenEmbedding_quotientMk_mul_gl2WeylElement`: `n ↦ n w B` is an open
   embedding.
+* `TauCeti.isClosed_glTitsSystem_one_standardParabolic_empty`: the instance that `B`, as a standard
+  parabolic subgroup of the Tits system, is closed.
 
 ## References
 
@@ -39,20 +39,28 @@ public section
 
 open Matrix Topology
 
-namespace TauCeti.GL2Borel
+namespace TauCeti
 
-/-- **The big cell of the projective line is open**, and `n ↦ n w B` is a homeomorphism of the
-upper unitriangular subgroup onto it. -/
+/-- The upper triangular subgroup of `GL₂(F)`, as the standard parabolic subgroup `P_∅` of the Tits
+system, is closed. So the projective line `GL₂(F) ⧸ P_∅` is Hausdorff. -/
+instance isClosed_glTitsSystem_one_standardParabolic_empty (F : Type*) [Field F]
+    [TopologicalSpace F] [T1Space F] :
+    IsClosed ((glTitsSystem F 1).standardParabolic ∅ : Set (GL (Fin 2) F)) := by
+  rw [glTitsSystem_one_standardParabolic_empty]
+  exact isClosed_upperTriangularGroup (Fin 2) F
+
+namespace GL2Borel
+
+/-- **The big cell of the projective line** over a Hausdorff topological field **is open**, and
+`n ↦ n w B` is a homeomorphism of the upper unitriangular subgroup onto it. -/
 theorem isOpenEmbedding_quotientMk_mul_gl2WeylElement {F : Type*} [Field F] [TopologicalSpace F]
     [IsTopologicalDivisionRing F] [T1Space F] :
     IsOpenEmbedding fun n : unitriangularSubgroup (id : Fin 2 → Fin 2) F ↦
       ((n * GL2WeylElement F : GL (Fin 2) F) : GL (Fin 2) F ⧸ GL2Borel F) := by
   classical
   -- The inverse of the coordinate `n ↦ n₀₁` on the upper unitriangular subgroup.
-  let c (t : F) : unitriangularSubgroup (id : Fin 2 → Fin 2) F := ⟨
-    GeneralLinearGroup.upperRightHom t,
-    (unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono strictMono_id).ge
-      (UpperUnitriangularGroup.upperRightHom_mem_upperUnitriangularGroup t)⟩
+  let c (t : F) : unitriangularSubgroup (id : Fin 2 → Fin 2) F :=
+    ⟨GeneralLinearGroup.upperRightHom t, upperRightHom_mem_unitriangularSubgroup t⟩
   have hc : Continuous c := GeneralLinearGroup.continuous_upperRightHom.subtype_mk _
   have hmk (t : F) : ((c t * GL2WeylElement F : GL (Fin 2) F) : GL (Fin 2) F ⧸ GL2Borel F) =
       (quotientEquivOnePoint F).symm t := (quotientEquivOnePoint_symm_coe F t).symm
@@ -80,4 +88,6 @@ theorem isOpenEmbedding_quotientMk_mul_gl2WeylElement {F : Type*} [Field F] [Top
       exact ⟨h0, hU⟩
   · exact (hmk _).trans (by rw [hg, ite_eq_right h0])
 
-end TauCeti.GL2Borel
+end GL2Borel
+
+end TauCeti

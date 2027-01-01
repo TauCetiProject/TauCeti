@@ -542,8 +542,6 @@ field in which `GL₂(𝒪[F])` has invertible pro-order. -/
 theorem isIrreducible_generalizedSteinberg_empty (hK : HasUnitProOrder k 𝓚) :
     (𝓢t).IsIrreducible := by
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
-  have := Subgroup.compactSpace_quotient_of_le
-    ((glTitsSystem F 1).subgroupB_le_standardParabolic ∅)
   have hB (g : GL (Fin 2) F) := mem_glTitsSystem_one_standardParabolic_empty_iff (g := g)
   -- The inverse image of a nonzero subrepresentation in the functions on the projective line
   -- contains the constants and a nonconstant function, so it is everything.

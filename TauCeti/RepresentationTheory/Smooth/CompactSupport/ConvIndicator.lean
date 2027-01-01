@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
+import TauCeti.RepresentationTheory.Smooth.CompactSupport.Quotient
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
@@ -36,9 +36,6 @@ locally profinite group, every test function is of the form `a ⋆ 1_U` for some
 
 ## Main results
 
-* `TauCeti.compactlySupportedRep_ofQuotient`: the map from finitely supported functions on `G ⧸ U`
-  to test functions on `G` commutes with left translation;
-  `TauCeti.compactlySupportedRightRep_ofQuotient`: its values are fixed by right translation by `U`.
 * `TauCeti.coe_convIndicator`: `a ⋆ 1_U = ∑ c_b 1_{bU}`.
 * `TauCeti.convIndicator_apply`: `(a ⋆ 1_U)(x)` is the sum of the coefficients of `a` over `xU`.
 * `TauCeti.convIndicator_single`, `TauCeti.convIndicator_single_apply`: `(c b) ⋆ 1_U` is the
@@ -90,29 +87,6 @@ variable {R G : Type*} [Group G] [TopologicalSpace G]
 section Semiring
 
 variable [IsTopologicalGroup G] [Semiring R]
-
-/-- Left translation by `g` of the test function attached to a finitely supported function on
-`G ⧸ U` is translation by `g` on `G ⧸ U`. -/
-theorem compactlySupportedRep_ofQuotient {M : Type*} [AddCommMonoid M] [Module R M]
-    {U : OpenSubgroup G} (hU : IsCompact (U : Set G)) (g : G) (φ : G ⧸ (U : Subgroup G) →₀ M) :
-    compactlySupportedRep R G G M g (compactlySupported.ofQuotient R U hU φ) =
-      compactlySupported.ofQuotient R U hU (φ.mapDomain (g • ·)) := by
-  ext x
-  have h := Finsupp.mapDomain_apply_of_injective (MulAction.injective g) φ
-    (g⁻¹ • (x : G ⧸ (U : Subgroup G)))
-  rw [smul_inv_smul] at h
-  rw [compactlySupportedRep_apply_coe, compactlySupported.ofQuotient_apply,
-    compactlySupported.ofQuotient_apply, h, MulAction.Quotient.smul_coe]
-
-/-- The test function attached to a finitely supported function on `G ⧸ U` is fixed by right
-translation by `U`. -/
-theorem compactlySupportedRightRep_ofQuotient {M : Type*} [AddCommMonoid M] [Module R M]
-    {U : OpenSubgroup G} (hU : IsCompact (U : Set G)) {u : G} (hu : u ∈ U)
-    (φ : G ⧸ (U : Subgroup G) →₀ M) :
-    compactlySupportedRightRep R G M u (compactlySupported.ofQuotient R U hU φ) =
-      compactlySupported.ofQuotient R U hU φ :=
-  compactlySupported.ext fun x ↦ (compactlySupportedRightRep_apply_coe u _ x).trans <|
-    (compactlySupported.mem_range_ofQuotient_iff hU).1 ⟨φ, rfl⟩ u hu x
 
 variable (R) in
 /-- **The test function `a ⋆ 1_U`** of an element `a = ∑ c_b b` of the group algebra `R[G]`, for a
@@ -299,29 +273,23 @@ variable (R U hU) in
 coset `g U` to its indicator `1_{gU}`. -/
 def cosetIndicator :
     Representation.IntertwiningMap (Representation.ofMulAction R G (G ⧸ (U : Subgroup G)))
-      (compactlySupportedRep R G G R) :=
-  (compactlySupportedRep R G G R).cosetLift U (convIndicator R U hU 1)
-    le_stabilizer_convIndicator_one
+      (compactlySupportedRep R G G R) where
+  toLinearMap := compactlySupported.ofQuotient R U hU ∘ₗ (coeffLinearEquiv R).toLinearMap
+  isIntertwining' g := LinearMap.ext fun x ↦ by
+    have hx : (Representation.ofMulAction R G (G ⧸ (U : Subgroup G)) g x).coeff =
+        x.coeff.mapDomain (g • ·) := by
+      simp [Representation.ofMulAction_def]
+    simp [hx]
 
 /-- The value of the image of `x ∈ R[G ⧸ U]` at `y` is the coefficient of `x` at `y U`. -/
 @[simp]
 theorem cosetIndicator_apply (x : R[G ⧸ (U : Subgroup G)]) (y : G) :
-    (cosetIndicator R U hU x : LocallyConstant G R) y = x.coeff (y : G ⧸ (U : Subgroup G)) := by
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x x' hx hx' => simp [hx, hx']
-  | single q c =>
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    rw [cosetIndicator, Representation.cosetLift_single, ← convIndicator_single_mul, mul_one,
-      convIndicator_apply]
-    simp [Finsupp.mapDomain_single]
+    (cosetIndicator R U hU x : LocallyConstant G R) y = x.coeff (y : G ⧸ (U : Subgroup G)) :=
+  compactlySupported.ofQuotient_apply hU x.coeff y
 
 /-- **`R[G ⧸ U]` embeds into the test functions**, the coset `g U` going to its indicator. -/
-theorem cosetIndicator_injective : Function.Injective (cosetIndicator R U hU) := by
-  intro x x' h
-  ext q
-  obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
-  rw [← cosetIndicator_apply (hU := hU), ← cosetIndicator_apply (hU := hU), h]
+theorem cosetIndicator_injective : Function.Injective (cosetIndicator R U hU) :=
+  (compactlySupported.ofQuotient_injective hU).comp (coeffLinearEquiv R).injective
 
 /-- The coset function `∑ c_b [bU]` of `a = ∑ c_b b` goes to the test function `a ⋆ 1_U`. -/
 @[simp]
@@ -340,12 +308,8 @@ theorem mem_range_cosetIndicator_iff {f : compactlySupported R G R} :
       ∀ x, (f : LocallyConstant G R) (x * u) = (f : LocallyConstant G R) x := by
     simp only [Subtype.ext_iff, LocallyConstant.ext_iff, compactlySupportedRightRep_apply_coe]
   simp only [h]
-  refine ⟨?_, fun hf ↦ ?_⟩
-  · rintro ⟨x, rfl⟩ u hu y
-    rw [Representation.IntertwiningMap.toLinearMap_apply, cosetIndicator_apply,
-      cosetIndicator_apply, QuotientGroup.mk_mul_of_mem y hu]
-  · obtain ⟨a, rfl⟩ := (mem_range_convIndicator_iff (hU := hU)).2 hf
-    exact ⟨_, cosetIndicator_mapDomain a⟩
+  rw [cosetIndicator, LinearMap.range_comp_of_range_eq_top _ (coeffLinearEquiv R).range,
+    compactlySupported.mem_range_ofQuotient_iff]
 
 end CommSemiring
 

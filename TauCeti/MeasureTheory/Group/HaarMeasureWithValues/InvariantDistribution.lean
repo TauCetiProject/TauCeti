@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
 public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Dual
 public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Translation
 public import TauCeti.RepresentationTheory.Dual
-import TauCeti.RepresentationTheory.Smooth.CompactSupport.ConvIndicator
+import TauCeti.RepresentationTheory.Smooth.CompactSupport.Quotient
 
 /-!
 # Haar measures are the invariant distributions
@@ -184,28 +184,6 @@ section Coinvariants
 variable [CommRing A] [AddCommGroup M] [Module A M] [IsTopologicalGroup G]
   {U₀ : OpenSubgroup G}
 
-/-- Modulo translations, a test function invariant under right translation by a compact open
-subgroup `W` is the function supported on `W` whose value there is the sum of its values on the
-cosets of `W`. -/
-private theorem ofQuotient_sub_single_mem_coinvariantsKer (W : OpenSubgroup G)
-    (hW : IsCompact (W : Set G)) (φ : G ⧸ (W : Subgroup G) →₀ M) :
-    compactlySupported.ofQuotient A W hW
-        (φ - .single ((1 : G) : G ⧸ (W : Subgroup G)) (φ.sum fun _ m ↦ m)) ∈
-      Representation.Coinvariants.ker (compactlySupportedRep A G G M) := by
-  -- The function is additive in `φ`, so it suffices to consider the indicator of one coset `g W`.
-  induction φ using Finsupp.induction_linear with
-  | zero => simp
-  | add φ ψ hφ hψ =>
-    convert Submodule.add_mem _ hφ hψ using 1
-    rw [Finsupp.sum_add_index' (fun _ ↦ rfl) fun _ _ _ ↦ rfl, Finsupp.single_add,
-      add_sub_add_comm, map_add]
-  | single q m =>
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    convert Representation.Coinvariants.sub_mem_ker (ρ := compactlySupportedRep A G G M) g
-      (compactlySupported.ofQuotient A W hW (.single ((1 : G) : G ⧸ (W : Subgroup G)) m)) using 1
-    rw [Finsupp.sum_single_index rfl, map_sub, compactlySupportedRep_ofQuotient,
-      Finsupp.mapDomain_single, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
-
 /-- **The coinvariants of test functions.** Let `μ` be a Haar measure for which a compact open
 subgroup has unit volume. A test function with values in an `A`-module has integral `0` if and only
 if it is a sum of differences `g • f - f` of a test function `f` and a left translate of it. -/
@@ -229,10 +207,10 @@ theorem ker_integral_eq_coinvariantsKer (μ : HaarMeasureWithValues A G)
   refine le_antisymm (fun f hf ↦ ?_) (Submodule.span_le.2 ?_)
   · obtain ⟨W, hW, φ, hμW, rfl⟩ := key f
     rw [LinearMap.mem_ker, integral_ofQuotient, hμW.smul_eq_zero] at hf
-    simpa [hf] using ofQuotient_sub_single_mem_coinvariantsKer (A := A) W hW φ
+    simpa [hf] using ofQuotient_sub_single_mem_coinvariantsKer (R := A) hW φ
   · rintro _ ⟨⟨g, f⟩, rfl⟩
     obtain ⟨W, hW, φ, -, rfl⟩ := key f
-    simp [compactlySupportedRep_ofQuotient, integral_ofQuotient, Finsupp.sum_mapDomain_index]
+    simp [Finsupp.sum_mapDomain_index]
 
 end Coinvariants
 

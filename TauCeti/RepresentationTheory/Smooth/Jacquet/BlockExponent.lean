@@ -139,9 +139,7 @@ theorem isBlockExponent_const [Nontrivial V] {ω : Fˣ →* kˣ}
     (hω : ∀ z v, ρ (GeneralLinearGroup.scalar m z) v = (ω z : k) • v) (x : α) :
     IsBlockExponent ρ (fun _ ↦ x) (ω.comp (Pi.evalMonoidHom _ x)) := by
   have := isTrivial_comp_ker_diagBlocks_const (ρ := ρ) x
-  refine isJacquetExponent_of_apply_eq_smul fun u v ↦ ?_
-  rw [MonoidHom.comp_apply, Subgroup.subtype_apply, coe_blockScalar, diagGL_const, hω,
-    MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
+  exact isJacquetExponent_of_apply_eq_smul fun u v ↦ by simp [diagGL_const, hω]
 
 /-- **The central character is the only exponent along a constant ranking**: if the scalar matrices
 act on a torsion-free module `V ≠ 0` over a domain through `ω`, then `u ↦ ω (u x)` is the only
@@ -152,10 +150,8 @@ theorem isBlockExponent_const_iff [IsDomain k] [Module.IsTorsionFree k V] [Nontr
   have := isTrivial_comp_ker_diagBlocks_const (ρ := ρ) x
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   rw [isBlockExponent_def]
-  refine isJacquetExponent_iff_eq_of_ker_eq (f := LinearMap.id) (DFunLike.ne_iff.2 ⟨v, hv⟩)
-    (by rw [LinearMap.ker_id, coinvariantsKer_eq_bot]) fun u v ↦ ?_
-  rw [MonoidHom.comp_apply, Subgroup.subtype_apply, coe_blockScalar, diagGL_const,
-    LinearMap.id_apply, LinearMap.id_apply, hω, MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
+  exact isJacquetExponent_iff_eq_of_ker_eq (f := LinearMap.id) (DFunLike.ne_iff.2 ⟨v, hv⟩)
+    (by rw [LinearMap.ker_id, coinvariantsKer_eq_bot]) fun u v ↦ by simp [diagGL_const, hω]
 
 /-- **Free extension of scalars preserves and reflects exponents**: a character `χ` with values in
 the base ring is an exponent of `ρ` exactly when it is one of `L ⊗ ρ`. -/

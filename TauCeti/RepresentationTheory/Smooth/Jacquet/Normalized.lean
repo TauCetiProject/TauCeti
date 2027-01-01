@@ -37,6 +37,7 @@ are inverse to each other, so **normalized Frobenius reciprocity** holds:
 ## Main definitions
 
 * `TauCeti.SmoothRep.normalizedJacquetFunctor`: the functor `V ↦ δ_P^{-1/2} ⊗ V_N`.
+* `TauCeti.SmoothRep.normalizedJacquetMk`: the projection of `V` onto its normalized Jacquet module.
 * `TauCeti.SmoothRep.twistedJacquetAdjunction`: Frobenius reciprocity for parabolic induction
   twisted by any smooth character of `P` that is trivial on `N`.
 * `TauCeti.SmoothRep.normalizedJacquetAdjunction`: normalized Frobenius reciprocity, as an
@@ -222,6 +223,43 @@ theorem normalizedJacquetFunctor_map_hom_hom_apply_mk (ι : M →ₜ* P) {V W : 
     ((Subgroup.isSmoothCharacter_modulusChar hP hq h r).comp ι.continuous).inv
       ((jacquetFunctor A (N.subgroupOf P) ι).map f) _).trans
         (jacquetFunctor_map_hom_hom_apply_mk (N.subgroupOf P) ι f v)
+
+/-- The projection of a smooth representation `V` of `P` onto its normalized Jacquet module. It
+commutes with the action of `M`, if the action on `V` is twisted by `δ_P^{-1/2}`. -/
+noncomputable def normalizedJacquetMk (ι : M →ₜ* P) (V : SmoothRep.{w} A P) :
+    IntertwiningMap
+      (charTwist ((N.modulusChar hP hq h r).comp (ι : M →* P))⁻¹ (V.obj.ρ.comp (ι : M →* P)))
+      ((normalizedJacquetFunctor A ι hP hq h r).obj V).obj.ρ where
+  toLinearMap := Coinvariants.mk (V.obj.ρ.comp (N.subgroupOf P).subtype)
+  -- The space of the normalized Jacquet module is the space of coinvariants by definition only, so
+  -- the equations are composed as terms and not by `rw`.
+  isIntertwining' m := LinearMap.ext fun v ↦
+    (congrArg _ (charTwist_apply_apply _ _ m v)).trans <|
+      (map_smul (Coinvariants.mk (V.obj.ρ.comp (N.subgroupOf P).subtype)) _ _).trans
+        (normalizedJacquetFunctor_obj_obj_ρ_apply_mk hP hq h r ι V m v).symm
+
+/-- The projection onto the normalized Jacquet module sends `v` to its class. This is not a `simp`
+lemma, because `simp` unfolds the composite functor in the type of the left side. -/
+theorem normalizedJacquetMk_apply (ι : M →ₜ* P) (V : SmoothRep.{w} A P) (v : V.obj) :
+    normalizedJacquetMk hP hq h r ι V v =
+      Coinvariants.mk (V.obj.ρ.comp (N.subgroupOf P).subtype) v :=
+  (rfl)
+
+/-- The projection onto the normalized Jacquet module is surjective. -/
+theorem normalizedJacquetMk_surjective (ι : M →ₜ* P) (V : SmoothRep.{w} A P) :
+    Function.Surjective (normalizedJacquetMk hP hq h r ι V) := fun x ↦ by
+  obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ x
+  exact ⟨v, normalizedJacquetMk_apply hP hq h r ι V v⟩
+
+/-- The kernel of the projection onto the normalized Jacquet module is spanned by the vectors
+`n v - v`, for `n ∈ N ∩ P`. -/
+theorem mem_ker_normalizedJacquetMk_iff {ι : M →ₜ* P} {V : SmoothRep.{w} A P} {v : V.obj} :
+    v ∈ (normalizedJacquetMk hP hq h r ι V).ker ↔
+      v ∈ Coinvariants.ker (V.obj.ρ.comp (N.subgroupOf P).subtype) := by
+  rw [IntertwiningMap.mem_ker, normalizedJacquetMk_apply]
+  -- As above, the space of the normalized Jacquet module is the space of coinvariants by definition
+  -- only, so this is not a `rw`.
+  exact Coinvariants.mk_eq_zero _
 
 /-- **The normalized Jacquet functor is exact** if the unnormalised Jacquet functor is: it preserves
 homology. -/

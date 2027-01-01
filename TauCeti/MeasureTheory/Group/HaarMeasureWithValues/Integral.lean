@@ -84,6 +84,7 @@ theorem integral_eq_smul_sum [IsTopologicalGroup G] (U : OpenSubgroup G)
 
 /-- The integral of the test function attached to a finitely supported function `φ` on `G ⧸ U` is
 `μ(U)` times the sum of the values of `φ`. -/
+@[simp]
 theorem integral_ofQuotient [IsTopologicalGroup G] (U : OpenSubgroup G)
     (hU : IsCompact (U : Set G)) (φ : G ⧸ (U : Subgroup G) →₀ M) :
     μ.integral (compactlySupported.ofQuotient A U hU φ) =

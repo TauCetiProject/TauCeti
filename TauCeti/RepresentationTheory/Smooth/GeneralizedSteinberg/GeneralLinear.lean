@@ -43,7 +43,7 @@ theorem generalizedSteinberg_glTitsSystem_scalar_apply {R F M : Type*} [Ring R] 
   refine generalizedSteinberg_apply_of_mem_normalCore (Subgroup.center_inf_le_normalCore _
     ⟨GeneralLinearGroup.center_eq_range_scalar.ge ⟨z, rfl⟩,
       subgroupB_le_standardParabolic _ J ?_⟩) v
-  rw [glTitsSystem_subgroupB, UpperTriangularGroup.mem_iff]
-  exact blockTriangular_diagonal _
+  rw [glTitsSystem_subgroupB, ← diagGL_const]
+  exact diagGL_mem_upperTriangularGroup _
 
 end TauCeti.TitsSystem

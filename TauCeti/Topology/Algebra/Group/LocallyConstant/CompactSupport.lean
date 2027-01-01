@@ -231,6 +231,13 @@ theorem compactlySupported.ofQuotient_apply {U : OpenSubgroup G} (hU : IsCompact
     (ofQuotient R U hU φ : LocallyConstant G M) x = φ x := by
   simp [ofQuotient]
 
+/-- The value at `g * x` of the test function attached to `φ` is the value of `φ` at the translate
+by `g` of the coset `x U`. -/
+theorem compactlySupported.ofQuotient_apply_mul {U : OpenSubgroup G} (hU : IsCompact (U : Set G))
+    (φ : G ⧸ (U : Subgroup G) →₀ M) (g x : G) :
+    (ofQuotient R U hU φ : LocallyConstant G M) (g * x) = φ (g • (x : G ⧸ (U : Subgroup G))) := by
+  rw [ofQuotient_apply, MulAction.Quotient.smul_mk, smul_eq_mul]
+
 /-- A finitely supported function on `G ⧸ U` is determined by its test function on `G`. -/
 theorem compactlySupported.ofQuotient_injective {U : OpenSubgroup G} (hU : IsCompact (U : Set G)) :
     Injective (ofQuotient R (M := M) U hU) :=

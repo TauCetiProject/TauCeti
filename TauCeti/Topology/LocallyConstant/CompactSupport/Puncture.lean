@@ -11,7 +11,7 @@ import TauCeti.Topology.LocallyConstant.CompactSupport.OpenClosed
 /-!
 # Locally constant functions modulo constants on a one-point compactification
 
-Let `X` be a compact Hausdorff space, `o` a point of `X`, and `j : Y → X` an open embedding with
+Let `X` be a compact Hausdorff space, `o` a point of `X`, and `j : Y → X` an embedding with
 image the complement of `o`, so that `X` is the one-point compactification of `Y`. A locally
 constant function `f` on `X` is equal to `f o` near `o`, so `y ↦ f (j y) - f o` is a locally
 constant function on `Y` with compact support. Every such function arises from some `f`, and it is
@@ -38,11 +38,11 @@ open Function Set Topology
 namespace LocallyConstant
 
 variable {R M X Y : Type*} [Semiring R] [AddCommGroup M] [Module R M] [TopologicalSpace X]
-  [TopologicalSpace Y] [CompactSpace X] {j : Y → X} (hj : IsOpenEmbedding j) {o : X}
+  [TopologicalSpace Y] [CompactSpace X] {j : Y → X} (hj : IsEmbedding j) {o : X}
   (ho : range j = {o}ᶜ)
 
 variable (R M) in
-/-- For an open embedding `j : Y → X` into a compact space with image the complement of a point
+/-- For an embedding `j : Y → X` into a compact space with image the complement of a point
 `o`, the linear map sending a locally constant function `f` on `X` to the locally constant function
 `y ↦ f (j y) - f o` on `Y`, which has compact support. -/
 def punctureₗ : LocallyConstant X M →ₗ[R] compactlySupported R Y M where
@@ -70,19 +70,22 @@ theorem punctureₗ_eq_zero_iff {f : LocallyConstant X M} :
   · by_cases hx : x = o
     · rw [hx, coe_const, const_apply]
     · obtain ⟨y, rfl⟩ : x ∈ range j := ho ▸ hx
-      exact (sub_eq_zero.1 (congrArg (fun g ↦ g.val y) h)).symm
+      have hy := punctureₗ_apply (R := R) hj ho f y
+      rw [h, ZeroMemClass.coe_zero, zero_apply] at hy
+      exact (sub_eq_zero.1 hy.symm).symm
   · rintro ⟨m, rfl⟩
     exact compactlySupported.ext fun y ↦ by simp
 
 /-- Every test function on `Y` is `y ↦ f (j y) - f o` for a locally constant function `f` on `X`,
 for instance its extension by zero. -/
 theorem punctureₗ_surjective [T2Space X] : Surjective (punctureₗ R M hj ho) := fun g ↦ by
-  let e := hj.isEmbedding.toHomeomorph
-  let f := compactlySupported.extendByZero R M hj.isOpen_range
+  let e := hj.toHomeomorph
+  have hr : IsOpen (range j) := ho ▸ isOpen_compl_singleton
+  let f := compactlySupported.extendByZero R M hr
     (compactlySupported.congrLeftₗ R M e g)
   have hfo : f.val o = 0 := compactlySupported.extendByZero_apply_of_notMem _ _ (by simp [ho])
   refine ⟨f.val, compactlySupported.ext fun y ↦ ?_⟩
   have hfy : f.val (e y) = g.val y := by simp [f]
-  rw [punctureₗ_apply, hfo, sub_zero, ← hfy, hj.isEmbedding.toHomeomorph_apply_coe]
+  rw [punctureₗ_apply, hfo, sub_zero, ← hfy, hj.toHomeomorph_apply_coe]
 
 end LocallyConstant

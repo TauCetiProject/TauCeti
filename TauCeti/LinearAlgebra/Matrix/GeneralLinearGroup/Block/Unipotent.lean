@@ -34,8 +34,6 @@ are described here without reference to the blocks.
   initial segment, the matrix is upper unitriangular.
 * `TauCeti.mem_unitriangularSubgroup_iff_exists_reindexGL_upperBlockGL`: these matrices form the
   block upper unitriangular subgroup for the two blocks.
-* `TauCeti.unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono`: for a strictly
-  increasing ranking, the block upper unitriangular subgroup is the upper unitriangular group.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_eq_leftCornerGL`: if the last coordinate lies in the
   second block, the matrix is a left corner matrix.
 * `Matrix.GeneralLinearGroup.map_upperBlockGL`: ring homomorphisms commute with forming block
@@ -165,14 +163,5 @@ theorem mem_unitriangularSubgroup_iff_exists_reindexGL_upperBlockGL (p : n → P
     rw [coe_reindexGL_sumCompl_upperBlockGL_apply, dite_eq_right fun h ↦ absurd hij ?_]
     rw [decide_eq_false (not_not.2 h.1), decide_eq_true h.2]
     decide
-
-/-- Strictly increasing rankings yield the ordinary upper unitriangular group. -/
-theorem unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono {m α : Type*} [Fintype m]
-    [LinearOrder m] [LinearOrder α] {b : m → α} (hb : StrictMono b) :
-    unitriangularSubgroup b R = upperUnitriangularGroup m R := by
-  ext g
-  rw [mem_unitriangularSubgroup, blockUnitriangular_iff, UpperUnitriangularGroup.mem_iff,
-    isUpperUnitriangular_def]
-  simp [BlockTriangular, IsUpperTriangular, hb.lt_iff_lt, hb.injective.eq_iff]
 
 end TauCeti

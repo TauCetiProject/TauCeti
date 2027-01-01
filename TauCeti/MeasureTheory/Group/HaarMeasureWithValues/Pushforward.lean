@@ -98,7 +98,7 @@ theorem pushforward_eq_smul_of_modulus_eq_zpow [Semiring A] [NonarchimedeanGroup
     {φ : ContinuousAut G} {k : ℤ} (hk : ContinuousAut.modulus G φ = (q : ℚ≥0) ^ k)
     (μ : HaarMeasureWithValues A G) :
     μ.pushforward φ = ((u ^ (-k) : Aˣ) : A) • μ := by
-  refine ext_of_forall_le ⊤ fun W hW _ ↦ ?_
+  refine ext_of_forall_le (U₀ := ⊤) fun W hW _ ↦ ?_
   let V := φ⁻¹ • (⟨W, hW⟩ : CompactOpenSubgroup G)
   rw [μ.pushforward_apply_toCompactOpens φ (V := V.toOpenSubgroup) V.isCompact hW fun x ↦ by
       rw [CompactOpenSubgroup.mem_toOpenSubgroup, ContinuousAut.mem_smul_compactOpenSubgroup_iff,

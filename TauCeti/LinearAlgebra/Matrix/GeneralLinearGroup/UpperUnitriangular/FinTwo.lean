@@ -7,10 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.LinearAlgebra.Semisimple
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.AdjacentQuotient
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semisimple
 
 /-!
@@ -43,8 +41,9 @@ the Whittaker characters of `GL₂` are built.
   `!![1, b; 0, 1]` is `b`.
 * `TauCeti.UpperUnitriangularGroup.upperRightHom_toAdd_finTwoCoord`: every element of `U₂(R)` is
   `!![1, b; 0, 1]` for its coordinate `b`.
-* `TauCeti.upperRightHom_unitriangularSubgroup_apply_zero_one`: the same for the elements of the
-  block upper unitriangular subgroup of the identity ranking.
+* `TauCeti.upperRightHom_mem_unitriangularSubgroup`,
+  `TauCeti.upperRightHom_unitriangularSubgroup_apply_zero_one`: the matrices `!![1, b; 0, 1]` are
+  the elements of the block upper unitriangular subgroup of the identity ranking.
 * `TauCeti.UpperUnitriangularGroup.finTwoCoord_surjective`: the coordinate is surjective.
 * `TauCeti.UpperUnitriangularGroup.instIsMulCommutativeFinTwo`: `U₂(R)` is commutative.
 * `TauCeti.UpperUnitriangularGroup.isSemisimple_upperRightHom_iff`: over a field, `!![1, b; 0, 1]`
@@ -178,13 +177,19 @@ theorem finTwoMulEquiv_ofAdd_apply_zero_one (u : upperUnitriangularGroup (Fin 2)
 
 end UpperUnitriangularGroup
 
+/-- The matrix `!![1, b; 0, 1]` lies in the block upper unitriangular subgroup of `GL₂` for the
+identity ranking. -/
+theorem upperRightHom_mem_unitriangularSubgroup {R : Type*} [CommRing R] (b : R) :
+    GeneralLinearGroup.upperRightHom b ∈ unitriangularSubgroup (id : Fin 2 → Fin 2) R := by
+  simp [blockUnitriangular_iff_forall_le, Fin.forall_fin_two]
+
 /-- An element of the block upper unitriangular subgroup of `GL₂` for the identity ranking is
 `!![1, b; 0, 1]` for its upper right entry `b`. -/
 theorem upperRightHom_unitriangularSubgroup_apply_zero_one {R : Type*} [CommRing R]
     (n : unitriangularSubgroup (id : Fin 2 → Fin 2) R) :
     GeneralLinearGroup.upperRightHom ((n : GL (Fin 2) R) 0 1) = n := by
-  have hn := (unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono strictMono_id).le
-    n.property
-  simpa using UpperUnitriangularGroup.upperRightHom_toAdd_finTwoCoord ⟨(n : GL (Fin 2) R), hn⟩
+  have h := blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 n.property)
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [h 0 0 le_rfl, h 1 0 zero_le_one, h 1 1 le_rfl]
 
 end TauCeti

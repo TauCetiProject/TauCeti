@@ -44,6 +44,8 @@ holds for every expansion by indicators, with overlaps allowed
 * `TauCeti.CompactOpensAddContent.integral_eq_sum`: the integral computed from any finite family of
   pairwise disjoint compact open sets adapted to `f`.
 * `TauCeti.CompactOpensAddContent.integral_compactOpenIndicator`: `∫ 1_K • m dμ = μ(K) • m`.
+* `TauCeti.CompactOpensAddContent.integral_surjective_of_isUnit`: the integral is surjective if `μ`
+  takes an invertible value.
 * `TauCeti.CompactOpensAddContent.integral_eq_sum_smul_of_eq_sum_compactOpenIndicator`: the
   integral of a finite sum of indicators `∑ 1_{K_i} • m_i`, with overlaps allowed, is
   `∑ μ(K_i) • m_i`.
@@ -255,6 +257,14 @@ theorem integral_compactOpenIndicator [T2Space X] (K : CompactOpens X) (m : M) :
     (fun _ _ x hx ↦ compactOpenIndicator_of_mem hx m) fun x hx ↦ ⟨(), by simp, by_contra fun h ↦
       hx (compactOpenIndicator_of_notMem h m)⟩]
   simp
+
+/-- If `μ` takes an invertible value, every element of `M` is an integral. -/
+theorem integral_surjective_of_isUnit [T2Space X] {K : CompactOpens X} (hK : IsUnit (μ K)) :
+    Function.Surjective (μ.integral (M := M)) := fun m ↦ by
+  obtain ⟨c, hc⟩ := hK
+  refine ⟨⟨compactOpenIndicator K ((c⁻¹ : Aˣ) • m),
+    compactOpenIndicator_mem_compactlySupported _ _⟩, ?_⟩
+  rw [integral_compactOpenIndicator, ← hc, ← Units.smul_def, smul_inv_smul]
 
 /-- An `A`-linear map on `C_c^∞(X, M)` sending each indicator `1_K • m` of a compact open set to
 `μ(K) • m` sends any expansion `f = ∑ 1_{K_i} • m_i`, possibly overlapping, to

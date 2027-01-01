@@ -31,8 +31,9 @@ exponents of representations of `GL m F` are inequalities on the negative cone i
 * `TauCeti.val_blockModulusChar_blockScalar`: `δ_P(a)` is the value of `TauCeti.blockModulusChar` at
   the block-scalar matrix of `a`.
 * `TauCeti.blockScalarModulus_eq_prod`: `δ_P(a) = ∏_{b i < b j} |a (b i)| / |a (b j)|`.
-* `TauCeti.blockScalarModulus_le_one`, `TauCeti.blockScalarModulus_lt_one`: the modulus on the
-  negative cone.
+* `TauCeti.blockScalarModulus_le_one`, `TauCeti.blockScalarModulus_lt_one`,
+  `TauCeti.blockScalarModulus_lt_one_of_notMem_blockCompactModCenter`: the modulus on the negative
+  cone.
 
 ## References
 
@@ -174,6 +175,19 @@ theorem blockScalarModulus_lt_one {a : α → Fˣ} (ha : a ∈ blockNegativeCone
     (fun p hp ↦ div_le_one_of_le₀ (mem_blockNegativeCone_iff.1 ha _ _ (by simpa using hp)) zero_le)
     ⟨(i, j), by simpa using hij, (div_lt_one (hpos _)).2 h⟩
 
+/-- The modulus is less than `1` at the elements of the negative cone which are not compact modulo
+the centre. -/
+theorem blockScalarModulus_lt_one_of_notMem_blockCompactModCenter {a : α → Fˣ}
+    (ha : a ∈ blockNegativeCone F b) (ha' : a ∉ blockCompactModCenter F b) :
+    blockScalarModulus F b a < 1 := by
+  rw [mem_blockCompactModCenter_iff] at ha'
+  push Not at ha'
+  obtain ⟨i, j, hij⟩ := ha'
+  have hb : b i ≠ b j := fun h ↦ hij (by rw [h])
+  obtain h | h := hb.lt_or_gt
+  · exact blockScalarModulus_lt_one ha h ((mem_blockNegativeCone_iff.1 ha _ _ h).lt_of_ne hij)
+  · exact blockScalarModulus_lt_one ha h ((mem_blockNegativeCone_iff.1 ha _ _ h).lt_of_ne hij.symm)
+
 /-- The modulus is `1` at a family which is compact modulo the centre. -/
 theorem blockScalarModulus_eq_one {a : α → Fˣ} (ha : a ∈ blockCompactModCenter F b) :
     blockScalarModulus F b a = 1 := by
@@ -187,6 +201,6 @@ theorem blockScalarModulus_eq_one {a : α → Fˣ} (ha : a ∈ blockCompactModCe
 theorem blockScalarModulus_comp_symm {n : Type*} [Fintype n] [DecidableEq n] (e : m ≃ n)
     (a : α → Fˣ) :
     blockScalarModulus F (b ∘ e.symm) a = blockScalarModulus F b a := by
-  simp only [blockScalarModulus_def, blockRadicalAdDet_blockScalar_comp_symm]
+  simp only [blockScalarModulus_def, ← reindex_blockScalar, blockRadicalAdDet_reindex]
 
 end TauCeti

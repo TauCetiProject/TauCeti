@@ -336,9 +336,9 @@ theorem apply_toCompactOpens_eq_zpow_mul_of_modulus_eq_zpow (μ : HaarMeasureWit
   have hW : IsCompact ((V ⊓ U : OpenSubgroup G) : Set G) :=
     hU.of_isClosed_subset (V ⊓ U).isClosed fun _ h ↦ h.2
   rw [μ.apply_toCompactOpens_eq_relIndex_smul hV hW inf_le_left,
-    μ.apply_toCompactOpens_eq_relIndex_smul hU hW inf_le_right, OpenSubgroup.toSubgroup_inf,
-    Subgroup.inf_relIndex_left, Subgroup.inf_relIndex_right, nsmul_eq_mul, nsmul_eq_mul,
-    ← mul_assoc]
+    μ.apply_toCompactOpens_eq_relIndex_smul hU hW inf_le_right]
+  simp only [OpenSubgroup.toSubgroup_inf, Subgroup.inf_relIndex_left, Subgroup.inf_relIndex_right,
+    nsmul_eq_mul, ← mul_assoc]
   refine congrArg (· * _) ?_
   obtain ⟨n, hn | hn⟩ := k.eq_nat_or_neg
   · rw [hn, zpow_natCast] at hab

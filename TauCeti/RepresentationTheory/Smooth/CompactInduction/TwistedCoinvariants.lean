@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.RepresentationTheory.Coinvariants.CharTwist
 import TauCeti.RepresentationTheory.Induction.Mackey.Topology
-import TauCeti.RepresentationTheory.Smooth.CompactSupport.ConvIndicator
+import TauCeti.RepresentationTheory.Smooth.CompactSupport.Quotient
 import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
 import TauCeti.Topology.ContinuousMap.CocompactMap
@@ -81,7 +81,7 @@ public section
 noncomputable section
 
 open LocallyConstant Representation
-open LocallyConstant.compactlySupported (ofQuotient ofQuotient_apply mem_range_ofQuotient_iff)
+open LocallyConstant.compactlySupported (ofQuotient ofQuotient_apply_mul mem_range_ofQuotient_iff)
 
 namespace TauCeti
 
@@ -158,11 +158,6 @@ representatives of the double cosets `H \ G / K`. -/
 section Coset
 
 variable {θ} (K : OpenSubgroup G) (hK : IsCompact (K : Set G))
-
-/-- The value of a coset indicator at a left translate `u * y` reads off the translated coset. -/
-private theorem ofQuotient_apply_mul (φ : G ⧸ (K : Subgroup G) →₀ k) (u y : G) :
-    (ofQuotient k K hK φ).val (u * y) = φ (u • (y : G ⧸ (K : Subgroup G))) := by
-  rw [ofQuotient_apply, MulAction.Quotient.smul_mk, smul_eq_mul]
 
 /-- The Mackey subgroup `H ∩ x K x⁻¹` (`TauCeti.mackeySubgroup`) as an open subgroup of `H`: the
 stabilizer of the coset `x K`. -/

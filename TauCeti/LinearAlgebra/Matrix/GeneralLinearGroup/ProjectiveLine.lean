@@ -27,7 +27,6 @@ public import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 -- `Set.ncard` occurs in the statements below.
 public import Mathlib.Data.Set.Card
 -- Non-public: the coordinate on the upper unitriangular subgroup of `GL₂` is used only in proofs.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 
 /-!
@@ -79,8 +78,9 @@ hold there too.
   `TauCeti.GL2Borel.natCard_fixedCosets_eq_ncard`, the fixed cosets of `g` are counted by its fixed
   points on `OnePoint F`.
 * `TauCeti.GL2Borel.quotientMk_mul_gl2WeylElement`: the coset of `n w` is the affine point `n₀₁`,
-  whence `TauCeti.GL2Borel.injective_quotientMk_mul_gl2WeylElement` and
-  `TauCeti.GL2Borel.range_quotientMk_mul_gl2WeylElement`, the description of the big cell.
+  whence `TauCeti.GL2Borel.range_quotientMk_mul_gl2WeylElement`, the description of the big cell.
+* `TauCeti.GL2Borel.injective_quotientMk_mul_gl2WeylElement`: over a commutative ring, `n ↦ n w B`
+  is injective.
 * `TauCeti.GL2Borel.natCard_fixedCosets_of_mem_of_diagonal_ne` and
   `TauCeti.GL2Borel.natCard_fixedCosets_of_mem_of_diagonal_eq_of_upperRight_ne_zero`: an
   upper-triangular element fixes exactly `2` cosets when its diagonal entries differ, and exactly
@@ -123,6 +123,27 @@ theorem scalar_smul_quotient_eq_self (u : Rˣ) (c : GL (Fin 2) R ⧸ GL2Borel R)
   | H y =>
     rw [MulAction.Quotient.smul_coe, smul_eq_mul, Matrix.GeneralLinearGroup.scalar_commute]
     exact QuotientGroup.mk_mul_of_mem y (scalar_mem R u)
+
+/-- The upper unitriangular subgroup acts freely on the big cell: for the Weyl element `w`, the map
+`n ↦ n w B` is injective. -/
+theorem injective_quotientMk_mul_gl2WeylElement :
+    Function.Injective fun n : unitriangularSubgroup (id : Fin 2 → Fin 2) R ↦
+      ((n * GL2WeylElement R : GL (Fin 2) R) : GL (Fin 2) R ⧸ GL2Borel R) := fun n n' h ↦ by
+  -- The lower left entry of `w⁻¹ n⁻¹ n' w` is the difference of the upper right entries.
+  have key (s t : R) (hst : (GeneralLinearGroup.upperRightHom s * GL2WeylElement R)⁻¹ *
+      (GeneralLinearGroup.upperRightHom t * GL2WeylElement R) ∈ GL2Borel R) : s = t := by
+    have h : (GeneralLinearGroup.upperRightHom s * GL2WeylElement R)⁻¹ *
+        (GeneralLinearGroup.upperRightHom t * GL2WeylElement R) =
+          (GL2WeylElement R)⁻¹ * GeneralLinearGroup.upperRightHom (-s + t) * GL2WeylElement R := by
+      rw [AddChar.map_add_eq_mul, AddChar.map_neg_eq_inv]
+      group
+    rw [h, gl2WeylElement_inv, mem_iff] at hst
+    exact neg_add_eq_zero.1 (by simpa [Matrix.mul_apply, Matrix.vecMul, dotProduct] using hst)
+  have h' := QuotientGroup.eq.1 h
+  rw [← upperRightHom_unitriangularSubgroup_apply_zero_one n,
+    ← upperRightHom_unitriangularSubgroup_apply_zero_one n'] at h'
+  exact Subtype.ext (by rw [← upperRightHom_unitriangularSubgroup_apply_zero_one n, key _ _ h',
+    upperRightHom_unitriangularSubgroup_apply_zero_one])
 
 /-- **An element with no upper-triangular conjugate fixes no coset at all.** A fixed coset would
 exhibit such a conjugate. Over a field this is the elliptic case: the matrix has no eigenline. -/
@@ -257,21 +278,8 @@ theorem range_quotientMk_mul_gl2WeylElement :
   cases y with
   | infty => simp
   | coe t =>
-    have ht := UpperUnitriangularGroup.upperRightHom_mem_upperUnitriangularGroup t
-    rw [← unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono
-      (strictMono_id (α := Fin 2))] at ht
-    exact iff_of_true ⟨⟨_, ht⟩, by simp⟩ (OnePoint.coe_ne_infty t)
-
-/-- The upper unitriangular subgroup acts freely on the big cell: for the Weyl element `w`, the map
-`n ↦ n w B` is injective. -/
-theorem injective_quotientMk_mul_gl2WeylElement :
-    Function.Injective fun n : unitriangularSubgroup (id : Fin 2 → Fin 2) F ↦
-      ((n * GL2WeylElement F : GL (Fin 2) F) : GL (Fin 2) F ⧸ GL2Borel F) := fun n n' h ↦ by
-  classical
-  simp only [quotientMk_mul_gl2WeylElement, EmbeddingLike.apply_eq_iff_eq,
-    OnePoint.coe_eq_coe] at h
-  exact Subtype.ext (by rw [← upperRightHom_unitriangularSubgroup_apply_zero_one n, h,
-    upperRightHom_unitriangularSubgroup_apply_zero_one])
+    exact iff_of_true ⟨⟨_, upperRightHom_mem_unitriangularSubgroup t⟩, by simp⟩
+      (OnePoint.coe_ne_infty t)
 
 variable (F) in
 /-- **The Borel subgroup is the stabilizer of `[1 : 0]`** for the action of `GL₂(F)` on the

@@ -298,7 +298,7 @@ theorem apply_toCompactOpens_eq_relIndex_smul {U W : OpenSubgroup G} (hU : IsCom
 
 /-- Haar measures which agree on the compact open subgroups contained in some open subgroup `U₀` are
 equal. No condition on the pro-order is needed. -/
-theorem ext_of_forall_le (U₀ : OpenSubgroup G) {μ ν : HaarMeasureWithValues A G}
+theorem ext_of_forall_le {U₀ : OpenSubgroup G} {μ ν : HaarMeasureWithValues A G}
     (h : ∀ (W : OpenSubgroup G) (hW : IsCompact (W : Set G)),
       W ≤ U₀ → μ (W.toCompactOpens hW) = ν (W.toCompactOpens hW)) : μ = ν :=
   ext fun K ↦ by

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.TitsSystem.Bruhat.Basic
 public import TauCeti.GroupTheory.TitsSystem.Parabolic.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 
 import TauCeti.Data.Fin.Basic
