@@ -31,6 +31,8 @@ Mihlin's condition of every order with constant `1`:
   `TauCeti.rieszProjection_eq_zero_iff`);
 * `P₊` is an orthogonal projection, a self-adjoint idempotent
   (`TauCeti.isStarProjection_rieszProjection`), of norm `1` (`TauCeti.norm_rieszProjection`);
+* For nonzero `F`, `P₊` is neither zero nor the identity
+  (`TauCeti.rieszProjection_ne_zero`, `TauCeti.rieszProjection_ne_one`);
 * `P₊` is bounded in the `Lᵖ` norm for `1 < p < ∞`, by the Mihlin–Hörmander multiplier theorem
   (`TauCeti.exists_eLpNorm_rieszProjection_le`);
 * `P₊` is not bounded in the `L¹` norm (`TauCeti.not_exists_eLpNorm_one_rieszProjection_le`)
@@ -223,6 +225,31 @@ theorem isStarProjection_rieszProjection : IsStarProjection (rieszProjection F) 
 @[simp]
 theorem norm_rieszProjection [Nontrivial F] : ‖rieszProjection F‖ = 1 := by
   rw [rieszProjection_def, Lp.norm_fourierMultiplierCLM, norm_rieszProjectionSymbolLp]
+
+/-- The Riesz projection on `L²(ℝ, F)` is not the identity when `F` is nonzero: it annihilates
+the nonzero functions without positive frequencies (`TauCeti.rieszProjection_eq_zero_iff`). -/
+@[simp]
+theorem rieszProjection_ne_one [Nontrivial F] : rieszProjection F ≠ 1 := by
+  obtain ⟨x, hx⟩ := exists_ne (0 : F)
+  set g : Lp F 2 (volume : Measure ℝ) :=
+    indicatorConstLp 2 (measurableSet_Icc (a := (-1 : ℝ)) (b := 0)) (by simp) x
+  have hg0 : g ≠ 0 := fun h ↦ by simpa [hx] using indicatorConstLp_eq_zero_iff.1 h
+  have hPg : rieszProjection F (𝓕⁻ g) = 0 := by
+    rw [rieszProjection_eq_zero_iff, FourierTransform.fourier_fourierInv_eq]
+    filter_upwards [indicatorConstLp_coeFn_notMem (p := 2) (hs := measurableSet_Icc)
+      (hμs := by simp) (c := x) (μ := (volume : Measure ℝ)) (s := Icc (-1) 0)] with ξ h hξ
+    exact h fun h' ↦ hξ.not_ge h'.2
+  intro h
+  rw [h, one_apply_eq_self, Lp.eq_zero_iff_fourier_ae_eq_zero,
+    FourierTransform.fourier_fourierInv_eq, ← Lp.eq_zero_iff_ae_eq_zero] at hPg
+  exact hg0 hPg
+
+/-- The Riesz projection on `L²(ℝ, F)` is nonzero when `F` is nonzero. -/
+@[simp]
+theorem rieszProjection_ne_zero [Nontrivial F] : rieszProjection F ≠ 0 := fun h ↦ by
+  have h1 := norm_rieszProjection (F := F)
+  rw [h, ContinuousLinearMap.opNorm_zero] at h1
+  exact zero_ne_one h1
 
 /-! ### Boundedness on `Lᵖ` -/
 

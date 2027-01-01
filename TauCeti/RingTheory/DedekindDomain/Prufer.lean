@@ -41,6 +41,11 @@ decomposition and inertia groups, and Frobenius elements.
 * `IsDedekindDomain.HeightOneSpectrum.valuationSubringAtPrime_asIdeal`: at a nonzero prime, the
   localization as a valuation subring is Mathlib's
   `IsDedekindDomain.HeightOneSpectrum.valuationSubringAtPrime`.
+* `ValuationSubring.existsUnique_heightOneSpectrum_valuationSubring_eq`: a valuation subring of
+  the fraction field of a Dedekind domain that contains the domain and is not the whole field is
+  the valuation ring of the adic valuation of exactly one height one prime.
+* `ValuationSubring.ringKrullDim_le_one_of_isDedekindDomain`: such a valuation subring has height
+  at most one.
 * `ValuationSubring.IsCenteredAt.valuation_algebraMap_lt_of_mem_pow_of_notMem_pow`: for a valuation
   subring centred at a nonzero prime `v` of a Dedekind domain embedded in a field, elements in
   `v ^ k` have strictly smaller valuation than elements outside `v ^ k`.
@@ -72,6 +77,36 @@ theorem IsDedekindDomain.HeightOneSpectrum.valuationSubringAtPrime_asIdeal {C L 
   rw [Ideal.mem_valuationSubringAtPrime_iff,
     IsDedekindDomain.HeightOneSpectrum.mem_valuationSubringAtPrime_iff]
   simp only [Ideal.mem_primeCompl_iff]
+
+/-- **The valuation subrings of the fraction field of a Dedekind domain.** A valuation subring
+`O` of the fraction field `K` of a Dedekind domain `R` that contains `R` and is not `K` is the
+valuation ring of the adic valuation of exactly one height one prime of `R`, its centre on `R`.
+No condition on the value group of `O` is assumed: it follows that `O` is a discrete valuation
+ring. -/
+theorem ValuationSubring.existsUnique_heightOneSpectrum_valuationSubring_eq {R K : Type*}
+    [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
+    {O : ValuationSubring K} (hO : O ≠ ⊤) (hR : ∀ r : R, algebraMap R K r ∈ O) :
+    ∃! v : IsDedekindDomain.HeightOneSpectrum R, (v.valuation K).valuationSubring = O := by
+  have hR' (r : R) : O.valuation (algebraMap R K r) ≤ 1 := (O.valuation_le_one_iff _).mpr (hR r)
+  have : O.valuation.IsNontrivial := not_not.mp (mt O.eq_top_iff.mpr hO)
+  obtain ⟨v, hv⟩ : ∃ v : IsDedekindDomain.HeightOneSpectrum R, O.IsCenteredAt v.asIdeal :=
+    ⟨Valuation.heightOneSpectrum R O.valuation hR', by
+      rw [Valuation.asIdeal_heightOneSpectrum]
+      exact O.isCenteredAt_centerIdeal hR'⟩
+  have hOv : (v.valuation K).valuationSubring = O := by
+    rw [← v.valuationSubringAtPrime_eq_valuationSubring, ← v.valuationSubringAtPrime_asIdeal]
+    exact hv.eq_valuationSubringAtPrime.symm
+  exact ⟨v, hOv, fun w hw ↦
+    IsDedekindDomain.HeightOneSpectrum.valuationSubring_valuation_injective K (hw.trans hOv.symm)⟩
+
+/-- **Valuations on the fraction field of a Dedekind domain have height at most one.** A valuation
+subring of the fraction field `K` of a Dedekind domain `R` that contains `R` is either `K` or a
+discrete valuation ring, so its Krull dimension is at most one. -/
+theorem ValuationSubring.ringKrullDim_le_one_of_isDedekindDomain {R K : Type*} [CommRing R]
+    [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K] (O : ValuationSubring K)
+    (hR : ∀ r : R, algebraMap R K r ∈ O) : ringKrullDim O ≤ 1 :=
+  (O.ringKrullDim_le_ringKrullDim_of_forall_algebraMap_mem (fun _ _ ↦ inferInstance) hR).trans
+    (Ring.krullDimLE_iff.mp inferInstance)
 
 /-- If a valuation subring `A` of a field `L` is centred at a nonzero prime `v` of a Dedekind
 domain `R` embedded into `L`, and `a ∈ v ^ k`, `b ∉ v ^ k`, then `A.valuation a < A.valuation b`. -/

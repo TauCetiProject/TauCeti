@@ -6,7 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Component
-import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
+import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Basic
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 
 /-!

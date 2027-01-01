@@ -8,7 +8,12 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.Antipode
 public import TauCeti.QuantumGroups.HalfAlgebra.Coproduct
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
+public import TauCeti.QuantumGroups.HalfAlgebra.Reversal
+public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Flip
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Hopf
+
+import TauCeti.Algebra.Group.AddChar.Nat
+import TauCeti.QuantumGroups.QuantumInteger.BraidedTensorProduct
 
 /-!
 # The braided bialgebra structure of Lusztig's half
@@ -21,6 +26,12 @@ coproduct. The free coproduct therefore descends to a graded algebra map
 tensor inclusions. It is coassociative, and the augmentation is a counit on both sides, so `f`
 is a coalgebra over the base ring.
 
+The word reversal `σ` turns `r` into the opposite coproduct: `r (σ x)` is the image of `r x` under
+`a ⊗ b ↦ σ b ⊗ σ a` (`TauCeti.halfComul_halfReverse`).
+
+Over a field, `TauCeti.halfComul_quantumDividedPower` gives the coproduct of the divided powers of a
+simple generator.
+
 For a symmetric matrix of braiding units, the signed braided reversal `S` satisfies both
 convolution identities `m ∘ (S ⊗ id) ∘ r = η ∘ ε` and `m ∘ (id ⊗ S) ∘ r = η ∘ ε`, so it is
 the braided antipode of `f`.
@@ -28,7 +39,7 @@ the braided antipode of `f`.
 ## References
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser,
-  1993, §1.2.
+  1993, §1.2, in particular §1.2.8 for the reversal.
 * M. Graña and I. Heckenberger, *On a factorization of graded Hopf algebras using Lyndon
   words*, J. Algebra 314 (2007), Remark 3.10.
 -/
@@ -101,6 +112,37 @@ theorem halfComul_generator (i : I) :
     halfComul χ hχ ψ hψ (θ i) = tmul ℋ ℋ ψ (θ i) 1 + tmul ℋ ℋ ψ 1 (θ i) := by
   rw [← halfMk_ι, halfComul_halfMk, freeBraidedComul_ι, map_add, mapGraded_tmul, mapGraded_tmul]
   simp
+
+/-- **The reversal turns the coproduct into the opposite one.** For the word reversal `σ` of the
+half algebra, `r (σ x)` is the image of `r x` under `a ⊗ b ↦ σ b ⊗ σ a`. -/
+theorem halfComul_halfReverse (x : H) :
+    halfComul χ hχ ψ hψ (halfReverse χ hχ x) =
+      flipMap (halfReverse χ hχ).toLinearMap (halfReverse χ hχ).toLinearMap
+        (halfComul χ hχ ψ hψ x) := by
+  have h := apply_eq_flipMap_of_adjoin_eq_top (Δ := (halfComul χ hχ ψ hψ).toAlgHom)
+    (Δ' := (halfComul χ hχ ψ hψ).toAlgHom) (τ := (halfReverse χ hχ).toLinearMap)
+    (fun m n => AddChar.apply_swap_of_single (fun i j => by rw [hψ, hψ, hχ]) n m)
+    (by simp) (by simp) (fun _ _ hx => by simpa using hx) (adjoin_range_halfGenerator χ hχ) ?_ x
+  · simpa only [LinearEquiv.coe_toLinearMap, GradedAlgHom.coe_toAlgHom] using h
+  rintro _ ⟨i, rfl⟩
+  simp [add_comm]
+
+/-- The braided coproduct of a divided power of a simple generator, over a field `K`:
+`r (θᵢ^(n)) = ∑ a + b = n, q^(a * b) • θᵢ^(a) ⊗ θᵢ^(b)` for the divided powers in `q`, if
+`χ i i = q²` and `[n]_q! ≠ 0`. -/
+theorem halfComul_quantumDividedPower {K : Type*} [Field K] (χ : I → I → K)
+    (hχ : ∀ i j, χ i j = χ j i) (ψ : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) K))
+    (hψ : ∀ i j, ψ (Finsupp.single i 1) (Finsupp.single j 1) = χ i j) {i : I} {q : K}
+    (hq : χ i i = q ^ 2) {n : ℕ} (hn : quantumFactorial q n ≠ 0) :
+    halfComul χ hχ ψ hψ (quantumDividedPower q (halfGenerator χ hχ i) n) =
+      ∑ p ∈ Finset.antidiagonal n, q ^ (p.1 * p.2) •
+        tmul (halfGradedPiece χ hχ) (halfGradedPiece χ hχ) ψ
+          (quantumDividedPower q (halfGenerator χ hχ i) p.1)
+          (quantumDividedPower q (halfGenerator χ hχ i) p.2) := by
+  rw [map_quantumDividedPower, halfComul_generator]
+  exact quantumDividedPower_tmul_one_add_one_tmul _ _ _
+    (halfGenerator_mem_halfGradedPiece χ hχ i) (halfGenerator_mem_halfGradedPiece χ hχ i)
+    ((hψ i i).trans hq) hn
 
 /-- The two iterates of the coproduct agree after reassociating the braided tensor factors. -/
 theorem halfComul_coassoc :

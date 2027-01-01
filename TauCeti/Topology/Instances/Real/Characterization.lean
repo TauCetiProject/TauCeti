@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors, Claude
 -/
 module
 
-public import Mathlib.Topology.Order.MonotoneContinuity
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Order.LinearContinuum
 import Mathlib.Data.Rat.Encodable
-import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Topology.Order.Compact
 
 /-!
@@ -23,6 +21,9 @@ and among ordered spaces.
   has a countable order-dense subset is order isomorphic to `Set.Icc (0 : ℝ) 1`
   (`TauCeti.nonempty_orderIso_Icc_of_isLUB`, and `TauCeti.nonempty_orderIso_Icc` for a complete
   linear order).
+* *Monotone images.* A nontrivial linearly ordered monotone image of the unit interval
+  with closed fibres has the same order type as the unit interval
+  (`Monotone.nonempty_orderIso_unitInterval_of_isClosed_fibers`).
 * *The line.* A nonempty linear order without least or greatest element in which every nonempty
   set that is bounded above has a least upper bound, and which has a countable order-dense
   subset, is order isomorphic to `ℝ` (`TauCeti.nonempty_orderIso_real_of_isLUB`, and
@@ -34,7 +35,8 @@ and among ordered spaces.
   `TauCeti.nonempty_homeomorph_real_of_separableSpace`), since a dense subset of a densely ordered
   space with its order topology is order-dense.
 * *The arc among ordered spaces.* A nontrivial linear order with its order topology that is
-  compact, connected and separable is homeomorphic to the unit interval
+  compact, connected and separable is order isomorphic to the unit interval
+  (`TauCeti.nonempty_orderIso_unitInterval_of_compactSpace`), and so homeomorphic to it
   (`TauCeti.nonempty_homeomorph_unitInterval_of_compactSpace`). Compactness gives every set a least
   upper bound, connectedness makes the order dense, and a countable dense set is then
   order-dense.
@@ -126,17 +128,57 @@ theorem nonempty_homeomorph_unitInterval_of_separableSpace [CompleteLinearOrder 
   let ⟨_, hD, hDd⟩ := TopologicalSpace.exists_countable_dense α
   nonempty_homeomorph_unitInterval hD (forall_lt_exists_mem_of_dense hDd)
 
-/-- **The arc among ordered spaces.** A nontrivial linear order with its order topology that is
-compact, connected and separable is homeomorphic to the unit interval. Preconnectedness suffices,
-since the space is nonempty. -/
+/-- **The arc among ordered spaces.** A nontrivial linear order that is compact, connected and
+separable for its order topology is order isomorphic to the unit interval. Such an isomorphism is a
+homeomorphism and sends the least element to `0` and the greatest element to `1`. Preconnectedness
+suffices, since the space is nonempty. -/
+theorem nonempty_orderIso_unitInterval_of_compactSpace [LinearOrder α] [Nontrivial α]
+    [OrderTopology α] [CompactSpace α] [PreconnectedSpace α] [TopologicalSpace.SeparableSpace α] :
+    Nonempty (α ≃o unitInterval) :=
+  have := denselyOrdered_of_preconnectedSpace (X := α)
+  let ⟨_, hD, hDd⟩ := TopologicalSpace.exists_countable_dense α
+  nonempty_orderIso_Icc_of_isLUB (fun _ ↦ exists_isLUB_of_compactSpace) hD
+    (forall_lt_exists_mem_of_dense hDd)
+
+/-- A nontrivial linear order with its order topology that is compact, connected and separable is
+homeomorphic to the unit interval. Preconnectedness suffices, since the space is nonempty. -/
 theorem nonempty_homeomorph_unitInterval_of_compactSpace [LinearOrder α] [Nontrivial α]
     [OrderTopology α] [CompactSpace α] [PreconnectedSpace α] [TopologicalSpace.SeparableSpace α] :
-    Nonempty (α ≃ₜ unitInterval) := by
-  have := denselyOrdered_of_preconnectedSpace (X := α)
-  obtain ⟨_, hD, hDd⟩ := TopologicalSpace.exists_countable_dense α
-  obtain ⟨e⟩ := nonempty_orderIso_Icc_of_isLUB (fun _ ↦ exists_isLUB_of_compactSpace) hD
-    (forall_lt_exists_mem_of_dense hDd)
-  exact ⟨e.toHomeomorph⟩
+    Nonempty (α ≃ₜ unitInterval) :=
+  let ⟨e⟩ := nonempty_orderIso_unitInterval_of_compactSpace (α := α)
+  ⟨e.toHomeomorph⟩
+
+omit [TopologicalSpace α] in
+/-- A nontrivial linear order that is a monotone image of the unit interval with closed fibres
+has the order type of the unit interval. No topology on the image is required. -/
+theorem _root_.Monotone.nonempty_orderIso_unitInterval_of_isClosed_fibers
+    [LinearOrder α]
+    [Nontrivial α] {p : unitInterval → α} (hp : Monotone p) (hs : Function.Surjective p)
+    (hc : ∀ y, IsClosed (p ⁻¹' {y})) : Nonempty (α ≃o unitInterval) := by
+  have hn (y : α) : (p ⁻¹' {y}).Nonempty := preimage_singleton_nonempty.mpr (hs y)
+  choose r hr using fun y ↦ (hc y).isCompact.exists_isGreatest (hn y)
+  have he (y : α) : p (r y) = y := (hr y).1
+  -- Taking the last point of a fibre is right adjoint to the projection.
+  have gc : GaloisConnection p r := by
+    intro x y
+    constructor
+    · intro h
+      rcases h.lt_or_eq with hlt | heq
+      · exact (hp.reflect_lt (hlt.trans_eq (he y).symm)).le
+      · exact (hr y).2 heq
+    · exact fun h ↦ (hp h).trans_eq (he y)
+  obtain ⟨D, hD, hd⟩ := TopologicalSpace.exists_countable_dense unitInterval
+  refine TauCeti.nonempty_orderIso_Icc_of_isLUB ?_ (hD.image p) ?_
+  · intro s
+    obtain ⟨x, hx⟩ := TauCeti.exists_isLUB_of_compactSpace (s := p ⁻¹' s)
+    exact ⟨p x, image_preimage_eq s hs ▸ gc.isLUB_l_image hx⟩
+  · intro u v huv
+    obtain ⟨l, hl⟩ := (hc v).isCompact.exists_isLeast (hn v)
+    have hel : p l = v := hl.1
+    have hlt : r u < l := hp.reflect_lt (by rwa [he, hel])
+    obtain ⟨x, hx, hrx, hxl⟩ := hd.exists_between hlt
+    refine ⟨p x, mem_image_of_mem _ hx, lt_of_not_ge (mt (gc x u).mp hrx.not_ge), ?_⟩
+    exact ((hp hxl.le).trans_eq hel).lt_of_ne fun e ↦ hxl.not_ge (hl.2 e)
 
 end Interval
 

@@ -9,9 +9,10 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Second
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Data.Int.Log
-import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact.Basic
 
 /-!
 # Reduction theory for `GL_n` over the adeles
@@ -49,8 +50,14 @@ power `2_∞ ^ N` makes `a 2_∞ ^ N b` a nonzero element `ξ ∈ K` for some `b
   of adeles with idele norm at least `c > 0` form a compact set.
 * `Matrix.GeneralLinearGroup.isCompact_setOf_mem_and_le_ideleNorm_det`: the same for invertible
   adelic matrices and the idele norm of the determinant.
+* `TauCeti.GlobalNumberFields.exists_ideleNorm_le_of_isCompact`: the idele norm is bounded above on
+  ideles lying in a compact set of adeles.
 * `Matrix.GeneralLinearGroup.coe_ideleNorm_det_diagGL_twoInf_zpow`:
   `|det D(x)|_𝔸 = (2 ^ d) ^ ∑ i, x i`.
+* `Matrix.GeneralLinearGroup.coe_inv_diagGL_twoInf_zpow`: `D(x)⁻¹` is the diagonal matrix with
+  entries `2_∞ ^ (-x i)`.
+* `Matrix.GeneralLinearGroup.coe_inv_diagGL_twoInf_zpow_mem_matrix`: for `x ∈ ℕ^ι` the entries of
+  `D(x)⁻¹` lie in the closed unit box.
 * `Matrix.GeneralLinearGroup.coe_inv_mul_map_mul_inv_diagGL_twoInf_zpow_apply`: the `(i, j)`
   entry of `y⁻¹ Y D(x)⁻¹` is `2_∞ ^ (-x j)` times the `i`-th coordinate of `y⁻¹ Y_j`.
 * `Matrix.GeneralLinearGroup.exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem`:
@@ -68,6 +75,12 @@ grh-lean (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC). There the
 infinite part is an arbitrary matrix `r v` at each place of a CM field; here it is diagonal, over
 any number field.
+
+`TauCeti.GlobalNumberFields.exists_ideleNorm_le_of_isCompact` is adapted from
+`New.SiegelWeil.exists_ideleAbs_le_of_isCompact` in
+`grh/src/Lib/SiegelWeil/Formula/LagrangianZeroTerms.lean` of the same repository and commit, and
+`Matrix.GeneralLinearGroup.coe_inv_diagGL_twoInf_zpow_mem_matrix` from a step of
+`New.SiegelWeil.exists_zeroTerm_normalisedTorus_le` there.
 
 ## References
 
@@ -169,6 +182,15 @@ theorem isCompact_setOf_mem_and_le_ideleNorm {C : Set 𝔸[K]} (hC : IsCompact C
   rw [mem_preimage, Units.embedProduct_apply, mem_prod, hainv]
   exact ⟨ha, mem_image_of_mem _ (mul_mem_mul hb (mem_image_of_mem _ hξ))⟩
 
+/-- **The idele norm is bounded on ideles in a compact set of adeles.** For a compact set `C` of
+adeles of a number field, there is `R : ℝ` such that `|a|_𝔸 ≤ R` for every idele `a ∈ C`. -/
+theorem exists_ideleNorm_le_of_isCompact {C : Set 𝔸[K]} (hC : IsCompact C) :
+    ∃ R : ℝ, ∀ a : 𝔸[K]ˣ, (a : 𝔸[K]) ∈ C → ((ideleNorm a : ℝ≥0) : ℝ) ≤ R := by
+  have hcomp := isCompact_setOf_mem_and_le_ideleNorm hC one_pos
+  obtain ⟨R, hR⟩ := (hcomp.image continuous_coe_ideleNorm).bddAbove
+  refine ⟨max R 1, fun a ha ↦ (le_total ((ideleNorm a : ℝ≥0) : ℝ) 1).elim
+    le_max_of_le_right fun hge ↦ le_max_of_le_left (hR ⟨a, ⟨ha, hge⟩, rfl⟩)⟩
+
 end TauCeti.GlobalNumberFields
 
 namespace Matrix.GeneralLinearGroup
@@ -184,27 +206,12 @@ theorem isCompact_setOf_mem_and_le_ideleNorm_det {M : Set (Matrix ι ι 𝔸[K])
     {c : ℝ} (hc : 0 < c) :
     IsCompact {A : GL ι 𝔸[K] | (A : Matrix ι ι 𝔸[K]) ∈ M ∧
       c ≤ ((ideleNorm (det A) : ℝ≥0) : ℝ)} := by
-  -- the determinants form a compact set of ideles, and `A⁻¹` is `(det A)⁻¹ • adjugate A`; our set
-  -- is the closed set `Units.val ⁻¹' M ∩ {A | c ≤ |det A|_𝔸}`, written as a set-builder
+  -- the determinants form a compact set of ideles
   have hdet := isCompact_setOf_mem_and_le_ideleNorm (hM.image (f := Matrix.det) (by fun_prop)) hc
-  refine (Units.isClosedEmbedding_embedProduct.isCompact_preimage
-    ((hM.prod hdet).image (f := fun p : Matrix ι ι 𝔸[K] × 𝔸[K]ˣ ↦
-      (p.1, MulOpposite.op (((p.2⁻¹ : 𝔸[K]ˣ) : 𝔸[K]) • p.1.adjugate)))
-        (by fun_prop))).of_isClosed_subset
-    ((hM.isClosed.preimage Units.continuous_val).inter (isClosed_le continuous_const
-      (NNReal.continuous_coe.comp (Units.continuous_val.comp
-        (continuous_ideleNorm.comp GeneralLinearGroup.continuous_det))))) ?_
-  rintro A ⟨hA, hcA⟩
-  have hinv : ((A⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) =
-      (((det A)⁻¹ : 𝔸[K]ˣ) : 𝔸[K]) • (A : Matrix ι ι 𝔸[K]).adjugate := by
-    rw [coe_units_inv, inv_def, ← val_det_apply, Ring.inverse_unit]
-  have hdetA : ((det A : 𝔸[K]ˣ) : 𝔸[K]) ∈ Matrix.det '' M := by
-    rw [val_det_apply]
-    exact mem_image_of_mem _ hA
-  -- `embedProduct A = (A, op A⁻¹)`, the image of the pair `(A, det A)`
-  rw [mem_preimage, Units.embedProduct_apply, hinv]
-  refine mem_image_of_mem _ (mk_mem_prod hA ?_)
-  exact ⟨hdetA, hcA⟩
+  convert isCompact_setOf_val_mem_and_det_mem hM hdet using 1
+  ext A
+  simp only [mem_ofPred_eq, val_det_apply]
+  exact and_congr_right fun hA ↦ (and_iff_right (mem_image_of_mem _ hA)).symm
 
 /-- The dyadic diagonal matrix `D(x) = diag(2_∞ ^ x i)` has determinant of idele norm
 `|det D(x)|_𝔸 = (2 ^ [K : ℚ]) ^ ∑ i, x i`. -/
@@ -212,6 +219,30 @@ theorem coe_ideleNorm_det_diagGL_twoInf_zpow (x : ι → ℤ) :
     ((ideleNorm (det (GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i)) : ℝ≥0) : ℝ) =
       ((2 : ℝ) ^ finrank ℚ K) ^ ∑ i, x i := by
   rw [det_diagGL, Finset.prod_zpow_eq_zpow_sum, coe_ideleNorm_twoInf_zpow]
+
+/-- The inverse of `D(x) = diag(2_∞ ^ x i)` is the diagonal matrix with entries `2_∞ ^ (-x i)`. -/
+theorem coe_inv_diagGL_twoInf_zpow (x : ι → ℤ) :
+    (((GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i)⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) =
+      Matrix.diagonal fun i ↦ ((twoInf K ^ (-x i) : 𝔸[K]ˣ) : 𝔸[K]) := by
+  rw [← map_inv, GeneralLinearGroup.coe_diagonal_apply]
+  simp only [Pi.inv_apply, _root_.zpow_neg]
+
+/-- For natural exponents `x`, the inverse of `D(x) = diag(2_∞ ^ x i)` has its entries in the closed
+unit box of adeles: the diagonal ones are `2 ^ (-x i)` at the infinite places and `1` at the finite
+places. -/
+theorem coe_inv_diagGL_twoInf_zpow_mem_matrix (x : ι → ℕ) :
+    (((GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ (x i : ℤ))⁻¹ : GL ι 𝔸[K]) :
+      Matrix ι ι 𝔸[K]) ∈ (closedAdeleBox K 1).matrix := by
+  rw [coe_inv_diagGL_twoInf_zpow]
+  refine (Matrix.diagonal_mem_matrix_iff
+    (mem_closedAdeleBox.2 ⟨fun _ ↦ by simp, zero_mem _⟩)).2 fun i ↦
+    mem_closedAdeleBox.2 ⟨fun w ↦ ?_, ?_⟩
+  · have h := norm_fst_twoInf_zpow_mul_apply (K := K) (-(x i : ℤ)) 1 w
+    rw [mul_one, Prod.fst_one, Pi.one_apply, norm_one, mul_one] at h
+    rw [h, NNReal.coe_one, _root_.zpow_neg, zpow_natCast]
+    exact inv_le_one_of_one_le₀ (one_le_pow₀ one_le_two)
+  · rw [coe_twoInf_zpow]
+    exact one_mem _
 
 /-- The `(i, j)` entry of `y⁻¹ Y D(x)⁻¹`, for `D(x) = diag(2_∞ ^ x i)`, is the `i`-th coordinate
 of `y⁻¹` applied to the column `Y_j`, multiplied by `2_∞ ^ (-x j)`. -/
@@ -228,14 +259,8 @@ theorem coe_inv_mul_map_mul_inv_diagGL_twoInf_zpow_apply (y : GL ι 𝔸[K]) (Y 
   have hmul : ((y⁻¹ * map (algebraMap K 𝔸[K]) Y : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) i j =
       ((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ (Y : Matrix ι ι K).col j)) i := by
     rw [Units.val_mul, ← col_apply (_ * _), col_mul_eq_mulVec_col, hmapcol]
-  -- `D(x)⁻¹` is the diagonal matrix with entries `2_∞ ^ (-x j)`
-  have hD : (((GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i)⁻¹ : GL ι 𝔸[K]) : Matrix ι ι
-      𝔸[K]) =
-      diagonal fun j ↦ ((twoInf K ^ (-x j) : 𝔸[K]ˣ) : 𝔸[K]) := by
-    rw [← map_inv, GeneralLinearGroup.coe_diagonal_apply]
-    simp only [Pi.inv_apply, _root_.zpow_neg]
   -- the right diagonal factor scales column `j`
-  rw [Units.val_mul, hD, mul_diagonal, hmul, mul_comm]
+  rw [Units.val_mul, coe_inv_diagGL_twoInf_zpow, mul_diagonal, hmul, mul_comm]
 
 /-- **Reduction theory for `GL_n` over the adeles, by dyadic profiles.** For a number field `K`
 and a finite type `ι`, there are a compact set `M ⊆ GL_ι(𝔸_K)` and an integer `c` such that every
@@ -272,14 +297,12 @@ theorem exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem :
     · rw [snd_twoInf_zpow_mul]
       exact (mem_frameLattice_map_snd_iff y).1 (hcol j) i
   · -- by the product formula, `|det (y⁻¹ Y D(x)⁻¹)|_𝔸 = (|det y|_𝔸 · (2 ^ d) ^ ∑ j, x j)⁻¹`
-    have hY : ideleNorm (det (map (algebraMap K 𝔸[K]) Y)) = 1 := by
-      rw [GeneralLinearGroup.map_det]
-      exact ideleNorm_unitEmbedding (det Y)
     have hdet : ((ideleNorm (det (y⁻¹ * map (algebraMap K 𝔸[K]) Y *
         (GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i)⁻¹)) : ℝ≥0) : ℝ) =
         (((ideleNorm (det y) : ℝ≥0) : ℝ) * ((2 : ℝ) ^ d) ^ ∑ j, x j)⁻¹ := by
-      simp only [d, map_mul, map_inv, hY, mul_one, Units.val_mul, Units.val_inv_eq_inv_val,
-        NNReal.coe_mul, NNReal.coe_inv, coe_ideleNorm_det_diagGL_twoInf_zpow, mul_inv]
+      simp only [d, map_mul, map_inv, ideleNorm_det_map, mul_one, Units.val_mul,
+        Units.val_inv_eq_inv_val, NNReal.coe_mul, NNReal.coe_inv,
+        coe_ideleNorm_det_diagGL_twoInf_zpow, mul_inv]
     rw [hdet]
     exact inv_anti₀ (by positivity) hvol
   · have h2 : ((2 ^ d : ℕ) : ℝ) ^ ∑ j, x j ≤ C := by

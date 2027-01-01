@@ -175,44 +175,6 @@ theorem lift_mk_boundaryEquation_eq_iff_of_sign_ne {H : Type*} [Group H]
     Ω.lift_mk_segment f c.2.2 (Ω.right (Ω.dual c.2.1)) false]
   rfl
 
-/-- Under `FreeGroup.lift f`, given the basic equation of `μ`, the boundary equation of the dual
-triple `(q, Δ(μ), p)` is equivalent to that of `(p, μ, q)` for any boundaries
-`p ∈ [α(μ), β(μ)]` and `q ∈ [α(Δμ), β(Δμ)]`. -/
-theorem lift_mk_boundaryEquation_dual_eq_iff {H : Type*} [Group H]
-    {f : Fin Ω.numItems ⊕ A → H} {p : Fin (Ω.numItems + 1)} {μ : Fin Ω.numBases}
-    {q : Fin (Ω.numItems + 1)} (hp₁ : Ω.left μ ≤ p) (hp₂ : p ≤ Ω.right μ)
-    (hq₁ : Ω.left (Ω.dual μ) ≤ q) (hq₂ : q ≤ Ω.right (Ω.dual μ))
-    (hbasic : FreeGroup.lift f (FreeGroup.mk (Ω.basicEquation μ).1) =
-      FreeGroup.lift f (FreeGroup.mk (Ω.basicEquation μ).2)) :
-    (FreeGroup.lift f (FreeGroup.mk (Ω.boundaryEquation (q, Ω.dual μ, p)).1) =
-        FreeGroup.lift f (FreeGroup.mk (Ω.boundaryEquation (q, Ω.dual μ, p)).2)) ↔
-      FreeGroup.lift f (FreeGroup.mk (Ω.boundaryEquation (p, μ, q)).1) =
-        FreeGroup.lift f (FreeGroup.mk (Ω.boundaryEquation (p, μ, q)).2) := by
-  by_cases hs : Ω.sign μ = Ω.sign (Ω.dual μ)
-  · have hs' : Ω.sign (Ω.dual μ) = Ω.sign (Ω.dual (Ω.dual μ)) := by
-      simpa [Ω.dual_involutive μ] using hs.symm
-    rw [Ω.lift_mk_boundaryEquation_eq_iff_of_sign_eq (c := (q, Ω.dual μ, p)) hs',
-      Ω.lift_mk_boundaryEquation_eq_iff_of_sign_eq (c := (p, μ, q)) hs, Ω.dual_involutive μ,
-      eq_comm]
-  · have hs' : Ω.sign (Ω.dual μ) ≠ Ω.sign (Ω.dual (Ω.dual μ)) := by
-      simpa [Ω.dual_involutive μ, ne_comm] using hs
-    rw [Ω.lift_mk_boundaryEquation_eq_iff_of_sign_ne (c := (q, Ω.dual μ, p)) hs',
-      Ω.lift_mk_boundaryEquation_eq_iff_of_sign_ne (c := (p, μ, q)) hs, Ω.dual_involutive μ]
-    have hbas := (Ω.lift_mk_basicEquation_eq_iff_of_sign_ne hs).1 hbasic
-    rw [Ω.lift_mk_segment_eq_mul f hp₁ hp₂,
-      Ω.lift_mk_segment_eq_mul f hq₁ hq₂, mul_inv_rev] at hbas
-    constructor
-    · intro h
-      have h' : FreeGroup.lift f (FreeGroup.mk (Ω.segment p (Ω.right μ) true)) =
-          (FreeGroup.lift f (FreeGroup.mk (Ω.segment (Ω.left (Ω.dual μ)) q true)))⁻¹ := by
-        rw [← inv_inj, inv_inv, h]
-      rw [h'] at hbas
-      exact mul_right_cancel hbas
-    · intro h
-      rw [h] at hbas
-      have h' := mul_left_cancel hbas
-      rw [← inv_inj, inv_inv, h']
-
 end Evaluation
 
 section GroupSolutions
@@ -374,14 +336,14 @@ theorem V_toSystem_subset_cutBase {H : Type*} [Group H] (ι : FreeGroup A →* H
           simpa using (Ω.cutBase p μ q hc hμ).dual_mem_connections _ hc'
         obtain ⟨h₁, h₂, h₃, h₄⟩ := (Ω.cutBase p μ q hc hμ).bounds_of_mem_connections _ hc_dual
         simpa only [cutDual_cutPiece_zero] using
-          ((Ω.cutBase p μ q hc hμ).lift_mk_boundaryEquation_dual_eq_iff
+          ((Ω.cutBase p μ q hc hμ).lift_mk_boundaryEquation_dual_iff _
             h₁.le h₂.le h₃.le h₄.le hpiece0).2 (hconn0 hc_dual)
       · intro hc'
         have hc_dual : (q', Ω.cutPiece μ hμ 1, p') ∈ (Ω.cutBase p μ q hc hμ).connections := by
           simpa using (Ω.cutBase p μ q hc hμ).dual_mem_connections _ hc'
         obtain ⟨h₁, h₂, h₃, h₄⟩ := (Ω.cutBase p μ q hc hμ).bounds_of_mem_connections _ hc_dual
         simpa only [cutDual_cutPiece_one] using
-          ((Ω.cutBase p μ q hc hμ).lift_mk_boundaryEquation_dual_eq_iff
+          ((Ω.cutBase p μ q hc hμ).lift_mk_boundaryEquation_dual_iff _
             h₁.le h₂.le h₃.le h₄.le hpiece1).2 (hconn1 hc_dual)
 
 /-- **ET1 on group solutions.** In a formally consistent generalised equation, cutting `μ` at
@@ -435,7 +397,7 @@ theorem V_toSystem_cutBase (hΩ : Ω.IsFormallyConsistent) {H : Type*} [Group H]
         have hc₀_dual : (q', μ, p') ∈ Ω.connections := by
           simpa [Ω.dual_involutive μ] using Ω.dual_mem_connections _ hc₀
         obtain ⟨h₁, h₂, h₃, h₄⟩ := Ω.bounds_of_mem_connections (q', μ, p') hc₀_dual
-        exact (Ω.lift_mk_boundaryEquation_dual_eq_iff h₁.le h₂.le h₃.le h₄.le hbasic_μ).2
+        exact (Ω.lift_mk_boundaryEquation_dual_iff _ h₁.le h₂.le h₃.le h₄.le hbasic_μ).2
           (hconn_μ hc₀_dual)
     · obtain ⟨ν₀, rfl⟩ := exists_cutSurvEmb_eq hmem
       rw [← boundaryEquation_cutBase_cutSurv hc hμ]

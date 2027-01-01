@@ -11,8 +11,8 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Projective
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Group.Pi.Sum
-import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.InnerProductSpace.Reflection
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
@@ -38,6 +38,8 @@ The main results:
 * `Matrix.GeneralLinearGroup.ballMap_mul`: `ballMap (g * h) = ballMap g ∘ ballMap h` wherever the
   denominator of `h` does not vanish, for arbitrary invertible `g` and `h`; scalar matrices act
   trivially (`Matrix.GeneralLinearGroup.ballMap_scalar`).
+* `Matrix.GeneralLinearGroup.ballMap_eq_self_iff_mulVec_eq`: where the denominator does not vanish,
+  `ballMap g` fixes `w` exactly when `(1, w)` is an eigenvector of `g`.
 * `Matrix.GeneralLinearGroup.ballMapDenom_ne_zero` and
   `Matrix.GeneralLinearGroup.one_sub_norm_ballMap_sq`: for `g ∈ U(1, q)`, the denominator does
   not vanish on the closed ball, and the transformation rule above.
@@ -49,7 +51,8 @@ The main results:
   `mapsTo_ballMap_sphere`, `continuousOn_ballMap_closedBall`: `U(1, q)` acts on the closed ball by
   continuous maps preserving the open ball and the sphere.
 * `Matrix.GeneralLinearGroup.invOn_ballMap_ball`: `ballMap g⁻¹` inverts `ballMap g` on the open
-  ball, which `ballMap g` therefore maps onto itself (`surjOn_ballMap_ball`).
+  ball, which `ballMap g` therefore maps onto itself (`surjOn_ballMap_ball`). It also maps the
+  sphere onto itself (`surjOn_ballMap_sphere`).
 * `Matrix.GeneralLinearGroup.exists_val_eq_scalar_of_forall_ballMap_eq_self`: an invertible
   matrix whose map is the identity on the open ball is scalar.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.ballHomeomorph`: the action of `U(1, q)` on the open
@@ -131,6 +134,18 @@ theorem ballMap_apply (g : GL (Fin 1 ⊕ q) 𝕜) (w : EuclideanSpace 𝕜 q) (i
         ballMapDenom g w :=
   (rfl)
 
+omit [Fintype q] [DecidableEq q] in
+/-- **The affine representative of a line**: if `x₀ ≠ 0`, the vector `(1, w)` with `wᵢ = xᵢ / x₀` is
+the multiple `x₀⁻¹ • x` of `x`. -/
+theorem _root_.EuclideanSpace.sumElim_one_toLp_div {x : Fin 1 ⊕ q → 𝕜} (hx : x (Sum.inl 0) ≠ 0) :
+    (Sum.elim 1 (WithLp.toLp 2 fun i ↦ x (Sum.inr i) / x (Sum.inl 0) :
+      EuclideanSpace 𝕜 q).ofLp : Fin 1 ⊕ q → 𝕜) = (x (Sum.inl 0))⁻¹ • x := by
+  funext i
+  rcases i with i | i
+  · rw [Fin.fin_one_eq_zero i]
+    simp [hx]
+  · simp [div_eq_inv_mul]
+
 /-- Where the denominator does not vanish, `(1, ballMap g w)` is the multiple
 `(ballMapDenom g w)⁻¹ • g (1, w)` of `g (1, w)`. -/
 theorem sumElim_one_ballMap (hw : ballMapDenom g w ≠ 0) :
@@ -141,6 +156,31 @@ theorem sumElim_one_ballMap (hw : ballMapDenom g w ≠ 0) :
   · rw [Fin.fin_one_eq_zero i]
     simp [← ballMapDenom_def, inv_mul_cancel₀ hw]
   · simp [div_eq_inv_mul]
+
+/-- **The fractional linear map from its lift**: if `g (1, w) = c • (1, w')` with `c ≠ 0`, then
+`ballMap g w = w'`, and `c` is the denominator of `g` at `w`. For `w' = w` this turns an eigenvector
+`(1, w)` into a fixed point. -/
+theorem ballMap_eq_of_mulVec_eq {c : 𝕜} (hc : c ≠ 0)
+    (h : (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ Sum.elim 1 w.ofLp =
+      c • (Sum.elim 1 w'.ofLp : Fin 1 ⊕ q → 𝕜)) : ballMap g w = w' ∧ ballMapDenom g w = c := by
+  have hd : ballMapDenom g w = c := by simp [ballMapDenom_def, h]
+  refine ⟨?_, hd⟩
+  ext i
+  rw [ballMap_apply, h, hd]
+  simp [hc]
+
+/-- **Fixed points are eigenvectors**: where the denominator does not vanish, `ballMap g` fixes `w`
+exactly when `(1, w)` is an eigenvector of `g`, with eigenvalue `ballMapDenom g w`. -/
+theorem ballMap_eq_self_iff_mulVec_eq (hd : ballMapDenom g w ≠ 0) :
+    ballMap g w = w ↔ (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ Sum.elim 1 w.ofLp =
+      ballMapDenom g w • (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) := by
+  constructor <;> intro h
+  · have h' := sumElim_one_ballMap hd
+    rw [h] at h'
+    exact ((eq_inv_smul_iff₀ hd).1 h').symm
+  · ext i
+    rw [ballMap_apply, h]
+    simp [hd]
 
 /-- Where the denominator of `h` does not vanish, `g (1, ballMap h w)` is the multiple
 `(ballMapDenom h w)⁻¹ • (g * h) (1, w)` of `(g * h) (1, w)`. -/
@@ -377,6 +417,12 @@ theorem invOn_ballMap_ball (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) :
 theorem surjOn_ballMap_ball (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) :
     Set.SurjOn (ballMap g) (ball 0 1) (ball 0 1) :=
   (invOn_ballMap_ball hg).2.surjOn (mapsTo_ballMap_ball (inv_mem hg))
+
+/-- An element of `U(1, q)` maps the unit sphere onto itself. -/
+theorem surjOn_ballMap_sphere (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) :
+    Set.SurjOn (ballMap g) (sphere 0 1) (sphere 0 1) := fun w hw =>
+  ⟨ballMap g⁻¹ w, mapsTo_ballMap_sphere (inv_mem hg) hw,
+    ballMap_ballMap_inv_of_mem hg (mem_sphere_zero_iff_norm.mp hw).le⟩
 
 /-- An element of `U(1, q)` acts continuously on the closed unit ball. -/
 theorem continuousOn_ballMap_closedBall (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) :
@@ -786,7 +832,7 @@ end TauCeti.Matrix.indefiniteUnitaryGroup
 
 namespace TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
 
-open Metric Matrix.GeneralLinearGroup indefiniteUnitaryGroup
+open Filter Metric Matrix.GeneralLinearGroup indefiniteUnitaryGroup Topology
 
 variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
 
@@ -890,6 +936,19 @@ theorem coe_mk_smul_sphere (g : indefiniteUnitaryGroup (Fin 1) q 𝕜)
     (((g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) • b : sphere (0 : EuclideanSpace 𝕜 q) 1) :
       EuclideanSpace 𝕜 q) = ballMap (g : GL (Fin 1 ⊕ q) 𝕜) b :=
   coe_sphereHomeomorph_mk g b
+
+/-- The action of `PU(1, q)` on the ball extends continuously to the boundary: if points of the
+ball tend to a boundary point `b`, their images under `γ` tend to `γ • b`. -/
+theorem tendsto_coe_smul_ball {α : Type*} {l : Filter α}
+    (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) {b : sphere (0 : EuclideanSpace 𝕜 q) 1}
+    {f : α → ball (0 : EuclideanSpace 𝕜 q) 1}
+    (hf : Tendsto (fun a ↦ (f a : EuclideanSpace 𝕜 q)) l (𝓝 b)) :
+    Tendsto (fun a ↦ ((γ • f a : ball (0 : EuclideanSpace 𝕜 q) 1) : EuclideanSpace 𝕜 q)) l
+      (𝓝 (γ • b : sphere (0 : EuclideanSpace 𝕜 q) 1)) := by
+  induction γ using QuotientGroup.induction_on with
+  | H g =>
+  simp only [coe_mk_smul_ball, coe_mk_smul_sphere]
+  exact (continuousAt_ballMap (ballMapDenom_ne_zero g.property (by simp))).tendsto.comp hf
 
 /-- **`PU(1, q)` acts transitively on the boundary of the ball**, already through elements fixing
 the origin (`TauCeti.Matrix.indefiniteUnitaryGroup.exists_ballMap_eq_of_norm_eq`). -/

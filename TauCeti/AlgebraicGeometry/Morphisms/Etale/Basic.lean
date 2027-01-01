@@ -16,6 +16,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Terminal
 import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Affine
 import TauCeti.AlgebraicGeometry.Restrict
@@ -84,6 +85,8 @@ restrictions to both summands are (`TauCeti.AlgebraicGeometry.etale_coprodDesc`)
   étale target surjective, is cartesian. This applies to two universal homeomorphisms.
 * `AlgebraicGeometry.Scheme.Hom.etale_iff_algebraEtale`: for affine `X`, `f : X ⟶ Spec R` is
   étale exactly when `Γ(X, ⊤)` is an étale `R`-algebra.
+* `AlgebraicGeometry.etale_terminal_from_Spec_iff`: `Spec R` is étale over the terminal scheme
+  exactly when `R` is étale over `ℤ`.
 * `TauCeti.AlgebraicGeometry.etale_specAlgebraMap`: for any étale `R`-algebra `A`,
   `Spec.algebraMap R A` is étale.
 * `TauCeti.AlgebraicGeometry.etale_specAlgebraMap_of_isSeparable`: for a separable `K`-algebra
@@ -176,6 +179,21 @@ theorem Scheme.Hom.etale_iff_algebraEtale (f : X ⟶ Spec (.of R)) [IsAffine X] 
   rw [HasRingHomProperty.iff_of_isAffine (P := @Etale), hf', CommRingCat.hom_comp,
     RingHom.Etale.respectsIso.cancel_left_isIso, CommRingCat.hom_ofHom, RingHom.etale_algebraMap]
 
+open Limits in
+/-- The spectrum of a ring `R` is étale over the terminal scheme `Spec ℤ` if and only if `R` is
+étale over `ℤ`. -/
+@[simp]
+theorem etale_terminal_from_Spec_iff (R : CommRingCat.{u}) :
+    Etale (terminal.from (Spec R)) ↔ Algebra.Etale ℤ R := by
+  let : Algebra (ULift.{u} ℤ) R := ULift.algebra' ℤ R
+  have : Algebra.Etale ℤ (ULift.{u} ℤ) := .of_equiv ULift.algEquiv.symm
+  have : MorphismProperty.RespectsIso @Etale.{u} :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  let g : CommRingCat.of (ULift.{u} ℤ) ⟶ R := CommRingCat.ofHom (algebraMap (ULift.{u} ℤ) R)
+  rw [MorphismProperty.terminal_from_Spec_iff @Etale g,
+    HasRingHomProperty.Spec_iff (P := @Etale), CommRingCat.hom_ofHom, RingHom.etale_algebraMap]
+  exact ⟨fun _ ↦ .comp ℤ (ULift.{u} ℤ) R, fun _ ↦ .of_restrictScalars ℤ (ULift.{u} ℤ) R⟩
+
 variable {K : Type u} [Field K]
 
 /-- **A finite scheme over a field with as many rational points as its degree is étale.** Let
@@ -264,6 +282,15 @@ instance etale_containsIdentities :
 instance etale_isStableUnderComposition :
     CategoryTheory.MorphismProperty.IsStableUnderComposition @AlgebraicGeometry.Etale :=
   CategoryTheory.MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+
+/-- Étale surjections are stable under composition. -/
+instance isStableUnderComposition_surjective_inf_etale :
+    (@AlgebraicGeometry.Surjective ⊓ @AlgebraicGeometry.Etale :
+      CategoryTheory.MorphismProperty AlgebraicGeometry.Scheme.{u}).IsStableUnderComposition :=
+  have : CategoryTheory.MorphismProperty.IsStableUnderComposition
+      @AlgebraicGeometry.Surjective.{u} :=
+    CategoryTheory.MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  CategoryTheory.MorphismProperty.IsStableUnderComposition.inf
 
 /-- Being étale is invariant under isomorphisms of source and target. -/
 instance etale_respectsIso :

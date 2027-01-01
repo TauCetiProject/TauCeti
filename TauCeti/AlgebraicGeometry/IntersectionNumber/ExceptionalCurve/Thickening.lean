@@ -11,10 +11,11 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Power
 import TauCeti.AlgebraicGeometry.Cohomology.ConstantField
 import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
+import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.TwistingSheaf.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Opens
 import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Cohomology
 import TauCeti.Data.Nat.Choose.Sum
 import TauCeti.RingTheory.Length.Free
 
@@ -130,15 +131,13 @@ exceptional curve of the first kind `E ≅ ℙ¹_κ` and `d ≥ 0`, the restrict
 theorem subsingleton_cohomology_succ_pullback_pow (d q : ℕ) :
     Subsingleton (Cohomology ((InvertibleSheaf.pullback I.subschemeι).obj
       (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj (q + 1)) := by
-  obtain ⟨κ, _, e, hOver, heOver, he⟩ := hE.exists_iso_twistingSheaf
-  let : I.subscheme.Over (Spec (.of κ)) := hOver
-  have : e.hom.IsOver (Spec (.of κ)) := heOver
+  obtain ⟨κ, _, e, -, -, he⟩ := hE.exists_iso_twistingSheaf
   have h : Subsingleton (Cohomology (Proj.twistingSheaf
       (SymmetricAlgebra.homogeneousSubmodule κ (Fin 2 → κ)) d) (q + 1)) :=
     (Pi.basisFun κ (Fin 2)).subsingleton_cohomology_twistingSheaf_of_neg_card_lt
       (by simp only [Fintype.card_fin]; omega) q.succ_pos
-  exact (e.hom.cohomologyPullbackBaseLinearEquivOfIsIso κ _ (q + 1)).toEquiv.subsingleton_congr.mp
-    ((cohomologyBaseLinearEquivOfIso κ (he d).some (q + 1)).toEquiv.subsingleton_congr.mpr h)
+  exact (e.hom.subsingleton_cohomology_pullback_iff_of_isIso _ (q + 1)).mp
+    ((subsingleton_cohomology_congr (he d).some (q + 1)).mpr h)
 
 /-- The restriction of `𝒪_X(-dE) ⊗ 𝒪_X(-nE)` to `E` has no higher cohomology. -/
 private lemma subsingleton_cohomology_succ_pullback_tensorProduct_pow (d n q : ℕ) :

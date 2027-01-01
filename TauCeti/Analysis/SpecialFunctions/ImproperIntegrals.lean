@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.SpecialFunctions.Integrals.MellinWeight
@@ -24,13 +25,15 @@ import TauCeti.MeasureTheory.Integral.RpowLaplace
 This file extends Mathlib's improper-integral estimates with a bound on tail integrals of
 functions dominated by `C * t ^ r`, `r < -1`, an Abelian limit for the averages
 `ε ∫_a^∞ t ^ (-ε - 1) g t`, integrability characterizations for
-`(x ^ 2 + c ^ 2)⁻¹`, `(√(a ^ 2 + t ^ 2) * √(b ^ 2 + t ^ 2))⁻¹`,
+`(x ^ 2 + c ^ 2)⁻¹` for real `c`,
+`(√(a ^ 2 + t ^ 2) * √(b ^ 2 + t ^ 2))⁻¹`,
 `t ^ a * log t`, `exp (-t) / t`, `exp u / u`, `w ^ a √(w / (w - 1))`, and
 `x ^ (-(alpha + 1)) * sin x`, integrability at infinity of `(t (1 + log t) ^ 2)⁻¹`, and the
 closed forms `∫_A^∞ dy / y² = 1 / A`, `∫_{-∞}^c e^{a s} ds = e^{a c} / a`,
 `∫_c^∞ e^{a s} ds = -e^{a c} / a`, and `∫_0^∞ e^{-a s} ds = 1 / a` as Lebesgue integrals,
 and `∫_0^∞ e^{-a s} ds = 1 / a`, `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)`, and
 `∫_c^∞ t ^ a * log t dt = c ^ (a + 1) * (1 - (a + 1) * log c) / (a + 1) ^ 2` as Bochner integrals.
+For complex `c`, we prove that `c.re ≠ 0` suffices for integrability of `(x ^ 2 + c ^ 2)⁻¹`.
 
 It also evaluates the power-weighted sine integral on the positive half-line for exponents between
 zero and one.
@@ -47,6 +50,10 @@ zero and one.
   integrand being the density of the hyperbolic area measure.
 * `TauCeti.integral_Ioi_inv_pow_succ`:
   `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)` for every `k : ℕ` and `0 ≤ c`.
+* `TauCeti.mul_integral_inv_pow_succ`: its version on a bounded interval,
+  `k ∫_c^d dx / x^(k+1) = 1 / c^k - 1 / d^k` for every `k : ℕ`, when `0` is not between `c` and `d`.
+* `TauCeti.lintegral_Ici_ofReal_inv_pow_succ`: the same value for the Lebesgue integral
+  `∫⁻ x in Ici c, ofReal (x ^ (k + 1))⁻¹`, for `k ≠ 0` and `0 < c`.
 * `TauCeti.integrableOn_Ioi_sum_inv_pow_add_two_smul_iff` and
   `TauCeti.integral_Ioi_sum_inv_pow_add_two_smul`: a finite sum `∑_{m ∈ s} x^-(m+2) b m` with
   vector coefficients is integrable on `(c, ∞)` iff `0 < c` or all coefficients on `s` vanish,
@@ -61,6 +68,8 @@ zero and one.
   ofReal (exp (a c) / a)` for `0 < a`, `∫⁻ s in Ioi c, ofReal (exp (a s)) =
   ofReal (-exp (a c) / a)` for `a < 0`, and `∫⁻ s in Ioi 0, ofReal (exp (-a s)) = ofReal a⁻¹`
   for `0 < a`.
+* `TauCeti.lintegral_Ioi_ofReal_mul_exp_neg_mul`: the exponential density has tails
+  `∫⁻ s in Ioi c, ofReal (a * exp (-(a * s))) = ofReal (exp (-(a * c)))` for `0 < a`.
 * `TauCeti.integral_Ioi_exp_neg_mul`: the Bochner integral `∫ s in Ioi 0, exp (-a s) = a⁻¹`
   for `0 ≤ a`.
 * `TauCeti.integrableOn_exp_neg_div_Ioi_iff` and `TauCeti.integrableOn_exp_div_Iic_iff`:
@@ -73,6 +82,8 @@ zero and one.
   `∫ t in Ioi c, t ^ a * log t = c ^ (a + 1) * (1 - (a + 1) * log c) / (a + 1) ^ 2` for
   `a ≤ -1` and `0 ≤ c`.
 * `TauCeti.integrable_inv_sq_add_sq_iff`: `(x ^ 2 + c ^ 2)⁻¹` is integrable iff `c ≠ 0`.
+* `TauCeti.integrable_inv_ofReal_sq_add_sq` proves integrability of `(x ^ 2 + a ^ 2)⁻¹` on
+  `ℝ` for complex `a` with `re a ≠ 0`.
 * `TauCeti.one_div_sqrt_mul_sqrt_le_inv_min_sq_add_sq` and
   `TauCeti.integrable_one_div_sqrt_mul_sqrt_iff`: the inverse product of two quadratic square
   roots is dominated by a Cauchy integrand at `min |a| |b|`, and it is integrable on `ℝ` iff
@@ -168,6 +179,30 @@ theorem integral_Ioi_inv_pow_succ (k : ℕ) {c : ℝ} (hc : 0 ≤ c) :
   rw [h]
   field_simp
 
+/-- **The integral of a natural inverse power over a bounded interval**:
+`k ∫_c^d dx / x^(k+1) = 1 / c^k - 1 / d^k` for every `k : ℕ`, when `0` is not between `c` and `d`.
+At `k = 0` both sides vanish. -/
+theorem mul_integral_inv_pow_succ (k : ℕ) {c d : ℝ} (h0 : (0 : ℝ) ∉ uIcc c d) :
+    k * ∫ x in c..d, (x ^ (k + 1))⁻¹ = (c ^ k)⁻¹ - (d ^ k)⁻¹ := by
+  rcases k.eq_zero_or_pos with rfl | hk
+  · simp
+  have hk' : (k : ℝ) ≠ 0 := by exact_mod_cast hk.ne'
+  have h := integral_zpow (a := c) (b := d) (n := -(k + 1 : ℤ)) (Or.inr ⟨by lia, h0⟩)
+  rw [show -(k + 1 : ℤ) + 1 = -(k : ℤ) by ring,
+    show ((-(k + 1 : ℤ) : ℤ) : ℝ) + 1 = -(k : ℝ) by push_cast; ring] at h
+  simp only [← Nat.cast_add_one, zpow_neg, zpow_natCast] at h
+  rw [h, div_neg, mul_neg, mul_div_cancel₀ _ hk', neg_sub]
+
+/-- **The improper integral of a natural inverse power**, as a Lebesgue integral:
+`∫_c^∞ dx / x^(k+1) = 1 / (k c^k)` for `k ≠ 0` and `0 < c`. -/
+theorem lintegral_Ici_ofReal_inv_pow_succ {k : ℕ} (hk : k ≠ 0) {c : ℝ} (hc : 0 < c) :
+    ∫⁻ x in Ici c, ENNReal.ofReal (x ^ (k + 1))⁻¹ = ENNReal.ofReal (k * c ^ k)⁻¹ := by
+  rw [← integral_Ioi_inv_pow_succ k hc.le, ← setLIntegral_congr Ioi_ae_eq_Ici,
+    ofReal_integral_eq_lintegral_ofReal
+      (integrableOn_Ioi_inv_pow_iff.2 ⟨by lia, hc⟩)
+      (ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦
+        inv_nonneg.2 (pow_nonneg (hc.trans hx).le _))]
+
 -- Clearing the largest denominator gives a polynomial with constant coefficient `b M`.
 private theorem tendsto_smul_sum_inv_pow_add_two {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (b : ℕ → E) {t : Finset ℕ} (M : ℕ) (hM : M ∈ t)
@@ -261,12 +296,7 @@ theorem integral_Ioi_inv_sq {c : ℝ} (hc : 0 ≤ c) : ∫ x in Ioi c, (x ^ 2)�
 theorem integral_Ioc_inv_sq {a b : ℝ} (hab : a ≤ b) (h0 : (0 : ℝ) ∉ Icc a b) :
     ∫ x in Ioc a b, (x ^ 2)⁻¹ = a⁻¹ - b⁻¹ := by
   rw [← intervalIntegral.integral_of_le hab]
-  have h : ∫ x in a..b, (x ^ 2)⁻¹ = (b⁻¹ - a⁻¹) / (-1) := by
-    simpa [zpow_neg, show (-2 : ℝ) + 1 = -1 by norm_num] using
-      integral_zpow (a := a) (b := b) (n := -2)
-        (Or.inr ⟨by norm_num, by rwa [uIcc_of_le hab]⟩)
-  rw [h]
-  ring
+  simpa using mul_integral_inv_pow_succ 1 (by rwa [uIcc_of_le hab])
 
 /-- The function `w ↦ w ^ a √(w / (w - 1))` is integrable on `(1, ∞)` if and only if `a < -1`:
 translation by one gives the second Euler beta integrand with parameters `1 / 2` and `-a - 1`. -/
@@ -315,6 +345,17 @@ theorem lintegral_Ioi_ofReal_exp_neg_mul {a : ℝ} (ha : 0 < a) :
     ∫⁻ s in Ioi 0, ENNReal.ofReal (Real.exp (-a * s)) = ENNReal.ofReal a⁻¹ := by
   rw [lintegral_Ioi_ofReal_exp_mul (neg_neg_of_pos ha)]
   simp
+
+/-- `∫_c^∞ a e^{-a s} ds = e^{-a c}` for `0 < a`, as a Lebesgue integral: the exponential density
+gives the half-line `(c, ∞)` the mass `e^{-a c}`. -/
+theorem lintegral_Ioi_ofReal_mul_exp_neg_mul {a : ℝ} (ha : 0 < a) (c : ℝ) :
+    ∫⁻ s in Ioi c, ENNReal.ofReal (a * Real.exp (-(a * s))) =
+      ENNReal.ofReal (Real.exp (-(a * c))) := by
+  simp_rw [ENNReal.ofReal_mul ha.le, ← neg_mul]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    lintegral_Ioi_ofReal_exp_mul (neg_neg_of_pos ha), ← ENNReal.ofReal_mul ha.le]
+  congr 1
+  field_simp
 
 /-- `∫_0^∞ e^{-a s} ds = 1 / a` for `0 ≤ a`, as a Bochner integral. At `a = 0` both sides are `0`,
 the constant `1` not being integrable on `(0, ∞)`. -/
@@ -449,6 +490,21 @@ theorem integrable_inv_sq_add_sq_iff {c : ℝ} :
   · rintro rfl
     exact (integrableOn_Ioi_inv_sq_iff.1 (by simpa using h.integrableOn (s := Ioi 0))).false
   · simpa only [Real.rpow_neg_one] using integrable_sq_add_sq_rpow (s := 1) hc (by norm_num)
+
+/-- The inverse quadratic `x ↦ (x ^ 2 + a ^ 2)⁻¹` with a complex parameter `a` off the imaginary
+axis is integrable on `ℝ`. -/
+theorem integrable_inv_ofReal_sq_add_sq {a : ℂ} (ha : a.re ≠ 0) :
+    Integrable (fun x : ℝ ↦ ((x : ℂ) ^ 2 + a ^ 2)⁻¹) := by
+  have ha0 : 0 < ‖a‖ := norm_pos_iff.2 fun h ↦ ha (by rw [h, Complex.zero_re])
+  refine ((integrable_inv_sq_add_sq_iff.2 ha0.ne').const_mul (‖a‖ / |a.re|)).mono'
+    (by fun_prop) (.of_forall fun x ↦ ?_)
+  have hpos : 0 < |a.re| * (x ^ 2 + ‖a‖ ^ 2) := by positivity
+  have heq : ‖a‖ / |a.re| * (x ^ 2 + ‖a‖ ^ 2)⁻¹ * ‖(x : ℂ) ^ 2 + a ^ 2‖ =
+      ‖a‖ * ‖(x : ℂ) ^ 2 + a ^ 2‖ / (|a.re| * (x ^ 2 + ‖a‖ ^ 2)) := by
+    field_simp
+  rw [norm_inv, ← one_div, div_le_iff₀ (norm_pos_iff.2 (ofReal_sq_add_sq_ne_zero ha x)), heq,
+    one_le_div hpos]
+  exact a.abs_re_mul_sq_add_norm_sq_le x
 
 /-- The inverse product of two quadratic square roots is bounded by the Cauchy integrand
 at the smaller of the two absolute radii. -/

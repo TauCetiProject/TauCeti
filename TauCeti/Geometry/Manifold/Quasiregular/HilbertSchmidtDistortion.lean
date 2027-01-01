@@ -84,6 +84,15 @@ def hilbertSchmidtDistortion [_hn : NeZero n]
 
 variable [NeZero n] [(volume : Measure E).IsAddHaarMeasure]
 
+/-- The Hilbert–Schmidt distortion is the distortion measured by the pointwise Hilbert–Schmidt
+distortion. -/
+theorem hilbertSchmidtDistortion_def :
+    oM.hilbertSchmidtDistortion oN f = weakMFDerivDistortion I J n f fun x A ↦
+      letI := oM.fact_finrank_tangentSpace x
+      letI := oN.fact_finrank_tangentSpace (f x)
+      (oM.orientationAt x).hilbertSchmidtDistortion (oN.orientationAt (f x)) A :=
+  (rfl)
+
 /-- Hilbert–Schmidt distortion is infinite unless the map is Sobolev and admits a weak
 differential. -/
 theorem hilbertSchmidtDistortion_eq_top_of_not_isSobolevMap_and_exists_hasWeakMFDerivMap
@@ -99,6 +108,13 @@ theorem hilbertSchmidtDistortion_eq_top_of_not_isSobolevMap (hf : ¬ IsSobolevMa
 @[simp]
 theorem one_le_hilbertSchmidtDistortion : 1 ≤ oM.hilbertSchmidtDistortion oN f :=
   one_le_weakMFDerivDistortion
+
+/-- Reversing the orientations of both manifolds does not change the Hilbert–Schmidt distortion. -/
+@[simp]
+theorem hilbertSchmidtDistortion_neg_neg :
+    (-oM).hilbertSchmidtDistortion (-oN) f = oM.hilbertSchmidtDistortion oN f := by
+  simp only [hilbertSchmidtDistortion, orientationAt_neg,
+    _root_.Orientation.hilbertSchmidtDistortion_neg_neg]
 
 /-- Any weak differential computes the same essential supremum. -/
 theorem hilbertSchmidtDistortion_eq_max_one_limsup (hf : IsSobolevMap I J n f)

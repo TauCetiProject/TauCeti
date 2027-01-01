@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 
@@ -34,12 +34,16 @@ spaces, while this one builds a comodule from a basis equipped with a prescribed
 
 * `TauCeti.Comodule.ofGroupLike`: the comodule structure with prescribed group-like eigenvalues
   on a basis.
-* `TauCeti.Comodule.ofWeights`: its specialization to a group algebra, given by a weight function.
+* `TauCeti.Comodule.ofWeights`: its specialization to the coalgebra `R[G]` and the group-like
+  elements `single (wt x) 1`, for a weight function `wt : η → G`. Here `G` may be any type.
 
 ## Main results
 
 * `TauCeti.Comodule.coefficientMatrix_ofGroupLike`: the coefficient matrix of a group-like basis
   is diagonal.
+* `TauCeti.Comodule.corestrict_eq_ofWeights`: corestriction along a coalgebra morphism to `R[G]`
+  which makes the coefficient matrix in a finite basis diagonal, with entries `single (wt x) 1`, is
+  the comodule with weights `wt`.
 * `TauCeti.Comodule.basis_mem_weightSpace_ofWeights`: the `x`-th basis vector has weight `wt x`.
 * `TauCeti.Comodule.mem_weightSpace_ofWeights_iff`: a vector has weight `g` exactly when every
   basis vector in its support has weight `g`.
@@ -123,11 +127,13 @@ section MonoidAlgebra
 
 variable {G : Type*}
 
-/-- The right `R[G]`-comodule structure on a free module determined by a weight function on a
-basis: the basis vector `b x` is acted on through the character `wt x`.
+/-- The right `R[G]`-comodule structure on a free module determined by a weight function
+`wt : η → G` on a basis: the coaction is `b x ↦ b x ⊗ single (wt x) 1`. Here `G` may be any type,
+and `R[G]` is the coalgebra in which every `single g 1` is group-like.
 
-This is the representation of the diagonalizable group `D(G)` which is diagonal in the basis `b`
-with the prescribed weights. -/
+When `R` is a commutative ring and `G` is a commutative group, so that `R[G]` is the coordinate Hopf
+algebra of the diagonalizable group `D(G)`, this is the representation of `D(G)` which is diagonal
+in the basis `b` and acts on `b x` through the character `wt x`. -/
 @[instance_reducible] noncomputable def ofWeights (b : Module.Basis η R M) (wt : η → G) :
     Comodule R (MonoidAlgebra R G) M :=
   ofGroupLike b (fun x => MonoidAlgebra.single (wt x) 1) fun _ =>
@@ -210,12 +216,31 @@ theorem weightProj_ofWeights_pi_eq [Finite η] [DecidableEq G] (wt : η → G) (
   ext a
   simp [Finset.sum_apply, Pi.single_apply]
 
-/-- The coefficient matrix of `ofWeights` is the diagonal matrix of the characters. -/
+/-- The coefficient matrix of `ofWeights` is the diagonal matrix of the group-like elements
+`single (wt x) 1`. -/
 theorem coefficientMatrix_ofWeights [DecidableEq η] (b : Module.Basis η R M) (wt : η → G) :
     letI : Comodule R (MonoidAlgebra R G) M := ofWeights b wt
     coefficientMatrix (C := MonoidAlgebra R G) b =
       Matrix.diagonal fun x => MonoidAlgebra.single (wt x) (1 : R) :=
   coefficientMatrix_ofGroupLike b _ _
+
+/-- **A corestricted comodule with diagonal coefficient matrix is a weight comodule.** If a
+coalgebra morphism `f : C → R[G]` sends the coefficient matrix of a `C`-comodule in a finite basis
+`b` to the diagonal matrix of the group-like elements `single (wt x) 1`, then corestriction along
+`f` gives the comodule in which `b x` has weight `wt x`. -/
+theorem corestrict_eq_ofWeights [Finite η] [DecidableEq η] [Comodule R C M]
+    (b : Module.Basis η R M) (f : C →ₗc[R] MonoidAlgebra R G) (wt : η → G)
+    (h : (coefficientMatrix (C := C) b).map f =
+      Matrix.diagonal fun x ↦ MonoidAlgebra.single (wt x) 1) :
+    Corestrict f = ofWeights b wt := by
+  let _ := Fintype.ofFinite η
+  refine Comodule.ext (b.ext fun j ↦ ?_)
+  let _ : Comodule R (MonoidAlgebra R G) M := Corestrict f
+  rw [ofWeights_coact_basis, coact_basis_eq_sum_coefficientMatrix, coefficientMatrix_corestrict, h,
+    Finset.sum_eq_single j, Matrix.diagonal_apply_eq]
+  · intro i _ hij
+    rw [Matrix.diagonal_apply_ne _ hij, TensorProduct.tmul_zero]
+  · exact fun hj ↦ absurd (Finset.mem_univ j) hj
 
 end MonoidAlgebra
 

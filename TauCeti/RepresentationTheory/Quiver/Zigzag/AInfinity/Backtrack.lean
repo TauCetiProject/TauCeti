@@ -45,8 +45,9 @@ otherwise, since `ψ` vanishes on the volume classes in which `m₄` takes its v
 is the identity, so the morphism is an `A∞` isomorphism and the deformation is formal.
 
 The signs are those of Tau Ceti's Keller/Getzler--Jones conventions, in which the arity-four
-morphism equation carries no relative sign between the two outer terms of `δψ`. Liu--Wang's quartic
-operation for affine `D₄`, with equal values on the four rotations of its walk, is an instance;
+morphism equation carries no relative sign between the two outer terms of `δψ`. The quartic
+operation for affine `D₄` with equal values on the four rotations of the walk of Liu--Wang's
+Example 4.7 is an instance;
 see `TauCeti.RepresentationTheory.Quiver.Zigzag.AInfinity.Affine.D.Four`.
 
 ## Main definitions

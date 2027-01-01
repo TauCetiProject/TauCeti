@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cellular.SphereMappingCone.Cohomology
+public import TauCeti.AlgebraicTopology.Cellular.SphereMappingCone.LocalClass
 public import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
 
 /-!
@@ -24,6 +24,12 @@ classes of the `d`-cell and of the `2d`-cell (`TauCeti.sphereMappingConeSphereCl
 (`TauCeti.hopfInvariant`, `TauCeti.singularCup_sphereMappingConeSphereClass_self`). Changing the
 sign of `u` does not change `u ⌣ u`, so `H(f)` depends only on the orientation of the `2d`-cell,
 which is the one of its characteristic map `TauCeti.sphereMappingConeTopCellMap f`.
+
+The integer `H(f)` can also be read off locally: if `w` is a class of `H²ᵈ(X, X ∖ {x}; ℤ)`, for a
+point `x` of the open `2d`-cell, whose image in `H²ᵈ(X; ℤ)` is `u ⌣ u`, then `H(f)` is the value of
+`w` on the local class of the `2d`-cell at `x` (`TauCeti.hopfInvariant_eq_singularKronecker`). Such
+a `w` arises as the relative cup product of two lifts of `u` vanishing on open sets that together
+cover `X ∖ {x}`, as in the classical computation of the Hopf invariant of a Hopf construction.
 
 When `d` is odd, graded commutativity gives `u ⌣ u = -(u ⌣ u)`, and `H²ᵈ(X; ℤ) ≅ ℤ` has no
 `2`-torsion, so `H(f) = 0` (`TauCeti.hopfInvariant_eq_zero_of_odd`). For even `d` the Hopf
@@ -101,6 +107,37 @@ theorem hopfInvariant_eq_iff (c : ℤ) :
     ← sphereMappingConeSingularCohomologyTopCellLinearEquiv_symm_eq_smul,
     ← sphereMappingConeSingularCohomologyTopCellLinearEquiv_symm_eq_smul]
   exact (LinearEquiv.injective _).eq_iff.symm
+
+/-- **The Hopf invariant is a local value at the top cell.** Let `x` be a point of the open
+`(2n + 4)`-cell of `Sⁿ⁺² ∪_f D²ⁿ⁺⁴`, and let `w ∈ H²ⁿ⁺⁴(X, X ∖ {x}; ℤ)` be a relative class whose
+image in `H²ⁿ⁺⁴(X; ℤ)` is the cup square `u ⌣ u` of the generator in degree `n + 2`. Then `H(f)` is
+the value of `w` on the local class of the top cell at `x` (`TauCeti.complexCellLocalClass`). Such
+a `w` is, for instance, the relative cup product of two lifts of `u` that vanish on open sets
+covering `X ∖ {x}`. -/
+theorem hopfInvariant_eq_singularKronecker (x : sphereMappingCone f)
+    (hx : letI := sphereMappingConeCWComplex h (by omega) f
+      (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (2 * n + 3 + 1))) ∈
+        Topology.RelCWComplex.openCell (2 * n + 3 + 1) (sphereMappingConeTopCell h (by omega) f))
+    (w : (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of (sphereMappingCone f)))).singularCohomology
+      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * n + 3 + 1))
+    (hw : (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of (sphereMappingCone f)))).singularCohomologyπ
+        (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * n + 3 + 1) w =
+      (TopCat.of (sphereMappingCone f)).singularCup ℤ (λ_ _).inv (λ_ _).hom (n + 1 + 1)
+        (n + 1 + 1) (2 * n + 3 + 1) (by omega)
+        (sphereMappingConeSphereClass h (by omega) f ℤ)
+        (sphereMappingConeSphereClass h (by omega) f ℤ)) :
+    hopfInvariant h f =
+      (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of (sphereMappingCone f)))).singularKronecker ℤ
+        (2 * n + 3 + 1) w
+        (letI := sphereMappingConeCWComplex h (by omega) f;
+          complexCellLocalClass (sphereMappingCone f) (𝟙_ (ModuleCat.{0} ℤ)) x hx 1) := by
+  -- `H(f)` is the top-cell coordinate of `u ⌣ u`, that is, of the image of `w`. The local formula
+  -- has chain coefficients `ModuleCat.of ℤ ℤ`, which is by definition the monoidal unit in `hw`
+  rw [hopfInvariant]
+  exact (congrArg (sphereMappingConeSingularCohomologyTopCellLinearEquiv h (by omega) f ℤ
+    (𝟙_ (ModuleCat.{0} ℤ))) hw.symm).trans
+    (sphereMappingConeSingularCohomologyTopCellLinearEquiv_singularCohomologyπ h (by omega) f ℤ
+      (𝟙_ (ModuleCat.{0} ℤ)) x hx w)
 
 /-- **The Hopf invariant vanishes in odd dimensions.** For `f : S²ᵈ⁻¹ → Sᵈ` with `d = n + 2` odd,
 graded commutativity gives `u ⌣ u = -(u ⌣ u)`, and `H²ᵈ(Sᵈ ∪_f D²ᵈ; ℤ) ≅ ℤ` has no `2`-torsion, so

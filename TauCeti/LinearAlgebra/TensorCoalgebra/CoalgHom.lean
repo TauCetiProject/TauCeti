@@ -133,28 +133,20 @@ theorem coalgHom_subword (f : ReducedTensorWords R M →ₗ[R] N) {n : ℕ} (x :
       ofLetter R N (f (subword R x a b)) +
         ∑ d ∈ Finset.range b,
           prepend R N (f (subword R x a d)) (coalgHom R f (subword R x (a + d) (b - d))) := by
-  by_cases h : 0 < b ∧ a + b ≤ n
-  · obtain ⟨hb, hab⟩ := h
-    have hy : ∀ c d : ℕ, c + d ≤ b → subword R (fun j : Fin b ↦ x ⟨a + j.val, by omega⟩) c d =
-        subword R x (a + c) d := fun c d hcd ↦
-      subword_congr R _ x hcd (by omega) fun j hj ↦ congrArg x (Fin.ext (by simp only; omega))
-    have hx := congrArg (coalgHom R f) (subword_eq_of_tprod R x hb hab)
-    rw [hx, coalgHom_of_tprod f hb, hy 0 b (by omega), Nat.add_zero]
+  have e := map_subword_eq_of_map_subword_zero R (coalgHom R f) (fun b S ↦
+      ofLetter R N (f (S 0 b)) +
+        ∑ d ∈ Finset.range b, prepend R N (f (S 0 d)) (coalgHom R f (S d (b - d))))
+    (fun b S S' hS ↦ ?_) (fun b S hS ↦ ?_) (fun x hn ↦ ?_) x a b
+  · simpa only [Nat.add_zero] using e
+  · rw [hS 0 b (by omega)]
     congr 1
     refine Finset.sum_congr rfl fun d hd ↦ ?_
     rw [Finset.mem_range] at hd
-    rw [hy 0 d (by omega), hy d (b - d) (by omega), Nat.add_zero]
-  · have hzero : subword R x a b = 0 := by
-      rcases not_and_or.1 h with hb | hab
-      · have hb0 : b = 0 := by omega
-        rw [hb0, subword_length_zero]
-      · exact subword_eq_zero_of_lt_add R x (by omega)
-    rw [hzero, map_zero, map_zero, map_zero, zero_add]
-    refine (Finset.sum_eq_zero fun d hd ↦ ?_).symm
-    rw [Finset.mem_range] at hd
-    rcases not_and_or.1 h with hb | hab
-    · omega
-    · rw [subword_eq_zero_of_lt_add R x (a := a + d) (by omega), map_zero, map_zero]
+    rw [hS 0 d (by omega), hS d (b - d) (by omega)]
+  · rw [show S 0 b = 0 from b.sub_zero ▸ hS 0 b.zero_le, map_zero, map_zero, zero_add]
+    exact Finset.sum_eq_zero fun d hd ↦ by
+      rw [hS d (Finset.mem_range.1 hd).le, map_zero, map_zero]
+  · rw [← coalgHom_of_tprod f hn, of_tprod_eq_subword R hn]
 
 /-- The Taylor expansion of `f` has Taylor components `f`: every word it produces from more than
 one block has length at least two. -/
@@ -194,6 +186,28 @@ theorem IsCoalgHom.deconcatenation_apply
     deconcatenation R N (F z) = TensorProduct.map F F (deconcatenation R M z) :=
   LinearMap.congr_fun hF z
 
+/-- Cutting the image of the rest of a block, after its first `d` letters, under two maps, and
+prefixing a letter depending on `d`: summed over `d`, and reindexed by the end `e` of the left half
+of the cut. -/
+theorem sum_rTensor_prepend_map_deconcatenation_subword (u : ℕ → N)
+    (F₁ F₂ : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N) {n : ℕ} (x : Fin n → M)
+    (a b : ℕ) :
+    ∑ d ∈ Finset.range b, LinearMap.rTensor (ReducedTensorWords R N) (prepend R N (u d))
+        (TensorProduct.map F₁ F₂ (deconcatenation R M (subword R x (a + d) (b - d)))) =
+      ∑ e ∈ Finset.range b, ∑ d ∈ Finset.range e,
+        prepend R N (u d) (F₁ (subword R x (a + d) (e - d))) ⊗ₜ[R]
+          F₂ (subword R x (a + e) (b - e)) := by
+  simp only [map_deconcatenation_subword, map_sum, LinearMap.rTensor_tmul]
+  rw [← Finset.sum_range_diag_flip]
+  refine Finset.sum_congr rfl fun e he ↦ ?_
+  rw [Finset.mem_range] at he
+  -- The summand `d = e` cuts off an empty block, and vanishes.
+  rw [Finset.sum_range_succ, Nat.sub_self, subword_length_zero, map_zero, map_zero,
+    TensorProduct.zero_tmul, add_zero]
+  refine Finset.sum_congr rfl fun d hd ↦ ?_
+  rw [Finset.mem_range] at hd
+  rw [show a + d + (e - d) = a + e by omega, show b - d - (e - d) = b - e by omega]
+
 /-- The Taylor expansion `coalgHom f` is a coalgebra morphism. -/
 theorem isCoalgHom_coalgHom (f : ReducedTensorWords R M →ₗ[R] N) :
     IsCoalgHom R (coalgHom R f) := by
@@ -211,33 +225,20 @@ theorem isCoalgHom_coalgHom (f : ReducedTensorWords R M →ₗ[R] N) :
       have hP : ∀ d ∈ Finset.range b,
           LinearMap.rTensor (ReducedTensorWords R N) (prepend R N (f (subword R x a d)))
               (deconcatenation R N (coalgHom R f (subword R x (a + d) (b - d)))) =
-            ∑ c ∈ Finset.range (b - d),
-              prepend R N (f (subword R x a d)) (coalgHom R f (subword R x (a + d) c)) ⊗ₜ[R]
-                coalgHom R f (subword R x (a + d + c) (b - d - c)) := by
+            LinearMap.rTensor (ReducedTensorWords R N) (prepend R N (f (subword R x a d)))
+              (TensorProduct.map (coalgHom R f) (coalgHom R f)
+                (deconcatenation R M (subword R x (a + d) (b - d)))) := by
         intro d hd
         rw [Finset.mem_range] at hd
         rcases Nat.eq_zero_or_pos d with rfl | hd0
-        · simp only [subword_length_zero, map_zero, LinearMap.rTensor_zero, LinearMap.zero_apply,
-            LinearMap.zero_apply, TensorProduct.zero_tmul, Finset.sum_const_zero]
-        · rw [ih (b - d) (by omega), map_deconcatenation_subword, map_sum]
-          simp only [LinearMap.rTensor_tmul]
+        · simp only [subword_length_zero, map_zero, LinearMap.rTensor_zero, LinearMap.zero_apply]
+        · rw [ih (b - d) (by omega)]
       rw [coalgHom_subword, map_add, deconcatenation_ofLetter, zero_add, map_sum,
         map_deconcatenation_subword]
       rw [Finset.sum_congr rfl fun d _ ↦ deconcatenation_prepend _ _, Finset.sum_add_distrib,
-        Finset.sum_congr rfl hP]
+        Finset.sum_congr rfl hP, sum_rTensor_prepend_map_deconcatenation_subword]
       simp only [coalgHom_subword f x a, TensorProduct.add_tmul, TensorProduct.sum_tmul,
         Finset.sum_add_distrib]
-      congr 1
-      rw [← Finset.sum_range_diag_flip]
-      refine Finset.sum_congr rfl fun e he ↦ ?_
-      rw [Finset.mem_range] at he
-      rw [Finset.sum_range_succ, Nat.sub_self, subword_length_zero, map_zero, map_zero,
-        TensorProduct.zero_tmul, add_zero]
-      refine Finset.sum_congr rfl fun d hd ↦ ?_
-      rw [Finset.mem_range] at hd
-      have had : a + d + (e - d) = a + e := by omega
-      have hbd : b - d - (e - d) = b - e := by omega
-      rw [had, hbd]
   refine linearMap_ext R M fun n x ↦ ?_
   rw [LinearMap.comp_apply, LinearMap.comp_apply, of_tprod_eq_subword R n.property]
   exact key x n.val 0
@@ -281,6 +282,27 @@ theorem IsCoalgHom.eq_of_letter_comp_eq
 theorem IsCoalgHom.eq_coalgHom {F : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N}
     (hF : IsCoalgHom R F) : F = coalgHom R (letter R N ∘ₗ F) :=
   hF.eq_of_letter_comp_eq (isCoalgHom_coalgHom _) (letter_comp_coalgHom _).symm
+
+/-- The cuts of a block with the left half mapped by a coalgebra morphism `P` and the right half
+by any linear map `V`, grouped by the first block of the Taylor expansion of `P` and the cut
+position. -/
+theorem IsCoalgHom.map_deconcatenation_subword
+    {P : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N} (hP : IsCoalgHom R P)
+    (V : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N) {n : ℕ} (x : Fin n → M)
+    (a b : ℕ) :
+    TensorProduct.map P V (deconcatenation R M (subword R x a b)) =
+      ∑ e ∈ Finset.range b,
+          ofLetter R N (letter R N (P (subword R x a e))) ⊗ₜ[R] V (subword R x (a + e) (b - e)) +
+        ∑ e ∈ Finset.range b, ∑ d ∈ Finset.range e,
+          prepend R N (letter R N (P (subword R x a d))) (P (subword R x (a + d) (e - d)))
+            ⊗ₜ[R] V (subword R x (a + e) (b - e)) := by
+  rw [ReducedTensorWords.map_deconcatenation_subword, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun e _ ↦ ?_
+  -- Expand `P` on the left half only, by the recursion of its Taylor expansion.
+  have e' := coalgHom_subword (letter R N ∘ₗ P) x a e
+  rw [← hP.eq_coalgHom] at e'
+  conv_lhs => rw [e']
+  simp only [LinearMap.comp_apply, TensorProduct.add_tmul, TensorProduct.sum_tmul]
 
 variable (M) in
 /-- The identity is a coalgebra morphism. -/

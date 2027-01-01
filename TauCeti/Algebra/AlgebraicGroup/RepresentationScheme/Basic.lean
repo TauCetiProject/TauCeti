@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.WordEvaluation
+public import TauCeti.Algebra.AlgebraicGroup.IdentityLocus
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
@@ -47,7 +48,11 @@ suffice to generate the ideal (`relationIdeal_eq_span_of_ker_eq_normalClosure`).
 
 ## Main results
 
+* `TauCeti.RepresentationScheme.eq_top_of_forall_universalHom_mem`: the values of the universal
+  homomorphism generate the representing algebra.
 * `TauCeti.RepresentationScheme.homEquiv_comp`: naturality of the points.
+* `TauCeti.RepresentationScheme.instNontrivial`: the representing algebra over a nontrivial ring is
+  nontrivial.
 * `TauCeti.RepresentationScheme.homEquiv_comp_map`: `map` on points.
 * `TauCeti.RepresentationScheme.map_surjective`: a surjection `Γ' → Γ` and a closed immersion
   `G → G'` induce a closed immersion `Hom(Γ, G) → Hom(Γ', G')`.
@@ -98,6 +103,16 @@ variable {s} in
 theorem relation_mem_relationIdeal {w : FreeGroup S} (hw : w ∈ (FreeGroup.lift s).ker) (a : A) :
     relation k A w a ∈ relationIdeal k A s :=
   Ideal.subset_span ⟨w, hw, a, rfl⟩
+
+/-- The relation ideal is the sum of the identity ideals of the universal word points
+for words that are trivial in the group. -/
+theorem relationIdeal_eq_iSup_identityIdeal : relationIdeal k A s =
+    ⨆ w ∈ (FreeGroup.lift s).ker, (HopfAlgebra.universalWordPoint k A w).identityIdeal := by
+  refine le_antisymm (Ideal.span_le.mpr ?_) (iSup₂_le fun w hw ↦ identityIdeal_le_iff.mpr ?_)
+  · rintro _ ⟨w, hw, a, rfl⟩
+    exact le_iSup₂ (f := fun w _ ↦ (HopfAlgebra.universalWordPoint k A w).identityIdeal) w hw
+      (sub_mem_identityIdeal _ a)
+  · exact relation_mem_relationIdeal k A hw
 
 /-- The coordinate ring of the representation scheme of a group `Γ` with generators `s i`: the
 quotient of the coordinate ring of `G^S` by the relations between the generators. -/
@@ -261,6 +276,21 @@ theorem algHom_ext_universalHom [Finite S] {B : Type*} [Semiring B] [Algebra k B
   algHom_ext <| PiTensorProduct.algHom_ext fun i ↦ AlgHom.ext fun a ↦ by
     simpa only [AlgHom.comp_apply, universalHom_apply_generator] using h (s i) a
 
+omit [Fintype S] in
+/-- The values of the universal homomorphism generate the representing algebra: a subalgebra that
+contains all of them is the whole algebra. -/
+theorem eq_top_of_forall_universalHom_mem [Finite S]
+    {U : Subalgebra k (RepresentationAlgebra k A s)}
+    (h : ∀ γ a, (universalHom k A hs γ).ofConv a ∈ U) : U = ⊤ := by
+  have hU : U.comap (mk k A s) = ⊤ := eq_top_of_forall_range_singleAlgHom_le fun i x hx ↦ by
+    obtain ⟨a, rfl⟩ := AlgHom.mem_range _ |>.mp hx
+    rw [Subalgebra.mem_comap, ← universalHom_apply_generator hs]
+    exact h (s i) a
+  refine Algebra.eq_top_iff.mpr fun x ↦ ?_
+  obtain ⟨y, rfl⟩ := mk_surjective k A s x
+  rw [← Subalgebra.mem_comap, hU]
+  exact Algebra.mem_top
+
 /-- **The points of the representation scheme.** Algebra homomorphisms from the representing algebra
 to a commutative `k`-algebra `R` are the homomorphisms from `Γ` to the group `G(R)`. -/
 noncomputable def homEquiv :
@@ -277,6 +307,12 @@ noncomputable def homEquiv :
     simp only [MonoidHom.comp_apply, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
       universalHom_apply_generator]
     rw [ofHom_mk, HopfAlgebra.tupleEval_singleAlgHom, Function.comp_apply]
+
+omit [Fintype S] in
+/-- The representing algebra over a nontrivial ring is nontrivial, by the trivial homomorphism. -/
+instance instNontrivial [Finite S] [Nontrivial k] : Nontrivial (RepresentationAlgebra k A s) :=
+  have := Fintype.ofFinite S
+  (ofHom s (1 : Γ →* WithConv (A →ₐ[k] k))).toRingHom.domain_nontrivial
 
 /-- The homomorphism attached to a point is the image of the universal homomorphism. -/
 theorem homEquiv_apply (f : RepresentationAlgebra k A s →ₐ[k] R) :
@@ -370,17 +406,10 @@ include hs' in
 `Hom(Γ, G) → Hom(Γ', G')`. -/
 theorem map_surjective [Finite S] {α : Γ' →* Γ} (hα : Function.Surjective α) {φ : A' →ₐc[k] A}
     (hφ : Function.Surjective φ) : Function.Surjective (map hs s' α φ) := by
-  have hU : (map hs s' α φ).range.comap (mk k A s) = ⊤ :=
-    eq_top_of_forall_range_singleAlgHom_le fun i ↦ by
-      rintro _ ⟨a, rfl⟩
-      obtain ⟨γ, hγ⟩ := hα (s i)
-      obtain ⟨a', rfl⟩ := hφ a
-      rw [Subalgebra.mem_comap, AlgHom.mem_range]
-      exact ⟨(universalHom k A' hs' γ).ofConv a', by simp [hγ]⟩
-  intro x
-  obtain ⟨y, rfl⟩ := mk_surjective k A s x
-  rw [← AlgHom.mem_range, ← Subalgebra.mem_comap, hU]
-  exact Algebra.mem_top
+  refine (AlgHom.range_eq_top _).mp (eq_top_of_forall_universalHom_mem hs fun γ a ↦ ?_)
+  obtain ⟨γ', rfl⟩ := hα γ
+  obtain ⟨a', rfl⟩ := hφ a
+  exact ⟨(universalHom k A' hs' γ').ofConv a', map_universalHom hs hs' α φ γ' a'⟩
 
 /-- **Independence of the generating family.** The representing algebras of two finite generating
 families of `Γ` are isomorphic, compatibly with the universal homomorphisms. -/

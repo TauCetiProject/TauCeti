@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 import Mathlib.Analysis.Calculus.Deriv.Abs
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Norm
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
@@ -25,7 +26,8 @@ At a local extremum of the norm of a map, its derivative is orthogonal to its va
 particular, the derivative of a map into a sphere is tangent to the sphere. Away from the origin,
 a vanishing derivative of a norm-composition forces the one-dimensional profile derivative to
 vanish, and a radial function on a real inner product space has Fréchet derivatives of equal
-operator norm at points of equal norm (`TauCeti.norm_fderiv_eq_of_norm_eq`). Moreover, along any
+operator norm at points of equal norm (`TauCeti.norm_fderiv_eq_of_norm_eq`), and equal outward
+radial derivatives there (`TauCeti.fderiv_inv_norm_smul_eq_of_norm_eq`). Moreover, along any
 unit ray a radial function's one-dimensional derivative is bounded in norm by the operator norm of
 its Fréchet derivative (`TauCeti.norm_deriv_comp_smul_le`), and a
 function that is nonincreasing in the norm has derivatives of equal norm at any two points of one
@@ -58,7 +60,8 @@ wherever `b + ‖x - x₀‖² ≠ 0` (`TauCeti.hasFDerivAt_sqrt_add_norm_sub_sq
 derivative of operator norm strictly less than `1` (`TauCeti.contDiff_sqrt_add_norm_sub_sq`,
 `TauCeti.contDiff_sqrt_add_norm_sq`, `TauCeti.norm_fderiv_sqrt_add_norm_sub_sq_lt_one`). At
 `x₀ = 0` it is the regularized norm `√(b + ‖y‖²)`, with derivative `(√(b + ‖x‖²))⁻¹ ⟪x, ·⟫`
-(`TauCeti.hasFDerivAt_sqrt_add_norm_sq`).
+(`TauCeti.hasFDerivAt_sqrt_add_norm_sq`). Wherever `b + ‖x‖² ≠ 0`, the function `y ↦ (b + ‖y‖²)⁻¹`
+has derivative `-2 (b + ‖x‖²)⁻² ⟪x, ·⟫` (`TauCeti.hasFDerivAt_inv_add_norm_sq`).
 
 On a finite product `ι → ℝ` equipped with the supremum norm, `‖·‖` is Fréchet differentiable at
 any point `x` where a single nonzero coordinate strictly dominates (`|x j| < |x i|` for all
@@ -96,6 +99,18 @@ theorem norm_fderiv_eq_of_norm_eq {v : F → E} (hrad : ∀ x y, ‖x‖ = ‖y�
   rw [LinearIsometryEquiv.coe_toContinuousLinearEquiv, hcomp, Submodule.reflection_sub hxy] at h
   have hnorm := congrArg norm h
   simpa only [ContinuousLinearMap.opNorm_comp_linearIsometryEquiv] using hnorm
+
+/-- The outward radial derivative of a radial function `v : F → E` on a real inner product space
+depends only on the norm of the point, without any differentiability hypothesis on `v`. -/
+theorem fderiv_inv_norm_smul_eq_of_norm_eq {v : F → E} (hrad : ∀ x y, ‖x‖ = ‖y‖ → v x = v y)
+    {x y : F} (hxy : ‖x‖ = ‖y‖) :
+    fderiv ℝ v x (‖x‖⁻¹ • x) = fderiv ℝ v y (‖y‖⁻¹ • y) := by
+  -- The reflection exchanging `x` and `y` preserves `v`.
+  set R := (ℝ ∙ (x - y))ᗮ.reflection.toContinuousLinearEquiv
+  have hRx : R x = y := Submodule.reflection_sub hxy
+  have hR : v ∘ R = v := funext fun z ↦ hrad _ _ (LinearIsometryEquiv.norm_map _ z)
+  conv_lhs => rw [← hR, R.comp_right_fderiv]
+  simp [hRx, hxy]
 
 /-- Along a unit ray `s ↦ s • e₀` at `r > 0`, the derivative of a radial function `v : F → E`
 on a real inner product space has norm bounded by `‖fderiv ℝ v (r • e₀)‖`. -/
@@ -274,6 +289,17 @@ theorem hasFDerivAt_norm_sq_sub (x₀ x : F) :
     HasFDerivAt (fun y => ‖y - x₀‖ ^ 2) (2 • innerSL ℝ (x - x₀)) x := by
   simpa using ((hasFDerivAt_id x).sub_const x₀).norm_sq
 
+/-- The derivative of `z ↦ ‖T (z - b)‖ + ‖T (z - x)‖ ^ 2` at `z` where `T (z - b) ≠ 0`. -/
+theorem _root_.ContinuousLinearMap.hasFDerivAt_norm_sub_add_norm_sub_sq (T : E →L[ℝ] F)
+    {b x z : E} (h : T (z - b) ≠ 0) :
+    HasFDerivAt (fun z ↦ ‖T (z - b)‖ + ‖T (z - x)‖ ^ 2)
+      ((innerSL ℝ (‖T (z - b)‖⁻¹ • T (z - b) + (2 : ℝ) • T (z - x))).comp T) z := by
+  have hsub (y : E) : HasFDerivAt (fun z ↦ T (z - y)) T z :=
+    (hasFDerivAt_comp_sub y).2 T.hasFDerivAt
+  refine (((hsub b).norm h).add (hsub x).norm_sq).congr_fderiv ?_
+  ext y
+  simp
+
 /-- The regularized distance `√(b + ‖x - x₀‖²)` exceeds `‖x - x₀‖` by at most `√b`. -/
 theorem sqrt_add_norm_sub_sq_le_norm_sub_add_sqrt {G : Type*} [SeminormedAddCommGroup G]
     (b : ℝ) (x₀ x : G) : √(b + ‖x - x₀‖ ^ 2) ≤ ‖x - x₀‖ + √b := by
@@ -303,6 +329,15 @@ theorem hasFDerivAt_sqrt_add_norm_sq {b : ℝ} {x : F} (hx : b + ‖x‖ ^ 2 ≠
     HasFDerivAt (fun y : F ↦ √(b + ‖y‖ ^ 2)) ((√(b + ‖x‖ ^ 2))⁻¹ • innerSL ℝ x) x := by
   simpa only [sub_zero] using hasFDerivAt_sqrt_add_norm_sub_sq (x₀ := (0 : F)) (x := x)
     (by rwa [sub_zero])
+
+/-- The function `y ↦ (b + ‖y‖²)⁻¹` has derivative `-2 (b + ‖x‖²)⁻² ⟪x, ·⟫` at every point `x` with
+`b + ‖x‖² ≠ 0`, in particular everywhere when `b > 0`. -/
+theorem hasFDerivAt_inv_add_norm_sq {b : ℝ} {x : F} (hx : b + ‖x‖ ^ 2 ≠ 0) :
+    HasFDerivAt (fun y : F ↦ (b + ‖y‖ ^ 2)⁻¹)
+      (-(2 * ((b + ‖x‖ ^ 2) ^ 2)⁻¹) • innerSL ℝ x) x := by
+  refine ((hasDerivAt_inv hx).comp_hasFDerivAt x
+    ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_add b)).congr_fderiv ?_
+  module
 
 /-- The gradient of the regularized distance `y ↦ √(b + ‖y - x₀‖²)` has norm
 `‖x - x₀‖ / √(b + ‖x - x₀‖²)` at every point `x` with `b + ‖x - x₀‖² ≠ 0`. -/

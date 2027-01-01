@@ -5,17 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.Analysis.PDE.YangMills.GaugeIdentities
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Topology.Algebra.Lie.Bracket
 import TauCeti.Analysis.Calculus.Bilinear
+import TauCeti.Analysis.Normed.Module.Alternating.Bilinear.ExteriorPower
+import TauCeti.Analysis.Normed.Operator.Bilinear
+import TauCeti.Analysis.Normed.Operator.Bilinear.Flip
+import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.WeakDeriv.Dilation
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 import TauCeti.Analysis.Matrix.Normed
+import TauCeti.Data.ENNReal.Holder
+import TauCeti.Data.ENNReal.NatCastDiv
+import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Flip
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Function.MemLpLoc
 
 /-!
@@ -51,7 +61,15 @@ curvature, and the constant gauge transformation `g` acts by `F[Ad(g) A] = Ad(g)
 
 * `TauCeti.CompactMatrixStructureGroup.curvatureOfFDeriv`: the curvature as a function of the
   value and the derivative of the potential at a point.
+* `TauCeti.CompactMatrixStructureGroup.bracketL`: the bracket term `(b, c) ↦ [b ·, c ·]` of the
+  curvature as a continuous bilinear map.
+* `TauCeti.CompactMatrixStructureGroup.memLp_curvatureOfFDeriv`,
+  `TauCeti.CompactMatrixStructureGroup.eLpNorm_curvatureOfFDeriv_sub_le`: the curvature maps
+  `Lᵖ × L^{p/2}` to `L^{p/2}` and is locally Lipschitz there.
+* `TauCeti.CompactMatrixStructureGroup.tendsto_eLpNorm_curvatureOfFDeriv_sub`: so it is continuous.
 * `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn`: the weak curvature.
+* `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.exists_ae_apply_ιMulti`: the curvature read as
+  a linear map on bivectors.
 * `TauCeti.CompactMatrixStructureGroup.IsRoughPotential`: potentials of class `W^{1,d/2}_loc`.
 * `TauCeti.CompactMatrixStructureGroup.IsRoughPotential.exists_hasCurvatureOn`,
   `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.memLpLoc`: the curvature exists, and lies
@@ -59,7 +77,10 @@ curvature, and the constant gauge transformation `g` acts by `F[Ad(g) A] = Ad(g)
 * `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.dilate`,
   `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.comp_add_right`,
   `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.Ad`: dilations, translations and constant
-  gauge transformations.
+  gauge transformations. The potentials without a weak curvature are also preserved
+  (`TauCeti.CompactMatrixStructureGroup.exists_hasCurvatureOn_dilate_iff`,
+  `TauCeti.CompactMatrixStructureGroup.exists_hasCurvatureOn_comp_add_right_iff`,
+  `TauCeti.CompactMatrixStructureGroup.exists_hasCurvatureOn_Ad_iff`).
 
 ## References
 
@@ -75,8 +96,8 @@ noncomputable section
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-open MeasureTheory Module Set TopologicalSpace
-open scoped ENNReal Matrix.Norms.Operator
+open Filter MeasureTheory Module Set TopologicalSpace
+open scoped ENNReal Matrix.Norms.Operator Topology
 
 namespace TauCeti.CompactMatrixStructureGroup
 
@@ -108,6 +129,172 @@ theorem curvatureOfFDeriv_apply_swap (v w : E) :
   rw [curvatureOfFDeriv_apply, curvatureOfFDeriv_apply, ← lie_skew (a v) (a w)]
   abel
 
+/-- The curvature is a continuous function of the potential and its derivative at a point. -/
+theorem continuous_curvatureOfFDeriv :
+    Continuous fun q : (E →L[ℝ] S.NormedLieAlgebra) × (E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) =>
+      S.curvatureOfFDeriv q.1 q.2 := by
+  have hflip := (ContinuousLinearMap.flipₗᵢ ℝ E E S.NormedLieAlgebra).continuous.comp
+    (continuous_snd (X := E →L[ℝ] S.NormedLieAlgebra))
+  have hbracket := ContinuousLinearMap.continuous_bilinearComp.comp
+    ((continuous_const (y := lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)).prodMk
+      ((continuous_fst (X := E →L[ℝ] S.NormedLieAlgebra)
+        (Y := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)).prodMk continuous_fst))
+  simp only [Function.comp_def, ContinuousLinearMap.coe_flipₗᵢ] at hflip hbracket
+  simp only [curvatureOfFDeriv]
+  exact (continuous_snd.sub hflip).add hbracket
+
+/-- The bound behind `norm_curvatureOfFDeriv_sub_le`, for an arbitrary bilinear map in place of the
+bracket. -/
+private theorem norm_sub_flip_add_bilinearComp_le {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] (L : V →L[ℝ] V →L[ℝ] V) (T : E →L[ℝ] E →L[ℝ] V) (a a' b : E →L[ℝ] V) :
+    ‖T - T.flip + (L.bilinearComp b a + L.bilinearComp a' b)‖ ≤
+      2 * ‖T‖ + ‖L‖ * (‖b‖ * ‖a‖) + ‖L‖ * (‖a'‖ * ‖b‖) := by
+  have h := T.norm_sub_flip_le
+  have h₁ := L.norm_bilinearComp_le b a
+  have h₂ := L.norm_bilinearComp_le a' b
+  have h₃ := norm_add_le (L.bilinearComp b a) (L.bilinearComp a' b)
+  have h₄ := norm_add_le (T - T.flip) (L.bilinearComp b a + L.bilinearComp a' b)
+  linarith
+
+/-- The curvature depends in a locally Lipschitz way on the potential and its derivative. -/
+theorem norm_curvatureOfFDeriv_sub_le (a a' : E →L[ℝ] S.NormedLieAlgebra)
+    (D D' : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) :
+    ‖S.curvatureOfFDeriv a D - S.curvatureOfFDeriv a' D'‖ ≤
+      2 * ‖D - D'‖ + ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖ * (‖a - a'‖ * ‖a‖) +
+        ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖ * (‖a'‖ * ‖a - a'‖) := by
+  have hsplit : S.curvatureOfFDeriv a D - S.curvatureOfFDeriv a' D' =
+      (D - D') - (D - D').flip +
+        ((lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp (a - a') a +
+          (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp a' (a - a')) := by
+    ext1 v; ext1 w
+    simp only [_root_.sub_apply, _root_.add_apply, curvatureOfFDeriv_apply,
+      ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearComp_apply, lieL_apply, sub_lie,
+      lie_sub]
+    abel
+  rw [hsplit]
+  exact norm_sub_flip_add_bilinearComp_le _ _ _ _ _
+
+section LpSpaces
+
+/-- The bracket term `(b, c) ↦ [b ·, c ·]` of the curvature as a continuous bilinear map. -/
+def bracketL : (E →L[ℝ] S.NormedLieAlgebra) →L[ℝ] (E →L[ℝ] S.NormedLieAlgebra) →L[ℝ]
+    E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra :=
+  ContinuousLinearMap.precompL E
+    (ContinuousLinearMap.precompR E (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra))
+
+/-- The bilinear map `S.bracketL` evaluates to the bracket `(v, w) ↦ [b v, c w]`. -/
+@[simp]
+theorem bracketL_apply (b c : E →L[ℝ] S.NormedLieAlgebra) :
+    S.bracketL b c = (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp b c := by
+  ext1 v; ext1 w
+  simp [bracketL, ContinuousLinearMap.precompR]
+
+/-- The difference of two curvatures is the antisymmetrization of the difference of the derivatives
+plus the difference of the bracket terms. -/
+private theorem curvatureOfFDeriv_sub (a a' : E →L[ℝ] S.NormedLieAlgebra)
+    (D D' : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) :
+    S.curvatureOfFDeriv a D - S.curvatureOfFDeriv a' D' =
+      ((D - D') - (D - D').flip) + (S.bracketL a a - S.bracketL a' a') := by
+  ext1 v; ext1 w
+  simp only [_root_.sub_apply, _root_.add_apply, curvatureOfFDeriv_apply, bracketL_apply,
+    ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearComp_apply, lieL_apply]
+  abel
+
+variable {S} {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- The curvature of a measurable potential with a measurable derivative is measurable. -/
+theorem aestronglyMeasurable_curvatureOfFDeriv {a : α → E →L[ℝ] S.NormedLieAlgebra}
+    {D : α → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (ha : AEStronglyMeasurable a μ)
+    (hD : AEStronglyMeasurable D μ) :
+    AEStronglyMeasurable (fun x => S.curvatureOfFDeriv (a x) (D x)) μ := by
+  have h := S.continuous_curvatureOfFDeriv.comp_aestronglyMeasurable (ha.prodMk hD)
+  exact h
+
+variable {p r : ℝ≥0∞} [ENNReal.HolderTriple p p r]
+
+/-- **The curvature of a potential in `Lᵖ` with derivative in `L^{p/2}` lies in `L^{p/2}`**: if
+`a ∈ Lᵖ` and `D ∈ Lʳ` with `1/r = 1/p + 1/p`, that is `r = p/2`, then the curvature lies in `Lʳ`. -/
+theorem memLp_curvatureOfFDeriv {a : α → E →L[ℝ] S.NormedLieAlgebra}
+    {D : α → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (ha : MemLp a p μ) (hD : MemLp D r μ) :
+    MemLp (fun x => S.curvatureOfFDeriv (a x) (D x)) r μ := by
+  -- The type arguments are explicit because unifying them through the norms on spaces of
+  -- continuous linear maps is slow.
+  have hDf := ContinuousLinearMap.comp_memLp' (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
+    (F := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) (𝕜 := ℝ) (𝕜' := ℝ) (σ := RingHom.id ℝ)
+    ((ContinuousLinearMap.flipₗᵢ ℝ E E S.NormedLieAlgebra).toContinuousLinearEquiv
+      |>.toContinuousLinearMap) hD
+  have haa := ContinuousLinearMap.memLp_of_bilin (𝕜 := ℝ) (E := E →L[ℝ] S.NormedLieAlgebra)
+    (F := E →L[ℝ] S.NormedLieAlgebra) (G := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
+    r S.bracketL ha ha
+  simp only [bracketL_apply, ContinuousLinearMap.coe_flipₗᵢ, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, Function.comp_def] at hDf haa
+  simp only [curvatureOfFDeriv]
+  exact (hD.sub hDf).add haa
+
+/-- **The curvature is locally Lipschitz from `Lᵖ × L^{p/2}` to `L^{p/2}`**, where the exponent
+`r = p/2` is given by `1/r = 1/p + 1/p`. -/
+theorem eLpNorm_curvatureOfFDeriv_sub_le (hr : 1 ≤ r) {a a' : α → E →L[ℝ] S.NormedLieAlgebra}
+    {D D' : α → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (ha : AEStronglyMeasurable a μ)
+    (ha' : AEStronglyMeasurable a' μ) (hD : AEStronglyMeasurable D μ)
+    (hD' : AEStronglyMeasurable D' μ) :
+    eLpNorm (fun x => S.curvatureOfFDeriv (a x) (D x) - S.curvatureOfFDeriv (a' x) (D' x)) r μ ≤
+      2 * eLpNorm (D - D') r μ +
+        ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ *
+          (eLpNorm (a - a') p μ * eLpNorm a p μ) +
+        ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ *
+          (eLpNorm a' p μ * eLpNorm (a - a') p μ) := by
+  set C := ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊
+  have hmul {f g : α → E →L[ℝ] S.NormedLieAlgebra} (hf : AEStronglyMeasurable f μ)
+      (hg : AEStronglyMeasurable g μ) :
+      eLpNorm (fun x => (C : ℝ) * (‖f x‖ * ‖g x‖)) r μ ≤ C * (eLpNorm f p μ * eLpNorm g p μ) := by
+    refine (eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm (p := p) (q := p) (r := r)
+      (fun y z : E →L[ℝ] S.NormedLieAlgebra => (C : ℝ) * (‖y‖ * ‖z‖)) C
+      (by simp only [Function.uncurry_def]; fun_prop) hf hg
+      (.of_forall fun x => ?_)).trans_eq (mul_assoc _ _ _)
+    exact ((Real.norm_of_nonneg (by positivity)).trans (mul_assoc _ _ _).symm).le
+  have hDD' : AEStronglyMeasurable (D - D') μ := hD.sub hD'
+  have hd : AEStronglyMeasurable (fun x => ‖(D - D') x‖) μ :=
+    AEStronglyMeasurable.norm (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) hDD'
+  have h₁ : eLpNorm (fun x => 2 * ‖(D - D') x‖) r μ ≤ 2 * eLpNorm (D - D') r μ := by
+    simpa using eLpNorm_le_mul_eLpNorm_of_ae_le_mul (c := 2) (g := D - D') (hd.const_mul 2)
+      (.of_forall fun x => (Real.norm_of_nonneg (by positivity)).le) r
+  have h₂ := hmul (ha.sub ha') ha
+  have h₃ := hmul ha' (ha.sub ha')
+  have hF : AEStronglyMeasurable
+      (fun x => S.curvatureOfFDeriv (a x) (D x) - S.curvatureOfFDeriv (a' x) (D' x)) μ :=
+    (aestronglyMeasurable_curvatureOfFDeriv ha hD).sub
+      (aestronglyMeasurable_curvatureOfFDeriv ha' hD')
+  refine (eLpNorm_mono_real (F := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
+    (g := (fun x => 2 * ‖(D - D') x‖) + (fun x => (C : ℝ) * (‖(a - a') x‖ * ‖a x‖)) +
+      fun x => (C : ℝ) * (‖a' x‖ * ‖(a - a') x‖))
+    hF fun x => S.norm_curvatureOfFDeriv_sub_le (a x) (a' x) (D x) (D' x)).trans ?_
+  exact (eLpNorm_add_le hr).trans
+    (add_le_add ((eLpNorm_add_le hr).trans (add_le_add h₁ h₂)) h₃)
+
+/-- **The curvature is continuous from `Lᵖ × L^{p/2}` to `L^{p/2}`**: if `bᵢ → a` in `Lᵖ` and
+`Gᵢ → D` in `Lʳ`, where `1/r = 1/p + 1/p`, then the curvatures converge in `Lʳ`. -/
+theorem tendsto_eLpNorm_curvatureOfFDeriv_sub {ι : Type*} {l : Filter ι}
+    {a : α → E →L[ℝ] S.NormedLieAlgebra} {D : α → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
+    {b : ι → α → E →L[ℝ] S.NormedLieAlgebra} {G : ι → α → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
+    (ha : MemLp a p μ) (hba : Tendsto (fun i => eLpNorm (b i - a) p μ) l (𝓝 0))
+    (hGD : Tendsto (fun i => eLpNorm (G i - D) r μ) l (𝓝 0)) :
+    Tendsto (fun i => eLpNorm (fun x =>
+      S.curvatureOfFDeriv (b i x) (G i x) - S.curvatureOfFDeriv (a x) (D x)) r μ) l (𝓝 0) := by
+  -- The bracket term converges as a Hölder product. The type arguments are explicit because
+  -- unifying them through the norms on spaces of continuous linear maps is slow.
+  have hbracket := ContinuousLinearMap.tendsto_eLpNorm_bilin_sub (𝕜 := ℝ)
+    (E := E →L[ℝ] S.NormedLieAlgebra) (F := E →L[ℝ] S.NormedLieAlgebra)
+    (G := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) (r := r) S.bracketL ha ha hba hba
+  have hlinear : Tendsto (fun i => eLpNorm (fun x => (G i - D) x - ((G i - D) x).flip) r μ) l
+      (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => zero_le)
+      fun i => ContinuousLinearMap.eLpNorm_sub_flip_le (G i - D) r
+    simpa only [mul_zero] using ENNReal.Tendsto.const_mul hGD (.inr ENNReal.ofNat_ne_top)
+  simp only [curvatureOfFDeriv_sub]
+  exact tendsto_eLpNorm_add_of_tendsto (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) hlinear hbracket
+
+end LpSpaces
+
 section Matrix
 
 attribute [local instance] Matrix.linftyOpTopologicalSpace
@@ -120,10 +307,8 @@ theorem connectionCurvature_eq_coe_curvatureOfFDeriv {A : E → E →L[ℝ] S.No
     (hA : DifferentiableAt ℝ A x) (v w : E) :
     connectionCurvature ℝ A' x v w =
       (S.curvatureOfFDeriv (A x) (fderiv ℝ A x) v w : Matrix n n ℂ) := by
-  let T : S.NormedLieAlgebra →L[ℝ] Matrix n n ℂ := LinearMap.toContinuousLinearMap
-    (S.group.matrixLieAlgebra.toSubmodule.subtype ∘ₗ
-      S.lieEquivMatrixLieAlgebra.toLinearEquiv.toLinearMap)
-  have hT (X : S.NormedLieAlgebra) : T X = (X : Matrix n n ℂ) := by simp [T]
+  let T : S.NormedLieAlgebra →L[ℝ] Matrix n n ℂ := S.toMatrixCLM
+  have hT (X : S.NormedLieAlgebra) : T X = (X : Matrix n n ℂ) := S.toMatrixCLM_apply X
   let L := ContinuousLinearMap.compL ℝ E S.NormedLieAlgebra (Matrix n n ℂ) T
   have hA' : A' = fun y => L (A y) := funext fun y => ContinuousLinearMap.ext fun v =>
     (hAA' y v).trans (hT _).symm
@@ -210,6 +395,16 @@ theorem ae_apply_swap (h : S.HasCurvatureOn Ω A F μ) :
   let ⟨_, _, hFD⟩ := h
   hFD.mono fun x hx v w => by rw [hx, curvatureOfFDeriv_apply_swap]
 
+open TauCeti.ContinuousAlternatingMap in
+/-- **The curvature as a linear map on bivectors**: there is a family `F'` of linear maps on `⋀² E`
+with `F' x (v ∧ w) = F x v w` for all `v` and `w`, for almost every `x ∈ Ω`. It supplies the
+curvature in the form used by the statements about self-dual parts. -/
+theorem exists_ae_apply_ιMulti (h : S.HasCurvatureOn Ω A F μ) :
+    ∃ F' : E → ⋀[ℝ]^2 E →ₗ[ℝ] S.NormedLieAlgebra,
+      ∀ᵐ x ∂μ.restrict Ω, ∀ v w, F' x (exteriorPower.ιMulti ℝ 2 ![v, w]) = F x v w :=
+  ⟨_, h.ae_apply_swap.mono fun _ hx =>
+    alternatingMapLinearEquiv_inv_two_smul_alternatizeBilinCLM_apply_ιMulti_of_skew hx⟩
+
 /-- The curvature of `Ad(g) A` is `Ad(g) F`, for a constant gauge transformation `g`. -/
 theorem Ad [OpensMeasurableSpace E] (h : S.HasCurvatureOn Ω A F μ) (g : S.group) :
     S.HasCurvatureOn Ω
@@ -232,6 +427,20 @@ theorem ae_eq (h : S.HasCurvatureOn Ω A F μ)
   obtain ⟨D', hD', hFD'⟩ := h'
   filter_upwards [hFD, hFD', hD.ae_eq hD'] with x hx hx' hDx
   rw [hx, hx', hDx]
+
+omit [BorelSpace E] in
+/-- In dimension at most one every curvature vanishes. -/
+theorem ae_eq_zero_of_finrank_le_one (h : S.HasCurvatureOn Ω A F μ)
+    (hd : finrank ℝ E ≤ 1) : F =ᵐ[μ.restrict Ω] 0 := by
+  obtain ⟨u, hu⟩ := finrank_le_one_iff.1 hd
+  filter_upwards [h.ae_apply_swap] with x hx
+  have hF : F x u u = 0 := by
+    have h2 := hx u u
+    rwa [eq_neg_iff_add_eq_zero, ← two_smul ℝ, smul_eq_zero_iff_right two_ne_zero] at h2
+  ext1 v; ext1 w
+  obtain ⟨a, rfl⟩ := hu v
+  obtain ⟨b, rfl⟩ := hu w
+  simp [hF]
 
 variable [μ.IsAddHaarMeasure]
 
@@ -264,6 +473,40 @@ theorem dilate {c : ℝ} (h : S.HasCurvatureOn Ω A F μ)
 end FiniteDimensional
 
 end HasCurvatureOn
+
+/-- `Ad(g) A` has a weak curvature exactly when `A` does, for a constant gauge transformation
+`g`. -/
+theorem exists_hasCurvatureOn_Ad_iff [OpensMeasurableSpace E] (g : S.group) :
+    (∃ F, S.HasCurvatureOn Ω
+      (fun x => (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) F μ) ↔
+      ∃ F, S.HasCurvatureOn Ω A F μ := by
+  refine ⟨fun ⟨F, hF⟩ => ⟨_, (hF.Ad g⁻¹).congr_ae (.of_forall fun x => ?_)⟩,
+    fun ⟨F, hF⟩ => ⟨_, hF.Ad g⟩⟩
+  -- `Ad(g⁻¹) Ad(g) = Ad(g⁻¹ g) = 1`.
+  have hg (y : S.NormedLieAlgebra) : S.Ad g⁻¹ (S.Ad g y) = y := by simp [map_inv]
+  ext1 v
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, hg]
+
+/-- The translate `x ↦ A (x + b)` has a weak curvature on `Ω - b` exactly when `A` has one on
+`Ω`. -/
+theorem exists_hasCurvatureOn_comp_add_right_iff [BorelSpace E] [μ.IsAddHaarMeasure] {b : E}
+    (hΩ : (Ω' : Set E) = (· + b) ⁻¹' Ω) :
+    (∃ F, S.HasCurvatureOn Ω' (fun x => A (x + b)) F μ) ↔ ∃ F, S.HasCurvatureOn Ω A F μ := by
+  refine ⟨fun ⟨F, hF⟩ => ⟨_, (hF.comp_add_right (Ω' := Ω) (b := -b) fun x hx => ?_).congr_ae
+    (.of_forall fun x => ?_)⟩, fun ⟨F, hF⟩ => ⟨_, hF.comp_add_right fun x hx => by rwa [hΩ] at hx⟩⟩
+  · simpa [hΩ] using hx
+  · simp
+
+/-- For `c ≠ 0`, the dilate `A_c(x) = c A(c x)` has a weak curvature on `c⁻¹ Ω` exactly when `A`
+has one on `Ω`. -/
+theorem exists_hasCurvatureOn_dilate_iff [FiniteDimensional ℝ E] [BorelSpace E]
+    [μ.IsAddHaarMeasure] {c : ℝ} (hc : c ≠ 0) (hΩ : (Ω' : Set E) = (c • ·) ⁻¹' Ω) :
+    (∃ F, S.HasCurvatureOn Ω' (fun x => c • A (c • x)) F μ) ↔ ∃ F, S.HasCurvatureOn Ω A F μ := by
+  refine ⟨fun ⟨F, hF⟩ => ⟨_, (hF.dilate (Ω' := Ω) (c := c⁻¹) fun x hx => ?_).congr_ae
+    (.of_forall fun x => ?_)⟩, fun ⟨F, hF⟩ => ⟨_, hF.dilate fun x hx => by rwa [hΩ] at hx⟩⟩
+  · simpa [hΩ, smul_smul, hc] using hx
+  · simp [smul_smul, hc]
 
 /-- **Smooth potentials.** The weak curvature of a potential that is `C¹` on `Ω` is its classical
 curvature, which is `TauCeti.connectionCurvature` read in the matrices
@@ -322,6 +565,11 @@ variable [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
 theorem memLpLoc_finrank (hA : S.IsRoughPotential Ω A μ) : MemLpLoc (finrank ℝ E) Ω A μ :=
   MemW1pLoc.memLpLoc_finrank hA
 
+/-- A rough potential is locally square integrable in dimension `d ≥ 2`. -/
+theorem memLpLoc_two (hA : S.IsRoughPotential Ω A μ) (hd : 2 ≤ finrank ℝ E) :
+    MemLpLoc 2 Ω A μ :=
+  hA.memLpLoc_finrank.mono_exponent (by exact_mod_cast hd)
+
 /-- The translate `x ↦ A (x + b)` of a rough potential is a rough potential. -/
 theorem comp_add_right {b : E} (hA : S.IsRoughPotential Ω A μ)
     (hΩ : MapsTo (· + b) (Ω' : Set E) Ω) : S.IsRoughPotential Ω' (fun x => A (x + b)) μ :=
@@ -350,12 +598,7 @@ theorem HasCurvatureOn.aestronglyMeasurable [FiniteDimensional ℝ E]
   obtain ⟨D, hD, hFD⟩ := h
   have hD' := hD.locallyIntegrableOn_deriv.aestronglyMeasurable
   have ha := hD.locallyIntegrableOn.aestronglyMeasurable
-  have hDf := (ContinuousLinearMap.flipₗᵢ ℝ E E S.NormedLieAlgebra).continuous
-    |>.comp_aestronglyMeasurable hD'
-  have haa := ContinuousLinearMap.continuous_bilinearComp.comp_aestronglyMeasurable
-    (aestronglyMeasurable_const (b := lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).prodMk
-      (ha.prodMk ha))
-  exact ((hD'.sub hDf).add haa).congr hFD.symm
+  exact (aestronglyMeasurable_curvatureOfFDeriv ha hD').congr hFD.symm
 
 /-- **The curvature of a rough potential lies in `L^{d/2}_loc`**, in dimension `d`. The bracket
 `[A, A]` is locally `L^{d/2}` because `W^{1,d/2}_loc ⊆ L^d_loc`. -/
@@ -363,29 +606,16 @@ theorem HasCurvatureOn.memLpLoc [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsA
     (h : S.HasCurvatureOn Ω A F μ) (hA : S.IsRoughPotential Ω A μ) :
     MemLpLoc (finrank ℝ E / 2) Ω F μ := by
   obtain ⟨D, hD, hFD⟩ := h
-  have : ENNReal.HolderTriple (finrank ℝ E) (finrank ℝ E) (finrank ℝ E / 2) := ⟨by
-    rw [ENNReal.inv_div (by simp) (by simp), ENNReal.div_eq_inv_mul, mul_two]⟩
+  have := ENNReal.HolderTriple.div_two (finrank ℝ E)
   have hDp := memLpLoc_iff.1 (MemW1pLoc.memLpLoc_of_hasWeakFDerivOn hA hD)
   have hAd := memLpLoc_iff.1 hA.memLpLoc_finrank
-  -- The bracket term `[A, A]` is the bilinear map `(b, c) ↦ [b ·, c ·]` applied to `(A, A)`.
-  let B := ContinuousLinearMap.precompL E
-    (ContinuousLinearMap.precompR E (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra))
-  have hB (b c : E →L[ℝ] S.NormedLieAlgebra) :
-      B b c = (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp b c := by
-    ext1 v; ext1 w
-    simp [B, ContinuousLinearMap.precompR]
-  refine MemLpLoc.congr_ae (memLpLoc_iff.2 fun K hKΩ hK => ?_) hFD.symm
-  -- The type arguments are explicit because unifying them through the norms on spaces of
-  -- continuous linear maps is slow.
-  have hDf := ContinuousLinearMap.comp_memLp' (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
-    (F := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) (𝕜 := ℝ) (𝕜' := ℝ) (σ := RingHom.id ℝ)
-    ((ContinuousLinearMap.flipₗᵢ ℝ E E S.NormedLieAlgebra).toContinuousLinearEquiv
-      |>.toContinuousLinearMap) (hDp K hKΩ hK)
-  have haa := ContinuousLinearMap.memLp_of_bilin (𝕜 := ℝ) (E := E →L[ℝ] S.NormedLieAlgebra)
-    (F := E →L[ℝ] S.NormedLieAlgebra) (G := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
-    (finrank ℝ E / 2) B (hAd K hKΩ hK) (hAd K hKΩ hK)
-  simp only [hB, ContinuousLinearMap.coe_flipₗᵢ, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, Function.comp_def] at hDf haa
-  exact ((hDp K hKΩ hK).sub hDf).add haa
+  exact MemLpLoc.congr_ae (memLpLoc_iff.2 fun K hKΩ hK =>
+    memLp_curvatureOfFDeriv (hAd K hKΩ hK) (hDp K hKΩ hK)) hFD.symm
+
+/-- The curvature of a rough potential is locally square integrable in dimension `d ≥ 4`. -/
+theorem HasCurvatureOn.memLpLoc_two [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
+    (h : S.HasCurvatureOn Ω A F μ) (hA : S.IsRoughPotential Ω A μ)
+    (hd : 4 ≤ finrank ℝ E) : MemLpLoc 2 Ω F μ :=
+  (h.memLpLoc hA).mono_exponent (ENNReal.two_le_natCast_div_two_iff.2 hd)
 
 end TauCeti.CompactMatrixStructureGroup

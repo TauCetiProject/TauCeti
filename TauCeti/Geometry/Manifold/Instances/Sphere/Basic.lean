@@ -19,14 +19,17 @@ public import TauCeti.Geometry.Sphere.LinearIsometry
 import Mathlib.Analysis.Calculus.Deriv.Linear
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Convex.Segment.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.InnerProductSpace.Normalize
+import TauCeti.Analysis.Normed.Module.Normalize.FDeriv
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
@@ -104,6 +107,8 @@ the chord distance induced by the ambient norm.
 * `TauCeti.stereographic'_apply_self`: the total stereographic projection sends its pole to `0`.
 * `TauCeti.isSmoothEmbedding_stereographic'_symm`: the inverse of a stereographic chart is a
   smooth embedding of the model space into the sphere.
+* `TauCeti.isSmoothEmbedding_coe_sphere`: the inclusion of the sphere into the ambient space is a
+  smooth embedding.
 * `TauCeti.coe_comp_stereographic'_symm`, `TauCeti.contDiff_coe_comp_stereographic'_symm`,
   `TauCeti.injective_fderiv_coe_comp_stereographic'_symm`: read in the ambient space, the inverse
   of a stereographic chart is `stereoInvFunAux` precomposed with a linear isometry, so it is smooth
@@ -120,6 +125,8 @@ the chord distance induced by the ambient norm.
   of unit spheres as a linear isometry of the model spaces.
 * `LinearIsometry.isSmoothEmbedding_unitSphereMap`: the restriction of a linear isometry to the
   unit spheres is a smooth embedding, at every differentiability order.
+* `LinearIsometry.mvfderiv_coe_comp_unitSphereMap`: the differential of that restriction, read in
+  the ambient spaces, is the linear isometry itself.
 * `TauCeti.contMDiff_unitSphereEquiv_apply`: a smooth family of linear isometries acts smoothly
   on the unit sphere.
 * `Circle.instContMDiffSMul`, `Circle.instContMDiffConstSMul`: the circle acts smoothly on every
@@ -175,9 +182,13 @@ the chord distance induced by the ambient norm.
 * `TauCeti.contMDiff_coe_sphere_compl_zero`, `TauCeti.contMDiff_normalize_sphere`: the inclusion
   of the unit sphere into the punctured space `E \ {0}` and the radial projection
   `x ↦ x / ‖x‖` back onto the sphere are smooth; `TauCeti.contMDiff_normalize_compl_zero` is the
-  radial projection read in `E`, and `TauCeti.contDiffAt_sphereExtend` pulls back `C^m` regularity
-  along the radial projection to the `0`-homogeneous radial extension, and
-  `TauCeti.contDiffAt_sphereCone` to the cone over a map on the sphere.
+  radial projection read in `E`, `TauCeti.contMDiffAt_sphereDirection` gives the smoothness of the
+  total direction map `TauCeti.sphereDirection e` away from the origin, whose derivative kills only
+  what the derivative of `x ↦ x / ‖x‖` kills
+  (`TauCeti.fderiv_normalize_apply_eq_zero_of_mfderiv_sphereDirection`), and
+  `TauCeti.contDiffAt_sphereExtend` pulls back `C^m` regularity along the radial projection to the
+  `0`-homogeneous radial extension, and `TauCeti.contDiffAt_sphereCone` to the cone over a map on
+  the sphere.
 * `TauCeti.norm_sub_le_of_norm_fderiv_sphereExtend_le`: a bound on the derivative of the radial
   extension on the annulus `1 / 2 ≤ ‖y‖ ≤ 1` bounds the differences of a map on short chords.
 * `TauCeti.coeSphereMap`, `TauCeti.normalizeSphereMap`: the inclusion of the sphere into `E` and
@@ -325,6 +336,18 @@ theorem isSmoothEmbedding_stereographic'_symm (v : sphere (0 : E) 1) {k : ℕ∞
     (fun u _ ↦ (stereographic' n v).map_target (by simp)) fun u _ ↦ ?_
   simp
 
+/-- The inclusion of the unit sphere into the ambient space is a smooth embedding, at every
+regularity. -/
+theorem isSmoothEmbedding_coe_sphere {k : ℕ∞ω} :
+    IsSmoothEmbedding (𝓡 n) 𝓘(ℝ, E) k ((↑) : sphere (0 : E) 1 → E) := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by
+    rw [(Fact.out : finrank ℝ E = n + 1)]
+    omega)
+  -- The criterion by the differential needs a positive order, so apply it at order `ω`.
+  exact ⟨((contMDiff_coe_sphere (m := ω)).isImmersion_of_injective_mfderiv le_top
+    fun x ↦ injective_mvfderiv_iff.1 (injective_mvfderiv_subtypeVal_sphere x)).of_le le_top,
+    Topology.IsEmbedding.subtypeVal⟩
+
 /-- Read in the ambient space, the inverse of the stereographic chart `stereographic' n v` is the
 inverse `stereoInvFunAux v` of stereographic projection, precomposed with the linear isometry of
 `ℝⁿ` onto the hyperplane `(ℝ ∙ v)ᗮ` that the chart uses. -/
@@ -348,6 +371,22 @@ theorem inner_coe_stereographic'_symm_apply (v : sphere (0 : E) 1)
       ((stereographic (norm_eq_of_mem_sphere v)).symm (U.symm y) : E) :=
     congrFun (coe_comp_stereographic'_symm v) y
   rw [h, inner_coe_stereographic_symm_apply, LinearIsometryEquiv.norm_map]
+
+/-- The open hemisphere opposite the pole corresponds to the ball of radius two. -/
+theorem inner_coe_stereographic'_symm_apply_neg_iff (v : sphere (0 : E) 1)
+    (y : EuclideanSpace ℝ (Fin n)) :
+    ⟪((stereographic' n v).symm y : E), v⟫_ℝ < 0 ↔ ‖y‖ < 2 := by
+  rw [inner_coe_stereographic'_symm_apply, div_lt_iff₀ (by positivity), zero_mul, sub_neg,
+    ← sq_lt_sq₀ (norm_nonneg y) (by norm_num : (0 : ℝ) ≤ 2)]
+  norm_num
+
+/-- The equator orthogonal to the pole corresponds to the sphere of radius two. -/
+theorem inner_coe_stereographic'_symm_apply_eq_zero_iff (v : sphere (0 : E) 1)
+    (y : EuclideanSpace ℝ (Fin n)) :
+    ⟪((stereographic' n v).symm y : E), v⟫_ℝ = 0 ↔ ‖y‖ = 2 := by
+  rw [inner_coe_stereographic'_symm_apply, div_eq_iff (by positivity), zero_mul, sub_eq_zero,
+    ← sq_eq_sq₀ (norm_nonneg y) (by norm_num : (0 : ℝ) ≤ 2)]
+  norm_num
 
 /-- In the stereographic chart from `v`, the point of the sphere at `y` is at squared distance
 `16 / (‖y‖² + 4)` from `v`. -/
@@ -575,6 +614,20 @@ theorem isImmersion_unitSphereMap : IsImmersion (𝓡 m) (𝓡 n) k ι.unitSpher
 /-- The restriction of a linear isometry to the unit spheres is a `C^k` smooth embedding. -/
 theorem isSmoothEmbedding_unitSphereMap : IsSmoothEmbedding (𝓡 m) (𝓡 n) k ι.unitSphereMap :=
   ⟨ι.isImmersion_unitSphereMap, ι.isEmbedding_unitSphereMap⟩
+
+/-- The differential of the map of unit spheres induced by a linear isometry `ι`, read in the
+ambient spaces through the sphere inclusions, is `ι`. -/
+-- Compute the ambient derivative before exposing its tangent-space identification.
+@[simp↓]
+theorem mvfderiv_coe_comp_unitSphereMap (x : sphere (0 : F) 1) (v : TangentSpace (𝓡 m) x) :
+    mvfderiv (𝓡 m) (((↑) : sphere (0 : E) 1 → E) ∘ ι.unitSphereMap) x v =
+      ι (mvfderiv (𝓡 m) ((↑) : sphere (0 : F) 1 → F) x v) := by
+  have h : ((↑) : sphere (0 : E) 1 → E) ∘ ι.unitSphereMap =
+      ι.toContinuousLinearMap ∘ ((↑) : sphere (0 : F) 1 → F) :=
+    funext fun y ↦ by simp
+  rw [h]
+  exact ι.toContinuousLinearMap.mvfderiv_comp_apply
+    ((contMDiff_coe_sphere (m := 1)).mdifferentiable one_ne_zero x) v
 
 end LinearIsometry
 
@@ -1154,6 +1207,34 @@ theorem contMDiff_normalize_sphere :
         (NormedSpace.norm_normalize_eq_one_iff.2 (mem_puncturedSpace.mp x.property))⟩ :
           sphere (0 : E) 1)) :=
   contMDiff_normalize_compl_zero.codRestrict_sphere _
+
+/-- The direction map `sphereDirection e`, which is `x ↦ x / ‖x‖` away from the origin, is smooth
+at every nonzero vector. -/
+theorem contMDiffAt_sphereDirection (e : sphere (0 : E) 1) {x : E} (hx : x ≠ 0) :
+    ContMDiffAt 𝓘(ℝ, E) (𝓡 n) m (sphereDirection e) x := by
+  have hxU : x ∈ puncturedSpace E := mem_puncturedSpace.mpr hx
+  have hcomp : ContMDiffAt 𝓘(ℝ, E) (𝓡 n) m (fun y : puncturedSpace E ↦ sphereDirection e y)
+      ⟨x, hxU⟩ :=
+    (contMDiff_normalize_sphere ⟨x, hxU⟩).congr_of_eventuallyEq <| .of_forall fun y ↦
+      Subtype.ext (coe_sphereDirection_of_ne_zero e (mem_puncturedSpace.mp y.property))
+  exact contMDiffAt_subtype_iff.mp hcomp
+
+/-- A direction killed by the manifold derivative of `sphereDirection e` at `x` is killed by the
+derivative of `v ↦ v / ‖v‖` at `x`. -/
+theorem fderiv_normalize_apply_eq_zero_of_mfderiv_sphereDirection (e : sphere (0 : E) 1)
+    {x h : E} (hh : mfderiv 𝓘(ℝ, E) (𝓡 n) (sphereDirection e) x h = 0) :
+    fderiv ℝ NormedSpace.normalize x h = 0 := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  have heq : ((↑) : sphere (0 : E) 1 → E) ∘ sphereDirection e =ᶠ[nhds x] NormedSpace.normalize :=
+    Filter.eventually_of_mem (isOpen_ne.mem_nhds hx) fun v hv ↦ coe_sphereDirection_of_ne_zero e hv
+  have h1 := mfderiv_apply_mfderiv_of_eventuallyEq_comp heq
+    ((contMDiff_coe_sphere (m := 1) (n := n)).mdifferentiableAt one_ne_zero)
+    ((contMDiffAt_sphereDirection (m := 1) e hx).mdifferentiableAt one_ne_zero) h
+  have hN : HasFDerivAt NormedSpace.normalize (fderiv ℝ NormedSpace.normalize x) x :=
+    ((NormedSpace.contDiffAt_normalize (n := 1) hx).differentiableAt one_ne_zero).hasFDerivAt
+  rw [hh, map_zero, hN.hasMFDerivAt.mfderiv] at h1
+  exact h1.symm
 
 /-- Away from the origin, `sphereExtend f` inherits `C^m` regularity from `f` at `x / ‖x‖`. -/
 theorem contDiffAt_sphereExtend {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]

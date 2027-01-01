@@ -313,6 +313,12 @@ theorem IsGeodesicSegment.dist_apply_target (h : IsGeodesicSegment γ x y) {t : 
   have := h.dist_eq t ht 1 (right_mem_Icc.2 zero_le_one)
   rwa [h.target, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 ht.2)] at this
 
+/-- The points of a geodesic segment from `x` to `y` lie between `x` and `y`. -/
+theorem IsGeodesicSegment.dist_add_dist_eq (h : IsGeodesicSegment γ x y) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) : dist x (γ t) + dist (γ t) y = dist x y := by
+  rw [h.dist_source_apply ht, h.dist_apply_target ht]
+  ring
+
 open Filter Topology in
 /-- A geodesic segment between two points at positive distance leaves its source immediately: as
 `t → 0⁺`, its point at time `t` tends to `x` without being `x`. -/
@@ -489,6 +495,30 @@ instance IsGeodesicSpace.toIsLengthSpace [IsGeodesicSpace X] : IsLengthSpace X w
   edist_eq_iInf x y := by
     obtain ⟨γ, hγ, hlen⟩ := IsGeodesicSpace.exists_eVariationOn_eq x y
     exact le_antisymm (edist_le_iInf_eVariationOn x y) (hlen ▸ iInf₂_le γ hγ)
+
+/-- In a geodesic space any two points `x` and `y` are joined by a chain of at most
+`dist x y + 1` steps of length at most `1`. -/
+theorem IsGeodesicSpace.exists_chain_dist_le_one [IsGeodesicSpace X] (x y : X) :
+    ∃ (n : ℕ) (c : ℕ → X), (n : ℝ) ≤ dist x y + 1 ∧ c 0 = x ∧ c n = y ∧
+      ∀ i < n, dist (c i) (c (i + 1)) ≤ 1 := by
+  obtain ⟨γ, hγ⟩ := IsGeodesicSpace.exists_isGeodesicSegment x y
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, n = max 1 ⌈dist x y⌉₊ := ⟨_, rfl⟩
+  have hd : 0 ≤ dist x y := dist_nonneg
+  have hn1 : (1 : ℝ) ≤ n := by rw [hn]; exact_mod_cast le_max_left _ _
+  have hn0 : (0 : ℝ) < n := by linarith
+  have hnd : dist x y ≤ n := (Nat.le_ceil _).trans (by rw [hn]; exact_mod_cast le_max_right _ _)
+  refine ⟨n, fun i ↦ γ (i / n), ?_, by simp [hγ.source], by simp [div_self hn0.ne', hγ.target],
+    fun i hi ↦ ?_⟩
+  · rw [hn, Nat.cast_max, Nat.cast_one]
+    exact max_le (by linarith) (Nat.ceil_lt_add_one hd).le
+  · have hi' : ((i + 1 : ℕ) : ℝ) ≤ n := by exact_mod_cast hi
+    have hi0 : (i : ℝ) ≤ n := by push_cast at hi'; linarith
+    dsimp only
+    rw [hγ.dist_eq ((i : ℝ) / n) ⟨by positivity, (div_le_one hn0).mpr hi0⟩
+      (((i + 1 : ℕ) : ℝ) / n) ⟨by positivity, (div_le_one hn0).mpr hi'⟩]
+    have hdiff : (i : ℝ) / n - ((i + 1 : ℕ) : ℝ) / n = -(1 / n) := by push_cast; ring
+    rw [hdiff, abs_neg, abs_of_pos (one_div_pos.mpr hn0), one_div_mul_eq_div]
+    exact (div_le_one hn0).mpr hnd
 
 end Geodesic
 

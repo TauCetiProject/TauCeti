@@ -113,6 +113,12 @@ lemma extendFunctorCompHomologyFunctorIso_hom_app {j : ι} {j' : ι'} (hj' : e.f
     (e.extendFunctorCompHomologyFunctorIso C hj').hom.app K = (K.extendHomologyIso e hj').hom :=
   (rfl)
 
+@[simp]
+lemma extendFunctorCompHomologyFunctorIso_inv_app {j : ι} {j' : ι'} (hj' : e.f j = j')
+    (K : HomologicalComplex C c) :
+    (e.extendFunctorCompHomologyFunctorIso C hj').inv.app K = (K.extendHomologyIso e hj').inv :=
+  (rfl)
+
 end
 
 variable [Preadditive C] [HasZeroObject C] [CategoryWithHomology C] [e.IsRelIff]

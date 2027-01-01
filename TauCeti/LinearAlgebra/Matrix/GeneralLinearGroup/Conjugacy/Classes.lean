@@ -20,6 +20,8 @@ public import Mathlib.LinearAlgebra.Semisimple
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Semisimple.Scalar
 -- In size two, equality of characteristic polynomials gives equal trace and determinant.
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+-- Conjugate matrices have the same characteristic polynomial.
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 -- `ConjClasses` occurs in the statements below.
 public import Mathlib.Algebra.Group.Conj
 -- `TauCeti.GL2NonSplitTorusHom` occurs in the elliptic conjugacy criterion below.
@@ -35,6 +37,9 @@ import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import Mathlib.FieldTheory.Finite.Trace
+-- Non-public: `IsConj.units_val_iff` transfers the conjugacy of matrices to `GL₂` in the proof of
+-- `isConj_companionGL`.
+import TauCeti.Algebra.Group.Conj
 -- Non-public: lifting an invertible scalar matrix to a unit of `F` is used only inside the
 -- surjectivity half of the classification.
 import TauCeti.Algebra.Group.Units.Basic
@@ -190,16 +195,8 @@ theorem isConj_companionGL {g : GL (Fin 2) F}
     (hg : (g : Matrix (Fin 2) (Fin 2) F) ∉ Set.range (Matrix.scalar (Fin 2))) :
     IsConj g (companionGL (g : Matrix (Fin 2) (Fin 2) F).trace
       (Matrix.GeneralLinearGroup.det g)) := by
-  obtain ⟨P, hP, hPM⟩ := exists_det_ne_zero_mul_eq_mul_companionFinTwo hg
-  have hgp : g * Matrix.GeneralLinearGroup.mkOfDetNeZero P hP
-      = Matrix.GeneralLinearGroup.mkOfDetNeZero P hP *
-        companionGL (g : Matrix (Fin 2) (Fin 2) F).trace (Matrix.GeneralLinearGroup.det g) := by
-    refine Units.ext ?_
-    rw [Units.val_mul, Units.val_mul, coe_companionGL,
-      Matrix.GeneralLinearGroup.val_det_apply]
-    exact hPM
-  refine isConj_iff.2 ⟨(Matrix.GeneralLinearGroup.mkOfDetNeZero P hP)⁻¹, ?_⟩
-  rw [inv_inv, mul_assoc, hgp, ← mul_assoc, inv_mul_cancel, one_mul]
+  rw [← IsConj.units_val_iff, coe_companionGL, Matrix.GeneralLinearGroup.val_det_apply]
+  exact isConj_companionFinTwo hg
 
 /-- **The conjugacy classification of the non-scalar elements of `GL₂(F)`**: two of them are
 conjugate exactly when they have the same trace and the same determinant, that is, exactly when
@@ -236,9 +233,7 @@ theorem isConj_iff_charpoly_eq_of_isSemisimple_gl2 {g h : GL (Fin 2) F}
     IsConj g h ↔ (g : Matrix (Fin 2) (Fin 2) F).charpoly =
       (h : Matrix (Fin 2) (Fin 2) F).charpoly := by
   refine ⟨fun hgh ↦ ?_, fun hc ↦ ?_⟩
-  · obtain ⟨c, hc⟩ := isConj_iff.1 hgh
-    rw [← hc, Units.val_mul, Units.val_mul, Matrix.GeneralLinearGroup.coe_inv,
-      Matrix.charpoly_units_conj]
+  · exact (Matrix.charpoly_eq_of_isConj ((Units.coeHom _).map_isConj hgh)).symm
   · by_cases hgs : (g : Matrix (Fin 2) (Fin 2) F) ∈ Set.range (Matrix.scalar (Fin 2))
     · obtain ⟨a, ha⟩ := hgs
       have he : (h : Matrix (Fin 2) (Fin 2) F) = Matrix.scalar (Fin 2) a :=

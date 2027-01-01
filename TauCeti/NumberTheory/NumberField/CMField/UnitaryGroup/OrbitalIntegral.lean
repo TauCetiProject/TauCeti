@@ -7,17 +7,17 @@ module
 
 public import Mathlib.Algebra.Group.Conj
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitalIntegral
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Charpoly
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.KernelBound.Irreducible
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PartialKernel
-import Mathlib.GroupTheory.GroupAction.ConjAct
 import TauCeti.Algebra.Group.Conj
 import TauCeti.Algebra.Group.Units.Countable
 import TauCeti.Data.Matrix.Countable
 import TauCeti.GroupTheory.Subgroup.Centralizer
+import TauCeti.MeasureTheory.Group.OrbitCutoff.ConjugacyClass
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
-import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitSum
-import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Count.Basic
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.OrbitCutoff
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVolume
@@ -44,7 +44,9 @@ the rational conjugates `δ` of `γ`
 bounded in `x`, and `Γ_V \ G(s)` has finite volume, so the sum over the conjugates unfolds. For a
 set of conjugacy classes of such points, the integral of the sum over all points in these classes is
 the sum of the orbital integrals of the classes
-(`TauCeti.FramedHermitianSpace.hasSum_orbitalIntegral`).
+(`TauCeti.FramedHermitianSpace.hasSum_orbitalIntegral`), for instance for the points with a given
+irreducible characteristic polynomial
+(`TauCeti.FramedHermitianSpace.hasSum_orbitalIntegral_charpolyPreimage`).
 
 ## Attribution
 
@@ -60,7 +62,7 @@ public section
 noncomputable section
 
 open MeasureTheory Matrix NumberField Subgroup
-open scoped ENNReal
+open scoped ENNReal Polynomial
 
 namespace TauCeti.FramedHermitianSpace
 
@@ -127,14 +129,6 @@ theorem orbitalIntegral_conj (k : infiniteAdelicUnitaryGroup E s → ℂ)
   have : MeasurableMul₂ (adelicUnitaryGroup E s) := ContinuousMul.measurableMul₂
   let H := (centralizer {γ}).map V.rationalEmbedding
   let y := V.rationalEmbedding δ
-  have h_le : H ≤ V.rationalPoints := by
-    rw [rationalPoints_def]
-    exact Subgroup.map_le_range _ _
-  have : DiscreteTopology H := .of_subset (inferInstanceAs (DiscreteTopology V.rationalPoints)) h_le
-  have : Countable H := (Subgroup.inclusion_injective h_le).countable
-  have : IsClosed (H : Set (adelicUnitaryGroup E s)) := H.isClosed_of_discreteTopology
-  have : HasOrbitCutoff (Measure.count : Measure H) (adelicUnitaryGroup E s) :=
-    Subgroup.hasOrbitCutoff_of_isClosed _
   -- the centraliser of the conjugate is the conjugate of the centraliser
   have h_cent : centralizer {δ * γ * δ⁻¹} =
       (centralizer {γ}).map (MulAut.conj δ).toMonoidHom := by
@@ -218,53 +212,24 @@ theorem integral_partialKernel_conjugatesOf_eq_orbitalIntegral {B : ℕ}
         (V.rationalPoints.cutoffMeasure μ) ∧
       ∫ x, V.partialKernel k φ (conjugatesOf γ) x x ∂V.rationalPoints.cutoffMeasure μ =
         V.orbitalIntegral μ k φ γ := by
-  let i : ConjAct (unitaryGroupOf V.gram) →* adelicUnitaryGroup E s :=
-    V.rationalEmbedding.comp ConjAct.ofConjAct.toMonoidHom
-  have hi : Function.Injective i :=
-    V.rationalEmbedding_injective.comp ConjAct.ofConjAct.injective
-  have h_range : i.range = V.rationalPoints := by
-    rw [rationalPoints_def]
-    exact MonoidHom.range_comp_of_surjective _ _ ConjAct.ofConjAct.surjective
-  have : DiscreteTopology i.range := by
-    rw [h_range]
-    infer_instance
-  -- the orbit of `γ` under conjugation is its conjugacy class, and its stabiliser the centraliser
-  have h_orbit : MulAction.orbit (ConjAct (unitaryGroupOf V.gram)) γ = conjugatesOf γ := by
-    rw [ConjAct.orbit_eq_carrier_conjClasses]
-    -- the carrier of a class is defined as the set of conjugates of any representative
-    rfl
-  have h_stab : (MulAction.stabilizer (ConjAct (unitaryGroupOf V.gram)) γ).map i =
-      (centralizer {γ}).map V.rationalEmbedding := by
-    -- `ConjAct.toConjAct.symm` is `ConjAct.ofConjAct` by definition (`ConjAct.to_mul_symm_eq`)
-    have h_cent : centralizer {γ} = (MulAction.stabilizer (ConjAct (unitaryGroupOf V.gram)) γ).map
-        ConjAct.ofConjAct.toMonoidHom :=
-      (centralizer_eq_comap_stabilizer γ).trans (comap_equiv_eq_map_symm' ConjAct.toConjAct _)
-    rw [← Subgroup.map_map]
-    exact congrArg (Subgroup.map V.rationalEmbedding) h_cent.symm
   -- conjugate matrices have the same characteristic polynomial
   have h_irr (δ) (hδ : δ ∈ conjugatesOf γ) :
       Irreducible ((δ : GL ι E) : Matrix ι ι E).charpoly := by
-    rw [conjugatesOf, Set.mem_ofPred_eq, isConj_iff] at hδ
-    obtain ⟨ν, rfl⟩ := hδ
-    simpa only [Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, coe_units_inv,
-      charpoly_units_conj] using hγ
-  have h_meas : Measurable fun x ↦ V.kernelTerm k φ 1 x γ x := by
-    simp only [kernelTerm_def]
-    fun_prop
-  have h_inv (ν : ConjAct (unitaryGroupOf V.gram)) (x : adelicUnitaryGroup E s) :
-      V.kernelTerm k φ 1 (i ν * x) (ν • γ) (i ν * x) = V.kernelTerm k φ 1 x γ x := by
-    have hi_apply : i ν = V.rationalEmbedding (ConjAct.ofConjAct ν) := by
-      simp only [i, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-    rw [hi_apply, ConjAct.smul_def, kernelTerm_rationalEmbedding_mul_mul]
-    simp only [kernelTerm_def, Pi.one_apply]
-  have h := i.integral_tsum_orbit_eq_integral_map_stabilizer hi (μ := μ) (y := γ)
-    (k := fun δ x ↦ V.kernelTerm k φ 1 x δ x) h_meas h_inv
-  rw [h_orbit, h_stab, h_range] at h
-  obtain ⟨-, h_sum, h_int, h_eq⟩ := h (.inl
-    (V.lintegral_tsum_enorm_kernelTerm_lt_top μ hB hk hφc hφb h_irr))
-  simp only [← partialKernel_eq_tsum_subtype] at h_sum h_eq
-  rw [← V.orbitalIntegral_eq_integral_kernelTerm μ hk_meas hφ_meas] at h_eq
-  exact ⟨h_int, h_sum, h_eq⟩
+    rw [conjugatesOf, Set.mem_ofPred_eq] at hδ
+    rwa [V.charpoly_eq_of_isConj hδ]
+  have h_term (δ : unitaryGroupOf V.gram) (x : adelicUnitaryGroup E s) :
+      V.kernelTerm k φ 1 x δ x = k (infinitePart E s (x⁻¹ * V.rationalEmbedding δ * x)) *
+        φ (finitePart E s (x⁻¹ * V.rationalEmbedding δ * x)) := by
+    rw [kernelTerm_def, Pi.one_apply, one_mul]
+  have : DiscreteTopology V.rationalEmbedding.range := by
+    rw [← rationalPoints_def]
+    infer_instance
+  have h_fin := V.lintegral_tsum_enorm_kernelTerm_lt_top μ hB hk hφc hφb h_irr
+  rw [V.orbitalIntegral_eq_integral_kernelTerm μ hk_meas hφ_meas]
+  simp only [partialKernel_eq_tsum_subtype, h_term, rationalPoints_def] at h_fin ⊢
+  exact V.rationalEmbedding.integral_tsum_conjugatesOf_eq_integral_map_centralizer
+    V.rationalEmbedding_injective μ
+    (f := fun z ↦ k (infinitePart E s z) * φ (finitePart E s z)) (by fun_prop) γ h_fin
 
 /-- **The irreducible terms as a sum of orbital integrals.** Let `k` and `φ` be measurable,
 `|k(z)| ‖z‖ ^ B` bounded with `B > 4 n³ + 4 n²` unless `n = 0`, and `φ` bounded with compact
@@ -284,30 +249,36 @@ theorem hasSum_orbitalIntegral {B : ℕ}
   have h_meas (δ) : Measurable fun x ↦ V.kernelTerm k φ 1 x δ x := by
     simp only [kernelTerm_def]
     fun_prop
-  -- the sum over the points of any set of classes in `C` can be integrated term by term
-  have h_sum {Z : Set (unitaryGroupOf V.gram)} (hZ : Z ⊆ ConjClasses.mk ⁻¹' C) :
-      HasSum (fun δ : Z ↦ ∫ x, V.kernelTerm k φ 1 x δ x ∂V.rationalPoints.cutoffMeasure μ)
-        (∫ x, V.partialKernel k φ Z x x ∂V.rationalPoints.cutoffMeasure μ) := by
-    simp only [partialKernel_eq_tsum_subtype]
-    exact hasSum_integral_of_lintegral_tsum_enorm_ne_top
-      (fun δ ↦ (h_meas δ).aestronglyMeasurable)
-      (V.lintegral_tsum_enorm_kernelTerm_lt_top μ hB hk hφc hφb fun δ hδ ↦ hC δ (hZ hδ)).ne
-  have h_class (c : ConjClasses (unitaryGroupOf V.gram)) :
-      ConjClasses.mk ⁻¹' {c} = conjugatesOf (Quotient.out c) := by
-    rw [← ConjClasses.carrier_eq_preimage_mk]
-    -- the carrier of a class is defined as the set of conjugates of any representative
-    exact (congrArg ConjClasses.carrier (ConjClasses.mk_out c)).symm
-  -- split the points of the classes in `C` into the fibres of `ConjClasses.mk`
-  let e : (Σ c : C, {δ // ConjClasses.mk δ = c.val}) ≃ {δ // ConjClasses.mk δ ∈ C} :=
-    Equiv.sigmaSubtypeFiberEquivSubtype ConjClasses.mk fun _ ↦ Iff.rfl
-  -- by the definition of this equivalence, `e ⟨c, δ⟩` is the point `δ`
-  have he (c : C) (δ : {δ // ConjClasses.mk δ = c.val}) : (e ⟨c, δ⟩).val = δ.val := rfl
-  refine (e.hasSum_iff.2 (h_sum subset_rfl)).sigma fun c ↦ ?_
-  simp only [Function.comp_apply, he]
-  have h_irr := hC (Quotient.out c.val) ((ConjClasses.mk_out c.val).symm ▸ c.property)
-  rw [← (V.integral_partialKernel_conjugatesOf_eq_orbitalIntegral μ hB hk_meas hk hφ_meas
-    hφc hφb h_irr).2.2, ← h_class]
-  exact h_sum (Set.preimage_mono (Set.singleton_subset_iff.2 c.property))
+  have h_sum := hasSum_integral_tsum_conjugatesOf (μ := V.rationalPoints.cutoffMeasure μ)
+    (F := fun δ x ↦ V.kernelTerm k φ 1 x δ x) (γ := fun c : C ↦ Quotient.out c.val)
+    (fun c ↦ ConjClasses.mk_out c.val) (fun δ _ ↦ (h_meas δ).aestronglyMeasurable)
+    (V.lintegral_tsum_enorm_kernelTerm_lt_top μ hB hk hφc hφb hC).ne
+  simp only [← partialKernel_eq_tsum_subtype] at h_sum
+  refine h_sum.congr_fun fun c ↦ ?_
+  exact (V.integral_partialKernel_conjugatesOf_eq_orbitalIntegral μ hB hk_meas hk hφ_meas hφc hφb
+    (hC _ ((ConjClasses.mk_out c.val).symm ▸ c.property))).2.2.symm
+
+/-- **The terms with one irreducible characteristic polynomial.** Let `k`, `φ` and `B` be as in
+`TauCeti.FramedHermitianSpace.hasSum_orbitalIntegral`, and let `P` be irreducible. The integral over
+`Γ_V \ G(s)` of the sum of `(k ⊗ φ)(x⁻¹ δ x)` over the rational points `δ` with characteristic
+polynomial `P` is the absolutely convergent sum over the conjugacy classes `c` of these points of
+the orbital integrals of `k ⊗ φ` at a point of `c`. -/
+theorem hasSum_orbitalIntegral_charpolyPreimage {B : ℕ}
+    (hB : Fintype.card ι ≠ 0 → 4 * Fintype.card ι ^ 3 + 4 * Fintype.card ι ^ 2 < B)
+    {k : infiniteAdelicUnitaryGroup E s → ℂ} (hk_meas : Measurable k)
+    (hk : ∃ C : ℝ, ∀ z, ‖k z‖ * size z ^ B ≤ C)
+    {φ : finiteAdelicUnitaryGroup E ι → ℂ} (hφ_meas : Measurable φ) (hφc : HasCompactSupport φ)
+    (hφb : ∃ M : ℝ, ∀ u, ‖φ u‖ ≤ M) {P : E[X]} (hP : Irreducible P) :
+    HasSum (fun c : ConjClasses.mk '' V.charpolyPreimage {P} ↦
+        V.orbitalIntegral μ k φ (Quotient.out c.val))
+      (∫ x, V.partialKernel k φ (V.charpolyPreimage {P}) x x
+        ∂V.rationalPoints.cutoffMeasure μ) := by
+  have h := V.hasSum_orbitalIntegral μ hB hk_meas hk hφ_meas hφc hφb
+    (C := ConjClasses.mk '' V.charpolyPreimage {P}) fun δ hδ ↦ by
+      rw [← Set.mem_preimage, V.preimage_image_conjClassesMk_charpolyPreimage,
+        mem_charpolyPreimage_iff, Set.mem_singleton_iff] at hδ
+      rwa [hδ]
+  rwa [V.preimage_image_conjClassesMk_charpolyPreimage] at h
 
 end Irreducible
 

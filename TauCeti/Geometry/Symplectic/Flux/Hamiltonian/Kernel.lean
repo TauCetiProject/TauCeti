@@ -15,8 +15,8 @@ public import TauCeti.Geometry.Symplectic.Flux.OrderedFlow
 public import TauCeti.Geometry.Symplectic.Flux.PathClass
 public import TauCeti.Geometry.Symplectic.Flux.Reparam
 
-import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # Symplectic isotopies of zero flux are homotopic to Hamiltonian isotopies
@@ -257,7 +257,7 @@ private theorem exists_homotopicWith_refl_isHamiltonian_trans_symm (σ : closedF
   let A (i : Fin k) (u : ℝ) : ℝ := ∫ v in (0 : ℝ)..u, a i v
   have hderiv (i : Fin k) : deriv (A i) = a i := funext ((ha i).continuous.deriv_integral _ 0)
   have hA (i : Fin k) : ContDiff ℝ ∞ (A i) :=
-    (intervalIntegral.contDiff_primitive_of_contDiff (ha i) 0).of_le (by simp)
+    ((ha i).contDiff_add_one_integral 0).of_le (by simp)
   have hA₀ (i : Fin k) : A i 0 = 0 := intervalIntegral.integral_same
   set Ψ := orderedGlobalFlowDiffeotopy le_top (fun i ↦ Yv i) (fun i ↦ (Yv i).contMDiff) hYc A hA
     hA₀

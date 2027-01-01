@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.AutomaticSmoothness
 public import TauCeti.Geometry.Lie.Faithfulness
+import TauCeti.Geometry.Lie.Exponential.Generation
 
 /-!
 # The Lie functor on continuous homomorphisms
@@ -29,7 +30,8 @@ the smooth Lie functor.
   bijective exactly when its differential at the identity is.
 * `ContinuousMulEquiv.lieEquiv`: an isomorphism `e : G ≃ₜ* G'` of Lie groups is smooth in both
   directions, so its Lie map is an isomorphism `Lie(G) ≃ₗ⁅ℝ⁆ Lie(G')`, with inverse the Lie map of
-  `e.symm`; `ContinuousMulEquiv.map_lieExp` gives `e (exp X) = exp (de X)`.
+  `e.symm`; `ContinuousMulEquiv.map_lieExp` gives `e (exp X) = exp (de X)`, and
+  `ContinuousMulEquiv.lieEquiv_involutive` says that the Lie map of an involution is an involution.
 -/
 
 public section
@@ -124,6 +126,16 @@ theorem map_lieExp (f : G →ₜ* G') (X : LeftInvariantDerivation I G) :
   rw [lieMap, ← ContinuousMonoidHom.coe_toContMDiffMonoidMorphism
     (I := I) (I' := I') f]
   exact _root_.map_lieExp (f.toContMDiffMonoidMorphism I I') X
+
+/-- Continuous homomorphisms with the same Lie map agree on the identity component. -/
+theorem eqOn_connectedComponentOfOne_of_lieMap_eq [IsTopologicalGroup G] {f g : G →ₜ* G'}
+    (h : lieMap (I := I) (I' := I') f = lieMap (I := I) (I' := I') g) :
+    Set.EqOn f g (Subgroup.connectedComponentOfOne G) := by
+  have := I.t2Space_of_lieGroup (G := G) ∞
+  rw [← TauCeti.closure_range_lieExp_eq_connectedComponentOfOne (I := I)]
+  refine MonoidHom.eqOn_closure (f := f.toMonoidHom) (g := g.toMonoidHom) ?_
+  rintro _ ⟨X, rfl⟩
+  exact (f.map_lieExp (I' := I') X).trans (by rw [h]; exact (g.map_lieExp X).symm)
 
 /-- The Lie map is injective on continuous homomorphisms out of a preconnected Lie group. -/
 @[grind inj]
@@ -222,6 +234,13 @@ theorem lieEquiv_apply (e : G ≃ₜ* G') (X : LeftInvariantDerivation I G) :
 @[simp]
 theorem lieEquiv_symm (e : G ≃ₜ* G') : (e.lieEquiv I I').symm = e.symm.lieEquiv I' I :=
   LieEquiv.ext fun _ ↦ rfl
+
+/-- The Lie algebra isomorphism of an involutive automorphism is an involution. -/
+theorem lieEquiv_involutive {e : G ≃ₜ* G} (he : Function.Involutive e) :
+    Function.Involutive (e.lieEquiv I I) := fun X ↦ by
+  have h : e.symm = e := ContinuousMulEquiv.ext fun g ↦ e.symm_apply_eq.2 (he g).symm
+  have hd : (e.lieEquiv I I).symm = e.lieEquiv I I := by rw [e.lieEquiv_symm, h]
+  exact (DFunLike.congr_fun hd _).symm.trans (LieEquiv.symm_apply_apply _ X)
 
 /-- The Lie algebra isomorphism of the identity is the identity. -/
 @[simp]

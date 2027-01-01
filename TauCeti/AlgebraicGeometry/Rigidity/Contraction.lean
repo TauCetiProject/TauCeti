@@ -8,9 +8,13 @@ module
 public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
 import TauCeti.AlgebraicGeometry.Curves.Lift
+import TauCeti.AlgebraicGeometry.Descent.Contraction.Basic
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.ContractedCurve
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
+import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 
@@ -36,11 +40,10 @@ over `Z` (`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_fiberι_comp_pullback
 residue field `κ(y)` of a closed point is finite over that of its image in `S`. So the curve
 would map to finitely many points, which is impossible
 (`AlgebraicGeometry.Scheme.Hom.not_subsingleton_range_comp_of_locallyQuasiFinite`). Hence `π`
-is finite. Since `X ⟶ Γ` is injective on sections and the composite `X ⟶ Γ ⟶ Y` is `f`, the
-map `𝒪_Y ⟶ π_* 𝒪_Γ` is an isomorphism. So `π` is an affine contraction, hence an isomorphism
-(`TauCeti.AlgebraicGeometry.isContraction_iff_isIso`), and the factorization is
-`π⁻¹` followed by the projection to `Z`. Uniqueness holds because a contraction is an
-epimorphism.
+is finite, in particular affine, so `X ⟶ Γ` descends along `f` to a morphism `Y ⟶ Γ`
+(`AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_isAffineHom`), and the
+factorization is its composite with the projection to `Z`. Uniqueness holds because a contraction is
+an epimorphism.
 
 No Noetherian hypothesis on `S` and no connectedness of the fibres of `f` is used; `Y` is assumed
 quasi-compact, so that finiteness of `π` can be tested over closed points.
@@ -52,6 +55,10 @@ quasi-compact, so that finiteness of `π` can be tested over closed points.
 * `AlgebraicGeometry.Scheme.Hom.exists_iso_of_isContraction`: two contractions of `X`, separated
   and locally of finite type over `S`, each contracting the curves in the closed fibres of the
   other, are isomorphic under `X` and over `S`.
+* `AlgebraicGeometry.Scheme.Hom.subsingleton_range_comp_of_forall_fiber_comp`: a morphism
+  contracting the proper curves in the fibres of `f ≫ p` that `f` contracts also contracts the
+  curves in the closed fibres of a proper `f`, so the hypothesis of rigidity can be tested on the
+  fibres over `S`.
 
 ## References
 
@@ -85,9 +92,6 @@ private theorem isFinite_imageι_lift_comp_fst [IsProper f] [LocallyOfFiniteType
   have hφ : φ.toImage ≫ π = f := by simp [π, φ]
   rw [← hφ] at H
   have := IsProper.pullback_lift hg
-  have : IsProper φ.toImage := by
-    have : IsProper (φ.toImage ≫ φ.imageι) := by simpa
-    exact .of_comp φ.toImage φ.imageι
   -- `π` is proper, since `φ.toImage` is surjective and `φ.toImage ≫ π = f` is proper.
   have : Surjective φ.toImage :=
     ⟨φ.toImage_surjective_of_isClosed_range φ.isClosedMap.isClosed_range⟩
@@ -143,26 +147,12 @@ theorem existsUnique_comp_eq_of_isContraction [IsContraction f] [LocallyOfFinite
   set π := φ.imageι ≫ pullback.fst p q
   have hφ : φ.toImage ≫ π = f := by simp [π, φ]
   have : IsFinite π := isFinite_imageι_lift_comp_fst f p q g hg H
-  have := IsProper.pullback_lift hg
-  -- `X ⟶ Γ` is injective on sections, and `X ⟶ Γ ⟶ Y` is the contraction `f`, so `π` is a
-  -- contraction.
-  have : IsContraction π := by
-    refine { toIsProper := inferInstance, isIso_app := fun U ↦ ?_ }
-    have key : IsIso (π.app U ≫ φ.toImage.app (π ⁻¹ᵁ U)) := by
-      have h : IsIso ((φ.toImage ≫ π).app U) := by rw [hφ]; infer_instance
-      rwa [Scheme.Hom.comp_app] at h
-    have : Mono (φ.toImage.app (π ⁻¹ᵁ U)) :=
-      ConcreteCategory.mono_of_injective _ (φ.toImage.app_injective _)
-    have : IsSplitEpi (φ.toImage.app (π ⁻¹ᵁ U)) :=
-      .mk' ⟨inv (π.app U ≫ φ.toImage.app (π ⁻¹ᵁ U)) ≫ π.app U, by simp⟩
-    have : IsIso (φ.toImage.app (π ⁻¹ᵁ U)) := isIso_of_mono_of_isSplitEpi _
-    exact IsIso.of_isIso_comp_right (π.app U) (φ.toImage.app (π ⁻¹ᵁ U))
-  -- A finite contraction is an isomorphism.
-  have : IsIso π := (isContraction_iff_isIso π).mp this
-  refine ⟨inv π ≫ φ.imageι ≫ pullback.snd p q, ?_, fun h hh ↦ ?_⟩
-  · rw [← hφ]
-    simp [φ]
-  · rw [← cancel_epi f, hh, ← hφ]
+  -- `π` is affine, so `X ⟶ Γ` descends along `f` to a section of `π`.
+  obtain ⟨s, ⟨-, hs⟩, -⟩ := f.existsUnique_comp_eq_of_isAffineHom (𝟙 Y)
+    (fun _ ↦ IsContraction.isIso_app _) π φ.toImage (by rw [hφ, Category.comp_id])
+  refine ⟨s ≫ φ.imageι ≫ pullback.snd p q, ?_, fun h hh ↦ ?_⟩
+  · simp [reassoc_of% hs, φ]
+  · rw [← cancel_epi f, hh, reassoc_of% hs]
     simp [φ]
 
 /-- Two contractions `f₁ : X ⟶ Y₁` and `f₂ : X ⟶ Y₂` over `S`, with `Y₁` and `Y₂` quasi-compact,
@@ -185,6 +175,52 @@ theorem exists_iso_of_isContraction {Y₁ Y₂ : Scheme.{u}} (f₁ : X ⟶ Y₁)
   · rw [← cancel_epi f₁, reassoc_of% he₁, he₂, Category.comp_id]
   · rw [← cancel_epi f₂, reassoc_of% he₂, he₁, Category.comp_id]
   · rw [← cancel_epi f₁, reassoc_of% he₁, h]
+
+/-- **Curves in the closed fibres of `f` are proper curves in the fibres of `f ≫ p`.** Let
+`f : X ⟶ Y` be proper and `p : Y ⟶ S` locally of finite type, with `f ≫ p = π`, and let `g : X ⟶ Z`
+map to a single point every integral curve in a fibre `π⁻¹(s)`, proper over `κ(s)`, that `f` maps to
+a single point. Then `g` maps to a single point every integral curve in the fibre of `f` over a
+closed point `y` of `Y`, which is the hypothesis of rigidity
+(`AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_isContraction`). Indeed such a curve lies in
+the fibre of `π` over `p y`, it is proper over `κ(p y)` because `κ(y)` is finite over `κ(p y)`, and
+`f` maps it to a point. -/
+theorem subsingleton_range_comp_of_forall_fiber_comp [IsProper f] [LocallyOfFiniteType p]
+    {π : X ⟶ S} (hπ : f ≫ p = π)
+    (H : ∀ (s : S) (C : Scheme.{u}) [IsIntegral C] [C.Over (Spec (.of (S.residueField s)))]
+      [IsProper (C ↘ Spec (.of (S.residueField s)))] (i : C ⟶ π.fiber s) [IsClosedImmersion i],
+        C ↘ Spec (.of (S.residueField s)) = i ≫ π.fiberToSpecResidueField s →
+          topologicalKrullDim C = 1 → (Set.range (i ≫ π.fiberι s ≫ f)).Subsingleton →
+            (Set.range (i ≫ π.fiberι s ≫ g)).Subsingleton)
+    {y : Y} (hy : IsClosed ({y} : Set Y)) (C : Scheme.{u}) [IsIntegral C] (i : C ⟶ f.fiber y)
+    [IsClosedImmersion i] (hC : topologicalKrullDim C = 1) :
+    (Set.range (i ≫ f.fiberι y ≫ g)).Subsingleton := by
+  subst hπ
+  -- The fibre of `f` over `y` maps to the fibre of `f ≫ p` over `p y`, compatibly with `X`.
+  have hsq : CommSq (𝟙 X) f (f ≫ p) p := ⟨Category.id_comp _⟩
+  let ι := i ≫ hsq.fiberBaseChangeMap y
+  have hι : ι ≫ (f ≫ p).fiberι (p y) = i ≫ f.fiberι y := by simp [ι]
+  have : IsClosedImmersion (f.fiberι y) := f.isClosedImmersion_fiberι hy
+  have : IsClosedImmersion ι :=
+    have : IsClosedImmersion (ι ≫ (f ≫ p).fiberι (p y)) := by rw [hι]; infer_instance
+    .of_comp ι ((f ≫ p).fiberι (p y))
+  -- The curve is proper over `κ(p y)`, since it is proper over `κ(y)`, which is finite over it.
+  have : IsFinite (Spec.map (p.residueFieldMap y)) :=
+    (IsFinite.SpecMap_iff _).mpr (p.finite_residueFieldMap_of_isClosed hy)
+  have : IsProper (ι ≫ (f ≫ p).fiberToSpecResidueField (p y)) := by
+    rw [Category.assoc, hsq.fiberBaseChangeMap_comp_fiberToSpecResidueField]
+    infer_instance
+  let : C.Over (Spec (.of (S.residueField (p y)))) :=
+    ⟨ι ≫ (f ≫ p).fiberToSpecResidueField (p y)⟩
+  have : IsProper (C ↘ Spec (.of (S.residueField (p y)))) :=
+    inferInstanceAs (IsProper (ι ≫ (f ≫ p).fiberToSpecResidueField (p y)))
+  -- The curve is mapped by `f` to the point `y`.
+  have hf : (Set.range (ι ≫ (f ≫ p).fiberι (p y) ≫ f)).Subsingleton := by
+    rw [reassoc_of% hι]
+    refine Set.subsingleton_of_forall_eq y ?_
+    rintro _ ⟨x, rfl⟩
+    exact f.apply_fiberι y (i x)
+  have h := H (p y) C ι rfl hC hf
+  rwa [reassoc_of% hι] at h
 
 end Scheme.Hom
 

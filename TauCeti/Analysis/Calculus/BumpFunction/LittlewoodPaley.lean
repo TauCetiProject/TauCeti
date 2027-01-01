@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
@@ -38,6 +39,8 @@ For the inhomogeneous partition `ψ₀ = φ, ψ₁, ψ₂, …` summing to `1` o
   where `ρ ξ ≤ 2 ^ (b - 1) * r`, and `R ≤ 2 ^ n * r` with `0 ≤ r`, then `f` and `g` have disjoint
   supports once `a + n + 1 ≤ b`.
 * `ContDiffBump.exists_rOut_lt_two_pow_mul_rIn`: `φ.rOut < 2^N φ.rIn` for some `N`.
+* `TauCeti.two_pow_mul_div_one_add_le`: if `R ≤ 2^N a`, shrinking the ball of radius `2^m R` by a
+  factor `1 + t` separates it from the sphere of radius `2^{m+N} a`.
 * `ContDiffBump.littlewoodPaley`: the dyadic cutoff `ψⱼ`.
 * `ContDiffBump.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply`: `ψⱼ` is the rescaling
   `ψ₀ (2^{-j} ·)`, and so the cutoff `(2π‖ξ‖)^s ψⱼ ξ` weighted by a Riesz symbol is `(2^j)^s` times
@@ -111,6 +114,19 @@ theorem mul_eq_zero_of_dyadic_support {α : Type*} {f g ρ : α → ℝ} {a b : 
       _ = 2 ^ (a + n) * r := by rw [zpow_add₀ two_ne_zero, zpow_natCast, mul_assoc]
       _ ≤ 2 ^ (b - 1) * r :=
           mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ one_le_two (by omega)) hr
+
+/-- **Shrinking a ball that touches a dyadic annulus.** If `R ≤ 2^N a`, then for `0 ≤ t ≤ 1` the
+ball of radius `2^m R / (1 + t)` lies inside the ball of radius `2^{m+N} a` with a relative gap of
+at least `t / 2`. -/
+theorem two_pow_mul_div_one_add_le {R a : ℝ} (ha : 0 ≤ a) {N : ℕ} (hN : R ≤ 2 ^ N * a) (m : ℕ)
+    {t : ℝ} (ht : 0 ≤ t) (ht' : t ≤ 1) :
+    2 ^ m * (R / (1 + t)) ≤ 2 ^ (m + N) * a * (1 - t / 2) := by
+  calc 2 ^ m * (R / (1 + t)) ≤ 2 ^ m * (2 ^ N * a / (1 + t)) := by gcongr
+    _ = 2 ^ (m + N) * a * (1 / (1 + t)) := by rw [pow_add]; ring
+    _ ≤ _ := by
+      gcongr
+      rw [div_le_iff₀ (by linarith)]
+      nlinarith
 
 end TauCeti
 
@@ -482,6 +498,13 @@ theorem littlewoodPaley_two_zpow_smul (j l : ℤ) (ξ : E) :
     φ.littlewoodPaley j ((2 : ℝ) ^ l • ξ) = φ.littlewoodPaley (j - l) ξ := by
   simpa [sub_eq_add_neg] using φ.littlewoodPaley_two_zpow_inv_smul j (-l) ξ
 
+/-- **Cutoffs of a dilated bump function.** If `φ' = φ (c ·)`, then `ψⱼ (c ξ) = ψ'ⱼ ξ` for the
+cutoffs `ψⱼ` of `φ` and `ψ'ⱼ` of `φ'`. -/
+theorem littlewoodPaley_smul_eq_of_eq_smul {φ φ' : ContDiffBump (0 : E)} {c : ℝ}
+    (hφ : ∀ ξ, φ' ξ = φ (c • ξ)) (j : ℤ) (ξ : E) :
+    φ.littlewoodPaley j (c • ξ) = φ'.littlewoodPaley j ξ := by
+  simp only [littlewoodPaley_apply, hφ, smul_comm c]
+
 /-- `Ψ` is invariant under the dilations by powers of `2`. -/
 theorem sumSqLittlewoodPaley_two_zpow_inv_smul (l : ℤ) (ξ : E) :
     φ.sumSqLittlewoodPaley (((2 : ℝ) ^ l)⁻¹ • ξ) = φ.sumSqLittlewoodPaley ξ := by
@@ -527,24 +550,11 @@ theorem exists_norm_iteratedFDeriv_littlewoodPaley_le (k : ℕ) :
     (φ.hasCompactSupport.iteratedFDeriv k).norm
   simp only [norm_norm] at hM
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
-  -- Each term `φ (c • ξ)` has `k`-th derivative of norm at most `|c|^k M`.
-  have hterm : ∀ (c : ℝ) (ξ : E),
-      ‖iteratedFDeriv ℝ k (fun y ↦ φ (c • y)) ξ‖ ≤ |c| ^ k * M := fun c ξ ↦ by
-    rw [iteratedFDeriv_comp_const_smul c φ.contDiff, norm_smul, norm_pow, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_left (hM _) (by positivity)
   refine ⟨(1 + 2 ^ k) * M, by positivity, fun j ξ ↦ ?_⟩
-  have hsub : ‖iteratedFDeriv ℝ k (φ.littlewoodPaley j) ξ‖ ≤
-      ‖iteratedFDeriv ℝ k (fun y ↦ φ (((2 : ℝ) ^ j)⁻¹ • y)) ξ‖ +
-        ‖iteratedFDeriv ℝ k (fun y ↦ φ (((2 : ℝ) ^ (j - 1))⁻¹ • y)) ξ‖ := by
-    unfold littlewoodPaley
-    rw [fun_iteratedFDeriv_sub_apply (f := fun y ↦ φ (((2 : ℝ) ^ j)⁻¹ • y))
-        (g := fun y ↦ φ (((2 : ℝ) ^ (j - 1))⁻¹ • y))
-        ((φ.contDiff.comp (contDiff_const_smul _)).contDiffAt)
-        ((φ.contDiff.comp (contDiff_const_smul _)).contDiffAt)]
-    exact norm_sub_le _ _
-  refine hsub.trans ((add_le_add (hterm _ ξ) (hterm _ ξ)).trans_eq ?_)
+  refine (ContDiff.norm_iteratedFDeriv_comp_const_smul_sub_comp_const_smul_le
+    (φ.contDiff.of_le (mod_cast le_top)) hM ((2 : ℝ) ^ j)⁻¹ ((2 : ℝ) ^ (j - 1))⁻¹ ξ).trans_eq ?_
   rw [zpow_sub_one₀ two_ne_zero]
-  simp only [abs_inv, abs_mul, abs_zpow, abs_two, inv_pow, mul_pow]
+  simp only [norm_inv, norm_mul, norm_zpow, Real.norm_two, inv_pow, mul_pow]
   field_simp
 
 section Integral

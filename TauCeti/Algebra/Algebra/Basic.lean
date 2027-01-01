@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Data.Nat.ModEq
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -27,6 +28,7 @@ An `R`-linear map `f` between `R`-algebras sends a product `(r - x) * y` with a 
 
 ## Main results
 
+* `RingHom.toModule_algebraMap`: `algebraMap R A` induces the given `R`-module structure on `A`.
 * `TauCeti.mul_pow_of_mul_eq_smul_mul`: `x * u = c • (u * x)` implies
   `x * u ^ n = c ^ n • (u ^ n * x)`.
 * `TauCeti.pow_mul_of_mul_eq_smul_mul`: `x * u = c • (u * x)` implies
@@ -37,6 +39,8 @@ An `R`-linear map `f` between `R`-algebras sends a product `(r - x) * y` with a 
   unit, then powers of `x` with congruent exponents modulo `m` differ by a scalar unit.
 * `TauCeti.Algebra.smul_eq_of_mem_algebraMapSubmonoid`: such an action fixes the elements of
   `Algebra.algebraMapSubmonoid A M`.
+* `TauCeti.sub_algebraMap_mul_add_algebraMap_eq_zero_iff`: the factored and expanded forms
+  of a quadratic relation with scalar roots `a` and `-b` are equivalent.
 * `TauCeti.inv_smul_mul_self_of_mul_self`: if `x * x = (s ^ 2 - 1) • x + s ^ 2 • 1` for a scalar
   unit `s`, then `s⁻¹ • x` satisfies the Hecke quadratic relation `T * T = (s - s⁻¹) • T + 1`.
 * `TauCeti.inv_algebraMap_eq_smul_inv_algebraMap_mul`: in a field `K` that is an `S`-algebra,
@@ -88,6 +92,15 @@ theorem exists_pow_eq_algebraMap_mul_pow_of_modEq {x : A} {t : Rˣ} {m i j : ℕ
   have hrem : i % m = j % m := hij
   refine ⟨t ^ (i / m) / t ^ (j / m), ?_⟩
   rw [hpow i, hpow j, hrem, ← mul_assoc, ← map_mul, ← Units.val_mul, div_mul_cancel]
+
+/-- A quadratic relation with scalar roots `a` and `-b` in a possibly noncommutative algebra. -/
+theorem sub_algebraMap_mul_add_algebraMap_eq_zero_iff {R A : Type*} [CommRing R] [Ring A]
+    [Algebra R A] (a b : R) (x : A) :
+    (x - algebraMap R A a) * (x + algebraMap R A b) = 0 ↔
+      x * x = (a - b) • x + algebraMap R A (a * b) := by
+  rw [← sub_eq_zero (a := x * x), map_mul]
+  simp only [sub_mul, mul_add, ← Algebra.commutes _ x, Algebra.smul_def, map_sub]
+  abel_nf
 
 /-- **The Hecke normalization.** If `x * x = (s ^ 2 - 1) • x + s ^ 2 • 1` for a unit `s` of a
 commutative ring `R`, then `T = s⁻¹ • x` satisfies the Hecke quadratic relation
@@ -144,6 +157,11 @@ theorem inv_smul_add_smul_mul_smul_ringInverse {K 𝔸 : Type*} [Field K] [Ring 
     one_smul, Ring.mul_inverse_cancel _ hP, h, neg_smul, sub_eq_add_neg]
 
 end TauCeti
+
+/-- The module structure that `algebraMap R A` induces on an `R`-algebra `A` is the given one. -/
+theorem RingHom.toModule_algebraMap (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A] :
+    (algebraMap R A).toModule = Algebra.toModule :=
+  Module.ext' _ _ fun r x ↦ (Algebra.smul_def r x).symm
 
 /-- An `R`-linear map between `R`-algebras sends `(r - x) * y` to `r * f y - f (x * y)`, for a
 scalar `r` acting through `algebraMap`; compare `LinearMap.map_algebraMap_mul`. -/

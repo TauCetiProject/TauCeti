@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
+public import TauCeti.Topology.Algebra.Module.BilinearForm.Pullback
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
@@ -34,7 +35,8 @@ the normal spaces, and their orthogonal complements are the tangent ranges
 `T_{f x} N ⧸ range df_x` by `w ↦ [w]` (`TauCeti.orthogonalNormalSpaceEquivQuotient`, the inverse of
 Mathlib's `Submodule.quotientEquivOrthogonal`). For a finite-dimensional source, the orthogonal
 projection onto the normal space is `v ↦ v - df ((df* df)⁻¹ (df* v))`, where `df* df` is the
-pullback metric on `T_x M` (`TauCeti.starProjection_orthogonalNormalSpace_eq_sub_mfderiv_inverse`).
+pullback metric on `T_x M`, that is, `ContinuousLinearMap.orthogonalComplementProjection`
+(`TauCeti.starProjection_orthogonalNormalSpace_eq_orthogonalComplementProjection`).
 It is a `C^m` self-map of `f *ᵖ TN` near every point where `f` is `C^n` with injective
 differential, for `m + 1 ≤ n` and a `C^m` metric
 (`TauCeti.contMDiffAt_starProjection_orthogonalNormalSpace`,
@@ -198,9 +200,10 @@ theorem finrank_orthogonalNormalSpace_add_finrank [FiniteDimensional ℝ V] {f :
   exact h
 
 /-- The normal spaces of an immersion of codimension one are lines. -/
-theorem finrank_orthogonalNormalSpace_eq_one [FiniteDimensional ℝ V] {f : M → N} {x : M}
+theorem finrank_orthogonalNormalSpace_eq_one {f : M → N} {x : M}
     (hinj : Function.Injective (mfderiv I J f x)) (hr : finrank ℝ V = finrank ℝ E + 1) :
     finrank ℝ (orthogonalNormalSpace I J f x) = 1 := by
+  have : FiniteDimensional ℝ V := Module.finite_of_finrank_eq_succ hr
   have := finrank_orthogonalNormalSpace_add_finrank hinj
   omega
 
@@ -308,26 +311,25 @@ variable [FiniteDimensional ℝ E]
 
 /-- The orthogonal projection onto the normal space subtracts the tangential component of an
 ambient vector `v`, which is `df ((df* df)⁻¹ (df* v))` for the pullback metric `df* df` on `T_x M`.
-For a finite-dimensional source, only injectivity of the differential at `x` is assumed; neither
-`f` nor the ambient metric need be regular. -/
-theorem starProjection_orthogonalNormalSpace_eq_sub_mfderiv_inverse {f : M → N} {x : M}
+So it is `ContinuousLinearMap.orthogonalComplementProjection` for the ambient metric and the
+differential. For a finite-dimensional source, only injectivity of the differential at `x` is
+assumed; neither `f` nor the ambient metric need be regular. -/
+theorem starProjection_orthogonalNormalSpace_eq_orthogonalComplementProjection {f : M → N} {x : M}
     (hinj : Function.Injective (mfderiv I J f x)) (v : TangentSpace J (f x)) :
-    let d := mfderiv I J f x
-    let φ := (RiemannianBundle.g.inner (f x) v).comp d
-    let a := (ContinuousLinearMap.precomp ℝ d).comp ((RiemannianBundle.g.inner (f x)).comp d)
-    (orthogonalNormalSpace I J f x).starProjection v = v - d (a.inverse φ) := by
-  intro d φ a
-  have ha : a.IsInvertible := ContinuousLinearMap.isInvertible_of_pos fun w hw0 ↦
-    RiemannianBundle.g.pos (f x) (d w) ((map_ne_zero_iff d hinj).mpr hw0)
-  refine Submodule.eq_starProjection_of_mem_orthogonal' (z := d (a.inverse φ)) ?_ ?_
-    (sub_add_cancel _ _).symm
+    (orthogonalNormalSpace I J f x).starProjection v =
+      (RiemannianBundle.g.inner (f x)).orthogonalComplementProjection (mfderiv I J f x) v := by
+  have ha : ((ContinuousLinearMap.precomp ℝ (mfderiv I J f x)).comp
+      ((RiemannianBundle.g.inner (f x)).comp (mfderiv I J f x))).IsInvertible :=
+    ContinuousLinearMap.isInvertible_of_pos fun w hw0 ↦
+      RiemannianBundle.g.pos (f x) _ ((map_ne_zero_iff _ hinj).mpr hw0)
+  refine Submodule.eq_starProjection_of_mem_orthogonal'
+    (z := mfderiv I J f x ((RiemannianBundle.g.inner (f x)).rangeCoord (mfderiv I J f x) v)) ?_ ?_
+    ((add_comm _ _).trans
+      (ContinuousLinearMap.apply_rangeCoord_add_orthogonalComplementProjection _ _ v)).symm
   · refine mem_orthogonalNormalSpace_iff.mpr fun z ↦ ?_
-    have hpair := DFunLike.congr_fun (ha.self_apply_inverse φ) z
-    simp only [a, φ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply] at hpair
+    rw [real_inner_comm]
     -- The `RiemannianBundle` inner product is defined by its stored metric pairing.
-    have hpair' : inner ℝ (d (a.inverse φ)) (d z) = inner ℝ v (d z) := hpair
-    rw [inner_sub_right, real_inner_comm v (d z), real_inner_comm (d (a.inverse φ)) (d z), hpair',
-      sub_self]
+    exact ContinuousLinearMap.apply_orthogonalComplementProjection_left_eq_zero ha v z
   · rw [orthogonal_orthogonalNormalSpace]
     exact ⟨_, rfl⟩
 

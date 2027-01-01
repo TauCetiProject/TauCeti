@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.RingTheory.PicardGroup
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Extension of scalars along a ring homomorphism
@@ -44,8 +47,10 @@ topology when `B` is a topological semiring.
 * `TauCeti.TensorAlong.inductionOn`: induction over sums of pure tensors.
 * `TauCeti.TensorAlong.ext`: `B`-linear maps out of `B ⊗[A, f] M` agree once they agree on the
   tensors `1 ⊗ m`.
+* `TauCeti.TensorAlong.span_range_includeRight`: the tensors `1 ⊗ m` span `B ⊗[A, f] M`.
 * `TauCeti.TensorAlong.addHom_ext`: additive maps out of `B ⊗[A, f] M` agree once they agree on
   pure tensors.
+* `TauCeti.TensorAlong.nontrivial`: for faithfully flat `f` and `M ≠ 0`, `B ⊗[A, f] M` is nonzero.
 * `TauCeti.TensorAlong.untwistEquiv_smul`: for bijective `f`, in the same-vector model of
   `B ⊗[A, f] M` the scalar `b` acts on `M` as `f⁻¹ b`.
 * `TauCeti.TensorAlong.rank_eq`, `TauCeti.TensorAlong.finrank_eq`: extension of scalars along an
@@ -96,6 +101,14 @@ instance instModuleFree [Module.Free A M] : Module.Free B (TensorAlong f M) :=
   letI := f.toAlgebra
   (inferInstance : Module.Free B (B ⊗[A] M))
 
+instance instModuleProjective [Module.Projective A M] : Module.Projective B (TensorAlong f M) :=
+  letI := f.toAlgebra
+  (inferInstance : Module.Projective B (B ⊗[A] M))
+
+instance instModuleInvertible [Module.Invertible A M] : Module.Invertible B (TensorAlong f M) :=
+  letI := f.toAlgebra
+  (inferInstance : Module.Invertible B (B ⊗[A] M))
+
 /-- `TensorAlong f M` carries its `B`-module topology. -/
 instance instTopologicalSpace [TopologicalSpace B] : TopologicalSpace (TensorAlong f M) :=
   moduleTopology B (TensorAlong f M)
@@ -109,6 +122,15 @@ instance instAddCommGroup {B : Type*} [CommRing B] (f : A →+* B) (M : Type*) [
     [Module A M] : AddCommGroup (TensorAlong f M) :=
   letI := f.toAlgebra
   (inferInstance : AddCommGroup (B ⊗[A] M))
+
+/-- The extension of scalars of a nonzero module along a faithfully flat ring homomorphism is
+nonzero. -/
+theorem nontrivial {A B : Type*} [CommRing A] [CommRing B] {f : A →+* B} (hf : f.FaithfullyFlat)
+    (M : Type*) [AddCommGroup M] [Module A M] [Nontrivial M] : Nontrivial (TensorAlong f M) :=
+  letI := f.toAlgebra
+  have : Module.FaithfullyFlat A B :=
+    RingHom.faithfullyFlat_algebraMap_iff.1 (by rwa [RingHom.algebraMap_toAlgebra])
+  (inferInstance : Nontrivial (B ⊗[A] M))
 
 variable {f : A →+* B} {M : Type*} [AddCommMonoid M] [Module A M]
 
@@ -142,17 +164,28 @@ theorem tmul_add (b : B) (m m' : M) :
   letI := f.toAlgebra
   TensorProduct.tmul_add b m m'
 
-/-- `B` acts on `B ⊗[A, f] M` through the left factor. -/
+/-- Scalars whose action on `B ⊗[A, f] M` factors through `B` act on the left factor. This covers
+`S = B`, and any `S` acting by restriction of scalars from `B`. -/
 @[simp]
-theorem smul_tmul' (b b' : B) (m : M) : b • (tmul b' m : TensorAlong f M) = tmul (b * b') m :=
-  letI := f.toAlgebra
-  TensorProduct.smul_tmul' b b' m
+theorem smul_tmul' {S : Type*} [SMul S B] [SMul S (TensorAlong f M)]
+    [IsScalarTower S B (TensorAlong f M)] (s : S) (b : B) (m : M) :
+    s • (tmul b m : TensorAlong f M) = tmul (s • b) m := by
+  have h (c : B) : c • (tmul 1 m : TensorAlong f M) = tmul c m :=
+    letI := f.toAlgebra
+    (TensorProduct.tmul_eq_smul_one_tmul c m).symm
+  rw [← h b, ← h (s • b), smul_assoc]
 
 /-- Scalars of `A` move across the tensor sign through `f`. -/
 theorem tmul_smul (b : B) (a : A) (m : M) :
     (tmul b (a • m) : TensorAlong f M) = tmul (f a * b) m :=
   letI := f.toAlgebra
   (TensorProduct.smul_tmul a b m).symm
+
+/-- In an iterated extension of scalars, along `f` and then along `g : B →+* C`, scalars of `B` move
+across the outer tensor sign through `g`. -/
+theorem tmul_tmul {C : Type*} [CommSemiring C] {g : B →+* C} (c : C) (b : B) (m : M) :
+    (tmul c (tmul b m) : TensorAlong g (TensorAlong f M)) = tmul (g b * c) (tmul 1 m) := by
+  rw [← tmul_smul, smul_tmul', smul_eq_mul, mul_one]
 
 /-- **Induction on `B ⊗[A, f] M`**: a property of pure tensors that is closed under sums holds
 everywhere. -/
@@ -169,7 +202,7 @@ theorem ext {N : Type*} [AddCommMonoid N] [Module B N] {φ ψ : TensorAlong f M 
     (h : ∀ m : M, φ (tmul 1 m) = ψ (tmul 1 m)) : φ = ψ := by
   refine LinearMap.ext fun x => inductionOn x (fun b m => ?_) fun x y hx hy => by
     rw [map_add, map_add, hx, hy]
-  rw [← mul_one b, ← smul_tmul', map_smul, map_smul, h]
+  rw [← mul_one b, ← smul_eq_mul, ← smul_tmul', map_smul, map_smul, h]
 
 variable (f) in
 /-- The basis `1 ⊗ b i` of `B ⊗[A, f] M` extending a basis `b` of `M`. -/
@@ -245,11 +278,17 @@ variable (f M) in
 def includeRight : M →ₛₗ[f] TensorAlong f M where
   toFun m := tmul 1 m
   map_add' := tmul_add 1
-  map_smul' a m := by rw [tmul_smul, smul_tmul']
+  map_smul' a m := by rw [tmul_smul, smul_tmul', smul_eq_mul]
 
 @[simp]
 theorem includeRight_apply (m : M) : includeRight f M m = tmul 1 m :=
   (rfl)
+
+variable (f M) in
+/-- The tensors `1 ⊗ m` span `B ⊗[A, f] M` over `B`. -/
+theorem span_range_includeRight : Submodule.span B (Set.range (includeRight f M)) = ⊤ :=
+  letI := f.toAlgebra
+  span_one_tmul_eq_top (R := A) (A := B) (X := (_root_.id : M → M)) (by simp)
 
 variable {N : Type*} [AddCommMonoid N] [Module B N]
 
@@ -305,6 +344,13 @@ def map (g : M →ₗ[A] M') : TensorAlong f M →ₗ[B] TensorAlong f M' :=
 /-- `map f g` is Mathlib's base change `g.baseChange B` for `f.toAlgebra`. -/
 theorem map_def (g : M →ₗ[A] M') : map f g = (letI := f.toAlgebra; g.baseChange B) :=
   (rfl)
+
+/-- Extension of scalars along `f` is additive in the linear map. -/
+@[simp]
+theorem _root_.LinearMap.tensorAlongMap_add (g g' : M →ₗ[A] M') :
+    map f (g + g') = map f g + map f g' :=
+  letI := f.toAlgebra
+  LinearMap.baseChange_add g g'
 
 @[simp]
 theorem map_tmul (g : M →ₗ[A] M') (b : B) (m : M) : map f g (tmul b m) = tmul b (g m) :=

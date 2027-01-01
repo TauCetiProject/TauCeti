@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.Algebra.Module.ULift
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 
 /-!
@@ -15,11 +16,14 @@ The standard equivalence retains the underlying linear map in the forward direct
 isomorphism of module-valued functors read in `SemimoduleCat K` lifts to `ModuleCat K` with the same
 underlying linear maps (`CategoryTheory.Iso.preimageEquivalenceSemimoduleCat`).
 
-A submodule whose only element is zero is a zero object of `ModuleCat R`
+Every module over the zero ring is a zero object (`ModuleCat.isZero_of_subsingleton_ring`), and a
+submodule whose only element is zero is a zero object of `ModuleCat R`
 (`ModuleCat.isZero_of_forall_mem_eq_zero`).
 
 An endomorphism that an isomorphism intertwines with an endomorphism acting by a scalar acts by
-the same scalar (`ModuleCat.apply_eq_smul_of_iso`).
+the same scalar (`ModuleCat.apply_eq_smul_of_iso`). The sign `(-1) ^ n`, taken in the
+units of `ℤ`, acts on morphisms as the scalar `(-1) ^ n` of the ring
+(`ModuleCat.neg_one_pow_units_smul_apply`).
 
 A linear map `g`, read as a morphism `eqToHom h ≫ ofHom g ≫ eqToHom h'` between objects equal to
 its source and target, is injective or surjective exactly when `g` is
@@ -35,6 +39,8 @@ The underlying abelian-group functor of a module-valued coefficient functor `Φ`
 coefficient map `CategoryTheory.Functor.moduleCoeffMap β`, whose components are the underlying
 additive maps of the components of `β` (`moduleCoeffMap_app`, `moduleCoeffMap_app_apply`) and
 which commutes with the scalar actions (`whiskerLeft_moduleScalarAction_comp_moduleCoeffMap`).
+Applying a functor of modules `Q` to `β` first gives the coefficient map
+`CategoryTheory.Functor.whiskerModuleCoeff Q β`.
 Conversely, an isomorphism of coefficient functors whose components commute with the scalar
 actions lifts to an isomorphism of module-valued functors with the same underlying maps
 (`CategoryTheory.Functor.isoOfModuleCoeffIso`). When `Φ` and `Φ'` are `S`-linear functors on an
@@ -56,6 +62,18 @@ universe u v
 theorem equivalenceSemimoduleCat_map_hom {R : Type u} [Ring R] {M N : ModuleCat.{v} R}
     (f : M ⟶ N) : (equivalenceSemimoduleCat.functor.map f).hom = f.hom := (rfl)
 
+-- Not a `simp` lemma: `equivalenceSemimoduleCat_map_hom` already simplifies its left side.
+/-- The forward module-to-semimodule functor keeps the value of a morphism at each element. -/
+theorem equivalenceSemimoduleCat_map_apply {R : Type u} [Ring R] {M N : ModuleCat.{v} R}
+    (f : M ⟶ N) (x : M) : equivalenceSemimoduleCat.functor.map f x = f x :=
+  congr($(equivalenceSemimoduleCat_map_hom f) x)
+
+/-- Every module over the zero ring is a zero object. -/
+theorem isZero_of_subsingleton_ring {R : Type u} [Ring R] [Subsingleton R] (M : ModuleCat.{v} R) :
+    IsZero M :=
+  have := Module.subsingleton R M
+  isZero_of_subsingleton M
+
 /-- A submodule whose only element is zero is a zero object of `ModuleCat R`. -/
 theorem isZero_of_forall_mem_eq_zero {R : Type u} [Ring R] {M : Type v} [AddCommGroup M]
     [Module R M] {p : Submodule R M} (h : ∀ x ∈ p, x = 0) : IsZero (ModuleCat.of R p) :=
@@ -71,6 +89,12 @@ theorem apply_eq_smul_of_iso {R : Type u} [Ring R] {M N : ModuleCat.{v} R} (e : 
     f z = e.inv ((f ≫ e.hom) z) := (e.hom_inv_id_apply (f z)).symm
     _ = e.inv (g (e.hom z)) := by rw [hnat, comp_apply]
     _ = r • z := by rw [hg, map_smul, e.hom_inv_id_apply]
+
+/-- The sign `(-1) ^ n`, taken in the units of `ℤ`, acts on a morphism of modules over `R` as the
+scalar `(-1) ^ n` of `R` acts on its values. -/
+theorem neg_one_pow_units_smul_apply {R : Type u} [Ring R] {M N : ModuleCat.{v} R} (n : ℕ)
+    (f : M ⟶ N) (x : M) : ((-1 : ℤˣ) ^ n • f) x = (-1 : R) ^ n • f x := by
+  rcases n.even_or_odd with h | h <;> simp [h.neg_one_pow]
 
 /-- A linear map, read as a morphism of `ModuleCat` between objects equal to its source and
 target, is injective exactly when the linear map is injective. -/
@@ -89,6 +113,22 @@ theorem hom_eqToHom_comp_ofHom_comp_eqToHom_surjective_iff {R : Type u} [Ring R]
     Function.Surjective (eqToHom h ≫ ofHom g ≫ eqToHom h').hom ↔ Function.Surjective g := by
   subst h h'
   simp
+
+/-- Transporting an element of a submodule along `eqToHom` between the module objects of two equal
+submodules does not change the underlying element. -/
+theorem coe_eqToHom_submodule {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
+    {P Q : Submodule R M} (h : P = Q) (x : P) :
+    (eqToHom (congrArg (fun P : Submodule R M ↦ ModuleCat.of R P) h) x : M) = (x : M) := by
+  subst Q
+  rw [eqToHom_refl, ModuleCat.id_apply]
+
+universe w in
+/-- Lowering an element through `eqToHom` onto a universe-lifted module, lifting it back with
+`ULift.up` and transporting it back along `eqToHom` recovers the element. -/
+theorem eqToHom_symm_up_down_eqToHom {R : Type u} [Ring R] {N : Type v} [AddCommGroup N]
+    [Module R N] {X : ModuleCat.{max v w} R} (e : X = ModuleCat.of R (ULift.{w} N)) (x : X) :
+    eqToHom e.symm (ULift.up (eqToHom e x).down) = x := by
+  simpa only [ULift.up_down, eqToIso.hom, eqToIso.inv] using ModuleCat.inv_hom_apply (eqToIso e) x
 
 end ModuleCat
 
@@ -154,6 +194,14 @@ lemma moduleCoeffMap_app_apply {C : Type u} [Category.{v} C] {C' : Type u'} [Cat
     {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (A : C') (x : (φ ⋙ moduleCoeff Φ).obj A) :
     (moduleCoeffMap β).app A x = (β.app A).hom x :=
   rfl
+
+/-- The coefficient map obtained by applying a functor of modules `Q` to `β : φ ⋙ Φ ⟶ Φ'` and
+then forgetting to abelian groups. -/
+abbrev whiskerModuleCoeff {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+    {R S : Type*} [Ring R] [Ring S] {Φ : C ⥤ ModuleCat.{w} R} {Φ' : C' ⥤ ModuleCat.{w} R}
+    {φ : C' ⥤ C} (Q : ModuleCat.{w} R ⥤ ModuleCat.{w} S) (β : φ ⋙ Φ ⟶ Φ') :
+    φ ⋙ moduleCoeff (Φ ⋙ Q) ⟶ moduleCoeff (Φ' ⋙ Q) :=
+  moduleCoeffMap ((Functor.associator φ Φ Q).inv ≫ Functor.whiskerRight β Q)
 
 /-- The coefficient map induced by `β` commutes with the scalar endomorphisms: `β` is a map
 of module-valued functors, so each of its components is `S`-linear. -/

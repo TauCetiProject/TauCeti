@@ -7,16 +7,21 @@ module
 
 public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Isomorphism
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Product.Center
+import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.ChangeBase
 
 /-!
 # The Harish-Chandra isomorphism for a product with an abelian factor
 
-Let `S` be a finite-dimensional Lie algebra with non-degenerate Killing form over an algebraically
-closed field `K` of characteristic zero, with a Cartan subalgebra `H` and a base `b` of its root
-system, and let `Z` be an abelian Lie algebra. The centre of `U(Z × S)` is
-`Sym(Z) ⊗ Z(U(S))` (`TauCeti.UniversalEnvelopingAlgebra.productCenterEquiv`). Tensoring the
-Harish-Chandra isomorphisms of `S` with the identity of `Sym(Z)` gives the Harish-Chandra
-isomorphisms of `Z × S`,
+Let `S` be a finite-dimensional Lie algebra with non-degenerate Killing form over a field `K` of
+characteristic zero. Fix a split Cartan subalgebra `H` of `S` and let `Z` be an abelian Lie algebra.
+The centre of `U(Z × S)` is `Sym(Z) ⊗ Z(U(S))`
+(`TauCeti.UniversalEnvelopingAlgebra.productCenterEquiv`).
+
+For any two bases `b` and `b'` of the root system, the Verma weights `μ - ρ_b` and `μ - ρ_b'`
+give the same product central character when the weight on `Z` is fixed.
+
+For `K` algebraically closed, tensoring the Harish-Chandra isomorphisms of `S` with the identity
+of `Sym(Z)` gives the Harish-Chandra isomorphisms of `Z × S`,
 
 `Z(U(Z × S)) ≃ₐ[K] Sym(Z) ⊗ S(H)^{W·}` and `Z(U(Z × S)) ≃ₐ[K] Sym(Z) ⊗ S(H)^W`
 
@@ -27,10 +32,12 @@ does not move the `Sym(Z)` factor
 
 For `ζ ∈ Z^*` and `λ ∈ H^*`, the character `TauCeti.productCentralCharacter b ζ λ` of
 `Z(U(Z × S))` is evaluation at `ζ` on `Sym(Z)` and the central character `χ_λ` of the Verma module
-`M(λ)` on `Z(U(S))`. It is evaluation at `(ζ, λ)` after the Harish-Chandra isomorphism
+`M(λ)` on `Z(U(S))`. For `K` algebraically closed it is evaluation at `(ζ, λ)` after the
+Harish-Chandra isomorphism
 (`TauCeti.productCentralCharacter_eq_lift_productHarishChandraIso`), or at `(ζ, λ + ρ)` after the
-linear one (`TauCeti.productCentralCharacter_sub_eq_lift_productHarishChandraLinearIso`). Two of
-these characters agree exactly when the `Z`-weights agree and the `H`-weights lie in one dot orbit
+linear one (`TauCeti.productCentralCharacter_sub_eq_lift_productHarishChandraLinearIso`).
+For `K` algebraically closed and a fixed base, two of these characters agree exactly when the
+`Z`-weights agree and the `H`-weights lie in one dot orbit
 (`TauCeti.productCentralCharacter_eq_iff`).
 
 ## Main definitions
@@ -45,8 +52,12 @@ these characters agree exactly when the `Z`-weights agree and the `H`-weights li
   of `a ∈ Sym(Z) = U(Z)` and the central element of `U(S)` with Harish-Chandra image `p`.
 * `TauCeti.map_val_productHarishChandraIso_apply`: followed by the inclusion of the invariants,
   the Harish-Chandra isomorphism is `id ⊗ hcProjection` of the centre comparison.
-* `TauCeti.productCentralCharacter_eq_iff`: Harish-Chandra's theorem on central characters for
-  `Z × S`.
+* `TauCeti.productCentralCharacter_eq_iff_eq_and_vermaCentralCharacter_eq` compares characters for
+  two bases by comparing the weights on `Z` and the Verma central characters on `S` separately.
+* `TauCeti.productCentralCharacter_sub_weylVector_eq` gives independence of the base after
+  subtracting the corresponding Weyl vector from the weight on `H`.
+* `TauCeti.productCentralCharacter_eq_iff` gives the dot-orbit criterion for a fixed base over an
+  algebraically closed field.
 -/
 
 public section
@@ -87,6 +98,43 @@ theorem productCentralCharacter_productCenterEquiv_symm_tmul (ζ : Module.Dual K
     productCentralCharacter b ζ lam ((productCenterEquiv K Z S).symm (a ⊗ₜ[K] c)) =
       _root_.SymmetricAlgebra.lift ζ a * vermaCentralCharacter b lam c := by
   simp [productCentralCharacter]
+
+variable {Z b} in
+/-- For two choices of positive roots, two product central characters agree exactly when
+their weights on the abelian factor agree and the Verma central characters for the two
+bases agree on the Killing factor. -/
+theorem productCentralCharacter_eq_iff_eq_and_vermaCentralCharacter_eq
+    {b' : (IsKilling.rootSystem H).Base} {ζ ζ' : Module.Dual K Z} {lam mu : Module.Dual K H} :
+    productCentralCharacter b ζ lam = productCentralCharacter b' ζ' mu ↔
+      ζ = ζ' ∧ vermaCentralCharacter b lam = vermaCentralCharacter b' mu := by
+  refine ⟨fun h ↦ ⟨LinearMap.ext fun x ↦ ?_, ?_⟩, ?_⟩
+  · have := congr($h ((productCenterEquiv K Z S).symm (_root_.SymmetricAlgebra.ι K Z x ⊗ₜ 1)))
+    simpa using this
+  · refine AlgHom.ext fun c ↦ ?_
+    have := congr($h ((productCenterEquiv K Z S).symm (1 ⊗ₜ c)))
+    simpa using this
+  · rintro ⟨rfl, h⟩
+    simp only [productCentralCharacter, h]
+
+variable {Z} in
+/-- For a product of an abelian Lie algebra and a Killing Lie algebra, the central character
+with weights `ζ` on the abelian factor and `mu` on the Cartan of the Killing factor is independent
+of the positive system when the Verma weight is shifted by the negative Weyl vector. -/
+theorem productCentralCharacter_sub_weylVector_eq (b' : (IsKilling.rootSystem H).Base)
+    (ζ : Module.Dual K Z) (mu : Module.Dual K H) :
+    productCentralCharacter b ζ (mu - weylVector (IsKilling.rootSystem H) b) =
+      productCentralCharacter b' ζ (mu - weylVector (IsKilling.rootSystem H) b') :=
+  productCentralCharacter_eq_iff_eq_and_vermaCentralCharacter_eq.mpr
+    ⟨rfl, vermaCentralCharacter_sub_weylVector_eq b b' mu⟩
+
+variable {Z} in
+/-- The dot action on the semisimple weight preserves the product central character. -/
+@[simp]
+theorem productCentralCharacter_dotAction (ζ : Module.Dual K Z)
+    (w : (IsKilling.rootSystem H).weylGroup) (lam : Module.Dual K H) :
+    productCentralCharacter b ζ (dotAction (IsKilling.rootSystem H) b w lam) =
+      productCentralCharacter b ζ lam := by
+  simp only [productCentralCharacter, vermaCentralCharacter_dotAction]
 
 variable [IsAlgClosed K]
 
@@ -227,17 +275,15 @@ theorem productCentralCharacter_sub_eq_lift_productHarishChandraLinearIso (ζ : 
   | add s t hs ht => simp only [map_add, hs, ht]
 
 /-- **Harish-Chandra's theorem on central characters for `Z × S`.** The central characters of
-weights `(ζ, λ)` and `(ζ', μ)` agree exactly when `ζ = ζ'` and `μ` lies in the dot orbit of `λ`. -/
+weights `(ζ, λ)` and `(ζ', μ)` agree exactly when `ζ = ζ'` and `μ` lies in the dot orbit of `λ`.
+
+The dot-orbit criterion uses algebraic closedness in `vermaCentralCharacter_eq_iff`.
+Over a field splitting the Cartan, the comparison
+`productCentralCharacter_eq_iff_eq_and_vermaCentralCharacter_eq` still separates the
+abelian and semisimple parts and allows two positive systems. -/
 theorem productCentralCharacter_eq_iff {ζ ζ' : Module.Dual K Z} {lam mu : Module.Dual K H} :
     productCentralCharacter b ζ lam = productCentralCharacter b ζ' mu ↔
       ζ = ζ' ∧ ∃ w, dotAction (IsKilling.rootSystem H) b w lam = mu := by
-  refine ⟨fun h ↦ ⟨LinearMap.ext fun x ↦ ?_, (vermaCentralCharacter_eq_iff b).mp ?_⟩, ?_⟩
-  · have := congr($h ((productCenterEquiv K Z S).symm (_root_.SymmetricAlgebra.ι K Z x ⊗ₜ 1)))
-    simpa using this
-  · refine AlgHom.ext fun c ↦ ?_
-    have := congr($h ((productCenterEquiv K Z S).symm (1 ⊗ₜ c)))
-    simpa using this
-  · rintro ⟨rfl, w, rfl⟩
-    simp only [productCentralCharacter, vermaCentralCharacter_dotAction]
+  rw [productCentralCharacter_eq_iff_eq_and_vermaCentralCharacter_eq, vermaCentralCharacter_eq_iff]
 
 end TauCeti

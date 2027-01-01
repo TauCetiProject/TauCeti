@@ -22,7 +22,9 @@ closure lies in the prescribed one.
 
 The pointwise form needs only one bump function: a function that is smooth on a
 neighbourhood of a point has the germ there of a globally smooth map
-(`ContMDiffOn.exists_contMDiffMap_eventuallyEq`), with no paracompactness assumption.
+(`ContMDiffOn.exists_contMDiffMap_eventuallyEq`), with no paracompactness assumption; in particular
+this holds for the pullback of a smooth map along a map smooth near the point
+(`ContMDiffOn.exists_contMDiffMap_eventuallyEq_comp`).
 A smooth map on an open subset, extended arbitrarily outside it, stays smooth on that subset
 (`ContMDiffMap.contMDiffOn_extend`), and therefore agrees near any point of the open subset with
 the restriction of a global smooth map
@@ -34,6 +36,9 @@ any set closed in the ambient real space and contained in the domain.
 A closed set inside an open set has a smooth `[0, 1]`-valued cutoff equal to one exactly on the
 closed set, with topological support in the open set
 (`IsClosed.exists_contMDiff_tsupport_subset_eq_one_iff`).
+For a continuous function `f` and an open set `U` containing `f⁻¹(a)`, there is a smooth
+`[-1, 1]`-valued function equal to `1` on `{f ≤ a} ∖ U` and to `-1` on `{a < f} ∖ U`
+(`Continuous.exists_contMDiff_mem_Icc_eq_one_eq_neg_one`).
 Multiplying by a cutoff with topological support in an open subset `U` turns a smooth map on `U`,
 extended by zero, into a smooth map on the whole manifold (`ContMDiffMap.cutoffExtend`).
 Reference: M. Hirsch, *Differential Topology*, Chapter 2, §2, and Chapter 8, §1.
@@ -177,6 +182,15 @@ theorem ContMDiffOn.exists_contMDiffMap_eventuallyEq {U : Set M} {g : M → F} {
   · filter_upwards [β.eventuallyEq_one] with y hy
     simp [hy]
 
+/-- The pullback `f ∘ φ` of a globally `C^n` vector-valued map `f` along a map `φ` that is `C^n` on
+a neighbourhood of a point agrees near that point with a globally `C^n` map. -/
+theorem ContMDiffOn.exists_contMDiffMap_eventuallyEq_comp {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] {U : Set M} {φ : M → N} {x : M} (hφ : ContMDiffOn I J n φ U)
+    (hU : U ∈ 𝓝 x) (f : C^n⟮J, N; 𝓘(ℝ, F), F⟯) :
+    ∃ G : C^n⟮I, M; 𝓘(ℝ, F), F⟯, (G : M → F) =ᶠ[𝓝 x] f ∘ φ :=
+  (f.contMDiff.comp_contMDiffOn hφ).exists_contMDiffMap_eventuallyEq hU
+
 /-- **Smooth germ extension from an open submanifold.** A `C^n` vector-valued function on an open
 submanifold `U` agrees near any point `x : U` with the restriction `G ∘ Subtype.val` of a globally
 `C^n` map `G : C^n⟮I, M; 𝓘(ℝ, F), F⟯`. -/
@@ -279,3 +293,24 @@ theorem IsClosed.exists_contMDiff_tsupport_subset_eq_one_iff [SigmaCompactSpace 
   refine ⟨ρ, hsρ, fun x ↦ hrange (mem_range_self x), ?_, hone⟩
   rw [tsupport, hsupp]
   exact hVU
+
+/-- **Smooth functions separating the two sides of a level set.** For a continuous function `f` and
+an open neighbourhood `U` of the level set `f⁻¹(a)`, a Hausdorff sigma-compact manifold has a smooth
+function with values in `[-1, 1]` which, outside `U`, is `1` where `f ≤ a` and `-1` where
+`a < f`. -/
+theorem Continuous.exists_contMDiff_mem_Icc_eq_one_eq_neg_one [SigmaCompactSpace M] {α : Type*}
+    [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α] {f : M → α} {a : α} {U : Set M}
+    (hf : Continuous f) (hU : IsOpen U) (hfU : f ⁻¹' {a} ⊆ U) :
+    ∃ s : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ s ∧ (∀ x, s x ∈ Icc (-1) 1) ∧ (∀ x ∉ U, f x ≤ a → s x = 1) ∧
+      ∀ x ∉ U, a < f x → s x = -1 := by
+  obtain ⟨s, hs, hrange, hs0, hs1⟩ := exists_contMDiff_zero_iff_one_iff_of_isClosed
+    (n := (⊤ : ℕ∞)) I ((isClosed_le continuous_const hf).sdiff hU)
+    ((isClosed_le hf continuous_const).sdiff hU) (disjoint_left.2 fun x hx hx' ↦
+      hx.2 (hfU (le_antisymm (mem_ofPred.1 hx'.1) (mem_ofPred.1 hx.1))))
+  refine ⟨fun x ↦ 2 * s x - 1,
+    ((contDiff_const.mul contDiff_id).sub contDiff_const).comp_contMDiff hs, fun x ↦ ?_,
+    fun x hx hxa ↦ ?_, fun x hx hxa ↦ ?_⟩
+  · obtain ⟨h0, h1⟩ := hrange (mem_range_self x)
+    constructor <;> linarith
+  · norm_num [(hs1 x).1 ⟨hxa, hx⟩]
+  · norm_num [(hs0 x).1 ⟨hxa.le, hx⟩]

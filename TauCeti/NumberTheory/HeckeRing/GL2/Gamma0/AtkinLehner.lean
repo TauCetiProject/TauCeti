@@ -10,10 +10,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.TransposeAntiInvolution
 -- `mem_Gamma0_iff_dvd` and the Γ₀ unit-entry lemma, both only inside proofs.
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.ElementaryDivisors
-import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.CosetMap
-import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.Diagonal.Coset
 import TauCeti.NumberTheory.HeckeRing.GL2.AntiInvolution
-import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Int
 import TauCeti.Data.ZMod.Units
 import Mathlib.Data.Nat.Prime.Int
 
@@ -39,14 +36,13 @@ entry is untouched, so the coprimality condition cutting out `Δ₀(N)` transfer
 Integrality of the new upper-right entry is precisely the hypothesis `N ∣ A 1 0`.
 
 Beyond the anti-involution itself, this file proves that `ι` preserves determinants and fixes
-the double coset of any `x ∈ Δ₀(N)` whose determinant is coprime to the level. This is the
-good-prime case of the hypothesis `HeckeCosetModule.mul_comm_of_antiInvolution` takes for
-commutativity of `R(Γ₀(N), Δ₀(N))` (Shimura, Proposition 3.8).
+the double coset of every `x ∈ Δ₀(N)`. This is the hypothesis
+`HeckeCosetModule.mul_comm_of_antiInvolution` takes for commutativity of `R(Γ₀(N), Δ₀(N))`
+(Shimura, Proposition 3.8).
 
-An arbitrary determinant is then settled here, by a single argument that needs no case analysis:
-a primitive witness of determinant `m` and its entry swap, which is primitive of the same
-determinant, both lie in the double coset of `diag(1, m)`
-(`mem_doubleCoset_natDiagGL_of_primitive`).
+The proof needs no case analysis on the determinant: a primitive witness of determinant `m` and
+its entry swap, which is primitive of the same determinant, both lie in the double coset of
+`diag(1, m)` (`mem_doubleCoset_natDiagGL_of_primitive`).
 Passing from a primitive witness to a general one only costs a central scalar, which the bar
 fixes. Running those two steps on an arbitrary `x ∈ Δ₀(N)` — divide an integral witness by the
 gcd of its entries, then put the scalar back — leaves no double coset unfixed, so Shimura's
@@ -66,11 +62,7 @@ commutative semiring.
   itself is opaque, so this is the elimination rule a consumer works with.
 * `HeckeRing.GL2.atkinLehnerAntiInvolution_bar_val`: its entrywise action on a `Δ₀(N)` witness.
 * `HeckeRing.GL2.atkinLehnerAntiInvolution_bar_det`: it preserves the determinant.
-* `HeckeRing.GL2.atkinLehnerAntiInvolution_bar_mem_doubleCoset_of_coprimeDet`: it fixes the
-  double coset when the determinant is coprime to the level.
 * `HeckeRing.GL2.atkinLehnerAntiInvolution_bar_natDiagGL_const`: it fixes the scalars.
-* `HeckeRing.GL2.atkinLehnerAntiInvolution_bar_mem_doubleCoset_of_smul`: the criterion survives
-  scaling, the scalar's positivity and coprimality to the level being automatic.
 * `HeckeRing.GL2.atkinLehnerAntiInvolution_bar_mem_doubleCoset_of_primitive`: it fixes the
   double coset of a witness no prime divides entrywise, with no hypothesis on the determinant.
 * `HeckeRing.GL2.atkinLehnerAntiInvolution_bar_mem_doubleCoset`: for nonzero level `N`, it fixes
@@ -86,9 +78,8 @@ commutative semiring.
   [`HeckeRIngs/GLn/CongruenceHecke/AtkinLehner.lean`](https://github.com/CBirkbeck/AINTLIB),
   declarations `wN`, `Gamma0_AL_hom`, `Gamma0_AL_involutive`, `Gamma0_AL_map_H`,
   `Gamma0_AL_map_Δ` and `Gamma0_antiInvolution`, and — for the results added here —
-  `Gamma0_AL_bar_det`, `bar_eq_SL2_conj`, `Gamma0_AL_in_DC_coprime`, `Gamma0_AL_in_DC_of_smul`,
-  `Gamma0_AL_in_DC_primitive`, `Gamma0_AL_in_doubleCoset`, `Gamma0_onHeckeCoset_eq` and
-  `instCommRing_Gamma0`, all Apache-2.0 at commit
+  `Gamma0_AL_bar_det`, `Gamma0_AL_in_DC_primitive`, `Gamma0_AL_in_doubleCoset`,
+  `Gamma0_onHeckeCoset_eq` and `instCommRing_Gamma0`, all Apache-2.0 at commit
   `2baa76f742bdb4fb8ee323fabba41203bd390e08`. The source states its own transpose equivalence
   and diagonal-matrix API; here those come from `GLn/TransposeAntiInvolution.lean` and
   `GLn/Diagonal/Basic.lean` instead, and the four-field bundle is assembled by
@@ -249,15 +240,12 @@ private lemma atkinLehnerHom_mem_Gamma0Image [NeZero N] (g : GL (Fin 2) ℚ)
 lower-left entry `N · A 0 1` is visibly divisible by `N`. -/
 private lemma atkinLehnerHom_mem_Delta0 [NeZero N] (g : GL (Fin 2) ℚ) (hg : g ∈ Delta0 N) :
     (atkinLehnerHom N g).unop ∈ Delta0 N := by
-  obtain ⟨A, hA, hdet, hAN, hAunit⟩ := (mem_Delta0_iff N).mp hg
-  obtain ⟨c, hc⟩ := hAN
-  set B : Matrix (Fin 2) (Fin 2) ℤ := atkinLehnerEntries N A c with hB
-  have hval := atkinLehnerHom_unop_val N g A hA c hc
-  have hB_det : B.det = A.det := by rw [hB, atkinLehnerEntries_det N A c hc]
-  refine (mem_Delta0_iff N).mpr ⟨B, hval, ?_, ⟨A 0 1, by simp [hB, atkinLehnerEntries]⟩, ?_⟩
-  · rw [hval, ← Int.cast_det, hB_det, Int.cast_det, ← hA]
-    exact hdet
-  · simpa [hB, atkinLehnerEntries] using hAunit
+  obtain ⟨A, hA, hdet, ⟨c, hc⟩, hAunit⟩ := (mem_Delta0_iff N).mp hg
+  rw [hA, ← Int.cast_det, Int.cast_pos] at hdet
+  refine (mem_Delta0_iff_of_coe_eq N (atkinLehnerHom_unop_val N g A hA c hc)).mpr
+    ⟨?_, ⟨A 0 1, by simp [atkinLehnerEntries]⟩, ?_⟩
+  · rwa [atkinLehnerEntries_det N A c hc]
+  · simpa [atkinLehnerEntries] using hAunit
 
 /-- **The Atkin-Lehner anti-involution** `g ↦ w · gᵀ · w⁻¹` of the `Γ₀(N)` Hecke pair, where
 `w = diag(1, N)`.
@@ -386,131 +374,6 @@ lemma atkinLehnerAntiInvolution_bar_det [NeZero N] {x : GL (Fin 2) ℚ}
   rw [hbar]
   exact atkinLehnerHom_unop_det N x
 
-/-- Common divisors of an integral matrix survive the entry swap defining the Atkin–Lehner
-bar, provided they are coprime to the level. -/
-private lemma dvd_atkinLehnerEntries (A : Matrix (Fin 2) (Fin 2) ℤ) (e c : ℤ)
-    (hc : A 1 0 = (N : ℤ) * c) (he : ∀ i j, e ∣ A i j)
-    (heN : IsCoprime e (N : ℤ)) :
-    ∀ i j, e ∣ atkinLehnerEntries N A c i j := by
-  intro i j
-  fin_cases i <;> fin_cases j
-  · simpa [atkinLehnerEntries] using he 0 0
-  · simpa [atkinLehnerEntries] using heN.dvd_of_dvd_mul_left (hc ▸ he 1 0)
-  · simpa [atkinLehnerEntries] using dvd_mul_of_dvd_right (he 0 1) (N : ℤ)
-  · simpa [atkinLehnerEntries] using he 1 1
-
-/-- The integral matrices of `x` and its Atkin–Lehner bar are equivalent under determinant-one
-row and column operations. Smith normal form reduces this to preservation of the determinant
-and of the content; the latter is where the `Δ₀(N)` upper-left coprimality is used. -/
-private lemma exists_sl2_mul_mul_eq_atkinLehnerEntries
-    (A : Matrix (Fin 2) (Fin 2) ℤ) (hA_det_pos : 0 < A.det) (c : ℤ)
-    (hc : A 1 0 = (N : ℤ) * c) (hAco : Int.gcd (A 0 0) N = 1) :
-    ∃ P Q : SpecialLinearGroup (Fin 2) ℤ,
-      (P : Matrix (Fin 2) (Fin 2) ℤ) * A * (Q : Matrix (Fin 2) (Fin 2) ℤ) =
-        atkinLehnerEntries N A c := by
-  set B := atkinLehnerEntries N A c with hB
-  have hAco' : IsCoprime (A 0 0) (N : ℤ) := Int.isCoprime_iff_gcd_eq_one.mpr hAco
-  have hB00 : B 0 0 = A 0 0 := by simp [hB, atkinLehnerEntries]
-  have hBc : B 1 0 = (N : ℤ) * A 0 1 := by simp [hB, atkinLehnerEntries]
-  have hswap : atkinLehnerEntries N B (A 0 1) = A := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [hB, atkinLehnerEntries, hc]
-  -- a common divisor of either matrix divides the upper-left entry, so is coprime to `N`, and
-  -- then survives the entry swap in either direction
-  refine Matrix.exists_SL_mul_mul_eq_of_det_eq_of_dvd_iff hA_det_pos.ne'
-    (atkinLehnerEntries_det N A c hc) fun e ↦ ⟨fun he ↦ dvd_atkinLehnerEntries N A e c hc he
-      (hAco'.of_isCoprime_of_dvd_left (he 0 0)), fun he i j ↦ ?_⟩
-  have h := dvd_atkinLehnerEntries N B e (A 0 1) hBc he
-    (hAco'.of_isCoprime_of_dvd_left (hB00 ▸ he 0 0)) i j
-  rwa [hswap] at h
-
-/-- **The Atkin–Lehner involution fixes a coprime-determinant double coset.** If `x ∈ Δ₀(N)`
-has determinant coprime to `N`, then its bar lies in the `Γ₀(N)`-double coset of `x`. -/
--- The Smith normal forms of an integral witness for `x` and its entry-swapped bar agree: their
--- first invariant factors agree because the upper-left entry is coprime to `N`, and their second
--- invariant factors then agree because the determinants do. Thus they define the same level-one
--- double coset. Shimura's Proposition 3.31, `toLevelOneCoset_injOn`, recovers equality of the
--- `Γ₀(N)`-double cosets from that equality.
-theorem atkinLehnerAntiInvolution_bar_mem_doubleCoset_of_coprimeDet [NeZero N]
-    (x : GL (Fin 2) ℚ) (hx : x ∈ Delta0 N) (hcop : CoprimeDet N ⟨x, hx⟩) :
-    (atkinLehnerAntiInvolution N).bar x hx ∈
-      DoubleCoset.doubleCoset x ((Gamma0 N).map (mapGL ℚ))
-        ((Gamma0 N).map (mapGL ℚ)) := by
-  obtain ⟨A, hA, hdet, hAN, hAunit⟩ := (mem_Delta0_iff N).mp hx
-  obtain ⟨c, hc⟩ := hAN
-  set a : Delta0 N := ⟨x, hx⟩
-  set b : Delta0 N :=
-    ⟨(atkinLehnerAntiInvolution N).bar x hx,
-      (atkinLehnerAntiInvolution N).bar_mem_Δ x hx⟩
-  set B := atkinLehnerEntries N A c with hB
-  have hbar : ((b : GL (Fin 2) ℚ) : Matrix (Fin 2) (Fin 2) ℚ) =
-      B.map (Int.cast : ℤ → ℚ) := by
-    simpa only [b, hB, atkinLehnerEntries] using
-      atkinLehnerAntiInvolution_bar_val N hx A hA c hc
-  have hA_det_pos : 0 < A.det := by
-    rw [← Int.cast_pos (R := ℚ), Int.cast_det, ← hA]
-    exact hdet
-  have hAco : Int.gcd (A 0 0) N = 1 := Int.isUnit_intCast_iff_gcd_eq_one.mp hAunit
-  obtain ⟨P, Q, hPQ⟩ :=
-    exists_sl2_mul_mul_eq_atkinLehnerEntries N A hA_det_pos c hc hAco
-  have hb_cop : CoprimeDet N b := by
-    rw [coprimeDet_iff N hbar, hB, atkinLehnerEntries_det N A c hc]
-    exact (coprimeDet_iff N hA).mp hcop
-  have hlevel : toLevelOneCoset N
-      (HeckeCoset.mk ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ)) a) =
-      toLevelOneCoset N
-        (HeckeCoset.mk ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ)) b) := by
-    simp only [toLevelOneCoset_mk]
-    symm
-    apply HeckeCoset.mk_eq_mk_of_mem
-    rw [Submonoid.coe_inclusion, Submonoid.coe_inclusion]
-    exact mem_doubleCoset_SLnZ_of_intMatrix_eq 2 P Q x (b : GL (Fin 2) ℚ) A B hA hbar
-      (hPQ.trans hB.symm)
-  have ha_cop : HeckeCoset.mk ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ)) a ∈
-      {D | CoprimeDetCoset N N D} := (coprimeDetCoset_self_mk N a).mpr hcop
-  have hb_coset_cop :
-      HeckeCoset.mk ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ)) b ∈
-        {D | CoprimeDetCoset N N D} := (coprimeDetCoset_self_mk N b).mpr hb_cop
-  have hcoset := toLevelOneCoset_injOn N ha_cop hb_coset_cop hlevel
-  have hdc : DoubleCoset.doubleCoset x ((Gamma0 N).map (mapGL ℚ))
-      ((Gamma0 N).map (mapGL ℚ)) =
-      DoubleCoset.doubleCoset (b : GL (Fin 2) ℚ) ((Gamma0 N).map (mapGL ℚ))
-        ((Gamma0 N).map (mapGL ℚ)) := by
-    simpa only [a] using HeckeCoset.eq_iff.mp hcoset
-  rw [hdc]
-  exact DoubleCoset.mem_doubleCoset_self _ _ _
-
-/-- **A scalar relating two `Δ₀(N)` elements is positive and coprime to the level.** These are
-exactly what `atkinLehnerAntiInvolution_bar_mem_doubleCoset_of_smul` asks of its scalar `d`
-before it can form `diag(d, d)` in `Δ₀(N)`, and both come free from `x ∈ Δ₀(N)` — which is why
-that theorem assumes neither. -/
-private lemma pos_and_coprime_of_coe_eq_smul (d : ℕ) (x x₀ : GL (Fin 2) ℚ)
-    (hx : x ∈ Delta0 N) (hx₀ : x₀ ∈ Delta0 N)
-    (hsmul : (x : Matrix (Fin 2) (Fin 2) ℚ) = (d : ℚ) • (x₀ : Matrix (Fin 2) (Fin 2) ℚ)) :
-    0 < d ∧ Nat.Coprime d N := by
-  obtain ⟨A, hA, hxdet, -, hAunit⟩ := (mem_Delta0_iff N).mp hx
-  obtain ⟨A₀, hA₀, -, -, -⟩ := (mem_Delta0_iff N).mp hx₀
-  have hmat : A.map (Int.cast : ℤ → ℚ) = (d : ℚ) • A₀.map (Int.cast : ℤ → ℚ) := by
-    rw [← hA, hsmul, hA₀]
-  have hA00 : A 0 0 = (d : ℤ) * A₀ 0 0 := by
-    have h := congrFun (congrFun hmat 0) 0
-    simp only [Matrix.map_apply, Matrix.smul_apply, smul_eq_mul] at h
-    exact_mod_cast h
-  refine ⟨?_, ?_⟩
-  -- `d = 0` would collapse `x` to the zero matrix, against `0 < det x`
-  · rcases Nat.eq_zero_or_pos d with rfl | h
-    · rw [hsmul] at hxdet
-      simp at hxdet
-    · exact h
-  -- the upper-left entry of `x`'s witness is `d * A₀ 0 0`, and it is a unit mod `N`
-  · rw [← ZMod.isUnit_iff_coprime]
-    have hsplit : ((A 0 0 : ℤ) : ZMod N) = (d : ZMod N) * ((A₀ 0 0 : ℤ) : ZMod N) := by
-      rw [hA00]
-      push_cast
-      ring
-    rw [hsplit] at hAunit
-    exact isUnit_of_mul_isUnit_left hAunit
-
 /-- **The bar fixes the scalars**: for positive `d`, the scalar `diag(d, d)` is its own image.
 Its integral witness is diagonal, and the entry swap of `atkinLehnerAntiInvolution_bar_val`
 moves nothing on a diagonal matrix. -/
@@ -523,46 +386,12 @@ lemma atkinLehnerAntiInvolution_bar_natDiagGL_const [NeZero N] {d : ℕ} (hd : 0
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.diagonal]
 
-/-- **The criterion survives scaling.** If `x` is the multiple `d • x₀` of an element of `Δ₀(N)`
-whose double coset the bar fixes, then the bar fixes the double coset of `x` as well. Neither
-positivity of `d` nor coprimality of `d` to `N` is assumed: both are consequences of `x` lying
-in `Δ₀(N)`. -/
--- The scalar `d` is central in `GL₂(ℚ)`, and the bar fixes it
--- (`atkinLehnerAntiInvolution_bar_natDiagGL_const`). So this is
--- `HeckeAntiInvolution.bar_mem_doubleCoset_self_mul_of_mem_centralizer` at that scalar, a
--- central element lying in every centralizer.
-theorem atkinLehnerAntiInvolution_bar_mem_doubleCoset_of_smul [NeZero N] (d : ℕ)
-    (x x₀ : GL (Fin 2) ℚ) (hx : x ∈ Delta0 N) (hx₀ : x₀ ∈ Delta0 N)
-    (hsmul : (x : Matrix (Fin 2) (Fin 2) ℚ) = (d : ℚ) • (x₀ : Matrix (Fin 2) (Fin 2) ℚ))
-    (hfix : (atkinLehnerAntiInvolution N).bar x₀ hx₀ ∈
-      DoubleCoset.doubleCoset x₀ ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ))) :
-    (atkinLehnerAntiInvolution N).bar x hx ∈
-      DoubleCoset.doubleCoset x ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ)) := by
-  obtain ⟨hd, hdN⟩ := pos_and_coprime_of_coe_eq_smul N d x x₀ hx hx₀ hsmul
-  let s : GL (Fin 2) ℚ := natDiagGL 2 (fun _ ↦ d)
-  have hs : s ∈ Delta0 N := natDiagGL_mem_Delta0_of_coprime N _ fun _ ↦ hdN
-  have hs_wit : (s : Matrix (Fin 2) (Fin 2) ℚ) =
-      (Matrix.diagonal (fun _ ↦ (d : ℤ))).map (Int.cast : ℤ → ℚ) :=
-    natDiagGL_coe_eq_map_intCast 2 _ fun _ ↦ hd
-  have hs_central : s ∈ Subgroup.center (GL (Fin 2) ℚ) :=
-    Subgroup.mem_center_iff.mpr fun g ↦ (natDiagGL_const_comm 2 d g).symm
-  have hxeq : x = s * x₀ := by
-    apply Units.ext
-    rw [Units.val_mul, hsmul, hs_wit]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Matrix.smul_apply, Matrix.diagonal]
-  subst hxeq
-  exact (atkinLehnerAntiInvolution N).bar_mem_doubleCoset_self_mul_of_mem_centralizer hs hx₀
-    (Subgroup.center_le_centralizer _ hs_central)
-    (atkinLehnerAntiInvolution_bar_natDiagGL_const N hd hs) hfix
-
 /-- **The Atkin-Lehner involution fixes the double coset of a primitive witness.** If `x ∈ Δ₀(N)`
 has an integral witness `A` no prime divides entrywise, then `bar x` lies in the `Γ₀(N)`-double
 coset of `x`. No hypothesis is placed on the determinant. -/
 -- A primitive witness and its entry swap are both primitive of the same determinant `m`, so both
 -- lie in the double coset of `diag(1, m)` (`mem_doubleCoset_natDiagGL_of_primitive`). No case
--- analysis on `m` is needed, and `..._of_coprimeDet` is not a dependency of this proof.
+-- analysis on `m` is needed.
 theorem atkinLehnerAntiInvolution_bar_mem_doubleCoset_of_primitive [NeZero N]
     (x : GL (Fin 2) ℚ) (hx : x ∈ Delta0 N) (A : Matrix (Fin 2) (Fin 2) ℤ)
     (hA : (x : Matrix (Fin 2) (Fin 2) ℚ) = A.map (Int.cast : ℤ → ℚ))
@@ -570,16 +399,9 @@ theorem atkinLehnerAntiInvolution_bar_mem_doubleCoset_of_primitive [NeZero N]
       (p : ℤ) ∣ A 1 1)) :
     (atkinLehnerAntiInvolution N).bar x hx ∈
       DoubleCoset.doubleCoset x ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ)) := by
-  -- an element of `Δ₀(N)` has a unique integral witness, so the divisibility and upper-left
-  -- unit conditions carried by membership are conditions on `A` itself
-  obtain ⟨A₀, hA₀, hxdet, hAN, hAunit⟩ := (mem_Delta0_iff N).mp hx
-  obtain rfl : A = A₀ := Matrix.map_injective Int.cast_injective (hA.symm.trans hA₀)
+  obtain ⟨hA_det_pos, hAN, hAunit⟩ := (mem_Delta0_iff_of_coe_eq N hA).mp hx
   have hAco : Int.gcd (A 0 0) N = 1 := Int.isUnit_intCast_iff_gcd_eq_one.mp hAunit
-  have hA_det_pos : 0 < A.det := by rw [← Int.cast_pos (R := ℚ), Int.cast_det, ← hA]; exact hxdet
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, A.det = (m : ℤ) :=
-    ⟨A.det.natAbs, (Int.natAbs_of_nonneg hA_det_pos.le).symm⟩
-  have hdet_m : (x : Matrix (Fin 2) (Fin 2) ℚ).det = (m : ℚ) := by
-    rw [hA, ← Int.cast_det A, hm]; norm_cast
+  obtain ⟨m, -, hdet_m⟩ := exists_natCast_eq_det_of_coe_eq hA hA_det_pos.le
   obtain ⟨c, hc⟩ := hAN
   rw [DoubleCoset.doubleCoset_eq_of_mem
     (mem_doubleCoset_natDiagGL_of_primitive N m x A hA ⟨c, hc⟩ hAco hdet_m hprim)]

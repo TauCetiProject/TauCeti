@@ -12,9 +12,11 @@ public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
+public import TauCeti.Algebra.Category.Grp.Adjunctions
 public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Algebra.Exact.LongSequence
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
+public import TauCeti.Algebra.Homology.Ext.Map.Precomp
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapAdjunction
 import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
@@ -32,7 +34,10 @@ and a map `α : N' ⟶ φ ⋙ N` it gives the homomorphisms
 `Extⁿ(N, F) ⟶ Extⁿ(φ ⋙ N, φ ⋙ F) ⟶ Extⁿ(φ ⋙ N, F') ⟶ Extⁿ(N', F')`
 
 that restrict along `φ` (an exact functor between the categories of functors), push forward by `β`
-and pull back by `α`. This is `CategoryTheory.Functor.extComparison φ β α n`. The comparison is
+and pull back by `α`. This is `CategoryTheory.Functor.extComparison φ β α n`: the map
+`CategoryTheory.Functor.mapExtPrecomp` on `Ext` groups for the restriction functor and `α`, followed
+by composition with `β`
+(`CategoryTheory.Functor.extComparison_eq_mapExtPrecomp_comp`). The comparison is
 *bijective along `α`* (`CategoryTheory.Functor.IsExtComparisonBijective`) if these maps are
 bijective in every degree. Isomorphisms give bijective comparisons for the identity functor
 (`CategoryTheory.Functor.isExtComparisonBijective_id_of_isIso`), bijective comparisons compose
@@ -50,9 +55,11 @@ Comparison maps are natural in the source and in the coefficients
 the identity functor (`CategoryTheory.Functor.extComparison_id_apply`), and a natural
 transformation `η : φ ⟶ ψ` can be moved from the coefficients to the source
 (`CategoryTheory.Functor.extComparison_whiskerRight_comp` and
-`CategoryTheory.NatTrans.extComparison_whiskerRight`). The proofs rest on Mathlib's
-compatibility of `CategoryTheory.Abelian.Ext.mapExactFunctor` with composition of classes, of
-functors, and with natural transformations.
+`CategoryTheory.NatTrans.extComparison_whiskerRight`). They commute with the connecting
+homomorphisms of short exact sequences of sources
+(`CategoryTheory.Functor.extComparison_extClass_comp`). The proofs rest on the corresponding lemmas
+on `CategoryTheory.Functor.mapExtPrecomp` and on Mathlib's compatibility of
+`CategoryTheory.Abelian.Ext.mapExactFunctor` with composition of classes.
 
 For module-valued coefficients there is also a linear comparison map
 (`CategoryTheory.Functor.extComparisonLinearMap`), natural in the source
@@ -73,13 +80,16 @@ source naturality `RingHom.extComparisonSemilinearMap_natural`, and bijectivity 
 
 For bounded-degree and `Type`-valued functor comparisons, this file also provides:
 
+* transport of bijective comparisons across isomorphisms of coefficients
+  (`CategoryTheory.Functor.isExtComparisonBijective_iff_of_coeff_iso`,
+  `CategoryTheory.Functor.isExtComparisonBijective_whiskerRight_iff_of_iso`);
 * transport of `TauCeti.BijectiveUpTo` across commuting isomorphisms
-  (`CategoryTheory.Functor.bijectiveUpTo_extComparison_of_iso`,
-  `CategoryTheory.Functor.bijectiveUpTo_extComparison_iff_of_iso`);
+  (`CategoryTheory.Functor.bijectiveUpTo_extComparison_iff_of_iso`);
 * the stepwise four-lemma along morphisms of short exact sequences
   (`CategoryTheory.Functor.bijectiveUpTo_extComparison_X₃_of_shortExact`);
 * the free-functor comparison morphism `ℤ[Y'] ⟶ φ ⋙ ℤ[Y]`
   (`CategoryTheory.Functor.freeComparisonMap`,
+  `CategoryTheory.Functor.freeComparisonMap_app_freeMk`,
   `CategoryTheory.Functor.whiskerRight_comp_freeComparisonMap`); and
 * bijectivity of Ext comparisons along indexed coproducts
   (`CategoryTheory.Functor.isExtComparisonBijective_of_coproduct`).
@@ -115,24 +125,32 @@ variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
 `β : φ ⋙ F ⟶ F'` and pull it back by `α`. -/
 noncomputable def extComparison (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ φ ⋙ N) (n : ℕ) :
     Ext.{t} N F n →+ Ext.{t'} N' F' n :=
-  ((Ext.mk₀ α).precomp F' (zero_add n)).comp
-    (((Ext.mk₀ β).postcomp (φ ⋙ N) (add_zero n)).comp
-      (((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ).mapExtAddHom N F n))
+  ((Ext.mk₀ β).postcomp N' (add_zero n)).comp
+    (((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ).mapExtPrecomp α F n)
+
+/-- The comparison map is the map on `Ext` induced by restriction along `φ` and by `α`, followed by
+composition with `β`. -/
+lemma extComparison_eq_mapExtPrecomp_comp (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ φ ⋙ N)
+    (x : Ext.{t} N F n) :
+    extComparison φ β α n x =
+      (((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ).mapExtPrecomp α F n x).comp (Ext.mk₀ β)
+        (add_zero n) :=
+  (rfl)
 
 /-- The comparison map restricts along `φ`, composes with `β` and precomposes with `α`. -/
 lemma extComparison_apply (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ φ ⋙ N) (x : Ext.{t} N F n) :
     extComparison φ β α n x = (Ext.mk₀ α).comp
       ((x.mapExactFunctor ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)).comp (Ext.mk₀ β)
-        (add_zero n)) (zero_add n) :=
-  (rfl)
+        (add_zero n)) (zero_add n) := by
+  rw [extComparison_eq_mapExtPrecomp_comp, mapExtPrecomp_apply, Ext.comp_assoc_of_third_deg_zero]
 
 /-- On a degree-0 class `Ext.mk₀ f`, the comparison map restricts `f` along `φ` and composes with
 `α` and `β`. -/
 @[simp]
 lemma extComparison_mk₀ (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ φ ⋙ N) (f : N ⟶ F) :
     extComparison.{t, t'} φ β α 0 (Ext.mk₀ f) = Ext.mk₀ (α ≫ φ.whiskerLeft f ≫ β) := by
-  simp only [extComparison_apply, Ext.mapExactFunctor_mk₀, whiskeringLeft_obj_map,
-    Ext.mk₀_comp_mk₀]
+  rw [extComparison_eq_mapExtPrecomp_comp, mapExtPrecomp_mk₀, Ext.mk₀_comp_mk₀, Category.assoc,
+    whiskeringLeft_obj_map]
 
 /-- On a degree-0 class `Ext.mk₀ f`, the identity comparison map restricts `f` along `φ`. -/
 lemma extComparison_id_mk₀ (φ : C' ⥤ C) (f : N ⟶ F) :
@@ -198,9 +216,9 @@ lemma mk₀_comp_extComparison (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') {a' : M' �
     {γ : M ⟶ N} {b : M' ⟶ φ ⋙ M} (h : a' ≫ a = b ≫ φ.whiskerLeft γ) (x : Ext.{t} N F n) :
     (Ext.mk₀ a').comp (extComparison φ β a n x) (zero_add n) =
       extComparison φ β b n ((Ext.mk₀ γ).comp x (zero_add n)) := by
-  rw [extComparison_apply, extComparison_apply, Ext.mk₀_comp_mk₀_assoc, h,
-    ← Ext.mk₀_comp_mk₀_assoc, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
-    Ext.comp_assoc_of_third_deg_zero, whiskeringLeft_obj_map]
+  rw [extComparison_eq_mapExtPrecomp_comp, extComparison_eq_mapExtPrecomp_comp,
+    mapExtPrecomp_mk₀_comp, ← Ext.comp_assoc_of_third_deg_zero, mk₀_comp_mapExtPrecomp, h,
+    whiskeringLeft_obj_map]
 
 /-- Pulling back an `Ext` comparison map along `a' : M' ⟶ N'` equals the comparison map along
 the composite `a' ≫ a`. -/
@@ -208,8 +226,8 @@ lemma mk₀_comp_extComparison_comp (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F')
     (a' : M' ⟶ N') (a : N' ⟶ φ ⋙ N) (x : Ext.{t} N F n) :
     (Ext.mk₀ a').comp (extComparison φ β a n x) (zero_add n) =
       extComparison φ β (a' ≫ a) n x := by
-  rw [mk₀_comp_extComparison φ β (γ := 𝟙 N) (b := a' ≫ a)
-    (by rw [Functor.whiskerLeft_id', Category.comp_id]) x, Ext.mk₀_id_comp]
+  rw [extComparison_eq_mapExtPrecomp_comp, extComparison_eq_mapExtPrecomp_comp,
+    ← Ext.comp_assoc_of_third_deg_zero, mk₀_comp_mapExtPrecomp]
 
 /-- Comparison maps are natural in the coefficients: if `γ : F ⟶ G` and `γ' : F' ⟶ G'` are
 compatible with `β` and `β'`, in the sense that `φ.whiskerLeft γ ≫ β' = β ≫ γ'`, then the
@@ -219,9 +237,9 @@ lemma extComparison_comp_mk₀ (φ : C' ⥤ C) {β : φ ⋙ F ⟶ F'} {β' : φ 
     {γ' : F' ⟶ G'} (h : φ.whiskerLeft γ ≫ β' = β ≫ γ') (α : N' ⟶ φ ⋙ N) (x : Ext.{t} N F n) :
     extComparison φ β' α n (x.comp (Ext.mk₀ γ) (add_zero n)) =
       (extComparison φ β α n x).comp (Ext.mk₀ γ') (add_zero n) := by
-  simp only [extComparison_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
-    Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
-  rw [whiskeringLeft_obj_map, h]
+  rw [extComparison_eq_mapExtPrecomp_comp, extComparison_eq_mapExtPrecomp_comp,
+    mapExtPrecomp_comp_mk₀, Ext.comp_assoc_of_third_deg_zero, Ext.comp_assoc_of_third_deg_zero,
+    Ext.mk₀_comp_mk₀, Ext.mk₀_comp_mk₀, whiskeringLeft_obj_map, h]
 
 /-- If `φ : C' ⥤ C` and `α : N' ⟶ φ ⋙ N` induce bijective comparison maps on `F` and `G`, and
 `φ.whiskerLeft β` is an isomorphism, then pushforward along `β` on `Extⁿ(N, -)` is bijective. -/
@@ -250,18 +268,20 @@ lemma extComparison_extComparison (φ : C' ⥤ C) (ψ : C'' ⥤ C') (β : φ ⋙
     (β' : ψ ⋙ F' ⟶ F'') (α : N' ⟶ φ ⋙ N) (α' : N'' ⟶ ψ ⋙ N') (x : Ext.{t} N F n) :
     extComparison ψ β' α' n (extComparison φ β α n x) =
       extComparison (ψ ⋙ φ) (ψ.whiskerLeft β ≫ β') (α' ≫ ψ.whiskerLeft α) n x := by
-  -- `Ext.comp_mapExactFunctor` is stated for the composite of the two restriction functors,
+  -- `mapExtPrecomp_mapExtPrecomp` is stated for the composite of the two restriction functors,
   -- which is `(whiskeringLeft C'' C _).obj (ψ ⋙ φ)` by `rfl` (Mathlib's
   -- `Functor.whiskeringLeft_obj_comp`).
-  -- The type of `Ext.mapExactFunctor` depends on the functor, so that equality is used
-  -- definitionally here.
-  have h : x.mapExactFunctor ((whiskeringLeft C'' C AddCommGrpCat.{w}).obj (ψ ⋙ φ)) =
-      (x.mapExactFunctor ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)).mapExactFunctor
-        ((whiskeringLeft C'' C' AddCommGrpCat.{w}).obj ψ) :=
-    Ext.comp_mapExactFunctor x ((whiskeringLeft C' C _).obj φ) ((whiskeringLeft C'' C' _).obj ψ)
-  simp only [extComparison_apply, h, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
-    ← Ext.mk₀_comp_mk₀, Ext.comp_assoc_of_second_deg_zero, Ext.comp_assoc_of_third_deg_zero,
-    whiskeringLeft_obj_map]
+  -- The type of `mapExtPrecomp` depends on the functor, so that equality is used definitionally
+  -- here.
+  have h : ((whiskeringLeft C'' C' AddCommGrpCat.{w}).obj ψ).mapExtPrecomp α' (φ ⋙ F) n
+      (((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ).mapExtPrecomp α F n x) =
+      ((whiskeringLeft C'' C AddCommGrpCat.{w}).obj (ψ ⋙ φ)).mapExtPrecomp
+        (α' ≫ ψ.whiskerLeft α) F n x :=
+    mapExtPrecomp_mapExtPrecomp ((whiskeringLeft C' C _).obj φ) α
+      ((whiskeringLeft C'' C' _).obj ψ) α' x
+  simp only [extComparison_eq_mapExtPrecomp_comp, mapExtPrecomp_comp_mk₀,
+    Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, whiskeringLeft_obj_map]
+  exact congrArg (fun y ↦ y.comp (Ext.mk₀ (ψ.whiskerLeft β ≫ β')) (add_zero n)) h
 
 /-- Bijective comparisons compose: if `(φ, β)` is bijective along `α` and `(ψ, β')` is bijective
 along `α'`, the composite `(ψ ⋙ φ, ψ.whiskerLeft β ≫ β')` is bijective along
@@ -284,14 +304,22 @@ lemma extComparison_whiskerRight_comp {φ ψ : C' ⥤ C} (η : φ ⟶ ψ) (β : 
     (α : N' ⟶ φ ⋙ N) (x : Ext.{t} N F n) :
     extComparison φ (whiskerRight η F ≫ β) α n x =
       extComparison ψ β (α ≫ whiskerRight η N) n x := by
-  have h : (x.mapExactFunctor ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)).comp
+  have h : (((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ).mapExtPrecomp α F n x).comp
       (Ext.mk₀ (whiskerRight η F)) (add_zero n) =
-      (Ext.mk₀ (whiskerRight η N)).comp
-        (x.mapExactFunctor ((whiskeringLeft C' C AddCommGrpCat.{w}).obj ψ)) (zero_add n) :=
-    Ext.mapExactFunctor_comp_mk₀_natTransApp x ((whiskeringLeft C' C AddCommGrpCat.{w}).map η)
-  rw [extComparison_apply, extComparison_apply, ← Ext.mk₀_comp_mk₀,
-    ← Ext.comp_assoc_of_third_deg_zero _ (Ext.mk₀ (whiskerRight η F)), h,
-    Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀_assoc]
+      ((whiskeringLeft C' C AddCommGrpCat.{w}).obj ψ).mapExtPrecomp (α ≫ whiskerRight η N) F n x :=
+    mapExtPrecomp_comp_mk₀_natTransApp _ α ((whiskeringLeft C' C AddCommGrpCat.{w}).map η) x
+  rw [extComparison_eq_mapExtPrecomp_comp, extComparison_eq_mapExtPrecomp_comp,
+    ← Ext.mk₀_comp_mk₀, ← Ext.comp_assoc_of_third_deg_zero, h]
+
+/-- A coefficient push `F ⟶ T ⋙ F ⟶ G` through a natural transformation `η : 𝟭 C ⟶ T` vanishes on
+`Ext` from `N` when `η` vanishes on `N`. -/
+lemma postcomp_mk₀_eq_zero_of_whiskerRight_eq_zero {T : C ⥤ C} (η : 𝟭 C ⟶ T) (β : T ⋙ F ⟶ G)
+    (hN : whiskerRight η N = 0) (x : Ext.{t} N F n) :
+    x.comp (Ext.mk₀ (whiskerRight η F ≫ β)) (add_zero n) = 0 := by
+  have h := extComparison_whiskerRight_comp (φ := 𝟭 C) η β (𝟙 N) x
+  rw [extComparison_id_apply, Ext.mk₀_id_comp, hN, Limits.comp_zero, extComparison_apply,
+    Ext.mk₀_zero, Ext.zero_comp] at h
+  exact h
 
 /-- The comparison along a pure right-whiskered natural transformation `whiskerRight η F` agrees
 with the comparison for `(ψ, 𝟙 (ψ ⋙ F))` along `α ≫ whiskerRight η N`. -/
@@ -618,6 +646,19 @@ lemma isExtComparisonBijective_iff_of_coeff_iso
   rw [← (TauCeti.extAddEquivOfIso (Iso.refl N') γ' n).bijective.of_comp_iff', hsq,
     (TauCeti.extAddEquivOfIso (Iso.refl N) γ n).bijective.of_comp_iff]
 
+/-- Let `β : φ ⋙ ψ ⟶ ψ'` compare functors to a category `D`. For isomorphic coefficient functors
+`H`, `H'` on `D`, the `Ext` comparison map for `β` with coefficients in `H` is bijective if and only
+if it is so with coefficients in `H'`. -/
+lemma isExtComparisonBijective_whiskerRight_iff_of_iso {D : Type*} [Category* D]
+    {H H' : D ⥤ AddCommGrpCat.{w}} (e : H ≅ H') {φ : C' ⥤ C} {ψ : C ⥤ D} {ψ' : C' ⥤ D}
+    (β : φ ⋙ ψ ⟶ ψ') (α : N' ⟶ φ ⋙ N) :
+    IsExtComparisonBijective.{t, t'} φ
+        ((Functor.associator φ ψ H).inv ≫ Functor.whiskerRight β H) α ↔
+      IsExtComparisonBijective.{t, t'} φ
+        ((Functor.associator φ ψ H').inv ≫ Functor.whiskerRight β H') α :=
+  isExtComparisonBijective_iff_of_coeff_iso (ψ.isoWhiskerLeft e) (ψ'.isoWhiskerLeft e) <|
+    NatTrans.ext <| funext fun A ↦ by simp
+
 /-- Comparison maps commute with the connecting homomorphisms of the long exact sequences
 of two short exact sequences of coefficients related by a ladder `(β₁, β₂, γ)`. -/
 lemma extComparison_comp_extClass {φ : C' ⥤ C}
@@ -644,29 +685,18 @@ lemma extComparison_comp_extClass {φ : C' ⥤ C}
     ← Ext.comp_assoc]
   omega
 
-
-/-- Transporting `TauCeti.BijectiveUpTo` for `extComparison` across isomorphisms `e : M ≅ N` and
-`e' : M' ≅ N'` commuting with the comparison maps `α` and `α'`. -/
-lemma bijectiveUpTo_extComparison_of_iso (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F')
-    (e : M ≅ N) (e' : M' ≅ N') {α : M' ⟶ φ ⋙ M} {α' : N' ⟶ φ ⋙ N}
-    (hsq : e'.hom ≫ α' = α ≫ φ.whiskerLeft e.hom) {r : ℕ}
-    (h : TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α n : _ → _)) r) :
-    TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α' n : _ → _)) r := by
-  rw [TauCeti.bijectiveUpTo_def]
-  intro n
-  have hcomp : ∀ x, (TauCeti.extAddEquivOfIso e'.symm (Iso.refl F') n)
-        (extComparison.{t, t'} φ β α' n x) =
-      extComparison.{t, t'} φ β α n ((TauCeti.extAddEquivOfIso e.symm (Iso.refl F) n) x) :=
-    fun x ↦ by
-      simp only [TauCeti.extAddEquivOfIso_apply, Iso.symm_inv, Iso.refl_hom, Ext.comp_mk₀_id]
-      exact mk₀_comp_extComparison.{t, t'} φ β hsq x
-  have hL := (TauCeti.extAddEquivOfIso e.symm (Iso.refl F) n).bijective
-  have hR := (TauCeti.extAddEquivOfIso e'.symm (Iso.refl F') n).bijective
-  refine ⟨fun hn x₁ x₂ hx ↦ hL.injective (h.injective hn (by rw [← hcomp, ← hcomp, hx])),
-    fun hn y ↦ ?_⟩
-  obtain ⟨x, hx⟩ := ((h.surjective hn).comp hL.surjective)
-    (TauCeti.extAddEquivOfIso e'.symm (Iso.refl F') n y)
-  exact ⟨x, hR.injective ((hcomp x).trans hx)⟩
+/-- Comparison maps commute with the connecting homomorphisms of the long exact sequences of two
+short exact sequences of sources: for `f : S' ⟶ S.map (whiskeringLeft φ)`, the comparison of
+`[S] ∘ y` along `(φ, β, f.τ₃)` is `[S']` followed by the comparison of `y` along `(φ, β, f.τ₁)`. -/
+lemma extComparison_extClass_comp (φ : C' ⥤ C)
+    {S : ShortComplex (C ⥤ AddCommGrpCat.{w})} (hS : S.ShortExact)
+    {S' : ShortComplex (C' ⥤ AddCommGrpCat.{w})} (hS' : S'.ShortExact)
+    (f : S' ⟶ S.map ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ))
+    (β : φ ⋙ F ⟶ F') {m : ℕ} (y : Ext.{t} S.X₁ F n) (h : 1 + n = m) :
+    extComparison.{t, t'} φ β f.τ₃ m (hS.extClass.comp y h) =
+      hS'.extClass.comp (extComparison.{t, t'} φ β f.τ₁ n y) h := by
+  rw [extComparison_eq_mapExtPrecomp_comp, extComparison_eq_mapExtPrecomp_comp,
+    mapExtPrecomp_extClass_comp _ hS hS', Ext.comp_assoc_of_third_deg_zero]
 
 /-- `TauCeti.BijectiveUpTo` for `extComparison` is invariant across commuting isomorphisms
 `e : M ≅ N` and `e' : M' ≅ N'`. -/
@@ -675,11 +705,13 @@ lemma bijectiveUpTo_extComparison_iff_of_iso (φ : C' ⥤ C) (β : φ ⋙ F ⟶ 
     (hsq : e'.hom ≫ α' = α ≫ φ.whiskerLeft e.hom) {r : ℕ} :
     TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α n : _ → _)) r ↔
       TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α' n : _ → _)) r :=
-  ⟨bijectiveUpTo_extComparison_of_iso φ β e e' hsq,
-   bijectiveUpTo_extComparison_of_iso φ β e.symm e'.symm (by
-     rw [Iso.symm_hom, Iso.symm_hom, Iso.inv_comp_eq, ← Category.assoc, hsq,
-       Category.assoc, ← Functor.whiskerLeft_comp, Iso.hom_inv_id]
-     simp)⟩
+  (TauCeti.bijectiveUpTo_iff_of_comm (fun n ↦ TauCeti.extAddEquivOfIso e.symm (Iso.refl F) n)
+    (fun n ↦ TauCeti.extAddEquivOfIso e'.symm (Iso.refl F') n)
+    (fun n ↦ (TauCeti.extAddEquivOfIso e.symm (Iso.refl F) n).bijective)
+    (fun n ↦ (TauCeti.extAddEquivOfIso e'.symm (Iso.refl F') n).bijective)
+    fun n x ↦ by
+      simp only [TauCeti.extAddEquivOfIso_apply, Iso.symm_inv, Iso.refl_hom, Ext.comp_mk₀_id]
+      exact mk₀_comp_extComparison.{t, t'} φ β hsq x).symm
 
 /-- Stepwise four-lemma for `extComparison` along a morphism of short exact sequences:
 `r + 1` conditions of `TauCeti.BijectiveUpTo` on the middle terms and `r` on the left terms yield
@@ -707,13 +739,8 @@ theorem bijectiveUpTo_extComparison_X₃_of_shortExact (φ : C' ⥤ C) (β : φ 
         refine (congrArg (extComparison φ β α₃ (n + 1))
           (hS.extContravariantLongExactSeq_δ F n x)).trans ?_
         refine Eq.trans ?_ (hS'.extContravariantLongExactSeq_δ F' n (extComparison φ β α₁ n x)).symm
-        let Φ := (whiskeringLeft C' C AddCommGrpCat.{w}).obj φ
-        have hnat := hS'.extClass_naturality (hS.map_of_exact Φ) ⟨α₁, α₂, α₃, h₁₂.symm, h₂₃.symm⟩
-        rw [extComparison_apply, extComparison_apply, Ext.mapExactFunctor_comp,
-          Ext.mapExactFunctor_extClass Φ hS,
-          Ext.comp_assoc _ _ _ (add_comm 1 n) (add_zero n) (add_comm 1 n),
-          ← Ext.comp_assoc _ _ _ (zero_add 1) (add_comm 1 n) (add_comm 1 n), ← hnat,
-          Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n) (add_comm 1 n)] }
+        exact extComparison_extClass_comp φ hS hS' ⟨α₁, α₂, α₃, h₁₂.symm, h₂₃.symm⟩ β x
+          (add_comm 1 n) }
     (r := r + 1) h₂ h₁
 
 end CategoryTheory.Functor
@@ -725,6 +752,14 @@ abbrev freeComparisonMap {C : Type u} [Category.{v} C] {C' : Type u'} [Category.
     (φ : C' ⥤ C) {Y : C ⥤ Type w} {Y' : C' ⥤ Type w} (u : Y' ⟶ φ ⋙ Y) :
     Y' ⋙ AddCommGrpCat.free ⟶ φ ⋙ (Y ⋙ AddCommGrpCat.free) :=
   Functor.whiskerRight u AddCommGrpCat.free ≫ (Functor.associator φ Y AddCommGrpCat.free).hom
+
+/-- `freeComparisonMap φ u` sends the generator of `x` to the generator of `u x`. -/
+theorem freeComparisonMap_app_freeMk {C : Type u} [Category.{v} C] {C' : Type u'}
+    [Category.{v'} C'] (φ : C' ⥤ C) {Y : C ⥤ Type w} {Y' : C' ⥤ Type w} (u : Y' ⟶ φ ⋙ Y)
+    (D : C') (x : Y'.obj D) :
+    (freeComparisonMap φ u).app D (AddCommGrpCat.freeMk x) = AddCommGrpCat.freeMk (u.app D x) := by
+  rw [NatTrans.comp_app, Functor.associator_hom_app, Category.comp_id, Functor.whiskerRight_app,
+    AddCommGrpCat.free_map_apply]
 
 /-- Naturality of `freeComparisonMap`: a commuting square `f' ≫ u = v ≫ φ.whiskerLeft f` of
 `Type`-valued functors induces a commuting square on free abelian functors. -/
@@ -741,6 +776,17 @@ lemma whiskerRight_comp_freeComparisonMap {C : Type u} [Category.{v} C]
     Functor.whiskerLeft_app, Functor.associator_hom_app, Category.comp_id,
     ← Functor.map_comp]
   exact congrArg AddCommGrpCat.free.map (NatTrans.congr_app h D)
+
+/-- The free-functor comparison morphism of the identity is the identity. -/
+lemma freeComparisonMap_id {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+    (φ : C' ⥤ C) (Y : C ⥤ Type w) :
+    freeComparisonMap φ (𝟙 (φ ⋙ Y)) = 𝟙 (φ ⋙ (Y ⋙ AddCommGrpCat.free)) := by
+  ext D : 2
+  simp only [freeComparisonMap, NatTrans.comp_app, Functor.whiskerRight_app, NatTrans.id_app,
+    AddCommGrpCat.free.map_id, Functor.associator_hom_app, Category.comp_id]
+  -- both sides are the identity of `free.obj (Y.obj (φ.obj D))`, for the two bracketings of
+  -- `φ ⋙ Y ⋙ free`
+  rfl
 
 /-- Pointwise criterion for `whiskerRight_comp_freeComparisonMap`: a square of `Type`-valued
 functors commutes on free abelian functors if it commutes pointwise at every object. -/

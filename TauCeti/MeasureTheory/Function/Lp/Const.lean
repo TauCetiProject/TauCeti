@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -36,8 +37,11 @@ is the deviation itself, which bounds `‖c‖_{Lᵖ(S)}`, and the measure condi
 into one for the function itself, for functions vanishing on a fixed proportion of a ball, as
 Sobolev functions with zero boundary values on a flat boundary portion do on the lower half-ball.
 
-On a nonzero measure space, constant functions whose values are uniformly separated have no
-subsequence converging in `Lᵖ`, `p ≠ 0`, since their `Lᵖ` distances are bounded below.
+On a finite nonzero measure space, constant functions converge in `Lᵖ`, `p ≠ 0`, exactly when their
+values converge. So on a finite measure space `uᵢ → c` in `Lᵖ` as soon as `uᵢ - mᵢ → 0` in `Lᵖ` for
+constants `mᵢ → c`. On a nonzero measure space, constant functions whose values are uniformly
+separated have no subsequence converging in `Lᵖ`, `p ≠ 0`, since their `Lᵖ` distances are bounded
+below.
 
 It also records that the constant class `t / (1 - t)` has `Lᵖ` norm tending to infinity as
 `t → 1⁻`, for every finite nonzero measure. This is the check that the family of real
@@ -55,6 +59,8 @@ extend continuously to `t = 1`.
 * `MeasureTheory.Lp.norm_const_two_sq`: the squared `L²` norm of a constant class.
 * `MeasureTheory.Lp.const_smul`: the constant class of `c • d` is `c` times the constant class
   of `d`.
+* `MeasureTheory.Lp.range_constₗ_eq_span_const_one`: the scalar constant classes are the line
+  spanned by the constant class `1`.
 * `MeasureTheory.Lp.const_eq_zero_iff`: for a nonzero measure, the constant class of `c` vanishes
   exactly when `c = 0`.
 * `MeasureTheory.Lp.compMeasurePreserving_const`: composition with a measure-preserving map fixes
@@ -71,6 +77,9 @@ extend continuously to `t = 1`.
   class `c` has norm `‖c‖`.
 * `TauCeti.eLpNorm_restrict_le_three_mul_eLpNorm_sub_const_of_ae_eq_zero`: a function vanishing
   on a part carrying half the measure is controlled by its deviation from any constant.
+* `TauCeti.tendsto_eLpNorm_const_sub_iff`: constants converge in `Lᵖ` exactly when they converge.
+* `TauCeti.tendsto_eLpNorm_sub_const_of_tendsto`: functions asymptotic in `Lᵖ` to constants that
+  tend to `c` converge to `c` in `Lᵖ`.
 * `TauCeti.not_exists_tendsto_eLpNorm_const_sub`: uniformly separated constants have no
   subsequence converging in `Lᵖ`.
 * `MeasureTheory.Measure.tendsto_norm_lpConst_div_one_sub`: the constant class `t / (1 - t)` is
@@ -119,6 +128,14 @@ theorem norm_const_two_sq (c : F) : ‖Lp.const 2 μ c‖ ^ 2 = ‖c‖ ^ 2 * μ
 theorem const_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] (c : 𝕜) (d : F) :
     Lp.const p μ (c • d) = c • Lp.const p μ d :=
   (Lp.constₗ p μ 𝕜).map_smul c d
+
+/-- The constant classes of scalar functions form the line spanned by the constant class `1`. -/
+theorem range_constₗ_eq_span_const_one {𝕜 : Type*} [NormedRing 𝕜] :
+    LinearMap.range (Lp.constₗ p μ 𝕜 : 𝕜 →ₗ[𝕜] Lp 𝕜 p μ) = 𝕜 ∙ Lp.const p μ (1 : 𝕜) := by
+  ext f
+  simp only [LinearMap.mem_range, Lp.constₗ_apply, Submodule.mem_span_singleton]
+  refine exists_congr fun c ↦ ?_
+  rw [← const_smul, smul_eq_mul, mul_one]
 
 /-- For a finite nonzero measure, the constant class of `c` vanishes exactly when `c = 0`. -/
 @[simp]
@@ -241,6 +258,34 @@ theorem eLpNorm_restrict_le_three_mul_eLpNorm_sub_const_of_ae_eq_zero (hp : 1 �
     _ ≤ eLpNorm (fun x ↦ f x - c) p (μ.restrict B) +
           2 * eLpNorm (fun x ↦ f x - c) p (μ.restrict B) := by gcongr
     _ = 3 * eLpNorm (fun x ↦ f x - c) p (μ.restrict B) := by ring
+
+/-- For a finite nonzero measure and `p ≠ 0`, constant functions converge in `Lᵖ` to a constant
+exactly when their values converge. -/
+theorem tendsto_eLpNorm_const_sub_iff [NeZero μ] (hp : p ≠ 0) {ι : Type*} {l : Filter ι}
+    {a : ι → F} {c : F} :
+    Tendsto (fun i ↦ eLpNorm (fun _ : α ↦ a i - c) p μ) l (𝓝 0) ↔ Tendsto a l (𝓝 c) := by
+  have hm : μ Set.univ ^ (1 / p.toReal) ≠ 0 := by simp [ENNReal.rpow_eq_zero_iff, NeZero.ne μ]
+  have hm' : μ Set.univ ^ (1 / p.toReal) ≠ ∞ :=
+    ENNReal.rpow_ne_top_of_nonneg (by positivity) (measure_ne_top μ _)
+  simp only [eLpNorm_const _ hp (NeZero.ne μ), tendsto_iff_edist_tendsto_0, eDist_eq_eNorm_sub]
+  generalize μ Set.univ ^ (1 / p.toReal) = m at hm hm'
+  refine ⟨fun h ↦ ?_, fun h ↦ by simpa using ENNReal.Tendsto.mul_const h (.inr hm')⟩
+  simpa [mul_assoc, ENNReal.mul_inv_cancel hm hm'] using
+    ENNReal.Tendsto.mul_const h (.inr (ENNReal.inv_ne_top.2 hm))
+
+/-- For a finite measure, if `u i - m i → 0` in `Lᵖ` and the constants `m i` tend to `c`, then
+`u i → c` in `Lᵖ`. -/
+theorem tendsto_eLpNorm_sub_const_of_tendsto {ι : Type*} {l : Filter ι} {u : ι → α → F}
+    {m : ι → F} {c : F} (h : Tendsto (fun i ↦ eLpNorm (fun x ↦ u i x - m i) p μ) l (𝓝 0))
+    (hm : Tendsto m l (𝓝 c)) :
+    Tendsto (fun i ↦ eLpNorm (fun x ↦ u i x - c) p μ) l (𝓝 0) := by
+  have hc : Tendsto (fun i ↦ eLpNorm (fun _ : α ↦ m i - c) p μ) l (𝓝 0) := by
+    rcases eq_or_ne p 0 with rfl | hp
+    · simp [aestronglyMeasurable_const, tendsto_const_nhds]
+    rcases eq_zero_or_neZero μ with rfl | _
+    · simp [tendsto_const_nhds]
+    exact (tendsto_eLpNorm_const_sub_iff hp).2 hm
+  simpa only [Pi.add_def, sub_add_sub_cancel] using tendsto_eLpNorm_add_of_tendsto h hc
 
 omit [IsFiniteMeasure μ] in
 /-- If the points `x n` are pairwise at distance at least `δ > 0`, no subsequence of the constant

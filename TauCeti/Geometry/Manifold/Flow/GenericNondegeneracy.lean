@@ -337,7 +337,8 @@ private theorem eventually_exists_flowOf_eq_of_isNondegenerateWindow [FiniteDime
     (fun h ↦ hgv (by rw [h, map_zero])) hnd] with ⟨a, s, z⟩ hz hret
   -- `x` is still a closed orbit of `v a`, since `v a` agrees with `v 0` along it.
   have hpera : flowOf (v a) t x = x :=
-    ((flowOf_eq_of_forall_mem_Icc_eq (hv.apply_param 0) (hv.apply_param a) ht.1 hD hper
+    ((flowOf_eq_of_forall_mem_Icc_eq (hv.apply_param 0) (fun _ _ ↦ hv.apply_param a _)
+      ht.1 hD hper
       (fun r _ ↦ hagree x t ht hper hmaps hxL a r) t).2).trans hper
   obtain ⟨-, r, -, hr⟩ := hz hpera hret
   exact ⟨x, ⟨t, ht, hper, hmaps, hxL⟩, r, hr⟩
@@ -359,9 +360,11 @@ private theorem isNondegenerateReturn_flowOf_of_eq {Y : (x : M) → TangentSpace
   -- The trajectory of `x` under `Y` is its closed trajectory under `X`, defined at all times.
   have hτD := mem_flowDomain_of_mapsTo hX hK hτ.le hτmaps
   have hYx (u : ℝ) : (u, x) ∈ flowDomain Y :=
-    (flowOf_eq_of_forall_mem_Icc_eq hX hY hτ hτD hτper (fun s _ ↦ hagree s) u).1
+    (flowOf_eq_of_forall_mem_Icc_eq hX (fun _ _ ↦ hY _) hτ hτD hτper
+      (fun s _ ↦ hagree s) u).1
   have hYτ : flowOf Y τ x = x :=
-    (flowOf_eq_of_forall_mem_Icc_eq hX hY hτ hτD hτper (fun s _ ↦ hagree s) τ).2.trans hτper
+    (flowOf_eq_of_forall_mem_Icc_eq hX (fun _ _ ↦ hY _) hτ hτD hτper
+      (fun s _ ↦ hagree s) τ).2.trans hτper
   have hyper := flowOf_eq_self_of_flowOf_flowOf_eq hY (hYx τ) hYτ hτ.ne' hper
   obtain ⟨g, hg, hgv⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) hvx 1
   exact exists_not_hasEigenvalue_returnDerivative_flowOf hY (hYx t) hyper
@@ -432,24 +435,22 @@ private theorem exists_smooth_forall_isNondegenerateReturn_cover (hK : IsCompact
   have horb := fun x (hx : x ∈ KL) ↦ forall_mem_flowDomain_and_isNondegenerateReturn hX1 hK hXT hx
   obtain ⟨W, hW, -, hWorb, C, hC, hgood⟩ :=
     exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul_of_isCompact
-      (A := T) (N := univ) hX hKL (fun x hx t _ ↦ (horb x hx).1 t)
-      (fun x hx t ht hp ↦ (horb x hx).2 t ht hp) (fun _ _ _ _ _ ↦ univ_mem)
+      (A := T) (N := univ) hX1 hX.contMDiffOn hKL (fun x hx t _ ↦ (horb x hx).1 t)
+      (fun x hx ↦ (horb x hx).2) (fun _ _ _ _ _ ↦ univ_mem) (fun _ _ _ _ _ ↦ univ_mem)
   -- The line of dilated fields `v a = X + a • W`, and a generic small `a`.
-  obtain ⟨v, hv⟩ : ∃ v : ℝ → (x : M) → TangentSpace I x, v = fun a x ↦ X x + a • W x := ⟨_, rfl⟩
+  let v : ℝ → (x : M) → TangentSpace I x := fun a x ↦ X x + a • W x
   have hline : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
-      (fun z : ℝ × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)) :=
-    hv ▸ hX.add_smul_param hW
+      (fun z : ℝ × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)) := hX.add_smul_param hW
   have hline1 := hline.of_le (m := 1) (by simp)
-  have hv0 : v 0 = ⇑X := by ext x; simp [hv]
-  have hvX : ∀ x ∈ KL, ∀ a s, v a (flowOf X s x) = X (flowOf X s x) := by
-    intro x hx a s
+  have hv0 : v 0 = ⇑X := by ext x; simp [v]
+  have hvX (x) (hx : x ∈ KL) (a s) : v a (flowOf X s x) = X (flowOf X s x) := by
     obtain ⟨τ, hτ, hτper, -, -⟩ := id hx
-    simp [hv, hWorb x hx τ hτ hτper s]
+    simp [v, hWorb x hx τ hτ hτper s]
   have hiso := eventually_exists_flowOf_eq_of_isNondegenerateWindow hline1 hK hL hL0
     (by rwa [hv0]) (by rw [hv0]; exact fun x t ht hp hm hxL ↦ hvX x ⟨t, ht, hp, hm, hxL⟩)
   rw [hv0] at hiso
   let Wsec : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ := ⟨W, hW.of_le (by simp)⟩
-  have hva (a : ℝ) : v a = ⇑(X + a • Wsec) := by ext x; simp [hv, Wsec]
+  have hva (a : ℝ) : v a = ⇑(X + a • Wsec) := by ext x; simp [v, Wsec]
   have hcont : Continuous fun a : ℝ ↦ X + a • Wsec :=
     continuous_frameTopology_of_contMDiff e U hU <| (hline.of_le (by simp)).congr fun _ ↦ by
       rw [← hva]
@@ -494,9 +495,10 @@ private theorem exists_smooth_isNondegenerateWindow_two_mul (hK : IsCompact K)
   let := frameTopology (I := I) (n := k) e U hU
   intro 𝒰 h𝒰
   obtain ⟨S, hS, hSv, hdeg⟩ := exists_isCompact_leastPeriod (hY.of_le (by simp)) hK hL hcov
-  obtain ⟨n, W, hW, -, U', hU', hdense⟩ :=
-    exists_dense_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact hY hS hSv
-      (N := univ) univ_mem
+  obtain ⟨n, W, hW, -, U', hU', -, hdense⟩ :=
+    exists_dense_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact
+      (hY.of_le (by simp)) hY.contMDiffOn hS
+      (fun z hz ↦ ⟨(hSv z hz).1, (hSv z hz).2.1, (hSv z hz).2.2.2⟩) univ_mem (N := univ) univ_mem
   rw [isCompact_singleton.nhdsSet_prod_eq hS, nhdsSet_singleton] at hU'
   obtain ⟨B, hB, V, hV, hBV⟩ := mem_prod_iff.1 hU'
   have hSV : S ⊆ interior V := subset_interior_iff_mem_nhdsSet.2 hV
@@ -532,9 +534,7 @@ private theorem exists_smooth_isNondegenerateWindow_two_mul (hK : IsCompact K)
   · -- Near the degenerate orbits of `Y`, the parameter `w` is generic.
     obtain ⟨g, hg, hgv⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I)
       (ne_zero_of_mem_of_subset_zeroSectionCompl hL0 hxL) 1
-    exact ⟨g, hg, hgv, hwD t x (hBV ⟨hwB, interior_subset htx⟩)
-      (mem_flowDomain_of_mapsTo (hfam1.apply_param (v := fun (w : Fin n → E) y ↦ Y y + W y w) w)
-        hK ht.1.le hmaps) hper g hg hgv⟩
+    exact ⟨g, hg, hgv, hwD t x (hBV ⟨hwB, interior_subset htx⟩) hper g hg hgv⟩
   · exact hwQ x t ht hper hmaps hxL htx
 
 /-- **Doubling the period bound.** A smooth vector field whose closed orbits of return time at most

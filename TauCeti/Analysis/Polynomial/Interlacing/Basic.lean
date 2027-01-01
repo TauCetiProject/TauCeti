@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Splits
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Order.Fin.Interlacing
 import Mathlib.Analysis.Polynomial.Order
-import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.Data.List.GetD
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Algebra.Polynomial.Splits
-import TauCeti.Data.Multiset.CountLE
+import TauCeti.Algebra.Polynomial.XPow.SubC
+import TauCeti.Data.List.TakeDrop
+import TauCeti.Data.Multiset.Count.LE
 import TauCeti.Topology.Algebra.Polynomial.Root.Isolated
 
 /-!
@@ -38,7 +41,8 @@ A family `f : ι → ℝ[X]` is *commonly interlaced* (`TauCeti.CommonlyInterlac
 splits over `ℝ` and, for all members `f i`, `f i'` and every `j` with `j + 1 < natDegree (f i)`,
 the `(j + 2)`-nd largest root of `f i` is at most the `(j + 1)`-st largest root of `f i'`. For
 real-rooted polynomials of one degree `n`, this says that the largest roots of all members lie in
-one interval, the second largest roots in the next interval below it, and so on. Marcus, Spielman
+one interval, the second largest roots in the next interval below it, and so on. The degrees are
+not required to agree; a root that `f i'` does not have is read as `0`. Marcus, Spielman
 and Srivastava define common interlacing as the existence of one polynomial of degree `n - 1`
 interlacing every member, and remark that for real-rooted polynomials of degree `n` this is the
 condition used here.
@@ -57,6 +61,9 @@ Only the comparison of second largest roots with largest roots enters the proof.
 
 ## Main results
 
+* `Polynomial.sortedRoots_list_prod_X_sub_C`: the sorted roots of a product of linear factors.
+* `Polynomial.sortedRoots_X_sq_sub_C`: the sorted roots of `X² - a` for `a ≥ 0` are `√a, -√a`.
+* `Polynomial.Splits.aeval_eq_prod_sortedRoots_getD`: evaluate via the sorted roots.
 * `Polynomial.lt_countP_roots_iff_le_sortedRoots_getD`: the sorted roots through root counts.
 * `Polynomial.exists_Icc_forall_mem_roots_eq`: a point has a closed interval around it, with
   endpoints that are not roots, containing no other root of a nonzero polynomial.
@@ -105,6 +112,21 @@ theorem mem_sortedRoots : x ∈ p.sortedRoots ↔ x ∈ p.roots :=
 theorem length_sortedRoots (p : ℝ[X]) : p.sortedRoots.length = p.roots.card :=
   Multiset.length_sort _
 
+/-- Evaluate a split real polynomial in a commutative real algebra by multiplying the linear
+factors in nonincreasing order of their roots, with multiplicity. -/
+theorem Splits.aeval_eq_prod_sortedRoots_getD {A : Type*} [CommRing A] [Algebra ℝ A]
+    {f : ℝ[X]} (hf : f.Splits) (z : A) :
+    aeval z f = algebraMap ℝ A f.leadingCoeff *
+      ∏ j ∈ range f.natDegree, (z - algebraMap ℝ A (f.sortedRoots.getD j 0)) := by
+  have hlen : f.sortedRoots.length = f.natDegree := by
+    rw [length_sortedRoots, hf.natDegree_eq_card_roots]
+  rw [aeval_def, hf.eval₂_eq_prod_roots, ← coe_sortedRoots]
+  simp only [Multiset.map_coe, Multiset.prod_coe]
+  rw [← Fin.prod_univ_fun_getElem, ← hlen, prod_range]
+  congr 1
+  refine prod_congr rfl fun i _ ↦ ?_
+  simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem i.isLt]
+
 /-- The sorted roots of `p` are in nonincreasing order. -/
 theorem pairwise_sortedRoots (p : ℝ[X]) : p.sortedRoots.Pairwise (· ≥ ·) :=
   Multiset.pairwise_sort _ _
@@ -117,6 +139,20 @@ theorem sortedRoots_eq_iff {l : List ℝ} :
   refine List.Perm.eq_of_pairwise (fun a b _ _ hab hba ↦ le_antisymm hba hab)
     (pairwise_sortedRoots p) hl ?_
   rw [← Multiset.coe_eq_coe, hlp, coe_sortedRoots]
+
+/-- The product of the linear factors `X - a` over a nonincreasing list `l` of reals has sorted
+roots `l`. -/
+theorem sortedRoots_list_prod_X_sub_C {l : List ℝ} (hl : l.Pairwise (· ≥ ·)) :
+    (l.map fun a ↦ X - C a).prod.sortedRoots = l := by
+  rw [sortedRoots_eq_iff, ← Multiset.prod_coe, ← Multiset.map_coe, roots_multiset_prod_X_sub_C]
+  exact ⟨hl, rfl⟩
+
+/-- The sorted roots of `X² - a`, for a real number `a ≥ 0`, are `√a, -√a`. -/
+theorem sortedRoots_X_sq_sub_C {a : ℝ} (ha : 0 ≤ a) :
+    (X ^ 2 - C a).sortedRoots = [√a, -√a] := by
+  rw [← sortedRoots_list_prod_X_sub_C (l := [√a, -√a]) (by simp [Real.sqrt_nonneg]),
+    X_pow_two_sub_C_eq_mul (Real.sq_sqrt ha)]
+  simp
 
 /-- Within range, each entry of `p.sortedRoots` is at most the one before it. -/
 theorem sortedRoots_getD_succ_le_getD {j : ℕ} (hj : j + 1 < p.sortedRoots.length) :
@@ -175,10 +211,10 @@ root `p.sortedRoots.getD j 0` is at least `a`. -/
 theorem lt_countP_roots_iff_le_sortedRoots_getD {j : ℕ} (hj : j < p.roots.card) (a : ℝ) :
     j < p.roots.countP (a ≤ ·) ↔ a ≤ p.sortedRoots.getD j 0 := by
   have hj' : j < p.sortedRoots.length := by rwa [length_sortedRoots]
-  rw [← card_filter_le_get_sortedRoots, List.getD_eq_getElem?_getD,
-    List.getElem?_eq_getElem hj', Option.getD_some]
-  exact Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := ⟨j, hj'⟩)
-    (pairwise_sortedRoots p).sortedGE.antitone_get
+  have hp : p.sortedRoots.Pairwise fun x y => decide (a ≤ y) → decide (a ≤ x) :=
+    (pairwise_sortedRoots p).imp fun hxy hy => by simpa using (of_decide_eq_true hy).trans hxy
+  rw [← coe_sortedRoots, Multiset.coe_countP, List.getD_eq_getElem _ _ hj',
+    List.lt_countP_iff_getElem hp hj', decide_eq_true_iff]
 
 /-- **An isolating interval.** A point `x₀` has a closed interval `[c₁, c₂]` around it whose
 endpoints are not roots of a nonzero polynomial `p` and which contains no root of `p` other than
@@ -241,7 +277,12 @@ open Polynomial
 for all members `f i`, `f i'` and every `j` with `j + 1 < natDegree (f i)`, the `(j + 2)`-nd
 largest root of `f i` is at most the `(j + 1)`-st largest root of `f i'`. For real-rooted
 polynomials of one degree, this says that the `(j + 1)`-st largest roots of all members lie in
-an interval that lies above the `(j + 2)`-nd largest roots of all members. -/
+an interval that lies above the `(j + 2)`-nd largest roots of all members.
+
+The degrees are not required to agree. When `f i'` has at most `j` roots, its missing `(j + 1)`-st
+largest root is read as `0`, the default value in `List.getD`. The property is then not invariant
+under translating the variable: the family consisting of `(X - c) ^ 3` and `X - c` is commonly
+interlaced exactly when `c ≤ 0`. When all members have the same degree, no root is missing. -/
 def CommonlyInterlaced {ι : Type*} (f : ι → ℝ[X]) : Prop :=
   (∀ i, (f i).Splits) ∧
     ∀ i i' (j : ℕ), j + 1 < (f i).natDegree →
@@ -260,7 +301,7 @@ theorem CommonlyInterlaced.splits (hf : CommonlyInterlaced f) (i : ι) : (f i).S
   hf.1 i
 
 /-- In a commonly interlaced family, the `(j + 2)`-nd largest root of one member is at most the
-`(j + 1)`-st largest root of every member. -/
+`(j + 1)`-st largest root of every member, read as `0` when that member has at most `j` roots. -/
 theorem CommonlyInterlaced.sortedRoots_getD_succ_le (hf : CommonlyInterlaced f) {j : ℕ}
     (i i' : ι) (hj : j + 1 < (f i).natDegree) :
     (f i).sortedRoots.getD (j + 1) 0 ≤ (f i').sortedRoots.getD j 0 :=

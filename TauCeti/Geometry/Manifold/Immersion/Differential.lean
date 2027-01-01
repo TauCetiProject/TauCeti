@@ -8,13 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.Immersion.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Prod
 public import TauCeti.Geometry.Manifold.ContMDiff.Atlas
-public import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
+import TauCeti.Geometry.Manifold.NormalForm.Immersion
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
@@ -25,16 +23,13 @@ its derivative has the local normal form of an immersion. The map need only be `
 an open neighbourhood, with `1 ≤ n`. This turns a differential splitting into
 actual slice charts, as needed to extend data from the image of an embedded map.
 
-The construction adds a closed complement to the source and applies the inverse
-function theorem to the resulting map. It uses Mathlib's
-`ContinuousLinearMap.HasLeftInverse.complement` and
-`ContinuousLinearMap.coprodSubtypeLEquivOfIsCompl`, and Tau Ceti's smooth inverse
-function theorem on an open neighbourhood.
-
-The same criterion holds for maps between manifolds without boundary. A normal form of a map read
-in the preferred extended charts is carried back to the manifolds by composing its charts with the
-preferred charts (`Manifold.IsImmersionAtOfComplement.of_writtenInExtChartAt`); on a boundaryless
-model the manifold derivative is the derivative of the map read in these charts. So, for a
+The same criterion holds for maps between manifolds without boundary
+(`ContMDiffOn.isImmersionAt_of_hasLeftInverse_mfderiv`). Both are read off from the normal form of
+smooth maps: the range of a derivative with a left inverse has a closed complement, and
+normal-form charts exhibit the map as an immersion with that complement
+(`ContMDiffOn.isImmersionAtOfComplement_of_isTopCompl`). An immersion normal form of a map read in
+the preferred extended charts is also one of the map itself
+(`Manifold.IsImmersionAtOfComplement.of_writtenInExtChartAt`). So, for a
 finite-dimensional target model, a smooth map with injective differential everywhere is an
 immersion (`ContMDiff.isImmersion_of_injective_mfderiv`). A parameter-preserving map
 `(p, x) ↦ (p, G (p, x))` is then an immersion at every point where its slice `x ↦ G (p, x)` is
@@ -83,50 +78,15 @@ theorem ContDiffOn.isImmersionAt_of_hasLeftInverse
     (hf : ContDiffOn 𝕜 n f s) (hs : IsOpen s) (hx : x ∈ s) (hn : 1 ≤ n)
     (hdf : (fderiv 𝕜 f x).HasLeftInverse) :
     IsImmersionAt 𝓘(𝕜, E) 𝓘(𝕜, F) n f x := by
-  -- `E` is complete, as a retract of `F` through the derivative and its left inverse.
-  have : CompleteSpace E := hdf.completeSpace
-  -- Adjoin the closed complement so that the augmented derivative is invertible.
-  let G := hdf.complement
-  have : CompleteSpace G := hdf.isClosed_complement.completeSpace_coe
-  let e : (E × G) ≃L[𝕜] F :=
-    (fderiv 𝕜 f x).coprodSubtypeLEquivOfIsCompl hdf.isCompl_complement
-      (LinearMap.ker_eq_bot.mpr hdf.injective)
-  let g : E × G → F := fun p => f p.1 + (p.2 : F)
-  let t : Set (E × G) := Prod.fst ⁻¹' s
-  have ht : IsOpen t := hs.preimage continuous_fst
-  have hg : ContDiffOn 𝕜 n g t :=
-    (hf.comp contDiffOn_fst (fun _ hp => hp)).add
-      (G.subtypeL.contDiff.comp contDiff_snd).contDiffOn
-  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
-  have hderiv : HasFDerivAt g (e : (E × G) →L[𝕜] F) (x, 0) :=
-    (((hf.contDiffAt (hs.mem_nhds hx)).differentiableAt hn0).hasFDerivAt.comp_fst_add_comp_snd
-      G.subtypeL.hasFDerivAt).congr_fderiv
-      (ContinuousLinearMap.coe_coprodSubtypeLEquivOfIsCompl _ _ _).symm
-  obtain ⟨Θ, hΘ, hxΘ, hsub, hinv⟩ :=
-    TauCeti.ContDiffOn.exists_openPartialHomeomorph hg ht hx hn hderiv.fderiv.symm
-  have hforward : ContDiffOn 𝕜 n Θ Θ.source := hΘ ▸ hg.mono hsub
-  -- The inverse chart straightens the image; the source chart restricts the identity.
-  let ψ := Θ.symm.transHomeomorph e.toHomeomorph
-  let u : Set E := (fun y => (y, (0 : G))) ⁻¹' Θ.source
-  have hu : IsOpen u := Θ.open_source.preimage (continuous_id.prodMk continuous_const)
-  let φ := (OpenPartialHomeomorph.refl E).restrOpen u hu
-  have hφsource : φ.source = u := by simp [φ]
-  have hφtarget : (φ.extend 𝓘(𝕜, E)).target = u := by simp [φ, mfld_simps]
-  have hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(𝕜, F) n F := by
-    apply ψ.mem_maximalAtlas_of_contMDiffOn
-    · exact contMDiffOn_iff_contDiffOn.mpr (e.contDiff.comp_contDiffOn hinv)
-    · exact contMDiffOn_iff_contDiffOn.mpr
-        (hforward.comp e.symm.contDiff.contDiffOn (fun _ hy => hy))
-  refine IsImmersionAt.mk_of_charts e φ ψ (hφsource.symm ▸ hxΘ) ?_
-    (φ.mem_maximalAtlas_of_contMDiffOn contMDiffOn_id contMDiffOn_id) hψ ?_ ?_
-  · have h := Θ.map_source hxΘ
-    simpa [ψ, hΘ, g] using h
-  · intro y hy
-    have h := Θ.map_source (hφsource ▸ hy)
-    simpa [φ, ψ, hΘ, g] using h
-  · intro y hy
-    have h := Θ.left_inv (hφtarget ▸ hy)
-    simpa [φ, ψ, hΘ, g, mfld_simps] using congrArg e h
+  -- `mfderiv_eq_fderiv` only inserts the identifications of the tangent spaces with `E` and `F`.
+  have hdf' : (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) f x).HasLeftInverse := by
+    rw [mfderiv_eq_fderiv]
+    exact hdf
+  -- Normal-form charts realise any closed complement of the range as the complement of an
+  -- immersion.
+  obtain ⟨Q, hQ⟩ : ∃ Q : Submodule 𝕜 F, (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) f x).range.IsTopCompl Q :=
+    hdf'.closedComplemented_range.exists_isTopCompl
+  exact (hf.contMDiffOn.isImmersionAtOfComplement_of_isTopCompl hs hx hn hdf' hQ.symm).isImmersionAt
 
 /-- For a `C^n` map on an open subset of a normed space with values in a Banach space, the
 immersion normal form is equivalent to the derivative having a continuous linear left inverse. -/
@@ -230,26 +190,11 @@ theorem ContMDiffOn.isImmersionAt_of_hasLeftInverse_mfderiv
     (hf : ContMDiffOn I J n f s) (hs : IsOpen s) (hx : x ∈ s) (hn : 1 ≤ n)
     (hdf : (mfderiv I J f x).HasLeftInverse) :
     IsImmersionAt I J n f x := by
-  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
-  have hfx : ContMDiffAt I J n f x := hf.contMDiffAt (hs.mem_nhds hx)
-  -- Read `f` in the preferred extended charts, on an open set around the chart image of `x`.
-  let t := (extChartAt I x).target ∩
-    (extChartAt I x).symm ⁻¹' (s ∩ f ⁻¹' (extChartAt J (f x)).source)
-  have ht : IsOpen t :=
-    (continuousOn_extChartAt_symm x).isOpen_inter_preimage (isOpen_extChartAt_target x)
-      (hf.continuousOn.isOpen_inter_preimage hs (isOpen_extChartAt_source (f x)))
-  have hxt : extChartAt I x x ∈ t := by
-    refine ⟨mem_extChartAt_target x, ?_⟩
-    simp [hx]
-  have hft : ContDiffOn 𝕜 n (writtenInExtChartAt I J x f) t :=
-    (contMDiffOn_iff.mp hf).2 x (f x)
-  -- On a boundaryless model the manifold derivative is literally the derivative in charts.
-  have hderiv : fderiv 𝕜 (writtenInExtChartAt I J x f) (extChartAt I x x) =
-      mfderiv I J f x := by
-    rw [(hfx.mdifferentiableAt hn0).mfderiv_abuse, I.range_eq_univ, fderivWithin_univ]
-  have h := hft.isImmersionAt_of_hasLeftInverse ht hxt hn (hderiv ▸ hdf)
-  exact (IsImmersionAtOfComplement.of_writtenInExtChartAt hfx.continuousAt
-    h.isImmersionAtOfComplement_complement).isImmersionAt
+  -- The range of the derivative has a closed complement, which normal-form charts realise as the
+  -- complement of an immersion.
+  obtain ⟨Q, hQ⟩ : ∃ Q : Submodule 𝕜 E', (mfderiv I J f x).range.IsTopCompl Q :=
+    hdf.closedComplemented_range.exists_isTopCompl
+  exact (hf.isImmersionAtOfComplement_of_isTopCompl hs hx hn hdf hQ.symm).isImmersionAt
 
 /-- For a `C^n` map on an open subset of a boundaryless manifold, with values in a boundaryless
 manifold, the immersion normal form is equivalent to the manifold derivative having a continuous

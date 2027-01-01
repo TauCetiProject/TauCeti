@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.SerreClass.Localization
+public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSequence
 public import TauCeti.Algebra.Homology.ShortComplex.SerreClass
 public import TauCeti.CategoryTheory.Abelian.SerreClass.BoundedTorsion
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
+import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.SpectralSequence
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.Algebra.Homology.SpectralSequence.FiniteConvergence
 
 /-!
 # Right derived functors modulo Serre classes
@@ -54,6 +57,14 @@ image of `𝓕` there: the functor induced on the isogeny categories by
 `q` denotes the localization functors (`CategoryTheory.Localization.fac`). This induced functor is
 defined degree by degree; it is not yet a derived functor on the isogeny categories.
 
+The hypothesis that every `RⁿF` sends `P` into `Q` can be checked by dimension shifting: for `P`
+closed under cokernels, it holds if `R⁰F` sends `P` into `Q` and every object of `P` embeds into an
+object `Y` of `P` with every `Rⁿ⁺¹F(Y)` in `Q`, for instance with `Y` acyclic
+(`CategoryTheory.Functor.le_inverseImage_rightDerived_of_exists_mono`). It then extends to
+complexes: for `L` bounded below with cohomology in `P`, the complex `RF(L)` has cohomology in `Q`,
+by the hypercohomology spectral sequence `RᵖF(Hᵠ(L)) ⇒ H^{p+q}(RF(L))`
+(`CategoryTheory.Functor.homologyIn_rightDerivedFunctor_obj`).
+
 ## Main results
 
 * `CategoryTheory.Functor.isoModSerre_rightDerived_map`: if `P` is a Serre class and each
@@ -62,11 +73,18 @@ defined degree by degree; it is not yet a derived functor on the isogeny categor
   morphism, with hypotheses on its kernel and cokernel.
 * `CategoryTheory.Functor.prop_rightDerived_obj_of_hasFiniteFlag_cokernel`: a condition on the
   objects `V_ν` passes to subobjects `L_ν` whose cokernels are filtered by the `L_ν'`.
+* `CategoryTheory.Functor.isoModSerre_rightDerived_map_of_hasFiniteFlag`: for such families, a
+  morphism whose kernel and cokernel are filtered by the `L_ν` becomes an isomorphism modulo `Q`.
 * `CategoryTheory.Functor.isoModSerre_isInvertedBy_rightDerived_comp`: if `P` is a Serre class and
   each `RⁿF` maps `P` into `Q`, then `RⁿF ⋙ L` inverts the isomorphisms modulo `P` for any functor
   `L` inverting the isomorphisms modulo `Q`, such as a localization of `D` at `Q`.
 * `CategoryTheory.Functor.isoModSerre_isBoundedTorsion_rightDerived_map`: right derived functors
   preserve isomorphisms up to bounded torsion.
+* `CategoryTheory.Functor.le_inverseImage_rightDerived_of_exists_mono`: a condition for every
+  `RⁿF` to send `P` into `Q`, by dimension shifting.
+* `CategoryTheory.Functor.homologyIn_rightDerivedFunctor_obj`: if every `RⁿF` sends `P` into `Q`,
+  then `RF` sends bounded below complexes with cohomology in `P` to complexes with cohomology
+  in `Q`.
 
 ## References
 
@@ -78,7 +96,7 @@ defined degree by degree; it is not yet a derived functor on the isogeny categor
 
 public section
 
-open CategoryTheory Limits ObjectProperty
+open CategoryTheory Limits ObjectProperty DerivedCategory Triangulated
 
 namespace CategoryTheory.Functor
 
@@ -110,6 +128,22 @@ theorem prop_rightDerived_obj_of_hasFiniteFlag_cokernel {N : Type*} {L V : N →
       exact fun ν' ↦ (Q.prop_inverseImage_iff (F.rightDerived n) _).mpr (ih ν')
     have hS := TauCeti.cokernelSequence_shortExact (f ν)
     exact Q.prop_X₂_of_exact (F.rightDerived_exact₁ hS n (n + 1) rfl) hc (hV ν (n + 1))
+
+/-- **Dimension shifting modulo a Serre class.** Let `P` be a class of objects closed under
+cokernels which `R⁰F` sends into a Serre class `Q`. If every object of `P` embeds into an object
+`Y` of `P` such that every `Rⁿ⁺¹F(Y)` is in `Q`, then every `RⁿF` sends `P` into `Q`. -/
+theorem le_inverseImage_rightDerived_of_exists_mono {P : ObjectProperty C}
+    [P.IsClosedUnderCokernels] (h₀ : P ≤ Q.inverseImage (F.rightDerived 0))
+    (h : ∀ X, P X → ∃ (Y : C) (f : X ⟶ Y), Mono f ∧ P Y ∧ ∀ n, Q ((F.rightDerived (n + 1)).obj Y))
+    (n : ℕ) : P ≤ Q.inverseImage (F.rightDerived n) := by
+  choose Y f _ hY hYn using fun X : {X // P X} ↦ h X.val X.property
+  -- The cokernel of `f X` is again a member of the family, so it has a flag with one step.
+  refine fun X hX ↦ F.prop_rightDerived_obj_of_hasFiniteFlag_cokernel (L := Subtype.val) f
+    (fun X ↦ .of_label _ Subtype.val ⟨_, P.prop_cokernel (f X) X.property (hY X)⟩)
+    (fun X n ↦ ?_) ⟨X, hX⟩ n
+  cases n with
+  | zero => exact h₀ _ (hY X)
+  | succ n => exact hYn X n
 
 /-- The case of an epimorphism `g`: the kernel and cokernel of `RⁿF(g)` are a quotient of
 `RⁿF(ker g)` and a subobject of `Rⁿ⁺¹F(ker g)`. -/
@@ -144,6 +178,35 @@ theorem isoModSerre_rightDerived_map_of_kernel_cokernel {X Y : C} {φ : X ⟶ Y}
       (fun m ↦ Q.prop_of_iso ((F.rightDerived m).mapIso (kernelFactorThruImage φ)).symm (hk m)) n)
     (F.isoModSerre_rightDerived_map_of_mono _
       (fun m ↦ Q.prop_of_iso ((F.rightDerived m).mapIso (cokernelImageι φ)).symm (hc m)) n)
+
+/-- Let `L_ν ⟶ V_ν` be monomorphisms whose cokernels have finite flags with factors among the
+`L_ν'`, and let `φ` be a morphism whose kernel and cokernel have such flags. If every `RⁿF` sends
+every `V_ν` into a Serre class `Q`, then every `RⁿF` sends `φ` to an isomorphism modulo `Q`.
+
+In the proof of the strong linkage principle, `F` is the induction from a minimal parabolic to the
+group, `φ` is the map between the two rank-one cohomology modules of the weights `s · μ` and `μ`,
+and `ν` runs over the weights that are dominant for the parabolic, strongly linked to `μ` by
+reflections in its simple root, and different from `μ`. For these `ν`, `V_ν` is the module induced
+from the Borel and `L_ν` is its simple submodule. -/
+theorem isoModSerre_rightDerived_map_of_hasFiniteFlag {N : Type*} {L V : N → C}
+    (f : ∀ ν, L ν ⟶ V ν) [∀ ν, Mono (f ν)]
+    (hf : ∀ ν, (TauCeti.ExactStructure.abelian C).hasFiniteFlag
+      (ObjectProperty.ofObj L).isoClosure (Limits.cokernel (f ν)))
+    (hV : ∀ ν n, Q ((F.rightDerived n).obj (V ν))) {X Y : C} {φ : X ⟶ Y}
+    (hk : (TauCeti.ExactStructure.abelian C).hasFiniteFlag
+      (ObjectProperty.ofObj L).isoClosure (Limits.kernel φ))
+    (hc : (TauCeti.ExactStructure.abelian C).hasFiniteFlag
+      (ObjectProperty.ofObj L).isoClosure (Limits.cokernel φ)) (n : ℕ) :
+    Q.isoModSerre ((F.rightDerived n).map φ) := by
+  have h (m : ℕ) : (TauCeti.ExactStructure.abelian C).hasFiniteFlag
+      (ObjectProperty.ofObj L).isoClosure ≤ Q.inverseImage (F.rightDerived m) := by
+    refine TauCeti.ExactStructure.hasFiniteFlag_le_of_isClosedUnderExtensions ?_
+    rw [isoClosure_le_iff, ofObj_le_iff]
+    exact fun ν ↦ (Q.prop_inverseImage_iff (F.rightDerived m) _).mpr
+      (F.prop_rightDerived_obj_of_hasFiniteFlag_cokernel f hf hV ν m)
+  exact F.isoModSerre_rightDerived_map_of_kernel_cokernel
+    (fun m ↦ (Q.prop_inverseImage_iff (F.rightDerived m) _).mp (h m _ hk))
+    (fun m ↦ (Q.prop_inverseImage_iff (F.rightDerived m) _).mp (h m _ hc)) n
 
 section
 
@@ -180,5 +243,42 @@ theorem isoModSerre_isBoundedTorsion_rightDerived_map {X Y : C} {φ : X ⟶ Y}
     (hφ : (isBoundedTorsion C).isoModSerre φ) (n : ℕ) :
     (isBoundedTorsion D).isoModSerre ((F.rightDerived n).map φ) :=
   F.isoModSerre_rightDerived_map (fun n ↦ isBoundedTorsion_le_inverseImage (F.rightDerived n)) hφ n
+
+section Complex
+
+universe w w' v v' u u'
+
+variable {C : Type u} [Category.{v} C] [Abelian C] {D : Type u'} [Category.{v'} D] [Abelian D]
+  [HasDerivedCategory.{w} C] [HasDerivedCategory.{w'} D] [EnoughInjectives C]
+  [TauCeti.HasKInjectiveResolutions C] (F : C ⥤ D) [F.Additive]
+  {Q : ObjectProperty D} [Q.IsSerreClass]
+
+/-- **Right derived functors of bounded below complexes modulo a Serre class.** If every `RⁿF` sends
+the objects of `P` into a Serre class `Q`, then `RF` sends a bounded below complex with cohomology
+in `P` to a complex with cohomology in `Q`. -/
+theorem homologyIn_rightDerivedFunctor_obj {P : ObjectProperty C}
+    (hF : ∀ n, P ≤ Q.inverseImage (F.rightDerived n)) {L : DerivedCategory C} (a : ℤ) [L.IsGE a]
+    (hL : homologyIn P L) : homologyIn Q (F.rightDerivedFunctor.obj L) := by
+  -- In the hypercohomology spectral sequence `RᵖF(Hᵠ(L)) ⇒ H^{p+q}(RF(L))` every total degree has
+  -- finitely many nonzero terms, all in `Q`.
+  refine (homologyIn_iff _).2 fun n ↦ ?_
+  refine Q.prop_of_iso (F.rightHyperderivedSpectralObjectAbutmentIso L n) ?_
+  refine (F.rightHyperderivedSpectralSequenceStrongConvergence L a).toConvergence
+    |>.prop_abutment_of_bounded_support_cohomological
+      (Set.mem_univ n) (r := 2) le_rfl Q (a := 0) (b := a) ?_ ?_
+  · rintro ⟨p, q⟩ - hpq
+    by_cases hp : p < 0
+    · exact TStructure.t
+        |>.isZero_mapHomologicalFunctor_spectralObject_spectralSequence_page_two_X_of_add_le
+          _ F.isZero_homologyFunctor_zero_rightDerivedFunctor_obj_of_isGE L (by lia) q
+    · obtain ⟨p, rfl⟩ := Int.eq_ofNat_of_zero_le (not_lt.1 hp)
+      exact ((F.rightDerived p).map_isZero (L.isZero_of_isGE a q (hpq.resolve_left hp))).of_iso
+        (F.rightHyperderivedSpectralSequenceSecondPageXIso L p q)
+  · rintro ⟨p, q⟩ - hp -
+    obtain ⟨p, rfl⟩ := Int.eq_ofNat_of_zero_le hp
+    exact Q.prop_of_iso (F.rightHyperderivedSpectralSequenceSecondPageXIso L p q).symm
+      (hF p _ ((homologyIn_iff L).1 hL q))
+
+end Complex
 
 end CategoryTheory.Functor

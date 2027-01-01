@@ -7,11 +7,10 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.MatrixReciprocity.Basic
 import TauCeti.Algebra.QuadraticAlgebra.PeriodMatrix
+import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.MatrixReciprocity.Frobenius
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RootsOfUnity
-import TauCeti.NumberTheory.NumberField.Global.RayClass.PurelyFinite
 import TauCeti.NumberTheory.NumberField.TotallyPositive
-import TauCeti.NumberTheory.QuadraticOrder.Reduction
-import TauCeti.RingTheory.Ideal.Quotient.Coprime
+import TauCeti.RingTheory.Ideal.Quotient.Representative
 
 /-!
 # Multiplication matrices act on roots of unity through their determinant
@@ -61,41 +60,24 @@ theorem periodMatrixArtinHom_apply_of_pow_eq_one [IsTotallyComplex K] {a b : ℤ
     {ζ : rayClassField (Modulus.spanNat K N)} (hζ : ζ ^ N = 1) :
     periodMatrixArtinHom e N M ζ =
       ζ ^ ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)).det.val := by
-  set u := (unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N).symm M
   -- A nonzero integral lift `x` of the residue unit with multiplication matrix `M`.
-  obtain ⟨x, hx0, hx⟩ : ∃ x : 𝓞 K, x ≠ 0 ∧
-      Ideal.Quotient.mk (Ideal.span {(N : 𝓞 K)}) x = u := by
-    obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (u : 𝓞 K ⧸ Ideal.span {(N : 𝓞 K)})
-    by_cases h0 : x = 0
-    · refine ⟨N, Nat.cast_ne_zero.mpr (NeZero.ne N), ?_⟩
-      rw [← hx, h0, Ideal.Quotient.eq, sub_zero]
-      exact Ideal.mem_span_singleton_self _
-    · exact ⟨x, h0, hx⟩
-  have hJ : Ideal.span {x} ∈ integralIdealsPrimeTo (Modulus.spanNat K N) :=
-    Modulus.mem_integralIdealsPrimeTo.mpr (Modulus.isCoprimeTo_iff_sup_eq_top.mpr
-      ⟨mt Ideal.span_singleton_eq_bot.mp hx0, Ideal.Quotient.isUnit_mk_iff.mp (hx ▸ u.isUnit)⟩)
-  -- `σ_M` is the Artin symbol of `(x)`, which raises roots of unity to the power `𝔑(x)`.
-  have hσ : periodMatrixArtinHom e N M ζ =
-      rayClassArtinEquiv (Modulus.spanNat K N) (idealClass _ ⟨_, hJ⟩) ζ := by
-    rw [periodMatrixArtinHom_apply, periodMatrixQuotientArtinEquiv_mk_apply,
-      idealClass_eq_residueRayClass_of_infinitePart_eq_empty (Modulus.spanNat_infinitePart N)
-        rfl hx]
-  rw [hσ, rayClassArtinEquiv_idealClass_apply_of_pow_eq_one (Modulus.spanNat_finitePart N).le _ hζ]
+  obtain ⟨x, hx0, hx⟩ := Ideal.Quotient.exists_ne_zero_mk_eq
+    (mt Ideal.span_singleton_eq_bot.mp (Nat.cast_ne_zero.mpr (NeZero.ne N)))
+    ((unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N).symm M : 𝓞 K ⧸ Ideal.span {(N : 𝓞 K)})
   -- `M` is the reduction modulo `N` of the multiplication matrix of `e x`.
-  have hM : ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) =
-      (e x).periodMulMatrix.map (Int.castRingHom (ZMod N)) := by
-    have hu : M = unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N u :=
-      ((unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N).apply_symm_apply M).symm
-    simpa [hu, coe_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv, coe_periodUnitMatrix, ← hx,
-      Ideal.quotientEquiv_apply, quotientSpanNatCastEquiv_mk] using
-      periodMulMatrix_mapRingHom (Int.castRingHom (ZMod N)) (e x)
+  have hM := (mk_eq_coe_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_symm_iff e N x M).mp hx
+  have hJ := span_singleton_mem_integralIdealsPrimeTo_spanNat_of_periodMulMatrix_eq e N hx0 hM
+  -- `σ_M` is the Artin symbol of `(x)`, which raises roots of unity to the power `𝔑(x)`.
+  rw [← AlgEquiv.restrictScalars_apply K,
+    restrictScalars_periodMatrixArtinHom_eq_rayClassArtinEquiv_idealClass e N hM hJ,
+    rayClassArtinEquiv_idealClass_apply_of_pow_eq_one (Modulus.spanNat_finitePart N).le _ hζ]
   -- So `det M` is the reduction of `N(e x) = N(x) = 𝔑(x)`.
   have hnorm : (e x).periodMulMatrix.det = Algebra.norm ℤ x := by
     rw [det_periodMulMatrix, ← Algebra.norm_quadraticAlgebra_apply, ← e.coe_toIntAlgEquiv,
       Algebra.norm_eq_of_algEquiv]
   have hdet : ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)).det =
       (Ideal.absNorm (Ideal.span {x}) : ZMod N) := by
-    rw [hM, ← RingHom.mapMatrix_apply, ← RingHom.map_det, hnorm,
+    rw [← hM, ← RingHom.mapMatrix_apply, ← RingHom.map_det, hnorm,
       ← RingOfIntegers.natCast_absNorm_span_singleton_of_isTotallyComplex]
     simp
   rw [hdet, ZMod.val_natCast, ← pow_eq_pow_mod _ hζ]

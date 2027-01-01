@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
@@ -19,6 +20,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -66,6 +68,8 @@ function by a function of temperate growth multiplies the function pointwise
   `∫ φ • u` is `∫ ⟪conj φ, u⟫` in the inner product of `ℂ`.
 * `MeasureTheory.Lp.toTemperedDistribution_apply_eq_inner`: for `u ∈ L²`, the pairing `∫ φ • u`
   is the `L²` inner product `⟪conj φ, u⟫`.
+* `SchwartzMap.inner_toLp_postcompCLM_toSpanSingleton`: the `L²` inner product of `x ↦ ψ x • v` with
+  `g` is the inner product of `v` with the value of the distribution `g` at `conj ψ`.
 * `MeasureTheory.Lp.toTemperedDistribution_injective`: an `Lᵖ` function is determined by its
   tempered distribution.
 * `MeasureTheory.Lp.exists_seq_forall_eq_zero_of_forall_toTemperedDistribution_apply_eq_zero`:
@@ -103,6 +107,11 @@ function by a function of temperate growth multiplies the function pointwise
   an `L¹` function `v` agrees almost everywhere with `𝓕⁻ v`.
 * `MeasureTheory.Lp.eq_fourierInv_of_ae_eq`: every continuous representative of such a function
   is `𝓕⁻ v`.
+* `MeasureTheory.Lp.toTemperedDistribution_eq_fourierInv`: conversely, the tempered distribution of
+  an `Lᵖ` function that agrees almost everywhere with `𝓕⁻ h`, `h` integrable, is the inverse
+  Fourier transform of that of `h`.
+* `MeasureTheory.Lp.fourierMultiplierCLM_apply_of_ae_eq_fourierInv`: a Fourier multiplier with
+  symbol `σ`, applied to such a function, pairs with `φ` as `∫ (σ * 𝓕⁻ φ) • h`.
 * `MeasureTheory.Lp.smulLeftCLM_toTemperedDistribution_apply`: the product of the tempered
   distribution of an `Lᵖ` function `u` with a function `g` of temperate growth pairs with `φ` as
   `∫ φ • (g • u)`.
@@ -116,6 +125,16 @@ function by a function of temperate growth multiplies the function pointwise
 * `BoundedContinuousFunction.toTemperedDistribution_toLpTop_injective`: for a measure positive on
   open sets, a bounded continuous function is determined by its tempered distribution, which is
   integration against it (`BoundedContinuousFunction.toTemperedDistribution_toLpTop_apply`).
+* `TemperedDistribution.exists_eq_smul_and_norm_le_of_exists_eq_and_mul_norm_le`: a comparison of
+  the weighted norms of two families of `Lᵖ` functions, given as tempered distributions, is a
+  comparison of the norms of the weighted families.
+* `TemperedDistribution.exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico`: maps `Tⱼ`, `j ∈ ℤ`,
+  bounded on `Lᵖ` with norm at most `C 2^{jt}`, applied to a tempered distribution `u` with
+  `Tⱼ u = ∑_{j - L ≤ k < j + L} Tⱼ fₖ` for `Lᵖ` functions `fₖ`, give `Lᵖ` functions whose weighted
+  norms are bounded by window sums of those of the `fₖ`.
+* `lp.ext_toTemperedDistribution` and `lp.toTemperedDistributionPi`: an element of `ℓ^q(ι, Lᵖ)` is
+  determined by the tempered distributions of its entries, which form an injective linear map
+  into sequences of tempered distributions.
 
 ## References
 
@@ -183,6 +202,22 @@ the `L²` inner product `⟪conj φ, u⟫` of `u` with the conjugate of `φ`. -/
 theorem toTemperedDistribution_apply_eq_inner (u : Lp ℂ 2 μ) (φ : 𝓢(E, ℂ)) :
     (u : 𝓢'(E, ℂ)) φ = ⟪(conjCLM φ).toLp 2 μ, u⟫_ℂ := by
   rw [toTemperedDistribution_apply_eq_integral_inner, SchwartzMap.integral_inner_eq_inner_toLp]
+
+open scoped InnerProductSpace in
+/-- The `L²` inner product of the Schwartz function `x ↦ ψ x • v` with `g ∈ L²` is the inner product
+of `v` with the value of the distribution `g` at `conj ψ`. -/
+theorem _root_.SchwartzMap.inner_toLp_postcompCLM_toSpanSingleton {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] [SecondCountableTopology E]
+    {μ : Measure E} [μ.HasTemperateGrowth] (ψ : 𝓢(E, ℂ)) (v : H) (g : Lp H 2 μ) :
+    ⟪(ψ.postcompCLM (.toSpanSingleton ℂ v)).toLp 2 μ, g⟫_ℂ =
+      ⟪v, (g : 𝓢'(E, H)) (conjCLM ψ)⟫_ℂ := by
+  have hint : Integrable (fun x ↦ conjCLM ψ x • g x) μ :=
+    memLp_one_iff_integrable.1 (((conjCLM ψ).memLp 2 two_ne_zero μ).smul (Lp.memLp g))
+  rw [Lp.toTemperedDistribution_apply, ← integral_inner hint, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [(ψ.postcompCLM (.toSpanSingleton ℂ v)).coeFn_toLp two_ne_zero μ] with x hx
+  rw [hx]
+  simp [inner_smul_left, inner_smul_right, conjCLM_apply]
 
 /-- The `Lᵖ` class of a function `f` is, as a tempered distribution, integration against `f`. -/
 @[simp high]
@@ -544,6 +579,33 @@ theorem eq_fourierInv_of_ae_eq {p : ENNReal} [Fact (1 ≤ p)]
   (hg.ae_eq_iff_eq volume (L1.integrable_coeFn v).continuous_fourierInv).1
     (hug.symm.trans (ae_eq_fourierInv_of_fourier_eq h))
 
+/-- **The converse of `ae_eq_fourierInv_of_fourier_eq`.** If `u ∈ Lᵖ` agrees almost everywhere with
+the inverse Fourier transform `𝓕⁻ h` of an integrable function `h`, then the tempered distribution
+of `u` is the inverse Fourier transform of that of `h`. -/
+theorem toTemperedDistribution_eq_fourierInv {p : ENNReal} [Fact (1 ≤ p)]
+    {u : Lp F p (volume : Measure E)} {h : E → F} (hh : Integrable h) (hu : u =ᵐ[volume] 𝓕⁻ h) :
+    (u : 𝓢'(E, F)) = 𝓕⁻ (((memLp_one_iff_integrable.2 hh).toLp h :
+      Lp F 1 (volume : Measure E)) : 𝓢'(E, F)) := by
+  ext φ
+  rw [fourierInv_toTemperedDistribution_apply _ hh (MemLp.coeFn_toLp _),
+    Lp.toTemperedDistribution_apply]
+  exact integral_congr_ae (hu.mono fun x hx ↦ by simp only [hx])
+
+/-- **Fourier multipliers on inverse Fourier transforms of integrable functions.** If `u ∈ Lᵖ`
+agrees almost everywhere with `𝓕⁻ h` for an integrable function `h`, the Fourier multiplier with
+symbol `σ` of temperate growth, applied to `u`, pairs with a Schwartz function `φ` as
+`∫ (σ * 𝓕⁻ φ) • h`. -/
+theorem fourierMultiplierCLM_apply_of_ae_eq_fourierInv {p : ENNReal} [Fact (1 ≤ p)]
+    {u : Lp F p (volume : Measure E)} {h : E → F} (hh : Integrable h) (hu : u =ᵐ[volume] 𝓕⁻ h)
+    {σ : E → ℂ} (hσ : σ.HasTemperateGrowth) (φ : 𝓢(E, ℂ)) :
+    TemperedDistribution.fourierMultiplierCLM F σ (u : 𝓢'(E, F)) φ =
+      ∫ ξ, (σ ξ * 𝓕⁻ φ ξ) • h ξ := by
+  rw [TemperedDistribution.fourierMultiplierCLM_apply, toTemperedDistribution_eq_fourierInv hh hu,
+    FourierTransform.fourier_fourierInv_eq, TemperedDistribution.fourierInv_apply,
+    smulLeftCLM_toTemperedDistribution_apply hσ]
+  refine integral_congr_ae ((memLp_one_iff_integrable.2 hh).coeFn_toLp.mono fun ξ hξ ↦ ?_)
+  simp only [hξ, smul_smul, mul_comm]
+
 end InnerProductSpace
 
 end MeasureTheory.Lp
@@ -636,3 +698,103 @@ theorem toTemperedDistribution_toLpTop_apply {μ : Measure E} [μ.HasTemperateGr
   exact integral_congr_ae ((coeFn_toLpTop (𝕜 := ℂ) μ f).mono fun x hx ↦ by simp only [hx])
 
 end BoundedContinuousFunction
+
+namespace TemperedDistribution
+
+open MeasureTheory
+open scoped ENNReal SchwartzMap
+
+variable {E F : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] {μ : Measure E} [μ.HasTemperateGrowth]
+
+/-- **Moving weights into `Lᵖ` families.** Let `Uₖ`, `k ∈ ι`, and `U'ⱼ`, `j ∈ κ`, be tempered
+distributions, let `wₖ > 0` and `w'ⱼ ≥ 0` be weights, and let each `Bⱼ` be an arbitrary real
+function of a real family indexed by `ι`. Suppose that whenever the `Uₖ` are `Lᵖ` functions `fₖ`,
+the `U'ⱼ` are `Lᵖ` functions `f'ⱼ` with `w'ⱼ ‖f'ⱼ‖_p ≤ Bⱼ (wₖ ‖fₖ‖_p)ₖ`. Then whenever the
+`wₖ Uₖ` are `Lᵖ` functions `vₖ`, the `w'ⱼ U'ⱼ` are `Lᵖ` functions `v'ⱼ` with
+`‖v'ⱼ‖_p ≤ Bⱼ (‖vₖ‖_p)ₖ`. -/
+theorem exists_eq_smul_and_norm_le_of_exists_eq_and_mul_norm_le {ι κ : Type*} {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {w : ι → ℝ} (hw : ∀ k, 0 < w k) {w' : κ → ℝ} (hw' : ∀ j, 0 ≤ w' j)
+    {U : ι → 𝓢'(E, F)} {U' : κ → 𝓢'(E, F)} (B : κ → (ι → ℝ) → ℝ)
+    (h : ∀ f : ι → Lp F p μ, (∀ k, U k = f k) → ∃ f' : κ → Lp F p μ, (∀ j, U' j = f' j) ∧
+      ∀ j, w' j * ‖f' j‖ ≤ B j fun k ↦ w k * ‖f k‖)
+    (v : ι → Lp F p μ) (hv : ∀ k, (v k : 𝓢'(E, F)) = (w k : ℂ) • U k) :
+    ∃ v' : κ → Lp F p μ, (∀ j, (v' j : 𝓢'(E, F)) = (w' j : ℂ) • U' j) ∧
+      ∀ j, ‖v' j‖ ≤ B j fun k ↦ ‖v k‖ := by
+  have hw0 (k : ι) : (w k : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (hw k).ne'
+  have hnorm {c : ℝ} (hc : 0 ≤ c) (g : Lp F p μ) : c * ‖g‖ = ‖(c : ℂ) • g‖ := by
+    rw [norm_smul, Complex.norm_of_nonneg hc]
+  -- Divide out the weights, compare the unweighted families, and put the weights back.
+  obtain ⟨f', hf', hle⟩ := h (fun k ↦ (w k : ℂ)⁻¹ • v k) fun k ↦ by
+    rw [Lp.toTemperedDistribution_smul, hv, inv_smul_smul₀ (hw0 k)]
+  refine ⟨fun j ↦ (w' j : ℂ) • f' j, fun j ↦ by rw [Lp.toTemperedDistribution_smul, hf'],
+    fun j ↦ ?_⟩
+  simpa only [hnorm (hw' j), hnorm (hw _).le, smul_inv_smul₀ (hw0 _)] using hle j
+
+/-- **Maps localised in frequency act on weighted `Lᵖ` pieces.** Let `Tⱼ`, `j ∈ ℤ`, be maps
+between spaces of tempered distributions that are bounded on `Lᵖ` with norm at most `C 2^{jt}`, and
+let `fₖ`, `k ∈ ℤ`, be `Lᵖ` functions, such as the blocks of a tempered distribution `u`. If
+`Tⱼ u = ∑_{j - L ≤ k < j + L} Tⱼ fₖ` for every `j`, then the `Tⱼ u` are `Lᵖ` functions `f'ⱼ`, with
+`2^{j(s-t)} ‖f'ⱼ‖_p ≤ max C 0 * 2^{|s| L} ∑_{-L ≤ i < L} 2^{(j + i)s} ‖f_{j + i}‖_p`. -/
+theorem exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico (s : ℝ) {t C : ℝ} {L : ℕ}
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℂ F'] [CompleteSpace F']
+    {T : ℤ → 𝓢'(E, F) → 𝓢'(E, F')} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hC : ∀ (j : ℤ) (f : Lp F p μ),
+      ∃ g : Lp F' p μ, T j (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * 2 ^ (t * j) * ‖f‖)
+    {u : 𝓢'(E, F)} (f : ℤ → Lp F p μ)
+    (hf : ∀ j : ℤ, T j u = ∑ k ∈ Finset.Ico (j - L) (j + L), T j (f k : 𝓢'(E, F))) :
+    ∃ f' : ℤ → Lp F' p μ, (∀ j, T j u = f' j) ∧
+      ∀ j : ℤ, 2 ^ ((s - t) * j) * ‖f' j‖ ≤ max C 0 * 2 ^ (|s| * L) *
+        ∑ i ∈ Finset.Ico (-(L : ℤ)) L, 2 ^ (s * (j + i : ℤ)) * ‖f (j + i)‖ := by
+  choose g hg hgC using fun j k ↦ hC j (f k)
+  refine ⟨fun j ↦ ∑ i ∈ Finset.Ico (-(L : ℤ)) L, g j (j + i), fun j ↦ ?_, fun j ↦ ?_⟩
+  · have hI : Finset.Ico (j - L) (j + L) = Finset.Ico (-(L : ℤ) + j) (L + j) := by
+      congr 1 <;> ring
+    rw [hf j, hI, ← Finset.sum_Ico_add]
+    simp_rw [hg]
+    exact (map_sum (Lp.toTemperedDistributionCLM F' μ p) _ _).symm
+  · -- Move the factor `2^{-jt}` onto the pieces, which are then bounded uniformly.
+    set c : ℂ := (((2 : ℝ) ^ (-(t * j)) : ℝ) : ℂ)
+    have hc : ‖c‖ = 2 ^ (-(t * j)) := Complex.norm_of_nonneg (by positivity)
+    have hbound (k : ℤ) : ‖c • g j k‖ ≤ C * ‖f k‖ := by
+      rw [norm_smul, hc]
+      calc _ ≤ 2 ^ (-(t * j)) * (C * 2 ^ (t * j) * ‖f k‖) := by gcongr; exact hgC j k
+        _ = 2 ^ (-(t * j)) * 2 ^ (t * j) * (C * ‖f k‖) := by ring
+        _ = C * ‖f k‖ := by
+          rw [← Real.rpow_add two_pos, neg_add_cancel, Real.rpow_zero, one_mul]
+    refine le_of_eq_of_le ?_ (TauCeti.two_rpow_mul_norm_sum_Ico_add_le s hbound j L)
+    rw [← Finset.smul_sum, norm_smul, hc, ← mul_assoc, ← Real.rpow_add two_pos,
+      show (s - t) * (j : ℝ) = s * j + -(t * j) by ring]
+
+end TemperedDistribution
+
+namespace lp
+
+open MeasureTheory
+open scoped ENNReal SchwartzMap
+
+variable {ι E F : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
+  [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] {μ : Measure E}
+  [μ.HasTemperateGrowth] {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- An element of `ℓ^q(ι, Lᵖ)` is determined by the tempered distributions of its entries. -/
+theorem ext_toTemperedDistribution [FiniteDimensional ℝ E] {v w : lp (fun _ : ι ↦ Lp F p μ) q}
+    (h : ∀ j, (v j : 𝓢'(E, F)) = w j) : v = w :=
+  lp.ext (funext fun j ↦ Lp.toTemperedDistribution_injective (h j))
+
+/-- The entries of an element of `ℓ^q(ι, Lᵖ)` as tempered distributions: the linear map
+`ℓ^q(ι, Lᵖ) → (ι → 𝓢')`, which is injective (`lp.toTemperedDistributionPi_injective`). -/
+def toTemperedDistributionPi : lp (fun _ : ι ↦ Lp F p μ) q →ₗ[ℂ] (ι → 𝓢'(E, F)) :=
+  LinearMap.pi fun j ↦ (Lp.toTemperedDistributionCLM F μ p).toLinearMap ∘ₗ
+    lp.evalₗ (𝕜 := ℂ) (fun _ : ι ↦ Lp F p μ) q j
+
+@[simp]
+theorem toTemperedDistributionPi_apply (v : lp (fun _ : ι ↦ Lp F p μ) q) (j : ι) :
+    toTemperedDistributionPi v j = (v j : 𝓢'(E, F)) :=
+  (rfl)
+
+theorem toTemperedDistributionPi_injective [FiniteDimensional ℝ E] :
+    Function.Injective (toTemperedDistributionPi (ι := ι) (F := F) (μ := μ) (p := p) (q := q)) :=
+  fun _ _ h ↦ ext_toTemperedDistribution fun j ↦ congrFun h j
+
+end lp

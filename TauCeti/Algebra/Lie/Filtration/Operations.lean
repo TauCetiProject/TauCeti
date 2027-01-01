@@ -28,13 +28,17 @@ Examples 6.13 and 6.14, transposed to Lie algebras.
 * `TauCeti.LieFiltration.prod` and `TauCeti.LieFiltration.pi`: the layerwise product
   filtrations on `L × L'` and on `∀ k, L k`.
 * `TauCeti.LieFiltration.baseChange`: the layerwise base change `A ⊗[R] F_i` to an
-  `R`-algebra `A`, a filtration of the Lie algebra `A ⊗[R] L` over `A`.
+  `R`-algebra `A`, a filtration of the Lie algebra `A ⊗[R] L` over `A`. For elements this is
+  `TauCeti.LieFiltration.lie_mem_baseChange_layer`.
 * `TauCeti.LieFiltration.rescale`: for a natural-number filtration and `m : ℕ`, the
   filtration `i ↦ F_{⌈i / m⌉}`; for `m ≥ 1` it keeps a full degree-one layer and takes
   degree at most `s` to degree at most `m * s`.
 * `TauCeti.LieFiltration.mapIndex`: for an additive map of indices `ν : I → J`, the filtration
   `n ↦ ⨆_{n ≤ ν i} F_i`, which turns a multidegree filtration into its total-degree or
   weighted-degree filtration.
+* `TauCeti.LieFiltration.comapIndex` pulls a filtration back along a monotone additive
+  index map. By `TauCeti.LieFiltration.mapIndex_le_iff`, this pullback is right adjoint
+  to `mapIndex` under layerwise inclusion.
 
 Each construction comes with the evaluation of its layers and with what it does to vanishing
 layers and, where relevant, to full layers, which is what records the degree of the new
@@ -203,6 +207,13 @@ def baseChange (F : LieFiltration I R L) : LieFiltration I A (A ⊗[R] L) where
 @[simp] theorem baseChange_layer (F : LieFiltration I R L) (i : I) :
     (F.baseChange A).layer i = (F.layer i).baseChange A := (rfl)
 
+/-- The bracket of elements of the base changes of layers `i` and `j` lies in the base change of
+every layer `k ≤ i + j`. -/
+theorem lie_mem_baseChange_layer {A : Type*} [CommRing A] [Algebra R A] (F : LieFiltration I R L)
+    {i j k : I} (hk : k ≤ i + j) {x y : A ⊗[R] L} (hx : x ∈ (F.layer i).baseChange A)
+    (hy : y ∈ (F.layer j).baseChange A) : ⁅x, y⁆ ∈ (F.layer k).baseChange A :=
+  (F.baseChange A).antitone hk ((F.baseChange A).lie_mem hx hy)
+
 /-- Base change keeps a vanishing layer zero. -/
 theorem baseChange_layer_eq_bot (F : LieFiltration I R L) {i : I} (hi : F.layer i = ⊥) :
     (F.baseChange A).layer i = ⊥ := by
@@ -212,6 +223,15 @@ theorem baseChange_layer_eq_bot (F : LieFiltration I R L) {i : I} (hi : F.layer 
 theorem baseChange_layer_eq_top (F : LieFiltration I R L) {i : I} (hi : F.layer i = ⊤) :
     (F.baseChange A).layer i = ⊤ := by
   rw [baseChange_layer, hi, Submodule.baseChange_top]
+
+/-- In a filtration indexed by `ℤ` that has a full and a vanishing layer, every element of the base
+change of a layer of positive index is `ad`-nilpotent. -/
+theorem isNilpotent_ad_of_mem_baseChange_layer {A : Type*} [CommRing A] [Algebra R A]
+    (F : LieFiltration ℤ R L) {i j k : ℤ} (hi : 0 < i) {x : A ⊗[R] L}
+    (hx : x ∈ (F.layer i).baseChange A) (hj : F.layer j = ⊤) (hk : F.layer k = ⊥) :
+    IsNilpotent (LieAlgebra.ad R (A ⊗[R] L) x) :=
+  (F.baseChange A).isNilpotent_ad_of_mem_layer R hi (by rwa [baseChange_layer])
+    (F.baseChange_layer_eq_top A hj) (F.baseChange_layer_eq_bot A hk)
 
 end BaseChange
 
@@ -285,6 +305,34 @@ theorem mapIndex_layer_eq_bot_iff (ν : I →ₙ+ J) (F : LieFiltration I R L) {
   simp only [mapIndex_layer, iSup_eq_bot]
 
 end MapIndex
+
+section Reindex
+
+variable {J : Type*} [Preorder I] [Add I] [Preorder J] [Add J]
+
+/-- Pull a filtration back along a monotone additive map of indices. -/
+def comapIndex (G : LieFiltration J R L) (ν : I →ₙ+ J) (hν : Monotone ν) :
+    LieFiltration I R L where
+  layer i := G.layer (ν i)
+  antitone _ _ h := G.antitone (hν h)
+  lie_mem hx hy := by
+    rw [map_add]
+    exact G.lie_mem hx hy
+
+/-- A pulled-back layer is the original layer at the image index. -/
+@[simp] theorem comapIndex_layer (G : LieFiltration J R L) (ν : I →ₙ+ J)
+    (hν : Monotone ν) (i : I) :
+    (G.comapIndex ν hν).layer i = G.layer (ν i) := (rfl)
+
+/-- Layerwise comparison with a mapped filtration reduces to the image indices,
+even when the index map is not monotone. -/
+theorem mapIndex_le_iff [AddLeftMono J] [AddRightMono J] (F : LieFiltration I R L)
+    (ν : I →ₙ+ J) (G : LieFiltration J R L) :
+    (∀ j, (F.mapIndex ν).layer j ≤ G.layer j) ↔ ∀ i, F.layer i ≤ G.layer (ν i) := by
+  simp only [mapIndex_layer, iSup_le_iff]
+  exact ⟨fun h i ↦ h _ i le_rfl, fun h _ i hi ↦ (h i).trans (G.antitone hi)⟩
+
+end Reindex
 
 end LieFiltration
 

@@ -32,7 +32,8 @@ endomorphism (`LinearMap.lsmul_comp_comm`), and that a composite `P ∘ L` is bi
 (`LinearMap.bijective_comp_iff`); in particular the range of a linear map and the kernel of a
 linear left inverse of it are complementary (`LinearMap.isCompl_range_ker_of_leftInverse`). It
 also defines `LinearMap.compUpTo`, the composite `L (j - 1) ∘ₗ ⋯ ∘ₗ L 0 : M 0 →ₗ[R] M j` of an
-initial segment of a chain of linear maps.
+initial segment of a chain of linear maps. For a finite chain in the opposite direction,
+`LinearMap.compFin` composes the maps from higher indices to lower indices.
 
 ## Provenance
 
@@ -234,5 +235,35 @@ theorem compUpTo_congr {L L' : ∀ j, M j →ₗ[R] M (j + 1)} {n : ℕ}
   | succ n ih =>
     rw [compUpTo_succ, compUpTo_succ, h n n.lt_succ_self,
       ih (fun j hj ↦ h j (Nat.lt_succ_of_lt hj))]
+
+end LinearMap
+
+namespace LinearMap
+
+variable {R : Type*} [Semiring R]
+
+/-- Compose a finite string of linear maps, with the last input acting first. -/
+def compFin : {n : ℕ} → (X : Fin (n + 1) → Type*) →
+    [∀ i, AddCommMonoid (X i)] → [∀ i, Module R (X i)] →
+    (∀ i : Fin n, X i.succ →ₗ[R] X i.castSucc) → (X (Fin.last n) →ₗ[R] X 0)
+  | 0, _, _, _, _ => LinearMap.id
+  | n + 1, X, _, _, f =>
+    (f 0).comp (compFin (n := n) (fun i ↦ X i.succ) (fun i ↦ f i.succ))
+
+/-- The empty composite is the identity. -/
+@[simp]
+theorem compFin_zero (X : Fin 1 → Type*)
+    [∀ i, AddCommMonoid (X i)] [∀ i, Module R (X i)]
+    (f : ∀ i : Fin 0, X i.succ →ₗ[R] X i.castSucc) :
+    compFin X f = LinearMap.id := (rfl)
+
+/-- Peel off the leftmost factor of a nonempty composite. -/
+@[simp]
+theorem compFin_succ {n : ℕ} (X : Fin (n + 2) → Type*)
+    [∀ i, AddCommMonoid (X i)] [∀ i, Module R (X i)]
+    (f : ∀ i : Fin (n + 1), X i.succ →ₗ[R] X i.castSucc) :
+    compFin X f =
+      (f 0).comp (compFin (n := n) (fun i ↦ X i.succ) (fun i ↦ f i.succ)) :=
+  (rfl)
 
 end LinearMap

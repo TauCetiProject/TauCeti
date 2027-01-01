@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Entropy.Pressure.Flow.Bowen
+public import TauCeti.Dynamics.Entropy.Pressure.Flow.Bowen.Basic
 import TauCeti.Analysis.Asymptotics.ExpGrowth
 import TauCeti.Dynamics.Entropy.Pressure.LowerGrowth
 import TauCeti.Topology.MetricSpace.Pseudo.Defs
@@ -19,7 +19,7 @@ entourages of the *lower* exponential growth rates of the continuous-orbit Bowen
 natural horizons (`Flow.flowTopologicalPressure_eq_iSup_expGrowthInf_flowPressureNetSum`) and at
 real horizons (`Flow.flowTopologicalPressure_eq_iSup_liminf_flowPressureNetSum`). On a compact
 metric space the lower growth rates for open or closed Bowen balls converge to the flow pressure
-as the radius decreases to zero. Together with `TauCeti.Dynamics.Entropy.Pressure.Flow.Bowen`
+as the radius decreases to zero. Together with `TauCeti.Dynamics.Entropy.Pressure.Flow.Bowen.Basic`
 this shows that the growth rate may be taken with `limsup` or `liminf`, over real or natural
 horizons, and with either separation convention.
 

@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Sections
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Factorization
 import TauCeti.AlgebraicGeometry.RelativeProj.Affine
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.KrullDimension
 
 /-!
 # Fibers of projective bundles at local-ring-valued points
@@ -23,7 +26,10 @@ twisting-sheaf comparison uses `pullbackHomTwistingSheafIso`.
 ## Main results
 
 * `isPullback_fiberToTotalSpace` identifies the parametrized fiber with the base change.
-* `isClosedImmersion_fiberToTotalSpace` applies when the point map is a closed immersion.
+* `isClosedImmersion_fiberToTotalSpace` applies when the point map is a closed immersion, and
+  `isIso_fiberToTotalSpace` when it is an isomorphism.
+* `isIntegral_of_field` and `topologicalKrullDim_of_field`: over a field `κ`, the projective bundle
+  of a sheaf of rank `e + 1` is integral of dimension `e`.
 * `pullback_fiberToTotalSpace_twistingSheaf` identifies all restricted twists.
 
 ## References
@@ -123,6 +129,11 @@ instance isClosedImmersion_fiberToTotalSpace [IsClosedImmersion p] :
     IsClosedImmersion (fiberToTotalSpace k E p hr) :=
   MorphismProperty.of_isPullback (isPullback_fiberToTotalSpace k E p hr).flip ‹_›
 
+/-- If `p` is an isomorphism, so is the parameterized map from the fiber to the total space: over
+a point, the projective bundle is the projective space of `k^r`. -/
+instance isIso_fiberToTotalSpace [IsIso p] : IsIso (fiberToTotalSpace k E p hr) :=
+  (isPullback_fiberToTotalSpace k E p hr).isIso_fst_of_isIso
+
 /-- The homogeneous coordinate map in the chosen frame of the pullback. -/
 def fiberCoordMap : (fiberAlg k E p).gradedSectionsGrading ⊤ →+*ᵍ 𝒜 :=
   (pullbackSectionsBasisEquiv k E p hr).toLinearMap.symmetricAlgebraGradedMapₛₗ.comp
@@ -168,52 +179,27 @@ private def fiberCoordMapTwistingSheafIso (m : ℤ) :
       Proj.twistingSheaf 𝒜 m :=
   let Fp := (QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)
   let s : (fiberAlg k E p).gradedSectionsGrading ⊤ 1 → _ := fun t ↦ t.val
-  have hcov := Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top
-    ((fiberAlg k E p).gradedSectionsGrading ⊤) (CommMon.isGeneratedInDegreeOne_iff.mp
-      (isGeneratedInDegreeOne_gradedSymmetricAlgebra Fp) ⊤ (isAffineOpen_top _))
+  have hcov := iSup_basicOpen_symAlg_eq_top (Spec (.of k)) Fp.obj ⊤ (isAffineOpen_top _)
   let φ := fiberCoordMap k E p hr
   have hφ := irrelevant_le_map_fiberCoordMap k E p hr
   Proj.pullbackTwistingSheafIso φ hφ s (fun t ↦ t.property) hcov m
-
-/-- The pullback along the fibre isomorphism factors through the top affine chart. -/
-private def fiberIsoPullbackComp (m : ℤ) :
-    (Scheme.Modules.pullback (fiberIso k E p hr).hom).obj
-      (twistingSheaf (Spec (.of k)) ((QuasicoherentSheaf.pullback p).obj
-        ((toQuasicoherent X).obj E)).obj m).obj ≅
-    (Scheme.Modules.pullback (Proj.map (fiberCoordMap k E p hr)
-      (irrelevant_le_map_fiberCoordMap k E p hr))).obj
-        ((Scheme.Modules.pullback ((fiberAlg k E p).relativeProjCover.f
-          ⟨⊤, isAffineOpen_top (Spec (.of k))⟩)).obj
-            ((fiberAlg k E p).relativeProjTwistingSheaf m)) :=
-  let Fp := (QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)
-  eqToIso (congrArg (fun u ↦ (Scheme.Modules.pullback u).obj
-      (twistingSheaf (Spec (.of k)) Fp.obj m).obj) (fiberIso_hom k E p hr)) ≪≫
-    (Scheme.Modules.pullbackComp _ _).symm.app _
 
 /-- The fibre isomorphism restricts the relative twist along the top affine chart. -/
 private def fiberIsoTwistingSheafIso (m : ℤ) :
     (Scheme.Modules.pullback (fiberIso k E p hr).hom).obj
       (twistingSheaf (Spec (.of k)) ((QuasicoherentSheaf.pullback p).obj
         ((toQuasicoherent X).obj E)).obj m).obj ≅ Proj.twistingSheaf 𝒜 m :=
-  let U : (Spec (.of k)).AffineZariskiSite := ⟨⊤, isAffineOpen_top (Spec (.of k))⟩
-  let φ := fiberCoordMap k E p hr
-  have hφ := irrelevant_le_map_fiberCoordMap k E p hr
-  fiberIsoPullbackComp k E p hr m ≪≫
-    (Scheme.Modules.pullback (Proj.map φ hφ)).mapIso
-      ((fiberAlg k E p).pullbackRelativeProjTwistingSheafIso m U) ≪≫
-    fiberCoordMapTwistingSheafIso k E p hr m
+  Scheme.Modules.pullbackObjIsoOfEqComp (fiberIso_hom k E p hr)
+    ((fiberAlg k E p).pullbackRelativeProjTwistingSheafIso m
+      ⟨⊤, isAffineOpen_top (Spec (.of k))⟩) (fiberCoordMapTwistingSheafIso k E p hr m)
 
 /-- Every relative twist restricts to the corresponding twist on the parametrized fibre. -/
 def fiberToTotalSpaceTwistingSheafIso (m : ℤ) :
     (Scheme.Modules.pullback (fiberToTotalSpace k E p hr)).obj (twistingSheaf X E.obj m).obj ≅
       Proj.twistingSheaf 𝒜 m :=
-  eqToIso (congrArg (fun u ↦ (Scheme.Modules.pullback u).obj
-      (twistingSheaf X E.obj m).obj) (fiberToTotalSpace_def k E p hr)) ≪≫
-    (Scheme.Modules.pullbackComp (fiberIso k E p hr).hom (pullbackHom p
-      ((toQuasicoherent X).obj E))).symm.app _ ≪≫
-    (Scheme.Modules.pullback _).mapIso (pullbackHomTwistingSheafIso p
-      ((toQuasicoherent X).obj E) m) ≪≫
-    fiberIsoTwistingSheafIso k E p hr m
+  Scheme.Modules.pullbackObjIsoOfEqComp (fiberToTotalSpace_def k E p hr)
+    (pullbackHomTwistingSheafIso p ((toQuasicoherent X).obj E) m)
+    (fiberIsoTwistingSheafIso k E p hr m)
 
 /-- The class of every relative twist restricts to the corresponding twisting class. -/
 @[simp] theorem pullback_fiberToTotalSpace_twistingSheaf (m : ℤ) :
@@ -223,5 +209,25 @@ def fiberToTotalSpaceTwistingSheafIso (m : ℤ) :
   rw [LineBundleClass.mk_eq_mk_iff]
   exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
     fiberToTotalSpaceTwistingSheafIso k E p hr m⟩
+
+end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle
+
+namespace TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle
+
+variable (κ : Type u) [Field κ] {e : ℕ}
+  (E : FiniteLocallyFreeSheaf.FixedRank (Spec (.of κ)) (e + 1))
+
+/-- Over a field `κ`, the projective bundle of a sheaf of constant rank `e + 1` is integral, being
+isomorphic to the projective space `ℙ^e_κ`. -/
+instance isIntegral_of_field : IsIntegral (projectiveBundle (Spec (.of κ)) E.obj.obj) :=
+  IsIntegral.of_isIso (fiberToTotalSpace κ E.obj (𝟙 (Spec (.of κ))) (E.rank_apply _))
+
+/-- Over a field `κ`, the projective bundle of a sheaf of constant rank `e + 1` has dimension `e`,
+being isomorphic to the projective space `ℙ^e_κ`. -/
+theorem topologicalKrullDim_of_field :
+    topologicalKrullDim (projectiveBundle (Spec (.of κ)) E.obj.obj) = e :=
+  (IsHomeomorph.topologicalKrullDim_eq _ (Scheme.homeoOfIso (asIso
+    (fiberToTotalSpace κ E.obj (𝟙 (Spec (.of κ))) (E.rank_apply _)))).isHomeomorph).symm.trans
+    (TauCeti.SymmetricAlgebra.topologicalKrullDim_proj_eq_of_finrank_eq_succ (by simp))
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle

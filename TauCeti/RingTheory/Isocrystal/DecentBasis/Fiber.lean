@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.LinearAlgebra.Basis.RangeSpan
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
+import TauCeti.RingTheory.Flat.IsBaseChange
 
 /-!
 # The decent fibre of a semilinear map
@@ -36,6 +38,9 @@ element of `L` fixed by `σ ^ r` comes from `K`, then `e` is a `K`-basis of the 
 `L ⊗[K] Φ.decentFiber K π r → N` is an isomorphism. For `N = V ⊗ L` with Frobenius `ρ(b) σ`
 and `b` decent of period `r`, a basis of `V ⊗ ℚ_{p^r}` of eigenvectors of the Newton cocharacter
 is such a basis, and the result identifies the decent fibre with `V ⊗ ℚ_{p^r}`.
+
+For a pair of Frobenius-equivariant maps, `LinearMap.exact_decentFiberMap_iff` uses
+faithfully flat descent to test exactness on the fibres.
 
 ## Main definitions
 
@@ -184,11 +189,25 @@ theorem mapsTo_decentFiber (hσπ : σ π = π)
     rw [← algebraMap_smul L k y, map_smulₛₗ, ← hk', algebraMap_smul]
     exact Submodule.smul_mem _ k' hy
 
+/-- **Exactness of the decent fibre.** Over a faithfully flat coefficient extension,
+if scalar extension recovers the three spaces, a pair of Frobenius-equivariant maps is
+exact on the fibres if and only if it is exact on the original spaces. -/
+theorem exact_decentFiberMap_iff {N'' : Type*} [AddCommGroup N''] [Module L N''] [Module K N'']
+    [IsScalarTower K L N''] {Φ'' : N'' →ₛₗ[σ] N''} [Module.FaithfullyFlat K L]
+    (hV : IsBaseChange L (Φ.decentFiber K π r).subtype)
+    (hW : IsBaseChange L (Φ'.decentFiber K π r).subtype)
+    (hU : IsBaseChange L (Φ''.decentFiber K π r).subtype)
+    (f : N →ₗ[L] N') (g : N' →ₗ[L] N'')
+    (hf : ∀ x, f (Φ x) = Φ' (f x)) (hg : ∀ x, g (Φ' x) = Φ'' (g x)) :
+    Function.Exact (decentFiberMap K π r f hf) (decentFiberMap K π r g hg) ↔
+      Function.Exact f g :=
+  IsBaseChange.exact_iff_of_faithfullyFlat L (by ext; simp) (by ext; simp) hV hW hU
+
 section DecentBasis
 
 /-! ### The decent fibre of a decent basis -/
 
-variable {ι : Type*} [Finite ι] {e : Basis ι L N} {a : ι → ℤ} {Γ₀ : Type*}
+variable {ι : Type*} {e : Basis ι L N} {a : ι → ℤ} {Γ₀ : Type*}
   [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
 
 /-- If `σ` preserves a valuation `v` with `v π ≠ 1` and every element of `L` fixed by `σ ^ r`
@@ -205,7 +224,7 @@ theorem decentFiber_eq_span_range (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) 
   refine (e.mem_span_range_iff_forall_repr_mem x).2 fun i ↦ ?_
   by_cases hi : a i = c
   · refine hK _ (mul_left_cancel₀ (zpow_ne_zero c hπ) ?_).symm
-    have h := repr_iterate he x i
+    have h := repr_iterate x (fun i _ ↦ he i) i
     rwa [hx, map_smul, smul_apply, smul_eq_mul, hi, mul_comm (σ^[r] _)] at h
   · exact ⟨0, by rw [map_zero, repr_eq_zero_of_iterate_eq hv hπ hvπ he hx hi]⟩
 

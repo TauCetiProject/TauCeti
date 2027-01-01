@@ -40,6 +40,7 @@ it is the symmetrization of finite jets `TauCeti.symmetrizeJets`
 * `ContinuousMultilinearMap.symmetrize_eq_self`: it fixes symmetric maps in characteristic zero.
   Over any field it fixes every map of at most one argument
   (`ContinuousMultilinearMap.symmetrize_eq_self_of_subsingleton`).
+* `ContinuousMultilinearMap.symmetrize_symmetrize`: it is idempotent, over any field.
 * `ContinuousMultilinearMap.symmetrize_apply_const`: it keeps the values on the diagonal in
   characteristic zero.
 * `ContinuousMultilinearMap.range_symmetrize`: in characteristic zero its range is the submodule
@@ -134,11 +135,17 @@ theorem symmetrize_apply_const [CharZero 𝕜] (A : ContinuousMultilinearMap �
   rw [Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul 𝕜, smul_smul,
     inv_mul_cancel₀ hcard, one_smul]
 
-/-- The symmetrization is idempotent over a field of characteristic zero. -/
+/-- The symmetrization is idempotent, over any field: where `|Perm ι|` is zero in `𝕜`, the
+symmetrization is the zero map. -/
 @[simp]
-theorem symmetrize_symmetrize [CharZero 𝕜] (A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G) :
-    symmetrize 𝕜 ι F G (symmetrize 𝕜 ι F G A) = symmetrize 𝕜 ι F G A :=
-  symmetrize_eq_self (symmetrize_apply_comp_perm A)
+theorem symmetrize_symmetrize (A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G) :
+    symmetrize 𝕜 ι F G (symmetrize 𝕜 ι F G A) = symmetrize 𝕜 ι F G A := by
+  ext v
+  rw [symmetrize_apply, Finset.sum_congr rfl fun σ _ ↦ symmetrize_apply_comp_perm A v σ,
+    Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul 𝕜, symmetrize_apply, smul_smul,
+    smul_smul]
+  congr 1
+  simpa using mul_inv_mul_cancel (Fintype.card (Equiv.Perm ι) : 𝕜)⁻¹
 
 /-- The symmetrization of a map is a symmetric map. -/
 @[simp]

@@ -41,6 +41,7 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
 ## Main results
 
 * `TauCeti.exactSquare_self`: the identity square of a ring is exact.
+* `TauCeti.ExactSquare.symm`: the two sides of an exact square can be exchanged.
 * `TauCeti.exactSquare_of_isCoprime`: for coprime `f g : R`, the Zariski square
   `R → R[1/f]`, `R[1/g] → R[1/(fg)]` is exact. This is the sheaf condition of the structure
   sheaf for the cover of `Spec R` by `D(f)` and `D(g)`.
@@ -48,6 +49,10 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
   exact on the right.
 * `TauCeti.ExactSquare.exact_patchingDiagonal_patchingDifference`: the patching sequence of any
   module is exact in the middle, again by right exactness of tensor products.
+* `TauCeti.exact_patchingDiagonal_patchingDifference_of_flat`: for a flat module this needs only
+  exactness of `R → R₁ × R₂ → L`, without surjectivity onto `L`.
+* `TauCeti.existsUnique_one_tmul_eq_and_one_tmul_eq`: elements of a flat module are patched over
+  every fibre-product square of commutative rings.
 * `TauCeti.ExactSquare.surjOn_torsion'`: when `R₂` is a localization away from `f`, the map
   `M → R₁ ⊗[R] M` is surjective on `f`-power torsion.
 * `TauCeti.ExactSquare.injective_patchingDiagonal`: for a flat module `M` the diagonal is also
@@ -60,7 +65,7 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
 
 * K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
   Definition 1.3.7 ([arXiv:1301.0792](https://arxiv.org/abs/1301.0792)).
-* [The Stacks Project, Section 15.92](https://stacks.math.columbia.edu/tag/0BNI), glueing pairs.
+* [The Stacks Project, Tag 0BNI](https://stacks.math.columbia.edu/tag/0BNI), glueing pairs.
 -/
 
 public section
@@ -104,6 +109,17 @@ theorem ExactSquare.exists_algebraMap_eq_iff (h : ExactSquare R R₁ R₂ L) (a 
       algebraMap R₁ L a = algebraMap R₂ L b := by
   rw [← sub_eq_zero, h.exact (a, b)]
   simp [Prod.ext_iff]
+
+/-- The two sides of an exact square can be exchanged. -/
+protected theorem ExactSquare.symm (h : ExactSquare R R₁ R₂ L) : ExactSquare R R₂ R₁ L where
+  injective := Prod.swap_injective.comp h.injective
+  exact x := by
+    simp only [Set.mem_range, Prod.ext_iff, sub_eq_zero]
+    rw [eq_comm, ← h.exists_algebraMap_eq_iff x.2 x.1]
+    simp only [and_comm]
+  surjective y := by
+    obtain ⟨x, hx⟩ := h.surjective (-y)
+    exact ⟨x.swap, by simpa using congr_arg Neg.neg hx⟩
 
 variable (R) in
 /-- The identity square of a commutative ring is exact. -/
@@ -212,6 +228,48 @@ private theorem injective_patchingDiagonal_of_injective_rTensor
   exact (TensorProduct.prodLeft R R R₁ R₂ M).injective.comp <|
     hM.comp (TensorProduct.lid R M).symm.injective
 
+/-- For a flat module the patching sequence is exact in the middle as soon as the square is: no
+surjectivity onto the overlap is needed. For arbitrary modules over an exact square see
+`TauCeti.ExactSquare.exact_patchingDiagonal_patchingDifference`. -/
+theorem exact_patchingDiagonal_patchingDifference_of_flat [Module.Flat R M]
+    (h : Function.Exact (fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r))
+      fun x : R₁ × R₂ ↦ algebraMap R₁ L x.1 - algebraMap R₂ L x.2) :
+    Function.Exact (patchingDiagonal R R₁ R₂ M) (patchingDifference R R₁ R₂ L M) := by
+  have he : Function.Exact (squareDiagonal (R := R) (R₁ := R₁) (R₂ := R₂))
+      (squareDifference (R := R) (R₁ := R₁) (R₂ := R₂) (L := L)) := h
+  exact (Function.Exact.iff_of_ladder_linearEquiv patchingDiagonal_comp_lid
+    patchingDifference_comp_prodLeft).mpr (Module.Flat.rTensor_exact M he)
+
+/-- **Patching elements of a flat module.** Over a fibre-product square, in which every pair
+`(a, b)` with the same image in `L` comes from exactly one element of `R`, a pair of elements of
+the two scalar extensions of a flat module `M` with the same image in `L ⊗[R] M` comes from
+exactly one element of `M`. -/
+theorem existsUnique_one_tmul_eq_and_one_tmul_eq [Module.Flat R M]
+    (h : ∀ (a : R₁) (b : R₂), algebraMap R₁ L a = algebraMap R₂ L b →
+      ∃! r : R, algebraMap R R₁ r = a ∧ algebraMap R R₂ r = b)
+    {x : R₁ ⊗[R] M} {y : R₂ ⊗[R] M}
+    (hxy : (IsScalarTower.toAlgHom R R₁ L).toLinearMap.rTensor M x =
+      (IsScalarTower.toAlgHom R R₂ L).toLinearMap.rTensor M y) :
+    ∃! m : M, (1 : R₁) ⊗ₜ[R] m = x ∧ (1 : R₂) ⊗ₜ[R] m = y := by
+  have hcomm (r : R) :
+      algebraMap R₁ L (algebraMap R R₁ r) = algebraMap R₂ L (algebraMap R R₂ r) := by
+    rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+  have hinj : Function.Injective fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r) :=
+    fun r s hrs ↦ (h _ _ (hcomm s)).unique (Prod.ext_iff.mp hrs) ⟨rfl, rfl⟩
+  have hex : Function.Exact (fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r))
+      fun x : R₁ × R₂ ↦ algebraMap R₁ L x.1 - algebraMap R₂ L x.2 := fun ab ↦ by
+    refine ⟨fun hab ↦ ?_, ?_⟩
+    · obtain ⟨r, hr, -⟩ := h ab.1 ab.2 (sub_eq_zero.mp hab)
+      exact ⟨r, Prod.ext hr.1 hr.2⟩
+    · rintro ⟨r, rfl⟩
+      exact sub_eq_zero.mpr (hcomm r)
+  obtain ⟨m, hm⟩ := (exact_patchingDiagonal_patchingDifference_of_flat hex (x, y)).mp
+    ((patchingDifference_apply _).trans (sub_eq_zero.mpr hxy))
+  refine ⟨m, Prod.ext_iff.mp ((patchingDiagonal_apply m).symm.trans hm), fun m' hm' ↦ ?_⟩
+  exact injective_patchingDiagonal_of_injective_rTensor M
+    (Module.Flat.rTensor_preserves_injective_linearMap _ hinj)
+    (((patchingDiagonal_apply m').trans (Prod.ext hm'.1 hm'.2)).trans hm.symm)
+
 end Modules
 
 namespace ExactSquare
@@ -274,7 +332,7 @@ variable {R R' R₂ L : Type*} [CommRing R] [CommRing R'] [CommRing R₂] [CommR
   {f : R} [IsLocalization.Away f R₂] (M : Type*) [AddCommGroup M] [Module R M]
 
 /-- Over an exact square `R → R'`, `R_f → L`, every `f`-power torsion element `t` of
-`R' ⊗[R] M` is `1 ⊗ m` for an `f`-power torsion element `m` of `M` (Stacks, Lemma 15.92.10).
+`R' ⊗[R] M` is `1 ⊗ m` for an `f`-power torsion element `m` of `M` (Stacks, Tag 0BNW).
 For a glueing pair the overlap `L` is a localization `R'_f`. -/
 theorem ExactSquare.surjOn_torsion' (h : ExactSquare R R' R₂ L) :
     Set.SurjOn (TensorProduct.mk R R' M 1) (Submodule.torsion' R M (Submonoid.powers f))

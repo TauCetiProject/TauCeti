@@ -8,14 +8,19 @@ module
 -- This import is public: `TestFunction` supplies `𝓓(Ω, ℝ)`, `Opens`, `lineDeriv`,
 -- `LocallyIntegrableOn` and the Bochner integral `∫ … ∂μ` appearing in every statement below.
 public import Mathlib.Analysis.Distribution.TestFunction
--- The next two imports are private: integration by parts is used only to prove that a classical
--- derivative is a weak one, and the injectivity of locally integrable functions into distributions
--- only to prove uniqueness, so downstream importers pay for neither.
+-- This import is private: integration by parts is used only to prove that a classical derivative
+-- is a weak one, so downstream importers do not pay for it.
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
-import Mathlib.Analysis.Distribution.Distribution
+-- This import is public: distributions `𝓓'(Ω, F)`, their derivatives and the distribution
+-- `Distribution.ofFun` of a locally integrable function appear in the statement of
+-- `Distribution.lineDerivOp_ofFun_of_contDiffOn`; uniqueness also uses the injectivity of `ofFun`.
+public import Mathlib.Analysis.Distribution.Distribution
 -- This import is private: `locallyIntegrableOn_finsetSum` is used only inside the proof of
 -- `HasWeakFDerivOn.locallyIntegrableOn_deriv`.
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+-- This import is private: `TestFunction.coe_monoCLM_of_le` is used only inside the proofs of
+-- `TestFunction.setIntegral_monoCLM_smul` and `TestFunction.setIntegral_inner_gradient_monoCLM`.
+import TauCeti.Analysis.Distribution.TestFunction.Basic
 -- This import is private: the inverse Riesz map `toDualSymmL` is used only inside the proof of
 -- `HasWeakFDerivOn.locallyIntegrableOn_gradient`.
 import TauCeti.Analysis.InnerProductSpace.Dual
@@ -120,8 +125,8 @@ calculus of variations behind `TauCeti.HasWeakLineDerivOn.ae_eq`, get it from th
 ## The measure
 
 The defining identity is *not* the distributional derivative for an arbitrary `μ`, and is not
-advertised as one. Integrating against `μ` produces the adjoint of `∂_v` relative to `μ`: for a
-weighted `μ = volume.withDensity w`, the identity reads `∂_v (w • u) = w • u'` in the sense of
+advertised as one. Integrating against `μ` produces minus the adjoint of `∂_v` relative to `μ`: for
+a weighted `μ = volume.withDensity w`, the identity reads `∂_v (w • u) = w • u'` in the sense of
 distributions, a condition on `u` and `u'` in which the weight cannot be cancelled: it constrains
 `w • u'`, not `u'`, so a constant `u` need not have weak derivative `0`. When `μ` is an additive
 Haar measure on a finite-dimensional `E` with its Borel σ-algebra, hence a positive multiple of
@@ -202,9 +207,14 @@ weaken them for no gain.
   derivative at every point of `Ω` whose classical derivative is locally integrable on `Ω` (for
   `TauCeti.hasWeakLineDerivOn_of_hasLineDerivAt`, the function `u` as well) has it as a weak
   derivative.
+* `TauCeti.hasWeakLineDerivOn_comp_of_hasDerivAt`: under the same assumptions, the weak derivatives
+  of `f ∘ L`, for a `C¹` function `f` of a real variable and a continuous linear form `L`, which may
+  be zero.
 * `ContDiffOn.hasWeakFDerivOn_fderiv`: for an additive Haar measure on a finite-dimensional `E`
   with its Borel σ-algebra and a complete `F`, a `C¹` function on `Ω` has its classical derivative
   as weak derivative.
+* `Distribution.lineDerivOp_ofFun_of_contDiffOn`: under the same assumptions, the distributional
+  derivative of a `C¹` function on `Ω` is its classical derivative.
 * `TauCeti.hasWeakFDerivOn_of_forall_integral_fderiv_smul`: for a complete `F`, any `μ` and
   functions `u` and `U` that are locally integrable on the whole space, integration by parts on
   the whole space against every smooth function with compact support makes `U` a weak derivative
@@ -225,6 +235,10 @@ weaken them for no gain.
 * `TestFunction.setIntegral_inner_gradient_eq_integral_inner_gradient`: the gradient of a test
   function vanishes off its support, so pairings with it may be integrated over any set
   containing it.
+* `TestFunction.setIntegral_monoCLM_smul` and `TestFunction.setIntegral_inner_gradient_monoCLM`:
+  for a test function `φ` on `B ⊆ Ω`, regarded as one on `Ω`, the integrals `∫_Ω φ • w` and
+  `∫_Ω ⟨g, ∇φ⟩` equal those over `B`; `TestFunction.setIntegral_mul_monoCLM` is the first of these
+  for a real-valued function, with the test function on the right.
 * `TauCeti.HasWeakLineDerivOn.ae_eq` and `TauCeti.HasWeakFDerivOn.ae_eq`: for a
   finite-dimensional `E` with its Borel σ-algebra, uniqueness almost everywhere on `Ω`.
 * `TauCeti.HasWeakLineDerivOn.ae_eq_zero_of_isOpen`: under the same assumptions, a weak line
@@ -275,8 +289,9 @@ For the intended `μ`, an additive Haar measure on a finite-dimensional `E` with
 and `[μ.IsAddHaarMeasure]` on such an `E` is the hypothesis of every result identifying the two
 (`TauCeti.hasWeakLineDerivOn_of_hasLineDerivAt` and `TauCeti.hasWeakLineDerivOn_const` among
 them). For a `μ` that is not translation invariant the
-identity is instead the adjoint of `∂_v` relative to `μ` — with a weight `w` it describes
-`∂_v (w • u)`, so a constant need not have weak derivative `0`; see the module docstring. -/
+identity instead makes `u'` minus the adjoint of `∂_v` relative to `μ`, applied to `u` — with a
+weight `w` it describes `∂_v (w • u)`, so a constant need not have weak derivative `0`; see the
+module docstring. -/
 def HasWeakLineDerivOn (μ : Measure E) (Ω : Opens E) (u u' : E → F) (v : E) : Prop :=
   CompleteSpace F ∧ LocallyIntegrableOn u Ω μ ∧ LocallyIntegrableOn u' Ω μ ∧
     ∀ φ : 𝓓(Ω, ℝ), ∫ x, lineDeriv ℝ (φ : E → ℝ) x v • u x ∂μ = -∫ x, (φ : E → ℝ) x • u' x ∂μ
@@ -484,11 +499,28 @@ theorem integrable_fderiv_smul_of_locallyIntegrableOn {w : E → F}
 omit [OpensMeasurableSpace E] in
 /-- A test function on `Ω` vanishes off `Ω`, so integrating `φ • w` over `Ω` is the same as
 integrating it over the whole space. -/
-theorem setIntegral_smul_eq_integral_smul {w : E → F} (φ : 𝓓(Ω, ℝ)) :
+theorem setIntegral_smul_eq_integral_smul {n : ℕ∞} {w : E → F} (φ : 𝓓^{n}(Ω, ℝ)) :
     ∫ x in (Ω : Set E), (φ : E → ℝ) x • w x ∂μ = ∫ x, (φ : E → ℝ) x • w x ∂μ := by
   refine setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => ?_
   rw [image_eq_zero_of_notMem_tsupport fun hmem => hx (φ.tsupport_subset hmem)]
   simp
+
+omit [OpensMeasurableSpace E] in
+/-- A test function `φ` on `B ⊆ Ω`, regarded as a test function on `Ω`, vanishes off `B`, so
+integrating `φ • w` over `Ω` is the same as integrating it over `B`. -/
+theorem _root_.TestFunction.setIntegral_monoCLM_smul {n : ℕ∞} {B : Opens E} (φ : 𝓓^{n}(B, ℝ))
+    (hB : B ≤ Ω) (w : E → F) :
+    ∫ x in Ω, (TestFunction.monoCLM ℝ φ : 𝓓^{n}(Ω, ℝ)) x • w x ∂μ = ∫ x in B, φ x • w x ∂μ := by
+  rw [setIntegral_smul_eq_integral_smul, setIntegral_smul_eq_integral_smul,
+    TestFunction.coe_monoCLM_of_le le_rfl hB]
+
+omit [OpensMeasurableSpace E] in
+/-- The form of `TestFunction.setIntegral_monoCLM_smul` for a real-valued function `k`, with the
+test function on the right: the integral of `k φ` over `Ω` is the integral over `B`. -/
+theorem _root_.TestFunction.setIntegral_mul_monoCLM {n : ℕ∞} {B : Opens E} (φ : 𝓓^{n}(B, ℝ))
+    (hB : B ≤ Ω) (k : E → ℝ) :
+    ∫ x in Ω, k x * (TestFunction.monoCLM ℝ φ : 𝓓^{n}(Ω, ℝ)) x ∂μ = ∫ x in B, k x * φ x ∂μ := by
+  simpa only [smul_eq_mul, mul_comm] using φ.setIntegral_monoCLM_smul (μ := μ) hB k
 
 omit [OpensMeasurableSpace E] in
 /-- The direction-`v` derivative of a test function on `Ω` vanishes off `Ω` too, so the same
@@ -962,6 +994,19 @@ theorem hasWeakLineDerivOn_of_hasLineDerivAt (hu : LocallyIntegrableOn u Ω μ)
     (fun x _ => (hφd x).lineDifferentiableAt.hasLineDerivAt)
   simpa using key
 
+/-- **The weak derivative of a function of one linear coordinate.** For a continuous linear form `L`
+and a `C¹` function `f` of a real variable with derivative `f'`, the function `f ∘ L` has the weak
+derivative `L v • f' ∘ L` in the direction `v`, on every open set. -/
+theorem hasWeakLineDerivOn_comp_of_hasDerivAt (L : E →L[ℝ] ℝ) {f f' : ℝ → F}
+    (hf' : Continuous f') (h : ∀ t, HasDerivAt f (f' t) t) :
+    HasWeakLineDerivOn μ Ω (fun x ↦ f (L x)) (fun x ↦ L v • f' (L x)) v := by
+  have hf : Continuous f := continuous_iff_continuousAt.2 fun t ↦ (h t).continuousAt
+  refine hasWeakLineDerivOn_of_hasLineDerivAt
+    ((hf.comp L.continuous).locallyIntegrable.locallyIntegrableOn _)
+    (((hf'.comp L.continuous).const_smul _).locallyIntegrable.locallyIntegrableOn _) fun x _ ↦ ?_
+  simpa [Function.comp_def] using
+    ((h (L x)).hasFDerivAt.comp x L.hasFDerivAt).hasLineDerivAt v
+
 /-- A constant function has weak derivative `0` in every direction, for `μ` an additive Haar
 measure on a finite-dimensional `E` with its Borel σ-algebra: the first sanity check that
 `TauCeti.HasWeakLineDerivOn` is not vacuous. Translation invariance of `μ` is sufficient but not
@@ -1014,6 +1059,26 @@ theorem _root_.ContDiffOn.hasWeakFDerivOn_fderiv (hu : ContDiffOn ℝ 1 u Ω) :
 
 end Classical
 
+section Distribution
+
+open LineDeriv
+
+variable [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] [CompleteSpace F]
+
+/-- **Classical derivatives are distributional derivatives.** For a function `f` of class `C¹` on
+`Ω`, the derivative along `v` of the distribution `f` is the distribution `x ↦ f'(x) v`. -/
+theorem _root_.Distribution.lineDerivOp_ofFun_of_contDiffOn {f : E → F} (μ : Measure E)
+    [μ.IsAddHaarMeasure] (hf : ContDiffOn ℝ 1 f Ω) (v : E) :
+    ∂_{v} (Distribution.ofFun Ω f μ ⊤) = Distribution.ofFun Ω (fun x ↦ fderiv ℝ f x v) μ ⊤ := by
+  have h := (hf.hasWeakFDerivOn_fderiv (μ := μ)).hasWeakLineDerivOn v
+  obtain ⟨-, h₁, h₂, h⟩ := hasWeakLineDerivOn_iff_testFunction.1 h
+  ext φ
+  rw [Distribution.lineDerivOp_apply_apply, map_neg, Distribution.ofFun_apply h₁,
+    Distribution.ofFun_apply h₂, neg_eq_iff_eq_neg, ← h]
+  simp only [lineDerivOp, TestFunction.lineDerivCLM_apply_of_le le_top]
+
+end Distribution
+
 /-! ### `C¹` functions and test functions are weakly differentiable
 
 A function of class `C¹` on `Ω`, and in particular a test function, has its classical derivative
@@ -1051,14 +1116,26 @@ theorem hasWeakFDerivOn_testFunction (φ : 𝓓(Ω, ℝ)) :
     HasWeakFDerivOn μ Ω (φ : E → ℝ) fun x => innerSL ℝ (∇ (φ : E → ℝ) x) :=
   hasWeakFDerivOn_gradient_of_contDiffOn (φ.contDiff.of_le (by simp)).contDiffOn
 
-omit [BorelSpace E] [μ.IsAddHaarMeasure] in
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
 /-- The gradient of a test function vanishes off its support, so pairing a field `g` with it
 over any set `s` containing that support is the same as over the whole space. -/
 theorem _root_.TestFunction.setIntegral_inner_gradient_eq_integral_inner_gradient
-    (φ : 𝓓(Ω, ℝ)) (g : E → E) {s : Set E} (hs : tsupport (φ : E → ℝ) ⊆ s) :
+    [CompleteSpace E] {n : ℕ∞} (φ : 𝓓^{n}(Ω, ℝ)) (g : E → E) {s : Set E}
+    (hs : tsupport (φ : E → ℝ) ⊆ s) :
     ∫ x in s, ⟪g x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ = ∫ x, ⟪g x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ :=
   setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by
     simp [gradient, fderiv_of_notMem_tsupport ℝ fun h => hx (hs h)]
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
+/-- The gradient of a test function `φ` on `B ⊆ Ω`, regarded as a test function on `Ω`, vanishes
+off `B`, so pairing a field `g` with it over `Ω` is the same as over `B`. -/
+theorem _root_.TestFunction.setIntegral_inner_gradient_monoCLM
+    [CompleteSpace E] {n : ℕ∞} {B : Opens E} (φ : 𝓓^{n}(B, ℝ)) (hB : B ≤ Ω) (g : E → E) :
+    ∫ x in Ω, ⟪g x, ∇ ((TestFunction.monoCLM ℝ φ : 𝓓^{n}(Ω, ℝ)) : E → ℝ) x⟫_ℝ ∂μ =
+      ∫ x in B, ⟪g x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ := by
+  rw [TestFunction.coe_monoCLM_of_le le_rfl hB,
+    φ.setIntegral_inner_gradient_eq_integral_inner_gradient g (φ.tsupport_subset.trans hB),
+    φ.setIntegral_inner_gradient_eq_integral_inner_gradient g φ.tsupport_subset]
 
 end TestFunction
 

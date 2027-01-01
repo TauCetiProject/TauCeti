@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 import Mathlib.Algebra.Ring.Parity
+import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -16,22 +17,31 @@ For the quadratic algebra `R[√r]` over any commutative semiring, powers of the
 alternate between scalars at even exponents and scalar multiples of the generator at odd
 exponents. These formulas include exponent zero and do not require finite-field hypotheses.
 The real coordinate projection also transfers `NeZero (2)` from the base semiring to the
-quadratic algebra, and a quadratic algebra over a finite type is a `Fintype` through its
-coordinates.
+quadratic algebra. A quadratic algebra over a finite type is a `Fintype` through its coordinates.
 An element with zero imaginary part is the image of its real part
 (`QuadraticAlgebra.algebraMap_re_of_im_eq_zero`).
 For `QuadraticAlgebra R (-1) b`, the generator is the unit `omegaUnit b`.
 The square formulas for `b = 0` and `b = 1` specialize `omega_pow_two_eq_add`, and
-`omega_one_pow_three` computes the cube of the generator at `b = 1`.
+`omega_one_pow_three` computes the cube of the generator at `b = 1`. The generator of a quadratic
+algebra over a nontrivial commutative semiring is never in the range of the base ring
+(`QuadraticAlgebra.omega_notMem_range_algebraMap`).
 
 Over any commutative semiring `R`, every `R`-algebra map `σ : QuadraticAlgebra R a b →ₐ[R] A` is
 determined in coordinates by its value on the generator: `σ z = algebraMap R A z.re + z.im • σ ω`
 (`QuadraticAlgebra.algHom_apply`). The universal lift evaluates on the generator by
-`TauCeti.QuadraticAlgebra.lift_omega`. The base change map agrees with the structure map
-for `QuadraticAlgebra.algebra` by `QuadraticAlgebra.baseChange_apply_eq_algebraMap`.
+`TauCeti.QuadraticAlgebra.lift_omega`. When the chosen root is the image of `r : R`, it sends `z` to
+the image of `z.re + z.im * r` (`QuadraticAlgebra.lift_algebraMap_apply`). The base change map
+agrees with the structure map for `QuadraticAlgebra.algebra` by
+`QuadraticAlgebra.baseChange_apply_eq_algebraMap`.
 
 Over any semiring `R` and arbitrary parameters `a b : R`, `QuadraticAlgebra.famCoords` bundles
 the `R`-linear coordinate equivalence `(κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R)`.
+
+Over any commutative ring `R`, `(ω - r)(ω - (b - r)) = -(r² - b r - a)`
+(`QuadraticAlgebra.omega_sub_algebraMap_mul_omega_sub_algebraMap`), and `QuadraticAlgebra R a b`
+is a field exactly when `R` is a field and `X² - b X - a` has no root in `R`
+(`QuadraticAlgebra.isField_iff`). In particular `K[X]/(X² - r)` is a field exactly when `r` is not
+a square in the field `K` (`QuadraticAlgebra.isField_iff_not_isSquare`).
 -/
 
 public section
@@ -92,6 +102,14 @@ def omegaUnit {R : Type*} [CommRing R] (b : R) : (QuadraticAlgebra R (-1) b)ˣ :
   rw [omega_pow_two_eq_add]
   simp
 
+/-- The generator of a quadratic algebra over a nontrivial commutative semiring is not in the
+range of the base ring. -/
+theorem omega_notMem_range_algebraMap {R : Type*} [CommSemiring R] [Nontrivial R] (a b : R) :
+    (ω : QuadraticAlgebra R a b) ∉ Set.range (algebraMap R (QuadraticAlgebra R a b)) := by
+  rintro ⟨r, hr⟩
+  have h := congrArg QuadraticAlgebra.im hr
+  simp at h
+
 /-- In the Eisenstein coordinate model, the generator satisfies `ω² = ω - 1`. -/
 @[simp] theorem omega_sq_eq_omega_sub_one_neg_one_one {R : Type*} [CommRing R] :
     (ω : QuadraticAlgebra R (-1) 1) ^ 2 = ω - 1 := by
@@ -111,6 +129,16 @@ theorem algHom_apply {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] {
     σ z = algebraMap R A z.re + z.im • σ ω := by
   conv_lhs => rw [← z.mk_eta, mk_eq_add_smul_omega]
   rw [map_add, map_smul, AlgHom.commutes]
+
+/-- **Evaluation at a root coming from the coefficients.** Let `B` be an `R`-algebra in which the
+image of `r : R` satisfies the defining relation of `QuadraticAlgebra R a b`. The evaluation
+`ω ↦ r` sends `x` to the image of `x.re + x.im * r`. Not a simp lemma: its left-hand side is not in
+simp normal form, since the generated simp lemma `lift_apply_apply` rewrites it first. -/
+theorem lift_algebraMap_apply {R B : Type*} [CommSemiring R] [Ring B] [Algebra R B] {a b r : R}
+    (hu : algebraMap R B r * algebraMap R B r = a • (1 : B) + b • algebraMap R B r)
+    (x : QuadraticAlgebra R a b) :
+    lift ⟨algebraMap R B r, hu⟩ x = algebraMap R B (x.re + x.im * r) := by
+  simp [Algebra.smul_def]
 
 attribute [local instance] QuadraticAlgebra.algebra in
 /-- For the algebra structure induced by base change along `R → S`, applying `baseChange`
@@ -151,6 +179,43 @@ theorem famCoords_symm_apply {R : Type*} [Semiring R] (a b : R) {κ : Type*}
     (f : κ × Fin 2 → R) (k : κ) :
     (famCoords a b κ).symm f k = ⟨f (k, 0), f (k, 1)⟩ := by
   simp [famCoords, linearEquivTuple_symm_apply]
+
+/-- For any scalar `r`, `(ω - r)(ω - (b - r)) = -(r² - b r - a)`, the negated value of the
+defining polynomial `X² - b X - a` at `r`. -/
+theorem omega_sub_algebraMap_mul_omega_sub_algebraMap {R : Type*} [CommRing R] {a b : R}
+    (r : R) :
+    (ω - algebraMap R (QuadraticAlgebra R a b) r) *
+      (ω - algebraMap R (QuadraticAlgebra R a b) (b - r)) =
+      -algebraMap R (QuadraticAlgebra R a b) (r ^ 2 - b * r - a) := by
+  ext <;> simp [sq] <;> ring
+
+/-- `QuadraticAlgebra R a b` is a field if and only if `R` is a field and the defining polynomial
+`X² - b X - a` has no root in `R`. -/
+theorem isField_iff {R : Type*} [CommRing R] {a b : R} :
+    IsField (QuadraticAlgebra R a b) ↔ IsField R ∧ ∀ r : R, r ^ 2 ≠ a + b * r := by
+  refine ⟨fun h ↦ ?_, fun ⟨hR, hroot⟩ ↦ ?_⟩
+  · have hR : IsField R :=
+      isField_of_isIntegral_of_isField QuadraticAlgebra.algebraMap_injective h
+    refine ⟨hR, fun r hr ↦ ?_⟩
+    have hmul : (ω - algebraMap R (QuadraticAlgebra R a b) r) *
+        (ω - algebraMap R (QuadraticAlgebra R a b) (b - r)) = 0 := by
+      rw [omega_sub_algebraMap_mul_omega_sub_algebraMap,
+        show r ^ 2 - b * r - a = 0 by linear_combination hr, map_zero, neg_zero]
+    have := h.isDomain
+    have := hR.nontrivial
+    rcases mul_eq_zero.mp hmul with h0 | h0 <;>
+      exact one_ne_zero (α := R) (by simpa using congrArg im h0)
+  · let := hR.toField
+    have : Fact (∀ r : R, r ^ 2 ≠ a + b * r) := ⟨hroot⟩
+    exact Field.toIsField _
+
+/-- `K[X]/(X² - r)` is a field exactly when `r` is not a square in `K`. Unlike the
+discriminant criterion `isField_iff_not_isSquare_discr`, this needs no assumption on the
+characteristic. -/
+theorem isField_iff_not_isSquare {K : Type*} [Field K] {r : K} :
+    IsField (QuadraticAlgebra K r 0) ↔ ¬IsSquare r := by
+  rw [isField_iff, and_iff_right (Field.toIsField K), isSquare_iff_exists_sq]
+  simp [eq_comm]
 
 end QuadraticAlgebra
 

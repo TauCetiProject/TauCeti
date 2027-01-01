@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.DualMap
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 public import TauCeti.CategoryTheory.Monoidal.Closed.Kernels
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
+import TauCeti.AlgebraicGeometry.Modules.Dual
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Restriction
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Lifting
+import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Pullback
 
 /-!
-# Internal Hom out of a short exact sequence with finite locally free quotient
+# Internal Hom and short exact sequences
 
 Let `0 → K → E → Q → 0` be a short exact sequence of `𝒪_X`-modules on a scheme `X`, with `Q` finite
 locally free. For every `𝒪_X`-module `N` the sequence of internal Homs
@@ -20,12 +24,22 @@ locally free. For every `𝒪_X`-module `N` the sequence of internal Homs
 The map `𝓗om(E, N) ⟶ 𝓗om(K, N)` is an epimorphism because the given sequence splits locally on `X`.
 
 For `N` the structure sheaf, this says that the dual sequence `0 → Q^∨ → E^∨ → K^∨ → 0` is short
-exact, where `M^∨` is the internal Hom from `M` to `𝒪_X`.
+exact, where `M^∨` is the internal Hom from `M` to `𝒪_X`. If the middle term is the pullback `g^* M`
+of a vector bundle `M` on `Y` along `g : X ⟶ Y`, the composite `g^* M^∨ ≅ (g^* M)^∨ ⟶ K^∨` is an
+epimorphism too.
+
+In the other variable, `𝓗om(E, -)` is exact and preserves injectives for a finite locally free `E`.
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Modules.shortExact_pre_app`: the sequence of internal Homs is short
-  exact.
+  exact;
+* `AlgebraicGeometry.Scheme.Modules.shortExact_map_ihom`: `𝓗om(E, -)` preserves short exact
+  sequences when `E` is finite locally free;
+* `AlgebraicGeometry.Scheme.Modules.preservesInjectiveObjects_ihom`: `𝓗om(E, -)` preserves injective
+  sheaves of modules when `E` is finite locally free;
+* `CategoryTheory.ShortComplex.ShortExact.epi_pullbackDualMap`: for a short exact sequence
+  `0 → K → g^* M → Q → 0` with `M` and `Q` finite locally free, `g^* M^∨ ⟶ K^∨` is an epimorphism.
 -/
 
 public section
@@ -76,13 +90,39 @@ private theorem epi_pre_app_of_shortExact (hS : S.ShortExact) (h₃ : isFiniteLo
 `0 → 𝓗om(Q, N) → 𝓗om(E, N) → 𝓗om(K, N) → 0` is short exact for every `𝒪_X`-module `N`. For
 `N = 𝟙_ X.Modules`, the structure sheaf, this is the dual sequence `0 → Q^∨ → E^∨ → K^∨ → 0`. -/
 theorem shortExact_pre_app (hS : S.ShortExact) (h₃ : isFiniteLocallyFree X S.X₃) (N : X.Modules) :
-    (ShortComplex.mk ((pre S.g).app N) ((pre S.f).app N)
-      (TauCeti.pre_app_comp_pre_app_eq_zero S.f S.g S.zero N)).ShortExact := by
+    (S.ihomShortComplex N).ShortExact := by
   have := hS.epi_g
-  have h := TauCeti.isLimitKernelForkPreOfIsColimit S.f S.g S.zero hS.exact.gIsCokernel N
-  exact
-    { exact := ShortComplex.exact_of_f_is_kernel _ h
-      mono_f := mono_of_isLimit_fork h
-      epi_g := epi_pre_app_of_shortExact hS h₃ N }
+  have := epi_pre_app_of_shortExact hS h₃ N
+  exact hS.exact.ihomShortComplex_shortExact N
+
+/-- **Internal Hom from a vector bundle is exact.** For a finite locally free sheaf `E`, the functor
+`𝓗om(E, -) ≅ E^∨ ⊗ -` preserves short exact sequences of sheaves of modules. -/
+theorem shortExact_map_ihom (E : X.Modules) [E.IsLocallyFree] [E.IsFiniteType]
+    (hS : S.ShortExact) : (S.map (ihom E)).ShortExact := by
+  have : PreservesColimits (ihom E) :=
+    preservesColimits_of_natIso (asIso (TauCeti.dualTensorIhom E))
+  have : PreservesLimits (ihom E) := (ihom.adjunction E).rightAdjoint_preservesLimits
+  exact hS.map_of_exact (ihom E)
+
+/-- **Internal Hom from a vector bundle preserves injectives.** For a finite locally free sheaf `E`,
+the functor `𝓗om(E, -)` sends injective sheaves of modules to injective ones: `E` is flat, so its
+left adjoint `E ⊗ -` preserves monomorphisms. -/
+instance preservesInjectiveObjects_ihom (E : X.Modules) [E.IsLocallyFree] [E.IsFiniteType] :
+    (ihom E).PreservesInjectiveObjects := by
+  have : PreservesLimits (tensorLeft E) :=
+    SheafOfModules.preservesLimits_tensorLeft_of_isLocallyFree E
+  exact Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+    (ihom.adjunction E)
+
+/-- For a short exact sequence `0 → K → g^* M → Q → 0` with `M` and `Q` finite locally free,
+restriction of functionals `g^* M^∨ ⟶ K^∨` is an epimorphism. -/
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.epi_pullbackDualMap {Y : Scheme.{u}}
+    {g : X ⟶ Y} {M : Y.Modules} {K Q : X.Modules} {i : K ⟶ (pullback g).obj M}
+    {q : (pullback g).obj M ⟶ Q} {w : i ≫ q = 0} (hS : (ShortComplex.mk i q w).ShortExact)
+    (hM : isFiniteLocallyFree Y M) (hQ : isFiniteLocallyFree X Q) : Epi i.pullbackDualMap := by
+  have := epi_pre_app_of_shortExact hS hQ (𝟙_ X.Modules)
+  have := FiniteLocallyFreeSheaf.isIso_pullbackInternalDualComparison g ⟨M, hM⟩
+  rw [Hom.pullbackDualMap_def]
+  infer_instance
 
 end AlgebraicGeometry.Scheme.Modules

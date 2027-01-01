@@ -19,7 +19,7 @@ point of order `k`.
 
 Off `a`, the exponent `k` and the leading value `F a` of such a factorization are unique
 (`ContinuousAt.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow`); this is the analogue for
-precomposition of `ContinuousAt.eq_and_eq_of_eventuallyEq_sub_zpow_smul`. The proof cancels
+precomposition of `ContinuousAt.eq_and_eq_of_frequently_sub_zpow_smul_eq`. The proof cancels
 nonzero multipliers (`ContinuousLinearMap.eq_comp_lsmul_of_comp_lsmul_eq`), and precomposing with a
 nonzero multiplier does not change the range (`ContinuousLinearMap.range_comp_lsmul`) or
 injectivity (`ContinuousLinearMap.injective_comp_lsmul_iff`). Off `a`,
@@ -156,6 +156,15 @@ theorem leadingRange_eq {a : 𝕜'} [(𝓝[≠] a).NeBot] {L F : 𝕜' → 𝕜'
     leadingRange L a = LinearMap.range (F a : 𝕜' →ₗ[𝕜] V) := by
   refine le_antisymm (iSup₂_le fun p hp ↦ ?_) (le_iSup₂_of_le (k, F) ⟨hF, hF₀, hLF⟩ le_rfl)
   rw [(hp.1.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow hF hp.2.1 hF₀ hp.2.2 hLF).2]
+
+/-- The leading range at `a` depends only on the family off `a`, near `a`. -/
+theorem leadingRange_congr {a : 𝕜'} {L L' : 𝕜' → 𝕜' →L[𝕜] V} (h : L =ᶠ[𝓝[≠] a] L') :
+    leadingRange L a = leadingRange L' a := by
+  have hiff (k : ℕ) (F : 𝕜' → 𝕜' →L[𝕜] V) :
+      (L =ᶠ[𝓝[≠] a] fun z ↦ F z ∘L lsmul 𝕜 𝕜' ((z - a) ^ k)) ↔
+        L' =ᶠ[𝓝[≠] a] fun z ↦ F z ∘L lsmul 𝕜 𝕜' ((z - a) ^ k) :=
+    ⟨h.symm.trans, h.trans⟩
+  simp only [leadingRange, hiff]
 
 /-- At a point where `L` is continuous and nonzero, its leading range is the range of `L a`. -/
 theorem leadingRange_eq_range {a : 𝕜'} [(𝓝[≠] a).NeBot] {L : 𝕜' → 𝕜' →L[𝕜] V}

@@ -42,7 +42,10 @@ The preferred-chart identifications used here are in
   - `TauCeti.fderivWithin_comp_extChartAt_symm`,
     `TauCeti.range_mvfderiv_eq_range_fderiv_comp_extChartAt_symm_of_mem_source`,
     `ContMDiffOn.exists_forall_norm_mvfderiv_le_mul_norm`,
-    `HasMFDerivAt.hasFDerivAt_extChartAt_comp`, `ContinuousAt.fderiv_extChartAt_comp_apply`,
+    `ContMDiffOn.exists_isCompact_eventually_norm_mvfderiv_le_mul_norm`,
+    `HasMFDerivAt.hasFDerivAt_extChartAt_comp`,
+    `MDifferentiableAt.differentiableAt_extChartAt_comp`,
+    `ContinuousAt.fderiv_extChartAt_comp_apply`,
     `ContinuousAt.symmL_fderiv_extChartAt_comp_apply`, and
     `ContinuousAt.eventually_trivializationAt_symm_fderiv_extChartAt_comp_eq_mfderiv`:
     chart-coordinate derivatives, variations of families of maps in tangent coordinates, and
@@ -333,6 +336,34 @@ theorem ContMDiffOn.exists_forall_norm_mvfderiv_le_mul_norm {f : M → F} {x : M
     rfl
   exact hv ▸ (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr; exact hB _ hyL)
 
+/-- **A compact chart window near a point.** For a map `f` into a normed space that is `C¹` on
+the source of the extended chart at `x`, there is a compact set `L` of coordinates inside the
+target of that chart such that the points near `x` lie in the chart source with coordinates in `L`,
+and there the differential of `f` is bounded by a constant times the tangent coordinates in the
+chart at `x`. -/
+theorem ContMDiffOn.exists_isCompact_eventually_norm_mvfderiv_le_mul_norm [ProperSpace E]
+    {f : M → F} {x : M} (hf : ContMDiffOn I 𝓘(𝕜, F) 1 f (extChartAt I x).source) :
+    ∃ L ⊆ (extChartAt I x).target, IsCompact L ∧ ∃ B, ∀ᶠ y in 𝓝 x,
+      y ∈ (extChartAt I x).source ∧ extChartAt I x y ∈ L ∧ ∀ v : TangentSpace I y,
+        ‖mvfderiv I f y v‖ ≤
+          B * ‖(trivializationAt E (TangentSpace I) x).continuousLinearMapAt 𝕜 y v‖ := by
+  set φ := extChartAt I x
+  -- The compact neighbourhood `L = closedBall (φ x) (r / 2) ∩ range I` of `φ x` in the chart
+  -- target, over which `d f` is bounded in the chart coordinates.
+  obtain ⟨r, hr, hrt⟩ := Metric.mem_nhdsWithin_iff.1 (extChartAt_target_mem_nhdsWithin (I := I) x)
+  set L := Metric.closedBall (φ x) (r / 2) ∩ range I
+  have hL : IsCompact L := (isCompact_closedBall _ _).inter_right I.isClosed_range
+  have hLt : L ⊆ φ.target := fun y hy ↦
+    hrt ⟨Metric.mem_ball.2 ((Metric.mem_closedBall.1 hy.1).trans_lt (half_lt_self hr)), hy.2⟩
+  obtain ⟨B, hB⟩ := hf.exists_forall_norm_mvfderiv_le_mul_norm hL hLt
+  refine ⟨L, hLt, hL, B, ?_⟩
+  filter_upwards [extChartAt_source_mem_nhds (I := I) x,
+    (continuousAt_extChartAt (I := I) x).preimage_mem_nhds
+      (Metric.ball_mem_nhds _ (half_pos hr))] with y hy hyr
+  have hyL : φ y ∈ L :=
+    ⟨Metric.ball_subset_closedBall hyr, extChartAt_target_subset_range x (φ.map_source hy)⟩
+  exact ⟨hy, hyL, hB y hy hyL⟩
+
 /-- In a preferred chart, a manifold derivative from a normed source gives the ordinary
 coordinate derivative by composing with the tangent chart. -/
 theorem HasMFDerivAt.hasFDerivAt_extChartAt_comp {Q : F → M} {z : F} {α : M}
@@ -350,6 +381,14 @@ theorem HasMFDerivAt.hasFDerivAt_extChartAt_comp {Q : F → M} {z : F} {α : M}
   -- Cancel the canonical source tangent identification `NormedSpace.fromTangentSpace z`.
   ext v
   exact congrArg (· (e v)) hη.symm
+
+/-- The reading of a differentiable map from a normed space in a chart is differentiable wherever
+the value of the map is in the domain of the chart. -/
+theorem MDifferentiableAt.differentiableAt_extChartAt_comp {Q : F → M} {z : F} {α : M}
+    (hQ : MDifferentiableAt 𝓘(𝕜, F) I Q z) (hz : Q z ∈ (extChartAt I α).source) :
+    DifferentiableAt 𝕜 (extChartAt I α ∘ Q) z :=
+  mdifferentiableAt_iff_differentiableAt.1
+    ((mdifferentiableAt_extChartAt (by rwa [← extChartAt_source I])).comp z hQ)
 
 /-- Read in a preferred chart, the derivative of a map from a normed space is its manifold
 derivative followed by the manifold derivative of the chart. Both sides are `0` when the map is not

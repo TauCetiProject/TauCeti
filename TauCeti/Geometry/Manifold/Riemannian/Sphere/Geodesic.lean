@@ -28,8 +28,14 @@ Consequently every maximal geodesic is defined on all of `ℝ` (`geodesicInterva
 exponential domain is the whole tangent space (`expDomain_sphere`), and for every tangent vector
 `v`, `coe_riemannianExp_sphere` gives `exp_p(v) = cos(‖v‖) p + (sin(‖v‖) / ‖v‖) dι_p(v)`,
 yielding `inner_coe_riemannianExp_sphere` and antipodal evaluation at norm `π`
-(`riemannianExp_sphere_eq_neg_of_norm_eq_pi`). The antipodal shift by `π` is recorded as
+(`riemannianExp_sphere_eq_neg_of_norm_eq_pi`). At norm `k π`,
+`coe_riemannianExp_sphere_of_norm_eq_int_mul_pi` gives the sign `(-1)ᵏ`. The antipodal shift by
+`π` is recorded as
 `Function.Antiperiodic`, whose standard API also gives period `2π`.
+
+A great circle is an isometric immersion of the line (`norm_mfderiv_sphereGreatCircle`,
+`injective_mfderiv_sphereGreatCircle`), and the exponential image of a ball of radius `s ≤ π` cuts
+out its arc `|t| < s` (`sphereGreatCircle_preimage_image_ball_inter_Ioc`).
 
 ## References
 
@@ -82,6 +88,14 @@ theorem inner_sphereGreatCircle_left (p q : sphere (0 : E) 1)
     inner ℝ (sphereGreatCircle p q hpq θ : E) (p : E) = Real.cos θ := by
   rw [real_inner_comm]
   simp [inner_add_right, real_inner_smul_right, hpq]
+
+/-- A vector orthogonal to the two defining vectors of a great circle is orthogonal to every
+point on the circle. -/
+theorem inner_coe_sphereGreatCircle_eq_zero
+    (p q : sphere (0 : E) 1) (hpq : ⟪(p : E), q⟫_ℝ = 0)
+    (a : E) (hap : ⟪a, p⟫_ℝ = 0) (haq : ⟪a, q⟫_ℝ = 0) (t : ℝ) :
+    ⟪a, sphereGreatCircle p q hpq t⟫_ℝ = 0 := by
+  simp [coe_sphereGreatCircle, inner_add_right, real_inner_smul_right, hap, haq]
 
 /-- On a two-dimensional inner product space, every point of the unit circle lies on the great
 circle through orthogonal unit vectors `p` and `q`, at an angle in `(-π, π]`. -/
@@ -137,6 +151,20 @@ theorem mvfderiv_coe_curveVelocity_sphereGreatCircle (p q : sphere (0 : E) 1)
   rw [norm_tangentSpace_sphere, mvfderiv_coe_curveVelocity_sphereGreatCircle]
   have h := norm_cos_smul_add_sin_smul p q hpq (t + Real.pi / 2)
   simpa [Real.cos_add, Real.sin_add, neg_smul] using h
+
+/-- The differential of a great circle preserves lengths. -/
+@[simp 1100] theorem norm_mfderiv_sphereGreatCircle (p q : sphere (0 : E) 1)
+    (hpq : inner ℝ (p : E) (q : E) = 0) (t s : ℝ) :
+    ‖mfderiv 𝓘(ℝ) (𝓡 n) (sphereGreatCircle p q hpq) t s‖ = |s| := by
+  rw [mfderiv_apply_eq_smul_curveVelocity, norm_smul, norm_curveVelocity_sphereGreatCircle,
+    mul_one, Real.norm_eq_abs]
+
+/-- A great circle is an immersion of the line. -/
+theorem injective_mfderiv_sphereGreatCircle (p q : sphere (0 : E) 1)
+    (hpq : inner ℝ (p : E) (q : E) = 0) (t : ℝ) :
+    Function.Injective (mfderiv 𝓘(ℝ) (𝓡 n) (sphereGreatCircle p q hpq) t) :=
+  injective_mfderiv_iff_curveVelocity_ne_zero.2 fun h ↦ by
+    simpa [h] using norm_curveVelocity_sphereGreatCircle (n := n) p q hpq t
 
 /-- Every great circle is a geodesic for the native round metric, defined for all real time. -/
 theorem isGeodesicCurve_sphereGreatCircle (p q : sphere (0 : E) 1)
@@ -300,11 +328,42 @@ theorem inner_coe_riemannianExp_sphere (p : sphere (0 : E) 1) (v : TangentSpace 
     inner_coe_mvfderiv_subtypeVal_sphere]
   simp
 
+/-- For `s ≤ π`, the exponential image of the ball of radius `s` at `p` meets one turn of a great
+circle starting at `p` in the arc `|t| < s`. -/
+theorem sphereGreatCircle_preimage_image_ball_inter_Ioc (p q : sphere (0 : E) 1)
+    (hpq : inner ℝ (p : E) (q : E) = 0) {s : ℝ} (hs : s ≤ Real.pi) :
+    sphereGreatCircle p q hpq ⁻¹' (riemannianExp (𝓡 n) (sphere (0 : E) 1) p '' ball 0 s) ∩
+      Ioc (-Real.pi) Real.pi = Ioo (-s) s := by
+  have hv := mvfderiv_subtypeVal_sphereTangentProj_of_inner_eq_zero (n := n) hpq
+  ext t
+  rw [mem_inter_iff, mem_preimage, mem_Ioo, ← abs_lt]
+  constructor
+  · rintro ⟨⟨w, hw, hwt⟩, ht⟩
+    rw [mem_ball_zero_iff] at hw
+    have hcos : Real.cos |t| = Real.cos ‖w‖ := by
+      rw [Real.cos_abs, ← inner_coe_riemannianExp_sphere p w, hwt, real_inner_comm,
+        inner_sphereGreatCircle_left]
+    rwa [Real.injOn_cos ⟨abs_nonneg t, abs_le.2 ⟨ht.1.le, ht.2⟩⟩
+      ⟨norm_nonneg w, hw.le.trans hs⟩ hcos]
+  · intro ht
+    have ht' := abs_lt.1 (ht.trans_le hs)
+    refine ⟨⟨_, ?_, riemannianExp_smul_eq_sphereGreatCircle p q hpq _ hv t⟩, ht'.1, ht'.2.le⟩
+    rwa [mem_ball_zero_iff, norm_smul, norm_tangentSpace_sphere, hv, norm_eq_of_mem_sphere,
+      mul_one]
+
 /-- Every tangent vector of norm `π` at `p : Sⁿ` exponentiates to the antipodal point `-p`. -/
 theorem riemannianExp_sphere_eq_neg_of_norm_eq_pi {p : sphere (0 : E) 1}
     {v : TangentSpace (𝓡 n) p} (hv : ‖v‖ = Real.pi) :
     riemannianExp (𝓡 n) (sphere (0 : E) 1) p v = -p := by
   rw [Subtype.ext_iff, coe_riemannianExp_sphere, coe_neg_sphere, hv]
   simp only [Real.cos_pi, Real.sin_pi, zero_div, zero_smul, add_zero, neg_one_smul]
+
+/-- On the round sphere, a vector whose norm is an integer multiple `k π` is sent by `exp_p`
+to `(-1)ᵏ p`. -/
+theorem coe_riemannianExp_sphere_of_norm_eq_int_mul_pi (p : sphere (0 : E) 1)
+    {v : TangentSpace (𝓡 n) p} {k : ℤ} (hk : ‖v‖ = k * Real.pi) :
+    (riemannianExp (𝓡 n) (sphere (0 : E) 1) p v : E) = ((-1 : ℝ) ^ k) • (p : E) := by
+  rw [coe_riemannianExp_sphere, hk, Real.cos_int_mul_pi, Real.sin_int_mul_pi, zero_div,
+    zero_smul, add_zero]
 
 end TauCeti

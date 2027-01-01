@@ -69,12 +69,8 @@ theorem exists_topologicalKrullDim_range_projectiveOrbitMap_eq_natCast
     ∃ n : ℕ, topologicalKrullDim (Set.range (projectiveOrbitMap (H := H) m hm)) = n := by
   have : Nonempty (Set.range (projectiveOrbitMap (H := H) m hm)) :=
     ⟨⟨_, Set.mem_range_self (AlgHom.kernelPoint (Bialgebra.counitAlgHom k H))⟩⟩
-  obtain ⟨d, hd⟩ := WithBot.ne_bot_iff_exists.mp
-    ((WithBot.bot_lt_coe _).trans_le (TauCeti.coheight_le_topologicalKrullDim
-      (Classical.arbitrary (Set.range (projectiveOrbitMap (H := H) m hm))))).ne'
-  obtain ⟨n, rfl⟩ := ENat.ne_top_iff_exists.mp (show d ≠ ⊤ by
-    rintro rfl; exact topologicalKrullDim_range_projectiveOrbitMap_ne_top (H := H) m hm hd.symm)
-  exact ⟨n, hd.symm⟩
+  exact exists_topologicalKrullDim_eq_natCast
+    (topologicalKrullDim_range_projectiveOrbitMap_ne_top (H := H) m hm)
 
 /-- **Orbits have dimension at most that of the projective space.** The orbit of a line in `M`
 has Krull dimension at most `dim M - 1`. -/
@@ -88,7 +84,7 @@ theorem topologicalKrullDim_range_projectiveOrbitMap_add_one_le_finrank
 
 end Range
 
-variable {k H M : Type u} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H]
+variable {k H M : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
   [Algebra.FiniteType k H] [AddCommGroup M] [Module k M] [Comodule k H M]
   [Module.Finite k M]
 

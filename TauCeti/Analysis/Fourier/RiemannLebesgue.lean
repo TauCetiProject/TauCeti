@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 public import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
 # Riemann--Lebesgue for Fourier coefficients, sine modulation and along a vertical line
@@ -38,8 +39,11 @@ simple-pole factor `1 / (σ + i t - 1)` for `σ > 1`.
   `ℤ^ι`.
 * `TauCeti.tendsto_intervalIntegral_exp_mul_I_smul_cocompact`: Fourier integrals over an oriented
   interval tend to `0` as the absolute value of the real frequency tends to infinity.
+* `IntervalIntegrable.tendsto_integral_sin_mul_smul_atTop`: sine-modulated integrals over an
+  oriented interval tend to zero as the real frequency tends to positive infinity.
 * `MeasureTheory.Integrable.tendsto_integral_sin_smul_atTop`: sine-modulated integrals
-  tend to zero as the real frequency tends to positive infinity.
+  tend to zero as the real frequency tends to positive infinity. In both, the function takes values
+  in a real normed space.
 * `MeasureTheory.Integrable.tendsto_integral_mul_sin_atTop`: the same for a real function and
   the frequency written as a factor, `∫ g(u) sin (T u) du → 0`.
 
@@ -199,62 +203,69 @@ theorem tendsto_intervalIntegral_exp_mul_I_smul_cocompact (f : ℝ → E) (u v :
 
 end TauCeti
 
-/-- The sine-modulated integral of an integrable function tends to zero at positive infinite
-frequency. The codomain need not be complete. -/
+/-- The sine-modulated integral of an integrable function with values in a real normed space tends
+to zero at positive infinite frequency. The codomain need not be complete. -/
 theorem MeasureTheory.Integrable.tendsto_integral_sin_smul_atTop
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {q : ℝ → E} (hq : Integrable q) :
-    Tendsto (fun T : ℝ ↦ ∫ u, (Real.sin (2 * π * T * u) : ℂ) • q u) atTop (nhds 0) := by
-  have hn := (Real.zero_at_infty_fourier q).mono_left atTop_le_cocompact
-  have hp := (Real.zero_at_infty_fourier q).comp
-    (tendsto_neg_atTop_atBot.mono_right atBot_le_cocompact)
-  have H := (hn.sub hp).const_smul ((2 : ℂ)⁻¹ * I)
-  simp only [sub_zero, smul_zero] at H
-  refine H.congr' ?_
-  filter_upwards with T
-  dsimp only [Function.comp_apply]
-  rw [Real.fourier_real_eq_integral_exp_smul, Real.fourier_real_eq_integral_exp_smul]
-  have hi (A : ℝ) : Integrable (fun u ↦ Complex.exp (((A * u : ℝ) : ℂ) * I) • q u) := by
-    apply hq.bdd_smul 1 (by fun_prop)
-    filter_upwards with u
-    rw [norm_exp_ofReal_mul_I]
-  rw [← integral_sub, ← MeasureTheory.integral_smul]
-  · apply integral_congr_ae
-    filter_upwards with u
-    rw [← sub_smul, ← smul_assoc]
-    congr 1
-    have hneg : ((-2 * π * u * T : ℝ) : ℂ) * I =
-        -((2 * π * T * u : ℝ) : ℂ) * I := by push_cast; ring
-    have hpos : ((-2 * π * u * -T : ℝ) : ℂ) * I =
-        ((2 * π * T * u : ℝ) : ℂ) * I := by push_cast; ring
-    rw [hneg, hpos, Complex.ofReal_sin, smul_eq_mul]
-    linear_combination -(1 / 2 : ℂ) * (Complex.two_sin ((2 * π * T * u : ℝ) : ℂ))
-  · have heq : (fun u : ℝ ↦ Complex.exp ((((-2 * π * T) * u : ℝ) : ℂ) * I) • q u) =
-        (fun u : ℝ ↦ Complex.exp (((-2 * π * u * T : ℝ) : ℂ) * I) • q u) := by
-      ext u
-      -- Match hi at frequency -2 * π * T to the input-first phase in the sine decomposition.
-      rw [show (-2 * π * T) * u = -2 * π * u * T by ring]
-    exact heq ▸ hi (-2 * π * T)
-  · have heq : (fun u : ℝ ↦ Complex.exp ((((2 * π * T) * u : ℝ) : ℂ) * I) • q u) =
-        (fun u : ℝ ↦ Complex.exp (((-2 * π * u * -T : ℝ) : ℂ) * I) • q u) := by
-      ext u
-      -- The reflected parameter -T supplies the opposite frequency in the second phase.
-      rw [show (2 * π * T) * u = -2 * π * u * -T by ring]
-    exact heq ▸ hi (2 * π * T)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {q : ℝ → E} (hq : Integrable q) :
+    Tendsto (fun T : ℝ ↦ ∫ u, Real.sin (2 * π * T * u) • q u) atTop (nhds 0) := by
+  -- Translation by half a period reverses the sign of the sine, so the integral is at most the
+  -- `L¹` distance from `q` to its translate, and the half period tends to `0`.
+  have hc : Tendsto (fun T : ℝ ↦ (2 * T)⁻¹) atTop (nhds 0) :=
+    tendsto_inv_atTop_zero.comp (tendsto_id.const_mul_atTop two_pos)
+  refine squeeze_zero_norm' ?_ (hq.tendsto_integral_norm_translate_sub hc)
+  filter_upwards [eventually_gt_atTop 0] with T hT
+  have hi {f : ℝ → E} (hf : Integrable f) :
+      Integrable fun u ↦ Real.sin (2 * π * T * u) • f u := by
+    refine hf.bdd_smul 1 ?_ (.of_forall fun u ↦ Real.abs_sin_le_one _)
+    fun_prop
+  have hshift : ∫ u, Real.sin (2 * π * T * u) • q u =
+      -∫ u, Real.sin (2 * π * T * u) • q (u - (2 * T)⁻¹) := by
+    rw [← integral_sub_right_eq_self _ (2 * T)⁻¹, ← integral_neg]
+    refine integral_congr_ae (.of_forall fun u ↦ ?_)
+    dsimp only
+    rw [show 2 * π * T * (u - (2 * T)⁻¹) = 2 * π * T * u - π by field_simp, Real.sin_sub_pi,
+      neg_smul]
+  have htwo : (2 : ℝ) • ∫ u, Real.sin (2 * π * T * u) • q u =
+      ∫ u, Real.sin (2 * π * T * u) • (q u - q (u - (2 * T)⁻¹)) := by
+    simp_rw [smul_sub]
+    rw [integral_sub (hi hq) (hi (hq.comp_sub_right _)), two_smul]
+    nth_rw 2 [hshift]
+    rw [sub_eq_add_neg]
+  calc ‖∫ u, Real.sin (2 * π * T * u) • q u‖
+      ≤ ‖(2 : ℝ) • ∫ u, Real.sin (2 * π * T * u) • q u‖ := by
+        rw [norm_smul, Real.norm_two]
+        linarith [norm_nonneg (∫ u, Real.sin (2 * π * T * u) • q u)]
+    _ ≤ ∫ u, ‖q (u - (2 * T)⁻¹) - q (u - 0)‖ := by
+        rw [htwo]
+        refine norm_integral_le_of_norm_le ((hq.comp_sub_right _).sub (hq.comp_sub_right _)).norm
+          (.of_forall fun u ↦ ?_)
+        rw [norm_smul, sub_zero, norm_sub_rev (q (u - _))]
+        exact mul_le_of_le_one_left (norm_nonneg _) (Real.abs_sin_le_one _)
+
+/-- The sine-modulated integral of an integrable function over an oriented interval tends to zero as
+the frequency tends to positive infinity. The function takes values in a real normed space, which
+need not be complete. -/
+theorem IntervalIntegrable.tendsto_integral_sin_mul_smul_atTop
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {q : ℝ → E} {a b : ℝ}
+    (hq : IntervalIntegrable q volume a b) :
+    Tendsto (fun T : ℝ ↦ ∫ u in a..b, Real.sin (T * u) • q u) atTop (nhds 0) := by
+  have h := ((hq.def'.integrable_indicator measurableSet_uIoc).tendsto_integral_sin_smul_atTop.comp
+    (tendsto_id.atTop_div_const Real.two_pi_pos)).const_smul (if a ≤ b then 1 else -1 : ℝ)
+  rw [smul_zero] at h
+  refine h.congr fun T ↦ ?_
+  have hT (u : ℝ) : 2 * π * (id T / (2 * π)) * u = T * u := by
+    simp only [id]
+    field_simp
+  rw [intervalIntegral.intervalIntegral_eq_integral_uIoc, ← integral_indicator measurableSet_uIoc]
+  simp only [Function.comp_apply, hT, indicator_smul]
 
 /-- **Riemann--Lebesgue for real sine modulation**: for an integrable real function `g`, the
 integral `∫ g(u) sin (T u) du` tends to zero as the frequency `T` tends to positive infinity. -/
 theorem MeasureTheory.Integrable.tendsto_integral_mul_sin_atTop {g : ℝ → ℝ} (hg : Integrable g) :
     Tendsto (fun T : ℝ ↦ ∫ u, g u * Real.sin (T * u)) atTop (nhds 0) := by
-  have h := ((hg.ofReal (𝕜 := ℂ)).tendsto_integral_sin_smul_atTop.comp
-    (tendsto_id.atTop_div_const (by positivity : (0 : ℝ) < 2 * π)))
-  have h' := (Complex.continuous_re.tendsto _).comp h
-  rw [Complex.zero_re] at h'
-  refine h'.congr fun T ↦ ?_
+  refine (hg.tendsto_integral_sin_smul_atTop.comp
+    (tendsto_id.atTop_div_const Real.two_pi_pos)).congr fun T ↦ ?_
   have hT (u : ℝ) : 2 * π * (id T / (2 * π)) * u = T * u := by
     simp only [id]
     field_simp
-  simp only [Function.comp_apply, hT, smul_eq_mul]
-  rw [← Complex.ofReal_re (∫ u, g u * Real.sin (T * u)), ← integral_complex_ofReal]
-  congr 1
-  refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
-  simp [mul_comm]
+  simp only [Function.comp_apply, hT, smul_eq_mul, mul_comm (g _)]

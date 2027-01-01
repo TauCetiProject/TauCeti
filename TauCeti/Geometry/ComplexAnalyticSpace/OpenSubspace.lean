@@ -22,18 +22,21 @@ schemes, is built.
 
 The key point is that an open subset `O` of a local model `V(J) ⊆ U` is a local model
 (`TauCeti.closedAnalyticSubspace.exists_isOpenImmersion_toOver_range_eq`): it is `V(J) ∩ U'` for
-an open subset `U' ⊆ U` of `ℂⁿ`, and the inclusion `U' → U` induces an open immersion onto `O` of
-the local model cut out by the restriction of `J` to `U'`
-(`TauCeti.closedAnalyticSubspace.isOpenImmersion_map`). The local-model condition, read through
-open immersions (`TauCeti.isComplexAnalyticSpace_iff_exists_isOpenImmersion`), then passes to the
-source of an open immersion. Nilpotents are kept: the structure sheaf of the open subspace is the
-restriction of that of `X`, not its reduction.
+an open subset `U' ⊆ U` of `ℂⁿ`
+(`TauCeti.closedAnalyticSubspace.exists_range_inclusion_eq_and_range_mapOver_base`), and the
+inclusion `U' → U` induces an open immersion onto `O` of the local model cut out by the restriction
+of `J` to `U'` (`TauCeti.closedAnalyticSubspace.isOpenImmersion_mapOver`). The local-model
+condition, read through open immersions
+(`TauCeti.isComplexAnalyticSpace_iff_exists_isOpenImmersion`), then passes to the source of an open
+immersion. Nilpotents are kept: the structure sheaf of the open subspace is the restriction of that
+of `X`, not its reduction.
 
 ## Main definitions
 
 * `TauCeti.ComplexAnalyticSpace.ofOpenImmersion o`: the source of an open immersion `o` of locally
   ringed spaces into a complex analytic space, as a complex analytic space, with the morphism
   `TauCeti.ComplexAnalyticSpace.ofOpenImmersionHom o` of complex analytic spaces given by `o`.
+  It is a monomorphism by `TauCeti.ComplexAnalyticSpace.mono_of_mono_hom_left`.
 * `TauCeti.ComplexAnalyticSpace.restrict X V`: the open subspace of `X` on an open subset `V`.
 * `TauCeti.ComplexAnalyticSpace.ofRestrict X V`: its inclusion into `X`, an open immersion
   (`TauCeti.ComplexAnalyticSpace.isOpenImmersion_ofRestrict`) with image `V`
@@ -45,6 +48,10 @@ restriction of that of `X`, not its reduction.
   (`TauCeti.ComplexAnalyticSpace.restrictLift_comp_ofRestrict`), unique by
   `TauCeti.ComplexAnalyticSpace.eq_restrictLift`. When `g` is an open immersion with image exactly
   `V`, the lift is an isomorphism (`TauCeti.ComplexAnalyticSpace.isIso_restrictLift`).
+* `TauCeti.ComplexAnalyticSpace.restrictMap f h`: the morphism `Y.restrict W ⟶ X.restrict V`
+  induced by a morphism `f : Y ⟶ X`, for open subsets with `W ≤ f⁻¹(V)`. It is compatible with
+  identities and composition (`TauCeti.ComplexAnalyticSpace.restrictMap_id`,
+  `TauCeti.ComplexAnalyticSpace.restrictMap_comp_restrictMap`).
 
 ## References
 
@@ -70,6 +77,22 @@ namespace closedAnalyticSubspace
 variable {n : ℕ} {U : Opens (Fin n → ℂ)}
   (J : Ideal ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) U).presheaf.obj (op ⊤)))
 
+/-- **Shrinking a local model.** An open subset `S` of `U` is the open subset `U' ⊆ U` of `ℂⁿ`
+with the same points, and the morphism of local models induced by the inclusion `U' → U` has as
+image the points of `V(J)` in `S`. -/
+theorem exists_range_inclusion_eq_and_range_mapOver_base {S : Set U} (hS : IsOpen S) :
+    ∃ (U' : Opens (Fin n → ℂ)) (hU' : U' ≤ U), Set.range (Opens.inclusion hU') = S ∧
+      Set.range (mapOver.{u} (J := J) (contMDiff_inclusion hU') le_rfl).left.base =
+        {w | w.down.val ∈ S} := by
+  let U' : Opens (Fin n → ℂ) := ⟨Subtype.val '' S, U.isOpen.isOpenMap_subtypeVal S hS⟩
+  have hU' : U' ≤ U := by
+    rintro _ ⟨y, -, rfl⟩
+    exact y.property
+  have hrange : Set.range (Opens.inclusion hU') = S :=
+    (Set.range_inclusion hU').trans (Subtype.val_injective.preimage_image S)
+  refine ⟨U', hU', hrange, (range_mapOver_base rfl).trans ?_⟩
+  rw [hrange]
+
 /-- **Open subsets of local models are local models.** Every open subset `O` of the local model
 cut out by a finitely generated ideal `J` on `U ⊆ ℂⁿ` is the image of an open immersion over
 `Spec (ULift ℂ)` of the local model cut out by some finitely generated ideal `K` on some open
@@ -83,36 +106,9 @@ theorem exists_isOpenImmersion_toOver_range_eq (hJ : J.FG) (O : Opens (toOver.{u
   -- the open subset `U' ⊆ U`. Then `K` is the restriction of `J` to `U'`, and `O = V(J) ∩ U'`.
   obtain ⟨S, hS, hSO⟩ := isOpen_induced_iff.mp
     (O.isOpen.preimage (continuous_uliftUp : Continuous (ULift.up.{u} : zeroLocus J → _)))
-  let U' : Opens (Fin n → ℂ) := ⟨Subtype.val '' S, U.isOpen.isOpenMap_subtypeVal S hS⟩
-  have hU' : U' ≤ U := by
-    rintro _ ⟨y, -, rfl⟩
-    exact y.property
-  have hrange : Set.range (Opens.inclusion hU') = S :=
-    (Set.range_inclusion hU').trans (Subtype.val_injective.preimage_image S)
-  refine ⟨U', J.map (holomorphicStructureSheaf.precompTop _ _ _ (contMDiff_inclusion hU')),
-    hJ.map _, mapOver (contMDiff_inclusion hU') le_rfl, ?_, ?_⟩
-  · have : LocallyRingedSpace.IsOpenImmersion (map (J := J) (contMDiff_inclusion hU') le_rfl) :=
-      isOpenImmersion_map rfl
-    rw [mapOver_left]
-    -- The local models are only definitionally the universe lifts of the closed subspaces.
-    exact inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
-      (LocallyRingedSpace.uliftMap.{u} (map (J := J) (contMDiff_inclusion hU') le_rfl)))
-  · rw [mapOver_left]
-    ext w
-    refine ⟨?_, fun hw ↦ ?_⟩
-    · rintro ⟨w', rfl⟩
-      have hmem : ((map _ le_rfl).base w'.down).val ∈ Set.range (Opens.inclusion hU') :=
-        ⟨w'.down.val, rfl⟩
-      rw [hrange] at hmem
-      -- On points, the universe lift is `ULift.map`.
-      exact (LocallyRingedSpace.uliftMap_base_apply (map _ le_rfl) w'.down).symm ▸
-        (Set.ext_iff.mp hSO ((map _ le_rfl).base w'.down)).mp hmem
-    · have hw' : w.down.val ∈ Set.range (Opens.inclusion hU') := by
-        rw [hrange]
-        exact (Set.ext_iff.mp hSO w.down).mpr hw
-      obtain ⟨z, hz⟩ := (range_map_base (hf := contMDiff_inclusion hU') rfl).ge hw'
-      exact ⟨ULift.up z,
-        (LocallyRingedSpace.uliftMap_base_apply (map _ le_rfl) z).trans (congrArg ULift.up hz)⟩
+  obtain ⟨U', hU', -, hm⟩ := exists_range_inclusion_eq_and_range_mapOver_base.{u} J hS
+  exact ⟨U', _, hJ.map _, mapOver (contMDiff_inclusion hU') le_rfl, isOpenImmersion_mapOver rfl,
+    hm.trans (Set.ext fun w ↦ Set.ext_iff.mp hSO w.down)⟩
 
 end closedAnalyticSubspace
 
@@ -250,6 +246,15 @@ theorem range_ofRestrict_hom_left_base :
     Set.range (X.ofRestrict V).hom.left.base = (V : Set X.obj.left) :=
   Subtype.range_coe
 
+variable {X V} in
+/-- If `V ≤ φ⁻¹(W)`, then `φ : X ⟶ S` maps the open subspace of `X` on `V` into `W`. -/
+theorem range_ofRestrict_comp_subset_of_le
+    {S : Over (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace} (φ : X.obj ⟶ S)
+    {W : Opens S.left} (h : V ≤ (Opens.map φ.left.base).obj W) :
+    Set.range ((X.ofRestrict V).hom ≫ φ).left.base ⊆ (W : Set S.left) := by
+  rw [Over.comp_left, ← LocallyRingedSpace.range_base_subset_preimage_iff]
+  exact (range_ofRestrict_hom_left_base X V).le.trans h
+
 variable {X} in
 /-- The open subspace of `X` over the preimage of an open subset `W` under `φ : X ⟶ S` maps into
 `W` under `φ`. -/
@@ -257,9 +262,8 @@ theorem range_ofRestrict_comp_subset
     {S : Over (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace} (φ : X.obj ⟶ S)
     (W : Opens S.left) :
     Set.range ((X.ofRestrict ((Opens.map φ.left.base).obj W)).hom ≫ φ).left.base ⊆
-      (W : Set S.left) := by
-  rw [Over.comp_left, ← LocallyRingedSpace.range_base_subset_preimage_iff]
-  exact (range_ofRestrict_hom_left_base X _).le
+      (W : Set S.left) :=
+  range_ofRestrict_comp_subset_of_le φ le_rfl
 
 variable {X V} {Y : ComplexAnalyticSpace.{u}} (g : Y ⟶ X)
   (hg : Set.range g.hom.left.base ⊆ (V : Set X.obj.left))
@@ -310,6 +314,42 @@ theorem isIso_restrictLift [LocallyRingedSpace.IsOpenImmersion g.hom.left]
     exact LocallyRingedSpace.IsOpenImmersion.to_iso _
   have : IsIso (restrictLift g hV.le).hom := isIso_of_reflects_iso _ (Over.forget _)
   exact (ObjectProperty.isIso_hom_iff _).mp this
+
+section RestrictMap
+
+variable {X Y Z : ComplexAnalyticSpace.{u}}
+
+/-- **Restriction of a morphism to open subspaces.** The morphism `Y.restrict W ⟶ X.restrict V`
+induced by `f : Y ⟶ X`, for open subsets with `W ≤ f⁻¹(V)`. -/
+def restrictMap (f : Y ⟶ X) {W : Opens Y.obj.left} {V : Opens X.obj.left}
+    (h : W ≤ (Opens.map f.hom.left.base).obj V) : Y.restrict W ⟶ X.restrict V :=
+  restrictLift (Y.ofRestrict W ≫ f) (range_ofRestrict_comp_subset_of_le f.hom h)
+
+/-- The restriction of `f` to open subspaces commutes with the inclusions. -/
+@[reassoc (attr := simp)]
+theorem restrictMap_comp_ofRestrict (f : Y ⟶ X) {W : Opens Y.obj.left} {V : Opens X.obj.left}
+    (h : W ≤ (Opens.map f.hom.left.base).obj V) :
+    restrictMap f h ≫ X.ofRestrict V = Y.ofRestrict W ≫ f :=
+  restrictLift_comp_ofRestrict _ _
+
+/-- The identity of `X` restricts to the identity of the open subspace on `V`. -/
+@[simp]
+theorem restrictMap_id (V : Opens X.obj.left)
+    (h : V ≤ (Opens.map (𝟙 X : X ⟶ X).hom.left.base).obj V) :
+    restrictMap (𝟙 X) h = 𝟙 (X.restrict V) := by
+  rw [← cancel_mono (X.ofRestrict V), restrictMap_comp_ofRestrict, Category.comp_id,
+    Category.id_comp]
+
+/-- Restriction of morphisms to open subspaces is compatible with composition. -/
+@[reassoc]
+theorem restrictMap_comp_restrictMap (g : Z ⟶ Y) (f : Y ⟶ X) {T : Opens Z.obj.left}
+    {W : Opens Y.obj.left} {V : Opens X.obj.left}
+    (hg : T ≤ (Opens.map g.hom.left.base).obj W) (hf : W ≤ (Opens.map f.hom.left.base).obj V) :
+    restrictMap g hg ≫ restrictMap f hf =
+      restrictMap (g ≫ f) (hg.trans fun _ hx ↦ hf hx) := by
+  simp [← cancel_mono (X.ofRestrict V)]
+
+end RestrictMap
 
 end ComplexAnalyticSpace
 

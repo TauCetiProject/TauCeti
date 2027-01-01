@@ -62,6 +62,8 @@ passes to submodules of a module killed by a power of `I`, and it is detected mo
   polynomial in it.
 * `Polynomial.not_isLocallyFinite_mulLeft_X`: multiplication by `X` on `R[X]` is not locally
   finite for the zero ideal.
+* `Module.End.isLocallyFinite_iff_of_bijective`: local finiteness is invariant under conjugation by
+  a linear equivalence.
 * `Module.End.IsLocallyFinite.of_surjective`, `Module.End.IsLocallyFinite.of_exact`,
   `Module.End.IsLocallyFinite.of_injective`: local finiteness passes to quotients, to extensions,
   and to submodules of a module killed by a power of `I`.
@@ -197,6 +199,20 @@ theorem IsLocallyFinite.of_surjective {T₂ : Module.End R M₂} {T₃ : Module.
   refine (map_le_iff_le_comap.2 ?_) (mem_map_of_mem (hv k))
   exact sup_le ((le_comap_map g N).trans (comap_mono le_sup_left))
     ((smul_top_le_comap_smul_top _ g).trans (comap_mono le_sup_right))
+
+/-- Local finiteness is invariant under conjugation: if `g` is bijective and intertwines `T₂` with
+`T₃`, then `T₂` is locally finite exactly when `T₃` is. -/
+theorem isLocallyFinite_iff_of_bijective {T₂ : Module.End R M₂} {T₃ : Module.End R M₃}
+    {g : M₂ →ₗ[R] M₃} (hg : Function.Bijective g) (hgT : g ∘ₗ T₂ = T₃ ∘ₗ g) :
+    T₂.IsLocallyFinite I ↔ T₃.IsLocallyFinite I := by
+  let e := LinearEquiv.ofBijective g hg
+  refine ⟨IsLocallyFinite.of_surjective hg.2 hgT,
+    IsLocallyFinite.of_surjective (g := e.symm.toLinearMap) e.symm.surjective ?_⟩
+  have he (y : M₃) : g (e.symm y) = y := e.apply_symm_apply y
+  refine LinearMap.ext fun x ↦ hg.1 ?_
+  have h := LinearMap.congr_fun hgT (e.symm x)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he] at h ⊢
+  exact h.symm
 
 /-- For two locally finite endomorphisms `T₁` and `T₂`, one finitely generated submodule
 contains, modulo `I ^ n • ⊤`, every vector `(T₂ ^ j) ((T₁ ^ i) v)` of the two-step orbit of `v`. -/
@@ -507,9 +523,8 @@ theorem isLocallyFinite_bot_iff_finite_span_range_iterate
   refine forall_congr' fun v ↦ ?_
   constructor
   · rintro ⟨P, hP, hfg, hv⟩
-    refine Module.Finite.of_fg (hfg.of_le (Submodule.span_le.mpr ?_))
-    rintro _ ⟨n, rfl⟩
-    exact ((mem_invtSubmodule_iff_mapsTo T).mp hP).iterate n hv
+    exact (mem_locallyFiniteSubmodule T v).mp
+      (mem_locallyFiniteSubmodule_of_mapsTo hfg ((mem_invtSubmodule_iff_mapsTo T).mp hP) hv)
   · intro h
     exact ⟨_, (mem_invtSubmodule T).mpr (fun w hw ↦ mapsTo_span_range_iterate T v w hw),
       Module.Finite.iff_fg.mp h, Submodule.subset_span ⟨0, rfl⟩⟩

@@ -15,6 +15,9 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.LinearAlgebra.BilinearForm.SumSelf
 import TauCeti.LinearAlgebra.Dual.Basic
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Basic
+import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # The coweight lattice and the coroot lattice of a root datum
@@ -73,9 +76,11 @@ the lattice of translations of the extended affine Weyl group `P∨ ⋊ W`.
 Over a linearly ordered ring the coroot lattice of a crystallographic pairing with finitely many
 roots contains no nonzero minuscule element, no nonzero `v` at which every root takes one of the
 values `-1`, `0` and `1` (`RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`).
-This is what makes the affine Weyl group `Q∨ ⋊ W` act freely on the alcoves. If every root is at
-most `1` in absolute value at an arbitrary point `x`, then `|2 (t, x)| ≤ (t, t)` for every `t` in
-the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_corootForm_le`).
+This is what makes the affine Weyl group `Q∨ ⋊ W` act freely on the alcoves. The same holds over a
+field of characteristic zero carrying no order
+(`RootPairing.eq_zero_of_mem_corootSpan_of_forall_root'_eq_intCast_of_abs_lt_two`). If every
+root is at most `1` in absolute value at an arbitrary point `x`, then `|2 (t, x)| ≤ (t, t)` for
+every `t` in the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_corootForm_le`).
 
 ## Main definitions
 
@@ -99,18 +104,27 @@ the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_corootForm_le`)
 * `RootPairing.finite_quotient_corootSpan_map_of_finite`: for a root datum with finitely many roots,
   the coroot lattice has finite index in the coweight lattice, without spanning hypotheses.
 * `RootPairing.toDualRootSpan_bijective`: if the roots span, the restriction map is bijective.
+* `RootPairing.finite_quotient_rootSpan_iff_finite_quotient_corootSpan`: the root lattice has finite
+  index in the character lattice exactly when the coroot lattice has finite index in the
+  cocharacter lattice.
 * `RootPairing.finite_quotient_corootSpan` and `RootPairing.finiteIndex_toAddSubgroup_corootSpan`:
   for a root datum with finitely many roots spanning the character lattice, the coroot lattice has
   finite index in the cocharacter lattice.
 * `RootPairing.mem_coweightLattice_of_mem_closure_range_coreflection` and
   `RootPairing.sub_mem_corootSpan_of_mem_closure_range_coreflection`: the Weyl group preserves the
   coweight lattice and moves each of its points by an element of the coroot lattice.
+* `RootPairing.weylGroup_smul_mem_coweightLattice_flip`: the Weyl group preserves the lattice of
+  integral weights.
+* `RootPairing.weylGroup.smul_sub_mem_rootSpan_int`: the Weyl group moves a weight at which all
+  coroots are integral by an element of the root lattice.
 * `RootPairing.corootSpan_map_toDualRootSpan_eq_top`: if the roots and the coroots both span, the
   coroot lattice is the whole coweight lattice.
 * `RootPairing.abs_two_mul_corootForm_le`: `|2 (t, x)| ≤ (t, t)` for `t` in the coroot lattice, if
   every root is at most `1` in absolute value at `x`.
 * `RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`: a minuscule element of the
   coroot lattice is zero.
+* `RootPairing.eq_zero_of_mem_corootSpan_of_forall_root'_eq_intCast_of_abs_lt_two`: the same
+  over any field of characteristic zero, with no order.
 
 ## References
 
@@ -280,14 +294,38 @@ theorem finite_quotient_corootSpan_map_of_finite {M N : Type*} [AddCommGroup M] 
     LinearMap.finrank_range_of_inj hinj, P.finrank_corootSpan_eq']
   exact (Module.finrank_linearMap_self ℤ ℤ _).symm
 
+/-- One direction of `RootPairing.finite_quotient_rootSpan_iff_finite_quotient_corootSpan`. The
+other is this one for `P.flip`. -/
+private theorem finite_quotient_corootSpan_of_finite_quotient_rootSpan {M N : Type*}
+    [AddCommGroup M] [AddCommGroup N] [Finite ι] (P : RootPairing ι ℤ M N)
+    (h : Finite (M ⧸ P.rootSpan ℤ)) : Finite (N ⧸ P.corootSpan ℤ) := by
+  have := Fintype.ofFinite ι
+  have : Module.Finite ℤ M := .of_submodule_quotient (P.rootSpan ℤ)
+  have : IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
+  have : IsReflexive ℤ N := .of_isPerfPair P.flip.toLinearMap
+  have : Module.Finite ℤ N := .equiv P.flip.toLinearMap.toPerfPair.symm
+  rw [Submodule.finiteQuotient_iff] at h ⊢
+  rw [P.finrank_corootSpan_eq', h, finrank_of_isPerfPair P.toLinearMap]
+
+/-- **The root lattice has finite index in the character lattice exactly when the coroot lattice has
+finite index in the cocharacter lattice**, for a root datum with finitely many roots. The two
+lattices have the same rank, and if one of the indices is finite, then the character and cocharacter
+lattices are finitely generated and have the same rank. -/
+theorem finite_quotient_rootSpan_iff_finite_quotient_corootSpan {M N : Type*} [AddCommGroup M]
+    [AddCommGroup N] [Finite ι] (P : RootPairing ι ℤ M N) :
+    Finite (M ⧸ P.rootSpan ℤ) ↔ Finite (N ⧸ P.corootSpan ℤ) :=
+  -- The root lattice of `P.flip` is the coroot lattice of `P` by definition, see
+  -- `RootPairing.rootSpan_flip`, and conversely.
+  ⟨P.finite_quotient_corootSpan_of_finite_quotient_rootSpan,
+    P.flip.finite_quotient_corootSpan_of_finite_quotient_rootSpan⟩
+
 /-- **The coroot lattice has finite index in the cocharacter lattice** of a root datum with
-finitely many roots spanning the character lattice: the restriction map identifies `N` with
-`Hom_ℤ(Q, ℤ)` (`RootPairing.toDualRootSpan_bijective`). -/
+finitely many roots spanning the character lattice: the root lattice then has index one in the
+character lattice. -/
 theorem finite_quotient_corootSpan {M N : Type*} [AddCommGroup M] [AddCommGroup N] [Finite ι]
     (P : RootPairing ι ℤ M N) (hP : P.rootSpan ℤ = ⊤) : Finite (N ⧸ P.corootSpan ℤ) :=
-  have := P.finite_quotient_corootSpan_map_of_finite
-  .of_equiv _ (Submodule.Quotient.equiv (P.corootSpan ℤ) ((P.corootSpan ℤ).map P.toDualRootSpan)
-    (LinearEquiv.ofBijective _ (P.toDualRootSpan_bijective hP)) rfl).symm.toEquiv
+  have : Subsingleton (M ⧸ P.rootSpan ℤ) := Submodule.Quotient.subsingleton_iff.mpr hP
+  P.finite_quotient_rootSpan_iff_finite_quotient_corootSpan.mp inferInstance
 
 /-- The index form of `RootPairing.finite_quotient_corootSpan`. -/
 theorem finiteIndex_toAddSubgroup_corootSpan {M N : Type*} [AddCommGroup M] [AddCommGroup N]
@@ -348,6 +386,17 @@ lemma mem_coweightLattice_of_mem_closure_range_coreflection {w : N ≃ₗ[R] N}
   rw [hj']
   exact P.mem_coweightLattice.1 hx j'
 
+/-- The Weyl group preserves the lattice of integral weights, the coweight lattice of `P.flip`. -/
+theorem weylGroup_smul_mem_coweightLattice_flip (w : P.weylGroup) {x : M}
+    (hx : x ∈ P.flip.coweightLattice) : w • x ∈ P.flip.coweightLattice := by
+  refine (weylGroup.smul_mem_iff_of_forall_mapsTo (S := (P.flip.coweightLattice : Set M))
+    (fun i y hy ↦ ?_) w).mpr hx
+  have hr : P.flip.coreflection i = P.reflection i := by
+    rw [coreflection_eq_flip_reflection, flip_flip]
+  rw [← hr]
+  exact P.flip.mem_coweightLattice_of_mem_closure_range_coreflection
+    (Subgroup.subset_closure (Set.mem_range_self i)) hy
+
 /-- **The Weyl group moves coweights by coroots**: for an element `w` of the group generated by
 the coreflections and `x` in the coweight lattice, `w x - x` lies in the coroot lattice. For a
 single coreflection, `s_{αᵢ} x - x = -⟨αᵢ, x⟩ αᵢ^∨`. -/
@@ -371,6 +420,18 @@ lemma sub_mem_corootSpan_of_mem_closure_range_coreflection {w : N ≃ₗ[R] N}
     have h := add_mem (h₁ (P.mem_coweightLattice_of_mem_closure_range_coreflection hw₂ hx))
       (h₂ hx)
     rwa [sub_add_sub_cancel] at h
+
+variable {P} in
+/-- The Weyl group moves a weight on which every coroot takes an integral value by an element of the
+root lattice. -/
+theorem weylGroup.smul_sub_mem_rootSpan_int {x : M}
+    (hx : ∀ i, ∃ n : ℤ, P.coroot' i x = n) (w : P.weylGroup) : w • x - x ∈ P.rootSpan ℤ := by
+  have hw : Equiv.weightHom P w ∈ Subgroup.closure (Set.range P.flip.coreflection) := by
+    rw [funext P.flip.coreflection_eq_flip_reflection, flip_flip, ← range_weylGroup_weightHom]
+    exact ⟨w, MonoidHom.domRestrict_apply ..⟩
+  have h := P.flip.sub_mem_corootSpan_of_mem_closure_range_coreflection hw
+    (P.flip.mem_coweightLattice.mpr fun i ↦ by simpa only [flip_root'] using hx i)
+  rwa [Equiv.weightHom_apply_eq_smul, ← Subgroup.smul_def, ← rootSpan_flip, flip_flip] at h
 
 /-- The group generated by the coreflections preserves every lattice between the coroot lattice
 and the coweight lattice, since it moves each coweight by a coroot combination. -/
@@ -447,5 +508,33 @@ theorem eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two [Finite ι] {v : N}
     (Submodule.span_subset_span ℤ R _ hv) h0
 
 end Minuscule
+
+/-- **A minuscule element of the coroot lattice is zero, over a field of characteristic zero.** If
+every root takes one of the values `-1`, `0` and `1` at a point `v` of the coroot lattice, then
+`v = 0`. The field carries no order, so this applies to the root system of a split semisimple Lie
+algebra over any field of characteristic zero; for ordered coefficients see
+`RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`. -/
+theorem eq_zero_of_mem_corootSpan_of_forall_root'_eq_intCast_of_abs_lt_two {ι R M N : Type*}
+    [Finite ι] [Field R] [CharZero R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    (P : RootPairing ι R M N) [P.IsCrystallographic] {v : N} (hv : v ∈ P.corootSpan ℤ)
+    (h : ∀ j, ∃ z : ℤ, |z| < 2 ∧ P.root' j v = z) : v = 0 := by
+  -- The coroot lattice of `P` is that of its restriction to `ℚ`, where the ordered case applies.
+  have := Fintype.ofFinite ι
+  have := IsValuedIn.trans P ℚ ℤ
+  let _ : Module ℚ M := Module.compHom M (algebraMap ℚ R)
+  let _ : Module ℚ N := Module.compHom N (algebraMap ℚ R)
+  have hmap : P.corootSpan ℤ = ((P.restrictScalars' ℚ).corootSpan ℤ).map
+      ((Submodule.subtype _).restrictScalars ℤ) := by
+    simp [corootSpan, Submodule.map_span, ← Set.range_comp, Function.comp_def]
+  rw [hmap] at hv
+  obtain ⟨v, hv, rfl⟩ := hv
+  suffices v = 0 by simp [this]
+  refine (P.restrictScalars' ℚ).eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two hv fun j ↦ ?_
+  obtain ⟨z, hz, hj⟩ := h j
+  have hj' : (P.restrictScalars' ℚ).root' j v = z := (algebraMap ℚ R).injective <| by
+    rw [root', restrictScalars_toLinearMap_apply_apply, restrictScalars_coe_root, map_intCast]
+    exact hj
+  rw [hj']
+  exact_mod_cast hz
 
 end RootPairing

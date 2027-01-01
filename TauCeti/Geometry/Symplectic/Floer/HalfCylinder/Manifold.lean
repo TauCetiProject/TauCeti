@@ -42,7 +42,7 @@ Under two further assumptions the loops converge for all `s → ∞`, not only a
 derivative of `e ∘ u` is bounded on the half-cylinder and the `1`-periodic orbits in `K` are
 isolated, then the loops `t ↦ u(s, t)` converge to a single orbit
 (`IsNondegenerate.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isCompact`). On a
-compact boundaryless manifold, for a `C²` Hamiltonian all of whose `1`-periodic orbits are
+compact Hausdorff manifold, for a `C²` Hamiltonian all of whose `1`-periodic orbits are
 nondegenerate, the orbits are isolated
 (`SmoothTwoForm.IsNondegenerate.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq`),
 so the loops of a finite-energy half-cylinder whose derivative through `e` is bounded converge,
@@ -524,8 +524,8 @@ theorem IsNondegenerate.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_f
     (fun z hz ↦ norm_fderiv_le_of_periodic
       (fun s hs t ↦ by simp only [comp_apply, hper s hs t]) hC hz) hiso
 
-/-- **Convergence of a finite-energy Floer half-cylinder in a closed manifold to a nondegenerate
-orbit.** Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, `H` a `C²`
+/-- **Convergence of a finite-energy Floer half-cylinder in a compact manifold to a nondegenerate
+orbit.** Let `ω` be a nondegenerate two-form on a compact Hausdorff manifold `M`, `H` a `C²`
 Hamiltonian, `1`-periodic in time, and let `u` be `C¹` on the half-cylinder `s > a`, with
 `1`-periodic loops `t ↦ u(s, t)`, solving the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0`
 on `(a, ∞) × [0, 1]`. Let `e : M → F` be a `C¹` injective map with injective differential into a
@@ -536,7 +536,7 @@ that every `1`-periodic orbit `x` of the Hamiltonian vector field is nondegenera
 nondegenerate fixed point of the time-one map. Then the loops `t ↦ u(s, t)` converge, as `s → ∞`,
 to a single `1`-periodic orbit `x`, pointwise in `M` and uniformly after applying `e`. -/
 theorem IsNondegenerate.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer
-    [CompactSpace M] [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate)
+    [CompactSpace M] (hω : ω.IsNondegenerate)
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H)) (hHper : Periodic H 1)
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
     (hde : ∀ p, Injective (mvfderiv I e p)) {u : ℝ × ℝ → M} {a : ℝ}
@@ -558,6 +558,7 @@ theorem IsNondegenerate.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_f
       TendstoUniformly (fun s t ↦ e (u (s, t))) (e ∘ x) atTop ∧
       ∀ t, Tendsto (fun s ↦ u (s, t)) atTop (𝓝 (x t)) := by
   obtain ⟨x, hx, -, h⟩ :=
+    have : T2Space M := .of_injective_continuous he_inj he.continuous
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isCompact
       (hH.of_le one_le_two) hHper he isCompact_univ he_inj.injOn (fun p _ ↦ hde p) hu hper
       (fun _ _ _ ↦ mem_univ _) J hc hJc hfloer hE hC fun x hx _ ↦
@@ -638,11 +639,11 @@ theorem exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer
 /-- **Convergence along a contractible Floer half-cylinder to a nondegenerate contractible orbit.**
 Under the hypotheses of
 `exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated`, on a
-Hausdorff boundaryless manifold with `H` of class `C²`, if every contractible `1`-periodic orbit of
+Hausdorff manifold with `H` of class `C²`, if every contractible `1`-periodic orbit of
 `X_{H_t}` in `K` is nondegenerate (noncontractible periodic orbits may be degenerate), then the
 loops `t ↦ u(s, t)` converge as `s → ∞` to a single contractible `1`-periodic orbit `x` in `K`. -/
 theorem exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer_of_isCompact
-    [T2Space M] [BoundarylessManifold I M]
+    [T2Space M]
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
     (hHper : Periodic H 1) (he : ContMDiff I 𝓘(ℝ, F) 1 e) {K : Set M} (hK : IsCompact K)
     (he_inj : InjOn e K) (hde : ∀ p ∈ K, Injective (mvfderiv I e p)) {u : ℝ × ℝ → M} {a : ℝ}
@@ -671,12 +672,12 @@ theorem exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer
         (contractiblePeriodicSolutions_subset hx) (hnd x hx hxK)).mono fun _ hp x' hx' _ ↦
           hp x' (contractiblePeriodicSolutions_subset hx')
 
-/-- **Convergence along a contractible Floer half-cylinder in a closed manifold.** The
+/-- **Convergence along a contractible Floer half-cylinder in a compact manifold.** The
 specialization of
 `exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer_of_isCompact`
-to a compact Hausdorff boundaryless manifold `M`. -/
+to a compact Hausdorff manifold `M`. -/
 theorem exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer
-    [CompactSpace M] [T2Space M] [BoundarylessManifold I M]
+    [CompactSpace M]
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
     (hHper : Periodic H 1) (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
     (hde : ∀ p, Injective (mvfderiv I e p)) {u : ℝ × ℝ → M} {a : ℝ}
@@ -698,6 +699,7 @@ theorem exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer
     ∃ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       TendstoUniformly (fun s t ↦ e (u (s, t))) (e ∘ x) atTop ∧
       ∀ t, Tendsto (fun s ↦ u (s, t)) atTop (𝓝 (x t)) :=
+  have : T2Space M := .of_injective_continuous he_inj he.continuous
   (hω.exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer_of_isCompact hH
     hHper he isCompact_univ he_inj.injOn (fun p _ ↦ hde p) hu hper (fun _ _ _ ↦ mem_univ _) hnull
     J hc hJc hfloer hE hC fun x hx _ ↦ hnd x hx).imp fun _ ⟨hx, _, h⟩ ↦ ⟨hx, h⟩

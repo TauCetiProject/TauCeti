@@ -5,23 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex
+public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex.Basic
 public import TauCeti.Topology.Triangulable.Basic
-public import TauCeti.Topology.CWComplex.Regular
+public import TauCeti.Topology.CWComplex.Regular.Basic
 import Mathlib.Data.List.Sort
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OrderComplex
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OrderComplex.Basic
 import TauCeti.Topology.Triangulable.Vertices
 
 /-!
 # Regular cell decompositions are triangulated by their order complex
 
 A regular cell decomposition of a space `X` (`TauCeti.RegularCellDecomposition`) cuts `X` into
-embedded closed unit balls of normed spaces, indexed by a partial order `P`, such that the boundary
-sphere of every cell is a union of smaller cells.
+closed cells, each the image of the closed unit ball of a normed space under a continuous injective
+map, indexed by a partial order `P`, such that the boundary sphere of every cell is a union of
+smaller cells.
 
 This file proves that a finite regular cell decomposition of a Hausdorff space `X`, into unit balls
 of proper (that is, finite-dimensional) normed spaces, is triangulated by the order complex of `P`,
@@ -157,7 +158,8 @@ private theorem flagPoint_cons_mem_closedCell (hw : 0 ≤ w) :
     D.flagPoint (p :: l) w ∈ D.closedCell p :=
   D.mapExt_mem_closedCell ((D.norm_smul_coord_le hw p l _).trans (ratio_mem hw p l).2)
 
-/-- A nonempty tail of a decreasing list gives a point of a cell smaller than the first one. -/
+/-- For nonnegative weights, a nonempty tail of a decreasing list gives a point of a cell smaller
+than the first one. -/
 private theorem exists_lt_flagPoint_mem_closedCell (hl : (p :: l).Pairwise (· > ·)) (hw : 0 ≤ w)
     (h : l ≠ []) : ∃ q < p, D.flagPoint l w ∈ D.closedCell q := by
   obtain ⟨q, l, rfl⟩ := List.exists_cons_of_ne_nil h
@@ -173,7 +175,7 @@ private theorem sum_pos_of_ne_nil (hpos : ∀ q ∈ l, 0 < w q) (h : l ≠ []) :
   List.sum_pos _ (by simpa using hpos) (by simpa using h)
 
 omit [PartialOrder P] in
-/-- The ratio is positive exactly when the tail is nonempty. -/
+/-- For positive weights, the ratio is positive exactly when the tail is nonempty. -/
 private theorem ratio_pos_iff (hpos : ∀ q ∈ p :: l, 0 < w q) :
     0 < (l.map w).sum / (w p + (l.map w).sum) ↔ l ≠ [] := by
   refine ⟨?_, fun h ↦ ?_⟩
@@ -194,7 +196,8 @@ private theorem norm_coord_flagPoint_cons (hl : (p :: l).Pairwise (· > ·)) (hw
   · obtain ⟨q, hq, hmem⟩ := D.exists_lt_flagPoint_mem_closedCell hl hw h
     rw [D.norm_coord_eq_one hq hmem, mul_one]
 
-/-- If the first cell has positive weight, the point lies in its open cell. -/
+/-- If the weights are nonnegative and the first cell has positive weight, the point lies in its
+open cell. -/
 private theorem flagPoint_cons_mem_openCell (hw : 0 ≤ w) (hp : 0 < w p) :
     D.flagPoint (p :: l) w ∈ D.openCell p := by
   have h := sum_nonneg hw l
@@ -203,7 +206,7 @@ private theorem flagPoint_cons_mem_openCell (hw : 0 ≤ w) (hp : 0 < w p) :
   exact (D.norm_smul_coord_le hw p l _).trans_lt
     ((div_lt_one (add_pos_of_pos_of_nonneg hp h)).2 (lt_add_of_pos_left _ hp))
 
-/-- Scaling the weights does not move the point. -/
+/-- Scaling the weights by a nonzero factor does not move the point. -/
 private theorem flagPoint_congr {c : ℝ} (hc : c ≠ 0) (h : ∀ p ∈ l, w p = c * w' p) :
     D.flagPoint l w = D.flagPoint l w' := by
   induction l with
@@ -215,7 +218,8 @@ private theorem flagPoint_congr {c : ℝ} (hc : c ≠ 0) (h : ∀ p ∈ l, w p =
       ← mul_add, mul_div_mul_left _ _ hc]
 
 open Classical in
-/-- Cells of weight `0` can be left out. -/
+/-- For nonnegative weights with positive sum on a decreasing list, cells of weight `0` can be left
+out. -/
 private theorem flagPoint_filter (hl : l.Pairwise (· > ·)) (hw : 0 ≤ w) (hs : 0 < (l.map w).sum) :
     D.flagPoint (l.filter (w · ≠ 0)) w = D.flagPoint l w := by
   have hsum (l : List P) : ((l.filter (w · ≠ 0)).map w).sum = (l.map w).sum := by
@@ -236,7 +240,8 @@ private theorem flagPoint_filter (hl : l.Pairwise (· > ·)) (hw : 0 ≤ w) (hs 
       · simp [← h0]
       · rw [ih hl' h0]
 
-/-- The point depends continuously on the weights, wherever their sum is positive. -/
+/-- For proper model spaces and a Hausdorff space `X`, the point of a decreasing list depends
+continuously on nonnegative weights, wherever their sum is positive. -/
 private theorem continuousOn_flagPoint [∀ p, ProperSpace (E p)] [T2Space X]
     (hl : l.Pairwise (· > ·)) :
     ContinuousOn (D.flagPoint l) {w | 0 ≤ w ∧ 0 < (l.map w).sum} := by
@@ -318,7 +323,8 @@ private theorem eq_of_flagPoint_eq (hl : l.Pairwise (· > ·)) (hl' : l'.Pairwis
       · rw [List.map_cons, List.sum_cons, List.map_cons, List.sum_cons,
           ← div_mul_div_cancel₀ hsp.ne', hrat q hq, ← hr, div_mul_div_cancel₀ hsp'.ne']
 
-/-- Every point of the closed cell `p` comes from a flag of cells below `p`. -/
+/-- For a well-founded order, every point of the closed cell `p` comes from a flag of cells below
+`p`. -/
 private theorem exists_flagPoint_eq [WellFoundedLT P] {x : X} (hx : x ∈ D.closedCell p) :
     ∃ (l : List P) (w : P → ℝ), l.Pairwise (· > ·) ∧ 0 ≤ w ∧ (∀ q, q ∈ l ↔ w q ≠ 0) ∧
       (l.map w).sum = 1 ∧ (∀ q ∈ l, q ≤ p) ∧ D.flagPoint l w = x := by
@@ -519,6 +525,20 @@ theorem realizationHomeomorph_mem_closedCell_iff [Finite P] [∀ p, ProperSpace 
     {x : Realization (orderComplex P)} {p : P} :
     D.realizationHomeomorph x ∈ D.closedCell p ↔ ∀ q, x.val q ≠ 0 → q ≤ p := by
   rw [coe_realizationHomeomorph, realizationMap_mem_closedCell_iff]
+
+/-- **Unions of closed cells are full subcomplexes.** A point of the realization lies over the union
+of the closed cells `p ∈ J` exactly when its barycentric coordinates vanish outside the cells that
+are contained in one of them. -/
+theorem realizationHomeomorph_mem_biUnion_closedCell_iff [Finite P] [∀ p, ProperSpace (E p)]
+    [T2Space X] {x : Realization (orderComplex P)} {J : Set P} :
+    D.realizationHomeomorph x ∈ ⋃ p ∈ J, D.closedCell p ↔
+      ∀ q, x.val q ≠ 0 → ∃ p ∈ J, q ≤ p := by
+  simp only [mem_iUnion₂, realizationHomeomorph_mem_closedCell_iff, exists_prop]
+  refine ⟨fun ⟨p, hp, h⟩ q hq ↦ ⟨p, hp, h q hq⟩, fun h ↦ ?_⟩
+  -- The largest cell of the chain that carries `x` lies in one of the given cells.
+  obtain ⟨m, hmx, hmax⟩ := Realization.exists_isGreatest_ne_zero x
+  obtain ⟨p, hp, hmp⟩ := h m hmx
+  exact ⟨p, hp, fun q hq ↦ (hmax hq).trans hmp⟩
 
 include D in
 /-- **A Hausdorff space with a finite regular cell decomposition is triangulable**, when the cells

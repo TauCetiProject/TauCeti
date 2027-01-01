@@ -131,6 +131,44 @@ theorem _root_.LipschitzWith.lipschitzSingularSubcomplexMap_ι {K : ℝ≥0} {f 
       (lipschitzSingularSubcomplex Y).ι ≫ toSSet.map (ofHom ⟨f, hf.continuous⟩) :=
   SSet.Subcomplex.lift_ι _ _
 
+/-- The identity induces the identity of the subcomplex of Lipschitz singular simplices. -/
+@[simp]
+theorem _root_.LipschitzWith.lipschitzSingularSubcomplexMap_id :
+    (LipschitzWith.id (X := Y)).lipschitzSingularSubcomplexMap = 𝟙 _ := by
+  -- Both sides send a Lipschitz simplex to the same underlying singular simplex.
+  ext n σ
+  rfl
+
+/-- The map of Lipschitz singular subcomplexes induced by a composite is the composite of the
+induced maps. -/
+theorem _root_.LipschitzWith.lipschitzSingularSubcomplexMap_comp {K L : ℝ≥0} {f : Y → Z}
+    {g : Z → W} (hf : LipschitzWith K f) (hg : LipschitzWith L g) :
+    (hg.comp hf).lipschitzSingularSubcomplexMap =
+      hf.lipschitzSingularSubcomplexMap ≫ hg.lipschitzSingularSubcomplexMap := by
+  -- Both sides send a Lipschitz simplex to the same underlying singular simplex.
+  ext n σ
+  rfl
+
+/-- For an isometry `f : Y → Z`, a singular simplex of `Y` is Lipschitz exactly when its image in
+`Z` is. -/
+theorem _root_.Isometry.lipschitzSingularSubcomplex_preimage {f : Y → Z} (hf : Isometry f) :
+    (lipschitzSingularSubcomplex Z).preimage (toSSet.map (ofHom ⟨f, hf.continuous⟩)) =
+      lipschitzSingularSubcomplex Y := by
+  ext n σ
+  rw [SSet.Subcomplex.preimage_obj, Set.mem_preimage, mem_lipschitzSingularSubcomplex_iff,
+    mem_lipschitzSingularSubcomplex_iff, TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app]
+  simp only [lipschitzWeights_iff, lipschitzWithWeights_iff, ConcreteCategory.hom_ofHom,
+    ContinuousMap.comp_apply, ContinuousMap.coe_mk, hf.edist_eq]
+
+/-- A singular simplex of a subspace `A` of `Y` is Lipschitz exactly when it is Lipschitz as a
+simplex of `Y`. -/
+@[simp]
+theorem lipschitzSingularSubcomplex_preimage_subtypeVal (A : Set Y) :
+    (lipschitzSingularSubcomplex Y).preimage
+        (toSSet.map (ofHom (ContinuousMap.subtypeVal A))) =
+      lipschitzSingularSubcomplex A :=
+  isometry_subtypeVal.lipschitzSingularSubcomplex_preimage
+
 /-- The induced map of integral Lipschitz singular chain complexes. -/
 def _root_.LipschitzWith.lipschitzSingularChainMap {K : ℝ≥0} {f : Y → Z}
     (hf : LipschitzWith K f) :
@@ -149,21 +187,14 @@ theorem _root_.LipschitzWith.lipschitzSingularChainMap_eq_chainComplexMap {K : �
 theorem lipschitzSingularChainMap_id :
     LipschitzWith.lipschitzSingularChainMap (LipschitzWith.id (X := Y)) =
       𝟙 (lipschitzSingularChainComplex Y) := by
-  have h : LipschitzWith.lipschitzSingularSubcomplexMap (LipschitzWith.id (X := Y)) = 𝟙 _ := by
-    ext n σ
-    rfl
-  simp [LipschitzWith.lipschitzSingularChainMap, h]
+  simp [LipschitzWith.lipschitzSingularChainMap]
 
 /-- Mapping Lipschitz chains by a composite gives the composite of the chain maps. -/
 theorem _root_.LipschitzWith.lipschitzSingularChainMap_comp {K L : ℝ≥0} {f : Y → Z} {g : Z → W}
     (hf : LipschitzWith K f) (hg : LipschitzWith L g) :
     (hg.comp hf).lipschitzSingularChainMap =
       hf.lipschitzSingularChainMap ≫ hg.lipschitzSingularChainMap := by
-  have h : (hg.comp hf).lipschitzSingularSubcomplexMap =
-      hf.lipschitzSingularSubcomplexMap ≫ hg.lipschitzSingularSubcomplexMap := by
-    ext n σ
-    rfl
-  simp [LipschitzWith.lipschitzSingularChainMap, h]
+  simp [LipschitzWith.lipschitzSingularChainMap, hf.lipschitzSingularSubcomplexMap_comp hg]
 
 /-- Lipschitz pushforward is the restriction of ordinary singular pushforward. -/
 @[reassoc (attr := simp)]
@@ -285,6 +316,18 @@ theorem lipschitzSingularSubcomplex_δ_val {n : ℕ} (i : Fin (n + 2))
     (σ : LipschitzSingularSimplex Y (n + 1)) :
     ((lipschitzSingularSubcomplex Y).toSSet.δ i σ).val = (toSSet.obj (of Y)).δ i σ.val := (rfl)
 
+/-- The boundary of a Lipschitz simplex with coefficient `a` is the alternating sum of its faces
+with coefficient `a`. -/
+theorem lipschitzSingularChainComplex_d_ιChainComplex {n : ℕ}
+    (σ : LipschitzSingularSimplex Y (n + 1)) (a : ℤ) :
+    (lipschitzSingularChainComplex Y).d (n + 1) n
+      ((lipschitzSingularSubcomplex Y).toSSet.ιChainComplex
+        (R := ModuleCat.of ℤ (ULift.{u} ℤ)) σ (ULift.up a)) =
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) •
+        (lipschitzSingularSubcomplex Y).toSSet.ιChainComplex (R := ModuleCat.of ℤ (ULift.{u} ℤ))
+          ((lipschitzSingularSubcomplex Y).toSSet.δ i σ) (ULift.up a) :=
+  SSet.ιChainComplex_d_apply _ _ σ _
+
 /-- The boundary of a Lipschitz one-simplex `σ` with coefficient `a` is
 `a ⟨σ(e₁)⟩ - a ⟨σ(e₀)⟩`, written with the two faces of `σ`. -/
 theorem lipschitzSingularChainComplex_d_ιChainComplex_one (σ : LipschitzSingularSimplex Y 1)
@@ -295,13 +338,8 @@ theorem lipschitzSingularChainComplex_d_ιChainComplex_one (σ : LipschitzSingul
           ((lipschitzSingularSubcomplex Y).toSSet.δ 0 σ) (ULift.up a) -
         (lipschitzSingularSubcomplex Y).toSSet.ιChainComplex (R := ModuleCat.of ℤ (ULift.{u} ℤ))
           ((lipschitzSingularSubcomplex Y).toSSet.δ 1 σ) (ULift.up a) := by
-  let L := (lipschitzSingularSubcomplex Y).toSSet
-  let R := ModuleCat.of ℤ (ULift.{u} ℤ)
-  have hd : L.ιChainComplex σ ≫ (L.chainComplex R).d 1 0 =
-      L.ιChainComplex (L.δ 0 σ) - L.ιChainComplex (L.δ 1 σ) := by
-    rw [SSet.ιChainComplex_d, Fin.sum_univ_two]
-    simp [sub_eq_add_neg]
-  exact congrArg (fun k ↦ (ModuleCat.Hom.hom k) (ULift.up a)) hd
+  rw [lipschitzSingularChainComplex_d_ιChainComplex, Fin.sum_univ_two]
+  simp [sub_eq_add_neg]
 
 /-- Total coefficient of a Lipschitz zero-chain. -/
 def lipschitzZeroChainAugmentation : (lipschitzSingularChainComplex Y).X 0 →ₗ[ℤ] ℤ :=

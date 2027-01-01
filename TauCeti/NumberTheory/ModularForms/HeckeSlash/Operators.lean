@@ -20,10 +20,12 @@ This is the classical Hecke operator `Tₙ` unless `p ^ 2 ∣ n` for some prime 
 particular at a prime, at a squarefree `n`, and at an `n` whose prime factors all divide `N`.
 Otherwise the classical `Tₙ` is not a single double coset: for a prime `p ∤ N` the classical
 `T_{p²} = T_p² - p^(k-1) ⟨p⟩` (Diamond–Shurman, §5.3) exceeds the operator here at `p ^ 2` by
-`p^(k-2) ⟨p⟩`. The classical `Tₙ` at every `n` is `HeckeRing.GL2.heckeTCompositeGamma0 N n`, an
-element of the `Γ₀(N)` Hecke ring rather than an operator on `M_k(Γ₁(N))`: it acts on each space of
-forms with character `χ` through `heckeRingHomCharSpace k χ`, and on cusp forms through
-`heckeRingHomCuspCharSpace k χ`.
+`p^(k-2) ⟨p⟩`. The classical `Tₙ` at every `n` is the action of the element
+`HeckeRing.GL2.heckeTCompositeGamma0 N n` of the `Γ₀(N)` Hecke ring: on `M_k(Γ₁(N))` it is
+`heckeRingHomModularForm k (heckeTCompositeGamma0 N n)`, and on `S_k(Γ₁(N))` it is
+`heckeRingHomCuspForm k (heckeTCompositeGamma0 N n)`, see `HeckeSlash/Nebentypus/DirectSum.lean`.
+On the forms with character `χ` these restrict to the twisted actions `heckeRingHomCharSpace k χ`
+and `heckeRingHomCuspCharSpace k χ`.
 
 The double coset and its slash operator already exist as `diagCosetGamma1 N n` and
 `heckeSlashGamma1ModularFormEnd`; this file packages their composite under the uniform name
@@ -43,6 +45,8 @@ before the multiplicativity and prime-power recurrences are developed.
 ## Main results
 
 * `HeckeRing.GL2.coe_heckeTNat`, `HeckeRing.GL2.coe_heckeTCuspNat`: the underlying slash sums.
+* `HeckeRing.GL2.heckeTCuspNat_eq_heckeSlashCuspFormEnd`: `T_n` on cusp forms as the operator of
+  its double coset for a general level.
 * `HeckeRing.GL2.heckeTNat_coe_cuspForm`: `T_n` agrees under the coercion from cusp forms to
   modular forms.
 * `HeckeRing.GL2.heckeTCuspNat_eq_smul_iff_heckeTNat_eq_smul`: transfer an eigen-relation
@@ -83,9 +87,9 @@ variable {N p : ℕ} [NeZero N] (k : ℤ)
 
 /-- **The Hecke operator `T_n` on `M_k(Γ₁(N))`.** It is the slash operator of the canonical
 double coset `Γ₁(N) · diag(1, n) · Γ₁(N)`, which is the classical `Tₙ` unless `p ^ 2 ∣ n` for
-some prime `p ∤ N`: see the module documentation, and `HeckeRing.GL2.heckeTCompositeGamma0` for
-the classical `Tₙ` at every `n`, an element of the `Γ₀(N)` Hecke ring acting on each space of forms
-with a character `χ` through `heckeRingHomCharSpace k χ`.
+some prime `p ∤ N`: see the module documentation. The classical `Tₙ` at every `n` is
+`heckeRingHomModularForm k (heckeTCompositeGamma0 N n)`, the action of an element of the `Γ₀(N)`
+Hecke ring.
 
 The `NeZero n` binder records the classical convention that Hecke operators are indexed by
 positive integers, and it is not optional: at `n = 0` the entry tuple `![1, 0]` fails the
@@ -140,6 +144,14 @@ lemma heckeTCuspNat_congr {n m : ℕ} [NeZero n] [NeZero m] (h : n = m) :
     (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
     ⇑(heckeTCuspNat (N := N) k n f) = heckeSlashSum k (diagCosetGamma1 N n) f := by
   rw [heckeTCuspNat_def, coe_heckeSlashGamma1CuspFormEnd]
+
+/-- The cusp-form `T_n` is the operator `heckeSlashCuspFormEnd`, stated for any level, of the
+double coset `Γ₁(N) · diag(1, n) · Γ₁(N)`. -/
+theorem heckeTCuspNat_eq_heckeSlashCuspFormEnd (n : ℕ) [NeZero n] :
+    heckeTCuspNat (N := N) k n =
+      heckeSlashCuspFormEnd k (diagCosetGamma1 N n) (out_mem_glpos_of_delta0 N _) :=
+  LinearMap.ext fun f ↦ DFunLike.coe_injective <| by
+    rw [coe_heckeTCuspNat, coe_heckeSlashCuspFormEnd]
 
 /-- The modular-form and cusp-form `T_n` operators agree under the coercion
 `S_k(Γ₁(N)) → M_k(Γ₁(N))`. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Bialgebra.TensorProduct
+public import TauCeti.Algebra.Bialgebra.OfMulCoalgHom
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Symmetric
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 
@@ -302,32 +302,9 @@ with the input. -/
 noncomputable def bialgebra : letI := h.commSemiring; Bialgebra K B := by
   letI := h.commSemiring
   letI := h.algebra
-  have hcomul : ∀ a b : B, Coalgebra.comul (R := K) (a * b) =
-      Coalgebra.comul (R := K) a * Coalgebra.comul (R := K) b := by
-    intro a b
-    have hμ : (μ : B ⊗[K] B →ₗ[K] B) = LinearMap.mul' K B := by
-      apply TensorProduct.ext'
-      intro x y
-      exact (commSemiring_mul h x y).symm
-    simp only [commSemiring_mul h, CoalgHom.toLinearMap_eq_ofClass, CoalgHom.coe_linearMapOfClass]
-    rw [← CoalgHomClass.map_comp_comul_apply μ]
-    rw [TensorProduct.comul_tmul, TensorProduct.AlgebraTensorModule.tensorTensorTensorComm_eq]
-    simp only [hμ]
-    simpa only [LinearMap.comp_apply, LinearMap.mul'_apply, LinearEquiv.coe_toLinearMap] using
-      (LinearMap.congr_fun (LinearMap.mul'_tensor (R := K) (A := B) (B := B))
-        (Coalgebra.comul (R := K) a ⊗ₜ[K] Coalgebra.comul (R := K) b)).symm
-  refine Bialgebra.mk' K B ?_ ?_ ?_ (hcomul _ _)
-  · simpa only [commSemiring_one h, CommSemiring.counit_apply] using
-      CoalgHomClass.counit_comp_apply η 1
-  · intro a b
-    simpa only [commSemiring_mul h, CoalgHom.toLinearMap_eq_ofClass,
-      CoalgHom.coe_linearMapOfClass, TensorProduct.counit_tmul,
-      smul_eq_mul, _root_.mul_comm] using
-      CoalgHomClass.counit_comp_apply μ (a ⊗ₜ[K] b)
-  · rw [commSemiring_one h, ← CoalgHomClass.map_comp_comul_apply η]
-    simp only [CommSemiring.comul_apply, TensorProduct.map_tmul,
-      Algebra.TensorProduct.one_def, commSemiring_one h]
-    rfl
+  refine Bialgebra.ofMulCoalgHom μ (fun x y ↦ (commSemiring_mul h x y).symm) ?_
+  rw [commSemiring_one h]
+  exact (IsGroupLikeElem.one (R := K) (A := K)).map η
 
 /-- The bialgebra construction retains the input coalgebra. -/
 @[simp]
@@ -375,6 +352,8 @@ end Ring
 
 section Scalar
 
+open scoped MonoidalCategory
+
 variable {K : Type u} [Field K]
 
 attribute [local instance] Comodule.tensor
@@ -400,16 +379,16 @@ private theorem scalarTensorPresentation_compatible :
     change Comodule.matrixCoefficient (C := K) (LinearMap.id : K →ₗ[K] K) 1 = 1
     simp
   · intro M N P
-    refine ⟨tensorAssociator K K M N P, ?_⟩
+    refine ⟨α_ M N P, ?_⟩
     intro m n p
-    -- Rewrite the named comodule associator through its underlying linear map.
-    rw [tensorAssociator_eq, associator_hom_toLinearMap]
+    -- Rewrite the comodule associator through its underlying linear map.
+    rw [associator_hom_toLinearMap]
     rfl
   · intro M
-    refine ⟨tensorLeftUnitor K K M, ?_⟩
+    refine ⟨λ_ M, ?_⟩
     intro r m
     -- The presentation has identity vector-space identifications.
-    rw [tensorLeftUnitor_eq, leftUnitor_hom_toLinearMap]
+    rw [leftUnitor_hom_toLinearMap]
     rfl
   · intro M N
     refine ⟨tensorBraiding K K M N, ?_⟩

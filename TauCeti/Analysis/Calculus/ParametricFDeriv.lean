@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.SecondDerivative
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
@@ -40,6 +41,8 @@ over a general nontrivially normed field, it is analyticity.
 * `hasFDerivAt_timeSlice_of_differentiableWithinAt`: on a product with open spatial factor, the
   spatial part of the within derivative differentiates the fixed-parameter slice.
 * `fderiv_timeSlice`: the derivative of a fixed-parameter slice is its spatial Jacobian.
+* `LipschitzWith.norm_spatialFDeriv_le`: a `q`-Lipschitz slice has spatial Jacobian of norm at
+  most `q`, also at points of non-differentiability.
 * `ContDiffOn.spatialFDeriv_of_isOpen`: the spatial derivative of a jointly `C^(n+1)` map is `C^n`.
 * `ContDiffOn.fderiv_timeSlice_of_uniqueDiffOn_prod_isOpen`: the derivative of the fixed-parameter
   slice is `C^m` when the joint map is `C^n` with `m + 1 ≤ n`, including parameter boundaries.
@@ -100,25 +103,6 @@ open scoped ContDiff Topology
 variable {𝕜 E F' : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
-
-/-- Applying a differentiable family of continuous linear maps to a constant vector. -/
-private theorem HasDerivAt.clm_apply_const {t : 𝕜} {c : 𝕜 → E →L[𝕜] F'}
-    {c' : E →L[𝕜] F'} (hc : HasDerivAt c c' t) (u : E) :
-    HasDerivAt (fun s => c s u) (c' u) t := by
-  simpa only [map_zero, add_zero] using hc.clm_apply (hasDerivAt_const t u)
-
-section
-
-variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-
-/-- Applying a differentiable family of continuous linear maps to a constant vector. -/
-private theorem HasFDerivAt.clm_apply_const {c : E → F' →L[𝕜] G}
-    {c' : E →L[𝕜] F' →L[𝕜] G} {x : E} (hc : HasFDerivAt c c' x) (u : F') :
-    HasFDerivAt (fun y => c y u) (c'.flip u) x := by
-  simpa only [ContinuousLinearMap.comp_zero, zero_add] using
-    hc.clm_apply (hasFDerivAt_const (x := x) u)
-
-end
 
 section Spatial
 
@@ -207,6 +191,15 @@ theorem fderiv_timeSlice {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
     (hF : DifferentiableAt 𝕜 F (t, x)) :
     fderiv 𝕜 (fun y => F (t, y)) x = spatialFDeriv (𝕜 := 𝕜) F x t :=
   TauCeti.fderiv_slice_right hF
+
+/-- The spatial derivative of a family with a `q`-Lipschitz slice `fun y ↦ F (t, y)` has norm at
+most `q` at every point. Where joint differentiability fails, the spatial derivative is zero. -/
+theorem LipschitzWith.norm_spatialFDeriv_le {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+    {F : P × E → F'} {t : P} {q : NNReal} (hL : LipschitzWith q fun y ↦ F (t, y)) (x : E) :
+    ‖spatialFDeriv (𝕜 := 𝕜) F x t‖ ≤ q := by
+  by_cases hF : DifferentiableAt 𝕜 F (t, x)
+  · exact (hasFDerivAt_timeSlice hF).le_of_lipschitz hL
+  · simp [spatialFDeriv_def, fderiv_zero_of_not_differentiableAt hF]
 
 namespace TauCeti
 

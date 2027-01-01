@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Curves.PointedPrestable.Stable
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Category
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Contracted.Vertex
 
@@ -36,7 +37,8 @@ when its base change `F.pullback x` to every geometric point `x : Spec Ω ⟶ S`
 algebraically closed, is a stable fibre.
 
 A constant map contracts every component of a curve over a field, so it is stable exactly when
-the dual graphs of the geometric fibres of its pointed source are stable. Postcomposition with a
+its pointed source is a stable pointed family
+(`TauCeti.AlgebraicGeometry.PointedPrestableFamily.IsStable`). Postcomposition with a
 morphism of targets can only contract more components, so it can only make stability harder, and
 it does not change stability when the morphism of targets has discrete fibres after every base
 change, for instance when it is locally quasi-finite (finite morphisms, immersions) or
@@ -52,10 +54,13 @@ universally injective.
 
 In the namespace `TauCeti.AlgebraicGeometry.PrestableMap`:
 
-* `isStableFiber_const_iff` and `isStableMap_const_iff`: a constant map is stable exactly when the
-  dual graphs of the geometric fibres of its pointed source are stable.
+* `isStableFiber_const_iff` and `isStableMap_const_iff`: over a separably closed field, a constant
+  map is a stable fibre exactly when the dual graph of its pointed source is stable, and over any
+  base a constant map is stable exactly when its pointed source is.
 * `IsStableFiber.of_postcomp` and `IsStableMap.of_postcomp`: if the postcomposition of a map with
   a morphism of targets is stable, so is the map.
+* `IsStableFiber.postcomp_iff` and `IsStableMap.postcomp_iff`: for a stable map, stability
+  after arbitrary postcomposition is equivalent to positivity on the newly contracted vertices.
 * `isStableFiber_postcomp_iff_of_isDiscrete`: over a separably closed field, postcomposition with
   a morphism of targets with discrete fibres does not change being a stable fibre;
   `isStableFiber_postcomp_iff_of_injective`, `isStableFiber_postcomp_iff_of_locallyQuasiFinite`
@@ -125,6 +130,23 @@ theorem IsStableFiber.of_postcomp {r : W ⟶ Spec (.of K)} (h : V ⟶ W) (hh : h
     (hF : (F.postcomp h hh).IsStableFiber) : F.IsStableFiber :=
   fun v hv ↦ hF v (hv.postcomp h hh)
 
+variable {F} in
+/-- For a stable fibre, postcomposition preserves stability exactly when the vertices it newly
+contracts have positive log-canonical degree.
+
+This is the geometric version of the criterion of the GromovWitten contributors in
+[StableMaps/DecoratedGraph.lean](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Curves/StableMaps/DecoratedGraph.lean#L226-L240)
+(Apache 2.0). -/
+theorem IsStableFiber.postcomp_iff (hF : F.IsStableFiber) {r : W ⟶ Spec (.of K)}
+    (h : V ⟶ W) (hh : h ≫ r = q) :
+    (F.postcomp h hh).IsStableFiber ↔
+      ∀ v, (F.postcomp h hh).IsContractedVertex v → ¬ F.IsContractedVertex v →
+        0 < F.curve.dualGraph.logCanonicalDegree v := by
+  refine ⟨fun h' v hv _ ↦ h' v hv, fun h' v hv ↦ ?_⟩
+  by_cases h₀ : F.IsContractedVertex v
+  · exact hF v h₀
+  · exact h' v hv h₀
+
 /-- Postcomposition with a morphism of targets whose fibres are discrete does not change being a
 stable fibre. -/
 theorem isStableFiber_postcomp_iff_of_isDiscrete {r : W ⟶ Spec (.of K)} (h : V ⟶ W)
@@ -189,14 +211,12 @@ theorem isStableMap_iff (F : PrestableMap q n) :
         (F.pullback x).IsStableFiber :=
   Iff.rfl
 
-/-- A constant map is stable exactly when the dual graphs of the geometric fibres of its pointed
-source curve are stable. -/
+/-- A constant map is stable exactly when its pointed source family is stable. -/
 @[simp]
 theorem isStableMap_const_iff (P : PointedPrestableFamily S n) (σ : S ⟶ V) (hσ : σ ≫ q = 𝟙 S) :
-    (const P σ hσ).IsStableMap ↔
-      ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (x : Spec (.of Ω) ⟶ S),
-        (P.pullback x).dualGraph.IsStable := by
-  simp only [isStableMap_iff, pullback_const, isStableFiber_const_iff]
+    (const P σ hσ).IsStableMap ↔ P.IsStable := by
+  simp only [isStableMap_iff, pullback_const, isStableFiber_const_iff,
+    PointedPrestableFamily.isStable_iff]
 
 /-- If the postcomposition of a map with a morphism of targets is stable, so is the map. -/
 theorem IsStableMap.of_postcomp {F : PrestableMap q n} {r : W ⟶ S} (h : V ⟶ W) (hh : h ≫ r = q)
@@ -205,6 +225,24 @@ theorem IsStableMap.of_postcomp {F : PrestableMap q n} {r : W ⟶ S} (h : V ⟶ 
   have := hF Ω x
   rw [pullback_postcomp] at this
   exact this.of_postcomp _ _
+
+/-- For a stable map, a general postcomposition is stable exactly when, on every geometric
+fibre, each newly contracted component has positive log-canonical degree. -/
+theorem IsStableMap.postcomp_iff {F : PrestableMap q n} (hF : F.IsStableMap) {r : W ⟶ S}
+    (h : V ⟶ W) (hh : h ≫ r = q) :
+    (F.postcomp h hh).IsStableMap ↔
+      ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (x : Spec (.of Ω) ⟶ S)
+        (v : (F.pullback x).curve.dualGraph.Vertex),
+        ((F.pullback x).postcomp (r := Limits.pullback.snd r x)
+          (Limits.pullback.map q x r x h (𝟙 _) (𝟙 S) (by simp [hh]) (by simp))
+          (by simp)).IsContractedVertex v →
+        ¬ (F.pullback x).IsContractedVertex v →
+        0 < (F.pullback x).curve.dualGraph.logCanonicalDegree v := by
+  rw [isStableMap_iff]
+  refine forall_congr' fun Ω ↦ forall_congr' fun _ ↦ forall_congr' fun _ ↦
+    forall_congr' fun x ↦ ?_
+  rw [pullback_postcomp]
+  exact (hF Ω x).postcomp_iff _ _
 
 /-- Postcomposition with a morphism of targets does not change stability when the base change
 `V ×_S Spec Ω ⟶ W ×_S Spec Ω` of the morphism of targets to every geometric point has discrete

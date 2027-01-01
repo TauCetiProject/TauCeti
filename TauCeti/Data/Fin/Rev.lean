@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Fin.Basic
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fin.Rev
 public import Mathlib.Data.Nat.Choose.Basic
@@ -21,7 +22,8 @@ On `Fin (n + 1)` the reversal is `j ↦ n - j`, so a condition on the indices `j
 restated over the natural numbers `m ≤ n` with `m = n - j`: `Fin.forall_imp_sub_iff_forall_le`.
 
 Cast into an additive commutative group with one, the reversal of `i : Fin n` is `n - 1 - i`:
-`Fin.natCast_val_rev`.
+`Fin.natCast_val_rev`. In the cyclic group `Fin n` itself, the reversal of `j` is `-j - 1`:
+`Fin.neg_sub_one`.
 
 The transposition of an index `a` and its reverse commutes with the reversal:
 `Fin.rev_swap_rev_apply`.
@@ -40,7 +42,8 @@ reversal of vertices with a simplicial differential.
 `Fin.eq_of_eq_rev_of_eq_rev` records that `Fin.rev` has at most one fixed point in `Fin n`,
 `Fin.ne_rev_of_even` rules out fixed points in `Fin n` when `n` is even, and
 `Fin.rev_mid` and `Fin.rev_eq_self_iff_eq_mid` characterize the unique fixed point in
-`Fin (2 * ϱ + 1)`.
+`Fin (2 * ϱ + 1)`. Every index of `Fin l` is one of the first `l / 2`, the reversal of one of
+them, or fixed by reversal: `Fin.exists_castLE_eq_or_rev_castLE_eq_or_rev_eq`.
 
 Reading a tuple reversed, through a map `f`, turns the update of an entry `k` into the update of
 the entry `rev k`: `Fin.comp_update_comp_rev`.
@@ -70,6 +73,13 @@ theorem natCast_val_rev {R : Type*} [AddCommGroupWithOne R] {n : ℕ} (i : Fin n
   rw [Fin.val_rev, Nat.cast_sub i.isLt]
   push_cast
   abel
+
+/-- In the cyclic group `Fin n`, the reversal of `j` is `-j - 1`. -/
+theorem neg_sub_one {n : ℕ} [NeZero n] (j : Fin n) : -j - 1 = j.rev := by
+  obtain _ | n := n
+  · exact j.elim0
+  · rw [← last_sub, ← neg_neg (last n), neg_last]
+    abel
 
 /-- An index is at most its reversal exactly when it lies in the first `(n + 1) / 2` indices,
 including the middle index when `n` is odd. -/
@@ -147,6 +157,18 @@ theorem ne_rev_of_even {n : ℕ} (p : Fin n) (hn : Even n) : p ≠ p.rev := by
   have hval : p.val = n - (p.val + 1) := (congrArg Fin.val heq).trans (Fin.val_rev p)
   have hmod : n % 2 = 0 := Nat.even_iff.mp hn
   omega
+
+/-- An index is one of the first `l / 2`, a mirror image of one of them, or fixed by
+reversal. -/
+theorem exists_castLE_eq_or_rev_castLE_eq_or_rev_eq {l : ℕ} (i : Fin l) :
+    (∃ k, castLE (Nat.div_le_self l 2) k = i) ∨
+      (∃ k, (castLE (Nat.div_le_self l 2) k).rev = i) ∨ i.rev = i := by
+  have h := val_rev i
+  by_cases h1 : (i : ℕ) < l / 2
+  · exact .inl ⟨⟨i, h1⟩, Fin.ext rfl⟩
+  by_cases h2 : (i.rev : ℕ) < l / 2
+  · exact .inr (.inl ⟨⟨i.rev, h2⟩, rev_eq_iff.mpr (Fin.ext rfl)⟩)
+  · exact .inr (.inr (Fin.ext (by omega)))
 
 /-- Reading a tuple reversed through a map `f` turns the update of the entry `k` into the update of
 the entry `rev k`. -/

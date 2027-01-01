@@ -6,7 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
+public import Mathlib.Algebra.Group.Subgroup.Defs
+public import Mathlib.Probability.Distributions.Uniform
 public import Mathlib.Probability.UniformOn
+import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -14,21 +19,44 @@ import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 /-!
 # Total variation distance between finite uniform laws
 
+The uniform law on a finite type with `n` points gives each of them mass `1 / n`, so the total
+variation distance from a finite measure `ν` to it is `∑ x, |ν {x} - 1 / n|`.
+
 In a measurable space with measurable singletons, the uniform laws on two nonempty finite sets `s`
 and `t` overlap exactly on `s ∩ t`, where the smaller of their masses is `1 / max #s #t`. Hence
 half the total variation distance between them is `1 - #(s ∩ t) / max #s #t`. The space itself
 need not be countable: both laws live on the finite set `s ∪ t`, where the distance is a sum over
 points.
 
+On a finite group, a coset of a proper subgroup `K` has uniform mass at most `1/2`, since it has
+the uniform mass `1 / [G : K]` of `K`. Hence a probability measure carried by such a coset is at
+total variation distance at least `1` from the uniform law.
+
 ## Main statements
 
+* `MeasureTheory.tvDist_uniformOfFinset_univ`: the distance from a finite measure on a finite type
+  to the uniform law, as a sum over the points.
 * `MeasureTheory.tvDist_uniformOn_coe_finset`: half the distance between the uniform laws on two
   nonempty finite sets `s` and `t` is `1 - #(s ∩ t) / max #s #t`.
+* `MeasureTheory.one_le_tvDist_uniformOfFinset_univ_of_ae_mem_smul`: a probability measure carried
+  by a coset of a proper subgroup of a finite group is at total variation distance at least `1`
+  from the uniform law, because such a coset has uniform mass at most `1/2`.
 -/
 
 public section
 
 namespace MeasureTheory
+
+/-- **Total variation distance to a uniform law.** On a finite type with `n` points it is
+`∑ x, |ν {x} - 1 / n|`. -/
+theorem tvDist_uniformOfFinset_univ {α : Type*} [Fintype α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] (ν : Measure α) [IsFiniteMeasure ν] :
+    tvDist ν (Measure.uniformOfFinset Finset.univ) =
+      ∑ x, |ν.real {x} - (Fintype.card α : ℝ)⁻¹| := by
+  have : IsFiniteMeasure (Measure.uniformOfFinset (Finset.univ : Finset α)) := by
+    rw [← Finset.uniformOn_coe_finset_eq_uniformOfFinset]
+    infer_instance
+  simp [tvDist_eq_tsum_abs_singleton]
 
 open ProbabilityTheory Finset in
 /-- **Total variation between uniform laws.** Half the total variation distance between the
@@ -86,5 +114,29 @@ theorem tvDist_uniformOn_coe_finset {α : Type*} [MeasurableSpace α] [Measurabl
   have ht'' : (#t' : ℝ) ≠ 0 := by simp [htne.card_pos.ne']
   field_simp
   ring
+
+open scoped Pointwise in
+/-- A probability measure carried by a coset `c • K` of a proper subgroup `K` of a finite group is
+at total variation distance at least `1` from the uniform law: `‖ν − U‖ ≥ 1/2` for the normalized
+distance. -/
+theorem one_le_tvDist_uniformOfFinset_univ_of_ae_mem_smul {G : Type*} [Group G] [Fintype G]
+    [MeasurableSpace G] [MeasurableSingletonClass G] (ν : Measure G) [IsProbabilityMeasure ν]
+    {K : Subgroup G} (hK : K ≠ ⊤) {c : G} (hν : ∀ᵐ x ∂ν, x ∈ c • (K : Set G)) :
+    1 ≤ tvDist ν (Measure.uniformOfFinset Finset.univ) := by
+  set U := Measure.uniformOfFinset (Finset.univ : Finset G)
+  -- The coset `c • K` has the uniform mass `1 / [G : K]` of `K`, and `[G : K] ≥ 2`.
+  have hU : 2 * U.real (c • (K : Set G)) ≤ 1 := by
+    have hi := Subgroup.one_lt_index_of_ne_top hK
+    rw [measureReal_def, measure_smul, K.measure_eq_inv_index MeasurableSet.of_discrete U,
+      ENNReal.toReal_inv, ENNReal.toReal_natCast, ← div_eq_mul_inv,
+      div_le_one (by norm_cast; omega)]
+    exact_mod_cast hi
+  have hν1 : ν.real (c • (K : Set G)) = 1 := by
+    rw [measureReal_def, (ae_mem_iff_measure_eq MeasurableSet.of_discrete.nullMeasurableSet).1 hν,
+      measure_univ, ENNReal.toReal_one]
+  have h := abs_measureReal_sub_le_tvDist_div_two (by simp [U])
+    (μ := ν) (ν := U) (c • (K : Set G))
+  rw [hν1] at h
+  linarith [le_abs_self (1 - U.real (c • (K : Set G)))]
 
 end MeasureTheory

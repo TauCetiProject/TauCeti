@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Singleton
 import TauCeti.Data.ENNReal.Absorption
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
@@ -59,7 +60,8 @@ the test functions supported there; its extension to `W_u` by density is not don
 dichotomy is read on a Banach space `X` identified with the
 orthogonal complement of `e` by a linear isometric equivalence. An estimate on a tail is one of the
 three pieces of the semi-Fredholm estimate of the linearized operator `∂_s + B : W_u → L_u`; the
-estimates on a compact piece of the line and at the other end are not treated here.
+estimate at the other end is in `TauCeti.Analysis.ODE.CenterEquation.NondegenerateEnd`, and
+`TauCeti.Analysis.ODE.CenterEquation.SemiFredholm` assembles the estimate on the whole line.
 
 `TauCeti.exists_forall_eLpNorm_sqrt_tailWeight_smul_add_eLpNorm_deriv_add_eLpNorm_deriv_proj_le`
 in `TauCeti.Analysis.ODE.CenterEquation.TailEstimate` proves the same estimate under a quantitative
@@ -74,6 +76,10 @@ dichotomy read for an operator on all of `E`. Here the direction `v / ‖v‖` o
   the linearized operator.
 * `TauCeti.norm_eq_one_and_apply_eq_zero_of_tendsto_inv_norm_smul`: the limit `e` of the
   directions of the velocity is a unit vector in the kernel of `B₀`.
+* `TauCeti.finrank_ker_eq_one_of_tendsto_inv_norm_smul`: under the same hypotheses, a kernel of
+  `B₀` contained in the line of `e` is that line, of dimension one;
+  `TauCeti.finrank_ker_eq_one_of_fold` is the case of the fold estimates, and
+  `TauCeti.finrank_ker_eq_one_of_fold_atBot` that of the fold estimates at `-∞`.
 
 ## References
 
@@ -163,15 +169,6 @@ private theorem div_sq_le_of_le_mul_sqrt {x y s k K : ℝ} (hx : 0 ≤ x) (hy : 
   calc x = x * k / k := by field_simp
     _ ≤ K * r ^ 2 * r / k := by gcongr
     _ = K / k * r⁻¹ * (r ^ 2) ^ 2 := by field_simp
-
-/-- The image `ξ' + B ξ` of a `C¹` section under the linearized operator is supported in the
-topological support of the section. -/
-private theorem tsupport_deriv_add_subset {ξ : ℝ → E} {B : ℝ → E →L[ℝ] E} :
-    tsupport (fun s ↦ deriv ξ s + B s (ξ s)) ⊆ tsupport ξ :=
-  closure_minimal (fun s hs ↦ by
-    by_contra h
-    have h₁ : deriv ξ s = 0 := Function.notMem_support.1 fun h' ↦ h (support_deriv_subset h')
-    exact hs (by simp [h₁, image_eq_zero_of_notMem_tsupport h])) (isClosed_tsupport ξ)
 
 /-- The weighted longitudinal part `σ Π_L η` of a continuous section `η` supported where `v` does
 not vanish is continuous. -/
@@ -633,6 +630,57 @@ theorem norm_eq_one_and_apply_eq_zero_of_tendsto_inv_norm_smul {F : Type*}
     simp only [Function.comp_apply]
     rw [map_smul, ← neg_neg (B s (v s)), ← hsB, norm_smul, norm_neg, norm_inv, norm_norm,
       inv_mul_eq_div]
+
+/-- **The kernel of the limit is the line of the limit direction.** Let `v` be a velocity that
+eventually does not vanish, with `v' = -B v` eventually, whose relative velocity `‖v'‖ / ‖v‖` tends
+to `0` and whose directions `v / ‖v‖` tend to `e`, as at a fold point. If `B` tends to `B₀` and the
+kernel of `B₀` is contained in the line of `e`, then it is that line, of dimension one. -/
+theorem finrank_ker_eq_one_of_tendsto_inv_norm_smul {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {v : ℝ → F} {B : ℝ → F →L[ℝ] F} {B₀ : F →L[ℝ] F} {e : F}
+    (hne : ∀ᶠ s in atTop, v s ≠ 0) (hvB : ∀ᶠ s in atTop, deriv v s = -B s (v s))
+    (hrel : Tendsto (fun s ↦ ‖deriv v s‖ / ‖v s‖) atTop (𝓝 0))
+    (hBlim : Tendsto B atTop (𝓝 B₀)) (he : Tendsto (fun s ↦ ‖v s‖⁻¹ • v s) atTop (𝓝 e))
+    (hker : B₀.ker ≤ ℝ ∙ e) :
+    Module.finrank ℝ (LinearMap.ker (B₀ : F →ₗ[ℝ] F)) = 1 := by
+  obtain ⟨hnorm, hBe⟩ :=
+    norm_eq_one_and_apply_eq_zero_of_tendsto_inv_norm_smul hne hvB hrel hBlim he
+  have hk : LinearMap.ker (B₀ : F →ₗ[ℝ] F) = ℝ ∙ e :=
+    le_antisymm hker ((Submodule.span_singleton_le_iff_mem _ _).2 hBe)
+  rw [hk, finrank_span_singleton (norm_ne_zero_iff.1 (hnorm ▸ one_ne_zero))]
+
+/-- **The kernel of the limit at a fold end is a line.** This is
+`TauCeti.finrank_ker_eq_one_of_tendsto_inv_norm_smul` for a velocity with the fold estimates
+`s⁻² = O(‖v s‖)` and `v' = O(s⁻³)`, which make the velocity eventually nonzero and the relative
+velocity tend to `0`. -/
+theorem finrank_ker_eq_one_of_fold {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {v : ℝ → F} {B : ℝ → F →L[ℝ] F} {B₀ : F →L[ℝ] F} {e : F}
+    (hvB : ∀ᶠ s in atTop, deriv v s = -B s (v s))
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
+    (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹)
+    (hBlim : Tendsto B atTop (𝓝 B₀)) (he : Tendsto (fun s ↦ ‖v s‖⁻¹ • v s) atTop (𝓝 e))
+    (hker : B₀.ker ≤ ℝ ∙ e) :
+    Module.finrank ℝ (LinearMap.ker (B₀ : F →ₗ[ℝ] F)) = 1 :=
+  finrank_ker_eq_one_of_tendsto_inv_norm_smul (eventually_ne_zero_of_inv_sq_isBigO hfold) hvB
+    ((isBigO_norm_div_norm_inv hfold hfold').trans_tendsto tendsto_inv_atTop_zero) hBlim he hker
+
+/-- **The kernel of the limit at a fold end at `-∞` is a line.** This is
+`TauCeti.finrank_ker_eq_one_of_fold` in the reversed coordinate, for a velocity with the fold
+estimates `s⁻² = O(‖v s‖)` and `v' = O(|s|⁻³)` at `-∞`. -/
+theorem finrank_ker_eq_one_of_fold_atBot {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {v : ℝ → F} {B : ℝ → F →L[ℝ] F} {B₀ : F →L[ℝ] F} {e : F}
+    (hvB : ∀ᶠ s in atBot, deriv v s = -B s (v s))
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atBot] fun s ↦ ‖v s‖)
+    (hfold' : deriv v =O[atBot] fun s : ℝ ↦ (s ^ 3)⁻¹)
+    (hBlim : Tendsto B atBot (𝓝 B₀)) (he : Tendsto (fun s ↦ ‖v s‖⁻¹ • v s) atBot (𝓝 e))
+    (hker : B₀.ker ≤ ℝ ∙ e) :
+    Module.finrank ℝ (LinearMap.ker (B₀ : F →ₗ[ℝ] F)) = 1 := by
+  obtain ⟨h, h'⟩ := isBigO_deriv_comp_neg_of_fold_atBot hfold hfold'
+  rw [← LinearMap.ker_neg, ← ContinuousLinearMap.toLinearMap_neg]
+  exact finrank_ker_eq_one_of_fold (v := fun s ↦ v (-s)) (B := fun s ↦ -B (-s))
+    ((tendsto_neg_atTop_atBot.eventually hvB).mono fun s hs ↦ by
+      rw [apply_eq_neg_deriv_comp_neg (by rw [hs, neg_neg]), neg_neg]) h h'
+    (hBlim.comp tendsto_neg_atTop_atBot).neg (he.comp tendsto_neg_atTop_atBot)
+    fun x hx ↦ hker (by simpa using hx)
 
 /-- For nonnegative `κ` and `C` there is a tolerance `0 < ε ≤ 1/2` small enough for the
 absorption, `κ (2 C) ε ≤ 1/2` in `ℝ≥0∞`. -/

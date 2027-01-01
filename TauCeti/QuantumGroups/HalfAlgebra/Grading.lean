@@ -5,14 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.Algebra.FreeAlgebra.Grading
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.Quotient.Grading
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
+import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.Group.FreeCommMonoidCharacter
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
+import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
 # The multidegree grading of Lusztig's half algebra
@@ -21,7 +26,16 @@ The form on the free algebra pairs words of distinct multidegrees to zero. Its r
 therefore homogeneous, so the word grading descends to the half algebra. The descended form is
 perfect on each component over a field. In particular this gives the degreewise duality used to
 construct canonical tensors from the half pairing. The diagonal scaling `θᵢ ↦ cᵢθᵢ` acts on the
-component of multidegree `ν` by the scalar `∏ᵢ cᵢ^(νᵢ)`.
+component of multidegree `ν` by the scalar `∏ᵢ cᵢ^(νᵢ)`. The left and right skew derivatives `Lᵢ`
+and `Rᵢ` lower the multidegree by `αᵢ`, and vanish on the components whose multidegree does not
+involve `αᵢ`. The component of multidegree `0` consists of the scalars, so over a domain `0` and `1`
+are the only idempotents of the half algebra. An algebra homomorphism to a graded algebra that sends
+the generators to homogeneous elements of degrees `βᵢ` sends the component of multidegree `ν` into
+degree `∑ᵢ νᵢ βᵢ`.
+
+For any grading of the free algebra with homogeneous generators whose degrees are linearly
+independent over `ℕ`, the component in the degree of a generator is given by the pairing with this
+generator.
 
 ## References
 
@@ -82,6 +96,34 @@ theorem map_eq_zero_of_mem_halfRadical {M F : Type*} [AddCommMonoid M]
   exact Finset.sum_eq_zero fun ν _ =>
     h ν _ (SetLike.coe_mem _) (decompose_mem_halfRadical χ hx ν)
 
+/-- If the degrees `β c` of the free generators are linearly independent over `ℕ`, the component of
+degree `β b` of an element `x` of the free algebra is the generator `b` times the pairing of this
+generator with `x` in Lusztig's form for any braiding `χ`. -/
+theorem decompose_eq_freePairing_smul {G : Type*} [AddCommMonoid G] [DecidableEq G]
+    {𝒮 : G → Submodule R (FreeAlgebra R I)} [GradedAlgebra 𝒮] {β : I → G}
+    (hι : ∀ c, ι R c ∈ 𝒮 (β c)) (hβ : LinearIndependent ℕ β) (b : I) (x : FreeAlgebra R I) :
+    (DirectSum.decompose 𝒮 x (β b) : FreeAlgebra R I) = freePairing χ (ι R b) x • ι R b := by
+  suffices h : GradedAlgebra.proj 𝒮 (β b) = (freePairing χ (ι R b)).smulRight (ι R b) by
+    simpa [GradedAlgebra.proj_apply] using DFunLike.congr_fun h x
+  refine (basisFreeMonoid R I).ext fun w ↦ ?_
+  have hw : (w.toList.map (ι R)).prod ∈ 𝒮 (w.toList.map β).sum :=
+    SetLike.list_prod_map_mem_graded _ _ _ fun c _ ↦ hι c
+  simp only [basisFreeMonoid_apply, LinearMap.smulRight_apply, GradedAlgebra.proj_apply]
+  by_cases h : (w.toList.map β).sum = β b
+  · have hb : w.toList = [b] := by
+      simpa using (hβ.sum_map_eq_nsmul_iff (m := 1)).mp (by simpa using h)
+    simp [hb, DirectSum.decompose_of_mem_same _ (hι b)]
+  · rw [DirectSum.decompose_of_mem_ne _ hw h]
+    cases hl : w.toList with
+    | nil => simp
+    | cons c l =>
+      rw [List.map_cons, List.prod_cons, freePairing_ι_ι_mul]
+      cases l with
+      | nil =>
+        have hbc : b ≠ c := by rintro rfl; simp [hl] at h
+        simp [hbc]
+      | cons d l => simp
+
 end FreePairing
 
 variable [CommRing R] [DecidableEq I] (χ : I → I → R) (hχ : ∀ i j, χ i j = χ j i)
@@ -105,6 +147,11 @@ theorem halfGenerator_mem_halfGradedPiece (i : I) :
     halfGenerator χ hχ i ∈ halfGradedPiece χ hχ (Finsupp.single i 1) := by
   rw [← halfMk_ι, halfMk_def, Ideal.Quotient.mkₐ_eq_mk]
   exact GradedAlgebra.mk_mem_quotientPiece 𝒯 (halfIdeal χ hχ) (mem_wordSpan_self (ι R) deg i)
+
+/-- The `n`-th power of a simple generator has `n` times its simple multidegree. -/
+theorem halfGenerator_pow_mem_halfGradedPiece (i : I) (n : ℕ) :
+    halfGenerator χ hχ i ^ n ∈ halfGradedPiece χ hχ (Finsupp.single i n) := by
+  simpa using SetLike.pow_mem_graded n (halfGenerator_mem_halfGradedPiece χ hχ i)
 
 /-- Left multiplication by `θᵢ` shifts the multidegree projections. -/
 theorem proj_halfGenerator_mul (ν : I →₀ ℕ) (i : I) (x : Half χ hχ) :
@@ -155,6 +202,18 @@ theorem halfGradedPiece_eq_wordSpan (ν : I →₀ ℕ) :
   rw [GradedAlgebra.grade_eq_wordSpan (halfGradedPiece χ hχ) (halfGenerator χ hχ) deg
     (adjoin_range_halfGenerator χ hχ) (halfGenerator_mem_halfGradedPiece χ hχ)]
 
+variable {χ hχ} in
+/-- If an algebra homomorphism `f` from Lusztig's half for the symmetric matrix `χ` to an algebra
+with a multiplicative family of submodules `𝒜` sends each generator `b` into `𝒜 (β b)`, then it
+sends the elements of multidegree `μ` into `𝒜 (∑ μ_b β_b)`. -/
+theorem _root_.AlgHom.map_mem_of_mem_halfGradedPiece {G A : Type*} [AddCommMonoid G] [Semiring A]
+    [Algebra R A] {𝒜 : G → Submodule R A} [SetLike.GradedMonoid 𝒜] (f : Half χ hχ →ₐ[R] A)
+    {β : I → G} (hf : ∀ b, f (halfGenerator χ hχ b) ∈ 𝒜 (β b)) {μ : I →₀ ℕ} {x : Half χ hχ}
+    (hx : x ∈ halfGradedPiece χ hχ μ) : f x ∈ 𝒜 (Finsupp.linearCombination ℕ β μ) := by
+  rw [halfGradedPiece_eq_wordSpan] at hx
+  simpa only [LinearMap.toAddMonoidHom_coe] using GradedAlgebra.map_mem_of_mem_wordSpan (ℬ := 𝒜) f
+    (Finsupp.linearCombination ℕ β).toAddMonoidHom (fun b ↦ by simpa using hf b) hx
+
 /-- The descended diagonal scaling preserves the multidegree. -/
 theorem halfScale_mem_halfGradedPiece (c : I → R) {ν : I →₀ ℕ} {x : Half χ hχ}
     (hx : x ∈ halfGradedPiece χ hχ ν) : halfScale χ hχ c x ∈ halfGradedPiece χ hχ ν := by
@@ -174,6 +233,74 @@ theorem halfScale_eq_smul_of_mem_halfGradedPiece (c : I → R) {ν : I →₀ �
   simpa [ψ] using AlgHom.apply_eq_smul_of_mem_wordSpan (halfScale χ hχ c) ψ
     (fun i => by simp [ψ]) hx
 
+section SkewDerivative
+
+open Finsupp (single)
+
+variable {χ hχ} {i : I} {ν : I →₀ ℕ} {x : Half χ hχ}
+
+local notation "𝒜" => halfGradedPiece χ hχ
+
+/-- The left skew derivative `Lᵢ` of the half algebra lowers the multidegree by `αᵢ`. -/
+theorem halfRemove_mem_halfGradedPiece (hx : x ∈ 𝒜 (ν + single i 1)) :
+    halfRemove χ hχ i x ∈ 𝒜 ν := by
+  simpa only [halfRemove_eq_remove] using
+    HalfQuotient.remove_mem_quotientPiece _ _ _ hx
+
+/-- The left skew derivative `Lᵢ` of the half algebra vanishes in the multidegrees `ν` with
+`νᵢ = 0`. -/
+theorem halfRemove_eq_zero_of_mem_halfGradedPiece (hν : ν i = 0) (hx : x ∈ 𝒜 ν) :
+    halfRemove χ hχ i x = 0 := by
+  simpa only [halfRemove_eq_remove] using
+    HalfQuotient.remove_eq_zero_of_mem_quotientPiece _ _ _ hν hx
+
+/-- The iterate `Lᵢⁿ` of the left skew derivative of the half algebra vanishes in multidegree `ν`
+for `n > νᵢ`. -/
+theorem iterate_halfRemove_eq_zero_of_mem_halfGradedPiece {n : ℕ} (hn : ν i < n)
+    (hx : x ∈ 𝒜 ν) : (halfRemove χ hχ i)^[n] x = 0 := by
+  rw [funext (halfRemove_eq_remove χ hχ i)]
+  exact HalfQuotient.iterate_remove_eq_zero_of_mem_quotientPiece _ _ _ hn hx
+
+/-- The right skew derivative `Rᵢ` of the half algebra lowers the multidegree by `αᵢ`. -/
+theorem halfRemoveRight_mem_halfGradedPiece (hx : x ∈ 𝒜 (ν + single i 1)) :
+    halfRemoveRight χ hχ i x ∈ 𝒜 ν := by
+  simpa only [halfRemoveRight_def] using
+    HalfQuotient.removeRight_mem_quotientPiece _ _ hx
+
+/-- The right skew derivative `Rᵢ` of the half algebra vanishes in the multidegrees `ν` with
+`νᵢ = 0`. -/
+theorem halfRemoveRight_eq_zero_of_mem_halfGradedPiece (hν : ν i = 0) (hx : x ∈ 𝒜 ν) :
+    halfRemoveRight χ hχ i x = 0 := by
+  simpa only [halfRemoveRight_def] using
+    HalfQuotient.removeRight_eq_zero_of_mem_quotientPiece _ _ hν hx
+
+/-- The iterate `Rᵢⁿ` of the right skew derivative of the half algebra vanishes in multidegree `ν`
+for `n > νᵢ`. -/
+theorem iterate_halfRemoveRight_eq_zero_of_mem_halfGradedPiece {n : ℕ} (hn : ν i < n)
+    (hx : x ∈ 𝒜 ν) : (halfRemoveRight χ hχ i)^[n] x = 0 := by
+  rw [halfRemoveRight_def]
+  exact HalfQuotient.iterate_removeRight_eq_zero_of_mem_quotientPiece _ _ hn hx
+
+variable (i ν x)
+
+/-- The component of `Lᵢ x` in multidegree `ν` is `Lᵢ` of the component of `x` in multidegree
+`ν + αᵢ`. -/
+theorem decompose_halfRemove :
+    (DirectSum.decompose 𝒜 (halfRemove χ hχ i x) ν : Half χ hχ) =
+      halfRemove χ hχ i (DirectSum.decompose 𝒜 x (ν + single i 1)) := by
+  simpa only [halfRemove_eq_remove] using
+    HalfQuotient.decompose_remove _ _ _ ν x
+
+/-- The component of `Rᵢ x` in multidegree `ν` is `Rᵢ` of the component of `x` in multidegree
+`ν + αᵢ`. -/
+theorem decompose_halfRemoveRight :
+    (DirectSum.decompose 𝒜 (halfRemoveRight χ hχ i x) ν : Half χ hχ) =
+      halfRemoveRight χ hχ i (DirectSum.decompose 𝒜 x (ν + single i 1)) := by
+  simpa only [halfRemoveRight_def] using
+    HalfQuotient.decompose_removeRight _ _ ν x
+
+end SkewDerivative
+
 /-- Degree zero in the half algebra is the scalar line. -/
 @[simp]
 theorem halfGradedPiece_zero : halfGradedPiece χ hχ 0 = R ∙ 1 :=
@@ -192,6 +319,38 @@ theorem halfAugmentation_eq_zero_of_mem {ν : I →₀ ℕ} (hν : ν ≠ 0) {x 
     (hx : x ∈ halfGradedPiece χ hχ ν) : halfAugmentation χ hχ x = 0 := by
   rw [← halfPairing_one_right]
   exact halfPairing_eq_zero_of_mem_halfGradedPiece_of_ne χ hχ hν hx (SetLike.one_mem_graded _)
+
+/-- The component of multidegree `0` is given by the augmentation. -/
+theorem coe_decompose_zero_eq_algebraMap_halfAugmentation (x : Half χ hχ) :
+    (DirectSum.decompose (halfGradedPiece χ hχ) x 0 : Half χ hχ) =
+      algebraMap R _ (halfAugmentation χ hχ x) := by
+  induction x using DirectSum.Decomposition.inductionOn (halfGradedPiece χ hχ) with
+  | zero => simp
+  | @homogeneous ν x =>
+    rcases eq_or_ne ν 0 with rfl | hν
+    · obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp
+        ((halfGradedPiece_zero χ hχ).le x.property)
+      rw [DirectSum.decompose_of_mem_same _ x.property, ← hc, map_smul, map_one, smul_eq_mul,
+        mul_one, Algebra.algebraMap_eq_smul_one]
+    · rw [DirectSum.decompose_of_mem_ne _ x.property hν,
+        halfAugmentation_eq_zero_of_mem χ hχ hν x.property, map_zero]
+  | add x y hx hy => simp only [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add,
+      hx, hy, map_add]
+
+/-- **The half algebra has no idempotents besides `0` and `1`** when the coefficients form a
+domain. -/
+theorem isIdempotentElem_half_iff [IsDomain R] {x : Half χ hχ} :
+    IsIdempotentElem x ↔ x = 0 ∨ x = 1 := by
+  refine ⟨fun hx => ?_, ?_⟩
+  · have key {y : Half χ hχ} (hy : IsIdempotentElem y) (h : halfAugmentation χ hχ y = 0) : y = 0 :=
+      GradedAlgebra.eq_zero_of_isIdempotentElem_of_decompose_zero (𝒜 := halfGradedPiece χ hχ)
+        (fun _ hν => absurd zero_le hν) hy
+        (by rw [coe_decompose_zero_eq_algebraMap_halfAugmentation, h, map_zero])
+    rcases IsIdempotentElem.iff_eq_zero_or_one.mp (hx.map (halfAugmentation χ hχ)) with h | h
+    · exact .inl (key hx h)
+    · exact .inr (sub_eq_zero.mp (key hx.one_sub (by rw [map_sub, map_one, h, sub_self]))).symm
+  · rintro (rfl | rfl)
+    exacts [.zero, .one]
 
 /-- The pairing restricted to one multidegree component is nondegenerate. -/
 theorem halfPairing_restrict_nondegenerate (ν : I →₀ ℕ) :

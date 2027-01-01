@@ -5,16 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Algebra.Support
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Supports inside an open interval and a strip
 
 A function on `ℝ` whose topological support is contained in `(0, R)` has its support inside
 `(0, R')` for some `R' < R`: the support is closed and the interval is a ball in a proper space.
+
+Precomposing with a dilation `x ↦ r x` preserves compact support and keeps `0` outside the
+topological support.
 
 A function on a strip `ℝ × X` vanishing whenever the first coordinate lies outside `(a, b)` has
 its topological support in the closed strip `[a, b] × X`, so it vanishes near every point outside
@@ -25,12 +30,18 @@ support in the image of a half-strip `(R, ∞) × X`, along which a continuous f
 with the first coordinate, vanishes on the half-strip beyond some `b`.
 
 A function whose positive closed support `tsupport f ∩ Ioi 0` is compact has that support inside
-an interval `[a, b]` with `0 < a`, and the reflection `y ↦ f y⁻¹` again has compact positive
-closed support. Such a function vanishes eventually at `∞` and on a right neighbourhood of `0`.
+an interval `[a, b]` with `0 < a`, and conversely; moreover the reflection `y ↦ f y⁻¹` again has
+compact positive closed support. Such a function vanishes eventually at `∞` and on a right
+neighbourhood of `0`.
 
 ## Main results
 
+* `ContinuousOn.pos_of_tsupport_subset_Icc_mul_exp_of_ne_zero`: a nonzero function continuous on
+  `(0, ∞)` with closed support in `[b, b exp a]`, `b > 0`, forces `a > 0`.
 * `TauCeti.exists_lt_tsupport_subset_Ioo`: the support shrinks to `(0, R')` with `R' < R`.
+* `TauCeti.zero_notMem_tsupport_comp_mul_left`, `HasCompactSupport.comp_mul_left`: precomposing
+  with a dilation `x ↦ r x` keeps `0` outside the topological support and preserves compact support
+  of a function vanishing at `0`.
 * `TauCeti.eventuallyEq_zero_of_forall_notMem_Ioo_of_fst_notMem_Icc`: a function on `ℝ × X`
   vanishing for `s ∉ (a, b)` vanishes near every point whose first coordinate is outside `[a, b]`.
 * `TauCeti.exists_add_zsmul_mem_of_mem_tsupport`: a point of the topological support of a function
@@ -41,6 +52,8 @@ closed support. Such a function vanishes eventually at `∞` and on a right neig
   first coordinate vanishes along `ψ` outside a band `(R, b) × X`.
 * `IsCompact.exists_pos_tsupport_inter_Ioi_subset_Icc`: a compact positive closed support lies in
   some `[a, b]` with `0 < a`.
+* `TauCeti.isCompact_tsupport_inter_Ioi_of_support_inter_Ioi_subset_Icc`: conversely, a function
+  vanishing on `(0, ∞)` off some `[a, b]` with `0 < a` has compact positive closed support.
 * `IsCompact.eventuallyEq_zero_atTop_of_tsupport_inter_Ioi`,
   `IsCompact.eventuallyEq_zero_nhdsGT_of_tsupport_inter_Ioi`: such a function vanishes
   eventually at `∞` and on a right neighbourhood of `0`.
@@ -57,6 +70,15 @@ open scoped Topology
 
 variable {R : ℝ} {F : Type*} [Zero F]
 
+/-- A nonzero function continuous on `(0, ∞)`, with values in a T₁ space and closed support in
+`[b, b exp a]` with `b > 0`, has `a > 0`. -/
+theorem _root_.ContinuousOn.pos_of_tsupport_subset_Icc_mul_exp_of_ne_zero [TopologicalSpace F]
+    [T1Space F] {g : ℝ → F} {a b : ℝ} (hg : ContinuousOn g (Ioi 0)) (hb : 0 < b)
+    (hs : tsupport g ⊆ Icc b (b * Real.exp a)) (hne : g ≠ 0) : 0 < a := by
+  have hcont := hg.continuous_of_tsupport_subset isOpen_Ioi (fun _ ht ↦ hb.trans_le (hs ht).1)
+  exact Real.one_lt_exp_iff.mp ((lt_mul_iff_one_lt_right hb).mp
+    (hcont.lt_of_support_subset_Icc_of_ne_zero ((subset_tsupport g).trans hs) hne))
+
 /-- A test function `ψ` supported in `(0, R)` is supported in some `(0, R')` with `R' < R`. -/
 lemma exists_lt_tsupport_subset_Ioo (hR : 0 < R) {ψ : ℝ → F}
     (hψs : tsupport ψ ⊆ Ioo 0 R) : ∃ R', 0 < R' ∧ R' < R ∧ tsupport ψ ⊆ Ioo 0 R' := by
@@ -68,6 +90,21 @@ lemma exists_lt_tsupport_subset_Ioo (hR : 0 < R) {ψ : ℝ → F}
   rw [Real.ball_eq_Ioo] at hψr
   exact ⟨R / 2 + r, by linarith [hr.1], by linarith [hr.2],
     hψr.trans (Ioo_subset_Ioo (by linarith [hr.2]) le_rfl)⟩
+
+/-- Precomposing with a dilation `x ↦ r x` keeps `0` outside the topological support. -/
+theorem zero_notMem_tsupport_comp_mul_left {f : ℝ → F} (hf0 : (0 : ℝ) ∉ tsupport f) (r : ℝ) :
+    (0 : ℝ) ∉ tsupport fun x ↦ f (r * x) := fun h ↦ hf0 <| by
+  simpa only [Set.mem_preimage, mul_zero] using
+    tsupport_comp_subset_preimage (f := fun x : ℝ ↦ r * x) f (by fun_prop) h
+
+/-- Precomposing with a dilation `x ↦ r x` preserves compact support of a function vanishing at
+`0` (for `r = 0` the composite is the constant `f 0 = 0`). -/
+theorem _root_.HasCompactSupport.comp_mul_left {f : ℝ → F} (hfc : HasCompactSupport f)
+    (hf0 : f 0 = 0) (r : ℝ) : HasCompactSupport fun x ↦ f (r * x) := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp only [zero_mul, hf0]
+    exact HasCompactSupport.zero
+  · simpa only [smul_eq_mul] using hfc.comp_smul hr
 
 /-- A function on `ℝ × X` vanishing for `s ∉ (a, b)` vanishes near every point with `s ∉ [a, b]`,
 outside the closed strip `[a, b] × X` containing its support. -/
@@ -127,6 +164,20 @@ theorem _root_.IsCompact.exists_pos_tsupport_inter_Ioi_subset_Icc {f : ℝ → F
   · obtain ⟨a, ⟨-, ha⟩, hmin⟩ := hc.exists_isLeast hne
     obtain ⟨b, hb⟩ := hc.bddAbove
     exact ⟨a, b, ha, fun t ht ↦ ⟨hmin ht, hb ht⟩⟩
+
+/-- A function vanishing on `(0, ∞)` off an interval `[a, b]` with `0 < a` has compact positive
+closed support `tsupport f ∩ Ioi 0`. -/
+theorem isCompact_tsupport_inter_Ioi_of_support_inter_Ioi_subset_Icc {f : ℝ → F} {a b : ℝ}
+    (ha : 0 < a) (hf : Function.support f ∩ Ioi 0 ⊆ Icc a b) :
+    IsCompact (tsupport f ∩ Ioi 0) := by
+  -- `Ioi 0` is open, so the positive closed support lies in the closure of the positive support.
+  have hts : tsupport f ∩ Ioi 0 ⊆ Icc a b := by
+    rw [inter_comm]
+    exact isOpen_Ioi.inter_closure.trans (closure_minimal (by rwa [inter_comm]) isClosed_Icc)
+  rw [show tsupport f ∩ Ioi 0 = tsupport f ∩ Icc a b from Subset.antisymm
+    (subset_inter inter_subset_left hts)
+    (inter_subset_inter_right _ fun x hx ↦ ha.trans_le hx.1)]
+  exact isCompact_Icc.inter_left (isClosed_tsupport f)
 
 /-- A function with compact positive closed support vanishes eventually at `∞`. -/
 theorem _root_.IsCompact.eventuallyEq_zero_atTop_of_tsupport_inter_Ioi {f : ℝ → F}

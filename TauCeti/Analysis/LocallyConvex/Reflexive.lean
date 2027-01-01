@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.Montel
-public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import TauCeti.Analysis.LocallyConvex.Bipolar
 public import TauCeti.Analysis.LocallyConvex.Bounded
 public import TauCeti.Analysis.LocallyConvex.DoubleDual
+import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import Mathlib.Analysis.LocallyConvex.StrongTopology
+import TauCeti.Analysis.LocallyConvex.Barrel
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Bounded
 
 /-!
 # Montel spaces are reflexive
@@ -22,10 +25,8 @@ particular a Fréchet–Schwartz space, is reflexive.
 
 The key step is `IsCompact.exists_mem_applyₗ_eq`: a continuous functional `φ` on the strong dual
 that is bounded by one on the polar of a nonempty compact absolutely convex set `K ⊆ E` is
-evaluation at a point of `K`. Indeed the image of `K` in the strong bidual is compact, hence
-closed, for the weak-star topology `σ(E'', E')`, and it is absolutely convex, so by the bipolar
-theorem for this pairing
-(`LinearMap.IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero`) it contains `φ`.
+evaluation at a point of `K`. This is the case of the pairing `topDualPairing 𝕜 E` of
+`LinearMap.exists_mem_flip_eq_of_isCompact`, a consequence of the bipolar theorem.
 
 In a Montel space every continuous functional on the strong dual is bounded on the polar of some
 von Neumann bounded set `S`, whose closed absolutely convex hull is compact by the Heine–Borel
@@ -46,6 +47,10 @@ open mapping theorem `ContinuousLinearMap.equivOfBijectiveStrongDual` for Fréch
   strong bidual is surjective.
 * `MontelSpace.strongBidualEquiv`: a barrelled `T₁` locally convex Montel space is isomorphic to
   its strong bidual through canonical evaluation.
+* `TauCeti.barrelledSpace_strongDual_of_surjective_applyₗ`: the strong dual of a semi-reflexive
+  space is barrelled; in particular (`MontelSpace.barrelledSpace_strongDual`,
+  `MontelSpace.barrelledSpace_compactConvergenceCLM`) the dual of a Montel space is barrelled for
+  the strong topology and, when the space is `T₁`, for compact convergence.
 
 ## References
 
@@ -72,31 +77,10 @@ theorem exists_mem_applyₗ_eq {K : Set E} (hK : IsCompact K) (hKa : AbsConvex �
     (hKn : K.Nonempty) {φ : StrongDual 𝕜 (StrongDual 𝕜 E)}
     (hφ : ∀ f ∈ StrongDual.polar 𝕜 K, ‖φ f‖ ≤ 1) :
     ∃ x ∈ K, ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) x = φ := by
-  -- Work in the strong bidual with the weak-star topology `σ(E'', E')`, with pairing `P`.
-  let P := WeakDual.pairing 𝕜 (StrongDual 𝕜 E)
-  let ι : E →ₗ[𝕜] WeakDual 𝕜 (StrongDual 𝕜 E) :=
-    StrongDual.toWeakDual.toLinearMap ∘ₗ ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)
-  have hPι (x : E) (f : StrongDual 𝕜 E) : P (ι x) f = f x := by simp [P, ι]
-  have hι : Continuous ι :=
-    WeakDual.continuous_of_continuous_eval fun f ↦ by simpa [ι] using f.continuous
-  -- The image `ι '' K` is compact, hence weak-star closed, and absolutely convex. The target
-  -- space is named explicitly below: inferring it through the `let`-bound `ι` times out.
-  have hιKa : AbsConvex 𝕜 (ι '' K) := ⟨Balanced.image (F := WeakDual 𝕜 (StrongDual 𝕜 E)) hKa.1 ι,
-    hKa.2.linear_image ι⟩
-  have h0 : (0 : WeakDual 𝕜 (StrongDual 𝕜 E)) ∈ ι '' K :=
-    Balanced.zero_mem (E := WeakDual 𝕜 (StrongDual 𝕜 E)) hιKa.1 (hKn.image ι)
-  have hιK : closedAbsConvexHull 𝕜 (insert 0 (ι '' K)) ⊆ ι '' K :=
-    closedAbsConvexHull_min (insert_subset h0 subset_rfl) hιKa (hK.image hι).isClosed
-  -- By the bipolar theorem, `φ` lies in the closed absolutely convex hull of `ι '' K`.
-  have hmem : StrongDual.toWeakDual φ ∈ P.flip.polar (P.polar (ι '' K)) := by
-    intro f hf
-    simp only [LinearMap.flip_apply, P, WeakDual.pairing_apply_apply, StrongDual.toWeakDual_apply]
-    refine hφ f ((StrongDual.mem_polar_iff _ _).2 fun x hx ↦ ?_)
-    simpa only [hPι] using hf (ι x) ⟨x, hx, rfl⟩
-  obtain ⟨x, hx, hxφ⟩ := hιK
-    ((LinearMap.IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero P (ι '' K)).subset hmem)
-  refine ⟨x, hx, ContinuousLinearMap.ext fun f ↦ ?_⟩
-  simpa [ι] using DFunLike.congr_fun hxφ f
+  obtain ⟨x, hx, hxφ⟩ := (topDualPairing 𝕜 E).exists_mem_flip_eq_of_isCompact
+    (fun f ↦ f.continuous) hK hKa hKn (f := φ.toLinearMap)
+    fun f hf ↦ hφ f ((StrongDual.mem_polar_iff _ _).2 hf)
+  exact ⟨x, hx, ContinuousLinearMap.ext fun f ↦ by simpa using DFunLike.congr_fun hxφ f⟩
 
 end IsCompact
 
@@ -165,5 +149,71 @@ theorem toContinuousLinearMap_strongBidualEquiv :
 theorem toLinearMap_strongBidualEquiv :
     (strongBidualEquiv 𝕜 E).toLinearMap = ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :=
   TauCeti.toLinearMap_strongBidualEquivOfSurjective surjective_applyₗ
+
+end MontelSpace
+
+/-! ### Barrelledness of the dual -/
+
+namespace TauCeti
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [Module ℝ E]
+  [IsScalarTower ℝ 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E]
+  [LocallyConvexSpace ℝ E]
+
+/-- **The strong dual of a semi-reflexive space is barrelled.** If canonical evaluation of a locally
+convex space `E` over `ℝ` or `ℂ` into its strong bidual is surjective, then the strong dual of `E`
+is a barrelled space. -/
+theorem barrelledSpace_strongDual_of_surjective_applyₗ
+    (h : Function.Surjective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E → StrongDual 𝕜 (StrongDual 𝕜 E))) : BarrelledSpace 𝕜 (StrongDual 𝕜 E) := by
+  have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
+  have : LocallyConvexSpace 𝕜 E := locallyConvexSpace_RCLike_iff.2 inferInstance
+  have : PolynormableSpace 𝕜 E := LocallyConvexSpace.toPolynormableSpace
+  refine barrelledSpace_iff_isBarrel.2 fun T hT ↦ ?_
+  -- The polar `S` in `E` of the barrel `T` is bounded, since `T` is absorbent.
+  let S : Set E := {x | ∀ f ∈ T, ‖f x‖ ≤ 1}
+  have hS : IsVonNBounded 𝕜 S := by
+    refine isVonNBounded_iff_forall_strongDual.2 fun f ↦ ?_
+    obtain ⟨c, hc⟩ := (hT.absorbent f).eventually.exists
+    obtain ⟨t, ht, rfl⟩ := hc (mem_singleton f)
+    refine ⟨‖c‖, ?_⟩
+    rintro _ ⟨x, hx, rfl⟩
+    simpa using mul_le_of_le_one_right (norm_nonneg c) (hx t ht)
+  -- So the functionals which are at most `1` on `S` form a neighbourhood of zero, and they lie in
+  -- `T` by the bipolar theorem, since the functionals on the dual are evaluations.
+  have hU : {f : StrongDual 𝕜 E | ∀ x ∈ S, f x ∈ Metric.closedBall (0 : 𝕜) 1} ∈
+      𝓝 (0 : StrongDual 𝕜 E) :=
+    ContinuousLinearMap.hasBasis_nhds_zero.mem_of_mem
+      (i := (S, Metric.closedBall (0 : 𝕜) 1)) ⟨hS, Metric.closedBall_mem_nhds 0 one_pos⟩
+  refine mem_of_superset hU fun f hf ↦ ?_
+  by_contra hfT
+  rw [← hT.isClosed.closure_eq] at hfT
+  obtain ⟨φ, hφ, hφf⟩ := hT.absConvex.exists_mem_polar_norm_apply_gt_one hT.nonempty hfT
+  obtain ⟨x, rfl⟩ := h φ
+  refine hφf.not_ge ?_
+  simpa using hf x fun g hg ↦ (StrongDual.mem_polar_iff _ _).1 hφ g hg
+
+end TauCeti
+
+namespace MontelSpace
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [Module ℝ E]
+  [IsScalarTower ℝ 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E]
+  [LocallyConvexSpace ℝ E] [MontelSpace 𝕜 E]
+
+/-- **The strong dual of a Montel space is barrelled.** -/
+theorem barrelledSpace_strongDual : BarrelledSpace 𝕜 (StrongDual 𝕜 E) :=
+  TauCeti.barrelledSpace_strongDual_of_surjective_applyₗ surjective_applyₗ
+
+open scoped CompactConvergenceCLM in
+/-- **The dual of a `T₁` Montel space is barrelled for compact convergence**, because this topology
+is the strong one (`ContinuousLinearEquiv.toCompactConvergenceCLM`). -/
+theorem barrelledSpace_compactConvergenceCLM [T1Space E] : BarrelledSpace 𝕜 (E →L_c[𝕜] 𝕜) := by
+  have := barrelledSpace_strongDual (𝕜 := 𝕜) (E := E)
+  let e := ContinuousLinearEquiv.toCompactConvergenceCLM (RingHom.id 𝕜) E 𝕜
+  refine ⟨fun p hp ↦ ?_⟩
+  have h : Continuous (p.comp e.toLinearMap) :=
+    Seminorm.continuous_of_lowerSemicontinuous _ (hp.comp e.continuous)
+  exact (h.comp e.symm.continuous).congr fun f ↦ congrArg p (e.apply_symm_apply f)
 
 end MontelSpace

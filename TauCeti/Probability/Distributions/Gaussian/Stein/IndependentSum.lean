@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Basic
+public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Wasserstein
 import Mathlib.Probability.Independence.Integration
+import TauCeti.Probability.Distributions.Gaussian.Stein.LocalDependence
+import TauCeti.Probability.Independence.DependencyGraph
 import TauCeti.Probability.Moments.AbsThird
+import TauCeti.Probability.Moments.Covariance.Sum
 
 /-!
 # Normal approximation of sums of independent variables in `W₁`
@@ -34,6 +38,9 @@ and `f′` `2`-Lipschitz.
   `W₁(law of W, γ) ≤ 2 ∑ E Xᵢ² · E|Xᵢ| + ∑ E|Xᵢ|³`.
 * `TauCeti.Probability.wassersteinEDist_map_sum_le_three_mul`:
   `W₁(law of W, γ) ≤ 3 ∑ E|Xᵢ|³`.
+* `TauCeti.Probability.wassersteinEDist_map_sum_div_le_of_iIndepFun`: for summands with finite
+  fourth moments and `Var(∑ Xᵢ) = s²`,
+  `W₁(law of W / s, γ) ≤ s⁻³ ∑ E|Xᵢ|³ + √(2/π) s⁻² √(∑ E Xᵢ⁴)`.
 
 ## Implementation notes
 
@@ -51,9 +58,11 @@ and with `∑ E Xᵢ² = 1`,
 where `|f′(W) - f′(Wᵢ)| ≤ 2|Xᵢ|` and `|Xᵢ Rᵢ| ≤ |Xᵢ|³`.
 
 Ross proves the fourth-moment bound `n^(-3/2) ∑ E|Xᵢ|³ + √(2/π) n⁻¹ √(∑ E Xᵢ⁴)` for
-`n^(-1/2) ∑ Xᵢ` and remarks that a small modification needs only third moments; the expansion
-above, around `Wᵢ` rather than around `W`, is that modification. The third-moment hypothesis
-cannot be dropped: the integral of a non-integrable `|Xᵢ|³` is `0` in Lean.
+`n^(-1/2) ∑ Xᵢ`. Here it is the case `N i = {i}` of the bound with dependency neighbourhoods,
+`TauCeti.Probability.wassersteinEDist_map_sum_le_of_dependencyNeighbourhoods`. Ross also remarks
+that a small modification needs only third moments; the expansion above, around `Wᵢ` rather than
+around `W`, is that modification. The third-moment hypothesis cannot be dropped: the integral of a
+non-integrable `|Xᵢ|³` is `0` in Lean.
 
 ## References
 
@@ -205,12 +214,8 @@ theorem wassersteinEDist_map_sum_le {X : ι → Ω → ℝ} (hindep : iIndepFun 
         ∑ i, ∫ ω, |X i ω| ^ 3 ∂P) := by
   have hW : AEMeasurable (fun ω => ∑ i, X i ω) P :=
     Finset.aemeasurable_fun_sum _ fun i _ => (hX i).aestronglyMeasurable.aemeasurable
-  refine (wassersteinEDist_le_iSup_steinClass _).trans (iSup₂_le fun f hf => ?_)
-  obtain ⟨hfd, -, -, hf3⟩ := mem_steinClass.1 hf
-  have hc : Continuous fun x : ℝ => deriv f x - x * f x :=
-    hf3.continuous.sub (continuous_id.mul hfd.continuous)
-  rw [integral_map hW hc.aestronglyMeasurable, Real.eNorm_eq_ofReal_abs]
-  exact ENNReal.ofReal_le_ofReal (abs_integral_deriv_sub_mul_le_of_iIndepFun hf hindep hX hX0 hvar)
+  exact wassersteinEDist_map_le_of_abs_integral_stein_le hW fun f hf =>
+    abs_integral_deriv_sub_mul_le_of_iIndepFun hf hindep hX hX0 hvar
 
 /-- **Normal approximation of a sum of independent variables in `W₁`, third-moment form.** Let
 `X₁, …, Xₙ` be independent real random variables with `E Xᵢ = 0`, `E|Xᵢ|³ < ∞` and
@@ -225,5 +230,35 @@ theorem wassersteinEDist_map_sum_le_three_mul {X : ι → Ω → ℝ} (hindep : 
   have := Finset.sum_le_sum fun i (_ : i ∈ univ) =>
     (hX i).integral_sq_mul_integral_abs_le_integral_abs_pow_three
   linarith
+
+omit [IsProbabilityMeasure P] in
+/-- **Normal approximation of a sum of independent variables in `W₁`, fourth-moment form.** Let
+`X₁, …, Xₙ` be independent centred random variables with finite fourth moments and
+`Var(∑ Xᵢ) = s²`, `s > 0`. Then the law of `s⁻¹ ∑ Xᵢ` is within
+`s⁻³ ∑ E|Xᵢ|³ + √(2/π) s⁻² √(∑ E Xᵢ⁴)` of the standard normal law in the `1`-Wasserstein distance.
+Ross, Theorem 3.2, where `s = √n`. -/
+theorem wassersteinEDist_map_sum_div_le_of_iIndepFun {X : ι → Ω → ℝ} {s : ℝ}
+    (hind : iIndepFun X P) (hX : ∀ i, MemLp (X i) 4 P) (hX0 : ∀ i, ∫ ω, X i ω ∂P = 0)
+    (hs : 0 < s) (hvar : Var[fun ω => ∑ i, X i ω; P] = s ^ 2) :
+    wassersteinEDist 1 (P.map fun ω => (∑ i, X i ω) / s) (gaussianReal 0 1) ≤
+      ENNReal.ofReal ((∑ i, ∫ ω, |X i ω| ^ 3 ∂P) / s ^ 3 +
+        √(2 / π) * √(∑ i, ∫ ω, X i ω ^ 4 ∂P) / s ^ 2) := by
+  have := hind.isProbabilityMeasure
+  have hXm (i : ι) : AEMeasurable (X i) P := (hX i).aestronglyMeasurable.aemeasurable
+  refine (wassersteinEDist_map_sum_le_of_dependencyNeighbourhoods (N := fun i => {i}) hX hX0
+    (hind.isDependencyGraph_singleton hXm).indepFun_compl hs hvar).trans
+      (ENNReal.ofReal_le_ofReal ?_)
+  -- with `N i = {i}`, `T = ∑ Xᵢ²` and `Var T = ∑ Var(Xᵢ²) ≤ ∑ E Xᵢ⁴`
+  have hT : Var[fun ω => ∑ i, X i ω ^ 2; P] ≤ ∑ i, ∫ ω, X i ω ^ 4 ∂P := by
+    rw [variance_sum_sq_of_pairwise_indepFun (fun i _ => hX i) fun _ _ _ _ hij =>
+      hind.indepFun hij]
+    refine Finset.sum_le_sum fun i _ => ?_
+    refine (variance_le_expectation_sq ((hXm i).pow_const 2).aestronglyMeasurable).trans_eq ?_
+    exact integral_congr_ae (.of_forall fun ω => (pow_mul (X i ω) 2 2).symm)
+  have h3 (x : ℝ) : |x| * x ^ 2 = |x| ^ 3 := by
+    rw [← sq_abs]
+    ring
+  simp only [Finset.sum_singleton, ← sq, h3]
+  gcongr
 
 end TauCeti.Probability

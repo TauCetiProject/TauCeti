@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 
 /-!
@@ -81,8 +82,7 @@ theorem norm_inclusion_le_norm_inclusion_rpow_mul_norm_rpow (hrt : r ≤ t) (hts
   rw [← norm_fourier_toLp_eq (inclusion hts u), ← norm_fourier_toLp_eq (inclusion _ u),
     ← norm_fourier_toLp_eq u]
   refine Lp.norm_le_norm_rpow_mul_norm_rpow_of_ae_le hθ ?_ ?_
-  · rw [← add_mul, ← ENNReal.ofReal_add (sub_nonneg.2 hθ.2) hθ.1, sub_add_cancel,
-      ENNReal.ofReal_one, one_mul]
+  · exact (TauCeti.ofReal_one_sub_mul_add_ofReal_mul hθ _).symm
   filter_upwards [coeFn_fourier_toLp_inclusion hts u,
     coeFn_fourier_toLp_inclusion (hrt.trans hts) u] with ξ h₁ h₂
   have hpos : 0 < 1 + ‖ξ‖ ^ 2 := by positivity

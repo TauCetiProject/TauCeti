@@ -35,9 +35,15 @@ additive subgroup have the same class modulo it exactly when their difference li
 * `Valuation.map_natCast_eq_one_of_coprime`: if `v n < 1`, every natural number coprime to `n` has
   value `1`; hence `v n ≤ v ℓ` for every prime `ℓ`
   (`Valuation.map_natCast_le_map_natCast_of_prime`).
+* `Valuation.charZero_of_map_natCast_lt_one`: a ring without zero divisors in which some nonzero
+  natural cast has value less than `1` has characteristic zero.
 * `Valuation.map_natCast_eq_pow_factorization`: if `p` is prime with `v p < 1`, a nonzero natural
   number `n` has value `v p ^ k`, where `p ^ k` is the exact power of `p` dividing `n`.
 * `Valuation.map_sub_of_distinct_val`: when `v x ≠ v y`, `v (x - y) = max (v x) (v y)`.
+* `Valuation.map_add_mul_eq_of_lt_of_one_le`: if `v b < v a` and `1 ≤ v q`, then
+  `v (b + a * q) = v a * v q`.
+* `Valuation.map_units_eq_one_of_one_le`: a valuation that is at least `1` on all units is `1` on
+  all units.
 * `Valuation.map_eq_of_sub_lt_max`, `Valuation.map_le_iff_of_sub_lt_max`: if
   `v (x - y) < max (v y) γ`, then `x` and `y` have the same value as soon as one of the values is at
   least `γ`, and they satisfy the same bounds `v _ ≤ d` for `γ ≤ d`.
@@ -62,11 +68,14 @@ equal (in particular, one is congruent to `1` only if it is `1`):
   `z ^ m = 1`, `v m = 1` and `v (z - 1) < 1`, then `z = 1`.
 * `Valuation.eq_of_pow_eq_one_of_sub_lt_one`: in a commutative ring without zero divisors, two
   `m`-th roots of unity with `v m = 1` and `v (x - y) < 1` are equal.
+* `Valuation.IsNontrivial.exists_ne_zero_map_lt`: a nontrivial valuation takes nonzero values below
+  `1` and below any given nonzero value.
 * `Valuation.exists_monotone_mul`: for any `t : m → Rˣ` over a finite linear order `m`, there
   exists `d : m → Rˣ` such that both `i ↦ v (d i)` and `i ↦ v ((d * t) i)` are monotone.
-* `Valuation.map_pow_apply_of_forall_map_eq`, `Valuation.map_prod_range_pow_apply`: a
-  valuation-preserving ring endomorphism preserves `v` on every iterate `σ ^ l` and sends
-  `∏ l < p, (σ ^ l) x` to `v x ^ p`.
+* `Valuation.map_iterate_eq_of_forall_map_eq`: if a self-map `σ` preserves `v`, then
+  `v (σ^[n] x) = v x`.
+* `Valuation.map_prod_range_pow_apply`: for a valuation-preserving ring endomorphism `σ`, the
+  product `∏ l < p, (σ ^ l) x` has valuation `v x ^ p`.
 * `Valuation.IsEquiv.monotone_valuation_comp_map_iff`,
   `Valuation.IsEquiv.strictMono_valuation_comp_map_iff`: invariance of monotonicity and strict
   monotonicity of valuation sequences under equivalent valuations.
@@ -111,6 +120,21 @@ theorem map_natCast_eq_one_of_coprime {m n : ℕ} (h : m.Coprime n) (hn : v (n :
   rw [← hbez, map_one] at hlt
   exact hlt.false
 
+/-- A ring without zero divisors in which the cast of some natural number `n` is nonzero and has
+value less than `1` has characteristic zero: in characteristic `q > 0`, `n` would be coprime to `q`,
+whose cast has value `0`, so `n` would have value `1`. -/
+theorem charZero_of_map_natCast_lt_one [NoZeroDivisors R] {n : ℕ} (hn : v (n : R) < 1)
+    (h0 : (n : R) ≠ 0) : CharZero R := by
+  have : Nontrivial R := nontrivial_of_ne _ _ h0
+  obtain ⟨q, _⟩ := CharP.exists R
+  rcases CharP.char_is_prime_or_zero R q with hq | rfl
+  · have hnq : n.Coprime q :=
+      (hq.coprime_iff_not_dvd.mpr ((CharP.cast_eq_zero_iff R q n).not.mp h0)).symm
+    refine absurd (v.map_natCast_eq_one_of_coprime hnq ?_) hn.ne
+    rw [CharP.cast_eq_zero, map_zero]
+    exact zero_le.trans_lt hn
+  · exact CharP.charP_to_charZero R
+
 /-- If `p` is prime with `v p < 1`, a nonzero natural number `n` has value `v p ^ k`, where `p ^ k`
 is the exact power of `p` dividing `n`: the cofactor is coprime to `p`, so it has value `1`. -/
 theorem map_natCast_eq_pow_factorization {p n : ℕ} (hp : p.Prime) (hv : v (p : R) < 1)
@@ -134,6 +158,19 @@ theorem map_natCast_le_map_natCast_of_prime {ℓ n : ℕ} (hℓ : ℓ.Prime) (hn
 /-- When `x` and `y` have distinct valuations, `v (x - y) = max (v x) (v y)`. -/
 theorem map_sub_of_distinct_val {x y : R} (h : v x ≠ v y) : v (x - y) = max (v x) (v y) := by
   rw [sub_eq_add_neg, v.map_add_of_distinct_val (by simpa [v.map_neg] using h), v.map_neg]
+
+/-- If `b` has smaller value than `a` and `q` has value at least `1`, then `a * q` dominates
+`b + a * q`. -/
+theorem map_add_mul_eq_of_lt_of_one_le {a b q : R} (hlt : v b < v a) (hq : 1 ≤ v q) :
+    v (b + a * q) = v a * v q := by
+  have h : v b < v (a * q) := by
+    rw [map_mul]
+    exact hlt.trans_le (le_mul_of_one_le_right' hq)
+  rw [v.map_add_eq_of_lt_right h, map_mul]
+
+/-- A valuation that is at least `1` on all units is `1` on all units. -/
+theorem map_units_eq_one_of_one_le (hv : ∀ u : Rˣ, 1 ≤ v u) (u : Rˣ) : v u = 1 :=
+  eq_one_of_mul_le_one_left (hv u) (hv u⁻¹) (by rw [← map_mul, u.mul_inv, map_one])
 
 /-- If `v (x - y) < max (v y) γ` and one of the values `v x`, `v y` is at least `γ`, then
 `v x = v y`. -/
@@ -266,13 +303,10 @@ theorem eq_of_pow_eq_one_of_sub_lt_one {R : Type*} [CommRing R] [NoZeroDivisors 
     _ = (x * y ^ (m - 1)) * y := (mul_assoc _ _ _).symm
     _ = y := by rw [h1, one_mul]
 
-/-- A valuation-preserving ring endomorphism preserves `v` on every iterate `σ ^ l`. -/
-theorem map_pow_apply_of_forall_map_eq {σ : R →+* R} (hv : ∀ x : R, v (σ x) = v x)
-    (l : ℕ) (x : R) : v ((σ ^ l) x) = v x := by
-  rw [RingHom.coe_pow]
-  induction l with
-  | zero => rfl
-  | succ l ih => rw [Function.iterate_succ_apply', hv, ih]
+/-- If a map `σ` preserves the valuation `v`, then so does every iterate of `σ`. -/
+theorem map_iterate_eq_of_forall_map_eq {σ : R → R} (hv : ∀ x, v (σ x) = v x) (n : ℕ) (x : R) :
+    v (σ^[n] x) = v x :=
+  congrFun (Function.iterate_invariant (funext hv) n) x
 
 /-- For a valuation-preserving ring endomorphism `σ : R →+* R` of a commutative ring, the
 valuation of the `p`-fold norm product `∏ l < p, (σ ^ l) x` is `v x ^ p`. -/
@@ -281,7 +315,8 @@ theorem map_prod_range_pow_apply {R Γ₀ : Type*} [CommRing R]
     (hv : ∀ x : R, v (σ x) = v x) (p : ℕ) (x : R) :
     v (∏ l ∈ Finset.range p, (σ ^ l) x) = v x ^ p := by
   rw [map_prod,
-    Finset.prod_congr rfl fun l _ ↦ v.map_pow_apply_of_forall_map_eq hv l x,
+    Finset.prod_congr rfl fun l _ ↦ by
+      rw [RingHom.coe_pow, v.map_iterate_eq_of_forall_map_eq hv],
     Finset.prod_const, Finset.card_range]
 
 end Valuation
@@ -303,6 +338,19 @@ theorem map_div_sub_one_lt_one {x y : K} (hx : v (x - 1) < 1) (hy : v (y - 1) < 
     v (x / y - 1) < 1 := by
   rw [div_eq_mul_inv]
   exact v.map_mul_sub_one_lt_one hx (v.map_inv_sub_one_lt_one hy)
+
+variable {v} in
+/-- For a nontrivial valuation there are nonzero elements whose value is smaller than `1` and than
+the value of a given nonzero element. -/
+theorem IsNontrivial.exists_ne_zero_map_lt (hv : v.IsNontrivial) {c : K} (hc : c ≠ 0) :
+    ∃ x ≠ 0, v x < v c ∧ v x < 1 := by
+  obtain ⟨t, ht0, ht⟩ := v.isNontrivial_iff_exists_lt_one.mp hv
+  rcases le_total (v c) 1 with h | h
+  · have hlt : v (c * t) < v c := by
+      rw [map_mul]
+      exact mul_lt_of_lt_one_right (v.pos_iff.mpr hc) ht
+    exact ⟨c * t, mul_ne_zero hc ht0, hlt, hlt.trans_le h⟩
+  · exact ⟨t, ht0, ht.trans_le h, ht⟩
 
 /-- For any `t : m → Rˣ` over a finite linear order `m`, there exists a dominant diagonal tuple
 `d : m → Rˣ` (meaning `i ↦ v (d i : R)` is monotone) such that `d * t` is also dominant. -/

@@ -46,7 +46,8 @@ kernel is complex linear in the datum, so the kernel modulo `𝔪` is complex bi
 * `TauCeti.WeilData.modKernel_zero_left`, `TauCeti.WeilData.modKernel_add_left`,
   `TauCeti.WeilData.modKernel_smul_left`, `TauCeti.WeilData.modKernel_zero_right`,
   `TauCeti.WeilData.modKernel_add_right`, `TauCeti.WeilData.modKernel_smul_right`: the kernel
-  modulo `𝔪` is complex bilinear in `(Ψ, P)`.
+  modulo `𝔪` is complex bilinear in `(Ψ, P)`; `TauCeti.WeilData.modKernel_sum_smul_left` and
+  `TauCeti.WeilData.modKernel_sum_smul_right` for finite linear combinations.
 * `TauCeti.WeilData.pairTheta_twist`, `TauCeti.WeilData.modKernel_twist`: twisting the characters
   `a`, `b` by `μ`, `μ′` multiplies the kernels by `μ(det h) μ′(det g)⁻¹`.
 
@@ -222,6 +223,27 @@ theorem modKernel_zero_left (p : adelicUnitaryGroup E s × adelicUnitaryGroup E 
 theorem modKernel_zero_right (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
     W.modKernel a b h₄ h₇ θ h𝔪 Ψ 0 p = 0 := by
   rw [modKernel_apply, map_zero, modDatum_zero_right, pairTheta_zero]
+
+/-- The kernel modulo `𝔪` is linear in the polynomial, for finite sums:
+`θ^{a,b}[Ψ, Σ_t c_t P_t] = Σ_t c_t θ^{a,b}[Ψ, P_t]`. -/
+theorem modKernel_sum_smul_right {ι : Type*} (A : Finset ι) (c : ι → ℂ)
+    (P : ι → MvPolynomial (InfinitePlace E × n' × n) ℂ)
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    W.modKernel a b h₄ h₇ θ h𝔪 Ψ (∑ t ∈ A, c t • P t) p =
+      ∑ t ∈ A, c t * W.modKernel a b h₄ h₇ θ h𝔪 Ψ (P t) p := by
+  classical
+  induction A using Finset.induction_on with
+  | empty => rw [Finset.sum_empty, Finset.sum_empty, modKernel_zero_right]
+  | insert t A ht ih =>
+    rw [Finset.sum_insert ht, Finset.sum_insert ht, modKernel_add_right, modKernel_smul_right, ih]
+
+/-- The kernel modulo `𝔪` is additive in the polynomial, for finite sums. -/
+theorem modKernel_sum_right {ι : Type*} (A : Finset ι)
+    (P : ι → MvPolynomial (InfinitePlace E × n' × n) ℂ)
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    W.modKernel a b h₄ h₇ θ h𝔪 Ψ (∑ t ∈ A, P t) p =
+      ∑ t ∈ A, W.modKernel a b h₄ h₇ θ h𝔪 Ψ (P t) p := by
+  simpa using W.modKernel_sum_smul_right (A := A) (c := 1) (P := P) (p := p) ..
 
 /-- **Twisting the characters of the kernel modulo `𝔪`**:
 `θ^{𝔪}_{a μ, b μ′}[Ψ, P](g, h) = μ(det h) μ′(det g)⁻¹ θ^{𝔪}_{a,b}[Ψ, P](g, h)` for automorphic

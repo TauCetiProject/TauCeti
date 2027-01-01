@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
+import TauCeti.Topology.Algebra.Group.Equiv.Pi
 
 /-!
 # The archimedean components of `G_∞(s)` in the unitary groups of the Fock model
@@ -31,7 +32,8 @@ for the signs `(w, i) ↦ s_i` (`TauCeti.fockBlockUnitary`).
 
 ## Main results
 
-* `TauCeti.coe_fockUnitaryAt`: the transport does not change the matrix.
+* `TauCeti.coe_fockUnitaryAt`: the transport does not change the matrix, and
+  `TauCeti.fockUnitaryAt_eq_signMatrixEquiv`: the component is `Φ.unitaryAt` moved to `U(s)`.
 * `TauCeti.transpose_inv_fockUnitaryAt_one`: for signs `+1`, the inverse transpose of a component is
   its entrywise conjugate.
 * `TauCeti.continuous_fockUnitaryAt`: the component is continuous.
@@ -50,6 +52,8 @@ commit `bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh
 blocks are arbitrary unitary matrices; here they are the components `Φ_w g_w` of `g ∈ G_∞(s)`.
 `TauCeti.transpose_inv_fockUnitaryAt_one` is adapted from `New.coe_map_conj_inv_eq_transpose` in
 `src/Lib/Weil/CompactLift/ThetaKernelDefs.lean` of the same repository and commit.
+`TauCeti.fockUnitaryAt_eq_signMatrixEquiv` is a step of `New.integral_piTensor_eq_integratedRep` in
+`src/Lib/Weil/Lift.lean` of the same repository and commit.
 -/
 
 public noncomputable section
@@ -76,6 +80,13 @@ theorem coe_fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) {s : ι → ℤ�
     (g : infiniteAdelicUnitaryGroup E s) :
     (fockUnitaryAt Φ w s g : GL ι ℂ) = Φ.unitaryAt w s g := by
   simp [fockUnitaryAt]
+
+/-- The Fock unitary component at `w` is the component read through `Φ_w`, moved to `U(s)` by
+`TauCeti.Fock.signMatrixEquiv`. -/
+theorem fockUnitaryAt_eq_signMatrixEquiv (Φ : CMType E) (w : InfinitePlace E) {s : ι → ℤˣ}
+    (g : infiniteAdelicUnitaryGroup E s) :
+    fockUnitaryAt Φ w s g = Fock.signMatrixEquiv s (Φ.unitaryAt w s g) :=
+  Subtype.ext (by rw [coe_fockUnitaryAt, Fock.coe_signMatrixEquiv])
 
 /-- For signs `+1`, the inverse transpose of a component of a real point is its entrywise
 conjugate. -/
@@ -104,12 +115,7 @@ theorem fockUnitaryAt_ofPlaces (Φ : CMType E) (w : InfinitePlace E) (s : ι →
 isomorphism `G_∞(s) ≃ₜ* ∏_w U(s)` whose `w`-th component is `TauCeti.fockUnitaryAt Φ w s`. -/
 def fockUnitaryEquiv (Φ : CMType E) (s : ι → ℤˣ) :
     infiniteAdelicUnitaryGroup E s ≃ₜ* (InfinitePlace E → Fock.unitaryGroup s) :=
-  (Φ.placeEquiv s).trans
-    { MulEquiv.piCongrRight fun _ ↦ (Fock.signMatrixEquiv s).toMulEquiv with
-      continuous_toFun := continuous_pi fun w ↦
-        (Fock.signMatrixEquiv s).continuous.comp (continuous_apply w)
-      continuous_invFun := continuous_pi fun w ↦
-        (Fock.signMatrixEquiv s).symm.continuous.comp (continuous_apply w) }
+  (Φ.placeEquiv s).trans (ContinuousMulEquiv.piCongrRight fun _ ↦ Fock.signMatrixEquiv s)
 
 /-- Evaluating `fockUnitaryEquiv Φ s` at an infinite place `w` gives `fockUnitaryAt Φ w s`. -/
 @[simp]

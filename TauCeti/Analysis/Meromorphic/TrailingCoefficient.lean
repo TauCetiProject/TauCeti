@@ -70,6 +70,18 @@ theorem AnalyticAt.meromorphicTrailingCoeffAt_eq_inv_factorial_smul_iteratedDeri
     TauCeti.iteratedDeriv_pow_sub_smul_self hg.contDiffAt,
     ← Nat.cast_smul_eq_nsmul 𝕜, inv_smul_smul₀ (Nat.cast_ne_zero.mpr n.factorial_ne_zero)]
 
+/-- The trailing coefficient of a constant vector-valued germ is its value. -/
+@[simp]
+theorem TauCeti.meromorphicTrailingCoeffAt_const
+    {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] (v : E) (x : 𝕜) :
+    meromorphicTrailingCoeffAt (fun _ ↦ v) x = v := by
+  by_cases hv : v = 0
+  · subst v
+    exact MeromorphicAt.meromorphicTrailingCoeffAt_of_order_eq_top
+      (meromorphicOrderAt_eq_top_iff.2 (by simp))
+  · exact analyticAt_const.meromorphicTrailingCoeffAt_of_ne_zero hv
+
 namespace TauCeti
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]

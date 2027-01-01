@@ -7,7 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Word
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.Orbit
 
 /-!
 # Diagram automorphisms preserve the positive roots
@@ -27,10 +29,14 @@ well as the torus.
 
 * `TauCeti.DynkinType.rationalDiagramAut_mem_basedAut`: the rational diagram automorphism fixes
   the pinned base.
+* `TauCeti.DynkinType.diagramAut_mem_basedAut`: the diagram automorphism of the simply connected
+  root datum fixes its pinned base.
 * `TauCeti.DynkinType.image_diagramRootPerm_posRoots`: the induced permutation of the roots maps
   the positive roots onto themselves.
 * `TauCeti.DynkinType.diagramRootPerm_mem_posRoots_iff` and
   `TauCeti.DynkinType.isPos_diagramRootPerm_iff`: a root is positive exactly when its image is.
+* `TauCeti.DynkinType.weylGroupEquiv_diagramAut_simplyConnectedWeylWordProd`: the action of the
+  diagram automorphism on the Weyl group permutes the letters of a word in the simple reflections.
 
 ## References
 
@@ -55,6 +61,15 @@ theorem rationalDiagramAut_mem_basedAut :
   rw [hk', rationalDiagramAut_indexEquiv, diagramRootPerm_simpleIndex]
   exact simpleIndex_mem_support (σ i)
 
+/-- **A diagram automorphism fixes the pinned base of the integral datum**: the automorphism
+`TauCeti.DynkinType.diagramAut` of the simply connected root datum carries simple roots to simple
+roots, so it is a based automorphism. -/
+theorem diagramAut_mem_basedAut :
+    diagramAut ht hσ ∈ (t.simplyConnectedBase ht).basedAut := by
+  refine RootPairing.Base.mem_basedAut_iff_forall_mem_support.mpr fun k hk => ?_
+  rw [diagramAut_indexEquiv]
+  exact diagramRootPerm_mem_support ht hσ hk
+
 /-- **A diagram automorphism permutes the positive roots**: the induced permutation of the root
 enumeration maps the positive roots of the pinned base onto themselves. -/
 @[simp] theorem image_diagramRootPerm_posRoots :
@@ -76,5 +91,15 @@ theorem diagramRootPerm_mem_posRoots_iff {k : Fin t.numRoots} :
     (t.rationalBase ht).IsPos (diagramRootPerm ht hσ k) ↔ (t.rationalBase ht).IsPos k := by
   simp only [← mem_posRoots]
   exact diagramRootPerm_mem_posRoots_iff ht hσ
+
+/-- The action of the diagram automorphism on the Weyl group permutes the letters of a word in the
+simple reflections. -/
+@[simp]
+theorem weylGroupEquiv_diagramAut_simplyConnectedWeylWordProd (l : List (Fin t.rank)) :
+    (t.diagramAut ht hσ).weylGroupEquiv (t.simplyConnectedWeylWordProd ht l) =
+      t.simplyConnectedWeylWordProd ht (l.map σ) := by
+  simp only [simplyConnectedWeylWordProd_eq_prod_map, map_list_prod, List.map_map,
+    Function.comp_def, RootPairing.Equiv.weylGroupEquiv_ofIdx, diagramAut_indexEquiv,
+    diagramRootPerm_simpleIndex]
 
 end TauCeti.DynkinType

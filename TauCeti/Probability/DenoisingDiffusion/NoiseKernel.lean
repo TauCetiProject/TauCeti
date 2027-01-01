@@ -116,7 +116,7 @@ variable [DecidableEq ι]
 theorem noiseKernel_apply (a : ℝ) (x : EuclideanSpace ℝ ι) :
     noiseKernel a x = multivariateGaussian (√a • x) ((1 - a) • 1) := by
   rw [noiseKernel_apply_eq_map, ← multivariateGaussian_zero_one,
-    map_add_smul_multivariateGaussian _ Matrix.PosSemidef.one, smul_zero, add_zero]
+    map_add_smul_multivariateGaussian, smul_zero, add_zero]
   rcases le_or_gt a 1 with ha | ha
   · rw [Real.sq_sqrt (sub_nonneg.2 ha)]
   · rw [Real.sqrt_eq_zero'.2 (sub_nonpos.2 ha.le), zero_pow two_ne_zero, zero_smul,

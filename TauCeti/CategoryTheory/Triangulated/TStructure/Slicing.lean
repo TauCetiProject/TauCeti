@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Triangulated.Slicing.OfHeart
-public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart
+public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart.Basic
 
 /-!
 # The slicing of a bounded t-structure
@@ -102,10 +102,8 @@ private lemma exists_hnFiltration_slice_aux (a : ℤ) (k : ℕ) (X : C) (b : ℤ
     have h₁ : t.IsLE T.obj₁ (b - 1) := by dsimp [T]; infer_instance
     have h₃ : t.IsGE T.obj₃ b := by dsimp [T]; infer_instance
     have h₁' : t.IsGE T.obj₁ a := t.isGE₁ T hT a hXa (t.isGE_of_ge _ (a - 1) b (by lia))
-    have h₃' : t.IsLE T.obj₃ b := by
-      have := t.isLE_shift T.obj₁ (b - 1) 1 (b - 2)
-      have h : t.IsLE (T.obj₁⟦(1 : ℤ)⟧) b := t.isLE_of_le _ (b - 2) b
-      exact t.isLE₂ _ (rot_of_distTriang _ hT) b hXb h
+    have h₃' : t.IsLE T.obj₃ b :=
+      t.isLE₃ T hT b (t.isLE_of_le _ (b - 1) (b + 1)) (by dsimp [T]; infer_instance)
     obtain ⟨F, hF⟩ := ih T.obj₁ (b - 1) (by lia) h₁' h₁
     by_cases hZ : IsZero T.obj₃
     · have := (Triangle.isZero₃_iff_isIso₁ _ hT).1 hZ

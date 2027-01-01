@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.StableSubmodule
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
+public import TauCeti.RepresentationTheory.GaloisDescent.Discrete
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
@@ -26,11 +27,19 @@ automorphism of `L` induces. A semilinear action `ρ` of the group on a differen
 with `ρ (γ g) ∘ Φ = Φ ∘ ρ g` restricts the difference operator `Φ` to the invariant vectors. The
 identity automorphism `γ` gives the actions that commute with `Φ`. Extending
 scalars on the descended module recovers the original module by a horizontal isomorphism.
+The instance `isIso_extendScalarsDescendHom` gives invertibility in the finite case, and
+`descendIso_hom` identifies the forward map with the general comparison.
 The descended module has the same rank over `K` as the original module has over `L`.
 Equivariant horizontal maps restrict to the fixed vectors, and every horizontal map between
 descended modules extends uniquely to an equivariant map.
 
-This is the finite descent step in van der Put and Reversat, *Galois theory of q-difference
+For an arbitrary Galois extension of fields, `GaloisDescentData.extendScalarsDescendHom` is an
+isomorphism exactly when the action is smooth for the Krull topology
+(`GaloisDescentData.isIso_extendScalarsDescendHom_iff_isSmooth`). In this case
+`GaloisDescentData.rank_descend_of_isSmooth` gives equality of ranks. This applies to descent
+from a separable closure to the maximal unramified extension with a lift of Frobenius.
+
+For finite groups see van der Put and Reversat, *Galois theory of q-difference
 equations*, Proposition 1.9. The comparison is the horizontal form of
 `TauCeti.GaloisDescent.liftBaseChange_invariants_bijective_of_isGaloisGroup`.
 -/
@@ -286,9 +295,83 @@ theorem descendMapIso_inv (e : M ≅ N) (he : D.IsEquivariant E e.hom) :
     (D.descendMapIso h E e he).inv = E.descendMap h D e.inv he.iso_inv :=
   (rfl)
 
+/-- For compatible coefficient automorphisms, extend scalars on the invariant module and
+evaluate in the original difference module. -/
+def extendScalarsDescendHom : (extendScalars (algebraMap K L) h).obj (D.descend h) ⟶ M :=
+  M.restrictToSubmoduleComparison (algebraMap K L) h D.representation.invariants
+    (fun _ hv ↦ D.frobenius_mem_invariants hv)
+    (fun _ hv ↦ D.frobeniusEquiv_symm_mem_invariants hv)
+
+/-- The comparison sends a pure tensor to the corresponding multiple of the invariant vector. -/
+@[simp]
+theorem extendScalarsDescendHom_tmul (a : L) (v : (D.descend h).carrier) :
+    (D.extendScalarsDescendHom h).hom.f (a ⊗ₜ[K,algebraMap K L] v) = a • (v.val : M.carrier) := by
+  unfold extendScalarsDescendHom
+  exact M.restrictToSubmoduleComparison_tmul (algebraMap K L) h D.representation.invariants
+    (fun _ hv ↦ D.frobenius_mem_invariants hv)
+    (fun _ hv ↦ D.frobeniusEquiv_symm_mem_invariants hv) a v
+
+/-- The comparison commutes with equivariant horizontal maps. -/
+@[reassoc]
+theorem extendScalarsDescendHom_naturality (f : M ⟶ N) (hf : D.IsEquivariant E f) :
+    (extendScalars (algebraMap K L) h).map (D.descendMap h E f hf) ≫ E.extendScalarsDescendHom h =
+      D.extendScalarsDescendHom h ≫ f := by
+  unfold extendScalarsDescendHom
+  exact restrictToSubmoduleComparison_naturality (algebraMap K L) h f
+    (fun _ hv ↦ D.map_mem_invariants E f hf hv)
+
+open scoped ModuleCat.Algebra in
+/-- The comparison is invertible exactly when the inclusion of invariants is a base change. -/
+theorem isIso_extendScalarsDescendHom_iff :
+    IsIso (D.extendScalarsDescendHom h) ↔
+      IsBaseChange L (D.representation.invariants : Submodule K M.carrier).subtype := by
+  unfold extendScalarsDescendHom
+  exact M.isIso_restrictToSubmoduleComparison_iff h D.representation.invariants
+    (fun _ hv ↦ D.frobenius_mem_invariants hv)
+    (fun _ hv ↦ D.frobeniusEquiv_symm_mem_invariants hv)
+
 end GaloisDescentData
 
 end CommRing
+
+section Galois
+
+open scoped ModuleCat.Algebra
+
+namespace GaloisDescentData
+
+variable {K L : Type u} [Field K] [Field L] [Algebra K L] [IsGalois K L]
+  {τ : L ≃+* L} {γ : Gal(L/K) ≃* Gal(L/K)} {M : FrobeniusModuleCat (τ : L →+* L)}
+  (D : GaloisDescentData Gal(L/K) K γ M) {σ : K ≃+* K}
+  (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
+
+/-- Over a Galois extension with compatible coefficient automorphisms, the descent comparison
+is an isomorphism exactly when each vector has open stabilizer in the Krull topology. -/
+theorem isIso_extendScalarsDescendHom_iff_isSmooth :
+    IsIso (D.extendScalarsDescendHom h) ↔ D.representation.IsSmooth := by
+  rw [D.isIso_extendScalarsDescendHom_iff h]
+  constructor
+  · intro hb
+    apply GaloisDescent.isSmooth_of_span_invariants_eq_top D.map_smul
+    have hspan := hb.span_range_eq_top
+    rw [← LinearMap.coe_range, Submodule.range_subtype] at hspan
+    exact hspan
+  · intro hs
+    exact IsBaseChange.iff_liftBaseChange_bijective.mpr
+      (GaloisDescent.liftBaseChange_invariants_bijective D.map_smul)
+
+/-- Over a Galois extension with compatible coefficient automorphisms, smooth descent preserves
+the rank of a difference module, including in infinite dimension. -/
+theorem rank_descend_of_isSmooth (hs : D.representation.IsSmooth) :
+    Module.rank K (D.descend h).carrier = Module.rank L M.carrier := by
+  have hb := (D.isIso_extendScalarsDescendHom_iff h).mp
+    ((D.isIso_extendScalarsDescendHom_iff_isSmooth h).mpr hs)
+  rw [descend_carrier]
+  exact hb.rank_eq.symm
+
+end GaloisDescentData
+
+end Galois
 
 variable {K L : Type u} [Field K] [Field L] [Algebra K L]
   {G : Type*} [Group G] [MulSemiringAction G L] {τ : L ≃+* L}
@@ -316,52 +399,28 @@ respective fields. -/
 theorem finrank_descend : Module.finrank K (D.descend h).carrier = Module.finrank L M.carrier :=
   GaloisDescent.finrank_invariants_eq D.map_smul
 
-private abbrev descendComparison : (extendScalars (algebraMap K L) h).obj (D.descend h) ⟶ M :=
-  M.restrictToSubmoduleComparison (algebraMap K L) h D.representation.invariants
-    (fun _ hv ↦ D.frobenius_mem_invariants hv)
-    (fun _ hv ↦ D.frobeniusEquiv_symm_mem_invariants hv)
-
-private theorem isIso_restrictToSubmoduleComparison_invariants : IsIso (D.descendComparison h) := by
-  let c := D.descendComparison h
-  let d : ((extendScalars (algebraMap K L) h).obj (D.descend h)).carrier ⟶ M.carrier :=
-    (ModuleCat.extendScalarsAlgebraMapIso (D.descend h).carrier).hom ≫
-      ModuleCat.ofHom (D.representation.invariants.subtype.liftBaseChange L)
-  have hc : c.hom.f = d := ModuleCat.ExtendScalars.hom_ext fun v ↦ by
-    have ht : c.hom.f ((1 : L) ⊗ₜ[K, algebraMap K L] v) = (1 : L) • v.val :=
-      M.restrictToSubmoduleComparison_tmul (algebraMap K L) h D.representation.invariants
-        (fun _ hv ↦ D.frobenius_mem_invariants hv)
-        (fun _ hv ↦ D.frobeniusEquiv_symm_mem_invariants hv) 1 v
-    unfold d
-    -- The tensor is typed on the underlying module of the Frobenius scalar extension.
-    erw [ht, ModuleCat.comp_apply, ModuleCat.ofHom_apply,
-      ModuleCat.extendScalarsAlgebraMapIso_hom_tmul, LinearMap.liftBaseChange_tmul,
-      Submodule.coe_subtype]
-  have : IsIso ((forget (τ : L →+* L)).map c) := by
-    rw [forget_map, hc]
-    exact (ConcreteCategory.isIso_iff_bijective d).mpr
-      ((GaloisDescent.liftBaseChange_invariants_bijective_of_isGaloisGroup D.map_smul).comp
-        ((ConcreteCategory.isIso_iff_bijective
-          (ModuleCat.extendScalarsAlgebraMapIso (S := L) (D.descend h).carrier).hom).mp
-          inferInstance))
-  exact isIso_of_reflects_iso c (forget (τ : L →+* L))
+/-- For a finite Galois group, scalar extension of the invariant module recovers the original
+difference module via the comparison map. -/
+instance isIso_extendScalarsDescendHom :
+    IsIso (D.extendScalarsDescendHom h) :=
+  (D.isIso_extendScalarsDescendHom_iff h).mpr
+    (IsBaseChange.iff_liftBaseChange_bijective.mpr
+      (GaloisDescent.liftBaseChange_invariants_bijective_of_isGaloisGroup D.map_smul))
 
 /-- Extending scalars on the invariant difference module recovers the original module. -/
 def descendIso : (extendScalars (algebraMap K L) h).obj (D.descend h) ≅ M :=
-  letI := D.isIso_restrictToSubmoduleComparison_invariants h
-  asIso (D.descendComparison h)
+  asIso (D.extendScalarsDescendHom h)
 
-private theorem descendIso_hom : (D.descendIso h).hom = D.descendComparison h := by
-  have := D.isIso_restrictToSubmoduleComparison_invariants h
-  exact asIso_hom _
+/-- The forward map of finite Galois descent is the scalar extension comparison. -/
+theorem descendIso_hom : (D.descendIso h).hom = D.extendScalarsDescendHom h :=
+  asIso_hom _
 
 /-- The comparison sends a pure tensor to scalar multiplication on invariant vectors. -/
 @[simp]
 theorem descendIso_hom_tmul (a : L) (v : (D.descend h).carrier) :
     (D.descendIso h).hom.hom.f (a ⊗ₜ[K,algebraMap K L] v) = a • (v.val : M.carrier) := by
   rw [descendIso_hom]
-  exact M.restrictToSubmoduleComparison_tmul (algebraMap K L) h D.representation.invariants
-    (fun _ hv ↦ D.frobenius_mem_invariants hv)
-    (fun _ hv ↦ D.frobeniusEquiv_symm_mem_invariants hv) a v
+  exact D.extendScalarsDescendHom_tmul h a v
 
 /-- The inverse comparison sends an invariant vector to the tensor with coefficient one. -/
 @[simp]
@@ -377,8 +436,7 @@ theorem descendIso_hom_naturality (f : M ⟶ N) (hf : D.IsEquivariant E f) :
     (extendScalars (algebraMap K L) h).map (D.descendMap h E f hf) ≫ (E.descendIso h).hom =
       (D.descendIso h).hom ≫ f := by
   rw [D.descendIso_hom, E.descendIso_hom]
-  exact restrictToSubmoduleComparison_naturality (algebraMap K L) h f
-    (fun _ hv ↦ D.map_mem_invariants E f hf hv)
+  exact D.extendScalarsDescendHom_naturality h E f hf
 
 /-- Under scalar extension, a descended map is the original map conjugated by the descent
 comparisons. -/

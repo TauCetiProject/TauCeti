@@ -58,14 +58,20 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   difference; `PadicInt.toZModPow_succ_mul_eq_of_toZModPow_eq` lifts a congruence modulo `p ^ n` to
   `p`-multiples modulo `p ^ (n + 1)`; `PadicInt.four_dvd_sub_iff_toZModPow_two_eq` and
   `PadicInt.eight_dvd_sub_iff_toZModPow_three_eq` are its cases `p ^ n = 4` and `p ^ n = 8`.
+* `PadicInt.isUnit_natCast_val_sub_val_iff`: the representatives of two residues modulo `p`
+  differ by a unit exactly when the residues are distinct.
+* `PadicInt.injective_of_toZMod_apply_eq`: a map `(ZMod p)ˣ → ℤ_[p]ˣ` lifting reduction modulo `p`,
+  such as the Teichmüller character, is injective.
 * `PadicInt.norm_le_inv_of_toZMod_eq_zero`: a `p`-adic integer reducing to `0` modulo `p` has
   norm at most `p⁻¹`.
 * `PadicInt.residueClopen`: the clopen fibre of a residue modulo `p ^ n`;
   `PadicInt.mem_residueClopen_iff_dvd`: its description as a coset of `p ^ n ℤ_p`.
 * `PadicInt.isUnit_iff_toZModPow_three_mul_self`: the units of `ℤ_[2]` are exactly the elements
   whose residue modulo `8` squares to `1`; `PadicInt.eight_dvd_sq_sub_one_of_isUnit`: so the
-  square of a unit is `1` modulo `8`; `PadicInt.eight_dvd_sub_or_eight_dvd_sub_add_of_eq`: for
-  `k ≥ 1`, a unit of the form `a x² + 2ᵏ b y²` is congruent to `a` or to `a + 2ᵏ b` modulo `8`.
+  square of a unit is `1` modulo `8`; `PadicInt.exists_units_eq_of_eq_add_eight_mul`: for odd `k`,
+  an element of `k + 8 ℤ_2` in `ℚ_2` is a unit of `ℤ_2` with residue `k` modulo `8`;
+  `PadicInt.eight_dvd_sub_or_eight_dvd_sub_add_of_eq`: for `k ≥ 1`, a unit of the form
+  `a x² + 2ᵏ b y²` is congruent to `a` or to `a + 2ᵏ b` modulo `8`.
 * `PadicInt.not_isSquare_neg_three`: `-3` is not a square in `ℤ_[2]`.
 * `PadicInt.two_dvd_sq_sub_self`: every `2`-adic integer satisfies `x ^ 2 ≡ x` modulo `2`.
 * `PadicInt.toZModPow_eq_one_of_norm_sub_one_le`: a norm bound forcing a `p`-adic integer to
@@ -73,6 +79,9 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
 * `PadicInt.cast_toZModPow_eq_toZMod`: reducing the truncation modulo `p ^ n` further modulo `p`
   recovers `toZMod`.
 * `PadicInt.dvd_sub_appr`: `x - appr x n` is divisible by `p ^ n` in `ℤ_[p]`.
+* `PadicInt.natCast_dvd_map_iff`, `PadicInt.exists_dvd_sub_map`: a ring homomorphism `O → ℤ_[p]`
+  induces an injection `O ⧸ (p) → ℤ_[p] ⧸ (p)` when `(p)` is maximal in `O`, and always a
+  surjection.
 * `Padic.exists_nat_lt_pow_quotient_mk_eq`: a denominator-controlled representative of a
   p-adic class whose product with a power of `p` is integral.
 * `PadicInt.exists_intCast_dvd_sub_and_toZMod_eq`: every `p`-adic integer is congruent modulo
@@ -234,6 +243,19 @@ theorem continuous_toZMod : Continuous (toZMod : ℤ_[p] → ZMod p) := by
 theorem toZMod_eq_zero_iff_dvd (x : ℤ_[p]) : toZMod x = 0 ↔ (p : ℤ_[p]) ∣ x := by
   rw [← RingHom.mem_ker, ker_toZMod, maximalIdeal_eq_span_p, Ideal.mem_span_singleton]
 
+/-- The representatives in `[0, p)` of two residues modulo `p` differ by a unit of `ℤ_p` exactly
+when the residues are distinct. -/
+theorem isUnit_natCast_val_sub_val_iff {i j : ZMod p} :
+    IsUnit ((i.val : ℤ_[p]) - j.val) ↔ i ≠ j := by
+  rw [← not_iff_not, not_isUnit_iff_dvd, ← toZMod_eq_zero_iff_dvd, map_sub, map_natCast,
+    map_natCast, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val, sub_eq_zero, not_not]
+
+/-- A map `ω : (ZMod p)ˣ → ℤ_[p]ˣ` lifting reduction modulo `p`, such as the Teichmüller character,
+is injective. -/
+theorem injective_of_toZMod_apply_eq {ω : (ZMod p)ˣ → ℤ_[p]ˣ}
+    (hω : ∀ a, toZMod (ω a : ℤ_[p]) = (a : ZMod p)) : Function.Injective ω :=
+  fun a b h ↦ Units.ext <| by rw [← hω a, ← hω b, h]
+
 /-- A `p`-adic integer reducing to `0` modulo `p` has norm at most `p⁻¹`. -/
 theorem norm_le_inv_of_toZMod_eq_zero {x : ℤ_[p]} (hx : toZMod x = 0) : ‖x‖ ≤ (p : ℝ)⁻¹ := by
   obtain ⟨y, rfl⟩ := (toZMod_eq_zero_iff_dvd x).mp hx
@@ -316,6 +338,24 @@ theorem eight_dvd_sq_sub_one_of_isUnit {z : ℤ_[2]} (hz : IsUnit z) : (8 : ℤ_
   rw [eight_dvd_sub_iff_toZModPow_three_eq, map_one, map_pow, sq,
     isUnit_iff_toZModPow_three_mul_self.mp hz]
 
+/-- An element of `k + 8 ℤ_2` in `ℚ_2`, for an odd integer `k`, is a unit of `ℤ_2` whose residue
+modulo `8` is `k`. -/
+theorem exists_units_eq_of_eq_add_eight_mul {x : ℚ_[2]} {k : ℤ} (hk : Odd k)
+    (h : ∃ z : ℤ_[2], x = k + 8 * z) :
+    ∃ u : ℤ_[2]ˣ, x = u ∧ toZModPow 3 (u : ℤ_[2]) = k := by
+  obtain ⟨z, rfl⟩ := h
+  have hres : toZModPow 3 ((k : ℤ_[2]) + 8 * z) = k := by
+    have h8 : (8 : ZMod (2 ^ 3)) = 0 := by decide
+    simp [map_ofNat, h8]
+  have hunit : IsUnit ((k : ℤ_[2]) + 8 * z) := by
+    rw [isUnit_iff_toZModPow_three_mul_self, hres]
+    obtain ⟨j, rfl⟩ := hk
+    push_cast
+    generalize (j : ZMod (2 ^ 3)) = y
+    revert y
+    decide
+  exact ⟨hunit.unit, by rw [IsUnit.unit_spec]; norm_cast, by simpa using hres⟩
+
 /-- For a unit `a` of `ℤ_[2]`, a change by `5 a - a` is a change by `4` modulo `8`. -/
 theorem eight_dvd_sub_five_mul_sub_self_iff {a : ℤ_[2]} (ha : IsUnit a) {c : ℤ_[2]} :
     (8 : ℤ_[2]) ∣ c - (5 * a - a) ↔ (8 : ℤ_[2]) ∣ c - 4 := by
@@ -392,6 +432,21 @@ theorem cast_toZModPow_eq_toZMod {n : ℕ} (hn : n ≠ 0) (x : ℤ_[p]) :
 @[simp]
 theorem dvd_sub_appr (x : ℤ_[p]) (n : ℕ) : (p : ℤ_[p]) ^ n ∣ x - x.appr n :=
   Ideal.mem_span_singleton.mp (appr_spec n x)
+
+/-- If `(p)` is a maximal ideal of `O`, then a ring homomorphism `φ : O → ℤ_[p]` reflects
+divisibility by `p`: the induced map `O ⧸ (p) → ℤ_[p] ⧸ (p)` is injective. -/
+theorem natCast_dvd_map_iff {O : Type*} [CommSemiring O] (hO : (Ideal.span {(p : O)}).IsMaximal)
+    (φ : O →+* ℤ_[p]) {a : O} : (p : ℤ_[p]) ∣ φ a ↔ (p : O) ∣ a := by
+  have h := hO.eq_of_le (Ideal.comap_ne_top φ (IsLocalRing.maximalIdeal.isMaximal ℤ_[p]).ne_top)
+    (by simp [maximalIdeal_eq_span_p])
+  rw [← Ideal.mem_span_singleton, ← Ideal.mem_span_singleton, h, maximalIdeal_eq_span_p,
+    Ideal.mem_comap]
+
+/-- Every `p`-adic integer is congruent modulo `p` to the image of an element of `O`, for any ring
+homomorphism `φ : O → ℤ_[p]`: the composite `O → ℤ_[p] ⧸ (p)` is surjective. -/
+theorem exists_dvd_sub_map {O : Type*} [NonAssocSemiring O] (φ : O →+* ℤ_[p]) (b : ℤ_[p]) :
+    ∃ a : O, (p : ℤ_[p]) ∣ b - φ a :=
+  ⟨b.appr 1, by simpa using b.dvd_sub_appr 1⟩
 
 /-- If `p ^ n * x` is integral, the class of `x` in `ℚ_p/ℤ_p` has a representative
 `a / p ^ n` with `a < p ^ n`. The numerator is obtained by truncating the integral

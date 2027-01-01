@@ -1,0 +1,66 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
+public import TauCeti.Analysis.Normed.Module.TypeCotype.Mask.FiniteRepresentability
+public import TauCeti.Probability.RandomSums.CoefficientLaw
+import TauCeti.Analysis.Normed.Module.TypeCotype.OperatorMatrix
+import TauCeti.Analysis.Normed.Module.TypeCotype.Universality
+
+/-!
+# Bounded triangular truncation forces finite cotype
+
+If triangular truncation is bounded on double random sums at a single nonzero moment,
+including infinity, the space has finite cotype. This holds for every unit probability law over the
+scalar field, that is, for real signs on real spaces and for independent phases on complex spaces
+(`TauCeti.TypeCotype.exists_cot_lt_top_of_maskConst_lower_lt_top`). Otherwise the space would
+contain almost isometric copies of the operators on Euclidean spaces of every dimension over its
+scalar field, whose triangular constants grow at least logarithmically.
+
+The conclusions also apply to the full multiplier bound by
+`TauCeti.TypeCotype.maskConst_le_maskConst_full`. No completeness is required.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  Springer, 2017, §§7.3 and 7.5.c, in particular 7.5.10–7.5.14, pp. 137–140.
+-/
+
+public section
+
+open Filter MeasureTheory MeasureTheory.Measure TauCeti.Probability
+open scoped ENNReal
+
+namespace TauCeti.TypeCotype
+
+variable {E : Type*} [NormedAddCommGroup E] {s : ℝ≥0∞}
+
+/-- If all finite square operator spaces on Euclidean space are finitely representable
+in `E`, the triangular constant is infinite at every nonzero moment for every
+sign-symmetric unimodular probability law. -/
+theorem maskConst_lower_eq_top_of_forall_finitelyRepresentable {𝕜 : Type*} [RCLike 𝕜]
+    [NormedSpace 𝕜 E] {ν : Measure 𝕜} [IsProbabilityMeasure ν] [ν.IsNegInvariant]
+    (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hs : s ≠ 0)
+    (h : ∀ n : ℕ, FinitelyRepresentable 𝕜
+      (EuclideanSpace 𝕜 (Fin n) →L[𝕜] EuclideanSpace 𝕜 (Fin n)) E) :
+    maskConst E .lower ν s = ∞ := by
+  refine top_le_iff.1 (le_of_tendsto' tendsto_ofReal_log_sub_one_div_pi_atTop fun n ↦ ?_)
+  exact (ofReal_log_sub_one_div_pi_le_maskConst_continuousLinearMap_lower hν hs n).trans
+    (h n).maskConst_le
+
+/-- Let `ν` be a unit probability law over an `RCLike` field, that is, the law of uniform signs or
+phases. A finite triangular constant for `ν` at any nonzero moment forces finite cotype for `ν`. -/
+theorem exists_cot_lt_top_of_maskConst_lower_lt_top {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
+    {ν : Measure 𝕜} [IsProbabilityMeasure ν] (hν : IsUnitLaw ν) (hs : s ≠ 0)
+    (h : maskConst E .lower ν s < ∞) :
+    ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E ν q q < ∞ := by
+  have := hν.symmetricLaw.isNegInvariant
+  by_contra hc
+  exact h.ne (maskConst_lower_eq_top_of_forall_finitelyRepresentable hν.ae_norm_eq_one hs fun _ ↦
+    finitelyRepresentable_of_not_exists_cot_lt_top hν hc)
+
+end TauCeti.TypeCotype

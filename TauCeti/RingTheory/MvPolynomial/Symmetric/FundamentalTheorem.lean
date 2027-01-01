@@ -57,6 +57,10 @@ symmetric functions `e₁(p), …, eₙ(p)` of every family `p : Fin n → K`.
   vanishes at the elementary symmetric functions of every `n`-tuple is zero.
 * `MvPolynomial.algebraicIndependent_esymm`: the elementary symmetric polynomials `e₁, …, eₙ` are
   algebraically independent when `n ≤ card σ`.
+* `MvPolynomial.adjoin_range_esymm_eq_symmetricSubalgebra`: the elementary symmetric polynomials
+  generate the symmetric polynomials.
+* `MvPolynomial.symmetricSubalgebra_algHom_ext`: algebra homomorphisms out of the symmetric
+  polynomials in `d` variables are determined by their values on `e₁, …, e_d`.
 * `MvPolynomial.map_esymmAlgEquiv_symm`: `(esymmAlgEquiv σ R hn).symm` commutes with
   `MvPolynomial.map`.
 * `MvPolynomial.isWeightedHomogeneous_esymmAlgEquiv_symm`: the expression of a degree-`m`
@@ -118,6 +122,42 @@ theorem algebraicIndependent_esymm (R : Type*) [CommRing R] {σ : Type*} [Fintyp
   rw [h]
   exact Subtype.val_injective.comp (esymmAlgHom_injective R hn)
 
+/-- **The elementary symmetric polynomials generate the symmetric polynomials** as an algebra. -/
+theorem adjoin_range_esymm_eq_symmetricSubalgebra (σ R : Type*) [Fintype σ] [CommRing R] :
+    Algebra.adjoin R (Set.range (esymm σ R)) = symmetricSubalgebra σ R := by
+  refine le_antisymm (Algebra.adjoin_le ?_) fun p hp ↦ ?_
+  · rintro _ ⟨k, rfl⟩
+    exact esymm_isSymmetric σ R k
+  · obtain ⟨q, hq⟩ := esymmAlgHom_surjective R (le_refl (Fintype.card σ)) ⟨p, hp⟩
+    replace hq := congrArg Subtype.val hq
+    rw [esymmAlgHom_apply] at hq
+    refine Algebra.adjoin_mono (Set.range_comp_subset_range
+      (fun i : Fin (Fintype.card σ) ↦ (i + 1 : ℕ)) (esymm σ R)) ?_
+    rw [Algebra.adjoin_range_eq_range_aeval]
+    exact ⟨q, hq⟩
+
+/-- `esymmAlgHom σ R n` sends the variable `i` to `e_{i+1}`. -/
+@[simp]
+theorem esymmAlgHom_X {σ R : Type*} [Fintype σ] [CommSemiring R] {n : ℕ} (i : Fin n) :
+    esymmAlgHom σ R n (X i) = TauCeti.symmetricEsymm σ R (i + 1) :=
+  Subtype.ext (by simp [esymmAlgHom_apply])
+
+/-- `(esymmAlgEquiv σ R hn).symm` sends `e_{i+1}` to the variable `i`. -/
+@[simp]
+theorem esymmAlgEquiv_symm_symmetricEsymm {σ R : Type*} [Fintype σ] [CommRing R] {n : ℕ}
+    (hn : Fintype.card σ = n) (i : Fin n) :
+    (esymmAlgEquiv σ R hn).symm (TauCeti.symmetricEsymm σ R (i + 1)) = X i := by
+  rw [AlgEquiv.symm_apply_eq, esymmAlgEquiv_apply, esymmAlgHom_X]
+
+/-- **Algebra homomorphisms out of the symmetric polynomials in `d` variables are determined by
+their values on the elementary symmetric polynomials** `e₁, …, e_d`. -/
+theorem symmetricSubalgebra_algHom_ext {σ R A : Type*} [Fintype σ] [CommRing R] [Semiring A]
+    [Algebra R A] {f g : symmetricSubalgebra σ R →ₐ[R] A}
+    (h : ∀ r < Fintype.card σ,
+      f (TauCeti.symmetricEsymm σ R (r + 1)) = g (TauCeti.symmetricEsymm σ R (r + 1))) : f = g := by
+  refine (AlgHom.cancel_right (esymmAlgHom_surjective R le_rfl)).mp (algHom_ext fun i => ?_)
+  simpa using h i i.isLt
+
 /-- Expressing a symmetric polynomial in the elementary symmetric polynomials commutes with
 changing coefficients along a ring homomorphism `f : R →+* S`. -/
 theorem map_esymmAlgEquiv_symm {σ R S : Type*} [Fintype σ] [CommRing R] [CommRing S] {n : ℕ}
@@ -166,9 +206,7 @@ theorem map_esymmAlgEquiv_powers_X_last {σ R : Type*} [Fintype σ] [CommRing R]
       Submonoid.powers (TauCeti.symmetricEsymm σ R (Fintype.card σ)) := by
   rw [Submonoid.map_powers]
   congr 1
-  apply Subtype.ext
-  rw [esymmAlgEquiv_apply, esymmAlgHom_apply, aeval_X, TauCeti.coe_symmetricEsymm, Fin.val_last,
-    hn]
+  rw [esymmAlgEquiv_apply, esymmAlgHom_X, Fin.val_last, hn]
 
 /-- Symmetric polynomials in finitely many variables over a Noetherian ring form a Noetherian
 ring: by the fundamental theorem they are a polynomial ring in the elementary symmetric

@@ -27,6 +27,7 @@ case of the bad-prime eigenvalue classification.
 ## Main results
 
 * `isAtkinLehnerMatrix_descendExtra`: the extra descent matrix is an Atkin–Lehner matrix.
+* `intCast_descendExtra_apply_one_one`: its lower-right entry is `p` modulo `N / p`.
 * `descendSlash_eq_heckeSlashUpperTri_add_slash_atkinLehnerGL`: the identity on functions.
 * `restrict_descendCuspForm_eq_heckeUCuspNat_add_atkinLehnerOperatorGamma1Cusp`: the bundled
   identity.
@@ -75,6 +76,22 @@ theorem isAtkinLehnerMatrix_descendExtra (hp : p.Prime) (hpN : p ∣ N) (hpsq : 
   rw [hM]
   exact isAtkinLehnerMatrix_of_entries (Nat.mul_div_cancel' hpN).symm _ _ _ _ <| by
     linear_combination hdet
+
+/-- **The extra descent matrix is in Ribet's normalization**: the lower-right entry of
+`diag(1, p) γ_p` is `p` modulo `N / p`, because `γ_p` reduces to the identity modulo `N / p`.
+Outside the guard of `descendExtraGamma` the matrix is `diag(1, p)` itself, so no hypothesis is
+needed. -/
+theorem intCast_descendExtra_apply_one_one :
+    (((!![1, 0; 0, (p : ℤ)] * (descendExtraGamma p N : Matrix (Fin 2) (Fin 2) ℤ)) 1 1 : ℤ) :
+      ZMod (N / p)) = p := by
+  have h11 : ((descendExtraGamma p N 1 1 : ℤ) : ZMod (N / p)) = 1 := by
+    by_cases hg : p.Prime ∧ p ∣ N ∧ ¬ p ^ 2 ∣ N
+    · simpa only [map_apply_coe, RingHom.mapMatrix_apply, Matrix.map_apply, eq_intCast,
+        coe_one, Matrix.one_apply_eq] using
+        congr_fun₂ (congrArg Subtype.val
+          (descendExtraGamma_map_intCast_zmod_div_eq_one hg.1 hg.2.1 hg.2.2)) 1 1
+    · simp [descendExtraGamma_eq_one_of_not hg]
+  simp [Matrix.mul_apply, Fin.sum_univ_two, h11]
 
 /-- The extra member of the descent family, read in `GL₂(ℝ)`, is the Atkin–Lehner matrix
 `diag(1,p) γ_p`. -/

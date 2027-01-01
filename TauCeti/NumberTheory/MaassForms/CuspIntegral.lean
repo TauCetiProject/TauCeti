@@ -53,8 +53,12 @@ of every cusp it has period `N`. Its cusp integral over `k N` is therefore `k` t
 * `TauCeti.MaassForms.not_isCuspidal_const`: a nonzero constant is not cuspidal.
 * `TauCeti.MaassForms.IsAutomorphic.apply_cuspGeneratorGamma0_smul`: an automorphic function
   transforms under the generator of the stabilizer of `σ ∞` by the multiplier of the cusp.
+* `TauCeti.MaassForms.IsAutomorphic.periodic_pt`: an automorphic function has period `1` in the
+  coordinate `x + iy`.
 * `TauCeti.MaassForms.IsAutomorphic.periodic_smul_pt`: an automorphic function of level `N` has
   period `N` in the coordinate of every cusp.
+* `TauCeti.MaassForms.IsAutomorphic.exists_norm_smul_pt_le`: a continuous automorphic function is
+  bounded on every horizontal line in the coordinate of every cusp.
 * `TauCeti.MaassForms.IsCuspidal.of_dvd`: an automorphic function cuspidal at level `M` is
   cuspidal at every multiple of `M`.
 
@@ -81,6 +85,8 @@ of `UpperHalfPlane.ofComplex`, a fixed point of `ℍ` independent of `x` and `y`
 def pt (x y : ℝ) : ℍ :=
   ofComplex (x + y * Complex.I)
 
+theorem pt_def (x y : ℝ) : pt x y = ofComplex (x + y * Complex.I) := (rfl)
+
 /-- For `y > 0`, the point `pt x y` is `x + iy`. -/
 theorem coe_pt (x : ℝ) (hy : 0 < y) : (pt x y : ℂ) = x + y * Complex.I := by
   rw [pt, ofComplex_apply_of_im_pos (by simpa using hy)]
@@ -94,6 +100,11 @@ theorem re_pt (x : ℝ) (hy : 0 < y) : (pt x y).re = x := by
 theorem im_pt (x : ℝ) (hy : 0 < y) : (pt x y).im = y := by
   rw [← coe_im, coe_pt x hy]
   simp
+
+/-- A point of the upper half-plane is recovered from its coordinates. -/
+@[simp]
+theorem pt_re_im (z : ℍ) : pt z.re z.im = z := by
+  rw [pt_def, UpperHalfPlane.re_add_im, ofComplex_apply]
 
 /-- For `y > 0`, translating `x` by `t` is the action of `t` on `ℍ` by translation. -/
 theorem pt_add (x t : ℝ) (hy : 0 < y) : pt (x + t) y = t +ᵥ pt x y := by
@@ -288,6 +299,16 @@ theorem isCuspidal_iff_constantTerm_eq_zero
 
 /-! ### Raising the level -/
 
+/-- **An automorphic function has period `1` in the coordinate `x + iy`**, whatever its level. For
+`y ≤ 0` the point `pt x y` does not depend on `x`. -/
+theorem IsAutomorphic.periodic_pt (hf : IsAutomorphic N χ f) (y : ℝ) :
+    Function.Periodic (fun x : ℝ ↦ f (pt x y)) 1 := by
+  intro x
+  rcases lt_or_ge 0 y with hy | hy
+  · simpa [pt_add x 1 hy] using hf.apply_intCast_vadd 1 (pt x y)
+  · simp only [pt, ofComplex_apply_eq_of_im_nonpos (w := (x + 1 : ℝ) + y * Complex.I)
+      (w' := x + y * Complex.I) (by simpa using hy) (by simpa using hy)]
+
 /-- **An automorphic function has period `N` in the coordinate of every cusp**: for
 `σ ∈ SL₂(ℤ)` the conjugate `σ T^N σ⁻¹` lies in `Γ(N) ≤ Γ₁(N)`, under which an automorphic function
 is invariant. For `y ≤ 0` the point `pt x y` does not depend on `x`. -/
@@ -299,10 +320,20 @@ theorem IsAutomorphic.periodic_smul_pt (hf : IsAutomorphic N χ f) (σ : SL(2, �
       Gamma_le_Gamma1 N ((Gamma_normal N).conj_mem _
         (by simpa using ModularGroup_T_pow_mem_Gamma (N : ℤ) N dvd_rfl) σ)
     have h : σ • pt (x + N) y = (σ * ModularGroup.T ^ (N : ℤ) * σ⁻¹) • σ • pt x y := by
-      rw [pt_add x _ hy, mul_smul, mul_smul, inv_smul_smul, modular_T_zpow_smul, Int.cast_natCast]
+      rw [pt_add x _ hy, Matrix.SpecialLinearGroup.conj_T_zpow_smul_smul, Int.cast_natCast]
     simp only [h, hf.apply_smul_of_mem_Gamma1 hmem]
   · simp only [pt, ofComplex_apply_eq_of_im_nonpos (w := (x + N : ℝ) + y * Complex.I)
       (w' := x + y * Complex.I) (by simpa using hy) (by simpa using hy)]
+
+/-- A continuous automorphic function is bounded on every horizontal line in the coordinate of every
+cusp, being periodic there. -/
+theorem IsAutomorphic.exists_norm_smul_pt_le [NeZero N] (hf : IsAutomorphic N χ f)
+    (hfc : Continuous f) (σ : SL(2, ℤ)) (y : ℝ) : ∃ C : ℝ, ∀ x : ℝ, ‖f (σ • pt x y)‖ ≤ C := by
+  have hc : Continuous fun x : ℝ ↦ f (σ • pt x y) :=
+    hfc.comp ((continuous_const_smul (σ : GL (Fin 2) ℝ)).comp (continuous_pt y))
+  obtain ⟨C, hC⟩ := (hf.periodic_smul_pt σ y).isBounded_of_continuous
+    (Nat.cast_ne_zero.mpr (NeZero.ne N)) hc |>.exists_norm_le
+  exact ⟨C, fun x ↦ hC _ (Set.mem_range_self x)⟩
 
 /-- **Cusp integrals over several periods**: for `f` automorphic of level `N`, the cusp integral
 over the segment of length `N k` is `k` times the one over the segment of length `N`. -/

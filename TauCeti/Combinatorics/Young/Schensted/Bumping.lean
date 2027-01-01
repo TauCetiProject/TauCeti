@@ -24,6 +24,10 @@ The row comparisons require less: weakly increasing rows suffice for the weak co
 and the strict comparison holds even without any tableau hypothesis. The descending column
 comparison requires only weakly decreasing row lengths, with no ordering of the entries.
 
+A letter larger than all others stays in its cell, or moves to the next row, during the insertion of
+a weakly increasing word (`TauCeti.exists_foldl_rowInsert_appendToRow`). It moves at most once,
+because each insertion ends weakly above the previous one.
+
 ## References
 
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Section 4.1.
@@ -50,17 +54,9 @@ theorem rowInsertIndex_le_of_le {rows : List (List α)}
   | cons row rows ih =>
     cases hx : (rowBump x row).2 with
     | none =>
-      have hle := (rowBump_snd_eq_none_iff x row).mp hx
-      have hy : (rowBump y (rowBump x row).1).2 = none := by
-        rw [rowBump_of_forall_le x row hle]
-        apply (rowBump_snd_eq_none_iff _ _).mpr
-        intro z hz
-        rcases mem_append.mp hz with hz | hz
-        · exact (hle z hz).trans hxy
-        · exact (mem_singleton.mp hz) ▸ hxy
       simp [rowInsert_cons_of_eq_none rows hx,
         rowInsertIndex_cons_of_eq_none rows hx,
-        rowInsertIndex_cons_of_eq_none rows hy]
+        rowInsertIndex_cons_of_eq_none rows (rowBump_snd_eq_none_of_le hxy hx)]
     | some a =>
       rw [rowInsert_cons_of_eq_some rows hx, rowInsertIndex_cons_of_eq_some rows hx]
       cases hy : (rowBump y (rowBump x row).1).2 with
@@ -144,5 +140,57 @@ theorem rowInsert_column_lt_iff {rows : List (List α)} (hrows : rows.IsTableauR
     exact (not_lt_of_ge (rowInsert_column_le_of_lt
       (antitone_nat_of_succ_le hrows.length_getD_succ_le) (not_le.mp hxy))) h
   · exact rowInsert_column_lt_of_le hrows
+
+/-! ### A larger letter during the insertion of a weakly increasing word -/
+
+/-- After the insertion of `x`, the insertion of further weakly increasing letters leaves a letter
+`b` at the end of its row `s`, if the insertion of `x` ended above row `s`. -/
+private theorem foldl_rowInsert_appendToRow_of_rowInsertIndex_lt (b : α) {s : ℕ} {x : α}
+    {xs : List α} {rows : List (List α)} (hrows : ∀ row ∈ rows, row.SortedLE)
+    (hs : rowInsertIndex x rows < s) (hs' : s ≤ (rowInsert x rows).length)
+    (hxs : (x :: xs).SortedLE) :
+    s ≤ (xs.foldl (fun T y => rowInsert y T) (rowInsert x rows)).length ∧
+      xs.foldl (fun T y => rowInsert y T) (appendToRow b s (rowInsert x rows)) =
+        appendToRow b s (xs.foldl (fun T y => rowInsert y T) (rowInsert x rows)) := by
+  induction xs generalizing x rows with
+  | nil => exact ⟨hs', rfl⟩
+  | cons y xs ih =>
+    have hy : rowInsertIndex y (rowInsert x rows) < s :=
+      (rowInsertIndex_le_of_le hrows (by grind)).trans_lt hs
+    rw [foldl_cons, foldl_cons, rowInsert_appendToRow_of_rowInsertIndex_lt b hs' hy]
+    refine ih (sortedLE_of_mem_rowInsert x hrows) hy ?_ (by grind)
+    exact hs'.trans (length_rowInsert y _ ▸ le_max_left _ _)
+
+/-- **A larger letter during the insertion of a weakly increasing word.** Let the letter `b` be
+larger than all entries of `rows`, whose rows weakly increase, and than all letters of the weakly
+increasing word `xs`. Inserting `xs` into `rows` with `b` appended to row `s` gives the insertion of
+`xs` into `rows` with `b` appended to some row `t`. Either `t = s + 1`, or `t = s` and `b` keeps its
+column. -/
+theorem exists_foldl_rowInsert_appendToRow {b : α} {s : ℕ} {xs : List α}
+    {rows : List (List α)} (hrows : ∀ row ∈ rows, row.SortedLE) (hs : s ≤ rows.length)
+    (hxs : xs.SortedLE) (hb : ∀ y ∈ xs, y < b) (h : ∀ z ∈ rows.flatten, z < b) :
+    ∃ t ≤ (xs.foldl (fun T y => rowInsert y T) rows).length,
+      xs.foldl (fun T y => rowInsert y T) (appendToRow b s rows) =
+        appendToRow b t (xs.foldl (fun T y => rowInsert y T) rows) ∧
+      (t = s + 1 ∨ t = s ∧ ((xs.foldl (fun T y => rowInsert y T) rows).getD s []).length =
+        (rows.getD s []).length) := by
+  induction xs generalizing rows with
+  | nil => exact ⟨s, hs, rfl, .inr ⟨rfl, rfl⟩⟩
+  | cons x xs ih =>
+    obtain ⟨hx, hb⟩ := forall_mem_cons.mp hb
+    have hle := le_length_rowInsert x hs
+    simp only [foldl_cons]
+    rw [rowInsert_appendToRow hx h]
+    by_cases hi : rowInsertIndex x rows = s
+    · rw [ite_eq_left hi] at hle ⊢
+      obtain ⟨hlen, heq⟩ :=
+        foldl_rowInsert_appendToRow_of_rowInsertIndex_lt b hrows (by omega) hle hxs
+      exact ⟨s + 1, hlen, heq, .inl rfl⟩
+    · rw [ite_eq_right hi] at hle ⊢
+      obtain ⟨t, ht, heq, hts⟩ := ih (sortedLE_of_mem_rowInsert x hrows) hle (by grind) hb
+        fun z hz => (forall_mem_cons (p := (· < b))).mpr ⟨hx, h⟩ z
+          ((flatten_rowInsert_perm x rows).subset hz)
+      rw [length_getD_rowInsert, ite_eq_right (Ne.symm hi), Nat.add_zero] at hts
+      exact ⟨t, ht, heq, hts⟩
 
 end TauCeti

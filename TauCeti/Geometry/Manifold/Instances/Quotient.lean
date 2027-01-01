@@ -44,6 +44,8 @@ an open invariant subset. The free locus inherits the charts of the ambient mani
   discontinuous action by `C^n` maps on a `C^n` manifold is a `C^n` local diffeomorphism.
 * `TauCeti.isLocalDiffeomorph_addQuotientMk`: the same for additive actions, on Mathlib's
   additive orbit space `AddAction.orbitRel.Quotient`.
+* `TauCeti.mdifferentiable_quotientMk`, `TauCeti.mdifferentiable_addQuotientMk`: so the orbit
+  projection is differentiable for `n ≠ 0`, and holomorphic for complex manifolds.
 * `TauCeti.mfderiv_quotientMk_smul_apply`: the derivative of the orbit projection is invariant
   under the derivatives of the group elements.
 * `TauCeti.exists_trans_eq_of_mem_atlas_quotient`,
@@ -233,6 +235,14 @@ theorem isLocalDiffeomorph_quotientMk [IsManifold I n M] :
   (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := G) (E := M)).isCoveringMap
     |>.isLocalHomeomorph |>.isLocalDiffeomorph_chartedSpaceOfRightInverse
       Quotient.out_eq MulAction.contMDiffTransitions_quotientMk
+
+/-- The orbit projection of a free, properly discontinuous action by `C^n` maps on a `C^n` manifold
+is differentiable, for `n ≠ 0`. -/
+@[to_additive mdifferentiable_addQuotientMk /-- The orbit projection of a free, properly
+discontinuous additive action by `C^n` maps on a `C^n` manifold is differentiable, for `n ≠ 0`. -/]
+theorem mdifferentiable_quotientMk [IsManifold I n M] (hn : n ≠ 0) :
+    MDifferentiable I I (Quotient.mk (MulAction.orbitRel G M)) :=
+  (isLocalDiffeomorph_quotientMk (n := n)).mdifferentiable hn
 
 end Quotient
 

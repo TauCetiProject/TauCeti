@@ -35,7 +35,8 @@ long root subgroups (`TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogon
 
 ## Main declarations
 
-* `TauCeti.AntidiagonalSpecialOrthogonal.ShortRootIndex`: a pair `(i, m)` as above.
+* `TauCeti.AntidiagonalSpecialOrthogonal.ShortRootIndex`: a pair `(i, m)` as above, with
+  `ShortRootIndex.opposite` the pair `(i', m)` of the opposite root.
 * `TauCeti.AntidiagonalSpecialOrthogonal.shortRootMatrix`: the matrix `x_i(a)`, with
   `shortRootMatrix_mul_formMatrix_mul_transpose`, `det_shortRootMatrix`, `shortRootMatrix_add`
   and `shortRootMatrix_apply_i_rev`.
@@ -64,6 +65,7 @@ universe u v w
 
 /-- **An index pair for a short root subgroup of `SO_l^J`**: the middle index `m = l - 1 - m` of
 odd `l` and another index `i ≠ m`. -/
+@[ext]
 structure ShortRootIndex (l : ℕ) where
   /-- The index of the short root. -/
   i : Fin l
@@ -87,6 +89,36 @@ theorem i_ne_rev : s.i ≠ Fin.rev s.i := by
 /-- The mirror image of `i` is not the middle index. -/
 theorem rev_ne_m : Fin.rev s.i ≠ s.m := fun h =>
   s.ne (by rw [← Fin.rev_rev s.i, h, s.rev_m])
+
+/-- An index that is not its own mirror image, and its mirror image, differ from the middle
+index. -/
+theorem ne_m_and_rev_ne_m_of_ne_rev {k : Fin l} (hk : k ≠ k.rev) : k ≠ s.m ∧ k.rev ≠ s.m :=
+  ⟨fun h ↦ hk (by rw [h, s.rev_m]), fun h ↦ hk (by rw [h, ← s.rev_m, ← h, Fin.rev_rev])⟩
+
+/-- The middle index is unique: any two short root indices have the same one. -/
+theorem m_eq (u : ShortRootIndex l) : u.m = s.m := by
+  have e1 := congrArg Fin.val s.rev_m
+  have e2 := congrArg Fin.val u.rev_m
+  rw [Fin.val_rev] at e1 e2
+  exact Fin.ext (by omega)
+
+/-- The index `(i', m)` of the short root opposite to that of `(i, m)`. -/
+def opposite : ShortRootIndex l :=
+  ⟨s.i.rev, s.m, s.rev_m, s.rev_ne_m⟩
+
+@[simp]
+theorem i_opposite : s.opposite.i = s.i.rev :=
+  (rfl)
+
+@[simp]
+theorem m_opposite : s.opposite.m = s.m :=
+  (rfl)
+
+/-- Taking the opposite index twice gives the index back. -/
+@[simp]
+theorem opposite_opposite : s.opposite.opposite = s := by
+  cases s
+  simp [opposite]
 
 end ShortRootIndex
 

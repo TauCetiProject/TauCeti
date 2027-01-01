@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupExtension.FactorSetOfSection
+import TauCeti.GroupTheory.GroupExtension.Splitting
 
 /-!
 # Factor sets up to cohomology are the second cohomology group
@@ -54,6 +55,9 @@ of `G`, equivalently the central extensions of `G` by `kˣ` up to equivalence.
 
 ## Main results
 
+* `TauCeti.GroupExtension.cohomologyClass_factorSet_groupExtension` and
+  `TauCeti.GroupExtension.nonempty_equiv_groupExtension_iff`: the class of the extension built from
+  a factor set, and when an extension is equivalent to it.
 * `TauCeti.FactorSet.cohomologyClass_eq_iff`: two factor sets have the same class exactly when they
   are cohomologous.
 * `TauCeti.FactorSet.exists_cohomologyClass_eq`: every class in `H²(G, M)` is the class of a factor
@@ -152,19 +156,26 @@ theorem cohomologyClass_eq_zero_iff : α.cohomologyClass = 0 ↔ IsMulCoboundary
   rw [← cohomologyClass_trivial (G := G) (M := M), cohomologyClass_eq_iff]
   simp
 
-/-- A natural number kills the class of a factor set exactly when its pointwise power is a
-multiplicative coboundary. -/
-theorem nsmul_cohomologyClass_eq_zero_iff (n : ℕ) :
-    n • α.cohomologyClass = 0 ↔ IsMulCoboundary₂ (fun p ↦ α p ^ n) := by
-  rw [cohomologyClass_def, ← map_nsmul, H2π_eq_zero_iff]
-  have hcoe : ⇑(n • α.toCocycles₂) = fun p ↦ Additive.ofMul (α p ^ n) := by
+/-- A multiple of the class of `α` is the class of `β` exactly when the pointwise power of `α`
+divided by `β` is a multiplicative coboundary. -/
+theorem nsmul_cohomologyClass_eq_iff (β : FactorSet G M) (n : ℕ) :
+    n • α.cohomologyClass = β.cohomologyClass ↔ IsMulCoboundary₂ (fun p ↦ α p ^ n / β p) := by
+  rw [cohomologyClass_def, cohomologyClass_def, ← map_nsmul, H2π_eq_iff]
+  have hcoe : ⇑(n • α.toCocycles₂) - ⇑β.toCocycles₂ =
+      fun p ↦ Additive.ofMul (α p ^ n / β p) := by
     ext p
     -- The custom coercion on `cocycles₂` is pointwise but has no nsmul application lemma.
-    change n • Additive.ofMul (α p) = Additive.ofMul (α p ^ n)
+    change n • Additive.ofMul (α p) - Additive.ofMul (β p) = Additive.ofMul (α p ^ n / β p)
     rfl
   rw [hcoe]
   exact ⟨fun h ↦ isMulCoboundary₂_of_mem_coboundaries₂ _ h,
     fun h ↦ (coboundariesOfIsMulCoboundary₂ h).property⟩
+
+/-- A natural number kills the class of a factor set exactly when its pointwise power is a
+multiplicative coboundary. -/
+theorem nsmul_cohomologyClass_eq_zero_iff (n : ℕ) :
+    n • α.cohomologyClass = 0 ↔ IsMulCoboundary₂ (fun p ↦ α p ^ n) := by
+  simpa using α.nsmul_cohomologyClass_eq_iff (trivial G M) n
 
 /-- **The exponent of the coefficient group kills the class of a factor set.** When `M` has
 unbounded exponent, `Monoid.exponent M = 0` and the statement is trivial. -/
@@ -367,6 +378,14 @@ namespace GroupExtension
 variable {E E' : Type*} [Group E] [Group E'] {S : GroupExtension M E G}
   {S' : GroupExtension M E' G}
 
+/-- An extension of `G` by `M` that induces the given action splits if and only if
+the factor set of a normalized section represents zero in `H²(G, M)`. -/
+theorem _root_.GroupExtension.Section.nonempty_splitting_iff_cohomologyClass_factorSet_eq_zero
+    (σ : S.Section) (hσ : σ 1 = 1) (hact : S.InducesAction) :
+    Nonempty S.Splitting ↔ (factorSet σ hσ hact).cohomologyClass = 0 :=
+  (factorSetToGroupExtensionEquiv σ hσ hact).nonempty_splitting_iff.symm.trans
+    FactorSet.nonempty_splitting_iff_cohomologyClass_eq_zero
+
 /-- **The cohomology class of the factor set of an extension does not depend on the section.**
 So the class in `H²(G, M)` is an invariant of the extension, and by
 `TauCeti.GroupExtension.factorSetToGroupExtensionEquiv` the extension is recovered from any one of
@@ -410,6 +429,25 @@ theorem nonempty_equiv_iff_cohomologyClass_factorSet_eq (σ : S.Section) (σ' : 
       ((FactorSet.cohomologyClass_eq_iff _ _).1 h)
     exact ⟨((factorSetToGroupExtensionEquiv σ hσ hact).symm.trans e).trans
       (factorSetToGroupExtensionEquiv σ' hσ' hact')⟩
+
+/-- The extension built from a factor set `α` has the class of `α`: the factor set of each of its
+normalized sections is cohomologous to `α`. -/
+theorem cohomologyClass_factorSet_groupExtension (α : FactorSet G M)
+    (σ : α.groupExtension.Section) (hσ : σ 1 = 1) :
+    (factorSet σ hσ α.inducesAction_groupExtension).cohomologyClass = α.cohomologyClass :=
+  (cohomologyClass_factorSet_eq (S := α.groupExtension) σ α.canonicalSection hσ
+    α.canonicalSection_one α.inducesAction_groupExtension).trans
+    (congrArg FactorSet.cohomologyClass (factorSet_canonicalSection α))
+
+/-- An extension inducing the given action is equivalent to the extension built from a factor set
+`α` exactly when the factor set of a normalized section has the class of `α`. -/
+theorem nonempty_equiv_groupExtension_iff (α : FactorSet G M) (σ : S.Section) (hσ : σ 1 = 1)
+    (hS : S.InducesAction) :
+    Nonempty (S.Equiv α.groupExtension) ↔
+      (factorSet σ hσ hS).cohomologyClass = α.cohomologyClass :=
+  (nonempty_equiv_iff_cohomologyClass_factorSet_eq σ α.canonicalSection hσ
+    α.canonicalSection_one hS α.inducesAction_groupExtension).trans
+    (by rw [factorSet_canonicalSection α])
 
 end GroupExtension
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import TauCeti.Analysis.Matrix.Contraction
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # Contracting a field of operators with a coefficient field in `Lᵖ`

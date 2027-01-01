@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Lie.Subalgebra.Fixed.Basic
 import Mathlib.Algebra.Lie.AdjointAction.Derivation
 import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.FixedSubmodule
@@ -34,9 +35,9 @@ negative definite on `𝔨` and positive definite on `𝔭`.
 
 For the Killing form `B` this is the *twisted Killing form*. It is invariant under every
 intertwining automorphism (in particular every automorphism commuting with `θ` and `θ` itself), and
-it is symmetric when `θ` is involutive. For every `x`, the `B_θ`-adjoint of `ad x` is
-`-ad (θ.symm x)`; in particular, for `x ∈ 𝔨` the operator `ad x` is skew-adjoint for `B_θ`, and for
-`x ∈ 𝔭` it is self-adjoint.
+it is symmetric when `θ` is involutive. The `B_θ`-adjoint of an automorphism `φ` is `θ⁻¹ φ⁻¹ θ`.
+For every `x`, the `B_θ`-adjoint of `ad x` is `-ad (θ.symm x)`; in particular, for `x ∈ 𝔨` the
+operator `ad x` is skew-adjoint for `B_θ`, and for `x ∈ 𝔭` it is self-adjoint.
 
 ## Main definitions
 
@@ -57,9 +58,11 @@ it is symmetric when `θ` is involutive. For every `x`, the `B_θ`-adjoint of `a
 * `LieEquiv.mem_cartanP_of_lie_apply_eq_neg`: when the centre of `L` is trivial, `Z ∈ 𝔭`
   as soon as `ad Z` anticommutes with an involution `θ`.
 * `LieEquiv.isCompl_fixedSubalgebra_cartanP`: `L = 𝔨 ⊕ 𝔭` for an involution when `2` is a unit.
-* `LieEquiv.lie_mem_cartanP`, `LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP`: the bracket
-  relations `[𝔨, 𝔭] ⊆ 𝔭` and `[𝔭, 𝔭] ⊆ 𝔨`.
+* `LieEquiv.lie_mem_cartanP`, `LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP`,
+  `LieEquiv.lie_lie_mem_cartanP`: the bracket relations `[𝔨, 𝔭] ⊆ 𝔭`, `[𝔭, 𝔭] ⊆ 𝔨` and
+  `[[𝔭, 𝔭], 𝔭] ⊆ 𝔭`.
 * `LieEquiv.isLieAbelian_of_le_cartanP`: a Lie subalgebra of `𝔭` is abelian when `2` is a unit.
+* `LieEquiv.apply_mem_cartanP_of_mem_centralizer`: automorphisms commuting with `θ` preserve `𝔭`.
 * `LieEquiv.killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP`: `B(𝔨, 𝔭) = 0`.
 * `LieEquiv.bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP`: `B(𝔨, 𝔭) = 0` for every
   `θ`-invariant bilinear form `B`.
@@ -68,12 +71,15 @@ it is symmetric when `θ` is involutive. For every `x`, the `B_θ`-adjoint of `a
   twisted form of `B`.
 * `LieEquiv.twistedForm_map_map_of_intertwine`, `LieEquiv.twistedForm_map_map_of_commute`: the
   isometries of twisted forms given by isometries of `B` that intertwine or commute with `θ`.
+* `LieEquiv.nondegenerate_twistedForm_iff`: `B_θ` is nondegenerate exactly when `B` is.
 * `LieEquiv.nondegenerate_of_anisotropic_twistedForm`: `B` is nondegenerate if its twisted form is
   anisotropic.
 * `LieEquiv.twistedKillingForm_map_map_of_intertwine`,
   `LieEquiv.twistedKillingForm_map_map_of_commute`: `B_θ` is preserved by intertwining equivalences
   and automorphisms commuting with `θ`.
 * `LieEquiv.isSymm_twistedKillingForm`: `B_θ` is symmetric when `θ` is involutive.
+* `LieEquiv.isAdjointPair_twistedKillingForm`: the `B_θ`-adjoint of an automorphism `φ` is
+  `θ⁻¹ φ⁻¹ θ`.
 * `LieEquiv.isAdjointPair_twistedKillingForm_ad`, `LieEquiv.twistedKillingForm_lie_apply`:
   the `B_θ`-adjoint of `ad x` is `-ad (θ.symm x)` (and `ad (-θ x)` when `θ` is involutive).
 * `LieEquiv.ad_mem_skewAdjointSubmodule_twistedKillingForm`,
@@ -202,6 +208,11 @@ theorem lie_mem_fixedSubalgebra_of_mem_cartanP {x y : L} (hx : x ∈ θ.cartanP)
     (hy : y ∈ θ.cartanP) : ⁅x, y⁆ ∈ θ.toLieHom.fixedSubalgebra := by
   rw [mem_cartanP] at hx hy
   rw [LieHom.mem_fixedSubalgebra, coe_toLieHom, map_lie, hx, hy, neg_lie, lie_neg, neg_neg]
+
+/-- `[[𝔭, 𝔭], 𝔭] ⊆ 𝔭`. -/
+theorem lie_lie_mem_cartanP {x y z : L} (hx : x ∈ θ.cartanP) (hy : y ∈ θ.cartanP)
+    (hz : z ∈ θ.cartanP) : ⁅⁅x, y⁆, z⁆ ∈ θ.cartanP :=
+  lie_mem_cartanP (lie_mem_fixedSubalgebra_of_mem_cartanP hx hy) hz
 
 /-- A Lie subalgebra contained in `𝔭` is abelian when `2` is a unit: `[𝔭, 𝔭] ⊆ 𝔨` and
 `𝔨 ∩ 𝔭 = 0`. -/
@@ -344,18 +355,30 @@ theorem posDef_twistedForm {K L : Type*} [Field K] [LinearOrder K] [IsStrictOrde
       · exact (hpos p hp hp0).le
     linarith
 
+/-- The twisted form of `B` is nondegenerate exactly when `B` is. -/
+@[simp]
+theorem nondegenerate_twistedForm_iff : (θ.twistedForm B).Nondegenerate ↔ B.Nondegenerate := by
+  have h : θ.twistedForm B = -(LinearEquiv.refl R L).arrowCongr
+      (θ.toLinearEquiv.symm.arrowCongr (LinearEquiv.refl R R)) B := by
+    ext x y
+    simp [LinearEquiv.arrowCongr_apply]
+  rw [h, TauCeti.BilinForm.nondegenerate_neg_iff, LinearMap.BilinForm.Nondegenerate,
+    LinearMap.nondegenerate_congr_iff]
+
 /-- A bilinear form whose twisted form is anisotropic, for instance positive definite, is
 nondegenerate. -/
 theorem nondegenerate_of_anisotropic_twistedForm
-    (h : (θ.twistedForm B).toQuadraticMap.Anisotropic) : B.Nondegenerate := by
-  refine ⟨fun x hx ↦ h x ?_, fun y hy ↦ ?_⟩
-  · rw [LinearMap.BilinMap.toQuadraticMap_apply, twistedForm_apply, hx, neg_zero]
-  · have h0 : θ.symm y = 0 := h _ <| by
-      rw [LinearMap.BilinMap.toQuadraticMap_apply, twistedForm_apply, apply_symm_apply, hy,
-        neg_zero]
-    simpa using congrArg θ h0
+    (h : (θ.twistedForm B).toQuadraticMap.Anisotropic) : B.Nondegenerate :=
+  nondegenerate_twistedForm_iff.1 (LinearMap.BilinForm.nondegenerate_of_anisotropic _ h)
 
 end TwistedForm
+
+/-! ### Automorphisms commuting with `θ` -/
+
+/-- The automorphisms commuting with `θ` preserve its `-1`-eigenspace `𝔭`. -/
+theorem apply_mem_cartanP_of_mem_centralizer {k : L ≃ₗ⁅R⁆ L}
+    (hk : k ∈ Subgroup.centralizer {θ}) {x : L} (hx : x ∈ θ.cartanP) : k x ∈ θ.cartanP := by
+  rw [mem_cartanP, apply_comm_of_mem_centralizer hk, mem_cartanP.mp hx, map_neg]
 
 /-! ### The twisted Killing form -/
 
@@ -416,6 +439,15 @@ theorem twistedKillingForm_apply_of_mem_cartanP_right (θ : L ≃ₗ⁅R⁆ L) {
 /-- The twisted Killing form of an involution is symmetric. -/
 theorem isSymm_twistedKillingForm (hθ : Function.Involutive θ) : θ.twistedKillingForm.IsSymm :=
   isSymm_twistedForm hθ ⟨traceForm_comm R L L⟩ (killingForm_of_equiv_apply θ)
+
+/-- For an automorphism `θ` of a Lie algebra, the adjoint of an automorphism `φ` with respect to the
+twisted Killing form `B_θ(x, y) = -B(x, θ y)` is `θ⁻¹ φ⁻¹ θ`. -/
+theorem isAdjointPair_twistedKillingForm (θ φ : L ≃ₗ⁅R⁆ L) :
+    LinearMap.IsAdjointPair θ.twistedKillingForm θ.twistedKillingForm φ
+      (θ.symm.conj φ.symm) := by
+  intro x y
+  rw [twistedKillingForm_apply, twistedKillingForm_apply, conj_apply, apply_symm_apply, symm_symm,
+    ← killingForm_of_equiv_apply φ x, apply_symm_apply]
 
 /-- For any Lie algebra automorphism `θ`, the `B_θ`-adjoint of `ad x` is `-ad (θ.symm x)`. -/
 theorem isAdjointPair_twistedKillingForm_ad (θ : L ≃ₗ⁅R⁆ L) (x : L) :

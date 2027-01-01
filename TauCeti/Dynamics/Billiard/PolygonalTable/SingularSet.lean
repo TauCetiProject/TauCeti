@@ -8,8 +8,10 @@ module
 public import TauCeti.Dynamics.Billiard.PhaseSpace
 public import TauCeti.Dynamics.Billiard.PolygonalTable.ForwardRegular
 public import TauCeti.Dynamics.Billiard.PolygonalTable.Unfolding
+import TauCeti.Dynamics.Billiard.PolygonalTable.Frontier
 import TauCeti.Dynamics.Billiard.PolygonalTable.Measurable
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.OrientedLine.Measure
 
 /-!
 # The singular set of a polygonal billiard table
@@ -35,13 +37,19 @@ of its trajectory is a vertex.
 
 * `TauCeti.PolygonalTable.mk_notMem_singularSet_iff`: an inward state is regular exactly when it
   and its reversal are forward regular (`TauCeti.PolygonalTable.IsForwardRegular`), so its
-  trajectory is defined for all times `t ≥ 0` in both directions.
+  trajectory is defined for all times `t ≥ 0` in both directions. In terms of the inward
+  representative of a state of the phase space, this is
+  `TauCeti.PolygonalTable.notMem_singularSet_iff`.
 * `TauCeti.PolygonalTable.measurableSet_singularSet`: the singular set is Borel.
-* `TauCeti.PolygonalTable.liouville_singularSet_eq_zero`: **the singular set is `μ_P`-null.** A
-  state with interior position whose trajectory reaches a vertex lies on the line in its own
-  direction through `g⁻¹ c`, for some vertex `c` and one of the countably many elements `g` of
-  the unfolding group (`TauCeti.PolygonalTable.unfoldingGroup`); for a fixed direction these are
-  countably many lines, so Fubini's theorem applies.
+* `TauCeti.PolygonalTable.volume_setOf_mk_mem_singularSet_eq_zero`: for every direction `v`, the
+  positions `x` such that `(x, v)` is singular are Lebesgue-null. A state with interior position
+  whose trajectory reaches a vertex lies on the line in its own direction through `g⁻¹ c`, for some
+  vertex `c` and one of the countably many elements `g` of the unfolding group
+  (`TauCeti.PolygonalTable.unfoldingGroup`); for a fixed direction these are countably many lines.
+  So regular states exist near every position, in every direction
+  (`TauCeti.PolygonalTable.exists_mk_notMem_singularSet`).
+* `TauCeti.PolygonalTable.liouville_singularSet_eq_zero`: **the singular set is `μ_P`-null**, by
+  Fubini's theorem.
 * `TauCeti.PolygonalTable.mk_trajectory_notMem_singularSet`: the complement of the singular set is
   invariant under trajectories at times `t ≥ 0`.
 
@@ -166,6 +174,21 @@ theorem mk_notMem_singularSet_iff {p : T.carrier × Circle} (hp : T.PointsInward
   rw [mk_notMem_singularSet_iff', PointsInward.inwardRep_eq (q := ((p.1 : ℂ), p.2)) hp,
     inwardFlip_def]
 
+/-- **A state is regular exactly when its inward representative and the reversal of it are forward
+regular.** -/
+theorem notMem_singularSet_iff {z : T.PhaseSpace} :
+    z ∉ T.singularSet ↔ T.IsForwardRegular z.inwardRep ∧
+      T.IsForwardRegular (T.inwardFlip z.inwardRep) := by
+  induction z using PhaseSpace.ind with | h p
+  rw [mk_notMem_singularSet_iff', ← PhaseSpace.inwardRep_flip, PhaseSpace.flip_mk,
+    PhaseSpace.inwardRep_mk, PhaseSpace.inwardRep_mk]
+
+/-- The position of a regular state is not a vertex. -/
+theorem PhaseSpace.position_notMem_vertexSet {z : T.PhaseSpace} (hz : z ∉ T.singularSet) :
+    (z.position : ℂ) ∉ T.vertexSet := by
+  rw [← PhaseSpace.inwardRep_fst]
+  exact (notMem_singularSet_iff.1 hz).1.notMem_vertexSet
+
 /-- **The complement of the singular set is invariant under trajectories.** If an inward state
 represents a state outside the singular set, then so do all states of its trajectory at times
 `t ≥ 0`. The backward trajectory is covered by `TauCeti.PolygonalTable.flip_mem_singularSet_iff`.
@@ -210,71 +233,66 @@ theorem PointsInward.exists_im_conj_mul_eq_zero {q : ℂ × Circle} (h : T.Point
   refine ⟨g, hg, _, hv, ?_⟩
   simp [mul_left_comm, Circle.conj_coe_mul_self]
 
-/-- The states lying on the line in their own direction through a given point are null. -/
-private theorem prod_setOf_im_conj_mul_eq_zero (a : ℂ) :
-    (volume.comap ((↑) : T.carrier → ℂ)).prod circleArcLength
-      {p | (conj (p.2 : ℂ) * ((p.1 : ℂ) - a)).im = 0} = 0 := by
-  have hc : IsClosed {p : T.carrier × Circle | (conj (p.2 : ℂ) * ((p.1 : ℂ) - a)).im = 0} :=
-    isClosed_eq (by fun_prop) continuous_const
-  rw [Measure.prod_apply_symm hc.measurableSet, lintegral_eq_zero_iff'
-    (measurable_measure_prodMk_right hc.measurableSet).aemeasurable]
-  refine Filter.Eventually.of_forall fun v => ?_
-  -- For a fixed direction, this is a translated line.
-  let L : ℂ →ₗ[ℝ] ℝ := Complex.imLm ∘ₗ LinearMap.mulLeft ℝ (conj (v : ℂ))
-  have hL (z : ℂ) : L z = (conj (v : ℂ) * z).im := by simp [L]
-  have hne : LinearMap.ker L ≠ ⊤ := by
-    intro htop
-    have h : L (Complex.I * v) = 0 := LinearMap.mem_ker.1 (htop ▸ Submodule.mem_top)
-    rw [hL, mul_left_comm, Circle.conj_coe_mul_self] at h
-    simp at h
-  simp only [preimage_ofPred_eq, Pi.zero_apply]
+variable (T) in
+/-- **For every direction `v`, almost every position `x` gives a regular state `(x, v)`.** -/
+theorem volume_setOf_mk_mem_singularSet_eq_zero (v : Circle) :
+    volume.comap ((↑) : T.carrier → ℂ) {x | PhaseSpace.mk (x, v) ∈ T.singularSet} = 0 := by
+  have : Countable T.vertexSet := T.finite_vertexSet.countable.to_subtype
+  set A : Set ℂ := ⋃ (g : T.unfoldingGroup) (c : T.vertexSet),
+    orientedLineSet (orientedLineThrough v ((g : ℂ ≃ᵃⁱ[ℝ] ℂ).symm c))
+  have hA : volume A = 0 :=
+    measure_iUnion_null fun g => measure_iUnion_null fun c => volume_orientedLineSet _
+  have hline {x a : ℂ} (h : (conj (v : ℂ) * (x - a)).im = 0) :
+      x ∈ orientedLineSet (orientedLineThrough v a) := by
+    rwa [mem_orientedLineSet, orientedLineThrough_def, ← sub_eq_zero, ← Complex.sub_im, ← mul_sub]
+  -- An interior position whose trajectory reaches a vertex lies on one of countably many lines.
+  have hsub (x : T.carrier) (w : Circle) (hx : (x : ℂ) ∉ frontier T.carrier)
+      (h : PhaseSpace.mk (x, w) ∈ T.forwardSingularSet) :
+      ∃ g ∈ T.unfoldingGroup, ∃ c ∈ T.vertexSet, (conj (w : ℂ) * ((x : ℂ) - g.symm c)).im = 0 := by
+    obtain ⟨p, hp, h⟩ := h
+    have hpos : p.1 = x := by simpa using congrArg PhaseSpace.position hp
+    obtain rfl : p = (x, w) := ((phaseRel_iff_of_forall_notMem fun s hs =>
+      hx (T.sideInterior_subset_frontier s (hpos ▸ hs))).1 (PhaseSpace.mk_eq_mk.1 hp)).symm
+    rcases h with h | ⟨s, hs, -⟩ | ⟨hin, n, hn⟩
+    · exact (hx (T.vertexSet_subset_frontier h)).elim
+    · exact (hx (T.sideInterior_subset_frontier s hs)).elim
+    · exact PointsInward.exists_im_conj_mul_eq_zero (q := ((x : ℂ), w)) hin hn
   rw [comap_subtypeVal_apply T.isClosed_carrier.measurableSet]
-  refine measure_mono_null (t := (fun z => z - a) ⁻¹' (LinearMap.ker L : Set ℂ)) ?_ ?_
-  · rintro _ ⟨x, hx, rfl⟩
-    exact LinearMap.mem_ker.2 ((hL _).trans hx)
-  · simp only [sub_eq_add_neg, measure_preimage_add_right]
-    exact Measure.addHaar_submodule _ _ hne
+  refine measure_mono_null (t := frontier T.carrier ∪ A) ?_
+    (measure_union_null T.volume_frontier_carrier hA)
+  rintro _ ⟨x, hx, rfl⟩
+  by_cases hf : (x : ℂ) ∈ frontier T.carrier
+  · exact Or.inl hf
+  refine Or.inr ?_
+  rcases mem_singularSet_iff.1 hx with hx | hx
+  · obtain ⟨g, hg, c, hc, h⟩ := hsub x v hf hx
+    exact mem_iUnion₂.2 ⟨⟨g, hg⟩, ⟨c, hc⟩, hline h⟩
+  · rw [PhaseSpace.flip_mk] at hx
+    obtain ⟨g, hg, c, hc, h⟩ := hsub x (-v) hf hx
+    rw [Circle.coe_neg, map_neg, neg_mul, Complex.neg_im, neg_eq_zero] at h
+    exact mem_iUnion₂.2 ⟨⟨g, hg⟩, ⟨c, hc⟩, hline h⟩
+
+variable (T) in
+/-- For every direction `v`, the interior positions `y` for which `(y, v)` is regular are dense in
+the table. -/
+theorem exists_mk_notMem_singularSet (v : Circle) {U : Set ℂ} (hU : IsOpen U) {x : ℂ}
+    (hxU : x ∈ U) (hx : x ∈ T.carrier) :
+    ∃ y : T.carrier, (y : ℂ) ∈ U ∧ (y : ℂ) ∈ interior T.carrier ∧
+      PhaseSpace.mk (y, v) ∉ T.singularSet := by
+  by_contra! hall
+  rw [← T.closure_interior] at hx
+  obtain ⟨y, hy⟩ := mem_closure_iff.1 hx U hU hxU
+  exact (((hU.inter isOpen_interior).preimage continuous_subtypeVal).measure_pos _
+    ⟨⟨y, interior_subset hy.2⟩, hy⟩).ne'
+    (measure_mono_null (fun y hy => hall y hy.1 hy.2) (T.volume_setOf_mk_mem_singularSet_eq_zero v))
 
 variable (T) in
 /-- **The singular set is `μ_P`-null.** -/
 theorem liouville_singularSet_eq_zero : T.liouville T.singularSet = 0 := by
-  have : Countable T.vertexSet := T.finite_vertexSet.countable.to_subtype
-  set A : Set (T.carrier × Circle) := ⋃ (g : T.unfoldingGroup) (c : T.vertexSet),
-    {p | (conj (p.2 : ℂ) * ((p.1 : ℂ) - (g : ℂ ≃ᵃⁱ[ℝ] ℂ).symm c)).im = 0}
-  have hA : (volume.comap ((↑) : T.carrier → ℂ)).prod circleArcLength A = 0 :=
-    measure_iUnion_null fun g => measure_iUnion_null fun c => prod_setOf_im_conj_mul_eq_zero _
-  -- The states with interior position reaching a vertex lie in `A`.
-  have hsub (p : T.carrier × Circle) (hp : (p.1 : ℂ) ∉ frontier T.carrier)
-      (h : PhaseSpace.mk p ∈ T.forwardSingularSet) : p ∈ A := by
-    obtain ⟨p', hp', h⟩ := h
-    have hpos : p'.1 = p.1 := by simpa using congrArg PhaseSpace.position hp'
-    have hpp : p' = p := ((phaseRel_iff_of_forall_notMem fun s hs =>
-      hp (T.sideInterior_subset_frontier s (hpos ▸ hs))).1 (PhaseSpace.mk_eq_mk.1 hp')).symm
-    subst hpp
-    rcases h with h | ⟨s, hs, -⟩ | ⟨hin, n, hn⟩
-    · exact (hp (T.vertexSet_subset_frontier h)).elim
-    · exact (hp (T.sideInterior_subset_frontier s hs)).elim
-    · obtain ⟨g, hg, c, hc, h⟩ :=
-        PointsInward.exists_im_conj_mul_eq_zero (q := ((p'.1 : ℂ), p'.2)) hin hn
-      exact mem_iUnion₂.2 ⟨⟨g, hg⟩, ⟨c, hc⟩, h⟩
-  have hcover : T.singularSet ⊆ {z | (PhaseSpace.position z : ℂ) ∈ frontier T.carrier} ∪
-      (T.singularSet ∩ {z | (PhaseSpace.position z : ℂ) ∈ frontier T.carrier}ᶜ) := by
-    intro z hz
-    by_cases h : (PhaseSpace.position z : ℂ) ∈ frontier T.carrier
-    · exact Or.inl h
-    · exact Or.inr ⟨hz, h⟩
-  refine measure_mono_null hcover (measure_union_null
-    T.liouville_setOf_position_mem_frontier_eq_zero ?_)
-  have hF : MeasurableSet {z : T.PhaseSpace | (PhaseSpace.position z : ℂ) ∈ frontier T.carrier} :=
-    (measurable_subtypeVal.comp PhaseSpace.measurable_position) isClosed_frontier.measurableSet
-  rw [liouville_apply T (T.measurableSet_singularSet.inter hF.compl)]
-  refine mul_eq_zero_of_right _ (measure_mono_null ?_ hA)
-  rintro p ⟨hp | hp, hpf⟩
-  · exact hsub p (by simpa using hpf) hp
-  · have h := hsub (p.1, -p.2) (by simpa using hpf) (by simpa using hp)
-    simp only [A, mem_iUnion, mem_ofPred_eq, Circle.coe_neg, map_neg, neg_mul, Complex.neg_im,
-      neg_eq_zero] at h ⊢
-    exact h
+  rw [liouville_apply T T.measurableSet_singularSet,
+    Measure.prod_apply_symm (PhaseSpace.measurable_mk T.measurableSet_singularSet)]
+  refine mul_eq_zero_of_right _ ((lintegral_congr fun v => ?_).trans lintegral_zero)
+  exact T.volume_setOf_mk_mem_singularSet_eq_zero v
 
 end PolygonalTable
 

@@ -10,8 +10,8 @@ import TauCeti.Geometry.Manifold.Exhaustion
 import TauCeti.Geometry.Manifold.IntegralCurve.CompactSupport
 import TauCeti.Geometry.Manifold.IntegralCurve.BoundedSpeed
 import TauCeti.Geometry.Manifold.ExtChartAt
-import Mathlib.Geometry.Manifold.IntegralCurve.UniformTime
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Topology.Connected.Level.Set
 
 /-!
 # Complete vector fields
@@ -26,6 +26,8 @@ every `C¹` vector field admitting a proper map that is constant along its integ
 as a Hamiltonian vector field with a proper family of first integrals, and every `C¹` vector
 field along which a proper real function changes at a bounded rate. These criteria
 make completeness available without choosing a global flow or assuming finite dimensionality.
+For a single trajectory, conservation of a map along that trajectory and compactness of the
+component of its starting point in its fibre suffice for existence at all times.
 
 ## Main declarations
 
@@ -40,15 +42,19 @@ make completeness available without choosing a global flow or assuming finite di
   integral curves through every point.
 * `TauCeti.IsCompleteVectorField.isMIntegralCurve_flowOf`: for a complete `C¹` field, the
   trajectories of the maximal flow are global integral curves.
+* `TauCeti.flowOf_flowOf`: the group law of the maximal flow of a complete field.
 * `TauCeti.flowOf_flowOf_neg`: for a complete field the time-`(-t)` map of the maximal flow inverts
   the time-`t` map, so (`TauCeti.flowOf_surjective`) the time-`t` map is surjective.
 * `TauCeti.flowOf_flowOf_eq_flowOf_iff`: for a complete field, the points of a trajectory share
   their return times.
 * `TauCeti.isCompleteVectorField_of_exists_isMIntegralCurveOn`: the uniform-time completeness
-  criterion.
+  criterion for arbitrary fields, without assuming uniqueness.
 * `TauCeti.isCompleteVectorField_of_isCompact_of_eq_zero_off`: compactly supported fields are
   complete.
 * `TauCeti.isCompleteVectorField_of_compactSpace`: fields on compact manifolds are complete.
+* `ContMDiff.mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isCompact`: a trajectory
+  preserving a map is defined for all time if the component of its starting point in its fibre
+  is compact, and stays in that component.
 * `TauCeti.isCompleteVectorField_of_isCompact_preimage_singleton`,
   `TauCeti.isCompleteVectorField_of_isProperMap`: fields whose maximal integral curves stay in
   the compact fibres of a map, for instance of a proper map, are complete.
@@ -62,8 +68,8 @@ make completeness available without choosing a global flow or assuming finite di
 ## References
 
 * John M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Theorem 9.16.
-* Winston Yin, `Mathlib.Geometry.Manifold.IntegralCurve.UniformTime`, whose
-  `exists_isMIntegralCurve_of_isMIntegralCurveOn` supplies the uniform-time criterion.
+* See also Winston Yin, `Mathlib.Geometry.Manifold.IntegralCurve.UniformTime`, for the
+  global solution construction for C¹ fields on manifolds without boundary.
 -/
 
 public section
@@ -99,6 +105,12 @@ theorem mem_maximalIntegralCurveInterval {v : (x : M) → TangentSpace I x}
     (hv : IsCompleteVectorField v) (x : M) (t : ℝ) : t ∈ maximalIntegralCurveInterval v x :=
   TauCeti.mem_flowDomain.mp (hv.mem_flowDomain t x)
 
+/-- The opposite of a complete vector field is complete. -/
+theorem neg {v : (x : M) → TangentSpace I x} (hv : IsCompleteVectorField v) :
+    IsCompleteVectorField (-v) := by
+  rw [IsCompleteVectorField]
+  exact eq_univ_of_forall fun (t, x) ↦ mem_flowDomain_neg_iff.2 (hv.mem_flowDomain (-t) x)
+
 end IsCompleteVectorField
 
 /-- A vector field is complete precisely when every pointwise maximal interval is all of `ℝ`. -/
@@ -132,7 +144,20 @@ theorem isCompleteVectorField_of_forall_exists_isMIntegralCurve {v : (x : M) →
     let ⟨_, hx, hγ⟩ := h x
     hγ.maximalIntegralCurveInterval_eq_univ hx
 
-variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M]
+/-- A uniform positive time of existence for local integral curves through every point makes
+a vector field complete. The witness can depend on the prescribed time. Without uniqueness
+this says nothing about whether the selected trajectory itself solves the equation. -/
+theorem isCompleteVectorField_of_exists_isMIntegralCurveOn
+    {v : (x : M) → TangentSpace I x} {ε : ℝ} (hε : 0 < ε)
+    (h : ∀ x : M, ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Ioo (-ε) ε)) :
+    IsCompleteVectorField v := by
+  refine isCompleteVectorField_iff_maximalIntegralCurveInterval.mpr fun x ↦
+    eq_univ_of_forall fun t ↦ ?_
+  obtain ⟨γ, hx, hγ⟩ := exists_isMIntegralCurveOn_Icc_of_uniform_time hε h x (|t| + 1)
+  exact (hγ.mono Ioo_subset_Icc_self).subset_maximalIntegralCurveInterval
+    (abs_lt.mp (by rw [abs_zero]; positivity)) hx (abs_lt.mp (lt_add_one _))
+
+variable [T2Space M] [IsManifold I 1 M]
 
 /-- A `C¹` vector field is complete precisely when a global integral curve through every point
 exists. -/
@@ -144,17 +169,6 @@ theorem isCompleteVectorField_iff_exists_isMIntegralCurve
   ⟨fun h x ↦
       (maximalIntegralCurveInterval_eq_univ_iff hv).1 (h.maximalIntegralCurveInterval_eq_univ x),
     isCompleteVectorField_of_forall_exists_isMIntegralCurve⟩
-
-/-- A uniform positive time of existence for local integral curves through every point makes a
-`C¹` vector field complete. -/
-theorem isCompleteVectorField_of_exists_isMIntegralCurveOn
-    {v : (x : M) → TangentSpace I x}
-    (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
-    {ε : ℝ} (hε : 0 < ε)
-    (h : ∀ x : M, ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Ioo (-ε) ε)) :
-    IsCompleteVectorField v :=
-  isCompleteVectorField_of_forall_exists_isMIntegralCurve fun x ↦
-    exists_isMIntegralCurve_of_isMIntegralCurveOn hv hε h x
 
 namespace IsCompleteVectorField
 
@@ -187,6 +201,15 @@ theorem flowOf_flowOf_neg {v : (x : M) → TangentSpace I x}
       (hcomplete.mem_maximalIntegralCurveInterval x (-t + t)),
     neg_add_cancel, maximalIntegralCurve_zero]
 
+/-- **The group law of a complete flow**: for a complete `C¹` vector field,
+`flowOf v s (flowOf v t x) = flowOf v (s + t) x`. -/
+theorem flowOf_flowOf {v : (x : M) → TangentSpace I x}
+    (hv : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
+    (hcomplete : IsCompleteVectorField v) (s t : ℝ) (x : M) :
+    flowOf v s (flowOf v t x) = flowOf v (s + t) x := by
+  rw [add_comm]
+  exact (flowOf_add hv (hcomplete.mem_flowDomain t x) (hcomplete.mem_flowDomain s _)).2
+
 /-- For a complete `C¹` vector field, the time-`t` map of the maximal flow is surjective. -/
 theorem flowOf_surjective {v : (x : M) → TangentSpace I x}
     (hv : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
@@ -203,7 +226,7 @@ theorem flowOf_flowOf_eq_flowOf_iff {v : (x : M) → TangentSpace I x}
   have h' := (flowOf_flowOf_of_flowOf_eq (t := -r) hv (hcomplete.mem_flowDomain t _) h).2
   rwa [flowOf_neg_flowOf hv (hcomplete.mem_flowDomain r y)] at h'
 
-variable [CompleteSpace E]
+variable [BoundarylessManifold I M] [CompleteSpace E]
 
 /-- A `C¹` vector field that vanishes outside a compact set is complete. -/
 theorem isCompleteVectorField_of_isCompact_of_eq_zero_off {v : (x : M) → TangentSpace I x}
@@ -227,6 +250,30 @@ theorem isCompleteVectorField_of_compactSpace [CompactSpace M]
   have := CompleteSpace.of_locallyCompact_manifold M I
   exact fun _ ↦ maximalIntegralCurveInterval_eq_univ_of_isCompact_of_mapsTo hv
     isCompact_univ fun _ _ ↦ mem_univ _
+
+/-- **Existence for all time in a compact component of a fibre.** Let `v` be a `C¹` field on a
+boundaryless Hausdorff Banach manifold. Suppose `y` belongs to a compact connected component of
+a fibre of `G` and `G` is constant along the maximal trajectory through `y`. Then this trajectory
+is defined at every time and stays in that component. The target of `G` can be any type. -/
+theorem _root_.ContMDiff.mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isCompact
+    {v : (x : M) → TangentSpace I x}
+    (hv : ContMDiff I I.tangent 1 (fun z ↦ (⟨z, v z⟩ : TangentBundle I M)))
+    {Y : Type*} {G : M → Y} {x y : M} (hK : IsCompact (connectedComponentIn (G ⁻¹' {G x}) x))
+    (hy : y ∈ connectedComponentIn (G ⁻¹' {G x}) x)
+    (hGv : ∀ s ∈ maximalIntegralCurveInterval v y, G (maximalIntegralCurve v y s) = G y)
+    (t : ℝ) :
+    (t, y) ∈ flowDomain v ∧ flowOf v t y ∈ connectedComponentIn (G ⁻¹' {G x}) x := by
+  have hstay : MapsTo (maximalIntegralCurve v y) (maximalIntegralCurveInterval v y)
+      (connectedComponentIn (G ⁻¹' {G x}) x) := by
+    rw [← connectedComponentIn_preimage_singleton_eq hy, mapsTo_iff_image_subset]
+    exact (isPreconnected_maximalIntegralCurveInterval.image _
+      (isMIntegralCurveOn_maximalIntegralCurve hv).continuousOn).subset_connectedComponentIn
+        ⟨0, zero_mem_maximalIntegralCurveInterval hv.contMDiffAt, maximalIntegralCurve_zero⟩
+        (mapsTo_iff_image_subset.mp hGv)
+  have ht : t ∈ maximalIntegralCurveInterval v y :=
+    maximalIntegralCurveInterval_eq_univ_of_isCompact_of_mapsTo hv hK hstay ▸ mem_univ t
+  rw [mem_flowDomain, flowOf_apply]
+  exact ⟨ht, hstay ht⟩
 
 /-- **A `C¹` vector field with an invariant map with compact fibres is complete.** If a map `G`
 whose fibre through each point is compact is constant along every maximal integral curve of `v`,

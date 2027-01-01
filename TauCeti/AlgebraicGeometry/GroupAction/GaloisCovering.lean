@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Charted
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Fppf
+
+import TauCeti.AlgebraicGeometry.Limits.Coproduct.KernelPair
 
 /-!
 # Galois coverings of schemes
@@ -24,8 +27,13 @@ or etale.
   values in fields of characteristic zero.
 * `TauCeti.SchemeAction.IsGaloisCovering.of_isIso`: an isomorphism is a Galois covering with a
   trivial group.
+* `TauCeti.SchemeAction.isGaloisCovering_of_isPullback_sigmaDesc`: a surjective morphism with
+  the pullback square of a constant-group torsor is a Galois covering.
 * `TauCeti.SchemeAction.isGaloisCovering_projection_of_free`: the quotient projection of a free
   action of a finite group is a Galois covering.
+* `TauCeti.SchemeAction.IsGaloisCovering.existsUnique_pointsAlong_map_app_eq`: for a Galois
+  covering of schemes over `R`, two points along `f : R → k`, `k` a field of characteristic zero,
+  with the same image differ by a unique element of the group.
 
 ## Attribution
 
@@ -83,6 +91,20 @@ theorem of_isIso [IsIso c] [Subsingleton Δ] : IsGaloisCovering c a where
 
 end IsGaloisCovering
 
+/-- A surjective morphism whose kernel pair is the coproduct of the graphs of a finite group
+action is a Galois covering. In particular this applies to a finite étale torsor under a
+constant group. -/
+theorem isGaloisCovering_of_isPullback_sigmaDesc {c : W ⟶ Z} {a : Δ →* Aut W}
+    [Finite Δ] [Surjective c]
+    (h : IsPullback (Sigma.desc fun _ : Δ ↦ 𝟙 W)
+      (Sigma.desc fun δ : Δ ↦ (a δ).asIso.hom) c c) : IsGaloisCovering c a where
+  comp_eq δ := by
+    simpa [Category.assoc] using
+      congrArg (fun m ↦ Sigma.ι (fun _ : Δ ↦ W) δ ≫ m) h.w.symm
+  surjective := inferInstance
+  existsUnique_comp_eq_of_comp_eq k _ _ x y hxy :=
+    h.existsUnique_index_comp_eq_of_sigmaDesc hxy
+
 variable {X : Scheme.{u}} {G : Type v} [Group G] [Finite G] {σ : G →* Aut X}
 
 /-- **The quotient projection of a free action is a Galois covering.** If a finite group acts on
@@ -93,19 +115,31 @@ theorem isGaloisCovering_projection_of_free (hσ : HasInvariantAffineCover σ)
     (hG : ∀ x : X, ∃ U : InvariantAffineOpens σ, x ∈ U.val ∧
       letI := Scheme.sectionsMulSemiringAction σ U.property.2
       ∀ g : G, g ≠ 1 → Ideal.span (Set.range fun f : Γ(X, U.val) ↦ g • f - f) = ⊤) :
-    IsGaloisCovering (projection σ hσ) σ where
-  comp_eq := asIso_hom_projection hσ
-  surjective := inferInstance
-  existsUnique_comp_eq_of_comp_eq k _ _ x y hxy := by
-    obtain ⟨g, hg⟩ := exists_comp_eq_of_comp_projection_eq hσ hxy
-    refine ⟨g, hg, fun g' hg' ↦ ?_⟩
-    -- The points `x ≫ ι g` and `x ≫ ι g'` of `∐_g X` agree in the kernel pair of the projection.
-    have hpb := isPullback_projection_of_free hσ hG
-    have heq : x ≫ Sigma.ι (fun _ : G ↦ X) g' = x ≫ Sigma.ι (fun _ : G ↦ X) g :=
-      hpb.hom_ext (by simp) (by simp [hg, hg'])
-    -- The summands of `∐_g X` are disjoint, and `Spec k` has a point.
-    have hpt := congr($heq (default : Spec (CommRingCat.of k)))
-    simp only [Scheme.Hom.comp_apply, sigmaι_eq_iff] at hpt
-    exact (Sigma.mk.inj hpt).1
+    IsGaloisCovering (projection σ hσ) σ :=
+  isGaloisCovering_of_isPullback_sigmaDesc (isPullback_projection_of_free hσ hG)
 
 end TauCeti.SchemeAction
+
+namespace TauCeti
+
+/-- **Points of a Galois covering.** Let `c : W ⟶ Z` be a morphism of schemes over `R` that is a
+Galois covering with the group `Δ` acting through `a`. Two points of `W` along `f : R → k`, for a
+field `k` of characteristic zero, with the same image under `c` differ by a unique `δ ∈ Δ`. -/
+theorem SchemeAction.IsGaloisCovering.existsUnique_pointsAlong_map_app_eq {R k : Type u}
+    [CommRing R] [Field k] [CharZero k] (f : R →+* k) {W Z : Over (Spec (CommRingCat.of R))}
+    {c : W ⟶ Z} {Δ : Type*} [Group Δ] [Finite Δ] {a : Δ →* Aut W}
+    (hc : SchemeAction.IsGaloisCovering c.left (((Over.forget _).mapAut W).comp a))
+    {x y : (f.pointsAlong.obj W).obj (.of k k)}
+    (h : (f.pointsAlong.map c).app _ x = (f.pointsAlong.map c).app _ y) :
+    ∃! δ : Δ, (f.pointsAlong.map (a δ).asIso.hom).app _ x = y := by
+  let _ := f.toAlgebra
+  -- a point along `f` is a morphism from `Spec k` over `Spec R`
+  let x' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R k))) ⟶ W := x
+  let y' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R k))) ⟶ W := y
+  rw [RingHom.pointsAlong_map_app_apply, RingHom.pointsAlong_map_app_apply] at h
+  simp only [RingHom.pointsAlong_map_app_apply]
+  obtain ⟨δ, hδ, hδ'⟩ := hc.existsUnique_comp_eq_of_comp_eq k x'.left y'.left
+    (congrArg Over.Hom.left h)
+  exact ⟨δ, Over.OverMorphism.ext hδ, fun ε hε ↦ hδ' ε (congrArg Over.Hom.left hε)⟩
+
+end TauCeti

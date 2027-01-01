@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
@@ -14,6 +15,8 @@ import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.Localization.LocalizationLocalization
 import Mathlib.RingTheory.Localization.Submodule
 import Mathlib.RingTheory.Regular.Flat
+import TauCeti.Algebra.Regular.SMul
+import TauCeti.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Localization.Colon
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Regular.Generators
@@ -48,6 +51,8 @@ weakly regular in the corresponding localization of `B`.
 * `RingTheory.Sequence.IsWeaklyRegular.exists_mem_of_isLocalization`: a sequence weakly regular in
   a localization `M⁻¹R` of a Noetherian ring stays weakly regular in every localization inverting
   a suitable element of `M`.
+* `Ideal.exists_notMem_forall_algebraMap_mem_nonZeroDivisors`: an element of a Noetherian ring that
+  is a nonzerodivisor in `R_P` is one in `R_Q` for all primes `Q` near `P`.
 * `RingTheory.Sequence.IsWeaklyRegular.exists_notMem_of_perm`: a weakly regular sequence of a
   Noetherian ring contained in a prime `P` can be permuted in every localization inverting a
   suitable element outside `P`.
@@ -64,6 +69,9 @@ weakly regular in the corresponding localization of `B`.
 * `RingTheory.Sequence.IsWeaklyRegular.of_map_of_isLocalization_away`: a sequence whose image is
   weakly regular in the localization away from `x` is weakly regular, if `x` is a nonzerodivisor
   modulo each proper prefix.
+* `RingTheory.Sequence.IsWeaklyRegular.map_of_isLocalization`: a sequence weakly regular in a
+  localization `M⁻¹R` is weakly regular in every flat algebra in which `M` is invertible, and
+  `RingTheory.Sequence.IsWeaklyRegular.map_of_isLocalization_away` is the case of `R[1/x]`.
 * `RingTheory.Sequence.IsWeaklyRegular.append_singleton_of_isLocalization_away`: if `x :: rs` is
   weakly regular and `rs` is weakly regular in `R[1/x]`, then `rs ++ [x]` is weakly regular. No
   Noetherian or local hypothesis is needed.
@@ -137,6 +145,28 @@ theorem IsWeaklyRegular.of_map_of_isLocalization_away {x : R} {rs : List R} {S :
   obtain ⟨n, rfl⟩ := (Submonoid.mem_powers_iff m x).mp hm
   exact (hx i hi).pow n
 
+/-- A sequence which is weakly regular in a localization `M⁻¹R` is weakly regular in every flat
+algebra in which the elements of `M` are invertible, for example in every further localization. -/
+theorem IsWeaklyRegular.map_of_isLocalization (M : Submonoid R) {rs : List R} {S : Type*}
+    [CommRing S] [Algebra R S] [IsLocalization M S]
+    (hS : IsWeaklyRegular S (rs.map (algebraMap R S))) {T : Type*} [CommRing T] [Algebra R T]
+    [Module.Flat R T] (hM : ∀ m : M, IsUnit (algebraMap R T m)) :
+    IsWeaklyRegular T (rs.map (algebraMap R T)) := by
+  obtain ⟨_, _, _⟩ := IsLocalization.exists_algebra_isScalarTower_flat M S hM
+  have h := hS.of_flat (S := T)
+  rwa [List.map_map, ← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq] at h
+
+/-- A sequence which is weakly regular in the localization away from `x` is weakly regular in every
+flat algebra in which `x` is invertible. -/
+theorem IsWeaklyRegular.map_of_isLocalization_away {x : R} {rs : List R} {S : Type*}
+    [CommRing S] [Algebra R S] [IsLocalization.Away x S]
+    (hS : IsWeaklyRegular S (rs.map (algebraMap R S))) {T : Type*} [CommRing T] [Algebra R T]
+    [Module.Flat R T] (hx : IsUnit (algebraMap R T x)) :
+    IsWeaklyRegular T (rs.map (algebraMap R T)) := by
+  refine hS.map_of_isLocalization (.powers x) ?_
+  rintro ⟨_, n, rfl⟩
+  simpa using hx.pow n
+
 /-- **Weakly regular sequences from the special fibre and the generic fibre.** Let `x :: rs` be
 weakly regular, that is, `x` is a nonzerodivisor and `rs` is weakly regular modulo `x`. If the image
 of `rs` is weakly regular in the localization `R[1/x]`, then `rs` is weakly regular in `R` and `x`
@@ -171,6 +201,24 @@ theorem IsWeaklyRegular.exists_mem_of_isLocalization [IsNoetherianRing R] (M : S
   refine ⟨∏ i, r i, prod_mem fun i _ ↦ hr i, fun N T _ _ _ hu ↦
     (isWeaklyRegular_map_iff_forall_map_colon_le N T rs).mpr fun i hi ↦ hle ⟨i, hi⟩ T _ ?_⟩
   exact isUnit_of_dvd_unit (map_dvd _ (Finset.dvd_prod_of_mem _ (Finset.mem_univ _))) hu
+
+/-- **Nonzerodivisors spread out.** If the image of an element `a` of a noetherian ring `R` in the
+localization `R_P` at a prime `P` is a nonzerodivisor, then there is `r ∉ P` such that the image of
+`a` is a nonzerodivisor in `R_Q` for every prime `Q` not containing `r`. -/
+theorem _root_.Ideal.exists_notMem_forall_algebraMap_mem_nonZeroDivisors [IsNoetherianRing R]
+    (P : Ideal R) [P.IsPrime] {a : R}
+    (ha : algebraMap R (Localization.AtPrime P) a ∈ nonZeroDivisors (Localization.AtPrime P)) :
+    ∃ r ∉ P, ∀ (Q : Ideal R) [Q.IsPrime], r ∉ Q →
+      algebraMap R (Localization.AtPrime Q) a ∈ nonZeroDivisors (Localization.AtPrime Q) := by
+  have key (Q : Ideal R) [Q.IsPrime] :
+      algebraMap R (Localization.AtPrime Q) a ∈ nonZeroDivisors (Localization.AtPrime Q) ↔
+        IsWeaklyRegular (Localization.AtPrime Q)
+          ([a].map (algebraMap R (Localization.AtPrime Q))) := by
+    rw [List.map_singleton, isWeaklyRegular_singleton_iff,
+      TauCeti.isSMulRegular_iff_mem_nonZeroDivisors]
+  obtain ⟨r, hr, H⟩ := ((key P).mp ha).exists_mem_of_isLocalization P.primeCompl
+  exact ⟨r, hr, fun Q _ hQ ↦ (key Q).mpr <| H Q.primeCompl _ <|
+    IsLocalization.map_units _ (⟨r, hQ⟩ : Q.primeCompl)⟩
 
 /-- A weakly regular sequence of a Noetherian ring contained in a prime `P` can be permuted in
 every localization in which a suitable element outside `P` becomes a unit. -/

@@ -178,11 +178,11 @@ private theorem restrictL_mem_w1pVanishingOnSubmodule_of_ae_eq_zero (hp : p ≠ 
   set L := ℓ.comp (WithLp.sndL 2 ℝ ℝ E)
   set χ := linearCutoff L (3 / τ) (c + τ / 3)
   have hχ := contDiff_linearCutoff L (3 / τ) (c + τ / 3)
-  obtain ⟨M, hM, hχM, hderivM⟩ := exists_linearCutoff_bound L (3 / τ) (c + τ / 3)
+  obtain ⟨M, -, hχM, hderivM⟩ := exists_linearCutoff_bound L (3 / τ) (c + τ / 3)
   have hgradM : ∀ x, ‖∇ χ x‖ ≤ M := fun x =>
     (norm_gradient_eq_norm_fderiv χ x).trans_le (hderivM x)
   set v := W1p.restrictL (U := normalHalfSpace (E := E) a) le_top w
-  set χv := W1p.contDiffSMul χ hχ hM (fun x _ => hχM x) (fun x _ => hgradM x) v
+  set χv := W1p.contDiffSMul χ hχ (fun x _ => hχM x) (fun x _ => hgradM x) v
   -- The rest has zero trace, since `1 - χ` vanishes where the trace of `v` may not.
   have hrest : v - χv ∈ w1p0Submodule volume (normalHalfSpace (E := E) a) p := by
     rw [W1p.mem_w1p0Submodule_iff_halfSpaceTrace_eq_zero hp, map_sub]
@@ -206,7 +206,7 @@ private theorem restrictL_mem_w1pVanishingOnSubmodule_of_ae_eq_zero (hp : p ≠ 
     linarith [hxK.2]
   -- The cutoff part is the restriction of `χ w`.
   have hχv := W1p.restrictL_contDiffSMul_mem_w1pVanishingOnSubmodule
-    (Omega := normalHalfSpace (E := E) a) hp hχ hM (fun x _ => hχM x) (fun x _ => hgradM x) hχK w
+    (Omega := normalHalfSpace (E := E) a) hp hχ (fun x _ => hχM x) (fun x _ => hgradM x) hχK w
   rw [W1p.restrictL_contDiffSMul] at hχv
   have hsub : v = (v - χv) + χv := (sub_add_cancel v χv).symm
   rw [hsub]

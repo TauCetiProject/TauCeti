@@ -47,10 +47,8 @@ coordinates.
 
 ## Main results
 
-* `TauCeti.QuaternionAlgebra.star_mem_of_isIntegral`: an integral element of a subalgebra has its
-  conjugate in the subalgebra.
 * `TauCeti.IntegralOrder.IsOrder.star_mem`: orders are stable under quaternion conjugation.
-* `TauCeti.IntegralOrder.IsOrder.two_mul_re_add_mul_imI_mem_range` and
+* `TauCeti.IntegralOrder.IsOrder.reducedTrace_mem_range` and
   `TauCeti.IntegralOrder.IsOrder.normForm_mem_range`: elements of an order have reduced trace and
   reduced norm in `R`.
 * `TauCeti.QuaternionAlgebra.isOrder_of_forall_mem_range`: a spanning subalgebra all of whose
@@ -92,30 +90,6 @@ namespace TauCeti.QuaternionAlgebra
 
 variable {R F : Type*} [CommRing R] [Field F] [Algebra R F] {c₁ c₂ c₃ : F}
 
-section IsOrder
-
-variable [IsFractionRing R F] [IsIntegrallyClosed R]
-
-/-- **Orders are stable under conjugation.** Let `R` be integrally closed with fraction field `F`.
-For an `R`-algebra structure compatible with `F`, if `x` lies in an `R`-subalgebra `Λ` of
-`ℍ[F,c₁,c₂,c₃]` and is integral over `R`, then so does `star x = trd(x) - x`, as the reduced
-trace of `x` lies in `R`. In particular every `R`-order is stable under conjugation, since its
-elements are integral
-(`TauCeti.IntegralOrder.IsOrder.star_mem`). -/
-theorem star_mem_of_isIntegral [alg : Algebra R ℍ[F,c₁,c₂,c₃]]
-    [tower : @IsScalarTower R F ℍ[F,c₁,c₂,c₃] _ _ alg.toSMul]
-    {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]} {x : ℍ[F,c₁,c₂,c₃]}
-    (hint : IsIntegral R x) (hx : x ∈ Λ) :
-    star x ∈ Λ := by
-  obtain ⟨⟨t, ht⟩, -⟩ := isIntegral_iff_mem_range.1 hint
-  have hstar : star x = algebraMap R ℍ[F,c₁,c₂,c₃] t - x := by
-    rw [IsScalarTower.algebraMap_apply R F, ht, coe_algebraMap, ← self_add_star',
-      add_sub_cancel_left]
-  rw [hstar]
-  exact Λ.sub_mem (Λ.algebraMap_mem t) hx
-
-end IsOrder
-
 end TauCeti.QuaternionAlgebra
 
 namespace TauCeti.IntegralOrder.IsOrder
@@ -134,9 +108,9 @@ theorem star_mem [alg : Algebra R ℍ[F,c₁,c₂,c₃]]
 variable {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]}
 
 /-- If `R` is integrally closed with fraction field `F`, every element of an `R`-order in
-`ℍ[F,c₁,c₂,c₃]` has reduced trace `2 x.re + c₂ x.imI` in `R`. -/
-theorem two_mul_re_add_mul_imI_mem_range (h : IsOrder F Λ) {x : ℍ[F,c₁,c₂,c₃]} (hx : x ∈ Λ) :
-    2 * x.re + c₂ * x.imI ∈ (algebraMap R F).range :=
+`ℍ[F,c₁,c₂,c₃]` has reduced trace `reducedTrace c₁ c₂ c₃ x` in `R`. -/
+theorem reducedTrace_mem_range (h : IsOrder F Λ) {x : ℍ[F,c₁,c₂,c₃]} (hx : x ∈ Λ) :
+    reducedTrace c₁ c₂ c₃ x ∈ (algebraMap R F).range :=
   (TauCeti.QuaternionAlgebra.isIntegral_iff_mem_range.1 (h.isIntegral hx)).1
 
 /-- If `R` is integrally closed with fraction field `F`, every element of an `R`-order in
@@ -158,11 +132,11 @@ variable [IsFractionRing R F] [IsIntegrallyClosed R] {Λ : Subalgebra R ℍ[F,c�
 /-- **Orders from the reduced trace and norm.** Let `R` be an integrally closed noetherian domain
 with fraction field `F` of characteristic zero, and let `ℍ[F,c₁,c₂,c₃]` have nonzero `j`-square and
 nonzero discriminant, so that it is simple. An `R`-subalgebra spanning `ℍ[F,c₁,c₂,c₃]` over `F`
-whose elements all have reduced trace `2 x.re + c₂ x.imI` and reduced norm `normForm c₁ c₂ c₃ x` in
-`R` is an `R`-order. -/
+whose elements all have reduced trace `reducedTrace c₁ c₂ c₃ x` and reduced norm
+`normForm c₁ c₂ c₃ x` in `R` is an `R`-order. -/
 theorem isOrder_of_forall_mem_range [IsNoetherianRing R] [CharZero F]
     (hc : c₃ * QuadraticAlgebra.discr c₁ c₂ ≠ 0)
-    (hint : ∀ x ∈ Λ, 2 * x.re + c₂ * x.imI ∈ (algebraMap R F).range ∧
+    (hint : ∀ x ∈ Λ, reducedTrace c₁ c₂ c₃ x ∈ (algebraMap R F).range ∧
       normForm c₁ c₂ c₃ x ∈ (algebraMap R F).range)
     (hspan : span F (Λ : Set ℍ[F,c₁,c₂,c₃]) = ⊤) : IsOrder F Λ :=
   isOrder_of_isIntegral
@@ -199,7 +173,7 @@ theorem isOrder_adjoin_iff [IsFractionRing R F] [IsIntegrallyClosed R] [IsNoethe
         span F (M : Set ℍ[F,c₁,c₂,c₃]) = ⊤ := by
   refine ⟨fun h => ⟨fun x hx => ?_, ?_⟩,
     fun h => isOrder_adjoin_of_reducedTrace_mem_range hc h.1 h.2⟩
-  · simpa [reducedTrace_apply] using h.two_mul_re_add_mul_imI_mem_range (Algebra.subset_adjoin hx)
+  · exact h.reducedTrace_mem_range (Algebra.subset_adjoin hx)
   · rw [← h.span_eq_top, ← Subalgebra.coe_toSubmodule, Algebra.adjoin_coe_eq_span,
       span_span_of_tower]
 
@@ -352,7 +326,8 @@ example {x : ℍ[ℚ,-1,-1]} (hx : x ∈ standardOrder ℤ (-1 : ℚ) 0 (-1)) :
 is integral over `ℤ`, although it does not lie in the Lipschitz order. -/
 example : IsIntegral ℤ (⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩ : ℍ[ℚ,-1,-1]) ∧
     (⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩ : ℍ[ℚ,-1,-1]) ∉ standardOrder ℤ (-1 : ℚ) 0 (-1) := by
-  refine ⟨isIntegral_iff_mem_range.2 ⟨⟨1, by norm_num⟩, ⟨1, ?_⟩⟩, omega_notMem_standardOrder⟩
+  refine ⟨isIntegral_iff_mem_range.2 ⟨⟨1, by norm_num [reducedTrace_apply]⟩, ⟨1, ?_⟩⟩,
+    omega_notMem_standardOrder⟩
   rw [normForm_apply_coordinates]
   norm_num
 

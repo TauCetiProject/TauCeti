@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.Data.Nat.Factors
 import TauCeti.AlgebraicGeometry.SpecialFiber.FinitePeriod
-import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
 /-!
 # Torsion in the kernel of reduction of group-scheme points

@@ -9,7 +9,8 @@ public import Mathlib.RingTheory.Length
 public import TauCeti.RingTheory.Derivation.Ideal
 public import TauCeti.RingTheory.Derivation.Localization
 public import TauCeti.RingTheory.Derivation.MinimalPrime
-import TauCeti.RingTheory.Artinian.Quotient
+import Mathlib.RingTheory.Spectrum.Prime.Noetherian
+import TauCeti.RingTheory.KrullDimension.Zero
 
 /-!
 # Prolongation of ideals along one derivation
@@ -24,6 +25,8 @@ the prime is already minimal. The same bound holds after localization at the pri
 
 For a component, the localized length is its intersection multiplicity;
 this gives the factor attached to a transverse direction in a zero estimate.
+
+Prolongation commutes with suprema of ideals.
 
 ## References
 
@@ -129,6 +132,18 @@ theorem prolongation_succ (D : Derivation R A A) (I : Ideal A) (N : ℕ) :
     rintro _ ⟨x, hx, rfl⟩
     exact D.apply_mem_prolongation_succ hx
 
+/-- Prolongation commutes with suprema of ideals. -/
+theorem prolongation_iSup (D : Derivation R A A) {ι : Sort*} (I : ι → Ideal A) (N : ℕ) :
+    D.prolongation (⨆ i, I i) N = ⨆ i, D.prolongation (I i) N := by
+  refine le_antisymm ((D.prolongation_le_iff _ _ N).mpr fun x hx ↦ ?_)
+    (iSup_le fun i ↦ D.prolongation_mono (le_iSup I i) le_rfl)
+  refine Submodule.iSup_induction _
+    (motive := fun x ↦ ∀ k ≤ N, D^[k] x ∈ ⨆ i, D.prolongation (I i) N) hx
+    (fun i x hx k hk ↦ Ideal.mem_iSup_of_mem i (D.iterate_mem_prolongation hx hk))
+    (fun k _ ↦ by rw [iterate_map_zero]; exact zero_mem _) fun x y hx hy k hk ↦ ?_
+  rw [iterate_map_add]
+  exact add_mem (hx k hk) (hy k hk)
+
 section Map
 
 variable {S B : Type*} [CommSemiring S] [CommSemiring B] [Algebra S B]
@@ -196,7 +211,7 @@ theorem add_one_le_length_quotient_of_prolongation_le (D : Derivation R A A) {I 
   have : IsArtinian A (A ⧸ I) := (isFiniteLength_iff_isNoetherian_isArtinian.mp this).2
   have : IsArtinianRing (A ⧸ I) := isArtinian_of_tower A inferInstance
   have hIp : I ≤ p := (D.le_prolongation I N).trans hN
-  have hp : p ∈ I.minimalPrimes := Ideal.mem_minimalPrimes_of_isArtinianRing_quotient hIp
+  have hp : p ∈ I.minimalPrimes := Ideal.mem_minimalPrimes_of_krullDimLE_zero_quotient hIp
   have hlt (k : ℕ) (hk : k < N) : D.prolongation I k < D.prolongation I (k + 1) :=
     D.prolongation_lt_succ_of_mem_minimalPrimes hp hchar hD
       ((D.prolongation_mono le_rfl (by omega)).trans hN)

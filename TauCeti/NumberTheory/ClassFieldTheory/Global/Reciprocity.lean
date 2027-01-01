@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.ClassFormation
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Invariant
 import Mathlib.GroupTheory.FiniteAbelian.Duality
 import TauCeti.FieldTheory.Galois.Abelian.Basic
 import TauCeti.GroupTheory.Abelianization.Basic
+import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Open
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
 # Finite global reciprocity
@@ -74,13 +77,17 @@ Artin symbol of `M/K` (`globalArtinMap_comp`).
   in `Gal(L/K)^ab` is the restriction of any representative of the absolute Artin symbol.
 * `TauCeti.ClassFieldTheory.globalArtinMap_comp`: the global Artin map is compatible with
   restriction to a Galois subextension.
+* `TauCeti.ClassFieldTheory.globalArtinMap_of_ideleClassExtension_eq_sum`: the cocycle
+  formula, which computes the global Artin symbol from a cocycle of the fundamental class.
 * `TauCeti.ClassFieldTheory.card_ideleClassNormQuotient`: the norm index theorem
   `[C_K : N_{L/K}(C_L)] = [L : K]` for a finite abelian extension.
 * `TauCeti.ClassFieldTheory.of_ideleClassArtinMap`,
   `TauCeti.ClassFieldTheory.globalArtinMap_eq_ofMul_ideleClassArtinMap`,
   `TauCeti.ClassFieldTheory.ker_ideleClassArtinMap`,
+  `TauCeti.ClassFieldTheory.isOpen_ker_ideleClassArtinMap`,
   `TauCeti.ClassFieldTheory.ideleClassArtinMap_surjective`: the global Artin map of an abelian
-  extension agrees with `globalArtinMap`, has kernel `N_{L/K}(C_L)`, and is surjective.
+  extension agrees with `globalArtinMap`, has kernel `N_{L/K}(C_L)`, which is open, and is
+  surjective.
 * `TauCeti.ClassFieldTheory.restrictNormalHom_comp_ideleClassArtinMap`,
   `TauCeti.ClassFieldTheory.restrictNormalHom_ideleClassArtinMap`,
   `TauCeti.ClassFieldTheory.algEquivRestrictNormalHom_comp_ideleClassArtinMap`,
@@ -256,6 +263,87 @@ theorem globalArtinMap_comp {M : Type*} [Field M] [NumberField M] [Algebra K M] 
 
 end Galois
 
+/-! ### The cocycle formula -/
+
+section Cocycle
+
+open _root_.IntermediateField GlobalNumberFields _root_.groupCohomology TauCeti.groupCohomology
+
+variable {K} {L : Type} [Field L] [NumberField L] [Algebra K L]
+
+/-- The cocycle formula for the Artin map of the layer `V ◁ G_K` whose fixed field `E` is
+identified with `L` by `φ`. -/
+private theorem artinMap_groundEquivOfOpenNormal_of_eq_sum
+    (V : OpenNormalSubgroup (AbsoluteGaloisGroup K))
+    {E : IntermediateField K (SeparableClosure K)} [NumberField E]
+    (hE : fixedField (NormalLayer.ofOpenNormal V).top.toSubgroup = E)
+    {e : (NormalLayer.ofOpenNormal V).Gal ≃* Gal(E/K)}
+    (he : ∀ (u : (NormalLayer.ofOpenNormal V).ground) (x : E),
+      ((e u x : E) : SeparableClosure K) = (u : AbsoluteGaloisGroup K) x)
+    (φ : L ≃ₐ[K] E) {a : cocycles₂ (ideleClassRep K L)}
+    (ha : ((NormalLayer.ofOpenNormal V).ideleClassCohomologyEquiv hE he 2).symm
+      (ideleClassCohomologyCongr φ 2 (H2π _ a)) = (globalClassFormation K).fundamentalClass _)
+    (g : Gal(L/K)) {c : IdeleClassGroup (𝓞 K) K}
+    (hc : (.ofMul (ideleClassExtension K L c) : ideleClassRep K L) = ∑ h, a (h, g)) :
+    (globalClassFormation K).artinMap (NormalLayer.ofOpenNormal V)
+      (NormalLayer.groundEquivOfOpenNormal (globalFormation K) V (globalGroundEquiv K (.ofMul c))) =
+      .ofMul (Group.Abelianization.of (e.symm (φ.autCongr g))) := by
+  have := Fintype.ofFinite (NormalLayer.ofOpenNormal V).Gal
+  rw [ideleClassCohomologyCongr_apply,
+    NormalLayer.ideleClassCohomologyEquiv_symm_apply, mapIso_hom, mapIso_hom, H2π_comp_map_apply,
+    H2π_comp_map_apply] at ha
+  rw [← LinearEquiv.apply_symm_apply
+    ((NormalLayer.ofOpenNormal V).groundLevelEquiv (globalFormation K))
+    (NormalLayer.groundEquivOfOpenNormal _ _ _)]
+  refine (globalClassFormation K).artinMap_groundLevelEquiv_of_eq_sum _ ha _ (Subtype.ext ?_)
+  rw [NormalLayer.groundLevelEquiv_symm_apply_coe, NormalLayer.groundEquivOfOpenNormal_apply_coe,
+    ← coe_ideleClassLevelEquiv_ideleClassExtension_eq_globalGroundEquiv hE]
+  -- The extension of `c` to `E` is `∑ h, φ (a (h, g))`.
+  -- The carrier of `ideleClassRep K L` is `Additive (IdeleClassGroup (𝓞 L) L)` by definition.
+  have hc' : Additive.ofMul (ideleClassExtension K L c) =
+      ∑ h, (a (h, g) : Additive (IdeleClassGroup (𝓞 L) L)) := hc
+  have hφ := ideleClassEquiv_ideleClassExtension K L (e := RingEquiv.refl K) (f := (φ : L ≃+* E))
+    (fun x ↦ φ.commutes x) c
+  rw [ideleClassEquiv_refl, MulEquiv.refl_apply] at hφ
+  have hsum : ideleClassLevelEquiv hE (.ofMul (ideleClassExtension K E c)) =
+      ∑ h, ideleClassLevelEquiv hE (.ofMul (ideleClassEquiv (φ : L ≃+* E)
+        (a (h, g) : Additive (IdeleClassGroup (𝓞 L) L)).toMul)) := by
+    rw [← hφ, ← map_sum]
+    exact congrArg (ideleClassLevelEquiv hE) <|
+      (congrArg (ideleClassEquiv (φ : L ≃+* E)).toAdditive hc').trans (map_sum _ _ _)
+  rw [hsum]
+  -- Reindexing along `φ` and `e` gives the sum of the values of the transported cocycle.
+  refine congrArg Subtype.val (Fintype.sum_equiv (φ.autCongr.trans e.symm).toEquiv _ _ fun h ↦ ?_)
+  rw [mapCocycles₂_apply, mapCocycles₂_apply]
+  simp only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, MulEquiv.trans_apply,
+    MulEquiv.symm_symm, MonoidHom.coe_ofClass, MulEquiv.apply_symm_apply,
+    MulEquiv.symm_apply_apply]
+  -- What remains is the evaluation of the two coefficient maps, `Rep.ofHom` of additive
+  -- equivalences, whose carriers `C_L` and `C_E` are written additively by definition.
+  rfl
+
+/-- **The cocycle formula for the global Artin map.** Let `a` be a `2`-cocycle of `Gal(L/K)` with
+values in `C_L` that represents the fundamental class, and let `g ∈ Gal(L/K)`. If the idele class
+`c` of `K` becomes `∑ h, a(h, g)` in `C_L`, written additively, then the global Artin symbol of `c`
+is the class of `g` in `Gal(L/K)^ab`. -/
+theorem globalArtinMap_of_ideleClassExtension_eq_sum [IsGalois K L] (ι : L →ₐ[K] SeparableClosure K)
+    {a : cocycles₂ (ideleClassRep K L)} (ha : H2π _ a = ideleClassFundamentalClass K L)
+    (g : Gal(L/K)) {c : IdeleClassGroup (𝓞 K) K}
+    (hc : (.ofMul (ideleClassExtension K L c) : ideleClassRep K L) = ∑ h, a (h, g)) :
+    globalArtinMap K L ι (.ofMul c) = .ofMul (Group.Abelianization.of g) := by
+  have := NumberField.of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
+  have h := congrArg (globalLayerCohomologyEquiv ι 2).symm ha
+  rw [← AlgHom.globalLayerCohomologyEquiv_fundamentalClass ι, AddEquiv.symm_apply_apply,
+    globalLayerCohomologyEquiv_symm_apply] at h
+  rw [globalArtinMap_apply, globalArtinEquiv_mk,
+    artinMap_groundEquivOfOpenNormal_of_eq_sum _ _ _ ι.equivFieldRange h g hc]
+  refine (MulEquiv.toAdditive_apply_apply _ _).trans (congrArg Additive.ofMul ?_)
+  rw [toMul_ofMul, Group.abelianizationCongr_of]
+  refine congrArg _ (ι.equivFieldRange.autCongr.injective ?_)
+  exact ((layerGalEquiv ι).trans ι.equivFieldRange.autCongr).apply_symm_apply _
+
+end Cocycle
+
 /-! ### The norm index of an abelian extension -/
 
 open scoped IsMulCommutative in
@@ -315,6 +403,13 @@ theorem ker_ideleClassArtinMap :
       toMul_eq_one]
   rw [MonoidHom.mem_ker, hc, globalArtinMap_eq_zero_iff]
 
+/-- **The global Artin map of an abelian extension has open kernel**, so every homomorphism out of
+`Gal(L/K)` pulls back to a continuous character of `C_K`. -/
+theorem isOpen_ker_ideleClassArtinMap :
+    IsOpen ((ideleClassArtinMap K L).ker : Set (IdeleClassGroup (𝓞 K) K)) := by
+  rw [ker_ideleClassArtinMap]
+  exact GlobalNumberFields.isOpen_range_ideleClassNormMap K L
+
 /-- **The global Artin map of an abelian extension is surjective.** -/
 theorem ideleClassArtinMap_surjective : Function.Surjective (ideleClassArtinMap K L) := by
   intro σ
@@ -340,7 +435,7 @@ theorem mem_range_ideleClassNormMap_fixedField_iff (H : Subgroup Gal(L/K))
   simp only [MonoidHom.coe_toAdditive, Function.comp_apply, toMul_ofMul,
     Group.Abelianization.map_of, ofMul_eq_zero,
     IntermediateField.restrictNormalHom_val,
-    abelianization_of_restrictNormalHom_fixedField_eq_one_iff]
+    Subgroup.abelianization_of_restrictNormalHom_fixedField_eq_one_iff]
 
 open _root_.IntermediateField GlobalNumberFields in
 /-- An idele class is a norm from an abelian extension exactly when it is a norm from

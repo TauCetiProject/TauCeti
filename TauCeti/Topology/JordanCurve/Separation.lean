@@ -61,6 +61,8 @@ The corollaries for a circle `Metric.sphere c r` of `ℂ` are the case the confo
   is the union of two closed arcs meeting exactly in two given points.
 * `TauCeti.IsJordanCurve.not_isPreconnected_sdiff_pair` — consequently two points always separate a
   Jordan curve.
+* `Set.not_isJordanCurve_of_linearOrder` — a linear order with a topology in which `≤` is
+  closed, such as the real line or the unit interval, contains no Jordan curve.
 * `TauCeti.isPathConnected_sphere_sdiff_singleton`,
   `TauCeti.exists_isPathConnected_union_eq_sphere_sdiff_pair` and
   `TauCeti.not_isPreconnected_sphere_sdiff_pair` — the three statements for a circle of `ℂ`, the
@@ -202,6 +204,28 @@ theorem IsJordanCurve.exists_isCompact_isConnected_union_eq_inter_eq_pair (h : I
   · rw [← image_union, Circle.range_path_union_range_path hzw, image_univ, range_jordanParam]
   · rw [← image_inter (jordanParam_injective e), Circle.range_path_inter_range_path hzw,
       image_pair, jordanParam_apply_apply, jordanParam_apply_apply]
+
+/-! ## Linear orders -/
+
+/-- **A linear order contains no Jordan curve.** This holds for every topology on the order in which
+the relation `≤` is closed, in particular for the order topology, and so for the real line and for
+its subspaces. -/
+theorem _root_.Set.not_isJordanCurve_of_linearOrder {α : Type*} [TopologicalSpace α]
+    [LinearOrder α] [OrderClosedTopology α] (C : Set α) : ¬ IsJordanCurve C := by
+  intro h
+  -- no point lies between two points of `C`, since removing it would disconnect `C`
+  have key {a b m : α} (ha : a ∈ C) (hb : b ∈ C) (ham : a < m) (hmb : m < b) : False :=
+    ((h.isPathConnected_sdiff_singleton m).isConnected.isPreconnected.Icc_subset
+      ⟨ha, ham.ne⟩ ⟨hb, hmb.ne'⟩ ⟨ham.le, hmb.le⟩).2 rfl
+  obtain ⟨p, hp, q, hq, hpq⟩ := (not_subsingleton_iff.1 h.not_subsingleton).exists_lt
+  obtain ⟨r, hr, hrpq⟩ : (C \ {p, q}).Nonempty := ne_empty_iff_nonempty.1 fun h0 ↦
+    h.not_isPreconnected_sdiff_pair hp hq hpq.ne (h0 ▸ isPreconnected_empty)
+  simp only [mem_insert_iff, mem_singleton_iff, not_or] at hrpq
+  rcases lt_or_gt_of_ne hrpq.1 with hrp | hpr
+  · exact key hr hq hrp hpq
+  rcases lt_or_gt_of_ne hrpq.2 with hrq | hqr
+  · exact key hp hq hpr hrq
+  · exact key hp hr hpq hqr
 
 /-! ## The circles of `ℂ` -/
 

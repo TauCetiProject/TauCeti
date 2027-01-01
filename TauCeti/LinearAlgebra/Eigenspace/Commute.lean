@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.LinearAlgebra.Submodule.Independent
 
 /-!
 # Eigenspaces of commuting endomorphisms
@@ -29,6 +30,11 @@ respects multiplication, and also the unit, of the family it is attached to.
   preserves the generalized eigenspaces of `p(f)`.
 * `Module.End.genEigenspace_inf_le_mul`: generalized eigenvalues of commuting endomorphisms
   multiply.
+* `Module.End.eigenspace_inf_le_mul`: eigenvalues of arbitrary endomorphisms multiply on common
+  eigenvectors.
+* `Commute.iSup_iSup_genEigenspace_inf_eq_top`: over a domain, if the generalized eigenspaces of
+  each of two commuting endomorphisms of a torsion-free module span, so do their pairwise
+  intersections.
 * `Module.End.map_mul_of_iInf_genEigenspace_ne_bot_of_commute`,
   `Module.End.map_one_of_iInf_genEigenspace_ne_bot`: an eigenvalue function with a nonzero
   simultaneous generalized eigenspace is multiplicative and unital.
@@ -79,6 +85,13 @@ theorem genEigenspace_inf_le_mul (f g : End R M) (μ ν : R) (k l : ℕ∞) (h :
   simpa only [zero_add] using (inf_le_inf hP (genEigenspace_le_smul g ν μ l)).trans
     (genEigenspace_inf_le_add _ _ 0 (μ * ν) k l hcomm)
 
+/-- **Eigenvalues multiply.** A common eigenvector of `f` and `g`, for the eigenvalues `μ` and `ν`,
+is an eigenvector of `f * g` for `μ * ν`. Here `f` and `g` need not commute. -/
+theorem eigenspace_inf_le_mul (f g : End R M) (μ ν : R) :
+    f.eigenspace μ ⊓ g.eigenspace ν ≤ (f * g).eigenspace (μ * ν) := fun x hx ↦ by
+  rw [Submodule.mem_inf, mem_eigenspace_iff, mem_eigenspace_iff] at hx
+  rw [mem_eigenspace_iff, mul_apply_eq_comp, hx.2, map_smul, hx.1, smul_smul, mul_comm]
+
 /-- Multiplication by a commuting, locally unipotent endomorphism preserves all maximal
 generalized eigenspaces. -/
 theorem _root_.Commute.maxGenEigenspace_mul {f g : End R M} (h : Commute f g)
@@ -98,6 +111,27 @@ theorem _root_.Commute.maxGenEigenspace_mul {f g : End R M} (h : Commute f g)
   simpa [maxGenEigenspace, hz] using genEigenspace_inf_le_add _ _ μ 0 ⊤ ⊤ hc
 
 variable [IsDomain R] [IsTorsionFree R M]
+
+/-- Let `f` and `g` be commuting endomorphisms of a torsion-free module over a domain. If the
+generalized eigenspaces of `f` with exponent `k` span, and those of `g` with exponent `l` span, then
+so do the intersections of one of the former and one of the latter. For `k = l = 1` these are the
+eigenspaces, for `k = l = ⊤` the maximal generalized eigenspaces. For the maximal generalized
+eigenspaces of a family of commuting endomorphisms of a finite-dimensional space see Mathlib's
+`Module.End.iSup_iInf_maxGenEigenspace_eq_top_of_iSup_maxGenEigenspace_eq_top_of_commute`. -/
+theorem _root_.Commute.iSup_iSup_genEigenspace_inf_eq_top {f g : End R M} (h : Commute f g)
+    {k l : ℕ∞} (hf : ⨆ μ, f.genEigenspace μ k = ⊤) (hg : ⨆ ν, g.genEigenspace ν l = ⊤) :
+    ⨆ μ, ⨆ ν, f.genEigenspace μ k ⊓ g.genEigenspace ν l = ⊤ := by
+  refine eq_top_iff.mpr (hf.ge.trans (iSup_mono fun μ v hv ↦ ?_))
+  obtain ⟨n, hn, hv⟩ := mem_genEigenspace.mp hv
+  -- `(f - μ) ^ n` preserves the independent generalized eigenspaces of `g`, so its kernel is
+  -- spanned by its intersections with them.
+  have hc : Commute g ((f - μ • 1) ^ n) :=
+    (h.symm.sub_right ((Commute.one_right g).smul_right μ)).pow_right n
+  rw [LinearMap.ker_eq_iSup_inf_of_map_le _ hg (g.independent_genEigenspace l) fun ν ↦
+    Submodule.map_le_iff_le_comap.mpr (mapsTo_genEigenspace_of_comm hc ν l)] at hv
+  have hle : LinearMap.ker ((f - μ • 1) ^ n) ≤ f.genEigenspace μ k := fun x hx ↦
+    mem_genEigenspace.mpr ⟨n, hn, hx⟩
+  exact iSup_mono (f := fun ν ↦ _ ⊓ g.genEigenspace ν l) (fun _ ↦ inf_le_inf_right _ hle) hv
 
 /-- If the simultaneous generalized eigenspace of a family of commuting endomorphisms, indexed
 multiplicatively, is nonzero, then the eigenvalue function is multiplicative. This is the

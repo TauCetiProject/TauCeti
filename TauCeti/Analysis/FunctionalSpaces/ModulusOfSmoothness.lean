@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
-import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Analysis.Normed.Group.AddCircle.Basic
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
@@ -76,6 +76,8 @@ across distinct translates. Rounding `a` up to an integer `m ≤ 1 + a` then giv
   the modulus itself, `ω_{r+k}(f, t)_p ≤ 2 ^ (k / ρ) ω_r(f, t)_p` and
   `ω_r(f, t)_p ≤ 2 ^ (r / ρ) ‖f‖_p`, where the factors `(2 ^ k) ^ ρ⁻¹` and `(2 ^ r) ^ ρ⁻¹` are
   `1` for `p = 0`.
+* `MeasureTheory.Measure.modulusOfSmoothness_ne_top`: the modulus is finite if
+  `‖f‖_p` is.
 * `MeasureTheory.Measure.modulusOfSmoothness_mul_rpow_min_le`: the dilation bound
   `ω_r(f, m t)_p ^ ρ ≤ m ^ r ω_r(f, t)_p ^ ρ` on a real normed space, from the general
   `MeasureTheory.Measure.modulusOfSmoothness_mul_rpow_min_le_of_forall_exists_nsmul_eq` and
@@ -264,12 +266,7 @@ theorem modulusOfSmoothness_of_nonpos (hr : r ≠ 0) (ht : t ≤ 0) :
     μ.modulusOfSmoothness p r f t = 0 := by
   refine le_antisymm (modulusOfSmoothness_le_iff.2 fun h hh ↦ ?_) bot_le
   obtain rfl : h = 0 := norm_le_zero_iff.1 (hh.trans ht)
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr
-  have hzero : Δ_[(0 : G)] f = 0 := by
-    ext x
-    simp [fwdDiff]
-  rw [Function.iterate_succ_apply, hzero,
-    Function.iterate_fixed (by ext; simp [fwdDiff]), eLpNorm_zero]
+  rw [TauCeti.fwdDiff_iter_zero_step f hr, eLpNorm_zero]
 
 /-- The modulus of order `0` at `t ≥ 0` is the `Lᵖ` seminorm of `f`. -/
 @[simp]
@@ -379,6 +376,13 @@ theorem modulusOfSmoothness_le_two_pow_rpow_inv_mul (r : ℕ) (t : ℝ) :
       exact le_top
   exact ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow (ENNReal.toReal_min_one_pos hp)
     (modulusOfSmoothness_rpow_min_le_two_pow_mul f r t)
+
+/-- The modulus of smoothness of a function with finite `Lᵖ` seminorm is finite, for a
+translation-invariant measure. -/
+theorem modulusOfSmoothness_ne_top (hf : eLpNorm f p μ ≠ ⊤) (r : ℕ) (t : ℝ) :
+    μ.modulusOfSmoothness p r f t ≠ ⊤ :=
+  ne_top_of_le_ne_top (ENNReal.mul_ne_top (by finiteness) hf)
+    (modulusOfSmoothness_le_two_pow_rpow_inv_mul f r t)
 
 variable (f) in
 /-- **The dilation bound** `ω_r(f, m t)_p ^ ρ ≤ m ^ r ω_r(f, t)_p ^ ρ`, `ρ = min 1 p`, for `p ≠ 0`,

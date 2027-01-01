@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+-- `Algebra.IsCentral` is a hypothesis of `reducedTrace_ne_zero`.
+public import Mathlib.Algebra.Central.Defs
 -- `Mathlib.Algebra.QuadraticAlgebra.Discriminant` supplies `QuadraticAlgebra.discr`, the
 -- discriminant `c₂ ^ 2 + 4 * c₁` of `X ^ 2 - c₂ * X - c₁`, which occurs in the Gram determinant.
 public import Mathlib.Algebra.QuadraticAlgebra.Discriminant
@@ -12,10 +14,12 @@ public import Mathlib.Algebra.QuadraticAlgebra.Discriminant
 -- about the dual lattice, `LinearMap.BilinForm.toMatrix` in those about the Gram matrix.
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 -- The norm form, whose polar form is related to the reduced trace pairing.
 public import TauCeti.Algebra.Quaternion.NormForm
 -- Used only in proofs.
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
 # The reduced trace pairing of a quaternion algebra
@@ -41,8 +45,8 @@ vanishes identically in characteristic two, while over a domain of characteristi
 trace pairing stays nondegenerate whenever `c₂ c₃ ≠ 0`. An algebra equivalence of quaternion
 algebras carries one reduced trace pairing to the other once `2` is regular
 (`QuaternionAlgebra.congr_reducedTraceForm`, also in `AlgEquiv.lean`). On a central simple
-quaternion algebra over a field of characteristic other than two, `reducedTrace` is the reduced
-trace of the central simple algebra (`TauCeti.Algebra.reducedTrace_quaternionAlgebra`, in
+quaternion algebra over a field, `reducedTrace` is the reduced trace of the central simple algebra
+(`TauCeti.Algebra.reducedTrace_quaternionAlgebra`, in
 `TauCeti/Algebra/CentralSimple/ReducedTrace.lean`).
 
 ## Main definitions
@@ -53,13 +57,19 @@ trace of the central simple algebra (`TauCeti.Algebra.reducedTrace_quaternionAlg
 ## Main results
 
 * `QuaternionAlgebra.coe_reducedTrace`: the reduced trace of `x` is `x + star x`.
+* `QuaternionAlgebra.reducedTrace_ne_zero`: the reduced trace of a central quaternion algebra over a
+  nontrivial ring is not the zero map, in any characteristic.
 * `QuaternionAlgebra.polar_normForm_eq_reducedTraceForm`: the polar form of the norm form is
   `(x, y) ↦ trd (x * star y)`.
+* `QuaternionAlgebra.normForm_one_add_smul`: the reduced norm of `1 + t x` in terms of the reduced
+  trace and the reduced norm of `x`.
 * `QuaternionAlgebra.toMatrix_reducedTraceForm` and
   `QuaternionAlgebra.toMatrix_reducedTraceForm_eq_diagonal`: the Gram matrix in the basis
   `1, i, j, k`, and its diagonal form `diag(2, 2a, 2b, -2ab)` for `ℍ[R,a,b]`.
 * `QuaternionAlgebra.det_toMatrix_reducedTraceForm`: the Gram determinant is
   `-(c₃ (c₂² + 4 c₁))²`.
+* `QuaternionAlgebra.isPerfPair_reducedTraceForm_iff`: the pairing is perfect exactly when
+  `c₃ (c₂² + 4 c₁)` is a unit.
 * `QuaternionAlgebra.nondegenerate_reducedTraceForm_iff`: over a domain, the pairing is
   nondegenerate exactly when `c₃ (c₂² + 4 c₁) ≠ 0`.
 * `QuaternionAlgebra.dualBasis_reducedTraceForm` and
@@ -120,6 +130,27 @@ theorem reducedTrace_mul_comm (x y : ℍ[R,c₁,c₂,c₃]) :
   simp only [reducedTrace_apply, re_mul, imI_mul]
   ring
 
+/-- The reduced norm of `1 + t x` is `1 + t trd(x) + t² nrd(x)`. -/
+theorem normForm_one_add_smul (t : R) (x : ℍ[R,c₁,c₂,c₃]) :
+    normForm c₁ c₂ c₃ (1 + t • x) =
+      1 + t * reducedTrace c₁ c₂ c₃ x + t ^ 2 * normForm c₁ c₂ c₃ x := by
+  simp only [reducedTrace_apply, normForm_apply_coordinates, re_add, imI_add, imJ_add, imK_add,
+    re_smul, imI_smul, imJ_smul, imK_smul, re_one, imI_one, imJ_one, imK_one, smul_eq_mul]
+  ring
+
+/-- The reduced trace of a central quaternion algebra over a nontrivial ring is not zero. If two is
+zero in the ring, it is `x ↦ c₂ * x.imI`, and the algebra is commutative when `c₂ = 0`. -/
+theorem reducedTrace_ne_zero [Nontrivial R] [Algebra.IsCentral R ℍ[R,c₁,c₂,c₃]] :
+    reducedTrace c₁ c₂ c₃ ≠ 0 := by
+  intro h
+  have h2 : (2 : R) = 0 := by simpa using LinearMap.congr_fun h 1
+  have hc : c₂ = 0 := by simpa [reducedTrace_apply] using LinearMap.congr_fun h ⟨0, 1, 0, 0⟩
+  have hneg (x : R) : -x = x := by linear_combination (-x) * h2
+  have hi : (⟨0, 1, 0, 0⟩ : ℍ[R,c₁,c₂,c₃]) ∈ Subalgebra.center R ℍ[R,c₁,c₂,c₃] :=
+    Subalgebra.mem_center_iff.2 fun x ↦ by ext <;> simp [hc, hneg]
+  obtain ⟨r, hr⟩ := Algebra.mem_bot.1 (Algebra.IsCentral.out hi)
+  simpa [algebraMap_eq] using congrArg imI hr
+
 /-- The **reduced trace pairing** `(x, y) ↦ trd (x * y)` of `ℍ[R,c₁,c₂,c₃]`. -/
 def reducedTraceForm : BilinForm R ℍ[R,c₁,c₂,c₃] :=
   (LinearMap.mul R ℍ[R,c₁,c₂,c₃]).compr₂ (reducedTrace c₁ c₂ c₃)
@@ -167,6 +198,17 @@ theorem nondegenerate_reducedTraceForm_iff [IsDomain R] :
     det_toMatrix_reducedTraceForm, neg_ne_zero, pow_ne_zero_iff two_ne_zero]
 
 end General
+
+/-- The reduced trace identifies a quaternion algebra with its dual precisely when
+the third parameter and the discriminant of the quadratic subalgebra are units. -/
+theorem isPerfPair_reducedTraceForm_iff {c₁ c₂ c₃ : R} :
+    (reducedTraceForm c₁ c₂ c₃).IsPerfPair ↔ IsUnit (c₃ * QuadraticAlgebra.discr c₁ c₂) := by
+  let v := basisOneIJK c₁ c₂ c₃
+  -- For a bilinear form, toMatrix is toMatrix₂ with the same basis in both slots.
+  have h : (reducedTraceForm c₁ c₂ c₃).IsPerfPair ↔
+      IsUnit (LinearMap.BilinForm.toMatrix v (reducedTraceForm c₁ c₂ c₃)).det :=
+    ⟨v.isUnit_det_of_isPerfPair v _, v.isPerfPair_of_isUnit_det v _⟩
+  rw [h, det_toMatrix_reducedTraceForm, IsUnit.neg_iff, isUnit_pow_iff two_ne_zero]
 
 section Symbol
 

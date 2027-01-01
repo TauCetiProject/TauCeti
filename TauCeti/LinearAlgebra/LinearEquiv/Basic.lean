@@ -41,7 +41,9 @@ Following the identification of equal submodules by an inclusion is the other in
 `Submodule.subtype_comp_ofEq`.
 Index-cast equivalences `LinearEquiv.cast` satisfy generic reflexive, symmetry, and composition
 laws (`LinearEquiv.cast_refl`, `LinearEquiv.cast_refl_apply`, `LinearEquiv.cast_symm`,
-`LinearEquiv.cast_trans`, `LinearEquiv.cast_cast`).
+`LinearEquiv.cast_trans`, `LinearEquiv.cast_cast`). They commute with families of linear maps
+(`LinearEquiv.map_cast`) and preserve membership in indexed submodules
+(`LinearEquiv.cast_mem_iff`).
 Linear maps intertwined by linear equivalences are simultaneously bijective
 (`LinearEquiv.bijective_iff_of_comp_eq`).
 Every vector is its image under a linear equivalence `e : M ≃ₗ[R] R` times the generator
@@ -164,6 +166,27 @@ theorem cast_cast {i j k : ι} (h₁ : i = j) (h₂ : j = k) (x : M i) :
 theorem cast_congr {i j : ι} (h₁ h₂ : i = j) (x : M i) :
     LinearEquiv.cast (R := R) (M := M) h₁ x = LinearEquiv.cast (R := R) (M := M) h₂ x := rfl
 
+/-- A family of linear maps commutes with transport along an equality of indices. -/
+theorem map_cast {N : ι → Type*} [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+    (g : ∀ i, M i →ₗ[R] N i) {i j : ι} (h : i = j) (x : M i) :
+    g j (LinearEquiv.cast (R := R) (M := M) h x) =
+      LinearEquiv.cast (R := R) (M := N) h (g i x) := by
+  subst j
+  rfl
+
+/-- Transport along an equality of indices preserves membership in a family of submodules. -/
+theorem cast_mem_iff (p : ∀ i, Submodule R (M i)) {i j : ι} (h : i = j) (x : M i) :
+    LinearEquiv.cast (R := R) (M := M) h x ∈ p j ↔ x ∈ p i := by
+  subst j
+  rfl
+
+/-- Casting along the image of an equality agrees with casting in the reindexed family. -/
+theorem cast_congrArg {κ : Type*} (f : κ → ι) {i j : κ} (h : i = j) (x : M (f i)) :
+    LinearEquiv.cast (R := R) (M := M) (congrArg f h) x =
+      LinearEquiv.cast (R := R) (M := fun a => M (f a)) h x := by
+  subst j
+  rfl
+
 end Cast
 
 section FunCongrLeftPerm
@@ -236,6 +259,19 @@ theorem conjAlgEquiv_toAlgHom_comp_eq_iff {R S A M₁ M₂ : Type*}
     simp [LinearEquiv.conjAlgEquiv_apply, h]
 
 /-- If two linear maps are intertwined by linear equivalences, `eR ∘ₗ g = f ∘ₗ eL`, then `f` is
+injective if and only if `g` is injective. -/
+theorem injective_iff_of_comp_eq {R M₁ M₂ M₃ M₄ : Type*} [Semiring R]
+    [AddCommMonoid M₁] [AddCommMonoid M₂] [AddCommMonoid M₃] [AddCommMonoid M₄]
+    [Module R M₁] [Module R M₂] [Module R M₃] [Module R M₄]
+    {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} (eL : M₂ ≃ₗ[R] M₁) (eR : M₄ ≃ₗ[R] M₃)
+    (h : eR.toLinearMap.comp g = f.comp eL.toLinearMap) :
+    Function.Injective f ↔ Function.Injective g := by
+  have hfn : ⇑eR ∘ ⇑g = ⇑f ∘ ⇑eL := by
+    rw [← coe_toLinearMap, ← coe_toLinearMap, ← LinearMap.coe_comp, ← LinearMap.coe_comp, h]
+  rw [← Function.Injective.of_comp_iff eR.injective g, hfn,
+    Function.Injective.of_comp_iff' f eL.bijective]
+
+/-- If two linear maps are intertwined by linear equivalences, `eR ∘ₗ g = f ∘ₗ eL`, then `f` is
 bijective if and only if `g` is bijective. -/
 theorem bijective_iff_of_comp_eq {R M₁ M₂ M₃ M₄ : Type*} [Semiring R]
     [AddCommMonoid M₁] [AddCommMonoid M₂] [AddCommMonoid M₃] [AddCommMonoid M₄]
@@ -271,11 +307,11 @@ end Submodule
 
 namespace LinearMap
 
-section Conjugate
+section ConjugateKernel
 
-variable {R M N M' N' : Type*} [Ring R]
-variable [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-variable [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N']
+variable {R M N M' N' : Type*} [Semiring R]
+variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+variable [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
 variable {f : M →ₗ[R] N} {g : M' →ₗ[R] N'}
 
 /-- Linear maps conjugate under linear equivalences, `e' ∘ f = g ∘ e`, have linearly equivalent
@@ -292,6 +328,28 @@ lemma coe_kerEquivOfComp_apply (e : M ≃ₗ[R] M') (e' : N ≃ₗ[R] N')
     (kerEquivOfComp e e' h x : M') = e x := by
   rfl
 
+@[simp]
+lemma coe_kerEquivOfComp_symm_apply (e : M ≃ₗ[R] M') (e' : N ≃ₗ[R] N')
+    (h : (e' : N →ₗ[R] N') ∘ₗ f = g ∘ₗ (e : M →ₗ[R] M')) (x : g.ker) :
+    ((kerEquivOfComp e e' h).symm x : M) = e.symm x := by
+  apply e.injective
+  calc
+    e ((kerEquivOfComp e e' h).symm x : M) =
+        ((kerEquivOfComp e e' h) ((kerEquivOfComp e e' h).symm x) : M') :=
+      (coe_kerEquivOfComp_apply e e' h _).symm
+    _ = (x : M') := congrArg (fun y : g.ker => (y : M'))
+      ((kerEquivOfComp e e' h).apply_symm_apply x)
+    _ = e (e.symm x) := (e.apply_symm_apply x).symm
+
+end ConjugateKernel
+
+section Conjugate
+
+variable {R M N M' N' : Type*} [Ring R]
+variable [AddCommMonoid M] [Module R M] [AddCommGroup N] [Module R N]
+variable [AddCommMonoid M'] [Module R M'] [AddCommGroup N'] [Module R N']
+variable {f : M →ₗ[R] N} {g : M' →ₗ[R] N'}
+
 /-- Linear maps conjugate under linear equivalences, `e' ∘ f = g ∘ e`, have linearly equivalent
 cokernels, through `e'`. -/
 def cokerEquivOfComp (e : M ≃ₗ[R] M') (e' : N ≃ₗ[R] N')
@@ -304,6 +362,13 @@ lemma cokerEquivOfComp_mk (e : M ≃ₗ[R] M') (e' : N ≃ₗ[R] N')
     (h : (e' : N →ₗ[R] N') ∘ₗ f = g ∘ₗ (e : M →ₗ[R] M')) (y : N) :
     cokerEquivOfComp e e' h (Submodule.Quotient.mk y) = Submodule.Quotient.mk (e' y) := by
   rfl
+
+@[simp]
+lemma cokerEquivOfComp_symm_mk (e : M ≃ₗ[R] M') (e' : N ≃ₗ[R] N')
+    (h : (e' : N →ₗ[R] N') ∘ₗ f = g ∘ₗ (e : M →ₗ[R] M')) (y : N') :
+    (cokerEquivOfComp e e' h).symm (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (e'.symm y) := by
+  rw [LinearEquiv.symm_apply_eq, cokerEquivOfComp_mk, e'.apply_symm_apply]
 
 end Conjugate
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.WittVector.Frobenius
 public import TauCeti.RingTheory.WittVector.Ramified.PTypical
 import Mathlib.RingTheory.MvPolynomial.Tower
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
 import TauCeti.RingTheory.Polynomial.AdicEvaluation
@@ -51,7 +52,19 @@ diagonal of Fargues and Fontaine.
   `x_0 ^ q + π x_1`.
 * `TauCeti.RamifiedWittVector.coeff_frobenius_of_algebraMap_eq_zero`: if `π` maps to `0` in `A`,
   then `F` raises each coordinate to the `q`-th power.
+* `TauCeti.RamifiedWittVector.frobenius_eq_self_iff`: if `π` maps to `0` in `A`, the vectors fixed
+  by `F` are those whose coordinates satisfy `a ^ q = a`.
+* `TauCeti.RamifiedWittVector.frobenius_eq_id_iff`: `F` is the identity exactly when
+  `a ^ q = a` for all `a : A`.
+* `TauCeti.RamifiedWittVector.frobenius_bijective`: if `π` maps to `0` in `A` and `A` is perfect,
+  `F` is bijective.
+* `TauCeti.RamifiedWittVector.coeff_frobenius_pow_of_algebraMap_eq_zero`: the same for the
+  iterates, `F^m` raises each coordinate to the `q ^ m`-th power.
+* `TauCeti.RamifiedWittVector.frobenius_surjective`: if `π` maps to `0` in `A` and every element
+  of `A` is a `q`-th power, then `F` is surjective.
 * `TauCeti.RamifiedWittVector.dvd_frobenius_sub_pow`: `π ∣ F x - x ^ q` in `W_π(A)`.
+* `TauCeti.RamifiedWittVector.exists_eq_pow_add_algebraMap_mul`: if `π` maps to `0` in `A` and
+  every element of `A` is a `q`-th power, every element of `W_π(A)` is a `q`-th power modulo `π`.
 * `TauCeti.RamifiedWittVector.ringEquivWittVector_frobenius`: for `π = q = p` the Frobenius is
   Mathlib's `p`-typical `WittVector.frobenius`.
 
@@ -67,7 +80,7 @@ public section
 
 namespace TauCeti
 
-open IsLocalRing MvPolynomial
+open _root_.IsLocalRing MvPolynomial
 
 namespace RamifiedWittVector
 
@@ -171,7 +184,7 @@ theorem map_frobenius_pow (f : A →ₐ[O] B) (n : ℕ) (x : W A) :
 @[simp]
 theorem coeff_zero_frobenius (x : W A) :
     (frobenius x).coeff 0 = x.coeff 0 ^ q + algebraMap O A π * x.coeff 1 := by
-  rw [← ghostComponent_zero, ghostComponent_frobenius, ghostComponent_apply, ramifiedGhost_one]
+  rw [← ghostComponent_zero, ghostComponent_frobenius, ghostComponent_one]
 
 /-- If `π` maps to `0` in `A`, for instance for a perfect `𝔽_q`-algebra, the Frobenius raises
 every coordinate to its `q`-th power. -/
@@ -180,6 +193,59 @@ theorem coeff_frobenius_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (x :
   obtain ⟨g, hg⟩ := C_dvd_frobeniusPoly_sub_pow (π := π) n
   rw [coeff_frobenius_eq_aeval, sub_eq_iff_eq_add'.1 hg]
   simp [hπ]
+
+/-- If `π` maps to `0` in `A`, the Frobenius fixes a ramified Witt vector exactly when all its
+coordinates are solutions of `a ^ q = a`. -/
+theorem frobenius_eq_self_iff (hπ : algebraMap O A π = 0) {x : W A} :
+    frobenius x = x ↔ ∀ n, x.coeff n ^ q = x.coeff n := by
+  simp only [RamifiedWittVector.ext_iff, funext_iff, coeff_frobenius_of_algebraMap_eq_zero hπ]
+
+/-- The Frobenius of `W_π(A)` is the identity exactly when every element of `A` is a solution of
+`a ^ q = a`. Both conditions imply that `π` maps to `0` in `A`. -/
+theorem frobenius_eq_id_iff :
+    (frobenius : W A →ₐ[O] W A) = AlgHom.id O (W A) ↔ ∀ a : A, a ^ q = a := by
+  refine ⟨fun h a ↦ ?_, fun h ↦ AlgHom.ext fun x ↦ (frobenius_eq_self_iff ?_).2 fun n ↦ h _⟩
+  · simpa using congrArg (coeff · 0) (DFunLike.congr_fun h (mk (Pi.single 0 a)))
+  -- The image of `π` is a solution of `a ^ q = a`, and `1 - π ^ (q - 1)` is a unit of `O`.
+  · have hq : 1 < q := Finite.one_lt_card
+    have hπ : π ∈ maximalIdeal O :=
+      (Fact.out : maximalIdeal O = Ideal.span {π}) ▸ Ideal.mem_span_singleton_self π
+    have hu := IsLocalRing.isUnit_one_sub_pow_of_mem_maximalIdeal hπ (Nat.sub_pos_of_lt hq).ne'
+    refine (hu.map (algebraMap O A)).mul_left_eq_zero.1 ?_
+    simp [mul_sub, mul_pow_sub_one (Nat.ne_zero_of_lt hq), h]
+
+/-- If `π` maps to `0` in `A` and `A` is perfect, the Frobenius of `W_π(A)` is bijective. -/
+theorem frobenius_bijective [PerfectRing A q] (hπ : algebraMap O A π = 0) :
+    Function.Bijective (frobenius : W A → W A) := by
+  have hq : Function.Bijective fun a : A ↦ a ^ q := PerfectRing.bijective_frobenius
+  refine ⟨fun x y h ↦ ?_, fun y ↦ ?_⟩
+  · ext n
+    exact hq.injective <| by
+      simpa [coeff_frobenius_of_algebraMap_eq_zero hπ] using congrArg (fun z : W A ↦ z.coeff n) h
+  · choose b hb using fun n ↦ hq.surjective (y.coeff n)
+    refine ⟨mk b, ?_⟩
+    ext n
+    simpa [coeff_frobenius_of_algebraMap_eq_zero hπ] using hb n
+
+/-- On residue algebras each power of Frobenius acts coordinatewise. -/
+theorem coeff_frobenius_pow_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0)
+    (n : ℕ) (x : W A) (i : ℕ) : ((frobenius ^ n) x).coeff i = x.coeff i ^ q ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', AlgHom.mul_apply, coeff_frobenius_of_algebraMap_eq_zero hπ, ih, pow_succ,
+      pow_mul]
+
+/-- If `π` maps to `0` in `A` and every element of `A` is a `q`-th power, then the Frobenius of
+`W_π(A)` is surjective. -/
+theorem frobenius_surjective (hπ : algebraMap O A π = 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ q) :
+    Function.Surjective (frobenius : W A → W A) := fun x ↦ by
+  choose r hr using hA
+  refine ⟨mk fun n ↦ r (x.coeff n), ?_⟩
+  ext n
+  rw [coeff_frobenius_of_algebraMap_eq_zero hπ, coeff_mk]
+  exact hr _
 
 /-- Over the universal algebra, `F X - X ^ q` is divisible by `π`. The ghost components of the
 quotient are `(w_{n+1}(X) - w_n(X) ^ q) / π`, which satisfy Dwork's congruences. -/
@@ -226,6 +292,15 @@ theorem dvd_frobenius_sub_pow (x : W A) : algebraMap O (W A) π ∣ frobenius x 
   have hx : map ev (mk X) = x := by ext n; simp [ev]
   refine ⟨map ev z, ?_⟩
   rw [← hx, ← map_frobenius, ← map_pow, ← map_sub, hz, map_mul, AlgHom.commutes]
+
+/-- If `π` vanishes in `A` and every element of `A` is a `q`-th power, then every ramified Witt
+vector over `A` is a `q`-th power modulo `π`. -/
+theorem exists_eq_pow_add_algebraMap_mul (hπ : algebraMap O A π = 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ q) (x : W A) :
+    ∃ y z : W A, x = y ^ q + algebraMap O (W A) π * z := by
+  obtain ⟨y, hy⟩ := frobenius_surjective hπ hA x
+  obtain ⟨z, hz⟩ := dvd_frobenius_sub_pow y
+  exact ⟨y, z, by rw [← hz, hy, add_sub_cancel]⟩
 
 end RamifiedWittVector
 

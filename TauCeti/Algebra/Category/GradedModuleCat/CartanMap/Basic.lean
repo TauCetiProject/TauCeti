@@ -191,11 +191,12 @@ instance [Module.Finite k A] (M : (gradedFiniteProjectiveModules 𝒜).FullSubca
     Module.Finite k M.obj :=
   Module.Finite.trans A M.obj
 
-instance : (gradedFiniteModules 𝒜).IsClosedUnderIsomorphisms where
-  of_iso {M N} e hM := by
-    let _ : Module.Finite A ↑((GradedModuleCat.toModuleCat (𝒜 := 𝒜)).obj M) := hM
-    exact Module.Finite.equiv
-      (((GradedModuleCat.toModuleCat (𝒜 := 𝒜)).mapIso e).toLinearEquiv)
+/-- A graded quotient of a finitely generated graded module is finitely generated. -/
+instance : (gradedFiniteModules 𝒜).IsClosedUnderQuotients where
+  prop_of_epi {M N} f _ hM := by
+    have := gradedFiniteModules_iff.1 hM
+    exact gradedFiniteModules_iff.2
+      (Module.Finite.of_surjective f.hom ((GradedModuleCat.epi_iff_surjective f).1 inferInstance))
 
 /-- A retract of a finite graded projective is a finite graded projective: its underlying module is
 a direct summand of a finitely generated projective module. -/
@@ -661,6 +662,10 @@ theorem laurentK0_projective_of_shiftObj
     (gradedFiniteProjectiveModulesExactStructure 𝒜)
     (fun hM d => gradedFiniteProjectiveModules_shiftObj hM d)
     gradedFiniteProjectiveModulesExactStructureShiftFunctorCompιIso P d
+
+/-- Finite graded projectives admit finite biproducts. -/
+instance : HasFiniteBiproducts (gradedFiniteProjectiveModules 𝒜).FullSubcategory :=
+  hasFiniteBiproducts_of_hasBinaryBiproducts
 
 /-! ### Classes of finite direct sums -/
 

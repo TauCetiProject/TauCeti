@@ -18,8 +18,9 @@ The proof uses the geometric definition, so it works in arbitrary characteristic
 
 First, the determinant localization defining `O(GL_n)` is smooth and geometrically connected.
 For the normal-subgroup condition, work over an algebraically closed field and let `I` cut out a
-normal smooth unipotent closed subgroup. The simple standard `GL_n`-comodule is completely
-reducible, so the general normal-unipotent elimination theorem makes the subgroup act trivially.
+normal smooth unipotent closed subgroup. The standard `GL_n`-comodule is completely reducible: it is
+simple for `n ≥ 1` and zero for `n = 0`. So the general normal-unipotent elimination theorem makes
+the subgroup act trivially.
 Faithfulness of the standard representation then identifies `I` with the augmentation ideal.
 
 The final theorem transports this argument across the canonical identification
@@ -32,6 +33,9 @@ The final theorem transports this argument across the canonical identification
   unipotent closed subgroup of `GL_n` over an algebraically closed field is trivial.
 * `TauCeti.GeneralLinear.reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra`:
   **`GL_n` is reductive.**
+* `TauCeti.GeneralLinear.reductiveCoordinateHopfAlgebra`: `GL_n` as an object of the category of
+  reductive groups in coordinates. The definition is exposed, so that its underlying Hopf algebra
+  is `TauCeti.GeneralLinear.coordinateHopfAlgebra k n` by definition.
 
 ## References
 
@@ -99,6 +103,24 @@ theorem reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra
   intro I hI hU
   exact eq_augmentation_of_isNormal_of_smoothUnipotent
     (AlgebraicClosure k) n I hI hU
+
+/-- The coordinate Hopf algebra of `GLₙ` over a field, as an object of the category of reductive
+groups in coordinates. -/
+-- Constructions on the bundled object are compared with morphisms out of `coordinateHopfAlgebra`.
+@[expose]
+def reductiveCoordinateHopfAlgebra (k : Type u) [Field k] (n : ℕ) :
+    ReductiveCommHopfAlgCat k where
+  obj := ⟨coordinateHopfAlgebra k n, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩
+  property := by
+    have h := reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k n
+    rw [finiteTypeCoordinateHopfAlgebra_eq_of] at h
+    exact h
+
+/-- The Hopf algebra underlying `reductiveCoordinateHopfAlgebra` is `coordinateHopfAlgebra`. -/
+@[simp]
+theorem reductiveCoordinateHopfAlgebra_obj_obj (k : Type u) [Field k] (n : ℕ) :
+    (reductiveCoordinateHopfAlgebra k n).obj.obj = coordinateHopfAlgebra k n :=
+  rfl
 
 end
 

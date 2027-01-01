@@ -45,6 +45,11 @@ This is the analogue, for complexes of modules over a commutative ring, of
 
 ## Main results
 
+* `HomologicalComplex.le_annihilator_homology_moduleCatQuotSMulTop_iff`: an ideal `I` kills the
+  homology of `K / r K` iff it multiplies the cycles into the boundaries of the induced maps.
+* `HomologicalComplex.homologyπ_moduleCatQuotSMulTop_eq_zero_iff`: the class in the homology of
+  `K / r K` of a cycle that is the reduction of `w` vanishes iff `w` is a boundary plus a multiple
+  of `r`.
 * `HomologicalComplex.moduleCatQuotSMulTopShortComplex_shortExact`: it is short exact when the
   terms of `K` have no `r₂`-torsion.
 * `HomologicalComplex.shortExact_smul_id_extendRestrictScalarsAdj_mk_unit_app`: when `r` acts
@@ -63,9 +68,11 @@ namespace HomologicalComplex
 variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
   (K : HomologicalComplex (ModuleCat.{v} R) c) (r : R)
 
+-- Exposed, so that in other modules the terms and differentials of `K / r K` are by definition
+-- the quotients `QuotSMulTop r (K.X i)` and the maps induced on them.
 /-- The reduction `K / r K` of a complex of `R`-modules modulo `r ∈ R`: its terms are
 `QuotSMulTop r (K.X i) = K.X i ⧸ r K.X i`, with the differential induced by that of `K`. -/
-noncomputable def moduleCatQuotSMulTop : HomologicalComplex (ModuleCat.{v} R) c where
+@[expose] noncomputable def moduleCatQuotSMulTop : HomologicalComplex (ModuleCat.{v} R) c where
   X i := ModuleCat.of R (QuotSMulTop r (K.X i))
   d i j := ModuleCat.ofHom (QuotSMulTop.map r (K.d i j).hom)
   shape i j h := by
@@ -83,6 +90,27 @@ noncomputable def moduleCatToQuotSMulTop : K ⟶ K.moduleCatQuotSMulTop r where
     exact (QuotSMulTop.map_apply_mk _ _ x).symm
 
 variable {K r}
+
+/-- The differential of `K / r K` is the map induced on the quotients `QuotSMulTop r` by that of
+`K`. -/
+lemma moduleCatQuotSMulTop_d (i j : ι) :
+    (K.moduleCatQuotSMulTop r).d i j = ModuleCat.ofHom (QuotSMulTop.map r (K.d i j).hom) :=
+  (rfl)
+
+variable (K r) in
+/-- An ideal `I` kills the homology in degree `i` of `K / r K` iff it multiplies the cycles into
+the boundaries of the maps induced on the quotients `QuotSMulTop r`. -/
+theorem le_annihilator_homology_moduleCatQuotSMulTop_iff (I : Ideal R) (i : ι) :
+    I ≤ Module.annihilator R ((K.moduleCatQuotSMulTop r).homology i) ↔
+      I • LinearMap.ker (QuotSMulTop.map r (K.d i (c.next i)).hom) ≤
+        LinearMap.range (QuotSMulTop.map r (K.d (c.prev i) i).hom) := by
+  rw [le_annihilator_homology_iff, K.moduleCatQuotSMulTop_d, K.moduleCatQuotSMulTop_d]
+  rfl
+
+/-- The projection `K ⟶ K / r K` sends `x` to its class in `QuotSMulTop r (K.X i)`. -/
+lemma moduleCatToQuotSMulTop_f_apply {i : ι} (x : K.X i) :
+    (K.moduleCatToQuotSMulTop r).f i x = Submodule.Quotient.mk x :=
+  (rfl)
 
 /-- The differential of `K / r K` on the class of `x` is the class of `d x`. -/
 @[simp]
@@ -117,6 +145,15 @@ lemma smul_moduleCatToQuotSMulTop_f_apply {i : ι} (x : K.X i) :
   rw [← map_smul, moduleCatToQuotSMulTop_f_apply_eq_zero_iff]
   exact ⟨x, rfl⟩
 
+/-- If `s` acts injectively on `K.X i / r K.X i`, then an element of `K.X i` that `s` carries to a
+multiple of `r` is a multiple of `r`. -/
+lemma exists_smul_eq_of_smul_eq_smul {i : ι} {s : R}
+    (h : IsSMulRegular ((K.moduleCatQuotSMulTop r).X i) s) {x y : K.X i} (hxy : s • x = r • y) :
+    ∃ z, r • z = x :=
+  moduleCatToQuotSMulTop_f_apply_eq_zero_iff.1 <| h <| by
+    simp only [← map_smul, hxy, smul_zero]
+    rw [map_smul, smul_moduleCatToQuotSMulTop_f_apply]
+
 /-- Chain maps out of `K / r K` are determined by their composites with the projection. -/
 lemma moduleCatQuotSMulTop_hom_ext {L : HomologicalComplex (ModuleCat.{v} R) c}
     {φ ψ : K.moduleCatQuotSMulTop r ⟶ L}
@@ -135,6 +172,19 @@ lemma exists_moduleCatToQuotSMulTop_eq_iCycles {n : ι} (m : ι)
     ((K.moduleCatQuotSMulTop r).iCycles n z)
   refine ⟨w, hw, moduleCatToQuotSMulTop_f_apply_eq_zero_iff.1 ?_⟩
   rw [← moduleCatQuotSMulTop_d_moduleCatToQuotSMulTop_f_apply, hw, moduleCat_d_iCycles_apply]
+
+/-- If the cycle `z` of `K / r K` is the reduction of `w`, then the homology class of `z` vanishes
+iff `w` is congruent to a boundary modulo `r`: `r • b = w - d a` for some `a` and `b`. -/
+lemma homologyπ_moduleCatQuotSMulTop_eq_zero_iff {m n : ι} (hm : c.prev n = m) {w : K.X n}
+    {z : (K.moduleCatQuotSMulTop r).cycles n}
+    (hw : (K.moduleCatToQuotSMulTop r).f n w = (K.moduleCatQuotSMulTop r).iCycles n z) :
+    (K.moduleCatQuotSMulTop r).homologyπ n z = 0 ↔
+      ∃ (a : K.X m) (b : K.X n), r • b = w - K.d m n a := by
+  rw [moduleCat_homologyπ_eq_zero_iff_exists_d_eq _ hm,
+    (K.moduleCatToQuotSMulTop_f_surjective r m).exists]
+  refine exists_congr fun a ↦ ?_
+  rw [moduleCatQuotSMulTop_d_moduleCatToQuotSMulTop_f_apply, ← hw, eq_comm,
+    moduleCatToQuotSMulTop_f_apply_eq_iff]
 
 section Desc
 

@@ -21,12 +21,15 @@ precomposition with an affine or linear map, and partial minimization `y ↦ ⨅
 * `TauCeti.convex_epigraph_of_tendsto` preserves convexity of the epigraph under pointwise limits.
 * `TauCeti.convex_epigraph_add`: the sum of two convex functions, one of which is never `⊥`, is
   convex.
+* `Convex.convex_epigraph_add_const`: adding a constant, finite or not, preserves convexity.
 * `TauCeti.convex_epigraph_comp_linearMap`: precomposition with a linear map preserves
   convexity.
 * `TauCeti.convex_epigraph_comp_affineMap`: precomposition with an affine map preserves
   convexity.
 * `TauCeti.convex_epigraph_iInf_prod`: partial minimization of a jointly convex function is
   convex.
+* `Convex.convex_epigraph_iInf_add_comp_add`: the value function `y ↦ ⨅ x, f x + g (A x + y)`
+  of a perturbed problem is convex.
 
 ## References
 
@@ -110,6 +113,33 @@ theorem convex_epigraph_add [AddCommGroup E] [Module ℝ E] {f g : E → EReal}
       norm_cast
       nlinarith
 
+/-- Adding a constant, possibly infinite, to a function with convex real epigraph gives a function
+with convex real epigraph. -/
+theorem _root_.Convex.convex_epigraph_add_const [AddCommMonoid E] [SMul ℝ E] {f : E → EReal}
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (c : EReal) :
+    Convex ℝ {p : E × ℝ | f p.1 + c ≤ p.2} := by
+  refine (convex_epigraph_iff (f := fun x ↦ f x + c)).2 fun x y r s hx hy a b ha hb hab ↦ ?_
+  induction c with
+  | bot => simp
+  | coe c =>
+    have hshift (v : E) (t : ℝ) : f v + c ≤ t ↔ f v ≤ ((t - c : ℝ) : EReal) := by
+      rw [EReal.coe_sub, EReal.le_sub_iff_add_le (by simp) (by simp)]
+    rw [hshift] at hx hy ⊢
+    refine (convex_epigraph_iff.1 hf hx hy ha hb hab).trans_eq (congrArg _ ?_)
+    linear_combination -c * hab
+  | top =>
+    -- Both endpoint values are `⊥`, so `f` lies below every real at the combination.
+    have hbot {v : E} {t : ℝ} (h : f v + ⊤ ≤ t) : f v = ⊥ := by
+      by_contra hv
+      rw [EReal.add_top_of_ne_bot hv] at h
+      exact EReal.coe_ne_top t (top_le_iff.1 h)
+    have hcomb : f (a • x + b • y) = ⊥ := (EReal.eq_bot_iff_forall_lt _).2 fun t ↦ by
+      refine (convex_epigraph_iff.1 hf (r := t - 1) (s := t - 1) (hbot hx ▸ bot_le)
+        (hbot hy ▸ bot_le) ha hb hab).trans_lt (EReal.coe_lt_coe_iff.2 ?_)
+      rw [← add_mul, hab]
+      linarith
+    simp [hcomb]
+
 /-- Precomposing a function with convex real epigraph with an affine map gives a function with
 convex real epigraph. -/
 theorem convex_epigraph_comp_affineMap [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
@@ -145,5 +175,27 @@ theorem convex_epigraph_iInf_prod {h : E × F → EReal}
     _ = ((a * r₁ + b * r₂ : ℝ) : EReal) + ε := by
       rw [← EReal.coe_add, EReal.coe_eq_coe_iff]
       linear_combination ε * hab
+
+/-- **The value function of a perturbed problem is convex.** If `f : E → EReal` and `g : F → EReal`
+have convex real epigraphs, then for every linear `A : E →ₗ[ℝ] F` the value function
+`y ↦ ⨅ x, f x + g (A x + y)` has convex real epigraph. -/
+theorem _root_.Convex.convex_epigraph_iInf_add_comp_add {E F : Type*} [AddCommGroup E] [Module ℝ E]
+    [AddCommGroup F] [Module ℝ F] {f : E → EReal} {g : F → EReal}
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hg : Convex ℝ {p : F × ℝ | g p.1 ≤ p.2})
+    (A : E →ₗ[ℝ] F) : Convex ℝ {q : F × ℝ | ⨅ x, f x + g (A x + q.1) ≤ q.2} := by
+  -- If `f` takes the value `⊥`, the value function is identically `⊥`.
+  by_cases hbf : ∃ x, f x = ⊥
+  · obtain ⟨x, hx⟩ := hbf
+    have h : {q : F × ℝ | ⨅ x, f x + g (A x + q.1) ≤ q.2} = univ := by
+      refine eq_univ_of_forall fun q ↦ ?_
+      rw [mem_ofPred_eq]
+      exact iInf_le_of_le x (by simp [hx])
+    exact h ▸ convex_univ
+  push Not at hbf
+  have h := convex_epigraph_iInf_prod (h := fun q : E × F ↦ g (A q.1 + q.2) + f q.1) <|
+    convex_epigraph_add (f := fun q : E × F ↦ g (A q.1 + q.2)) (g := fun q ↦ f q.1)
+      (convex_epigraph_comp_linearMap hg (A.coprod LinearMap.id))
+      (convex_epigraph_comp_linearMap hf (LinearMap.fst ℝ E F)) fun _ ↦ hbf _
+  simpa only [add_comm (g _)] using h
 
 end TauCeti

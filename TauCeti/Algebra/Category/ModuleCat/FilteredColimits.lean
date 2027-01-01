@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
+public import Mathlib.RingTheory.Ideal.Operations
 public import TauCeti.Algebra.Category.Grp.FilteredColimits
 public import TauCeti.Algebra.Category.ModuleCat.Colimits
 
@@ -24,14 +25,20 @@ in the apex already have a common image somewhere deeper in the diagram
 `AddCommGrpCat`, which reflects colimits whatever the universes of the ring and the modules. This
 covers modules of chains with local coefficients, whose universe is that of the space rather than
 that of the ring. Over a directed order, injectivity only needs checking on elements mapped to zero
-in the apex (`TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero`). In particular a
+in the apex (`TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero`), again by reflecting the
+criterion for abelian groups. In particular a
 subdiagram that eventually exhausts a directed diagram has the same colimit
 (`TauCeti.ModuleCat.isColimitPrecomposeOfInjective`).
 
 Conversely, every element of a filtered colimit of modules comes from some member of the diagram
-(`TauCeti.ModuleCat.colimit_exists_rep`), again with no universe constraints, and an element
-vanishing in the colimit already vanishes further along the diagram
-(`TauCeti.ModuleCat.colimit_rep_eq_zero`), when the forgetful functor preserves the colimit.
+(`TauCeti.ModuleCat.colimit_exists_rep`), again with no universe constraints. When the forgetful
+functor preserves the colimit, an element vanishes in the colimit exactly when it vanishes further
+along the diagram (`CategoryTheory.Limits.IsColimit.ι_apply_eq_zero_iff`,
+`TauCeti.ModuleCat.colimit_rep_eq_zero`). Over a directed order in `Type`, such as `ℕ`, the
+forgetful functor preserves the colimits of modules in every universe, so this holds for every
+colimit cocone (`CategoryTheory.Limits.IsColimit.ι_apply_eq_zero_iff_of_isDirectedOrder`).
+For an ideal `K`, membership in `K • ⊤` in the colimit is already visible at a stage
+(`TauCeti.ModuleCat.exists_map_mem_smul_top_of_isColimit`).
 Bilinear maps of these colimits are in `TauCeti.Algebra.Category.ModuleCat.SiftedColimits`.
 -/
 
@@ -53,6 +60,47 @@ instance forget_preservesFilteredColimits (R : Type v) [Ring R] :
       (CategoryTheory.forget AddCommGrpCat.{u})
 
 end ModuleCat
+
+namespace CategoryTheory.Limits.IsColimit
+
+universe u v w
+
+variable {R : Type*} [Ring R]
+
+/-- **An element of a filtered colimit of modules vanishes in the colimit exactly when it vanishes
+further along the diagram.** This holds for every colimit cocone which the forgetful functor to
+types preserves. The universes of the index category, the ring and the modules are independent. -/
+theorem ι_apply_eq_zero_iff {J : Type u} [Category.{w} J] {F : J ⥤ ModuleCat.{v} R}
+    [IsFiltered J] [PreservesColimit F (forget (ModuleCat.{v} R))] {c : Cocone F}
+    (hc : IsColimit c) {i : J} (x : F.obj i) :
+    c.ι.app i x = 0 ↔ ∃ (j : J) (f : i ⟶ j), F.map f x = 0 := by
+  constructor
+  · intro hx
+    obtain ⟨j, f, _, h⟩ :=
+      Concrete.isColimit_exists_of_rep_eq F hc x (0 : F.obj i) (hx.trans (map_zero _).symm)
+    exact ⟨j, f, h.trans (map_zero _)⟩
+  · rintro ⟨j, f, hx⟩
+    rw [← c.w f, ConcreteCategory.comp_apply, hx, map_zero]
+
+/-- **An element of a directed colimit of modules vanishes in the colimit exactly when it vanishes
+at a later index**: `CategoryTheory.Limits.IsColimit.ι_apply_eq_zero_iff` for an order in `Type`,
+such as `ℕ`. The forgetful functor preserves these colimits for modules in every universe, so this
+is not a hypothesis. This is a converse of
+`TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero`. -/
+theorem ι_apply_eq_zero_iff_of_isDirectedOrder {ι : Type} [Preorder ι] [IsDirectedOrder ι]
+    {F : ι ⥤ ModuleCat.{v} R} {c : Cocone F} (hc : IsColimit c) {i : ι} (x : F.obj i) :
+    c.ι.app i x = 0 ↔ ∃ (j : ι) (hij : i ≤ j), F.map (homOfLE hij) x = 0 := by
+  have : Nonempty ι := ⟨i⟩
+  -- The forgetful functor preserves filtered colimits in every universe, as it does for abelian
+  -- groups. The instance is supplied by hand, as instance search gets stuck on universe
+  -- constraints.
+  have : PreservesColimitsOfShape ι (forget (ModuleCat.{v} R)) :=
+    inferInstanceAs (PreservesColimitsOfShape ι (forget₂ (ModuleCat.{v} R)
+      AddCommGrpCat.{v} ⋙ forget AddCommGrpCat.{v}))
+  exact (hc.ι_apply_eq_zero_iff x).trans
+    ⟨fun ⟨j, f, h⟩ ↦ ⟨j, leOfHom f, h⟩, fun ⟨j, hij, h⟩ ↦ ⟨j, homOfLE hij, h⟩⟩
+
+end CategoryTheory.Limits.IsColimit
 
 namespace TauCeti.ModuleCat
 
@@ -83,16 +131,15 @@ def isColimitOfJointlySurjectiveOfMapEqZero {ι : Type u} [Preorder ι] [IsDirec
     (hsurj : ∀ x : t.pt, ∃ (j : ι) (y : F.obj j), (t.ι.app j).hom y = x)
     (hzero : ∀ (i : ι) (x : F.obj i), (t.ι.app i).hom x = 0 →
       ∃ (j : ι) (hij : i ≤ j), (F.map (homOfLE hij)).hom x = 0) :
-    IsColimit t :=
-  isColimitOfJointlySurjective t hsurj fun i j xi xj hij ↦ by
-    obtain ⟨l, hil, hjl⟩ := exists_ge_ge i j
-    -- the difference of the two images at a common upper bound vanishes in the apex
-    obtain ⟨m, hlm, hm⟩ := hzero l ((F.map (homOfLE hil)).hom xi - (F.map (homOfLE hjl)).hom xj)
-      (by rwa [map_sub, sub_eq_zero, ← ConcreteCategory.comp_apply, Cocone.w,
-        ← ConcreteCategory.comp_apply, Cocone.w])
-    refine ⟨m, homOfLE (hil.trans hlm), homOfLE (hjl.trans hlm), ?_⟩
-    rwa [map_sub, sub_eq_zero, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-      ← F.map_comp, ← F.map_comp] at hm
+    IsColimit t := by
+  let Φ := forget₂ (_root_.ModuleCat.{v} R) _root_.AddCommGrpCat.{v}
+  let hc : IsColimit (Φ.mapCocone t) :=
+    -- by definition, `Φ` keeps the elements of the modules and the values of the maps
+    AddCommGrpCat.isColimitOfJointlySurjectiveOfMapEqZero (Φ.mapCocone t) hsurj fun i x hx ↦
+      let ⟨j, hij, h⟩ := hzero i x hx
+      ⟨j, homOfLE hij, h⟩
+  have : HasColimit (F ⋙ Φ) := ⟨⟨_, hc⟩⟩
+  exact isColimitOfReflects Φ hc
 
 /-! ### Elements of filtered colimits -/
 
@@ -114,10 +161,29 @@ Mathlib's lemma needs modules in `ModuleCat.{max t w} R`, while here the univers
 category and of the modules are independent. -/
 theorem colimit_rep_eq_zero [IsFiltered J] [HasColimit F]
     [PreservesColimit F (forget (_root_.ModuleCat.{v} R))] {i : J} (x : F.obj i)
-    (hx : (colimit.ι F i).hom x = 0) : ∃ (j : J) (f : i ⟶ j), (F.map f).hom x = 0 := by
-  obtain ⟨j, f, _, h⟩ :=
-    Concrete.colimit_exists_of_rep_eq F x (0 : F.obj i) (hx.trans (map_zero _).symm)
-  exact ⟨j, f, h.trans (map_zero _)⟩
+    (hx : (colimit.ι F i).hom x = 0) : ∃ (j : J) (f : i ⟶ j), (F.map f).hom x = 0 :=
+  ((colimit.isColimit F).ι_apply_eq_zero_iff x).1 hx
+
+/-- In a filtered colimit of modules, if the image in the colimit of an element `x` of a stage lies
+in `K • ⊤` for an ideal `K`, then this holds for the image of `x` at some later stage. -/
+theorem exists_map_mem_smul_top_of_isColimit {K : Ideal R} {c : Cocone F} [IsFiltered J]
+    [PreservesColimit F (forget (_root_.ModuleCat.{v} R))] (hc : IsColimit c) {j : J}
+    (x : F.obj j) (hx : c.ι.app j x ∈ (K • ⊤ : Submodule R c.pt)) :
+    ∃ (k : J) (a : j ⟶ k), F.map a x ∈ (K • ⊤ : Submodule R (F.obj k)) := by
+  let S (k : J) : Submodule R c.pt := (K • ⊤ : Submodule R (F.obj k)).map (c.ι.app k).hom
+  have hS : Directed (· ≤ ·) S := fun k l ↦ by
+    have key {i m : J} (f : i ⟶ m) : S i ≤ S m := by
+      rintro _ ⟨y, hy, rfl⟩
+      refine ⟨F.map f y, Submodule.smul_top_le_comap_smul_top _ (F.map f).hom hy, ?_⟩
+      exact ConcreteCategory.congr_hom (c.w f) y
+    exact ⟨IsFiltered.max k l, key (IsFiltered.leftToMax k l), key (IsFiltered.rightToMax k l)⟩
+  have hle : (K • ⊤ : Submodule R c.pt) ≤ ⨆ k, S k := by
+    rw [← iSup_range_eq_top_of_isColimit hc, Submodule.smul_iSup]
+    simp only [S, Submodule.map_smul'', Submodule.map_top, le_rfl]
+  have : Nonempty J := ⟨j⟩
+  obtain ⟨k, y, hy, hyx⟩ := (Submodule.mem_iSup_of_directed S hS).1 (hle hx)
+  obtain ⟨l, f, g, h⟩ := Concrete.isColimit_exists_of_rep_eq F hc x y hyx.symm
+  exact ⟨l, f, h ▸ Submodule.smul_top_le_comap_smul_top _ (F.map g).hom hy⟩
 
 end Elements
 

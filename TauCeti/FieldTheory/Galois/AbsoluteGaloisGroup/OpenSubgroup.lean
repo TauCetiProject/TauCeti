@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
+import Mathlib.RingTheory.IntegralDomain
 import TauCeti.FieldTheory.Normal.Embeddings
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
 
 /-!
 # Finite separable subextensions and open fixing subgroups
@@ -29,6 +31,23 @@ The subfield of an intermediate field `L` fixed by a subgroup `N` has fixing sub
 (`IntermediateField.fixingSubgroup_fixedField_inf`). For a separable `L` and `N ⊔ L.fixingSubgroup`
 open, that subfield is therefore the finite subextension of `L/K` the correspondence attaches to
 this open subgroup.
+
+Every open subgroup of `Gal(L/K)` contains the fixing subgroup of a finite subextension, which can
+be taken normal if `L/K` is
+(`Field.absoluteGaloisGroup.exists_finiteDimensional_normal_fixingSubgroup_le`). So open subgroups
+have finite quotient (`Field.absoluteGaloisGroup.finite_quotient_of_isOpen`), and the open subgroups
+of any subgroup of `Gal(L/K)` have finite index there
+(`Field.absoluteGaloisGroup.finiteIndex_of_isOpen`).
+
+Every open subgroup is the fixing subgroup of a finite intermediate field whose degree is its
+index (`IntermediateField.exists_finiteDimensional_fixingSubgroup_eq_of_isOpen`). Since degrees
+bound indices (`IntermediateField.index_fixingSubgroup_le_finrank`), an open subgroup
+contains the fixing subgroup of an intermediate field of degree at most `n` exactly when its index
+is at most `n` (`IntermediateField.exists_finrank_le_fixingSubgroup_le_iff`), and a character with
+open kernel into the units of a domain becomes trivial over an extension of degree at most `n`
+exactly when its order is at most `n`
+(`IntermediateField.exists_finrank_le_fixingSubgroup_le_ker_iff_orderOf_le`). Over an algebraic
+closure this counts all finite extensions of `K`, inseparable ones included.
 
 This refines `TauCeti.intermediateFieldEquivClosedSubgroup`, using its fixed-field identities
 and restriction to the separable closure, as in the fundamental theorem of infinite Galois theory.
@@ -130,5 +149,87 @@ theorem finiteSubextensionEquivOpenSubgroup_symm_apply
     (L.finiteSubextensionEquivOpenSubgroup.symm (OrderDual.toDual U)).val =
       fixedField U.val.toSubgroup ⊓ separableClosure K Ω :=
   (rfl)
+
+end IntermediateField
+
+namespace Field.absoluteGaloisGroup
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [Normal K L]
+
+/-- Every open subgroup of the Galois group of a normal extension contains the fixing subgroup of
+a finite-dimensional normal intermediate extension. -/
+theorem exists_finiteDimensional_normal_fixingSubgroup_le
+    (U : Subgroup Gal(L/K)) (hU : IsOpen (U : Set Gal(L/K))) :
+    ∃ E : IntermediateField K L,
+      FiniteDimensional K E ∧ Normal K E ∧ E.fixingSubgroup ≤ U := by
+  have hU_nhds := hU.mem_nhds U.one_mem
+  rw [_root_.krullTopology_mem_nhds_one_iff_of_normal K L] at hU_nhds
+  exact hU_nhds
+
+omit [Normal K L] in
+/-- Every open subgroup of the automorphism group of an extension has finite quotient. -/
+theorem finite_quotient_of_isOpen
+    (U : Subgroup Gal(L/K)) (hU : IsOpen (U : Set Gal(L/K))) :
+    Finite (Gal(L/K) ⧸ U) := by
+  obtain ⟨E, hEfinite, hEU⟩ :=
+    (_root_.krullTopology_mem_nhds_one_iff K L (U : Set Gal(L/K))).mp (hU.mem_nhds U.one_mem)
+  have : U.FiniteIndex := Subgroup.finiteIndex_of_le hEU
+  exact Subgroup.finite_quotient_of_finiteIndex (H := U)
+
+omit [Normal K L] in
+/-- In every subgroup `J` of the automorphism group of an extension, closed or not, the open
+subgroups have finite index. -/
+theorem finiteIndex_of_isOpen {J : Subgroup Gal(L/K)} (U : Subgroup J)
+    (hU : IsOpen (U : Set J)) : U.FiniteIndex := by
+  obtain ⟨V, hV, hVU⟩ := (mem_nhds_subtype _ _ _).1 (hU.mem_nhds U.one_mem)
+  obtain ⟨E, hE, hEV⟩ := (_root_.krullTopology_mem_nhds_one_iff K L V).1 hV
+  exact Subgroup.finiteIndex_of_le (H := E.fixingSubgroup.subgroupOf J) fun σ hσ ↦ hVU (hEV hσ)
+
+end Field.absoluteGaloisGroup
+
+namespace IntermediateField
+
+variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] [Normal K Ω]
+
+/-- Every open subgroup `H` of `Gal(Ω/K)` is the fixing subgroup of a finite intermediate field
+whose degree is the index of `H`, namely the separable part of the fixed field of `H`. -/
+theorem exists_finiteDimensional_fixingSubgroup_eq_of_isOpen {H : Subgroup Gal(Ω/K)}
+    (hH : IsOpen (H : Set Gal(Ω/K))) :
+    ∃ M : IntermediateField K Ω, FiniteDimensional K M ∧ M.fixingSubgroup = H ∧
+      Module.finrank K M = H.index := by
+  have : Algebra.IsSeparable K ↥(fixedField H ⊓ separableClosure K Ω) :=
+    (le_separableClosure_iff K Ω _).mp inf_le_right
+  have hfix : (fixedField H ⊓ separableClosure K Ω).fixingSubgroup = H :=
+    (fixingSubgroup_inf_separableClosure _).trans
+      (TauCeti.fixingSubgroup_fixedField (Subgroup.isClosed_of_isOpen H hH))
+  exact ⟨_, finiteDimensional_fixedField_inf_separableClosure_of_isOpen hH, hfix,
+    (finrank_eq_fixingSubgroup_index_of_normal _).trans (congrArg Subgroup.index hfix)⟩
+
+/-- An open subgroup `H` of `Gal(Ω/K)` contains the fixing subgroup of a finite intermediate
+field of degree at most `n` exactly when the index of `H` is at most `n`. -/
+theorem exists_finrank_le_fixingSubgroup_le_iff {H : Subgroup Gal(Ω/K)}
+    (hH : IsOpen (H : Set Gal(Ω/K))) {n : ℕ} :
+    (∃ M : IntermediateField K Ω, FiniteDimensional K M ∧ Module.finrank K M ≤ n ∧
+      M.fixingSubgroup ≤ H) ↔ H.index ≤ n := by
+  refine ⟨fun ⟨M, _, hMn, hMH⟩ ↦ ?_, fun hn ↦ ?_⟩
+  · have := Subgroup.quotient_finite_of_isOpen M.fixingSubgroup M.fixingSubgroup_isOpen
+    have : M.fixingSubgroup.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+    exact (Subgroup.index_antitone hMH).trans (M.index_fixingSubgroup_le_finrank.trans hMn)
+  · obtain ⟨M, hM, hMH, hMn⟩ := exists_finiteDimensional_fixingSubgroup_eq_of_isOpen hH
+    exact ⟨M, hM, hMn.trans_le hn, hMH.le⟩
+
+/-- A character of `Gal(Ω/K)` with open kernel and values in the units of a domain is trivial on
+the fixing subgroup of some finite intermediate field of degree at most `n` exactly when its order
+is at most `n`. -/
+theorem exists_finrank_le_fixingSubgroup_le_ker_iff_orderOf_le {R : Type*} [CommRing R]
+    [IsDomain R] {ψ : Gal(Ω/K) →* Rˣ} (hψ : IsOpen (ψ.ker : Set Gal(Ω/K))) {n : ℕ} :
+    (∃ M : IntermediateField K Ω, FiniteDimensional K M ∧ Module.finrank K M ≤ n ∧
+      M.fixingSubgroup ≤ ψ.ker) ↔ orderOf ψ ≤ n := by
+  have := Subgroup.quotient_finite_of_isOpen _ hψ
+  have : ψ.ker.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have : Finite ψ.range :=
+    Nat.finite_of_card_ne_zero (Subgroup.index_ker ψ ▸ Subgroup.FiniteIndex.index_ne_zero)
+  rw [exists_finrank_le_fixingSubgroup_le_iff hψ, Subgroup.index_ker ψ,
+    ψ.card_range_eq_orderOf]
 
 end IntermediateField

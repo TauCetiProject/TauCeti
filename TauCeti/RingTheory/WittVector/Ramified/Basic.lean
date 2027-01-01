@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.StructurePolynomial
 
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.RingTheory.Localization.Away.Basic
 
 import Mathlib.Algebra.Ring.MinimalAxioms
 import TauCeti.Data.Fin.VecNotation
@@ -35,6 +36,14 @@ the variables, reindexed along some `m : ℕ → ℕ`, give an `O`-algebra map `
 `w_n^π' (f x) = w_{m n}^π (x)`, natural in `A` (`TauCeti.RamifiedWittVector.algHomOfGhost`). The
 ring laws are checked by ghost components on a universal `π'`-torsion-free algebra and then
 specialized. The change of uniformizer and the Frobenius are of this form.
+
+An isomorphism of coefficient algebras induces isomorphisms of ramified Witt vectors
+(`TauCeti.RamifiedWittVector.mapEquiv`) and of their localizations `W_π(A)[1/π]`
+(`TauCeti.RamifiedWittVector.awayMapEquiv`), which is the case of
+isomorphisms of the functoriality `TauCeti.RamifiedWittVector.awayMap` of `W_π(A)[1/π]`).
+
+Ramified Witt vectors with disjoint supports are added coordinatewise
+(`TauCeti.RamifiedWittVector.coeff_add_of_disjoint`).
 -/
 
 public section
@@ -300,6 +309,11 @@ theorem ghostComponent_mk_X (n : ℕ) :
     ghostComponent n (mk X : W (MvPolynomial ℕ O)) = ramifiedWittPolynomial π q n :=
   ramifiedGhost_X π q n
 
+/-- The first ghost component is `x_0 ^ q + π x_1`. -/
+theorem ghostComponent_one (x : W A) :
+    ghostComponent 1 x = x.coeff 0 ^ q + algebraMap O A π * x.coeff 1 := by
+  rw [ghostComponent_apply, ramifiedGhost_one]
+
 /-- The zeroth coordinate of a sum is the sum of the zeroth coordinates. -/
 @[simp]
 theorem add_coeff_zero (x y : W A) : (x + y).coeff 0 = x.coeff 0 + y.coeff 0 := by
@@ -386,12 +400,110 @@ theorem map_comp (f : A →ₐ[O] B) (g : B →ₐ[O] D) :
   ext x n
   simp
 
+/-- A surjective coefficient map induces a surjective map of ramified Witt vectors. -/
+theorem map_surjective {f : A →ₐ[O] B} (hf : Function.Surjective f) :
+    Function.Surjective (map (π := π) f) := fun y ↦
+  ⟨mk fun n ↦ (hf (y.coeff n)).choose, by ext n; simp [(hf (y.coeff n)).choose_spec]⟩
+
 /-- A commuting square of coefficient maps induces a commuting square of ramified Witt vectors. -/
 theorem map_comm {B' : Type*} [CommRing B'] [Algebra O B'] {f : B →ₐ[O] D} {g : A →ₐ[O] B}
     {f' : B' →ₐ[O] D} {g' : A →ₐ[O] B'} (h : ∀ a, f (g a) = f' (g' a)) (x : W A) :
     map f (map g x) = map f' (map g' x) := by
   ext n
   simp [h]
+
+/-- An isomorphism of coefficient algebras induces an isomorphism of ramified Witt vectors. -/
+noncomputable def mapEquiv (e : A ≃ₐ[O] B) : W A ≃ₐ[O] W B :=
+  .ofAlgHom (map (e : A →ₐ[O] B)) (map (e.symm : B →ₐ[O] A))
+    (by rw [← map_comp, AlgEquiv.comp_symm, map_id])
+    (by rw [← map_comp, AlgEquiv.symm_comp, map_id])
+
+/-- `mapEquiv` is the map induced by the isomorphism. -/
+@[simp]
+theorem mapEquiv_apply (e : A ≃ₐ[O] B) (x : W A) : mapEquiv e x = map (e : A →ₐ[O] B) x :=
+  (rfl)
+
+/-- The inverse of `mapEquiv` is induced by the inverse isomorphism. -/
+@[simp]
+theorem mapEquiv_symm (e : A ≃ₐ[O] B) : (mapEquiv (π := π) e).symm = mapEquiv e.symm :=
+  (rfl)
+
+/-- The identity induces the identity on ramified Witt vectors. -/
+@[simp]
+theorem mapEquiv_refl : mapEquiv (π := π) (.refl : A ≃ₐ[O] A) = .refl := by
+  ext x n
+  simp
+
+/-- `mapEquiv` preserves composition. -/
+theorem mapEquiv_trans (e : A ≃ₐ[O] B) (e' : B ≃ₐ[O] D) :
+    mapEquiv (π := π) (e.trans e') = (mapEquiv e).trans (mapEquiv e') := by
+  ext x n
+  simp
+
+variable (π) in
+/-- The map `W_π(A)[1/π] → W_π(B)[1/π]` induced by an algebra map `A → B`. -/
+noncomputable def awayMap (f : A →ₐ[O] B) :
+    Localization.Away (algebraMap O (W A) π) →ₐ[O] Localization.Away (algebraMap O (W B) π) :=
+  have : IsLocalization.Away (map f (algebraMap O (W A) π))
+      (Localization.Away (algebraMap O (W B) π)) := by
+    rw [AlgHom.commutes]
+    infer_instance
+  IsLocalization.Away.mapₐ _ _ (map f) (algebraMap O (W A) π)
+
+/-- `awayMap` extends the map `W_π(A) → W_π(B)`. -/
+@[simp]
+theorem awayMap_algebraMap (f : A →ₐ[O] B) (x : W A) :
+    awayMap π f (algebraMap _ _ x) = algebraMap _ _ (map f x) := by
+  simp [awayMap, IsLocalization.Away.map]
+
+/-- The identity induces the identity on `W_π(A)[1/π]`. -/
+@[simp]
+theorem awayMap_id : awayMap π (AlgHom.id O A) = AlgHom.id O _ :=
+  IsLocalization.algHom_ext (.powers (algebraMap O (W A) π)) <| AlgHom.ext fun x ↦ by
+    simp [Algebra.algHom]
+
+/-- `awayMap` preserves composition. -/
+theorem awayMap_comp (g : B →ₐ[O] D) (f : A →ₐ[O] B) :
+    awayMap π (g.comp f) = (awayMap π g).comp (awayMap π f) :=
+  IsLocalization.algHom_ext (.powers (algebraMap O (W A) π)) <| AlgHom.ext fun x ↦ by
+    simp [Algebra.algHom]
+
+variable (π) in
+/-- The isomorphism `W_π(A)[1/π] ≃ W_π(B)[1/π]` induced by an isomorphism `A ≃ B`. -/
+noncomputable def awayMapEquiv (e : A ≃ₐ[O] B) :
+    Localization.Away (algebraMap O (W A) π) ≃ₐ[O] Localization.Away (algebraMap O (W B) π) :=
+  .ofAlgHom (awayMap π (e : A →ₐ[O] B)) (awayMap π (e.symm : B →ₐ[O] A))
+    (by rw [← awayMap_comp, AlgEquiv.comp_symm, awayMap_id])
+    (by rw [← awayMap_comp, AlgEquiv.symm_comp, awayMap_id])
+
+/-- `awayMapEquiv` is the map `awayMap` induced by the isomorphism. -/
+theorem awayMapEquiv_apply (e : A ≃ₐ[O] B) (x : Localization.Away (algebraMap O (W A) π)) :
+    awayMapEquiv π e x = awayMap π (e : A →ₐ[O] B) x :=
+  (rfl)
+
+/-- `awayMapEquiv` extends the map `W_π(A) → W_π(B)`. -/
+@[simp]
+theorem awayMapEquiv_algebraMap (e : A ≃ₐ[O] B) (x : W A) :
+    awayMapEquiv π e (algebraMap _ _ x) = algebraMap _ _ (map (e : A →ₐ[O] B) x) := by
+  rw [awayMapEquiv_apply, awayMap_algebraMap]
+
+/-- The inverse of `awayMapEquiv` is induced by the inverse isomorphism. -/
+@[simp]
+theorem awayMapEquiv_symm (e : A ≃ₐ[O] B) : (awayMapEquiv π e).symm = awayMapEquiv π e.symm :=
+  (rfl)
+
+/-- The identity induces the identity on `W_π(A)[1/π]`. -/
+@[simp]
+theorem awayMapEquiv_refl : awayMapEquiv π (.refl : A ≃ₐ[O] A) = .refl :=
+  AlgEquiv.ext fun x ↦ by simp [awayMapEquiv_apply]
+
+/-- `awayMapEquiv` preserves composition. -/
+theorem awayMapEquiv_trans (e : A ≃ₐ[O] B) (e' : B ≃ₐ[O] D) :
+    awayMapEquiv π (e.trans e') = (awayMapEquiv π e).trans (awayMapEquiv π e') :=
+  AlgEquiv.ext fun x ↦ by
+    have h : ((e.trans e' : A ≃ₐ[O] D) : A →ₐ[O] D) = (e' : B →ₐ[O] D).comp (e : A →ₐ[O] B) :=
+      AlgHom.ext fun a ↦ by simp
+    simp only [awayMapEquiv_apply, AlgEquiv.trans_apply, h, awayMap_comp, AlgHom.comp_apply]
 
 /-- Taking a ghost component commutes with an algebra map on coefficients. -/
 @[simp]
@@ -409,6 +521,32 @@ theorem map_aeval_coeff_mk_X (x : W A) :
   simp
 
 end Map
+
+/-- If at every place at least one of two ramified Witt vectors has coordinate `0`, then they are
+added coordinatewise. This is the ramified form of `WittVector.coeff_add_of_disjoint` and
+`TauCeti.BigWittVector.coeff_add_of_disjoint`. -/
+theorem coeff_add_of_disjoint (x y : W A) (h : ∀ n, x.coeff n = 0 ∨ y.coeff n = 0) (n : ℕ) :
+    (x + y).coeff n = x.coeff n + y.coeff n := by
+  classical
+  -- By ghost components, the universal vector is the sum of its restrictions to the places where
+  -- `y` vanishes and to the others.
+  have huniv : (mk fun i ↦ if y.coeff i = 0 then X i else 0) +
+      (mk fun i ↦ if y.coeff i = 0 then 0 else X i) = (mk X : W (MvPolynomial ℕ O)) := by
+    refine ghostMap_injective (by simpa using C_mem_nonZeroDivisors (Fact.out : π ∈ _)) ?_
+    ext1 m
+    simp only [ghostMap_apply, map_add, ghostComponent_apply, ramifiedGhost_def,
+      ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    split_ifs <;> simp [zero_pow (pow_ne_zero _ Nat.card_pos.ne')]
+  -- Specialize the universal vector to `x + y`.
+  obtain ⟨hx, hy⟩ : map (aeval fun i ↦ x.coeff i + y.coeff i)
+        (mk fun i ↦ if y.coeff i = 0 then X i else 0 : W (MvPolynomial ℕ O)) = x ∧
+      map (aeval fun i ↦ x.coeff i + y.coeff i)
+        (mk fun i ↦ if y.coeff i = 0 then 0 else X i : W (MvPolynomial ℕ O)) = y := by
+    constructor <;> ext i <;> rcases h i with hi | hi <;> by_cases hy : y.coeff i = 0 <;> simp_all
+  have := congrArg (map (aeval fun i ↦ x.coeff i + y.coeff i)) huniv
+  rw [map_add, hx, hy] at this
+  simp [this]
 
 section OfGhost
 
@@ -498,6 +636,14 @@ theorem zero_coeff (n : ℕ) : (0 : W A).coeff n = 0 := by
       zero_pow (pow_ne_zero _ Nat.card_pos.ne')
     simp [ghostComponent_apply, ramifiedGhost_def, hpow]
   rw [← map_zero (map (π := π) (Algebra.ofId O A)), h, coeff_map, coeff_mk, map_zero]
+
+variable {B : Type*} [CommRing B] [Algebra O B] in
+/-- The induced map on ramified Witt vectors kills a vector exactly when the algebra map
+kills every coordinate. -/
+theorem mem_ker_map_iff (z : W A) (f : A →ₐ[O] B) :
+    z ∈ RingHom.ker ((map f : W A →ₐ[O] W B) : W A →+* W B) ↔
+      ∀ m, f (z.coeff m) = 0 := by
+  simp [RingHom.mem_ker, RamifiedWittVector.ext_iff, funext_iff]
 
 /-- The unit has zeroth Witt coordinate one and all other coordinates zero. -/
 @[simp]

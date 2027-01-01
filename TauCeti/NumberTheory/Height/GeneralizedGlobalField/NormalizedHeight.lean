@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
-public import Mathlib.LinearAlgebra.Projectivization.Basic
+public import TauCeti.LinearAlgebra.Projectivization.BaseChange
 public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.Basic
 import Mathlib.FieldTheory.IntermediateField.Algebraic
+import TauCeti.FieldTheory.IntermediateField.Algebraic
 import TauCeti.NumberTheory.Height.GeneralizedGlobalField.BaseChange
 import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Tower
 
@@ -36,7 +37,14 @@ heights (`Height.GeneralizedGlobalField.logHeight_algebraMap_of_isScalarTower`).
 * `h_K` is nonnegative and invariant under scaling by nonzero elements of `Ω`
   (`Height.GeneralizedGlobalField.normalizedHeight_nonneg`,
   `Height.GeneralizedGlobalField.normalizedHeight_smul_eq_normalizedHeight`), so it descends to the
-  points of projective space over `Ω` (`Projectivization.normalizedHeight`).
+  points of projective space over `Ω` (`Projectivization.normalizedHeight`), where it is again
+  invariant under `K`-embeddings (`Projectivization.normalizedHeight_mapProjective`).
+
+Reindexing, coordinatewise powers and Segre products of tuples act on `h_K` as on the height of a
+fixed field: `h_K (x ^ n) = n h_K (x)`
+(`Height.GeneralizedGlobalField.normalizedHeight_pow`), and the tuple of all products `x i * y j` of
+nonzero `x` and `y` has normalized height `h_K (x) + h_K (y)`
+(`Height.GeneralizedGlobalField.normalizedHeight_fun_mul_eq`).
 
 With this normalization the height relative to `K` of a point with coordinates in a finite
 extension `F` is `[F : K]` times smaller than its height in `F`.
@@ -175,6 +183,80 @@ theorem normalizedHeight_smul_eq_normalizedHeight (x : ι → Ω) {c : Ω} (hc :
   rw [normalizedHeight_eq_of_forall_mem K F hcx, normalizedHeight_eq_of_forall_mem K F hx, hsmul,
     logHeight_smul_eq_logHeight _ hc']
 
+section Operations
+
+variable {ι' : Type*} [Finite ι']
+
+/-- The normalized height is invariant under reordering the coordinates. -/
+@[simp]
+theorem normalizedHeight_comp_equiv (e : ι ≃ ι') (x : ι' → Ω) :
+    normalizedHeight K (x ∘ e) = normalizedHeight K x := by
+  obtain ⟨F, _, y, rfl⟩ := IntermediateField.exists_finiteDimensional_val_comp_eq (F := K) x
+    fun _ ↦ Algebra.IsIntegral.isIntegral _
+  have h := letI := extendAbsValues K F; logHeight_comp_equiv e y
+  rw [Function.comp_assoc, normalizedHeight_algHom_comp K F F.val,
+    normalizedHeight_algHom_comp K F F.val, h]
+
+/-- Restricting or repeating the coordinates of a tuple along any map does not increase its
+normalized height. -/
+theorem normalizedHeight_comp_le (f : ι → ι') (x : ι' → Ω) :
+    normalizedHeight K (x ∘ f) ≤ normalizedHeight K x := by
+  obtain ⟨F, _, y, rfl⟩ := IntermediateField.exists_finiteDimensional_val_comp_eq (F := K) x
+    fun _ ↦ Algebra.IsIntegral.isIntegral _
+  have h := letI := extendAbsValues K F; logHeight_comp_le f y
+  rw [Function.comp_assoc, normalizedHeight_algHom_comp K F F.val,
+    normalizedHeight_algHom_comp K F F.val]
+  exact mul_le_mul_of_nonneg_left h (by positivity)
+
+/-- The normalized height of the coordinatewise `n`-th power of a tuple is `n` times its normalized
+height. -/
+@[simp]
+theorem normalizedHeight_pow (x : ι → Ω) (n : ℕ) :
+    normalizedHeight K (x ^ n) = n * normalizedHeight K x := by
+  obtain ⟨F, _, y, rfl⟩ := IntermediateField.exists_finiteDimensional_val_comp_eq (F := K) x
+    fun _ ↦ Algebra.IsIntegral.isIntegral _
+  have hy : (F.val ∘ y) ^ n = F.val ∘ (y ^ n) := funext fun _ ↦ (map_pow F.val _ _).symm
+  have h := letI := extendAbsValues K F; logHeight_pow y n
+  rw [hy, normalizedHeight_algHom_comp K F F.val, normalizedHeight_algHom_comp K F F.val, h,
+    mul_left_comm]
+
+/-- **The normalized height of a Segre product.** The tuple of all products `x i * y j` of the
+coordinates of two nonzero tuples has normalized height the sum of their normalized heights. -/
+theorem normalizedHeight_fun_mul_eq {x : ι → Ω} (hx : x ≠ 0) {y : ι' → Ω} (hy : y ≠ 0) :
+    normalizedHeight K (fun a : ι × ι' ↦ x a.1 * y a.2) =
+      normalizedHeight K x + normalizedHeight K y := by
+  -- Descend both tuples to a common finite extension.
+  obtain ⟨F, _, w, hw⟩ := IntermediateField.exists_finiteDimensional_val_comp_eq (F := K)
+    (Sum.elim x y) fun _ ↦ Algebra.IsIntegral.isIntegral _
+  let u : ι → F := w ∘ Sum.inl
+  let v : ι' → F := w ∘ Sum.inr
+  have hxu : x = F.val ∘ u := funext fun i ↦ (congrFun hw (Sum.inl i)).symm
+  have hyv : y = F.val ∘ v := funext fun j ↦ (congrFun hw (Sum.inr j)).symm
+  have hu : u ≠ 0 := fun h ↦ hx (by rw [hxu, h]; exact funext fun _ ↦ map_zero F.val)
+  have hv : v ≠ 0 := fun h ↦ hy (by rw [hyv, h]; exact funext fun _ ↦ map_zero F.val)
+  have hxy : (fun a : ι × ι' ↦ x a.1 * y a.2) = F.val ∘ fun a ↦ u a.1 * v a.2 := by
+    rw [hxu, hyv]
+    exact funext fun _ ↦ (map_mul F.val _ _).symm
+  have h := letI := extendAbsValues K F; logHeight_fun_mul_eq hu hv
+  rw [hxy, hxu, hyv, normalizedHeight_algHom_comp K F F.val, normalizedHeight_algHom_comp K F F.val,
+    normalizedHeight_algHom_comp K F F.val, h, mul_add]
+
+/-- The tuple of all products `x i * y j` of the coordinates of two tuples, either of which may be
+zero, has normalized height at most the sum of their normalized heights. -/
+theorem normalizedHeight_fun_mul_le (x : ι → Ω) (y : ι' → Ω) :
+    normalizedHeight K (fun a : ι × ι' ↦ x a.1 * y a.2) ≤
+      normalizedHeight K x + normalizedHeight K y := by
+  by_cases h : x = 0 ∨ y = 0
+  · have h0 : (fun a : ι × ι' ↦ x a.1 * y a.2) = 0 := by
+      funext a
+      rcases h with rfl | rfl <;> simp
+    rw [h0, normalizedHeight_zero]
+    exact add_nonneg (normalizedHeight_nonneg K x) (normalizedHeight_nonneg K y)
+  · rw [not_or] at h
+    exact (normalizedHeight_fun_mul_eq K h.1 h.2).le
+
+end Operations
+
 end Height.GeneralizedGlobalField
 
 namespace Projectivization
@@ -204,5 +286,15 @@ theorem normalizedHeight_mk {x : ι → Ω} (hx : x ≠ 0) :
 theorem normalizedHeight_nonneg (x : Projectivization Ω (ι → Ω)) : 0 ≤ normalizedHeight K x := by
   rw [← x.mk_rep, normalizedHeight_mk]
   exact Height.GeneralizedGlobalField.normalizedHeight_nonneg K _
+
+/-- The normalized height over `K` of a projective point is invariant under every `K`-embedding of
+algebraic extensions of `K`. -/
+@[simp]
+theorem normalizedHeight_mapProjective {Ω' : Type*} [Field Ω'] [Algebra K Ω']
+    [Algebra.IsAlgebraic K Ω'] (τ : Ω →ₐ[K] Ω') (P : Projectivization Ω (ι → Ω)) :
+    normalizedHeight K ((τ : Ω →+* Ω').mapProjective P) = normalizedHeight K P := by
+  induction P using Projectivization.ind with | h x hx =>
+  rw [RingHom.mapProjective_mk, normalizedHeight_mk, normalizedHeight_mk]
+  exact normalizedHeight_algHom_comp_eq_normalizedHeight K τ x
 
 end Projectivization

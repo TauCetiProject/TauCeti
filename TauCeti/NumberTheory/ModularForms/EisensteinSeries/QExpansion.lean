@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
-public import TauCeti.Analysis.PSeries
+import TauCeti.Analysis.PSeries.Shifted
 public import TauCeti.NumberTheory.ArithmeticFunction.TwistedDivisorSum
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Character
 public import TauCeti.NumberTheory.TsumDivisorsAntidiagonal
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # The `q`-expansion of Eisenstein series with character
@@ -254,16 +255,18 @@ lemma hasSum_charRow_iff (k : ℕ) (z : ℍ) {s : ℂ} :
       (if (v : ℤ) ∣ c then ψ ((c / v : ℤ) : ZMod u) * φ⁻¹ (d : ZMod v) else 0) *
         eisSummand k ![c, d] z) s := by
   have hv : (v : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr (NeZero.ne v)
-  set R : ℤ → ℂ := fun c ↦ ∑' d : ℤ,
-    (if (v : ℤ) ∣ c then ψ ((c / v : ℤ) : ZMod u) * φ⁻¹ (d : ZMod v) else 0) *
-      eisSummand k ![c, d] z with hR
-  have hRv : R ∘ (fun c : ℤ ↦ (v : ℤ) * c) = charRow ψ φ k z := by
+  let R : ℤ → ℂ := fun c ↦ ∑' d : ℤ,
+    (ψ ((c / v : ℤ) : ZMod u) * φ⁻¹ (d : ZMod v)) * eisSummand k ![c, d] z
+  have hR : (fun c ↦ R ((v : ℤ) * c)) = charRow ψ φ k z := by
     ext c
-    simp [charRow_def, hR, eisSummand, Int.mul_ediv_cancel_left _ hv, ← tsum_mul_left, mul_assoc]
-  rw [← hRv]
-  refine (mul_right_injective₀ hv).hasSum_iff fun a ha ↦ ?_
-  have hdvd : ¬ (v : ℤ) ∣ a := fun ⟨c, hc⟩ ↦ ha ⟨c, hc.symm⟩
-  simp [hR, hdvd]
+    simp [R, charRow_def, eisSummand, Int.mul_ediv_cancel_left _ hv, ← tsum_mul_left, mul_assoc]
+  have hs : (fun c : ℤ ↦ ∑' d : ℤ,
+      (if (v : ℤ) ∣ c then ψ ((c / v : ℤ) : ZMod u) * φ⁻¹ (d : ZMod v) else 0) *
+        eisSummand k ![c, d] z) = fun c ↦ if (v : ℤ) ∣ c then R c else 0 := by
+    ext c
+    by_cases hc : (v : ℤ) ∣ c <;> simp [R, hc]
+  rw [hs, ← hR]
+  exact TauCeti.hasSum_ite_dvd_iff hv R s
 
 omit [NeZero v] in
 /-- Negating the row index `c` multiplies the row sum by `φ⁻¹(-1) (-1)^k`. -/
@@ -360,19 +363,8 @@ theorem charRow_eq_zero_of_lt_two (hk : k < 2) (z : ℍ) (c : ℤ) :
     have := (h.comp_injective (i := fun n : ℕ ↦ (1 + v * n : ℤ)) fun m n hmn ↦
       (by simpa using hmn : m = n ∨ v = 0).resolve_right (NeZero.ne v)).norm
     simpa [Function.comp_def, hw, add_assoc] using this
-  -- the progression avoids `0`, since the vector `(v c, 1 + v n)` is nonzero
-  have hne (n : ℕ) : w + (v : ℂ) * n ≠ 0 := by
-    have hpos : (0 : ℝ) < 1 + v * n := by positivity
-    have hcd : (![(v : ℝ) * c, 1 + v * n] : Fin 2 → ℝ) ≠ 0 := fun h0 ↦ by
-      have := congrFun h0 1
-      simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one, Pi.zero_apply] at this
-      linarith
-    have := UpperHalfPlane.linear_ne_zero z hcd
-    convert this using 1
-    simp only [hw, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    push_cast
-    ring
-  exact TauCeti.not_summable_norm_zpow_neg_add_mul hk hne h1
+  exact TauCeti.not_summable_norm_zpow_neg_add_mul (by exact_mod_cast hk)
+    (Or.inr (Nat.cast_ne_zero.mpr (NeZero.ne v))) h1
 
 /-- **The rows are summable.** The rows `ψ(c) ∑_d φ⁻¹(d) (c v z + d)^(-k)` of the Eisenstein
 series with character form a summable family in `c ∈ ℤ`. For `k ≥ 2` they decay exponentially in

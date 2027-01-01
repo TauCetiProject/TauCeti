@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.RingTheory.LocalProperties.Submodule
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.Tactic.Ring
+import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
@@ -35,17 +36,23 @@ polynomial at the restriction of `f` to an invariant submodule restricts its val
 (`Module.End.coe_aeval_restrict_apply`). Thus `p` kills the restriction of `f` to an invariant
 submodule `N` if and only if `N` lies in the kernel of `p(f)`
 (`Module.End.aeval_restrict_eq_zero_iff`), and in particular `p` kills the restriction to its own
-kernel (`Module.End.aeval_restrict_ker_aeval`).
+kernel (`Module.End.aeval_restrict_ker_aeval`). Dually, a polynomial in the endomorphism induced
+on the quotient by an invariant submodule is induced by the same polynomial in `f`
+(`Module.End.aeval_mapQ_mk`). An endomorphism over a finite `k`-algebra is killed on every
+finitely generated invariant submodule by a monic polynomial over `k`
+(`Module.End.exists_monic_forall_aeval_apply_eq_zero`).
 
 Over any commutative semiring, if `(A * B)(f) = 0` with `u * A + v * B = 1`, the idempotent
 `(v * B)(f)` has range the kernel of `A(f)` (`Module.End.range_aeval_mul_eq_ker_aeval`), and the
 kernels of `A(f)` and `B(f)` are complementary (`Module.End.isCompl_ker_aeval_of_isCoprime`). If
 `P` is coprime to `B`, vectors killed by both `(A * B)(f)` and `P(f)` are killed by `A(f)`
 (`Module.End.inf_ker_aeval_mul_le_ker_aeval`), so when `(A * B)(f) = 0` the kernel of `P(f)` lies
-in that of `A(f)` (`Module.End.ker_aeval_le_ker_aeval_of_isCoprime`). Over a commutative ring, for
-a family of pairwise coprime polynomials, the kernels of their values at `f` are independent
-(`Module.End.iSupIndep_ker_aeval`), and over a finite set of indices they span the kernel of the
-value of the product (`Module.End.iSup_ker_aeval_eq_ker_aeval_prod`).
+in that of `A(f)` (`Module.End.ker_aeval_le_ker_aeval_of_isCoprime`); likewise a linear map
+intertwining `f` with an endomorphism killed by `A * B` carries the kernel of `P(f)` into the
+kernel of `A` at the target (`Module.End.map_ker_aeval_le_ker_aeval_of_isCoprime`). Over a
+commutative ring, for a family of pairwise coprime polynomials, the kernels of their values at `f`
+are independent (`Module.End.iSupIndep_ker_aeval`), and over a finite set of indices they span the
+kernel of the value of the product (`Module.End.iSup_ker_aeval_eq_ker_aeval_prod`).
 
 Base change commutes with polynomial evaluation on endomorphisms (`Module.End.baseChange_aeval`),
 and polynomial identities in an endomorphism are local on `Spec R`: a polynomial kills `f` if and
@@ -220,6 +227,18 @@ theorem ker_aeval_le_ker_aeval_of_isCoprime {P : R[X]}
     LinearMap.ker (aeval f P) ≤ LinearMap.ker (aeval f A) := by
   simpa [hf] using inf_ker_aeval_mul_le_ker_aeval (f := f) (A := A) hPB
 
+/-- Let `u` be a linear map intertwining `f` with an endomorphism `f₂`. If `(A * B)(f₂) = 0` and
+`P` is coprime to `B`, then `u` carries the kernel of `P(f)` into the kernel of `A(f₂)`. -/
+theorem map_ker_aeval_le_ker_aeval_of_isCoprime {M₂ : Type*} [AddCommMonoid M₂] [Module R M₂]
+    {f₂ : End R M₂} {u : M →ₗ[R] M₂} {P : R[X]} (hu : f₂ ∘ₗ u = u ∘ₗ f)
+    (hf₂ : aeval f₂ (A * B) = 0) (hPB : IsCoprime P B) :
+    (LinearMap.ker (aeval f P)).map u ≤ LinearMap.ker (aeval f₂ A) := by
+  rw [Submodule.map_le_iff_le_comap]
+  intro x hx
+  refine ker_aeval_le_ker_aeval_of_isCoprime hf₂ hPB ?_
+  rw [LinearMap.mem_ker, ← LinearMap.comp_apply, aeval_comp_of_comp_eq hu, LinearMap.comp_apply,
+    LinearMap.mem_ker.1 hx, map_zero]
+
 /-- If `(A * B)(f) = 0` with `A` and `B` coprime, the kernels of `A(f)` and `B(f)` are
 complementary submodules. -/
 theorem isCompl_ker_aeval_of_isCoprime (hAB : IsCoprime A B) (hf : aeval f (A * B) = 0) :
@@ -278,6 +297,13 @@ section CommRing
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
+/-- A polynomial in the endomorphism induced by `f` on a quotient is induced by the same polynomial
+in `f`. -/
+@[simp]
+theorem aeval_mapQ_mk (f : End R M) (W : Submodule R M) (h : W ≤ W.comap f) (p : R[X]) (u : M) :
+    aeval (W.mapQ W f h) p (Submodule.Quotient.mk u) = Submodule.Quotient.mk (aeval f p u) :=
+  LinearMap.congr_fun (aeval_comp_of_comp_eq (f := W.mkQ) (W.mapQ_mkQ W f) p) u
+
 /-- A linear map intertwining two endomorphisms with coprime minimal polynomials is zero. -/
 theorem eq_zero_of_comp_eq_of_isCoprime_minpoly {M₂ : Type*} [AddCommGroup M₂] [Module R M₂]
     {f : M →ₗ[R] M₂} {g : End R M} {g₂ : End R M₂} (h : g₂.comp f = f.comp g)
@@ -309,5 +335,24 @@ theorem iSupIndep_ker_aeval (f : End R M) {ι : Type*} {p : ι → R[X]}
     (IsCoprime.prod_right fun j hj ↦ hp (Finset.ne_of_mem_erase hj).symm)
 
 end CommRing
+
+/-- Let `K` be an algebra finite as a module over a commutative ring `k`. An endomorphism of a
+`K`-module is killed, on every finitely generated invariant submodule, by a monic polynomial with
+coefficients in `k`. -/
+theorem exists_monic_forall_aeval_apply_eq_zero {k K M : Type*} [CommRing k] [Ring K] [Algebra k K]
+    [Module.Finite k K] [AddCommGroup M] [Module K M] [Module k M] [IsScalarTower k K M]
+    {T : End K M} {V : Submodule K M}
+    [Module.Finite K V] (hV : ∀ v ∈ V, T v ∈ V) :
+    ∃ q : k[X], q.Monic ∧ ∀ v ∈ V, aeval T q v = 0 := by
+  let ρ : End K M →ₐ[k] End k M := Algebra.lsmul k k M
+  have hρ (S : End K M) (v : M) : ρ S v = S v := by simp [ρ]
+  have hV' : ∀ v ∈ V.restrictScalars k, ρ T v ∈ V.restrictScalars k := by
+    simpa only [Submodule.restrictScalars_mem, hρ] using hV
+  have : Module.Finite k (V.restrictScalars k) :=
+    Module.Finite.iff_fg.2 (Module.Finite.iff_fg.1 ‹_›).restrictScalars
+  obtain ⟨q, hq, h⟩ := LinearMap.exists_monic_and_aeval_eq_zero k ((ρ T).restrict hV')
+  rw [aeval_restrict_eq_zero_iff, aeval_algHom_apply] at h
+  refine ⟨q, hq, fun v hv ↦ ?_⟩
+  simpa only [LinearMap.mem_ker, hρ] using h ((Submodule.restrictScalars_mem k V v).2 hv)
 
 end Module.End

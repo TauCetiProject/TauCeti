@@ -8,7 +8,7 @@ public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Extension
 /-!
 # Local inverse of the Lie-group exponential
 
@@ -628,19 +628,8 @@ exponential. -/
 theorem exists_contMDiffMap_eventually_apply_lieExp_eq [FiniteDimensional ℝ E]
     [LieGroup I ∞ G] [T2Space G] [BoundarylessManifold I G] {φ : LeftInvariantDerivation I G → ℝ}
     (hφ : ContDiff ℝ ∞ φ) :
-    ∃ f : C^∞⟮I, G; ℝ⟯, ∀ᶠ Y in 𝓝 (0 : LeftInvariantDerivation I G), f (lieExp Y) = φ Y := by
-  have hd := isLocalDiffeomorphAt_lieExp_zero (I := I) (G := G)
-  have h1 : (1 : G) ∈ hd.localInverse.source := by
-    simpa only [lieExp_zero] using hd.localInverse_mem_source
-  obtain ⟨f, hf⟩ := (hφ.contMDiff.comp_contMDiffOn
-    hd.contMDiffOn_localInverse).exists_contMDiffMap_eventuallyEq
-      (hd.localInverse_open_source.mem_nhds h1)
-  refine ⟨f, ?_⟩
-  have hexp : Tendsto (lieExp (I := I) (G := G)) (𝓝 0) (𝓝 1) := by
-    simpa only [lieExp_zero] using
-      ((contMDiff_lieExp (I := I) (G := G)).continuous.tendsto (0 : LeftInvariantDerivation I G))
-  filter_upwards [hexp.eventually hf, hd.localInverse_eventuallyEq_left] with Y hY hY'
-  rw [hY, comp_apply]
-  exact congrArg φ hY'
+    ∃ f : C^∞⟮I, G; ℝ⟯, ∀ᶠ Y in 𝓝 (0 : LeftInvariantDerivation I G), f (lieExp Y) = φ Y :=
+  isLocalDiffeomorphAt_lieExp_zero.exists_contMDiffMap_comp_eventuallyEq
+    hφ.contMDiff.contMDiffOn univ_mem
 
 end TauCeti

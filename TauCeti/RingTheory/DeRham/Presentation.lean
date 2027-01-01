@@ -293,15 +293,15 @@ theorem forms_hom_ext {M : Type*} [AddCommGroup M] [Module A M] {f g : Forms A B
   (LinearMap.cancel_right (symbolMap_surjective A B n)).1 <|
     symbols_hom_ext fun c v => by simpa only [LinearMap.comp_apply, symbolMap_sym] using h c v
 
-/-- Additive induction principle on `Forms A B n`: a predicate holding on `0`, closed under
-addition, and holding on every elementary form `c • dv₀ ∧ ⋯ ∧ dvₙ₋₁` holds on all `n`-forms. -/
+/-- Additive induction principle on `Forms A B n`: a predicate closed under addition
+and holding on every elementary form `c • dv₀ ∧ ⋯ ∧ dvₙ₋₁` holds on all `n`-forms. -/
 theorem induction_elementary {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] {n : ℕ}
-    {P : Forms A B n → Prop} (zero : P 0) (add : ∀ ω₁ ω₂, P ω₁ → P ω₂ → P (ω₁ + ω₂))
+    {P : Forms A B n → Prop} (add : ∀ ω₁ ω₂, P ω₁ → P ω₂ → P (ω₁ + ω₂))
     (elem : ∀ (c : B) (v : Fin n → B), P (elementary A c v)) (ω : Forms A B n) :
     P ω := by
   obtain ⟨s, rfl⟩ := symbolMap_surjective A B n ω
   induction s using Finsupp.induction with
-  | zero => simpa using zero
+  | zero => simpa [elementary_def] using elem 0 0
   | single_add p a s _ _ ih =>
     rw [map_add, symbolMap_single, elementary_def, ← smul_assoc]
     exact add _ _ (elem (a • p.1) p.2) ih
@@ -671,12 +671,44 @@ public noncomputable def liftSymbols {M : Type*} [AddCommGroup M] [Module A M]
     Forms A B n →ₗ[A] M :=
   (symbolRelations A B n).liftQ g hg ∘ₗ (symbolQuotientEquiv A B n).symm.toLinearMap
 
+/-- The map induced by `liftSymbols g hg` factors `g` through `symbolMap A B n`. -/
+@[simp]
+public theorem liftSymbols_comp_symbolMap {M : Type*} [AddCommGroup M] [Module A M]
+    (g : Symbols A B n →ₗ[A] M) (hg : symbolRelations A B n ≤ LinearMap.ker g) :
+    (liftSymbols g hg).comp (symbolMap A B n) = g := by
+  refine LinearMap.ext fun s ↦ ?_
+  simp [liftSymbols, ← symbolQuotientEquiv_mk]
+
+/-- Pointwise form of `liftSymbols_comp_symbolMap`. -/
+@[simp]
+public theorem liftSymbols_symbolMap_apply {M : Type*} [AddCommGroup M] [Module A M]
+    (g : Symbols A B n →ₗ[A] M) (hg : symbolRelations A B n ≤ LinearMap.ker g)
+    (s : Symbols A B n) : liftSymbols g hg (symbolMap A B n s) = g s :=
+  LinearMap.congr_fun (liftSymbols_comp_symbolMap g hg) s
+
 /-- The map induced by `liftSymbols g hg` sends `c • dv₀ ∧ ⋯ ∧ dvₙ₋₁` to `g [c; v]`. -/
 @[simp]
 public theorem liftSymbols_elementary {M : Type*} [AddCommGroup M] [Module A M]
     (g : Symbols A B n →ₗ[A] M) (hg : symbolRelations A B n ≤ LinearMap.ker g) (c : B)
     (v : Fin n → B) : liftSymbols g hg (elementary A c v) = g (sym A c v) := by
-  rw [← symbolMap_sym, ← symbolQuotientEquiv_mk, liftSymbols, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, Submodule.liftQ_apply]
+  rw [← symbolMap_sym, liftSymbols_symbolMap_apply]
+
+/-- **Uniqueness of descent along the symbol presentation**: an `A`-linear map `h` on `Forms A B n`
+equals `liftSymbols g hg` if and only if `h ∘ symbolMap = g`. -/
+public theorem eq_liftSymbols_iff {M : Type*} [AddCommGroup M] [Module A M]
+    (g : Symbols A B n →ₗ[A] M) (hg : symbolRelations A B n ≤ LinearMap.ker g)
+    (h : Forms A B n →ₗ[A] M) :
+    h = liftSymbols g hg ↔ h.comp (symbolMap A B n) = g := by
+  refine ⟨fun hh ↦ hh ▸ liftSymbols_comp_symbolMap g hg, fun hh ↦ ?_⟩
+  ext ω
+  obtain ⟨s, rfl⟩ := symbolMap_surjective A B n ω
+  rw [liftSymbols_symbolMap_apply, ← LinearMap.comp_apply, hh]
+
+/-- Lifting the tautological evaluation map `symbolMap A B n` recovers the identity on
+`Forms A B n`. -/
+@[simp]
+public theorem liftSymbols_symbolMap :
+    liftSymbols (symbolMap A B n) (symbolRelations_ker A B n).symm.le = LinearMap.id := by
+  rw [eq_comm, eq_liftSymbols_iff, LinearMap.id_comp]
 
 end TauCeti.DeRham

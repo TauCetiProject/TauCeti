@@ -10,9 +10,9 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Fibers
 
 import Mathlib.RingTheory.Flat.TorsionFree
-import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
 import TauCeti.AlgebraicGeometry.SpecialFiber.Components
+import TauCeti.AlgebraicGeometry.SpecialFiber.Subscheme
 import TauCeti.Topology.Sober
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -36,9 +36,9 @@ reduced, `a` is a nonzerodivisor exactly when `D(a)` is dense. That the generic 
 scheme is dense holds over every domain, because flat morphisms are generalizing
 (`GeneralizingMap.dense_preimage_genericPoint`, for any generalizing map to an irreducible
 quasi-sober space). Over a local domain that is not a field, the larger set of points not lying
-over the closed point is therefore dense too
-(`AlgebraicGeometry.Scheme.Hom.dense_setOf_ne_closedPoint_of_flat`); over a discrete valuation
-ring the two sets coincide.
+over the closed point is therefore dense too, for every generalizing morphism
+(`AlgebraicGeometry.Scheme.Hom.dense_setOf_ne_closedPoint_of_generalizingMap`); over a
+discrete valuation ring the two sets coincide.
 
 For `R = ℤ_p`, the scheme `Spec ℤ_p[x] / (p x)` has reduced special fibre `Spec 𝔽_p[x]` but its
 generic fibre is not dense, and `Spec ℤ_p[x] / (x², p x)` has a dense generic fibre but a
@@ -48,11 +48,14 @@ spectrum is homeomorphic to `Spec ℤ_p`, but `x₁ ≠ 0` is killed by `p`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.dense_setOf_ne_closedPoint_of_flat`: over a local domain that is
-  not a field, the points of a flat scheme not lying over the closed point form a dense set.
+* `AlgebraicGeometry.Scheme.Hom.dense_setOf_ne_closedPoint_of_generalizingMap`: over a local
+  domain that is not a field, the points not lying over the closed point form a dense set in every
+  scheme whose structure morphism is generalizing, for instance flat.
 * `AlgebraicGeometry.Scheme.Hom.flat_iff_dense_setOf_ne_closedPoint`: a locally Noetherian
   scheme over a discrete valuation ring with reduced special fibre is flat exactly when its
   generic fibre is dense.
+* `AlgebraicGeometry.Scheme.Hom.flat_iff_generalizingMap`: under the same hypotheses, the scheme is
+  flat exactly when its structure morphism is generalizing.
 
 ## References
 
@@ -67,7 +70,6 @@ public section
 noncomputable section
 
 open CategoryTheory Limits IsLocalRing
-open scoped TensorProduct
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -77,38 +79,19 @@ universe u
 
 variable {R : Type u} [CommRing R] [IsDomain R] {X : Scheme.{u}}
 
-/-- Over a local domain `R` that is not a field, the points of a flat scheme over `R` that do not
-lie over the closed point form a dense set, as they contain the generic fibre
-(`GeneralizingMap.dense_preimage_genericPoint`, as flat morphisms are generalizing). -/
-theorem dense_setOf_ne_closedPoint_of_flat [IsLocalRing R] (hR : maximalIdeal R ≠ ⊥)
-    (toBase : X ⟶ Spec (.of R)) [Flat toBase] :
+/-- Over a local domain `R` that is not a field, let `X` be a scheme whose structure morphism is
+generalizing, for instance flat. Then the points of `X` that do not lie over the closed point form a
+dense set, as they contain the generic fibre (`GeneralizingMap.dense_preimage_genericPoint`). -/
+theorem dense_setOf_ne_closedPoint_of_generalizingMap [IsLocalRing R] (hR : maximalIdeal R ≠ ⊥)
+    (toBase : X ⟶ Spec (.of R)) (h : GeneralizingMap toBase) :
     Dense {x : X | toBase x ≠ closedPoint R} := by
-  refine (Flat.generalizingMap toBase).dense_preimage_genericPoint.mono fun x hx h ↦ hR ?_
-  rw [Set.mem_preimage, Set.mem_singleton_iff, genericPoint_eq_bot_of_affine, h] at hx
-  exact congrArg PrimeSpectrum.asIdeal hx
+  refine h.dense_preimage_genericPoint.mono fun x hx hc ↦ hR ?_
+  rw [Set.mem_preimage, Set.mem_singleton_iff, genericPoint_eq_bot_of_affine, hc] at hx
+  -- this is the definition of the closed point, for which Mathlib has no lemma
+  have hm : (closedPoint R).asIdeal = maximalIdeal R := rfl
+  rw [← hm, hx, PrimeSpectrum.asIdeal_bot]
 
 variable [IsDiscreteValuationRing R]
-
-/-- The affine case: for an `R`-algebra `A` with special fibre reduced, `A / ϖ A` is reduced. -/
-private theorem isReduced_quotient_of_isReduced_specialFiber {A : CommRingCat.{u}}
-    (φ : CommRingCat.of R ⟶ A) {ϖ : R} (hϖ : Irreducible ϖ)
-    [IsReduced (specialFiber R (Spec.map φ)).left] :
-    _root_.IsReduced (A ⧸ Ideal.span {φ ϖ}) := by
-  algebraize [φ.hom]
-  -- The special fibre of `Spec A` is `Spec (A ⊗[R] k)`, with `k = R ⧸ maximalIdeal R`. The
-  -- abbreviation `specialFiber` unfolds to the pullback below, as `φ = ofHom (algebraMap R A)`.
-  have : IsReduced (pullback (Spec.map (CommRingCat.ofHom (algebraMap R A)))
-      (Spec.map (CommRingCat.ofHom (algebraMap R (ResidueField R))))) :=
-    ‹IsReduced (specialFiber R (Spec.map φ)).left›
-  have : IsReduced (Spec (.of (A ⊗[R] ResidueField R))) :=
-    isReduced_of_isOpenImmersion (pullbackSpecIso R A (ResidueField R)).inv
-  have : _root_.IsReduced (A ⊗[R] (R ⧸ maximalIdeal R)) := (affine_isReduced_iff _).1 this
-  have hspan : (maximalIdeal R).map (algebraMap R A) = Ideal.span {φ ϖ} := by
-    rw [hϖ.maximalIdeal_eq, Ideal.map_span, Set.image_singleton, RingHom.algebraMap_toAlgebra]
-  let e := (Algebra.TensorProduct.quotIdealMapEquivTensorQuot A (maximalIdeal R)).toRingEquiv
-  have : _root_.IsReduced (A ⧸ (maximalIdeal R).map (algebraMap R A)) :=
-    isReduced_of_injective e e.injective
-  exact hspan ▸ this
 
 /-- The affine case of `AlgebraicGeometry.Scheme.Hom.flat_iff_dense_setOf_ne_closedPoint`. -/
 private theorem flat_of_isAffine {A : CommRingCat.{u}} [IsNoetherianRing A]
@@ -116,7 +99,7 @@ private theorem flat_of_isAffine {A : CommRingCat.{u}} [IsNoetherianRing A]
     (h : Dense {x : Spec A | g x ≠ closedPoint R}) : Flat g := by
   obtain ⟨φ, rfl⟩ := Spec.map_surjective g
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  have := isReduced_quotient_of_isReduced_specialFiber φ hϖ
+  have := (φ.isReduced_specialFiber_iff_quotient_span hϖ).mp inferInstance
   have hD : Dense (PrimeSpectrum.basicOpen (φ ϖ) : Set (PrimeSpectrum A)) :=
     Dense.mono (s₁ := {x : Spec A | Spec.map φ x ≠ closedPoint R})
       (fun p hp ↦ (PrimeSpectrum.mem_basicOpen _ _).2
@@ -154,11 +137,20 @@ exactly when its generic fibre, the set of points not lying over the closed poin
 theorem flat_iff_dense_setOf_ne_closedPoint [IsLocallyNoetherian X] (toBase : X ⟶ Spec (.of R))
     [IsReduced (specialFiber R toBase).left] :
     Flat toBase ↔ Dense {x : X | toBase x ≠ closedPoint R} := by
-  refine ⟨fun _ ↦ dense_setOf_ne_closedPoint_of_flat (IsDiscreteValuationRing.not_a_field R)
-    toBase, fun h ↦ ?_⟩
+  refine ⟨fun _ ↦ toBase.dense_setOf_ne_closedPoint_of_generalizingMap
+    (IsDiscreteValuationRing.not_a_field R) (Flat.generalizingMap toBase), fun h ↦ ?_⟩
   have : IsZariskiLocalAtSource @Flat := HasRingHomProperty.instIsZariskiLocalAtSource
   refine IsZariskiLocalAtSource.of_openCover X.affineOpenCover.openCover fun i ↦ ?_
   have : IsOpenImmersion (X.affineOpenCover.f i) := X.affineOpenCover.map_prop i
   exact flat_comp_of_isOpenImmersion toBase (X.affineOpenCover.f i) h
+
+/-- **Flatness over a discrete valuation ring from lifting of points.** A locally Noetherian scheme
+over a discrete valuation ring whose special fibre is reduced is flat exactly when its structure
+morphism is generalizing. -/
+theorem flat_iff_generalizingMap [IsLocallyNoetherian X] (toBase : X ⟶ Spec (.of R))
+    [IsReduced (specialFiber R toBase).left] : Flat toBase ↔ GeneralizingMap toBase :=
+  ⟨fun _ ↦ Flat.generalizingMap toBase, fun h ↦ toBase.flat_iff_dense_setOf_ne_closedPoint.2
+    (toBase.dense_setOf_ne_closedPoint_of_generalizingMap
+      (IsDiscreteValuationRing.not_a_field R) h)⟩
 
 end AlgebraicGeometry.Scheme.Hom

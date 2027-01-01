@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Splits
+public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Henselian
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Polynomial.RingDivision
@@ -19,8 +21,9 @@ import TauCeti.RingTheory.Polynomial.Resultant.Basic
 Let `(R, I)` be a Henselian pair and let `p` be a monic polynomial over `R`. Every factorization
 `p ≡ g₀ h₀ (mod I)` into coprime monic polynomials over `R ⧸ I` lifts to a factorization
 `p = g h` into monic polynomials over `R` with `g ≡ g₀` and `h ≡ h₀`, and this lift is unique.
-Existence of such lifts, together with `I` lying in the Jacobson radical, is the definition of a
-Henselian pair in the Stacks Project; uniqueness is a consequence. Mathlib's `HenselianRing`
+So does every factorization into finitely many pairwise coprime monic polynomials. Existence of
+such lifts, together with `I` lying in the Jacobson radical, is the definition of a Henselian pair
+in the Stacks Project; uniqueness is a consequence. Mathlib's `HenselianRing`
 instead asks for lifts of simple roots, which are the factorizations with `g₀` linear. The two
 agree (`TauCeti.henselianRing_iff_forall_exists_monic_mul_eq`).
 
@@ -28,10 +31,17 @@ agree (`TauCeti.henselianRing_iff_forall_exists_monic_mul_eq`).
 
 * `Ideal.existsUnique_monic_mul_eq`: over a Henselian pair, a factorization into coprime monic
   polynomials modulo `I` lifts uniquely to a factorization into monic polynomials.
+* `RingHom.existsUnique_monic_mul_eq_of_surjective`: the same along a surjection `φ : R →+* S`
+  whose kernel is Henselian, with the factorization given over `S`.
+* `RingHom.existsUnique_monic_prod_eq_of_surjective` and `Ideal.existsUnique_monic_prod_eq`: a
+  factorization into finitely many pairwise coprime monic polynomials lifts uniquely, by induction
+  on the number of factors.
 * `TauCeti.henselianRing_of_forall_exists_monic_mul_eq`: if `I` lies in the Jacobson radical and
   coprime monic factorizations modulo `I` lift, then `(R, I)` is Henselian.
 * `TauCeti.henselianRing_iff_forall_exists_monic_mul_eq`: a pair `(R, I)` is Henselian if and only
   if `I` lies in the Jacobson radical and coprime monic factorizations modulo `I` lift.
+* `Polynomial.Splits.of_splits_map_of_separable_map`: a polynomial with unit leading coefficient
+  whose reduction is separable and splits into linear factors itself splits into linear factors.
 
 ## Implementation notes
 
@@ -192,3 +202,203 @@ theorem henselianRing_iff_forall_exists_monic_mul_eq {R : Type*} [CommRing R] {I
   exact ⟨g, h, hg, hh, hgh, hgmap, hhmap⟩
 
 end TauCeti
+
+namespace Polynomial
+
+variable {R S : Type*} [CommRing R] [CommRing S] {φ : R →+* S} [HenselianRing R (RingHom.ker φ)]
+
+/-- The monic case of `Polynomial.Splits.of_splits_map_of_separable_map`, with the linear factors of
+the reduction as an explicit multiset to induct on. -/
+private theorem splits_of_map_eq_multiset_prod (hφ : Function.Surjective φ) (m : Multiset S) :
+    ∀ {p : R[X]}, p.Monic → p.map φ = (m.map (X + C ·)).prod → (p.map φ).Separable →
+      p.Splits := by
+  induction m using Multiset.induction_on with
+  | empty =>
+    intro p hp hm _
+    cases subsingleton_or_nontrivial S with
+    | inl _ =>
+      have := (RingHom.quotientKerEquivOfSurjective hφ).injective.subsingleton
+      have := Ideal.subsingleton_of_le_jacobson (HenselianRing.jac (I := RingHom.ker φ))
+      exact Subsingleton.elim 1 p ▸ .one
+    | inr _ =>
+      refine .of_natDegree_eq_zero ?_
+      rw [← hp.natDegree_map φ, hm, Multiset.map_zero, Multiset.prod_zero, natDegree_one]
+  | cons b m ih =>
+    intro p hp hm hsep
+    rw [Multiset.map_cons, Multiset.prod_cons] at hm
+    -- `-b` is a simple root of the reduction, so it lifts to a root `a` of `p`.
+    obtain ⟨a₀, ha₀⟩ := hφ (-b)
+    have hroot : (p.map φ).eval (φ a₀) = 0 := by simp [hm, ha₀]
+    have hunit : IsUnit (φ (p.derivative.eval a₀)) := by
+      have := (separable_def _).mp hsep |>.map (evalRingHom (φ a₀))
+      rwa [coe_evalRingHom, hroot, isCoprime_zero_left, derivative_map, eval_map_apply] at this
+    obtain ⟨a, ha, haa₀⟩ := HenselianRing.exists_isRoot (I := RingHom.ker φ) (f := p) (a₀ := a₀)
+      (by rwa [RingHom.mem_ker, ← eval_map_apply])
+      (by simpa using hunit.map (RingHom.quotientKerEquivOfSurjective hφ).symm)
+    have hab : φ a = -b := by rwa [RingHom.mem_ker, map_sub, sub_eq_zero, ha₀] at haa₀
+    -- Split off `X - a` and apply the induction hypothesis to the cofactor.
+    obtain ⟨q, rfl⟩ := dvd_iff_isRoot.mpr ha
+    have hq : q.map φ = (m.map (X + C ·)).prod := by
+      refine (monic_X_add_C b).isRegular.left ?_
+      simpa [hab] using hm
+    rw [Polynomial.map_mul] at hsep
+    exact (Splits.X_sub_C a).mul
+      (ih ((monic_X_sub_C a).of_mul_monic_left hp) hq hsep.of_mul_right)
+
+/-- **Split separable reductions lift along a Henselian pair.** Let `φ : R →+* S` be surjective
+with `(R, ker φ)` Henselian, and let `p` be a polynomial over `R` with unit leading coefficient. If
+the reduction `p.map φ` is separable and splits into linear factors over `S`, then `p` splits into
+linear factors over `R`.
+
+The leading coefficient has to be a unit: over `K⟦t⟧` the reduction of `t X ^ 2 + X` modulo `t` is
+`X`, but the factor `t X + 1` has no root. -/
+theorem Splits.of_splits_map_of_separable_map (hφ : Function.Surjective φ) {p : R[X]}
+    (hs : (p.map φ).Splits) (hsep : (p.map φ).Separable) (hp : IsUnit p.leadingCoeff) :
+    p.Splits := by
+  obtain ⟨u, hu⟩ := hp
+  have hq : (C (↑u⁻¹ : R) * p).Monic := by
+    rw [Monic, leadingCoeff_C_mul_of_isUnit u⁻¹.isUnit, ← hu, Units.inv_mul]
+  have hmap : (C (↑u⁻¹ : R) * p).map φ = C (φ ↑u⁻¹) * p.map φ := by simp
+  have hsplits := hs.C_mul (φ ↑u⁻¹)
+  rw [← hmap] at hsplits
+  obtain ⟨m, hm⟩ := splits_iff_exists_multiset'.mp hsplits
+  rw [(hq.map φ).leadingCoeff, C_1, one_mul] at hm
+  have h := splits_of_map_eq_multiset_prod hφ m hq hm
+    (hmap ▸ hsep.unit_mul (isUnit_C.mpr (u⁻¹.isUnit.map φ)))
+  simpa [← mul_assoc, ← C_mul] using h.C_mul (u : R)
+
+end Polynomial
+
+namespace RingHom
+
+open Function
+
+variable {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) [HenselianRing R (RingHom.ker φ)]
+
+/-- **Coprime factorizations lift along a surjection with Henselian kernel.** Let `φ : R →+* S` be
+surjective with `(R, ker φ)` Henselian. If the reduction `p.map φ` of a monic polynomial `p` is a
+product `g₀ h₀` of coprime polynomials over `S` with `g₀` monic, then there is exactly one pair of
+monic polynomials `g`, `h` over `R` with `p = g h`, `g.map φ = g₀` and `h.map φ = h₀`. The cofactor
+`h₀` is monic because `g₀` and `g₀ h₀` are. This is `Ideal.existsUnique_monic_mul_eq` for `ker φ`,
+with `R ⧸ ker φ` identified with `S`. -/
+theorem existsUnique_monic_mul_eq_of_surjective (hφ : Function.Surjective φ) {p : R[X]}
+    (hp : p.Monic) {g₀ h₀ : S[X]} (hg₀ : g₀.Monic) (hgh₀ : IsCoprime g₀ h₀)
+    (hp₀ : p.map φ = g₀ * h₀) :
+    ∃! gh : R[X] × R[X], gh.1.Monic ∧ gh.2.Monic ∧ gh.1 * gh.2 = p ∧
+      gh.1.map φ = g₀ ∧ gh.2.map φ = h₀ := by
+  have hh₀ : h₀.Monic := hg₀.of_mul_monic_left (hp₀ ▸ hp.map φ)
+  set e := RingHom.quotientKerEquivOfSurjective hφ
+  -- Reducing modulo `ker φ` is `φ` followed by `e.symm`, which is injective on polynomials.
+  have hiff (q : R[X]) (g : S[X]) :
+      q.map (Ideal.Quotient.mk (RingHom.ker φ)) = g.map (e.symm : S →+* _) ↔
+      q.map φ = g := by
+    rw [← RingHom.quotientKerEquivOfSurjective_symm_comp hφ, ← Polynomial.map_map]
+    exact (Polynomial.map_injective _ e.symm.injective).eq_iff
+  refine (existsUnique_congr fun gh ↦ ?_).mp <| (RingHom.ker φ).existsUnique_monic_mul_eq hp
+    (hg₀.map (e.symm : S →+* _)) (hh₀.map (e.symm : S →+* _))
+    (by simpa using hgh₀.map (Polynomial.mapRingHom (e.symm : S →+* R ⧸ RingHom.ker φ)))
+    (by rw [← Polynomial.map_mul]; exact (hiff p _).mpr hp₀)
+  rw [hiff, hiff]
+
+/-- **Pairwise coprime factorizations lift along a surjection with Henselian kernel**, a finset at
+a time: the induction behind `RingHom.existsUnique_monic_prod_eq_of_surjective`. -/
+private theorem exists_monic_prod_eq_of_surjective (hφ : Function.Surjective φ) {ι : Type*}
+    {g₀ : ι → S[X]} (hg₀ : ∀ i, (g₀ i).Monic) (hcop : Pairwise (IsCoprime on g₀))
+    (s : Finset ι) {p : R[X]} (hp : p.Monic) (hp₀ : p.map φ = ∏ i ∈ s, g₀ i) :
+    ∃ g : ι → R[X], (∀ i ∈ s, (g i).Monic) ∧ ∏ i ∈ s, g i = p ∧ ∀ i ∈ s, (g i).map φ = g₀ i := by
+  classical
+  induction s using Finset.induction_on generalizing p with
+  | empty =>
+    -- `(1, p)` and `(p, 1)` both lift `1 * 1`, so uniqueness forces `p = 1`.
+    rw [Finset.prod_empty] at hp₀
+    have h := (φ.existsUnique_monic_mul_eq_of_surjective hφ hp monic_one
+      isCoprime_one_left (by rw [hp₀, one_mul])).unique (y₁ := (1, p)) (y₂ := (p, 1))
+      ⟨monic_one, hp, one_mul p, Polynomial.map_one φ, hp₀⟩
+      ⟨hp, monic_one, mul_one p, hp₀, Polynomial.map_one φ⟩
+    exact ⟨fun _ ↦ 1, by simp, by simpa using congrArg Prod.fst h, by simp⟩
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha] at hp₀
+    -- Split off the factor at `a`, then lift the cofactor over `s`.
+    obtain ⟨⟨G, H⟩, ⟨hG, hH, hGH, hGmap, hHmap⟩, -⟩ := φ.existsUnique_monic_mul_eq_of_surjective hφ
+      hp (hg₀ a) (IsCoprime.prod_right fun i hi ↦ hcop (ne_of_mem_of_not_mem hi ha).symm) hp₀
+    obtain ⟨g, hg, hprod, hmap⟩ := ih hH hHmap
+    have hne (i : ι) (hi : i ∈ s) : update g a G i = g i :=
+      update_of_ne (ne_of_mem_of_not_mem hi ha) _ _
+    refine ⟨update g a G, ?_, ?_, ?_⟩
+    · simp only [Finset.mem_insert, forall_eq_or_imp, update_self]
+      exact ⟨hG, fun i hi ↦ hne i hi ▸ hg i hi⟩
+    · rw [Finset.prod_insert ha, Finset.prod_congr rfl hne, hprod, update_self, hGH]
+    · simp only [Finset.mem_insert, forall_eq_or_imp, update_self]
+      exact ⟨hGmap, fun i hi ↦ hne i hi ▸ hmap i hi⟩
+
+/-- **Uniqueness of lifted pairwise coprime factorizations**, a finset at a time: two families of
+monic lifts of the same pairwise coprime reductions with the same product agree on `s`. -/
+private theorem eqOn_of_prod_eq_of_surjective (hφ : Function.Surjective φ) {ι : Type*}
+    (s : Finset ι) {g g' : ι → R[X]} (hg : ∀ i ∈ s, (g i).Monic)
+    (hg' : ∀ i ∈ s, (g' i).Monic) (hcop : (s : Set ι).Pairwise (IsCoprime on fun i ↦ (g i).map φ))
+    (hmap : ∀ i ∈ s, (g' i).map φ = (g i).map φ) (hprod : ∏ i ∈ s, g' i = ∏ i ∈ s, g i) :
+    ∀ i ∈ s, g' i = g i := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    simp only [Finset.mem_insert, forall_eq_or_imp] at hg hg' hmap ⊢
+    rw [Finset.coe_insert, Set.pairwise_insert_of_notMem (by exact_mod_cast ha)] at hcop
+    rw [Finset.prod_insert ha, Finset.prod_insert ha] at hprod
+    have hs : ∀ i ∈ s, (g i).Monic := hg.2
+    -- Both `(g a, ∏ g)` and `(g' a, ∏ g')` lift `g a * ∏ g` with the same coprime reductions.
+    have h := (φ.existsUnique_monic_mul_eq_of_surjective hφ
+      (hg.1.mul (monic_prod_of_monic _ _ hs)) (hg.1.map φ)
+      (IsCoprime.prod_right fun i hi ↦ (hcop.2 i hi).1)
+      (by rw [Polynomial.map_mul, Polynomial.map_prod])).unique
+      (y₁ := (g' a, ∏ i ∈ s, g' i)) (y₂ := (g a, ∏ i ∈ s, g i))
+      ⟨hg'.1, monic_prod_of_monic _ _ hg'.2, hprod, hmap.1,
+        by rw [Polynomial.map_prod]; exact Finset.prod_congr rfl hmap.2⟩
+      ⟨hg.1, monic_prod_of_monic _ _ hs, rfl, rfl, Polynomial.map_prod φ g s⟩
+    simp only [Prod.mk.injEq] at h
+    exact ⟨h.1, ih hs hg'.2 hcop.1 hmap.2 h.2⟩
+
+/-- **Pairwise coprime factorizations lift along a surjection with Henselian kernel.** Let
+`φ : R →+* S` be surjective with `(R, ker φ)` Henselian, and let `p` be a monic polynomial over `R`
+whose reduction `p.map φ` is a product `∏ i, g₀ i` of finitely many pairwise coprime monic
+polynomials. Then there is exactly one family of monic polynomials `g i` over `R` with
+`p = ∏ i, g i` and `(g i).map φ = g₀ i` for every `i`. Factors of degree zero, which are `1`, are
+allowed. -/
+theorem existsUnique_monic_prod_eq_of_surjective (hφ : Function.Surjective φ) {ι : Type*}
+    [Fintype ι] {p : R[X]} (hp : p.Monic) {g₀ : ι → S[X]} (hg₀ : ∀ i, (g₀ i).Monic)
+    (hcop : Pairwise (IsCoprime on g₀)) (hp₀ : p.map φ = ∏ i, g₀ i) :
+    ∃! g : ι → R[X], (∀ i, (g i).Monic) ∧ ∏ i, g i = p ∧ ∀ i, (g i).map φ = g₀ i := by
+  obtain ⟨g, hg, hprod, hmap⟩ :=
+    exists_monic_prod_eq_of_surjective φ hφ hg₀ hcop Finset.univ hp hp₀
+  refine ⟨g, ⟨fun i ↦ hg i (Finset.mem_univ i), hprod, fun i ↦ hmap i (Finset.mem_univ i)⟩, ?_⟩
+  rintro g' ⟨hg', hprod', hmap'⟩
+  funext i
+  refine eqOn_of_prod_eq_of_surjective φ hφ Finset.univ (fun i _ ↦ hg i (Finset.mem_univ i))
+    (fun i _ ↦ hg' i) (fun i _ j _ hij ↦ ?_) (fun i _ ↦ ?_) (hprod'.trans hprod.symm) i
+    (Finset.mem_univ i)
+  · simpa only [Function.onFun, hmap i (Finset.mem_univ i), hmap j (Finset.mem_univ j)]
+      using hcop hij
+  · rw [hmap' i, hmap i (Finset.mem_univ i)]
+
+end RingHom
+
+namespace Ideal
+
+open Function
+
+variable {R : Type*} [CommRing R] (I : Ideal R) [HenselianRing R I]
+
+/-- **Pairwise coprime factorizations lift along a Henselian pair.** If `(R, I)` is Henselian and
+the reduction modulo `I` of a monic polynomial `p` is a product `∏ i, g₀ i` of finitely many
+pairwise coprime monic polynomials, then there is exactly one family of monic polynomials `g i`
+over `R` with `p = ∏ i, g i` and `g i ≡ g₀ i` modulo `I` for every `i`. -/
+theorem existsUnique_monic_prod_eq {ι : Type*} [Fintype ι] {p : R[X]} (hp : p.Monic)
+    {g₀ : ι → (R ⧸ I)[X]} (hg₀ : ∀ i, (g₀ i).Monic) (hcop : Pairwise (IsCoprime on g₀))
+    (hp₀ : p.map (Ideal.Quotient.mk I) = ∏ i, g₀ i) :
+    ∃! g : ι → R[X], (∀ i, (g i).Monic) ∧ ∏ i, g i = p ∧
+      ∀ i, (g i).map (Ideal.Quotient.mk I) = g₀ i := by
+  have : HenselianRing R (RingHom.ker (Ideal.Quotient.mk I)) := by rwa [Ideal.mk_ker]
+  exact (Ideal.Quotient.mk I).existsUnique_monic_prod_eq_of_surjective
+    Ideal.Quotient.mk_surjective hp hg₀ hcop hp₀
+
+end Ideal

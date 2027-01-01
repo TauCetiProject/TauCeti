@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
@@ -30,6 +31,9 @@ and surjectivity without choosing a presentation of derivations on the determina
 ## Main declarations
 
 * `TauCeti.GeneralLinear.tangentMatrix`: evaluate a tangent derivation on the generic entries.
+* `TauCeti.GeneralLinear.map_fst_pointsMulEquiv_dualNumberPoint` and
+  `TauCeti.GeneralLinear.map_snd_pointsMulEquiv_dualNumberPoint`: the matrix of the dual-number
+  point `1 + ε d` is `1 + ε X`, for `X` the matrix of `d`.
 * `TauCeti.GeneralLinear.trace_tangentMatrix`: the derivative of the determinant is matrix trace.
 * `TauCeti.GeneralLinear.iterate_leftInvariantDerivation_genericMatrix`: the left-invariant vector
   field of a tangent vector acts on the generic matrix `x` by `Dᵐ x = x Xᵐ`.
@@ -60,7 +64,7 @@ namespace TauCeti
 
 namespace GeneralLinear
 
-open TrivSqZeroExt WithConv
+open _root_.TrivSqZeroExt WithConv
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
@@ -121,38 +125,24 @@ theorem tangentMatrix_mapValue {C : Type*} [CommRing C] [Algebra R C]
   rw [Matrix.map_apply, tangentMatrix_apply, tangentMatrix_apply, Derivation.mapValue_apply]
   exact Bialgebra.CounitAlgebra.algEquivSelf_map φ _
 
-private theorem tangentPoint_matrix_snd (d : Derivation R (H (R := R) n)
-    (Bialgebra.CounitAlgebra R (H (R := R) n) B)) (i j : Fin n) :
-    snd ((pointsMulEquiv (R := R) n
-      (derivationMulEquivTangentKer R (H (R := R) n) B (.ofAdd d)).val) i j) =
-      d (coordinateHopfAlgebraAlgEquiv R n
-        (coordinateRingMap R n (MvPolynomial.X (i, j)))) := by
-  rw [pointsMulEquiv_apply, pointToGeneralLinear_apply]
-  exact derivationMulEquivTangentKer_apply_snd (.ofAdd d) _
+/-- The matrix of the dual-number point `1 + ε d` of `GLₙ` is `1` modulo `ε`. -/
+theorem map_fst_pointsMulEquiv_dualNumberPoint (d : Derivation R (H (R := R) n)
+    (Bialgebra.CounitAlgebra R (H (R := R) n) B)) :
+    (pointsMulEquiv n d.dualNumberPoint : Matrix (Fin n) (Fin n) (DualNumber B)).map fst = 1 := by
+  ext i j
+  rw [Matrix.map_apply, pointsMulEquiv_apply, pointToGeneralLinear_apply,
+    Derivation.dualNumberPoint_apply, coordinateHopfAlgebra_counit_X, fst_add, fst_inl, fst_inr,
+    add_zero, Matrix.one_apply, apply_ite (algebraMap R B), map_one, map_zero]
 
-private theorem tangentPoint_matrix_fst (d : Derivation R (H (R := R) n)
-    (Bialgebra.CounitAlgebra R (H (R := R) n) B)) (i j : Fin n) :
-    fst ((pointsMulEquiv (R := R) n
-      (derivationMulEquivTangentKer R (H (R := R) n) B (.ofAdd d)).val) i j) =
-      (1 : Matrix (Fin n) (Fin n)
-        (Bialgebra.CounitAlgebra R (H (R := R) n) B)) i j := by
-  let q := derivationMulEquivTangentKer R (H (R := R) n) B (.ofAdd d)
-  have hq := dualNumberReduction_tangentKer q
-  have h := congrArg (pointsMulEquiv (R := R)
-    (A := Bialgebra.CounitAlgebra R (H (R := R) n) B) n) hq
-  rw [dualNumberReduction_def, pointsMulEquiv_mapValue] at h
-  have hij := congrArg (fun g : Matrix.GeneralLinearGroup (Fin n)
-      (Bialgebra.CounitAlgebra R (H (R := R) n) B) ↦ g i j) h
-  -- Expose how reduction and the point equivalence act on matrix entries before using `map_one`.
-  change fst ((pointsMulEquiv (R := R) n q.val) i j) =
-    (pointsMulEquiv (R := R) n (1 : WithConv (H (R := R) n →ₐ[R]
-      Bialgebra.CounitAlgebra R (H (R := R) n) B))) i j at hij
-  rw [map_one] at hij
-  -- Identify the mapped identity with the identity matrix entry.
-  change fst ((pointsMulEquiv (R := R) n q.val) i j) =
-    (1 : Matrix.GeneralLinearGroup (Fin n)
-      (Bialgebra.CounitAlgebra R (H (R := R) n) B)) i j
-  exact hij
+/-- The infinitesimal part of the matrix of the dual-number point `1 + ε d` of `GLₙ` is the matrix
+of the tangent vector `d`. -/
+theorem map_snd_pointsMulEquiv_dualNumberPoint (d : Derivation R (H (R := R) n)
+    (Bialgebra.CounitAlgebra R (H (R := R) n) B)) :
+    (pointsMulEquiv n d.dualNumberPoint : Matrix (Fin n) (Fin n) (DualNumber B)).map snd =
+      tangentMatrix n d := by
+  ext i j
+  rw [Matrix.map_apply, pointsMulEquiv_apply, pointToGeneralLinear_apply,
+    Derivation.dualNumberPoint_apply, tangentMatrix_apply, snd_add, snd_inl, snd_inr, zero_add]
 
 /-- **The differential of the determinant on `GLₙ` is matrix trace.** Evaluating a tangent
 derivation on the generic determinant, then identifying its counit-valued coefficient with `B`,
@@ -162,50 +152,23 @@ theorem trace_tangentMatrix (d : Derivation R (H (R := R) n)
     (Bialgebra.CounitAlgebra R (H (R := R) n) B)) :
     Matrix.trace (tangentMatrix n d) =
       d (determinantGroupLike R n : H (R := R) n) := by
-  let q := derivationMulEquivTangentKer R (H (R := R) n) B (.ofAdd d)
-  let M : Matrix (Fin n) (Fin n) (DualNumber (Bialgebra.CounitAlgebra R
-      (H (R := R) n) B)) := (pointsMulEquiv (R := R) n q.val).val
-  -- Compute the determinant of the dual-number point in the tangent kernel.
-  have hdet : d (determinantGroupLike R n : H (R := R) n) =
-      Matrix.trace (M.map snd) := by
-    calc
-      d (determinantGroupLike R n : H (R := R) n) =
-          snd (q.val.ofConv (determinantGroupLike R n : H (R := R) n)) := by
-        -- Unfold the local tangent point `q` before applying its public second-component rule.
-        rw [show q = derivationMulEquivTangentKer R (H (R := R) n) B (.ofAdd d) from rfl]
-        exact (derivationMulEquivTangentKer_apply_snd (.ofAdd d) _).symm
-      _ = snd (Matrix.det M) := by
-        rw [point_apply_determinantGroupLike, ← pointsMulEquiv_apply]
-      _ = Matrix.trace (M.map snd) :=
-        snd_det_eq_trace_of_fst_eq_one M (by
-          apply Matrix.ext
-          intro i j
-          simp only [Matrix.map_apply, Matrix.one_apply, M, q]
-          exact tangentPoint_matrix_fst n d i j)
-  -- Transport the entrywise identity through the coefficient equivalence.
-  rw [hdet]
-  simp only [Matrix.trace, Matrix.diag_apply]
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [tangentMatrix_apply]
-  simp only [Matrix.map_apply, M, q, tangentPoint_matrix_snd]
+  rw [← map_snd_pointsMulEquiv_dualNumberPoint,
+    ← snd_det_eq_trace_of_fst_eq_one _ (map_fst_pointsMulEquiv_dualNumberPoint n d),
+    pointsMulEquiv_apply, ← point_apply_determinantGroupLike, Derivation.dualNumberPoint_apply,
+    snd_add, snd_inl, snd_inr, zero_add]
   exact Bialgebra.CounitAlgebra.algEquivSelf_apply R (H (R := R) n) B _
 
 private theorem tangentMatrix_injective :
     Function.Injective (tangentMatrix (R := R) (B := B) n) := by
   intro d e hde
-  have htag : Multiplicative.ofAdd d = Multiplicative.ofAdd e := by
-    apply (derivationMulEquivTangentKer R (H (R := R) n) B).injective
-    apply Subtype.ext
-    apply (pointsMulEquiv (R := R) n).injective
-    apply Matrix.GeneralLinearGroup.ext
-    intro i j
-    apply TrivSqZeroExt.ext
-    · rw [tangentPoint_matrix_fst, tangentPoint_matrix_fst]
-    · rw [tangentPoint_matrix_snd, tangentPoint_matrix_snd]
-      apply (Bialgebra.CounitAlgebra.algEquivSelf R (H (R := R) n) B).injective
-      exact congr_fun (congr_fun hde i) j
-  exact congrArg Multiplicative.toAdd htag
+  refine Derivation.dualNumberPoint_injective ((pointsMulEquiv n).injective (Units.ext ?_))
+  ext i j
+  · simpa only [Matrix.map_apply] using
+      congrFun₂ ((map_fst_pointsMulEquiv_dualNumberPoint n d).trans
+        (map_fst_pointsMulEquiv_dualNumberPoint n e).symm) i j
+  · simpa only [Matrix.map_apply] using
+      congrFun₂ ((map_snd_pointsMulEquiv_dualNumberPoint n d).trans
+        (hde.trans (map_snd_pointsMulEquiv_dualNumberPoint n e).symm)) i j
 
 /-- Every matrix is the matrix of a tangent vector to `GLₙ` at the identity. -/
 theorem tangentMatrix_surjective :
@@ -298,6 +261,12 @@ theorem tangentLieEquivMatrix_apply (d : Derivation R (H (R := R) n)
   -- theorem itself.
   change tangentMatrix n d = tangentMatrix n d
   rfl
+
+/-- The tangent vector that a matrix names has that matrix. -/
+@[simp]
+theorem tangentMatrix_tangentLieEquivMatrix_symm (X : Matrix (Fin n) (Fin n) B) :
+    tangentMatrix n ((tangentLieEquivMatrix (R := R) n).symm X) = X := by
+  rw [← tangentLieEquivMatrix_apply, LieEquiv.apply_symm_apply]
 
 section InvariantDerivation
 

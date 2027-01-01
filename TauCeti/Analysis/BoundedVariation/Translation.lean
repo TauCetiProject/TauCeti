@@ -9,8 +9,8 @@ public import TauCeti.Analysis.BoundedVariation.Perimeter
 public import TauCeti.Analysis.Distribution.TestFunction.Translation
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.MeasureTheory.Group.Integral
-import TauCeti.Analysis.Calculus.LineDeriv.Basic
-import TauCeti.Analysis.Distribution.AELeOfIntegral
+import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.Analysis.Distribution.AELeOfIntegral.Basic
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.NormDuality
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -174,15 +174,12 @@ private theorem exists_lineDeriv_eq_sub
     (hVΩ : ∀ t ∈ Icc (0 : ℝ) 1, MapsTo (· + t • h) V Ω) (g : 𝓓(V, ℝ)) :
     ∃ Φ : 𝓓(Ω, ℝ), ((∀ x, ‖g x‖ ≤ 1) → ∀ y, ‖Φ y‖ ≤ 1) ∧ ((∀ x, 0 ≤ g x) → ∀ y, 0 ≤ Φ y) ∧
       ∀ y, lineDeriv ℝ (Φ : E → ℝ) y h = g y - g (y - h) := by
-  obtain ⟨Φ, hΦ⟩ := exists_testFunction_eq_intervalIntegral hVΩ g
-  have hΦ' : (Φ : E → ℝ) = fun y => ∫ t in (0 : ℝ)..1, g (y - t • h) := funext hΦ
-  refine ⟨Φ, fun hg y => ?_, fun hg y => ?_, fun y => ?_⟩
+  obtain ⟨Φ, hΦ, hline⟩ := exists_testFunction_eq_intervalIntegral hVΩ g
+  refine ⟨Φ, fun hg y => ?_, fun hg y => ?_, hline⟩
   · -- `|Φ y| ≤ 1` since `|g| ≤ 1`.
     simpa [hΦ] using intervalIntegral.norm_integral_le_of_norm_le_const
       (f := fun t => g (y - t • h)) (a := 0) (b := 1) (C := 1) fun t _ => hg _
   · simpa [hΦ] using intervalIntegral.integral_nonneg zero_le_one fun t _ => hg (y - t • h)
-  · rw [hΦ']
-    simpa using (g.continuous.hasLineDerivAt_intervalIntegral_comp_sub 0 1 y).lineDeriv
 
 omit [FiniteDimensional ℝ E] in
 /-- Pairing the difference `u (· + h) - u` with a test function `g` on `V` amounts to pairing `u`
@@ -192,28 +189,15 @@ private theorem exists_integral_comp_add_sub_mul_eq (hu : LocallyIntegrableOn u 
     (hVΩ : ∀ t ∈ Icc (0 : ℝ) 1, MapsTo (· + t • h) V Ω) (g : 𝓓(V, ℝ)) :
     ∃ Φ : 𝓓(Ω, ℝ), ((∀ x, ‖g x‖ ≤ 1) → ∀ y, ‖Φ y‖ ≤ 1) ∧ ((∀ x, 0 ≤ g x) → ∀ y, 0 ≤ Φ y) ∧
       ∫ x, (u (x + h) - u x) * g x ∂μ = -∫ y, lineDeriv ℝ (Φ : E → ℝ) y h * u y ∂μ := by
-  have hV0 : (V : Set E) ⊆ Ω := fun x hx => by simpa using hVΩ 0 (by simp) hx
   have hV1 : MapsTo (· + h) V Ω := by simpa using hVΩ 1 (by simp)
   obtain ⟨Φ, hΦ1, hΦ0, hΦ⟩ := exists_lineDeriv_eq_sub hVΩ g
   refine ⟨Φ, hΦ1, hΦ0, ?_⟩
   -- By translation invariance of `μ`, `∫ g u (· + h) = ∫ g (· - h) u`.
-  have hg₀ : Integrable (fun x => g x * u x) μ := by
-    simpa using g.integrable_smul (hu.mono_set hV0)
   have hgh : Integrable (fun y => g (y - h) * u y) μ := by
     simpa using TestFunction.integrable_smul (translateTestFunction hV1 g) hu
-  have hgh' : Integrable (fun x => g x * u (x + h)) μ := by
-    simpa using hgh.comp_add_right h
-  have htrans : ∫ x, g x * u (x + h) ∂μ = ∫ y, g (y - h) * u y ∂μ := by
-    simpa using integral_add_right_eq_self (μ := μ) (fun y => g (y - h) * u y) h
   simp only [hΦ]
-  calc ∫ x, (u (x + h) - u x) * g x ∂μ = ∫ x, g x * u (x + h) ∂μ - ∫ x, g x * u x ∂μ := by
-        rw [← integral_sub hgh' hg₀]
-        congr 1 with x
-        ring
-    _ = -∫ y, (g y - g (y - h)) * u y ∂μ := by
-        rw [htrans, ← integral_sub hgh hg₀, ← integral_neg]
-        congr 1 with x
-        ring
+  have hpair := Integrable.integral_smul_comp_add_sub_eq (φ := g) (f := u) (v := h) hgh
+  simpa only [smul_eq_mul, mul_comm (g _), ← integral_neg, ← neg_mul, neg_sub] using hpair
 
 /-- **The translation estimate for functions of bounded variation.** If the segments
 `x + [0, 1] h` starting at the points `x ∈ V` lie in `Ω`, then every `u` locally integrable on `Ω`

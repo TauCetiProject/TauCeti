@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.BaseChange.Cancel
 public import TauCeti.Algebra.Lie.Current.LeftIdeal
 public import TauCeti.Algebra.Lie.Derivation.Basic
+public import TauCeti.Algebra.Lie.Derivation.Gauge.AdConnection
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Derivation.Basic
 public import TauCeti.RingTheory.LaurentSeries.Derivative
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
 -- Private: the dual numbers appear only in the construction below, never in a statement.
 import Mathlib.Algebra.DualNumber
+import TauCeti.Algebra.Lie.BaseChange.Basic
+import TauCeti.Algebra.Lie.InvariantForm.Basic
 
 /-!
 # Vector fields and the degree derivation on currents and level enveloping algebras
@@ -65,12 +70,26 @@ the dual numbers, as in `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.vectorFieldDerivation_one`,
+  `TauCeti.CurrentAlgebra.vectorFieldDerivation_one_apply` and
+  `TauCeti.CurrentAlgebra.cancelBaseChange_vectorFieldDerivation_one`: `d/dt` acts in the scalar
+  factor, also on the currents `S((t)) ⊗[S] (S ⊗[R] L)` over an `R`-algebra `S`.
 * `TauCeti.CurrentAlgebra.residuePairing_vectorFieldDerivation_add`: vector fields are skew for
   the residue pairing.
 * `TauCeti.CurrentAlgebra.residuePairing_eq_residueProductPairing`: the residue pairing is the
   residue product pairing against the derivative `d/dt`.
+* `TauCeti.CurrentAlgebra.residueProductPairing_vectorFieldDerivation_one_left` and
+  `TauCeti.CurrentAlgebra.relativeResidueProductPairing_smul_vectorFieldDerivation_add_lie_left`:
+  integration by parts, and the residue product pairing with a covariant derivative, for a
+  connection over a commutative `R`-algebra.
+* `TauCeti.CurrentAlgebra.residueProductPairing_adConnection_left`: for an invariant form the
+  covariant derivative `u ↦ u' + [A, u]` is skew-adjoint for the residue product pairing;
+  `TauCeti.CurrentAlgebra.residueProductPairing_adConnection_left_eq_neg_swap` is the same for a
+  symmetric form, with the arguments exchanged.
 * `TauCeti.CurrentAlgebra.vectorFieldEnvelopingDerivation_envelopingι`: the lift acts by `h d/dt`
   on the current generators.
+* `TauCeti.CurrentAlgebra.vectorFieldEnvelopingDerivation_mk`: the lift is induced by a derivation
+  of `U(ĝ)`.
 * `TauCeti.CurrentAlgebra.lie_vectorFieldDerivation` and
   `TauCeti.CurrentAlgebra.lie_vectorFieldEnvelopingDerivation`: the commutator of the vector fields
   of `h₁` and `h₂` is the vector field of `h₁ h₂' - h₂ h₁'`.
@@ -133,6 +152,53 @@ theorem vectorFieldDerivation_tmul (h f : R⸨X⸩) (x : L) :
   simp [vectorFieldDerivation, mul_smul, LaurentSeries.weightDerivation_intCastAddHom, ← mul_assoc,
     single_mul_single]
 
+/-- Multiplying a vector field by a Laurent series multiplies its values on currents:
+`(f h d/dt) u = f (h d/dt) u`. -/
+theorem vectorFieldDerivation_mul (f h : R⸨X⸩) (u : C) :
+    vectorFieldDerivation R L (f * h) u = f • vectorFieldDerivation R L h u := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, hu, hv, smul_add]
+  | tmul g x => simp [TensorProduct.smul_tmul', mul_assoc]
+
+/-- The translation `d/dt` of formal currents is `d/dt ⊗ L`, the derivation
+`TauCeti.relativeLaurentSeriesDerivation` in the scalar factor. -/
+theorem vectorFieldDerivation_one_apply (u : C) :
+    vectorFieldDerivation R L 1 u =
+      (relativeLaurentSeriesDerivation R R : R⸨X⸩ →ₗ[R] R⸨X⸩).rTensor L u := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, hu, hv]
+  | tmul f x => simp
+
+/-- The translation `d/dt` of formal currents is the derivation of the scalar extension
+`R⸨t⸩ ⊗[R] L` induced by `d/dt` on Laurent series. -/
+theorem vectorFieldDerivation_one :
+    vectorFieldDerivation R L 1 =
+      Lie.Derivation.ofDerivation L (relativeLaurentSeriesDerivation R R) :=
+  LieDerivation.ext vectorFieldDerivation_one_apply
+
+/-- Vector fields commute with the extension of scalars of a linear map of coefficient Lie
+algebras. -/
+theorem vectorFieldDerivation_linearMap_baseChange {L' : Type*} [LieRing L'] [LieAlgebra R L']
+    (h : R⸨X⸩) (f : L →ₗ[R] L') (u : C) :
+    vectorFieldDerivation R L' h (f.baseChange R⸨X⸩ u) =
+      f.baseChange R⸨X⸩ (vectorFieldDerivation R L h u) := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, hu, hv]
+  | tmul g x => simp
+
+/-- The derivative `d/dt` of currents over `S` is `d/dt ⊗ L` on `S⸨t⸩ ⊗[R] L`. -/
+theorem cancelBaseChange_vectorFieldDerivation_one {S : Type*} [CommRing S] [Algebra R S]
+    (u : currentAlgebra S (S ⊗[R] L)) :
+    LieAlgebra.ExtendScalars.cancelBaseChange R S S⸨X⸩ L (vectorFieldDerivation S (S ⊗[R] L) 1 u) =
+      (relativeLaurentSeriesDerivation R S : S⸨X⸩ →ₗ[R] S⸨X⸩).rTensor L
+        (LieAlgebra.ExtendScalars.cancelBaseChange R S S⸨X⸩ L u) := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, hu, hv]
+  | tmul f x =>
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+  | tmul s x => simp
+
 /-- **Vector fields lower orders by one less than their own order.** If `h` has order at least
 `P` and `u` has order at least `N`, then `h u'` has order at least `P + N - 1`. -/
 theorem vectorFieldDerivation_mem_orderSubmodule {P N : ℤ} {h : R⸨X⸩}
@@ -192,6 +258,68 @@ theorem residuePairing_eq_residueProductPairing (Φ : LinearMap.BilinForm R L) (
     | tmul g y =>
       rw [vectorFieldDerivation_tmul, one_mul, residuePairing_tmul, residueProductPairing_tmul,
         LaurentSeries.residuePairing_eq_residueProductPairing]
+
+/-- **Integration by parts for the residue product pairing**: `Res Φ(u', v) dt = -Res Φ(u, dv)`, for
+every bilinear form `Φ`. -/
+theorem residueProductPairing_vectorFieldDerivation_one_left (Φ : LinearMap.BilinForm R L)
+    (u v : C) :
+    residueProductPairing R L Φ (vectorFieldDerivation R L 1 u) v = -residuePairing R L Φ u v := by
+  induction u using TensorProduct.inductionOn with
+  | add u₁ u₂ hu₁ hu₂ => simp only [map_add, LinearMap.add_apply, hu₁, hu₂, neg_add]
+  | tmul f x =>
+    induction v using TensorProduct.inductionOn with
+    | add v₁ v₂ hv₁ hv₂ => simp only [map_add, hv₁, hv₂, neg_add]
+    | tmul g y =>
+      -- The case of two Laurent series, from the skew-symmetry of `Res(f dg)`.
+      have h : LaurentSeries.residueProductPairing R (LaurentSeries.derivative R f) g =
+          -LaurentSeries.residuePairing R f g := by
+        rw [LaurentSeries.residuePairing_eq_neg_swap, neg_neg, LaurentSeries.residuePairing_apply,
+          LaurentSeries.residueProductPairing_apply, mul_comm]
+      simpa using congr($h * Φ x y)
+
+/-- **The covariant derivative and the residue pairings.** For an invariant form `Φ`, a scalar `c`
+of a commutative `R`-algebra `S`, a current `A` over `S` and currents `u` and `v` over `R`,
+`Res Φ(c u' + [A, u], v) dt = Res Φ(A, [u, v]) dt - c Res Φ(u, dv)`. On the left `u` and `u'` are
+regarded as currents over `S`. -/
+theorem relativeResidueProductPairing_smul_vectorFieldDerivation_add_lie_left
+    {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L) {S : Type*} [CommRing S] [Algebra R S]
+    (c : S) (A : S⸨X⸩ ⊗[R] L) (u v : C) :
+    relativeResidueProductPairing Φ S
+        (c • LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId R S)) LieHom.id
+            (vectorFieldDerivation R L 1 u) +
+          ⁅A, LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId R S)) LieHom.id u⁆)
+        v =
+      relativeResidueProductPairing Φ S A ⁅u, v⁆ -
+        c * algebraMap R S (residuePairing R L Φ u v) := by
+  -- The invariance of the `S⸨X⸩`-bilinear extension of `Φ`.
+  have h : relativeResidueProductPairing Φ S ⁅A, LieAlgebra.ExtendScalars.map
+      (HahnSeries.mapAlgHom (Algebra.ofId R S)) LieHom.id u⁆ v =
+        relativeResidueProductPairing Φ S A ⁅u, v⁆ := by
+    rw [← lie_skew, map_neg, LinearMap.neg_apply]
+    simp only [relativeResidueProductPairing_apply,
+      ← LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor, LieHom.map_lie, hΦ.baseChange S⸨X⸩ _ A,
+      HahnSeries.coeff_neg, neg_neg]
+  simp [h, residueProductPairing_vectorFieldDerivation_one_left, neg_add_eq_sub, Algebra.ofId_apply]
+
+/-- **The covariant derivative is skew-adjoint for the residue product pairing** of an invariant
+form: `Res Φ(u' + [A, u], v) dt = -Res Φ(u, v' + [A, v]) dt`. The form need not be symmetric. -/
+theorem residueProductPairing_adConnection_left {Φ : LinearMap.BilinForm R L}
+    (hΦ : Φ.lieInvariant L) (A u v : C) :
+    residueProductPairing R L Φ ((vectorFieldDerivation R L 1).adConnection A u) v =
+      -residueProductPairing R L Φ u ((vectorFieldDerivation R L 1).adConnection A v) := by
+  rw [LieDerivation.adConnection_apply, LieDerivation.adConnection_apply, map_add, map_add,
+    LinearMap.add_apply, residueProductPairing_vectorFieldDerivation_one_left,
+    residuePairing_eq_residueProductPairing, lieInvariant_residueProductPairing R L hΦ A u v,
+    neg_add]
+
+/-- Moving the covariant derivative across the residue product pairing of an invariant symmetric
+form exchanges the arguments up to a sign:
+`Res Φ(u' + [A, u], v) dt = -Res Φ(v' + [A, v], u) dt`. -/
+theorem residueProductPairing_adConnection_left_eq_neg_swap {Φ : LinearMap.BilinForm R L}
+    (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (A u v : C) :
+    residueProductPairing R L Φ ((vectorFieldDerivation R L 1).adConnection A u) v =
+      -residueProductPairing R L Φ ((vectorFieldDerivation R L 1).adConnection A v) u := by
+  rw [residueProductPairing_adConnection_left hΦ, (isSymm_residueProductPairing R L hΦs).eq]
 
 /-- **Monomial vector fields on modes**: `tᵐ d/dt` sends `x_n = r tⁿ ⊗ x` to `n x_{m + n - 1}`. -/
 theorem vectorFieldDerivation_single_single_tmul (m n : ℤ) (r : R) (x : L) :
@@ -408,6 +536,20 @@ theorem vectorFieldEnvelopingDerivation_ι (h : R⸨X⸩) (x : ofTwoCocycle c) :
   rw [ι_ofProd, map_add, vectorFieldEnvelopingDerivation_envelopingι,
     vectorFieldExtensionDerivation_ofProd, ι_ofProd, Algebra.algebraMap_eq_smul_one, map_smul,
     derivationLieAlgebra.apply_one_eq_zero, smul_zero, map_zero, mul_zero, map_zero]
+
+/-- The lift to `U(ĝ) / (ι K - a)` is induced by the derivation of `U(ĝ)` extending the lift to the
+residue central extension. -/
+theorem vectorFieldEnvelopingDerivation_mk (h : R⸨X⸩)
+    (u : UniversalEnvelopingAlgebra R (ofTwoCocycle c)) :
+    (vectorFieldEnvelopingDerivation Φ hΦ hΦs a h : Module.End R UK)
+        (CentralQuotient.mk (centralElement c) a u) =
+      CentralQuotient.mk (centralElement c) a
+        ((envelopingDerivation R (ofTwoCocycle c) (vectorFieldExtensionDerivation Φ hΦ hΦs h) :
+          Module.End R (UniversalEnvelopingAlgebra R (ofTwoCocycle c))) u) :=
+  (algHom_envelopingDerivation R _ (CentralQuotient.mk (centralElement c) a) _ _
+    (fun x ↦ by
+      rw [← CentralQuotient.ι_apply, ← CentralQuotient.ι_apply,
+        vectorFieldEnvelopingDerivation_ι]) u).symm
 
 /-- A vector field of order at least `P` carries `I_N` into `I_(min N (P + N - 1))`.
 The minimum accounts for differentiating the left factor in a left-ideal generator. -/

@@ -53,6 +53,8 @@ product `I • ⊤` into `I • ⊤` (`Submodule.map_mem_smul_top`).
   submodule `N` maps `N` onto itself.
 * `LinearMap.map_span_singleton_of_apply_eq_smul`: a linear endomorphism maps the line through
   an eigenvector with a unit eigenvalue onto itself.
+* `Submodule.mapsTo_ne_zero_of_injective`, `Submodule.mapsTo_ne_zero_of_eq_smul`: an injective map,
+  and a map acting on a submodule by a nonzero scalar, preserve its nonzero elements.
 * `Submodule.mapIic_symm_apply`: the inverse of `Submodule.mapIic` takes inverse images along the
   inclusion.
 * `Submodule.isAtom_map_subtype_iff`: the inclusion of a submodule preserves and reflects atoms.
@@ -73,6 +75,10 @@ product `I • ⊤` into `I • ⊤` (`Submodule.map_mem_smul_top`).
 * `Submodule.comap_comap_of_leftInverse`: `(P.comap g).comap f = P` when `g ∘ f = id`.
 * `Submodule.map_comap_le_comap_of_intertwine`: if `g` carries `Q` into `Q'` and
   `g ∘ η = η' ∘ f`, then `f` maps `Q.comap η` into `Q'.comap η'`.
+* `Submodule.iSup_map_le_comap_iSup_map`: if `f` carries `P` into `P'` and `η' j ∘ f = g ∘ η j` for
+  all `j`, then `g` maps the sum of the `P.map (η j)` into the sum of the `P'.map (η' j)`.
+* `LinearMap.bijective_restrict_iff`: the restriction of a semilinear map to submodules `p` and `q`
+  is bijective if and only if the map is a bijection from `p` to `q`.
 -/
 
 public section
@@ -318,6 +324,16 @@ theorem map_span_singleton_of_apply_eq_smul (f : M →ₗ[R] M) {c : R} (hc : Is
     (hv : f v = c • v) : (R ∙ v).map f = R ∙ v := by
   rw [Submodule.map_span_singleton, hv, Submodule.span_singleton_smul_eq hc]
 
+omit [RingHomSurjective σ₁₂] in
+/-- The restriction of a semilinear map to submodules `p` and `q` is bijective if and only if the
+map is a bijection from `p` to `q`. -/
+theorem bijective_restrict_iff {f : M →ₛₗ[σ₁₂] M₂} {p : Submodule R M} {q : Submodule R₂ M₂}
+    (h : ∀ x ∈ p, f x ∈ q) : Function.Bijective (f.restrict h) ↔ Set.BijOn f p q := by
+  have hf : Set.MapsTo f p q := h
+  have hr : ⇑(f.restrict h) = hf.restrict f p q := funext fun _ ↦ Subtype.ext (by simp)
+  rw [hr, Function.Bijective, hf.restrict_inj, hf.restrict_surjective_iff]
+  exact ⟨fun ⟨hi, hs⟩ ↦ ⟨hf, hi, hs⟩, fun h ↦ h.2⟩
+
 end LinearMap
 
 namespace Submodule
@@ -347,5 +363,40 @@ theorem map_comap_le_comap_of_intertwine {R₁ R₂ R₃ R₄ X Y X' Y' : Type*}
   rintro _ ⟨x, hx, rfl⟩
   rw [Submodule.mem_comap, ← hη]
   exact hQ hx
+
+/-- If semilinear maps `f` and `g` intertwine the families `η` and `η'`, and `f` carries `P` into
+`P'`, then `g` carries the sum of the images of `P` under the `η j` into the sum of the images of
+`P'` under the `η' j`. -/
+theorem iSup_map_le_comap_iSup_map {R₁ R₂ R₃ R₄ X Y X' Y' : Type*} {J : Sort*}
+    [Semiring R₁] [Semiring R₂] [Semiring R₃] [Semiring R₄]
+    [AddCommMonoid X] [Module R₁ X] [AddCommMonoid Y] [Module R₂ Y]
+    [AddCommMonoid X'] [Module R₃ X'] [AddCommMonoid Y'] [Module R₄ Y']
+    {τ : J → R₁ →+* R₂} {τ' : J → R₃ →+* R₄} {σ₁ : R₁ →+* R₃} {σ₂ : R₂ →+* R₄}
+    [∀ j, RingHomSurjective (τ j)] [∀ j, RingHomSurjective (τ' j)]
+    {P : Submodule R₁ X} {P' : Submodule R₃ X'}
+    {η : ∀ j, X →ₛₗ[τ j] Y} {η' : ∀ j, X' →ₛₗ[τ' j] Y'} {f : X →ₛₗ[σ₁] X'} {g : Y →ₛₗ[σ₂] Y'}
+    (hP : P ≤ P'.comap f) (hη : ∀ j x, η' j (f x) = g (η j x)) :
+    ⨆ j, P.map (η j) ≤ (⨆ j, P'.map (η' j)).comap g := by
+  refine iSup_le fun j ↦ ?_
+  rintro _ ⟨x, hx, rfl⟩
+  exact mem_iSup_of_mem j ⟨f x, hP hx, hη j x⟩
+
+/-- An injective map that sends `L` into `L'` and `0` to `0` sends the nonzero elements of `L` to
+nonzero elements of `L'`. -/
+theorem mapsTo_ne_zero_of_injective {K K' M M' F : Type*} [Semiring K] [Semiring K']
+    [AddCommMonoid M] [AddCommMonoid M'] [Module K M] [Module K' M'] [FunLike F M M']
+    [ZeroHomClass F M M'] {L : Submodule K M} {L' : Submodule K' M'} {f : F}
+    (hf : Function.Injective f) (h : ∀ x ∈ L, f x ∈ L') :
+    Set.MapsTo f {x | x ∈ L ∧ x ≠ 0} {y | y ∈ L' ∧ y ≠ 0} :=
+  fun x hx ↦ ⟨h x hx.1, (map_ne_zero_iff f hf).mpr hx.2⟩
+
+/-- A map that acts on a submodule `L` of a torsion-free module by a nonzero scalar sends the
+nonzero elements of `L` to nonzero elements of `L`. -/
+theorem mapsTo_ne_zero_of_eq_smul {K V : Type*} [Semiring K] [IsCancelMulZero K] [AddCommMonoid V]
+    [Module K V] [Module.IsTorsionFree K V] {L : Submodule K V} {f : V → V} {c : K}
+    (hc : c ≠ 0) (h : ∀ x ∈ L, f x = c • x) :
+    Set.MapsTo f {x | x ∈ L ∧ x ≠ 0} {x | x ∈ L ∧ x ≠ 0} := fun x hx ↦ by
+  rw [Set.mem_ofPred_eq, h x hx.1]
+  exact ⟨L.smul_mem c hx.1, smul_ne_zero hc hx.2⟩
 
 end Submodule

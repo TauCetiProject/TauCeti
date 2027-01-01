@@ -22,13 +22,15 @@ its negative and nothing else.
 
 * `MulAction.orbitRel_intUnits_iff`: two elements of an additive group lie in the same
   `ℤˣ`-orbit exactly when they are equal or negatives of each other.
+* `MulAction.orbit_intUnits`: the `ℤˣ`-orbit of `x` is `{x, -x}`.
 -/
 
 public section
 
 namespace MulAction
 
-/-- **The orbits of `ℤˣ` on an additive group are the sets `{x, -x}`.** -/
+/-- **Two elements of an additive group lie in the same `ℤˣ`-orbit exactly when they are equal or
+negatives of each other.** -/
 theorem orbitRel_intUnits_iff {G : Type*} [AddGroup G] {x y : G} :
     orbitRel ℤˣ G x y ↔ x = y ∨ x = -y := by
   rw [orbitRel_apply, mem_orbit_iff]
@@ -38,5 +40,10 @@ theorem orbitRel_intUnits_iff {G : Type*} [AddGroup G] {x y : G} :
   · rintro (rfl | rfl)
     · exact ⟨1, one_smul _ _⟩
     · exact ⟨-1, by simp [Units.smul_def]⟩
+
+/-- **The orbit of `x` under `ℤˣ` acting on an additive group is `{x, -x}`.** -/
+theorem orbit_intUnits {G : Type*} [AddGroup G] (x : G) : orbit ℤˣ x = {x, -x} := by
+  ext y
+  rw [← orbitRel_apply, orbitRel_intUnits_iff, Set.mem_insert_iff, Set.mem_singleton_iff]
 
 end MulAction

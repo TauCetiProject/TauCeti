@@ -14,9 +14,10 @@ public import Mathlib.Data.Nat.Cast.SetInterval
 # Full exponent-indexed weak-module transport
 
 Regular coefficient families satisfying the exponent-indexed vacuum and complete
-Jacobi laws are equivalent to existing native weak modules. All integer indices
-are retained. The comparison neither truncates the Jacobi identity nor assumes
-finite support of each infinite sum. Morphisms keep their underlying linear maps.
+Jacobi laws, collected as `ExponentWeakModule`, are equivalent to existing native weak
+modules. All integer indices are retained. The comparison neither truncates the Jacobi
+identity nor assumes finite support of each infinite sum. Morphisms keep their underlying
+linear maps.
 
 We deeply thank Fedor K. Popov and Leonardo Rastelli for the original Lean VOA
 work and mathematical foundations. Their maintained source motivated this exact
@@ -196,10 +197,14 @@ theorem _root_.TauCeti.FormalVertexAxioms.WeakModule.toVertexExponentCoefficient
   simpa only [LinearMap.toVertexExponentCoefficients_apply, VertexOperator.ncoeff_apply]
     using B.jacobi a b x m n r
 
+/-- Complete exponent data for a weak module over a fixed formal vertex algebra: a regular
+coefficient family satisfying the exponent vacuum and complete Jacobi laws. -/
+abbrev ExponentWeakModule (A : FormalVertexAxioms R V) (M : Type*) [AddCommGroup M] [Module R M] :=
+  {Y : StateCoefficients R V M // IsRegular Y ∧ HasExponentVacuum A Y ∧ HasExponentJacobi A Y}
+
 /-- The complete coefficient laws characterize the native weak-module structures exactly. -/
 def exponentCoefficientsEquivWeakModule (A : FormalVertexAxioms R V) :
-    {Y : StateCoefficients R V M //
-      IsRegular Y ∧ HasExponentVacuum A Y ∧ HasExponentJacobi A Y} ≃ A.WeakModule M where
+    ExponentWeakModule A M ≃ A.WeakModule M where
   toFun Y := toNativeWeakModule A Y.val Y.property.1 Y.property.2.1 Y.property.2.2
   invFun B := ⟨LinearMap.toVertexExponentCoefficients B.field,
     LinearMap.toVertexExponentCoefficients_isRegular B.field,
@@ -214,8 +219,7 @@ def exponentCoefficientsEquivWeakModule (A : FormalVertexAxioms R V) :
 /-- The forward weak-module equivalence has the original native field map. -/
 @[simp]
 theorem exponentCoefficientsEquivWeakModule_apply_field (A : FormalVertexAxioms R V)
-    (Y : {Y : StateCoefficients R V M //
-      IsRegular Y ∧ HasExponentVacuum A Y ∧ HasExponentJacobi A Y}) :
+    (Y : ExponentWeakModule A M) :
     (exponentCoefficientsEquivWeakModule A Y).field = toNativeFields Y.val Y.property.1 := by
   simp only [exponentCoefficientsEquivWeakModule, Equiv.coe_fn_mk, toNativeWeakModule_field]
 

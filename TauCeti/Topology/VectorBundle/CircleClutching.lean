@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.Moebius
 public import TauCeti.Topology.VectorBundle.Orientation.Cover.Trivialization
 import TauCeti.Data.SignType.Basic
+import TauCeti.LinearAlgebra.Dimension.CardEqFinrank
 import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.Topology.VectorBundle.Coordinates
 import TauCeti.Topology.VectorBundle.Orientation.Atlas
@@ -146,11 +147,18 @@ theorem circleClutchingCore_coordChange_true_false_of_neg {z : Circle} (hz : (z 
 
 variable [FiniteDimensional ℝ F] {ι : Type*} [Fintype ι] (hι : Fintype.card ι = finrank ℝ F)
 
+omit [FiniteDimensional ℝ F] in
 include hι in
 /-- **The clutched bundle is orientable exactly when `det A > 0`.** -/
 theorem nonempty_vectorBundleOrientation_circleClutchingCore_iff :
     Nonempty (VectorBundleOrientation F (circleClutchingCore A).Fiber ι) ↔
       0 < (A : F →L[ℝ] F).det := by
+  by_cases hfin : FiniteDimensional ℝ F
+  swap
+  · -- In infinite dimension the determinant is `1` and the rank is `0`.
+    have := Module.isEmpty_of_card_eq_finrank_of_not_finite hι hfin
+    refine iff_of_true ⟨VectorBundleOrientation.positive _ _ _⟩ ?_
+    simp [ContinuousLinearMap.det, LinearMap.det_eq_one_of_not_module_finite hfin]
   let Z := circleClutchingCore A
   refine ⟨fun ⟨o⟩ ↦ ?_, fun h ↦ ?_⟩
   · -- If `det A < 0`, the transition from the chart `false` to the chart `true` has positive
@@ -160,8 +168,6 @@ theorem nonempty_vectorBundleOrientation_circleClutchingCore_iff :
     let q : Circle := Circle.exp (-(π / 2))
     have hp : 0 < (p : ℂ).im := by simp [p, Circle.coe_exp]
     have hq : (q : ℂ).im < 0 := by simp [q, Circle.coe_exp]
-    have : MemTrivializationAtlas (Z.localTriv false) := ⟨⟨false, rfl⟩⟩
-    have : MemTrivializationAtlas (Z.localTriv true) := ⟨⟨true, rfl⟩⟩
     have hdet {z : Circle} (hz : (z : ℂ).im ≠ 0) :
         LinearMap.det (((Z.localTriv false).coordChangeL ℝ (Z.localTriv true) z).toLinearEquiv :
           F →ₗ[ℝ] F) = (Z.coordChange false true z).det :=

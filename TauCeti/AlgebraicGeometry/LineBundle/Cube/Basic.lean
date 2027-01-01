@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.GroupPairing
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import Mathlib.Tactic.Abel
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # The cube class of a line bundle
@@ -30,7 +31,10 @@ Cube classes are compatible with arbitrary base change of a monoid scheme.
 
 A trivial cube class gives the theorem of the square on test points,
 `(x y z)^*c · z^*c = (x z)^*c · (y z)^*c · ⟨x, y⟩_c`
-(`pullback_mul_mul_mul_pullback_of_cubeClass_eq_one`).
+(`pullback_mul_mul_mul_pullback_of_cubeClass_eq_one`). If `c` is also trivial along the unit
+section, the pullbacks along the seven nonempty partial products of three points satisfy
+`(x y z)^*c · x^*c · y^*c · z^*c = (x y)^*c · (x z)^*c · (y z)^*c`
+(`pullback_mul_mul_mul_pullback_mul_pullback_mul_pullback_of_cubeClass_eq_one_of_unit_eq_one`).
 
 ## References
 
@@ -128,6 +132,22 @@ lemma pullback_mul_mul_mul_pullback_of_cubeClass_eq_one {c : LineBundleClass G.l
   refine Eq.trans ?_ hxy
   apply Additive.ofMul.injective
   simp only [pairing_def, ofMul_div, ofMul_mul, ofMul_inv]
+  abel
+
+/-- **The seven-term identity.** For a class with trivial cube that is trivial along the unit
+section, `(x y z)^*c · x^*c · y^*c · z^*c = (x y)^*c · (x z)^*c · (y z)^*c` for all `T`-points `x`,
+`y`, `z`. -/
+lemma pullback_mul_mul_mul_pullback_mul_pullback_mul_pullback_of_cubeClass_eq_one_of_unit_eq_one
+    {c : LineBundleClass G.left} (h : cubeClass c = 1) (hunit : pullback η[G].left c = 1)
+    {T : Over S} (x y z : T ⟶ G) :
+    pullback (x * y * z).left c * pullback x.left c * pullback y.left c * pullback z.left c =
+      pullback (x * y).left c * pullback (x * z).left c * pullback (y * z).left c := by
+  have hxyz := pullback_mul_mul_mul_pullback_of_cubeClass_eq_one h x y z
+  rw [pairing_def, pullback_one_point hunit] at hxyz
+  rw [← div_eq_one] at hxyz ⊢
+  refine Eq.trans ?_ hxyz
+  apply Additive.ofMul.injective
+  simp only [ofMul_div, ofMul_mul, ofMul_inv, ofMul_one]
   abel
 
 /-- For a class with trivial cube, translating the class by an `S`-point `a` of `G` does not
@@ -268,7 +288,7 @@ lemma cubeClass_pullback_fst (c : LineBundleClass G.left) :
       Over.mapPullbackAdj_homEquiv_symm_lift_comp_μ]
   dsimp only
   rw [← Over.mapPullbackAdj_homEquiv_symm_left, hp, pullback_cubeClass,
-    ← Over.mapPullbackAdj_homEquiv_symm_mul]
+    ← (Over.mapPullbackAdj s).homEquiv_symm_mul]
   have hbase := pullback_cubeClass (pullback (Limits.pullback.fst G.hom s) c) x y z
   rw [hl, Over.id_left, pullback_id] at hbase
   simpa only [pairing_pullback_fst] using hbase
@@ -280,6 +300,18 @@ lemma cubeClass_pullback_fst_eq_one {c : LineBundleClass G.left} (hc : cubeClass
     cubeClass (G := (Over.pullback s).obj G) (pullback (Limits.pullback.fst G.hom s) c) = 1 := by
   rw [cubeClass_pullback_fst s c]
   rw [hc, pullback_one]
+
+/-- The cube class of the base-changed class is trivial exactly when the original cube class
+becomes trivial after base change: the canonical map of triple products is an isomorphism. -/
+lemma cubeClass_pullback_fst_eq_one_iff (c : LineBundleClass G.left) :
+    cubeClass (G := (Over.pullback s).obj G) (pullback (Limits.pullback.fst G.hom s) c) = 1 ↔
+      pullback (Limits.pullback.fst ((G ⊗ G) ⊗ G).hom s) c.cubeClass = 1 := by
+  let π₃ := (Functor.LaxMonoidal.μ (Over.pullback s) G G ▷ (Over.pullback s).obj G) ≫
+    Functor.LaxMonoidal.μ (Over.pullback s) (G ⊗ G) G
+  -- `π₃.left` is `(Over.forget _).map π₃`, the form in which instance search sees the isomorphism.
+  have : IsIso π₃.left := inferInstanceAs (IsIso ((Over.forget _).map π₃))
+  rw [cubeClass_pullback_fst s c, ← pullback_comp]
+  simpa only [pullbackEquiv_apply, asIso_hom] using (pullbackEquiv (asIso π₃.left)).map_eq_one_iff
 
 end BaseChange
 

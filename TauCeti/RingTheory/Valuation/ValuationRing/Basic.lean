@@ -36,7 +36,8 @@ In a valuation ring an irreducible element `ϖ` generates the maximal ideal, wit
 hypothesis; so for a valuation subring `s` of a commutative ring the powers of the maximal ideal
 are, inside that ring, the scaled copies `ϖ ^ k • s`.
 
-In a valuation ring a proper radical ideal is prime, since of two elements one divides the other.
+In a valuation ring a proper radical ideal is prime, since of two elements one divides the other. So
+a nontrivial reduced ring with total divisibility is a domain.
 
 For a subfield `L` of a field `K` containing a commutative ring `V`, the trace `V ∩ L` (the preimage
 of `L` in `V`) is a valuation ring when `V` is one, and its inclusion into `V` is always a local
@@ -68,6 +69,8 @@ divisibility by its nonzerodivisors is a (pre-)valuation ring.
 * `Irreducible.image_maximalIdeal_pow_eq_smul`: for an irreducible `ϖ` of a valuation subring `s`
   of a commutative ring, the image of the `k`-th power of the maximal ideal is `ϖ ^ k • s`.
 * `Ideal.IsRadical.isPrime_of_ne_top`: a proper radical ideal of a valuation ring is prime.
+* `TauCeti.PreValuationRing.isDomain_of_isReduced`: a nontrivial reduced ring with total
+  divisibility is a domain.
 * `Subfield.valuationRing_comap`, `Subfield.isLocalHom_subtype_comap`: the trace of a ring on a
   subfield of a field containing it is a valuation ring if the ring is, and its inclusion is local.
 * `Irreducible.setOf_valuation_eq_one_eq_sdiff`: for an irreducible `ϖ` of the ring of integers
@@ -77,6 +80,8 @@ divisibility by its nonzerodivisors is a (pre-)valuation ring.
 * `ValuationRing.valuation_surjective`, `ValuationRing.valuation_div_le_valuation_div_iff_dvd`:
   every element of the value group of a valuation ring is a value, and values of fractions compare
   by divisibility of cross products.
+* `ValuationRing.equivInteger_mem_maximalIdeal_iff`: the identification of a valuation ring with
+  the integers of its valuation matches the maximal ideals.
 * `TauCeti.PreValuationRing.dvd_of_mem_of_notMem`: an element outside an ideal divides every
   element of the ideal.
 * `TauCeti.PreValuationRing.of_isLocalization` and `TauCeti.ValuationRing.of_isLocalization`:
@@ -311,6 +316,34 @@ end ValuationRing
 
 end TauCeti
 
+namespace Valuation.Integers
+
+variable {K M O S Γ₀ Λ₀ : Type*} [Field K] [CommRing M]
+  [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Λ₀]
+  [CommRing O] [Algebra O K] [CommRing S] [Algebra S M]
+
+/-- If the ring of integers of `w` dominates that of `v`, then `w` restricts along the
+compatible map to a valuation equivalent to `v`. -/
+theorem isEquiv_comap_of_isLocalHom {v : Valuation K Γ₀} {w : Valuation M Λ₀}
+    (hv : v.Integers O) (hw : w.Integers S) {f : K →+* M} {g : O →+* S} [IsLocalHom g]
+    (h : (algebraMap S M).comp g = f.comp (algebraMap O K)) :
+    (w.comap f).IsEquiv v := by
+  let : Algebra K M := f.toAlgebra
+  let : Algebra O S := g.toAlgebra
+  have : IsLocalHom (algebraMap O S) := ‹IsLocalHom g›
+  have := hv.hom_inj.isDomain
+  have := ValuationRing.of_integers v hv
+  have := hv.isFractionRing
+  refine Valuation.isEquiv_of_val_le_one fun x ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
+  · obtain ⟨a, rfl⟩ := TauCeti.ValuationRing.isInteger_of_isInteger_algebraMap
+      (R := O) (K := K) hw.hom_inj h (hw.exists_of_le_one hx)
+    exact hv.map_le_one a
+  · obtain ⟨a, rfl⟩ := hv.exists_of_le_one hx
+    rw [Valuation.comap_apply, ← RingHom.comp_apply, ← h, RingHom.comp_apply]
+    exact hw.map_le_one _
+
+end Valuation.Integers
+
 /-- The saturation of a subalgebra of a cancellative commutative semiring whose elements have
 totally ordered divisibility in the ambient semiring by its nonzerodivisors is a pre-valuation
 ring. -/
@@ -349,6 +382,12 @@ theorem Ideal.IsRadical.isPrime_of_ne_top {S : Type*} [CommSemiring S] [PreValua
   · exact .inr (hI ⟨2, by simpa [pow_two, mul_assoc, mul_left_comm] using I.mul_mem_right c hxy⟩)
   · exact .inl (hI ⟨2, by simpa [pow_two, mul_assoc, mul_left_comm] using I.mul_mem_right c hxy⟩)
 
+/-- A nontrivial reduced ring with total divisibility is a domain. -/
+theorem TauCeti.PreValuationRing.isDomain_of_isReduced (S : Type*) [CommRing S] [PreValuationRing S]
+    [IsReduced S] [Nontrivial S] : IsDomain S :=
+  have := Ideal.IsRadical.isPrime_of_ne_top (Ideal.isRadical_bot (R := S)) bot_ne_top
+  IsDomain.of_bot_isPrime S
+
 namespace ValuationRing
 
 variable {A K : Type*} [CommRing A] [IsDomain A] [ValuationRing A] [Field K] [Algebra A K]
@@ -373,6 +412,13 @@ theorem valuation_div_le_valuation_div_iff_dvd {x y x' y' : A} (hy : y ≠ 0) (h
       (map_ne_zero_iff _ (IsFractionRing.injective A K)).mpr hz
   rw [map_div₀, map_div₀, div_le_div_iff₀ (hpos hy) (hpos hy'), ← map_mul, ← map_mul, ← map_mul,
     ← map_mul, (integers A K).le_iff_dvd]
+
+/-- `ValuationRing.equivInteger` matches the maximal ideal of a valuation ring `A` with that of the
+integers of its valuation on the fraction field `K`. -/
+theorem equivInteger_mem_maximalIdeal_iff {a : A} :
+    equivInteger A K a ∈ IsLocalRing.maximalIdeal (valuation A K).integer ↔
+      a ∈ IsLocalRing.maximalIdeal A := by
+  rw [IsLocalRing.mem_maximalIdeal, IsLocalRing.mem_maximalIdeal, map_mem_nonunits_iff]
 
 end ValuationRing
 

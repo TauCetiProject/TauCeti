@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # The Cauchy transform of `Lᵖ` data is weakly differentiable
@@ -78,6 +79,18 @@ section Weak
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
+/-- The weak derivative of the Cauchy transform of smooth compactly supported data. -/
+private theorem hasWeakFDerivOn_cauchyTransform_of_contDiff (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    {g : ℂ → F} (hc : HasCompactSupport g) (hg : ContDiff ℝ ∞ g) (hgm : MemLp g p volume)
+    (Ω : Opens ℂ) :
+    HasWeakFDerivOn volume Ω (cauchyTransform g)
+      fun w ↦ wirtingerPartsCLM (beurlingLp p hp hp_top (hgm.toLp g) w) (g w) := by
+  have hT := hc.contDiff_cauchyTransform hg
+  have hcl := (hT.of_le (by simp)).contDiffOn.hasWeakFDerivOn_fderiv (μ := volume) (Ω := Ω)
+  refine hcl.congr_ae_deriv (ae_restrict_of_ae ?_)
+  filter_upwards [hc.wirtingerDeriv_cauchyTransform_ae_eq_beurlingLp hg hp hp_top] with w hw
+  rw [fderiv_eq_wirtingerPartsCLM, hw, hc.conjWirtingerDeriv_cauchyTransform (hg.of_le (by simp))]
+
 /-- On a disc, the weak derivative of the Cauchy transform of `Lᵖ` data supported in a disc. -/
 private theorem hasWeakFDerivOn_cauchyTransform_ball (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
     {f : ℂ → F} (hf : MemLp f p volume)
@@ -87,8 +100,7 @@ private theorem hasWeakFDerivOn_cauchyTransform_ball (hp : 1 < p) (hp_top : p �
   set B := beurlingLp (F := F) p hp hp_top
   set Ω : Opens ℂ := ⟨ball c R, isOpen_ball⟩
   set t := closedBall c ((r + 1 : ℝ≥0) : ℝ)
-  have hst : closedBall c (r : ℝ) ⊆ t := closedBall_subset_closedBall (by simp)
-  have hfs : support f ⊆ t := hs.trans hst
+  have hfs : support f ⊆ t := hs.trans (closedBall_subset_closedBall (by simp))
   have : IsFiniteMeasure (volume.restrict (closedBall c (r : ℝ))) :=
     isFiniteMeasure_restrict.2 measure_closedBall_lt_top.ne
   have hfint : Integrable f :=
@@ -96,38 +108,19 @@ private theorem hasWeakFDerivOn_cauchyTransform_ball (hp : 1 < p) (hp_top : p �
   have : IsFiniteMeasure (volume.restrict (ball c (R : ℝ))) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   -- Smooth approximants supported in `t`.
-  have ht : t ∈ 𝓝ˢ (closedBall c (r : ℝ)) :=
-    mem_of_superset (isOpen_ball.mem_nhdsSet.2 (closedBall_subset_ball (by simp)))
-      ball_subset_closedBall
-  have happrox (n : ℕ) := hf.exist_contDiff_tsupport_subset_eLpNorm_sub_le hp_top hp.le
-    isClosed_closedBall ht (.of_forall fun y hy ↦ notMem_support.1 fun h ↦ hy (hs h))
-    (Nat.one_div_pos_of_nat (n := n))
-  choose g hgc hg hgt hgf using happrox
-  have hgm (n : ℕ) : MemLp (g n) p volume :=
-    (hg n).continuous.memLp_of_hasCompactSupport (hgc n)
+  obtain ⟨g, hgc, hg, hgt, hlim⟩ :=
+    hf.exists_seq_contDiff_tsupport_subset_tendsto_eLpNorm_sub hp_top hp.le isClosed_closedBall
+      (closedBall_mem_nhdsSet_closedBall c (show (r : ℝ) < (r + 1 : ℝ≥0) by simp))
+      (.of_forall fun z hz ↦ notMem_support.1 fun h ↦ hz (hs h))
+  have hgm (n : ℕ) : MemLp (g n) p volume := (hg n).continuous.memLp_of_hasCompactSupport (hgc n)
   have hgs (n : ℕ) : support (g n) ⊆ t := (subset_tsupport _).trans (hgt n)
-  have hlim : Tendsto (fun n ↦ eLpNorm (g n - f) p volume) atTop (𝓝 0) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_
-      (fun _ ↦ zero_le) fun n ↦ (eLpNorm_sub_comm _ _ _ _).trans_le (hgf n)
-    rw [← ENNReal.ofReal_zero]
-    exact ENNReal.tendsto_ofReal tendsto_one_div_add_atTop_nhds_zero_nat
   have hgLp := (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' g hgm f hf).2 hlim
   -- `B g → B f` in `Lᵖ(ℂ)`.
   have hBlim : Tendsto (fun n ↦ eLpNorm (⇑(B ((hgm n).toLp (g n))) - ⇑(B (hf.toLp f))) p volume)
       atTop (𝓝 0) :=
     (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 ((B.continuous.tendsto _).comp hgLp)
   -- The weak derivative of each smooth approximant.
-  have hweak (n : ℕ) : HasWeakFDerivOn volume Ω (cauchyTransform (g n))
-      fun w ↦ wirtingerPartsCLM (B ((hgm n).toLp (g n)) w) (g n w) := by
-    have hT := (hgc n).contDiff_cauchyTransform (hg n)
-    have hcl := hasWeakFDerivOn_of_differentiableOn (μ := volume) (Ω := Ω)
-      ((hT.continuous_fderiv (by simp)).locallyIntegrable.locallyIntegrableOn _)
-      fun x _ ↦ hT.differentiable (by simp) x
-    refine hcl.congr_ae_deriv (ae_restrict_of_ae ?_)
-    filter_upwards [(hgc n).wirtingerDeriv_cauchyTransform_ae_eq_beurlingLp (hg n) hp hp_top]
-      with w hw
-    rw [fderiv_eq_wirtingerPartsCLM, hw,
-      (hgc n).conjWirtingerDeriv_cauchyTransform ((hg n).of_le (by simp))]
+  have hweak n := hasWeakFDerivOn_cauchyTransform_of_contDiff hp hp_top (hgc n) (hg n) (hgm n) Ω
   -- The limit derivative field is in `Lᵖ(ℂ)`.
   have hD : MemLp (fun w ↦ wirtingerPartsCLM (B (hf.toLp f) w) (f w)) p volume :=
     MemLp.wirtingerPartsCLM (Lp.memLp _) hf
@@ -136,7 +129,7 @@ private theorem hasWeakFDerivOn_cauchyTransform_ball (hp : 1 < p) (hp_top : p �
     (fun v ↦ (((ContinuousLinearMap.apply ℝ F v).comp_memLp' hD).locallyIntegrable
       hp.le).locallyIntegrableOn _) hweak ?_ ?_
   · -- `T g → T f` in `L¹` on the disc.
-    refine (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp.le ?_).congr fun n ↦
+    refine (MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp.le ?_).congr fun n ↦
       eLpNorm_one_eq_lintegral_eNorm
         ((locallyIntegrable_cauchyTransform ((hg n).continuous.integrable_of_hasCompactSupport
           (hgc n))).aestronglyMeasurable.sub
@@ -146,7 +139,7 @@ private theorem hasWeakFDerivOn_cauchyTransform_ball (hp : 1 < p) (hp_top : p �
         (tendsto_toLp_cauchyTransform hf hgm hfs hgs hgLp R)) (fun _ ↦ zero_le)
       fun n ↦ eLpNorm_mono_measure _ (Measure.restrict_mono_set _ ball_subset_closedBall)
   · -- `D (T g) → D (T f)` in `L¹` on the disc.
-    refine (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp.le ?_).congr fun n ↦
+    refine (MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp.le ?_).congr fun n ↦
       eLpNorm_one_eq_lintegral_eNorm ((MemLp.wirtingerPartsCLM (Lp.memLp _)
         (hgm n)).aestronglyMeasurable.sub hD.aestronglyMeasurable).restrict
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds

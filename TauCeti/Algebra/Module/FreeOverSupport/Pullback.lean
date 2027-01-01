@@ -34,10 +34,10 @@ surjection to show that the lift is surjective.
 
 * `Module.isFreeOverSupport_pullback_of_span_eq_top`: compatible generating families and the
   annihilator containment imply freeness over the support of the fibre product.
-* `Module.IsFreeOverSupport.pullback_iff_annihilator_le_of_le_jacobson`: under the Jacobson
+* `Module.isFreeOverSupport_pullback_iff_annihilator_le_of_le_jacobson`: under the Jacobson
   radical hypothesis, the fibre product is free of rank `r` over its support exactly when
   the target annihilator is contained in the sum of the factor annihilators.
-* `Module.IsFreeOverSupport.pullback_iff_annihilator_eq_of_le_jacobson`: the same criterion
+* `Module.isFreeOverSupport_pullback_iff_annihilator_eq_of_le_jacobson`: the same criterion
   with equality of the target annihilator and the sum of the factor annihilators.
 * `Module.isFreeOverSupport_pullback_iff_annihilator_le`: over a local ring, the containment
   criterion also covers a zero common target.
@@ -140,7 +140,7 @@ Lemma 8.3.8, to commutative rings where the common target annihilator lies in th
 radical. For surjections `M₁ ↠ M ↞ M₂` between modules free of rank `r` over their supports,
 the fibre product is free of rank `r` over its support exactly when
 `Ann(M) ⊆ Ann(M₁) + Ann(M₂)`. -/
-theorem IsFreeOverSupport.pullback_iff_annihilator_le_of_le_jacobson
+theorem isFreeOverSupport_pullback_iff_annihilator_le_of_le_jacobson
     (h₁ : IsFreeOverSupport R M₁ r) (h₂ : IsFreeOverSupport R M₂ r)
     (hM : IsFreeOverSupport R M r) (hf : Function.Surjective f) (hg : Function.Surjective g)
     (hI : annihilator R M ≤ Ring.jacobson R) :
@@ -167,13 +167,13 @@ theorem IsFreeOverSupport.pullback_iff_annihilator_le_of_le_jacobson
 /-- Over a commutative ring, let `M₁ ↠ M ↞ M₂` be surjections between modules free of rank `r`
 over their supports, and suppose `Ann(M)` lies in the Jacobson radical. The fibre product is
 free of rank `r` over its support exactly when `Ann(M) = Ann(M₁) + Ann(M₂)`. -/
-theorem IsFreeOverSupport.pullback_iff_annihilator_eq_of_le_jacobson
+theorem isFreeOverSupport_pullback_iff_annihilator_eq_of_le_jacobson
     (h₁ : IsFreeOverSupport R M₁ r) (h₂ : IsFreeOverSupport R M₂ r)
     (hM : IsFreeOverSupport R M r) (hf : Function.Surjective f) (hg : Function.Surjective g)
     (hI : annihilator R M ≤ Ring.jacobson R) :
     IsFreeOverSupport R (f.pullback g) r ↔
       annihilator R M = annihilator R M₁ ⊔ annihilator R M₂ :=
-  (h₁.pullback_iff_annihilator_le_of_le_jacobson h₂ hM hf hg hI).trans
+  (isFreeOverSupport_pullback_iff_annihilator_le_of_le_jacobson h₁ h₂ hM hf hg hI).trans
     (sup_le (f.annihilator_le_of_surjective hf) (g.annihilator_le_of_surjective hg)).ge_iff_eq'
 
 /-- **Freeness of fibre products over their supports** (Breuil–Herzig–Hu–Morra–Schraen,
@@ -196,7 +196,7 @@ theorem isFreeOverSupport_pullback_iff_annihilator_le [IsLocalRing R]
       exact isFreeOverSupport_pullback_of_span_eq_top h₁ h₂ h hf hu hw (Subsingleton.elim _ _) hle
   · have hann : annihilator R M ≤ IsLocalRing.maximalIdeal R :=
       IsLocalRing.le_maximalIdeal fun h' ↦ not_subsingleton M (annihilator_eq_top_iff.mp h')
-    exact h₁.pullback_iff_annihilator_le_of_le_jacobson h₂ h hf hg
+    exact isFreeOverSupport_pullback_iff_annihilator_le_of_le_jacobson h₁ h₂ h hf hg
       (hann.trans (IsLocalRing.ringJacobson_eq_maximalIdeal R).ge)
 
 /-- **Freeness of fibre products over their supports** (Breuil–Herzig–Hu–Morra–Schraen,

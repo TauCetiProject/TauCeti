@@ -32,6 +32,8 @@ maps into the column index type.
   must repeat a row.
 * `Matrix.det_mul_eq_sum_prod_mul_det_submatrix`: the expansion of `det (A * B)` for a
   rectangular middle factor, as a sum over maps into the middle index type.
+* `Matrix.det_map_mul_mul_eq_sum_smul`: the same expansion of `det ((M * Y) * Z)` along the rows
+  of the middle factor `Y`, for `M`, `Y` over `R` and `Z` over an `R`-algebra.
 * `Matrix.exists_det_submatrix_ne_zero_of_det_mul_ne_zero` selects a nonzero entry in each
   row of the first factor so the corresponding rows of the second form a nonzero minor.
 * `Matrix.det_mul_map_ne_zero_of_linearIndependent_pow`: if `B` has a nonzero minor and
@@ -42,10 +44,19 @@ maps into the column index type.
 * `Matrix.injective_row_indices_of_det_submatrix_ne_zero` and
   `Matrix.injective_col_indices_of_det_submatrix_ne_zero` give injectivity of both index maps
   of a nonzero minor.
+* `Matrix.sum_det_submatrix_eq_sum_embedding`: the sum of `det (A.submatrix f f)` over all maps `f`
+  is the sum over the injective ones.
 * `Matrix.det_mul_eq_zero_of_card_lt`: a square matrix factoring through a strictly smaller
   index type has determinant zero.
 * `Matrix.factorial_mul_det_mul_diagonal_mul_conjTranspose`: `(card ι)! * det (A * diagonal d * Aᴴ)`
   is the sum over all maps `f` of `∏ i, d (f i)` times the squared column minor of `A` at `f`.
+
+## Attribution
+
+`Matrix.det_map_mul_mul_eq_sum_smul` is adapted from the proof of
+`New.Rows.realPairWeil_mem_span_pairedDetProd` in `src/Lib/SiegelWeil/Reproduction.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean).
 
 ## References
 
@@ -97,6 +108,21 @@ theorem det_mul_eq_sum_prod_mul_det_submatrix [Fintype ι] [DecidableEq ι] [Fin
   simp only [det_eq_detp_sub_detp, detp_mul_eq_sum_prod_mul_detp_submatrix, mul_sub,
     Finset.sum_sub_distrib]
 
+/-- **Expanding a determinant along the rows of a middle factor.** For `M : ι × k` and
+`Y : k × m` over `R` and `Z : m × ι` over an `R`-algebra `S`, the determinant of `(M * Y) * Z` is
+the sum, over all maps `r : ι → k`, of `∏ a, M a (r a)` times the determinant of the rows `r` of
+`Y` times `Z`. -/
+theorem det_map_mul_mul_eq_sum_smul {S k : Type*} [CommRing S] [Algebra R S] [Fintype ι]
+    [DecidableEq ι] [Fintype k] [Fintype m] (M : Matrix ι k R) (Y : Matrix k m R)
+    (Z : Matrix m ι S) :
+    ((M * Y).map (algebraMap R S) * Z).det =
+      ∑ r : ι → k, (∏ a, M a (r a)) • ((Y.submatrix r id).map (algebraMap R S) * Z).det := by
+  rw [Matrix.map_mul, Matrix.mul_assoc, det_mul_eq_sum_prod_mul_det_submatrix]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rw [Algebra.smul_def, map_prod, submatrix_mul _ _ r id id Function.bijective_id, submatrix_id_id,
+    submatrix_map]
+  simp only [map_apply]
+
 /-- A nonzero determinant of a rectangular product selects a nonzero entry in each row
 of the first factor such that the corresponding rows of the second form a nonzero minor. -/
 theorem exists_det_submatrix_ne_zero_of_det_mul_ne_zero [Fintype ι] [DecidableEq ι] [Fintype m]
@@ -146,6 +172,16 @@ theorem injective_col_indices_of_det_submatrix_ne_zero {n : Type*} [Fintype ι] 
     Function.Injective g := by
   rw [← det_transpose, transpose_submatrix] at h
   exact injective_row_indices_of_det_submatrix_ne_zero h
+
+/-- In the sum of the determinants of `A.submatrix f f` over all maps `f : ι → n`, only the
+injective maps contribute: the others give a determinant with two equal rows. -/
+theorem sum_det_submatrix_eq_sum_embedding {n : Type*} [Fintype ι] [DecidableEq ι] [Fintype n]
+    (A : Matrix n n R) :
+    ∑ f : ι → n, (A.submatrix f f).det = ∑ e : ι ↪ n, (A.submatrix e e).det := by
+  refine (Fintype.sum_of_injective (fun e : ι ↪ n ↦ ⇑e) DFunLike.coe_injective _ _
+    (fun f hf ↦ ?_) fun e ↦ rfl).symm
+  by_contra h
+  exact hf ⟨⟨f, injective_row_indices_of_det_submatrix_ne_zero h⟩, rfl⟩
 
 /-- A square matrix factoring through a strictly smaller finite index type has determinant
 zero, over any commutative ring. -/

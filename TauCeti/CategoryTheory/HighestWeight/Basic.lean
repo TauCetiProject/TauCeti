@@ -11,11 +11,15 @@ public import TauCeti.CategoryTheory.Abelian.Injective.Envelope
 public import TauCeti.CategoryTheory.Abelian.Projective.Cover
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
+public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
+public import TauCeti.CategoryTheory.Subobject.Length
 import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.CategoryTheory.Abelian.Injective.SimpleSocle
+import TauCeti.CategoryTheory.Abelian.SerreClass.FiniteFlag
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Labeling
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Length
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
-import TauCeti.CategoryTheory.ObjectProperty.OfObj
 
 /-!
 # Standard and costandard objects for a partially ordered set of simple objects
@@ -46,7 +50,16 @@ for all `ν ∈ S`, for example zero, and `Ext¹(M, ∇(λ))` if `Ext¹(Δ(ν), 
 * `TauCeti.HighestWeightSystem.standard_hom_costandard_eq_zero`: `Hom(Δ(λ), ∇(μ)) = 0` for `λ ≠ μ`.
 * `TauCeti.HighestWeightSystem.hasLabelsIn_simple_iff`: `L(λ)` has labels in `S` exactly when
   `λ ∈ S`.
+* `TauCeti.HighestWeightSystem.hasLabelsIn_of_mono` and
+  `TauCeti.HighestWeightSystem.HasLabelsIn.length_ne_top`: objects with labels in `S` are closed
+  under subobjects and have finite length.
+* `TauCeti.HighestWeightSystem.exists_finite_labels`: an object with labels in `S` has labels in a
+  finite subset of `S`.
+* `TauCeti.HighestWeightSystem.exists_hom_simple_ne_zero`: a nonzero map to an object with labels in
+  `S` gives a nonzero map to some `L(ν)` with `ν ∈ S`.
 * `TauCeti.HighestWeightSystem.endSimpleEquiv`: `End(L(λ)) ≃ Hom(Δ(λ), ∇(λ))`.
+* `TauCeti.HighestWeightSystem.ext_simple_eq_zero`: `Ext¹(M, L(ν)) = 0` if `Ext¹(M, ∇(ν)) = 0`
+  and `M` has no nonzero maps to `L(κ)` for `κ < ν`.
 * `TauCeti.HighestWeightSystem.lt_of_ext_standard_simple_ne_zero`: `Ext¹(Δ(λ), L(μ)) ≠ 0` implies
   `λ < μ`, if `Ext¹(Δ(λ), ∇(μ)) = 0`.
 * `TauCeti.HighestWeightSystem.lt_of_ext_simple_costandard_ne_zero`: `Ext¹(L(λ), ∇(μ)) ≠ 0` implies
@@ -105,15 +118,15 @@ structure HighestWeightSystem (C : Type*) [Category* C] [Abelian C] (Λ : Type*)
   isEssentialMono_socle (lam : Λ) : IsEssentialMono (socle lam)
   /-- The radical of `Δ(λ)` has composition factors `L(ν)` with `ν < λ`. -/
   hasFiniteFlag_kernel_head (lam : Λ) : (ExactStructure.abelian C).hasFiniteFlag
-    (ObjectProperty.ofObj fun nu : Set.Iio lam => simple nu).isoClosure (kernel (head lam))
+    (ObjectProperty.ofObjOn simple (Set.Iio lam)) (kernel (head lam))
   /-- The quotient of `∇(λ)` by its socle has composition factors `L(ν)` with `ν < λ`. -/
   hasFiniteFlag_cokernel_socle (lam : Λ) : (ExactStructure.abelian C).hasFiniteFlag
-    (ObjectProperty.ofObj fun nu : Set.Iio lam => simple nu).isoClosure (cokernel (socle lam))
+    (ObjectProperty.ofObjOn simple (Set.Iio lam)) (cokernel (socle lam))
 
 namespace HighestWeightSystem
 
 variable {C : Type*} [Category* C] [Abelian C] {Λ : Type*} [PartialOrder Λ]
-  (H : HighestWeightSystem C Λ) {S T : Set Λ} {M : C} {lam mu : Λ}
+  (H : HighestWeightSystem C Λ) {S T : Set Λ} {M N : C} {lam mu : Λ}
 
 attribute [instance] simple_simple
 
@@ -131,8 +144,7 @@ theorem socle_ne_zero (lam : Λ) : H.socle lam ≠ 0 := fun h =>
 
 /-- The objects with a finite filtration whose factors are `L(ν)` with `ν ∈ S`. -/
 abbrev HasLabelsIn (S : Set Λ) : ObjectProperty C :=
-  (ExactStructure.abelian C).hasFiniteFlag
-    (ObjectProperty.ofObj fun nu : S => H.simple nu).isoClosure
+  (ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObjOn H.simple S)
 
 /-- Pairwise nonisomorphic simple objects form a highest weight system with
 `Δ(λ) = ∇(λ) = L(λ)`, for any partial order on the labels. This is the highest weight system of a
@@ -156,13 +168,11 @@ noncomputable def ofSimple (L : Λ → C) [∀ lam, Simple (L lam)]
 
 /-- An object with labels in `S` has labels in every larger set `T`. -/
 theorem hasLabelsIn_mono (h : S ⊆ T) : H.HasLabelsIn S ≤ H.HasLabelsIn T :=
-  ExactStructure.hasFiniteFlag_monotone _ fun _ hX => by
-    obtain ⟨nu, hnu, e⟩ := (ObjectProperty.isoClosure_ofObj_subtype_iff _).mp hX
-    exact (ObjectProperty.isoClosure_ofObj_subtype_iff _).mpr ⟨nu, h hnu, e⟩
+  ExactStructure.hasFiniteFlag_monotone _ (ObjectProperty.ofObjOn_monotone _ h)
 
 /-- The object `L(λ)` has labels in every set that contains `λ`. -/
 theorem hasLabelsIn_simple (h : lam ∈ S) : H.HasLabelsIn S (H.simple lam) :=
-  ExactStructure.hasFiniteFlag.of_label _ (fun nu : S => H.simple nu) ⟨lam, h⟩
+  ExactStructure.le_hasFiniteFlag _ _ _ (ObjectProperty.ofObjOn_apply H.simple h)
 
 /-- The composition factors of `Δ(λ)` are `L(ν)` with `ν ≤ λ`. -/
 theorem hasLabelsIn_standard : H.HasLabelsIn (Set.Iic lam) (H.standard lam) :=
@@ -178,18 +188,39 @@ theorem hasLabelsIn_costandard : H.HasLabelsIn (Set.Iic lam) (H.costandard lam) 
     (H.hasLabelsIn_simple Set.self_mem_Iic)
     (H.hasLabelsIn_mono Set.Iio_subset_Iic_self _ (H.hasFiniteFlag_cokernel_socle lam))
 
+/-- The objects with composition factors `L(ν)`, `ν ∈ S`, are closed under subobjects. -/
+theorem hasLabelsIn_of_mono (hM : H.HasLabelsIn S M) (i : N ⟶ M) [Mono i] :
+    H.HasLabelsIn S N :=
+  (ExactStructure.filteredBy H.simple S).prop_of_mono i hM
+
+/-- An object with composition factors `L(ν)`, `ν ∈ S`, has finite length. -/
+theorem HasLabelsIn.length_ne_top (hM : H.HasLabelsIn S M) : length M ≠ ⊤ :=
+  hM.length_ne_top_of_simple fun _ hX => by
+    obtain ⟨_, -, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hX
+    exact Simple.of_iso e
+
+/-- An object with composition factors `L(ν)`, `ν ∈ S`, has labels in a finite subset of `S`. -/
+theorem exists_finite_labels (hM : H.HasLabelsIn S M) :
+    ∃ T ⊆ S, T.Finite ∧ H.HasLabelsIn T M :=
+  ExactStructure.hasFiniteFlag.exists_finite_labels hM
+
+/-- A nonzero map to an object with composition factors `L(ν)`, `ν ∈ S`, gives a nonzero map to
+one of these `L(ν)`. -/
+theorem exists_hom_simple_ne_zero (hN : H.HasLabelsIn S N) {f : M ⟶ N} (hf : f ≠ 0) :
+    ∃ nu ∈ S, ∃ g : M ⟶ H.simple nu, g ≠ 0 := by
+  obtain ⟨Z, hZ, g, hg⟩ := hN.exists_hom_ne_zero_of_tgt hf
+  obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hZ
+  exact ⟨nu, hnu, g ≫ e.hom, (comp_eq_zero_iff_of_mono e.hom).not.mpr hg⟩
+
 /-! ### Maps from standard and to costandard objects -/
 
 /-- If `Δ(λ)` has a nonzero map to `M`, then `λ` is among the labels of `M`. -/
 theorem mem_of_standard_hom_ne_zero (hM : H.HasLabelsIn S M) {f : H.standard lam ⟶ M}
     (hf : f ≠ 0) : lam ∈ S := by
-  by_contra hlam
-  refine hf (hM.hom_eq_zero_of_tgt (fun Z hZ g => ?_) f)
-  obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.isoClosure_ofObj_subtype_iff _).mp hZ
-  by_contra hg
-  obtain ⟨i⟩ := ((H.isEssentialEpi_head lam).nonempty_iso_iff_exists_ne_zero (H.simple nu)).mpr
-    ⟨g ≫ e.hom, fun h => hg ((cancel_mono e.hom).mp (h.trans zero_comp.symm))⟩
-  exact hlam (H.eq_of_iso i ▸ hnu)
+  obtain ⟨nu, hnu, g, hg⟩ := H.exists_hom_simple_ne_zero hM hf
+  obtain ⟨i⟩ :=
+    ((H.isEssentialEpi_head lam).nonempty_iso_iff_exists_ne_zero (H.simple nu)).mpr ⟨g, hg⟩
+  exact H.eq_of_iso i ▸ hnu
 
 /-- The object `L(λ)` has a finite filtration with factors `L(ν)`, `ν ∈ S`, exactly when `λ ∈ S`. -/
 @[simp]
@@ -201,7 +232,7 @@ theorem mem_of_hom_costandard_ne_zero (hM : H.HasLabelsIn S M) {f : M ⟶ H.cost
     (hf : f ≠ 0) : lam ∈ S := by
   by_contra hlam
   refine hf (hM.hom_eq_zero (fun Z hZ g => ?_) f)
-  obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.isoClosure_ofObj_subtype_iff _).mp hZ
+  obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hZ
   rw [← cancel_epi e.inv, comp_zero]
   exact (H.isEssentialMono_socle lam).hom_eq_zero_of_not_iso
     (fun ⟨i⟩ => hlam (H.eq_of_iso i ▸ hnu)) _
@@ -286,7 +317,7 @@ theorem isNoetherian_standard_hom [IsNoetherian k (H.simple lam ⟶ H.simple lam
   have := HasExt.standard C
   have : IsNoetherian k (Ext (H.standard lam) M 0) :=
     hM.isNoetherian_ext_of_tgt k fun W hW => by
-      obtain ⟨nu, -, ⟨e⟩⟩ := (ObjectProperty.isoClosure_ofObj_subtype_iff _).mp hW
+      obtain ⟨nu, -, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hW
       have := H.isNoetherian_standard_hom_simple k (lam := lam) (mu := nu)
       exact isNoetherian_of_linearEquiv
         ((Linear.homCongr k (Iso.refl _) e.symm).trans Ext.linearEquiv₀.symm)
@@ -299,7 +330,7 @@ theorem isNoetherian_hom_costandard [IsNoetherian k (H.simple lam ⟶ H.simple l
   have := HasExt.standard C
   have : IsNoetherian k (Ext M (H.costandard lam) 0) :=
     hM.isNoetherian_ext_of_src k fun W hW => by
-      obtain ⟨nu, -, ⟨e⟩⟩ := (ObjectProperty.isoClosure_ofObj_subtype_iff _).mp hW
+      obtain ⟨nu, -, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hW
       have := H.isNoetherian_simple_hom_costandard k (lam := lam) (mu := nu)
       exact isNoetherian_of_linearEquiv
         ((Linear.homCongr k e.symm (Iso.refl _)).trans Ext.linearEquiv₀.symm)
@@ -313,17 +344,34 @@ section Ext
 
 variable [HasExt.{t} C]
 
+/-- If `Ext¹(M, ∇(ν)) = 0` and `M` has no nonzero maps to `L(κ)` for `κ < ν`, then
+`Ext¹(M, L(ν)) = 0`. -/
+theorem ext_simple_eq_zero {nu : Λ}
+    (h : ∀ x : Ext.{t} M (H.costandard nu) 1, x = 0)
+    (hlt : ∀ kap < nu, ∀ f : M ⟶ H.simple kap, f = 0) (x : Ext.{t} M (H.simple nu) 1) :
+    x = 0 := by
+  -- The complex `cokernelSequence (H.socle nu)` is this one, by definition.
+  have hS : (ShortComplex.mk (H.socle nu) (cokernel.π _) (cokernel.condition _)).ShortExact :=
+    cokernelSequence_shortExact _
+  have : Subsingleton (Ext.{t} M (H.costandard nu) 1) := subsingleton_of_forall_eq 0 h
+  obtain ⟨f, rfl⟩ := hS.exists_mk₀_comp_extClass_eq x
+  have hf : f = 0 := by
+    by_contra hf
+    obtain ⟨kap, hkap, g, hg⟩ := H.exists_hom_simple_ne_zero (H.hasFiniteFlag_cokernel_socle nu) hf
+    exact hg (hlt kap hkap g)
+  subst hf
+  simp
+
 /-- If `Ext¹(Δ(λ), ∇(μ)) = 0`, then `Ext¹(Δ(λ), L(μ)) ≠ 0` implies `λ < μ`. -/
 theorem lt_of_ext_standard_simple_ne_zero
     (h : ∀ x : Ext.{t} (H.standard lam) (H.costandard mu) 1, x = 0)
     {x : Ext.{t} (H.standard lam) (H.simple mu) 1} (hx : x ≠ 0) : lam < mu := by
-  obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₁ _
-    (S := .mk _ _ (cokernel.condition (H.socle mu))) (cokernelSequence_shortExact _) x (h _)
-    (zero_add 1)
-  obtain ⟨f, rfl⟩ := (Ext.mk₀_bijective _ _).surjective y
-  refine H.mem_of_standard_hom_ne_zero (H.hasFiniteFlag_cokernel_socle mu) (f := f) ?_
-  rintro rfl
-  simp at hx
+  by_contra hlt
+  refine hx (H.ext_simple_eq_zero h (fun kap hkap f => ?_) x)
+  by_contra hf
+  have hlam : lam = kap :=
+    H.mem_of_standard_hom_ne_zero (H.hasLabelsIn_simple (Set.mem_singleton kap)) hf
+  exact hlt (hlam ▸ hkap)
 
 /-- If `Ext¹(Δ(λ), ∇(μ)) = 0`, then `Ext¹(L(λ), ∇(μ)) ≠ 0` implies `μ < λ`. -/
 theorem lt_of_ext_simple_costandard_ne_zero
@@ -346,7 +394,7 @@ theorem isNoetherian_ext_standard
     (h : ∀ nu ∈ S, IsNoetherian k (Ext.{t} (H.standard lam) (H.costandard nu) 1))
     (hM : H.HasLabelsIn S M) : IsNoetherian k (Ext.{t} (H.standard lam) M 1) :=
   hM.isNoetherian_ext_of_tgt k fun W hW => by
-    obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.isoClosure_ofObj_subtype_iff _).mp hW
+    obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hW
     -- `Hom(Δ(λ), ∇(ν) / L(ν)) ⟶ Ext¹(Δ(λ), L(ν)) ⟶ Ext¹(Δ(λ), ∇(ν))` is exact.
     have := H.isNoetherian_standard_hom (lam := lam) k (H.hasFiniteFlag_cokernel_socle nu)
     have : IsNoetherian k (Ext.{t} (H.standard lam) (cokernel (H.socle nu)) 0) :=
@@ -365,7 +413,7 @@ theorem isNoetherian_ext_costandard
     (h : ∀ nu ∈ S, IsNoetherian k (Ext.{t} (H.standard nu) (H.costandard lam) 1))
     (hM : H.HasLabelsIn S M) : IsNoetherian k (Ext.{t} M (H.costandard lam) 1) :=
   hM.isNoetherian_ext_of_src k fun W hW => by
-    obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.isoClosure_ofObj_subtype_iff _).mp hW
+    obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hW
     -- `Hom(rad Δ(ν), ∇(λ)) ⟶ Ext¹(L(ν), ∇(λ)) ⟶ Ext¹(Δ(ν), ∇(λ))` is exact.
     have := H.isNoetherian_hom_costandard (lam := lam) k (H.hasFiniteFlag_kernel_head nu)
     have : IsNoetherian k (Ext.{t} (kernel (H.head nu)) (H.costandard lam) 0) :=

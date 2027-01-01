@@ -18,10 +18,16 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 -- `Algebra.norm` and `Algebra.trace` occur in the statements below.
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.Trace.Defs
+-- `Algebra.TensorProduct.basis` occurs in the statement of `TauCeti.unitsLeftMulMatrix_map`.
+public import Mathlib.RingTheory.TensorProduct.Free
 -- `glMapMulAut` and `GeneralLinearGroup.map` occur in the base-change statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+-- `Algebra.normUnits` occurs in the statement of `TauCeti.det_unitsLeftMulMatrix`.
+public import TauCeti.RingTheory.Norm.Units
 -- `Algebra.leftMulMatrix_algebraMap` and `Algebra.leftMulMatrix_map` are used in proofs below.
 import TauCeti.LinearAlgebra.Matrix.ToLin
+-- `Algebra.leftMulMatrix_rTensor` is used in the proof of `TauCeti.unitsLeftMulMatrix_map`.
+import TauCeti.RingTheory.TensorProduct.Free
 
 /-!
 # The unit group of an algebra inside a general linear group
@@ -56,16 +62,23 @@ automorphisms of `R'`.
 
 ## Main results
 
+* `TauCeti.toLin_unitsLeftMulMatrix_one`: a unit is the value at `1` of the endomorphism with its
+  matrix.
 * `TauCeti.unitsLeftMulMatrix_injective`: the embedding is injective.
 * `TauCeti.toMatrix_algHom_mul_leftMulMatrix`: the matrix of an algebra homomorphism
   `S →ₐ[R] T` intertwines left multiplication on `S` and on `T`.
 * `TauCeti.unitsLeftMulMatrix_algEquiv`: an algebra isomorphism `S ≃ₐ[R] T` conjugates the
   embedding of `Sˣ` into that of `Tˣ`, by its matrix.
-* `TauCeti.val_det_unitsLeftMulMatrix`: its determinant is `Algebra.norm R`.
+* `TauCeti.det_unitsLeftMulMatrix`: its determinant is `TauCeti.Algebra.normUnits R`, with
+  underlying value `Algebra.norm R` (`TauCeti.val_det_unitsLeftMulMatrix`).
 * `TauCeti.trace_unitsLeftMulMatrix`: its trace is `Algebra.trace R S`.
 * `TauCeti.mem_range_unitsLeftMulMatrix_iff`: an invertible matrix lies in
   `(unitsLeftMulMatrix b).range` iff its underlying matrix lies in
   `(Algebra.leftMulMatrix b).range`.
+* `TauCeti.mem_range_unitsLeftMulMatrix_iff_forall_toLin`: this holds iff the endomorphism `f` of
+  `S` with matrix `g` satisfies `f (b j) = f 1 * b j` for every `j`.
+* `TauCeti.unitsLeftMulMatrix_map`: for `φ : A →ₐ[R] B`, the embedding of `(A ⊗[R] S)ˣ` in
+  `GL ι A` is carried by `φ` to the embedding of `(B ⊗[R] S)ˣ` in `GL ι B`.
 * `TauCeti.unitsLeftMulMatrix_baseChange_glMapMulAut`: entrywise action of `τ : R' ≃ₐ[R] R'`
   on `unitsLeftMulMatrix (b.baseChange R')` agrees with `τ ⊗ 1` on `(R' ⊗[R] S)ˣ`.
 * `TauCeti.leftMulMatrix_baseChange_one_tmul` and
@@ -102,6 +115,13 @@ noncomputable def unitsLeftMulMatrix : Sˣ →* GL ι R :=
 theorem coe_unitsLeftMulMatrix (x : Sˣ) :
     (unitsLeftMulMatrix b x : Matrix ι ι R) = Algebra.leftMulMatrix b (x : S) := by
   rfl
+
+-- Not a `simp` lemma: `simp` rewrites the matrix on the left by `coe_unitsLeftMulMatrix`.
+/-- A unit is recovered from its matrix: the endomorphism of `S` with matrix
+`unitsLeftMulMatrix b x` takes the value `x` at `1`. -/
+theorem toLin_unitsLeftMulMatrix_one (x : Sˣ) :
+    Matrix.toLin b b (unitsLeftMulMatrix b x : Matrix ι ι R) 1 = x := by
+  rw [coe_unitsLeftMulMatrix, Algebra.toLin_leftMulMatrix, LinearMap.mulLeft_apply, mul_one]
 
 -- Not a `simp` lemma: `simp` rewrites the coercion on the left-hand side through
 -- `coe_unitsLeftMulMatrix` first, so this lemma would never fire.
@@ -162,6 +182,13 @@ theorem val_det_unitsLeftMulMatrix [Ring S] [Algebra R S] (b : Module.Basis ι R
     (Matrix.GeneralLinearGroup.det (unitsLeftMulMatrix b x) : R) = Algebra.norm R (x : S) := by
   rw [Matrix.GeneralLinearGroup.val_det_apply, coe_unitsLeftMulMatrix, Algebra.norm_eq_matrix_det b]
 
+/-- The determinant of the matrix of left multiplication by `x` is the algebra norm of `x`, as an
+identity of units. -/
+@[simp]
+theorem det_unitsLeftMulMatrix [Ring S] [Algebra R S] (b : Module.Basis ι R S) (x : Sˣ) :
+    Matrix.GeneralLinearGroup.det (unitsLeftMulMatrix b x) = Algebra.normUnits R x :=
+  Units.ext ((val_det_unitsLeftMulMatrix b x).trans (Algebra.coe_normUnits R x).symm)
+
 -- Not a `simp` lemma, for the same reason `Algebra.trace_eq_matrix_trace` is not.
 /-- The trace of the matrix of left multiplication by `x` is the algebra trace of `x`. -/
 theorem trace_unitsLeftMulMatrix [CommRing S] [Algebra R S] (b : Module.Basis ι R S) (x : Sˣ) :
@@ -183,6 +210,39 @@ theorem mem_range_unitsLeftMulMatrix_iff [Ring S] [Algebra R S] (b : Module.Basi
       exact (Algebra.lmul_isUnit_iff (R := R)).mp hg
     obtain ⟨u, rfl⟩ := ha_unit
     exact ⟨u, Units.ext (by simpa [coe_unitsLeftMulMatrix] using ha)⟩
+
+/-- An invertible matrix is left multiplication by a unit if and only if it is left multiplication
+by its value at `1`: writing `f` for the endomorphism of `S` with matrix `g`, the condition is
+`f (b j) = f 1 * b j` for every `j`. -/
+theorem mem_range_unitsLeftMulMatrix_iff_forall_toLin [Ring S] [Algebra R S]
+    (b : Module.Basis ι R S) (g : GL ι R) :
+    g ∈ (unitsLeftMulMatrix b).range ↔
+      ∀ j, Matrix.toLin b b (g : Matrix ι ι R) (b j) =
+        Matrix.toLin b b (g : Matrix ι ι R) 1 * b j := by
+  constructor
+  · rintro ⟨x, rfl⟩ j
+    rw [toLin_unitsLeftMulMatrix_one, coe_unitsLeftMulMatrix, Algebra.toLin_leftMulMatrix,
+      LinearMap.mulLeft_apply]
+  · intro h
+    -- the endomorphism with matrix `g` is left multiplication by its value at `1`
+    have hg : Matrix.toLin b b (g : Matrix ι ι R) =
+        LinearMap.mulLeft R (Matrix.toLin b b (g : Matrix ι ι R) 1) := b.ext h
+    refine (mem_range_unitsLeftMulMatrix_iff b g).mpr
+      ⟨Matrix.toLin b b (g : Matrix ι ι R) 1, ?_⟩
+    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, ← Algebra.toMatrix_lmul_eq, ← hg,
+      LinearMap.toMatrix_toLin]
+
+/-- **The regular representation is natural in the scalars.** For `φ : A →ₐ[R] B`, applying
+`φ ⊗ S` to a unit of `A ⊗[R] S` applies `φ` to the entries of its matrix in the basis `1 ⊗ bᵢ`. -/
+@[simp, grind =]
+theorem unitsLeftMulMatrix_map {A B : Type*} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    [Ring S] [Algebra R S] (b : Module.Basis ι R S) (φ : A →ₐ[R] B) (x : (A ⊗[R] S)ˣ) :
+    unitsLeftMulMatrix (Algebra.TensorProduct.basis B b) (Units.map
+        (Algebra.TensorProduct.map φ (AlgHom.id R S) : A ⊗[R] S →* B ⊗[R] S) x) =
+      Matrix.GeneralLinearGroup.map (φ : A →+* B)
+        (unitsLeftMulMatrix (Algebra.TensorProduct.basis A b) x) := by
+  ext i j
+  simpa using congr($(Algebra.leftMulMatrix_rTensor b φ (x : A ⊗[R] S)) i j)
 
 /-- Applying `τ : R' ≃ₐ[R] R'` to the first tensor factor of `R' ⊗[R] S` corresponds under
 `unitsLeftMulMatrix (b.baseChange R')` to applying `τ` entrywise to the matrix. -/

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Dimension
 public import TauCeti.AlgebraicTopology.SimplicialComplex.LinkStar
+import Mathlib.Data.Finset.Interval
 import Mathlib.Data.Nat.Cast.Order.Basic
+import Mathlib.Order.UpperLower.LocallyFinite
 
 /-!
 # Pure simplicial complexes and dimensions of links
@@ -16,6 +18,9 @@ A complex is pure of dimension `n` if every face is contained in a face with `n 
 vertices. This formulation works for infinite complexes as well: it gives both a uniform
 dimension bound and extension to a top-dimensional face. The void complex is pure in every
 dimension; dimension equalities consequently require nonvoidness.
+
+`PreAbstractSimplicialComplex.IsPure.finite_setOf_card_iff` equates finiteness of the faces with
+any positive size at most `n + 1` and of the top faces with `n + 1` vertices.
 
 Links of faces of a pure complex are pure in the complementary dimension. A top-dimensional
 face has void link, whose dimension is `⊥`, rather than a truncated natural-number dimension.
@@ -32,6 +37,18 @@ namespace PreAbstractSimplicialComplex
 
 variable {ι κ : Type*} {K : PreAbstractSimplicialComplex ι} {n : ℕ} {σ : Finset ι}
 
+/-- A link removes the vertices of its defining face from the ambient dimension bound. -/
+theorem dimension_link_le [DecidableEq ι] (hK : dimension K ≤ n) :
+    dimension (link K σ) ≤ ((n - σ.card : ℕ) : WithBot ℕ∞) := by
+  refine dimension_le_iff.mpr fun ρ hρ => ?_
+  obtain ⟨hρne, hdis, hρσ⟩ := mem_link_nonempty.mp hρ
+  have hcard := dimension_le_iff.mp hK (ρ ∪ σ) hρσ
+  rw [card_union_of_disjoint hdis] at hcard
+  have hcardNat : ρ.card + σ.card - 1 ≤ n := by
+    exact_mod_cast hcard
+  have hpos : 0 < ρ.card := card_pos.mpr hρne
+  exact_mod_cast (show ρ.card - 1 ≤ n - σ.card by omega)
+
 /-- A complex is pure of dimension `n` when every face extends to a face with `n + 1`
 vertices. The void complex satisfies this condition in every dimension. -/
 def IsPure (K : PreAbstractSimplicialComplex ι) (n : ℕ) : Prop :=
@@ -45,6 +62,19 @@ theorem isPure_iff : IsPure K n ↔ ∀ σ ∈ K, ∃ τ ∈ K, σ ⊆ τ ∧ τ
 theorem IsPure.exists_coface (h : IsPure K n) (hσ : σ ∈ K) :
     ∃ τ ∈ K, σ ⊆ τ ∧ τ.card = n + 1 :=
   h hσ
+
+/-- In a pure `n`-complex, the `k`-vertex faces form a finite set exactly when the top faces
+do, for every positive `k` at most `n + 1`. -/
+theorem IsPure.finite_setOf_card_iff (h : IsPure K n) {k : ℕ} (hk : 0 < k)
+    (hkn : k ≤ n + 1) :
+    {σ | σ ∈ K ∧ σ.card = k}.Finite ↔ {τ | τ ∈ K ∧ τ.card = n + 1}.Finite := by
+  classical
+  constructor
+  · exact finite_setOf_card_of_le hk hkn
+  · intro hT
+    refine hT.lowerClosure.subset fun σ hσ => ?_
+    obtain ⟨τ, hτ, hστ, hτc⟩ := h.exists_coface hσ.1
+    exact mem_lowerClosure.mpr ⟨τ, ⟨hτ, hτc⟩, hστ⟩
 
 /-- Every face of a pure `n`-complex has at most `n + 1` vertices. -/
 theorem IsPure.card_le (h : IsPure K n) (hσ : σ ∈ K) : σ.card ≤ n + 1 := by
@@ -69,6 +99,12 @@ theorem IsPure.card_eq_of_maximal (h : IsPure K n) (hσ : Maximal (· ∈ K) σ)
     σ.card = n + 1 := by
   obtain ⟨τ, hτ, hστ, hcard⟩ := h hσ.prop
   exact (le_antisymm hστ (hσ.2 hτ hστ)) ▸ hcard
+
+/-- The maximal faces of a pure `n`-complex are exactly its faces with `n + 1` vertices. -/
+theorem IsPure.maximal_iff_card_eq (h : IsPure K n) :
+    Maximal (· ∈ K) σ ↔ σ ∈ K ∧ σ.card = n + 1 :=
+  ⟨fun hσ => ⟨hσ.prop, h.card_eq_of_maximal hσ⟩, fun hσ => ⟨hσ.1, fun _ hτ hστ =>
+    (eq_of_subset_of_card_le hστ ((h.card_le hτ).trans_eq hσ.2.symm)).ge⟩⟩
 
 /-- Injective relabeling preserves and reflects purity, including for infinite vertex types. -/
 @[simp]

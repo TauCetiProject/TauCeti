@@ -188,6 +188,12 @@ theorem congr (h : IsContinuityEquation μ v a b) (hw : Measurable (uncurry w))
     filter_upwards [hvw] with t ht hmem
     exact integral_congr_ae <| (ht hmem).mono fun x hx ↦ by simp [hx]
 
+/-- The mass `μₜ s` of a measurable set `s` is an almost everywhere measurable function of the time
+`t ∈ (a, b)`. -/
+private lemma aemeasurable_measure (h : IsContinuityEquation μ v a b) (s : Set E)
+    (hs : MeasurableSet s) : AEMeasurable (fun t ↦ μ t s) (volume.restrict (Ioo a b)) :=
+  ((Measure.measurable_coe hs).comp h.measurable).aemeasurable
+
 /-- For almost every time `t ∈ (a, b)` the slice `μₜ` has finite mass. -/
 private lemma ae_measure_univ_ne_top (h : IsContinuityEquation μ v a b) :
     ∀ᵐ t ∂volume.restrict (Ioo a b), μ t univ ≠ ∞ :=
@@ -226,7 +232,7 @@ theorem ae_integrable_fderiv (h : IsContinuityEquation μ v a b) {φ : ℝ × E 
       (measurable_id.prodMk (measurable_const.prodMk h.measurable_velocity))
   rw [← ae_restrict_iff' measurableSet_Ioo]
   filter_upwards [ae_lt_top' (hF.eNorm.aemeasurable_lintegral_measure
-      h.measurable h.ae_measure_univ_ne_top)
+      h.aemeasurable_measure h.ae_measure_univ_ne_top)
     (h.lintegral_lintegral_enorm_fderiv_lt_top hφ hφc).ne] with t ht
   exact ⟨(hF.comp measurable_prodMk_left).aestronglyMeasurable, ht⟩
 
@@ -239,7 +245,7 @@ theorem integrableOn_integral_fderiv (h : IsContinuityEquation μ v a b) {φ : �
     (measurable_fderiv_apply ℝ φ).comp
       (measurable_id.prodMk (measurable_const.prodMk h.measurable_velocity))
   refine ⟨hF.stronglyMeasurable.aestronglyMeasurable_integral_measure
-    h.measurable h.ae_measure_univ_ne_top, ?_⟩
+    h.aemeasurable_measure h.ae_measure_univ_ne_top, ?_⟩
   exact (lintegral_mono fun t ↦ eNorm_integral_le_lintegral_eNorm _).trans_lt
     (h.lintegral_lintegral_enorm_fderiv_lt_top hφ hφc)
 
@@ -249,7 +255,7 @@ theorem ae_isFiniteMeasure_and_integrable (h : IsContinuityEquation μ v a b) :
   have hm : Measurable fun t ↦ μ t univ := (Measure.measurable_coe .univ).comp h.measurable
   filter_upwards [ae_lt_top hm h.lintegral_measure_univ_lt_top.ne,
     ae_lt_top' (h.measurable_velocity.eNorm.aemeasurable_lintegral_measure
-      h.measurable h.ae_measure_univ_ne_top)
+      h.aemeasurable_measure h.ae_measure_univ_ne_top)
       h.lintegral_lintegral_enorm_lt_top.ne] with t h₁ h₂
   exact ⟨⟨h₁⟩, (h.measurable_velocity.comp measurable_prodMk_left).aestronglyMeasurable, h₂⟩
 
@@ -258,7 +264,7 @@ theorem integrableOn_measureReal_univ (h : IsContinuityEquation μ v a b) :
     IntegrableOn (fun t ↦ (μ t).real univ) (Ioo a b) := by
   simp_rw [measureReal_def]
   exact integrable_toReal_of_lintegral_ne_top
-    ((Measure.measurable_coe .univ).comp h.measurable).aemeasurable
+    (h.aemeasurable_measure _ .univ)
     h.lintegral_measure_univ_lt_top.ne
 
 /-- The `μₜ`-integral of `‖vₜ‖` is integrable over `(a, b)`. -/
@@ -266,7 +272,7 @@ theorem integrableOn_integral_norm (h : IsContinuityEquation μ v a b) :
     IntegrableOn (fun t ↦ ∫ x, ‖v t x‖ ∂μ t) (Ioo a b) := by
   refine (integrable_toReal_of_lintegral_ne_top
     (h.measurable_velocity.eNorm.aemeasurable_lintegral_measure
-      h.measurable h.ae_measure_univ_ne_top)
+      h.aemeasurable_measure h.ae_measure_univ_ne_top)
     h.lintegral_lintegral_enorm_lt_top.ne).congr (ae_of_all _ fun t ↦ ?_)
   exact (integral_norm_eq_lintegral_eNorm
     (h.measurable_velocity.comp measurable_prodMk_left).aestronglyMeasurable).symm
@@ -279,7 +285,7 @@ theorem integrableOn_integral_of_norm_le (h : IsContinuityEquation μ v a b) {f 
     IntegrableOn (fun t ↦ ∫ x, f (t, x) ∂μ t) (Ioo a b) := by
   refine (h.integrableOn_measureReal_univ.const_mul M).mono'
     (hf.aestronglyMeasurable_integral_measure (f := fun t x ↦ f (t, x))
-      h.measurable h.ae_measure_univ_ne_top) ?_
+      h.aemeasurable_measure h.ae_measure_univ_ne_top) ?_
   filter_upwards [h.ae_isFiniteMeasure_and_integrable] with t ⟨_, _⟩
   exact norm_integral_le_of_norm_le_const (ae_of_all _ fun x ↦ hM _)
 
@@ -294,7 +300,7 @@ theorem integrableOn_integral_fderiv_of_norm_fderiv_le (h : IsContinuityEquation
       (measurable_id.prodMk (measurable_const.prodMk h.measurable_velocity))
   refine ((h.integrableOn_measureReal_univ.add h.integrableOn_integral_norm).const_mul M).mono'
     (hF.stronglyMeasurable.aestronglyMeasurable_integral_measure
-      h.measurable h.ae_measure_univ_ne_top) ?_
+      h.aemeasurable_measure h.ae_measure_univ_ne_top) ?_
   filter_upwards [h.ae_isFiniteMeasure_and_integrable] with t ⟨_, hvi⟩
   have hbi : Integrable (fun x ↦ M * (1 + ‖v t x‖)) (μ t) :=
     ((integrable_const 1).add hvi.norm).const_mul M
@@ -363,8 +369,8 @@ private lemma isContinuityEquation_map_of_forall {Ω : Type*} [MeasurableSpace �
 
 /-- **Lagrangian solutions of the continuity equation.** Let `P` be a finite measure on a parameter
 space `Ω` and `γ : Ω → ℝ → E` a jointly measurable family of curves. If `P`-almost every curve is
-absolutely continuous on `[a, b]` and follows the velocity field `v`, in the sense that
-`deriv γ_ω t = vₜ (γ_ω t)` for almost every `t ∈ (a, b)`, and the expected length
+absolutely continuous on `[a, b]` and follows the jointly measurable velocity field `v`, in the
+sense that `deriv γ_ω t = vₜ (γ_ω t)` for almost every `t ∈ (a, b)`, and the expected length
 `∫ ∫_a^b ‖vₜ (γ_ω t)‖ dt dP(ω)` is finite, then the laws `(γ · t)₊ P` of the positions at time `t`
 solve the continuity equation with velocity `v` on `(a, b)`. -/
 theorem isContinuityEquation_map {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
@@ -399,51 +405,39 @@ theorem isContinuityEquation_map {Ω : Type*} [MeasurableSpace Ω] (P : Measure 
   filter_upwards [hac, hderiv] with ω hω hω'
   exact integral_fderiv_eq_zero_of_hasDerivAt hφ1 hφs hω hω'
 
-/-- Let `G : S → ℝ × E` record a time and a position, and let `u ∘ G` be the conditional expectation
-of a velocity `W : S → E` given `G`, for a finite measure `ν` on `S`. Then `u ∘ G` can replace `W`
-in the integrand of the continuity equation, integrated against `ν`: the space derivative of a test
-function, evaluated at `G`, is a bounded `G`-measurable factor which the conditional expectation
-pulls out. -/
+omit [FiniteDimensional ℝ E] in
+/-- Let `G : S → ℝ × E` record a time and a position, and let `u ∘ G` be a version of the
+conditional expectation of a velocity `W : S → E` given `G`, for a finite measure `ν` on `S`.
+Then `u ∘ G` can replace `W` in the integrand of the continuity equation, integrated against `ν`:
+the space derivative of a test function, evaluated at `G`, is a bounded `G`-measurable factor which
+the conditional expectation pulls out. -/
 theorem integral_fderiv_apply_comp_eq_of_condExp {S : Type*}
     [MeasurableSpace S] {ν : Measure S} [IsFiniteMeasure ν] {G : S → ℝ × E} (hG : Measurable G)
     {W : S → E} (hWint : Integrable W ν) {u : ℝ × E → E}
-    (hcu : ν[W | MeasurableSpace.comap G inferInstance] = u ∘ G)
-    (hcint : Integrable (fun q ↦ u (G q)) ν) {φ : ℝ × E → ℝ} (hφ1 : ContDiff ℝ 1 φ)
-    (hφc : HasCompactSupport φ) :
+    (hcu : ν[W | MeasurableSpace.comap G inferInstance] =ᵐ[ν] u ∘ G) {φ : ℝ × E → ℝ}
+    (hφ1 : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) :
     ∫ q, fderiv ℝ φ (G q) (1, u (G q)) ∂ν = ∫ q, fderiv ℝ φ (G q) (1, W q) ∂ν := by
   have hm : MeasurableSpace.comap G inferInstance ≤ (inferInstance : MeasurableSpace S) :=
     hG.comap_le
+  -- In infinite dimension the only test function is `0`.
+  obtain rfl | hfin := hφc.eq_zero_or_finiteDimensional ℝ hφ1.continuous
+  · simp
+  have : FiniteDimensional ℝ E :=
+    .of_surjective (LinearMap.snd ℝ ℝ E) LinearMap.snd_surjective
+  have hcint : Integrable (fun q ↦ u (G q)) ν := integrable_condExp.congr hcu
   have hDφ := hφ1.continuous_fderiv one_ne_zero
-  obtain ⟨C, hC⟩ := hDφ.bounded_above_of_compact_support (hφc.fderiv ℝ)
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0)
-  -- the space derivative of `φ` along `G`, a bounded `G`-measurable field of linear forms
+  -- the space derivative of `φ` along `G`, a `G`-measurable field of linear forms
   set L : S → E →L[ℝ] ℝ := fun q ↦ (fderiv ℝ φ (G q)).comp (ContinuousLinearMap.inr ℝ ℝ E)
-  have hLC (q : S) : ‖L q‖ ≤ C :=
-    ContinuousLinearMap.opNorm_le_bound _ hC0 fun w ↦
-      (fderiv ℝ φ (G q)).le_of_opNorm_le_of_le (hC _) (by simp [Prod.norm_def])
   have hL : StronglyMeasurable[MeasurableSpace.comap G inferInstance] L :=
     (hDφ.clm_comp continuous_const).stronglyMeasurable.comp_measurable (comap_measurable G)
-  have hL_apply (q : S) (w : E) : L q w = fderiv ℝ φ (G q) (0, w) := by simp [L]
-  -- the integrand splits into a time part and the space part `L q (Y q)`
-  have hsplit {Y : S → E} (hY : Integrable Y ν) :
-      ∫ q, fderiv ℝ φ (G q) (1, Y q) ∂ν =
-        ∫ q, fderiv ℝ φ (G q) (1, 0) ∂ν + ∫ q, L q (Y q) ∂ν := by
-    have hA : Integrable (fun q ↦ fderiv ℝ φ (G q) (1, 0)) ν :=
-      integrable_fderiv_apply_one hφ1 hφc hG.aestronglyMeasurable (integrable_zero S E ν)
-    have hLY : Integrable (fun q ↦ L q (Y q)) ν := by
-      refine ((integrable_fderiv_apply_one hφ1 hφc hG.aestronglyMeasurable hY).sub hA).congr
-        (.of_forall fun q ↦ ?_)
-      simp only [Pi.sub_apply, hL_apply, ← map_sub, Prod.mk_sub_mk, sub_self, sub_zero]
-    rw [← integral_add hA hLY]
-    congr 1 with q
-    rw [hL_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
-  rw [hsplit hcint, hsplit hWint]
-  congr 1
-  have := condExp_stronglyMeasurable_bilin_of_bound (ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)) hm
-    hL hWint C (.of_forall hLC)
-  simp only [ContinuousLinearMap.id_apply, hcu, Function.comp_apply] at this
-  rw [← integral_condExp hm (f := fun q ↦ L q (W q))]
-  exact (integral_congr_ae this).symm
+  -- the two integrands differ by `L q (W q - ν[W | G] q)`, whose integral vanishes
+  have h := MeasureTheory.integral_bilin_sub_condExp (ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)) hm
+    hL.aestronglyMeasurable hWint
+  rw [eq_comm, ← sub_eq_zero, ← integral_sub
+    (integrable_fderiv_apply_one hφ1 hφc hG.aestronglyMeasurable hWint)
+    (integrable_fderiv_apply_one hφ1 hφc hG.aestronglyMeasurable hcint), ← h]
+  refine integral_congr_ae (hcu.mono fun q hq ↦ ?_)
+  simp [L, hq, ← map_sub]
 
 /-- **The barycentric velocity of a law on curves.** Let `P` be a finite measure on a parameter
 space `Ω` and `γ : Ω → ℝ → E` a jointly measurable family of curves, `P`-almost every one of which
@@ -512,7 +506,7 @@ theorem exists_isContinuityEquation_map {Ω : Type*} [MeasurableSpace Ω] (P : M
       = ∫ q, fderiv ℝ φ (G q) (1, u (G q)) ∂ν :=
       (integral_prod _ (integrable_fderiv_apply_one hφ1 hφc hG.aestronglyMeasurable hcint)).symm
     _ = ∫ q, fderiv ℝ φ (G q) (1, W q) ∂ν :=
-      integral_fderiv_apply_comp_eq_of_condExp hG hWint hcu hcint hφ1 hφc
+      integral_fderiv_apply_comp_eq_of_condExp hG hWint (.of_eq hcu) hφ1 hφc
     _ = ∫ ω, (∫ t in Ioo a b, fderiv ℝ φ (t, γ ω t) (1, V ω t)) ∂P :=
       integral_prod_symm _ (integrable_fderiv_apply_one hφ1 hφc hG.aestronglyMeasurable hWint)
     _ = 0 := by

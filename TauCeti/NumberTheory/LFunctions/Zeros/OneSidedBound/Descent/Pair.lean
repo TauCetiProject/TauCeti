@@ -44,6 +44,8 @@ for `0 < i < r + t`, and `0` otherwise, with natural subtraction in the indices 
 * `TauCeti.OneSidedBound.AdmissibleData.descentPair_colsPlus`,
   `TauCeti.OneSidedBound.AdmissibleData.descentPair_colsMinus`: the column counts at the heights
   `0 < i < r + t`.
+* `TauCeti.OneSidedBound.AdmissibleData.descentPair_tamePart_apply`: the tame part of the `j`-th
+  descent pair at a level place `w` (chosen or twist) is `ω_w ^ j · ψ_ξ(w)`.
 
 ## Attribution
 
@@ -133,10 +135,7 @@ basis vectors of sign `1` are numbered in order, those of sign `-1` in the rever
   chosen := D.auxiliaryPrimePlaces
   twist := ξ.modulus
   disjoint := D.disjoint_auxiliaryPrimePlaces_modulus ξ
-  conjPlace_notMem w hw := by
-    have h := HeightOneSpectrum.conjPlace_notMem_of_disjoint
-      (D.disjoint_union_complexConj_auxiliaryPrimePlaces ξ) (w := w) (by simpa using hw)
-    simpa using h
+  conjPlace_notMem _ hw := D.conjPlace_notMem_disjUnion ξ hw
   signs i := descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) i
   space := D.descentSpace j
   numbering c := if descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) c = 1 then c
@@ -202,6 +201,16 @@ characters of `ξ`. -/
           (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j) *
         CMType.extendTamePart ξ.toTameCharacter.residueCharacter :=
   (rfl)
+
+/-- The tame part of the `j`-th descent pair at a level place `w` (chosen or twist) is `ω_w ^ j`
+times the residue character `ψ_ξ(w)` of `ξ` at `w`; here `ω_w = 1` off the auxiliary places and
+`ψ_ξ(w) = 1` off the modulus of `ξ`. -/
+theorem descentPair_tamePart_apply (W : WeilData (P.hostCMType s)) (j : ℕ)
+    (w : (D.descentPair ξ W j).chosen.disjUnion (D.descentPair ξ W j).twist
+      (D.descentPair ξ W j).disjoint) :
+    (D.descentPair ξ W j).tamePart w =
+      D.completedAuxiliaryResidueChar w.val ^ j * ξ.toTameCharacter.residueCharacterAt w.val := by
+  rw [descentPair_tamePart, extendTamePart_mul_extendTamePart_apply]
 
 /-- The character of the `j`-th descent pair is `μ_j⁰ ξ`. -/
 @[simp] theorem descentPair_character (W : WeilData (P.hostCMType s)) (j : ℕ) :

@@ -9,12 +9,17 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.Algebra.MonoidAlgebra.LeftCoset
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
+public import TauCeti.NumberTheory.HeckeRing.Multiplicity.Basic
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.NumberTheory.HeckeRing.Associativity
 import TauCeti.RepresentationTheory.Basic
 import TauCeti.RepresentationTheory.Coset
+import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Hecke operators of a representation
@@ -33,10 +38,12 @@ and supported on finitely many cosets, it does not depend on the representatives
 as the Hecke operator of its coset function `g ↦ ∑_{b ∈ g K} a(b)`
 (`Representation.asAlgebraHom_apply_eq_heckeOperator`); in particular the elements of the left
 ideal `𝔍_K` of coset function `0` act by `0`
-(`Representation.asAlgebraHom_apply_eq_zero_of_mem_cosetFunctionKer`). Reindexing along a coset
-equivalence and an endomorphism matching scalar values and action on representatives transfers the
-operator unconditionally (`Representation.heckeOperator_apply_eq_map_of_equiv`), in particular the
-operator of a left translate of `f` is the translate of the operator
+(`Representation.asAlgebraHom_apply_eq_zero_of_mem_cosetFunctionKer`). The converse can be tested
+on the basis vector of the coset `K` itself in `A[G ⧸ K]`
+(`Subgroup.mem_cosetFunctionKer_iff_asAlgebraHom_ofMulAction_single_one_eq_zero`). Reindexing along
+a coset equivalence and an endomorphism matching scalar values and action on representatives
+transfers the operator unconditionally (`Representation.heckeOperator_apply_eq_map_of_equiv`).
+In particular the operator of a left translate of `f` is the translate of the operator
 (`Representation.heckeOperator_apply_comp_inv_mul`), operators compose by
 convolution of the functions (`Representation.heckeOperator_heckeOperator`), Hecke operators pulled
 back along homomorphisms with commuting images on supports commute
@@ -45,9 +52,13 @@ back along homomorphisms with commuting images on supports commute
 (`Representation.heckeOperator_apply_mem_weightSpace`), and intertwiners carry the Hecke operators
 of one representation to those of another (`Representation.heckeOperator_apply_map`), with
 `σ`-semilinear intertwiners carrying `ρ(f)` to `ρ'(σ ∘ f)`
-(`Representation.heckeOperator_apply_map_semilinear`). The operator of the indicator of a union of
-left cosets of `K` meeting infinitely many of them is `0`
-(`Representation.heckeOperator_indicator_eq_zero_of_infinite`).
+(`Representation.heckeOperator_apply_map_semilinear`). For functions supported on finitely many
+cosets they restrict to subrepresentations (`Representation.coe_heckeOperator_toRepresentation`).
+The operator of the indicator of a union of left cosets of `K` meeting infinitely many of them is
+`0` (`Representation.heckeOperator_indicator_eq_zero_of_infinite`), and so is, over a ring without
+zero divisors on a torsion-free module, the operator of any function which is nonzero at the chosen
+representatives of infinitely many cosets
+(`Representation.heckeOperator_eq_zero_of_infinite_support`).
 For any subgroup `K` and `g ∈ G`, the double coset operator `[K g K]`, the operator of the
 indicator of `K g K`, preserves `W^K` (`Representation.doubleCosetOperator_apply_mem_weightSpace`),
 and intertwiners carry it to the double coset operator of the other representation
@@ -60,19 +71,44 @@ there are infinitely many of them
 there are finitely many (`QuotientGroup.finite_support_indicator_doubleCoset`). So an additive map
 that is constant on the `K`-orbit of `ρ(g) v`, for instance a `K`-invariant one, sends `[K g K] v`
 to `[K : K ∩ g K g⁻¹]` times the image of `ρ(g) v`
-(`Representation.map_doubleCosetOperator_apply`).
+(`Representation.map_doubleCosetOperator_apply`), and `[K g K]` acts on `W^K` as `ρ(g)` when `g`
+normalizes `K` (`Representation.doubleCosetOperator_apply_of_mem_normalizer`). For `K' ≤ K` and a
+family that is a coset system both for `K g K` and for `K' g K'`, the operators `[K' g K']` and
+`[K g K]` agree on `W^K` (`Representation.doubleCosetOperator_apply_eq_of_isCosetSystem`), and
+when the products of coset systems of `K g K` and `K g' K` form one of `K (g g') K`, then
+`[K g K] ∘ [K g' K] = [K (g g') K]` on `W^K`
+(`Representation.doubleCosetOperator_doubleCosetOperator_apply_of_isCosetSystem`).
 On `W^K` the operator of the indicator of a subgroup `K' ⊇ K` of finite index is the sum
 `∑_{h ∈ K' / K} ρ(h)` (`Representation.heckeOperator_indicator_apply`). Composing two double coset
 operators is the operator of the convolution of their indicators, read off a coset system of the
-first double coset (`Representation.doubleCosetOperator_doubleCosetOperator_apply`). The pairing
-of `[K g K]` with a `ρ`-invariant sesquilinear form is in
-`TauCeti.RepresentationTheory.HeckeOperator.Adjoint`.
+first double coset (`Representation.doubleCosetOperator_doubleCosetOperator_apply`). If every
+`c ∈ K` is a product `a * b` with `g a g⁻¹ ∈ K` and `g'⁻¹ b g' ∈ K`, then `[K g K] [K g' K]` is a
+multiple of `[K g g' K]`
+(`Representation.exists_doubleCosetOperator_doubleCosetOperator_apply_eq_nsmul`), by Shimura's
+multiplicity `DoubleCoset.multiplicity` if there are finitely many cosets
+(`Representation.doubleCosetOperator_doubleCosetOperator_apply_eq_multiplicity_nsmul`). For any `g`
+and `g'` it is `[K g g' K]` if the numbers of cosets multiply
+(`Representation.doubleCosetOperator_doubleCosetOperator_apply_of_relIndex_eq_mul`). If `g` and `g'`
+commute, and `K` also splits in this way with `g` and `g'` exchanged, then the two operators commute
+(`Representation.doubleCosetOperator_doubleCosetOperator_apply_comm`). The pairing of `[K g K]` with
+a `ρ`-invariant sesquilinear form is in `TauCeti.RepresentationTheory.HeckeOperator.Adjoint`.
 
 ## Main definitions
 
 * `Representation.heckeOperator ρ K f`: the Hecke operator, given by Lean's `finsum`
   `∑ᶠ_{g K} f(g) ρ(g)`.
 * `Representation.doubleCosetOperator ρ K g`: the double coset operator `[K g K]`.
+* `Representation.invariantsDoubleCosetOperator ρ K g`: its restriction to the invariants `W^K`,
+  over a commutative ring.
+
+## Main results
+
+* `Subgroup.mem_cosetFunctionKer_iff_asAlgebraHom_ofMulAction_single_one_eq_zero`: membership in
+  `𝔍_K` can be tested on the basis vector of the coset `K` in the permutation representation
+  on `A[G ⧸ K]`.
+* `Subgroup.mem_cosetFunctionKer_iff_forall_apply_eq_zero_on_weightSpace`: membership in `𝔍_K`
+  is equivalent to annihilating the `K`-fixed vectors in all representations over `A` whose
+  carriers have the universe level of `A[G]`.
 
 ## References
 
@@ -214,6 +250,11 @@ theorem heckeOperator_sum {ι : Type*} (T : Finset ι) (c : ι → A) (F : ι �
   exact Finset.sum_congr rfl fun i hi ↦
     (smul_finsum' (c i) ((hF i hi).subset fun q hq ↦ left_ne_zero_of_smul hq)).symm
 
+/-- For a function `f` supported on finitely many cosets, `ρ(c f) = c ρ(f)`. -/
+theorem heckeOperator_const_mul (c : A) (hf : (support fun q : G ⧸ K ↦ f q.out).Finite) :
+    ρ.heckeOperator K (fun x ↦ c * f x) = c • ρ.heckeOperator K f := by
+  simpa using heckeOperator_sum (ρ := ρ) {()} (fun _ ↦ c) (fun _ ↦ f) fun _ _ ↦ hf
+
 variable (ρ K) in
 /-- **An element of the group algebra acts on `W^K` through its coset function.** For
 `a ∈ A[G]` and a `K`-fixed vector `v`, `ρ(a) v` is the Hecke operator of the coset function
@@ -254,6 +295,31 @@ theorem asAlgebraHom_apply_eq_zero_of_mem_cosetFunctionKer {a : MonoidAlgebra A 
     ρ.asAlgebraHom a v = 0 := by
   rw [asAlgebraHom_apply_eq_heckeOperator ρ K a v, Subgroup.mem_cosetFunctionKer.mp ha]
   simp [heckeOperator_def]
+
+/-- A group-algebra element has zero coset function exactly when it kills the basis vector of
+the coset `K` in the permutation representation on `A[G ⧸ K]`. -/
+theorem _root_.Subgroup.mem_cosetFunctionKer_iff_asAlgebraHom_ofMulAction_single_one_eq_zero
+    (K : Subgroup G) {a : MonoidAlgebra A G} :
+    a ∈ K.cosetFunctionKer A ↔ (ofMulAction A G (G ⧸ K)).asAlgebraHom a
+      (MonoidAlgebra.single ((1 : G) : G ⧸ K) 1) = 0 := by
+  rw [Subgroup.mem_cosetFunctionKer, ← MonoidAlgebra.coeff_eq_zero,
+    MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single_one]
+
+universe u v
+
+/-- An element of the group algebra has zero coset function if and only if it annihilates the
+`K`-fixed vectors in every representation over the commutative semiring `A` whose carrier lies in
+the universe of `A[G]`. -/
+theorem _root_.Subgroup.mem_cosetFunctionKer_iff_forall_apply_eq_zero_on_weightSpace
+    {A : Type u} {G : Type v} [CommSemiring A] [Group G] (K : Subgroup G) {a : MonoidAlgebra A G} :
+    a ∈ K.cosetFunctionKer A ↔
+      ∀ (V : Type (max u v)) [AddCommMonoid V] [Module A V] (ρ : Representation A G V)
+        (x : weightSpace (ρ.comp K.subtype) 1), ρ.asAlgebraHom a x = 0 := by
+  refine ⟨fun ha _ _ _ ρ x ↦ ρ.asAlgebraHom_apply_eq_zero_of_mem_cosetFunctionKer ha x, ?_⟩
+  intro h
+  apply K.mem_cosetFunctionKer_iff_asAlgebraHom_ofMulAction_single_one_eq_zero.mpr
+  simpa only [Submodule.coe_mk] using
+    h _ (ofMulAction A G (G ⧸ K)) ⟨_, single_one_mem_weightSpace_ofMulAction A K⟩
 
 /-- **Composition of Hecke operators.** For right `K`-invariant `f` and `f'` supported on finitely
 many cosets and a `K`-invariant `v`, `ρ(f') (ρ(f) v) = ρ(f' * f) v`, where
@@ -308,6 +374,19 @@ theorem heckeOperator_apply_mem_weightSpace {K' : Subgroup G} {χ' : K' →* A}
   rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← heckeOperator_apply_comp_inv_mul hf hv,
     h_scale, LinearMap.smul_apply]
 
+/-- A Hecke operator `∑ f(q) ρ(q)` keeps every submodule kept by the `ρ(g)` with `f g ≠ 0`. -/
+theorem heckeOperator_apply_mem {p : Submodule A W} {f : G → A}
+    (hp : ∀ g, f g ≠ 0 → ∀ v ∈ p, ρ g v ∈ p) {v : W} (hv : v ∈ p) :
+    ρ.heckeOperator K f v ∈ p := by
+  rw [heckeOperator_def]
+  refine finsum_induction (fun T : Module.End A W ↦ T v ∈ p) p.zero_mem
+    (fun _ _ h₁ h₂ ↦ p.add_mem h₁ h₂) fun q ↦ ?_
+  simp only [LinearMap.smul_apply]
+  by_cases hq : f q.out = 0
+  · rw [hq, zero_smul]
+    exact p.zero_mem
+  · exact p.smul_mem _ (hp _ hq _ hv)
+
 /-- **Hecke operators under semilinear intertwiners.** A `σ`-semilinear map `L` with
 `L ∘ ρ(g) = ρ'(g) ∘ L` for every `g` in the support of `f` carries the Hecke operator `ρ(f)` to
 `ρ'(σ ∘ f)`, for `f` supported on finitely many cosets of `K`. -/
@@ -332,6 +411,26 @@ theorem heckeOperator_apply_map {W' : Type*} [AddCommMonoid W'] [Module A W']
     (L : W →ₗ[A] W') (hL : ∀ g, f g ≠ 0 → ∀ x, L (ρ g x) = ρ' g (L x)) (v : W) :
     L (ρ.heckeOperator K f v) = ρ'.heckeOperator K f (L v) :=
   heckeOperator_apply_map_semilinear hf_fin L hL v
+
+/-- The Hecke operator of a function supported on finitely many cosets of `K`, on a
+subrepresentation, coerces to the one on the whole space. -/
+theorem coe_heckeOperator_toRepresentation (S : Subrepresentation ρ)
+    (hf_fin : (support fun q : G ⧸ K ↦ f q.out).Finite) (v : S.toSubmodule) :
+    (S.toRepresentation.heckeOperator K f v : W) = ρ.heckeOperator K f v :=
+  heckeOperator_apply_map hf_fin S.toSubmodule.subtype (fun g _ v ↦ by simp) v
+
+/-- **Functions supported on infinitely many cosets.** Over a ring without zero divisors, on a
+torsion-free module, the Hecke operator of `f` is `0` if `f` does not vanish at the chosen
+representatives of infinitely many cosets of `K`: it is a sum with infinitely many nonzero terms. -/
+theorem heckeOperator_eq_zero_of_infinite_support [IsCancelMulZero A] [Module.IsTorsionFree A W]
+    (hf : (support fun q : G ⧸ K ↦ f q.out).Infinite) : ρ.heckeOperator K f = 0 := by
+  rcases subsingleton_or_nontrivial W with hW | hW
+  · exact Subsingleton.elim _ _
+  obtain ⟨v, hv⟩ := exists_ne (0 : W)
+  rw [heckeOperator_def]
+  refine finsum_of_infinite_support (hf.mono fun q hq ↦ mem_support.2 fun h ↦ ?_)
+  have h' : f q.out • ρ q.out v = 0 := by simpa using LinearMap.congr_fun h v
+  exact ρ.apply_ne_zero q.out hv ((smul_eq_zero_iff_right (mem_support.1 hq)).1 h')
 
 /-- **The indicator of a set meeting infinitely many cosets.** If `S` is a union of left cosets
 of `K` (`S K ⊆ S`) meeting infinitely many of them, the Hecke operator of its indicator is `0`,
@@ -435,6 +534,19 @@ theorem doubleCosetOperator_apply_eq_finsum_of_isCosetSystem {g : G} {ι : Type*
   refine finsum_congr fun q ↦ ρ.apply_eq_apply_of_quotientGroup_mk_eq ?_ (he q).symm
   exact fun k ↦ (mem_weightSpace_comp_subgroup_subtype_one_iff.mp hv) k k.property
 
+/-- **Double coset operators at a deeper level.** If `K' ≤ K` and `reps` is a coset system both for
+`K g K` and for `K' g K'`, then `[K' g K']` and `[K g K]` agree on the `K`-invariant vectors: the
+inclusion `W^K ⊆ W^{K'}` intertwines the two operators. -/
+theorem doubleCosetOperator_apply_eq_of_isCosetSystem {K' : Subgroup G} (hK : K' ≤ K) {g : G}
+    {ι : Type*} {reps : ι → G} (h : Subgroup.IsCosetSystem K K g reps)
+    (h' : Subgroup.IsCosetSystem K' K' g reps) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K' g v = ρ.doubleCosetOperator K g v := by
+  have hv' : v ∈ weightSpace (ρ.comp K'.subtype) 1 :=
+    mem_weightSpace_comp_subgroup_subtype_one_iff.mpr fun k hk ↦
+      mem_weightSpace_comp_subgroup_subtype_one_iff.mp hv k (hK hk)
+  rw [doubleCosetOperator_apply_eq_finsum_of_isCosetSystem h' hv',
+    doubleCosetOperator_apply_eq_finsum_of_isCosetSystem h hv]
+
 open Pointwise in
 /-- **The image of a double coset operator under an additive map.** For a `K`-invariant vector `v`
 and an additive map `φ` that is constant on the `K`-orbit of `g v`,
@@ -458,6 +570,18 @@ theorem map_doubleCosetOperator_apply {M : Type*} [AddCommMonoid M] (φ : W →+
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   rw [map_mul, mul_apply_eq_comp, hφ _ q.out.property]
 
+/-- **The double coset operator of an element normalizing `K`** acts on `W^K` as `ρ g`, since then
+`K g K = g K`. This applies to central elements `g`. -/
+theorem doubleCosetOperator_apply_of_mem_normalizer {g : G}
+    (hg : g ∈ Subgroup.normalizer (K : Set G)) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K g v = ρ g v := by
+  have hfix : ∀ k ∈ K, ρ k (ρ g v) = ρ g v := fun k hk ↦ by
+    rw [← mul_apply_eq_comp, ← map_mul, show k * g = g * (g⁻¹ * k * g) by group, map_mul,
+      mul_apply_eq_comp, mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv _
+        ((Subgroup.mem_normalizer_iff''.1 hg k).1 hk)]
+  simpa [Subgroup.conjAct_pointwise_smul_iff.mpr hg] using
+    ρ.map_doubleCosetOperator_apply (.id W) (g := g) hfix hv
+
 /-- The double coset operator `[K g K]` preserves `W^K`. -/
 theorem doubleCosetOperator_apply_mem_weightSpace (g : G)
     (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
@@ -472,6 +596,22 @@ theorem doubleCosetOperator_apply_mem_weightSpace (g : G)
     exact DoubleCoset.indicator_doubleCoset_mul_left g x k.property
   rw [doubleCosetOperator_def]
   exact heckeOperator_apply_mem_weightSpace h_right h_left hv
+
+/-- The double coset operator `[K g K]` restricted to the invariants `W^K`. -/
+noncomputable def invariantsDoubleCosetOperator {A G W : Type*} [CommRing A] [Group G]
+    [AddCommGroup W] [Module A W] (ρ : Representation A G W) (K : Subgroup G) (g : G) :
+    Module.End A (invariants (ρ.comp K.subtype)) :=
+  (ρ.doubleCosetOperator K g).restrict fun v hv ↦ by
+    rw [← weightSpace_one] at hv ⊢
+    exact doubleCosetOperator_apply_mem_weightSpace g hv
+
+/-- The underlying value of `Representation.invariantsDoubleCosetOperator`. -/
+@[simp]
+theorem coe_invariantsDoubleCosetOperator_apply {A G W : Type*} [CommRing A] [Group G]
+    [AddCommGroup W] [Module A W] (ρ : Representation A G W) (K : Subgroup G) (g : G)
+    (v : invariants (ρ.comp K.subtype)) :
+    (ρ.invariantsDoubleCosetOperator K g v : W) = ρ.doubleCosetOperator K g v :=
+  (rfl)
 
 /-! ### Hecke operators of subgroups -/
 
@@ -547,5 +687,129 @@ theorem doubleCosetOperator_doubleCosetOperator_apply {g g' : G}
     Set.indicator_of_mem (hr.mem_doubleCoset c), Pi.one_apply, one_mul]
   simp only [Set.indicator_apply, Pi.one_apply, DoubleCoset.inv_mul_mem_doubleCoset_iff_of_mem
     (QuotientGroup.eq.mp (QuotientGroup.out_eq' (r c : G ⧸ K)))]
+
+open scoped Pointwise in
+/-- **Products along a splitting, with the multiplicity.** Let `K g K` and `K g' K` be finite unions
+of left cosets of `K`, and suppose that every `c ∈ K` factors as `c = a * b` with `g a g⁻¹ ∈ K` and
+`g'⁻¹ b g' ∈ K`. Then on `K`-invariant vectors `[K g K] [K g' K]` is `m(g, g'; g g') • [K g g' K]`
+for Shimura's multiplicity `m`. -/
+theorem doubleCosetOperator_doubleCosetOperator_apply_eq_multiplicity_nsmul {g g' : G}
+    (h : ∀ c ∈ K, ∃ a b : G, c = a * b ∧ g * a * g⁻¹ ∈ K ∧ g'⁻¹ * b * g' ∈ K)
+    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] [(ConjAct.toConjAct g' • K).IsFiniteRelIndex K]
+    (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K g (ρ.doubleCosetOperator K g' v) =
+      DoubleCoset.multiplicity K K K g g' (g * g') • ρ.doubleCosetOperator K (g * g') v := by
+  classical
+  have hr := Subgroup.isCosetSystem_out_mul K K g
+  have := hr.finite_of_isFiniteRelIndex
+  have := Fintype.ofFinite (DoubleCoset.DecompQuotient K K g)
+  -- the convolution vanishes outside `K g g' K`, as `K g K g' K ⊆ K g g' K`
+  have hzero {x : G} (hx : x ∉ DoubleCoset.doubleCoset (g * g') (K : Set G) K)
+      (c : DoubleCoset.DecompQuotient K K g) :
+      ((c.out : G) * g)⁻¹ * x ∉ DoubleCoset.doubleCoset g' (K : Set G) K := fun hc ↦
+    hx <| DoubleCoset.doubleCoset_mul_doubleCoset_subset_of_forall_exists_eq_mul h
+      ⟨_, hr.mem_doubleCoset c, _, hc, mul_inv_cancel_left _ x⟩
+  have hfin : (ConjAct.toConjAct (g * g') • K).IsFiniteRelIndex K := by
+    refine ⟨Subgroup.relIndex_ne_zero_trans (K := ConjAct.toConjAct g • K) ?_
+      Subgroup.relIndex_ne_zero⟩
+    rw [ConjAct.toConjAct_mul, mul_smul, Subgroup.relIndex_pointwise_smul]
+    exact Subgroup.relIndex_ne_zero
+  rw [doubleCosetOperator_doubleCosetOperator_apply hr hv, doubleCosetOperator_def,
+    ← Nat.cast_smul_eq_nsmul A, ← LinearMap.smul_apply, ← heckeOperator_const_mul _
+      ((Subgroup.isCosetSystem_out_mul K K (g * g')).finite_support_indicator 1)]
+  refine congrArg (ρ.heckeOperator K · v) (funext fun x ↦ ?_)
+  by_cases hx : x ∈ DoubleCoset.doubleCoset (g * g') (K : Set G) K
+  · rw [Set.indicator_of_mem hx, Pi.one_apply, mul_one,
+      ← DoubleCoset.multiplicity_doubleCoset_congr g g' hx, DoubleCoset.multiplicity_eq_card_filter,
+      Nat.card_eq_fintype_card, Fintype.card_subtype]
+    simp [Set.indicator_apply]
+  · simp only [Set.indicator_of_notMem hx, Set.indicator_of_notMem (hzero hx _), mul_zero,
+      Finset.sum_const_zero]
+
+open scoped Pointwise in
+/-- **Products along a splitting.** Suppose that every `c ∈ K` factors as `c = a * b` with
+`g a g⁻¹ ∈ K` and `g'⁻¹ b g' ∈ K`. Then on `K`-invariant vectors `[K g K] [K g' K]` is a multiple
+`m • [K g g' K]`, where `m` times the number of left cosets of `K` in `K g g' K` is the product of
+the numbers for `K g K` and `K g' K`. Infinite numbers are read as `0`. If `K g g' K` is a finite
+union of left cosets of `K`, then this determines `m`. Otherwise both sides are `0`, and `m = 0` is
+a valid choice. -/
+theorem exists_doubleCosetOperator_doubleCosetOperator_apply_eq_nsmul {g g' : G}
+    (h : ∀ c ∈ K, ∃ a b : G, c = a * b ∧ g * a * g⁻¹ ∈ K ∧ g'⁻¹ * b * g' ∈ K) :
+    ∃ m : ℕ, m * (ConjAct.toConjAct (g * g') • K).relIndex K =
+        (ConjAct.toConjAct g • K).relIndex K * (ConjAct.toConjAct g' • K).relIndex K ∧
+      ∀ v ∈ weightSpace (ρ.comp K.subtype) 1,
+        ρ.doubleCosetOperator K g (ρ.doubleCosetOperator K g' v) =
+          m • ρ.doubleCosetOperator K (g * g') v := by
+  by_cases hg : (ConjAct.toConjAct g • K).relIndex K = 0
+  · exact ⟨0, by simp [hg], fun v _ ↦ by
+      simp [doubleCosetOperator_eq_zero_of_relIndex_eq_zero hg]⟩
+  by_cases hg' : (ConjAct.toConjAct g' • K).relIndex K = 0
+  · exact ⟨0, by simp [hg'], fun v _ ↦ by
+      simp [doubleCosetOperator_eq_zero_of_relIndex_eq_zero hg']⟩
+  have : (ConjAct.toConjAct g • K).IsFiniteRelIndex K := ⟨hg⟩
+  have : (ConjAct.toConjAct g' • K).IsFiniteRelIndex K := ⟨hg'⟩
+  refine ⟨_, ?_, fun v hv ↦
+    doubleCosetOperator_doubleCosetOperator_apply_eq_multiplicity_nsmul h hv⟩
+  -- on the trivial representation over `ℕ` the double coset operators are the indices
+  have hv : (1 : ℕ) ∈ weightSpace ((trivial ℕ G ℕ).comp K.subtype) 1 := mem_weightSpace.2 (by simp)
+  have hdeg (t : G) (n : ℕ) : (trivial ℕ G ℕ).doubleCosetOperator K t n =
+      (ConjAct.toConjAct t • K).relIndex K * n := by
+    simpa using map_doubleCosetOperator_apply (ρ := trivial ℕ G ℕ) (K := K) (g := t) (v := n)
+      (AddMonoidHom.id ℕ) (by simp) (mem_weightSpace.2 (by simp))
+  simpa [hdeg] using (doubleCosetOperator_doubleCosetOperator_apply_eq_multiplicity_nsmul h hv).symm
+
+open scoped Pointwise in
+/-- **Products of double coset operators.** Suppose that the number of left cosets of `K` in
+`K g g' K` is the product of the numbers for `K g K` and `K g' K`, where infinite numbers are read
+as `0`. Then `[K g K] [K g' K] = [K g g' K]` on `K`-invariant vectors. -/
+theorem doubleCosetOperator_doubleCosetOperator_apply_of_relIndex_eq_mul {g g' : G}
+    (hdeg : (ConjAct.toConjAct (g * g') • K).relIndex K =
+      (ConjAct.toConjAct g • K).relIndex K * (ConjAct.toConjAct g' • K).relIndex K)
+    (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K g (ρ.doubleCosetOperator K g' v) =
+      ρ.doubleCosetOperator K (g * g') v := by
+  by_cases h₀ : (ConjAct.toConjAct (g * g') • K).relIndex K = 0
+  · rw [doubleCosetOperator_eq_zero_of_relIndex_eq_zero h₀]
+    obtain hg | hg' := mul_eq_zero.1 (hdeg.symm.trans h₀)
+    · simp [doubleCosetOperator_eq_zero_of_relIndex_eq_zero hg]
+    · simp [doubleCosetOperator_eq_zero_of_relIndex_eq_zero hg']
+  obtain ⟨m, hm, hmul⟩ := exists_doubleCosetOperator_doubleCosetOperator_apply_eq_nsmul (ρ := ρ)
+    fun _ ↦ Subgroup.exists_eq_mul_of_relIndex_conjAct_smul_eq_mul h₀ hdeg
+  rw [hmul v hv, Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero h₀)
+    (hm.trans (hdeg.symm.trans (one_mul _).symm)), one_nsmul]
+
+open scoped Pointwise in
+/-- **Commuting double coset operators.** Let `g` and `g'` commute, and suppose that every `c ∈ K`
+factors as `c = a * b` with `g a g⁻¹ ∈ K` and `g'⁻¹ b g' ∈ K`, and also with the roles of `g` and
+`g'` exchanged. Then `[K g K]` and `[K g' K]` commute on `K`-invariant vectors. -/
+theorem doubleCosetOperator_doubleCosetOperator_apply_comm {g g' : G} (hgg' : Commute g g')
+    (h : ∀ c ∈ K, ∃ a b : G, c = a * b ∧ g * a * g⁻¹ ∈ K ∧ g'⁻¹ * b * g' ∈ K)
+    (h' : ∀ c ∈ K, ∃ a b : G, c = a * b ∧ g' * a * g'⁻¹ ∈ K ∧ g⁻¹ * b * g ∈ K)
+    (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K g (ρ.doubleCosetOperator K g' v) =
+      ρ.doubleCosetOperator K g' (ρ.doubleCosetOperator K g v) := by
+  obtain ⟨m, hm, hmul⟩ := exists_doubleCosetOperator_doubleCosetOperator_apply_eq_nsmul (ρ := ρ) h
+  obtain ⟨n, hn, hmul'⟩ :=
+    exists_doubleCosetOperator_doubleCosetOperator_apply_eq_nsmul (ρ := ρ) h'
+  rw [hmul v hv, hmul' v hv, ← hgg'.eq]
+  rw [← hgg'.eq, mul_comm (Subgroup.relIndex _ _), ← hm] at hn
+  by_cases h₀ : (ConjAct.toConjAct (g * g') • K).relIndex K = 0
+  · simp [doubleCosetOperator_eq_zero_of_relIndex_eq_zero h₀]
+  · rw [Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero h₀) hn]
+
+/-- **Composing double coset operators along a product coset system.** If `r` and `r'` are coset
+systems of `K g K` and `K g' K`, and the products `r i * r' j` form a coset system of
+`K (g g') K`, then `[K g K] ∘ [K g' K] = [K (g g') K]` on `K`-invariant vectors. When one of the
+coset systems is infinite both sides are `0`. -/
+theorem doubleCosetOperator_doubleCosetOperator_apply_of_isCosetSystem {g g' : G}
+    {ι κ : Type*} {r : ι → G} {r' : κ → G} (h : Subgroup.IsCosetSystem K K g r)
+    (h' : Subgroup.IsCosetSystem K K g' r')
+    (h'' : Subgroup.IsCosetSystem K K (g * g') fun p : ι × κ ↦ r p.1 * r' p.2)
+    (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K g (ρ.doubleCosetOperator K g' v) =
+      ρ.doubleCosetOperator K (g * g') v :=
+  doubleCosetOperator_doubleCosetOperator_apply_of_relIndex_eq_mul
+    (by rw [← h.natCard_eq_relIndex, ← h'.natCard_eq_relIndex, ← h''.natCard_eq_relIndex,
+      Nat.card_prod]) hv
 
 end Representation

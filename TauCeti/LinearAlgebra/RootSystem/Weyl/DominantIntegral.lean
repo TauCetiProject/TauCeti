@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Chamber
+public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
+public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Numerator
+import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # The Weyl orbit and the Weyl numerator of a dominant integral weight
@@ -59,6 +64,10 @@ The dot-action versions follow by applying these to the `ρ`-shift `x = λ + ρ`
   `TauCeti.weylGroup_smul_eq_self_of_dominantIntegral`: **the Weyl orbit of a dominant integral
   weight lies below it in the positive root cone**, so a dominant integral weight is the unique
   dominant integral weight in its Weyl orbit;
+  `RootPairing.rootLE_weylGroup_smul_of_mem_dominantChamber_of_mem_coweightLattice` is the first
+  statement for the dominant chamber of an ordered coefficient ring, and
+  `RootPairing.rootLE_weylGroup_smul_of_mem_dominantChamber` its case for a root datum over `ℤ`,
+  where every weight is integral;
   `TauCeti.sub_dotAction_mem_posRootCone_of_dominantIntegral` and
   `TauCeti.dotAction_eq_self_of_dominantIntegral` are the dot-action forms.
 * `TauCeti.exists_coroot'_dotAction_add_weylVector_eq_of_dominantIntegral`: if `β` is a positive
@@ -172,6 +181,40 @@ theorem sub_weylGroup_smul_mem_posRootCone_of_dominantIntegral
     rw [_root_.RootPairing.sub_mul_ofIdx_smul, hm, Nat.cast_smul_eq_nsmul]
     exact add_mem ih
       (nsmul_mem (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b _).mpr hvpos)) m)
+
+section Ordered
+
+variable {R : Type v} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [Module R M]
+  [Module R N] {P : _root_.RootPairing ι R M N} [P.IsCrystallographic] [P.IsReduced]
+
+open _root_.RootPairing in
+/-- **A dominant integral weight dominates its Weyl orbit**: if `x` is dominant and every coroot
+takes an integer value on it, then `w • x ≤ x` for every `w` in the Weyl group. -/
+theorem _root_.RootPairing.rootLE_weylGroup_smul_of_mem_dominantChamber_of_mem_coweightLattice
+    (b : P.Base) {x : M} (hx : x ∈ dominantChamber P b) (hint : x ∈ P.flip.coweightLattice)
+    (w : P.weylGroup) :
+    P.rootLE b (w • x) x := by
+  rw [rootLE_iff_sub_mem_posRootCone]
+  refine sub_weylGroup_smul_mem_posRootCone_of_dominantIntegral (fun i hi ↦ ?_) w
+  obtain ⟨z, hz⟩ := P.flip.mem_coweightLattice.mp hint i
+  rw [flip_root'] at hz
+  have h0 := (mem_dominantChamber P b x).mp hx i hi
+  rw [hz, Int.cast_nonneg_iff] at h0
+  obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le h0
+  exact ⟨n, by simpa using hz⟩
+
+end Ordered
+
+open _root_.RootPairing in
+/-- **A dominant weight of a root datum dominates its Weyl orbit**: for a finite root pairing
+over `ℤ` with a base, where every coroot takes integer values on every weight, if `x` is dominant,
+then `w • x ≤ x` for every `w` in the Weyl group. -/
+theorem _root_.RootPairing.rootLE_weylGroup_smul_of_mem_dominantChamber
+    (P : _root_.RootPairing ι ℤ M N) (b : P.Base) {x : M}
+    (hx : x ∈ dominantChamber P b) (w : P.weylGroup) : P.rootLE b (w • x) x := by
+  have := b.isReduced
+  exact rootLE_weylGroup_smul_of_mem_dominantChamber_of_mem_coweightLattice b hx
+    (P.flip.mem_coweightLattice.mpr fun _ ↦ ⟨_, rfl⟩) w
 
 /-- **A dominant integral weight is the only dominant integral weight in its Weyl orbit**: if both
 `x` and `w • x` take natural values on every simple coroot, then `w • x = x`, because each lies

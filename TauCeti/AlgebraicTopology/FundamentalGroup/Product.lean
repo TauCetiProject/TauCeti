@@ -26,8 +26,12 @@ from its coordinate loop classes by `Path.Homotopic.prod`, respectively `Path.Ho
 ## Main declarations
 
 * `FundamentalGroup.prodMulEquiv`: `π₁(X × Y, (x, y)) ≃* π₁(X, x) × π₁(Y, y)`.
+* `FundamentalGroup.mapSndMulEquiv`, `FundamentalGroup.mapFstMulEquiv`: a coordinate projection
+  away from a simply connected factor induces an isomorphism of fundamental groups.
 * `FundamentalGroup.prodMulEquiv_fromPath_cast_map_prodMap`: the coordinates of the class of the
   image of a path class under a product map `θ₁ × θ₂`.
+* `FundamentalGroup.commute_mapOfEq_of_prod`: the images in `π₁(Z, z)` of the two factors of a
+  product mapping to `Z` commute.
 * `FundamentalGroup.piMulEquiv`: `π₁(Π i, X i, x) ≃* Π i, π₁(X i, x i)`.
 * `TauCeti.instSimplyConnectedSpaceProd`: a product of two simply connected spaces is simply
   connected, and `IsSimplyConnected.prod` is its form for subsets.
@@ -71,6 +75,46 @@ theorem prodMulEquiv_symm_apply (x : X) (y : Y)
     (prodMulEquiv x y).symm γ = .of (prod γ.1.asHom γ.2.asHom) :=
   (rfl)
 
+section SimplyConnected
+
+/-- **Projecting away a simply connected first factor.** When `X` is simply connected, the second
+projection induces `π₁(X × Y, (x, y)) ≃* π₁(Y, y)`. -/
+def mapSndMulEquiv [SimplyConnectedSpace X] (x : X) (y : Y) :
+    FundamentalGroup (X × Y) (x, y) ≃* FundamentalGroup Y y :=
+  letI : Unique (FundamentalGroup X x) := uniqueOfSubsingleton 1
+  (prodMulEquiv x y).trans MulEquiv.uniqueProd
+
+@[simp]
+theorem coe_mapSndMulEquiv [SimplyConnectedSpace X] (x : X) (y : Y) :
+    ⇑(mapSndMulEquiv x y) = map (.snd : C(X × Y, Y)) (x, y) :=
+  (rfl)
+
+@[simp]
+theorem mapSndMulEquiv_symm_apply [SimplyConnectedSpace X] (x : X) (y : Y)
+    (γ : FundamentalGroup Y y) :
+    (mapSndMulEquiv x y).symm γ = (prodMulEquiv x y).symm (1, γ) :=
+  (rfl)
+
+/-- **Projecting away a simply connected second factor.** When `Y` is simply connected, the first
+projection induces `π₁(X × Y, (x, y)) ≃* π₁(X, x)`. -/
+def mapFstMulEquiv [SimplyConnectedSpace Y] (x : X) (y : Y) :
+    FundamentalGroup (X × Y) (x, y) ≃* FundamentalGroup X x :=
+  letI : Unique (FundamentalGroup Y y) := uniqueOfSubsingleton 1
+  (prodMulEquiv x y).trans MulEquiv.prodUnique
+
+@[simp]
+theorem coe_mapFstMulEquiv [SimplyConnectedSpace Y] (x : X) (y : Y) :
+    ⇑(mapFstMulEquiv x y) = map (.fst : C(X × Y, X)) (x, y) :=
+  (rfl)
+
+@[simp]
+theorem mapFstMulEquiv_symm_apply [SimplyConnectedSpace Y] (x : X) (y : Y)
+    (γ : FundamentalGroup X x) :
+    (mapFstMulEquiv x y).symm γ = (prodMulEquiv x y).symm (γ, 1) :=
+  (rfl)
+
+end SimplyConnected
+
 section Image
 
 variable {M N : Type*} [TopologicalSpace M] [TopologicalSpace N] (θ₁ : C(M, X)) (θ₂ : C(N, Y))
@@ -98,6 +142,28 @@ theorem prodMulEquiv_fromPath_cast_map_prodMap {a a' : M} {b b' : N}
   exact Prod.ext rfl rfl
 
 end Image
+
+/-- **Loops coming from the two factors of a product commute.** If `f : X → Z` and `g : Y → Z` are
+the restrictions of a map `m : X × Y → Z` to `X × {y}` and `{x} × Y`, then the images of `π₁(X, x)`
+and `π₁(Y, y)` in `π₁(Z, z)` commute elementwise. -/
+theorem commute_mapOfEq_of_prod {Z : Type*} [TopologicalSpace Z] (m : C(X × Y, Z)) {f : C(X, Z)}
+    {g : C(Y, Z)} {x : X} {y : Y} {z : Z} (hf : ∀ x', m (x', y) = f x')
+    (hg : ∀ y', m (x, y') = g y') (hx : f x = z) (hy : g y = z)
+    (a : FundamentalGroup X x) (b : FundamentalGroup Y y) :
+    Commute (mapOfEq f hx a) (mapOfEq g hy b) := by
+  have hm : m (x, y) = z := (hf x).trans hx
+  obtain ⟨γ, hγ⟩ := Path.Homotopic.Quotient.mk_surjective a.asHom
+  obtain ⟨δ, hδ⟩ := Path.Homotopic.Quotient.mk_surjective b.asHom
+  obtain ⟨ha, hb⟩ : mapOfEq m hm ((prodMulEquiv x y).symm (a, 1)) = mapOfEq f hx a ∧
+      mapOfEq m hm ((prodMulEquiv x y).symm (1, b)) = mapOfEq g hy b := by
+    constructor <;>
+    · simp only [mapOfEq_apply, prodMulEquiv_symm_apply, one_def, ← hγ, ← hδ, ← Quotient.mk_refl,
+        prod_lift, ← Quotient.mk_map, ← Quotient.mk_cast]
+      congr 2
+      ext t
+      simp [hf, hg]
+  rw [← ha, ← hb]
+  exact ((MonoidHom.commute_inl_inr a b).map (prodMulEquiv x y).symm).map (mapOfEq m hm)
 
 variable {ι : Type*} {X : ι → Type*} [∀ i, TopologicalSpace (X i)]
 

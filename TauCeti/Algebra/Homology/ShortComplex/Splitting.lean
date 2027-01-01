@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
@@ -37,7 +38,8 @@ Gaussian elimination produces splittings. If a morphism `φ` out of a biproduct 
 to an isomorphism on `P`, then `φ` is a split epimorphism whose kernel is `Q`; dually, if a
 morphism into `P ⊞ Q` has an isomorphism as its component in `Q`, then it is a split monomorphism
 whose cokernel is `P`. For complexes, the mapping cones of such maps are then homotopy equivalent
-to `Q` shifted by one and to `P` (see `TauCeti.Algebra.Homology.HomotopyCategory.MappingCone` and
+to `Q` shifted by one and to `P` (see
+`TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic` and
 `TauCeti.Algebra.Homology.HomotopyCofiber`).
 
 ## Main results
@@ -64,6 +66,8 @@ to `Q` shifted by one and to `P` (see `TauCeti.Algebra.Homology.HomotopyCategory
   `CategoryTheory.ShortComplex.Splitting.acyclic_X₁` and
   `CategoryTheory.ShortComplex.Splitting.acyclic_X₃`: the outer terms of a split short complex of
   homological complexes are exact (or acyclic) when the middle term is.
+* `HomologicalComplex.cokernelSequenceSplitting`: the cokernel sequence of a morphism of homological
+  complexes with a retraction in every degree is split in every degree.
 * `CategoryTheory.ObjectProperty.prop_X₁_of_splitting` and
   `CategoryTheory.ObjectProperty.prop_X₃_of_splitting`: cancellation in a split short complex.
 
@@ -296,6 +300,28 @@ theorem comp_s_hom_comp_g_hom_of_comp_f_hom_eq_zero (s : S.Splitting) (ρ : S.X�
 end ModuleCat
 
 end CategoryTheory.ShortComplex.Splitting
+
+namespace HomologicalComplex
+
+variable {C ι : Type*} [Category* C] [Abelian C] {c : ComplexShape ι} {K L : HomologicalComplex C c}
+  (f : K ⟶ L) (r : ∀ i, L.X i ⟶ K.X i) (hr : ∀ i, f.f i ≫ r i = 𝟙 _)
+
+/-- If a morphism `f : K ⟶ L` of homological complexes has a retraction in every degree, which need
+not commute with the differentials, then the sequence `K ⟶ L ⟶ cokernel f` is split in every
+degree. -/
+noncomputable def cokernelSequenceSplitting (i : ι) :
+    ((ShortComplex.cokernelSequence f).map (eval C c i)).Splitting :=
+  have hf : Mono f := mono_of_mono_f _ fun i ↦ mono_of_mono_fac (hr i)
+  have hS := (shortExact_iff_degreewise_shortExact _).1
+    { exact := ShortComplex.cokernelSequence_exact f, mono_f := hf } i
+  .ofExactOfRetraction _ hS.exact (r i) (hr i) hS.epi_g
+
+/-- The retraction of `cokernelSequenceSplitting` in degree `i` is the given one. -/
+@[simp]
+theorem cokernelSequenceSplitting_r (i : ι) : (cokernelSequenceSplitting f r hr i).r = r i :=
+  (rfl)
+
+end HomologicalComplex
 
 namespace CategoryTheory.ObjectProperty
 

@@ -35,25 +35,32 @@ admissible single-site measure makes every coupling stable, with
 
 ## Main declarations
 
+* `TauCeti.LatticeFieldTheory.Edge V`: the unordered pairs of distinct sites.
 * `TauCeti.LatticeFieldTheory.hamiltonian J φ`: the pair Hamiltonian, a sum over the
   non-diagonal unordered pairs; `hamiltonian_eq_sum_sum` writes it as minus one half of the sum
   over ordered pairs of distinct sites. The Hamiltonian, the partition function and the Gibbs
   measure depend only on the coupling between distinct sites (`hamiltonian_congr`,
-  `partitionFunction_congr`, `gibbsMeasure_congr`).
+  `partitionFunction_congr`, `gibbsMeasure_congr`). The Hamiltonian is a quadratic form in the
+  field, so it satisfies the parallelogram law (`hamiltonian_add_add_hamiltonian_sub`), and it is
+  linear in the coupling (`hamiltonian_add_left`, `hamiltonian_smul_left`).
 * `TauCeti.LatticeFieldTheory.partitionFunction J ρ`: the partition function, in `ℝ≥0∞`.
   It is positive for a nonzero σ-finite `ρ` (`partitionFunction_pos`), finite exactly when
   `exp (-H)` is integrable (`partitionFunction_ne_top_iff`), and its real part is the Bochner
   integral of `exp (-H)` (`toReal_partitionFunction`).
 * `TauCeti.LatticeFieldTheory.gibbsMeasure J ρ`: the tilt of `ρ^{⊗V}` by `-H`; it has density
-  `exp (-H) / Z` (`gibbsMeasure_eq_withDensity`) and is a probability measure for stable triples
-  (`isProbabilityMeasure_gibbsMeasure`).
-* Stability: `neg_hamiltonian_le` bounds `-H` by the row sums of `|J|`,
+  `exp (-H) / Z` (`gibbsMeasure_eq_withDensity`), so that real expectations are the ratios
+  `⟨F⟩ = (∫ F exp (-H) dρ^{⊗V}) / Z` (`integral_gibbsMeasure_eq_div`), and it is a probability
+  measure for stable triples (`isProbabilityMeasure_gibbsMeasure`).
+* Stability: `neg_hamiltonian_le` bounds `-H` by the row sums of `|J|`, and
+  `abs_hamiltonian_le` bounds `|H|` in the same way, `abs_hamiltonian_le_card_mul_norm` bounds it
+  by the supremum norm of `J`,
   `partitionFunction_le_ofReal` bounds `Z`, and `IsAdmissible.partitionFunction_ne_top` makes
   every coupling stable for an admissible single-site measure.
 * Degenerate cases: for `J = 0`, or at most one site, the Gibbs measure of a probability measure
   is the product measure (`gibbsMeasure_zero_left`, `gibbsMeasure_of_subsingleton`); for one site
   it is `ρ` (`gibbsMeasure_map_eval_of_unique`); for no site it is a Dirac measure
-  (`gibbsMeasure_of_isEmpty`).
+  (`gibbsMeasure_of_isEmpty`); if the product measure is zero, so is the Gibbs measure
+  (`gibbsMeasure_of_pi_eq_zero`).
 * Relabelling: for a bijection `e : W ≃ V`, the image of `μ_{V,J,ρ}` under `φ ↦ φ ∘ e` is the
   Gibbs measure on `W` of the coupling `J ∘ Sym2.map e` (`gibbsMeasure_map_comp_equiv`), with the
   same partition function (`partitionFunction_comp_equiv`).
@@ -63,7 +70,10 @@ admissible single-site measure makes every coupling stable, with
   `φ ↦ a ∑_x φ_x²` (`IsAdmissible.gibbsMeasure_tilted_mul_sq`).
 * Decoupling: if `J` vanishes between `V₁` and `V₂`, the Gibbs measure on `V₁ ⊕ V₂` is the product
   of the Gibbs measures on `V₁` and `V₂` (`gibbsMeasure_map_sumPiEquivProdPi`), and the partition
-  function is the product of theirs (`partitionFunction_eq_mul_of_forall_inl_inr`).
+  function is the product of theirs (`partitionFunction_eq_mul_of_forall_inl_inr`). If `ρ` is
+  nonzero and σ-finite, `J` vanishes between `Λ ⊆ V` and its complement, and the partition function
+  on the complement is finite, the Gibbs measure on `V`, read on `Λ`, is the Gibbs measure on `Λ`
+  (`gibbsMeasure_map_restrict`).
 
 ## References
 
@@ -81,6 +91,10 @@ open MeasureTheory Finset
 open scoped ENNReal
 
 namespace TauCeti.LatticeFieldTheory
+
+/-- The edges of a set of sites: the unordered pairs of distinct sites, over which the Hamiltonian
+sums. -/
+abbrev Edge (V : Type*) : Type _ := {e : Sym2 V // ¬ e.IsDiag}
 
 variable {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
 
@@ -132,6 +146,45 @@ theorem hamiltonian_of_subsingleton [Subsingleton V] (J : Sym2 V → ℝ) (φ : 
 @[simp]
 theorem hamiltonian_neg (J : Sym2 V → ℝ) (φ : V → ℝ) : hamiltonian J (-φ) = hamiltonian J φ := by
   simp [hamiltonian_eq_sum_sum]
+
+/-- Negating the coupling negates the Hamiltonian. -/
+@[simp]
+theorem hamiltonian_neg_left (J : Sym2 V → ℝ) (φ : V → ℝ) :
+    hamiltonian (-J) φ = -hamiltonian J φ := by
+  simp [hamiltonian_def]
+
+/-- The Hamiltonian is additive in the coupling. -/
+@[simp]
+theorem hamiltonian_add_left (J K : Sym2 V → ℝ) (φ : V → ℝ) :
+    hamiltonian (J + K) φ = hamiltonian J φ + hamiltonian K φ := by
+  simp only [hamiltonian_def, Pi.add_apply, add_mul, sum_add_distrib, neg_add]
+
+/-- The Hamiltonian is homogeneous in the coupling. -/
+@[simp]
+theorem hamiltonian_smul_left (a : ℝ) (J : Sym2 V → ℝ) (φ : V → ℝ) :
+    hamiltonian (a • J) φ = a * hamiltonian J φ := by
+  simp only [hamiltonian_def, Pi.smul_apply, smul_eq_mul, mul_assoc, ← mul_sum, mul_neg]
+
+/-- The Hamiltonian of the coupling supported on the pair `{x, y}` of distinct sites, where it is
+`a`, is `-a φ_x φ_y`. -/
+theorem hamiltonian_single_left {x y : V} (hxy : x ≠ y) (a : ℝ) (φ : V → ℝ) :
+    hamiltonian (Pi.single s(x, y) a) φ = -(a * (φ x * φ y)) := by
+  rw [hamiltonian_def, sum_eq_single_of_mem s(x, y) (by simpa using hxy)
+    fun e _ he ↦ by rw [Pi.single_eq_of_ne he, zero_mul]]
+  simp
+
+/-- **Parallelogram law.** The Hamiltonian is a quadratic form in the field:
+`H(φ + ψ) + H(φ - ψ) = 2 (H(φ) + H(ψ))`. -/
+theorem hamiltonian_add_add_hamiltonian_sub (J : Sym2 V → ℝ) (φ ψ : V → ℝ) :
+    hamiltonian J (φ + ψ) + hamiltonian J (φ - ψ) = 2 * (hamiltonian J φ + hamiltonian J ψ) := by
+  have h := sum_congr rfl fun x (_ : x ∈ univ) ↦ sum_congr rfl fun y (_ : y ∈ univ) ↦
+    show ((if x = y then 0 else J s(x, y) * ((φ x + ψ x) * (φ y + ψ y))) +
+        if x = y then 0 else J s(x, y) * ((φ x - ψ x) * (φ y - ψ y))) =
+      2 * ((if x = y then 0 else J s(x, y) * (φ x * φ y)) +
+        if x = y then 0 else J s(x, y) * (ψ x * ψ y)) by split_ifs <;> ring
+  simp only [sum_add_distrib, ← mul_sum] at h
+  simp only [hamiltonian_eq_sum_sum, Pi.add_apply, Pi.sub_apply]
+  linarith
 
 /-- The Hamiltonian is a quadratic polynomial in the field, hence continuous. -/
 @[fun_prop]
@@ -209,6 +262,30 @@ theorem neg_hamiltonian_le {J : Sym2 V → ℝ} {K : ℝ}
   rw [hamiltonian_eq_sum_sum]
   linarith
 
+/-- The two-sided form of `neg_hamiltonian_le`: if every row sum `∑_{y ≠ x} |J_{xy}|` is at most
+`K`, then `|H(φ)| ≤ (K / 2) ∑_x φ_x²`. -/
+theorem abs_hamiltonian_le {J : Sym2 V → ℝ} {K : ℝ}
+    (hK : ∀ x, ∑ y ∈ univ.erase x, |J s(x, y)| ≤ K) (φ : V → ℝ) :
+    |hamiltonian J φ| ≤ K / 2 * ∑ x, φ x ^ 2 := by
+  have hK' (x : V) : ∑ y ∈ univ.erase x, |(-J) s(x, y)| ≤ K := by simpa using hK x
+  have h := neg_hamiltonian_le hK' φ
+  rw [hamiltonian_neg_left, neg_neg] at h
+  exact abs_le.mpr ⟨by linarith [neg_hamiltonian_le hK φ], h⟩
+
+/-- Every row sum of a coupling is at most `|V|` times its supremum norm. -/
+private theorem sum_erase_abs_le (J : Sym2 V → ℝ) (x : V) :
+    ∑ y ∈ univ.erase x, |J s(x, y)| ≤ Fintype.card V * ‖J‖ :=
+  calc ∑ y ∈ univ.erase x, |J s(x, y)|
+      ≤ ∑ y, |J s(x, y)| := sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ ↦ abs_nonneg _
+    _ ≤ ∑ _y : V, ‖J‖ := sum_le_sum fun y _ ↦ norm_le_pi_norm J s(x, y)
+    _ = Fintype.card V * ‖J‖ := by simp
+
+/-- The Hamiltonian is bounded by the supremum norm of the coupling:
+`|H_J(φ)| ≤ (|V| ‖J‖ / 2) ∑_x φ_x²`. -/
+theorem abs_hamiltonian_le_card_mul_norm (J : Sym2 V → ℝ) (φ : V → ℝ) :
+    |hamiltonian J φ| ≤ Fintype.card V * ‖J‖ / 2 * ∑ x, φ x ^ 2 :=
+  abs_hamiltonian_le (sum_erase_abs_le J) φ
+
 /-! ### The partition function -/
 
 /-- The partition function `Z_{V,J}(ρ) = ∫ exp (-H_{V,J}) dρ^{⊗V}`, with values in `[0, ∞]`. The
@@ -277,10 +354,16 @@ function. -/
 theorem IsAdmissible.partitionFunction_ne_top (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) :
     partitionFunction J ρ ≠ ∞ := by
   have := hρ.isFiniteMeasure
-  refine ne_top_of_le_ne_top ENNReal.ofReal_ne_top (partitionFunction_le_ofReal
-    (K := ∑ x, ∑ y ∈ univ.erase x, |J s(x, y)|) (fun x ↦ ?_) (hρ.integrable_exp_mul_sq _))
-  exact single_le_sum (f := fun x ↦ ∑ y ∈ univ.erase x, |J s(x, y)|)
-    (fun x _ ↦ sum_nonneg fun _ _ ↦ abs_nonneg _) (mem_univ x)
+  obtain ⟨K, hK⟩ := Finite.exists_le fun x ↦ ∑ y ∈ univ.erase x, |J s(x, y)|
+  exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+    (partitionFunction_le_ofReal hK (hρ.integrable_exp_mul_sq _))
+
+/-- For a stable triple, the partition function is positive as a real number exactly when the
+product measure is nonzero. -/
+theorem toReal_partitionFunction_pos_iff (hZ : partitionFunction J ρ ≠ ∞) :
+    0 < (partitionFunction J ρ).toReal ↔ Measure.pi (fun _ : V ↦ ρ) ≠ 0 := by
+  rw [ENNReal.toReal_pos_iff, and_iff_left hZ.lt_top, pos_iff_ne_zero, ne_eq,
+    partitionFunction_eq_zero_iff]
 
 /-- Without coupling, the partition function is the total mass of the product measure. -/
 @[simp]
@@ -364,10 +447,35 @@ theorem integral_gibbsMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace �
         ∂Measure.pi fun _ : V ↦ ρ := by
   rw [gibbsMeasure_def, integral_tilted, toReal_partitionFunction]
 
+/-- Expectations under the Gibbs measure as quotients of unnormalized expectations by the partition
+function: `⟨F⟩ = Z⁻¹ ∫ exp (-H) F dρ^{⊗V}`, with the scalar `Z⁻¹` outside the integral. -/
+theorem integral_gibbsMeasure_eq_inv_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (J : Sym2 V → ℝ) (ρ : Measure ℝ) (F : (V → ℝ) → E) :
+    ∫ φ, F φ ∂gibbsMeasure J ρ = (partitionFunction J ρ).toReal⁻¹ •
+      ∫ φ, Real.exp (-hamiltonian J φ) • F φ ∂Measure.pi fun _ ↦ ρ := by
+  rw [integral_gibbsMeasure, ← integral_smul]
+  simp_rw [smul_smul, inv_mul_eq_div]
+
+/-- Real expectations under the Gibbs measure as ratios of integrals against `ρ^{⊗V}`:
+`⟨F⟩ = (∫ F exp (-H) dρ^{⊗V}) / Z`. -/
+theorem integral_gibbsMeasure_eq_div (J : Sym2 V → ℝ) (ρ : Measure ℝ) (F : (V → ℝ) → ℝ) :
+    ∫ φ, F φ ∂gibbsMeasure J ρ =
+      (∫ φ, F φ * Real.exp (-hamiltonian J φ) ∂Measure.pi fun _ ↦ ρ) /
+        (partitionFunction J ρ).toReal := by
+  rw [integral_gibbsMeasure, ← integral_div]
+  congr 1 with φ
+  rw [smul_eq_mul]
+  ring
+
 /-- The Gibbs measure of an unstable triple is the zero measure. -/
 theorem gibbsMeasure_of_partitionFunction_eq_top (hZ : partitionFunction J ρ = ∞) :
     gibbsMeasure J ρ = 0 :=
   tilted_of_not_integrable fun h ↦ partitionFunction_ne_top_iff.mpr h hZ
+
+/-- If the product measure is zero, so is every Gibbs measure. -/
+theorem gibbsMeasure_of_pi_eq_zero (h : Measure.pi (fun _ : V ↦ ρ) = 0) (J : Sym2 V → ℝ) :
+    gibbsMeasure J ρ = 0 := by
+  rw [gibbsMeasure_def, h, tilted_zero_measure]
 
 /-- For a stable triple and a nonzero σ-finite single-site measure, the Gibbs measure is a
 probability measure. -/
@@ -391,7 +499,7 @@ theorem IsAdmissible.gibbsMeasure_tilted_mul_sq (hρ : IsAdmissible ρ) (J : Sym
     gibbsMeasure J (ρ.tilted fun φ ↦ a * φ ^ 2) =
       (gibbsMeasure J ρ).tilted fun φ ↦ a * ∑ x, φ x ^ 2 := by
   have := hρ.isFiniteMeasure
-  rw [gibbsMeasure_def, gibbsMeasure_def, Measure.pi_tilted _ fun _ ↦ by fun_prop,
+  rw [gibbsMeasure_def, gibbsMeasure_def, Measure.pi_tilted,
     tilted_tilted (by simpa [mul_sum] using hρ.integrable_exp_mul_sum_sq a),
     tilted_tilted (partitionFunction_ne_top_iff.mp (hρ.partitionFunction_ne_top J))]
   congr 1
@@ -485,6 +593,42 @@ theorem gibbsMeasure_map_sumPiEquivProdPi [SigmaFinite ρ] [NeZero ρ]
   rw [hamiltonian_sumPiEquivProdPi_symm hJ, neg_add, Real.exp_add,
     ENNReal.ofReal_mul (Real.exp_pos _).le, ENNReal.mul_div_mul_comm
       (.inl partitionFunction_pos.ne') (.inr partitionFunction_pos.ne')]
+
+/-- **Restriction to a decoupled set of sites.** Let the single-site measure be nonzero and
+σ-finite. If the coupling vanishes between `Λ` and its complement, and the partition function on the
+complement is finite, then the Gibbs measure on `V`, read on `Λ`, is the Gibbs measure on `Λ` of the
+restricted coupling. -/
+theorem gibbsMeasure_map_restrict [SigmaFinite ρ] [NeZero ρ] {J : Sym2 V → ℝ} {Λ : Finset V}
+    (hJ : ∀ x ∈ Λ, ∀ y ∉ Λ, J s(x, y) = 0)
+    (hZ : partitionFunction (J ∘ Sym2.map ((↑) : {x // x ∉ Λ} → V)) ρ ≠ ∞) :
+    (gibbsMeasure J ρ).map Λ.restrict = gibbsMeasure (J ∘ Sym2.map ((↑) : Λ → V)) ρ := by
+  set e : Λ ⊕ {x // x ∉ Λ} ≃ V := Equiv.sumCompl (· ∈ Λ) with he
+  have hinter (x : Λ) (y : {x // x ∉ Λ}) : (J ∘ Sym2.map e) s(.inl x, .inr y) = 0 := by
+    simpa only [Function.comp_apply, Sym2.map_mk, he, Equiv.sumCompl_apply_inl,
+      Equiv.sumCompl_apply_inr] using hJ x x.property y y.property
+  have hinl : (J ∘ Sym2.map e) ∘ Sym2.map .inl = J ∘ Sym2.map ((↑) : Λ → V) := by
+    ext p
+    induction p with
+    | _ x y => simp only [Function.comp_apply, Sym2.map_mk, he, Equiv.sumCompl_apply_inl]
+  have hinr : (J ∘ Sym2.map e) ∘ Sym2.map .inr = J ∘ Sym2.map ((↑) : {x // x ∉ Λ} → V) := by
+    ext p
+    induction p with
+    | _ x y => simp only [Function.comp_apply, Sym2.map_mk, he, Equiv.sumCompl_apply_inr]
+  have hrestrict : (Λ.restrict : (V → ℝ) → Λ → ℝ) =
+      (Prod.fst ∘ MeasurableEquiv.sumPiEquivProdPi fun _ : Λ ⊕ {x // x ∉ Λ} ↦ ℝ) ∘ (· ∘ e) := by
+    ext φ x
+    simp only [Finset.restrict_def, Function.comp_apply, MeasurableEquiv.coe_sumPiEquivProdPi,
+      Equiv.sumPiEquivProdPi_apply, he, Equiv.sumCompl_apply_inl]
+  have := isProbabilityMeasure_gibbsMeasure hZ
+  calc (gibbsMeasure J ρ).map Λ.restrict
+      = (((gibbsMeasure J ρ).map (· ∘ e)).map
+          (MeasurableEquiv.sumPiEquivProdPi fun _ : Λ ⊕ {x // x ∉ Λ} ↦ ℝ)).map Prod.fst := by
+        rw [Measure.map_map (by fun_prop) (by fun_prop),
+          Measure.map_map (by fun_prop) (by fun_prop), hrestrict]
+    _ = ((gibbsMeasure (J ∘ Sym2.map ((↑) : Λ → V)) ρ).prod
+          (gibbsMeasure (J ∘ Sym2.map ((↑) : {x // x ∉ Λ} → V)) ρ)).map Prod.fst := by
+        rw [gibbsMeasure_map_comp_equiv, gibbsMeasure_map_sumPiEquivProdPi hinter, hinl, hinr]
+    _ = gibbsMeasure (J ∘ Sym2.map ((↑) : Λ → V)) ρ := measurePreserving_fst.map_eq
 
 end Decoupling
 

@@ -167,6 +167,13 @@ theorem signTwist_apply_eq_lid (u : QuantizedEnvelopingAlgebra D q) :
     signTwist D q σ (signTwist D q σ u) = u := by
   simpa only [signTwist_symm] using (signTwist D q σ).symm_apply_apply u
 
+/-- The sign twist is its own inverse, as a ring homomorphism. -/
+instance : RingHomInvPair
+    (signTwist D q σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q)
+    (signTwist D q σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q) where
+  comp_eq := RingHom.ext (signTwist_signTwist D q σ)
+  comp_eq₂ := RingHom.ext (signTwist_signTwist D q σ)
+
 /-- The sign twist of the trivial character is the identity. -/
 @[simp] theorem signTwist_one : signTwist D q 1 = AlgEquiv.refl :=
   AlgEquiv.coe_toAlgHom_injective <| hom_ext (by simp) (by simp) (by simp)
@@ -192,7 +199,7 @@ open CartanDatum
 /-- Simply connected `A₁` (`Y = ℤh`): the character with `σ(h) = -1` changes the sign of `E` and of
 `K = K_h`. So a vector of type-1 weight `k` has the eigenvalue `-q^k` for `K` after twisting. -/
 example (q : K) :
-    let D := rankOne ((2 : ℤ) • (LinearMap.id : Module.Dual ℤ ℤ)) 1 rfl
+    let D := rankOneSimplyConnected
     let σ := zpowersHom ℤˣ (-1)
     signTwist D q σ (e D q ()) = -e D q () ∧
       signTwist D q σ (simpleK D q ()) = -simpleK D q () := by

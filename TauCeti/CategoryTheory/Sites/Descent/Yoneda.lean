@@ -7,8 +7,11 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.FunctorBicategory.Pseudo
 public import TauCeti.CategoryTheory.Bicategory.Functor.Cat
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
-public import TauCeti.CategoryTheory.Sites.Descent.Discrete
+public import TauCeti.CategoryTheory.Sites.Descent.Discrete.StrongTrans
+
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Precomp
 
 /-!
 # The 2-Yoneda lemma for representable presheaves
@@ -29,15 +32,30 @@ comparisons of `F`.
 For the pseudofunctor underlying a stack in groupoids over schemes this is the identification of
 morphisms `h_T → 𝒳` with objects of `𝒳(T)` (Stacks, Lemma 004B), retaining automorphisms.
 
+The lemma is also stated for a presheaf `P` which is represented by an object `U` without being
+equal to `yoneda.obj U`, such as the presheaves of objects and of arrows of the groupoid of a group
+action: evaluation at the universal section of `P` over `U` is an equivalence
+(`Pseudofunctor.StrongTrans.isEquivalence_sectionEvaluation`).
+
 ## Main declarations
 
 * `CategoryTheory.Pseudofunctor.yonedaPullbackObj`: the strong transformation
   `f ↦ F(f)(x)` attached to an object `x` of `F(X)`.
 * `CategoryTheory.Pseudofunctor.yonedaPullback`: the functor
   `F(X) ⥤ (ofPresheaf (yoneda.obj X) ⟶ F)`.
-* `CategoryTheory.Pseudofunctor.yonedaEvaluation`: evaluation at the identity of `X`.
 * `CategoryTheory.Pseudofunctor.yonedaEquiv`: the 2-Yoneda equivalence
-  `(ofPresheaf (yoneda.obj X) ⟶ F) ≌ F(X)`.
+  `(ofPresheaf (yoneda.obj X) ⟶ F) ≌ F(X)`, whose functor is evaluation at the identity of `X`
+  (`CategoryTheory.Pseudofunctor.StrongTrans.sectionEvaluation`).
+* `CategoryTheory.Pseudofunctor.yonedaEvaluationObjCompIso`: for each strong transformation `η` from
+  `ofPresheaf (yoneda.obj X)` to `F` and each morphism `f : Y ⟶ X`, the value at `𝟙 Y` of `η`
+  precomposed with `f` is isomorphic to the pullback along `f` of the value of `η` at `𝟙 X`.
+* `CategoryTheory.Pseudofunctor.StrongTrans.exists_comp_iso_iff_essImage`: factorization
+  up to isomorphism from a representable is detected on the fibre.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_sectionEvaluation`: evaluation at
+  the universal section of a representable presheaf is an equivalence.
+* `CategoryTheory.Functor.RepresentableBy.objAppIso`: for a presheaf represented by `U`, the value
+  of a strong transformation at the section given by `f : T ⟶ U` is the restriction along `f` of its
+  value at the universal section.
 
 ## References
 
@@ -240,31 +258,10 @@ lemma yonedaPullback_map {x y : F.obj (.mk (op X))} (φ : x ⟶ y) :
     (yonedaPullback F X).map φ = yonedaPullbackMap F X φ :=
   rfl
 
-/-- Evaluation of a strong transformation `ofPresheaf (yoneda.obj X) ⟶ F` at the identity of `X`;
-it is the functor of the 2-Yoneda equivalence `yonedaEquiv F X`. -/
-def yonedaEvaluation : (ofPresheaf.{w'} (yoneda.obj X) ⟶ F) ⥤ F.obj (.mk (op X)) where
-  obj η := (η.app (.mk (op X))).toFunctor.obj
-    ((objEquiv.{w'} (P := yoneda.obj X) (op X)).symm (𝟙 X))
-  map Γ := (Γ.as.app (.mk (op X))).toNatTrans.app
-    ((objEquiv.{w'} (P := yoneda.obj X) (op X)).symm (𝟙 X))
-
-@[simp]
-lemma yonedaEvaluation_obj (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ F) :
-    (yonedaEvaluation F X).obj η =
-      (η.app (.mk (op X))).toFunctor.obj
-        ((objEquiv.{w'} (P := yoneda.obj X) (op X)).symm (𝟙 X)) :=
-  rfl
-
-@[simp]
-lemma yonedaEvaluation_map {η θ : ofPresheaf.{w'} (yoneda.obj X) ⟶ F} (Γ : η ⟶ θ) :
-    (yonedaEvaluation F X).map Γ =
-      (Γ.as.app (.mk (op X))).toNatTrans.app
-        ((objEquiv.{w'} (P := yoneda.obj X) (op X)).symm (𝟙 X)) :=
-  rfl
-
 /-- The counit of the 2-Yoneda equivalence: evaluating `f ↦ F(f)(x)` at `𝟙 X` gives
 `F(𝟙)(x) ≅ x`, the unit comparison of `F`. -/
-def yonedaCounitIso : yonedaPullback F X ⋙ yonedaEvaluation F X ≅ 𝟭 _ :=
+def yonedaCounitIso : yonedaPullback F X ⋙
+    StrongTrans.sectionEvaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X) ≅ 𝟭 _ :=
   NatIso.ofComponents (fun x ↦ (Cat.Hom.toNatIso (F.mapId (.mk (op X)))).app x)
     (fun φ ↦ (F.mapId (.mk (op X))).hom.toNatTrans.naturality φ)
 
@@ -287,6 +284,41 @@ lemma eq_map_obj_ofPresheaf_objEquiv_symm_id {Y : LocallyDiscrete Cᵒᵖ}
   (objEquiv.{w'} (P := yoneda.obj X) Y.as).injective (by
     simp only [objEquiv_map_toFunctor_obj, Equiv.apply_symm_apply]
     simp)
+
+/-- The strong transformation induced by a morphism `f : Y ⟶ X` sends the object `𝟙 Y` to the
+pullback along `f` of the object `𝟙 X`. -/
+lemma ofPresheafMap_yoneda_map_app_toFunctor_obj_objEquiv_symm_id {X Y : C} (f : Y ⟶ X) :
+    ((ofPresheafMap.{w'} (yoneda.map f)).app (.mk (op Y))).toFunctor.obj
+        ((objEquiv.{w'} (P := yoneda.obj Y) (op Y)).symm (𝟙 Y)) =
+      ((ofPresheaf.{w'} (yoneda.obj X)).map f.op.toLoc).toFunctor.obj
+        ((objEquiv.{w'} (P := yoneda.obj X) (op X)).symm (𝟙 X)) :=
+  (objEquiv.{w'} (P := yoneda.obj X) (op Y)).injective (by
+    rw [objEquiv_ofPresheafMap_app_toFunctor_obj, objEquiv_map_toFunctor_obj]
+    simp)
+
+variable {F X} in
+/-- **Precomposition is pullback under the 2-Yoneda equivalence.** For `η : h_X ⟶ F` and a morphism
+`f : Y ⟶ X`, the value at `𝟙 Y` of the composite of `f` and `η` is isomorphic to the pullback along
+`f` of the value of `η` at `𝟙 X`, by the naturality isomorphism of `η` along `f`. -/
+noncomputable def yonedaEvaluationObjCompIso (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ F) {Y : C}
+    (f : Y ⟶ X) :
+    (StrongTrans.sectionEvaluation.{w'} F (P := yoneda.obj Y) (a := .mk (op Y)) (𝟙 Y)).obj
+        (ofPresheafMap.{w'} (yoneda.map f) ≫ η) ≅
+      (F.map f.op.toLoc).toFunctor.obj
+        ((StrongTrans.sectionEvaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X)).obj
+          η) :=
+  (η.app (.mk (op Y))).toFunctor.mapIso
+      (eqToIso (ofPresheafMap_yoneda_map_app_toFunctor_obj_objEquiv_symm_id f)) ≪≫
+    naturalityObjIso η f.op.toLoc _
+
+variable {F X} in
+/-- The definition of the forward morphism of `yonedaEvaluationObjCompIso`. -/
+lemma yonedaEvaluationObjCompIso_hom (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ F) {Y : C} (f : Y ⟶ X) :
+    (yonedaEvaluationObjCompIso η f).hom =
+      (η.app (.mk (op Y))).toFunctor.map
+          (eqToHom (ofPresheafMap_yoneda_map_app_toFunctor_obj_objEquiv_symm_id f)) ≫
+        (naturalityObjIso η f.op.toLoc _).hom :=
+  rfl
 
 /-- The component at `Y` of the unit of the 2-Yoneda equivalence at `η`: at `f : Y ⟶ X` it is
 the naturality isomorphism `η_Y(f) ≅ F(f)(η_X(𝟙 X))` of `η` at `f`. -/
@@ -320,7 +352,9 @@ lemma yonedaUnitApp_inv_toNatTrans_app (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ 
 /-- The unit of the 2-Yoneda equivalence at `η`: the invertible modification from `η` to the
 strong transformation `f ↦ F(f)(η_X(𝟙 X))`, with components `yonedaUnitApp F X η`. -/
 def yonedaUnitIsoApp (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ F) :
-    η ≅ yonedaPullbackObj F X ((yonedaEvaluation F X).obj η) :=
+    η ≅ yonedaPullbackObj F X
+      ((η.app (.mk (op X))).toFunctor.obj
+        ((objEquiv.{w'} (P := yoneda.obj X) (op X)).symm (𝟙 X))) :=
   isoMk (yonedaUnitApp F X η) fun {Y Y'} g ↦ by
     ext a
     simp only [Cat.Hom₂.comp_app, Cat.whiskerLeft_app, Cat.whiskerRight_app,
@@ -330,7 +364,7 @@ def yonedaUnitIsoApp (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ F) :
     have key := (η.naturality g).hom.toNatTrans.naturality
       (eqToHom (eq_map_obj_ofPresheaf_objEquiv_symm_id X a))
     rw [Cat.Hom.comp_map, Cat.Hom.comp_map] at key
-    dsimp only [yonedaEvaluation_obj, Cat.Hom.comp_toFunctor, Functor.comp_obj,
+    dsimp only [Cat.Hom.comp_toFunctor, Functor.comp_obj,
       yonedaPullbackObj_app, yonedaPullbackApp_toFunctor_obj,
       objEquiv_map_toFunctor_obj] at key ⊢
     simp only [Category.assoc, Functor.map_comp, Cat.Hom.inv_hom_id_toNatTrans_app]
@@ -352,10 +386,12 @@ lemma yonedaUnitIsoApp_inv_as_app (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ F)
   rfl
 
 /-- The unit of the 2-Yoneda equivalence. -/
-def yonedaUnitIso : 𝟭 _ ≅ yonedaEvaluation F X ⋙ yonedaPullback F X :=
+def yonedaUnitIso : 𝟭 _ ≅
+    StrongTrans.sectionEvaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X) ⋙
+      yonedaPullback F X :=
   NatIso.ofComponents (yonedaUnitIsoApp F X) fun {η θ} Γ ↦ by
     dsimp only [Functor.id_obj, Functor.comp_obj, yonedaPullback_obj, Functor.id_map,
-      Functor.comp_map, yonedaPullback_map, yonedaEvaluation_obj, yonedaEvaluation_map]
+      Functor.comp_map, yonedaPullback_map, sectionEvaluation, StrongTrans.evaluation]
     ext ⟨⟨Z⟩⟩ a
     simp only [homCategory_comp_as_app]
     dsimp only [yonedaUnitIsoApp_hom_as_app, yonedaPullbackMap_as_app, yonedaPullbackObj_app]
@@ -390,11 +426,13 @@ modifications as morphisms, and the fibre `F(X)`. Its inverse sends `x` to the s
 transformation `f ↦ F(f)(x)`. -/
 @[stacks 004B]
 def yonedaEquiv : (ofPresheaf.{w'} (yoneda.obj X) ⟶ F) ≌ F.obj (.mk (op X)) :=
-  Equivalence.mk (yonedaEvaluation F X) (yonedaPullback F X) (yonedaUnitIso F X)
-    (yonedaCounitIso F X)
+  Equivalence.mk (StrongTrans.sectionEvaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X))
+    (yonedaPullback F X) (yonedaUnitIso F X) (yonedaCounitIso F X)
 
+/-- The functor of the 2-Yoneda equivalence is evaluation at the identity of `X`. -/
 @[simp]
-lemma yonedaEquiv_functor : (yonedaEquiv F X).functor = yonedaEvaluation F X :=
+lemma yonedaEquiv_functor : (yonedaEquiv F X).functor =
+    StrongTrans.sectionEvaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X) :=
   rfl
 
 @[simp]
@@ -405,4 +443,104 @@ lemma yonedaEquiv_inverse : (yonedaEquiv F X).inverse = yonedaPullback F X :=
 lemma yonedaEquiv_counitIso : (yonedaEquiv F X).counitIso = yonedaCounitIso F X :=
   rfl
 
+/-- A strong transformation from a representable factors through `f` up to isomorphism
+exactly when its value at the identity lies in the essential image of the component of `f`. -/
+theorem StrongTrans.exists_comp_iso_iff_essImage
+    {F G : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v, max v w'}} (f : F ⟶ G)
+    {T : C} (p : ofPresheaf.{w'} (yoneda.obj T) ⟶ G) :
+    (∃ q : ofPresheaf.{w'} (yoneda.obj T) ⟶ F, Nonempty (q ≫ f ≅ p)) ↔
+      (f.app (.mk (op T))).toFunctor.essImage ((yonedaEquiv G T).functor.obj p) := by
+  -- Evaluation at the identity takes q ≫ f to the component of f applied to the
+  -- evaluation of q, since composition of strong transformations is componentwise.
+  constructor
+  · rintro ⟨q, ⟨e⟩⟩
+    exact ⟨(yonedaEquiv F T).functor.obj q, ⟨(yonedaEquiv G T).functor.mapIso e⟩⟩
+  · rintro ⟨x, ⟨e⟩⟩
+    exact ⟨(yonedaEquiv F T).inverse.obj x, ⟨(yonedaEquiv G T).functor.preimageIso
+      ((f.app (.mk (op T))).toFunctor.mapIso ((yonedaEquiv F T).counitIso.app x) ≪≫ e)⟩⟩
+
+/-- **The 2-Yoneda lemma for representable presheaves** (Stacks, Lemma 004B): if `U` represents
+`P`, evaluation at the universal section of `P` over `U` is an equivalence from the category of
+strong transformations from the discrete pseudofunctor of `P` to `H`, to the fibre `H(U)`. -/
+theorem StrongTrans.isEquivalence_sectionEvaluation {P : Cᵒᵖ ⥤ Type v} {U : C}
+    (H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v, max v w'}) (hP : P.RepresentableBy U) :
+    (sectionEvaluation.{w'} H (a := .mk (op U)) (hP.homEquiv (𝟙 U))).IsEquivalence := by
+  let i := ofPresheafMap.{w'} hP.toIso.hom
+  have (T : LocallyDiscrete Cᵒᵖ) : (i.app T).toFunctor.IsEquivalence :=
+    (isEquivalence_ofPresheafMap_app_iff _ T).2 ((hP.toIso.app T.as).toEquiv.bijective)
+  have : (precomp H i).IsEquivalence := i.equivalenceOfIsEquivalence.isEquivalence_precomp H
+  have : (sectionEvaluation.{w'} H (P := yoneda.obj U) (a := .mk (op U)) (𝟙 U)).IsEquivalence :=
+    yonedaEquiv_functor H U ▸ (yonedaEquiv H U).isEquivalence_functor
+  have hi : hP.toIso.hom.app (op U) (𝟙 U) = hP.homEquiv (𝟙 U) := by
+    simp [Functor.RepresentableBy.toIso, Functor.representableByEquiv]
+  rw [← hi]
+  -- By definition of `ofPresheafMap`, the component of `i` at `U` sends the object of the section
+  -- `𝟙 U` to that of its image under `hP.toIso.hom`.
+  exact Functor.isEquivalence_of_iso (eqToIso (precomp_comp_evaluation H i
+    ((objEquiv.{w'} (P := yoneda.obj U) (op U)).symm (𝟙 U))))
+
 end CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory.Functor.RepresentableBy
+
+open Opposite Bicategory Pseudofunctor Pseudofunctor.StrongTrans
+
+variable {C : Type u} [Category.{v} C] {P : Cᵒᵖ ⥤ Type v} {U : C}
+  {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v, max v w'}}
+  (hP : P.RepresentableBy U) (h : ofPresheaf.{w'} P ⟶ H) {T T' : C}
+
+/-- If `U` represents `P`, the value of a strong transformation `h` at the section of `P` given by
+`f : T ⟶ U` is the restriction along `f` of its value at the universal section. -/
+@[no_expose]
+noncomputable def objAppIso (f : T ⟶ U) :
+    objApp h (a := .mk (op T)) (hP.homEquiv f) ≅
+      (H.map f.op.toLoc).toFunctor.obj (objApp h (a := .mk (op U)) (hP.homEquiv (𝟙 U))) :=
+  objAppMapIso h (a := .mk (op T)) (y := P.map f.op.toLoc.as (hP.homEquiv (𝟙 U)))
+      (hP.homEquiv_eq f) ≪≫
+    StrongTrans.objAppIso h f.op.toLoc (hP.homEquiv (𝟙 U))
+
+/-- The isomorphism `objAppIso` identifies the section given by `f` with a restriction, and then
+compares with restriction. The equality `p` of sections is `hP.homEquiv_eq f`, with `f` regarded as
+a `1`-morphism of `LocallyDiscrete Cᵒᵖ`. -/
+lemma objAppIso_hom (f : T ⟶ U)
+    (p : hP.homEquiv f = P.map f.op.toLoc.as (hP.homEquiv (𝟙 U))) :
+    (hP.objAppIso h f).hom = objAppMap h (a := .mk (op T)) p ≫
+      (StrongTrans.objAppIso h f.op.toLoc (hP.homEquiv (𝟙 U))).hom :=
+  (rfl)
+
+/-- The isomorphisms `objAppIso` are natural for modifications. -/
+@[reassoc]
+lemma modApp_comp_objAppIso_hom {h h' : ofPresheaf.{w'} P ⟶ H} (m : h ⟶ h') (f : T ⟶ U) :
+    modApp m (a := .mk (op T)) (hP.homEquiv f) ≫ (hP.objAppIso h' f).hom =
+      (hP.objAppIso h f).hom ≫
+        (H.map f.op.toLoc).toFunctor.map (modApp m (a := .mk (op U)) (hP.homEquiv (𝟙 U))) := by
+  have p : hP.homEquiv f = P.map f.op.toLoc.as (hP.homEquiv (𝟙 U)) := hP.homEquiv_eq f
+  rw [hP.objAppIso_hom h f p, hP.objAppIso_hom h' f p, modApp_comp_objAppMap_assoc,
+    Category.assoc, StrongTrans.modApp_comp_objAppIso_hom]
+
+/-- The isomorphisms `objAppIso` are compatible with composition: the comparison along
+`gf = g ≫ f` is the comparison of `h` with restriction along `g`, followed by the restriction along
+`g` of the comparison along `f`. -/
+@[reassoc]
+lemma objAppIso_hom_comp_mapComp' (f : T ⟶ U) (g : T' ⟶ T) (gf : T' ⟶ U)
+    (hgf : f.op.toLoc ≫ g.op.toLoc = gf.op.toLoc)
+    (p : hP.homEquiv gf = P.map g.op.toLoc.as (hP.homEquiv f)) :
+    (hP.objAppIso h gf).hom ≫ (H.mapComp' f.op.toLoc g.op.toLoc gf.op.toLoc
+        hgf).hom.toNatTrans.app (objApp h (a := .mk (op U)) (hP.homEquiv (𝟙 U))) =
+      objAppMap h (a := .mk (op T')) p ≫ (StrongTrans.objAppIso h g.op.toLoc (hP.homEquiv f)).hom ≫
+        (H.map g.op.toLoc).toFunctor.map (hP.objAppIso h f).hom := by
+  obtain rfl : g ≫ f = gf := congrArg (fun k ↦ k.as.unop) hgf
+  have pf : hP.homEquiv f = P.map f.op.toLoc.as (hP.homEquiv (𝟙 U)) := hP.homEquiv_eq f
+  have pgf : hP.homEquiv (g ≫ f) = P.map (g ≫ f).op.toLoc.as (hP.homEquiv (𝟙 U)) :=
+    hP.homEquiv_eq (g ≫ f)
+  rw [hP.objAppIso_hom h f pf, hP.objAppIso_hom h (g ≫ f) pgf, Functor.map_comp,
+    ← objAppMap_comp_objAppIso_hom_assoc, objAppMap_trans_assoc, Category.assoc]
+  have q : P.map (f.op.toLoc ≫ g.op.toLoc).as (hP.homEquiv (𝟙 U)) =
+      P.map g.op.toLoc.as (P.map f.op.toLoc.as (hP.homEquiv (𝟙 U))) :=
+    pgf.symm.trans (p.trans (congrArg (P.map g.op.toLoc.as) pf))
+  have key := objAppIso_comp_hom_comp_mapComp h f.op.toLoc g.op.toLoc (hP.homEquiv (𝟙 U)) q
+  rw [← mapComp'_eq_mapComp] at key
+  refine (congrArg (_ ≫ ·) key).trans ?_
+  exact objAppMap_trans_assoc h _ q _
+
+end CategoryTheory.Functor.RepresentableBy

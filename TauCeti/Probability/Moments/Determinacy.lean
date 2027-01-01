@@ -63,6 +63,8 @@ moment-generating function takes on an arbitrarily small neighbourhood of the or
   compactly supported measures.
 * `TauCeti.charFun_eq_of_mgf_eq` and `TauCeti.Measure.ext_of_mgf`: the same two conclusions from an
   equality of moment-generating functions near `0` instead of an equality of moments.
+* `TauCeti.Measure.ext_of_cgf`: a nonzero measure with exponential moments near `0` is determined,
+  among such measures, by its cumulant-generating function near `0`.
 * `MeasureTheory.Measure.IsMomentDeterminate`: a measure on `ℝ` with finite moments that is the
   only measure with these moments. This is the hypothesis on the limit in the method of moments.
   `MeasureTheory.Measure.isMomentDeterminate_iff` unfolds it, and
@@ -171,6 +173,22 @@ theorem Measure.ext_of_mgf [IsFiniteMeasure ν]
   have _ := zero_mem_integrableExpSet_iff.1 (interior_subset hμ)
   exact Measure.ext_of_charFun (charFun_eq_of_mgf_eq hμ hmgf)
 
+/-- **A nonzero measure on `ℝ` with finite exponential moments near `0` is determined by its
+cumulant-generating function near `0`.** Unlike `TauCeti.Measure.ext_of_mgf`, the second measure
+must also have finite exponential moments near `0`: the cumulant-generating function takes the
+junk value `log 0 = 0` where the exponential moment is infinite, so a Cauchy law has the same
+cumulant-generating function as the Dirac mass at `0`. Both measures must be nonzero, since the
+zero measure has the same cumulant-generating function as that Dirac mass. -/
+theorem Measure.ext_of_cgf [NeZero μ] [NeZero ν]
+    (hμ : (0 : ℝ) ∈ interior (integrableExpSet id μ))
+    (hν : (0 : ℝ) ∈ interior (integrableExpSet id ν)) (hcgf : cgf id μ =ᶠ[𝓝 0] cgf id ν) :
+    μ = ν := by
+  have _ := zero_mem_integrableExpSet_iff.1 (interior_subset hν)
+  refine Measure.ext_of_mgf hμ ?_
+  filter_upwards [hcgf, isOpen_interior.mem_nhds hμ, isOpen_interior.mem_nhds hν]
+    with t ht htμ htν
+  rw [← exp_cgf (interior_subset htμ), ← exp_cgf (interior_subset htν), ht]
+
 /-! ### Determinacy from the moments -/
 
 /-- The `n`-th derivative at `0` of the complex moment-generating function of `μ` is the `n`-th
@@ -243,17 +261,8 @@ private lemma zero_mem_interior_integrableExpSet_id_of_exists_integrable_exp
     (h : ∃ a : ℝ, 0 < a ∧ Integrable (fun x => Real.exp (a * |x|)) μ) :
     (0 : ℝ) ∈ interior (integrableExpSet id μ) := by
   obtain ⟨a, ha, hint⟩ := h
-  refine mem_interior.mpr ⟨Set.Ioo (-a) a, ?_, isOpen_Ioo, Set.mem_Ioo.mpr ⟨neg_lt_zero.mpr ha, ha⟩⟩
-  intro t ht
-  simp only [integrableExpSet, Set.mem_ofPred_eq, id_eq]
-  refine hint.mono'
-    ((Real.continuous_exp.comp (continuous_const.mul continuous_id)).aestronglyMeasurable) ?_
-  filter_upwards with x
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-  refine Real.exp_le_exp.mpr ?_
-  calc t * x ≤ |t * x| := le_abs_self _
-    _ = |t| * |x| := abs_mul t x
-    _ ≤ a * |x| := mul_le_mul_of_nonneg_right (abs_lt.mpr ht).le (abs_nonneg x)
+  exact Ioo_subset_interior_integrableExpSet_of_integrable_exp_mul_abs aemeasurable_id hint
+    ⟨neg_lt_zero.2 ha, ha⟩
 
 /-- **Moment determinacy, exponential-moment form.** A finite measure on `ℝ` for which some
 exponential moment `∫ e^{a|x|} dμ` with `a > 0` is finite is determined by its polynomial moments,

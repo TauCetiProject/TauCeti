@@ -12,12 +12,18 @@ public import Mathlib.Data.Nat.Cast.Order.Field
 
 A nonzero natural number whose reciprocal, cast into a preordered division semiring, is less than
 one is at least two. This converts the reciprocal-sum hypothesis for a hyperbolic triangle group
-into the parameter bounds needed for its trigonometric matrix representation.
+into the parameter bounds needed for its trigonometric matrix representation. Conversely, every
+natural number other than one has reciprocal less than one in a linearly ordered division semiring
+(`Nat.cast_inv_lt_one`).
 
 A natural number `b < M`, cast into a linearly ordered field, satisfies
 `b / M ≤ 1 - 1 / M`. A natural number `j ≤ K`, cast into a linearly ordered semifield, satisfies
 `j / K ∈ [0, 1]` (`Nat.cast_div_mem_Icc`), and for `j < K` also `(j + 1) / K ∈ [0, 1]`
 (`Nat.cast_add_one_div_mem_Icc`).
+
+The field quotient `m / n` of natural numbers, in a linearly ordered semifield, exceeds the cast of
+the natural quotient `m / n` by less than one (`Nat.cast_div_cast_lt_cast_div_add_one`), the
+strict companion of Mathlib's `Nat.cast_div_le`.
 -/
 
 public section
@@ -35,6 +41,14 @@ end TauCeti
 
 namespace Nat
 
+/-- A natural number other than one has reciprocal less than one in a linearly ordered division
+semiring. For zero the reciprocal is zero. -/
+lemma cast_inv_lt_one {α : Type*} [DivisionSemiring α] [LinearOrder α] [IsStrictOrderedRing α]
+    {n : ℕ} (h : n ≠ 1) : (n : α)⁻¹ < 1 := by
+  rcases h.lt_or_gt with h | h
+  · simp [Nat.lt_one_iff.mp h]
+  · exact inv_lt_one_of_one_lt₀ (one_lt_cast.mpr h)
+
 /-- A natural number `b` below `M` satisfies `b / M ≤ 1 - 1 / M` in a linearly ordered field. -/
 lemma cast_div_le_one_sub_inv {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
     {b M : ℕ} (hb : b < M) : (b : α) / M ≤ 1 - 1 / M := by
@@ -51,5 +65,14 @@ semifield. -/
 lemma cast_add_one_div_mem_Icc {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
     {j K : ℕ} (h : j < K) : ((j : α) + 1) / K ∈ Set.Icc 0 1 := by
   exact_mod_cast cast_div_mem_Icc (α := α) (succ_le_of_lt h)
+
+/-- The field quotient `m / n` of natural numbers is less than the cast of their natural quotient
+plus one, in a linearly ordered semifield. This is the strict companion of `Nat.cast_div_le`. -/
+lemma cast_div_cast_lt_cast_div_add_one {α : Type*} [Semifield α] [LinearOrder α]
+    [IsStrictOrderedRing α] (m n : ℕ) : (m : α) / n < ((m / n : ℕ) : α) + 1 := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  rw [div_lt_iff₀ (by exact_mod_cast hn)]
+  exact_mod_cast (add_one_mul (m / n) n).symm ▸ lt_div_mul_add hn
 
 end Nat

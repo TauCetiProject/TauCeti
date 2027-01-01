@@ -68,12 +68,8 @@ theorem existsUnique_pos_antitone_and_eq_unitary_mul_diagonal_mul_unitary (g : G
         (g : Matrix (Fin n) (Fin n) 𝕜) =
           (U : Matrix (Fin n) (Fin n) 𝕜) * diagonal (fun i ↦ (d i : 𝕜)) * V := by
   let A := toEuclideanLin (g : Matrix (Fin n) (Fin n) 𝕜)
-  have hunit : IsUnit A := g.isUnit.map (toLpLinAlgEquiv (R := 𝕜) (n := Fin n) 2)
-  have hinj : Function.Injective A := LinearMap.ker_eq_bot.mp
-    ((LinearMap.isUnit_iff_ker_eq_bot A).mp hunit)
   have hpos (i : Fin n) : 0 < A.singularValues i :=
-    A.injective_iff_forall_lt_finrank_singularValues_pos.mp hinj i
-      (by simp)
+    singularValues_toEuclideanLin_pos g.det_ne_zero (by simp)
   refine ⟨fun i ↦ A.singularValues i,
     ⟨hpos, fun _ _ hij ↦ A.singularValues_antitone hij,
       exists_unitary_mul_diagonal_mul_unitary _⟩, ?_⟩

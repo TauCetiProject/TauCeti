@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 public import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.Analysis.Calculus.FDeriv.Basic
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Comp
 import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Complex.RootsOfUnity.Quotient
@@ -27,15 +28,17 @@ computes that singularity and the resulting integrability of the derivative.
 
 * **The branch point.** The substitution maps the disc `B(0, ρ)` onto the disc `B(x, ρᵈ)`
   (`TauCeti.image_add_pow_ball`), so it maps the neighbourhoods of `0` onto those of `x`
-  (`TauCeti.map_add_pow_nhds_zero`), and a branch `V` over `B(x, ρᵈ)` with `V (x + zᵈ) = u z`, with
-  values in any topological space, is continuous at `x` when `u` is continuous at `0`
+  (`TauCeti.map_add_pow_nhds_zero`; for `x = 0`, `TauCeti.eventually_pow_nhds_zero_iff`), and a
+  branch `V` over `B(x, ρᵈ)` with `V (x + zᵈ) = u z`, with values in any topological space, is
+  continuous at `x` when `u` is continuous at `0`
   (`TauCeti.continuousAt_of_forall_add_pow_eq`).
 * **The branch derivative.** If `s` is a neighbourhood of `z ≠ 0` and `u` is real differentiable
   at `z`, then `V` is real differentiable at `x + zᵈ`, and its derivative is the derivative of
   `u` composed with multiplication by `(d z ^ (d - 1))⁻¹`, the inverse of the derivative of the
   substitution (`TauCeti.hasFDerivAt_of_forall_add_pow_eq`); so a branch over the image of an
   open set on which `u` is differentiable is differentiable off `x`
-  (`TauCeti.differentiableAt_of_forall_add_pow_eq`). Multiplication by a complex number
+  (`TauCeti.differentiableAt_of_forall_add_pow_eq`), and it is `Cⁿ` at `x + zᵈ` if `u` is `Cⁿ` at
+  `z` (`TauCeti.contDiffAt_of_forall_add_pow_eq`). Multiplication by a complex number
   is a similarity (`ContinuousLinearMap.norm_comp_restrictScalars_smulRight_one`), so
   `‖dV‖ = ‖du‖ / ‖d z ^ (d - 1)‖ = (‖du‖ / d) ‖y - x‖ ^ (1 / d - 1)` exactly
   (`TauCeti.norm_fderiv_add_pow_eq_mul_rpow`).
@@ -60,7 +63,9 @@ the derivative of a branch through a substitution of degree `d ≤ m` lies in `L
 multiplies the exponent, the margin survives exactly when `K (m² - 1) < m²`
 (`TauCeti.mul_two_add_two_div_mul_one_sub_inv_lt_two_iff`); for the distortion
 `K = (1 + k) / (1 - k)` of a Beltrami bound `k < 1` this is `k (2m² - 1) < 1`
-(`TauCeti.one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff`). The Morrey
+(`TauCeti.one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff`), and some such `k`
+exists for each `m ≥ 1`
+(`TauCeti.exists_pos_lt_one_one_add_div_one_sub_mul_lt_two`). The Morrey
 exponent of `p_m` is `1 - 2 / p_m = 1 / (m + 1)` (`TauCeti.one_sub_two_div_two_add_two_div`), and
 for `0 < k ≤ m`, `p_m (1 - 2 / k) ≤ p_m (1 - 2 / m) = 2 - 2 / m - 4 / m² < 2`
 (`TauCeti.two_add_two_div_mul_one_sub_two_div_le`, `TauCeti.two_add_two_div_mul_one_sub_two_div`,
@@ -94,9 +99,11 @@ variable {d : ℕ} {x : ℂ} {s : Set ℂ} {u V : ℂ → E}
 /-! ### The margin exponent -/
 
 /-- The exponent `p_m = 2 + 2 / m` of the coefficient estimates for `m` sheets satisfies
-`p_m (1 - 1 / m) = 2 - 2 / m²`. -/
-theorem two_add_two_div_mul_one_sub_inv {m : ℝ} (hm : m ≠ 0) :
+`p_m (1 - 1 / m) = 2 - 2 / m²`. For `m = 0` both sides are `2`. -/
+theorem two_add_two_div_mul_one_sub_inv (m : ℝ) :
     (2 + 2 / m) * (1 - m⁻¹) = 2 - 2 / m ^ 2 := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
   field_simp
   ring
 
@@ -107,7 +114,7 @@ theorem two_add_two_div_mul_one_sub_inv_lt_two {m d : ℝ} (hd : 0 < d) (hdm : d
     (2 + 2 / m) * (1 - d⁻¹) < 2 := by
   have hm : 0 < m := hd.trans_le hdm
   calc (2 + 2 / m) * (1 - d⁻¹) ≤ (2 + 2 / m) * (1 - m⁻¹) := by gcongr
-    _ = 2 - 2 / m ^ 2 := two_add_two_div_mul_one_sub_inv hm.ne'
+    _ = 2 - 2 / m ^ 2 := two_add_two_div_mul_one_sub_inv m
     _ < 2 := by have : 0 < 2 / m ^ 2 := by positivity
                 linarith
 
@@ -116,7 +123,7 @@ theorem two_add_two_div_mul_one_sub_inv_lt_two {m d : ℝ} (hd : 0 < d) (hdm : d
 theorem mul_two_add_two_div_mul_one_sub_inv_lt_two_iff {m : ℝ} (hm : m ≠ 0) (K : ℝ) :
     K * ((2 + 2 / m) * (1 - m⁻¹)) < 2 ↔ K * (m ^ 2 - 1) < m ^ 2 := by
   have hm2 : 0 < m ^ 2 := by positivity
-  rw [two_add_two_div_mul_one_sub_inv hm, ← mul_lt_mul_iff_of_pos_right hm2]
+  rw [two_add_two_div_mul_one_sub_inv, ← mul_lt_mul_iff_of_pos_right hm2]
   have : K * (2 - 2 / m ^ 2) * m ^ 2 = 2 * (K * (m ^ 2 - 1)) := by field_simp
   constructor <;> intro h <;> nlinarith
 
@@ -129,6 +136,24 @@ theorem one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff {m k 
     div_lt_iff₀ (sub_pos.2 hk)]
   -- `(1 + k) (m² - 1) < m² (1 - k)` is `k (2m² - 1) < 1` after expanding.
   constructor <;> intro h <;> linarith
+
+/-- For each `m ≥ 1` some Beltrami bound `k ∈ (0, 1)` has a distortion `K = (1 + k) / (1 - k) ≥ 1`
+which keeps the exponent `p_m (1 - 1 / m)` below `2`: for instance `k = 1 / (2m²)`. -/
+theorem exists_pos_lt_one_one_add_div_one_sub_mul_lt_two {m : ℕ} (hm : m ≠ 0) :
+    ∃ k : ℝ, 0 < k ∧ k < 1 ∧ 1 ≤ (1 + k) / (1 - k) ∧
+      (1 + k) / (1 - k) * ((2 + 2 / (m : ℝ)) * (1 - (m : ℝ)⁻¹)) < 2 := by
+  have hm1 : (1 : ℝ) ≤ m := Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hm)
+  have hM : (2 : ℝ) ≤ 2 * (m : ℝ) ^ 2 := by nlinarith
+  set k := (2 * (m : ℝ) ^ 2)⁻¹
+  have hk₀ : 0 < k := inv_pos.2 (by linarith)
+  have hk : k < 1 := inv_lt_one_of_one_lt₀ (by linarith)
+  have hk2 : k * (2 * (m : ℝ) ^ 2) = 1 := inv_mul_cancel₀ (by linarith)
+  refine ⟨k, hk₀, hk, ?_, (one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff
+    (Nat.cast_ne_zero.2 hm) hk).2 ?_⟩
+  · rw [one_le_div (sub_pos.2 hk)]
+    linarith
+  · rw [mul_sub, hk2]
+    linarith
 
 /-- The Morrey exponent of `p_m = 2 + 2 / m` is `1 - 2 / p_m = 1 / (m + 1)`. -/
 theorem one_sub_two_div_two_add_two_div {m : ℝ} (hm : m ≠ 0) (hm₁ : m + 1 ≠ 0) :
@@ -184,6 +209,13 @@ theorem map_add_pow_nhds_zero (hd : d ≠ 0) (x : ℂ) :
   rw [image_add_pow_ball hd x hρ.le]
   exact ball_mem_nhds x (pow_pos hρ d)
 
+/-- **Germs at the branch point of a power map.** For `d ≠ 0`, a property holds near `0` if and
+only if it holds at `z ^ d` for all `z` near `0` (`TauCeti.map_add_pow_nhds_zero`). -/
+theorem eventually_pow_nhds_zero_iff (hd : d ≠ 0) {p : ℂ → Prop} :
+    (∀ᶠ z in 𝓝 0, p (z ^ d)) ↔ ∀ᶠ y in 𝓝 0, p y := by
+  conv_rhs => rw [← map_add_pow_nhds_zero hd 0]
+  simp only [zero_add, eventually_map]
+
 /-- **Continuity of a branch at the branch point.** If `V (x + zᵈ) = u z` on a disc `B(0, ρ)` and
 `u` is continuous at `0`, then `V` is continuous at `x`: the substitution `z ↦ x + zᵈ` maps the
 neighbourhoods of `0` onto those of `x` (`TauCeti.map_add_pow_nhds_zero`). -/
@@ -230,6 +262,18 @@ theorem hasFDerivAt_of_forall_add_pow_eq (hd : d ≠ 0) (hV : ∀ z ∈ s, V (x 
     rw [Function.comp_apply, ← hV _ hys, hy]
   have hu' : HasFDerivAt u u' (g (x + z ^ d)) := by rwa [hgz]
   exact (hu'.comp (x + z ^ d) (hg.hasFDerivAt.restrictScalars ℝ)).congr_of_eventuallyEq heq
+
+/-- **Regularity of a branch off the branch point.** If `V (x + zᵈ) = u z` on a neighbourhood `s`
+of a point `z ≠ 0` at which `u` is `Cⁿ`, then `V` is `Cⁿ` at `x + zᵈ`. -/
+theorem contDiffAt_of_forall_add_pow_eq {n : WithTop ℕ∞} (hd : d ≠ 0)
+    (hV : ∀ z ∈ s, V (x + z ^ d) = u z) {z : ℂ} (hs : s ∈ 𝓝 z) (hz0 : z ≠ 0)
+    (hu : ContDiffAt ℝ n u z) : ContDiffAt ℝ n V (x + z ^ d) := by
+  have hf' := natCast_mul_pow_sub_one_ne_zero hd hz0
+  have hf := ((hasStrictDerivAt_add_pow x z d).hasStrictFDerivAt_equiv hf').hasFDerivAt
+  exact ContDiffAt.of_comp_right (φ := fun z ↦ x + z ^ d) (m := ⊤)
+    (L := (ContinuousLinearEquiv.unitsEquivAut ℂ (Units.mk0 _ hf')).restrictScalars ℝ)
+    (hu.congr_of_eventuallyEq (eventually_of_mem hs hV)) (by fun_prop)
+    (hf.restrictScalars ℝ) (by simp) le_top
 
 /-- **Differentiability of a branch off the branch point.** If `V (x + zᵈ) = u z` on an open set
 `s` on which `u` is differentiable, then `V` is differentiable at every point of the image of `s`

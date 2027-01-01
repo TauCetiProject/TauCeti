@@ -12,6 +12,7 @@ import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Topology.Instances.AddCircle.Coe
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.MeasureTheory.Function.L2Space
 
@@ -34,7 +35,10 @@ both are continuous. Let `a ∈ H¹(E)` have the continuous representative `u`. 
 with derivative `g` (`TauCeti.CircleSobolev.hasDerivAt_toContinuousMap_of_derivative_eq`).
 Conversely a loop with a continuous classical derivative comes from `H¹(E)`, with the derivative
 in `H⁰(E)` given by the class of the classical derivative
-(`TauCeti.CircleSobolev.exists_toContinuousMap_eq_and_derivative_eq`). The first statement is
+(`TauCeti.CircleSobolev.exists_toContinuousMap_eq_and_derivative_eq`). Likewise, if the continuous
+representative of `a ∈ H²(E)` has a continuous second classical derivative, then the class of that
+derivative is the second weak derivative of `a`
+(`TauCeti.CircleSobolev.ofContinuousMap_eq_derivative_derivative`). The first statement is
 proved by comparing `u` with a primitive of `g`: both have the same Fourier coefficients away
 from frequency zero, because differentiation multiplies Fourier coefficients by `2πin / T`
 (`TauCeti.fourierCoeff_of_hasDerivAt`).
@@ -64,6 +68,9 @@ from frequency zero, because differentiation multiplies Fourier coefficients by 
 * `TauCeti.CircleSobolev.hasDerivAt_toContinuousMap_of_derivative_eq` and
   `TauCeti.CircleSobolev.exists_toContinuousMap_eq_and_derivative_eq`: continuous weak
   derivatives in `H¹(E)` are classical derivatives, and conversely.
+* `TauCeti.CircleSobolev.ofContinuousMap_eq_derivative_derivative`: for `a ∈ H²(E)` whose
+  continuous representative has successive continuous classical derivatives `g` and `k`, the second
+  weak derivative of `a` is the class of `k`.
 * `TauCeti.CircleSobolev.inner_ofContinuousMap`, `TauCeti.CircleSobolev.real_inner_ofContinuousMap`:
   Parseval's identity, the inner product in `H⁰` of two continuous loops is the mean of their
   pointwise inner product.
@@ -263,16 +270,16 @@ theorem hasDerivAt_toContinuousMap_of_derivative_eq (a : CircleSobolev 1 E)
     simp only [G]
     rw [← intervalIntegral.integral_add_adjacent_intervals (hgc.intervalIntegrable 0 y)
       (hgc.intervalIntegrable y (y + T)), hgp.intervalIntegral_add_eq y 0, hmean, add_zero]
-  set Gc : C(AddCircle T, E) := ⟨hper.lift,
-    continuous_coinduced_dom.2 <| continuous_iff_continuousAt.2 fun y ↦ (hG y).continuousAt⟩
-  have hGc (y : ℝ) : Gc y = G y := hper.lift_coe y
+  set Gc := hper.liftContinuousMap (continuous_iff_continuousAt.2 fun y ↦ (hG y).continuousAt)
+  have hGc (y : ℝ) : Gc y = G y := Function.Periodic.liftContinuousMap_apply _ _ y
   -- Away from frequency zero, `G` has the Fourier coefficients of `a`.
   have hGcoeff (n : ℤ) (hn : n ≠ 0) : AddCircle.fourierCoeff Gc n = a.coeff n := by
     have hl : (2 * π * I * n / T : ℂ) ≠ 0 := by
       simp [hn, Real.pi_ne_zero, I_ne_zero, hT0]
     refine smul_right_injective E hl ?_
     simp only [← hcoeff]
-    exact (fourierCoeff_of_hasDerivAt (f := Gc) hG g.continuous n).symm
+    exact (fourierCoeff_of_hasDerivAt (f := Gc) (fun y ↦ by
+      simpa only [hGc] using hG y) g.continuous n).symm
   set c := a.coeff 0 - AddCircle.fourierCoeff Gc 0
   have heq : toContinuousMap T (by norm_num) a = Gc + ContinuousMap.const _ c := by
     refine (toContinuousMap_eq_iff T _ a _).2 fun n ↦ ?_
@@ -301,6 +308,20 @@ theorem exists_toContinuousMap_eq_and_derivative_eq (F g : C(AddCircle T, E))
     CircleSobolev.ext (funext fun n ↦ ?_)⟩
   · rw [← coeff_ofContinuousMap, ← hc, coeff_inclusion]
   · rw [← hdc, coeff_derivative, coeff_derivative]
+
+/-- If the continuous representative of an `H²` element has successive continuous classical
+derivatives `g` and `k`, its second weak derivative is the `H⁰` class of `k`. -/
+theorem ofContinuousMap_eq_derivative_derivative (a : CircleSobolev 2 E)
+    (g k : C(AddCircle T, E))
+    (hg : ∀ t : ℝ, HasDerivAt
+      (fun x : ℝ ↦ toContinuousMap T (by norm_num : (1 / 2 : ℝ) < 2) a x) (g t) t)
+    (hk : ∀ t : ℝ, HasDerivAt (fun x : ℝ ↦ g x) (k t) t) :
+    ofContinuousMap T k = derivative T (le_refl ((0 : ℝ) + 1))
+      (derivative T (by norm_num : (0 : ℝ) + 1 + 1 ≤ 2) a) := by
+  refine CircleSobolev.ext (funext fun n ↦ ?_)
+  rw [coeff_ofContinuousMap, fourierCoeff_of_hasDerivAt hk k.continuous,
+    fourierCoeff_of_hasDerivAt hg g.continuous, fourierCoeff_toContinuousMap,
+    coeff_derivative, coeff_derivative]
 
 end FiniteDimensional
 

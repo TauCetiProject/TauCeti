@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
 
 import Mathlib.Algebra.Polynomial.Lifts
@@ -17,6 +18,8 @@ import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Polynomial.ScaleRoots
+import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.FieldTheory.Finite.RootsOfUnity
 import TauCeti.RingTheory.Subring.Basic
 
 /-!
@@ -47,6 +50,10 @@ be stable under the quotients and localizations used to cut a valuation ring int
 * `TauCeti.IsAbsolutelyIntegrallyClosed.natCard_frobeniusFixedSubring`: in an absolutely
   integrally closed domain of characteristic `p`, the subring fixed by the `p ^ n`-power
   Frobenius, `n ≠ 0`, has exactly `p ^ n` elements.
+* `TauCeti.IsAbsolutelyIntegrallyClosed.exists_isPrimitiveRoot_frobeniusFixedSubring`: in an
+  absolutely integrally closed domain of characteristic `p`, the subring fixed by the
+  `p ^ n`-power Frobenius, `n ≠ 0`, has a primitive `d`-th root of unity for every
+  `d ∣ p ^ n - 1`.
 * `TauCeti.isAbsolutelyIntegrallyClosed_iff_isAlgClosed`: for a field, the notion is
   `IsAlgClosed`.
 * `TauCeti.IsAbsolutelyIntegrallyClosed.of_surjective` and
@@ -217,6 +224,17 @@ theorem iSup_of_directed {R ι : Type*} [CommRing R] [Nonempty ι] {S : ι → S
     obtain ⟨a, ha⟩ := exists_root q hq (hqdeg ▸ hdeg)
     exact ⟨inc a, ha.map inc⟩
 
+/-- In an absolutely integrally closed domain of characteristic `p` and for `n ≠ 0`, the subring
+fixed by the `p ^ n`-power Frobenius, a field with `p ^ n` elements, contains a primitive `d`-th
+root of unity for every divisor `d` of `p ^ n - 1`. -/
+theorem exists_isPrimitiveRoot_frobeniusFixedSubring [IsAbsolutelyIntegrallyClosed A] [IsDomain A]
+    (p : ℕ) [Fact p.Prime] [CharP A p] {n d : ℕ} (hn : n ≠ 0) (hd : d ∣ p ^ n - 1) :
+    ∃ a : frobeniusFixedSubring A p n, IsPrimitiveRoot a d := by
+  let _ := (isField_frobeniusFixedSubring A p hn).toField
+  have := finite_frobeniusFixedSubring A p n hn
+  refine exists_isPrimitiveRoot_of_dvd_natCard_sub_one ?_
+  rwa [natCard_frobeniusFixedSubring (A := A) p hn]
+
 end IsAbsolutelyIntegrallyClosed
 
 /-- A ring is absolutely integrally closed if and only if every monic polynomial over it splits
@@ -242,17 +260,8 @@ theorem isAbsolutelyIntegrallyClosed_iff_isAlgClosed {K : Type*} [Field K] :
 root `a : A` with `f a = x`. -/
 theorem IsAbsolutelyIntegrallyClosed.exists_isRoot_of_eval₂_eq_zero
     [IsAbsolutelyIntegrallyClosed A] [IsDomain B] (f : A →+* B) {p : A[X]} (hp : p.Monic) {x : B}
-    (hx : p.eval₂ f x = 0) : ∃ a : A, p.IsRoot a ∧ f a = x := by
-  obtain ⟨m, hm⟩ := splits_iff_exists_multiset.mp (IsAbsolutelyIntegrallyClosed.splits hp)
-  rw [hp.leadingCoeff, map_one, one_mul] at hm
-  have h0 := congrArg (eval₂ f x) hm
-  rw [hx, eval₂_multiset_prod] at h0
-  simp only [Multiset.map_map, Function.comp_def, eval₂_sub, eval₂_X, eval₂_C] at h0
-  obtain ⟨a, ha, hax⟩ := Multiset.mem_map.mp (Multiset.prod_eq_zero_iff.mp h0.symm)
-  refine ⟨a, ?_, (sub_eq_zero.mp hax).symm⟩
-  rw [IsRoot, hm, eval_multiset_prod]
-  exact Multiset.prod_eq_zero (Multiset.mem_map.mpr
-    ⟨X - C a, Multiset.mem_map.mpr ⟨a, ha, rfl⟩, by simp⟩)
+    (hx : p.eval₂ f x = 0) : ∃ a : A, p.IsRoot a ∧ f a = x :=
+  (IsAbsolutelyIntegrallyClosed.splits hp).exists_isRoot_of_eval₂_eq_zero f (by simp [hp]) hx
 
 /-- An absolutely integrally closed ring is integrally closed in any integral domain into which it
 embeds via an injective algebra map. -/

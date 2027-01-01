@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.FullSimplex
-public import TauCeti.Analysis.Distribution.Flat.LipschitzPushforward
+public import TauCeti.Analysis.Distribution.Flat.Lipschitz.Pushforward
 public import TauCeti.Analysis.Distribution.TestFunction.SimplexCurrent
-public import TauCeti.Geometry.Manifold.Current.ChartPullback
+public import TauCeti.Geometry.Manifold.Current.Chart.Pullback
 import TauCeti.Analysis.Distribution.Flat.Simplex.Pushforward
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import Mathlib.Analysis.Calculus.Rademacher
@@ -20,7 +20,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 For a simplex whose image lies in a preferred chart, use the Euclidean current of the
 coordinate simplex and read the test form using a smooth cutoff equal to one near the image.
 The almost-everywhere derivative pullback formula makes the resulting native manifold current
-independent of the cutoff and compatible with changes of preferred chart.
+independent of the cutoff and compatible with changes of preferred chart. Read in the chart, it is
+the current of the coordinate simplex (`TauCeti.TopCat.toChart_simplexChartCurrent`).
 -/
 
 public section
@@ -92,10 +93,9 @@ theorem nonempty_simplexChartCutoff [T2Space M]
     {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)} {x : M}
     (hx : range (simplexOnFull σ) ⊆ (extChartAt I x).source) :
     Nonempty (SimplexChartCutoff I σ x) := by
-  have : CompactSpace (fullSimplex n) := isCompact_iff_compactSpace.1 (isCompact_fullSimplex n)
-  have hc : IsCompact (range (simplexOnFull σ)) := isCompact_range (simplexOnFull σ).continuous
   obtain ⟨ψ, hψ, h1, hcompact, hsource, -⟩ :=
-    hc.exists_contMDiff_one_nhds_tsupport_subset I (isOpen_extChartAt_source x) hx
+    (isCompact_range_simplexOnFull σ).exists_contMDiff_one_nhds_tsupport_subset I
+      (isOpen_extChartAt_source x) hx
   let L : Compacts E := ⟨extChartAt I x '' tsupport ψ,
     hcompact.isCompact.image_of_continuousOn ((continuousOn_extChartAt x).mono hsource)⟩
   exact ⟨⟨⟨ψ, hψ⟩, L, mapsTo_image_iff.mpr
@@ -309,6 +309,25 @@ theorem simplexChartCurrent_eq_with [T2Space M]
     simplexChartCurrent (I := I) σ x hx = simplexChartCurrentWith σ x c := by
   unfold simplexChartCurrent
   exact simplexChartCurrentWith_eq_of_same_chart hx hK _ c
+
+/-- In the chart at `x`, the current of a Lipschitz simplex contained in the source of this chart is
+the pushforward of the current of the standard simplex along the expression of the simplex. -/
+theorem toChart_simplexChartCurrent [T2Space M]
+    {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)} {x : M}
+    (hx : range (simplexOnFull σ) ⊆ (extChartAt I x).source) {K : ℝ≥0}
+    (hK : LipschitzOnWith K (simplexInChart (I := I) σ x) (fullSimplex n)) :
+    Current.toChart x (simplexChartCurrent (I := I) σ x hx) =
+      lipschitzPushforward (simplexCurrent n ⊤) (simplexInChart (I := I) σ x) := by
+  ext φ
+  let c := (nonempty_simplexChartCutoff (I := I) hx).some
+  rw [Current.toChart_apply, simplexChartCurrent_eq_with hx hK c,
+    simplexChartCurrentWith_apply c hK,
+    lipschitzPushforward_simplexCurrent_apply_of_lipschitzOnWith hK]
+  refine setIntegral_congr_fun (isCompact_fullSimplex n).measurableSet fun t ht ↦ ?_
+  -- The cutoff is one on the image of the simplex.
+  rw [TestForm.chartPullbackCLM_chartExtendCLM_apply_of_mem _ _ _ _ _ _
+      (simplexInChart_mem_target_of_mem hx ht), extChartAt_symm_simplexInChart_of_mem hx ht,
+    c.eq_one.self_of_nhdsSet _ (mem_range_self _), one_smul]
 
 /-- The chosen chart-local current is independent of the preferred chart. -/
 theorem simplexChartCurrent_eq_of_chart_overlap [T2Space M]

@@ -59,6 +59,8 @@ than `⊥` and `⊤` equals `α ^ r`.
 ## Main results
 
 * `Matroid.ChowRing.x_mul_x_eq_zero_of_not_le_of_not_le`: the monomial relations.
+* `Matroid.ChowRing.alpha_eq_zero` and `Matroid.ChowRing.beta_eq_zero`: in a matroid without
+  nonloops, `α` and `β` vanish.
 * `Matroid.ChowRing.alpha_eq_finsum` and `Matroid.ChowRing.beta_eq_finsum`: when `M` has finitely
   many flats, `α` and `β` are given by the sums over the flats containing, respectively avoiding,
   any nonloop.
@@ -210,15 +212,6 @@ private theorem finsum_mem_subtype {N : Type*} [AddCommMonoid N] {i : α} (hi : 
       exact hi.not_isLoop (Flat.mem_bot.1 hF.1)
   rw [← hS, finsum_mem_image Subtype.val_injective.injOn]
 
-/-- A sum over the flats containing an element `i` of the ground set splits off the top flat. -/
-private theorem finsum_mem_eq_add_finsum_mem_ne_top [Finite M.Flat] {N : Type*}
-    [AddCommMonoid N] {i : α} (hi : i ∈ M.E) (f : M.Flat → N) :
-    ∑ᶠ F ∈ {F : M.Flat | i ∈ F}, f F = f ⊤ + ∑ᶠ F ∈ {F : M.Flat | i ∈ F ∧ F ≠ ⊤}, f F := by
-  have hS : {F : M.Flat | i ∈ F} = insert ⊤ {F : M.Flat | i ∈ F ∧ F ≠ ⊤} := by
-    ext F
-    by_cases hF : F = ⊤ <;> simp [hF, hi]
-  rw [hS, finsum_mem_insert _ (by simp) (toFinite _)]
-
 /-- The linear relation: for nonloops `i` and `j`, the sums of the classes `x_F` over the flats
 containing `i` and over the flats containing `j` agree. -/
 private theorem finsum_x_eq_finsum_x [Finite M.Flat] {i j : α} (hi : M.IsNonloop i)
@@ -229,8 +222,8 @@ private theorem finsum_x_eq_finsum_x [Finite M.Flat] {i j : α} (hi : M.IsNonloo
   rw [map_sub, sub_eq_zero, TauCeti.map_finsum_mem _ _ (toFinite _),
     TauCeti.map_finsum_mem _ _ (toFinite _)] at h
   simp only [mk_X] at h
-  rw [finsum_mem_eq_add_finsum_mem_ne_top hi.mem_ground,
-    finsum_mem_eq_add_finsum_mem_ne_top hj.mem_ground, ← finsum_mem_subtype hi x,
+  rw [Flat.finsum_mem_eq_add_finsum_mem_ne_top hi.mem_ground,
+    Flat.finsum_mem_eq_add_finsum_mem_ne_top hj.mem_ground, ← finsum_mem_subtype hi x,
     ← finsum_mem_subtype hj x, h]
 
 /-- The algebra map out of the polynomial ring sending `x_F` to `f F`, which descends to
@@ -255,8 +248,8 @@ noncomputable def lift [Finite M.Flat] {A : Type*} [CommRing A] [Algebra R A] (f
         TauCeti.map_finsum_mem _ _ (toFinite _)]
       simp only [liftAux, aeval_X]
       have h := hlin i j hi hj
-      rw [finsum_mem_eq_add_finsum_mem_ne_top hi.mem_ground,
-        finsum_mem_eq_add_finsum_mem_ne_top hj.mem_ground] at h
+      rw [Flat.finsum_mem_eq_add_finsum_mem_ne_top hi.mem_ground,
+        Flat.finsum_mem_eq_add_finsum_mem_ne_top hj.mem_ground] at h
       rw [finsum_mem_subtype hi f, finsum_mem_subtype hj f, add_left_cancel h, sub_self]) hp
 
 section lift
@@ -321,6 +314,13 @@ theorem beta_eq_finsum [Finite M.Flat] {i : α} (hi : M.IsNonloop i) :
 /-- In a matroid without nonloops, `α` vanishes. -/
 theorem alpha_eq_zero (h : ∀ i, ¬M.IsNonloop i) : (alpha : M.ChowRing R) = 0 := by
   simp [alpha, h]
+
+/-- In a matroid without nonloops, `β` vanishes: every flat is then the flat of loops. -/
+theorem beta_eq_zero (h : ∀ i, ¬M.IsNonloop i) : (beta : M.ChowRing R) = 0 := by
+  have hx (F : M.Flat) : (x F : M.ChowRing R) = 0 := by
+    rw [le_bot_iff.1 (SetLike.coe_subset_coe.1 fun i hi ↦
+      (not_isNonloop_iff (F.coe_subset_ground hi)).1 (h i)), x_bot]
+  simp [beta_eq_finsum_sub_alpha, alpha_eq_zero h, hx]
 
 /-- The class `α` has degree one. -/
 theorem alpha_mem_chowGrading : (alpha : M.ChowRing R) ∈ M.chowGrading R 1 := by

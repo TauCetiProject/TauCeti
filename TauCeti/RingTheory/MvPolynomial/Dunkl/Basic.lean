@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.RingTheory.MvPolynomial.Demazure.Grading
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Sym
 
 /-!
 # Type-A Dunkl operators on polynomials
@@ -36,7 +37,8 @@ differences `TauCeti.demazure`, so `dunkl k i` is an `R`-linear endomorphism of
 
 ## Main results
 
-* `TauCeti.dunkl_X_mul`, `TauCeti.dunkl_X_self_mul`, `TauCeti.dunkl_X_mul_of_ne`: the
+* `TauCeti.dunkl_mul`: the product rule for arbitrary polynomial factors.
+* `TauCeti.dunkl_X_self_mul`, `TauCeti.dunkl_X_mul_of_ne`: the
   commutation relations of the Dunkl operators with multiplication by a variable.
 * `TauCeti.rename_dunkl`: renaming the variables along an equivalence `e : σ ≃ τ`, for instance
   a permutation of `σ`, intertwines `dunkl k i` with `dunkl k (e i)`.
@@ -55,6 +57,9 @@ differences `TauCeti.demazure`, so `dunkl k i` is an `R`-linear endomorphism of
   `g` fixed by the transpositions through `i`, in particular for a symmetric factor.
 * `TauCeti.dunkl_isHomogeneous`, `TauCeti.aevalDunkl_isHomogeneous`: Dunkl operators lower the
   degree of homogeneous polynomials by one, and `p(D)` lowers it by the degree of `p`.
+* `TauCeti.sum_X_mul_dunkl`: Euler's identity `∑ᵢ Xᵢ Dᵢ p = n p + k ∑_{i < j} (p - sᵢⱼ p)` for
+  `p` homogeneous of degree `n`, with the sum over the unordered pairs `Sym2 σ`.
+* `TauCeti.aevalDunkl_apply_C`: `p(D)` sends a constant `C r` to `C (p(0) r)`.
 * `TauCeti.rename_aevalDunkl`: renaming the variables along `e` intertwines `p(D)` with
   `(rename e p)(D)`; for symmetric `p`, `p(D)` commutes with permutations of the variables and
   preserves symmetric polynomials (`MvPolynomial.IsSymmetric.aevalDunkl`).
@@ -109,15 +114,13 @@ theorem dunkl_C (k r : R) (i : σ) : dunkl k i (C r) = 0 := by
 theorem dunkl_one (k : R) (i : σ) : dunkl k i 1 = 0 := by
   simpa using dunkl_C k 1 i
 
-/-- The commutator of a Dunkl operator with multiplication by a variable: the derivative of the
-variable, plus `k` times the transposed polynomials weighted by the divided differences of the
-variable. -/
-theorem dunkl_X_mul (k : R) (i l : σ) (f : MvPolynomial σ R) :
-    dunkl k i (X l * f) = X l * dunkl k i f + pderiv i (X l) * f +
-      k • ∑ j, if h : i = j then 0 else demazure R h (X l) * rename (Equiv.swap i j) f := by
-  have hs : ∀ j, (if h : i = j then 0 else demazure R h (X l * f)) =
-      X l * (if h : i = j then 0 else demazure R h f) +
-        if h : i = j then 0 else demazure R h (X l) * rename (Equiv.swap i j) f := by
+/-- The product rule for Dunkl operators, with a divided difference correction term. -/
+theorem dunkl_mul (k : R) (i : σ) (f g : MvPolynomial σ R) :
+    dunkl k i (f * g) = f * dunkl k i g + pderiv i f * g +
+      k • ∑ j, if h : i = j then 0 else demazure R h f * rename (Equiv.swap i j) g := by
+  have hs : ∀ j, (if h : i = j then 0 else demazure R h (f * g)) =
+      f * (if h : i = j then 0 else demazure R h g) +
+        if h : i = j then 0 else demazure R h f * rename (Equiv.swap i j) g := by
     intro j
     split_ifs with h
     · simp
@@ -136,12 +139,12 @@ theorem dunkl_X_self_mul (k : R) (i : σ) (f : MvPolynomial σ R) :
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), dite_eq_left rfl, zero_add]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     rw [dite_eq_right (Finset.ne_of_mem_erase hj).symm, demazure_X_left, one_mul]
-  rw [dunkl_X_mul, pderiv_X_self, one_mul, hs]
+  rw [dunkl_mul, pderiv_X_self, one_mul, hs]
 
 /-- The commutator of `dunkl k i` with multiplication by another variable `X l`. -/
 theorem dunkl_X_mul_of_ne (k : R) {i l : σ} (hl : l ≠ i) (f : MvPolynomial σ R) :
     dunkl k i (X l * f) = X l * dunkl k i f - k • rename (Equiv.swap i l) f := by
-  rw [dunkl_X_mul, pderiv_X_of_ne hl, zero_mul, add_zero, Finset.sum_eq_single l]
+  rw [dunkl_mul, pderiv_X_of_ne hl, zero_mul, add_zero, Finset.sum_eq_single l]
   · rw [dite_eq_right hl.symm, demazure_X_right, neg_one_mul, smul_neg, sub_eq_add_neg]
   · intro j _ hj
     split_ifs with h
@@ -363,6 +366,30 @@ theorem dunkl_isHomogeneous (k : R) (i : σ) {n : ℕ} {f : MvPolynomial σ R}
     · exact isHomogeneous_zero _ _ _
     · exact demazure_isHomogeneous h hf
 
+/-- **Euler's identity for Dunkl operators**: on a homogeneous polynomial `p` of degree `n`,
+`∑ᵢ Xᵢ Dᵢ p = n p + k ∑_{i < j} (p - sᵢⱼ p)`. Without an order on `σ`, the sum over the
+transpositions is a sum over the unordered pairs `s(i, j) : Sym2 σ`, in which the diagonal pairs
+contribute `0`. -/
+theorem sum_X_mul_dunkl (k : R) {n : ℕ} {p : MvPolynomial σ R} (hp : p.IsHomogeneous n) :
+    ∑ i, X i * dunkl k i p = n • p + k • ∑ e : Sym2 σ,
+      Sym2.lift ⟨fun i j ↦ p - rename (Equiv.swap i j) p,
+        fun i j ↦ by dsimp only; rw [Equiv.swap_comm]⟩ e := by
+  set d : σ → σ → MvPolynomial σ R := fun i j ↦ if h : i = j then 0 else demazure R h p
+  -- The two ordered pairs on a transposition together give `p - sᵢⱼ p`.
+  have hpair (i j : σ) (h : i ≠ j) :
+      X i * d i j + X j * d j i = p - rename (Equiv.swap i j) p := by
+    simp only [d, dite_eq_right h, dite_eq_right (Ne.symm h)]
+    rw [demazure_reverse h, LinearMap.neg_apply, ← X_sub_X_mul_demazure h]
+    ring
+  have hS := Finset.univ.sum_sum_eq_sum_sym2_lift (fun i j ↦ X i * d i j)
+    (fun i j ↦ p - rename (Equiv.swap i j) p) (fun i j ↦ by rw [Equiv.swap_comm])
+    (fun i _ ↦ by simp [d]) fun i _ j _ ↦ hpair i j
+  rw [Finset.sym2_univ] at hS
+  have hD (i : σ) : X i * dunkl k i p = X i * pderiv i p + k • ∑ j, X i * d i j := by
+    rw [dunkl_apply, mul_add, mul_smul_comm, Finset.mul_sum]
+  simp_rw [hD, Finset.sum_add_distrib, hp.sum_X_mul_pderiv, ← Finset.smul_sum]
+  rw [hS]
+
 /-- Evaluation of polynomials at the commuting Dunkl operators, `p ↦ p(D)`: the algebra map
 sending `X i` to `dunkl k i`. -/
 noncomputable def aevalDunkl (k : R) : MvPolynomial σ R →ₐ[R] Module.End R (MvPolynomial σ R) :=
@@ -377,14 +404,20 @@ theorem aevalDunkl_X (k : R) (i : σ) : aevalDunkl k (X i) = dunkl k i :=
 theorem aevalDunkl_C_apply (k r : R) (f : MvPolynomial σ R) : aevalDunkl k (C r) f = r • f := by
   rw [← algebraMap_eq, AlgHom.commutes, Module.algebraMap_end_apply]
 
+/-- The value of `p(D)` on a constant polynomial `C r` retains just the constant term of `p`. -/
+@[simp]
+theorem aevalDunkl_apply_C (k r : R) (p : MvPolynomial σ R) :
+    aevalDunkl k p (C r) = C (constantCoeff p * r) := by
+  induction p using MvPolynomial.induction_on with
+  | C a => simp [smul_eq_C_mul]
+  | add p q hp hq => simp [hp, hq, add_mul]
+  | mul_X p i _ => simp
+
 /-- The value of `p(D)` on the constant polynomial `1` is the constant term of `p`. -/
 @[simp]
 theorem aevalDunkl_apply_one (k : R) (p : MvPolynomial σ R) :
     aevalDunkl k p 1 = C (constantCoeff p) := by
-  induction p using MvPolynomial.induction_on with
-  | C r => simp [smul_eq_C_mul]
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p i _ => simp
+  simpa using aevalDunkl_apply_C k 1 p
 
 /-- **Equivariance of `p ↦ p(D)`**: renaming the variables along an equivalence `e : σ ≃ τ`
 intertwines `p(D)` with `(rename e p)(D)`. -/

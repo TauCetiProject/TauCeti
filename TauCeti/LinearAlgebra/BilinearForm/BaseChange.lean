@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TensorProduct.BaseChange
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -13,11 +14,16 @@ public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 public import Mathlib.Algebra.Order.Algebra
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
+import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
 # Bilinear forms and base change
@@ -40,6 +46,7 @@ When the scalar algebra is free over the original semiring, the left kernel of t
 form is the base change of the left kernel, so base change preserves left separation
 and nondegeneracy without any finiteness or freeness hypothesis on the module carrying the form.
 In particular, this applies to arbitrary extensions of fields, even in infinite dimension.
+On a finite module a flat scalar extension is enough.
 Injective localizations also preserve separation and nondegeneracy without any condition on the
 module carrying the form.
 
@@ -55,16 +62,26 @@ compared with its real extension.
 * `IsBaseChange.bilinForm_tmul`: extension commutes with tensor products of bilinear forms.
 * `LinearMap.BilinForm.baseChange_rTensor_rTensor`: the canonical base change is natural along
   algebra maps of the scalars.
+* `LinearMap.BilinForm.baseChange_rTensor_one_tmul`: the pairing with a constant tensor is natural
+  along algebra maps of the scalars.
+* `LinearMap.BilinForm.derivation_baseChange_apply`: the canonical base change satisfies the product
+  rule along derivations of the scalars.
+* `LinearMap.BilinForm.baseChange_baseChange_apply`: base change is transitive in a tower.
 * `LinearMap.BilinForm.ker_baseChange`: the left kernel of a bilinear form commutes with a free
   scalar extension.
+* `LinearMap.BilinForm.mem_baseChange_orthogonal_flip_iff`: the orthogonal complement of a submodule
+  commutes with a projective scalar extension.
 * `LinearMap.SeparatingLeft.baseChange`: a free scalar extension preserves left separation.
 * `LinearMap.BilinForm.Nondegenerate.baseChange`: a free scalar extension preserves
   nondegeneracy, without a finite-dimensionality assumption.
+* `LinearMap.BilinForm.Nondegenerate.baseChange_of_flat`: a flat scalar extension preserves
+  nondegeneracy on a finite module, and similarly for left and right separation.
 * `LinearMap.BilinForm.Nondegenerate.baseChange_of_isLocalization`: an injective localization
   preserves nondegeneracy, without a freeness or finiteness assumption on the module.
-* `LinearMap.BilinForm.baseChange_smul`, `LinearMap.BilinForm.baseChange_add`,
-  `LinearMap.BilinForm.baseChange_neg`, `LinearMap.BilinForm.baseChange_sub`: scalar extension
-  commutes with scalar multiplication, addition, negation and subtraction of forms.
+* `LinearMap.BilinForm.baseChange_smul`, `LinearMap.BilinForm.baseChange_nsmul`,
+  `LinearMap.BilinForm.baseChange_add`, `LinearMap.BilinForm.baseChange_neg`,
+  `LinearMap.BilinForm.baseChange_sub`: scalar extension commutes with scalar and natural
+  multiples, addition, negation and subtraction of forms.
 * `LinearMap.BilinForm.baseChange_compl₁₂`: scalar extension commutes with composing a form with
   linear maps on both sides.
 * `LinearMap.BilinForm.compl₁₂_baseChange_eq_smul`: a similitude `B.compl₁₂ f f = c • B`
@@ -73,8 +90,13 @@ compared with its real extension.
   the pullback along `TensorProduct.lid R M : R ⊗[R] M ≃ M`.
 * `LinearMap.BilinForm.baseChange_one_tmul_one_tmul`: scalar extension carries a form along
   `x ↦ 1 ⊗ₜ x`, with values mapped by `algebraMap`.
+* `LinearMap.BilinForm.comap_mk_orthogonal_baseChange`: contraction recovers the original
+  perpendicular after injective scalar extension.
+* `LinearMap.BilinForm.comap_mk_baseChange_orthogonal`: every right perpendicular is
+  recovered by extending scalars along an injection and contracting.
 * `LinearMap.BilinForm.iIsOrtho.baseChange`: scalar extension carries an orthogonal family
   `v i` to the orthogonal family `1 ⊗ₜ v i`.
+* `LinearMap.BilinForm.isSymm_baseChange`: scalar extension preserves symmetric forms.
 * `LinearMap.BilinForm.IsAlt.baseChange`: scalar extension preserves alternating forms, using
   `LinearMap.BilinForm.IsSymm.tmul_isAlt` with the algebra's multiplication form.
 * `LinearMap.BilinForm.liftBaseChange`: lifting a form-preserving map preserves the
@@ -145,6 +167,82 @@ theorem baseChange_rTensor_rTensor {A' : Type*} [CommSemiring A'] [Algebra R A']
     | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
     | tmul a' m' => simp [map_mul]
 
+/-- The pairing with a constant tensor `1 ⊗ₜ m`, for the scalar extension of a bilinear form, is
+natural in the scalars. -/
+@[simp]
+theorem baseChange_rTensor_one_tmul {A' : Type*} [CommSemiring A'] [Algebra R A'] (f : A →ₐ[R] A')
+    (B : LinearMap.BilinForm R M) (x : A ⊗[R] M) (m : M) :
+    B.baseChange A' (f.toLinearMap.rTensor M x) (1 ⊗ₜ m) = f (B.baseChange A x (1 ⊗ₜ m)) := by
+  simpa using B.baseChange_rTensor_rTensor f x (1 ⊗ₜ m)
+
+/-- **The product rule for the scalar extension of a bilinear form.** Along a derivation `d` of the
+scalars, `d(B(x, y)) = B(d x, y) + B(x, d y)` for the base change of `B` to `A`, where `d` acts on
+`A ⊗[R] M` through the first factor. -/
+theorem derivation_baseChange_apply (B : LinearMap.BilinForm R M) (d : Derivation R A A)
+    (x y : A ⊗[R] M) :
+    d (B.baseChange A x y) = B.baseChange A (d.toLinearMap.rTensor M x) y +
+      B.baseChange A x (d.toLinearMap.rTensor M y) := by
+  induction x using TensorProduct.inductionOn with
+  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply, hx₁, hx₂, add_add_add_comm]
+  | tmul a m =>
+    induction y using TensorProduct.inductionOn with
+    | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂, add_add_add_comm]
+    | tmul a' m' => simp [add_comm, mul_comm]
+
+/-- The scalar extension of a bilinear form commutes with scalar automorphisms. -/
+@[simp]
+theorem baseChange_smul_smul (B : LinearMap.BilinForm R M) (σ : A ≃ₐ[R] A) (x y : A ⊗[R] M) :
+    B.baseChange A (σ • x) (σ • y) = σ (B.baseChange A x y) := by
+  rw [← TauCeti.ScalarAut.tensorProductMap_eq_smul σ x,
+    ← TauCeti.ScalarAut.tensorProductMap_eq_smul σ y]
+  exact B.baseChange_rTensor_rTensor (σ : A →ₐ[R] A) x y
+
+/-- **Transitivity of base change of bilinear forms**: along a tower `R → A → A'`, the iterated base
+change of `B` is its base change to `A'`, under `A' ⊗[A] (A ⊗[R] M) ≃ A' ⊗[R] M`. -/
+theorem baseChange_baseChange_apply {A' : Type*} [CommSemiring A'] [Algebra R A'] [Algebra A A']
+    [IsScalarTower R A A'] (B : LinearMap.BilinForm R M) (x y : A' ⊗[A] (A ⊗[R] M)) :
+    (B.baseChange A).baseChange A' x y =
+      B.baseChange A' (AlgebraTensorModule.cancelBaseChange R A A' A' M x)
+        (AlgebraTensorModule.cancelBaseChange R A A' A' M y) := by
+  have h : (B.baseChange A).baseChange A' = (B.baseChange A').compl₁₂
+      (AlgebraTensorModule.cancelBaseChange R A A' A' M).toLinearMap
+      (AlgebraTensorModule.cancelBaseChange R A A' A' M).toLinearMap := by
+    ext
+    simp
+  exact LinearMap.congr_fun₂ h x y
+
+/-- Pairing a tensor coordinate with `y` gives the corresponding scalar coordinate of
+the extended pairing against `1 ⊗ₜ y`. -/
+theorem apply_equivFinsuppOfBasisLeft (B : LinearMap.BilinForm R M) {ι : Type*} [DecidableEq ι]
+    (b : Module.Basis ι R A) (x : A ⊗[R] M) (j : ι) (y : M) :
+    B (equivFinsuppOfBasisLeft b x j) y = b.repr (B.baseChange A x (1 ⊗ₜ[R] y)) j := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a m => simp [mul_comm]
+  | add z w hz hw => simp [hz, hw]
+
+/-- Pairing into an extended principal ideal against an extended submodule can be tested
+coordinate by coordinate in a basis of the coefficient algebra. -/
+theorem forall_dvd_baseChange_iff (B : LinearMap.BilinForm R M) {ι : Type*} [DecidableEq ι]
+    (b : Module.Basis ι R A)
+    (P : Submodule R M) (r : R) (x : A ⊗[R] M) :
+    (∀ y ∈ P.baseChange A, algebraMap R A r ∣ B.baseChange A x y) ↔
+      ∀ j, ∀ y ∈ P, r ∣ B (equivFinsuppOfBasisLeft b x j) y := by
+  constructor
+  · intro H j y hy
+    rw [B.apply_equivFinsuppOfBasisLeft b x]
+    exact b.mem_span_algebraMap_iff.mp
+      (Ideal.mem_span_singleton.mpr (H _ (Submodule.tmul_mem_baseChange_of_mem 1 hy))) j
+  · intro H
+    have hle : P.baseChange A ≤
+        Submodule.comap (B.baseChange A x) (Ideal.span {algebraMap R A r}) := by
+      refine Submodule.baseChange_le_iff_le_comap.mpr fun y hy ↦ ?_
+      rw [Submodule.mem_comap, Submodule.restrictScalars_mem, Submodule.mem_comap,
+        TensorProduct.mk_apply, b.mem_span_algebraMap_iff]
+      intro j
+      rw [← B.apply_equivFinsuppOfBasisLeft b x]
+      exact H j y hy
+    exact fun y hy ↦ Ideal.mem_span_singleton.mp (hle hy)
+
 variable (A) in
 /-- **The kernel of a bilinear form commutes with free scalar extension.** The left kernel of the
 base change of `B` to a free `R`-algebra `A` is the base change of the left kernel of `B`, with no
@@ -156,15 +254,9 @@ theorem ker_baseChange [Module.Free R A] (B : LinearMap.BilinForm R M) :
   refine le_antisymm (fun x hx => ?_) (Submodule.baseChange_le_iff_le_comap.2 fun m hm => ?_)
   · let b := Module.Free.chooseBasis R A
     let e := TensorProduct.equivFinsuppOfBasisLeft (N := M) b
-    -- Evaluating the extended form and then taking a scalar coordinate is the same as evaluating
-    -- the original form on the corresponding tensor coordinate.
-    have hcoord (z : A ⊗[R] M) (i) (w : M) :
-        B (e z i) w = b.repr (B.baseChange A z (1 ⊗ₜ[R] w)) i := by
-      induction z with
-      | tmul a m => simp [e, mul_comm]
-      | add z z' hz hz' => simp [hz, hz']
     have hmem (i) : e x i ∈ LinearMap.ker B :=
-      LinearMap.ext fun w => by simpa [LinearMap.mem_ker.1 hx] using hcoord x i w
+      LinearMap.ext fun w => by
+        simpa [LinearMap.mem_ker.1 hx] using B.apply_equivFinsuppOfBasisLeft b x i w
     rw [← e.symm_apply_apply x, TensorProduct.equivFinsuppOfBasisLeft_symm_apply]
     exact Submodule.finsuppSum_mem _ _ _ _ fun i _ =>
       Submodule.tmul_mem_baseChange_of_mem _ (hmem i)
@@ -250,12 +342,26 @@ theorem baseChange_smul (r : R) (B : LinearMap.BilinForm R M) :
   ext a x
   simp [Algebra.smul_def, mul_comm]
 
+/-- Scalar extension commutes with natural multiples of bilinear forms. -/
+@[simp]
+theorem baseChange_nsmul (n : ℕ) (B : LinearMap.BilinForm R M) :
+    (n • B).baseChange A = n • B.baseChange A := by
+  rw [← Nat.cast_smul_eq_nsmul R, baseChange_smul, map_natCast, Nat.cast_smul_eq_nsmul]
+
 /-- Scalar extension commutes with addition of bilinear forms. -/
 @[simp]
 theorem baseChange_add (B B' : LinearMap.BilinForm R M) :
     (B + B').baseChange A = B.baseChange A + B'.baseChange A := by
   ext a x
   simp [add_smul]
+
+variable (A) in
+/-- Scalar extension of a symmetric bilinear form is symmetric. Mathlib's
+`LinearMap.BilinForm.IsSymm.baseChange` states this for `LinearMap.IsSymm`; this is the statement
+for `LinearMap.BilinForm.IsSymm`. -/
+theorem isSymm_baseChange {B : LinearMap.BilinForm R M}
+    (hB : LinearMap.BilinForm.IsSymm B) : LinearMap.BilinForm.IsSymm (B.baseChange A) :=
+  isSymm_iff.2 (IsSymm.baseChange A (isSymm_iff.1 hB))
 
 /-- Scalar extension of an alternating bilinear form is alternating. -/
 theorem IsAlt.baseChange {B : LinearMap.BilinForm R M} (hB : B.IsAlt) :
@@ -315,6 +421,30 @@ theorem baseChange_one_tmul_one_tmul (B : LinearMap.BilinForm R M) (x y : M) :
     B.baseChange A ((1 : A) ⊗ₜ x) ((1 : A) ⊗ₜ y) = algebraMap R A (B x y) := by
   rw [baseChange_tmul, mul_one, Algebra.algebraMap_eq_smul_one]
 
+/-- Over an injective scalar extension, contracting the perpendicular of the extended
+submodule recovers its integral perpendicular. -/
+@[simp]
+theorem comap_mk_orthogonal_baseChange (S : Type*) [CommSemiring S] [Algebra R S]
+    [FaithfulSMul R S] (B : LinearMap.BilinForm R M) (L : Submodule R M) :
+    (((B.baseChange S).orthogonal (L.baseChange S)).restrictScalars R).comap
+      (TensorProduct.mk R S M 1) = B.orthogonal L := by
+  ext y
+  rw [Submodule.mem_comap, Submodule.restrictScalars_mem, Submodule.baseChange_eq_span,
+    orthogonal, Submodule.mem_orthogonalBilin_span, mem_orthogonal_iff]
+  simp only [Submodule.map_coe, SetLike.mem_coe, Set.forall_mem_image,
+    TensorProduct.mk_apply, baseChange_one_tmul_one_tmul,
+    map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective R S)]
+
+/-- Extending a right perpendicular along an injective scalar map and contracting
+recovers the perpendicular, even when it has no complement. -/
+@[simp]
+theorem comap_mk_baseChange_orthogonal (S : Type*) [CommSemiring S] [Algebra R S]
+    [FaithfulSMul R S] (B : LinearMap.BilinForm R M) (L : Submodule R M) :
+    (((B.orthogonal L).baseChange S).restrictScalars R).comap
+      (TensorProduct.mk R S M 1) = B.orthogonal L := by
+  rw [← comap_mk_orthogonal_baseChange S B L]
+  exact (Submodule.baseChange_gc R M S).u_l_u_eq_u _
+
 /-- Scalar extension carries an orthogonal family `v i` to the orthogonal family `1 ⊗ₜ v i`. -/
 theorem iIsOrtho.baseChange {ι : Type*} {B : LinearMap.BilinForm R M} {v : ι → M}
     (hv : B.iIsOrtho v) : (B.baseChange A).iIsOrtho fun i ↦ (1 : A) ⊗ₜ[R] v i :=
@@ -339,6 +469,27 @@ theorem baseChange_sub (B B' : LinearMap.BilinForm R M) :
     (B - B').baseChange A = B.baseChange A - B'.baseChange A := by
   ext x y
   simp [sub_smul]
+
+/-- **The orthogonal complement of a submodule after base change**: for a family `p` which spans the
+submodule `W` of `V`, an element `x` of `R ⊗[K] V` lies in the extension of
+`{v | ∀ w ∈ W, B v w = 0}` exactly when `B_R (x, 1 ⊗ p j) = 0` for all `j`. Here `K` is a
+commutative ring and `R` a commutative `K`-algebra which is projective as a `K`-module, for instance
+any commutative algebra over a field. -/
+theorem mem_baseChange_orthogonal_flip_iff {K V R ι : Type*} [CommRing K] [AddCommGroup V]
+    [Module K V] [CommRing R] [Algebra K R] [Module.Projective K R] (B : LinearMap.BilinForm K V)
+    {W : Submodule K V} {p : ι → V} (hp : Submodule.span K (Set.range p) = W) {x : R ⊗[K] V} :
+    x ∈ (B.flip.orthogonal W).baseChange R ↔ ∀ j, B.baseChange R x (1 ⊗ₜ p j) = 0 := by
+  have hW : B.flip.orthogonal W = ⨅ j, ker (B.flip (p j)) := by
+    ext v
+    simp only [← hp, mem_orthogonal_span_range_iff, Submodule.mem_iInf, LinearMap.mem_ker]
+  -- The pairing with `1 ⊗ p j` is the extension of the functional `B (·) (p j)`.
+  have hj (j : ι) : TensorProduct.rid K R ((B.flip (p j)).baseChange R x) =
+      B.baseChange R x (1 ⊗ₜ p j) := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
+    | tmul r v => simp [baseChange_tmul]
+  simp only [hW, Submodule.baseChange_iInf_of_projective, ← LinearMap.ker_baseChange_of_flat,
+    Submodule.mem_iInf, LinearMap.mem_ker, ← hj, EmbeddingLike.map_eq_zero_iff]
 
 end Ring
 
@@ -568,6 +719,43 @@ theorem det_toMatrix_baseChange [Fintype ι] [DecidableEq ι]
   rw [toMatrix_baseChange, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
 
 variable (A) in
+/-- A flat scalar extension preserves left separation of a bilinear form on a finite module. -/
+theorem _root_.LinearMap.SeparatingLeft.baseChange_of_flat [Module.Flat R A] [Module.Finite R M]
+    {B : LinearMap.BilinForm R M} (hB : B.SeparatingLeft) : (B.baseChange A).SeparatingLeft := by
+  obtain ⟨n, m, hm⟩ := Module.Finite.exists_fin (R := R) (M := M)
+  -- Pairing with the generators `m i` is injective, and flatness preserves this.
+  let f : M →ₗ[R] Fin n → R := LinearMap.pi fun i ↦ B.flip (m i)
+  have hf : Function.Injective f := by
+    refine (injective_iff_map_eq_zero f).2 fun x hx ↦ ?_
+    have : B x = 0 := LinearMap.ext_on_range hm fun i ↦ by simpa [f] using congrFun hx i
+    exact hB x fun y ↦ by rw [this, LinearMap.zero_apply]
+  have hfA (x : A ⊗[R] M) (i : Fin n) :
+      piScalarRight R A A (Fin n) (f.baseChange A x) i = B.baseChange A x (1 ⊗ₜ m i) := by
+    induction x with
+    | tmul a x => simp [f]
+    | add x y hx hy => simp only [map_add, Pi.add_apply, LinearMap.add_apply, hx, hy]
+  intro x hx
+  refine (injective_iff_map_eq_zero (f.baseChange A)).1
+    (Module.Flat.lTensor_preserves_injective_linearMap f hf) x ?_
+  exact (piScalarRight R A A (Fin n)).injective <| funext fun i ↦ by simp [hfA, hx]
+
+variable (A) in
+/-- A flat scalar extension preserves right separation of a bilinear form on a finite module. -/
+theorem _root_.LinearMap.SeparatingRight.baseChange_of_flat [Module.Flat R A] [Module.Finite R M]
+    {B : LinearMap.BilinForm R M} (hB : B.SeparatingRight) :
+    (B.baseChange A).SeparatingRight := by
+  rw [← LinearMap.flip_separatingLeft, ← flip_eq_linearMap_flip] at hB ⊢
+  rw [← baseChange_flip]
+  exact hB.baseChange_of_flat A
+
+variable (A) in
+/-- **A flat scalar extension preserves nondegeneracy of a bilinear form on a finite module.** For a
+free extension the module need not be finite, by `LinearMap.BilinForm.Nondegenerate.baseChange`. -/
+theorem Nondegenerate.baseChange_of_flat [Module.Flat R A] [Module.Finite R M]
+    {B : LinearMap.BilinForm R M} (hB : B.Nondegenerate) : (B.baseChange A).Nondegenerate :=
+  ⟨hB.1.baseChange_of_flat A, hB.2.baseChange_of_flat A⟩
+
+variable (A) in
 /-- **Nondegeneracy descends along any base change of integral domains.** On a finite free module,
 nondegeneracy of a bilinear form is nonvanishing of the determinant of its Gram matrix, and the
 structure map sends that determinant to the determinant of the base-changed Gram matrix, so a
@@ -756,7 +944,7 @@ private theorem posDef_toQuadraticMap_baseChange_of_isSymm {B : LinearMap.BilinF
   obtain ⟨v, hv⟩ := exists_orthogonal_basis (isSymm_iff.mp hB)
   set w := v.baseChange K
   have hassoc : QuadraticMap.associated (R := K) (B.baseChange K).toQuadraticMap = B.baseChange K :=
-    QuadraticMap.associated_left_inverse K (IsSymm.baseChange K (isSymm_iff.mp hB)).eq
+    QuadraticMap.associated_left_inverse K (isSymm_baseChange K hB).eq
   have hw (i j) : B.baseChange K (w i) (w j) = algebraMap F K (B (v i) (v j)) := by
     simp [w, Basis.baseChange_apply, baseChange_tmul, Algebra.algebraMap_eq_smul_one]
   have hortho : (QuadraticMap.associated (R := K) (B.baseChange K).toQuadraticMap).IsOrthoᵢ w := by

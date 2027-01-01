@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 public import Mathlib.RingTheory.FiniteStability
+import Mathlib.RingTheory.Finiteness.Descent
 
 /-!
 # Base change of finite-type commutative Hopf algebras
@@ -24,6 +25,8 @@ base-changed object is identified with the original points evaluated on `K`-alge
 
 ## Main declarations
 
+* `CategoryTheory.Iso.finiteType_of_baseChange`: descent of the finite type property along a
+  faithfully flat base change.
 * `FiniteTypeCommHopfAlgCat.baseChange`: the bundled finite-type Hopf `K`-algebra
   `K ⊗[k] H`.
 * `FiniteTypeCommHopfAlgCat.baseChangeMap`: scalar extension of a coordinate morphism.
@@ -36,6 +39,8 @@ base-changed object is identified with the original points evaluated on `K`-alge
 * `FiniteTypeCommHopfAlgCat.baseChangeTowerIso`: base change along a tower `k → E → K` agrees
   with base change along the composite; `baseChangeTowerIso_hom_apply` and
   `baseChangeTowerIso_inv_apply` give its action on pure tensors.
+* `FiniteTypeCommHopfAlgCat.prop_of_prop_baseChange_of_bijective_algebraMap`: a property descends
+  along an extension `k → E` that is bijective.
 * `FiniteTypeCommHopfAlgCat.baseChangeIsoOfObjIso`: lift an isomorphism between specified
   underlying base-changed objects to the finite-type full subcategory.
 * `FiniteTypeCommHopfAlgCat.baseChangePointsMulEquiv`: the inherited point equivalence
@@ -55,6 +60,18 @@ open CategoryTheory TensorProduct WithConv
 namespace TauCeti
 
 universe u v w x
+
+/-- Being of finite type descends along a faithfully flat base change: if the scalar extension of
+`H'` to `K` is isomorphic to that of an algebra `H` of finite type, then `H'` is of finite type. -/
+theorem _root_.CategoryTheory.Iso.finiteType_of_baseChange {k : Type u} {K : Type w} [CommRing k]
+    [CommRing K] [Algebra k K] [Module.FaithfullyFlat k K] {H H' : _root_.CommHopfAlgCat.{v} k}
+    [Algebra.FiniteType k H]
+    (e : CommHopfAlgCat.baseChange (K := K) H' ≅ CommHopfAlgCat.baseChange (K := K) H) :
+    Algebra.FiniteType k H' := by
+  have : Algebra.FiniteType K (K ⊗[k] H') :=
+    .equiv (inferInstanceAs (Algebra.FiniteType K (K ⊗[k] H)))
+      (_root_.CommHopfAlgCat.ofIso e.symm).toAlgEquiv
+  exact .of_finiteType_tensorProduct_of_faithfullyFlat K
 
 namespace FiniteTypeCommHopfAlgCat
 
@@ -117,15 +134,13 @@ lemma baseChangeFunctor_map {H L : FiniteTypeCommHopfAlgCat.{u, v} k} (φ : H �
 
 /-- **Base change commutes with finite-type affine-group products.**
 
-This is `Bialgebra.TensorProduct.baseChangeTensorBialgEquiv` bundled as an isomorphism in the
-finite-type commutative Hopf-algebra category. -/
+This is `CommHopfAlgCat.baseChangeTensorProductIso` in the finite-type full subcategory. -/
 noncomputable def baseChangeTensorProductIso
     (K : Type w) [CommRing K] [Algebra k K]
     (H L : FiniteTypeCommHopfAlgCat.{u, v} k) :
     baseChange (K := K) (tensorProduct H L) ≅
       tensorProduct (baseChange (K := K) H) (baseChange (K := K) L) :=
-  ObjectProperty.isoMk _ <| _root_.CommHopfAlgCat.isoMk <|
-    Bialgebra.TensorProduct.baseChangeTensorBialgEquiv k K H L
+  ObjectProperty.isoMk _ (CommHopfAlgCat.baseChangeTensorProductIso K H.obj L.obj)
 
 /-- The underlying bialgebra equivalence of the finite-type product/base-change isomorphism is
 the canonical tensor-product comparison. -/
@@ -134,9 +149,8 @@ theorem toBialgHom_baseChangeTensorProductIso_hom
     (K : Type w) [CommRing K] [Algebra k K]
     (H L : FiniteTypeCommHopfAlgCat.{u, v} k) :
     toBialgHom (baseChangeTensorProductIso K H L).hom =
-      (Bialgebra.TensorProduct.baseChangeTensorBialgEquiv k K H L).toBialgHom := by
-  simp only [baseChangeTensorProductIso, ObjectProperty.isoMk_hom,
-    _root_.CommHopfAlgCat.isoMk_hom, toBialgHom_ofHom]
+      (Bialgebra.TensorProduct.baseChangeTensorBialgEquiv k K H L).toBialgHom :=
+  CommHopfAlgCat.hom_baseChangeTensorProductIso_hom K H.obj L.obj
 
 /-- The underlying bialgebra equivalence of the inverse finite-type product/base-change
 isomorphism is the inverse canonical tensor-product comparison. -/
@@ -145,9 +159,8 @@ theorem toBialgHom_baseChangeTensorProductIso_inv
     (K : Type w) [CommRing K] [Algebra k K]
     (H L : FiniteTypeCommHopfAlgCat.{u, v} k) :
     toBialgHom (baseChangeTensorProductIso K H L).inv =
-      (Bialgebra.TensorProduct.baseChangeTensorBialgEquiv k K H L).symm.toBialgHom := by
-  simp only [baseChangeTensorProductIso, ObjectProperty.isoMk_inv,
-    _root_.CommHopfAlgCat.isoMk_inv, toBialgHom_ofHom]
+      (Bialgebra.TensorProduct.baseChangeTensorBialgEquiv k K H L).symm.toBialgHom :=
+  CommHopfAlgCat.hom_baseChangeTensorProductIso_inv K H.obj L.obj
 
 /-- The product/base-change isomorphism carries the base change of the left coordinate inclusion
 to the left coordinate inclusion between the base-changed factors. -/
@@ -157,20 +170,9 @@ theorem baseChangeMap_includeLeft_comp_baseChangeTensorProductIso_hom
     (H L : FiniteTypeCommHopfAlgCat.{u, v} k) :
     baseChangeMap (K := K) (includeLeft H L) ≫
         (baseChangeTensorProductIso K H L).hom =
-      includeLeft (baseChange (K := K) H) (baseChange (K := K) L) := by
-  apply hom_ext
-  rw [toBialgHom_comp]
-  apply _root_.BialgHom.coe_toAlgHom_injective
-  apply Algebra.TensorProduct.ext'
-  intro s h
-  simp only [_root_.BialgHom.coe_toAlgHom, _root_.BialgHom.comp_apply]
-  rw [baseChangeMap_apply_tmul, includeLeft_apply,
-    toBialgHom_baseChangeTensorProductIso_hom]
-  -- The underlying-map lemma has removed the categorical wrapper; expose its function coercion.
-  change Bialgebra.TensorProduct.baseChangeTensorBialgEquiv k K H L
-      (s ⊗ₜ[k] (h ⊗ₜ[k] (1 : L))) = _
-  rw [Bialgebra.TensorProduct.baseChangeTensorBialgEquiv_tmul]
-  rw [includeLeft_apply, Algebra.TensorProduct.one_def]
+      includeLeft (baseChange (K := K) H) (baseChange (K := K) L) :=
+  (finiteTypeCommHopfAlgProperty K).ι.map_injective
+    (CommHopfAlgCat.baseChangeMap_includeLeft_comp_baseChangeTensorProductIso_hom K H.obj L.obj)
 
 /-- The product/base-change isomorphism carries the base change of the right coordinate inclusion
 to the right coordinate inclusion between the base-changed factors. -/
@@ -180,26 +182,9 @@ theorem baseChangeMap_includeRight_comp_baseChangeTensorProductIso_hom
     (H L : FiniteTypeCommHopfAlgCat.{u, v} k) :
     baseChangeMap (K := K) (includeRight H L) ≫
         (baseChangeTensorProductIso K H L).hom =
-      includeRight (baseChange (K := K) H) (baseChange (K := K) L) := by
-  apply hom_ext
-  rw [toBialgHom_comp]
-  apply _root_.BialgHom.coe_toAlgHom_injective
-  apply Algebra.TensorProduct.ext'
-  intro s l
-  simp only [_root_.BialgHom.coe_toAlgHom, _root_.BialgHom.comp_apply]
-  rw [baseChangeMap_apply_tmul, includeRight_apply,
-    toBialgHom_baseChangeTensorProductIso_hom]
-  -- The underlying-map lemma has removed the categorical wrapper; expose its function coercion.
-  change Bialgebra.TensorProduct.baseChangeTensorBialgEquiv k K H L
-      (s ⊗ₜ[k] ((1 : H) ⊗ₜ[k] l)) = _
-  rw [Bialgebra.TensorProduct.baseChangeTensorBialgEquiv_tmul]
-  rw [includeRight_apply, Algebra.TensorProduct.one_def]
-  have hsH : s ⊗ₜ[k] (1 : H) = s • ((1 : K) ⊗ₜ[k] (1 : H)) :=
-    TensorProduct.tmul_eq_smul_one_tmul s (1 : H)
-  have hsL : s ⊗ₜ[k] l = s • ((1 : K) ⊗ₜ[k] l) :=
-    TensorProduct.tmul_eq_smul_one_tmul s l
-  rw [hsH, hsL]
-  exact TensorProduct.smul_tmul s ((1 : K) ⊗ₜ[k] (1 : H)) ((1 : K) ⊗ₜ[k] l)
+      includeRight (baseChange (K := K) H) (baseChange (K := K) L) :=
+  (finiteTypeCommHopfAlgProperty K).ι.map_injective
+    (CommHopfAlgCat.baseChangeMap_includeRight_comp_baseChangeTensorProductIso_hom K H.obj L.obj)
 
 /-- The base change of the left coordinate inclusion into a product is injective. -/
 theorem baseChangeMap_includeLeft_injective
@@ -207,7 +192,9 @@ theorem baseChangeMap_includeLeft_injective
     Function.Injective (toBialgHom (baseChangeMap (K := K) (includeLeft H L))) := by
   apply Function.Injective.of_comp
     (f := toBialgHom (baseChangeTensorProductIso K H L).hom)
-  have h := includeLeft_injective (baseChange (K := K) H) (baseChange (K := K) L)
+  have h : Function.Injective (toBialgHom
+      (includeLeft (baseChange (K := K) H) (baseChange (K := K) L))) :=
+    Bialgebra.TensorProduct.includeLeft_injective
   rw [← baseChangeMap_includeLeft_comp_baseChangeTensorProductIso_hom K H L,
     toBialgHom_comp] at h
   exact h
@@ -218,7 +205,9 @@ theorem baseChangeMap_includeRight_injective
     Function.Injective (toBialgHom (baseChangeMap (K := K) (includeRight H L))) := by
   apply Function.Injective.of_comp
     (f := toBialgHom (baseChangeTensorProductIso K H L).hom)
-  have h := includeRight_injective (baseChange (K := K) H) (baseChange (K := K) L)
+  have h : Function.Injective (toBialgHom
+      (includeRight (baseChange (K := K) H) (baseChange (K := K) L))) :=
+    Bialgebra.TensorProduct.includeRight_injective
   rw [← baseChangeMap_includeRight_comp_baseChangeTensorProductIso_hom K H L,
     toBialgHom_comp] at h
   exact h
@@ -292,6 +281,23 @@ lemma baseChangeTowerIso_inv_apply (H : FiniteTypeCommHopfAlgCat.{u, v} k) (s : 
   exact CommHopfAlgCat.baseChangeTowerIso_inv_apply k K H.obj s h
 
 end Tower
+
+/-- **Descent of a property along a trivial extension of the base.** Let `E` be a `k`-algebra with
+`k → E` bijective, for instance an algebraic closure of an algebraically closed field. If `P` holds
+for the base change to `k` of every object with `P'`, and `P'` holds for the base change of `H` to
+`E`, then `P` holds for `H`. -/
+theorem prop_of_prop_baseChange_of_bijective_algebraMap {k E : Type u} [CommRing k] [CommRing E]
+    [Algebra k E] (hE : Function.Bijective (algebraMap k E))
+    {P : ObjectProperty (FiniteTypeCommHopfAlgCat.{u, u} k)} [P.IsClosedUnderIsomorphisms]
+    {P' : ObjectProperty (FiniteTypeCommHopfAlgCat.{u, u} E)}
+    (hP : ∀ [Algebra E k] (G : FiniteTypeCommHopfAlgCat.{u, u} E), P' G →
+      P (baseChange (K := k) G))
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} (hH : P' (baseChange (K := E) H)) : P H := by
+  let e : k ≃ₐ[k] E := AlgEquiv.ofBijective (Algebra.ofId k E) hE
+  let : Algebra E k := e.symm.toRingHom.toAlgebra
+  have : IsScalarTower k E k := IsScalarTower.of_algebraMap_eq fun x ↦ (e.symm.commutes x).symm
+  exact P.prop_of_iso (baseChangeTowerIso (E := E) k k H ≪≫
+    ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.baseChangeSelfIso H.obj)) (hP _ hH)
 
 variable (A : CommAlgCat.{x} K)
 

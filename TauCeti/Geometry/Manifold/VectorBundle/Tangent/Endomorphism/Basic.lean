@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
@@ -17,8 +18,16 @@ operation on endomorphisms of the model space that commutes with such conjugatio
 expressions in endomorphisms do, can be applied in every tangent fibre, and its regularity on
 sections of `End(TM)` is read off its regularity on the model space.
 
+The preferred trivialization of `End(TM)` at `p` is the identity over `p` itself, so an
+endomorphism of the tangent space at `p` is its own coordinate expression.
+
 ## Main results
 
+* `TauCeti.Manifold.symmL_trivializationAt_endomorphism_self`: the inverse of the preferred
+  trivialization of `End(TM)` at `p` is the identity over `p`.
+* `TauCeti.Manifold.contMDiffAt_endomorphism_const_iff`: a family of endomorphisms of one tangent
+  space is `Cⁿ` in `End(TM)` exactly when it is `Cⁿ` as a map into the endomorphisms of the model
+  space.
 * `ContMDiffAt.comp₂_hom_bundle`: a binary operation on endomorphisms that commutes with
   conjugation, applied fibrewise to two `Cⁿ` families of tangent endomorphisms, is `Cⁿ` where the
   operation is.
@@ -28,6 +37,46 @@ public section
 
 open Bundle
 open scoped Manifold ContDiff
+
+namespace TauCeti.Manifold
+
+variable {𝕜 V H X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  [TopologicalSpace H] {I : ModelWithCorners 𝕜 V H}
+  [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X]
+
+/-- In the preferred trivialization of `End(TX)` at `p`, an endomorphism of the tangent space at `p`
+itself is its own coordinate expression. -/
+theorem symmL_trivializationAt_endomorphism_self (p : X) (L : V →L[𝕜] V) :
+    (trivializationAt (V →L[𝕜] V)
+      (fun y : X ↦ TangentSpace I y →L[𝕜] TangentSpace I y) p).symmL 𝕜 p L = L := by
+  have hp := FiberBundle.mem_baseSet_trivializationAt (V →L[𝕜] V)
+    (fun y : X ↦ TangentSpace I y →L[𝕜] TangentSpace I y) p
+  have hL : (trivializationAt (V →L[𝕜] V)
+      (fun y : X ↦ TangentSpace I y →L[𝕜] TangentSpace I y) p).continuousLinearMapAt 𝕜 p L =
+        L :=
+    (Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ hp L).trans
+      (by rw [hom_trivializationAt_apply]; exact inCoordinates_tangentSpace_self p p L)
+  exact (congrArg _ hL.symm).trans (Trivialization.symmL_continuousLinearMapAt (R := 𝕜) _ hp L)
+
+/-- **Tangent endomorphisms at a fixed point.** A family of endomorphisms of one tangent space
+`T_x X` is `Cⁿ` as a family of points of the total space of `End(TX)` exactly when it is `Cⁿ` as a
+map into the normed space `V →L[𝕜] V`, which is the space of endomorphisms of `T_x X` by
+definition. -/
+theorem contMDiffAt_endomorphism_const_iff {EP HP P : Type*} [NormedAddCommGroup EP]
+    [NormedSpace 𝕜 EP] [TopologicalSpace HP] {IP : ModelWithCorners 𝕜 EP HP} [TopologicalSpace P]
+    [ChartedSpace HP P] {n : WithTop ℕ∞} {x : X} {f : P → V →L[𝕜] V} {q : P} :
+    ContMDiffAt IP (I.prod 𝓘(𝕜, V →L[𝕜] V)) n (fun q ↦ TotalSpace.mk' (V →L[𝕜] V)
+      (E := fun x : X ↦ TangentSpace I x →L[𝕜] TangentSpace I x) x (f q)) q ↔
+      ContMDiffAt IP 𝓘(𝕜, V →L[𝕜] V) n f q := by
+  have h (q' : P) : ContinuousLinearMap.inCoordinates V (TangentSpace I) V (TangentSpace I)
+      x x x x (f q') = f q' :=
+    inCoordinates_tangentSpace_self (I := I) (I' := I) x x (f q')
+  exact ⟨fun hf ↦ ((contMDiffAt_hom_bundle _).1 hf).2.congr_of_eventuallyEq
+      (.of_forall fun q' ↦ (h q').symm),
+    fun hf ↦ (contMDiffAt_hom_bundle _).2
+      ⟨contMDiffAt_const, hf.congr_of_eventuallyEq (.of_forall h)⟩⟩
+
+end TauCeti.Manifold
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}

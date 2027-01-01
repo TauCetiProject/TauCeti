@@ -33,6 +33,11 @@ structure on `TLDiagCat` (`TauCeti.TLDiagCat.instPivotalCategory`).
 
 ## Main results
 
+* `TauCeti.TLDiagCat.diagram_coevaluation_comp_whiskerRight` and
+  `TauCeti.TLDiagCat.diagram_coevaluation_comp_whiskerLeft`: bending the bottom points of a diagram
+  up on the right or on the left drags them around the corner.
+* `TauCeti.TLDiagCat.coevaluation_comp_whiskerRight_eq`: the two bent diagrams differ by an
+  iterated rotation.
 * `TauCeti.TLDiagCat.diagram_rightAdjointMate`: the right dual of a diagram is its half-turn.
 * `TauCeti.TLDiagCat.rightAdjointMate_rightAdjointMate`: the double dual of a diagram is itself.
 * `TauCeti.TLDiagCat.rightAdjointMate_cup`: the right dual of the cup is the cap.
@@ -73,7 +78,7 @@ namespace TLDiagCat
 
 /-- The coevaluation of `X` followed by `f` on its left strands is `f` with all its bottom points
 dragged up past its bottom-right corner. -/
-private theorem diagram_coevaluation_comp_whiskerRight {X Y : TLDiagCat} (f : X ⟶ Y) :
+theorem diagram_coevaluation_comp_whiskerRight {X Y : TLDiagCat} (f : X ⟶ Y) :
     (η_ X X ≫ f ▷ X).diagram =
       TLDiagram.dragRightN X.as (TLDiagram.cast (Nat.zero_add _).symm rfl f.diagram) := by
   have h := TLDiagram.dragRightN_comp X.as
@@ -85,7 +90,7 @@ private theorem diagram_coevaluation_comp_whiskerRight {X Y : TLDiagCat} (f : X 
 
 /-- The coevaluation of `Y` followed by `g` on its right strands is `g` with all its bottom points
 dragged up past its bottom-left corner. -/
-private theorem diagram_coevaluation_comp_whiskerLeft {X Y : TLDiagCat} (g : Y ⟶ X) :
+theorem diagram_coevaluation_comp_whiskerLeft {X Y : TLDiagCat} (g : Y ⟶ X) :
     (η_ Y Y ≫ Y ◁ g).diagram = TLDiagram.cast rfl (Nat.add_comm _ _)
       (TLDiagram.dragLeftN Y.as (TLDiagram.cast (Nat.zero_add _).symm rfl g.diagram)) := by
   have h := TLDiagram.dragLeftN_comp Y.as
@@ -104,6 +109,20 @@ private theorem diagram_coevaluation_comp_whiskerLeft {X Y : TLDiagCat} (g : Y �
     · rw [TLDiagram.circles_dragLeftN, TLDiagram.circles_cast, TLDiagram.circles_id]
   rw [hN, ← TLDiagram.comp_cast]
   simp
+
+/-- Bending the bottom points of `h` up on the right, rather than on the left, rotates the
+resulting diagram by `X.as` steps. -/
+theorem coevaluation_comp_whiskerRight_eq {X Y : TLDiagCat} (h : X ⟶ Y) :
+    η_ X X ≫ h ▷ X =
+      (Hom.mk ((TLDiagram.rotate 0 (X.as + Y.as) ^ X.as) (η_ X X ≫ X ◁ h).diagram) :
+        𝟙_ TLDiagCat ⟶ X ⊗ Y) ≫ eqToHom (TLDiagCat.ext (Nat.add_comm X.as Y.as)) := by
+  apply hom_ext
+  rw [diagram_comp _ (eqToHom _), diagram_eqToHom]
+  refine Eq.trans ?_ (TLDiagram.comp_cast_id _ _).symm
+  rw [diagram_coevaluation_comp_whiskerRight, diagram_coevaluation_comp_whiskerLeft]
+  ext : 1
+  · simp [← PlanarMatching.cast_rotate_pow]
+  · simp
 
 /-- **The right dual of a diagram is its half-turn**: for the self-duality of every object by
 nested cups and caps, the right adjoint mate `fᘁ : Y ⟶ X` of `f : X ⟶ Y` is `f` rotated by half a
@@ -160,6 +179,12 @@ theorem isIso_iff_eq_id {X : TLDiagCat} (f : X ⟶ X) : IsIso f ↔ f = 𝟙 X :
   · rw [← diagram_comp, IsIso.hom_inv_id, diagram_id]
   · rintro rfl
     infer_instance
+
+/-- Every isomorphism between equal objects of `TLDiagCat` is the transport along the equality. -/
+theorem eq_eqToHom_of_isIso {X Y : TLDiagCat} (h : X = Y) (f : X ⟶ Y) [IsIso f] :
+    f = eqToHom h := by
+  subst h
+  exact (isIso_iff_eq_id f).mp inferInstance
 
 /-! ### The pivotal structure -/
 

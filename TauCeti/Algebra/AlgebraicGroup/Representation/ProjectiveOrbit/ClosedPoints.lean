@@ -78,17 +78,7 @@ theorem projectiveOrbitMap_kernelPoint_mem_closedPoints (m : M) (hm : Module.IsU
     simp
   have hpt : p (IsLocalRing.closedPoint k) =
       projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint g) := by
-    have h : Spec.map (CommRingCat.ofHom (g : H →+* k)) (IsLocalRing.closedPoint k) =
-        AlgHom.kernelPoint g := by
-      apply PrimeSpectrum.ext
-      -- `IsLocalRing.closedPoint k` is a point of `PrimeSpectrum k`, not syntactically of
-      -- `Spec (.of k)`, so `Spec.map_apply` is applied by unification rather than by rewriting.
-      rw [congrArg PrimeSpectrum.asIdeal (Spec.map_apply
-          (CommRingCat.ofHom (g : H →+* k)) (IsLocalRing.closedPoint k)),
-        PrimeSpectrum.comap_asIdeal, AlgHom.kernelPoint_asIdeal]
-      dsimp only [IsLocalRing.closedPoint]
-      rw [IsLocalRing.maximalIdeal_eq_bot, RingHom.ker_eq_comap_bot]
-      rfl
+    have h := g.specMap_apply_eq_kernelPoint (IsLocalRing.closedPoint k)
     rw [← h]
     rfl
   rw [← hpt, mem_closedPoints_iff]
@@ -118,10 +108,7 @@ theorem _root_.ProjectiveSpectrum.mem_closedPoints_iff_exists_projectiveOrbitMap
     have hm : Module.IsUnimodular k m := Module.isUnimodular_of_apply_eq_one (f := (v φ)⁻¹ • φ)
       (by rw [LinearMap.smul_apply, hφm, smul_eq_mul, inv_mul_cancel₀ hφ])
     refine ⟨m, hm, ProjectiveSpectrum.ext_of_mem_pos fun n hn s hs ↦ ?_⟩
-    have h := mem_projectiveOrbitMap_kernelPoint_iff (H := H) m hm 1 hs
-    simp only [map_one, one_apply_eq_self] at h
-    simp only [AlgHom.convOne_def, Algebra.ofId_self, AlgHom.id_comp] at h
-    rw [h, hv n hn s hs, hmv]
+    rw [mem_projectiveOrbitMap_counit_iff m hm hs, hv n hn s hs, hmv]
   · rintro ⟨m, hm, rfl⟩
     exact projectiveOrbitMap_kernelPoint_mem_closedPoints m hm _
 

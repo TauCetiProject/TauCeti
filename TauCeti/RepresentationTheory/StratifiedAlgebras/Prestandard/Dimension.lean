@@ -5,16 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.Order.Antisymmetrization
+public import Mathlib.Order.KrullDimension
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Chains
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Dimension
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
 # Projective dimensions from lengths of chains
 
 For a prestandard stratification, an upper bound on the number of strict steps
-starting at a label bounds the projective dimension of its standard. A uniform
+starting at a label bounds the projective dimension of its standard. In
+particular the Krull dimension of the label order bounds every standard. A uniform
 bound works for all standard-filtered objects. In particular, if there are `s`
 strata then every standard-filtered object has projective dimension strictly
 less than `s`, regardless of the number of labels in each stratum.
@@ -50,20 +53,31 @@ theorem hasProjectiveDimensionLT_standardQuotient (h : IsPrestandardlyStratified
   obtain ⟨c, hc, h₀, -⟩ := h.exists_strictMono_of_ext_ne_zero hx
   exact (hb c hc h₀).not_ge hn
 
+/-- The projective dimension of a standard is bounded by the coheight of its label. -/
+theorem projectiveDimension_standardQuotient_le_coheight (h : IsPrestandardlyStratified D) (i : I) :
+    projectiveDimension (standardQuotient D.P i) ≤ (Order.coheight i : WithBot ℕ∞) := by
+  let := HasExt.standard (ModuleCat.{v} R)
+  refine projectiveDimension_le_of_forall_ext_ne_zero fun n N x hx ↦ ?_
+  obtain ⟨c, hc, h₀, -⟩ := h.exists_strictMono_of_ext_ne_zero hx
+  have hn : (n : ℕ∞) ≤ Order.coheight i :=
+    Order.length_le_coheight (p := LTSeries.mk n c hc) h₀.ge
+  exact_mod_cast hn
+
+/-- Each standard has projective dimension at most the Krull dimension of the label order. -/
+theorem projectiveDimension_standardQuotient_le_krullDim (h : IsPrestandardlyStratified D) (i : I) :
+    projectiveDimension (standardQuotient D.P i) ≤ Order.krullDim I :=
+  (h.projectiveDimension_standardQuotient_le_coheight i).trans (Order.coheight_le_krullDim i)
+
 /-- A common chain bound at the allowed labels bounds every object filtered by
 the corresponding standards. -/
 theorem hasProjectiveDimensionLT_of_hasFiniteFlag_standardObjects (h : IsPrestandardlyStratified D)
     (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P s) M)
     {d : ℕ} (hb : ∀ {n : ℕ} (c : Fin (n + 1) → I), StrictMono c → c 0 ∈ s → n < d) :
     HasProjectiveDimensionLT M d := by
-  let := HasExt.standard (ModuleCat.{v} R)
-  rw [hasProjectiveDimensionLT_iff]
-  intro n hn N x
-  by_contra hx
-  obtain ⟨j, hj, y, hy⟩ := exists_standardQuotient_ext_ne_zero hM hx
-  have := h.hasProjectiveDimensionLT_standardQuotient (i := j) (d := d)
-    (fun c hc h₀ ↦ hb c hc (h₀.symm ▸ hj))
-  exact hy (y.eq_zero_of_hasProjectiveDimensionLT d hn)
+  refine (forall_hasProjectiveDimensionLT_standardQuotient_iff_forall_of_hasFiniteFlag
+    D.P s d).mp ?_ M hM
+  intro j hj
+  exact h.hasProjectiveDimensionLT_standardQuotient (fun c hc h₀ ↦ hb c hc (h₀.symm ▸ hj))
 
 /-- The number of strata, rather than the number of individual labels, is a strict
 upper bound on the projective dimension of every standard-filtered object. -/

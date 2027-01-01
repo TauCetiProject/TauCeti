@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Frobenius
 public import Mathlib.RingTheory.Unramified.LocalRing
 import TauCeti.RingTheory.Frobenius
 import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.Unramified.LocalRing
 
 /-!
 # Iterated Frobenius congruences, and localizations at unramified primes
@@ -65,14 +66,9 @@ theorem natCast_dvd_localize_pow_sub_pow [Algebra.EssFiniteType ℤ S]
     {φ : S →ₐ[ℤ] S} (hφ : φ.IsArithFrobAt Q) {R : Type*} [CommRing R]
     (f : Localization.AtPrime Q →+* R) (n : ℕ) (x : Localization.AtPrime Q) :
     (p : R) ∣ f ((hφ.localize ^ n) x) - f x ^ p ^ n := by
-  let P : Ideal ℤ := Ideal.span {(p : ℤ)}
-  have hP : P = Q.under ℤ := Q.over_def P
-  have : P.IsPrime := hP ▸ Ideal.IsPrime.under ℤ Q
-  let := Localization.AtPrime.algebraOfLiesOver P Q
-  have : IsScalarTower ℤ (Localization.AtPrime P) (Localization.AtPrime Q) := inferInstance
   have hmax : maximalIdeal (Localization.AtPrime Q) =
       Ideal.span {(p : Localization.AtPrime Q)} := by
-    simpa [P, Ideal.map_span] using (Algebra.IsUnramifiedAt.map_eq ℤ P Q).symm
+    simpa using Algebra.IsUnramifiedAt.maximalIdeal_eq_span_singleton (p : ℤ) Q
   have hcard : Nat.card (ℤ ⧸ (maximalIdeal (Localization.AtPrime Q)).under ℤ) = p := by
     rw [← Ideal.under_under (B := S), Localization.AtPrime.under_maximalIdeal]
     exact Ideal.natCard_quotient_under_of_liesOver Q

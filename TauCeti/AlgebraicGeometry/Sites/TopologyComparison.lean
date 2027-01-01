@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Sites.Fppf.EtaleComparison
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.EtaleComparison
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.ZariskiComparison
 
+import TauCeti.CategoryTheory.Functor.KanExtension.Adjunction
+
 /-!
 # Composing the comparison morphisms between the topologies of a scheme
 
@@ -26,7 +28,11 @@ subschemes of `X`. Its direct image is the composite of the direct images throug
 (`AlgebraicGeometry.Scheme.etaleToZariskiPushforwardIsoComp`), so its inverse image, when the
 étale and Nisnevich sheafifications exist, is the composite of the two inverse images
 (`AlgebraicGeometry.Scheme.etaleToZariskiAdjunction`,
-`AlgebraicGeometry.Scheme.etaleToZariskiPullbackIso`).
+`AlgebraicGeometry.Scheme.etaleToZariskiPullbackIso`). The left Kan extension along
+`(opensToEtale X).op` is precomposition with `(etaleToOpens X).op`, so it preserves finite limits
+(`CategoryTheory.Functor.preservesFiniteLimits_lan_of_isLeftAdjoint`), and Mathlib's pullback of
+sheaves along `opensToEtale X` is exact once Zariski and étale sheafification preserve finite
+limits, as for abelian sheaves.
 
 Likewise the restriction of a big fppf sheaf to the open subschemes of `X`
 (`AlgebraicGeometry.Scheme.fppfToZariskiPushforward X A`, the direct image along
@@ -154,6 +160,15 @@ example [HasFiniteLimits A] [HasSheafify (smallEtaleTopology X) A]
   inferInstance
 
 end Pullback
+
+/- The inverse image of `X_ét → X_Zar` on abelian sheaves is exact: the left Kan extension along
+the left adjoint `(opensToEtale X).op` preserves finite limits
+(`CategoryTheory.Functor.preservesFiniteLimits_lan_of_isLeftAdjoint`), so Mathlib's
+`CategoryTheory.Functor.sheafPullbackConstruction.preservesFiniteLimits` applies, without any
+condition on the Nisnevich topology. -/
+example : PreservesFiniteLimits ((opensToEtale X).sheafPullback AddCommGrpCat.{u}
+    (Opens.grothendieckTopology X) (smallEtaleTopology X)) :=
+  inferInstance
 
 /-! ### The comparison `(Sch/X)_fppf → X_Zar` -/
 

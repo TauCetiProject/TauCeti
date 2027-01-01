@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation
+public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.FirstVariation.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Projection
 
@@ -32,6 +32,8 @@ of volume with the Grassmann-bundle varifold first variation, including multipli
 * `TauCeti.grassmannBundle.immersionLift`: the tangent plane of a map at a point where its
   differential is injective.
 * `TauCeti.grassmannBundle.continuous_immersionLift`: the lift of a `C¹` immersion is continuous.
+* `TauCeti.grassmannBundle.exists_basis_tangentialDivergence_immersionLift_eq_sum`: the
+  tangential divergence at the lift as a sum over a basis of the tangent space of the source.
 * `TauCeti.grassmannBundle.immersionMeasure`: the measure of an immersed sheet with
   multiplicity.
 * `TauCeti.grassmannBundle.weight_immersionMeasure`: its weight is the multiplicity times the
@@ -81,6 +83,14 @@ def immersionLift (hx : Injective (mfderiv I J f x)) : P :=
       -- TangentSpace I x is the model space E, so their finranks agree definitionally.
       exact (rfl : finrank ℝ (TangentSpace I x) = finrank ℝ E)))⟩
 
+/-- The defining formula of the lift: the image point with the orthogonal projection onto the range
+of the differential. Not a simp lemma: it would unfold the lift inside every projection of it, so
+the simp lemmas `proj_immersionLift` and `snd_immersionLift` would not apply. -/
+theorem coe_immersionLift (hx : Injective (mfderiv I J f x)) :
+    (immersionLift I J hx).val =
+      TotalSpace.mk' _ (f x) (mfderiv I J f x).range.starProjection :=
+  (rfl)
+
 /-- The lift projects to the image point. -/
 @[simp] theorem proj_immersionLift (hx : Injective (mfderiv I J f x)) :
     proj (immersionLift I J hx) = f x := by
@@ -127,7 +137,7 @@ theorem continuous_immersionLift [IsManifold I 1 M]
 /-- If a field `W` along `f` agrees near `x` with an ambient field `X`, the tangential divergence
 of `X` at the lift is the sum of the diagonal covariant derivatives of `W` along a source basis
 whose image under the differential is orthonormal. -/
-private theorem exists_basis_tangentialDivergence_immersionLift_eq_sum [IsManifold J 2 N]
+theorem exists_basis_tangentialDivergence_immersionLift_eq_sum [IsManifold J 2 N]
     [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
     (hx : Injective (mfderiv I J f x)) (hf : MDifferentiableAt I J f x)
     {X : (y : N) → TangentSpace J y}

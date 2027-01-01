@@ -28,7 +28,7 @@ R_f ⟶ R'_f
 
 is exact in the sense of `TauCeti.ExactSquare`: the sequence `0 → R → R' × R_f → R'_f → 0` is
 exact. This is the setting of the Beauville–Laszlo theorem, which identifies the *glueable*
-`R`-modules (Stacks, Section 15.92) with glueing data over the square: a module over `R'`, a
+`R`-modules (Stacks, Section 15.93) with glueing data over the square: a module over `R'`, a
 module over `R_f` and an isomorphism of their base changes to `R'_f`. No flatness of `R → R'` is
 required, but the theorem concerns glueable modules, not arbitrary `R`-modules. The main example
 is the `f`-adic completion `R → R̂` of a ring in which `f` is a nonzerodivisor
@@ -55,6 +55,8 @@ exact square already induces the isomorphisms modulo powers of `f`.
   surjective modulo every power of `f`.
 * `TauCeti.GlueingPair.exactSquare`: the square `R → R'`, `R_f → R'_f` of a glueing pair is
   exact.
+* `TauCeti.GlueingPair.exists_exactSquare`: for a glueing pair and a localization `R_f`, the
+  localization `R'_f` completes an exact square, so statements need not choose it.
 * `TauCeti.glueingPair_iff_exactSquare`: the torsion criterion. The pair is a glueing pair if
   and only if the square is exact.
 * `TauCeti.GlueingPair.exists_isPrime_comap_eq`: for a glueing pair, every prime of `R` comes
@@ -64,9 +66,9 @@ exact square already induces the isomorphisms modulo powers of `f`.
 
 ## References
 
-* [The Stacks Project, Section 15.92](https://stacks.math.columbia.edu/tag/0BNI), glueing pairs:
-  Lemma 15.92.3 for the primes, Lemma 15.92.6 (Tag 0BNR) for the torsion criterion and
-  Remark 15.92.7 (Tag 0BNS) for the completion at a nonzerodivisor, which is
+* [The Stacks Project, Section 15.93](https://stacks.math.columbia.edu/tag/0BNI), glueing pairs:
+  Lemma 15.93.3 for the primes, Lemma 15.93.6 (Tag 0BNR) for the torsion criterion and
+  Remark 15.93.7 (Tag 0BNS) for the completion at a nonzerodivisor, which is
   `IsRegular.glueingPair_adicCompletion` in `TauCeti.RingTheory.AdicCompletion.Fracture`.
 * A. Beauville, Y. Laszlo, *Un lemme de descente*, C. R. Acad. Sci. Paris Sér. I Math. 320
   (1995), 335–340.
@@ -76,7 +78,9 @@ public section
 
 namespace TauCeti
 
-variable {R R' : Type*} [CommRing R] [CommRing R']
+universe u v
+
+variable {R : Type u} {R' : Type v} [CommRing R] [CommRing R']
 
 section Definition
 
@@ -156,7 +160,7 @@ variable {R₂ L : Type*} [CommRing R₂] [CommRing L] [Algebra R R'] [Algebra R
 omit [Algebra R L] [Algebra R' L] [Algebra R₂ L] [IsScalarTower R R' L] [IsScalarTower R R₂ L] in
 variable (R' R₂) in
 /-- The diagonal `R → R' × R_f` is injective exactly when `R[f^∞] → R'[f^∞]` is injective
-(Stacks, Lemma 15.92.6). -/
+(Stacks, Lemma 15.93.6). -/
 theorem injective_algebraMap_prod_iff_injOn_torsion' [IsLocalization.Away f R₂] :
     Function.Injective (fun r : R ↦ (algebraMap R R' r, algebraMap R R₂ r)) ↔
       Set.InjOn (algebraMap R R') (Submodule.torsion' R R (Submonoid.powers f)) := by
@@ -170,7 +174,7 @@ theorem injective_algebraMap_prod_iff_injOn_torsion' [IsLocalization.Away f R₂
 
 /-- If every element of `R'` is congruent modulo every power of `f'` to the image of an element
 of `R`, then the difference map `R' × R_f → R'_f` is surjective: the patching sequence is exact on
-the right (Stacks, Lemma 15.92.6). -/
+the right (Stacks, Lemma 15.93.6). -/
 theorem surjective_sub_of_quotient_surjective [IsLocalization.Away f R₂]
     [IsLocalization.Away (algebraMap R R' f) L]
     (hs : ∀ (n : ℕ) (y : R'), ∃ x : R, y - algebraMap R R' x ∈ Ideal.span {algebraMap R R' f ^ n}) :
@@ -241,7 +245,7 @@ private theorem exists_algebraMap_eq_of_surjOn_torsion' [IsLocalization.Away f R
 
 omit [Algebra R L] [IsScalarTower R R' L] [IsScalarTower R R₂ L] in
 /-- If the patching sequence `R → R' × R_f → R'_f` is exact in the middle, then
-`R[f^∞] → R'[f^∞]` is surjective (Stacks, Lemma 15.92.6): a torsion element `t` of `R'` gives the
+`R[f^∞] → R'[f^∞]` is surjective (Stacks, Lemma 15.93.6): a torsion element `t` of `R'` gives the
 compatible pair `(t, 0)`. -/
 private theorem surjOn_torsion'_of_exact [IsLocalization.Away f R₂]
     [IsLocalization.Away (algebraMap R R' f) L]
@@ -257,7 +261,7 @@ private theorem surjOn_torsion'_of_exact [IsLocalization.Away f R₂]
 
 /-- If every element of `R` whose image is divisible by `f'ⁿ` is divisible by `fⁿ` and
 `R[f^∞] → R'[f^∞]` is surjective, then the patching sequence `R → R' × R_f → R'_f` is exact in
-the middle (Stacks, Lemma 15.92.6). -/
+the middle (Stacks, Lemma 15.93.6). -/
 private theorem exact_of_surjOn_torsion' [IsLocalization.Away f R₂]
     [IsLocalization.Away (algebraMap R R' f) L]
     (hi : ∀ n : ℕ,
@@ -274,12 +278,30 @@ private theorem exact_of_surjOn_torsion' [IsLocalization.Away f R₂]
 
 variable (R₂ L) in
 /-- The square `R → R'`, `R_f → R'_f` of a glueing pair is exact: the sequence
-`0 → R → R' × R_f → R'_f → 0` is exact (Stacks, Lemma 15.92.6). -/
+`0 → R → R' × R_f → R'_f → 0` is exact (Stacks, Lemma 15.93.6). -/
 theorem GlueingPair.exactSquare (h : GlueingPair R' f) [IsLocalization.Away f R₂]
     [IsLocalization.Away (algebraMap R R' f) L] : ExactSquare R R' R₂ L where
   injective := (injective_algebraMap_prod_iff_injOn_torsion' R' R₂).mpr h.torsion_bijOn.injOn
   exact := exact_of_surjOn_torsion' (fun n ↦ (h.quotient_injective n).le) h.torsion_bijOn.surjOn
   surjective := surjective_sub_of_quotient_surjective h.quotient_surjective
+
+variable (R₂) in
+/-- For a glueing pair `(R → R', f)` and a localization `R₂` of `R` away from `f`, the
+localization of `R'` away from the image of `f` completes an exact square `R → R'`, `R₂ → R'_f`.
+This lets statements about glueing pairs avoid choosing the overlap. -/
+theorem GlueingPair.exists_exactSquare [IsLocalization.Away f R₂] (h : GlueingPair R' f) :
+    ∃ (L : Type v) (_ : CommRing L) (_ : Algebra R L) (_ : Algebra R' L) (_ : Algebra R₂ L)
+      (_ : IsScalarTower R R' L) (_ : IsScalarTower R R₂ L)
+      (_ : IsLocalization.Away (algebraMap R R' f) L), ExactSquare R R' R₂ L := by
+  let : Algebra R₂ (Localization.Away (algebraMap R R' f)) :=
+    (IsLocalization.Away.map R₂ (Localization.Away (algebraMap R R' f))
+      (algebraMap R R') f).toAlgebra
+  have : IsScalarTower R R₂ (Localization.Away (algebraMap R R' f)) :=
+    IsScalarTower.of_algebraMap_eq fun r ↦ by
+      rw [RingHom.algebraMap_toAlgebra, IsLocalization.Away.map, IsLocalization.map_eq,
+        IsScalarTower.algebraMap_apply R R' (Localization.Away (algebraMap R R' f))]
+  exact ⟨Localization.Away (algebraMap R R' f), inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, inferInstance, h.exactSquare _ _⟩
 
 /-- In an exact square `R → R'`, `R_f → R'_f`, every element `y` of `R'` is congruent modulo
 `f'ⁿ` to the image of an element of `R`: write `y / f'ⁿ = a - s` in `R'_f`, so that the pair
@@ -322,7 +344,7 @@ private theorem comap_span_pow_le_of_exactSquare [IsLocalization.Away f R₂]
   · simp only [map_mul, map_pow, hz, hy]
   · simp only [map_mul, map_pow, hz', hspec]
 
-/-- The torsion criterion for glueing pairs (Stacks, Lemma 15.92.6). The pair `(R → R', f)` is a
+/-- The torsion criterion for glueing pairs (Stacks, Lemma 15.93.6). The pair `(R → R', f)` is a
 glueing pair if and only if the square `R → R'`, `R_f → R'_f` is exact. Exactness of the square
 already forces the isomorphisms `R ⧸ (fⁿ) ≃ R' ⧸ (f'ⁿ)`, so no hypothesis on the quotients is
 needed. -/
@@ -342,7 +364,7 @@ theorem glueingPair_iff_exactSquare [IsLocalization.Away f R₂]
 end ExactSquare
 
 /-- Every prime ideal of `R` is the contraction of a prime ideal of `R'` or of `R_f` for a glueing
-pair `(R → R', f)` (Stacks, Lemma 15.92.3). -/
+pair `(R → R', f)` (Stacks, Lemma 15.93.3). -/
 theorem GlueingPair.exists_isPrime_comap_eq {R₂ : Type*} [CommSemiring R₂] [Algebra R R']
     [Algebra R R₂] {f : R} (h : GlueingPair R' f) [IsLocalization.Away f R₂]
     (p : Ideal R) [p.IsPrime] :

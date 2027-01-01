@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
 import Mathlib.Algebra.Field.Shrink
+import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.Algebra.QuadraticAlgebra.Basic
+import TauCeti.Data.Nat.Prime.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FirstInequality
 import TauCeti.NumberTheory.HilbertSymbol.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Surjective
@@ -47,6 +51,8 @@ universe:
   `TauCeti.isSquare_iff_forall_isSquare_algebraMap_adicCompletion`,
   `TauCeti.infinite_setOfPred_not_isSquare_algebraMap_adicCompletion_iff`: the corresponding
   statements for arbitrary elements of `K`.
+* `Rat.isSquare_iff_forall_isSquare_padic`: a rational number is a square exactly when it is a
+  square in `ℚ_p` for every prime `p`.
 * `TauCeti.eq_zero_of_squareClassMap_adicCompletion_eq_zero_of_notMem`,
   `TauCeti.eq_of_squareClassMap_adicCompletion_eq_of_notMem`,
   `TauCeti.forall_squareClassMap_adicCompletion_eq_zero_iff`,
@@ -66,7 +72,7 @@ degree two. At each finite place `v ∉ S`, `a` is a square in `K₀,v`, so `(a_
 `u ∈ K₀,vˣ` and the local norm on `(K₀,v ⊗_{K₀} E)ˣ → K₀,vˣ` is surjective. Weak approximation in
 local square classes at the finitely many remaining places then makes the idele-class norm map
 `C_E → C_{K₀}` surjective
-(`TauCeti.GlobalNumberFields.ideleClassNormMap_surjective_of_forall_range_normUnits_eq_top`),
+(`TauCeti.GlobalNumberFields.ideleClassNormMap_surjective_of_forall_normGroup_eq_top`),
 contradicting the first inequality `[E : K₀] ≤ [C_{K₀} : N(C_E)]`
 (`TauCeti.ClassFieldTheory.finrank_eq_one_of_surjective_ideleClassNormMap`). Transport along
 `Shrink.ringEquiv K` extends the result to number fields in every universe. -/
@@ -93,19 +99,17 @@ private theorem isSquare_of_isSquare_unitAtFinitePlace_of_notMem_zero
     QuadraticAlgebra.finrank_eq_two (a : K₀) 0
   have : Algebra.IsQuadraticExtension K₀ (QuadraticAlgebra K₀ (a : K₀) 0) := ⟨hfin⟩
   have hθ : (QuadraticAlgebra.omega : QuadraticAlgebra K₀ (a : K₀) 0) ∉
-      Set.range (algebraMap K₀ (QuadraticAlgebra K₀ (a : K₀) 0)) := by
-    rintro ⟨x, hx⟩
-    have := congrArg QuadraticAlgebra.im hx
-    simp at this
+      Set.range (algebraMap K₀ (QuadraticAlgebra K₀ (a : K₀) 0)) :=
+    QuadraticAlgebra.omega_notMem_range_algebraMap _ _
   have hθ2 : (QuadraticAlgebra.omega : QuadraticAlgebra K₀ (a : K₀) 0) ^ 2 =
       algebraMap K₀ (QuadraticAlgebra K₀ (a : K₀) 0) (a : K₀) := by
     simp [QuadraticAlgebra.omega_pow_two_eq_add, Algebra.algebraMap_eq_smul_one]
   -- Outside `S`, local squareness of `a` makes every `v`-adic unit a norm from `K_v ⊗[K₀] E`.
   have hsurj : Function.Surjective
       (GlobalNumberFields.ideleClassNormMap K₀ (QuadraticAlgebra K₀ (a : K₀) 0)) := by
-    refine GlobalNumberFields.ideleClassNormMap_surjective_of_forall_range_normUnits_eq_top S
+    refine GlobalNumberFields.ideleClassNormMap_surjective_of_forall_normGroup_eq_top S
       fun v hv ↦ eq_top_iff.mpr fun u _ ↦ ?_
-    rw [Algebra.mem_range_normUnits_baseChange_iff_exists_sq_sub_mul_sq
+    rw [mem_normGroup_baseChange_iff_exists_sq_sub_mul_sq
       (v.adicCompletion K₀) hθ hθ2 u]
     simpa only [v.unitAtFinitePlace_apply] using
       (hilbertSymbol_eq_one_iff (v.unitAtFinitePlace a) u).mp
@@ -256,3 +260,20 @@ theorem squareClassMap_adicCompletion_injective :
   fun _ _ h ↦ forall_squareClassMap_adicCompletion_eq_iff.mp (congrFun h)
 
 end TauCeti
+
+/-! ### Rational numbers -/
+
+/-- **Rational squares are the everywhere `p`-adic squares.** A rational number is a square exactly
+when it is a square in `ℚ_p` for every prime `p`. -/
+theorem Rat.isSquare_iff_forall_isSquare_padic (q : ℚ) :
+    IsSquare q ↔ ∀ (p : ℕ) [Fact p.Prime], IsSquare (q : ℚ_[p]) := by
+  refine ⟨fun h p _ ↦ by simpa using h.map (algebraMap ℚ ℚ_[p]), fun h ↦ ?_⟩
+  rw [TauCeti.isSquare_iff_forall_isSquare_algebraMap_adicCompletion]
+  intro v
+  obtain ⟨ℓ, rfl⟩ := (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm.surjective v
+  -- `Padic.adicCompletionEquiv` is stated for the `ℚ`-algebra structure of the completion, not for
+  -- the one every field of characteristic zero carries, which instance search finds first.
+  let _ : Algebra ℚ (((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ℓ).adicCompletion ℚ) :=
+    HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ _
+  simpa [eq_ratCast] using
+    (h ℓ).map (Padic.adicCompletionEquiv (𝓞 ℚ) ℓ).toAlgEquiv.toRingEquiv

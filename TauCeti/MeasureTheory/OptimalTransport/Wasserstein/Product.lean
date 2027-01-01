@@ -88,8 +88,8 @@ theorem wassersteinEDist_map_toLp_prod_rpow (hp : p ≠ ∞)
   rw [wassersteinEDist_rpow_eq_transportCost (measurable_edist_withLp_prod hdX hdY) hp0 hp,
     wassersteinEDist_rpow_eq_transportCost hdX hp0 hp,
     wassersteinEDist_rpow_eq_transportCost hdY hp0 hp, ← MeasurableEquiv.coe_toLp p (X × Y),
-    ← transportCost_comp_prodMap (MeasurableEquiv.toLp p (X × Y))
-      (MeasurableEquiv.toLp p (X × Y))]
+    ← transportCost_comp_prodMap (MeasurableEquiv.toLp p (X × Y)).measurableEmbedding
+      (MeasurableEquiv.toLp p (X × Y)).measurableEmbedding]
   have hsep : (fun z : (X × Y) × X × Y ↦
         edist (MeasurableEquiv.toLp p (X × Y) z.1) (MeasurableEquiv.toLp p (X × Y) z.2)
           ^ p.toReal)
