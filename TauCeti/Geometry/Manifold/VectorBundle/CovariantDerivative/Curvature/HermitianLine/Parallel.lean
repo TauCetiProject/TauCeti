@@ -101,7 +101,8 @@ theorem lineCurvatureForm_eq_zero_of_cov_eq_zero [FiniteDimensional ℝ E] [T2Sp
     rwa [← norm_ne_zero_iff, hL.norm_apply, norm_ne_zero_iff]
   ext v
   have hv : ![v 0, v 1] = v := FinVec.etaExpand_eq v
-  have h := cov.curvatureTensor_apply_eq_zero_of_cov_eq_zero hU hx hσ hpar (v 0) (v 1)
+  have h := cov.curvatureTensor_apply_eq_zero_of_cov_eq_zero hU hx (hσ.of_le (by simp)) hpar
+    (v 0) (v 1)
   rw [hL.curvatureTensor_eq_lineCurvatureForm_smul x (v 0) (v 1) (σ x), hv,
     smul_eq_zero] at h
   simpa [hJσ] using h

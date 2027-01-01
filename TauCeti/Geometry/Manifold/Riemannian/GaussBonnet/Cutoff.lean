@@ -130,7 +130,7 @@ theorem mextDeriv_connectionForm_eq_neg_smul_riemannianVolumeForm
   have hvol := (riemannianVolumeForm o x).apply_eq_det_mul b v
   rw [hb, hor x hx, mul_one] at hvol
   rw [(mextDeriv (hs.connectionForm cov 0 1) x).apply_eq_det_mul b v, hb,
-    hs.mextDeriv_connectionForm_eq_neg_sectionalCurvature hu ho hcov hx,
+    hs.mextDeriv_connectionForm_eq_neg_sectionalCurvature (by simp) hu ho hcov hx,
     sectionalCurvature_eq_scalarCurvature_div_two o hs hcov hx, _root_.smul_apply,
     smul_eq_mul, hvol, mul_comm]
 

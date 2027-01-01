@@ -414,9 +414,11 @@ theorem curvatureTensor_eq_mextDeriv_smul (hL : cov.IsHermitianLine J)
     simp
   -- The adapted connection is flat on `U`, and its curvature differs from that of `∇` by `dθ J`.
   have hR'u := curvatureTensor_apply_eq_zero_of_cov_eq_zero
-    (cov.addOneForm (smulRightOneForm (-θ) J)) hU hx hu.contMDiffOn hpar a b
+    (cov.addOneForm (smulRightOneForm (-θ) J)) hU hx
+    (hu.contMDiffOn.of_le (by simp)) hpar a b
   have hR'Ju := curvatureTensor_apply_eq_zero_of_cov_eq_zero
-    (cov.addOneForm (smulRightOneForm (-θ) J)) hU hx hJu.contMDiffOn hparJ a b
+    (cov.addOneForm (smulRightOneForm (-θ) J)) hU hx
+    (hJu.contMDiffOn.of_le (by simp)) hparJ a b
   rw [cov.curvatureTensor_addOneForm_smulRightOneForm (-θ) hL.contMDiff hu
     (fun v ↦ hL.apply_comm hud v) a b] at hR'u
   rw [cov.curvatureTensor_addOneForm_smulRightOneForm (-θ) hL.contMDiff hJu

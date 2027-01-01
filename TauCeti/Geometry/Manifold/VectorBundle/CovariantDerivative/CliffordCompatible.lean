@@ -292,7 +292,7 @@ theorem curvatureTensor_leibniz_of_isCliffordCompatibleAt {U : Set M} (hU : IsOp
     (isCliffordCompatibleAt_iff_hom_hom_eq_zero cov covW c
       (((hc y hy).contMDiffAt (hU.mem_nhds hy)).mdifferentiableAt (by simp))).1 (h y hy)
   have h₀ := (covW.hom (cov.hom cov)).curvatureTensor_apply_eq_zero_of_cov_eq_zero
-    hU hx hc hpar u v
+    hU hx (hc.of_le (by simp)) hpar u v
   have h₁ := congr($h₀ w e)
   rw [curvatureTensor_hom_apply, sub_apply,
     curvatureTensor_hom_apply] at h₁

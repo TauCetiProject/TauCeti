@@ -36,28 +36,37 @@ noncomputable def lineMetric (c : ℝ) (hc : c ≠ 0) :
   .const (c • ContinuousLinearMap.mul ℝ ℝ) ⟨fun v w ↦ by simp [mul_comm v w]⟩
     ⟨fun v hv ↦ by simpa [hc] using hv 1, fun v hv ↦ by simpa [hc] using hv 1⟩
 
-/-- The metric `c dt²` pairs two tangent vectors to `c` times their product. -/
-theorem lineMetric_apply {c : ℝ} (hc : c ≠ 0) (t : ℝ) (v w : TangentSpace 𝓘(ℝ) t) :
+/-- The bilinear form of the metric `c dt²` is `c` times the multiplication of `ℝ`. -/
+private theorem lineMetric_apply_eq {c : ℝ} (hc : c ≠ 0) (t : ℝ) (v w : TangentSpace 𝓘(ℝ) t) :
     lineMetric c hc t v w = (c • ContinuousLinearMap.mul ℝ ℝ) v w :=
   const_apply ..
 
-private theorem lineMetric_apply_self_ne_zero {c : ℝ} (hc : c ≠ 0) (t : ℝ)
-    {v : TangentSpace 𝓘(ℝ) t} (hv : v ≠ 0) : lineMetric c hc t v v ≠ 0 := by
-  have hv' : (v : ℝ) ≠ 0 := hv
-  rw [lineMetric_apply]
-  exact mul_ne_zero hc (mul_ne_zero hv' hv')
+/-- The metric `c dt²` pairs two tangent vectors to `c` times their product. -/
+@[simp]
+theorem lineMetric_apply {c : ℝ} (hc : c ≠ 0) (t : ℝ) (v w : TangentSpace 𝓘(ℝ) t) :
+    lineMetric c hc t v w =
+      c * (NormedSpace.fromTangentSpace t v * NormedSpace.fromTangentSpace t w) := by
+  rw [lineMetric_apply_eq]
+  -- Read the tangent vectors in the model `ℝ` through `NormedSpace.fromTangentSpace t`. This
+  -- backwards use of the `rfl` lemma `fromTangentSpace_apply` crosses the definitional equality
+  -- `TangentSpace 𝓘(ℝ) t = ℝ`, since `mul_apply'` is stated for elements of `ℝ`.
+  conv_lhs =>
+    rw [← NormedSpace.fromTangentSpace_apply t v, ← NormedSpace.fromTangentSpace_apply t w]
+  rw [smul_apply, smul_apply, ContinuousLinearMap.mul_apply', smul_eq_mul]
 
 /-- The gradient of `a` for `c dt²` is `a' / c`. -/
 private theorem gradient_lineMetric {c : ℝ} (hc : c ≠ 0) (a : ℝ → ℝ) :
-    (lineMetric c hc).gradient a = fun t ↦ c⁻¹ * deriv a t := by
+    (lineMetric c hc).gradient a =
+      fun t ↦ (NormedSpace.fromTangentSpace t).symm (c⁻¹ * deriv a t) := by
   funext t
   refine (((lineMetric c hc).eq_gradient_iff).2 fun w ↦ ?_).symm
-  refine (lineMetric_apply hc t _ w).trans (Eq.trans ?_ (mvfderiv_eq_fderiv_apply a t w).symm)
-  refine Eq.trans ?_ (fderiv_eq_smul_deriv (f := a) (x := t) w).symm
-  have key (x y : ℝ) : (c • ContinuousLinearMap.mul ℝ ℝ) (c⁻¹ * y) x = x • y := by
-    simp only [smul_apply, ContinuousLinearMap.mul_apply', smul_eq_mul]
-    field_simp
-  exact key w (deriv a t)
+  -- The derivative of `a` is taken along `w` read in `ℝ`, by the definitional equality
+  -- `TangentSpace 𝓘(ℝ) t = ℝ`.
+  have h : fderiv ℝ a t w = NormedSpace.fromTangentSpace t w • deriv a t :=
+    fderiv_eq_smul_deriv (NormedSpace.fromTangentSpace t w)
+  rw [lineMetric_apply, ContinuousLinearEquiv.apply_symm_apply, mvfderiv_eq_fderiv_apply, h,
+    smul_eq_mul]
+  field_simp
 
 /-- The Hessian of `a` for `c dt²`: the covariant derivative of its gradient is `a'' / c`. -/
 private theorem cov_gradient_lineMetric {c : ℝ} (hc : c ≠ 0) {a : ℝ → ℝ} (ha : ContDiff ℝ 2 a)
@@ -66,11 +75,16 @@ private theorem cov_gradient_lineMetric {c : ℝ} (hc : c ≠ 0) {a : ℝ → �
     D ((lineMetric c hc).gradient a) t u = (c⁻¹ * deriv (deriv a) t) • u := by
   have ha' : DifferentiableAt ℝ (deriv a) t := ha.differentiable_deriv_two t
   rw [gradient_lineMetric]
-  refine (hD.isMetricCompatible.eq_fderiv_of_forall_apply_eq hD.isTorsionFree (lineMetric_apply hc)
-    (ha'.const_mul c⁻¹) u).trans ?_
-  refine (fderiv_eq_smul_deriv (f := fun s ↦ c⁻¹ * deriv a s) (x := t) u).trans ?_
-  rw [deriv_const_mul _ ha']
-  exact mul_comm _ _
+  -- `D` is the Fréchet derivative of the gradient, read as a function `ℝ → ℝ` through the
+  -- definitional equality `TangentSpace 𝓘(ℝ) s = ℝ`.
+  have h : D (fun s ↦ (NormedSpace.fromTangentSpace s).symm (c⁻¹ * deriv a s)) t u =
+      (NormedSpace.fromTangentSpace t).symm
+        (fderiv ℝ (fun s ↦ c⁻¹ * deriv a s) t (NormedSpace.fromTangentSpace t u)) :=
+    hD.isMetricCompatible.eq_fderiv_of_forall_apply_eq hD.isTorsionFree (lineMetric_apply_eq hc)
+      (ha'.const_mul c⁻¹) u
+  apply (NormedSpace.fromTangentSpace t).injective
+  rw [h, ContinuousLinearEquiv.apply_symm_apply, fderiv_eq_smul_deriv, deriv_const_mul _ ha',
+    map_smul, smul_eq_mul, smul_eq_mul, mul_comm]
 
 /-- For `a` of class `C²` and nonzero constants `c` and `d`, the metric `c ds² + a(s)² d dy²` has a
 Levi-Civita connection of class `C¹`, and its sectional curvature is `-a'' / (c a)`. -/
@@ -89,11 +103,11 @@ theorem exists_sectionalCurvature_warpedLine {a : ℝ → ℝ} (ha : ContMDiff �
   obtain ⟨D₁, hD₁, h₁⟩ := (lineMetric c hc).exists_isLeviCivitaConnection (by simp) hl
   obtain ⟨D₂, hD₂, h₂⟩ := (lineMetric d hd).exists_isLeviCivitaConnection (by simp) hl
   refine ⟨cov, hcov, h, fun p u v hu hv ↦ ?_⟩
-  have hu' := lineMetric_apply_self_ne_zero hc p.1 hu
-  have hv' := lineMetric_apply_self_ne_zero hd p.2 hv
+  have hu' : NormedSpace.fromTangentSpace p.1 u ≠ 0 := by simpa using hu
+  have hv' : NormedSpace.fromTangentSpace p.2 v ≠ 0 := by simpa using hv
   have hp := ha₀ p.1
   rw [ContMDiffNondegenerateMetric.sectionalCurvature_apply]
-  simp only [warpedProdTangentSpace_apply, ContinuousLinearEquiv.apply_symm_apply,
+  simp only [warpedProdTangentSpace_apply, lineMetric_apply, ContinuousLinearEquiv.apply_symm_apply,
     h.tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace_horizontal_vertical_vertical
       h₁ h₂ le_rfl, cov_gradient_lineMetric hc ha.contDiff h₁, map_zero, map_smul, zero_apply,
     smul_apply, smul_eq_mul, mul_zero, add_zero, zero_add]
