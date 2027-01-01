@@ -37,6 +37,8 @@ The relative diagonal of a single morphism is treated in
   `TauCeti.Stack.twoFiberProduct.ofPiDiagonalCompSnd`.
 * `TauCeti.Stack.twoFiberProduct.isEquivalence_ofPiDiagonal_app`: its components are equivalences
   when `(p, q)` is an equivalence on fibres.
+* `TauCeti.Stack.twoFiberProduct.isEquivalence_ofPiDiagonal_app_of_section`: they are equivalences
+  for `p = q = 𝟙` when `α` and `β` are sections of a morphism to a discrete-valued pseudofunctor.
 -/
 
 public section
@@ -199,39 +201,41 @@ instance full_ofPiDiagonal_app [((p.app X).toFunctor.prod' (q.app X).toFunctor).
     obtain ⟨f, rfl⟩ := (isoInserter.exists_map_forget_eq_iff m).mpr h
     exact ⟨f, CategoricalPullback.hom_ext h₁ h₂⟩
 
+/-- An object `o = (x, y, φ)` of `F ×_H G` is in the essential image of `ofPiDiagonal α β p q` when
+`(x, y)` is in the essential image of `(p, q)`. -/
+theorem essImage_ofPiDiagonal_app {o : (twoFiberProduct α β).obj X}
+    (ho : ((p.app X).toFunctor.prod' (q.app X).toFunctor).essImage (o.fst, o.snd)) :
+    ((ofPiDiagonal α β p q).app X).toFunctor.essImage o := by
+  -- `(x, y, φ)` is the image of `(k, β y, ψ)` for `k` with `(p k, q k) ≅ (x, y)`.
+  obtain ⟨x, y, φ⟩ := o
+  obtain ⟨k, ⟨ε⟩⟩ := ho
+  -- The structure isomorphism of `o`, with its source and target written through `α` and `β`.
+  let φ' : (α.app X).toFunctor.obj x ≅ (β.app X).toFunctor.obj y := φ
+  let ε₁ : (p.app X).toFunctor.obj k ≅ x := (CategoryTheory.Prod.fst _ _).mapIso ε
+  let ε₂ : (q.app X).toFunctor.obj k ≅ y := (CategoryTheory.Prod.snd _ _).mapIso ε
+  -- The components of `(p ≫ α, q ≫ β)` at `k` are `α (p k)` and `β (q k)`, definitionally.
+  let ψ (i : ULift.{v'} (Fin 2)) : ((pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦
+      ![p ≫ α, q ≫ β] i.down).app X).toFunctor.obj k i ≅ (β.app X).toFunctor.obj y :=
+    match i with
+    | ⟨0⟩ => (α.app X).toFunctor.mapIso ε₁ ≪≫ φ'
+    | ⟨1⟩ => (β.app X).toFunctor.mapIso ε₂
+  let l : (twoFiberProduct (pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦ ![p ≫ α, q ≫ β] i.down)
+      (pi.lift.{v'} fun _ ↦ 𝟙 H)).obj X :=
+    ⟨k, (β.app X).toFunctor.obj y, Pi.isoMk ψ⟩
+  refine ⟨l, ⟨CategoricalPullback.mkIso ε₁ ε₂ ?_⟩⟩
+  rw [ofPiDiagonal_obj_iso_hom]
+  -- The components of the structure isomorphism of `l` are the `ψ i`, definitionally.
+  change (α.app X).toFunctor.map ε₁.hom ≫ φ'.hom =
+    (((α.app X).toFunctor.mapIso ε₁ ≪≫ φ').hom ≫ ((β.app X).toFunctor.mapIso ε₂).inv) ≫
+      (β.app X).toFunctor.map ε₂.hom
+  simp
+
 /-- The component of `ofPiDiagonal α β p q` over `X` is essentially surjective when `(p, q)` is
 essentially surjective on the fibre over `X`. -/
 instance essSurj_ofPiDiagonal_app [((p.app X).toFunctor.prod' (q.app X).toFunctor).EssSurj] :
     ((ofPiDiagonal α β p q).app X).toFunctor.EssSurj where
-  mem_essImage o := by
-    -- `(x, y, φ)` is the image of `(k, β y, ψ)` for `k` with `(p k, q k) ≅ (x, y)`.
-    obtain ⟨x, y, φ⟩ := o
-    -- The structure isomorphism of `o`, with its source and target written through `α` and `β`.
-    let φ' : (α.app X).toFunctor.obj x ≅ (β.app X).toFunctor.obj y := φ
-    let P := (p.app X).toFunctor.prod' (q.app X).toFunctor
-    let ε₁ : (p.app X).toFunctor.obj (P.objPreimage (x, y)) ≅ x :=
-      (CategoryTheory.Prod.fst _ _).mapIso (P.objObjPreimageIso (x, y))
-    let ε₂ : (q.app X).toFunctor.obj (P.objPreimage (x, y)) ≅ y :=
-      (CategoryTheory.Prod.snd _ _).mapIso (P.objObjPreimageIso (x, y))
-    -- The components of `(p ≫ α, q ≫ β)` at `P.objPreimage (x, y)` are `α (p k)` and `β (q k)`,
-    -- definitionally.
-    let ψ (i : ULift.{v'} (Fin 2)) : ((pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦
-        ![p ≫ α, q ≫ β] i.down).app X).toFunctor.obj (P.objPreimage (x, y)) i ≅
-          (β.app X).toFunctor.obj y :=
-      match i with
-      | ⟨0⟩ => (α.app X).toFunctor.mapIso ε₁ ≪≫ φ'
-      | ⟨1⟩ => (β.app X).toFunctor.mapIso ε₂
-    let k : (twoFiberProduct (pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦ ![p ≫ α, q ≫ β] i.down)
-        (pi.lift.{v'} fun _ ↦ 𝟙 H)).obj X :=
-      ⟨P.objPreimage (x, y), (β.app X).toFunctor.obj y,
-        Pi.isoMk ψ⟩
-    refine ⟨k, ⟨CategoricalPullback.mkIso ε₁ ε₂ ?_⟩⟩
-    rw [ofPiDiagonal_obj_iso_hom]
-    -- The components of the structure isomorphism of `k` are the `ψ i`, definitionally.
-    change (α.app X).toFunctor.map ε₁.hom ≫ φ'.hom =
-      (((α.app X).toFunctor.mapIso ε₁ ≪≫ φ').hom ≫ ((β.app X).toFunctor.mapIso ε₂).inv) ≫
-        (β.app X).toFunctor.map ε₂.hom
-    simp
+  mem_essImage o := essImage_ofPiDiagonal_app <|
+    Functor.EssSurj.mem_essImage (F := (p.app X).toFunctor.prod' (q.app X).toFunctor) (o.fst, o.snd)
 
 /-- **A 2-fibre product is a base change of the diagonal.** When `(p, q) : K ⟶ F × G` is an
 equivalence on the fibre over `X`, the component over `X` of the comparison
@@ -239,6 +243,24 @@ equivalence on the fibre over `X`, the component over `X` of the comparison
 instance isEquivalence_ofPiDiagonal_app
     [hpq : ((p.app X).toFunctor.prod' (q.app X).toFunctor).IsEquivalence] :
     ((ofPiDiagonal α β p q).app X).toFunctor.IsEquivalence where
+
+/-- **The 2-fibre product of two sections is a base change of the diagonal.** Let `x` and
+`y : S ⟶ H` be sections of a morphism `r : H ⟶ S` to a pseudofunctor with discrete fibres. Then the
+comparison `S ×_{H × H} H ⟶ S ×_{x, H, y} S` from the base change of the diagonal of `H` along
+`(x, y) : S ⟶ H × H` is an equivalence on every fibre. -/
+theorem isEquivalence_ofPiDiagonal_app_of_section
+    {S : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'}} [∀ X, IsDiscrete (S.obj X)]
+    {x y : S ⟶ H} {r : H ⟶ S} (e : x ≫ r ≅ 𝟙 S) (e' : y ≫ r ≅ 𝟙 S) (X : LocallyDiscrete Cᵒᵖ) :
+    ((ofPiDiagonal x y (𝟙 S) (𝟙 S)).app X).toFunctor.IsEquivalence := by
+  let P := ((𝟙 S : S ⟶ S).app X).toFunctor.prod' ((𝟙 S : S ⟶ S).app X).toFunctor
+  have : P.Faithful := ⟨fun _ ↦ Subsingleton.elim (α := (_ : S.obj X) ⟶ _) _ _⟩
+  have : P.Full := ⟨fun f ↦ ⟨f.1, Prod.ext rfl (Subsingleton.elim (α := (_ : S.obj X) ⟶ _) _ _)⟩⟩
+  have : ((ofPiDiagonal x y (𝟙 S) (𝟙 S)).app X).toFunctor.EssSurj := ⟨fun o ↦ by
+    -- The two components of `o` agree, so `(o.fst, o.snd)` is the image of `o.fst`.
+    have ho : o.fst = o.snd :=
+      congrArg (fun f ↦ (f.app X).toFunctor.obj o) (fst_eq_snd_of_section e e')
+    exact essImage_ofPiDiagonal_app ⟨o.fst, ⟨eqToIso (Prod.ext rfl ho)⟩⟩⟩
+  exact { }
 
 end ofPiDiagonal
 

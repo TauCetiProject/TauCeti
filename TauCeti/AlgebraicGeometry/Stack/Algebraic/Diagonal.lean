@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.FinitePresentation
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Diagonal
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.Fpqc.Local
-import TauCeti.AlgebraicGeometry.Stack.Representable.Cancel
 
 /-!
 # The diagonal of an algebraic stack is locally of finite type
@@ -46,11 +45,7 @@ variable {X : StackInGroupoids.{u}}
 @[stacks 04XS "(2), for the absolute diagonal"]
 theorem IsAlgebraicStack.locallyOfFiniteTypeSpace_diagonal (hX : IsAlgebraicStack X) :
     RepresentableProperty Spaces.LocallyOfFiniteTypeSpace (StackInGroupoids.diagonal X) := by
-  obtain ⟨U, a, ha⟩ := hX.atlas
-  -- `U ×_X U ⟶ U × U ⟶ U` is smooth, so its first factor is locally of finite type.
-  have h := (StackInGroupoids.representableProperty_fst_prodMap_comp_fst_iff a a).2
-    (ha.locallyOfFiniteTypeSpace.baseChange a)
-  exact (ha.representableProperty_diagonal_iff hX.diagonal).2
-    (.of_postcomp (.ofSheafMap (.yoneda_obj _) (.yoneda_obj _) _) h)
+  obtain ⟨_, _, ha⟩ := hX.atlas
+  exact ha.representableProperty_diagonal hX.diagonal ha.locallyOfFiniteTypeSpace
 
 end TauCeti.AlgebraicGeometry

@@ -64,8 +64,6 @@ a product of schemes is the product of the stacks
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isEquivalence_prod'_ofSheafMap_yoneda_map_app`: the
   projections of a product of schemes induce an equivalence from each fibre of the stack of the
   product to the product of the fibres.
-* `TauCeti.AlgebraicGeometry.StackInGroupoids.hom_ofScheme_prod_ext`: morphisms to the stack of a
-  product of schemes are determined by their composites with the projections.
 
 ## References
 
@@ -374,30 +372,5 @@ instance isEquivalence_prod'_ofSheafMap_yoneda_map_app (T T' : Scheme.{u})
           (eqToIso ((ofScheme.objEquiv _ U).injective ?_))⟩⟩
         · exact (hfst M).trans (by simp [M])
         · exact (hsnd M).trans (by simp [M])⟩ }
-
-open Limits Bicategory in
-open scoped Pseudofunctor.StrongTrans in
-/-- Morphisms to the stack of a product of schemes `T × T'` are equal if their composites with both
-projections are. -/
-theorem hom_ofScheme_prod_ext {F : SchPseudofunctor.{u}} {T T' : Scheme.{u}}
-    {a b : F ⟶ (ofScheme (T ⨯ T')).toSchPseudofunctor}
-    (h₁ : a ≫ (ofSheafMap (Scheme.fppfTopology.yoneda.map (prod.fst : T ⨯ T' ⟶ T)) :
-        (ofScheme (T ⨯ T')).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor) =
-      b ≫ ofSheafMap (Scheme.fppfTopology.yoneda.map (prod.fst : T ⨯ T' ⟶ T)))
-    (h₂ : a ≫ (ofSheafMap (Scheme.fppfTopology.yoneda.map (prod.snd : T ⨯ T' ⟶ T')) :
-        (ofScheme (T ⨯ T')).toSchPseudofunctor ⟶ (ofScheme T').toSchPseudofunctor) =
-      b ≫ ofSheafMap (Scheme.fppfTopology.yoneda.map (prod.snd : T ⨯ T' ⟶ T'))) : a = b := by
-  refine Pseudofunctor.StrongTrans.ext_of_isDiscrete fun U y ↦ ?_
-  -- The images of both sides under a projection agree.
-  have key {G : SchPseudofunctor.{u}} (p : (ofScheme (T ⨯ T')).toSchPseudofunctor ⟶ G)
-      (h : a ≫ p = b ≫ p) : (p.app U).toFunctor.obj ((a.app U).toFunctor.obj y) =
-        (p.app U).toFunctor.obj ((b.app U).toFunctor.obj y) := by
-    simpa only [Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor,
-      CategoryTheory.Functor.comp_obj] using congrArg (fun c ↦ (c.app U).toFunctor.obj y) h
-  -- The functor from the fibre of `T × T'` to the product of the fibres is full.
-  let Φ := ((ofSheafMap (Scheme.fppfTopology.yoneda.map
-    (prod.fst : T ⨯ T' ⟶ T))).app U).toFunctor.prod' ((ofSheafMap (Scheme.fppfTopology.yoneda.map
-      (prod.snd : T ⨯ T' ⟶ T'))).app U).toFunctor
-  exact IsDiscrete.eq_of_hom (Φ.preimage ⟨eqToHom (key _ h₁), eqToHom (key _ h₂)⟩)
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids
