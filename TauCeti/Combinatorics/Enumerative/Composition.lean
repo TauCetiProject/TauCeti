@@ -386,10 +386,10 @@ theorem ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le (α : Composit
   simp only [hdescent, TauCeti.isPPartition_iff_monotone_toLex,
     TauCeti.monotone_toLex_mk_iff, α.index_mono, true_and]
 
-/-- For words with distinct neighbors, allowed descents characterize strict blockwise increase. -/
+/-- With distinct neighbors inside blocks, allowed descents characterize strict block increase. -/
 theorem ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt_of_adjacent_ne
     (α : Composition n) {L : Type*} [LinearOrder L] {u : Fin n → L}
-    (hu : ∀ ⦃i j : Fin n⦄, (j : ℕ) = i + 1 → u i ≠ u j) :
+    (hu : ∀ ⦃i j : Fin n⦄, (j : ℕ) = i + 1 → α.index i = α.index j → u i ≠ u j) :
     (ofDescentSet n (TauCeti.descentSet u)).boundaries ⊆ α.boundaries ↔
       ∀ ⦃a b⦄, a < b → α.index a = α.index b → u a < u b := by
   rw [α.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le]
@@ -399,7 +399,7 @@ theorem ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt_of_adjacent_ne
     have hik : i ≤ k := Fin.le_def.mpr (Nat.le_succ _)
     have hkj : k ≤ j := Fin.le_def.mpr hij
     have hek := le_antisymm (α.index_mono hik) ((α.index_mono hkj).trans_eq he.symm)
-    exact (lt_of_le_of_ne (hw hik hek) (hu rfl)).trans_le (hw hkj (hek.symm.trans he))
+    exact (lt_of_le_of_ne (hw hik hek) (hu rfl hek)).trans_le (hw hkj (hek.symm.trans he))
   · exact fun hs _ _ hij he ↦ hij.eq_or_lt.elim (fun h ↦ h ▸ le_rfl) fun h ↦ (hs h he).le
 
 /-- The strict block criterion for injective words, in particular permutations. -/
@@ -408,7 +408,7 @@ theorem ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt (α : Composit
     (ofDescentSet n (TauCeti.descentSet u)).boundaries ⊆ α.boundaries ↔
       ∀ ⦃a b⦄, a < b → α.index a = α.index b → u a < u b :=
   α.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt_of_adjacent_ne
-    fun _ _ hij ↦ hu.ne (by omega)
+    fun _ _ hij _ ↦ hu.ne (by omega)
 
 /-- The compositions `β` whose boundaries lie between those of `γ` and those of `α` correspond,
 through their boundaries, to the sets of points between `γ.boundaries` and `α.boundaries`: every

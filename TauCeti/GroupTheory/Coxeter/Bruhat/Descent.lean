@@ -97,26 +97,16 @@ theorem boundaries_descentComposition_subset_iff (α : Composition p.length) :
   let _ := o.toLT
   rw [descentComposition_eq_ofDescentSet]
   exact α.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt_of_adjacent_ne
-    fun _ _ hij ↦ h.rootLabel_ne hij
+    fun _ _ hij _ ↦ h.rootLabel_ne hij
 
 /-- A nonempty path has a single part exactly when all labels are increasing. -/
 theorem descentComposition_eq_single_iff (hp : 0 < p.length) :
     h.descentComposition o = Composition.single p.length hp ↔
       ∀ ⦃i j⦄, i < j → o.lt (h.rootLabel i) (h.rootLabel j) := by
-  have hsub : (Composition.single p.length hp).boundaries ⊆
-      (h.descentComposition o).boundaries := by
-    simp [Finset.subset_iff, Composition.boundaries_single, Composition.zero_mem_boundaries,
-      Composition.last_mem_boundaries]
-  rw [← Composition.boundaries_injective.eq_iff, Finset.Subset.antisymm_iff,
-    and_iff_left hsub, h.boundaries_descentComposition_subset_iff]
-  have hi (i j : Fin p.length) :
-      (Composition.single p.length hp).index i = (Composition.single p.length hp).index j := by
-    apply Fin.ext
-    have hi := ((Composition.single p.length hp).index i).isLt
-    have hj := ((Composition.single p.length hp).index j).isLt
-    simp only [Composition.single_length] at hi hj
-    omega
-  exact ⟨fun hs i j hij ↦ hs hij (hi i j), fun hs _ _ hij _ ↦ hs hij⟩
+  let _ := o
+  let _ := o.toLT
+  rw [descentComposition_eq_ofDescentSet]
+  exact Composition.ofDescentSet_descentSet_eq_single_iff hp fun _ _ hij ↦ h.rootLabel_ne hij
 
 /-- Interior boundaries after transporting a path composition to an equal length. -/
 theorem castSucc_mem_boundaries_cast_descentComposition {n : ℕ} (e : p.length = n)
