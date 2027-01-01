@@ -27,7 +27,7 @@ A morphism of finite root pairings preserves the canonical root form: its index 
 reindexes the sum of products of coroot values. The weight map need not be bijective, and the
 roots need not span the weight space. In particular diagram automorphisms preserve lengths
 also on weights outside the root lattice. So the canonical invariant form of `Q` pulls back to that
-of `P`.
+of `P` if both are also anisotropic.
 
 ## Main definitions
 
@@ -43,8 +43,8 @@ of `P`.
   same for the canonical coroot form on coweights.
 * `RootPairing.Hom.isAnisotropic`: the target of a morphism from a finite anisotropic root pairing
   is anisotropic.
-* `RootPairing.InvariantForm.comap_toInvariantForm`: the canonical invariant form pulls back to the
-  canonical invariant form.
+* `RootPairing.InvariantForm.comap_toInvariantForm`: along a morphism of finite anisotropic
+  root pairings the canonical invariant form pulls back to the canonical invariant form.
 * `RootPairing.InvariantForm.form_weightMap_pow`: an invariant form preserved by an automorphism is
   preserved by its powers.
 * `RootPairing.InvariantForm.posDef_comap`, `RootPairing.InvariantForm.posDef_comap_iff`: the

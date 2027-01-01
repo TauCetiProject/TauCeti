@@ -18,19 +18,21 @@ to those of `Q` (`RootPairing.Hom.mapDomain_weylDenominator`,
 `RootPairing.Hom.mapDomain_dotAlternatization`). Hence it carries the Weyl characters `χ(λ)` of `P`
 to those of `Q`.
 
-Consequently the coefficients of `J(χ(λ) χ(μ))` can be computed for `Q`: the coefficient at `ν`
-vanishes unless `λ + μ - ν ∈ ℤΦ`
-(`RootPairing.coeff_dotAlternatization_weylCharacter_mul_eq_zero`), and it is then the coefficient
-for `Q` at `f ν`. At the dominant weights these coefficients are the multiplicities of the Weyl
-characters in `χ(λ) χ(μ)`; this is not proved here. The condition on `ν` cannot be dropped, since
-`f` may identify `ν` with a weight in another coset of the root lattice.
+Consequently the coefficients of `J(χ(λ) χ(μ))` can be computed for `Q`: if `λ + μ - ν ∈ ℤΦ`, then
+the coefficient of `J(χ(λ) χ(μ))` at `ν` is the coefficient of `J(χ(f λ) χ(f μ))` at `f ν`, and
+otherwise the coefficient at `ν` is zero
+(`RootPairing.coeff_dotAlternatization_weylCharacter_mul_eq_zero`). At the dominant weights these
+coefficients are the multiplicities of the Weyl characters in `χ(λ) χ(μ)`; this is not proved here.
+The condition on `ν` cannot be dropped, since `f` may identify `ν` with a weight in another coset of
+the root lattice.
 
 ## Main results
 
-* `RootPairing.Hom.mapDomain_weylCharacter`: the weight map carries the Weyl characters of `P` to
-  those of `Q`.
-* `RootPairing.Hom.coeff_dotAlternatization_weylCharacter_mul`: for `λ + μ - ν ∈ ℤΦ` it is the
-  coefficient of `J(χ(f λ) χ(f μ))` at `f ν`.
+In both results `f` is a morphism of finite reduced root data sending simple roots to simple roots.
+
+* `RootPairing.Hom.mapDomain_weylCharacter`: the image of `χ(λ)` under `e^x ↦ e^{f x}` is `χ(f λ)`.
+* `RootPairing.Hom.coeff_dotAlternatization_weylCharacter_mul`: for `λ + μ - ν ∈ ℤΦ` the
+  coefficient of `J(χ(λ) χ(μ))` at `ν` is the coefficient of `J(χ(f λ) χ(f μ))` at `f ν`.
 
 ## References
 
@@ -58,8 +60,8 @@ include hb
 
 variable [P.IsReduced] [Q.IsReduced]
 
-/-- **A morphism of root data carries Weyl characters to Weyl characters**, if it sends simple roots
-to simple roots: the image of `χ(λ)` under `e^x ↦ e^{f x}` is `χ(f λ)`. -/
+/-- **A morphism of finite reduced root data carries Weyl characters to Weyl characters**, if it
+sends simple roots to simple roots: the image of `χ(λ)` under `e^x ↦ e^{f x}` is `χ(f λ)`. -/
 theorem mapDomain_weylCharacter (lam : M) :
     mapDomain f.weightMap (weylCharacter P b lam) = weylCharacter Q b' (f.weightMap lam) := by
   let _ := Fintype.ofFinite ι
@@ -71,10 +73,10 @@ theorem mapDomain_weylCharacter (lam : M) :
   rw [eq_weylCharacter_iff, ← f.mapDomain_weylDenominator hb, ← mapDomain_mul,
     weylDenominator_mul_weylCharacter, f.mapDomain_dotAlternatization hb, mapDomain_single]
 
-/-- **The coefficients of `J(χ(λ) χ(μ))` along a morphism of root data** sending simple roots to
-simple roots: if `λ + μ - ν` lies in the root lattice `ℤΦ`, then the coefficient of `J(χ(λ) χ(μ))`
-at `ν` is the coefficient of `J(χ(f λ) χ(f μ))` at `f ν`. If `λ + μ - ν` does not lie in `ℤΦ`, the
-first coefficient is zero
+/-- **The coefficients of `J(χ(λ) χ(μ))` along a morphism of finite reduced root data** sending
+simple roots to simple roots: if `λ + μ - ν` lies in the root lattice `ℤΦ`, then the coefficient of
+`J(χ(λ) χ(μ))` at `ν` is the coefficient of `J(χ(f λ) χ(f μ))` at `f ν`. If `λ + μ - ν` does not lie
+in `ℤΦ`, the first coefficient is zero
 (`RootPairing.coeff_dotAlternatization_weylCharacter_mul_eq_zero`). -/
 theorem coeff_dotAlternatization_weylCharacter_mul [Fintype P.weylGroup] [Fintype Q.weylGroup]
     {lam mu nu : M} (h : lam + mu - nu ∈ P.rootSpan ℤ) :

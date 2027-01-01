@@ -34,13 +34,14 @@ hypotheses.
 * `RootPairing.Hom.weylGroupEquiv_ofIdx` and `RootPairing.Hom.weylGroupEquiv_symm_ofIdx`: the
   isomorphism matches the reflections in corresponding roots.
 * `RootPairing.Hom.weylGroupEquiv_id` and `RootPairing.Hom.weylGroupEquiv_comp`: the construction
-  is functorial.
+  is functorial, for composites of morphisms whose sources are finite and anisotropic.
 * `RootPairing.Hom.weylGroupEquiv_smul_weightMap`: the weight map is equivariant.
 * `RootPairing.Equiv.weylGroupEquiv_toHom`: for an equivalence of root pairings the isomorphism is
   `RootPairing.Equiv.weylGroupEquiv`.
 
-The isomorphism preserves inversions if the morphism sends simple roots to simple roots
-(`RootPairing.Hom.mem_inversions_weylGroupEquiv_iff`), and it always preserves signs
+In characteristic zero the isomorphism preserves inversions if the morphism sends simple roots to
+simple roots (`RootPairing.Hom.mem_inversions_weylGroupEquiv_iff`). For finite crystallographic
+reduced root pairings over a domain of characteristic zero it preserves signs, whatever the bases
 (`RootPairing.Hom.weylSign_weylGroupEquiv`).
 
 ## References
@@ -82,8 +83,8 @@ def weylGroupEquiv : P.weylGroup ≃* Q.weylGroup :=
 
 /-- The isomorphism of Weyl groups is compatible with the actions on root indices. -/
 theorem weylGroupToPerm_weylGroupEquiv (w : P.weylGroup) :
-    Q.weylGroupToPerm (f.weylGroupEquiv w) = f.indexEquiv.permCongr (P.weylGroupToPerm w) :=
-  weylGroupToPerm_weylGroupEquivOfIndexEquiv ..
+    Q.weylGroupToPerm (f.weylGroupEquiv w) = f.indexEquiv.permCongr (P.weylGroupToPerm w) := by
+  rw [weylGroupEquiv, weylGroupToPerm_weylGroupEquivOfIndexEquiv]
 
 /-- The isomorphism of Weyl groups is compatible with the actions on root indices, pointwise. -/
 theorem weylGroupToPerm_weylGroupEquiv_indexEquiv (w : P.weylGroup) (i : ι) :
@@ -95,30 +96,35 @@ theorem weylGroupToPerm_weylGroupEquiv_indexEquiv (w : P.weylGroup) (i : ι) :
 corresponding root. -/
 @[simp]
 theorem weylGroupEquiv_ofIdx (i : ι) :
-    f.weylGroupEquiv (weylGroup.ofIdx P i) = weylGroup.ofIdx Q (f.indexEquiv i) :=
-  weylGroupEquivOfIndexEquiv_ofIdx ..
+    f.weylGroupEquiv (weylGroup.ofIdx P i) = weylGroup.ofIdx Q (f.indexEquiv i) := by
+  rw [weylGroupEquiv, weylGroupEquivOfIndexEquiv_ofIdx]
 
 /-- The inverse isomorphism of Weyl groups sends the reflection in a root of the target to the
 reflection in the corresponding root of the source. -/
 @[simp]
 theorem weylGroupEquiv_symm_ofIdx (j : ι₂) :
-    f.weylGroupEquiv.symm (weylGroup.ofIdx Q j) = weylGroup.ofIdx P (f.indexEquiv.symm j) :=
-  weylGroupEquivOfIndexEquiv_symm_ofIdx ..
+    f.weylGroupEquiv.symm (weylGroup.ofIdx Q j) = weylGroup.ofIdx P (f.indexEquiv.symm j) := by
+  rw [weylGroupEquiv, weylGroupEquivOfIndexEquiv_symm_ofIdx]
 
 /-- The isomorphism of Weyl groups induced by the identity morphism is the identity. -/
 @[simp]
 theorem weylGroupEquiv_id : (Hom.id P).weylGroupEquiv = MulEquiv.refl P.weylGroup :=
-  weylGroupEquivOfIndexEquiv_refl ..
+  MulEquiv.ext fun w ↦ weylGroupToPerm_injective_of_isAnisotropic <| by
+    rw [weylGroupToPerm_weylGroupEquiv, MulEquiv.refl_apply]
+    ext
+    simp only [Equiv.permCongr_apply, id_indexEquiv_apply, id_indexEquiv_symm_apply]
 
 /-- The isomorphism of Weyl groups induced by a composite is the composite of the induced
-isomorphisms. -/
+isomorphisms, if the source and the middle root pairing are finite and anisotropic. -/
 @[simp]
 theorem weylGroupEquiv_comp {ι₃ M₃ N₃ : Type*} [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃]
     [Module R N₃] {S : RootPairing ι₃ R M₃ N₃} [Fintype ι₂] [Q.IsAnisotropic] (g : Q.Hom S)
     (f : P.Hom Q) : (g.comp f).weylGroupEquiv = f.weylGroupEquiv.trans g.weylGroupEquiv :=
-  (weylGroupEquivOfIndexEquiv_trans P Q f.indexEquiv f.indexEquiv_reflectionPerm
-    weylGroupToPerm_injective_of_isAnisotropic f.weylGroupToPerm_target_injective S g.indexEquiv
-    g.indexEquiv_reflectionPerm g.weylGroupToPerm_target_injective).symm
+  MulEquiv.ext fun w ↦ g.weylGroupToPerm_target_injective <| by
+    rw [MulEquiv.trans_apply, weylGroupToPerm_weylGroupEquiv, weylGroupToPerm_weylGroupEquiv,
+      weylGroupToPerm_weylGroupEquiv]
+    ext
+    simp [Equiv.permCongr_apply]
 
 /-- For an equivalence of root pairings, the isomorphism of Weyl groups induced by the underlying
 morphism is `RootPairing.Equiv.weylGroupEquiv`. -/
@@ -132,22 +138,16 @@ groups. -/
 @[simp]
 theorem weylGroupEquiv_smul_weightMap (w : P.weylGroup) (x : M) :
     f.weylGroupEquiv w • f.weightMap x = f.weightMap (w • x) := by
-  suffices ∀ (g : P.Aut) (hg : g ∈ P.weylGroup) (x : M),
-      f.weylGroupEquiv ⟨g, hg⟩ • f.weightMap x = f.weightMap ((⟨g, hg⟩ : P.weylGroup) • x) from
-    this w w.property x
-  intro g hg
-  induction hg using weylGroup.induction with
+  obtain ⟨g, hg⟩ := w
+  induction hg using weylGroup.induction generalizing x with
   | mem i =>
-    intro x
     rw [weylGroup.mk_reflection_eq_ofIdx, weylGroupEquiv_ofIdx, weylGroup.ofIdx_smul,
       weylGroup.ofIdx_smul, Equiv.reflection_smul, Equiv.reflection_smul, f.weightMap_reflection]
   | one =>
-    intro x
     -- This element is the definition of the identity of the subgroup `P.weylGroup`.
     have h : (⟨1, one_mem _⟩ : P.weylGroup) = 1 := rfl
     simp [h]
   | mul a b ha hb iha ihb =>
-    intro x
     rw [← Submonoid.mk_mul_mk _ _ _ ha hb, map_mul, mul_smul, mul_smul, ihb, iha]
 
 end Hom

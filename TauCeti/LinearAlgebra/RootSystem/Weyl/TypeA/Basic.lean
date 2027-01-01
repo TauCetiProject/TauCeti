@@ -164,22 +164,23 @@ include hinj in
 /-- Compare a faithful realization with the integral type-`Aₙ` datum through their common
 reflection permutations, then use its coordinate-permutation model. -/
 private noncomputable def typeAWeylGroupEquivOf : Q.weylGroup ≃* Equiv.Perm (Fin (n + 1)) :=
-  (weylGroupEquivOfIndexEquiv Q (typeASimplyConnectedRootDatum n) (.refl _) (by simp [hQ]) hinj
+  (weylGroupEquivOfIndexEquiv Q (typeASimplyConnectedRootDatum n) (.refl _)
+    (fun i j ↦ by rw [Equiv.refl_apply, Equiv.refl_apply, Equiv.refl_apply, hQ]) hinj
     (weylGroupToPerm_injective_of_corootSpan_eq_top _
       (corootSpan_typeASimplyConnectedRootDatum_eq_top n))).trans (typeAWeylGroupEquiv n)
 
 include hinj in
 private theorem typeARootPermHom_typeAWeylGroupEquivOf (w : Q.weylGroup) :
-    typeARootPermHom n (typeAWeylGroupEquivOf n Q hQ hinj w) = Q.weylGroupToPerm w :=
-  (typeARootPermHom_typeAWeylGroupEquiv n _).trans
-    (weylGroupToPerm_weylGroupEquivOfIndexEquiv _ _ _ _ _ _ w)
+    typeARootPermHom n (typeAWeylGroupEquivOf n Q hQ hinj w) = Q.weylGroupToPerm w := by
+  rw [typeAWeylGroupEquivOf, MulEquiv.trans_apply, typeARootPermHom_typeAWeylGroupEquiv,
+    weylGroupToPerm_weylGroupEquivOfIndexEquiv, Equiv.refl_permCongr]
 
 include hinj in
 private theorem typeAWeylGroupEquivOf_ofIdx_typeAIndexEquiv (p : TypeAIndex n) :
     typeAWeylGroupEquivOf n Q hQ hinj (weylGroup.ofIdx Q (typeAIndexEquiv n p)) =
-      Equiv.swap p.val.1 p.val.2 :=
-  (congrArg (typeAWeylGroupEquiv n) (weylGroupEquivOfIndexEquiv_ofIdx ..)).trans
-    (typeAWeylGroupEquiv_ofIdx_typeAIndexEquiv n p)
+      Equiv.swap p.val.1 p.val.2 := by
+  rw [typeAWeylGroupEquivOf, MulEquiv.trans_apply, weylGroupEquivOfIndexEquiv_ofIdx,
+    Equiv.refl_apply, typeAWeylGroupEquiv_ofIdx_typeAIndexEquiv]
 
 include hinj in
 private theorem typeAWeylGroupEquivOf_ofIdx_typeASimpleIndex (i : Fin n) :

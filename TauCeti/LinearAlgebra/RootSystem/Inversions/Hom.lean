@@ -19,6 +19,8 @@ fix the Weyl vector, to the sum of the inversions of the image of `w`.
 
 ## Main results
 
+Here `P` is as above.
+
 * `RootPairing.Hom.mem_inversions_weylGroupEquiv_iff`: a morphism sending simple roots to simple
   roots preserves and reflects inversions.
 * `RootPairing.Hom.weightMap_sum_root_inversionsFinset`: its weight map carries the sum of the
@@ -45,14 +47,15 @@ variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R] [CharZero R] [IsDomain 
 include hb
 
 /-- **A morphism of root pairings sending simple roots to simple roots preserves and reflects
-inversions.** -/
+inversions**, for a finite anisotropic source over a domain of characteristic zero. -/
 theorem mem_inversions_weylGroupEquiv_iff (w : P.weylGroup) (i : ι) :
     f.indexEquiv i ∈ inversions Q b' (f.weylGroupEquiv w) ↔ i ∈ inversions P b w := by
   rw [mem_inversions, mem_inversions, weylGroupToPerm_weylGroupEquiv_indexEquiv,
     f.isPos_indexEquiv_iff hb, f.isPos_indexEquiv_iff hb]
 
 /-- **The weight map of a morphism sending simple roots to simple roots carries the sum of the
-inversions of `w` to the sum of the inversions of the image of `w`.** -/
+inversions of `w` to the sum of the inversions of the image of `w`**, for a finite anisotropic
+source over a domain of characteristic zero. -/
 theorem weightMap_sum_root_inversionsFinset [Finite ι₂] (w : P.weylGroup) :
     f.weightMap (∑ i ∈ inversionsFinset P b w, P.root i) =
       ∑ i ∈ inversionsFinset Q b' (f.weylGroupEquiv w), Q.root i := by

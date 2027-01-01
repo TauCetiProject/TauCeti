@@ -46,15 +46,13 @@ noncomputable section
 
 variable {r : ℕ}
 
-private theorem diagonal_reflectionPerm_eq (p q : CoordinateRootIndex (Fin (r + 1))) :
-    (coordinateRootDatum (Fin (r + 1))).reflectionPerm p q =
-      (diagonalRootDatum.{u} r).reflectionPerm p q := by
-  rw [coordinateRootDatum_reflectionPerm, diagonalRootDatum_reflectionPerm]
-
 private def coordinateWeylGroupEquiv :
     (coordinateRootDatum (Fin (r + 1))).weylGroup ≃*
       (diagonalRootDatum.{u} r).weylGroup :=
-  RootPairing.weylGroupEquivOfIndexEquiv _ _ (.refl _) diagonal_reflectionPerm_eq
+  RootPairing.weylGroupEquivOfIndexEquiv _ _ (.refl _)
+    (fun p q ↦ by
+      rw [Equiv.refl_apply, Equiv.refl_apply, Equiv.refl_apply, coordinateRootDatum_reflectionPerm,
+        diagonalRootDatum_reflectionPerm])
     coordinateRootDatum_weylGroupToPerm_injective
     (RootPairing.weylGroupToPerm_injective_of_span_eq_top _
       (rootSpan_diagonalRootDatum_eq_top r))
@@ -71,13 +69,10 @@ theorem diagonalPermMulEquivWeylGroup_indexEquiv_apply
     (e : Equiv.Perm (Fin (r + 1))) (p : CoordinateRootIndex (Fin (r + 1))) :
     (diagonalPermMulEquivWeylGroup.{u} r e).val.indexEquiv p =
       coordinatePermRootIndex e p := by
-  have h : (coordinateWeylGroupEquiv
-      (coordinatePermMulEquivWeylGroup e)).val.indexEquiv p =
-      (coordinatePermMulEquivWeylGroup e).val.indexEquiv p :=
-    congrArg (fun f : Equiv.Perm (CoordinateRootIndex (Fin (r + 1))) ↦ f p)
-    (RootPairing.weylGroupToPerm_weylGroupEquivOfIndexEquiv _ _ _
-      diagonal_reflectionPerm_eq _ _ (coordinatePermMulEquivWeylGroup e))
-  exact h.trans (coordinatePermMulEquivWeylGroup_indexEquiv_apply e p)
+  rw [← RootPairing.weylGroupToPerm_apply, diagonalPermMulEquivWeylGroup, MulEquiv.trans_apply,
+    coordinateWeylGroupEquiv, RootPairing.weylGroupToPerm_weylGroupEquivOfIndexEquiv,
+    Equiv.refl_permCongr, RootPairing.weylGroupToPerm_apply,
+    coordinatePermMulEquivWeylGroup_indexEquiv_apply]
 
 /-- A transposition is the reflection in the corresponding projective root. -/
 @[simp]
@@ -85,8 +80,8 @@ theorem diagonalPermMulEquivWeylGroup_swap (i j : Fin (r + 1)) (hij : i ≠ j) :
     diagonalPermMulEquivWeylGroup.{u} r (Equiv.swap i j) =
       RootPairing.weylGroup.ofIdx (diagonalRootDatum.{u} r) ⟨(i, j), hij⟩ := by
   rw [diagonalPermMulEquivWeylGroup, MulEquiv.trans_apply,
-    coordinatePermMulEquivWeylGroup_swap i j hij]
-  exact RootPairing.weylGroupEquivOfIndexEquiv_ofIdx _ _ _ _ _ _ _
+    coordinatePermMulEquivWeylGroup_swap i j hij, coordinateWeylGroupEquiv,
+    RootPairing.weylGroupEquivOfIndexEquiv_ofIdx, Equiv.refl_apply]
 
 /-- The inverse Weyl-group equivalence sends a root reflection to its transposition. -/
 @[simp]

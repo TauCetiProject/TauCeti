@@ -74,11 +74,12 @@ weight-space vectors.
   preserves coroot values and intertwines the reflection at a root with the reflection at its
   image. These generalise Mathlib's `RootPairing.Equiv.coroot'_weightEquiv` and
   `RootPairing.Equiv.weightEquiv_reflection` from equivalences to morphisms.
-* `RootPairing.Hom.eq_of_weightMap_eq_of_sub_mem_rootSpan`: for finite anisotropic pairings over a
+* `RootPairing.Hom.eq_of_weightMap_eq_of_sub_mem_rootSpan`: for a finite anisotropic source over a
   domain the weight map is injective on every coset of the `S`-span of the roots, for instance of
   the root span `P.rootSpan R` or of the root lattice `P.rootSpan ℤ`.
-* `RootPairing.Hom.coeff_mapDomain_weightMap`: under the same hypotheses the map `e^x ↦ e^{f x}` of
-  group algebras preserves the coefficients of an element supported in one such coset.
+* `RootPairing.Hom.coeff_mapDomain_weightMap`: under the same hypotheses, if an element `g` of the
+  group algebra is supported in the coset of a weight `ν`, then the coefficient at `f ν` of the
+  image of `g` under `e^x ↦ e^{f x}` is the coefficient of `g` at `ν`.
 * `RootPairing.smul_eq_self_of_mem_ker_indexHom`: an automorphism fixing every root index fixes
   the root span pointwise.
 
@@ -225,19 +226,26 @@ theorem eq_of_weightMap_eq_of_sub_mem_rootSpan {S : Type*} [CommRing S] [Module 
       simp only [rootForm_apply_apply, hcoroot, zero_mul, Finset.sum_const_zero,
         LinearMap.zero_apply]
   exact sub_eq_zero.mp <| Submodule.disjoint_def.mp P.disjoint_rootSpan_ker_rootForm _
-    (Submodule.span_le_restrictScalars S R _ hxy) hker
+    ((Submodule.restrictScalars_mem S _ _).mp (Submodule.span_le_restrictScalars S R _ hxy)) hker
 
-/-- **The map `e^x ↦ e^{f x}` of group algebras induced by a homomorphism of root pairings preserves
-the coefficients of an element supported in one coset of the root span**, for a finite anisotropic
-source over a domain. As in `RootPairing.Hom.eq_of_weightMap_eq_of_sub_mem_rootSpan`, the span may
-be taken over any scalar ring `S` compatible with `R`. The support condition cannot be dropped,
-since `f` may identify weights in different cosets. -/
+/-- **Coefficients along the map `e^x ↦ e^{f x}` of group algebras induced by a homomorphism `f` of
+root pairings**, for a finite anisotropic source over a domain: if `g` is supported in the coset
+`ν + P.rootSpan S` of the root span, then the coefficient of its image at `f ν` is the coefficient
+of `g` at `ν`. As in `RootPairing.Hom.eq_of_weightMap_eq_of_sub_mem_rootSpan`, the span may be taken
+over any scalar ring `S` compatible with `R`. The weight `ν` must lie in the coset containing the
+support: otherwise the coefficient of `g` at `ν` is zero, but `f` may identify `ν` with a weight in
+the support. -/
 theorem coeff_mapDomain_weightMap {S A : Type*} [CommRing S] [Module S M] [SMul S R]
     [IsScalarTower S R M] [Semiring A] [Fintype ι] [IsDomain R] [P.IsAnisotropic] (f : P.Hom P₂)
     {g : AddMonoidAlgebra A M} {ν : M} (hg : ∀ x ∈ g.coeff.support, x - ν ∈ P.rootSpan S) :
     (AddMonoidAlgebra.mapDomain f.weightMap g).coeff (f.weightMap ν) = g.coeff ν := by
-  refine Finsupp.mapDomain_apply' {x | x - ν ∈ P.rootSpan S} _ hg (fun x hx y hy hxy ↦ ?_) ?_
-  · refine f.eq_of_weightMap_eq_of_sub_mem_rootSpan (S := S) ?_ hxy
+  rw [AddMonoidAlgebra.coeff_mapDomain]
+  refine Finsupp.mapDomain_apply' {x | x - ν ∈ P.rootSpan S} _ (fun x hx ↦ ?_)
+    (fun x hx y hy hxy ↦ ?_) ?_
+  · rw [Set.mem_ofPred_eq]
+    exact hg x (Finset.mem_coe.mp hx)
+  · rw [Set.mem_ofPred_eq] at hx hy
+    refine f.eq_of_weightMap_eq_of_sub_mem_rootSpan (S := S) ?_ hxy
     rw [← sub_sub_sub_cancel_right x y ν]
     exact sub_mem hx hy
   · simp

@@ -95,8 +95,8 @@ with coefficient `1` (`TauCeti.coeff_weylDenominator_of_mem_dominantChamber`), a
   a basis element and the Weyl denominator identity specialized along `e^μ ↦ v^{g(μ)}` for an
   additive map `g : M →+ ℚ`, in the group algebra `ℤ[ℚ]` of Laurent polynomials with rational
   exponents.
-* `RootPairing.Hom.mapDomain_dotAlternatization`: the weight map of a morphism of root data sending
-  simple roots to simple roots carries `J` to `J`.
+* `RootPairing.Hom.mapDomain_dotAlternatization`: the weight map of a morphism of finite reduced
+  root data sending simple roots to simple roots carries `J` to `J`.
 
 ## References
 
@@ -251,7 +251,7 @@ theorem coeff_dotAlternatization (f : AddMonoidAlgebra ℤ M) (ν : M) :
   rw [coeff_smul_apply, h, smul_eq_mul, Equiv.inv_apply, map_inv, Int.units_inv_eq_self]
 
 /-- **Every weight of `J(f)` is congruent to a weight of `f` modulo the root lattice `ℤΦ`**: if
-`[e^ν] J(f) ≠ 0`, then `[e^x] f ≠ 0` for some `x ∈ ν + ℤΦ`. -/
+`[e^ν] J(f) ≠ 0`, then `[e^x] f ≠ 0` for some `x ∈ ν + ℤΦ`. The root datum is finite and reduced. -/
 theorem exists_sub_mem_rootSpan_of_coeff_dotAlternatization_ne_zero {f : AddMonoidAlgebra ℤ M}
     {ν : M} (h : (dotAlternatization P b f).coeff ν ≠ 0) :
     ∃ x, f.coeff x ≠ 0 ∧ x - ν ∈ P.rootSpan ℤ := by
@@ -260,7 +260,7 @@ theorem exists_sub_mem_rootSpan_of_coeff_dotAlternatization_ne_zero {f : AddMono
   refine ⟨latticeDotAction P b w ν, right_ne_zero_of_mul hw, ?_⟩
   rw [latticeDotAction_def, sub_right_comm]
   exact sub_mem (weylGroup.smul_sub_mem_rootSpan w ν)
-    (sum_mem fun i _ ↦ Submodule.subset_span ⟨i, rfl⟩)
+    (sum_mem fun i _ ↦ Submodule.subset_span (Set.mem_range_self i))
 
 /-- The coefficients of the dot alternatization transform by the sign under the dot action. -/
 @[simp]

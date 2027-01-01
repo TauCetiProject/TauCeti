@@ -381,14 +381,20 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι 
 private abbrev cosetPart (q : M ⧸ P.rootSpan ℤ) : Submodule ℤ (AddMonoidAlgebra ℤ M) :=
   gradeBy ℤ (P.rootSpan ℤ).mkQ.toAddMonoidHom q
 
+omit [Finite ι] in
+private lemma mem_cosetPart_iff {q : M ⧸ P.rootSpan ℤ} {g : AddMonoidAlgebra ℤ M} :
+    g ∈ cosetPart P q ↔ ∀ x, g.coeff x ≠ 0 → (P.rootSpan ℤ).mkQ x = q := by
+  simp
+
 variable [P.IsReduced] [Fintype P.weylGroup]
 
 private lemma dotAlternatization_mem_cosetPart {q : M ⧸ P.rootSpan ℤ} {g : AddMonoidAlgebra ℤ M}
     (hg : g ∈ cosetPart P q) : dotAlternatization P b g ∈ cosetPart P q := by
+  rw [mem_cosetPart_iff] at hg ⊢
   intro ν hν
-  obtain ⟨x, hx, hxν⟩ := exists_sub_mem_rootSpan_of_coeff_dotAlternatization_ne_zero P b
-    (Finsupp.mem_support_iff.mp hν)
-  exact ((Submodule.Quotient.eq _).mpr hxν).symm.trans (hg x (Finsupp.mem_support_iff.mpr hx))
+  obtain ⟨x, hx, hxν⟩ := exists_sub_mem_rootSpan_of_coeff_dotAlternatization_ne_zero P b hν
+  rw [← hg x hx, eq_comm, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq]
+  exact hxν
 
 omit [Fintype P.weylGroup] in
 /-- The Weyl character lies in the coset of its highest weight: the component of `χ(λ)` in the coset
@@ -406,27 +412,30 @@ private lemma weylCharacter_mem_cosetPart (lam : M) :
     h ▸ SetLike.coe_mem _
   rw [eq_weylCharacter_iff, ← DirectSum.coe_decompose_mul_of_left_mem_zero (cosetPart P) hdenom,
     weylDenominator_mul_weylCharacter]
-  exact DirectSum.decompose_of_mem_same _
-    (dotAlternatization_mem_cosetPart P b
-      (single_mem_gradeBy (P.rootSpan ℤ).mkQ.toAddMonoidHom lam 1))
+  refine DirectSum.decompose_of_mem_same _ (dotAlternatization_mem_cosetPart P b ?_)
+  rw [mem_cosetPart_iff]
+  intro x hx
+  rw [coeff_single, Finsupp.single_apply_ne_zero] at hx
+  rw [hx.1]
 
 omit [Fintype P.weylGroup] in
-/-- **The weights of the Weyl character `χ(λ)` lie in `λ + ℤΦ`**, for every weight `λ` of a root
-datum, dominant or not. -/
+/-- **The weights of the Weyl character `χ(λ)` lie in `λ + ℤΦ`**, for every weight `λ` of a finite
+reduced root datum, dominant or not. -/
 theorem sub_mem_rootSpan_of_coeff_weylCharacter_ne_zero {lam x : M}
-    (h : (weylCharacter P b lam).coeff x ≠ 0) : lam - x ∈ P.rootSpan ℤ :=
-  (Submodule.Quotient.eq _).mp (weylCharacter_mem_cosetPart P b lam x
-    (Finsupp.mem_support_iff.mpr h)).symm
+    (h : (weylCharacter P b lam).coeff x ≠ 0) : lam - x ∈ P.rootSpan ℤ := by
+  have hx := (mem_cosetPart_iff P).mp (weylCharacter_mem_cosetPart P b lam) x h
+  rwa [eq_comm, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq] at hx
 
 /-- **The coefficient of `J(χ(λ) χ(μ))` at `ν` vanishes unless `λ + μ - ν` lies in the
-root lattice `ℤΦ`.** -/
+root lattice `ℤΦ`**, for weights `λ`, `μ` and `ν` of a finite reduced root datum. -/
 theorem coeff_dotAlternatization_weylCharacter_mul_eq_zero {lam mu nu : M}
     (h : lam + mu - nu ∉ P.rootSpan ℤ) :
     (dotAlternatization P b (weylCharacter P b lam * weylCharacter P b mu)).coeff nu = 0 := by
   by_contra hne
   have hmem := dotAlternatization_mem_cosetPart P b (SetLike.mul_mem_graded
     (weylCharacter_mem_cosetPart P b lam) (weylCharacter_mem_cosetPart P b mu))
-  rw [← map_add] at hmem
-  exact h ((Submodule.Quotient.eq _).mp (hmem nu (Finsupp.mem_support_iff.mpr hne)).symm)
+  have hnu := (mem_cosetPart_iff P).mp hmem nu hne
+  rw [← map_add, eq_comm, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq] at hnu
+  exact h hnu
 
 end RootPairing

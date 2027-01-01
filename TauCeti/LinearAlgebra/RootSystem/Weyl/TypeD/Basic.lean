@@ -363,19 +363,21 @@ include hQ hinj
 /-- Compare a root pairing whose Weyl group acts faithfully on the root indices, with the pinned
 reflection permutations of type `Dₙ`, with the even-sign subgroup. -/
 private noncomputable def typeDWeylGroupEquivOf : Q.weylGroup ≃* typeDWeylSubgroup n :=
-  (weylGroupEquivOfIndexEquiv Q (typeDSimplyConnectedRootDatum n hn) (.refl _) (by simp [hQ]) hinj
+  (weylGroupEquivOfIndexEquiv Q (typeDSimplyConnectedRootDatum n hn) (.refl _)
+    (fun i j ↦ by rw [Equiv.refl_apply, Equiv.refl_apply, Equiv.refl_apply, hQ]) hinj
     (weylGroupToPerm_injective_of_corootSpan_eq_top _
       (corootSpan_typeDSimplyConnectedRootDatum_eq_top n hn))).trans (typeDWeylGroupEquiv n hn)
 
 private theorem typeDRootPermHom_typeDWeylGroupEquivOf (w : Q.weylGroup) :
-    typeDRootPermHom n hn (typeDWeylGroupEquivOf hn Q hQ hinj w) = Q.weylGroupToPerm w :=
-  (typeDRootPermHom_typeDWeylGroupEquiv hn _).trans
-    (weylGroupToPerm_weylGroupEquivOfIndexEquiv _ _ _ _ _ _ w)
+    typeDRootPermHom n hn (typeDWeylGroupEquivOf hn Q hQ hinj w) = Q.weylGroupToPerm w := by
+  rw [typeDWeylGroupEquivOf, MulEquiv.trans_apply, typeDRootPermHom_typeDWeylGroupEquiv,
+    weylGroupToPerm_weylGroupEquivOfIndexEquiv, Equiv.refl_permCongr]
 
 private theorem typeDWeylGroupEquivOf_ofIdx (k : Fin (2 * n * (n - 1))) :
     typeDWeylGroupEquivOf hn Q hQ hinj (weylGroup.ofIdx Q k) =
-      typeDWeylGroupEquiv n hn (weylGroup.ofIdx (typeDSimplyConnectedRootDatum n hn) k) :=
-  congrArg (typeDWeylGroupEquiv n hn) (weylGroupEquivOfIndexEquiv_ofIdx ..)
+      typeDWeylGroupEquiv n hn (weylGroup.ofIdx (typeDSimplyConnectedRootDatum n hn) k) := by
+  rw [typeDWeylGroupEquivOf, MulEquiv.trans_apply, weylGroupEquivOfIndexEquiv_ofIdx,
+    Equiv.refl_apply]
 
 end Realization
 

@@ -46,8 +46,8 @@ whose Weyl-group combinatorics is a much later dependency.
   root has infinite additive order; hence
 * `TauCeti.isRegular_weylDenominator`: `Δ` is a regular element of `ℤ[M]`. So a character identity
   `f · Δ = g · Δ` can be cancelled to `f = g`.
-* `RootPairing.Hom.mapDomain_weylDenominator`: the weight map of a morphism of root pairings sending
-  simple roots to simple roots carries `Δ` to `Δ`.
+* `RootPairing.Hom.mapDomain_weylDenominator`: the weight map of a morphism of finite root pairings
+  in characteristic zero sending simple roots to simple roots carries `Δ` to `Δ`.
 
 ## References
 
@@ -167,7 +167,8 @@ variable {ι ι₂ R M N M₂ N₂ : Type*} [Finite ι] [Finite ι₂] [CommRing
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} {b : P.Base} {b' : Q.Base}
 
 /-- **A morphism of root pairings carries the Weyl denominator to the Weyl denominator**, if it
-sends simple roots to simple roots. -/
+sends simple roots to simple roots and both root pairings are finite, over a commutative ring of
+characteristic zero. -/
 theorem Hom.mapDomain_weylDenominator (f : P.Hom Q)
     (hb : ∀ i ∈ b.support, f.indexEquiv i ∈ b'.support) :
     mapDomain f.weightMap (weylDenominator P b) = weylDenominator Q b' := by

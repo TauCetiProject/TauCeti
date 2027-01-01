@@ -62,23 +62,27 @@ theorem map_weylGroup_restrictScalars'Hom :
 /-- **The Weyl group of `P` is canonically isomorphic to that of `P.restrictScalars' K`.** -/
 noncomputable def weylGroupRestrictScalars'Equiv :
     P.weylGroup ≃* (P.restrictScalars' K).weylGroup :=
-  P.weylGroupEquivOfIndexEquiv (P.restrictScalars' K) (.refl ι) (by simp)
+  P.weylGroupEquivOfIndexEquiv (P.restrictScalars' K) (.refl ι)
+    (fun i j ↦ by
+      rw [_root_.Equiv.refl_apply, _root_.Equiv.refl_apply, _root_.Equiv.refl_apply]
+      simp)
     P.weylGroupToPerm_injective_of_isBalanced (weylGroupToPerm_injective (P.restrictScalars' K))
 
 /-- `RootPairing.weylGroupRestrictScalars'Equiv` commutes with the root-index permutation
 representations. -/
 theorem weylGroupToPerm_weylGroupRestrictScalars'Equiv (w : P.weylGroup) :
     (P.restrictScalars' K).weylGroupToPerm (P.weylGroupRestrictScalars'Equiv K w) =
-      P.weylGroupToPerm w :=
-  weylGroupToPerm_weylGroupEquivOfIndexEquiv _ _ _ _ _ _ w
+      P.weylGroupToPerm w := by
+  rw [weylGroupRestrictScalars'Equiv, weylGroupToPerm_weylGroupEquivOfIndexEquiv,
+    Equiv.refl_permCongr]
 
 /-- `RootPairing.weylGroupRestrictScalars'Equiv` sends each indexed reflection to the reflection
 with the same root index. -/
 @[simp]
 theorem weylGroupRestrictScalars'Equiv_ofIdx (i : ι) :
     P.weylGroupRestrictScalars'Equiv K (weylGroup.ofIdx P i) =
-      weylGroup.ofIdx (P.restrictScalars' K) i :=
-  weylGroupEquivOfIndexEquiv_ofIdx _ _ _ _ _ _ i
+      weylGroup.ofIdx (P.restrictScalars' K) i := by
+  rw [weylGroupRestrictScalars'Equiv, weylGroupEquivOfIndexEquiv_ofIdx, _root_.Equiv.refl_apply]
 
 /-- Coercing `RootPairing.weylGroupRestrictScalars'Equiv` to `(P.restrictScalars' K).Aut` agrees
 with `RootPairing.Equiv.restrictScalars'Hom`. -/

@@ -17,7 +17,8 @@ ring automorphisms through the exponents, `w • e^x = e^{w x}`. This is Mathlib
 Mathlib leaves a definition; this file registers it as an instance, so that
 `AddMonoidAlgebra.coeff_comapSMul` and `AddMonoidAlgebra.comapSMul_single` compute it and its
 fixed points form the subring `FixedPoints.subring`. The weight map of a morphism of root pairings
-induces a map of group algebras, which is compatible with these actions.
+induces a map of group algebras. For a finite anisotropic source over a domain it is compatible with
+these actions.
 
 ## Main definitions
 
@@ -35,8 +36,8 @@ induces a map of group algebras, which is compatible with these actions.
 * `TauCeti.twistedWeylReindex_mul_of_smul_eq`: the twisted reindexing at `w` is linear over the
   elements fixed by `w`.
 * `RootPairing.Hom.mapDomain_weightMap_mapDomain_smul`: over any coefficient semiring, the map of
-  group algebras induced by a morphism of root pairings is equivariant for the induced isomorphism
-  of Weyl groups.
+  group algebras induced by a morphism from a finite anisotropic root pairing over a domain is
+  equivariant for the induced isomorphism of Weyl groups.
 -/
 
 public section

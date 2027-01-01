@@ -11,14 +11,14 @@ public import TauCeti.LinearAlgebra.RootSystem.Base.Basic
 # Height and integral relations among roots
 
 The height of a root relative to a base of a root pairing is the sum of the coefficients of its
-expansion in the simple roots. This file records that height respects every integral relation
-among the roots: a vanishing integral combination of roots has a vanishing combination of heights,
-so two integral combinations with the same value have the same combination of heights. When the
-roots span the weight space, it also extends height to the linear functional which sums the
-coordinates in the simple-root basis. Ahead of all this, it records that a morphism of root pairings
-sending simple roots to simple roots preserves heights and positivity (for example an automorphism
-permuting the simple roots), and how reflection in a root changes height: reflection in a simple
-root subtracts the corresponding Cartan integer.
+expansion in the simple roots. This file records that height respects every integral relation among
+the roots: a vanishing integral combination of roots has a vanishing combination of heights, so two
+integral combinations with the same value have the same combination of heights. When the roots span
+the weight space, it also extends height to the linear functional which sums the coordinates in the
+simple-root basis. Ahead of all this, it records that in characteristic zero a morphism of root
+pairings sending simple roots to simple roots preserves heights and positivity (for example an
+automorphism permuting the simple roots), and how reflection in a root changes height: reflection in
+a simple root subtracts the corresponding Cartan integer.
 
 ## Main definitions
 
@@ -27,9 +27,9 @@ root subtracts the corresponding Cartan integer.
 
 ## Main results
 
-* `RootPairing.Hom.height_indexEquiv` and `RootPairing.Hom.isPos_indexEquiv_iff`: a morphism of
-  root pairings sending simple roots to simple roots preserves heights, and preserves and reflects
-  positivity.
+* `RootPairing.Hom.height_indexEquiv` and `RootPairing.Hom.isPos_indexEquiv_iff`: over a
+  coefficient ring of characteristic zero, a morphism of root pairings sending simple roots to
+  simple roots preserves heights, and preserves and reflects positivity.
 * `RootPairing.Base.height_map` and `RootPairing.Base.isPos_map_iff`: the case of an equivalence
   of root pairings and the transported base.
 * `RootPairing.Base.height_eq_one_iff`: the roots of height one are exactly the simple roots.
@@ -61,8 +61,8 @@ section Map
 variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   {P₂ : RootPairing ι₂ R M₂ N₂}
 
-/-- **A morphism of root pairings sending simple roots to simple roots preserves heights.** Its
-weight map need be neither injective nor surjective. -/
+/-- **A morphism of root pairings sending simple roots to simple roots preserves heights**, over a
+coefficient ring of characteristic zero. Its weight map need be neither injective nor surjective. -/
 theorem _root_.RootPairing.Hom.height_indexEquiv [CharZero R] {b : P.Base} {b' : P₂.Base}
     (f : P.Hom P₂) (hb : ∀ j ∈ b.support, f.indexEquiv j ∈ b'.support) (i : ι) :
     b'.height (f.indexEquiv i) = b.height i := by
@@ -70,8 +70,8 @@ theorem _root_.RootPairing.Hom.height_indexEquiv [CharZero R] {b : P.Base} {b' :
   -- The coefficients of the image root are those of the root, read along the bijection of indices.
   have hc' (k : ι₂) (hk : k ∉ f.indexEquiv '' b.support) : (c ∘ f.indexEquiv.symm) k = 0 :=
     Function.support_subset_iff'.mp hcsupp _ (by simpa [Equiv.image_eq_preimage_symm] using hk)
-  have hcb (j : ι) : (c ∘ f.indexEquiv.symm) (f.indexEquiv j) = c j :=
-    congrArg c (f.indexEquiv.symm_apply_apply j)
+  have hcb (j : ι) : (c ∘ f.indexEquiv.symm) (f.indexEquiv j) = c j := by
+    rw [Function.comp_apply, f.indexEquiv.symm_apply_apply]
   have hroot : P₂.root (f.indexEquiv i) =
       ∑ k ∈ b'.support, (c ∘ f.indexEquiv.symm) k • P₂.root k := by
     rw [← Hom.root_weightMap_apply, hc, map_sum]
@@ -83,7 +83,7 @@ theorem _root_.RootPairing.Hom.height_indexEquiv [CharZero R] {b : P.Base} {b' :
     (fun k _ hk ↦ hc' k hk) fun j _ ↦ (hcb j).symm).symm
 
 /-- **A morphism of root pairings sending simple roots to simple roots preserves and reflects
-positivity.** -/
+positivity**, over a coefficient ring of characteristic zero. -/
 theorem _root_.RootPairing.Hom.isPos_indexEquiv_iff [CharZero R] {b : P.Base} {b' : P₂.Base}
     (f : P.Hom P₂) (hb : ∀ j ∈ b.support, f.indexEquiv j ∈ b'.support) (i : ι) :
     b'.IsPos (f.indexEquiv i) ↔ b.IsPos i := by
