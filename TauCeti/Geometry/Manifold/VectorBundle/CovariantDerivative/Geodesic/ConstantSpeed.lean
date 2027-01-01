@@ -44,7 +44,6 @@ theorem CovariantDerivative.IsGeodesicOn.curveVelocityWithin_ne_zero
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
     {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-    [BoundarylessManifold I.tangent (TangentBundle I M)]
     {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
     [ContMDiffCovariantDerivative cov 1] {γ : ℝ → M} {s : Set ℝ} (hγ : cov.IsGeodesicOn γ s)
     (hs : IsPreconnected s) {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s)

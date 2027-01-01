@@ -247,7 +247,6 @@ theorem IsHyperregularLagrangian.hamiltonian_mechanicalLagrangian_ofRiemannianBu
 /-- **The Hamiltonian of the kinetic Lagrangian is the kinetic energy of covectors.** For the
 Lagrangian `½ ‖v‖²` of a Riemannian metric, the Hamiltonian `E_L ∘ FL⁻¹` is `‖p‖² / 2`, for the
 norm of covectors induced by the metric. -/
-@[simp]
 theorem IsHyperregularLagrangian.hamiltonian_eq_kineticEnergy
     (h : IsHyperregularLagrangian
       (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0)) :
