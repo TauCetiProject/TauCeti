@@ -38,6 +38,8 @@ and `TauCeti.QuaternionAlgebra.IsRamifiedAtReal`.
 
 * `TauCeti.mem_quaternionTraceSet_iff_exists_coords`: explicit coordinate characterization of
   `S_{a,b}`.
+* `TauCeti.mem_add_semilocalTraceSet_iff_exists_coords`: explicit coordinate characterization of
+  `T_{a,b} + T_{c,d}`.
 * `TauCeti.mem_quaternionTraceSet_iff_represents`: over a field with `2` invertible, membership in
   `S_{a,b}` is representation of `(t / 2) ^ 2 - 1` by the ternary form `⟨a, b, -ab⟩`.
 * `TauCeti.quaternionTraceSet_eq_of_algEquiv`, `TauCeti.semilocalTraceSet_eq_of_algEquiv`,
@@ -156,6 +158,28 @@ theorem mem_semilocalTraceSet_iff {a b x : R} :
     x ∈ semilocalTraceSet a b ↔
       ∃ s ∈ quaternionTraceSet a b, ∃ t ∈ quaternionTraceSet a b, s + t = x :=
   Set.mem_add
+
+/-- Explicit coordinate characterization of a sum of two semilocal trace sets:
+`x ∈ T_{a,b} + T_{c,d}` if and only if `x = 2 (s₀ + t₀ + u₀ + v₀)` for coordinate vectors `s, t`
+of reduced norm `1` in `ℍ[R,a,b]` and `u, v` of reduced norm `1` in `ℍ[R,c,d]`. In particular such
+a sum is defined by a finite system of polynomial equations with sixteen existential variables,
+uniformly in `a, b, c, d`. -/
+theorem mem_add_semilocalTraceSet_iff_exists_coords {a b c d x : R} :
+    x ∈ semilocalTraceSet a b + semilocalTraceSet c d ↔
+      ∃ s t u v : Fin 4 → R, x = 2 * (s 0 + t 0 + u 0 + v 0) ∧
+        s 0 ^ 2 - a * s 1 ^ 2 - b * s 2 ^ 2 + a * b * s 3 ^ 2 = 1 ∧
+        t 0 ^ 2 - a * t 1 ^ 2 - b * t 2 ^ 2 + a * b * t 3 ^ 2 = 1 ∧
+        u 0 ^ 2 - c * u 1 ^ 2 - d * u 2 ^ 2 + c * d * u 3 ^ 2 = 1 ∧
+        v 0 ^ 2 - c * v 1 ^ 2 - d * v 2 ^ 2 + c * d * v 3 ^ 2 = 1 := by
+  simp only [Set.mem_add, mem_semilocalTraceSet_iff, mem_quaternionTraceSet_iff_exists_coords]
+  constructor
+  · rintro ⟨_, ⟨_, ⟨s₀, s₁, s₂, s₃, rfl, hs⟩, _, ⟨t₀, t₁, t₂, t₃, rfl, ht⟩, rfl⟩, _,
+      ⟨_, ⟨u₀, u₁, u₂, u₃, rfl, hu⟩, _, ⟨v₀, v₁, v₂, v₃, rfl, hv⟩, rfl⟩, rfl⟩
+    exact ⟨![s₀, s₁, s₂, s₃], ![t₀, t₁, t₂, t₃], ![u₀, u₁, u₂, u₃], ![v₀, v₁, v₂, v₃],
+      by simp only [Matrix.cons_val_zero]; ring, hs, ht, hu, hv⟩
+  · rintro ⟨s, t, u, v, rfl, hs, ht, hu, hv⟩
+    exact ⟨2 * s 0 + 2 * t 0, ⟨_, ⟨_, _, _, _, rfl, hs⟩, _, ⟨_, _, _, _, rfl, ht⟩, rfl⟩,
+      2 * u 0 + 2 * v 0, ⟨_, ⟨_, _, _, _, rfl, hu⟩, _, ⟨_, _, _, _, rfl, hv⟩, rfl⟩, by ring⟩
 
 /-- `semilocalTraceSet` is symmetric in its two parameters. -/
 theorem semilocalTraceSet_comm (a b : R) :

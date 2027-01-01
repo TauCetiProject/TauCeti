@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.Pullback
 public import TauCeti.RingTheory.TensorProduct.Augmentation
 import TauCeti.Algebra.TensorProduct.Ideal
-import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
+import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
 
 /-!
 # The fibre product of two augmented algebras as a quotient of their tensor product

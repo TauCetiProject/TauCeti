@@ -260,18 +260,15 @@ theorem twistedConjClasses_mk_eq_mk_iff_of_isStraight (hb : μ φ ∈ b.basedAut
   have := b.flip.isReduced
   -- Some twisted norms of `v` and `w` are translations; pass to a common exponent.
   have := P.finite_weylGroup_of_base b
-  obtain ⟨n₁, x₁, h₁⟩ := exists_isNormTranslation (hper v)
-  obtain ⟨n₂, x₂, h₂⟩ := exists_isNormTranslation (hper w)
-  have h₁' := h₁.mul_right h₂.ne_zero
-  have h₂' := h₂.mul_right h₁.ne_zero
-  rw [mul_comm n₂] at h₂'
+  obtain ⟨n, x₁, x₂, h₁, h₂⟩ := MonoidHom.exists_isNormTranslation_and
+    (exists_isNormTranslation (hper v)) (exists_isNormTranslation (hper w))
   -- The translations have the same dominant representative `y`.
-  have hy := (b.dominantNewtonPoint_eq_dominantNewtonPoint_iff h₁' h₂').mp hν
-  set y := P.flip.dominantRepresentative b.flip (n₂ • x₁)
+  have hy := (b.dominantNewtonPoint_eq_dominantNewtonPoint_iff h₁ h₂).mp hν
+  set y := P.flip.dominantRepresentative b.flip x₁
   have hdom : y ∈ dominantChamber P.flip b.flip :=
     P.flip.dominantRepresentative_mem_dominantChamber b.flip _
-  obtain ⟨g₁, f₁, hf₁, hs₁, hn₁⟩ := exists_leviInclusion_eq_of_isStraight hb hσ hv h₁' rfl
-  obtain ⟨g₂, f₂, hf₂, hs₂, hn₂⟩ := exists_leviInclusion_eq_of_isStraight hb hσ hw h₂' hy
+  obtain ⟨g₁, f₁, hf₁, hs₁, hn₁⟩ := exists_leviInclusion_eq_of_isStraight hb hσ hv h₁ rfl
+  obtain ⟨g₂, f₂, hf₂, hs₂, hn₂⟩ := exists_leviInclusion_eq_of_isStraight hb hσ hw h₂ hy
   have hφy := (hn₁.coweightEquiv_symm_eq_and_linear_eq hb hσ hdom).1
   have hmk := twistedConjClasses_mk_leviInclusion_eq_mk_leviInclusion hφ hb hfin hσ
     (indexEquiv_mem_leviRoots_iff_of_coweightEquiv_symm_eq hdom hφy) hs₁ hs₂ hn₁.ne_zero

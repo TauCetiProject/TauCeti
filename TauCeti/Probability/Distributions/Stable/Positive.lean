@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Support
+public import TauCeti.Analysis.Bochner.CharFun.Inversion
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.Representation
+public import TauCeti.MeasureTheory.Measure.Dirac
 public import TauCeti.Probability.Distributions.Stable.Basic
-import TauCeti.Analysis.CompletelyMonotone.Bernstein.LevyKhintchine.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
+import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.Probability.Distributions.Stable.Laplace
+import TauCeti.Probability.Distributions.Stable.PDF
 import TauCeti.Probability.Distributions.Stable.Support
 
 /-!
@@ -38,7 +41,12 @@ This is the counterpart below shape one of the spectrally positive law of
 * `TauCeti.Probability.laplaceTransform_map_toNNReal_positiveStableMeasure`: the same transform for
   the law regarded as a measure on `ℝ≥0`.
 * `TauCeti.Probability.support_positiveStableMeasure`: for `c > 0` the support is `[0, ∞)`.
-* `TauCeti.Probability.ae_nonneg_positiveStableMeasure`: the law is carried by `[0, ∞)`.
+* `TauCeti.Probability.ae_nonneg_positiveStableMeasure`: the law is carried by `[0, ∞)`, and for
+  `c > 0` by `(0, ∞)` (`TauCeti.Probability.ae_pos_positiveStableMeasure`).
+* `TauCeti.Probability.positiveStableMeasure_eq_withDensity`: for `c > 0` the law has a density,
+  its Fourier inversion density. In particular it has no atoms
+  (`TauCeti.Probability.positiveStableMeasure_singleton`) and is not a point mass
+  (`TauCeti.Probability.not_isDegenerate_positiveStableMeasure`).
 
 ## References
 
@@ -145,6 +153,34 @@ theorem ae_nonneg_positiveStableMeasure (hα : α ∈ Ioo 0 1) (hc : 0 ≤ c) :
   · simp [positiveStableMeasure_zero_right hα, ae_dirac_eq]
   · filter_upwards [(positiveStableMeasure α c).support_mem_ae] with x hx
     rwa [support_positiveStableMeasure hα hc] at hx
+
+/-- **The positive stable laws have a density.** For `c > 0` the positive stable law is Lebesgue
+measure weighted by its Fourier inversion density. -/
+theorem positiveStableMeasure_eq_withDensity (hα : α ∈ Ioo 0 1) (hc : 0 < c) :
+    positiveStableMeasure α c =
+      volume.withDensity fun x ↦ ENNReal.ofReal ((positiveStableMeasure α c).charFunDensity x) := by
+  simp_rw [positiveStableMeasure_def, ← stablePDFReal_def]
+  exact stableMeasure_eq_withDensity_ofReal α 1 (positiveStableScale_pos hα hc) _
+
+/-- For `c > 0` the positive stable law gives every singleton zero mass. -/
+@[simp]
+theorem positiveStableMeasure_singleton (hα : α ∈ Ioo 0 1) (hc : 0 < c) (x : ℝ) :
+    positiveStableMeasure α c {x} = 0 := by
+  rw [positiveStableMeasure_def]
+  exact stableMeasure_singleton (positiveStableScale_pos hα hc) x
+
+/-- For `c > 0` the positive stable law is not a point mass. -/
+theorem not_isDegenerate_positiveStableMeasure (hα : α ∈ Ioo 0 1) (hc : 0 < c) :
+    ¬ IsDegenerate (positiveStableMeasure α c) := by
+  rw [positiveStableMeasure_def]
+  exact not_isDegenerate_stableMeasure (positiveStableScale_pos hα hc) _
+
+/-- For `c > 0` the positive stable law is carried by `(0, ∞)`. -/
+theorem ae_pos_positiveStableMeasure (hα : α ∈ Ioo 0 1) (hc : 0 < c) :
+    ∀ᵐ x ∂positiveStableMeasure α c, 0 < x := by
+  filter_upwards [ae_nonneg_positiveStableMeasure hα hc.le,
+    measure_eq_zero_iff_ae_notMem.1 (positiveStableMeasure_singleton hα hc 0)] with x hx hx0
+  exact hx.lt_of_ne' hx0
 
 /-- **The Laplace transform of the positive stable law on `ℝ≥0`.** Regarded as a measure on `ℝ≥0`,
 the positive stable law has Laplace transform `λ ↦ exp (-c λ ^ α)`. -/

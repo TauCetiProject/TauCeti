@@ -5,19 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints.Section
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group
 
 /-!
-# Points over the base ring as sections
+# Points of a monoid scheme over the base ring as sections
 
-Let `A` be a monoid scheme over `Spec k`. Its `k`-points (`TauCeti.SchemePointTopology.Points`)
-are its sections over `Spec k`, that is the morphisms from the monoidal unit of the category of
-schemes over `Spec k`, and this identification is an isomorphism of monoids
-(`TauCeti.SchemePointTopology.unitHomMulEquiv`, obtained from
-`AlgebraicGeometry.specSectionsMulEquiv`). Left multiplication by a section `Q` moves a point `p`
-to the product `Q * p` (`TauCeti.SchemePointTopology.val_comp_mulLeft_left`).
+The `k`-points of a scheme over `Spec k` are its sections over `Spec k`
+(`TauCeti.SchemePointTopology.unitHomEquiv`). For a monoid scheme `A` this identification is an
+isomorphism of monoids (`TauCeti.SchemePointTopology.unitHomMulEquiv`). Left multiplication by a
+section `Q` moves a point `p` to the product `Q * p`
+(`TauCeti.SchemePointTopology.val_comp_mulLeft_left`).
 
 ## Main definitions
 
@@ -40,31 +39,38 @@ universe u
 
 namespace TauCeti.SchemePointTopology
 
-variable {k : Type u} [CommRing k] (A : Over (Spec (.of k))) [MonObj A]
+variable {k : Type u} [CommRing k]
+
+variable (A : Over (Spec (.of k))) [MonObj A]
 
 /-- The `k`-points of a monoid scheme `A` over `Spec k` are its sections over `Spec k`, as an
 isomorphism of monoids. -/
-noncomputable def unitHomMulEquiv : (𝟙_ (Over (Spec (.of k))) ⟶ A) ≃* Points (R := k) A.hom :=
-  (specSectionsMulEquiv k A).trans (overHomMulEquiv k A)
+noncomputable def unitHomMulEquiv : (𝟙_ (Over (Spec (.of k))) ⟶ A) ≃* Points (R := k) A.hom where
+  __ := unitHomEquiv A
+  map_mul' P Q := (unitHomEquiv_apply (P * Q)).trans <|
+    (congrArg (overHomEquiv k A) (MonObj.comp_mul _ P Q)).trans <|
+      (overHomEquiv_mul _ _).trans <|
+        congrArg₂ (· * ·) (unitHomEquiv_apply P).symm (unitHomEquiv_apply Q).symm
 
-/-- The point of a section `P`, as the point of the morphism `P` from `Spec k` over itself. -/
-theorem unitHomMulEquiv_apply (P : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
-    unitHomMulEquiv A P =
-      overHomEquiv k A (CartesianMonoidalCategory.toUnit _ ≫ P) :=
-  (congrFun (coe_overHomMulEquiv (R := k) A) _).trans
-    (congrArg (overHomEquiv k A) (specSectionsMulEquiv_apply k A P))
+/-- The isomorphism `unitHomMulEquiv` is the bijection `unitHomEquiv`. -/
+theorem coe_unitHomMulEquiv : ⇑(unitHomMulEquiv A) = unitHomEquiv A :=
+  (rfl)
+
+/-- The inverse of the isomorphism `unitHomMulEquiv` is the inverse of `unitHomEquiv`. -/
+theorem coe_unitHomMulEquiv_symm : ⇑(unitHomMulEquiv A).symm = (unitHomEquiv A).symm :=
+  (rfl)
 
 /-- The point of a section is its underlying morphism. -/
 @[simp]
 theorem unitHomMulEquiv_apply_val (P : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
-    (unitHomMulEquiv A P).val = P.left := by
-  simp [unitHomMulEquiv_apply, overHomEquiv_apply_val]
+    (unitHomMulEquiv A P).val = P.left :=
+  unitHomEquiv_apply_val P
 
 /-- The section of a point has the point as underlying morphism. -/
 @[simp]
 theorem unitHomMulEquiv_symm_apply_left (p : Points (R := k) A.hom) :
-    ((unitHomMulEquiv A).symm p).left = p.val := by
-  rw [← unitHomMulEquiv_apply_val, MulEquiv.apply_symm_apply]
+    ((unitHomMulEquiv A).symm p).left = p.val :=
+  unitHomEquiv_symm_apply_left p
 
 /-- Left multiplication by a section `Q` moves a point `p` to `Q * p`. -/
 theorem val_comp_mulLeft_left (Q : 𝟙_ (Over (Spec (.of k))) ⟶ A)
@@ -72,7 +78,7 @@ theorem val_comp_mulLeft_left (Q : 𝟙_ (Over (Spec (.of k))) ⟶ A)
     p.val ≫ (TauCeti.MonObj.mulLeft Q).left = (unitHomMulEquiv A Q * p).val := by
   obtain ⟨P, rfl⟩ := (overHomEquiv k A).surjective p
   rw [← map_val _ (Over.w (TauCeti.MonObj.mulLeft Q)), ← overHomEquiv_comp,
-    TauCeti.MonObj.comp_mulLeft, overHomEquiv_mul, unitHomMulEquiv_apply,
+    TauCeti.MonObj.comp_mulLeft, overHomEquiv_mul, coe_unitHomMulEquiv, unitHomEquiv_apply,
     CartesianMonoidalCategory.toUnit_unique (CartesianMonoidalCategory.toUnit _)
       (CartesianMonoidalCategory.toUnit _)]
 

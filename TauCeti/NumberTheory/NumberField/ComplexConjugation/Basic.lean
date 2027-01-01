@@ -53,6 +53,10 @@ there is no residue field, and no congruence `σ x ≡ x ^ q`.
   `TauCeti.NumberField.complexConjugationAt_restrictNormal_eq_one_of_isReal`: restriction to an
   intermediate field, in both branches. The restriction is the conjugation at the induced place
   when that place stays complex, and is trivial when the induced place is real.
+* `NumberField.ComplexEmbedding.IsConj.zpowers_eq_stabilizer_mk`: the complex conjugation of an
+  embedding generates the stabilizer of its place.
+* `NumberField.ComplexEmbedding.isConj_restrictScalars_iff`: being a complex conjugation does not
+  depend on the base field.
 * `TauCeti.NumberField.isTotallyComplex_fixedField_of_complexConjugationAt_notMem`: the fixed field
   of a subgroup of the Galois group of a totally complex field, containing no complex
   conjugation, is totally complex.
@@ -250,6 +254,15 @@ theorem isTotallyComplex_fixedField_of_complexConjugationAt_notMem [NumberField 
 
 end Tower
 
+/-- In a tower `F ⊆ K ⊆ Ω`, an automorphism of `Ω/K` is the complex conjugation of an embedding
+exactly when it is so as an automorphism of `Ω/F`. -/
+@[simp]
+theorem _root_.NumberField.ComplexEmbedding.isConj_restrictScalars_iff
+    {F K Ω : Type*} [Field F] [Field K] [Field Ω] [Algebra F K] [Algebra K Ω] [Algebra F Ω]
+    [IsScalarTower F K Ω] {ι : Ω →+* ℂ} {τ : Gal(Ω/K)} :
+    ComplexEmbedding.IsConj ι (τ.restrictScalars F) ↔ ComplexEmbedding.IsConj ι τ := by
+  simp [ComplexEmbedding.IsConj, RingHom.ext_iff]
+
 /-- **A complex conjugation does not fix a totally complex subfield.** In a tower `F ⊆ K ⊆ Ω` with
 `K` totally complex, a complex conjugation in `Gal(Ω/F)` does not come from `Gal(Ω/K)`. -/
 theorem _root_.NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsHom
@@ -258,14 +271,24 @@ theorem _root_.NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsH
     (hc : ComplexEmbedding.IsConj ι c) :
     c ∉ (AlgEquiv.restrictScalarsHom F : Gal(Ω/K) →* Gal(Ω/F)).range := by
   rintro ⟨τ, rfl⟩
-  -- `τ` and its restriction of scalars are the same ring automorphism of `Ω`
-  have hτ : ComplexEmbedding.IsConj ι τ := RingHom.ext fun x ↦ by
-    simpa using RingHom.congr_fun hc x
-  exact not_isReal_iff_isComplex.2 (IsTotallyComplex.isComplex _) (isReal_mk_iff.2 hτ.isReal_comp)
+  rw [AlgEquiv.restrictScalarsHom_apply, ComplexEmbedding.isConj_restrictScalars_iff] at hc
+  exact not_isReal_iff_isComplex.2 (IsTotallyComplex.isComplex _) (isReal_mk_iff.2 hc.isReal_comp)
 
 end TauCeti.NumberField
 
 namespace NumberField.ComplexEmbedding
+
+/-- The complex conjugation of an embedding `φ` generates the stabilizer of the place of `φ`. -/
+theorem IsConj.zpowers_eq_stabilizer_mk {k K : Type*} [Field k] [Field K] [Algebra k K]
+    {φ : K →+* ℂ} {σ : Gal(K/k)} (h : IsConj φ σ) :
+    Subgroup.zpowers σ = MulAction.stabilizer Gal(K/k) (InfinitePlace.mk φ) := by
+  refine le_antisymm (Subgroup.zpowers_le.2 ?_) fun g hg ↦ ?_
+  · rw [← SetLike.mem_coe, h.coe_stabilizer_mk]
+    simp
+  · rw [← SetLike.mem_coe, h.coe_stabilizer_mk] at hg
+    obtain rfl | rfl := hg
+    · exact one_mem _
+    · exact Subgroup.mem_zpowers _
 
 /-- If `σ` is the conjugation under the complex embedding `φ`, then `φ` sends `x * σ x` to the
 squared absolute value `‖φ x‖ ^ 2`. -/

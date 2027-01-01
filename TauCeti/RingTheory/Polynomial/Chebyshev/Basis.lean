@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import Mathlib.LinearAlgebra.Basis.Defs
 import Mathlib.LinearAlgebra.Basis.Basic
@@ -31,8 +32,8 @@ two-dimensional representation.
 ## Main declarations
 
 * `Polynomial.Chebyshev.chebyshevTBasis`: the basis `n ↦ T R n` of `R[X]`;
-* `Polynomial.Chebyshev.monic_S_natCast`, `Polynomial.Chebyshev.degree_S_natCast`: the polynomial
-  `S R n` is monic of degree `n`;
+* `Polynomial.Chebyshev.isMonicOfDegree_S_natCast`, `Polynomial.Chebyshev.monic_S_natCast`,
+  `Polynomial.Chebyshev.degree_S_natCast`: the polynomial `S R n` is monic of degree `n`;
 * `Polynomial.Chebyshev.chebyshevSBasis`: the basis `n ↦ S R n` of `R[X]`;
 * `Polynomial.Chebyshev.aeval_S_natCast_of_mul_eq_add`: a sequence in an algebra with the recursion
   above consists of the values of the polynomials `S R n`;
@@ -69,7 +70,8 @@ section SecondKind
 
 variable (R : Type*) [CommRing R]
 
-private theorem isMonicOfDegree_S [Nontrivial R] (n : ℕ) : IsMonicOfDegree (S R n) n := by
+/-- The polynomial `S R n` is monic of degree `n` for every natural number `n`. -/
+theorem isMonicOfDegree_S_natCast [Nontrivial R] (n : ℕ) : IsMonicOfDegree (S R n) n := by
   obtain rfl | hn := eq_or_ne n 0
   · simp
   · rw [← dickson_two_one_eq_chebyshev_S]
@@ -79,12 +81,12 @@ private theorem isMonicOfDegree_S [Nontrivial R] (n : ℕ) : IsMonicOfDegree (S 
 @[simp]
 theorem monic_S_natCast (n : ℕ) : (S R n).Monic := by
   nontriviality R
-  exact (isMonicOfDegree_S R n).monic
+  exact (isMonicOfDegree_S_natCast R n).monic
 
 /-- The polynomial `S R n` has degree `n` for every natural number `n`. -/
 @[simp]
 theorem natDegree_S_natCast [Nontrivial R] (n : ℕ) : (S R n).natDegree = n :=
-  (isMonicOfDegree_S R n).natDegree_eq
+  (isMonicOfDegree_S_natCast R n).natDegree_eq
 
 /-- The polynomial `S R n` has degree `n` for every natural number `n`. -/
 @[simp]
