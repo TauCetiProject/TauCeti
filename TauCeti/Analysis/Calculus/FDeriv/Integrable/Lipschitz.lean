@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Const
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.Calculus.LineDeriv.DifferenceQuotient
 
 /-!
 # Integrals of derivatives of Lipschitz functions applied to vector fields
@@ -88,19 +89,6 @@ open Metric
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {u η : E → ℝ} {C D : ℝ≥0}
 
-/-- Difference quotients along a line of a Lipschitz function are uniformly bounded. -/
-theorem norm_inv_mul_sub_add_smul_le (hu : LipschitzWith C u) (t : ℝ) (x v : E) :
-    ‖t⁻¹ * (u (x + t • v) - u x)‖ ≤ C * ‖v‖ := by
-  rcases eq_or_ne t 0 with rfl | ht
-  · rw [inv_zero, zero_mul, norm_zero]
-    positivity
-  have ht' : ‖t‖ ≠ 0 := norm_ne_zero_iff.2 ht
-  have h := hu.dist_le_mul (x + t • v) x
-  rw [dist_eq_norm, dist_eq_norm, add_sub_cancel_left, norm_smul] at h
-  rw [norm_mul, norm_inv]
-  calc ‖t‖⁻¹ * ‖u (x + t • v) - u x‖ ≤ ‖t‖⁻¹ * (C * (‖t‖ * ‖v‖)) := by gcongr
-    _ = C * ‖v‖ := by field_simp
-
 /-- A difference of a function under a translation by `t • v` with `t ∈ (0, 1]` vanishes outside
 the closed `‖v‖`-thickening of its support. -/
 theorem _root_.TauCeti.sub_add_smul_eq_zero_of_notMem_cthickening {M : Type*} [AddGroup M]
@@ -116,15 +104,6 @@ theorem _root_.TauCeti.sub_add_smul_eq_zero_of_notMem_cthickening {M : Type*} [A
     rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg ht.1.le]
     exact mul_le_of_le_one_left (norm_nonneg v) ht.2
   rw [h1, h2, sub_self]
-
-/-- The forward difference quotients along `v` of a function differentiable at `x` converge to
-its derivative at `x` in the direction `v`. -/
-theorem _root_.DifferentiableAt.tendsto_inv_mul_sub_add_smul {f : E → ℝ} {x : E}
-    (hf : DifferentiableAt ℝ f x) (v : E) :
-    Tendsto (fun t : ℝ ↦ t⁻¹ * (f (x + t • v) - f x)) (𝓝[>] 0) (𝓝 (fderiv ℝ f x v)) := by
-  have h : HasDerivAt (fun t : ℝ ↦ f (x + t • v)) (fderiv ℝ f x v) 0 :=
-    hf.hasFDerivAt.hasLineDerivAt v
-  simpa using h.tendsto_slope_zero_right
 
 /-- The product of the directional derivatives of two Lipschitz functions, one of them compactly
 supported, is integrable. -/
@@ -180,6 +159,7 @@ theorem tendsto_integral_inv_mul_sub_mul_inv_mul_sub [FiniteDimensional ℝ E] [
     exact ContinuousOn.integrableOn_compact hK continuousOn_const
   · filter_upwards [hηL.ae_differentiableAt (μ := μ), huL.ae_differentiableAt (μ := μ)] with
       x hxη hxu
-    exact (hxη.tendsto_inv_mul_sub_add_smul v).mul (hxu.tendsto_inv_mul_sub_add_smul v)
+    exact ((hxη.hasFDerivAt.hasLineDerivAt v).tendsto_slope_zero_right).mul
+      ((hxu.hasFDerivAt.hasLineDerivAt v).tendsto_slope_zero_right)
 
 end LipschitzWith

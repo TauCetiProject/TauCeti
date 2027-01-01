@@ -19,10 +19,10 @@ import TauCeti.Topology.MetricSpace.Thickening
 
 Distance to a convex set is a convex function. Its epigraph describes the closed parallel
 sets with a variable radius, so convexity allows Prékopa–Leindler to be applied to their masses.
+No closedness, completeness or existence of a nearest point is required.
 
 The distance to the complement of a convex set is concave on that set
 (`Convex.concaveOn_infDist_compl`); no openness is required.
-No closedness, completeness or existence of a nearest point is required.
 
 Every ball about a point outside the closure of a convex set contains points whose distance to the
 set exceeds the radius of the ball. Equivalently, a point lies in the closure of a convex set as
