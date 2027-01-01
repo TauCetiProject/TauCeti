@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.Analysis.Normed.Operator.Prod
 public import TauCeti.Analysis.Sobolev.Conformal
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Calculus.IteratedFDeriv.ContinuousLinearMapInverse
 import TauCeti.Analysis.Sobolev.Conformal.Compact
 import TauCeti.Analysis.Sobolev.Conformal.JetComparison
 import TauCeti.Analysis.Sobolev.Conformal.WeakJet
@@ -32,7 +33,11 @@ of `V` and an operator `D` on sections of `W` satisfy `D ∘ Φ = Φ ∘ D' + C`
 operator `C` whose coefficients vanish at the ideal boundary of `U`, then `C` is compact by
 Rellich's theorem, so `D` is Fredholm when `D'` is, with the same index
 (`TauCeti.ConformalSobolev.isFredholm_and_index_eq_of_frame`). For two Cauchy–Riemann operators
-`∂s + J ∂t` and `∂s + J' ∂t` such a `Φ` is any family with `J Φ = Φ J'`.
+`∂s + J ∂t` and `∂s + J' ∂t` a family with `J Φ = Φ J'` matches the principal parts. The theorem
+applies to it if moreover `Φ`, `Φ⁻¹` and `ρ^(-1/2) dΦ` are bounded and the remaining coefficients
+of `C`, which include `ρ^(-1/2) (∂s Φ + J ∂t Φ)`, tend to zero at the ideal boundary. If `Φ` tends
+to a multiple of the identity and `ρ^(-1/2) dΦ` to zero, this holds for operators whose coefficients
+approach each other (`TauCeti.ConformalSobolev.tendsto_comp_frameJetCoeff_sub`).
 
 The family `Φ` is only `C¹`, so it does not preserve the `C²` test sections that define `W^{1,2}_0`.
 The product of `Φ` with a test section is a `C¹` section of compact support, which lies in
@@ -56,8 +61,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set
-open scoped ENNReal
+open Filter MeasureTheory Set
+open scoped ENNReal Topology
 
 namespace TauCeti.ConformalSobolev
 
@@ -139,6 +144,52 @@ theorem norm_frameJetCoeff_le (ρ : ℝ × ℝ → ℝ) (Φ : ℝ × ℝ → V �
     ((ContinuousLinearMap.opNorm_smul_le (√(ρ z))⁻¹ (fderiv ℝ Φ z)).trans_eq ?_) _
   rw [norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
 
+/-- **Coefficient fields in a frame asymptotic to a multiple of the identity.** If two bounded
+coefficient fields `M` and `M'` approach each other along a filter, and `Φ` tends to `c • id` with
+derivative tending to zero in the metric, then `M ∘ Φ - Φ ∘ M'` tends to zero. Along the filter of
+the ideal boundary this is the decay hypothesis of
+`TauCeti.ConformalSobolev.isFredholm_and_index_eq_of_frame`. -/
+theorem tendsto_comp_frameJetCoeff_sub {l : Filter (ℝ × ℝ)} {M M' : ℝ × ℝ → V × V × V →L[ℝ] V}
+    {Φ : ℝ × ℝ → V →L[ℝ] V} {c C : ℝ} (hM' : ∀ᶠ z in l, ‖M' z‖ ≤ C)
+    (hM : Tendsto (fun z ↦ M z - M' z) l (𝓝 0))
+    (hΦ : Tendsto Φ l (𝓝 (c • ContinuousLinearMap.id ℝ V)))
+    (hdΦ : Tendsto (fun z ↦ (√(ρ z))⁻¹ * ‖fderiv ℝ Φ z‖) l (𝓝 0)) :
+    Tendsto (fun z ↦ (M z).comp (frameJetCoeff ρ Φ z) - (Φ z).comp (M' z)) l (𝓝 0) := by
+  -- Write `Φ = c + Ψ`. The coefficient field of `Ψ` tends to zero.
+  set Ψ : ℝ × ℝ → V →L[ℝ] V := fun z ↦ Φ z - c • ContinuousLinearMap.id ℝ V
+  set N := frameJetCoeff ρ Ψ
+  have hΨ : Tendsto Ψ l (𝓝 0) := by
+    simpa [Ψ] using hΦ.sub_const (c • ContinuousLinearMap.id ℝ V)
+  have hdΨ (z : ℝ × ℝ) : fderiv ℝ Ψ z = fderiv ℝ Φ z := fderiv_sub_const _
+  have hN : Tendsto N l (𝓝 0) :=
+    squeeze_zero_norm (fun z ↦ (norm_frameJetCoeff_le ρ Ψ z).trans_eq (by rw [hdΨ]))
+      (by simpa using hΨ.norm.add hdΦ)
+  have hΦN (z : ℝ × ℝ) : frameJetCoeff ρ Φ z =
+      N z + c • ContinuousLinearMap.id ℝ (V × V × V) := by
+    refine ContinuousLinearMap.ext fun x ↦ ?_
+    simp only [N, frameJetCoeff_apply, hdΨ, Ψ, sub_apply, add_apply,
+      smul_apply, ContinuousLinearMap.id_apply]
+    refine Prod.ext ?_ (Prod.ext ?_ ?_) <;>
+      simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd] <;> module
+  have hsplit (z : ℝ × ℝ) : (M z).comp (frameJetCoeff ρ Φ z) - (Φ z).comp (M' z) =
+      (M z - M' z).comp (N z) + c • (M z - M' z) + (M' z).comp (N z) - (Ψ z).comp (M' z) := by
+    refine ContinuousLinearMap.ext fun x ↦ ?_
+    rw [hΦN]
+    simp only [Ψ, sub_apply, add_apply, ContinuousLinearMap.comp_apply,
+      smul_apply, ContinuousLinearMap.id_apply, map_add, map_smul]
+    module
+  refine squeeze_zero_norm' (a := fun z ↦ ‖M z - M' z‖ * ‖N z‖ + ‖c‖ * ‖M z - M' z‖ +
+    C * ‖N z‖ + ‖Ψ z‖ * C) (hM'.mono fun z hz ↦ ?_) ?_
+  · rw [hsplit]
+    refine (norm_sub_le _ _).trans (add_le_add (norm_add₃_le.trans (add_le_add (add_le_add
+      (ContinuousLinearMap.opNorm_comp_le _ _) (ContinuousLinearMap.opNorm_smul_le _ _)) ?_)) ?_)
+    · exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+        (mul_le_mul_of_nonneg_right hz (norm_nonneg _))
+    · exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+        (mul_le_mul_of_nonneg_left hz (norm_nonneg _))
+  · simpa using (((hM.norm.mul hN.norm).add (hM.norm.const_mul ‖c‖)).add
+      (hN.norm.const_mul C)).add (hΨ.norm.mul_const C)
+
 /-- The coefficient field of multiplication by a `C¹` family with `‖Φ‖ ≤ B` and `‖dΦ‖ ≤ B' √ρ` on
 `U` is essentially bounded on `U`. -/
 theorem memLp_frameJetCoeff (hρ : IsWeight U ρ) (hΦ : ContDiffOn ℝ 1 Φ U) {B B' : ℝ}
@@ -218,23 +269,6 @@ theorem jetOperator_frameJetCoeff_mem_H1 [CompleteSpace W] (hρ : IsWeight U ρ)
   obtain ⟨ξ, hξ, hg⟩ := mem_jetSubmodule_iff.1 hg
   exact jetOperator_frameJetCoeff_mem_H1_of_testSection hρ hΦ hΦB hdΦB hξ hg
 
-/-- The pointwise inverse of a `C¹` family of invertible maps with `‖Φ⁻¹‖ ≤ D` and
-`‖dΦ‖ ≤ B' √ρ` has derivative bounded by `D B' D √ρ`, since `dΦ⁻¹ = -Φ⁻¹ (dΦ) Φ⁻¹`. -/
-private theorem norm_fderiv_inverse_le [CompleteSpace V] {z : ℝ × ℝ} (hΦ : DifferentiableAt ℝ Φ z)
-    (hΦi : (Φ z).IsInvertible) {B' D : ℝ} (hdΦB : ‖fderiv ℝ Φ z‖ ≤ B' * √(ρ z))
-    (hΨB : ‖(Φ z).inverse‖ ≤ D) :
-    ‖fderiv ℝ (fun w ↦ (Φ w).inverse) z‖ ≤ D * B' * D * √(ρ z) := by
-  have hD : 0 ≤ D := (norm_nonneg (Φ z).inverse).trans hΨB
-  have hB' : 0 ≤ B' * √(ρ z) := (norm_nonneg (fderiv ℝ Φ z)).trans hdΦB
-  rw [show D * B' * D * √(ρ z) = D * (B' * √(ρ z)) * D by ring]
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  rw [hΦ.fderiv_clm_inverse hΦi v, norm_neg]
-  have h := ((fderiv ℝ Φ z).le_opNorm v).trans
-    (mul_le_mul_of_nonneg_right hdΦB (norm_nonneg v))
-  exact ((ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul hΨB
-    ((ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul h hΨB (norm_nonneg _)
-      (by positivity))) (norm_nonneg _) hD)).trans_eq (by ring)
-
 /-- Multiplication by a `C¹` family and then by its pointwise inverse is the identity of
 `L²` jets. -/
 private theorem jetOperator_frameJetCoeff_comp_eq_id {Ψ : ℝ × ℝ → W →L[ℝ] V} (hρ : IsWeight U ρ)
@@ -266,9 +300,16 @@ theorem exists_frameEquiv [CompleteSpace V] [CompleteSpace W] (hρ : IsWeight U 
     ∃ e : H1 V U ρ ≃L[ℝ] H1 W U ρ, ∀ x, (e x : Lp (W × W × W) 2 (volume.restrict U)) =
       jetOperator 2 (volume.restrict U) (frameJetCoeff ρ Φ) x := by
   have hΨ : ContDiffOn ℝ 1 (fun z ↦ (Φ z).inverse) U := hΦ.clm_inverse hΦi
-  have hdΨB (z : ℝ × ℝ) (hz : z ∈ U) := norm_fderiv_inverse_le (ρ := ρ)
-    ((hΦ.contDiffAt (hρ.isOpen.mem_nhds hz)).differentiableAt one_ne_zero) (hΦi z hz) (hdΦB z hz)
-    (hΨB z hz)
+  have hdΨB (z : ℝ × ℝ) (hz : z ∈ U) :
+      ‖fderiv ℝ (fun w ↦ (Φ w).inverse) z‖ ≤ D * B' * D * √(ρ z) := by
+    have hD : 0 ≤ D := (norm_nonneg _).trans (hΨB z hz)
+    have hB : 0 ≤ B' * √(ρ z) := (norm_nonneg (fderiv ℝ Φ z)).trans (hdΦB z hz)
+    refine (((hΦ.contDiffAt (hρ.isOpen.mem_nhds hz)).differentiableAt
+      one_ne_zero).norm_fderiv_clm_inverse_le (hΦi z hz)).trans ?_
+    calc _ ≤ D * (B' * √(ρ z)) * D := by
+          gcongr
+          exacts [hΨB z hz, hdΦB z hz, hΨB z hz]
+      _ = D * B' * D * √(ρ z) := by ring
   have hN := memLp_frameJetCoeff hρ hΦ hΦB hdΦB
   have hN' := memLp_frameJetCoeff hρ hΨ hΨB hdΨB
   refine ⟨ContinuousLinearEquiv.ofContinuousLinearMap

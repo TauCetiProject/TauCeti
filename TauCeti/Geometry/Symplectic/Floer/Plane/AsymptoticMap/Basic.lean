@@ -77,40 +77,6 @@ namespace TauCeti.Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-! ### Limits at infinity, read in the end lift -/
-
-/-- **Limits at infinity are read in the end lift.** A function on the plane converges at infinity
-if its reading in the end lift of the positive plane converges as `s → ∞` and `t → t₀`, for every
-`t₀ ∈ [0, 1]`. -/
-theorem PSSPlane.tendsto_cocompact_of_forall_tendsto_comp_realChart {X : Type*} {f : ℝ × ℝ → X}
-    {l : Filter X} (h : ∀ t ∈ Icc (0 : ℝ) 1,
-      Tendsto (f ∘ realChart positive.cylindricalEndLift) (atTop ×ˢ 𝓝 t) l) :
-    Tendsto f (cocompact (ℝ × ℝ)) l := by
-  refine fun S hS ↦ mem_map.2 ?_
-  obtain ⟨A, hA, B, hB, hAB⟩ := mem_prod_iff.1
-    (isCompact_Icc.mem_prod_nhdsSet_of_forall fun t ht ↦ h t ht hS)
-  obtain ⟨T, hT⟩ := mem_atTop_sets.1 hA
-  filter_upwards [(isCompact_setOf_norm_equivRealProdCLM_symm_le
-    (Real.exp (2 * Real.pi * T))).compl_mem_cocompact] with z hz
-  obtain ⟨ζ, hζ, hζ₂, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq (not_le.1 hz)
-  exact hAB ⟨hT ζ.1 (by simpa using hζ.le), subset_of_mem_nhdsSet hB (Ico_subset_Icc_self hζ₂)⟩
-
-/-- **Derivatives at infinity are read in the end lift.** If the derivative of a differentiable
-function on the plane, read in the end lift of the positive plane, converges to zero as `s → ∞` and
-`t → t₀`, for every `t₀ ∈ [0, 1]`, then its derivative in the cylindrical metric converges to zero
-at infinity. -/
-theorem PSSPlane.tendsto_inv_sqrt_mul_norm_fderiv_cocompact {f : ℝ × ℝ → V}
-    (hf : Differentiable ℝ f) (h : ∀ t ∈ Icc (0 : ℝ) 1,
-      Tendsto (fderiv ℝ (f ∘ realChart positive.cylindricalEndLift)) (atTop ×ˢ 𝓝 t) (𝓝 0)) :
-    Tendsto (fun z ↦ (√(cylindricalWeight z))⁻¹ * ‖fderiv ℝ f z‖) (cocompact (ℝ × ℝ)) (𝓝 0) := by
-  refine tendsto_cocompact_of_forall_tendsto_comp_realChart fun t ht ↦ ?_
-  refine squeeze_zero' (.of_forall fun ζ ↦ by rw [comp_apply]; positivity) ?_
-    (by simpa using (h t ht).norm.const_mul 2)
-  filter_upwards [tendsto_fst.eventually (eventually_ge_atTop 0)] with ζ hζ
-  have h := norm_inv_sqrt_smul_fderiv_le_two_mul_norm_fderiv_comp_realChart_cylindricalEndLift hζ
-    (hf (realChart positive.cylindricalEndLift ζ))
-  rwa [norm_smul, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _)] at h
-
 /-- The **maps of the plane asymptotic to the loop `y`**: the `C¹` maps `u` whose readings `u ∘ φ`
 in the end lift `φ(s, t) = exp (2π (s + i t))` of the positive plane converge to `y(t)` in `C¹` as
 `s → ∞`, uniformly in `t`. -/
@@ -322,7 +288,7 @@ theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {v : ι → PlaneAsymptoti
       TendstoUniformly (fun i z ↦ (v i z, (√(cylindricalWeight z))⁻¹ • fderiv ℝ (v i) z))
         (fun z ↦ (u z, (√(cylindricalWeight z))⁻¹ • fderiv ℝ u z)) l := by
   rw [nhds_induced, tendsto_comap_iff, UniformFun.tendsto_iff_tendstoUniformly]
-  rfl
+  simp only [comp_def, UniformFun.toFun_ofFun]
 
 /-! ### Contractibility -/
 

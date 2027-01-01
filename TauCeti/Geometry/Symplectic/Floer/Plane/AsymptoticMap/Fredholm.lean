@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.AsymptoticMap.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.FiniteEnergy
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Sobolev.Conformal.Frame
 import TauCeti.Analysis.Sobolev.Conformal.W1p
@@ -15,6 +16,7 @@ import TauCeti.Geometry.Symplectic.Cayley.Smooth
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
+import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
 import TauCeti.Geometry.Symplectic.Floer.Plane.Truncation
 
 /-!
@@ -371,69 +373,6 @@ end Frame
 
 /-! ### The Fredholm property and the index -/
 
-/-- A continuous map of the plane with a limit at infinity is bounded. -/
-private theorem exists_forall_norm_le_of_tendsto_cocompact {E : Type*} [NormedAddCommGroup E]
-    {f : ℝ × ℝ → E} (hf : Continuous f) {c : E} (hc : Tendsto f (cocompact (ℝ × ℝ)) (𝓝 c)) :
-    ∃ C, ∀ z, ‖f z‖ ≤ C := by
-  obtain ⟨S, hS, hSf⟩ := mem_cocompact.1
-    (hc.norm.eventually (Iic_mem_nhds (lt_add_one ‖c‖)))
-  obtain ⟨C, hC⟩ := hS.exists_bound_of_continuousOn hf.continuousOn
-  refine ⟨max C (‖c‖ + 1), fun z ↦ ?_⟩
-  by_cases hz : z ∈ S
-  · exact (hC z hz).trans (le_max_left _ _)
-  · exact (hSf hz).trans (le_max_right _ _)
-
-omit [FiniteDimensional ℝ V] in
-/-- If two coefficient fields `M` and `M'` approach each other at infinity, `M'` is bounded, and `Φ`
-tends to `2` with derivative tending to zero in the metric, then `M ∘ Φ - Φ ∘ M'` tends to zero at
-infinity. -/
-private theorem tendsto_comp_frameJetCoeff_sub {M M' : ℝ × ℝ → V × V × V →L[ℝ] V}
-    {Φ : ℝ × ℝ → V →L[ℝ] V} {C : ℝ} (hM' : ∀ z, ‖M' z‖ ≤ C)
-    (hM : Tendsto (fun z ↦ M z - M' z) (cocompact (ℝ × ℝ)) (𝓝 0))
-    (hΦ : Tendsto Φ (cocompact (ℝ × ℝ)) (𝓝 2))
-    (hdΦ : Tendsto (fun z ↦ (√(cylindricalWeight z))⁻¹ * ‖fderiv ℝ Φ z‖) (cocompact (ℝ × ℝ))
-      (𝓝 0)) :
-    Tendsto (fun z ↦ (M z).comp (frameJetCoeff cylindricalWeight Φ z) - (Φ z).comp (M' z))
-      (cocompact (ℝ × ℝ)) (𝓝 0) := by
-  -- Write `Φ = 2 + Ψ`. The coefficient field of `Ψ` tends to zero.
-  set Ψ : ℝ × ℝ → V →L[ℝ] V := fun z ↦ Φ z - 2
-  set N := frameJetCoeff cylindricalWeight Ψ
-  have hΨ : Tendsto Ψ (cocompact (ℝ × ℝ)) (𝓝 0) := by
-    simpa [Ψ] using hΦ.sub_const 2
-  have hdΨ (z : ℝ × ℝ) : fderiv ℝ Ψ z = fderiv ℝ Φ z := fderiv_sub_const _
-  have hN : Tendsto N (cocompact (ℝ × ℝ)) (𝓝 0) :=
-    squeeze_zero_norm (fun z ↦ (norm_frameJetCoeff_le cylindricalWeight Ψ z).trans_eq
-      (by rw [hdΨ])) (by simpa using hΨ.norm.add hdΦ)
-  have hΦN (z : ℝ × ℝ) : frameJetCoeff cylindricalWeight Φ z =
-      N z + (2 : ℝ) • ContinuousLinearMap.id ℝ (V × V × V) := by
-    refine ContinuousLinearMap.ext fun x ↦ ?_
-    simp only [N, frameJetCoeff_apply, hdΨ, Ψ, sub_apply, add_apply,
-      smul_apply, ContinuousLinearMap.id_apply, ContinuousLinearMap.ofNat_apply]
-    refine Prod.ext ?_ (Prod.ext ?_ ?_) <;>
-      simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd] <;> module
-  have hsplit (z : ℝ × ℝ) :
-      (M z).comp (frameJetCoeff cylindricalWeight Φ z) - (Φ z).comp (M' z) =
-        (M z - M' z).comp (N z) + (2 : ℝ) • (M z - M' z) + (M' z).comp (N z) -
-          (Ψ z).comp (M' z) := by
-    refine ContinuousLinearMap.ext fun x ↦ ?_
-    rw [hΦN]
-    simp only [Ψ, sub_apply, add_apply, ContinuousLinearMap.comp_apply,
-      smul_apply, ContinuousLinearMap.id_apply, map_add, map_smul,
-      ContinuousLinearMap.ofNat_apply]
-    module
-  refine squeeze_zero_norm (a := fun z ↦ ‖M z - M' z‖ * ‖N z‖ + 2 * ‖M z - M' z‖ + C * ‖N z‖ +
-    ‖Ψ z‖ * C) (fun z ↦ ?_) ?_
-  · rw [hsplit]
-    refine (norm_sub_le _ _).trans (add_le_add (norm_add₃_le.trans (add_le_add (add_le_add
-      (ContinuousLinearMap.opNorm_comp_le _ _) ?_) ?_)) ?_)
-    · rw [norm_smul, Real.norm_two]
-    · exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-        (mul_le_mul_of_nonneg_right (hM' z) (norm_nonneg _))
-    · exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-        (mul_le_mul_of_nonneg_left (hM' z) (norm_nonneg _))
-  · simpa using (((hM.norm.mul hN.norm).add (hM.norm.const_mul 2)).add (hN.norm.const_mul C)).add
-      (hΨ.norm.mul_const C)
-
 /-- **The Fredholm property and the index of the linearized Floer operator only depend on the
 asymptotic loop.** Let `K` be equal to `H(t) dt` beyond the height `T₀` of the end, for a
 `1`-periodic Hamiltonian `H`, and let `J(z, x)` be tamed by `ω` and equal to `J_e(t, x)` beyond `T₀`
@@ -472,29 +411,31 @@ theorem isFredholm_and_index_eq_of_isFredholm
   -- The frame, its derivative in the cylindrical metric and its inverse are bounded.
   have hρ (z : ℝ × ℝ) : 0 < √(cylindricalWeight z) :=
     Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos z (mem_univ z))
-  obtain ⟨B, hB⟩ := exists_forall_norm_le_of_tendsto_cocompact hΦ.continuous hlim
-  obtain ⟨B', hB'⟩ := exists_forall_norm_le_of_tendsto_cocompact
-    ((continuous_cylindricalWeight.sqrt.inv₀ fun z ↦ (hρ z).ne').mul
-      (hΦ.continuous_fderiv one_ne_zero).norm) hdlim
+  obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.1
+    (hΦ.continuous.isBounded_range_iff_isBigO.2 (hlim.isBigO_one ℝ))
+  obtain ⟨B', hB'⟩ := isBounded_iff_forall_norm_le.1
+    (((continuous_cylindricalWeight.sqrt.inv₀ fun z ↦ (hρ z).ne').mul
+      (hΦ.continuous_fderiv one_ne_zero).norm).isBounded_range_iff_isBigO.2 (hdlim.isBigO_one ℝ))
   have hinv {L : V →L[ℝ] V} (hL : L.IsInvertible) : ContinuousAt ContinuousLinearMap.inverse L :=
     (hL.contDiffAt_map_inverse (n := 0)).continuousAt
-  have h2 : (2 : V →L[ℝ] V).IsInvertible :=
+  have h2 : (2 : V →L[ℝ] V) = (2 : ℝ) • ContinuousLinearMap.id ℝ V := by ext; simp [two_smul]
+  have h2i : (2 : V →L[ℝ] V).IsInvertible :=
     ⟨ContinuousLinearEquiv.smulLeft (Units.mk0 (2 : ℝ) two_ne_zero), by ext; simp [two_smul]⟩
-  obtain ⟨D, hD⟩ := exists_forall_norm_le_of_tendsto_cocompact
-    (f := fun z ↦ (frame J u w z).inverse)
-    (continuous_iff_continuousAt.2 fun z ↦ (hinv (hΦi z)).comp hΦ.continuous.continuousAt)
-    ((hinv h2).tendsto.comp hlim)
+  have hΨ : Continuous fun z ↦ (frame J u w z).inverse :=
+    continuous_iff_continuousAt.2 fun z ↦ (hinv (hΦi z)).comp hΦ.continuous.continuousAt
+  obtain ⟨D, hD⟩ := isBounded_iff_forall_norm_le.1
+    (hΨ.isBounded_range_iff_isBigO.2 (((hinv h2i).tendsto.comp hlim).isBigO_one ℝ))
   obtain ⟨R, hR⟩ := w.exists_forall_norm_le
   obtain ⟨C, hC⟩ := exists_forall_norm_coeff_le_and_sub_le (ω := ω) hKH hH hJeq hKs hKt hJ R
-  have hzero := tendsto_comp_frameJetCoeff_sub (fun z ↦ (hC w w z (hR z) (hR z)).1)
-    (tendsto_coeff_sub_cocompact (ω := ω) hKH hH hJeq hKs hKt hJ u w) hlim hdlim
+  have hzero := tendsto_comp_frameJetCoeff_sub (.of_forall fun z ↦ (hC w w z (hR z) (hR z)).1)
+    (tendsto_coeff_sub_cocompact (ω := ω) hKH hH hJeq hKs hKt hJ u w) (h2 ▸ hlim) hdlim
   simp only [SymplecticForm.floerConformalSobolevOperator_def] at hw ⊢
   refine isFredholm_and_index_eq_of_frame isWeight_cylindricalWeight hΦ.contDiffOn
-    (fun z _ ↦ hΦi z) (fun z _ ↦ hB z) (B' := B') (fun z _ ↦ ?_)
-    (fun z _ ↦ hD z) (memLp_floerConformalJetCoeff hKH hH hJeq hKs hKt hJ u)
+    (fun z _ ↦ hΦi z) (fun z _ ↦ hB _ (mem_range_self z)) (B' := B') (fun z _ ↦ ?_)
+    (fun z _ ↦ hD _ (mem_range_self z)) (memLp_floerConformalJetCoeff hKH hH hJeq hKs hKt hJ u)
     (memLp_floerConformalJetCoeff hKH hH hJeq hKs hKt hJ w) (fun z _ a b ↦ ?_) (fun ε hε ↦ ?_) hw
   · have h : (√(cylindricalWeight z))⁻¹ * ‖fderiv ℝ (frame J u w) z‖ ≤ B' :=
-      (le_abs_self _).trans (hB' z)
+      (le_abs_self _).trans (hB' _ (mem_range_self z))
     rwa [inv_mul_le_iff₀ (hρ z), mul_comm] at h
   · simp only [SymplecticForm.floerConformalJetCoeff_apply, map_zero, smul_zero, add_zero, map_add]
     exact congrArg _ (apply_frame u w z b)
