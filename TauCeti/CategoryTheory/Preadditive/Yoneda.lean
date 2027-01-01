@@ -87,6 +87,8 @@ which is moreover additive.
 * `CategoryTheory.exact_preadditiveYoneda_map_iff`: exactness at a representable functor, for a
   sequence with zero composite.
 * `CategoryTheory.preservesLimitsOfShape_preadditiveYoneda`: the embedding preserves small limits.
+* `CategoryTheory.preservesLimitsOfSize_preadditiveCoyoneda_obj`: the functor `(X, -)` with values
+  in abelian groups preserves limits of every size.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_zero` and
   `CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_zero`: the corepresentation and its
   inverse preserve zero.
@@ -101,7 +103,7 @@ which is moreover additive.
 
 public section
 
-universe t v u u'
+universe a b t v u u'
 
 open Opposite CategoryTheory.Limits
 
@@ -401,6 +403,20 @@ instance preservesLimitsOfShape_preadditiveYoneda (J : Type*) [Category* J] [Sma
     infer_instance
   exact preservesLimitsOfShape_of_reflects_of_preserves _
     ((Functor.whiskeringRight Cᵒᵖ AddCommGrpCat (Type v)).obj (forget AddCommGrpCat))
+
+/-- The functor `(X, -)` into abelian groups preserves limits of every size. Mathlib's
+`CategoryTheory.preservesLimits_preadditiveCoyoneda_obj` is the case of limits in the universe of
+the morphisms of `C`. -/
+instance preservesLimitsOfSize_preadditiveCoyoneda_obj (X : Cᵒᵖ) :
+    PreservesLimitsOfSize.{a, b} (preadditiveCoyoneda.obj X) := by
+  -- Forgetting the group structure of the values gives the coyoneda functor of `X`, and the
+  -- forgetful functor reflects limits.
+  have h : preadditiveCoyoneda.obj X ⋙ forget AddCommGrpCat = coyoneda.obj X :=
+    congrArg (fun G ↦ G.obj X) whiskering_preadditiveCoyoneda
+  have : PreservesLimitsOfSize.{a, b} (preadditiveCoyoneda.obj X ⋙ forget AddCommGrpCat) := by
+    rw [h]
+    infer_instance
+  exact preservesLimits_of_reflects_of_preserves _ (forget AddCommGrpCat)
 
 namespace Functor.CorepresentableBy
 
