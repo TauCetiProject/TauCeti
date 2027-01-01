@@ -7,13 +7,16 @@ module
 
 public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.RepresentationTheory.Rep.Res
+public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Underlying module complexes of representations
 
 An element of a monoid acts degreewise on the underlying module complex of a complex of
 representations. The differentials are intertwining maps, so these actions are chain maps.
-For a noncommutative monoid they need not be morphisms of representations.
+For a noncommutative monoid they need not be morphisms of representations. On homology they induce
+the action on the homology of the complex of representations
+(`HomologicalComplex.homologyMap_repTranslation_comp_mapHomologicalComplexCompHomologyFunctorIso`).
 
 Restriction of a representation changes only its action. The isomorphism
 `HomologicalComplex.repResForget₂Iso` identifies the underlying module complexes before
@@ -68,6 +71,28 @@ theorem repTranslation_naturality {D : HomologicalComplex (Rep.{w} k G) c}
         D.repTranslation g := by
   ext n : 1
   exact ModuleCat.hom_ext ((φ.f n).hom.isIntertwining' g)
+
+/-- **Translation induces the action on homology.** The homology of a complex `C` of
+representations is a representation, whose underlying module is the homology of the underlying
+complex of modules. Under this identification the action of `g` is the map induced by the
+degreewise translation by `g`. -/
+@[reassoc]
+theorem homologyMap_repTranslation_comp_mapHomologicalComplexCompHomologyFunctorIso
+    (g : G) (i : ι) :
+    homologyMap (C.repTranslation g) i ≫ ((forget₂ (Rep.{w} k G)
+        (ModuleCat k)).mapHomologicalComplexCompHomologyFunctorIso c i).hom.app C =
+      ((forget₂ (Rep.{w} k G)
+        (ModuleCat k)).mapHomologicalComplexCompHomologyFunctorIso c i).hom.app C ≫
+        ModuleCat.ofHom ((C.homology i).ρ g) := by
+  let τ : forget₂ (Rep.{w} k G) (ModuleCat k) ⟶ forget₂ (Rep.{w} k G) (ModuleCat k) :=
+    { app A := ModuleCat.ofHom (A.ρ g)
+      naturality _ _ f := ModuleCat.hom_ext (f.hom.isIntertwining' g).symm }
+  have h := NatTrans.app_homology_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app c i τ C
+  have hτ : (NatTrans.mapHomologicalComplex τ c).app C = C.repTranslation g := by
+    ext n : 1
+    simp [τ]
+  rw [hτ, ← Iso.app_inv, Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp] at h
+  exact h.symm
 
 section Restriction
 

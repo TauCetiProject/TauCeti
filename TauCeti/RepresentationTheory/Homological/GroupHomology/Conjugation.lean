@@ -31,7 +31,9 @@ For a normal subgroup `N`, conjugation preserves `N`, so every `g ∈ G` acts on
 `TauCeti.groupHomology.conjNormalMap N A g n` is the map induced by `n ↦ g n g⁻¹` on `N` and by
 `A.ρ g` on coefficients, and `TauCeti.groupHomology.conjNormalRepresentation N A n` makes
 `Hₙ(N, A)` a representation of `G` on which `N` acts trivially
-(`TauCeti.groupHomology.conjNormalMap_eq_id_of_mem`). The action of `g` is the
+(`TauCeti.groupHomology.conjNormalMap_eq_id_of_mem`), hence a representation of `G ⧸ N`
+(`TauCeti.groupHomology.quotientConjNormalRepresentation`), naturally in `A`
+(`TauCeti.groupHomology.quotientConjNormalFunctor`). The action of `g` is the
 conjugation-corestriction map from `N` to itself for the element `g⁻¹`
 (`TauCeti.groupHomology.conjNormalMap_eq_conjCores`). Corestriction to `Hₙ(G, A)` is invariant
 under this action (`TauCeti.groupHomology.conjNormalMap_comp_map_subtype`), so it factors through
@@ -331,6 +333,15 @@ theorem conjNormalCoeff_hom_apply (g : G) (a : A) :
     (conjNormalCoeff N A g).hom a = A.ρ g a :=
   (rfl)
 
+variable {N} in
+/-- The coefficient morphisms of conjugation by `g` are natural in the representation. -/
+@[reassoc]
+theorem conjNormalCoeff_naturality {X Y : Rep.{w} k G} (f : X ⟶ Y) (g : G) :
+    conjNormalCoeff N X g ≫ (resFunctor _).map ((resFunctor N.subtype).map f) =
+      (resFunctor N.subtype).map f ≫ conjNormalCoeff N Y g := by
+  ext a
+  exact hom_comm_apply f g a
+
 end Coefficients
 
 variable {k G : Type u} [CommRing k] [Group G] (N : Subgroup G) [N.Normal] (A : Rep k G)
@@ -423,13 +434,14 @@ theorem conjNormalMap_comp_map_subtype (g : G) (n : ℕ) :
     conjNormalCoeff_hom_toLinearMap, inv_inv, Representation.IntertwiningMap.toLinearMap_id,
     LinearMap.id_comp, LinearMap.comp_id]
 
-variable {N} in
-/-- The coefficient morphisms of conjugation by `g` are natural in the representation. -/
-private theorem conjNormalCoeff_naturality {X Y : Rep k G} (f : X ⟶ Y) (g : G) :
-    conjNormalCoeff N X g ≫ (resFunctor _).map ((resFunctor N.subtype).map f) =
-      (resFunctor N.subtype).map f ≫ conjNormalCoeff N Y g := by
-  ext a
-  exact hom_comm_apply f g a
+variable {A} in
+/-- The action of `g` on `Hₙ(N, A)` is natural in the representation `A`. -/
+@[reassoc]
+theorem conjNormalMap_naturality {B : Rep k G} (f : A ⟶ B) (g : G) (n : ℕ) :
+    conjNormalMap N A g n ≫ map (MonoidHom.id N) ((resFunctor N.subtype).map f) n =
+      map (MonoidHom.id N) ((resFunctor N.subtype).map f) n ≫ conjNormalMap N B g n := by
+  rw [conjNormalMap_def, conjNormalMap_def, ← map_comp, ← map_comp]
+  exact map_congr rfl (congrArg (·.hom.toLinearMap) (conjNormalCoeff_naturality (N := N) f g)) n
 
 /-- The coefficient morphisms of conjugation by `g`, as a morphism from the restriction of a short
 complex to `N` to its pullback along `n ↦ g n g⁻¹`. -/
@@ -465,6 +477,56 @@ noncomputable def conjNormalRepresentation (n : ℕ) :
 theorem conjNormalRepresentation_apply (n : ℕ) (g : G) :
     conjNormalRepresentation N A n g = (conjNormalMap N A g n).hom :=
   (rfl)
+
+/-- Elements of `N` act trivially on `Hₙ(N, A)`, so the conjugation representation of `G` is
+trivial on `N`. -/
+instance isTrivial_conjNormalRepresentation_comp_subtype (n : ℕ) :
+    Representation.IsTrivial ((conjNormalRepresentation N A n).comp N.subtype) where
+  out x := by
+    rw [MonoidHom.comp_apply, conjNormalRepresentation_apply, Subgroup.coe_subtype,
+      conjNormalMap_eq_id_of_mem N A x.property, ModuleCat.hom_id]
+
+/-- The representation of `G ⧸ N` on `Hₙ(N, A)` by conjugation: the conjugation representation
+of `G` factored through `G ⧸ N` (`Representation.ofQuotient`). -/
+noncomputable def quotientConjNormalRepresentation (n : ℕ) :
+    Representation k (G ⧸ N) (groupHomology (res N.subtype A) n) :=
+  (conjNormalRepresentation N A n).ofQuotient N
+
+/-- The coset of `g` acts on `Hₙ(N, A)` as `g`. -/
+@[simp]
+theorem quotientConjNormalRepresentation_mk (n : ℕ) (g : G) :
+    quotientConjNormalRepresentation N A n (g : G ⧸ N) = conjNormalRepresentation N A n g :=
+  (rfl)
+
+variable (k) in
+-- The body is exposed so that statements about the representations `Hₙ(N, A)` can refer to their
+-- elements as elements of `groupHomology (res N.subtype A) n`.
+/-- The homology `Hₙ(N, A)` of a normal subgroup `N` of `G`, with the conjugation action of
+`G ⧸ N`, as a functor of the representation `A` of `G`. -/
+@[expose, simps obj]
+noncomputable def quotientConjNormalFunctor (n : ℕ) : Rep k G ⥤ Rep k (G ⧸ N) where
+  obj A := Rep.of (quotientConjNormalRepresentation N A n)
+  map {A B} f := Rep.ofHom
+    ⟨(map (MonoidHom.id N) ((resFunctor N.subtype).map f) n).hom, fun q ↦ by
+      induction q using QuotientGroup.induction_on with | H g => ?_
+      rw [quotientConjNormalRepresentation_mk, quotientConjNormalRepresentation_mk,
+        conjNormalRepresentation_apply, conjNormalRepresentation_apply]
+      exact congrArg ModuleCat.Hom.hom (conjNormalMap_naturality N f g n)⟩
+  map_id A := Rep.hom_ext <| Representation.IntertwiningMap.ext <| by
+    have h : map (MonoidHom.id N) ((resFunctor N.subtype).map (𝟙 A)) n = 𝟙 _ :=
+      (functor k N n).map_id (res N.subtype A)
+    exact congrArg ModuleCat.Hom.hom h
+  map_comp f g := Rep.hom_ext <| Representation.IntertwiningMap.ext <| by
+    have h := (functor k N n).map_comp ((resFunctor N.subtype).map f) ((resFunctor N.subtype).map g)
+    rw [← CategoryTheory.Functor.map_comp] at h
+    exact congrArg ModuleCat.Hom.hom h
+
+/-- On morphisms, `quotientConjNormalFunctor` is the map induced on `Hₙ(N, -)`. -/
+@[simp]
+theorem quotientConjNormalFunctor_map_hom_toLinearMap {A B : Rep k G} (f : A ⟶ B) (n : ℕ) :
+    ((quotientConjNormalFunctor k N n).map f).hom.toLinearMap =
+      (map (MonoidHom.id N) ((resFunctor N.subtype).map f) n).hom :=
+  rfl
 
 /-- Corestriction `Hₙ(N, A) ⟶ Hₙ(G, A)`, the map induced by the inclusion, on the coinvariants of
 the conjugation action of `G` on `Hₙ(N, A)`, through which it factors
