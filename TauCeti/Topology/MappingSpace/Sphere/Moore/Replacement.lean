@@ -41,7 +41,7 @@ namespace TauCeti
 
 open MooreReplacement
 
-variable (Q : Type) [TopologicalSpace Q] (x : Q)
+variable (Q : Type*) [TopologicalSpace Q] (x : Q)
 
 /-- **`P_{⋆→Q} 𝓛₀Q` is the base change of the based path fibration of `𝓛₀Q` along the constant
 loops.** The base change along `i_Q : Q → 𝓛₀Q` of the Moore-path replacement of the inclusion of

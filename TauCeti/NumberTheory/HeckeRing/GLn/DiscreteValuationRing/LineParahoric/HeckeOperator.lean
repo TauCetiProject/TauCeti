@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.LineParahoric.Basic
 public import TauCeti.RepresentationTheory.HeckeOperator.Adjoint
+public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 public import TauCeti.RepresentationTheory.RelativeNorm
 import TauCeti.RepresentationTheory.HeckeOperator.Retraction
 
@@ -133,7 +134,7 @@ theorem sesqForm_doubleCosetOperator_lineParahoric_left_eq_right_inv [StarRing A
     (hy : y ∈ weightSpace (ρ.comp (lineParahoric R K i).subtype) 1) :
     B (ρ.doubleCosetOperator (lineParahoric R K i) (GeneralLinearGroup.diagonal d) x) y =
       B x (ρ.doubleCosetOperator (lineParahoric R K i) (GeneralLinearGroup.diagonal d)⁻¹ y) :=
-  ρ.sesqForm_doubleCosetOperator_left_eq_right_inv hB
+  pairing_doubleCosetOperator_left_eq_right_inv hB.apply
     (relIndex_conjAct_inv_lineParahoric_eq hϖ hπ d) hx hy
 
 /-- **The quadratic relation with the spherical mean.** Let `u` be a unit of the coefficient

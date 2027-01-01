@@ -8,62 +8,43 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Coprime.Basic
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import TauCeti.Data.ZMod.MulCastHom
+import Mathlib.RingTheory.Coprime.Lemmas
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
-# Integer matrices acting on vectors modulo a prime-power factor
+# Cancelling an integer matrix in `ZMod N`
 
-If `p` is odd and prime to the determinant of an integer matrix `A`, then `2 A` is invertible
-modulo `p`. Hence, in `ZMod N` with `p * M * p = N`, a vector `x` killed by `2 * (p * M)` after
-applying `A` is already killed by `p * M`: both conditions say that `x` vanishes modulo `p`.
+Let `A` be a square integer matrix and let `p` be odd and prime to `det A`. If `N` divides `c * p`,
+then in `ZMod N` a vector `x` killed by `2 * c` after applying `A` is already killed by `c`. This is
+the cancellation `Matrix.eq_zero_of_mulVec_eq_zero_of_smul_eq_zero` of a matrix with determinant
+prime to a scalar, for the matrix `2 A`, the scalar `p` and the vector `c • x`.
 
 ## Main results
 
-* `Matrix.natCast_mul_smul_eq_zero_of_two_smul_mulVec_eq_zero`: this cancellation of `2 A`.
+* `Matrix.natCast_smul_eq_zero_of_two_smul_mulVec_eq_zero`: the cancellation of `2 A` in `ZMod N`.
 -/
 
 public section
 
-open ZMod
-
 namespace Matrix
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix ι ι ℤ}
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- **Killing the `2 A`-image.** If `p` is odd and prime to `det A`, then in `ZMod N` with
-`p * M * p = N`, the vanishing of `(2 * (p * M)) • (A x)` forces `(p * M) • x = 0`: both say that
-`x` vanishes modulo `p`, since `2 A` is invertible modulo `p`. -/
-theorem natCast_mul_smul_eq_zero_of_two_smul_mulVec_eq_zero {N M p : ℕ}
-    [NeZero (p * M)] (hpM : p * M * p = N) (hodd : Odd p) (hdet : IsCoprime A.det p)
-    (x : ι → ZMod N) :
-    (2 * ((p * M : ℕ) : ZMod N)) • (A.map (Int.cast : ℤ → ZMod N) *ᵥ x) = 0 →
-      ((p * M : ℕ) : ZMod N) • x = 0 := by
-  set φ := castHom (Dvd.intro_left (p * M) hpM) (ZMod p)
-  have hker (y : ι → ZMod N) : ((p * M : ℕ) : ZMod N) • y = 0 ↔ φ ∘ y = 0 := by
-    simp only [funext_iff, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, Function.comp_apply,
-      ZMod.natCast_mul_eq_zero_iff p hpM (NeZero.ne (p * M)), φ]
-  have hAp : (A.map (Int.cast : ℤ → ZMod N)).map φ = A.map (Int.cast : ℤ → ZMod p) := by
-    rw [Matrix.map_map]
-    exact congrArg A.map (funext fun j ↦ map_intCast φ j)
-  have hunit : IsUnit (A.map (Int.cast : ℤ → ZMod p)).det := by
-    rw [show (A.map (Int.cast : ℤ → ZMod p)).det = (A.det : ZMod p) from
-      ((Int.castRingHom (ZMod p)).map_det A).symm]
-    obtain ⟨u, v, huv⟩ := hdet
-    refine IsUnit.of_mul_eq_one_right (u : ZMod p) ?_
-    simpa using congrArg (Int.cast : ℤ → ZMod p) huv
-  have h2 : IsUnit (2 : ZMod p) := by
-    simpa using (ZMod.unitOfCoprime 2 (Nat.coprime_two_left.2 hodd)).isUnit
-  intro h
-  rw [mul_comm, mul_smul, hker, ← mulVec_smul] at h
-  rw [hker]
-  have h2x : φ ∘ ((2 : ZMod N) • x) = (2 : ZMod p) • (φ ∘ x) :=
-    funext fun j ↦ by simp [map_ofNat]
-  have h' : A.map (Int.cast : ℤ → ZMod p) *ᵥ ((2 : ZMod p) • (φ ∘ x)) = 0 := by
-    ext i
-    simpa only [Function.comp_apply, Pi.zero_apply, φ.map_mulVec, hAp, h2x] using congrFun h i
-  have h'' := (mulVec_injective_of_isUnit ((isUnit_iff_isUnit_det _).2 hunit))
-    (h'.trans (mulVec_zero _).symm)
-  exact (h2.smul_left_cancel).1 (h''.trans (smul_zero _).symm)
+/-- **Killing the `2 A`-image.** If `p` is odd and prime to `det A`, and `N` divides `c * p`, then
+in `ZMod N` the vanishing of `(2 * c) • (A x)` forces `c • x = 0`: the determinant of `2 A` is prime
+to `p`, and `c * p` vanishes in `ZMod N`. -/
+theorem natCast_smul_eq_zero_of_two_smul_mulVec_eq_zero {A : Matrix ι ι ℤ} {N c p : ℕ}
+    (hc : N ∣ c * p) (hodd : Odd p) (hdet : IsCoprime A.det p) (x : ι → ZMod N)
+    (h : (2 * (c : ZMod N)) • (A.map (Int.cast : ℤ → ZMod N) *ᵥ x) = 0) :
+    (c : ZMod N) • x = 0 := by
+  have hpc : ((p : ℤ) : ZMod N) * (c : ZMod N) = 0 := by
+    rw [Int.cast_natCast, mul_comm, ← Nat.cast_mul, (ZMod.natCast_eq_zero_iff _ _).2 hc]
+  have h2 : IsCoprime (2 : ℤ) p := by
+    simpa using Nat.isCoprime_iff_coprime.2 (Nat.coprime_two_left.2 hodd)
+  have hd : IsCoprime ((2 : ZMod N) • A.map (Int.cast : ℤ → ZMod N)).det ((p : ℤ) : ZMod N) := by
+    simpa [det_smul, Int.cast_det] using
+      ((h2.pow_left (m := Fintype.card ι)).mul_left hdet).map (Int.castRingHom (ZMod N))
+  refine eq_zero_of_mulVec_eq_zero_of_smul_eq_zero hd (by rw [smul_smul, hpc, zero_smul]) ?_
+  rwa [mulVec_smul, smul_mulVec, smul_smul, mul_comm]
 
 end Matrix
