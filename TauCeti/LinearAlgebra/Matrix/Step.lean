@@ -27,6 +27,13 @@ preserves the property. Since each entry of such a product is a single product o
 rather than a sum over an index type, identities between explicitly tabulated step matrices
 reduce to finitely many entrywise identities that need no summation.
 
+The matrix of a partial map on indices, with `M a b = if p b ∧ a = t b then c b else 0`, is the step
+matrix of `t` and the coefficients `fun b => if p b then c b else 0`. The raising and lowering
+matrices of a weight basis have this shape when every weight space is one-dimensional, as in a
+minuscule representation. Mathlib's `PEquiv.mul_toMatrix_apply` and `PEquiv.toMatrix_mul_apply` are
+the analogues of `Matrix.IsStep.mul_right_apply` and `Matrix.IsStep.mul_left_apply` for the matrix
+of a bundled partial equivalence.
+
 The property is stated as the conjunction of the value at the target of each column and the
 vanishing of that column elsewhere, so that it needs no decidable equality on the rows; the
 entrywise description by a table lookup is recovered as `Matrix.isStep_iff` over rows that do
@@ -52,6 +59,10 @@ of type `F₄` in characteristic two on matrices.
   lookup description, over rows with decidable equality.
 * `Matrix.IsStep.mul`: a product of step matrices is a step matrix.
 * `Matrix.IsStep.mul_right_apply`: right multiplication selects and rescales a column.
+* `Matrix.IsStep.mul_left_apply`: left multiplication selects and rescales a row, at a row `a` for
+  which some `k` satisfies `t j = a ↔ j = k` for every column `j` with nonzero coefficient.
+* `Matrix.IsStep.sum_smul`: a linear combination with the entries of a column as coefficients
+  selects and rescales one member of the family.
 * `Matrix.isStep_one`, `Matrix.isStep_diagonal`: the identity and the diagonal matrices.
 * `Matrix.IsStep.map`: entrywise application of a zero-preserving map.
 -/
@@ -84,6 +95,13 @@ each column and vanishes elsewhere in that column is a step matrix. -/
 theorem isStep_of_apply_target_of_apply_of_ne (ht : ∀ b, M (t b) b = c b)
     (h0 : ∀ a b, a ≠ t b → M a b = 0) : M.IsStep t c :=
   ⟨ht, h0⟩
+
+/-- Combining a family of elements with the entries of column `b` of a step matrix as coefficients
+selects the member at the target of that column and rescales it by the coefficient of the column. -/
+theorem IsStep.sum_smul {V : Type*} [Fintype m] [AddCommMonoid V] [SMulWithZero R V]
+    (h : M.IsStep t c) (v : m → V) (b : n) :
+    ∑ a, M a b • v a = c b • v (t b) := by
+  rw [Fintype.sum_eq_single (t b) fun a ha => by rw [h.apply_of_ne ha, zero_smul], h.apply_target]
 
 variable [DecidableEq m]
 
@@ -142,6 +160,23 @@ theorem IsStep.mul_right_apply [Fintype m] [NonUnitalNonAssocSemiring R]
   · intro j _ hj
     rw [hN.apply_of_ne hj, mul_zero]
   · exact fun h ↦ (h (Finset.mem_univ _)).elim
+
+/-- Let `a` be a row and `k` an index such that every column `j` with nonzero coefficient has
+target `a` if and only if `j = k`. Then row `a` of the product with a step matrix on the left is
+row `k`, rescaled on the left by the coefficient of column `k`. When `a` is the target of no column
+with nonzero coefficient, `k` can be any index with coefficient zero, and the row vanishes. -/
+theorem IsStep.mul_left_apply [Fintype m] [NonUnitalNonAssocSemiring R]
+    {M : Matrix l m R} {t : m → l} {c : m → R} (hM : M.IsStep t c) {a : l} {k : m}
+    (hk : ∀ j, c j ≠ 0 → (t j = a ↔ j = k)) (N : Matrix m n R) (b : n) :
+    (M * N) a b = c k * N k b := by
+  rw [Matrix.mul_apply, Fintype.sum_eq_single k]
+  · by_cases h : t k = a
+    · rw [← h, hM.apply_target]
+    · rw [hM.apply_of_ne (Ne.symm h), not_not.mp fun hc => h ((hk k hc).mpr rfl)]
+  · intro j hj
+    by_cases h : t j = a
+    · rw [← h, hM.apply_target, not_not.mp fun hc => hj ((hk j hc).mp h), zero_mul]
+    · rw [hM.apply_of_ne (Ne.symm h), zero_mul]
 
 /-- Entrywise application of a zero-preserving map to a step matrix gives the step matrix of the
 same target and the transformed coefficients. Only the value at zero is used, so no additive or

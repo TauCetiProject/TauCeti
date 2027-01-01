@@ -71,15 +71,14 @@ theorem injective_pairing {B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ} (hB : Function.B
   have hdvd : ∀ y, (n : ℤ) ∣ B x y := fun y ↦ by
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
     simpa [pairing_mk_apply] using DFunLike.congr_fun hx y
-  obtain ⟨g, hg⟩ : ∃ g : N →ₗ[ℤ] ℤ, (n : ℤ) • g = B x := by
+  obtain ⟨x', rfl⟩ : ∃ x', (n : ℤ) • x' = x := by
     rcases eq_or_ne n 0 with rfl | hn
-    · exact ⟨0, LinearMap.ext fun y ↦ by simpa using (zero_dvd_iff.1 (by simpa using hdvd y)).symm⟩
-    · exact LinearMap.exists_smul_eq_of_forall_dvd
-        (IsRegular.of_ne_zero (Int.natCast_ne_zero.2 hn)).left hdvd
-  obtain ⟨x', rfl⟩ := hB.2 g
-  have hx' : x = (n : ℤ) • x' := hB.1 (by rw [map_zsmul, hg])
+    · exact ⟨0, hB.1 (LinearMap.ext fun y ↦ by
+        simpa using (zero_dvd_iff.1 (by simpa using hdvd y)).symm)⟩
+    · exact (B.forall_dvd_apply_iff_exists_smul_eq hB
+        (IsRegular.of_ne_zero (Int.natCast_ne_zero.2 hn)).left).1 hdvd
   refine (Submodule.Quotient.mk_eq_zero _).2 ⟨x', ?_⟩
-  simp [hx']
+  simp
 
 /-- If `N` is free, the reduction modulo `n` of a pairing `B` with `B` onto the dual of `N` is
 surjective: every homomorphism `N → ℤ / n` lifts along a basis of `N` to a homomorphism `N → ℤ`,

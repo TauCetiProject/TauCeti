@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonom
 import TauCeti.AlgebraicTopology.UniversalCover.FiniteGeneration
 import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.Algebra.Pi
+import TauCeti.Geometry.Manifold.Diffeomorph.Equivariant
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.EquivariantLift
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
@@ -31,11 +32,13 @@ bundle is isomorphic to `P`, framed and up to conjugation
 (`TauCeti.PrincipalBundle.framedFlatModuliHolonomyEquiv`,
 `TauCeti.PrincipalBundle.flatModuliHolonomyEquiv`). This file proves that both are homeomorphisms
 (`TauCeti.PrincipalBundle.framedFlatModuliHolonomyHomeomorph`,
-`TauCeti.PrincipalBundle.flatModuliHolonomyHomeomorph`), and that the two loci are open. The flat
-connection forms have the weak Whitney topology, of uniform convergence of all derivatives on
-compact sets, the homomorphisms the topology of pointwise convergence, and the quotients the
-quotient topologies. The statements concern the whole moduli spaces, including the classes of
-reducible connections, and `G` is an arbitrary finite-dimensional Lie group.
+`TauCeti.PrincipalBundle.flatModuliHolonomyHomeomorph`), that the two loci are open, and that the
+unframed one is also closed, so that representations in a connected set have isomorphic flat bundles
+(`IsPreconnected.exists_diffeomorph_flatBundleCore`). The flat connection forms have the weak
+Whitney topology, of uniform convergence of all derivatives on compact sets, the homomorphisms the
+topology of pointwise convergence, and the quotients the quotient topologies. The statements concern
+the whole moduli spaces, including the classes of reducible connections, and `G` is an arbitrary
+finite-dimensional Lie group.
 
 **Proof.** The point is that the holonomy representation is an open function of the flat connection
 (`TauCeti.PrincipalBundle.isOpenMap_flatHolonomy`). Let `A₀` be a flat connection with
@@ -68,6 +71,12 @@ Maurer–Cartan form of `G` by a function depending smoothly on the same finitel
   the moduli spaces are open embeddings.
 * `TauCeti.PrincipalBundle.isOpen_framedRepresentationLocus`,
   `TauCeti.PrincipalBundle.isOpen_representationLocus`: the representation loci are open.
+* `TauCeti.PrincipalBundle.isClosed_representationLocus`: the unframed representation locus is also
+  closed.
+* `IsPreconnected.exists_diffeomorph_flatBundleCore`: representations in a preconnected set have
+  isomorphic flat bundles.
+* `IsPreconnected.conjugacyClass_mem_representationLocus`: a preconnected set of representations
+  with one conjugacy class in the representation locus has all of them there.
 
 ## References
 
@@ -438,7 +447,7 @@ theorem flatModuliHolonomy_flatModuliHolonomyHomeomorph_symm
       ((flatModuliHolonomyHomeomorph IB IG hβ y₀ hy₀).symm c) = c :=
   flatModuliHolonomy_flatModuliHolonomyEquiv_symm hβ hy₀ c
 
-/-! ### The representation loci are open -/
+/-! ### The representation loci are open, and the unframed one is closed -/
 
 /-- **The framed representation locus is open** in the space of representations, over a compact
 base: if `P` has an isomorphism with the flat bundle of `ρ₀` sending `y₀` to `[e₀, 1]`, so does the
@@ -458,5 +467,59 @@ theorem isOpen_representationLocus : IsOpen (representationLocus G P IB IG b₀)
   rw [← image_conjugacyClass_framedRepresentationLocus hy₀,
     ← funext MonoidHom.quotient_mk_eq_conjugacyClass]
   exact isOpenMap_quotient_mk'_mul (Γ := ConjAct G) _ (isOpen_framedRepresentationLocus hy₀)
+
+omit [PrincipalBundle G P] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- **The representation locus is closed**, hence open and closed, in the space of conjugacy classes
+of representations, over a compact base. The representations are partitioned by the isomorphism
+class of their flat bundle, and each part is open. -/
+theorem isClosed_representationLocus : IsClosed (representationLocus G P IB IG b₀) := by
+  refine isOpen_compl_iff.1 (isOpen_iff_forall_mem_open.2 fun c hc ↦ ?_)
+  induction c using MonoidHom.ConjugacyClass.induction_on with | h ρ =>
+  refine ⟨representationLocus G (ρ.flatBundleCore isQuotientCoveringMap).Fiber IB IG b₀,
+    fun c hc' hcP ↦ hc ?_, isOpen_representationLocus,
+    ρ.conjugacyClass_mem_representationLocus_iff.2
+      ⟨Diffeomorph.refl _ _ _, fun _ ↦ rfl, fun _ _ ↦ rfl⟩⟩
+  obtain ⟨σ, rfl, Φ, hΦp, hΦg⟩ := mem_representationLocus_iff.1 hcP
+  obtain ⟨Ψ, hΨp, hΨg⟩ := σ.conjugacyClass_mem_representationLocus_iff.1 hc'
+  refine ρ.conjugacyClass_mem_representationLocus_iff.2 ⟨Φ.trans Ψ.symm, fun y ↦ ?_, fun h ↦
+    Φ.trans_apply_smul Ψ.symm (fun h ↦ hΦg h.unop) (Ψ.symm_apply_smul fun h ↦ hΨg h.unop) (op h)⟩
+  rw [Diffeomorph.coe_trans, comp_apply, ← hΨp, Ψ.apply_symm_apply, hΦp]
+
+/-! ### Deforming the representation does not change the flat bundle -/
+
+/-- **Representations in a preconnected set have isomorphic flat bundles**, over a compact base: for
+`ρ` and `σ` in a preconnected set of homomorphisms `π₁(B, b₀) →* G`, for the topology of pointwise
+convergence, there is a diffeomorphism between the total spaces of their flat bundles over the
+identity of `B` and commuting with the right actions. -/
+theorem _root_.IsPreconnected.exists_diffeomorph_flatBundleCore
+    {s : Set (FundamentalGroup B b₀ →* G)} (hs : IsPreconnected s)
+    {ρ σ : FundamentalGroup B b₀ →* G} (hρ : ρ ∈ s) (hσ : σ ∈ s) :
+    ∃ Φ : ManifoldTotalSpace G (ρ.flatBundleCore isQuotientCoveringMap).Fiber
+        ≃ₘ⟮IB.prod IG, IB.prod IG⟯
+          ManifoldTotalSpace G (σ.flatBundleCore isQuotientCoveringMap).Fiber,
+      (∀ y, ManifoldTotalSpace.proj G _ (Φ y) = ManifoldTotalSpace.proj G _ y) ∧
+      ∀ (h : G) y, Φ (op h • y) = op h • Φ y := by
+  have h : IsClopen
+      (representationLocus G (ρ.flatBundleCore isQuotientCoveringMap).Fiber IB IG b₀) :=
+    ⟨isClosed_representationLocus, isOpen_representationLocus⟩
+  exact σ.conjugacyClass_mem_representationLocus_iff.1 <|
+    hs.subset_isClopen (h.preimage PointwiseTopology.continuous_conjugacyClass)
+      ⟨ρ, hρ, ρ.conjugacyClass_mem_representationLocus_iff.2
+        ⟨Diffeomorph.refl _ _ _, fun _ ↦ rfl, fun _ _ ↦ rfl⟩⟩ hσ
+
+omit [PrincipalBundle G P] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- **The representation locus contains every preconnected set of representations that it meets**:
+over a compact base, if one representation in a preconnected set has a flat bundle isomorphic to
+`P`, all of them do. -/
+theorem _root_.IsPreconnected.conjugacyClass_mem_representationLocus
+    {s : Set (FundamentalGroup B b₀ →* G)} (hs : IsPreconnected s)
+    {ρ σ : FundamentalGroup B b₀ →* G} (hρ : ρ ∈ s) (hσ : σ ∈ s)
+    (h : ρ.conjugacyClass ∈ representationLocus G P IB IG b₀) :
+    σ.conjugacyClass ∈ representationLocus G P IB IG b₀ := by
+  rw [MonoidHom.conjugacyClass_mem_representationLocus_iff] at h ⊢
+  obtain ⟨Φ, hΦ, hΦg⟩ := h
+  obtain ⟨Ψ, hΨ, hΨg⟩ := hs.exists_diffeomorph_flatBundleCore (IB := IB) (IG := IG) hρ hσ
+  exact ⟨Φ.trans Ψ, fun y ↦ (hΨ (Φ y)).trans (hΦ y), fun h ↦ Φ.trans_apply_smul Ψ
+    (fun h ↦ hΦg h.unop) (fun h ↦ hΨg h.unop) (op h)⟩
 
 end TauCeti.PrincipalBundle

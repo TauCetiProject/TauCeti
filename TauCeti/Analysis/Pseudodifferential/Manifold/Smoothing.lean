@@ -12,7 +12,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Chart
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -291,14 +291,13 @@ theorem mem_smoothingPseudodifferentialOperators_of_forall_hasCompactSupport
     mem_classicalPseudodifferentialOperators_of_forall_mulLeft_comp_mem hP fun K hK ↦ ?_
   -- A compactly supported `χ` equal to `1` near `K`, and a compactly supported `θ` with
   -- `χ P θ = χ P`.
-  obtain ⟨χ, hχc, hχ⟩ := hK.exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
-  have hχc' : HasCompactSupport (ContMDiffMap.ofReal χ) :=
-    ContMDiffMap.hasCompactSupport_ofReal.2 hχc
-  obtain ⟨θ, hθc, hθ⟩ := hP.exists_hasCompactSupport_mulLeft_comp_comp_mulLeft_eq hχc'
-  refine ⟨ContMDiffMap.ofReal χ, fun x hx ↦ by simp [hχ.self_of_nhdsSet x hx], ?_⟩
+  obtain ⟨χ, hχc, hχ⟩ := hK.exists_contMDiffMap_complex_one_nhds_hasCompactSupport
+    𝓘(ℝ, CoordinateSpace n)
+  obtain ⟨θ, hθc, hθ⟩ := hP.exists_hasCompactSupport_mulLeft_comp_comp_mulLeft_eq hχc
+  refine ⟨χ, hχ.self_of_nhdsSet, ?_⟩
   rw [← hθ]
   exact smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m
-    (h _ _ hχc' hθc)
+    (h _ _ hχc hθc)
 
 /-! ### Pseudolocality -/
 

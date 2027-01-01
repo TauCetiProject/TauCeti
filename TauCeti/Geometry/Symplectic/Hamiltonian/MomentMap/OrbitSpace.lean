@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Face
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
+import TauCeti.Analysis.Convex.Polyhedron.TangentCone
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.ConnectedComponents
@@ -223,18 +224,8 @@ private theorem eventually_mem_facetFace
     hΔ ▸ subset_convexHull ℝ _ (mem_range_self z)
   set A := activeSet (Toric.facetPairing i u) c (f y)
   -- The facets through `μ(z)`, for `z` near `y`, are among those through `μ(y)`.
-  have hA : ∀ᶠ z in 𝓝 y, ∀ j, j ∈ activeSet (Toric.facetPairing i u) c (f z) → j ∈ A :=
-    Filter.eventually_all.2 fun j ↦ by
-      by_cases hj : j ∈ A
-      · exact Filter.Eventually.of_forall fun _ _ ↦ hj
-      · have hcj : Continuous fun z ↦ f z (i (u j)) :=
-          (ContinuousLinearMap.apply ℝ ℝ (i (u j))).continuous.comp hfc
-        have hne : f y (i (u j)) ≠ c j := fun hy ↦ hj (by
-          rw [mem_activeSet, Toric.facetPairing_apply]
-          exact hy)
-        filter_upwards [(isOpen_ne.preimage hcj).mem_nhds hne] with z hz hzj
-        rw [mem_activeSet, Toric.facetPairing_apply] at hzj
-        exact absurd hzj hz
+  have hA : ∀ᶠ z in 𝓝 y, activeSet (Toric.facetPairing i u) c (f z) ⊆ A :=
+    (hfc.tendsto y).eventually (eventually_activeSet_subset (Toric.continuous_facetPairing i u))
   rw [Toric.facetFace_def] at hy
   filter_upwards [hA] with z hzA hzZ
   rw [Toric.mem_facetFace]

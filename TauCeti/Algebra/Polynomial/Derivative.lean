@@ -31,7 +31,9 @@ If `p.derivative ≠ 0` (always the case for nonconstant `p` in characteristic z
 root of `p` of multiplicity `m` the root multiplicity of `p.derivative` is at least `m - 1`, so a
 simple root of `p` need not be a root of `p.derivative`; together with the roots of
 `p.derivative` that are not roots of `p`, this bounds `p.roots` as a multiset in terms of
-`p.derivative.roots` and the distinct roots of `p`.
+`p.derivative.roots` and the distinct roots of `p`. If `p ∤ j h p'`, then
+`pʲ ∤ (pʲ h)'`: differentiation lowers the multiplicity of `p`
+by exactly one (`Polynomial.not_pow_dvd_derivative_pow_mul`).
 
 The derivation `Polynomial.derivative'` has `Polynomial.derivative` as its underlying function,
 and every scalar multiple of it is locally nilpotent.
@@ -89,6 +91,9 @@ the two neighbouring products `(X - C a) ^ j * X ^ (k + 1)` and `(X - C a) ^ (j 
 combination of the family `(X - C a) ^ q * X ^ (n - q)`, it therefore acts by a two-term recurrence
 on the coefficients of that combination, as for the Eulerian numbers.
 
+At a root `x` of `f = X ^ e + r θ`, for instance of an Eisenstein polynomial, the derivative
+satisfies `x f'(x) = r (x θ'(x) - e θ(x))` (`Polynomial.mul_aeval_derivative_X_pow_add_C_mul`).
+
 Over any semiring, commutative or not, the derivative of a shifted power `(X + c) ^ m` is
 `m • (X + c) ^ (m - 1)` (`Polynomial.derivative_X_add_C_pow_eq_nsmul`), and the derivative of a
 combination of the products `(X + a) ^ (n + 1 - k) (X + b) ^ k` is a combination of the products
@@ -109,7 +114,11 @@ ring the leading coefficient of the derivative of a nonconstant polynomial has t
 leading coefficient of the polynomial (`Polynomial.sign_leadingCoeff_derivative`).
 
 Multiplying the derivative of `p` by `X` multiplies its `k`-th coefficient by `k`
-(`Polynomial.coeff_X_mul_derivative`).
+(`Polynomial.coeff_X_mul_derivative`); the `k`-th coefficient of the second derivative is
+`(k + 2) (k + 1)` times the `(k + 2)`-th coefficient of `p`
+(`Polynomial.coeff_derivative_derivative`), and multiplying the second derivative by `X ^ 2`
+multiplies the `k`-th coefficient by `k (k - 1)`
+(`Polynomial.coeff_X_sq_mul_derivative_derivative`).
 
 Iterating the Euler operator multiplies the `k`-th coefficient by powers of `k`
 (`Polynomial.coeff_iterate_X_mul_derivative`). Hence, for `p = ∑ aₖ X ^ k`, divisibility by
@@ -172,6 +181,20 @@ theorem roots_add_roots_derivative_sdiff_roots_le_roots_derivative_add_roots_toF
     simp
   · exact
       roots_add_roots_derivative_sdiff_roots_le_roots_derivative_add_roots_toFinset_of_ne_zero hp
+
+/-- If `p ∤ j h p'`, differentiation lowers the multiplicity of `p` in `pʲ h` by exactly one.
+For prime `p` it suffices that none of `j`, `h`, `p'` is divisible by `p`. -/
+theorem not_pow_dvd_derivative_pow_mul {p h : R[X]} {j : ℕ}
+    (hd : ¬p ∣ C (j : R) * h * derivative p) : ¬p ^ j ∣ derivative (p ^ j * h) := by
+  have hp : p ≠ 0 := by rintro rfl; simp at hd
+  obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 :=
+    ⟨j - 1, by rcases j with _ | j <;> simp_all⟩
+  intro hdvd
+  rw [derivative_mul, derivative_pow_succ] at hdvd
+  apply hd
+  rw [Nat.cast_add_one, ← mul_dvd_mul_iff_left (pow_ne_zero k hp), ← pow_succ]
+  convert (dvd_add_left (dvd_mul_right _ _)).mp hdvd using 1
+  ring
 
 end Polynomial
 
@@ -625,6 +648,32 @@ theorem coeff_X_mul_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
     simp only [coeff_X_mul, coeff_derivative, ← Nat.cast_add_one]
     exact (Nat.cast_comm _ _).symm
 
+/-- The `k`-th coefficient of the second derivative of a polynomial `p` is `(k + 2) (k + 1)` times
+the `(k + 2)`-th coefficient of `p`. -/
+theorem coeff_derivative_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
+    (derivative (derivative p)).coeff k = ((k : R) + 2) * (k + 1) * p.coeff (k + 2) := by
+  have h : (k + 2).descFactorial 2 = (k + 2) * (k + 1) := by
+    rw [Nat.succ_descFactorial_succ, Nat.descFactorial_one]
+  have hc := coeff_iterate_derivative (k := 2) p k
+  rw [h, nsmul_eq_mul] at hc
+  simpa only [Function.iterate_succ_apply, Function.iterate_zero_apply, Nat.cast_mul,
+    Nat.cast_add, Nat.cast_ofNat, Nat.cast_one] using hc
+
+/-- Multiplication by `X ^ m` restores the original indices after `m` derivatives, scaling
+coefficient `k` by the descending factorial of `k` of order `m`. -/
+theorem coeff_X_pow_mul_iterate_derivative {R : Type*} [Semiring R] (p : R[X]) (m k : ℕ) :
+    (X ^ m * derivative^[m] p).coeff k = (k.descFactorial m : R) * p.coeff k := by
+  rw [coeff_X_pow_mul']
+  split_ifs with h
+  · rw [coeff_iterate_derivative, Nat.sub_add_cancel h, nsmul_eq_mul]
+  · simp [Nat.descFactorial_eq_zero_iff_lt.mpr (lt_of_not_ge h)]
+
+/-- Multiplying the second derivative of a polynomial `p` by `X ^ 2` multiplies its `k`-th
+coefficient by `k (k - 1) = k.descFactorial 2`. -/
+theorem coeff_X_sq_mul_derivative_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
+    (X ^ 2 * derivative (derivative p)).coeff k = (k.descFactorial 2 : R) * p.coeff k := by
+  exact coeff_X_pow_mul_iterate_derivative p 2 k
+
 /-- `X ((X - a) ^ (j + 1) X ^ k)' = (j + 1) (X - a) ^ j X ^ (k + 1) + k (X - a) ^ (j + 1) X ^ k`.
 Multiplying by `X` absorbs the drop in the power of `X`, so no case `k = 0` arises. -/
 theorem X_mul_derivative_X_sub_C_pow_succ_mul_X_pow {R : Type*} [CommRing R] (a : R) (j k : ℕ) :
@@ -637,6 +686,21 @@ theorem X_mul_derivative_X_sub_C_pow_succ_mul_X_pow {R : Type*} [CommRing R] (a 
       sub_zero, mul_one, Nat.cast_add, Nat.cast_one, add_tsub_cancel_right, map_add, map_one,
       map_natCast]
     ring
+
+/-- If `x` is a root of `f = X ^ e + r θ`, then `x f'(x) = r (x θ'(x) - e θ(x))`. -/
+theorem mul_aeval_derivative_X_pow_add_C_mul {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    {e : ℕ} {r : R} (θ : R[X]) {x : A} (hx : aeval x (X ^ e + C r * θ) = 0) :
+    x * aeval x (derivative (X ^ e + C r * θ)) =
+      algebraMap R A r * (x * aeval x (derivative θ) - e * aeval x θ) := by
+  have h : x ^ e = -(algebraMap R A r * aeval x θ) := by
+    simpa [eq_neg_iff_add_eq_zero] using hx
+  have h' : x * (e * x ^ (e - 1)) = e * x ^ e := by
+    rw [← mul_assoc, ← Nat.cast_comm, mul_assoc]
+    cases e <;> simp [pow_succ']
+  simp only [derivative_X_pow, derivative_C_mul, map_add, map_mul, map_natCast, aeval_X, aeval_C,
+    map_pow, mul_add, h', h, mul_sub, mul_neg]
+  rw [Algebra.left_comm, Algebra.left_comm x]
+  abel
 
 /-- The derivative of `p = c X ^ m (1 - X) ^ n` satisfies `X (1 - X) p' = (m - (m + n) X) p`,
 over any ring, commutative or not. Multiplying by `X (1 - X)` avoids the exponents `m - 1` and

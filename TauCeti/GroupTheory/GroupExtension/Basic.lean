@@ -18,6 +18,9 @@ This file provides operations on an existing group extension.
 
 ## Main definitions and results
 
+* `MonoidHom.toGroupExtension_conjAct_inr`: conjugation by the canonical lift gives
+  the specified action on the kernel.
+
 * `GroupExtension.card_fiber_rightHom`: every fiber of the projection has the cardinality of the
   kernel term.
 * `GroupExtension.rightHom_eq_one_iff`: an element of the total group projects to `1` exactly
@@ -27,10 +30,15 @@ This file provides operations on an existing group extension.
   term is finite.
 * `GroupExtension.exists_eq_inl_mul_of_rightHom_eq`: elements with the same image in the quotient
   term differ by an element of the kernel term.
+* `GroupExtension.mul_inv_eq_of_rightHom_eq`: the quotient of two homomorphisms agreeing on the
+  kernel is constant on each fibre of the projection.
+* `GroupExtension.apply_smul_eq_of_rightHom_eq`: a function invariant under the kernel takes
+  the same value after actions of elements with the same image in the quotient.
 * `GroupExtension.Section.mk_section_bijective`: the values of a section represent the cosets of
   the image of the kernel term.
 * `GroupExtension.inl_surjective`: if the quotient term is trivial, the inclusion of the kernel
   term is surjective.
+* `GroupExtension.inlEquivOfSubsingleton`: a trivial quotient makes the inclusion an isomorphism.
 * `GroupExtension.relabelKer`: relabels the kernel term of a group extension.
 * `GroupExtension.relabelQuotient`: relabels the quotient term of a group extension.
 * `GroupExtension.relabel`: relabels both the kernel and quotient terms of a group extension.
@@ -38,8 +46,12 @@ This file provides operations on an existing group extension.
   three terms of two extensions into a `GroupExtension.Equiv` after relabelling.
 * `GroupExtension.Section.monoidHomComp`: transports a section along a homomorphism of extensions
   over the identity of the quotient group.
+* `GroupExtension.range_eq_comap_range_of_comp_inl_eq`: the image of a homomorphism of extensions
+  that is surjective on the kernel terms is the inverse image of its image in the quotient group.
 * `GroupExtension.surjective_of_comp_inl_eq`: a homomorphism of extensions over the identity of
   the quotient group is surjective as soon as it is surjective on the kernel terms.
+* `GroupExtension.injective_of_comp_inl_eq`: a homomorphism of extensions is injective as soon as it
+  is injective on the kernel terms and on the quotient groups.
 * `GroupExtension.InducesAction`: the extension conjugates its kernel by a given action of the
   quotient group.
 * `GroupExtension.inducesAction_iff_smul_eq_self`: a central extension induces exactly the trivial
@@ -67,6 +79,15 @@ kernel. -/]
 theorem rightHom_eq_one_iff (S : GroupExtension N E G) {e : E} :
     S.rightHom e = 1 ↔ ∃ n, S.inl n = e := by
   rw [← MonoidHom.mem_ker, ← S.range_inl_eq_ker_rightHom, MonoidHom.mem_range]
+
+/-- Elements of two extensions with the same image in the quotient belong to their respective
+kernel images simultaneously. -/
+theorem mem_range_inl_iff_of_rightHom_eq {M E' : Type*} [Group M] [Group E']
+    (S : GroupExtension N E G) (S' : GroupExtension M E' G) {x : E} {y : E'}
+    (h : S.rightHom x = S'.rightHom y) :
+    x ∈ S.inl.range ↔ y ∈ S'.inl.range := by
+  rw [S.range_inl_eq_ker_rightHom, S'.range_inl_eq_ker_rightHom, MonoidHom.mem_ker,
+    MonoidHom.mem_ker, h]
 
 /-- Evaluating the underlying section of a splitting agrees with evaluating the splitting. -/
 @[simp]
@@ -120,6 +141,27 @@ theorem exists_eq_inl_mul_of_rightHom_eq (S : GroupExtension N E G) {e e' : E}
     rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, h, mul_inv_cancel]
   exact ⟨n, by rw [hn, inv_mul_cancel_right]⟩
 
+/-- If two homomorphisms agree on the kernel of an extension, their pointwise quotient
+is constant on each fibre of the projection. -/
+theorem mul_inv_eq_of_rightHom_eq {E' : Type*} [Group E'] (S : GroupExtension N E G)
+    {e e' : E →* E'} (he : ∀ m, e (S.inl m) = e' (S.inl m))
+    {x y : E} (h : S.rightHom x = S.rightHom y) :
+    e' x * (e x)⁻¹ = e' y * (e y)⁻¹ := by
+  obtain ⟨n, hn⟩ := S.exists_eq_inl_mul_of_rightHom_eq
+    (e := x⁻¹) (e' := y⁻¹) (by rw [map_inv, map_inv, h])
+  obtain rfl : x = y * S.inl n⁻¹ := by rw [← inv_inv x, hn, mul_inv_rev, inv_inv, map_inv]
+  rw [map_mul, map_mul, he]
+  group
+
+/-- If `f` is invariant under the kernel action, then `f (x • a)` depends only on the image of
+`x` in the quotient. -/
+theorem apply_smul_eq_of_rightHom_eq {A B : Type*} [MulAction E A]
+    (S : GroupExtension N E G) (f : A → B) (hf : ∀ (n : N) (a : A), f (S.inl n • a) = f a)
+    {x y : E} (h : S.rightHom x = S.rightHom y) (a : A) :
+    f (x • a) = f (y • a) := by
+  obtain ⟨n, rfl⟩ := S.exists_eq_inl_mul_of_rightHom_eq h
+  rw [mul_smul, hf]
+
 /-- The values of a section represent the cosets of the image of the kernel term. -/
 @[to_additive
   /-- The values of a section represent the cosets of the image of the kernel term. -/]
@@ -139,6 +181,37 @@ theorem inl_surjective (S : GroupExtension N E G) [Subsingleton G] : Function.Su
   fun w ↦ by
     rw [← MonoidHom.mem_range, S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
     exact Subsingleton.elim _ _
+
+section SubsingletonQuotient
+
+variable (S : GroupExtension N E G) [Subsingleton G]
+
+/-- With trivial quotient the inclusion identifies the kernel with the total group. -/
+@[to_additive
+  /-- For a trivial quotient the inclusion identifies the kernel with the total additive group. -/]
+noncomputable def inlEquivOfSubsingleton : N ≃* E :=
+  MulEquiv.ofBijective S.inl ⟨S.inl_injective, S.inl_surjective⟩
+
+/-- The forward map is the original inclusion. -/
+@[to_additive (attr := simp)
+  /-- The forward map is the inclusion of the additive kernel. -/]
+lemma inlEquivOfSubsingleton_apply (n : N) : S.inlEquivOfSubsingleton n = S.inl n := (rfl)
+
+/-- The inclusion takes the inverse image of an element back to that element. -/
+@[to_additive (attr := simp)
+  /-- The additive inclusion takes the inverse image back to the original element. -/]
+lemma inl_inlEquivOfSubsingleton_symm (e : E) :
+    S.inl (S.inlEquivOfSubsingleton.symm e) = e := by
+  rw [← inlEquivOfSubsingleton_apply, MulEquiv.apply_symm_apply]
+
+/-- The inverse equivalence recovers an element of the kernel from its inclusion. -/
+@[to_additive (attr := simp)
+  /-- The inverse additive equivalence recovers a kernel element from its inclusion. -/]
+lemma inlEquivOfSubsingleton_symm_inl (n : N) :
+    S.inlEquivOfSubsingleton.symm (S.inl n) = n := by
+  rw [← inlEquivOfSubsingleton_apply, MulEquiv.symm_apply_apply]
+
+end SubsingletonQuotient
 
 /-- Relabel the kernel term of a group extension along a multiplicative equivalence. -/
 @[to_additive /-- Relabel the kernel term of an additive group extension along an additive
@@ -307,27 +380,59 @@ theorem Section.rightHom_map_section {G' : Type*} [Group G'] {S' : GroupExtensio
     (g : G) : S'.rightHom (φ (σ g)) = β g := by
   rw [← MonoidHom.comp_apply, hright, MonoidHom.comp_apply, Section.rightHom_section]
 
+/-- **The image of a homomorphism of extensions** that is surjective on the kernel terms is the
+inverse image of the image of the homomorphism `β` of the quotient groups. -/
+@[to_additive
+  /-- **The image of a homomorphism of additive extensions** that is surjective on the kernel terms
+  is the inverse image of the image of the homomorphism `β` of the quotient groups. -/]
+theorem range_eq_comap_range_of_comp_inl_eq {G' : Type*} [Group G'] {S' : GroupExtension N' E' G'}
+    (f : N →* N') (hf : Function.Surjective f) (φ : E →* E') (β : G →* G')
+    (hinl : φ.comp S.inl = S'.inl.comp f) (hright : S'.rightHom.comp φ = β.comp S.rightHom) :
+    φ.range = β.range.comap S'.rightHom := by
+  ext y
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact ⟨S.rightHom x, (DFunLike.congr_fun hright x).symm⟩
+  · rintro ⟨g, hg⟩
+    obtain ⟨x, rfl⟩ := S.rightHom_surjective g
+    have hker : (φ x)⁻¹ * y ∈ S'.inl.range := by
+      rw [S'.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, ← MonoidHom.comp_apply,
+        hright, MonoidHom.comp_apply, hg, inv_mul_cancel]
+    obtain ⟨n, hn⟩ := hker
+    obtain ⟨m, rfl⟩ := hf n
+    refine ⟨x * S.inl m, ?_⟩
+    rw [map_mul, ← MonoidHom.comp_apply φ S.inl, hinl, MonoidHom.comp_apply, hn,
+      mul_inv_cancel_left]
+
 /-- **A homomorphism of extensions over the identity of the quotient group is surjective as soon
-as its restriction `f` to the kernel terms is.** It meets every fibre of the projection, because
-it covers the identity, and within a fibre it reaches every translate of the kernel, because `f`
-is surjective. -/
+as its restriction `f` to the kernel terms is.** -/
 @[to_additive
   /-- **A homomorphism of additive extensions over the identity of the quotient group is surjective
-  as soon as its restriction `f` to the kernel terms is.** It meets every fibre of the projection,
-  because it covers the identity, and within a fibre it reaches every translate of the kernel,
-  because `f` is surjective. -/]
+  as soon as its restriction `f` to the kernel terms is.** -/]
 theorem surjective_of_comp_inl_eq (f : N →* N') (hf : Function.Surjective f) (φ : E →* E')
     (hinl : φ.comp S.inl = S'.inl.comp f) (hright : S'.rightHom.comp φ = S.rightHom) :
     Function.Surjective φ := by
-  intro y
-  obtain ⟨x, hx⟩ := S.rightHom_surjective (S'.rightHom y)
-  have hker : (φ x)⁻¹ * y ∈ S'.inl.range := by
-    rw [S'.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, ← MonoidHom.comp_apply,
-      hright, hx, inv_mul_cancel]
-  obtain ⟨n, hn⟩ := hker
-  obtain ⟨m, rfl⟩ := hf n
-  refine ⟨x * S.inl m, ?_⟩
-  rw [map_mul, ← MonoidHom.comp_apply φ S.inl, hinl, MonoidHom.comp_apply, hn, mul_inv_cancel_left]
+  rw [← MonoidHom.range_eq_top, range_eq_comap_range_of_comp_inl_eq f hf φ (MonoidHom.id G) hinl
+    (hright.trans (MonoidHom.id_comp _).symm), MonoidHom.range_eq_top.2 Function.surjective_id,
+    Subgroup.comap_top]
+
+/-- A homomorphism of extensions is injective as soon as the homomorphisms `f` of the kernel terms
+and `β` of the quotient groups are. -/
+@[to_additive
+  /-- A homomorphism of additive extensions is injective as soon as the homomorphisms `f` of the
+  kernel terms and `β` of the quotient groups are. -/]
+theorem injective_of_comp_inl_eq {G' : Type*} [Group G'] {S' : GroupExtension N' E' G'}
+    (f : N →* N') (hf : Function.Injective f) (φ : E →* E') (β : G →* G')
+    (hβ : Function.Injective β) (hinl : φ.comp S.inl = S'.inl.comp f)
+    (hright : S'.rightHom.comp φ = β.comp S.rightHom) : Function.Injective φ := by
+  refine (injective_iff_map_eq_one φ).2 fun x hx ↦ ?_
+  have h := DFunLike.congr_fun hright x
+  rw [MonoidHom.comp_apply, hx, map_one, MonoidHom.comp_apply, eq_comm, map_eq_one_iff β hβ] at h
+  obtain ⟨n, rfl⟩ := S.rightHom_eq_one_iff.1 h
+  have hn := DFunLike.congr_fun hinl n
+  rw [MonoidHom.comp_apply, hx, MonoidHom.comp_apply, eq_comm, map_eq_one_iff _ S'.inl_injective,
+    map_eq_one_iff f hf] at hn
+  rw [hn, map_one]
 
 end Hom
 
@@ -514,13 +619,17 @@ theorem InducesAction.range_inl_le_center_iff [MulDistribMulAction G M] (hact : 
   refine Subgroup.mem_center_iff.2 fun e => ?_
   rw [← mul_inv_eq_iff_eq_mul, ← GroupExtension.inl_conjAct_comm, hact e m, h]
 
+/-- If `S` induces the action, the action of the image of `e` on the kernel is conjugation by
+`e` after applying the inclusion. -/
+theorem InducesAction.inl_smul [MulDistribMulAction G M] (hact : InducesAction S)
+    (e : E) (m : M) : S.inl (S.rightHom e • m) = e * S.inl m * e⁻¹ := by
+  rw [← inducesAction_iff.1 hact, inl_conjAct_comm]
+
 /-- When `S` induces the ambient action, conjugating `S.inl m` by the value of a section `σ` at `g`
 gives `S.inl (g • m)`. -/
 theorem Section.inl_smul [MulDistribMulAction G M] (σ : S.Section) (hact : InducesAction S)
     (g : G) (m : M) : S.inl (g • m) = σ g * S.inl m * (σ g)⁻¹ := by
-  have h := hact (σ g) m
-  rw [GroupExtension.Section.rightHom_section] at h
-  rw [← h, GroupExtension.inl_conjAct_comm]
+  simpa only [Section.rightHom_section] using hact.inl_smul (σ g) m
 
 end InducesAction
 
@@ -541,6 +650,16 @@ theorem inr_splitting_apply (g : G) : inr_splitting φ g = inr g :=
 @[simp]
 theorem toMonoidHom_inr_splitting : (inr_splitting φ).toMonoidHom = inr :=
   (rfl)
+
+/-- Conjugation by the canonical lift of a group element acts on the kernel through the
+given action. -/
+@[simp]
+theorem _root_.MonoidHom.toGroupExtension_conjAct_inr (g : G) :
+    (toGroupExtension φ).conjAct (inr g) = φ g := by
+  apply MulEquiv.ext
+  intro n
+  apply (toGroupExtension φ).inl_injective
+  rw [GroupExtension.inl_conjAct_comm, toGroupExtension_inl, inl_aut, map_inv]
 
 end SemidirectProduct
 

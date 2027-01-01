@@ -357,6 +357,18 @@ protected theorem curveVelocity_maximalGeodesic_zero (p : M) (v : TangentSpace I
   rw [curveVelocityLift_apply] at h
   exact eq_of_heq (TotalSpace.ext_iff.mp h).2
 
+/-- The maximal geodesic has the prescribed initial position and velocity within every parameter set
+with unique derivatives at `0`. -/
+theorem curveVelocityLiftWithin_maximalGeodesic_zero {s : Set ℝ} (hs : UniqueDiffWithinAt ℝ s 0)
+    (p : M) (v : TangentSpace I p) :
+    curveVelocityLiftWithin I (cov.maximalGeodesic p v) s 0 = TotalSpace.mk' E p v := by
+  have hd : MDifferentiableAt 𝓘(ℝ, ℝ) I (cov.maximalGeodesic p v) 0 :=
+    ((cov.isGeodesicOn_maximalGeodesic p v).mdifferentiableOn 0
+      (cov.zero_mem_geodesicInterval p v)).mdifferentiableAt (cov.geodesicInterval_mem_nhds p v)
+  rw [curveVelocityLiftWithin_apply, curveVelocityWithin_eq_of_hasMFDerivWithinAt
+    (hasMFDerivAt_curveVelocity hd).hasMFDerivWithinAt hs, ← curveVelocityLift_apply,
+    cov.curveVelocityLift_maximalGeodesic_zero]
+
 /-- **The maximal interval is the union of the intervals of definition of geodesics**: a time lies
 in it exactly when some geodesic with initial data `(p, v)`, defined on an open interval around `0`,
 reaches that time. -/

@@ -104,7 +104,7 @@ variable {ι : Type*} {n : ℕ}
 /-- A *Lazard delineation* of a family `F k` of real polynomials in `n + 1` variables over a
 nonempty set `S ⊆ ℝⁿ` of base points. Move the last variable into the coefficients and
 Lazard-evaluate the base variables at `α ∈ S`. A Lazard delineation is a common stack of the
-roots of the resulting univariate polynomials: continuous functions
+roots of the resulting univariate polynomials `(F k).lazardFiber α`: continuous functions
 `root 0 < ⋯ < root (count - 1)` on `S` such that the removed base exponents of each member are a
 constant `exponent k`, the roots of each nonzero member are among the `root i α`, each `root i` is
 a root of some member, and the multiplicity of `root i α` as a root of the Lazard evaluation of
@@ -133,12 +133,10 @@ structure LazardDelineation (F : ι → MvPolynomial (Fin (n + 1)) ℝ) (S : Set
   /-- The multiplicity of `root i x` as a root of the Lazard evaluation of `F k` over `x` is
   `multiplicity k i` at every `x`. -/
   rootMultiplicity_root (k : ι) (i : Fin count) (x : S) :
-    ((optionEquivRight ℝ (Fin n) (rename finSuccEquivLast (F k))).lazardEval
-      (Polynomial.C ∘ x.val)).rootMultiplicity (root i x) = multiplicity k i
+    ((F k).lazardFiber x.val).rootMultiplicity (root i x) = multiplicity k i
   /-- Every root of the Lazard evaluation of a nonzero member is the value of a root function. -/
   exists_root_eq (k : ι) (x : S) : F k ≠ 0 → ∀ t,
-    ((optionEquivRight ℝ (Fin n) (rename finSuccEquivLast (F k))).lazardEval
-      (Polynomial.C ∘ x.val)).IsRoot t → ∃ i, root i x = t
+    ((F k).lazardFiber x.val).IsRoot t → ∃ i, root i x = t
   /-- Every root function is a root of some member. -/
   exists_multiplicity_pos (i : Fin count) : ∃ k, 0 < multiplicity k i
 
@@ -149,10 +147,8 @@ variable {F : ι → MvPolynomial (Fin (n + 1)) ℝ} {S : Set (Fin n → ℝ)} (
 /-- A member of the family has positive multiplicity in a root function exactly when it is
 nonzero and the root function is a root of its Lazard evaluation, at any base point. -/
 theorem multiplicity_pos_iff {k : ι} {i : Fin D.count} (x : S) :
-    0 < D.multiplicity k i ↔ F k ≠ 0 ∧
-      ((optionEquivRight ℝ (Fin n) (rename finSuccEquivLast (F k))).lazardEval
-        (Polynomial.C ∘ x.val)).IsRoot (D.root i x) := by
-  rw [← D.rootMultiplicity_root k i x, Polynomial.rootMultiplicity_pos', Ne,
+    0 < D.multiplicity k i ↔ F k ≠ 0 ∧ ((F k).lazardFiber x.val).IsRoot (D.root i x) := by
+  rw [← D.rootMultiplicity_root k i x, Polynomial.rootMultiplicity_pos', Ne, lazardFiber,
     lazardEval_optionEquivRight_rename_finSuccEquivLast_eq_zero_iff]
 
 /-- A zero member of the family has multiplicity zero in every root function. -/
@@ -163,8 +159,7 @@ theorem multiplicity_eq_zero {k : ι} (hk : F k = 0) (i : Fin D.count) : D.multi
 /-- The roots of the Lazard evaluation of a nonzero member over a base point are exactly the
 values of the root functions in which it has positive multiplicity. -/
 theorem isRoot_iff {k : ι} (hk : F k ≠ 0) (x : S) (t : ℝ) :
-    ((optionEquivRight ℝ (Fin n) (rename finSuccEquivLast (F k))).lazardEval
-        (Polynomial.C ∘ x.val)).IsRoot t ↔ ∃ i, D.root i x = t ∧ 0 < D.multiplicity k i :=
+    ((F k).lazardFiber x.val).IsRoot t ↔ ∃ i, D.root i x = t ∧ 0 < D.multiplicity k i :=
   Polynomial.isRoot_iff_of_rootMultiplicity (fun i ↦ D.rootMultiplicity_root k i x)
     (D.exists_root_eq k x hk)
     ((lazardEval_optionEquivRight_rename_finSuccEquivLast_eq_zero_iff _).not.2 hk) t
@@ -172,9 +167,7 @@ theorem isRoot_iff {k : ι} (hk : F k ≠ 0) (x : S) (t : ℝ) :
 /-- At every base point, the values of the root functions are exactly the real roots of the
 Lazard evaluations of the nonzero members of the family. -/
 theorem range_root (x : S) :
-    range (fun i ↦ D.root i x) = {t | ∃ k, F k ≠ 0 ∧
-      ((optionEquivRight ℝ (Fin n) (rename finSuccEquivLast (F k))).lazardEval
-        (Polynomial.C ∘ x.val)).IsRoot t} := by
+    range (fun i ↦ D.root i x) = {t | ∃ k, F k ≠ 0 ∧ ((F k).lazardFiber x.val).IsRoot t} := by
   ext t
   refine ⟨?_, fun ⟨k, hk, ht⟩ ↦ D.exists_root_eq k x hk t ht⟩
   rintro ⟨i, rfl⟩
@@ -251,8 +244,7 @@ end Restrict
 evaluation of any member over the base point. -/
 theorem rootMultiplicity_eq_zero_of_mem_sectorSet (k : ι) {j : Fin (D.count + 1)} {z : S × ℝ}
     (hz : z ∈ sectorSet D.root j) :
-    ((optionEquivRight ℝ (Fin n) (rename finSuccEquivLast (F k))).lazardEval
-      (Polynomial.C ∘ z.1.val)).rootMultiplicity z.2 = 0 := by
+    ((F k).lazardFiber z.1.val).rootMultiplicity z.2 = 0 := by
   by_cases hk : F k = 0
   · simp [hk]
   refine Polynomial.rootMultiplicity_eq_zero fun ht ↦ ?_

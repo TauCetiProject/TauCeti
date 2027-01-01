@@ -10,6 +10,8 @@ public import Mathlib.Data.Nat.Factorization.Induction
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.RingTheory.RootsOfUnity.Complex
+public import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
@@ -37,6 +39,8 @@ three-primes problem is `∑_q μ(q) c_q(N) / φ(q)³`.
 * `TauCeti.ramanujanSum_mul`: `c_q(n)` is multiplicative in `q`.
 * `TauCeti.ramanujanSum_eq_sum_isUnit`: for `q ≠ 0`, the same sum over the units of `ZMod q`, with
   the additive character `ZMod.toCircle`.
+* `TauCeti.ramanujanSum_eq_sum_Icc`: the same sum over the numerators `1 ≤ a ≤ q` coprime to `q`,
+  which index the major arcs of denominator `q`.
 * `TauCeti.ramanujanSum_zero_right`, `TauCeti.ramanujanSum_of_gcd_eq_one`: `c_q(0) = φ(q)`, and
   `c_q(n) = μ(q)` when `gcd(n, q) = 1`.
 * `TauCeti.ramanujanSum_of_squarefree`, `TauCeti.norm_ramanujanSum_of_squarefree`: for squarefree
@@ -100,6 +104,27 @@ theorem ramanujanSum_eq_sum_isUnit (q : ℕ) [NeZero q] (n : ℤ) :
       ZMod.toCircle_intCast]
     push_cast
     ring_nf
+
+/-- The Ramanujan sum over the residues `1 ≤ a ≤ q` coprime to `q`:
+`c_q(n) = ∑_{1 ≤ a ≤ q, gcd(a, q) = 1} e(an/q)`. -/
+theorem ramanujanSum_eq_sum_Icc (q : ℕ) (n : ℤ) :
+    ramanujanSum q n = ∑ a ∈ Icc (1 : ℤ) q with Int.gcd a q = 1, expTwoPiI (a * n / q) := by
+  -- Shifting `0 ≤ b < q` to `1 ≤ b ≤ q` trades the term at `0` for the equal term at `q`.
+  let f : ℕ → ℂ := fun b ↦ if q.Coprime b then expTwoPiI (b * n / q) else 0
+  have hf : f q = f 0 := by
+    rcases eq_or_ne q 0 with rfl | hq
+    · rfl
+    have hq' : (q : ℝ) ≠ 0 := by exact_mod_cast hq
+    simp [f, mul_div_cancel_left₀ _ hq']
+  have hshift : ∑ b ∈ range q, f b = ∑ b ∈ range q, f (b + 1) := by
+    refine add_right_cancel (b := f q) ?_
+    rw [← sum_range_succ, sum_range_succ', hf]
+  rw [ramanujanSum_def, sum_filter]
+  simp_rw [← expTwoPiI_def]
+  rw [hshift, sum_filter, ← zero_add (1 : ℤ), Icc_add_one_left_eq_Ioc, sum_Ioc_zero_eq_sum_range]
+  refine sum_congr rfl fun b _ ↦ ?_
+  simp only [f, ← Nat.cast_add_one, Int.gcd_natCast_natCast, Nat.coprime_comm (m := q),
+    Nat.coprime_iff_gcd_eq_one, Int.cast_natCast]
 
 /-- The terms `0 ≤ b < q` with `gcd(q, b) = d` contribute the Ramanujan sum `c_{q/d}(n)`. -/
 private theorem ramanujanSum_div_eq_sum_filter_gcd {q d : ℕ} (hd : d ∣ q) (hq : q ≠ 0) (n : ℤ) :

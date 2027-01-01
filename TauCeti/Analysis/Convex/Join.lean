@@ -32,8 +32,7 @@ The image of a convex join under an affine map is the convex join of the images
 
 The convex join of `{a}` with the segment `[b, c]`, the triangle with vertices `a`, `b` and `c`, is
 the image of the standard triangle `{z ≥ 0, z 0 + z 1 ≤ 1}` under the affine map
-`z ↦ a + z 0 (b - a) + z 1 (c - a)` (`TauCeti.convexJoin_singleton_segment_eq_image`). This
-parametrisation computes the volume of a triangle from the volume of the standard one.
+`z ↦ a + z 0 (b - a) + z 1 (c - a)` (`TauCeti.convexJoin_singleton_segment_eq_image`).
 -/
 
 public section

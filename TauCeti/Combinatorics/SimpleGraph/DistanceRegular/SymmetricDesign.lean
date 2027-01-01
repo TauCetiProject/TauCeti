@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Combinatorics.Design.IncidenceGraph
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Basic
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 
 /-!
-# Incidence graphs of symmetric designs are distance-regular
+# Symmetric designs and bipartite distance-regular graphs of diameter three
 
 In the incidence graph of a `2`-`(v, k, ℓ)` design, two distinct points are at distance `2`, since
 they lie on `ℓ > 0` common blocks, and a point and a block not through it are at distance `3`. For
@@ -18,19 +19,32 @@ distance `2` as well. Counting the neighbours of a vertex by their distance to a
 shows that the incidence graph of a symmetric `2`-`(v, k, ℓ)` design is distance-regular of
 diameter `3`, with intersection array `{k, k - 1, k - ℓ; 1, ℓ, k}`.
 
+Conversely, let `G` be a distance-regular graph of diameter `3` whose vertices are coloured with two
+colours, and call the vertices of one colour points and those of the other blocks. Every vertex has
+`b_0` neighbours, all of the other colour. Two distinct points are at even distance, hence at
+distance `2`, and have `c_2 > 0` common neighbours. A point and a block at distance `3` exist, so
+no block contains all points. Hence the points and the blocks, with adjacency as incidence, form a
+symmetric `2`-`(v, b_0, c_2)` design. Together the two directions characterize symmetric designs by
+their incidence graphs.
+
 ## Main results
 
 * `TauCeti.Design.IsSymmetricDesign.isDistanceRegular_incidenceGraph`: the incidence graph of a
   symmetric design is distance-regular of diameter `3` with intersection array
   `{k, k - 1, k - ℓ; 1, ℓ, k}`.
+* `SimpleGraph.IsDistanceRegular.isSymmetricDesign`: the colour classes of a `Bool`-coloured
+  distance-regular graph of diameter `3` form a symmetric `2`-`(v, b_0, c_2)` design.
+* `TauCeti.Design.isSymmetricDesign_iff_isDistanceRegular_incidenceGraph`: a relation is a symmetric
+  design exactly when its incidence graph is distance-regular of diameter `3`.
 
 ## References
 
 * C. Godsil and G. Royle, *Algebraic Graph Theory*, Graduate Texts in Mathematics 207, Springer,
   2001, Theorem 5.10.3, p. 96.
 
-The statement is that of B. Braams, `lean-ASGT` (<https://github.com/bjbraams/lean-ASGT>), file
-`ASGT/AssociationSchemesAndDistanceRegularGraphs/GeneralizedPolygons.lean`, where it is not
+The statements of the two directions are those of B. Braams, `lean-ASGT`
+(<https://github.com/bjbraams/lean-ASGT>), file
+`ASGT/AssociationSchemesAndDistanceRegularGraphs/GeneralizedPolygons.lean`, where they are not
 proved.
 -/
 
@@ -224,5 +238,100 @@ theorem IsSymmetricDesign.isDistanceRegular_incidenceGraph [Fintype P] [Fintype 
     simp [arrayCount]
   · rw [intersectionC_def, h3]
     simp [arrayCount]
+
+end TauCeti.Design
+
+namespace SimpleGraph
+
+variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
+
+/-- In a distance-regular graph of diameter `3` with a colouring by `Bool`, two distinct vertices
+of the same colour have `c_2` common neighbours. -/
+private theorem IsDistanceRegular.ncard_commonNeighbors_of_coloring (hG : G.IsDistanceRegular)
+    (hd : G.diam = 3) (c : G.Coloring Bool) {x y : V} (hc : c x = c y) (hxy : x ≠ y) :
+    (G.commonNeighbors x y).ncard = G.intersectionC 2 := by
+  have hr := hG.connected.preconnected x y
+  -- the distance is even, positive and at most `3`
+  have hdist : G.dist x y = 2 := by
+    have h0 : G.dist x y ≠ 0 := fun h ↦ hxy (hr.dist_eq_zero_iff.1 h)
+    have hle := dist_le_diam hG.ediam_ne_top (u := x) (v := y)
+    obtain ⟨n, hn⟩ := (c.even_dist_iff hr).2 (by rw [hc])
+    omega
+  have h := hG.card_adj_dist_eq_sub_one_eq_intersectionC x y
+  rwa [hdist, card_adj_dist_eq_one_eq_card_commonNeighbors, Set.fintypeCard_eq_ncard] at h
+
+/-- **Bipartite distance-regular graphs of diameter three are symmetric designs.** For a colouring
+by `Bool` of a distance-regular graph of diameter `3`, the vertices of colour `false` as points and
+those of colour `true` as blocks, with adjacency as incidence, form a symmetric
+`2`-`(v, b_0, c_2)` design, where `v` is the number of points. -/
+theorem IsDistanceRegular.isSymmetricDesign (hG : G.IsDistanceRegular) (hd : G.diam = 3)
+    (c : G.Coloring Bool) :
+    TauCeti.Design.IsSymmetricDesign
+      (fun (p : {x // c x = false}) (l : {x // c x = true}) ↦ G.Adj p l)
+      (Fintype.card {x // c x = false}) (G.intersectionB 0) (G.intersectionC 2) := by
+  -- two vertices at distance `3` have different colours
+  obtain ⟨p, l, hpl⟩ : ∃ (p : {x // c x = false}) (l : {x // c x = true}), G.dist p l = 3 := by
+    have := hG.connected.nonempty
+    obtain ⟨x, y, hxy⟩ := exists_dist_eq_of_le_diam hd.ge
+    have hodd : ¬Even (G.dist x y) := by rw [hxy]; decide
+    rw [c.even_dist_iff (hG.connected.preconnected x y)] at hodd
+    cases hx : c x <;> cases hy : c y <;> simp only [hx, hy, not_true_eq_false] at hodd
+    · exact ⟨⟨x, hx⟩, ⟨y, hy⟩, hxy⟩
+    · exact ⟨⟨y, hy⟩, ⟨x, hx⟩, dist_comm.trans hxy⟩
+  have hblock (m : {x // c x = true}) :
+      Nat.card {q : {x // c x = false} // G.Adj q m} = G.intersectionB 0 := by
+    simpa only [G.adj_comm, hG.isRegularOfDegree.degree_eq] using
+      c.natCard_adj_eq_degree (b := false) (x := m) (by simp [m.property])
+  have h2 : TauCeti.Design.IsTwoDesign
+      (fun (p : {x // c x = false}) (l : {x // c x = true}) ↦ G.Adj p l)
+      (Fintype.card {x // c x = false}) (G.intersectionB 0) (G.intersectionC 2) := by
+    refine ⟨Nat.card_eq_fintype_card, hblock, fun q r hqr ↦
+      (c.natCard_adj_adj_eq_ncard_commonNeighbors (by simp [q.property]) r).trans
+        (hG.ncard_commonNeighbors_of_coloring hd c (q.property.trans r.property.symm)
+          (Subtype.coe_ne_coe.2 hqr)), ?_, ?_, intersectionC_pos two_ne_zero (by omega)⟩
+    · -- a vertex next to `p` on a geodesic from `p` to `l` has two neighbours on it
+      obtain ⟨u, hpu, hul⟩ := exists_adj_dist_eq hpl
+      obtain ⟨w, huw, hwl⟩ := exists_adj_dist_eq hul
+      rw [← hG.isRegularOfDegree u, ← card_neighborFinset_eq_degree, Nat.succ_le_iff, one_lt_card]
+      refine ⟨p, by simpa using hpu.symm, w, by simpa using huw, ?_⟩
+      rintro rfl
+      omega
+    · -- the block `l` misses the point `p`
+      rw [← hblock l, Nat.card_eq_fintype_card]
+      exact Fintype.card_subtype_lt (x := p) fun h ↦ by
+        rw [dist_eq_one_iff_adj.2 h] at hpl
+        omega
+  exact h2.isSymmetricDesign_iff.2 <| (h2.card_blocks_through_eq_replication p).symm.trans <|
+    (c.natCard_adj_eq_degree (by simp [p.property])).trans (hG.isRegularOfDegree p)
+
+end SimpleGraph
+
+namespace TauCeti.Design
+
+variable {P L : Type*} {inc : P → L → Prop} {v k ℓ : ℕ}
+
+/-- **Symmetric designs are the bipartite distance-regular graphs of diameter three.** A relation
+`inc` is a symmetric `2`-`(v, k, ℓ)` design exactly when its incidence graph is distance-regular of
+diameter `3` with `b_0 = k` and `c_2 = ℓ`, and there are `v` points. -/
+theorem isSymmetricDesign_iff_isDistanceRegular_incidenceGraph [Fintype P] [Fintype L]
+    [DecidableRel inc] :
+    IsSymmetricDesign inc v k ℓ ↔
+      IsDistanceRegular (incidenceGraph inc) ∧ (incidenceGraph inc).diam = 3 ∧
+        Fintype.card P = v ∧ (incidenceGraph inc).intersectionB 0 = k ∧
+          (incidenceGraph inc).intersectionC 2 = ℓ := by
+  constructor
+  · intro h
+    obtain ⟨hG, hd, hb, -, -, hc, -⟩ := h.isDistanceRegular_incidenceGraph
+    exact ⟨hG, hd, Nat.card_eq_fintype_card.symm.trans h.card_points, hb, hc⟩
+  · rintro ⟨hG, hd, rfl, rfl, rfl⟩
+    -- colour the points `false` and the blocks `true`
+    let c : (incidenceGraph inc).Coloring Bool := Coloring.mk Sum.isRight fun {x y} hxy ↦ by
+      rcases x with p | l <;> rcases y with q | m <;> simp_all
+    let e : P ≃ {x // c x = false} :=
+      ((Equiv.subtypeEquivRight fun _ ↦ Sum.isRight_eq_false).trans Equiv.sumIsLeft).symm
+    let f : L ≃ {x // c x = true} := Equiv.sumIsRight.symm
+    rw [Fintype.card_congr e]
+    exact (e.isSymmetricDesign_congr f fun p l ↦ (incidenceGraph_adj_inl_inr p l).symm).2
+      (hG.isSymmetricDesign hd c)
 
 end TauCeti.Design

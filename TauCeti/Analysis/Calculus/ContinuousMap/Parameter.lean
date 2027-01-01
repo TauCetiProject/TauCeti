@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Calculus.ContinuousMap.Local
 public import TauCeti.Topology.ContinuousMap.ConstProd
+public import Mathlib.Topology.ContinuousMap.Bounded.Normed
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Topology.ContinuousMap.Compact
 import TauCeti.Topology.ContinuousMap.MkD
 
 /-!
@@ -16,7 +19,10 @@ Let `K` be a compact space and let `f (a, y)` depend on a parameter `a` in a nor
 point `y` of a normed space `E`. The superposition operator `(a, h) ↦ (t ↦ f (a, h t))` on
 `P × C(K, E)`, totalized by `ContinuousMap.mkD`, is as regular in the parameter and the map together
 as `f` is near the values `(a, h t)` (`ContinuousMap.contDiffAt_mkD_comp_prodMk`), and its
-derivative is pointwise (`ContinuousMap.hasFDerivAt_mkD_comp_prodMk`).
+derivative is pointwise (`ContinuousMap.hasFDerivAt_mkD_comp_prodMk`). In particular the values of a
+map `f ((a, t), y)` along the graphs of `w + e x`, over a compact set of points `t`, are as regular
+in `(x, a)` as `f` (`ContinuousMap.contDiffAt_mkD_comp_graph`), when `e` embeds a space of
+increments `x` in the bounded continuous functions, as a Sobolev embedding does.
 
 The pairing `(a, h) ↦ (t ↦ (a, h t))` is continuous and linear (`ContinuousMap.constProdCLM`), so
 this follows from the superposition theorem `ContinuousMap.contDiffAt_mkD_comp` for a fixed outer
@@ -26,7 +32,7 @@ map. A family of outer maps indexed by the points of `K` is treated in
 
 public section
 
-open scoped ContDiff
+open scoped ContDiff BoundedContinuousFunction
 
 noncomputable section
 
@@ -69,5 +75,38 @@ theorem hasFDerivAt_mkD_comp_prodMk {P : Type*} [NormedAddCommGroup P] [NormedSp
       (.of_forall fun q ↦ by simp)).congr_fderiv ?_
   congr 2
   exact ContinuousMap.ext fun t ↦ by simp
+
+/-- **Superposition along graphs.** Let `e` assign bounded continuous maps `E₀ → E` linearly and
+continuously to the elements of `X`, let `w` be continuous on the compact set `S ⊆ E₀`, and let `f`
+be `C^n` on an open subset of `(P × E₀) × E` that contains the points `((a, t), w t + e x t)` for
+`t ∈ S`. Then `(x, a) ↦ (t ↦ f ((a, t), w t + e x t))` is `C^n` at `(x, a)`, as a map to
+`C(S, F)`. -/
+theorem contDiffAt_mkD_comp_graph (n : ℕ∞) {P E₀ X : Type*} [NormedAddCommGroup P]
+    [NormedSpace 𝕜 P] [NormedAddCommGroup E₀] [NormedSpace 𝕜 E₀] [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] {S : Set E₀} [CompactSpace S] {f : (P × E₀) × E → F} {s : Set ((P × E₀) × E)}
+    (hs : IsOpen s) (hf : ContDiffOn 𝕜 (n : ℕ∞ω) f s) {w : E₀ → E} (hw : ContinuousOn w S)
+    (e : X →L[𝕜] (E₀ →ᵇ E)) {r : X × P} (hr : ∀ t : S, ((r.2, (t : E₀)), w t + e r.1 t) ∈ s)
+    (default : C(S, F)) :
+    ContDiffAt 𝕜 (n : ℕ∞ω)
+      (fun r : X × P ↦ mkD (fun t : S ↦ f ((r.2, (t : E₀)), w t + e r.1 t)) default) r := by
+  -- The graph of `w + e x` over `S` is an affine continuous function of `x`.
+  let g₀ : C(S, E₀ × E) := ⟨fun t ↦ (t, w t), continuous_subtypeVal.prodMk hw.domRestrict⟩
+  let G : X →L[𝕜] C(S, E₀ × E) :=
+    ((ContinuousLinearMap.inr 𝕜 E₀ E).compLeftContinuous 𝕜 S).comp
+      (((linearIsometryBoundedOfCompact S E 𝕜).symm.toContinuousLinearEquiv :
+        (S →ᵇ E) →L[𝕜] C(S, E)).comp
+        ((BoundedContinuousFunction.compContinuousCLM E 𝕜
+          ⟨Subtype.val, continuous_subtypeVal⟩).comp e))
+  have hG (x : X) (t : S) : (g₀ + G x) t = ((t : E₀), w t + e x t) := by
+    simp [g₀, G]
+  let φ : P × (E₀ × E) → (P × E₀) × E := fun q ↦ ((q.1, q.2.1), q.2.2)
+  have hφ : ContDiff 𝕜 (n : ℕ∞ω) φ := by fun_prop
+  have h := contDiffAt_mkD_comp_prodMk n (hs.preimage hφ.continuous)
+    (hf.comp hφ.contDiffOn (Set.mapsTo_preimage φ s)) (a := r.2) (g := g₀ + G r.1)
+    (fun t ↦ by simpa only [Set.mem_preimage, φ, hG] using hr t) default
+  have hi : ContDiff 𝕜 (n : ℕ∞ω) fun r : X × P ↦ (r.2, g₀ + G r.1) :=
+    contDiff_snd.prodMk ((contDiff_const (c := g₀)).add (G.contDiff.comp contDiff_fst))
+  refine (ContDiffAt.comp r h hi.contDiffAt).congr_of_eventuallyEq (.of_forall fun r ↦ ?_)
+  simp only [Function.comp_apply, φ, hG]
 
 end ContinuousMap

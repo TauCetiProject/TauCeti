@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.NoncommCoprod
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 
 /-!
@@ -43,6 +43,8 @@ type, including the empty and the one-element ones.
   `Matrix.GeneralLinearGroup.orbit_conjAct_specialLinearGroup_eq`: when units have roots of degree
   the matrix size, and over an algebraically closed field, the `SL(n, K)`- and
   `GL(n, K)`-conjugacy classes of a matrix agree.
+* `Matrix.SpecialLinearGroup.isConj_toGL_iff`: over an algebraically closed field, conjugacy of
+  two elements of `SL(n)` in `GL(n)` is equivalent to conjugacy in `SL(n)`.
 * `Matrix.ProjectiveSpecialLinearGroup.bijective_toPGL_subgroupComap_of_roots`: when units have
   roots of degree the matrix size, the inclusion `PSL(n, K) → PGL(n, K)` identifies the preimage
   of a subgroup of `PGL(n, K)` with that subgroup.
@@ -165,6 +167,28 @@ theorem orbit_conjAct_specialLinearGroup_eq (X : Matrix ι ι K) :
     (by rw [← hsz, map_mul, SpecialLinearGroup.coeToGL_det, one_mul]) X
 
 end Matrix.GeneralLinearGroup
+
+namespace Matrix.SpecialLinearGroup
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Over an algebraically closed field, two elements of `SL(n, K)` are conjugate in `GL(n, K)`
+exactly when they are conjugate in `SL(n, K)`. -/
+theorem isConj_toGL_iff {K : Type*} [Field K] [IsAlgClosed K] {γ δ : SpecialLinearGroup n K} :
+    IsConj (toGL γ) (toGL δ) ↔ IsConj γ δ := by
+  refine ⟨fun h ↦ ?_, toGL.map_isConj⟩
+  obtain ⟨g, hg⟩ := isConj_iff.1 h
+  have horbit : (δ : Matrix n n K) ∈
+      MulAction.orbit (ConjAct (GL n K)) (γ : Matrix n n K) := by
+    refine MulAction.mem_orbit_iff.2 ⟨ConjAct.toConjAct g, ?_⟩
+    simpa only [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, Units.val_mul,
+      coe_GL_coe_matrix] using congrArg Units.val hg
+  rw [← GeneralLinearGroup.orbit_conjAct_specialLinearGroup_eq] at horbit
+  obtain ⟨s, hs⟩ := MulAction.mem_orbit_iff.1 horbit
+  refine isConj_iff.2 ⟨ConjAct.ofConjAct s, Subtype.ext ?_⟩
+  simpa only [ConjAct.specialLinearGroup_smul_def, coe_mul] using hs
+
+end Matrix.SpecialLinearGroup
 
 namespace Matrix.ProjectiveSpecialLinearGroup
 

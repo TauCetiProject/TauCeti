@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.LinearAlgebra.BilinearForm.Squares
 import TauCeti.Algebra.Lie.SkewAdjoint
+import TauCeti.LinearAlgebra.BilinearForm.SelfAdjoint
 
 /-!
 # Exterior squares and skew-adjoint endomorphisms
@@ -45,30 +46,23 @@ namespace LinearMap.BilinForm
 
 variable {R : Type u} [CommRing R] {V : Type v} [AddCommGroup V] [Module R V]
 
-private theorem isAlt_compLeft_of_skewAdjoint
-    (B : BilinForm R V) (hBsymm : B.IsSymm) [Invertible (2 : R)]
-    (f : skewAdjointLieSubalgebra B) : LinearMap.IsAlt (B.compLeft f) := by
-  intro x
-  have hskew := (LinearMap.mem_skewAdjointSubmodule
-    (B := B) (f : Module.End R V)).mp f.property x x
-  have ha : B ((f : Module.End R V) x) x = -B ((f : Module.End R V) x) x := by
-    simpa [hBsymm.eq] using hskew
-  calc
-    B ((f : Module.End R V) x) x = ⅟(2 : R) * (2 * B ((f : Module.End R V) x) x) := by
-      rw [← mul_assoc, invOf_mul_self, one_mul]
-    _ = 0 := by rw [two_mul, add_eq_zero_iff_eq_neg.mpr ha, mul_zero]
-
+attribute [local instance 100] LieRing.ofAssociativeRing in
 private noncomputable def skewAdjointEquivExteriorDual
     (B : BilinForm R V) (hB : Function.Bijective B) (hBsymm : B.IsSymm)
     [Invertible (2 : R)] :
     skewAdjointLieSubalgebra B ≃ₗ[R] Module.Dual R (⋀[R]^2 V) where
   toFun f := exteriorPower.alternatingMapLinearEquiv
-    (LinearMap.IsAlt.toAlternatingMap (isAlt_compLeft_of_skewAdjoint B hBsymm f))
+    (LinearMap.IsAlt.toAlternatingMap
+      (hBsymm.isAlt_compLeft_of_skewAdjoint (A := (f : Module.End R V))
+        (isUnit_of_invertible (2 : R)).isRegular.left
+        (by
+          rw [← mem_skewAdjointSubmodule, ← skewAdjointLieSubalgebra_toSubmodule,
+            LieSubalgebra.mem_toSubmodule]
+          exact f.property)))
   invFun ψ := ⟨(LinearEquiv.ofBijective B hB).symm.comp
     (TauCeti.BilinForm.ofExteriorSquareDual ψ), by
-    -- Membership in the Lie subalgebra is membership in its underlying submodule.
-    change _ ∈ B.skewAdjointSubmodule
-    rw [LinearMap.mem_skewAdjointSubmodule]
+    rw [← LieSubalgebra.mem_toSubmodule, skewAdjointLieSubalgebra_toSubmodule,
+      mem_skewAdjointSubmodule, IsSkewAdjoint, IsAdjointPair]
     intro x y
     have hxy := (TauCeti.BilinForm.isAlt_ofExteriorSquareDual ψ).neg_eq x y
     rw [LinearMap.comp_apply, Pi.neg_apply, map_neg, hBsymm.eq x]
@@ -121,7 +115,7 @@ noncomputable def exteriorSquareEquivSkewAdjoint
           exteriorPower.map_surjective hB.surjective⟩)).trans
       (skewAdjointEquivExteriorDual B hB hBsymm).symm
 
-/-- A decomposable bivector acts by the standard skew-adjoint rank-two endomorphism. -/
+/-- The bivector `u ∧ v` sends `x` to `B v x • u - B u x • v`. -/
 @[simp]
 theorem exteriorSquareEquivSkewAdjoint_apply_ιMulti_apply
     (B : BilinForm R V) (hB : Function.Bijective B) (hBsymm : B.IsSymm)
