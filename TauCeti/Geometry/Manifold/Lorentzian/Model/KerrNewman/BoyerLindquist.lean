@@ -152,6 +152,14 @@ theorem kerrStarChart_kerrStarChart_neg (T P : ℝ → ℝ) (x : EuclideanSpace 
     kerrStarChart T P (kerrStarChart (-T) (-P) x) = x := by
   simpa only [neg_neg] using kerrStarChart_neg_kerrStarChart (-T) (-P) x
 
+/-- The change of coordinates is of class `C^k` where `T` and `P` are. -/
+theorem contDiffOn_kerrStarChart {T P : ℝ → ℝ} {k : ℕ∞ω} {s : Set (EuclideanSpace ℝ (Fin 4))}
+    {t : Set ℝ} (hT : ContDiffOn ℝ k T t) (hP : ContDiffOn ℝ k P t) (hst : ∀ x ∈ s, x 1 ∈ t) :
+    ContDiffOn ℝ k (kerrStarChart T P) s := by
+  have h1 : ContDiffOn ℝ k (fun x : EuclideanSpace ℝ (Fin 4) ↦ x 1) s := by fun_prop
+  exact contDiffOn_id.add (((hT.comp h1 hst).smul contDiffOn_const).add
+    ((hP.comp h1 hst).smul contDiffOn_const))
+
 /-- The derivative of the change of coordinates is `v ↦ v + dr(v) (T' ∂_t + P' ∂_φ)`. -/
 theorem hasFDerivAt_kerrStarChart {T P : ℝ → ℝ} {T' P' : ℝ} (hT : HasDerivAt T T' (x 1))
     (hP : HasDerivAt P P' (x 1)) :

@@ -161,6 +161,14 @@ theorem kerrStarTimeVector_def : kerrStarTimeVector M a e Λ x = knadsCarterVect
     ((1 + knadsDeltaR M a e Λ (x 1) ^ 2) / knadsXi a Λ) • EuclideanSpace.single 1 1 :=
   (rfl)
 
+/-- The components of `kerrStarTimeVector` depend only on `r`. -/
+theorem kerrStarTimeVector_congr {y : EuclideanSpace ℝ (Fin 4)} (h1 : x 1 = y 1) :
+    kerrStarTimeVector M a e Λ x = kerrStarTimeVector M a e Λ y := by
+  have hK : knadsCarterVector a x = knadsCarterVector a y := by
+    ext i
+    fin_cases i <;> simp [h1]
+  rw [kerrStarTimeVector_def, kerrStarTimeVector_def, hK, h1]
+
 /-- The pairing with the field `kerrStarTimeVector`, where `ρ² ≠ 0`. -/
 theorem kerrStarMetric_kerrStarTimeVector_apply (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0)
     (w : EuclideanSpace ℝ (Fin 4)) :
