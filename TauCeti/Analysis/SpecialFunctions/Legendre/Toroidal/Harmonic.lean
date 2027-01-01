@@ -18,7 +18,9 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Complex
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Polar
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.Legendre.Equation
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # Laplace's equation in toroidal coordinates, and toroidal harmonics
@@ -404,25 +406,6 @@ private theorem contDiffAt_associatedLegendreP_cosh {ν μ : ℂ} {η : ℝ} (h�
     ContDiffAt ℂ 2 (associatedLegendreP ν μ) (Real.cosh η) :=
   (analyticOnNhd_associatedLegendreP ν μ _ (cosh_sub_one_mem_slitPlane hη)).contDiffAt
 
-private theorem deriv_deriv_cos_mul (ν : ℂ) (θ : ℝ) :
-    deriv (deriv fun t : ℝ ↦ cos (ν * t)) θ = -ν ^ 2 * cos (ν * θ) := by
-  have hl (t : ℝ) : HasDerivAt (fun t : ℝ ↦ ν * (t : ℂ)) ν t := by
-    simpa using (ofRealCLM.hasDerivAt (x := t)).const_mul ν
-  have hc (t : ℝ) : HasDerivAt (fun t : ℝ ↦ cos (ν * t)) (-sin (ν * t) * ν) t :=
-    HasDerivAt.comp (h₂ := cos) t (Complex.hasDerivAt_cos _) (hl t)
-  have hs : HasDerivAt (fun t : ℝ ↦ sin (ν * t)) (cos (ν * θ) * ν) θ :=
-    HasDerivAt.comp (h₂ := sin) θ (Complex.hasDerivAt_sin _) (hl θ)
-  exact deriv_deriv_eq_of_hasDerivAt (Eventually.of_forall hc)
-    ((hs.neg.mul_const ν).congr_deriv (by ring))
-
-private theorem deriv_deriv_exp_mul_I (μ : ℂ) (φ : ℝ) :
-    deriv (deriv fun t : ℝ ↦ exp (μ * t * I)) φ = -μ ^ 2 * exp (μ * φ * I) := by
-  have hl (t : ℝ) : HasDerivAt (fun t : ℝ ↦ μ * (t : ℂ) * I) (μ * I) t := by
-    simpa using ((ofRealCLM.hasDerivAt (x := t)).const_mul μ).mul_const I
-  exact deriv_deriv_eq_of_hasDerivAt (Eventually.of_forall fun t ↦ (hl t).cexp)
-    (((hl φ).cexp.mul_const (μ * I)).congr_deriv (by
-      linear_combination μ ^ 2 * exp (μ * φ * I) * I_sq))
-
 /-- The toroidal harmonic `(cosh η − cos θ)^{1/2} P^m_{n−1/2}(cosh η) cos (n θ) e^{imφ}` as a
 function of the Cartesian coordinates, where `(η, θ, φ) = toroidalCoord c x`. It is meaningful on
 `toroidalDomain c`, for `c ≠ 0`. -/
@@ -542,8 +525,11 @@ theorem harmonicOnNhd_toroidalHarmonic (c : ℝ) (n m : ℤ) :
         hη.ne').legendreEquation_comp_cosh hη.ne'
         (associatedLegendreP_legendreEquation _ _ (cosh_sub_one_mem_slitPlane hη.ne'))
       exact h.trans (by ring)
-    · exact deriv_deriv_cos_mul n _
-    · exact deriv_deriv_exp_mul_I m _
+    · simpa only [ofReal_zero, sub_zero, neg_mul] using
+        deriv_deriv_ccos_mul_sub n 0 (toroidalCoord c x).2.1
+    · simpa only [iteratedDeriv_succ, iteratedDeriv_zero, mul_pow, I_sq, mul_neg_one,
+        mul_right_comm (m : ℂ) I] using
+        congrFun (iteratedDeriv_cexp_const_mul_ofReal 2 (m * I)) (toroidalCoord c x).2.2
   exact fun x hx ↦ ⟨contDiffAt_toroidalHarmonic hx,
     ((isOpen_toroidalDomain c).eventually_mem hx).mono fun y hy ↦ key hy⟩
 

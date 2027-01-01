@@ -86,22 +86,24 @@ theorem ContDiffAt.legendreEquation_comp_cosh {f : ℂ → ℂ} {ν μ : ℂ} {t
       (ν * (ν + 1) + μ ^ 2 / (Real.sinh t : ℂ) ^ 2) * f (Real.cosh t) := by
   have hc (s : ℝ) : HasDerivAt (fun s : ℝ ↦ (Real.cosh s : ℂ)) (Real.sinh s) s :=
     (Real.hasDerivAt_cosh s).ofReal_comp
-  have hd {g : ℂ → ℂ} {s : ℝ} (hg : DifferentiableAt ℂ g (Real.cosh s)) :
-      HasDerivAt (fun s : ℝ ↦ g (Real.cosh s)) (deriv g (Real.cosh s) * Real.sinh s) s :=
-    hg.hasDerivAt.comp s (hc s)
-  have hev : ∀ᶠ s in 𝓝 t, HasDerivAt (fun s : ℝ ↦ f (Real.cosh s))
-      (deriv f (Real.cosh s) * Real.sinh s) s :=
-    ((hc t).continuousAt.eventually (hf.eventually (by simp))).mono
-      fun s hs ↦ hd (hs.differentiableAt two_ne_zero)
+  have h₁ := ((hf.differentiableAt two_ne_zero).hasDerivAt.comp t (hc t)).deriv
+  rw [Function.comp_def] at h₁
+  have hc' : deriv (fun s : ℝ ↦ (Real.cosh s : ℂ)) = fun s ↦ (Real.sinh s : ℂ) :=
+    funext fun s ↦ (hc s).deriv
+  have hs' := (Real.hasDerivAt_sinh t).ofReal_comp
   have hf' : DifferentiableAt ℂ (deriv f) (Real.cosh t) :=
     (hf.derivWithin (m := 1) (by norm_num)).differentiableAt one_ne_zero
-  have h₂ := TauCeti.deriv_deriv_eq_of_hasDerivAt hev
-    ((hd hf').mul (Real.hasDerivAt_sinh t).ofReal_comp)
+  have h₂ := (TauCeti.hasDerivAt_deriv_comp (φ := fun s : ℝ ↦ (Real.cosh s : ℂ)) (F := f)
+    (.of_forall fun s ↦ (hc s).differentiableAt)
+    (((hc t).continuousAt.eventually (hf.eventually (by simp))).mono
+      fun _ h ↦ h.differentiableAt two_ne_zero)
+    (by rw [hc']; exact hs'.differentiableAt) hf').deriv
+  rw [hc', hs'.deriv, smul_eq_mul, smul_eq_mul] at h₂
   have hs : (Real.sinh t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (Real.sinh_ne_zero.2 ht)
   have hsq : 1 - (Real.cosh t : ℂ) ^ 2 = -(Real.sinh t : ℂ) ^ 2 := by
     exact_mod_cast (by linarith [Real.cosh_sq t] : 1 - Real.cosh t ^ 2 = -Real.sinh t ^ 2)
   simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id, hsq,
     div_neg] at hode
-  rw [h₂, hev.self_of_nhds.deriv]
+  rw [h₂, h₁]
   field_simp at hode ⊢
   linear_combination -hode

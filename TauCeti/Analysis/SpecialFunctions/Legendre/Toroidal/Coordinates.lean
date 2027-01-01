@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Algebra.Field.LinearFractional
 
 /-!
 # Toroidal coordinates
@@ -234,14 +235,19 @@ theorem toroidalMeridian_toroidalMap (hc : c ≠ 0) (hp : 0 ≤ p.1) :
   push_cast
   ring
 
+private theorem toroidalMeridian_add_one_ne_zero (c : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
+    toroidalMeridian c x + 1 ≠ 0 := fun h ↦ by
+  have := congrArg re h
+  rw [add_re, toroidalMeridian_re, one_re, zero_re] at this
+  exact (add_pos_of_nonneg_of_pos (norm_nonneg _) one_pos).ne' this
+
 /-- **The parameter in toroidal coordinates**: for `η > 0`, the parameter of
 `toroidalMap c (η, θ, φ)` is `e^{−η + iθ}`. -/
 theorem toroidalParameter_toroidalMap (hc : c ≠ 0) (hp : 0 < p.1) :
     toroidalParameter c (toroidalMap c p) = exp (-p.1 + p.2.1 * I) := by
   have hq : 1 - exp (-p.1 + p.2.1 * I) ≠ 0 := one_sub_exp_ne_zero hp.ne' _
-  rw [toroidalParameter_def, toroidalMeridian_toroidalMap hc hp.le]
-  field_simp
-  ring
+  exact ((one_add_div_one_sub_eq_iff (sub_ne_zero.mp hq).symm
+    (toroidalMeridian_add_one_ne_zero c _)).mp (toroidalMeridian_toroidalMap hc hp.le).symm).symm
 
 /-! ### The parameter on the domain -/
 
@@ -258,12 +264,6 @@ theorem toroidalMeridian_re_pos (hc : c ≠ 0) (hx : x ∈ toroidalDomain c) :
     0 < (toroidalMeridian c x).re := by
   rw [toroidalMeridian_re]
   exact norm_pos_iff.2 (horizontal_ne_zero_of_mem_toroidalDomain hc hx)
-
-private theorem toroidalMeridian_add_one_ne_zero (c : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
-    toroidalMeridian c x + 1 ≠ 0 := fun h ↦ by
-  have := congrArg re h
-  rw [add_re, toroidalMeridian_re, one_re, zero_re] at this
-  exact (add_pos_of_nonneg_of_pos (norm_nonneg _) one_pos).ne' this
 
 /-- On `toroidalDomain c` the parameter `e^{−η + iθ}` does not vanish. -/
 theorem toroidalParameter_ne_zero (hx : x ∈ toroidalDomain c) :
@@ -374,10 +374,9 @@ theorem toroidalMap_toroidalCoord (hc : c ≠ 0) (hx : x ∈ toroidalDomain c) :
   have hD := cosh_sub_cos_pos hp.ne' (toroidalCoord c x).2.1
   -- The point and its image have the same meridian position and the same angle `φ`.
   have hζ : toroidalMeridian c (toroidalMap c (toroidalCoord c x)) = toroidalMeridian c x := by
-    have h1 := toroidalMeridian_add_one_ne_zero c x
-    rw [toroidalMeridian_toroidalMap hc hp.le, exp_toroidalCoord hx, toroidalParameter_def,
-      one_add_div h1, one_sub_div h1, div_div_div_cancel_right₀ h1]
-    ring
+    rw [toroidalMeridian_toroidalMap hc hp.le]
+    exact (one_add_div_one_sub_eq_iff (sub_ne_zero.mp (one_sub_exp_ne_zero hp.ne' _)).symm
+      (toroidalMeridian_add_one_ne_zero c x)).mpr (exp_toroidalCoord hx)
   have hre := congrArg re hζ
   have him := congrArg im hζ
   rw [toroidalMeridian_im, toroidalMeridian_im, div_left_inj₀ hc] at him
