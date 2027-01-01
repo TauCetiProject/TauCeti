@@ -52,9 +52,31 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
 * `SemiconjBy.apply_apply`, `Commute.apply_apply`: pointwise form `g (A v) = B (g v)` (resp.
   `f (g v) = g (f v)`) of a semiconjugation or commutation of endomorphism-like maps.
 * `SemiconjBy.apply_eq_zero`: if `g * A = B * g` and `A v = 0`, then `B (g v) = 0`.
+* `Commute.pow_mul_mul_pow_eq_pow_mul`: if `a` commutes with `c` and `a * b * c = c ^ k * b`, then
+  `a ^ n * b * c ^ n = c ^ (k * n) * b`. This is the relation satisfied by a semilinear map `b`, the
+  action of a scalar `c` and a multiplier `a` with `a σ(c) = cᵏ`.
 -/
 
 public section
+
+/-- If `a` commutes with `c` and `a * b * c = c ^ k * b`, then
+`a ^ (n + 1) * b * c = c ^ k * (a ^ n * b)`. -/
+theorem Commute.pow_succ_mul_mul_eq_pow_mul_pow_mul {M : Type*} [Monoid M] {a b c : M} {k : ℕ}
+    (hac : Commute a c) (h : a * b * c = c ^ k * b) (n : ℕ) :
+    a ^ (n + 1) * b * c = c ^ k * (a ^ n * b) := by
+  rw [pow_succ, mul_assoc, mul_assoc, ← mul_assoc a, h, ← mul_assoc, (hac.pow_pow n k).eq,
+    mul_assoc]
+
+/-- If `a` commutes with `c` and `a * b * c = c ^ k * b`, then
+`a ^ n * b * c ^ n = c ^ (k * n) * b`. -/
+theorem Commute.pow_mul_mul_pow_eq_pow_mul {M : Type*} [Monoid M] {a b c : M} {k : ℕ}
+    (hac : Commute a c) (h : a * b * c = c ^ k * b) (n : ℕ) :
+    a ^ n * b * c ^ n = c ^ (k * n) * b := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ' c, ← mul_assoc, hac.pow_succ_mul_mul_eq_pow_mul_pow_mul h, mul_assoc, ih,
+      ← mul_assoc, ← pow_add, Nat.mul_succ, Nat.add_comm]
 
 /-- If `a * b = c` and `b * a = c` in a semigroup, then `a` commutes with `c`. -/
 theorem Commute.of_mul_eq {M : Type*} [Semigroup M] {a b c : M}
