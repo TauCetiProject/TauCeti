@@ -476,13 +476,7 @@ private theorem integral_boundary_rect_contourIntegrand_eq_zero
   have H := integral_boundary_rect_eq_zero_of_differentiableOn (contourIntegrand P θ ψ ξ) (τ * I)
     (1 + τ' * I) (fun z hz ↦ ?_)
   · rw [e1, e2, e3, e4] at H
-    have h1 (t : ℝ) : contourIntegrand P θ ψ ξ (((1 : ℝ) : ℂ) + t * I) =
-        lineIntegrand P θ ψ t (ξ + fourierShift θ) := by
-      rw [contourIntegrand_add_mul_I, one_smul]
-    have h0 (t : ℝ) : contourIntegrand P θ ψ ξ (((0 : ℝ) : ℂ) + t * I) =
-        lineIntegrand P θ ψ t ξ := by
-      rw [contourIntegrand_add_mul_I, zero_smul, add_zero]
-    simpa only [contourIntegrand_add_mul_I, h1, h0] using H
+    simpa only [contourIntegrand_add_mul_I, one_smul, zero_smul, add_zero] using H
   · rw [e1, e2, e3, e4, mem_reProdIm, Set.uIcc_of_le hle] at hz
     have hsym : Differentiable ℂ (shiftedSymbol P θ ξ) := fun z ↦ by
       have := (AnalyticAt.aeval_mvPolynomial (𝕜 := ℂ) (A := ℂ)
