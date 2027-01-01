@@ -109,11 +109,13 @@ theorem pivotalIsoApp_inv (X : Quotient r) :
   (Iso.inv_eq_inv _ ((functor r).mapIso (pivotalIsoApp X.as))).mpr (pivotalIsoApp_hom X)
 
 /-- The pivotal component at an image object is the image of its source component. -/
+@[simp high]
 theorem pivotalIsoApp_hom_obj (X : C) :
     (pivotalIsoApp ((functor r).obj X)).hom = (functor r).map (pivotalIsoApp X).hom :=
   pivotalIsoApp_hom (Quotient.mk X)
 
 /-- The inverse pivotal component at an image object is the image of its source inverse. -/
+@[simp high]
 theorem pivotalIsoApp_inv_obj (X : C) :
     (pivotalIsoApp ((functor r).obj X)).inv = (functor r).map (pivotalIsoApp X).inv :=
   pivotalIsoApp_inv (Quotient.mk X)
