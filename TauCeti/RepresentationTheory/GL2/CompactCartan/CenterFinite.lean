@@ -50,8 +50,7 @@ theorem exists_mem_centerEigenspace_of_gl2Casimir_eq_smul
       ⟨compactCoordX M, compactCoordY M, compactCoordH M, ?_⟩)
     rw [t.lie_e_f]
     abel
-  · rw [mul_smul, ← hC, gl2Casimir_apply, sl2Casimir_apply]
-    module
+  · rw [sl2Casimir_compactCartan_apply, hC, smul_smul]
   · obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hz
     exact ⟨a * u, by rw [smul_lie, hone, smul_smul]⟩
 

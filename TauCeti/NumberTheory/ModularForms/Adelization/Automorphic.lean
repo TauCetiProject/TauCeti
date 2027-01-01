@@ -164,7 +164,7 @@ theorem smoothFunctionsEquiv_mem_automorphicForms_iff {Φ : smoothFunctions} :
   rw [AutomorphicData.mem_automorphicForms]
   refine adelicSmoothFunctions.isAutomorphicForm_comapEquiv_iff (fun γ ↦ ?_)
     (fun _ ↦ AutomorphicData.mem_compactSubgroupAtInfinity_generalLinear_rat_iff)
-    (fun _ ↦ (height_pos _).le) fun g ↦ ?_
+    fun g ↦ ?_
   · rw [mem_rationalSubgroupOfInfinitePlacesFinite_generalLinear_rat_iff (R := ℤ), Subgroup.mem_map]
     simp [Prod.ext_iff]
   · refine (height_def _).trans

@@ -133,30 +133,39 @@ variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
   {e : P ≃ₜ* G} {ψ : D' ≃ₜ* D} {f : adelicSmoothFunctions I G D}
 
 private theorem IsAutomorphicForm.comapEquiv (hf : IsAutomorphicForm Γ K height f)
-    (hΓ : ∀ γ ∈ Γ', (e γ.1, ψ γ.2) ∈ Γ) (hK : ∀ k ∈ K', e k ∈ K) (h₀ : ∀ x, 0 ≤ height x)
+    (hΓ : ∀ γ ∈ Γ', (e γ.1, ψ γ.2) ∈ Γ) (hK : ∀ k ∈ K', e k ∈ K)
     (hh : ∀ x, height (e x.1, ψ x.2) = height' x) :
     IsAutomorphicForm Γ' K' height' (comapEquiv I I' e ψ f) := by
   have hd : Function.Surjective (((ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism
       I' I).toMonoidHom.groupLieAlgebraMap I' I) := fun y ↦
     have ⟨x, hx⟩ := (e.groupLieAlgebraLieEquiv I' I).surjective y
     ⟨x, (DFunLike.congr_fun e.toLinearMap_groupLieAlgebraLieEquiv x).symm.trans hx⟩
-  have h₀' x : 0 ≤ height' x := hh x ▸ h₀ _
-  rw [comapEquiv_eq_comap]
-  exact hf.comap _ _ hd (by simpa using hΓ) (by simpa using hK) h₀'
-    (by simpa [hh] using HasModerateGrowth.height h₀')
+  have hgrowth : HasModerateGrowth height' (adelicSmoothFunctions.comapEquiv I I' e ψ f).val := by
+    have hH : height' = height ∘ Prod.map e ψ := funext fun x ↦ (hh x).symm
+    have hv : (adelicSmoothFunctions.comapEquiv I I' e ψ f).val = f.val ∘ Prod.map e ψ :=
+      funext fun x ↦ comapEquiv_apply e ψ f x
+    rw [hH, hv]
+    exact (HasModerateGrowth.comp_surjective_iff (e.surjective.prodMap ψ.surjective)).2 hf.growth
+  rw [comapEquiv_eq_comap] at hgrowth ⊢
+  exact
+    { left := mem_leftInvariant_iff.2 fun γ hγ ↦ mem_leftInvariant_iff.1
+        (comap_mem_leftInvariant _ _ hf.left) γ (by simpa [Prod.map] using hΓ γ hγ)
+      compactFinite := isGFinite_comap _ _ (by simpa using hK) hf.compactFinite
+      centerFinite := isCenterFinite_comap _ _ hd hf.centerFinite
+      growth := hgrowth }
 
 /-- **Automorphic forms do not depend on the coordinates of the group.** Let `e : P ≃ G` and
 `ψ : D' ≃ D` be isomorphisms of topological groups under which `Γ'`, `K'` and `height'` correspond
-to `Γ`, `K` and the nonnegative function `height`. A smooth function of finite level on `G × D` is
-an automorphic form exactly when its pullback to `P × D'` is one. -/
+to `Γ`, `K` and `height`. A smooth function of finite level on `G × D` is an automorphic form
+exactly when its pullback to `P × D'` is one. -/
 theorem isAutomorphicForm_comapEquiv_iff
     (hΓ : ∀ γ, γ ∈ Γ' ↔ (e γ.1, ψ γ.2) ∈ Γ) (hK : ∀ k, k ∈ K' ↔ e k ∈ K)
-    (h₀ : ∀ x, 0 ≤ height x) (hh : ∀ x, height (e x.1, ψ x.2) = height' x) :
+    (hh : ∀ x, height (e x.1, ψ x.2) = height' x) :
     IsAutomorphicForm Γ' K' height' (comapEquiv I I' e ψ f) ↔ IsAutomorphicForm Γ K height f := by
-  refine ⟨fun hf ↦ ?_, fun hf ↦ hf.comapEquiv (fun γ ↦ (hΓ γ).1) (fun k ↦ (hK k).1) h₀ hh⟩
+  refine ⟨fun hf ↦ ?_, fun hf ↦ hf.comapEquiv (fun γ ↦ (hΓ γ).1) (fun k ↦ (hK k).1) hh⟩
   have h := hf.comapEquiv (I' := I) (e := e.symm) (ψ := ψ.symm) (Γ' := Γ) (K' := K)
     (height' := height) (fun γ hγ ↦ (hΓ _).2 (by simpa using hγ))
-    (fun k hk ↦ (hK _).2 (by simpa using hk)) (fun x ↦ hh x ▸ h₀ _) fun x ↦ by simp [← hh]
+    (fun k hk ↦ (hK _).2 (by simpa using hk)) fun x ↦ by simp [← hh]
   rwa [← comapEquiv_symm, AlgEquiv.symm_apply_apply] at h
 
 end Equivalence
