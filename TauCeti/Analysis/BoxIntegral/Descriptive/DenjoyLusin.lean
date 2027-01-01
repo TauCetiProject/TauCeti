@@ -85,11 +85,14 @@ private theorem eventually_exists_mem_uIcc {x : ℝ} (hx : x ∈ E)
       constructor <;> linarith
 
 /-- The points `x ∈ E` at which the distance to `E` has derivative zero and
-`n |y - x| < |F y - F x|` for `y` arbitrarily close to `x` form a set of outer measure at most
-`2 V / n`, where `V` is the restricted variation of `F` on `E`. -/
-private theorem volume_setOf_frequently_lt_le {n : ℕ} (hn : n ≠ 0) :
+`(n + 1) |y - x| < |F y - F x|` for `y` arbitrarily close to `x` form a set of outer measure at most
+`2 V / (n + 1)`, where `V` is the restricted variation of `F` on `E`. -/
+private theorem volume_setOf_frequently_lt_le (n : ℕ) :
     volume {x ∈ E | HasFDerivAt (infDist · E) (0 : ℝ →L[ℝ] ℝ) x ∧
-      ∃ᶠ y in 𝓝 x, n * |y - x| < |F y - F x|} ≤ 2 * eVariationStarOn F E / n := by
+      ∃ᶠ y in 𝓝 x, ((n + 1 : ℕ) : ℝ) * |y - x| < |F y - F x|} ≤
+        2 * eVariationStarOn F E / ((n + 1 : ℕ) : ℝ≥0∞) := by
+  have hn : n + 1 ≠ 0 := n.succ_ne_zero
+  generalize n + 1 = n at hn ⊢
   -- The intervals between points of `E` on which the oscillation of `F` is at least `n / 2` times
   -- the length, indexed by their endpoints.
   refine Real.volume_le_of_vitali_uIcc_cover (c := Prod.fst) (d := Prod.snd)
@@ -141,13 +144,13 @@ private theorem ae_isBigO_sub_of_eVariationStarOn_ne_top (h : eVariationStarOn F
     have hlim : Tendsto (fun n : ℕ ↦ 2 * eVariationStarOn F E / n) atTop (𝓝 0) := by
       simpa using ENNReal.Tendsto.const_div ENNReal.tendsto_nat_nhds_top
         (.inr (ENNReal.mul_ne_top ENNReal.ofNat_ne_top h))
-    refine nonpos_iff_eq_zero.1 (ge_of_tendsto hlim ?_)
-    filter_upwards [eventually_ne_atTop 0] with n hn
-    refine (measure_mono ?_).trans (volume_setOf_frequently_lt_le (F := F) hn)
+    refine nonpos_iff_eq_zero.1
+      (ge_of_tendsto (hlim.comp (tendsto_add_atTop_nat 1)) (.of_forall fun n ↦ ?_))
+    refine (measure_mono ?_).trans (volume_setOf_frequently_lt_le (F := F) n)
     rintro x ⟨hxE, h₀, hO⟩
     refine ⟨hxE, h₀, ?_⟩
     simp only [isBigO_iff, not_exists, not_eventually, not_le, Real.norm_eq_abs] at hO
-    exact hO n
+    exact hO ((n + 1 : ℕ) : ℝ)
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 hnull, ae_hasFDerivAt_infDist_zero E]
     with x hxB h₀ hxE
   by_contra hO

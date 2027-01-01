@@ -71,24 +71,22 @@ near `x` there is a point of `E` between `y - 2 * η * |y - x|` and `y`. -/
 private theorem eventually_exists_mem_Ioo {E : Set ℝ} {x η : ℝ} (hxE : x ∈ E)
     (h₀ : HasFDerivAt (infDist · E) (0 : ℝ →L[ℝ] ℝ) x) (hη : 0 < η) :
     ∀ᶠ y in 𝓝 x, y ≠ x → ∃ e ∈ E, e ∈ Ioo (y - 2 * η * |y - x|) y := by
-  -- The distance to `E` is small at the midpoint `y - η * |y - x|` of the interval.
+  -- Some point of `E` is close to the midpoint `y - η * |y - x|` of the interval.
   have ht : Tendsto (fun y ↦ y - η * |y - x|) (𝓝 x) (𝓝 x) :=
     Continuous.tendsto' (by fun_prop) _ _ (by simp)
-  filter_upwards [ht.eventually
-    ((hasFDerivAt_iff_isLittleO.1 h₀).def (by positivity : 0 < η / (2 * (1 + η))))] with y hy hyx
+  filter_upwards [ht.eventually (eventually_exists_mem_norm_sub_le_of_hasFDerivAt_infDist hxE h₀
+    (by positivity : 0 < η / (2 * (1 + η))))] with y ⟨e, he, hye⟩ hyx
   have hs : 0 < |y - x| := abs_pos.2 (sub_ne_zero.2 hyx)
-  simp only [infDist_zero_of_mem hxE, zero_apply, sub_zero, Real.norm_eq_abs,
-    abs_of_nonneg infDist_nonneg] at hy
-  obtain ⟨e, he, hye⟩ : ∃ e ∈ E, dist (y - η * |y - x|) e < η * |y - x| := by
-    refine (infDist_lt_iff ⟨x, hxE⟩).1 (hy.trans_lt ?_)
-    calc η / (2 * (1 + η)) * |y - η * |y - x| - x|
-        ≤ η / (2 * (1 + η)) * ((1 + η) * |y - x|) := by
+  rw [Real.norm_eq_abs, Real.norm_eq_abs] at hye
+  have hlt : |e - (y - η * |y - x|)| < η * |y - x| := by
+    calc |e - (y - η * |y - x|)| ≤ η / (2 * (1 + η)) * |y - η * |y - x| - x| := hye
+      _ ≤ η / (2 * (1 + η)) * ((1 + η) * |y - x|) := by
           gcongr
           rw [abs_le]
           constructor <;> nlinarith [abs_le.1 (le_refl |y - x|), mul_pos hη hs]
       _ = η * |y - x| / 2 := by field_simp
       _ < η * |y - x| := half_lt_self (by positivity)
-  rw [Real.dist_eq, abs_lt] at hye
+  rw [abs_lt] at hlt
   exact ⟨e, he, by linarith, by linarith⟩
 
 /-- Let `x` be a point of `E` at which `f` has derivative `d` within `E` and `infDist · E` has
