@@ -196,7 +196,8 @@ def pullback (D : SelfClutchingData F) (g : T ⟶ S) :
     · rw [F.pullback_ev_fst g D.first, F.pullback_ev_fst g D.second, D.evaluation_eq]
     · simp
 
-/-- For fixed distinct markings, self-clutching input exists exactly when their evaluations agree. -/
+/-- For fixed distinct markings, self-clutching input exists exactly when
+their evaluations agree. -/
 theorem exists_with_indices_iff (i j : Fin n) (hij : i ≠ j) :
     (∃ D : SelfClutchingData F, D.first = i ∧ D.second = j) ↔ F.ev i = F.ev j := by
   constructor
