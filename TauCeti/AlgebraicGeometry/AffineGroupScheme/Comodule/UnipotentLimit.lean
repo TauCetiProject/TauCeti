@@ -9,9 +9,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.PointLimit
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FieldPoints
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StabilizerHopfIdeal
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SymmetricAlgebra
+import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.HilbertMumford
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
@@ -112,12 +114,14 @@ private theorem AlgHom.exists_forall_pointAct_apply_ne_zero_exists_pointAct_eq [
   rw [← (toConv h).ofConv_comp_orbitAlgHom, ofConv_toConv,
     AlgHom.comp_eq_ofId_comp_iff_map_ker_le.mpr hh, Algebra.ofId_self, AlgHom.id_comp]
 
-/-- The main theorem for a smooth group `G` and a scheme `X` of finite type. -/
-private theorem BialgHom.IsCocharacterLimit.exists_mem_unipotent_of_smooth [Algebra.Smooth k H]
-    [IsReduced H] [Algebra.FiniteType k A]
+/-- The main theorem for a reduced group `G` and a scheme `X` of finite type. -/
+private theorem BialgHom.IsCocharacterLimit.exists_mem_unipotent_of_isReduced [IsReduced H]
+    [Algebra.FiniteType k A]
     {l : H →ₐc[k] LaurentPolynomial k} (h : l.IsCocharacterLimit p q)
     (hq : ∃ g : WithConv (H →ₐ[k] k), p.pointAct g = q) :
     ∃ u ∈ unipotent k l.oppositeCocharacter, p.pointAct u = q := by
+  have : Algebra.Smooth k H := (smoothCommHopfAlgProperty_iff _).mp <|
+    smoothCommHopfAlgProperty_of_perfectField_of_isReduced k (.of k H)
   obtain ⟨g, rfl⟩ := hq
   set q := p.pointAct g with hq
   have hp : q.pointAct g⁻¹ = p := by
@@ -150,22 +154,19 @@ private theorem BialgHom.IsCocharacterLimit.exists_mem_unipotent_of_finiteType
     (hq : ∃ g : WithConv (H →ₐ[k] k), p.pointAct g = q) :
     ∃ u ∈ unipotent k l.oppositeCocharacter, p.pointAct u = q := by
   obtain ⟨g, hg⟩ := hq
-  -- Replace `G` by its largest reduced closed subgroup `Spec (H ⧸ J)`, which is smooth and has the
-  -- same rational points.
-  let J : Ideal H := (HopfIdeal.vanishingIdeal (k := k) (H := H) ⊤).toIdeal
-  have hJ : ∀ x ∈ J, IsNilpotent x := fun x hx ↦
-    (forall_algHom_apply_eq_zero_iff_isNilpotent (k := k) (K := k) x).mp fun φ ↦
-      (HopfIdeal.mem_vanishingIdeal _ _).mp hx ⟨toConv φ, trivial⟩
-  let f : H →ₐc[k] H ⧸ J := Bialgebra.Quotient.mkBialgHom J
-  obtain ⟨l, rfl⟩ : ∃ l' : H ⧸ J →ₐc[k] LaurentPolynomial k, l'.comp f = l :=
-    ⟨Bialgebra.Quotient.liftBialgHom J l fun x hx ↦ ((hJ x hx).map l).eq_zero,
+  -- Replace `G` by its largest reduced closed subgroup `Spec (H ⧸ I)`, which has the same rational
+  -- points.
+  let I := HopfIdeal.reduction k H
+  have hI (x : H) (hx : x ∈ I) : IsNilpotent x := (HopfIdeal.mem_reduction k H).mp hx
+  let f : H →ₐc[k] H ⧸ I.toIdeal := Bialgebra.Quotient.mkBialgHom I.toIdeal
+  obtain ⟨l, rfl⟩ : ∃ l' : H ⧸ I.toIdeal →ₐc[k] LaurentPolynomial k, l'.comp f = l :=
+    ⟨Bialgebra.Quotient.liftBialgHom I.toIdeal l fun x hx ↦
+        ((hI x (HopfIdeal.mem_toIdeal.mp hx)).map l).eq_zero,
       Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom _ _ _⟩
-  obtain ⟨g, rfl⟩ : ∃ g' : WithConv (H ⧸ J →ₐ[k] k), BialgHom.mapDomain f g' = g :=
-    ⟨toConv (Ideal.Quotient.liftₐ J g.ofConv fun x hx ↦ ((hJ x hx).map g.ofConv).eq_zero),
-      WithConv.ext <| AlgHom.ext fun x ↦
-        (BialgHom.mapDomain_apply_apply f _ x).trans (Ideal.Quotient.lift_mk J _ _)⟩
+  obtain ⟨g, rfl⟩ := I.mem_range_mapDomain_mkBialgHom_iff.mpr fun x hx ↦
+    ((hI x hx).map g.ofConv).eq_zero
   let := Corestrict (A := A) f
-  obtain ⟨u, hu, hpu⟩ := BialgHom.IsCocharacterLimit.exists_mem_unipotent_of_smooth
+  obtain ⟨u, hu, hpu⟩ := BialgHom.IsCocharacterLimit.exists_mem_unipotent_of_isReduced
     ((BialgHom.isCocharacterLimit_corestrict_iff f l).mpr h)
     ⟨g, (BialgHom.pointAct_corestrict f p g).trans hg⟩
   exact ⟨BialgHom.mapDomain f u,

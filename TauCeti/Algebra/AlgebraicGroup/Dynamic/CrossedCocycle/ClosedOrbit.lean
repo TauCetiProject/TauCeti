@@ -19,16 +19,16 @@ import TauCeti.GroupTheory.CrossedCocycle.FinitePresentation
 # Semisimple crossed cocycles and closed gauge orbits
 
 Let `G = Spec H` be an affine group of finite type over an algebraically closed field `k`. Let a
-finite group `Q` act on `G`, and let `Γ` be a finitely generated group with a homomorphism to `Q`.
-The group `G` acts by gauge transformations on the affine scheme of the crossed cocycles of `Γ` with
-values in `G`. The main example is the scheme of `L`-parameters. There `G` is the dual group of a
-reductive group over a local field, and `Γ` is a finitely generated group that replaces the Weil
-group.
+group `Q` act on `G`, and let `Γ` be a group with a homomorphism to `Q`. The group `G` acts by gauge
+transformations on the affine scheme of the crossed cocycles of `Γ` with values in `G`. The main
+example is the scheme of `L`-parameters. There `G` is the dual group of a reductive group over a
+local field, and `Γ` is a finitely generated group that replaces the Weil group.
 
-This file proves that a crossed cocycle with a closed orbit is semisimple. The converse is proved if
-a torus of `G` has a Cartan decomposition over valuation rings (`BialgHom.HasCartanDecomposition`).
-More generally, the torus can be a diagonalizable group with a finitely generated character group.
-The general linear group has this property
+Semisimplicity is defined for a finite group `Q`. This file proves that a crossed cocycle with a
+closed orbit is then semisimple, for every `Γ`. The converse is proved if `Γ` is finitely generated
+and a torus of `G` has a Cartan decomposition over valuation rings
+(`BialgHom.HasCartanDecomposition`). More generally, the torus can be a diagonalizable group with a
+finitely generated character group. The general linear group has this property
 (`TauCeti.GeneralLinear.hasCartanDecomposition_diagonalTorusCoordinateMap`).
 
 ## Outline of the proof
@@ -93,7 +93,7 @@ local notation "natural[" ρ "]" =>
 
 /-- For the comodule algebra of the gauge action, the translate by `g` of the point of `c` is the
 point of `d` if and only if the gauge transform of `c` by `g⁻¹` is `d`. -/
-private theorem pointAct_homEquiv_symm_eq_iff {k : Type u} [Field k]
+private theorem pointAct_homEquiv_symm_eq_iff {k : Type u} [CommRing k]
     {H : _root_.CommHopfAlgCat.{u} k} {Γ : Type w} [Monoid Γ] {Q : Type v} [Monoid Q]
     {ρ : Q →* Aut H} {η : Γ →* Q} {c d : CrossedCocycle ((pointsAction ρ k).comp η)}
     {g : WithConv (H →ₐ[k] k)}
