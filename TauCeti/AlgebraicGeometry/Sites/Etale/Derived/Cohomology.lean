@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.MapShiftedHomSingle
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.Derived
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Exchange
 
 /-!
@@ -18,10 +17,6 @@ Let `Λ` be a ring and `X` a scheme. For a complex `M` in the unbounded derived 
 `f : X ⟶ Y`, this file defines the pullback `f^* : Hⁿ(Y, M) → Hⁿ(X, f⁻¹ M)`. It is natural in `M`,
 functorial in `f`, and `Λ`-linear if `Λ` is commutative.
 
-For a morphism `p : Y ⟶ X`, an endomorphism `a` of `Y` over `X` acts on `Hⁿ(Y, p⁻¹ M)` by `a^♮`
-(`AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverAction`). This is the pullback `a^*` followed
-by the identification `a⁻¹ p⁻¹ M ≅ p⁻¹ M`.
-
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCohomologyPullback`: the pullback `f^*`.
@@ -31,12 +26,6 @@ by the identification `a⁻¹ p⁻¹ M ≅ p⁻¹ M`.
   `(f ≫ g)^* = f^* ∘ g^*`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCohomologyPullback_smul`: `Λ`-linearity, for a
   commutative ring `Λ`.
-* `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverAction_apply`: `a^♮` in terms of `a^*`.
-
-## References
-
-* A. J. de Jong and M. van der Put, *Étale cohomology of rigid analytic spaces*, Documenta Math.
-  1 (1996), §3.6, for the action of automorphisms of a cover.
 -/
 
 public section
@@ -140,33 +129,6 @@ theorem smallEtaleDerivedCohomologyPullback_comp_apply {Z : Scheme.{u}}
     NatTrans.comp_app, Functor.map_comp]
   rw [← NatIso.mapDerivedCategory_hom, ← reassoc_of% h, ← Functor.map_comp, Iso.hom_inv_id_app]
   simp
-
-/-- **The action of an endomorphism of a cover is a pullback.** For `p : Y ⟶ X` and an endomorphism
-`a` of `Y` over `X`, the action `a^♮` on `Hⁿ(Y, p⁻¹ M)` is the pullback `a^*`, followed by the
-derived identification `a⁻¹ p⁻¹ M ≅ p⁻¹ M` induced by `smallEtalePullbackOverIso`. -/
-theorem smallEtaleDerivedCoverAction_apply (p : Y ⟶ X) (a : Y ⟶ Y) (ha : a ≫ p = p)
-    {M : D[X, Λ]} {n : ℤ}
-    (x : ShiftedHom constΛ[Λ, Y] ((p.smallEtaleDerivedPullback Λ).obj M) n) :
-    p.smallEtaleDerivedCoverAction Λ a ha M n x =
-      a.smallEtaleDerivedCohomologyPullback Λ _ n x ≫
-        ((Functor.mapDerivedCategoryCompIso _ _).hom.app M ≫ (NatTrans.mapDerivedCategory
-          (p.smallEtalePullbackOverIso a ha (ModuleCat.{u} Λ)).hom).app M)⟦n⟧' := by
-  have hκ : (p.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).inv ≫
-      (p.smallEtalePullbackOverIso a ha (ModuleCat.{u} Λ)).inv.app _ ≫
-      (a.smallEtalePullback (ModuleCat.{u} Λ)).map
-        (p.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).hom =
-      (a.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).inv := by
-    have h := Functor.sheafPullbackComp'_hom_app_constantSheaf
-      (smallEtaleBaseChangeComp a p p ha.symm).symm (ModuleCat.{u} Λ) (smallEtaleTopology X)
-      (smallEtaleTopology Y) (smallEtaleTopology Y) (ModuleCat.of Λ Λ)
-    -- `constantSheaf` is by definition the sheafification of the constant presheaf.
-    change (Functor.sheafPullbackComp' _ _ _ _ _).hom.app
-      ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj _) ≫ _ = _ at h
-    simp only [← Functor.sheafPullbackConstantSheafIso_hom] at h
-    rw [smallEtalePullbackOverIso_eq_sheafPullbackComp', Iso.inv_comp_eq, Iso.eq_comp_inv,
-      Category.assoc, ← h, Iso.inv_hom_id_app_assoc]
-  rw [smallEtaleDerivedCoverAction_eq_derivedCoverAction, Functor.derivedCoverAction_apply,
-    smallEtaleDerivedCohomologyPullback_apply, Iso.symm_hom, Iso.symm_inv, hκ]
 
 end Ring
 

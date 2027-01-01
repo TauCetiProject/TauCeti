@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.CoverAction
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.Action
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Cohomology
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ModuleSheaf
 
 /-!
@@ -35,6 +36,9 @@ the connecting morphisms of distinguished triangles.
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverAction`: the map `a^♮` on `Hⁿ(Y, p⁻¹ M)`.
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverAction_apply`: `a^♮` is the pullback `a^*` of
+  `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCohomologyPullback`, followed by the identification
+  `a⁻¹ p⁻¹ M ≅ p⁻¹ M`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverAction_comp`,
   `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverAction_id`: `(a ≫ b)^♮ = a^♮ ∘ b^♮` and
   `(𝟙 Y)^♮ = id`.
@@ -98,6 +102,34 @@ lemma smallEtaleDerivedCoverAction_eq_derivedCoverAction (a : Y ⟶ Y) (ha : a �
   (rfl)
 
 variable (M : DerivedCategory (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)))
+
+/-- **The action of an endomorphism of a cover is a pullback.** For `p : Y ⟶ X` and an endomorphism
+`a` of `Y` over `X`, the action `a^♮` on `Hⁿ(Y, p⁻¹ M)` is the pullback `a^*`, followed by the
+derived identification `a⁻¹ p⁻¹ M ≅ p⁻¹ M` induced by `smallEtalePullbackOverIso`. -/
+theorem smallEtaleDerivedCoverAction_apply (a : Y ⟶ Y) (ha : a ≫ p = p) {n : ℤ}
+    (x : ShiftedHom ((singleFunctor _ 0).obj
+      ((constantSheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)).obj (ModuleCat.of Λ Λ)))
+      ((p.smallEtaleDerivedPullback Λ).obj M) n) :
+    p.smallEtaleDerivedCoverAction Λ a ha M n x =
+      a.smallEtaleDerivedCohomologyPullback Λ _ n x ≫
+        ((Functor.mapDerivedCategoryCompIso _ _).hom.app M ≫ (NatTrans.mapDerivedCategory
+          (p.smallEtalePullbackOverIso a ha (ModuleCat.{u} Λ)).hom).app M)⟦n⟧' := by
+  have hκ : (p.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).inv ≫
+      (p.smallEtalePullbackOverIso a ha (ModuleCat.{u} Λ)).inv.app _ ≫
+      (a.smallEtalePullback (ModuleCat.{u} Λ)).map
+        (p.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).hom =
+      (a.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).inv := by
+    have h := Functor.sheafPullbackComp'_hom_app_constantSheaf
+      (smallEtaleBaseChangeComp a p p ha.symm).symm (ModuleCat.{u} Λ) (smallEtaleTopology X)
+      (smallEtaleTopology Y) (smallEtaleTopology Y) (ModuleCat.of Λ Λ)
+    -- `constantSheaf` is by definition the sheafification of the constant presheaf.
+    change (Functor.sheafPullbackComp' _ _ _ _ _).hom.app
+      ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj _) ≫ _ = _ at h
+    simp only [← Functor.sheafPullbackConstantSheafIso_hom] at h
+    rw [smallEtalePullbackOverIso_eq_sheafPullbackComp', Iso.inv_comp_eq, Iso.eq_comp_inv,
+      Category.assoc, ← h, Iso.inv_hom_id_app_assoc]
+  rw [smallEtaleDerivedCoverAction_eq_derivedCoverAction, Functor.derivedCoverAction_apply,
+    smallEtaleDerivedCohomologyPullback_apply, Iso.symm_hom, Iso.symm_inv, hκ]
 
 /-- **The action reverses composition**: `(a ≫ b)^♮ = a^♮ ∘ b^♮`. Pulling back along `a ≫ b`
 first pulls back along `b`, then along `a`. -/

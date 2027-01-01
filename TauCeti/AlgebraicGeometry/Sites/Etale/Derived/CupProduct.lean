@@ -39,7 +39,7 @@ products: `a^♮ (x ∪ y) = a^♮ x ∪ a^♮ y`. There is no finiteness or bou
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.Scheme.smallEtaleDerivedCup`: the cup product on `H^*(X, –)`.
+* `AlgebraicGeometry.Scheme.smallEtaleDerivedCup`: the cup product on `H^*(X, –)`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCohomologyPullback_unit`: `f^* 1 = 1`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCohomologyPullback_smallEtaleDerivedCup`:
   `f^* (x ∪ y) = f^* x ∪ f^* y`.
@@ -60,7 +60,6 @@ noncomputable section
 universe w₁ w₂ u
 
 open CategoryTheory Limits MonoidalCategory DerivedCategory AlgebraicGeometry TauCeti
-open TauCeti.AlgebraicGeometry.Scheme
 
 /-- The constant sheaf `Λ` on the small étale site of `X`, in degree `0`. -/
 local notation "constΛ[" Λ ", " X "]" =>
@@ -71,14 +70,14 @@ local notation "constΛ[" Λ ", " X "]" =>
 local notation "D[" X ", " Λ "]" =>
   DerivedCategory (Sheaf (Scheme.smallEtaleTopology X) (ModuleCat Λ))
 
-namespace TauCeti.AlgebraicGeometry.Scheme
+namespace AlgebraicGeometry.Scheme
 
 variable {X : Scheme.{u}} (Λ : Type u) [CommRing Λ]
   [HasDerivedCategory.{w₁} (Sheaf (Scheme.smallEtaleTopology X) (ModuleCat.{u} Λ))]
 
 section
 
-variable (M N : D[X, Λ]) {i j n : ℤ}
+variable (X) (M N : D[X, Λ]) {i j n : ℤ}
 
 /-- **The cup product on derived étale cohomology**, `Hⁱ(X, M) × Hʲ(X, N) → Hⁿ(X, M ⊗ᴸ N)` for
 `n = i + j`, as a `Λ`-bilinear map. Here `Hⁿ(X, M)` is the group of shifted morphisms from the
@@ -93,7 +92,7 @@ def smallEtaleDerivedCup (h : i + j = n) :
 /-- The cup product on derived étale cohomology is the general cup product
 `TauCeti.derivedCupOfUnitIso` for the constant sheaf `Λ`. -/
 lemma smallEtaleDerivedCup_eq_derivedCupOfUnitIso (h : i + j = n) :
-    smallEtaleDerivedCup Λ M N h = derivedCupOfUnitIso Λ
+    X.smallEtaleDerivedCup Λ M N h = derivedCupOfUnitIso Λ
       (Sheaf.tensorUnitIsoConstantSheaf (Scheme.smallEtaleTopology X) (ModuleCat.{u} Λ)) M N h :=
   (rfl)
 
@@ -105,8 +104,8 @@ variable {M N : D[X, Λ]} {i j n : ℤ}
 theorem smallEtaleDerivedCup_naturality {M' N' : D[X, Λ]} (h : i + j = n)
     (x : ShiftedHom constΛ[Λ, X] M i) (y : ShiftedHom constΛ[Λ, X] N j)
     (f : M ⟶ M') (g : N ⟶ N') :
-    smallEtaleDerivedCup Λ M' N' h (x ≫ f⟦i⟧') (y ≫ g⟦j⟧') =
-      smallEtaleDerivedCup Λ M N h x y ≫
+    X.smallEtaleDerivedCup Λ M' N' h (x ≫ f⟦i⟧') (y ≫ g⟦j⟧') =
+      X.smallEtaleDerivedCup Λ M N h x y ≫
         (((derivedTensor _).map f).app N ≫ ((derivedTensor _).obj M').map g)⟦n⟧' :=
   derivedCupOfUnitIso_naturality Λ _ h x y f g
 
@@ -114,8 +113,8 @@ theorem smallEtaleDerivedCup_naturality {M' N' : D[X, Λ]} (h : i + j = n)
 `M ⊗ᴸ N ≅ N ⊗ᴸ M`. -/
 theorem smallEtaleDerivedCup_comm (h : i + j = n)
     (x : ShiftedHom constΛ[Λ, X] M i) (y : ShiftedHom constΛ[Λ, X] N j) :
-    smallEtaleDerivedCup Λ M N h x y ≫ (((derivedTensorBraiding _).hom.app M).app N)⟦n⟧' =
-      (i * j).negOnePow • smallEtaleDerivedCup Λ N M ((add_comm j i).trans h) y x :=
+    X.smallEtaleDerivedCup Λ M N h x y ≫ (((derivedTensorBraiding _).hom.app M).app N)⟦n⟧' =
+      (i * j).negOnePow • X.smallEtaleDerivedCup Λ N M ((add_comm j i).trans h) y x :=
   derivedCupOfUnitIso_comm Λ _ h x y
 
 /-- **Associativity**: `(x ∪ y) ∪ z = x ∪ (y ∪ z)`, through the associator
@@ -123,16 +122,16 @@ theorem smallEtaleDerivedCup_comm (h : i + j = n)
 theorem smallEtaleDerivedCup_assoc {P : D[X, Λ]} {k ij jk : ℤ}
     (x : ShiftedHom constΛ[Λ, X] M i) (y : ShiftedHom constΛ[Λ, X] N j)
     (z : ShiftedHom constΛ[Λ, X] P k) (hij : i + j = ij) (hjk : j + k = jk) (h : ij + k = n) :
-    smallEtaleDerivedCup Λ _ P h (smallEtaleDerivedCup Λ M N hij x y) z ≫
+    X.smallEtaleDerivedCup Λ _ P h (X.smallEtaleDerivedCup Λ M N hij x y) z ≫
         ((((derivedTensorAssociator _).hom.app M).app N).app P)⟦n⟧' =
-      smallEtaleDerivedCup Λ M _ (by rw [← hjk, ← add_assoc, hij, h]) x
-        (smallEtaleDerivedCup Λ N P hjk y z) :=
+      X.smallEtaleDerivedCup Λ M _ (by rw [← hjk, ← add_assoc, hij, h]) x
+        (X.smallEtaleDerivedCup Λ N P hjk y z) :=
   derivedCupOfUnitIso_assoc Λ _ x y z hij hjk h
 
 /-- **The unit class is a left unit**: `1 ∪ y = y`, through `𝟙 ⊗ᴸ N ≅ N`, where `1` is the class of
 degree `0` of the identification of the constant sheaf `Λ` with the unit. -/
 theorem smallEtaleDerivedCup_unit_left (y : ShiftedHom constΛ[Λ, X] N j) :
-    smallEtaleDerivedCup Λ _ N (zero_add j) (ShiftedHom.mk₀ (0 : ℤ) rfl ((singleFunctor _ 0).map
+    X.smallEtaleDerivedCup Λ _ N (zero_add j) (ShiftedHom.mk₀ (0 : ℤ) rfl ((singleFunctor _ 0).map
         (Sheaf.tensorUnitIsoConstantSheaf _ (ModuleCat.{u} Λ)).inv)) y ≫
       ((derivedTensorLeftUnitor _).hom.app N)⟦j⟧' = y :=
   derivedCupOfUnitIso_unit_left Λ _ y
@@ -140,12 +139,12 @@ theorem smallEtaleDerivedCup_unit_left (y : ShiftedHom constΛ[Λ, X] N j) :
 /-- **The unit class is a right unit**: `x ∪ 1 = x`, through `M ⊗ᴸ 𝟙 ≅ M`, where `1` is the class of
 degree `0` of the identification of the constant sheaf `Λ` with the unit. -/
 theorem smallEtaleDerivedCup_unit_right (x : ShiftedHom constΛ[Λ, X] M i) :
-    smallEtaleDerivedCup Λ M _ (add_zero i) x (ShiftedHom.mk₀ (0 : ℤ) rfl ((singleFunctor _ 0).map
+    X.smallEtaleDerivedCup Λ M _ (add_zero i) x (ShiftedHom.mk₀ (0 : ℤ) rfl ((singleFunctor _ 0).map
         (Sheaf.tensorUnitIsoConstantSheaf _ (ModuleCat.{u} Λ)).inv)) ≫
       ((derivedTensorRightUnitor _).hom.app M)⟦i⟧' = x :=
   derivedCupOfUnitIso_unit_right Λ _ x
 
-end TauCeti.AlgebraicGeometry.Scheme
+end AlgebraicGeometry.Scheme
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -176,8 +175,8 @@ theorem smallEtaleDerivedCohomologyPullback_unit :
 theorem smallEtaleDerivedCohomologyPullback_smallEtaleDerivedCup {M N : D[Y, Λ]} {i j n : ℤ}
     (h : i + j = n)
     (x : ShiftedHom constΛ[Λ, Y] M i) (y : ShiftedHom constΛ[Λ, Y] N j) :
-    f.smallEtaleDerivedCohomologyPullback Λ _ n (smallEtaleDerivedCup Λ M N h x y) =
-      smallEtaleDerivedCup Λ _ _ h (f.smallEtaleDerivedCohomologyPullback Λ M i x)
+    f.smallEtaleDerivedCohomologyPullback Λ _ n (Y.smallEtaleDerivedCup Λ M N h x y) =
+      X.smallEtaleDerivedCup Λ _ _ h (f.smallEtaleDerivedCohomologyPullback Λ M i x)
           (f.smallEtaleDerivedCohomologyPullback Λ N j y) ≫
         (((f.derivedPullbackTensorIso Λ).hom.app M).app N)⟦n⟧' := by
   simp only [smallEtaleDerivedCohomologyPullback_apply, smallEtaleDerivedCup_eq_derivedCupOfUnitIso,
@@ -224,7 +223,7 @@ lemma smallEtaleDerivedCoverCup_apply (h : i + j = n)
     (x : ShiftedHom constΛ[Λ, Y] ((p.smallEtaleDerivedPullback Λ).obj M) i)
     (y : ShiftedHom constΛ[Λ, Y] ((p.smallEtaleDerivedPullback Λ).obj N) j) :
     p.smallEtaleDerivedCoverCup Λ M N h x y =
-      smallEtaleDerivedCup Λ _ _ h x y ≫
+      Y.smallEtaleDerivedCup Λ _ _ h x y ≫
         (((p.derivedPullbackTensorIso Λ).hom.app M).app N)⟦n⟧' := by
   rw [smallEtaleDerivedCoverCup_eq_derivedCoverCup, Functor.derivedCoverCup_apply,
     smallEtaleDerivedCup_eq_derivedCupOfUnitIso, derivedPullbackTensorIso_hom]
@@ -270,7 +269,7 @@ product with values in `H^*(Y, p⁻¹ (M ⊗ᴸ N))`. -/
 theorem smallEtaleDerivedCohomologyPullback_smallEtaleDerivedCup_eq_smallEtaleDerivedCoverCup
     (h : i + j = n)
     (x : ShiftedHom constΛ[Λ, X] M i) (y : ShiftedHom constΛ[Λ, X] N j) :
-    p.smallEtaleDerivedCohomologyPullback Λ _ n (smallEtaleDerivedCup Λ M N h x y) =
+    p.smallEtaleDerivedCohomologyPullback Λ _ n (X.smallEtaleDerivedCup Λ M N h x y) =
       p.smallEtaleDerivedCoverCup Λ M N h (p.smallEtaleDerivedCohomologyPullback Λ M i x)
         (p.smallEtaleDerivedCohomologyPullback Λ N j y) := by
   rw [smallEtaleDerivedCoverCup_apply, smallEtaleDerivedCohomologyPullback_smallEtaleDerivedCup]
