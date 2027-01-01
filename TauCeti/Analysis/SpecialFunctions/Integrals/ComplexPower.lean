@@ -24,6 +24,9 @@ integrals of `t^(x-1) g(t)` over `[0, R]` as `R → ∞` to the limit `Re L` of 
 * `Complex.tendsto_integral_rpow_mul_of_cpow`: real limits from complex power integrals.
 * `TauCeti.integral_cpow_neg_of_pos`: the integral of `t ^ (-s)` between positive endpoints.
 * `Complex.integral_segment_const_cpow`: the integral of `w ↦ a ^ w` along a segment.
+
+* `Complex.integral_Ioo_cpow`: for `0 < Re μ`, the integral of `s ^ (μ - 1)` over `(0, 1)`
+  is `1 / μ`.
 -/
 
 public section
@@ -40,6 +43,15 @@ theorem integral_cpow_neg_of_pos {a b : ℝ} {s : ℂ} (ha : 0 < a) (hb : 0 < b)
 end TauCeti
 
 namespace Complex
+
+/-- For `0 < Re μ`, the integral of `s ^ (μ - 1)` over `(0, 1)` is `1 / μ`. -/
+theorem integral_Ioo_cpow (μ : ℂ) (hμ : 0 < μ.re) :
+    (∫ s in Set.Ioo (0 : ℝ) 1, (s : ℂ) ^ (μ - 1)) = 1 / μ := by
+  have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
+  rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le zero_le_one,
+    integral_cpow (Or.inl (by simp; linarith))]
+  simp [zero_cpow hμ0]
 
 /-- For `a ≠ 1`, the integral of `w ↦ a ^ w` along the segment from `c` to `z` is
 `(a ^ z - a ^ c) / log a`. At `a = 0` both sides are `0`. -/

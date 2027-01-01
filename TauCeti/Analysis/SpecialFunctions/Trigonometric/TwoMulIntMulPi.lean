@@ -35,6 +35,9 @@ and at the half-odd multiples `(k + 1/2)π` of `π`,
 * `Complex.sin_nat_mul_two_pi`: `sin (n (2π)) = 0` for complex `sin`.
 * `Complex.cos_intCast_add_one_half_mul_pi`, `Complex.sin_intCast_add_one_half_mul_pi`:
   `cos ((k + 1/2)π) = 0` and `sin ((k + 1/2)π) = (−1)ᵏ` for complex `cos` and `sin`.
+
+For complex arguments, `Complex.sin_add_nat_mul_pi` multiplies the sine by `(-1) ^ n`
+when the argument is shifted by `n π`.
 -/
 
 public section
@@ -98,5 +101,15 @@ theorem cos_intCast_add_one_half_mul_pi (k : ℤ) : cos (((k : ℂ) + 1 / 2) * �
 /-- `sin ((k + 1/2) π) = (−1)ᵏ` for an integer `k`. -/
 theorem sin_intCast_add_one_half_mul_pi (k : ℤ) : sin (((k : ℂ) + 1 / 2) * π) = (-1) ^ k := by
   rw [add_mul, one_div_mul_eq_div, sin_add_pi_div_two, cos_int_mul_pi]
+
+/-- Shifting a complex sine by a natural multiple of `π` multiplies it by `(-1) ^ n`. -/
+theorem sin_add_nat_mul_pi (x : ℂ) (n : ℕ) :
+    sin (x + n * π) = (-1 : ℂ) ^ n * sin x := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have : x + ((n + 1 : ℕ) : ℂ) * π = x + n * π + π := by push_cast; ring
+    rw [this, sin_add_pi, ih, pow_succ]
+    ring
 
 end Complex

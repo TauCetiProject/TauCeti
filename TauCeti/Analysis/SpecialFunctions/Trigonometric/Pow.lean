@@ -21,6 +21,9 @@ On `|Re z| < π/2`, the positive real part of `cos z` makes it the principal squ
 `1 + (i sin z)²` and keeps `1 − (i tan z)² = 1 / cos² z` in the slit plane. Thus the
 substitutions `i sin z` and `i tan z` preserve the principal branch in the Gauss hypergeometric
 evaluations. The powers of `cos z ± i sin z` use the wider strips where `±Re z ∈ (−π, π]`.
+
+For real `x ∈ (-π, π)`, `Complex.one_add_exp_cpow` expresses the principal power of
+`1 + exp (i x)` through the power of `2 cos (x / 2)`.
 -/
 
 public section
@@ -83,5 +86,30 @@ theorem one_add_I_mul_tan_cpow (hz : |z.re| < π / 2) (s : ℂ) :
 theorem one_sub_I_mul_tan_cpow (hz : |z.re| < π / 2) (s : ℂ) :
     (1 - I * tan z) ^ s = exp (-(s * z) * I) / cos z ^ s := by
   simpa [← sub_eq_add_neg] using one_add_I_mul_tan_cpow (z := -z) (by simpa using hz) s
+
+/-- The principal power of `1 + exp (i x)` for `x ∈ (-π, π)`. -/
+theorem one_add_exp_cpow {x : ℝ} (hx : x ∈ Set.Ioo (-π) π) (α : ℂ) :
+    (1 + cexp (I * x)) ^ α =
+      ((2 * Real.cos (x / 2) : ℝ) : ℂ) ^ α * cexp (I * ((x / 2 : ℝ) : ℂ) * α) := by
+  have hp : 0 < 2 * Real.cos (x / 2) := by
+    have : 0 < Real.cos (x / 2) := by
+      apply Real.cos_pos_of_mem_Ioo
+      constructor <;> linarith [hx.1, hx.2]
+    linarith
+  have hp' : ((2 * Real.cos (x / 2) : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr hp.ne'
+  have hlog : log (cexp (I * ((x / 2 : ℝ) : ℂ))) = I * ((x / 2 : ℝ) : ℂ) := by
+    apply log_exp <;> simp <;> linarith [hx.1, hx.2, Real.pi_pos]
+  have he : 1 + cexp (I * x) =
+      ((2 * Real.cos (x / 2) : ℝ) : ℂ) * cexp (I * ((x / 2 : ℝ) : ℂ)) := by
+    have h := one_add_exp_two_mul_I_mul ((x : ℂ) / 2)
+    rw [show 2 * I * ((x : ℂ) / 2) = I * x by ring] at h
+    rw [h]
+    push_cast
+    ring
+  rw [he, cpow_def_of_ne_zero (mul_ne_zero hp' (exp_ne_zero _)),
+    cpow_def_of_ne_zero hp', log_ofReal_mul hp (exp_ne_zero _), hlog, ← exp_add,
+    ofReal_log hp.le]
+  congr 1
+  ring
 
 end Complex

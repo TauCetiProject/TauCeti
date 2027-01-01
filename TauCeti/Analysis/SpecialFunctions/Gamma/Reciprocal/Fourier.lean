@@ -9,12 +9,19 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexPower
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Pow
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
+import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 public import Mathlib.Analysis.Fourier.Inversion
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Horizontal
@@ -22,7 +29,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Horizontal
 /-!
 # An integral representation of a product of two reciprocal Gamma functions
 
-For complex parameters `u` and `v` with `Re (u + v) > 2`, the product
+For complex parameters `u` and `v` with `Re (u + v) > 1`, the product
 `1 / (Γ(u) Γ(v))` is the integral over `(-π, π)` of a power of `2 cos (x / 2)` against an
 exponential. Equivalently, this gives the inverse Fourier transform of that compactly supported
 function. This is the representation underlying Ramanujan's integral of four reciprocal Gamma
@@ -30,8 +37,15 @@ functions.
 
 ## Main results
 
-* `Complex.inv_Gamma_mul_inv_Gamma_eq_integral_cos_cpow`: the integral representation.
+* `Complex.inv_Gamma_mul_inv_Gamma_eq_integral_reciprocalGammaKernel`: the integral representation.
+* `Complex.inv_Gamma_add_mul_inv_Gamma_sub_eq_integral`: the translated integral representation.
+* `Complex.support_reciprocalGammaKernel_subset`, `Complex.hasCompactSupport_reciprocalGammaKernel`
+  and `Complex.reciprocalGammaKernel_neg`: support and reflection of the kernel.
+* `Complex.integrable_reciprocalGammaKernel`: integrability of the kernel when
+  `Re (u + v) > 1`.
 * `Complex.fourier_reciprocalGammaKernel`: the Fourier transform of the kernel.
+* `Complex.integrable_inv_Gamma_add_mul_inv_Gamma_sub`: integrability of the product of reciprocal
+  Gamma functions along the real line when `Re (a + c) > 2`.
 * `Complex.integral_inv_Gamma_add_mul_inv_Gamma_sub_mul_cexp`: Fourier inversion for the kernel.
 
 ## References
@@ -63,109 +77,9 @@ private lemma summable_binomial_norm (α : ℂ) {r : ℝ} (hr : 0 ≤ r) (hr1 : 
     Summable (fun n : ℕ ↦ ‖Ring.choose α n * (r : ℂ) ^ n‖) :=
   (hasSum_ringChoose_mul_pow α (z := (r : ℂ)) (by simpa [abs_of_nonneg hr] using hr1)).summable.norm
 
-private lemma integral_exp_I_mul (μ : ℂ) (hμ : μ ≠ 0) :
-    (2 * (π : ℂ))⁻¹ * (∫ x in Ioo (-π) π, cexp (I * μ * x)) =
-      sin (π * μ) / (π * μ) := by
-  have hI : I * μ ≠ 0 := mul_ne_zero I_ne_zero hμ
-  rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by linarith
-      [Real.pi_pos]),
-    integral_exp_mul_complex hI]
-  have hsin : sin (π * μ) =
-      (cexp (-(π * μ) * I) - cexp (π * μ * I)) * I / 2 := rfl
-  rw [hsin]
-  have e1 : cexp (I * μ * π) = cexp (π * μ * I) := by ring_nf
-  have e2 : cexp (I * μ * (-π : ℝ)) = cexp (-(π * μ) * I) := by push_cast; ring_nf
-  rw [e1, e2]
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  field_simp
-  ring_nf
-  simp [I_sq]
-  ring
-
-private lemma sin_pi_mul_add_nat (μ : ℂ) (n : ℕ) :
-    sin (π * (μ + n)) = (-1 : ℂ) ^ n * sin (π * μ) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have : (π : ℂ) * (μ + (n + 1 : ℕ)) = π * (μ + n) + π := by push_cast; ring
-    rw [this, sin_add_pi, ih, pow_succ]
-    ring
-
-private lemma integral_Ioo_cpow (μ : ℂ) (hμ : 0 < μ.re) :
-    (∫ s in Ioo (0 : ℝ) 1, (s : ℂ) ^ (μ - 1)) = 1 / μ := by
-  rw [← betaIntegral_eval_one_right hμ, betaIntegral,
-    intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
-  simp
-
-
-private lemma norm_cpow_le_of_norm_le_two {z α : ℂ} (hz : z ≠ 0) (hz2 : ‖z‖ ≤ 2)
-    (hα : 0 ≤ α.re) : ‖z ^ α‖ ≤ (2 : ℝ) ^ α.re * Real.exp (π * |α.im|) := by
-  rw [norm_cpow_of_ne_zero hz, div_eq_mul_inv, ← Real.exp_neg]
-  apply mul_le_mul
-  · exact Real.rpow_le_rpow (norm_nonneg z) hz2 hα
-  · apply Real.exp_le_exp.mpr
-    have h1 : -(arg z * α.im) ≤ |arg z * α.im| := neg_le_abs _
-    have h2 : |arg z * α.im| = |arg z| * |α.im| := abs_mul _ _
-    have h3 : |arg z| ≤ π := abs_arg_le_pi z
-    nlinarith [abs_nonneg α.im]
-  · positivity
-  · positivity
-
-private lemma one_add_mul_exp_mem_slitPlane {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) (x : ℝ) :
-    1 + (r : ℂ) * cexp (I * x) ∈ slitPlane := by
-  rw [mem_slitPlane_iff]
-  by_contra! h
-  have hre : (1 + (r : ℂ) * cexp (I * x)).re = 1 + r * Real.cos x := by
-    rw [mul_comm I, exp_ofReal_mul_I]
-    simp only [add_re, add_im, one_re, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im]
-    ring
-  have him : (1 + (r : ℂ) * cexp (I * x)).im = r * Real.sin x := by
-    rw [mul_comm I, exp_ofReal_mul_I]
-    simp only [add_re, add_im, one_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im]
-    ring
-  rw [hre] at h
-  rw [him] at h
-  have hsin : Real.sin x = 0 := by
-    rcases mul_eq_zero.mp h.2 with h0 | h0
-    · subst h0; linarith [h.1]
-    · exact h0
-  have hc : Real.cos x ^ 2 = 1 := by nlinarith [Real.sin_sq_add_cos_sq x]
-  have : -1 ≤ Real.cos x := Real.neg_one_le_cos x
-  rcases sq_eq_one_iff.mp hc with h1 | h1
-  · rw [h1] at h; nlinarith [h.1]
-  · rw [h1] at h; nlinarith [h.1]
-
 private lemma cos_half_pos {x : ℝ} (hx : x ∈ Ioo (-π) π) : 0 < Real.cos (x / 2) := by
   apply Real.cos_pos_of_mem_Ioo
   constructor <;> linarith [hx.1, hx.2]
-
-private lemma one_add_exp_eq (x : ℝ) :
-    1 + cexp (I * x) = ((2 * Real.cos (x / 2) : ℝ) : ℂ) * cexp (I * ((x / 2 : ℝ) : ℂ)) := by
-  have h1 : cexp (I * ((x / 2 : ℝ) : ℂ)) * cexp (-(I * ((x / 2 : ℝ) : ℂ))) = 1 := by
-    rw [← exp_add]; simp
-  have h2 : cexp (I * ((x / 2 : ℝ) : ℂ)) * cexp (I * ((x / 2 : ℝ) : ℂ)) = cexp (I * x) := by
-    rw [← exp_add]; congr 1; push_cast; ring
-  have hc : ((2 * Real.cos (x / 2) : ℝ) : ℂ) =
-      cexp (I * ((x / 2 : ℝ) : ℂ)) + cexp (-(I * ((x / 2 : ℝ) : ℂ))) := by
-    push_cast
-    rw [cos]
-    simp only [mul_comm]
-    ring_nf
-  rw [hc, add_mul]
-  linear_combination -h1 - h2
-
-private lemma one_add_exp_cpow {x : ℝ} (hx : x ∈ Ioo (-π) π) (α : ℂ) :
-    (1 + cexp (I * x)) ^ α =
-      ((2 * Real.cos (x / 2) : ℝ) : ℂ) ^ α * cexp (I * ((x / 2 : ℝ) : ℂ) * α) := by
-  have hp : 0 < 2 * Real.cos (x / 2) := by linarith [cos_half_pos hx]
-  have hp' : ((2 * Real.cos (x / 2) : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr hp.ne'
-  have hlog : log (cexp (I * ((x / 2 : ℝ) : ℂ))) = I * ((x / 2 : ℝ) : ℂ) := by
-    apply log_exp <;> simp <;> linarith [hx.1, hx.2, Real.pi_pos]
-  rw [one_add_exp_eq, cpow_def_of_ne_zero (mul_ne_zero hp' (exp_ne_zero _)),
-    cpow_def_of_ne_zero hp', log_ofReal_mul hp (exp_ne_zero _), hlog, ← exp_add,
-    ofReal_log hp.le]
-  congr 1
-  ring
 
 private lemma norm_cexp_I_mul_le {μ : ℂ} {x : ℝ} (hx : x ∈ Ioo (-π) π) :
     ‖cexp (I * μ * x)‖ ≤ Real.exp (π * |μ.im|) := by
@@ -178,16 +92,6 @@ private lemma norm_cexp_I_mul_le {μ : ℂ} {x : ℝ} (hx : x ∈ Ioo (-π) π) 
     _ = |μ.im| * |x| := abs_mul _ _
     _ ≤ |μ.im| * π := by gcongr
     _ = π * |μ.im| := mul_comm _ _
-
-private lemma norm_one_add_le_two {w : ℂ} (hw : ‖w‖ ≤ 1) : ‖1 + w‖ ≤ 2 := by
-  calc ‖1 + w‖ ≤ ‖(1 : ℂ)‖ + ‖w‖ := norm_add_le _ _
-    _ ≤ 2 := by simp; linarith
-
-private lemma integrableOn_Ioo_cpow_sub_one (lam : ℂ) (hlam : 0 < lam.re) :
-    IntegrableOn (fun s : ℝ ↦ (s : ℂ) ^ (lam - 1)) (Ioo 0 1) := by
-  have h := intervalIntegral.intervalIntegrable_cpow' (a := 0) (b := 1)
-    (r := lam - 1) (by simp; linarith)
-  rwa [intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one] at h
 
 private lemma hasSum_integral_circle (α lam : ℂ) {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) :
     HasSum
@@ -227,7 +131,8 @@ private lemma hasSum_integral_unitInterval (α lam : ℂ) (hlam : 0 < lam.re) {r
   have hc : Summable (fun n ↦ ‖Ring.choose α n * (r : ℂ) ^ n‖) :=
     summable_binomial_norm α hr hr1
   have hint : IntegrableOn (fun s : ℝ ↦ (s : ℂ) ^ (lam - 1)) (Ioo 0 1) :=
-    integrableOn_Ioo_cpow_sub_one lam hlam
+    (intervalIntegral.integrableOn_Ioo_cpow_iff zero_lt_one).mpr (by
+      simp only [sub_re, one_re]; linarith)
   have hpow : ∀ s : ℝ, 0 < s → ∀ n : ℕ,
       (s : ℂ) ^ (lam + n - 1) = (s : ℂ) ^ (lam - 1) * (s : ℂ) ^ n := by
     intro s hs n
@@ -286,45 +191,130 @@ private lemma integral_disc (α lam : ℂ) (hlam : 0 < lam.re) {r : ℝ} (hr : 0
         ∫ s in Ioo (0 : ℝ) 1, (c n * (-1 : ℂ) ^ n) * (s : ℂ) ^ (lam + n - 1) := by
     intro n
     rw [integral_const_mul, integral_const_mul, integral_Ioo_cpow _ (hln n),
-      mul_left_comm, integral_exp_I_mul _ (hne n), sin_pi_mul_add_nat]
+      mul_left_comm, integral_Ioo_cexp_I_mul _ (hne n),
+      show (π : ℂ) * (lam + n) = π * lam + n * π by ring, sin_add_nat_mul_pi]
     have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
     field_simp [hne n]
   exact (hA.mul_left _).unique (((hB.mul_left _).congr_fun fun n ↦ hterm n))
 
-private lemma tendsto_approx :
-    Tendsto (fun k : ℕ ↦ (1 - 1 / ((k : ℝ) + 1) : ℝ)) atTop (𝓝 1) := by
-  simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub
-    (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+/-- The sum of the endpoint powers that controls functions singular at `±π`. -/
+private lemma integrableOn_boundary_rpow {p : ℝ} (hp : -1 < p) :
+    IntegrableOn (fun x : ℝ ↦
+      (2 : ℝ) ^ p + π ^ (-p) * ((π - x) ^ p + (π + x) ^ p)) (Ioo (-π) π) := by
+  have hplus : IntegrableOn (fun x : ℝ ↦ (π + x) ^ p) (Ioo (-π) π) := by
+    have h := (TauCeti.integrableOn_Ioo_sub_rpow_iff (a := -π) (b := π) (s := p)
+      (by linarith [Real.pi_pos])).mpr hp
+    simpa only [sub_neg_eq_add, add_comm] using h
+  have hminus : IntegrableOn (fun x : ℝ ↦ (π - x) ^ p) (Ioo (-π) π) := by
+    have h := intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := 2 * π) (r := p) hp
+    have h' := h.comp_sub_left π
+    rw [show π - 2 * π = -π by ring, sub_zero] at h'
+    exact (intervalIntegrable_iff_integrableOn_Ioo_of_le (by linarith [Real.pi_pos])).mp h'.symm
+  have hc : IntegrableOn (fun _ : ℝ ↦ (2 : ℝ) ^ p) (Ioo (-π) π) :=
+    integrableOn_const (by simp)
+  exact hc.add ((hminus.add hplus).const_mul _)
+
+/-- A number between `cos (x / 2)` and `2`, with `x ∈ (-π, π)`, has bounded powers. -/
+private lemma rpow_le_boundary {x q : ℝ} (hx : x ∈ Ioo (-π) π)
+    (hlow : Real.cos (x / 2) ≤ q) (hup : q ≤ 2) (p : ℝ) :
+    q ^ p ≤ (2 : ℝ) ^ p + π ^ (-p) * ((π - x) ^ p + (π + x) ^ p) := by
+  have hp1 : 0 ≤ π - x := by linarith [hx.2]
+  have hp2 : 0 ≤ π + x := by linarith [hx.1]
+  have ha : 0 ≤ (π - x) ^ p := Real.rpow_nonneg hp1 _
+  have hb : 0 ≤ (π + x) ^ p := Real.rpow_nonneg hp2 _
+  have hπ : 0 ≤ π ^ (-p) := Real.rpow_nonneg Real.pi_pos.le _
+  have htwo : 0 ≤ (2 : ℝ) ^ p := by positivity
+  have hq : 0 ≤ q := (cos_half_pos hx).le.trans hlow
+  by_cases hpos : 0 ≤ p
+  · have h1 := Real.rpow_le_rpow hq hup hpos
+    have h2 := mul_nonneg hπ (add_nonneg ha hb)
+    linarith
+  · have habs : |x| < π := abs_lt.mpr hx
+    have hd : 0 < π - |x| := sub_pos.mpr habs
+    have hs := Real.mul_le_sin (x := (π - |x|) / 2) (by linarith)
+      (by linarith [abs_nonneg x])
+    have he : Real.sin ((π - |x|) / 2) = Real.cos (x / 2) := by
+      rw [← Real.cos_pi_div_two_sub, ← Real.cos_abs (x / 2)]
+      congr 1
+      rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+      ring
+    rw [he] at hs
+    have hcos : (π - |x|) / π ≤ Real.cos (x / 2) := by
+      convert hs using 1
+      ring
+    have h1 := Real.rpow_le_rpow_of_nonpos (div_pos hd Real.pi_pos)
+      (hcos.trans hlow) (le_of_not_ge hpos)
+    rw [Real.div_rpow hd.le Real.pi_pos.le, div_eq_mul_inv,
+      ← Real.rpow_neg Real.pi_pos.le] at h1
+    have hend : (π - |x|) ^ p ≤ (π - x) ^ p + (π + x) ^ p := by
+      rcases le_total 0 x with h | h
+      · rw [abs_of_nonneg h]; linarith
+      · rw [abs_of_nonpos h, sub_neg_eq_add]; linarith
+    have h2 := mul_le_mul_of_nonneg_left hend hπ
+    linarith [mul_comm ((π - |x|) ^ p) (π ^ (-p))]
+
+/-- Rotating by half the angle gives a lower bound for the points inside the circle. -/
+private lemma cos_half_le_norm_one_add_mul_exp {r x : ℝ} (hr : 0 ≤ r)
+    (hx : x ∈ Ioo (-π) π) :
+    Real.cos (x / 2) ≤ ‖1 + (r : ℂ) * cexp (I * x)‖ := by
+  let e : ℂ := cexp (((-(x / 2) : ℝ) : ℂ) * I)
+  have he : (1 + (r : ℂ) * cexp (I * x)) * e =
+      cexp (((-(x / 2) : ℝ) : ℂ) * I) +
+        (r : ℂ) * cexp (((x / 2 : ℝ) : ℂ) * I) := by
+    dsimp [e]
+    rw [add_mul, one_mul, mul_assoc, ← exp_add]
+    congr 3
+    push_cast
+    ring
+  have hn : ‖(1 + (r : ℂ) * cexp (I * x)) * e‖ = ‖1 + (r : ℂ) * cexp (I * x)‖ := by
+    dsimp [e]
+    rw [norm_mul, norm_exp]
+    simp
+  rw [← hn, he]
+  refine le_trans ?_ (re_le_norm _)
+  simp only [add_re, re_ofReal_mul, exp_ofReal_mul_I_re, Real.cos_neg]
+  nlinarith [mul_nonneg hr (cos_half_pos hx).le]
 
 private def approxSeq (k : ℕ) : ℝ := 1 - 1 / ((k : ℝ) + 1)
 
-private lemma approx_bounds (k : ℕ) :
-    0 ≤ (1 - 1 / ((k : ℝ) + 1) : ℝ) ∧ (1 - 1 / ((k : ℝ) + 1) : ℝ) < 1 := by
+private lemma tendsto_approx : Tendsto approxSeq atTop (𝓝 1) := by
+  unfold approxSeq
+  simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub
+    (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+
+private lemma approx_bounds (k : ℕ) : 0 ≤ approxSeq k ∧ approxSeq k < 1 := by
+  unfold approxSeq
   have h : 0 < 1 / ((k : ℝ) + 1) := by positivity
   have h' : 1 / ((k : ℝ) + 1) ≤ 1 := by
     rw [div_le_one (by positivity)]
     linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
   constructor <;> linarith
 
-private lemma tendsto_integral_circle_boundary (α lam : ℂ) (hα : 0 < α.re) :
+private lemma tendsto_integral_circle_boundary (α lam : ℂ) (hα : -1 < α.re) :
     Tendsto
       (fun k ↦ ∫ x in Ioo (-π) π,
         (1 + (approxSeq k : ℂ) * cexp (I * x)) ^ α * cexp (I * lam * x)) atTop
       (𝓝 (∫ x in Ioo (-π) π, (1 + cexp (I * x)) ^ α * cexp (I * lam * x))) := by
-  have hr : ∀ k, 0 ≤ approxSeq k ∧ approxSeq k < 1 := approx_bounds
-  let C := (2 : ℝ) ^ α.re * Real.exp (π * |α.im|)
-  have hlim : Tendsto approxSeq atTop (𝓝 1) := tendsto_approx
   refine tendsto_integral_of_dominated_convergence
-    (fun _ ↦ C * Real.exp (π * |lam.im|)) (fun k ↦ by fun_prop)
-    (integrableOn_const (by simp)) ?_ ?_
+    (fun x ↦ ((2 : ℝ) ^ α.re + π ^ (-α.re) * ((π - x) ^ α.re + (π + x) ^ α.re)) *
+      Real.exp (π * |α.im|) * Real.exp (π * |lam.im|))
+    (fun k ↦ by fun_prop)
+    (((integrableOn_boundary_rpow hα).mul_const _).mul_const _) ?_ ?_
   · intro k
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
-    have hs := one_add_mul_exp_mem_slitPlane (hr k).1 (hr k).2 x
     rw [norm_mul]
-    refine mul_le_mul ?_ (norm_cexp_I_mul_le hx) (norm_nonneg _) (by positivity)
-    apply norm_cpow_le_of_norm_le_two (slitPlane_ne_zero hs) _ hα.le
-    apply norm_one_add_le_two
-    simp [norm_exp, abs_of_nonneg (hr k).1, (hr k).2.le]
+    refine mul_le_mul ?_ (norm_cexp_I_mul_le hx) (norm_nonneg _) ?_
+    · refine (norm_cpow_le_mul_exp _ α).trans ?_
+      gcongr
+      apply rpow_le_boundary hx
+        (cos_half_le_norm_one_add_mul_exp (approx_bounds k).1 hx)
+      calc ‖1 + (approxSeq k : ℂ) * cexp (I * x)‖
+          ≤ ‖(1 : ℂ)‖ + ‖(approxSeq k : ℂ) * cexp (I * x)‖ := norm_add_le _ _
+        _ = 1 + approxSeq k := by simp [norm_exp, abs_of_nonneg (approx_bounds k).1]
+        _ ≤ 2 := by linarith [(approx_bounds k).2]
+    · have h := (Real.rpow_nonneg (cos_half_pos hx).le α.re).trans
+        (rpow_le_boundary hx le_rfl (by linarith [Real.cos_le_one (x / 2)]) α.re)
+      exact mul_nonneg h (Real.exp_pos _).le
   · filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
     have hslit : 1 + cexp (I * x) ∈ slitPlane := by
       rw [mem_slitPlane_iff]
@@ -344,58 +334,74 @@ private lemma tendsto_integral_circle_boundary (α lam : ℂ) (hα : 0 < α.re) 
       positivity
     have ht : Tendsto (fun k ↦ 1 + (approxSeq k : ℂ) * cexp (I * x)) atTop
         (𝓝 (1 + cexp (I * x))) := by
-      have := ((continuous_ofReal.tendsto 1).comp hlim).mul_const (cexp (I * x))
+      have := ((continuous_ofReal.tendsto 1).comp tendsto_approx).mul_const (cexp (I * x))
       simpa using (tendsto_const_nhds (x := (1 : ℂ))).add this
     exact (((ContinuousAt.cpow (f := fun z : ℂ ↦ z) (g := fun _ ↦ α) continuousAt_id
         continuousAt_const hslit).tendsto.comp ht)).mul_const _
 
-private lemma tendsto_integral_unitInterval_boundary (α lam : ℂ) (hα : 0 < α.re)
+private lemma tendsto_integral_unitInterval_boundary (α lam : ℂ) (hα : -1 < α.re)
     (hlam : 0 < lam.re) :
     Tendsto
       (fun k ↦ ∫ s in Ioo (0 : ℝ) 1,
         (s : ℂ) ^ (lam - 1) * (1 - (approxSeq k : ℂ) * s) ^ α) atTop
       (𝓝 (∫ s in Ioo (0 : ℝ) 1, (s : ℂ) ^ (lam - 1) * (1 - (s : ℂ)) ^ α)) := by
-  have hr : ∀ k, 0 ≤ approxSeq k ∧ approxSeq k < 1 := approx_bounds
-  let C := (2 : ℝ) ^ α.re * Real.exp (π * |α.im|)
-  have hlim : Tendsto approxSeq atTop (𝓝 1) := tendsto_approx
-  have hint := integrableOn_Ioo_cpow_sub_one lam hlam
+  have hβ : IntegrableOn (fun s : ℝ ↦ (s : ℂ) ^ (lam - 1) * (1 - (s : ℂ)) ^ α)
+      (Ioo 0 1) := by
+    have h := betaIntegral_convergent (u := lam) (v := α + 1) hlam (by simp; linarith)
+    have h' := (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).mp h
+    simpa using h'
+  have hint : IntegrableOn (fun s : ℝ ↦ (s : ℂ) ^ (lam - 1)) (Ioo 0 1) :=
+    (intervalIntegral.integrableOn_Ioo_cpow_iff zero_lt_one).mpr (by simp; linarith)
   refine tendsto_integral_of_dominated_convergence
-    (fun s ↦ ‖(s : ℂ) ^ (lam - 1)‖ * C) (fun k ↦ by fun_prop)
-    (hint.norm.mul_const _) ?_ ?_
+    (fun s ↦ ‖(s : ℂ) ^ (lam - 1)‖ * (2 : ℝ) ^ α.re +
+      ‖(s : ℂ) ^ (lam - 1) * (1 - (s : ℂ)) ^ α‖)
+    (fun k ↦ by fun_prop) ((hint.norm.mul_const _).add hβ.norm) ?_ ?_
   · intro k
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
-    rw [norm_mul]
-    gcongr
     have hpos : 0 < 1 - approxSeq k * s := by
-      have := (hr k).1; have := (hr k).2; nlinarith [hs.1, hs.2]
-    have heq : (1 - (approxSeq k : ℂ) * s) = ((1 - approxSeq k * s : ℝ) : ℂ) := by
-        push_cast; ring
-    apply norm_cpow_le_of_norm_le_two _ _ hα.le
-    · rw [heq]; exact ofReal_ne_zero.mpr hpos.ne'
-    · rw [heq, norm_real, Real.norm_of_nonneg hpos.le]
-      nlinarith [(hr k).1, hs.1]
+      have := (approx_bounds k).1; have := (approx_bounds k).2; nlinarith [hs.1, hs.2]
+    have heq : (1 - (approxSeq k : ℂ) * s) =
+        ((1 - approxSeq k * s : ℝ) : ℂ) := by push_cast; ring
+    have hs1 : 0 < 1 - s := by linarith [hs.2]
+    have he1 : (1 - (s : ℂ)) = ((1 - s : ℝ) : ℂ) := by push_cast; ring
+    rw [norm_mul, norm_mul, he1, norm_cpow_eq_rpow_re_of_pos hs1, heq,
+      norm_cpow_eq_rpow_re_of_pos hpos, norm_cpow_eq_rpow_re_of_pos hs.1]
+    have hsn : 0 ≤ s ^ (lam - 1).re := Real.rpow_nonneg hs.1.le _
+    have h1 : 0 ≤ s ^ (lam - 1).re * (2 : ℝ) ^ α.re := by positivity
+    have h2 : 0 ≤ s ^ (lam - 1).re * (1 - s) ^ α.re := by
+      have := Real.rpow_nonneg hs1.le α.re
+      positivity
+    by_cases hp : 0 ≤ α.re
+    · have hu : 1 - approxSeq k * s ≤ 2 := by
+        nlinarith [(approx_bounds k).1, hs.1]
+      have := mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hpos.le hu hp) hsn
+      linarith
+    · have hl : 1 - s ≤ 1 - approxSeq k * s := by
+        nlinarith [(approx_bounds k).2, hs.1]
+      have := mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow_of_nonpos hs1 hl (le_of_not_ge hp)) hsn
+      linarith
   · filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
     have hslit : 1 - (s : ℂ) ∈ slitPlane := by
       rw [show 1 - (s : ℂ) = ((1 - s : ℝ) : ℂ) by push_cast; ring]
       exact ofReal_mem_slitPlane.mpr (by linarith [hs.2])
     have ht : Tendsto (fun k ↦ 1 - (approxSeq k : ℂ) * s) atTop (𝓝 (1 - (s : ℂ))) := by
-      have := ((continuous_ofReal.tendsto 1).comp hlim).mul_const (s : ℂ)
+      have := ((continuous_ofReal.tendsto 1).comp tendsto_approx).mul_const (s : ℂ)
       simpa using (tendsto_const_nhds (x := (1 : ℂ))).sub this
     exact (((ContinuousAt.cpow (f := fun z : ℂ ↦ z) (g := fun _ ↦ α) continuousAt_id
         continuousAt_const hslit).tendsto.comp ht)).const_mul _
 
 /-- The representation under the additional restriction `Re lam > 0`. -/
-private lemma integral_boundary (α lam : ℂ) (hα : 0 < α.re) (hlam : 0 < lam.re) :
+private lemma integral_boundary (α lam : ℂ) (hα : -1 < α.re) (hlam : 0 < lam.re) :
     (2 * (π : ℂ))⁻¹ *
         (∫ x in Ioo (-π) π, (1 + cexp (I * x)) ^ α * cexp (I * lam * x)) =
       Gamma (α + 1) * (Gamma (1 - lam))⁻¹ * (Gamma (lam + α + 1))⁻¹ := by
-  have hr : ∀ k, 0 ≤ approxSeq k ∧ approxSeq k < 1 := approx_bounds
   have hL := tendsto_integral_circle_boundary α lam hα
   have hR := tendsto_integral_unitInterval_boundary α lam hα hlam
   have hleft := hL.const_mul (2 * (π : ℂ))⁻¹
   have hright := hR.const_mul (sin (π * lam) / π)
   have heq := tendsto_nhds_unique hleft
-    (hright.congr fun k ↦ (integral_disc α lam hlam (hr k).1 (hr k).2).symm)
+    (hright.congr fun k ↦ (integral_disc α lam hlam (approx_bounds k).1 (approx_bounds k).2).symm)
   rw [heq]
   have hα1 : 0 < (α + 1).re := by simp; linarith
   have hbeta : (∫ s in Ioo (0 : ℝ) 1, (s : ℂ) ^ (lam - 1) * (1 - (s : ℂ)) ^ α) =
@@ -418,7 +424,6 @@ private lemma integral_boundary (α lam : ℂ) (hα : 0 < α.re) (hlam : 0 < lam
   linear_combination (Gamma (α + 1) * (Gamma (lam + α + 1))⁻¹) * hrefl
 
 /-- The value of the reciprocal Gamma kernel on its supporting interval. -/
-@[simp]
 theorem reciprocalGammaKernel_of_mem (u v : ℂ) {x : ℝ} (hx : x ∈ Ioo (-π) π) :
     reciprocalGammaKernel u v x =
       ((2 * Real.cos (x / 2) : ℝ) : ℂ) ^ (u + v - 2) *
@@ -431,28 +436,56 @@ theorem reciprocalGammaKernel_of_notMem (u v : ℂ) {x : ℝ} (hx : x ∉ Ioo (-
     reciprocalGammaKernel u v x = 0 := by
   simp [reciprocalGammaKernel, hx]
 
-private lemma integral_reciprocalGammaKernel (u v : ℂ) :
-    (∫ x : ℝ, reciprocalGammaKernel u v x) = ∫ x in Ioo (-π) π, reciprocalGammaKernel u
-        v x := by
-  rw [← integral_indicator measurableSet_Ioo]
-  congr 1
-  funext x
-  by_cases hx : x ∈ Ioo (-π) π <;> simp [hx]
+/-- The reciprocal Gamma kernel is supported in the open interval `(-π, π)`. -/
+theorem support_reciprocalGammaKernel_subset (u v : ℂ) :
+    Function.support (reciprocalGammaKernel u v) ⊆ Ioo (-π) π := by
+  intro x hx
+  by_contra h
+  exact hx (reciprocalGammaKernel_of_notMem u v h)
 
-private lemma analyticOnNhd_integral_cos_cpow (α : ℂ) (hα : 0 < α.re) :
+/-- The reciprocal Gamma kernel has compact support. -/
+theorem hasCompactSupport_reciprocalGammaKernel (u v : ℂ) :
+    HasCompactSupport (reciprocalGammaKernel u v) := by
+  refine HasCompactSupport.intro (isCompact_Icc (a := -π) (b := π)) fun x hx ↦ ?_
+  exact Function.notMem_support.mp fun h ↦
+    hx (Ioo_subset_Icc_self (support_reciprocalGammaKernel_subset u v h))
+
+/-- Reflecting the argument of the reciprocal Gamma kernel swaps its two parameters. -/
+theorem reciprocalGammaKernel_neg (u v : ℂ) (x : ℝ) :
+    reciprocalGammaKernel u v (-x) = reciprocalGammaKernel v u x := by
+  by_cases hx : x ∈ Ioo (-π) π
+  · have hx' : -x ∈ Ioo (-π) π := ⟨by linarith [hx.2], by linarith [hx.1]⟩
+    rw [reciprocalGammaKernel_of_mem _ _ hx', reciprocalGammaKernel_of_mem _ _ hx,
+      show v + u = u + v by ring, neg_div, Real.cos_neg]
+    congr 3
+    push_cast
+    ring
+  · have hx' : -x ∉ Ioo (-π) π := fun h ↦
+      hx ⟨by linarith [h.2], by linarith [h.1]⟩
+    simp [hx, hx']
+
+private lemma integral_reciprocalGammaKernel (u v : ℂ) :
+    (∫ x : ℝ, reciprocalGammaKernel u v x) = ∫ x in Ioo (-π) π,
+      reciprocalGammaKernel u v x := by
+  rw [← integral_indicator measurableSet_Ioo,
+    Set.indicator_eq_self.mpr (support_reciprocalGammaKernel_subset u v)]
+
+private lemma analyticOnNhd_integral_cos_cpow (α : ℂ) (hα : -1 < α.re) :
     AnalyticOnNhd ℂ (fun w : ℂ ↦ ∫ x in Ioo (-π) π,
       ((2 * Real.cos (x / 2) : ℝ) : ℂ) ^ α * cexp (I * x * w) / Gamma (α + 1)) univ := by
   refine TauCeti.analyticOnNhd_integral_of_dominated isOpen_univ
     (fun w _ ↦ by fun_prop) ?_ ?_
   · intro w _
     refine ⟨Metric.ball w 1, Metric.ball_mem_nhds w one_pos,
-      fun _ ↦ (2 : ℝ) ^ α.re * Real.exp (π * (‖w‖ + 1)) / ‖Gamma (α + 1)‖,
-      integrableOn_const (by simp), ?_⟩
+      fun x ↦ ((2 : ℝ) ^ α.re + π ^ (-α.re) * ((π - x) ^ α.re + (π + x) ^ α.re)) *
+        Real.exp (π * (‖w‖ + 1)) / ‖Gamma (α + 1)‖,
+      ((integrableOn_boundary_rpow hα).mul_const _).div_const _, ?_⟩
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx y hy
     rw [norm_div, norm_mul]
-    gcongr
+    apply div_le_div_of_nonneg_right _ (norm_nonneg _)
+    refine mul_le_mul ?_ ?_ (norm_nonneg _) ?_
     · rw [norm_cpow_eq_rpow_re_of_pos (by linarith [cos_half_pos hx])]
-      gcongr
+      apply rpow_le_boundary hx
       · linarith [cos_half_pos hx]
       · linarith [Real.cos_le_one (x / 2)]
     · have he : cexp (I * ↑x * y) = cexp (I * y * ↑x) := by ring_nf
@@ -464,6 +497,8 @@ private lemma analyticOnNhd_integral_cos_cpow (α : ℂ) (hα : 0 < α.re) :
         _ = ‖(y - w) + w‖ := by ring_nf
         _ ≤ ‖y - w‖ + ‖w‖ := norm_add_le _ _
         _ ≤ ‖w‖ + 1 := by linarith
+    · exact (Real.rpow_nonneg (cos_half_pos hx).le α.re).trans
+        (rpow_le_boundary hx le_rfl (by linarith [Real.cos_le_one (x / 2)]) α.re)
   · refine Eventually.of_forall fun x ↦ ?_
     fun_prop
 
@@ -486,7 +521,7 @@ private lemma integral_cos_cpow_eq_integral_one_add_exp (α w : ℂ) :
   push_cast
   ring
 
-private lemma representation_aux (α w : ℂ) (hα : 0 < α.re) :
+private lemma representation_aux (α w : ℂ) (hα : -1 < α.re) :
     (Gamma ((α + 2) / 2 + w))⁻¹ * (Gamma ((α + 2) / 2 - w))⁻¹ =
       (2 * (π : ℂ))⁻¹ *
         ∫ x in Ioo (-π) π, ((2 * Real.cos (x / 2) : ℝ) : ℂ) ^ α *
@@ -528,12 +563,12 @@ private lemma representation_aux (α w : ℂ) (hα : 0 < α.re) :
     (mem_univ w)
 
 /-- **Integral representation of a product of reciprocal Gamma functions.** If
-`Re (u + v) > 2`, then `1 / (Γ(u) Γ(v))` is the normalized integral of
+`Re (u + v) > 1`, then `1 / (Γ(u) Γ(v))` is the normalized integral of
 `reciprocalGammaKernel u v`. -/
-theorem inv_Gamma_mul_inv_Gamma_eq_integral_cos_cpow {u v : ℂ} (h : 2 < (u + v).re) :
+theorem inv_Gamma_mul_inv_Gamma_eq_integral_reciprocalGammaKernel {u v : ℂ} (h : 1 < (u + v).re) :
     (Gamma u)⁻¹ * (Gamma v)⁻¹ = (2 * (π : ℂ))⁻¹ * ∫ x : ℝ,
         reciprocalGammaKernel u v x := by
-  have hα : 0 < (u + v - 2).re := by simp only [add_re, sub_re] at h ⊢; norm_num; linarith
+  have hα : -1 < (u + v - 2).re := by simp only [add_re, sub_re] at h ⊢; norm_num; linarith
   have := representation_aux (u + v - 2) ((u - v) / 2) hα
   have e1 : (u + v - 2 + 2) / 2 + (u - v) / 2 = u := by ring
   have e2 : (u + v - 2 + 2) / 2 - (u - v) / 2 = v := by ring
@@ -567,31 +602,8 @@ private lemma continuous_cosCutoff : Continuous cosCutoff := by
   rw [frontier_Icc (by linarith [Real.pi_pos])] at hx
   rcases hx with hx | hx
   · subst hx; simp [neg_div]
-  · have : x = π := hx
-    subst this; simp
-
-private lemma continuous_cosCutoff_cpow (β : ℂ) (hpos : 0 < β.re) :
-    Continuous (fun x : ℝ ↦ ((cosCutoff x : ℝ) : ℂ) ^ β) := by
-  rw [continuous_iff_continuousAt]
-  intro x
-  have hqx : 0 ≤ cosCutoff x := by
-    dsimp [cosCutoff]
-    split_ifs with hx
-    · have : 0 ≤ Real.cos (x / 2) := by
-        apply Real.cos_nonneg_of_mem_Icc
-        constructor <;> linarith [hx.1, hx.2]
-      linarith
-    · rfl
-  by_cases h0 : cosCutoff x = 0
-  · have hc := continuousAt_cpow_zero_of_re_pos hpos
-    have hp : ContinuousAt (fun y : ℝ ↦ (((cosCutoff y : ℝ) : ℂ), β)) x :=
-      (continuous_ofReal.comp continuous_cosCutoff).continuousAt.prodMk continuousAt_const
-    have hp0 : (((cosCutoff x : ℝ) : ℂ), β) = ((0 : ℂ), β) := by simp [h0]
-    rw [← hp0] at hc
-    exact hc.comp (f := fun y : ℝ ↦ (((cosCutoff y : ℝ) : ℂ), β)) hp
-  · exact ContinuousAt.cpow (continuous_ofReal.comp continuous_cosCutoff).continuousAt
-      continuousAt_const
-      (ofReal_mem_slitPlane.mpr (lt_of_le_of_ne hqx (Ne.symm h0)))
+  · obtain rfl : x = π := Set.mem_singleton_iff.mp hx
+    simp
 
 /-- The reciprocal Gamma kernel is continuous when `Re (u + v) > 2`. -/
 theorem continuous_reciprocalGammaKernel {u v : ℂ} (h : 2 < (u + v).re) :
@@ -629,150 +641,77 @@ theorem continuous_reciprocalGammaKernel {u v : ℂ} (h : 2 < (u + v).re) :
     norm_num
     linarith
   have hcont : Continuous (fun x : ℝ ↦ ((cosCutoff x : ℝ) : ℂ) ^ (u + v - 2)) :=
-    continuous_cosCutoff_cpow (u + v - 2) hpos
+    (continuous_ofReal_cpow_const hpos).comp continuous_cosCutoff
   exact (hcont.mul (by fun_prop)).div_const _
 
-/-- The reciprocal Gamma kernel is integrable when `Re (u + v) > 2`. -/
-theorem integrable_reciprocalGammaKernel {u v : ℂ} (h : 2 < (u + v).re) :
+/-- The reciprocal Gamma kernel is integrable when `Re (u + v) > 1`. -/
+theorem integrable_reciprocalGammaKernel {u v : ℂ} (h : 1 < (u + v).re) :
     Integrable (reciprocalGammaKernel u v) := by
-  apply (continuous_reciprocalGammaKernel h).integrable_of_hasCompactSupport
-  apply HasCompactSupport.intro (isCompact_Icc (a := -π) (b := π))
-  intro x hx
-  exact reciprocalGammaKernel_of_notMem _ _ fun h' ↦ hx (Ioo_subset_Icc_self h')
+  have hα : -1 < (u + v - 2).re := by
+    simp only [add_re, sub_re] at h ⊢
+    norm_num
+    linarith
+  have hm : Measurable (reciprocalGammaKernel u v) := by
+    unfold reciprocalGammaKernel
+    apply Measurable.ite measurableSet_Ioo
+    · fun_prop
+    · fun_prop
+  rw [← Set.indicator_eq_self.mpr (support_reciprocalGammaKernel_subset u v),
+    integrable_indicator_iff measurableSet_Ioo]
+  refine Integrable.mono'
+    ((((integrableOn_boundary_rpow hα).mul_const (Real.exp (π * |((u - v) / 2).im|)))).div_const
+      ‖Gamma (u + v - 1)‖) hm.aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
+  rw [reciprocalGammaKernel_of_mem _ _ hx, norm_div, norm_mul]
+  have he : cexp (I * ↑x * ((u - v) / 2)) = cexp (I * ((u - v) / 2) * ↑x) := by ring_nf
+  rw [he, norm_cpow_eq_rpow_re_of_pos (by linarith [cos_half_pos hx])]
+  apply div_le_div_of_nonneg_right _ (norm_nonneg _)
+  refine mul_le_mul ?_ (norm_cexp_I_mul_le hx) (norm_nonneg _) ?_
+  · apply rpow_le_boundary hx
+    · linarith [cos_half_pos hx]
+    · linarith [Real.cos_le_one (x / 2)]
+  · exact (Real.rpow_nonneg (cos_half_pos hx).le (u + v - 2).re).trans
+      (rpow_le_boundary hx le_rfl (by linarith [Real.cos_le_one (x / 2)]) (u + v - 2).re)
 
-private def pair (a c : ℂ) (t : ℝ) : ℂ := (Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹
-
-private lemma pair_neg (a c : ℂ) (t : ℝ) : pair a c (-t) = pair c a t := by
-  simp only [pair, ofReal_neg, sub_neg_eq_add, ← sub_eq_add_neg]
-  ring
-
-private lemma continuous_inv_Gamma : Continuous (fun z : ℂ ↦ (Gamma z)⁻¹) :=
-  differentiable_one_div_Gamma.continuous
-
-private lemma continuous_pair (a c : ℂ) : Continuous (pair a c) := by
-  unfold pair
-  exact (continuous_inv_Gamma.comp (by fun_prop)).mul (continuous_inv_Gamma.comp (by fun_prop))
-
-private lemma exists_uniform_pair (R : ℝ) (hR : 0 ≤ R) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ a c : ℂ, ‖a‖ ≤ R → ‖c‖ ≤ R →
-      ∀ t : ℝ, 2 * (R + 1) + 2 ≤ t →
-        ‖pair a c t‖ ≤ C * |t| ^ (1 - (a + c).re) ∧
-        ‖pair a c (-t)‖ ≤ C * |t| ^ (1 - (a + c).re) := by
-  obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_inv_Gamma_add_ofReal_le R hR
-  obtain ⟨C₂, _, h₂⟩ := exists_norm_inv_Gamma_sub_ofReal_le R hR
-  let C := max C₁ C₂
-  have hC : 0 ≤ C := hC₁.trans (le_max_left _ _)
-  have key : ∀ a c : ℂ, ‖a‖ ≤ R → ‖c‖ ≤ R →
-      ∀ t : ℝ, 2 * (R + 1) + 2 ≤ t →
-        ‖pair a c t‖ ≤ C * C * |t| ^ (1 - (a + c).re) := by
-    intro a c ha hc t ht
-    have ht0 : 0 < t := by linarith
-    rw [pair, norm_mul, abs_of_pos ht0, Real.rpow_def_of_pos ht0]
-    calc ‖(Gamma (a + t))⁻¹‖ * ‖(Gamma (c - t))⁻¹‖
-        ≤ (C * Real.exp (-(t * Real.log t - t + (a.re - 1 / 2) * Real.log t))) *
-          (C * Real.exp (t * Real.log t - t + (1 / 2 - c.re) * Real.log t)) := by
-            gcongr
-            · exact ((h₁ a ha t (by linarith)).trans
-                (mul_le_mul_of_nonneg_right (le_max_left C₁ C₂) (Real.exp_pos _).le))
-            · exact ((h₂ c hc t ht).trans
-                (mul_le_mul_of_nonneg_right (le_max_right C₁ C₂) (Real.exp_pos _).le))
-      _ = C * C * Real.exp (Real.log t * (1 - (a + c).re)) := by
-            rw [mul_mul_mul_comm, ← Real.exp_add]
-            congr 2
-            simp only [add_re]
-            ring
-  refine ⟨C * C, mul_nonneg hC hC, fun a c ha hc t ht ↦ ⟨key a c ha hc t ht, ?_⟩⟩
-  rw [pair_neg, add_comm a c]
-  exact key c a hc ha t ht
-
-private lemma exists_uniform_pair_abs (R : ℝ) (hR : 0 ≤ R) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ a c : ℂ, ‖a‖ ≤ R → ‖c‖ ≤ R →
-      ∀ t : ℝ, 2 * (R + 1) + 2 < |t| →
-        ‖pair a c t‖ ≤ C * |t| ^ (1 - (a + c).re) := by
-  obtain ⟨C, hC, hb⟩ := exists_uniform_pair R hR
-  refine ⟨C, hC, ?_⟩
-  intro a c ha hc t ht
-  rcases le_or_gt 0 t with h0 | h0
-  · rw [abs_of_nonneg h0] at ht ⊢
-    simpa [abs_of_nonneg h0] using (hb a c ha hc t ht.le).1
-  · rw [abs_of_neg h0] at ht ⊢
-    have := (hb a c ha hc (-t) ht.le).2
-    simpa [abs_of_neg h0] using this
-
-/-- An integrable function on the line that is constant on a compact interval and a power on
-each tail. -/
-def intervalPowerMajorant (T K C p : ℝ) (t : ℝ) : ℝ :=
-  (Icc (-T) T).indicator (fun _ ↦ K) t +
-    ((Ioi T).indicator (fun s : ℝ ↦ C * s ^ p) t +
-      (Ioi T).indicator (fun s : ℝ ↦ C * s ^ p) (-t))
-
-/-- The interval-and-power majorant is integrable on the real line. -/
-theorem integrable_intervalPowerMajorant {T K C p : ℝ} (hT : 0 < T) (hp : p < -1) :
-    Integrable (intervalPowerMajorant T K C p) := by
-  have h1 : Integrable ((Icc (-T) T).indicator (fun _ : ℝ ↦ K)) := by
-    rw [integrable_indicator_iff measurableSet_Icc]
-    exact integrableOn_const (by simp)
-  have h2 : Integrable ((Ioi T).indicator (fun s : ℝ ↦ C * s ^ p)) := by
-    rw [integrable_indicator_iff measurableSet_Ioi]
-    exact (integrableOn_Ioi_rpow_of_lt hp hT).const_mul C
-  exact h1.add (h2.add h2.comp_neg)
-
-/-- A value bounded on the central interval and on the tails is bounded by the majorant. -/
-theorem le_intervalPowerMajorant {T K C p : ℝ} {y t : ℝ} (hT : 0 ≤ T)
-    (hK : |t| ≤ T → y ≤ K)
-    (hC : T < |t| → y ≤ C * |t| ^ p) : y ≤ intervalPowerMajorant T K C p t := by
-  unfold intervalPowerMajorant
-  by_cases ht : |t| ≤ T
-  · have hm : t ∈ Icc (-T) T := abs_le.mp ht
-    have h2 : t ∉ Ioi T := by simp only [mem_Ioi, not_lt]; exact (abs_le.mp ht).2
-    have h3 : -t ∉ Ioi T := by
-      simp only [mem_Ioi, not_lt]; linarith [(abs_le.mp ht).1]
-    simp only [indicator_of_mem hm, indicator_of_notMem h2, indicator_of_notMem h3, add_zero]
-    exact hK ht
-  · have ht' : T < |t| := lt_of_not_ge ht
-    have hm : t ∉ Icc (-T) T := fun h ↦ ht (abs_le.mpr h)
-    rcases le_or_gt 0 t with h0 | h0
-    · have h2 : t ∈ Ioi T := by simpa [abs_of_nonneg h0] using ht'
-      have h3 : -t ∉ Ioi T := by
-        simp only [mem_Ioi] at h2 ⊢; linarith
-      simp only [indicator_of_notMem hm, indicator_of_mem h2, indicator_of_notMem h3,
-        zero_add, add_zero]
-      simpa [abs_of_nonneg h0] using hC ht'
-    · have h3 : -t ∈ Ioi T := by simpa [abs_of_neg h0] using ht'
-      have h2 : t ∉ Ioi T := by
-        simp only [mem_Ioi] at h3 ⊢; linarith
-      simp only [indicator_of_notMem hm, indicator_of_notMem h2, indicator_of_mem h3,
-        zero_add]
-      simpa [abs_of_neg h0] using hC ht'
-
-private lemma integrable_pair {a c : ℂ} (h : 2 < (a + c).re) : Integrable (pair a c) := by
+/-- If `Re (a + c) > 2`, the product `1 / (Γ(a + t) Γ(c - t))` is integrable over the real
+line. -/
+theorem integrable_inv_Gamma_add_mul_inv_Gamma_sub {a c : ℂ} (h : 2 < (a + c).re) :
+    Integrable (fun t : ℝ ↦ (Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹) := by
   let R := ‖a‖ + ‖c‖
-  have hR : 0 ≤ R := by positivity
-  obtain ⟨C, _, hb⟩ := exists_uniform_pair_abs R hR
+  obtain ⟨C, _, hb⟩ := exists_norm_inv_Gamma_add_mul_inv_Gamma_sub_le R
   let T := 2 * (R + 1) + 2
-  have hT : 0 < T := by positivity
+  have hcont : Continuous (fun t : ℝ ↦ (Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹) :=
+    (differentiable_one_div_Gamma.continuous.comp (by fun_prop)).mul
+      (differentiable_one_div_Gamma.continuous.comp (by fun_prop))
   obtain ⟨K, hK⟩ := (isCompact_Icc (a := -T) (b := T)).exists_bound_of_continuousOn
-    (continuous_pair a c).continuousOn
-  refine Integrable.mono' (integrable_intervalPowerMajorant (T := T) (K := max K 0) (C := C)
-    (p := 1 - (a + c).re) hT (by linarith)) (continuous_pair a c).aestronglyMeasurable ?_
-  refine Eventually.of_forall fun t ↦ le_intervalPowerMajorant hT.le ?_ ?_
+    hcont.continuousOn
+  obtain ⟨M, hM, hbound⟩ := TauCeti.exists_integrable_bound_of_central_of_rpow
+    (T := T) (K := K) (C := C) (p := 1 - (a + c).re)
+    (by dsimp [T, R]; linarith [norm_nonneg a, norm_nonneg c]) (by linarith)
+  refine hM.mono' hcont.aestronglyMeasurable (Eventually.of_forall fun t ↦ hbound _ t ?_ ?_)
   · intro ht
-    exact (hK t (abs_le.mp ht)).trans (le_max_left _ _)
+    exact hK t (abs_le.mp ht)
   · intro ht
     have ha : ‖a‖ ≤ R := by dsimp [R]; linarith [norm_nonneg c]
     have hc : ‖c‖ ≤ R := by dsimp [R]; linarith [norm_nonneg a]
     exact hb a c ha hc t ht
 
-private lemma pair_eq_integral {a c : ℂ} (h : 2 < (a + c).re) (t : ℝ) :
-    pair a c t = (2 * (π : ℂ))⁻¹ *
+/-- If `Re (a + c) > 1`, `1 / (Γ(a + t) Γ(c - t))` is `(2π)⁻¹` times the integral of
+`reciprocalGammaKernel a c` against `exp (i x t)`. -/
+theorem inv_Gamma_add_mul_inv_Gamma_sub_eq_integral {a c : ℂ} (h : 1 < (a + c).re) (t : ℝ) :
+    (Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹ = (2 * (π : ℂ))⁻¹ *
       ∫ x : ℝ, reciprocalGammaKernel a c x * cexp (I * x * t) := by
-  have h' : 2 < (a + t + (c - t)).re := by convert h using 2; ring
-  rw [pair, inv_Gamma_mul_inv_Gamma_eq_integral_cos_cpow h']
+  have h' : 1 < (a + t + (c - t)).re := by convert h using 2; ring
+  rw [inv_Gamma_mul_inv_Gamma_eq_integral_reciprocalGammaKernel h']
   simp_rw [reciprocalGammaKernel_add_sub]
 
-private lemma fourier_kernel {a c : ℂ} (h : 2 < (a + c).re) (w : ℝ) :
-    𝓕 (reciprocalGammaKernel a c) w = (2 * (π : ℂ)) * pair a c (-(2 * π) * w) := by
-  rw [Real.fourier_real_eq_integral_exp_smul, pair_eq_integral h, ← mul_assoc]
+/-- The Fourier transform of the reciprocal Gamma kernel. -/
+theorem fourier_reciprocalGammaKernel {a c : ℂ} (h : 1 < (a + c).re) (w : ℝ) :
+    𝓕 (reciprocalGammaKernel a c) w =
+      (2 * (π : ℂ)) * ((Gamma (a + ((-(2 * π) * w : ℝ) : ℂ)))⁻¹ *
+        (Gamma (c - ((-(2 * π) * w : ℝ) : ℂ)))⁻¹) := by
+  rw [Real.fourier_real_eq_integral_exp_smul,
+    inv_Gamma_add_mul_inv_Gamma_sub_eq_integral h, ← mul_assoc]
   have hπ : (2 * (π : ℂ)) ≠ 0 := by
     exact mul_ne_zero two_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero)
   rw [mul_inv_cancel₀ hπ, one_mul]
@@ -783,27 +722,32 @@ private lemma fourier_kernel {a c : ℂ} (h : 2 < (a + c).re) (w : ℝ) :
   push_cast
   ring
 
-/-- Fourier inversion recovers the kernel from the product of reciprocal Gamma functions. -/
-private lemma integral_pair_mul_exp {a c : ℂ} (h : 2 < (a + c).re) (y : ℝ) :
-    (∫ t : ℝ, pair a c t * cexp (I * y * t)) = reciprocalGammaKernel a c (-y) := by
+/-- The integral of two reciprocal Gamma functions against an exponential recovers the kernel. -/
+theorem integral_inv_Gamma_add_mul_inv_Gamma_sub_mul_cexp {a c : ℂ}
+    (h : 2 < (a + c).re) (y : ℝ) :
+    (∫ t : ℝ, ((Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹) * cexp (I * y * t)) =
+      reciprocalGammaKernel a c (-y) := by
   let F := reciprocalGammaKernel a c
-  have hF : Integrable F := integrable_reciprocalGammaKernel h
+  have h1 : 1 < (a + c).re := by linarith
+  have hF : Integrable F := integrable_reciprocalGammaKernel h1
   have h2π : (-(2 * π) : ℝ) ≠ 0 := by
     exact neg_ne_zero.mpr (mul_ne_zero two_ne_zero Real.pi_ne_zero)
   have hFF : Integrable (𝓕 F) := by
-    have heq : 𝓕 F = fun w ↦ (2 * (π : ℂ)) * pair a c (-(2 * π) * w) :=
-      funext (fourier_kernel h)
+    have heq : 𝓕 F = fun w ↦ (2 * (π : ℂ)) *
+      ((Gamma (a + ((-(2 * π) * w) : ℝ)))⁻¹ * (Gamma (c - ((-(2 * π) * w) : ℝ)))⁻¹) :=
+      funext (fun w ↦ fourier_reciprocalGammaKernel h1 w)
     rw [heq]
-    exact ((integrable_pair h).comp_mul_left' h2π).const_mul _
+    exact ((integrable_inv_Gamma_add_mul_inv_Gamma_sub h).comp_mul_left' h2π).const_mul _
   have hinv := hF.fourierInv_fourier_eq hFF
     ((continuous_reciprocalGammaKernel h).continuousAt (x := -y))
   rw [show reciprocalGammaKernel a c (-y) = 𝓕⁻ (𝓕 F) (-y) from hinv.symm,
     Real.fourierInv_eq']
-  simp_rw [F, fourier_kernel h, smul_eq_mul]
-  let H : ℝ → ℂ := fun t ↦ pair a c t * cexp (I * y * t)
+  simp_rw [F, fourier_reciprocalGammaKernel h1, smul_eq_mul]
+  let H : ℝ → ℂ := fun t ↦ ((Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹) * cexp (I * y * t)
   have hscale := Measure.integral_comp_mul_left H (-(2 * π))
   have heq : (fun w : ℝ ↦
-      cexp (↑(2 * π * (inner ℝ w (-y))) * I) * ((2 * (π : ℂ)) * pair a c (-(2 * π) * w))) =
+      cexp (↑(2 * π * (inner ℝ w (-y))) * I) * ((2 * (π : ℂ)) *
+        ((Gamma (a + ((-(2 * π) * w) : ℝ)))⁻¹ * (Gamma (c - ((-(2 * π) * w) : ℝ)))⁻¹))) =
       fun w ↦ (2 * (π : ℂ)) * H (-(2 * π) * w) := by
     funext w
     have hi : (inner ℝ w (-y)) = w * -y := by simp [mul_comm]
@@ -824,38 +768,4 @@ private lemma integral_pair_mul_exp {a c : ℂ} (h : 2 < (a + c).re) (y : ℝ) :
     exact mul_ne_zero two_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero)
   rw [← mul_assoc, mul_inv_cancel₀ hπ, one_mul]
 
-/-- If `Re (a + c) > 2`, the product `1 / (Γ(a + t) Γ(c - t))` is integrable over the real
-    line. -/
-theorem integrable_inv_Gamma_add_mul_inv_Gamma_sub {a c : ℂ} (h : 2 < (a + c).re) :
-    Integrable (fun t : ℝ ↦ (Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹) :=
-  integrable_pair h
-
-/-- Uniform polynomial decay of a product of two reciprocal Gamma functions. -/
-theorem exists_norm_inv_Gamma_add_mul_inv_Gamma_sub_le (R : ℝ) (hR : 0 ≤ R) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ a c : ℂ, ‖a‖ ≤ R → ‖c‖ ≤ R →
-      ∀ t : ℝ, 2 * (R + 1) + 2 < |t| →
-        ‖(Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹‖ ≤ C * |t| ^ (1 - (a + c).re) :=
-  exists_uniform_pair_abs R hR
-
-/-- Translating the real variable multiplies the integral kernel by an exponential. -/
-theorem inv_Gamma_add_mul_inv_Gamma_sub_eq_integral {a c : ℂ} (h : 2 < (a + c).re) (t : ℝ) :
-    (Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹ = (2 * (π : ℂ))⁻¹ *
-      ∫ x : ℝ, reciprocalGammaKernel a c x * cexp (I * x * t) :=
-  pair_eq_integral h t
-
-/-- The Fourier transform of the reciprocal Gamma kernel. -/
-theorem fourier_reciprocalGammaKernel {a c : ℂ} (h : 2 < (a + c).re) (w : ℝ) :
-    𝓕 (reciprocalGammaKernel a c) w =
-      (2 * (π : ℂ)) * ((Gamma (a + ((-(2 * π) * w : ℝ) : ℂ)))⁻¹ *
-        (Gamma (c - ((-(2 * π) * w : ℝ) : ℂ)))⁻¹) :=
-  fourier_kernel h w
-
-/-- The integral of two reciprocal Gamma functions against an exponential recovers the kernel. -/
-theorem integral_inv_Gamma_add_mul_inv_Gamma_sub_mul_cexp {a c : ℂ}
-    (h : 2 < (a + c).re) (y : ℝ) :
-    (∫ t : ℝ, ((Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹) * cexp (I * y * t)) =
-      reciprocalGammaKernel a c (-y) :=
-  integral_pair_mul_exp h y
-
 end Complex
-

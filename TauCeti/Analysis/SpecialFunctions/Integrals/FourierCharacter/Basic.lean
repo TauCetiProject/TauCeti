@@ -33,6 +33,9 @@ probabilistic clients can use it without the broader interval-integral library o
   and `r`.
 * `Real.integral_exp_two_mul_mul_I_eq_exp_mul_sinc`:
   `∫ x in 0..1, exp (2 θ i x) = exp (θ i) sinc θ` for real `θ`.
+
+For nonzero complex `μ`, `Complex.integral_Ioo_cexp_I_mul` evaluates the normalized integral
+of `exp (i μ x)` over `(-π, π)` as `sin (π μ) / (π μ)`.
 -/
 
 public section
@@ -119,3 +122,29 @@ theorem integral_add_one_cexp_two_pi_mul_I_mul_intCast_mul (k : ℤ) (a : ℝ) :
     rw [integral_exp_mul_complex hc, ite_eq_right hk, hper, sub_self, zero_div]
 
 end TauCeti
+
+namespace Complex
+
+open scoped Real
+
+/-- The normalized integral of the complex exponential `exp (i μ x)` over `(-π, π)`. -/
+theorem integral_Ioo_cexp_I_mul (μ : ℂ) (hμ : μ ≠ 0) :
+    (2 * (π : ℂ))⁻¹ * (∫ x in Set.Ioo (-π) π, cexp (I * μ * x)) =
+      sin (π * μ) / (π * μ) := by
+  have hI : I * μ ≠ 0 := mul_ne_zero I_ne_zero hμ
+  rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le (by linarith [Real.pi_pos]),
+    integral_exp_mul_complex hI]
+  have e1 : cexp (I * μ * π) = cexp (π * μ * I) := by ring_nf
+  have e2 : cexp (I * μ * (-π : ℝ)) = cexp (-(π * μ) * I) := by push_cast; ring_nf
+  rw [e1, e2]
+  have he : (cexp (π * μ * I) - cexp (-(π * μ) * I)) / (I * μ) =
+      (2 * sin (π * μ)) / μ := by
+    rw [div_eq_div_iff hI hμ]
+    linear_combination (-I * μ) * two_sin (π * μ) +
+      ((cexp (π * μ * I) - cexp (-(π * μ) * I)) * μ) * I_sq
+  rw [he]
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  field_simp
+
+end Complex

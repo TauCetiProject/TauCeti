@@ -13,6 +13,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Function.Floor
@@ -60,6 +61,10 @@ On bounded intervals, the even power `x ↦ |x| ^ p` is interval integrable for 
 are of this type by Jordan's inequality. For `p ≤ 0`, the latter dominates, up to a constant
 factor, the powers `|z - w| ^ p` of the distance from a point `z` running along a circle about `c`
 to a fixed point `w` (`TauCeti.norm_circleMap_sub_rpow_le`).
+
+On the whole real line, `TauCeti.exists_integrable_bound_of_central_of_rpow` combines a bound
+on a central interval with a power bound on both tails into an integrable multiple of
+`(1 + |t|) ^ p`, for `p < -1`.
 -/
 
 public section
@@ -274,5 +279,54 @@ theorem intervalIntegrable_abs_sin_rpow {p : ℝ} (hp : -1 < p) (a b : ℝ) :
   have hpos : 0 < 2 / π * |x| := by positivity
   rw [Real.norm_of_nonneg (by positivity), ← Real.mul_rpow (by positivity) (abs_nonneg x)]
   exact Real.rpow_le_rpow_of_nonpos hpos (Real.mul_abs_le_abs_sin hxπ) hp0.le
+
+/-- If a value is bounded by `K` on `[-T, T]` and by `C |t| ^ p` outside it, with
+`1 ≤ T` and `p < -1`, then it is bounded by an integrable multiple of `(1 + |t|) ^ p`. -/
+theorem exists_integrable_bound_of_central_of_rpow {T K C p : ℝ} (hT : 1 ≤ T)
+    (hp : p < -1) :
+    ∃ M : ℝ, Integrable (fun t : ℝ ↦ M * (1 + |t|) ^ p) ∧
+      ∀ y t : ℝ, (|t| ≤ T → y ≤ K) → (T < |t| → y ≤ C * |t| ^ p) →
+        y ≤ M * (1 + |t|) ^ p := by
+  let A := max K 0 * (1 + T) ^ (-p)
+  let B := max C 0 * (2 : ℝ) ^ (-p)
+  have hA : 0 ≤ A := mul_nonneg (le_max_right _ _) (Real.rpow_nonneg (by linarith) _)
+  have hB : 0 ≤ B := mul_nonneg (le_max_right _ _) (by positivity)
+  have hint : Integrable (fun t : ℝ ↦ (1 + |t|) ^ p) := by
+    have h := integrable_one_add_norm (E := ℝ) (μ := volume) (r := -p) (by
+      rw [Module.finrank_self]
+      norm_num
+      linarith)
+    simpa only [neg_neg, Real.norm_eq_abs] using h
+  refine ⟨A + B, hint.const_mul _, ?_⟩
+  intro y t hK hC
+  have ht0 : 0 < 1 + |t| := by positivity
+  have hw : 0 ≤ (1 + |t|) ^ p := Real.rpow_nonneg ht0.le _
+  by_cases ht : |t| ≤ T
+  · have hT0 : 0 < 1 + T := by linarith
+    have hdec : (1 + T) ^ p ≤ (1 + |t|) ^ p :=
+      Real.rpow_le_rpow_of_nonpos ht0 (by linarith) (by linarith)
+    have heq : A * (1 + T) ^ p = max K 0 := by
+      dsimp [A]
+      rw [mul_assoc, ← Real.rpow_add hT0, neg_add_cancel, Real.rpow_zero, mul_one]
+    have h1 := mul_le_mul_of_nonneg_left hdec hA
+    have h2 := mul_nonneg hB hw
+    have h3 := (hK ht).trans (le_max_left K 0)
+    nlinarith
+  · have ht' : T < |t| := lt_of_not_ge ht
+    have hbase : (1 + |t|) / 2 ≤ |t| := by linarith
+    have hpow : |t| ^ p ≤ (1 + |t|) ^ p * (2 : ℝ) ^ (-p) := by
+      have h := Real.rpow_le_rpow_of_nonpos (show 0 < (1 + |t|) / 2 by positivity)
+        hbase (show p ≤ 0 by linarith)
+      rwa [Real.div_rpow ht0.le (by norm_num), div_eq_mul_inv,
+        ← Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 2)] at h
+    have h1 : C * |t| ^ p ≤ max C 0 * |t| ^ p :=
+      mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.rpow_nonneg (abs_nonneg _) _)
+    have h2 := mul_le_mul_of_nonneg_left hpow (le_max_right C 0)
+    have h3 : max C 0 * ((1 + |t|) ^ p * (2 : ℝ) ^ (-p)) = B * (1 + |t|) ^ p := by
+      dsimp [B]; ring
+    rw [h3] at h2
+    have h4 := mul_nonneg hA hw
+    have h5 := hC ht'
+    nlinarith
 
 end TauCeti

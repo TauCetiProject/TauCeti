@@ -29,7 +29,8 @@ The convention `Real.log (-b) = Real.log b` lets the same expression cover both 
 Uniform versions over bounded sets of shifts are given by
 `Complex.exists_norm_Gamma_add_ofReal_le`,
 `Complex.exists_norm_inv_Gamma_add_ofReal_le` and
-`Complex.exists_norm_inv_Gamma_sub_ofReal_le`.
+`Complex.exists_norm_inv_Gamma_sub_ofReal_le`. Multiplying the reciprocal bounds gives the
+uniform polynomial bound `Complex.exists_norm_inv_Gamma_add_mul_inv_Gamma_sub_le`.
 
 The estimates use shifted sector Stirling
 (`Complex.isEquivalent_Gamma_add_cobounded_sector`) and Euler reflection, as in the
@@ -307,28 +308,88 @@ private lemma exists_uniform_inv_Gamma (R : ℝ) (hR : 0 ≤ R) :
 
 /-- Stirling's upper bound for the Gamma function, uniformly for bounded shifts far to the
 right. -/
-theorem exists_norm_Gamma_add_ofReal_le (R : ℝ) (hR : 0 ≤ R) :
+theorem exists_norm_Gamma_add_ofReal_le (R : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ a : ℂ, ‖a‖ ≤ R → ∀ t : ℝ, 2 * R + 2 ≤ t →
       ‖Gamma (a + t)‖ ≤
         C * Real.exp (t * Real.log t - t + (a.re - 1 / 2) * Real.log t) := by
-  obtain ⟨C, hC, h⟩ := exists_uniform_stirling R hR
-  exact ⟨C, hC, fun a ha t ht ↦ (h a ha t ht).1⟩
+  by_cases hR : 0 ≤ R
+  · obtain ⟨C, hC, h⟩ := exists_uniform_stirling R hR
+    exact ⟨C, hC, fun a ha t ht ↦ (h a ha t ht).1⟩
+  · exact ⟨0, le_rfl, fun a ha ↦ (hR ((norm_nonneg a).trans ha)).elim⟩
 
 /-- Stirling's upper bound for reciprocal Gamma far to the right, uniformly for bounded shifts. -/
-theorem exists_norm_inv_Gamma_add_ofReal_le (R : ℝ) (hR : 0 ≤ R) :
+theorem exists_norm_inv_Gamma_add_ofReal_le (R : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ a : ℂ, ‖a‖ ≤ R → ∀ t : ℝ, 2 * R + 2 ≤ t →
       ‖(Gamma (a + t))⁻¹‖ ≤
         C * Real.exp (-(t * Real.log t - t + (a.re - 1 / 2) * Real.log t)) := by
-  obtain ⟨C, hC, h⟩ := exists_uniform_stirling R hR
-  exact ⟨C, hC, fun a ha t ht ↦ (h a ha t ht).2⟩
+  by_cases hR : 0 ≤ R
+  · obtain ⟨C, hC, h⟩ := exists_uniform_stirling R hR
+    exact ⟨C, hC, fun a ha t ht ↦ (h a ha t ht).2⟩
+  · exact ⟨0, le_rfl, fun a ha ↦ (hR ((norm_nonneg a).trans ha)).elim⟩
 
 /-- Stirling's upper bound for reciprocal Gamma far to the left, uniformly for bounded shifts. -/
-theorem exists_norm_inv_Gamma_sub_ofReal_le (R : ℝ) (hR : 0 ≤ R) :
+theorem exists_norm_inv_Gamma_sub_ofReal_le (R : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ a : ℂ, ‖a‖ ≤ R → ∀ t : ℝ, 2 * (R + 1) + 2 ≤ t →
       ‖(Gamma (a - t))⁻¹‖ ≤
         C * Real.exp (t * Real.log t - t + (1 / 2 - a.re) * Real.log t) := by
-  obtain ⟨C, hC, h⟩ := exists_uniform_inv_Gamma R hR
-  exact ⟨C, hC, fun a ha t ht ↦ (h a ha t ht).2⟩
+  by_cases hR : 0 ≤ R
+  · obtain ⟨C, hC, h⟩ := exists_uniform_inv_Gamma R hR
+    exact ⟨C, hC, fun a ha t ht ↦ (h a ha t ht).2⟩
+  · exact ⟨0, le_rfl, fun a ha ↦ (hR ((norm_nonneg a).trans ha)).elim⟩
 
+private lemma exists_uniform_pair (R : ℝ) (hR : 0 ≤ R) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ a c : ℂ, ‖a‖ ≤ R → ‖c‖ ≤ R →
+      ∀ t : ℝ, 2 * (R + 1) + 2 ≤ t →
+        ‖((Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹)‖ ≤ C * |t| ^ (1 - (a + c).re) ∧
+        ‖(Gamma (a + (-t : ℝ)))⁻¹ * (Gamma (c - (-t : ℝ)))⁻¹‖ ≤
+          C * |t| ^ (1 - (a + c).re) := by
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_inv_Gamma_add_ofReal_le R
+  obtain ⟨C₂, _, h₂⟩ := exists_norm_inv_Gamma_sub_ofReal_le R
+  let C := max C₁ C₂
+  have hC : 0 ≤ C := hC₁.trans (le_max_left _ _)
+  have key : ∀ a c : ℂ, ‖a‖ ≤ R → ‖c‖ ≤ R →
+      ∀ t : ℝ, 2 * (R + 1) + 2 ≤ t →
+        ‖((Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹)‖ ≤ C * C * |t| ^ (1 - (a + c).re) := by
+    intro a c ha hc t ht
+    have ht0 : 0 < t := by linarith
+    rw [norm_mul, abs_of_pos ht0, Real.rpow_def_of_pos ht0]
+    calc ‖(Gamma (a + t))⁻¹‖ * ‖(Gamma (c - t))⁻¹‖
+        ≤ (C * Real.exp (-(t * Real.log t - t + (a.re - 1 / 2) * Real.log t))) *
+          (C * Real.exp (t * Real.log t - t + (1 / 2 - c.re) * Real.log t)) := by
+            gcongr
+            · exact ((h₁ a ha t (by linarith)).trans
+                (mul_le_mul_of_nonneg_right (le_max_left C₁ C₂) (Real.exp_pos _).le))
+            · exact ((h₂ c hc t ht).trans
+                (mul_le_mul_of_nonneg_right (le_max_right C₁ C₂) (Real.exp_pos _).le))
+      _ = C * C * Real.exp (Real.log t * (1 - (a + c).re)) := by
+            rw [mul_mul_mul_comm, ← Real.exp_add]
+            congr 2
+            simp only [add_re]
+            ring
+  refine ⟨C * C, mul_nonneg hC hC, fun a c ha hc t ht ↦ ⟨key a c ha hc t ht, ?_⟩⟩
+  have hneg : (Gamma (a + ((-t : ℝ) : ℂ)))⁻¹ * (Gamma (c - ((-t : ℝ) : ℂ)))⁻¹ =
+      (Gamma (c + t))⁻¹ * (Gamma (a - t))⁻¹ := by
+    simp only [ofReal_neg, sub_neg_eq_add, ← sub_eq_add_neg]
+    ring
+  rw [hneg, add_comm a c]
+  exact key c a hc ha t ht
+
+/-- Uniform polynomial bound `C |t|^(1 - Re (a + c))` for `|t| > 2(R+1)+2`,
+uniformly for `‖a‖, ‖c‖ ≤ R`. -/
+theorem exists_norm_inv_Gamma_add_mul_inv_Gamma_sub_le (R : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ a c : ℂ, ‖a‖ ≤ R → ‖c‖ ≤ R →
+      ∀ t : ℝ, 2 * (R + 1) + 2 < |t| →
+        ‖(Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹‖ ≤ C * |t| ^ (1 - (a + c).re) := by
+  by_cases hR : 0 ≤ R
+  · obtain ⟨C, hC, hb⟩ := exists_uniform_pair R hR
+    refine ⟨C, hC, ?_⟩
+    intro a c ha hc t ht
+    rcases le_or_gt 0 t with h0 | h0
+    · rw [abs_of_nonneg h0] at ht ⊢
+      simpa [abs_of_nonneg h0] using (hb a c ha hc t ht.le).1
+    · rw [abs_of_neg h0] at ht ⊢
+      have := (hb a c ha hc (-t) ht.le).2
+      simpa [abs_of_neg h0] using this
+  · exact ⟨0, le_rfl, fun a _ ha ↦ (hR ((norm_nonneg a).trans ha)).elim⟩
 
 end Complex

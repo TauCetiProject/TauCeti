@@ -11,7 +11,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Fourier
-import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Horizontal
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 
 /-!
 # Ramanujan's integral of four reciprocal Gamma functions
@@ -44,36 +45,29 @@ open scoped Real Topology
 
 namespace Complex
 
-private def pair (a c : ℂ) (t : ℝ) : ℂ := (Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹
-
-private lemma continuous_inv_Gamma : Continuous (fun z : ℂ ↦ (Gamma z)⁻¹) :=
-  differentiable_one_div_Gamma.continuous
-
-private lemma continuous_pair (a c : ℂ) : Continuous (pair a c) := by
-  unfold pair
-  exact (continuous_inv_Gamma.comp (by fun_prop)).mul (continuous_inv_Gamma.comp (by fun_prop))
-
 private def four (a b c d : ℂ) (t : ℝ) : ℂ :=
   (Gamma (a + t))⁻¹ * (Gamma (b + t))⁻¹ * (Gamma (c - t))⁻¹ * (Gamma (d - t))⁻¹
 
-private lemma four_eq_pair (a b c d : ℂ) (t : ℝ) :
-    four a b c d t = pair a c t * pair b d t := by
-  simp only [four, pair]; ring
+private lemma four_eq_mul (a b c d : ℂ) (t : ℝ) :
+    four a b c d t =
+      ((Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹) *
+        ((Gamma (b + t))⁻¹ * (Gamma (d - t))⁻¹) := by
+  simp only [four]; ring
 
 private lemma exists_uniform_four (R : ℝ) (hR : 0 ≤ R) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ a b c d : ℂ,
       ‖a‖ ≤ R → ‖b‖ ≤ R → ‖c‖ ≤ R → ‖d‖ ≤ R →
       ∀ t : ℝ, 2 * (R + 1) + 2 < |t| →
         ‖four a b c d t‖ ≤ C * |t| ^ ((1 - (a + c).re) + (1 - (b + d).re)) := by
-  obtain ⟨C, hC, hb⟩ := exists_norm_inv_Gamma_add_mul_inv_Gamma_sub_le R hR
+  obtain ⟨C, hC, hb⟩ := exists_norm_inv_Gamma_add_mul_inv_Gamma_sub_le R
   refine ⟨C * C, mul_nonneg hC hC, ?_⟩
   intro a b c d ha hb' hc hd t ht
   have pairbound : ∀ x y : ℂ, ‖x‖ ≤ R → ‖y‖ ≤ R →
-      ‖pair x y t‖ ≤ C * |t| ^ (1 - (x + y).re) :=
+      ‖((Gamma (x + t))⁻¹ * (Gamma (y - t))⁻¹)‖ ≤ C * |t| ^ (1 - (x + y).re) :=
     fun x y hx hy ↦ hb x y hx hy t ht
   have htpos : 0 < |t| := by linarith
-  rw [four_eq_pair, norm_mul]
-  calc ‖pair a c t‖ * ‖pair b d t‖
+  rw [four_eq_mul, norm_mul]
+  calc ‖((Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹)‖ * ‖((Gamma (b + t))⁻¹ * (Gamma (d - t))⁻¹)‖
       ≤ (C * |t| ^ (1 - (a + c).re)) * (C * |t| ^ (1 - (b + d).re)) := by
         gcongr
         · exact pairbound _ _ ha hc
@@ -82,9 +76,10 @@ private lemma exists_uniform_four (R : ℝ) (hR : 0 ≤ R) :
         rw [Real.rpow_add htpos]; ring
 
 private lemma continuous_four (a b c d : ℂ) : Continuous (four a b c d) := by
-  have heq : four a b c d = fun t ↦ pair a c t * pair b d t := funext (four_eq_pair a b c d)
-  rw [heq]
-  exact (continuous_pair a c).mul (continuous_pair b d)
+  unfold four
+  have hc : Continuous (fun z : ℂ ↦ (Gamma z)⁻¹) := differentiable_one_div_Gamma.continuous
+  exact (((hc.comp (by fun_prop)).mul (hc.comp (by fun_prop))).mul
+    (hc.comp (by fun_prop))).mul (hc.comp (by fun_prop))
 
 private lemma exists_bound_four_compact (a b c d : ℂ) (T : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ a' b' c' d' : ℂ,
@@ -101,7 +96,7 @@ private lemma exists_bound_four_compact (a b c d : ℂ) (T : ℝ) :
     unfold four
     have hc : ∀ F : ((ℂ × ℂ × ℂ × ℂ) × ℝ) → ℂ, Continuous F →
         Continuous (fun p : ((ℂ × ℂ × ℂ × ℂ) × ℝ) ↦ (Gamma (F p))⁻¹) :=
-      fun F hF ↦ continuous_inv_Gamma.comp hF
+      fun F hF ↦ differentiable_one_div_Gamma.continuous.comp hF
     exact (((hc (fun p : ((ℂ × ℂ × ℂ × ℂ) × ℝ) ↦ p.1.1 + p.2) (by fun_prop)).mul
       (hc (fun p : ((ℂ × ℂ × ℂ × ℂ) × ℝ) ↦ p.1.2.1 + p.2) (by fun_prop))).mul
       (hc (fun p : ((ℂ × ℂ × ℂ × ℂ) × ℝ) ↦ p.1.2.2.1 - p.2) (by fun_prop))).mul
@@ -132,8 +127,10 @@ private lemma exists_local_bound_four {a b c d : ℂ} (h : 3 < (a + b + c + d).r
   obtain ⟨K, _, hK⟩ := exists_bound_four_compact a b c d T
   let p := -1 - ((a + b + c + d).re - 3) / 2
   have hp : p < -1 := by dsimp [p]; simp only [add_re] at h ⊢; linarith only [h]
-  refine ⟨δ, hδ, intervalPowerMajorant T K C p,
-    integrable_intervalPowerMajorant (by linarith) hp, ?_⟩
+  obtain ⟨M, hM, hbound⟩ := TauCeti.exists_integrable_bound_of_central_of_rpow
+    (T := T) (K := K) (C := C) (p := p) (by
+      dsimp [T]; linarith only [show 0 ≤ R by dsimp [R]; positivity]) hp
+  refine ⟨δ, hδ, fun t ↦ M * (1 + |t|) ^ p, hM, ?_⟩
   intro a' b' c' d' ha hb' hc hd t
   have hδ1 : δ ≤ 1 := min_le_left _ _
   have hδ2 : δ ≤ ((a + b + c + d).re - 3) / 8 := min_le_right _ _
@@ -148,7 +145,7 @@ private lemma exists_local_bound_four {a b c d : ℂ} (h : 3 < (a + b + c + d).r
   have Rb : ‖b'‖ ≤ R := normR b b' hb' (by dsimp [R]; linarith)
   have Rc : ‖c'‖ ≤ R := normR c c' hc (by dsimp [R]; linarith)
   have Rd : ‖d'‖ ≤ R := normR d d' hd (by dsimp [R]; linarith)
-  apply le_intervalPowerMajorant (T := T) (by linarith)
+  apply hbound
   · intro ht
     exact hK a' b' c' d' (ha.le.trans hδ1) (hb'.le.trans hδ1) (hc.le.trans hδ1)
       (hd.le.trans hδ1) t ht
@@ -181,23 +178,17 @@ private def rhs (a b c d : ℂ) : ℂ :=
   Gamma (a + b + c + d - 3) * (Gamma (a + c - 1))⁻¹ * (Gamma (a + d - 1))⁻¹ *
     (Gamma (b + c - 1))⁻¹ * (Gamma (b + d - 1))⁻¹
 
-private lemma kernel_mul_kernel_neg (a b c d : ℂ) (y : ℝ) :
+private lemma kernel_mul_kernel_neg (a b c d : ℂ) (y : ℝ)
+    (hG : Gamma (a + b + c + d - 3) ≠ 0) :
     reciprocalGammaKernel b d y * reciprocalGammaKernel a c (-y) =
       (Gamma (a + c - 1))⁻¹ * (Gamma (b + d - 1))⁻¹ * Gamma (a + b + c + d - 3) *
-        reciprocalGammaKernel (b + c - 1) (a + d - 1) y ∨
-      Gamma (a + b + c + d - 3) = 0 := by
-  by_cases hG : Gamma (a + b + c + d - 3) = 0
-  · exact Or.inr hG
-  left
+        reciprocalGammaKernel (b + c - 1) (a + d - 1) y := by
   have hy : -y ∈ Ioo (-π) π ↔ y ∈ Ioo (-π) π := by
     simp only [mem_Ioo]
     constructor <;> intro h <;> constructor <;> linarith [h.1, h.2]
   by_cases h : y ∈ Ioo (-π) π
-  · rw [reciprocalGammaKernel_of_mem _ _ h, reciprocalGammaKernel_of_mem _ _ (hy.mpr h),
-      reciprocalGammaKernel_of_mem _ _ h]
-    have hcos : ((2 * Real.cos (-y / 2) : ℝ) : ℂ) = ((2 * Real.cos (y / 2) : ℝ) : ℂ) := by
-      rw [neg_div, Real.cos_neg]
-    rw [hcos]
+  · rw [reciprocalGammaKernel_neg a c y, reciprocalGammaKernel_of_mem _ _ h,
+      reciprocalGammaKernel_of_mem _ _ h, reciprocalGammaKernel_of_mem _ _ h]
     have hne : ((2 * Real.cos (y / 2) : ℝ) : ℂ) ≠ 0 := by
       apply ofReal_ne_zero.mpr
       have : 0 < Real.cos (y / 2) := Real.cos_pos_of_mem_Ioo
@@ -206,15 +197,16 @@ private lemma kernel_mul_kernel_neg (a b c d : ℂ) (y : ℝ) :
     have hpow :
         ((2 * Real.cos (y / 2) : ℝ) : ℂ) ^ (b + c - 1 + (a + d - 1) - 2) =
         ((2 * Real.cos (y / 2) : ℝ) : ℂ) ^ (b + d - 2) *
-          ((2 * Real.cos (y / 2) : ℝ) : ℂ) ^ (a + c - 2) := by
+          ((2 * Real.cos (y / 2) : ℝ) : ℂ) ^ (c + a - 2) := by
       rw [← cpow_add _ _ hne]
       congr 1; ring
     have hexp : cexp (I * y * ((b + c - 1 - (a + d - 1)) / 2)) =
-        cexp (I * y * ((b - d) / 2)) * cexp (I * (-y : ℝ) * ((a - c) / 2)) := by
-      rw [← exp_add, ofReal_neg]
+        cexp (I * y * ((b - d) / 2)) * cexp (I * y * ((c - a) / 2)) := by
+      rw [← exp_add]
       congr 1
       ring
-    rw [hpow, hexp, show b + c - 1 + (a + d - 1) - 1 = a + b + c + d - 3 by ring]
+    rw [hpow, hexp, show b + c - 1 + (a + d - 1) - 1 = a + b + c + d - 3 by ring,
+      show c + a - 1 = a + c - 1 by ring]
     field_simp
   · have h' : -y ∉ Ioo (-π) π := fun hh ↦ h (hy.mp hh)
     simp [h, h']
@@ -222,20 +214,22 @@ private lemma kernel_mul_kernel_neg (a b c d : ℂ) (y : ℝ) :
 private lemma integrable_pair_mul_kernel {a b c d : ℂ} (hac : 2 < (a + c).re)
     (hbd : 2 < (b + d).re) :
     Integrable
-      (fun p : ℝ × ℝ ↦ pair a c p.1 *
+      (fun p : ℝ × ℝ ↦ ((Gamma (a + p.1))⁻¹ * (Gamma (c - p.1))⁻¹) *
         (reciprocalGammaKernel b d p.2 * cexp (I * p.2 * p.1)))
       ((volume : Measure ℝ).prod volume) := by
   have hbase := (integrable_inv_Gamma_add_mul_inv_Gamma_sub hac).norm.mul_prod
-    (integrable_reciprocalGammaKernel hbd).norm
+    (integrable_reciprocalGammaKernel (show 1 < (b + d).re by linarith)).norm
   refine hbase.mono' ?_ (Eventually.of_forall fun p ↦ ?_)
   · apply AEStronglyMeasurable.mul
-    · exact ((continuous_pair a c).comp continuous_fst).aestronglyMeasurable
+    · exact Continuous.aestronglyMeasurable (by
+        have hc : Continuous (fun z : ℂ ↦ (Gamma z)⁻¹) :=
+          differentiable_one_div_Gamma.continuous
+        exact (hc.comp (by fun_prop)).mul (hc.comp (by fun_prop)))
     · exact (((continuous_reciprocalGammaKernel hbd).comp continuous_snd).mul
         (by fun_prop)).aestronglyMeasurable
   · have hn : ‖cexp (I * (p.2 : ℂ) * p.1)‖ = 1 := by
       simp [norm_exp, mul_re, mul_im]
-    rw [norm_mul, norm_mul, hn, mul_one]
-    exact le_rfl
+    simp only [norm_mul, hn, mul_one, le_refl]
 
 /-- Ramanujan's integral when both pairs satisfy the conditions for the kernel representation. -/
 private lemma integral_four_of_pairs {a b c d : ℂ} (hac : 2 < (a + c).re)
@@ -243,16 +237,16 @@ private lemma integral_four_of_pairs {a b c d : ℂ} (hac : 2 < (a + c).re)
   -- The product is integrated by substituting the kernel representation of the second pair.
   have hprod := integrable_pair_mul_kernel hac hbd
   calc (∫ t : ℝ, four a b c d t)
-      = (2 * (π : ℂ))⁻¹ * ∫ t : ℝ, ∫ y : ℝ, pair a c t *
+      = (2 * (π : ℂ))⁻¹ * ∫ t : ℝ, ∫ y : ℝ, ((Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹) *
           (reciprocalGammaKernel b d y * cexp (I * y * t)) := by
         rw [← integral_const_mul]
         congr 1
         funext t
-        rw [four_eq_pair]
-        unfold pair
-        rw [inv_Gamma_add_mul_inv_Gamma_sub_eq_integral hbd t, integral_const_mul]
+        rw [four_eq_mul]
+        rw [inv_Gamma_add_mul_inv_Gamma_sub_eq_integral
+            (show 1 < (b + d).re by linarith) t, integral_const_mul]
         ring
-    _ = (2 * (π : ℂ))⁻¹ * ∫ y : ℝ, ∫ t : ℝ, pair a c t *
+    _ = (2 * (π : ℂ))⁻¹ * ∫ y : ℝ, ∫ t : ℝ, ((Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹) *
           (reciprocalGammaKernel b d y * cexp (I * y * t)) := by
         rw [integral_integral_swap hprod]
     _ = (2 * (π : ℂ))⁻¹ * ∫ y : ℝ,
@@ -263,7 +257,6 @@ private lemma integral_four_of_pairs {a b c d : ℂ} (hac : 2 < (a + c).re)
         rw [← integral_inv_Gamma_add_mul_inv_Gamma_sub_mul_cexp hac y, ← integral_const_mul]
         congr 1
         funext t
-        unfold pair
         ring
     _ = rhs a b c d := by
         have hsum : 2 < (b + c - 1 + (a + d - 1)).re := by
@@ -278,10 +271,11 @@ private lemma integral_four_of_pairs {a b c d : ℂ} (hac : 2 < (a + c).re)
             reciprocalGammaKernel b d y * reciprocalGammaKernel a c (-y) =
             ((Gamma (a + c - 1))⁻¹ * (Gamma (b + d - 1))⁻¹ * Gamma (a + b + c + d - 3)) *
               reciprocalGammaKernel (b + c - 1) (a + d - 1) y :=
-          fun y ↦ (kernel_mul_kernel_neg a b c d y).resolve_right hG
+          fun y ↦ kernel_mul_kernel_neg a b c d y hG
         simp_rw [heq]
         rw [integral_const_mul, mul_left_comm,
-          ← inv_Gamma_mul_inv_Gamma_eq_integral_cos_cpow hsum]
+          ← inv_Gamma_mul_inv_Gamma_eq_integral_reciprocalGammaKernel
+            (show 1 < (b + c - 1 + (a + d - 1)).re by linarith)]
         unfold rhs
         ring
 
