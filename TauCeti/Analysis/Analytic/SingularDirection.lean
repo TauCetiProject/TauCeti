@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Linear
@@ -16,6 +17,8 @@ import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import Mathlib.Topology.Baire.Lemmas
 import TauCeti.Analysis.Analytic.Constructions
 import TauCeti.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Analytic.ZeroSet.Rank
+import TauCeti.Analysis.Calculus.FDeriv.RankDrop
 
 /-!
 # Singular directions of analytic functions
@@ -56,6 +59,14 @@ of points `x` of a set `s` on a neighbourhood of which `f` is analytic and of di
 at `x` is the common zero set in `s × E` of a countable family of analytic functions
 (`AnalyticOnNhd.setOf_eventually_apply_add_smul_eq_zero`).
 
+Over `ℝ`, a family of singular directions varying analytically drops rank. Let `f` be analytic on
+an open preconnected set `G` and not identically zero there, and let `a` and `b` be analytic, with
+`b y` singular for `f` at `a y ∈ G` for all `y` near `y₀`. Then `f` vanishes along the swept map
+`(y, t) ↦ a y + t • b y` near `(y₀, 0)`, so the swept map is nowhere of full rank there
+(`AnalyticOnNhd.finrank_range_lt_of_comp_eventuallyEq_zero`), and by the Lefschetz–Whitehead
+estimate neither is `b` at `y₀`
+(`AnalyticOnNhd.finrank_range_fderiv_lt_of_eventually_apply_add_smul_eq_zero`).
+
 Finally, singular directions of a function of real variables can be detected after
 complexification. If `F` is complex analytic at the real point `x` of `ι → ℂ` and agrees with
 `f` on the real points near `x`, then a real direction `v` is singular for `f` at `x` exactly when
@@ -83,6 +94,8 @@ directional derivatives `Dⁿ F (x) (v, …, v)` all vanish
 * `AnalyticOnNhd.iteratedFDeriv_apply_diag`: the directional derivatives are analytic in `(x, v)`.
 * `AnalyticOnNhd.setOf_eventually_apply_add_smul_eq_zero`: the incidence set of points and
   singular directions is the common zero set of the directional derivatives.
+* `AnalyticOnNhd.finrank_range_fderiv_lt_of_eventually_apply_add_smul_eq_zero`: an analytic family
+  of singular directions has derivative of rank less than the dimension.
 * `AnalyticAt.eventually_real_apply_add_smul_eq_zero_iff_iteratedFDeriv`: a real direction is
   singular for a function of real variables if and only if all the directional derivatives of its
   complexification vanish.
@@ -90,7 +103,7 @@ directional derivatives `Dⁿ F (x) (v, …, v)` all vanish
 ## References
 
 * S. Łojasiewicz, *Triangulation of semi-analytic sets*, Annali della Scuola Normale Superiore di
-  Pisa (3) 18 (1964), 449–474, §2, Lemma 3.
+  Pisa (3) 18 (1964), 449–474, §2, Lemmas 2 and 3.
 * S. Łojasiewicz, *Ensembles semi-analytiques*, IHÉS, 1965, §15 (Weierstrass general position).
 * L. Hörmander, *An Introduction to Complex Analysis in Several Variables*, §6.1.
 * R. C. Gunning, H. Rossi, *Analytic Functions of Several Complex Variables*, Ch. II, §B.
@@ -405,3 +418,68 @@ theorem eventually_real_apply_add_smul_eq_zero_iff_iteratedFDeriv [CompleteSpace
 end AnalyticAt
 
 end Complexification
+
+section Real
+
+open Module
+
+variable {E F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup P] [NormedSpace ℝ P]
+  {f : E → F} {G : Set E}
+
+/-- **The rank drop along a family of singular directions.** Let `f` be analytic on an open
+preconnected set `G` and not identically zero there, and let `a` and `b` be analytic at `y₀`,
+with `a y₀ ∈ G`. If for every `y` near `y₀` the direction `b y` is singular for `f` at `a y`, then
+the derivative of `b` at `y₀` has rank less than `finrank ℝ E`.
+
+Near `(y₀, 0)` the function `f` vanishes along the swept map `(y, t) ↦ a y + t • b y`, by the
+identity theorem on the segments `t ↦ a y + t • b y`. So the swept map is nowhere of full rank
+there, and the rank bound passes to `b` (`HasFDerivAt.finrank_range_le_of_infinite`). -/
+theorem AnalyticOnNhd.finrank_range_fderiv_lt_of_eventually_apply_add_smul_eq_zero
+    (hf : AnalyticOnNhd ℝ f G) (hGo : IsOpen G) (hG : IsPreconnected G)
+    (hne : ∃ x ∈ G, f x ≠ 0) {a b : P → E} {y₀ : P} (ha : AnalyticAt ℝ a y₀)
+    (hb : AnalyticAt ℝ b y₀) (hy₀ : a y₀ ∈ G)
+    (h : ∀ᶠ y in 𝓝 y₀, ∀ᶠ ξ in 𝓝 (0 : ℝ), f (a y + ξ • b y) = 0) :
+    finrank ℝ (LinearMap.range (fderiv ℝ b y₀ : P →ₗ[ℝ] E)) < finrank ℝ E := by
+  set Ψ : P × ℝ → E := fun q ↦ a q.1 + q.2 • b q.1
+  have hΨa (y : P) (t : ℝ) (hay : AnalyticAt ℝ a y) (hby : AnalyticAt ℝ b y) :
+      AnalyticAt ℝ Ψ (y, t) :=
+    (hay.comp analyticAt_fst).add (analyticAt_snd.smul (hby.comp analyticAt_fst))
+  -- A product ball around `(y₀, 0)` on which `a` and `b` are analytic, `Ψ` lands in `G`, and the
+  -- directions `b y` are singular at `a y`.
+  have hS : ∀ᶠ q in 𝓝 (y₀, (0 : ℝ)), (AnalyticAt ℝ a q.1 ∧ AnalyticAt ℝ b q.1) ∧ Ψ q ∈ G ∧
+      ∀ᶠ ξ in 𝓝 (0 : ℝ), f (a q.1 + ξ • b q.1) = 0 := by
+    have hΨ₀ : Ψ (y₀, 0) = a y₀ := by simp [Ψ]
+    have hΨc : ContinuousAt Ψ (y₀, 0) := (hΨa y₀ 0 ha hb).continuousAt
+    refine (continuousAt_fst (p := (y₀, (0 : ℝ)))).eventually
+      (ha.eventually_analyticAt.and hb.eventually_analyticAt) |>.and
+      ((hΨc.eventually_mem (hGo.mem_nhds (hΨ₀ ▸ hy₀))).and ?_)
+    exact (continuousAt_fst (p := (y₀, (0 : ℝ)))).eventually h
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hS
+  rw [← ball_prod_same] at hball
+  -- On the segments `t ↦ a y + t • b y` with `|t| < r`, the function `f` vanishes identically.
+  have hzero (y : P) (hy : y ∈ Metric.ball y₀ r) : EqOn (fun t ↦ f (Ψ (y, t))) 0
+      (Metric.ball 0 r) := by
+    refine AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero (𝕜 := ℝ) (fun t ht ↦ ?_)
+      (convex_ball _ _).isPreconnected (Metric.mem_ball_self hr) ?_
+    · obtain ⟨⟨hay, hby⟩, hΨG, -⟩ := hball (a := (y, t)) ⟨hy, ht⟩
+      exact ((hf _ hΨG).comp (hΨa y t hay hby)).comp₂ analyticAt_const analyticAt_id
+    · exact (hball (a := (y, 0)) ⟨hy, Metric.mem_ball_self hr⟩).2.2
+  -- Hence `Ψ` has rank less than `finrank ℝ E` at `(y₀, t)` for every `|t| < r`.
+  have hrank (t : ℝ) (ht : t ∈ Metric.ball 0 r) :
+      finrank ℝ (LinearMap.range (fderiv ℝ Ψ (y₀, t) : P × ℝ →ₗ[ℝ] E)) < finrank ℝ E := by
+    have hopen : Metric.ball y₀ r ×ˢ Metric.ball 0 r ∈ 𝓝 (y₀, t) :=
+      (Metric.isOpen_ball.prod Metric.isOpen_ball).mem_nhds ⟨Metric.mem_ball_self hr, ht⟩
+    refine hf.finrank_range_lt_of_comp_eventuallyEq_zero hG hne (hΨa y₀ t ha hb).hasStrictFDerivAt
+      (hball ⟨Metric.mem_ball_self hr, ht⟩).2.1 ?_
+    filter_upwards [hopen] with q hq
+    exact hzero q.1 hq.1 hq.2
+  have hE : 0 < finrank ℝ E := (Nat.zero_le _).trans_lt (hrank 0 (Metric.mem_ball_self hr))
+  have hle := HasFDerivAt.finrank_range_le_of_infinite hb.differentiableAt.hasFDerivAt
+    ha.differentiableAt.hasFDerivAt (p := finrank ℝ E - 1) <| by
+      refine (Set.Ioo_infinite (neg_lt_self hr)).mono fun t ht ↦ ?_
+      have := hrank t (by rwa [Real.ball_eq_Ioo, zero_sub, zero_add])
+      exact Nat.le_sub_one_of_lt this
+  omega
+
+end Real

@@ -35,8 +35,8 @@ because the derivative of a map of constant nonzero norm is orthogonal to its va
   direction field `h` with `h x ∉ range h'`.
 * `HasFDerivAt.finrank_range_lt_of_infinite_of_isLocalExtr_norm`: the same for a nonzero
   direction field whose norm has a local extremum at `x`, such as a map into the unit sphere.
-* `HasFDerivAt.finrank_range_le_of_infinite`: without transversality, the rank of `h` at `x` is
-  still at most that of the swept map.
+* `HasFDerivAt.finrank_range_le_of_infinite`: without transversality, any rank bound that holds
+  for the swept map at `(x, t)` for infinitely many `t` passes to `h` at `x`.
 
 ## References
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Analytic.SingularDirection
 public import TauCeti.Geometry.RealAnalytic.Semianalytic.CommonZeros
 import Mathlib.Topology.Baire.CompleteMetrizable
-import TauCeti.Analysis.Calculus.FDeriv.RankDrop
+import TauCeti.Analysis.Normed.Module.Ball.Radial.Meagre
 import TauCeti.Geometry.Manifold.Sard.Meagre
 import TauCeti.Geometry.RealAnalytic.Semianalytic.Decomposition
 import TauCeti.Topology.Baire.Lindelof
@@ -33,16 +33,25 @@ incidence set is a finite union of analytic submanifolds, which countably many c
 parametrize. Along such a parametrization `y ↦ (a y, b y)` the function `f` vanishes on the swept
 set `{a y + t • b y}` for small `t`, so the swept map has rank less than `dim E`. By the pencil
 rank estimate behind Łojasiewicz's Lemma 2 (`HasFDerivAt.finrank_range_le_of_infinite`), so does
-the direction map `b`, whose image is meagre
-by Sard's theorem (Łojasiewicz's Lemma 1, `TauCeti.isMeagre_image_of_not_isRegularPoint`).
+the direction map `b`
+(`AnalyticOnNhd.finrank_range_fderiv_lt_of_eventually_apply_add_smul_eq_zero`), whose image is
+meagre by Sard's theorem (Łojasiewicz's Lemma 1, `TauCeti.isMeagre_image_of_not_isRegularPoint`).
 Lemma 4 follows by countable union: for countably many such functions the singular directions
 still form a meagre set, and the directions nonsingular for all of them are dense
 (`TauCeti.isMeagre_iUnion_setOf_exists_eventually_apply_add_smul_eq_zero`,
 `TauCeti.dense_setOf_forall_forall_mem_not_eventually_apply_add_smul_eq_zero`).
 
 Directions are represented by vectors. The set of singular vectors is invariant under
-multiplication by nonzero scalars, so it is the cone over the singular directions in the space of
-lines through the origin.
+multiplication by nonzero scalars, so its nonzero elements are exactly the nonzero vectors on the
+singular lines through the origin. The zero vector is singular exactly when `f` has a zero in `G`;
+its membership carries no information about directions. Representing directions by unit vectors
+instead, as in Łojasiewicz, the singular unit vectors form a meagre subset of the unit sphere, and
+more generally of every sphere about the origin: a meagre set invariant under positive scalars has
+a meagre trace on each such sphere (`IsMeagre.preimage_val_sphere`). This gives Lemmas 3 and 4 on
+the space of directions
+(`AnalyticOnNhd.isMeagre_sphere_setOf_exists_eventually_apply_add_smul_eq_zero`,
+`TauCeti.isMeagre_sphere_iUnion_setOf_exists_eventually_apply_add_smul_eq_zero`,
+`TauCeti.dense_sphere_setOf_forall_forall_mem_not_eventually_apply_add_smul_eq_zero`).
 
 ## Main results
 
@@ -54,6 +63,10 @@ lines through the origin.
 * `TauCeti.isMeagre_iUnion_setOf_exists_eventually_apply_add_smul_eq_zero`,
   `TauCeti.dense_setOf_forall_forall_mem_not_eventually_apply_add_smul_eq_zero`: Łojasiewicz's
   Lemma 4, for countable families.
+* `AnalyticOnNhd.isMeagre_sphere_setOf_exists_eventually_apply_add_smul_eq_zero`,
+  `TauCeti.isMeagre_sphere_iUnion_setOf_exists_eventually_apply_add_smul_eq_zero`,
+  `TauCeti.dense_sphere_setOf_forall_forall_mem_not_eventually_apply_add_smul_eq_zero`: Lemmas 3
+  and 4 for directions represented by vectors of a sphere about the origin.
 
 ## References
 
@@ -112,84 +125,12 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 namespace TauCeti
 
-/-- If `f` is analytic on a preconnected set `G` and not identically zero there, then a map `Ψ`
-with strict derivative `Ψ'` at `q`, sending `q` into `G`, along which `f` vanishes near `q`, has
-rank less than `finrank ℝ E` at `q`: otherwise `Ψ` would be open at `q`, and `f` would vanish on a
-neighbourhood of a point of `G`. -/
-private theorem finrank_range_lt_of_comp_eventuallyEq_zero {Q : Type*} [NormedAddCommGroup Q]
-    [NormedSpace ℝ Q] [CompleteSpace Q] (hf : AnalyticOnNhd ℝ f G) (hG : IsPreconnected G)
-    (hne : ∃ x ∈ G, f x ≠ 0) {Ψ : Q → E} {Ψ' : Q →L[ℝ] E} {q : Q} (hΨ : HasStrictFDerivAt Ψ Ψ' q)
-    (hq : Ψ q ∈ G) (h0 : f ∘ Ψ =ᶠ[𝓝 q] 0) :
-    finrank ℝ (LinearMap.range (Ψ' : Q →ₗ[ℝ] E)) < finrank ℝ E := by
-  refine lt_of_le_of_ne (Submodule.finrank_le _) fun heq ↦ ?_
-  have hsurj : LinearMap.range (Ψ' : Q →ₗ[ℝ] E) = ⊤ := Submodule.eq_top_of_finrank_eq heq
-  have hmap := hΨ.map_nhds_eq_of_surj (by simpa using hsurj)
-  have hf0 : f =ᶠ[𝓝 (Ψ q)] 0 := by
-    rw [← hmap]
-    exact Filter.eventually_map.2 h0
-  obtain ⟨x, hx, hfx⟩ := hne
-  exact hfx (hf.eqOn_zero_of_preconnected_of_eventuallyEq_zero hG hq hf0 hx)
-
-/-- **The rank drop along a family of singular directions.** Let `f` be analytic on an open
-preconnected set `G` and not identically zero there, and let `a` and `b` be analytic at `y₀`,
-with `a y₀ ∈ G`. If for every `y` near `y₀` the direction `b y` is singular for `f` at `a y`, then
-the derivative of `b` at `y₀` has rank less than `finrank ℝ E`.
-
-Near `(y₀, 0)` the function `f` vanishes along the swept map `(y, t) ↦ a y + t • b y`, by the
-identity theorem on the segments `t ↦ a y + t • b y`. So the swept map is nowhere of full rank
-there, and the rank bound passes to `b` (`HasFDerivAt.finrank_range_le_of_infinite`). -/
-private theorem finrank_range_fderiv_lt_of_eventually_apply_add_smul_eq_zero
-    [CompleteSpace F] {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [CompleteSpace P]
-    (hf : AnalyticOnNhd ℝ f G) (hGo : IsOpen G) (hG : IsPreconnected G)
-    (hne : ∃ x ∈ G, f x ≠ 0) {a b : P → E} {y₀ : P} (ha : AnalyticAt ℝ a y₀)
-    (hb : AnalyticAt ℝ b y₀) (hy₀ : a y₀ ∈ G)
-    (h : ∀ᶠ y in 𝓝 y₀, ∀ᶠ ξ in 𝓝 (0 : ℝ), f (a y + ξ • b y) = 0) :
-    finrank ℝ (LinearMap.range (fderiv ℝ b y₀ : P →ₗ[ℝ] E)) < finrank ℝ E := by
-  set Ψ : P × ℝ → E := fun q ↦ a q.1 + q.2 • b q.1
-  have hΨa (y : P) (t : ℝ) (hay : AnalyticAt ℝ a y) (hby : AnalyticAt ℝ b y) :
-      AnalyticAt ℝ Ψ (y, t) :=
-    (hay.comp analyticAt_fst).add (analyticAt_snd.smul (hby.comp analyticAt_fst))
-  -- A product ball around `(y₀, 0)` on which `f ∘ Ψ` is analytic, `Ψ` lands in `G`, and the
-  -- directions `b y` are singular at `a y`.
-  have hS : ∀ᶠ q in 𝓝 (y₀, (0 : ℝ)), AnalyticAt ℝ (f ∘ Ψ) q ∧ Ψ q ∈ G ∧
-      ∀ᶠ ξ in 𝓝 (0 : ℝ), f (a q.1 + ξ • b q.1) = 0 := by
-    have hΨ₀ : Ψ (y₀, 0) = a y₀ := by simp [Ψ]
-    have hΨc : ContinuousAt Ψ (y₀, 0) := (hΨa y₀ 0 ha hb).continuousAt
-    refine ((hf _ (hΨ₀ ▸ hy₀)).comp (hΨa y₀ 0 ha hb)).eventually_analyticAt.and
-      ((hΨc.eventually_mem (hGo.mem_nhds (hΨ₀ ▸ hy₀))).and ?_)
-    exact (continuousAt_fst (p := (y₀, (0 : ℝ)))).eventually h
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hS
-  rw [← ball_prod_same] at hball
-  -- On the segments `t ↦ a y + t • b y` with `|t| < r`, the function `f` vanishes identically.
-  have hzero (y : P) (hy : y ∈ Metric.ball y₀ r) : EqOn (fun t ↦ f (Ψ (y, t))) 0
-      (Metric.ball 0 r) := by
-    refine AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero (𝕜 := ℝ) (fun t ht ↦ ?_)
-      (convex_ball _ _).isPreconnected (Metric.mem_ball_self hr) ?_
-    · exact (hball ⟨hy, ht⟩).1.comp₂ analyticAt_const analyticAt_id
-    · exact (hball (a := (y, 0)) ⟨hy, Metric.mem_ball_self hr⟩).2.2
-  -- Hence `Ψ` has rank less than `finrank ℝ E` at `(y₀, t)` for every `|t| < r`.
-  have hrank (t : ℝ) (ht : t ∈ Metric.ball 0 r) :
-      finrank ℝ (LinearMap.range (fderiv ℝ Ψ (y₀, t) : P × ℝ →ₗ[ℝ] E)) < finrank ℝ E := by
-    have hopen : Metric.ball y₀ r ×ˢ Metric.ball 0 r ∈ 𝓝 (y₀, t) :=
-      (Metric.isOpen_ball.prod Metric.isOpen_ball).mem_nhds ⟨Metric.mem_ball_self hr, ht⟩
-    refine finrank_range_lt_of_comp_eventuallyEq_zero hf hG hne (hΨa y₀ t ha hb).hasStrictFDerivAt
-      (hball ⟨Metric.mem_ball_self hr, ht⟩).2.1 ?_
-    filter_upwards [hopen] with q hq
-    exact hzero q.1 hq.1 hq.2
-  have hE : 0 < finrank ℝ E := (Nat.zero_le _).trans_lt (hrank 0 (Metric.mem_ball_self hr))
-  have hle := HasFDerivAt.finrank_range_le_of_infinite hb.differentiableAt.hasFDerivAt
-    ha.differentiableAt.hasFDerivAt (p := finrank ℝ E - 1) <| by
-      refine (Set.Ioo_infinite (neg_lt_self hr)).mono fun t ht ↦ ?_
-      have := hrank t (by rwa [Real.ball_eq_Ioo, zero_sub, zero_add])
-      exact Nat.le_sub_one_of_lt this
-  omega
-
 /-- Let `f` be analytic on an open preconnected set `G` and not identically zero there, and let
 `C ⊆ ℝᴺ` be an analytic submanifold that a continuous linear map `L : ℝᴺ → E × E` sends into the
 incidence set of pairs `(x, v)` with `x ∈ G` and `v` singular for `f` at `x`. Then the directions
 `(L z).2`, `z ∈ C`, form a meagre set. In a chart of `C` the direction map has rank less than
 `finrank ℝ E`, so Sard's theorem applies to it. -/
-private theorem isMeagre_image_snd_of_isAnalyticSubmanifold [CompleteSpace F]
+private theorem isMeagre_image_snd_of_isAnalyticSubmanifold
     (hf : AnalyticOnNhd ℝ f G) (hGo : IsOpen G) (hG : IsPreconnected G)
     (hne : ∃ x ∈ G, f x ≠ 0) {N d : ℕ} {C : Set (Fin N → ℝ)} (hC : IsAnalyticSubmanifold d C)
     (L : (Fin N → ℝ) →L[ℝ] E × E)
@@ -221,7 +162,7 @@ private theorem isMeagre_image_snd_of_isAnalyticSubmanifold [CompleteSpace F]
   refine isMeagre_image_of_not_isRegularPoint (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, E))
     (fun u hu ↦ (analyticAt_snd.comp (hφa u hu)).contDiffAt.contMDiffAt) fun u hu hreg ↦ ?_
   rw [isRegularPoint_iff_surjective_fderiv] at hreg
-  have hlt := finrank_range_fderiv_lt_of_eventually_apply_add_smul_eq_zero hf hGo hG hne
+  have hlt := hf.finrank_range_fderiv_lt_of_eventually_apply_add_smul_eq_zero hGo hG hne
     (a := fun u ↦ (L (φ u)).1) (b := fun u ↦ (L (φ u)).2)
     (analyticAt_fst.comp (hφa u hu)) (analyticAt_snd.comp (hφa u hu)) (hCZ _ (hφC u hu)).1
     (Filter.mem_of_superset (hVo.mem_nhds hu) fun y hy ↦ (hCZ _ (hφC y hy)).2)
@@ -273,8 +214,10 @@ that are singular for `f` at some point `x ∈ G`, in the sense that `f (x + ξ 
 near `0`, form a meagre subset of `E`.
 
 This set is invariant under multiplication by nonzero scalars
-(`TauCeti.eventually_apply_add_smul_smul_eq_zero_iff`), so it is the cone over the set of singular
-directions in the space of lines through the origin. -/
+(`TauCeti.eventually_apply_add_smul_smul_eq_zero_iff`), so its nonzero elements are exactly the
+nonzero vectors on the singular lines through the origin; it contains `0` exactly when `f` has a
+zero in `G`. For the singular directions represented by unit vectors, see
+`AnalyticOnNhd.isMeagre_sphere_setOf_exists_eventually_apply_add_smul_eq_zero`. -/
 theorem AnalyticOnNhd.isMeagre_setOf_exists_eventually_apply_add_smul_eq_zero
     (hf : AnalyticOnNhd ℝ f G) (hG : IsPreconnected G) (hne : ∃ x ∈ G, f x ≠ 0) :
     IsMeagre {v : E | ∃ x ∈ G, ∀ᶠ ξ in 𝓝 (0 : ℝ), f (x + ξ • v) = 0} := by
@@ -295,14 +238,30 @@ theorem AnalyticOnNhd.isMeagre_setOf_exists_eventually_apply_add_smul_eq_zero
   rintro v ⟨x, hx, hv⟩
   exact ⟨x, hGG' hx, hv.mono fun ξ hξ ↦ (hj _).2 hξ⟩
 
+/-- **Łojasiewicz's Lemma 3 on the space of directions.** Let `f` be analytic on a preconnected
+set `G` and not identically zero there. Then the vectors `u` of the sphere of radius `r > 0` about
+the origin that are singular for `f` at some point `x ∈ G`, in the sense that `f (x + ξ • u) = 0`
+for all `ξ` near `0`, form a meagre subset of that sphere. For `r = 1` these are the singular
+directions represented by unit vectors. -/
+theorem AnalyticOnNhd.isMeagre_sphere_setOf_exists_eventually_apply_add_smul_eq_zero
+    (hf : AnalyticOnNhd ℝ f G) (hG : IsPreconnected G) (hne : ∃ x ∈ G, f x ≠ 0) {r : ℝ}
+    (hr : 0 < r) :
+    IsMeagre {u : Metric.sphere (0 : E) r | ∃ x ∈ G, ∀ᶠ ξ in 𝓝 (0 : ℝ), f (x + ξ • (u : E)) = 0} :=
+  (hf.isMeagre_setOf_exists_eventually_apply_add_smul_eq_zero hG hne).preimage_val_sphere
+    (fun _ hc _ ⟨x, hx, hv⟩ ↦
+      ⟨x, hx, (TauCeti.eventually_apply_add_smul_smul_eq_zero_iff hc.ne').2 hv⟩) hr
+
 namespace TauCeti
+
+variable {ι : Sort*} [Countable ι] {F : ι → Type*} [∀ i, NormedAddCommGroup (F i)]
+  [∀ i, NormedSpace ℝ (F i)] {f : ∀ i, E → F i} {G : ι → Set E}
 
 /-- **Łojasiewicz's Lemma 4.** For countably many functions `f i`, each analytic on a
 preconnected set `G i` and not identically zero there, the directions singular for some `f i` at
 some point of `G i` form a meagre subset of `E`. -/
-theorem isMeagre_iUnion_setOf_exists_eventually_apply_add_smul_eq_zero {ι : Sort*} [Countable ι]
-    {f : ι → E → F} {G : ι → Set E} (hf : ∀ i, AnalyticOnNhd ℝ (f i) (G i))
-    (hG : ∀ i, IsPreconnected (G i)) (hne : ∀ i, ∃ x ∈ G i, f i x ≠ 0) :
+theorem isMeagre_iUnion_setOf_exists_eventually_apply_add_smul_eq_zero
+    (hf : ∀ i, AnalyticOnNhd ℝ (f i) (G i)) (hG : ∀ i, IsPreconnected (G i))
+    (hne : ∀ i, ∃ x ∈ G i, f i x ≠ 0) :
     IsMeagre (⋃ i, {v : E | ∃ x ∈ G i, ∀ᶠ ξ in 𝓝 (0 : ℝ), f i (x + ξ • v) = 0}) :=
   isMeagre_iUnion fun i ↦
     (hf i).isMeagre_setOf_exists_eventually_apply_add_smul_eq_zero (hG i) (hne i)
@@ -312,13 +271,38 @@ each analytic on a preconnected set `G i` and not identically zero there, the di
 nonsingular for every `f i` at every point of `G i` are dense in `E`. By
 `TauCeti.isMeagre_iUnion_setOf_exists_eventually_apply_add_smul_eq_zero`, they also form a
 residual set. -/
-theorem dense_setOf_forall_forall_mem_not_eventually_apply_add_smul_eq_zero {ι : Sort*}
-    [Countable ι] {f : ι → E → F} {G : ι → Set E} (hf : ∀ i, AnalyticOnNhd ℝ (f i) (G i))
-    (hG : ∀ i, IsPreconnected (G i)) (hne : ∀ i, ∃ x ∈ G i, f i x ≠ 0) :
+theorem dense_setOf_forall_forall_mem_not_eventually_apply_add_smul_eq_zero
+    (hf : ∀ i, AnalyticOnNhd ℝ (f i) (G i)) (hG : ∀ i, IsPreconnected (G i))
+    (hne : ∀ i, ∃ x ∈ G i, f i x ≠ 0) :
     Dense {v : E | ∀ i, ∀ x ∈ G i, ¬ ∀ᶠ ξ in 𝓝 (0 : ℝ), f i (x + ξ • v) = 0} := by
   refine dense_of_mem_residual (Filter.mem_of_superset
     (isMeagre_iUnion_setOf_exists_eventually_apply_add_smul_eq_zero hf hG hne) ?_)
   exact fun v hv i x hx hsing ↦ hv (mem_iUnion.2 ⟨i, x, hx, hsing⟩)
+
+/-- **Łojasiewicz's Lemma 4 on the space of directions.** For countably many functions `f i`,
+each analytic on a preconnected set `G i` and not identically zero there, the vectors of the
+sphere of radius `r > 0` about the origin that are singular for some `f i` at some point of `G i`
+form a meagre subset of that sphere. -/
+theorem isMeagre_sphere_iUnion_setOf_exists_eventually_apply_add_smul_eq_zero
+    (hf : ∀ i, AnalyticOnNhd ℝ (f i) (G i)) (hG : ∀ i, IsPreconnected (G i))
+    (hne : ∀ i, ∃ x ∈ G i, f i x ≠ 0) {r : ℝ} (hr : 0 < r) :
+    IsMeagre (⋃ i, {u : Metric.sphere (0 : E) r |
+      ∃ x ∈ G i, ∀ᶠ ξ in 𝓝 (0 : ℝ), f i (x + ξ • (u : E)) = 0}) :=
+  isMeagre_iUnion fun i ↦
+    (hf i).isMeagre_sphere_setOf_exists_eventually_apply_add_smul_eq_zero (hG i) (hne i) hr
+
+/-- **Łojasiewicz's Lemma 4 on the space of directions, common nonsingular directions.** For
+countably many functions `f i`, each analytic on a preconnected set `G i` and not identically zero
+there, the vectors of the sphere of radius `r > 0` about the origin that are nonsingular for every
+`f i` at every point of `G i` form a dense, indeed residual, subset of that sphere. -/
+theorem dense_sphere_setOf_forall_forall_mem_not_eventually_apply_add_smul_eq_zero
+    (hf : ∀ i, AnalyticOnNhd ℝ (f i) (G i)) (hG : ∀ i, IsPreconnected (G i))
+    (hne : ∀ i, ∃ x ∈ G i, f i x ≠ 0) {r : ℝ} (hr : 0 < r) :
+    Dense {u : Metric.sphere (0 : E) r |
+      ∀ i, ∀ x ∈ G i, ¬ ∀ᶠ ξ in 𝓝 (0 : ℝ), f i (x + ξ • (u : E)) = 0} := by
+  refine dense_of_mem_residual (Filter.mem_of_superset
+    (isMeagre_sphere_iUnion_setOf_exists_eventually_apply_add_smul_eq_zero hf hG hne hr) ?_)
+  exact fun u hu i x hx hsing ↦ hu (mem_iUnion.2 ⟨i, x, hx, hsing⟩)
 
 end TauCeti
 
