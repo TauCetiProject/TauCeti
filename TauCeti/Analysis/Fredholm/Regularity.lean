@@ -34,9 +34,9 @@ kernel, cokernel and index do not depend on `s`.
 Conversely, the Fredholm property passes from `T'` to `T`. If `T'` is a linear map with
 finite-dimensional kernel and cokernel, between spaces without topologies, `j` has dense range and
 the range of `T` is closed, then `j` maps a complement of the range of `T'` onto a complement of the
-range of `T` (`ContinuousLinearMap.isCompl_range_map_of_regularity`), so `T` is Fredholm. In the
-model, `T'` is `P` on smooth sections, and the range of `P : H^(s+m) → H^s` is closed by the
-elliptic estimate and Rellich's theorem.
+range of `T` (`ContinuousLinearMap.isCompl_range_map_of_regularity`), so `T` is Fredholm when it
+acts between real or complex Banach spaces. In the model, `T'` is `P` on smooth sections, and the
+range of `P : H^(s+m) → H^s` is closed by the elliptic estimate and Rellich's theorem.
 
 ## Main declarations
 
@@ -54,8 +54,9 @@ elliptic estimate and Rellich's theorem.
 * `ContinuousLinearMap.isCompl_range_map_of_regularity`: if `T` has closed range and `T'` has
   finite-dimensional cokernel, `j` maps a complement of the range of `T'` onto one of the range of
   `T`.
-* `ContinuousLinearMap.IsFredholm.of_regularity_of_isClosed_range`: an operator `T` with closed
-  range is Fredholm if `T'` has finite-dimensional kernel and cokernel.
+* `ContinuousLinearMap.IsFredholm.of_regularity_of_isClosed_range`: between real or complex Banach
+  spaces, an operator `T` with closed range is Fredholm if `T'` has finite-dimensional kernel and
+  cokernel.
 
 ## References
 

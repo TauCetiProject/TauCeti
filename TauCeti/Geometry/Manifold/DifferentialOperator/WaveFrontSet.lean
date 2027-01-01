@@ -585,7 +585,7 @@ private theorem isMicrolocallySobolevAt_chartComponent_localOperatorDualCLM {r :
       |>.IsMicrolocallySobolevAt (s - r) y η := by
   obtain ⟨B, hBt, hyB, D, hD, hsum⟩ :=
     exists_restrictCLM_chartComponent_localOperatorDualCLM_eq_sum hP he hV hW T hy v
-  choose R hR hR' _ using fun i ↦
+  choose R hR hR' using fun i ↦
     Distribution.exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators
       (hD i) (tW.chartComponent c (contMDiffOn_of_mem_maximalAtlas he) hW T
         (Module.finBasis ℝ F' i))

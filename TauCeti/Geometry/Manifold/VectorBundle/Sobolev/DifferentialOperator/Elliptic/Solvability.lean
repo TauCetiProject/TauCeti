@@ -19,7 +19,9 @@ vector bundles of finite rank over `M` with smooth Riemannian metrics, and let `
 an elliptic differential operator of order at most `m` with formal adjoint `D'`. Let `1 < p < ∞`,
 let `t` be real and `s = t + m`. The `L²` pairing `∫ ⟪v, u⟫ dV` with a smooth section `v` extends
 from smooth sections `u` to the elements `u` of `H^{s,p}(V)`
-(`TauCeti.SquareChartPartition.besselPotentialMetricPairing`), and `D` and `D'` are adjoint for it.
+(`TauCeti.SquareChartPartition.besselPotentialMetricPairing`), and `D` and `D'` are adjoint for it
+(`besselPotentialMetricPairing_besselPotentialDifferentialOperatorCLM` in the namespace
+`TauCeti.SquareChartPartition`).
 
 * **Solvability.** For `f ∈ H^{t,p}(W)`, the equation `D u = f` has a solution `u ∈ H^{s,p}(V)`
   exactly when `∫ ⟪w, f⟫ dV = 0` for every smooth `w` with `D' w = 0`. These are finitely many
@@ -34,9 +36,6 @@ from smooth sections `u` to the elements `u` of `H^{s,p}(V)`
 
 ## Main results
 
-* `besselPotentialMetricPairing_besselPotentialDifferentialOperatorCLM` in the namespace
-  `TauCeti.SquareChartPartition`: `∫ ⟪w, D u⟫ dV = ∫ ⟪D' w, u⟫ dV` for `u ∈ H^{s,p}(V)` and smooth
-  `w`. Ellipticity is not needed.
 * `TauCeti.IsSectionElliptic.mem_range_besselPotentialDifferentialOperatorCLM_iff`,
   `TauCeti.IsSectionElliptic.range_besselPotentialDifferentialOperatorCLM_eq_iInf_ker`: solvability
   of `D u = f`.
@@ -68,59 +67,6 @@ namespace TauCeti
 
 -- A smooth Riemannian metric on `M` is continuous.
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
-
-/-! ### Formal adjoints on the spaces `H^{s,p}` -/
-
-namespace SquareChartPartition
-
-variable {ι κ : Type*} [Fintype ι] [Fintype κ]
-  {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
-  [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [CompactSpace M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-  [MeasurableSpace M] [BorelSpace M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
-  [∀ x, InnerProductSpace ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
-  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-  {W : M → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, NormedAddCommGroup (W x)]
-  [∀ x, InnerProductSpace ℝ (W x)] [FiberBundle G W] [VectorBundle ℝ G W]
-  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, E)]
-  {D : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); G, W⟯}
-  {D' : Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); F, V⟯} {m : ℕ}
-  (A : SquareChartPartition ι 𝓘(ℝ, E) (F →L[ℝ] ℝ)
-    (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
-  (B : SquareChartPartition κ 𝓘(ℝ, E) (G →L[ℝ] ℝ)
-    (fun x ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
-  {s t : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- **Formal adjoints on the spaces `H^{s,p}`.** Let `D'` be a formal adjoint of the differential
-operator `D : Γ(V) → Γ(W)` for the Riemannian volume. Then `∫ ⟪w, D u⟫ dV = ∫ ⟪D' w, u⟫ dV` for
-every `u ∈ H^{s,p}(V)` and every smooth section `w` of `W`, for the extensions of the `L²` pairings
-to `H^{t,p}(W)` and `H^{s,p}(V)`. -/
-theorem besselPotentialMetricPairing_besselPotentialDifferentialOperatorCLM
-    (gV : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ F V) (hgV : ∀ x (v w : V x), gV.inner x v w = ⟪v, w⟫)
-    (gW : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ G W) (hgW : ∀ x (v w : W x), gW.inner x v w = ⟪v, w⟫)
-    (hDD' : D.IsFormalAdjoint D' (riemannianVolume 𝓘(ℝ, E) M)) (hp : 1 < p)
-    (hp_top : p ≠ (∞ : ℝ≥0∞))
-    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
-      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (h : t + m ≤ s) (w : Cₛ^∞⟮𝓘(ℝ, E); G, W⟯)
-    (u : A.besselPotentialSpace s p) :
-    B.besselPotentialMetricPairing t p gW w
-        (A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h u) =
-      A.besselPotentialMetricPairing s p gV (D' w) u := by
-  refine (A.denseRange_besselPotentialOfContMDiffSection s hp hp_top).induction_on
-    (p := fun u ↦ B.besselPotentialMetricPairing t p gW w
-        (A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h u) =
-      A.besselPotentialMetricPairing s p gV (D' w) u) u
-    (isClosed_eq (by fun_prop) (by fun_prop)) fun v ↦ ?_
-  simp only [besselPotentialDifferentialOperatorCLM_besselPotentialOfContMDiffSection,
-    besselPotentialMetricPairing_besselPotentialOfContMDiffSection, hgV, hgW]
-  exact (hDD'.symm.integral_inner_eq (s := w) (t := v) (.inr v.isClosed_tsupport.isCompact)).symm
-
-end SquareChartPartition
 
 /-! ### The kernel and its orthogonal complement -/
 
@@ -205,11 +151,10 @@ variable [MeasurableSpace M] [BorelSpace M]
   {hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
     Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ m}
   (gV : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ F V)
-  (hgV : ∀ x (v w : V x), gV.inner x v w = ⟪v, w⟫)
   (gW : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ G W)
   (hgW : ∀ x (v w : W x), gW.inner x v w = ⟪v, w⟫)
 
-include hgV hgW in
+include hgW in
 /-- **Solvability of elliptic equations on `H^{s,p}`.** Let `D : Γ(V) → Γ(W)` be an elliptic
 differential operator of order at most `m` between bundles with smooth Riemannian metrics over a
 compact Riemannian manifold, and `D'` a formal adjoint of `D`. For `1 < p < ∞` and `s = t + m`, an
@@ -224,8 +169,9 @@ theorem mem_range_besselPotentialDifferentialOperatorCLM_iff (hDe : IsSectionEll
   have horth (w) (hw : D' w = 0) (u : A.besselPotentialSpace s p) :
       B.besselPotentialMetricPairing t p gW w
         (A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h.le u) = 0 := by
-    simp [A.besselPotentialMetricPairing_besselPotentialDifferentialOperatorCLM B gV hgV gW hgW
-      hDD', hw]
+    simp [A.besselPotentialMetricPairing_besselPotentialDifferentialOperatorCLM B
+      (ContMDiffRiemannianMetric.ofInnerProductSpace 𝓘(ℝ, CoordinateSpace n) ∞ F V)
+      ContMDiffRiemannianMetric.ofInnerProductSpace_inner gW hgW hDD', hw]
   refine ⟨fun ⟨u, hu⟩ w hw ↦ hu ▸ horth w hw u, fun hf ↦ ?_⟩
   -- Write `f = D u + w` with `D' w = 0`; then `w` is orthogonal to itself.
   obtain ⟨_, ⟨u, rfl⟩, _, ⟨w, hw, rfl⟩, rfl⟩ := Submodule.mem_sup.1
@@ -237,7 +183,7 @@ theorem mem_range_besselPotentialDifferentialOperatorCLM_iff (hDe : IsSectionEll
     B.besselPotentialMetricPairing_self_eq_zero_iff gW hp hp_top] at hww
   simp [hww]
 
-include hgV hgW in
+include hgW in
 /-- **The range of an elliptic operator on `H^{s,p}`** is the common kernel of the `L²` pairings
 with the smooth solutions of `D' w = 0`, for a formal adjoint `D'`. -/
 theorem range_besselPotentialDifferentialOperatorCLM_eq_iInf_ker (hDe : IsSectionElliptic ⟨D, hD⟩)
@@ -246,17 +192,18 @@ theorem range_besselPotentialDifferentialOperatorCLM_eq_iInf_ker (hDe : IsSectio
     (A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h.le).range =
       ⨅ w : LinearMap.ker D', (B.besselPotentialMetricPairing t p gW w).ker := by
   ext f
-  rw [hDe.mem_range_besselPotentialDifferentialOperatorCLM_iff A B gV hgV gW hgW hDD' hp hp_top h,
+  rw [hDe.mem_range_besselPotentialDifferentialOperatorCLM_iff A B gW hgW hDD' hp hp_top h,
     Submodule.mem_iInf]
   exact ⟨fun hf w ↦ hf w w.property, fun hf w hw ↦ hf ⟨w, hw⟩⟩
 
-include hgV hgW in
+include hgW in
 /-- **The solution orthogonal to the kernel.** In the setting of
 `TauCeti.IsSectionElliptic.mem_range_besselPotentialDifferentialOperatorCLM_iff`, if
 `f ∈ H^{t,p}(W)` is orthogonal to the smooth solutions of `D' w = 0`, then `D u = f` has exactly one
-solution `u ∈ H^{s,p}(V)` orthogonal to the smooth solutions of `D v = 0`. Its norm is bounded by
-that of `f`
-(`exists_norm_le_mul_norm_besselPotentialDifferentialOperatorCLM_of_orthogonal`). -/
+solution `u ∈ H^{s,p}(V)` orthogonal, for the `L²` pairing of any smooth fibre metric `gV` on `V`,
+to the smooth solutions of `D v = 0`. By
+`exists_norm_le_mul_norm_besselPotentialDifferentialOperatorCLM_of_orthogonal`, it satisfies
+`‖u‖ ≤ C ‖f‖` with a constant `C` independent of `f`. -/
 theorem existsUnique_besselPotentialDifferentialOperatorCLM_eq (hDe : IsSectionElliptic ⟨D, hD⟩)
     (hDD' : D.IsFormalAdjoint D' (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M)) (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (h : t + m = s) {f : B.besselPotentialSpace t p}
@@ -266,16 +213,15 @@ theorem existsUnique_besselPotentialDifferentialOperatorCLM_eq (hDe : IsSectionE
         ∀ v, D v = 0 → A.besselPotentialMetricPairing s p gV v u = 0 := by
   have hc := (hDe.isTopCompl_ker_besselPotentialDifferentialOperatorCLM A B gV hp hp_top
     h.le).isCompl
-  obtain ⟨u, rfl⟩ := (hDe.mem_range_besselPotentialDifferentialOperatorCLM_iff A B gV hgV gW hgW
-    hDD' hp hp_top h).2 hf
-  -- Remove from a solution its component in the kernel.
-  obtain ⟨k, hk, v, hv, rfl⟩ := Submodule.mem_sup.1 (hc.sup_eq_top ▸ Submodule.mem_top (x := u))
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hk
-  refine ⟨v, ⟨by simp [hk], fun w hw ↦ (Submodule.mem_iInf _).1 hv ⟨w, hw⟩⟩,
-    fun v' ⟨hv', hv''⟩ ↦ ?_⟩
-  refine sub_eq_zero.1 (Submodule.disjoint_def.1 hc.disjoint _ ?_ (Submodule.sub_mem _
-    ((Submodule.mem_iInf _).2 fun w ↦ hv'' w w.property) hv))
-  simp [hv', hk]
+  have hf' := (hDe.mem_range_besselPotentialDifferentialOperatorCLM_iff A B gW hgW hDD' hp hp_top
+    h).2 hf
+  -- `D` restricts to a bijection from the complement of its kernel onto its range.
+  obtain ⟨⟨u, hu⟩, hu₀, huniq⟩ :=
+    (LinearMap.kerComplementEquivRange _ hc.symm).bijective.existsUnique ⟨f, hf'⟩
+  refine ⟨u, ⟨Subtype.ext_iff.1 hu₀, fun v hv ↦ (Submodule.mem_iInf _).1 hu ⟨v, hv⟩⟩,
+    fun u' ⟨hu'f, hu'⟩ ↦ ?_⟩
+  exact Subtype.ext_iff.1
+    (huniq ⟨u', (Submodule.mem_iInf _).2 fun v ↦ hu' v v.property⟩ (Subtype.ext hu'f))
 
 end Solvability
 

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DualDensity
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.SobolevPairing
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.ContMDiffSection
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.SobolevPairing
 
 /-!
 # The `L²` pairing of `H^{s,p}` with smooth sections
@@ -21,8 +21,9 @@ functional, for every real order `s` and every exponent `p`
 (`TauCeti.SquareChartPartition.besselPotentialMetricPairing`). An element of `H^{s,p}(V)` that pairs
 to zero with every smooth section vanishes.
 
-For `p = 2` and two Sobolev sections, one of them of possibly negative order, the pairing is
-`TauCeti.SquareChartPartition.sobolevMetricPairing`.
+For `p = 2` it is the pairing `TauCeti.SquareChartPartition.sobolevMetricPairing` of two Sobolev
+sections, one of them smooth
+(`TauCeti.SquareChartPartition.besselPotentialMetricPairing_eq_sobolevMetricPairing`).
 
 ## Main definitions
 
@@ -33,6 +34,11 @@ For `p = 2` and two Sobolev sections, one of them of possibly negative order, th
 
 * `TauCeti.SquareChartPartition.besselPotentialMetricPairing_besselPotentialOfContMDiffSection`: on
   smooth sections it is the integral `∫ g(v, u) dV`.
+* `besselPotentialMetricPairing_besselPotentialInclusion`,
+  `besselPotentialMetricPairing_besselPotentialExponentInclusion` in the namespace
+  `TauCeti.SquareChartPartition`: compatibility with lowering the order and the exponent.
+* `TauCeti.SquareChartPartition.besselPotentialMetricPairing_eq_sobolevMetricPairing`: the case
+  `p = 2`.
 * `TauCeti.SquareChartPartition.besselPotentialMetricPairing_self_eq_zero_iff`: positive
   definiteness on smooth sections.
 * `TauCeti.SquareChartPartition.eq_zero_of_forall_besselPotentialMetricPairing_eq_zero`:
@@ -78,17 +84,12 @@ variable (s p) in
 over a compact Riemannian manifold, the continuous linear functional on `H^{s,p}(V)` given by a
 smooth section `v`, which extends `u ↦ ∫ g(v, u) dV` from smooth sections `u`
 (`TauCeti.SquareChartPartition.besselPotentialMetricPairing_besselPotentialOfContMDiffSection`). It
-evaluates the distributional section of `u` at the dual-density test `g(v, ·) ρ`, for the Riemannian
-density `ρ`. -/
+is the pairing `TauCeti.SquareChartPartition.besselPotentialPairing` with the dual-density section
+`g(v, ·) ρ`, for the Riemannian density `ρ`. -/
 def besselPotentialMetricPairing :
     Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] B.besselPotentialSpace s p →L[ℝ] ℝ where
   toFun v :=
-    { toFun u := B.besselPotentialToDistribution s p u
-        (BundleTest.dualDensityCLE g riemannianDensitySection_ne_zero
-          (BundleTest.ofCompactSpace 𝓘(ℝ, E) F V v))
-      map_add' u u' := by simp
-      map_smul' c u := by simp
-      cont := B.continuous_besselPotentialToDistribution_apply s p _ }
+    B.besselPotentialPairing s p (dualDensitySectionEquiv g riemannianDensitySection_ne_zero v)
   map_add' v v' := by ext; simp
   map_smul' c v := by ext; simp
 
@@ -97,8 +98,11 @@ theorem besselPotentialMetricPairing_apply (v : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
     (u : B.besselPotentialSpace s p) :
     B.besselPotentialMetricPairing s p g v u = B.besselPotentialToDistribution s p u
       (BundleTest.dualDensityCLE g riemannianDensitySection_ne_zero
-        (BundleTest.ofCompactSpace 𝓘(ℝ, E) F V v)) :=
-  (rfl)
+        (BundleTest.ofCompactSpace 𝓘(ℝ, E) F V v)) := by
+  rw [besselPotentialMetricPairing, LinearMap.coe_mk, AddHom.coe_mk, besselPotentialPairing_apply]
+  congr 1
+  ext x w
+  simp [BundleTest.dualDensityCLE_apply_apply]
 
 /-- On smooth sections the pairing is the `L²` inner product `∫ g(v, u) dV`. -/
 @[simp]
@@ -119,6 +123,33 @@ theorem besselPotentialMetricPairing_besselPotentialInclusion (h : r ≤ s)
     B.besselPotentialMetricPairing r p g v (B.besselPotentialInclusion h u) =
       B.besselPotentialMetricPairing s p g v u := by
   simp [besselPotentialMetricPairing_apply]
+
+/-- Lowering the exponent does not change the pairing. -/
+@[simp]
+theorem besselPotentialMetricPairing_besselPotentialExponentInclusion {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (hq : 1 < q) (hp_top : p ≠ (∞ : ℝ≥0∞)) (hqp : q ≤ p) (v : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯)
+    (u : B.besselPotentialSpace s p) :
+    B.besselPotentialMetricPairing s q g v (B.besselPotentialExponentInclusion s hq hp_top hqp u) =
+      B.besselPotentialMetricPairing s p g v u := by
+  simp [besselPotentialMetricPairing_apply]
+
+/-- **The pairing for `p = 2`** is the `L²` pairing
+`TauCeti.SquareChartPartition.sobolevMetricPairing` of the Sobolev spaces `H^t(V)` and `H^s(V)`, for
+`0 ≤ t + s`, with the smooth section `v` in `H^t` for any square chart partition `C`. -/
+theorem besselPotentialMetricPairing_eq_sobolevMetricPairing [MeasurableSpace M] [BorelSpace M]
+    {κ' : Type*} [Fintype κ'] (C : SquareChartPartition κ' 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)) {t : ℝ} (h : 0 ≤ t + s)
+    (v : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) (u : B.besselPotentialSpace s 2) :
+    B.besselPotentialMetricPairing s 2 g v u =
+      C.sobolevMetricPairing B g h (C.ofContMDiffSection t v)
+        (B.besselPotentialSpaceTwoEquivSobolevSpace s u) := by
+  refine (B.denseRange_besselPotentialOfContMDiffSection s ENNReal.one_lt_two
+    ENNReal.ofNat_ne_top).induction_on
+    (p := fun u ↦ B.besselPotentialMetricPairing s 2 g v u =
+      C.sobolevMetricPairing B g h (C.ofContMDiffSection t v)
+        (B.besselPotentialSpaceTwoEquivSobolevSpace s u)) u
+    (isClosed_eq (by fun_prop) (by fun_prop)) fun w ↦ ?_
+  simp
 
 /-- The pairing of a smooth section with itself vanishes only for the zero section. -/
 theorem besselPotentialMetricPairing_self_eq_zero_iff (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
@@ -141,6 +172,6 @@ theorem eq_zero_of_forall_besselPotentialMetricPairing_eq_zero {u : B.besselPote
   -- Every dual-density test is `g(v, ·) ρ` for a smooth section `v`.
   obtain ⟨w, rfl⟩ := (BundleTest.dualDensityCLE g riemannianDensitySection_ne_zero).surjective φ
   obtain ⟨v, rfl⟩ := (BundleTest.ofCompactSpace 𝓘(ℝ, E) F V).surjective w
-  exact hu v
+  exact (B.besselPotentialMetricPairing_apply g v u).symm.trans (hu v)
 
 end TauCeti.SquareChartPartition

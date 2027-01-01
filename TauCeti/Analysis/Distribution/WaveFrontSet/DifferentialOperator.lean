@@ -30,9 +30,10 @@ multiplication operators (`TauCeti.differentialOperators`). For a distribution `
 microlocally smooth wherever `S` is
 (`Distribution.exists_forall_apply_eq_and_isMicrolocallySmoothAt_of_mem_differentialOperators`).
 It costs at most `m` orders of Sobolev regularity: it is microlocally `H^(s - m)` wherever `S` is
-microlocally `H^s`, so that `WF_(s - m)(S ∘ D) ⊆ WF_s(S)`, and `H^(s - m)` near every point near
-which `S` is `H^s`
-(`Distribution.exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators`).
+microlocally `H^s`, so that `WF_(s - m)(S ∘ D) ⊆ WF_s(S)`
+(`Distribution.exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators`),
+and `H^{s - m,p}` near every point near which `S` is `H^{s,p}`, for `1 < p < ∞`
+(`Distribution.exists_forall_apply_eq_and_isLocallyMemSobolevAt_of_mem_differentialOperators`).
 In coordinates `D = ∑_{|α| ≤ m} c_α ∂^α` (`Module.Basis.eq_coordinateOperator_coordinateCoeff`), so
 `φ ↦ S (D φ)` is built from `S` by multiplications by the smooth coefficients `c_α`, which enlarge
 neither wave front sets nor `H^s` wave front sets, and differentiations, which do not enlarge wave
@@ -69,7 +70,7 @@ frames, a differential operator between vector bundles is such a system.
   their wave front sets.
 * `Distribution.exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators`:
   a differential operator of order at most `m` on `C^∞(E)` acts on distributions by transposition,
-  costing at most `m` orders of microlocal and of local Sobolev regularity.
+  costing at most `m` orders of microlocal Sobolev regularity.
 * `Distribution.exists_forall_apply_eq_and_isLocallyMemSobolevAt_of_mem_differentialOperators`: it
   costs at most `m` orders of local `H^{s,p}` regularity, for `1 < p < ∞`.
 * `Distribution.eq_of_forall_apply_eq_of_mem_differentialOperators`: this transpose is unique.
@@ -235,8 +236,8 @@ private theorem hasMicrolocalTranspose_of_mem_differentialOperators
 operator of order at most `m` on the smooth functions on `E`, in Grothendieck's sense of iterated
 commutators with multiplication operators. For every distribution `S` on an open set `Ω`, the
 functional `φ ↦ S (D φ)` on test functions on `Ω` is a distribution `R`, which is microlocally
-`H^(s - m)` at every point and direction at which `S` is microlocally `H^s`, and `H^(s - m)` near
-every point near which `S` is `H^s`. -/
+`H^(s - m)` at every point and direction at which `S` is microlocally `H^s`. For local regularity
+see `Distribution.exists_forall_apply_eq_and_isLocallyMemSobolevAt_of_mem_differentialOperators`. -/
 theorem exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators
     {D : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {m : ℕ}
     (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯
@@ -244,13 +245,9 @@ theorem exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOp
     (S : 𝓓'(Ω, ℂ)) :
     ∃ R : 𝓓'(Ω, ℂ), (∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯), ⇑f = φ → ⇑ψ = D f →
       R φ = S ψ) ∧
-      (∀ s x ξ, S.IsMicrolocallySobolevAt s x ξ → R.IsMicrolocallySobolevAt (s - m) x ξ) ∧
-      ∀ s x, S.IsLocallySobolevAt s x → R.IsLocallySobolevAt (s - m) x := by
+      ∀ s x ξ, S.IsMicrolocallySobolevAt s x ξ → R.IsMicrolocallySobolevAt (s - m) x ξ := by
   obtain ⟨R, hR, -, hR'⟩ := (hasMicrolocalTranspose_of_mem_differentialOperators hD).2 S
-  refine ⟨R, hR, hR', fun s x hS ↦ ?_⟩
-  -- Local `H^s` regularity is microlocal `H^s` regularity in every nonzero direction.
-  exact (isLocallySobolevAt_iff_forall_isMicrolocallySobolevAt hS.mem).2 fun ξ _ ↦
-    hR' s x ξ (hS.isMicrolocallySobolevAt ξ)
+  exact ⟨R, hR, hR'⟩
 
 end Transpose
 

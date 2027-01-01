@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.ContMDiffSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.MetricPairing
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Manifold.DifferentialOperator.WaveFrontSet
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.Lp
@@ -37,6 +39,11 @@ If `t + m < s`, the operator factors through the inclusion `H^{s,p}(V) ⊆ H^{t 
 compact by Rellich's theorem, and operators which differ by an operator of lower order differ by a
 compact operator.
 
+If `M` carries a Riemannian metric and `V`, `W` smooth fibre metrics, and `D'` is a formal adjoint
+of `D`, then `∫ ⟪w, D u⟫ dV = ∫ ⟪D' w, u⟫ dV` for every `u ∈ H^{s,p}(V)` and every smooth section
+`w` of `W`, for the extensions of the `L²` pairings
+(`TauCeti.SquareChartPartition.besselPotentialMetricPairing`).
+
 ## Main definitions
 
 * `TauCeti.SquareChartPartition.besselPotentialDifferentialOperatorCLM`: the bounded operator
@@ -55,6 +62,9 @@ compact operator.
   composition, and linearity in `D`.
 * `TauCeti.SquareChartPartition.isCompactOperator_besselPotentialDifferentialOperatorCLM_sub`:
   operators which differ by an operator of lower order differ by a compact operator.
+* `besselPotentialMetricPairing_besselPotentialDifferentialOperatorCLM` in the namespace
+  `TauCeti.SquareChartPartition`: formal adjoints are adjoint for the `L²` pairings of `H^{s,p}`
+  with smooth sections.
 
 ## References
 
@@ -231,15 +241,6 @@ theorem besselPotentialDifferentialOperatorCLM_besselPotentialOfContMDiffSection
       B.besselPotentialOfContMDiffSection t hp hp_top (D u) :=
   B.besselPotentialToDistribution_injective (by simp)
 
-/-- Two bounded operators on `H^{s,p}` which agree on smooth sections are equal. -/
-private theorem clm_ext_of_forall_besselPotentialOfContMDiffSection {X : Type*}
-    [TopologicalSpace X] [T2Space X] [AddCommMonoid X] [Module ℝ X]
-    {S T : A.besselPotentialSpace s p →L[ℝ] X}
-    (h : ∀ u, S (A.besselPotentialOfContMDiffSection s hp hp_top u) =
-      T (A.besselPotentialOfContMDiffSection s hp hp_top u)) : S = T :=
-  DFunLike.coe_injective <| (A.denseRange_besselPotentialOfContMDiffSection s hp hp_top).equalizer
-    S.continuous T.continuous (funext h)
-
 /-- **Composition.** On the spaces `H^{s,p}`, the composite of the operators of `R` and `D` is the
 operator of `R ∘ D`. The order bound `n` of the composite is a separate parameter, since `R ∘ D` may
 be known to have another order than the sum of those of `R` and `D`. -/
@@ -339,5 +340,64 @@ theorem isCompactOperator_besselPotentialDifferentialOperatorCLM_sub
       A.besselPotentialDifferentialOperatorCLM B hp hp_top hD hm) := by
   rw [← A.besselPotentialDifferentialOperatorCLM_sub B hp hp_top hD' hD hsub hn hm hk.le]
   exact A.isCompactOperator_besselPotentialDifferentialOperatorCLM B hp hp_top hsub hk
+
+end TauCeti.SquareChartPartition
+
+/-! ### Formal adjoints -/
+
+open MeasureTheory
+open scoped RealInnerProductSpace
+
+namespace TauCeti.SquareChartPartition
+
+-- A smooth Riemannian metric on `M` is continuous.
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ]
+  {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+  [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [CompactSpace M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
+  [MeasurableSpace M] [BorelSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
+  [∀ x, InnerProductSpace ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, NormedAddCommGroup (W x)]
+  [∀ x, InnerProductSpace ℝ (W x)] [FiberBundle G W] [VectorBundle ℝ G W]
+  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, E)]
+  {D : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); G, W⟯}
+  {D' : Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); F, V⟯} {m : ℕ}
+  (A : SquareChartPartition ι 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+    (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+  (B : SquareChartPartition κ 𝓘(ℝ, E) (G →L[ℝ] ℝ)
+    (fun x ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+  {s t : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **Formal adjoints on the spaces `H^{s,p}`.** Let `D'` be a formal adjoint of the differential
+operator `D : Γ(V) → Γ(W)` for the Riemannian volume. Then `∫ ⟪w, D u⟫ dV = ∫ ⟪D' w, u⟫ dV` for
+every `u ∈ H^{s,p}(V)` and every smooth section `w` of `W`, for the extensions of the `L²` pairings
+to `H^{t,p}(W)` and `H^{s,p}(V)`. -/
+theorem besselPotentialMetricPairing_besselPotentialDifferentialOperatorCLM
+    (gV : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ F V) (hgV : ∀ x (v w : V x), gV.inner x v w = ⟪v, w⟫)
+    (gW : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ G W) (hgW : ∀ x (v w : W x), gW.inner x v w = ⟪v, w⟫)
+    (hDD' : D.IsFormalAdjoint D' (riemannianVolume 𝓘(ℝ, E) M)) (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞))
+    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (h : t + m ≤ s) (w : Cₛ^∞⟮𝓘(ℝ, E); G, W⟯)
+    (u : A.besselPotentialSpace s p) :
+    B.besselPotentialMetricPairing t p gW w
+        (A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h u) =
+      A.besselPotentialMetricPairing s p gV (D' w) u := by
+  refine (A.denseRange_besselPotentialOfContMDiffSection s hp hp_top).induction_on
+    (p := fun u ↦ B.besselPotentialMetricPairing t p gW w
+        (A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h u) =
+      A.besselPotentialMetricPairing s p gV (D' w) u) u
+    (isClosed_eq (by fun_prop) (by fun_prop)) fun v ↦ ?_
+  simp only [besselPotentialDifferentialOperatorCLM_besselPotentialOfContMDiffSection,
+    besselPotentialMetricPairing_besselPotentialOfContMDiffSection, hgV, hgW]
+  exact (hDD'.symm.integral_inner_eq (s := w) (t := v) (.inr v.isClosed_tsupport.isCompact)).symm
 
 end TauCeti.SquareChartPartition

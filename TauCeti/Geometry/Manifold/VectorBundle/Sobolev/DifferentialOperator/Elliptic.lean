@@ -13,6 +13,7 @@ import TauCeti.Analysis.Fredholm.Regularity
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Geometry.Manifold.DifferentialOperator.LocalRegularity
 import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Density.Elliptic
+import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet.SingularSupport
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.OfSection
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.BesselPotential
 import TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition
@@ -81,6 +82,7 @@ points of conjugation in complex ones, are studied in
 
 * `TauCeti.IsSectionElliptic.memSobolev_of_differentialOperatorCLM`,
   `TauCeti.IsSectionElliptic.exists_inclusion_eq_and_sobolevDifferentialOperatorCLM_eq`,
+  `TauCeti.IsSectionElliptic.exists_eq_ofSection_of_differentialOperatorCLM_eq_ofSection`,
   `TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq`: elliptic regularity.
 * `TauCeti.IsSectionElliptic.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add`: the
   elliptic estimate.
@@ -167,23 +169,41 @@ theorem memSobolev_of_differentialOperatorCLM (hDe : IsSectionElliptic ⟨D, hD�
   exact fun x ↦ (isSectionElliptic_iff.1 hDe.densityTranspose
     x).isLocallySobolevAt_of_localOperatorDualCLM _ (hT x)
 
+/-- **Smoothness of distributional solutions.** If `D` is an elliptic differential operator and the
+image `D T` of a distributional section `T` is a smooth section `f`, then `T` is a smooth section
+`v`, and `D v = f`: `D T` is `H^q` near every point for every `q`, hence so is `T`. -/
+theorem exists_eq_ofSection_of_differentialOperatorCLM_eq_ofSection
+    (hDe : IsSectionElliptic ⟨D, hD⟩) {T : BundleDistribution I₀ M F V} {f : Cₛ^∞⟮I₀; G, W⟯}
+    (hT : BundleDistribution.differentialOperatorCLM hD T = BundleDistribution.ofSection I₀ G f) :
+    ∃ v : Cₛ^∞⟮I₀; F, V⟯, T = BundleDistribution.ofSection I₀ F v ∧ D v = f := by
+  have hf (y : M) (q : ℝ) :
+      BundleTest.IsLocallySobolevAt q (BundleDistribution.differentialOperatorCLM hD T) y := by
+    have hy : y ∉ BundleTest.singularSupport I₀ (BundleDistribution.ofSection I₀ G f) := by
+      simp [BundleDistribution.singularSupport_ofSection_eq_empty f.contMDiff]
+    exact (BundleTest.notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt.1
+      (hT ▸ hy)).self_of_nhds q
+  obtain ⟨v, rfl⟩ := BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection.1 <|
+    eq_empty_iff_forall_notMem.2 fun x ↦
+      BundleTest.notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt.2 <|
+        .of_forall fun y q ↦ by
+          have := (isSectionElliptic_iff.1 hDe.densityTranspose
+            y).isLocallySobolevAt_of_localOperatorDualCLM _
+              (BundleDistribution.differentialOperatorCLM_def hD ▸ hf y (q - m))
+          rwa [sub_add_cancel] at this
+  refine ⟨v, rfl, ContMDiffSection.ext fun x ↦ congrFun
+    (BundleDistribution.ofSection_injective_of_continuous (I := I₀) (D v).contMDiff.continuous
+      f.contMDiff.continuous ?_) x⟩
+  rw [← BundleDistribution.differentialOperatorCLM_ofSection hD, hT]
+
 /-- **Smoothness of solutions.** An element `u` of a Sobolev space for which `D u` is a smooth
 section `f`, with `D` elliptic, is a smooth section, and it solves `D v = f`. -/
 theorem exists_ofContMDiffSection_eq (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m ≤ s)
     {u : A.sobolevSpace s} {f : Cₛ^∞⟮I₀; G, W⟯}
     (hu : A.sobolevDifferentialOperatorCLM B hD h u = B.ofContMDiffSection t f) :
     ∃ v, A.ofContMDiffSection s v = u ∧ D v = f := by
-  have hT : BundleDistribution.differentialOperatorCLM hD (A.toDistribution s u) =
-      BundleDistribution.ofSection I₀ G f := by
-    simpa using congrArg (B.toDistribution t) hu
-  obtain ⟨v, hv⟩ := BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection.1 <|
-    A.forall_memSobolev_iff_singularSupport_eq_empty.1 fun q ↦ by
-      have := hDe.memSobolev_of_differentialOperatorCLM A B (t := q - m)
-        (hT ▸ B.memSobolev_ofSection (q - m) f)
-      rwa [sub_add_cancel] at this
-  have huv : A.ofContMDiffSection s v = u := A.toDistribution_injective s (by simp [hv])
-  refine ⟨v, huv, B.ofContMDiffSection_injective t ?_⟩
-  rw [← hu, ← huv, SquareChartPartition.sobolevDifferentialOperatorCLM_ofContMDiffSection]
+  obtain ⟨v, hv, hDv⟩ := hDe.exists_eq_ofSection_of_differentialOperatorCLM_eq_ofSection
+    (by simpa using congrArg (B.toDistribution t) hu)
+  exact ⟨v, A.toDistribution_injective s (by simp [hv]), hDv⟩
 
 /-- **Elliptic regularity on Sobolev spaces.** Let `D` be elliptic of order at most `m`. If
 `f ∈ H^r` and `D f` is the element `g` of `H^t`, then `f` is the element of `H^k`, for
