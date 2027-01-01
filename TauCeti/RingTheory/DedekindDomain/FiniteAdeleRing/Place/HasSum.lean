@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 
 /-!
@@ -16,6 +18,10 @@ Let `K` be the fraction field of a Dedekind domain `R`. A finite adele `a` of `K
 unconditional sum of the finite adeles `single K v (a v)` supported at one place, in the restricted
 product topology (`IsDedekindDomain.FiniteAdeleRing.hasSum_single`). This is the case of the finite
 adele ring of `RestrictedProduct.hasSum_single`.
+
+It follows that a continuous additive character `ψ` of the finite adeles is the product of its local
+components `ψ_v (x) = ψ (single K v x)`, as an unconditional product
+(`IsDedekindDomain.FiniteAdeleRing.hasProd_localAddChar`).
 -/
 
 public section
@@ -39,5 +45,31 @@ theorem hasSum_single (a : FiniteAdeleRing R K) :
   rw [funext h]
   -- By definition `FiniteAdeleRing` has the addition and topology of the restricted product.
   exact RestrictedProduct.hasSum_single a
+
+section AddChar
+
+variable {M : Type*}
+
+/-- **The local component at `v`** of an additive character `ψ` of the finite adeles: the character
+`ψ_v (x) = ψ (x)` of `K_v`, where `x ∈ K_v` is regarded as a finite adele supported at `v`. -/
+@[expose]
+noncomputable def localAddChar [Monoid M] (ψ : AddChar (FiniteAdeleRing R K) M)
+    (v : HeightOneSpectrum R) : AddChar (v.adicCompletion K) M :=
+  ψ.compAddMonoidHom (single K v).toLinearMap.toAddMonoidHom
+
+@[simp]
+theorem localAddChar_apply [Monoid M] (ψ : AddChar (FiniteAdeleRing R K) M)
+    (v : HeightOneSpectrum R) (x : v.adicCompletion K) : localAddChar ψ v x = ψ (single K v x) :=
+  (rfl)
+
+/-- **A continuous additive character of the finite adeles is the product of its local
+components**: `ψ (a) = ∏_v ψ_v (a_v)`. -/
+theorem hasProd_localAddChar [CommMonoid M] [TopologicalSpace M]
+    {ψ : AddChar (FiniteAdeleRing R K) M} (hψ : Continuous ψ) (a : FiniteAdeleRing R K) :
+    HasProd (fun v ↦ localAddChar ψ v (a v)) (ψ a) := by
+  have h := (hψ.tendsto a).comp (hasSum_single a)
+  simpa only [HasProd, Function.comp_def, AddChar.map_sum_eq_prod, localAddChar_apply] using h
+
+end AddChar
 
 end IsDedekindDomain.FiniteAdeleRing

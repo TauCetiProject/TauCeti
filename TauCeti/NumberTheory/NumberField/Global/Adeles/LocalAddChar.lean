@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LocalField.AddChar.SelfDualMeasure
 public import TauCeti.NumberTheory.LocalField.Haar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place.HasSum
 
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
@@ -108,7 +108,7 @@ adeles supported at `v`. It is trivial on `𝒪_v`, the annihilator of `𝒪_v` 
 (`forall_adicCompletionAddChar_mul_eq_one_iff`), and `ψ_f` is the product of the `ψ_v`
 (`finiteAdeleAddChar_eq_prod`). -/
 def adicCompletionAddChar : AddChar (v.adicCompletion K) Circle :=
-  (finiteAdeleAddChar K).compAddMonoidHom (single K v).toLinearMap.toAddMonoidHom
+  localAddChar (finiteAdeleAddChar K) v
 
 variable {K v}
 
