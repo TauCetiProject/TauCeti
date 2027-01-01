@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Data.Finset.Order
 import Mathlib.Order.Prod.Lex.Basic
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Interval.Set.UnorderedInterval
@@ -145,14 +146,11 @@ to all its values on the set. The relation need not be antisymmetric, as for div
 theorem exists_mem_forall_rel_of_total {ι α : Type*} (r : α → α → Prop) [Std.Total r]
     [IsTrans α r] {s : Finset ι} (hs : s.Nonempty) (f : ι → α) :
     ∃ i ∈ s, ∀ j ∈ s, r (f i) (f j) := by
-  induction hs using Nonempty.cons_induction with
-  | singleton a => simpa using refl_of r (f a)
-  | cons a s _ _ ih =>
-    obtain ⟨i, hi, hfi⟩ := ih
-    simp only [exists_mem_cons, forall_mem_cons]
-    rcases total_of r (f a) (f i) with h | h
-    · exact .inl ⟨refl_of r (f a), fun j hj ↦ _root_.trans h (hfi j hj)⟩
-    · exact .inr ⟨i, hi, h, hfi⟩
+  have : Nonempty s := hs.to_subtype
+  have : Std.Total (Function.swap r) := ⟨fun a b ↦ total_of r b a⟩
+  obtain ⟨⟨i, hi⟩, h⟩ :=
+    (Std.Total.directed (r := Function.swap r) (f ∘ (↑) : s → α)).finset_le s.attach
+  exact ⟨i, hi, fun j hj ↦ h ⟨j, hj⟩ (mem_attach _ _)⟩
 
 end Finset
 
