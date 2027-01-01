@@ -73,12 +73,12 @@ groups with coordinate homomorphism `φ`, this is the function `m ↦ f_P(m)` on
 when the image of `M` lies in `P`, for instance for a Levi subgroup `M` of `P`. -/
 def restrictedConstantTerm (P : HopfIdeal K G) (φ : G →ₐc[K] L) :
     adelicSmoothFunctions.leftInvariant I Γ →ₗ[ℂ] smoothFunctions K L :=
-  (comapSmoothFunctions φ).toLinearMap ∘ₗ
+  φ.comapSmoothFunctions.toLinearMap ∘ₗ
     adelicSmoothFunctions.constantTerm I Γ (unipotentRadicalPointsOfInfinitePlacesFinite P)
 
 theorem restrictedConstantTerm_def (P : HopfIdeal K G) (φ : G →ₐc[K] L)
     (f : adelicSmoothFunctions.leftInvariant I Γ) :
-    restrictedConstantTerm P φ f = comapSmoothFunctions φ
+    restrictedConstantTerm P φ f = φ.comapSmoothFunctions
       (adelicSmoothFunctions.constantTerm I Γ (unipotentRadicalPointsOfInfinitePlacesFinite P) f) :=
   (rfl)
 
@@ -92,7 +92,7 @@ function on `G(𝔸_K)`. -/
 theorem restrictedConstantTerm_apply (m : AdelicPoints (𝓞 K) K L) :
     (restrictedConstantTerm P φ f).val (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K L m) =
       constantTerm P (fun x ↦ f.val.val (σ x)) (BialgHom.mapDomain φ m) := by
-  rw [restrictedConstantTerm_def, comapSmoothFunctions_apply,
+  rw [restrictedConstantTerm_def, BialgHom.comapSmoothFunctions_apply,
     adelicSmoothFunctions.coe_constantTerm]
   exact constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite P
     (adelicSmoothFunctions.continuous f.val).borel_measurable
@@ -103,12 +103,12 @@ by the image of `y` in `G(𝔸_K)` with right translation by `y`. -/
 theorem restrictedConstantTerm_rightTranslate
     (y : (∀ w, InfiniteLocalPoints K L w) × FiniteAdelicPoints (𝓞 K) K L) :
     restrictedConstantTerm P φ ⟨adelicSmoothFunctions.rightTranslate I _ _
-        (mapInfinitePlaces φ y.1, BialgHom.mapDomain φ y.2) f.val,
+        (φ.mapInfinitePoints y.1, BialgHom.mapDomain φ y.2) f.val,
         adelicSmoothFunctions.rightTranslate_mem_leftInvariant f.property _⟩ =
       adelicSmoothFunctions.rightTranslate (infinitePointsModel K L) _ _ y
         (restrictedConstantTerm P φ f) := by
   rw [restrictedConstantTerm_def, ← adelicSmoothFunctions.rightTranslate_constantTerm,
-    comapSmoothFunctions_rightTranslate, restrictedConstantTerm_def]
+    BialgHom.comapSmoothFunctions_rightTranslate, restrictedConstantTerm_def]
 
 /-- The restricted constant terms of the right translates of `f` by all of `G(𝔸_K)` give the values
 of `f_P` at all points of `G(𝔸_K)`. -/
@@ -129,11 +129,11 @@ theorem restrictedConstantTerm_representation (u : UniversalEnvelopingAlgebra �
     (ℂ ⊗[ℝ] GroupLieAlgebra (infinitePointsModel K L) (∀ w, InfiniteLocalPoints K L w))) :
     restrictedConstantTerm P φ ⟨representation ℂ _ (smoothFunctions K G)
         (UniversalEnvelopingAlgebra.map ℂ
-          ((mapInfinitePlaces φ).groupLieAlgebraLieHom.baseChange ℂ) u) f.val,
+          (φ.mapInfinitePoints.groupLieAlgebraLieHom.baseChange ℂ) u) f.val,
         adelicSmoothFunctions.representation_mem_leftInvariant f.property _⟩ =
       representation ℂ _ (smoothFunctions K L) u (restrictedConstantTerm P φ f) := by
   rw [restrictedConstantTerm_def, ← adelicSmoothFunctions.representation_constantTerm,
-    comapSmoothFunctions_representation, restrictedConstantTerm_def]
+    BialgHom.comapSmoothFunctions_representation, restrictedConstantTerm_def]
 
 variable {P φ}
 
@@ -142,7 +142,7 @@ theorem restrictedConstantTerm_mem_leftInvariant (hφ : ∀ h ∈ P, φ h = 0) :
     restrictedConstantTerm P φ f ∈ adelicSmoothFunctions.leftInvariant (infinitePointsModel K L)
       (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K L) := by
   rw [restrictedConstantTerm_def]
-  exact comapSmoothFunctions_mem_leftInvariant
+  exact BialgHom.comapSmoothFunctions_mem_leftInvariant
     (infinitePlacesFiniteContinuousMulEquiv_diagonal_mapDomain_mem_sup hφ)
     (adelicSmoothFunctions.constantTerm_mem_leftInvariant f)
 

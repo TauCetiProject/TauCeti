@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Algebra.Monoid
 public import TauCeti.Geometry.Manifold.Algebra.Pi
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.Basic
@@ -37,8 +38,8 @@ functions `TauCeti.AdelicTestFunction` on `G(K_∞) × G(𝔸_{K,f})`.
 
 * `TauCeti.AdelicPoints.infinitePointsModel`: the real model with corners of `G(K_∞)`.
 * `TauCeti.AdelicPoints.instChartedSpaceInfinitePoints`: the charts on `G(K_∞)`.
-* `TauCeti.AdelicPoints.mapInfinitePlaces`: the smooth homomorphism `∏_w G'(K_w) → ∏_w G(K_w)` given
-  by a homomorphism `G' → G` of smooth affine groups.
+* `BialgHom.mapInfinitePoints`: the smooth homomorphism `∏_w G'(K_w) → ∏_w G(K_w)` given by a
+  homomorphism `G' → G` of smooth affine groups.
 
 ## Main results
 
@@ -205,17 +206,29 @@ variable {H' : Type*} [CommRing H'] [HopfAlgebra K H'] [Algebra.Smooth K H']
 
 /-- The smooth homomorphism `∏_w G'(K_w) → ∏_w G(K_w)` given by a homomorphism `G' → G` of smooth
 affine groups, that is, by a homomorphism `φ` of Hopf algebras in the other direction. -/
-noncomputable def mapInfinitePlaces (φ : H →ₐc[K] H') :
+noncomputable def _root_.BialgHom.mapInfinitePoints (φ : H →ₐc[K] H') :
     ContMDiffMonoidMorphism (infinitePointsModel K H') (infinitePointsModel K H) ∞
       (∀ w, InfiniteLocalPoints K H' w) (∀ w, InfiniteLocalPoints K H w) where
   toMonoidHom := MonoidHom.piMap fun w ↦ BialgHom.mapDomain (A := w.Completion) φ
   contMDiff_toFun := ContMDiff.piMap fun _ ↦ BialgHom.contMDiff_mapDomain ℝ φ
 
 @[simp]
-theorem mapInfinitePlaces_apply (φ : H →ₐc[K] H') (x : ∀ w, InfiniteLocalPoints K H' w)
-    (w : InfinitePlace K) :
-    mapInfinitePlaces φ x w = BialgHom.mapDomain (A := w.Completion) φ (x w) :=
+theorem _root_.BialgHom.mapInfinitePoints_apply (φ : H →ₐc[K] H')
+    (x : ∀ w, InfiniteLocalPoints K H' w) (w : InfinitePlace K) :
+    φ.mapInfinitePoints x w = BialgHom.mapDomain (A := w.Completion) φ (x w) :=
   (rfl)
+
+@[simp]
+theorem _root_.BialgHom.mapInfinitePoints_id :
+    (BialgHom.id K H).mapInfinitePoints = ContMDiffMonoidMorphism.id :=
+  DFunLike.ext _ _ fun x ↦ funext fun w ↦ by simp
+
+/-- The map given by `G'' → G' → G` is the composite of the maps given by `G'' → G'` and
+`G' → G`. -/
+theorem _root_.BialgHom.mapInfinitePoints_comp {H'' : Type*} [CommRing H''] [HopfAlgebra K H'']
+    [Algebra.Smooth K H''] (ψ : H' →ₐc[K] H'') (φ : H →ₐc[K] H') :
+    (ψ.comp φ).mapInfinitePoints = φ.mapInfinitePoints.comp ψ.mapInfinitePoints :=
+  DFunLike.ext _ _ fun x ↦ funext fun w ↦ by simp [BialgHom.mapDomain_comp]
 
 end Map
 

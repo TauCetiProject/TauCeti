@@ -324,24 +324,24 @@ theorem comapSmoothFunctions_mem_uniformModerateGrowth_of_forall_diagonal_mem
     (hK : Representation.IsGFinite
       ((R).comp ((MonoidHom.inl _ _).comp d.compactSubgroupAtInfinity.subtype)) f)
     (hf : f ∈ adelicSmoothFunctions.uniformModerateGrowth I d.height Γ') :
-    comapSmoothFunctions φ f ∈ d₁.uniformModerateGrowth := by
+    φ.comapSmoothFunctions f ∈ d₁.uniformModerateGrowth := by
   have hmap (x : ∀ w, InfiniteLocalPoints K H' w) :
-      mapInfinitePlaces φ x = fun w ↦ BialgHom.mapDomain φ (x w) :=
-    funext fun w ↦ mapInfinitePlaces_apply φ x w
+      φ.mapInfinitePoints x = fun w ↦ BialgHom.mapDomain φ (x w) :=
+    funext fun w ↦ φ.mapInfinitePoints_apply x w
   refine mem_uniformModerateGrowth.2 ⟨?_, ?_⟩
   · let ι : d₁.compactSubgroupAtInfinity →* d.compactSubgroupAtInfinity :=
-      ((mapInfinitePlaces φ).toMonoidHom.comp d₁.compactSubgroupAtInfinity.subtype).codRestrict _
-        fun k ↦ d.mem_compactSubgroupAtInfinity.2 fun w ↦ (mapInfinitePlaces_apply φ k w).symm ▸
+      (φ.mapInfinitePoints.toMonoidHom.comp d₁.compactSubgroupAtInfinity.subtype).codRestrict _
+        fun k ↦ d.mem_compactSubgroupAtInfinity.2 fun w ↦ (φ.mapInfinitePoints_apply k w).symm ▸
           hφ w (Subgroup.mem_map_of_mem _ (d₁.mem_compactSubgroupAtInfinity.1 k.property w))
     have hι (k) : ((ι k : ∀ w, InfiniteLocalPoints K H w), (1 : FiniteAdelicPoints (𝓞 K) K H)) =
-        (mapInfinitePlaces φ k.val, BialgHom.mapDomain φ 1) :=
+        (φ.mapInfinitePoints k.val, BialgHom.mapDomain φ 1) :=
       Prod.ext (by simp [ι]) (map_one _).symm
     refine (hK.comp ι).map <|
-      (comapSmoothFunctions φ).toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ fun k g ↦ ?_
+      φ.comapSmoothFunctions.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ fun k g ↦ ?_
     simp only [MonoidHom.comp_apply, MonoidHom.inl_apply, Subgroup.subtype_apply, hι,
       AlgHom.toLinearMap_apply]
-    exact comapSmoothFunctions_rightTranslate φ (k.val, 1) g
-  · rw [comapSmoothFunctions_def]
+    exact φ.comapSmoothFunctions_rightTranslate (k.val, 1) g
+  · rw [BialgHom.comapSmoothFunctions_def]
     refine adelicSmoothFunctions.comap_mem_uniformModerateGrowth d.one_le_height ?_ ?_ hf
     · simp only [hmap]
       exact d.hasModerateGrowth_height_mapDomain d₁ φ
@@ -356,7 +356,7 @@ infinite place `w`. Then the pullback to `G'(𝔸_K)` of a function in `𝒯([G]
 `exists_forall_le_compactSubgroup` there are such subgroups `K_w` for all given `K'_w`. -/
 theorem comapSmoothFunctions_mem_uniformModerateGrowth
     (hφ : ∀ w, (d₁.compactSubgroup w).map (BialgHom.mapDomain φ) ≤ d.compactSubgroup w)
-    (hf : f ∈ d.uniformModerateGrowth) : comapSmoothFunctions φ f ∈ d₁.uniformModerateGrowth :=
+    (hf : f ∈ d.uniformModerateGrowth) : φ.comapSmoothFunctions f ∈ d₁.uniformModerateGrowth :=
   comapSmoothFunctions_mem_uniformModerateGrowth_of_forall_diagonal_mem hφ
     (fun _ ↦ infinitePlacesFiniteContinuousMulEquiv_diagonal_mem _)
     (mem_uniformModerateGrowth.1 hf).1 (mem_uniformModerateGrowth.1 hf).2
