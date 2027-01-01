@@ -279,17 +279,20 @@ theorem abs_eval_le_lebesgueConstant_mul_sum_abs_eval (hv : InjOn v s) (hab : a 
 
 /-! ### Lebesgue's inequality -/
 
-/-- Interpolation at nodes of `[a, b]` has norm at most the Lebesgue constant as an operator on
-`C(Set.Icc a b, ℝ)`: the interpolating polynomial `I g` of `g` satisfies `‖I g‖ ≤ Λ ‖g‖`. -/
-theorem norm_interpolate_toContinuousMapOn_le {v : ι → Icc a b} (g : C(Icc a b, ℝ)) :
-    ‖(Lagrange.interpolate s (fun i ↦ (v i : ℝ)) (fun i ↦ g (v i))).toContinuousMapOn
-        (Icc a b)‖ ≤ lebesgueConstant a b s (fun i ↦ (v i : ℝ)) * ‖g‖ := by
+/-- Interpolation at nodes `v i`, `i ∈ s`, of `[a, b]` has norm at most the Lebesgue constant as an
+operator on `C(Set.Icc a b, ℝ)`: the interpolating polynomial `I g` of `g` satisfies
+`‖I g‖ ≤ Λ ‖g‖`. Labels outside `s` may name points outside `[a, b]`. -/
+theorem norm_interpolate_toContinuousMapOn_le (hmem : ∀ i ∈ s, v i ∈ Icc a b) (g : C(Icc a b, ℝ))
+    {r : ι → ℝ} (hr : ∀ i (hi : i ∈ s), r i = g ⟨v i, hmem i hi⟩) :
+    ‖(Lagrange.interpolate s v r).toContinuousMapOn (Icc a b)‖ ≤
+      lebesgueConstant a b s v * ‖g‖ := by
   refine (ContinuousMap.norm_le _ (mul_nonneg lebesgueConstant_nonneg (norm_nonneg g))).mpr
     fun x ↦ ?_
   rw [toContinuousMapOn_apply, Real.norm_eq_abs]
-  refine (abs_eval_interpolate_le (fun i _ ↦ ?_) x).trans
+  refine (abs_eval_interpolate_le (fun i hi ↦ ?_) x).trans
     (mul_le_mul_of_nonneg_right (lebesgueFunction_le_lebesgueConstant x.property) (norm_nonneg g))
-  simpa [Real.norm_eq_abs] using g.norm_coe_le_norm (v i)
+  rw [hr i hi]
+  exact g.norm_coe_le_norm _
 
 /-- Interpolation of `f` at the distinct nodes `v i`, `i ∈ s`, of `[a, b]` is within the factor
 `1 + Λ` of the distance from `f` to any polynomial `q` of degree less than `#s`. Labels outside `s`
@@ -300,25 +303,20 @@ theorem norm_sub_interpolate_le_mul_norm_sub (hv : InjOn v s) (hmem : ∀ i ∈ 
     ‖f - (Lagrange.interpolate s v r).toContinuousMapOn (Icc a b)‖ ≤
       (1 + lebesgueConstant a b s v) * ‖f - q.toContinuousMapOn (Icc a b)‖ := by
   set g := f - q.toContinuousMapOn (Icc a b) with hg
-  have hgx (x : Icc a b) : g x = f x - q.eval (x : ℝ) := by simp [hg]
   -- Interpolation reproduces `q`, so the interpolant of `f` is that of `g` plus `q`.
   have hI : Lagrange.interpolate s v r =
       Lagrange.interpolate s v (r - fun i ↦ q.eval (v i)) + q := by
     rw [map_sub, ← Lagrange.eq_interpolate hv hq, sub_add_cancel]
-  refine (ContinuousMap.norm_le _ (mul_nonneg (add_nonneg zero_le_one lebesgueConstant_nonneg)
-    (norm_nonneg g))).mpr fun x ↦ ?_
-  have hx : (f - (Lagrange.interpolate s v r).toContinuousMapOn (Icc a b)) x =
-      g x - (Lagrange.interpolate s v (r - fun i ↦ q.eval (v i))).eval (x : ℝ) := by
-    rw [hI, hgx, sub_apply, toContinuousMapOn_apply, toContinuousMap_apply, eval_add]
+  have hsub : f - (Lagrange.interpolate s v r).toContinuousMapOn (Icc a b) =
+      g - (Lagrange.interpolate s v (r - fun i ↦ q.eval (v i))).toContinuousMapOn (Icc a b) := by
+    ext x
+    rw [hI]
+    simp only [hg, sub_apply, toContinuousMapOn_apply, toContinuousMap_apply, eval_add]
     ring
-  have hIg : |(Lagrange.interpolate s v (r - fun i ↦ q.eval (v i))).eval (x : ℝ)| ≤
-      lebesgueConstant a b s v * ‖g‖ := by
-    refine (abs_eval_interpolate_le (fun i hi ↦ ?_) _).trans
-      (mul_le_mul_of_nonneg_right (lebesgueFunction_le_lebesgueConstant x.property) (norm_nonneg g))
-    rw [Pi.sub_apply, hr i hi, ← hgx ⟨v i, hmem i hi⟩]
-    exact g.norm_coe_le_norm _
-  rw [hx, add_mul, one_mul]
-  exact (norm_sub_le _ _).trans (add_le_add (g.norm_coe_le_norm x) hIg)
+  have hIg := norm_interpolate_toContinuousMapOn_le hmem g (r := r - fun i ↦ q.eval (v i))
+    fun i hi ↦ by simp [hg, hr i hi]
+  rw [hsub, add_mul, one_mul]
+  exact (norm_sub_le _ _).trans (add_le_add_right hIg _)
 
 /-- **Lebesgue's inequality.** If `p` is the interpolating polynomial of `f ∈ C(Set.Icc a b, ℝ)`
 at distinct nodes `v i`, `i ∈ s`, of `[a, b]`, and there are more than `n` nodes, then
@@ -420,7 +418,8 @@ theorem norm_interpolate_le_and_exists_eq (s : Finset ι) (v : ι → Icc a b) :
     ∃ f : C(Icc a b, ℝ), ‖f‖ ≤ 1 ∧
       ‖(Lagrange.interpolate s (fun i ↦ (v i : ℝ)) (fun i ↦ f (v i))).toContinuousMapOn
           (Icc a b)‖ = lebesgueConstant a b s (fun i ↦ (v i : ℝ)) := by
-  refine ⟨fun f ↦ norm_interpolate_toContinuousMapOn_le f, ?_⟩
+  refine ⟨fun f ↦ norm_interpolate_toContinuousMapOn_le (fun i _ ↦ (v i).property) f
+    fun _ _ ↦ rfl, ?_⟩
   rcases s.eq_empty_or_nonempty with rfl | ⟨i₀, -⟩
   · exact ⟨0, by simp, by rw [lebesgueConstant_empty, norm_eq_zero]; ext; simp⟩
   -- A node lies in `[a, b]`, so the Lebesgue function attains `Λ` at some `x ∈ [a, b]`.
@@ -428,7 +427,7 @@ theorem norm_interpolate_le_and_exists_eq (s : Finset ι) (v : ι → Icc a b) :
     (v := fun i ↦ (v i : ℝ)) (nonempty_Icc.1 ⟨_, (v i₀).property⟩)
   set f := signFunction s v x
   refine ⟨f, norm_signFunction_le s v x, le_antisymm ?_ ?_⟩
-  · exact (norm_interpolate_toContinuousMapOn_le f).trans
+  · exact (norm_interpolate_toContinuousMapOn_le (fun i _ ↦ (v i).property) f fun _ _ ↦ rfl).trans
       (mul_le_of_le_one_right lebesgueConstant_nonneg (norm_signFunction_le s v x))
   -- At `x` the interpolant of the signs is `∑ᵢ |ℓᵢ(x)| = Λ`.
   have heval : (Lagrange.interpolate s (fun i ↦ (v i : ℝ)) (fun i ↦ f (v i))).eval x =
