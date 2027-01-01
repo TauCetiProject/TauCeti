@@ -87,8 +87,7 @@ def ofFramed (ρ : Γ →ₜ* GL n A) : ContinuousRep Γ A (n → A) where
   continuous_action := by
     refine (TauCeti.ModuleTopology.continuous_linearMap_apply_iff_continuous_toMatrix
       (Pi.basisFun A n) (Pi.basisFun A n) _).2 ?_
-    simp only [LinearMap.toMatrix_eq_toMatrix', Representation.ofGL_apply, Matrix.toLin'_apply',
-      Matrix.toMatrix'_mulVecLin]
+    simp only [LinearMap.toMatrix_eq_toMatrix', Representation.toMatrix'_ofGL_apply]
     exact Units.continuous_val.comp ρ.continuous
 
 @[simp]
@@ -109,8 +108,8 @@ theorem toRepresentation_ofFramed (ρ : Γ →ₜ* GL n A) :
 /-- The matrix of `ofFramed ρ g` in the standard basis is `ρ g`. -/
 theorem toMatrix_ofFramed_apply (ρ : Γ →ₜ* GL n A) (g : Γ) :
     LinearMap.toMatrix (Pi.basisFun A n) (Pi.basisFun A n) (ofFramed ρ g) = ρ g := by
-  rw [LinearMap.toMatrix_eq_toMatrix', ofFramed_apply_eq_toLin', Matrix.toLin'_apply',
-    Matrix.toMatrix'_mulVecLin]
+  rw [LinearMap.toMatrix_eq_toMatrix', ← coe_toRepresentation, toRepresentation_ofFramed,
+    Representation.toMatrix'_ofGL_apply, MonoidHom.coe_ofClass]
 
 end ofFramed
 

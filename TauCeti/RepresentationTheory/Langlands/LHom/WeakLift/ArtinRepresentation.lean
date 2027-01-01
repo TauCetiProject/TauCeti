@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ArtinRepresentation.LocalPolynomial.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Character.Basic
+public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Framed
 public import TauCeti.RepresentationTheory.Langlands.LHom.WeakLift.Basic
 public import TauCeti.RepresentationTheory.Langlands.NormalizedBorelInduction
 public import TauCeti.RepresentationTheory.OfGL
@@ -17,7 +18,6 @@ import TauCeti.NumberTheory.ArtinRepresentation.LocalPolynomial.Unramified
 import TauCeti.NumberTheory.ArtinRepresentation.Semisimple
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.GaloisCharacter.FiniteOrder
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.PrimeDensity
-import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Framed
 import TauCeti.RepresentationTheory.Irreducible.Absolute.OfGL
 import TauCeti.RepresentationTheory.Langlands.LHom.HeckeCharacterLift
 import TauCeti.RepresentationTheory.Langlands.LHom.Profinite
@@ -27,14 +27,14 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 # Weak lifts along Artin representations
 
 Let `F` be a number field with absolute Galois group `G_F`, and let `r : G_F → GL_m(ℂ)` be a
-continuous homomorphism, for example the matrices of an Artin representation `ρ` in a basis. It
-defines an L-homomorphism from the L-group of `GL_n` to that of `GL_m`
-(`TauCeti.Langlands.LHom.ofContinuousMonoidHom`), and for `n = 0` this is the L-homomorphism of `r`
-from the L-group of the trivial group. A weak lift along it is a representation `P` of `GL_m(𝔸ᶠ)`
-whose Satake parameter is the class of `r(Fr_v)` at almost all places `v`, where `Fr_v` is an
-arithmetic Frobenius element. Functoriality for the trivial group and `GL_m` predicts that there is
-an automorphic such `P`. This file describes the representations `P` and `r` that are related in
-this way.
+continuous homomorphism, for example the frame `TauCeti.ContinuousRep.frame` of an Artin
+representation `ρ` in a basis, which consists of the matrices of `ρ`. It defines an L-homomorphism
+from the L-group of `GL_n` to that of `GL_m` (`TauCeti.Langlands.LHom.ofContinuousMonoidHom`), and
+for `n = 0` this is the L-homomorphism of `r` from the L-group of the trivial group. A weak lift
+along it is a representation `P` of `GL_m(𝔸ᶠ)` whose Satake parameter is the class of `r(Fr_v)` at
+almost all places `v`, where `Fr_v` is an arithmetic Frobenius element. Functoriality for the
+trivial group and `GL_m` predicts that there is an automorphic such `P`. This file describes the
+representations `P` and `r` that are related in this way.
 
 * **Euler factors.** `P` is a weak lift exactly if, at almost all `v`, it has a Satake parameter `t`
   such that `det(1 - T t)` is the local polynomial of `ρ` at `v`. Equivalently, the characteristic
@@ -93,51 +93,58 @@ variable {F : Type*} [Field F] [NumberField F] {V V' : Type*} [AddCommGroup V] [
   {ρ : ArtinRep F U} {τ : ArtinRep F U'} {b : Module.Basis (Fin m) ℂ U}
   {b' : Module.Basis (Fin m) ℂ U'}
 
-/-- **Weak lifts along an Artin representation and arithmetic Frobenius elements.** Let `r` give the
-matrices of the Artin representation `ρ` in a basis. If `π` has Satake parameters at almost all
-places, then `P` is a weak lift of `π` along `r` exactly if, at almost all places `v`, it has a
-Satake parameter whose characteristic polynomial is that of the arithmetic Frobenius elements above
-`v` in `ρ`. -/
-theorem isWeakLift_artinRep_iff_charpoly_eq
-    (hr : ∀ σ, (r σ).val = LinearMap.toMatrix b b (ρ.toRepresentation σ)) :
-    (ofContinuousMonoidHom n r).IsWeakLift (fun v ↦ GaloisRep.frobeniusSet {v}) π P ↔
+-- A frame is defined for the module topology, and the norm topology of `U` is the module topology.
+attribute [local instance] isModuleTopologyOfFiniteDimensional
+
+/-- **Weak lifts along an Artin representation and arithmetic Frobenius elements.** If `π` has
+Satake parameters at almost all places, then `P` is a weak lift of `π` along the frame of the Artin
+representation `ρ` in a basis exactly if, at almost all places `v`, it has a Satake parameter whose
+characteristic polynomial is that of the arithmetic Frobenius elements above `v` in `ρ`. -/
+theorem isWeakLift_artinRep_iff_charpoly_eq :
+    (ofContinuousMonoidHom n (ContinuousRep.frame b ρ.toContinuousRep)).IsWeakLift
+        (fun v ↦ GaloisRep.frobeniusSet {v}) π P ↔
       (∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t) ∧
         ∀ᶠ v in cofinite, ∃ t, P.HasSatakeParameterAt v t ∧
           ∀ σ ∈ GaloisRep.frobeniusSet {v},
             t.val.charpoly = (ρ.toRepresentation σ).charpoly := by
+  have hr (σ) : (ContinuousRep.frame b ρ.toContinuousRep σ).val =
+      LinearMap.toMatrix b b (ρ.toRepresentation σ) := by
+    rw [ContinuousRep.coe_frame_apply, ← ContinuousRep.coe_toRepresentation,
+      ArtinRep.toRepresentation_toContinuousRep]
   have hss := isAdmissible_ofContinuousMonoidHom_iff.1 <|
-    isAdmissible_of_compactSpace (ofContinuousMonoidHom n r)
+    isAdmissible_of_compactSpace
+      (ofContinuousMonoidHom n (ContinuousRep.frame b ρ.toContinuousRep))
   rw [isWeakLift_ofContinuousMonoidHom_iff]
   refine and_congr_right fun _ ↦ eventually_congr <| .of_forall fun v ↦ ?_
   simp only [← LinearMap.charpoly_toMatrix _ b, ← hr]
   obtain ⟨σ₀, hσ₀⟩ := GaloisRep.exists_mem_frobeniusSet_singleton v
-  exact ⟨fun h ↦ ⟨r σ₀, h σ₀ hσ₀, fun σ hσ ↦
+  exact ⟨fun h ↦ ⟨_, h σ₀ hσ₀, fun σ hσ ↦
     charpoly_eq_of_isConj <| IsConj.units_val_iff.2 <| (h σ hσ).isConj (h σ₀ hσ₀)⟩,
     fun ⟨t, ht, h⟩ σ hσ ↦ ht.congr_charpoly (hss σ) (h σ hσ)⟩
 
 /-- **Weak lifts along an Artin representation and geometric Frobenius elements.** In
 `isWeakLift_artinRep_iff_charpoly_eq` one can replace the arithmetic Frobenius elements `σ` in `ρ`
 by the geometric Frobenius elements `σ⁻¹` in the contragredient of `ρ`. -/
-theorem isWeakLift_artinRep_iff_charpoly_eq_dual
-    (hr : ∀ σ, (r σ).val = LinearMap.toMatrix b b (ρ.toRepresentation σ)) :
-    (ofContinuousMonoidHom n r).IsWeakLift (fun v ↦ GaloisRep.frobeniusSet {v}) π P ↔
+theorem isWeakLift_artinRep_iff_charpoly_eq_dual :
+    (ofContinuousMonoidHom n (ContinuousRep.frame b ρ.toContinuousRep)).IsWeakLift
+        (fun v ↦ GaloisRep.frobeniusSet {v}) π P ↔
       (∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t) ∧
         ∀ᶠ v in cofinite, ∃ t, P.HasSatakeParameterAt v t ∧
           ∀ σ ∈ GaloisRep.frobeniusSet {v},
             t.val.charpoly = (ρ.toRepresentation.dual σ⁻¹).charpoly := by
-  simp only [isWeakLift_artinRep_iff_charpoly_eq hr, Representation.charpoly_dual_apply, inv_inv]
+  simp only [isWeakLift_artinRep_iff_charpoly_eq, Representation.charpoly_dual_apply, inv_inv]
 
-/-- **Weak lifts along an Artin representation and Euler factors.** Let `r` give the matrices of the
-Artin representation `ρ` in a basis. If `π` has Satake parameters at almost all places, then `P` is
-a weak lift of `π` along `r` exactly if, at almost all places `v`, it has a Satake parameter `t`
-such that `det(1 - T t)` is the local polynomial of `ρ` at `v`. -/
-theorem isWeakLift_artinRep_iff_charpolyRev_eq_localPolynomial
-    (hr : ∀ σ, (r σ).val = LinearMap.toMatrix b b (ρ.toRepresentation σ)) :
-    (ofContinuousMonoidHom n r).IsWeakLift (fun v ↦ GaloisRep.frobeniusSet {v}) π P ↔
+/-- **Weak lifts along an Artin representation and Euler factors.** If `π` has Satake parameters
+at almost all places, then `P` is a weak lift of `π` along the frame of the Artin representation `ρ`
+in a basis exactly if, at almost all places `v`, it has a Satake parameter `t` such that
+`det(1 - T t)` is the local polynomial of `ρ` at `v`. -/
+theorem isWeakLift_artinRep_iff_charpolyRev_eq_localPolynomial :
+    (ofContinuousMonoidHom n (ContinuousRep.frame b ρ.toContinuousRep)).IsWeakLift
+        (fun v ↦ GaloisRep.frobeniusSet {v}) π P ↔
       (∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t) ∧
         ∀ᶠ v in cofinite, ∃ t, P.HasSatakeParameterAt v t ∧
           t.val.charpolyRev = ρ.localPolynomial v := by
-  rw [isWeakLift_artinRep_iff_charpoly_eq hr]
+  rw [isWeakLift_artinRep_iff_charpoly_eq]
   refine and_congr_right fun _ ↦ eventually_congr ?_
   filter_upwards [ρ.eventually_isUnramifiedAt] with v hv
   refine exists_congr fun t ↦ and_congr_right fun _ ↦ ?_
@@ -149,17 +156,17 @@ theorem isWeakLift_artinRep_iff_charpolyRev_eq_localPolynomial
   obtain ⟨σ, hσ⟩ := GaloisRep.exists_mem_frobeniusSet_singleton v
   exact ⟨fun h ↦ (key σ hσ).1 (h σ hσ), fun h σ hσ ↦ (key σ hσ).2 h⟩
 
-/-- **A weak lift determines the Artin representation.** Let `r` and `r'` give the matrices of the
-Artin representations `ρ` and `τ` in bases. If `P` is a weak lift of `π` along `r`, then it is a
-weak lift of `π` along `r'` exactly if `ρ` and `τ` are equivalent. -/
+/-- **A weak lift determines the Artin representation.** If `P` is a weak lift of `π` along the
+frame of the Artin representation `ρ` in a basis, then it is a weak lift of `π` along the frame of
+the Artin representation `τ` in a basis exactly if `ρ` and `τ` are equivalent. -/
 theorem IsWeakLift.isWeakLift_iff_nonempty_equiv
-    (hr : ∀ σ, (r σ).val = LinearMap.toMatrix b b (ρ.toRepresentation σ))
-    (hr' : ∀ σ, (r' σ).val = LinearMap.toMatrix b' b' (τ.toRepresentation σ))
-    (h : (ofContinuousMonoidHom n r).IsWeakLift (fun v ↦ GaloisRep.frobeniusSet {v}) π P) :
-    (ofContinuousMonoidHom n r').IsWeakLift (fun v ↦ GaloisRep.frobeniusSet {v}) π P ↔
+    (h : (ofContinuousMonoidHom n (ContinuousRep.frame b ρ.toContinuousRep)).IsWeakLift
+      (fun v ↦ GaloisRep.frobeniusSet {v}) π P) :
+    (ofContinuousMonoidHom n (ContinuousRep.frame b' τ.toContinuousRep)).IsWeakLift
+        (fun v ↦ GaloisRep.frobeniusSet {v}) π P ↔
       Nonempty (ρ.toRepresentation.Equiv τ.toRepresentation) := by
-  obtain ⟨hπ, h⟩ := (isWeakLift_artinRep_iff_charpolyRev_eq_localPolynomial hr).1 h
-  rw [isWeakLift_artinRep_iff_charpolyRev_eq_localPolynomial hr', and_iff_right hπ,
+  obtain ⟨hπ, h⟩ := isWeakLift_artinRep_iff_charpolyRev_eq_localPolynomial.1 h
+  rw [isWeakLift_artinRep_iff_charpolyRev_eq_localPolynomial, and_iff_right hπ,
     ArtinRep.nonempty_equiv_iff_eventually_localPolynomial_eq]
   refine eventually_congr ?_
   filter_upwards [h] with v ⟨t, ht, hρ⟩
@@ -174,12 +181,13 @@ theorem IsWeakLift.isWeakLift_iff_exists_conj
     (h : (ofContinuousMonoidHom n r).IsWeakLift (fun v ↦ GaloisRep.frobeniusSet {v}) π P) :
     (ofContinuousMonoidHom n r').IsWeakLift (fun v ↦ GaloisRep.frobeniusSet {v}) π P ↔
       ∃ g : GL (Fin m) ℂ, ∀ σ, r' σ = g * r σ * g⁻¹ := by
-  have hmat (s : Field.absoluteGaloisGroup F →ₜ* GL (Fin m) ℂ) (σ) :
-      (s σ).val = LinearMap.toMatrix (Pi.basisFun ℂ (Fin m)) (Pi.basisFun ℂ (Fin m))
-        ((ArtinRep.ofContinuousRep (ContinuousRep.ofFramed s)).toRepresentation σ) := by
-    rw [ArtinRep.toRepresentation_ofContinuousRep, ContinuousRep.coe_toRepresentation,
-      ContinuousRep.toMatrix_ofFramed_apply]
-  rw [h.isWeakLift_iff_nonempty_equiv (hmat r) (hmat r'), ← ContinuousRep.nonempty_iso_ofFramed_iff]
+  have hframe (s : Field.absoluteGaloisGroup F →ₜ* GL (Fin m) ℂ) :
+      ContinuousRep.frame (Pi.basisFun ℂ (Fin m))
+        (ArtinRep.ofContinuousRep (ContinuousRep.ofFramed s)).toContinuousRep = s := by
+    rw [ArtinRep.toContinuousRep_ofContinuousRep, ContinuousRep.frame_pi_basisFun_ofFramed]
+  rw [← hframe r] at h
+  rw [← ContinuousRep.nonempty_iso_ofFramed_iff, ← hframe r', h.isWeakLift_iff_nonempty_equiv,
+    hframe r']
   simp only [ArtinRep.toRepresentation_ofContinuousRep]
   exact ⟨fun ⟨e⟩ ↦ ⟨.ofEquiv e⟩, fun ⟨e⟩ ↦ ⟨e.toRepresentationEquiv⟩⟩
 

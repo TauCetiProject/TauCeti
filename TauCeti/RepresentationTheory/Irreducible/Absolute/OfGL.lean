@@ -240,8 +240,7 @@ theorem HasInvariantLine.exists_isDiag_conj
   obtain ⟨c, hc⟩ := hvs ⟨_, W.apply_mem_toSubmodule x hv⟩
   obtain ⟨c', hc'⟩ := hvs' ⟨_, W'.apply_mem_toSubmodule x hv'⟩
   have hx : (ρ x).val = LinearMap.toMatrix e e (Representation.ofGL ρ x) := by
-    rw [Representation.ofGL_apply, LinearMap.toMatrix_eq_toMatrix', toLin'_apply',
-      toMatrix'_mulVecLin]
+    rw [LinearMap.toMatrix_eq_toMatrix', Representation.toMatrix'_ofGL_apply]
   rw [Units.val_mul, Units.val_mul, Units.inv_mk, hx,
     basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix,
     (b.toMatrix_eq_diagonal_iff b _ (![c, c'] ∘ i)).2 fun j ↦ ?_]
