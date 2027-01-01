@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.Norm.Double
-import TauCeti.Data.ENNReal.Ratio
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.Probability.RandomSums.Norm.Comparison
 import TauCeti.Probability.RandomSums.Norm.Index
 

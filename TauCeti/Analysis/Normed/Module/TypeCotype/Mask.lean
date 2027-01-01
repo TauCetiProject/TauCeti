@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Module.TypeCotype.ProductRandomization
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.MomentBound.Double
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.Data.ENNReal.Mul
-import TauCeti.Data.ENNReal.Ratio
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.Order.Fin.Embedding

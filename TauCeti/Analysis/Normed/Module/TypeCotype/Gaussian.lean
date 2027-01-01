@@ -11,7 +11,6 @@ import TauCeti.Analysis.Normed.Module.TypeCotype.Comparison
 import TauCeti.Analysis.Normed.Module.TypeCotype.Symmetric
 import TauCeti.Probability.Process.JohnNirenberg.UnitSum
 import TauCeti.Probability.RandomSums.Gaussian.Moments
-import TauCeti.Probability.RandomSums.Norm.Symmetric
 
 /-!
 # Logarithmic comparison of Gaussian and unit random sums
@@ -36,11 +35,11 @@ The first bound is the comparison for general symmetric laws
 bound `‖g‖ₚ ≤ √(p - 1)` for `p ≥ 2`.
 
 Without explicit constants the comparison needs only finite unit cotype at one finite exponent:
-
-* `TauCeti.TypeCotype.exists_lawNorm_le_mul_of_cot_lt_top_of_isStandardGaussianLaw` bounds Gaussian
-  sums by unit sums at every finite moment, uniformly in the number of summands;
-* `MeasureTheory.Measure.exists_lawNorm_le_mul_of_isStandardGaussianLaw` is the reverse bound at
-  moments at least one, which holds in every normed space.
+`TauCeti.TypeCotype.exists_lawNorm_le_mul_of_cot_lt_top_of_isStandardGaussianLaw` bounds Gaussian
+sums by unit sums at every finite moment, uniformly in the number of summands. The reverse bound at
+moments at least one holds in every normed space and is proved in
+`TauCeti.Probability.RandomSums.Norm.Symmetric`, as
+`MeasureTheory.Measure.exists_lawNorm_le_mul_of_isStandardGaussianLaw`.
 
 ## References
 

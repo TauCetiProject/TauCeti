@@ -35,6 +35,9 @@ gives comparisons with a separate weight for each coordinate:
   comparison of type and cotype constants for different symmetric coefficient laws.
   Below one, `MeasureTheory.Measure.eLpNorm_one_mul_lawNorm_le_mul_of_momentBound` uses a
   moment multiplier to pass through the first moment.
+* `MeasureTheory.Measure.exists_lawNorm_le_mul_of_isStandardGaussianLaw`: since the first absolute
+  moment of a standard Gaussian law is positive and finite, unit sums are at most a finite multiple
+  of Gaussian sums, uniformly over all finite tuples in every normed space.
 
 Splitting coefficient moduli at a nonnegative threshold also gives an upper comparison
 with an excess term (`MeasureTheory.Measure.lawNorm_le_add_excess`). It holds without a

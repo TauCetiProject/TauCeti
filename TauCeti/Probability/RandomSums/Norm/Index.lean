@@ -11,7 +11,9 @@ import TauCeti.MeasureTheory.Constructions.Pi
 /-!
 # Reindexing and zero padding of random sums
 
-Reindexing a finite tuple preserves its random norm for any coefficient law.
+Reindexing a finite tuple preserves its random norm for any coefficient law. Hence a comparison of
+random norms on tuples indexed by `Fin n` holds on tuples with any finite index type
+(`MeasureTheory.Measure.lawNorm_le_mul_of_forall_fin`).
 For probability laws, inserting zero coordinates also preserves the random norm,
 including at the essential supremum and when the law has no finite moments.
 These identities allow finite type and cotype tests to be transported between
