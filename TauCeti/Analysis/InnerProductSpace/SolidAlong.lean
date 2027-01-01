@@ -16,8 +16,11 @@ import TauCeti.Analysis.InnerProductSpace.UnitVector
 Let `c` be a point and `e` a unit vector of a real inner product space. A set `Y` is *solid along
 `e`*, with respect to `c`, if it contains the segment from each of its points to the projection of
 the point on the hyperplane through `c` orthogonal to `e`. So the coordinate `t = ⟪e, x - c⟫` of a
-point `x` of `Y` can be moved towards `0` without leaving `Y`. In `ℝⁿ`, a set which is solid along
-all the vectors of the standard basis, with respect to `0`, is a solid set for the product order.
+point `x` of `Y` can be moved towards `0` without leaving `Y`.
+
+In `ℝⁿ`, a solid set for the product order (`IsSolid`) is solid along all the vectors of the
+standard basis, with respect to `0`. The converse fails, because here a coordinate cannot change its
+sign: the interval `[0, 1)` in `ℝ` is solid along `1`, but it does not contain `-1/2`.
 
 ## Main declarations
 

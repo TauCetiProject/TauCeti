@@ -39,7 +39,7 @@ namespace TauCeti.Examples.GlobalPotential
 
 local notation "ℝ⁴" => EuclideanSpace ℝ (Fin 4)
 
-/-- The centre `a e_j` of one of the eight balls, or `-a e_j`, for the sign `s`. -/
+/-- The centre `s a e_j` of one of the eight balls, for `i = (j, s)` with the sign `s = ±1`. -/
 noncomputable def crossCenter (a : ℝ) (i : Fin 4 × ℤˣ) : ℝ⁴ :=
   EuclideanSpace.single i.1 ((i.2 : ℤ) * a : ℝ)
 

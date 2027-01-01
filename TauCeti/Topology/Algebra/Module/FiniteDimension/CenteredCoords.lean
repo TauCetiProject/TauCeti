@@ -53,7 +53,8 @@ theorem centeredCoords_symm_apply (b : Basis ι 𝕜 E) (c : E) (y : ι → 𝕜
   rw [centeredCoords_apply, add_sub_cancel_right, ← b.equivFun_apply, LinearEquiv.apply_symm_apply]
 
 /-- In the coordinates of the basis `b` centred at `c`, the map which applies `φ` to the coordinate
-`j` and fixes the others is a translation in the direction `b j`. -/
+`j` and fixes the others moves each point `x` along `b j` by `φ t - t`, where `t` is the coordinate
+`j` of `x - c`. -/
 theorem coordMap_centeredCoords_update [DecidableEq ι] (b : Basis ι 𝕜 E) (c : E) (j : ι)
     (φ : 𝕜 → 𝕜) (x : E) :
     (b.centeredCoords c).toOpenPartialHomeomorph.coordMap (update (fun _ => id) j φ) x =
