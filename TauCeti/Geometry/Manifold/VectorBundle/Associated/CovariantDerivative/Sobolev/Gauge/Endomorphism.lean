@@ -8,24 +8,26 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Action
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Gauge.Endomorphism
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.InfinitesimalAction
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.GaugeAction
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.Gauge.Action
 
 /-!
 # Smooth gauge transformations of a principal bundle as Sobolev gauge transformations
 
 Let `P → M` be a smooth principal `G`-bundle over a compact manifold and `F` a finite-dimensional
 smooth representation of `G`. A smooth gauge transformation `u` of `P` acts on the associated bundle
-`V = P ×_G F` by a smooth automorphism `ρ(u)` (`TauCeti.AssociatedBundle.gaugeAction`), and so gives
-a gauge transformation of `V` of every Sobolev class `H^r`, `dim M < 2 r`, a unit of the Banach
-algebra `H^r(End V)`. This is a group homomorphism (`TauCeti.AssociatedBundle.sobolevGaugeHom`).
+`V = P ×_G F` by a smooth automorphism `ρ(u)` (`TauCeti.AssociatedBundle.gaugeEndomorphism`), and so
+gives a gauge transformation of `V` of every Sobolev class `H^r`, `dim M < 2 r`, a unit of the
+Banach algebra `H^r(End V)`. This is a group homomorphism
+(`TauCeti.AssociatedBundle.sobolevGaugeHom`).
 
 It is compatible with the actions on connections. The smooth gauge group acts on connection forms by
 `u • Θ' = (Φ_{u⁻¹})^* Θ'`, for a matrix group `u Θ' u⁻¹ - (du) u⁻¹`. For a smooth reference
 connection form `Θ`, the covariant derivative induced by `Θ'` on `V` is `∇^Θ + a`, where `a` is the
 infinitesimal action of `Θ' - Θ`, and the Sobolev gauge transform of `a` by `ρ(u)` is the
 corresponding one-form of `u • Θ'`
-(`TauCeti.AssociatedBundle.sobolevGaugeTransform_sobolevGaugeHom`).
+(`TauCeti.AssociatedBundle.covariantDerivativeSobolevGaugeTransform_sobolevGaugeHom`).
 
 On one-forms of class `H^s` with values in the adjoint bundle, the action of the smooth gauge group
 is `TauCeti.AssociatedBundle.sobolevGaugeTransform`, and that of the group of gauge functions
@@ -35,14 +37,13 @@ group which acts consists of all gauge transformations of `V` of class `H^r`.
 
 ## Main definitions
 
-* `TauCeti.AssociatedBundle.gaugeEndomorphism`: the action of `u` as a smooth endomorphism field.
 * `TauCeti.AssociatedBundle.sobolevGaugeHom`: smooth gauge transformations as `H^r` gauge
   transformations of the associated bundle.
 
 ## Main results
 
-* `TauCeti.AssociatedBundle.sobolevGaugeTransform_sobolevGaugeHom`: compatibility of the smooth and
-  the Sobolev gauge actions on connections.
+* `TauCeti.AssociatedBundle.covariantDerivativeSobolevGaugeTransform_sobolevGaugeHom`: compatibility
+  of the smooth and the Sobolev gauge actions on connections.
 
 ## References
 
@@ -64,49 +65,8 @@ namespace TauCeti.AssociatedBundle
 open Lie
 
 -- Instance search exceeds its limits on the model fibre of the `End V`-valued one-forms.
-attribute [local instance 10000] CovariantDerivative.instNormedAddCommGroupOneForm
-  CovariantDerivative.instNormedSpaceOneForm
-
-section GaugeEndomorphism
-
-variable {B G F : Type*}
-  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
-  [TopologicalSpace B] [ChartedSpace HB B]
-  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
-  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
-  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
-  [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [DistribMulAction G F] [SMulCommClass G ℝ F] [ContinuousSMul G F]
-  [ContMDiffSMul IG 𝓘(ℝ, F) ∞ G F]
-
-variable (F) in
-/-- The action `ρ(u)` of a smooth gauge transformation `u` of `P` on the associated bundle
-`P ×_G F`, as a smooth endomorphism field. -/
-def gaugeEndomorphism (u : gaugeGroup G P IB IG) :
-    Cₛ^∞⟮IB; F →L[ℝ] F,
-      fun x : B ↦ AssociatedBundle G P F x →L[ℝ] AssociatedBundle G P F x⟯ :=
-  ⟨fun x ↦ (gaugeAction ℝ F x u : AssociatedBundle G P F x →L[ℝ] AssociatedBundle G P F x),
-    contMDiff_gaugeAction (n := ⊤) u⟩
-
-@[simp]
-theorem gaugeEndomorphism_apply (u : gaugeGroup G P IB IG) (x : B) :
-    gaugeEndomorphism F u x = (gaugeAction ℝ F x u : _ →L[ℝ] _) :=
-  (rfl)
-
-theorem gaugeEndomorphism_one : gaugeEndomorphism F (1 : gaugeGroup G P IB IG) =
-    ContMDiffSection.clmId IB F ∞ (AssociatedBundle G P F) := by
-  ext x v
-  simp
-
-theorem gaugeEndomorphism_mul (u v : gaugeGroup G P IB IG) :
-    gaugeEndomorphism F (u * v) = (gaugeEndomorphism F u).clmComp (gaugeEndomorphism F v) := by
-  ext x w
-  simp
-
-end GaugeEndomorphism
+attribute [local instance 10000] instNormedAddCommGroupEndOneForm
+  instNormedSpaceEndOneForm
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
@@ -133,8 +93,8 @@ def sobolevGaugeHom : gaugeGroup G P 𝓘(ℝ, E) IG →* (SobolevEndomorphismFi
   toFun u := unitOfContMDiffSection C hr (gaugeEndomorphism F u) (gaugeEndomorphism F u⁻¹)
     (by rw [← gaugeEndomorphism_mul, mul_inv_cancel, gaugeEndomorphism_one])
     (by rw [← gaugeEndomorphism_mul, inv_mul_cancel, gaugeEndomorphism_one])
-  map_one' := Units.ext (by simp [gaugeEndomorphism_one])
-  map_mul' u v := Units.ext (by simp [gaugeEndomorphism_mul])
+  map_one' := Units.ext (by simp)
+  map_mul' u v := Units.ext (by simp)
 
 theorem sobolevGaugeHom_apply (u : gaugeGroup G P 𝓘(ℝ, E) IG) :
     sobolevGaugeHom C hr u =
@@ -149,31 +109,23 @@ theorem val_sobolevGaugeHom (u : gaugeGroup G P 𝓘(ℝ, E) IG) :
       ofContMDiffSection C hr (gaugeEndomorphism F u) := by
   rw [sobolevGaugeHom_apply, val_unitOfContMDiffSection]
 
+@[simp]
+theorem val_inv_sobolevGaugeHom (u : gaugeGroup G P 𝓘(ℝ, E) IG) :
+    (↑(sobolevGaugeHom C hr u)⁻¹ : SobolevEndomorphismField C hr) =
+      ofContMDiffSection C hr (gaugeEndomorphism F u⁻¹) := by
+  rw [sobolevGaugeHom_apply, val_inv_unitOfContMDiffSection]
+
 section Connection
 
 variable [FiniteDimensional ℝ EG] [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, E) IG]
   {Θ Θ' : SmoothForm (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P) EG 1}
-
-omit [FiniteDimensional ℝ E] [T2Space M] [CompactSpace M] [MeasurableSpace E] [BorelSpace E] in
-/-- The difference of the covariant derivatives induced by two connection forms is the infinitesimal
-action of the difference of the forms. -/
-private theorem difference_covariantDerivative (hΘ : IsConnectionForm Θ)
-    (hΘ' : IsConnectionForm Θ') (x : M) (v : AssociatedBundle G P F x)
-    (X : TangentSpace 𝓘(ℝ, E) x) :
-    (covariantDerivative (F := F) Θ').difference (covariantDerivative Θ) x v X =
-      infinitesimalAction 𝓘(ℝ, E) IG P F x (adjointBundleForm 𝓘(ℝ, E) (Θ' - Θ) x ![X]) v := by
-  have hσ := mdifferentiableAt_extend 𝓘(ℝ, E) F v
-  have h := (covariantDerivative (F := F) Θ').difference_apply (covariantDerivative Θ) hσ
-  have h' := covariantDerivative_apply_eq_add_infinitesimalAction hΘ hΘ' hσ X
-  rw [FiberBundle.extend_apply_self] at h h'
-  rw [h, sub_apply, h', add_sub_cancel_left]
 
 /-- **Compatibility of the smooth and the Sobolev gauge actions.** Let `Θ` and `Θ'` be connection
 forms on `P` and `u` a smooth gauge transformation. Let `a` and `b` be the one-forms with values in
 the endomorphisms of `P ×_G F` given by the infinitesimal actions of `Θ' - Θ` and of
 `u • Θ' - Θ`. Then the Sobolev gauge transform of `a` by `ρ(u)`, for the reference connection
 induced by `Θ`, is `b`. -/
-theorem sobolevGaugeTransform_sobolevGaugeHom
+theorem covariantDerivativeSobolevGaugeTransform_sobolevGaugeHom
     (D : SquareChartPartition κ 𝓘(ℝ, E) ((E →L[ℝ] F →L[ℝ] F) →L[ℝ] ℝ)
       fun x : M ↦ (TangentSpace 𝓘(ℝ, E) x →L[ℝ] AssociatedBundle G P F x →L[ℝ]
         AssociatedBundle G P F x) →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)

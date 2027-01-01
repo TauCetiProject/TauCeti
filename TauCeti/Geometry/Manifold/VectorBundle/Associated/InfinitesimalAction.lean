@@ -42,6 +42,8 @@ where the tensorial form `A' - A` is read as a one-form with values in `ad P`
   `ad P` on itself is the bracket.
 * `TauCeti.AssociatedBundle.covariantDerivative_apply_eq_add_infinitesimalAction`: the difference of
   the covariant derivatives induced by two connection forms.
+* `TauCeti.AssociatedBundle.difference_covariantDerivative`: the same statement for
+  `CovariantDerivative.difference`.
 
 ## References
 
@@ -188,6 +190,19 @@ theorem covariantDerivative_apply_eq_add_infinitesimalAction
   -- What remains is `X + (f A') y = X + (f A) y + (f (A' - A)) y` for the linear map `f`.
   rw [fundamentalLinearMap_mpullback_sub, LinearMap.sub_apply]
   abel
+
+/-- The difference `∇^{A'} - ∇^A` of the covariant derivatives induced by two connection forms, as a
+one-form with values in the endomorphisms of `P ×_G F`, is the infinitesimal action of `A' - A`. -/
+theorem difference_covariantDerivative [ContMDiffVectorBundle 1 F (AssociatedBundle G P F) IB]
+    {A A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    (hA : PrincipalBundle.IsConnectionForm A) (hA' : PrincipalBundle.IsConnectionForm A') (x : B)
+    (w : AssociatedBundle G P F x) (v : TangentSpace IB x) :
+    (covariantDerivative (F := F) A').difference (covariantDerivative A) x w v =
+      infinitesimalAction IB IG P F x (PrincipalBundle.adjointBundleForm IB (A' - A) x ![v]) w := by
+  rw [CovariantDerivative.difference_apply_eq_extend, sub_apply,
+    covariantDerivative_apply_eq_add_infinitesimalAction hA hA'
+      (FiberBundle.mdifferentiableAt_extend IB F w), FiberBundle.extend_apply_self,
+    add_sub_cancel_left]
 
 end AssociatedBundle
 
