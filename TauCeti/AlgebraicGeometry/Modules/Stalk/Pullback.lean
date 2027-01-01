@@ -7,7 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FiniteLocallyFree
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Flat
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 
@@ -69,7 +70,10 @@ theorem finrank_stalk_pullback (x : X)
       Module.finrank (Y.presheaf.stalk (f x)) (M.presheaf.stalk (f x)) := by
   have : Nontrivial ↑(TopCat.Presheaf.stalk X.sheaf.obj x) :=
     inferInstanceAs (Nontrivial (X.presheaf.stalk x))
+  have : Nontrivial ↑(TopCat.Presheaf.stalk Y.sheaf.obj (f x)) :=
+    inferInstanceAs (Nontrivial (Y.presheaf.stalk (f x)))
   -- The module structure in `hM` is that of the stalk of the underlying presheaf of modules.
-  exact @TauCeti.SheafOfModules.finrank_stalk_pullback _ _ _ _ _ f.toRingCatSheafHom M x _ hM
+  exact (pullbackStalkEquiv f.toRingCatSheafHom M x).finrank_eq.symm.trans
+    (@Module.finrank_baseChange _ _ _ _ _ _ _ _ _ hM (stalkAlgebra f.toRingCatSheafHom x))
 
 end AlgebraicGeometry.Scheme.Modules

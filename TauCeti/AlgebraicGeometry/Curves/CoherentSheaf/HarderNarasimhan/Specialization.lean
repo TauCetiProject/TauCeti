@@ -26,8 +26,8 @@ a coherent sheaf on `X`. Every fibre `E_s` has a Harder–Narasimhan type
 If `f` is proper and flat and `E` is flat over `S`, then the total class of this type, that is, the
 rank and degree of `E_s`, is locally constant in `s`. The type itself is not.
 
-Let now `S` be the spectrum of a discrete valuation ring `R`, or more generally of a Dedekind domain
-with finitely many primes, with generic point `η`, and let `f` be proper and flat. This file proves
+Let now `S` be the spectrum of a Dedekind domain `R`, for instance a discrete valuation ring, with
+generic point `η`, and let `f` be proper and flat. This file proves
 that the Harder–Narasimhan polygon of a flat family `E` can only rise under specialization: the
 polygon of `E_η` lies on or below that of `E_s` for each point `s`
 (`TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.polygon_fiberHNType_genericPoint_le`). In
@@ -127,19 +127,16 @@ theorem isLocallyConstant_total_fiberHNType [IsLocallyNoetherian S] [IsProper f]
 
 end FiberType
 
-/-! ### Specialization over a Dedekind domain with finitely many primes
-
-In this section `R` is a Dedekind domain with finitely many primes, for instance a discrete
-valuation ring. So the generic fibre of a scheme over `R` is open. -/
+/-! ### Specialization over a Dedekind domain -/
 
 section Specialization
 
-variable {R : Type u} [CommRing R] [IsDedekindDomain R] [Finite (PrimeSpectrum R)]
+variable {R : Type u} [CommRing R] [IsDedekindDomain R]
   {X : Scheme.{u}} [IsLocallyNoetherian X] (f : X ⟶ Spec (.of R)) [IsProper f] [Flat f]
   [∀ s, letI := f.fiberOverSpecResidueField s
     (f.fiber s).IsCurveOver ((Spec (.of R)).residueField s)]
 
-omit [Finite (PrimeSpectrum R)] [IsLocallyNoetherian X] in
+omit [IsLocallyNoetherian X] in
 variable {f} in
 /-- All fibres of a flat family over a Dedekind domain have the same class. -/
 private lemma curveSheafClass_pullback_fiberι_eq {E : FinitelyPresentedSheaf X}
@@ -153,9 +150,9 @@ private lemma curveSheafClass_pullback_fiberι_eq {E : FinitelyPresentedSheaf X}
 
 omit [IsLocallyNoetherian X] in
 /-- **Specialization of quotients.** Let `X` be a proper flat family of curves over a Dedekind
-domain `R` with finitely many primes and `E` a coherent sheaf on `X`. For every coherent quotient
-`Q` of the generic fibre of `E` and every point `s`, the fibre `E_s` has a coherent quotient of the
-same rank and degree as `Q`. Here `E` need not be flat over the base. -/
+domain `R` and `E` a coherent sheaf on `X`. For every coherent quotient `Q` of the generic fibre of
+`E` and every point `s`, the fibre `E_s` has a coherent quotient of the same rank and degree as `Q`.
+Here `E` need not be flat over the base. -/
 theorem exists_epi_pullback_fiberι_curveSheafClass_eq (E : FinitelyPresentedSheaf X)
     {Q : FinitelyPresentedSheaf (f.fiber (genericPoint (Spec (.of R))))}
     (q : (pullback (f.fiberι (genericPoint (Spec (.of R))))).obj E ⟶ Q) [Epi q]
@@ -166,26 +163,25 @@ theorem exists_epi_pullback_fiberι_curveSheafClass_eq (E : FinitelyPresentedShe
         curveSheafClass ((Spec (.of R)).residueField (genericPoint (Spec (.of R)))) Q := by
   let _ := fun s ↦ f.fiberOverSpecResidueField s
   have := LocallyOfFiniteType.isLocallyNoetherian f
-  let q' : (Scheme.Modules.pullback (f.fiberι _)).obj ((toModules X).obj E) ⟶ (toModules _).obj Q :=
-    (toModules _).map q
-  have : Epi q' := inferInstanceAs (Epi ((toModules _).map q))
-  obtain ⟨G₀, _, p, _, e, hG₀, -⟩ :=
-    Scheme.Modules.exists_epi_isFlatOver_pullback_fiberι_iso f q'
+  obtain ⟨G₀, _, p, _, e, hG₀, -⟩ := Scheme.Modules.exists_epi_isFlatOver_pullback_fiberι_iso f
+    (eqToHom (toModules_obj_pullback_obj _ E).symm ≫ (toModules _).map q)
+  -- The module underlying `F` is `G₀`, by the definition of the full subcategory.
   let F : FinitelyPresentedSheaf X := ⟨G₀, ‹_›⟩
-  let p' : E ⟶ F := ObjectProperty.homMk p
-  have : Epi p' := (toModules X).epi_of_epi_map ‹Epi p›
+  obtain ⟨p', hp'⟩ := (toModules X).map_surjective (X := E) (Y := F) p
+  have : Epi p' := (toModules X).epi_of_epi_map (hp' ▸ ‹Epi p›)
   refine ⟨(pullback (f.fiberι s)).obj F, (pullback (f.fiberι s)).map p', inferInstance, ?_⟩
   rw [curveSheafClass_pullback_fiberι_eq (E := F) hG₀ s (genericPoint (Spec (.of R)))]
-  exact curveSheafClass_congr _ (ObjectProperty.isoMk _ e)
+  exact curveSheafClass_congr _
+    ((toModules _).preimageIso (eqToIso (toModules_obj_pullback_obj _ F) ≪≫ e))
 
 variable {f} {E : FinitelyPresentedSheaf X} (hE : ((toModules X).obj E).IsFlatOver f)
 
 omit [IsLocallyNoetherian X] in
 include hE in
 /-- **Specialization of subsheaves.** Let `X` be a proper flat family of curves over a Dedekind
-domain `R` with finitely many primes and `E` a coherent sheaf on `X` which is flat over the base.
-For every coherent subsheaf `G` of the generic fibre of `E` and every point `s`, the fibre `E_s` has
-a coherent subsheaf of the same rank and degree as `G`. -/
+domain `R` and `E` a coherent sheaf on `X` which is flat over the base. For every coherent subsheaf
+`G` of the generic fibre of `E` and every point `s`, the fibre `E_s` has a coherent subsheaf of the
+same rank and degree as `G`. -/
 theorem exists_mono_pullback_fiberι_curveSheafClass_eq
     {G : FinitelyPresentedSheaf (f.fiber (genericPoint (Spec (.of R))))}
     (i : G ⟶ (pullback (f.fiberι (genericPoint (Spec (.of R))))).obj E) [Mono i]
@@ -198,7 +194,7 @@ theorem exists_mono_pullback_fiberι_curveSheafClass_eq
   have := LocallyOfFiniteType.isLocallyNoetherian f
   obtain ⟨Q₀, p, _, hp⟩ := exists_epi_pullback_fiberι_curveSheafClass_eq f E (cokernel.π i) s
   refine ⟨kernel p, kernel.ι p, inferInstance, ?_⟩
-  have h₁ := curveSheafClass_eq_of_kernel_add ((Spec (.of R)).residueField s) p
+  have h₁ := curveSheafClass_eq_add_of_kernel ((Spec (.of R)).residueField s) p
   have h₂ := curveSheafClass_eq_add_of_cokernel
     ((Spec (.of R)).residueField (genericPoint (Spec (.of R)))) i
   rw [hp, curveSheafClass_pullback_fiberι_eq hE s (genericPoint (Spec (.of R)))] at h₁
@@ -206,9 +202,9 @@ theorem exists_mono_pullback_fiberι_curveSheafClass_eq
 
 variable (f E) in
 /-- **Lower slope bounds generize.** Let `X` be a proper flat family of curves over a Dedekind
-domain `R` with finitely many primes and `E` a coherent sheaf on `X`. If all slopes of the
-Harder–Narasimhan type of `E_s` are at least `t`, so are those of the generic fibre of `E`. The
-sheaf `E` need not be flat over the base. -/
+domain `R` and `E` a coherent sheaf on `X`. If all slopes of the Harder–Narasimhan type of `E_s` are
+at least `t`, so are those of the generic fibre of `E`. The sheaf `E` need not be flat over the
+base. -/
 theorem forall_le_slope_fiberHNType_genericPoint (s : Spec (.of R)) {t : WithTop ℚ}
     (h : ∀ c ∈ (fiberHNType f E s).classes, t ≤ c.slope) :
     ∀ c ∈ (fiberHNType f E (genericPoint (Spec (.of R)))).classes, t ≤ c.slope := by
@@ -224,9 +220,8 @@ theorem forall_le_slope_fiberHNType_genericPoint (s : Spec (.of R)) {t : WithTop
 
 include hE in
 /-- **The excess rises under specialization.** In a flat family of coherent sheaves on a proper flat
-family of curves over a Dedekind domain `R` with finitely many primes, the excess of the
-Harder–Narasimhan type of the generic fibre over every slope is at most that of the fibre over any
-point `s`. -/
+family of curves over a Dedekind domain `R`, the excess of the Harder–Narasimhan type of the generic
+fibre over every slope is at most that of the fibre over any point `s`. -/
 theorem excess_fiberHNType_genericPoint_le (s : Spec (.of R)) :
     (fiberHNType f E (genericPoint (Spec (.of R)))).excess ≤ (fiberHNType f E s).excess := by
   let _ := fun s ↦ f.fiberOverSpecResidueField s
@@ -241,10 +236,10 @@ theorem excess_fiberHNType_genericPoint_le (s : Spec (.of R)) :
 
 include hE in
 /-- **The Harder–Narasimhan polygon rises under specialization** (Shatz). In a flat family `E` of
-coherent sheaves on a proper flat family of curves over a Dedekind domain `R` with finitely many
-primes, the Harder–Narasimhan polygon of the generic fibre lies on or below that of the fibre over
-any point `s`. The two polygons end at the same point, since rank and degree are constant; their
-starting points are the torsion degrees of the two types, which can differ. -/
+coherent sheaves on a proper flat family of curves over a Dedekind domain `R`, the Harder–Narasimhan
+polygon of the generic fibre lies on or below that of the fibre over any point `s`. The two polygons
+end at the same point, since rank and degree are constant; their starting points are the torsion
+degrees of the two types, which can differ. -/
 theorem polygon_fiberHNType_genericPoint_le (s : Spec (.of R)) :
     (fiberHNType f E (genericPoint (Spec (.of R)))).polygon ≤ (fiberHNType f E s).polygon :=
   (CurveSheafClass.HNType.polygon_le_polygon_iff (congrArg CurveSheafClass.rank
@@ -254,8 +249,8 @@ theorem polygon_fiberHNType_genericPoint_le (s : Spec (.of R)) :
 omit [IsLocallyNoetherian X] in
 include hE in
 /-- **Semistability generizes.** In a flat family `E` of coherent sheaves on a proper flat family of
-curves over a Dedekind domain `R` with finitely many primes, the generic fibre of `E` is semistable
-if the fibre over some point `s` is. -/
+curves over a Dedekind domain `R`, the generic fibre of `E` is semistable if the fibre over some
+point `s` is. -/
 theorem isSemistable_pullback_fiberι_genericPoint (s : Spec (.of R))
     (h : letI := f.fiberOverSpecResidueField s
       IsSemistable ((Spec (.of R)).residueField s) ((pullback (f.fiberι s)).obj E)) :

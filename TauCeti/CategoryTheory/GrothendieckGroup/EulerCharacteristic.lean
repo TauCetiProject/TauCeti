@@ -81,6 +81,9 @@ objects only that it vanishes on zero objects and satisfies the degreewise homol
   `X₁ ⟶ X₂ ⟶ X₃`, `[ker S.g] + [ker S.f] = [X₁]` in abelian `K₀`.
 * `TauCeti.AbelianK0.map_le_add_of_exact`: a homomorphism from abelian `K₀` which is nonnegative on
   the classes of objects is subadditive on exact sequences `X₁ ⟶ X₂ ⟶ X₃`.
+* `TauCeti.AbelianK0.map_of_le_add_of_mono`: in a short exact sequence, upper bounds for a
+  homomorphism on the subobjects of the outer terms add up to one on the subobjects of the middle
+  term.
 * `TauCeti.AbelianK0.homologyEulerChar_eq_homologyEulerChar`: the alternating class of the
   cohomology does not depend on the summation range as soon as the cohomology is bounded; the
   terms of the complex need not be.
@@ -313,6 +316,22 @@ theorem map_le_add_of_exact {G : Type*} [AddCommMonoid G] [Preorder G] [IsOrdere
     of_congr (Abelian.coimageIsoImage S.g), of_eq_of_image_add_of_cokernel S.g]
   simp only [map_add]
   exact add_le_add (le_add_of_nonneg_right (hf _)) (le_add_of_nonneg_right (hf _))
+
+/-- Let `l` be a homomorphism from abelian `K₀` to an ordered additive monoid. In a short exact
+sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, if `l` is at most `a` on the classes of the subobjects of `X₁` and
+at most `b` on those of `X₃`, it is at most `a + b` on those of `X₂`: a subobject `Y` of `X₂` is an
+extension of its image in `X₃` by `Y ∩ X₁`. -/
+theorem map_of_le_add_of_mono {G : Type*} [AddCommMonoid G] [Preorder G] [IsOrderedAddMonoid G]
+    (l : AbelianK0 A →+ G) {S : ShortComplex A} (hS : S.ShortExact) {a b : G}
+    (ha : ∀ ⦃Y : A⦄ (f : Y ⟶ S.X₁) [Mono f], l (of Y) ≤ a)
+    (hb : ∀ ⦃Y : A⦄ (f : Y ⟶ S.X₃) [Mono f], l (of Y) ≤ b) {Y : A} (f : Y ⟶ S.X₂) [Mono f] :
+    l (of Y) ≤ a + b := by
+  have := hS.mono_f
+  let i : kernel (f ≫ S.g) ⟶ S.X₁ := hS.exact.lift (kernel.ι (f ≫ S.g) ≫ f) (by simp)
+  have : Mono i := mono_of_mono_fac (hS.exact.lift_f _ _)
+  rw [of_eq_of_kernel_add_of_coimage (f ≫ S.g), of_congr (Abelian.coimageIsoImage (f ≫ S.g)),
+    map_add]
+  exact add_le_add (ha i) (hb (Abelian.image.ι (f ≫ S.g)))
 
 section CochainComplex
 

@@ -40,7 +40,7 @@ since `k` is not determined by `X`, so the statements take it as an instance arg
   class is additive in short exact sequences. The versions for a subsheaf and its quotient and for a
   quotient and its kernel are
   `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.curveSheafClass_eq_add_of_cokernel` and
-  `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.curveSheafClass_eq_of_kernel_add`.
+  `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.curveSheafClass_eq_add_of_kernel`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.curveSheafClass_toFinitelyPresented_obj`: the class of
   a line bundle `L` is `(1, deg L)`.
 * `FiniteLocallyFreeSheaf.FixedRank.curveSheafClass_toFinitelyPresented_obj`, in the namespace
@@ -135,7 +135,7 @@ theorem curveSheafClass_eq_add_of_cokernel (i : F ⟶ G) [Mono i] :
   curveSheafClass_eq_add_of_shortExact k (cokernelSequence_shortExact i)
 
 /-- A coherent quotient `p : F ⟶ G` on a curve gives `cl F = cl (ker p) + cl G`. -/
-theorem curveSheafClass_eq_of_kernel_add (p : F ⟶ G) [Epi p] :
+theorem curveSheafClass_eq_add_of_kernel (p : F ⟶ G) [Epi p] :
     curveSheafClass k F = curveSheafClass k (kernel p) + curveSheafClass k G :=
   curveSheafClass_eq_add_of_shortExact k (kernelSequence_shortExact p)
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.HNFiltration
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
+import TauCeti.CategoryTheory.GrothendieckGroup.EulerCharacteristic
 import TauCeti.CategoryTheory.GrothendieckGroup.SubquotientPresentation
 
 /-!
@@ -60,27 +61,11 @@ theorem abelianK0_of_eq_sum_factor (F : HNFiltration P φ E) :
 
 section Ordered
 
-variable {A : Type*} [AddCommGroup A] [PartialOrder A] [IsOrderedAddMonoid A]
+variable {A : Type*} [AddCommMonoid A] [Preorder A] [IsOrderedAddMonoid A]
 
-/-- Let `l` be an additive invariant on abelian `K₀` with values in an ordered group. In a short
-exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, if `l` is at most `a` on the subobjects of `X₁` and at most
-`b` on those of `X₃`, it is at most `a + b` on those of `X₂`: a subobject `G` of `X₂` is an
-extension of its image in `X₃` by `G ∩ X₁`. -/
-theorem _root_.TauCeti.AbelianK0.map_of_le_add_of_mono (l : AbelianK0.{w} C →+ A)
-    {S : ShortComplex C} (hS : S.ShortExact) {a b : A}
-    (ha : ∀ ⦃G : C⦄ (f : G ⟶ S.X₁) [Mono f], l (.of G) ≤ a)
-    (hb : ∀ ⦃G : C⦄ (f : G ⟶ S.X₃) [Mono f], l (.of G) ≤ b) {G : C} (f : G ⟶ S.X₂) [Mono f] :
-    l (.of G) ≤ a + b := by
-  have := hS.mono_f
-  let i : kernel (f ≫ S.g) ⟶ S.X₁ := hS.exact.lift (kernel.ι (f ≫ S.g) ≫ f) (by simp)
-  have : Mono i := mono_of_mono_fac (hS.exact.lift_f _ _)
-  rw [AbelianK0.of_eq_of_kernel_add_of_coimage (f ≫ S.g),
-    AbelianK0.of_congr (Abelian.coimageIsoImage (f ≫ S.g)), map_add]
-  exact add_le_add (ha i) (hb (Abelian.image.ι (f ≫ S.g)))
-
-/-- Let `l` be an additive invariant on abelian `K₀` with values in an ordered group, and `E` an
-object with a Harder–Narasimhan filtration. If `l` is at most `b i` on the subobjects of the `i`-th
-factor, it is at most the sum of the `b i` on the subobjects of `E`. -/
+/-- Let `l` be a homomorphism from abelian `K₀` to an ordered additive monoid, and `E` an object
+with a Harder–Narasimhan filtration. If `l` is at most `b i` on the subobjects of the `i`-th factor,
+it is at most the sum of the `b i` on the subobjects of `E`. -/
 theorem map_of_le_sum_of_mono (F : HNFiltration P φ E) (l : AbelianK0.{w} C →+ A) {b : ℕ → A}
     (h : ∀ i < F.n, ∀ ⦃G : C⦄ (f : G ⟶ F.factor i) [Mono f], l (.of G) ≤ b i) {G : C}
     (f : G ⟶ E) [Mono f] : l (.of G) ≤ ∑ i ∈ Finset.range F.n, b i := by

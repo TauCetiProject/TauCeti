@@ -27,6 +27,8 @@ larger than `t`, and it is an upper bound because `deg - t rk` is additive and i
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.isGreatest_excess_hnType`: the excess of the
   type of `F` over `t` is the largest value of `deg G - t rk G` for the coherent subsheaves `G` of
   `F`.
+* `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.polygon_hnType_genericRank`: the polygon ends at
+  the point `(rk F, deg F)`.
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.degree_le_polygon_hnType`: coherent subsheaves
   lie on or below the polygon.
 
@@ -48,6 +50,14 @@ open CurveSheafClass (HNType)
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCurveOver k]
   [IsLocallyNoetherian X] {F G : FinitelyPresentedSheaf X}
+
+/-- The polygon of the type of `F` ends at the point `(rk F, deg F)`. -/
+@[simp]
+theorem polygon_hnType_genericRank (F : FinitelyPresentedSheaf X) :
+    (hnType k F).polygon ((toModules X).obj F).genericRank =
+      ((toModules X).obj F).eulerDegree k := by
+  simpa only [total_hnType, rank_curveSheafClass, degree_curveSheafClass] using
+    (hnType k F).polygon_rank_total
 
 /-- The homomorphism `deg - t rk` on `K₀`. -/
 private noncomputable def excessHom (t : ℚ) :

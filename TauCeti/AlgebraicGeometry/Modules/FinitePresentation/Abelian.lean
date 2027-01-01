@@ -100,14 +100,6 @@ instance isFinitePresentation_cokernel {X : Scheme.{u}} {M N : X.Modules} (f : M
     [M.IsFiniteType] [N.IsFinitePresentation] : (cokernel f).IsFinitePresentation :=
   SheafOfModules.isFinitePresentation_cokernel (R := X.sheaf) f
 
-/-- On a locally Noetherian scheme a quasi-coherent quotient of a finitely presented module is
-finitely presented. -/
-theorem isFinitePresentation_of_epi [IsLocallyNoetherian X] (p : M ⟶ N) [Epi p]
-    [M.IsFinitePresentation] [N.IsQuasicoherent] : N.IsFinitePresentation :=
-  (SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_of_iso
-    (@asIso _ _ _ _ (Abelian.factorThruCoimage p) (Abelian.isIso_factorThruCoimage p))
-    (isFinitePresentation_cokernel (kernel.ι p))
-
 /-- On a locally Noetherian scheme, let `P` be a property of `𝒪_X`-modules that passes from any
 two terms of a short exact sequence of finitely presented modules to the third. If `P` holds for
 the kernel and the cokernel of a morphism `φ : M ⟶ N` of finitely presented modules, then `P`
@@ -157,6 +149,14 @@ instance : (isFinitePresentation X).IsMonoidal :=
 /-- Cokernels of morphisms between finitely presented `𝒪_X`-modules are finitely presented. -/
 instance : (isFinitePresentation X).IsClosedUnderCokernels :=
   inferInstanceAs (SheafOfModules.isFinitePresentation X.ringCatSheaf).IsClosedUnderCokernels
+
+variable {X} in
+/-- On a locally Noetherian scheme a quasi-coherent quotient of a finitely presented module is
+finitely presented. -/
+theorem isFinitePresentation_of_epi [IsLocallyNoetherian X] {M N : X.Modules} (p : M ⟶ N) [Epi p]
+    [M.IsFinitePresentation] [N.IsQuasicoherent] : N.IsFinitePresentation :=
+  (isFinitePresentation X).prop_of_iso (asIso (Abelian.factorThruCoimage p))
+    (isFinitePresentation_cokernel (kernel.ι p))
 
 /-- On a locally Noetherian scheme, kernels of morphisms between coherent `𝒪_X`-modules are
 coherent. -/

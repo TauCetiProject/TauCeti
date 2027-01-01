@@ -10,11 +10,11 @@ public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.LocalRing.Module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.RingTheory.Flat.TensorProduct
-import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.RingTheory.Flat.Jacobson
 import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.Flat.Tower
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 
 /-!
 # Fibrewise and closed-fibre criteria for flatness
@@ -149,14 +149,11 @@ theorem Free.of_flat_of_map_maximalIdeal_eq [IsLocalRing R] [IsLocalRing B]
     ((local_hom_tfae (algebraMap R B)).out 3 5).1 h.le
   set p := (maximalIdeal B).comap (algebraMap R B)
   have : p.IsMaximal := hp ▸ maximalIdeal.isMaximal R
-  -- The fibre ring is `B ⧸ m_R B`, which is a field.
-  let e : (B ⧸ p.map (algebraMap R B)) ≃ₐ[B] B ⊗[R] p.ResidueField :=
-    (Algebra.TensorProduct.quotIdealMapEquivTensorQuot B p).trans
-      (Algebra.TensorProduct.congr .refl (.ofBijective (IsScalarTower.toAlgHom R (R ⧸ p) _)
-        (Ideal.bijective_algebraMap_quotient_residueField p)))
   have hF : IsField (B ⊗[R] p.ResidueField) :=
-    e.symm.toMulEquiv.isField ((Ideal.Quotient.maximal_ideal_iff_isField_quotient _).1
-      (by rw [hp, h]; infer_instance))
+    -- The fibre ring is `B ⧸ m_R B`, which is a field.
+    ((Algebra.TensorProduct.comm R B p.ResidueField).trans
+      (Ideal.Fiber.algEquivQuotientMap p)).toMulEquiv.isField
+      ((Ideal.Quotient.maximal_ideal_iff_isField_quotient _).1 (by rw [hp, h]; infer_instance))
   refine .of_flat_fiber (R := R) ?_
   let := hF.toField
   -- The ring structure of this field is that of the fibre ring.

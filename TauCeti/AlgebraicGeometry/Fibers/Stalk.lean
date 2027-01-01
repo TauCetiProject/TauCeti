@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Fiber
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Mono
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Fibers.Basic
@@ -38,11 +39,11 @@ Fulton, *Intersection Theory*, proof of Proposition 1.4(a)).
 
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_fiberι`: the embedding of the fibre over a point
   with a field as local ring induces isomorphisms of local rings.
+* `AlgebraicGeometry.Scheme.Hom.flat_fiberι_genericPoint`: the embedding of the generic fibre over
+  an integral scheme is flat.
 * `AlgebraicGeometry.Scheme.Hom.ker_stalkMap_fiberι`: the kernel of `𝒪_{X,x} ⟶ 𝒪_{f⁻¹(y),z}` is
   `m_y 𝒪_{X,x}`; if `𝒪_{f⁻¹(y),z}` is a field, this is the maximal ideal of `𝒪_{X,x}`
   (`AlgebraicGeometry.Scheme.Hom.map_maximalIdeal_stalkMap_eq`).
-* `AlgebraicGeometry.Scheme.Hom.isOpenImmersion_fiberι`: the fibre over an open point with a field
-  as local ring is an open subscheme.
 * `AlgebraicGeometry.Scheme.Hom.isIntegral_fiber_genericPoint` and
   `AlgebraicGeometry.Scheme.Hom.isDominant_fiberι_genericPoint`: the fibre of a dominant morphism
   of integral schemes over the generic point is integral, and dominant over the source.
@@ -89,19 +90,16 @@ theorem isIso_stalkMap_fiberι (f : X ⟶ Y) {y : Y} (hy : IsField (Y.presheaf.s
   rw [← hgx]
   exact isIso_stalkMap_of_mono (f.fiberι y) g hg
 
-/-- The fibre over an open point whose local ring is a field is an open subscheme. This applies to
-the generic point of the spectrum of a discrete valuation ring. -/
-theorem isOpenImmersion_fiberι (f : X ⟶ Y) {y : Y} (hy : IsField (Y.presheaf.stalk y))
-    (hopen : IsOpen {y}) : IsOpenImmersion (f.fiberι y) := by
-  have (x : f.fiber y) := f.isIso_stalkMap_fiberι hy x
-  exact .of_isIso_stalkMap _ ⟨(f.fiberι y).isEmbedding,
-    f.range_fiberι y ▸ hopen.preimage f.continuous⟩
-
 /-- The embedding of the fibre over the generic point of an integral scheme induces
 isomorphisms on local rings. -/
 instance isIso_stalkMap_fiberι_genericPoint [IsIntegral Y] (f : X ⟶ Y)
     (x : f.fiber (genericPoint Y)) : IsIso ((f.fiberι (genericPoint Y)).stalkMap x) :=
   f.isIso_stalkMap_fiberι (Field.toIsField Y.functionField) x
+
+/-- The embedding of the fibre over the generic point of an integral scheme is flat. -/
+instance flat_fiberι_genericPoint [IsIntegral Y] (f : X ⟶ Y) :
+    Flat (f.fiberι (genericPoint Y)) :=
+  .of_stalkMap _ fun _ ↦ .of_bijective (ConcreteCategory.bijective_of_isIso _)
 
 section StalkKernel
 

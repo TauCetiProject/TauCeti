@@ -17,9 +17,7 @@ Let `(f, φ)` be a morphism of ringed spaces from `Y` to `X`, and let `G` be a s
 under the unit `G ⟶ f_* f^* G` form a local basis of `f^* G` over `f⁻¹ U`
 (`SheafOfModules.IsLocalBasis.pullback`). This is checked on stalks, where `f^* G` is the
 extension of scalars of `G` along `𝒪_{X,f(y)} → 𝒪_{Y,y}`. Hence the pullback of a finite locally
-free sheaf is finite locally free (`TauCeti.SheafOfModules.isFiniteLocallyFree_pullback`), and a
-free stalk of `G` and the corresponding stalk of `f^* G` have the same rank
-(`TauCeti.SheafOfModules.finrank_stalk_pullback`).
+free sheaf is finite locally free (`TauCeti.SheafOfModules.isFiniteLocallyFree_pullback`).
 
 Pullback also preserves the short exact sequences of `𝒪_X`-modules whose last term is finite locally
 free (`TauCeti.SheafOfModules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃`). No flatness of
@@ -71,19 +69,6 @@ theorem _root_.SheafOfModules.IsLocalBasis.pullback {G : SheafOfModules.{u} (rin
       refine (Module.Basis.map_apply _ _ k).trans
         ((congrArg (pullbackStalkEquiv φ G y) h₁).trans ?_)
       exact (pullbackStalkEquiv_tmul_germ φ G y 1 U hy (s k)).trans (one_smul _ _)
-
-/-- **The rank of the stalks of a pullback.** If the stalk of `G` at `f y` is free, the stalk of
-`f^* G` at `y` has the same rank, provided that `𝒪_{Y,y}` is not the zero ring. -/
-theorem finrank_stalk_pullback (G : SheafOfModules.{u} (ringCatSheaf 𝒪X)) (y : Y)
-    [Nontrivial ↑(stalk (C := CommRingCat.{u}) 𝒪Y.obj y)]
-    [Module.Free ↑(stalk (C := CommRingCat.{u}) 𝒪X.obj (f y)) ↑(stalk G.val.presheaf (f y))] :
-    Module.finrank ↑(stalk (C := CommRingCat.{u}) 𝒪Y.obj y)
-        ↑(stalk ((pullback φ).obj G).val.presheaf y) =
-      Module.finrank ↑(stalk (C := CommRingCat.{u}) 𝒪X.obj (f y)) ↑(stalk G.val.presheaf (f y)) :=
-  letI := stalkAlgebra φ y
-  have : Nontrivial ↑(stalk (C := CommRingCat.{u}) 𝒪X.obj (f y)) :=
-    (algebraMap _ ↑(stalk (C := CommRingCat.{u}) 𝒪Y.obj y)).domain_nontrivial
-  (pullbackStalkEquiv φ G y).finrank_eq.symm.trans Module.finrank_baseChange
 
 /-- **The pullback of a finite locally free sheaf is finite locally free**, along any morphism of
 ringed spaces. -/
