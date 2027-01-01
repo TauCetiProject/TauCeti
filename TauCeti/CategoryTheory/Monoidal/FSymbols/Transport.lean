@@ -22,10 +22,11 @@ F-symbols and R-symbols can be transported in two independent directions.
   the symmetries of the fusion rules, such as inversion of an abelian group.
 * **Base change.** A ring homomorphism `f : R →+* S` applied entrywise sends pre-F-symbols over
   `R` to pre-F-symbols over `S`, preserving the inverse laws and the triangle. Base change of
-  F-symbols extends this by preserving the pentagon, and base change of R-symbols also preserves
-  the hexagons. Base change to a quotient ring is how one reduces a presentation modulo a prime,
-  and base change to an extension can create R-symbols: the F-symbols of `ℤ/2` with
-  `F^{111}_1 = -1` carry no R-symbols over `ℤ`, but carry `R^{11}_0 = ±i` over `ℤ[i]`.
+  F-symbols extends this by preserving the pentagon. Base change of pre-R-symbols preserves the
+  inverse laws, and base change of R-symbols extends it by preserving the hexagons. Base change
+  to a quotient ring is how one reduces a presentation modulo a prime, and base change to an
+  extension can create R-symbols: the F-symbols of `ℤ/2` with `F^{111}_1 = -1` carry no R-symbols
+  over `ℤ`, but carry `R^{11}_0 = ±i` over `ℤ[i]`.
 
 ## Main definitions
 
@@ -44,8 +45,9 @@ F-symbols and R-symbols can be transported in two independent directions.
 * `TauCeti.FSymbols.instMulActionEquiv`: the action of the automorphisms of `N` on the F-symbols
   with fusion rules `N`.
 * `TauCeti.PreFSymbols.map f P`: base change of pre-F-symbols, preserving the inverse laws and the
-  triangle; `TauCeti.FSymbols.map f P` extends it by preserving the pentagon, and
-  `TauCeti.RSymbols.map f Q` base-changes R-symbols.
+  triangle; `TauCeti.FSymbols.map f P` extends it by preserving the pentagon.
+* `TauCeti.PreRSymbols.map f X`: base change of pre-R-symbols, preserving the inverse laws;
+  `TauCeti.RSymbols.map f Q` extends it by preserving the hexagons.
 
 ## Main results
 
@@ -554,6 +556,42 @@ end ofMul
 
 end FSymbols
 
+namespace PreRSymbols
+
+variable {ι : Type u} [Fintype ι] [DecidableEq ι] {K : Type v} {L : Type v'} {L' : Type v''}
+  [CommSemiring K] [CommSemiring L] [CommSemiring L'] {N : FusionRules ι} {P : FSymbols K N}
+
+/-- **Base change** of pre-R-symbols along a ring homomorphism, applied entrywise: pre-R-symbols for
+the base-changed F-symbols. No hexagon is assumed. -/
+def map (f : K →+* L) (X : PreRSymbols P) : PreRSymbols (P.map f) where
+  R a b c := (X.R a b c).map f
+  Rinv a b c := (X.Rinv a b c).map f
+  R_mul_Rinv a b c := by
+    rw [← Matrix.map_mul, X.R_mul_Rinv, Matrix.map_one _ (map_zero f) (map_one f)]
+  Rinv_mul_R a b c := by
+    rw [← Matrix.map_mul, X.Rinv_mul_R, Matrix.map_one _ (map_zero f) (map_one f)]
+
+@[simp]
+theorem map_R (f : K →+* L) (X : PreRSymbols P) (a b c : ι) :
+    (X.map f).R a b c = (X.R a b c).map f := (rfl)
+
+@[simp]
+theorem map_Rinv (f : K →+* L) (X : PreRSymbols P) (a b c : ι) :
+    (X.map f).Rinv a b c = (X.Rinv a b c).map f := (rfl)
+
+/-- Base change along the identity does not change the R-matrices. -/
+theorem map_id_R (X : PreRSymbols P) : (X.map (RingHom.id K)).R = X.R := by
+  ext
+  simp
+
+/-- Base change along `f` and then along `g` has the R-matrices of base change along `g.comp f`. -/
+theorem map_map_R (f : K →+* L) (g : L →+* L') (X : PreRSymbols P) :
+    ((X.map f).map g).R = (X.map (g.comp f)).R := by
+  ext
+  simp
+
+end PreRSymbols
+
 namespace RSymbols
 
 variable {ι : Type u} {ι' : Type u'} {ι'' : Type u''} [Fintype ι] [DecidableEq ι] [Fintype ι']
@@ -690,14 +728,9 @@ theorem reindex_reindex_symm_R (σ : N.Equiv N') {P : FSymbols K N'} (Q : RSymbo
   rw [reindex_reindex_R, FusionRules.Equiv.symm_trans_self, reindex_refl_R]
 
 /-- **Base change** of R-symbols along a ring homomorphism, applied entrywise: R-symbols for the
-base-changed F-symbols. -/
+base-changed F-symbols. It is `TauCeti.PreRSymbols.map`, which preserves the hexagons. -/
 def map (f : K →+* L) (Q : RSymbols P) : RSymbols (P.map f) where
-  R a b c := (Q.R a b c).map f
-  Rinv a b c := (Q.Rinv a b c).map f
-  R_mul_Rinv a b c := by
-    rw [← Matrix.map_mul, Q.R_mul_Rinv, Matrix.map_one _ (map_zero f) (map_one f)]
-  Rinv_mul_R a b c := by
-    rw [← Matrix.map_mul, Q.Rinv_mul_R, Matrix.map_one _ (map_zero f) (map_one f)]
+  toPreRSymbols := Q.toPreRSymbols.map f
   hexagon_forward a b c := by
     have h := Q.hexagon_forward a b c
     rw [PreRSymbols.hexagonForwardAt_iff] at h ⊢
@@ -710,21 +743,21 @@ def map (f : K →+* L) (Q : RSymbols P) : RSymbols (P.map f) where
     simpa [map_sum, map_mul] using congrArg f (h d g e k l n o)
 
 @[simp]
+theorem toPreRSymbols_map (f : K →+* L) (Q : RSymbols P) :
+    (Q.map f).toPreRSymbols = Q.toPreRSymbols.map f := (rfl)
+
 theorem map_R (f : K →+* L) (Q : RSymbols P) (a b c : ι) :
     (Q.map f).R a b c = (Q.R a b c).map f := (rfl)
 
-@[simp]
 theorem map_Rinv (f : K →+* L) (Q : RSymbols P) (a b c : ι) :
     (Q.map f).Rinv a b c = (Q.Rinv a b c).map f := (rfl)
 
-theorem map_id_R (Q : RSymbols P) : (Q.map (RingHom.id K)).R = Q.R := by
-  ext
-  simp
+theorem map_id_R (Q : RSymbols P) : (Q.map (RingHom.id K)).R = Q.R :=
+  Q.toPreRSymbols.map_id_R
 
 theorem map_map_R (f : K →+* L) (g : L →+* L') (Q : RSymbols P) :
     ((Q.map f).map g).R = (Q.map (g.comp f)).R := by
-  ext
-  simp
+  simp only [toPreRSymbols_map, PreRSymbols.map_map_R]
 
 /-- Relabeling R-symbols commutes with base change. -/
 theorem map_reindex_R (f : K →+* L) (σ : N.Equiv N') (Q : RSymbols P) :
