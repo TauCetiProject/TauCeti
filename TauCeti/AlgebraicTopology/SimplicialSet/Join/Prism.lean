@@ -518,7 +518,7 @@ lemma inr_piece_last (X Y : SSet.{u}) (m : ℕ) :
       ext k
       rw [Fin.eq_zero k]
       simp [SimplexCategory.val_subinterval_toOrderHom_apply]
-    rw [Category.assoc, inr_piece_snd X Y m 0, h, stdSimplex.map_const_zero]
+    rw [Category.assoc, inr_piece_snd X Y m 0, h, stdSimplex.map_const_eq_const]
     simp
 
 /-- Placing the left factor at `Fin.last m` in the last piece restricts the whole
