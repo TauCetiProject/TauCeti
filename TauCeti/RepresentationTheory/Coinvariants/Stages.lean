@@ -136,11 +136,19 @@ noncomputable def quotientToCoinvariantsCompCoinvariantsIso :
       LinearMap.ext fun _ ↦ rfl
 
 /-- The components of `Rep.quotientToCoinvariantsCompCoinvariantsIso` are the equivalences
-`Representation.Coinvariants.quotientToCoinvariantsEquiv`. -/
+`Representation.Coinvariants.quotientToCoinvariantsEquiv`, `[[v]] ↦ [v]`. -/
 @[simp]
-theorem quotientToCoinvariantsCompCoinvariantsIso_app (A : Rep.{w} k G) :
-    (quotientToCoinvariantsCompCoinvariantsIso k N).app A =
-      (Coinvariants.quotientToCoinvariantsEquiv A.ρ N).toModuleIso :=
+theorem quotientToCoinvariantsCompCoinvariantsIso_hom_app (A : Rep.{w} k G) :
+    (quotientToCoinvariantsCompCoinvariantsIso k N).hom.app A =
+      ModuleCat.ofHom (Coinvariants.quotientToCoinvariantsEquiv A.ρ N).toLinearMap :=
+  (rfl)
+
+/-- The components of the inverse of `Rep.quotientToCoinvariantsCompCoinvariantsIso` are the
+inverses of `Representation.Coinvariants.quotientToCoinvariantsEquiv`, `[v] ↦ [[v]]`. -/
+@[simp]
+theorem quotientToCoinvariantsCompCoinvariantsIso_inv_app (A : Rep.{w} k G) :
+    (quotientToCoinvariantsCompCoinvariantsIso k N).inv.app A =
+      ModuleCat.ofHom (Coinvariants.quotientToCoinvariantsEquiv A.ρ N).symm.toLinearMap :=
   (rfl)
 
 end Rep

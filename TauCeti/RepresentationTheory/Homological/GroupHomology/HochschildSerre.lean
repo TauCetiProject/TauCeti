@@ -7,9 +7,10 @@ module
 
 public import TauCeti.RepresentationTheory.Coinvariants.Stages
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Conjugation
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Coinvariants
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.SecondSpectralSequence
+import TauCeti.CategoryTheory.Abelian.LeftDerived.Comp
 import TauCeti.RepresentationTheory.Homological.GroupHomology.ChangeOfGroups
-import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Coinvariants
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Tensor
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Naturality
 import TauCeti.RepresentationTheory.Rep.HomologicalComplex
@@ -82,7 +83,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory HomologicalComplex Limits MonoidalCategory Rep
+open CategoryTheory HomologicalComplex Limits MonoidalCategory Rep TensorProduct
 
 universe u
 
@@ -120,6 +121,16 @@ lemma hochschildSerreComplex_obj_d (A : Rep.{u} k G) (p p' : ℕ) :
       (quotientToCoinvariantsFunctor k N).map (A ◁ P.d p p') :=
   (rfl)
 
+/-- The class of `g` acts on the Hochschild–Serre complex by `[a ⊗ x] ↦ [g a ⊗ g x]`. -/
+lemma hochschildSerreComplex_obj_X_ρ_mk (A : Rep.{u} k G) (p : ℕ) (g : G) (a : A) (x : P.X p) :
+    (((hochschildSerreComplex N P).obj A).X p).ρ (g : G ⧸ N)
+        (Representation.Coinvariants.mk _ (a ⊗ₜ[k] x)) =
+      Representation.Coinvariants.mk ((A ⊗ P.X p).ρ.comp N.subtype)
+        (A.ρ g a ⊗ₜ[k] (P.X p).ρ g x) :=
+  (Representation.ofQuotient_coe_apply ((A ⊗ P.X p).ρ.toCoinvariants N) N g
+    (Representation.Coinvariants.mk _ (a ⊗ₜ[k] x))).trans
+    (Representation.toCoinvariants_mk (A ⊗ P.X p).ρ N g (a ⊗ₜ[k] x))
+
 /-- On the Hochschild–Serre complex, a morphism `f` of representations acts by
 `[a ⊗ x] ↦ [f a ⊗ x]`. -/
 @[simp]
@@ -130,7 +141,7 @@ lemma hochschildSerreComplex_map_f {A B : Rep.{u} k G} (f : A ⟶ B) (p : ℕ) :
 
 /-- If the terms of `P` are projective, then those of the Hochschild–Serre complex `(A ⊗ P)_N` are
 acyclic for the homology of `G ⧸ N`. -/
-theorem isZero_groupHomology_hochschildSerreComplex_obj_X [∀ p, Projective (P.X p)]
+theorem isZero_groupHomology_succ_hochschildSerreComplex_obj_X [∀ p, Projective (P.X p)]
     (A : Rep.{u} k G) (p q : ℕ) :
     IsZero (groupHomology (((hochschildSerreComplex N P).obj A).X p) (q + 1)) :=
   isZero_quotientToCoinvariants_tensor_succ N A (P.X p) q
@@ -151,6 +162,14 @@ lemma coinvariantsHochschildSerreComplexIso_hom_f (A : Rep.{u} k G) (p : ℕ) :
       (quotientToCoinvariantsCompCoinvariantsIso k N).hom.app (A ⊗ P.X p) :=
   (rfl)
 
+/-- In each degree, the inverse of the identification of the coinvariants of the Hochschild–Serre
+complex is the inverse of coinvariants in stages, `[a ⊗ x] ↦ [[a ⊗ x]]`. -/
+@[simp]
+lemma coinvariantsHochschildSerreComplexIso_inv_f (A : Rep.{u} k G) (p : ℕ) :
+    (coinvariantsHochschildSerreComplexIso N P A).inv.f p =
+      (quotientToCoinvariantsCompCoinvariantsIso k N).inv.app (A ⊗ P.X p) :=
+  (rfl)
+
 /-- The identification of the coinvariants of the Hochschild–Serre complex is natural in the
 representation. -/
 @[reassoc]
@@ -160,7 +179,13 @@ lemma coinvariantsHochschildSerreComplexIso_hom_naturality {A B : Rep.{u} k G} (
       (coinvariantsHochschildSerreComplexIso N P A).hom ≫
         (NatTrans.mapHomologicalComplex ((coinvariantsTensor k G).map f) _).app P := by
   ext p : 1
-  exact (quotientToCoinvariantsCompCoinvariantsIso k N).hom.naturality (f ▷ P.X p)
+  have h := (quotientToCoinvariantsCompCoinvariantsIso k N).hom.naturality (f ▷ P.X p)
+  rw [comp_f, comp_f, Functor.mapHomologicalComplex_map_f, hochschildSerreComplex_map_f,
+    coinvariantsHochschildSerreComplexIso_hom_f, coinvariantsHochschildSerreComplexIso_hom_f,
+    NatTrans.mapHomologicalComplex_app_f]
+  -- The component at `P_p` of the natural transformation `(f ⊗ -)_G` is by definition the map that
+  -- `f ▷ P_p` induces on coinvariants.
+  exact h
 
 end Complex
 
@@ -174,10 +199,20 @@ def groupHyperhomologyHochschildSerreComplexIso (n : ℕ) :
     ((hochschildSerreComplex N P.complex).obj A).groupHyperhomology n ≅ groupHomology A n :=
   have := P.projective
   have := isIso_groupHyperhomologyToCoinvariants_of_isZero _
-    (isZero_groupHomology_hochschildSerreComplex_obj_X N P.complex A) n
+    (isZero_groupHomology_succ_hochschildSerreComplex_obj_X N P.complex A) n
   asIso (((hochschildSerreComplex N P.complex).obj A).groupHyperhomologyToCoinvariants n) ≪≫
     homologyMapIso (coinvariantsHochschildSerreComplexIso N P.complex A) n ≪≫
       (groupHomologyIso A n P).symm
+
+/-- The identification of the hyperhomology of the Hochschild–Serre complex with the homology of `G`
+is the map from hyperhomology to the homology of the coinvariants, followed by coinvariants in
+stages and by the computation of the homology of `G` from the resolution `P`. -/
+lemma groupHyperhomologyHochschildSerreComplexIso_hom (n : ℕ) :
+    (groupHyperhomologyHochschildSerreComplexIso N P A n).hom =
+      ((hochschildSerreComplex N P.complex).obj A).groupHyperhomologyToCoinvariants n ≫
+        homologyMap (coinvariantsHochschildSerreComplexIso N P.complex A).hom n ≫
+          (groupHomologyIso A n P).inv :=
+  (rfl)
 
 variable {A} in
 /-- The identification of the hyperhomology of the Hochschild–Serre complex with the homology of `G`
@@ -189,8 +224,7 @@ theorem groupHyperhomologyHochschildSerreComplexIso_hom_naturality {B : Rep.{u} 
         (groupHyperhomologyHochschildSerreComplexIso N P B n).hom =
       (groupHyperhomologyHochschildSerreComplexIso N P A n).hom ≫
         groupHomology.map (MonoidHom.id G) f n := by
-  simp only [groupHyperhomologyHochschildSerreComplexIso, Iso.trans_hom, asIso_hom, Iso.symm_hom,
-    homologyMapIso_hom, Category.assoc,
+  simp only [groupHyperhomologyHochschildSerreComplexIso_hom, Category.assoc,
     groupHyperhomologyFunctor_map_comp_groupHyperhomologyToCoinvariants_assoc]
   rw [← groupHomologyIso_inv_naturality, ← homologyMap_comp_assoc,
     coinvariantsHochschildSerreComplexIso_hom_naturality, homologyMap_comp_assoc]
@@ -201,19 +235,6 @@ section Homology
 
 variable (P : ProjectiveResolution (Rep.trivial k G k)) (A : Rep.{u} k G)
 
-omit [N.Normal] in
-/-- The augmentation of the restriction to `N` of a resolution `P` of the trivial representation of
-`G` is the restriction of the augmentation of `P`. -/
-private lemma mapProjectiveResolution_π_f_zero :
-    ((resFunctor N.subtype).mapProjectiveResolution P).π.f 0 =
-      (resFunctor N.subtype).map
-        (P.π.f 0 ≫ (singleObjXSelf (ComplexShape.down ℕ) 0 (Rep.trivial k G k)).hom) ≫
-        (singleObjXSelf (ComplexShape.down ℕ) 0 (Rep.trivial k N k)).inv := by
-  simp only [Functor.mapProjectiveResolution_π, comp_f, Functor.mapHomologicalComplex_map_f,
-    singleMapHomologicalComplex_hom_app_self]
-  -- The two sides are bracketed differently, and restriction preserves composition by definition.
-  rfl
-
 /-- Translation by `g` on a resolution `P` of the trivial representation of `G`, as a chain map from
 the restriction of `P` to `N` to its restriction along conjugation by `g`. -/
 private def conjNormalCoeffChainMap (g : G) :
@@ -223,21 +244,26 @@ private def conjNormalCoeffChainMap (g : G) :
   f p := conjNormalCoeff N (P.complex.X p) g
   comm' p p' _ := conjNormalCoeff_naturality (P.complex.d p p') g
 
+private lemma conjNormalCoeffChainMap_f_hom_apply (g : G) (p : ℕ)
+    (x : ((resFunctor N.subtype).mapProjectiveResolution P).complex.X p) :
+    ((conjNormalCoeffChainMap N P g).f p).hom x = (P.complex.X p).ρ g x :=
+  conjNormalCoeff_hom_apply N (P.complex.X p) g x
+
 /-- Translation by `g` commutes with the augmentation, as `G` acts trivially on `k`. -/
 private lemma conjNormalCoeffChainMap_f_zero_comp_π (g : G) :
     (conjNormalCoeffChainMap N P g).f 0 ≫ (resFunctor (MulAut.conjNormal g).toMonoidHom).map
         (((resFunctor N.subtype).mapProjectiveResolution P).π.f 0) =
       ((resFunctor N.subtype).mapProjectiveResolution P).π.f 0 := by
-  let ε := P.π.f 0 ≫ (singleObjXSelf (ComplexShape.down ℕ) 0 (Rep.trivial k G k)).hom
-  let i := (singleObjXSelf (ComplexShape.down ℕ) 0 (Rep.trivial k N k)).inv
-  rw [mapProjectiveResolution_π_f_zero]
+  rw [Functor.mapProjectiveResolution_π_f_zero]
   ext x
-  exact congrArg i.hom ((congrArg ε.hom (conjNormalCoeff_hom_apply N (P.complex.X 0) g x)).trans
-    (hom_comm_apply ε g x))
+  -- The target of `P.π.f 0` is the degree `0` of a single complex, which is the trivial
+  -- representation `k` by definition; so `g` acts on it as the identity.
+  exact (congrArg (P.π.f 0).hom (conjNormalCoeffChainMap_f_hom_apply N P g 0 x)).trans
+    (hom_comm_apply (P.π.f 0) g x)
 
 /-- The complex of modules underlying `(A ⊗ P)_N` is the complex computing the homology of `N` with
 coefficients in `A` from the restriction of `P` to `N`. -/
-private def forgetHochschildSerreComplexIso :
+def forgetHochschildSerreComplexIso :
     ((forget₂ (Rep.{u} k (G ⧸ N)) (ModuleCat.{u} k)).mapHomologicalComplex _).obj
         ((hochschildSerreComplex N P.complex).obj A) ≅
       ((resFunctor N.subtype).mapProjectiveResolution P).complex.coinvariantsTensorObj
@@ -246,8 +272,18 @@ private def forgetHochschildSerreComplexIso :
   Hom.isoOfComponents (fun _ ↦ Iso.refl _) fun _ _ _ ↦
     (Category.id_comp _).trans (Category.comp_id _).symm
 
-private lemma forgetHochschildSerreComplexIso_hom_f (p : ℕ) :
+/-- The identification of the complex of modules underlying `(A ⊗ P)_N` with the complex computing
+the homology of `N` is the identity in each degree. -/
+@[simp]
+lemma forgetHochschildSerreComplexIso_hom_f (p : ℕ) :
     (forgetHochschildSerreComplexIso N P A).hom.f p = 𝟙 _ :=
+  (rfl)
+
+/-- The inverse of the identification of the complex of modules underlying `(A ⊗ P)_N` with the
+complex computing the homology of `N` is the identity in each degree. -/
+@[simp]
+lemma forgetHochschildSerreComplexIso_inv_f (p : ℕ) :
+    (forgetHochschildSerreComplexIso N P A).inv.f p = 𝟙 _ :=
   (rfl)
 
 /-- The action of the class of `g` on `(A ⊗ P)_N` is `[a ⊗ x] ↦ [g a ⊗ g x]`. -/
@@ -260,11 +296,15 @@ private lemma repTranslation_comp_forgetHochschildSerreComplexIso_hom (g : G) :
   ext p : 1
   rw [comp_f, comp_f, forgetHochschildSerreComplexIso_hom_f, repTranslation_f]
   refine ModuleCat.hom_ext (Representation.Coinvariants.hom_ext (TensorProduct.ext' fun a x ↦ ?_))
-  refine Eq.trans ?_ ((MulAut.conjNormal g).toMonoidHom.coinvariantsTensorChainMap_f_mk
-    (conjNormalCoeff N A g) (conjNormalCoeffChainMap N P g) p a x).symm
-  exact (congrArg₂ (fun (b : A) (y : P.complex.X p) ↦
-    coinvariantsTensorMk (res N.subtype A) (res N.subtype (P.complex.X p)) b y)
-    (conjNormalCoeff_hom_apply N A g a) (conjNormalCoeff_hom_apply N (P.complex.X p) g x)).symm
+  have h := (MulAut.conjNormal g).toMonoidHom.coinvariantsTensorChainMap_f_mk
+    (conjNormalCoeff N A g) (conjNormalCoeffChainMap N P g) p a x
+  have ha : (conjNormalCoeff N A g).hom a = A.ρ g a := conjNormalCoeff_hom_apply N A g a
+  have hx : ((conjNormalCoeffChainMap N P g).f p).hom x = (P.complex.X p).ρ g x :=
+    conjNormalCoeffChainMap_f_hom_apply N P g p x
+  rw [ha, hx] at h
+  -- Both composites send `[a ⊗ x]` to `[g a ⊗ g x]`. The identities in degree `p` are discharged by
+  -- unfolding, since their source and target are two presentations of the module `(A ⊗ P_p)_N`.
+  exact (hochschildSerreComplex_obj_X_ρ_mk N P.complex A p g a x).trans h.symm
 
 /-- The module underlying the homology of `(A ⊗ P)_N` is the homology of `N`. -/
 private def forgetHomologyHochschildSerreComplexIso (q : ℕ) :
@@ -281,7 +321,7 @@ private lemma ρ_comp_forgetHomologyHochschildSerreComplexIso_hom (q : ℕ) (g :
     ModuleCat.ofHom ((((hochschildSerreComplex N P.complex).obj A).homology q).ρ (g : G ⧸ N)) ≫
         (forgetHomologyHochschildSerreComplexIso N P A q).hom =
       (forgetHomologyHochschildSerreComplexIso N P A q).hom ≫ conjNormalMap N A g q := by
-  have h₁ := homologyMap_repTranslation_comp_mapHomologicalComplexCompHomologyFunctorIso
+  have h₁ := homologyMap_repTranslation_comp_mapHomologicalComplexCompHomologyFunctorIso_hom_app
     ((hochschildSerreComplex N P.complex).obj A) (g : G ⧸ N) q
   rw [← Iso.app_hom, ← Iso.inv_comp_eq] at h₁
   have h₂ := congrArg (homologyMap · q)
@@ -303,6 +343,19 @@ def homologyHochschildSerreComplexIso (q : ℕ) :
     induction g using QuotientGroup.induction_on with | H g => ?_
     rw [quotientConjNormalRepresentation_mk, conjNormalRepresentation_apply]
     exact congrArg ModuleCat.Hom.hom (ρ_comp_forgetHomologyHochschildSerreComplexIso_hom N P A q g)
+
+/-- The linear map underlying the identification of the homology of `(A ⊗ P)_N` with `H_q(N, A)`:
+the homology of `(A ⊗ P)_N` is that of the underlying complex of modules, which is the complex
+computing the homology of `N` from the restriction of `P` to `N`. -/
+lemma forget₂_map_homologyHochschildSerreComplexIso_hom (q : ℕ) :
+    (forget₂ (Rep.{u} k (G ⧸ N)) (ModuleCat.{u} k)).map
+        (homologyHochschildSerreComplexIso N P A q).hom =
+      ((forget₂ (Rep.{u} k (G ⧸ N)) (ModuleCat.{u} k)).mapHomologicalComplexCompHomologyFunctorIso
+          (ComplexShape.down ℕ) q).inv.app ((hochschildSerreComplex N P.complex).obj A) ≫
+        homologyMap (forgetHochschildSerreComplexIso N P A).hom q ≫
+          (groupHomologyIso (res N.subtype A) q
+            ((resFunctor N.subtype).mapProjectiveResolution P)).inv :=
+  (rfl)
 
 variable {A} in
 private lemma map_comp_forgetHochschildSerreComplexIso_hom {B : Rep.{u} k G} (f : A ⟶ B) :
@@ -334,8 +387,7 @@ private lemma map_comp_forgetHomologyHochschildSerreComplexIso_hom {B : Rep.{u} 
   simp only [Functor.comp_map, homologyFunctor_map] at h₁
   simp only [forgetHomologyHochschildSerreComplexIso, Iso.trans_hom, Iso.symm_hom,
     homologyMapIso_hom, Category.assoc, Iso.app_inv]
-  rw [reassoc_of% h₁, reassoc_of% h₂]
-  exact congrArg _ (congrArg _ h₃)
+  rw [reassoc_of% h₁, reassoc_of% h₂, h₃]
 
 variable {A} in
 /-- The identification of the homology of the Hochschild–Serre complex with the homology of `N` is
@@ -372,6 +424,16 @@ def hochschildSerreSpectralSequenceSecondPageXIso (p q : ℕ) :
   groupHyperhomologySecondSpectralSequenceSecondPageXIso _ p q ≪≫
     (functor k (G ⧸ N) p).mapIso (homologyHochschildSerreComplexIso N (barResolution k G) A q)
 
+/-- The identification of the second page of the Hochschild–Serre spectral sequence is that of the
+second spectral sequence of hyperhomology, followed by the identification of the homology of the
+Hochschild–Serre complex with the homology of `N`. -/
+lemma hochschildSerreSpectralSequenceSecondPageXIso_eq (p q : ℕ) :
+    hochschildSerreSpectralSequenceSecondPageXIso N A p q =
+      groupHyperhomologySecondSpectralSequenceSecondPageXIso _ p q ≪≫
+        (functor k (G ⧸ N) p).mapIso
+          (homologyHochschildSerreComplexIso N (barResolution k G) A q) :=
+  (rfl)
+
 /-- **The abutment of the Hochschild–Serre spectral sequence** in degree `-n` is `H_n(G, A)`. -/
 def hochschildSerreSpectralSequenceAbutmentIso (n : ℕ) :
     ((hochschildSerreComplex N (barResolution k G).complex).obj
@@ -379,6 +441,15 @@ def hochschildSerreSpectralSequenceAbutmentIso (n : ℕ) :
       groupHomology A n :=
   groupHyperhomologySecondSpectralSequenceAbutmentIso _ n ≪≫
     groupHyperhomologyHochschildSerreComplexIso N (barResolution k G) A n
+
+/-- The identification of the abutment of the Hochschild–Serre spectral sequence is that of the
+second spectral sequence of hyperhomology, followed by the identification of the hyperhomology of
+the Hochschild–Serre complex with the homology of `G`. -/
+lemma hochschildSerreSpectralSequenceAbutmentIso_eq (n : ℕ) :
+    hochschildSerreSpectralSequenceAbutmentIso N A n =
+      groupHyperhomologySecondSpectralSequenceAbutmentIso _ n ≪≫
+        groupHyperhomologyHochschildSerreComplexIso N (barResolution k G) A n :=
+  (rfl)
 
 /-- **Vanishing from the Hochschild–Serre spectral sequence.** If `H_p(G ⧸ N, H_q(N, A)) = 0`
 whenever `p + q = n`, then `H_n(G, A) = 0`. -/

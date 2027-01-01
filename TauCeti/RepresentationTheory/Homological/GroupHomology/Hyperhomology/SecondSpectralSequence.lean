@@ -75,11 +75,25 @@ variable (C : ChainComplex (Rep.{u} k G) ℕ) {C' : ChainComplex (Rep.{u} k G) �
 
 /-- The row `p` of the bicomplex computing group hyperhomology is the image of `C` under the functor
 `(- ⊗ P_p)_G`. -/
-private def groupHyperhomologyBicomplexFlipXIso (p : ℕ) :
+def groupHyperhomologyBicomplexFlipXIso (p : ℕ) :
     C.groupHyperhomologyBicomplex.flip.X p ≅
       (((Rep.coinvariantsTensor k G).flip.obj ((Rep.barComplex k G).X p)).mapHomologicalComplex
         (ComplexShape.down ℕ)).obj C :=
   Hom.isoOfComponents (fun _ ↦ Iso.refl _) (by intros; simp)
+
+/-- The identification of a row of the bicomplex computing group hyperhomology is the identity in
+each degree. -/
+@[simp]
+lemma groupHyperhomologyBicomplexFlipXIso_hom_f (p q : ℕ) :
+    (C.groupHyperhomologyBicomplexFlipXIso p).hom.f q = 𝟙 _ :=
+  (rfl)
+
+/-- The inverse of the identification of a row of the bicomplex computing group hyperhomology is the
+identity in each degree. -/
+@[simp]
+lemma groupHyperhomologyBicomplexFlipXIso_inv_f (p q : ℕ) :
+    (C.groupHyperhomologyBicomplexFlipXIso p).inv.f q = 𝟙 _ :=
+  (rfl)
 
 private lemma flip_d_comp_groupHyperhomologyBicomplexFlipXIso_hom (p p' : ℕ) :
     C.groupHyperhomologyBicomplex.flip.d p p' ≫
@@ -88,7 +102,7 @@ private lemma flip_d_comp_groupHyperhomologyBicomplexFlipXIso_hom (p p' : ℕ) :
         (NatTrans.mapHomologicalComplex ((Rep.coinvariantsTensor k G).flip.map
           ((Rep.barComplex k G).d p p')) (ComplexShape.down ℕ)).app C := by
   ext q : 1
-  simp [groupHyperhomologyBicomplexFlipXIso]
+  simp
 
 /-- The homology in degree `q` of the row `p` of the bicomplex `(C_q ⊗ P_p)_G` computing group
 hyperhomology is `(H_q(C) ⊗ P_p)_G`, the term of degree `p` of the complex computing
@@ -100,6 +114,16 @@ def groupHyperhomologyBicomplexRowHomologyIso (p q : ℕ) :
   homologyMapIso (C.groupHyperhomologyBicomplexFlipXIso p) q ≪≫
     (((Rep.coinvariantsTensor k G).flip.obj
       ((Rep.barComplex k G).X p)).mapHomologicalComplexCompHomologyFunctorIso _ q).app C
+
+/-- The identification of the homology of a row is the comparison of homology with the exact functor
+`(- ⊗ P_p)_G`, after the identification of the row with the image of `C`. -/
+lemma groupHyperhomologyBicomplexRowHomologyIso_eq [Projective ((Rep.barComplex k G).X p)]
+    (q : ℕ) :
+    C.groupHyperhomologyBicomplexRowHomologyIso p q =
+      homologyMapIso (C.groupHyperhomologyBicomplexFlipXIso p) q ≪≫
+        (((Rep.coinvariantsTensor k G).flip.obj
+          ((Rep.barComplex k G).X p)).mapHomologicalComplexCompHomologyFunctorIso _ q).app C :=
+  (rfl)
 
 /-- On the homology of the rows, the differential of the bar resolution induces the differential of
 the complex `(H_q(C) ⊗ P_•)_G`. -/
@@ -135,7 +159,7 @@ private lemma flipMap_f_comp_groupHyperhomologyBicomplexFlipXIso_hom (p : ℕ) :
         (((Rep.coinvariantsTensor k G).flip.obj ((Rep.barComplex k G).X p)).mapHomologicalComplex
           (ComplexShape.down ℕ)).map φ := by
   ext q : 1
-  simp [groupHyperhomologyBicomplexFlipXIso]
+  simp
 
 /-- The identification of the homology of the rows is natural in the complex of coefficients. -/
 @[reassoc]
@@ -148,10 +172,14 @@ lemma groupHyperhomologyBicomplexRowHomologyIso_hom_naturality (p q : ℕ) :
   simp only [groupHyperhomologyBicomplexRowHomologyIso, Iso.trans_hom, homologyMapIso_hom,
     ← homologyMap_comp_assoc, flipMap_f_comp_groupHyperhomologyBicomplexFlipXIso_hom,
     Category.assoc]
-  rw [homologyMap_comp, Category.assoc]
-  exact congrArg _ ((((Rep.coinvariantsTensor k G).flip.obj
+  have h := (((Rep.coinvariantsTensor k G).flip.obj
     ((Rep.barComplex k G).X p)).mapHomologicalComplexCompHomologyFunctorIso
-      (ComplexShape.down ℕ) q).hom.naturality φ)
+      (ComplexShape.down ℕ) q).hom.naturality φ
+  simp only [Functor.comp_map, homologyFunctor_map] at h
+  rw [homologyMap_comp, Category.assoc, Iso.app_hom, h]
+  -- The component at `H_q(φ)` of `(- ⊗ P_p)_G` is by definition the degree `p` of the map induced
+  -- by `H_q(φ)` on the complexes `(- ⊗ P_•)_G`.
+  rfl
 
 end Rows
 
@@ -169,12 +197,28 @@ abbrev groupHyperhomologySecondSpectralSequence :=
 
 /-- The complex of the homologies in degree `q` of the rows of the bicomplex computing group
 hyperhomology is the complex `(H_q(C) ⊗ P_•)_G`. -/
-private def groupHyperhomologyBicomplexRowsHomologyIso (q : ℕ) :
+def groupHyperhomologyBicomplexRowsHomologyIso (q : ℕ) :
     ((homologyFunctor (ModuleCat.{u} k) (ComplexShape.down ℕ) q).mapHomologicalComplex _).obj
         C.groupHyperhomologyBicomplex.flip ≅
       (Rep.barResolution k G).complex.coinvariantsTensorObj (C.homology q) :=
   Hom.isoOfComponents (fun p ↦ C.groupHyperhomologyBicomplexRowHomologyIso p q) fun p p' _ ↦
     (C.homologyMap_flip_d_comp_groupHyperhomologyBicomplexRowHomologyIso_hom p p' q).symm
+
+/-- In degree `p`, the identification of the complex of the homologies of the rows is that of the
+homology of the row `p`. -/
+@[simp]
+lemma groupHyperhomologyBicomplexRowsHomologyIso_hom_f (p q : ℕ) :
+    (C.groupHyperhomologyBicomplexRowsHomologyIso q).hom.f p =
+      (C.groupHyperhomologyBicomplexRowHomologyIso p q).hom :=
+  (rfl)
+
+/-- In degree `p`, the inverse of the identification of the complex of the homologies of the rows is
+that of the homology of the row `p`. -/
+@[simp]
+lemma groupHyperhomologyBicomplexRowsHomologyIso_inv_f (p q : ℕ) :
+    (C.groupHyperhomologyBicomplexRowsHomologyIso q).inv.f p =
+      (C.groupHyperhomologyBicomplexRowHomologyIso p q).inv :=
+  (rfl)
 
 /-- **The second page of the second spectral sequence of group hyperhomology**:
 `E²_(p,q) = H_p(G, H_q(C))`, at the position `(-q - 2p, p)` of Mathlib's cohomological indexing. -/
@@ -184,6 +228,16 @@ def groupHyperhomologySecondSpectralSequenceSecondPageXIso (p q : ℕ) :
   C.groupHyperhomologyBicomplex.flip.columnFiltrationSpectralSequenceSecondPageXIso p q ≪≫
     homologyMapIso (C.groupHyperhomologyBicomplexRowsHomologyIso q) p ≪≫
       (groupHomologyIso (C.homology q) p (Rep.barResolution k G)).symm
+
+/-- The identification of the second page of the second spectral sequence of group hyperhomology is
+that of the column filtration of the flipped bicomplex, followed by the identification of the
+complex of the homologies of the rows with the complex computing `H_•(G, H_q(C))`. -/
+lemma groupHyperhomologySecondSpectralSequenceSecondPageXIso_eq (p q : ℕ) :
+    C.groupHyperhomologySecondSpectralSequenceSecondPageXIso p q =
+      C.groupHyperhomologyBicomplex.flip.columnFiltrationSpectralSequenceSecondPageXIso p q ≪≫
+        homologyMapIso (C.groupHyperhomologyBicomplexRowsHomologyIso q) p ≪≫
+          (groupHomologyIso (C.homology q) p (Rep.barResolution k G)).symm :=
+  (rfl)
 
 /-- The abutment of the second spectral sequence of group hyperhomology in degree `-n` is
 `H_n(G; C)`. -/
@@ -206,23 +260,11 @@ lemma groupHyperhomologySecondSpectralSequenceAbutmentIso_eq (n : ℕ) :
 `p + q = n`, then `H_n(G; C) = 0`. -/
 theorem isZero_groupHyperhomology_of_isZero_groupHomology (n : ℕ)
     (h : ∀ p q, p + q = n → IsZero (groupHomology (C.homology q) p)) :
-    IsZero (C.groupHyperhomology n) := by
-  let K := C.groupHyperhomologyBicomplex.flip.flip
-  -- The page `3` vanishes in total degree `-n`, so the piece `F_0` of the filtration of the
-  -- abutment, which is zero, is everything.
-  have := K.isIso_rowFiltration_abutmentFiltrationι_of_isZero 3 (by norm_num) 0 (-n) fun p hp ↦ by
-    lift p to ℕ using hp
-    by_cases hpn : p ≤ n
-    · obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le hpn
-      have e : (-((p + q : ℕ) : ℤ) - p, (p : ℤ)) = (-(q : ℤ) - 2 * p, (p : ℤ)) := by
-        rw [Prod.mk.injEq]
-        exact ⟨by push_cast; ring, rfl⟩
-      rw [e]
-      exact (h p q rfl).of_iso (C.groupHyperhomologySecondSpectralSequenceSecondPageXIso p q)
-    · exact K.isZero_rowFiltrationSpectralSequence_page_X 3 (by norm_num) _ _ (Or.inr (by omega))
-  exact ((K.isZero_rowFiltration_abutmentFiltration 0 le_rfl (-n)).of_iso
-    (asIso (K.rowFiltrationSpectralObject.abutmentFiltrationι 0 (-n))).symm).of_iso
-      (C.groupHyperhomologySecondSpectralSequenceAbutmentIso n).symm
+    IsZero (C.groupHyperhomology n) :=
+  (C.groupHyperhomologyBicomplex.flip.isZero_total_homology_of_isZero_columnFiltration_page 3
+    (by norm_num) n fun p q hpq ↦ (h p q hpq).of_iso
+      (C.groupHyperhomologySecondSpectralSequenceSecondPageXIso p q)).of_iso
+    (homologyMapIso (C.groupHyperhomologyBicomplex.totalFlipIso (ComplexShape.down ℕ)) n).symm
 
 end SpectralSequence
 
@@ -260,7 +302,7 @@ theorem groupHyperhomologySecondSpectralSequenceSecondPageXIso_hom_naturality (p
     HomologicalComplex₂.columnFiltrationSpectralSequenceSecondPageXIso_hom_naturality_assoc]
   rw [← homologyMap_comp_assoc, groupHyperhomologyBicomplexRowsHomologyIso_hom_naturality,
     homologyMap_comp_assoc]
-  exact congrArg _ (congrArg _ h)
+  rw [h, groupHomology.functor_map]
 
 /-- **Naturality of the abutment.** The morphism of spectral objects induced by a chain map
 `φ : C ⟶ C'` is, on the abutment in degree `-n`, the map `H_n(G; C) ⟶ H_n(G; C')` induced by
@@ -277,9 +319,7 @@ theorem groupHyperhomologySecondSpectralSequenceAbutmentIso_hom_naturality (n : 
   simp only [groupHyperhomologySecondSpectralSequenceAbutmentIso, Iso.trans_hom,
     homologyMapIso_hom, Category.assoc,
     HomologicalComplex₂.columnFiltrationSpectralObjectMap_abutment_naturality_assoc]
-  rw [← homologyMap_comp, ← homologyMap_comp]
-  exact congrArg _ (congrArg (homologyMap · n)
-    (HomologicalComplex₂.total_map_flip_totalFlipIso_hom _ _))
+  rw [← homologyMap_comp, ← homologyMap_comp, HomologicalComplex₂.total_map_flip_totalFlipIso_hom]
 
 end Naturality
 

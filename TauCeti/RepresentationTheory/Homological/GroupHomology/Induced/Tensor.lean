@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Shapiro
 public import TauCeti.RepresentationTheory.Induction.Projection
-public import TauCeti.RepresentationTheory.Induction.TrivialSubgroup
 import TauCeti.CategoryTheory.ObjectProperty.Retract
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Basic
 
@@ -24,8 +23,8 @@ For the representation `X = k_χ` of a character `χ` of `S`, this computes the 
 monomial representation `Ind_S^G k_χ` with coefficients in `M`.
 
 For the trivial subgroup, the projection formula says that the tensor product of any representation
-with one induced from the trivial subgroup is again induced from the trivial subgroup. Hence, for a
-normal subgroup `N` and a projective representation `P`, the coinvariants `(A ⊗ P)_N` are acyclic
+with one induced from the trivial subgroup is again induced from the trivial subgroup
+(`Rep.tensorIndBotIso`). Hence, for a normal subgroup `N` and a projective representation `P`, the coinvariants `(A ⊗ P)_N` are acyclic
 for the homology of `G ⧸ N`, whatever `A` is.
 
 ## Main definitions and results
@@ -34,7 +33,6 @@ for the homology of `G ⧸ N`, whatever `A` is.
   `Hₙ(G, Ind_S^G X ⊗ M) ≅ Hₙ(S, X ⊗ Res M)`.
 * `TauCeti.groupHomology.isIso_map_indTensorUnitHom`: the explicit map is an isomorphism.
 * `TauCeti.groupHomology.map_tensorHom_comp_map_indTensorUnitHom`: it is natural in `X` and `M`.
-* `Rep.tensorIndBotIso`: `A ⊗ Ind_⊥^G X` is induced from the trivial subgroup.
 * `TauCeti.groupHomology.isZero_quotientToCoinvariants_tensor_succ`: `(A ⊗ P)_N` is acyclic over
   `G ⧸ N` for `P` projective.
 
@@ -51,26 +49,6 @@ noncomputable section
 open CategoryTheory Limits MonoidalCategory Rep
 
 universe u
-
-namespace Rep
-
-variable {k G : Type u} [CommRing k] [Group G]
-
-/-- The tensor product of a representation `A` of `G` with a representation induced from the trivial
-subgroup is induced from the trivial subgroup: `A ⊗ Ind_⊥^G X ≅ Ind_⊥^G (X ⊗ A)`, where `X ⊗ A` is
-the tensor product of the underlying modules. -/
-def tensorIndBotIso (A : Rep.{u} k G) (X : Type u) [AddCommGroup X] [Module k X] :
-    A ⊗ indBot k G X ≅
-      indBot k G (trivial k (⊥ : Subgroup G) X ⊗ res (⊥ : Subgroup G).subtype A).V :=
-  β_ _ _ ≪≫
-    (TauCeti.indProjection (⊥ : Subgroup G).subtype (trivial k (⊥ : Subgroup G) X) A).symm ≪≫
-    (indFunctor k (⊥ : Subgroup G).subtype).mapIso
-      -- Every representation of the trivial group is trivial.
-      (mkIso <| .mk (LinearEquiv.refl k _) fun s ↦ by
-        obtain rfl : s = 1 := Subsingleton.elim s 1
-        ext; simp)
-
-end Rep
 
 namespace TauCeti.groupHomology
 

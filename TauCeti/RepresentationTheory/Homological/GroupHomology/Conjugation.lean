@@ -512,14 +512,14 @@ noncomputable def quotientConjNormalFunctor (n : ℕ) : Rep k G ⥤ Rep k (G ⧸
       rw [quotientConjNormalRepresentation_mk, quotientConjNormalRepresentation_mk,
         conjNormalRepresentation_apply, conjNormalRepresentation_apply]
       exact congrArg ModuleCat.Hom.hom (conjNormalMap_naturality N f g n)⟩
-  map_id A := Rep.hom_ext <| Representation.IntertwiningMap.ext <| by
-    have h : map (MonoidHom.id N) ((resFunctor N.subtype).map (𝟙 A)) n = 𝟙 _ :=
-      (functor k N n).map_id (res N.subtype A)
-    exact congrArg ModuleCat.Hom.hom h
-  map_comp f g := Rep.hom_ext <| Representation.IntertwiningMap.ext <| by
-    have h := (functor k N n).map_comp ((resFunctor N.subtype).map f) ((resFunctor N.subtype).map g)
-    rw [← CategoryTheory.Functor.map_comp] at h
-    exact congrArg ModuleCat.Hom.hom h
+  map_id A := by
+    have h : map (MonoidHom.id N) ((resFunctor N.subtype).map (𝟙 A)) n = 𝟙 _ := by
+      rw [CategoryTheory.Functor.map_id, groupHomology.map_id]
+    ext x
+    simpa using congr($h x)
+  map_comp f g := by
+    ext x
+    simp [groupHomology.map_id_comp]
 
 /-- On morphisms, `quotientConjNormalFunctor` is the map induced on `Hₙ(N, -)`. -/
 @[simp]

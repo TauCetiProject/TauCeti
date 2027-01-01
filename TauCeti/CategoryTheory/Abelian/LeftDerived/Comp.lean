@@ -32,6 +32,9 @@ abelian categories) and `e : V ⋙ F ≅ G`, computing `LₙF` on the image unde
 resolution gives `V ⋙ LₙF ≅ LₙG` (`CategoryTheory.Functor.leftDerivedPrecompIso`), again natural in
 compatible natural transformations (`CategoryTheory.Functor.leftDerivedPrecompIso_naturality`).
 
+The augmentation of the image of a projective resolution is the image of its augmentation
+(`CategoryTheory.Functor.mapProjectiveResolution_π_f_zero`).
+
 In degree zero both comparisons are compatible with the canonical maps `L₀F ⟶ F` and `L₀G ⟶ G`
 (`CategoryTheory.Functor.leftDerivedCompIso_zero_hom_comp_fromLeftDerivedZero` and
 `CategoryTheory.Functor.leftDerivedPrecompIso_zero_hom_comp_fromLeftDerivedZero`).
@@ -221,6 +224,21 @@ section Precomp
 
 variable {B C D : Type*} [Category* B] [Category* C] [Category* D]
 
+/-- The augmentation of the image of a projective resolution `P` under a functor `V` preserving
+homology and projective objects is the image of the augmentation of `P`. -/
+-- The two sides have the same type because `(single₀ C).obj (V.obj X)` and `V` applied to
+-- `(single₀ B).obj X` are both `V.obj X` in degree `0`, by definition.
+theorem mapProjectiveResolution_π_f_zero
+    [Limits.HasZeroObject B] [Preadditive B] [Limits.HasZeroObject C] [Preadditive C]
+    [CategoryWithHomology C] (V : B ⥤ C) [V.Additive] [V.PreservesHomology]
+    [V.PreservesProjectiveObjects] {X : B} (P : ProjectiveResolution X) :
+    (V.mapProjectiveResolution P).π.f 0 = V.map (P.π.f 0) := by
+  simp only [mapProjectiveResolution_π, HomologicalComplex.comp_f,
+    mapHomologicalComplex_map_f, HomologicalComplex.singleMapHomologicalComplex_hom_app_self,
+    ChainComplex.single₀ObjXSelf, Iso.refl_hom, Functor.map_id, Iso.refl_inv]
+  -- The remaining factors are identities of `V X`, written as a degree of a single complex.
+  exact (congrArg (V.map (P.π.f 0) ≫ ·) (comp_id (𝟙 (V.obj X)))).trans (comp_id _)
+
 /-- A functor preserving homology and projective objects sends a chain map lifting `f` between
 projective resolutions to a chain map lifting `V.map f` between the image resolutions. -/
 theorem mapHomologicalComplex_map_f_zero_comp_mapProjectiveResolution_π_f_zero
@@ -231,11 +249,8 @@ theorem mapHomologicalComplex_map_f_zero_comp_mapProjectiveResolution_π_f_zero
     (φ : P.complex ⟶ Q.complex) (comm : φ.f 0 ≫ Q.π.f 0 = P.π.f 0 ≫ f) :
     ((V.mapHomologicalComplex _).map φ).f 0 ≫ (V.mapProjectiveResolution Q).π.f 0 =
       (V.mapProjectiveResolution P).π.f 0 ≫ V.map f := by
-  simp only [Functor.mapProjectiveResolution_π, HomologicalComplex.comp_f,
-    Functor.mapHomologicalComplex_map_f,
-    HomologicalComplex.singleMapHomologicalComplex_hom_app_self,
-    Functor.mapHomologicalComplex_obj_X, ChainComplex.single₀_obj_zero,
-    ChainComplex.single₀ObjXSelf, Iso.refl_hom, Functor.map_id, Iso.refl_inv, comp_id]
+  rw [mapProjectiveResolution_π_f_zero, mapProjectiveResolution_π_f_zero,
+    mapHomologicalComplex_map_f]
   exact (V.map_comp _ _).symm.trans ((congrArg V.map comm).trans (V.map_comp _ _))
 
 variable [Abelian B] [HasProjectiveResolutions B] [Abelian C] [HasProjectiveResolutions C]
@@ -349,12 +364,7 @@ theorem leftDerivedPrecompIso_zero_hom_comp_fromLeftDerivedZero (e : V ⋙ F ≅
   have h : (leftDerivedPrecompIso V e 0).hom.app X ≫ (P.isoLeftDerivedObj G 0).hom =
       (Q.isoLeftDerivedObj F 0).hom ≫ HomologicalComplex.homologyMap ψ 0 :=
     leftDerivedPrecompIso_hom_app_projectiveResolution e 0 P
-  have hπ : Q.π.f 0 = V.map (P.π.f 0) := by
-    simp only [Q, mapProjectiveResolution_π, HomologicalComplex.comp_f,
-      mapHomologicalComplex_map_f, HomologicalComplex.singleMapHomologicalComplex_hom_app_self,
-      ChainComplex.single₀ObjXSelf, Iso.refl_hom, Functor.map_id, Iso.refl_inv]
-    -- The remaining factors are identities of `V X`, written as a degree of a single complex.
-    exact (congrArg (V.map (P.π.f 0) ≫ ·) (comp_id (𝟙 (V.obj X)))).trans (comp_id _)
+  have hπ : Q.π.f 0 = V.map (P.π.f 0) := V.mapProjectiveResolution_π_f_zero P
   rw [← Iso.eq_comp_inv] at h
   rw [← cancel_epi (((F.mapHomologicalComplex _).obj Q.complex).homologyπ 0 ≫
     (Q.isoLeftDerivedObj F 0).inv)]

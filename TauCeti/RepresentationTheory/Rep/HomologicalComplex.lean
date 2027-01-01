@@ -16,7 +16,8 @@ An element of a monoid acts degreewise on the underlying module complex of a com
 representations. The differentials are intertwining maps, so these actions are chain maps.
 For a noncommutative monoid they need not be morphisms of representations. On homology they induce
 the action on the homology of the complex of representations
-(`HomologicalComplex.homologyMap_repTranslation_comp_mapHomologicalComplexCompHomologyFunctorIso`).
+(`homologyMap_repTranslation_comp_mapHomologicalComplexCompHomologyFunctorIso_hom_app` in the
+namespace `HomologicalComplex`).
 
 Restriction of a representation changes only its action. The isomorphism
 `HomologicalComplex.repResForget₂Iso` identifies the underlying module complexes before
@@ -77,7 +78,7 @@ representations is a representation, whose underlying module is the homology of 
 complex of modules. Under this identification the action of `g` is the map induced by the
 degreewise translation by `g`. -/
 @[reassoc]
-theorem homologyMap_repTranslation_comp_mapHomologicalComplexCompHomologyFunctorIso
+theorem homologyMap_repTranslation_comp_mapHomologicalComplexCompHomologyFunctorIso_hom_app
     (g : G) (i : ι) :
     homologyMap (C.repTranslation g) i ≫ ((forget₂ (Rep.{w} k G)
         (ModuleCat k)).mapHomologicalComplexCompHomologyFunctorIso c i).hom.app C =
