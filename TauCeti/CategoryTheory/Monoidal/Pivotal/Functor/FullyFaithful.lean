@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Transport
 import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 

@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Monoidal
-import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # The pivotal isomorphism transported along a strong monoidal functor
@@ -20,7 +19,8 @@ No pivotal structure on `C` is assumed.
 ## Main declarations
 
 * `CategoryTheory.Functor.pivotalIsoComp`: the transported isomorphism, with components
-  `CategoryTheory.Functor.pivotalIsoComp_hom_app`.
+  `CategoryTheory.Functor.pivotalIsoComp_hom_app` and inverse components
+  `CategoryTheory.Functor.pivotalIsoComp_inv_app`.
 * `CategoryTheory.Functor.isMonoidal_pivotalIsoComp_hom`: it is monoidal.
 -/
 
@@ -52,6 +52,14 @@ theorem pivotalIsoComp_hom_app (X : C) : F.pivotalIsoComp.hom.app X =
   -- `(doubleRightDualFunctor D).obj (F.obj X)`. These objects are `F.obj X` and its double right
   -- dual only after unfolding the functors, so `rw` and `simp` do not close the goal.
   exact (Category.id_comp _).trans (Category.id_comp _)
+
+/-- The inverse component of `F.pivotalIsoComp` at `X` is the bidual comparison of `F` followed by
+the inverse of the pivotal isomorphism of `D` at `F.obj X`. -/
+@[simp]
+theorem pivotalIsoComp_inv_app (X : C) : F.pivotalIsoComp.inv.app X =
+    (F.mapDoubleRightDualIso X).hom ≫ (pivotalIsoApp (F.obj X)).inv :=
+  (Iso.inv_eq_inv (F.pivotalIsoComp.app X)
+    (pivotalIsoApp (F.obj X) ≪≫ (F.mapDoubleRightDualIso X).symm)).mpr (F.pivotalIsoComp_hom_app X)
 
 /-- The transported pivotal isomorphism `F.pivotalIsoComp` is monoidal. -/
 instance isMonoidal_pivotalIsoComp_hom : NatTrans.IsMonoidal F.pivotalIsoComp.hom := by

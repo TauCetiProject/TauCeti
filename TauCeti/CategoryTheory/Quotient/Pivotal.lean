@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Quotient.Rigid
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Monoidal
+public import TauCeti.CategoryTheory.Monoidal.Whiskering
 
 /-!
 # Pivotal and spherical quotients by monoidal relations
@@ -51,11 +52,14 @@ instance, because it depends on `θ`. -/
 noncomputable def pivotalCategoryOfIso : PivotalCategory (Quotient r) where
   pivotalIso := natIsoLift r
     ((functor r).rightUnitor ≪≫ θ ≪≫ (functor r).mapDoubleRightDualNatIso)
+  -- The `hom` of `natIsoLift r e` is `natTransLift r e.hom` only after unfolding `natIsoLift`, so
+  -- instance search does not find the monoidality of `natTransLift` from the first form.
   pivotalIso_isMonoidal := inferInstanceAs (NatTrans.IsMonoidal (natTransLift r
     ((functor r).rightUnitor.hom ≫ θ.hom ≫ (functor r).mapDoubleRightDualNatIso.hom)))
 
 /-- The pivotal component of `pivotalCategoryOfIso θ` at the class of `X` is the component of `θ`
 at `X`. -/
+@[simp]
 theorem pivotalIsoApp_pivotalCategoryOfIso_hom (X : C) :
     letI := pivotalCategoryOfIso θ
     (pivotalIsoApp ((functor r).obj X)).hom = θ.hom.app X := by
@@ -70,6 +74,7 @@ theorem pivotalIsoApp_pivotalCategoryOfIso_hom (X : C) :
 
 /-- The inverse pivotal component of `pivotalCategoryOfIso θ` at the class of `X` is the inverse
 component of `θ` at `X`. -/
+@[simp]
 theorem pivotalIsoApp_pivotalCategoryOfIso_inv (X : C) :
     letI := pivotalCategoryOfIso θ
     (pivotalIsoApp ((functor r).obj X)).inv = θ.inv.app X := by
@@ -80,15 +85,6 @@ end OfIso
 
 variable [PivotalCategory C]
 
-/-- The pivotal isomorphism of a pivotal category `C`, followed by the quotient functor, is monoidal
-as an isomorphism from the quotient functor to the double right dual functor followed by it. -/
-instance isMonoidal_whiskerRight_pivotalIso_hom :
-    NatTrans.IsMonoidal ((functor r).leftUnitor.symm ≪≫
-      Functor.isoWhiskerRight PivotalCategory.pivotalIso (functor r)).hom :=
-  -- Instance search does not see through `Iso.symm` and `Iso.trans` to the monoidal components.
-  inferInstanceAs (NatTrans.IsMonoidal ((functor r).leftUnitor.inv ≫
-    Functor.whiskerRight PivotalCategory.pivotalIso.hom (functor r)))
-
 /-- A pivotal structure descends through any monoidal relation: its components are the classes
 of the original pivotal components, for the descended dual choices. -/
 noncomputable instance instPivotalCategory : PivotalCategory (Quotient r) :=
@@ -98,9 +94,13 @@ noncomputable instance instPivotalCategory : PivotalCategory (Quotient r) :=
 /-- Each descended pivotal component is the class of the original component. -/
 theorem pivotalIsoApp_hom (X : Quotient r) :
     (pivotalIsoApp X).hom = (functor r).map (pivotalIsoApp X.as).hom :=
+  -- `X` is `(functor r).obj X.as` only after unfolding `functor`, so the lemma is applied as a
+  -- term.
   (pivotalIsoApp_pivotalCategoryOfIso_hom _ X.as).trans (by
     simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.leftUnitor_inv_app,
       Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, TauCeti.pivotalIso_hom_app]
+    -- The identity is typed at `(𝟭 _ ⋙ functor r).obj X.as`, which is `(functor r).obj X.as` only
+    -- after unfolding the composite, so `simp` does not cancel it.
     exact Category.id_comp _)
 
 /-- The inverse pivotal component is the class of the original inverse component. -/
