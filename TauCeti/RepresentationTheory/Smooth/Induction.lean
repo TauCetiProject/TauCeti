@@ -262,15 +262,9 @@ injective. -/
 theorem resIndHomEquiv_apply_injective_of_ne_zero {X : SmoothRep.{max v w} A G}
     {Y : SmoothRep.{max v w} A H} [IsSimpleOrder (Subrepresentation X.obj.ρ)]
     {f : Rep.res H.subtype X.obj ⟶ Y.obj} (hf : f ≠ 0) :
-    Function.Injective (resIndHomEquiv X Y f).hom.hom := by
-  let φ := (resIndHomEquiv X Y f).hom.hom
-  have hφ (x) : x ∈ φ.ker ↔ φ x = 0 := Representation.IntertwiningMap.mem_ker _ _ φ x
-  have hker : φ.ker = ⊥ := (eq_bot_or_eq_top _).resolve_right fun h ↦
-    hf <| resIndHomEquiv_apply_eq_zero_iff.mp <| ObjectProperty.hom_ext _ <|
-      Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun x ↦
-        (hφ x).mp (h.ge Subrepresentation.mem_top)
-  exact (injective_iff_map_eq_zero φ).mpr fun x hx ↦
-    Subrepresentation.mem_bot.mp (hker.le ((hφ x).mpr hx))
+    Function.Injective (resIndHomEquiv X Y f).hom.hom :=
+  Representation.IntertwiningMap.injective_of_ne_zero fun h ↦
+    hf <| resIndHomEquiv_apply_eq_zero_iff.mp <| ObjectProperty.hom_ext _ <| Rep.hom_ext h
 
 /-- Frobenius reciprocity is natural in the representation `π` of `G`. -/
 theorem resIndHomEquiv_symm_comp {X' X : SmoothRep.{max v w} A G} {Y : SmoothRep.{max v w} A H}

@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
+import TauCeti.Algebra.Algebra.Hom.CodRestrictOfInjective
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Functions on a faithfully flat quotient
@@ -27,12 +29,13 @@ on the invariant functions
 (`CommHopfAlgCat.Hom.bijective_mkₐ_comp_val_coinvariants_kernelHopfIdeal_of_leftInverse`). The
 kernel-invariance characterization identifies invariant functions with functions constant on
 fibers over every value algebra, connecting the functor-of-points and coordinate-algebra
-descriptions of affine-group quotients. As a consequence, under flatness
-hypotheses a faithfully flat morphism `f : H ⟶ K` satisfies the quotient universal property
+descriptions of affine-group quotients. As a consequence, a faithfully flat morphism `f : H ⟶ K`
+satisfies the quotient universal property
 `existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat`: a morphism `g : M ⟶ K` factors
-uniquely through `f` iff `kernelHopfIdeal g ≤ kernelHopfIdeal f`. So, under the same
-flatness hypotheses, such a quotient is determined by its kernel, up to a unique isomorphism
-(`existsUnique_iso_of_kernelHopfIdeal_eq_of_faithfullyFlat`).
+uniquely through `f` iff `kernelHopfIdeal g ≤ kernelHopfIdeal f`. So such a quotient is determined
+by its kernel, up to a unique isomorphism
+(`existsUnique_iso_of_kernelHopfIdeal_eq_of_faithfullyFlat`). Neither statement needs `H` or `K` to
+be flat over the base ring.
 
 ## References
 
@@ -167,45 +170,39 @@ to its scheme-theoretic kernel: a morphism `g : M ⟶ K` factors uniquely throug
 `kernelHopfIdeal g ≤ kernelHopfIdeal f`. -/
 theorem existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat
     {M : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) (g : M ⟶ K)
-    [Module.Flat R K] [Module.Flat R (kernelHopfIdeal f).coinvariants]
-    [Module.Flat R (K ⧸ Subalgebra.toSubmodule (kernelHopfIdeal f).coinvariants)]
     (hf : (f.hom.toAlgHom : H →+* K).FaithfullyFlat) :
     (∃! ψ : M ⟶ H, ψ ≫ f = g) ↔ kernelHopfIdeal g ≤ kernelHopfIdeal f := by
   refine ⟨fun ⟨ψ, hψ, _⟩ ↦ hψ ▸ kernelHopfIdeal_comp_le ψ f, fun hg ↦ ?_⟩
-  let hI := isNormal_kernelHopfIdeal f
-  let _ := (coinvariants hI).hopfAlgebra
-  have hbij := bijective_liftCoinvariants_of_faithfullyFlat hI f hf rfl
-  let e : H ≃ₐc[R] coinvariants hI := BialgEquiv.ofBijective (liftCoinvariants hI f le_rfl).hom hbij
-  let i : H ≅ coinvariants hI := _root_.CommHopfAlgCat.isoMk e
-  have hi : i.hom = liftCoinvariants hI f le_rfl := by
-    rw [_root_.CommHopfAlgCat.isoMk_hom]
-    exact _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦
-      congrFun (BialgEquiv.coe_ofBijective (liftCoinvariants hI f le_rfl).hom hbij) x)
-  let ψ₀ : M ⟶ H := liftCoinvariants hI g hg ≫ i.inv
-  have hψ₀ : ψ₀ ≫ f = g := by
-    rw [← liftCoinvariants_comp_coinvariantsι hI f le_rfl, ← hi, Category.assoc,
-      Iso.inv_hom_id_assoc, liftCoinvariants_comp_coinvariantsι]
+  -- The values of `g` are invariant under the kernel of `f`, so they lie in the range of `f`.
+  have hrange (x : M) : g.hom.toAlgHom x ∈ f.hom.toAlgHom.range := by
+    rw [← coinvariants_kernelHopfIdeal_eq_range f hf]
+    exact (HopfIdeal.forall_hom_mem_coinvariants_iff g).mpr hg x
+  let φ := g.hom.toAlgHom.codRestrictOfInjective f.hom.toAlgHom hf.injective hrange
+  have hφ : f.hom.toAlgHom.comp φ = g.hom.toAlgHom := AlgHom.codRestrictOfInjective_comp ..
+  -- `f ⊗ f` is injective, so `φ` is compatible with the comultiplications because `f` and `g` are.
+  have hff : Function.Injective (Algebra.TensorProduct.map f.hom.toAlgHom f.hom.toAlgHom) :=
+    (hf.tensorProductMap hf).injective
+  let ψ₀ : M ⟶ H := _root_.CommHopfAlgCat.ofHom <| .ofAlgHom φ
+    (by rw [← BialgHom.counitAlgHom_comp f.hom, AlgHom.comp_assoc, hφ, BialgHom.counitAlgHom_comp])
+    ((AlgHom.cancel_left hff).mp <| by
+      rw [← AlgHom.comp_assoc, ← Algebra.TensorProduct.map_comp, hφ, BialgHom.map_comp_comulAlgHom,
+        ← AlgHom.comp_assoc, BialgHom.map_comp_comulAlgHom, AlgHom.comp_assoc, hφ])
+  have hψ₀ : ψ₀ ≫ f = g := _root_.CommHopfAlgCat.hom_ext <| BialgHom.ext fun x ↦ by
+    simpa [ψ₀] using DFunLike.congr_fun hφ x
   exact ⟨ψ₀, hψ₀, fun ψ hψ ↦ _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦
     hf.injective
       (DFunLike.congr_fun (congrArg _root_.CommHopfAlgCat.Hom.hom (hψ.trans hψ₀.symm)) x))⟩
 
-/-- **A faithfully flat quotient is determined by its kernel.** Suppose that `K`, the coinvariants
-of the kernel of `f` and the quotient of `K` by these coinvariants are flat over `R`, which is
-automatic over a field. If two faithfully flat affine-group morphisms from `Spec K` have the same
-scheme-theoretic kernel, then their targets are isomorphic by a unique isomorphism that is
-compatible with the two morphisms. -/
+/-- **A faithfully flat quotient is determined by its kernel.** If two faithfully flat affine-group
+morphisms from `Spec K` have the same scheme-theoretic kernel, then their targets are isomorphic by
+a unique isomorphism that is compatible with the two morphisms. -/
 theorem existsUnique_iso_of_kernelHopfIdeal_eq_of_faithfullyFlat
     {H' : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) (f' : H' ⟶ K)
-    [Module.Flat R K] [Module.Flat R (kernelHopfIdeal f).coinvariants]
-    [Module.Flat R (K ⧸ Subalgebra.toSubmodule (kernelHopfIdeal f).coinvariants)]
     (hf : (f.hom.toAlgHom : H →+* K).FaithfullyFlat)
     (hf' : (f'.hom.toAlgHom : H' →+* K).FaithfullyFlat)
     (h : kernelHopfIdeal f = kernelHopfIdeal f') : ∃! e : H ≅ H', e.hom ≫ f' = f := by
   have : Mono f := ConcreteCategory.mono_of_injective f hf.injective
   have : Mono f' := ConcreteCategory.mono_of_injective f' hf'.injective
-  have : Module.Flat R (kernelHopfIdeal f').coinvariants := h ▸ inferInstance
-  have : Module.Flat R (K ⧸ Subalgebra.toSubmodule (kernelHopfIdeal f').coinvariants) :=
-    h ▸ inferInstance
   obtain ⟨ψ, hψ, -⟩ :=
     (existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat f' f hf').mpr h.le
   obtain ⟨ψ', hψ', -⟩ :=
