@@ -16,13 +16,14 @@ import Mathlib.RingTheory.IntegralDomain
 /-!
 # Nonzero elements of a field with a nontrivial power
 
-A field with more than `k + 1` elements has a nonzero element whose `k`-th power is not one, for
-every positive `k`: the field is finite, its unit group is cyclic of order `Nat.card F - 1 > k`,
-and a generator has order larger than `k`. For `k = 2` and fields with at least four elements this
-is the input to the perfectness of the special linear groups in rank two.
+A finite field `F` with more than `k + 1` elements has a nonzero element whose `k`-th power is not
+one, for every positive `k`: its unit group is cyclic of order `Nat.card F - 1 > k`, and a generator
+has order larger than `k`. For `k = 2` and finite fields with at least four elements this is the
+input to the perfectness of the special linear groups in rank two.
 
-More generally, for `m < n`, a field with more than `n - m + 1` elements admits a nonzero element
-with `a ^ m ≠ a ^ n`.
+More generally, for `m < n`, a finite field with more than `n - m + 1` elements admits a nonzero
+element with `a ^ m ≠ a ^ n`. In both statements the size hypothesis is a lower bound on
+`Nat.card F`, which is `0` for an infinite field, so it implies that `F` is finite.
 
 Conversely, for an integer `m`, every unit `a` of a finite field `F` satisfies `a ^ m = 1` exactly
 when `Nat.card F - 1` divides `m`. So a vector is fixed by the scalars `a ^ m` for all units `a` if
@@ -30,9 +31,9 @@ and only if it is zero or `Nat.card F - 1` divides `m`.
 
 ## Main results
 
-* `TauCeti.FiniteField.exists_ne_zero_pow_ne_one`: a field with more than `k + 1` elements has a
-  nonzero element `a` with `a ^ k ≠ 1`.
-* `TauCeti.FiniteField.exists_ne_zero_pow_ne_pow`: for `m < n`, a field with more than
+* `TauCeti.FiniteField.exists_ne_zero_pow_ne_one`: for `k ≠ 0`, a finite field with more than
+  `k + 1` elements has a nonzero element `a` with `a ^ k ≠ 1`.
+* `TauCeti.FiniteField.exists_ne_zero_pow_ne_pow`: for `m < n`, a finite field with more than
   `n - m + 1` elements has a nonzero element `a` with `a ^ m ≠ a ^ n`.
 * `TauCeti.FiniteField.forall_zpow_eq_one_iff`: the integers `m` with `a ^ m = 1` for every unit `a`
   of a finite field.
@@ -46,9 +47,10 @@ namespace TauCeti.FiniteField
 
 variable {F : Type*} [Field F]
 
-/-- A field with more than `k + 1` elements has a nonzero element whose `k`-th power is not one,
-for every positive `k`. Such a field is finite with a cyclic unit group of order larger than `k`,
-so this is `exists_pow_ne_one_of_isCyclic`. -/
+/-- A finite field with more than `k + 1` elements has a nonzero element whose `k`-th power is not
+one, for every positive `k`. The hypothesis `k + 1 < Nat.card F` implies that `F` is finite, since
+`Nat.card F = 0` for infinite `F`. The unit group is cyclic of order larger than `k`, so this is
+`exists_pow_ne_one_of_isCyclic`. -/
 theorem exists_ne_zero_pow_ne_one {k : ℕ} (hk : k ≠ 0) (hF : k + 1 < Nat.card F) :
     ∃ a : F, a ≠ 0 ∧ a ^ k ≠ 1 := by
   have : Finite F := Nat.finite_of_card_ne_zero (by omega)
@@ -56,8 +58,9 @@ theorem exists_ne_zero_pow_ne_one {k : ℕ} (hk : k ≠ 0) (hF : k + 1 < Nat.car
     (by rw [Nat.card_eq_card_units_add_one F] at hF; omega)
   exact ⟨a, a.ne_zero, fun h ↦ ha (Units.ext <| by simpa using h)⟩
 
-/-- In a field with more than `n - m + 1` elements, for `m < n`, some nonzero element has distinct
-`m`-th and `n`-th powers. -/
+/-- In a finite field with more than `n - m + 1` elements, for `m < n`, some nonzero element has
+distinct `m`-th and `n`-th powers. The hypothesis `n - m + 1 < Nat.card F` implies that `F` is
+finite. -/
 theorem exists_ne_zero_pow_ne_pow {m n : ℕ} (hmn : m < n) (hF : n - m + 1 < Nat.card F) :
     ∃ a : F, a ≠ 0 ∧ a ^ m ≠ a ^ n := by
   obtain ⟨a, ha0, ha⟩ := exists_ne_zero_pow_ne_one (Nat.sub_ne_zero_of_lt hmn) hF
