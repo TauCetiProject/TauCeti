@@ -23,9 +23,11 @@ Adapted from the unpublished `RestrictedDualExt.lean` by The Tau Ceti contributo
 
 public noncomputable section
 
-namespace TauCeti.GradedModuleCat
+namespace AlgHom
 
-open CategoryTheory CategoryTheory.Abelian CategoryTheory.Limits Opposite
+open TauCeti CategoryTheory CategoryTheory.Abelian CategoryTheory.Limits Opposite
+
+attribute [local instance] preservesFiniteLimits_rightOp preservesFiniteColimits_rightOp
 
 universe u v w w'
 variable {k : Type u} {A B : Type*} [CommRing k] [Ring A] [Ring B] [Algebra k A] [Algebra k B]
@@ -42,13 +44,9 @@ weight spaces can be arbitrary modules. -/
 def restrictedDualExtEquiv (X : GradedModuleCat.{max u v} 𝒜)
     (Y : GradedModuleCat.{max u v} ℬ) (n : ℕ) :
     Ext.{w'} Y (restrictedDual e he X) n ≃+ Ext.{w} X (restrictedDual d hd Y) n := by
-  let F := restrictedDualFunctor.{u, max u v} e he
-  let U := restrictedDualFunctor.{u, max u v} d hd
   letI := HasExt.standard (GradedModuleCat.{max u v} ℬ)ᵒᵖ
-  letI : PreservesFiniteLimits F.rightOp := preservesFiniteLimits_rightOp F
-  letI : PreservesFiniteColimits F.rightOp := preservesFiniteColimits_rightOp F
-  let adj : F.rightOp ⊣ U := restrictedDualAdjunction e he d hd hA hB
-  exact (Ext.opAddEquiv Y (F.obj (op X)) n).trans (adj.extEquiv (X := X) (Y := op Y))
+  exact (Ext.opAddEquiv Y (restrictedDual e he X) n).trans
+    ((restrictedDualAdjunction e he d hd hA hB).extEquiv (X := X) (Y := op Y))
 
 /-- On extension classes, reverse arrows, apply the second dual functor, and precompose
 with the unit of the adjunction. -/
@@ -58,6 +56,23 @@ theorem restrictedDualExtEquiv_apply (X : GradedModuleCat.{max u v} 𝒜)
     restrictedDualExtEquiv e he d hd hA hB X Y n x =
       (Ext.mk₀ ((restrictedDualAdjunction e he d hd hA hB).unit.app X)).comp
         ((Ext.opAddEquiv Y (restrictedDual e he X) n x).mapExactFunctor
-          (restrictedDualFunctor.{u, max u v} d hd)) (zero_add n) := (rfl)
+          (restrictedDualFunctor.{u, max u v} d hd)) (zero_add n) := by
+  let := HasExt.standard (GradedModuleCat.{max u v} ℬ)ᵒᵖ
+  unfold restrictedDualExtEquiv
+  rw [AddEquiv.trans_apply, Adjunction.extEquiv_apply]
 
-end TauCeti.GradedModuleCat
+/-- The inverse sends an extension through the first dual functor, postcomposes with
+the counit and reverses the arrows back to the original category. -/
+theorem restrictedDualExtEquiv_symm_apply (X : GradedModuleCat.{max u v} 𝒜)
+    (Y : GradedModuleCat.{max u v} ℬ) (n : ℕ) (x : Ext.{w} X (restrictedDual d hd Y) n) :
+    letI := HasExt.standard (GradedModuleCat.{max u v} ℬ)ᵒᵖ
+    (restrictedDualExtEquiv e he d hd hA hB X Y n).symm x =
+      (Ext.opAddEquiv Y (restrictedDual e he X) n).symm
+        ((x.mapExactFunctor (restrictedDualFunctor.{u, max u v} e he).rightOp).comp
+          (Ext.mk₀ ((restrictedDualAdjunction e he d hd hA hB).counit.app (op Y)))
+          (add_zero n)) := by
+  let := HasExt.standard (GradedModuleCat.{max u v} ℬ)ᵒᵖ
+  unfold restrictedDualExtEquiv
+  rw [AddEquiv.symm_trans_apply, Adjunction.extEquiv_symm_apply]
+
+end AlgHom

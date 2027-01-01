@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Basic
 public import TauCeti.Algebra.Module.GradedModule.Dual.Basic
+import TauCeti.Algebra.DirectSum.Action
 import TauCeti.LinearAlgebra.Dual.RightAction
 
 /-!
@@ -18,7 +19,10 @@ may have infinitely many nonzero pieces.
 The degree-`i` piece pairs with degree `-i` of the original module. A graded map
 from the second algebra to the opposite of the first gives the action by precomposition.
 As in `TauCeti.GradedModuleCat.TwistedDual`, the ambient action comes from
-`TauCeti.linearMapOpAction`. Here we restrict it to the homogeneous direct sum.
+`TauCeti.linearMapOpAction`. We restrict it to the homogeneous direct sum.
+The finite-support carrier, grading and scalar-stability argument follow
+`TauCeti.Algebra.Category.GradedModuleCat.Coinduced` and its source, Wentao Li's
+`TauCeti.Algebra.Module.GradedModule.Product`.
 
 Adapted from the unpublished `RestrictedDual.lean` by The Tau Ceti contributors
 (Git tree `573d8309e28d3a0ca0d0391df45a313c71f59df3`).
@@ -26,14 +30,14 @@ Adapted from the unpublished `RestrictedDual.lean` by The Tau Ceti contributors
 
 public noncomputable section
 
-namespace TauCeti.GradedModuleCat
-
-open MulOpposite
+open TauCeti TauCeti.GradedModuleCat MulOpposite
 universe u v
 variable {k : Type u} {A B : Type*} [CommRing k] [Ring A] [Ring B] [Algebra k A] [Algebra k B]
     {𝒜 : ℤ → Submodule k A} {ℬ : ℤ → Submodule k B} [DirectSum.Decomposition ℬ]
     (e : B →ₐ[k] Aᵐᵒᵖ) (he : ∀ i (b : B), b ∈ ℬ i → (e b).unop ∈ 𝒜 i)
     (M : GradedModuleCat.{v} 𝒜)
+
+namespace TauCeti.GradedModuleCat
 
 /-- The finite sums of homogeneous ground-linear functionals on a graded module. -/
 abbrev restrictedDualCarrier := LinearMap.range (DirectSum.coeLinearMap (M.grading.homPiece k))
@@ -44,67 +48,48 @@ theorem mem_restrictedDualCarrier_of_homogeneous {p : ℤ} {f : Module.Dual k M}
     (h : f ∈ M.grading.homPiece k p) : f ∈ restrictedDualCarrier M :=
   (DirectSum.range_coeLinearMap (A := M.grading.homPiece k) ▸ le_iSup _ p) h
 
-private def dualAction (f : Module.Dual k M) : B →ₗ[k] Module.Dual k M where
-  toFun b := {
-    toFun m := f ((e b).unop • m)
-    map_add' _ _ := by simp [smul_add]
-    map_smul' c m := by rw [smul_comm, map_smul]; rfl }
-  map_add' a b := by ext; simp [add_smul]
-  map_smul' c b := by ext; simp [smul_assoc]
+private def dualGrading : InternalGrading k (restrictedDualCarrier M) ℤ :=
+  InternalGrading.ofRangeCoe _ (M.grading.coeLinearMap_homPiece_injective k)
+
+end TauCeti.GradedModuleCat
+
+namespace AlgHom
 
 include he in
 omit [DirectSum.Decomposition ℬ] in
-private theorem dualAction_piece {j i : ℤ} {b : B} (hb : b ∈ ℬ j) {f : Module.Dual k M}
-    (hf : f ∈ M.grading.homPiece k i) : dualAction e M f b ∈ M.grading.homPiece k (j + i) := by
+private theorem linearMapOpAction_mem_homPiece {j i : ℤ} {b : B} (hb : b ∈ ℬ j)
+    {f : Module.Dual k M} (hf : f ∈ M.grading.homPiece k i) :
+    linearMapOpAction k M k (e b) f ∈ M.grading.homPiece k (j + i) := by
   rw [InternalGrading.mem_homPiece_iff] at hf ⊢
   intro l m hm hl
+  rw [linearMapOpAction_apply_apply]
   exact hf (j + l) _ (SetLike.GradedSMul.smul_mem (he j b hb) hm) (by omega)
 
-include he in
-private theorem dualAction_mem (b : B) {f : Module.Dual k M} (hf : f ∈ restrictedDualCarrier M) :
-    dualAction e M f b ∈ restrictedDualCarrier M := by
-  classical
-  obtain ⟨x, rfl⟩ := hf
-  induction x using DirectSum.induction_on with
-  | zero => rw [map_zero]; exact (restrictedDualCarrier M).zero_mem
-  | add x y hx hy =>
-    rw [map_add]
-    exact (restrictedDualCarrier M).add_mem hx hy
-  | of i f =>
-    rw [DirectSum.coeLinearMap_of, ← DirectSum.sum_support_decompose ℬ b, map_sum]
-    apply (restrictedDualCarrier M).sum_mem
-    intro j _
-    exact mem_restrictedDualCarrier_of_homogeneous
-      (dualAction_piece e he M (DirectSum.decompose ℬ b j).prop f.prop)
-
 @[instance_reducible] private def dualModule : Module B (restrictedDualCarrier M) := by
-  letI : Module B (Module.Dual k M) :=
-    Module.compHom _ ((linearMapOpAction k M k).comp e.toRingHom)
-  letI : SMul B (restrictedDualCarrier M) :=
-    ⟨fun b f => ⟨dualAction e M f.val b, dualAction_mem e he M b f.prop⟩⟩
-  exact Function.Injective.module B (restrictedDualCarrier M).subtype.toAddMonoidHom
-    Subtype.val_injective fun b f => LinearMap.ext fun m =>
-      (linearMapOpAction_apply_apply k M k (e b) f.val m).symm
-
-private def dualGrading : InternalGrading k (restrictedDualCarrier M) ℤ :=
-  InternalGrading.ofRangeCoe _ (M.grading.coeLinearMap_homPiece_injective k)
+  let ρ := (linearMapOpAction k M k).comp e.toRingHom
+  letI : Module B (Module.Dual k M) := Module.compHom _ ρ
+  let D : Submodule B (Module.Dual k M) :=
+    { toAddSubmonoid := (restrictedDualCarrier M).toAddSubmonoid
+      smul_mem' b f hf := ρ.toAddMonoidHom.apply_mem_range_coeLinearMap
+        (ℬ := ℬ) (P := M.grading.homPiece k)
+        (fun hb hf ↦ linearMapOpAction_mem_homPiece e he M hb hf)
+        ((DirectSum.Decomposition.isInternal ℬ).2 b) hf }
+  exact D.module
 
 /-- The algebra acts on restricted duals by precomposing with its opposite action. -/
 def restrictedDual : GradedModuleCat.{max u v} ℬ := by
   letI := dualModule e he M
   letI : IsScalarTower k B (restrictedDualCarrier M) := IsScalarTower.of_algebraMap_smul fun c f =>
     Subtype.ext <| LinearMap.ext fun m => by
-      -- Expose the action induced by the algebra map in the tower law.
-      change f.val ((e (algebraMap k B c)).unop • m) = c • f.val m
-      rw [e.commutes]
-      change f.val (algebraMap k A c • m) = _
-      rw [IsScalarTower.algebraMap_smul, map_smul]
+      refine (linearMapOpAction_apply_apply k M k (e (algebraMap k B c)) f.val m).trans ?_
+      rw [e.commutes, MulOpposite.algebraMap_apply, MulOpposite.unop_op,
+        IsScalarTower.algebraMap_smul, map_smul, Submodule.coe_smul, LinearMap.smul_apply]
   exact {
     carrier := restrictedDualCarrier M
     grading := dualGrading M
     gradedSMul := ⟨fun {j i} b f hb hf => by
       rw [dualGrading, InternalGrading.mem_ofRangeCoe_piece_iff] at hf ⊢
-      exact dualAction_piece e he M hb hf⟩ }
+      exact linearMapOpAction_mem_homPiece e he M hb hf⟩ }
 
 /-- Realize the underlying module as the submodule of finite sums of homogeneous forms. -/
 def restrictedDualRealize : restrictedDual e he M ≃ₗ[k] restrictedDualCarrier M :=
@@ -118,6 +103,11 @@ def restrictedDualEval : restrictedDual e he M →ₗ[k] Module.Dual k M :=
     (restrictedDualRealize e he M f).val = restrictedDualEval e he M f := by
   rfl
 
+/-- Realizing a finite sum as a restricted form preserves its evaluations. -/
+@[simp] theorem restrictedDualEval_realize_symm (f : restrictedDualCarrier M) :
+    restrictedDualEval e he M ((restrictedDualRealize e he M).symm f) = f.val := by
+  rw [← restrictedDualRealize_apply, LinearEquiv.apply_symm_apply]
+
 /-- Evaluation lands in the space of finitely supported homogeneous forms. -/
 theorem restrictedDualEval_mem (f : restrictedDual e he M) :
     restrictedDualEval e he M f ∈ restrictedDualCarrier M := by
@@ -130,8 +120,8 @@ theorem restrictedDualEval_injective : Function.Injective (restrictedDualEval e 
 
 /-- Coefficients act on the argument through the anti-homomorphism. -/
 @[simp] theorem restrictedDualEval_smul (b : B) (f : restrictedDual e he M) (m : M) :
-    restrictedDualEval e he M (b • f) m = restrictedDualEval e he M f ((e b).unop • m) := by
-  rfl
+    restrictedDualEval e he M (b • f) m = restrictedDualEval e he M f ((e b).unop • m) :=
+  linearMapOpAction_apply_apply k M k (e b) (restrictedDualEval e he M f) m
 
 /-- A homogeneous restricted form in degree i vanishes away from original degree -i. -/
 theorem mem_restrictedDual_piece_iff (i : ℤ) (f : restrictedDual e he M) :
@@ -153,6 +143,11 @@ def restrictedDualLift (f : Module.Dual k M) (hf : f ∈ restrictedDualCarrier M
 
 @[simp] theorem restrictedDualEval_lift (f : Module.Dual k M) (hf : f ∈ restrictedDualCarrier M) :
     restrictedDualEval e he M (restrictedDualLift e he f hf) = f := by
-  rw [← restrictedDualRealize_apply, restrictedDualLift, LinearEquiv.apply_symm_apply]
+  rw [restrictedDualLift, restrictedDualEval_realize_symm]
 
-end TauCeti.GradedModuleCat
+/-- Lifting the evaluated functional recovers the original restricted form. -/
+@[simp] theorem restrictedDualLift_eval (f : restrictedDual e he M) :
+    restrictedDualLift e he (restrictedDualEval e he M f) (restrictedDualEval_mem e he M f) = f :=
+  restrictedDualEval_injective e he M (restrictedDualEval_lift e he _ _)
+
+end AlgHom

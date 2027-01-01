@@ -11,7 +11,9 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Injective
 public import TauCeti.Algebra.Category.GradedModuleCat.Products
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
 import TauCeti.Algebra.Category.ModuleCat.CoextendScalars
+import TauCeti.Algebra.DirectSum.Action
 import TauCeti.Algebra.Module.GradedModule.Dual.Basic
+import TauCeti.LinearAlgebra.Dual.RightAction
 
 /-!
 # Graded coinduced modules and enough injectives
@@ -76,6 +78,17 @@ universe uk uA v
 
 section Single
 
+private theorem linearMapRightAction_mem_homPiece {k A : Type*} [CommSemiring k] [Semiring A]
+    [Module k A] [SMulCommClass Aᵐᵒᵖ k A] (𝒜 : ℤ → Submodule k A)
+    [DirectSum.Decomposition 𝒜] [SetLike.GradedMul 𝒜] (V : Type*) [AddCommMonoid V] [Module k V]
+    {r p : ℤ} {a : A} (ha : a ∈ 𝒜 r)
+    {ψ : A →ₗ[k] V} (hψ : ψ ∈ (InternalGrading.ofDecomposition 𝒜).homPiece V p) :
+    linearMapRightAction k A V a ψ ∈ (InternalGrading.ofDecomposition 𝒜).homPiece V (r + p) := by
+  simp only [InternalGrading.mem_homPiece_iff, InternalGrading.ofDecomposition_piece,
+    linearMapRightAction_apply_apply, op_smul_eq_mul] at hψ ⊢
+  intro q b hb hq
+  exact hψ (q + r) _ (SetLike.GradedMul.mul_mem hb ha) (by omega)
+
 variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
   (𝒜 : ℤ → Submodule k A) (V : Type v) [AddCommGroup V] [Module k V]
   [GradedAlgebra 𝒜]
@@ -95,45 +108,6 @@ private theorem mem_coinducedSingleGrading_piece_iff (p : ℤ) (ψ : coinducedSi
     InternalGrading.mem_homPiece_iff]
   simp only [InternalGrading.ofDecomposition_piece]
 
-/-- Right translation of the algebra argument on `A →ₗ[k] V`, bundled `k`-linearly in `a : A`. -/
-private def coinducedActionLinear (ψ : A →ₗ[k] V) : A →ₗ[k] (A →ₗ[k] V) where
-  toFun a := ψ.comp (LinearMap.mulRight k a)
-  map_add' _ _ := LinearMap.ext fun _ ↦ by simp [mul_add]
-  map_smul' _ _ := LinearMap.ext fun _ ↦ by simp
-
-@[simp]
-private theorem coinducedActionLinear_apply (ψ : A →ₗ[k] V) (a b : A) :
-    coinducedActionLinear V ψ a b = ψ (b * a) :=
-  rfl
-
-private theorem coinducedActionLinear_mem_piece {r p : ℤ} {a : A} (ha : a ∈ 𝒜 r)
-    {ψ : A →ₗ[k] V} (hψ : ψ ∈ (InternalGrading.ofDecomposition 𝒜).homPiece V p) :
-    coinducedActionLinear V ψ a ∈ (InternalGrading.ofDecomposition 𝒜).homPiece V (r + p) := by
-  rw [InternalGrading.mem_homPiece_iff] at hψ ⊢
-  intro q b hb _
-  rw [InternalGrading.ofDecomposition_piece] at hb
-  exact hψ (q + r) (b * a) (by
-    rw [InternalGrading.ofDecomposition_piece]
-    exact SetLike.GradedMul.mul_mem hb ha) (by omega)
-
-private theorem coinducedActionLinear_mem_carrier (a : A) {ψ : A →ₗ[k] V}
-    (hψ : ψ ∈ coinducedSingleCarrier 𝒜 V) :
-    coinducedActionLinear V ψ a ∈ coinducedSingleCarrier 𝒜 V := by
-  classical
-  obtain ⟨y, rfl⟩ := hψ
-  induction y using DirectSum.induction_on with
-  | zero => simp [coinducedActionLinear]
-  | add y z hy hz =>
-    have hadd : coinducedActionLinear V (DirectSum.coeLinearMap _ y + DirectSum.coeLinearMap _ z)
-        a = _ + _ := LinearMap.add_comp _ _ _
-    rw [map_add, hadd]; exact (coinducedSingleCarrier 𝒜 V).add_mem hy hz
-  | of p y =>
-    rw [DirectSum.coeLinearMap_of, ← DirectSum.sum_support_decompose 𝒜 a, map_sum]
-    exact (coinducedSingleCarrier 𝒜 V).sum_mem fun r _ ↦
-      (DirectSum.range_coeLinearMap (A := (InternalGrading.ofDecomposition 𝒜).homPiece V) ▸
-        le_iSup ((InternalGrading.ofDecomposition 𝒜).homPiece V) (r + p))
-        (coinducedActionLinear_mem_piece 𝒜 V (DirectSum.decompose 𝒜 a r).property y.property)
-
 private def coinducedSingleSubmodule :
     Submodule A ((ModuleCat.coextendScalars (algebraMap k A)).obj (ModuleCat.of k V)) where
   carrier := {ψ | coextendScalarsBaseEquiv k A V ψ ∈ coinducedSingleCarrier 𝒜 V}
@@ -142,10 +116,14 @@ private def coinducedSingleSubmodule :
     simpa [map_add] using (coinducedSingleCarrier 𝒜 V).add_mem h₁ h₂
   smul_mem' a ψ hψ := by
     have h : coextendScalarsBaseEquiv k A V (a • ψ) =
-        coinducedActionLinear V (coextendScalarsBaseEquiv k A V ψ) a :=
-      LinearMap.ext fun b ↦ coextendScalarsBaseEquiv_smul_apply k A V a ψ b
+        linearMapRightAction k A V a (coextendScalarsBaseEquiv k A V ψ) :=
+      LinearMap.ext fun b ↦ by
+        rw [coextendScalarsBaseEquiv_smul_apply, linearMapRightAction_apply_apply, op_smul_eq_mul]
     rw [Set.mem_ofPred_eq, h]
-    exact coinducedActionLinear_mem_carrier 𝒜 V a hψ
+    exact (linearMapRightAction k A V (A := A)).toAddMonoidHom.apply_mem_range_coeLinearMap
+      (ℬ := 𝒜) (P := (InternalGrading.ofDecomposition 𝒜).homPiece V)
+      (fun ha hψ ↦ linearMapRightAction_mem_homPiece 𝒜 V ha hψ)
+      ((DirectSum.Decomposition.isInternal 𝒜).2 a) hψ
 
 private theorem mem_coinducedSingleSubmodule_iff
     (ψ : (ModuleCat.coextendScalars (algebraMap k A)).obj (ModuleCat.of k V)) :
@@ -201,11 +179,11 @@ private theorem coinducedSingleCarrierEquiv_apply_val (ψ : coinducedSingleSubmo
 
 private theorem coinducedSingleCarrierEquiv_smul (a : A) (ψ : coinducedSingleSubmodule 𝒜 V) :
     (coinducedSingleCarrierEquiv 𝒜 V (a • ψ)).val =
-      coinducedActionLinear V (coinducedSingleCarrierEquiv 𝒜 V ψ).val a :=
+      linearMapRightAction k A V a (coinducedSingleCarrierEquiv 𝒜 V ψ).val :=
   LinearMap.ext fun b ↦ by
     rw [coinducedSingleCarrierEquiv_apply_val, Submodule.coe_smul,
       coextendScalarsBaseEquiv_smul_apply, coinducedSingleCarrierEquiv_apply_val,
-      coinducedActionLinear_apply]
+      linearMapRightAction_apply_apply, op_smul_eq_mul]
 
 /-- The graded `𝒜`-module coinduced from a `k`-module `V` placed in degree zero. -/
 def coinducedSingle : GradedModuleCat.{max uA v} 𝒜 :=
@@ -223,7 +201,7 @@ def coinducedSingle : GradedModuleCat.{max uA v} 𝒜 :=
         rw [InternalGrading.mem_homPiece_iff]
         simpa only [InternalGrading.ofDecomposition_piece] using hψ
       rw [coinducedSingleCarrierEquiv_smul]
-      have hact := coinducedActionLinear_mem_piece 𝒜 V ha hψ'
+      have hact := linearMapRightAction_mem_homPiece 𝒜 V ha hψ'
       rw [InternalGrading.mem_homPiece_iff] at hact
       simpa only [InternalGrading.ofDecomposition_piece, vadd_eq_add] using hact⟩
   { carrier := C, grading := G }
