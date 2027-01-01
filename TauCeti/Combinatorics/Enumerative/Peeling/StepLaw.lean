@@ -130,10 +130,12 @@ private lemma w_nonneg (k : ℕ) : 0 ≤ w k := by
 
 private lemma coeff_eq (k : ℕ) :
     2 * (12 : ℝ≥0∞)⁻¹ ^ k * criticalKrikunSum (k + 1) = ENNReal.ofReal (w k) := by
-  rw [w, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos (by norm_num),
-    ENNReal.ofReal_toReal (criticalKrikunSum_ne_top _)]
-  norm_num
+  have hw : w k = 2 * ((criticalKrikunSum (k + 1)).toReal * (12 : ℝ)⁻¹ ^ k) := by
+    rw [w]
+    ring
+  rw [hw, ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2),
+    ← criticalKrikunSum_succ_mul_inv_twelve_pow_eq_ofReal, ENNReal.ofReal_ofNat, mul_assoc,
+    mul_comm ((12 : ℝ≥0∞)⁻¹ ^ k)]
 
 private lemma w_zero : w 0 = 1 - √3 / 2 := by
   simp only [w, pow_zero, mul_one, zero_add, toReal_criticalKrikunSum_one]
@@ -148,18 +150,14 @@ private lemma w_succ (k : ℕ) :
 /-! ### Total mass and mean -/
 
 private lemma hasSum_w : HasSum w (1 - 1 / √3) := by
-  have h3 : 1 / √(3 : ℝ) = √3 / 3 := by
-    rw [div_eq_div_iff (by positivity) (by norm_num)]
-    linear_combination -Real.mul_self_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
+  have h3 : 1 / √(3 : ℝ) = √3 / 3 := Real.sqrt_div_self'.symm
   convert hasSum_toReal_criticalKrikunSum_succ_mul_inv_twelve_pow.mul_left 2 using 1 <;>
     first
     | (funext k; simp only [w]; ring)
     | (rw [h3]; ring)
 
 private lemma hasSum_w_moment : HasSum (fun k : ℕ => (k : ℝ) * w k) (1 / √3) := by
-  have h3 : 1 / √(3 : ℝ) = √3 / 3 := by
-    rw [div_eq_div_iff (by positivity) (by norm_num)]
-    linear_combination -Real.mul_self_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
+  have h3 : 1 / √(3 : ℝ) = √3 / 3 := Real.sqrt_div_self'.symm
   convert
     hasSum_natCast_mul_toReal_criticalKrikunSum_succ_mul_inv_twelve_pow.mul_left 2 using 1 <;>
     first
@@ -240,21 +238,21 @@ private lemma T_succ_sub (p : ℕ) :
   rw [e, harmonicFunction_eq_b]
   ring
 
+private lemma sum_range_b_mul_b (n : ℕ) : ∑ j ∈ range (n + 1), b j * b (n - j) = 1 := by
+  simpa only [b] using sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow n
+
 private lemma sum_second_difference_mul_b (m : ℕ) :
     ∑ j ∈ range (m + 1), (b j - 2 * b (j + 1) + b (j + 2)) * b (m - j) =
       3 / 2 * b (m + 1) - b (m + 2) := by
-  have h0 : ∑ j ∈ range (m + 1), b j * b (m - j) = 1 :=
-    sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow m
+  have h0 := sum_range_b_mul_b m
   have h1 : ∑ j ∈ range (m + 1), b (j + 1) * b (m - j) = 1 - b (m + 1) := by
-    have h : ∑ j ∈ range (m + 1 + 1), b j * b (m + 1 - j) = 1 :=
-      sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow (m + 1)
+    have h := sum_range_b_mul_b (m + 1)
     rw [sum_range_succ'] at h
     simp only [b_zero, one_mul, Nat.sub_zero, Nat.succ_sub_succ_eq_sub] at h
     linarith
   have h2 : ∑ j ∈ range (m + 1), b (j + 2) * b (m - j) =
       1 - b (m + 2) - 1 / 2 * b (m + 1) := by
-    have h : ∑ j ∈ range (m + 2 + 1), b j * b (m + 2 - j) = 1 :=
-      sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow (m + 2)
+    have h := sum_range_b_mul_b (m + 2)
     rw [sum_range_succ', sum_range_succ'] at h
     have he : m + 2 - 1 = m + 1 := by omega
     simp only [b_zero, one_mul, Nat.sub_zero, he] at h
@@ -291,9 +289,7 @@ private lemma harmonic_finite (m : ℕ) :
     1 / √3 * harmonicFunction (m + 1 + 1) +
       ∑ k ∈ range (m + 1 + 1), w k * harmonicFunction (m + 1 - k) =
         harmonicFunction (m + 1) := by
-  have h3 : 1 / √(3 : ℝ) = √3 / 3 := by
-    rw [div_eq_div_iff (by positivity) (by norm_num)]
-    linear_combination -Real.mul_self_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
+  have h3 : 1 / √(3 : ℝ) = √3 / 3 := Real.sqrt_div_self'.symm
   rw [sum_range_succ']
   simp only [Nat.sub_zero, w_zero, w_succ]
   have hT : ∑ k ∈ range (m + 1),

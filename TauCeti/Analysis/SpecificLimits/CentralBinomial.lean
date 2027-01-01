@@ -60,6 +60,18 @@ open scoped NNReal ENNReal
 
 namespace TauCeti
 
+/-- The ratio recurrence of the normalized central binomial coefficients:
+`2 (n + 1) · C(2n + 2, n + 1) / 4 ^ (n + 1) = (2n + 1) · C(2n, n) / 4 ^ n`. -/
+theorem two_mul_succ_mul_centralBinom_succ_div_four_pow_succ (n : ℕ) :
+    2 * ((n : ℝ) + 1) * ((n + 1).centralBinom / 4 ^ (n + 1)) =
+      (2 * n + 1) * (n.centralBinom / 4 ^ n) := by
+  have h : ((n : ℝ) + 1) * ((n + 1).centralBinom : ℝ) =
+      2 * (2 * n + 1) * (n.centralBinom : ℝ) := by
+    exact_mod_cast Nat.succ_mul_centralBinom_succ n
+  rw [pow_succ]
+  field_simp
+  linear_combination 2 * h
+
 /-- An elementary squared upper bound for the normalized central binomial coefficient. -/
 theorem centralBinom_div_four_pow_sq_le (n : ℕ) :
     ((n.centralBinom : ℝ) / 4 ^ n) ^ 2 ≤ 1 / (n + 1) := by
@@ -70,9 +82,8 @@ theorem centralBinom_div_four_pow_sq_le (n : ℕ) :
     | succ n ih =>
       have hr : ((n + 1).centralBinom : ℝ) / 4 ^ (n + 1) =
           (2 * n + 1) / (2 * (n + 1)) * ((n.centralBinom : ℝ) / 4 ^ n) := by
-        rw [Nat.cast_centralBinom_succ, pow_succ]
-        simp only [div_mul_eq_div_div]
-        ring
+        rw [div_mul_eq_mul_div, eq_div_iff (by positivity), mul_comm]
+        exact two_mul_succ_mul_centralBinom_succ_div_four_pow_succ n
       rw [hr]
       push_cast
       have hn : (0 : ℝ) < n + 1 := by positivity
@@ -97,18 +108,6 @@ theorem tendsto_centralBinom_div_four_pow :
   simpa only [Real.sqrt_sq_eq_abs, abs_div, Nat.abs_cast, abs_pow, show |(4 : ℝ)| = 4 by norm_num,
     Real.sqrt_zero] using hsq.sqrt
 
-/-- The ratio recurrence of the normalized central binomial coefficients:
-`2 (n + 1) · C(2n + 2, n + 1) / 4 ^ (n + 1) = (2n + 1) · C(2n, n) / 4 ^ n`. -/
-theorem two_mul_succ_mul_centralBinom_succ_div_four_pow_succ (n : ℕ) :
-    2 * ((n : ℝ) + 1) * ((n + 1).centralBinom / 4 ^ (n + 1)) =
-      (2 * n + 1) * (n.centralBinom / 4 ^ n) := by
-  have h : ((n : ℝ) + 1) * ((n + 1).centralBinom : ℝ) =
-      2 * (2 * n + 1) * (n.centralBinom : ℝ) := by
-    exact_mod_cast Nat.succ_mul_centralBinom_succ n
-  rw [pow_succ]
-  field_simp
-  linear_combination 2 * h
-
 /-- The normalized central binomial coefficients `C(2n, n) / 4 ^ n` are antitone. -/
 theorem antitone_centralBinom_div_four_pow :
     Antitone fun n : ℕ => (n.centralBinom : ℝ) / 4 ^ n := by
@@ -123,22 +122,11 @@ theorem antitone_centralBinom_div_four_pow :
 theorem sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow (n : ℕ) :
     ∑ i ∈ Finset.range (n + 1),
       (i.centralBinom : ℝ) / 4 ^ i * ((n - i).centralBinom / 4 ^ (n - i)) = 1 := by
-  have h : ∑ i ∈ Finset.range (n + 1),
-      (i.centralBinom : ℝ) * ((n - i).centralBinom : ℝ) = 4 ^ n := by
-    exact_mod_cast Nat.sum_range_centralBinom_mul_centralBinom n
-  calc
-    ∑ i ∈ Finset.range (n + 1),
-        (i.centralBinom : ℝ) / 4 ^ i * ((n - i).centralBinom / 4 ^ (n - i)) =
-        (∑ i ∈ Finset.range (n + 1),
-          (i.centralBinom : ℝ) * ((n - i).centralBinom : ℝ)) / 4 ^ n := by
-      rw [Finset.sum_div]
-      refine Finset.sum_congr rfl fun i hi => ?_
-      have hi' : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-      have hp : (4 : ℝ) ^ n = 4 ^ i * 4 ^ (n - i) := by
-        rw [← pow_add, Nat.add_sub_of_le hi']
-      rw [hp]
-      field_simp
-    _ = 1 := by rw [h]; field_simp
+  have h := TauCeti.Ring.add_multichoose_eq (r := (2⁻¹ : ℝ)) (s := 2⁻¹) n
+    (Commute.all _ _)
+  rw [show (2⁻¹ : ℝ) + 2⁻¹ = 1 by norm_num, _root_.Ring.multichoose_one,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
+  simpa only [TauCeti.Ring.multichoose_inv_two] using h.symm
 
 /-- For fixed `k`, the binomial coefficient `C(2m - k - 1, m - k)` is asymptotic to
 `(1 / 2) ^ (k + 1)` times the central binomial coefficient `C(2m, m)` as `m → ∞`. -/

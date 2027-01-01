@@ -34,9 +34,6 @@ The bound `C(2k+1, k) ≤ 4 ^ k` gives `(2k+3)! ≤ (2k+3) (2 · 4 ^ k) (k+1)! ^
 The partial sums of the normalized central binomial coefficients have a closed form,
 `∑_{q < n} C(2q,q) / 4 ^ q = 2 n C(2n,n) / 4 ^ n`, in every division semiring in which `2 ≠ 0`.
 
-The convolution identity `Nat.sum_range_centralBinom_mul_centralBinom` states that
-`∑_{i ≤ n} C(2i,i) C(2(n-i),n-i) = 4 ^ n`.
-
 ## References
 
 * Xiaorun Wu, *Diophantine geometry, week 08: arithmetic heights* (2023), Lemma 3.5.
@@ -183,73 +180,5 @@ theorem prod_choose_middle_le_choose_sum_middle {ι : Type*} (s : Finset ι) (d 
   | @insert i s hi ih =>
     simp only [Finset.prod_insert hi, Finset.sum_insert hi]
     exact (mul_le_mul_left _ ih).trans (choose_middle_mul_choose_middle_le _ _)
-
-/-- A symmetric convolution weighted by the first index is half of the convolution weighted by
-the total index. -/
-private theorem two_mul_sum_range_natCast_mul_mul_sub (c : ℕ → ℝ) (m : ℕ) :
-    2 * ∑ i ∈ Finset.range (m + 1), (i : ℝ) * (c i * c (m - i)) =
-      (m : ℝ) * ∑ i ∈ Finset.range (m + 1), c i * c (m - i) := by
-  have href :
-      ∑ i ∈ Finset.range (m + 1), ((m - i : ℕ) : ℝ) * (c i * c (m - i)) =
-        ∑ i ∈ Finset.range (m + 1), (i : ℝ) * (c i * c (m - i)) := by
-    rw [← Finset.sum_range_reflect]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have hi' : i ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-    simp only [Nat.add_sub_cancel, Nat.sub_sub_self hi']
-    ring
-  rw [two_mul]
-  nth_rw 2 [← href]
-  rw [← Finset.sum_add_distrib, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have hi' : i ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-  rw [Nat.cast_sub hi']
-  ring
-
-private lemma sum_range_succ_centralBinom_weighted (n : ℕ) :
-    ∑ i ∈ Finset.range (n + 1 + 1),
-        (i : ℝ) * ((i.centralBinom : ℝ) * ((n + 1 - i).centralBinom : ℝ)) =
-      ∑ i ∈ Finset.range (n + 1),
-        2 * (2 * (i : ℝ) + 1) * ((i.centralBinom : ℝ) * ((n - i).centralBinom : ℝ)) := by
-  rw [Finset.sum_range_succ']
-  simp only [Nat.cast_zero, zero_mul, add_zero]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  have hrec : ((i : ℝ) + 1) * ((i + 1).centralBinom : ℝ) =
-      2 * (2 * (i : ℝ) + 1) * (i.centralBinom : ℝ) := by
-    exact_mod_cast Nat.succ_mul_centralBinom_succ i
-  rw [Nat.succ_sub_succ_eq_sub, Nat.cast_succ, ← mul_assoc, hrec]
-  ring
-
-/-- **The convolution of the central binomial coefficients**:
-`∑_{i ≤ n} C(2i, i) C(2(n-i), n-i) = 4 ^ n`. -/
-theorem sum_range_centralBinom_mul_centralBinom (n : ℕ) :
-    ∑ i ∈ Finset.range (n + 1), i.centralBinom * (n - i).centralBinom = 4 ^ n := by
-  suffices h : ∑ i ∈ Finset.range (n + 1),
-      (i.centralBinom : ℝ) * ((n - i).centralBinom : ℝ) = 4 ^ n by
-    exact_mod_cast h
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hright :
-        ∑ i ∈ Finset.range (n + 1),
-            2 * (2 * (i : ℝ) + 1) * ((i.centralBinom : ℝ) * ((n - i).centralBinom : ℝ)) =
-          2 * ((n : ℝ) + 1) * 4 ^ n := by
-      calc
-        ∑ i ∈ Finset.range (n + 1),
-            2 * (2 * (i : ℝ) + 1) * ((i.centralBinom : ℝ) * ((n - i).centralBinom : ℝ)) =
-            2 * (2 * ∑ i ∈ Finset.range (n + 1),
-              (i : ℝ) * ((i.centralBinom : ℝ) * ((n - i).centralBinom : ℝ))) +
-            2 * ∑ i ∈ Finset.range (n + 1),
-              (i.centralBinom : ℝ) * ((n - i).centralBinom : ℝ) := by
-          simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-          exact Finset.sum_congr rfl fun i _ => by ring
-        _ = 2 * ((n : ℝ) + 1) * 4 ^ n := by
-          rw [two_mul_sum_range_natCast_mul_mul_sub (fun i => (i.centralBinom : ℝ)), ih]
-          ring
-    have hs := two_mul_sum_range_natCast_mul_mul_sub (fun i => (i.centralBinom : ℝ)) (n + 1)
-    rw [sum_range_succ_centralBinom_weighted, hright] at hs
-    push_cast at hs
-    apply mul_left_cancel₀ (show (n : ℝ) + 1 ≠ 0 by positivity)
-    rw [← hs, pow_succ]
-    ring
 
 end Nat

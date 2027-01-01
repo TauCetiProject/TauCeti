@@ -9,6 +9,7 @@ public import Mathlib.Basic.ENNReal.Real
 public import TauCeti.Combinatorics.Enumerative.KrikunFormula.Basic
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecificLimits.CentralBinomial
+import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.Data.Nat.Choose.Central
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
 import TauCeti.RingTheory.Binomial.DoubleFactorial
@@ -438,22 +439,13 @@ theorem toReal_criticalKrikunSum_add_two_mul_inv_twelve_pow (k : ℕ) :
     (criticalKrikunSum (k + 2)).toReal * (12 : ℝ)⁻¹ ^ (k + 1) =
       √3 / 6 * ((k.centralBinom : ℝ) / 4 ^ k - 2 * ((k + 1).centralBinom / 4 ^ (k + 1)) +
         (k + 2).centralBinom / 4 ^ (k + 2)) := by
-  have hinv : (√3 : ℝ)⁻¹ = √3 / 3 := by
-    rw [inv_eq_one_div, div_eq_div_iff (by positivity) (by norm_num)]
-    linear_combination -Real.mul_self_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
-  have h0 : ((k : ℝ) + 1) * ((k + 1).centralBinom : ℝ) = 2 * (2 * k + 1) * k.centralBinom := by
-    exact_mod_cast Nat.succ_mul_centralBinom_succ k
-  have h1 : ((k : ℝ) + 2) * ((k + 2).centralBinom : ℝ) =
-      2 * (2 * k + 3) * (k + 1).centralBinom := by
-    have h := Nat.succ_mul_centralBinom_succ (k + 1)
-    rw [show k + 1 + 1 = k + 2 by omega, show 2 * (k + 1) + 1 = 2 * k + 3 by omega] at h
-    exact_mod_cast h
-  have e1 : ((k + 1).centralBinom : ℝ) = 2 * (2 * k + 1) / (k + 1) * k.centralBinom := by
-    field_simp
-    linear_combination h0
+  have hinv : (√3 : ℝ)⁻¹ = √3 / 3 := Real.sqrt_div_self.symm
+  have e1 := Nat.cast_centralBinom_succ (K := ℝ) k
   have e2 : ((k + 2).centralBinom : ℝ) = 2 * (2 * k + 3) / (k + 2) * (k + 1).centralBinom := by
-    field_simp
-    linear_combination h1
+    -- The index k + 2 is the successor of k + 1.
+    rw [show k + 2 = k + 1 + 1 from rfl, Nat.cast_centralBinom_succ]
+    push_cast
+    congr 2 <;> ring
   have h12 : (12 : ℝ) ^ (k + 1) = 3 ^ (k + 1) * 4 ^ (k + 1) := by rw [← mul_pow]; norm_num
   rw [criticalKrikunSum_add_two, ENNReal.toReal_ofReal (by positivity), e2, e1, inv_pow, h12]
   simp only [div_eq_mul_inv, mul_inv, hinv]
@@ -466,6 +458,25 @@ private noncomputable def nb (n : ℕ) : ℝ := (n.centralBinom : ℝ) / 4 ^ n
 /-- The term `Z(k + 1) 12⁻ᵏ` of the critical series. -/
 private noncomputable def zt (k : ℕ) : ℝ := (criticalKrikunSum (k + 1)).toReal * (12 : ℝ)⁻¹ ^ k
 
+private lemma nb_def (n : ℕ) : nb n = (n.centralBinom : ℝ) / 4 ^ n :=
+  (rfl)
+
+private lemma zt_def (k : ℕ) : zt k = (criticalKrikunSum (k + 1)).toReal * (12 : ℝ)⁻¹ ^ k :=
+  (rfl)
+
+private lemma zt_succ (k : ℕ) :
+    zt (k + 1) = √3 / 6 * (nb k - 2 * nb (k + 1) + nb (k + 2)) := by
+  simpa only [zt, nb] using toReal_criticalKrikunSum_add_two_mul_inv_twelve_pow k
+
+/-- The terms of the critical series, expressed through the real values of the critical sums. -/
+theorem criticalKrikunSum_succ_mul_inv_twelve_pow_eq_ofReal (p : ℕ) :
+    criticalKrikunSum (p + 1) * (12 : ℝ≥0∞)⁻¹ ^ p =
+      ENNReal.ofReal ((criticalKrikunSum (p + 1)).toReal * (12 : ℝ)⁻¹ ^ p) := by
+  rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg,
+    ENNReal.ofReal_toReal (criticalKrikunSum_ne_top _), ENNReal.ofReal_pow (by norm_num),
+    ENNReal.ofReal_inv_of_pos (by norm_num)]
+  norm_num
+
 private lemma zt_nonneg (k : ℕ) : 0 ≤ zt k := by
   unfold zt
   exact mul_nonneg ENNReal.toReal_nonneg (by positivity)
@@ -475,9 +486,7 @@ private lemma sum_zt_succ (N : ℕ) :
   induction N with
   | zero => norm_num [nb, Nat.centralBinom]
   | succ N ih =>
-    have h : zt (N + 1) = √3 / 6 * (nb N - 2 * nb (N + 1) + nb (N + 2)) :=
-      toReal_criticalKrikunSum_add_two_mul_inv_twelve_pow N
-    rw [Finset.sum_range_succ, ih, h]
+    rw [Finset.sum_range_succ, ih, zt_succ N]
     ring
 
 private lemma sum_zt_moment (N : ℕ) :
@@ -486,9 +495,7 @@ private lemma sum_zt_moment (N : ℕ) :
   induction N with
   | zero => norm_num [nb]
   | succ N ih =>
-    have h : zt (N + 1) = √3 / 6 * (nb N - 2 * nb (N + 1) + nb (N + 2)) :=
-      toReal_criticalKrikunSum_add_two_mul_inv_twelve_pow N
-    rw [Finset.sum_range_succ, ih, h]
+    rw [Finset.sum_range_succ, ih, zt_succ N]
     push_cast
     ring
 
@@ -497,8 +504,10 @@ series: `∑_p Z(p + 1) 12⁻ᵖ = (3 - √3) / 6`. -/
 theorem hasSum_toReal_criticalKrikunSum_succ_mul_inv_twelve_pow :
     HasSum (fun p : ℕ => (criticalKrikunSum (p + 1)).toReal * (12 : ℝ)⁻¹ ^ p)
       ((3 - √3) / 6) := by
-  change HasSum zt _
-  have hb : Tendsto nb atTop (nhds 0) := tendsto_centralBinom_div_four_pow
+  rw [funext fun p => (zt_def p).symm]
+  have hb : Tendsto nb atTop (nhds 0) := by
+    rw [funext nb_def]
+    exact tendsto_centralBinom_div_four_pow
   have hb1 : Tendsto (fun N => nb (N + 1)) atTop (nhds 0) := hb.comp (tendsto_add_atTop_nat 1)
   have ht : Tendsto (fun N => ∑ k ∈ Finset.range N, zt (k + 1)) atTop
       (nhds (√3 / 6 * (1 / 2))) := by
@@ -519,13 +528,17 @@ series: `∑_p p Z(p + 1) 12⁻ᵖ = √3 / 6`. -/
 theorem hasSum_natCast_mul_toReal_criticalKrikunSum_succ_mul_inv_twelve_pow :
     HasSum (fun p : ℕ => (p : ℝ) * ((criticalKrikunSum (p + 1)).toReal * (12 : ℝ)⁻¹ ^ p))
       (√3 / 6) := by
-  change HasSum (fun k : ℕ => (k : ℝ) * zt k) _
-  have hb : Tendsto nb atTop (nhds 0) := tendsto_centralBinom_div_four_pow
+  simp_rw [← zt_def]
+  have hb : Tendsto nb atTop (nhds 0) := by
+    rw [funext nb_def]
+    exact tendsto_centralBinom_div_four_pow
   have hlim : Tendsto (fun N : ℕ => (N : ℝ) * (nb N - nb (N + 1))) atTop (nhds 0) := by
     refine squeeze_zero (fun N => mul_nonneg (by positivity)
-      (sub_nonneg.mpr (antitone_centralBinom_div_four_pow N.le_succ))) (fun N => ?_) hb
-    have h : 2 * ((N : ℝ) + 1) * nb (N + 1) = (2 * N + 1) * nb N :=
-      two_mul_succ_mul_centralBinom_succ_div_four_pow_succ N
+      (sub_nonneg.mpr (by
+        simpa only [nb_def] using antitone_centralBinom_div_four_pow N.le_succ)))
+      (fun N => ?_) hb
+    have h : 2 * ((N : ℝ) + 1) * nb (N + 1) = (2 * N + 1) * nb N := by
+      simpa only [nb_def] using two_mul_succ_mul_centralBinom_succ_div_four_pow_succ N
     have h2 : 0 ≤ nb N := by
       unfold nb
       positivity
@@ -557,10 +570,7 @@ theorem tsum_criticalKrikunSum_succ_mul_inv_twelve_pow :
     (fun p => mul_nonneg ENNReal.toReal_nonneg (by positivity))
     hasSum_toReal_criticalKrikunSum_succ_mul_inv_twelve_pow]
   refine tsum_congr fun p => ?_
-  rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg,
-    ENNReal.ofReal_toReal (criticalKrikunSum_ne_top _), ENNReal.ofReal_pow (by norm_num),
-    ENNReal.ofReal_inv_of_pos (by norm_num)]
-  norm_num
+  exact criticalKrikunSum_succ_mul_inv_twelve_pow_eq_ofReal p
 
 /-- **The moment series of the critical Krikun sums** (Bertoin–Curien–Kortchemski, (9)):
 `∑_p p Z(p + 1) 12⁻ᵖ = √3 / 6`. -/
@@ -571,9 +581,7 @@ theorem tsum_natCast_mul_criticalKrikunSum_succ_mul_inv_twelve_pow :
     (fun p => mul_nonneg (Nat.cast_nonneg p) (mul_nonneg ENNReal.toReal_nonneg (by positivity)))
     hasSum_natCast_mul_toReal_criticalKrikunSum_succ_mul_inv_twelve_pow]
   refine tsum_congr fun p => ?_
-  rw [ENNReal.ofReal_mul (Nat.cast_nonneg p), ENNReal.ofReal_mul ENNReal.toReal_nonneg,
-    ENNReal.ofReal_toReal (criticalKrikunSum_ne_top _), ENNReal.ofReal_pow (by norm_num),
-    ENNReal.ofReal_inv_of_pos (by norm_num)]
-  norm_num [mul_assoc]
+  rw [ENNReal.ofReal_mul (Nat.cast_nonneg p), ENNReal.ofReal_natCast, mul_assoc,
+    criticalKrikunSum_succ_mul_inv_twelve_pow_eq_ofReal]
 
 end TauCeti
