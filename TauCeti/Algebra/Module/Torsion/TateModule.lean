@@ -365,7 +365,9 @@ instance levelZModModule (n : ℕ) :
     Module (ZMod (p ^ n)) (TateModuleLevel p A n) :=
   AddSubgroup.torsionBy.zmodModule
 
-private theorem transition_smul (n : ℕ) (a : ℤ_[p])
+/-- The transition map `A[p^(n+1)] → A[p^n]` is semilinear for the reductions
+`ℤ_p → ZMod (p ^ (n + 1))` and `ℤ_p → ZMod (p ^ n)`. -/
+theorem tateModuleTransition_smul (n : ℕ) (a : ℤ_[p])
     (x : TateModuleLevel p A (n + 1)) :
     tateModuleTransition p A n (PadicInt.toZModPow (n + 1) a • x) =
       PadicInt.toZModPow n a • tateModuleTransition p A n x := by
@@ -381,7 +383,7 @@ private theorem transition_smul (n : ℕ) (a : ℤ_[p])
 torsion level. -/
 instance : SMul ℤ_[p] (TateModule p A) where
   smul a x := mk (fun n ↦ PadicInt.toZModPow n a • proj n x) fun n ↦ by
-    rw [transition_smul, proj_succ]
+    rw [tateModuleTransition_smul, proj_succ]
 
 /-- Scalar multiplication on the `n`-th projection is reduction modulo `p^n`. -/
 @[simp]
