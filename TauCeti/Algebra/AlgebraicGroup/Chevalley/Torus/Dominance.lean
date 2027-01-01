@@ -169,13 +169,14 @@ theorem exists_nsmul_eq_sum_zsmul_coordinateWeight {χ : Fin t.rank → ℤ}
     rintro _ ⟨i, rfl⟩
     obtain ⟨e, he⟩ := D.exists_perm_coordinateWeight_eq i
     refine ⟨e, fun j ↦ Subtype.ext ?_⟩
+    -- The coordinates and the inclusion of the weight lattice both intertwine the reflections.
     have h := congrArg D.weightLatticeEmbedding (he j)
-    rw [simpleReflectionCharacterMap_apply, map_sub, map_smul,
-      weightLatticeEmbedding_coordinateRoot, weightLatticeEmbedding_coordinateWeight,
-      weightLatticeEmbedding_coordinateWeight] at h
-    rw [RootPairing.reflection_apply, hcoroot, Submodule.coe_sub, Submodule.coe_smul,
-      coe_rootDatum_root]
-    exact h
+    rw [weightLatticeEmbedding_simpleReflectionCharacterMap,
+      weightLatticeEmbedding_coordinateWeight, weightLatticeEmbedding_coordinateWeight] at h
+    have h' := D.rootDatumHom.weightMap_reflection (t.simpleIndex ht i) (ω j)
+    rw [rootDatumHom_weightMap, rootDatumHom_indexEquiv, Equiv.refl_apply, Submodule.subtype_apply,
+      Submodule.subtype_apply] at h'
+    exact h.trans h'.symm
   have hx : ∀ i ∈ Set.range (t.simpleIndex ht),
       0 ≤ P.coroot' i (D.weightLatticeBasis.equivFun.symm χ) := by
     rintro _ ⟨i, rfl⟩

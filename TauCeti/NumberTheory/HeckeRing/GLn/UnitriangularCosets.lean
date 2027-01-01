@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
-import TauCeti.Algebra.Algebra.IsUnit
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 
@@ -84,7 +84,7 @@ theorem eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL [LinearOrder m] (hϖ : ¬Is
     ext
     simp
   -- A power of `ϖ` with a nonzero exponent is not the image of a unit of `R`.
-  exact (sub_eq_zero.1 (hinj.eq_zero_of_algebraMap_eq_val_zpow hπ hϖ
+  exact (sub_eq_zero.1 (hinj.eq_zero_of_map_eq_val_zpow hπ hϖ
     (UpperTriangularGroup.diag ⟨g, hgtri⟩ i).isUnit (by rw [← hdiag]; simp))).symm
 
 /-- Let `f` be a function on `GL_m(K)` which is right invariant under the image of `GL_m(R)` and

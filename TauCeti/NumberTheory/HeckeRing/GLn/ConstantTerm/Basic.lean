@@ -72,8 +72,8 @@ noncomputable def constantTerm (π : Kˣ) :
 theorem constantTerm_eq_constantTerm_diagonal (π : Kˣ)
     (f : (integralGL R K m).HeckeFunctionAlgebra A) (a : m → ℤ) :
     constantTerm π f a = Subgroup.HeckeFunctionAlgebra.constantTerm (upperUnitriangularGroup m K) f
-      (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) :=
-  (rfl)
+      (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) := by
+  rw [constantTerm, LinearMap.comp_apply, LinearMap.funLeft_apply]
 
 /-- The defining sum of the constant term at `a`. -/
 theorem constantTerm_apply (π : Kˣ) (f : (integralGL R K m).HeckeFunctionAlgebra A) (a : m → ℤ) :

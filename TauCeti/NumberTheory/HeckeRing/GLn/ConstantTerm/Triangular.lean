@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.UpperTriangular
 public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.ConstantTerm.Triangular
+import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.GroupTheory.Commensurable
 
 /-!
@@ -74,7 +75,8 @@ variable {R K A : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 
 /-- **Triangularity of the constant terms on `GL_n`.** The matrices `ϖ ^ a`, for monotone exponents
 `a`, represent the double cosets of `GL_n(R)`. If `ϖ ^ a N(K)` meets the double coset of `ϖ ^ b`,
-then `a` is majorized by `b`, and if `a = b`, they meet only in the coset of `ϖ ^ a`. -/
+with `b` monotone, then `a` is majorized by `b`. If moreover `a = b`, they meet only in the coset of
+`ϖ ^ a`. -/
 theorem isTriangularFamily_diagGL_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
     (integralGL R K (Fin n)).IsTriangularFamily (upperUnitriangularGroup (Fin n) K) Majorizes
       {a : Fin n → ℤ | Monotone a} fun a ↦ GeneralLinearGroup.diagonal fun i ↦ π ^ a i where
@@ -175,18 +177,19 @@ the spherical Hecke algebra to the finitely supported functions on monotone expo
 noncomputable def constantTermMonotoneEquiv [Ring.HasFiniteQuotients R]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
     (integralGL R K (Fin n)).HeckeFunctionAlgebra A ≃ₗ[A] ({a : Fin n → ℤ // Monotone a} →₀ A) :=
-  (isTriangularFamily_diagGL_zpow hϖ hπ).constantTermEquiv (fun _ ↦ Set.mem_ofPred)
-    (fun b _ ↦ (finite_setOf_majorizes b).subset fun _ ha ↦ ha.2) fun _ _ ↦
-      Subgroup.Commensurable.commensurator_eq_top_iff.1 commensurator_integralGL_eq_top _
+  ((isTriangularFamily_diagGL_zpow hϖ hπ).constantTermEquiv
+    (fun b _ ↦ (finite_setOf_majorizes b).subset fun _ ha ↦ ha.2) fun _ _ ↦ by
+      rw [Subgroup.toConjAct_smul_eq_mulAut_conj_smul]
+      exact Subgroup.Commensurable.commensurator_eq_top_iff.1 commensurator_integralGL_eq_top _).trans
+    (Finsupp.domLCongr (Equiv.subtypeEquivRight fun _ ↦ Set.mem_ofPred))
 
 /-- The value of `constantTermMonotoneEquiv` at `a` is the constant term at `a`. -/
 @[simp]
 theorem constantTermMonotoneEquiv_apply [Ring.HasFiniteQuotients R]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (f : (integralGL R K (Fin n)).HeckeFunctionAlgebra A) (a : {a : Fin n → ℤ // Monotone a}) :
-    constantTermMonotoneEquiv hϖ hπ f a = constantTerm π f a :=
-  ((isTriangularFamily_diagGL_zpow hϖ hπ).constantTermEquiv_apply _ _ _ f a).trans
-    (constantTerm_eq_constantTerm_diagonal π f a).symm
+    constantTermMonotoneEquiv hϖ hπ f a = constantTerm π f a := by
+  simp [constantTermMonotoneEquiv, constantTerm_eq_constantTerm_diagonal]
 
 end Equiv
 

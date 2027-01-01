@@ -73,10 +73,11 @@ structure IsTriangularFamily (K H : Subgroup G) (r : Λ → Λ → Prop) (S : Se
     Prop where
   /-- The elements `t b` with `b ∈ S` represent all double cosets. -/
   exists_mem_doubleCoset (g : G) : ∃ b ∈ S, g ∈ doubleCoset (t b) K K
-  /-- If `t a * H` meets the double coset of `t b`, then `a` is below `b`. -/
+  /-- If `t a * H` meets the double coset of `t b`, with `b ∈ S`, then `a` is below `b`. -/
   rel_of_mem_doubleCoset {a b : Λ} (hb : b ∈ S) {u : G} (hu : u ∈ H)
     (h : t a * u ∈ doubleCoset (t b) K K) : r a b
-  /-- The translate `t a * H` meets the double coset of `t a` only in the trivial coset. -/
+  /-- For `a ∈ S`, the translate `t a * H` meets the double coset of `t a` only in the trivial coset
+  `t a * (H ∩ K)`. -/
   mem_of_mem_doubleCoset {a : Λ} (ha : a ∈ S) {u : G} (hu : u ∈ H)
     (h : t a * u ∈ doubleCoset (t a) K K) : u ∈ K
   /-- The relation is transitive on `S`. -/
@@ -88,8 +89,8 @@ namespace IsTriangularFamily
 
 variable {K H : Subgroup G} {r : Λ → Λ → Prop} {S : Set Λ} {t : Λ → G}
 
-/-- The relation of a triangular family holds between `a` and `b` as soon as `t a` lies in the
-double coset of `t b`. -/
+/-- The relation of a triangular family holds between `a` and an element `b` of `S` as soon as `t a`
+lies in the double coset of `t b`. -/
 theorem rel_of_apply_mem_doubleCoset (h : IsTriangularFamily K H r S t) {a b : Λ} (hb : b ∈ S)
     (hab : t a ∈ doubleCoset (t b) K K) : r a b :=
   h.rel_of_mem_doubleCoset hb H.one_mem (by rwa [mul_one])
@@ -126,8 +127,11 @@ theorem constantTerm_add_apply_eq (h : IsTriangularFamily K H r S t)
     (hf : ∀ b ∈ S, r a b → b ≠ a → f (t b) = f' (t b)) :
     constantTerm H f (t a) + f' (t a) = constantTerm H f' (t a) + f (t a) := by
   -- Split off the trivial coset, whose term is the value at `t a`.
-  have hone (F : K.HeckeFunctionAlgebra A) := add_finsum_cond_ne
-    (QuotientGroup.mk 1) (F.finite_support_apply_mul_out H (t a))
+  have hone (F : K.HeckeFunctionAlgebra A) : constantTerm H F (t a) = F (t a) +
+      ∑ᶠ (u : H ⧸ K.subgroupOf H) (_ : u ≠ QuotientGroup.mk 1), F (t a * (u.out : G)) := by
+    rw [constantTerm_apply, ← add_finsum_cond_ne (QuotientGroup.mk 1)
+      (F.finite_support_apply_mul_out H (t a))]
+    simp
   -- On the other cosets `f` and `f'` agree.
   have hne (u : H ⧸ K.subgroupOf H) (hu : u ≠ QuotientGroup.mk 1) :
       f (t a * (u.out : G)) = f' (t a * (u.out : G)) := by
@@ -138,9 +142,7 @@ theorem constantTerm_add_apply_eq (h : IsTriangularFamily K H r S t)
     rintro rfl
     exact hu (QuotientGroup.out_mem_iff.1
       (mem_subgroupOf.2 (h.mem_of_mem_doubleCoset hb u.out.property hmem)))
-  rw [constantTerm_apply, constantTerm_apply, ← hone f, ← hone f', apply_mul_out_subgroupOf,
-    apply_mul_out_subgroupOf, OneMemClass.coe_one, mul_one,
-    finsum_congr fun u ↦ finsum_congr (hne u)]
+  rw [hone f, hone f', finsum_congr fun u ↦ finsum_congr (hne u)]
   ac_rfl
 
 /-- If `f` vanishes at `t b` for every `b ≠ a` in `S` above `a`, then the constant term of `f` at
@@ -148,7 +150,8 @@ theorem constantTerm_add_apply_eq (h : IsTriangularFamily K H r S t)
 theorem constantTerm_eq_apply (h : IsTriangularFamily K H r S t) {f : K.HeckeFunctionAlgebra A}
     {a : Λ} (hf : ∀ b ∈ S, r a b → b ≠ a → f (t b) = 0) :
     constantTerm H f (t a) = f (t a) := by
-  have key := h.constantTerm_add_apply_eq (f' := 0) hf
+  have key := h.constantTerm_add_apply_eq (f' := 0) fun b hb hab hba ↦ by
+    rw [hf b hb hab hba, zero_apply]
   rwa [zero_apply, add_zero, map_zero, Pi.zero_apply, zero_add] at key
 
 /-- A Hecke function is nonzero at `t a` for only finitely many `a ∈ S`. -/
@@ -269,28 +272,21 @@ private theorem constantTermFinsupp_bijective (h : IsTriangularFamily K H r S t)
 element of `S` has only finitely many elements of `S` below it, and that the double cosets of the
 elements `t b` with `b ∈ S` are finite unions of left cosets. Over any commutative ring `A`, sending
 a Hecke function to its constant terms at the elements `t a` with `a ∈ S` is an `A`-linear
-equivalence onto the finitely supported functions on `S`. The set `S` may be given by a predicate
-`p`. -/
-noncomputable def constantTermEquiv (h : IsTriangularFamily K H r S t) {p : Λ → Prop}
-    (hp : ∀ a, a ∈ S ↔ p a)
+equivalence onto the finitely supported functions on `S`. -/
+noncomputable def constantTermEquiv (h : IsTriangularFamily K H r S t)
     (hfin : ∀ b ∈ S, {a ∈ S | r a b}.Finite)
     (hK : ∀ b ∈ S, (ConjAct.toConjAct (t b) • K).IsFiniteRelIndex K) :
-    K.HeckeFunctionAlgebra A ≃ₗ[A] ({a // p a} →₀ A) :=
-  (LinearEquiv.ofBijective (h.constantTermFinsupp hfin)
-    (h.constantTermFinsupp_bijective hfin hK)).trans
-      (Finsupp.domLCongr (Equiv.subtypeEquivRight hp))
+    K.HeckeFunctionAlgebra A ≃ₗ[A] (S →₀ A) :=
+  LinearEquiv.ofBijective (h.constantTermFinsupp hfin) (h.constantTermFinsupp_bijective hfin hK)
 
 /-- The value of `constantTermEquiv` at `a` is the constant term at `t a`. -/
 @[simp]
-theorem constantTermEquiv_apply (h : IsTriangularFamily K H r S t) {p : Λ → Prop}
-    (hp : ∀ a, a ∈ S ↔ p a)
+theorem constantTermEquiv_apply (h : IsTriangularFamily K H r S t)
     (hfin : ∀ b ∈ S, {a ∈ S | r a b}.Finite)
     (hK : ∀ b ∈ S, (ConjAct.toConjAct (t b) • K).IsFiniteRelIndex K)
-    (f : K.HeckeFunctionAlgebra A) (a : {a // p a}) :
-    h.constantTermEquiv hp hfin hK f a = constantTerm H f (t a) := by
-  rw [constantTermEquiv, LinearEquiv.trans_apply, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,
-    Finsupp.equivMapDomain_apply, LinearEquiv.ofBijective_apply, constantTermFinsupp_apply,
-    Equiv.subtypeEquivRight_symm_apply]
+    (f : K.HeckeFunctionAlgebra A) (a : S) :
+    h.constantTermEquiv hfin hK f a = constantTerm H f (t a) := by
+  rw [constantTermEquiv, LinearEquiv.ofBijective_apply, constantTermFinsupp_apply]
 
 end Ring
 

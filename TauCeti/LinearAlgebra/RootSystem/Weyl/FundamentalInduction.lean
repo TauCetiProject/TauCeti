@@ -12,9 +12,9 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Barycenter
 /-!
 # Induction on dominant weights by adding fundamental weights
 
-Let `P` be a reduced root datum with base `b` and weight lattice `M`. Write `μ ≤_ℚ λ` when some
-positive multiple of `λ - μ` is a sum of simple roots (`RootPairing.Base.RatLE`), and `μ <_ℚ λ` when
-moreover `μ ≠ λ`.
+Let `P` be a reduced root datum with finitely many roots, base `b` and weight lattice `M`. Write
+`μ ≤_ℚ λ` when some positive multiple of `λ - μ` is a sum of simple roots
+(`RootPairing.Base.RatLE`), and `μ <_ℚ λ` when moreover `μ ≠ λ`.
 
 For a dominant weight `x` the sum of `x - w x` over the Weyl group `W` is a sum of simple roots, and
 `∑_w w x` pairs to `0` with every coroot (`RootPairing.sum_weylGroup_smul_mem_corootKer`). So if
@@ -27,12 +27,12 @@ simple coroots are natural numbers
 
 The strict relation `<_ℚ` is well founded on the dominant weights
 (`RootPairing.Base.wellFounded_ratLE_ne_dominantChamber`), since only finitely many of them lie
-below a given weight. If `P` is semisimple and `M`
-contains the fundamental weights `ωᵢ`, every dominant weight `x ≠ 0` has the form `y + ωᵢ` with `y`
-dominant and `y <_ℚ x` (`RootPairing.Base.exists_sub_mem_dominantChamber`). This gives an induction
-principle (`RootPairing.Base.dominantChamber_induction`): a property holds for every dominant weight
-if it holds for `0`, and if it holds for `x + ωᵢ` whenever `x` is dominant and it holds for every
-dominant weight `y <_ℚ x + ωᵢ`, in particular for `x`.
+below a given weight. If `P` is semisimple and `M` contains the fundamental weights `ωᵢ`, every
+dominant weight `x ≠ 0` has the form `y + ωᵢ` with `y` dominant and `y <_ℚ x`
+(`RootPairing.Base.exists_sub_mem_dominantChamber`). This gives an induction principle
+(`RootPairing.Base.dominantChamber_induction`): a property holds for every dominant weight if it
+holds for `0`, and if it holds for `x + ωᵢ` whenever `x` is dominant and it holds for every dominant
+weight `y <_ℚ x + ωᵢ`, in particular for `x`.
 
 ## References
 

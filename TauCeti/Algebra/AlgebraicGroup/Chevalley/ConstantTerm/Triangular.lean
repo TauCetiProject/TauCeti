@@ -12,7 +12,8 @@ public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.IntegralBorel
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Commensurator
-import TauCeti.Algebra.Algebra.IsUnit
+import TauCeti.Algebra.Group.Subgroup.Conjugates
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.DoubleCoset.Inv
 
@@ -119,7 +120,7 @@ theorem finite_support_constantTerm [FaithfulSMul O K] {A : Type*} [CommSemiring
     rw [Pi.mul_apply, Pi.one_apply] at h1
     rw [eq_inv_of_mul_eq_one_right h1]
     simp [s, zpow_sub]
-  exact (sub_eq_zero.mp (hinj.eq_zero_of_algebraMap_eq_val_zpow hπ.symm hp (r i).isUnit
+  exact (sub_eq_zero.mp (hinj.eq_zero_of_map_eq_val_zpow hπ.symm hp (r i).isUnit
     (by rw [← hi]; simp))).symm
 
 end CommRing
@@ -173,10 +174,13 @@ functions on dominant cocharacters. -/
 noncomputable def constantTermDominantEquiv (hp : Irreducible p)
     (hπ : (π : K) = algebraMap O K p) :
     (φ).range.HeckeFunctionAlgebra A ≃ₗ[A] (D.dominantCocharacters →₀ A) :=
-  (D.isTriangularFamily_torusPoints_zpow_inv hp hπ).constantTermEquiv (fun _ ↦ SetLike.mem_coe)
+  ((D.isTriangularFamily_torusPoints_zpow_inv hp hπ).constantTermEquiv
     (fun l _ ↦ D.finite_setOf_dominanceLE_mem_dominantCocharacters l)
-    fun _ _ ↦ Commensurable.commensurator_eq_top_iff.mp
-      ((D.pointsPresentation O).commensurator_range_map_eq_top (D.pointsPresentation K)) _
+    fun _ _ ↦ by
+      rw [Subgroup.toConjAct_smul_eq_mulAut_conj_smul]
+      exact Commensurable.commensurator_eq_top_iff.mp
+        ((D.pointsPresentation O).commensurator_range_map_eq_top (D.pointsPresentation K)) _).trans
+    (Finsupp.domLCongr (Equiv.subtypeEquivRight fun _ ↦ SetLike.mem_coe))
 
 /-- The value of `constantTermDominantEquiv` at `l` is the constant term at `π^{-l}`. -/
 @[simp]
@@ -184,8 +188,8 @@ theorem constantTermDominantEquiv_apply (hp : Irreducible p) (hπ : (π : K) = a
     (f : (φ).range.HeckeFunctionAlgebra A) (l : D.dominantCocharacters) :
     D.constantTermDominantEquiv hp hπ f l =
       constantTerm (D.positivePoints K) f
-        (D.torusPoints K fun i ↦ π ^ (l : Fin t.rank → ℤ) i)⁻¹ :=
-  (D.isTriangularFamily_torusPoints_zpow_inv hp hπ).constantTermEquiv_apply _ _ _ f l
+        (D.torusPoints K fun i ↦ π ^ (l : Fin t.rank → ℤ) i)⁻¹ := by
+  simp [constantTermDominantEquiv, -SetLike.coe_sort_coe]
 
 end Ring
 

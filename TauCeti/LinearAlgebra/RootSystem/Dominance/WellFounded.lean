@@ -19,11 +19,11 @@ import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 /-!
 # Rational dominance is well founded on the dominant weights
 
-Let `P` be a root datum with base `b`. Only finitely many dominant weights lie below a given weight
-in the rational dominance order `μ ≤_ℚ λ` (`RootPairing.Base.RatLE`): the pairing with the sum of
-the positive coroots is monotone, and it bounds the pairings of a dominant weight with the simple
-coroots. Hence the strict form of the order is well founded on the dominant weights. The datum need
-not be semisimple.
+Let `P` be a root datum with finitely many roots and base `b`. Only finitely many dominant weights
+lie below a given weight in the rational dominance order `μ ≤_ℚ λ` (`RootPairing.Base.RatLE`): the
+pairing with the sum of the positive coroots is monotone, and it bounds the pairings of a dominant
+weight with the simple coroots. Hence the strict form of the order is well founded on the dominant
+weights. The datum need not be semisimple.
 
 ## Main results
 
@@ -47,8 +47,8 @@ variable {ι M N : Type*} [Finite ι] [AddCommGroup M] [AddCommGroup N] {P : Roo
   (b : P.Base)
 
 /-- **Only finitely many dominant weights lie below a given weight** in the rational dominance order
-of a root datum. The given weight need not be dominant, and the root datum need not be semisimple.
--/
+of a root datum with finitely many roots. The given weight need not be dominant, and the root datum
+need not be semisimple. -/
 theorem finite_setOf_ratLE_mem_dominantChamber (lam : M) :
     {x ∈ dominantChamber P b | b.RatLE x lam}.Finite := by
   classical
@@ -86,8 +86,8 @@ theorem finite_setOf_ratLE_mem_dominantChamber (lam : M) :
     rwa [← Nat.cast_smul_eq_nsmul ℤ, smul_eq_zero_iff_right
       (Nat.cast_ne_zero.mpr (Nat.mul_pos hm hn).ne'), sub_eq_zero] at h0
 
-/-- **The strict rational dominance order is well founded on the dominant weights** of a root
-datum. -/
+/-- **The strict rational dominance order is well founded on the dominant weights** of a root datum
+with finitely many roots. -/
 theorem wellFounded_ratLE_ne_dominantChamber :
     WellFounded fun x y : dominantChamber P b ↦ b.RatLE (x : M) y ∧ x ≠ y := by
   have : IsStrictOrder (dominantChamber P b) fun x y ↦ b.RatLE (x : M) y ∧ x ≠ y :=
