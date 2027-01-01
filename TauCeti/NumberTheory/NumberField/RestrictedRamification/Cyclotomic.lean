@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Roots
 public import TauCeti.Topology.Algebra.Group.Profinite.Order
 import Mathlib.FieldTheory.Galois.Profinite
@@ -34,6 +35,8 @@ orders, so `ℓ^∞` divides the supernatural order of `G_{K,S}`
   unity of orders that are units outside `S` generate a subfield of `K_S`.
 * `TauCeti.RestrictedRamification.adjoin_setOf_pow_pow_eq_one_le_maxUnramifiedOutside`:
   `K(μ_{ℓ^∞}) ≤ K_S` when `S` contains the places above `ℓ`.
+* `TauCeti.RestrictedRamification.hasEnoughRootsOfUnity_maxUnramifiedOutside`: `K_S` contains a
+  primitive `n`-th root of unity when `S` contains the places dividing `n` and `Ω` contains one.
 * `TauCeti.RestrictedRamification.profiniteOrder_galoisGroupS_apply_eq_top`: `ℓ ∈ P`, that is,
   the `ℓ`-part of the supernatural order of `G_{K,S}` is `ℓ^∞`.
 
@@ -73,6 +76,18 @@ theorem adjoin_setOf_pow_pow_eq_one_le_maxUnramifiedOutside {ℓ : ℕ} (hℓ : 
       rw [← hn, Nat.cast_pow] at hmem
       exact v.isPrime.mem_of_pow_mem n hmem)
   simpa only [Set.exists_range_iff] using this
+
+/-- **`K_S` has enough roots of unity.** If `Ω` contains a primitive `n`-th root of unity, `n ≠ 0`,
+and `S` contains every finite place dividing `n`, then `K_S` contains a primitive `n`-th root of
+unity. -/
+theorem hasEnoughRootsOfUnity_maxUnramifiedOutside {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity Ω n]
+    (h : ∀ v ∉ S, (n : 𝓞 K) ∉ v.asIdeal) :
+    HasEnoughRootsOfUnity (maxUnramifiedOutside K Ω S) n where
+  prim := by
+    obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω n
+    exact ⟨⟨ζ, mem_maxUnramifiedOutside_of_pow_eq_one hζ.pow_eq_one NeZero.out h⟩,
+      IsPrimitiveRoot.coe_submonoidClass_iff.1 hζ⟩
+  cyc := inferInstance
 
 /-- **`ℓ ∈ P`.** If `Ω` is separably closed and normal over `K`, and the finite places outside `S`
 do not lie above the prime `ℓ`, then `ℓ^∞` divides the supernatural order of `G_{K,S}`: the

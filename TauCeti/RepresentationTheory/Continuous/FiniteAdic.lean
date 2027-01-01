@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Rep.Basic
+public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Module
 import TauCeti.RepresentationTheory.Continuous.Adic
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.FiniteModule
 
 /-!
 # Continuous representations on finitely generated adic modules
@@ -34,6 +36,7 @@ complete (`IsAdicComplete.of_finite`).
 * `TauCeti.finiteAdicRepresentations.of_surjective`: the property passes to quotients.
 * `TauCeti.finiteAdicRepresentations_trivial`: trivial representations on finitely generated
   modules.
+* `TauCeti.finiteAdicRepresentations_ofLinearCharacter`: continuous characters `Γ →* Rˣ`.
 -/
 
 public section
@@ -109,5 +112,22 @@ lemma finiteAdicRepresentations_trivial (V : Type w) [AddCommGroup V] [Module R 
   finiteAdicRepresentations_iff.2 ⟨‹_›, by
     let := I.adicModuleTopology V
     simpa using continuous_snd⟩
+
+/-- **Continuous characters are continuous adic representations**: if `R` carries its `I`-adic
+topology, then a character `χ : Γ →* Rˣ` with `g ↦ χ g` continuous acts on `R` by a continuous
+representation. -/
+lemma finiteAdicRepresentations_ofLinearCharacter [TopologicalSpace R] (hI : IsAdic I)
+    {χ : Γ →* Rˣ} (hχ : Continuous fun g ↦ (χ g : R)) :
+    finiteAdicRepresentations I (Rep.of (Representation.ofLinearCharacter χ)) := by
+  have : IsTopologicalRing R := hI ▸ I.nonarchimedean.toIsTopologicalRing
+  -- The `I`-adic module topology of `R` is the topology of the ring.
+  have h : I.adicModuleTopology R = ‹TopologicalSpace R› :=
+    hI.adicModuleTopology_eq_moduleTopology.trans (eq_moduleTopology R R).symm
+  have hmul : letI := I.adicModuleTopology R
+      Continuous fun p : Γ × R ↦ Representation.ofLinearCharacter χ p.1 p.2 := by
+    rw [h]
+    simp only [Representation.ofLinearCharacter_apply]
+    exact (hχ.comp continuous_fst).mul continuous_snd
+  exact finiteAdicRepresentations_iff.2 ⟨Module.Finite.self R, hmul⟩
 
 end TauCeti
