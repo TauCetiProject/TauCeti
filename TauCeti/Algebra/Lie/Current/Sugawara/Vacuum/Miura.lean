@@ -189,11 +189,11 @@ theorem vacuumCartanProjection_translationCurrentMatrix_diag
   simpa using h
 
 /-- The Cartan projection kills the images of the entries of `T + E₋₁` below the diagonal. -/
-theorem vacuumCartanProjection_translationCurrentMatrix_of_lt
+theorem vacuumCartanProjection_translationCurrentMatrix_eq_zero_of_lt
     (hβ : IsLeviCharacter (φ (diagonal fun i ↦ -(i.val : K))) β) {i k : Fin (m + 1)} (hik : k < i)
     (v : V) :
     vacuumCartanProjection D a hβ (translationCurrentMatrix Φ hΦ hΦs a φ i k v) = 0 := by
-  have h := vacuumCartanProjection_smul_of_neg (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a)
+  have h := vacuumCartanProjection_smul_eq_zero_of_neg (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a)
     D hβ (n := 0) (j := i.val - k.val - 1) (x := φ (single i k 1)) (by
       rw [lie_map_diagonal_map_single, Nat.sub_add_cancel (by omega), Nat.cast_sub (by omega),
         neg_sub]) v
@@ -227,7 +227,7 @@ theorem nsmul_coeff_scalarOperator_eq_sum
       rcases j with _ | _ | j <;> simp [Polynomial.coeff_X, Polynomial.coeff_C, N, M, h, hQβ]
     have hlower (i k : Fin (m + 1)) (hik : k < i) (j : ℕ) (v : V) :
         vacuumCartanProjection D a hβ ((N i k).coeff j • v) = 0 := by
-      have h := vacuumCartanProjection_translationCurrentMatrix_of_lt (Φ := Φ) (hΦ := hΦ)
+      have h := vacuumCartanProjection_translationCurrentMatrix_eq_zero_of_lt (Φ := Φ) (hΦ := hΦ)
         (hΦs := hΦs) (a := a) D hβ hik v
       cases j <;> simp [Polynomial.coeff_C, N, M, h, hik.ne']
     rw [D.scalarOperator_eq_prod_of_isLowerTriangular hQ, map_list_prod, List.map_ofFn]

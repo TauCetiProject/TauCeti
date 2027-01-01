@@ -11,6 +11,7 @@ import Mathlib.Algebra.Lie.OfAssociative
 import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.GroupTheory.Perm.Sign
 import Mathlib.Tactic.LinearCombination
+import TauCeti.GroupTheory.Perm.AdjacentSwap.Closure
 
 /-!
 # Column alternation of quantum minors
@@ -204,15 +205,8 @@ private theorem quantumMinor_comp_swap_right (E : Matrix ι ι A)
   cases n with
   | zero => rw [Subsingleton.elim e 1]; simp
   | succ n =>
-    induction (mclosure_swap_castSucc_succ n).ge (Submonoid.mem_top e) using
-      Submonoid.closure_induction_left generalizing b with
-    | one => simp
-    | mul_left x hx y _ ih =>
-      obtain ⟨i, rfl⟩ := hx
-      rw [Perm.coe_mul, ← Function.comp_assoc, ih,
-        quantumMinor_comp_swap_right E hE u a b i, sign_mul,
-        sign_swap i.castSucc_lt_succ.ne]
-      simp [Units.smul_def]
+    exact apply_comp_eq_sign_smul_of_comp_swap (fun b i ↦ quantumMinor_comp_swap_right E hE u a b i)
+      e b
 
 /-- Moving column `i` to the end of the tuple multiplies the minor by `(-1)^(n - i)`. -/
 theorem quantumMinor_snoc_removeNth_right (E : Matrix ι ι A)
@@ -246,23 +240,11 @@ private theorem quantumMinor_eq_zero_of_adjacent_eq (E : Matrix ι ι A)
 theorem quantumMinor_eq_zero_of_not_injective_right (E : Matrix ι ι A)
     (hE : E.HasMatrixUnitLieRelations) (u : K) {n : ℕ} (a b : Fin n → ι)
     (h : ¬ Function.Injective b) : E.quantumMinor u a b = 0 := by
-  obtain ⟨i, j, heq, hne⟩ := Function.not_injective_iff.mp h
-  have hn : 2 ≤ n := by omega
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
-  obtain ⟨e, he⟩ := Equiv.Perm.exists_extending_pair (Fin.castLE hn)
-    (Fin.cases i fun _ ↦ j) (Fin.castLE_injective hn) (by
-      intro x y hxy
-      fin_cases x <;> fin_cases y
-      · rfl
-      · exact (hne hxy).elim
-      · exact (hne hxy.symm).elim
-      · rfl)
-  have h₀ : e 0 = i := he 0
-  have h₁ : e 1 = j := he 1
-  have hzero := quantumMinor_eq_zero_of_adjacent_eq E hE u a (b ∘ e) 0
-    (by simpa [Function.comp_apply, h₀, h₁] using heq)
-  rw [quantumMinor_comp_perm_right E hE] at hzero
-  simpa [smul_smul] using congrArg (fun x : A ↦ (sign e)⁻¹ • x) hzero
+  cases n with
+  | zero => exact absurd (Function.injective_of_subsingleton b) h
+  | succ n =>
+    exact apply_eq_zero_of_not_injective (fun b i ↦ quantumMinor_comp_swap_right E hE u a b i)
+      (fun b i hb ↦ quantumMinor_eq_zero_of_adjacent_eq E hE u a b i hb) h
 
 end Alternation
 

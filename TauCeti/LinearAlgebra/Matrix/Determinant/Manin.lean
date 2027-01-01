@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Column
 public import TauCeti.LinearAlgebra.Matrix.Manin
 import Mathlib.Tactic.LinearCombination
+import TauCeti.GroupTheory.Perm.AdjacentSwap.Closure
 
 /-!
 # Column determinants of Manin matrices
@@ -82,40 +83,32 @@ theorem columnDet_permute' (hM : M.IsManin) (e : Perm (Fin n)) :
   cases n with
   | zero => simp [Subsingleton.elim e 1]
   | succ n =>
-    induction (mclosure_swap_castSucc_succ n).ge (Submonoid.mem_top e) using
-      Submonoid.closure_induction_left generalizing M with
-    | one => simp
-    | mul_left x hx y _ ih =>
-      obtain ⟨i, rfl⟩ := hx
-      have h := ih (hM.submatrix id (swap i.castSucc i.succ))
-      rw [submatrix_submatrix, Function.id_comp] at h
-      rw [Perm.coe_mul, h, hM.columnDet_submatrix_swap, sign_mul, sign_swap i.castSucc_lt_succ.ne]
-      simp [Units.smul_def]
-
-/-- **The column determinant of a Manin matrix with two equal columns vanishes.** -/
-theorem columnDet_eq_zero_of_column_eq (hM : M.IsManin) {i j : Fin n} (hij : i ≠ j)
-    (h : ∀ r, M r i = M r j) : M.columnDet = 0 := by
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
-  -- Move the two columns to the positions `0` and `1`.
-  obtain ⟨e, he⟩ := Equiv.Perm.exists_extending_pair (![0, 1] : Fin 2 → Fin (n + 2)) ![i, j]
-    (by simp [Function.Injective, Fin.forall_fin_two]) (by
-      simp [Function.Injective, Fin.forall_fin_two, hij, hij.symm])
-  have h₀ : e 0 = i := he 0
-  have h₁ : e 1 = j := he 1
-  have hzero : (M.submatrix id e).columnDet = 0 := by
-    refine (columnDet_eq_zsmul_of_adjacent _ (M.submatrix id e) 0 (i := 0) (j := 1) (by simp)
-      (fun _ _ _ _ ↦ rfl) fun r s _ ↦ ?_).trans (zero_smul _ _)
-    simp only [submatrix_apply, id_eq, h₀, h₁, ← h, zero_smul, (hM.commute_col r s i).eq, sub_self]
-  rw [hM.columnDet_permute'] at hzero
-  simpa [smul_smul] using congrArg (fun x ↦ (sign e)⁻¹ • x) hzero
+    simpa using apply_comp_eq_sign_smul_of_comp_swap (f := fun v ↦ (M.submatrix id v).columnDet)
+      (fun v i ↦ by simpa using (hM.submatrix id v).columnDet_submatrix_swap i) e id
 
 /-- The column determinant of a submatrix of a Manin matrix vanishes whenever its column index map
 is not injective. -/
 theorem columnDet_submatrix_eq_zero_of_not_injective {m k : Type*} {M : Matrix m k R}
     (hM : M.IsManin) (a : Fin n → m) {s : Fin n → k} (hs : ¬ Function.Injective s) :
     (M.submatrix a s).columnDet = 0 := by
-  obtain ⟨i, j, hij, hne⟩ := Function.not_injective_iff.mp hs
-  exact (hM.submatrix a s).columnDet_eq_zero_of_column_eq hne fun r ↦ by simp [hij]
+  cases n with
+  | zero => exact absurd (Function.injective_of_subsingleton s) hs
+  | succ n =>
+    refine apply_eq_zero_of_not_injective (f := fun v ↦ (M.submatrix a v).columnDet)
+      (fun v i ↦ by simpa using (hM.submatrix a v).columnDet_submatrix_swap i) (fun v i hv ↦ ?_) hs
+    refine (columnDet_eq_zsmul_of_adjacent _ (M.submatrix a v) 0 (i := i.castSucc) (j := i.succ)
+      (by simp) (fun _ _ _ _ ↦ rfl) fun r s _ ↦ ?_).trans (zero_smul _ _)
+    simp only [submatrix_apply, ← hv, zero_smul, (hM.commute_col (a r) (a s) _).eq, sub_self]
+
+/-- **The column determinant of a Manin matrix with two equal columns vanishes.** -/
+theorem columnDet_eq_zero_of_column_eq (hM : M.IsManin) {i j : Fin n} (hij : i ≠ j)
+    (h : ∀ r, M r i = M r j) : M.columnDet = 0 := by
+  have hsub : M.submatrix id (Function.update id i j) = M := by
+    ext r s
+    by_cases hs : s = i <;> simp [hs, h]
+  rw [← hsub]
+  exact hM.columnDet_submatrix_eq_zero_of_not_injective id fun hinj ↦
+    hij (hinj (by simp [hij.symm]))
 
 end IsManin
 
@@ -138,8 +131,8 @@ theorem columnAdjugate_apply (M : Matrix (Fin n) (Fin n) R) (k i : Fin n) :
 theorem columnAdjugate_eq_adjugate {S : Type*} [CommRing S] (M : Matrix (Fin n) (Fin n) S) :
     M.columnAdjugate = M.adjugate := by
   ext k i
-  rw [columnAdjugate_apply, columnDet_eq_det, ← det_transpose, ← updateRow_transpose,
-    ← adjugate_apply, ← adjugate_transpose, transpose_apply]
+  rw [columnAdjugate_apply, columnDet_eq_det, ← cramer_apply, cramer_eq_adjugate_mulVec]
+  simp
 
 namespace IsManin
 
@@ -245,6 +238,11 @@ private noncomputable def adjugateCoeff (M : Matrix (Fin n) (Fin n) R) :
   | 0 => 0
   | j + 1 => (scalar (Fin n) X + M.map C).columnAdjugate.map fun p ↦ p.coeff j
 
+private theorem adjugateCoeff_succ_apply (j : ℕ) (k i : Fin n) :
+    adjugateCoeff M (j + 1) k i =
+      ((scalar (Fin n) X + M.map C).updateCol k (Pi.single i 1)).columnDet.coeff j := by
+  rw [adjugateCoeff, map_apply, columnAdjugate_apply]
+
 /-- The coefficients of Cramer's rule for `X + M`. -/
 private theorem adjugateCoeff_add_mul (hM : M.IsManin) (j : ℕ) :
     adjugateCoeff M j + adjugateCoeff M (j + 1) * M = scalar (Fin n) ((P).coeff j) := by
@@ -285,6 +283,7 @@ private theorem sum_coeff_smul_pow (hM : M.IsManin) (j : ℕ) :
     coeff_eq_zero_of_natDegree_lt ((natDegree_columnDet_scalar_X_add_le M).trans_lt (by omega))
   have hadj : adjugateCoeff M (j + (n + 2)) = 0 := by
     ext k i
+    rw [← add_assoc j (n + 1) 1, adjugateCoeff_succ_apply, Matrix.zero_apply]
     refine Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt
       (natDegree_columnDet_le (d := fun _ ↦ 1) fun r s ↦ ?_) (by simp; omega))
     rw [updateCol_apply]

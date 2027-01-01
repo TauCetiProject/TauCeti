@@ -12,22 +12,23 @@ public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 
 Let `h` be an element of a Lie algebra `L` for which `ad h` is diagonalizable with integer
 eigenvalues. Its centralizer `L₀` is a Levi subalgebra if `L` is semisimple. A **Levi character**
-(`TauCeti.IsLeviCharacter`) is a linear map on `L` that vanishes on `[L₀, L₀]` and on the
-eigenspaces of `ad h` for the nonzero eigenvalues, that is a character of `L₀` extended by zero.
-Since the sum of the eigenspaces for the positive eigenvalues is an ideal in the sum `L₀ ⊕ L₊` of
-those for the nonnegative ones, a Levi character is a character of the parabolic subalgebra
-`L₀ ⊕ L₊` (`TauCeti.IsLeviCharacter.map_lie_of_mem_layer_zero`).
+(`TauCeti.IsLeviCharacter`) is a linear map on `L` that vanishes on `[L₀, L₀]` and on `[h, L]`. If
+its values have no torsion, for instance over a field of characteristic zero, then it vanishes on
+the eigenspaces of `ad h` for the nonzero eigenvalues, so that it is a character of `L₀` extended by
+zero. It is then also a character of the parabolic subalgebra `L₀ ⊕ L₊`, where `L₊` is the sum of
+the eigenspaces for the positive eigenvalues (`TauCeti.IsLeviCharacter.map_lie_of_mem_layer_zero`).
 
 ## Main definitions
 
-* `TauCeti.IsLeviCharacter`: the characters of the centralizer of `h`, extended by zero.
+* `TauCeti.IsLeviCharacter`: the linear maps that vanish on `[h, L]` and on the commutators of the
+  centralizer of `h`.
 
 ## Main results
 
-* `TauCeti.IsLeviCharacter.apply_eq_zero`: a Levi character kills the eigenvectors of `ad h` for the
-  nonzero eigenvalues.
-* `TauCeti.IsLeviCharacter.map_lie_of_mem_layer_zero`: a Levi character kills the commutators of the
-  elements of nonnegative weight.
+* `TauCeti.IsLeviCharacter.apply_eq_zero`: a Levi character with values in a torsion-free module
+  kills the eigenvectors of `ad h` for the nonzero eigenvalues.
+* `TauCeti.IsLeviCharacter.map_lie_of_mem_layer_zero`: a Levi character with values in a group
+  without torsion kills the commutators of the elements of nonnegative weight.
 -/
 
 public section
@@ -38,8 +39,9 @@ namespace TauCeti
 
 /-- A linear map `β` on `L` is a **Levi character** for an element `h`, with `ad h` diagonalizable
 with integer eigenvalues, if it vanishes on the image of `ad h` and on the commutators of the
-centralizer of `h`. In other words, `β` is a character of the centralizer of `h`, extended by zero
-to the eigenspaces of `ad h` for the nonzero eigenvalues. -/
+centralizer of `h`. If `A` is torsion-free, then `β` is a character of the centralizer of `h`,
+extended by zero to the eigenspaces of `ad h` for the nonzero eigenvalues
+(`TauCeti.IsLeviCharacter.apply_eq_zero`). -/
 structure IsLeviCharacter {R L A : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
     [AddCommMonoid A] [Module R A] (h : L) (β : L →ₗ[R] A) : Prop where
   /-- The eigenspaces of `ad h` at the integers span `L`. -/
@@ -54,14 +56,16 @@ namespace IsLeviCharacter
 variable {R L A : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup A] [Module R A]
   {h : L} {β : L →ₗ[R] A}
 
-/-- A Levi character kills the eigenvectors of nonzero weight. -/
+/-- A Levi character with values in a torsion-free module over a domain kills the eigenvectors of
+nonzero weight. -/
 theorem apply_eq_zero [IsDomain R] [Module.IsTorsionFree R A] (hβ : IsLeviCharacter h β) {j : R}
     (hj : j ≠ 0) {x : L} (hx : ⁅h, x⁆ = j • x) : β x = 0 := by
   have h0 := hβ.map_lie_left x
   rw [hx, map_smul] at h0
   exact (smul_eq_zero_iff_right hj).1 h0
 
-/-- A Levi character kills the commutators of the elements of nonnegative weight. -/
+/-- A Levi character with values in a group without torsion kills the commutators of the elements of
+nonnegative weight. -/
 theorem map_lie_of_mem_layer_zero [HasUniqueDiv A] (hβ : IsLeviCharacter h β) {x y : L}
     (hx : x ∈ (LieFiltration.ofEigenspaceAd R h).layer 0)
     (hy : y ∈ (LieFiltration.ofEigenspaceAd R h).layer 0) : β ⁅x, y⁆ = 0 := by
