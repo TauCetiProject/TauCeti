@@ -21,8 +21,7 @@ L-homomorphisms.
 
 The bijection is a case of `TauCeti.Langlands.LHom.congr`. So it is compatible with composition,
 conjugation, pull-back and the map on conjugacy classes, and it preserves ramification and
-admissibility. Therefore a statement on L-homomorphisms in terms of these notions, such as the
-principle of functoriality, does not depend on the choices.
+admissibility. Weak lifts, which the principle of functoriality is about, are not treated here.
 
 There are two forms, as for L-groups.
 
@@ -119,12 +118,14 @@ theorem changeOfPinning_eq {f : A ≅ A'} (hf : M.IsPinnedIso M' g₁ f) {c : B 
   rfl
 
 /-- The point homomorphisms correspond under the changes of pinning for the two L-groups. -/
+@[simp]
 theorem pointHom_changeOfPinning_apply [IsTopologicalSemiring E]
     (φ : LHom L.coordinate K.coordinate) (x : LGroup L.coordinate E) :
     (changeOfPinning he L L' ha₁ hd K K' ha₂ φ).pointHom
         (LGroup.changeOfPinning E he L L' ha₁ x) =
-      LGroup.changeOfPinning E hd K K' ha₂ (φ.pointHom x) := by
-  rw [LGroup.changeOfPinning_apply, LGroup.changeOfPinning_apply, pointHom_congr_apply]
+      LGroup.changeOfPinning E hd K K' ha₂ (φ.pointHom x) :=
+  (congrArg _ (SemidirectProduct.ext (by simp) (by simp))).trans <|
+    (pointHom_congr_apply _ _ _ _ φ x).trans (SemidirectProduct.ext (by simp) (by simp))
 
 end ChangeOfPinning
 
@@ -195,10 +196,12 @@ theorem outerCongr_comp [IsTopologicalSemiring E] (ψ : LHom τ υ) (φ : LHom �
   congr_comp ..
 
 /-- The point homomorphisms correspond under the isomorphisms of the two L-groups. -/
+@[simp]
 theorem pointHom_outerCongr_apply [IsTopologicalSemiring E] (φ : LHom σ τ) (x : LGroup σ E) :
     (outerCongr hσ hσ' e he hτ hτ' d hd φ).pointHom (LGroup.outerCongr hσ hσ' e he E x) =
-      LGroup.outerCongr hτ hτ' d hd E (φ.pointHom x) := by
-  rw [LGroup.outerCongr_apply, LGroup.outerCongr_apply, pointHom_congr_apply]
+      LGroup.outerCongr hτ hτ' d hd E (φ.pointHom x) :=
+  (congrArg _ (SemidirectProduct.ext (by simp) (by simp))).trans <|
+    (pointHom_congr_apply _ _ _ _ φ x).trans (SemidirectProduct.ext (by simp) (by simp))
 
 /-- **The change of pinning is the bijection given by the outer actions.** A pinned isomorphism over
 an equivalence of root data is its own pinned representative. -/

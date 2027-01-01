@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Langlands.LHom.ConjClass
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 
 /-!
@@ -14,9 +15,9 @@ import TauCeti.GroupTheory.OrderOfElement.Cauchy
 Let a topological group `W` act on affine groups `G₁`, `G₁'`, `G₂` and `G₂'`, and let `G₁ ≅ G₁'` and
 `G₂ ≅ G₂'` be equivariant isomorphisms. They induce isomorphisms of the L-groups `Gᵢ(E) ⋊ W` and
 `Gᵢ'(E) ⋊ W` over `W`. This file transports L-homomorphisms from `G₁(E) ⋊ W` to `G₂(E) ⋊ W` along
-these isomorphisms, and shows that all notions for L-homomorphisms are compatible with the
-transport: identity and composition, conjugation by points of the target, pull-back, base change,
-admissibility, and the map on conjugacy classes.
+these isomorphisms. The transport is compatible with the identity and composition, conjugation by
+points of the target, pull-back, base change and the map on conjugacy classes, and it preserves the
+kernel of the crossed cocycle and admissibility.
 
 The L-group of a reductive group is defined only up to such isomorphisms, since it depends on the
 choice of a pinned dual group. So these compatibilities are needed to speak of L-homomorphisms
@@ -71,13 +72,6 @@ variable {E : Type u} [CommRing E] [TopologicalSpace E]
   (d : B ≅ B') (hd : ∀ w, (τ w).asIso.hom ≫ d.hom = d.hom ≫ (τ' w).asIso.hom)
   (c : C ≅ C') (hc : ∀ w, (υ w).asIso.hom ≫ c.hom = c.hom ≫ (υ' w).asIso.hom)
 
-omit [TopologicalSpace E] in
-/-- On points, an isomorphism of affine groups cancels with its inverse. -/
-private theorem mapDomain_inv_mapDomain_hom (x : WithConv (B' →ₐ[E] E)) :
-    BialgHom.mapDomain d.inv.hom (BialgHom.mapDomain d.hom.hom x) = x := by
-  ext a
-  simp
-
 /-- The transport of an L-homomorphism `φ` along two equivariant homomorphisms: if `f` and `g` are
 equivariant, this is the composite `g ∘ φ ∘ f`. It is defined without a topological assumption on
 the ring, which composition in general needs. -/
@@ -107,7 +101,7 @@ def congr : LHom σ τ ≃ LHom σ' τ' where
   invFun φ := transport φ e.inv (fun w ↦ (CommSq.mk (he w).symm).horiz_inv.w.symm) d.hom hd
   left_inv φ := LHom.ext (by simp [transport]) <| CrossedCocycle.ext fun w ↦ by
     simp only [transport, CrossedCocycle.map_apply]
-    exact mapDomain_inv_mapDomain_hom d.symm _
+    exact mapDomain_hom_mapDomain_inv d _
   right_inv φ := LHom.ext (by simp [transport]) <| CrossedCocycle.ext fun w ↦ by
     simp only [transport, CrossedCocycle.map_apply]
     exact mapDomain_inv_mapDomain_hom d _
@@ -128,7 +122,7 @@ theorem ker_congr_cocycle (φ : LHom σ τ) :
     (congr e he d hd φ).cocycle.ker = φ.cocycle.ker := by
   ext w
   rw [CrossedCocycle.mem_ker, CrossedCocycle.mem_ker, congr_cocycle_apply]
-  exact (Function.LeftInverse.injective (mapDomain_inv_mapDomain_hom d.symm)).eq_iff' (map_one _)
+  exact (Function.LeftInverse.injective (mapDomain_hom_mapDomain_inv d)).eq_iff' (map_one _)
 
 /-- The identities of both groups give the identity. -/
 @[simp]
@@ -251,15 +245,9 @@ theorem congr_apply_eq_comp (φ : LHom σ τ) :
 isomorphisms of L-groups. -/
 @[simp]
 theorem pointHom_congr_apply (φ : LHom σ τ) (x : LGroup σ E) :
-    (congr e he d hd φ).pointHom (LGroup.map e.inv (.id W)
-        (fun w ↦ (CommSq.mk (he w).symm).horiz_inv.w.symm) E x) =
-      LGroup.map d.inv (.id W) (fun w ↦ (CommSq.mk (hd w).symm).horiz_inv.w.symm) E
-        (φ.pointHom x) := by
-  rw [← pointHom_ofEquivariant_apply, ← pointHom_ofEquivariant_apply,
-    ← ContinuousMonoidHom.comp_toFun, ← ContinuousMonoidHom.comp_toFun, ← pointHom_comp,
-    ← pointHom_comp]
-  refine DFunLike.congr_fun (congrArg _ ?_) x
-  exact LHom.ext (by simp) (CrossedCocycle.ext fun w ↦ by simp [-BialgHom.mapDomain_apply])
+    (congr e he d hd φ).pointHom (LGroup.congr e (.refl W) (fun w ↦ by simpa using he w) E x) =
+      LGroup.congr d (.refl W) (fun w ↦ by simpa using hd w) E (φ.pointHom x) :=
+  SemidirectProduct.ext (by simp [-BialgHom.mapDomain_apply, BialgHom.mapDomain_comp]) (by simp)
 
 /-- **Transport is compatible with composition.** -/
 theorem congr_comp (ψ : LHom τ υ) (φ : LHom σ τ) :
@@ -272,13 +260,13 @@ theorem congr_comp (ψ : LHom τ υ) (φ : LHom σ τ) :
 isomorphisms of L-groups. -/
 @[simp]
 theorem mapConjClass_congr (φ : LHom σ τ) (x : LGroup.ConjClass σ E) :
-    (congr e he d hd φ).mapConjClass (InlConjClasses.map (LGroup.map e.inv (.id W)
-        (fun w ↦ (CommSq.mk (he w).symm).horiz_inv.w.symm) E) (fun _ ↦ by simp) x) =
-      InlConjClasses.map (LGroup.map d.inv (.id W)
-        (fun w ↦ (CommSq.mk (hd w).symm).horiz_inv.w.symm) E) (fun _ ↦ by simp)
-          (φ.mapConjClass x) := by
+    (congr e he d hd φ).mapConjClass (InlConjClasses.congr
+        (LGroup.congr e (.refl W) (fun w ↦ by simpa using he w) E) (fun _ ↦ by simp)
+          (fun _ ↦ by simp) x) =
+      InlConjClasses.congr (LGroup.congr d (.refl W) (fun w ↦ by simpa using hd w) E)
+        (fun _ ↦ by simp) (fun _ ↦ by simp) (φ.mapConjClass x) := by
   induction x using InlConjClasses.ind with
-  | h x => simp only [mapConjClass_mk, InlConjClasses.map_mk, pointHom_congr_apply]
+  | h x => simp only [mapConjClass_mk, InlConjClasses.congr_mk, pointHom_congr_apply]
 
 section Conj
 
@@ -327,8 +315,8 @@ theorem isAdmissible_congr_iff [Finite τ.range] [Finite τ'.range] (e : A ≅ A
   rw [isAdmissible_iff, isAdmissible_iff]
   refine forall_congr' fun w ↦ ?_
   have h := pointHom_congr_apply e he d hd φ (inr w)
-  rw [LGroup.map_inr, MonoidHom.id_apply] at h
-  rw [h]
+  rw [LGroup.congr_inr, MulEquiv.refl_apply] at h
+  rw [h, LGroup.congr_apply]
   exact LGroup.isSemisimple_map_iff_of_surjective _
     (ConcreteCategory.bijective_of_isIso d.inv).surjective
     (τ'.range.natCast_orderOf_ne_zero ⟨_, rfl⟩ (NeZero.ne _))

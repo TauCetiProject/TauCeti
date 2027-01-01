@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Comparison
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.PinnedAction
 import TauCeti.RepresentationTheory.Langlands.LHom.ChangeOfPinning
 
 /-!
@@ -28,8 +28,9 @@ For a group over an algebraically closed field of characteristic zero with an ou
 For two reductive groups over a field and dual groups over a topological field of characteristic
 zero:
 
-* The Weil forms of the L-groups for two choices of the absolute root data, the dual groups and the
-  pinnings have the same L-homomorphisms, and admissible ones correspond to each other.
+* The L-homomorphisms between the Weil forms of the L-groups, for two choices of the absolute root
+  data, the dual groups and the pinnings, are in bijection, and admissible ones correspond to each
+  other.
 -/
 
 namespace TauCeti.Langlands.LGroup.ChangeOfPinningChecks

@@ -39,6 +39,9 @@ generic point `H →ₐ[R] H`.
   `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_hom_self`: precomposition with it matches the
   points that have the same image in `P A`; `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_inv` and
   `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_inv_self` are the versions for its inverse.
+* `TauCeti.CommHopfAlgCat.mapDomain_inv_mapDomain_hom` and
+  `TauCeti.CommHopfAlgCat.mapDomain_hom_mapDomain_inv`: on points, an isomorphism cancels with its
+  inverse.
 * `TauCeti.CommHopfAlgCat.hom_ext_of_apply_points`: a morphism is determined by its effect on
   points; `TauCeti.CommHopfAlgCat.algHom_ext_of_apply_points` is the version for homomorphisms of
   algebras.
@@ -61,7 +64,7 @@ open CategoryTheory WithConv TauCeti TauCeti.CommHopfAlgCat
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u w
+universe u v w
 
 variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{u} R}
 
@@ -80,13 +83,29 @@ theorem toConv_comp_comp_hom {G H K : _root_.CommHopfAlgCat.{u} R} (f : G ⟶ H)
       toConv ((toConv (x.ofConv.comp (g.hom : H →ₐ[R] K))).ofConv.comp (f.hom : G →ₐ[R] H)) := by
   rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, ofConv_toConv, AlgHom.comp_assoc]
 
+/-- On points, the inverse of an isomorphism of affine groups cancels with the isomorphism. -/
+-- `simp↓`, because otherwise `BialgHom.mapDomain_apply` rewrites the inner restriction first.
+@[simp↓]
+theorem mapDomain_hom_mapDomain_inv {G H : _root_.CommHopfAlgCat.{v} R} (i : G ≅ H) {A : Type*}
+    [CommSemiring A] [Algebra R A] (x : WithConv (G →ₐ[R] A)) :
+    BialgHom.mapDomain i.hom.hom (BialgHom.mapDomain i.inv.hom x) = x := by
+  ext
+  simp
+
+/-- On points, an isomorphism of affine groups cancels with its inverse. -/
+@[simp↓]
+theorem mapDomain_inv_mapDomain_hom {G H : _root_.CommHopfAlgCat.{v} R} (i : G ≅ H) {A : Type*}
+    [CommSemiring A] [Algebra R A] (x : WithConv (H →ₐ[R] A)) :
+    BialgHom.mapDomain i.inv.hom (BialgHom.mapDomain i.hom.hom x) = x :=
+  mapDomain_hom_mapDomain_inv i.symm x
+
 /-- Restricting a point of `K` along the inverse of an isomorphism `K ≅ H` and then along the
-isomorphism gives the point back. -/
+isomorphism gives the point back. This is the form of
+`TauCeti.CommHopfAlgCat.mapDomain_hom_mapDomain_inv` for points written as algebra homomorphisms. -/
 theorem toConv_comp_inv_comp_hom (i : K ≅ H) {A : CommAlgCat.{w} R}
     (y : HopfAlgebra.points (R := R) (H := K) A) :
-    toConv ((y.ofConv.comp (i.inv.hom : H →ₐ[R] K)).comp (i.hom.hom : K →ₐ[R] H)) = y :=
-  WithConv.ofConv_injective <| AlgHom.ext fun x ↦
-    congrArg y.ofConv (ConcreteCategory.congr_hom i.hom_inv_id x)
+    toConv ((y.ofConv.comp (i.inv.hom : H →ₐ[R] K)).comp (i.hom.hom : K →ₐ[R] H)) = y := by
+  simpa only [BialgHom.mapDomain_apply, ofConv_toConv] using mapDomain_hom_mapDomain_inv i y
 
 /-- **Algebra homomorphisms to a commutative algebra are determined by their effect on points.** It
 is enough to compare the induced points of the source after an injective map `F A`. -/
