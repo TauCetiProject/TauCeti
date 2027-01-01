@@ -197,6 +197,9 @@ theorem ofCompEq_id : ofCompEq (.id D) θ₀.comp_id = .id θ₀ := by
 def ofComp (φ : C(D, D')) (θ₁ : C(D', X)) : MooreOverMap (θ₁.comp φ) θ₁ :=
   ofCompEq φ rfl
 
+/-- `ofComp` is the case of `ofCompEq` in which the map to `X` is the composite by definition. -/
+theorem ofComp_eq_ofCompEq (φ : C(D, D')) (θ₁ : C(D', X)) : ofComp φ θ₁ = ofCompEq φ rfl := (rfl)
+
 @[simp]
 theorem toMap_ofComp (φ : C(D, D')) (θ₁ : C(D', X)) : (ofComp φ θ₁).toMap = φ := (rfl)
 
@@ -437,7 +440,7 @@ theorem homotopic_ofHomotopy_ofCompEq {φ φ' : C(D, D')} (G : φ.Homotopy φ') 
   obtain rfl : H = (ContinuousMap.Homotopy.refl θ₁).comp G := by
     ext x
     simpa using hH x
-  rw [← ofComp_comp_ofTrack]
+  rw [← ofComp_comp_ofTrack, ← ofComp_eq_ofCompEq]
   exact homotopic_ofComp_comp_ofTrack G θ₁
 
 /-- Homotopic maps over `X` up to Moore paths induce maps of pulled-back based path fibrations which

@@ -46,9 +46,10 @@ with each other: the one from a system to itself is the identity, and they compo
 For two cut-offs `c ≤ c'`, which may belong to different normal radii, the inclusions of the regions
 for `c` in those for `c'` induce an isomorphism between the DG Morse homologies, natural in the DG
 local system (`TauCeti.Manifold.FreeLoopDGMorseCellSystem.homologyFunctorIsoOfLE`). The inclusions
-are not homotopy equivalences, but the two sequences of regions are interleaved over `𝓛M`: finely
-sampled, the broken geodesics of energy less than `c'` become broken geodesics of energy less than
-`c` with more vertices (`TauCeti.Manifold.exists_homotopic_iterate_freeLoopRegionInclusion`). So the
+are not homotopy equivalences in general, but the two sequences of regions are interleaved over
+`𝓛M`: finely sampled, the broken geodesics of energy less than `c'` become broken geodesics of
+energy less than `c` with more vertices
+(`TauCeti.Manifold.exists_homotopic_iterate_freeLoopRegionInclusion`). So the
 homology depends only on the Riemannian manifold, the loop `γ₀` and the DG local system
 (`TauCeti.Manifold.FreeLoopDGMorseCellSystem.nonempty_homologyFunctor_iso`).
 

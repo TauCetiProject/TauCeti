@@ -42,6 +42,8 @@ every homotopy invariant of spaces over `𝓛M` has the same direct limit along 
 
 * `TauCeti.Manifold.freeLoopRegion_eq_inter`: the region for the smaller cut-off is cut out of the
   region for the larger one by the energy.
+* `TauCeti.Manifold.freeLoopRegionMap_comp_inclusion`: the inclusions commute with the broken
+  geodesic maps.
 * `TauCeti.Manifold.freeLoopRegionInclusion_comp_repeatFirstVertex_homotopic`: the inclusions
   commute with the maps repeating the base vertex.
 * `TauCeti.Manifold.exists_homotopic_iterate_freeLoopRegionInclusion`: the interleaving.
@@ -115,21 +117,38 @@ theorem freeLoopRegionMap_eq_freeLoopRegionMap (q : freeLoopRegion hr hc n S)
   rw [freeLoopRegionMap_apply hr hc _ h, freeLoopRegionMap_apply hr' hc' _ h',
     cyclicDiscreteEnergyCocone_ι_app_hom_eq hr hc hr' hc' h h']
 
+/-- The inclusion of the region for the smaller cut-off in the region for the larger one commutes
+with the broken geodesic maps. -/
+theorem freeLoopRegionMap_comp_inclusion :
+    (freeLoopRegionMap hr' hc' n S).comp (ContinuousMap.inclusion
+      (freeLoopRegion_subset_freeLoopRegion hr hc hr' hc' hcc' n S)) =
+        freeLoopRegionMap hr hc n S :=
+  ContinuousMap.ext fun q ↦ (freeLoopRegionMap_eq_freeLoopRegionMap hr hc hr' hc' q _ rfl).symm
+
 /-- **The inclusion of the region for the smaller cut-off** in the region for the larger one, as a
 map over the free loop space: it does not change the broken geodesic. -/
 def freeLoopRegionInclusion :
     MooreOverMap (freeLoopRegionMap hr hc n S) (freeLoopRegionMap hr' hc' n S) :=
-  .ofCompEq (ContinuousMap.inclusion (freeLoopRegion_subset_freeLoopRegion hr hc hr' hc' hcc' n S))
-    (ContinuousMap.ext fun q ↦ (freeLoopRegionMap_eq_freeLoopRegionMap hr hc hr' hc' q _ rfl).symm)
+  .ofCompEq _ (freeLoopRegionMap_comp_inclusion hr hc hr' hc' hcc' n S)
 
 /-- The inclusion of regions is the map over the free loop space with constant paths given by the
 inclusion of sets. -/
-theorem freeLoopRegionInclusion_eq_ofCompEq
-    (h : (freeLoopRegionMap hr' hc' n S).comp (ContinuousMap.inclusion
-      (freeLoopRegion_subset_freeLoopRegion hr hc hr' hc' hcc' n S)) =
-        freeLoopRegionMap hr hc n S) :
-    freeLoopRegionInclusion hr hc hr' hc' hcc' n S = .ofCompEq _ h :=
+theorem freeLoopRegionInclusion_eq_ofCompEq :
+    freeLoopRegionInclusion hr hc hr' hc' hcc' n S =
+      .ofCompEq _ (freeLoopRegionMap_comp_inclusion hr hc hr' hc' hcc' n S) :=
   (rfl)
+
+@[simp]
+theorem toMap_freeLoopRegionInclusion :
+    (freeLoopRegionInclusion hr hc hr' hc' hcc' n S).toMap = ContinuousMap.inclusion
+      (freeLoopRegion_subset_freeLoopRegion hr hc hr' hc' hcc' n S) :=
+  MooreOverMap.toMap_ofCompEq _ _
+
+@[simp]
+theorem path_freeLoopRegionInclusion (q : freeLoopRegion hr hc n S) :
+    (freeLoopRegionInclusion hr hc hr' hc' hcc' n S).path q =
+      MoorePath.refl (freeLoopRegionMap hr hc n S q) :=
+  MooreOverMap.path_ofCompEq _ _ q
 
 /-- The inclusion of a region in itself is the identity. -/
 @[simp]
@@ -258,6 +277,17 @@ private def toCut : C(freeLoopRegion hr hc n S,
       (mem_cyclicDiscreteEnergyStrictSublevel.2 (cyclicDiscreteEnergy_lt hr hc q))⟩,
     ((BoundarylessModel.homeomorph _ _).symm.continuous.comp continuous_subtypeVal).subtype_mk _⟩
 
+private theorem coe_toCut (q : freeLoopRegion hr hc n S) :
+    (toCut hr hc q).val = (BoundarylessModel.homeomorph _ _).symm q.val :=
+  rfl
+
+/-- The edges of the tuples of a region are shorter than the normal radius. -/
+private theorem dist_homeomorph_symm_lt (q : freeLoopRegion hr hc n S) (i : Fin (n + 1)) :
+    dist ((BoundarylessModel.homeomorph _ _).symm q.val i)
+      ((BoundarylessModel.homeomorph _ _).symm q.val (i - 1)) < r := by
+  rw [← coe_toCut hr hc]
+  exact (mem_cyclicDistanceCut.1 (toCut hr hc q).property i).trans_lt hc
+
 /-- The slide on the distance cut with the constant cut-off `√(2c)`. -/
 private abbrev cutSlide (n : ℕ) :=
   cyclicDistanceCutSampleBrokenGeodesicHomotopy hr (n := n) (k := 0) (δ := fun _ ↦ √(2 * c))
@@ -286,8 +316,8 @@ private theorem cyclicDiscreteEnergy_slide_le (x : unitInterval × freeLoopRegio
 /-- The slide starts at the given tuple. -/
 private theorem slide_zero (q : freeLoopRegion hr hc n S) : slide hr hc (0, q) = q.val := by
   refine (BoundarylessModel.homeomorph _ _).symm.injective ?_
-  rw [homeomorph_symm_slide, ContinuousMap.Homotopy.apply_zero]
-  exact coe_cyclicDistanceCutRepeatFirstIterate_zero_apply (fun _ ↦ le_rfl) (toCut hr hc q)
+  rw [homeomorph_symm_slide, ContinuousMap.Homotopy.apply_zero, ← coe_toCut hr hc]
+  exact coe_cyclicDistanceCutRepeatFirstIterate_zero_apply (fun _ ↦ le_rfl) _
 
 /-- The slide ends at the samples of the broken geodesic. -/
 private theorem homeomorph_symm_slide_one (q : freeLoopRegion hr hc n S) :
@@ -295,8 +325,8 @@ private theorem homeomorph_symm_slide_one (q : freeLoopRegion hr hc n S) :
       (freeLoopRegionMap hr hc n S q).toMoorePath.sample (n + 1) := by
   rw [homeomorph_symm_slide, ContinuousMap.Homotopy.apply_one,
     coe_cyclicDistanceCutSampleBrokenGeodesic_apply, cyclicDistanceCutBrokenGeodesic_apply,
-    freeLoopRegionMap_apply_eq_brokenGeodesicLoop]
-  rfl
+    freeLoopRegionMap_apply_eq_brokenGeodesicLoop hr hc q (dist_homeomorph_symm_lt hr hc q)]
+  simp only [coe_toCut]
 
 /-- Over a union of path components of the free loop space, the slide stays in the region. -/
 private theorem slide_mem (hS : ∀ γ ∈ S, pathComponent γ ⊆ S)
@@ -331,10 +361,8 @@ private theorem slide_one_repeatIterate_mem (hS : ∀ γ ∈ S, pathComponent γ
   have hpos : (0 : ℝ) < ((n + m : ℕ) : ℝ) + 1 := by positivity
   rw [freeLoopRegion_eq_inter hr hc hr' hc' hcc']
   refine ⟨slide_mem hr' hc' hS _, mem_cyclicDiscreteEnergyStrictSublevel.2 ?_⟩
-  have hq (i : Fin (n + 1)) : dist ((BoundarylessModel.homeomorph _ _).symm q.val i)
-      ((BoundarylessModel.homeomorph _ _).symm q.val (i - 1)) < r' :=
-    (mem_cyclicDistanceCut.1 (toCut hr' hc' q).property i).trans_lt hc'
-  have hE := succ_mul_cyclicDiscreteEnergy_sample_brokenGeodesicLoop_le hr' _ hq (n + m)
+  have hE := succ_mul_cyclicDiscreteEnergy_sample_brokenGeodesicLoop_le hr' _
+    (dist_homeomorph_symm_lt hr' hc' q) (n + m)
   rw [← freeLoopRegionMap_apply_eq_brokenGeodesicLoop,
     ← DFunLike.congr_fun (freeLoopRegionMap_comp_repeatIterate hr' hc' n S m) q] at hE
   rw [homeomorph_symm_slide_one, ← mul_lt_mul_iff_right₀ hpos]
@@ -368,8 +396,7 @@ space.** Let `0 < c ≤ c'`, and let `S` be a union of path components of the fr
 every `n` there are `m` and a map `s` over the free loop space from the region for `c'` with `n + 1`
 vertices to the region for `c` with `n + m + 1` vertices, such that both composites of `s` with the
 inclusions of the regions for `c` in those for `c'` are homotopic over the free loop space to the
-maps repeating the base vertex `m` more times. The map `s` samples the broken geodesics at equally
-spaced times. -/
+maps repeating the base vertex `m` more times. -/
 theorem exists_homotopic_iterate_freeLoopRegionInclusion (hpos : 0 < c)
     (hS : ∀ γ ∈ S, pathComponent γ ⊆ S) (n : ℕ) :
     ∃ m, ∃ s : MooreOverMap (freeLoopRegionMap hr' hc' n S) (freeLoopRegionMap hr hc (n + m) S),
@@ -401,23 +428,26 @@ theorem exists_homotopic_iterate_freeLoopRegionInclusion (hpos : 0 < c)
       map_zero_left q := Subtype.ext ((slide_zero hr' hc' _).trans
         (coe_repeatIterate_eq hr hc hr' hc' q (i n q) rfl m).symm)
       map_one_left q := rfl }
-  have hi (l : ℕ) : (freeLoopRegionMap hr' hc' l S).comp (i l) = freeLoopRegionMap hr hc l S :=
-    ContinuousMap.ext fun q ↦ (freeLoopRegionMap_eq_freeLoopRegionMap hr hc hr' hc' q _ rfl).symm
   -- The broken geodesics of the slide are the paths of the sampling map over the free loop space.
   let K : (freeLoopRegionMap hr' hc' n S).Homotopy ((freeLoopRegionMap hr hc (n + m) S).comp f) :=
     ((ContinuousMap.Homotopy.refl _).comp G').cast
       (freeLoopRegionMap_comp_repeatIterate hr' hc' n S m)
-      (by rw [← ContinuousMap.comp_assoc, hi])
+      (by rw [← ContinuousMap.comp_assoc, freeLoopRegionMap_comp_inclusion hr hc hr' hc' hcc'])
+  have hK (x : unitInterval × freeLoopRegion hr' hc' n S) :
+      K x = freeLoopRegionMap hr' hc' (n + m) S (G' x) := by
+    simp only [K, ContinuousMap.Homotopy.cast_apply, ContinuousMap.Homotopy.comp_apply,
+      ContinuousMap.Homotopy.refl_apply]
   refine ⟨m, .ofHomotopy f K, ?_, ?_⟩
-  · rw [freeLoopRegionInclusion_eq_ofCompEq _ _ _ _ _ _ _ (hi n),
-      MooreOverMap.ofHomotopy_comp_ofCompEq]
+  · rw [freeLoopRegionInclusion_eq_ofCompEq, MooreOverMap.ofHomotopy_comp_ofCompEq]
     refine .trans ?_ (iterate_repeatFirstVertex_homotopic hr hc n S m).symm
-    exact MooreOverMap.homotopic_ofHomotopy_ofCompEq G _ _ fun x ↦
-      (freeLoopRegionMap_eq_freeLoopRegionMap hr hc hr' hc' (G x) (G' (x.1, i n x.2)) rfl).symm
-  · rw [freeLoopRegionInclusion_eq_ofCompEq _ _ _ _ _ _ _ (hi (n + m)),
-      MooreOverMap.ofCompEq_comp_ofHomotopy]
+    refine MooreOverMap.homotopic_ofHomotopy_ofCompEq G _ _ fun x ↦ ?_
+    simp only [ContinuousMap.Homotopy.cast_apply, ContinuousMap.Homotopy.compContinuousMap_apply,
+      hK]
+    exact (freeLoopRegionMap_eq_freeLoopRegionMap hr hc hr' hc' (G x) (G' (x.1, i n x.2)) rfl).symm
+  · rw [freeLoopRegionInclusion_eq_ofCompEq, MooreOverMap.ofCompEq_comp_ofHomotopy]
     refine .trans ?_ (iterate_repeatFirstVertex_homotopic hr' hc' n S m).symm
-    exact MooreOverMap.homotopic_ofHomotopy_ofCompEq G' _ _ fun _ ↦ rfl
+    refine MooreOverMap.homotopic_ofHomotopy_ofCompEq G' _ _ fun x ↦ ?_
+    simp only [ContinuousMap.Homotopy.cast_apply, hK]
 
 end Interleaving
 

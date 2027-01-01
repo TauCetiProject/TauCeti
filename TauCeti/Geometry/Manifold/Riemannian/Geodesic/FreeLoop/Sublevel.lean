@@ -72,7 +72,7 @@ carriers (`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.precompose`).
 * `TauCeti.Manifold.cyclicDiscreteEnergy_cyclicDistanceCutSampleBrokenGeodesicHomotopy_le`: the
   energy does not increase along the slide.
 * `TauCeti.Manifold.succ_mul_cyclicDiscreteEnergy_sample_brokenGeodesicLoop_le`: sampling a broken
-  geodesic does not raise the energy per unit of period.
+  geodesic does not raise the product of the number of unit steps and the energy.
 * `TauCeti.Manifold.isCoherentCompactApprox_cyclicDiscreteEnergyCocone`: the energy carriers
   approximate the free loop space coherently on compact sets.
 * `TauCeti.Manifold.isWeakHomotopyEquivalence_desc_cyclicDiscreteEnergyCocone`,
@@ -165,7 +165,8 @@ theorem cyclicDiscreteEnergy_cyclicDistanceCutSampleBrokenGeodesicHomotopy_le {n
     _ ≤ 1 / 2 * ((1 - s) * ∑ i, d i ^ 2 + s * ∑ i, d i ^ 2) := by gcongr
     _ = cyclicDiscreteEnergy 1 q.val := by rw [hE]; ring
 
-/-- **Sampling a broken geodesic does not raise the energy per unit of period.** The energy for unit
+/-- **Sampling a broken geodesic does not raise the product of the number of unit steps and the
+energy**, which is the energy after rescaling to period one. In other words, the energy for unit
 steps of the `m + 1` equally spaced samples of the closed broken geodesic through a tuple `q` with
 `n + 1` edges shorter than `r` is at most `(n + 1) / (m + 1)` times the energy of `q`. -/
 theorem succ_mul_cyclicDiscreteEnergy_sample_brokenGeodesicLoop_le {n : ℕ} (q : Fin (n + 1) → M)

@@ -26,13 +26,14 @@ public section
 
 namespace CategoryTheory.Limits.IsColimit
 
-variable {J C : Type*} [Category* J] [Category* C] [IsFiltered J] {F G : J ⥤ C} {c : Cocone F}
-  {d : Cocone G}
+variable {J C : Type*} [Category* J] [Category* C] [IsFilteredOrEmpty J] {F G : J ⥤ C}
+  {c : Cocone F} {d : Cocone G}
 
 /-- **Interleaved filtered diagrams have the same colimit.** Let `α : F ⟶ G` be a morphism of
-filtered diagrams with colimits `c` and `d`, and let `u : c.pt ⟶ d.pt` be the map it induces. If for
-every `j` there are a map `f : j ⟶ j'` and a map `s : G.obj j ⟶ F.obj j'` whose composites with `α`
-are `F.map f` and `G.map f`, then `u` is an isomorphism. -/
+diagrams, indexed by a category which is filtered or empty, with colimits `c` and `d`, and let
+`u : c.pt ⟶ d.pt` be the map it induces. If for every `j` there are a map `f : j ⟶ j'` and a map
+`s : G.obj j ⟶ F.obj j'` whose composites with `α` are `F.map f` and `G.map f`, then `u` is an
+isomorphism. -/
 theorem isIso_of_interleaving (hc : IsColimit c) (hd : IsColimit d) (α : F ⟶ G) (u : c.pt ⟶ d.pt)
     (hu : ∀ j, c.ι.app j ≫ u = α.app j ≫ d.ι.app j)
     (H : ∀ j, ∃ (j' : J) (f : j ⟶ j') (s : G.obj j ⟶ F.obj j'),

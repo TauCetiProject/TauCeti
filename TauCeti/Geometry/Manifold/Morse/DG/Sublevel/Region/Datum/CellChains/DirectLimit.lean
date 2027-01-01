@@ -144,6 +144,8 @@ theorem directHomologySequence_map_homOfLE_add (n m : ℕ) :
   induction m with
   | zero =>
     rw [MooreOverMap.iterate_zero]
+    -- Here `n + 0` is `n` by definition, and `homOfLE _ : n ⟶ n` is the identity since morphisms of
+    -- `ℕ` are unique, so the left-hand side is the map of the sequence at `𝟙 n`.
     exact ((directHomologySequence.{uM} Γ h j q).map_id n).trans
       (directHomologyMap_id (Γ n) (h n) q).symm
   | succ m ih =>
@@ -397,16 +399,20 @@ theorem isIso_directLimitHomologyMap_of_interleaving (i : ∀ n, MooreOverMap (�
       exact (directHomologyMap_comp (h (n + 1)) (h' (n + 1)) (j n) (i (n + 1)) q).trans
         ((directHomologyMap_eq_of_homotopic _ (hi n) q).trans
           (directHomologyMap_comp (h' n) (h' (n + 1)) (i n) (j' n) q).symm)
+  -- The component of `α` at `n` is the direct map of `i n`.
+  have hα (n : ℕ) : α.app n = (Γ n).directHomologyMap (Γ' n) (h' n) (i n) q :=
+    NatTrans.ofSequence_app ..
+  -- By definition, `toDirectLimitHomology` at `n` is the map `colimit.ι` of the sequence.
   refine (colimit.isColimit (directHomologySequence.{uM} Γ h j q)).isIso_of_interleaving
     (colimit.isColimit (directHomologySequence.{uM} Γ' h' j' q)) α _
-    (toDirectLimitHomology_comp_map Γ Γ' h h' i hi q) fun n ↦ ?_
+    (fun n ↦ by rw [hα]; exact toDirectLimitHomology_comp_map Γ Γ' h h' i hi q n) fun n ↦ ?_
   obtain ⟨m, s, hs, hs'⟩ := H n
   refine ⟨n + m, homOfLE (n.le_add_right m),
     (Γ' n).directHomologyMap (Γ (n + m)) (h (n + m)) s q, ?_, ?_⟩
-  · rw [directHomologySequence_map_homOfLE_add]
+  · rw [directHomologySequence_map_homOfLE_add, hα]
     exact (directHomologyMap_comp (h' n) (h (n + m)) (i n) s q).trans
       (directHomologyMap_eq_of_homotopic _ hs q)
-  · rw [directHomologySequence_map_homOfLE_add]
+  · rw [directHomologySequence_map_homOfLE_add, hα]
     exact (directHomologyMap_comp (h (n + m)) (h' (n + m)) s (i (n + m)) q).trans
       (directHomologyMap_eq_of_homotopic _ hs' q)
 
