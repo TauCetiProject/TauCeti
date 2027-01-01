@@ -10,14 +10,14 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.Duality
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Operator.BanachSteinhaus
 import TauCeti.Analysis.Normed.Operator.Basic
-import TauCeti.Analysis.Normed.Operator.LowerBound
 import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Transpose
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual.ElementaryTensor
 import TauCeti.Probability.RandomSums.FirstChaos.C0
-import TauCeti.Probability.RandomSums.FirstChaos.Series
+import TauCeti.Probability.RandomSums.LpC0
 
 /-!
 # The dual of the span of random sums
@@ -59,8 +59,9 @@ bounded by `K ‖φ‖`. By the theorem of Bessaga and Pełczyński the series i
 `L^q(μ; X⋆)` contains no copy of `c₀`, which for `q < ∞` holds if `X⋆` contains none
 (`TauCeti.BiorthogonalAt.summable_dualTerm_of_forall_not_antilipschitzWith`). For independent
 coordinates with a common unit law, such as real signs or uniform complex phases, the series is
-always summable: if there are infinitely many coordinates, bounded truncations exclude copies of
-`c₀`, and for finitely many coordinates the series is a finite sum. Hence for such coordinates, over
+summable for `1 < p` under the uniform truncation bound: if there are infinitely many coordinates,
+bounded truncations exclude copies of `c₀`. For finitely many coordinates summability is automatic,
+since the series is a finite sum. Hence for such coordinates, over
 an arbitrary index set and for `1 < p`, uniformly bounded truncations of `Lᵖ(μ; X)` imply that
 integration identifies `W` with the dual of `V`
 (`ProbabilityTheory.iIndepFun.exists_continuousLinearEquiv_dual_firstChaos`).
@@ -113,17 +114,15 @@ theorem dualMap_apply (G : firstChaos c (StrongDual 𝕜 X)) (F : firstChaos a X
 theorem norm_dualMap_apply_le (G : firstChaos c (StrongDual 𝕜 X)) : ‖dualMap X a c G‖ ≤ ‖G‖ :=
   opNorm_le_bound _ (norm_nonneg G) fun F ↦ by
     rw [dualMap_apply_eq_bochnerDualMap]
-    exact le_of_opNorm_le _ (norm_bochnerDualMap_apply_le (G : Lp (StrongDual 𝕜 X) q μ)) _
+    simpa only [Submodule.norm_coe] using
+      le_of_opNorm_le _ (norm_bochnerDualMap_apply_le (G : Lp (StrongDual 𝕜 X) q μ)) (F : Lp X p μ)
 
 /-- The pairing of two elementary tensors is the product of the scalar pairings. -/
 @[simp]
 theorem dualMap_chaosTerm_chaosTerm (j : κ) (φ : StrongDual 𝕜 X) (i : ι) (x : X) :
     dualMap X a c (chaosTerm c j φ) (chaosTerm a i x) = (∫ ω, c j ω * a i ω ∂μ) * φ x := by
   rw [dualMap_apply_eq_bochnerDualMap, coe_chaosTerm, coe_chaosTerm,
-    bochnerDualMap_apply_of_ae_eq ((toSpanSingleton 𝕜 φ).coeFn_compLp (c j))
-      ((toSpanSingleton 𝕜 x).coeFn_compLp (a i)), mul_comm _ (φ x), ← smul_eq_mul,
-    ← integral_smul]
-  simp only [toSpanSingleton_apply, smul_apply, map_smul, smul_eq_mul, mul_assoc, mul_comm]
+    Lp.bochnerDualMap_toSpanSingleton_compLp_toSpanSingleton_compLp]
 
 end firstChaos
 
@@ -411,7 +410,9 @@ theorem norm_truncation_le_mul_of_forall_norm_le (t : Finset ι) {K : ℝ} (hK0 
     _ = ‖bochnerDualMap 𝕜 X μ p q (∑ i ∈ t, h.dualTerm q i ψ :
           firstChaos (h.conj_symm q).coord (StrongDual 𝕜 X)) f‖ := by
         rw [h.bochnerDualMap_sum_dualTerm]
-    _ ≤ ‖∑ i ∈ t, h.dualTerm q i ψ‖ * ‖f‖ := le_of_opNorm_le _ (norm_bochnerDualMap_apply_le _) f
+    _ ≤ ‖∑ i ∈ t, h.dualTerm q i ψ‖ * ‖f‖ := by
+      rw [← Submodule.norm_coe (∑ i ∈ t, h.dualTerm q i ψ)]
+      exact le_of_opNorm_le _ (norm_bochnerDualMap_apply_le _) f
     _ ≤ _ := by gcongr
 
 /-- For finitely many coordinates, the norm of the projection `f ↦ ∑ i, a i ⊗ ∫ conj (b i) f` of
@@ -463,7 +464,7 @@ theorem summable_dualTerm_of_forall_not_antilipschitzWith (hp : p ≠ 1) {K : �
     (φ : StrongDual 𝕜 (firstChaos h.coord X)) : Summable fun i ↦ h.dualTerm q i φ := by
   have hp1 : 1 < p := (Fact.out : 1 ≤ p).lt_of_ne' hp
   have hq : q ≠ ∞ := ((ENNReal.HolderConjugate.lt_top_iff_one_lt q p).2 hp1).ne
-  exact firstChaos.summable_of_bounded_subsums hq hX
+  exact Submodule.summable_of_bounded_subsums _ hq hX
     ⟨K * ‖φ‖, fun t ↦ (h.norm_sum_dualTerm_le t (.inl hp) φ).trans (by gcongr; exact hK t)⟩
 
 end BiorthogonalAt

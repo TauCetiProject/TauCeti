@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Idempotent
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
+import TauCeti.MeasureTheory.Function.Lp.LowerBound
 
 /-!
 # Finite biorthogonal projections on Bochner spaces
@@ -203,18 +204,8 @@ theorem norm_finiteCoordinateOperator_le_of_antilipschitzWith {T : E →L[𝕜] 
     ‖(finiteCoordinateOperator a b : Lp E p μ →L[𝕜] Lp E r ν)‖ ≤
       B * ‖(finiteCoordinateOperator a b : Lp G p μ →L[𝕜] Lp G r ν)‖ * ‖T‖ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun F ↦ ?_
-  have hB (g : Lp E r ν) : ‖g‖ ≤ B * ‖T.compLp g‖ :=
-    Lp.norm_le_mul_norm_of_ae_le_mul <| (T.coeFn_compLp g).mono fun ω hω ↦ by
-      rw [hω]
-      exact hT.le_mul_norm (map_zero T) _
-  calc ‖finiteCoordinateOperator a b F‖
-      ≤ B * ‖finiteCoordinateOperator a b (T.compLp F)‖ := by
-        rw [← compLp_finiteCoordinateOperator]
-        exact hB _
-    _ ≤ B * (‖(finiteCoordinateOperator a b : Lp G p μ →L[𝕜] Lp G r ν)‖ * (‖T‖ * ‖F‖)) := by
-        gcongr
-        exact ContinuousLinearMap.le_opNorm_of_le _ (T.norm_compLp_le F)
-    _ = B * ‖(finiteCoordinateOperator a b : Lp G p μ →L[𝕜] Lp G r ν)‖ * ‖T‖ * ‖F‖ := by ring
+  exact T.norm_le_mul_norm_of_compLp_eq hT (finiteCoordinateOperator a b)
+    (compLp_finiteCoordinateOperator a b T F)
 
 end Naturality
 

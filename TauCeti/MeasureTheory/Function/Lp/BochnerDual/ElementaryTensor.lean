@@ -17,7 +17,9 @@ Let `p` and `q` be Hölder conjugate exponents. The integral pairing
 (`MeasureTheory.Lp.bochnerDualMap_toSpanSingleton_compLp_apply`). It pairs `g ∈ L^q(μ; X⋆)` with an
 elementary tensor `c ⊗ x`, where `c ∈ Lᵖ(μ)` and `x ∈ X`, to the value of the moment `∫ c g dμ`
 at `x` (`MeasureTheory.Lp.bochnerDualMap_apply_toSpanSingleton_compLp`). The measure is arbitrary
-and either exponent may be infinite.
+and either exponent may be infinite. Pairing two elementary tensors gives the scalar integral
+times the pairing of their vector coefficients
+(`MeasureTheory.Lp.bochnerDualMap_toSpanSingleton_compLp_toSpanSingleton_compLp`).
 
 ## References
 
@@ -31,6 +33,26 @@ open ContinuousLinearMap TauCeti
 open scoped ENNReal
 
 namespace MeasureTheory.Lp
+
+section TwoTensors
+
+variable {S 𝕜 X : Type*} [MeasurableSpace S] [NontriviallyNormedField 𝕜]
+  [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] {μ : Measure S} {p q : ℝ≥0∞}
+  [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.HolderConjugate p]
+
+/-- Pairing two elementary tensors multiplies the scalar integral by the pairing of their
+vector coefficients. -/
+theorem bochnerDualMap_toSpanSingleton_compLp_toSpanSingleton_compLp
+    (c : Lp 𝕜 q μ) (φ : StrongDual 𝕜 X) (a : Lp 𝕜 p μ) (x : X) :
+    bochnerDualMap 𝕜 X μ p q ((toSpanSingleton 𝕜 φ).compLp c)
+      ((toSpanSingleton 𝕜 x).compLp a) = (∫ s, c s * a s ∂μ) * φ x := by
+  rw [bochnerDualMap_apply_of_ae_eq ((toSpanSingleton 𝕜 φ).coeFn_compLp c)
+    ((toSpanSingleton 𝕜 x).coeFn_compLp a), mul_comm _ (φ x), ← smul_eq_mul, ← integral_smul]
+  simp only [toSpanSingleton_apply, smul_apply, map_smul, smul_eq_mul, mul_assoc, mul_left_comm,
+    mul_comm]
+
+end TwoTensors
 
 variable {S 𝕜 X : Type*} [MeasurableSpace S] [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   {μ : Measure S} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.HolderConjugate p]

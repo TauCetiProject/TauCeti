@@ -14,11 +14,16 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 Let `μ` be a nonzero finite measure and `p ≠ 0`. A function whose norm is almost everywhere at least
 `c` has `Lᵖ` norm at least `μ(Ω)^{1/p} c` (`MeasureTheory.Lp.le_norm_of_ae_le_norm`). This is the
 counterpart of Mathlib's upper bound `MeasureTheory.Lp.norm_le_of_ae_bound`.
+
+Postcomposition by a bounded-below linear map is bounded below on `Lᵖ` as well
+(`ContinuousLinearMap.norm_le_mul_norm_compLp_of_antilipschitzWith`). If postcomposition
+intertwines two functions with a bounded operator, this transfers its norm estimate to the
+original functions (`ContinuousLinearMap.norm_le_mul_norm_of_compLp_eq`).
 -/
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Lp
 
@@ -37,3 +42,35 @@ theorem le_norm_of_ae_le_norm [IsFiniteMeasure μ] [NeZero μ] (hp : p ≠ 0) {f
     ENNReal.ofReal_mul' (by positivity), hμ]
 
 end MeasureTheory.Lp
+
+namespace ContinuousLinearMap
+
+open MeasureTheory
+
+variable {Ω 𝕜 E F : Type*} [MeasurableSpace Ω] [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {μ : Measure Ω} {p : ℝ≥0∞}
+
+/-- Postcomposition by an antilipschitz bounded linear map has the same lower norm bound
+on Bochner spaces. -/
+theorem norm_le_mul_norm_compLp_of_antilipschitzWith (J : E →L[𝕜] F) {K : ℝ≥0}
+    (hJ : AntilipschitzWith K J) (f : Lp E p μ) : ‖f‖ ≤ K * ‖J.compLp f‖ :=
+  Lp.norm_le_mul_norm_of_ae_le_mul <| (J.coeFn_compLp f).mono fun ω hω ↦ by
+    rw [hω]
+    exact J.bound_of_antilipschitz hJ _
+
+/-- If postcomposition by an antilipschitz map `J` sends `g` to `S (J.compLp f)`, then
+the bound for `S` transfers to `g`, with the distortion factor `K * ‖J‖`. -/
+theorem norm_le_mul_norm_of_compLp_eq {Ω' : Type*} [MeasurableSpace Ω'] {ν : Measure Ω'}
+    {q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (J : E →L[𝕜] F) {K : ℝ≥0}
+    (hJ : AntilipschitzWith K J) (S : Lp F p μ →L[𝕜] Lp F q ν)
+    {f : Lp E p μ} {g : Lp E q ν} (h : J.compLp g = S (J.compLp f)) :
+    ‖g‖ ≤ K * ‖S‖ * ‖J‖ * ‖f‖ := by
+  calc ‖g‖ ≤ K * ‖J.compLp g‖ := J.norm_le_mul_norm_compLp_of_antilipschitzWith hJ g
+    _ = K * ‖S (J.compLp f)‖ := by rw [h]
+    _ ≤ K * (‖S‖ * (‖J‖ * ‖f‖)) := by
+      gcongr
+      exact S.le_opNorm_of_le (J.norm_compLp_le f)
+    _ = K * ‖S‖ * ‖J‖ * ‖f‖ := by ring
+
+end ContinuousLinearMap

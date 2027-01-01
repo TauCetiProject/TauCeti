@@ -75,7 +75,8 @@ private theorem exists_norm_le_one_forall_integral_eq [IsProbabilityMeasure μ]
             (h.memLp_left j).aestronglyMeasurable.mul_const (conj (y k j))).normalize
   have hg1 (ω : Ω) : ‖g ω‖ ≤ 1 := by
     rw [← coe_nnNorm, nnnorm_sum_single, NNReal.coe_le_one]
-    exact Finset.sup_le fun k _ ↦ NormedSpace.norm_normalize_le_one _
+    exact Finset.sup_le fun k _ ↦ by
+      simpa only [← NNReal.coe_le_one, coe_nnNorm] using NormedSpace.norm_normalize_le_one _
   let f : Lp C₀(ℕ, 𝕜) p μ := (MemLp.of_bound hg 1 (ae_of_all _ hg1)).toLp g
   have hf : f =ᵐ[μ] g := MemLp.coeFn_toLp _
   refine ⟨f, ?_, fun k hk i ↦ ?_⟩

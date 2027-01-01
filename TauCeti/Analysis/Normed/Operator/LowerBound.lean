@@ -40,8 +40,6 @@ of `T` and `T'` are close, and `Q` almost vanishes on that of `T`.
 
 * `ContinuousLinearMap.norm_le_opNorm_mul_norm_of_comp_eq_id_of_ker_eq_bot`: the lower bound of an
   injective operator with a right inverse.
-* `Continuous.norm_le_mul_norm_of_tendsto_leftInverse`: a lower bound from approximate left
-  inverses, which converge on a dense set and satisfy a common bound.
 * `TauCeti.norm_le_mul_norm_apply_of_norm_sub_le`: the transferred lower bound.
 * `AntilipschitzWith.eventually_nhds_continuousLinearMap`: a bound below persists nearby.
 * `ContinuousLinearMap.norm_comp_le_of_range_subset`: the estimate of `Q ∘ S`.
@@ -103,19 +101,6 @@ theorem ContinuousLinearMap.norm_le_opNorm_mul_norm_of_comp_eq_id_of_ker_eq_bot 
   have h : Function.LeftInverse Q D := Function.RightInverse.leftInverse_of_injective
     (fun z ↦ congr($hQ z)) (LinearMap.ker_eq_bot.1 hD)
   simpa only [h y] using Q.le_opNorm (D y)
-
-/-- **A lower bound from approximate left inverses.** Let `T` be continuous and let `R t` be a
-family of maps in the other direction with `R t (T x) → x` along a filter, for every `x` in the
-dense range of `f`. If the bound `‖R t y‖ ≤ K ‖y‖` for every `y` holds frequently along the filter,
-then `‖x‖ ≤ K ‖T x‖` for every `x`. -/
-theorem Continuous.norm_le_mul_norm_of_tendsto_leftInverse {E F α β : Type*}
-    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] {T : E → F} (hT : Continuous T)
-    {f : α → E} (hf : DenseRange f) {l : Filter β} {R : β → F → E}
-    (hR : ∀ a, Tendsto (fun t ↦ R t (T (f a))) l (𝓝 (f a)))
-    {K : ℝ} (hK : ∃ᶠ t in l, ∀ y, ‖R t y‖ ≤ K * ‖y‖) (x : E) :
-    ‖x‖ ≤ K * ‖T x‖ :=
-  hf.induction_on x (isClosed_le continuous_norm (hT.norm.const_mul K)) fun a ↦
-    le_of_tendsto_of_frequently (hR a).norm (hK.mono fun _ ht ↦ ht (T (f a)))
 
 section Perturbation
 

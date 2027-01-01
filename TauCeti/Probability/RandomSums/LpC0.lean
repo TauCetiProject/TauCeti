@@ -23,6 +23,9 @@ such a copy only if `X` does, and conversely when `μ` has a set of positive fin
 * `TauCeti.Probability.forall_not_antilipschitzWith_Lp_iff_forall_not_antilipschitzWith`: the
   equivalence, for a measure with a set of positive finite measure.
 
+Consequently, a family in any complete subspace of `Lᵖ(μ; X)` with bounded finite subsums
+is summable when `X` contains no copy of `c₀` (`Submodule.summable_of_bounded_subsums`).
+
 For the first, let `fⱼ` be the images of the coordinate vectors under a bounded-below map `T` into
 `Lᵖ`. Every signed sum of the `fⱼ` has norm at most `‖T‖`, so by Fubini's identity
 `TauCeti.lintegral_ofReal_rademacherMoment_rpow` the `p`-th powers of the pointwise Rademacher
@@ -160,3 +163,20 @@ theorem forall_not_antilipschitzWith_Lp_iff_forall_not_antilipschitzWith [Comple
   exact h (J.comp S) _ (hJ.comp hS)
 
 end TauCeti.Probability
+
+namespace Submodule
+
+/-- For finite `p ≥ 1` and a Banach space `E` containing no copy of `c₀`, every family in
+a complete subspace of `Lᵖ(μ; E)` with uniformly bounded finite subsums is summable. -/
+theorem summable_of_bounded_subsums
+    {Ω κ 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    {μ : Measure Ω} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (V : Submodule 𝕜 (Lp E p μ)) [CompleteSpace V]
+    (hp : p ≠ ∞) (hE : ∀ (T : C₀(ℕ, 𝕜) →L[𝕜] E) (K : ℝ≥0), ¬AntilipschitzWith K T)
+    {f : κ → V} (hf : ∃ C, ∀ s : Finset κ, ‖∑ i ∈ s, f i‖ ≤ C) : Summable f := by
+  refine TauCeti.summable_of_forall_not_antilipschitzWith (𝕜 := 𝕜) (fun T K hT ↦ ?_) hf
+  exact TauCeti.Probability.forall_not_antilipschitzWith_Lp_of_forall_not_antilipschitzWith hp hE
+    (V.subtypeL.comp T) (K * 1) (V.subtypeₗᵢ.isometry.antilipschitzWith.comp hT)
+
+end Submodule
