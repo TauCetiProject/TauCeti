@@ -24,8 +24,8 @@ The remaining branch entries need not have nondecreasing orders, and a generatin
 periods in nondecreasing order. Permuting the entries plainly would break the product relation; they
 are sorted instead by the Hurwitz action of a braid (`TauCeti.BranchTuple.hurwitzAction`), which
 preserves the ordered product and the generated subgroup and moves the orders along the strands of
-the braid. Different sorting braids give different vectors, but all of them are braid equivalent,
-so the quotient is well defined as a braid class.
+the braid. Different sorting braids may give different vectors, but all of them are braid
+equivalent, so the quotient is well defined as a braid class.
 
 Nothing here uses hyperbolicity: the construction applies to spherical and Euclidean signatures as
 well. Only the realization by an action on a surface of genus at least two requires a hyperbolic
@@ -374,7 +374,8 @@ example (v : GenVector G σ) : (v.quotientSignature (1 : G →* Unit)).r = 0 :=
   (r_quotientSignature_eq_zero_iff _ v).2 fun _ ↦ rfl
 
 /-- The preimage of a subgroup of a finite group under a surface-kernel epimorphism has finite
-index in the signature group; this is the Fuchsian group uniformizing the intermediate quotient. -/
+index in the signature group. For a hyperbolic signature this preimage is the Fuchsian group
+uniformizing the intermediate quotient. -/
 example [Finite G] (φ : SurfaceKernelHom G σ) (N : Subgroup G) : (N.comap φ.val).FiniteIndex :=
   inferInstance
 
