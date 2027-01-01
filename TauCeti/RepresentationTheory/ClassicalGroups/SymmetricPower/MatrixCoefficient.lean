@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.SymmetricPower.Basis
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Polynomial
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.Data.Finsupp.Multiset
 import TauCeti.LinearAlgebra.SymmetricPower.Coordinates
 import TauCeti.Topology.Algebra.MvPolynomial.LinearSubst
 
@@ -33,6 +34,8 @@ homomorphism `f : R → S` maps the matrix of `g` on `Symᵈ(Rⁿ)` to the matri
 
 * `TauCeti.coe_symPowerRepEquivPolynomialRep_symmetricPower_basisFun`: the basis vector at `s`
   multiplies out to the monomial with exponent vector `Multiset.toFinsupp s`.
+* `TauCeti.coe_symPowerRepEquivPolynomialRep_basisFun_symFinTwoEquiv_symm`: in two variables, the
+  basis vector with `i` entries `0` multiplies out to the binary monomial `x ^ i * y ^ (d - i)`.
 * `TauCeti.coeff_symPowerRepEquivPolynomialRep`: the coordinate of a symmetric tensor at `s` is
   the coefficient of that monomial.
 * `TauCeti.toMatrix_symPowerRep_apply`: the matrix coefficients of `g` are the coefficients of the
@@ -64,6 +67,18 @@ theorem coe_symPowerRepEquivPolynomialRep_symmetricPower_basisFun (s : Sym (Fin 
   simp only [Pi.basisFun_apply, coe_symPowerRepEquivPolynomialRep_tprod_single, Sym.coe_ofFn,
     ← Fin.univ_val_map, ← prod_map_X_eq_monomial, Multiset.map_map, Finset.prod_eq_multiset_prod,
     Function.comp_def]
+
+/-- In two variables, the product of standard basis vectors with `i` entries `0` and `d - i` entries
+`1` is the binary monomial `x ^ i * y ^ (d - i)`. -/
+theorem coe_symPowerRepEquivPolynomialRep_basisFun_symFinTwoEquiv_symm (i : Fin (d + 1)) :
+    (symPowerRepEquivPolynomialRep R 2 d
+        ((Pi.basisFun R (Fin 2)).symmetricPower d ((symFinTwoEquiv d).symm i)) :
+        MvPolynomial (Fin 2) R) =
+      polynomialMonomial R d (d - i) := by
+  rw [coe_symPowerRepEquivPolynomialRep_symmetricPower_basisFun,
+    polynomialMonomial_eq_monomial (Nat.sub_le d i), Nat.sub_sub_self i.is_le,
+    coe_symFinTwoEquiv_symm_apply, map_add, Multiset.toFinsupp_replicate,
+    Multiset.toFinsupp_replicate]
 
 /-- **The coordinates of a symmetric tensor are coefficients of a form.** The coordinate at `s`
 of `x ∈ Symᵈ(Rⁿ)` in the basis `(Pi.basisFun R (Fin n)).symmetricPower d` is the coefficient,

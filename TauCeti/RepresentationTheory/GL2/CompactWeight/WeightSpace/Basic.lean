@@ -99,6 +99,13 @@ theorem mem_compactWeightSpace_iff :
   · rw [Module.End.mem_eigenspace_iff, hv _ (det_orthogonalRotation θ),
       orthogonalPhase_orthogonalRotation, ← exp_intCast_mul, mul_assoc]
 
+/-- Membership in a compact weight space through the one-parameter group of rotations: every `r_θ`
+acts by `e^{iℓθ}`. -/
+theorem mem_compactWeightSpace_iff_forall_orthogonalRotation :
+    v ∈ M.compactWeightSpace ℓ ↔
+      ∀ θ : ℝ, M.ρ (orthogonalRotation θ) v = exp (ℓ * θ * I) • v := by
+  simp only [compactWeightSpace, Submodule.mem_iInf, Module.End.mem_eigenspace_iff]
+
 variable (M) in
 /-- **The compact weight spaces are independent.** -/
 theorem iSupIndep_compactWeightSpace : iSupIndep M.compactWeightSpace :=

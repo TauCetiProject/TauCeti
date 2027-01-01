@@ -29,6 +29,8 @@ coordinate-algebra comodule. The comparison uses the native open-submanifold cha
 * `TauCeti.IsRationalRep.exists_forall_eq_and_contDiffAt_and_fderiv_eq`: a matrix coefficient is the
   restriction of a function on the matrices that is analytic at invertible matrices, with derivative
   at `1` the matrix coefficient of the algebraic differential.
+* `TauCeti.IsRationalRep.apply_differential_eq_of_hasDerivAt`: the algebraic differential computed
+  from a matrix coefficient along the curve `1 + cX`.
 * `TauCeti.IsRationalRep.mvfderiv_apply_one`: the comparison for the orbit of each vector.
 * `TauCeti.IsRationalRep.mvfderiv_toContinuousLinearMap_one`: the operator-valued comparison.
 * `TauCeti.IsRationalRep.exists_linearEquiv_mvfderiv_glIrreducible`: the actual analytic
@@ -187,6 +189,28 @@ theorem exists_forall_eq_and_contDiffAt_and_fderiv_eq (hρ : IsRationalRep ρ) (
   rw [hcomp] at h2
   rw [← hρ.mvfderiv_dual_apply_one φ w X]
   exact (DFunLike.congr_fun h2.mfderiv X).symm
+
+/-- **The algebraic differential from a curve**: if the matrix coefficient `g ↦ φ (ρ g w)` at the
+invertible matrices of the form `1 + cX` is a function `f` of `c` with derivative `a` at `0`, then
+`φ (dρ(X) w) = a`. -/
+theorem apply_differential_eq_of_hasDerivAt (hρ : IsRationalRep ρ) (φ : Module.Dual ℂ W) (w : W)
+    {X : Matrix (Fin n) (Fin n) ℂ} {f : ℂ → ℂ} {a : ℂ}
+    (hf : ∀ (c : ℂ) (g : GL (Fin n) ℂ),
+      (g : Matrix (Fin n) (Fin n) ℂ) = 1 + c • X → φ (ρ g w) = f c)
+    (ha : HasDerivAt f a 0) : φ (hρ.differential X w) = a := by
+  obtain ⟨F, hF, hFd, hF1⟩ := hρ.exists_forall_eq_and_contDiffAt_and_fderiv_eq φ w
+  have hcurve : HasDerivAt (fun c : ℂ ↦ (1 : Matrix (Fin n) (Fin n) ℂ) + c • X) X 0 := by
+    simpa using ((hasDerivAt_id (0 : ℂ)).smul_const X).const_add 1
+  have hF0 : HasFDerivAt F (fderiv ℂ F 1) ((1 : Matrix (Fin n) (Fin n) ℂ) + (0 : ℂ) • X) := by
+    rw [zero_smul, add_zero]
+    exact ((hFd 1).differentiableAt (by simp)).hasFDerivAt
+  rw [← hF1]
+  refine (hF0.comp_hasDerivAt (0 : ℂ) hcurve).unique (ha.congr_of_eventuallyEq ?_)
+  -- The matrices `1 + cX` are invertible for small `c`.
+  have hunit : ∀ᶠ c in nhds (0 : ℂ), IsUnit ((1 : Matrix (Fin n) (Fin n) ℂ) + c • X) :=
+    hcurve.continuousAt.eventually (Units.isOpen.mem_nhds (by simp))
+  filter_upwards [hunit] with c hc
+  rw [Function.comp_apply, ← hc.unit_spec, hF, hf c hc.unit hc.unit_spec]
 
 section Normed
 

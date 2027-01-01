@@ -51,8 +51,15 @@ the same Casimir scalar, reaches the weight `p - 2`, where its raising coefficie
 then `M` is isomorphic to `D_p(μ)`, and if `x = 0`, then the ladder stops and `M` is isomorphic to
 the module `TauCeti.gl2FiniteGKModule (p - 2) δ μ` of dimension `p - 1`.
 
+## Main definitions
+
+* `TauCeti.GKModule.IsWeightFamily M S δ k w`: the vectors `w ℓ`, `ℓ ∈ S`, of `M` satisfy the
+  relations of the weight vectors `v_ℓ`.
+
 ## Main results
 
+* `TauCeti.GKModule.exists_hom_of_isWeightFamily`: such a family gives a morphism to `M` from the
+  module spanned by the `v_ℓ` with `ℓ ∈ S`.
 * `TauCeti.GKModule.IsIrreducible.exists_compactWeightSpace_eq_span_singleton`,
   `TauCeti.GKModule.IsIrreducible.finrank_compactWeightSpace_le_one`: the compact weights of an
   irreducible admissible module with compact weights have multiplicity at most one.
@@ -93,7 +100,7 @@ variable {V : Type*} [AddCommGroup V] [Module ℂ V] [LieRingModule (Matrix (Fin
 
 /-- Vectors `w ℓ` of weight `ℓ`, for `ℓ` in a set `S` of weights, on which `X_c` and the reflection
 `A` act by the formulas of the compact weight vectors, up to the sign `(-1) ^ δ` for `A`. -/
-private structure IsWeightFamily (M : GKModule (orthogonalAd (Fin 2)) V) (S : Set ℤ) (δ : ZMod 2)
+structure IsWeightFamily (M : GKModule (orthogonalAd (Fin 2)) V) (S : Set ℤ) (δ : ZMod 2)
     (k : ℂ) (w : ℤ → V) : Prop where
   mem {ℓ : ℤ} (hℓ : ℓ ∈ S) : w ℓ ∈ M.compactWeightSpace ℓ
   raise {ℓ : ℤ} (hℓ : ℓ ∈ S) : ⁅compactCartanX, w ℓ⁆ = ((k + ℓ) / 2) • w (ℓ + 2)
@@ -163,7 +170,7 @@ private theorem lift_ρ (hw : IsWeightFamily M S δ k w) (g : orthogonalGroup (F
 submodule `N` of the vectors supported on `S`, on which `O(2)` acts by the twist by `det^δ` of its
 action on the compact weights. The principal series, the discrete series and the finite-dimensional
 modules are of this form. -/
-private theorem exists_hom_of_isWeightFamily
+theorem exists_hom_of_isWeightFamily
     {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)}
     {P : GKModule (orthogonalAd (Fin 2)) N}
     (hN : ∀ x ∈ N, equivFinsupp k μ x ∈ Finsupp.supported ℂ ℂ S)

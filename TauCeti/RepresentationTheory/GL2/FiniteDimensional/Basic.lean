@@ -19,8 +19,9 @@ the coefficient `(-n + ℓ) / 2` of `X_c` vanishes at `ℓ = n` and the coeffici
 and Casimir `n (n + 2) / 4`. The reflection `A = diag(1, -1)` acts on it by
 `v_ℓ ↦ (-1) ^ δ v_{-ℓ}`.
 
-These modules have the weights and dimensions of the twists of the symmetric powers of the standard
-representation of `GL₂(ℝ)` by characters of the determinant. They are all the irreducible
+These modules are the twists of the symmetric powers of the standard representation of `GL₂(ℝ)` by
+characters of the determinant
+(`TauCeti.exists_bijective_gl2FiniteGKModuleHom_gl2CoefficientGKModule`). They are all the irreducible
 finite-dimensional `(𝔤𝔩₂(ℂ), O(2))`-modules with compact weights
 (`TauCeti.GKModule.IsIrreducible.exists_bijective_gl2FiniteGKModuleHom`).
 
@@ -69,6 +70,17 @@ def gl2FiniteWeights (n : ℕ) : Set ℤ := {ℓ | |ℓ| ≤ n ∧ ℓ % 2 = (n 
 @[simp]
 theorem mem_gl2FiniteWeights : ℓ ∈ gl2FiniteWeights n ↔ |ℓ| ≤ n ∧ ℓ % 2 = (n : ℤ) % 2 :=
   Iff.rfl
+
+/-- The weights of `TauCeti.gl2FiniteModule n μ` are the `2i - n` with `0 ≤ i ≤ n`. -/
+theorem mem_gl2FiniteWeights_iff_exists_fin :
+    ℓ ∈ gl2FiniteWeights n ↔ ∃ i : Fin (n + 1), ℓ = 2 * i - n := by
+  rw [mem_gl2FiniteWeights, abs_le]
+  constructor
+  · intro h
+    exact ⟨⟨((ℓ + n) / 2).toNat, by omega⟩, by simp only; omega⟩
+  · rintro ⟨i, rfl⟩
+    have := i.is_le
+    omega
 
 /-- The weights of `TauCeti.gl2FiniteModule n μ` form a symmetric set. -/
 theorem neg_mem_gl2FiniteWeights_iff : -ℓ ∈ gl2FiniteWeights n ↔ ℓ ∈ gl2FiniteWeights n := by
