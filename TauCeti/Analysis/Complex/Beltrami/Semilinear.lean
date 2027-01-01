@@ -78,13 +78,13 @@ private theorem discCauchy_congr {u v : ℂ → E} (h : u =ᵐ[volume] v) :
 
 private theorem continuous_discCauchy (hp : 2 < p) (u : Lp E p (volume : Measure ℂ)) :
     Continuous (discCauchy u) :=
-  continuous_cauchyTransform_of_memLp_of_two_lt hp (memLp_indicator_ball (Lp.memLp u))
+  continuous_cauchyTransform_of_memLp hp (memLp_indicator_ball (Lp.memLp u))
     (support_indicator_ball _)
 
 private theorem discCauchy_sub (hp : 2 < p) (u v : Lp E p (volume : Measure ℂ)) :
     discCauchy (u - v : Lp E p volume) = discCauchy u - discCauchy v := by
   rw [discCauchy_congr (Lp.coeFn_sub u v), discCauchy, indicator_sub']
-  exact cauchyTransform_sub_of_memLp_of_two_lt hp (memLp_indicator_ball (Lp.memLp u))
+  exact cauchyTransform_sub_of_memLp hp (memLp_indicator_ball (Lp.memLp u))
     (support_indicator_ball _) (memLp_indicator_ball (Lp.memLp v)) (support_indicator_ball _)
 
 private theorem discCauchy_zero (hp : 2 < p) :

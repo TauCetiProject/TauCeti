@@ -100,22 +100,10 @@ theorem exists_nonneg_norm_sub_le_map_le (hτ : IsTrace τ) {x y z : B} (hx : 0 
       simpa [hc.star_eq] using CStarAlgebra.star_left_conjugate_le_norm_smul c (x - y) hd
     have h := (h₁.trans h₂).trans (smul_le_smul_of_nonneg_right hxy hcc)
     rwa [mul_sub, sub_mul, sub_le_comm] at h
-  -- `τ(czc) = τ((sc)⋆(sc)) = τ((cs)⋆(cs)) ≤ ‖c⋆c‖ τ(s⋆s) ≤ τ(z)` for `s = z^{1/2}`.
-  set s := CFC.sqrt z
-  have hs : IsSelfAdjoint s := (CFC.sqrt_nonneg z).isSelfAdjoint
-  have hss : s * s = z := CFC.sqrt_mul_sqrt_self z hz
+  -- `τ(czc) ≤ τ(z)`, since `c` is a self-adjoint contraction.
+  have hcn : ‖c‖ ≤ 1 := by nlinarith [hc.norm_mul_self, norm_nonneg c]
   calc τ (c * x * c - ε • (c * c)) ≤ τ (c * z * c) := hτ.mono hw0 hwle
-    _ = τ (star (s * c) * (s * c)) := by
-      simp only [star_mul, hc.star_eq, hs.star_eq, ← hss, mul_assoc]
-    _ = τ (star (c * s) * (c * s)) := by
-      rw [hτ.map_star_mul_self]
-      simp only [star_mul, hc.star_eq, hs.star_eq, mul_assoc]
-    _ ≤ ‖star c * c‖₊ * τ (star s * s) := hτ.map_star_mul_mul_le c s
-    _ ≤ τ z := by
-      rw [hs.star_eq, hss, hc.star_eq]
-      refine mul_le_of_le_one_left zero_le (ENNReal.coe_le_one_iff.2 ?_)
-      rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one]
-      exact hc1
+    _ ≤ τ z := by simpa [hc.star_eq] using hτ.map_star_mul_mul_le_of_norm_le_one hz hcn
 
 /-- The set `{y : y ≤ z for some z ∈ B₊ with τ(z) ≤ r}` is convex. -/
 private theorem convex_setOf_le (hτ : IsTrace τ) (r : ℝ≥0∞) :
