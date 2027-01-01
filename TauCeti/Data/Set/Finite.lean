@@ -177,7 +177,7 @@ theorem setOf_update_ne [DecidableEq α] {δ : α → Type*} {f w : ∀ i, δ i}
 /-- The family `Pi.mulSingle i x` differs from the identity at finitely many indices. -/
 theorem _root_.Pi.finite_setOf_mulSingle_ne_one {ι : Type*} [DecidableEq ι] {M : ι → Type*}
     [∀ i, One (M i)] (i : ι) (x : M i) : {j | Pi.mulSingle i x j ≠ 1}.Finite :=
-  setOf_update_ne (f := 1) (w := 1) (by simp) i x
+  (Set.finite_singleton i).subset fun _ hj ↦ by_contra fun h ↦ hj (Pi.mulSingle_eq_of_ne h x)
 
 /-- A set of integers is finite if its pullback along each residue-class parametrization
 `q ↦ r + N * q` modulo a nonzero integer `N` is finite. -/

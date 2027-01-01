@@ -65,6 +65,7 @@ noncomputable instance instOneHeckeRing {H : Subgroup G} : One (𝕋 Δ H R) := 
 theorem one_def {H : Subgroup G} : (1 : 𝕋 Δ H R) = single R 1 1 := (rfl)
 
 /-- As a function, the unit of the Hecke ring is the indicator function of the subgroup. -/
+@[simp]
 theorem one_apply_mk {H : Subgroup G} (g : Δ) :
     (1 : 𝕋 Δ H R) (HeckeCoset.mk H H g) = (H : Set G).indicator 1 (g : G) := by
   classical

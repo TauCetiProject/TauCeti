@@ -153,6 +153,11 @@ algebra of functions supported on `G × H'` (`mem_leftFactor_iff`). -/
 noncomputable def leftFactor : Subalgebra R (𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R) :=
   (inlAlgHom H' R : 𝕋 (⊤ : Submonoid G) H R →ₐ[R] _).range
 
+/-- The range of `inlAlgHom` is `leftFactor`. -/
+theorem range_inlAlgHom :
+    (inlAlgHom H' R : 𝕋 (⊤ : Submonoid G) H R →ₐ[R] _).range = leftFactor H H' R :=
+  (rfl)
+
 /-- The image of the Hecke ring of a factor lies in `leftFactor`. -/
 @[simp]
 theorem inlAlgHom_mem_leftFactor (f : 𝕋 (⊤ : Submonoid G) H R) :

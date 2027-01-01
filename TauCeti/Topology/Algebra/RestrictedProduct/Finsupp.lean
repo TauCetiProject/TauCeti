@@ -23,11 +23,15 @@ of ideles that are units at every finite place.
 ## Main definitions
 
 * `TauCeti.restrictedProductFinsupp`: the homomorphism `x ↦ (v i (x i))_i`.
+* `TauCeti.restrictedProductZPow`: the family of the `t i ^ n i`, for finitely supported exponents
+  `n i`.
 
 ## Main results
 
 * `TauCeti.ker_restrictedProductFinsupp`: its kernel is the subgroup of integral points.
 * `TauCeti.restrictedProductFinsupp_surjective`: it is surjective when every `v i` is.
+* `TauCeti.restrictedProductFinsupp_restrictedProductZPow`: if `v i (t i) = 1` for every `i`, the
+  valuation vector of the family of the `t i ^ n i` is `n`.
 
 ## References
 
@@ -79,11 +83,7 @@ the kernel of `v i` for every `i`. -/
 theorem ker_restrictedProductFinsupp (hv : ∀ i, (v i).ker = U i) :
     (restrictedProductFinsupp v fun i ↦ (hv i).ge).ker = integralSubgroup U := by
   ext x
-  rw [MonoidHom.mem_ker, mem_integralSubgroup, ← Multiplicative.toAdd.injective.eq_iff,
-    Finsupp.ext_iff]
-  refine forall_congr' fun i ↦ ?_
-  rw [toAdd_restrictedProductFinsupp_apply, ← hv i, MonoidHom.mem_ker, toAdd_one,
-    FunLike.coe_zero, Pi.zero_apply, toAdd_eq_zero]
+  simp [mem_integralSubgroup, ← hv, MonoidHom.mem_ker, ← toAdd_eq_zero, Finsupp.ext_iff]
 
 /-- `restrictedProductFinsupp` is surjective when every `v i` is. -/
 theorem restrictedProductFinsupp_surjective (hv : ∀ i, U i ≤ (v i).ker)
@@ -101,5 +101,51 @@ theorem restrictedProductFinsupp_surjective (hv : ∀ i, U i ≤ (v i).ker)
   split_ifs with hi
   · rw [map_one, hi, toAdd_one]
   · rw [hg, toAdd_ofAdd]
+
+section ZPow
+
+variable (U) (t : ∀ i, G i)
+
+/-- **The family of the `t i ^ n i`**, for a finitely supported family of exponents `n i`, in the
+restricted product. -/
+def restrictedProductZPow (n : ι →₀ ℤ) : RestrictedProductGroup U :=
+  ⟨fun i ↦ t i ^ n i, (Filter.eventually_cofinite.mpr n.hasFiniteSupport).mono
+    fun i (hi : n i = 0) ↦ by simp [hi]⟩
+
+/-- The coordinates of `restrictedProductZPow`. -/
+@[simp]
+theorem restrictedProductZPow_apply (n : ι →₀ ℤ) (i : ι) :
+    restrictedProductZPow U t n i = t i ^ n i :=
+  (rfl)
+
+/-- The family with all exponents `0` is the identity. -/
+@[simp]
+theorem restrictedProductZPow_zero : restrictedProductZPow U t 0 = 1 :=
+  RestrictedProduct.ext _ _ fun i ↦ by simp
+
+/-- `restrictedProductZPow` sends sums of exponents to products. -/
+theorem restrictedProductZPow_add (n n' : ι →₀ ℤ) :
+    restrictedProductZPow U t (n + n') =
+      restrictedProductZPow U t n * restrictedProductZPow U t n' :=
+  RestrictedProduct.ext _ _ fun i ↦ by simp [zpow_add]
+
+/-- The family with the single exponent `k` at `i` is `t i ^ k` placed at `i`. -/
+@[simp]
+theorem restrictedProductZPow_single [DecidableEq ι] (i : ι) (k : ℤ) :
+    restrictedProductZPow U t (Finsupp.single i k) = RestrictedProduct.mulSingle U i (t i ^ k) := by
+  refine RestrictedProduct.ext _ _ fun j ↦ ?_
+  obtain rfl | hj := eq_or_ne j i
+  · simp
+  · simp [hj]
+
+variable {U t} in
+/-- **If `v i (t i) = 1` for every `i`, the valuation vector of the family of the `t i ^ n i` is
+`n`.** -/
+theorem restrictedProductFinsupp_restrictedProductZPow (v : ∀ i, G i →* Multiplicative ℤ)
+    (hv : ∀ i, U i ≤ (v i).ker) (ht : ∀ i, v i (t i) = .ofAdd 1) (n : ι →₀ ℤ) :
+    restrictedProductFinsupp v hv (restrictedProductZPow U t n) = .ofAdd n :=
+  Multiplicative.toAdd.injective <| Finsupp.ext fun i ↦ by simp [ht]
+
+end ZPow
 
 end TauCeti
