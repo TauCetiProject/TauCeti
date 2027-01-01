@@ -22,7 +22,9 @@ is a chain, the indicators of its nonempty members are linearly independent
 (`IsChain.linearIndepOn_indicator`), so the flag cone is simplicial
 (`TauCeti.isSimplicial_flagCone`).
 
-For a flag of flats of a matroid, these are the cones of the fine subdivision of the Bergman fan.
+For a loopless matroid with finite ground set `E`, the flag cones of its flags of flats make up
+the nonnegative part of its Bergman fan: the nonnegative weights supported in `E` whose initial
+matroid is loopless (`Matroid.biUnion_flagCone_flatFlags`).
 
 ## Main definitions
 

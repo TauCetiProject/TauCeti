@@ -15,7 +15,8 @@ import TauCeti.Order.Chain
 Let `M` be a matroid with finite ground set `E`. A flag of flats of `M` is a chain of flats, none of
 which is the minimal flat, the set of loops. The empty chain is a flag, and `E` may be a member. The
 flags of flats form a finite set (`Matroid.flatFlags`). They index the flag expansions of the
-motivic zeta functions of `M` and the cones of the fine subdivision of its Bergman fan.
+motivic zeta functions of `M`, and for loopless `M` their flag cones make up the nonnegative part
+of its Bergman fan (the nonnegative weights supported in `E` whose initial matroid is loopless).
 
 ## Main definitions
 

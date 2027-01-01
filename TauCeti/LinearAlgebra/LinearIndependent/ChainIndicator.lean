@@ -15,8 +15,8 @@ import TauCeti.Algebra.Order.BigOperators.Sum.Indicator
 The indicators of the members of a chain of nonempty sets are linearly independent over every
 semiring with cancellative addition (`IsChain.linearIndepOn_indicator`). The chain may be infinite.
 
-For a finite chain over a commutative ring, `IsChain.exists_basis_indicator` extends these
-indicators to a basis.
+For a chain of subsets of a finite set `E` and a commutative ring `R`,
+`IsChain.exists_basis_indicator` extends these indicators to a basis of `E → R`.
 -/
 
 public section
