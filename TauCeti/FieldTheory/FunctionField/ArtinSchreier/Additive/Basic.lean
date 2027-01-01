@@ -22,7 +22,8 @@ constants, with additive polynomial `a_V = ∏_{c ∈ V} (X - c)`, and `F' = F(y
 for its group of roots `V`, so these are the extensions of Stichtenoth's Proposition 3.7.10.
 
 Suppose some place `P` of `F` has a representative `u - a_V (w)`, `w ∈ F`, with a pole of order
-prime to `|V|`; in characteristic `p` this means prime to `p`. Then:
+prime to `|V|`. If `V` is nontrivial and the characteristic is `p`, then `|V|` is a positive power
+of `p`, and this means prime to `p`, as in Proposition 3.7.10. Then:
 
 * `[F' : F] = |V|`, so `F' / F` is Galois with group `V`
   (`TauCeti.finrank_eq_card_of_exists_reduced_additivePolynomial_pole`, with
