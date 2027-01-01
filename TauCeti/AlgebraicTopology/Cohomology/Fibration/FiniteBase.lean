@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Fibration.CellFiber
 public import Mathlib.Topology.CWComplex.Classical.Finite
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.LinearAlgebra.Dimension.Exact
+import TauCeti.Topology.CWComplex.Classical.Zero
 
 /-!
 # The cohomology of a fibration over a finite CW complex is bounded by that of its fibres
@@ -28,11 +29,12 @@ consecutive stages of the filtration of `E` by the preimages of the skeleta, who
 The inequality can be strict: for the Hopf fibration `S³ → S²`, whose base has one cell in each of
 the dimensions `0` and `2`, the right-hand side is `1` for `m = 0, 1, 2, 3`.
 
-If the base has a single zero-cell and the bound is attained in degree `m`, then restriction
-`Hᵐ(E) ⟶ Hᵐ(F)` to the fibre over it is surjective
+If the bound is attained in degree `m`, then restriction `Hᵐ(E) ⟶ Hᵐ(Fⱼ)` to the fibre over each
+zero-cell `j` is surjective
 (`TauCeti.TopCat.epi_singularCohomologyMap_fiberι_of_sum_le_finrank`): the image of `Hᵐ(E)` in the
 cohomology of a stage of the filtration gains at most the dimension of the cohomology of the pair
-at each step, so the image in the first stage, which is the fibre, must have full dimension. In
+at each step, so the image in the first stage, the disjoint union of the fibres over the zero-cells,
+must have full dimension, and the cohomology of that stage restricts onto that of each fibre. In
 the language of the spectral sequence, every differential into or out of total degree `m` is zero,
 so the edge homomorphism is surjective.
 
@@ -233,14 +235,49 @@ private theorem finrank_range_stageι_le {m : ℕ}
     refine (hS.finrank_range_le _).trans (Nat.add_le_add_right ?_ _)
     exact (congrArg (fun f ↦ finrank k (LinearMap.range f)) hfac).symm.trans_le ih
 
+omit [RelCWComplex.Finite (univ : Set B)] in
+/-- Restriction from the first stage of the skeletal filtration to the fibre over a zero-cell is
+surjective in cohomology: the zero-skeleton is discrete, so a nonempty fibre over one of its points
+is a retract of the first stage. -/
+private theorem epi_singularCohomologyMap_fiber_stage_one (m : ℕ) {j : cell (univ : Set B) 0}
+    {i : p.fiber (map 0 j 0) ⟶
+      _root_.TopCat.of (p ⁻¹' (skeletonLT (univ : Set B) ((1 : ℕ) : ℕ∞) : Set B) : Set E)}
+    (hi : i ≫ stageι p 1 = p.fiberι (map 0 j 0)) :
+    Epi (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M) i m) := by
+  classical
+  have hi' (x : p.fiber (map 0 j 0)) : (i x).val = x.val :=
+    (congrArg (fun f ↦ f x) hi).trans (TopCat.Hom.fiberι_apply _ _ x)
+  rcases isEmpty_or_nonempty (p.fiber (map 0 j 0)) with hF | ⟨⟨x₀⟩⟩
+  · exact (isZero_singularCohomology_of_isEmpty (ModuleCat.of R R) k M _ m).epi _
+  -- The map that is the identity on the fibre and `x₀` elsewhere is continuous, as the fibre is
+  -- open and closed in the first stage.
+  let S := (p ⁻¹' (skeletonLT (univ : Set B) ((1 : ℕ) : ℕ∞) : Set B) : Set E)
+  let q (x : S) : skeletonLT (univ : Set B) ((1 : ℕ) : ℕ∞) := ⟨p x.val, x.property⟩
+  have hq : Continuous q := (p.hom.continuous.comp continuous_subtypeVal).subtype_mk _
+  have hclopen : IsClopen {x : S | p x.val = map 0 j 0} :=
+    (isClopen_discrete {y : skeletonLT (univ : Set B) ((1 : ℕ) : ℕ∞) | y.val = map 0 j 0}).preimage
+      hq
+  have hmem (x : S) : p (if p x.val = map 0 j 0 then x.val else x₀.val) = map 0 j 0 := by
+    split_ifs with h
+    exacts [h, x₀.property]
+  let r : C(S, p ⁻¹' {map 0 j 0}) :=
+    ⟨fun x ↦ ⟨_, hmem x⟩, (continuous_subtypeVal.if
+      (fun x hx ↦ by simp only [hclopen.frontier_eq, mem_empty_iff_false] at hx)
+      continuous_const).subtype_mk hmem⟩
+  have hr : i ≫ _root_.TopCat.ofHom r = 𝟙 (p.fiber (map 0 j 0)) :=
+    _root_.TopCat.ext fun x ↦ Subtype.ext <|
+      (ite_eq_left ((congrArg p (hi' x)).trans x.property)).trans (hi' x)
+  refine epi_of_epi_fac (f := _root_.TopCat.singularCohomologyMap (_root_.TopCat.ofHom r) m)
+    (h := 𝟙 _) ?_
+  rw [← _root_.TopCat.singularCohomologyMap_comp, hr, _root_.TopCat.singularCohomologyMap_id]
+
 include hp in
 /-- **The equality case of the bound on the cohomology of a fibration.** Let `p : E ⟶ B` be a Serre
-fibration over a finite CW complex with a single zero-cell `j`, satisfying the hypotheses of
+fibration over a finite CW complex, satisfying the hypotheses of
 `TauCeti.TopCat.finrank_singularCohomology_le_sum_of_mem_serreFibrations` in degree `m`. If
-`dim Hᵐ(E)` attains the upper bound of that theorem, then restriction `Hᵐ(E) ⟶ Hᵐ(p⁻¹(b))` to the
-fibre over the point `b = χⱼ(0)` of the zero-cell is surjective. -/
+`dim Hᵐ(E)` attains the upper bound of that theorem, then for every zero-cell `j` restriction
+`Hᵐ(E) ⟶ Hᵐ(p⁻¹(b))` to the fibre over its point `b = χⱼ(0)` is surjective. -/
 theorem epi_singularCohomologyMap_fiberι_of_sum_le_finrank {m : ℕ}
-    [Subsingleton (cell (univ : Set B) 0)]
     (hfin : ∀ n q, n + q = m → ∀ j : cell (univ : Set B) n, Module.Finite k
       ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M q))
     (h : ∑ x ∈ Finset.antidiagonal m, ∑ᶠ j : cell (univ : Set B) x.1, finrank k
@@ -252,24 +289,27 @@ theorem epi_singularCohomologyMap_fiberι_of_sum_le_finrank {m : ℕ}
   obtain ⟨N, hN⟩ := exists_skeletonLT_eq_complex (univ : Set B)
   have hE : p ⁻¹' (skeletonLT (univ : Set B) ((max N m + 1 : ℕ) : ℕ∞) : Set B) = univ := by
     rw [hN _ (by omega), preimage_univ]
-  have := hfin 0 m (zero_add m) j
   have hlast : (p.preimageIsoOfEqUniv hE).hom = stageι p (max N m + 1) :=
     _root_.TopCat.ext fun x ↦ TopCat.Hom.preimageIsoOfEqUniv_hom_apply _ _ x
   have : IsIso (stageι p (max N m + 1)) := hlast ▸ inferInstance
-  -- The first stage is the fibre, so it suffices to show that restriction to it is surjective.
-  let i := fiberIsoPreimageSkeletonLTOne p j
-  have hfirst : p.fiberι (map 0 j 0) = i.hom ≫ stageι p 1 :=
-    _root_.TopCat.ext fun x ↦ (TopCat.Hom.fiberι_apply _ _ x).trans
-      (coe_fiberIsoPreimageSkeletonLTOne_hom_apply p j x).symm
-  let e := (asIso (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
-    i.hom m)).toLinearEquiv
-  have := Module.Finite.equiv e.symm
+  -- It suffices to show that restriction to the first stage is surjective.
+  let i : p.fiber (map 0 j 0) ⟶
+      _root_.TopCat.of (p ⁻¹' (skeletonLT (univ : Set B) ((1 : ℕ) : ℕ∞) : Set B) : Set E) :=
+    _root_.TopCat.ofHom ⟨Set.inclusion (preimage_mono (singleton_subset_iff.2
+      (by exact_mod_cast CWComplex.mem_skeletonLT_one_iff.2 ⟨j, rfl⟩))),
+      continuous_inclusion _⟩
+  have hi : i ≫ stageι p 1 = p.fiberι (map 0 j 0) :=
+    _root_.TopCat.ext fun x ↦ (TopCat.Hom.fiberι_apply _ _ x).symm
+  have := epi_singularCohomologyMap_fiber_stage_one R k M m hi
   suffices Epi (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
       (stageι p 1) m) by
-    rw [hfirst, _root_.TopCat.singularCohomologyMap_comp]
+    rw [← hi, _root_.TopCat.singularCohomologyMap_comp]
     infer_instance
+  -- The cohomology of the first stage has at most the dimension of that of the fibres together.
+  obtain ⟨_, hone⟩ := finite_and_finrank_stage hp R k M hfin 1
+  rw [Finset.sum_range_one, ite_eq_left (Nat.zero_le m)] at hone
   -- Restriction to the last stage is bijective, so the range of restriction to the first stage has
-  -- at least the dimension of the cohomology of the fibre.
+  -- at least the dimension of the cohomology of the fibres over the zero-cells together.
   have hle := finrank_range_stageι_le hp R k M hfin (max N m)
   rw [LinearMap.range_eq_top.2 ((ModuleCat.epi_iff_surjective _).1 inferInstance), finrank_top,
     ← (asIso (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
@@ -281,9 +321,8 @@ theorem epi_singularCohomologyMap_fiberι_of_sum_le_finrank {m : ℕ}
   rw [hfilter] at hle
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun n q ↦ ∑ᶠ j : cell (univ : Set B) n,
     finrank k ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M q)),
-    Finset.sum_range_succ', finsum_eq_single _ j fun l hl ↦ (hl (Subsingleton.elim l j)).elim] at h
-  rw [Nat.sub_zero, ← e.finrank_eq] at h
-  have hge := Nat.le_of_add_le_add_right ((Nat.add_comm _ _).trans_le (h.trans hle))
+    Finset.sum_range_succ'] at h
+  have hge := hone.trans (Nat.le_of_add_le_add_right ((Nat.add_comm _ _).trans_le (h.trans hle)))
   exact (ModuleCat.epi_iff_surjective _).2 <| LinearMap.range_eq_top.1 <|
     Submodule.eq_top_of_finrank_eq (le_antisymm (Submodule.finrank_le _) hge)
 

@@ -20,9 +20,9 @@ complex
 `dim Hᵐ(E) ≤ ∑_{i + q = m} #(i-cells of B) · dim H^q(F)`
 
 (`TauCeti.TopCat.finrank_singularCohomology_totalSpace_le_sum`), and `Hᵐ(E)` is finite-dimensional
-when `H^q(F)` is for `q ≤ m` (`TauCeti.TopCat.finite_singularCohomology_totalSpace`). If `B` has a
-single zero-cell and the bound is attained in degree `m`, then restriction `Hᵐ(E) ⟶ Hᵐ(F)` to the
-fibre over that cell is surjective
+when `H^q(F)` is for `q ≤ m` (`TauCeti.TopCat.finite_singularCohomology_totalSpace`). If the
+bound is attained in degree `m`, then restriction `Hᵐ(E) ⟶ Hᵐ(F)` to the fibre over each zero-cell
+is surjective
 (`TauCeti.TopCat.epi_singularCohomologyMap_fiberι_totalSpace_of_sum_le_finrank`).
 
 ## References
@@ -113,13 +113,12 @@ theorem finrank_singularCohomology_totalSpace_le_sum {m : ℕ}
   exact finrank_singularCohomology_le_sum_of_mem_serreFibrations (mem_serreFibrations_proj F E)
     R k M (finite_fiber hF)
 
-/-- **The equality case of the bound on the cohomology of a fibre bundle.** Let the finite CW
-complex `B` have a single zero-cell `j`, and let the cohomology of the fibre `F` be
-finite-dimensional in degrees up to `m`. If `dim Hᵐ(E)` attains the upper bound of
-`TauCeti.TopCat.finrank_singularCohomology_totalSpace_le_sum`, then restriction to the fibre over
-the point `χⱼ(0)` is surjective in degree `m`. -/
+/-- **The equality case of the bound on the cohomology of a fibre bundle.** Let `B` be a finite
+CW complex, and let the cohomology of the fibre `F` be finite-dimensional in degrees up to `m`. If
+`dim Hᵐ(E)` attains the upper bound of
+`TauCeti.TopCat.finrank_singularCohomology_totalSpace_le_sum`, then for every zero-cell `j`
+restriction to the fibre over the point `χⱼ(0)` is surjective in degree `m`. -/
 theorem epi_singularCohomologyMap_fiberι_totalSpace_of_sum_le_finrank {m : ℕ}
-    [Subsingleton (cell (univ : Set B) 0)]
     (hF : ∀ q ≤ m, Module.Finite k
       ((_root_.TopCat.of F).singularCohomology (ModuleCat.of R R) k M q))
     (h : ∑ x ∈ Finset.antidiagonal m, Nat.card (cell (univ : Set B) x.1) *
