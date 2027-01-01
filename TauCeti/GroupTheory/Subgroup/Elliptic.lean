@@ -162,14 +162,14 @@ noncomputable def centralizerModCenterMapEquiv (hf : Function.Surjective f)
     CentralizerModCenter Γ N ≃* CentralizerModCenter (Γ.map f) (N.map f) :=
   let p : ↥(centralizer (Γ : Set J) ⊓ N) →* ↥(centralizer (Γ.map f : Set J') ⊓ N.map f) :=
     (f.comp (Subgroup.subtype _)).codRestrict _ fun z ↦
-      (map_centralizer_inf_eq_of_disjoint le_top h).le (mem_map_of_mem f z.property)
+      (map_centralizer_coe_inf_eq_of_disjoint le_top h).le (mem_map_of_mem f z.property)
   have hp (z) : p z ∈ (center J' ⊓ N.map f).subgroupOf (centralizer (Γ.map f : Set J') ⊓ N.map f) ↔
       z ∈ (center J ⊓ N).subgroupOf (centralizer (Γ : Set J) ⊓ N) := by
     rw [mem_subgroupOf, mem_subgroupOf, mem_inf, mem_inf,
       and_iff_left (mem_inf.mp z.property).2, and_iff_left (mem_inf.mp (p z).property).2]
     exact map_mem_center_iff_of_disjoint hf h (mem_inf.mp z.property).2
   have hps : Function.Surjective p := fun y ↦
-    let ⟨z, hz, hzy⟩ := (map_centralizer_inf_eq_of_disjoint le_top h).ge y.property
+    let ⟨z, hz, hzy⟩ := (map_centralizer_coe_inf_eq_of_disjoint le_top h).ge y.property
     ⟨⟨z, hz⟩, Subtype.ext hzy⟩
   QuotientGroup.liftEquiv _ (φ := (QuotientGroup.mk' _).comp p)
     ((QuotientGroup.mk'_surjective _).comp hps) <| Subgroup.ext fun z ↦
@@ -180,7 +180,7 @@ noncomputable def centralizerModCenterMapEquiv (hf : Function.Surjective f)
 theorem centralizerModCenterMapEquiv_mk (hf : Function.Surjective f) (h : Disjoint f.ker ⁅N, ⊤⁆)
     (z : ↥(centralizer (Γ : Set J) ⊓ N)) :
     centralizerModCenterMapEquiv hf h (z : CentralizerModCenter Γ N) =
-      ((⟨f z, (map_centralizer_inf_eq_of_disjoint le_top h).le (mem_map_of_mem f z.property)⟩ :
+      ((⟨f z, (map_centralizer_coe_inf_eq_of_disjoint le_top h).le (mem_map_of_mem f z.property)⟩ :
         ↥(centralizer (Γ.map f : Set J') ⊓ N.map f)) : CentralizerModCenter (Γ.map f) (N.map f)) :=
   (rfl)
 

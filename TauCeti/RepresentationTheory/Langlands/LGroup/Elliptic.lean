@@ -22,6 +22,7 @@ import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.SemidirectProduct
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Invariant
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Fixed
+import TauCeti.GroupTheory.Index.Basic
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Irreducible.Elliptic
 import TauCeti.RingTheory.LocalRing.Card
@@ -67,7 +68,8 @@ affine groups apply. The statement on parabolic subgroups `P` is proved on the L
 * `TauCeti.Langlands.LGroup.isEllipticIn_ker_rightHom_iff_invariants_eq_bot`: the criterion by
   `Ad⁰`.
 * `TauCeti.Langlands.LGroup.isEllipticIn_ker_rightHom_iff_forall_centralizer_eq_top`: the criterion
-  by centralizers of cocharacters.
+  by centralizers of cocharacters. One direction holds more generally, and is
+  `TauCeti.Langlands.LGroup.centralizer_range_pointsHom_eq_top_of_isEllipticIn`.
 * `TauCeti.Langlands.LGroup.comap_toFiniteForm_levi`: the centralizer of a cocharacter in the
   L-group is the inverse image of a dynamic Levi subgroup of the affine group `G ⋊ Q`.
 * `TauCeti.Langlands.LGroup.IsParabolic.eq_top_of_isEllipticIn`: an elliptic subgroup that acts
@@ -126,6 +128,40 @@ theorem isEllipticIn_ker_rightHom_of_isCocomm {k : Type u} [CommRing k]
     rw [← range_inl_eq_ker_rightHom]
     infer_instance
   exact isEllipticIn_of_sup_eq_top (by rw [← comap_map_eq, hΓ, comap_top])
+
+/-- **An elliptic subgroup lies in no proper centralizer of a cocharacter.** Let `k` be a domain with
+infinitely many units, for example an infinite field, and let `W` act on `G` in any way. If an
+elliptic subgroup `Γ` of the L-group commutes with the values of a cocharacter of `G`, then these
+values are central in the L-group. For the converse see
+`TauCeti.Langlands.LGroup.isEllipticIn_ker_rightHom_iff_forall_centralizer_eq_top`. -/
+theorem centralizer_range_pointsHom_eq_top_of_isEllipticIn {k : Type u} [CommRing k] [IsDomain k]
+    [Infinite kˣ] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v} [Group W] {σ : W →* Aut H}
+    {Γ : Subgroup (LGroup σ k)} (h : IsEllipticIn Γ (rightHom : LGroup σ k →* W).ker)
+    {l : H →ₐc[k] LaurentPolynomial k}
+    (hΓ : Γ ≤ centralizer ((Cocharacter.pointsHom k l).range.map (inl : _ →* LGroup σ k) :
+      Set (LGroup σ k))) :
+    centralizer ((Cocharacter.pointsHom k l).range.map (inl : _ →* LGroup σ k) :
+      Set (LGroup σ k)) = ⊤ := by
+  rw [← MonoidHom.range_comp] at hΓ ⊢
+  have hN : ((inl : _ →* LGroup σ k).comp (Cocharacter.pointsHom k l)).range ≤
+      (rightHom : LGroup σ k →* W).ker := by
+    rintro _ ⟨t, rfl⟩
+    exact rightHom_inl _
+  have := h.finiteIndex_comap_center (le_centralizer_iff.mp hΓ) hN
+  rw [centralizer_eq_top_iff_subset]
+  rintro _ ⟨t, rfl⟩
+  refine mem_center_iff.mpr fun x ↦ mul_inv_eq_iff_eq_mul.mp ?_
+  -- Conjugation by `x` maps `l` to a cocharacter with the same value at infinitely many units.
+  have hx (u : kˣ) : x * inl (Cocharacter.pointsHom k l u) * x⁻¹ =
+      inl (Cocharacter.pointsHom k (l.comp (conjAut σ x)⁻¹.asIso.hom.hom) u) := by
+    rw [mul_inl_mul_inv_eq, pointsAction_apply, Cocharacter.pointsHom_comp]
+  have hl : l.comp (conjAut σ x)⁻¹.asIso.hom.hom = l := by
+    refine BialgHom.eq_of_infinite_setOf_pointsHom_eq (FaithfulSMul.algebraMap_injective k k) <|
+      (Set.infinite_coe_iff.mp (infinite_of_finiteIndex ((center (LGroup σ k)).comap
+        (inl.comp (Cocharacter.pointsHom k l))))).mono fun u hu ↦ ?_
+    rw [Set.mem_ofPred_eq, ← inl_inj (φ := pointsAction σ k), ← hx, mul_inv_eq_iff_eq_mul]
+    exact mem_center_iff.mp (mem_comap.mp hu) x
+  rw [MonoidHom.comp_apply, hx, hl]
 
 section GeneralLinear
 

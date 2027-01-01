@@ -46,8 +46,8 @@ centralizes `N ⊓ C_G(s)` or centralizes none of its nontrivial elements.
 * `Subgroup.centralizer_eq_center_of_closure_eq_top`: the centralizer of a generating set is the
   centre.
 * `Subgroup.comap_centralizer_image_of_injective`: `f⁻¹(C_{G'}(f(s))) = C_G(s)` for injective `f`.
-* `Subgroup.map_centralizer_inf_eq_of_disjoint`: if `ker f` is disjoint from `[N, M]` and `H ≤ M`,
-  then `f(C_N(H)) = C_{f(N)}(f(H))`.
+* `Subgroup.map_centralizer_inf_eq_of_disjoint`: if `ker f` is disjoint from `[N, M]` and `s ⊆ M`,
+  then `f(C_N(s)) = C_{f(N)}(f(s))`.
 * `Subgroup.map_mem_center_iff_of_disjoint`: if `f` is surjective and `ker f` is disjoint from
   `[N, G]`, then an element of `N` is central exactly when its image is.
 * `Subgroup.map_center_subtype`: the centre of a subgroup `H ≤ G` embeds into `G` as
@@ -163,17 +163,21 @@ theorem commute_map_iff_of_disjoint (h : Disjoint f.ker ⁅N, M⁆) {n m : G} (h
   exact disjoint_def.mp h (by rw [f.mem_ker, map_commutatorElement, hnm])
     (commutator_mem_commutator hn hm)
 
-/-- If the kernel of `f` is disjoint from `[N, M]` and `H` is a subgroup of `M`, then `f` maps the
-centralizer of `H` in `N` onto the centralizer of `f(H)` in `f(N)`. -/
-theorem map_centralizer_inf_eq_of_disjoint {H : Subgroup G} (hH : H ≤ M)
+/-- If the kernel of `f` is disjoint from `[N, M]` and `s` is a subset of `M`, then `f` maps the
+centralizer of `s` in `N` onto the centralizer of `f(s)` in `f(N)`. -/
+theorem map_centralizer_inf_eq_of_disjoint {s : Set G} (hs : s ⊆ M) (h : Disjoint f.ker ⁅N, M⁆) :
+    (centralizer s ⊓ N).map f = centralizer (f '' s) ⊓ N.map f := by
+  refine le_antisymm ((map_inf_le _ _ f).trans
+    (inf_le_inf_right _ (map_centralizer_le_centralizer_image s f))) ?_
+  rintro _ ⟨hz, z, hzN, rfl⟩
+  exact mem_map_of_mem f ⟨fun g hg ↦ ((commute_map_iff_of_disjoint h hzN (hs hg)).mp
+    (hz _ (Set.mem_image_of_mem f hg)).symm).eq.symm, hzN⟩
+
+/-- `Subgroup.map_centralizer_inf_eq_of_disjoint` for the centralizer of a subgroup `H` of `M`. -/
+theorem map_centralizer_coe_inf_eq_of_disjoint {H : Subgroup G} (hH : H ≤ M)
     (h : Disjoint f.ker ⁅N, M⁆) :
     (centralizer (H : Set G) ⊓ N).map f = centralizer (H.map f : Set G') ⊓ N.map f := by
-  refine le_antisymm ((map_inf_le _ _ f).trans (inf_le_inf_right _ ?_)) ?_
-  · rw [coe_map]
-    exact map_centralizer_le_centralizer_image (H : Set G) f
-  · rintro _ ⟨hz, z, hzN, rfl⟩
-    exact mem_map_of_mem f ⟨fun g hg ↦ ((commute_map_iff_of_disjoint h hzN (hH hg)).mp
-      (hz _ (mem_map_of_mem f hg)).symm).eq.symm, hzN⟩
+  rw [coe_map, map_centralizer_inf_eq_of_disjoint hH h]
 
 /-- If `f` is surjective with kernel disjoint from `[N, G]`, then an element of `N` is central
 exactly when its image is. -/
