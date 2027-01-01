@@ -32,8 +32,8 @@ by `TauCeti.GlobalNumberFields.hasSum_whittakerCoefficient`.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.HasRootBounds.whittakerCoefficient`: root bounds pass to the Whittaker
-  coefficient.
+* `TauCeti.GlobalNumberFields.HasRootBounds.whittakerCoefficient`: root bounds of a continuous
+  function `φ` pass to its Whittaker coefficient.
 * `TauCeti.GlobalNumberFields.HasRootBounds.exists_summable_norm_whittakerCoefficient_le`: a
   summable majorant of the series, uniform for `g` of bounded height.
 * `TauCeti.GlobalNumberFields.HasRootBounds.hasSumLocallyUniformly_whittakerCoefficient`: the
@@ -63,7 +63,8 @@ section RootBounds
 
 variable {φ : GL (Fin (n + 1)) 𝔸[K] → ℂ} {M : ℕ}
 
-/-- **Root bounds pass to the Whittaker coefficient**, with the same exponent. -/
+/-- **Root bounds pass to the Whittaker coefficient**: for continuous `ψ` and `φ`, root bounds of
+`φ` give root bounds of `W_φ`, with the same exponent. -/
 protected theorem HasRootBounds.whittakerCoefficient (h : HasRootBounds φ M) (hψ : Continuous ψ)
     (hc : Continuous φ) : HasRootBounds (whittakerCoefficient ψ φ) M := by
   obtain ⟨S, hS, hsub⟩ :=

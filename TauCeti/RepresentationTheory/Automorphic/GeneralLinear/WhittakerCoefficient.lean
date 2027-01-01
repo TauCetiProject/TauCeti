@@ -54,9 +54,9 @@ expresses `W_φ` on `GLₙ₋₁` as a Whittaker coefficient of `c_φ`.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_add`,
   `TauCeti.GlobalNumberFields.whittakerCoefficient_smul`: for continuous `ψ`, `φ ↦ W_φ` is linear on
   continuous functions.
-* `TauCeti.GlobalNumberFields.norm_sum_mul_whittakerCoefficient_le`: a bound for a linear
-  combination of values of `φ`, uniform under left translation by a fundamental domain, holds for
-  the same linear combination of values of `W_φ`.
+* `TauCeti.GlobalNumberFields.norm_sum_mul_whittakerCoefficient_le`: for continuous `ψ` and `φ`, a
+  bound for a linear combination of values of `φ`, uniform under left translation by a fundamental
+  domain, holds for the same linear combination of values of `W_φ`.
 * `TauCeti.GlobalNumberFields.lastColumnCoefficient_leftCornerGL_one_mul`:
   `c_φ([[1, y], [0, 1]] g) = ψ(yₙ₋₁) c_φ(g)`. Right translation, linearity and continuity are stated
   for `c_φ` as for `W_φ`.
@@ -257,9 +257,10 @@ theorem whittakerCoefficient_sub (hψ : Continuous ψ) {φ₁ φ₂ : GL (Fin (n
   rw [sub_eq_add_neg, whittakerCoefficient_add hψ h₁ h₂.neg, whittakerCoefficient_neg,
     ← sub_eq_add_neg]
 
-/-- **The Whittaker coefficient preserves bounds of linear combinations.** If a linear combination
-of values `φ (u xⱼ)` is bounded by `B` for all `u` in the fundamental domain of `N(K)` in `N(𝔸)`,
-then the same linear combination of the values `W_φ(xⱼ)` is bounded by `B`. -/
+/-- **The Whittaker coefficient preserves bounds of linear combinations.** Let `ψ` and `φ` be
+continuous. If a linear combination of values `φ (u xⱼ)` is bounded by `B` for all `u` in the
+fundamental domain of `N(K)` in `N(𝔸)`, then the same linear combination of the values `W_φ(xⱼ)` is
+bounded by `B`. -/
 theorem norm_sum_mul_whittakerCoefficient_le (hψ : Continuous ψ) (hφ : Continuous φ) {κ : Type*}
     (s : Finset κ) (c : κ → ℂ) (x : κ → GL (Fin (n + 1)) 𝔸[K]) {B : ℝ}
     (hB : ∀ u ∈ upperUnitriangularFundamentalDomain K (Fin (n + 1)),

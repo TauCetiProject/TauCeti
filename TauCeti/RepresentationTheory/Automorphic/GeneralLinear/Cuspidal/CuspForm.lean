@@ -19,9 +19,13 @@ topological rings from `Mₙ(K_∞)` to a finite-dimensional normed real algebra
 which automorphic forms and the spaces `TauCeti.adelicSmoothFunctions.cuspForms` are defined. This
 file translates cuspidality along the unipotent radicals of the standard maximal parabolic
 subgroups, in the sense of those spaces, into `TauCeti.GlobalNumberFields.HasVanishingConstantTerms`
-for the pullback to `GLₙ(𝔸)`. So the Fourier expansion of Piatetski-Shapiro and Shalika holds, with
-locally uniform convergence, for invariant functions of uniform moderate growth whose constant terms
-vanish, and in particular for cusp forms of uniform moderate growth.
+for the pullback to `GLₙ(𝔸)`.
+
+Let `ψ` be a nontrivial continuous character of `𝔸` trivial on `K`, and let `W_φ` be the Whittaker
+coefficient of `φ` for `ψ` (`TauCeti.GlobalNumberFields.whittakerCoefficient`). The comparison shows
+that the Fourier expansion of Piatetski-Shapiro and Shalika in terms of `W_φ` holds, with locally
+uniform convergence, for invariant functions of uniform moderate growth whose constant terms vanish,
+and in particular for cusp forms of uniform moderate growth.
 
 Automorphic forms are only assumed to have moderate growth, so uniform moderate growth, with one
 exponent for all derivatives, is a separate hypothesis. For functions finite under a maximal compact
@@ -125,8 +129,9 @@ let `H ≥ 1` be a height on `Rˣ × GLₙ₊₁(𝔸_f)` whose pullback to `GL�
 `Γ` be the image of `GLₙ₊₁(K)`, and `N k` the images of the unipotent radicals of the standard
 maximal parabolic subgroups. Let `f` be a left `Γ`-invariant smooth function of finite level whose
 constant terms along the `N k` vanish and all of whose derivatives are `O(Hʳ)` for one real `r`, and
-let `φ` be its pullback to `GLₙ₊₁(𝔸)`. Then `φ(g) = ∑_q W_φ([[σ q, 0], [0, 1]] g)`, locally
-uniformly in `g`, where `σ q` runs over representatives of `Nₙ(K) \ GLₙ(K)`. -/
+let `φ` be its pullback to `GLₙ₊₁(𝔸)`. Let `ψ` be a nontrivial continuous character of `𝔸` trivial
+on `K`. Then `φ(g) = ∑_q W_φ([[σ q, 0], [0, 1]] g)`, locally uniformly in `g`, where `W_φ` is the
+Whittaker coefficient for `ψ` and `σ q` runs over representatives of `Nₙ(K) \ GLₙ(K)`. -/
 theorem hasSumLocallyUniformly_whittakerCoefficient_of_constantTerm_eq_zero (he : Continuous e)
     (hH1 : ∀ x, 1 ≤ H x)
     (hH : HasModerateGrowth dualAugmentedHeight fun g ↦
@@ -155,7 +160,8 @@ theorem hasSumLocallyUniformly_whittakerCoefficient_of_constantTerm_eq_zero (he 
 /-- **The Fourier expansion of a cusp form on `GLₙ₊₁`.** This is
 `hasSumLocallyUniformly_whittakerCoefficient_of_constantTerm_eq_zero` for a cusp form `f` on
 `Rˣ × GLₙ₊₁(𝔸_f)`, for the image `Γ` of `GLₙ₊₁(K)` and the images `N k` of the unipotent radicals of
-the standard maximal parabolic subgroups, all of whose derivatives are `O(Hʳ)` for one real `r`. -/
+the standard maximal parabolic subgroups, all of whose derivatives are `O(Hʳ)` for one real `r`. The
+conditions on `e`, `H` and `ψ` are the same. -/
 theorem hasSumLocallyUniformly_whittakerCoefficient_of_mem_cuspForms {C : Subgroup Rˣ}
     [∀ k, SecondCountableTopology (N k)] [∀ k, T2Space (N k)]
     [∀ k, DiscreteTopology (Γ.subgroupOf (N k))] [∀ k, CompactSpace (N k ⧸ Γ.subgroupOf (N k))]
