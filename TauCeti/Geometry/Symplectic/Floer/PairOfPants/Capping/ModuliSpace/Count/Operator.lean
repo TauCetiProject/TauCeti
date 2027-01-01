@@ -171,10 +171,7 @@ theorem hamiltonianAction_le_of_cappingKernel_ne_zero {B : Puncture → ℝ}
   have hL : 4 < f.1 := hP hf
   -- The energy is nonnegative and, by the uniform energy cutoff, at most the action difference
   -- plus the constant, as the class vanishes.
-  have h := hu.setIntegral_floerEnergyDensity_plumbedPerturbation_le (T₁ := max T₀ 1) hL hσ ha hH
-    hHs (hJ.contDiffOn hL) (hJ.tames hL)
-    (fun s t x hs ↦ congrFun (hJ.apply_endChart_zero hL hs t) x) (Jinf := fun t ↦ Jr inf (-t))
-    (fun s t x hs ↦ congrFun (hJ.apply_endChart_inf hL hs t) x) hB p.2 p'.2
+  have h := hJ.setIntegral_floerEnergyDensity_plumbedPerturbation_le hσ hL hu ha hH hHs hB p.2 p'.2
   rw [huA, map_zero, add_zero] at h
   linarith [hu.setIntegral_floerEnergyDensity_nonneg hσ.isNondegenerate (hJ.tames hL)]
 

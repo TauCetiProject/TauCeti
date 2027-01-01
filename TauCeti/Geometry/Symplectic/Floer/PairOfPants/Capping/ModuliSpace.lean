@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Center
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.ModuliSpace
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Defs
@@ -67,6 +68,14 @@ In the namespace `TauCeti.SmoothTwoForm.IsFloerPuncturedSphere`:
 * `setIntegral_floerEnergyDensity_plumbedPerturbation_le`: the energy cutoff of the capping family,
   uniformly in the neck length.
 
+In the namespace `TauCeti.Floer.IsCappingStructure`, for the almost complex structures of the
+capping family:
+
+* `hasLoopLimit_plumbedPerturbation`: the loops of a solution of the capping family converge in
+  `C¹` at the three punctures.
+* `setIntegral_floerEnergyDensity_plumbedPerturbation_le`: the energy cutoff of the capping family,
+  uniformly in the neck length.
+
 ## References
 
 * S. Piunikhin, D. Salamon and M. Schwarz, *Symplectic Floer–Donaldson theory and quantum
@@ -82,24 +91,6 @@ open Complex Filter Function MeasureTheory Set Topology TauCeti.ThricePuncturedS
   AlgebraicTopology HomotopyGroup
 open TauCeti.Complex (realChart)
 open scoped Manifold
-
-namespace TauCeti.Floer
-
-open TauCeti.ThricePuncturedSphere.Puncture
-
-/-- On an end `r` on which `K` is `h(t) dt` beyond the height `T₀`, the pullback of `K` along the
-end lift sends `v` to `Im v · h(t)`. -/
-private theorem apply_cylindricalEndLift_of_eq_smul_endAngularForm {M : Type*}
-    {K : ℂ → M → ℂ →L[ℝ] ℝ} {h : ℝ → M → ℝ} {r : Puncture} {T₀ : ℝ}
-    (hK : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
-      K w x = h (r.endCoord w).im x • r.endAngularForm w)
-    (hh : Periodic h 1) {z : ℂ} (hz : T₀ ≤ r.endSign * z.re) (x : M) (v : ℂ) :
-    K (r.cylindricalEndLift z) x (deriv r.cylindricalEndLift z * v) = v.im * h z.im x := by
-  rw [hK _ x (by rwa [re_endCoord_cylindricalEndLift]), smul_apply,
-    endAngularForm_cylindricalEndLift, apply_im_endCoord_cylindricalEndLift hh, smul_eq_mul,
-    mul_comm]
-
-end TauCeti.Floer
 
 namespace TauCeti.SmoothTwoForm.IsFloerPuncturedSphere
 
@@ -450,6 +441,23 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M]
   {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H zero t)) 1}
   {y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H inf t)) 1}
 
+omit [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
+  [CompactSpace M] in
+/-- The member at `L > 4` of the capping family is smooth on the capped plane, and beyond the height
+`L` it is `H_r(t) dt` on the ends `0` and `∞`. -/
+private theorem contMDiffAt_and_eq_smul_endAngularForm_plumbedPerturbation (hL : 4 < L)
+    (hH : ∀ r, Periodic (H r) 1)
+    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H r))) :
+    (∀ z ∈ movingEndsDomain fun _ : Unit ↦ 0, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞) (uncurry fun z x ↦
+        plumbedPerturbation (Pi.single inf (H one)) H one L (equivRealProdCLM.symm z) x v) (z, x)) ∧
+      ∀ r ≠ one, ∀ w x, L ≤ r.endSign * (r.endCoord w).re →
+        plumbedPerturbation (Pi.single inf (H one)) H one L w x =
+          H r (r.endCoord w).im x • r.endAngularForm w :=
+  ⟨fun z hz x v ↦ contMDiffAt_plumbedPerturbation_single_inf_one_apply hH hHs hL (hz ()) x v,
+    fun r hr w x hw ↦ plumbedPerturbation_eq_smul_endAngularForm_of_ne (by decide)
+      (by linarith) hr (by linarith) x⟩
+
 /-- **The energy cutoff of the capping family, uniformly in the neck length.** If `|H_r| ≤ B r` for
 the Hamiltonians of the three ends, then a solution `u` of the member at `L > 4` of the capping
 family, with orbits `x` and `y` and class `A` relative to the cap classes `κ` and `κ'`, has energy
@@ -481,9 +489,8 @@ theorem setIntegral_floerEnergyDensity_plumbedPerturbation_le
   -- Beyond the height `L` the datum is `H_r(t) dt` on the ends `0` and `∞` and vanishes on the
   -- capped end, and its integrated curvature is bounded uniformly in `L`.
   hu.setIntegral_floerEnergyDensity_le_of_capping (T₀ := L) hσ ha
-    (fun z hz x v ↦ contMDiffAt_plumbedPerturbation_single_inf_one_apply hH hHs hL (hz ()) x v)
-    (fun r hr w x hw ↦ plumbedPerturbation_eq_smul_endAngularForm_of_ne (by decide)
-      (by linarith) hr (by linarith) x)
+    (contMDiffAt_and_eq_smul_endAngularForm_plumbedPerturbation hL hH hHs).1
+    (contMDiffAt_and_eq_smul_endAngularForm_plumbedPerturbation hL hH hHs).2
     (fun w x hw ↦ by
       simpa using plumbedPerturbation_single_inf_eq_smul_endAngularForm (Hb := H) (q := one)
         (by decide) (show 2 < L by linarith) one
@@ -495,3 +502,69 @@ theorem setIntegral_floerEnergyDensity_plumbedPerturbation_le
 end CappingFamily
 
 end TauCeti.SmoothTwoForm.IsFloerPuncturedSphere
+
+namespace TauCeti.Floer.IsCappingStructure
+
+open SmoothTwoForm TauCeti.ThricePuncturedSphere.Puncture
+
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] {M : Type}
+  [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M]
+  [CompactSpace M] {σ : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {L T₀ : ℝ}
+  {J : ℝ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+  {Ja Jb : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+  {Jr : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M}
+
+/-- **The loops of a solution of the capping family converge in `C¹`.** For the almost complex
+structures `J_L` of the capping family, the loops of a solution of its member at `L > 4` converge
+in `C¹` to its input orbit at `0`, to the constant loop at `u(1)` at the capped puncture `1` and to
+its output orbit at `∞`: `TauCeti.SmoothTwoForm.IsFloerPuncturedSphere.hasLoopLimit_of_capping`. -/
+theorem hasLoopLimit_plumbedPerturbation {hω : σ.IsNondegenerate}
+    (hJ : IsCappingStructure hω J Ja Jb Jr T₀) (hL : 4 < L) (hH : ∀ r, Periodic (H r) 1)
+    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H r))) {x y : ℝ → M}
+    (hu : IsFloerPuncturedSphere σ (fun _ : Unit ↦ 0) (fun _ ↦ 1)
+      (plumbedPerturbation (Pi.single inf (H one)) H one L) (J L) (fun _ ↦ x) y u) :
+    HasLoopLimit I (u ∘ endChart zero) x ∧
+      HasLoopLimit I (u ∘ endChart one) (fun _ ↦ u (equivRealProdCLM one.endCenter)) ∧
+      HasLoopLimit I (fun z ↦ u (endChart inf (-z.1, z.2))) y :=
+  hu.hasLoopLimit_of_capping (T₁ := max T₀ 1) hω
+    (IsFloerPuncturedSphere.contMDiffAt_and_eq_smul_endAngularForm_plumbedPerturbation hL hH hHs).1
+    (IsFloerPuncturedSphere.contMDiffAt_and_eq_smul_endAngularForm_plumbedPerturbation hL hH hHs).2
+    hH hHs (hJ.contDiffOn hL) (hJ.tames hL)
+    (fun _ t x hs ↦ congrFun (hJ.apply_endChart_zero hL hs t) x) (Jinf := fun t ↦ Jr inf (-t))
+    fun _ t x hs ↦ congrFun (hJ.apply_endChart_inf hL hs t) x
+
+/-- **The energy cutoff of the capping family, uniformly in the neck length**, for the almost
+complex structures `J_L` of the capping family: if `|H_r| ≤ B r`, a solution `u` of the member at
+`L > 4` has energy at most `𝒜(x, κ) - 𝒜(y, κ') + area(A) + (B 1 + ∑ r, B r)`
+(`TauCeti.SmoothTwoForm.IsFloerPuncturedSphere.setIntegral_floerEnergyDensity_plumbedPerturbation_le`).
+-/
+theorem setIntegral_floerEnergyDensity_plumbedPerturbation_le
+    {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
+    {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+      (TopCat.of M) →+ ℝ}
+    {ch : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+      (TopCat.of M) →+ ℤ}
+    (hσ : σ.IsSymplectic) (hJ : IsCappingStructure hσ.isNondegenerate J Ja Jb Jr T₀) (hL : 4 < L)
+    {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H zero t)) 1}
+    {y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H inf t)) 1}
+    (hu : IsFloerPuncturedSphere σ (fun _ : Unit ↦ 0) (fun _ ↦ 1)
+      (plumbedPerturbation (Pi.single inf (H one)) H one L) (J L) (fun _ ↦ x.val) y.val u)
+    (ha : ∀ p b, a (hurewiczIntHom M p 1 b) = sphereIntegralHom p hσ₁ hdσ b)
+    (hH : ∀ r, Periodic (H r) 1)
+    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H r))) {B : Puncture → ℝ}
+    (hB : ∀ r t x, |H r t x| ≤ B r) (κ : OrbitCapClass a ch x) (κ' : OrbitCapClass a ch y) :
+    ∫ z in movingEndsDomain fun _ : Unit ↦ 0, σ.floerEnergyDensity
+        (fun z x ↦ plumbedPerturbation (Pi.single inf (H one)) H one L
+          (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ plumbedPerturbation (Pi.single inf (H one)) H one L
+          (equivRealProdCLM.symm z) x Complex.I) u z ≤
+      CappedOrbit.hamiltonianAction hσ ha (hHs zero) ⟨x, κ⟩ -
+        CappedOrbit.hamiltonianAction hσ ha (hHs inf) ⟨y, κ'⟩ +
+        PeriodGroup.area _ _ (hu.cappingClass κ κ') + (B one + ∑ r, B r) :=
+  hu.setIntegral_floerEnergyDensity_plumbedPerturbation_le (T₁ := max T₀ 1) hL hσ ha hH hHs
+    (hJ.contDiffOn hL) (hJ.tames hL) (fun _ t x hs ↦ congrFun (hJ.apply_endChart_zero hL hs t) x)
+    (Jinf := fun t ↦ Jr inf (-t)) (fun _ t x hs ↦ congrFun (hJ.apply_endChart_inf hL hs t) x) hB
+    κ κ'
+
+end TauCeti.Floer.IsCappingStructure

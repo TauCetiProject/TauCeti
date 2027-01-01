@@ -138,13 +138,7 @@ theorem finite_setOf_cappingClass_eq_and_setIntegral_floerEnergyDensity_le
   have hu (j : ι) := j.property.2.choose
   have hE (j : ι) := contMDiffOn_and_lintegral_le_of_capping hω hH hHs hJ (hL j) (hu j)
     j.property.2.choose_spec
-  have hlim (j : ι) := (hu j).hasLoopLimit_of_capping (T₀ := j.val.1) (T₁ := max T₀ 1) hω
-    (fun z hz ↦ contMDiffAt_plumbedPerturbation_single_inf_one_apply hH hHs (hL j) (hz ()))
-    (fun r hr w x hw ↦ plumbedPerturbation_eq_smul_endAngularForm_of_ne (by decide)
-      (by linarith [hL j]) hr (by linarith [hL j]) x)
-    hH hHs (hJ.contDiffOn (hL j)) (hJ.tames (hL j))
-    (fun s t x hs ↦ congrFun (hJ.apply_endChart_zero (hL j) hs t) x) (Jinf := fun t ↦ Jr inf (-t))
-    fun s t x hs ↦ congrFun (hJ.apply_endChart_inf (hL j) hs t) x
+  have hlim (j : ι) := hJ.hasLoopLimit_plumbedPerturbation (hL j) hH hHs (hu j)
   have hcap := exists_isSmoothBasedCap_orbitLoop
     (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs zero)) x
   have hcap' := exists_isSmoothBasedCap_orbitLoop
@@ -204,10 +198,6 @@ theorem finite_setOf_cappingClass_eq_and_area_lt (hσ : σ.IsSymplectic)
       CappedOrbit.hamiltonianAction hσ ha (hHs inf) ⟨y, κ'⟩ + Λ + (B one + ∑ r, B r))).subset ?_
   rintro _ ⟨⟨L, hL, u, hu, rfl⟩, hΛ⟩
   refine ⟨L, hL, u, hu, rfl, ?_⟩
-  have h := hu.setIntegral_floerEnergyDensity_plumbedPerturbation_le (T₁ := max T₀ 1) hL hσ ha hH
-    hHs (hJ.contDiffOn hL) (hJ.tames hL)
-    (fun s t x hs ↦ congrFun (hJ.apply_endChart_zero hL hs t) x) (Jinf := fun t ↦ Jr inf (-t))
-    (fun s t x hs ↦ congrFun (hJ.apply_endChart_inf hL hs t) x) hB κ κ'
-  linarith
+  linarith [hJ.setIntegral_floerEnergyDensity_plumbedPerturbation_le hσ hL hu ha hH hHs hB κ κ']
 
 end TauCeti.SmoothTwoForm
