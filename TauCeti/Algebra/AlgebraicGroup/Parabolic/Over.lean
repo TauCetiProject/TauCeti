@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
@@ -45,6 +46,10 @@ the geometric fibers.
 * `TauCeti.HopfIdeal.IsParabolicOver.isParabolicOver_baseChangeHopfIdeal_iff`: a closed subgroup
   containing a parabolic subgroup is parabolic exactly when its base change along a faithfully flat
   `R → S` is.
+* `TauCeti.HopfIdeal.IsParabolicOver.geometricFiber_of_baseChange`: the geometric fibers of a closed
+  subgroup whose base change along `R → S` is parabolic.
+* `TauCeti.HopfIdeal.IsParabolicOver.geometricFiber_of_isLocalHom`: the case of the residue field
+  of a local ring.
 
 ## References
 
@@ -184,6 +189,39 @@ theorem isParabolicOver_baseChangeHopfIdeal_iff [Module.FaithfullyFlat R S]
   refine ⟨fun hJ ↦ hI.of_le hJI ?_, fun hJ ↦ hJ.baseChange S⟩
   exact (smoothCommHopfAlgProperty_iff _).mp ((smoothCommHopfAlgProperty_quotient_baseChange_iff
     (K := S) J).mp ((smoothCommHopfAlgProperty_iff _).mpr hJ.smooth))
+
+variable {S} in
+/-- If the base change of a closed subgroup along `R → S` is a parabolic subgroup, then so are its
+geometric fibers over the algebraically closed fields `k` such that `R → k` factors through `S`. -/
+theorem geometricFiber_of_baseChange
+    (hI : IsParabolicOver S (CommHopfAlgCat.baseChange (K := S) H)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := S) I))
+    (k : Type u) [Field k] [Algebra R k] [Algebra S k] [IsScalarTower R S k] [IsAlgClosed k] :
+    IsParabolicOverAlgClosed k
+      (FiniteTypeCommHopfAlgCat.baseChange (K := k)
+        ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := k) I) :=
+  let H' : FiniteTypeCommHopfAlgCat.{u, u} R :=
+    ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
+  FiniteTypeCommHopfAlgCat.comapOfSurjective_baseChangeTowerIso_inv (E := S) R k H' I ▸
+    (hI.geometricFiber k).comapOfIso (FiniteTypeCommHopfAlgCat.baseChangeTowerIso R k H').symm
+
+open IsLocalRing in
+/-- If the special fiber of a closed subgroup over a local ring `R` is a parabolic subgroup, then so
+are its geometric fibers over the algebraically closed fields `k` with a local homomorphism
+`R → k`. -/
+theorem geometricFiber_of_isLocalHom [IsLocalRing R]
+    (hI : IsParabolicOver (ResidueField R) (CommHopfAlgCat.baseChange (K := ResidueField R) H)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := ResidueField R) I))
+    (k : Type u) [Field k] [Algebra R k] [IsLocalHom (algebraMap R k)] [IsAlgClosed k] :
+    IsParabolicOverAlgClosed k
+      (FiniteTypeCommHopfAlgCat.baseChange (K := k)
+        ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := k) I) :=
+  let _ : Algebra (ResidueField R) k := (ResidueField.lift (algebraMap R k)).toAlgebra
+  have : IsScalarTower R (ResidueField R) k := .of_algebraMap_eq fun r ↦
+    (ResidueField.lift_residue_apply (algebraMap R k) r).symm
+  hI.geometricFiber_of_baseChange k
 
 end BaseChange
 

@@ -96,7 +96,8 @@ private theorem isSeparatingParabolicSemiInvariant_tmul_iff {B : Type u} [CommRi
         ((baseChangePointsMulEquiv_mem_parabolic_iff l p).mpr hp)
     · rw [← hmul (C := _), ← hb, ← hb, ← hb, map_mul, baseChangePointsMulEquiv_pointsHom]
       exact hf.apply_pointsHom_mul s _
-    · refine b.injective ((hf.eq_one_of_forall_apply_mul_eq ?_ fun x ↦ ?_).trans (map_one b).symm)
+    · refine b.injective (((hf.isSeparatingOver k).eq_one_of_forall_apply_mul_eq ?_
+        fun x ↦ ?_).trans (map_one b).symm)
       · rw [BialgHom.oppositeCocharacter_baseChangeCocharacter]
         exact (baseChangePointsMulEquiv_mem_unipotent_iff _ u).mpr hu
       · obtain ⟨x, rfl⟩ := b.surjective x
@@ -105,8 +106,8 @@ private theorem isSeparatingParabolicSemiInvariant_tmul_iff {B : Type u} [CommRi
     have hA (C : Type u) [CommRing C] [Algebra B C] : ∃ _ : Algebra A C, IsScalarTower A B C :=
       let _ : Algebra A C := ((algebraMap B C).comp (algebraMap A B)).toAlgebra
       ⟨inferInstance, .of_algebraMap_eq fun _ ↦ rfl⟩
-    refine ⟨by simpa [Algebra.smul_def, mul_comm] using hc, fun {C} _ _ g p hp ↦ ?_,
-      fun {C} _ _ s g ↦ ?_, fun {k} _ _ _ u hu h ↦ ?_⟩
+    refine ⟨⟨by simpa [Algebra.smul_def, mul_comm] using hc, fun {C} _ _ g p hp ↦ ?_,
+      fun {C} _ _ s g ↦ ?_⟩, fun k _ _ _ ↦ ⟨fun {u} hu h ↦ ?_⟩⟩
     · obtain ⟨_, _⟩ := hA C
       obtain ⟨g, rfl⟩ := b.surjective g
       obtain ⟨p, rfl⟩ := b.surjective p
