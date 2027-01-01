@@ -131,11 +131,7 @@ theorem exists_groupInverse_iff_rank_sq_eq [DecidableEq n] (A : Matrix n n K) :
   refine ⟨fun ⟨X, h₁, _, h₅⟩ ↦ rank_sq_eq_of_mul_mul_eq_self_of_commute h₁ h₅, fun h ↦ ?_⟩
   -- factor `A = L * R` through `Fin (rank A)`; both factors then have rank `rank A`
   obtain ⟨L, R, hA⟩ := exists_eq_mul_fin_rank A
-  have hR : R.rank = Fintype.card (Fin A.rank) := by
-    refine le_antisymm R.rank_le_card_height ?_
-    calc Fintype.card (Fin A.rank) = A.rank := Fintype.card_fin _
-      _ = (L * R).rank := congrArg rank hA
-      _ ≤ R.rank := rank_mul_le_right L R
+  have hR : R.rank = Fintype.card (Fin A.rank) := rank_right_factor_eq (by simp) hA
   have hL : L.rank = Fintype.card (Fin A.rank) := rank_left_factor_eq (by simp) hA
   rw [hA] at h ⊢
   exact ⟨_, groupInverse_mul_inv_sq_mul ((isUnit_mul_iff_rank_sq_eq hL hR).mpr h)⟩
