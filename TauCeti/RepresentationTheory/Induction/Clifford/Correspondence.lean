@@ -172,8 +172,16 @@ private theorem mem_inertia_of_intertwiningMap_conj_ne_zero
     Representation.exists_intertwiningMap_apply_ne_zero_of_isotypicComponent_eq_top
       hB.isotypicComponent_eq_top hv
   -- Precomposing both actions with `n ↦ s⁻¹ n s` turns `p` into a map to `{}^s V`.
-  let q := (p.res (MulAut.conjNormal s⁻¹).toMonoidHom).comp h
-  have hq : q ≠ 0 := fun hz ↦ hp (by simpa [q] using DFunLike.congr_fun hz v)
+  let c := (MulAut.conjNormal s⁻¹ : MulAut N).toMonoidHom
+  let q := (p.res c).comp h
+  have hq : q ≠ 0 := by
+    intro hz
+    apply hp
+    calc
+      p (h v) = (p.res c) (h v) := (congrFun (p.coe_res c) (h v)).symm
+      _ = q v := (IntertwiningMap.comp_apply _ _ _ (p.res c) h v).symm
+      _ = 0 := (DFunLike.congr_fun hz v).trans
+        (congrFun (IntertwiningMap.coe_zero V.ρ (V.ρ.comp c)) v)
   exact q.mem_inertia (g := s) hq
 
 /-- **Off-inertia Mackey terms vanish.** If `A` and `B` are irreducible representations of the
