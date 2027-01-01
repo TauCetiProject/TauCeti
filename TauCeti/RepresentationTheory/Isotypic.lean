@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.SimpleModule.Isotypic
 public import TauCeti.RepresentationTheory.Admissible
 public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 public import TauCeti.RingTheory.SimpleModule.Isotypic
+import Mathlib.SetTheory.Cardinal.Order
 import TauCeti.Algebra.Module.Cotrace.Basic
 import TauCeti.RepresentationTheory.Admissible.Quotient
 import TauCeti.Algebra.Module.Generator
@@ -105,7 +106,11 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
   `Representation.eq_of_nonempty_equiv_of_asAlgebraHom_eq_one_and_eq_zero` is the converse.
 * `Representation.iSup_isotypicComponent_eq_top`: a semisimple representation is the sum of the
   isotypic components of a family containing every irreducible subrepresentation up to
-  equivalence.
+  equivalence. Hence the images of all equivariant maps from the members of such a family span it
+  (`Representation.submodule_eq_top_of_forall_apply_mem`), and linear maps agreeing on these images
+  are equal (`Representation.linearMap_ext_of_forall_apply`).
+* `Representation.exists_finite_representatives`: finitely many irreducible subrepresentations of a
+  finite-dimensional representation represent all of them up to equivalence.
 
 ## References
 
@@ -702,7 +707,53 @@ theorem iSup_isotypicComponent_eq_top [ρ.IsSemisimpleRepresentation]
     (e ⟨v, hv⟩)
   simpa using hf
 
+/-- **The images of the equivariant maps `σ i → ρ` span `ρ`**: a subspace containing all of them
+is everything, when every irreducible subrepresentation of `ρ` is equivalent to some `σ i`. -/
+theorem submodule_eq_top_of_forall_apply_mem [ρ.IsSemisimpleRepresentation]
+    (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
+      ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))
+    {P : Submodule k V} (hP : ∀ i (f : IntertwiningMap (σ i) ρ) w, f w ∈ P) : P = ⊤ := by
+  rw [eq_top_iff, ← iSup_isotypicComponent_eq_top hρ]
+  refine iSup_le fun i ↦ (ρ.isotypicComponent_le_iff (σ i)).2 fun f ↦ ?_
+  rintro _ ⟨w, rfl⟩
+  exact hP i f w
+
+/-- **Linear maps out of `ρ` are determined on the images of the equivariant maps `σ i → ρ`**,
+when every irreducible subrepresentation of `ρ` is equivalent to some `σ i`. -/
+theorem linearMap_ext_of_forall_apply [ρ.IsSemisimpleRepresentation]
+    (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
+      ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))
+    {N : Type*} [AddCommMonoid N] [Module k N] {S T : V →ₗ[k] N}
+    (h : ∀ i (f : IntertwiningMap (σ i) ρ) w, S (f w) = T (f w)) : S = T :=
+  LinearMap.eqLocus_eq_top.1 (submodule_eq_top_of_forall_apply_mem hρ h)
+
 end Family
+
+/-- A finite-dimensional representation has a finite family of irreducible subrepresentations
+representing each equivalence class of irreducible subrepresentations exactly once. -/
+theorem exists_finite_representatives {V : Type u} [AddCommGroup V] [Module k V]
+    (ρ : Representation k G V) [FiniteDimensional k V] :
+    ∃ (ι : Type u) (_ : Finite ι) (σ : ι → Subrepresentation ρ),
+      (∀ i, (σ i).toRepresentation.IsIrreducible) ∧
+      (∀ i j, Nonempty ((σ i).toRepresentation.Equiv (σ j).toRepresentation) → i = j) ∧
+      ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
+        ∃ i, Nonempty (U.toRepresentation.Equiv (σ i).toRepresentation) := by
+  let r : Setoid {U : Subrepresentation ρ // U.toRepresentation.IsIrreducible} :=
+    { r U U' := Nonempty (U.val.toRepresentation.Equiv U'.val.toRepresentation)
+      iseqv := ⟨fun U ↦ ⟨.refl _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ⟨e'⟩ ↦ ⟨e.trans e'⟩⟩ }
+  have hirr (q : Quotient r) : q.out.val.toRepresentation.IsIrreducible := q.out.property
+  have hinj (q q' : Quotient r)
+      (h : Nonempty (q.out.val.toRepresentation.Equiv q'.out.val.toRepresentation)) : q = q' :=
+    Quotient.out_equiv_out.1 h
+  refine ⟨Quotient r, ?_, fun q ↦ q.out, hirr, hinj, fun U hU ↦
+    ⟨⟦⟨U, hU⟩⟧, r.symm (Quotient.mk_out (s := r) ⟨U, hU⟩)⟩⟩
+  refine WellFoundedGT.finite_of_iSupIndep (iSupIndep_isotypicComponent (ρ := ρ) hinj) fun q h ↦ ?_
+  have := (hirr q).nontrivial
+  obtain ⟨w, hw⟩ := exists_ne (0 : q.out.val.toSubmodule)
+  have hmem : (w : V) ∈ ρ.isotypicComponent q.out.val.toRepresentation :=
+    by simpa using apply_mem_isotypicComponent q.out.val.subtype w
+  rw [h, Submodule.mem_bot] at hmem
+  exact hw (Subtype.ext hmem)
 
 section Projection
 

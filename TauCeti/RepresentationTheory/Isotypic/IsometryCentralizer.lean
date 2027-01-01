@@ -12,6 +12,8 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 public import TauCeti.RepresentationTheory.Isotypic.PairedFamily
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.PerfectPairing.Adjoint
+import TauCeti.RepresentationTheory.InvariantForm.Twisted
+import TauCeti.RepresentationTheory.Isotypic.Commutant
 
 /-!
 # The centralizer of a representation in the isometry group of an invariant form
@@ -28,8 +30,9 @@ subgroup `G` of index two in a group `L`, an element `s` of `L` outside `G`, `τ
 `t = s²`, it is a conjugate-dual form of sign `b`, as carried by the restriction to `G` of a
 parameter of a unitary group.
 
-This file computes the group of the isometries of `Φ` that commute with `ρ`. List the
-constituents of `ρ` as a paired family (`Representation.IsPairedFamily`): constituents `Mᵢ`
+This file computes the group of the isometries of `Φ` that commute with `ρ`. Assume that the
+irreducible constituents of `ρ` are absolutely irreducible, as is automatic over an algebraically
+closed field, and list them as a paired family (`Representation.IsPairedFamily`): constituents `Mᵢ`
 paired with themselves, and pairs `(Pₗ, Qₗ)` of inequivalent constituents paired with each other.
 Then the group is
 
@@ -86,30 +89,6 @@ namespace Representation
 variable {k G : Type*} {V : Type u} [Field k] [Group G] [AddCommGroup V] [Module k V] {τ : G ≃* G}
   {ρ : Representation k G V} {Φ : LinearMap.BilinForm k V}
 
-/-- Given a nondegenerate pairing of finite-dimensional spaces, every automorphism of the left
-factor extends uniquely to an automorphism of the pairing; this is the existence. -/
-private theorem exists_forall_apply_apply_eq {M N : Type*} [AddCommGroup M] [Module k M]
-    [AddCommGroup N] [Module k N] [FiniteDimensional k M] {P : M →ₗ[k] N →ₗ[k] k}
-    (hP : P.Nondegenerate) (c : LinearMap.GeneralLinearGroup k M) :
-    ∃ d : LinearMap.GeneralLinearGroup k N, ∀ m n, P (c.val m) (d.val n) = P m n := by
-  have : P.IsPerfPair := .of_injective
-    (LinearMap.ker_eq_bot.1 (LinearMap.separatingLeft_iff_ker_eq_bot.1 hP.1))
-    (LinearMap.ker_eq_bot.1 (LinearMap.separatingRight_iff_flip_ker_eq_bot.1 hP.2))
-  exact ⟨Units.map P.adjointAlgEquiv.toMonoidHom (Units.opEquiv.symm (.op c⁻¹)), fun m n ↦
-    (P.apply_adjointAlgEquiv_apply (.op (c⁻¹).val) (c.val m) n).trans
-      (congrArg (P · n) (LinearMap.congr_fun c.inv_mul m))⟩
-
-/-- The isometry group of a nondegenerate alternating form is a matrix symplectic group. -/
-private theorem nonempty_isometryGroup_mulEquiv_GLSymplecticFin {M : Type*} [AddCommGroup M]
-    [Module k M] [FiniteDimensional k M] {ω : LinearMap.BilinForm k M} (hω : ω.IsAlt)
-    (hnd : ω.Nondegenerate) :
-    Nonempty (ω.isometryGroup ≃* GLSymplecticFin (finrank k M / 2) k) := by
-  obtain ⟨m, e, he⟩ := hω.exists_linearEquiv_eq_dotProduct_JFin_mulVec hnd
-  obtain rfl : m = finrank k M / 2 := by
-    rw [e.finrank_eq, finrank_fin_fun]
-    lia
-  exact ⟨LinearMap.BilinForm.isometryGroupEquivGLSymplecticFin he⟩
-
 section Structure
 
 variable {I K : Type*} {W : I ⊕ K ⊕ K → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module k (W x)]
@@ -139,16 +118,20 @@ private theorem apply_apply_eq_of_forall [ρ.IsSemisimpleRepresentation]
       (S := Φ.compl₁₂ T.toLinearMap T.toLinearMap) (T := Φ) fun x f w ↦
         linearMap_ext_of_forall_apply hρ fun y f' w' ↦ key x y f f' w w') v v'
   -- Unpaired components stay orthogonal.
+  have hne {x y} (h : x ≠ y) : IsEmpty ((σ x).Equiv (σ y)) :=
+    not_nonempty_iff.1 fun e ↦ h (hσσ x y e)
   have hr {x y l} {γ : W x →ₗ[k] W y →ₗ[k] k} (hγ : ∀ g w w', γ (σ x g w) (σ y (τ g) w') = γ w w')
       (hγn : γ.Nondegenerate) (hl : l ≠ y) (f : IntertwiningMap (σ x) ρ)
       (f' : IntertwiningMap (σ l) ρ) (w w') : Φ (T (f w)) (T (f' w')) = Φ (f w) (f' w') :=
-    (apply_apply_eq_zero_of_ne_right hΦ hirr hσσ hγ hγn hl (T.comp f) (T.comp f') w w').trans
-      (apply_apply_eq_zero_of_ne_right hΦ hirr hσσ hγ hγn hl f f' w w').symm
+    have := hne hl
+    (apply_apply_eq_zero_of_isEmpty_equiv_right hΦ hγ hγn (T.comp f) (T.comp f') w w').trans
+      (apply_apply_eq_zero_of_isEmpty_equiv_right hΦ hγ hγn f f' w w').symm
   have hl {x y l} {γ : W x →ₗ[k] W y →ₗ[k] k} (hγ : ∀ g w w', γ (σ x g w) (σ y (τ g) w') = γ w w')
       (hγn : γ.Nondegenerate) (hl : l ≠ x) (f : IntertwiningMap (σ l) ρ)
       (f' : IntertwiningMap (σ y) ρ) (w w') : Φ (T (f w)) (T (f' w')) = Φ (f w) (f' w') :=
-    (apply_apply_eq_zero_of_ne_left hΦ hirr hσσ hγ hγn hl (T.comp f) (T.comp f') w w').trans
-      (apply_apply_eq_zero_of_ne_left hΦ hirr hσσ hγ hγn hl f f' w w').symm
+    have := hne hl
+    (apply_apply_eq_zero_of_isEmpty_equiv_left hΦ hγ hγn (T.comp f) (T.comp f') w w').trans
+      (apply_apply_eq_zero_of_isEmpty_equiv_left hΦ hγ hγn f f' w w').symm
   have hpq (l y) (f : IntertwiningMap (σ (.inr (.inl l))) ρ) (f' : IntertwiningMap (σ y) ρ)
       (w w') : Φ (T (f w)) (T (f' w')) = Φ (f w) (f' w') := by
     obtain rfl | hy := eq_or_ne y (.inr (.inr l))
@@ -203,6 +186,27 @@ private noncomputable def isometryCentralizerHom :
               (multiplicityPairing_centralizerEquiv hF u.property (β i)))
     (.pi fun l ↦ (Pi.evalMonoidHom _ (Sum.inr (Sum.inl l))).comp e)
 
+/-- On the multiplicity space of a self-paired constituent, `isometryCentralizerHom` is the
+corresponding component of `Representation.centralizerEquiv`. This unfolds the definition. -/
+private theorem toLinearMap_isometryCentralizerHom_fst
+    (u : (Subgroup.centralizer (Set.range ρ.asGroupHom) ⊓ Φ.isometryGroup.comap
+      (LinearMap.GeneralLinearGroup.generalLinearEquiv k V : _ →* (V ≃ₗ[k] V)) : Subgroup _))
+    (i : I) : ((isometryCentralizerHom hF u).1 i).val.toLinearMap =
+      (ρ.centralizerEquiv hF.isAbsolutelyIrreducible hF.eq_of_nonempty_equiv
+        hF.exists_nonempty_equiv (Subgroup.inclusion inf_le_left u) (.inl i)).val :=
+  rfl
+
+/-- On the multiplicity space of a constituent indexed by the first copy of `K`,
+`isometryCentralizerHom` is the corresponding component of `Representation.centralizerEquiv`. This
+unfolds the definition. -/
+private theorem isometryCentralizerHom_snd
+    (u : (Subgroup.centralizer (Set.range ρ.asGroupHom) ⊓ Φ.isometryGroup.comap
+      (LinearMap.GeneralLinearGroup.generalLinearEquiv k V : _ →* (V ≃ₗ[k] V)) : Subgroup _))
+    (l : K) : (isometryCentralizerHom hF u).2 l =
+      ρ.centralizerEquiv hF.isAbsolutelyIrreducible hF.eq_of_nonempty_equiv
+        hF.exists_nonempty_equiv (Subgroup.inclusion inf_le_left u) (.inr (.inl l)) :=
+  rfl
+
 variable (hΦ : ∀ g v v', Φ (ρ g v) (ρ (τ g) v') = Φ v v')
 
 include hΦ in
@@ -215,10 +219,13 @@ private theorem isometryCentralizerHom_injective (hΦnd : Φ.Nondegenerate) :
   refine Subgroup.inclusion_injective inf_le_left (e.injective (funext fun x ↦ Units.ext ?_))
   set c := e (Subgroup.inclusion inf_le_left u)
   set c' := e (Subgroup.inclusion inf_le_left u')
-  have hinl (l) : c (.inr (.inl l)) = c' (.inr (.inl l)) := congrFun (congrArg Prod.snd h) l
+  have hinl (l) : c (.inr (.inl l)) = c' (.inr (.inl l)) :=
+    (isometryCentralizerHom_snd hF u l).symm.trans
+      ((congrArg (fun p ↦ p.2 l) h).trans (isometryCentralizerHom_snd hF u' l))
   obtain i | l | l := x
-  · exact congrArg LinearEquiv.toLinearMap
-      (congrArg Subtype.val (congrFun (congrArg Prod.fst h) i))
+  · exact (toLinearMap_isometryCentralizerHom_fst hF u i).symm.trans
+      ((congrArg (fun p ↦ (p.1 i).val.toLinearMap) h).trans
+        (toLinearMap_isometryCentralizerHom_fst hF u' i))
   · exact congrArg Units.val (hinl l)
   · -- On the second copy of `K`, both actions are inverse adjoints of the same automorphism.
     refine LinearMap.ext fun f' ↦ sub_eq_zero.1 ((hnd l).2 _ fun f ↦ ?_)
@@ -239,7 +246,7 @@ private theorem isometryCentralizerHom_surjective [FiniteDimensional k V]
   have hfd (x) : FiniteDimensional k (W x) := (hF.isAbsolutelyIrreducible x).finiteDimensional
   rintro ⟨a, c⟩
   -- On the second copy of `K`, take the inverse adjoint of `c`.
-  choose d hd using fun l ↦ exists_forall_apply_apply_eq (hnd l) (c l)
+  choose d hd using fun l ↦ (hnd l).exists_forall_apply_apply_eq (c l)
   let A : ∀ x, LinearMap.GeneralLinearGroup k (IntertwiningMap (σ x) ρ) :=
     Sum.rec (fun i ↦ (LinearMap.GeneralLinearGroup.generalLinearEquiv k _).symm (a i))
       (Sum.rec c d)
@@ -254,13 +261,17 @@ private theorem isometryCentralizerHom_surjective [FiniteDimensional k V]
         rw [hA, hA]
         exact LinearMap.mem_isometryGroup_iff.1 (a i).property f f')
       (fun l f f' ↦ by rw [hA, hA]; exact hd l f f') v v'
-  · exact Prod.ext (funext fun i ↦ Subtype.ext (LinearEquiv.toLinearMap_injective
-      (congrArg Units.val (hu (.inl i))))) (funext fun l ↦ hu (.inr (.inl l)))
+  · refine Prod.ext (funext fun i ↦ Subtype.ext (LinearEquiv.toLinearMap_injective ?_))
+      (funext fun l ↦ (isometryCentralizerHom_snd hF _ l).trans (hu (.inr (.inl l))))
+    refine (toLinearMap_isometryCentralizerHom_fst hF _ i).trans
+      ((congrArg Units.val (hu (.inl i))).trans ?_)
+    rw [← LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap, MulEquiv.apply_symm_apply]
 
 /-- **The isometries commuting with a representation.** Let `ρ` be a semisimple
 finite-dimensional representation of `G`, and `Φ` a nondegenerate form on its space which is
 invariant for an automorphism `τ` of `G`, `Φ (ρ g v) (ρ (τ g) v') = Φ v v'`, and satisfies the
-sign condition `Φ v u = b * Φ u (ρ t v)`. Let `σ` list the constituents of `ρ`, indexed by
+sign condition `Φ v u = b * Φ u (ρ t v)`. Let the absolutely irreducible representations `σ x` list
+the constituents of `ρ` as a paired family (`Representation.IsPairedFamily`), indexed by
 `I ⊕ K ⊕ K`: those indexed by `I` are paired with themselves by `β i`, and those indexed by the
 two copies of `K` are exchanged by `β' l`. Then the centralizer of the image of `ρ` in the
 isometry group of `Φ` is
@@ -279,6 +290,13 @@ noncomputable def isometryCentralizerEquiv [FiniteDimensional k V] (hΦnd : Φ.N
   .ofBijective (isometryCentralizerHom (Φ := Φ) hF)
     ⟨isometryCentralizerHom_injective hF hΦ hΦnd, isometryCentralizerHom_surjective hF hΦ hΦnd hs⟩
 
+private theorem isometryCentralizerEquiv_apply [FiniteDimensional k V] (hΦnd : Φ.Nondegenerate)
+    (hs : ∀ u v, Φ v u = b * Φ u (ρ t v))
+    (u : (Subgroup.centralizer (Set.range ρ.asGroupHom) ⊓ Φ.isometryGroup.comap
+      (LinearMap.GeneralLinearGroup.generalLinearEquiv k V : _ →* (V ≃ₗ[k] V)) : Subgroup _)) :
+    hF.isometryCentralizerEquiv hΦ hΦnd hs u = isometryCentralizerHom hF u :=
+  rfl
+
 /-- An isometry commuting with `ρ` acts on the multiplicity space of a self-paired constituent by
 composition. -/
 @[simp]
@@ -287,10 +305,10 @@ theorem isometryCentralizerEquiv_fst_apply_apply [FiniteDimensional k V] (hΦnd 
     (u : (Subgroup.centralizer (Set.range ρ.asGroupHom) ⊓ Φ.isometryGroup.comap
       (LinearMap.GeneralLinearGroup.generalLinearEquiv k V : _ →* (V ≃ₗ[k] V)) : Subgroup _))
     (i : I) (f : IntertwiningMap (σ (.inl i)) ρ) (w : W (.inl i)) :
-    ((hF.isometryCentralizerEquiv hΦ hΦnd hs u).1 i).val f w = u.val.val (f w) :=
-  (DFunLike.congr_fun (ρ.centralizerEquiv_apply_apply _ _ hF.exists_nonempty_equiv
-    (Subgroup.inclusion inf_le_left u) _ f) w).trans
-      (ρ.centralizerEquivUnits_apply_apply (Subgroup.inclusion inf_le_left u) (f w))
+    ((hF.isometryCentralizerEquiv hΦ hΦnd hs u).1 i).val f w = u.val.val (f w) := by
+  rw [← LinearEquiv.coe_toLinearMap, isometryCentralizerEquiv_apply,
+    toLinearMap_isometryCentralizerHom_fst, centralizerEquiv_apply_apply,
+    IntertwiningMap.comp_apply, centralizerEquivUnits_apply_apply, Subgroup.coe_inclusion]
 
 /-- An isometry commuting with `ρ` acts on the multiplicity space of a constituent indexed by the
 first copy of `K` by composition. -/
@@ -300,10 +318,35 @@ theorem isometryCentralizerEquiv_snd_apply_apply [FiniteDimensional k V] (hΦnd 
     (u : (Subgroup.centralizer (Set.range ρ.asGroupHom) ⊓ Φ.isometryGroup.comap
       (LinearMap.GeneralLinearGroup.generalLinearEquiv k V : _ →* (V ≃ₗ[k] V)) : Subgroup _))
     (l : K) (f : IntertwiningMap (σ (.inr (.inl l))) ρ) (w : W (.inr (.inl l))) :
-    ((hF.isometryCentralizerEquiv hΦ hΦnd hs u).2 l).val f w = u.val.val (f w) :=
-  (DFunLike.congr_fun (ρ.centralizerEquiv_apply_apply _ _ hF.exists_nonempty_equiv
-    (Subgroup.inclusion inf_le_left u) _ f) w).trans
-      (ρ.centralizerEquivUnits_apply_apply (Subgroup.inclusion inf_le_left u) (f w))
+    ((hF.isometryCentralizerEquiv hΦ hΦnd hs u).2 l).val f w = u.val.val (f w) := by
+  rw [isometryCentralizerEquiv_apply, isometryCentralizerHom_snd,
+    centralizerEquiv_apply_apply, IntertwiningMap.comp_apply, centralizerEquivUnits_apply_apply,
+    Subgroup.coe_inclusion]
+
+/-- The isometry with given actions on the multiplicity spaces sends `f w`, for an equivariant map
+`f` from a self-paired constituent to `ρ`, to `a i f w`, where `a i` is the given isometry of
+the multiplicity space. -/
+@[simp]
+theorem isometryCentralizerEquiv_symm_apply_inl [FiniteDimensional k V] (hΦnd : Φ.Nondegenerate)
+    (hs : ∀ u v, Φ v u = b * Φ u (ρ t v))
+    (p : (∀ i, (multiplicityPairing ρ ρ (σ (.inl i)) (σ (.inl i)) Φ (β i)).isometryGroup) ×
+      ∀ l, LinearMap.GeneralLinearGroup k (IntertwiningMap (σ (.inr (.inl l))) ρ))
+    (i : I) (f : IntertwiningMap (σ (.inl i)) ρ) (w : W (.inl i)) :
+    ((hF.isometryCentralizerEquiv hΦ hΦnd hs).symm p).val.val (f w) = (p.1 i).val f w := by
+  rw [← isometryCentralizerEquiv_fst_apply_apply hF hΦ hΦnd hs, MulEquiv.apply_symm_apply]
+
+/-- The isometry with given actions on the multiplicity spaces sends `f w`, for an equivariant map
+`f` from a constituent indexed by `l` in the first copy of `K` to `ρ`, to `c l f w`, where `c l` is
+the given automorphism of the multiplicity space. On the constituents indexed by the second copy
+of `K` it is determined by being an isometry. -/
+@[simp]
+theorem isometryCentralizerEquiv_symm_apply_inr_inl [FiniteDimensional k V]
+    (hΦnd : Φ.Nondegenerate) (hs : ∀ u v, Φ v u = b * Φ u (ρ t v))
+    (p : (∀ i, (multiplicityPairing ρ ρ (σ (.inl i)) (σ (.inl i)) Φ (β i)).isometryGroup) ×
+      ∀ l, LinearMap.GeneralLinearGroup k (IntertwiningMap (σ (.inr (.inl l))) ρ))
+    (l : K) (f : IntertwiningMap (σ (.inr (.inl l))) ρ) (w : W (.inr (.inl l))) :
+    ((hF.isometryCentralizerEquiv hΦ hΦnd hs).symm p).val.val (f w) = (p.2 l).val f w := by
+  rw [← isometryCentralizerEquiv_snd_apply_apply hF hΦ hΦnd hs, MulEquiv.apply_symm_apply]
 
 include hF hΦ in
 /-- **The centralizer as a product of orthogonal, symplectic and general linear groups.** In the
@@ -338,7 +381,7 @@ theorem nonempty_isometryCentralizer_mulEquiv (hsq : ∀ a : k, IsSquare a)
           fun h ↦ (i.property h).elim
   have hSp (i : {i // LinearMap.BilinForm.IsAlt
       (multiplicityPairing ρ ρ (σ (.inl i)) (σ (.inl i)) Φ (β i))}) :=
-    nonempty_isometryGroup_mulEquiv_GLSymplecticFin i.property (hnd i)
+    i.property.nonempty_isometryGroup_mulEquiv_GLSymplecticFin (hnd i)
   exact ⟨(hF.isometryCentralizerEquiv hΦ hΦnd hs).trans (.prodCongr
     (((MulEquiv.mk (Equiv.piEquivPiSubtypeProd _ _) fun _ _ ↦ rfl).trans .prodComm).trans
       (.prodCongr (.piCongrRight fun i ↦ (hO i).some) (.piCongrRight fun i ↦ (hSp i).some)))

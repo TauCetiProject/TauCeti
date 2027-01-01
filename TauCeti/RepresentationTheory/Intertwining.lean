@@ -43,6 +43,8 @@ taking invariants under it.
 * `Representation.IntertwiningMap.compRight`: postcomposition with an intertwining map, as an
   intertwining map of the conjugation representations, with its laws
   `IntertwiningMap.compRight_id` and `IntertwiningMap.compRight_comp`.
+* `Representation.IntertwiningMap.compAlgHom`: the action of the endomorphisms of `ρ` on
+  `Hom_G(σ, ρ)` by postcomposition, as an algebra homomorphism.
 * `Representation.intertwiningDefectAt`: the intertwining defect `σ g ∘ₗ f - f ∘ₗ ρ g` at `g`,
   a linear map on `V →ₗ[K] W` that vanishes exactly on the maps intertwining the action of `g`.
 * `Representation.IntertwiningMap.res` and `Representation.Equiv.res`: restriction of an
@@ -410,6 +412,23 @@ theorem compRight_comp (u' : IntertwiningMap σ' σ'') (u : IntertwiningMap σ �
   simp
 
 end compRight
+
+section compAlgHom
+
+variable {A G V W : Type*} [CommSemiring A] [Monoid G] [AddCommMonoid V] [Module A V]
+  [AddCommMonoid W] [Module A W]
+
+/-- **The endomorphisms of `ρ` act on `Hom_G(σ, ρ)`** by postcomposition, `f ↦ T ∘ f`. -/
+def compAlgHom (ρ : Representation A G V) (σ : Representation A G W) :
+    IntertwiningMap ρ ρ →ₐ[A] Module.End A (IntertwiningMap σ ρ) :=
+  .ofLinearMap (IntertwiningMap.llcomp σ ρ ρ) (by ext; rfl) fun _ _ ↦ by ext; rfl
+
+@[simp]
+theorem compAlgHom_apply {ρ : Representation A G V} {σ : Representation A G W}
+    (T : IntertwiningMap ρ ρ) (f : IntertwiningMap σ ρ) : compAlgHom ρ σ T f = T.comp f :=
+  (rfl)
+
+end compAlgHom
 
 section Restriction
 

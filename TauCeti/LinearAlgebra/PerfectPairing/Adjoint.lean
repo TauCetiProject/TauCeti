@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
+public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.PerfectPairing.Restrict
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.LinearAlgebra.Dual.End
+import Mathlib.Algebra.Group.Units.Opposite
 import Mathlib.LinearAlgebra.Projection
 
 /-!
@@ -53,6 +55,8 @@ as the ordinary projector, the pairing is perfect between `e H` and `e⁺ H`.
 * `LinearMap.adjointSubalgebra_adjoin`: `(R[S])⁺ = R[S⁺]`.
 * `LinearMap.isPerfPair_compl₁₂_range_adjointAlgEquiv`: for idempotent `e`, the pairing is
   perfect between the ranges of `e` and `e⁺`.
+* `LinearMap.Nondegenerate.exists_forall_apply_apply_eq`: for a nondegenerate pairing of
+  finite-dimensional spaces, every automorphism of `M` extends to an automorphism of the pairing.
 
 ## References
 
@@ -204,5 +208,17 @@ theorem isPerfPair_compl₁₂_range_adjointAlgEquiv {e : Module.End R M} (he : 
     exact IsIdempotentElem.isCompl he'
 
 end CommRing
+
+/-- **Automorphisms of one side of a pairing extend to the pairing.** For a nondegenerate pairing
+`P` of finite-dimensional spaces, every automorphism `c` of the left factor has a partner `d` on the
+right factor with `P (c m) (d n) = P m n`, the inverse of its adjoint. -/
+theorem Nondegenerate.exists_forall_apply_apply_eq {K M N : Type*} [Field K] [AddCommGroup M]
+    [Module K M] [AddCommGroup N] [Module K N] [FiniteDimensional K M] {P : M →ₗ[K] N →ₗ[K] K}
+    (hP : P.Nondegenerate) (c : GeneralLinearGroup K M) :
+    ∃ d : GeneralLinearGroup K N, ∀ m n, P (c.val m) (d.val n) = P m n := by
+  have : P.IsPerfPair := .of_injective hP.1.injective hP.2.flip_injective
+  exact ⟨Units.map P.adjointAlgEquiv.toMonoidHom (Units.opEquiv.symm (.op c⁻¹)), fun m n ↦
+    (P.apply_adjointAlgEquiv_apply (.op (c⁻¹).val) (c.val m) n).trans
+      (congrArg (P · n) (LinearMap.congr_fun c.inv_mul m))⟩
 
 end LinearMap

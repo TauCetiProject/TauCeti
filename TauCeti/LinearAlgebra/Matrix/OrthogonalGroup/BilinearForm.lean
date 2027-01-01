@@ -73,6 +73,14 @@ theorem coe_isometryGroupEquivOrthogonalGroup_apply (v : Basis n R V)
       LinearMap.toMatrix v v (g : V ≃ₗ[R] V).toLinearMap :=
   (rfl)
 
+/-- The isometry of an orthogonal matrix is the linear map with this matrix in the orthonormal
+basis. -/
+@[simp]
+theorem isometryGroupEquivOrthogonalGroup_symm_apply (v : Basis n R V)
+    (hv : BilinForm.toMatrix v B = 1) (A : Matrix.orthogonalGroup n R) (x : V) :
+    ((isometryGroupEquivOrthogonalGroup v hv).symm A : V ≃ₗ[R] V) x = Matrix.toLin v v A x :=
+  (rfl)
+
 end CommRing
 
 /-- **The isometry group of a nondegenerate symmetric form that is zero or not alternating is a

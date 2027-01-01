@@ -6,22 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Isotypic.MultiplicityPairing
-import Mathlib.SetTheory.Cardinal.Order
+import TauCeti.Order.Involutive
+import TauCeti.RepresentationTheory.InvariantForm.Twisted
+import TauCeti.RepresentationTheory.Isotypic
 
 /-!
 # Paired families of constituents
 
 Let `ρ` be a semisimple finite-dimensional representation of a group `G`, and `Φ` a nondegenerate
-form on its space with `Φ (ρ g v) (ρ (τ g) v') = Φ v v'` for an automorphism `τ` of `G`. By
-Schur's lemma, `Φ` pairs the isotypic component of each irreducible constituent of `ρ` with that
-of exactly one constituent. If `Φ` satisfies a sign condition `Φ v u = b * Φ u (ρ t v)`, for
-instance if it is symmetric or alternating, this correspondence is an involution on the
-constituents. Its fixed points are the self-paired constituents, and the other constituents fall
-into pairs.
+form on its space with `Φ (ρ g v) (ρ (τ g) v') = Φ v v'` for an automorphism `τ` of `G`. Assume
+that the irreducible subrepresentations of `ρ` are absolutely irreducible, as is automatic over an
+algebraically closed field. By Schur's lemma, `Φ` pairs the isotypic component of each irreducible
+constituent of `ρ` with that of exactly one constituent. If `Φ` satisfies a sign condition
+`Φ v u = b * Φ u (ρ t v)`, for instance if it is symmetric or alternating, this correspondence is an
+involution on the constituents. Its fixed points are the self-paired constituents, and the other
+constituents fall into pairs.
 
 `Representation.IsPairedFamily` records such a list of constituents, indexed by `I ⊕ K ⊕ K`: the
 type `I` indexes the self-paired constituents, and the two copies of `K` index the first and
-second members of the pairs. `Representation.exists_isPairedFamily` proves that such a list exists.
+second members of the pairs. `Representation.exists_isPairedFamily` proves that such a list exists
+under these assumptions.
 
 ## Main definitions
 
@@ -33,8 +37,6 @@ second members of the pairs. `Representation.exists_isPairedFamily` proves that 
 * `Representation.IsPairedFamily.multiplicityPairing_self_nondegenerate` and
   `Representation.IsPairedFamily.multiplicityPairing_swap_nondegenerate`: the induced pairings of
   multiplicity spaces are nondegenerate.
-* `Representation.exists_finite_representatives`: finitely many irreducible subrepresentations
-  represent all irreducible subrepresentations up to equivalence.
 * `Representation.exists_isPairedFamily`: the existence of paired families.
 
 ## References
@@ -117,60 +119,6 @@ end Structure
 
 /-! ### Existence -/
 
-/-- An involution `s` of a linearly ordered type splits it into the fixed points, the elements `x`
-with `x < s x`, and the images of the latter. -/
-private theorem bijective_sumElim_of_involutive {ι : Type*} [LinearOrder ι] {s : ι → ι}
-    (hs : Function.Involutive s) :
-    Function.Bijective (Sum.elim Subtype.val (Sum.elim Subtype.val fun x ↦ s x) :
-      {x // s x = x} ⊕ {x // x < s x} ⊕ {x // x < s x} → ι) := by
-  constructor
-  · rintro (⟨x, hx⟩ | ⟨x, hx⟩ | ⟨x, hx⟩) (⟨y, hy⟩ | ⟨y, hy⟩ | ⟨y, hy⟩) h <;>
-      simp only [Sum.elim_inl, Sum.elim_inr] at h
-    all_goals first
-      | (subst h; first | rfl | (rw [hs] at *; order) | order)
-      | (obtain rfl := hs.injective h; rfl)
-  · intro x
-    obtain hx | hx | hx := lt_trichotomy (s x) x
-    · exact ⟨.inr (.inr ⟨s x, by rwa [hs]⟩), hs x⟩
-    · exact ⟨.inl ⟨x, hx⟩, rfl⟩
-    · exact ⟨.inr (.inl ⟨x, hx⟩), rfl⟩
-
-/-- A finite-dimensional representation has a finite family of irreducible subrepresentations
-representing each equivalence class of irreducible subrepresentations exactly once. -/
-theorem exists_finite_representatives {k G : Type*} {V : Type u} [Field k] [Monoid G]
-    [AddCommGroup V] [Module k V] (ρ : Representation k G V) [FiniteDimensional k V] :
-    ∃ (ι : Type u) (_ : Finite ι) (σ : ι → Subrepresentation ρ),
-      (∀ i, (σ i).toRepresentation.IsIrreducible) ∧
-      (∀ i j, Nonempty ((σ i).toRepresentation.Equiv (σ j).toRepresentation) → i = j) ∧
-      ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
-        ∃ i, Nonempty (U.toRepresentation.Equiv (σ i).toRepresentation) := by
-  let r : Setoid {U : Subrepresentation ρ // U.toRepresentation.IsIrreducible} :=
-    { r U U' := Nonempty (U.val.toRepresentation.Equiv U'.val.toRepresentation)
-      iseqv := ⟨fun U ↦ ⟨.refl _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ⟨e'⟩ ↦ ⟨e.trans e'⟩⟩ }
-  have hirr (q : Quotient r) : q.out.val.toRepresentation.IsIrreducible := q.out.property
-  have hinj (q q' : Quotient r)
-      (h : Nonempty (q.out.val.toRepresentation.Equiv q'.out.val.toRepresentation)) : q = q' :=
-    Quotient.out_equiv_out.1 h
-  refine ⟨Quotient r, ?_, fun q ↦ q.out, hirr, hinj, fun U hU ↦
-    ⟨⟦⟨U, hU⟩⟧, r.symm (Quotient.mk_out (s := r) ⟨U, hU⟩)⟩⟩
-  refine WellFoundedGT.finite_of_iSupIndep (iSupIndep_isotypicComponent (ρ := ρ) hinj) fun q h ↦ ?_
-  have := (hirr q).nontrivial
-  obtain ⟨w, hw⟩ := exists_ne (0 : q.out.val.toSubmodule)
-  have hmem : (w : V) ∈ ρ.isotypicComponent q.out.val.toRepresentation :=
-    by simpa using apply_mem_isotypicComponent q.out.val.subtype w
-  rw [h, Submodule.mem_bot] at hmem
-  exact hw (Subtype.ext hmem)
-
-/-- An irreducible subrepresentation of `ρ` has nonzero multiplicity space: it contains the
-inclusion. -/
-private theorem nontrivial_intertwiningMap_of_isIrreducible {U : Subrepresentation ρ}
-    (hU : U.toRepresentation.IsIrreducible) :
-    Nontrivial (IntertwiningMap U.toRepresentation ρ) := by
-  have := hU.nontrivial
-  obtain ⟨w, hw⟩ := exists_ne (0 : U.toSubmodule)
-  exact nontrivial_of_ne U.subtype 0 fun h ↦
-    hw (Subtype.ext (by simpa using DFunLike.congr_fun h w))
-
 /-- A constituent of `ρ` whose isotypic component is not orthogonal to that of another one is
 paired with it. -/
 private theorem exists_pairing_of_apply_ne_zero {W W' : Type*} [AddCommGroup W] [Module k W]
@@ -219,22 +167,29 @@ theorem exists_isPairedFamily [FiniteDimensional k V] [ρ.IsSemisimpleRepresenta
     obtain ⟨γ, hγ, hγn⟩ := exists_pairing_of_apply_ne_zero hΦ (hirr x) (hirr y) hy
     obtain ⟨f, f', w, w', h⟩ := hz
     by_contra hzy
-    exact h (apply_apply_eq_zero_of_ne_right hΦ hirr hσσ hγ hγn hzy f f' w w')
+    have : IsEmpty ((σ z).toRepresentation.Equiv (σ y).toRepresentation) :=
+      not_nonempty_iff.1 fun e ↦ hzy (hσσ z y e)
+    have := hirr y
+    have := hirr z
+    exact h (apply_apply_eq_zero_of_isEmpty_equiv_right hΦ hγ hγn f f' w w')
   choose s hPs using hP
   have hinv : Function.Involutive s := fun x ↦ hPuniq (hPsymm (hPs x)) (hPs (s x))
   classical
   let : LinearOrder ι := linearOrderOfSTO WellOrderingRel
   let c : {x // s x = x} ⊕ {x // x < s x} ⊕ {x // x < s x} → ι :=
     Sum.elim Subtype.val (Sum.elim Subtype.val fun x ↦ s x)
-  have hbij : Function.Bijective c := bijective_sumElim_of_involutive hinv
+  have hbij : Function.Bijective c := hinv.bijective_sumElim
   have hpair {x y} (h : P x y) := exists_pairing_of_apply_ne_zero hΦ (hirr x) (hirr y) h
+  have hocc (x) : Nontrivial (IntertwiningMap (σ (c x)).toRepresentation ρ) :=
+    have := (hirr (c x)).nontrivial
+    (σ (c x)).nontrivial_intertwiningMap
   choose β hβ using fun i : {x // s x = x} ↦ hpair (y := i.val) (i.property ▸ hPs i.val)
   choose β' hβ' using fun l : {x // x < s x} ↦ hpair (hPs l.val)
   refine ⟨{x // s x = x}, {x // x < s x}, inferInstance, inferInstance,
     fun x ↦ σ (c x), β, β',
     ⟨fun x ↦ habs _ (hirr _), fun x y h ↦ hbij.injective (hσσ _ _ h), fun U hU ↦ ?_,
-      fun x ↦ nontrivial_intertwiningMap_of_isIrreducible (hirr _), fun i ↦ (hβ i).1,
-      fun i ↦ (hβ i).2, fun l ↦ (hβ' l).1, fun l ↦ (hβ' l).2, fun l ↦ hpair (hPsymm (hPs l.val))⟩⟩
+      hocc, fun i ↦ (hβ i).1, fun i ↦ (hβ i).2,
+      fun l ↦ (hβ' l).1, fun l ↦ (hβ' l).2, fun l ↦ hpair (hPsymm (hPs l.val))⟩⟩
   obtain ⟨i, hi⟩ := hρ U hU
   obtain ⟨x, rfl⟩ := hbij.surjective i
   exact ⟨x, hi⟩
