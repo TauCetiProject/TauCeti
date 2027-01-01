@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Current.LevelDeformation.OuterDerivation
 public import TauCeti.Algebra.Lie.Derivation.DividedCommutator.LieRinehart
+import TauCeti.Order.Filter.Cofinite.Lift
 
 /-!
 # Outer derivations attached to continuous differentials of the center of `Û`
@@ -77,7 +78,6 @@ theorem exists_tendsto_lift_coord (hχ : Continuous χ) :
     ∃ x : ι × ℤ → (Subalgebra.center R Û).comap (levelSpecialization Φ hΦ hΦs a),
       Tendsto x (comap Prod.snd atBot) (𝓝 0) ∧
         ∀ p, levelSpecialization Φ hΦ hΦs a (x p) = χ (coord p.1 p.2) := by
-  classical
   have := (levelDeformationTower Φ hΦ hΦs a).hasBasis_nhds_zero.isCountablyGenerated
   obtain ⟨U, hU⟩ := (𝓝 (0 : LevelDeformation Φ hΦ hΦs a)).exists_antitone_basis
   have hπ := isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a
@@ -85,24 +85,14 @@ theorem exists_tendsto_lift_coord (hχ : Continuous χ) :
     ((continuous_subtypeVal.comp hχ).tendsto' 0 0 (by simp)).comp tendsto_coord
   have himage (n : ℕ) : levelSpecialization Φ hΦ hΦs a '' U n ∈ 𝓝 (0 : Û) := by
     simpa only [map_zero] using hπ.isOpenMap.image_mem_nhds (hU.mem n)
-  -- Lift `χ q_(i,j)` to `U n` for the largest possible `n ≤ -j`.
-  let n (p : ι × ℤ) : ℕ := Nat.findGreatest
-    (fun n ↦ (χ (coord p.1 p.2) : Û) ∈ levelSpecialization Φ hΦ hΦs a '' U n) (-p.2).toNat
-  have hlift (p : ι × ℤ) : ∃ y, levelSpecialization Φ hΦ hΦs a y = χ (coord p.1 p.2) ∧
-      ((χ (coord p.1 p.2) : Û) ∈ levelSpecialization Φ hΦ hΦs a '' U (n p) → y ∈ U (n p)) := by
-    by_cases h : (χ (coord p.1 p.2) : Û) ∈ levelSpecialization Φ hΦ hΦs a '' U (n p)
-    · obtain ⟨y, hy, hyp⟩ := h
-      exact ⟨y, hyp, fun _ ↦ hy⟩
-    · obtain ⟨y, hy⟩ := hπ.surjective (χ (coord p.1 p.2) : Û)
-      exact ⟨y, hy, fun h' ↦ absurd h' h⟩
-  choose y hy hyU using hlift
-  refine ⟨fun p ↦ ⟨y p, (Subalgebra.mem_comap _ _ _).2 (by rw [hy]; exact (χ _).property)⟩,
-    tendsto_subtype_rng.2 (hU.tendsto_right_iff.2 fun m _ ↦ ?_), hy⟩
-  filter_upwards [hχ₀.eventually (himage m),
-    tendsto_comap.eventually (eventually_le_atBot (-m : ℤ))] with p hp hpm
-  have hm : m ≤ (-p.2).toNat := by omega
-  exact hU.antitone (Nat.le_findGreatest hm hp) (hyU p (Nat.findGreatest_spec
-    (P := fun n ↦ (χ (coord p.1 p.2) : Û) ∈ levelSpecialization Φ hΦ hΦs a '' U n) hm hp))
+  have hr : Tendsto (fun p : ι × ℤ ↦ (-p.2).toNat) (comap Prod.snd atBot) atTop :=
+    tendsto_atTop.2 fun n ↦ (tendsto_comap.eventually (eventually_le_atBot (-n : ℤ))).mono
+      fun p hp ↦ by omega
+  obtain ⟨y, hy, hyU⟩ := exists_lift_eventually_mem_of_tendsto_atTop hr
+    (levelSpecialization Φ hΦ hΦs a) (fun n _ ↦ U n) (fun _ ↦ hU.antitone) _
+    (fun p ↦ hπ.surjective (χ (coord p.1 p.2) : Û)) fun n ↦ hχ₀.eventually (himage n)
+  exact ⟨fun p ↦ ⟨y p, (Subalgebra.mem_comap _ _ _).2 (by rw [hy]; exact (χ _).property)⟩,
+    tendsto_subtype_rng.2 (hU.tendsto_right_iff.2 fun n _ ↦ hyU n), hy⟩
 
 -- Over a field the two freeness conditions are found by instance search.
 variable [Module.Free R L] [∀ n : ℕ, Module.Free R (orderSubmodule R L n)]

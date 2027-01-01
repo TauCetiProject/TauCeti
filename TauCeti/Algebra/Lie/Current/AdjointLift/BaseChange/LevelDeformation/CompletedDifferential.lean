@@ -35,8 +35,8 @@ converges, in the completed enveloping algebra over `S`, and that for such loops
 `g ∘ (S ⊗ D_ξ) ∘ g⁻¹ = S ⊗ D_ξ + ad (b (g, ξ))` and `b (g g', ξ) = b (g, ξ) + g · b (g', ξ)`.
 
 No assumption is made on the central value or on the differential. At an exact differential `dz` the
-element `b (g, dz)` is the divided change `(g w - w) / ℏ mod ℏ` of a single lift `w` of `χ z`, the
-ordered substitution of the `x (i,j)` in `z`. For loops over `R` the elements `b (g, ξ)` are the
+element `b (g, dz)` is the divided difference `(g w - w) / ℏ mod ℏ` of a single lift `w` of `χ z`,
+the ordered substitution of the `x (i,j)` in `z`. For loops over `R` the elements `b (g, ξ)` are the
 extensions `1 ⊗ b (g, ξ)` of those of
 `TauCeti.CurrentAlgebra.MaurerCartanAction.completedCorrection`.
 
@@ -122,11 +122,11 @@ variable [Module.Free R (Module.Dual R (Bialgebra.CotangentSpace R H))]
   [∀ n : ℕ, Module.Free R (orderSubmodule R (Module.Dual R (Bialgebra.CotangentSpace R H)) n)]
 
 include hx in
-private theorem tendsto_baseChangeLoopDividedChange
+private theorem tendsto_baseChangeLoopDividedDifference
     (h : ∀ p, (x p : A) ∈ baseChangeLoopFixedLift S hΦ hΦs a g) :
-    Tendsto (fun p ↦ E (baseChangeLoopDividedChange S hΦ hΦs a g ⟨x p, h p⟩))
+    Tendsto (fun p ↦ E (baseChangeLoopDividedDifference S hΦ hΦs a g ⟨x p, h p⟩))
       (comap Prod.snd atBot) (𝓝 0) :=
-  ((continuous_completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange (S := S) (hΦ := hΦ)
+  ((continuous_completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference (S := S) (hΦ := hΦ)
     (hΦs := hΦs) (a := a) (g := g)).tendsto' 0 0
       ((congrArg E (LinearMap.map_zero _)).trans (map_zero E))).comp
       (tendsto_subtype_rng.2 ((continuous_subtypeVal.tendsto'
@@ -148,7 +148,8 @@ def baseChangeLoopCompletedCorrection
       ((Subalgebra.center R Û).val.comp χ) : LaurentCoordinateAlgebra ι R →+* S ⊗[R] Û)]
         S ⊗[R] Û :=
   baseChangeCenterLift S hχ
-    (tendsto_baseChangeLoopDividedChange hx (mem_baseChangeLoopFixedLift_of_map_eq_coord hxχ hg))
+    (tendsto_baseChangeLoopDividedDifference hx
+      (mem_baseChangeLoopFixedLift_of_map_eq_coord hxχ hg))
 
 -- The local notations refer to section variables, so they cannot be used in `variable`.
 variable (hg : ∀ y, baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g
@@ -158,7 +159,7 @@ variable (hg : ∀ y, baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g
 `S`. -/
 theorem hasSum_baseChangeLoopCompletedCorrection (ξ : CompletedDifferential ι R) :
     HasSum (fun p ↦ E (1 ⊗ₜ (χ (CompletedDifferential.coeff p ξ) : Û) *
-        baseChangeLoopDividedChange S hΦ hΦs a g
+        baseChangeLoopDividedDifference S hΦ hΦs a g
           ⟨x p, mem_baseChangeLoopFixedLift.2 (by rw [hxχ, hg])⟩))
       (E (baseChangeLoopCompletedCorrection S hχ hx hxχ hg ξ)) :=
   hasSum_baseChangeCenterLift S hχ _ ξ
@@ -168,7 +169,7 @@ enveloping algebra over `S` is the sum of the series. -/
 theorem baseChangeLoopCompletedCorrection_eq_of_hasSum {ξ : CompletedDifferential ι R}
     {z : S ⊗[R] Û}
     (hz : HasSum (fun p ↦ E (1 ⊗ₜ (χ (CompletedDifferential.coeff p ξ) : Û) *
-        baseChangeLoopDividedChange S hΦ hΦs a g
+        baseChangeLoopDividedDifference S hΦ hΦs a g
           ⟨x p, mem_baseChangeLoopFixedLift.2 (by rw [hxχ, hg])⟩)) (E z)) :
     baseChangeLoopCompletedCorrection S hχ hx hxχ hg ξ = z :=
   baseChangeCenterLift_eq_of_hasSum hχ _ hz
@@ -179,11 +180,11 @@ theorem continuous_completedEnvelopingBaseChangeHom_baseChangeLoopCompletedCorre
     Continuous fun ξ ↦ E (baseChangeLoopCompletedCorrection S hχ hx hxχ hg ξ) :=
   continuous_completedEnvelopingBaseChangeHom_baseChangeCenterLift S hχ _
 
-/-- The correction of `dq_(i,j)` is the divided change of the lift `x (i,j)`. -/
+/-- The correction of `dq_(i,j)` is the divided difference of the lift `x (i,j)`. -/
 @[simp]
 theorem baseChangeLoopCompletedCorrection_d_coord (i : ι) (j : ℤ) :
     baseChangeLoopCompletedCorrection S hχ hx hxχ hg (d ι R (coord i j)) =
-      baseChangeLoopDividedChange S hΦ hΦs a g
+      baseChangeLoopDividedDifference S hΦ hΦs a g
         ⟨x (i, j), mem_baseChangeLoopFixedLift.2 (by rw [hxχ, hg])⟩ :=
   baseChangeCenterLift_d_coord S hχ _ i j
 
@@ -191,7 +192,7 @@ theorem baseChangeLoopCompletedCorrection_d_coord (i : ι) (j : ℤ) :
 `x (i,j)` in `z`, which is a lift of `χ z`, the correction `b (g, dz)` is `(g w - w) / ℏ mod ℏ`. -/
 theorem baseChangeLoopCompletedCorrection_d [LinearOrder ι] (z : LaurentCoordinateAlgebra ι R) :
     baseChangeLoopCompletedCorrection S hχ hx hxχ hg (d ι R z) =
-      baseChangeLoopDividedChange S hΦ hΦs a g
+      baseChangeLoopDividedDifference S hΦ hΦs a g
         ⟨orderedLift (fun p ↦ (x p : A))
             ((continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp hx) z,
           mem_baseChangeLoopFixedLift.2 <| by
@@ -221,8 +222,8 @@ theorem baseChangeLoopCompletedCorrection_d [LinearOrder ι] (z : LaurentCoordin
     (hE.continuous_iff.2
       (continuous_completedEnvelopingBaseChangeHom_baseChangeLoopCompletedCorrection ..))
     (hE.continuous_iff.2
-      continuous_completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange)
-    baseChangeLoopDividedChange_apply_one
+      continuous_completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference)
+    baseChangeLoopDividedDifference_apply_one
     (((Algebra.TensorProduct.includeRight : Û →ₐ[R] S ⊗[R] Û).comp π).comp
       (baseChangeLoopFixedLift S hΦ hΦs a g).val :
         baseChangeLoopFixedLift S hΦ hΦs a g →* S ⊗[R] Û)
@@ -235,7 +236,7 @@ theorem baseChangeLoopCompletedCorrection_d [LinearOrder ι] (z : LaurentCoordin
         (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a) χ hχ hx hxχ z, hg]) z
   · rw [RingHom.coe_coe, AlgHom.commutes, smul_eq_mul, ← Algebra.smul_def]
   · rw [hτ, hσ] at hv
-    rw [baseChangeLoopDividedChange_apply_mul, hv, hσ, hσ, smul_eq_mul, smul_eq_mul,
+    rw [baseChangeLoopDividedDifference_apply_mul, hv, hσ, hσ, smul_eq_mul, smul_eq_mul,
       Subalgebra.mem_center_iff.1
         (Algebra.TensorProduct.tmul_mem_center (one_mem _) (χ f).property)]
     simp only [hxχ]
@@ -258,7 +259,7 @@ theorem baseChangeLoopCompletedCorrection_eq_add
   rw [map_add, map_sub, completedEnvelopingBaseChangeHom_baseChangeLoopCompletedEnvelopingAut]
   refine ((hasSum_baseChangeLoopCompletedCorrection hχ hx hxχ hg ξ).add (h₂.sub h₁)).congr_fun
     fun p ↦ ?_
-  have hp := baseChangeLoopDividedChange_eq_add_of_eq_add_mul (S := S) (hΦ := hΦ) (hΦs := hΦs)
+  have hp := baseChangeLoopDividedDifference_eq_add_of_eq_add_mul (S := S) (hΦ := hΦ) (hΦs := hΦs)
     (a := a) (g := g) (e := e p)
     (x := ⟨x p, mem_baseChangeLoopFixedLift_of_map_eq_coord hxχ hg p⟩)
     (y := ⟨y p, mem_baseChangeLoopFixedLift_of_map_eq_coord hyχ hg p⟩) (he p)
@@ -302,7 +303,7 @@ theorem baseChangeLoopCompletedCorrection_adjointFormStabilizerMap
   refine baseChangeLoopCompletedCorrection_eq_of_hasSum hχ hx hxχ _ <|
     (hasSum_completedEnvelopingBaseChangeHom_tmul S 1
       (AlgHom.hasSum_completedDividedDifference _ _ _ _ _ _ χ hχ _ _ ξ)).congr_fun fun p ↦ ?_
-  rw [baseChangeLoopDividedChange_adjointFormStabilizerMap (by rw [hxχ, hg]),
+  rw [baseChangeLoopDividedDifference_adjointFormStabilizerMap (by rw [hxχ, hg]),
     Algebra.TensorProduct.tmul_mul_tmul, one_mul]
 
 variable {P : PoissonBracket R (LaurentCoordinateAlgebra ι R)}

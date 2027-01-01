@@ -23,7 +23,7 @@ deformation `A_ℏ(S)` of the completed enveloping algebra over `S`. The element
 `A_ℏ(S)`.
 
 If `g` fixes `1 ⊗ π x` for the specialization `π x` of `x` in `Û`, then `g x - x` is divisible by
-`ℏ` in `A_ℏ(S)`. This file defines the divided change
+`ℏ` in `A_ℏ(S)`. This file defines the divided difference
 
 `b(g) = (g x - x) / ℏ mod ℏ`
 
@@ -33,14 +33,14 @@ satisfy
 
 `g ∘ (S ⊗ δ) ∘ g⁻¹ = S ⊗ δ + ad (b(g))` and `b(g g') = b(g) + g · b(g')`.
 
-For loops over `R` the divided change is `1 ⊗ b(g)`, for the divided change `b(g)` in `Û`.
+For loops over `R` it is `1 ⊗ b(g)`, for the divided difference `b(g)` in `Û`.
 
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.baseChangeLoopFixedLift`: the subalgebra of the `x` in `A_ℏ` with
   `g · (1 ⊗ π x) = 1 ⊗ π x`.
-* `TauCeti.CurrentAlgebra.baseChangeLoopDividedChange`: the linear map `x ↦ (g x - x) / ℏ mod ℏ` on
-  this subalgebra.
+* `TauCeti.CurrentAlgebra.baseChangeLoopDividedDifference`: the linear map
+  `x ↦ (g x - x) / ℏ mod ℏ` on this subalgebra.
 
 ## Main results
 
@@ -48,13 +48,13 @@ For loops over `R` the divided change is `1 ⊗ b(g)`, for the divided change `b
   comparison `S ⊗[R] A_ℏ → A_ℏ(S)` commutes with the loops over `R`.
 * `TauCeti.CurrentAlgebra.exists_levelParameter_mul_eq_levelDeformationAut_sub`: the equation
   `ℏ q = g x - x` has a solution `q` in `A_ℏ(S)`.
-* `TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange`: the divided
-  change is computed by every solution `q` of `ℏ q = g x - x`.
-* `TauCeti.CurrentAlgebra.baseChangeLoopDividedChange_apply_mul`: the Leibniz rule.
-* `TauCeti.CurrentAlgebra.baseChangeLoopDividedChange_eq_add_of_eq_add_mul`: the change of lift.
-* `TauCeti.CurrentAlgebra.baseChangeLoopDividedChange_mul`: the cocycle law for two loops.
-* `TauCeti.CurrentAlgebra.baseChangeLoopDividedChange_adjointFormStabilizerMap`: the divided change
-  under a loop over `R`.
+* `TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference`: the
+  divided difference is computed by every solution `q` of `ℏ q = g x - x`.
+* `TauCeti.CurrentAlgebra.baseChangeLoopDividedDifference_apply_mul`: the Leibniz rule.
+* `TauCeti.CurrentAlgebra.baseChangeLoopDividedDifference_eq_add_of_eq_add_mul`: the change of lift.
+* `TauCeti.CurrentAlgebra.baseChangeLoopDividedDifference_mul`: the cocycle law for two loops.
+* `TauCeti.CurrentAlgebra.baseChangeLoopDividedDifference_adjointFormStabilizerMap`: the divided
+  difference under a loop over `R`.
 * `TauCeti.CurrentAlgebra.isInnerCorrection_baseChange_levelDividedDerivation`: the conjugation
   formula and the product law.
 
@@ -116,7 +116,7 @@ theorem levelDeformationBaseChangeHom_tmul_loopMaurerCartanAction
 
 end Deformation
 
-/-! ### The divided change under a loop with coefficients in `S` -/
+/-! ### The divided difference under a loop with coefficients in `S` -/
 
 section Free
 
@@ -184,10 +184,10 @@ theorem exists_levelParameter_mul_eq_levelDeformationAut_sub
     (levelDeformationBaseChangeHom_mem_equalizer x)
 
 variable (S hΦ hΦs a g) in
-/-- **The divided change of a lift under a loop with coefficients in `S`**: the linear map
+/-- **The divided difference of a lift under a loop with coefficients in `S`**: the linear map
 `x ↦ (g x - x) / ℏ mod ℏ`, with values in `S ⊗[R] Û`, on the elements `x` of `A_ℏ` with
 specialization fixed by `g`. Here `g` acts on the image of `x` in the deformation over `S`. -/
-def baseChangeLoopDividedChange : baseChangeLoopFixedLift S hΦ hΦs a g →ₗ[R] S ⊗[R] Û where
+def baseChangeLoopDividedDifference : baseChangeLoopFixedLift S hΦ hΦs a g →ₗ[R] S ⊗[R] Û where
   toFun x := (completedEnvelopingBaseChangeEquiv S Φ hΦ hΦs a).symm
     (levelDividedDifference (ρS g).toAlgHom ⟨_, levelDeformationBaseChangeHom_mem_equalizer x⟩)
   map_add' x y := by
@@ -201,47 +201,48 @@ def baseChangeLoopDividedChange : baseChangeLoopFixedLift S hΦ hΦs a g →ₗ[
     simp only [Subalgebra.coe_smul, TensorProduct.tmul_smul]
     rw [← algebraMap_smul S r ((1 : S) ⊗ₜ[R] (x : A)), map_smul]
 
-/-- The divided change is the divided difference of the image of `x` in the deformation over `S`,
-under the comparison with the completed enveloping algebra over `S`. -/
-theorem completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference
+/-- The image of the divided difference in the completed enveloping algebra over `S` is
+`TauCeti.CurrentAlgebra.levelDividedDifference` at the image of `x` in the deformation over `S`. -/
+theorem completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_levelDividedDifference
     (x : baseChangeLoopFixedLift S hΦ hΦs a g) :
-    E (baseChangeLoopDividedChange S hΦ hΦs a g x) = levelDividedDifference (ρS g).toAlgHom
+    E (baseChangeLoopDividedDifference S hΦ hΦs a g x) = levelDividedDifference (ρS g).toAlgHom
       ⟨_, levelDeformationBaseChangeHom_mem_equalizer x⟩ :=
   (completedEnvelopingBaseChangeEquiv_apply ..).symm.trans (AlgEquiv.apply_symm_apply _ _)
 
-/-- **The divided change is computed by any solution** `q` of `ℏ q = g x - x` in the deformation
+/-- **The divided difference is computed by any solution** `q` of `ℏ q = g x - x` in the deformation
 over `S`: its image in the completed enveloping algebra over `S` is the specialization of `q`. -/
-theorem completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange
+theorem completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference
     {x : baseChangeLoopFixedLift S hΦ hΦs a g} {q : LevelDeformation ΦS hΦS hΦsS aS}
     (hq : ℏS * q = ρS g (Eℏ (1 ⊗ₜ (x : A))) - Eℏ (1 ⊗ₜ (x : A))) :
-    E (baseChangeLoopDividedChange S hΦ hΦs a g x) = πS q :=
-  (completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference x).trans
-    (AlgHom.dividedDifference_eq_of_mul_eq _ _ _ _ hq)
+    E (baseChangeLoopDividedDifference S hΦ hΦs a g x) = πS q :=
+  (completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_levelDividedDifference
+    x).trans (AlgHom.dividedDifference_eq_of_mul_eq _ _ _ _ hq)
 
-/-- The divided change is continuous, as a map to the completed enveloping algebra over `S`. -/
-theorem continuous_completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange :
-    Continuous fun x ↦ E (baseChangeLoopDividedChange S hΦ hΦs a g x) := by
-  simp only [completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference]
+/-- The divided difference is continuous, as a map to the completed enveloping algebra over `S`. -/
+theorem continuous_completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference :
+    Continuous fun x ↦ E (baseChangeLoopDividedDifference S hΦ hΦs a g x) := by
+  simp only [
+    completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_levelDividedDifference]
   exact (continuous_levelDividedDifference
     (MaurerCartanAction.continuous_levelDeformationAut _ _ _ _ g)).comp
       (((continuous_levelDeformationBaseChangeHom_tmul S Φ hΦ hΦs a 1).comp
         continuous_subtypeVal).subtype_mk _)
 
-/-- The divided change vanishes at `1`. -/
+/-- The divided difference vanishes at `1`. -/
 @[simp]
-theorem baseChangeLoopDividedChange_apply_one :
-    baseChangeLoopDividedChange S hΦ hΦs a g 1 = 0 := by
+theorem baseChangeLoopDividedDifference_apply_one :
+    baseChangeLoopDividedDifference S hΦ hΦs a g 1 = 0 := by
   apply (completedEnvelopingBaseChangeHom_bijective S Φ hΦ hΦs a).1
   rw [map_zero,
-    completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference]
+    completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_levelDividedDifference]
   refine AlgHom.dividedDifference_eq_zero _ _ _ _ ?_
   simp only [OneMemClass.coe_one, ← Algebra.TensorProduct.one_def, map_one]
 
-/-- **The Leibniz rule** for the divided change. -/
-theorem baseChangeLoopDividedChange_apply_mul (x y : baseChangeLoopFixedLift S hΦ hΦs a g) :
-    baseChangeLoopDividedChange S hΦ hΦs a g (x * y) =
-      1 ⊗ₜ π x * baseChangeLoopDividedChange S hΦ hΦs a g y +
-        baseChangeLoopDividedChange S hΦ hΦs a g x * 1 ⊗ₜ π y := by
+/-- **The Leibniz rule** for the divided difference. -/
+theorem baseChangeLoopDividedDifference_apply_mul (x y : baseChangeLoopFixedLift S hΦ hΦs a g) :
+    baseChangeLoopDividedDifference S hΦ hΦs a g (x * y) =
+      1 ⊗ₜ π x * baseChangeLoopDividedDifference S hΦ hΦs a g y +
+        baseChangeLoopDividedDifference S hΦ hΦs a g x * 1 ⊗ₜ π y := by
   apply (completedEnvelopingBaseChangeHom_bijective S Φ hΦ hΦs a).1
   have hxy : (⟨_, levelDeformationBaseChangeHom_mem_equalizer (x * y)⟩ :
       AlgHom.equalizer ((πS).comp (ρS g).toAlgHom) πS) =
@@ -251,20 +252,20 @@ theorem baseChangeLoopDividedChange_apply_mul (x y : baseChangeLoopFixedLift S h
     exact congrArg Eℏ (by
       rw [Subalgebra.coe_mul, Algebra.TensorProduct.tmul_mul_tmul, one_mul])
   rw [map_add E, map_mul E, map_mul E,
-    completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference, hxy,
+    completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_levelDividedDifference, hxy,
     AlgHom.dividedDifference_mul _ _ _ _ (levelParameter_mem_center ΦS hΦS hΦsS aS),
-    ← completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference,
-    ← completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference,
+    ← completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_levelDividedDifference,
+    ← completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_levelDividedDifference,
     levelSpecialization_levelDeformationBaseChangeHom_tmul,
     levelSpecialization_levelDeformationBaseChangeHom_tmul]
 
 /-- **Change of lift.** Replacing `x` by the lift `x + ℏ e` of the same element adds
-`g · (1 ⊗ π e) - 1 ⊗ π e` to the divided change. -/
-theorem baseChangeLoopDividedChange_eq_add_of_eq_add_mul
+`g · (1 ⊗ π e) - 1 ⊗ π e` to the divided difference. -/
+theorem baseChangeLoopDividedDifference_eq_add_of_eq_add_mul
     {x y : baseChangeLoopFixedLift S hΦ hΦs a g} {e : A}
     (hxy : (y : A) = x + levelParameter Φ hΦ hΦs a * e) :
-    baseChangeLoopDividedChange S hΦ hΦs a g y =
-      baseChangeLoopDividedChange S hΦ hΦs a g x +
+    baseChangeLoopDividedDifference S hΦ hΦs a g y =
+      baseChangeLoopDividedDifference S hΦ hΦs a g x +
         (baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g (1 ⊗ₜ π e) - 1 ⊗ₜ π e) := by
   apply (completedEnvelopingBaseChangeHom_bijective S Φ hΦ hΦs a).1
   have h : Eℏ (1 ⊗ₜ (y : A)) = Eℏ (1 ⊗ₜ (x : A)) + ℏS * Eℏ (1 ⊗ₜ e) := by
@@ -272,35 +273,35 @@ theorem baseChangeLoopDividedChange_eq_add_of_eq_add_mul
       ← levelDeformationBaseChangeHom_one_tmul_levelParameter S Φ hΦ hΦs a, ← map_mul,
       Algebra.TensorProduct.tmul_mul_tmul, one_mul]
   rw [map_add, map_sub, completedEnvelopingBaseChangeHom_baseChangeLoopCompletedEnvelopingAut,
-    completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference,
-    completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference,
+    completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_levelDividedDifference,
+    completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_levelDividedDifference,
     AlgHom.dividedDifference_eq_add_of_eq_add_mul _ _ _ _
       (MaurerCartanAction.levelDeformationAut_levelParameter _ _ _ _ g)
       (x := ⟨_, levelDeformationBaseChangeHom_mem_equalizer x⟩) h,
     AlgEquiv.toAlgHom_apply, MaurerCartanAction.levelSpecialization_levelDeformationAut,
     levelSpecialization_levelDeformationBaseChangeHom_tmul]
 
-/-- The divided change under the identity loop vanishes. -/
+/-- The divided difference under the identity loop vanishes. -/
 @[simp]
-theorem baseChangeLoopDividedChange_one : baseChangeLoopDividedChange S hΦ hΦs a 1 = 0 := by
+theorem baseChangeLoopDividedDifference_one : baseChangeLoopDividedDifference S hΦ hΦs a 1 = 0 := by
   refine LinearMap.ext fun x ↦ (completedEnvelopingBaseChangeHom_bijective S Φ hΦ hΦs a).1 ?_
-  rw [completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference,
+  rw [completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_levelDividedDifference,
     LinearMap.zero_apply, map_zero]
   refine AlgHom.dividedDifference_eq_zero _ _ _ _ ?_
   simp only [map_one, AlgEquiv.toAlgHom_apply, AlgEquiv.one_apply]
 
 /-- **The cocycle law**: if the specialization of `x` is fixed by the loops `g` and `g'`, then the
-divided changes of `x` satisfy `b (g g') = b g + g · b g'`. The specialization of `x` need not be
-central. -/
-theorem baseChangeLoopDividedChange_mul {g' : Derivation.adjointFormStabilizer S⸨X⸩ Φ} {x : A}
+divided differences of `x` satisfy `b (g g') = b g + g · b g'`. The specialization of `x` need not
+be central. -/
+theorem baseChangeLoopDividedDifference_mul {g' : Derivation.adjointFormStabilizer S⸨X⸩ Φ} {x : A}
     (hx : x ∈ baseChangeLoopFixedLift S hΦ hΦs a g)
     (hx' : x ∈ baseChangeLoopFixedLift S hΦ hΦs a g') :
-    baseChangeLoopDividedChange S hΦ hΦs a (g * g') ⟨x, mem_baseChangeLoopFixedLift.2 <| by
+    baseChangeLoopDividedDifference S hΦ hΦs a (g * g') ⟨x, mem_baseChangeLoopFixedLift.2 <| by
         rw [map_mul, AlgEquiv.mul_apply, mem_baseChangeLoopFixedLift.1 hx',
           mem_baseChangeLoopFixedLift.1 hx]⟩ =
-      baseChangeLoopDividedChange S hΦ hΦs a g ⟨x, hx⟩ +
+      baseChangeLoopDividedDifference S hΦ hΦs a g ⟨x, hx⟩ +
         baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g
-          (baseChangeLoopDividedChange S hΦ hΦs a g' ⟨x, hx'⟩) := by
+          (baseChangeLoopDividedDifference S hΦ hΦs a g' ⟨x, hx'⟩) := by
   have hcomp : (ρS (g * g')).toAlgHom = (ρS g).toAlgHom.comp (ρS g').toAlgHom :=
     AlgHom.ext fun y ↦ by
       rw [map_mul, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply,
@@ -321,17 +322,17 @@ theorem baseChangeLoopDividedChange_mul {g' : Derivation.adjointFormStabilizer S
       (MaurerCartanAction.levelSpecialization_levelDeformationAut _ _ _ _ g) _ _
   apply (completedEnvelopingBaseChangeHom_bijective S Φ hΦ hΦs a).1
   rw [map_add, completedEnvelopingBaseChangeHom_baseChangeLoopCompletedEnvelopingAut,
-    completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference,
-    completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference,
-    completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference]
+    completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_levelDividedDifference,
+    completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_levelDividedDifference,
+    completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_levelDividedDifference]
   exact key _ hcomp _
 
-/-- **The divided change under a loop over `R`** is the extension `1 ⊗ b` of the divided difference
-`b = (g x - x) / ℏ mod ℏ` over `R`. -/
-theorem baseChangeLoopDividedChange_adjointFormStabilizerMap
+/-- **The divided difference under a loop over `R`** is the extension `1 ⊗ b` of the divided
+difference `b = (g x - x) / ℏ mod ℏ` over `R`. -/
+theorem baseChangeLoopDividedDifference_adjointFormStabilizerMap
     {g : Derivation.adjointFormStabilizer R⸨X⸩ Φ} {x : A}
     (hx : (loopMaurerCartanAction R H Φ).completedEnvelopingAut hΦ hΦs a g (π x) = π x) :
-    baseChangeLoopDividedChange S hΦ hΦs a
+    baseChangeLoopDividedDifference S hΦ hΦs a
         (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom (Algebra.ofId R S)) g)
         ⟨x, mem_baseChangeLoopFixedLift.2 <| by
           rw [baseChangeLoopCompletedEnvelopingAut_adjointFormStabilizerMap_tmul, hx]⟩ =
@@ -342,7 +343,7 @@ theorem baseChangeLoopDividedChange_adjointFormStabilizerMap
     (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a)
     (MaurerCartanAction.mem_equalizer_levelDeformationAut_iff.2 hx)
   apply (completedEnvelopingBaseChangeHom_bijective S Φ hΦ hΦs a).1
-  rw [completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange (q := Eℏ (1 ⊗ₜ q)),
+  rw [completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference (q := Eℏ (1 ⊗ₜ q)),
     AlgHom.dividedDifference_eq_of_mul_eq _ _ _ _ hq,
     levelSpecialization_levelDeformationBaseChangeHom_tmul]
   rw [← levelDeformationBaseChangeHom_tmul_loopMaurerCartanAction,
@@ -350,10 +351,10 @@ theorem baseChangeLoopDividedChange_adjointFormStabilizerMap
     Algebra.TensorProduct.tmul_mul_tmul, one_mul, hq, TensorProduct.tmul_sub,
     AlgEquiv.toAlgHom_apply]
 
-/-- **The divided change of a lift of a central element corrects the divided commutator.** Let a
+/-- **The divided difference of a lift of a central element corrects the divided commutator.** Let a
 monoid `M` act through loops with coefficients in `S` which fix `1 ⊗ z`, for a central element `z`
 of `Û`, and let `x` in `A_ℏ` be a lift of `z`, with the derivation `δ = [x, -] / ℏ mod ℏ` of `Û`.
-Then the divided changes `b g = (g x - x) / ℏ mod ℏ` satisfy
+Then the divided differences `b g = (g x - x) / ℏ mod ℏ` satisfy
 `g ∘ (S ⊗ δ) ∘ g⁻¹ = S ⊗ δ + ad (b g)` and `b (g g') = b g + g · b g'`. -/
 theorem isInnerCorrection_baseChange_levelDividedDerivation {M : Type*} [Monoid M]
     (f : M →* Derivation.adjointFormStabilizer S⸨X⸩ Φ)
@@ -362,7 +363,7 @@ theorem isInnerCorrection_baseChange_levelDividedDerivation {M : Type*} [Monoid 
     derivationLieAlgebra.IsInnerCorrection
       ((baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a).comp f)
       (derivationLieAlgebra.baseChange S (levelDividedDerivation Φ hΦ hΦs a x))
-      fun g ↦ baseChangeLoopDividedChange S hΦ hΦs a (f g) ⟨x, hx g⟩ := by
+      fun g ↦ baseChangeLoopDividedDifference S hΦ hΦs a (f g) ⟨x, hx g⟩ := by
   have hfix (g : M) := MaurerCartanAction.mem_equalizer_levelDeformationAut_iff.1
     (levelDeformationBaseChangeHom_mem_equalizer (S := S) (hΦ := hΦ) (hΦs := hΦs) (a := a)
       (g := f g) ⟨x, hx g⟩)
@@ -374,7 +375,7 @@ theorem isInnerCorrection_baseChange_levelDividedDerivation {M : Type*} [Monoid 
       (completedEnvelopingBaseChangeEquiv S Φ hΦ hΦs a).toRingEquiv (fun g z ↦ ?_) (fun z ↦ ?_)
     using 2 with g
   · rw [RingEquiv.eq_symm_apply, AlgEquiv.coe_toRingEquiv, completedEnvelopingBaseChangeEquiv_apply,
-      completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference]
+      completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_levelDividedDifference]
   · simp [completedEnvelopingBaseChangeEquiv_apply,
       completedEnvelopingBaseChangeHom_baseChangeLoopCompletedEnvelopingAut]
   · simpa only [AlgEquiv.coe_toRingEquiv, completedEnvelopingBaseChangeEquiv_apply] using
