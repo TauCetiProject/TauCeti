@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.AEZeroOff
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 import TauCeti.Analysis.Sobolev.Wkp.Nonseparable
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
@@ -32,7 +33,10 @@ at the exponent `∞`, where the norm of `W^{k,∞}(V)` restricts to a `Cᵏ` no
 * If `M` is nonempty of positive dimension and the fibres of `V` are not zero, then it is a proper
   subspace, so neither the `Cᵏ` sections nor the smooth ones are dense in `W^{k,∞}(V)`
   (`TauCeti.SobolevSection.not_denseRange_ofContMDiffSection_top`,
-  `TauCeti.SobolevSection.not_denseRange_ofContMDiffSection_comp_ofLE_top`).
+  `TauCeti.SobolevSection.not_denseRange_ofContMDiffSection_comp_ofLE_top`). For the `Cᵏ` sections
+  this only needs extension by zero from a single chart
+  (`TauCeti.SobolevSection.not_denseRange_ofContMDiffSection_top_of_hasExtensionByZero`), so it
+  also covers `Cⁿ` bundles over surfaces at orders `k ≤ n`.
 
 So the completion of the smooth sections in the `W^{k,∞}` norm is the Banach space of `Cᵏ` sections,
 which is smaller than the space `W^{k,∞}(V)` defined by weak derivatives.
@@ -54,9 +58,11 @@ is obtained by extending by zero, from one chart, a function in `W^{k,∞}` whos
   `Cᵏ` topology, are closed embedded in `W^{k,∞}(V)`.
 * `TauCeti.SobolevSection.closure_range_ofContMDiffSection_comp_ofLE_top`: the closure of the smooth
   sections in `W^{k,∞}(V)` consists of the `Cᵏ` sections.
-* `TauCeti.SobolevSection.range_ofContMDiffSection_top_ne_univ`: some element of `W^{k,∞}(V)` is not
+* `TauCeti.SobolevSection.range_ofContMDiffSection_top_ne_univ_of_hasExtensionByZero`,
+  `TauCeti.SobolevSection.range_ofContMDiffSection_top_ne_univ`: some element of `W^{k,∞}(V)` is not
   the class of a `Cᵏ` section.
-* `TauCeti.SobolevSection.not_denseRange_ofContMDiffSection_top`,
+* `TauCeti.SobolevSection.not_denseRange_ofContMDiffSection_top_of_hasExtensionByZero`,
+  `TauCeti.SobolevSection.not_denseRange_ofContMDiffSection_top`,
   `TauCeti.SobolevSection.not_denseRange_ofContMDiffSection_comp_ofLE_top`: the `Cᵏ` sections and
   the smooth sections are not dense in `W^{k,∞}(V)`.
 
@@ -124,6 +130,38 @@ theorem isClosedEmbedding_ofContMDiffSection_top {κ : Type*} (e : κ → Trivia
   exact ⟨hL ▸ IsEmbedding.subtypeVal.comp L.toHomeomorph.isEmbedding,
     isClosed_range_ofContMDiffSection_top A μ k⟩
 
+/-- **Not every element of `W^{k,∞}(V)` is a `Cᵏ` section**, if `W^{k,∞}(V)` admits extension by
+zero from a single chart, `M` is nonempty of positive dimension and the fibres of `V` are not
+zero. -/
+theorem range_ofContMDiffSection_top_ne_univ_of_hasExtensionByZero [Nonempty M] [Nontrivial E]
+    [Nontrivial F] (h : HasExtensionByZero A μ ∞ k) :
+    range (ofContMDiffSection A μ ∞ k) ≠ univ := by
+  obtain ⟨x⟩ := ‹Nonempty M›
+  obtain ⟨i, hi⟩ := A.exists_mem_dom x
+  obtain ⟨r, hr, hri⟩ := Metric.isOpen_iff.1 (A.image i).isOpen _ (A.mem_image.2 ⟨x, hi, rfl⟩)
+  -- A function `v` on the chart image with no `Cᵏ` representative, vanishing off a small ball.
+  have hsub := closedBall_subset_ball (x := A.chart i x) (half_lt_self hr)
+  obtain ⟨v, hv0, hv⟩ := Wkp.exists_forall_contDiffOn_not_value_ae_eq_top (mu := μ) (half_pos hr)
+    (ball_subset_closedBall.trans (hsub.trans hri)) k
+  -- Multiplied by a nonzero vector `b` of the model fibre, it extends by zero.
+  obtain ⟨b, hb⟩ := exists_ne (0 : F)
+  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hb
+  obtain ⟨_, _, hC⟩ := exists_forall_norm_le_and_chartValueL_ae_eq_value h isClosed_closedBall
+    (hsub.trans hri) b
+  obtain ⟨w, -, hw⟩ := hC v (hv0.mono fun y hy hyb ↦ hy fun hyc ↦ hyb (ball_subset_closedBall hyc))
+  refine (ne_univ_iff_exists_notMem _).2 ⟨w, ?_⟩
+  rintro ⟨s, rfl⟩
+  refine hv _ (ℓ.contDiff.comp_contDiffOn (A.contDiffOn_coord_image s.contMDiff i)) ?_
+  filter_upwards [hw, chartValueL_ofContMDiffSection_ae A μ ∞ k s i] with y h₁ h₂
+  rw [Function.comp_apply, ← h₂, h₁, map_smul, hℓ, smul_eq_mul, mul_one]
+
+/-- **The `Cᵏ` sections are not dense in `W^{k,∞}(V)`**, if `W^{k,∞}(V)` admits extension by zero
+from a single chart, `M` is nonempty of positive dimension and the fibres of `V` are not zero. -/
+theorem not_denseRange_ofContMDiffSection_top_of_hasExtensionByZero [Nonempty M] [Nontrivial E]
+    [Nontrivial F] (h : HasExtensionByZero A μ ∞ k) : ¬ DenseRange (ofContMDiffSection A μ ∞ k) :=
+  fun hd ↦ range_ofContMDiffSection_top_ne_univ_of_hasExtensionByZero A μ k h <|
+    (isClosed_range_ofContMDiffSection_top A μ k).closure_eq.symm.trans hd.closure_range
+
 end FiniteOrder
 
 variable [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] [T2Space M]
@@ -155,32 +193,16 @@ variable [Nonempty M] [Nontrivial E] [Nontrivial F]
 
 /-- **Not every element of `W^{k,∞}(V)` is a `Cᵏ` section**, if `M` is nonempty of positive
 dimension and the fibres of `V` are not zero. -/
-theorem range_ofContMDiffSection_top_ne_univ : range (ofContMDiffSection A μ ∞ k) ≠ univ := by
-  obtain ⟨x⟩ := ‹Nonempty M›
-  obtain ⟨i, hi⟩ := A.exists_mem_dom x
-  obtain ⟨r, hr, hri⟩ := Metric.isOpen_iff.1 (A.image i).isOpen _ (A.mem_image.2 ⟨x, hi, rfl⟩)
-  -- A function `v` on the chart image with no `Cᵏ` representative, vanishing off a small ball.
-  have hsub := closedBall_subset_ball (x := A.chart i x) (half_lt_self hr)
-  obtain ⟨v, hv0, hv⟩ := Wkp.exists_forall_contDiffOn_not_value_ae_eq_top (mu := μ) (half_pos hr)
-    (ball_subset_closedBall.trans (hsub.trans hri)) k
-  -- Multiplied by a nonzero vector `b` of the model fibre, it extends by zero.
-  obtain ⟨b, hb⟩ := exists_ne (0 : F)
-  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hb
-  obtain ⟨_, _, hC⟩ := exists_forall_norm_le_and_chartValueL_ae_eq_value
-    (hasExtensionByZero (A := A) (μ := μ) (p := ∞) (k := k)) isClosed_closedBall (hsub.trans hri) b
-  obtain ⟨w, -, hw⟩ := hC v (hv0.mono fun y hy hyb ↦ hy fun h ↦ hyb (ball_subset_closedBall h))
-  refine (ne_univ_iff_exists_notMem _).2 ⟨w, ?_⟩
-  rintro ⟨s, rfl⟩
-  refine hv _ (ℓ.contDiff.comp_contDiffOn (A.contDiffOn_coord_image s.contMDiff i)) ?_
-  filter_upwards [hw, chartValueL_ofContMDiffSection_ae A μ ∞ k s i] with y h₁ h₂
-  rw [Function.comp_apply, ← h₂, h₁, map_smul, hℓ, smul_eq_mul, mul_one]
+theorem range_ofContMDiffSection_top_ne_univ : range (ofContMDiffSection A μ ∞ k) ≠ univ :=
+  range_ofContMDiffSection_top_ne_univ_of_hasExtensionByZero A μ k
+    (hasExtensionByZero (A := A) (μ := μ))
 
 /-- **The `Cᵏ` sections are not dense in `W^{k,∞}(V)`**, if `M` is nonempty of positive dimension
 and the fibres of `V` are not zero. For finite exponents they are dense
 (`TauCeti.SobolevSection.denseRange_ofContMDiffSection`). -/
 theorem not_denseRange_ofContMDiffSection_top : ¬ DenseRange (ofContMDiffSection A μ ∞ k) :=
-  fun h ↦ range_ofContMDiffSection_top_ne_univ A μ k <|
-    (isClosed_range_ofContMDiffSection_top A μ k).closure_eq.symm.trans h.closure_range
+  not_denseRange_ofContMDiffSection_top_of_hasExtensionByZero A μ k
+    (hasExtensionByZero (A := A) (μ := μ))
 
 /-- **The smooth sections are not dense in `W^{k,∞}(V)`**, if `M` is nonempty of positive dimension
 and the fibres of `V` are not zero. For finite exponents they are dense
