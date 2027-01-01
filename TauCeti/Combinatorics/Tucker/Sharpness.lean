@@ -11,6 +11,7 @@ public import Mathlib.Data.Fin.Tuple.Basic
 public import TauCeti.Data.SignType.Specializes
 import Mathlib.Algebra.Order.Group.Abs
 import Mathlib.Algebra.Order.Group.Unbundled.Int
+import TauCeti.Data.SignType.Basic
 
 /-!
 # The label bounds in Tucker's lemma are optimal
@@ -64,6 +65,12 @@ of `x`, the label is `i + 1` with the sign of `x i`; the zero vector gets the la
 def signedLeastNonzeroLabel (x : Fin n → ℤ) : ℤ :=
   if h : ∃ i, x i ≠ 0 then (x (Fin.find _ h)).sign * ((Fin.find _ h : ℕ) + 1) else n + 1
 
+/-- The defining equation of `TauCeti.signedLeastNonzeroLabel`. -/
+theorem signedLeastNonzeroLabel_def (x : Fin n → ℤ) :
+    signedLeastNonzeroLabel x =
+      if h : ∃ i, x i ≠ 0 then (x (Fin.find _ h)).sign * ((Fin.find _ h : ℕ) + 1) else n + 1 :=
+  (rfl)
+
 /-- The zero vector has the label `n + 1`. -/
 @[simp] theorem signedLeastNonzeroLabel_zero : signedLeastNonzeroLabel (0 : Fin n → ℤ) = n + 1 := by
   simp [signedLeastNonzeroLabel]
@@ -78,25 +85,20 @@ theorem signedLeastNonzeroLabel_eq_of_forall_lt {x : Fin n → ℤ} {i : Fin n}
     (Fin.find_eq_iff h).2 ⟨hi, fun j hj => not_not.2 (hlt j hj)⟩]
 
 /-- A nonzero vector has a first nonzero coordinate, which gives its label. -/
-private lemma exists_signedLeastNonzeroLabel_eq {x : Fin n → ℤ} (hx : x ≠ 0) :
+theorem exists_signedLeastNonzeroLabel_eq {x : Fin n → ℤ} (hx : x ≠ 0) :
     ∃ i, x i ≠ 0 ∧ (∀ j < i, x j = 0) ∧
       signedLeastNonzeroLabel x = (x i).sign * ((i : ℕ) + 1) := by
   have h : ∃ j, x j ≠ 0 := Function.ne_iff.1 hx
   have hlt : ∀ j < Fin.find _ h, x j = 0 := fun j hj => not_not.1 (Fin.find_min h hj)
   exact ⟨_, Fin.find_spec h, hlt, signedLeastNonzeroLabel_eq_of_forall_lt hlt (Fin.find_spec h)⟩
 
-/-- The sign of a nonzero integer is `1` or `-1`. -/
-private lemma sign_eq_one_or_eq_neg_one {a : ℤ} (ha : a ≠ 0) : a.sign = 1 ∨ a.sign = -1 :=
-  (abs_eq zero_le_one).1 (Int.abs_sign_of_ne_zero ha)
-
 /-- A nonzero vector has a label of absolute value at most `n`. -/
 theorem abs_signedLeastNonzeroLabel_le_of_ne_zero {x : Fin n → ℤ} (hx : x ≠ 0) :
     |signedLeastNonzeroLabel x| ≤ n := by
   obtain ⟨i, hi, -, h⟩ := exists_signedLeastNonzeroLabel_eq hx
   have := i.isLt
-  rcases sign_eq_one_or_eq_neg_one hi with hs | hs <;>
-  · rw [h, hs, abs_le]
-    omega
+  rw [h, abs_mul, Int.abs_sign_of_ne_zero hi, one_mul, abs_le]
+  omega
 
 /-- Every label has absolute value at most `n + 1`. -/
 theorem abs_signedLeastNonzeroLabel_le (x : Fin n → ℤ) : |signedLeastNonzeroLabel x| ≤ n + 1 := by
@@ -107,17 +109,17 @@ theorem abs_signedLeastNonzeroLabel_le (x : Fin n → ℤ) : |signedLeastNonzero
     omega
 
 /-- No label is zero. -/
+@[simp]
 theorem signedLeastNonzeroLabel_ne_zero (x : Fin n → ℤ) : signedLeastNonzeroLabel x ≠ 0 := by
   rcases eq_or_ne x 0 with rfl | hx
   · rw [signedLeastNonzeroLabel_zero]
     omega
   · obtain ⟨i, hi, -, h⟩ := exists_signedLeastNonzeroLabel_eq hx
-    rcases sign_eq_one_or_eq_neg_one hi with hs | hs <;>
-    · rw [h, hs]
-      omega
+    rw [h]
+    exact mul_ne_zero (Int.sign_eq_zero_iff_zero.not.2 hi) (by omega)
 
 /-- The labelling is antipodal away from the zero vector. -/
-theorem signedLeastNonzeroLabel_neg {x : Fin n → ℤ} (hx : x ≠ 0) :
+@[simp] theorem signedLeastNonzeroLabel_neg {x : Fin n → ℤ} (hx : x ≠ 0) :
     signedLeastNonzeroLabel (-x) = -signedLeastNonzeroLabel x := by
   obtain ⟨i, hi, hlt, h⟩ := exists_signedLeastNonzeroLabel_eq hx
   rw [h, signedLeastNonzeroLabel_eq_of_forall_lt (i := i) (fun j hj => by simp [hlt j hj])
@@ -144,17 +146,13 @@ theorem exists_sign_eq_neg_of_signedLeastNonzeroLabel_eq_neg {x y : Fin n → �
   obtain ⟨i, hi, -, hxi⟩ := exists_signedLeastNonzeroLabel_eq hx
   obtain ⟨j, hj, -, hyj⟩ := exists_signedLeastNonzeroLabel_eq hy
   -- the labels `±(i + 1)` and `±(j + 1)` are opposite only for `i = j` and opposite signs
-  rw [hxi, hyj] at h
-  have hij : i = j := by
-    ext
-    rcases sign_eq_one_or_eq_neg_one hi with hs | hs <;>
-    rcases sign_eq_one_or_eq_neg_one hj with ht | ht <;>
-    · rw [hs, ht] at h
-      omega
-  subst hij
-  rw [← Int.neg_mul] at h
+  rw [hxi, hyj, Int.sign_eq_sign, Int.sign_eq_sign] at h
+  obtain ⟨hs, hij⟩ := sign_eq_and_eq_of_sign_mul_eq (a := -x i) (a' := y j)
+    (d := -((i : ℕ) + 1)) (d' := -((j : ℕ) + 1)) (neg_ne_zero.2 hi) (by omega) (by omega)
+    (by rw [Left.sign_neg, SignType.coe_neg, neg_mul_neg, h, mul_neg])
+  obtain rfl : i = j := Fin.ext (by omega)
   refine ⟨i, hi, ?_⟩
-  rw [Int.eq_of_mul_eq_mul_right (by omega) h, Int.neg_neg]
+  rw [Int.sign_eq_sign, ← hs, Left.sign_neg, SignType.coe_neg, Int.sign_eq_sign]
 
 /-- Two integer vectors which differ by at most one in every coordinate never carry opposite
 labels. -/
