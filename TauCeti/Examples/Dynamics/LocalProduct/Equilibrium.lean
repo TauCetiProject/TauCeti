@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Basic
-import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import Mathlib.MeasureTheory.Measure.DiracProba
 import TauCeti.Dynamics.Entropy.Equicontinuous
 
 /-!
@@ -16,7 +16,8 @@ A topologically transitive homeomorphism of a nonempty compact metric space with
 product structure has a unique measure of maximal entropy
 (`Homeomorph.HasHyperbolicLocalProductStructure.existsUnique_isMeasureOfMaximalEntropy`). The
 transitivity hypothesis cannot be dropped. Every homeomorphism of a finite metric space has
-hyperbolic local product structure (`Homeomorph.hasHyperbolicLocalProductStructure_of_finite`).
+hyperbolic local product structure
+(`Homeomorph.hasHyperbolicLocalProductStructure_of_discreteUniformity`, by instance).
 The identity of a compact space has entropy `0`, so every probability measure, in particular
 every point mass, is a measure of maximal entropy. On a finite space with at least two points the
 identity therefore has hyperbolic local product structure and several measures of maximal entropy.
@@ -54,23 +55,20 @@ entropy: both its entropy and the topological entropy are `0`. -/
 theorem isMeasureOfMaximalEntropy_refl [CompactSpace X] (μ : ProbabilityMeasure X) :
     IsMeasureOfMaximalEntropy (Homeomorph.refl X) μ := by
   have : Nonempty X := μ.nonempty
-  refine isMeasureOfMaximalEntropy_refl_iff.2 (coverEntropy_eq_zero_of_uniformEquicontinuous
-    (fun U hU ↦ Filter.mem_of_superset hU fun _ h _ ↦ ?_) isCompact_univ.totallyBounded
-    univ_nonempty)
-  simpa only [Function.iterate_id, id_eq] using h
+  exact isMeasureOfMaximalEntropy_refl_iff.2
+    (coverEntropy_id_eq_zero isCompact_univ.totallyBounded univ_nonempty)
 
 /-- **Check: transitivity is needed.** On a space with at least two points, whose measurable
 structure separates points, the identity does not have a unique measure of maximal entropy: if it
 has one, then its entropy is `0` and the point masses at two distinct points are two of them. When
 the space is a finite metric space, the identity has hyperbolic local product structure
-(`Homeomorph.hasHyperbolicLocalProductStructure_of_finite`). -/
+(`Homeomorph.hasHyperbolicLocalProductStructure_of_discreteUniformity`). -/
 theorem not_existsUnique_isMeasureOfMaximalEntropy_refl [MeasurableSpace.SeparatesPoints X]
     [Nontrivial X] : ¬ ∃! μ, IsMeasureOfMaximalEntropy (Homeomorph.refl X) μ := by
   obtain ⟨x, y, hxy⟩ := exists_pair_ne X
   rintro ⟨μ, h, hμ⟩
-  have hδ (z : X) : (⟨Measure.dirac z, inferInstance⟩ : ProbabilityMeasure X) = μ :=
+  have hδ (z : X) : diracProba z = μ :=
     hμ _ (isMeasureOfMaximalEntropy_refl_iff.2 (isMeasureOfMaximalEntropy_refl_iff.1 h))
-  have := congrArg ((↑) : ProbabilityMeasure X → Measure X) ((hδ x).trans (hδ y).symm)
-  exact hxy (dirac_eq_dirac_iff.1 this)
+  exact hxy (injective_diracProba ((hδ x).trans (hδ y).symm))
 
 end TauCeti.Examples.LocalProductEquilibrium

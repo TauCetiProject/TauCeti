@@ -88,14 +88,15 @@ theorem existsUnique_isEquilibriumState [Nonempty X] (hf : f.HasHyperbolicLocalP
   obtain ⟨μ, -, -, -, hμ⟩ := hf.exists_forall_isEquilibriumState_iff_eq φ hφ hθ
   exact ⟨μ, (hμ μ).2 rfl, fun ν ↦ (hμ ν).1⟩
 
-/-- For a topologically transitive homeomorphism of a nonempty compact metric space with hyperbolic
-local product structure and a Hölder potential, the equilibrium states are the invariant Gibbs
+/-- For a topologically transitive homeomorphism of a compact metric space with hyperbolic local
+product structure and a Hölder potential, the equilibrium states are the invariant Gibbs
 probabilities. -/
-theorem isEquilibriumState_iff_mem_invariantProbabilities_and_isGibbsMeasure [Nonempty X]
+theorem isEquilibriumState_iff_mem_invariantProbabilities_and_isGibbsMeasure
     (hf : f.HasHyperbolicLocalProductStructure)
     [MulAction.IsTopologicallyTransitive (IterateMulAct f) X] (φ : C(X, ℝ)) {C θ : ℝ≥0}
     (hφ : HolderWith C θ φ) (hθ : 0 < θ) {μ : ProbabilityMeasure X} :
     IsEquilibriumState f φ μ ↔ μ ∈ invariantProbabilities f ∧ IsGibbsMeasure f φ μ := by
+  have : Nonempty X := μ.nonempty
   obtain ⟨δ, hδ, hexp⟩ := hf.exists_isExpansive
   exact hexp.isEquilibriumState_iff_mem_invariantProbabilities_and_isGibbsMeasure hδ f.continuous
     hf.hasWeakSpecification φ (hf.hasBowenProperty hφ hθ)
