@@ -108,8 +108,8 @@ private theorem adjacentChar_eq_one_of_mul_diagonal_eq (hπ : algebraMap R K ϖ 
     UpperUnitriangularGroup.adjacentChar ψ 1 u = 1 := by
   obtain ⟨k, rfl⟩ := hk
   rw [UpperUnitriangularGroup.adjacentChar_apply, eq_mul_inv_of_mul_eq h]
-  simp only [Pi.one_apply, one_mul, diagGL_mul_mul_inv_apply]
-  rw [sum_zpow_mul_map_apply_mul_zpow_inv hπ ha, hψ]
+  simp only [Pi.one_apply, one_mul, diagGL_mul_mul_inv_apply, GeneralLinearGroup.map_apply]
+  rw [sum_zpow_mul_algebraMap_mul_zpow_inv hπ ha, hψ]
 
 variable [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K]
 

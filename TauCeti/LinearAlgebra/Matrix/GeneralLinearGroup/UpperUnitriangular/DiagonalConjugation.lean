@@ -35,8 +35,8 @@ value at `t` of the simple root `εᵢ - εᵢ₊₁`.
 * `TauCeti.UpperUnitriangularGroup.coe_diagGLConj_apply_apply`: the entries of `t u t⁻¹`.
 * `TauCeti.UpperUnitriangularGroup.adjacentHom_diagGLConj`: conjugation sends the `i`-th
   entry `x` of the first superdiagonal to `tᵢ x tᵢ₊₁⁻¹`.
-* `TauCeti.sum_zpow_mul_map_apply_mul_zpow_inv`: the entries of `ϖ^λ γ ϖ^{-λ}` just above the
-  diagonal have a sum in `R`, for `λ` weakly decreasing and `γ` with entries in `R`.
+* `TauCeti.sum_zpow_mul_algebraMap_mul_zpow_inv`: the entries of `ϖ^λ γ ϖ^{-λ}` just above the
+  diagonal have a sum in `R`, for `λ` weakly decreasing and a matrix `γ` over `R`.
 
 ## Implementation notes
 
@@ -114,19 +114,17 @@ theorem adjacentHom_diagGLConj (t : Fin (n + 1) → Rˣ)
 end UpperUnitriangularGroup
 
 /-- If `l` is weakly decreasing, then the sum of the entries of `ϖ^l γ ϖ^{-l}` just above the
-diagonal, for `γ` with entries in `R`, is the image of an element of `R`. -/
-theorem sum_zpow_mul_map_apply_mul_zpow_inv {R K : Type*} [CommRing R] [CommRing K]
+diagonal, for a matrix `γ` over `R`, is the image of an element of `R`. -/
+theorem sum_zpow_mul_algebraMap_mul_zpow_inv {R K : Type*} [CommRing R] [CommRing K]
     [Algebra R K] {ϖ : R} {π : Kˣ} {n : ℕ} (hπ : algebraMap R K ϖ = π) {l : Fin (n + 1) → ℤ}
-    (hl : Antitone l) (γ : GL (Fin (n + 1)) R) :
+    (hl : Antitone l) (γ : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
     ∑ i : Fin n, ((π ^ l i.castSucc : Kˣ) : K) *
-      GeneralLinearGroup.map (algebraMap R K) γ i.castSucc i.succ *
-        (((π ^ l i.succ)⁻¹ : Kˣ) : K) =
+      algebraMap R K (γ i.castSucc i.succ) * (((π ^ l i.succ)⁻¹ : Kˣ) : K) =
       algebraMap R K (∑ i : Fin n, ϖ ^ (l i.castSucc - l i.succ).toNat * γ i.castSucc i.succ) := by
   rw [map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [map_mul, map_pow_toNat_eq_val_zpow (algebraMap R K) hπ
-    (sub_nonneg.2 (hl i.castSucc_le_succ)), _root_.zpow_sub, Units.val_mul,
-    GeneralLinearGroup.map_apply]
+    (sub_nonneg.2 (hl i.castSucc_le_succ)), _root_.zpow_sub, Units.val_mul]
   ring
 
 end TauCeti

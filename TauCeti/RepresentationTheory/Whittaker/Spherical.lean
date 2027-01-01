@@ -104,8 +104,9 @@ theorem whittakerMap_apply_diagonal_zpow_mul_map_mul (hπ : algebraMap R K ϖ = 
   have hu : GeneralLinearGroup.map (algebraMap R K) γ ∈
       upperUnitriangularGroup (Fin (n + 1)) K :=
     mem_iff.2 ((mem_iff.1 hγ).map (algebraMap R K))
-  rw [whittakerMap_apply_diagonal_mul_mul ℓ v _ hu, sum_zpow_mul_map_apply_mul_zpow_inv hπ hl, hψ,
-    Units.val_one, one_mul]
+  rw [whittakerMap_apply_diagonal_mul_mul ℓ v _ hu]
+  simp only [GeneralLinearGroup.map_apply]
+  rw [sum_zpow_mul_algebraMap_mul_zpow_inv hπ hl, hψ, Units.val_one, one_mul]
 
 /-- **The support of a spherical Whittaker function on the torus.** If `v` is fixed by `GLₙ₊₁(R)`
 and `ψ` is nontrivial on `ϖ⁻¹ R`, then `W_v(ϖ^λ) = 0` unless `λ` is weakly decreasing. -/

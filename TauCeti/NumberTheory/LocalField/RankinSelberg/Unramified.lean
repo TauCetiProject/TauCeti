@@ -135,6 +135,29 @@ private theorem zpow_mul_zpow_mul_zpow_mul_zpow_eq_one {r : ℂ} (hr : r ≠ 0) 
   simp only [← zpow_natCast, ← _root_.zpow_mul, ← zpow_add₀ hr]
   rw [hexp, zpow_zero]
 
+/-- The term of the integral over the cells for a polynomial weight `λ`. If `w` and `w'` are the
+values of Shintani's formula at `π^λ` for `GLₙ₊₁` and `GLₘ₊₁`, with the values `S` and `S'` of the
+Schur polynomials, then all powers of `√q` cancel. -/
+private theorem measureReal_iwasawaCell_mul_eq {m : ℕ} [MeasurableSpace (GL (Fin (m + 1)) F)]
+    [BorelSpace (GL (Fin (m + 1)) F)] (hπ : IsUniformizer F π)
+    (ρ : Measure (UpperUnitriangularQuotient (Fin (m + 1)) F))
+    [SMulInvariantMeasure (GL (Fin (m + 1)) F)ᵐᵒᵖ (UpperUnitriangularQuotient (Fin (m + 1)) F) ρ]
+    (n : ℕ) {l : DominantWeight (m + 1)} (hl : l.IsPolynomial) {w w' S S' C C' : ℂ} (T : ℂ)
+    (hw : w = ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) ^ (∑ i : Fin (m + 1), (2 * (i : ℤ) - n) * l.val i) *
+      S * C)
+    (hw' : w' = ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) ^ (∑ i : Fin (m + 1), (2 * (i : ℤ) - m) * l.val i) *
+      S' * C') :
+    ρ.real (iwasawaCell π l.val) *
+        (w * w' * (T * ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) ^ ((n : ℤ) - m)) ^ ∑ i, l.val i) =
+      ρ.real (iwasawaCell π 0) * (C * C') * (T ^ l.shape.card * S * S') := by
+  have hq : (0 : ℝ) < Nat.card 𝓀[F] := natCard_residueField_pos
+  have h := zpow_mul_zpow_mul_zpow_mul_zpow_eq_one (Complex.ofReal_sqrt_ne_zero hq) m n l.val
+  rw [Complex.sq_ofReal_sqrt hq.le] at h
+  rw [measureReal_iwasawaCell_fin hπ, hw, hw', mul_zpow,
+    ← zpow_natCast T, DominantWeight.natCast_card_shape hl]
+  push_cast at h ⊢
+  linear_combination (ρ.real (iwasawaCell π 0) * C * C' * T ^ (∑ i, l.val i) * S * S') * h
+
 /-! ### Equal rank -/
 
 section EqualRank
@@ -200,17 +223,10 @@ private theorem integrable_and_equalRankIntegral_eq [MeasurableSpace (GL (Fin (n
       exact ha (by rw [hW.apply_diagonal_zpow_eq_zero hπ hψ h, zero_mul, zero_mul])
     exact ⟨hanti, fun i ↦ hlast.trans (hanti (Fin.le_last i))⟩
   · intro l hl
-    have hq : (0 : ℝ) < Nat.card 𝓀[F] := natCard_residueField_pos
-    have h := zpow_mul_zpow_mul_zpow_mul_zpow_eq_one (Complex.ofReal_sqrt_ne_zero hq) n n l.val
-    rw [Complex.sq_ofReal_sqrt hq.le, sub_self, zpow_zero, _root_.one_zpow, mul_one] at h
-    rw [ite_eq_left ((l.isPolynomial_def.1 hl) _), measureReal_iwasawaCell_fin hπ,
-      hW.apply_diagonal_zpow_of_isPolynomial hl, hW'.apply_diagonal_zpow_of_isPolynomial hl,
-      ← DominantWeight.natCast_card_shape hl, zpow_natCast]
-    push_cast at h ⊢
-    linear_combination (ρ.real (iwasawaCell π 0) * W 1 * W' 1 *
-      ((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ l.shape.card *
-        eval (fun i ↦ (z i : ℂ)) (diagramSchurPoly (n + 1) ℂ l.shape) *
-          eval (fun i ↦ (z' i : ℂ)) (diagramSchurPoly (n + 1) ℂ l.shape)) * h
+    have h := measureReal_iwasawaCell_mul_eq hπ ρ n hl ((Nat.card 𝓀[F] : ℂ) ^ (-s))
+      (hW.apply_diagonal_zpow_of_isPolynomial hl) (hW'.apply_diagonal_zpow_of_isPolynomial hl)
+    rw [sub_self, zpow_zero, mul_one] at h
+    rwa [ite_eq_left ((l.isPolynomial_def.1 hl) _)]
 
 variable [MeasurableSpace (GL (Fin (n + 1)) F)] [BorelSpace (GL (Fin (n + 1)) F)]
 
@@ -267,8 +283,8 @@ private theorem unequalRankIntegrand_diagonal_zpow_mul (hπ : IsUniformizer F π
     rw [blockEmbedding_zero]
     obtain ⟨k, rfl⟩ := hk
     refine ⟨stabilizeGL _ h.le k, ?_⟩
-    rw [GeneralLinearGroup.map_eq_unitsMap]
-    exact (stabilizeGL_map _ _ k).symm
+    simpa only [GeneralLinearGroup.map_eq_unitsMap, RingHom.toMonoidHom_eq_coe] using
+      (stabilizeGL_map h.le _ k).symm
   have hdiag : (fun i : Fin (n + 1) ↦ if hi : (i : ℕ) < m + 1 then π ^ a ⟨i, hi⟩ else 1) =
       fun i ↦ π ^ Function.extend (Fin.castLE h.le) a 0 i := by
     ext i
@@ -310,25 +326,15 @@ private theorem integrable_and_integral_unequalRankIntegrand_eq
       unequalRankIntegrand_diagonal_zpow_mul hπ h hW hW' a hk]
   · refine Fin.antitone_and_nonneg_of_antitone_extend_castLE h (not_not.1 fun hanti ↦ ?_)
     exact ha (by rw [hW.apply_diagonal_zpow_eq_zero hπ hψ hanti, zero_mul, zero_mul])
-  · have hq : (0 : ℝ) < Nat.card 𝓀[F] := natCard_residueField_pos
-    have hpow := zpow_mul_zpow_mul_zpow_mul_zpow_eq_one (Complex.ofReal_sqrt_ne_zero hq) m n l.val
-    rw [Complex.sq_ofReal_sqrt hq.le] at hpow
-    have hshape : l.shape.colLen 0 ≤ n + 1 := l.colLen_zero_shape_le.trans (by omega)
+  · have hshape : l.shape.colLen 0 ≤ n + 1 := l.colLen_zero_shape_le.trans (by omega)
     have hzl := hW.apply_diagonal_zpow_of_isPolynomial
       (isPolynomial_weightOfShape (n + 1) l.shape)
     have hsum := (Fin.castLE_injective h.le).sum_smul_extend_zero
       (fun i : Fin (n + 1) ↦ 2 * (i : ℤ) - n) l.val
     simp only [smul_eq_mul, Fin.val_castLE] at hsum
     rw [weightOfShape_shape_eq_extend h.le hl, shape_weightOfShape hshape, hsum] at hzl
-    rw [measureReal_iwasawaCell_fin hπ, hzl, hW'.apply_diagonal_zpow_of_isPolynomial hl,
-      mul_zpow]
-    rw [← DominantWeight.natCast_card_shape hl, zpow_natCast] at hpow
-    rw [← DominantWeight.natCast_card_shape hl, zpow_natCast, zpow_natCast]
-    push_cast at hpow ⊢
-    linear_combination (ρ.real (iwasawaCell π 0) * W 1 * W' 1 *
-      ((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ l.shape.card *
-        eval (fun i ↦ (z i : ℂ)) (diagramSchurPoly (n + 1) ℂ l.shape) *
-          eval (fun i ↦ (z' i : ℂ)) (diagramSchurPoly (m + 1) ℂ l.shape)) * hpow
+    exact measureReal_iwasawaCell_mul_eq hπ ρ n hl _ hzl
+      (hW'.apply_diagonal_zpow_of_isPolynomial hl)
 
 variable [MeasurableSpace (GL (Fin (m + 1)) F)] [BorelSpace (GL (Fin (m + 1)) F)]
 

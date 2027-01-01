@@ -184,10 +184,12 @@ theorem measure_iwasawaCell (π : Fˣ) (a : m → ℤ) (ρ : Measure (UpperUnitr
     ext q
     simp [mem_iwasawaCell, Set.mem_smul_set]
   have h := Subgroup.measure_image_mk_smul_eq_mul (upperUnitriangularGroup m F) ρ
-    ⟨_, UpperUnitriangularGroup.diagGL_mem_normalizer fun i ↦ π ^ a i⟩ (integralGL 𝒪[F] F m)
-  rw [mulEquivHaarChar_normalizerConj_eq_conjModulus,
-    conjModulus_upperUnitriangularGroup_diagonal, GeneralLinearGroup.modularCharacter_eq_one,
-    one_apply, one_mul, ENNReal.coe_inv (by simp [Nat.card_pos.ne'])] at h
+    (Subgroup.inclusion (UpperTriangularGroup.le_normalizer_upperUnitriangularGroup m F)
+      (UpperTriangularGroup.diagonalHom fun i ↦ π ^ a i)) (integralGL 𝒪[F] F m)
+  rw [mulEquivHaarChar_normalizerConj_eq_conjModulus, conjModulus_upperUnitriangularGroup,
+    UpperTriangularGroup.diag_diagonalHom, Subgroup.coe_inclusion,
+    UpperTriangularGroup.coe_diagonalHom, GeneralLinearGroup.modularCharacter_eq_one, one_apply,
+    one_mul, ENNReal.coe_inv (by simp [Nat.card_pos.ne'])] at h
   rw [hcell, hcell, h]
   simp
 

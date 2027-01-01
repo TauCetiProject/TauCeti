@@ -100,6 +100,7 @@ theorem antitone_and_nonneg_of_antitone_extend_castLE {α : Type*} [Preorder α]
   refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
   · simpa only [hinj.extend_apply] using ha ((castLE_le_castLE_iff h.le).2 hij)
   · have := ha (show castLE h.le i ≤ ⟨m, h⟩ by simp [le_def, i.is_lt.le])
-    rwa [hinj.extend_apply, extend_castLE_apply, dite_eq_right (lt_irrefl m)] at this
+    rwa [hinj.extend_apply, extend_castLE_apply, dite_eq_right (lt_irrefl m),
+      Pi.zero_apply] at this
 
 end Fin
