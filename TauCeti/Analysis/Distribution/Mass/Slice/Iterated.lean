@@ -213,7 +213,7 @@ theorem ae_iteratedSlice_of_ae_slice {P : ∀ {m : ℕ}, (𝓓(Ω, E [⋀^Fin m]
     filter_upwards [(volume_preserving_piFinSuccAbove (fun _ => ℝ) 0).quasiMeasurePreserving.ae
       hprod] with y hy
     rw [iteratedSlice_succ rfl]
-    exact hy
+    simpa [MeasurableEquiv.piFinSuccAbove, Fin.removeNth_zero] using hy
 
 end Measurable
 

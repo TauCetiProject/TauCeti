@@ -78,40 +78,14 @@ private def bilipschitzPatches (V : Type*) [NormedAddCommGroup V] (k : ℕ) :
     AntilipschitzWith L ((p.1 : Set (EuclideanSpace ℝ (Fin k))).domRestrict p.2)}
 
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
-/-- For a fixed constant, the inverse Lipschitz bound of `f` on `K` is a closed condition on the
-pair `(K, f)`. -/
-private theorem isClosed_setOf_antilipschitzWith_domRestrict (L : ℝ≥0) :
-    IsClosed {p : Compacts D × C(D, V) |
-      AntilipschitzWith L ((p.1 : Set D).domRestrict p.2)} := by
-  refine isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun p hp ↦ ?_)
-  simp only [mem_compl_iff, mem_ofPred_eq, antilipschitzWith_iff_le_mul_dist, not_forall,
-    not_le] at hp
-  obtain ⟨⟨x, hx⟩, ⟨y, hy⟩, hxy⟩ := hp
-  -- The strict inequality persists for nearby points and maps.
-  have hO : IsOpen {q : C(D, V) × D × D | L * dist (q.1 q.2.1) (q.1 q.2.2) < dist q.2.1 q.2.2} :=
-    isOpen_lt (by fun_prop) (by fun_prop)
-  obtain ⟨A, B, hA, hpA, hB, hxyB, hAB⟩ := mem_nhds_prod_iff'.1 (hO.mem_nhds
-    (show (p.2, x, y) ∈ _ from hxy))
-  obtain ⟨X, Y, hX, hxX, hY, hyY, hXY⟩ := mem_nhds_prod_iff'.1 (hB.mem_nhds hxyB)
-  filter_upwards [(((Compacts.isOpen_inter_nonempty_of_isOpen hX).inter
-    (Compacts.isOpen_inter_nonempty_of_isOpen hY)).prod hA).mem_nhds
-      ⟨⟨⟨x, hx, hxX⟩, ⟨y, hy, hyY⟩⟩, hpA⟩] with q hq
-  obtain ⟨⟨⟨x', hx', hxX'⟩, ⟨y', hy', hyY'⟩⟩, hqA⟩ := hq
-  have hlt : L * dist (q.2 x') (q.2 y') < dist x' y' :=
-    hAB (show (q.2, x', y') ∈ A ×ˢ B from ⟨hqA, hXY ⟨hxX', hyY'⟩⟩)
-  exact fun h ↦ not_le.2 hlt (antilipschitzWith_iff_le_mul_dist.1 h ⟨x', hx'⟩ ⟨y', hy'⟩)
-
-omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 private theorem measurableSet_bilipschitzPatches [SecondCountableTopology V]
     [MeasurableSpace (Compacts D)] [BorelSpace (Compacts D)] :
     MeasurableSet (bilipschitzPatches V k) := by
-  have hC (C : ℝ≥0) : IsClosed {p : Compacts D × C(D, V) | LipschitzWith C p.2} := by
-    simp only [lipschitzWith_iff_dist_le_mul, ofPred_forall]
-    exact isClosed_iInter fun x ↦ isClosed_iInter fun y ↦
-      isClosed_le (by fun_prop) continuous_const
+  have hC (C : ℝ≥0) : IsClosed {p : Compacts D × C(D, V) | LipschitzWith C p.2} :=
+    (isClosed_setOfPred_lipschitzWith C).preimage (continuous_coeFun.comp continuous_snd)
   simp only [bilipschitzPatches, ofPred_exists, ofPred_and]
   exact .iUnion fun C ↦ .iUnion fun L ↦
-    ((hC C).inter (isClosed_setOf_antilipschitzWith_domRestrict L)).measurableSet
+    ((hC C).inter (isClosed_setOfPred_antilipschitzWith_domRestrict L)).measurableSet
 
 /-- The integral of a test form over the patch `f(K)` is measurable in `(K, f)`. -/
 private theorem measurable_integral_patch [MeasurableSpace (Compacts D)] [BorelSpace (Compacts D)]
