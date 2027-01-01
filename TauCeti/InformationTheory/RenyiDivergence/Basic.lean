@@ -35,6 +35,9 @@ the divergence behind Rényi differential privacy.
 * `toReal_renyiDiv`: for probability measures and `α ≥ 0`, the identity
   `(renyiDiv α P Q).toReal = log H / (α - 1)`, and `hellingerIntegral_eq_ofReal_exp`
   recovers the Hellinger integral from a finite divergence.
+* `ofReal_hellingerIntegral_sub_one_div_le_renyiDiv`: for `α ≤ 1` the divergence is at least
+  `(H - 1) / (α - 1)`, where `H` counts as `0` if it is infinite and the quotient as `0` if it is
+  negative.
 * `renyiDiv_eq_toENNReal_inv_mul_log`: for probability measures and `α > 0`, the divergence is
   `(α - 1)⁻¹ * log H` with the extended logarithm, also where `H = 0` or `H = ∞`.
 * `one_sub_mul_toReal_renyiDiv`: the same identity without a quotient,
@@ -173,6 +176,21 @@ theorem ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub {P Q : Measur
     field_simp [hαne, hαsubne]
 
 variable {α : ℝ} {P Q : Measure X}
+
+/-- For orders `α ≤ 1` and arbitrary measures, the Rényi divergence is at least
+`(H - 1) / (α - 1)`, with `H` the Hellinger integral of order `α`, because `log x ≤ x - 1`.
+Here `ENNReal.toReal` replaces an infinite `H` by `0`, and `ENNReal.ofReal` replaces a negative
+quotient by `0`. For probability measures and `0 ≤ α < 1`, neither happens, since `H ≤ 1`, and the
+lower bound is the difference quotient at one of the Hellinger integral as a function of the order,
+since the integral of order one is then `1`. -/
+theorem ofReal_hellingerIntegral_sub_one_div_le_renyiDiv (hα : α ≤ 1) :
+    ENNReal.ofReal (((hellingerIntegral α P Q).toReal - 1) / (α - 1)) ≤ renyiDiv α P Q := by
+  by_cases h : renyiDiv α P Q = ∞
+  · exact h ▸ le_top
+  obtain ⟨h₀, htop⟩ := renyiDiv_ne_top_iff.mp h
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h₀ htop]
+  exact ENNReal.ofReal_le_ofReal (div_le_div_of_nonpos_of_le (sub_nonpos.mpr hα)
+    (Real.log_le_sub_one_of_pos (ENNReal.toReal_pos h₀ htop)))
 
 /-- For probability measures and `α ≥ 0`, the real number `log H / (α - 1)` is nonnegative, `H`
 being the Hellinger integral of order `α`: `H ≤ 1` for `α ≤ 1` and `H ≥ 1` for `α ≥ 1`. -/

@@ -224,8 +224,7 @@ theorem pointGauge_loopTangentKer_operTangent_eq_iff
   · rw [HahnSeries.fst_dualNumberEquiv, infinitesimalOperLoop_def, EmbeddingLike.apply_eq_iff_eq]
     rw [← Multiplicative.ofAdd_symm_eq, Equiv.symm_apply_eq]
   · rw [← e.injective.eq_iff, map_add e, AlgEquiv.apply_symm_apply, HahnSeries.fst_dualNumberEquiv,
-      operLieDeriv_eq]
-    simp only [relativeLaurentSeriesDerivation_apply, laurentSeriesAlgebraDerivation_apply]
+      operLieDeriv_eq_relativeLaurentSeriesDerivation k]
 
 variable (k) in
 /-- **The infinitesimal arrow** `1 - ε x_v : p ⟶ p + ε P_q(v)` of the isomonodromy groupoid of

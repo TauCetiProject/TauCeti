@@ -31,9 +31,8 @@ on the approximating morphism in the definition of `m`-pseudo-coherence (Stacks,
 * `DerivedCategory.homologyEpiIsoAbove_shift_iff`: `f⟦k⟧'` lies in
   `DerivedCategory.homologyEpiIsoAbove C n` exactly when `f` lies in
   `DerivedCategory.homologyEpiIsoAbove C (n + k)`.
-* `DerivedCategory.homologyEpiIsoAbove_Q_map_ιStupidTrunc`: the inclusion `σ^{≥ n + 1} K ⟶ K` of
-  the brutal truncation of a cochain complex in degrees `> n` lies in
-  `DerivedCategory.homologyEpiIsoAbove C (n + 1)`.
+* `DerivedCategory.homologyEpiIsoAbove_Q_map_ιStupidTrunc`: the inclusion `σ^{≥ n} K ⟶ K` of
+  the brutal truncation of a cochain complex lies in `DerivedCategory.homologyEpiIsoAbove C n`.
 * `DerivedCategory.homologyEpiIsoAbove_mor₁_iff`: the first morphism of a distinguished triangle
   `K ⟶ L ⟶ M ⟶ K[1]` lies in `DerivedCategory.homologyEpiIsoAbove C m` exactly when `M` has no
   cohomology in degrees `≥ m`.
@@ -124,12 +123,12 @@ lemma homologyEpiIsoAbove_Q_map_iff {m : ℤ} {K L : CochainComplex C ℤ} (f : 
   simp only [homologyEpiIsoAbove_iff, key, epi_comp_iff_of_epi, epi_comp_iff_of_isIso,
     isIso_comp_left_iff, isIso_comp_right_iff]
 
-/-- The inclusion `σ^{≥ n + 1} K ⟶ K` of the brutal truncation of a cochain complex in degrees
-`> n` induces an epimorphism on `Hⁿ⁺¹` and isomorphisms in higher degrees. -/
+/-- The inclusion `σ^{≥ n} K ⟶ K` of the brutal truncation of a cochain complex induces an
+epimorphism on `Hⁿ` and isomorphisms in higher degrees. -/
 lemma homologyEpiIsoAbove_Q_map_ιStupidTrunc (K : CochainComplex C ℤ) (n : ℤ) :
-    homologyEpiIsoAbove C (n + 1)
-      (Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1)))) :=
-  (homologyEpiIsoAbove_Q_map_iff _).2 ⟨K.epi_homologyMap_ιStupidTruncGE n (n + 1) (by omega),
+    homologyEpiIsoAbove C n
+      (Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE n))) :=
+  (homologyEpiIsoAbove_Q_map_iff _).2 ⟨K.epi_homologyMap_ιStupidTruncGE n n le_rfl,
     fun i hi ↦ K.isIso_homologyMap_ιStupidTruncGE n i hi⟩
 
 /-- **Shifts and `DerivedCategory.homologyEpiIsoAbove`.** The shift `f⟦k⟧'` of a morphism `f` of

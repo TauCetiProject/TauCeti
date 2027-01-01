@@ -209,6 +209,14 @@ end Function.Injective
 
 namespace Set
 
+/-- A set with at least `n` elements contains a finset of exactly `n` elements. -/
+theorem exists_finset_subset_card_eq_of_le_encard {α : Type*} {s : Set α} {n : ℕ}
+    (h : n ≤ s.encard) : ∃ t : Finset α, ↑t ⊆ s ∧ t.card = n := by
+  obtain ⟨u, hus, hu⟩ := exists_subset_encard_eq h
+  obtain ⟨t, rfl⟩ := (finite_of_encard_eq_coe hu).exists_finset_coe
+  rw [encard_coe_eq_coe_finsetCard] at hu
+  exact ⟨t, hus, by exact_mod_cast hu⟩
+
 /-- Two maps that identify the same pairs of indices in `I` take equally many values on `I`. -/
 theorem encard_image_eq_encard_image_of_eq_iff {ι α β : Type*} {f : ι → α} {g : ι → β}
     {I : Set ι} (h : ∀ i ∈ I, ∀ j ∈ I, f i = f j ↔ g i = g j) :
