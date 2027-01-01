@@ -17,8 +17,8 @@ the **completed extended enveloping algebra** `Û' = lim_n U' / I'_n`
 (`TauCeti.CurrentAlgebra.ExtendedCompletedEnveloping`), the closed uniform embedding `Û →ₐ[R] Û'`
 (`TauCeti.CurrentAlgebra.completedToExtended`), the completed degree element `d̂ ∈ Û'` and its
 coordinates `completedDegreeCoeff`, functoriality, and `extendedLevelCompletedEnvelopingEquiv`.
-`Û'` acts on the smooth `U'`-modules by `TauCeti.ModuleTower.limSmul`, and its center acts by
-`U'`-linear maps (`TauCeti.CurrentAlgebra.ExtendedCompletedEnveloping.limSmul_smul_of_mem_center`).
+`Û'` acts on the smooth `U'`-modules by `TauCeti.ModuleTower.limSmul`, extending the action of `U'`
+(`TauCeti.CurrentAlgebra.limSmul_toExtendedCompletedEnveloping`).
 
 ## References
 
@@ -106,29 +106,11 @@ variable {Φ hΦ hΦs a} {M : ModuleCat (CentralQuotient R (toExtendedResidueExt
     (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs))) a)}
   (hM : smoothModules (fun n : ℕ ↦ extendedOrderLeftIdeal Φ hΦ hΦs a n) M)
 
-/-- The action of a product in `Û'` on a smooth module is the composite of the actions. -/
-theorem ExtendedCompletedEnveloping.mul_limSmul (x y : Û') (m : M) :
-    ModuleTower.limSmul hM (x * y) m = ModuleTower.limSmul hM x (ModuleTower.limSmul hM y m) :=
-  ModuleTower.limSmul_limMul _ hM x y m
-
 /-- On a smooth module, the image in `Û'` of an element of `U'` acts as that element. -/
 theorem limSmul_toExtendedCompletedEnveloping (b : UK') (m : M) :
     ModuleTower.limSmul hM (ι' b) m = b • m := by
   rw [coe_toExtendedCompletedEnveloping]
   exact ModuleTower.limSmul_toLimQuotients hM b m
-
-/-- The unit of `Û'` acts as the identity on a smooth module. -/
-@[simp]
-theorem ExtendedCompletedEnveloping.one_limSmul (m : M) :
-    ModuleTower.limSmul hM (1 : Û') m = m := by
-  rw [← map_one (toExtendedCompletedEnveloping Φ hΦ hΦs a), limSmul_toExtendedCompletedEnveloping,
-    one_smul]
-
-/-- **Central elements of `Û'` act on smooth modules by `U'`-linear maps.** -/
-theorem ExtendedCompletedEnveloping.limSmul_smul_of_mem_center {z : Û'}
-    (hz : z ∈ Subalgebra.center R Û') (b : UK') (m : M) :
-    ModuleTower.limSmul hM z (b • m) = b • ModuleTower.limSmul hM z m :=
-  ModuleTower.limSmul_smul_of_mem_center _ hM hz b m
 
 end Action
 

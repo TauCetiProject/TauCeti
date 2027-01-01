@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Current.ExtendedAffine.Center
 public import TauCeti.Algebra.Lie.Current.ExtendedAffine.Verma.Basic
 public import TauCeti.Algebra.Lie.Current.Sugawara.Degree
 public import TauCeti.Algebra.Lie.HighestWeight.Casimir
+public import TauCeti.RingTheory.Semisimple.CentralCharacter
 import TauCeti.Algebra.Lie.Current.ExtendedAffine.Verma.Induced
 import TauCeti.Algebra.Lie.HighestWeight.Module
 import TauCeti.Algebra.Lie.Submodule.Atom
@@ -25,14 +26,17 @@ from the character of the Borel subalgebra which extends `λ`. It is a smooth mo
 `U' = U(ĝ') / (ι K - a)`, so the completed enveloping algebra `Û'` acts on it. This file proves that
 the center of `Û'` acts by scalars and computes one of them.
 
-The argument is the one for finite-dimensional semisimple Lie algebras. A central element `z`
-commutes with `d` and with `H ⊗ 1`, so `z v` has the eigenvalues `δ` and `λ` of the generator `v`.
-The `δ`-eigenspace of `d` is spanned by the products of constant currents applied to `v`, so it is a
-highest weight module for the finite-dimensional algebra `L ⊗ 1`, and the `λ`-weight space of such a
-module is the line `K v` (`TauCeti.CurrentAlgebra.mem_span_extendedVermaGenerator`). Hence `z v` is
-a multiple of `v`. As `v` is nonzero and generates `M(λ, δ)`, the multiple is determined by `z`, and
-`z` acts by it on the whole module. This gives an algebra morphism `Z(Û') → K`, the **central
-character** of `M(λ, δ)` (`TauCeti.CurrentAlgebra.extendedVermaCentralCharacter`).
+The argument is the one for finite-dimensional semisimple Lie algebras. A `U'`-linear endomorphism
+`f` of `M(λ, δ)` commutes with `d` and with `H ⊗ 1`, so `f v` has the eigenvalues `δ` and `λ` of the
+generator `v`. The `δ`-eigenspace of `d` is spanned by the products of constant currents applied to
+`v`, so it is a highest weight module for the finite-dimensional algebra `L ⊗ 1`, and the `λ`-weight
+space of such a module is the line `K v`
+(`TauCeti.CurrentAlgebra.mem_span_extendedVermaGenerator`). Hence `f v` is a multiple of `v`. As `v`
+is nonzero and generates `M(λ, δ)`, the multiple is determined by `f`, and `f` is this scalar on the
+whole module (`TauCeti.CurrentAlgebra.bijective_algebraMap_end_extendedVermaModule`). The central
+elements of `Û'` act by such endomorphisms, so the general construction
+`TauCeti.centralCharacterOfBijectiveAlgebraMap` gives an algebra morphism `Z(Û') → K`, the
+**central character** of `M(λ, δ)` (`TauCeti.CurrentAlgebra.extendedVermaCentralCharacter`).
 
 Suppose that `Φ = k • κ_L` and `1 - 2 a k ≠ 0`, that is, the level is not critical. The Sugawara
 degree element `D_κ = -L₀` then implements the degree derivation, so `D' = d - D_κ` is a central
@@ -53,6 +57,8 @@ Casimir operator of `ĝ'` on `M(λ, δ)`.
 
 * `TauCeti.CurrentAlgebra.mem_span_extendedVermaGenerator`: the vectors of `M(λ, δ)` with the
   eigenvalues of the generator under `d` and `H ⊗ 1` are its multiples.
+* `TauCeti.CurrentAlgebra.bijective_algebraMap_end_extendedVermaModule`: the `U'`-linear
+  endomorphisms of `M(λ, δ)` are the scalars.
 * `TauCeti.CurrentAlgebra.limSmul_eq_extendedVermaCentralCharacter_smul`: the center acts on
   `M(λ, δ)` through the central character.
 * `TauCeti.CurrentAlgebra.smoothCentralCharacterModules_extendedVermaModule`: so `M(λ, δ)` is an
@@ -152,79 +158,65 @@ theorem mem_span_extendedVermaGenerator {w : M} (hd : dU • w = δ • w)
   obtain ⟨r, hr⟩ := hmem
   exact Submodule.mem_span_singleton.2 ⟨r, congrArg Subtype.val hr⟩
 
+/-- **The endomorphisms of `M(λ, δ)` are the scalars.** A `U'`-linear endomorphism preserves the
+eigenvalues of the generator under `d` and `H ⊗ 1`, so it maps the generator to a multiple of it. -/
+theorem bijective_algebraMap_end_extendedVermaModule :
+    Function.Bijective (algebraMap K (Module.End UK' M)) := by
+  have : Nontrivial M := ⟨v, 0, extendedVermaGenerator_ne_zero⟩
+  refine ⟨(algebraMap K (Module.End UK' M)).injective, fun f ↦ ?_⟩
+  obtain ⟨-, hB, hd⟩ := isExtendedVermaVector_iff.1
+    (isExtendedVermaVector_extendedVermaGenerator.map f)
+  obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.1
+    (mem_span_extendedVermaGenerator Φ hΦ hΦs a b lam δ (hd.trans (algebraMap_smul UK' δ _))
+      fun x ↦ by
+        rw [hB ⟨(x : L), le_borelSubalgebra H b x.property⟩, algebraMap_smul,
+          borelCharacter_apply_of_mem_cartan _ _ _ x.property])
+  exact ⟨r, extendedVermaModule_hom_ext hr⟩
+
 /-! ### The central character -/
 
 local notation "hM" => smoothModules_natCast_extendedVermaModule Φ hΦ hΦs a
   (borelCharacter H b lam) δ
 
-/-- A central element of `Û'` maps the generator of `M(λ, δ)` to a multiple of it. -/
-private theorem exists_limSmul_extendedVermaGenerator_eq (z : Subalgebra.center K Û') :
-    ∃ r : K, r • v = ModuleTower.limSmul hM (z : Û') v := by
-  have hz (u : UK') : u • ModuleTower.limSmul hM (z : Û') v =
-      ModuleTower.limSmul hM (z : Û') (u • v) :=
-    (ExtendedCompletedEnveloping.limSmul_smul_of_mem_center hM z.property u v).symm
-  have hr (r : K) : ModuleTower.limSmul hM (z : Û') (r • v) =
-      r • ModuleTower.limSmul hM (z : Û') v := by
-    rw [← algebraMap_smul UK' r v, ← hz, algebraMap_smul]
-  refine Submodule.mem_span_singleton.1
-    (mem_span_extendedVermaGenerator Φ hΦ hΦs a b lam δ ?_ fun x ↦ ?_)
-  · rw [hz, ι_degreeElement_smul_extendedVermaGenerator, hr]
-  · rw [hz, toExtendedEnveloping_envelopingι_one_tmul_smul_extendedVermaGenerator
-      ⟨(x : L), le_borelSubalgebra H b x.property⟩, borelCharacter_apply_of_mem_cartan _ _ _
-        x.property, hr]
+/-- The action of `Û'` on the smooth module `M(λ, δ)`, as a module structure. -/
+private abbrev extendedVermaCompletedModule : Module Û' M :=
+  ModuleTower.limModule (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) hM
 
-/-- The scalar by which a central element of `Û'` acts on the generator of `M(λ, δ)`. -/
-private def extendedVermaCentralScalar (z : Subalgebra.center K Û') : K :=
-  (exists_limSmul_extendedVermaGenerator_eq Φ hΦ hΦs a b lam δ z).choose
+private theorem isScalarTower_extendedVermaCompletedModule :
+    letI := extendedVermaCompletedModule Φ hΦ hΦs a b lam δ
+    IsScalarTower K Û' M :=
+  letI := extendedVermaCompletedModule Φ hΦ hΦs a b lam δ
+  ⟨fun r x w ↦ ModuleTower.smul_limSmul hM r x w⟩
 
-private theorem extendedVermaCentralScalar_smul (z : Subalgebra.center K Û') :
-    extendedVermaCentralScalar Φ hΦ hΦs a b lam δ z • v = ModuleTower.limSmul hM (z : Û') v :=
-  (exists_limSmul_extendedVermaGenerator_eq Φ hΦ hΦs a b lam δ z).choose_spec
+attribute [local instance] extendedVermaCompletedModule isScalarTower_extendedVermaCompletedModule
+
+/-- The `Û'`-linear endomorphisms of `M(λ, δ)` are `U'`-linear, hence scalars, and so is the center
+of the algebra they form. -/
+private theorem bijective_algebraMap_center_end_extendedVermaModule :
+    Function.Bijective (algebraMap K (Subalgebra.center K (Module.End Û' M))) := by
+  have : Nontrivial M := ⟨v, 0, extendedVermaGenerator_ne_zero⟩
+  refine bijective_algebraMap_center_of_bijective
+    ⟨(algebraMap K (Module.End Û' M)).injective, fun f ↦ ?_⟩
+  obtain ⟨r, hr⟩ := (bijective_algebraMap_end_extendedVermaModule Φ hΦ hΦs a b lam δ).2
+    { f with
+      map_smul' u w := by
+        have h (w : M) : toExtendedCompletedEnveloping Φ hΦ hΦs a u • w = u • w :=
+          limSmul_toExtendedCompletedEnveloping hM u w
+        exact (congrArg f (h w)).symm.trans ((f.map_smul _ w).trans (h (f w))) }
+  exact ⟨r, LinearMap.ext fun w ↦ LinearMap.congr_fun hr w⟩
 
 /-- **The central character of `M(λ, δ)`**: the algebra morphism from the center of `Û'` to `K`
 giving the scalar by which a central element acts on the extended Verma module. -/
 def extendedVermaCentralCharacter : Subalgebra.center K Û' →ₐ[K] K :=
-  have hinj : Function.Injective fun r : K ↦ r • v :=
-    smul_left_injective K extendedVermaGenerator_ne_zero
-  have hsmul (z : Subalgebra.center K Û') (r : K) : ModuleTower.limSmul hM (z : Û') (r • v) =
-      r • ModuleTower.limSmul hM (z : Û') v := by
-    rw [← algebraMap_smul UK' r v, ExtendedCompletedEnveloping.limSmul_smul_of_mem_center hM
-      z.property, algebraMap_smul]
-  AlgHom.ofLinearMap
-    { toFun := extendedVermaCentralScalar Φ hΦ hΦs a b lam δ
-      map_add' z w := hinj <| by
-        beta_reduce
-        rw [add_smul, extendedVermaCentralScalar_smul, extendedVermaCentralScalar_smul,
-          extendedVermaCentralScalar_smul]
-        exact ModuleTower.add_limSmul hM _ _ v
-      map_smul' r z := hinj <| by
-        beta_reduce
-        rw [RingHom.id_apply, smul_assoc, extendedVermaCentralScalar_smul,
-          extendedVermaCentralScalar_smul]
-        exact ModuleTower.smul_limSmul hM r _ v }
-    (hinj <| by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, extendedVermaCentralScalar_smul,
-        OneMemClass.coe_one, ExtendedCompletedEnveloping.one_limSmul, one_smul])
-    (fun z w ↦ hinj <| by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk]
-      rw [extendedVermaCentralScalar_smul, MulMemClass.coe_mul,
-        ExtendedCompletedEnveloping.mul_limSmul, ← extendedVermaCentralScalar_smul _ _ _ _ _ _ _ w,
-        hsmul, ← extendedVermaCentralScalar_smul _ _ _ _ _ _ _ z, smul_smul, mul_comm])
-
-/-- The central character at `z` is the scalar by which `z` acts on the generator. -/
-private theorem extendedVermaCentralCharacter_apply (z : Subalgebra.center K Û') :
-    extendedVermaCentralCharacter Φ hΦ hΦs a b lam δ z =
-      extendedVermaCentralScalar Φ hΦ hΦs a b lam δ z :=
-  rfl
+  centralCharacterOfBijectiveAlgebraMap K Û' M
+    (bijective_algebraMap_center_end_extendedVermaModule Φ hΦ hΦs a b lam δ)
 
 /-- **The center of `Û'` acts on `M(λ, δ)` through the central character.** -/
 @[simp]
 theorem limSmul_eq_extendedVermaCentralCharacter_smul (z : Subalgebra.center K Û') (w : M) :
     ModuleTower.limSmul hM (z : Û') w =
-      extendedVermaCentralCharacter Φ hΦ hΦs a b lam δ z • w := by
-  obtain ⟨u, rfl⟩ := exists_smul_extendedVermaGenerator_eq w
-  rw [ExtendedCompletedEnveloping.limSmul_smul_of_mem_center hM z.property,
-    ← extendedVermaCentralScalar_smul, extendedVermaCentralCharacter_apply, smul_comm]
+      extendedVermaCentralCharacter Φ hΦ hΦs a b lam δ z • w :=
+  smul_eq_centralCharacterOfBijectiveAlgebraMap_smul K Û' M _ z w
 
 /-- **`M(λ, δ)` has a central character**: it is an object of the category of smooth `U'`-modules on
 which the center of `Û'` acts through `extendedVermaCentralCharacter`. -/
@@ -241,8 +233,7 @@ theorem smoothCentralCharacterModules_extendedVermaModule :
 theorem extendedVermaCentralCharacter_eq_of_limSmul_eq_smul {z : Subalgebra.center K Û'} {r : K}
     (h : ModuleTower.limSmul hM (z : Û') v = r • v) :
     extendedVermaCentralCharacter Φ hΦ hΦs a b lam δ z = r :=
-  smul_left_injective K extendedVermaGenerator_ne_zero <|
-    (limSmul_eq_extendedVermaCentralCharacter_smul Φ hΦ hΦs a b lam δ z v).symm.trans h
+  centralCharacterOfBijectiveAlgebraMap_eq_of_ne_zero_of_smul_eq extendedVermaGenerator_ne_zero h
 
 /-! ### The value on the shifted degree element -/
 
