@@ -122,15 +122,14 @@ theorem homologyMap_dgMorseComplexTwistedUmkehrHom_id_of_homologyMap_eq
   rw [dgMorseComplexTwistedUmkehrHom_def (hθφ := hθ)]
   -- The middle objects of the composites agree only up to unfolding the coefficient functors, so
   -- the square of coefficients is pasted by a lemma applied as a term.
-  exact CochainComplex.homologyMap_conj_eq_of_shiftFunctorZero' _
-    ((Functor.mapIso _ ((RankOneLocalSystem.tensorPullbackMulIso _ _
-      (RankOneLocalSystem.mul_eq_pullback_id hN L)).app 𝓕)) ≪≫ _) (sub_self _) _ _ _
-    (((Functor.map_comp_assoc _ _ _ _).symm.trans
+  exact (homologyFunctor (ModuleCat R) (ComplexShape.up ℤ)
+    n).map_comp_shift_eq_of_shiftFunctorZero'
+    (congrArg _ ((Iso.inv_comp_eq _).2 (((Functor.map_comp_assoc _ _ _ _).symm.trans
       (eq_whisker (congrArg (CategoryTheory.Functor.map _)
         (RankOneLocalSystem.pullbackId_inv_app_comp_tensorPullbackMulIso_hom_app hN 𝓕)) _)).trans
       ((hX.neg hf).dgMorseComplexTensorIso_hom_naturality hf.neg _ _ _
         (hX.negMorseTwistingChainSystem hf hc S) L
-          ((RankOneLocalSystem.pullbackIdTensorIso hN).inv.app 𝓕))).symm n hU
+          ((RankOneLocalSystem.pullbackIdTensorIso hN).inv.app 𝓕))))) hU
 
 end Transfer
 

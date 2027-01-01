@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import TauCeti.Algebra.Homology.ModuleCat.BaseChange.Canonical
 
+import TauCeti.Algebra.Homology.ModuleCat.Exact
+import TauCeti.Algebra.Homology.ModuleCat.FlatCycles
 import TauCeti.RingTheory.Flat.Extensions
 
 /-!
@@ -29,6 +32,12 @@ homology with kernels modulo images (`HomologicalComplex.homologyLinearEquiv`,
 (`TauCeti.Algebra.Homology.ModuleCat.FiberVanishing`) apply them, once they have shown that the
 cokernel is flat.
 
+The cokernel is flat for a bounded-above cochain complex whose terms and homology are flat in all
+degrees `> i`, so the comparison in degree `i` is bijective
+(`CochainComplex.homologyBaseChange_bijective_of_flat_homology_of_isStrictlyLE`). Boundedness cannot
+be dropped: over `ℤ ⧸ 4`, the complex with all terms `ℤ ⧸ 4` and all differentials multiplication
+by `2` is acyclic, and its base change to `ℤ ⧸ 2` has zero differentials.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, III.12.8–III.12.11.
@@ -41,12 +50,12 @@ noncomputable section
 
 open CategoryTheory Limits Module TensorProduct
 
-universe u
+universe u v w
 
 namespace HomologicalComplex
 
 variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
-  (K : HomologicalComplex (ModuleCat.{u} R) c)
+  (K : HomologicalComplex (ModuleCat.{w} R) c)
 
 variable {i' i j : ι} (hi' : c.prev i = i') (hij : c.next i = j)
 
@@ -56,7 +65,7 @@ include hi' hij
 cokernel `K.X j ⧸ range d` of the differential `d : K.X i → K.X j` are flat, then for every
 `R`-algebra `S` the homology base-change comparison in degree `i` is bijective. -/
 theorem homologyBaseChange_bijective_of_flat_quotient [Module.Flat R (K.X j)]
-    [Module.Flat R (K.X j ⧸ LinearMap.range (K.d i j).hom)] (S : Type u) [CommRing S]
+    [Module.Flat R (K.X j ⧸ LinearMap.range (K.d i j).hom)] (S : Type v) [CommRing S]
     [Algebra R S] :
     Function.Bijective (K.homologyBaseChange hi' hij S) :=
   (K.homologyBaseChange_bijective_iff hi' hij S).2
@@ -79,3 +88,28 @@ theorem flat_homology_prev_of_flat_quotient (hd : K.d i' i = 0) [Module.Flat R (
   exact Module.Flat.of_linearEquiv e
 
 end HomologicalComplex
+
+namespace CochainComplex
+
+variable {R : Type u} [CommRing R]
+
+/-- **Homology commutes with base change when the later homology is flat.** Let `K` be a
+bounded-above cochain complex of `R`-modules whose terms and homology are flat in all degrees `> i`.
+Then for every `R`-algebra `S` the homology base-change comparison in degree `i` is bijective.
+Nothing is assumed about the terms and the homology in degrees `≤ i`. -/
+theorem homologyBaseChange_bijective_of_flat_homology_of_isStrictlyLE
+    (K : CochainComplex (ModuleCat.{w} R) ℤ) (n : ℤ) [K.IsStrictlyLE n] {i' i j : ℤ}
+    (hi' : (ComplexShape.up ℤ).prev i = i') (hij : (ComplexShape.up ℤ).next i = j)
+    (hX : ∀ k, i < k → Module.Flat R (K.X k)) (hH : ∀ k, i < k → Module.Flat R (K.homology k))
+    (S : Type v) [CommRing S] [Algebra R S] :
+    Function.Bijective (K.homologyBaseChange hi' hij S) := by
+  obtain rfl : i + 1 = j := by simpa using hij
+  have := hX (i + 1) (by omega)
+  have := K.flat_opcycles_of_flat_homology_of_isStrictlyLE n (i + 1) (fun k hk ↦ hX k (by omega))
+    fun k hk ↦ hH k (by omega)
+  have : Module.Flat R (K.X (i + 1) ⧸ LinearMap.range (K.d i (i + 1)).hom) :=
+    .of_linearEquiv ((K.moduleCat_exact_d_pOpcycles (by simp)).linearEquivOfSurjective
+      (K.moduleCat_pOpcycles_surjective (i + 1)))
+  exact K.homologyBaseChange_bijective_of_flat_quotient hi' hij S
+
+end CochainComplex

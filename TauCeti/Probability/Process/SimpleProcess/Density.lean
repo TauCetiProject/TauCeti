@@ -40,6 +40,10 @@ initial slice `{⊥} × Ω`.
   predictable sets, times a constant, is the process of a simple process. In particular
   (`MeasureTheory.Filtration.exists_simpleProcess_eq_indicator_Iic_prod_univ`) a process which is
   constant up to a time `T` and vanishes after `T` is the process of a simple process.
+* `MeasureTheory.Filtration.exists_simpleProcess_forall_norm_le`: one simple process dominates every
+  process which is bounded by a given constant and vanishes after a given time.
+* `TauCeti.SimpleProcess.exists_forall_norm_le_norm`: every simple process is dominated in norm by a
+  simple process with values in any given nontrivial space.
 * `TauCeti.SimpleProcess.exists_eLpNorm_sub_lt`: simple processes approximate strongly predictable
   processes in `Lᵖ(ν)`.
 * `TauCeti.SimpleProcess.denseRange_toL2Predictable`: simple processes are dense in
@@ -157,6 +161,35 @@ theorem _root_.MeasureTheory.Filtration.exists_simpleProcess_eq_indicator_Iic_pr
       (𝓕.Ioc_prod_mem_elementarySets ⊥ T .univ)) c
   exact ⟨W, by
     rw [hW, sUnion_pair, ← union_prod, ← insert_eq, insert_left_Ioc bot_le, Icc_bot]⟩
+
+/-- For every time `T` and every constant `C`, some simple process dominates in norm all the
+processes which are bounded by `C` and vanish after `T`. -/
+theorem _root_.MeasureTheory.Filtration.exists_simpleProcess_forall_norm_le
+    (𝓕 : Filtration ι mΩ) (T : ι) (C : ℝ) :
+    ∃ W : SimpleProcess E 𝓕, ∀ V : ι → Ω → E, (∀ t ω, ‖V t ω‖ ≤ C) →
+      (∀ t ω, T < t → V t ω = 0) → ∀ t ω, ‖V t ω‖ ≤ ‖W t ω‖ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact ⟨0, fun V _ _ t ω ↦ by simp [Subsingleton.elim (V t ω) 0]⟩
+  obtain ⟨e, he⟩ := exists_norm_eq E (le_max_left 0 C)
+  obtain ⟨W, hW⟩ := 𝓕.exists_simpleProcess_eq_indicator_Iic_prod_univ T e
+  refine ⟨W, fun V hV hT t ω ↦ ?_⟩
+  rw [← uncurry_apply_pair ⇑W, hW]
+  rcases le_or_gt t T with ht | ht
+  · simpa [ht, he] using Or.inr (hV t ω)
+  · simp [hT t ω ht]
+
+/-- Every simple process is dominated in norm by a simple process with values in any given
+nontrivial space. -/
+theorem exists_forall_norm_le_norm {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [Nontrivial E'] (V : SimpleProcess E 𝓕) :
+    ∃ W : SimpleProcess E' 𝓕, ∀ t ω, ‖V t ω‖ ≤ ‖W t ω‖ := by
+  obtain ⟨C, hC⟩ := V.exists_norm_coe_le
+  obtain ⟨T, hT⟩ := V.exists_forall_lt_apply_eq_zero
+  obtain ⟨e, he⟩ := exists_norm_eq E' zero_le_one
+  obtain ⟨W, hW⟩ := 𝓕.exists_simpleProcess_forall_norm_le (E := E') T C
+  refine ⟨W, fun t ω ↦ ?_⟩
+  simpa [norm_smul, he] using hW (fun t ω ↦ ‖V t ω‖ • e)
+    (fun t ω ↦ by simpa [norm_smul, he] using hC t ω) (fun t ω ht ↦ by simp [hT t ω ht]) t ω
 
 /-! ### Approximation in `Lᵖ` of the predictable σ-algebra -/
 

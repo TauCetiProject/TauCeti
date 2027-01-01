@@ -164,8 +164,7 @@ theorem natCard_fixedBy_irreducibleCharacters_eq_natCard_fixedBy_conjClasses (σ
   -- In the basis of irreducible characters, it permutes the basis vectors by `χ ↦ σ • χ`.
   let b₁ := (basisIrreducibleCharacter k G).reindex (finEquivIrreducibleCharacters k G)
   have hb₁ (χ : irreducibleCharacters k G) (g : G) : (b₁ χ).val g = (χ : G → k) g := by
-    rw [Module.Basis.reindex_apply, basisIrreducibleCharacter_apply,
-      ← coe_finEquivIrreducibleCharacters_apply, Equiv.apply_symm_apply]
+    simp [b₁]
   have h₁ (χ : irreducibleCharacters k G) : T (b₁ χ) = b₁ (σ • χ) := by
     ext g
     simp [T, hb₁]

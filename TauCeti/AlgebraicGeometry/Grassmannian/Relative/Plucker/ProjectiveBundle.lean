@@ -133,6 +133,15 @@ def Hom.pluckerEmbeddingTwistIso :
   Hom.projectiveBundleTwistIso _ _ _
     (q.grassmannianClassifyingHom_pluckerEmbedding_grassmannianOneIso_inv hk)
 
+/-- The identification of the pullback of `𝒪(1)` with `⋀ᵏ Q` is the identification of
+`AlgebraicGeometry.Scheme.Modules.Hom.projectiveBundleTwistIso` for the rank-one quotient
+`g^* ⋀ᵏ E ≅ ⋀ᵏ g^* E ⟶ ⋀ᵏ Q`. -/
+theorem Hom.pluckerEmbeddingTwistIso_def :
+    q.pluckerEmbeddingTwistIso hk =
+      Hom.projectiveBundleTwistIso _ _ _
+        (q.grassmannianClassifyingHom_pluckerEmbedding_grassmannianOneIso_inv hk) :=
+  (rfl)
+
 /-- The identification of the pullback of `𝒪(1)` with `⋀ᵏ Q` carries the pullback of the
 tautological quotient of `P(⋀ᵏ E)` to `g^* ⋀ᵏ E ≅ ⋀ᵏ g^* E ⟶ ⋀ᵏ Q`. -/
 @[reassoc (attr := simp)]

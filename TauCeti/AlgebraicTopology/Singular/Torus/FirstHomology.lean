@@ -20,9 +20,11 @@ coefficients of the torus `Tⁱ = ∀ i, AddCircle (p i)` is `ι → ℤ`
 `H₁(Tⁱ; ℤ) ≅ π₁(Tⁱ, 0)ᵃᵇ` (`TauCeti.HurewiczOne.hurewiczHomologyAddEquiv`) with the computation
 `π₁(Tⁱ, 0) ≅ ℤⁱ` (`AddCircle.piFundamentalGroupMulEquivZero`), the fundamental group being already
 commutative. It sends the class of the straight loop `TauCeti.torusLoop p n`, which winds `n i`
-times around the `i`-th circle, to `n` (`TauCeti.torusFirstHomologyEquiv_loopClass`).
+times around the `i`-th circle, to `n` (`TauCeti.torusFirstHomologyEquiv_loopClass`). Here `ι` may
+be infinite. For finite `ι` the group `ι → ℤ` is free on the classes of the coordinate circles; for
+infinite `ι` it is not free.
 
-For a common period `p`, an integer matrix `A : Matrix κ ι ℤ` induces the map of tori
+For a common period `p` and finite `ι`, an integer matrix `A : Matrix κ ι ℤ` induces the map of tori
 `Matrix.smulVecHom A (AddCircle p) : Tⁱ → Tᵏ`, and under these identifications the map it
 induces on first homology is `n ↦ A *ᵥ n`
 (`TauCeti.torusFirstHomologyEquiv_homologyMap_smulVecHom`). This is the action of integer matrices
@@ -42,7 +44,8 @@ boundaries of solid tori `D² × S¹`.
 * `TauCeti.torusFirstHomologyEquiv`: the isomorphism `H₁(Tⁱ; ℤ) ≃ₗ[ℤ] (ι → ℤ)`.
 * `TauCeti.torusFirstHomologyEquiv_loopClass`, `TauCeti.torusFirstHomologyEquiv_symm_apply`: the
   class of the straight loop of `n` corresponds to `n`.
-* `TauCeti.free_torusFirstHomology`: `H₁(Tⁱ; ℤ)` is a free `ℤ`-module.
+* `TauCeti.free_torusFirstHomology`: for finite `ι` and positive periods, `H₁(Tⁱ; ℤ)` is a free
+  `ℤ`-module.
 * `TauCeti.loopClass_eq_loopClass_torusLoop_of_lift`: a loop at `0` lifting to a path in `ι → ℝ`
   from `0` to `fun i ↦ n i * p i` is homologous to the straight loop of `n`.
 * `TauCeti.loopClass_eq_loopClass_torusLoop_of_lift_of_sub_eq`: the same for a loop at any base
@@ -50,16 +53,17 @@ boundaries of solid tori `D² × S¹`.
 * `TauCeti.loopClass_trans_symm_eq_loopClass_torusLoop`: the image of the segment from `0` to `u`
   followed by the image of the segment from `0` to `t` run backwards is homologous to the straight
   loop of `k` when `u - t = fun i ↦ k i * p i`.
-* `TauCeti.torusFirstHomologyEquiv_homologyMap_smulVecHom`: naturality in integer matrices.
+* `TauCeti.torusFirstHomologyEquiv_homologyMap_smulVecHom`: naturality in integer matrices, for
+  finite `ι`.
 * `TauCeti.torusFirstHomologyEquiv_conj_singularHomologyMap_smulVecHom`,
-  `Matrix.det_singularHomologyMap_smulVecHom`: for a square integer matrix `A`, the map
+  `Matrix.det_singularHomologyMap_smulVecHom`: for a finite square integer matrix `A`, the map
   `x ↦ A • x` acts on `H₁(Tⁱ; ℤ) ≅ ℤⁱ` by `A`, with determinant `det A`.
 * `TauCeti.loopClass_graphCircleLoop`, `TauCeti.torusFirstHomologyEquiv_graphCircleLoop`: the graph
   `t ↦ (t, g t)` of a continuous function on the circle with `g 0 = 0` is homologous to the straight
   loop of direction `(1, 0)`, of class `(1, 0)`.
 * `TauCeti.torusFirstHomology_addMonoidHom_ext`, `TauCeti.torusFirstHomologyAddMonoidHomEquiv`:
-  a homomorphism out of `H₁(Tⁱ; ℤ)` is determined by its values on the classes of the coordinate
-  circles, and these values can be prescribed freely: `Hom(H₁(Tⁱ; ℤ), A) ≃ Aⁱ`.
+  for finite `ι`, a homomorphism out of `H₁(Tⁱ; ℤ)` is determined by its values on the classes of
+  the coordinate circles, and these values can be prescribed freely: `Hom(H₁(Tⁱ; ℤ), A) ≃ Aⁱ`.
 * `TauCeti.circleProdFirstHomologyEquiv`, `TauCeti.circleProdFirstHomologyEquiv_torusCurve`: the
   isomorphism `H₁(Y; ℤ) ≃ₗ[ℤ] ℤ²` of a space parametrized by `S¹ × S¹`, sending the class of the
   `(p, q)` curve `TauCeti.torusCurve p q` to `(p, q)`.
@@ -119,7 +123,8 @@ theorem torusFirstHomologyEquiv_symm_apply (n : ι → ℤ) :
         (loopClass ℤ (X := TopCat.of (∀ i, AddCircle (p i))) (torusLoop p n)) := by
   rw [LinearEquiv.symm_apply_eq, torusFirstHomologyEquiv_loopClass]
 
-/-- The first integral homology of a torus with positive periods is a free `ℤ`-module. -/
+/-- The first integral homology of a finite-dimensional torus with positive periods is a free
+`ℤ`-module. -/
 instance free_torusFirstHomology [Finite ι] [∀ i, Fact (0 < p i)] :
     Module.Free ℤ (((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1) :=
   .of_equiv (torusFirstHomologyEquiv p fun i ↦ (Fact.out : 0 < p i).ne').symm
@@ -213,8 +218,9 @@ theorem loopClass_trans_symm_eq_loopClass_torusLoop (R : Type) [Ring R]
     rw [zsmul_eq_mul, Int.cast_neg]
     linear_combination hki
 
-/-- **The first homology of a torus is natural in integer matrices.** Under the identifications
-`H₁(Tⁱ; ℤ) ≅ ℤⁱ` of `TauCeti.torusFirstHomologyEquiv`, the map induced on first homology by the
+/-- **The first homology of a torus is natural in integer matrices.** Let `ι` be finite. Under the
+identifications `H₁(Tⁱ; ℤ) ≅ ℤⁱ` of `TauCeti.torusFirstHomologyEquiv`, the map induced on first
+homology by the
 map of tori `Matrix.smulVecHom A (AddCircle p)` is multiplication by the matrix `A`. -/
 theorem torusFirstHomologyEquiv_homologyMap_smulVecHom [Fintype ι] {κ : Type} (A : Matrix κ ι ℤ)
     {p : ℝ} (hp : p ≠ 0) (x : ((singularChains ℤ).obj (TopCat.of (ι → AddCircle p))).homology 1) :
@@ -237,8 +243,9 @@ theorem torusFirstHomologyEquiv_homologyMap_smulVecHom [Fintype ι] {κ : Type} 
     exact zero_mem _
   rw [h, torusFirstHomologyEquiv_loopClass, torusFirstHomologyEquiv_loopClass]
 
-/-- **The first homology of a torus under a square integer matrix.** Under the identification
-`H₁(Tⁱ; ℤ) ≅ ℤⁱ` of `TauCeti.torusFirstHomologyEquiv`, the map `x ↦ A • x` of the torus
+/-- **The first homology of a torus under a square integer matrix.** Let `ι` be finite. Under the
+identification `H₁(Tⁱ; ℤ) ≅ ℤⁱ` of `TauCeti.torusFirstHomologyEquiv`, the map `x ↦ A • x` of the
+torus
 `Tⁱ = ι → ℝ / pℤ` acts on first homology by the linear map `Matrix.toLin' A`. -/
 theorem torusFirstHomologyEquiv_conj_singularHomologyMap_smulVecHom [Fintype ι] [DecidableEq ι]
     (A : Matrix ι ι ℤ) {p : ℝ} (hp : p ≠ 0) :
@@ -253,8 +260,8 @@ theorem torusFirstHomologyEquiv_conj_singularHomologyMap_smulVecHom [Fintype ι]
     toLin'_apply', mulVecLin_apply]
   exact hv
 
-/-- An integer matrix `A` acts on `H₁(Tⁱ; ℤ) ≅ ℤⁱ` by `A` through the map `x ↦ A • x` of the torus
-`Tⁱ = ι → ℝ / pℤ`, so the determinant of this action is `det A`. -/
+/-- For finite `ι`, an integer matrix `A : Matrix ι ι ℤ` acts on `H₁(Tⁱ; ℤ) ≅ ℤⁱ` by `A` through the
+map `x ↦ A • x` of the torus `Tⁱ = ι → ℝ / pℤ`, so the determinant of this action is `det A`. -/
 theorem _root_.Matrix.det_singularHomologyMap_smulVecHom [Fintype ι] [DecidableEq ι]
     (A : Matrix ι ι ℤ) {p : ℝ} (hp : p ≠ 0) :
     LinearMap.det (singularHomologyMap ℤ 1 (A.smulVecHom (AddCircle p)).toContinuousMap) =
@@ -288,7 +295,8 @@ section AddMonoidHom
 variable [DecidableEq ι] {R A : Type*} [Semiring R] [AddCommGroup A] [Module R A]
 
 /-- **A homomorphism out of the first homology of a torus is determined by the coordinate
-circles.** Two homomorphisms `H₁(Tⁱ; ℤ) → A` agree as soon as they agree on the classes of the
+circles.** For finite `ι`, two homomorphisms `H₁(Tⁱ; ℤ) → A` agree as soon as they agree on the
+classes of the
 straight loops `TauCeti.torusLoop p (Pi.single i 1)` around the coordinate circles. -/
 theorem torusFirstHomology_addMonoidHom_ext [Finite ι]
     {f g : ((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1 →+ A}
@@ -303,7 +311,8 @@ variable [Fintype ι]
 
 variable (R A) in
 /-- **The homomorphisms out of the first homology of a torus are the families of values on the
-coordinate circles**: `Hom(H₁(Tⁱ; ℤ), A) ≃ Aⁱ`, sending `f` to its values on the classes of the
+coordinate circles**: for finite `ι`, `Hom(H₁(Tⁱ; ℤ), A) ≃ Aⁱ`, sending `f` to its values on the
+classes of the
 straight loops `TauCeti.torusLoop p (Pi.single i 1)`. It is `R`-linear for every `R`-module
 structure on `A`. -/
 def torusFirstHomologyAddMonoidHomEquiv :

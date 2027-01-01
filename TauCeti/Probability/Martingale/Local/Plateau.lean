@@ -10,9 +10,9 @@ public import Mathlib.Probability.Process.LocalProperty
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
-import TauCeti.Probability.Martingale.Local.Bounded
-import TauCeti.Probability.Martingale.Local.Stability
-import TauCeti.Probability.Martingale.Local.Version
+import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.CountableStopping
+import TauCeti.Probability.Martingale.Local.SquareCompensator
 import TauCeti.Probability.Martingale.SecondMoment
 import TauCeti.Probability.Process.Adapted
 import TauCeti.Probability.Process.HittingTime.Sampled
@@ -185,9 +185,8 @@ private theorem ae_apply_eq_of_apply_eq_of_bounded (hZ : Martingale Z 𝓕 P)
     (hC : ∀ᵐ ω ∂P, ∀ t, ‖Z t ω‖ ≤ C) (hN : Martingale (fun t ω ↦ ‖Z t ω‖ ^ 2 - V t ω) 𝓕 P)
     (hV : ∀ᵐ ω ∂P, Monotone (V · ω) ∧ Continuous (V · ω)) (hqr : q ≤ r) :
     ∀ᵐ ω ∂P, V q ω = V r ω → Z q ω = Z r ω := by
-  have hVa : StronglyAdapted 𝓕 V := fun t ↦ by
-    simpa [Pi.sub_def] using
-      ((hZ.stronglyMeasurable t).norm.pow 2).sub (hN.stronglyMeasurable t)
+  have hVa : StronglyAdapted 𝓕 V := fun t ↦
+    (hZ.stronglyAdapted.adapted_of_martingale_norm_sq_sub hN t).stronglyMeasurable
   have h := ae_eq_zero_of_integral_stoppedProcess_eq (q := q) (r := r)
     (X := fun t ω ↦ ‖Z (max t q) ω - Z q ω‖ ^ 2) (Y := fun t ω ↦ V (max t q) ω - V q ω)
     ((integrable_of_bounded hZ hC hN r).sub (integrable_of_bounded hZ hC hN q))
@@ -261,41 +260,6 @@ private theorem ae_forall_apply_eq_iff_of_bounded (hZ : Martingale Z 𝓕 P)
 
 end Bounded
 
-/-- Let `M` be a continuous local martingale and `A` a continuous process such that `‖M‖² - A` is a
-local martingale. If `M` and `‖M‖² - A` are strongly progressive, they have a common localizing
-sequence, along which the stopped processes are a bounded martingale and a process compensating its
-squared norm to a martingale. -/
-private theorem exists_isLocalizingSequence_stages [NormedSpace ℝ E] [CompleteSpace E]
-    {M : ℝ≥0 → Ω → E} {A : ℝ≥0 → Ω → ℝ} (hM : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 M P)
-    (hMc : ∀ᵐ ω ∂P, Continuous (M · ω)) (hMp : IsStronglyProgressive 𝓕 M)
-    (hMA : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 (fun t ω ↦ ‖M t ω‖ ^ 2 - A t ω) P)
-    (hAc : ∀ᵐ ω ∂P, Continuous (A · ω))
-    (hMAp : IsStronglyProgressive 𝓕 fun t ω ↦ ‖M t ω‖ ^ 2 - A t ω) :
-    ∃ κ : ℕ → Ω → WithTop ℝ≥0, IsLocalizingSequence 𝓕 κ P ∧ ∀ n,
-      Martingale (stopIndicator (κ n) M) 𝓕 P ∧
-      Martingale (fun t ω ↦ ‖stopIndicator (κ n) M t ω‖ ^ 2 - stopIndicator (κ n) A t ω) 𝓕 P ∧
-      ∀ᵐ ω ∂P, ∀ t, ‖stopIndicator (κ n) M t ω‖ ≤ 2 * (n : ℝ) + 1 := by
-  obtain ⟨ρ, hρ, -, hρb⟩ := hM.exists_isLocalizingSequence_bounded_martingale hMc
-    (.of_forall fun _ _ _ h ↦ absurd h not_covBy_of_denselyOrdered)
-  replace hM := (hMp.locally_iff_locally_isStronglyProgressive_ae_continuous hMc _).1 hM
-  replace hMA := (hMAp.locally_iff_locally_isStronglyProgressive_ae_continuous
-    (by filter_upwards [hMc, hAc] with ω h1 h2 using (h1.norm.pow 2).sub h2) _).1 hMA
-  let κ : ℕ → Ω → WithTop ℝ≥0 := min (min hM.localSeq hMA.localSeq) ρ
-  have hκ : IsLocalizingSequence 𝓕 κ P :=
-    (hM.isLocalizingSequence_localSeq.min hMA.isLocalizingSequence_localSeq).min hρ
-  refine ⟨κ, hκ, fun n ↦ ⟨?_, ?_, ?_⟩⟩
-  · exact (𝓕.isStable_martingale_isStronglyProgressive_ae_continuous.stopIndicator_of_le
-      (hκ.isStoppingTime n) (fun _ ↦ (min_le_left _ _).trans (min_le_left _ _))
-      (hM.stopIndicator_localSeq n)).1
-  · have := (𝓕.isStable_martingale_isStronglyProgressive_ae_continuous.stopIndicator_of_le
-      (hκ.isStoppingTime n) (fun _ ↦ (min_le_left _ _).trans (min_le_right _ _))
-      (hMA.stopIndicator_localSeq n)).1
-    rwa [stopIndicator_comp₂ _ M A (fun x a ↦ ‖x‖ ^ 2 - a) (by simp)] at this
-  · exact (isStable_ae_path (p := fun f : ℝ≥0 → E ↦ ∀ t, ‖f t‖ ≤ 2 * (n : ℝ) + 1)
-      (fun t ↦ by simp only [Pi.zero_apply, norm_zero]; positivity)
-      fun f u _ hf t ↦ hf _).stopIndicator_of_le (hκ.isStoppingTime n)
-        (fun _ ↦ min_le_right _ _) (hρb.mono fun ω hω t ↦ (hω n t).2)
-
 /-- **A continuous local martingale and its quadratic variation have the same intervals of
 constancy.** Let `M` be a local martingale with values in a real Hilbert space and almost surely
 continuous paths, and let `A` have almost surely continuous nondecreasing paths, with `‖M‖² - A` a
@@ -307,45 +271,17 @@ theorem Locally.ae_forall_apply_eq_iff_forall_mem_Icc [InnerProductSpace ℝ E] 
     (hMA : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 (fun t ω ↦ ‖M t ω‖ ^ 2 - A t ω) P)
     (hA : ∀ᵐ ω ∂P, Monotone (A · ω) ∧ Continuous (A · ω)) :
     ∀ᵐ ω ∂P, ∀ s t, s ≤ t → (A s ω = A t ω ↔ ∀ u ∈ Icc s t, M u ω = M s ω) := by
-  -- replace `M` and `‖M‖² - A` by predictable versions
-  wlog hp : IsStronglyProgressive 𝓕 M ∧ IsStronglyProgressive 𝓕 (fun t ω ↦ ‖M t ω‖ ^ 2 - A t ω)
-    generalizing M A
-  · obtain ⟨M', hM'p, hM'M, hM'⟩ :=
-      hM.exists_isStronglyPredictable_indist_locally_martingale_of_ae_isLeftContinuous_of_covBy
-        (hMc.mono fun _ h ↦ h.isLeftContinuous)
-        (.of_forall fun _ _ _ h ↦ absurd h not_covBy_of_denselyOrdered)
-    obtain ⟨N, hNp, hNM, hN⟩ :=
-      hMA.exists_isStronglyPredictable_indist_locally_martingale_of_ae_isLeftContinuous_of_covBy
-        (by filter_upwards [hMc, hA] with ω h1 h2 using ((h1.norm.pow 2).sub h2.2).isLeftContinuous)
-        (.of_forall fun _ _ _ h ↦ absurd h not_covBy_of_denselyOrdered)
-    have hN' : (fun t ω ↦ ‖M' t ω‖ ^ 2 - (‖M' t ω‖ ^ 2 - N t ω)) = N := by
-      simp only [sub_sub_cancel]
-    have hM'c : ∀ᵐ ω ∂P, Continuous (M' · ω) := by
-      filter_upwards [hM'M, hMc] with ω h1 h2
-      simpa only [h1] using h2
-    have hA' : ∀ᵐ ω ∂P, Monotone (fun t ↦ ‖M' t ω‖ ^ 2 - N t ω) ∧
-        Continuous (fun t ↦ ‖M' t ω‖ ^ 2 - N t ω) := by
-      filter_upwards [hM'M, hNM, hA] with ω h1 h2 h3
-      simpa only [h1, h2, sub_sub_cancel] using h3
-    filter_upwards [hM'M, hNM, this hM' hM'c (hN'.symm ▸ hN) hA'
-      ⟨hM'p.isStronglyProgressive, hN'.symm ▸ hNp.isStronglyProgressive⟩] with ω h1 h2 h
-    simpa only [h1, h2, sub_sub_cancel] using h
-  obtain ⟨κ, hκ, hstage⟩ :=
-    exists_isLocalizingSequence_stages hM hMc hp.1 hMA (hA.mono fun _ h ↦ h.2) hp.2
-  have hZc (n : ℕ) : ∀ᵐ ω ∂P, Continuous (stopIndicator (κ n) M · ω) :=
-    isStable_iff_stopIndicator.1 (𝓕.isStable_ae_continuous P) M hMc _ (hκ.isStoppingTime n)
-  have hV (n : ℕ) : ∀ᵐ ω ∂P, Monotone (stopIndicator (κ n) A · ω) ∧
-      Continuous (stopIndicator (κ n) A · ω) := by
-    filter_upwards [hA, isStable_iff_stopIndicator.1 (𝓕.isStable_ae_continuous P) A
-      (hA.mono fun _ h ↦ h.2) _ (hκ.isStoppingTime n)] with ω hω hc using ⟨hω.1.stopIndicator, hc⟩
-  have key := ae_all_iff.2 fun n ↦
-    ae_forall_apply_eq_iff_of_bounded (hstage n).1 (hstage n).2.2 (hstage n).2.1 (hZc n) (hV n)
-  filter_upwards [key, hκ.ae_eventually_eqOn_stopIndicator (X := A),
-    hκ.ae_eventually_eqOn_stopIndicator (X := M)] with ω hω hωA hωM s t hst
-  obtain ⟨n, hAn, hMn⟩ := ((hωA t).and (hωM t)).exists
-  have h := hω n s t hst
-  simp only [EqOn, mem_Iic] at hAn hMn
-  rw [hAn hst, hAn le_rfl] at h
-  exact h.trans (forall₂_congr fun u hu ↦ by rw [hMn hu.2, hMn hst])
+  -- bounded stages of predictable versions of `M` and `A`
+  obtain ⟨κ, Z, V, -, hZ, hev⟩ := hM.exists_bounded_increasing_stages_norm_sq_sub hMc hMA hA
+    (.of_forall fun _ _ _ h ↦ absurd h not_covBy_of_denselyOrdered)
+  have key (n : ℕ) : ∀ᵐ ω ∂P, ∀ s t, s ≤ t →
+      (V n s ω = V n t ω ↔ ∀ u ∈ Icc s t, Z n u ω = Z n s ω) :=
+    have ⟨h1, _, h2, h3, h4, h5, _⟩ := hZ n
+    ae_forall_apply_eq_iff_of_bounded h1 h3 h2 h4 h5
+  filter_upwards [ae_all_iff.2 key, hev] with ω hω h s t hst
+  -- on `[0, t]` some stage agrees with `M` and `A`
+  obtain ⟨n, hn⟩ := (h t).exists
+  rw [← (hn s hst).2, ← (hn t le_rfl).2, hω n s t hst]
+  exact forall₂_congr fun u hu ↦ by rw [(hn u hu.2).1, (hn s hst).1]
 
 end ProbabilityTheory

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
+import Mathlib.Algebra.MvPolynomial.Variables
 import Mathlib.RingTheory.Localization.Integer
 import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
@@ -29,7 +30,13 @@ survives this process indefinitely.
 ## Main declarations
 
 * `MvPolynomial.Anisotropic`: there is no nontrivial zero.
+* `MvPolynomial.Anisotropic.aeval_extend`: substituting, into disjoint blocks of variables of an
+  anisotropic polynomial, copies of a system of polynomials whose only common zero is the origin
+  gives an anisotropic polynomial.
 * `AlgEquiv.anisotropic_map_algebraMap_iff`: anisotropy over isomorphic algebras agrees.
+* `MvPolynomial.Anisotropic.finite_of_constantCoeff_eq_zero`: over a nontrivial semiring, an
+  anisotropic polynomial without constant term, such as a form of positive degree, has only finitely
+  many variables.
 * `MvPolynomial.IsHomogeneous.anisotropic_map_algebraMap_iff`: a form is anisotropic exactly when it
   is anisotropic over the total ring of fractions.
 * `MvPolynomial.IsHomogeneous.anisotropic_of_forall_dvd`: over a domain with well-founded
@@ -83,6 +90,22 @@ theorem _root_.Equiv.anisotropic_rename_iff (e : σ ≃ τ) {f : MvPolynomial σ
   · rw [eval_rename] at hx
     exact _root_.funext fun i ↦ by simpa using congrFun (h _ hx) (e.symm i)
 
+/-- **Substituting a system without common zero into an anisotropic polynomial.** Let `φ` be
+anisotropic in the variables `τ`, and let `f j`, for `j : ι`, be polynomials in the variables `σ`
+whose only common zero is the origin. For an injective `g : β × ι → τ`, substitute into the variable
+`g (b, j)` of `φ` the polynomial `f j`, written in its own copy `{b} × σ` of the variables, and
+substitute `0` into the variables of `φ` outside the range of `g`. The result is anisotropic in the
+variables `β × σ`. -/
+theorem Anisotropic.aeval_extend {φ : MvPolynomial τ R} (hφ : φ.Anisotropic) {β ι : Type*}
+    {g : β × ι → τ} (hg : g.Injective) {f : ι → MvPolynomial σ R}
+    (hf : ∀ x : σ → R, (∀ j, eval x (f j) = 0) → x = 0) :
+    (aeval (Function.extend g (fun p ↦ rename (Prod.mk p.1) (f p.2)) 0) φ).Anisotropic := by
+  intro x hx
+  rw [← aeval_eq_eval, comp_aeval_apply, aeval_eq_eval] at hx
+  have hb (b : β) : (fun s ↦ x (b, s)) = 0 := hf _ fun j ↦ by
+    simpa [hg.extend_apply, eval_rename, Function.comp_def] using congrFun (hφ _ hx) (g (b, j))
+  exact _root_.funext fun p ↦ congrFun (hb p.1) p.2
+
 /-- Anisotropy over an `R`-algebra depends only on the algebra up to isomorphism. -/
 theorem _root_.AlgEquiv.anisotropic_map_algebraMap_iff {A B : Type*} [CommSemiring A]
     [CommSemiring B] [Algebra R A] [Algebra R B] (e : A ≃ₐ[R] B) {f : MvPolynomial σ R} :
@@ -95,6 +118,20 @@ theorem _root_.AlgEquiv.anisotropic_map_algebraMap_iff {A B : Type*} [CommSemiri
     exact congrArg (map · f) (RingHom.ext e.symm.commutes)
   exact ⟨fun h ↦ .of_map (φ := (e : A →+* B)) e.injective (by rwa [h₁]),
     fun h ↦ .of_map (φ := (e.symm : B →+* A)) e.symm.injective (by rwa [h₂])⟩
+
+/-- Over a nontrivial semiring, an anisotropic polynomial without constant term involves all of its
+variables, so there are only finitely many of them. By `IsHomogeneous.constantCoeff_eq_zero` this
+applies to every form of positive degree. -/
+theorem Anisotropic.finite_of_constantCoeff_eq_zero [Nontrivial R] {f : MvPolynomial σ R}
+    (h : f.Anisotropic) (hf : constantCoeff f = 0) : Finite σ := by
+  classical
+  refine Set.finite_univ_iff.mp (f.vars.finite_toSet.subset fun i _ ↦ ?_)
+  by_contra hi
+  -- the `i`-th basis vector is a zero of a polynomial that does not involve the variable `i`
+  have h0 : eval (Pi.single i 1) f = 0 := by
+    rw [← aeval_eq_eval, aeval_eq_constantCoeff_of_vars fun j hj ↦
+      Pi.single_eq_of_ne (by rintro rfl; exact hi hj) _, hf, map_zero]
+  simpa using congrFun (h.eq_zero h0) i
 
 end CommSemiring
 

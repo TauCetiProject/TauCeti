@@ -9,6 +9,9 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.ConjInvari
 public import TauCeti.Topology.Algebra.Group.Profinite.MaximalProP
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.DualRank
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Extension
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.FixedPoints
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.LowerCentralSeries
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.Surjective
 
 /-!
 # The invariant part of `H¹(N, 𝔽_p)` and the rank of `N ⧸ Nᵖ[N, G]`
@@ -35,6 +38,10 @@ makes the dimension of `H²(G, 𝔽_p)` the relation rank of `G`.
   `N ⧸ Nᵖ[N, G]` is topologically finitely generated.
 * `TauCeti.natCard_H1ConjInvariants`: in that case `H¹(N, 𝔽_p)^G` has `p ^ d(N ⧸ Nᵖ[N, G])`
   elements.
+* `TauCeti.subsingleton_H1ConjInvariants_iff`: `H¹(N, 𝔽_p)^G` vanishes exactly when
+  `N ≤ Nᵖ[N, G]`.
+* `TauCeti.IsProP.subsingleton_H1ConjInvariants_iff_eq_bot`: a closed normal subgroup `N` of a
+  pro-`p` group `G` is trivial exactly when `H¹(N, 𝔽_p)^G` is.
 
 ## References
 
@@ -116,17 +123,8 @@ by `p`, `H¹(R, M)^G` is trivial. -/
 theorem subsingleton_h1ConjInvariants_proPKernel {M : Type v} [AddCommGroup M]
     [TopologicalSpace M] [IsTopologicalAddGroup M] [T1Space M] [DistribMulAction G M]
     [ContinuousSMul G M] (htriv : ∀ (g : G) (m : M), g • m = m) (hpM : ∀ m : M, p • m = 0) :
-    Subsingleton (H1ConjInvariants G M (proPKernel p G)) := by
-  -- `H¹(R, M)^G` is the group of continuous homomorphisms `R ⧸ Rᵖ[R, G] → M`, and the quotient
-  -- is trivial by `pLowerCentralStep_proPKernel`.
-  let e := H1ConjInvariantsEquivOfSmulEqSelf (N := proPKernel p G) htriv p hpM
-  refine ⟨fun x y ↦ e.injective (Additive.toMul.injective (ContinuousMonoidHom.ext fun q ↦ ?_))⟩
-  obtain ⟨r, rfl⟩ := QuotientGroup.mk_surjective q
-  have hr : (r : proPKernel p G ⧸ (pLowerCentralStep p (proPKernel p G)).subgroupOf
-      (proPKernel p G)) = 1 := by
-    rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf, pLowerCentralStep_proPKernel]
-    exact r.property
-  rw [hr, map_one, map_one]
+    Subsingleton (H1ConjInvariants G M (proPKernel p G)) :=
+  subsingleton_H1ConjInvariants_of_le_pLowerCentralStep htriv hpM pLowerCentralStep_proPKernel.ge
 
 end MaximalKernel
 
@@ -168,5 +166,40 @@ theorem natCard_H1ConjInvariants
     rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul]).toEquiv,
     Module.natCard_eq_pow_finrank (K := ZMod p), Nat.card_zmod,
     hQ.finrank_continuousZModDual_eq_topologicalGeneratorRankNat h]
+
+/-- **`H¹(N, 𝔽_p)^G` vanishes exactly when `N ≤ Nᵖ[N, G]`.** For a closed normal subgroup `N` of
+a profinite group `G` acting trivially on `𝔽_p`, the `G`-invariant part of `H¹(N, 𝔽_p)` vanishes
+exactly when `N ≤ Nᵖ[N, G]`. -/
+theorem subsingleton_H1ConjInvariants_iff :
+    Subsingleton (H1ConjInvariants G (ZMod p) N) ↔ N ≤ pLowerCentralStep p N := by
+  -- `H¹(N, 𝔽_p)^G` is the continuous `𝔽_p`-dual of `Q = N ⧸ Nᵖ[N, G]`.
+  let e := H1ConjInvariantsEquivOfSmulEqSelf (N := N) htriv p (ZModModule.char_nsmul_eq_zero p)
+  have : CompactSpace N := isCompact_iff_compactSpace.mp hN.isCompact
+  have hQ : IsProP p (N ⧸ (pLowerCentralStep p N).subgroupOf N) :=
+    (isPGroup_quotient_pLowerCentralStep_subgroupOf N).isProP
+  constructor
+  · intro hsub n hn
+    -- The dual of `Q` vanishes, so the trivial endomorphism of `Q` is surjective and `Q = 1`.
+    have hs : Function.Surjective (1 : (N ⧸ (pLowerCentralStep p N).subgroupOf N) →ₜ*
+        (N ⧸ (pLowerCentralStep p N).subgroupOf N)) :=
+      (hQ.surjective_iff_injective_continuousZModDualMap 1).2 fun x y _ ↦
+        e.symm.injective (Subsingleton.elim _ _)
+    obtain ⟨q, hq⟩ := hs (⟨n, hn⟩ : N)
+    rw [FunLike.coe_one, Pi.one_apply, eq_comm, QuotientGroup.eq_one_iff,
+      Subgroup.mem_subgroupOf] at hq
+    exact hq
+  · exact subsingleton_H1ConjInvariants_of_le_pLowerCentralStep htriv
+      (ZModModule.char_nsmul_eq_zero p)
+
+omit hN htriv in
+/-- **A closed normal subgroup of a pro-`p` group is trivial exactly when it has no nonzero
+invariant `𝔽_p`-characters.** For a closed normal subgroup `N` of a profinite pro-`p` group `G`,
+the `G`-invariant part `H¹(N, 𝔽_p)^G` of `H¹(N, 𝔽_p)` vanishes exactly when `N = 1`. -/
+theorem IsProP.subsingleton_H1ConjInvariants_iff_eq_bot (hG : IsProP p G)
+    (hN : IsClosed (N : Set G)) :
+    Subsingleton (H1ConjInvariants G (ZMod p) N) ↔ N = ⊥ := by
+  -- By Nakayama's lemma, `N ≤ Nᵖ[N, G]` forces `N = 1`.
+  rw [subsingleton_H1ConjInvariants_iff hN hG.smul_zmod_eq_self]
+  exact ⟨hG.eq_bot_of_le_pLowerCentralStep Fact.out, fun h ↦ h ▸ bot_le⟩
 
 end TauCeti

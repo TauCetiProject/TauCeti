@@ -31,8 +31,13 @@ Separately, along an integral algebra a prime lying over a prime minimal over an
 minimal over the extension of `I`. Lying over the zero ideal of a domain gives a domain quotient
 of an injective integral algebra that is still injective, the usual reduction to domains.
 
+An ideal lying over a maximal ideal is contained in a maximal ideal lying over it; this needs no
+integrality.
+
 ## Main results
 
+* `Ideal.exists_isMaximal_le_and_under_eq`: an ideal over a maximal ideal `P` lies in a maximal
+  ideal over `P`.
 * `Prime.dvd_of_algebraMap_dvd_algebraMap_pow`: if a prime element `p` of a ring divides a power of
   `d` in an integral extension, then `p` divides `d` in the ring.
 * `Ideal.exists_comap_eq_of_isIntegral`: a prime of `S` containing the kernel of `g` is the
@@ -74,6 +79,15 @@ public section
 namespace Ideal
 
 variable {S T : Type*} [CommRing S] [CommRing T]
+
+/-- An ideal `Q` of an algebra lying over a maximal ideal `P` of the base is contained in a maximal
+ideal lying over `P`. The algebra need not be integral. -/
+theorem exists_isMaximal_le_and_under_eq {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+    {P : Ideal R} [hP : P.IsMaximal] {Q : Ideal S} (hQP : Q.under R = P) :
+    ∃ M : Ideal S, M.IsMaximal ∧ Q ≤ M ∧ M.under R = P := by
+  obtain ⟨M, hM, hQM⟩ := exists_le_maximal Q fun h ↦
+    hP.ne_top (by rw [← hQP, h, under, comap_top])
+  exact ⟨M, hM, hQM, (hP.eq_of_le (comap_ne_top _ hM.ne_top) (hQP ▸ comap_mono hQM)).symm⟩
 
 /-- Lying over along an integral ring homomorphism `g : S →+* T`: a prime `P` of `S`
 containing the kernel of `g` is the contraction along `g` of a prime of `T`. -/
@@ -214,6 +228,20 @@ theorem TauCeti.radical_map_maximalIdeal_of_isIntegral {R S : Type*} [CommRing R
     exact (IsLocalRing.eq_maximalIdeal <|
       Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := R) J
         (hcomap ▸ IsLocalRing.maximalIdeal.isMaximal R)).ge
+
+/-- An integral algebra over a local ring is local exactly when the radical of the
+extended maximal ideal is maximal. -/
+theorem TauCeti.isLocalRing_iff_isMaximal_radical_map_maximalIdeal {R B : Type*}
+    [CommRing R] [IsLocalRing R] [CommRing B] [Algebra R B] [Algebra.IsIntegral R B] :
+    IsLocalRing B ↔ ((IsLocalRing.maximalIdeal R).map (algebraMap R B)).radical.IsMaximal := by
+  constructor
+  · intro h
+    rw [radical_map_maximalIdeal_of_isIntegral]
+    exact IsLocalRing.maximalIdeal.isMaximal B
+  · intro h
+    refine .of_unique_max_ideal ⟨_, h, fun P hP ↦ (h.eq_of_le hP.ne_top ?_).symm⟩
+    exact hP.isPrime.radical_le_iff.mpr (Ideal.map_le_iff_le_comap.mpr
+      (Ideal.comap_eq_maximalIdeal_of_isIntegral P).ge)
 
 /-- Every `R₀`-algebra homomorphism from an integral domain `R` integral over `R₀` into a faithful
 `R₀`-algebra `S` is injective. -/

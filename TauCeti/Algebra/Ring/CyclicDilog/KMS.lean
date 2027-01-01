@@ -229,6 +229,31 @@ private theorem mul_eval_normPolynomial_mul (hζ : IsPrimitiveRoot ζ n) (x y : 
     ζ ^ (n * (n - 1) / 2) * (x - y) ^ n * cyclicDilogHomogenized n ζ x y * h1 -
       ζ ^ (n * (n - 1) / 2) * (1 - x) ^ n * cyclicDilog n ζ x * h2
 
+/-- If a polynomial `P` in `x` gives the product of the reduced numerators at `(x, y, ζ ^ j z)` over
+`j < n` at every point of the hypersurface, then the quotient of `P` by `normPolynomial n ζ y` is
+invariant under `x ↦ ζ x`. -/
+private theorem comp_mul_normPolynomial_eq [IsAlgClosed K] (hζ : IsPrimitiveRoot ζ n)
+    (hyn : y ^ n ≠ 1) {P : K[X]} (hP : ∀ {x z : K}, (1 - y ^ n) * z ^ n = 1 - x ^ n →
+      P.eval x = ∏ j ∈ range n, cyclicHypergeomReducedNumerator n ζ x y (ζ ^ j * z)) :
+    P.comp (C ζ * X) * normPolynomial n ζ y = (normPolynomial n ζ y).comp (C ζ * X) * P := by
+  have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ hyn (by rw [h, pow_zero])
+  have hY : 1 - y ^ n ≠ 0 := sub_ne_zero.mpr hyn.symm
+  have hζT : ζ ^ (n * (n - 1) / 2) * ζ ^ (n * (n - 1) / 2) = 1 := by
+    rw [← pow_add, ← two_mul, Nat.mul_div_cancel' (Nat.even_mul_pred_self n).two_dvd, pow_mul,
+      hζ.pow_eq_one, one_pow]
+  have hA : ((1 - X ^ n) * (X - C y) ^ n : K[X]) ≠ 0 := by
+    refine mul_ne_zero (fun h ↦ ?_) (pow_ne_zero _ (X_sub_C_ne_zero y))
+    simpa [hn.ne'] using congrArg (eval 0) h
+  refine mul_left_cancel₀ hA (Polynomial.funext fun x ↦ ?_)
+  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq ((1 - x ^ n) / (1 - y ^ n)) hn
+  have hz' : (1 - y ^ n) * z ^ n = 1 - x ^ n := by rw [hz, mul_div_cancel₀ _ hY]
+  have hPx := hζ.mul_prod_cyclicHypergeomReducedNumerator_mul_left hz'
+  rw [← hP hz', ← hP (by rw [mul_pow, hζ.pow_eq_one, one_mul, hz'])] at hPx
+  simp only [eval_mul, eval_sub, eval_pow, eval_one, eval_X, eval_C, eval_comp]
+  linear_combination ζ ^ (n * (n - 1) / 2) * (normPolynomial n ζ y).eval x * hPx -
+    P.eval x * mul_eval_normPolynomial_mul hζ x y -
+    (1 - x ^ n) * (x - y) ^ n * P.eval (ζ * x) * (normPolynomial n ζ y).eval x * hζT
+
 /-- Over an algebraically closed field, at the points of the hypersurface with `y ≠ 0` and
 `y ^ n ≠ 1`, `D_ζ(1) * D_ζ(ζ y)` times the product of the reduced numerators at `(x, y, ζ ^ j z)`
 over `j < n` is `n ^ n * D_ζ(x) * H(x, ζ y)`. -/
@@ -253,23 +278,7 @@ private theorem prod_reducedNumerator_of_isAlgClosed [IsAlgClosed K] (hζ : IsPr
     rw [← coe_evalEvalRingHom, map_cyclicHypergeomReducedNumerator]
     simp
   -- The quotient of `P` by `normPolynomial n ζ y` is invariant under `x ↦ ζ x`.
-  have hζT : ζ ^ (n * (n - 1) / 2) * ζ ^ (n * (n - 1) / 2) = 1 := by
-    rw [← pow_add, ← two_mul, Nat.mul_div_cancel' (Nat.even_mul_pred_self n).two_dvd, pow_mul,
-      hζ.pow_eq_one, one_pow]
-  have hA : ((1 - X ^ n) * (X - C y) ^ n : K[X]) ≠ 0 := by
-    refine mul_ne_zero (fun h ↦ ?_) (pow_ne_zero _ (X_sub_C_ne_zero y))
-    simpa [hn.ne'] using congrArg (eval 0) h
-  have hinv : P.comp (C ζ * X) * normPolynomial n ζ y =
-      (normPolynomial n ζ y).comp (C ζ * X) * P := by
-    refine mul_left_cancel₀ hA (Polynomial.funext fun x ↦ ?_)
-    obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (w.eval x) hn
-    have hz' := (hwx x z).mp hz
-    have hPx := hζ.mul_prod_cyclicHypergeomReducedNumerator_mul_left hz'
-    rw [← hP hz', ← hP (by rw [mul_pow, hζ.pow_eq_one, one_mul, hz'])] at hPx
-    simp only [eval_mul, eval_sub, eval_pow, eval_one, eval_X, eval_C, eval_comp]
-    linear_combination ζ ^ (n * (n - 1) / 2) * (normPolynomial n ζ y).eval x * hPx -
-      P.eval x * mul_eval_normPolynomial_mul hζ x y -
-      (1 - x ^ n) * (x - y) ^ n * P.eval (ζ * x) * (normPolynomial n ζ y).eval x * hζT
+  have hinv := comp_mul_normPolynomial_eq hζ hyn hP
   -- Hence it is a polynomial, and a constant by the degrees.
   have hζ0 := hζ.ne_zero hn.ne'
   have hdvd : normPolynomial n ζ y ∣ P := by
@@ -277,7 +286,7 @@ private theorem prod_reducedNumerator_of_isAlgClosed [IsAlgClosed K] (hζ : IsPr
     obtain ⟨s, hs⟩ := exists_eval_normPolynomial_ne_zero hζ hy hyn a
     refine ⟨s, ?_⟩
     simpa [IsRoot, mul_left_iterate] using hs
-  obtain ⟨c, hc, -⟩ := exists_eq_mul_C_of_dvd_of_natDegree_le hdvd
+  obtain ⟨c, hc⟩ := exists_eq_mul_C_of_dvd_of_natDegree_le hdvd
     (by rwa [natDegree_normPolynomial n hζ0])
   -- The point `x = 1`, `z = 0` determines the constant.
   have hc1 := hP (x := 1) (z := 0) (by simp [hn.ne'])

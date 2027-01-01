@@ -22,15 +22,17 @@ products use the polynomial API, for example when substituting polynomials into 
 using Mathlib's `MvPolynomial.coeff_coe`, and `MvPolynomial.isUnit_coe_prod_X_pow_iff` shows that
 a monomial `∏ X_i ^ e_i` is a unit in `R⟦X_σ⟧` only when all its exponents vanish.
 `MvPolynomial.coe_map` moves a change of coefficients along a ring homomorphism through the
-coercion. `MvPolynomial.coe_sum_smul_X` writes a finite linear
+coercion, and `MvPolynomial.coe_neg` and `MvPolynomial.coe_sub` do the same for negation and
+subtraction over a commutative ring. `MvPolynomial.coe_sum_smul_X` writes a finite linear
 combination of polynomial variables as a sum of constant multiples of power-series variables, and
 `MvPolynomial.coe_finsupp_single` reads a basis vector `single x p` of polynomial chains
 coordinatewise as the basis vector `Pi.single x p` of functions to power series.
-The coefficient semiring need only be commutative; no norm or topology is required.
+Otherwise the coefficient semiring need only be commutative; no norm or topology is required.
 
 `MvPowerSeries.isScalarTower_right` records that coefficientwise left scalar multiplication on
 `MvPowerSeries σ A` forms a scalar tower with power-series multiplication, `MvPowerSeries.X_ne_zero`
-records that every coordinate variable `X s` is nonzero over a nontrivial semiring,
+records that every coordinate variable `X s` is nonzero over a nontrivial semiring, and
+`MvPowerSeries.C_add_X_ne_zero` that so is every `C r + X i`,
 `MvPowerSeries.coeff_X_add_X_pow` is the binomial formula for the coefficients of `(X + Y) ^ n` in
 `R⟦X, Y⟧` (the power-series counterpart of `MvPolynomial.coeff_add_pow`, over any semiring), and
 `MvPowerSeries.mem_support` bridges `Function.support` with `MvPowerSeries.coeff`, while
@@ -108,6 +110,24 @@ theorem coe_finsupp_single {ι : Type*} [DecidableEq ι] (x : ι) (p : MvPolynom
   funext y
   rw [Finsupp.apply_single' _ coe_zero, Finsupp.coe_single]
 
+section CommRing
+
+variable {σ R : Type*} [CommRing R]
+
+/-- The coercion of polynomials to power series commutes with negation. -/
+@[simp, norm_cast]
+theorem coe_neg (p : MvPolynomial σ R) :
+    ((-p : MvPolynomial σ R) : MvPowerSeries σ R) = -(p : MvPowerSeries σ R) :=
+  map_neg (coeToMvPowerSeries.ringHom (σ := σ) (R := R)) p
+
+/-- The coercion of polynomials to power series commutes with subtraction. -/
+@[simp, norm_cast]
+theorem coe_sub (p q : MvPolynomial σ R) :
+    ((p - q : MvPolynomial σ R) : MvPowerSeries σ R) = (p : MvPowerSeries σ R) - q :=
+  map_sub (coeToMvPowerSeries.ringHom (σ := σ) (R := R)) p q
+
+end CommRing
+
 end MvPolynomial
 
 namespace MvPowerSeries
@@ -140,6 +160,13 @@ theorem X_ne_zero {σ : Type*} [Nontrivial R] (s : σ) : (X s : MvPowerSeries σ
   have h1 := congrArg (coeff (Finsupp.single s 1)) h
   rw [coeff_X, ite_eq_left rfl, map_zero] at h1
   exact one_ne_zero h1
+
+/-- Over a nontrivial semiring, the power series `C r + X i` is nonzero: its coefficient of `X i`
+is `1`. -/
+theorem C_add_X_ne_zero {σ : Type*} [Nontrivial R] (r : R) (i : σ) :
+    (C r + X i : MvPowerSeries σ R) ≠ 0 := fun h ↦ by
+  classical
+  simpa [coeff_C] using congrArg (coeff (Finsupp.single i 1)) h
 
 /-- The coefficient of `X^(d 0) Y^(d 1)` in `(X + Y) ^ n` is `n.choose (d 0)` if
 `d 0 + d 1 = n`, and `0` otherwise. -/

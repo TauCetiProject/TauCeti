@@ -8,17 +8,16 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.BalancedProduct.FiberScaling
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Orbit
-import TauCeti.Algebra.Group.Action.Pointwise.Set
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.DifferentialForm.Relative.Homotopy
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
-import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Manifold.TwoForm.Pullback
 import TauCeti.Geometry.Symplectic.Manifold.Opens
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.ConstMulAction.Invariant
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 
 /-!
@@ -255,26 +254,18 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
         ((θS + s • (σS - θS)).bilinFormAt x).Nondegenerate :=
     nondegenerate_bilinFormAt_diffeomorph_iff (gS g)
       (by rw [map_add, map_smul, map_sub, hθSG', hσSG']) x
-  -- A neighbourhood of `y₀` in `Y` on which the path is nondegenerate, and inside it a smaller
-  -- one `W₀` stable under the homotopy.
+  -- A neighbourhood of `y₀` in `Y` on which the path is nondegenerate, and an invariant open
+  -- neighbourhood `W` stable under the homotopy, whose points have translates in the former.
   obtain ⟨NS, hNS, hx₀NS, hndNS⟩ := exists_isOpen_forall_nondegenerate (σ₀ := θS) (σ₁ := σS)
     (K := {x₀}) fun x hx s _ ↦ (mem_singleton_iff.1 hx) ▸ hnd₀ s
-  obtain ⟨W₀, hW₀, hy₀W₀, hW₀N, hW₀S⟩ := hSnhds _
-    ((S₀.isOpen.isOpenMap_subtypeVal NS hNS).mem_nhds ⟨x₀, hx₀NS (mem_singleton x₀), rfl⟩)
-  -- Its saturation `W` is open, invariant, stable under the homotopy and inside the source of `Ψ`.
   have : ContinuousSMul G Y := ContMDiffSMul.continuousSMul (I := I) (I' := J) ∞
-  set W : Set Y := (univ : Set G) • W₀
-  have hWo : IsOpen W := hW₀.smul_left
-  have hW (y : Y) : y ∈ W ↔ ∃ g : G, g • y ∈ W₀ := mem_univ_smul_iff
-  have hWG (g : G) (y : Y) : g • y ∈ W ↔ y ∈ W := smul_mem_univ_smul_iff g
+  obtain ⟨W, hWo, hy₀W, hWG, hWt, hWN⟩ := exists_isOpen_invariant_mapsTo (T := Icc (0 : ℝ) 1)
+    (fun t _ ↦ hSG t) (hSnhds _
+      ((S₀.isOpen.isOpenMap_subtypeVal NS hNS).mem_nhds ⟨x₀, hx₀NS (mem_singleton x₀), rfl⟩))
   have hWS (y : Y) (hy : y ∈ W) : y ∈ S₀ := by
-    obtain ⟨g, hg⟩ := (hW y).1 hy
-    obtain ⟨x, -, hx⟩ := hW₀N hg
+    obtain ⟨g, x, -, hx⟩ := hWN y hy
     have h := hsrc g⁻¹ _ x.property
     rwa [hx, inv_smul_smul] at h
-  have hWt (y : Y) (hy : y ∈ W) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : S t y ∈ W := by
-    obtain ⟨g, hg⟩ := (hW y).1 hy
-    exact (hW _).2 ⟨g, by rw [← hSG]; exact hW₀S _ hg t ht⟩
   -- On the open subset `W'` of `S₀` corresponding to `W`, the path is nondegenerate. By the
   -- definition of `W'`, a point of `S₀` lies in `W'` exactly when the underlying point lies in `W`.
   set W' : Opens S₀ := ⟨Subtype.val ⁻¹' W, hWo.preimage continuous_subtypeVal⟩
@@ -283,8 +274,7 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
     rw [hW', hW', hgS, hWG]
   have hnd' (x : S₀) (hx : x ∈ W') (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) :
       ((θS + s • (σS - θS)).bilinFormAt x).Nondegenerate := by
-    obtain ⟨g, hg⟩ := (hW _).1 hx
-    obtain ⟨x', hx', hxx'⟩ := hW₀N hg
+    obtain ⟨g, x', hx', hxx'⟩ := hWN _ hx
     have h : x' = gS g x := Subtype.ext (by rw [hxx', hgS])
     exact (hndG g x s).1 (h ▸ hndNS x' hx' s hs)
   -- The homotopy restricts to `W'`, where it gives an invariant primitive of `Ψ^* σ₂ - θ`. By its
@@ -300,7 +290,7 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
   have hΔ₀ : (σS - θS).val x₀ = 0 := by simp [hσθ₀]
   have hΔG (g : G) : mpullback J J (gS g) (σS - θS).val = (σS - θS).val := by
     rw [AddSubgroupClass.coe_sub, map_sub, hσSG, hθSG]
-  obtain ⟨β, hdβ, hβ0, hβjet, hβG⟩ := exists_relative_primitive_of_homotopy (Δ := σS - θS)
+  obtain ⟨β, hdβ, hβ0, hβjet, -, hβG⟩ := exists_relative_primitive_of_homotopy (Δ := σS - θS)
     (hσSc.sub hθSc) SW hSW (fun x ↦ Subtype.ext (Subtype.ext (hS1 _))) fun x ↦ by
       obtain ⟨g, hg⟩ := hS0 x.val.val
       have hx : (SW (x, 0) : S₀) = gS g x₀ := Subtype.ext (by rw [hgS]; exact hg)
@@ -309,7 +299,7 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
   -- The points of the orbit of `y₀`, as points of `W'`, are fixed by the homotopy.
   have hxg (g : G) : gS g x₀ ∈ W' := by
     rw [hW', hgS]
-    exact (hWG g y₀).2 ((hW y₀).2 ⟨1, by rwa [one_smul]⟩)
+    exact (hWG g y₀).2 hy₀W
   have hSxg (g : G) (t : Icc (0 : ℝ) 1) : SW (⟨gS g x₀, hxg g⟩, t) = ⟨gS g x₀, hxg g⟩ :=
     Subtype.ext (Subtype.ext (by rw [hSWv, hgS, hSG, hSy₀]))
   have hβxg (g : G) : β.val ⟨gS g x₀, hxg g⟩ = 0 := hβ0 _ (hSxg g)
@@ -469,16 +459,10 @@ theorem exists_equivariant_partialDiffeomorph_apply_eq_of_properSMul [ProperSMul
   have : ContinuousSMul G M₁ := ContMDiffSMul.continuousSMul (I := I) (I' := I₁) ∞
   have : IsClosed (K : Set G) :=
     hK₁ ▸ TauCeti.isClosed_stabilizer (continuous_id.smul continuous_const)
-  -- Tubes `G ×_K Z ≅ G • ι(V)` around both orbits, with the linear slices `L` and `A ∘ L`.
-  obtain ⟨ι₁, V₁, Φ₁, hι₁, hι₁0, -, -, h0V₁, -, hΦ₁, hs₁, -, -, hd₁⟩ :=
-    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq (F := F) hK₁ L hLinj
-      hLc hL
-  obtain ⟨ι₂, V₂, Φ₂, -, hι₂0, -, -, h0V₂, -, hΦ₂, hs₂, -, -, hd₂⟩ :=
-    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq (F := F) hK₂ _
-      (A.injective.comp hLinj)
-      (isCompl_orbitTangent_range_comp hLc hAG)
-      (comp_smul_eq_mfderiv_smul_comp (A := A.toContinuousLinearMap) hL hAK)
-  -- Compare them on the balanced product `Y = G ×_K Z`, along the orbit of `y₀ = [1, 0]`.
+  -- Tubes around both orbits, compared on `Y = G ×_K Z` along the orbit of `y₀ = [1, 0]`.
+  obtain ⟨Φ₁, Φ₂, hΦ₁s, -, hΦ₁G, hΦ₂G, hs₁, hs₂, hy₁, hy₂, hx₁, hx₂, hdA⟩ :=
+    BalancedProduct.exists_partialDiffeomorph_pair_mfderiv_eq_comp (F := F) hK₁ hK₂ L hLinj hLc
+      hL A hAK hAG
   let _ := BalancedProduct.rightTranslationChartedSpace K EZ I 𝓘(ℝ, EZ) F
   have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := EZ) (I := I)
     (IZ := 𝓘(ℝ, EZ)) (F := F)
@@ -489,39 +473,9 @@ theorem exists_equivariant_partialDiffeomorph_apply_eq_of_properSMul [ProperSMul
     (I' := 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ))) (G := G)
     (M := BalancedProduct K K.RightTranslation EZ) (n := ∞)
   have := ContMDiffSMul.contMDiffConstSMul I (I' := I₁) (G := G) (M := M₁) (n := ∞)
-  set y₀ : BalancedProduct K K.RightTranslation EZ :=
-    BalancedProduct.mk K (K.toRightTranslation 1) 0 with hy₀
-  have hx₁ : Φ₁ y₀ = x₁ := by rw [hΦ₁, BalancedProduct.liftRightTranslation_mk_one, hι₁0]
-  have hx₂ : Φ₂ y₀ = x₂ := by rw [hΦ₂, BalancedProduct.liftRightTranslation_mk_one, hι₂0]
-  have hsrcG (V : Set EZ) (g : G) (y : BalancedProduct K K.RightTranslation EZ)
-      (hy : ∃ h, ∃ z ∈ V, y = BalancedProduct.mk K (K.toRightTranslation h) z) :
-      ∃ h, ∃ z ∈ V, g • y = BalancedProduct.mk K (K.toRightTranslation h) z := by
-    obtain ⟨g', z, hz, rfl⟩ := hy
-    exact ⟨g * g', z, hz, BalancedProduct.smul_mk_toRightTranslation g g' z⟩
-  have h₁ (g : G) : g • y₀ ∈ Φ₁.source := hs₁ ▸ ⟨g, 0, h0V₁, by simp [hy₀]⟩
-  have h₂ (g : G) : g • y₀ ∈ Φ₂.source := hs₂ ▸ ⟨g, 0, h0V₂, by simp [hy₀]⟩
-  -- On `dq (ξ, z)` the tubes have differentials `ξ_M(x₁) + L z` and `ξ_M(x₂) + A (L z)`.
-  have hq := BalancedProduct.isSubmersion_quotientMk_rightTranslation (K := K) (Z := EZ) (I := I)
-    (IZ := 𝓘(ℝ, EZ)) (F := F)
-  have hdA (a : TangentSpace 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) y₀) :
-      mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) I₂ Φ₂ y₀ a =
-        A (mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) I₁ Φ₁ y₀ a) := by
-    obtain ⟨⟨ξ, z⟩, rfl⟩ := hq.surjective_mfderiv (by simp) (K.toRightTranslation 1, 0) a
-    have h : InfinitesimalAction.fundamental I G I₂ M₂ ξ x₂ + A (L z) =
-        A (InfinitesimalAction.fundamental I G I₁ M₁ ξ x₁ + L z) := by rw [map_add, hAG ξ]
-    exact (hd₂ ξ z).trans (h.trans (congrArg A (hd₁ ξ z).symm))
-  -- The tube `Φ₁` is smooth, as the lift of the smooth `ι₁` (`contMDiff_liftRightTranslation`).
-  have hΦ₁s : ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) I₁ ∞ Φ₁ := by
-    rw [hΦ₁]
-    exact BalancedProduct.contMDiff_liftRightTranslation hι₁
   -- Moser's argument along the orbit of `y₀`, by fibre scaling, compares the two tubes.
   obtain ⟨Φ, hx, hΦx, hΦG, hΦσ, hΦd⟩ := exists_partialDiffeomorph_of_eval₂_eq_of_homotopy (I := I)
-    hσ₁ hσ₂ hG₁ hG₂ Φ₁ Φ₂ hΦ₁s
-    (fun g y ↦ by rw [hΦ₁]; exact BalancedProduct.liftRightTranslation_smul ι₁ g y)
-    (fun g y ↦ by rw [hΦ₂]; exact BalancedProduct.liftRightTranslation_smul ι₂ g y)
-    (fun g y hy ↦ by rw [hs₁] at hy ⊢; exact hsrcG V₁ g y hy)
-    (fun g y hy ↦ by rw [hs₂] at hy ⊢; exact hsrcG V₂ g y hy)
-    (by simpa using h₁ 1) (by simpa using h₂ 1) (hx₁ ▸ hnd)
+    hσ₁ hσ₂ hG₁ hG₂ Φ₁ Φ₂ hΦ₁s hΦ₁G hΦ₂G hs₁ hs₂ hy₁ hy₂ (hx₁ ▸ hnd)
     (fun a b ↦ by rw [hdA, hdA, hx₁, hx₂]; exact hA _ _)
     (fun t ↦ BalancedProduct.fiberScaling K t) BalancedProduct.contMDiff_fiberScaling_prod
     (fun y ↦ congrFun BalancedProduct.fiberScaling_one y)
@@ -531,7 +485,7 @@ theorem exists_equivariant_partialDiffeomorph_apply_eq_of_properSMul [ProperSMul
   rw [← hx₁]
   refine ⟨Φ, hx, by rw [hΦx, hx₂], hΦG, hΦσ, fun v ↦ ?_⟩
   -- Every tangent vector at `x₁` is `dΦ₁ a`, where `dΦ = dΦ₂ ∘ dΦ₁⁻¹` and `dΦ₂ = A ∘ dΦ₁`.
-  obtain ⟨a, rfl⟩ := (Φ₁.isInvertible_mfderiv (by simp) (by simpa using h₁ 1)).surjective v
+  obtain ⟨a, rfl⟩ := (Φ₁.isInvertible_mfderiv (by simp) hy₁).surjective v
   exact (hΦd a).trans (hdA a)
 
 end Proper

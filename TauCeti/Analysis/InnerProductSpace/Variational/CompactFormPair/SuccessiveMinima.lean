@@ -50,9 +50,11 @@ In finite dimension the `dim H` orthonormal vectors `j uᵢ` form a basis
 
 Together these give the ordered eigenbasis: `TauCeti.CompactFormPair.exists_ordered_eigenbasis`
 when `H` is infinite dimensional and `TauCeti.CompactFormPair.exists_ordered_eigenbasis_fin` when it
-is finite dimensional. The first, indexed by `ℕ`, discharges the eigenbasis hypothesis of
-Courant–Fischer: the successive minima are the min–max values
-(`TauCeti.CompactFormPair.IsSuccessiveMinima.energy_eq_rayleighMinMax`).
+is finite dimensional. Without the order,
+`TauCeti.CompactFormPair.exists_hilbertBasis_formEigenspace` covers both cases. The ordered
+bases discharge the eigenbasis hypothesis of Courant–Fischer: the successive minima are the min–max
+values (`TauCeti.CompactFormPair.IsSuccessiveMinima.energy_eq_rayleighMinMax` and
+`TauCeti.CompactFormPair.IsSuccessiveMinima.energy_eq_rayleighMinMax_fin`).
 
 ## References
 
@@ -314,6 +316,15 @@ def orthonormalBasis : OrthonormalBasis (Fin (Module.finrank 𝕜 H)) 𝕜 H :=
 theorem coe_orthonormalBasis : ⇑hu.orthonormalBasis = fun i ↦ P.inclusion (u i) :=
   OrthonormalBasis.coe_mk _ _
 
+include hu in
+/-- **The successive minima are the min–max values, in finite dimension**: `q(uᵢ)`, `i < dim H`, is
+the infimum, over the `(i + 1)`-dimensional subspaces `M` of `V`, of the largest Rayleigh quotient
+on `M`. -/
+theorem energy_eq_rayleighMinMax_fin (i : Fin (Module.finrank 𝕜 H)) :
+    P.energy (u i) = P.rayleighMinMax ⊤ i :=
+  eigenvalue_eq_rayleighMinMax_fin hu.orthonormalBasis (by simp) hu.monotone_energy
+    hu.mem_formEigenspace i
+
 end Finite
 
 variable {u : ℕ → V} (hu : P.IsSuccessiveMinima u)
@@ -417,6 +428,21 @@ theorem exists_ordered_eigenbasis_fin [FiniteDimensional 𝕜 H] :
   obtain ⟨u, hu⟩ := P.exists_isSuccessiveMinima_fin
   exact ⟨hu.orthonormalBasis, u, fun i ↦ P.energy (u i), by simp, hu.monotone_energy,
     hu.mem_formEigenspace⟩
+
+variable (P) in
+/-- **The eigenbasis of a compact form pair.** Whatever the dimension of `H`, there are vectors
+`wᵢ ∈ V` whose images `j wᵢ` form a Hilbert basis of `H`, and reals `λᵢ`, such that
+`a(wᵢ, v) = λᵢ ⟪j wᵢ, j v⟫` for every `i` and every `v : V`. The versions with nondecreasing
+eigenvalues are `TauCeti.CompactFormPair.exists_ordered_eigenbasis` and
+`TauCeti.CompactFormPair.exists_ordered_eigenbasis_fin`. -/
+theorem exists_hilbertBasis_formEigenspace [CompleteSpace V] [CompleteSpace H] :
+    ∃ (ι : Type) (b : HilbertBasis ι 𝕜 H) (w : ι → V) (lam : ι → ℝ),
+      (∀ i, P.inclusion (w i) = b i) ∧ ∀ i, w i ∈ P.formEigenspace (lam i) := by
+  by_cases h : FiniteDimensional 𝕜 H
+  · obtain ⟨b, w, lam, hb, -, hw⟩ := P.exists_ordered_eigenbasis_fin
+    exact ⟨_, b.toHilbertBasis, w, lam, fun i ↦ by simpa using hb i, hw⟩
+  · obtain ⟨b, w, lam, hb, -, -, hw⟩ := P.exists_ordered_eigenbasis h
+    exact ⟨_, b, w, lam, hb, hw⟩
 
 end CompactFormPair
 

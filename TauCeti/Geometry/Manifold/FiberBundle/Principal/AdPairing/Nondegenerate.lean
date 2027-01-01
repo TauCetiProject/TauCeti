@@ -45,6 +45,8 @@ base is needed.
 * `TauCeti.PrincipalBundle.adPairing_baseFormSMul`: the pairing with a product `(π^* c) ξ`.
 * `TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_ne_zero`: the integrated pairing of
   tensorial forms of complementary degrees is nondegenerate.
+* `TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_zero_right_ne_zero`: every nonzero
+  section of `ad P` pairs nontrivially, in the right slot, with some tensorial top form.
 * `eq_zero_of_integralTopFormₗ_adPairing_baseFormSMul_self_eq_zero`, in the namespace
   `TauCeti.PrincipalBundle`: for a positive definite `κ` and a positive volume form `vol` on a
   closed manifold, a section `ξ` of `ad P` with `∫_B κ(ξ, ξ) vol = 0` vanishes.
@@ -173,6 +175,21 @@ theorem exists_integralTopForm_adPairing_ne_zero [FiniteDimensional ℝ EB] [T2S
       rw [Subsingleton.elim v 0, hξK y (hy ▸ hbK), zero_apply]))
   obtain ⟨c, hc⟩ := SmoothForm.exists_integralTopForm_wedge_ne_zero o hkl hαc hα
   exact ⟨baseFormSMul c ξ, by rwa [adPairing_baseFormSMul]⟩
+
+/-- **Every nonzero section of the adjoint bundle pairs nontrivially with a tensorial top form**:
+over an oriented manifold `B` of positive dimension `m`, for a symmetric nondegenerate invariant
+`κ` and a section `ξ ≠ 0` of `ad P`, some tensorial `m`-form `c` has `∫_B κ(c, ξ) ≠ 0`. This is
+`TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_ne_zero` with the section in the right
+slot. -/
+theorem exists_integralTopForm_adPairing_zero_right_ne_zero [FiniteDimensional ℝ EB] [T2Space B]
+    [SigmaCompactSpace B] {m : ℕ} [NeZero m] (o : Manifold.Orientation IB B (Fin m))
+    (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
+    {ξ : adTensorialForms G P IB IG 0} (hξ : ξ ≠ 0) :
+    ∃ c : adTensorialForms G P IB IG m, integralTopForm o (adPairing κ hκ c ξ).val ≠ 0 := by
+  obtain ⟨c, hc⟩ := exists_integralTopForm_adPairing_ne_zero (hκ := hκ) o (zero_add m) hκ' hξ
+  refine ⟨c, ?_⟩
+  rw [adPairing_swap_zero hκs] at hc
+  simpa only [Nat.add_zero, LinearEquiv.cast_apply, cast_cast, cast_eq] using hc
 
 /-- **Positivity of the `L²` pairing of sections**: for a positive definite `Ad`-invariant `κ` and a
 volume form `vol` on a closed manifold of dimension `n + 1`, positive on the positively oriented

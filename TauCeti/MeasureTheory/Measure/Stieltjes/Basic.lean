@@ -37,6 +37,10 @@ Stieltjes measures adapted to a filtration. These are the densely ordered cases 
 `StieltjesFunction.measurable_toMeasure` and `StieltjesFunction.measurable_restrict_toMeasure_Ioc`,
 stated for Mathlib's `StieltjesFunction.measure`.
 
+A monotone function agrees with its right-continuous version off the countable set of its
+discontinuities, hence almost everywhere for every measure that gives zero mass to singletons
+(`Monotone.stieltjesFunction_ae_eq`).
+
 A Stieltjes function is continuous exactly at the points its measure does not charge
 (`StieltjesFunction.continuousAt_iff_measure_singleton_eq_zero`).
 -/
@@ -47,6 +51,16 @@ noncomputable section
 
 open MeasureTheory Set Filter Topology
 open scoped ENNReal NNReal
+
+/-- The right-continuous version of a monotone function `f` agrees with `f` almost everywhere, for
+every measure that gives zero mass to singletons. -/
+theorem Monotone.stieltjesFunction_ae_eq {R : Type*} [LinearOrder R] [TopologicalSpace R]
+    [OrderTopology R] [MeasurableSpace R] {f : R → ℝ} (hf : Monotone f) (μ : Measure R)
+    [NullSingletonClass μ] :
+    hf.stieltjesFunction =ᵐ[μ] f := by
+  filter_upwards [hf.countable_not_continuousAt.ae_notMem μ] with x hx
+  rw [hf.stieltjesFunction_eq]
+  exact hf.continuousWithinAt_Ioi_iff_rightLim_eq.1 (not_not.1 hx).continuousWithinAt
 
 namespace StieltjesFunction
 
@@ -70,9 +84,8 @@ def cumulativeStieltjes : StieltjesFunction ℝ where
   toFun t := μ.real (Iic t)
   mono' _ _ hab := measureReal_mono (Iic_subset_Iic.mpr hab) (hμ _)
   right_continuous' t := by
-    have hlim := tendsto_measure_Iic_nhdsGT (μ := μ) ⟨t + 1, lt_add_one t, hμ _⟩
     rw [← continuousWithinAt_Ioi_iff_Ici]
-    exact (ENNReal.tendsto_toReal (hμ t)).comp hlim
+    exact tendsto_measureReal_Iic_nhdsGT ⟨t + 1, lt_add_one t, hμ _⟩
 
 @[simp]
 theorem cumulativeStieltjes_apply (t : ℝ) : μ.cumulativeStieltjes hμ t = μ.real (Iic t) :=
@@ -84,11 +97,9 @@ theorem measure_cumulativeStieltjes : (μ.cumulativeStieltjes hμ).measure = μ 
   refine (μ.cumulativeStieltjes hμ).measure.ext_of_Ioc' μ
     (fun _ _ _ ↦ by simp) ?_
   intro a b hab
-  have hdiff : μ.real (Ioc a b) = μ.real (Iic b) - μ.real (Iic a) := by
-    rw [← Iic_sdiff_Iic,
-      measureReal_sdiff (Iic_subset_Iic.mpr hab.le) measurableSet_Iic (hμ b)]
   rw [StieltjesFunction.measure_Ioc, cumulativeStieltjes_apply, cumulativeStieltjes_apply,
-    ← hdiff, ofReal_measureReal (measure_ne_top_of_subset Ioc_subset_Iic_self (hμ b))]
+    ← measureReal_Ioc_eq_sub hab.le (hμ b),
+    ofReal_measureReal (measure_ne_top_of_subset Ioc_subset_Iic_self (hμ b))]
 
 end MeasureTheory.Measure
 

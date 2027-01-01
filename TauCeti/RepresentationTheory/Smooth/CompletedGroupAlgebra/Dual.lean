@@ -121,7 +121,7 @@ theorem completedDualModule_comp_smul {Δ : Type*} [Group Δ] [TopologicalSpace 
       completedGroupAlgebra.map R g hg x • f :=
   LinearMap.ext fun v ↦ by
     rw [completedDualModule_smul_apply, completedDualModule_smul_apply,
-      completedSMul_comp ρ g hg, completedGroupAlgebra.antipode_map, MulOpposite.unop_op]
+      completedGroupAlgebra.antipode_map, MulOpposite.unop_op, completedSMul_map]
 
 variable {ρ σ} [HasOpenNormalInvariants σ]
 

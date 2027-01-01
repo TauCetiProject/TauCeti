@@ -7,11 +7,14 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 public import TauCeti.RingTheory.RegularLocalRing.MiracleFlatness
+import TauCeti.AlgebraicGeometry.Scheme.Normal.ConnectedComponent
+import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.RingTheory.CohenMacaulay.Normal
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.RegularLocalRing.Normal
 import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
 import TauCeti.Topology.KrullDimension.Basic
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Flatness of quasi-finite morphisms from normal surfaces
@@ -23,6 +26,8 @@ flatness with zero-dimensional closed fibre; it does not require the morphism to
 In dimension at most two, a Noetherian normal local domain is Cohen–Macaulay. Thus a dominant,
 locally quasi-finite morphism of integral schemes, locally of finite type, from a normal scheme
 to a regular locally Noetherian scheme whose local rings have dimension at most two is flat.
+For schemes which need not be integral, dominance is replaced by flatness on a dense open
+subscheme, or after restriction along any dominant morphism to the source.
 The pointwise version assumes only normality at the chosen source point and equality of the
 local dimensions. A locally quasi-finite morphism from a normal integral scheme to an integral
 regular scheme of dimension at most two is dominant as soon as the source has dimension at least
@@ -111,6 +116,58 @@ theorem flat_of_isDominant_of_locallyQuasiFinite_of_ringKrullDim_le_two
   exact .of_stalkMap f fun x ↦
     f.flat_stalkMap_of_isDominant_of_quasiFiniteAt_of_ringKrullDim_le_two
       (f.quasiFiniteAt x) (hdim (f x))
+
+/-- Let `f : X ⟶ Y` be a locally quasi-finite morphism, locally of finite type, from a normal scheme
+to a regular locally Noetherian scheme of local dimension at most two. If `f` is flat after
+restriction along a dominant morphism `i : U ⟶ X`, for instance on a dense open subscheme, then `f`
+is flat. Neither `X` nor `Y` need be connected: flatness of `i ≫ f` ensures that every component of
+`X` dominates a component of `Y`. -/
+theorem flat_of_flat_comp_of_locallyQuasiFinite_of_ringKrullDim_le_two {U : Scheme.{u}}
+    (i : U ⟶ X) [IsDominant i] [Flat (i ≫ f)] [TauCeti.AlgebraicGeometry.IsNormalScheme X]
+    [IsLocallyNoetherian Y] [LocallyOfFiniteType f] [LocallyQuasiFinite f]
+    [∀ y : Y, IsRegularLocalRing (Y.presheaf.stalk y)]
+    (hdim : ∀ y : Y, ringKrullDim (Y.presheaf.stalk y) ≤ 2) : Flat f := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  have : TauCeti.AlgebraicGeometry.IsRegular Y := ⟨inferInstance⟩
+  have : IsZariskiLocalAtSource @Flat.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
+  refine (IsZariskiLocalAtSource.iff_of_iSup_eq_top (P := @Flat) X.connectedComponentOpen
+    ((TopologicalSpace.Opens.iSup_eq_top_iff_forall_exists_mem _).mpr fun x ↦
+      ⟨x, by simp [← SetLike.mem_coe, mem_connectedComponent]⟩)).mpr fun x ↦ ?_
+  -- `f` restricts to a morphism `g : W ⟶ V` between connected components, which are integral
+  let W := X.connectedComponentOpen x
+  let V := Y.connectedComponentOpen (f x)
+  have hWV : Set.range (W.ι ≫ f) ⊆ Set.range V.ι := by
+    obtain ⟨w, hw⟩ : x ∈ Set.range W.ι := by simp [W, mem_connectedComponent]
+    have hwx : (W.ι ≫ f) w = f x := by rw [Scheme.Hom.comp_apply, hw]
+    have hr := (W.ι ≫ f).range_subset_range_connectedComponentOpen_ι w
+    rwa [hwx] at hr
+  let g : W.toScheme ⟶ V.toScheme := IsOpenImmersion.lift V.ι (W.ι ≫ f) hWV
+  have hg : g ≫ V.ι = W.ι ≫ f := IsOpenImmersion.lift_fac _ _ _
+  have hgw (w : W.toScheme) : V.ι (g w) = f (W.ι w) := by
+    rw [← Scheme.Hom.comp_apply, hg, Scheme.Hom.comp_apply]
+  have : LocallyOfFiniteType (g ≫ V.ι) := hg ▸ inferInstance
+  have : LocallyOfFiniteType g := locallyOfFiniteType_of_comp g V.ι
+  have : LocallyQuasiFinite (g ≫ V.ι) := hg ▸ inferInstance
+  have : LocallyQuasiFinite g := .of_comp g V.ι
+  -- the generic point of `V` is in the image of `g`, since `i ≫ f` is generalizing
+  have : IsDominant g := by
+    obtain ⟨_, ⟨hw, u, rfl⟩⟩ := i.denseRange.inter_open_nonempty W W.isOpen
+      ⟨x, by simp [W, mem_connectedComponent]⟩
+    obtain ⟨w, hw⟩ : i u ∈ Set.range W.ι := by simpa using hw
+    have hu : V.ι (genericPoint V) ⤳ (i ≫ f) u := by
+      rw [Scheme.Hom.comp_apply, ← hw, ← hgw]
+      exact (genericPoint_specializes (g w)).map V.ι.continuous
+    obtain ⟨v, hv, hvu⟩ := Flat.generalizingMap (i ≫ f) hu
+    obtain ⟨z, hz⟩ : i v ∈ Set.range W.ι :=
+      (hv.map i.continuous).mem_open W.ι.isOpenEmbedding.isOpen_range ⟨w, hw⟩
+    refine ⟨(dense_iff_closure_eq.mpr (genericPoint_spec V)).mono
+      (Set.singleton_subset_iff.mpr ⟨z, V.ι.isOpenEmbedding.injective ?_⟩)⟩
+    rw [hgw, hz, ← Scheme.Hom.comp_apply, hvu]
+  have : Flat g := g.flat_of_isDominant_of_locallyQuasiFinite_of_ringKrullDim_le_two fun y ↦
+    (ringKrullDim_eq_of_ringEquiv
+      (asIso (V.ι.stalkMap y)).commRingCatIsoToRingEquiv).symm.trans_le (hdim (V.ι y))
+  exact hg ▸ inferInstance
 
 /-- A locally quasi-finite morphism locally of finite type from a normal integral scheme to an
 integral regular locally Noetherian scheme of dimension at most two is flat, provided the source

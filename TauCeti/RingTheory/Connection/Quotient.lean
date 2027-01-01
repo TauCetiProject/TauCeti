@@ -19,7 +19,9 @@ This is equivalent to `N` being horizontal in the usual sense, that `c` maps `N`
 Then `(N.mkQ.rTensor Ω) ∘ c` descends via `QuotientAddGroup.lift` to a connection
 `c.quotient N hN : ModuleConnection d (M ⧸ N)` such that `N.mkQ` is horizontal, contraction
 commutes with `N.mkQ`, and (for `d = KaehlerDifferential.D R A`) covariant derivatives commute with
-`N.mkQ` and flatness passes to the quotient.
+`N.mkQ` and flatness passes to the quotient. In particular, for a horizontal map `f : L →ₗ[A] M`,
+`hf.rTensor_mkQ_range_apply_eq_zero` gives the cokernel connection
+`c.quotient (LinearMap.range f) fun _ ↦ hf.rTensor_mkQ_range_apply_eq_zero`.
 
 ## Main definitions
 
@@ -38,6 +40,9 @@ commutes with `N.mkQ`, and (for `d = KaehlerDifferential.D R A`) covariant deriv
   `TauCeti.ModuleConnection.evalDerivation_quotient_mk`: contraction and (for
   `d = KaehlerDifferential.D R A`) covariant derivative commute with `Submodule.Quotient.mk`.
 * `TauCeti.ModuleConnection.IsFlat.quotient`: the quotient of a flat connection is flat.
+* `TauCeti.ModuleConnection.IsHorizontal.rTensor_mkQ_range_apply_eq_zero`: for a horizontal map `f`,
+  `(LinearMap.range f).mkQ.rTensor Ω` annihilates the image under `c` of the range of `f`, yielding
+  the cokernel connection via `ModuleConnection.quotient`.
 
 ## References
 
@@ -133,6 +138,16 @@ theorem contract_quotient_mk [Module R M] [IsScalarTower R A M]
     (c.quotient N hN).contract φ (Submodule.Quotient.mk m) =
       Submodule.Quotient.mk (c.contract φ m) :=
   (c.isHorizontal_mkQ N hN).contract φ m
+
+/-- The range of a horizontal map is a horizontal submodule (giving the cokernel connection as
+`c.quotient (LinearMap.range f) fun _ ↦ hf.rTensor_mkQ_range_apply_eq_zero`). -/
+theorem IsHorizontal.rTensor_mkQ_range_apply_eq_zero {L : Type*} [AddCommMonoid L] [Module A L]
+    {d : Derivation R A Ω} {cL : ModuleConnection d L} {c : ModuleConnection d M}
+    {f : L →ₗ[A] M} (hf : cL.IsHorizontal c f) {m : M} (hm : m ∈ LinearMap.range f) :
+    (LinearMap.range f).mkQ.rTensor Ω (c m) = 0 := by
+  obtain ⟨l, rfl⟩ := hm
+  rw [(isHorizontal_iff _ _ _).1 hf l, ← LinearMap.comp_apply, ← LinearMap.rTensor_comp,
+    LinearMap.range_mkQ_comp, LinearMap.rTensor_zero, LinearMap.zero_apply]
 
 end QuotientDef
 

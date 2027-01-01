@@ -48,11 +48,15 @@ and pure tensors.
   absolute Galois group.
 * `Field.absoluteGaloisGroup.smul_def`: the action on the algebraic closure is evaluation.
 * `Field.absoluteGaloisGroup.smul_tmul`: the action on a pure tensor acts on its scalar factor.
+* `Field.absoluteGaloisGroup.smul_groupLike_def`: the action on group-like elements is that of the
+  underlying algebra automorphism.
 * `AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike`: the action on group-like
   elements of an algebra automorphism viewed as an absolute Galois automorphism.
 * `TauCeti.CommHopfAlgCat.forall_absoluteGaloisGroup_smul_eq_iff`: a geometric character is fixed
   by the absolute Galois group exactly when it is fixed by every `k`-automorphism of the algebraic
   closure.
+* `TauCeti.CommHopfAlgCat.toMulAut_absoluteGaloisGroup`: an absolute Galois automorphism acts on
+  geometric characters as the underlying automorphism of the algebraic closure.
 
 ## References
 
@@ -178,6 +182,13 @@ theorem smul_tmul {A : Type*} [Semiring A] [Algebra k A]
     σ • (a ⊗ₜ[k] x) = (σ • a) ⊗ₜ[k] x :=
   TauCeti.ScalarAut.smul_tmul (toAlgEquiv σ) a x
 
+/-- An absolute Galois automorphism acts on characters over the algebraic closure as its underlying
+algebra automorphism. -/
+theorem smul_groupLike_def {A : Type*} [Semiring A] [Bialgebra k A]
+    (σ : Field.absoluteGaloisGroup k)
+    (x : GroupLike (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] A)) :
+    σ • x = toAlgEquiv σ • x := (rfl)
+
 end Field.absoluteGaloisGroup
 
 namespace AlgEquiv
@@ -210,5 +221,18 @@ theorem forall_absoluteGaloisGroup_smul_eq_iff {A : Type*} [Semiring A] [Bialgeb
   · rw [← AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, h]
   · rw [← Field.absoluteGaloisGroup.toAlgEquiv.symm_apply_apply τ,
       AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, h]
+
+/-- On characters over the algebraic closure, an absolute Galois automorphism acts as the underlying
+automorphism of the algebraic closure. -/
+theorem toMulAut_absoluteGaloisGroup {A : Type*} [Semiring A] [Bialgebra k A]
+    (σ : Field.absoluteGaloisGroup k) :
+    MulDistribMulAction.toMulAut (Field.absoluteGaloisGroup k)
+        (GroupLike (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] A)) σ =
+      MulDistribMulAction.toMulAut (AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) _
+        (Field.absoluteGaloisGroup.toAlgEquiv σ) := by
+  ext1 χ
+  rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulAut_apply,
+    MulDistribMulAction.toMulEquiv_apply, MulDistribMulAction.toMulEquiv_apply,
+    Field.absoluteGaloisGroup.smul_groupLike_def]
 
 end TauCeti.CommHopfAlgCat

@@ -97,29 +97,43 @@ theorem quasiIso_smallTwistedChainComplexι (hU : ∀ i, IsOpen (U i))
       HomologicalComplex.id_f, ModuleCat.id_apply]
     abel
 
+/-- For a family `U` of subsets of `S ⊆ X`, the inclusion of the twisted chains of `X` subordinate
+to `U` into those supported in `S` is a quasi-isomorphism exactly when, with `L` restricted to `S`,
+the twisted chains of the subspace `S` subordinate to the members of `U` include into all twisted
+chains of `S` by a quasi-isomorphism. -/
+lemma quasiIso_smallTwistedChainComplexInclusion_iff_subspace {S : Set X} (hUS : ∀ i, U i ⊆ S) :
+    QuasiIso (smallTwistedChainComplexInclusion (V := fun _ : Unit ↦ S)
+        fun n ↦ smallTwistedChains_mono L U _ (fun _ ↦ ()) hUS n) ↔
+      QuasiIso (smallTwistedChainComplexι
+        ((pullback (TopCat.ofHom (ContinuousMap.subtypeVal S)).hom).obj L)
+        (fun i ↦ TopCat.ofHom (ContinuousMap.subtypeVal S) ⁻¹' U i)) := by
+  have := isIso_smallTwistedChainComplexMap_subtypeVal L U hUS
+  have h : smallTwistedChainComplexMap _ U _ L id
+        (fun i ↦ Set.mapsTo_preimage (TopCat.ofHom (ContinuousMap.subtypeVal S)) (U i)) ≫
+        smallTwistedChainComplexInclusion (V := fun _ : Unit ↦ S)
+          (fun n ↦ smallTwistedChains_mono L U _ (fun _ ↦ ()) hUS n) =
+      smallTwistedChainComplexι
+          ((pullback (TopCat.ofHom (ContinuousMap.subtypeVal S)).hom).obj L)
+          (fun i ↦ TopCat.ofHom (ContinuousMap.subtypeVal S) ⁻¹' U i) ≫
+        (subspaceTwistedChainComplexIso L S).hom := by
+    apply (cancel_mono (smallTwistedChainComplexι L (fun _ : Unit ↦ S))).1
+    simp
+  rw [← quasiIso_iff_comp_left (smallTwistedChainComplexMap _ U _ L id
+    fun i ↦ Set.mapsTo_preimage (TopCat.ofHom (ContinuousMap.subtypeVal S)) (U i)), h]
+  exact quasiIso_iff_comp_right _ (subspaceTwistedChainComplexIso L S).hom
+
 /-- **The small-chain theorem inside a subset.** If the members of a family `U` lie in a subset `S`
 of `X`, cover it, and are open in `S`, then the inclusion of the twisted chains subordinate to `U`
 into the twisted chains supported in `S` induces isomorphisms on homology in every degree. -/
 theorem quasiIso_smallTwistedChainComplexInclusion {S : Set X} (hUS : ∀ i, U i ⊆ S)
     (hSU : S ⊆ ⋃ i, U i) (hU : ∀ i, IsOpen ((↑) ⁻¹' U i : Set S)) :
     QuasiIso (smallTwistedChainComplexInclusion (V := fun _ : Unit ↦ S)
-      fun n ↦ smallTwistedChains_mono L U _ (fun _ ↦ ()) hUS n) := by
+      fun n ↦ smallTwistedChains_mono L U _ (fun _ ↦ ()) hUS n) :=
   -- Compare with the small-chain theorem for the cover of `S` by the preimages of the `U i`.
-  have := isIso_smallTwistedChainComplexMap_subtypeVal L U hUS
-  have : QuasiIso (smallTwistedChainComplexι
-      ((pullback (TopCat.ofHom (ContinuousMap.subtypeVal S)).hom).obj L)
-      (fun i ↦ TopCat.ofHom (ContinuousMap.subtypeVal S) ⁻¹' U i)) :=
+  (quasiIso_smallTwistedChainComplexInclusion_iff_subspace L U hUS).2 <|
     quasiIso_smallTwistedChainComplexι _ _ hU <| Set.eq_univ_of_forall fun x ↦ by
       obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hSU x.property)
       exact Set.mem_iUnion.2 ⟨i, hi⟩
-  rw [← quasiIso_iff_comp_left (smallTwistedChainComplexMap _ U _ L id
-    fun i ↦ Set.mapsTo_preimage (TopCat.ofHom (ContinuousMap.subtypeVal S)) (U i))]
-  convert (inferInstance : QuasiIso (smallTwistedChainComplexι
-    ((pullback (TopCat.ofHom (ContinuousMap.subtypeVal S)).hom).obj L)
-    (fun i ↦ TopCat.ofHom (ContinuousMap.subtypeVal S) ⁻¹' U i) ≫
-      (subspaceTwistedChainComplexIso L S).hom)) using 1
-  apply (cancel_mono (smallTwistedChainComplexι L (fun _ : Unit ↦ S))).1
-  simp
 
 /-- **The small-chain theorem with local coefficients for a cover by two open sets.** If `U` and
 `V` are open and cover `X`, the inclusion of the twisted chains supported in `U` or in `V` into

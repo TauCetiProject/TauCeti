@@ -7,6 +7,8 @@ module
 
 public import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import Mathlib.FieldTheory.AlgebraicClosure
+import TauCeti.Algebra.Ring.Subring.Countable
+import TauCeti.FieldTheory.Galois.Basic
 
 /-!
 # Embeddings into an algebraically closed field of large transcendence degree
@@ -20,7 +22,8 @@ polynomial ring on `v` to the polynomial ring on `w`, then extend along the alge
 Over a commutative ring `R` acting faithfully on `E` and `Ω`, comparing transcendence degrees
 gives the existence results:
 
-* a domain `E` containing `R` embeds into `Ω` over `R` as soon as `trdeg R E ≤ trdeg R Ω`;
+* a domain `E` containing `R` embeds into `Ω` over `R` as soon as `trdeg R E ≤ trdeg R Ω`, for
+  instance when `E` has finite and `Ω` infinite transcendence degree over `R`;
 * two algebraically closed fields of the same transcendence degree over `R` are isomorphic over
   `R`.
 
@@ -47,11 +50,17 @@ of cardinality at most the continuum.
   isomorphisms from transcendence degrees over a commutative ring with faithful actions.
 * `Transcendental.exists_algHom_apply_eq`, `Transcendental.exists_algEquiv_apply_eq`: the same,
   sending a transcendental element to a prescribed transcendental element.
+* `Transcendental.exists_mem_fixingSubgroup_apply_eq`: the automorphisms fixing an intermediate
+  field `K` act transitively on the elements transcendental over `K`.
 * `IsAlgebraic.exists_algHom_apply_eq`: over a field, an algebraic element sent to a prescribed
   root of its minimal polynomial.
+* `TauCeti.IsAlgClosed.exists_algHom_injective_of_trdeg_lt_aleph0`: embedding a domain of finite
+  transcendence degree into an algebraically closed field of infinite transcendence degree.
 * `TauCeti.IsAlgClosed.exists_ringEquiv_extend`: Steinitz extension of injective embeddings of a
   countable commutative ring into two uncountable algebraically closed fields of the same
   cardinality.
+* `RingHom.exists_ringEquiv_apply_eq_of_countable`: two ring homomorphisms from a field into an
+  uncountable algebraically closed field `Ω` agree up to an automorphism of `Ω` on a countable set.
 * `TauCeti.IsAlgClosed.exists_ringHom_extend_of_cardinal_le`: extension of an embedding of a
   countable commutative ring into an uncountable algebraically closed field `E` along an embedding
   into an integral domain `K` with `#K ≤ #E`, yielding an injective ring homomorphism `K →+* E`.
@@ -143,6 +152,21 @@ theorem exists_algHom_injective_of_lift_trdeg_le {R : Type*} {E : Type u} {Ω : 
   obtain ⟨φ, hφ, -⟩ := hs.exists_algHom_apply_eq hw
   exact ⟨φ, hφ⟩
 
+/-- A domain `E` of finite transcendence degree over a commutative ring `R` acting faithfully on
+`E` embeds over `R` into every algebraically closed field `Ω` of infinite transcendence degree
+over `R`. -/
+theorem exists_algHom_injective_of_trdeg_lt_aleph0 {R : Type*} {E : Type u} {Ω : Type v}
+    [CommRing R] [CommRing E] [IsDomain E] [Algebra R E] [FaithfulSMul R E]
+    [Field Ω] [Algebra R Ω] [IsAlgClosed Ω]
+    (hE : trdeg R E < ℵ₀) (hΩ : ℵ₀ ≤ trdeg R Ω) :
+    ∃ φ : E →ₐ[R] Ω, Function.Injective φ := by
+  -- `R` acts faithfully on `Ω`, since otherwise `trdeg R Ω = 0`.
+  have : FaithfulSMul R Ω := (faithfulSMul_iff_algebraMap_injective R Ω).2 <| by
+    by_contra h
+    exact (aleph0_pos.trans_le hΩ).ne' (trdeg_eq_zero_of_not_injective h)
+  exact exists_algHom_injective_of_lift_trdeg_le <|
+    (lift_lt_aleph0.2 hE).le.trans (aleph0_le_lift.2 hΩ)
+
 /-- Two algebraically closed fields over a commutative ring `R` acting faithfully on both with the
 same transcendence degree over `R` are isomorphic over `R`. -/
 theorem nonempty_algEquiv_of_lift_trdeg_eq {R : Type*} {E : Type u} {Ω : Type v}
@@ -176,6 +200,19 @@ theorem exists_ringEquiv_extend {E : Type u} {L : Type v} {K : Type*} [Field E] 
     rw [TauCeti.trdeg_eq_cardinalMk hE, TauCeti.trdeg_eq_cardinalMk hL, h_mk]
   exact ⟨φ.toRingEquiv, fun a ↦ by
     simpa only [AlgEquiv.coe_toRingEquiv, RingHom.algebraMap_toAlgebra] using φ.commutes a⟩
+
+/-- **Ring embeddings agree up to an automorphism on a countable set.** Two ring homomorphisms
+`φ, ψ` from a field `K` to an uncountable algebraically closed field `Ω` differ by a ring
+automorphism of `Ω` on any countable subset `s` of `K`: some `τ` has `τ (φ x) = ψ x` on `s`. -/
+theorem _root_.RingHom.exists_ringEquiv_apply_eq_of_countable {Ω K : Type*} [Field Ω]
+    [IsAlgClosed Ω] [Field K] (hΩ : ℵ₀ < #Ω) (φ ψ : K →+* Ω) {s : Set K} (hs : s.Countable) :
+    ∃ τ : Ω ≃+* Ω, ∀ x ∈ s, τ (φ x) = ψ x := by
+  -- `s` generates a countable subring, on which `φ` and `ψ` are conjugate.
+  let R := Subring.closure s
+  have : Countable R := (Subring.countable_closure hs).to_subtype
+  obtain ⟨τ, hτ⟩ := exists_ringEquiv_extend hΩ rfl (φ.comp R.subtype) (ψ.comp R.subtype)
+    (φ.injective.comp Subtype.val_injective) (ψ.injective.comp Subtype.val_injective)
+  exact ⟨τ, fun x hx ↦ hτ ⟨x, Subring.subset_closure hx⟩⟩
 
 /-- Let `D` be a countable commutative ring, `E` an uncountable algebraically closed field, `K` an
 integral domain with `#K ≤ #E`, and `f : D →+* K`, `φ : D →+* E` injective ring homomorphisms.
@@ -236,6 +273,16 @@ theorem exists_algEquiv_apply_eq {E : Type u} [Field E] [Algebra k E] [IsAlgClos
   -- Redefine the bijection of bases at `α` so that it sends `α` to `z`.
   obtain ⟨φ, hφ⟩ := hs.exists_algEquiv_apply_eq ht (e.setValue ⟨α, hαs⟩ ⟨z, hzt⟩)
   exact ⟨φ, (hφ ⟨α, hαs⟩).trans (congrArg Subtype.val (e.setValue_eq _ _))⟩
+
+/-- Let `Ω` be an algebraically closed extension of `F` and `K` an intermediate field. Any two
+elements of `Ω` transcendental over `K` are conjugate under the automorphisms of `Ω` over `F` that
+fix `K`. -/
+theorem exists_mem_fixingSubgroup_apply_eq {F Ω : Type*} [Field F] [Field Ω] [Algebra F Ω]
+    [IsAlgClosed Ω] {K : IntermediateField F Ω} {s t : Ω} (hs : Transcendental K s)
+    (ht : Transcendental K t) : ∃ g ∈ K.fixingSubgroup, g s = t := by
+  obtain ⟨φ, hφ⟩ := hs.exists_algEquiv_apply_eq ht rfl
+  exact ⟨φ.restrictScalars F, K.restrictScalars_mem_fixingSubgroup φ,
+    (AlgEquiv.restrictScalars_apply F φ s).trans hφ⟩
 
 end Transcendental
 

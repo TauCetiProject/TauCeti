@@ -77,14 +77,22 @@ variable {c c' : Cocone.{w'} G H}
 lemma hom_ext {f g : c ⟶ c'} (h : f.hom = g.hom) : f = g :=
   Hom.ext h
 
+/-- Compatibility of a modification with the images of an arrow `r`, regarded as an arrow between
+given sections, is compatibility with the components at `r`. -/
+lemma arrowApp_comp_modApp_iff (M : c.hom ⟶ c'.hom) {a : LocallyDiscrete Cᵒᵖ} (r : G.R.obj a.as)
+    {x y : G.X.obj a.as} (hs : G.s.app a.as r = x) (ht : G.t.app a.as r = y) :
+    arrowApp c.iso.hom r hs ht ≫ modApp M y = modApp M x ≫ arrowApp c'.iso.hom r hs ht ↔
+      cellApp c.iso.hom r ≫ modApp M (G.t.app a.as r) =
+        modApp M (G.s.app a.as r) ≫ cellApp c'.iso.hom r := by
+  subst hs ht
+  rw [arrowApp_rfl, arrowApp_rfl]
+
 /-- Morphisms of cocones are compatible with the images of arrows. -/
 lemma arrowApp_comp_modApp (m : c ⟶ c') {a : LocallyDiscrete Cᵒᵖ} (r : G.R.obj a.as)
     {x y : G.X.obj a.as} (hs : G.s.app a.as r = x) (ht : G.t.app a.as r = y) :
     arrowApp c.iso.hom r hs ht ≫ modApp m.hom y =
-      modApp m.hom x ≫ arrowApp c'.iso.hom r hs ht := by
-  subst hs ht
-  rw [arrowApp_rfl, arrowApp_rfl]
-  exact m.comm r
+      modApp m.hom x ≫ arrowApp c'.iso.hom r hs ht :=
+  (arrowApp_comp_modApp_iff m.hom r hs ht).2 (m.comm r)
 
 /-- Build an isomorphism of cocones from an invertible modification whose components are compatible
 with the invertible modifications of the cocones. -/
@@ -96,15 +104,13 @@ def isoMk (e : c.hom ≅ c'.hom) (comm : ∀ {a : LocallyDiscrete Cᵒᵖ} (r : 
   inv :=
     { hom := e.inv
       comm {a} r := by
-        -- The components of `e.hom` and `e.inv` at a section are inverse, as components of the
-        -- natural isomorphism `isoApp e a`.
+        -- The components of `e.hom` and `e.inv` at a section are inverse, by
+        -- `StrongTrans.hom_inv_id_as_app_toNatTrans_app` and its version for `inv_hom_id`.
         have hom_inv (x : G.X.obj a.as) : modApp e.hom x ≫ modApp e.inv x = 𝟙 _ := by
-          simpa using (Cat.Hom.toNatIso (isoApp e a)).hom_inv_id_app
-            ((ofPresheaf.objEquiv a.as).symm x)
+          simp
         have inv_hom (x : G.X.obj a.as) {Z} (k : objApp c'.hom x ⟶ Z) :
             modApp e.inv x ≫ modApp e.hom x ≫ k = k := by
-          simpa using (Cat.Hom.toNatIso (isoApp e a)).inv_hom_id_app_assoc
-            ((ofPresheaf.objEquiv a.as).symm x) k
+          simp
         -- Compose `comm r` with the inverse components on both sides.
         have h := congrArg (modApp e.inv (G.s.app a.as r) ≫ · ≫ modApp e.inv (G.t.app a.as r))
           (comm r)

@@ -11,6 +11,8 @@ public import TauCeti.Probability.Independence.Decoupling
 public import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
 import TauCeti.Analysis.Complex.Euclidean.Matrix
 import TauCeti.Analysis.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import TauCeti.Probability.Moments.SubExponential
@@ -226,23 +228,14 @@ private lemma measureReal_abs_dotProduct_mulVec_sub_sum_diag_gt_le_integral_if
       simpa only [E, Set.preimage_ofPred_eq,
         (hindep.integral_dotProduct_mulVec_eq_sum_diag hX M).2] using
         hindep.measureReal_abs_dotProduct_mulVec_sub_integral_gt_le hX M ht
-  have hind_int : Integrable (E.indicator (1 : Matrix ι ι ℝ × (ι → ℝ) → ℝ)) (μA.prod μX) :=
-    (integrable_const (1 : ℝ)).indicator hE_meas
-  have hslice_eq (M : Matrix ι ι ℝ) :
-      ∫ x, E.indicator (1 : Matrix ι ι ℝ × (ι → ℝ) → ℝ) (M, x) ∂μX =
-        μX.real (Prod.mk M ⁻¹' E) := by
-    have hind_pre : (fun x ↦ E.indicator (1 : Matrix ι ι ℝ × (ι → ℝ) → ℝ) (M, x)) =
-        (Prod.mk M ⁻¹' E).indicator 1 := by ext x; by_cases hx : (M, x) ∈ E <;> simp [hx]
-    rw [hind_pre, integral_indicator_one (hE_meas.preimage measurable_prodMk_left)]
   refine ⟨(integrable_map_measure hψ_meas.aestronglyMeasurable hA_meas).mp hψ_int, ?_⟩
   have hprob_prod : P.real {ω | t < |(fun i ↦ X i ω) ⬝ᵥ A ω *ᵥ (fun i ↦ X i ω) -
       ∑ i, A ω i i * P[fun ω' ↦ X i ω' ^ 2]|} = (μA.prod μX).real E := by
     rw [← hAX.map_prod_eq_prod_map_map hA_meas hX_vec,
       map_measureReal_apply_of_aemeasurable (hA_meas.prodMk hX_vec) hE_meas]; simp [E]
-  rw [hprob_prod, ← integral_indicator_one hE_meas, integral_prod _ hind_int]
-  exact ((integral_congr_ae (.of_forall hslice_eq)).trans_le
-    (integral_mono_ae (hind_int.integral_prod_left.congr (.of_forall hslice_eq))
-      hψ_int (.of_forall hslice_le))).trans_eq (integral_map hA_meas hψ_meas.aestronglyMeasurable)
+  rw [hprob_prod, ← integral_measureReal_prodMk_left hE_meas (measure_ne_top _ _)]
+  exact (integral_mono (Measure.integrable_measure_prodMk_left hE_meas (measure_ne_top _ _))
+    hψ_int hslice_le).trans_eq (integral_map hA_meas hψ_meas.aestronglyMeasurable)
 
 /-- **Integrated conditional Hanson–Wright inequality** for an independent random matrix `A`. -/
 theorem measureReal_abs_dotProduct_mulVec_sub_sum_diag_gt_le_integral
@@ -281,11 +274,7 @@ theorem measureReal_abs_dotProduct_mulVec_sub_sum_diag_gt_le_of_ae_bound
   filter_upwards [hA_frob, hA_op] with ω hMf hMop
   dsimp [hwClipped]; split_ifs with hM0
   · positivity
-  · obtain ⟨i₀, j₀, hij₀⟩ : ∃ i j, A ω i j ≠ 0 := by by_contra! h; exact hM0 (Matrix.ext h)
-    have hMf_pos : 0 < ∑ i, ∑ j, A ω i j ^ 2 := lt_of_lt_of_le (sq_pos_of_ne_zero hij₀)
-      ((Finset.single_le_sum (fun j _ ↦ sq_nonneg (A ω i₀ j)) (Finset.mem_univ j₀)).trans
-        (Finset.single_le_sum (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
-          (Finset.mem_univ i₀)))
+  · have hMf_pos := (A ω).sum_sum_sq_pos hM0
     have : 0 < ‖A ω‖ := norm_pos_iff.2 hM0
     refine (min_le_right _ _).trans (mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) zero_le_two)
     have hmin := min_le_min

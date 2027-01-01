@@ -27,6 +27,7 @@ that appears in the definition of a `(𝔤, K)`-module (`TauCeti.GKModule`).
 
 * `TauCeti.Lie.toLieHom_complexAd`: `g` acts by the extension of scalars of the automorphism
   `tangentAd g` of `𝔤₀`.
+* `TauCeti.Lie.instIsTrivialComplexAd`: a commutative Lie group acts trivially.
 -/
 
 public section
@@ -59,6 +60,14 @@ theorem complexAd_tmul (g : G) (c : ℂ) (Y : GroupLieAlgebra I G) :
     (LinearMap.baseChange_tmul ..).trans <| by
       rw [adjointRepresentation_apply, tangentAd_apply]
 
+/-- The complexified adjoint representation acts by the extensions of scalars of the adjoint
+automorphisms, as an equality of values. -/
+theorem complexAd_apply (g : G) (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) :
+    complexAd I G g X = (tangentAd (I := I) g).baseChange ℂ X := by
+  induction X with
+  | tmul c Y => rw [complexAd_tmul, LieEquiv.baseChange_tmul]
+  | add X Y hX hY => rw [map_add, map_add, hX, hY]
+
 /-- The complexified adjoint representation acts by Lie algebra endomorphisms. -/
 instance instIsLieActionComplexAd : (complexAd I G).IsLieAction :=
   .of_lieHom (fun g ↦ (tangentAd (I := I) g).toLieHom.baseChange ℂ) fun g x ↦ by
@@ -80,5 +89,9 @@ theorem toLieHom_complexAd_includeRight (g : G) (Y : GroupLieAlgebra I G) :
     (complexAd I G).toLieHom g (LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ Y) =
       LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ (tangentAd (I := I) g Y) := by
   simp only [Representation.toLieHom_apply, LieAlgebra.includeRight_apply, complexAd_tmul]
+
+/-- The complexified adjoint representation of a commutative Lie group is trivial. -/
+instance instIsTrivialComplexAd [IsMulCommutative G] : (complexAd I G).IsTrivial :=
+  Representation.IsTrivial.baseChange (adjointRepresentation ℝ I G)
 
 end TauCeti.Lie

@@ -153,7 +153,7 @@ and there are one-periodic orbits `γ 0, γ 1, …, γ m = x₁` of `H_i`, finit
 `ℝ × [0, 1)` with `#(Z i) * κ ≤ E₀`, and levels `v i` of period one in `t` such that, writing `G i`
 for the complement of the translates `Z i + (0, n)`:
 
-* `v i` is `C¹` on `G i` and solves there the Floer equation of `H_i(t) dt` and `J_i(t)`;
+* `v i` is `C³` and solves the Floer equation of `H_i(t) dt` and `J_i(t)` on the whole plane;
 * the translated ends `z ↦ u_(φ n)(ψ_(φ n)(z + (σ i n, 0)))` converge to `v i` on `G i`, locally
   uniformly after applying `e`;
 * the energy density of `v i` is integrable over the strip, with energy at most `E₀`;
@@ -225,16 +225,14 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_realChart_associativit
           γ (Fin.last m) = x₁ ∧
           (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H i t)) 1) ∧
           (∀ i', (Z i' : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i').card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i') {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i'} ∧
-            (∀ s t, v i' (s, t + 1) = v i' (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i') ∧ (∀ s t, v i' (s, t + 1) = v i' (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (realChart (fun w ↦
                 associativityCenter (Real.exp (-(2 * π * L (φ (ψ n)))) / 4) (τ (φ (ψ n))) i +
                   associativityScale (Real.exp (-(2 * π * L (φ (ψ n)))) / 4) (τ (φ (ψ n))) i *
                     zero.cylindricalEndLift w) (z + (σ i' n, 0))))
               (e ∘ v i') atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i'} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i'},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq y.2 (v i' y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq y.2 (v i' y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H i w.2) (v i') y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2) (v i'))
               (univ ×ˢ Ico 0 1) ∧
@@ -289,8 +287,8 @@ points of its levels: writing `Z j` for the bubbling points of the level `v j` a
 lifts `ψₖ(z) = c τₖ i + a τₖ i φ₀(z)`,
 
 * every point `z ∈ Z j` carries a mass `μ j z ≥ κ`: for small `ε > 0` the energies of `wₙ` over
-  `B_ε(z)` for the datum `H_i(t) dt` converge to `μ j z` plus the energy of `v j` over the
-  punctured disc, and `∫_{ℝ × [0, 1)} ρ(v j) + ∑ μ j z ≤ E₀`;
+  `B_ε(z)` for the datum `H_i(t) dt` converge to `μ j z` plus the energy of `v j` over the disc, and
+  `∫_{ℝ × [0, 1)} ρ(v j) + ∑ μ j z ≤ E₀`;
 * every point `z = (s, t) ∈ Z j` carries a bubble tree of mass `μ j z` along `wₙ`, for the smooth
   structure `J_i(t)` frozen at `z`, with a mass gap `η > 0` (`TauCeti.SmoothTwoForm.IsBubbleTree`).
 -/
@@ -356,16 +354,14 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_realC
           γ (Fin.last m) = x₁ ∧
           (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H i t)) 1) ∧
           (∀ i', (Z i' : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i').card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i') {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i'} ∧
-            (∀ s t, v i' (s, t + 1) = v i' (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i') ∧ (∀ s t, v i' (s, t + 1) = v i' (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (realChart (fun w ↦
                 associativityCenter (Real.exp (-(2 * π * L (φ (ψ n)))) / 4) (τ (φ (ψ n))) i +
                   associativityScale (Real.exp (-(2 * π * L (φ (ψ n)))) / 4) (τ (φ (ψ n))) i *
                     zero.cylindricalEndLift w) (z + (σ i' n, 0))))
               (e ∘ v i') atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i'} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i'},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq y.2 (v i' y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq y.2 (v i' y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H i w.2) (v i') y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2) (v i'))
               (univ ×ˢ Ico 0 1) ∧
@@ -376,7 +372,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_realC
                     associativityCenter (Real.exp (-(2 * π * L (φ (ψ n)))) / 4) (τ (φ (ψ n))) i +
                       associativityScale (Real.exp (-(2 * π * L (φ (ψ n)))) / 4) (τ (φ (ψ n))) i *
                         zero.cylindricalEndLift w) (w + (σ i' n, 0)))) y) atTop
-              (𝓝 (μ i' z + ∫ y in Metric.ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (𝓝 (μ i' z + ∫ y in Metric.ball z ε, ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ H i w.2) (v i') y))) ∧
             (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2)
               (v i') y) + ∑ z ∈ Z i', μ i' z ≤ E₀ ∧
@@ -461,7 +457,7 @@ and there are one-periodic orbits `γ 0, γ 1, …, γ m = x₁` of `-Hout(-t)`,
 strip `ℝ × [0, 1)` with `#(Z i) * κ ≤ E₀`, and levels `v i` of period one in `t` such that, writing
 `G i` for the complement of the translates `Z i + (0, n)`:
 
-* `v i` is `C¹` on `G i` and solves there the Floer equation of `-Hout(-t) dt` and `J_∞(-t)`;
+* `v i` is `C³` and solves the Floer equation of `-Hout(-t) dt` and `J_∞(-t)` on the whole plane;
 * the translated ends `z ↦ U_(φ n)(z + (σ i n, 0))` converge to `v i` on `G i`, locally uniformly
   after applying `e`;
 * the energy density of `v i` is integrable over the strip, with energy at most `E₀`;
@@ -522,13 +518,11 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_endChart_associativity
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (endChart .inf (-(z + (σ i n, 0)))))
               (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq (-y.2) (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq (-y.2) (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x)
                   (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x) (v i))
@@ -588,8 +582,8 @@ bubbling points of its levels: writing `Z j` for the bubbling points of the leve
 `wₙ(z) = u_(φ (ψ n))(φ_∞(-(z + (σ j n, 0))))` for the translated output ends,
 
 * every point `z ∈ Z j` carries a mass `μ j z ≥ κ`: for small `ε > 0` the energies of `wₙ` over
-  `B_ε(z)` for the datum `-Hout(-t) dt` converge to `μ j z` plus the energy of `v j` over the
-  punctured disc, and `∫_{ℝ × [0, 1)} ρ(v j) + ∑ μ j z ≤ E₀`;
+  `B_ε(z)` for the datum `-Hout(-t) dt` converge to `μ j z` plus the energy of `v j` over the disc,
+  and `∫_{ℝ × [0, 1)} ρ(v j) + ∑ μ j z ≤ E₀`;
 * every point `z = (s, t) ∈ Z j` carries a bubble tree of mass `μ j z` along `wₙ`, for the smooth
   structure `J_∞(-t)` frozen at `z`, with a mass gap `η > 0` (`TauCeti.SmoothTwoForm.IsBubbleTree`).
 -/
@@ -645,13 +639,11 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_endCh
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (endChart .inf (-(z + (σ i n, 0)))))
               (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq (-y.2) (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq (-y.2) (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x)
                   (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x) (v i))
@@ -660,7 +652,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_endCh
             (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in Metric.ball z ε,
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x)
                   (fun w ↦ u (φ (ψ n)) (endChart .inf (-(w + (σ i n, 0))))) y) atTop
-              (𝓝 (μ i z + ∫ y in Metric.ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (𝓝 (μ i z + ∫ y in Metric.ball z ε, ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w x ↦ -Hout (-w.2) x) (v i) y))) ∧
             (∫ y in univ ×ˢ Ico 0 1,
               ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x) (v i) y) +
@@ -824,16 +816,14 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_associativityPerturbat
           γ (Fin.last m) = x i ∧
           (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H i t)) 1) ∧
           (∀ i', (Z i' : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i').card * κ i ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i') {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i'} ∧
-            (∀ s t, v i' (s, t + 1) = v i' (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i') ∧ (∀ s t, v i' (s, t + 1) = v i' (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (realChart (fun w ↦
                 associativityCenter (Real.exp (-(2 * π * L (φ (ψ n)))) / 4) (τ (φ (ψ n))) i +
                   associativityScale (Real.exp (-(2 * π * L (φ (ψ n)))) / 4) (τ (φ (ψ n))) i *
                     zero.cylindricalEndLift w) (z + (σ i' n, 0))))
               (e ∘ v i') atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i'} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i'},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jin i y.2 (v i' y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jin i y.2 (v i' y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H i w.2) (v i') y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2) (v i'))
               (univ ×ˢ Ico 0 1) ∧
@@ -866,13 +856,11 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_associativityPerturbat
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ' ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (endChart .inf (-(z + (σ i n, 0)))))
               (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jout (-y.2) (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jout (-y.2) (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x)
                   (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x) (v i))
@@ -1007,16 +995,14 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_assoc
           γ (Fin.last m) = x i ∧
           (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H i t)) 1) ∧
           (∀ i', (Z i' : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i').card * κ i ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i') {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i'} ∧
-            (∀ s t, v i' (s, t + 1) = v i' (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i') ∧ (∀ s t, v i' (s, t + 1) = v i' (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (realChart (fun w ↦
                 associativityCenter (Real.exp (-(2 * π * L (φ (ψ n)))) / 4) (τ (φ (ψ n))) i +
                   associativityScale (Real.exp (-(2 * π * L (φ (ψ n)))) / 4) (τ (φ (ψ n))) i *
                     zero.cylindricalEndLift w) (z + (σ i' n, 0))))
               (e ∘ v i') atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i'} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i'},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jin i y.2 (v i' y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jin i y.2 (v i' y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H i w.2) (v i') y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2) (v i'))
               (univ ×ˢ Ico 0 1) ∧
@@ -1027,7 +1013,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_assoc
                     associativityCenter (Real.exp (-(2 * π * L (φ (ψ n)))) / 4) (τ (φ (ψ n))) i +
                       associativityScale (Real.exp (-(2 * π * L (φ (ψ n)))) / 4) (τ (φ (ψ n))) i *
                         zero.cylindricalEndLift w) (w + (σ i' n, 0)))) y) atTop
-              (𝓝 (μ i' z + ∫ y in Metric.ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (𝓝 (μ i' z + ∫ y in Metric.ball z ε, ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ H i w.2) (v i') y))) ∧
             (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2)
               (v i') y) + ∑ z ∈ Z i', μ i' z ≤ E₀ ∧
@@ -1067,13 +1053,11 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_assoc
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ' ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (endChart .inf (-(z + (σ i n, 0)))))
               (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jout (-y.2) (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jout (-y.2) (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x)
                   (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x) (v i))
@@ -1082,7 +1066,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_assoc
             (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in Metric.ball z ε,
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x)
                   (fun w ↦ u (φ (ψ n)) (endChart .inf (-(w + (σ i n, 0))))) y) atTop
-              (𝓝 (μ i z + ∫ y in Metric.ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (𝓝 (μ i z + ∫ y in Metric.ball z ε, ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w x ↦ -Hout (-w.2) x) (v i) y))) ∧
             (∫ y in univ ×ˢ Ico 0 1,
               ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x) (v i) y) +

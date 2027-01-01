@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.AlgebraicTopology.DoldKan.Degeneracies
 public import Mathlib.AlgebraicTopology.DoldKan.HomotopyEquivalence
+import TauCeti.AlgebraicTopology.DoldKan.Degeneracies
 import TauCeti.AlgebraicTopology.DoldKan.ModuleCat
 
 /-!
@@ -43,8 +44,14 @@ computed by generators and relations.
 * `CategoryTheory.SimplicialObject.range_QInfty_f`,
   `CategoryTheory.SimplicialObject.mem_degenerateChains_iff`: the degenerate chains are the image of
   `QInfty` and the kernel of `PInfty`.
+* `CategoryTheory.SimplicialObject.isIso_normalizedQuotientComplexπ_f_iff`,
+  `CategoryTheory.SimplicialObject.isZero_normalizedQuotientComplex_X_iff`: in degree `n`, the
+  quotient map is an isomorphism when no nonzero chain is degenerate, and the normalized complex
+  vanishes when every chain is.
 * `CategoryTheory.SimplicialObject.quasiIso_normalizedQuotientComplexπ`: the quotient map is a
   quasi-isomorphism.
+* `CategoryTheory.SimplicialObject.exists_d_eq_of_mem_degenerateChains`: a degenerate chain which
+  is a cycle is a boundary.
 * `CategoryTheory.SimplicialObject.normalizedQuotientComplexπ_naturality`,
   `CategoryTheory.SimplicialObject.normalizedQuotientComplexSection_naturality`: the
   quotient map and its homotopy inverse are natural in `G`.
@@ -82,6 +89,16 @@ theorem degenerateChains_succ (n : ℕ) :
 theorem σ_mem_degenerateChains {n : ℕ} (i : Fin (n + 1)) (x : G _⦋n⦌) :
     G.σ i x ∈ G.degenerateChains (n + 1) :=
   Submodule.mem_iSup_of_mem i ⟨x, rfl⟩
+
+/-- If the module of simplices in the preceding degree vanishes, there are no nonzero degenerate
+chains. -/
+theorem degenerateChains_eq_bot_of_isZero {n : ℕ} (h : ∀ m, m + 1 = n → Limits.IsZero (G _⦋m⦌)) :
+    G.degenerateChains n = ⊥ := by
+  cases n with
+  | zero => exact G.degenerateChains_zero
+  | succ m =>
+    rw [degenerateChains_succ, iSup_eq_bot]
+    exact fun i ↦ by rw [(h m rfl).eq_of_src (G.σ i) 0, ModuleCat.hom_zero, LinearMap.range_zero]
 
 /-- A linear map vanishes on the degenerate chains exactly when it vanishes on degeneracies, in the
 sense of Mathlib's Dold–Kan correspondence. -/
@@ -227,6 +244,22 @@ theorem normalizedQuotientComplexπ_f_eq_zero_iff {n : ℕ} (x : G _⦋n⦌) :
   rw [← (G.normalizedQuotientComplexXIso n).toLinearEquiv.map_eq_zero_iff,
     Iso.toLinearEquiv_apply, normalizedQuotientComplexπ_f_apply, Submodule.Quotient.mk_eq_zero]
 
+/-- The quotient map onto the normalized complex is an isomorphism in degree `n` exactly when there
+are no nonzero degenerate `n`-chains. -/
+theorem isIso_normalizedQuotientComplexπ_f_iff {n : ℕ} :
+    IsIso (G.normalizedQuotientComplexπ.f n) ↔ G.degenerateChains n = ⊥ := by
+  have hker : LinearMap.ker (G.normalizedQuotientComplexπ.f n).hom = G.degenerateChains n :=
+    Submodule.ext fun x ↦ G.normalizedQuotientComplexπ_f_eq_zero_iff x
+  rw [ConcreteCategory.isIso_iff_bijective, Function.Bijective,
+    and_iff_left (G.normalizedQuotientComplexπ_f_surjective n), ← hker]
+  exact LinearMap.ker_eq_bot.symm
+
+/-- The normalized complex vanishes in degree `n` exactly when every `n`-chain is degenerate. -/
+theorem isZero_normalizedQuotientComplex_X_iff {n : ℕ} :
+    Limits.IsZero (G.normalizedQuotientComplex.X n) ↔ G.degenerateChains n = ⊤ := by
+  rw [(G.normalizedQuotientComplexXIso n).isZero_iff, ModuleCat.isZero_iff_subsingleton]
+  exact Submodule.Quotient.subsingleton_iff
+
 /-! ### Descending chain maps to the normalized complex -/
 
 section Desc
@@ -283,15 +316,10 @@ theorem normalizedQuotientComplexSection_comp_π :
     G.normalizedQuotientComplexSection ≫ G.normalizedQuotientComplexπ = 𝟙 _ := by
   rw [← cancel_epi G.normalizedQuotientComplexπ, normalizedQuotientComplexπ_comp_section_assoc,
     Category.comp_id]
-  -- `PInfty` is the identity modulo the image of `QInfty`.
-  have hQ : QInfty ≫ G.normalizedQuotientComplexπ = 0 := by
-    refine HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ?_
-    rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
-      HomologicalComplex.zero_f, ModuleCat.hom_zero, LinearMap.zero_apply]
-    exact (G.normalizedQuotientComplexπ_f_eq_zero_iff _).2
-      (G.range_QInfty_f n ▸ LinearMap.mem_range_self _ x)
-  have h := PInfty_add_QInfty (X := G) =≫ G.normalizedQuotientComplexπ
-  rwa [Preadditive.add_comp, hQ, add_zero, Category.id_comp] at h
+  -- The quotient map vanishes on degeneracies.
+  exact HomologicalComplex.hom_ext _ _ fun n ↦ (degeneraciesVanish_iff_PInfty_f_comp _).1
+    ((G.degenerateChains_le_ker_iff _).1 fun x hx ↦
+      (G.normalizedQuotientComplexπ_f_eq_zero_iff x).2 hx)
 
 /-- **The normalization theorem for simplicial modules, for the quotient by the degenerate chains**:
 the quotient map is a homotopy equivalence, with homotopy inverse the descended idempotent
@@ -318,6 +346,15 @@ theorem homotopyEquivNormalizedQuotientComplex_inv :
 /-- The quotient map onto the normalized complex is a quasi-isomorphism. -/
 instance quasiIso_normalizedQuotientComplexπ : QuasiIso G.normalizedQuotientComplexπ :=
   G.homotopyEquivNormalizedQuotientComplex.quasiIso_hom
+
+/-- **Degenerate cycles are boundaries.** A degenerate chain which is a cycle is a boundary in
+`K[G]`. In degree zero there are no nonzero degenerate chains. -/
+theorem exists_d_eq_of_mem_degenerateChains {n : ℕ} {x : G _⦋n + 1⦌}
+    (hx : x ∈ G.degenerateChains (n + 1)) (hd : K[G].d (n + 1) n x = 0) :
+    ∃ y, K[G].d (n + 2) (n + 1) y = x := by
+  obtain ⟨y, hy⟩ := G.exists_d_add_eq_PInfty_f_apply hd
+  rw [(G.mem_degenerateChains_iff x).1 hx] at hy
+  exact ⟨-y, by rw [map_neg]; exact neg_eq_of_add_eq_zero_right hy⟩
 
 /-! ### Functoriality -/
 

@@ -51,7 +51,12 @@ second page is made in every row and column for a Serre fibration whose base con
 (`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`), and for the row `q = 0` over
 a relative CW complex (`TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology`).
 The comparison of Morse homology with local coefficients and singular homology with local
-coefficients, and of the two spectral sequences from their second pages on, is not made here.
+coefficients is not made here. When `θ` is a weak homotopy equivalence to a path-connected base,
+over every commutative ring, and for a chain system extending to the Latour cells
+(`TauCeti.IsAdaptedPseudoGradient.ExtendsToLatourCells`), the two spectral sequences of a Serre
+fibration are isomorphic from their second pages on (in the namespace
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`,
+`exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence`).
 
 ## Main definitions
 

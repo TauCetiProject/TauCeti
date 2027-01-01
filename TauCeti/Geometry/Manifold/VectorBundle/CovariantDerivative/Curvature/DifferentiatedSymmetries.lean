@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Derivative.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bianchi
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Pairing
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Pairing
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
@@ -19,19 +21,21 @@ connection. Thus, for each fixed direction `d`, the tensor `(∇_d R)(u, v)w` ha
 sum in `u, v, w`. This is distinct from the differential second Bianchi identity, whose cyclic
 sum includes the direction of differentiation.
 
-On a real metric vector bundle, `(∇_d R)(u, v)` is skew-adjoint whenever the bundle connection
-is metric-compatible. The auxiliary connection differentiating the two tangent slots need not
-be metric-compatible or torsion-free. On the tangent bundle these identities, together with
-antisymmetry in the two curvature slots, give the algebraic symmetries needed to manipulate
-the curvature derivative in normal-coordinate expansions. For a metric-compatible connection on a
-metric bundle,
+On a real vector bundle with a smooth connection, `(∇_d R)(u, v)` is skew for every pairing `b`
+which the connection preserves and for which `b(σ, τ)` is `C²` for all smooth sections `σ` and `τ`
+(`CovariantDerivative.PreservesPairing.apply_derivCurvatureTensor_eq_neg`). In particular, on a
+smooth metric bundle it is skew-adjoint whenever the connection is metric-compatible. The auxiliary
+connection differentiating the two tangent slots need not be metric-compatible or torsion-free. On
+the tangent bundle these identities, together with antisymmetry in the two curvature slots, give the
+algebraic symmetries needed to manipulate the curvature derivative in normal-coordinate expansions.
+For a metric-compatible connection on a metric bundle,
 `CovariantDerivative.IsMetricCompatible.inner_derivCurvatureTensor` expresses the metric lowering
 of `∇R` as the derivative of the metric-lowered curvature; on the tangent bundle with a
 torsion-free connection this gives pair interchange
 `CovariantDerivative.IsMetricCompatible.inner_derivCurvatureTensor_swap_pairs`.
 
-The proofs differentiate the existing first Bianchi and metric-curvature identities using
-`CovariantDerivative.derivCurvatureTensor_apply` and the metric product rule.
+The proofs differentiate the existing first Bianchi and curvature skewness identities using
+`CovariantDerivative.derivCurvatureTensor_apply` and the product rule for a preserved pairing.
 
 ## References
 
@@ -88,6 +92,52 @@ theorem derivCurvatureTensor_cyclic_last_eq_zero
   convert hzero using 1
   abel
 
+section Pairing
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
+  [∀ x, ContinuousSMul ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  {cov : CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
+  {b : ∀ x, LinearMap.BilinForm ℝ (V x)}
+
+/-- **The covariant derivative of the curvature is skew for a pairing preserved by the connection**:
+`b((∇_d R)(u, v)s, t) = -b(s, (∇_d R)(u, v)t)` for a smooth connection and a field `b` of bilinear
+forms which it preserves, if `b(σ, τ)` is `C²` for smooth sections `σ` and `τ`. The connection
+`covT` that differentiates the two tangent arguments is arbitrary. -/
+theorem PreservesPairing.apply_derivCurvatureTensor_eq_neg (hcov : cov.PreservesPairing b)
+    (hb : ∀ ⦃σ τ : Π x : M, V x⦄, CMDiff ∞ (T% σ) → CMDiff ∞ (T% τ) →
+      CMDiff 2 (fun y ↦ b y (σ y) (τ y)))
+    (covT : CovariantDerivative I E (TangentSpace I : M → Type _))
+    (x : M) (d u v : TangentSpace I x) (s t : V x) :
+    b x (cov.derivCurvatureTensor covT x d u v s) t =
+      -b x s (cov.derivCurvatureTensor covT x d u v t) := by
+  obtain ⟨U, hU, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
+  obtain ⟨W, hW, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
+  obtain ⟨σ, hσ, rfl⟩ := exists_contMDiff_section_eq I F ∞ s
+  obtain ⟨τ, hτ, rfl⟩ := exists_contMDiff_section_eq I F ∞ t
+  have hfun : (fun y ↦ b y (cov.curvatureOperator U W σ y) (τ y)) =
+      fun y ↦ -(b y (σ y) (cov.curvatureOperator U W τ y)) := by
+    funext y
+    rw [← cov.curvatureTensor_apply y hU hW hσ, ← cov.curvatureTensor_apply y hU hW hτ]
+    exact hcov.apply_curvatureTensor_eq_neg hb y _ _ _ _
+  have hd := congrArg (fun f ↦ mvfderiv I f x d) hfun
+  rw [hcov.mvfderiv_eq
+      ((cov.contMDiff_curvatureOperator hU hW hσ).mdifferentiableAt (by simp))
+      (hτ.mdifferentiableAt (by simp)),
+    mvfderiv_fun_neg, neg_apply,
+    hcov.mvfderiv_eq (hσ.mdifferentiableAt (by simp))
+      ((cov.contMDiff_curvatureOperator hU hW hτ).mdifferentiableAt (by simp)),
+    ← cov.curvatureTensor_apply x hU hW hσ, ← cov.curvatureTensor_apply x hU hW hτ] at hd
+  rw [cov.derivCurvatureTensor_apply covT x d hU hW hσ,
+    cov.derivCurvatureTensor_apply covT x d hU hW hτ]
+  simp only [map_sub, LinearMap.sub_apply, hcov.apply_curvatureTensor_eq_neg hb] at hd ⊢
+  linarith
+
+end Pairing
+
 section Metric
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
@@ -105,30 +155,12 @@ theorem IsMetricCompatible.inner_derivCurvatureTensor_eq_neg (hcov : cov.IsMetri
     (x : M) (d u v : TangentSpace I x) (s t : V x) :
     inner ℝ (cov.derivCurvatureTensor covT x d u v s) t =
       -inner ℝ s (cov.derivCurvatureTensor covT x d u v t) := by
-  obtain ⟨D, _, rfl⟩ := exists_contMDiff_section_eq I E ∞ d
-  obtain ⟨U, hU, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
-  obtain ⟨W, hW, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
-  obtain ⟨σ, hσ, rfl⟩ := exists_contMDiff_section_eq I F ∞ s
-  obtain ⟨τ, hτ, rfl⟩ := exists_contMDiff_section_eq I F ∞ t
-  have hfun : (fun y ↦ inner ℝ (cov.curvatureOperator U W σ y) (τ y)) =
-      fun y ↦ -inner ℝ (σ y) (cov.curvatureOperator U W τ y) := by
-    funext y
-    rw [← curvatureTensor_apply cov y hU hW hσ, ← curvatureTensor_apply cov y hU hW hτ]
-    exact hcov.inner_curvatureTensor_eq_neg y _ _ _ _
-  have hd := congrArg (fun f ↦ mvfderiv I f x (D x)) hfun
-  rw [hcov.mvfderiv_inner_eq D
-      ((cov.contMDiff_curvatureOperator hU hW hσ).mdifferentiableAt (by simp))
-      (hτ.mdifferentiableAt (by simp)),
-    mvfderiv_fun_neg, neg_apply,
-    hcov.mvfderiv_inner_eq D (hσ.mdifferentiableAt (by simp))
-      ((cov.contMDiff_curvatureOperator hU hW hτ).mdifferentiableAt (by simp))] at hd
-  dsimp only at hd
-  rw [← curvatureTensor_apply cov x hU hW hσ,
-    ← curvatureTensor_apply cov x hU hW hτ] at hd
-  rw [derivCurvatureTensor_apply cov covT x (D x) hU hW hσ,
-    derivCurvatureTensor_apply cov covT x (D x) hU hW hτ]
-  simp only [inner_sub_left, inner_sub_right, hcov.inner_curvatureTensor_eq_neg] at hd ⊢
-  linarith
+  have : ContMDiffVectorBundle 1 F V I := .of_le (n := ∞) (by simp)
+  simpa only [innerₗ_apply_apply] using
+    hcov.preservesPairing.apply_derivCurvatureTensor_eq_neg
+      (fun _ _ hσ hτ ↦ by simpa only [innerₗ_apply_apply] using
+        (hσ.of_le (m := 2) (by simp)).inner_bundle (hτ.of_le (m := 2) (by simp)))
+      covT x d u v s t
 
 /-- For a metric-compatible connection, pairing `(∇_v R)(Y, Z) σ` with a section `U` gives
 the covariant derivative of the metric-lowered curvature `⟪R(Y, Z) σ, U⟫`. The connection `covT`

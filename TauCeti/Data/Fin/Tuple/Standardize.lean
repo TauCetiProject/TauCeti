@@ -26,6 +26,7 @@ are ranked from left to right. It is the inverse of Mathlib's stable sort `Tuple
 * `Tuple.standardize_lt_standardize_iff`: `standardize i x < standardize i y` exactly when
   `(i x, x) < (i y, y)` in the lexicographic order.
 * `Tuple.inversions_standardize`: a word and its standardization have the same inversions.
+* `Tuple.pairwise_ofFn_standardize`: equal letters receive increasing ranks from left to right.
 * `Tuple.standardize_eq_iff`: a permutation `w` is the standardization of `i` exactly when
   `w x < w y` implies `(i x, x) < (i y, y)`.
 * `Tuple.standardize_eq_one_iff`: the standardization of `i` is the identity exactly when `i` is
@@ -101,6 +102,15 @@ theorem standardize_le_standardize_iff {i : Fin n → α} {x y : Fin n} (hxy : x
     standardize i x ≤ standardize i y ↔ i x ≤ i y := by
   rw [← not_lt, standardize_lt_standardize_iff, not_lt, Prod.Lex.toLex_le_toLex]
   simp [hxy, ← le_iff_lt_or_eq]
+
+/-- Among the letters of the standardization of `v`, those standing for equal letters of `v` occur
+in increasing order. The letter `k` of the standardization stands for `v (Tuple.sort v k)`, the
+`k`-th smallest letter of `v`, counting from `0`. -/
+theorem pairwise_ofFn_standardize (v : Fin n → α) :
+    (List.ofFn (standardize v)).Pairwise fun a b =>
+      (v ∘ sort v) a = (v ∘ sort v) b → a ≤ b := by
+  refine List.pairwise_ofFn.mpr fun x y hxy h => (standardize_le_standardize_iff hxy.le).mpr ?_
+  simpa [standardize_def] using h.le
 
 /-- Reading the word `w` in the order `ρ` and standardizing preserves the weak comparison of two
 positions whose reading positions are in weakly increasing order. -/

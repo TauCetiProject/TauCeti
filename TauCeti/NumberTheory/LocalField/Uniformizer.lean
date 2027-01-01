@@ -17,6 +17,9 @@ on `Kˣ`, where the normalized valuation is defined.  The characterization below
 the irreducible elements of the ring of integers, the convention used by the local-fields
 infrastructure.
 
+The uniformizers generate `Kˣ`: two monoid homomorphisms out of `Kˣ` that agree at every
+uniformizer are equal (`TauCeti.monoidHom_ext_of_isUniformizer`).
+
 A uniformizer is not `1` (`TauCeti.IsUniformizer.ne_one`), and it has order one for
 `(valuation K).discreteNormalization` (`TauCeti.IsUniformizer.ord_discreteNormalization`).
 
@@ -33,7 +36,9 @@ Mathlib names that valuation without choosing an element: `ValuativeRel.uniformi
 largest value below `1`, and its integer powers decrease (`TauCeti.uniformizer_zpow_anti`). An
 irreducible element of `𝒪[K]` has this valuation
 (`TauCeti.valuation_eq_uniformizer_of_irreducible`), for any valued field with a discrete value
-group. In a nonarchimedean local field the valuation of a unit `x` is therefore
+group. If `a + b` has valuation below `1`, then `a b` does not have this valuation
+(`TauCeti.valuation_mul_ne_uniformizer`): an Eisenstein polynomial of degree two does not split.
+In a nonarchimedean local field the valuation of a unit `x` is
 `uniformizer K ^ v_K(x)` (`TauCeti.valuation_eq_uniformizer_zpow`), and the closed balls
 `{x | valuation K x ≤ uniformizer K ^ m}`, the fractional ideals `𝓂[K] ^ m` for `m : ℤ`, form a
 neighbourhood basis of `0` (`TauCeti.hasBasis_nhds_zero_valuation_le_uniformizer_zpow`). As
@@ -41,6 +46,11 @@ additive subgroups (`Valuation.leAddSubgroup`) these balls are compact
 (`TauCeti.isCompact_leAddSubgroup`), they decrease as `m` grows
 (`TauCeti.leAddSubgroup_uniformizer_zpow_antitone`), and every compact subset of `K` lies in one
 of them (`IsCompact.exists_subset_setOf_valuation_le_uniformizer_zpow`).
+
+For a uniformizer `ϖ` and `m : ℤ`, the normalized absolute value of `ϖ ^ m` is `q ^ (-m)`
+(`TauCeti.IsUniformizer.coe_normalizedAbsoluteValue_zpow`), and `ϖ ^ m x` is a unit of `𝒪[K]`
+exactly when `x` has valuation `uniformizer K ^ (-m)`
+(`TauCeti.IsUniformizer.valuation_zpow_mul_eq_one_iff`).
 -/
 
 public section
@@ -82,6 +92,24 @@ theorem valuation_eq_uniformizer_of_irreducible [IsDiscrete K] {ϖ : 𝒪[K]} (h
 theorem uniformizer_zpow_anti [IsDiscrete K] [IsNontrivial K] :
     Antitone fun n : ℤ ↦ uniformizer K ^ n :=
   zpow_right_anti₀ uniformizer_pos uniformizer_lt_one.le
+
+/-- An Eisenstein polynomial of degree two does not split: if `a + b` has valuation below `1`, then
+`a b` does not have the valuation of a uniformizer. -/
+theorem valuation_mul_ne_uniformizer [IsDiscrete K] [IsNontrivial K] {a b : K}
+    (h : valuation K (a + b) < 1) : valuation K (a * b) ≠ uniformizer K := by
+  intro hab
+  rw [map_mul] at hab
+  by_cases ha : valuation K a < 1
+  · have hb : valuation K b < 1 := by
+      simpa using (valuation K).map_sub_lt h ha
+    have := mul_le_mul' (le_uniformizer_iff.2 ha) (le_uniformizer_iff.2 hb)
+    rw [hab] at this
+    exact (mul_lt_of_lt_one_right uniformizer_pos uniformizer_lt_one).not_ge this
+  · have hb : valuation K b = valuation K a := by
+      have := (valuation K).map_sub_eq_of_lt_right (h.trans_le (not_lt.1 ha))
+      simpa using this
+    rw [hb] at hab
+    exact (uniformizer_lt_one.trans_le (one_le_mul (not_lt.1 ha) (not_lt.1 ha))).ne' hab
 
 section LocalField
 
@@ -142,6 +170,30 @@ theorem exists_isUniformizer : ∃ π : Kˣ, IsUniformizer (K := K) π := by
   refine ⟨Units.mk0 (ϖ : K) (fun h => hϖ.ne_zero (Subtype.ext h)), ?_⟩
   exact (isUniformizer_iff_exists_irreducible K _).2 ⟨ϖ, hϖ, rfl⟩
 
+/-- **The uniformizers generate `Kˣ`.** Two monoid homomorphisms out of `Kˣ` that agree at every
+uniformizer are equal. -/
+theorem monoidHom_ext_of_isUniformizer {M : Type*} [Monoid M] {f g : Kˣ →* M}
+    (h : ∀ π : Kˣ, IsUniformizer K π → f π = g π) : f = g := by
+  -- Compare the maps into `Mˣ`, which can be evaluated on integer powers.
+  have hU (π : Kˣ) (hπ : IsUniformizer K π) : f.toHomUnits π = g.toHomUnits π :=
+    Units.ext (h π hπ)
+  obtain ⟨π, hπ⟩ := exists_isUniformizer K
+  refine MonoidHom.ext fun x ↦ ?_
+  -- `x = (x π ^ (1 - n)) · π ^ (n - 1)` with `n = v(x)`, and `x π ^ (1 - n)` is a uniformizer.
+  set n := (normalizedValuation K x).toAdd
+  have hxπ : IsUniformizer K (x * π ^ (1 - n)) := by
+    rw [isUniformizer_def, map_mul, map_zpow, (isUniformizer_def π).1 hπ]
+    -- Compare valuations on the additive side, where the claim is `n + (1 - n) = 1`.
+    apply Multiplicative.toAdd.injective
+    simp only [toAdd_mul, toAdd_zpow, toAdd_ofAdd, smul_eq_mul, mul_one]
+    omega
+  have hx : x * π ^ (1 - n) * π ^ (n - 1) = x := by
+    rw [mul_assoc, ← zpow_add, show 1 - n + (n - 1) = 0 by omega, zpow_zero, mul_one]
+  have hxU : f.toHomUnits x = g.toHomUnits x := by
+    rw [← hx, map_mul f.toHomUnits, map_mul g.toHomUnits, map_zpow f.toHomUnits,
+      map_zpow g.toHomUnits, hU _ hxπ, hU _ hπ]
+  exact congrArg Units.val hxU
+
 /-- A uniformizer is not `1`. -/
 theorem IsUniformizer.ne_one {π : Kˣ} (hπ : IsUniformizer K π) : (π : K) ≠ 1 := by
   -- a uniformizer is irreducible in the ring of integers, so it is not `1`
@@ -185,6 +237,21 @@ theorem valuation_mul_le_uniformizer_zpow_iff (b : Kˣ) (x : K) (m : ℤ) :
   rw [map_mul, valuation_eq_uniformizer_zpow, zpow_add₀ uniformizer_ne_zero,
     mul_comm (uniformizer K ^ m)]
   exact mul_le_mul_iff_right₀ (zpow_pos uniformizer_pos _)
+
+/-- The normalized absolute value of `ϖ ^ m` is `q ^ (-m)`, for a uniformizer `ϖ`. -/
+theorem IsUniformizer.coe_normalizedAbsoluteValue_zpow {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ)
+    (m : ℤ) :
+    ((normalizedAbsoluteValue K ((ϖ ^ m : Kˣ) : K) : ℚ≥0) : ℝ) = (Nat.card 𝓀[K] : ℝ) ^ (-m) := by
+  rw [coe_normalizedAbsoluteValue_eq_zpow,
+    normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def ϖ).1 hϖ), toAdd_ofAdd]
+
+/-- For a uniformizer `ϖ`, `ϖ ^ m x` is a unit of `𝒪[K]` exactly when `x` has valuation
+`uniformizer K ^ (-m)`. -/
+theorem IsUniformizer.valuation_zpow_mul_eq_one_iff {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) (m : ℤ)
+    (x : K) :
+    valuation K (((ϖ ^ m : Kˣ) : K) * x) = 1 ↔ valuation K x = uniformizer K ^ (-m) := by
+  rw [map_mul, Units.val_zpow_eq_zpow_val, map_zpow₀, hϖ.valuation_eq, zpow_neg, mul_comm,
+    mul_eq_one_iff_eq_inv₀ (zpow_ne_zero _ uniformizer_ne_zero)]
 
 variable (K) in
 /-- The closed balls `{x | valuation K x ≤ uniformizer K ^ m}`, for `m : ℤ`, which are the

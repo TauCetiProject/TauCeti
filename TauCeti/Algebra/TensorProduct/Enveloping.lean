@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.Algebra.BimoduleCommutator
 public import TauCeti.Algebra.TensorProduct.Module
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
+public import TauCeti.RingTheory.TensorProduct.Enveloping
 
 /-!
 # Tensoring a bimodule with the algebra over the enveloping algebra
@@ -31,12 +32,16 @@ For `M = A` this is the cyclic quotient `A / [A, A]` of `TauCeti.cyclicQuotient`
 
 * `TauCeti.envelopingOpEquiv`: the swap `(Aᵉ)ᵐᵒᵖ ≃ₐ[k] Aᵉ`.
 * `TauCeti.envelopingRightModule`: the right `Aᵉ`-module structure of a bimodule.
+* `TauCeti.envelopingRightHom`: a homomorphism of bimodules, as a linear map of right
+  `Aᵉ`-modules.
 * `TauCeti.balancedTensorEnvelopingEquiv`: the equivalence `M ⊗_{Aᵉ} A ≃ M / [A, M]`.
 
 ## Main results
 
 * `TauCeti.envelopingRightModule_smul_def`: the right action of `Aᵉ` is the left action along the
   swap.
+* `TauCeti.envelopingRightModule_op_smul_eq_lmulOp_smul`: when `A` is commutative and acts in the
+  same way on both sides of `M`, the right action of `Aᵉ` is through its multiplication map to `A`.
 * `TauCeti.balancedTensorEnvelopingEquiv_tmul`, `TauCeti.balancedTensorEnvelopingEquiv_symm_mk`:
   the equivalence sends `m ⊗ a` to `[m a]`, and its inverse sends `[m]` to `m ⊗ 1`.
 
@@ -112,6 +117,20 @@ theorem envelopingRightModule_op_tmul_smul (a : A) (b : Aᵐᵒᵖ) (m : M) :
   intro
   rw [envelopingRightModule_smul_def, envelopingOpEquiv_op_tmul, TensorProduct.Algebra.smul_def]
 
+/-- If `A` is commutative and its left and right actions on `M` agree, the right action of the
+enveloping algebra on `M` is through the multiplication map `Aᵉ → A`. -/
+theorem envelopingRightModule_op_smul_eq_lmulOp_smul {A M : Type*} [CommSemiring A] [Algebra k A]
+    [AddCommMonoid M] [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M]
+    [IsScalarTower k Aᵐᵒᵖ M] [IsCentralScalar A M] (e : A ⊗[k] Aᵐᵒᵖ) (m : M) :
+    let := envelopingRightModule k A M
+    op e • m = Algebra.TensorProduct.lmulOp k A e • m := by
+  intro
+  induction e using TensorProduct.inductionOn with
+  | tmul a b =>
+    rw [envelopingRightModule_op_tmul_smul, Algebra.TensorProduct.lmulOp_apply_tmul,
+      op_smul_eq_smul, smul_smul, mul_comm]
+  | add e e' he he' => rw [op_add, add_smul, he, he', map_add, add_smul]
+
 variable (A M)
 
 /-- The right module structure of a bimodule over the enveloping algebra is compatible with the
@@ -125,6 +144,63 @@ theorem isScalarTower_envelopingRightModule :
   have := Algebra.TensorProduct.isScalarTower_module (k := k) (A := A) (B := Aᵐᵒᵖ) M
   refine ⟨fun r e m ↦ ?_⟩
   rw [envelopingRightModule_smul_def, envelopingRightModule_smul_def, map_smul, smul_assoc]
+
+section Hom
+
+variable {A M}
+variable {N : Type*} [AddCommMonoid N] [Module k N] [Module A N] [Module Aᵐᵒᵖ N]
+  [IsScalarTower k A N] [IsScalarTower k Aᵐᵒᵖ N] [SMulCommClass A Aᵐᵒᵖ N]
+
+attribute [local instance] envelopingRightModule
+
+variable {k}
+
+/-- A homomorphism of `A`-bimodules, that is, a `k`-linear map commuting with the left and the
+right action of `A`, as a linear map of right modules over the enveloping algebra. -/
+def envelopingRightHom (f : M →ₗ[k] N) (hl : ∀ (a : A) (m : M), f (a • m) = a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op a • f m) : M →ₗ[(A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ] N where
+  __ := f
+  map_smul' e m := by
+    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, RingHom.id_apply]
+    induction e using MulOpposite.rec' with
+    | h e =>
+      induction e using TensorProduct.inductionOn with
+      | tmul a b =>
+        rw [envelopingRightModule_op_tmul_smul, envelopingRightModule_op_tmul_smul, hl, hr]
+      | add e e' he he' => rw [op_add, add_smul, add_smul, map_add, he, he']
+
+@[simp]
+theorem envelopingRightHom_apply (f : M →ₗ[k] N) (hl : ∀ (a : A) (m : M), f (a • m) = a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op a • f m) (m : M) :
+    envelopingRightHom f hl hr m = f m :=
+  (rfl)
+
+/-- As a `k`-linear map, `envelopingRightHom f` is `f`. -/
+@[simp]
+theorem restrictScalars_envelopingRightHom
+    [LinearMap.CompatibleSMul M N k (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ] (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op a • f m) :
+    (envelopingRightHom f hl hr).restrictScalars k = f :=
+  (rfl)
+
+variable (f : M →ₗ[(A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ] N)
+
+/-- A linear map of right modules over the enveloping algebra commutes with the left action
+of `A`. -/
+theorem _root_.LinearMap.map_smul_left_of_envelopingRightModule (a : A) (m : M) :
+    f (a • m) = a • f m := by
+  have h := f.map_smul (op (1 ⊗ₜ[k] op a)) m
+  simpa only [envelopingRightModule_op_tmul_smul, unop_op, op_one, one_smul] using h
+
+/-- A linear map of right modules over the enveloping algebra commutes with the right action
+of `A`. -/
+theorem _root_.LinearMap.map_smul_right_of_envelopingRightModule (a : A) (m : M) :
+    f (op a • m) = op a • f m := by
+  have h := f.map_smul (op (a ⊗ₜ[k] 1)) m
+  simpa only [envelopingRightModule_op_tmul_smul, unop_one, one_smul] using h
+
+end Hom
 
 end RightModule
 

@@ -225,7 +225,7 @@ private theorem exists_spec_iso (X : FiniteEtaleScheme (Spec R)) :
 instance essSurj_spec : (spec R).EssSurj where
   mem_essImage X := exists_spec_iso R X
 
-instance : (spec R).IsEquivalence where
+instance isEquivalence_spec : (spec R).IsEquivalence where
   faithful := ObjectProperty.instFaithfulFullSubcategoryLift _ _ _
   full := ObjectProperty.instFullFullSubcategoryLift _ _ _
 
@@ -240,6 +240,15 @@ noncomputable def finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme :
 theorem finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor :
     (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme R).functor = spec R :=
   (rfl)
+
+variable {R} in
+/-- The forward functor of the finite étale anti-equivalence, followed by the inclusion, is
+Mathlib's `algSpec` on finite étale algebras. -/
+theorem finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor_comp_ι :
+    (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme R).functor ⋙
+        (finiteEtaleSchemeProperty (Spec R)).ι =
+      (CommAlgCat.finiteEtale R).ι.op ⋙ algSpec R := by
+  rw [finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor, spec_comp_ι]
 
 /-- After forgetting finiteness and étaleness, the inverse coordinate-algebra functor is
 naturally isomorphic to Mathlib's global-sections functor `algΓ`. The components identify

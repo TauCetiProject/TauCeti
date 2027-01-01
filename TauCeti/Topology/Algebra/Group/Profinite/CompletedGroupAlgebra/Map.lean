@@ -60,6 +60,9 @@ algebras.
   quotients of `Γ` are finite.
 * `TauCeti.completedGroupAlgebra.map_surjective`: `map` is surjective when `f` is, for a compact
   Hausdorff coefficient ring.
+* `TauCeti.completedGroupAlgebra.map_smul_of_forall_of_smul`: a continuous coefficient-linear
+  map intertwining the group elements is semilinear for the induced homomorphism of completed
+  group algebras when that homomorphism is continuous (see `continuous_map`).
 
 ## References
 
@@ -154,6 +157,29 @@ theorem proj_map_eq_zero_iff (V : OpenNormalSubgroup Δ) (x : completedGroupAlge
 theorem map_of (γ : Γ) : map R f hf (of R Γ γ) = of R Δ (f γ) :=
   ext fun V ↦ by
     rw [proj_map, proj_of, proj_of, MonoidAlgebra.mapDomain_single, QuotientGroup.map_mk]
+
+/-- An element intertwining two group homomorphisms also intertwines their maps on completed
+group algebras. This applies in particular to conjugation by a coset representative. -/
+theorem of_mul_map_eq_map_mul_of (g : Γ →* Δ) (hg : Continuous g) (d : Δ)
+    (h : ∀ a, d * f a = g a * d) (x : completedGroupAlgebra R Γ) :
+    of R Δ d * map R f hf x = map R g hg x * of R Δ d := by
+  -- Approximate simultaneously at the two source levels needed for each target level.
+  refine ext fun V ↦ ?_
+  let U := V.comap f hf ⊓ V.comap g hg
+  obtain ⟨y, hy, he⟩ := exists_mem_span_range_of_proj_eq R Γ x U
+  have hy' : of R Δ d * map R f hf y = map R g hg y * of R Δ d := by
+    refine LinearMap.eqOn_span
+      (f := (LinearMap.mulLeft R (of R Δ d)).comp (map R f hf).toLinearMap)
+      (g := (LinearMap.mulRight R (of R Δ d)).comp (map R g hg).toLinearMap) ?_ hy
+    rintro _ ⟨a, rfl⟩
+    simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply,
+      AlgHom.toLinearMap_apply, map_of, ← map_mul, h]
+  have hf' : U.toSubgroup ≤ V.toSubgroup.comap f := fun _ ha ↦
+    OpenNormalSubgroup.mem_comap.mp ha.1
+  have hg' : U.toSubgroup ≤ V.toSubgroup.comap g := fun _ ha ↦
+    OpenNormalSubgroup.mem_comap.mp ha.2
+  simpa only [map_mul, proj_map_of_le R f hf U V hf', proj_map_of_le R g hg U V hg', he]
+    using congrArg (proj R Δ V) hy'
 
 /-- **A trivial homomorphism induces the augmentation.** If `f` sends every element of `Γ` to
 `1`, the induced map sends `x` to the scalar `augmentation R Γ x`. -/
@@ -303,3 +329,36 @@ end TopologicalSpace
 end completedGroupAlgebra
 
 end TauCeti
+
+namespace TauCeti.completedGroupAlgebra
+
+variable {R Γ Δ M N : Type*} [CommRing R] [TopologicalSpace R]
+  [Group Γ] [TopologicalSpace Γ]
+  [Group Δ] [TopologicalSpace Δ]
+  [AddCommMonoid M] [Module R M] [Module (completedGroupAlgebra R Γ) M]
+  [IsScalarTower R (completedGroupAlgebra R Γ) M] [TopologicalSpace M]
+  [ContinuousSMul (completedGroupAlgebra R Γ) M]
+  [AddCommMonoid N] [Module R N] [Module (completedGroupAlgebra R Δ) N]
+  [IsScalarTower R (completedGroupAlgebra R Δ) N] [TopologicalSpace N] [T2Space N]
+  [ContinuousSMul (completedGroupAlgebra R Δ) N]
+
+/-- A continuous coefficient-linear map intertwining the group elements is semilinear
+for the induced homomorphism of completed group algebras, provided the latter is
+continuous. See `continuous_map` for sufficient conditions. -/
+theorem map_smul_of_forall_of_smul (φ : Γ →* Δ) (hφ : Continuous φ)
+    (hmap : Continuous (map R φ hφ)) (f : M →L[R] N)
+    (hf : ∀ γ m, f (of R Γ γ • m) = of R Δ (φ γ) • f m)
+    (a : completedGroupAlgebra R Γ) (m : M) :
+    f (a • m) = map R φ hφ a • f m := by
+  let l : completedGroupAlgebra R Γ →ₗ[R] N :=
+    f.toLinearMap.comp ((LinearMap.id (R := R)).smulRight m)
+  let r : completedGroupAlgebra R Γ →ₗ[R] N :=
+    ((LinearMap.id (R := R)).smulRight (f m)).comp (map R φ hφ).toLinearMap
+  have hl : Continuous l := f.continuous.comp (continuous_id.smul continuous_const)
+  have hr : Continuous r := hmap.smul continuous_const
+  have h := linearMap_ext_of_continuous hl hr fun γ ↦ by
+    simpa only [l, r, LinearMap.comp_apply, LinearMap.smulRight_apply, LinearMap.id_apply,
+      AlgHom.toLinearMap_apply, map_of, ContinuousLinearMap.coe_coe] using hf γ m
+  exact LinearMap.congr_fun h a
+
+end TauCeti.completedGroupAlgebra

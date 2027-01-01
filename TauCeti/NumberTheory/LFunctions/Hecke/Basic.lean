@@ -47,6 +47,11 @@ conductor.
   `TauCeti.LFunctions.heckeLFunctionC_eventuallyEq_primitive`: the comparison with the primitive
   character.
 
+* `heckeLFunctionC_induced_eventuallyEq_of_eulerCorrection_ne_zero` and
+  `logDeriv_heckeLFunctionC_induced` compare ordinary germs and logarithmic derivatives
+  wherever the deleted factors are nonzero, with the original function also nonzero
+  for the logarithmic derivative.
+
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter VII, §6 and §8.
@@ -128,6 +133,31 @@ theorem heckeLFunctionC_induced_eventuallyEq (h : 𝔪 ∣ 𝔫) (χ : RayClassC
     (fun z hz ↦ χ.eulerCorrection_ne_zero 𝔫 (zero_lt_one.trans hz).ne')
     (analyticOnNhd_LSeries_of_unitary χ.toUnitaryIdealWeight) s] with z hz
   rw [hz, Pi.smul_apply', smul_eq_mul, mul_comm, heckeLFunctionC_def]
+
+/-- Where the Euler correction is nonzero, the induction identity holds on a full
+neighbourhood, including at the centre even if the original function has a pole. -/
+theorem heckeLFunctionC_induced_eventuallyEq_of_eulerCorrection_ne_zero (h : 𝔪 ∣ 𝔫)
+    (χ : RayClassCharacter 𝔪) {s : ℂ} (he : χ.eulerCorrection 𝔫 s ≠ 0) :
+    heckeLFunctionC (χ.induced h) =ᶠ[𝓝 s] heckeLFunctionC χ * χ.eulerCorrection 𝔫 := by
+  have hprod := (meromorphicNFAt_mul_iff_left
+    ((χ.differentiable_eulerCorrection 𝔫).analyticAt s) he).mpr
+      (meromorphicNFOn_heckeLFunctionC χ (mem_univ s))
+  have hind := meromorphicNFOn_heckeLFunctionC (χ.induced h) (mem_univ s)
+  apply (hind.eventuallyEq_nhdsNE_iff_eventuallyEq_nhds hprod).mp
+  simpa only [Pi.mul_def] using heckeLFunctionC_induced_eventuallyEq h χ s
+
+/-- Inducing adds the logarithmic derivative of the deleted Euler factors at every
+point where both factors are nonzero. -/
+theorem logDeriv_heckeLFunctionC_induced (h : 𝔪 ∣ 𝔫) (χ : RayClassCharacter 𝔪)
+    {s : ℂ} (hχ : heckeLFunctionC χ s ≠ 0) (he : χ.eulerCorrection 𝔫 s ≠ 0) :
+    logDeriv (heckeLFunctionC (χ.induced h)) s =
+      logDeriv (heckeLFunctionC χ) s + logDeriv (χ.eulerCorrection 𝔫) s := by
+  have hnf := meromorphicNFOn_heckeLFunctionC χ (mem_univ s)
+  have ha := hnf.meromorphicOrderAt_nonneg_iff_analyticAt.mp
+    (hnf.meromorphicOrderAt_eq_zero_iff.mpr hχ).symm.le
+  rw [(logDeriv_congr_nhds
+    (heckeLFunctionC_induced_eventuallyEq_of_eulerCorrection_ne_zero h χ he)).eq_of_nhds]
+  exact logDeriv_mul s hχ he ha.differentiableAt (χ.differentiable_eulerCorrection 𝔫 s)
 
 /-- **The presented series is the primitive series times the deleted Euler factors**, on
 `Re s > 1`. The conductor is supplied by `PrimitiveRayClassCharacter.of`, not by the

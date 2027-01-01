@@ -180,8 +180,8 @@ theorem mem_splitLink_iff {T : Matrix μ μ R} {γ : GL (SplitIndex ϱ μ) R} {p
   set g' : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R := ↑γ⁻¹
   have hgg' : g' * g = 1 := by simp [g, g']
   have hg'g : g * g' = 1 := by simp [g, g']
-  have he (v : SplitIndex ϱ μ → R) : matrixLinearEquiv γ⁻¹ v = g' *ᵥ v :=
-    matrixGeneralLinearEquiv_apply _ v
+  have he (v : SplitIndex ϱ μ → R) : matrixLinearEquiv γ⁻¹ v = g' *ᵥ v := by
+    simp only [matrixLinearEquiv, MulEquiv.trans_apply, matrixGeneralLinearEquiv_apply, g']
   rw [mem_splitLink_iff_mem_isometryLink, LinearMap.mem_isometryLink_iff]
   constructor
   · rintro ⟨x, y, hxy, hp⟩
@@ -221,11 +221,9 @@ theorem mem_splitLink_iff_exists_mem_besselIsotropicFramePerp {κ : Type*} [Fint
         Sum.elim (fun c ↦ t (.inr (.inl c)))
           (fun c ↦ ((↑g⁻¹ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ t)
             (.inr (.inl c))) = p := by
-  have he (t : BesselIndex ϱ κ → R) : matrixLinearEquiv g⁻¹ t =
-      (↑g⁻¹ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ t :=
-    matrixGeneralLinearEquiv_apply _ t
   simp only [mem_splitLink_iff_mem_isometryLink, LinearMap.mem_isometryLink_iff,
-    mem_besselIsotropicFramePerp_iff_apply_eStar hg, splitClass_apply, Prod.mk.injEq, he]
+    mem_besselIsotropicFramePerp_iff_apply_eStar hg, splitClass_apply, Prod.mk.injEq,
+    matrixLinearEquiv, MulEquiv.trans_apply, matrixGeneralLinearEquiv_apply]
   constructor
   · rintro ⟨x, y, hxy, h₁, h₂⟩
     refine ⟨x, ⟨mem_orthogonalBilin_splitIsotropicFrameSpan_iff.1 x.property, ?_⟩, ?_⟩

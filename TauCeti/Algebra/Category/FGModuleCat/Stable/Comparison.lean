@@ -124,7 +124,7 @@ end Projective
 
 section Injective
 
-variable [Small.{v} A] [EnoughInjectives (FGModuleCat.{v} A)]
+variable [EnoughInjectives (FGModuleCat.{v} A)]
 
 /-- Between finitely generated modules, factoring through an arbitrary injective is equivalent
 to factoring through a finitely generated injective, provided the finite module category has
@@ -154,7 +154,7 @@ theorem injectiveStableIdeal_eq_comap :
     simpa only [Functor.map_comp, p', Functor.map_preimage,
       Injective.comp_factorThru_assoc] using hf
 
-omit [IsNoetherianRing A] [Small.{v} A] [EnoughInjectives (FGModuleCat.{v} A)] in
+omit [IsNoetherianRing A] [EnoughInjectives (FGModuleCat.{v} A)] in
 private theorem injectiveStableComparison_surj :
     ∀ Y : FinitelyGeneratedInjectiveStableModule.{u, v} A,
       ∃ X : FGModuleCat.{v} A, Nonempty

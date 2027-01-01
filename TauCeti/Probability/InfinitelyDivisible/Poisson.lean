@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.Distributions.CompoundPoisson.Intensity
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
+public import TauCeti.Probability.InfinitelyDivisible.Gaussian
 public import TauCeti.Probability.InfinitelyDivisible.LaplaceExponent
 
 /-!
@@ -36,13 +39,22 @@ More generally, the compound Poisson law with finite jump measure `λ` has the t
   `(r, 0, r δ₁)`.
 * `TauCeti.hasLevyTriplet_poisson_iff`: a law has triplet `(r, 0, r δ₁)` iff it is the Poisson
   law of mean `r`.
-* `TauCeti.LevyTriplet.smul_poisson`: `c • (r, 0, r δ₁) = (c r, 0, c r δ₁)`.
+* `TauCeti.LevyTriplet.poisson_zero`, `TauCeti.LevyTriplet.poisson_add_poisson` and
+  `TauCeti.LevyTriplet.smul_poisson`: `(r, 0, r δ₁)` depends linearly on `r`.
 * `TauCeti.LevyTriplet.integral_compoundPoisson_levyMeasure`: the Lévy measure of the compound
   Poisson triplet integrates functions vanishing at `0` like the jump measure.
 * `TauCeti.LevyTriplet.exponent_compoundPoisson`: the exponent of the compound Poisson triplet
   with jump measure `λ` is `∫ (e^{itx} - 1) dλ(x)`.
 * `TauCeti.LevyTriplet.exponent_compoundPoisson_smul`: for the jump measure `c • ν` with `ν` a
   probability law, it is `c (φ_ν(t) - 1)`.
+* `TauCeti.LevyTriplet.compoundPoisson_zero`,
+  `TauCeti.LevyTriplet.compoundPoisson_add_compoundPoisson` and
+  `TauCeti.LevyTriplet.smul_compoundPoisson`: the compound Poisson triplet depends linearly on its
+  jump measure.
+* `TauCeti.LevyTriplet.gaussian_add_compoundPoisson`: a triplet with a finite Lévy measure is the
+  sum of a Gaussian and a compound Poisson triplet.
+* `TauCeti.LevyTriplet.restrict_add_compoundPoisson`: a triplet is the sum of its restriction to a
+  set `s` containing `[-1, 1]` and of the compound Poisson triplet of the jumps outside `s`.
 * `TauCeti.hasLevyTriplet_compoundPoissonMeasure`: the compound Poisson law with jump measure `λ`
   has the triplet `(∫ x 1_{|x| ≤ 1} dλ, 0, λ|_{ℝ ∖ {0}})`.
 
@@ -104,6 +116,16 @@ theorem exponent_poisson (u : ℝ) : (poisson r).exponent u = r * (cexp (u * I) 
 theorem smul_poisson (c : ℝ≥0) : c • poisson r = poisson (c * r) := by
   ext <;> simp [smul_smul]
 
+/-- The Poisson triplet of mean `0` is the zero triplet. -/
+@[simp]
+theorem poisson_zero : poisson 0 = 0 := by
+  ext1 <;> simp
+
+/-- The sum of `(r, 0, r δ₁)` and `(r', 0, r' δ₁)` is `(r + r', 0, (r + r') δ₁)`. -/
+@[simp]
+theorem poisson_add_poisson (r' : ℝ≥0) : poisson r + poisson r' = poisson (r + r') := by
+  ext1 <;> simp [add_smul]
+
 /-- The triplet `(∫ x 1_{|x| ≤ 1} dλ, 0, λ|_{ℝ ∖ {0}})` of the compound Poisson law with finite
 jump measure `λ`. -/
 def compoundPoisson (l : Measure ℝ) [IsFiniteMeasure l] : LevyTriplet where
@@ -144,6 +166,30 @@ theorem integral_compoundPoisson_levyMeasure {E : Type*} [NormedAddCommGroup E] 
   exact setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
     rwa [Set.mem_singleton_iff.1 (Set.notMem_compl_iff.1 hx)]
 
+/-- Scaling the compound Poisson triplet with jump measure `λ` by `c` gives the one with jump
+measure `c λ`. -/
+@[simp]
+theorem smul_compoundPoisson (c : ℝ≥0) :
+    c • compoundPoisson l = compoundPoisson (c • l) := by
+  ext1 <;> simp [integral_smul_nnreal_measure, NNReal.smul_def]
+
+/-- The compound Poisson triplet with jump measure `0` is the zero triplet. -/
+@[simp]
+theorem compoundPoisson_zero : compoundPoisson 0 = 0 := by
+  ext1 <;> simp
+
+/-- The sum of the compound Poisson triplets with jump measures `λ` and `λ'` is the one with jump
+measure `λ + λ'`. -/
+@[simp]
+theorem compoundPoisson_add_compoundPoisson (l' : Measure ℝ) [IsFiniteMeasure l'] :
+    compoundPoisson l + compoundPoisson l' = compoundPoisson (l + l') := by
+  have hint (m : Measure ℝ) [IsFiniteMeasure m] : Integrable (Real.truncate 1) m :=
+    memLp_one_iff_integrable.1 (aemeasurable_id.memLp_truncate_comp 1 1)
+  ext1
+  · simp [integral_add_measure (hint l) (hint l')]
+  · simp
+  · simp
+
 /-- The exponent of the compound Poisson triplet with jump measure `λ` is
 `ψ(t) = ∫ (e^{itx} - 1) dλ(x)`. -/
 @[simp]
@@ -162,6 +208,37 @@ theorem exponent_compoundPoisson_smul (c : ℝ≥0) (ν : Measure ℝ) [IsProbab
   rw [exponent_compoundPoisson, integral_smul_nnreal_measure,
     integral_sub (integrable_exp_mul_mul_I t) (integrable_const _), ← charFun_apply_real]
   simp [NNReal.smul_def, Complex.real_smul]
+
+/-- **Triplets with a finite Lévy measure.** A triplet `(b, σ², ν)` with `ν` finite is the sum of
+the Gaussian triplet `(b - ∫ x 1_{|x| ≤ 1} dν, σ², 0)` and the compound Poisson triplet with jump
+measure `ν`. -/
+theorem gaussian_add_compoundPoisson (T : LevyTriplet) [IsFiniteMeasure T.levyMeasure] :
+    gaussian (T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure) T.gaussVar +
+      compoundPoisson T.levyMeasure = T := by
+  ext1
+  · simp
+  · simp
+  · simp only [add_levyMeasure, gaussian_levyMeasure, compoundPoisson_levyMeasure, zero_add]
+    exact Measure.restrict_eq_self_of_ae_mem (measure_eq_zero_iff_ae_notMem.1 T.measure_zero)
+
+/-- **Splitting off the large jumps.** Let `s` be a measurable set that contains `[-1, 1]` and on
+whose complement the Lévy measure `ν` of `T` is finite. Then `T` is the sum of its restriction to
+the jumps in `s` and of the compound Poisson triplet with jump measure `ν|_{sᶜ}`. The drift is not
+changed, because the jumps outside `s` are not compensated. For `s = [-r, r]` with `r ≥ 1`, the
+measure `ν|_{sᶜ}` is finite by `TauCeti.LevyTriplet.isFiniteMeasure_restrict_compl_Icc`. -/
+theorem restrict_add_compoundPoisson (T : LevyTriplet) {s : Set ℝ} (hs : MeasurableSet s)
+    (h1 : Set.Icc (-1) 1 ⊆ s) [IsFiniteMeasure (T.levyMeasure.restrict sᶜ)] :
+    T.restrict s + compoundPoisson (T.levyMeasure.restrict sᶜ) = T := by
+  ext1
+  · have h0 : ∫ x in sᶜ, Real.truncate 1 x ∂T.levyMeasure = 0 :=
+      setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ Real.truncate_of_lt_abs
+        (Set.mem_compl_Icc_neg_self_iff.1 (Set.compl_subset_compl.2 h1 hx))
+    simp [h0]
+  · simp
+  · have h0 : (T.levyMeasure.restrict sᶜ).restrict {0}ᶜ = T.levyMeasure.restrict sᶜ :=
+      Measure.restrict_eq_self_of_ae_mem (measure_eq_zero_iff_ae_notMem.1 <| by
+        simpa using (T.restrict sᶜ).measure_zero)
+    simp [h0, Measure.restrict_add_restrict_compl hs]
 
 end LevyTriplet
 

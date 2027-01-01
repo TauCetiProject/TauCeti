@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Normed.Operator.Splitting.Basic
 
 /-!
@@ -54,7 +55,13 @@ into the weak Floer equation (`TauCeti.SymplecticForm.add_floerSection_eq_zero_i
 bounded linear map `ℓ` completes `D_w` to a pair `(D_w, ℓ)` with a bounded left inverse, weak
 solutions near `w` are determined by their values under `ℓ`, Lipschitz in them
 (`TauCeti.SymplecticForm.`
-`one_sub_mul_norm_sub_le_mul_norm_of_ae_floer_add_of_quasilinearLinearization_eq`), and weak
+`one_sub_mul_norm_sub_le_mul_norm_of_ae_floer_add_of_quasilinearLinearization_eq`). Existence and
+uniqueness together say that exactly one small `ξ` in the range of a right inverse of `D_w`, or,
+when `(D_w, ℓ)` is invertible, with `ℓ ξ = 0`, makes `w + ξ` a weak solution
+(`TauCeti.SymplecticForm.`
+`exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_eq`,
+`TauCeti.SymplecticForm.`
+`exists_forall_ae_floer_add_iff_eq_of_inverse_prod_of_quasilinearLinearization_eq`). Weak
 solutions near `w` are weak solutions near `w'` when `w - w'` is represented in `X`
 (`TauCeti.SymplecticForm.ae_floer_add_of_ae_eq_jet_sub_of_fst_ae_eq`). The weak
 Floer equation written with `G` is equivalent to the one with the Hamiltonian vector fields inside
@@ -70,7 +77,11 @@ linearized Floer operator
 comparison through a constraint `ℓ` and the change of base map
 (`TauCeti.SymplecticForm.`
 `one_sub_mul_norm_sub_le_mul_norm_of_ae_floer_add_of_comp_prod_eq_id`,
-`TauCeti.SymplecticForm.ae_floer_add_of_ae_eq_jet_sub`). The continuity and
+`TauCeti.SymplecticForm.ae_floer_add_of_ae_eq_jet_sub`). Existence and uniqueness together say that
+exactly one small `ξ` in the range of a right inverse of `D_w` makes `w + ξ` a weak solution
+(`TauCeti.SymplecticForm.exists_mem_range_forall_ae_floer_add_iff_eq`). When `(D_w, ℓ)` is
+invertible, this range can be the kernel of `ℓ`, so exactly one small `ξ` with `ℓ ξ = 0` does
+(`TauCeti.SymplecticForm.exists_forall_ae_floer_add_iff_eq_of_inverse_prod`). The continuity and
 differentiability hypotheses of the iteration hold for data `(J, K_s, K_t)` with `J` jointly
 `C^ℓ` and `K_s`, `K_t` jointly `C^(ℓ+1)`, `ℓ ≥ 1`
 (`TauCeti.SymplecticForm.`
@@ -92,7 +103,9 @@ which gives the same three statements for Floer strips
 `exists_norm_sub_le_ae_floer_add_continuousValueIccExtend_and_sub_apply_eq`), the comparison
 through a constraint and the change of base map (`TauCeti.SymplecticForm.`
 `one_sub_mul_norm_sub_le_mul_norm_of_ae_floer_add_continuousValueIccExtend_of_comp_prod_eq_id`,
-`TauCeti.SymplecticForm.ae_floer_add_continuousValueIccExtend_of_ae_eq_jet_sub`).
+`TauCeti.SymplecticForm.ae_floer_add_continuousValueIccExtend_of_ae_eq_jet_sub`), and the
+uniqueness of the small solution in the range of a right inverse (`TauCeti.SymplecticForm.`
+`exists_mem_range_forall_ae_floer_add_continuousValueIccExtend_iff_eq`).
 For closed `F₀`, `F₁`, the increment `ξ` takes values in `F₀` on `ℝ × {0}` and in `F₁` on
 `ℝ × {1}` (`TauCeti.StripSobolev.continuousValueIccExtend_apply_zero_mem`,
 `TauCeti.StripSobolev.continuousValueIccExtend_apply_one_mem`), so when `w` has boundary values
@@ -302,21 +315,115 @@ theorem one_sub_mul_norm_sub_le_mul_norm_of_ae_floer_add_of_quasilinearLineariza
         ω.floerZerothOrder J Ks Kt z (w z + e η z) = 0) :
     (1 - ‖S‖ * (‖e‖ * (2 * K + M * B + N)) * r) * ‖ξ - η‖ ≤ ‖S‖ * ‖ℓ (ξ - η)‖ := by
   -- The map `Q y = S (y, 0)` inverts `D` up to the kernel component `S (0, ℓ ·)`.
-  have hQ := (S.opNorm_comp_le (ContinuousLinearMap.inl ℝ (Lp V p μ) F)).trans
-    (mul_le_of_le_one_right (norm_nonneg S) (ContinuousLinearMap.norm_inl_le_one ℝ _ F))
   have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add_of_quasilinearLinearization_eq he
     hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hD
     (S.comp (ContinuousLinearMap.inl ℝ (Lp V p μ) F)) hξ hη hξF hηF
-  -- The kernel components differ by `S (0, ℓ (ξ - η))`.
-  rw [ContinuousLinearMap.sub_comp_inl_apply_eq_of_comp_prod_eq_id hS,
-    ContinuousLinearMap.sub_comp_inl_apply_eq_of_comp_prod_eq_id hS, ← map_sub, Prod.mk_sub_mk,
-    sub_zero, ← map_sub] at h
-  have hSℓ : ‖S (0, ℓ (ξ - η))‖ ≤ ‖S‖ * ‖ℓ (ξ - η)‖ := by
-    simpa [Prod.norm_mk] using S.le_opNorm (0, ℓ (ξ - η))
   have hr : 0 ≤ r := (norm_nonneg ξ).trans hξ
   have hB : 0 ≤ B := (norm_nonneg _).trans (hwB 0)
-  refine le_trans ?_ (h.trans hSℓ)
+  refine le_trans ?_
+    (h.trans (ContinuousLinearMap.norm_sub_comp_inl_sub_le_of_comp_prod_eq_id hS ξ η))
   gcongr
+  exact S.opNorm_comp_inl_le
+
+/-- **Floer solutions near an approximate solution, on the range of a right inverse, on any space
+of jets.** Under the hypotheses of
+`TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floer_add_of_quasilinearLinearization_eq`,
+let `D` be the linearization of the Floer coefficients at `0`, let `Q` be a right inverse of `D` of
+norm at most `A`, and let `Λ = ‖e‖ (2 K + M B + N)`. If the defect `F(w)` has `Lᵖ(μ)` norm at most
+`c`, and `2 A² Λ c < 1` and `A Λ r < 1`, then some `ξ` in the range of `Q` with `‖ξ‖ ≤ 2 A c` makes
+`w + ξ` a weak solution of the Floer equation, and it is the only `η` in the range of `Q` with
+`‖η‖ ≤ r` that does. -/
+theorem exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_eq
+    [CompleteSpace X] (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hJc : Continuous (Function.uncurry J))
+    (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hJ'c : Continuous (Function.uncurry J')) (hG'c : Continuous (Function.uncurry G'))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K M L N : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B)
+    (hJC : ∀ z y, ‖J z y‖ ≤ C) (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z)) {D : X →L[ℝ] Lp V p μ}
+    (hD : quasilinearLinearization e J J' G' w (fun z ↦ fderiv ℝ w z (0, 1)) 0 = D)
+    {Q : Lp V p μ →L[ℝ] X} (hQ : D.comp Q = ContinuousLinearMap.id ℝ _) {A c r : ℝ}
+    (hQA : ‖Q‖ ≤ A) (hF : MemLp (ω.floerOperator J Ks Kt w) p μ)
+    (hFc : (eLpNorm (ω.floerOperator J Ks Kt w) p μ).toReal ≤ c)
+    (h₁ : 2 * A ^ 2 * (‖e‖ * (2 * K + M * B + N)) * c < 1)
+    (h₃ : A * (‖e‖ * (2 * K + M * B + N)) * r < 1) :
+    ∃ ξ ∈ range Q, ‖ξ‖ ≤ 2 * A * c ∧ ∀ η ∈ range Q, ‖η‖ ≤ r →
+      ((∀ᵐ z ∂μ,
+        fderiv ℝ w z (1, 0) + ((η : Lp (V × V × V) p μ) z).2.1 +
+            J z (w z + e η z) (fderiv ℝ w z (0, 1) + ((η : Lp (V × V × V) p μ) z).2.2) +
+          ω.floerZerothOrder J Ks Kt z (w z + e η z) = 0) ↔ η = ξ) := by
+  have hB : 0 ≤ B := (norm_nonneg _).trans (hwB 0)
+  have hA : 0 ≤ A := (norm_nonneg Q).trans hQA
+  have hc : 0 ≤ c := ENNReal.toReal_nonneg.trans hFc
+  -- A section in the range of `Q` has no component in the kernel of `D`.
+  have hker {η : X} (hη : η ∈ range Q) : η - Q (D η) = 0 := by
+    obtain ⟨a, rfl⟩ := hη
+    rw [← ContinuousLinearMap.comp_apply D, hQ, ContinuousLinearMap.id_apply, sub_self]
+  obtain ⟨ξ, hξQ, hξn, hξF⟩ := exists_mem_range_norm_le_ae_floer_add_of_quasilinearLinearization_eq
+    he hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hD hQ hF
+    (lt_of_le_of_lt (by gcongr) h₁)
+  replace hξn : ‖ξ‖ ≤ 2 * A * c := hξn.trans (by gcongr)
+  refine ⟨ξ, hξQ, hξn, fun η hη hηr ↦ ⟨fun hηF ↦ ?_, fun h ↦ h ▸ hξF⟩⟩
+  -- Compare `η` with `ξ` in the ball of radius `max r (2 A c)`, where `h₁` and `h₃` give the
+  -- contraction.
+  have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add_of_quasilinearLinearization_eq he
+    hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hD Q
+    (hηr.trans (le_max_left r (2 * A * c))) (hξn.trans (le_max_right _ _)) hηF hξF
+  rw [hker hη, hker hξQ, sub_zero, norm_zero] at h
+  have hmax : ‖Q‖ * (‖e‖ * (2 * K + M * B + N)) * max r (2 * A * c) < 1 := by
+    rcases le_total r (2 * A * c) with hrc | hrc
+    · rw [max_eq_right hrc]
+      calc ‖Q‖ * (‖e‖ * (2 * K + M * B + N)) * (2 * A * c)
+          ≤ A * (‖e‖ * (2 * K + M * B + N)) * (2 * A * c) := by gcongr
+        _ = 2 * A ^ 2 * (‖e‖ * (2 * K + M * B + N)) * c := by ring
+        _ < 1 := h₁
+    · have hr : 0 ≤ r := (by positivity : 0 ≤ 2 * A * c).trans hrc
+      rw [max_eq_left hrc]
+      exact lt_of_le_of_lt (by gcongr) h₃
+  exact sub_eq_zero.1 (norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right h (sub_pos.2 hmax)))
+
+/-- **Floer solutions near an approximate solution, under a linear condition, on any space of
+jets.** Under the hypotheses of
+`TauCeti.SymplecticForm.exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_eq`
+on the data, on `w` and on the constants, let `ℓ` be a bounded linear map on `X` such that `(D, ℓ)`
+has a two-sided inverse of norm at most `A`. Then some `ξ` with `ℓ ξ = 0` and `‖ξ‖ ≤ 2 A c` makes
+`w + ξ` a weak solution of the Floer equation, and it is the only `η` with `ℓ η = 0` and `‖η‖ ≤ r`
+that does: the kernel of `ℓ` is the range of a right inverse of `D`. -/
+theorem exists_forall_ae_floer_add_iff_eq_of_inverse_prod_of_quasilinearLinearization_eq
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace X]
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hJc : Continuous (Function.uncurry J))
+    (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hJ'c : Continuous (Function.uncurry J')) (hG'c : Continuous (Function.uncurry G'))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K M L N : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B)
+    (hJC : ∀ z y, ‖J z y‖ ≤ C) (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z)) {D : X →L[ℝ] Lp V p μ}
+    (hD : quasilinearLinearization e J J' G' w (fun z ↦ fderiv ℝ w z (0, 1)) 0 = D)
+    {ℓ : X →L[ℝ] F} {S : Lp V p μ × F →L[ℝ] X}
+    (hS : (D.prod ℓ).comp S = ContinuousLinearMap.id ℝ _)
+    (hS' : S.comp (D.prod ℓ) = ContinuousLinearMap.id ℝ _) {A c r : ℝ}
+    (hSA : ‖S‖ ≤ A) (hF : MemLp (ω.floerOperator J Ks Kt w) p μ)
+    (hFc : (eLpNorm (ω.floerOperator J Ks Kt w) p μ).toReal ≤ c)
+    (h₁ : 2 * A ^ 2 * (‖e‖ * (2 * K + M * B + N)) * c < 1)
+    (h₃ : A * (‖e‖ * (2 * K + M * B + N)) * r < 1) :
+    ∃ ξ : X, ℓ ξ = 0 ∧ ‖ξ‖ ≤ 2 * A * c ∧ ∀ η : X, ℓ η = 0 → ‖η‖ ≤ r →
+      ((∀ᵐ z ∂μ,
+        fderiv ℝ w z (1, 0) + ((η : Lp (V × V × V) p μ) z).2.1 +
+            J z (w z + e η z) (fderiv ℝ w z (0, 1) + ((η : Lp (V × V × V) p μ) z).2.2) +
+          ω.floerZerothOrder J Ks Kt z (w z + e η z) = 0) ↔ η = ξ) := by
+  obtain ⟨Q, hQ, hQr, hQn⟩ := ContinuousLinearMap.exists_comp_eq_id_range_eq_ker_norm_le hS hS' hSA
+  have hmem (η : X) : η ∈ range Q ↔ ℓ η = 0 := by
+    rw [Set.mem_range, ← ContinuousLinearMap.coe_coe Q, ← LinearMap.mem_range, hQr,
+      LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+  simpa only [hmem] using
+    exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_eq he hJc hGc hJ'c
+      hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hD hQ hQn hF hFc h₁ h₃
 
 /-- **Moving the base map of a weak solution, on any space of jets.** Let `e` give continuous
 representatives of the values of the elements of a space `X` of `Lᵖ(μ)` jets. If `δ ∈ X` represents
@@ -513,6 +620,77 @@ theorem one_sub_mul_norm_sub_le_mul_norm_of_ae_floer_add_of_comp_prod_eq_id
     (quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC hJ'K
       hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt) hS hξ hη hξF hηF
 
+/-- **Floer cylinders near an approximate solution, on the range of a right inverse.** Let
+`2 < p < ∞`, let `w` be an almost everywhere strongly measurable map of the cylinder with `∂t w`
+bounded by `B`, and let the data `(J, K_s, K_t)` be `C¹`, `C²`, `C²`, with `J` bounded and the
+derivatives in the target point of `J` and of the zeroth-order term bounded by `K` and `L` and `M`-
+and `N`-Lipschitz, uniformly in the domain point. Let `Q` be a right inverse of `D_w` on
+`W^{1,p}(ℝ × S¹, V)` of norm at most `A`, and let `Λ = ‖e‖ (2 K + M B + N)`. If the defect `F(w)`
+lies in `Lᵖ` with norm at most `c`, and `2 A² Λ c < 1` and `A Λ r < 1`, then some `ξ` in the range
+of `Q` with `‖ξ‖ ≤ 2 A c` makes `w + ξ` a weak solution of the Floer equation, and it is the only
+`η` in the range of `Q` with `‖η‖ ≤ r` that does. -/
+theorem exists_mem_range_forall_ae_floer_add_iff_eq (hp : 2 < p) (hpt : p ≠ ∞)
+    (hJ : ContDiff ℝ 1 (Function.uncurry J)) (hKs : ContDiff ℝ 2 (Function.uncurry Ks))
+    (hKt : ContDiff ℝ 2 (Function.uncurry Kt)) (hw : AEStronglyMeasurable w stripMeasure)
+    {A B C c r : ℝ} {K L M N : ℝ≥0} (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B)
+    (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ'K : ∀ z y, ‖fderiv ℝ (J z) y‖ ≤ K) (hJ'L : ∀ z, LipschitzWith M (fderiv ℝ (J z)))
+    (hG'K : ∀ z y, ‖fderiv ℝ (ω.floerZerothOrder J Ks Kt z) y‖ ≤ L)
+    (hG'L : ∀ z, LipschitzWith N (fderiv ℝ (ω.floerZerothOrder J Ks Kt z)))
+    {Q : Lp V p stripMeasure →L[ℝ] W1p V p}
+    (hQ : (ω.floerSobolevOperator p J Ks Kt w).comp Q = ContinuousLinearMap.id ℝ _)
+    (hQA : ‖Q‖ ≤ A) (hF : MemLp (ω.floerOperator J Ks Kt w) p stripMeasure)
+    (hFc : (eLpNorm (ω.floerOperator J Ks Kt w) p stripMeasure).toReal ≤ c)
+    (h₁ : 2 * A ^ 2 * (‖continuousValue (V := V) p‖ * (2 * K + M * B + N)) * c < 1)
+    (h₃ : A * (‖continuousValue (V := V) p‖ * (2 * K + M * B + N)) * r < 1) :
+    ∃ ξ ∈ range Q, ‖ξ‖ ≤ 2 * A * c ∧ ∀ η ∈ range Q, ‖η‖ ≤ r →
+      ((∀ᵐ z ∂stripMeasure,
+        fderiv ℝ w z (1, 0) + ((η : Lp (V × V × V) p stripMeasure) z).2.1 +
+            J z (w z + continuousValue p η z)
+              (fderiv ℝ w z (0, 1) + ((η : Lp (V × V × V) p stripMeasure) z).2.2) +
+          ω.floerZerothOrder J Ks Kt z (w z + continuousValue p η z) = 0) ↔ η = ξ) := by
+  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff_uncurry hJ hKs hKt
+  exact exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_eq
+    (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB hJC hJd hJ'K hJ'L hGd hG'K hG'L
+    (quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC hJ'K
+      hG'K (fun z ↦ hJd z _) (fun z ↦ hGd z _) (fun z ↦ (hX z _).1) (fun z ↦ (hX z _).2))
+    hQ hQA hF hFc h₁ h₃
+
+/-- **Floer cylinders near an approximate solution, under a linear condition.** Under the
+hypotheses of `TauCeti.SymplecticForm.exists_mem_range_forall_ae_floer_add_iff_eq` on the data, on
+`w` and on the constants, let `ℓ` be a bounded linear map on `W^{1,p}(ℝ × S¹, V)` such that
+`(D_w, ℓ)` has a two-sided inverse of norm at most `A`. Then some `ξ` with `ℓ ξ = 0` and
+`‖ξ‖ ≤ 2 A c` makes `w + ξ` a weak solution of the Floer equation, and it is the only `η` with
+`ℓ η = 0` and `‖η‖ ≤ r` that does: the kernel of `ℓ` is the range of a right inverse of `D_w`. -/
+theorem exists_forall_ae_floer_add_iff_eq_of_inverse_prod {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (hp : 2 < p) (hpt : p ≠ ∞)
+    (hJ : ContDiff ℝ 1 (Function.uncurry J)) (hKs : ContDiff ℝ 2 (Function.uncurry Ks))
+    (hKt : ContDiff ℝ 2 (Function.uncurry Kt)) (hw : AEStronglyMeasurable w stripMeasure)
+    {A B C c r : ℝ} {K L M N : ℝ≥0} (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B)
+    (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ'K : ∀ z y, ‖fderiv ℝ (J z) y‖ ≤ K) (hJ'L : ∀ z, LipschitzWith M (fderiv ℝ (J z)))
+    (hG'K : ∀ z y, ‖fderiv ℝ (ω.floerZerothOrder J Ks Kt z) y‖ ≤ L)
+    (hG'L : ∀ z, LipschitzWith N (fderiv ℝ (ω.floerZerothOrder J Ks Kt z)))
+    {ℓ : W1p V p →L[ℝ] F} {S : Lp V p stripMeasure × F →L[ℝ] W1p V p}
+    (hS : ((ω.floerSobolevOperator p J Ks Kt w).prod ℓ).comp S = ContinuousLinearMap.id ℝ _)
+    (hS' : S.comp ((ω.floerSobolevOperator p J Ks Kt w).prod ℓ) = ContinuousLinearMap.id ℝ _)
+    (hSA : ‖S‖ ≤ A) (hF : MemLp (ω.floerOperator J Ks Kt w) p stripMeasure)
+    (hFc : (eLpNorm (ω.floerOperator J Ks Kt w) p stripMeasure).toReal ≤ c)
+    (h₁ : 2 * A ^ 2 * (‖continuousValue (V := V) p‖ * (2 * K + M * B + N)) * c < 1)
+    (h₃ : A * (‖continuousValue (V := V) p‖ * (2 * K + M * B + N)) * r < 1) :
+    ∃ ξ : W1p V p, ℓ ξ = 0 ∧ ‖ξ‖ ≤ 2 * A * c ∧ ∀ η : W1p V p, ℓ η = 0 → ‖η‖ ≤ r →
+      ((∀ᵐ z ∂stripMeasure,
+        fderiv ℝ w z (1, 0) + ((η : Lp (V × V × V) p stripMeasure) z).2.1 +
+            J z (w z + continuousValue p η z)
+              (fderiv ℝ w z (0, 1) + ((η : Lp (V × V × V) p stripMeasure) z).2.2) +
+          ω.floerZerothOrder J Ks Kt z (w z + continuousValue p η z) = 0) ↔ η = ξ) := by
+  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff_uncurry hJ hKs hKt
+  exact exists_forall_ae_floer_add_iff_eq_of_inverse_prod_of_quasilinearLinearization_eq
+    (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB hJC hJd hJ'K hJ'L hGd hG'K hG'L
+    (quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC hJ'K
+      hG'K (fun z ↦ hJd z _) (fun z ↦ hGd z _) (fun z ↦ (hX z _).1) (fun z ↦ (hX z _).2))
+    hS hS' hSA hF hFc h₁ h₃
+
 /-- **Moving the base map of a weak solution.** If `δ ∈ W^{1,p}(ℝ × S¹, V)`, `2 < p < ∞`, represents
 the difference `w - w'` of two differentiable maps, then `w' + (ξ + δ)` is a weak solution of the
 Floer equation when `w + ξ` is. -/
@@ -702,6 +880,44 @@ theorem one_sub_mul_norm_sub_le_mul_norm_of_ae_floer_add_continuousValueIccExten
     (fst_ae_eq_continuousValueIccExtend hp hpt) hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K
     hG'L (quasilinearLinearization_zero_eq_floerStripSobolevOperator hp hpt hJc hJ'c hG'c hw hwB
       hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt) hS hξ hη hξF hηF
+
+/-- **Floer strips near an approximate solution, on the range of a right inverse.** Let
+`2 < p < ∞`, let `F₀` and `F₁` be subspaces of `V`, let `w` be an almost everywhere strongly
+measurable map of the strip with `∂t w` bounded by `B`, and let the data `(J, K_s, K_t)` be `C¹`,
+`C²`, `C²`, with `J` bounded and the derivatives in the target point of `J` and of the zeroth-order
+term bounded by `K` and `L` and `M`- and `N`-Lipschitz, uniformly in the domain point. Let `Q` be a
+right inverse of `D_w` on `W^{1,p}_F(ℝ × [0, 1], V)` of norm at most `A`, and let
+`Λ = ‖e‖ (2 K + M B + N)` for the Sobolev embedding `e` of the strip. If the defect `F(w)` lies in
+`Lᵖ` with norm at most `c`, and `2 A² Λ c < 1` and `A Λ r < 1`, then some `ξ` in the range of `Q`
+with `‖ξ‖ ≤ 2 A c` makes `w + ξ` a weak solution of the Floer equation, and it is the only `η` in
+the range of `Q` with `‖η‖ ≤ r` that does. -/
+theorem exists_mem_range_forall_ae_floer_add_continuousValueIccExtend_iff_eq (hp : 2 < p)
+    (hpt : p ≠ ∞) (hJ : ContDiff ℝ 1 (Function.uncurry J))
+    (hKs : ContDiff ℝ 2 (Function.uncurry Ks)) (hKt : ContDiff ℝ 2 (Function.uncurry Kt))
+    (hw : AEStronglyMeasurable w stripMeasure) {A B C c r : ℝ} {K L M N : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ'K : ∀ z y, ‖fderiv ℝ (J z) y‖ ≤ K) (hJ'L : ∀ z, LipschitzWith M (fderiv ℝ (J z)))
+    (hG'K : ∀ z y, ‖fderiv ℝ (ω.floerZerothOrder J Ks Kt z) y‖ ≤ L)
+    (hG'L : ∀ z, LipschitzWith N (fderiv ℝ (ω.floerZerothOrder J Ks Kt z)))
+    {Q : Lp V p stripMeasure →L[ℝ] W1p F₀ F₁ p}
+    (hQ : (ω.floerStripSobolevOperator p F₀ F₁ J Ks Kt w).comp Q = ContinuousLinearMap.id ℝ _)
+    (hQA : ‖Q‖ ≤ A) (hF : MemLp (ω.floerOperator J Ks Kt w) p stripMeasure)
+    (hFc : (eLpNorm (ω.floerOperator J Ks Kt w) p stripMeasure).toReal ≤ c)
+    (h₁ : 2 * A ^ 2 * (‖continuousValueIccExtend F₀ F₁ p‖ * (2 * K + M * B + N)) * c < 1)
+    (h₃ : A * (‖continuousValueIccExtend F₀ F₁ p‖ * (2 * K + M * B + N)) * r < 1) :
+    ∃ ξ ∈ range Q, ‖ξ‖ ≤ 2 * A * c ∧ ∀ η ∈ range Q, ‖η‖ ≤ r →
+      ((∀ᵐ z ∂stripMeasure,
+        fderiv ℝ w z (1, 0) + ((η : Lp (V × V × V) p stripMeasure) z).2.1 +
+            J z (w z + continuousValueIccExtend F₀ F₁ p η z)
+              (fderiv ℝ w z (0, 1) + ((η : Lp (V × V × V) p stripMeasure) z).2.2) +
+          ω.floerZerothOrder J Ks Kt z (w z + continuousValueIccExtend F₀ F₁ p η z) = 0) ↔
+        η = ξ) := by
+  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff_uncurry hJ hKs hKt
+  exact exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_eq
+    (fst_ae_eq_continuousValueIccExtend hp hpt) hJc hGc hJ'c hG'c hw hwB hJC hJd hJ'K hJ'L hGd
+    hG'K hG'L (quasilinearLinearization_zero_eq_floerStripSobolevOperator hp hpt hJc hJ'c hG'c hw
+      hwB hJC hJ'K hG'K (fun z ↦ hJd z _) (fun z ↦ hGd z _) (fun z ↦ (hX z _).1)
+      (fun z ↦ (hX z _).2)) hQ hQA hF hFc h₁ h₃
 
 /-- **Moving the base map of a weak solution on the strip.** If `δ ∈ W^{1,p}_F(ℝ × [0, 1], V)`,
 `2 < p < ∞`, represents the difference `w - w'` of two differentiable maps, then `w' + (ξ + δ)` is a

@@ -48,6 +48,8 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
 
 * `Algebra.IsFiniteSplit.of_finrank_le_card_algHom`: a finite-dimensional commutative algebra over
   a field with at least `finrank K A` characters is totally split.
+* `Algebra.IsFiniteSplit.of_injective`: over a field, a subalgebra of a totally split algebra is
+  totally split.
 * `Algebra.IsFiniteSplit.card_algHom_eq_finrank`: a totally split algebra has exactly
   `finrank K A` characters.
 * `Algebra.IsFiniteSplit.pi_id_bijective`: evaluation at all characters identifies a totally split
@@ -60,6 +62,9 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
   `Ω`-points.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi`: the splitting over a field `Ω` indexed
   by the `Ω`-points of the original algebra.
+* `TauCeti.Algebra.IsFiniteSplit.exists_linearEquiv_pi_algHom`: over `Ω`, a finite free module over
+  the original algebra becomes a product over the `Ω`-points, on which the algebra acts through
+  these points.
 * `TauCeti.Algebra.IsFiniteSplit.isFiniteSplit_tensorProduct_of_splits`: the base change of a
   finite separable extension to a field splitting its minimal polynomials is totally split.
 * `TauCeti.Algebra.IsFiniteSplit.isFiniteSplit_tensorProduct_of_isSepClosed`: the same over a
@@ -93,6 +98,23 @@ theorem Algebra.IsFiniteSplit.of_finrank_le_card_algHom {K A : Type*} [Field K] 
   have := Finite.algHom K A K
   exact .of_algEquiv
     (AlgEquiv.ofBijective _ (TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card h)).symm
+
+/-- **A subalgebra of a totally split algebra over a field is totally split.** If `B` is isomorphic
+to a finite product of copies of the field `K` and `g : A →ₐ[K] B` is injective, then `A` is
+isomorphic to a finite product of copies of `K`: the characters of `B` separate the points
+of `A`. -/
+theorem Algebra.IsFiniteSplit.of_injective {K A B : Type*} [Field K] [CommRing A] [CommRing B]
+    [Algebra K A] [Algebra K B] [Algebra.IsFiniteSplit K B] (g : A →ₐ[K] B)
+    (hg : Function.Injective g) : Algebra.IsFiniteSplit K A := by
+  obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun K B
+  have : Module.Finite K A := .of_injective g.toLinearMap hg
+  have := Fintype.ofFinite (A →ₐ[K] K)
+  refine .of_finrank_le_card_algHom ?_
+  rw [Nat.card_eq_fintype_card, ← Module.finrank_fintype_fun_eq_card K]
+  refine LinearMap.finrank_le_finrank_of_injective
+    (f := LinearMap.pi fun χ : A →ₐ[K] K ↦ χ.toLinearMap) fun x y hxy ↦ hg (e.injective ?_)
+  ext i
+  exact congr_fun hxy (((Pi.evalAlgHom K (fun _ ↦ K) i).comp e.toAlgHom).comp g)
 
 /-- **A totally split algebra has as many characters as its dimension.** If `A` is isomorphic to
 a finite product of copies of the field `K`, then it has exactly `finrank K A` characters
@@ -166,6 +188,34 @@ variable {K Ω A} in
 theorem tensorProductEquivPi_tmul [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] (ω : Ω) (a : A)
     (φ : A →ₐ[K] Ω) : tensorProductEquivPi K Ω A (ω ⊗ₜ a) φ = ω * φ a := by
   simp [tensorProductEquivPi]
+
+/-- **Extending scalars in a free module over a split algebra.** If `Ω` splits the `K`-algebra `A`,
+the scalar extension `Ω ⊗[K] V` of a finite free `A`-module `V` is the product, over the points
+`φ : A →ₐ[K] Ω`, of copies of `Ω ^ rank V` on which `A` acts through `φ`. -/
+theorem exists_linearEquiv_pi_algHom [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] (V : Type*)
+    [AddCommGroup V] [Module A V] [Module K V] [IsScalarTower K A V] [Module.Finite A V]
+    [Module.Free A V] :
+    ∃ u : Ω ⊗[K] V ≃ₗ[Ω] ((A →ₐ[K] Ω) → Fin (Module.finrank A V) → Ω), ∀ (a : A) x φ,
+      u ((Algebra.lsmul K K V a).baseChange Ω x) φ = φ a • u x φ := by
+  rcases subsingleton_or_nontrivial A with hA | hA
+  · -- Over the zero algebra, `V` is zero and there are no points.
+    have := Module.subsingleton A V
+    have : IsEmpty (A →ₐ[K] Ω) := ⟨fun φ ↦ not_nontrivial A φ.toRingHom.domain_nontrivial⟩
+    exact ⟨0, fun _ _ φ ↦ isEmptyElim φ⟩
+  let b := Module.finBasis A V
+  let u : Ω ⊗[K] V ≃ₗ[Ω] ((A →ₐ[K] Ω) → Fin (Module.finrank A V) → Ω) :=
+    (b.equivFun.restrictScalars K).baseChange K Ω _ _ ≪≫ₗ
+      _root_.TensorProduct.piRight K Ω Ω (fun _ : Fin (Module.finrank A V) ↦ A) ≪≫ₗ
+      (LinearEquiv.piCongrRight fun _ ↦ (tensorProductEquivPi K Ω A).toLinearEquiv) ≪≫ₗ
+      { Equiv.piComm fun _ _ ↦ Ω with
+        map_add' _ _ := rfl
+        map_smul' _ _ := rfl }
+  have hu (x : Ω) (v : V) (φ : A →ₐ[K] Ω) (j) : u (x ⊗ₜ v) φ j = x * φ (b.repr v j) := by
+    simp [u, Function.swap]
+  refine ⟨u, fun a x φ ↦ ?_⟩
+  induction x using _root_.TensorProduct.inductionOn with
+  | tmul x v => ext j; simp [hu, mul_left_comm]
+  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy, smul_add]
 
 variable (C : Type*) [CommRing C] [Algebra A C]
 variable (T : Type*) [CommRing T] [Algebra K T] [Algebra Ω T]

@@ -11,9 +11,12 @@ public import Mathlib.LinearAlgebra.Basis.Flag
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Order.Int.LeastGreatest
+import Mathlib.RingTheory.Flat.Equalizer
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.Filtration.Finrank
 import TauCeti.Algebra.BigOperators.Finset.LayerCake
 import TauCeti.Algebra.BigOperators.Intervals
@@ -21,10 +24,13 @@ import TauCeti.Algebra.Module.Submodule.FilteredIntersection
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.Data.Fintype.Fin
 import TauCeti.LinearAlgebra.Basis.Flag
+import TauCeti.LinearAlgebra.Dimension.Intersection
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.LinearAlgebra.Quotient.Subquotient
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.Order.Monotone.FiberCard
+import TauCeti.Order.WellFounded.Set
 
 /-!
 # The Hodge number and the type of a filtration
@@ -48,8 +54,14 @@ filtration, that is, if some complement of `U` is comparable with every `Filⁱ`
 ## Main results
 
 * `TauCeti.hodgeNumber_eq_mul_finrank_add_sum`: if `Filᵃ = V` and `Filᵇ = 0`, then
-  `t_H(V) = a dim V + ∑_{a < i ≤ b} dim Filⁱ`.
+  `t_H(V) = a dim V + ∑_{a < i ≤ b} dim Filⁱ`. A more general formula without these two conditions
+  is `TauCeti.hodgeNumber_eq_mul_finrank_add_sum_sub`.
 * `TauCeti.hodgeNumber_mono`: the Hodge number is monotone in the filtration.
+* `TauCeti.hodgeNumber_comap_subtype_eq`: the Hodge number of the filtration induced on a subspace.
+* `TauCeti.hodgeNumber_comap_add_le`: for a filtered map `f`, the Hodge numbers of subspaces `P` and
+  `Q` of its source and target add up to at most those of `P ∩ f⁻¹(Q)` and `Q + f(P)`.
+* `TauCeti.hodgeNumber_comap_baseChange_add_le`: the same for filtrations of `K ⊗ N` and subspaces
+  of `N`, where `N` is a vector space over a subfield of `K`.
 * `TauCeti.exists_antitone_hasFiltrationType_iff`: a filtration has a type exactly when it is
   decreasing, exhaustive and separated.
 * `TauCeti.HasFiltrationType.hodgeNumber_eq`: the Hodge number of a filtration of type `w` is the
@@ -63,6 +75,8 @@ filtration, that is, if some complement of `U` is comparable with every `Filⁱ`
   integral weights `w`, span the members of a filtration of type `w`.
 * `Module.Basis.hodgeNumber_comap_span_le`: an upper bound for the Hodge number of the filtration
   induced on a subspace by the weights of a basis.
+* `TauCeti.hodgeNumber_comap_of_surjective`: the filtration induced along a surjective map has the
+  same Hodge number.
 * `TauCeti.hodgeNumber_comap_linearEquiv`, `TauCeti.HasFiltrationType.comap_linearEquiv`: the
   Hodge number and the type are invariant under linear equivalences.
 * `TauCeti.HasFiltrationType.sum_sub_prefixSum_le_hodgeNumber_comap`,
@@ -78,6 +92,7 @@ filtration, that is, if some complement of `U` is comparable with every `Filⁱ`
 public section
 
 open Finset Module
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -93,50 +108,76 @@ theorem hodgeNumber_def (Fil : ℤ → Submodule K V) :
     hodgeNumber Fil = ∑ᶠ i : ℤ, i * finrank K (Fil i ⧸ (Fil (i + 1)).comap (Fil i).subtype) := by
   rw [hodgeNumber]
 
+/-- The filtration induced along a surjective map has the same Hodge number. -/
+theorem hodgeNumber_comap_of_surjective {V' : Type*} [AddCommGroup V'] [Module K V']
+    {g : V' →ₗ[K] V} (hg : Function.Surjective g) (Fil : ℤ → Submodule K V) :
+    hodgeNumber (fun i ↦ (Fil i).comap g) = hodgeNumber Fil := by
+  rw [hodgeNumber_def, hodgeNumber_def]
+  refine finsum_congr fun i ↦ ?_
+  have hbij : Function.Bijective (Submodule.Subquotient.map (p := (Fil i).comap g)
+      (q := (Fil (i + 1)).comap g) g le_rfl le_rfl) :=
+    ⟨(Submodule.Subquotient.map_injective_iff _ _ _).2 inf_le_right,
+      (Submodule.Subquotient.map_surjective_iff _ _ _).2
+        ((Submodule.map_comap_eq_of_surjective hg (Fil i)).ge.trans le_sup_left)⟩
+  rw [(LinearEquiv.ofBijective _ hbij).finrank_eq]
+
 /-- The Hodge number is invariant under linear equivalences. -/
 @[simp]
 theorem hodgeNumber_comap_linearEquiv {V' : Type*} [AddCommGroup V'] [Module K V']
     (g : V' ≃ₗ[K] V) (Fil : ℤ → Submodule K V) :
-    hodgeNumber (fun i ↦ (Fil i).comap g.toLinearMap) = hodgeNumber Fil := by
-  rw [hodgeNumber_def, hodgeNumber_def]
-  refine finsum_congr fun i ↦ ?_
-  rw [(Submodule.Subquotient.congr g
-    (Submodule.map_comap_eq_of_surjective g.surjective (Fil i))
-    (Submodule.map_comap_eq_of_surjective g.surjective (Fil (i + 1)))).finrank_eq]
+    hodgeNumber (fun i ↦ (Fil i).comap g.toLinearMap) = hodgeNumber Fil :=
+  hodgeNumber_comap_of_surjective g.surjective Fil
+
+/-- The filtrations induced on the range of a linear map and along the map itself have the same
+Hodge number. -/
+theorem hodgeNumber_comap_range_subtype {U : Type*} [AddCommGroup U] [Module K U] (g : U →ₗ[K] V)
+    (Fil : ℤ → Submodule K V) :
+    hodgeNumber (fun i ↦ (Fil i).comap (LinearMap.range g).subtype) =
+      hodgeNumber (fun i ↦ (Fil i).comap g) := by
+  rw [← hodgeNumber_comap_of_surjective g.surjective_rangeRestrict]
+  simp only [← Submodule.comap_comp, LinearMap.subtype_comp_codRestrict, LinearMap.rangeRestrict]
 
 section
 
 variable [FiniteDimensional K V] {Fil : ℤ → Submodule K V}
 
-/-- **The Hodge number from the dimensions of the members.** If `Filᵃ = V` and `Filᵇ = 0`, then
-`t_H = a dim V + ∑_{a < i ≤ b} dim Filⁱ`. -/
-theorem hodgeNumber_eq_mul_finrank_add_sum (hFil : Antitone Fil) {a b : ℤ} (ha : Fil a = ⊤)
-    (hb : Fil b = ⊥) :
-    hodgeNumber Fil = a * finrank K V + ∑ i ∈ Ioc a b, (finrank K (Fil i) : ℤ) := by
+/-- **The Hodge number from the dimensions of the members.** If the decreasing filtration is
+constant in degrees at most `a` and in degrees at least `b`, where `a ≤ b`, then
+`t_H = a dim Filᵃ + ∑_{a < i ≤ b} dim Filⁱ - b dim Filᵇ`. -/
+theorem hodgeNumber_eq_mul_finrank_add_sum_sub (hFil : Antitone Fil) {a b : ℤ} (hab : a ≤ b)
+    (ha : ∀ i ≤ a, Fil i = Fil a) (hb : ∀ i, b ≤ i → Fil i = Fil b) :
+    hodgeNumber Fil = a * finrank K (Fil a) + ∑ i ∈ Ioc a b, (finrank K (Fil i) : ℤ) -
+      b * finrank K (Fil b) := by
   have hgr (i : ℤ) : (finrank K (Fil i ⧸ (Fil (i + 1)).comap (Fil i).subtype) : ℤ) =
       finrank K (Fil i) - finrank K (Fil (i + 1)) := by
     rw [← finrank_gradedPiece_add_finrank hFil i]
     simp
   simp_rw [hodgeNumber_def, hgr]
-  rcases le_total b a with hba | hab
-  · have htop : (⊤ : Submodule K V) = ⊥ := le_bot_iff.1 (ha ▸ hb ▸ hFil hba)
-    have hzero (U : Submodule K V) : finrank K U = 0 := by
-      rw [le_bot_iff.1 (le_top.trans htop.le : U ≤ ⊥), finrank_bot]
-    have hV : finrank K V = 0 := (finrank_top K V).symm.trans (hzero ⊤)
-    simp [hzero, hV]
   rw [finsum_eq_sum_of_support_subset (s := Ico a b)]
   · have key := sum_Ico_zsmul_sub_add_one (fun i ↦ (finrank K (Fil i) : ℤ)) hab
     simp only [smul_eq_mul] at key
-    rw [key, ha, hb, finrank_top, finrank_bot]
-    simp
+    rw [key]
   · intro i hi
     simp only [Function.mem_support] at hi
     rw [coe_Ico, Set.mem_Ico]
     refine ⟨not_lt.1 fun h ↦ hi ?_, not_le.1 fun h ↦ hi ?_⟩
-    · rw [top_le_iff.1 (ha.ge.trans (hFil h.le)),
-        top_le_iff.1 (ha.ge.trans (hFil (Int.add_one_le_of_lt h))), sub_self, mul_zero]
-    · rw [le_bot_iff.1 ((hFil h).trans hb.le),
-        le_bot_iff.1 ((hFil (h.trans (Int.le_add_one le_rfl))).trans hb.le), sub_self, mul_zero]
+    · rw [ha i h.le, ha _ (Int.add_one_le_of_lt h), sub_self, mul_zero]
+    · rw [hb i h, hb _ (h.trans (Int.le_add_one le_rfl)), sub_self, mul_zero]
+
+/-- If `Filᵃ = V` and `Filᵇ = 0`, then `t_H = a dim V + ∑_{a < i ≤ b} dim Filⁱ`. -/
+theorem hodgeNumber_eq_mul_finrank_add_sum (hFil : Antitone Fil) {a b : ℤ} (ha : Fil a = ⊤)
+    (hb : Fil b = ⊥) :
+    hodgeNumber Fil = a * finrank K V + ∑ i ∈ Ioc a b, (finrank K (Fil i) : ℤ) := by
+  have ha' (i) (hi : i ≤ a) : Fil i = ⊤ := top_le_iff.1 (ha.ge.trans (hFil hi))
+  have hb' (i) (hi : b ≤ i) : Fil i = ⊥ := le_bot_iff.1 ((hFil hi).trans hb.le)
+  rcases le_total b a with hba | hab
+  · -- then `V = 0`
+    have : Subsingleton V := (Submodule.subsingleton_iff K).1
+      (subsingleton_of_bot_eq_top ((hb' a hba).symm.trans ha))
+    simp [hodgeNumber_def, finrank_zero_of_subsingleton]
+  rw [hodgeNumber_eq_mul_finrank_add_sum_sub hFil hab (fun i hi ↦ by rw [ha' i hi, ha])
+    fun i hi ↦ by rw [hb' i hi, hb], ha, hb, finrank_top, finrank_bot]
+  simp
 
 /-- **The Hodge number is monotone.** Let `Fil` and `Fil'` be decreasing filtrations such that some
 member of `Fil` is `V` and some member of `Fil'` is `0`. If every member of `Fil` lies in the
@@ -151,7 +192,87 @@ theorem hodgeNumber_mono {Fil' : ℤ → Submodule K V} (hFil : Antitone Fil) (h
   gcongr with i
   exact Submodule.finrank_mono (h i)
 
+/-- The Hodge number of the filtration induced on a subspace `W`, from the dimensions of the
+intersections of `W` with the members. -/
+theorem hodgeNumber_comap_subtype_eq (hFil : Antitone Fil) {a b : ℤ} (hab : a ≤ b)
+    (ha : ∀ i ≤ a, Fil i = Fil a) (hb : ∀ i, b ≤ i → Fil i = Fil b) (W : Submodule K V) :
+    hodgeNumber (fun i ↦ (Fil i).comap W.subtype) = a * finrank K ↥(W ⊓ Fil a) +
+      ∑ i ∈ Ioc a b, (finrank K ↥(W ⊓ Fil i) : ℤ) - b * finrank K ↥(W ⊓ Fil b) := by
+  have h (i) : finrank K ((Fil i).comap W.subtype) = finrank K ↥(W ⊓ Fil i) := by
+    rw [Submodule.finrank_comap_subtype, inf_comm]
+  rw [hodgeNumber_eq_mul_finrank_add_sum_sub (fun _ _ h ↦ Submodule.comap_mono (hFil h)) hab
+    (fun i hi ↦ by rw [ha i hi]) (fun i hi ↦ by rw [hb i hi])]
+  simp only [h]
+
+/-- **The Hodge numbers of subspaces are supermodular along filtered maps.** Let `f : V → V'` map
+`Filⁱ` into `Fil'ⁱ`, where both filtrations are decreasing, `Fil` is exhaustive and `Fil'` is
+separated, and let `P` and `Q` be subspaces of `V` and `V'`. The Hodge numbers of the filtrations
+induced on `P` and `Q` add up to at most those for `P ∩ f⁻¹(Q)` and `Q + f(P)`. -/
+theorem hodgeNumber_comap_add_le {V' : Type*} [AddCommGroup V'] [Module K V']
+    [FiniteDimensional K V'] {Fil' : ℤ → Submodule K V'} (hFil : Antitone Fil)
+    (hFil' : Antitone Fil') (htop : ∃ a, Fil a = ⊤) (hbot : ∃ b, Fil' b = ⊥) {f : V →ₗ[K] V'}
+    (hf : ∀ i, Fil i ≤ (Fil' i).comap f) (P : Submodule K V) (Q : Submodule K V') :
+    hodgeNumber (fun i ↦ (Fil i).comap P.subtype) +
+        hodgeNumber (fun i ↦ (Fil' i).comap Q.subtype) ≤
+      hodgeNumber (fun i ↦ (Fil i).comap (P ⊓ Q.comap f).subtype) +
+        hodgeNumber (fun i ↦ (Fil' i).comap (Q ⊔ P.map f).subtype) := by
+  obtain ⟨a₀, ha₀⟩ := htop
+  obtain ⟨b₀, hb₀⟩ := hbot
+  obtain ⟨b₁, hb₁⟩ := Submodule.exists_forall_inf_eq_inf_iInf_of_antitone ⊤ Fil hFil
+  obtain ⟨a₁, ha₁⟩ := hFil'.exists_forall_le_eq
+  -- common bounds `a ≤ b` for the jumps of the two filtrations
+  obtain ⟨a, haa₀, haa₁⟩ : ∃ a, a ≤ a₀ ∧ a ≤ a₁ := ⟨_, min_le_left _ _, min_le_right _ _⟩
+  obtain ⟨b, hb₀b, hb₁b, hab⟩ : ∃ b, b₀ ≤ b ∧ b₁ ≤ b ∧ a ≤ b :=
+    ⟨max (max b₀ b₁) a, by simp, by simp, by simp⟩
+  have htop (i) (hi : i ≤ a) : Fil i = ⊤ := top_le_iff.1 (ha₀.ge.trans (hFil (hi.trans haa₀)))
+  have hbot (i) (hi : b ≤ i) : Fil' i = ⊥ := le_bot_iff.1 ((hFil' (hb₀b.trans hi)).trans hb₀.le)
+  have ha (i) (hi : i ≤ a) : Fil i = Fil a := by rw [htop i hi, htop a le_rfl]
+  have ha' (i) (hi : i ≤ a) : Fil' i = Fil' a := by rw [ha₁ i (hi.trans haa₁), ha₁ a haa₁]
+  have hb (i) (hi : b ≤ i) : Fil i = Fil b := by
+    simpa using (hb₁ i (hb₁b.trans hi)).trans (hb₁ b hb₁b).symm
+  have hb' (i) (hi : b ≤ i) : Fil' i = Fil' b := by rw [hbot i hi, hbot b le_rfl]
+  have hdima := Submodule.finrank_inf_add_finrank_inf_eq_inf_comap_add_sup_map (hf a) (P := P)
+    (Q := Q) (.inl ((htop a le_rfl).symm ▸ le_top))
+  have hdimb := Submodule.finrank_inf_add_finrank_inf_eq_inf_comap_add_sup_map (hf b) (P := P)
+    (Q := Q) (.inr ((hbot b le_rfl).symm ▸ bot_le))
+  have hsum := sum_le_sum fun i (_ : i ∈ Ioc a b) ↦
+    Submodule.finrank_inf_add_finrank_inf_le_inf_comap_add_sup_map (hf i) (P := P) (Q := Q)
+  rw [sum_add_distrib, sum_add_distrib] at hsum
+  rw [hodgeNumber_comap_subtype_eq hFil hab ha hb, hodgeNumber_comap_subtype_eq hFil hab ha hb,
+    hodgeNumber_comap_subtype_eq hFil' hab ha' hb', hodgeNumber_comap_subtype_eq hFil' hab ha' hb']
+  zify at hdima hdimb hsum
+  linear_combination hsum + a * hdima - b * hdimb
+
 end
+
+/-- Let `L` be a subfield of `K` and `W` an `L`-subspace of `N`. A filtration of `K ⊗ N` induces
+filtrations with the same Hodge number on the image of `K ⊗ W` and on `K ⊗ W` itself. -/
+theorem hodgeNumber_comap_baseChange_subtype {L K N : Type*} [Field L] [Field K] [Algebra L K]
+    [AddCommGroup N] [Module L N] (Fil : ℤ → Submodule K (K ⊗[L] N)) (W : Submodule L N) :
+    hodgeNumber (V := ↥(W.baseChange K)) (fun i ↦ (Fil i).comap (W.baseChange K).subtype) =
+      hodgeNumber (fun i ↦ (Fil i).comap (W.subtype.baseChange K)) := by
+  rw [← hodgeNumber_comap_range_subtype (W.subtype.baseChange K), LinearMap.range_baseChange,
+    Submodule.range_subtype]
+
+/-- **Supermodularity for subspaces of a smaller field.** Let `L` be a subfield of `K`, and let
+`Fil` and `Fil'` be filtrations of `K ⊗ N` and `K ⊗ N'` as in `TauCeti.hodgeNumber_comap_add_le`,
+for the base change of an `L`-linear map `f : N → N'`. Let `P` and `Q` be `L`-subspaces of `N` and
+`N'`. The Hodge numbers of the filtrations induced on `K ⊗ P` and `K ⊗ Q` add up to at most those
+for `P ∩ f⁻¹(Q)` and `Q + f(P)`. -/
+theorem hodgeNumber_comap_baseChange_add_le {L K N N' : Type*} [Field L] [Field K] [Algebra L K]
+    [AddCommGroup N] [Module L N] [FiniteDimensional L N] [AddCommGroup N'] [Module L N']
+    [FiniteDimensional L N'] {Fil : ℤ → Submodule K (K ⊗[L] N)} {Fil' : ℤ → Submodule K (K ⊗[L] N')}
+    (hFil : Antitone Fil) (hFil' : Antitone Fil') (htop : ∃ a, Fil a = ⊤) (hbot : ∃ b, Fil' b = ⊥)
+    {f : N →ₗ[L] N'} (hf : ∀ i, Fil i ≤ (Fil' i).comap (f.baseChange K)) (P : Submodule L N)
+    (Q : Submodule L N') :
+    hodgeNumber (fun i ↦ (Fil i).comap (P.subtype.baseChange K)) +
+        hodgeNumber (fun i ↦ (Fil' i).comap (Q.subtype.baseChange K)) ≤
+      hodgeNumber (fun i ↦ (Fil i).comap ((P ⊓ Q.comap f).subtype.baseChange K)) +
+        hodgeNumber (fun i ↦ (Fil' i).comap ((Q ⊔ P.map f).subtype.baseChange K)) := by
+  have key := hodgeNumber_comap_add_le hFil hFil' htop hbot hf (P.baseChange K) (Q.baseChange K)
+  rw [← Submodule.baseChange_comap, ← Submodule.baseChange_inf_of_flat, ← Submodule.baseChange_map,
+    ← Submodule.baseChange_sup] at key
+  simpa only [hodgeNumber_comap_baseChange_subtype] using key
 
 /-- The decreasing filtration `Fil` is of **type** `w`, for a family `w` of integers indexed by a
 finite type with `dim V` elements: the dimension of `Filⁱ` is the number of members of `w` that are

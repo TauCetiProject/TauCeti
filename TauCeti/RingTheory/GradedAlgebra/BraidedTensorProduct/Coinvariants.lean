@@ -39,6 +39,7 @@ homogeneous coinvariant is again a coinvariant.
 
 ## Main results
 
+* `GradedAlgHom.isHomogeneous_coinvariants`: the coinvariants form a homogeneous subalgebra.
 * `GradedAlgHom.coinvariantsMul_bijective`: this map is bijective, under the hypotheses above.
 * `GradedAlgHom.sub_smul_mem_coinvariants`: stability of the coinvariants under
   braided commutators.
@@ -78,6 +79,15 @@ def coinvariants : Subalgebra R H :=
 @[simp]
 theorem mem_coinvariants_iff {x : H} : x ∈ ρ.coinvariants ↔ ρ x = tmul ℋ ℬ χ x 1 := by
   simp [coinvariants, AlgHom.mem_equalizer]
+
+/-- The coinvariants form a homogeneous subalgebra: the homogeneous components of a coinvariant are
+coinvariants. -/
+theorem isHomogeneous_coinvariants : DirectSum.SetLike.IsHomogeneous ℋ ρ.coinvariants := by
+  intro g x hx
+  rw [mem_coinvariants_iff] at hx ⊢
+  have h := map_directSumDecompose ℋ (grading ℋ ℬ χ) (includeLeftGraded ℋ ℬ χ) (x := x) (i := g)
+  simp only [includeLeftGraded_apply] at h
+  rw [map_directSumDecompose ℋ (grading ℋ ℬ χ) ρ, hx, h]
 
 end Coinvariants
 

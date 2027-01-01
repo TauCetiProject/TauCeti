@@ -30,8 +30,8 @@ measures the truncated subtraction loses nothing, since then `∫⁻ (dP/dQ)² d
 * `TauCeti.one_add_chiSqDiv_eq_hellingerIntegral`: for probability measures,
   `1 + chiSqDiv P Q = hellingerIntegral 2 P Q`.
 * `TauCeti.chiSqDiv_eq_zero_iff`: for probability measures, `chiSqDiv P Q = 0 ↔ P = Q`.
-* `TauCeti.one_add_chiSqDiv_pi`: tensorization,
-  `1 + chiSqDiv (Measure.pi P) (Measure.pi Q) = ∏ i, (1 + chiSqDiv (P i) (Q i))`.
+* `TauCeti.one_add_chiSqDiv_pi`: tensorization, for finitely many probability measures `P i` and
+  `Q i`, `1 + chiSqDiv (Measure.pi P) (Measure.pi Q) = ∏ i, (1 + chiSqDiv (P i) (Q i))`.
 
 ## References
 

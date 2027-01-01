@@ -132,13 +132,8 @@ private lemma inv_mul_inv_le_one_sub_cdf (j : ℕ) :
     rw [Real.sqrt_eq_rpow, ← Real.rpow_neg (by linarith), Real.rpow_def_of_pos (by linarith)]
     ring_nf
   have hR : (x + 1)⁻¹ ≤ millsRatio x := by
-    refine le_of_lt (lt_of_le_of_lt ?_ (sqrt_sq_add_four_sub_div_two_lt_millsRatio x))
-    have hy : 0 ≤ (x + 1)⁻¹ := by positivity
-    have hy1 : (x + 1)⁻¹ * (x + 1) = 1 := inv_mul_cancel₀ (by positivity)
-    have hy2 : (x + 1)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
-    have h : x + 2 * (x + 1)⁻¹ ≤ √(x ^ 2 + 4) :=
-      (Real.le_sqrt (by positivity) (by positivity)).2 (by nlinarith)
-    linarith
+    rw [add_comm]
+    exact inv_one_add_le_millsRatio hx
   have hx1 : x + 1 ≤ 2 * √n := by
     have h₁ : x ≤ √n :=
       Real.sqrt_le_sqrt (by linarith [Real.log_le_sub_one_of_pos (by linarith : (0 : ℝ) < n)])
