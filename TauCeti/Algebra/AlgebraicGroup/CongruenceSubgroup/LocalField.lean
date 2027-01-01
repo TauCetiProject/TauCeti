@@ -12,7 +12,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import TauCeti.Topology.Algebra.PointTopology.IntegralPoints
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IntegralPoints
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.ProP
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 import TauCeti.Algebra.Ring.Card
 import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.NumberTheory.LocalField.Topology
@@ -30,7 +30,10 @@ Let `E` be a nonarchimedean local field of residue characteristic `p`, and `𝒢
 finite type over its valuation ring `𝒪`. The first congruence subgroup of `𝒢(𝒪)` is a pro-`p` group.
 So the images in `𝒢(E)` of the congruence subgroups of the levels `𝔪 ^ m` with `m ≥ 1`, for the
 maximal ideal `𝔪` of `𝒪`, are compact open pro-`p` subgroups, and they are arbitrarily small. For `𝒢
-= GL_m` this gives a compact open pro-`p` subgroup of the group of invertible matrices over `E`.
+= GL_m` this gives a compact open pro-`p` subgroup of the group of invertible matrices over `E`. An
+affine group of finite type over `E` is a closed subgroup of some `GL_n`, so its group of points
+over `E` also has arbitrarily small compact open subgroups whose pro-order is invertible in a ring
+where `p` is a unit.
 
 ## Main results
 
@@ -45,6 +48,9 @@ maximal ideal `𝔪` of `𝒪`, are compact open pro-`p` subgroups, and they are
   `GL_m(E)` have pro-order invertible in `A`, if the order of the residue field is a unit in `A`.
 * `TauCeti.GeneralLinear.hasCofinalUnitProOrder_of_charZero`: this holds for every division semiring
   `A` of characteristic zero.
+* `TauCeti.HopfAlgebra.hasCofinalUnitProOrder`: arbitrarily small compact open subgroups of `G(E)`
+  have pro-order invertible in `A`, if the order of the residue field is a unit in `A`, for every
+  affine group `G` of finite type over `E`.
 
 ## References
 
@@ -143,5 +149,19 @@ theorem hasCofinalUnitProOrder_of_charZero {A : Type*} [DivisionSemiring A] [Cha
   hasCofinalUnitProOrder E m (Nat.cast_ne_zero.2 Nat.card_pos.ne').isUnit
 
 end GeneralLinear
+
+namespace HopfAlgebra
+
+/-- Let `G = Spec H` be an affine group of finite type over a nonarchimedean local field `E`. If the
+order of the residue field of `E` is a unit in `A`, then the compact open subgroups of `G(E)` of
+invertible pro-order in `A` form a neighbourhood basis of `1`. -/
+theorem hasCofinalUnitProOrder {A : Type*} [Semiring A] {E H : Type*} [Field E] [ValuativeRel E]
+    [TopologicalSpace E] [IsNonarchimedeanLocalField E] [CommRing H] [_root_.HopfAlgebra E H]
+    [Algebra.FiniteType E H] (hq : IsUnit (Nat.card 𝓀[E] : A)) :
+    HasCofinalUnitProOrder A (WithConv (H →ₐ[E] E)) :=
+  let e := Classical.arbitrary (GeneralLinear.ClosedImmersion E H)
+  (GeneralLinear.hasCofinalUnitProOrder E (Fin e.dim) hq).comap (e.isClosedEmbedding_onPoints E)
+
+end HopfAlgebra
 
 end TauCeti
