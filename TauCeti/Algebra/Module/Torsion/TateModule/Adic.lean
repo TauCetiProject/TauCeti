@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Torsion.Snake
 public import TauCeti.Algebra.Module.Torsion.TateModule
 import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
+import TauCeti.Algebra.Module.Torsion.Snake.Value
 
 /-!
 # The `ϖ`-adic Tate module of a module
@@ -84,6 +85,8 @@ construction, transported along `TauCeti.adicTateModule.addEquivTateModule`.
 * `TauCeti.adicTateModule.isSMulRegular`: `ϖ` is regular on `T_ϖ M`.
 * `TauCeti.adicTateModule_eq_bot_of_pow_smul_eq_zero`: bounded `ϖ`-power torsion has no Tate
   module.
+* `TauCeti.adicTateModuleLevelδ_eq_mk_iff`: the level map sends `x` to the class of `z` exactly when
+  `x = g y` with `f z = ϖⁿ y`.
 * `TauCeti.exact_torsionByMap_adicTateModuleLevelδ`: the kernel of the level map
   `M₃[ϖ^n] → M₁ ⧸ (ϖ)^n M₁` is the image of `M₂[ϖ^n]`.
 * `TauCeti.surjective_adicTateModuleδ`: `T_ϖ M₃ → M̂₁` is surjective when multiplication by `ϖ` is
@@ -481,6 +484,15 @@ theorem adicTateModuleLevelδ_eq {n : ℕ} (x : Submodule.torsionBy R M₃ (ϖ ^
     adicTateModuleLevelδ ϖ hfg hf hg n x = Submodule.Quotient.mk z := by
   rw [adicTateModuleLevelδ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     torsionByδ_eq hfg hf hg _ hy hz, Submodule.quotEquivOfEq_mk]
+
+/-- **The value of the level map.** The level map sends `x ∈ M₃[ϖⁿ]` to the class of `z ∈ M₁`
+exactly when `x` has a preimage `y` in `M₂` with `ϖⁿ y = f z`. -/
+theorem adicTateModuleLevelδ_eq_mk_iff {n : ℕ} {x : Submodule.torsionBy R M₃ (ϖ ^ n)} {z : M₁} :
+    adicTateModuleLevelδ ϖ hfg hf hg n x = Submodule.Quotient.mk z ↔
+      ∃ y, g y = x ∧ f z = ϖ ^ n • y := by
+  rw [← torsionByδ_eq_mk_iff hfg hf hg, adicTateModuleLevelδ, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, ← Submodule.quotEquivOfEq_mk _ _
+      (Submodule.ideal_span_singleton_pow_smul ϖ n ⊤).symm, EmbeddingLike.apply_eq_iff_eq]
 
 /-- **Compatibility with the transition maps.** Multiplication by `ϖ` on
 `M₃[ϖ ^ (n + 1)] → M₃[ϖ ^ n]` corresponds to reduction

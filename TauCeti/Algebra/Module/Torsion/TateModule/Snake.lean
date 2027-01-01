@@ -48,7 +48,8 @@ natural in the short exact sequence (`TauCeti.tateModuleLevelδ_levelMap`,
 ## Main statements
 
 * `TauCeti.tateModuleLevelδ_eq`: if `g y = x` and `f z = pⁿ y`, the class of `x` goes to the class
-  of `z`.
+  of `z`. Conversely, `x` goes to the class of `z` only if there is such a `y`
+  (`TauCeti.tateModuleLevelδ_eq_mk_iff`).
 * `TauCeti.tateModuleLevelδ_transition`: multiplication by `p` on torsion corresponds to reduction.
 * `TauCeti.exact_levelMap_tateModuleLevelδ`: the kernel of the level map `M₃[pⁿ] → M₁ ⧸ (p)ⁿM₁`
   is the image of `M₂[pⁿ]`.
@@ -107,6 +108,14 @@ theorem tateModuleLevelδ_eq {n : ℕ} (x : TateModuleLevel p M₃ n) {y : M₂}
     tateModuleLevelδ p hfg hf hg n x = Submodule.Quotient.mk z := by
   rw [tateModuleLevelδ_apply, adicTateModuleLevelδ_eq (p : ℤ) hfg hf hg _
     (by rw [hy, coe_levelEquivTorsionBy]) (by rw [hz, Nat.cast_pow])]
+
+/-- **The value of the level map.** The level map sends `x ∈ M₃[pⁿ]` to the class of `z ∈ M₁`
+exactly when `x` has a preimage `y` in `M₂` with `pⁿ y = f z`. -/
+theorem tateModuleLevelδ_eq_mk_iff {n : ℕ} {x : TateModuleLevel p M₃ n} {z : M₁} :
+    tateModuleLevelδ p hfg hf hg n x = Submodule.Quotient.mk z ↔
+      ∃ y, g y = x ∧ f z = ((p ^ n : ℕ) : ℤ) • y := by
+  simp only [tateModuleLevelδ_apply, adicTateModuleLevelδ_eq_mk_iff, coe_levelEquivTorsionBy,
+    Nat.cast_pow]
 
 /-- **Compatibility with the transition maps.** Multiplication by `p` on `M₃[pⁿ⁺¹] → M₃[pⁿ]`
 corresponds to reduction `M₁ ⧸ (p)ⁿ⁺¹M₁ → M₁ ⧸ (p)ⁿM₁`. -/
