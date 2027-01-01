@@ -9,9 +9,13 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.VaryingRank
 public import TauCeti.AlgebraicGeometry.Grassmannian.Quotient.Relative
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.Submodule.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
+public import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.AlgebraicGeometry.LineBundle.Ample.Coproduct
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Submodule.ShortExact
 import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.Submodule.ShortExact
 import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
+import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.LocallyConstantRank
+import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
 
 /-!
 # The universal quotient on the stable Grassmannians of varying rank
@@ -36,6 +40,15 @@ the summand of rank `r` it is the quotient classified by the Grassmannian `G(r, 
 is quasi-compact over `Spec R`, the determinant of the classified quotient is ample: this is the
 ampleness of the Plücker line bundle over each of the finitely many summands
 (`Module.Grassmannian.isAmple_det_stableClassifiedQuotient`).
+
+For two morphisms `f` and `f'` whose classified kernels are nested, `K' ≤ K`, the *subquotient*
+`K / K'` is a finite locally free sheaf (`Module.Grassmannian.stableClassifiedSubquotient`), the
+kernel of the projection `π^* M~ / K' ⟶ π^* M~ / K` of the classified quotients
+(`Module.Grassmannian.shortExact_stableClassifiedSubquotient`). Hence the determinant of the larger
+classified quotient is the tensor product of those of the subquotient and of the smaller one
+(`Module.Grassmannian.mk_det_stableClassifiedSubquotient_mul`). The sections of the subquotient over
+an affine open `U` are `K_U / K'_U`
+(`Module.Grassmannian.sectionsStableClassifiedSubquotientEquiv`).
 
 Short exact sequences between classified quotients for two different modules `M` and `M'` reduce to
 linear algebra of the classified kernels over affine opens
@@ -432,6 +445,171 @@ theorem isAmple_det_stableClassifiedQuotient [QuasiCompact π] [IsAffineHom f] :
     (c ≫ (schemeStableLocus (r : ℕ) t).subschemeι) ((Category.assoc _ _ _).trans hc)).isAmple
 
 end Ample
+
+section Subquotient
+
+variable (f : Y ⟶ schemeStableLocusCoproduct d t)
+  (hf : f ≫ schemeStableLocusCoproductToSpec d t = π) (f' : Y ⟶ schemeStableLocusCoproduct d t)
+  (hf' : f' ≫ schemeStableLocusCoproductToSpec d t = π)
+
+/-- The classified kernels are nested as soon as the stable submodules of `Γ(Y, U) ⊗[R] M` which
+the morphisms classify over the affine opens `U` are nested. -/
+theorem stableClassifiedKernelData_submodule_le
+    (h : ∀ U : Y.affineOpens, letI := π.sectionsAlgebra U
+      stableCoproductKernel d t (U.property.fromSpec ≫ f')
+          (by rw [Category.assoc, hf', π.fromSpec_toSpec U.property]) ≤
+        stableCoproductKernel d t (U.property.fromSpec ≫ f)
+          (by rw [Category.assoc, hf, π.fromSpec_toSpec U.property])) (U : Y.affineOpens) :
+    (stableClassifiedKernelData d t f' hf').submodule U ≤
+      (stableClassifiedKernelData d t f hf).submodule U := by
+  let := π.sectionsAlgebra U
+  intro s hs
+  obtain ⟨x, rfl⟩ := (π.pullbackTildeSectionsEquiv (.of R M) U.property).surjective s
+  rw [pullbackTildeSectionsEquiv_mem_stableClassifiedKernelData_iff] at hs ⊢
+  exact h U hs
+
+variable (h : ∀ U, (stableClassifiedKernelData d t f' hf').submodule U ≤
+  (stableClassifiedKernelData d t f hf).submodule U)
+
+/-- The **projection between classified quotients** `π^* M~ / K' ⟶ π^* M~ / K` for nested classified
+kernels `K' ≤ K`. -/
+def stableClassifiedQuotientMap :
+    (stableClassifiedQuotient d t f' hf').obj ⟶ (stableClassifiedQuotient d t f hf).obj :=
+  (stableClassifiedKernelData d t f' hf').desc (stableClassifiedQuotientπ d t f hf) <| by
+    rw [← (stableClassifiedKernelData d t f' hf').inclusion_ι _ h, Category.assoc,
+      ι_stableClassifiedQuotientπ, comp_zero]
+
+/-- The projection between classified quotients is compatible with the projections from `π^* M~`. -/
+@[reassoc (attr := simp)]
+theorem stableClassifiedQuotientπ_stableClassifiedQuotientMap :
+    stableClassifiedQuotientπ d t f' hf' ≫ stableClassifiedQuotientMap d t f hf f' hf' h =
+      stableClassifiedQuotientπ d t f hf :=
+  (stableClassifiedKernelData d t f' hf').π_desc _ _
+
+/-- The **subquotient of nested classified kernels** `K' ≤ K`: the finite locally free sheaf
+`K / K'`, which is the kernel of the projection between the classified quotients. -/
+def stableClassifiedSubquotient : FiniteLocallyFreeSheaf Y :=
+  ⟨((stableClassifiedKernelData d t f' hf').submoduleOf
+      (stableClassifiedKernelData d t f hf)).quotient,
+    (Scheme.Modules.AffineSubmoduleData.shortExact_quotient_submoduleOf _ _
+      h).choose_spec.isFiniteLocallyFree_X₁ (stableClassifiedQuotient d t f' hf').property
+        (stableClassifiedQuotient d t f hf).property⟩
+
+/-- The sheaf underlying the subquotient is the quotient of the sheaf of `K` by `K'`. -/
+theorem stableClassifiedSubquotient_obj :
+    (stableClassifiedSubquotient d t f hf f' hf' h).obj =
+      ((stableClassifiedKernelData d t f' hf').submoduleOf
+        (stableClassifiedKernelData d t f hf)).quotient :=
+  (rfl)
+
+/-- The projection from the sheaf of the larger classified kernel onto the subquotient. -/
+def stableClassifiedSubquotientπ :
+    (stableClassifiedKernelData d t f hf).sheaf ⟶
+      (stableClassifiedSubquotient d t f hf f' hf' h).obj :=
+  ((stableClassifiedKernelData d t f' hf').submoduleOf (stableClassifiedKernelData d t f hf)).π
+
+instance : Epi (stableClassifiedSubquotientπ d t f hf f' hf' h) :=
+  inferInstanceAs (Epi ((stableClassifiedKernelData d t f' hf').submoduleOf
+    (stableClassifiedKernelData d t f hf)).π)
+
+/-- The inclusion `K / K' ⟶ π^* M~ / K'` of the subquotient into the larger classified quotient. -/
+def stableClassifiedSubquotientι :
+    (stableClassifiedSubquotient d t f hf f' hf' h).obj ⟶
+      (stableClassifiedQuotient d t f' hf').obj :=
+  Scheme.Modules.AffineSubmoduleData.quotientMap _ (stableClassifiedKernelData d t f' hf')
+    (stableClassifiedKernelData d t f hf).ι
+      fun U ↦ (Scheme.Modules.AffineSubmoduleData.submodule_submoduleOf _ _ U).le
+
+/-- The inclusion of the subquotient is induced by the inclusion of the larger classified
+kernel. -/
+@[reassoc (attr := simp)]
+theorem stableClassifiedSubquotientπ_stableClassifiedSubquotientι :
+    stableClassifiedSubquotientπ d t f hf f' hf' h ≫
+        stableClassifiedSubquotientι d t f hf f' hf' h =
+      (stableClassifiedKernelData d t f hf).ι ≫ stableClassifiedQuotientπ d t f' hf' :=
+  Scheme.Modules.AffineSubmoduleData.π_quotientMap _
+
+/-- The subquotient is killed by the projection between the classified quotients. -/
+@[reassoc (attr := simp)]
+theorem stableClassifiedSubquotientι_stableClassifiedQuotientMap :
+    stableClassifiedSubquotientι d t f hf f' hf' h ≫ stableClassifiedQuotientMap d t f hf f' hf' h =
+      0 :=
+  (Scheme.Modules.AffineSubmoduleData.shortExact_quotient_submoduleOf _ _ h).choose
+
+/-- **The sequence of nested classified quotients.** For nested classified kernels `K' ≤ K` the
+sequence `0 ⟶ K / K' ⟶ π^* M~ / K' ⟶ π^* M~ / K ⟶ 0` is exact. -/
+theorem shortExact_stableClassifiedSubquotient :
+    (ShortComplex.mk _ _
+      (stableClassifiedSubquotientι_stableClassifiedQuotientMap d t f hf f' hf' h)).ShortExact :=
+  (Scheme.Modules.AffineSubmoduleData.shortExact_quotient_submoduleOf _ _ h).choose_spec
+
+/-- The ranks of the subquotient and of the smaller classified quotient add up to the rank of the
+larger one. -/
+theorem rank_stableClassifiedSubquotient_add (y : Y) :
+    (stableClassifiedSubquotient d t f hf f' hf' h).rank y +
+        (stableClassifiedQuotient d t f hf).rank y =
+      (stableClassifiedQuotient d t f' hf').rank y :=
+  (FiniteLocallyFreeSheaf.rank_apply_of_shortExact
+    (shortExact_stableClassifiedSubquotient d t f hf f' hf' h) y).symm
+
+/-- **The determinant of nested classified quotients.** The determinant of the larger classified
+quotient is the tensor product of those of the subquotient and of the smaller classified
+quotient. -/
+theorem mk_det_stableClassifiedSubquotient_mul :
+    LineBundleClass.mk (stableClassifiedSubquotient d t f hf f' hf' h).det *
+        LineBundleClass.mk (stableClassifiedQuotient d t f hf).det =
+      LineBundleClass.mk (stableClassifiedQuotient d t f' hf').det :=
+  (LineBundleClass.mk_det_of_shortExact
+    (shortExact_stableClassifiedSubquotient d t f hf f' hf' h)).symm
+
+/-- **Sections of the subquotient.** Over an affine open `U`, the sections of the subquotient are
+the quotient `K_U / K'_U` of the stable submodules of `Γ(Y, U) ⊗[R] M` classified by the
+restrictions of `f` and `f'` to `U`. -/
+def sectionsStableClassifiedSubquotientEquiv {U : Y.Opens} (hU : IsAffineOpen U) :
+    letI := π.sectionsAlgebra U
+    Γ((stableClassifiedSubquotient d t f hf f' hf' h).obj, U) ≃ₗ[Γ(Y, U)]
+      (stableCoproductKernel d t (hU.fromSpec ≫ f)
+          (by rw [Category.assoc, hf, π.fromSpec_toSpec hU])).Subquotient
+        (stableCoproductKernel d t (hU.fromSpec ≫ f')
+          (by rw [Category.assoc, hf', π.fromSpec_toSpec hU])) :=
+  letI := π.sectionsAlgebra U
+  (stableClassifiedKernelData d t f' hf').sectionsSubquotientEquiv
+      (stableClassifiedKernelData d t f hf) ⟨U, hU⟩ ≪≫ₗ
+    Submodule.Subquotient.congr (π.pullbackTildeSectionsEquiv (.of R M) hU).symm
+      (π.pullbackTildeSubmoduleData_submodule_map_symm (.of R M) _ _ ⟨U, hU⟩)
+      (π.pullbackTildeSubmoduleData_submodule_map_symm (.of R M) _ _ ⟨U, hU⟩)
+
+/-- **The inclusion of the subquotient on sections.** Over an affine open `U`, the inclusion sends
+the class of `x ∈ K_U` to the class of `x` modulo `K'_U`. -/
+@[simp]
+theorem stableClassifiedSubquotientι_app_sectionsEquiv_symm_mk {U : Y.Opens} (hU : IsAffineOpen U)
+    (x : letI := π.sectionsAlgebra U; stableCoproductKernel d t (hU.fromSpec ≫ f)
+      (by rw [Category.assoc, hf, π.fromSpec_toSpec hU])) :
+    letI := π.sectionsAlgebra U
+    (stableClassifiedSubquotientι d t f hf f' hf' h).app U
+        ((sectionsStableClassifiedSubquotientEquiv d t f hf f' hf' h hU).symm
+          (Submodule.Quotient.mk x)) =
+      (stableClassifiedQuotientπ d t f' hf').app U
+        (π.pullbackTildeSectionsEquiv (.of R M) hU x) := by
+  let := π.sectionsAlgebra U
+  let K := stableClassifiedKernelData d t f hf
+  let K' := stableClassifiedKernelData d t f' hf'
+  have hx : π.pullbackTildeSectionsEquiv (.of R M) hU x ∈ K.submodule ⟨U, hU⟩ :=
+    (pullbackTildeSectionsEquiv_mem_stableClassifiedKernelData_iff d t f hf ⟨U, hU⟩ x).2 x.property
+  have hs : (sectionsStableClassifiedSubquotientEquiv d t f hf f' hf' h hU).symm
+      (Submodule.Quotient.mk x) = (stableClassifiedSubquotientπ d t f hf f' hf' h).app U
+        ((K.sectionsEquiv ⟨U, hU⟩).symm ⟨_, hx⟩) := by
+    refine (LinearEquiv.symm_apply_eq _).2 (Eq.symm ?_)
+    refine (congrArg (Submodule.Subquotient.congr _ _ _)
+      (K'.sectionsSubquotientEquiv_π_app K ⟨U, hU⟩ _)).trans ?_
+    rw [LinearEquiv.apply_symm_apply]
+    refine (Submodule.Subquotient.congr_mk _ _ _ _).trans (congrArg _ (Subtype.ext ?_))
+    exact LinearEquiv.symm_apply_apply _ _
+  rw [hs, ← Scheme.Modules.Hom.comp_app_apply,
+    stableClassifiedSubquotientπ_stableClassifiedSubquotientι, Scheme.Modules.Hom.comp_app_apply]
+  exact congrArg _ (K.ι_app_sectionsEquiv_symm_apply ⟨U, hU⟩ _)
+
+end Subquotient
 
 section ShortExact
 

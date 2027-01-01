@@ -25,6 +25,9 @@ is `N' + φ M` (`AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.shortExact
 conditions are on modules of sections, so in applications the sequence reduces to linear algebra
 over the coordinate rings of affine opens.
 
+For nested submodules `U ≤ V` of `M` this gives the exact sequence `0 ⟶ V / U ⟶ M / U ⟶ M / V ⟶ 0`
+(`AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.shortExact_quotient_submoduleOf`).
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Chapter II, Section 5.
@@ -82,5 +85,19 @@ theorem shortExact_quotientMap (ψ : M' ⟶ P) [Epi ψ]
   obtain ⟨n, hn, m, rfl⟩ := (hker' ⟨U, hU⟩ s).1 ((hg ⟨U, hU⟩ s).symm.trans ht)
   refine ⟨D.π.app U m, (hf ⟨U, hU⟩ m).trans ?_⟩
   rw [map_add, (hπ' ⟨U, hU⟩ n).2 hn, zero_add]
+
+/-- **The sequence of quotients by nested submodules.** For submodules `U ≤ V` of `M`, the sequence
+`0 ⟶ V / U ⟶ M / U ⟶ M / V ⟶ 0` is exact. Its maps are induced by the inclusion `V ⟶ M` and by
+the projection `M ⟶ M / V`. -/
+theorem shortExact_quotient_submoduleOf (U V : M.AffineSubmoduleData)
+    (h : ∀ W, U.submodule W ≤ V.submodule W) :
+    ∃ hz : quotientMap (U.submoduleOf V) U V.ι (fun W ↦ (U.submodule_submoduleOf V W).le) ≫
+        U.desc V.π (by rw [← U.inclusion_ι V h, Category.assoc, V.ι_π, comp_zero]) = 0,
+      (ShortComplex.mk _ _ hz).ShortExact :=
+  shortExact_quotientMap V.π (U.submodule_submoduleOf V) fun W ↦ by
+    have hker : LinearMap.ker (V.π.appₗ W) = V.submodule W := by
+      ext s
+      rw [LinearMap.mem_ker, Hom.appₗ_apply, V.π_app_eq_zero_iff, V.sections_eq]
+    rw [hker, V.range_ι_appₗ, V.sections_eq, sup_eq_right.2 (h W)]
 
 end AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData

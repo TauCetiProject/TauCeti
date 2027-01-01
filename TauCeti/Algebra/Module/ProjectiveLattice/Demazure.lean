@@ -377,6 +377,11 @@ theorem stepLattice_zero {ϖ : B} (hϖ : ϖ ∈ nonZeroDivisors B)
     (x : DemazureSublattice (Ideal.span {ϖ}) μ Λ₀) : x.stepLattice hϖ 0 = Λ₀ :=
   toSubmodule_injective <| (toSubmodule_stepLattice ..).trans x.step_zero
 
+/-- The lattices of the chain are decreasing. -/
+theorem stepLattice_antitone {ϖ : B} (hϖ : ϖ ∈ nonZeroDivisors B)
+    (x : DemazureSublattice (Ideal.span {ϖ}) μ Λ₀) : Antitone (x.stepLattice hϖ) := fun i j h ↦ by
+  simpa only [← toSubmodule_le_toSubmodule, toSubmodule_stepLattice] using x.step_antitone h
+
 omit x in
 /-- For `I = (ϖ)` with `ϖ` a nonzerodivisor, two points agree when all the lattices of their chains
 agree. -/

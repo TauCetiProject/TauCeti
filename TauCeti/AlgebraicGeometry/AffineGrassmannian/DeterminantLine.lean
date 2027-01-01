@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.ChartDiagram
 public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Quotient
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Biproduct
 import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.LocallyConstantRank
 
 /-!
@@ -26,6 +28,8 @@ open `U` of `Y` are `X ^ (-N) Γ(Y, U)⟦X⟧ⁿ / Λ_U`, where `Λ_U` is the la
 compatible with base change along morphisms `Y' ⟶ Y`: the pullback of the class of a Laurent vector
 is the class of its coefficientwise image
 (`TauCeti.AffineGrassmannian.pullbackSectionsLE_sectionsPullbackLatticeChartQuotientEquiv_symm_mk`).
+Likewise, the subquotient of two morphisms to the chart with nested lattices `Λ'_U ≤ Λ_U` has the
+sections `Λ_U / Λ'_U` (`TauCeti.AffineGrassmannian.sectionsLatticeChartSubquotientEquiv`).
 
 The determinant line is ample
 (`TauCeti.AffineGrassmannian.isAmple_latticeChartDeterminant`), by the ampleness of the Plücker line
@@ -198,7 +202,7 @@ theorem sectionsPullbackLatticeChartQuotientEquiv_symm_mk {U : Y.Opens} (hU : Is
 `v ∈ X ^ (-N) A⟦X⟧ⁿ` through the identification with the pullback of the universal quotient: it is
 the value of the composite `p` of `c` with the projection at the class of `v` in the scalar-extended
 coefficient window. -/
-private theorem comp_app_sectionsPullbackLatticeChartQuotientEquiv_symm_mk {P : Y.Modules}
+theorem comp_app_sectionsPullbackLatticeChartQuotientEquiv_symm_mk {P : Y.Modules}
     {c : (stableClassifiedQuotient _ _ f hf).obj ⟶ P}
     {p : (Scheme.Modules.pullback π).obj
       (tilde (ModuleCat.of R (latticeQuotient R (Fin n → R) (-(N : ℤ)) N))) ⟶ P}
@@ -271,6 +275,81 @@ theorem pullbackSectionsLE_sectionsPullbackLatticeChartQuotientEquiv_symm_mk
 
 end Pullback
 
+section Subquotient
+
+open ProjectiveLattice
+
+variable {R n N} {Y : Scheme.{u}} {π : Y ⟶ Spec (.of R)} (f : Y ⟶ latticeChart R n N)
+  (hf : f ≫ latticeChartToSpec R n N = π) (f' : Y ⟶ latticeChart R n N)
+  (hf' : f' ≫ latticeChartToSpec R n N = π)
+  (h : ∀ U, (stableClassifiedKernelData _ _ f' hf').submodule U ≤
+    (stableClassifiedKernelData _ _ f hf).submodule U)
+  {U : Y.Opens} (hU : IsAffineOpen U)
+  (Λ Λ' : {Λ : ProjectiveLattice Γ(Y, U)⟦X⟧ Γ(Y, U)⸨X⸩ (Fin n → Γ(Y, U)⸨X⸩) // Λ.IsBounded N})
+  (hΛ : letI := π.sectionsAlgebra U
+    (latticeChartEquiv R n N Γ(Y, U) Λ).val = hU.fromSpec ≫ f)
+  (hΛ' : letI := π.sectionsAlgebra U
+    (latticeChartEquiv R n N Γ(Y, U) Λ').val = hU.fromSpec ≫ f')
+
+include hΛ in
+private theorem stableCoproductKernel_fromSpec_comp :
+    letI := π.sectionsAlgebra U
+    stableCoproductKernel _ _ (hU.fromSpec ≫ f)
+        (by rw [Category.assoc, hf, π.fromSpec_toSpec hU]) =
+      (boundedTensorEquiv R Γ(Y, U) (Fin n) N Λ).val := by
+  simp only [← hΛ, stableCoproductKernel_latticeChartEquiv]
+
+/-- **The subquotient in terms of lattices.** Let `f` and `f'` be morphisms over `Spec R` from `Y`
+to the chart with nested classified kernels, and let `Λ` and `Λ'` be the lattices of their
+restrictions to an affine open `U`. The sections over `U` of the subquotient of the classified
+kernels are `Λ ⧸ Λ'`. -/
+def sectionsLatticeChartSubquotientEquiv :
+    Γ((stableClassifiedSubquotient _ _ f hf f' hf' h).obj, U) ≃ₗ[Γ(Y, U)]
+      RelQuotient Λ.val Λ'.val :=
+  letI := π.sectionsAlgebra U
+  sectionsStableClassifiedSubquotientEquiv _ _ f hf f' hf' h hU ≪≫ₗ
+    Submodule.subquotientEquivOfEq _ _ _ _ (stableCoproductKernel_fromSpec_comp f' hf' hU Λ' hΛ')
+      (stableCoproductKernel_fromSpec_comp f hf hU Λ hΛ) ≪≫ₗ
+    subquotientBoundedTensorEquiv R Γ(Y, U) Λ Λ'
+
+/-- The section of the subquotient given by the class of `v ∈ Λ` has the same image in the larger
+quotient as the class of `v` in the scalar-extended coefficient window. -/
+theorem stableClassifiedSubquotientι_app_sectionsLatticeChartSubquotientEquiv_symm_mk
+    (v : Λ.val.toSubmodule) :
+    letI := π.sectionsAlgebra U
+    (stableClassifiedSubquotientι _ _ f hf f' hf' h).app U
+        ((sectionsLatticeChartSubquotientEquiv f hf f' hf' h hU Λ Λ' hΛ hΛ').symm
+          (Submodule.Quotient.mk v)) =
+      (stableClassifiedQuotientπ _ _ f' hf').app U (π.pullbackTildeSectionsEquiv (.of R _) hU
+        ((piLatticeQuotientTensorEquiv R Γ(Y, U) (Fin n) (-(N : ℤ)) N).symm
+          (Submodule.Quotient.mk ⟨v, (isBounded_iff.mp Λ.property).2 v.property⟩))) := by
+  let := π.sectionsAlgebra U
+  let x := (piLatticeQuotientTensorEquiv R Γ(Y, U) (Fin n) (-(N : ℤ)) N).symm
+    (Submodule.Quotient.mk ⟨v, (isBounded_iff.mp Λ.property).2 v.property⟩)
+  have hK := stableCoproductKernel_fromSpec_comp f hf hU Λ hΛ
+  have hK' := stableCoproductKernel_fromSpec_comp f' hf' hU Λ' hΛ'
+  have hx' : x ∈ (boundedTensorEquiv R Γ(Y, U) (Fin n) N Λ).val :=
+    (symm_mk_mem_boundedTensorEquiv_apply_iff Γ(Y, U) Λ _).2 v.property
+  have hx := hK.ge hx'
+  refine (congrArg _ ((LinearEquiv.symm_apply_eq _).2 ?_)).trans
+    (stableClassifiedSubquotientι_app_sectionsEquiv_symm_mk _ _ f hf f' hf' h hU ⟨x, hx⟩)
+  -- the three factors of `sectionsLatticeChartSubquotientEquiv`
+  let e₁ := sectionsStableClassifiedSubquotientEquiv _ _ f hf f' hf' h hU
+  let e₂ := Submodule.subquotientEquivOfEq _ _ _ _ hK' hK
+  let e₃ := subquotientBoundedTensorEquiv R Γ(Y, U) Λ Λ'
+  calc
+    _ = e₃ (Submodule.Quotient.mk ⟨x, hx'⟩) :=
+      (subquotientBoundedTensorEquiv_mk_symm_mk Γ(Y, U) Λ Λ' v).symm
+    _ = e₃ (e₂ (Submodule.Quotient.mk ⟨x, hx⟩)) :=
+      congrArg e₃ (Submodule.subquotientEquivOfEq_mk _ _ _ _ hK' hK ⟨x, hx⟩).symm
+    _ = e₃ (e₂ (e₁ (e₁.symm (Submodule.Quotient.mk ⟨x, hx⟩)))) :=
+      congrArg (fun y ↦ e₃ (e₂ y)) (e₁.apply_symm_apply _).symm
+    -- By definition the equivalence is the composite of `e₁`, `e₂` and `e₃`. This is `rfl` since
+    -- rewriting with the definition times out.
+    _ = _ := rfl
+
+end Subquotient
+
 /-- The **determinant line on the chart of pole order `N`**, the determinant of the universal
 quotient. At the point of a lattice `Λ` over `A` it is `det (X ^ (-N) A⟦X⟧ⁿ / Λ)`. -/
 abbrev latticeChartDeterminant : InvertibleSheaf (latticeChart R n N) :=
@@ -281,6 +360,16 @@ commutative ring. -/
 theorem isAmple_latticeChartDeterminant :
     (LineBundleClass.mk (latticeChartDeterminant R n N)).IsAmple :=
   isAmple_det_stableClassifiedQuotient _ _ _ _
+
+/-- The determinant line on the chart of pole order `0`, whose universal quotient is zero, is
+trivial. -/
+@[simp]
+theorem mk_latticeChartDeterminant_zero :
+    LineBundleClass.mk (latticeChartDeterminant R n 0) = 1 :=
+  LineBundleClass.mk_det_eq_one_of_isZero <|
+    (latticeChartQuotient R n 0).isZero_obj_iff_forall_rank_eq_zero.2 fun x ↦ by
+      rw [rank_latticeChartQuotient]
+      omega
 
 /-- **The universal quotients of consecutive charts.** Let `T` be the transition from the chart of
 pole order `N` to the chart of pole order `N + 1`, and let `f` be a morphism over `Spec R` from

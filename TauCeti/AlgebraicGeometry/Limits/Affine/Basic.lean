@@ -14,7 +14,9 @@ import TauCeti.Order.Interval.Set.Directed
 
 Over an affine base, any limit of affine schemes in the slice is affine
 (`CategoryTheory.Limits.Cone.isAffine_left_of_isLimit`), and so is any product that exists
-(`AlgebraicGeometry.isAffine_pi_left`).
+(`AlgebraicGeometry.isAffine_pi_left`). Hence finite intersections of inverse images of affine opens
+along morphisms with affine joint morphism are affine
+(`AlgebraicGeometry.IsAffineOpen.iInf_preimage`).
 
 Global sections of an affine limit cone form a colimit cocone of rings
 (`CategoryTheory.Functor.isColimitΓMapCoconeOfIsLimit`). The comparison between such a cone
@@ -49,6 +51,57 @@ instance AlgebraicGeometry.isAffine_pi_left {X : Scheme.{u}} [IsAffine X] {ι : 
   have (i : Discrete ι) : IsAffine ((Discrete.functor V).obj i).left :=
     inferInstanceAs (IsAffine (V i.as).left)
   exact Cone.isAffine_left_of_isLimit _ (productIsProduct V)
+
+/-- **Intersections of inverse images of affine opens.** Let `f i : X ⟶ Y i` be finitely many
+morphisms over an affine scheme `S` whose joint morphism `X ⟶ ∏ᶜ Y` is affine, for instance a closed
+immersion. For affine opens `U i` of the schemes `Y i`, the intersection of the inverse images of
+the `U i` is an affine open of `X`. -/
+theorem AlgebraicGeometry.IsAffineOpen.iInf_preimage {S : Scheme.{u}} [IsAffine S]
+    {ι : Type*} [Finite ι] {X : Over S} {Y : ι → Over S} (f : ∀ i, X ⟶ Y i)
+    [IsAffineHom (Pi.lift f).left] {U : ∀ i, (Y i).left.Opens} (hU : ∀ i, IsAffineOpen (U i)) :
+    IsAffineOpen (⨅ i, (f i).left ⁻¹ᵁ U i) := by
+  -- It is the inverse image of an open `W` of the product, and `W` is the product of the `U i`.
+  let W : (∏ᶜ Y).left.Opens := ⨅ i, (Pi.π Y i).left ⁻¹ᵁ U i
+  have hmem {T : Scheme.{u}} (g : T ⟶ (∏ᶜ Y).left) (t : T) :
+      g t ∈ W ↔ ∀ i, (g ≫ (Pi.π Y i).left) t ∈ U i := by
+    simp only [W, ← SetLike.mem_coe, TopologicalSpace.Opens.coe_iInf, Set.mem_iInter,
+      Scheme.Hom.comp_apply, Scheme.Hom.coe_preimage, Set.mem_preimage]
+  have h : (Pi.lift f).left ⁻¹ᵁ W = ⨅ i, (f i).left ⁻¹ᵁ U i := by
+    ext x
+    rw [TopologicalSpace.Opens.coe_iInf, Set.mem_iInter]
+    refine (hmem _ _).trans (forall_congr' fun i ↦ ?_)
+    rw [← Over.comp_left, show Pi.lift f ≫ Pi.π Y i = f i from limit.lift_π _ _, SetLike.mem_coe,
+      Scheme.Hom.mem_preimage]
+  let j (i : ι) : Over.mk ((U i).ι ≫ (Y i).hom) ⟶ Y i := Over.homMk (U i).ι
+  let k : Over.mk (W.ι ≫ (∏ᶜ Y).hom) ⟶ ∏ᶜ Y := Over.homMk W.ι
+  have (i : ι) : Mono (j i) := Over.mono_of_mono_left _ (hk := inferInstanceAs (Mono (U i).ι))
+  have : Mono k := Over.mono_of_mono_left _ (hk := inferInstanceAs (Mono W.ι))
+  let c : Fan fun i ↦ Over.mk ((U i).ι ≫ (Y i).hom) :=
+    Fan.mk (Over.mk (W.ι ≫ (∏ᶜ Y).hom)) fun i ↦
+      Over.homMk ((Pi.π Y i).left.resLE (U i) W (iInf_le _ i)) (by simp [Over.w])
+  have hcj (i : ι) : c.proj i ≫ j i = k ≫ Pi.π Y i := Over.OverMorphism.ext (by simp [c, j, k])
+  have hπ (s : Fan fun i ↦ Over.mk ((U i).ι ≫ (Y i).hom)) (i : ι) :
+      (Pi.lift fun i ↦ s.proj i ≫ j i) ≫ Pi.π Y i = s.proj i ≫ j i := limit.lift_π _ _
+  have hl (s : Fan fun i ↦ Over.mk ((U i).ι ≫ (Y i).hom)) :
+      ∃ l : s.pt ⟶ c.pt, l ≫ k = Pi.lift fun i ↦ s.proj i ≫ j i := by
+    have hr : Set.range (Pi.lift fun i ↦ s.proj i ≫ j i).left ⊆ Set.range W.ι := by
+      rw [Scheme.Opens.range_ι]
+      rintro _ ⟨t, rfl⟩
+      refine (hmem _ _).2 fun i ↦ ?_
+      rw [← Over.comp_left, hπ]
+      exact ((s.proj i).left t).property
+    exact ⟨Over.homMk (IsOpenImmersion.lift W.ι _ hr) (by simp [c]),
+      Over.OverMorphism.ext (IsOpenImmersion.lift_fac W.ι _ hr)⟩
+  choose l hl using hl
+  have hc : IsLimit c := Fan.IsLimit.mk _ l
+    (fun s i ↦ by rw [← cancel_mono (j i), Category.assoc, hcj, reassoc_of% hl, hπ])
+    fun s m hm ↦ by
+      rw [← cancel_mono k, hl]
+      exact Pi.hom_ext _ _ fun i ↦ by rw [Category.assoc, ← hcj, reassoc_of% hm, hπ]
+  have (j : Discrete ι) :
+      IsAffine ((Discrete.functor fun i ↦ Over.mk ((U i).ι ≫ (Y i).hom)).obj j).left := hU j.as
+  have hW : IsAffineOpen W := Cone.isAffine_left_of_isLimit c hc
+  exact h ▸ hW.preimage _
 
 namespace CategoryTheory.Functor
 

@@ -10,7 +10,9 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Demazure.Basic
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Projective
 
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
 import TauCeti.AlgebraicGeometry.Scheme.OverPoints
+import TauCeti.CategoryTheory.Limits.MorphismProperty
 import TauCeti.Order.Fin.Clamp
 
 /-!
@@ -44,6 +46,8 @@ the chart `TauCeti.AffineGrassmannian.latticeChart R n N` is the image of a `k`-
   the scheme.
 * `TauCeti.AffineGrassmannian.demazureSchemeToLatticeChart`: the morphism from `D_μ` to the chart of
   lattices of pole order at most `N`, which sends a chain to its last member.
+* `TauCeti.AffineGrassmannian.demazureSchemeStepToLatticeChart`: the morphism from `D_μ` to a chart
+  that sends a chain to its `i`-th member.
 
 ## Main results
 
@@ -51,6 +55,8 @@ the chart `TauCeti.AffineGrassmannian.latticeChart R n N` is the image of a `k`-
   `TauCeti.AffineGrassmannian.isProper_demazureScheme_hom`: its structure morphism is proper.
 * `TauCeti.AffineGrassmannian.isProper_demazureSchemeToLatticeChart_left`: the morphism to the chart
   is proper.
+* `TauCeti.AffineGrassmannian.isClosedImmersion_lift_demazureSchemeStepToLatticeChart`: the members
+  `L 1, …, L N` of the chain embed `D_μ` as a closed subscheme into a product of `N` charts.
 * `TauCeti.AffineGrassmannian.mem_schubertLatticeSubfunctor_iff_exists_comp_eq`: over a field, the
   points of `Gr_{≤μ}` are the images of the points of `D_μ`.
 
@@ -415,15 +421,51 @@ theorem demazureResolutionIso_inv_app {A : CommAlgCat.{u} R}
       (demazureSchemeEquiv R A).symm ⟨x.left, Over.w x⟩ :=
   CommAlgCat.isoPointsFunctorOfEquiv_inv_app _ _ _ x
 
+/-- The morphism over `Spec R` from the Demazure resolution to the chart of pole order `N` that a
+natural transformation to the lattices of pole order at most `N` induces. -/
+private noncomputable def toLatticeChart
+    (φ : demazureResolution R n μ ⟶ (boundedLatticeSubfunctor R n N).toFunctor) :
+    demazureScheme R n μ ⟶ Over.mk (latticeChartToSpec R n N) :=
+  (CommAlgCat.algebraPointsFunctor R).preimage <|
+    (demazureResolutionIso R n μ).inv ≫ φ ≫ (boundedLatticeSubfunctorIso R n N).hom
+
+private theorem demazureResolutionIso_hom_comp_map_toLatticeChart
+    (φ : demazureResolution R n μ ⟶ (boundedLatticeSubfunctor R n N).toFunctor) :
+    (demazureResolutionIso R n μ).hom ≫
+        (CommAlgCat.algebraPointsFunctor R).map (toLatticeChart φ) =
+      φ ≫ (boundedLatticeSubfunctorIso R n N).hom := by
+  rw [toLatticeChart, Functor.map_preimage, Iso.hom_inv_id_assoc]
+
+private theorem demazureSchemeEquiv_comp_toLatticeChart
+    (φ : demazureResolution R n μ ⟶ (boundedLatticeSubfunctor R n N).toFunctor)
+    {A : Type u} [CommRing A] [Algebra R A]
+    (x : DemazureSublattice (Ideal.span {(PowerSeries.X : A⟦X⟧)}) μ
+      (standard A⟦X⟧ A⸨X⸩ (Fin n))) :
+    (demazureSchemeEquiv R A x).val ≫ (toLatticeChart φ).left =
+      (latticeChartEquiv R n N A (φ.app (.of R A) x)).val := by
+  have h := congrArg Over.Hom.left (ConcreteCategory.congr_hom (NatTrans.congr_app
+    (demazureResolutionIso_hom_comp_map_toLatticeChart φ) (.of R A)) x)
+  rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply] at h
+  -- By definition `algebraPointsFunctor` is the restriction of `pointsFunctor` along `opOp`, and
+  -- its values are types of morphisms over `Spec R`. Rewriting does not see through this, so the
+  -- point `y` of `x` is given its type as a morphism, and `h` is chained as a term.
+  let y : (algSpec (.of R)).obj (.op (.of R A)) ⟶ demazureScheme R n μ :=
+    (demazureResolutionIso R n μ).hom.app (.of R A) x
+  have hy : y.left = (demazureSchemeEquiv R A x).val :=
+    demazureResolutionIso_hom_app_left (A := .of R A) x
+  have hcomp := congrArg Over.Hom.left (CommAlgCat.pointsFunctor_map_app_apply
+    (toLatticeChart φ) (.op (.op (.of R A))) y)
+  rw [Over.comp_left, hy] at hcomp
+  exact hcomp.symm.trans <| h.trans <| boundedLatticeSubfunctorIso_hom_app_left (A := .of R A) _
+
 variable (R n μ) in
 /-- **The map from the Demazure resolution to the lattices, as a morphism of schemes.** The morphism
 over `Spec R` from `D_μ` to the chart of lattices of pole order at most the largest part of `μ` that
 sends a chain to its last member. -/
 noncomputable def demazureSchemeToLatticeChart :
     demazureScheme R n μ ⟶ Over.mk (latticeChartToSpec R n (univ.sup μ)) :=
-  (CommAlgCat.algebraPointsFunctor R).preimage <|
-    (demazureResolutionIso R n μ).inv ≫ demazureResolutionToBounded R n μ ≫
-      (boundedLatticeSubfunctorIso R n (univ.sup μ)).hom
+  toLatticeChart (demazureResolutionToBounded R n μ)
 
 variable (R n μ) in
 /-- On functors of points, the morphism to the chart is the map `demazureResolutionToBounded`. -/
@@ -431,8 +473,8 @@ variable (R n μ) in
 theorem demazureResolutionIso_hom_comp_map_demazureSchemeToLatticeChart :
     (demazureResolutionIso R n μ).hom ≫
         (CommAlgCat.algebraPointsFunctor R).map (demazureSchemeToLatticeChart R n μ) =
-      demazureResolutionToBounded R n μ ≫ (boundedLatticeSubfunctorIso R n (univ.sup μ)).hom := by
-  rw [demazureSchemeToLatticeChart, Functor.map_preimage, Iso.hom_inv_id_assoc]
+      demazureResolutionToBounded R n μ ≫ (boundedLatticeSubfunctorIso R n (univ.sup μ)).hom :=
+  demazureResolutionIso_hom_comp_map_toLatticeChart _
 
 /-- **The morphism to the chart on points.** The point of a chain goes to the point of its last
 member. -/
@@ -443,25 +485,124 @@ theorem demazureSchemeEquiv_comp_demazureSchemeToLatticeChart {A : Type u} [Comm
       (standard A⟦X⟧ A⸨X⸩ (Fin n))) :
     (demazureSchemeEquiv R A x).val ≫ (demazureSchemeToLatticeChart R n μ).left =
       (latticeChartEquiv R n (univ.sup μ) A
-        ⟨x.lattice, x.isBounded_lattice fun j ↦ le_sup (mem_univ j)⟩).val := by
-  have h := congrArg Over.Hom.left (ConcreteCategory.congr_hom (NatTrans.congr_app
-    (demazureResolutionIso_hom_comp_map_demazureSchemeToLatticeChart R n μ) (.of R A)) x)
-  have hx : (demazureResolutionToBounded R n μ).app (.of R A) x =
-      ⟨x.lattice, x.isBounded_lattice fun j ↦ le_sup (mem_univ j)⟩ :=
-    Subtype.ext (coe_demazureResolutionToBounded_app_apply (A := .of R A) x)
-  rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
-    ConcreteCategory.comp_apply, hx] at h
-  -- By definition `algebraPointsFunctor` is the restriction of `pointsFunctor` along `opOp`, and
-  -- its values are types of morphisms over `Spec R`. Rewriting does not see through this, so the
-  -- point `y` of `x` is given its type as a morphism, and `h` is chained as a term.
-  let y : (algSpec (.of R)).obj (.op (.of R A)) ⟶ demazureScheme R n μ :=
-    (demazureResolutionIso R n μ).hom.app (.of R A) x
-  have hy : y.left = (demazureSchemeEquiv R A x).val :=
-    demazureResolutionIso_hom_app_left (A := .of R A) x
-  have hcomp := congrArg Over.Hom.left (CommAlgCat.pointsFunctor_map_app_apply
-    (demazureSchemeToLatticeChart R n μ) (.op (.op (.of R A))) y)
-  rw [Over.comp_left, hy] at hcomp
-  exact hcomp.symm.trans <| h.trans <| boundedLatticeSubfunctorIso_hom_app_left (A := .of R A) _
+        ⟨x.lattice, x.isBounded_lattice fun j ↦ le_sup (mem_univ j)⟩).val :=
+  (demazureSchemeEquiv_comp_toLatticeChart _ x).trans <|
+    congrArg (fun Λ ↦ (latticeChartEquiv R n (univ.sup μ) A Λ).val) <|
+      Subtype.ext (coe_demazureResolutionToBounded_app_apply (A := .of R A) x)
+
+variable (R n μ) in
+/-- **The members of the chain, as morphisms of schemes.** The morphism over `Spec R` from `D_μ` to
+the chart of lattices of pole order at most `N` that sends a chain to its `i`-th member, for `N`
+such that `min i (μ j) ≤ N` for all `j`. -/
+noncomputable def demazureSchemeStepToLatticeChart {i N : ℕ} (hN : ∀ j, min i (μ j) ≤ N) :
+    demazureScheme R n μ ⟶ Over.mk (latticeChartToSpec R n N) :=
+  toLatticeChart (demazureResolutionStepToBounded R n μ hN)
+
+variable (R n μ) in
+/-- On functors of points, the morphism of the `i`-th member of the chain is the map
+`demazureResolutionStepToBounded`. -/
+@[reassoc]
+theorem demazureResolutionIso_hom_comp_map_demazureSchemeStepToLatticeChart {i N : ℕ}
+    (hN : ∀ j, min i (μ j) ≤ N) :
+    (demazureResolutionIso R n μ).hom ≫
+        (CommAlgCat.algebraPointsFunctor R).map (demazureSchemeStepToLatticeChart R n μ hN) =
+      demazureResolutionStepToBounded R n μ hN ≫ (boundedLatticeSubfunctorIso R n N).hom :=
+  demazureResolutionIso_hom_comp_map_toLatticeChart _
+
+/-- **The members of the chain on points.** The morphism of the `i`-th member sends the point of a
+chain to the point of its `i`-th member. -/
+@[reassoc (attr := simp)]
+theorem demazureSchemeEquiv_comp_demazureSchemeStepToLatticeChart {i N : ℕ}
+    (hN : ∀ j, min i (μ j) ≤ N) {A : Type u} [CommRing A] [Algebra R A]
+    (x : DemazureSublattice (Ideal.span {(PowerSeries.X : A⟦X⟧)}) μ
+      (standard A⟦X⟧ A⸨X⸩ (Fin n))) :
+    (demazureSchemeEquiv R A x).val ≫ (demazureSchemeStepToLatticeChart R n μ hN).left =
+      (latticeChartEquiv R n N A ⟨x.stepLattice (PowerSeries.X_mem_nonZeroDivisors A) i,
+        x.isBounded_stepLattice i hN⟩).val :=
+  (demazureSchemeEquiv_comp_toLatticeChart _ x).trans <|
+    congrArg (fun Λ ↦ (latticeChartEquiv R n N A Λ).val) <|
+      Subtype.ext (coe_demazureResolutionStepToBounded_app_apply (A := .of R A) x hN)
+
+/-- From the largest part of `μ` on, the members of the chain are its last member. -/
+theorem demazureSchemeStepToLatticeChart_eq_demazureSchemeToLatticeChart {i : ℕ}
+    (hi : ∀ j, μ j ≤ i) :
+    demazureSchemeStepToLatticeChart R n μ (i := i) (N := univ.sup μ)
+        (fun j ↦ (min_le_right _ _).trans (le_sup (mem_univ j))) =
+      demazureSchemeToLatticeChart R n μ := by
+  refine congrArg toLatticeChart (NatTrans.ext (funext fun A ↦ ConcreteCategory.hom_ext _ _
+    fun x ↦ Subtype.ext ?_))
+  rw [coe_demazureResolutionStepToBounded_app_apply, coe_demazureResolutionToBounded_app_apply]
+  exact toSubmodule_injective ((x.toSubmodule_stepLattice _ i).trans (x.step_eq_of_forall_le hi))
+
+/-- The morphisms of the `i`-th member for different bounds of the pole order correspond under the
+closed immersions of the charts. -/
+@[reassoc (attr := simp)]
+theorem demazureSchemeStepToLatticeChart_comp_latticeChartDiagram_map {i N M : ℕ}
+    (hN : ∀ j, min i (μ j) ≤ N) (h : N ≤ M) :
+    demazureSchemeStepToLatticeChart R n μ hN ≫ (latticeChartDiagram R n).map (homOfLE h) =
+      demazureSchemeStepToLatticeChart R n μ fun j ↦ (hN j).trans h := by
+  refine Over.OverMorphism.ext <|
+    Scheme.hom_ext_of_forall_spec_over (demazureScheme R n μ).hom fun A _ _ a ha ↦ ?_
+  obtain ⟨x, hx⟩ := (demazureSchemeEquiv R A).surjective ⟨a, ha⟩
+  obtain rfl : (demazureSchemeEquiv R A x).val = a := congrArg Subtype.val hx
+  rw [Over.comp_left, demazureSchemeEquiv_comp_demazureSchemeStepToLatticeChart_assoc,
+    demazureSchemeEquiv_comp_demazureSchemeStepToLatticeChart]
+  exact latticeChartEquiv_comp_latticeChartDiagram_map h _
+
+/-- **The members of the chain determine a morphism to the Demazure resolution.** If no part of `μ`
+exceeds `N`, two morphisms to `D_μ` over `Spec R` agree when their composites with the morphisms of
+the members `L 1, …, L N` of the chain agree. -/
+theorem demazureScheme_hom_ext (hN : ∀ j, μ j ≤ N) {T : Over (Spec (.of R))}
+    {f g : T ⟶ demazureScheme R n μ}
+    (h : ∀ i : Fin N,
+      f ≫ demazureSchemeStepToLatticeChart R n μ (i := i + 1)
+          (fun j ↦ (min_le_right _ _).trans (hN j)) =
+        g ≫ demazureSchemeStepToLatticeChart R n μ (i := i + 1)
+          (fun j ↦ (min_le_right _ _).trans (hN j))) :
+    f = g := by
+  refine Over.OverMorphism.ext <| Scheme.hom_ext_of_forall_spec_over T.hom fun A _ _ a ha ↦ ?_
+  obtain ⟨x, hx⟩ := (demazureSchemeEquiv R A).surjective ⟨a ≫ f.left, by simp [ha]⟩
+  obtain ⟨y, hy⟩ := (demazureSchemeEquiv R A).surjective ⟨a ≫ g.left, by simp [ha]⟩
+  replace hx : (demazureSchemeEquiv R A x).val = a ≫ f.left := congrArg Subtype.val hx
+  replace hy : (demazureSchemeEquiv R A y).val = a ≫ g.left := congrArg Subtype.val hy
+  have hstep (i : Fin N) : x.step (i + 1) = y.step (i + 1) := by
+    have hi := congrArg (a ≫ ·.left) (h i)
+    simp only [Over.comp_left, ← reassoc_of% hx, ← reassoc_of% hy,
+      demazureSchemeEquiv_comp_demazureSchemeStepToLatticeChart] at hi
+    have hxy := congrArg (fun Λ ↦ Λ.val.toSubmodule)
+      ((latticeChartEquiv R n N A).injective (Subtype.ext hi))
+    simpa only [DemazureSublattice.toSubmodule_stepLattice] using hxy
+  suffices x = y by rw [← hx, ← hy, this]
+  have hlattice (i : ℕ) (hi : i ≤ N) : x.step i = y.step i := by
+    obtain _ | i := i
+    · rw [x.step_zero, y.step_zero]
+    · exact hstep ⟨i, hi⟩
+  refine DemazureSublattice.ext fun i ↦ ?_
+  obtain hi | hi := le_total i N
+  · exact hlattice i hi
+  · rw [x.step_eq_of_forall_le fun j ↦ (hN j).trans hi, ← x.step_eq_of_forall_le hN,
+      y.step_eq_of_forall_le fun j ↦ (hN j).trans hi, ← y.step_eq_of_forall_le hN,
+      hlattice N le_rfl]
+
+variable (R) in
+/-- **The Demazure resolution as a scheme of chains.** If no part of `μ` exceeds `N`, the members
+`L 1, …, L N` of the chain embed the Demazure resolution as a closed subscheme into the product over
+`Spec R` of `N` copies of the chart of lattices of pole order at most `N`. -/
+theorem isClosedImmersion_lift_demazureSchemeStepToLatticeChart (hN : ∀ j, μ j ≤ N) :
+    IsClosedImmersion (Limits.Pi.lift fun i : Fin N ↦
+      demazureSchemeStepToLatticeChart R n μ (i := i + 1) (N := N)
+        fun j ↦ (min_le_right _ _).trans (hN j)).left := by
+  have : Mono (Limits.Pi.lift fun i : Fin N ↦
+      demazureSchemeStepToLatticeChart R n μ (i := i + 1) (N := N)
+        fun j ↦ (min_le_right _ _).trans (hN j)) := by
+    refine ⟨fun f g hfg ↦ demazureScheme_hom_ext hN fun i ↦ ?_⟩
+    simpa using congrArg (· ≫ Limits.Pi.π _ i) hfg
+  have : IsSeparated (∏ᶜ fun _ : Fin N ↦ Over.mk (latticeChartToSpec R n N)).hom :=
+    -- Instance search does not find this for a class of morphisms such as `@IsSeparated`.
+    have := Over.isClosedUnderFiniteProducts @IsSeparated (X := Spec (.of R))
+    (MorphismProperty.overObj @IsSeparated).prop_product fun _ ↦
+      (inferInstance : IsSeparated (latticeChartToSpec R n N))
+  exact Over.Hom.isClosedImmersion_left _
 
 /-- The morphism from the Demazure resolution to the chart of lattices is proper. -/
 instance isProper_demazureSchemeToLatticeChart_left :

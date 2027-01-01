@@ -33,7 +33,9 @@ both directions of this description.
 ## Main results
 
 * `TauCeti.ProjectiveLattice.DemazureSublattice.rankAtStalk_relQuotient_stepLattice`: the quotient
-  of `Λ₀` by the `i`-th lattice of the chain of a point has rank `∑ j, min i (μ j)`.
+  of `Λ₀` by the `i`-th lattice of the chain of a point has rank `∑ j, min i (μ j)`;
+  `TauCeti.ProjectiveLattice.DemazureSublattice.rankAtStalk_relQuotient_stepLattice_succ`: the
+  quotient of the `i`-th lattice by the next one has rank `#{j | i < μ j}`.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.isBounded_stepLattice`: for the standard lattice
   `Λ₀`, the `i`-th lattice of the chain lies between `X ^ N R⟦X⟧^ι` and `X ^ (-N) R⟦X⟧^ι` if
   `min i (μ j) ≤ N` for all `j`.
@@ -56,6 +58,23 @@ namespace TauCeti.ProjectiveLattice.DemazureSublattice
 variable {R : Type*} [CommRing R] {ι : Type*} [Finite ι] {κ : Type*} [Fintype κ] {μ : κ → ℕ}
   {Λ₀ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)}
 
+omit [Finite ι] in
+/-- **The colength of consecutive members of a chain.** For a point of type `μ` for the ideal `(X)`,
+the quotient of the `i`-th member of the chain by the next one has rank `#{j | i < μ j}` over
+`R`. -/
+theorem rankAtStalk_relQuotient_stepLattice_succ
+    (x : DemazureSublattice (Ideal.span {(PowerSeries.X : R⟦X⟧)}) μ Λ₀) (i : ℕ)
+    (𝔭 : PrimeSpectrum R) :
+    rankAtStalk (R := R)
+      (RelQuotient (x.stepLattice (PowerSeries.X_mem_nonZeroDivisors R) i)
+        (x.stepLattice (PowerSeries.X_mem_nonZeroDivisors R) (i + 1))) 𝔭 = #{j | i < μ j} := by
+  have hgr := (PowerSeries.finite_projective_rankAtStalk_subquotient_iff fun v hv ↦
+    x.smul_step_le i (Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) hv)).1
+      (x.finite_projective_rankAtStalk_stepQuotient i)
+  rw [← toSubmodule_stepLattice (PowerSeries.X_mem_nonZeroDivisors R) x,
+    ← toSubmodule_stepLattice (PowerSeries.X_mem_nonZeroDivisors R) x] at hgr
+  exact hgr.2.2 𝔭
+
 /-- **The colength of the members of a chain.** For a point of type `μ` for the ideal `(X)`, the
 quotient of `Λ₀` by the `i`-th member of the chain, a finite projective `R`-module
 (`TauCeti.ProjectiveLattice.finite_projective_relQuotient`), has rank `∑ j, min i (μ j)`. -/
@@ -73,16 +92,9 @@ theorem rankAtStalk_relQuotient_stepLattice
     simp
   | succ i ih =>
     have hle (i : ℕ) : x.stepLattice hX i ≤ Λ₀ :=
-      toSubmodule_le_toSubmodule.1 ((toSubmodule_stepLattice _ x i).trans_le (x.step_le i))
-    have hsucc : x.stepLattice hX (i + 1) ≤ x.stepLattice hX i :=
-      toSubmodule_le_toSubmodule.1 (by simpa using x.step_antitone i.le_succ)
-    have hgr := (PowerSeries.finite_projective_rankAtStalk_subquotient_iff fun v hv ↦
-      x.smul_step_le i (Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) hv)).1
-        (x.finite_projective_rankAtStalk_stepQuotient i)
-    rw [← toSubmodule_stepLattice hX x,
-      ← toSubmodule_stepLattice hX x] at hgr
-    rw [rankAtStalk_relQuotient_eq_add (hle i) hsucc, Pi.add_apply, ih, sum_min_add_one, add_comm]
-    exact congrArg _ (hgr.2.2 𝔭)
+      (x.stepLattice_antitone hX i.zero_le).trans_eq (x.stepLattice_zero hX)
+    rw [rankAtStalk_relQuotient_eq_add (hle i) (x.stepLattice_antitone hX i.le_succ), Pi.add_apply,
+      ih, sum_min_add_one, add_comm, x.rankAtStalk_relQuotient_stepLattice_succ]
 
 section OfLattices
 

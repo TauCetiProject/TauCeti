@@ -38,6 +38,10 @@ vectors is `TauCeti.AffineGrassmannian.wittDemazureResolution`.
 * `TauCeti.AffineGrassmannian.demazureResolutionToLattice R n μ`: the map to the lattice functor.
 * `TauCeti.AffineGrassmannian.demazureResolutionToBounded R n μ`: the map to the lattices of pole
   order at most the largest part of `μ`.
+* `TauCeti.AffineGrassmannian.demazureResolutionStep R n μ i`: the map to the lattice functor that
+  sends a chain to its `i`-th member, and
+  `TauCeti.AffineGrassmannian.demazureResolutionStepToBounded`: the same map to the lattices of
+  bounded pole order.
 * `TauCeti.AffineGrassmannian.demazureResolutionToSchubert R n μ`: the map to `Gr_{≤μ}`.
 
 ## Main results
@@ -205,6 +209,51 @@ variable (R n μ) in
 theorem demazureResolutionToBounded_ι :
     demazureResolutionToBounded R n μ ≫ (boundedLatticeSubfunctor R n (Finset.univ.sup μ)).ι =
       demazureResolutionToLattice R n μ :=
+  Subfunctor.lift_ι _ _
+
+variable (R n μ) in
+/-- The natural map from the Demazure resolution to the functor of lattices that sends a chain to
+its `i`-th member. -/
+noncomputable def demazureResolutionStep (i : ℕ) :
+    demazureResolution R n μ ⟶ latticeFunctor R n where
+  app A := ↾fun x ↦ x.stepLattice (PowerSeries.X_mem_nonZeroDivisors A) i
+  naturality _ _ f := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    -- By definition both functors act on elements by base change along `f`.
+    exact stepLattice_demazureMap f x i
+
+/-- The `i`-th map to the lattice functor sends a point to the `i`-th member of its chain. -/
+@[simp]
+theorem demazureResolutionStep_app_apply (i : ℕ) :
+    dsimp% (demazureResolutionStep R n μ i).app A x =
+      x.stepLattice (PowerSeries.X_mem_nonZeroDivisors A) i :=
+  (rfl)
+
+variable (R n μ) in
+/-- The natural map from the Demazure resolution to the functor of lattices of pole order at most
+`N` that sends a chain to its `i`-th member, for `N` such that `min i (μ j) ≤ N` for all `j`. -/
+noncomputable def demazureResolutionStepToBounded {i N : ℕ} (hN : ∀ j, min i (μ j) ≤ N) :
+    demazureResolution R n μ ⟶ (boundedLatticeSubfunctor R n N).toFunctor :=
+  Subfunctor.lift (demazureResolutionStep R n μ i) <| by
+    rintro A _ ⟨x, rfl⟩
+    rw [demazureResolutionStep_app_apply]
+    exact (mem_boundedLatticeSubfunctor R n).2 (x.isBounded_stepLattice i hN)
+
+/-- The `i`-th map to the bounded lattices sends a point to the `i`-th member of its chain. -/
+@[simp]
+theorem coe_demazureResolutionStepToBounded_app_apply {i N : ℕ} (hN : ∀ j, min i (μ j) ≤ N) :
+    dsimp% ((demazureResolutionStepToBounded R n μ hN).app A x).val =
+      x.stepLattice (PowerSeries.X_mem_nonZeroDivisors A) i :=
+  demazureResolutionStep_app_apply x i
+
+variable (R n μ) in
+/-- The `i`-th map to the bounded lattices, followed by their inclusion into the lattice functor, is
+`demazureResolutionStep`. -/
+@[reassoc (attr := simp)]
+theorem demazureResolutionStepToBounded_ι {i N : ℕ} (hN : ∀ j, min i (μ j) ≤ N) :
+    demazureResolutionStepToBounded R n μ hN ≫ (boundedLatticeSubfunctor R n N).ι =
+      demazureResolutionStep R n μ i :=
   Subfunctor.lift_ι _ _
 
 /-- Over a field `k`, the lattices in `Gr_{≤μ}` are the lattices of the points of the Demazure
