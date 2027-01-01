@@ -168,7 +168,8 @@ variable {hΦ hΦs a χ hz hχ} (L : ArtinianLift hΦ hΦs a χ hz hχ)
 
 /-- The restriction of a lift over all Artinian coefficients to the coefficients of jets of order
 `n`, the algebras whose maximal ideal has `(n + 1)`-st power zero. -/
-def toJetLift (n : ℕ) : JetLift hΦ hΦs a χ hz hχ n :=
+-- Exposed so that the values over coefficients of jets can be compared with those of `L`.
+@[expose] def toJetLift (n : ℕ) : JetLift hΦ hΦs a χ hz hχ n :=
   have := L.isLinear
   ⟨L.val.pullback (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι,
     RelativeEquivariantLift.isLinear_pullback (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι

@@ -47,13 +47,14 @@ over `K[ε]/(ε²)` with the self-extensions given by outer derivations of `Û`,
 central automorphisms and their equivariance for loops, and comparisons of commutators over
 `K[ε, η]/(ε², η²)`. None of these are part of the types here, so the two conjectures assert less
 than the existence of such a refinement. One part of the first-order data for a given lift is
-defined in `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison`: an equivariant comparison
-of the transport along infinitesimal arrows with restriction of scalars along `1 + ε D_f`, for a
-fixed choice of derivations `D_f`. The lifts with such a comparison which is compatible with
-reduction modulo `ε` form the type `TauCeti.CurrentAlgebra.ArtinianOperFirstOrderRefinement`, and
-for them transport along an infinitesimal arrow adds the class of the self-extension given by a
-derivation over the arrow to the class of a first-order deformation. This type does not include the
-inner and central automorphisms of the self-extensions, or the second-order data.
+defined in `TauCeti.CurrentAlgebra.InfinitesimalComparison`: an equivariant comparison of the
+transport along infinitesimal arrows with restriction of scalars along `1 + ε D_f`, for a fixed
+choice of derivations `D_f`. The lifts with such a comparison which is compatible with reduction
+modulo `ε` form the types `TauCeti.CurrentAlgebra.ArtinianOperFirstOrderRefinement` and
+`TauCeti.CurrentAlgebra.JetOperFirstOrderRefinement`, and for them transport along an infinitesimal
+arrow adds the class of the self-extension given by a derivation over the arrow to the class of a
+first-order deformation. These types do not include the inner and central automorphisms of the
+self-extensions, or the second-order data.
 
 ## Main results
 
