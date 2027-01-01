@@ -355,7 +355,9 @@ theorem isCenterFinite_externalProduct_tmul {f : adelicSmoothFunctions I G D}
       (externalProduct I G D I' G' D' (f ⊗ₜ f')) :=
   hf.map₂ hf' (Lie.baseChangeGroupLieAlgebraProdEquiv I G I' G' ℂ)
     (TensorProduct.curry (externalProduct I G D I' G' D').toLinearMap)
-    fun X f f' ↦ lie_externalProduct_tmul X f f'
+    fun X f f' ↦ by
+      simpa only [TensorProduct.curry_apply, AlgHom.toLinearMap_apply] using
+        lie_externalProduct_tmul X f f'
 
 /-- Taking slices along the first factor commutes with right differentiation by the complexified Lie
 algebra of that factor. -/

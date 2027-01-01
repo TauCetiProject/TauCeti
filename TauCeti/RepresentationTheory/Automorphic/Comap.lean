@@ -173,13 +173,12 @@ theorem lie_apply_of_forall_apply_eq_mul (φ : ContMDiffMonoidMorphism I' I ∞ 
       rw [derivedAction_one_tmul_apply, derivedAction_one_tmul_apply, hslice,
         mvfderiv_comp_apply x (hf.comp (φ x) hb) hφ, φ.mfderiv_mulInvariantVectorField,
         mvfderiv_comp_apply (φ x) hf hb, mfderiv_mul_left_mulInvariantVectorField]
-    rw [LinearMap.baseChange_tmul, TensorProduct.tmul_eq_smul_one_tmul z X,
+    rw [LinearMap.baseChange_tmul, ContinuousLinearMap.coe_coe,
+      TensorProduct.tmul_eq_smul_one_tmul z X,
       TensorProduct.tmul_eq_smul_one_tmul z]
-    simp only [map_smul, LinearMap.smul_apply]
-    exact congrArg (z • ·) key
+    simp only [map_smul, LinearMap.smul_apply, Subalgebra.coe_smul, Pi.smul_apply, key]
   | add X Y hX hY =>
-    simp only [map_add, LinearMap.add_apply]
-    exact congrArg₂ (· + ·) hX hY
+    simp only [map_add, LinearMap.add_apply, Subalgebra.coe_add, Pi.add_apply, hX, hY]
 
 /-- Pullback intertwines the actions of the complexified Lie algebras. -/
 theorem comap_derivedAction (X : ℂ ⊗[ℝ] GroupLieAlgebra I' P)
@@ -190,8 +189,8 @@ theorem comap_derivedAction (X : ℂ ⊗[ℝ] GroupLieAlgebra I' P)
   refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
   have h := lie_apply_of_forall_apply_eq_mul φ (f := f) (F := comap φ ψ f) (b := 1) (θ := ψ)
     (fun x t ↦ by simp) X x t
-  rw [one_mul] at h
-  exact ((comap_apply φ ψ _ _).trans h.symm)
+  rw [one_mul, lie_eq_derivedAction, lie_eq_derivedAction] at h
+  exact (comap_apply φ ψ _ _).trans h.symm
 
 /-- Pullback intertwines the actions of the complexified Lie algebras: the form of
 `comap_derivedAction` for the brackets of the Lie modules. -/

@@ -134,6 +134,8 @@ theorem IsAutomorphicForm.externalProduct {f : adelicSmoothFunctions I G D}
       (τ := (adelicSmoothFunctions.rightTranslate (I.prod I') (G × G') (D × D')).comp
         ((MonoidHom.inl (G × G') (D × D')).comp (K.prod K').subtype))
       (TensorProduct.curry (adelicSmoothFunctions.externalProduct I G D I' G' D').toLinearMap)
+      -- The actions of `K × K'` are restrictions of right translation along inclusions and
+      -- projections of subgroups. These evaluate definitionally to translation by `(k, 1)`.
       (fun k v w ↦ (rightTranslate_externalProduct ((k : G × G'), (1 : D × D')) (v ⊗ₜ w)).symm)
       (hf.compactFinite.comp (((MonoidHom.fst G G').comp (K.prod K').subtype).codRestrict K
         fun k ↦ k.property.1))
@@ -165,6 +167,7 @@ theorem IsAutomorphicForm.fstSlice
     refine (hφ.compactFinite.comp j).map
       ((adelicSmoothFunctions.fstSlice I G D I' y).intertwiningMap_of_isIntertwiningMap
         _ _ fun k ψ ↦ ?_)
+    -- By definition `k ∈ K` acts on `ψ` as the translation by `j k = ((k, 1), 1)`.
     exact (rightTranslate_fstSlice ψ y ((k : G), (1 : D))).symm
   centerFinite := isCenterFinite_fstSlice hφ.centerFinite y
   growth := by
@@ -193,6 +196,7 @@ theorem IsAutomorphicForm.sndSlice
     refine (hφ.compactFinite.comp j).map
       ((adelicSmoothFunctions.sndSlice I I' G' D' x).intertwiningMap_of_isIntertwiningMap
         _ _ fun k ψ ↦ ?_)
+    -- By definition `k ∈ K'` acts on `ψ` as the translation by `j k = ((1, k), 1)`.
     exact (rightTranslate_sndSlice ψ x ((k : G'), (1 : D'))).symm
   centerFinite := isCenterFinite_sndSlice hφ.centerFinite x
   growth := by

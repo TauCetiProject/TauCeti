@@ -239,18 +239,19 @@ variable {R L M} {P V W Q : Type*} [LieRing P] [LieAlgebra R P]
   [AddCommGroup Q] [Module R Q] [LieRingModule P Q] [LieModule R P Q]
 
 /-- **The enveloping algebra of a product acts on the values of a bilinear map through the tensor
-product.** If `P ≃ L × M` acts on the values of `B` by the Leibniz rule, then `u ∈ U(P)` acts on
-them as its image in `U(L) ⊗ U(M)` acts on `V ⊗ W`. -/
-theorem representation_tensorProduct_lift (e : P ≃ₗ⁅R⁆ L × M) (B : V →ₗ[R] W →ₗ[R] Q)
+product.** If `P` acts on the values of `B` by the Leibniz rule through a homomorphism
+`e : P → L × M`, for instance the diagonal `L → L × L`, then `u ∈ U(P)` acts on them as its image
+in `U(L) ⊗ U(M)` acts on `V ⊗ W`. -/
+theorem representation_tensorProduct_lift (e : P →ₗ⁅R⁆ L × M) (B : V →ₗ[R] W →ₗ[R] Q)
     (hB : ∀ x v w, ⁅x, B v w⁆ = B ⁅(e x).1, v⁆ w + B v ⁅(e x).2, w⁆)
     (u : _root_.UniversalEnvelopingAlgebra R P) (t : V ⊗[R] W) :
     representation R P Q u (TensorProduct.lift B t) =
       TensorProduct.lift B (Module.endTensorEndAlgHom (R := R) (S := R) (A := R) (M := V) (N := W)
         (Algebra.TensorProduct.map (representation R L V) (representation R M W)
-          (prodEquivTensor R L M (mapEquiv R e u))) t) := by
+          (prodEquivTensor R L M (map R e u))) t) := by
   induction u using induction_ι generalizing t with
   | ι x =>
-    rw [mapEquiv_ι, prodEquivTensor_ι, representation_ι_apply]
+    rw [map_ι, prodEquivTensor_ι, representation_ι_apply]
     induction t using TensorProduct.inductionOn with
     | tmul v w =>
       simp [hB, Module.endTensorEndAlgHom_apply, representation_ι_apply,
@@ -267,9 +268,10 @@ theorem representation_symm_tmul_apply (e : P ≃ₗ⁅R⁆ L × M) (B : V →�
     (v : V) (w : W) :
     representation R P Q ((mapEquiv R e).symm ((prodEquivTensor R L M).symm (a ⊗ₜ b))) (B v w) =
       B (representation R L V a v) (representation R M W b w) := by
-  have h := representation_tensorProduct_lift e B hB
+  have h := representation_tensorProduct_lift e.toLieHom B hB
     ((mapEquiv R e).symm ((prodEquivTensor R L M).symm (a ⊗ₜ b))) (v ⊗ₜ w)
-  rw [AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply] at h
+  rw [← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply, AlgEquiv.apply_symm_apply,
+    AlgEquiv.apply_symm_apply] at h
   simpa [Module.endTensorEndAlgHom_apply, -prodEquivTensor_symm_tmul] using h
 
 end Bilinear

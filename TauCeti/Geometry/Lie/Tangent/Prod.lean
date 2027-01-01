@@ -39,6 +39,15 @@ open scoped Manifold TensorProduct
 
 namespace TauCeti.Lie
 
+/-- Extension of scalars is compatible with a composition that is given on elements. -/
+private theorem baseChange_baseChange_apply {R A L L' L'' : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L'] [LieRing L'']
+    [LieAlgebra R L''] {g : L' →ₗ⁅R⁆ L''} {f : L →ₗ⁅R⁆ L'} {h : L →ₗ[R] L''}
+    (H : ∀ x, g (f x) = h x) (X : A ⊗[R] L) :
+    g.baseChange A (f.baseChange A X) = h.baseChange A X := by
+  rw [← LieHom.comp_apply, ← LieHom.baseChange_comp, ← LieHom.coe_toLinearMap,
+    LieHom.coe_baseChange, show (g.comp f : L →ₗ[R] L'') = h from LinearMap.ext H]
+
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
@@ -143,24 +152,36 @@ section LieEquiv
 variable [LieGroup I (minSmoothness 𝕜 3) G] [LieGroup J (minSmoothness 𝕜 3) K]
   [CompleteSpace E] [CompleteSpace F]
 
+variable (𝕜 I G J K) in
+/-- The identification of tangent spaces at the identity, with values in the product of the two
+Lie algebras. -/
+private def groupLieAlgebraProdLinearEquiv :
+    GroupLieAlgebra (I.prod J) (G × K) ≃ₗ[𝕜] GroupLieAlgebra I G × GroupLieAlgebra J K :=
+  (Manifold.tangentSpaceProdEquiv (I := I) (J := J) (1 : G × K)).toLinearEquiv
+
+omit [LieGroup I (minSmoothness 𝕜 3) G] [LieGroup J (minSmoothness 𝕜 3) K]
+  [CompleteSpace E] [CompleteSpace F] in
+private theorem groupLieAlgebraProdLinearEquiv_apply (X : GroupLieAlgebra (I.prod J) (G × K)) :
+    groupLieAlgebraProdLinearEquiv 𝕜 I G J K X =
+      ((MonoidHom.fst G K).groupLieAlgebraMap (I.prod J) I X,
+        (MonoidHom.snd G K).groupLieAlgebraMap (I.prod J) J X) :=
+  (Manifold.tangentSpaceProdEquiv_apply _ X).trans
+    (MonoidHom.prodMk_groupLieAlgebraMap_fst_groupLieAlgebraMap_snd X).symm
+
 variable (I G J K) in
 /-- **The Lie algebra of a product of two Lie groups is the product of the Lie algebras**, in the
 coordinates given by the differentials of the two projections. This is the binary case of
 `TauCeti.Lie.groupLieAlgebraPiEquiv`, without a family of groups in one universe. -/
 def groupLieAlgebraProdEquiv :
     GroupLieAlgebra (I.prod J) (G × K) ≃ₗ⁅𝕜⁆ GroupLieAlgebra I G × GroupLieAlgebra J K where
-  __ := (Manifold.tangentSpaceProdEquiv (I := I) (J := J) (1 : G × K)).toLinearEquiv
+  __ := groupLieAlgebraProdLinearEquiv 𝕜 I G J K
   map_lie' {X Y} := by
-    have h (Z : GroupLieAlgebra (I.prod J) (G × K)) :
-        Manifold.tangentSpaceProdEquiv (I := I) (J := J) (1 : G × K) Z =
-          ((MonoidHom.fst G K).groupLieAlgebraMap (I.prod J) I Z,
-            (MonoidHom.snd G K).groupLieAlgebraMap (I.prod J) J Z) :=
-      (Manifold.tangentSpaceProdEquiv_apply _ Z).trans
-        (MonoidHom.prodMk_groupLieAlgebraMap_fst_groupLieAlgebraMap_snd Z).symm
-    exact (h ⁅X, Y⁆).trans <| (Prod.ext
-      ((MonoidHom.fst G K).groupLieAlgebraMap_lie contMDiffAt_fst X Y)
-      ((MonoidHom.snd G K).groupLieAlgebraMap_lie contMDiffAt_snd X Y)).trans
-        (congrArg₂ (fun V W : GroupLieAlgebra I G × GroupLieAlgebra J K ↦ ⁅V, W⁆) (h X) (h Y)).symm
+    -- Write the underlying function of the structure as the linear equivalence.
+    change groupLieAlgebraProdLinearEquiv 𝕜 I G J K ⁅X, Y⁆ =
+      ⁅groupLieAlgebraProdLinearEquiv 𝕜 I G J K X, groupLieAlgebraProdLinearEquiv 𝕜 I G J K Y⁆
+    simp only [groupLieAlgebraProdLinearEquiv_apply, LieAlgebra.Prod.bracket_apply,
+      (MonoidHom.fst G K).groupLieAlgebraMap_lie contMDiffAt_fst,
+      (MonoidHom.snd G K).groupLieAlgebraMap_lie contMDiffAt_snd]
 
 /-- The components of the isomorphism are the differentials of the two projections. This is not a
 `simp` lemma, because `simp` identifies the pair of the two projections of `X` with `X`. -/
@@ -168,8 +189,7 @@ theorem groupLieAlgebraProdEquiv_apply (X : GroupLieAlgebra (I.prod J) (G × K))
     groupLieAlgebraProdEquiv I G J K X =
       ((MonoidHom.fst G K).groupLieAlgebraMap (I.prod J) I X,
         (MonoidHom.snd G K).groupLieAlgebraMap (I.prod J) J X) :=
-  (Manifold.tangentSpaceProdEquiv_apply (1 : G × K) X).trans
-    (MonoidHom.prodMk_groupLieAlgebraMap_fst_groupLieAlgebraMap_snd X).symm
+  groupLieAlgebraProdLinearEquiv_apply X
 
 /-- The inverse isomorphism is the sum of the differentials of the two inclusions. -/
 theorem groupLieAlgebraProdEquiv_symm_apply (X : GroupLieAlgebra I G) (Y : GroupLieAlgebra J K) :
@@ -212,10 +232,11 @@ theorem baseChangeGroupLieAlgebraProdEquiv_apply
     baseChangeGroupLieAlgebraProdEquiv I G J K A X =
       (((MonoidHom.fst G K).groupLieAlgebraMap (I.prod J) I).toLinearMap.baseChange A X,
         ((MonoidHom.snd G K).groupLieAlgebraMap (I.prod J) J).toLinearMap.baseChange A X) := by
-  induction X using TensorProduct.inductionOn with
-  | tmul a X => simp [baseChangeGroupLieAlgebraProdEquiv, groupLieAlgebraProdEquiv_apply,
-      -MonoidHom.prodMk_groupLieAlgebraMap_fst_groupLieAlgebraMap_snd]
-  | add X Y hX hY => simp only [map_add, hX, hY, Prod.mk_add_mk]
+  rw [baseChangeGroupLieAlgebraProdEquiv, LieEquiv.trans_apply,
+    LieAlgebra.Prod.baseChangeEquiv_apply, ← LieEquiv.coe_toLieHom, LieEquiv.toLieHom_baseChange]
+  exact Prod.ext
+    (baseChange_baseChange_apply (fun Y ↦ congrArg Prod.fst (groupLieAlgebraProdEquiv_apply Y)) X)
+    (baseChange_baseChange_apply (fun Y ↦ congrArg Prod.snd (groupLieAlgebraProdEquiv_apply Y)) X)
 
 /-- The inverse isomorphism is the sum of the extensions of the differentials of the two
 inclusions. -/
@@ -224,20 +245,11 @@ theorem baseChangeGroupLieAlgebraProdEquiv_symm_apply (X : A ⊗[𝕜] GroupLieA
     (baseChangeGroupLieAlgebraProdEquiv I G J K A).symm (X, Y) =
       ((MonoidHom.inl G K).groupLieAlgebraMap I (I.prod J)).toLinearMap.baseChange A X +
         ((MonoidHom.inr G K).groupLieAlgebraMap J (I.prod J)).toLinearMap.baseChange A Y := by
-  have h₁ : ((groupLieAlgebraProdEquiv I G J K).symm.baseChange A)
-      ((LieHom.inl 𝕜 (GroupLieAlgebra I G) (GroupLieAlgebra J K)).baseChange A X) =
-        ((MonoidHom.inl G K).groupLieAlgebraMap I (I.prod J)).toLinearMap.baseChange A X := by
-    induction X using TensorProduct.inductionOn with
-    | tmul a X => simp
-    | add X X' hX hX' => simp only [map_add, hX, hX']
-  have h₂ : ((groupLieAlgebraProdEquiv I G J K).symm.baseChange A)
-      ((LieHom.inr 𝕜 (GroupLieAlgebra I G) (GroupLieAlgebra J K)).baseChange A Y) =
-        ((MonoidHom.inr G K).groupLieAlgebraMap J (I.prod J)).toLinearMap.baseChange A Y := by
-    induction Y using TensorProduct.inductionOn with
-    | tmul a Y => simp
-    | add Y Y' hY hY' => simp only [map_add, hY, hY']
   rw [baseChangeGroupLieAlgebraProdEquiv, LieEquiv.symm_trans, LieEquiv.trans_apply,
-    LieAlgebra.Prod.baseChangeEquiv_symm_apply, LieEquiv.baseChange_symm, map_add, h₁, h₂]
+    LieAlgebra.Prod.baseChangeEquiv_symm_apply, LieEquiv.baseChange_symm, map_add,
+    ← LieEquiv.coe_toLieHom, LieEquiv.toLieHom_baseChange]
+  exact congrArg₂ (· + ·) (baseChange_baseChange_apply groupLieAlgebraProdEquiv_symm_inl X)
+    (baseChange_baseChange_apply groupLieAlgebraProdEquiv_symm_inr Y)
 
 /-- The inverse isomorphism on `A ⊗ 𝔤` is the extension of the differential of the inclusion of
 `G`. -/

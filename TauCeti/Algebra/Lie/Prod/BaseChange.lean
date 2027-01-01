@@ -51,7 +51,6 @@ theorem toLinearEquiv_baseChangeEquiv :
     (baseChangeEquiv R A L M).toLinearEquiv = TensorProduct.prodRight R A A L M :=
   (rfl)
 
-@[simp]
 theorem baseChangeEquiv_tmul (a : A) (x : L × M) :
     baseChangeEquiv R A L M (a ⊗ₜ[R] x) = (a ⊗ₜ[R] x.1, a ⊗ₜ[R] x.2) :=
   (rfl)
