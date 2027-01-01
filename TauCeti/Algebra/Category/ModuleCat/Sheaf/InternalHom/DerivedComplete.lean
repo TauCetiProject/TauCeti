@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.KFlat
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Acyclic
 public import TauCeti.Algebra.Homology.DerivedCategory.InternalHom.Adjunction
 public import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Linear
@@ -76,14 +76,9 @@ theorem _root_.CategoryTheory.Sheaf.isZero_telescope_derivedInternalHom
   let P := ObjectProperty.ofObj
     (_root_.SheafOfModules.freeYonedaFunctor (ringCatSheaf R)).obj
   have hP : P.IsSeparating := _root_.SheafOfModules.isSeparating_freeYonedaFunctor _
-  have hPacyclic (M : 𝒜) (hM : P M) (X : CochainComplex 𝒜 ℤ) (hX : X.Acyclic) :
-      (((tensorRight M).mapHomologicalComplex _).obj X).Acyclic := by
-    have : PreservesFiniteLimits (tensorLeft M) := by
-      obtain ⟨V⟩ := hM
-      exact _root_.SheafOfModules.preservesFiniteLimits_tensorLeft_freeYonedaFunctor_obj V
-    exact hX.mapHomologicalComplex_tensorRight M
-  let adj := derivedTensorInternalHomAdj (C := 𝒜) hP hPacyclic (derivedTensor 𝒜)
-    (derivedTensorCounit 𝒜) K
+  let adj := derivedTensorInternalHomAdj (C := 𝒜) hP
+    (_root_.SheafOfModules.acyclic_tensorRight_of_ofObj_freeYonedaFunctor_obj R)
+    (derivedTensor 𝒜) (derivedTensorCounit 𝒜) K
   have : PreservesLimitsOfSize.{0, 0} H := adj.rightAdjoint_preservesLimits
   have : H.Additive := adj.right_adjoint_additive
   have : H.Linear S := adj.right_adjoint_linear _

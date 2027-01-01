@@ -598,6 +598,18 @@ theorem stalkEquiv_stalkMap_map (z : zeroLocus K)
         (stalkIdeal_le_comap_stalkPrecomp hf h z.val) (stalkEquiv J ((map hf h).base z) s) :=
   stalkEquiv_stalkMap_mapMk hf h (mapPresheafHom hf h) (mapPresheafHom_app hf h) z s
 
+/-- For the ambient identity, pullback of classes of germs `𝒪_{X,x} ⧸ J_x → 𝒪_{X,x} ⧸ K_x` is the
+factor map. -/
+theorem quotientMap_stalkPrecomp_id
+    {J K : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))} (h : J ≤ K) (x : X) :
+    Ideal.quotientMap _ (stalkPrecomp I X id contMDiff_id x)
+        (stalkIdeal_le_comap_stalkPrecomp contMDiff_id (map_precompTop_id_le h) x) =
+      Ideal.Quotient.factor ((holomorphicStructureSheaf I X).presheaf.stalkIdeal_mono h x) := by
+  apply Ideal.Quotient.ringHom_ext
+  ext g
+  simp only [RingHom.comp_apply, Ideal.quotientMap_mk, id_eq, Ideal.Quotient.factor_mk,
+    stalkPrecomp_id, RingHom.id_apply]
+
 /-- For the ambient identity, pullback on quotient stalks is the factor map. -/
 theorem stalkEquiv_stalkMap_map_id
     {J K : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))}
@@ -606,16 +618,9 @@ theorem stalkEquiv_stalkMap_map_id
       ((map contMDiff_id (map_precompTop_id_le h)).base z)) :
     stalkEquiv K z (((map contMDiff_id (map_precompTop_id_le h)).stalkMap z).hom s) =
       Ideal.Quotient.factor ((holomorphicStructureSheaf I X).presheaf.stalkIdeal_mono h z.val)
-        (stalkEquiv J (Set.inclusion (zeroLocus_anti_mono h) z) s) := by
-  refine (stalkEquiv_stalkMap_map contMDiff_id (map_precompTop_id_le h) z s).trans ?_
-  have he : Ideal.quotientMap _ (stalkPrecomp I X id contMDiff_id z.val)
-      (stalkIdeal_le_comap_stalkPrecomp contMDiff_id (map_precompTop_id_le h) z.val) =
-      Ideal.Quotient.factor ((holomorphicStructureSheaf I X).presheaf.stalkIdeal_mono h z.val) := by
-    apply Ideal.Quotient.ringHom_ext
-    ext g
-    simp only [RingHom.comp_apply, Ideal.quotientMap_mk, id_eq, Ideal.Quotient.factor_mk,
-      stalkPrecomp_id, RingHom.id_apply]
-  exact DFunLike.congr_fun he (stalkEquiv J (Set.inclusion (zeroLocus_anti_mono h) z) s)
+        (stalkEquiv J (Set.inclusion (zeroLocus_anti_mono h) z) s) :=
+  (stalkEquiv_stalkMap_map contMDiff_id (map_precompTop_id_le h) z s).trans
+    (DFunLike.congr_fun (quotientMap_stalkPrecomp_id h z.val) _)
 
 /-- On sections, the morphism induced by `f` sends the class of a holomorphic function `g` on `U`
 to the class of `g ∘ f`. -/
