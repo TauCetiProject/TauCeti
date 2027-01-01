@@ -471,7 +471,7 @@ theorem coe_primitiveTwist_primitiveTwist_inv [NeZero M] (f : Newform N k)
 /-- Twisting both newforms by the same character preserves and reflects equality
 of their underlying functions, even across levels. -/
 @[simp]
-theorem coe_primitiveTwist_eq_iff [NeZero M] (f : Newform N k) (g : Newform M k)
+theorem coe_primitiveTwist_inj [NeZero M] (f : Newform N k) (g : Newform M k)
     {L : ℕ} [NeZero L] (ψ : DirichletCharacter ℂ L) :
     ⇑(f.primitiveTwist ψ).toCuspForm = ⇑(g.primitiveTwist ψ).toCuspForm ↔
       ⇑f.toCuspForm = ⇑g.toCuspForm := by

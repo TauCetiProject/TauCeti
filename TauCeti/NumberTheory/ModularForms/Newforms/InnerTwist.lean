@@ -161,7 +161,7 @@ theorem coe_primitiveTwist_eq_iff_div_mem_innerTwists (f : Newform N k)
     (ψ φ : PrimitiveDirichletCharacter) :
     ⇑(f.primitiveTwist ψ.character).toCuspForm = ⇑(f.primitiveTwist φ.character).toCuspForm ↔
       SemidirectProduct.mk (ψ / φ) 1 ∈ f.innerTwists := by
-  rw [mk_one_mem_innerTwists_iff, ← coe_primitiveTwist_eq_iff _ f φ.character,
+  rw [mk_one_mem_innerTwists_iff, ← coe_primitiveTwist_inj _ f φ.character,
     coe_primitiveTwist_primitiveTwist_character, div_mul_cancel]
 
 /-- **Self-twists are quadratic**: an inner twist `(ψ, id)` of `f` has `ψ² = 1`. -/

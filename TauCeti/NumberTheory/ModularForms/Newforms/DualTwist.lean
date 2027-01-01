@@ -40,7 +40,8 @@ on the upper half-plane since the primitive twist has its own level. -/
 def IsSelfDualUpToTwist (f : Newform N k) (ψ : PrimitiveDirichletCharacter) : Prop :=
   ⇑(f.primitiveTwist ψ.character).toCuspForm = ⇑f.conj.toCuspForm
 
-/-- The primitive twist by `ψ` realizes the contragredient. -/
+/-- `f` is self-dual up to the twist by `ψ` if and only if its primitive twist by `ψ` and
+the conjugate newform agree as functions on the upper half-plane. -/
 theorem isSelfDualUpToTwist_iff (f : Newform N k) (ψ : PrimitiveDirichletCharacter) :
     f.IsSelfDualUpToTwist ψ ↔
       ⇑(f.primitiveTwist ψ.character).toCuspForm = ⇑f.conj.toCuspForm :=
@@ -97,7 +98,7 @@ theorem isSelfDualUpToTwist_iff_mul_mem_innerTwists (f : Newform N k)
 
 /-- Every newform is self-dual up to the primitive inverse nebentypus. -/
 @[simp]
-theorem isSelfDualUpToTwist_of_inv_dirichletLift (f : Newform N k) :
+theorem isSelfDualUpToTwist_inv_of_dirichletLift (f : Newform N k) :
     f.IsSelfDualUpToTwist (PrimitiveDirichletCharacter.of f.dirichletLift)⁻¹ := by
   rw [← PrimitiveDirichletCharacter.of_inv, isSelfDualUpToTwist_iff,
     coe_primitiveTwist_character_of,
@@ -107,7 +108,7 @@ theorem isSelfDualUpToTwist_of_inv_dirichletLift (f : Newform N k) :
 has no nontrivial quadratic self-twist. -/
 theorem existsUnique_isSelfDualUpToTwist_iff (f : Newform N k) :
     (∃! ψ, f.IsSelfDualUpToTwist ψ) ↔ ¬ f.HasQuadraticSelfTwist := by
-  have h₀ := f.isSelfDualUpToTwist_of_inv_dirichletLift
+  have h₀ := f.isSelfDualUpToTwist_inv_of_dirichletLift
   constructor
   · intro hu h
     obtain ⟨L, hL, χ, hχ⟩ := f.hasQuadraticSelfTwist_iff.mp h
