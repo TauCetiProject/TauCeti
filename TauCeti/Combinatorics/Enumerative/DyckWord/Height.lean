@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.DyckWord
-public import Mathlib.Order.Interval.Set.Defs
 
 /-!
 # Heights and level chords of Dyck words
@@ -30,7 +29,10 @@ semilength are not contained in each other.
 
 ## Main results
 
-* `TauCeti.IsDyckHeight.exists_isLevelChord_of_down`: every step down is matched by a step up.
+* `TauCeti.IsDyckHeight.exists_isLevelChord_of_down`: in a prefix of a Dyck word, every step down is
+  matched by a step up.
+* `DyckWord.getElem_eq_U_iff` and `DyckWord.getElem_eq_D_iff`: the letters `U` are the steps up, and
+  the letters `D` are the steps down.
 * `DyckWord.exists_height_eq_iff`: the height functions of Dyck words.
 * `DyckWord.eq_of_isLevelChord_imp`: a Dyck word whose chords are chords of `p` is equal to `p`.
 -/
@@ -106,7 +108,8 @@ namespace IsDyckHeight
 theorem mono (hh : IsDyckHeight h d) (hk : k ≤ d) : IsDyckHeight h k :=
   ⟨hh.zero, fun l hl ↦ hh.step l (hl.trans_le hk)⟩
 
-/-- After `k` steps the height is at most `k`, and it has the same parity. -/
+/-- After `k` steps the height in a prefix of a Dyck word is at most `k`, and it has the same
+parity. -/
 theorem exists_two_mul_add_eq (hh : IsDyckHeight h d) (hk : k ≤ d) : ∃ v, 2 * v + h k = k := by
   induction k with
   | zero => exact ⟨0, by simp [hh.zero]⟩
@@ -116,7 +119,7 @@ theorem exists_two_mul_add_eq (hh : IsDyckHeight h d) (hk : k ≤ d) : ∃ v, 2 
     · exact ⟨v, by omega⟩
     · exact ⟨v + 1, by omega⟩
 
-/-- The ends of a chord are an even distance apart. -/
+/-- In a prefix of a Dyck word, the ends of a chord are an even distance apart. -/
 theorem even_sub (hh : IsDyckHeight h d) (hij : IsLevelChord h i j) (hj : j ≤ d) :
     Even (j - i) := by
   obtain ⟨v, hv⟩ := hh.exists_two_mul_add_eq hj
@@ -125,8 +128,9 @@ theorem even_sub (hh : IsDyckHeight h d) (hij : IsLevelChord h i j) (hj : j ≤ 
   have := hij.le
   exact ⟨v - w, by omega⟩
 
-/-- **The step up matching a step down.** If the step from `d` to `d + 1` goes down, there is a
-step from `i` to `i + 1` which goes up, such that `(i, d + 1)` and `(i + 1, d)` are chords. -/
+/-- **The step up matching a step down.** Let `h 0, …, h d` be the heights of a prefix of a Dyck
+word. If the step from `d` to `d + 1` goes down, there is a step from `i` to `i + 1` which goes up,
+such that `(i, d + 1)` and `(i + 1, d)` are chords. -/
 theorem exists_isLevelChord_of_down (hh : IsDyckHeight h d) (hd : h d = h (d + 1) + 1) :
     ∃ i < d, IsLevelChord h i (d + 1) ∧ IsLevelChord h (i + 1) d := by
   -- The last place before `d` whose height is at most that of `d + 1`.
@@ -146,9 +150,9 @@ theorem exists_isLevelChord_of_down (hh : IsDyckHeight h d) (hd : h d = h (d + 1
   · have := hlt l (Nat.lt_of_succ_le hl.1) hl.2
     omega
 
-/-- **The chord after a step up.** If the step from `i` to `i + 1` goes up, and the walk ends at
-most as high as it was at `i`, then it comes back to the height of `i`: there is a chord from `i` to
-a place `j > i`. -/
+/-- **The chord after a step up.** Let `h 0, …, h d` be the heights of a prefix of a Dyck word. If
+the step from `i` to `i + 1` goes up, and `h d` is at most `h i`, then the walk comes back to the
+height of `i`: there is a chord from `i` to a place `j > i`. -/
 theorem exists_isLevelChord_of_up (hh : IsDyckHeight h d) (hi : i < d) (hd : h d ≤ h i)
     (hup : h (i + 1) = h i + 1) : ∃ j, i < j ∧ j ≤ d ∧ IsLevelChord h i j := by
   -- The first place after `i` whose height is at most that of `i`.
@@ -218,6 +222,20 @@ theorem height_length (p : DyckWord) : p.height p.toList.length = 0 :=
 theorem zero_height (k : ℕ) : (0 : DyckWord).height k = 0 :=
   height_eq_zero (by simp)
 
+/-- The letter of a Dyck word at the place `k` is `U` exactly when the height goes up by one. -/
+theorem getElem_eq_U_iff (hk : k < p.toList.length) :
+    p.toList[k] = U ↔ p.height (k + 1) = p.height k + 1 := by
+  zify
+  rw [natCast_height, natCast_height, take_succ_eq_append_getElem hk]
+  cases p.toList[k] <;> simp <;> omega
+
+/-- The letter of a Dyck word at the place `k` is `D` exactly when the height goes down by one. -/
+theorem getElem_eq_D_iff (hk : k < p.toList.length) :
+    p.toList[k] = D ↔ p.height k = p.height (k + 1) + 1 := by
+  zify
+  rw [natCast_height, natCast_height, take_succ_eq_append_getElem hk]
+  cases p.toList[k] <;> simp <;> omega
+
 /-- **The height functions of Dyck words** of semilength `n` are the walks with steps `1` and `-1`
 from `0` to `0` in `2 * n` steps which stay nonnegative. -/
 theorem exists_height_eq_iff {h : ℕ → ℕ} :
@@ -245,10 +263,9 @@ theorem eq_of_height_eq (hp : p.semilength = n) (hq : q.semilength = n)
   refine DyckWord.ext (List.ext_getElem hlen fun k hk hk' ↦ ?_)
   have h₁ := h k (by rw [← hp, two_mul_semilength_eq_length]; omega)
   have h₂ := h (k + 1) (by rw [← hp, two_mul_semilength_eq_length]; omega)
-  zify at h₁ h₂
-  rw [natCast_height, natCast_height] at h₁ h₂
-  rw [take_succ_eq_append_getElem hk, take_succ_eq_append_getElem hk'] at h₂
-  cases hp : p.toList[k] <;> cases hq : q.toList[k] <;> simp [hp, hq] at h₂ ⊢ <;> omega
+  obtain hU | hD := dichotomy p.toList[k]
+  · rw [hU, eq_comm, getElem_eq_U_iff, ← h₁, ← h₂, ← getElem_eq_U_iff hk, hU]
+  · rw [hD, eq_comm, getElem_eq_D_iff, ← h₁, ← h₂, ← getElem_eq_D_iff hk, hD]
 
 /-- **A Dyck word is determined by its chords.** If every level chord of `q` is a level chord of
 `p`, for two Dyck words of the same semilength, then `p = q`. -/

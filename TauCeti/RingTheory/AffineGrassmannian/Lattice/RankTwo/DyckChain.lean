@@ -35,8 +35,9 @@ chord of `h`.
 
 * `TauCeti.ProjectiveLattice.isDyckChain_succ_iff_of_up` and
   `TauCeti.ProjectiveLattice.exists_isDyckChain_succ_iff_of_down`: if `h` goes up in the last step,
-  the last lattice is an arbitrary neighbour of the one before it; if `h` goes down, it is
-  determined by the rest of the chain.
+  the last lattice is an arbitrary neighbour of the one before it; if `h` goes down in the last step
+  and is the height function of a prefix of a Dyck word, the last lattice is determined by the rest
+  of the chain.
 * `TauCeti.ProjectiveLattice.exists_isDyckChain`: every chain of neighbours is a Dyck chain.
 * `TauCeti.ProjectiveLattice.exists_dyckWord_isDyckChain`: closed chains come from Dyck words.
 * `TauCeti.ProjectiveLattice.exists_isDyckChain_forall_isLevelChord`: free chains.
@@ -116,9 +117,10 @@ theorem isDyckChain_succ_iff_of_up {Λ : Fin (d + 1 + 1) → ProjectiveLattice B
         (Fin.ne_of_val_ne (hij.le.trans_lt j.castSucc_lt_last).ne)
       exact hΛ.eq_smul i j hij
 
-/-- **Steps down.** If `h` goes down in the last step, the last lattice of a Dyck chain of shape `h`
-is determined by the other lattices: it is a multiple of an earlier lattice `Λ_i`, where `h` has a
-level chord from `i` to the end. -/
+/-- **Steps down.** Let `h 0, …, h (d + 1)` be the heights of a prefix of a Dyck word. If `h` goes
+down in the last step, the last lattice of a Dyck chain of shape `h` is determined by the other
+lattices: it is a multiple of an earlier lattice `Λ_i`, where `h` has a level chord from `i` to the
+end. -/
 theorem exists_isDyckChain_succ_iff_of_down (hh : IsDyckHeight h (d + 1))
     (hd : h d = h (d + 1) + 1) : ∃ i : Fin d, IsLevelChord h i (d + 1) ∧
       ∀ Λ : Fin (d + 1 + 1) → ProjectiveLattice B K (Fin 2 → K),
@@ -189,14 +191,13 @@ private theorem isLevelChord_of_snoc {Λ : Fin (d + 1) → ProjectiveLattice B K
     rw [Fin.snoc_castSucc, Fin.snoc_castSucc] at e
     exact hfree i j hij he e
 
-/-- **Free chains.** Suppose that every lattice has infinitely many neighbours. Then for every
+/-- **Free chains.** Suppose that the lattice `Λ₀` has infinitely many neighbours. Then for every
 function `h` with `h 0 = 0` and steps `1` and `-1`, there is a Dyck chain of shape `h`, starting at
-a given lattice, which satisfies the equation `Λ_j = ξ^((j - i)/2) Λ_i` for `i ≤ j` with `j - i`
-even only if `(i, j)` is a level chord of `h`. -/
-theorem exists_isDyckChain_forall_isLevelChord
-    (hinf : ∀ Λ : ProjectiveLattice B K (Fin 2 → K),
-      {Λ' | HasRelativePosition hξ (Pi.single 0 1) Λ Λ'}.Infinite)
-    (hh : IsDyckHeight h d) (Λ₀ : ProjectiveLattice B K (Fin 2 → K)) :
+`Λ₀`, which satisfies the equation `Λ_j = ξ^((j - i)/2) Λ_i` for `i ≤ j` with `j - i` even only if
+`(i, j)` is a level chord of `h`. -/
+theorem exists_isDyckChain_forall_isLevelChord {Λ₀ : ProjectiveLattice B K (Fin 2 → K)}
+    (hinf : {Λ' | HasRelativePosition hξ (Pi.single 0 1) Λ₀ Λ'}.Infinite)
+    (hh : IsDyckHeight h d) :
     ∃ Λ : Fin (d + 1) → ProjectiveLattice B K (Fin 2 → K), Λ 0 = Λ₀ ∧ IsDyckChain hξ h Λ ∧
       ∀ i j : Fin (d + 1), i ≤ j → Even (j - i : ℕ) →
         Λ j = GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((j - i : ℕ) / 2 : ℕ) : ℤ)) • Λ i →
@@ -210,8 +211,14 @@ theorem exists_isDyckChain_forall_isLevelChord
     have h0' M : (Fin.snoc Λ M : Fin (d + 1 + 1) → _) 0 = Λ₀ := by
       rw [← Fin.castSucc_zero, Fin.snoc_castSucc, h0]
     obtain hd | hd := hh.step d d.lt_succ_self
-    · -- Infinitely many lattices are allowed, and finitely many of them are not free.
-      obtain ⟨M, hM, hM'⟩ := (hinf (Λ (Fin.last d))).exists_notMem_finite (Set.finite_range
+    · -- Successive lattices are translates, so each of them has infinitely many neighbours.
+      have hinf' (i : Fin (d + 1)) :
+          {Λ' | HasRelativePosition hξ (Pi.single 0 1) (Λ i) Λ'}.Infinite := by
+        induction i using Fin.induction with
+        | zero => rwa [h0]
+        | succ i ih => exact (hΛ.step i).infinite_setOf_iff.1 ih
+      -- Infinitely many lattices are allowed, and finitely many of them are not free.
+      obtain ⟨M, hM, hM'⟩ := (hinf' (Fin.last d)).exists_notMem_finite (Set.finite_range
         fun i : Fin (d + 1) ↦ GeneralLinearGroup.scalar (Fin 2)
           (hξ.unit ^ (((d + 1 - i : ℕ) / 2 : ℕ) : ℤ)) • Λ i)
       refine ⟨Fin.snoc Λ M, h0' M, (isDyckChain_succ_iff_of_up hd).2 ⟨?_, ?_⟩,

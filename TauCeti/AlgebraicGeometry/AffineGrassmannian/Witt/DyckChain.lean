@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
-public import Mathlib.CategoryTheory.Subfunctor.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.BoundedChain
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RankTwo.DyckChain
 import TauCeti.RingTheory.WittVector.FractionRing
-import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Quotient
 
 /-!
@@ -25,26 +22,27 @@ point of the affine Grassmannian of `PGL₂`.
 
 For `h : ℕ → ℕ`, we define the locus of Dyck chains of shape `h`, by the equations
 `Λ_j = p ^ ((j - i)/2) Λ_i` for the level chords `(i, j)` of `h`. We show that the zero fibre is the
-union, on points over perfect fields, of these loci for the height functions of the Dyck words of
+union, on points over perfect domains, of these loci for the height functions of the Dyck words of
 semilength `n`. Each of them is closed, and if `p` is not a unit in `k` they are not contained in
 each other. So then there are `catalan n` of them: one for `n = 0` and `n = 1`, and two for
 `n = 2`. Neither the loci nor their number depends on a ring of coefficients for sheaves.
 
 ## Main definitions
 
-* `TauCeti.AffineGrassmannian.wittMinusculeChains`: the chains of minuscule steps which begin with
-  the standard lattice.
-* `TauCeti.AffineGrassmannian.wittMinusculeZeroFiber`: the zero fibre.
 * `TauCeti.AffineGrassmannian.wittDyckChains`: the locus of Dyck chains of a given shape.
+
+The chains of minuscule steps `TauCeti.AffineGrassmannian.wittMinusculeChains` and the zero fibre
+`TauCeti.AffineGrassmannian.wittMinusculeZeroFiber` are defined with the bounded chains. After
+removing the first lattice, which is the standard one, the chains of minuscule steps are the points
+of `TauCeti.AffineGrassmannian.wittBoundedConvolutionGrassmannian` for the bounds `(1, 0)`.
 
 ## Main results
 
 * `TauCeti.AffineGrassmannian.mem_wittDyckChains`: the equations of the locus of Dyck chains.
 * `TauCeti.AffineGrassmannian.wittMinusculeZeroFiber_obj_eq_iUnion`: the decomposition of the zero
   fibre.
-* `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittDyckChains_iff` and
-  `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittMinusculeZeroFiber_iff`: the loci are closed
-  in the product of affine Grassmannians.
+* `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittDyckChains_iff`: the loci of Dyck chains are
+  closed in the product of affine Grassmannians.
 * `TauCeti.AffineGrassmannian.wittDyckChains_height_le_iff`: the loci of different Dyck words are
   not contained in each other.
 * `TauCeti.AffineGrassmannian.card_range_wittDyckChains_height`: their number is `catalan n`.
@@ -78,21 +76,6 @@ local notation "Lat(" A ")" => ProjectiveLattice (WittVector p A)
 
 /-! ### The loci -/
 
-variable (p k d) in
-/-- **The chains of `d` minuscule steps** in the Witt vector affine Grassmannian of `GL₂`: the
-chains `Λ₀, …, Λ_d` of lattices such that `Λ₀` is the standard lattice, and `Λ_i` and `Λ_{i+1}` are
-in relative position `(1, 0)` at every perfect field point. They are the points of the `d`-step
-minuscule convolution Grassmannian. The position `(1, 0)` is minimal, so that it is enough to bound
-the steps by it. -/
-noncomputable def wittMinusculeChains : Subfunctor (FunctorToTypes.pi fun _ : Fin (d + 1) ↦
-    perfectAlgebraWittLatticeFunctor.{u, w} p 2 k) :=
-  { obj S := {Λ | Λ 0 = standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin 2)}
-    map {S T} f Λ hΛ := by
-      rw [Set.mem_preimage, Set.mem_ofPred_eq, FunctorToTypes.pi_map_apply, hΛ,
-        perfectAlgebraWittLatticeFunctor_map_apply]
-      exact awayNatCastBaseChange_standard _ } ⊓
-    wittBoundedChains k fun _ : Fin d ↦ Pi.single 0 1
-
 variable (p k h d) in
 /-- **The Dyck chains of shape `h`** in the Witt vector affine Grassmannian of `GL₂`: the chains
 `Λ₀, …, Λ_d` of minuscule steps, beginning with the standard lattice, such that `Λ_i` and `Λ_j` are
@@ -109,30 +92,8 @@ noncomputable def wittDyckChains : Subfunctor (FunctorToTypes.pi fun _ : Fin (d 
       (((x.val.2 - x.val.1 : ℕ) / 2 : ℕ) : ℤ))
     (fun x ↦ FunctorToTypes.pi.π _ x.val.1) fun x ↦ FunctorToTypes.pi.π _ x.val.2
 
-variable (p k n) in
-/-- **The zero fibre of the minuscule convolution map** of `2 n` steps, for the Witt vector affine
-Grassmannian of `GL₂`: the chains `Λ₀, …, Λ_{2n}` of minuscule steps, beginning with the standard
-lattice, such that `Λ₀` and `Λ_{2n}` are in relative position `(n, n)`. By
-`TauCeti.AffineGrassmannian.mem_wittMinusculeZeroFiber` the last condition is the equation
-`Λ_{2n} = p ^ n Λ₀`. In the affine Grassmannian of `PGL₂`, it says that `Λ_{2n}` is the base
-point. -/
-noncomputable def wittMinusculeZeroFiber : Subfunctor (FunctorToTypes.pi fun _ : Fin (2 * n + 1) ↦
-    perfectAlgebraWittLatticeFunctor.{u, w} p 2 k) :=
-  wittMinusculeChains p k (2 * n) ⊓ wittRelativePositionLELocus (fun (_ : Unit) _ ↦ (n : ℤ))
-    (fun _ ↦ FunctorToTypes.pi.π _ 0) fun _ ↦ FunctorToTypes.pi.π _ (Fin.last _)
-
 variable {Λ : Fin (d + 1) → ProjectiveLattice (WittVector p S.obj)
   (Localization.Away (p : WittVector p S.obj)) (Fin 2 → Localization.Away (p : WittVector p S.obj))}
-
-/-- The chains of minuscule steps are those with steps of type `(1, 0)` which begin with the
-standard lattice. -/
-@[simp↓]
-theorem mem_wittMinusculeChains : Λ ∈ (wittMinusculeChains p k d).obj S ↔
-    Λ 0 = standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin 2) ∧
-      ∀ i : Fin d, HasWittRelativePosition (Pi.single 0 1) (Λ i.castSucc) (Λ i.succ) :=
-  -- By definition, membership in the intersection of two subfunctors is the conjunction.
-  and_congr_right fun _ ↦ mem_wittBoundedChains.trans <| forall_congr' fun _ ↦
-    hasWittRelativePositionLE_iff_of_forall_eq_or_eq (m := 0) (by simp [Fin.forall_fin_two])
 
 /-- **Equations for the Dyck chains.** A chain `Λ₀, …, Λ_d` over a perfect algebra is a Dyck chain
 of shape `h` exactly when `Λ₀` is the standard lattice, `Λ_i` and `Λ_{i+1}` are in relative position
@@ -184,28 +145,9 @@ theorem mem_wittDyckChains_field_iff {K : Type w} [Field K] [Algebra k K]
     ⟨fun H ↦ ⟨fun i ↦ hasWittRelativePosition_iff_hasRelativePosition.1 (H.1 i), H.2⟩,
       fun H ↦ ⟨fun i ↦ hasWittRelativePosition_iff_hasRelativePosition.2 (H.step i), H.eq_smul⟩⟩)
 
-/-- The zero fibre consists of the chains with steps of type `(1, 0)` from the standard lattice
-`Λ₀` to `p ^ n Λ₀`. -/
-@[simp↓]
-theorem mem_wittMinusculeZeroFiber {Λ : Fin (2 * n + 1) → Lat(S.obj)} :
-    Λ ∈ (wittMinusculeZeroFiber p k n).obj S ↔
-      Λ 0 = standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin 2) ∧
-        (∀ i : Fin (2 * n), HasWittRelativePosition (Pi.single 0 1) (Λ i.castSucc) (Λ i.succ)) ∧
-        Λ (Fin.last _) = GeneralLinearGroup.scalar (Fin 2) ((IsLocalization.Away.algebraMap_isUnit
-          (S := Localization.Away (p : 𝕎 S.obj)) (p : 𝕎 S.obj)).unit ^ (n : ℤ)) • Λ 0 := by
-  have := S.property.perfectRing
-  exact (and_congr mem_wittMinusculeChains (mem_wittRelativePositionLELocus.trans
-    ((forall_const Unit).trans
-      (hasWittRelativePositionLE_const_iff S.property.natCast_eq_zero _)))).trans and_assoc
-
 /-- The Dyck chains of every shape are chains of minuscule steps. -/
 theorem wittDyckChains_le_wittMinusculeChains :
     wittDyckChains.{w} p k h d ≤ wittMinusculeChains p k d :=
-  inf_le_left
-
-/-- The zero fibre consists of chains of minuscule steps. -/
-theorem wittMinusculeZeroFiber_le_wittMinusculeChains :
-    wittMinusculeZeroFiber.{w} p k n ≤ wittMinusculeChains p k (2 * n) :=
   inf_le_left
 
 /-- The Dyck chains for the height function of a Dyck word of semilength `n` are contained in the
@@ -219,35 +161,6 @@ theorem wittDyckChains_height_le {q : DyckWord} (hq : q.semilength = n) :
     fun l _ ↦ hq'.zero.trans_le (Nat.zero_le _)⟩).trans (by simp)⟩
   exact hq'.zero.trans (q.height_eq_zero (by simp [hq])).symm
 
-/-- **Decomposition of the zero fibre.** Over a perfect field, the points of the zero fibre of the
-minuscule convolution map of `2 n` steps are the union of the Dyck chains for the Dyck words of
-semilength `n`. -/
-theorem wittMinusculeZeroFiber_obj_eq_iUnion (hS : IsField S.obj) :
-    (wittMinusculeZeroFiber p k n).obj S =
-      ⋃ q : {q : DyckWord // q.semilength = n},
-        (wittDyckChains p k q.val.height (2 * n)).obj S := by
-  refine Set.Subset.antisymm (fun Λ hΛ ↦ ?_)
-    (Set.iUnion_subset fun q ↦ wittDyckChains_height_le q.property S)
-  obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hS
-  obtain ⟨h0, hstep, hl⟩ := mem_wittMinusculeZeroFiber.1 hΛ
-  obtain ⟨q, hq, hΛ⟩ := exists_dyckWord_isDyckChain (WittVector.irreducible p)
-    (fun i ↦ hasWittRelativePosition_iff_hasRelativePosition.1 (hstep i)) hl
-  exact Set.mem_iUnion.2 ⟨⟨q, hq⟩, mem_wittDyckChains_field_iff.2 ⟨h0, hΛ⟩⟩
-
-/-! ### Closedness -/
-
-/-- **The chains of minuscule steps are closed** in the product of affine Grassmannians. -/
-theorem exists_ideal_map_mem_wittMinusculeChains_iff
-    (Λ : (FunctorToTypes.pi fun _ : Fin (d + 1) ↦
-      perfectAlgebraWittLatticeFunctor.{u, w} p 2 k).obj S) :
-    ∃ I : Ideal S.obj, ∀ {T : PerfectFpAlgCat.{w} p k} (f : S ⟶ T),
-      (FunctorToTypes.pi fun _ : Fin (d + 1) ↦ perfectAlgebraWittLatticeFunctor p 2 k).map f Λ ∈
-          (wittMinusculeChains p k d).obj T ↔
-        I ≤ RingHom.ker (f.hom.hom : S.obj →+* T.obj) :=
-  exists_ideal_map_mem_inf_iff
-    (exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_standard_iff (Λ 0))
-    (exists_ideal_map_mem_wittBoundedChains_iff _ Λ)
-
 /-- **The Dyck chains of shape `h` are closed** in the product of affine Grassmannians. -/
 theorem exists_ideal_map_mem_wittDyckChains_iff (h : ℕ → ℕ)
     (Λ : (FunctorToTypes.pi fun _ : Fin (d + 1) ↦
@@ -259,17 +172,28 @@ theorem exists_ideal_map_mem_wittDyckChains_iff (h : ℕ → ℕ)
   exists_ideal_map_mem_inf_iff (exists_ideal_map_mem_wittMinusculeChains_iff Λ)
     (exists_ideal_map_mem_wittRelativePositionLELocus_iff _ _ _ Λ)
 
-/-- **The zero fibre of the minuscule convolution map is closed** in the product of affine
-Grassmannians. -/
-theorem exists_ideal_map_mem_wittMinusculeZeroFiber_iff
-    (Λ : (FunctorToTypes.pi fun _ : Fin (2 * n + 1) ↦
-      perfectAlgebraWittLatticeFunctor.{u, w} p 2 k).obj S) :
-    ∃ I : Ideal S.obj, ∀ {T : PerfectFpAlgCat.{w} p k} (f : S ⟶ T),
-      (FunctorToTypes.pi fun _ : Fin (2 * n + 1) ↦
-          perfectAlgebraWittLatticeFunctor p 2 k).map f Λ ∈ (wittMinusculeZeroFiber p k n).obj T ↔
-        I ≤ RingHom.ker (f.hom.hom : S.obj →+* T.obj) :=
-  exists_ideal_map_mem_inf_iff (exists_ideal_map_mem_wittMinusculeChains_iff Λ)
-    (exists_ideal_map_mem_wittRelativePositionLELocus_iff _ _ _ Λ)
+/-- **Decomposition of the zero fibre.** Over a perfect domain, for example a perfect field, the
+points of the zero fibre of the minuscule convolution map of `2 n` steps are the union of the Dyck
+chains for the Dyck words of semilength `n`. -/
+theorem wittMinusculeZeroFiber_obj_eq_iUnion [IsDomain S.obj] :
+    (wittMinusculeZeroFiber p k n).obj S =
+      ⋃ q : {q : DyckWord // q.semilength = n},
+        (wittDyckChains p k q.val.height (2 * n)).obj S := by
+  refine Set.Subset.antisymm (fun Λ hΛ ↦ ?_)
+    (Set.iUnion_subset fun q ↦ wittDyckChains_height_le q.property S)
+  -- Embed the domain into a perfect field, where the chain is a Dyck chain.
+  obtain ⟨K, hK, φ, hφ⟩ := PerfectFpAlgCat.exists_isField_ker_eq S ⊥
+  have hΛ' := (wittMinusculeZeroFiber p k n).map φ hΛ
+  obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
+  obtain ⟨h0, hstep, hl⟩ := mem_wittMinusculeZeroFiber.1 hΛ'
+  obtain ⟨q, hq, hq'⟩ := exists_dyckWord_isDyckChain (WittVector.irreducible p)
+    (fun i ↦ hasWittRelativePosition_iff_hasRelativePosition.1 (hstep i)) hl
+  -- The locus of Dyck chains is closed, and the kernel of the embedding is zero.
+  obtain ⟨I, hI⟩ := exists_ideal_map_mem_wittDyckChains_iff q.height Λ
+  have hI₀ : I ≤ ⊥ := hφ ▸ (hI φ).1 (mem_wittDyckChains_field_iff.2 ⟨h0, hq'⟩)
+  have h := (hI (𝟙 S)).2 (hI₀.trans bot_le)
+  rw [Functor.map_id_apply] at h
+  exact Set.mem_iUnion.2 ⟨⟨q, hq⟩, h⟩
 
 /-! ### The loci of different Dyck words -/
 
@@ -294,10 +218,8 @@ theorem wittDyckChains_height_le_iff (hp : ¬ IsUnit (p : k)) {q q' : DyckWord}
   have hqh' := hq' ▸ q'.isDyckHeight_height
   obtain ⟨Λ, h0, hΛ, hfree⟩ := exists_isDyckChain_forall_isLevelChord
     (hξ := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K))
-    (fun Λ ↦ by
-      obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq (Submonoid.powers (p : 𝕎 K)) Λ
-      exact infinite_setOf_hasRelativePosition_single g) hqh
-    (standard (𝕎 K) (Localization.Away (p : 𝕎 K)) (Fin 2))
+    (Λ₀ := standard (𝕎 K) (Localization.Away (p : 𝕎 K)) (Fin 2))
+    (by simpa using infinite_setOf_hasRelativePosition_single 1) hqh
   have hΛ' := (mem_wittDyckChains_field_iff.1
     (hle ⟨.of k K, hK⟩ (mem_wittDyckChains_field_iff.2 ⟨h0, hΛ⟩))).2
   -- Its equations are those for the chords of `q`, so the chords of `q'` are chords of `q`.
@@ -309,7 +231,7 @@ theorem wittDyckChains_height_le_iff (hp : ¬ IsUnit (p : k)) {q q' : DyckWord}
 variable (n) in
 /-- If `p` is not a unit in `k`, there are `catalan n` different loci of Dyck chains for the Dyck
 words of semilength `n`. By `TauCeti.AffineGrassmannian.wittMinusculeZeroFiber_obj_eq_iUnion` their
-union is the zero fibre on points over perfect fields. -/
+union is the zero fibre on points over perfect domains. -/
 theorem card_range_wittDyckChains_height (hp : ¬ IsUnit (p : k)) :
     Nat.card (Set.range fun q : {q : DyckWord // q.semilength = n} ↦
       wittDyckChains.{u} p k q.val.height (2 * n)) = catalan n := by

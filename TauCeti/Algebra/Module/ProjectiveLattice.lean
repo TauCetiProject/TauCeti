@@ -660,6 +660,12 @@ theorem toSubmodule_scalar_smul {ξ : B} (m : ℕ) (hξ : IsUnit (algebraMap B K
   ext v i
   simp [Algebra.smul_def, diagonal_pow, mulVec_diagonal]
 
+/-- Multiplying a lattice by `u ^ (m + m')` is multiplying it by `u ^ m'` and then by `u ^ m`. -/
+theorem scalar_zpow_add_smul (u : Kˣ) (m m' : ℤ) (Λ : ProjectiveLattice B K (ι → K)) :
+    GeneralLinearGroup.scalar ι (u ^ (m + m')) • Λ =
+      GeneralLinearGroup.scalar ι (u ^ m) • GeneralLinearGroup.scalar ι (u ^ m') • Λ := by
+  rw [_root_.zpow_add, map_mul, mul_smul]
+
 /-- For a natural number `m`, the lattice `ξ^m Λ` lies in a lattice `Λ'` exactly when `ξ ^ m`
 multiplies `Λ` into `Λ'`. -/
 theorem scalar_smul_le_iff {ξ : B} (m : ℕ) (hξ : IsUnit (algebraMap B K ξ))

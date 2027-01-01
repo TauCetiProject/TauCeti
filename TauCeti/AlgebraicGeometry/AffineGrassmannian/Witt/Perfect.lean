@@ -172,9 +172,9 @@ theorem exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_iff {n : ℕ} {k : 
   rw [perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply,
     wittIncidenceIdeal_sup_le_ker_iff T.property.natCast_eq_zero]
 
-/-- **The standard lattice is a closed point.** For a lattice over a perfect `k`-algebra `S` there
-is an ideal of `S` which a map `S ⟶ T` of perfect `k`-algebras kills exactly when the base change of
-the lattice to `T` is the standard lattice. -/
+/-- **Being the standard lattice is a closed condition.** For a lattice over a perfect `k`-algebra
+`S` there is an ideal of `S` which a map `S ⟶ T` of perfect `k`-algebras kills exactly when the base
+change of the lattice to `T` is the standard lattice. -/
 theorem exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_standard_iff {n : ℕ} {k : Type v}
     [CommRing k] {S : CommAlgCat.PerfectFpAlgCat.{u} p k}
     (Λ : (perfectAlgebraWittLatticeFunctor p n k).obj S) :

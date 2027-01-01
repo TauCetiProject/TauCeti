@@ -17,9 +17,18 @@ over a perfect `k`-algebra `S` of characteristic `p` are the chains `Λ₀, Λ�
 `μ_i` at every perfect field point of `S`. They form a closed subfunctor of the product of `d + 1`
 copies of the Witt vector affine Grassmannian.
 
+For `n = 2`, we also consider the chains of *minuscule* steps, where `μ_i = (1, 0)` and `Λ₀` is the
+standard lattice. Since `(1, 0)` is minimal, the steps are then in relative position `(1, 0)`. The
+*zero fibre* of the minuscule convolution map, which sends a chain of `d = 2 m` steps to `Λ_d`, is
+the closed locus where `Λ_d = p ^ m Λ₀`.
+
 ## Main definitions
 
 * `TauCeti.AffineGrassmannian.wittBoundedChains`: the functor of bounded chains of lattices.
+* `TauCeti.AffineGrassmannian.wittMinusculeChains`: the chains of minuscule steps in rank two which
+  begin with the standard lattice.
+* `TauCeti.AffineGrassmannian.wittMinusculeZeroFiber`: the zero fibre of the minuscule convolution
+  map in rank two.
 
 ## Main results
 
@@ -30,6 +39,9 @@ copies of the Witt vector affine Grassmannian.
   closed in the product of affine Grassmannians.
 * `TauCeti.AffineGrassmannian.isFieldwiseEmbedding_wittBoundedChains_ι`: whether a tuple of lattices
   over a perfect field is a bounded chain can be tested over an extension field.
+* `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittMinusculeChains_iff` and
+  `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittMinusculeZeroFiber_iff`: the chains of
+  minuscule steps and the zero fibre are closed.
 
 ## References
 
@@ -101,5 +113,99 @@ extension field. -/
 theorem isFieldwiseEmbedding_wittBoundedChains_ι (μ : Fin d → Fin n → ℤ) :
     IsFieldwiseEmbedding (wittBoundedChains.{w} (p := p) k μ).ι :=
   isFieldwiseEmbedding_wittRelativePositionLELocus_ι μ _ _
+
+/-! ### Minuscule steps in rank two -/
+
+section Minuscule
+
+open Matrix TauCeti.CommAlgCat
+
+local notation "𝕎" => WittVector p
+
+variable (p k d) in
+/-- **The chains of `d` minuscule steps** in the Witt vector affine Grassmannian of `GL₂`: the
+chains `Λ₀, …, Λ_d` of lattices such that `Λ₀` is the standard lattice, and `Λ_i` and `Λ_{i+1}` are
+in relative position `(1, 0)` at every perfect field point. They are the points of the `d`-step
+minuscule convolution Grassmannian. The position `(1, 0)` is minimal, so that it is enough to bound
+the steps by it. -/
+noncomputable def wittMinusculeChains : Subfunctor (FunctorToTypes.pi fun _ : Fin (d + 1) ↦
+    perfectAlgebraWittLatticeFunctor.{u, w} p 2 k) :=
+  { obj S := {Λ | Λ 0 = standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin 2)}
+    map {S T} f Λ hΛ := by
+      rw [Set.mem_preimage, Set.mem_ofPred_eq, FunctorToTypes.pi_map_apply, hΛ,
+        perfectAlgebraWittLatticeFunctor_map_apply]
+      exact awayNatCastBaseChange_standard _ } ⊓
+    wittBoundedChains k fun _ : Fin d ↦ Pi.single 0 1
+
+variable (p k n) in
+/-- **The zero fibre of the minuscule convolution map** of `2 n` steps, for the Witt vector affine
+Grassmannian of `GL₂`: the chains `Λ₀, …, Λ_{2n}` of minuscule steps, beginning with the standard
+lattice, such that `Λ₀` and `Λ_{2n}` are in relative position `(n, n)`. By
+`TauCeti.AffineGrassmannian.mem_wittMinusculeZeroFiber` the last condition is the equation
+`Λ_{2n} = p ^ n Λ₀`. In the affine Grassmannian of `PGL₂`, it says that `Λ_{2n}` is the base
+point. -/
+noncomputable def wittMinusculeZeroFiber : Subfunctor (FunctorToTypes.pi fun _ : Fin (2 * n + 1) ↦
+    perfectAlgebraWittLatticeFunctor.{u, w} p 2 k) :=
+  wittMinusculeChains p k (2 * n) ⊓ wittRelativePositionLELocus (fun (_ : Unit) _ ↦ (n : ℤ))
+    (fun _ ↦ FunctorToTypes.pi.π _ 0) fun _ ↦ FunctorToTypes.pi.π _ (Fin.last _)
+
+variable {Λ : Fin (d + 1) → ProjectiveLattice (WittVector p S.obj)
+  (Localization.Away (p : WittVector p S.obj)) (Fin 2 → Localization.Away (p : WittVector p S.obj))}
+
+/-- The chains of minuscule steps are those with steps of type `(1, 0)` which begin with the
+standard lattice. -/
+@[simp↓]
+theorem mem_wittMinusculeChains : Λ ∈ (wittMinusculeChains p k d).obj S ↔
+    Λ 0 = standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin 2) ∧
+      ∀ i : Fin d, HasWittRelativePosition (Pi.single 0 1) (Λ i.castSucc) (Λ i.succ) :=
+  -- By definition, membership in the intersection of two subfunctors is the conjunction.
+  and_congr_right fun _ ↦ mem_wittBoundedChains.trans <| forall_congr' fun _ ↦
+    hasWittRelativePositionLE_iff_of_forall_eq_or_eq (m := 0) (by simp [Fin.forall_fin_two])
+
+/-- The zero fibre consists of the chains with steps of type `(1, 0)` from the standard lattice
+`Λ₀` to `p ^ n Λ₀`. -/
+@[simp↓]
+theorem mem_wittMinusculeZeroFiber {Λ : Fin (2 * n + 1) → ProjectiveLattice (𝕎 S.obj)
+    (Localization.Away (p : 𝕎 S.obj)) (Fin 2 → Localization.Away (p : 𝕎 S.obj))} :
+    Λ ∈ (wittMinusculeZeroFiber p k n).obj S ↔
+      Λ 0 = standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin 2) ∧
+        (∀ i : Fin (2 * n), HasWittRelativePosition (Pi.single 0 1) (Λ i.castSucc) (Λ i.succ)) ∧
+        Λ (Fin.last _) = GeneralLinearGroup.scalar (Fin 2) ((IsLocalization.Away.algebraMap_isUnit
+          (S := Localization.Away (p : 𝕎 S.obj)) (p : 𝕎 S.obj)).unit ^ (n : ℤ)) • Λ 0 := by
+  have := S.property.perfectRing
+  exact (and_congr mem_wittMinusculeChains (mem_wittRelativePositionLELocus.trans
+    ((forall_const Unit).trans
+      (hasWittRelativePositionLE_const_iff S.property.natCast_eq_zero _)))).trans and_assoc
+
+/-- The zero fibre consists of chains of minuscule steps. -/
+theorem wittMinusculeZeroFiber_le_wittMinusculeChains :
+    wittMinusculeZeroFiber.{w} p k n ≤ wittMinusculeChains p k (2 * n) :=
+  inf_le_left
+
+/-- **The chains of minuscule steps are closed** in the product of affine Grassmannians. -/
+theorem exists_ideal_map_mem_wittMinusculeChains_iff
+    (Λ : (FunctorToTypes.pi fun _ : Fin (d + 1) ↦
+      perfectAlgebraWittLatticeFunctor.{u, w} p 2 k).obj S) :
+    ∃ I : Ideal S.obj, ∀ {T : PerfectFpAlgCat.{w} p k} (f : S ⟶ T),
+      (FunctorToTypes.pi fun _ : Fin (d + 1) ↦ perfectAlgebraWittLatticeFunctor p 2 k).map f Λ ∈
+          (wittMinusculeChains p k d).obj T ↔
+        I ≤ RingHom.ker (f.hom.hom : S.obj →+* T.obj) :=
+  exists_ideal_map_mem_inf_iff
+    (exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_standard_iff (Λ 0))
+    (exists_ideal_map_mem_wittBoundedChains_iff _ Λ)
+
+/-- **The zero fibre of the minuscule convolution map is closed** in the product of affine
+Grassmannians. -/
+theorem exists_ideal_map_mem_wittMinusculeZeroFiber_iff
+    (Λ : (FunctorToTypes.pi fun _ : Fin (2 * n + 1) ↦
+      perfectAlgebraWittLatticeFunctor.{u, w} p 2 k).obj S) :
+    ∃ I : Ideal S.obj, ∀ {T : PerfectFpAlgCat.{w} p k} (f : S ⟶ T),
+      (FunctorToTypes.pi fun _ : Fin (2 * n + 1) ↦
+          perfectAlgebraWittLatticeFunctor p 2 k).map f Λ ∈ (wittMinusculeZeroFiber p k n).obj T ↔
+        I ≤ RingHom.ker (f.hom.hom : S.obj →+* T.obj) :=
+  exists_ideal_map_mem_inf_iff (exists_ideal_map_mem_wittMinusculeChains_iff Λ)
+    (exists_ideal_map_mem_wittRelativePositionLELocus_iff _ _ _ Λ)
+
+end Minuscule
 
 end TauCeti.AffineGrassmannian
