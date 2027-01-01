@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Measure.TotalVariation.Duality
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 import TauCeti.Probability.Approximation.Poisson.LeCam
 import TauCeti.Probability.Distributions.Poisson.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Distributions.Poisson.Basic
@@ -39,12 +40,12 @@ Mathlib's total variation distance `etvDist`, in small cases, using the general 
   function equal to `1` at `true` and to `-1` at `false` attains the supremum over functions bounded
   by `1`.
 
-Half the total variation distance is also the least probability that the two coordinates of a
-coupling differ:
+On a space with measurable diagonal, half the total variation distance between two probability
+measures is also the least probability that the two coordinates of a coupling of them differ:
 
 * the unit mass at `0` and the Poisson law of mean `r` have only one coupling, their product. The
   coordinates differ with probability `1 - e^(-r)`, and the distance is twice that;
-* the uniform law on `Bool` is at distance `0` from itself. The diagonal coupling attains this, and
+* the uniform law on `Fin 2` is at distance `0` from itself. The diagonal coupling attains this, and
   the independent coupling does not: its coordinates differ with probability `1/2`;
 * the Bernoulli law and the Poisson law of mean `1/2` are at distance `1 - e^(-1/2) ≈ 0.3935`.
 -/
@@ -195,37 +196,25 @@ example (r : ℝ≥0) :
 example (r : ℝ≥0) :
     ((Measure.dirac 0).prod (poissonMeasure r)).real {z | z.1 ≠ z.2} = 1 - Real.exp (-r) := by
   have h := (isCoupling_prod (Measure.dirac 0)
-    (poissonMeasure r)).tvDist_dirac_left_eq_two_mul_measureReal_ne
+    (poissonMeasure r)).tvDist_dirac_left_eq_two_mul_measureReal_ne (measurableSet_singleton 0)
   rw [tvDist_dirac_left, Probability.poissonMeasure_real_singleton_zero] at h
   linarith
 
-/-! ### The independent and the diagonal coupling of the uniform law on `Bool` -/
-
-/-- Two independent uniform bits differ with probability `1/2`. -/
-theorem uniformOn_univ_bool_prod_self_real_ne :
-    ((uniformOn (Set.univ : Set Bool)).prod (uniformOn (Set.univ : Set Bool))).real
-      {z | z.1 ≠ z.2} = 1 / 2 := by
-  have hne : {z : Bool × Bool | z.1 ≠ z.2} = {(true, false), (false, true)} := by
-    ext ⟨a, b⟩
-    cases a <;> cases b <;> simp
-  have hhalf (b : Bool) : (uniformOn (Set.univ : Set Bool)).real {b} = 1 / 2 := by
-    rw [measureReal_def, uniformOn_univ_bool_singleton]
-    simp
-  rw [hne, Set.insert_eq, measureReal_union (by simp) (by measurability)]
-  simp only [← Set.singleton_prod_singleton, measureReal_prod_prod, hhalf]
-  norm_num
+/-! ### The independent and the diagonal coupling of the uniform law on `Fin 2` -/
 
 -- The distance of the uniform law from itself is `0`, and so is the least probability that the
--- coordinates of a coupling differ. The independent coupling does not attain it.
+-- coordinates of a coupling differ. The coordinates of the independent coupling differ with
+-- probability `1/2`, so it does not attain the least value.
 example :
-    IsCoupling ((uniformOn (Set.univ : Set Bool)).prod (uniformOn (Set.univ : Set Bool)))
+    IsCoupling ((uniformOn (Set.univ : Set (Fin 2))).prod (uniformOn (Set.univ : Set (Fin 2))))
         (uniformOn Set.univ) (uniformOn Set.univ) ∧
-      tvDist (uniformOn (Set.univ : Set Bool)) (uniformOn Set.univ) / 2 <
-        ((uniformOn (Set.univ : Set Bool)).prod (uniformOn (Set.univ : Set Bool))).real
-          {z | z.1 ≠ z.2} := by
-  refine ⟨isCoupling_prod _ _, ?_⟩
-  rw [uniformOn_univ_bool_prod_self_real_ne, tvDist_self]
-  norm_num
+      ((uniformOn (Set.univ : Set (Fin 2))).prod (uniformOn (Set.univ : Set (Fin 2)))).real
+        {z | z.1 ≠ z.2} = 1 / 2 ∧
+      tvDist (uniformOn (Set.univ : Set (Fin 2))) (uniformOn Set.univ) / 2 < 1 / 2 := by
+  refine ⟨isCoupling_prod _ _, ?_, by simp⟩
+  rw [← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset, measureReal_def,
+    Probability.uniformOfFinset_univ_fin_two_prod_offDiagonal]
+  simp
 
 -- The diagonal coupling of a measure with itself attains it, since its two coordinates agree.
 example {α : Type*} [MeasurableSpace α] [MeasurableEq α] (μ : Measure α) :

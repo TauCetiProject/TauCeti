@@ -62,7 +62,7 @@ the rows of the kernel started at the least and the greatest state.
   variation is at most twice the probability of disagreement of any coupling;
 * `TauCeti.IsCoupling.etvDist_dirac_left_eq_two_mul_measure_ne` and
   `TauCeti.IsCoupling.tvDist_dirac_left_eq_two_mul_measureReal_ne`: equality holds for every
-  coupling of a point mass with another measure;
+  coupling of a point mass at `x` with another measure, if `{x}` is measurable;
 * `TauCeti.etvDist_map_le_two_mul_measure_ne` and `TauCeti.tvDist_map_le_two_mul_measureReal_ne`:
   the same inequality for the laws of two random variables on a common space, with no
   measurability assumption on the event where they differ;
@@ -152,29 +152,28 @@ theorem tvDist_le_two_mul_measureReal_ne (hγ : IsCoupling γ μ ν) :
   exact tvDist_map_le_two_mul_measureReal_ne measurable_fst.aemeasurable
     measurable_snd.aemeasurable
 
-/-- **Every coupling of a point mass is optimal, in `ℝ≥0∞`.** For a coupling of a point mass with
-a measure `ν`, the coupling inequality `TauCeti.IsCoupling.etvDist_le_two_mul_measure_ne` is an
-equality. -/
-theorem etvDist_dirac_left_eq_two_mul_measure_ne [MeasurableSingletonClass α] {x : α}
-    (hγ : IsCoupling γ (Measure.dirac x) ν) :
+/-- **Every coupling of a point mass is optimal, in `ℝ≥0∞`.** If the singleton `{x}` is measurable,
+then for a coupling of the point mass at `x` with a measure `ν`, the coupling inequality
+`TauCeti.IsCoupling.etvDist_le_two_mul_measure_ne` is an equality. -/
+theorem etvDist_dirac_left_eq_two_mul_measure_ne {x : α}
+    (hγ : IsCoupling γ (Measure.dirac x) ν) (hx : MeasurableSet {x}) :
     etvDist (Measure.dirac x) ν = 2 * γ {z | z.1 ≠ z.2} := by
   have := hγ.isProbabilityMeasure_right
-  have hx : ∀ᵐ z ∂γ, z.1 = x :=
-    hγ.measurePreserving_fst.quasiMeasurePreserving.ae (p := (· = x)) (by simp [ae_dirac_eq])
+  have hfst : ∀ᵐ z ∂γ, z.1 = x :=
+    hγ.measurePreserving_fst.quasiMeasurePreserving.ae (p := (· = x)) (by simp [ae_dirac_eq' hx])
   have hne : {z : α × α | z.1 ≠ z.2} =ᵐ[γ] Prod.snd ⁻¹' {x}ᶜ := by
-    refine Filter.eventuallyEqSet_iff.2 (hx.mono fun z hz ↦ ?_)
+    refine Filter.eventuallyEqSet_iff.2 (hfst.mono fun z hz ↦ ?_)
     simp [← hz, eq_comm]
   rw [etvDist_dirac_left, measure_congr hne,
-    hγ.measurePreserving_snd.measure_preimage (measurableSet_singleton x).compl.nullMeasurableSet,
-    prob_compl_eq_one_sub (measurableSet_singleton x)]
+    hγ.measurePreserving_snd.measure_preimage hx.compl.nullMeasurableSet, prob_compl_eq_one_sub hx]
 
-/-- **Every coupling of a point mass is optimal.** For a coupling of a point mass with a measure
-`ν`, the coupling inequality `TauCeti.IsCoupling.tvDist_le_two_mul_measureReal_ne` is an
-equality. -/
-theorem tvDist_dirac_left_eq_two_mul_measureReal_ne [MeasurableSingletonClass α] {x : α}
-    (hγ : IsCoupling γ (Measure.dirac x) ν) :
+/-- **Every coupling of a point mass is optimal.** If the singleton `{x}` is measurable, then for a
+coupling of the point mass at `x` with a measure `ν`, the coupling inequality
+`TauCeti.IsCoupling.tvDist_le_two_mul_measureReal_ne` is an equality. -/
+theorem tvDist_dirac_left_eq_two_mul_measureReal_ne {x : α}
+    (hγ : IsCoupling γ (Measure.dirac x) ν) (hx : MeasurableSet {x}) :
     tvDist (Measure.dirac x) ν = 2 * γ.real {z | z.1 ≠ z.2} := by
-  simp [tvDist, hγ.etvDist_dirac_left_eq_two_mul_measure_ne, measureReal_def]
+  simp [tvDist, hγ.etvDist_dirac_left_eq_two_mul_measure_ne hx, measureReal_def]
 
 end IsCoupling
 
