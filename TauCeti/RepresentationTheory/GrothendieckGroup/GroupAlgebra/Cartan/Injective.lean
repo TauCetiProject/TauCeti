@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Cartan
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Artinian
 import TauCeti.Algebra.Module.ProjectiveCover.Existence
 import TauCeti.Algebra.Module.ProjectiveCover.Simple
+import TauCeti.RepresentationTheory.AsModule.Projective
 import TauCeti.RepresentationTheory.BrauerNesbitt
 import TauCeti.RepresentationTheory.GrothendieckGroup.Artinian
 import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.ProjectiveCover
@@ -118,14 +119,15 @@ namespace Representation
 
 universe u
 
+section SameUniverse
+
 variable {k G : Type u} [Field k] [Group G] [Finite G] {V W : Type*}
   [AddCommGroup V] [Module k V] [FiniteDimensional k V]
   [AddCommGroup W] [Module k W] [FiniteDimensional k W]
 
-/-- **Projective representations are determined by their characteristic polynomials**, over any
-field. In characteristic `p` the characters alone do not suffice: they vanish on a sum of `p` copies
-of a module. -/
-theorem nonempty_equiv_iff_charpoly_eq_of_projective (ρ : Representation k G V)
+/-- `Representation.nonempty_equiv_iff_charpoly_eq_of_projective` for a group in the universe of
+`k`. -/
+private theorem nonempty_equiv_iff_charpoly_eq_of_projective_aux (ρ : Representation k G V)
     (σ : Representation k G W) [Module.Projective k[G] ρ.asModule]
     [Module.Projective k[G] σ.asModule] :
     Nonempty (ρ.Equiv σ) ↔ ∀ g, (ρ g).charpoly = (σ g).charpoly := by
@@ -137,5 +139,28 @@ theorem nonempty_equiv_iff_charpoly_eq_of_projective (ρ : Representation k G V)
   intro a
   rw [charpoly_lsmul_asModule, charpoly_lsmul_asModule,
     charpoly_asAlgebraHom_eq_of_charpoly_eq ρ σ h]
+
+end SameUniverse
+
+variable {k : Type u} {G : Type*} [Field k] [Group G] [Finite G] {V W : Type*}
+  [AddCommGroup V] [Module k V] [FiniteDimensional k V]
+  [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+
+/-- **Projective representations are determined by their characteristic polynomials**, over any
+field. In characteristic `p` the characters alone do not suffice: they vanish on a sum of `p` copies
+of a module. -/
+theorem nonempty_equiv_iff_charpoly_eq_of_projective (ρ : Representation k G V)
+    (σ : Representation k G W) [Module.Projective k[G] ρ.asModule]
+    [Module.Projective k[G] σ.asModule] :
+    Nonempty (ρ.Equiv σ) ↔ ∀ g, (ρ g).charpoly = (σ g).charpoly := by
+  refine ⟨fun ⟨e⟩ ↦ e.charpoly_apply_eq, fun h ↦ ?_⟩
+  -- Restrict along an isomorphism onto `G` from a group in the universe of `k`.
+  let φ : Shrink.{u} G ≃* G := Shrink.mulEquiv
+  have : Finite (Shrink.{u} G) := .of_equiv G (equivShrink.{u} G)
+  have := ρ.moduleProjective_asModule_comp_of_injective φ.toMonoidHom φ.injective
+  have := σ.moduleProjective_asModule_comp_of_injective φ.toMonoidHom φ.injective
+  obtain ⟨e⟩ := (nonempty_equiv_iff_charpoly_eq_of_projective_aux (ρ.comp φ.toMonoidHom)
+    (σ.comp φ.toMonoidHom)).mpr fun g ↦ h (φ g)
+  exact ⟨.mk e.toLinearEquiv fun g ↦ by simpa using e.isIntertwining' (φ.symm g)⟩
 
 end Representation

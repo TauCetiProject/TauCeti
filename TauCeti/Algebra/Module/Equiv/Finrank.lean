@@ -26,8 +26,8 @@ public section
 namespace LinearEquiv
 
 /-- **The dimension of a hom space depends only on the isomorphism classes of the two modules.**
-This combines `LinearEquiv.congrLeft` on the source with `LinearEquiv.homCongrRight` on the
-target. -/
+For a `k`-algebra `A`, not necessarily commutative, `A`-linear equivalences `P ≃ P'` and `Q ≃ Q'`
+give `finrank k (P →ₗ[A] Q) = finrank k (P' →ₗ[A] Q')`. -/
 theorem finrank_linearMap_congr (k : Type*) {A P P' Q Q' : Type*} [CommSemiring k] [Semiring A]
     [Algebra k A] [AddCommMonoid P] [Module A P] [AddCommMonoid P'] [Module A P']
     [AddCommMonoid Q] [Module k Q] [Module A Q] [IsScalarTower k A Q]

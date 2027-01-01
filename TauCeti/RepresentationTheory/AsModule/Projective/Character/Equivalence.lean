@@ -29,7 +29,8 @@ torsion, as soon as they have the same traces. More generally these can be compa
 scalars to any nontrivial commutative `O`-algebra `L`, without additive torsion in the case of
 traces. The main case is that of a discrete valuation ring `O` of characteristic zero in its
 fraction field `L = K`: two projective `O[G]`-modules are isomorphic exactly when their characters
-over `K` are equal.
+over `K` are equal. For `O = ℤ_[p]` this is Swan's theorem
+`TauCeti.nonempty_linearEquiv_of_projective_of_tensorRat`.
 
 For lattices that are not projective this fails: over `O = ℤ₂`, the group `C₂` acts on `ℤ₂ ⊕ ℤ₂` by
 the swap and by `diag (1, -1)`, with the same character `1 + sgn`, but the two lattices are not
@@ -75,9 +76,7 @@ open scoped MonoidAlgebra
 
 namespace Representation
 
-universe u
-
-variable {O G : Type u} [CommRing O] [IsLocalRing O] {V W : Type*} [Group G] [Finite G]
+variable {O G : Type*} [CommRing O] [IsLocalRing O] {V W : Type*} [Group G] [Finite G]
   [AddCommGroup V] [Module O V] [Module.Finite O V] [AddCommGroup W] [Module O W]
   [Module.Finite O W] (ρ : Representation O G V) (σ : Representation O G W)
   [Module.Projective O[G] ρ.asModule] [Module.Projective O[G] σ.asModule]

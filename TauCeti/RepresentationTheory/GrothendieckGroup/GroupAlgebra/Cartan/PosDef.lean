@@ -19,6 +19,7 @@ import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.ProjectiveCover
 import TauCeti.RepresentationTheory.GroupAlgebra.ProjectiveLift
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Semisimple
 import TauCeti.RepresentationTheory.OfModule
+import TauCeti.RingTheory.Semisimple.Schur
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.PadicInt
 import TauCeti.RingTheory.WittVector.ResidueField
@@ -64,7 +65,8 @@ matrix `D`.
 * `Representation.exists_finrank_intertwiningMap_eq_sum_mul_of_projective`,
   `TauCeti.exists_finrank_linearMap_eq_sum_mul_of_projective`: `dim_k Hom(P i, P j)` is the
   `(i, j)` entry of `Mᵀ M`.
-* `TauCeti.finrank_linearMap_comm_of_projective`: `dim_k Hom(P, Q) = dim_k Hom(Q, P)`.
+* `Representation.finrank_intertwiningMap_comm_of_projective`,
+  `TauCeti.finrank_linearMap_comm_of_projective`: `dim_k Hom(P, Q) = dim_k Hom(Q, P)`.
 * `TauCeti.posDef_finrank_linearMap_projective`: the matrix of the `dim_k Hom(P i, P j)` is
   positive definite.
 * `TauCeti.posDef_diagonal_finrank_end_mul_cartanMatrix`: so is `diagonal (dim_k End(S i)) * C`.
@@ -278,6 +280,22 @@ theorem _root_.Representation.exists_finrank_intertwiningMap_eq_sum_mul_of_proje
   exact ⟨M, fun i j ↦ by
     rw [← hM, (_root_.Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq]⟩
 
+/-- **The dimension of the space of intertwining maps between projective representations is
+symmetric**: `dim_k Hom_G(ρ, σ) = dim_k Hom_G(σ, ρ)` for finite-dimensional representations of a
+finite group over any field that are projective over `k[G]`. This is
+`TauCeti.finrank_linearMap_comm_of_projective` for representations. -/
+theorem _root_.Representation.finrank_intertwiningMap_comm_of_projective {V W : Type*}
+    [AddCommGroup V] [Module k V] [FiniteDimensional k V] [AddCommGroup W] [Module k W]
+    [FiniteDimensional k W] (ρ : _root_.Representation k G V) (σ : _root_.Representation k G W)
+    [Module.Projective k[G] ρ.asModule] [Module.Projective k[G] σ.asModule] :
+    Module.finrank k (_root_.Representation.IntertwiningMap ρ σ) =
+      Module.finrank k (_root_.Representation.IntertwiningMap σ ρ) := by
+  have : Module.Finite k[G] ρ.asModule := .of_restrictScalars_finite k _ _
+  have : Module.Finite k[G] σ.asModule := .of_restrictScalars_finite k _ _
+  rw [(_root_.Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq,
+    (_root_.Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq,
+    finrank_linearMap_comm_of_projective]
+
 end Hom
 
 /-! ### Positive definiteness -/
@@ -323,21 +341,15 @@ theorem posDef_finrank_linearMap_projective :
   have hN : Matrix.of (fun i j ↦ (Module.finrank k ((P i).obj →ₗ[k[G]] (P j).obj) : ℤ)) =
       Nᵀ * N := by
     ext i j
-    rw [Matrix.of_apply, hM, Matrix.mul_apply]
-    push_cast
-    rfl
+    simp [N, hM, Matrix.mul_apply]
   -- The determinant is the Cartan determinant times the product of the `dim_k End(S i)`.
   have hdet : (Nᵀ * N).det ≠ 0 := by
     rw [← hN, ← diagonal_finrank_end_mul_cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso
       hSexhaustive k hf, Matrix.det_mul, Matrix.det_diagonal]
     refine mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun i _ ↦ ?_)
       (det_cartanMatrix_ne_zero P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive)
-    have := IsSimpleModule.nontrivial k[G] (S i)
     have : Module.Finite k (S i) := .trans k[G] (S i)
-    have : Module.Finite k (Module.End k[G] (S i)) :=
-      .of_injective (LinearMap.restrictScalarsₗ k k[G] (S i) (S i) k)
-        (LinearMap.restrictScalars_injective k)
-    exact Nat.cast_ne_zero.mpr Module.finrank_pos.ne'
+    exact Nat.cast_ne_zero.mpr (finrank_end_pos (k := k) (A := k[G]) (S := S i)).ne'
   rw [hN, ← Matrix.conjTranspose_eq_transpose_of_trivial]
   refine .conjTranspose_mul_self N fun x y hxy ↦ sub_eq_zero.mp ?_
   refine Matrix.eq_zero_of_mulVec_eq_zero hdet ?_

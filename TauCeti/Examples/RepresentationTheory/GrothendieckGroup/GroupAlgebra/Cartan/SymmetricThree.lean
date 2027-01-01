@@ -53,6 +53,10 @@ local notation "S₃" => Equiv.Perm (Fin 3)
 
 /-! ### The three lattices -/
 
+-- The proofs in the sections `Lattice`, `Field` and `CharZero` use that `(lattice A c).ρ` is by
+-- definition the representation listed here, for `c` each of `0`, `1` and `2`: they match it with
+-- statements about that representation without rewriting by `lattice_zero`, `lattice_one`,
+-- `lattice_two` and `Rep.of_ρ`.
 /-- The trivial, the sign and the standard representation of `S₃` over a commutative ring `A`. -/
 noncomputable def lattice (A : Type) [CommRing A] : Fin 3 → Rep.{0} A S₃ :=
   ![.of (.trivial A S₃ A), .of (.ofLinearCharacter (signLinearCharacter A (Fin 3))),
@@ -85,8 +89,9 @@ theorem character_lattice (g : S₃) (c : Fin 3) :
       ![1, ((Equiv.Perm.sign g : ℤ) : A),
         if g = 1 then 2 else if Equiv.Perm.sign g = -1 then 0 else -1] c := by
   fin_cases c
-  · have h := Representation.char_ofLinearCharacter (1 : S₃ →* Aˣ) g
-    rw [Representation.ofLinearCharacter_one] at h
+  · have h : (Representation.trivial A S₃ A).character g = 1 := by
+      nontriviality A
+      simp
     exact h
   · exact (Representation.char_ofLinearCharacter _ g).trans (coe_signLinearCharacter_apply g)
   · exact char_standardRepresentation_fin_three g
@@ -118,11 +123,12 @@ variable (k : Type) [Field k]
 theorem finrank_intertwiningMap_lattice_self (c : Fin 3) :
     Module.finrank k (Representation.IntertwiningMap (lattice k c).ρ (lattice k c).ρ) = 1 := by
   have hline (χ : S₃ →* kˣ) : Module.finrank k (Representation.IntertwiningMap
-      (Representation.ofLinearCharacter χ) (Representation.ofLinearCharacter χ)) = 1 :=
-    (Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq.trans <|
-      (FDRep.finrank_end_eq_finrank_moduleEnd
-        (FDRep.of (Representation.ofLinearCharacter χ))).symm.trans <|
-          FDRep.finrank_end_eq_one_of_finrank_eq_one _ (Module.finrank_self k)
+      (Representation.ofLinearCharacter χ) (Representation.ofLinearCharacter χ)) = 1 := by
+    have h := (FDRep.finrank_end_eq_finrank_moduleEnd
+      (FDRep.of (Representation.ofLinearCharacter χ))).symm.trans
+        (FDRep.finrank_end_eq_one_of_finrank_eq_one _ (Module.finrank_self k))
+    rw [FDRep.of_ρ'] at h
+    exact (Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq.trans h
   fin_cases c
   · have h := hline 1
     rw [Representation.ofLinearCharacter_one] at h
@@ -186,7 +192,7 @@ instance finite_asModule_lattice (c : Fin 3) : Module.Finite k[S₃] (lattice k 
 open scoped ModuleCat.Algebra in
 /-- The endomorphisms of the bundled module of each of the three representations over a field are
 the scalars. -/
-theorem finrank_end_eq_one_of_eq_lattice {c : Fin 3} {N : FGModuleCat.{0} k[S₃]}
+private theorem finrank_end_eq_one_of_eq_lattice {c : Fin 3} {N : FGModuleCat.{0} k[S₃]}
     (h : N = .of k[S₃] (lattice k c).ρ.asModule) :
     Module.finrank k (Module.End k[S₃] N) = 1 := by
   -- The two sides of `e` carry the `k`-module structures of `ModuleCat` and of `asModule`.
@@ -312,7 +318,7 @@ theorem jordanHolderMultiplicity_lattice_two_simpleThree (i : Fin 2) :
   refine h'.trans ?_
   rw [jordanHolderMultiplicity_lattice_zero_simpleThree,
     jordanHolderMultiplicity_lattice_one_simpleThree]
-  fin_cases i <;> rfl
+  fin_cases i <;> simp
 
 end CharThree
 

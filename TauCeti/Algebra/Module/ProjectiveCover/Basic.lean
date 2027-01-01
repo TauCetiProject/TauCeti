@@ -87,6 +87,8 @@ Nothing here proves or assumes it; every statement below is conditional on a cov
   module factors through the cover, and `TauCeti.IsProjectiveCover.homEquivOfIsSemisimpleModule`:
   precomposition with a projective cover `f : P →ₗ[R] M` is an isomorphism
   `Hom_R(M, T) ≃ₗ[k] Hom_R(P, T)` for every semisimple `T`.
+* `TauCeti.IsProjectiveCover.nonempty_linearEquiv_of_linearEquiv`: semisimple modules with
+  isomorphic projective covers are isomorphic.
 
 ## References
 
@@ -346,6 +348,22 @@ theorem IsProjectiveCover.exists_comp_eq {f : P →ₗ[R] M} (hf : IsProjectiveC
   refine ⟨f.liftOfSurjective hf.surjective ⟨φ, hle⟩, ?_⟩
   ext p
   simp
+
+/-- **A projective cover of a semisimple module determines that module**: semisimple modules with
+isomorphic projective covers are isomorphic. This holds over every ring. -/
+theorem IsProjectiveCover.nonempty_linearEquiv_of_linearEquiv {S Q : Type*} [AddCommGroup S]
+    [Module R S] [IsSemisimpleModule R S] [AddCommGroup Q] [Module R Q]
+    {f : P →ₗ[R] S} {g : Q →ₗ[R] T} (hf : IsProjectiveCover f) (hg : IsProjectiveCover g)
+    (e : P ≃ₗ[R] Q) : Nonempty (S ≃ₗ[R] T) := by
+  obtain ⟨ψ, hψ⟩ := hf.exists_comp_eq (g ∘ₗ e.toLinearMap)
+  obtain ⟨χ, hχ⟩ := hg.exists_comp_eq (f ∘ₗ e.symm.toLinearMap)
+  have hψ' (x : P) : ψ (f x) = g (e x) := LinearMap.congr_fun hψ x
+  have hχ' (y : Q) : χ (g y) = f (e.symm y) := LinearMap.congr_fun hχ y
+  refine ⟨.ofLinearMap ψ χ (LinearMap.ext fun t ↦ ?_) (LinearMap.ext fun s ↦ ?_)⟩
+  · obtain ⟨y, rfl⟩ := hg.surjective t
+    simp [hψ', hχ']
+  · obtain ⟨x, rfl⟩ := hf.surjective s
+    simp [hψ', hχ']
 
 variable (k : Type*) [Semiring k] [Module k T] [SMulCommClass R k T]
 

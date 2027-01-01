@@ -116,32 +116,20 @@ noncomputable def symmetricThreeCharTwoSimpleClassBasis :
     (pairwise_isEmpty_symmetricThreeCharTwoSimpleModule k)
     (isExhaustiveSimpleFamily_symmetricThreeCharTwoSimpleModule k)
 
-/-- Each basis vector is the class of the corresponding simple representation. -/
+/-- Each basis vector is the class of the corresponding simple module. -/
 @[simp]
 theorem symmetricThreeCharTwoSimpleClassBasis_apply (b : Bool) :
-    symmetricThreeCharTwoSimpleClassBasis k b = if b then
-      ExactK0.of (FGModuleCat.of k[Equiv.Perm (Fin 3)]
-        (standardRepresentation k (Fin 3)).asModule)
-    else ExactK0.of (FGModuleCat.of k[Equiv.Perm (Fin 3)]
-      (Representation.trivial k (Equiv.Perm (Fin 3)) k).asModule) := by
-  unfold symmetricThreeCharTwoSimpleClassBasis
-  -- Splitting the Boolean index reduces both the match in
-  -- `symmetricThreeCharTwoSimpleModule` and the `if`
-  -- in the stated formula, so each branch is exactly `simpleClassBasis_apply`.
-  cases b <;> exact simpleClassBasis_apply ..
+    symmetricThreeCharTwoSimpleClassBasis k b =
+      ExactK0.of (symmetricThreeCharTwoSimpleModule k b) := by
+  apply simpleClassBasis_apply
 
 /-- The two coordinates are the trivial and standard composition multiplicities,
 extended additively to virtual classes. -/
 @[simp]
 theorem symmetricThreeCharTwoSimpleClassBasis_repr_apply
     (x : ExactK0 (finiteModulesExactStructure k[Equiv.Perm (Fin 3)])) (b : Bool) :
-    (symmetricThreeCharTwoSimpleClassBasis k).repr x b = if b then
-      jordanHolderCoordinate k[Equiv.Perm (Fin 3)] (standardRepresentation k (Fin 3)).asModule x
-    else jordanHolderCoordinate k[Equiv.Perm (Fin 3)]
-      (Representation.trivial k (Equiv.Perm (Fin 3)) k).asModule x := by
-  unfold symmetricThreeCharTwoSimpleClassBasis
-  -- Splitting the Boolean index reduces the match in
-  -- `symmetricThreeCharTwoSimpleModule` and the displayed `if`.
-  cases b <;> exact simpleClassBasis_repr_apply ..
+    (symmetricThreeCharTwoSimpleClassBasis k).repr x b =
+      jordanHolderCoordinate k[Equiv.Perm (Fin 3)] (symmetricThreeCharTwoSimpleModule k b) x := by
+  apply simpleClassBasis_repr_apply
 
 end TauCeti

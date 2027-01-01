@@ -116,13 +116,11 @@ noncomputable def symmetricThreeCharThreeSimpleClassBasis :
     (pairwise_isEmpty_symmetricThreeCharThreeSimpleModule k)
     (isExhaustiveSimpleFamily_symmetricThreeCharThreeSimpleModule k)
 
-/-- Each basis vector is the class of its one-dimensional representation. -/
+/-- Each basis vector is the class of the corresponding simple module. -/
 @[simp]
 theorem symmetricThreeCharThreeSimpleClassBasis_apply (b : Bool) :
     symmetricThreeCharThreeSimpleClassBasis k b =
-      ExactK0.of (FGModuleCat.of k[Equiv.Perm (Fin 3)]
-        (Representation.ofLinearCharacter
-          (if b then signLinearCharacter k (Fin 3) else 1)).asModule) := by
+      ExactK0.of (symmetricThreeCharThreeSimpleModule k b) := by
   apply simpleClassBasis_apply
 
 /-- The coordinates in the trivial–sign basis are the corresponding composition
@@ -131,9 +129,7 @@ multiplicities, extended additively to virtual classes. -/
 theorem symmetricThreeCharThreeSimpleClassBasis_repr_apply
     (x : ExactK0 (finiteModulesExactStructure k[Equiv.Perm (Fin 3)])) (b : Bool) :
     (symmetricThreeCharThreeSimpleClassBasis k).repr x b =
-      jordanHolderCoordinate k[Equiv.Perm (Fin 3)]
-        (Representation.ofLinearCharacter
-          (if b then signLinearCharacter k (Fin 3) else 1)).asModule x := by
+      jordanHolderCoordinate k[Equiv.Perm (Fin 3)] (symmetricThreeCharThreeSimpleModule k b) x := by
   apply simpleClassBasis_repr_apply
 
 section Ring
@@ -145,13 +141,8 @@ variable (k : Type) [Field k] [CharP k 3]
 @[simp↓]
 theorem symmetricThreeCharThreeSimpleClassBasis_false :
     symmetricThreeCharThreeSimpleClassBasis k false = 1 := by
-  have hb : symmetricThreeCharThreeSimpleClassBasis k false =
-      fdRepK0RingEquiv k (Equiv.Perm (Fin 3))
-        (ExactK0.of (FDRep.ofLinearCharacter (1 : Equiv.Perm (Fin 3) →* kˣ))) := by
-    rw [FDRep.ofLinearCharacter_def, fdRepK0RingEquiv_of, FDRep.of_ρ']
-    simp [symmetricThreeCharThreeSimpleClassBasis_apply]
-  rw [hb, FDRep.ofLinearCharacter_def, Representation.ofLinearCharacter_one,
-    fdRepK0RingEquiv_of, FDRep.of_ρ', ← exactK0_one_eq_of_trivial]
+  rw [symmetricThreeCharThreeSimpleClassBasis_apply, symmetricThreeCharThreeSimpleModule_false,
+    exactK0_one_eq_of_trivial]
 
 /-- The basis vector indexed by `true` is the sign class. -/
 theorem symmetricThreeCharThreeSimpleClassBasis_true :

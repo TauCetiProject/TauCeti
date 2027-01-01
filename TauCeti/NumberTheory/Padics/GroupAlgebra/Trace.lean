@@ -30,8 +30,9 @@ lifts to the restrictions of `X₁` and `X₂`, which then have the same trace o
 * `TauCeti.trace_ofModule'_eq_of_forall_equiv_comp_zpowers`: if `η₁` and `η₂` are isomorphic on
   the cyclic subgroup of every `p`-regular element, then `X₁` and `X₂` have the same character.
 
-These are the character comparisons in the proof of Swan's theorem
-(`TauCeti.nonempty_linearEquiv_of_projective_of_tensorRat`).
+These are the character comparisons in the classical proof of Swan's theorem. In this library
+`TauCeti.nonempty_linearEquiv_of_projective_of_tensorRat` is instead a case of
+`Representation.nonempty_equiv_baseChange_iff_of_projective`.
 
 ## References
 
