@@ -440,8 +440,8 @@ theorem isEisensteinPair_rapoportZink :
 
 omit [Algebra Z D] [IsScalarTower Z B D] [Algebra B R] [IsScalarTower Z B R] [DecidableEq ι] in
 include h ha in
-/-- If `B'` has rank `n` over `B`, and `a i` divides `ψ i (Q)` for all `i`, then the quotient of
-`(B ⊗[Z] R) ⊗[B] D` by the class of the family `a` has rank `n ^ 2 * ∑ᶠ i, deg (a i)` over `R`. -/
+/-- If `B'` has rank `n` over `B`, and the `a i` are monic divisors of `ψ i (Q)`, then the quotient
+of `(B ⊗[Z] R) ⊗[B] D` by the class of the family `a` has rank `n ^ 2 * ∑ᶠ i, deg (a i)` over `R`. -/
 theorem rankAtStalk_rapoportZink_quotient_range_lsmul (hdvd' : ∀ i, a i ∣ Q.map (ψ i : W →+* R))
     (hn : ∀ q, Module.rankAtStalk (R := B) B' q = n) (p : PrimeSpectrum R) :
     Module.rankAtStalk (R := R) (((B ⊗[Z] R) ⊗[B] D) ⧸ range (Algebra.lsmul R R
@@ -529,8 +529,11 @@ over an `R`-algebra `A` of the base change along `φ₀ : B → R` of the Drinfe
 the submodules of `A ⊗[Z] D` which satisfy the Eisenstein conditions of Rapoport and Zink and, in
 place of their rank condition, the determinant condition for
 `TauCeti.AlgebraicGeometry.rapoportZinkDetPoly`, which is imposed on the family `b` in `B'`. The
-hypotheses are that `B'` has rank `n` over `B` (`hn`), that `b` generates `B'` as a `B`-algebra
-(`hb`), and that `1` is in the `Z`-span of the image of `b` in `D` (`hb₁`). It is not proved here
+hypotheses are that the `ψ i` split `W` over `R` (`hψ`), that `φ₀` restricts to `ψ i₀` on `W`
+(`hi₀`), that the `a i` are monic (`ha`) with the divisibilities `hdvd` and `hdvd₀` of
+`TauCeti.AlgebraicGeometry.isEisensteinPair_rapoportZink`, that `B'` has rank `n` over `B` (`hn`),
+that `b` generates `B'` as a `B`-algebra (`hb`), and that `1` is in the `Z`-span of the image of `b`
+in `D` (`hb₁`). It is not proved here
 that the determinant condition and the rank condition are equivalent. The bijection is natural in
 `A` (`TauCeti.AlgebraicGeometry.rapoportZinkDetHomEquiv_apply_of_comp`). -/
 noncomputable def rapoportZinkDetHomEquiv {A : Type u} [CommRing A] [Algebra R A] [Algebra Z A]

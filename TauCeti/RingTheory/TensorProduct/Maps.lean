@@ -701,8 +701,9 @@ variable (R S B : Type*) [CommSemiring R] [CommSemiring S] [CommSemiring B] [Alg
   [Algebra R B] [Algebra S B] [IsScalarTower R S B]
 
 /-- The algebra structure of `B` over `S ⊗[R] B` given by the multiplication map `s ⊗ b ↦ s b`, for
-a commutative `S`-algebra `B`. It is not a global instance, since for `S = B` there are other
-natural algebra structures, and is meant to be used with `attribute [local instance]`. -/
+a commutative `S`-algebra `B`. It is not a global instance, since it could conflict with other
+algebra structures of `B` over `S ⊗[R] B`, and is meant to be used with
+`attribute [local instance]`. -/
 @[instance_reducible]
 noncomputable def mulLeftAlgebra : Algebra (S ⊗[R] B) B :=
   (mulLeft : S ⊗[R] B →ₐ[S] B).toRingHom.toAlgebra
@@ -711,11 +712,16 @@ attribute [local instance] mulLeftAlgebra rightAlgebra
 
 variable {R S B}
 
+/-- The structure map of `Algebra.TensorProduct.mulLeftAlgebra` is
+`Algebra.TensorProduct.mulLeft`. -/
+theorem algebraMap_mulLeftAlgebra_apply (x : S ⊗[R] B) :
+    algebraMap (S ⊗[R] B) B x = mulLeft x := (rfl)
+
 /-- The structure map of `Algebra.TensorProduct.mulLeftAlgebra` is `s ⊗ b ↦ s b`. -/
 @[simp]
 theorem algebraMap_mulLeftAlgebra_tmul (s : S) (b : B) :
     algebraMap (S ⊗[R] B) B (s ⊗ₜ b) = algebraMap S B s * b := by
-  simp [RingHom.algebraMap_toAlgebra]
+  rw [algebraMap_mulLeftAlgebra_apply, mulLeft_tmul]
 
 /-- The composite `S → S ⊗[R] B → B` is the structure map of the `S`-algebra `B`. -/
 theorem isScalarTower_mulLeftAlgebra_left : IsScalarTower S (S ⊗[R] B) B :=

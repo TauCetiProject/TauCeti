@@ -345,6 +345,7 @@ theorem isBaseChange_includeRight (R S R' S' D : Type*) [CommSemiring R] [CommSe
     [Algebra R' D] [Algebra R D] [IsScalarTower R R' D] :
     IsBaseChange S ((Algebra.TensorProduct.includeRight : D →ₐ[R'] S' ⊗[R'] D).restrictScalars
       R).toLinearMap :=
-  .of_equiv (cancelBaseChange R S R' S' D).symm fun x ↦ by simp
+  have : IsPushout R R' S S' := .symm inferInstance
+  (TensorProduct.isBaseChange R' D S').restrictScalars_of_isPushout
 
 end Algebra.IsPushout

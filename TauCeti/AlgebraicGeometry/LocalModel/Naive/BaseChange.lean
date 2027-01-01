@@ -224,6 +224,16 @@ theorem baseChangeBaseChangeIso_hom_left_baseChangeHom (L : Type u) [CommRing L]
       (D.baseChange K).baseChangeHom L ≫ D.baseChangeHom K := by
   simp [baseChangeBaseChangeIso]
 
+/-- The inverse of `baseChangeBaseChangeIso` is compatible with the projections to the naive local
+model of `D`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeBaseChangeIso_inv_left_baseChangeHom (L : Type u) [CommRing L] [Algebra R L]
+    [Algebra K L] [IsScalarTower R K L] :
+    (D.baseChangeBaseChangeIso K L).inv.left ≫ (D.baseChange K).baseChangeHom L ≫
+      D.baseChangeHom K = D.baseChangeHom L := by
+  rw [← D.baseChangeBaseChangeIso_hom_left_baseChangeHom K L, ← Category.assoc, ← Over.comp_left,
+    Iso.inv_hom_id, Over.id_left, Category.id_comp]
+
 /-- **The isomorphism `baseChangeBaseChangeIso` on points.** For a morphism from `Spec A` to the
 naive local model of `D.baseChange L`, the submodules of `A ⊗[L] (L ⊗[K] (K ⊗[R] M))` which its
 composite with the inverse gives have the same images in `A ⊗[R] M` as those of
@@ -237,13 +247,9 @@ theorem homEquiv_comp_baseChangeBaseChangeIso_inv {L A : Type u} [CommRing L]
         (baseChangeEquiv L ((homEquiv (g ≫ (D.baseChangeBaseChangeIso K L).inv)).val i)) =
       baseChangeEquiv L ((homEquiv g).val i) := by
   refine toSchemeHom_injective ?_
-  have h : (D.baseChangeBaseChangeIso K L).inv.left ≫ (D.baseChange K).baseChangeHom L ≫
-      D.baseChangeHom K = D.baseChangeHom L := by
-    rw [← baseChangeBaseChangeIso_hom_left_baseChangeHom, ← Category.assoc, ← Over.comp_left,
-      Iso.inv_hom_id, Over.id_left, Category.id_comp]
   simp only [← toSchemeHom_comp_baseChangeHom, toSchemeHom_homEquiv_apply, Over.comp_left,
     Category.assoc, ← baseChangeHom_schemeπ]
-  rw [← h]
+  rw [← D.baseChangeBaseChangeIso_inv_left_baseChangeHom K L]
   simp only [Category.assoc]
 
 end TauCeti.AlgebraicGeometry.NaiveModelDatum
