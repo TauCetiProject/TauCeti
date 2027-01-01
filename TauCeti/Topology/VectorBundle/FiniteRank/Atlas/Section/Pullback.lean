@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
+public import TauCeti.Topology.Category.TopCat.Pushout
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Section.Basic
+import TauCeti.CategoryTheory.Limits.Types.Pushouts
 import TauCeti.Logic.Function.Basic
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Complement
 
@@ -31,12 +33,20 @@ The extension of scalars is `TauCeti.BalancedExtension`, which takes the ring ho
 argument instead of an algebra structure. For a bundle with a fixed model fibre the pullback of
 sections is `TauCeti.ContinuousSection.pullback`.
 
+Over a pushout of topological spaces, sections of the pullbacks of a bundle to the two sides that
+agree over the attaching space come from a section of the bundle.
+
 ## Main definitions
 
 * `TauCeti.FiniteRankAtlas.Section.pullback`: pullback of sections, as a semilinear map.
 * `TauCeti.FiniteRankAtlas.Section.baseChange`: the comparison map from the extension of scalars.
 * `TauCeti.FiniteRankAtlas.Section.baseChangeEquiv`: the comparison isomorphism over a compact
   normal space.
+
+## Main results
+
+* `TauCeti.FiniteRankAtlas.exists_section_pullback_eq_of_isPushout`: sections of a bundle glue
+  over a pushout.
 
 ## References
 
@@ -156,4 +166,29 @@ noncomputable def baseChangeEquiv :
 end Compact
 
 end Section
+
+section Pushout
+
+variable [NontriviallyNormedField 𝕜] {S A B X : TopCat.{u}} {m : S ⟶ A} {g : S ⟶ B} {i : A ⟶ X}
+  {j : B ⟶ X} {D : FiniteRankAtlas 𝕜 X}
+
+/-- **Gluing sections over a pushout.** Sections of the pullbacks of a bundle to the two sides of a
+pushout that agree over the attaching space come from a section of the bundle. -/
+theorem exists_section_pullback_eq_of_isPushout (sq : IsPushout m g i j)
+    (s : (D.pullback i.hom).Section) (t : (D.pullback j.hom).Section)
+    (h : ∀ x, (⟨i (m x), s (m x)⟩ : TotalSpace Unit D.Fiber) = ⟨j (g x), t (g x)⟩) :
+    ∃ σ : D.Section, Section.pullback i.hom σ = s ∧ Section.pullback j.hom σ = t := by
+  obtain ⟨σ, hs, ht⟩ := TauCeti.Types.exists_forall_eq_of_isPushout
+    ((forget TopCat).map_isPushout sq) (T := D.Fiber) (fun a ↦ s a) (fun b ↦ t b)
+    fun x ↦ (TotalSpace.mk.inj (h x)).2
+  refine ⟨⟨σ, ?_⟩, Section.ext fun a ↦ (Section.pullback_apply _ _ a).trans (hs a),
+    Section.ext fun b ↦ (Section.pullback_apply _ _ b).trans (ht b)⟩
+  rw [(TopCat.isQuotientMap_sumElim_of_isPushout sq).continuous_iff, continuous_sum_dom]
+  refine ⟨((D.continuous_mk_pullback_iff i.hom continuous_id _).1 s.continuous).congr fun a ↦ ?_,
+    ((D.continuous_mk_pullback_iff j.hom continuous_id _).1 t.continuous).congr fun b ↦ ?_⟩
+  · exact congrArg (TotalSpace.mk (i a)) (hs a).symm
+  · exact congrArg (TotalSpace.mk (j b)) (ht b).symm
+
+end Pushout
+
 end TauCeti.FiniteRankAtlas

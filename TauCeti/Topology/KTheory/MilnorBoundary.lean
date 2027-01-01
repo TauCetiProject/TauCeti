@@ -107,16 +107,9 @@ of function rings. -/
 theorem milnorBoundary_flip (x : Additive (AlgebraicK1 C(S, 𝕜))) :
     milnorBoundary sq.flip h.symm x = -milnorBoundary sq h x := by
   apply (kZeroEquiv 𝕜 X).injective
-  rw [map_neg, kZeroEquiv_milnorBoundary, kZeroEquiv_milnorBoundary, eq_neg_iff_add_eq_zero,
-    ← neg_neg (RingHom.milnorBoundary _ _ h.symm x), ← KZero.map_pullbackComm_milnorBoundary,
-    map_neg, KZero.map_map, neg_add_eq_zero]
-  · congr 2
-    refine RingHom.ext fun p ↦ ?_
-    obtain ⟨f, rfl⟩ := (sq.continuousMapRingEquiv 𝕜 𝕜).surjective p
-    exact ((RingEquiv.symm_apply_eq _).2
-      congr($(sq.continuousMapRingEquiv_flip 𝕜 𝕜) f).symm).trans
-        (RingEquiv.symm_apply_apply _ f).symm
-  · exact h
+  rw [map_neg, kZeroEquiv_milnorBoundary, kZeroEquiv_milnorBoundary, ← map_neg,
+    ← KZero.map_pullbackComm_milnorBoundary h.symm, KZero.map_map, sq.continuousMapRingEquiv_flip,
+    RingEquiv.symm_trans, RingHom.pullbackComm_symm, RingEquiv.toRingHom_trans]
 
 /-- **Exactness at `K₁(C(S, 𝕜))`.** The boundary vanishes exactly on the quotients of a class that
 comes from `A` by a class that comes from `B`. -/

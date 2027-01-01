@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.ContinuousMap.Pushout
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Matrix
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Section.Pullback
-import TauCeti.CategoryTheory.Limits.Types.Pushouts
 
 /-!
 # Sections of a bundle clutched by an invertible matrix
@@ -38,8 +37,6 @@ identification is `TauCeti.ClutchingFrames.sectionsEquiv`.
 
 ## Main results
 
-* `TauCeti.FiniteRankAtlas.exists_section_pullback_eq_of_isPushout`: sections of a bundle glue
-  over a pushout.
 * `TauCeti.FiniteRankAtlas.mem_patchedSubgroup_matrixClutchingSection_iff`: two sections over the
   sides have coordinates in the patched module exactly when they agree over `S`.
 
@@ -59,29 +56,6 @@ namespace TauCeti.FiniteRankAtlas
 universe u v
 
 variable {𝕜 : Type v} {S A B X : TopCat.{u}} {m : S ⟶ A} {g : S ⟶ B} {i : A ⟶ X} {j : B ⟶ X}
-
-section Glue
-
-variable [NontriviallyNormedField 𝕜] {D : FiniteRankAtlas 𝕜 X}
-
-/-- **Gluing sections over a pushout.** Sections of the pullbacks of a bundle to the two sides of a
-pushout that agree over the attaching space come from a section of the bundle. -/
-theorem exists_section_pullback_eq_of_isPushout (sq : IsPushout m g i j)
-    (s : (D.pullback i.hom).Section) (t : (D.pullback j.hom).Section)
-    (h : ∀ x, (⟨i (m x), s (m x)⟩ : TotalSpace Unit D.Fiber) = ⟨j (g x), t (g x)⟩) :
-    ∃ σ : D.Section, Section.pullback i.hom σ = s ∧ Section.pullback j.hom σ = t := by
-  obtain ⟨σ, hs, ht⟩ := TauCeti.Types.exists_forall_eq_of_isPushout
-    ((forget TopCat).map_isPushout sq) (T := D.Fiber) (fun a ↦ s a) (fun b ↦ t b)
-    fun x ↦ (TotalSpace.mk.inj (h x)).2
-  refine ⟨⟨σ, ?_⟩, Section.ext fun a ↦ (Section.pullback_apply _ _ a).trans (hs a),
-    Section.ext fun b ↦ (Section.pullback_apply _ _ b).trans (ht b)⟩
-  rw [(TopCat.isQuotientMap_sumElim_of_isPushout sq).continuous_iff, continuous_sum_dom]
-  refine ⟨((D.continuous_mk_pullback_iff i.hom continuous_id _).1 s.continuous).congr fun a ↦ ?_,
-    ((D.continuous_mk_pullback_iff j.hom continuous_id _).1 t.continuous).congr fun b ↦ ?_⟩
-  · exact congrArg (TotalSpace.mk (i a)) (hs a).symm
-  · exact congrArg (TotalSpace.mk (j b)) (ht b).symm
-
-end Glue
 
 section Matrix
 
@@ -160,8 +134,6 @@ theorem mem_patchedSubgroup_matrixClutchingSection_iff
   simp only [matrixClutchingSectionInlEquiv_apply_apply,
     matrixClutchingSectionInrEquiv_apply_apply]
   exact .rfl
-
-attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
 /-- Reading a section in the two trivializations, as a semilinear map to the patched module. -/
 private noncomputable def sectionCoord : (matrixClutching sq hm u).Section →ₛₗ[

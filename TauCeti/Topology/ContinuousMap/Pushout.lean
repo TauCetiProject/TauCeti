@@ -148,6 +148,20 @@ theorem continuousMapOpRingEquiv_symm_apply
     (sq.continuousMapOpRingEquiv R A).symm d = (sq.continuousMapRingEquiv R A).symm d.unop :=
   (rfl)
 
+/-- `CategoryTheory.IsPushout.continuousMapOpRingEquiv` and its inverse form an inverse pair of ring
+homomorphisms, so that one can speak of semilinear equivalences along it. -/
+instance continuousMapOpRingEquivInvPair :
+    RingHomInvPair (RingHomClass.toRingHom (sq.continuousMapOpRingEquiv R A))
+      (RingHomClass.toRingHom (sq.continuousMapOpRingEquiv R A).symm) :=
+  RingHomInvPair.of_ringEquiv _
+
+/-- The inverse of `CategoryTheory.IsPushout.continuousMapOpRingEquiv` and the equivalence itself
+form an inverse pair of ring homomorphisms. -/
+instance continuousMapOpRingEquivInvPairSymm :
+    RingHomInvPair (RingHomClass.toRingHom (sq.continuousMapOpRingEquiv R A).symm)
+      (RingHomClass.toRingHom (sq.continuousMapOpRingEquiv R A)) :=
+  RingHomInvPair.of_ringEquiv_symm _
+
 end CommRing
 
 end CategoryTheory.IsPushout
