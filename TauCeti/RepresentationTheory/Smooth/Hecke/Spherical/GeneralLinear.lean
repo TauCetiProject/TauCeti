@@ -18,7 +18,6 @@ import TauCeti.NumberTheory.HeckeRing.Commensurated
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
-import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
@@ -156,7 +155,7 @@ theorem invariants_integralGL_generalizedSteinberg_eq_bot {F : Type*} [Field F]
       (integralGL 𝒪[F] F (Fin (n + 1))).subtype) = ⊥ := by
   refine TitsSystem.invariants_generalizedSteinberg_eq_bot hJ hK
     (Set.eq_univ_of_forall fun g ↦ ?_)
-  obtain ⟨a, ha, p, hp, rfl⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup id g
+  obtain ⟨a, ha, p, hp, rfl⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup 𝒪[F] id g
   rw [blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id,
     ← glTitsSystem_subgroupB] at hp
   exact Set.mul_mem_mul ha ((glTitsSystem F n).subgroupB_le_standardParabolic J hp)

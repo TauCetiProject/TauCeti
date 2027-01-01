@@ -293,7 +293,8 @@ dimension `[n + 1]`, provided `[1], …, [n]` are units. -/
 theorem map_star_jonesWenzl_mul_jonesWenzl (htr : IsMarkovTrace R δ tr) {n : ℕ}
     (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
     tr n (star (jonesWenzl δ n) * jonesWenzl δ n) = qInt R δ (n + 1) := by
-  rw [star_jonesWenzl, (isIdempotentElem_jonesWenzl h).eq, htr.map_jonesWenzl n h]
+  rw [star_jonesWenzl, (isIdempotentElem_jonesWenzl (isUnit_qInt_of_le (Nat.sub_le _ _) h)).eq,
+    htr.map_jonesWenzl n h]
 
 /-- If `[1], …, [k]` are units, then on every number `n ≥ k` of strands some element has norm
 `δ ^ (n - k) * [k + 1]` for the Hermitian form of a Markov trace: the Jones–Wenzl projection on

@@ -92,9 +92,9 @@ theorem radius_mul_cos_angle_eq_angularMomentum {γ : ℝ → U} {s : Set ℝ} {
       (fderiv ℝ (parametrization f g) (γ t).val (1, 0))) =
         angularMomentum f (γ t).val.2 (derivWithin (fun r ↦ (γ r).val) s t).1 := by
   -- A curve of nonzero speed is differentiable, since the velocity is otherwise `0`.
-  have hγ : MDifferentiableWithinAt 𝓘(ℝ) IP γ s t := by
-    by_contra h
-    simp [curveVelocityWithin_eq_zero_of_not_mdifferentiableWithinAt h] at hw
+  have hγ : MDifferentiableWithinAt 𝓘(ℝ) IP γ s t :=
+    mdifferentiableWithinAt_of_curveVelocityWithin_ne_zero
+      (norm_ne_zero_iff.1 (hw ▸ one_ne_zero))
   have hv := norm_derivWithin_parametrization_eq hmetric hf hg hγ
   rw [derivWithin_parametrization_subtype hf hg hγ] at hv ⊢
   simpa only [angularMomentum_def] using

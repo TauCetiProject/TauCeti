@@ -78,7 +78,9 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
   (`TauCeti.Manifold.curveVelocityWithin_eq_zero_of_not_uniqueDiffWithinAt`), as it is where the
   curve is not differentiable
   (`TauCeti.Manifold.curveVelocityWithin_eq_zero_of_not_mdifferentiableWithinAt`,
-  `TauCeti.Manifold.curveVelocity_eq_zero_of_not_mdifferentiableAt`),
+  `TauCeti.Manifold.curveVelocity_eq_zero_of_not_mdifferentiableAt`; conversely
+  `TauCeti.Manifold.mdifferentiableWithinAt_of_curveVelocityWithin_ne_zero` and
+  `TauCeti.Manifold.mdifferentiableAt_of_curveVelocity_ne_zero`),
   `TauCeti.Manifold.mfderivWithin_eq_smulRight_curveVelocityWithin` and
   `TauCeti.Manifold.mfderiv_eq_smulRight_curveVelocity` express the derivative of a curve as
   `smulRight` of its velocity, and `TauCeti.Manifold.curveVelocityWithin_map` is the chain rule for
@@ -308,6 +310,11 @@ theorem curveVelocityWithin_eq_zero_of_not_mdifferentiableWithinAt
   rw [curveVelocityWithin_apply, mfderivWithin_zero_of_not_mdifferentiableWithinAt h]
   exact zero_apply _
 
+/-- A curve with nonzero velocity within `s` at `t` is differentiable within `s` there. -/
+theorem mdifferentiableWithinAt_of_curveVelocityWithin_ne_zero
+    (h : curveVelocityWithin I γ s t ≠ 0) : MDifferentiableWithinAt 𝓘(𝕜, 𝕜) I γ s t :=
+  not_imp_comm.1 curveVelocityWithin_eq_zero_of_not_mdifferentiableWithinAt h
+
 /-- The unrestricted velocity is the unrestricted derivative evaluated at the unit tangent
 vector. -/
 theorem curveVelocity_apply : curveVelocity I γ t = mfderiv 𝓘(𝕜, 𝕜) I γ t (1 : 𝕜) := by
@@ -318,6 +325,11 @@ theorem curveVelocity_eq_zero_of_not_mdifferentiableAt
     (h : ¬MDifferentiableAt 𝓘(𝕜, 𝕜) I γ t) : curveVelocity I γ t = 0 :=
   curveVelocityWithin_eq_zero_of_not_mdifferentiableWithinAt
     (mt mdifferentiableWithinAt_univ.mp h)
+
+/-- A curve with nonzero velocity at `t` is differentiable there. -/
+theorem mdifferentiableAt_of_curveVelocity_ne_zero (h : curveVelocity I γ t ≠ 0) :
+    MDifferentiableAt 𝓘(𝕜, 𝕜) I γ t :=
+  not_imp_comm.1 curveVelocity_eq_zero_of_not_mdifferentiableAt h
 
 /-- The derivative within `s` of a curve is the continuous linear map
 `c ↦ c • curveVelocityWithin I γ s t`, written as `smulRight`, the form in which Mathlib's
