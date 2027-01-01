@@ -7,7 +7,11 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.LocalField.Uniformizer
+import Mathlib.GroupTheory.Abelianization.Defs
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
+import TauCeti.NumberTheory.LocalField.Units.Shell
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
 # Powers of a scalar uniformizer in the general linear group
@@ -18,6 +22,15 @@ times the exponent. A set which is stable under this subgroup, and on which the 
 determinant of a given valuation form a compact set, is compact modulo the subgroup, since a power
 of `ϖ` moves the valuation of the determinant into `[0, n)`.
 
+For the same reason the open subgroup of the matrices whose determinant is a unit, which meets the
+centre in the compact group of the scalar matrices with entries in `𝒪[F]ˣ`, generates together with
+the centre a subgroup of finite index.
+
+## Main definitions
+
+* `TauCeti.unitDetSubgroup`: the subgroup of the matrices whose determinant is a unit of the ring of
+  integers.
+
 ## Main results
 
 * `TauCeti.normalizedValuation_det_scalar_zpow`: the valuation of the determinant of a power of the
@@ -25,6 +38,9 @@ of `ϖ` moves the valuation of the determinant into `[0, n)`.
 * `TauCeti.discreteTopology_zpowers_scalar`: the powers of the scalar matrix `ϖ` form a discrete
   subgroup.
 * `TauCeti.exists_isCompact_subset_zpowers_scalar_mul`: compactness modulo this subgroup.
+* `TauCeti.isOpen_unitDetSubgroup`, `TauCeti.isCompact_unitDetSubgroup_inf_center`,
+  `TauCeti.finiteIndex_unitDetSubgroup_sup_center`: the subgroup of the matrices whose determinant
+  is a unit is open, meets the centre in a compact subgroup, and has finite index modulo the centre.
 -/
 
 public section
@@ -87,5 +103,73 @@ theorem exists_isCompact_subset_zpowers_scalar_mul (hϖ : IsUniformizer F ϖ) {S
   simp only [map_mul, map_inv, normalizedValuation_det_scalar_zpow hϖ, toAdd_mul, toAdd_inv,
     toAdd_ofAdd, Int.emod_def, ← hm]
   ring
+
+variable (F ι) in
+/-- The subgroup of the elements of `GL_n(F)` whose determinant is a unit of the ring of integers.
+This is the kernel of the valuation of the determinant. -/
+noncomputable def unitDetSubgroup : Subgroup (GL ι F) :=
+  ((normalizedValuation F).comp det).ker
+
+@[simp]
+theorem mem_unitDetSubgroup {g : GL ι F} :
+    g ∈ unitDetSubgroup F ι ↔ normalizedValuation F (det g) = 1 :=
+  (Iff.rfl)
+
+instance normal_unitDetSubgroup : (unitDetSubgroup F ι).Normal :=
+  MonoidHom.normal_ker _
+
+/-- The quotient of `GL_n(F)` by the subgroup of the elements whose determinant is a unit is
+commutative, as it embeds into `ℤ`. -/
+instance isMulCommutative_quotient_unitDetSubgroup :
+    IsMulCommutative (GL ι F ⧸ unitDetSubgroup F ι) :=
+  Subgroup.Normal.quotient_commutative_iff_commutator_le.2
+    (Group.Abelianization.commutator_le_ker _)
+
+variable (F ι) in
+/-- The elements of `GL_n(F)` whose determinant is a unit form an open subgroup. -/
+theorem isOpen_unitDetSubgroup : IsOpen (unitDetSubgroup F ι : Set (GL ι F)) :=
+  (isOpen_discrete {1}).preimage
+    ((continuous_normalizedValuation F).comp GeneralLinearGroup.continuous_det)
+
+variable (F ι) in
+/-- The scalar matrices in `GL_n(F)` whose determinant is a unit form a compact subgroup. -/
+theorem isCompact_unitDetSubgroup_inf_center :
+    IsCompact ((unitDetSubgroup F ι ⊓ Subgroup.center (GL ι F) : Subgroup (GL ι F)) :
+      Set (GL ι F)) := by
+  cases isEmpty_or_nonempty ι
+  · exact (Set.toFinite _).isCompact
+  convert (isCompact_valuationShell (K := F) 0).image
+    (GeneralLinearGroup.continuous_scalar (n := ι)) using 1
+  ext g
+  simp only [Subgroup.coe_inf, Set.mem_inter_iff, SetLike.mem_coe,
+    GeneralLinearGroup.center_eq_range_scalar, MonoidHom.mem_range, Set.mem_image,
+    mem_valuationShell, mem_unitDetSubgroup]
+  constructor
+  · rintro ⟨h, a, rfl⟩
+    exact ⟨a, by simpa [← toAdd_eq_zero] using h, rfl⟩
+  · rintro ⟨a, ha, rfl⟩
+    exact ⟨by simp [← toAdd_eq_zero, ha], a, rfl⟩
+
+/-- The elements of `GL_n(F)` whose determinant is a unit generate together with the scalar matrices
+a subgroup of finite index, since a scalar matrix moves the valuation of the determinant by a
+multiple of `n`. -/
+instance finiteIndex_unitDetSubgroup_sup_center :
+    (unitDetSubgroup F ι ⊔ Subgroup.center (GL ι F)).FiniteIndex := by
+  cases isEmpty_or_nonempty ι
+  · infer_instance
+  obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
+  let φ : GL ι F →* Multiplicative (ZMod (Fintype.card ι)) :=
+    (AddMonoidHom.toMultiplicative (Int.castAddHom (ZMod (Fintype.card ι)))).comp
+      ((normalizedValuation F).comp det)
+  refine Subgroup.finiteIndex_of_le (H := φ.ker) fun g hg ↦ ?_
+  obtain ⟨m, hm⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd (normalizedValuation F (det g)).toAdd
+    (Fintype.card ι)).1 hg
+  refine Subgroup.mem_sup_of_normal_right.2
+    ⟨g * (scalar ι ϖ ^ m)⁻¹, ?_, scalar ι ϖ ^ m, ?_, by simp⟩
+  · rw [mem_unitDetSubgroup, map_mul, map_mul, map_inv, map_inv,
+      normalizedValuation_det_scalar_zpow hϖ, ← hm]
+    simp
+  · rw [GeneralLinearGroup.center_eq_range_scalar]
+    exact ⟨ϖ ^ m, map_zpow _ ϖ m⟩
 
 end TauCeti

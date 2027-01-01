@@ -10,22 +10,22 @@ public import TauCeti.RepresentationTheory.Smooth.Center.Level
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Splitting
 
 /-!
-# The central idempotents of an irreducible compact representation
+# The central idempotents of an admissible compact representation
 
 Let `𝕜` be a star-ordered field, for instance `ℚ`, `ℝ` or `ℂ`, let `G` be a topological group whose
-compact open subgroups form a neighbourhood basis of `1`, and let `σ` be an irreducible compact
-representation of `G`. Every smooth representation is the direct sum of its `σ`-isotypic component
-and the reject of `σ`, and the projections onto the first summand commute with all intertwining maps
-(`Representation.IntertwiningMap.map_isotypicProjector`). They therefore form an idempotent of the
-smooth centre, `TauCeti.SmoothCenter.isotypicIdempotent σ`.
+compact open subgroups form a neighbourhood basis of `1`, and let `σ` be an admissible compact
+representation of `G`, for instance an irreducible one. Every smooth representation is the direct
+sum of its `σ`-isotypic component and the reject of `σ`, and the projections onto the first summand
+commute with all intertwining maps (`Representation.IntertwiningMap.map_isotypicProjector`). They
+therefore form an idempotent of the smooth centre, `TauCeti.SmoothCenter.isotypicIdempotent σ`.
 
 Let `K` be a compact open subgroup. The component of this idempotent at `K` is an idempotent
 `E_{σ,K}` of the centre of the Hecke algebra `H(G, K; 𝕜)`,
 `TauCeti.HeckeAlgebraLevel.isotypicIdempotent σ hG K`. For every smooth representation `ρ` on a
 space `V`, it acts on the space `V^K` of `K`-fixed vectors as the projection onto the `σ`-isotypic
-component. So it acts as the identity on `W^K`, where `W` is the space of `σ`, and as zero on `V^K`
-for every irreducible smooth `ρ` that is not equivalent to `σ`. It is nonzero exactly when
-`W^K ≠ 0`.
+component. So it acts as the identity on `W^K`, where `W` is the space of `σ`, and, if `σ` is
+irreducible, as zero on `V^K` for every irreducible smooth `ρ` that is not equivalent to `σ`. It is
+nonzero exactly when `W^K ≠ 0`.
 
 The construction uses the splitting of smooth representations. It needs neither a Haar measure nor
 the formal degree of `σ`.
@@ -64,11 +64,11 @@ namespace TauCeti
 variable {𝕜 : Type u} [Field 𝕜] [StarRing 𝕜] [PartialOrder 𝕜] [StarOrderedRing 𝕜]
   {G : Type v} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   {W : Type*} [AddCommGroup W] [Module 𝕜 W] (σ : Representation 𝕜 G W)
-  [HasCompactMatrixCoefficients σ] [σ.IsIrreducible] (hG : HasCofinalUnitProOrder 𝕜 G)
+  [HasCompactMatrixCoefficients σ] [IsAdmissible σ] (hG : HasCofinalUnitProOrder 𝕜 G)
 
 namespace SmoothCenter
 
-/-- **The idempotent of the smooth centre of an irreducible compact representation** `σ`: it acts on
+/-- **The idempotent of the smooth centre of an admissible compact representation** `σ`: it acts on
 every smooth representation as the projection onto the `σ`-isotypic component along the reject of
 `σ`. -/
 def isotypicIdempotent : SmoothCenter.{w} 𝕜 G :=
@@ -94,18 +94,18 @@ theorem isIdempotentElem_isotypicIdempotent :
   exact congr($(isIdempotentElem_isotypicProjector (ρ := V.obj.ρ) (σ := σ) hG) v)
 
 variable {σ} in
-/-- The idempotents given by equivalent irreducible compact representations agree. -/
+/-- The idempotents given by equivalent admissible compact representations agree. -/
 theorem isotypicIdempotent_eq_of_equiv {W' : Type*} [AddCommGroup W'] [Module 𝕜 W']
-    {σ' : Representation 𝕜 G W'} [HasCompactMatrixCoefficients σ'] [σ'.IsIrreducible]
+    {σ' : Representation 𝕜 G W'} [HasCompactMatrixCoefficients σ'] [IsAdmissible σ']
     (e : σ.Equiv σ') : isotypicIdempotent.{w} σ hG = isotypicIdempotent σ' hG := by
   ext V v
   simp only [isotypicIdempotent_app_hom_hom, isotypicProjector_eq_of_equiv hG e]
 
 /-- **The idempotents of two inequivalent irreducible compact representations are orthogonal.** -/
 @[simp]
-theorem isotypicIdempotent_mul_isotypicIdempotent_eq_zero {W' : Type*} [AddCommGroup W']
-    [Module 𝕜 W'] (σ' : Representation 𝕜 G W') [HasCompactMatrixCoefficients σ']
-    [σ'.IsIrreducible] [IsEmpty (σ'.Equiv σ)] :
+theorem isotypicIdempotent_mul_isotypicIdempotent_eq_zero [σ.IsIrreducible] {W' : Type*}
+    [AddCommGroup W'] [Module 𝕜 W'] (σ' : Representation 𝕜 G W')
+    [HasCompactMatrixCoefficients σ'] [IsAdmissible σ'] [σ'.IsIrreducible] [IsEmpty (σ'.Equiv σ)] :
     isotypicIdempotent.{w} σ hG * isotypicIdempotent σ' hG = 0 := by
   ext V v
   rw [mul_comm, CatCenter.mul_app]
@@ -119,7 +119,7 @@ namespace HeckeAlgebraLevel
 
 variable (K : OpenSubgroup G) [FiniteStabilizerOrbits G (G ⧸ (K : Subgroup G))]
 
-/-- **The central idempotent of `H(G, K; 𝕜)` of an irreducible compact representation** `σ`: the
+/-- **The central idempotent of `H(G, K; 𝕜)` of an admissible compact representation** `σ`: the
 element acting on `𝕜[G ⧸ K]` as the projection onto the `σ`-isotypic component. -/
 def isotypicIdempotent : HeckeAlgebraLevel G (K : Subgroup G) 𝕜 :=
   (PermutationHecke.toIntertwiningMapAlgEquiv G (G ⧸ (K : Subgroup G)) 𝕜).symm
@@ -147,17 +147,17 @@ theorem isIdempotentElem_isotypicIdempotent : IsIdempotentElem (isotypicIdempote
     (PermutationHecke.toIntertwiningMapAlgEquiv G (G ⧸ (K : Subgroup G)) 𝕜).symm
 
 variable {σ} in
-/-- The idempotents given by equivalent irreducible compact representations agree. -/
+/-- The idempotents given by equivalent admissible compact representations agree. -/
 theorem isotypicIdempotent_eq_of_equiv {W' : Type*} [AddCommGroup W'] [Module 𝕜 W']
-    {σ' : Representation 𝕜 G W'} [HasCompactMatrixCoefficients σ'] [σ'.IsIrreducible]
+    {σ' : Representation 𝕜 G W'} [HasCompactMatrixCoefficients σ'] [IsAdmissible σ']
     (e : σ.Equiv σ') : isotypicIdempotent σ hG K = isotypicIdempotent σ' hG K := by
   rw [isotypicIdempotent, isotypicIdempotent, isotypicProjector_eq_of_equiv hG e]
 
 /-- **The idempotents of two inequivalent irreducible compact representations are orthogonal.** -/
 @[simp]
-theorem isotypicIdempotent_mul_isotypicIdempotent_eq_zero {W' : Type*} [AddCommGroup W']
-    [Module 𝕜 W'] (σ' : Representation 𝕜 G W') [HasCompactMatrixCoefficients σ']
-    [σ'.IsIrreducible] [IsEmpty (σ'.Equiv σ)] :
+theorem isotypicIdempotent_mul_isotypicIdempotent_eq_zero [σ.IsIrreducible] {W' : Type*}
+    [AddCommGroup W'] [Module 𝕜 W'] (σ' : Representation 𝕜 G W')
+    [HasCompactMatrixCoefficients σ'] [IsAdmissible σ'] [σ'.IsIrreducible] [IsEmpty (σ'.Equiv σ)] :
     isotypicIdempotent σ hG K * isotypicIdempotent σ' hG K = 0 := by
   rw [isotypicIdempotent, isotypicIdempotent, ← map_mul, EmbeddingLike.map_eq_zero_iff]
   exact IntertwiningMap.ext <| LinearMap.ext fun x ↦

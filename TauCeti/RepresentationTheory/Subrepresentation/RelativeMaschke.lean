@@ -33,13 +33,15 @@ complement of `W`.
   onto a subrepresentation can be averaged to a `G`-equivariant one.
 * `Representation.isSemisimpleRepresentation_of_comp_subtype`: a representation whose restriction
   to a subgroup of finite index invertible in `k` is semisimple is itself semisimple.
+* `Representation.IntertwiningMap.exists_comp_comp_eq_of_neZero_index`: an `H`-equivariant lift or
+  extension of a `G`-equivariant map can be averaged to a `G`-equivariant one.
 
 ## References
 
 * W. Gaschütz, *Über den Fundamentalsatz von Maschke zur Darstellungstheorie der endlichen
   Gruppen*, Math. Z. **56** (1952), 376–387.
 * D. G. Higman, *Modules with a group of operators*, Duke Math. J. **21** (1954), 369–376, for
-  the averaging of a projection over a transversal of a subgroup.
+  relative projectivity and averaging over a transversal of a subgroup.
 -/
 
 public section
@@ -85,5 +87,35 @@ theorem isSemisimpleRepresentation_of_comp_subtype [Field k] [AddCommGroup V] [M
   refine isSemisimpleRepresentation_iff_forall_exists_equivariant_projection.2 fun W ↦ ?_
   obtain ⟨π, hπ, hπH⟩ := Subrepresentation.exists_equivariant_projection (W.res H.subtype)
   exact W.exists_equivariant_projection_of_neZero_index H π hπ fun h hh ↦ hπH ⟨h, hh⟩
+
+/-- **Averaging an intertwining map.** Let `H` be a subgroup of finite index in `G` that is
+invertible in `k`. If `g` is an `H`-equivariant map from `ρ` to `ρ'` such that `p ∘ g ∘ i` is a
+`G`-equivariant map `f`, for `G`-equivariant maps `i` to `ρ` and `p` from `ρ'`, then some
+`G`-equivariant map from `ρ` to `ρ'` has the same property. If `i` is the identity, this says that a
+lift of `f` along `p` can be averaged, and if `p` is the identity, that an extension of `f` along
+`i` can be averaged. -/
+theorem IntertwiningMap.exists_comp_comp_eq_of_neZero_index {U V' U' : Type*}
+    [Semifield k] [AddCommMonoid U] [Module k U] [AddCommMonoid V] [Module k V]
+    [AddCommMonoid V'] [Module k V'] [AddCommMonoid U'] [Module k U']
+    {α : Representation k G U} {ρ : Representation k G V} {ρ' : Representation k G V'}
+    {β : Representation k G U'} (H : Subgroup G) [NeZero (H.index : k)]
+    (i : IntertwiningMap α ρ) (p : IntertwiningMap ρ' β) (f : IntertwiningMap α β)
+    (g : IntertwiningMap (ρ.comp H.subtype) (ρ'.comp H.subtype)) (hg : ∀ u, p (g (i u)) = f u) :
+    ∃ g' : IntertwiningMap ρ ρ', p.comp (g'.comp i) = f := by
+  -- An infinite index is `0`, which is not invertible.
+  have : H.FiniteIndex := ⟨fun h ↦ NeZero.ne (H.index : k) (by simp [h])⟩
+  have : Fintype (G ⧸ H) := Subgroup.fintypeQuotientOfFiniteIndex
+  have hH (h : H) (v : V) : g.toLinearMap (ρ h v) = ρ' h (g.toLinearMap v) :=
+    IntertwiningMap.isIntertwining _ _ g h v
+  refine ⟨⟨(H.index : k)⁻¹ • relNorm (linHom ρ ρ') H g.toLinearMap, fun a ↦
+    LinearMap.ext fun v ↦ ?_⟩, IntertwiningMap.ext (LinearMap.ext fun u ↦ ?_)⟩
+  · simp [relNorm_linHom_apply_comm ρ ρ' hH]
+  · have hterm (q : G ⧸ H) : p (ρ' q.out (g (ρ q.out⁻¹ (i u)))) = f u := by
+      rw [p.isIntertwining, ← i.isIntertwining, hg, ← f.isIntertwining]
+      simp
+    have hsum : p (relNorm (linHom ρ ρ') H g.toLinearMap (i u)) = H.index • f u := by
+      rw [relNorm_linHom_apply, map_sum]
+      simp [hterm, Subgroup.index_eq_card]
+    simp [hsum, ← Nat.cast_smul_eq_nsmul k, smul_smul, inv_mul_cancel₀ (NeZero.ne (H.index : k))]
 
 end Representation

@@ -9,24 +9,30 @@ public import TauCeti.RepresentationTheory.Isotypic
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Semisimple
 
 /-!
-# Splitting off an irreducible compact representation
+# Splitting off an admissible compact representation
 
 Let `𝕜` be a star-ordered field, for instance `ℚ`, `ℝ` or `ℂ`, let `G` be a topological group whose
-compact open subgroups form a neighbourhood basis of `1`, and let `σ` be an irreducible compact
-representation of `G`, that is, one whose matrix coefficients have compact support. Every smooth
-representation `ρ` of `G` on a space `V` is the direct sum of two subrepresentations,
+compact open subgroups form a neighbourhood basis of `1`, and let `σ` be an admissible compact
+representation of `G`, that is, one whose matrix coefficients have compact support. For instance `σ`
+can be an irreducible compact representation, since these are admissible
+(`Representation.HasCompactMatrixCoefficients.isAdmissible`). Every smooth representation `ρ` of `G`
+on a space `V` is the direct sum of two subrepresentations,
 
 `V = V_σ ⊕ V^σ`,
 
 where `V_σ` is the `σ`-isotypic component of `ρ`, the sum of the images of the intertwining maps
 `σ → ρ`, and `V^σ` is the reject of `σ` in `ρ`, the common kernel of the intertwining maps `ρ → σ`.
-The first is a direct sum of copies of `σ`, and `σ` is not a subquotient of the second. Every
-intertwining map respects the two summands, so the projections of the smooth representations onto
-their `σ`-isotypic components commute with all intertwining maps.
+The first is a direct sum of copies of irreducible subrepresentations of `σ`, and no nonzero
+quotient of a subrepresentation of the second embeds in `σ`. Every intertwining map respects the
+two summands, so the projections of the smooth representations onto their `σ`-isotypic components
+commute with all intertwining maps.
+
+The case of a reducible `σ` occurs when an irreducible representation of a group is restricted to an
+open normal subgroup on which it is compact.
 
 The proof uses that intertwining maps out of `σ` lift along surjections of smooth representations
 and that intertwining maps into `σ` extend along injections
-(`Representation.HasCompactMatrixCoefficients.exists_comp_eq_of_surjective_of_isIrreducible`,
+(`Representation.HasCompactMatrixCoefficients.exists_comp_eq_of_surjective`,
 `Representation.HasCompactMatrixCoefficients.exists_comp_eq_of_injective`). By the extension
 property a nonzero vector of `V_σ` is not killed by every map to `σ`, so `V_σ ∩ V^σ = 0`. To see
 that the two summands span, let `v ∈ V`. Since `σ` is admissible, the values at `v` of the maps to
@@ -69,25 +75,22 @@ variable {𝕜 G V W : Type*} [Field 𝕜] [StarRing 𝕜] [PartialOrder 𝕜] [
 
 namespace HasCompactMatrixCoefficients
 
-/-- **An irreducible compact representation `σ` is not a subquotient of its reject**: every
-intertwining map to `σ` from a subrepresentation of the reject is zero. This holds for every
-admissible compact `σ`, and irreducible compact representations are admissible
-(`Representation.HasCompactMatrixCoefficients.isAdmissible`). -/
+/-- **An admissible compact representation `σ` receives nothing from its reject**: every
+intertwining map to `σ` from a subrepresentation of the reject is zero. -/
 theorem eq_zero_of_le_reject [HasCompactMatrixCoefficients σ] [IsAdmissible σ]
     (hG : TauCeti.HasCofinalUnitProOrder 𝕜 G) [IsSmooth ρ] {T : Subrepresentation ρ}
     (hT : T ≤ ρ.reject σ) (f : IntertwiningMap T.toRepresentation σ) : f = 0 := by
   obtain ⟨g, rfl⟩ := exists_comp_eq_of_injective hG T.subtype T.subtype_injective f
   exact le_reject_iff.1 hT g
 
-variable [HasCompactMatrixCoefficients σ] [σ.IsIrreducible]
+variable [HasCompactMatrixCoefficients σ] [IsAdmissible σ]
 
 /-- Every vector `v` of a smooth representation `ρ` differs by an element of the isotypic component
-of an irreducible compact representation `σ` from a vector killed by all intertwining maps from `ρ`
+of an admissible compact representation `σ` from a vector killed by all intertwining maps from `ρ`
 to `σ`. -/
 private theorem exists_mem_isotypicComponent_sub_mem_reject
     (hG : TauCeti.HasCofinalUnitProOrder 𝕜 G) [IsSmooth ρ] (v : V) :
     ∃ t ∈ ρ.isotypicComponent σ, v - t ∈ ρ.reject σ := by
-  have : IsAdmissible σ := isAdmissible hG
   -- The values at `v` of the maps to `σ` are fixed by a compact open subgroup, so they span a
   -- finite-dimensional space.
   obtain ⟨K, hK, -, hKv⟩ := hG.exists_le ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
@@ -110,6 +113,7 @@ private theorem exists_mem_isotypicComponent_sub_mem_reject
   have hp : Surjective p := by
     rintro ⟨_, u, rfl⟩
     exact ⟨u, Subtype.ext (F'.codRestrict_apply_coe _ _ u)⟩
+  have := isSemisimpleRepresentation (ρ := σ) hG
   have htop : F'.range.toRepresentation.isotypicComponent σ = ⊤ :=
     isotypicComponent_eq_top_of_injective _ F'.range.subtype_injective
       (isotypicComponent_directSum_eq_top σ _)
@@ -118,7 +122,7 @@ private theorem exists_mem_isotypicComponent_sub_mem_reject
       (U.toRepresentation.isotypicComponent σ).map p.toLinearMap :=
     (isotypicComponent_le_iff _ σ).2 fun g ↦ by
       rintro _ ⟨w, rfl⟩
-      obtain ⟨g', rfl⟩ := exists_comp_eq_of_surjective_of_isIrreducible hG p hp g
+      obtain ⟨g', rfl⟩ := exists_comp_eq_of_surjective hG p hp g
       exact ⟨g' w, apply_mem_isotypicComponent g' w, by simp⟩
   have hvU : v ∈ U := mem_cyclicSubrepresentation_self v
   obtain ⟨t, ht, htv⟩ := hle (htop.ge (Submodule.mem_top (x := p ⟨v, hvU⟩)))
@@ -127,9 +131,9 @@ private theorem exists_mem_isotypicComponent_sub_mem_reject
   rw [map_sub, sub_eq_zero, ← hpF t, ← hpF ⟨v, hvU⟩]
   exact congrArg Subtype.val htv.symm
 
-/-- **An irreducible compact representation splits off every smooth representation**: over a
+/-- **An admissible compact representation splits off every smooth representation**: over a
 star-ordered field, a smooth representation `ρ` is the direct sum of the isotypic component of an
-irreducible compact representation `σ` and the reject of `σ`, if the compact open subgroups form a
+admissible compact representation `σ` and the reject of `σ`, if the compact open subgroups form a
 neighbourhood basis of `1`. -/
 theorem isCompl_isotypicComponentSubrep_reject (hG : TauCeti.HasCofinalUnitProOrder 𝕜 G)
     [IsSmooth ρ] : IsCompl (ρ.isotypicComponentSubrep σ) (ρ.reject σ) := by
@@ -137,11 +141,11 @@ theorem isCompl_isotypicComponentSubrep_reject (hG : TauCeti.HasCofinalUnitProOr
   refine ⟨Submodule.disjoint_def.2 fun v hv hv' ↦ ?_, codisjoint_iff_le_sup.2 fun v _ ↦ ?_⟩
   · -- A nonzero vector of the isotypic component is detected by a map to `σ`, which extends.
     by_contra hv0
+    have := isSemisimpleRepresentation (ρ := σ) hG
     let T := ρ.isotypicComponentSubrep σ
     obtain ⟨f, hf⟩ := exists_intertwiningMap_apply_ne_zero_of_isotypicComponent_eq_top
       (isotypicComponent_toRepresentation_isotypicComponentSubrep_eq_top ρ σ)
       (v := (⟨v, hv⟩ : T.toSubmodule)) fun h ↦ hv0 (congrArg Subtype.val h)
-    have : IsAdmissible σ := isAdmissible hG
     obtain ⟨g, rfl⟩ := exists_comp_eq_of_injective hG T.subtype T.subtype_injective f
     exact hf (by simpa using mem_reject_iff.1 hv' g)
   · obtain ⟨t, ht, h⟩ := exists_mem_isotypicComponent_sub_mem_reject (ρ := ρ) (σ := σ) hG v
@@ -152,10 +156,10 @@ end HasCompactMatrixCoefficients
 
 open HasCompactMatrixCoefficients
 
-variable [HasCompactMatrixCoefficients σ] [σ.IsIrreducible]
+variable [HasCompactMatrixCoefficients σ] [IsAdmissible σ]
 
 variable (ρ σ) in
-/-- **The projection of a smooth representation `ρ` onto the isotypic component** of an irreducible
+/-- **The projection of a smooth representation `ρ` onto the isotypic component** of an admissible
 compact representation `σ` along the reject of `σ`, as an endomorphism of `ρ`. -/
 noncomputable def isotypicProjector (hG : TauCeti.HasCofinalUnitProOrder 𝕜 G) [IsSmooth ρ] :
     IntertwiningMap ρ ρ :=
@@ -233,9 +237,9 @@ theorem isotypicProjector_eq_one_iff :
     IntertwiningMap.ext <| LinearMap.ext fun v ↦
       (isotypicProjector_apply_eq_self_iff hG).2 (h v)⟩
 
-/-- The projections given by equivalent irreducible compact representations agree. -/
+/-- The projections given by equivalent admissible compact representations agree. -/
 theorem isotypicProjector_eq_of_equiv {W' : Type*} [AddCommGroup W'] [Module 𝕜 W']
-    {σ' : Representation 𝕜 G W'} [HasCompactMatrixCoefficients σ'] [σ'.IsIrreducible]
+    {σ' : Representation 𝕜 G W'} [HasCompactMatrixCoefficients σ'] [IsAdmissible σ']
     (e : σ.Equiv σ') : ρ.isotypicProjector σ hG = ρ.isotypicProjector σ' hG :=
   IntertwiningMap.ext <| LinearMap.ext fun v ↦ (isotypicProjector_apply_eq_iff hG).2 <| by
     rw [ρ.isotypicComponent_congr e, ρ.reject_eq_of_equiv e]
@@ -250,17 +254,18 @@ theorem isotypicProjector_eq_zero_iff :
       (isotypicProjector_apply_eq_zero_iff hG).2 (h Subrepresentation.mem_top)⟩
 
 /-- The projection is zero on every irreducible smooth representation that is not equivalent to
-`σ`. -/
-theorem isotypicProjector_eq_zero_of_isEmpty_equiv [ρ.IsIrreducible] [IsEmpty (ρ.Equiv σ)] :
-    ρ.isotypicProjector σ hG = 0 :=
+`σ`, for irreducible `σ`. -/
+theorem isotypicProjector_eq_zero_of_isEmpty_equiv [σ.IsIrreducible] [ρ.IsIrreducible]
+    [IsEmpty (ρ.Equiv σ)] : ρ.isotypicProjector σ hG = 0 :=
   (isotypicProjector_eq_zero_iff hG).2 fun _ ↦ Subsingleton.elim _ _
 
 /-- The isotypic components of two inequivalent irreducible compact representations are independent:
 the projection onto one of them kills the other. -/
 @[simp]
-theorem isotypicProjector_isotypicProjector_eq_zero_of_isEmpty_equiv {W' : Type*}
-    [AddCommGroup W'] [Module 𝕜 W'] {σ' : Representation 𝕜 G W'} [HasCompactMatrixCoefficients σ']
-    [σ'.IsIrreducible] [IsEmpty (σ'.Equiv σ)] (v : V) :
+theorem isotypicProjector_isotypicProjector_eq_zero_of_isEmpty_equiv [σ.IsIrreducible]
+    {W' : Type*} [AddCommGroup W'] [Module 𝕜 W'] {σ' : Representation 𝕜 G W'}
+    [HasCompactMatrixCoefficients σ'] [IsAdmissible σ'] [σ'.IsIrreducible]
+    [IsEmpty (σ'.Equiv σ)] (v : V) :
     ρ.isotypicProjector σ hG (ρ.isotypicProjector σ' hG v) = 0 := by
   refine (isotypicProjector_apply_eq_zero_iff hG).2 (mem_reject_iff.2 fun f ↦ ?_)
   have hle : ρ.isotypicComponent σ' ≤ LinearMap.ker f.toLinearMap :=
