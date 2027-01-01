@@ -16,17 +16,33 @@ import TauCeti.RingTheory.KrullDimension.FiniteType
 # The function field of an affine curve
 
 A domain `A` of finite type over a field `k` has Krull dimension the transcendence degree over `k`
-of its fraction field `K`. So if `A` has dimension at most one and `K` contains an element
-transcendental over `k`, then `K` is an algebraic function field of one variable over `k`.
+of its fraction field `K`. So `K` is an algebraic function field of one variable over `k` exactly
+when `A` has dimension one. If `A` is only known to have dimension at most one, it is enough that
+`K` contains an element transcendental over `k`.
 
 ## Main results
 
-* `TauCeti.IsFunctionField.of_ringKrullDim_le_one`: the statement above.
+* `TauCeti.isFunctionField_iff_ringKrullDim_eq_one`: the fraction field of a domain of finite type
+  over `k` is a function field of one variable exactly when the domain has dimension one.
+* `TauCeti.IsFunctionField.of_ringKrullDim_le_one`: dimension at most one is enough when the
+  fraction field contains an element transcendental over `k`.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- The fraction field `K` of a domain `A` of finite type over a field `k` is a function field of
+one variable over `k` exactly when `A` has Krull dimension one. -/
+theorem isFunctionField_iff_ringKrullDim_eq_one {k : Type*} (A : Type*) {K : Type*} [Field k]
+    [CommRing A] [Algebra k A] [Algebra.FiniteType k A] [Field K] [Algebra k K] [Algebra A K]
+    [IsScalarTower k A K] [IsFractionRing A K] :
+    IsFunctionField k K ↔ ringKrullDim A = 1 := by
+  have : Algebra.EssFiniteType A K := .of_isLocalization K (nonZeroDivisors A)
+  have : Algebra.EssFiniteType k K := .comp k A K
+  rw [ringKrullDim_eq_toNat_trdeg_of_isFractionRing k A K, isFunctionField_iff_trdeg_eq_one,
+    ← Cardinal.toNat_eq_one]
+  norm_cast
 
 /-- The fraction field `K` of a domain `A` of finite type over `k` and of dimension at most one is
 an algebraic function field of one variable over `k`, as soon as it contains an element

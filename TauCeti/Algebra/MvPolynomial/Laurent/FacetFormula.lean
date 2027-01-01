@@ -11,11 +11,11 @@ public import TauCeti.Algebra.MvPolynomial.Laurent.TorusMultiplicity
 public import TauCeti.RingTheory.Length.LocalMultiplicity
 import TauCeti.Algebra.MvPolynomial.Laurent.KrullDimension
 import TauCeti.Algebra.MvPolynomial.Laurent.Zeros
+import TauCeti.FieldTheory.FunctionField.AffineModel.Dimension
 import TauCeti.FieldTheory.FunctionField.AffineModel.Family
 import TauCeti.FieldTheory.FunctionField.AffineModel.OrderOfVanishing
 import TauCeti.FieldTheory.FunctionField.Place.Center
 import TauCeti.FieldTheory.FunctionField.Place.Degree
-import TauCeti.FieldTheory.FunctionField.ResidueField
 import TauCeti.LinearAlgebra.Span.Complement
 import TauCeti.RingTheory.Ideal.MinimalPrime.Noetherian
 import TauCeti.RingTheory.Ideal.Quotient.FaithfulSMul
