@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.Automorphism.Outer.Basic
 
 /-!
 # Twisting a semidirect product by a crossed cocycle
@@ -50,6 +51,10 @@ by conjugation by `c γ'` in the first coordinate.
   splitting attached to `c`.
 * `TauCeti.CrossedCocycle.twistAction_smul`: gauge by `h` conjugates the twisted action by `h`.
 * `TauCeti.CrossedCocycle.divEquiv_smul`: division by `c` commutes with gauge.
+* `TauCeti.CrossedCocycle.twistAction_eq_twistAction_iff`: two crossed cocycles have the same
+  twisted action exactly when the quotients of their values are central in `H`.
+* `TauCeti.CrossedCocycle.semidirectProductTwistEquiv_symm_apply_eq_mul`: the isomorphisms for two
+  crossed cocycles with the same twisted action differ by these central elements.
 * `TauCeti.CrossedCocycle.twistAction_ofMonoidHom`: for a homomorphism with fixed values, the
   twisted action is `γ ↦ α γ * MulAut.conj (c γ)`.
 
@@ -90,6 +95,15 @@ theorem twistAction_apply (c : CrossedCocycle α) (γ : Γ) (x : H) :
 @[simp]
 theorem twistAction_one : (1 : CrossedCocycle α).twistAction = α :=
   MonoidHom.ext fun γ ↦ MulEquiv.ext fun x ↦ by simp
+
+/-- The twisted actions of two crossed cocycles agree exactly when the quotients of their values are
+central in `H`. -/
+theorem twistAction_eq_twistAction_iff {c c' : CrossedCocycle α} :
+    c.twistAction = c'.twistAction ↔ ∀ γ, c γ / c' γ ∈ Subgroup.center H := by
+  refine MonoidHom.ext_iff.trans (forall_congr' fun γ ↦ ?_)
+  have h (d : CrossedCocycle α) : d.twistAction γ = MulAut.conj (d γ) * α γ :=
+    MulEquiv.ext fun x ↦ by simp
+  rw [h, h, mul_left_inj, ← div_eq_one, ← map_div, ← MonoidHom.mem_ker, MulAut.ker_conj]
 
 /-- Gauge by `h` conjugates the twisted action by `h`: twisting by gauge-equivalent crossed
 cocycles gives actions that differ by an inner automorphism of `H`. -/
@@ -240,6 +254,19 @@ theorem semidirectProductTwistEquiv_symm_right (c : CrossedCocycle α) {ψ : Γ 
     (hψ : ∀ γ, ψ γ = c.twistAction γ) (x : H ⋊[ψ] Γ) :
     ((c.semidirectProductTwistEquiv hψ).symm x).right = x.right := by
   simp [semidirectProductTwistEquiv, toGroupExtension_inl, toSplitting_apply]
+
+/-- **Two crossed cocycles with the same twisted action.** The inverse twisting isomorphism for `c'`
+is the one for `c` multiplied by the elements `c' γ / c γ`, which are central in `H` by
+`TauCeti.CrossedCocycle.twistAction_eq_twistAction_iff`. -/
+theorem semidirectProductTwistEquiv_symm_apply_eq_mul (c c' : CrossedCocycle α)
+    {ψ : Γ →* MulAut H} (hψ : ∀ γ, ψ γ = c.twistAction γ) (hψ' : ∀ γ, ψ γ = c'.twistAction γ)
+    (x : H ⋊[ψ] Γ) :
+    (c'.semidirectProductTwistEquiv hψ').symm x =
+      inl (c' x.right / c x.right) * (c.semidirectProductTwistEquiv hψ).symm x := by
+  have h := Subgroup.mem_center_iff.mp (twistAction_eq_twistAction_iff.mp
+    (MonoidHom.ext fun γ ↦ (hψ' γ).symm.trans (hψ γ)) x.right) x.left
+  rw [div_eq_mul_inv] at h
+  ext <;> simp [div_eq_mul_inv, ← mul_assoc, ← h]
 
 /-- The twisting isomorphism is the identity on the normal subgroup `H`. -/
 @[simp]

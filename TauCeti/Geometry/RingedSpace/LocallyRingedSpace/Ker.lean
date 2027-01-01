@@ -16,7 +16,8 @@ The kernel of a morphism `f : X ⟶ Y` of locally ringed spaces is the ideal she
 `AlgebraicGeometry.LocallyRingedSpace.Hom.ker f` of the sections of `O_Y` which `f` pulls back to
 zero. If `X` has the topology induced from `Y`, its stalk at a point `f x` is the kernel of the map
 of local rings `O_{Y,f(x)} ⟶ O_{X,x}` (`stalkIdeal_ker`); at the points outside the closure of the
-image of `f` it is the unit ideal (`Hom.stalkIdeal_ker_eq_top`).
+image of `f` it is the unit ideal (`Hom.stalkIdeal_ker_eq_top`). An ideal sheaf lies in the kernel
+exactly when the maps of local rings kill its stalks (`Hom.le_ker_iff`).
 
 In a commutative square
 
@@ -99,6 +100,20 @@ theorem stalkIdeal_ker {f : X ⟶ Y} (hf : Topology.IsInducing f.base) (x : X) :
     f.ker.stalkIdeal (R := Y.sheaf) (f.base x) = RingHom.ker (f.stalkMap x).hom :=
   stalkIdeal_eq_ker_of_isInducing (R := Y.sheaf) (S := X.sheaf) f.c
     (fun _ _ ↦ f.mem_ker_sections_iff) hf _ fun U hx s ↦ stalkMap_germ_apply f U x hx s
+
+/-- **Ideal sheaves killed by a morphism.** An ideal sheaf `𝒥` of `O_Y` lies in the kernel of
+`f : X ⟶ Y` exactly when, at every point `x` of `X`, the map of local rings `O_{Y,f(x)} ⟶ O_{X,x}`
+kills the stalk of `𝒥` at `f x`. -/
+theorem Hom.le_ker_iff (f : X ⟶ Y) (𝒥 : (SheafOfModules.unit (ringCatSheaf Y.sheaf)).Submodule) :
+    𝒥 ≤ f.ker ↔
+      ∀ x : X, 𝒥.stalkIdeal (R := Y.sheaf) (f.base x) ≤ RingHom.ker (f.stalkMap x).hom := by
+  refine ⟨fun h x ↦ (stalkIdeal_mono (R := Y.sheaf) h _).trans (f.stalkIdeal_ker_le x),
+    fun h ↦ (le_iff_sections (R := Y.sheaf)).mpr fun ⟨U⟩ s hs ↦ f.mem_ker_sections_iff.mpr ?_⟩
+  -- the image of `s` has zero germs: they are the images of the germs of `s` under the stalk maps
+  refine TopCat.Presheaf.section_ext X.sheaf _ _ _ fun x hx ↦ ?_
+  rw [map_zero]
+  exact (stalkMap_germ_apply f U x hx s).symm.trans
+    (RingHom.mem_ker.mp (h x (germ_mem_stalkIdeal (R := Y.sheaf) hs hx)))
 
 /-- The kernel of `f : X ⟶ Y` is the unit ideal at the points outside the closure of the image
 of `f`. -/
