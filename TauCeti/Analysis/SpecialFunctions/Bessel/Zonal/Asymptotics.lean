@@ -27,7 +27,8 @@ and decay of the Fourier transform of the unit sphere.
 
 ## References
 
-* DLMF, §10.7(i), formula 10.7.8.
+* DLMF, §10.7(ii), formula 10.7.8.
+* DLMF, §10.17, formula 10.17.3.
 -/
 
 public section
@@ -91,7 +92,8 @@ private theorem besselZonal_sub_cos_eq {n : ℕ} (hn : 2 ≤ n) {z : ℝ} (hz : 
 /-- **Leading asymptotics of the zonal Bessel function.** For `n ≥ 2`, as `z → +∞`,
 `Ω_n(z, 1)` equals
 `c_n 2^((n-1)/2) Γ((n-1)/2) z^(-(n-1)/2) cos (z - (n-1)π/4)`
-up to an error `O(z^(-(n+1)/2))`. -/
+up to an error `O(z^(-(n+1)/2))`,
+with `c_n = TauCeti.Probability.polarConstant n`. -/
 theorem isBigO_besselZonal_sub_cos {n : ℕ} (hn : 2 ≤ n) :
     (fun z : ℝ ↦ besselZonal n (z : ℂ) 1 -
       ((Probability.polarConstant n * (2 : ℝ) ^ (((n : ℝ) - 1) / 2) *

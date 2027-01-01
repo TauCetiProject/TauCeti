@@ -18,7 +18,8 @@ space of dimension `d`. Its Fourier transform
 `σ̂(ξ) = ∫ exp (-2πi ⟪ξ, y⟫) dσ(y)` is a one-dimensional
 integral in the polar angle. It decays like `(1 + |ξ|) ^ (-(d - 1) / 2)`
 and has the leading asymptotic term
-`c_d 2 ^ ((d - 1) / 2) Γ((d - 1) / 2) (2π|ξ|) ^ (-(d - 1) / 2) cos (2π|ξ| - (d - 1)π / 4)`.
+`c_d 2 ^ ((d - 1) / 2) Γ((d - 1) / 2) (2π|ξ|) ^ (-(d - 1) / 2) cos (2π|ξ| - (d - 1)π / 4)`,
+where `c_d = Γ(d/2) / (√π Γ((d-1)/2))` (`TauCeti.Probability.polarConstant`).
 The decay is one of the inputs to the Fourier restriction theorem for the sphere.
 
 ## Main results
@@ -33,7 +34,8 @@ The decay is one of the inputs to the Fourier restriction theorem for the sphere
 
 * E. M. Stein, *Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory
   Integrals*, Princeton University Press, 1993, Chapter VIII, §3, display (26).
-* DLMF, §10.7(i), formula 10.7.8.
+* DLMF, §10.7(ii), formula 10.7.8.
+* DLMF, §10.17, formula 10.17.3.
 -/
 
 public section
@@ -50,7 +52,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- **Polar-angle formula for the Fourier transform of the sphere.** In dimension `d ≥ 2`,
 the mean of `exp (-2πi ⟪ξ, y⟫)` over the unit sphere is
-`c_d ∫_{-1}^1 exp (-2πi |ξ| t) (1 - t²) ^ ((d - 3) / 2) dt`. -/
+`c_d ∫_{-1}^1 exp (-2πi |ξ| t) (1 - t²) ^ ((d - 3) / 2) dt`,
+with `c_d = TauCeti.Probability.polarConstant d`. -/
 theorem integral_uniformSphereMeasure_cexp_eq_intervalIntegral (hd : 2 ≤ Module.finrank ℝ E)
     (ξ : E) :
     ∫ y : sphere (0 : E) 1,
@@ -86,7 +89,8 @@ theorem integral_uniformSphereMeasure_cexp_eq_besselZonal (ξ : E) :
 /-- **Leading term of the Fourier transform of the sphere.** In dimension `d ≥ 2`, as `|ξ| → ∞`,
 the Fourier transform equals
 `c_d 2^((d-1)/2) Γ((d-1)/2) (2π|ξ|)^(-(d-1)/2) cos (2π|ξ| - (d-1)π/4)`,
-up to an error `O(|ξ|^(-(d+1)/2))`. -/
+up to an error `O(|ξ|^(-(d+1)/2))`,
+with `c_d = TauCeti.Probability.polarConstant d`. -/
 theorem isBigO_integral_uniformSphereMeasure_cexp_sub_cos (hd : 2 ≤ Module.finrank ℝ E) :
     (fun ξ : E ↦
       (∫ y : sphere (0 : E) 1,
