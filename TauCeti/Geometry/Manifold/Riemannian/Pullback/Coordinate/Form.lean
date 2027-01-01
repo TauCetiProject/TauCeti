@@ -105,12 +105,15 @@ theorem coordinateForm_comp_of_inner_eq {F' : Type*} [NormedAddCommGroup F'] [No
     {H' : Type*} [TopologicalSpace H'] {J' : ModelWithCorners ℝ F' H'}
     {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J' 1 N] {n' : ℕ∞ω}
     {h : ContMDiffRiemannianMetric J' n' F' (fun y : N ↦ TangentSpace J' y)}
-    {f : M → N} {ψ : V → M} {w : V} (hf : MDifferentiableAt J J' f (ψ w))
-    (hψ : MDifferentiableAt 𝓘(ℝ, V) J ψ w)
+    {f : M → N} {ψ : V → M} {w : V} (hψ : MDifferentiableAt 𝓘(ℝ, V) J ψ w)
     (hinner : ∀ u v : TangentSpace J (ψ w),
       h.inner (f (ψ w)) (mfderiv J J' f (ψ w) u) (mfderiv J J' f (ψ w) v) =
         g.inner (ψ w) u v) :
     h.coordinateForm (f ∘ ψ) w = g.coordinateForm ψ w := by
+  have hf : MDifferentiableAt J J' f (ψ w) := by
+    let : RiemannianBundle (fun x : M ↦ TangentSpace J x) := ⟨g.toRiemannianMetric⟩
+    let : RiemannianBundle (fun y : N ↦ TangentSpace J' y) := ⟨h.toRiemannianMetric⟩
+    exact TauCeti.mdifferentiableAt_of_inner_mfderiv fun v ↦ hinner v v
   ext u v
   have hd (a : V) : mfderiv 𝓘(ℝ, V) J' (f ∘ ψ) w a =
       mfderiv J J' f (ψ w) (mfderiv 𝓘(ℝ, V) J ψ w a) := mfderiv_comp_apply w hf hψ a

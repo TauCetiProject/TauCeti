@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.Complex.DdbarForm.Smooth
 public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Determinant
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
-import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.SelfModel
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
@@ -83,6 +83,7 @@ variable (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ Tangen
 /-! ### Independence of the coordinates -/
 
 variable {g} in
+omit [FiniteDimensional ℂ E] in
 include hg in
 /-- **The complex Hessian of `log det H` does not depend on the coordinates.** Let `ψ` and `ψ₀` be
 holomorphic parametrizations of `M` related near `w` by a holomorphic map `τ`, that is
@@ -94,6 +95,7 @@ theorem leviForm_logDet_apply_fderiv (b b₀ : Basis ι ℂ E) {ψ ψ₀ : E →
     (hψτ : ψ =ᶠ[𝓝 w] ψ₀ ∘ τ) (hinj : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)) (u v : E) :
     leviForm (g.logDet b₀ ψ₀) (τ w) (fderiv ℂ τ w u) (fderiv ℂ τ w v) =
       leviForm (g.logDet b ψ) w u v := by
+  have := b.finiteDimensional_of_finite
   -- The Jacobian determinant of `τ` in the two bases is holomorphic.
   let J : E → ℂ := fun y ↦ (LinearMap.toMatrix b b₀ (fderiv ℂ τ y).toLinearMap).det
   have hψ : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ ψ w :=
@@ -326,11 +328,11 @@ theorem mpullback_ricciForm {N : Type*} [TopologicalSpace N] [ChartedSpace E N]
     [IsManifold 𝓘(ℂ, E) ∞ N]
     {h : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun y : N ↦ TangentSpace 𝓘(ℝ, E) y)}
     (hh : ∀ y (v w : E), h.inner y (Complex.I • v) (Complex.I • w) = h.inner y v w)
-    {f : M → N} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ f) (hfd : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E) f)
+    {f : M → N} (hfd : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E) f)
     (hinner : ∀ (x : M) (v w : TangentSpace 𝓘(ℝ, E) x),
       h.inner (f x) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f x v) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f x w) =
         g.inner x v w) :
-    SmoothForm.mpullback f hf (h.ricciForm hh) = g.ricciForm hg := by
+    SmoothForm.mpullback f hfd.contMDiff_real (h.ricciForm hh) = g.ricciForm hg := by
   refine SmoothBundleForm.ext_eval₂ fun x v v' ↦ ?_
   have he : chartAt E x ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M := IsManifold.chart_mem_maximalAtlas x
   have hx : x ∈ (chartAt E x).source := mem_chart_source E x
@@ -341,7 +343,8 @@ theorem mpullback_ricciForm {N : Type*} [TopologicalSpace N] [ChartedSpace E N]
   have hψℝ {y : E} (hy : y ∈ e.target) : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm y :=
     (contMDiffAt_symm_of_mem_maximalAtlas
       (IsManifold.maximalAtlas_subset_restrictScalars ℝ he) hy).mdifferentiableAt (by simp)
-  have hfℝ : MDifferentiable 𝓘(ℝ, E) 𝓘(ℝ, E) f := hf.mdifferentiable (by simp)
+  have hfℝ : MDifferentiable 𝓘(ℝ, E) 𝓘(ℝ, E) f :=
+    (hfd.contMDiff_real (n := ∞)).mdifferentiable (by simp)
   have hbij := (isInvertible_mfderiv_chart_symm_restrictScalars ℝ (by simp) he hw).bijective
   have hcomp : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ (f ∘ e.symm) w :=
     (hfd.contMDiff (e.symm w)).comp w hψ
@@ -356,7 +359,7 @@ theorem mpullback_ricciForm {N : Type*} [TopologicalSpace N] [ChartedSpace E N]
       hbij.injective
   have hL : h.logDet b (f ∘ e.symm) =ᶠ[𝓝 w] g.logDet b e.symm := by
     filter_upwards [e.open_target.mem_nhds hw] with y hy
-    exact logDet_comp_of_inner_eq b (hfℝ _) (hψℝ hy) (hinner _)
+    exact logDet_comp_of_inner_eq b (hψℝ hy) (hinner _)
   obtain ⟨a, rfl⟩ := hbij.surjective v
   obtain ⟨a', rfl⟩ := hbij.surjective v'
   rw [SmoothForm.eval₂_mpullback, SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply]

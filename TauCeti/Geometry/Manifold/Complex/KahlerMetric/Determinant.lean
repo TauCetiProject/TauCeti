@@ -105,7 +105,7 @@ theorem metricMatrix_eq_conjTranspose_mul_mul (b : Basis ι ℂ E) (b₀ : Basis
 
 variable {g}
 
-omit [DecidableEq ι'] in
+omit [FiniteDimensional ℂ E] [DecidableEq ι'] in
 include hg in
 /-- **Change of holomorphic coordinates and of basis.** If `P` is the matrix of the derivative
 `φ'` of a holomorphic map `φ` in the bases `b` and `b₀`, then the matrix of the metric in the
@@ -117,6 +117,7 @@ theorem metricMatrix_comp (b : Basis ι ℂ E) (b₀ : Basis ι' ℂ E) {ψ : E 
     g.metricMatrix b (ψ ∘ φ) w = (LinearMap.toMatrix b b₀ φ'.toLinearMap)ᴴ *
       g.metricMatrix b₀ ψ (φ w) * LinearMap.toMatrix b b₀ φ'.toLinearMap := by
   classical
+  have := b.finiteDimensional_of_finite
   -- The tangent spaces of `M` and of `E` are `E`, by definition.
   obtain ⟨ψ', hψ'⟩ : ∃ ψ' : E →L[ℂ] E, HasMFDerivAt 𝓘(ℂ, E) 𝓘(ℂ, E) ψ (φ w) ψ' :=
     ⟨_, hψ.hasMFDerivAt⟩
@@ -129,6 +130,7 @@ theorem metricMatrix_comp (b : Basis ι ℂ E) (b₀ : Basis ι' ℂ E) {ψ : E 
     g.metricMatrix_eq_conjTranspose_mul_mul hg b₀ b₀ hψ', hP, Matrix.conjTranspose_mul]
   simp only [Matrix.mul_assoc, comp_apply]
 
+omit [FiniteDimensional ℂ E] in
 include hg in
 /-- **The determinant of the metric under a change of coordinates.** In the coordinates `ψ ∘ φ`
 and the basis `b`, the determinant of the metric is `|det φ'|²` times its determinant in the
@@ -233,6 +235,7 @@ theorem det_metricMatrix_eq_exp_logDet {b : ι → E} (hb : LinearIndependent �
   rw [logDet_def, Real.exp_log h.1]
   exact Complex.ext (Complex.ofReal_re _).symm (h.2.symm.trans (Complex.ofReal_im _).symm)
 
+omit [FiniteDimensional ℂ E] in
 include hg in
 /-- **Change of coordinates for `log det H`.** In coordinates `ψ ∘ φ` that are immersive at `w` and
 the basis `b`, the function `log det H` is its value in the coordinates `ψ` and the basis `b₀` plus
@@ -248,6 +251,7 @@ theorem logDet_comp (b b₀ : Basis ι ℂ E) {ψ : E → M} {φ : E → E} {φ'
   rw [logDet_def, logDet_def, det_metricMatrix_comp hg b b₀ hψ hφ, Complex.re_ofReal_mul,
     Real.log_mul (left_ne_zero_of_mul hpos.ne') (right_ne_zero_of_mul hpos.ne'), add_comm]
 
+omit [FiniteDimensional ℂ E] in
 include hg in
 /-- The change of coordinates for `log det H`, at all points near `w`: if `ψ = ψ₀ ∘ τ` near `w` for
 holomorphic `ψ₀` and `τ`, and `ψ` is immersive at `w`, then near `w` the function `log det H` in the
@@ -258,6 +262,7 @@ theorem eventually_logDet_eq (b b₀ : Basis ι ℂ E) {ψ ψ₀ : E → M} {τ 
     ∀ᶠ y in 𝓝 w, g.logDet b ψ y = g.logDet b₀ ψ₀ (τ y) +
       Real.log (‖(LinearMap.toMatrix b b₀ (fderiv ℂ τ y).toLinearMap).det‖ ^ 2) := by
   have : IsManifold 𝓘(ℂ, E) 1 M := .of_le (n := ∞) (by simp)
+  have := b.finiteDimensional_of_finite
   have := FiniteDimensional.complexToReal E
   have hψ₀e : ∀ᶠ y in 𝓝 w, MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) ψ₀ (τ y) := by
     refine hτ.continuousAt.eventually ?_
@@ -281,25 +286,25 @@ omit [FiniteDimensional ℂ E] [Fintype ι] [DecidableEq ι] in
 /-- If the differential of `f` at `ψ w` carries the inner product of `g` to that of `h`, then the
 matrix of `h` in the coordinates `f ∘ ψ` is the matrix of `g` in the coordinates `ψ`, at `w`. -/
 theorem metricMatrix_comp_of_inner_eq (b : ι → E)
-    (hf : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w)) (hψ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)
+    (hψ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)
     (hinner : ∀ u v : TangentSpace 𝓘(ℝ, E) (ψ w),
       h.inner (f (ψ w)) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w) u)
         (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w) v) = g.inner (ψ w) u v) :
     h.metricMatrix b (f ∘ ψ) w = g.metricMatrix b ψ w := by
   ext j k
-  rw [metricMatrix_apply, metricMatrix_apply, coordinateForm_comp_of_inner_eq hf hψ hinner]
+  rw [metricMatrix_apply, metricMatrix_apply, coordinateForm_comp_of_inner_eq hψ hinner]
 
 omit [FiniteDimensional ℂ E] in
 /-- If the differential of `f` at `ψ w` carries the inner product of `g` to that of `h`, then
 `log det H` for `h` in the coordinates `f ∘ ψ` is `log det H` for `g` in the coordinates `ψ`, at
 `w`. -/
 theorem logDet_comp_of_inner_eq (b : ι → E)
-    (hf : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w)) (hψ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)
+    (hψ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)
     (hinner : ∀ u v : TangentSpace 𝓘(ℝ, E) (ψ w),
       h.inner (f (ψ w)) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w) u)
         (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w) v) = g.inner (ψ w) u v) :
     h.logDet b (f ∘ ψ) w = g.logDet b ψ w := by
-  rw [logDet_def, logDet_def, metricMatrix_comp_of_inner_eq b hf hψ hinner]
+  rw [logDet_def, logDet_def, metricMatrix_comp_of_inner_eq b hψ hinner]
 
 end Isometry
 
