@@ -30,8 +30,9 @@ assumed.
 * `TauCeti.HasWeakLineDerivOn.comm`: weak derivatives in two directions commute.
 * `TauCeti.HasWeakFDerivOn.ae_flip_eq`: a second weak Fréchet derivative is almost everywhere a
   symmetric bilinear map.
-* `TauCeti.HasWeakLineDerivOn.integral_inner_lineDeriv_comm`: the distributional symmetry of
-  mixed partials, tested against vector-valued test functions.
+* `TauCeti.HasWeakLineDerivOn.integral_lineDeriv_smul_comm` and
+  `TauCeti.HasWeakLineDerivOn.integral_inner_lineDeriv_comm`: the distributional symmetry of mixed
+  partials, tested against real and against vector-valued test functions.
 -/
 
 public section
@@ -45,6 +46,19 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace E] {μ : Measure E} {Ω : Opens E}
   {u u₁ u₂ u₁₂ : E → F} {v w : E}
 
+/-- **Mixed partials of a weakly differentiable function are symmetric as distributions.** If `u`
+has weak derivatives `u₁ = ∂_v u` and `u₂ = ∂_w u` on `Ω`, then `∫ ∂_w φ • u₁ = ∫ ∂_v φ • u₂` for
+every `φ ∈ 𝓓(Ω, ℝ)`: both sides are `-∫ ∂_v ∂_w φ • u`. No second weak derivative of `u` is
+assumed. -/
+theorem HasWeakLineDerivOn.integral_lineDeriv_smul_comm (h₁ : HasWeakLineDerivOn μ Ω u u₁ v)
+    (h₂ : HasWeakLineDerivOn μ Ω u u₂ w) (φ : 𝓓(Ω, ℝ)) :
+    ∫ x, lineDeriv ℝ (φ : E → ℝ) x w • u₁ x ∂μ =
+      ∫ x, lineDeriv ℝ (φ : E → ℝ) x v • u₂ x ∂μ := by
+  have e₁ := h₁.integral_lineDeriv_smul_eq_neg_integral_smul (∂_{w} φ)
+  have e₂ := h₂.integral_lineDeriv_smul_eq_neg_integral_smul (∂_{v} φ)
+  simp only [TestFunction.lineDeriv_lineDerivOp_comm φ w v] at e₁
+  simpa only [TestFunction.lineDerivOp_apply, neg_inj] using e₁.symm.trans e₂
+
 /-- **Weak derivatives commute.** If `u` has weak derivatives `u₁ = ∂_v u` and `u₂ = ∂_w u` on
 `Ω`, and `u₁` has a weak derivative `u₁₂ = ∂_w ∂_v u`, then `u₁₂` is also a weak derivative of
 `u₂` in the direction `v`, that is, `∂_v ∂_w u = ∂_w ∂_v u`. -/
@@ -53,17 +67,8 @@ theorem HasWeakLineDerivOn.comm (h₁ : HasWeakLineDerivOn μ Ω u u₁ v)
     HasWeakLineDerivOn μ Ω u₂ u₁₂ v := by
   refine hasWeakLineDerivOn_iff_testFunction.2
     ⟨h₁.completeSpace, h₂.locallyIntegrableOn_deriv, h₁₂.locallyIntegrableOn_deriv, fun φ => ?_⟩
-  calc ∫ x, lineDeriv ℝ (φ : E → ℝ) x v • u₂ x ∂μ
-      = ∫ x, (∂_{v} φ : 𝓓(Ω, ℝ)) x • u₂ x ∂μ := by simp only [TestFunction.lineDerivOp_apply]
-    _ = -∫ x, lineDeriv ℝ (∂_{v} φ : 𝓓(Ω, ℝ)) x w • u x ∂μ := by
-        rw [h₂.integral_lineDeriv_smul_eq_neg_integral_smul, neg_neg]
-    _ = -∫ x, lineDeriv ℝ (∂_{w} φ : 𝓓(Ω, ℝ)) x v • u x ∂μ := by
-        simp only [TestFunction.lineDeriv_lineDerivOp_comm φ v w]
-    _ = ∫ x, (∂_{w} φ : 𝓓(Ω, ℝ)) x • u₁ x ∂μ := by
-        rw [h₁.integral_lineDeriv_smul_eq_neg_integral_smul, neg_neg]
-    _ = ∫ x, lineDeriv ℝ (φ : E → ℝ) x w • u₁ x ∂μ := by
-        simp only [TestFunction.lineDerivOp_apply]
-    _ = -∫ x, (φ : E → ℝ) x • u₁₂ x ∂μ := h₁₂.integral_lineDeriv_smul_eq_neg_integral_smul φ
+  rw [← h₁.integral_lineDeriv_smul_comm h₂ φ,
+    h₁₂.integral_lineDeriv_smul_eq_neg_integral_smul φ]
 
 /-- **Second weak derivatives are symmetric.** If `u` has a weak derivative `U` on `Ω` and `U` has
 a weak derivative `V`, then for almost every `x ∈ Ω` the bilinear map `V x` is symmetric:

@@ -15,9 +15,9 @@ import TauCeti.RepresentationTheory.SU2.StandardBasis
 This file records the basic concrete examples of `TauCeti.CompactMatrixStructureGroup`:
 
 * **`U(1)` (`CompactMatrixStructureGroup.unitary (Fin 1)`):** since `𝔲(1) = iℝ` is abelian and
-  `Ad` is trivial (`ClosedSubgroup.matrixAdjointRepresentation_eq_id_of_unique`), every symmetric
-  positive-definite real bilinear form on `𝔲(1)` is `Ad(U(1))`-invariant and defines a structure
-  group (`TauCeti.YangMills.unitaryOneOfBilinForm`).
+  `Ad` is trivial (`ClosedSubgroup.matrixAdjointRepresentation_eq_id_of_isMulCommutative`), every
+  symmetric positive-definite real bilinear form on `𝔲(1)` is `Ad(U(1))`-invariant and defines a
+  structure group (`TauCeti.YangMills.unitaryOneOfBilinForm`).
 * **`SU(2)` (`CompactMatrixStructureGroup.specialUnitary (Fin 2)`):** with the trace inner product
   `⟨X, Y⟩ = -Re tr (X Y)`, the quaternion basis `i = !![0, 1; -1, 0]`, `j = !![0, I; I, 0]`,
   `k = !![I, 0; 0, -I]` satisfies `⟨i, i⟩ = ⟨j, j⟩ = ⟨k, k⟩ = 2`, pairwise orthogonality, and

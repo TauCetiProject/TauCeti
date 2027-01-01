@@ -437,18 +437,15 @@ theorem ae_bilinearHilbertSchmidtEnergy_curvature_eq (h : S.IsGaugeTransformOn �
   exact bilinearHilbertSchmidtEnergy_eq_of_norm_eq _ _ fun v w => by
     rw [hx, LinearIsometryEquiv.norm_map]
 
-/-- For `n = 1`, as for `U(1)`, the adjoint action is trivial and the curvature itself is gauge
-invariant. -/
-theorem curvature_ae_eq_of_unique [Unique n] (h : S.IsGaugeTransformOn Ω O A A' μ)
-    (hO : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ) (hd : 3 ≤ finrank ℝ E)
-    (hA : S.IsRoughPotential Ω A μ) (hF : S.HasCurvatureOn Ω A F μ)
+/-- For a commutative structure group, such as `U(1)`, the adjoint action is trivial and the
+curvature itself is gauge invariant. -/
+theorem curvature_ae_eq_of_isMulCommutative [IsMulCommutative S.group]
+    (h : S.IsGaugeTransformOn Ω O A A' μ) (hO : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ)
+    (hd : 3 ≤ finrank ℝ E) (hA : S.IsRoughPotential Ω A μ) (hF : S.HasCurvatureOn Ω A F μ)
     (hF' : S.HasCurvatureOn Ω A' F' μ) : F' =ᵐ[μ.restrict Ω] F := by
   filter_upwards [h.ae_exists_curvature_eq_Ad hO hd hA hF hF'] with x ⟨g, _, hx⟩
   ext1 v; ext1 w
-  rw [hx]
-  apply NormedLieAlgebra.ext
-  rw [Ad_toMatrixLieAlgebra, ClosedSubgroup.matrixAdjointRepresentation_eq_id_of_unique,
-    LinearMap.id_apply]
+  rw [hx, Ad_eq_one_of_isMulCommutative, LinearIsometryEquiv.coe_one, id_eq]
 
 /-- **The `L^q` norms of the curvature are gauge invariant**, for the pointwise size
 `|F| = (½ ∑_{j,k} |F_{jk}|²)^{1/2}` whose square is the energy density. For `q = d/2` this is the

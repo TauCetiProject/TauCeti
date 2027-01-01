@@ -22,6 +22,7 @@ import TauCeti.Analysis.Matrix.Exponential.Block
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.SpecialFunctions.Exponential
+import TauCeti.Geometry.Lie.Exponential.OneParameter
 import TauCeti.Geometry.Lie.Subgroup.Countable.Basic
 import TauCeti.Geometry.Lie.Subgroup.LimitCriterion
 import TauCeti.Geometry.Lie.Subgroup.SpecialUnitary
@@ -114,10 +115,11 @@ also invariant under `ad X = ⁅X, ·⁆`. The trace form `⟨X, Y⟩ = -Re tr (
   product.
 * `ClosedSubgroup.mem_matrixLieAlgebra_unitaryGroup_iff`,
   `ClosedSubgroup.mem_matrixLieAlgebra_specialUnitary_iff`: Lie algebras of `U(n)` and `SU(n)`.
-* `ClosedSubgroup.mem_matrixLieAlgebra_unitaryGroup_iff_of_unique`,
-  `ClosedSubgroup.lie_eq_zero_of_unique`,
-  `ClosedSubgroup.matrixAdjointRepresentation_eq_id_of_unique`:
-  `𝔲(1) = iℝ` is abelian with trivial adjoint representation.
+* `ClosedSubgroup.mem_matrixLieAlgebra_unitaryGroup_iff_of_unique`: `𝔲(1) = iℝ`.
+* `ClosedSubgroup.matrixAdjointRepresentation_eq_id_of_isMulCommutative`,
+  `ClosedSubgroup.isLieAbelian_matrixLieAlgebra`: a commutative closed subgroup of `U(n)`, such as
+  `U(1)` (`ClosedSubgroup.isMulCommutative_of_unique`), has trivial adjoint representation and
+  abelian Lie algebra.
 * `ClosedSubgroup.matrixLieAlgebra_eq_bot_of_countable`: every countable closed subgroup of `U(n)`
   has trivial Lie algebra `⊥`.
 * `ClosedSubgroup.mem_matrixLieAlgebra_reindex_iff`: the Lie algebra of a reindexed subgroup.
@@ -399,6 +401,13 @@ private theorem hasDerivAt_linearMap_exp_mul_mul_exp_neg (ℓ : Matrix n n 𝕜 
       (ℓ (X * Y - Y * X)) 0 :=
   (LinearMap.toContinuousLinearMap ℓ).hasFDerivAt.comp_hasDerivAt 0
     (hasDerivAt_exp_mul_const_mul_exp_neg X Y)
+
+/-- A matrix that commutes with the exponential line of `X` commutes with `X`. This is
+`forall_commute_exp_smul_iff` for the operator norm on matrices, which is an instance only in this
+section. -/
+private theorem commute_of_forall_commute_exp_smul {A X : Matrix n n 𝕜}
+    (h : ∀ t : ℝ, Commute A (NormedSpace.exp (t • X))) : Commute A X :=
+  forall_commute_exp_smul_iff.1 h
 
 end Transport
 
@@ -894,25 +903,41 @@ theorem mem_matrixLieAlgebra_unitaryGroup_iff_of_unique [Unique n] (X : Matrix n
   rw [Subsingleton.elim i default, Subsingleton.elim j default]
   apply RCLike.ext <;> simp [hre]
 
-/-- On a singleton index type (in particular `U(1)`), the Lie algebra is abelian: every Lie
-bracket vanishes. -/
-@[simp]
-theorem lie_eq_zero_of_unique [Unique n] (X Y : G.matrixLieAlgebra) : ⁅X, Y⁆ = 0 :=
-  have hmul : (X : Matrix n n 𝕜) * Y = (Y : Matrix n n 𝕜) * X :=
+/-- On a singleton index type, every closed subgroup of `U(1)` is commutative. -/
+instance isMulCommutative_of_unique [Unique n] : IsMulCommutative G :=
+  isMulCommutative_iff.2 fun g h ↦ Subtype.ext <| Subtype.ext <|
     Matrix.uniqueStarRingEquiv.injective (by simp [Matrix.mul_apply, mul_comm])
-  Subtype.ext (by simp [LieRing.of_associative_ring_bracket, hmul])
-
-/-- On a singleton index type (in particular `U(1)`), the adjoint representation is trivial. -/
-@[simp]
-theorem matrixAdjointRepresentation_eq_id_of_unique [Unique n] (g : G) :
-    G.matrixAdjointRepresentation g = LinearMap.id := by
-  ext1 X; ext1
-  rw [coe_matrixAdjointRepresentation_apply]
-  have hmul : (g.val : Matrix n n 𝕜) * X.val = (X.val : Matrix n n 𝕜) * g.val :=
-    Matrix.uniqueStarRingEquiv.injective (by simp [Matrix.mul_apply, mul_comm])
-  rw [hmul, mul_assoc, Unitary.mul_star_self_of_mem g.val.property, mul_one, LinearMap.id_apply]
 
 end Unique
+
+section Commutative
+
+variable [IsMulCommutative G]
+
+/-- In a commutative closed subgroup of `U(n)`, every element commutes with the Lie algebra, since
+it commutes with the exponential lines. -/
+private theorem commute_coe_of_isMulCommutative (g : G) (X : G.matrixLieAlgebra) :
+    Commute (g : Matrix n n 𝕜) X :=
+  commute_of_forall_commute_exp_smul fun t ↦
+    congrArg (fun a : G ↦ ((a : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜))
+      (mul_comm' g (G.exp (t • X)))
+
+/-- The adjoint representation of a commutative closed subgroup of `U(n)` is trivial. -/
+@[simp]
+theorem matrixAdjointRepresentation_eq_id_of_isMulCommutative (g : G) :
+    G.matrixAdjointRepresentation g = LinearMap.id := by
+  ext1 X; ext1
+  rw [coe_matrixAdjointRepresentation_apply, (commute_coe_of_isMulCommutative g X).eq, mul_assoc,
+    Unitary.mul_star_self_of_mem g.val.property, mul_one, LinearMap.id_apply]
+
+/-- The Lie algebra of a commutative closed subgroup of `U(n)` is abelian. -/
+instance isLieAbelian_matrixLieAlgebra : IsLieAbelian G.matrixLieAlgebra where
+  trivial X Y := by
+    have h : Commute (Y : Matrix n n 𝕜) X := commute_of_forall_commute_exp_smul fun t ↦
+      (commute_coe_of_isMulCommutative (G.exp (t • X)) Y).symm
+    exact Subtype.ext (by simp [LieRing.of_associative_ring_bracket, h.eq])
+
+end Commutative
 
 section Reindex
 

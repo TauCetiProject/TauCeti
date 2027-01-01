@@ -22,6 +22,7 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 
@@ -73,6 +74,7 @@ result to each continuous coordinate functional and reconstruct by a finite sum.
 * `TauCeti.WeaklyHarmonicOn.mono`, `TauCeti.WeaklyHarmonicOn.congr_ae`,
   `TauCeti.WeaklyHarmonicOn.add`, …: weak harmonicity is local, depends only on the a.e. class of
   the function on `Ω`, and is closed under the linear operations.
+* `TauCeti.weaklyHarmonicOn_iSup_iff`: weak harmonicity is a local property.
 * `TauCeti.WeaklyHarmonicOn.clm_comp`: continuous linear maps preserve weak harmonicity.
 * `TauCeti.weaklyHarmonicOn_sub_of_integral_laplacian_smul_eq`: two functions with the same
   distributional Laplacian differ by a weakly harmonic function.
@@ -223,6 +225,29 @@ theorem weaklyHarmonicOn_sub_of_integral_laplacian_smul_eq {w₁ w₂ : E → F}
   simp only [Pi.sub_apply, smul_sub]
   rw [integral_sub (φ.integrable_laplacian_smul le_top h₁)
     (φ.integrable_laplacian_smul le_top h₂), h φ, sub_self]
+
+/-- **Weak harmonicity is a local property**: a function is weakly harmonic on the union of a
+family of open sets exactly when it is weakly harmonic on each of them. -/
+theorem weaklyHarmonicOn_iSup_iff {ι : Sort*} (V : ι → Opens E) :
+    WeaklyHarmonicOn μ (⨆ i, V i) w ↔ ∀ i, WeaklyHarmonicOn μ (V i) w := by
+  refine ⟨fun h i ↦ h.mono (le_iSup V i), fun h ↦ ?_⟩
+  have hw : LocallyIntegrableOn w (⨆ i, V i : Opens E) μ := fun x hx ↦ by
+    obtain ⟨i, hi⟩ := Opens.mem_iSup.1 hx
+    have hxi := (h i).locallyIntegrableOn x hi
+    rw [(V i).isOpen.nhdsWithin_eq hi] at hxi
+    exact hxi.filter_mono nhdsWithin_le_nhds
+  let T : 𝓓(⨆ i, V i, ℝ) →+ F :=
+    { toFun := fun φ ↦ ∫ x, Δ (φ : E → ℝ) x • w x ∂μ
+      map_zero' := by simp
+      map_add' := fun φ ψ ↦ by
+        rw [← integral_add (φ.integrable_laplacian_smul le_top hw)
+          (ψ.integrable_laplacian_smul le_top hw)]
+        simp only [← TestFunction.laplacianCLM_apply, map_add, add_apply, add_smul] }
+  have hT : T = 0 := T.eq_zero_of_locally_vanishing fun x hx ↦ by
+    obtain ⟨i, hi⟩ := Opens.mem_iSup.1 hx
+    exact ⟨V i, (V i).isOpen, hi, fun φ hφ ↦ (h i).integral_laplacian_smul_eq_zero
+      ⟨φ, φ.contDiff, φ.hasCompactSupport, hφ⟩⟩
+  exact ⟨hw, DFunLike.congr_fun hT⟩
 
 /-- A continuous linear map of complete real normed spaces preserves weak harmonicity. -/
 theorem WeaklyHarmonicOn.clm_comp [CompleteSpace F] {G : Type*} [NormedAddCommGroup G]
