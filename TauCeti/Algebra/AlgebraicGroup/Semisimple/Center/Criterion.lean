@@ -70,7 +70,7 @@ theorem reductiveCommHopfAlgProperty.semisimple_of_moduleFinite_centerCoordinate
   let _ : ConnectedSpace (PrimeSpectrum R) :=
     hR.geometricallyConnected.connectedSpace
   have htrivial : HopfIdeal.augmentation K R = ⊥ :=
-    HopfIdeal.augmentation_eq_bot_of_moduleFinite
+    HopfIdeal.augmentation_eq_bot_of_isIntegral
   apply le_antisymm (HopfIdeal.le_augmentation K G I)
   intro x hx
   have hxR : (CommHopfAlgCat.mkQuotient G.obj I).hom x ∈ HopfIdeal.augmentation K R := by

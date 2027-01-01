@@ -124,7 +124,7 @@ theorem solvableRadicalDefiningIdeal_eq_augmentation_of_finite_kernel
   let _ : IsReduced (CommHopfAlgCat.quotient G.obj I) := isReduced_of_smooth k _
   let _ : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.quotient G.obj I)) :=
     geometricallyConnectedCommHopfAlgProperty.connectedSpace hI.geometricallyConnected
-  have hbot := HopfIdeal.augmentation_eq_bot_of_moduleFinite
+  have hbot := HopfIdeal.augmentation_eq_bot_of_isIntegral
     (k := k) (H := CommHopfAlgCat.quotient G.obj I)
   have hsurj : Function.Surjective (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal) :=
     Ideal.Quotient.mk_surjective
