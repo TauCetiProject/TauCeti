@@ -59,6 +59,11 @@ The divergence is written basis-free, as the trace of the spatial derivative of 
 * `TauCeti.waveLagrangian_def`, `TauCeti.waveDilationMultiplier_def`,
   `TauCeti.waveDilationDensity_def`, `TauCeti.waveDilationFlux_def`: unfolding lemmas for the
   definitions above.
+* `TauCeti.differentiableAt_uncurry_waveDilationMultiplier`,
+  `TauCeti.differentiableAt_uncurry_waveLagrangian`,
+  `TauCeti.differentiableAt_uncurry_waveDilationDensity`,
+  `TauCeti.differentiableAt_uncurry_waveDilationFlux`: where `u` is jointly `C²` and `V` is
+  differentiable at `u`, the multiplier, Lagrangian, density and flux are jointly differentiable.
 * `TauCeti.timeDeriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux`: the dilation identity.
 * `TauCeti.timeDeriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_conformalWeight`: the
   identity at `a = (d - 1) / 2`.
@@ -211,6 +216,64 @@ private theorem exists_hasFDerivAt_waveDilationMultiplier (a t₀ : ℝ) (x₀ :
     smul_eq_mul, id_eq, ← inner_gradient_left, real_inner_self_eq_norm_sq,
     real_inner_comm (∇ (fun y ↦ deriv (fun s ↦ u s y) t) x) (∇ (u t) x)]
   ring
+
+/-- The value, the time derivative and the spatial gradient of a function jointly `C²` at `(t, x)`
+are jointly differentiable at `(t, x)`. -/
+private theorem differentiableAt_jet (hu : ContDiffAt ℝ 2 (uncurry u) (t, x)) :
+    DifferentiableAt ℝ (fun p : ℝ × E ↦ u p.1 p.2) (t, x) ∧
+      DifferentiableAt ℝ (fun p : ℝ × E ↦ timeDeriv u p.1 p.2) (t, x) ∧
+      DifferentiableAt ℝ (fun p : ℝ × E ↦ ∇ (u p.1) p.2) (t, x) := by
+  simp only [timeDeriv_def]
+  exact ⟨hu.differentiableAt two_ne_zero,
+    (hu.contDiffAt_deriv_fst (m := 1) (by norm_num)).differentiableAt one_ne_zero,
+    (contDiffAt_gradient_slice_right (m := 1) hu (by norm_num)).differentiableAt one_ne_zero⟩
+
+/-- The dilation multiplier of a function jointly `C²` at `(t, x)` is jointly differentiable at
+`(t, x)`. -/
+theorem differentiableAt_uncurry_waveDilationMultiplier (a t₀ : ℝ) (x₀ : E)
+    (hu : ContDiffAt ℝ 2 (uncurry u) (t, x)) :
+    DifferentiableAt ℝ (uncurry (waveDilationMultiplier a t₀ x₀ u)) (t, x) := by
+  obtain ⟨h₀, hT, hG⟩ := differentiableAt_jet hu
+  rw [uncurry_def]
+  simp only [waveDilationMultiplier_def]
+  exact (((differentiableAt_fst.sub_const t₀).mul hT).add
+    ((differentiableAt_snd.sub_const x₀).inner ℝ hG)).add (h₀.const_mul a)
+
+/-- The wave Lagrangian of a function jointly `C²` at `(t, x)`, for a potential `V` differentiable
+at `u(t, x)`, is jointly differentiable at `(t, x)`. -/
+theorem differentiableAt_uncurry_waveLagrangian {V : ℝ → ℝ}
+    (hu : ContDiffAt ℝ 2 (uncurry u) (t, x)) (hV : DifferentiableAt ℝ V (u t x)) :
+    DifferentiableAt ℝ (uncurry (waveLagrangian V u)) (t, x) := by
+  obtain ⟨h₀, hT, hG⟩ := differentiableAt_jet hu
+  rw [uncurry_def]
+  have hVu : DifferentiableAt ℝ (fun p : ℝ × E ↦ V (u p.1 p.2)) (t, x) := by
+    simpa only [Function.comp_def] using hV.comp (t, x) h₀
+  simp only [waveLagrangian_def, nullFormQ₀_self, div_eq_mul_inv]
+  exact (((hT.pow 2).sub (hG.norm_sq ℝ)).mul_const _).sub hVu
+
+/-- The density of the dilation current of a function jointly `C²` at `(t, x)`, for a potential
+`V` differentiable at `u(t, x)`, is jointly differentiable at `(t, x)`. -/
+theorem differentiableAt_uncurry_waveDilationDensity {V : ℝ → ℝ} (a t₀ : ℝ) (x₀ : E)
+    (hu : ContDiffAt ℝ 2 (uncurry u) (t, x)) (hV : DifferentiableAt ℝ V (u t x)) :
+    DifferentiableAt ℝ (uncurry (waveDilationDensity V a t₀ x₀ u)) (t, x) := by
+  obtain ⟨-, hT, -⟩ := differentiableAt_jet hu
+  have hM := differentiableAt_uncurry_waveDilationMultiplier a t₀ x₀ hu
+  have hL := differentiableAt_uncurry_waveLagrangian hu hV
+  rw [uncurry_def] at hM hL ⊢
+  simp only [waveDilationDensity_def]
+  exact (hM.mul hT).sub ((differentiableAt_fst.sub_const t₀).mul hL)
+
+/-- The flux of the dilation current of a function jointly `C²` at `(t, x)`, for a potential `V`
+differentiable at `u(t, x)`, is jointly differentiable at `(t, x)`. -/
+theorem differentiableAt_uncurry_waveDilationFlux {V : ℝ → ℝ} (a t₀ : ℝ) (x₀ : E)
+    (hu : ContDiffAt ℝ 2 (uncurry u) (t, x)) (hV : DifferentiableAt ℝ V (u t x)) :
+    DifferentiableAt ℝ (uncurry (waveDilationFlux V a t₀ x₀ u)) (t, x) := by
+  obtain ⟨-, -, hG⟩ := differentiableAt_jet hu
+  have hM := differentiableAt_uncurry_waveDilationMultiplier a t₀ x₀ hu
+  have hL := differentiableAt_uncurry_waveLagrangian hu hV
+  rw [uncurry_def] at hM hL ⊢
+  simp only [waveDilationFlux_def]
+  exact (hM.smul hG).add (hL.smul (differentiableAt_snd.sub_const x₀))
 
 end TimeDeriv
 
