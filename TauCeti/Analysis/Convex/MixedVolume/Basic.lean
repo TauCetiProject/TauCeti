@@ -45,6 +45,8 @@ the empty one and the mixed volume of the empty family is `vol {0} = 1` (`mixedV
 * `TauCeti.mixedVolume_comp_perm`: the mixed volume is symmetric in its arguments.
 * `TauCeti.mixedVolume_const`: the mixed volume of `n` copies of a nonempty convex set `P` is
   `n!` times `volume.real P`.
+* `TauCeti.eq_mixedVolume_of_map_update_add`: a symmetric function of `n` sets that is additive in
+  each argument and has the diagonal values of the mixed volume is the mixed volume.
 * `TauCeti.mixedVolume_segment_zero`: the mixed volume of `n` segments `[0, v k]` is the volume of
   the parallelepiped they span.
 
@@ -114,6 +116,24 @@ theorem mixedVolume_const {n : ℕ} {P : Set (Fin n → ℝ)} (hP : Convex ℝ P
   rw [mixedVolume_def, hpol, Finset.sum_mul]
   refine Finset.sum_congr rfl fun I _ => ?_
   simp [hP.nsmul_eq_smul hne, Measure.real, Measure.addHaar_smul, mul_assoc]
+
+/-- **The mixed volume is determined by its diagonal.** Let `P` send the elements of a commutative
+additive monoid `M` to subsets of `Fin n → ℝ`, addition going to the Minkowski sum, for instance the
+inclusion of an additive submonoid of convex sets. If a real function `ρ` of `n` elements of `M` is
+additive in each argument and its diagonal values are `ρ (m, …, m) = n! * volume.real (P m)`, then
+at every family `h` at which `ρ` is symmetric it is the mixed volume of the `P (h i)`. -/
+theorem eq_mixedVolume_of_map_update_add {n : ℕ} {M : Type*} [AddCommMonoid M]
+    (P : M →+ Set (Fin n → ℝ)) (ρ : (Fin n → M) → ℝ)
+    (hadd : ∀ (h : Fin n → M) (j : Fin n) (a b : M),
+      ρ (Function.update h j (a + b)) = ρ (Function.update h j a) + ρ (Function.update h j b))
+    (hdiag : ∀ m, ρ (fun _ => m) = n.factorial * volume.real (P m))
+    (h : Fin n → M) (hsymm : ∀ σ : Equiv.Perm (Fin n), ρ (h ∘ σ) = ρ h) :
+    ρ h = mixedVolume fun i => P (h i) := by
+  have hpol := factorial_nsmul_eq_sum_neg_one_pow_zsmul ρ hadd h hsymm
+  simp only [hdiag, map_sum, Fintype.card_fin, nsmul_eq_mul, zsmul_eq_mul, Int.cast_pow,
+    Int.cast_neg, Int.cast_one, mul_left_comm _ (n.factorial : ℝ), ← Finset.mul_sum] at hpol
+  rw [mixedVolume_def]
+  exact mul_left_cancel₀ (Nat.cast_ne_zero.2 n.factorial_ne_zero) hpol
 
 /-- The mixed volume of `n` segments `[0, v k]` in `ℝⁿ` is the volume of the parallelepiped spanned
 by the `v k`. -/
