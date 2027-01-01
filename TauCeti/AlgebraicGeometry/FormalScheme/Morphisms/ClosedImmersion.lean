@@ -231,6 +231,14 @@ instance ofScheme_map {S T : Scheme.{u}} (f : S ⟶ T) [AlgebraicGeometry.IsClos
     rw [IdealSheafData.stalkIdeal_ker_ofScheme_map, f.ker.stalkIdeal_eq_map ⟨U, hU⟩ y hy, ← hs]
     exact Ideal.map_span _ _
 
+/-- `TauCeti.FormalScheme.IsClosedImmersion.ofScheme_map` for a closed immersion of schemes regarded
+as formal schemes, as an instance with source and target in the form `S.toFormalScheme`, to which
+`simp` rewrites `ofScheme.obj S`; instance search does not see that the two are equal. -/
+instance {S T : Scheme.{u}} (f : S ⟶ T) [AlgebraicGeometry.IsClosedImmersion f]
+    [LocallyOfFinitePresentation f] :
+    IsClosedImmersion (X := S.toFormalScheme) (Y := T.toFormalScheme) (ofScheme.map f) :=
+  ofScheme_map f
+
 end IsClosedImmersion
 
 /-! ### Direct image of modules along a closed immersion -/
