@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Hardy.Norm
+public import TauCeti.Probability.Process.Filtration.Const
 import Mathlib.Analysis.Normed.Group.Completeness
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 
@@ -24,6 +25,11 @@ For nonempty countable directed filtrations with σ-finite levels, this is a Ban
 inclusion into L¹ is a contractive continuous linear injection. This supplies a normed domain
 for Hardy endpoint operators. The space is defined on equivalence classes, so neither its
 elements nor its norm depend on choices of representatives of conditional expectations.
+
+For a σ-finite measure and a nonempty countable directed index set, `MartingaleH1.equivLpOfEqConst`
+identifies the space over the constant full filtration isometrically with L¹. That filtration is
+σ-finite by the instance `MeasureTheory.Filtration.sigmaFiniteFiltration_const_self`, so
+`equivLpOfEqConst rfl` needs only `[SigmaFinite μ]`.
 
 The normed-space instances follow the extended-norm construction used by
 `TauCeti.AtomicHardySpace` in `TauCeti.MeasureTheory.Function.HardySpace.Space`.
@@ -134,7 +140,8 @@ theorem norm_def (f : MartingaleH1 𝕜 E ℱ μ) : ‖f‖ = (eMartingaleH1Norm
 
 variable [Nonempty ι] [IsDirected ι (· ≤ ·)] [SigmaFiniteFiltration μ ℱ]
 
-/-- The maximal norm makes martingale H¹ a normed additive group. -/
+/-- For a nonempty countable directed filtration with σ-finite levels, the maximal norm makes
+martingale H¹ a normed additive group. -/
 instance instNormedAddCommGroup : NormedAddCommGroup (MartingaleH1 𝕜 E ℱ μ) :=
   { AddGroupNorm.toNormedAddCommGroup
       { toFun := (‖·‖)
@@ -193,8 +200,8 @@ theorem toLpCLM_injective : Function.Injective (toLpCLM 𝕜 E ℱ μ) :=
 theorem norm_toLpCLM_le : ‖toLpCLM 𝕜 E ℱ μ‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
 
-/-- If the measure is σ-finite and every level of the filtration is the full σ-algebra, then
-martingale H¹ is isometrically L¹. -/
+/-- If the measure is σ-finite, the index set is nonempty, countable and directed, and every level
+of the filtration is the full σ-algebra, then martingale H¹ is isometrically L¹. -/
 def equivLpOfEqConst (hℱ : ℱ = Filtration.const ι m le_rfl) :
     MartingaleH1 𝕜 E ℱ μ ≃ₗᵢ[𝕜] Lp E 1 μ := by
   have : SigmaFinite μ := SigmaFinite.of_trim (ℱ.le (Classical.arbitrary ι))
@@ -229,7 +236,8 @@ theorem coe_equivLpOfEqConst_symm_apply (hℱ : ℱ = Filtration.const ι m le_r
     ((equivLpOfEqConst (𝕜 := 𝕜) hℱ).symm u : Ω →ₘ[μ] E) = u := by
   rw [← coe_equivLpOfEqConst_apply hℱ, LinearIsometryEquiv.apply_symm_apply]
 
-/-- The maximal norm makes martingale H¹ complete. -/
+/-- For a nonempty countable directed filtration with σ-finite levels, martingale H¹ is complete
+in the maximal norm. -/
 instance instCompleteSpace : CompleteSpace (MartingaleH1 𝕜 E ℱ μ) := by
   refine NormedAddCommGroup.completeSpace_of_summable_imp_tendsto fun u hu ↦ ?_
   have htail (N : ℕ) : ∑' n, eMartingaleH1Norm (u (n + N)) ℱ μ =
