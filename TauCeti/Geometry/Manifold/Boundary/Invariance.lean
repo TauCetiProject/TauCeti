@@ -27,8 +27,9 @@ boundary; over `ℂ` the real invariance of domain applies after restricting sca
   an interior point.
 * `ContinuousOn.image_mem_nhds_of_injOn`: over `ℝ` or `ℂ`, the image of such a neighbourhood is a
   neighbourhood of the image point.
-* `ContinuousOn.isOpen_image_manifoldInterior` gives the corresponding open image theorem for a
-  map that is continuous and injective on the intrinsic interior.
+* `ContinuousOn.isOpen_image_inter_manifoldInterior` gives the corresponding open image theorem
+  for a map that is continuous and injective on the intersection of an open set with the
+  intrinsic interior.
 * `OpenPartialHomeomorph.isInteriorPoint_iff` and `OpenPartialHomeomorph.isBoundaryPoint_iff`:
   a partial homeomorphism between charted spaces modelled on spaces of the same finite dimension
   preserves interior and boundary points. No groupoid or `IsManifold` assumption is needed, so
@@ -258,19 +259,19 @@ theorem isClosed_boundary_of_finiteDimensional [FiniteDimensional 𝕜 E] :
 
 end ModelWithCorners
 
-/-- Over `ℝ` or `ℂ`, a map that is continuous and injective on the intrinsic interior of the
-source sends that interior to an open set if the target model is finite-dimensional and the
-model finranks agree. -/
-theorem ContinuousOn.isOpen_image_manifoldInterior [IsRCLikeNormedField 𝕜]
-    [FiniteDimensional 𝕜 E'] {f : M → N} (hf : ContinuousOn f (I.interior M))
-    (I' : ModelWithCorners 𝕜 E' H') (hEE' : finrank 𝕜 E = finrank 𝕜 E')
-    (hinj : InjOn f (I.interior M)) : IsOpen (f '' I.interior M) := by
+/-- Over `ℝ` or `ℂ`, a map that is continuous and injective on the intersection of an open set
+with the intrinsic interior sends this intersection to an open set if the target model is
+finite-dimensional and the model finranks agree. -/
+theorem ContinuousOn.isOpen_image_inter_manifoldInterior [IsRCLikeNormedField 𝕜]
+    [FiniteDimensional 𝕜 E'] {f : M → N} {U : Set M} (hf : ContinuousOn f (U ∩ I.interior M))
+    (I' : ModelWithCorners 𝕜 E' H') (hEE' : finrank 𝕜 E = finrank 𝕜 E') (hU : IsOpen U)
+    (hinj : InjOn f (U ∩ I.interior M)) : IsOpen (f '' (U ∩ I.interior M)) := by
   by_cases hE : FiniteDimensional 𝕜 E
   · let := hE
     refine isOpen_iff_mem_nhds.2 ?_
     rintro _ ⟨x, hx, rfl⟩
     exact hf.image_mem_nhds_of_injOn I' hEE'
-      ((I.isOpen_interior_of_finiteDimensional M).mem_nhds hx) hinj hx
+      ((hU.inter (I.isOpen_interior_of_finiteDimensional M)).mem_nhds hx) hinj hx.2
   · -- The target model has finrank zero, so its charted spaces are discrete.
     have : Subsingleton E' := Module.finrank_zero_iff.1
       (hEE' ▸ Module.finrank_of_not_finite hE)

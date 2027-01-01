@@ -10,14 +10,15 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Tactic.TypeStar
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.Boundary.Invariance.Embedding
-import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ModelWithCorners.FiniteDimensional
 import TauCeti.Topology.Frontier.DenseImage
 
 /-!
 # Frontiers of images of manifold interiors
 
 Throughout, the target model is finite-dimensional over `ℝ` or `ℂ` and the model finranks agree.
-A continuous injection from a nonempty source then forces the source model to be finite-dimensional.
+A continuous injection from a nonempty source then forces the source model to be finite-dimensional
+by `Continuous.finiteDimensional_source_of_finrank_eq`.
 
 A continuous injection maps the intrinsic interior to an open set with the same closure as the
 range of the map. The intersection of the frontier with the range is
@@ -63,27 +64,17 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 variable [IsRCLikeNormedField 𝕜]
 
-private theorem Continuous.finiteDimensional_source_of_finrank_eq [Nonempty M]
-    (hf : Continuous f) (I : ModelWithCorners 𝕜 E H) (I' : ModelWithCorners 𝕜 E' H')
-    (hEE' : finrank 𝕜 E = finrank 𝕜 E') (hinj : Function.Injective f) :
-    FiniteDimensional 𝕜 E := by
-  by_contra hE
-  have : Subsingleton E' := Module.finrank_zero_iff.1
-    (hEE' ▸ Module.finrank_of_not_finite hE)
-  have : DiscreteTopology N := I'.discreteTopology N
-  let : DiscreteTopology M := .of_continuous_injective hf hinj
-  let := IsRCLikeNormedField.rclike 𝕜
-  exact hE (FiniteDimensional.of_locallyCompact_manifold M I)
-
 private theorem Continuous.dense_manifoldInterior_and_isOpen_image
     (hf : Continuous f) (I : ModelWithCorners 𝕜 E H) (I' : ModelWithCorners 𝕜 E' H')
     (hEE' : finrank 𝕜 E = finrank 𝕜 E') (hinj : Function.Injective f) :
     Dense (I.interior M) ∧ IsOpen (f '' I.interior M) := by
-  refine ⟨?_, hf.continuousOn.isOpen_image_manifoldInterior I' hEE' hinj.injOn⟩
-  intro x
-  let : Nonempty M := ⟨x⟩
-  let := hf.finiteDimensional_source_of_finrank_eq I I' hEE' hinj
-  exact I.dense_interior_of_finiteDimensional x
+  refine ⟨?_, ?_⟩
+  · intro x
+    let : Nonempty M := ⟨x⟩
+    let := hf.finiteDimensional_source_of_finrank_eq I I' hEE' hinj
+    exact I.dense_interior_of_finiteDimensional x
+  · simpa only [univ_inter] using
+      hf.continuousOn.isOpen_image_inter_manifoldInterior (I := I) I' hEE' isOpen_univ hinj.injOn
 
 namespace Continuous
 
@@ -126,8 +117,10 @@ range is the image of the source's intrinsic interior. -/
 theorem Topology.IsEmbedding.interior_range_eq_image_interior (hf : IsEmbedding f)
     (hEE' : finrank 𝕜 E = finrank 𝕜 E') (hboundary : MapsTo f (I.boundary M) (I'.interior N)) :
     interior (range f) = f '' I.interior M := by
-  have hopen : IsOpen (f '' I.interior M) :=
-    hf.continuous.continuousOn.isOpen_image_manifoldInterior I' hEE' hf.injective.injOn
+  have hopen : IsOpen (f '' I.interior M) := by
+    simpa only [univ_inter] using
+      hf.continuous.continuousOn.isOpen_image_inter_manifoldInterior (I := I) I'
+        hEE' isOpen_univ hf.injective.injOn
   refine Subset.antisymm ?_ (hopen.subset_interior_iff.2 (image_subset_range f _))
   intro y hy
   obtain ⟨x, rfl⟩ := interior_subset hy
