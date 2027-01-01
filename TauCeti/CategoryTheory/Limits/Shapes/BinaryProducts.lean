@@ -193,8 +193,8 @@ lemma piLift_restrictionHom_app_π_apply {FA : A → A → Type*} {CA : A → Ty
   rw [← ConcreteCategory.comp_apply, piLift_restrictionHom_app_comp_π]
 
 /-- For a subterminal object `Y`, such as any object of a thin category
-(`CategoryTheory.isSubterminal_of_isThin`), `restrictionHom Y P` is invertible over the objects `X`
-with a morphism to `Y`: these satisfy `Y ⨯ X ≅ X`. -/
+(`TauCeti.CategoryTheory.isSubterminal_of_isThin`), `restrictionHom Y P` is invertible over the
+objects `X` with a morphism to `Y`: these satisfy `Y ⨯ X ≅ X`. -/
 lemma isIso_restrictionHom_app {Y X : C} (hY : IsSubterminal Y) (f : X ⟶ Y) :
     IsIso ((restrictionHom Y P).app (Opposite.op X)) := by
   have : IsIso (prod.snd : Y ⨯ X ⟶ X) :=

@@ -38,7 +38,7 @@ thinness then discharges the equation the preimage has to satisfy.
 
 * `TauCeti.CategoryTheory.instIsThinInducedCategory`: a category induced along a map into a thin
   category is thin.
-* `CategoryTheory.isSubterminal_of_isThin`: every object of a thin category is subterminal.
+* `TauCeti.CategoryTheory.isSubterminal_of_isThin`: every object of a thin category is subterminal.
 * `CategoryTheory.NatTrans.map_comp_app_comp_map_comp_map`: moving `η : F ⟶ G ⋙ H` past a map
   `F.map a`, when `G` lands in a thin category.
 * `CategoryTheory.Functor.map_comp_map_eq_map_comp_map`: a functor out of a thin category sends
@@ -67,14 +67,14 @@ instance instIsThinInducedCategory {C D : Type*} [Category* D] [Quiver.IsThin D]
     Quiver.IsThin (InducedCategory D F) :=
   fun _ _ ↦ InducedCategory.homEquiv.subsingleton
 
+/-- Every object of a thin category is subterminal. -/
+theorem isSubterminal_of_isThin {C : Type*} [Category* C] [Quiver.IsThin C] (X : C) :
+    IsSubterminal X :=
+  fun _ _ _ ↦ Subsingleton.elim _ _
+
 end CategoryTheory
 
 end TauCeti
-
-/-- Every object of a thin category is subterminal. -/
-theorem CategoryTheory.isSubterminal_of_isThin {C : Type*} [Category* C] [Quiver.IsThin C]
-    (X : C) : IsSubterminal X :=
-  fun _ _ _ ↦ Subsingleton.elim _ _
 
 namespace CategoryTheory.NatTrans
 
