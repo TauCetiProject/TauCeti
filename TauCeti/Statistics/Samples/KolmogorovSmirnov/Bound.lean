@@ -11,6 +11,7 @@ import TauCeti.Probability.Moments.SubGaussian.Maximum
 import TauCeti.Probability.Cdf.Polya
 import TauCeti.Probability.Distributions.Uniform.Basic
 import TauCeti.Statistics.Samples.Concentration
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
@@ -163,16 +164,11 @@ theorem integral_ksStatistic_le (P : Measure ℝ) [IsProbabilityMeasure P]
     let ν : Measure (Fin n → ℝ) := Measure.pi fun _ : Fin n ↦ U
     have hQ : Measurable fun (u : Fin n → ℝ) (i : Fin n) ↦ P.quantile (u i) :=
       measurable_pi_iff.2 fun i ↦ (measurable_quantile P).comp (measurable_pi_apply i)
-    have hae : ∀ᵐ u ∂ν, ∀ i : Fin n, u i ∈ Ioo (0 : ℝ) 1 := by
-      rw [ae_all_iff]
-      intro i
-      exact (Measure.quasiMeasurePreserving_eval (fun _ : Fin n ↦ U) i).ae
-        (ae_restrict_mem measurableSet_Ioo)
+    have hae : ∀ᵐ u ∂ν, ∀ i : Fin n, u i ∈ Ioo (0 : ℝ) 1 :=
+      Measure.ae_pi_of_ae fun _ ↦ ae_restrict_mem measurableSet_Ioo
     have hint : Integrable (fun u : Fin n → ℝ ↦ ksStatistic P fun i ↦ P.quantile (u i)) ν :=
-      Integrable.of_bound ((measurable_ksStatistic P).comp hQ).aestronglyMeasurable 1
-        (ae_of_all _ fun u ↦ by
-          rw [Real.norm_eq_abs, abs_of_nonneg (ksStatistic_nonneg P _)]
-          exact ksStatistic_le_one P _)
+      (integrable_ksStatistic P
+        (Measure.map (fun (u : Fin n → ℝ) (i : Fin n) ↦ P.quantile (u i)) ν)).comp_measurable hQ
     calc ∫ x : Fin n → ℝ, ksStatistic P x ∂(Measure.pi fun _ : Fin n ↦ P)
         = ∫ u : Fin n → ℝ, ksStatistic P (fun i ↦ P.quantile (u i)) ∂ν := by
           rw [← map_pi_quantile_volume_Ioo P (Fin n)]
