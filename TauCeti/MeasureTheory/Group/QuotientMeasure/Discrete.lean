@@ -235,7 +235,7 @@ theorem smulInvariantMeasure_quotientMeasure_count (hΓ : Γ ≤ (modularCharact
 /-- **The invariant measure on `Γ \ G`.** Let `Γ` be a discrete subgroup of `G` on which the modular
 character of `G` is trivial, and `μ` a right Haar measure on `G`. There is exactly one right
 invariant measure `ρ` on `Γ \ G`, finite on compact sets, with `∫_G f dμ = ∫_{Γ \ G} ∑_γ f(γ g) dρ`
-for every compactly supported continuous `f`. -/
+for every compactly supported continuous `f`. It is `Measure.count.quotientMeasure μ`. -/
 theorem exists_unique_quotientMeasure_count (hΓ : Γ ≤ (modularCharacter (G := G)).ker)
     [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ] :
     ∃! ρ : Measure (orbitRel.Quotient Γ G), IsFiniteMeasureOnCompacts ρ ∧

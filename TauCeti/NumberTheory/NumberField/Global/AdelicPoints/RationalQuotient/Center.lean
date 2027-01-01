@@ -86,7 +86,7 @@ theorem modularCharacter_coe_quotientPointsSupRange
 group `G` of finite type over a number field `K`. Let `μ` and `ν` be right Haar measures on `G(𝔸_K)`
 and on `Z(𝔸_K)G(K)`. There is exactly one right invariant measure `ρ` on the quotient, finite on
 compact sets, with `∫ f dμ = ∫_{Z(𝔸_K)G(K)\G(𝔸_K)} ∫_{Z(𝔸_K)G(K)} f(h g) dν(h) dρ` for every
-compactly supported continuous `f`. The proof takes `ρ = ν.quotientMeasure μ`. -/
+compactly supported continuous `f`. It is `ν.quotientMeasure μ`. -/
 theorem exists_unique_quotientMeasure_quotientPointsSupRange (hI : I.IsCentral)
     [MeasurableSpace (AdelicPoints (𝓞 K) K H)] [BorelSpace (AdelicPoints (𝓞 K) K H)]
     (μ : Measure (AdelicPoints (𝓞 K) K H)) [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ]

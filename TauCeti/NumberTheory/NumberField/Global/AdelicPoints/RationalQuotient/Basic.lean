@@ -111,7 +111,7 @@ instance
 /-- **The invariant measure on `G(K)\G(𝔸_K)`**, for an affine group `G` of finite type over a number
 field `K` and a right Haar measure `μ` on `G(𝔸_K)`. There is exactly one right invariant measure `ρ`
 on `G(K)\G(𝔸_K)`, finite on compact sets, with `∫ f dμ = ∫_{G(K)\G(𝔸_K)} ∑_{γ ∈ G(K)} f(γ g) dρ` for
-every compactly supported continuous `f`. The proof takes `ρ = Measure.count.quotientMeasure μ`. -/
+every compactly supported continuous `f`. It is `Measure.count.quotientMeasure μ`. -/
 theorem _root_.MeasureTheory.Measure.exists_unique_quotientMeasure_range_adelicPointsDiagonal :
     ∃! ρ : Measure (orbitRel.Quotient (diagonal (𝓞 K) K H).range (AdelicPoints (𝓞 K) K H)),
       IsFiniteMeasureOnCompacts ρ ∧
@@ -148,7 +148,7 @@ instance
 number field `K` and a right Haar measure `μ` on `G(𝔸_K)^1`, which is the same as a left Haar
 measure. There is exactly one right invariant measure `ρ` on `G(K)\G(𝔸_K)^1`, finite on compact
 sets, with `∫ f dμ = ∫_{G(K)\G(𝔸_K)^1} ∑_{γ ∈ G(K)} f(γ g) dρ` for every compactly supported
-continuous `f`. The proof takes `ρ = Measure.count.quotientMeasure μ`. -/
+continuous `f`. It is `Measure.count.quotientMeasure μ`. -/
 theorem _root_.MeasureTheory.Measure.exists_unique_quotientMeasure_rationalSubgroupOfNormOne :
     ∃! ρ : Measure (orbitRel.Quotient (rationalSubgroupOfNormOne K H) (normOne K H)),
       IsFiniteMeasureOnCompacts ρ ∧
