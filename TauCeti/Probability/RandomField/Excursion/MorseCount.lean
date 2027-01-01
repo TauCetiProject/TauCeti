@@ -32,9 +32,8 @@ Gaussian field is computed by the Kac–Rice formula. This file sets up the voca
   `TauCeti.disjoint_boxFace_of_end_ne`).
 * The partial derivatives are the coordinate derivatives
   `TauCeti.coordinateDeriv [i] g t = Dg(t) eᵢ` of `ℝⁿ = TauCeti.CoordinateSpace n`, and the second
-  ones `TauCeti.coordinateDeriv [i, j] g t`; these are the roadmap's `coordDeriv i g t` and
-  `coordDeriv i (coordDeriv j g) t`. As for `fderiv`, they vanish where `g` is not differentiable,
-  and the first ones are the coordinates of the gradient
+  ones `TauCeti.coordinateDeriv [i, j] g t = ∂ᵢ ∂ⱼ g(t)`. As for `fderiv`, they vanish where `g`
+  is not differentiable, and the first ones are the coordinates of the gradient
   (`TauCeti.gradient_apply_eq_fderiv_apply_single`).
 * The index of a critical point is `Matrix.negIndex` of the Hessian along the face, the number of
   its negative eigenvalues.
@@ -50,8 +49,7 @@ point lies in the excursion set or not (`TauCeti.morseEulerCount_fin_zero`).
   above the diagonal, each listed once.
 * `TauCeti.boxFace L S ε`: an open face of the box `∏ᵢ [0, Lᵢ]`.
 * `TauCeti.boxCriticalCount g u L S ε k`: the number of critical points of index `k` of `g` on the
-  face `(S, ε)`, above the level `u` and with positive outward normal derivatives; this is the
-  roadmap's `criticalCount`.
+  face `(S, ε)`, above the level `u` and with positive outward normal derivatives.
 * `TauCeti.morseEulerCount g u L`: the Morse count of the excursion set `{g ≥ u}` of the box.
 
 ## References
@@ -188,8 +186,7 @@ variable {n : ℕ}
 /-- The number of points `t` of the face `(S, ε)` of the box `∏ᵢ [0, Lᵢ]` at which `u ≤ g t`, the
 derivatives of `g` along the face vanish, the outward normal derivatives are positive (`∂ᵢ g(t) > 0`
 at the coordinates fixed at `Lᵢ`, `∂ᵢ g(t) < 0` at those fixed at `0`), and the Hessian of `g` along
-the face has index `k`. This is the count `criticalCount` of the roadmap; the name
-`TauCeti.criticalCount` is taken by the count of critical points of a function on a manifold. -/
+the face has index `k`. -/
 noncomputable def boxCriticalCount (g : CoordinateSpace n → ℝ) (u : ℝ) (L : Fin n → ℝ)
     (S : Finset (Fin n)) (ε : {i // i ∉ S} → Bool) (k : ℕ) : ℕ∞ :=
   {t | t ∈ boxFace L S ε ∧ u ≤ g t ∧ (∀ i ∈ S, coordinateDeriv [i] g t = 0) ∧
@@ -239,22 +236,15 @@ theorem morseEulerCount_fin_zero (g : CoordinateSpace 0 → ℝ) (u : ℝ) (L : 
     morseEulerCount g u L = if u ≤ g 0 then 1 else 0 := by
   have hS : (Finset.univ : Finset (Finset (Fin 0))) = {∅} := Finset.univ_unique
   have hface (ε : {i // i ∉ (∅ : Finset (Fin 0))} → Bool) :
-      {t : CoordinateSpace 0 | t ∈ boxFace L ∅ ε ∧ u ≤ g t ∧
-        (∀ i ∈ (∅ : Finset (Fin 0)), coordinateDeriv [i] g t = 0) ∧
-        (∀ i : {i // i ∉ (∅ : Finset (Fin 0))}, if ε i then 0 < coordinateDeriv [(i : Fin 0)] g t
-          else coordinateDeriv [(i : Fin 0)] g t < 0) ∧
-        (Matrix.of fun i j : (∅ : Finset (Fin 0)) ↦
-          coordinateDeriv [(i : Fin 0), (j : Fin 0)] g t).negIndex = 0} =
-        {t | u ≤ g t} := by
-    ext t
-    simp [mem_boxFace_iff, IsEmpty.forall_iff]
+      boxCriticalCount g u L ∅ ε 0 = {t | u ≤ g t}.encard := by
+    simp [boxCriticalCount_def, mem_boxFace_iff, IsEmpty.forall_iff]
   have hpt : {t : CoordinateSpace 0 | u ≤ g t} = if u ≤ g 0 then {0} else ∅ := by
     ext t
     rw [Subsingleton.elim t 0]
     split_ifs with h <;> simp [h]
   rw [morseEulerCount_def, hS, Finset.sum_singleton, Fintype.sum_unique]
   simp only [Finset.card_empty, zero_add, Finset.range_one, Finset.sum_singleton, Nat.sub_zero,
-    pow_zero, one_mul, boxCriticalCount_def, hface, hpt]
+    pow_zero, one_mul, hface, hpt]
   split_ifs <;> simp
 
 end MorseCount
