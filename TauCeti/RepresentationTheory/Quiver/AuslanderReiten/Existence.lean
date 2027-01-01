@@ -64,7 +64,7 @@ theorem exists_isRightAlmostSplit (h : IsFiniteRepType.{u, v, w, t} k Q)
   obtain ⟨n, f, hf, hfactor⟩ := exists_jacobsonRadical_biproduct_factorization (k := k) X Y.obj
   let Z (j : Σ i, Fin (n i)) := X j.1
   let E : ObjectProperty.FullSubcategory (IsFinDim.{u, v, w, t} k Q) :=
-    ⟨⨁ Z, (IsFinDim k Q).prop_biproduct_iff.mpr fun j ↦ hX j.1⟩
+    ⟨⨁ Z, ((IsFinDim k Q).prop_biproduct_iff (X := Z)).mpr fun j ↦ hX j.1⟩
   let F : E ⟶ Y := ObjectProperty.homMk f
   let I := ObjectProperty.ι (IsFinDim.{u, v, w, t} k Q)
   refine ⟨E, F, isRightAlmostSplit_iff.mpr ⟨?_, fun W g hg ↦ ?_⟩⟩

@@ -98,7 +98,7 @@ theorem exists_indecomposable_iso_biproduct (M : QuiverRep.{u, v, w, t} k Q)
   set P' : Fin n → QuiverRep.{u, v, w, t} k Q := fun i => E.inverse.obj (P i)
   have eM : M ≅ ⨁ P' := E.unitIso.app M ≪≫ E.inverse.mapIso e ≪≫ E.inverse.mapBiproduct P
   have hbip := (IsFinDim k Q).prop_of_iso eM hM
-  refine ⟨n, P', fun i => ?_, (IsFinDim k Q).prop_biproduct_iff.mp hbip, ⟨eM⟩⟩
+  refine ⟨n, P', fun i => ?_, ((IsFinDim k Q).prop_biproduct_iff (X := P')).mp hbip, ⟨eM⟩⟩
   exact Functor.indecomposable_obj_of_map_bijective E.inverse (hP i)
     ⟨Functor.map_injective _, Functor.map_surjective _⟩
 
