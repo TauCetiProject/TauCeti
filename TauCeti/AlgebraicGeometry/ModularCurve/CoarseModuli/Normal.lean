@@ -73,7 +73,9 @@ private theorem isNormalScheme_M_of_actsTransitivelyOnGeometricPoints {Q : Modul
     (RQ : Q.RepresentableBy U) [IsAffineHom U.structureMap] [IsNormalScheme (D.rep U).left] :
     IsNormalScheme C.M := by
   let R := D.tensorRepresentableBy RQ
-  have := D.isAffineHom_baseChangeFunctor_obj_rep_structureMap hD U
+  have : MorphismProperty.IsStableUnderComposition @IsAffineHom.{u} :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  have := hD.baseChangeFunctor_obj_rep_structureMap U inferInstance
   let C₀ := (isCoarseAtlas_projection R DQ he hs hρ (hasInvariantAffineCover_of_isAffineHom _
     (simultaneousBaseAction_asIso_hom_comp_structureMap R ρ))).coarseModuliData
   -- the base of `U.baseChangeFunctor.obj T` is `T.left`, by definition of `baseChangeFunctor`
@@ -101,9 +103,10 @@ of a normal problem `𝒫` is normal: it is `𝕄(𝒫, δ)` for the rigidifier 
 which is represented by `Y_full(N)` over `B[1/N]` and is étale over `Ell/B`. -/
 private theorem isNormalScheme_rep_restrict_yFull (hn : D.IsNormal) {N : ℕ} (h3 : 3 ≤ N) :
     IsNormalScheme ((D.restrict (B.basicOpen (N : Γ(B, ⊤))).ι).rep
-      (EllObj.yFull (B.basicOpen (N : Γ(B, ⊤))) N h3)).left :=
+      (EllObj.yFull (B.basicOpen (N : Γ(B, ⊤))) N h3)).left := by
   have : NeZero N := ⟨by omega⟩
-  D.isNormal_def.mp hn (gammaNaiveRepresentableByOfBasicOpen (gammaNaiveRepresentableBy _ h3))
+  rw [RelRepData.restrict_rep]
+  exact D.isNormal_def.mp hn (gammaNaiveRepresentableByOfBasicOpen (gammaNaiveRepresentableBy _ h3))
     (gammaNaiveRelRepData (N := N)) hasProperty_etale_gammaNaiveRelRepData
 
 /-- **Coarse moduli schemes of normal problems are normal** (Katz–Mazur 8.1.2). Let `𝒫` be a

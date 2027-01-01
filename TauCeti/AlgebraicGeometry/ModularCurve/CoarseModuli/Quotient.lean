@@ -133,7 +133,9 @@ theorem exists_isCoarseAtlas_of_actsTransitivelyOnGeometricPoints (D : P.RelRepD
         Flat i ∨ Scheme.IsInvertibleOn (Nat.card G) O → IsUniversalOver s q i := by
   let R := D.tensorRepresentableBy RQ
   have hB := simultaneousBaseAction_asIso_hom_comp_structureMap R ρ
-  have := D.isAffineHom_baseChangeFunctor_obj_rep_structureMap hD U
+  have : MorphismProperty.IsStableUnderComposition @IsAffineHom.{u} :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  have := hD.baseChangeFunctor_obj_rep_structureMap U inferInstance
   have hσ := hasInvariantAffineCover_of_isAffineHom _ hB
   exact ⟨_, _, _, _, _, isCoarseAtlas_projection R DQ he hs hρ hσ, isAffineHom_desc _ hB,
     isUniversalOver_projection R hσ⟩

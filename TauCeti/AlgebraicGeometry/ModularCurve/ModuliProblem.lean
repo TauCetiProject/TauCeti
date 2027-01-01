@@ -349,17 +349,16 @@ theorem hasProperty_iff_of_iso (D : P.RelRepData) (D' : Q.RelRepData) (e : P ≅
     D.HasProperty W ↔ D'.HasProperty W :=
   (D.ofIso e).hasProperty_congr D' W
 
-/-- Let `𝒫` be affine over `Ell/B`, and let `U` be an elliptic curve over an affine `B`-scheme.
-Then the representing scheme `𝒫_U`, regarded as the base of an elliptic curve, is affine over `B`.
-If `U` represents `𝒬`, this is the simultaneous moduli scheme `𝕄(𝒫, 𝒬)`. -/
-theorem isAffineHom_baseChangeFunctor_obj_rep_structureMap (hD : D.HasProperty @IsAffineHom)
-    (U : EllObj B) [IsAffineHom U.structureMap] :
-    IsAffineHom (U.baseChangeFunctor.obj (D.rep U)).structureMap := by
+variable {D} in
+/-- Let `W` be a property of morphisms of schemes stable under composition. If `𝒫` has `W` over
+`Ell/B`, and `U` is an elliptic curve over a `B`-scheme whose structure morphism has `W`, then the
+representing scheme `𝒫_U`, regarded as the base of an elliptic curve, has `W` over `B`. If `U`
+represents `𝒬`, this is the simultaneous moduli scheme `𝕄(𝒫, 𝒬)`. -/
+theorem HasProperty.baseChangeFunctor_obj_rep_structureMap {W : MorphismProperty Scheme.{u}}
+    [W.IsStableUnderComposition] (h : D.HasProperty W) (U : EllObj B) (hU : W U.structureMap) :
+    W (U.baseChangeFunctor.obj (D.rep U)).structureMap := by
   rw [EllObj.baseChangeFunctor_obj_structureMap]
-  let f : (D.rep U).left ⟶ U.base := (D.rep U).hom
-  have : IsAffineHom f := D.hasProperty_iff.mp hD U
-  -- the base of `U.baseChangeFunctor.obj T` is `T.left`, by definition of `baseChangeFunctor`
-  exact inferInstanceAs (IsAffineHom (f ≫ U.structureMap))
+  exact W.comp_mem _ _ (h U) hU
 
 /-- If the base change of `X = (E/S)` to a scheme `T` over `S` carries a `𝒫`-structure, the image of
 `T` in `S` is contained in the image of the representing scheme `𝒫_{E/S}`. -/
