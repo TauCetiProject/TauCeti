@@ -249,7 +249,7 @@ theorem exists_map_skewCoord_orbitalMeasure_center (ν : Measure (Subgroup.cente
     · exact mul_ne_zero (mul_ne_zero hκ (by norm_num)) (by norm_num)
     · finiteness
   refine ⟨κ / d, ENNReal.div_ne_zero.2 ⟨hκ, hd'.2⟩, ENNReal.div_ne_top hκ' hd'.1, fun g hg ↦ ?_⟩
-  obtain ⟨w, hw, hwg⟩ := GLPos.exists_isConj_ofComplexUnits hg
+  obtain ⟨w, hw, hwg⟩ := hg.exists_isConj_ofComplexUnits
   obtain ⟨y, rfl⟩ := isConj_iff.1 hwg.symm
   have := MeasureTheory.Subgroup.hasOrbitCutoff_of_isMulCommutative Subgroup.isClosed_center ν
   have := isInvInvariant_of_isMulRightInvariant ν

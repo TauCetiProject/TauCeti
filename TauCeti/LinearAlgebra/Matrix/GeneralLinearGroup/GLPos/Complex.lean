@@ -37,8 +37,8 @@ number `z` acts by multiplication through the matrix `ofComplexUnits z`. Every e
 * `Matrix.GLPos.toComplexEnd_ofComplexEnd`, `Matrix.GLPos.ofComplexEnd_toComplexEnd`:
   `ofComplexEnd` inverts the action on the maps of positive determinant.
 * `Matrix.GLPos.toComplexEnd_ofComplexUnits`: `ofComplexUnits z` acts by multiplication by `z`.
-* `Matrix.GLPos.exists_isConj_ofComplexUnits`: an elliptic element of `GL(2, ℝ)` is conjugate to
-  `ofComplexUnits w` for its eigenvalue `w` of positive imaginary part.
+* `Matrix.GeneralLinearGroup.IsElliptic.exists_isConj_ofComplexUnits`: an elliptic element of
+  `GL(2, ℝ)` is conjugate to `ofComplexUnits w` for its eigenvalue `w` of positive imaginary part.
 -/
 
 public section
@@ -92,28 +92,6 @@ theorem coe_ofComplexUnits_eq_of (z : ℂˣ) :
       !![(z : ℂ).re, -(z : ℂ).im; (z : ℂ).im, (z : ℂ).re] := by
   rw [coe_ofComplexUnits, Algebra.leftMulMatrix_complex]
 
-/-- **The normal form of an elliptic element of `GL(2, ℝ)`.** It is conjugate to the matrix of
-multiplication by its eigenvalue of positive imaginary part. -/
-theorem exists_isConj_ofComplexUnits {g : GL (Fin 2) ℝ} (hg : g.IsElliptic) :
-    ∃ w : ℂˣ, (w : ℂ) = ⟨g.val.trace / 2, √(-g.val.discr) / 2⟩ ∧
-      IsConj g (ofComplexUnits w : GL (Fin 2) ℝ) := by
-  have hd : 0 < -g.val.discr := neg_pos.2 hg
-  have hs : √(-g.val.discr) ^ 2 = -g.val.discr := Real.sq_sqrt hd.le
-  have hw : (⟨g.val.trace / 2, √(-g.val.discr) / 2⟩ : ℂ) ≠ 0 := fun h ↦
-    (half_pos (Real.sqrt_pos.2 hd)).ne' (congrArg Complex.im h)
-  let w := Units.mk0 _ hw
-  have ht : g.val.trace = (ofComplexUnits w : GL (Fin 2) ℝ).val.trace := by
-    simp only [coe_ofComplexUnits_eq_of, trace_fin_two_of, w, Units.val_mk0, add_halves]
-  have hdet : g.val.det = (ofComplexUnits w : GL (Fin 2) ℝ).val.det := by
-    simp only [coe_ofComplexUnits_eq_of, det_fin_two_of, w, Units.val_mk0]
-    rw [discr_fin_two] at hs ⊢
-    linear_combination -hs / 4
-  refine ⟨w, rfl, (TauCeti.isConj_iff_of_notMem_range_scalar
-    (notMem_range_scalar_of_discr_ne_zero hg.ne) (notMem_range_scalar_of_discr_ne_zero ?_)).2
-      ⟨ht, hdet⟩⟩
-  rw [discr_fin_two, ← ht, ← hdet, ← discr_fin_two]
-  exact hg.ne
-
 /-- `ofComplexUnits z` acts on `ℂ` by multiplication by `z`. -/
 @[simp]
 theorem toComplexEnd_ofComplexUnits (z : ℂˣ) :
@@ -151,3 +129,29 @@ theorem ofComplexEnd_toComplexEnd (T : GLPos (Fin 2) ℝ) (h : 0 < (toComplexEnd
   toComplexEnd_injective (toComplexEnd_ofComplexEnd _ _)
 
 end Matrix.GLPos
+
+namespace Matrix.GeneralLinearGroup.IsElliptic
+
+/-- **The normal form of an elliptic element of `GL(2, ℝ)`.** It is conjugate to the matrix of
+multiplication by its eigenvalue of positive imaginary part. -/
+theorem exists_isConj_ofComplexUnits {g : GL (Fin 2) ℝ} (hg : g.IsElliptic) :
+    ∃ w : ℂˣ, (w : ℂ) = ⟨g.val.trace / 2, √(-g.val.discr) / 2⟩ ∧
+      IsConj g (GLPos.ofComplexUnits w : GL (Fin 2) ℝ) := by
+  have hd : 0 < -g.val.discr := neg_pos.2 hg
+  have hs : √(-g.val.discr) ^ 2 = -g.val.discr := Real.sq_sqrt hd.le
+  have hw : (⟨g.val.trace / 2, √(-g.val.discr) / 2⟩ : ℂ) ≠ 0 := fun h ↦
+    (half_pos (Real.sqrt_pos.2 hd)).ne' (congrArg Complex.im h)
+  let w := Units.mk0 _ hw
+  have ht : g.val.trace = (GLPos.ofComplexUnits w : GL (Fin 2) ℝ).val.trace := by
+    simp only [GLPos.coe_ofComplexUnits_eq_of, trace_fin_two_of, w, Units.val_mk0, add_halves]
+  have hdet : g.val.det = (GLPos.ofComplexUnits w : GL (Fin 2) ℝ).val.det := by
+    simp only [GLPos.coe_ofComplexUnits_eq_of, det_fin_two_of, w, Units.val_mk0]
+    rw [discr_fin_two] at hs ⊢
+    linear_combination -hs / 4
+  refine ⟨w, rfl, (TauCeti.isConj_iff_of_notMem_range_scalar
+    (notMem_range_scalar_of_discr_ne_zero hg.ne) (notMem_range_scalar_of_discr_ne_zero ?_)).2
+      ⟨ht, hdet⟩⟩
+  rw [discr_fin_two, ← ht, ← hdet, ← discr_fin_two]
+  exact hg.ne
+
+end Matrix.GeneralLinearGroup.IsElliptic

@@ -85,22 +85,33 @@ theorem lintegral_lintegral_Ioi_inv_mul_comp_inv_add_mul_one_add_sq {h : ℝ →
     (hh : Measurable h) :
     ∫⁻ x : ℝ, ∫⁻ a in Ioi (0 : ℝ), ENNReal.ofReal a⁻¹ * h ((a⁻¹ + a * (1 + x ^ 2)) / 2) =
       ENNReal.ofReal (2 * π) * ∫⁻ u in Ioi (1 : ℝ), h u := by
-  have hsub := setLIntegral_Ioi_sqrt_eq_setLIntegral_Ioi_comp_sqrt_sq_add 1 h
-  simp only [sqrt_one, add_comm _ (1 : ℝ)] at hsub
-  rw [lintegral_congr fun x : ℝ ↦
-      lintegral_Ioi_inv_mul_comp_inv_add_mul (h := h) (by positivity : 0 < 1 + x ^ 2),
-    lintegral_lintegral (f := fun x w : ℝ ↦
-      ENNReal.ofReal (√(1 + x ^ 2 + w ^ 2))⁻¹ * h √(1 + x ^ 2 + w ^ 2)) (by fun_prop),
-    ← Measure.volume_eq_prod, ← lintegral_comp_polarCoord_symm, polarCoord_target,
-    Measure.volume_eq_prod, setLIntegral_prod _ (by fun_prop),
-    hsub, ← lintegral_const_mul _ (by fun_prop)]
-  refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
-  have hsq (θ : ℝ) : 1 + (r * cos θ) ^ 2 + (r * sin θ) ^ 2 = 1 + r ^ 2 := by
+  let F (s : ℝ) : ℝ≥0∞ := ENNReal.ofReal (√s)⁻¹ * h √s
+  have hF : Measurable F := by fun_prop
+  have hpolar (r θ : ℝ) : 1 + (r * cos θ) ^ 2 + (r * sin θ) ^ 2 = r ^ 2 + 1 := by
     linear_combination r ^ 2 * sin_sq_add_cos_sq θ
-  simp only [polarCoord_symm_apply, hsq, smul_eq_mul, lintegral_const, Measure.restrict_apply_univ,
-    Real.volume_Ioo]
-  rw [div_eq_mul_inv, ENNReal.ofReal_mul hr.le, show π - -π = 2 * π by ring]
-  ring
+  calc
+    _ = ∫⁻ x : ℝ, ∫⁻ w : ℝ, F (1 + x ^ 2 + w ^ 2) :=
+      lintegral_congr fun x ↦ lintegral_Ioi_inv_mul_comp_inv_add_mul (by positivity)
+    _ = ∫⁻ p : ℝ × ℝ, F (1 + p.1 ^ 2 + p.2 ^ 2) := by
+      rw [Measure.volume_eq_prod, lintegral_prod _ (by fun_prop)]
+    _ = ∫⁻ p in Ioi (0 : ℝ) ×ˢ Ioo (-π) π, ENNReal.ofReal p.1 * F (p.1 ^ 2 + 1) := by
+      rw [← lintegral_comp_polarCoord_symm, polarCoord_target]
+      simp only [polarCoord_symm_apply, hpolar, smul_eq_mul]
+    _ = ∫⁻ r in Ioi (0 : ℝ), ∫⁻ _ in Ioo (-π) π, ENNReal.ofReal r * F (r ^ 2 + 1) := by
+      rw [Measure.volume_eq_prod, setLIntegral_prod _ (by fun_prop)]
+    _ = ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (2 * π) * (ENNReal.ofReal r * F (r ^ 2 + 1)) := by
+      refine lintegral_congr fun r ↦ ?_
+      rw [setLIntegral_const, Real.volume_Ioo, sub_neg_eq_add, ← two_mul, mul_comm]
+    _ = ENNReal.ofReal (2 * π) * ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal r * F (r ^ 2 + 1) :=
+      lintegral_const_mul _ (by fun_prop)
+    _ = ENNReal.ofReal (2 * π) * ∫⁻ u in Ioi (1 : ℝ), h u := by
+      have hsub := setLIntegral_Ioi_sqrt_eq_setLIntegral_Ioi_comp_sqrt_sq_add 1 h
+      rw [sqrt_one] at hsub
+      rw [hsub]
+      congr 1
+      refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
+      simp only [F]
+      rw [div_eq_mul_inv, ENNReal.ofReal_mul hr.le, mul_assoc]
 
 open scoped Pointwise in
 /-- For `c ≠ 0`, the image of `|a|⁻¹ da dx` on `ℝˣ × ℝ` under `c (a⁻¹ + a (1 + x²))` is `π |c|⁻¹ dt`
