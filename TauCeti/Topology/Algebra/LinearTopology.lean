@@ -126,7 +126,7 @@ instance quotient {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] [Topologi
   refine .mk_of_hasBasis R (p := fun U : Submodule R M ↦ (U : Set M) ∈ 𝓝 0)
     (s := fun U ↦ U.map N.mkQ) ?_
   have h := (hasBasis_submodule R (M := M)).map N.mkQ
-  rwa [N.isOpenQuotientMap_mkQ.map_nhds_eq, map_zero] at h
+  simpa only [Submodule.map_coe, N.isOpenQuotientMap_mkQ.map_nhds_eq, map_zero] using h
 
 /-- **Change of scalars for linear topologies.** Let `M` be a module over `R` and over `S` with
 continuous addition, such that every multiple `s • x` by an element of `S` lies in the closure of

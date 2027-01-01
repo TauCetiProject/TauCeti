@@ -45,14 +45,14 @@ def continuousDualBasis {e : P → M} {f : P → M →L[R] R} (he : Tendsto e co
     (hf : ∀ p, f p (e p) = 1) (hne : ∀ p q, p ≠ q → f p (e q) = 0)
     (hsum : ∀ x, HasSum (fun p ↦ f p x • e p) x) : Module.Basis P R (M →L[R] R) :=
   Module.DualBases.basis (e := f) (ε := fun p ↦ (topDualPairing R M).flip (e p))
-    { eval_same := hf
-      eval_of_ne p q h := hne q p h.symm
+    { eval_same p := by simpa using hf p
+      eval_of_ne p q h := by simpa using hne q p h.symm
       total {φ ψ} h := ContinuousLinearMap.ext fun x ↦
         ((hsum x).map φ φ.continuous).unique <| ((hsum x).map ψ ψ.continuous).congr_fun fun p ↦ by
           simpa using congr(f p x * $(h p))
       finite φ := by
         have h := (φ.continuous.tendsto' 0 0 (map_zero φ)).comp he
-        rwa [nhds_discrete, tendsto_pure, eventually_cofinite] at h }
+        simpa [nhds_discrete, tendsto_pure, eventually_cofinite] using h }
 
 variable {e : P → M} {f : P → M →L[R] R} (he : Tendsto e cofinite (𝓝 0))
   (hf : ∀ p, f p (e p) = 1) (hne : ∀ p q, p ≠ q → f p (e q) = 0)

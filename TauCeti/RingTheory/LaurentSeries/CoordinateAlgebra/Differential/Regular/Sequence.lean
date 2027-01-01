@@ -35,12 +35,12 @@ classes of all elements of its closure. Dually, the normal sequence of
 `A ⧸ I`-module with closed points, is exact.
 
 The module `Ω_cont ⧸ closure (I Ω_cont)` has a universal property
-(`Derivation.liftHausdorffReductionRegularIdeal`): it is the target of the universal continuous
-derivation of `A` with values in Hausdorff topological modules over `A ⧸ I`.
+(`Derivation.liftHausdorffReductionLaurentRegularIdeal`): it is the target of the universal
+continuous derivation of `A` with values in Hausdorff topological modules over `A ⧸ I`.
 
 ## Main definitions
 
-* `Derivation.liftHausdorffReductionRegularIdeal`: the universal property of the restricted
+* `Derivation.liftHausdorffReductionLaurentRegularIdeal`: the universal property of the restricted
   differentials.
 * `TauCeti.LaurentCoordinateAlgebra.regularRestriction`: the restriction of continuous differentials
   to differentials of `A ⧸ I`.
@@ -100,8 +100,8 @@ variable [Module k M] [UniformSpace M] [IsUniformAddGroup M]
   [IsLinearTopology (LaurentCoordinateAlgebra ι k) M] [CompleteSpace M] [T2Space M]
 
 /-- A continuous derivation with values in a complete module factors through the restricted
-differentials. The general case `Derivation.liftHausdorffReductionRegularIdeal` follows from this
-one by the splitting of the conormal sequence. -/
+differentials. The general case `Derivation.liftHausdorffReductionLaurentRegularIdeal` follows from
+this one by the splitting of the conormal sequence. -/
 private theorem exists_forall_apply_d_eq (D : Derivation k 𝒜 M) (hD : Continuous D) :
     ∃ φ : (regularIdeal ι k).HausdorffReduction Ω →L[𝒜₀] M,
       ∀ f, φ (toHausdorffReduction _ (d ι k f)) = D f :=
@@ -291,7 +291,7 @@ the Hausdorff reduction of `Ω_cont` modulo `I`. No completeness is necessary: b
 the conormal sequence, the factorization is the sum of the functional on the conormal module defined
 by `D` and of a map on the Kähler differentials of `A ⧸ I`. For Hausdorff modules it is unique by
 `TauCeti.LaurentCoordinateAlgebra.hausdorffReduction_regularIdeal_hom_ext`. -/
-def _root_.Derivation.liftHausdorffReductionRegularIdeal (D : Derivation k 𝒜 M)
+def _root_.Derivation.liftHausdorffReductionLaurentRegularIdeal (D : Derivation k 𝒜 M)
     (hD : Continuous D) :
     (regularIdeal ι k).HausdorffReduction Ω →L[𝒜₀] M :=
   D.liftOfConormalSplitting hD (σ := regularSection ι k) mk_regularSection
@@ -299,10 +299,10 @@ def _root_.Derivation.liftHausdorffReductionRegularIdeal (D : Derivation k 𝒜 
 
 /-- The factorization of `D` sends the class of `df` to `D f`. -/
 @[simp]
-theorem _root_.Derivation.liftHausdorffReductionRegularIdeal_d (D : Derivation k 𝒜 M)
+theorem _root_.Derivation.liftHausdorffReductionLaurentRegularIdeal_d (D : Derivation k 𝒜 M)
     (hD : Continuous D) (f : 𝒜) :
-    D.liftHausdorffReductionRegularIdeal hD (toHausdorffReduction _ (d ι k f)) = D f := by
-  rw [Derivation.liftHausdorffReductionRegularIdeal,
+    D.liftHausdorffReductionLaurentRegularIdeal hD (toHausdorffReduction _ (d ι k f)) = D f := by
+  rw [Derivation.liftHausdorffReductionLaurentRegularIdeal,
     Derivation.liftOfConormalSplitting_toHausdorffReduction (d := d ι k) D hD mk_regularSection
       regularRestriction_d _ regularRetraction_d]
 

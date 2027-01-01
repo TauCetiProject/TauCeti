@@ -180,12 +180,12 @@ theorem bddBelow_support_mk {ι R : Type*} [LinearOrder ι] [Nonempty ι] [Topol
   exact ⟨N, fun i hi ↦ le_of_not_ge fun h ↦ hi (Ideal.Quotient.eq_zero_iff_mem.2 (hN i h))⟩
 
 /-- The projection to the quotient by a two-sided ideal is an open quotient map. Mathlib's
-`QuotientRing.isOpenQuotientMap_mk` is the case of a commutative topological ring; the
-multiplication is not used. -/
-theorem isOpenQuotientMap_mk {R : Type*} [TopologicalSpace R] [Ring R] [ContinuousAdd R]
+`QuotientRing.isOpenQuotientMap_mk` is the case of a commutative topological ring. Only the addition
+need be continuous, and only in each variable. -/
+theorem isOpenQuotientMap_mk {R : Type*} [TopologicalSpace R] [Ring R] [SeparatelyContinuousAdd R]
     (I : Ideal R) [I.IsTwoSided] : IsOpenQuotientMap (Ideal.Quotient.mk I) :=
-  -- by definition, this projection is the projection `I.mkQ` of modules
-  I.isOpenQuotientMap_mkQ
+  -- by definition, this is the projection of the additive group `R` modulo `I.toAddSubgroup`
+  QuotientAddGroup.isOpenQuotientMap_mk (N := I.toAddSubgroup)
 
 /-- **A continuous ring homomorphism that kills a two-sided ideal `I` lifts to a continuous map on
 `R ⧸ I`.**

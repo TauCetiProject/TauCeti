@@ -218,6 +218,7 @@ theorem conormalToDifferential_add_kaehlerSection
     I.conormalToDifferential d hd (ρ ω) + d.kaehlerSection σ hσ (r ω) = ω := by
   have hD : Continuous (I.toHausdorffReduction.toLinearMap.compDer d) :=
     (I.toHausdorffReduction.continuous.comp hd).congr fun a ↦ by simp
+  rw [Derivation.kaehlerSection] at hrc
   have h : Derivation.liftOfConormalSplitting _ hD hσ ρ r hrc = .id (A ⧸ I) _ := by
     refine ContinuousLinearMap.ext_on hdense ?_
     rintro _ ⟨a, rfl⟩
