@@ -55,6 +55,9 @@ least Turing ideal.
 * `isLeast_REC`: `REC` is the least Turing ideal.
 * `exists_isTuringIdeal_mem_subset`: dovetailing construction of a countable Turing ideal inside a
   Turing-downward-closed class satisfying an instance–solution problem.
+* `TauCeti.ReverseMathematics.Problem.AdmitsConeAvoidance`
+  `.exists_isTuringIdeal_modelsProblem_notMem`: a problem admitting cone avoidance has a countable
+  Turing ideal containing `A` and omitting `C` whenever `C` is not Turing reducible to `A`.
 
 ## References
 
@@ -450,3 +453,21 @@ theorem exists_isTuringIdeal_mem_subset {C : Set (Set ℕ)} {P : ReverseMathemat
       n + 1, hAn1.symm ▸ Set.turingReducible_join_left⟩
 
 end TauCeti.SecondOrderArithmetic
+
+namespace TauCeti.ReverseMathematics
+
+/-- Whenever `P` admits cone avoidance and `C` is not Turing reducible to `A`, there is a countable
+Turing ideal containing `A`, omitting `C`, and satisfying `P`. -/
+theorem Problem.AdmitsConeAvoidance.exists_isTuringIdeal_modelsProblem_notMem
+    {P : Problem} (hP : P.AdmitsConeAvoidance) {A C : Set ℕ}
+    (hCA : ¬ TuringReducible C.oracle A.oracle) :
+    ∃ S : Set (Set ℕ), SecondOrderArithmetic.IsTuringIdeal S ∧ S.Countable ∧ A ∈ S ∧ C ∉ S ∧
+      ModelsProblem S P := by
+  obtain ⟨S, hS, hcnt, hAS, hsub, hmod⟩ :=
+    SecondOrderArithmetic.exists_isTuringIdeal_mem_subset
+      (C := {X : Set ℕ | ¬ TuringReducible C.oracle X.oracle})
+      (P := P) (A₀ := A) hCA (fun _ _ hY hXY h => hY (h.trans hXY))
+      fun B R hB hR hRB => Problem.admitsConeAvoidance_iff.1 hP B C R hB hR hRB
+  exact ⟨S, hS, hcnt, hAS, fun hCS => hsub hCS (TuringReducible.refl _), hmod⟩
+
+end TauCeti.ReverseMathematics

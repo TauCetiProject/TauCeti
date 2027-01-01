@@ -235,6 +235,7 @@ theorem rowLens_ofPartition_rsk_apply {n : ℕ} (σ : Equiv.Perm (Fin n)) :
 
 /-- The diagram of the tableaux in `rsk n σ` is the shape of the insertion tableau of the word of
 `σ`. -/
+@[simp]
 theorem ofPartition_rsk_apply {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     YoungDiagram.ofPartition (TauCeti.rsk n σ).1 = (List.ofFn σ).wordShape :=
   YoungDiagram.equivListRowLens.injective <| Subtype.ext <|

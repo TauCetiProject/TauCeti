@@ -75,11 +75,6 @@ private theorem aemeasurable_encard_and_riemannianVolume_eq_lintegral_encard_of_
   obtain ⟨O, s, hO, hs, hsO, hg, hgD, hginj, hgs, hvol⟩ :=
     exists_euclidean_parametrization_of_subset_chart (I := I) hu huα
   set g := Manifold.chartInvMap (I := I) α
-  have : IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin (finrank ℝ E)))
-      (TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) :
-        EuclideanSpace ℝ (Fin (finrank ℝ E)) → Type _) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-      (IB := 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E)))) (n := 1)
   -- `f ∘ g` is `C¹` on the open set `O'` of the points of `O` near whose image `f` is `C¹`.
   let O' := O ∩ g ⁻¹' {x | ContMDiffAt I J 1 f x}
   have hO' : IsOpen O' := hg.continuousOn.isOpen_inter_preimage hO <|

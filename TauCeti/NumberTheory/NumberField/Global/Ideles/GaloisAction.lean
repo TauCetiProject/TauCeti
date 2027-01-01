@@ -73,6 +73,10 @@ from that of the `S`-ideles and the `S`-units.
   classes concentrated at `w`.
 * `NumberField.IdeleClassGroup.eq_one_of_forall_smul_ofAdicCompletion_eq`: only the identity of
   `L/K` fixes all the idele classes concentrated at `w`.
+* `NumberField.InfinitePlace.ideleInfiniteCoord_smul`,
+  `NumberField.InfinitePlace.smul_ofCompletion`,
+  `NumberField.IdeleClassGroup.smul_ofCompletion`: the analogues at an infinite place, for ideles
+  and for idele classes.
 * `TauCeti.GlobalNumberFields.ideleClassEquiv_smul`: transport of idele classes along a
   `K`-isomorphism is Galois equivariant.
 * `TauCeti.GlobalNumberFields.isHomeomorph_ideleClassEquiv`: transport of idele classes along a
@@ -395,6 +399,42 @@ theorem _root_.NumberField.IdeleClassGroup.eq_one_of_forall_smul_ofAdicCompletio
     exact absurd h2 (OfNat.ofNat_ne_one 2)
 
 end FiniteCoord
+
+/-! ### Coordinates of a conjugate idele at the infinite places -/
+
+section InfiniteCoord
+
+variable (σ : L ≃ₐ[K] L) {w w' : InfinitePlace L} (h : ∀ a, w' (σ a) = w a)
+
+/-- **Infinite coordinates of a conjugate idele.** If `σ` carries the absolute value of `w` to that
+of `w'`, then the coordinate of `σ • x` at `w'` is the coordinate of `x` at `w`, transported along
+the isomorphism `L_w ≃ L_{w'}` that extends `σ`. -/
+theorem _root_.NumberField.InfinitePlace.ideleInfiniteCoord_smul (x : IdeleGroup (𝓞 L) L) :
+    w'.ideleInfiniteCoord (σ • x) =
+      Units.map (AbsoluteValue.Completion.congr σ.toRingEquiv h).toMonoidHom
+        (w.ideleInfiniteCoord x) := by
+  rw [idele_smul_eq_unitsMap_adeleEquiv, ideleInfiniteCoord_unitsMap_adeleEquiv]
+
+/-- **Conjugating an idele concentrated at an infinite place.** If `σ` carries the absolute value of
+`w` to that of `w'`, then `σ` sends the idele with coordinate `u` at `w` and `1` elsewhere to the
+idele with the transported coordinate at `w'` and `1` elsewhere. -/
+theorem _root_.NumberField.InfinitePlace.smul_ofCompletion (u : w.Completionˣ) :
+    σ • IdeleGroup.ofCompletion (𝓞 L) L w u =
+      IdeleGroup.ofCompletion (𝓞 L) L w'
+        (Units.map (AbsoluteValue.Completion.congr σ.toRingEquiv h).toMonoidHom u) := by
+  rw [idele_smul_eq_unitsMap_adeleEquiv]
+  exact unitsMap_adeleEquiv_ofCompletion _ h u
+
+/-- **Conjugating an idele class concentrated at an infinite place**: the version of
+`NumberField.InfinitePlace.smul_ofCompletion` for idele classes. -/
+theorem _root_.NumberField.IdeleClassGroup.smul_ofCompletion (u : w.Completionˣ) :
+    σ • IdeleClassGroup.ofCompletion (𝓞 L) L w u =
+      IdeleClassGroup.ofCompletion (𝓞 L) L w'
+        (Units.map (AbsoluteValue.Completion.congr σ.toRingEquiv h).toMonoidHom u) := by
+  simp only [IdeleClassGroup.ofCompletion_apply]
+  rw [ideleClass_smul_mk, InfinitePlace.smul_ofCompletion σ h]
+
+end InfiniteCoord
 
 /-! ### Transport of idele classes along field isomorphisms -/
 

@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Transition
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.GroupTheory.Coset.Transport
-import TauCeti.GroupTheory.GroupExtension.EquivCocycles
+import TauCeti.GroupTheory.GroupExtension.Equiv.Cocycles
 import TauCeti.GroupTheory.GroupExtension.LiftObstruction
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Restriction
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic

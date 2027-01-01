@@ -74,9 +74,9 @@ theorem IsPotentiallyMaxAdmissible.exists_isHodgeTateFrame_of_algHom {ι : Type*
     ∃ (P : Matrix ι ι ℂ_[ℓ]) (k : ι → ℤ), PadicComplex.IsHodgeTateFrame j ρ
       ((algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp (δ : R →+* PadicAlgCl ℓ)) e P k := by
   obtain ⟨U, hinv⟩ := h.exists_gl_eventually_toMatrix_mul_map_smul_eq e δ
+  obtain ⟨ε, hε⟩ := PreTilt.exists_isPrimitiveRootSystem (A := 𝓞_ℂ_[ℓ]) (p := ℓ)
   obtain ⟨-, -, W, k, hW, -, -, hcols⟩ :=
-    PadicComplexInt.exists_hodge_frame (isPrimitiveRootSystem_periodRootSystem ℓ)
-      (Filter.map_comap_of_mem hj).ge U.isUnit hinv
+    PadicComplexInt.exists_hodge_frame hε (Filter.map_comap_of_mem hj).ge U.isUnit hinv
   have hθsR : (bDeRhamPlusResidue 𝓞_ℂ_[ℓ] ℓ ℂ_[ℓ] ∘
       (PadicAlgCl.toBDeRhamPlus ℓ).comp δ.toRingHom) =
         (algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp (δ : R →+* PadicAlgCl ℓ) :=
