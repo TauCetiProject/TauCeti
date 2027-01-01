@@ -628,7 +628,7 @@ theorem struveL_eq_mul_struveH_I_mul (ν : ℂ) {z : ℂ} (harg : arg (I * z) = 
   linear_combination exp (log (z / 2) * (ν + 1)) * I_sq
 
 /-- `𝐋_ν(t) = -i e^{-iνπ/2} 𝐇_ν(it)` for `t > 0`. -/
-theorem struveL_ofReal_eq (ν : ℂ) {t : ℝ} (ht : 0 < t) :
+theorem struveL_ofReal_eq_mul_struveH_I_mul (ν : ℂ) {t : ℝ} (ht : 0 < t) :
     struveL ν t = -I * exp (-I * ν * π / 2) * struveH ν (I * t) :=
   struveL_eq_mul_struveH_I_mul ν (arg_I_mul (ofReal_ne_zero.2 ht.ne') (by
     rw [arg_ofReal_of_nonneg ht.le]

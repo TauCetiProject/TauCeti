@@ -33,6 +33,8 @@ moments are Beta integrals, compared with the power series of `𝐇_ν` and `�
 * `Complex.struveH_zero_eq_integral_sin`, `Complex.struveH_one_eq_integral_cos`: the forms
   `𝐇₀(z) = (2/π) ∫₀^{π/2} sin(z cos θ) dθ` and
   `𝐇₁(z) = (2/π) (1 − ∫₀^{π/2} cos θ cos(z cos θ) dθ)`.
+* `Complex.struveL_zero_eq_integral_sinh`, `Complex.struveL_one_eq_integral_cosh`: the corresponding
+  forms for `𝐋₀` and `𝐋₁` with hyperbolic sine and cosine.
 
 The proofs are adapted from `DLMF/Struve/Poisson.lean` (`struveH_eq_poisson`,
 `struveL_eq_poisson`) and `DLMF/Struve/Representations/Poisson.lean` (`struveH_trig_integral`,
@@ -168,15 +170,33 @@ theorem struveH_one_eq_integral_cos (z : ℂ) :
   simp only [Real.sin_pi_div_two, Real.cos_pi_div_two, Real.sin_zero, ofReal_one, ofReal_zero,
     zero_mul, mul_zero, cos_zero, mul_one, sub_zero] at h
   have hG : (√π : ℂ) * Gamma (1 + 1 / 2) = π / 2 := by
-    rw [add_comm, Gamma_add_one _ (by norm_num), Gamma_one_half_eq_sqrt, mul_left_comm,
+    rw [show (1 + 1 / 2 : ℂ) = 3 / 2 by norm_num, Gamma_three_halves, ← mul_div_assoc,
       mul_self_ofReal_sqrt Real.pi_pos.le]
-    ring
   rw [struveH_eq_integral_sin (by norm_num), hG, cpow_one, mul_one, inv_div, ← h]
   rw [show 2 * (z / 2) * (2 / π) = 2 / π * z by ring, mul_assoc,
     ← intervalIntegral.integral_const_mul]
   congr 1
   refine intervalIntegral.integral_congr fun θ _ ↦ ?_
   simp only [cpow_ofNat, ofReal_neg]
+  ring
+
+/-- Poisson's integral for the modified Struve function of order zero. -/
+theorem struveL_zero_eq_integral_sinh (z : ℂ) :
+    struveL 0 z = 2 / π * ∫ θ in (0 : ℝ)..π / 2, sinh (z * Real.cos θ) := by
+  rw [struveL_eq_integral_sin (by norm_num), cpow_zero, zero_add, Gamma_one_half_eq_sqrt,
+    mul_self_ofReal_sqrt Real.pi_pos.le]
+  simp only [mul_zero, cpow_zero, mul_one, div_eq_mul_inv]
+
+/-- Poisson's integral for the modified Struve function of order one, integrated by parts. -/
+theorem struveL_one_eq_integral_cosh (z : ℂ) :
+    struveL 1 z = 2 / π * ((∫ θ in (0 : ℝ)..π / 2, Real.cos θ * cosh (z * Real.cos θ)) - 1) := by
+  -- At integer order the rotation involves only ordinary powers, with no branch restriction.
+  have h : struveH 1 (z * I) = -struveL 1 z := by
+    have hsq : (z * I / 2) ^ 2 = -(z / 2) ^ 2 := by rw [div_pow, mul_pow, I_sq, div_pow]; ring
+    rw [struveH_def, struveL_def, one_add_one_eq_two, cpow_ofNat, cpow_ofNat, hsq,
+      neg_neg, neg_mul]
+  rw [← neg_eq_iff_eq_neg.mpr h, struveH_one_eq_integral_cos]
+  simp_rw [mul_right_comm z I, cos_mul_I]
   ring
 
 end Complex

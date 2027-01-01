@@ -181,7 +181,7 @@ theorem hasLaplace_struveL_zero (ha : 1 < a.re) :
   convert (hasLaplace_congr_Ioi fun t ht ↦ ?_).1 h using 1
   · rw [smul_eq_mul]
     ring
-  · simp [struveL_ofReal_eq 0 ht]
+  · simp [struveL_ofReal_eq_mul_struveH_I_mul 0 ht]
 
 /-- **The Laplace transform of `𝐋₁`** (DLMF 11.7.16): for `Re a > 1`, with principal square root
 and logarithm,
@@ -196,7 +196,8 @@ theorem hasLaplace_struveL_one (ha : 1 < a.re) :
   convert (hasLaplace_congr_Ioi fun t ht ↦ ?_).1 h using 1
   · rw [← inv_I]
     ring
-  · rw [struveL_ofReal_eq 1 ht, show -I * 1 * π / 2 = -π / 2 * I by ring, exp_neg_pi_div_two_mul_I,
+  · rw [struveL_ofReal_eq_mul_struveH_I_mul 1 ht, show -I * 1 * π / 2 = -π / 2 * I by ring,
+      exp_neg_pi_div_two_mul_I,
       Pi.neg_apply]
     linear_combination -struveH 1 (I * t) * I_sq
 
