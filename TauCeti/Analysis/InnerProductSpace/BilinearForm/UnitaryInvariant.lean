@@ -15,7 +15,9 @@ import TauCeti.Analysis.InnerProductSpace.Reflection
 Let `E` be an inner product space over `𝕜 = ℝ` or `ℂ`, and let `β` be a real bilinear form on
 `E` that is invariant under every `𝕜`-linear isometry equivalence `L` of `E`:
 `β (L v) (L w) = β v w`. Since these isometries act transitively on each sphere, such a form is
-determined by a single constant.
+a constant multiple of `‖v‖²` on the diagonal
+(`LinearMap.BilinForm.exists_forall_apply_self_eq_mul_norm_sq`), and when it is also symmetric or
+alternating it is determined by a single constant.
 
 * If `β` is symmetric, then `β v w = c * re ⟪v, w⟫` for some real `c`
   (`LinearMap.BilinForm.IsSymm.exists_forall_eq_mul_re_inner`).
