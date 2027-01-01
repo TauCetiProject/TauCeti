@@ -33,8 +33,8 @@ For the centre and the derived ideal of a reductive Lie algebra this is
 ## Main results
 
 * `TauCeti.UniversalEnvelopingAlgebra.specializationOfIsCompl_ι`: the value on a generator.
-* `TauCeti.UniversalEnvelopingAlgebra.specializationOfIsCompl_envelopingEquivOfIsCompl_symm_tmul`:
-  the specialization is `ζ ⊗ id` on `U(L) ≃ Sym(I) ⊗ U(J)`.
+* `UniversalEnvelopingAlgebra.specializationOfIsCompl_envelopingEquivOfIsCompl_symm_tmul`: the
+  specialization is `ζ ⊗ id` on `U(L) ≃ Sym(I) ⊗ U(J)`.
 * `UniversalEnvelopingAlgebra.specializationOfIsCompl_map_incl_right`: the specialization is a
   retraction of the inclusion `U(J) → U(L)`; in particular it is surjective.
 * `TauCeti.UniversalEnvelopingAlgebra.restrictScalars_specializationOfIsCompl_ι_left_smul`: `I` acts
@@ -109,13 +109,11 @@ theorem specializationOfIsCompl_ι_right (d : J) :
 /-- `TauCeti.UniversalEnvelopingAlgebra.specializationOfIsCompl` is `ζ ⊗ id` on
 `U(L) ≃ Sym(I) ⊗ U(J)`: it sends the pure tensor `a ⊗ u` to `ζ(a) • u`, for the extension of `ζ` to
 `Sym(I)`. -/
-theorem specializationOfIsCompl_envelopingEquivOfIsCompl_symm_tmul (a : SymmetricAlgebra R I)
-    (u : UJ) :
+theorem _root_.UniversalEnvelopingAlgebra.specializationOfIsCompl_envelopingEquivOfIsCompl_symm_tmul
+    (a : SymmetricAlgebra R I) (u : UJ) :
     specializationOfIsCompl R I J h ζ ((envelopingEquivOfIsCompl R I J h).symm (a ⊗ₜ[R] u)) =
       SymmetricAlgebra.lift ζ a • u := by
-  rw [specializationOfIsCompl, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
-    AlgEquiv.apply_symm_apply, AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-    AlgEquiv.toAlgHom_apply, Algebra.TensorProduct.lid_tmul]
+  simp [specializationOfIsCompl, -envelopingEquivOfIsCompl_symm_tmul]
 
 /-- `TauCeti.UniversalEnvelopingAlgebra.specializationOfIsCompl` is a retraction of the inclusion
 `U(J) → U(L)`. -/

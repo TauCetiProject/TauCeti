@@ -198,24 +198,6 @@ theorem IsDominantIntegral.reductiveBGGComplexXIso_inv_apply (hlam : IsDominantI
   rw [LinearEquiv.eq_symm_apply, ← hlam.reductiveBGGComplexXIso_hom_apply hε i,
     Iso.inv_hom_id_apply]
 
-/-- `TauCeti.WithCentralWeight.of` commutes with the inclusions of the summands, componentwise. -/
-private theorem of_lof_apply {i : ℕ} [DecidableEq (IsKilling.rootSystem H).weylGroup]
-    (w u : {w // (weylCoxeterSystem (IsKilling.rootSystem H) b).length w = i})
-    (c : VermaModule b (dotAction (IsKilling.rootSystem H) b w lam)) :
-    letI (μ : Dual K H) := asModule K L (ReductiveVermaModule b ζ μ)
-    WithCentralWeight.of ζ (DirectSum.lof UD _ (fun u : {u //
-        (weylCoxeterSystem (IsKilling.rootSystem H) b).length u = i} ↦
-        VermaModule b (dotAction (IsKilling.rootSystem H) b u lam)) w c u) =
-      DirectSum.lof UL _ (fun u : {u //
-        (weylCoxeterSystem (IsKilling.rootSystem H) b).length u = i} ↦
-        ReductiveVermaModule b ζ (dotAction (IsKilling.rootSystem H) b u lam)) w
-        (WithCentralWeight.of ζ c) u := by
-  let (μ : Dual K H) := asModule K L (ReductiveVermaModule b ζ μ)
-  rcases eq_or_ne w u with rfl | hwu
-  · rw [DirectSum.lof_apply, DirectSum.lof_apply]
-  · rw [DirectSum.lof_eq_of, DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ hwu.symm,
-      DirectSum.of_eq_of_ne _ _ _ hwu.symm, map_zero]
-
 /-- The inverse of `TauCeti.IsDominantIntegral.reductiveBGGComplexXIso` on the summand `M(ζ, w·lam)`
 is the inverse of `TauCeti.WithCentralWeight.of` into the summand `M(w·lam)`, after the
 identifications `TauCeti.IsDominantIntegral.reductiveBGGComplex_X` and
@@ -234,8 +216,11 @@ theorem IsDominantIntegral.reductiveBGGComplexXIso_inv_lof (hlam : IsDominantInt
         ((WithCentralWeight.of ζ).symm m) := by
   let (μ : Dual K H) := asModule K L (ReductiveVermaModule b ζ μ)
   refine DirectSum.ext fun u ↦ ?_
-  rw [reductiveBGGComplexXIso_inv_apply, LinearEquiv.symm_apply_eq, of_lof_apply,
-    LinearEquiv.apply_symm_apply]
+  rw [reductiveBGGComplexXIso_inv_apply]
+  -- Componentwise, the inverse of `WithCentralWeight.of` is `DirectSum.lmap` of it.
+  exact congrArg (· u) (DirectSum.lmap_lof (fun u : {u //
+    (weylCoxeterSystem (IsKilling.rootSystem H) b).length u = i} ↦ (WithCentralWeight.of
+      (M := VermaModule b (dotAction (IsKilling.rootSystem H) b u lam)) ζ).symm.toLinearMap) w m)
 
 /-- The differential of the BGG complex of `L` out of degree `i + 1` on an element `y`, read in the
 direct sums of `TauCeti.IsDominantIntegral.reductiveBGGComplex_X` and
@@ -287,10 +272,13 @@ theorem IsDominantIntegral.reductiveBGGComplex_d_lof (hlam : IsDominantIntegral 
   refine DirectSum.ext fun u ↦ ?_
   rw [reductiveBGGComplexXIso_hom_apply, reductiveBGGComplex_d_hom_apply,
     reductiveBGGComplexXIso_inv_lof, bggDifferential_lof]
-  simp only [DirectSum.sum_apply, map_sum]
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rw [← map_zsmul (DirectSum.lof UD _ _ x), ← map_zsmul (DirectSum.lof UL _ _ x),
-    ← map_zsmul (WithCentralWeight.of ζ), of_lof_apply]
+  -- Componentwise, `WithCentralWeight.of` is `DirectSum.lmap` of it, which is linear and commutes
+  -- with the inclusions of the summands (`DirectSum.lmap_of`).
+  refine congrArg (· u) ((map_sum (DirectSum.lmap fun u : {u //
+    (weylCoxeterSystem (IsKilling.rootSystem H) b).length u = i} ↦ (WithCentralWeight.of
+      (M := VermaModule b (dotAction (IsKilling.rootSystem H) b u lam)) ζ).toLinearMap) _ _).trans
+    (Finset.sum_congr rfl fun _ _ ↦ ?_))
+  simp [DirectSum.lof_eq_of]
 
 /-! ### The augmentation -/
 

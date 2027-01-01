@@ -48,8 +48,8 @@ such as the Bernstein–Gelfand–Gelfand complex of the derived ideal, into com
 
 * `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom_ι`: the value on a generator `x`, the scalar
   `ζ` of its central component plus its component in the derived ideal.
-* `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom_reductiveEnveloping_symm_tmul`:
-  `centralWeightHom ζ` is `ζ ⊗ id` on `U(L) ≃ Sym(z(L)) ⊗ U([L, L])`.
+* `UniversalEnvelopingAlgebra.centralWeightHom_reductiveEnveloping_symm_tmul`: `centralWeightHom ζ`
+  is `ζ ⊗ id` on `U(L) ≃ Sym(z(L)) ⊗ U([L, L])`.
 * `UniversalEnvelopingAlgebra.centralWeightHom_map_incl_derivedSeries`: `centralWeightHom ζ` is a
   retraction of the inclusion `U([L, L]) → U(L)`; in particular it is surjective.
 * `TauCeti.UniversalEnvelopingAlgebra.restrictScalars_centralWeightHom_ι_center_smul`: the centre
@@ -135,8 +135,8 @@ theorem centralWeightHom_ι_derivedSeries (d : derivedSeries K L 1) :
 /-- `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom ζ` is `ζ ⊗ id` on
 `U(L) ≃ Sym(z(L)) ⊗ U([L, L])`: it sends the pure tensor `a ⊗ u` to `ζ(a) • u`, for the extension
 of `ζ` to `Sym(z(L))`. -/
-theorem centralWeightHom_reductiveEnveloping_symm_tmul (a : SymmetricAlgebra K (center K L))
-    (u : UD) :
+theorem _root_.UniversalEnvelopingAlgebra.centralWeightHom_reductiveEnveloping_symm_tmul
+    (a : SymmetricAlgebra K (center K L)) (u : UD) :
     centralWeightHom K L ζ ((reductiveEnveloping K L).symm (a ⊗ₜ[K] u)) =
       SymmetricAlgebra.lift ζ a • u := by
   rw [centralWeightHom, reductiveEnveloping_def,
@@ -197,8 +197,8 @@ theorem asModule_smul_of
   have := (centralWeightHom K L ζ).isScalarTower_compHom (M := M)
   refine (map_smul_of_map_ι_smul (of (M := M) ζ).toLinearMap (fun x m ↦ ?_) u m).symm
   rw [LinearEquiv.coe_toLinearMap, asModule_ι_smul, lie_of_eq_derivedSeriesProj,
-    derivedSeriesProj_apply, ← hM, ← algebraMap_smul UD, ← add_smul, ← centralWeightHom_ι]
-  simp [MulAction.compHom_smul_def]
+    derivedSeriesProj_apply, ← hM]
+  simp [MulAction.compHom_smul_def, add_smul, algebraMap_smul]
 
 /-- **`WithCentralWeight ζ M` is the restriction of scalars of `M` along
 `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom ζ`**: the identification
