@@ -874,8 +874,14 @@ theorem pullbackHomComponent_pullback_map (f : Y ⟶ X) (g : B ⟶ C) (n : ℕ) 
 @[simp]
 theorem pullbackHomComponent_id (f : Y ⟶ X) (n : ℕ) :
     pullbackHomComponent f (𝟙 ((pullback f).obj B)) n = 𝟙 _ := by
-  change eqToHom _ ≫ 𝟙 _ ≫ eqToHom _ = _
-  simp only [Category.id_comp, eqToHom_trans, eqToHom_refl]
+  simp only [pullbackHomComponent_def, ObjectProperty.FullSubcategory.id_hom, CommMon.id_hom,
+    GradedObject.categoryOfGradedObjects_id]
+  -- The identity component is stated on the carrier `obj.X n`, the transports on
+  -- `obj.toMon.X n`. `CommMon.toMon` is not exposed, so `Category.id_comp` matches only after
+  -- unfolding it, and `eqToHom_trans` is applied with `exact`, which unifies the two carriers.
+  dsimp only [CommMon.toMon]
+  rw [Category.id_comp]
+  exact (eqToHom_trans _ _).trans (eqToHom_refl _ _)
 
 /-- The components of a composite of morphisms between pullbacks are the composites of the
 components. -/
