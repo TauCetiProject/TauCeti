@@ -18,8 +18,7 @@ homotopy into the base of a Kan fibration lifts, starting from a lift of either 
 More precisely, the start is left anodyne (`SSet.leftAnodyneExtensions_ι₀`) and the end is right
 anodyne (`SSet.rightAnodyneExtensions_ι₁`). Likewise the vertices of `Δ[1]` are anodyne
 (`SSet.anodyneExtensions_δ`), and hence so is the vertex `1` of the span `Λ[2, 0]`
-(`SSet.anodyneExtensions_horn₂₀_vertex_one`) and of `Δ[2]`
-(`SSet.anodyneExtensions_δ_zero_comp_δ_two`).
+(`SSet.anodyneExtensions_horn₂₀_vertex_one`).
 
 More generally, a left (resp. right) fibration has the covering homotopy extension property at
 the start (resp. end) with respect to every monomorphism `i : A ⟶ B`
@@ -145,14 +144,6 @@ lemma anodyneExtensions_horn₂₀_vertex_one :
     anodyneExtensions (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁ : (Δ[0] : SSet.{u}) ⟶ Λ[2, 0]) :=
   anodyneExtensions.comp_mem _ _ (anodyneExtensions_δ 0)
     (anodyneExtensions.of_isPushout horn₂₀.isPushout (anodyneExtensions_δ 1))
-
-/-- The inclusion of the vertex `1` into `Δ[2]` is anodyne: it is the inclusion of the vertex `1`
-into the span `Λ[2, 0]`, followed by the horn inclusion. -/
-lemma anodyneExtensions_δ_zero_comp_δ_two :
-    anodyneExtensions (stdSimplex.δ 0 ≫ stdSimplex.δ 2 : (Δ[0] : SSet.{u}) ⟶ Δ[2]) := by
-  rw [← horn.ι_ι 0 2 (by simp), ← Category.assoc]
-  exact anodyneExtensions.comp_mem _ _ anodyneExtensions_horn₂₀_vertex_one
-    (anodyneExtensions.horn_ι _)
 
 /-- The covering homotopy extension property of `p : X ⟶ Y` when it lifts against the
 pushout-product of `i : A ⟶ B` with the horn `Λ[1, k]`: a homotopy `H : B ⊗ Δ[1] ⟶ Y` lifts

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Component
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.HomotopyGroup
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
+import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.DeformationRetract
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.TrivialFibration
 
@@ -27,11 +28,16 @@ isomorphism in positive degrees (`SSet.KanComplex.π.basepointChangeMulEquiv`).
 It is characterized by homotopies: if `H` is a homotopy from `f₀` to `f₁`, maps from a simplicial
 set `A` to `X`, then change of basepoint along the edge traced by `H` at a vertex `a` of `A`
 carries the map induced by `f₀` at `a` to the one induced by `f₁`
-(`SSet.KanComplex.π.basepointChange_map_of_homotopy`).
+(`SSet.KanComplex.π.basepointChange_map_of_homotopy`). On representatives, a homotopy from a
+pointed simplex `p` to a pointed simplex `q` that traces `e` on the boundary shows that change of
+basepoint along `e` sends the class of `p` to that of `q`
+(`SSet.KanComplex.π.basepointChange_mk_of_homotopy`). Change of basepoint preserves the
+distinguished class (`SSet.KanComplex.π.basepointChange_one`), and in degree `0` it is the
+identity on connected components (`SSet.KanComplex.π.zeroEquiv_basepointChange`).
 
 A `2`-simplex of `X` with edges `e₀₁`, `e₁₂` and `e₀₂` makes the change of basepoint along `e₀₂`
 the composite of those along `e₀₁` and `e₁₂` (`SSet.KanComplex.π.basepointChange_trans`): this
-is seen in `Fun(Δ[2], X)`, whose evaluation at the vertex `1` of `Δ[2]` is again a trivial
+is seen in `Fun(Δ[2], X)`, whose evaluation at the last vertex of `Δ[2]` is again a trivial
 fibration. Hence change of basepoint only depends on the class of the edge in the fundamental
 groupoid (`SSet.KanComplex.π.basepointChange_eq_of_homMk_eq`) and the homotopy groups form a
 functor on the fundamental groupoid (`SSet.KanComplex.π.functor`), natural with respect to maps
@@ -40,7 +46,8 @@ of Kan complexes (`SSet.KanComplex.π.functorMap`).
 ## Main declarations
 
 * `SSet.KanComplex.π.basepointChange`: change of basepoint along an edge of a Kan complex.
-* `SSet.KanComplex.π.basepointChange_map_of_homotopy`: its characterization by homotopies.
+* `SSet.KanComplex.π.basepointChange_map_of_homotopy`,
+  `SSet.KanComplex.π.basepointChange_mk_of_homotopy`: its characterization by homotopies.
 * `SSet.KanComplex.π.basepointChange_trans`, `SSet.KanComplex.π.basepointChange_id`,
   `SSet.KanComplex.π.basepointChange_inv`: functoriality in the edge.
 * `SSet.KanComplex.π.map_basepointChange`: naturality with respect to maps of Kan complexes.
@@ -165,12 +172,15 @@ private lemma basepointChange_map_of_comp_eq {A : SSet.{u}} {f₀ f₁ : A ⟶ X
     ← map_map g hg (ev₁ X) (ev₁_app_pathVertex e)]
   exact spanEquiv_map _ _ _ _ _ _ _
 
-/-- Let `H` be a homotopy from `f₀` to `f₁`, maps from `A` to a Kan complex. Then change of
-basepoint along the edge traced by `H` at a vertex `a` of `A` carries the map on homotopy classes
-induced by `f₀` at `a` to the one induced by `f₁`. -/
+/-- Let `H` be a homotopy from `f₀` to `f₁`, maps from `A` to a Kan complex, and `e` the edge
+traced by `H` at a vertex `a` of `A`. Then change of basepoint along `e` carries the map on
+homotopy classes induced by `f₀` at `a` to the one induced by `f₁`. -/
 theorem basepointChange_map_of_homotopy {A : SSet.{u}} {f₀ f₁ : A ⟶ X} (H : Homotopy f₀ f₁)
-    (a : A _⦋0⦌) (w : π n A a) :
-    basepointChange (H.component a) (map f₀ rfl w) = map f₁ rfl w := by
+    (a : A _⦋0⦌) (e : Edge x y) (he : (H.component a).edge = e.edge) (hx : f₀.app _ a = x)
+    (hy : f₁.app _ a = y) (w : π n A a) :
+    basepointChange e (map f₀ hx w) = map f₁ hy w := by
+  subst hx hy
+  obtain rfl : H.component a = e := Edge.ext he
   -- The homotopy is adjoint to a map `A ⟶ Fun(Δ[1], X)`, sending `a` to its component at `a`.
   refine basepointChange_map_of_comp_eq (curry ((β_ Δ[1] A).hom ≫ H.h)) _ ?_ ?_ ?_ rfl rfl w
   · apply (ihomObj₀Equiv Δ[1] X).injective
@@ -181,13 +191,63 @@ theorem basepointChange_map_of_homotopy {A : SSet.{u}} {f₀ f₁ : A ⟶ X} (H 
   · rw [curry_evalAt, lift_braiding_hom_assoc, stdSimplex.δ_zero_eq_const, yonedaEquiv_const]
     exact H.h₁
 
+/-- Let `p` and `q` be pointed `n`-simplices at `x` and `y`, and `H` a homotopy from `p` to `q`
+whose restriction to `∂Δ[n] ⊗ Δ[1]` is the projection to `Δ[1]` followed by an edge `e` from `x`
+to `y`. Then change of basepoint along `e` sends the class of `p` to the class of `q`. -/
+theorem basepointChange_mk_of_homotopy (e : Edge x y) {p : X.PtSimplex n x}
+    {q : X.PtSimplex n y} (H : Homotopy p.map q.map)
+    (hH : (∂Δ[n]).ι ▷ Δ[1] ≫ H.h = snd _ _ ≫ yonedaEquiv.symm e.edge) :
+    basepointChange e (mk p) = mk q := by
+  -- The homotopy is adjoint to a pointed simplex of `Fun(Δ[1], X)` at the vertex given by `e`.
+  let P : ((ihom Δ[1]).obj X).PtSimplex n (pathVertex e) :=
+    { map := curry ((β_ Δ[1] Δ[n]).hom ≫ H.h)
+      comm := by
+        rw [Subcomplex.ofSimplex_ι, comp_const, pathVertex, const_ihomObj₀Equiv_symm,
+          ← curry_natural_left, BraidedCategory.braiding_naturality_right_assoc, hH,
+          braiding_hom_snd_assoc] }
+  have h₀ : map (ev₀ X) (ev₀_app_pathVertex e) (mk P) = mk p := by
+    rw [map_mk]
+    congr 1
+    ext : 1
+    rw [RelativeMorphism.comp_map, RelativeMorphism.ofSimplex₀_map, curry_evalAt,
+      lift_braiding_hom_assoc, stdSimplex.δ_one_eq_const, yonedaEquiv_const]
+    exact H.h₀
+  have h₁ : map (ev₁ X) (ev₁_app_pathVertex e) (mk P) = mk q := by
+    rw [map_mk]
+    congr 1
+    ext : 1
+    rw [RelativeMorphism.comp_map, RelativeMorphism.ofSimplex₀_map, curry_evalAt,
+      lift_braiding_hom_assoc, stdSimplex.δ_zero_eq_const, yonedaEquiv_const]
+    exact H.h₁
+  rw [← h₀, ← h₁]
+  exact spanEquiv_map _ _ _ _ _ _ _
+
+/-- Change of basepoint preserves the distinguished class. -/
+@[simp]
+lemma basepointChange_one (e : Edge x y) : basepointChange (n := n) e 1 = 1 := by
+  rw [← map_one (ev₀ X) (ev₀_app_pathVertex e), basepointChange, spanEquiv_map, map_one]
+
+/-- In degree `0`, change of basepoint is the identity on connected components. -/
+@[simp]
+lemma zeroEquiv_basepointChange (e : Edge x y) (a : π 0 X x) :
+    zeroEquiv X y (basepointChange e a) = zeroEquiv X x a := by
+  obtain ⟨p, rfl⟩ := (bijective_map_ev₀ (n := 0) (ev₀_app_pathVertex e)).2 a
+  rw [basepointChange, spanEquiv_map, zeroEquiv_map, zeroEquiv_map]
+  induction zeroEquiv _ _ p using π₀.rec with | mk v => ?_
+  -- The two evaluations of a vertex of `Fun(Δ[1], X)` are joined by the edge it gives.
+  obtain ⟨s, rfl⟩ := (yonedaEquiv.symm.trans (ihomObj₀Equiv Δ[1] X).symm).surjective v
+  change mapπ₀ (ev₁ X) (π₀.mk (pathVertex (Edge.mk' s))) =
+    mapπ₀ (ev₀ X) (π₀.mk (pathVertex (Edge.mk' s)))
+  rw [mapπ₀_mk, mapπ₀_mk, ev₀_app_pathVertex, ev₁_app_pathVertex]
+  exact (π₀.sound (Edge.mk' s)).symm
+
 /-- **Functoriality of change of basepoint**: a `2`-simplex with edges `e₀₁`, `e₁₂` and `e₀₂`
 makes the change of basepoint along `e₀₂` the composite of those along `e₀₁` and `e₁₂`. -/
 theorem basepointChange_trans {e₀₁ : Edge x y} {e₁₂ : Edge y z} {e₀₂ : Edge x z}
     (h : Edge.CompStruct e₀₁ e₁₂ e₀₂) :
     (basepointChange (n := n) e₀₁).trans (basepointChange e₁₂) = basepointChange e₀₂ := by
   -- Work in `Fun(Δ[2], X)`, at the vertex `a` given by the `2`-simplex, with the evaluations
-  -- `f₀`, `f₁`, `f₂` at the vertices of `Δ[2]`, of which `f₁` is a trivial fibration.
+  -- `f₀`, `f₁`, `f₂` at the vertices of `Δ[2]`, of which `f₂` is a trivial fibration.
   let a := (ihomObj₀Equiv Δ[2] X).symm (yonedaEquiv.symm h.simplex)
   let f₀ := evalAt (yonedaEquiv (stdSimplex.δ 1 ≫ stdSimplex.δ 2)) X
   let f₁ := evalAt (yonedaEquiv (stdSimplex.δ 0 ≫ stdSimplex.δ 2)) X
@@ -207,13 +267,18 @@ theorem basepointChange_trans {e₀₁ : Edge x y} {e₁₂ : Edge y z} {e₀₂
   have hx := app_eq_of_comp_ev₀_eq _ e₀₁ h₀₁ k₀
   have hy := app_eq_of_comp_ev₁_eq _ e₀₁ h₀₁ k₁
   have hz := app_eq_of_comp_ev₁_eq _ e₁₂ h₁₂ k₂
+  -- The last vertex of `Δ[2]` is anodyne.
+  have hv : anodyneExtensions (stdSimplex.δ 0 ≫ stdSimplex.δ 0 : (Δ[0] : SSet.{u}) ⟶ Δ[2]) := by
+    rw [stdSimplex.δ_zero_eq_const, const_comp]
+    exact rightAnodyneExtensions_le_anodyneExtensions _ (rightAnodyneExtensions_const_last 2)
   ext w
   -- Write the image of `w` as the class of some pointed simplex of `Fun(Δ[2], X)` at `a`.
   obtain ⟨p, hp⟩ := (bijective_map_of_rlp_monomorphisms (n := n)
-    (rlp_monomorphisms_evalAt anodyneExtensions_δ_zero_comp_δ_two X) a hy).2 (basepointChange e₀₁ w)
-  have hw : map f₀ hx p = w := (basepointChange e₀₁).injective <| by
-    rw [basepointChange_map_of_comp_eq _ e₀₁ h₀₁ k₀ k₁ hx hy, hp]
-  rw [Equiv.trans_apply, ← hp, ← hw, basepointChange_map_of_comp_eq _ e₁₂ h₁₂ k₁' k₂ hy hz,
+    (rlp_monomorphisms_evalAt hv X) a hz).2 (basepointChange e₀₂ w)
+  have hw : map f₀ hx p = w := (basepointChange e₀₂).injective <| by
+    rw [basepointChange_map_of_comp_eq _ e₀₂ h₀₂ k₀' k₂' hx hz, hp]
+  rw [Equiv.trans_apply, ← hw, basepointChange_map_of_comp_eq _ e₀₁ h₀₁ k₀ k₁ hx hy,
+    basepointChange_map_of_comp_eq _ e₁₂ h₁₂ k₁' k₂ hy hz,
     basepointChange_map_of_comp_eq _ e₀₂ h₀₂ k₀' k₂' hx hz]
 
 variable (n X) in
@@ -308,6 +373,11 @@ noncomputable def basepointChangeMulEquiv (e : Edge x y) : π (n + 1) X x ≃* �
 @[simp]
 lemma coe_basepointChangeMulEquiv (e : Edge x y) :
     ⇑(basepointChangeMulEquiv (n := n) e) = basepointChange e :=
+  (rfl)
+
+@[simp]
+lemma coe_basepointChangeMulEquiv_symm (e : Edge x y) :
+    ⇑(basepointChangeMulEquiv (n := n) e).symm = (basepointChange e).symm :=
   (rfl)
 
 end SSet.KanComplex.π
