@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Real
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
+import TauCeti.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -63,6 +64,8 @@ requiring the reference measure itself to be sigma-finite.
   weight through a map whose Jacobian identity is already known transports that weight to the image.
 * `MeasureTheory.Measure.map_withDensity_comp`: the image of a measure weighted by a pulled-back
   weight is the image measure weighted by that weight.
+* `MeasureTheory.Measure.map_withDensity_comp_of_standardBorelSpace` allows arbitrary weights
+  for s-finite measures on standard Borel spaces and targets with measurable diagonal.
 * `MeasurableEmbedding.map_withDensity_comp`: the same along a measurable embedding, with no
   measurability of the weight.
 * `MeasureTheory.Measure.quasiMeasurePreserving_of_map_eq_withDensity`: a map sending `μ` to a
@@ -383,6 +386,18 @@ theorem map_withDensity_comp {μ : Measure α} {f : α → β} {g : β → ℝ�
     (hf : AEMeasurable f μ) (hg : AEMeasurable g (μ.map f)) :
     (μ.withDensity (g ∘ f)).map f = (μ.map f).withDensity g :=
   map_withDensity_eq_withDensity (jac := fun _ => 1) hf aemeasurable_const hg (by simp) (by simp)
+
+/-- **Densities under a map of standard Borel spaces.** For an s-finite measure `μ` on a standard
+Borel space, an almost everywhere measurable map `p` and any function `g`, measurable or not, the
+image under `p` of the measure with density `g ∘ p` with respect to `μ` has density `g` with respect
+to `μ.map p`. -/
+theorem map_withDensity_comp_of_standardBorelSpace [StandardBorelSpace α] [MeasurableEq β]
+    {μ : Measure α} [SFinite μ] {p : α → β} (hp : AEMeasurable p μ) (g : β → ℝ≥0∞) :
+    (μ.withDensity fun ω ↦ g (p ω)).map p = (μ.map p).withDensity g := by
+  ext s hs
+  rw [Measure.map_apply_of_aemeasurable (hp.mono_ac (withDensity_absolutelyContinuous _ _)) hs,
+    withDensity_apply', withDensity_apply _ hs, Measure.restrict_map_of_aemeasurable hp hs,
+    lintegral_map_of_standardBorelSpace hp.restrict]
 
 /-- An almost everywhere measurable map `f` that sends `μ` to a measure with a density with
 respect to `ν` is quasi-measure-preserving from `μ` to `ν`. -/

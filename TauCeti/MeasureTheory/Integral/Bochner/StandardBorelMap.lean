@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.MeasurableSpace.Graph
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
 import TauCeti.MeasureTheory.MeasurableSpace.Uniformization
 
@@ -19,57 +18,21 @@ map to a space with measurable diagonal. A set `s` is null-measurable for the im
 strongly measurable for `μ.map p` exactly when `f ∘ p` is for `μ`. Hence the change of variables
 `∫ f d(μ.map p) = ∫ f ∘ p dμ` holds for every `f`, without a measurability hypothesis: if one of the
 two integrands is not almost everywhere strongly measurable, neither is the other, and both
-integrals are `0`. The same change of variables holds for the lower Lebesgue integral of every
-function with values in `[0, ∞]`, and gives the image of a measure whose density is a function of
-`p`.
+integrals are `0`.
 
 ## Main results
 
-* `MeasureTheory.nullMeasurableSet_map_iff_of_standardBorelSpace`: `s` is null-measurable for
-  `μ.map p` exactly when `p ⁻¹' s` is for `μ`.
 * `MeasureTheory.aestronglyMeasurable_map_iff_of_standardBorelSpace`: `f` is almost everywhere
   strongly measurable for `μ.map p` exactly when `f ∘ p` is for `μ`.
-* `MeasureTheory.lintegral_map_of_standardBorelSpace`: `∫⁻ f d(μ.map p) = ∫⁻ f ∘ p dμ` for every
-  `f`.
-* `MeasureTheory.Measure.map_withDensity_comp_of_standardBorelSpace`: the image of the measure with
-  density `g ∘ p` has density `g` with respect to `μ.map p`, for every `g`.
 * `MeasureTheory.integral_map_of_standardBorelSpace`: `∫ f d(μ.map p) = ∫ f ∘ p dμ` for every `f`.
 -/
 
 public section
 
-open Set
-open scoped ENNReal
-
 namespace MeasureTheory
 
 variable {Ω X : Type*} [MeasurableSpace Ω] [StandardBorelSpace Ω] [MeasurableSpace X]
   [MeasurableEq X] {μ : Measure Ω} [SFinite μ] {p : Ω → X}
-
-/-- The image of a measurable set under a measurable map is null-measurable. -/
-private theorem nullMeasurableSet_image (hp : Measurable p) {t : Set Ω} (ht : MeasurableSet t) :
-    NullMeasurableSet (p '' t) (μ.map p) := by
-  rw [← image_snd_graphOn]
-  exact (ht.graphOn (hp.comp measurable_subtypeVal)).nullMeasurableSet_image_snd
-
-/-- **Null-measurability descends along maps of standard Borel spaces.** For an s-finite measure `μ`
-on a standard Borel space and an almost everywhere measurable map `p`, a set `s` is null-measurable
-for the image measure `μ.map p` exactly when `p ⁻¹' s` is null-measurable for `μ`. -/
-theorem nullMeasurableSet_map_iff_of_standardBorelSpace (hp : AEMeasurable p μ) {s : Set X} :
-    NullMeasurableSet s (μ.map p) ↔ NullMeasurableSet (p ⁻¹' s) μ := by
-  refine ⟨fun h ↦ h.preimage ⟨hp, .rfl⟩, fun h ↦ ?_⟩
-  wlog hm : Measurable p generalizing p
-  · rw [Measure.map_congr hp.ae_eq_mk]
-    exact this hp.measurable_mk.aemeasurable (h.congr (hp.ae_eq_mk.preimage s)) hp.measurable_mk
-  -- `p ⁻¹' s` has a measurable subset `t` of full measure, whose image is null-measurable
-  obtain ⟨t, hts, ht, hae⟩ := h.exists_measurable_subset_ae_eq
-  have himage : NullMeasurableSet (p '' t) (μ.map p) := nullMeasurableSet_image hm ht
-  have hnull : (μ.map p) (s \ p '' t) = 0 := by
-    rw [Measure.map_apply_of_standardBorelSpace μ hp, preimage_sdiff]
-    exact measure_mono_null (sdiff_subset_sdiff_right (subset_preimage_image p t))
-      (ae_eq_set.1 hae).2
-  have hsub : p '' t \ s = ∅ := sdiff_eq_empty.2 (image_subset_iff.2 hts)
-  exact himage.congr (ae_eq_set.2 ⟨by rw [hsub, measure_empty], hnull⟩)
 
 /-- **Strong measurability descends along maps of standard Borel spaces.** For an s-finite measure
 `μ` on a standard Borel space and an almost everywhere measurable map `p`, a function `f` is almost
@@ -102,47 +65,6 @@ theorem aestronglyMeasurable_map_iff_of_standardBorelSpace {F : Type*} [Topologi
   obtain ⟨h3, h4⟩ := h1 h2
   have h5 := (hN' h3).2
   rwa [Function.comp_apply, (hN' h3).1, h4] at h5
-
-/-- **Change of variables for the lower integral of an arbitrary function.** For an s-finite measure
-`μ` on a standard Borel space and an almost everywhere measurable map `p`, the lower Lebesgue
-integral of any function `f` against `μ.map p`, measurable or not, is that of `f ∘ p` against
-`μ`. -/
-theorem lintegral_map_of_standardBorelSpace (hp : AEMeasurable p μ) (f : X → ℝ≥0∞) :
-    ∫⁻ x, f x ∂μ.map p = ∫⁻ ω, f (p ω) ∂μ := by
-  wlog hm : Measurable p generalizing p
-  · rw [Measure.map_congr hp.ae_eq_mk, this hp.measurable_mk.aemeasurable hp.measurable_mk]
-    exact lintegral_congr_ae (hp.ae_eq_mk.mono fun ω hω ↦ by simp only [hω])
-  refine le_antisymm (lintegral_map_le f hp) ?_
-  obtain ⟨k, hk, hkf, hkint⟩ := exists_measurable_le_lintegral_eq μ fun ω ↦ f (p ω)
-  obtain ⟨S, hS, hSd⟩ := TopologicalSpace.exists_countable_dense ℝ≥0∞
-  have : Countable S := hS.to_subtype
-  -- the function `K` is almost everywhere measurable, `K ≤ f` and `k ≤ K ∘ p`
-  let K : X → ℝ≥0∞ := fun x ↦ ⨆ c : S, (p '' {ω | c.val ≤ k ω}).indicator (fun _ ↦ c.val) x
-  have hK : AEMeasurable K (μ.map p) := .iSup fun c ↦
-    aemeasurable_const.indicator₀
-      (nullMeasurableSet_image hm (measurableSet_le measurable_const hk))
-  have hKf : K ≤ f := fun x ↦ iSup_le fun c ↦ indicator_apply_le fun hx ↦ by
-    obtain ⟨ω, hω, rfl⟩ := hx
-    exact hω.trans (hkf ω)
-  have hkK (ω : Ω) : k ω ≤ K (p ω) := le_of_forall_lt fun b hb ↦ by
-    obtain ⟨c, hcS, hbc, hck⟩ := hSd.exists_between hb
-    refine hbc.trans_le (le_iSup_of_le ⟨c, hcS⟩ ?_)
-    rw [indicator_of_mem (mem_image_of_mem p hck.le)]
-  calc ∫⁻ ω, f (p ω) ∂μ = ∫⁻ ω, k ω ∂μ := hkint
-    _ ≤ ∫⁻ ω, K (p ω) ∂μ := lintegral_mono hkK
-    _ = ∫⁻ x, K x ∂μ.map p := (lintegral_map' hK hp).symm
-    _ ≤ ∫⁻ x, f x ∂μ.map p := lintegral_mono hKf
-
-/-- **Densities under a map of standard Borel spaces.** For an s-finite measure `μ` on a standard
-Borel space, an almost everywhere measurable map `p` and any function `g`, measurable or not, the
-image under `p` of the measure with density `g ∘ p` with respect to `μ` has density `g` with respect
-to `μ.map p`. -/
-theorem Measure.map_withDensity_comp_of_standardBorelSpace (hp : AEMeasurable p μ) (g : X → ℝ≥0∞) :
-    (μ.withDensity fun ω ↦ g (p ω)).map p = (μ.map p).withDensity g := by
-  ext s hs
-  rw [Measure.map_apply_of_aemeasurable (hp.mono_ac (withDensity_absolutelyContinuous _ _)) hs,
-    withDensity_apply', withDensity_apply _ hs, Measure.restrict_map_of_aemeasurable hp hs,
-    lintegral_map_of_standardBorelSpace hp.restrict]
 
 /-- **Change of variables without measurability of the integrand.** For an s-finite measure `μ` on
 a standard Borel space and an almost everywhere measurable map `p`, the integral of any function

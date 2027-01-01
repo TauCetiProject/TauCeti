@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # Pushing Lebesgue measure forward by half the squared radius
@@ -131,6 +132,19 @@ theorem map_volume_complex_half_sq_norm :
     rw [Function.comp_apply, ← Complex.normSq_eq_norm_sq]
     simp [Complex.normSq_apply, sq]
   rw [← he.map_eq, Measure.map_map (by fun_prop) he.measurable, hfun, map_volume_half_sq_add_sq]
+
+/-- The squared modulus pushes planar Lebesgue measure to `π` times Lebesgue measure
+on the half-line `[0, ∞)`. -/
+theorem _root_.Complex.map_norm_sq_volume :
+    (volume : Measure ℂ).map (fun z ↦ ‖z‖ ^ 2) =
+      ENNReal.ofReal π • volume.restrict (Ici 0) := by
+  have he : (fun z : ℂ ↦ ‖z‖ ^ 2) = (· * 2) ∘ fun z : ℂ ↦ ‖z‖ ^ 2 / 2 := by
+    funext z
+    exact (div_mul_cancel₀ _ two_ne_zero).symm
+  rw [he, ← Measure.map_map (by fun_prop) (by fun_prop), map_volume_complex_half_sq_norm,
+    Measure.map_smul _ (by fun_prop), map_volume_restrict_Ici_mul_right two_pos, zero_mul,
+    smul_smul,
+    ← ENNReal.ofReal_mul (by positivity), mul_right_comm, mul_inv_cancel₀ two_ne_zero, one_mul]
 
 variable {ι : Type*} [Fintype ι]
 

@@ -9,9 +9,9 @@ public import Mathlib.MeasureTheory.Group.Circle
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.RepresentationTheory.Compact.Haar
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
-import TauCeti.MeasureTheory.Integral.Bochner.StandardBorelMap
 import TauCeti.MeasureTheory.Measure.Haar.ComplexRotation
+import TauCeti.MeasureTheory.Measure.Lebesgue.HalfSqRadius
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Rotation-invariant measures on the complex plane
@@ -20,7 +20,7 @@ An s-finite measure on `ℂ` that is invariant under multiplication by every uni
 determined by its image under the norm. If its image under `z ↦ ‖z‖ ^ 2` has a density `g` with
 respect to Lebesgue measure on the line, then the measure itself has the density
 `z ↦ g (‖z‖ ^ 2) / π` with respect to planar Lebesgue measure. This is because `z ↦ ‖z‖ ^ 2` maps
-planar Lebesgue measure to `π` times Lebesgue measure on the half-line `(0, ∞)`.
+planar Lebesgue measure to `π` times Lebesgue measure on the half-line `[0, ∞)`.
 
 ## Main results
 
@@ -28,7 +28,6 @@ planar Lebesgue measure to `π` times Lebesgue measure on the half-line `(0, ∞
   rotation-invariant measure is integration of the circle averages.
 * `MeasureTheory.Measure.ext_of_map_norm_eq`: two rotation-invariant measures with the same image
   under the norm agree.
-* `Complex.map_norm_sq_volume`: the image of planar Lebesgue measure under `z ↦ ‖z‖ ^ 2`.
 * `MeasureTheory.Measure.eq_withDensity_of_map_norm_sq_eq`: the planar density of a
   rotation-invariant measure from the density of the image under `z ↦ ‖z‖ ^ 2`.
 
@@ -40,7 +39,7 @@ planar Lebesgue measure to `π` times Lebesgue measure on the half-line `(0, ∞
 
 public section
 
-open Metric Set
+open Set
 open scoped ENNReal
 
 namespace MeasureTheory.Measure
@@ -70,8 +69,9 @@ private theorem lintegral_eq_lintegral_lintegral_circle_of_measurable [SFinite �
       simp only [Circle.coe_mul, mul_assoc, hz]
 
 /-- If an s-finite measure `μ` on `ℂ` is invariant under multiplication by unit complex numbers,
-then the integral of `f` against `μ` is the integral of its circle averages
-`z ↦ ∫ f(u ‖z‖) du`, where `du` is the Haar probability measure of the unit circle. -/
+then for every `μ`-almost everywhere measurable `f : ℂ → [0, ∞]` the lower Lebesgue integral of
+`f` against `μ` equals that of its circle averages
+`z ↦ ∫⁻ f(u ‖z‖) du`, where `du` is the Haar probability measure of the unit circle. -/
 theorem lintegral_eq_lintegral_lintegral_circle [SFinite μ]
     (hμ : ∀ u : Circle, μ.map (fun z ↦ (u : ℂ) * z) = μ) {f : ℂ → ℝ≥0∞} (hf : AEMeasurable f μ) :
     ∫⁻ z, f z ∂μ = ∫⁻ z, ∫⁻ u : Circle, f (u * (‖z‖ : ℂ)) ∂TauCeti.haarProb Circle ∂μ := by
@@ -104,54 +104,11 @@ theorem ext_of_map_norm_eq [SFinite μ] [SFinite ν]
     lintegral_eq_lintegral_lintegral_circle hν hf.aemeasurable,
     ← lintegral_map hm measurable_norm, h, lintegral_map hm measurable_norm]
 
-end MeasureTheory.Measure
-
-open MeasureTheory
-
-/-- The image of planar Lebesgue measure under `z ↦ ‖z‖ ^ 2` is `π` times Lebesgue measure on the
-half-line `(0, ∞)`. -/
-theorem Complex.map_norm_sq_volume :
-    (volume : Measure ℂ).map (fun z ↦ ‖z‖ ^ 2) =
-      ENNReal.ofReal Real.pi • volume.restrict (Ioi 0) := by
-  have hsq (b : ℝ) : volume (ball (0 : ℂ) √b) = ENNReal.ofReal Real.pi * ENNReal.ofReal b := by
-    rw [volume_ball, ← ENNReal.ofReal_pow b.sqrt_nonneg, ← ENNReal.ofReal_coe_nnreal,
-      NNReal.coe_real_pi, mul_comm]
-    rcases le_total 0 b with hb | hb
-    · rw [Real.sq_sqrt hb]
-    · simp [Real.sqrt_eq_zero_of_nonpos hb, ENNReal.ofReal_of_nonpos hb]
-  have : IsFiniteMeasureOnCompacts
-      (ENNReal.ofReal Real.pi • (volume : Measure ℝ).restrict (Ioi 0)) :=
-    IsFiniteMeasureOnCompacts.smul _ ENNReal.ofReal_ne_top
-  refine (Real.measure_ext_Ioo_rat fun a b ↦ ?_).symm
-  -- up to a null set, `a < ‖z‖ ^ 2 < b` is the annulus with radii `√a` and `√b`
-  have hae : (fun z : ℂ ↦ ‖z‖ ^ 2) ⁻¹' Ioo (a : ℝ) b =ᵐ[volume]
-      (ball (0 : ℂ) √b \ ball 0 √a : Set ℂ) := by
-    filter_upwards [compl_mem_ae_iff.2 (measure_singleton (0 : ℂ)),
-      compl_mem_ae_iff.2 (Measure.addHaar_sphere volume (0 : ℂ) √a)] with z hz hza
-    have hz : 0 < ‖z‖ := norm_pos_iff.2 hz
-    have hza : ‖z‖ ≠ √a := by simpa using hza
-    have ha : √a ≤ ‖z‖ ↔ a < ‖z‖ ^ 2 := by rw [hza.symm.le_iff_lt, Real.sqrt_lt' hz]
-    rw [mem_preimage, mem_Ioo, mem_sdiff, mem_ball_zero_iff, mem_ball_zero_iff, not_lt, ha,
-      Real.lt_sqrt hz.le, and_comm]
-  rw [Measure.map_apply (by fun_prop) measurableSet_Ioo, measure_congr hae, smul_apply,
-    Measure.restrict_apply measurableSet_Ioo, inter_comm, Ioi_inter_Ioo, Real.volume_Ioo,
-    smul_eq_mul, max_comm]
-  rcases le_total (a : ℝ) b with hab | hab
-  · rw [measure_sdiff (ball_subset_ball (Real.sqrt_le_sqrt hab))
-      measurableSet_ball.nullMeasurableSet measure_ball_lt_top.ne, hsq, hsq,
-      ENNReal.ofReal_sub _ (le_max_right _ _), ENNReal.mul_sub fun _ _ ↦ ENNReal.ofReal_ne_top,
-      ENNReal.ofReal_max, ENNReal.ofReal_zero, max_eq_left zero_le]
-  · rw [sdiff_eq_bot_iff.2 (ball_subset_ball (Real.sqrt_le_sqrt hab)),
-      ENNReal.ofReal_of_nonpos (sub_nonpos.2 (hab.trans (le_max_left _ _)))]
-    simp
-
-namespace MeasureTheory.Measure
-
 /-- **Planar density of a rotation-invariant measure.** Let `μ` be an s-finite measure on `ℂ`,
 invariant under multiplication by unit complex numbers, whose image under `z ↦ ‖z‖ ^ 2` has density
 `g` with respect to Lebesgue measure on the line; `g` need not be measurable. Then `μ` has density
 `z ↦ g (‖z‖ ^ 2) / π` with respect to planar Lebesgue measure. -/
-theorem eq_withDensity_of_map_norm_sq_eq {μ : Measure ℂ} [SFinite μ]
+theorem eq_withDensity_of_map_norm_sq_eq [SFinite μ]
     (hμ : ∀ u : Circle, μ.map (fun z ↦ (u : ℂ) * z) = μ) {g : ℝ → ℝ≥0∞}
     (h : μ.map (fun z ↦ ‖z‖ ^ 2) = volume.withDensity g) :
     μ = volume.withDensity fun z ↦ (ENNReal.ofReal Real.pi)⁻¹ * g (‖z‖ ^ 2) := by
@@ -167,7 +124,7 @@ theorem eq_withDensity_of_map_norm_sq_eq {μ : Measure ℂ} [SFinite μ]
     rw [map_withDensity_comp_of_standardBorelSpace hsq.aemeasurable, Complex.map_norm_sq_volume,
       withDensity_smul_measure, withDensity_smul' _ _ (ENNReal.inv_ne_top.2 hπ),
       smul_smul, ENNReal.mul_inv_cancel hπ ENNReal.ofReal_ne_top, one_smul, ← hpos, h,
-      restrict_withDensity measurableSet_Ici, restrict_congr_set Ioi_ae_eq_Ici]
+      restrict_withDensity measurableSet_Ici]
   have hG : (fun z : ℂ ↦ (ENNReal.ofReal Real.pi)⁻¹ * g (‖z‖ ^ 2)) = fun z ↦ G (‖z‖ ^ 2) :=
     funext fun z ↦ by simp only [G, Pi.smul_apply, smul_eq_mul]
   rw [hG]

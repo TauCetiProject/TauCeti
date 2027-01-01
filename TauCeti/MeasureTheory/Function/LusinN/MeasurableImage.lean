@@ -48,8 +48,8 @@ theorem HasLusinN.nullMeasurableSet_image [StandardBorelSpace α] [MeasurableEq 
   obtain ⟨u, hu, hm, hu'⟩ := (hs.congr he.symm).exists_measurable_subset_ae_eq
   refine NullMeasurableSet.congr ?_
     (hn.image_ae_eq_image_of_subset (hu.trans inter_subset_left) (hu'.trans he))
-  rw [image_congr (g := hf.mk f) (fun x hx ↦ (hu hx).2), ← image_snd_graphOn]
-  exact (hm.graphOn (hf.measurable_mk.comp measurable_subtypeVal)).nullMeasurableSet_image_snd
+  rw [image_congr (g := hf.mk f) (fun x hx ↦ (hu hx).2)]
+  exact hm.nullMeasurableSet_image hf.measurable_mk
 
 variable {f : α → ℝ}
 

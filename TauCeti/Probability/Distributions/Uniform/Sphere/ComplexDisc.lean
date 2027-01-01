@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Beta
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.StandardBorelMap
@@ -38,8 +39,6 @@ value has the Beta law with shapes `1` and `(d - 2) / 2`; these two properties d
 
 ## Main statements
 
-* `TauCeti.Probability.map_sq_inner_add_sq_inner_uniformSphereMeasure`: the Beta law of
-  `⟪a, x⟫² + ⟪b, x⟫²`.
 * `TauCeti.Probability.map_inner_add_inner_mul_I_uniformSphereMeasure`: the density of
   `⟪a, x⟫ + ⟪b, x⟫ i` on the disc.
 * `TauCeti.Probability.map_complexInner_uniformSphereMeasure`: the density of `⟪η, ξ⟫` on the disc.
@@ -102,44 +101,6 @@ private theorem map_circle_mul_map_inner_add_inner_mul_I (ha : ‖a‖ = 1) (hb 
   push_cast
   linear_combination (s * ⟪b, (x : E)⟫ : ℂ) * Complex.I_mul_I
 
-/-- For orthonormal `a, b` in dimension `d > 2`, the sum of the squares of the coordinates along
-`a` and `b` of a uniform sphere point has the Beta law with shapes `1` and `(d - 2) / 2`. -/
-theorem map_sq_inner_add_sq_inner_uniformSphereMeasure (hd : 2 < finrank ℝ E) (ha : ‖a‖ = 1)
-    (hb : ‖b‖ = 1) (hab : ⟪a, b⟫ = 0) :
-    (uniformSphereMeasure E).map (fun x : sphere (0 : E) 1 ↦
-        ⟪a, (x : E)⟫ ^ 2 + ⟪b, (x : E)⟫ ^ 2) =
-      betaMeasure 1 (((finrank ℝ E : ℝ) - 2) / 2) := by
-  obtain ⟨m, hm⟩ : ∃ m, finrank ℝ E = m + 3 := ⟨finrank ℝ E - 3, by omega⟩
-  let i : Fin (m + 3) := 0
-  let j : Fin (m + 3) := 1
-  have hij : i ≠ j := by simp [i, j]
-  -- an orthonormal basis whose first two vectors are `a` and `b`
-  let v : Fin (m + 3) → E := fun k ↦ if k = i then a else b
-  have hv : Orthonormal ℝ (({i, j} : Set (Fin (m + 3))).domRestrict v) := by
-    have hba : ⟪b, a⟫ = 0 := by rw [real_inner_comm, hab]
-    rw [orthonormal_iff_ite]
-    rintro ⟨k, rfl | rfl⟩ ⟨l, rfl | rfl⟩ <;>
-      simp [v, hij.symm, ha, hb, hab, hba, Subtype.ext_iff, -Subtype.mk.injEq, hij]
-  obtain ⟨B, hB⟩ := hv.exists_orthonormalBasis_extension_of_card_eq (by simp [hm])
-  have hBi : B i = a := by simpa [v] using hB i (by simp)
-  have hBj : B j = b := by simpa [v, hij.symm] using hB j (by simp)
-  have hcard : (({i, j} : Finset (Fin (m + 3)))ᶜ.card : ℝ) = (finrank ℝ E : ℝ) - 2 := by
-    rw [Finset.card_compl, Finset.card_pair hij, Fintype.card_fin, hm]
-    push_cast [show 2 ≤ m + 3 by omega]
-    ring
-  have hne : (({i, j} : Finset (Fin (m + 3)))ᶜ).Nonempty := by
-    rw [← Finset.card_pos, Finset.card_compl, Finset.card_pair hij, Fintype.card_fin]
-    omega
-  have h := map_sum_sq_uniformSphereMeasure (s := {i, j}) (by simp) hne
-  rw [hcard, Finset.card_pair hij, Nat.cast_two, div_self two_ne_zero,
-    ← B.repr.map_uniformSphereMeasure, Measure.map_map (by fun_prop)
-      (B.repr.continuous.measurable.subtype_map _)] at h
-  rw [← h]
-  congr 1
-  funext x
-  simp only [Function.comp_apply, Subtype.map_coe, Finset.sum_pair hij, B.repr_apply_apply, hBi,
-    hBj]
-
 /-- **The law of two orthonormal coordinates.** For orthonormal `a, b` in dimension `d > 2` and a
 uniform sphere point `x`, the complex number `⟪a, x⟫ + ⟪b, x⟫ i` has the density
 `((d - 2) / 2π) (1 - |w|²)^{(d-4)/2}` on the unit disc. -/
@@ -158,7 +119,11 @@ theorem map_inner_add_inner_mul_I_uniformSphereMeasure (hd : 2 < finrank ℝ E) 
         volume.withDensity (betaPDF 1 (((finrank ℝ E : ℝ) - 2) / 2)) := by
     rw [Measure.map_map (by fun_prop) (by fun_prop)]
     simp only [Function.comp_def, ← Complex.normSq_eq_norm_sq, Complex.normSq_add_mul_I]
-    exact map_sq_inner_add_sq_inner_uniformSphereMeasure hd ha hb hab
+    have hv : Orthonormal ℝ ![a, b] := by
+      rw [orthonormal_vecCons_iff, orthonormal_vecCons_iff]
+      simp [ha, hb, hab, Orthonormal, Pairwise]
+    simpa [Fin.sum_univ_two, betaMeasure] using
+      map_sum_sq_inner_uniformSphereMeasure hv (by simpa using hd)
   rw [Measure.eq_withDensity_of_map_norm_sq_eq
     (map_circle_mul_map_inner_add_inner_mul_I ha hb hab) hsq,
     ← withDensity_indicator measurableSet_ball]
@@ -193,18 +158,15 @@ theorem map_complexInner_uniformSphereMeasure (hd : 2 ≤ finrank ℂ V) (hη : 
     (uniformSphereMeasure V).map (fun x : sphere (0 : V) 1 ↦ inner ℂ η (x : V)) =
       (volume.restrict (ball (0 : ℂ) 1)).withDensity fun w ↦
         ENNReal.ofReal (((finrank ℂ V : ℝ) - 1) / π * (1 - ‖w‖ ^ 2) ^ (finrank ℂ V - 2)) := by
-  have hre (x y : V) : ⟪x, y⟫ = (inner ℂ x y).re := by
-    rw [real_inner_eq_norm_mul_self_add_norm_mul_self_sub_norm_sub_mul_self_div_two,
-      ← RCLike.re_eq_complex_re,
-      re_inner_eq_norm_mul_self_add_norm_mul_self_sub_norm_sub_mul_self_div_two]
+  have hre (x y : V) : ⟪x, y⟫ = (inner ℂ x y).re :=
+    inner_real_eq_re_inner ℂ x y
   have hdim : finrank ℝ V = 2 * finrank ℂ V := by
     rw [← finrank_mul_finrank ℝ ℂ V, Complex.finrank_real_complex]
-  have hself : inner ℂ η η = 1 := by rw [inner_self_eq_norm_sq_to_K, hη]; simp
-  have hI (x : V) : ⟪Complex.I • η, x⟫ = (inner ℂ η x).im := by
-    rw [hre, inner_smul_left]; simp
+  have hI (x : V) : ⟪Complex.I • η, x⟫ = (inner ℂ η x).im :=
+    (im_inner_eq_real_inner_I_smul η x).symm
   have h := map_inner_add_inner_mul_I_uniformSphereMeasure (a := η) (b := Complex.I • η)
     (by omega) hη (by rw [norm_smul, Complex.norm_I, hη, one_mul])
-    (by rw [real_inner_comm, hI, hself, Complex.one_im])
+    (by rw [real_inner_comm, hI, inner_self_eq_one_of_norm_eq_one hη, Complex.one_im])
   simp only [hI, hre, Complex.re_add_im] at h
   rw [h]
   refine withDensity_congr_ae (ae_restrict_of_forall_mem measurableSet_ball fun w _ ↦ ?_)
