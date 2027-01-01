@@ -62,6 +62,8 @@ Hecke character along that homomorphism.
   parameter of `μ` at an unramified place is its value at the prime idele class.
 * `TauCeti.Langlands.hasSatakeParameterAt_detRepresentation_iff`: the same as a statement about
   conjugacy classes in `GL_n(ℂ)`.
+* `TauCeti.Langlands.eventually_exists_hasSatakeParameterAt_detRepresentation`: `μ ∘ det` has Satake
+  parameters at almost all places.
 * `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_ne_prod_nsmul`: for `n ≥ 2` it has the
   scalar parameters of `χ` at no finite place. In particular it does not have them at almost all
   places (`TauCeti.Langlands.not_eventually_glnHeckePolynomial_detRepresentation_eq`).
@@ -282,6 +284,18 @@ theorem _root_.Representation.HasSatakeParameterAt.conductorExponent_eq_zero_and
       Representation.hasSatakeParameterAt_ofLinearCharacter_det_iff hϖ hπ']
     simpa using h.apply_unitsMap_eq_one_and_det_eq (ω := (μ.finitePart : _ →* ℂˣ)) hμ hϖ hπ'
   simpa using hasSatakeParameterAt_detRepresentation_fin_one_iff.1 h'
+
+/-- **`μ ∘ det` has Satake parameters at almost all places**: at every place where `μ` is
+unramified. -/
+theorem eventually_exists_hasSatakeParameterAt_detRepresentation (μ : HeckeCharacter K) (n : ℕ) :
+    ∀ᶠ v in cofinite, ∃ t, (μ.detRepresentation (Fin n)).HasSatakeParameterAt v t := by
+  cases n with
+  | zero =>
+    exact .of_forall fun _ ↦ ⟨1, Representation.hasSatakeParameterAt_fin_zero_iff.2 inferInstance⟩
+  | succ n =>
+    exact μ.eventually_conductorExponent_eq_zero.mono fun v hv ↦
+      Representation.exists_hasSatakeParameterAt_iff.2 <|
+        (μ.exists_hasSphericalCharacter_detRepresentation_iff v).2 hv
 
 /-- **The parameters of `μ ∘ det` are not scalar.** For `n ≥ 1`, at no finite place `v` does the
 representation `μ ∘ det` of `GL_{n + 1}` have a spherical character with Satake parameters
