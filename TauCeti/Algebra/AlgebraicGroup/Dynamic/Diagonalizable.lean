@@ -56,8 +56,8 @@ projective.
   not `π` is surjective.
 * `BialgHom.HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff`: a point `x(a)` of a subgroup
   `𝔾ₐ` normalized through the character `α` lies in `Z_G(λ)` if and only if `⟨α, ψ⟩ = 0` or `a = 0`.
-* `BialgHom.conjugate_cocharacter_mul_of_mem_levi`: multiplying `ψ` by a cocharacter that centralizes
-  a point does not change the conjugate of this point by `λ`.
+* `BialgHom.conjugate_cocharacter_mul_of_mem_levi`: multiplying `ψ` by a cocharacter that
+  centralizes a point does not change the conjugate of this point by `λ`.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker` and
   `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_ker`: `D(X) → G` factors through `Z_G(λ)`
   and `P_G(λ)`.

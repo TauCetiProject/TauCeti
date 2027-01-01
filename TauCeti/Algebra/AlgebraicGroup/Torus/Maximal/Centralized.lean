@@ -149,10 +149,9 @@ theorem isMaximalTorusCentralizedBy_map_conj_conjugate_iff (g : WithConv (H →�
         (Γ.map (MulAut.conj g : WithConv (H →ₐ[k] k) →* WithConv (H →ₐ[k] k))) (I.conjugate g) ↔
       IsMaximalTorusCentralizedBy Γ I :=
   minimal_torus_conjugate_iff g fun J ↦ by
-    rw [Subgroup.map_le_iff_le_comap]
-    refine forall₂_congr fun x _ ↦ ?_
-    rw [Subgroup.mem_comap, MonoidHom.coe_ofClass, MulAut.conj_apply,
-      conj_mem_centralizerPoints_conjugate_iff]
+    rw [← SetLike.coe_subset_coe, ← SetLike.coe_subset_coe (p := Γ), ← pointCentralizer_le_iff,
+      ← pointCentralizer_le_iff, Subgroup.coe_map, MonoidHom.coe_ofClass,
+      pointCentralizer_image_conj, conjugate_le_conjugate_iff]
 
 /-- **Each torus centralized by `Γ` lies in a maximal one.** Hopf ideals reverse inclusions, so the
 torus defined by `J` contains the torus defined by `I`. -/

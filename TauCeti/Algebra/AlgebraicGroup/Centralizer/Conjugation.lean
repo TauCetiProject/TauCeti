@@ -49,6 +49,7 @@ theorem BialgHom.centralizerHopfIdeal_comp_pointConjugationBialgEquiv {C : Type*
 namespace TauCeti.HopfIdeal
 
 /-- **The centralizer of a conjugate is the conjugate of the centralizer.** -/
+@[simp]
 theorem centralizerHopfIdeal_mkBialgHom_conjugate (J : HopfIdeal R H)
     [Module.Projective R (H ⧸ J.toIdeal)] (g : WithConv (H →ₐ[R] R))
     [Module.Projective R (H ⧸ (J.conjugate g).toIdeal)] :

@@ -88,7 +88,8 @@ theorem IsGCompletelyReducible.of_map_of_isCentralPoint {L : Type*} [CommRing L]
       HopfIdeal.bot_toIdeal]
     exact bot_le
   -- The cocharacter `ν = l mⁿ` has the same conjugation action on `Z(m)` as `l`.
-  have hconj (x) : conjugate k (π.cocharacter (ψ * ψ' ^ n)) x = conjugate k (π.cocharacter ψ) x := by
+  have hconj (x) :
+      conjugate k (π.cocharacter (ψ * ψ' ^ n)) x = conjugate k (π.cocharacter ψ) x := by
     clear hn
     induction n with
     | zero => rw [pow_zero, mul_one]

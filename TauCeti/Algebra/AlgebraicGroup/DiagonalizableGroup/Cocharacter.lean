@@ -435,10 +435,12 @@ theorem exists_cocharacter_eq_of_commute (l m : H →ₐc[R] LaurentPolynomial R
       (hn : (MonoidAlgebra.mapDomainBialgHom R f).comp π = e.toBialgHom.comp n) :
       ((MonoidAlgebra.mapDomainBialgHom R i.toMonoidHom).comp π).cocharacter
         (f.comp i.symm.toMonoidHom) = n := by
-    have hi := cocharacter_comp_of_comp_eq (σ := BialgHom.id R H) (BialgHom.comp_id _)
-      (π := (MonoidAlgebra.mapDomainBialgHom R i.toMonoidHom).comp π)
-      (f.comp i.symm.toMonoidHom)
-    simp [MonoidHom.comp_assoc] at hi
+    have hi : ((MonoidAlgebra.mapDomainBialgHom R i.toMonoidHom).comp π).cocharacter
+        (f.comp i.symm.toMonoidHom) = π.cocharacter f := by
+      simpa [MonoidHom.comp_assoc] using
+        cocharacter_comp_of_comp_eq (σ := BialgHom.id R H) (BialgHom.comp_id _)
+          (π := (MonoidAlgebra.mapDomainBialgHom R i.toMonoidHom).comp π)
+          (f.comp i.symm.toMonoidHom)
     refine hi.trans <| BialgHom.ext fun y ↦ e.injective ?_
     exact DFunLike.congr_fun ((π.toMultiplicativeBialgEquiv_comp_cocharacter f).trans hn) y
   refine ⟨_, _, _, _, _, key (MonoidHom.fst Z Z) l ?_, key (MonoidHom.snd Z Z) m ?_⟩
