@@ -21,6 +21,9 @@ Mathlib's `Mathlib.Algebra.Quaternion`.
   quaternion conjugation, so for example `ℍ` is a real star module.
 * `QuaternionAlgebra.coe_basisOneIJK`: Mathlib's basis `QuaternionAlgebra.basisOneIJK` is the
   quadruple `1, i, j, k`.
+* `QuaternionAlgebra.mul_sub_mul_eq_im_mul_im_sub`: the commutator of two quaternions is the
+  commutator of their imaginary parts; `Quaternion.im_mul_sub_mul` is the same for the imaginary
+  part of the commutator.
 * `TauCeti.QuaternionAlgebra.j_sq_ne_zero_of_isDomain`: if `ℍ[R,c₁,c₂,c₃]` has no zero divisors,
   then `c₃` is not zero.
 * `Quaternion.isLeftRegular_two`: if `ℍ[R]` has no zero divisors then `2` is left regular in `R`,
@@ -59,6 +62,12 @@ theorem coe_basisOneIJK :
   ext1 i
   fin_cases i <;> ext <;> simp [basisOneIJK]
 
+/-- The commutator of two quaternions is the commutator of their imaginary parts, because the real
+parts are central. -/
+theorem mul_sub_mul_eq_im_mul_im_sub (p q : ℍ[R,c₁,c₂,c₃]) :
+    p * q - q * p = p.im * q.im - q.im * p.im := by
+  ext <;> simp <;> ring
+
 variable (c₁ c₂ c₃) in
 /-- In a quaternion algebra without zero divisors the square `c₃` of the generator `j` is not zero.
 -/
@@ -74,6 +83,11 @@ end QuaternionAlgebra
 namespace Quaternion
 
 variable {R : Type*} [CommRing R]
+
+/-- The imaginary part of a commutator of Hamilton quaternions is the commutator of the imaginary
+parts: such a commutator has no real part. -/
+theorem im_mul_sub_mul (p q : ℍ[R]) : (p * q - q * p).im = p.im * q.im - q.im * p.im := by
+  ext <;> simp <;> ring
 
 /-- If `ℍ[R]` has no zero divisors then `2` is left regular in `R`: for `2 * r = 0` the quaternion
 `r + r i` squares to `2 r² i = 0`. -/

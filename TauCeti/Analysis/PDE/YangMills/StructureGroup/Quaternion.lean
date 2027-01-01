@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Quaternion.ComplexMatrix
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
+import TauCeti.Algebra.Quaternion.Basic
 
 /-!
 # The Lie algebra of `SU(2)` as the imaginary quaternions
@@ -94,13 +95,9 @@ theorem su2OfQuaternion_coe (r : ℝ) : su2OfQuaternion (r : ℍ[ℝ]) = 0 :=
 /-- The kernel of `su2OfQuaternion` is the real quaternions. -/
 theorem su2OfQuaternion_eq_zero_iff {q : ℍ[ℝ]} : su2OfQuaternion q = 0 ↔ q.im = 0 := by
   refine ⟨fun h => toComplexMatrix_injective ?_, fun h => ?_⟩
-  · rw [← coe_su2OfQuaternion, h, map_zero]
-    rfl
+  · rw [← coe_su2OfQuaternion, h, map_zero, NormedLieAlgebra.toMatrixLieAlgebra_zero,
+      ZeroMemClass.coe_zero]
   · rw [← su2OfQuaternion_im, h, map_zero]
-
-/-- The imaginary part of a commutator of quaternions is the commutator of imaginary parts. -/
-private theorem im_mul_sub_mul (p q : ℍ[ℝ]) : (p * q - q * p).im = p.im * q.im - q.im * p.im := by
-  ext <;> simp <;> ring
 
 /-- **`su2OfQuaternion` turns commutators into brackets**:
 `[Φ(Im p), Φ(Im q)] = Φ(Im (p q - q p))`. -/
@@ -116,20 +113,21 @@ theorem lie_su2OfQuaternion (p q : ℍ[ℝ]) :
 /-- **`su2OfQuaternion` carries twice the Euclidean inner product of imaginary parts to the trace
 form**: `⟨Φ(Im p), Φ(Im q)⟩ = -Re tr (Φ(Im p) Φ(Im q)) = 2 ⟪Im p, Im q⟫`. -/
 theorem inner_su2OfQuaternion (p q : ℍ[ℝ]) :
-    ⟪su2OfQuaternion p, su2OfQuaternion q⟫ =
-      2 * (p.imI * q.imI + p.imJ * q.imJ + p.imK * q.imK) := by
-  rw [real_inner_eq_innerForm]
+    ⟪su2OfQuaternion p, su2OfQuaternion q⟫ = 2 * ⟪p.im, q.im⟫ := by
+  rw [real_inner_eq_innerForm, specialUnitary_innerForm]
+  -- `matrixTraceForm_apply` cannot be a rewrite: the arguments are elements of
+  -- `(specialUnitary (Fin 2)).group.matrixLieAlgebra`, which is the Lie algebra of
+  -- `ClosedSubgroup.specialUnitary (Fin 2) ℂ` only after unfolding `specialUnitary`
+  -- (`specialUnitary_group`).
   refine (ClosedSubgroup.matrixTraceForm_apply _ _).trans ?_
-  simp only [coe_su2OfQuaternion]
-  rw [← map_mul, trace_toComplexMatrix]
-  simp only [RCLike.re_to_complex, Complex.ofReal_re, Quaternion.re_mul, Quaternion.re_im,
-    Quaternion.imI_im, Quaternion.imJ_im, Quaternion.imK_im]
+  rw [coe_su2OfQuaternion, coe_su2OfQuaternion, ← map_mul, trace_toComplexMatrix, inner_def,
+    star_im, mul_neg, re_neg]
+  simp
   ring
 
 /-- The squared norm of `Φ(Im q)` for the trace form is `2 |Im q|²`. -/
 theorem norm_su2OfQuaternion_sq (q : ℍ[ℝ]) :
-    ‖su2OfQuaternion q‖ ^ 2 = 2 * (q.imI ^ 2 + q.imJ ^ 2 + q.imK ^ 2) := by
-  rw [← real_inner_self_eq_norm_sq, inner_su2OfQuaternion]
-  ring
+    ‖su2OfQuaternion q‖ ^ 2 = 2 * ‖q.im‖ ^ 2 := by
+  rw [← real_inner_self_eq_norm_sq, inner_su2OfQuaternion, real_inner_self_eq_norm_sq]
 
 end TauCeti.YangMills

@@ -190,8 +190,11 @@ theorem half_bilinearHilbertSchmidtEnergy_curvatureOfFDeriv_bpstPotential
       (fderiv ℝ bpstPotential x)).bilinearHilbertSchmidtEnergy = 48 / (1 + ‖x‖ ^ 2) ^ 4 := by
   rw [ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_sum (EuclideanSpace.basisFun (Fin 4) ℝ)
     (EuclideanSpace.basisFun (Fin 4) ℝ)]
+  have him (q : ℍ[ℝ]) : ‖q.im‖ ^ 2 = q.imI ^ 2 + q.imJ ^ 2 + q.imK ^ 2 := by
+    rw [sq, ← normSq_eq_norm_mul_self, normSq_def']
+    simp
   simp only [curvatureOfFDeriv_bpstPotential_apply, norm_smul, mul_pow, norm_su2OfQuaternion_sq,
-    Fin.sum_univ_four, EuclideanSpace.basisFun_apply, linearIsometryEquivTuple_symm_apply]
+    him, Fin.sum_univ_four, EuclideanSpace.basisFun_apply, linearIsometryEquivTuple_symm_apply]
   simp
   simp only [div_eq_mul_inv, ← inv_pow]
   ring
@@ -209,7 +212,7 @@ private theorem wedgeDensity_bpst (x : EuclideanSpace ℝ (Fin 4))
       (EuclideanSpace.basisFun (Fin 4) ℝ) F' = -(48 / (1 + ‖x‖ ^ 2) ^ 4) := by
   rw [LinearMap.BilinForm.wedgeDensity_def]
   simp only [hF', innerₗ_apply_apply, curvatureOfFDeriv_bpstPotential_apply, real_inner_smul_left,
-    real_inner_smul_right, inner_su2OfQuaternion, EuclideanSpace.basisFun_apply,
+    real_inner_smul_right, inner_su2OfQuaternion, inner_def, EuclideanSpace.basisFun_apply,
     linearIsometryEquivTuple_symm_apply]
   simp
   simp only [div_eq_mul_inv, ← inv_pow]
