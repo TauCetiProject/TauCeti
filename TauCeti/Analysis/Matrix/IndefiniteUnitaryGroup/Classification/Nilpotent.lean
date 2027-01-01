@@ -50,13 +50,6 @@ variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
   {H : Subgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)}
   {p g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜} {b : sphere (0 : EuclideanSpace 𝕜 q) 1}
 
-/-- If a conjugate `g p g⁻¹` of a parabolic element `p` fixes the fixed point of `p`, so does
-`g`. -/
-theorem IsParabolic.smul_eq_of_conj_smul_eq (hp : IsParabolic p) (hpb : p • b = b)
-    (h : (g * p * g⁻¹) • b = b) : g • b = b :=
-  (isParabolic_conj_iff.2 hp).eq_of_mem_fixedBy_sphere
-    (mem_fixedBy.2 (by rw [mul_smul, mul_smul, inv_smul_smul, hpb])) (mem_fixedBy.2 h)
-
 /-- A nilpotent subgroup containing a parabolic element fixes its fixed point. -/
 private theorem IsParabolic.smul_eq_of_isNilpotent (hH : Group.IsNilpotent H) (hp : IsParabolic p)
     (hpH : p ∈ H) (hpb : p • b = b) (hg : g ∈ H) : g • b = b := by
