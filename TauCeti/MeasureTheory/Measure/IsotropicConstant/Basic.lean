@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.AffineEquiv
 import TauCeti.MeasureTheory.Function.EssSup.RNDeriv
 import TauCeti.MeasureTheory.Measure.Haar.AffineEquiv
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Probability.Distributions.Uniform.EssSup
 import TauCeti.Probability.Moments.IsotropicPosition
 
 /-!
@@ -28,7 +29,8 @@ In isotropic position, where `μ` is centred with the identity as covariance, `L
 
 The isotropic constant `L_K` of a convex body `K` is that of its uniform probability measure,
 `(volume[|K]).isotropicConstant`. When `K` is in isotropic position in Bourgain's normalization,
-`TauCeti.IsInIsotropicPosition K L`, it is the constant `L`, and `n * L_K ^ 2 = ∫ x in K, ‖x‖ ^ 2`.
+`TauCeti.IsInIsotropicPosition K L`, and `n ≥ 1`, it is the constant `L`; in dimension zero it is
+`1`, whatever `L` is. In both cases `n * L_K ^ 2 = ∫ x in K, ‖x‖ ^ 2`.
 Whether `L_K` is bounded above independently of the dimension is the slicing problem.
 
 ## Main definitions
@@ -37,7 +39,7 @@ Whether `L_K` is bounded above independently of the dimension is the slicing pro
 
 ## Main results
 
-* `MeasureTheory.Measure.isotropicConstant_eq_det_covarianceBilin`: `L_μ` in terms of the covariance
+* `OrthonormalBasis.isotropicConstant_eq_det_covarianceBilin`: `L_μ` in terms of the covariance
   matrix in an orthonormal basis.
 * `MeasureTheory.Measure.isotropicConstant_map_affineEquiv`: affine invariance, also between
   different spaces; `AffineEquiv.isotropicConstant_cond_image` is the case of uniform measures.
@@ -45,7 +47,7 @@ Whether `L_K` is bounded above independently of the dimension is the slicing pro
   `TauCeti.IsCenteredWithCovariance.isotropicConstant_eq_mul`: its value when the covariance is
   the identity, or a multiple of it.
 * `TauCeti.IsInIsotropicPosition.isotropicConstant_eq_of_image`: if an affine image of `K` is in
-  isotropic position with constant `L`, then `L_K = L`.
+  isotropic position with constant `L`, in positive dimension, then `L_K = L`.
 * `TauCeti.IsInIsotropicPosition.finrank_mul_isotropicConstant_sq`: `n L_K² = ∫ x in K, ‖x‖²` in
   isotropic position.
 
@@ -87,20 +89,20 @@ theorem isotropicConstant_def (μ : Measure E) :
   (rfl)
 
 /-- The isotropic constant of the measure of density `f`, in terms of `f`. -/
-theorem isotropicConstant_withDensity {f : E → ℝ≥0∞} (hf : AEMeasurable f) :
+theorem _root_.AEMeasurable.isotropicConstant_withDensity {f : E → ℝ≥0∞} (hf : AEMeasurable f) :
     (volume.withDensity f).isotropicConstant = (essSup f volume).toReal ^ (finrank ℝ E : ℝ)⁻¹ *
       LinearMap.det (centeredCovariance (volume.withDensity f) id : E →ₗ[ℝ] E) ^
         (2 * (finrank ℝ E : ℝ))⁻¹ := by
   rw [isotropicConstant_def, essSup_congr_ae (rnDeriv_withDensity₀ volume hf)]
 
-/-- The isotropic constant of a finite measure in terms of Mathlib's covariance bilinear form: the
+/-- The isotropic constant of a measure in terms of Mathlib's covariance bilinear form: the
 determinant of the covariance can be computed in any orthonormal basis `b`. -/
-theorem isotropicConstant_eq_det_covarianceBilin {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : OrthonormalBasis ι ℝ E) (μ : Measure E) [IsFiniteMeasure μ] :
+theorem _root_.OrthonormalBasis.isotropicConstant_eq_det_covarianceBilin {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (b : OrthonormalBasis ι ℝ E) (μ : Measure E) :
     μ.isotropicConstant = (essSup (μ.rnDeriv volume) volume).toReal ^ (finrank ℝ E : ℝ)⁻¹ *
       Matrix.det (Matrix.of fun i j ↦ covarianceBilin μ (b i) (b j)) ^
         (2 * (finrank ℝ E : ℝ))⁻¹ := by
-  rw [isotropicConstant_def, det_centeredCovariance_id b]
+  rw [isotropicConstant_def, b.det_centeredCovariance_id]
 
 /-- The isotropic constant is nonnegative. -/
 @[simp]
@@ -114,20 +116,14 @@ theorem isotropicConstant_of_subsingleton [Subsingleton E] (μ : Measure E) :
     μ.isotropicConstant = 1 := by
   simp [isotropicConstant_def, finrank_zero_of_subsingleton]
 
-/-! ### Affine invariance -/
+/-- In positive dimension the isotropic constant of the zero measure is `0`. -/
+@[simp]
+theorem isotropicConstant_zero [Nontrivial E] : (0 : Measure E).isotropicConstant = 0 := by
+  have h0 : essSup ((0 : Measure E).rnDeriv volume) volume = 0 :=
+    ENNReal.essSup_eq_zero_iff.2 (rnDeriv_zero _)
+  simp [isotropicConstant_def, h0, finrank_pos.ne']
 
-/-- The centered covariance operator of an affine image of a probability measure is `A C A†`, where
-`A` is the linear part. -/
-private theorem centeredCovariance_map_affineEquiv (μ : Measure E) [IsProbabilityMeasure μ]
-    (T : E ≃ᵃ[ℝ] F) :
-    (centeredCovariance (μ.map T) id : F →ₗ[ℝ] F) =
-      T.linear.toLinearMap ∘ₗ (centeredCovariance μ id : E →ₗ[ℝ] E) ∘ₗ
-        T.linear.toLinearMap.adjoint := by
-  let A : E ≃L[ℝ] F := T.linear.toContinuousLinearEquiv
-  have hT : ⇑T = fun x ↦ A (id x) + T 0 := funext fun x ↦ by simpa [A] using T.map_vadd 0 x
-  rw [centeredCovariance_map_id _ T.continuous_of_finiteDimensional.aemeasurable, hT,
-    centeredCovariance_add_const, centeredCovariance_cle_comp μ aemeasurable_id A]
-  rfl
+/-! ### Affine invariance -/
 
 /-- Affine invariance for a bijection of one space: the determinants of the density and of the
 covariance compensate. -/
@@ -152,13 +148,20 @@ private theorem isotropicConstant_map_affineEquiv_self (μ : Measure E) [IsProba
     congr 1
     field_simp
     norm_num
-  rw [isotropicConstant_def, isotropicConstant_def, hM, centeredCovariance_map_affineEquiv,
-    LinearMap.det_comp, LinearMap.det_comp, LinearMap.det_adjoint, star_trivial, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal (abs_nonneg _), show ∀ D, d * (D * d) = d ^ 2 * D from fun D ↦ by ring,
-    Real.mul_rpow (abs_nonneg _) ENNReal.toReal_nonneg, Real.mul_rpow (sq_nonneg d) hD, hpow,
-    abs_inv, Real.inv_rpow (abs_nonneg d)]
-  have : |d| ^ (finrank ℝ E : ℝ)⁻¹ ≠ 0 := (Real.rpow_pos_of_pos (abs_pos.2 hd) _).ne'
-  field_simp
+  -- The density factor is divided by `|d| ^ (1 / n)`, and the covariance factor multiplied by it.
+  have hdens : (essSup ((μ.map T).rnDeriv volume) volume).toReal ^ (finrank ℝ E : ℝ)⁻¹ =
+      (|d| ^ (finrank ℝ E : ℝ)⁻¹)⁻¹ *
+        (essSup (μ.rnDeriv volume) volume).toReal ^ (finrank ℝ E : ℝ)⁻¹ := by
+    rw [hM, ENNReal.toReal_mul, ENNReal.toReal_ofReal (abs_nonneg _),
+      Real.mul_rpow (abs_nonneg _) ENNReal.toReal_nonneg, abs_inv, Real.inv_rpow (abs_nonneg d)]
+  have hdet : LinearMap.det (centeredCovariance (μ.map T) id : E →ₗ[ℝ] E) =
+      d ^ 2 * LinearMap.det (centeredCovariance μ id : E →ₗ[ℝ] E) := by
+    rw [μ.centeredCovariance_map_affineEquiv]
+    simp only [LinearMap.det_comp, LinearMap.det_adjoint, star_trivial]
+    ring
+  have hne : |d| ^ (finrank ℝ E : ℝ)⁻¹ ≠ 0 := (Real.rpow_pos_of_pos (abs_pos.2 hd) _).ne'
+  rw [isotropicConstant_def, isotropicConstant_def, hdens, hdet, Real.mul_rpow (sq_nonneg d) hD,
+    hpow, mul_mul_mul_comm, inv_mul_cancel₀ hne, one_mul]
 
 /-- Affine invariance for a linear isometry between two spaces. -/
 private theorem isotropicConstant_map_linearIsometryEquiv (μ : Measure E) [IsProbabilityMeasure μ]
@@ -168,17 +171,16 @@ private theorem isotropicConstant_map_linearIsometryEquiv (μ : Measure E) [IsPr
   have hC : (centeredCovariance (μ.map U) id : F →ₗ[ℝ] F) =
       U.toLinearEquiv.toLinearMap ∘ₗ (centeredCovariance μ id : E →ₗ[ℝ] E) ∘ₗ
         U.toLinearEquiv.symm.toLinearMap := by
-    have h := centeredCovariance_cle_comp μ aemeasurable_id U.toContinuousLinearEquiv
-    have hadj : (U.toContinuousLinearEquiv : E →L[ℝ] F).adjoint = U.symm :=
-      U.adjoint_eq_symm
-    rw [hadj] at h
-    rw [centeredCovariance_map_id _ U.continuous.aemeasurable]
-    exact congrArg ContinuousLinearMap.toLinearMap h
+    have h := μ.centeredCovariance_map_affineEquiv U.toLinearEquiv.toAffineEquiv
+    -- The linear part of `LinearEquiv.toAffineEquiv` is a field of that definition.
+    have hlin : U.toLinearEquiv.toAffineEquiv.linear = U.toLinearEquiv := rfl
+    rwa [LinearEquiv.coe_toAffineEquiv, LinearIsometryEquiv.coe_toLinearEquiv, hlin,
+      U.adjoint_toLinearMap_eq_symm] at h
   rw [one_mul] at hM
-  rw [isotropicConstant_def, isotropicConstant_def, ← U.toLinearEquiv.finrank_eq]
+  rw [isotropicConstant_def, isotropicConstant_def, ← U.toLinearEquiv.finrank_eq, hC,
+    LinearMap.det_conj]
   congr 2
-  · exact congrArg ENNReal.toReal hM
-  · exact (congrArg LinearMap.det hC).trans (LinearMap.det_conj _ _)
+  exact congrArg ENNReal.toReal hM
 
 /-- **The isotropic constant is affine invariant.** An affine bijection between inner product
 spaces, possibly different, does not change the isotropic constant of a probability measure. The
@@ -191,16 +193,14 @@ theorem isotropicConstant_map_affineEquiv (μ : Measure E) [IsZeroOrProbabilityM
     · have := T.symm.injective.subsingleton
       simp
     have := T.injective.nontrivial
-    simp [isotropicConstant_def, essSup_congr_ae (rnDeriv_zero _), finrank_pos.ne',
-      show essSup (0 : E → ℝ≥0∞) volume = 0 from ENNReal.essSup_eq_zero_iff.2 (ae_eq_refl _),
-      show essSup (0 : F → ℝ≥0∞) volume = 0 from ENNReal.essSup_eq_zero_iff.2 (ae_eq_refl _)]
+    simp
   -- Compose with a linear isometry from `F` back to `E`.
   let V : F ≃ₗᵢ[ℝ] E := .ofFinrankEq T.linear.finrank_eq.symm
   have hT : Measurable T := T.continuous_of_finiteDimensional.measurable
+  have hVT : ⇑V ∘ ⇑T = ⇑(T.trans V.toLinearEquiv.toAffineEquiv) := by
+    rw [AffineEquiv.coe_trans, LinearEquiv.coe_toAffineEquiv, LinearIsometryEquiv.coe_toLinearEquiv]
   rw [← isotropicConstant_map_linearIsometryEquiv (μ.map T) V,
-    map_map V.continuous.measurable hT,
-    ← isotropicConstant_map_affineEquiv_self μ (T.trans V.toLinearEquiv.toAffineEquiv)]
-  rfl
+    map_map V.continuous.measurable hT, hVT, isotropicConstant_map_affineEquiv_self]
 
 end MeasureTheory.Measure
 
@@ -232,11 +232,7 @@ theorem isotropicConstant_eq_mul [Nontrivial E] {c : ℝ}
     (h : IsCenteredWithCovariance id (c • LinearMap.id) μ) :
     μ.isotropicConstant =
       (essSup (μ.rnDeriv volume) volume).toReal ^ (finrank ℝ E : ℝ)⁻¹ * √c := by
-  obtain ⟨u, hu⟩ := exists_ne (0 : E)
-  have hc : 0 ≤ c := by
-    have h0 := h.isPositive.re_inner_nonneg_right u
-    simp only [LinearMap.smul_apply, LinearMap.id_apply, inner_smul_right, RCLike.re_to_real] at h0
-    exact nonneg_of_mul_nonneg_left h0 (real_inner_self_pos.2 hu)
+  have hc : 0 ≤ c := (LinearMap.isPositive_id.isPositive_smul_iff one_ne_zero).1 h.isPositive
   have hn : (finrank ℝ E : ℝ) ≠ 0 := Nat.cast_ne_zero.2 finrank_pos.ne'
   rw [Measure.isotropicConstant_def, h.centeredCovariance_eq, LinearMap.det_smul, LinearMap.det_id,
     mul_one, ← Real.rpow_natCast_mul hc, Real.sqrt_eq_rpow]
@@ -248,10 +244,6 @@ end IsCenteredWithCovariance
 namespace IsInIsotropicPosition
 
 variable {K : Set E} {L : ℝ}
-
-/-- The uniform probability measure of a set in isotropic position is Lebesgue measure on it. -/
-theorem cond_eq_restrict (h : IsInIsotropicPosition K L) : volume[|K] = volume.restrict K := by
-  rw [ProbabilityTheory.cond, h.volume_eq_one, inv_one, one_smul]
 
 /-- **The constant of isotropic position is the isotropic constant.** In positive dimension, a set
 in isotropic position with constant `L` has isotropic constant `L`. -/

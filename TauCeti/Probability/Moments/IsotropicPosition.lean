@@ -15,6 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.Positive.Definite
 import TauCeti.Analysis.InnerProductSpace.Positive.Determinant
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Probability.Moments.Covariance.Operator
 
 /-!
 # Isotropic position of a random vector
@@ -118,14 +119,16 @@ theorem isCenteredWithCovariance_sub_integral {H : Type*} [NormedAddCommGroup H]
 `Y` with covariance operator `S` is `S`. -/
 theorem IsCenteredWithCovariance.centeredCovariance_eq {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] [MeasurableSpace H] [BorelSpace H]
-    [SecondCountableTopology H] {Y : Ω → H} {S : H →ₗ[ℝ] H} (h : IsCenteredWithCovariance Y S P) :
+    {Y : Ω → H} {S : H →ₗ[ℝ] H} (h : IsCenteredWithCovariance Y S P) :
     (centeredCovariance P Y : H →ₗ[ℝ] H) = S := by
   have h0 : ∫ ω, Y ω ∂P = 0 := by
     by_cases hY : Integrable Y P
     · exact integral_eq_zero_of_forall_integral_inner_eq_zero ℝ Y hY h.integral_inner
     · exact integral_undef hY
-  simp only [centeredCovariance_def, h0, sub_zero]
-  exact h.eq_covarianceOperator.symm
+  refine LinearMap.ext fun v ↦ ext_inner_right ℝ fun u ↦ ?_
+  rw [ContinuousLinearMap.coe_coe, centeredCovariance_def]
+  simp only [h0, sub_zero]
+  rw [h.memLp.covarianceOperator_map_inner, h.integral_inner_mul_inner, ← h.isSymmetric]
 
 /-- **Isotropic position.** Under a probability measure, a square-integrable random vector `X` in
 a finite-dimensional space has an affine image `T ∘ X` that is centred with the identity as

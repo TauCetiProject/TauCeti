@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.EssSup
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
-public import Mathlib.Probability.ConditionalProbability
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Function.EssSup.Map
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
@@ -15,41 +14,43 @@ import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 /-!
 # The essential supremum of a density
 
-For measures `μ ≪ ν`, the essential supremum `ess sup dμ/dν` of the density of `μ` is the least
-constant `c` with `μ ≤ c • ν`. This file records how it behaves:
+Let `μ ≪ ν` be measures such that `μ` has a Lebesgue decomposition with respect to `ν`, for
+instance σ-finite measures. Then `μ` is dominated by `ν` times the essential supremum
+`ess sup dμ/dν` of its density. This file records how this essential supremum behaves:
 
-* `MeasureTheory.Measure.le_essSup_rnDeriv_smul`: `μ ≤ (ess sup dμ/dν) • ν`;
-* `MeasureTheory.Measure.essSup_rnDeriv_ne_zero`: it is nonzero when `μ` is;
-* `MeasurableEmbedding.essSup_rnDeriv_map`: if a measurable embedding `e` pushes `ν` forward to
-  `c • ν'`, then it multiplies the essential supremum of densities by `c`. An affine bijection of
-  `ℝⁿ` of determinant `d` multiplies it by `|d|⁻¹`;
-* `ProbabilityTheory.essSup_rnDeriv_cond`: the uniform probability measure `ν[|s]` on a set `s` has
-  density of essential supremum `(ν s)⁻¹`.
+* `MeasureTheory.Measure.AbsolutelyContinuous.le_essSup_rnDeriv_smul`: `μ ≤ (ess sup dμ/dν) • ν`;
+* `MeasureTheory.Measure.AbsolutelyContinuous.essSup_rnDeriv_ne_zero`: it is nonzero when `μ` is;
+* `MeasurableEmbedding.essSup_rnDeriv_map`: if `μ` and `ν` are σ-finite and a measurable embedding
+  `e` pushes `ν` forward to `c • ν'` with `0 < c < ∞`, then it multiplies the essential supremum of
+  densities by `c`. An affine bijection of `ℝⁿ` of determinant `d` multiplies it by `|d|⁻¹`.
+
+The density of the uniform measure of a set is treated in
+`TauCeti.Probability.Distributions.Uniform.EssSup`.
 -/
 
 public section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory
 open scoped ENNReal
 
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 
-namespace MeasureTheory.Measure
+namespace MeasureTheory.Measure.AbsolutelyContinuous
 
 /-- An absolutely continuous measure is dominated by the reference measure times the essential
 supremum of its density. -/
-theorem le_essSup_rnDeriv_smul {μ ν : Measure α} [SigmaFinite ν] [μ.HaveLebesgueDecomposition ν]
-    (h : μ ≪ ν) : μ ≤ essSup (μ.rnDeriv ν) ν • ν := by
-  refine (eLpNorm_rnDeriv_top_le_iff h).1 ?_
-  rw [eLpNorm_exponent_top (μ.measurable_rnDeriv ν).aestronglyMeasurable]
-  simp only [eLpNormEssSup_eq_essSup_eNorm, eNorm_eq_self, le_refl]
+theorem le_essSup_rnDeriv_smul {μ ν : Measure α} [μ.HaveLebesgueDecomposition ν] (h : μ ≪ ν) :
+    μ ≤ essSup (μ.rnDeriv ν) ν • ν :=
+  calc μ = ν.withDensity (μ.rnDeriv ν) := (withDensity_rnDeriv_eq μ ν h).symm
+    _ ≤ ν.withDensity fun _ ↦ essSup (μ.rnDeriv ν) ν := withDensity_mono (ENNReal.ae_le_essSup _)
+    _ = essSup (μ.rnDeriv ν) ν • ν := withDensity_const _
 
 /-- The density of a nonzero absolutely continuous measure has a nonzero essential supremum. -/
-theorem essSup_rnDeriv_ne_zero {μ ν : Measure α} [SigmaFinite ν] [μ.HaveLebesgueDecomposition ν]
-    (h : μ ≪ ν) (hμ : μ ≠ 0) : essSup (μ.rnDeriv ν) ν ≠ 0 := fun h0 ↦
-  hμ (Measure.nonpos_iff_eq_zero'.1 (by simpa [h0] using le_essSup_rnDeriv_smul h))
+theorem essSup_rnDeriv_ne_zero {μ ν : Measure α} [μ.HaveLebesgueDecomposition ν] (h : μ ≪ ν)
+    (hμ : μ ≠ 0) : essSup (μ.rnDeriv ν) ν ≠ 0 := fun h0 ↦
+  hμ (Measure.nonpos_iff_eq_zero'.1 (by simpa [h0] using h.le_essSup_rnDeriv_smul))
 
-end MeasureTheory.Measure
+end MeasureTheory.Measure.AbsolutelyContinuous
 
 /-- If a measurable embedding `e` pushes the reference measure `ν` forward to `c • ν'`, with
 `0 < c < ∞`, then the density of `μ.map e` with respect to `ν'` has essential supremum `c` times
@@ -73,22 +74,3 @@ theorem MeasurableEmbedding.essSup_rnDeriv_map {e : α → β} (he : MeasurableE
     rw [h, hy, Pi.smul_apply, smul_eq_mul, ← mul_assoc, ENNReal.mul_inv_cancel hc hc', one_mul]
   rw [essSup_congr_ae h2, ENNReal.essSup_const_mul,
     ← he.essSup_comp_eq_of_map_eq_smul hc h, essSup_congr_ae (he.rnDeriv_map μ ν)]
-
-/-- The uniform probability measure `ν[|s]` on a set `s` of nonzero measure has a density of
-essential supremum `(ν s)⁻¹`. The set need not be measurable, and both sides vanish when its
-measure is infinite. -/
-theorem ProbabilityTheory.essSup_rnDeriv_cond {ν : Measure α} [SigmaFinite ν] {s : Set α}
-    (h0 : ν s ≠ 0) : essSup (ν[|s].rnDeriv ν) ν = (ν s)⁻¹ := by
-  rcases eq_or_ne (ν s) ∞ with htop | htop
-  · have hzero : ν[|s] = 0 := by simp [ProbabilityTheory.cond, htop]
-    rw [hzero, essSup_congr_ae (Measure.rnDeriv_zero ν), htop, ENNReal.inv_top]
-    exact ENNReal.essSup_eq_zero_iff.2 (Filter.EventuallyEq.refl _ _)
-  set t := toMeasurable ν s
-  have ht : MeasurableSet t := measurableSet_toMeasurable ν s
-  have hνt : ν t ≠ 0 := by rwa [measure_toMeasurable]
-  have hdens : ν[|s] = ν.withDensity (t.indicator fun _ ↦ (ν s)⁻¹) := by
-    rw [withDensity_indicator ht, withDensity_const, Measure.restrict_toMeasurable htop,
-      ProbabilityTheory.cond]
-  rw [hdens, essSup_congr_ae (Measure.rnDeriv_withDensity ν (measurable_const.indicator ht)),
-    ENNReal.essSup_indicator_eq_essSup_restrict ht.nullMeasurableSet,
-    essSup_const _ fun h ↦ hνt (Measure.restrict_eq_zero.1 h)]
