@@ -115,7 +115,7 @@ structure FilteredPhiNGModule (σ : L ≃ₐ[F] L) (c : L) (G : Type*) [Monoid G
   /-- The filtration of the de Rham component. -/
   fil : ℤ → Submodule K E
   /-- The filtration is decreasing. -/
-  antitone_fil : Antitone fil
+  fil_antitone : Antitone fil
   /-- The filtration is exhaustive. -/
   iSup_fil : ⨆ i, fil i = ⊤
   /-- The filtration is separated. -/
@@ -150,7 +150,7 @@ def retwist (Φ : ℤ → Submodule K E) (hΦ : Antitone Φ) (hex : ⨆ i, Φ i 
     (hsep : ⨅ i, Φ i = ⊥) : FilteredPhiNGModule σ c G K Ω D E where
   pst := M.pst
   fil := Φ
-  antitone_fil := hΦ
+  fil_antitone := hΦ
   iSup_fil := hex
   iInf_fil := hsep
   comparison := M.comparison
@@ -172,7 +172,14 @@ theorem retwist_comparison : (M.retwist Φ hΦ hex hsep).comparison = M.comparis
 
 /-- Retwisting by the filtration of `M` gives back `M`: `M(F^•) = M`. -/
 @[simp]
-theorem retwist_self : M.retwist M.fil M.antitone_fil M.iSup_fil M.iInf_fil = M :=
+theorem retwist_self : M.retwist M.fil M.fil_antitone M.iSup_fil M.iInf_fil = M :=
+  (rfl)
+
+/-- Retwisting twice is retwisting by the second filtration: `M(Φ)(Ψ) = M(Ψ)`. -/
+@[simp]
+theorem retwist_retwist (Ψ : ℤ → Submodule K E) (hΨ : Antitone Ψ) (hexΨ : ⨆ i, Ψ i = ⊤)
+    (hsepΨ : ⨅ i, Ψ i = ⊥) :
+    (M.retwist Φ hΦ hex hsep).retwist Ψ hΨ hexΨ hsepΨ = M.retwist Ψ hΨ hexΨ hsepΨ :=
   (rfl)
 
 end Retwist
@@ -302,6 +309,18 @@ namespace Iso
 variable [Module F D] [IsScalarTower F L D] {M : FilteredPhiNGModule σ c G K Ω D E}
   {M' : FilteredPhiNGModule σ c G K Ω D' E'} {M'' : FilteredPhiNGModule σ c G K Ω D'' E''}
 
+/-- An isomorphism is determined by its forward morphism, since inverses are unique. -/
+@[ext]
+theorem ext {e e' : Iso M M'} (h : e.hom = e'.hom) : e = e' := by
+  have hinv : e.inv = e'.inv := by
+    rw [← Hom.comp_id e.inv, ← e'.hom_comp_inv, ← Hom.comp_assoc, ← h, e.inv_comp_hom,
+      Hom.id_comp]
+  cases e
+  cases e'
+  cases h
+  cases hinv
+  rfl
+
 variable (M) in
 /-- The identity isomorphism. -/
 def refl : Iso M M where
@@ -310,12 +329,30 @@ def refl : Iso M M where
   inv_comp_hom := Hom.id_comp _
   hom_comp_inv := Hom.id_comp _
 
+variable (M) in
+@[simp]
+theorem refl_hom : (refl M).hom = Hom.id M :=
+  (rfl)
+
+variable (M) in
+@[simp]
+theorem refl_inv : (refl M).inv = Hom.id M :=
+  (rfl)
+
 /-- The inverse of an isomorphism. -/
 def symm (e : Iso M M') : Iso M' M where
   hom := e.inv
   inv := e.hom
   inv_comp_hom := e.hom_comp_inv
   hom_comp_inv := e.inv_comp_hom
+
+@[simp]
+theorem symm_hom (e : Iso M M') : e.symm.hom = e.inv :=
+  (rfl)
+
+@[simp]
+theorem symm_inv (e : Iso M M') : e.symm.inv = e.hom :=
+  (rfl)
 
 /-- The composite of two isomorphisms. -/
 def trans (e : Iso M M') (e' : Iso M' M'') : Iso M M'' where
@@ -325,6 +362,14 @@ def trans (e : Iso M M') (e' : Iso M' M'') : Iso M M'' where
     rw [Hom.comp_assoc, ← Hom.comp_assoc e'.inv, e'.inv_comp_hom, Hom.id_comp, e.inv_comp_hom]
   hom_comp_inv := by
     rw [Hom.comp_assoc, ← Hom.comp_assoc e.hom, e.hom_comp_inv, Hom.id_comp, e'.hom_comp_inv]
+
+@[simp]
+theorem trans_hom (e : Iso M M') (e' : Iso M' M'') : (e.trans e').hom = e'.hom.comp e.hom :=
+  (rfl)
+
+@[simp]
+theorem trans_inv (e : Iso M M') (e' : Iso M' M'') : (e.trans e').inv = e.inv.comp e'.inv :=
+  (rfl)
 
 end Iso
 
@@ -495,42 +540,72 @@ theorem coe_deRhamAut (u : M.pst.endSubalgebraˣ) :
     (M.deRhamAut u : E →ₗ[K] E) = M.deRhamEnd u :=
   (rfl)
 
+/-- On submodules of the de Rham component, the action of `u⁻¹` undoes the action of `u`. -/
+theorem map_deRhamAut_inv_map_deRhamAut (u : M.pst.endSubalgebraˣ) (S : Submodule K E) :
+    (S.map (M.deRhamAut u : E →ₗ[K] E)).map (M.deRhamAut u⁻¹ : E →ₗ[K] E) = S := by
+  have h : M.deRhamEnd ↑u⁻¹ ∘ₗ M.deRhamEnd u = LinearMap.id := by
+    rw [← Module.End.mul_eq_comp, ← map_mul, Units.inv_mul, map_one, Module.End.one_eq_id]
+  rw [coe_deRhamAut, coe_deRhamAut, ← Submodule.map_comp, h, Submodule.map_id]
+
 section Retwist
 
 variable {Φ₁ : ℤ → Submodule K E} {hΦ₁ : Antitone Φ₁} {hex₁ : ⨆ i, Φ₁ i = ⊤}
   {hsep₁ : ⨅ i, Φ₁ i = ⊥} {Φ₂ : ℤ → Submodule K E} {hΦ₂ : Antitone Φ₂} {hex₂ : ⨆ i, Φ₂ i = ⊤}
   {hsep₂ : ⨅ i, Φ₂ i = ⊥}
 
-/-- The morphism of retwists `M(Φ₁) → M(Φ₂)` whose `(φ, N, G)`-component is an automorphism `u` of
+/-- The morphism of retwists `M(Φ₁) → M(Φ₂)` whose `(φ, N, G)`-component is an endomorphism `f` of
 `D_pst` whose action on the de Rham component carries `Φ₁` into `Φ₂`. -/
-noncomputable def retwistHom (u : M.pst.endSubalgebraˣ)
-    (hu : ∀ i, (Φ₁ i).map (M.deRhamAut u : E →ₗ[K] E) ≤ Φ₂ i) :
+noncomputable def retwistHom (f : M.pst.endSubalgebra)
+    (hf : ∀ i, (Φ₁ i).map (M.deRhamEnd f) ≤ Φ₂ i) :
     Hom (M.retwist Φ₁ hΦ₁ hex₁ hsep₁) (M.retwist Φ₂ hΦ₂ hex₂ hsep₂) :=
-  Hom.ofPst (u : M.pst.endSubalgebra)
-    (PhiNGModule.mem_homSubmodule_iff.2
-      (PhiNGModule.mem_endSubalgebra_iff.1 (u : M.pst.endSubalgebra).property)) fun i ↦ by
-    rw [deRhamMap_retwist, ← Submodule.map_le_iff_le_comap]
-    exact hu i
+  Hom.ofPst f
+    (PhiNGModule.mem_homSubmodule_iff.2 (PhiNGModule.mem_endSubalgebra_iff.1 f.property)) fun i ↦ by
+    rw [deRhamMap_retwist, ← Submodule.map_le_iff_le_comap, ← deRhamEnd_apply]
+    exact hf i
 
 @[simp]
-theorem retwistHom_pst (u : M.pst.endSubalgebraˣ)
-    (hu : ∀ i, (Φ₁ i).map (M.deRhamAut u : E →ₗ[K] E) ≤ Φ₂ i) :
+theorem retwistHom_pst (f : M.pst.endSubalgebra)
+    (hf : ∀ i, (Φ₁ i).map (M.deRhamEnd f) ≤ Φ₂ i) :
     (M.retwistHom (hΦ₁ := hΦ₁) (hex₁ := hex₁) (hsep₁ := hsep₁) (hΦ₂ := hΦ₂) (hex₂ := hex₂)
-      (hsep₂ := hsep₂) u hu).pst = (u : M.pst.endSubalgebra) :=
+      (hsep₂ := hsep₂) f hf).pst = f :=
   (rfl)
+
+@[simp]
+theorem retwistHom_dR (f : M.pst.endSubalgebra)
+    (hf : ∀ i, (Φ₁ i).map (M.deRhamEnd f) ≤ Φ₂ i) :
+    (M.retwistHom (hΦ₁ := hΦ₁) (hex₁ := hex₁) (hsep₁ := hsep₁) (hΦ₂ := hΦ₂) (hex₂ := hex₂)
+      (hsep₂ := hsep₂) f hf).dR = M.deRhamEnd f := by
+  rw [retwistHom, Hom.ofPst_dR, deRhamMap_retwist, deRhamEnd_apply]
 
 /-- The isomorphism of retwists `M(Φ₁) ≅ M(Φ₂)` given by an automorphism `u` of `D_pst` whose
 action on the de Rham component carries `Φ₁` onto `Φ₂`. -/
 noncomputable def retwistIso (u : M.pst.endSubalgebraˣ)
     (hu : ∀ i, (Φ₁ i).map (M.deRhamAut u : E →ₗ[K] E) = Φ₂ i) :
     Iso (M.retwist Φ₁ hΦ₁ hex₁ hsep₁) (M.retwist Φ₂ hΦ₂ hex₂ hsep₂) where
-  hom := M.retwistHom u fun i ↦ (hu i).le
-  inv := M.retwistHom u⁻¹ fun i ↦ by
-    rw [← hu, ← Submodule.map_comp, ← LinearEquiv.coe_trans, ← LinearEquiv.mul_eq_trans,
-      ← map_mul, inv_mul_cancel, map_one, LinearEquiv.one_eq_refl, LinearEquiv.refl_toLinearMap,
-      Submodule.map_id]
-  inv_comp_hom := Hom.pst_injective <| congrArg Subtype.val (Units.inv_mul u)
-  hom_comp_inv := Hom.pst_injective <| congrArg Subtype.val (Units.mul_inv u)
+  hom := M.retwistHom u fun i ↦ by rw [← hu, coe_deRhamAut]
+  inv := M.retwistHom ↑u⁻¹ fun i ↦ by
+    rw [← hu, ← coe_deRhamAut, map_deRhamAut_inv_map_deRhamAut]
+  inv_comp_hom := Hom.pst_injective <| by
+    rw [Hom.comp_pst, retwistHom_pst, retwistHom_pst, Hom.id_pst, ← Module.End.mul_eq_comp,
+      ← Subalgebra.coe_mul, Units.inv_mul, Subalgebra.coe_one, Module.End.one_eq_id]
+  hom_comp_inv := Hom.pst_injective <| by
+    rw [Hom.comp_pst, retwistHom_pst, retwistHom_pst, Hom.id_pst, ← Module.End.mul_eq_comp,
+      ← Subalgebra.coe_mul, Units.mul_inv, Subalgebra.coe_one, Module.End.one_eq_id]
+
+@[simp]
+theorem retwistIso_hom (u : M.pst.endSubalgebraˣ)
+    (hu : ∀ i, (Φ₁ i).map (M.deRhamAut u : E →ₗ[K] E) = Φ₂ i) :
+    (M.retwistIso (hΦ₁ := hΦ₁) (hex₁ := hex₁) (hsep₁ := hsep₁) (hΦ₂ := hΦ₂) (hex₂ := hex₂)
+      (hsep₂ := hsep₂) u hu).hom = M.retwistHom u fun i ↦ by rw [← hu, coe_deRhamAut] :=
+  (rfl)
+
+@[simp]
+theorem retwistIso_inv (u : M.pst.endSubalgebraˣ)
+    (hu : ∀ i, (Φ₁ i).map (M.deRhamAut u : E →ₗ[K] E) = Φ₂ i) :
+    (M.retwistIso (hΦ₁ := hΦ₁) (hex₁ := hex₁) (hsep₁ := hsep₁) (hΦ₂ := hΦ₂) (hex₂ := hex₂)
+      (hsep₂ := hsep₂) u hu).inv = M.retwistHom ↑u⁻¹ fun i ↦ by
+        rw [← hu, ← coe_deRhamAut, map_deRhamAut_inv_map_deRhamAut] :=
+  (rfl)
 
 variable (Φ₁ hΦ₁ hex₁ hsep₁ Φ₂ hΦ₂ hex₂ hsep₂) in
 /-- **The orbit criterion.** Two retwists `M(Φ₁)` and `M(Φ₂)` are isomorphic exactly when some
@@ -547,23 +622,28 @@ theorem nonempty_iso_retwist_iff :
         (PhiNGModule.mem_homSubmodule_iff.1 e.hom.pst_mem)⟩
       inv := ⟨e.inv.pst, PhiNGModule.mem_endSubalgebra_iff.2
         (PhiNGModule.mem_homSubmodule_iff.1 e.inv.pst_mem)⟩
-      val_inv := Subtype.ext (congrArg Hom.pst e.hom_comp_inv)
-      inv_val := Subtype.ext (congrArg Hom.pst e.inv_comp_hom) }
+      val_inv := Subtype.ext <| by
+        rw [Subalgebra.coe_mul, Module.End.mul_eq_comp, ← Hom.comp_pst, e.hom_comp_inv,
+          Hom.id_pst, Subalgebra.coe_one, Module.End.one_eq_id]
+      inv_val := Subtype.ext <| by
+        rw [Subalgebra.coe_mul, Module.End.mul_eq_comp, ← Hom.comp_pst, e.inv_comp_hom,
+          Hom.id_pst, Subalgebra.coe_one, Module.End.one_eq_id] }
   have hhom : (M.deRhamAut u : E →ₗ[K] E) = e.hom.dR := by
     rw [Hom.dR_eq_deRhamMap, deRhamMap_retwist, coe_deRhamAut, deRhamEnd_apply]
   have hinv : (M.deRhamAut u⁻¹ : E →ₗ[K] E) = e.inv.dR := by
     rw [Hom.dR_eq_deRhamMap, deRhamMap_retwist, coe_deRhamAut, deRhamEnd_apply]
     -- The inverse of `u` is by construction the `(φ, N, G)`-component of `e.inv`.
     rfl
-  refine ⟨u, fun i ↦ le_antisymm ?_ fun x hx ↦ ?_⟩
+  refine ⟨u, fun i ↦ le_antisymm ?_ ?_⟩
   · have h := e.hom.fil_le_comap i
     rw [retwist_fil, retwist_fil, ← hhom] at h
     exact Submodule.map_le_iff_le_comap.2 h
-  · have h := e.inv.fil_le_comap i hx
-    rw [retwist_fil, ← hinv] at h
-    refine ⟨_, h, ?_⟩
-    simp only [LinearEquiv.coe_toLinearMap, map_inv]
-    exact (M.deRhamAut u).apply_symm_apply x
+  · have h := e.inv.fil_le_comap i
+    rw [retwist_fil, retwist_fil, ← hinv, ← Submodule.map_le_iff_le_comap] at h
+    have hu := M.map_deRhamAut_inv_map_deRhamAut u⁻¹ (Φ₂ i)
+    rw [inv_inv] at hu
+    rw [← hu]
+    exact Submodule.map_mono h
 
 end Retwist
 
