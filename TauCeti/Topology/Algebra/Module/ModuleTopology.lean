@@ -12,9 +12,11 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Compactness.SigmaCompact
+public import Mathlib.Topology.Connected.TotallyDisconnected
 import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.Algebra.Module.DualContinuity
+import TauCeti.Topology.Connected.TotallyDisconnected
 
 /-!
 # Module topology in coordinates and presentations
@@ -22,9 +24,10 @@ import TauCeti.Topology.Algebra.Module.DualContinuity
 Sets compact in the module topology remain compact in every topology making addition and
 scalar multiplication continuous (`IsCompact.of_moduleTopology`).
 
-The module topology on a module with a basis over a Hausdorff topological semiring is Hausdorff.
-Its basis coordinates give a continuous injection into a product of copies of the scalars; the
-basis may be infinite.
+For a module with a basis over a topological semiring, the module topology is Hausdorff
+if the scalars are Hausdorff and totally disconnected if the scalars are totally disconnected.
+The basis coordinates give a continuous injection into a product of copies of the scalars,
+even for an infinite basis.
 
 For a module over a topological semiring with a finite basis, the module topology is the
 coordinate topology through that basis. This identifies the canonical topology used on quadratic
@@ -475,6 +478,14 @@ theorem t2Space (b : _root_.Module.Basis ι K V) [T2Space K] : T2Space V :=
     (f := fun x i ↦ b.coord i x)
     (fun _ _ h ↦ b.ext_elem (congrFun h))
     (continuous_pi fun i ↦ IsModuleTopology.continuous_of_linearMap (b.coord i))
+
+/-- Over a totally disconnected topological semiring, the module topology on a module
+with a basis is totally disconnected, even for an infinite basis. -/
+theorem totallyDisconnectedSpace (b : _root_.Module.Basis ι K V) [TotallyDisconnectedSpace K] :
+    TotallyDisconnectedSpace V :=
+  .of_injective_continuous_apply (fun x i ↦ b.coord i x)
+    (fun _ _ h ↦ b.ext_elem (congrFun h))
+    (fun i ↦ IsModuleTopology.continuous_of_linearMap (b.coord i))
 
 variable [Finite ι]
 

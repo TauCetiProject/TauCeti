@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.FreeAlgebra.TruncatedMagnus
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
-public import TauCeti.Topology.Algebra.Module.TotallyDisconnected
 public import TauCeti.Topology.Algebra.Algebra.Subalgebra
 import Mathlib.Topology.Algebra.Module.Compact
 import TauCeti.RingTheory.Ideal.Maps
@@ -256,11 +255,21 @@ with their module topologies. -/
 @[no_expose] instance : TopologicalSpace (ProfiniteMagnusAlgebra R I) :=
   inferInstanceAs (TopologicalSpace (subalgebra R I))
 
+/-- The finite projections jointly induce the inverse-limit topology. -/
+theorem isInducing_proj :
+    IsInducing fun (x : ProfiniteMagnusAlgebra R I) k ↦ proj R I k x :=
+  ⟨rfl⟩
+
+/-- The projections embed the Magnus algebra into the product of its finite levels. -/
+theorem isEmbedding_proj :
+    IsEmbedding fun (x : ProfiniteMagnusAlgebra R I) k ↦ proj R I k x :=
+  ⟨isInducing_proj, fun _ _ h ↦ ext (congrFun h)⟩
+
 /-- Convergence is tested on all finite truncations. -/
 theorem tendsto_iff {X : Type*} {f : X → ProfiniteMagnusAlgebra R I} {u : Filter X}
     {x : ProfiniteMagnusAlgebra R I} :
     Tendsto f u (𝓝 x) ↔ ∀ k, Tendsto (fun a ↦ proj R I k (f a)) u (𝓝 (proj R I k x)) :=
-  tendsto_subtype_rng.trans tendsto_pi_nhds
+  isInducing_proj.tendsto_nhds_iff.trans tendsto_pi_nhds
 
 /-- Continuity into the inverse limit is equivalent to continuity of each projection. -/
 theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → ProfiniteMagnusAlgebra R I} :
@@ -286,7 +295,7 @@ theorem mem_closure_of_forall_exists_proj_eq {s : Set (ProfiniteMagnusAlgebra R 
     x ∈ closure s := by
   classical
   refine IsInducing.mem_closure_of_forall_exists_proj_eq
-    (p := fun k ↦ ⇑(proj R I k)) ⟨rfl⟩ ?_ h
+    (p := fun k ↦ ⇑(proj R I k)) isInducing_proj ?_ h
   intro k l hkl y hy
   rw [← transition_proj hkl y, hy, transition_proj]
 
@@ -423,12 +432,14 @@ theorem iInf_filtration : ⨅ q, filtration (R := R) (I := I) q = ⊥ := by
 theorem comap_proj_filtration_one (k : Finset I × ℕ) :
     (TruncatedMagnusAlgebra.filtration 1).comap
       (proj R I k : ProfiniteMagnusAlgebra R I →+* TruncatedMagnusAlgebra R k.1 k.2) =
-      RingHom.ker (augmentation R I).toRingHom := by
+      RingHom.ker (augmentation R I : ProfiniteMagnusAlgebra R I →+* R) := by
   ext x
   simp [Ideal.mem_comap, ← TruncatedMagnusAlgebra.augmentation_eq_zero_iff, RingHom.mem_ker]
 
 /-- The augmentation ideal consists of the series of positive filtration. -/
-theorem ker_augmentation : RingHom.ker (augmentation R I).toRingHom = filtration 1 := by
+@[simp]
+theorem ker_augmentation :
+    RingHom.ker (augmentation R I : ProfiniteMagnusAlgebra R I →+* R) = filtration 1 := by
   simp only [filtration, AlgHom.toRingHom_eq_coe, comap_proj_filtration_one, iInf_const]
 
 theorem ι_mem_filtration_one (i : I) : ι R I i ∈ filtration 1 := by
@@ -440,13 +451,14 @@ theorem pow_filtration_one_le (q : ℕ) :
     filtration (R := R) (I := I) 1 ^ q ≤ filtration q := by
   refine fun x hx ↦ mem_filtration_iff.mpr fun k ↦ ?_
   rw [TruncatedMagnusAlgebra.filtration_eq_pow]
-  exact Ideal.map_mem_pow_of_le_comap (proj R I k).toRingHom
-    (by rw [AlgHom.toRingHom_eq_coe, comap_proj_filtration_one, ker_augmentation]) hx
+  exact Ideal.map_mem_pow_of_le_comap (proj R I k).toRingHom (by simp) hx
 
 /-- At each finite level the actual powers of the augmentation ideal already give
 the entire truncated word-length filtration. -/
 theorem map_proj_pow_filtration_one (k : Finset I × ℕ) (q : ℕ) :
-    (filtration 1 ^ q).map (proj R I k).toRingHom = TruncatedMagnusAlgebra.filtration q := by
+    (filtration 1 ^ q).map
+      (proj R I k : ProfiniteMagnusAlgebra R I →+* TruncatedMagnusAlgebra R k.1 k.2) =
+      TruncatedMagnusAlgebra.filtration q := by
   refine le_antisymm (Ideal.map_le_iff_le_comap.mpr fun x hx ↦
     mem_filtration_iff.mp (pow_filtration_one_le q hx) k) ?_
   have hs : Function.Surjective (proj R I k).toRingHom := proj_surjective k
