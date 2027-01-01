@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupExtension.Cohomology.Map
-public import TauCeti.GroupTheory.GroupExtension.Pullback
 import TauCeti.GroupTheory.GroupExtension.LiftObstruction
 
 /-!
@@ -22,9 +21,9 @@ for an extension `T` of `H` by `P` and an equivariant `g : P →* N` whether the
 
 ## Main results
 
-* `TauCeti.GroupExtension.map_cohomologyClass_factorSet_eq_of_pullback`: the class of `C` is the
+* `MonoidHom.map_cohomologyClass_factorSet_eq_of_pullback`: the class of `C` is the
   image under `f` of the pullback along `q` of the class of `S`.
-* `TauCeti.GroupExtension.exists_hom_iff_map_cohomologyClass_eq_map_map`: the criterion for a
+* `MonoidHom.exists_hom_iff_map_cohomologyClass_eq_map_map`: the criterion for a
   homomorphism into `C`.
 -/
 
@@ -34,7 +33,7 @@ open CategoryTheory groupCohomology
 
 namespace TauCeti.GroupExtension
 
-open _root_.GroupExtension
+open _root_.GroupExtension TauCeti.GroupExtension
 
 variable {G H M N P : Type} [Group G] [Group H] [CommGroup M] [CommGroup N] [CommGroup P]
   [MulDistribMulAction G M] [MulDistribMulAction H M] [MulDistribMulAction H N]
@@ -45,7 +44,7 @@ variable {G H M N P : Type} [Group G] [Group H] [CommGroup M] [CommGroup N] [Com
 `q : H →* G`, and let `j` be a homomorphism over `H` from the pullback of `S` along `q` to `C`
 which restricts to `f` on the kernels. Then the class of `C` is the image under `f` of the pullback
 along `q` of the class of `S`. -/
-theorem map_cohomologyClass_factorSet_eq_of_pullback (q : H →* G)
+theorem _root_.MonoidHom.map_cohomologyClass_factorSet_eq_of_pullback (q : H →* G)
     (hq : ∀ (h : H) (m : M), h • m = q h • m) (f : M →*[H] N) (j : S.pullbackSubgroup q →* E')
     (hj : C.rightHom.comp j = (S.pullback q).rightHom)
     (hjf : j.comp (S.pullback q).inl = C.inl.comp f.toMonoidHom)
@@ -67,7 +66,7 @@ theorem map_cohomologyClass_factorSet_eq_of_pullback (q : H →* G)
 which restricts to `f` on the kernels. There is a homomorphism `T → C` over `H` which restricts to
 `g` on the kernels if and only if the image of the class of `T` under `g` is the image under `f` of
 the pullback along `q` of the class of `S`. -/
-theorem exists_hom_iff_map_cohomologyClass_eq_map_map (q : H →* G)
+theorem _root_.MonoidHom.exists_hom_iff_map_cohomologyClass_eq_map_map (q : H →* G)
     (hq : ∀ (h : H) (m : M), h • m = q h • m) (f : M →*[H] N) (j : S.pullbackSubgroup q →* E')
     (hj : C.rightHom.comp j = (S.pullback q).rightHom)
     (hjf : j.comp (S.pullback q).inl = C.inl.comp f.toMonoidHom) (g : P →*[H] N)
@@ -80,7 +79,7 @@ theorem exists_hom_iff_map_cohomologyClass_eq_map_map (q : H →* G)
             (factorSet s hs hS).cohomologyClass) := by
   let c := normalizeSection C.surjInvRightHom
   have hc : c 1 = 1 := normalizeSection_one _
-  rw [map_cohomologyClass_factorSet_eq_of_pullback q hq f j hj hjf hS hC s hs c hc]
+  rw [q.map_cohomologyClass_factorSet_eq_of_pullback hq f j hj hjf hS hC s hs c hc]
   exact exists_hom_iff_map_cohomologyClass_eq g t c ht hc hT hC
 
 end TauCeti.GroupExtension
