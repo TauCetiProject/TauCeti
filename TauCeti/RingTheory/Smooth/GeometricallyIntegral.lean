@@ -214,5 +214,4 @@ theorem exists_ne_zero_forall_isDomain_tensorProduct {A B : Type*} (K L : Type*)
   have := h k hk₁.ne_zero
   exact (Algebra.TensorProduct.cancelBaseChange A A₁ k k B).symm.toMulEquiv.isDomain _
 
-
 end TauCeti

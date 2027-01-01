@@ -14,7 +14,6 @@ import TauCeti.RingTheory.FiniteType.GenericPointLifting
 import TauCeti.RingTheory.Localization.Away.SpreadingOut
 import TauCeti.RingTheory.Smooth.Generic
 import TauCeti.RingTheory.Smooth.GeometricallyIntegral
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # Reductivity spreads out from the generic fibre
@@ -81,12 +80,10 @@ private theorem exists_ne_zero_forall_reductive_baseChange_aux (K : Type u) [Fie
   have hL : reductiveCommHopfAlgProperty L (FiniteTypeCommHopfAlgCat.baseChange (K := L) H) :=
     (reductiveCommHopfAlgProperty L).prop_of_iso
       (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K) A L H) (hH.baseChange (K := L))
-  have : IsReduced (FiniteTypeCommHopfAlgCat.baseChange (K := L) H) :=
-    have := hL.smooth
-    isReduced_of_smooth L _
+  have := hL.smooth
   have : ConnectedSpace (PrimeSpectrum (FiniteTypeCommHopfAlgCat.baseChange (K := L) H)) :=
     hL.geometricallyConnected.connectedSpace
-  have : IsDomain (L ⊗[A] H) := CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace L
+  have : IsDomain (L ⊗[A] H) := CommHopfAlgCat.isDomain_of_smooth_of_connectedSpace L
     (FiniteTypeCommHopfAlgCat.baseChange (K := L) H).obj
   obtain ⟨a₁, ha₁, hdom⟩ := exists_ne_zero_forall_isDomain_tensorProduct (A := A) (B := H) K L
   obtain ⟨D⟩ := FaithfulTraceDatum.nonempty_of_reductive hL

@@ -14,7 +14,6 @@ import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Derived.Geometric
 import TauCeti.NumberTheory.LocalField.NormedField
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Topology.Algebra.PointTopology.Smooth.ZariskiDense
 
@@ -101,8 +100,7 @@ theorem vanishingIdeal_eq_bot_of_isOpen {H : Type v} [CommRing H] [HopfAlgebra K
     [Algebra.Smooth K H] [ConnectedSpace (PrimeSpectrum H)]
     {U : Subgroup (WithConv (H →ₐ[K] K))} (hU : IsOpen (U : Set (WithConv (H →ₐ[K] K)))) :
     vanishingIdeal U = ⊥ := by
-  have : IsReduced H := isReduced_of_smooth K H
-  have : IsDomain H := CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace K (.of K H)
+  have : IsDomain H := CommHopfAlgCat.isDomain_of_smooth_of_connectedSpace K (.of K H)
   refine eq_bot_iff.2 fun f hf ↦ mem_bot.2 ?_
   refine eq_zero_of_eventually_apply_eq_zero (x := (1 : WithConv (H →ₐ[K] K)).ofConv) ?_
   rw [← (isHomeomorph_ofConv (k := K) (A := H) (R := K)).isOpenEmbedding.map_nhds_eq,

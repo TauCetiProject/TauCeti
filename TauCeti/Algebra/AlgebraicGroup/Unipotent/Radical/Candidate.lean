@@ -65,11 +65,9 @@ theorem connectedSpace (hI : IsUnipotentRadicalCandidate G I) :
 /-- The subgroup cut out by a unipotent radical candidate is integral. -/
 theorem isDomain (hI : IsUnipotentRadicalCandidate G I) :
     IsDomain (CommHopfAlgCat.quotient G.obj I) :=
-  have := hI.isReduced
+  have := hI.smooth
   have := hI.connectedSpace
-  have : Algebra.FiniteType k (CommHopfAlgCat.quotient G.obj I) :=
-    (FiniteTypeCommHopfAlgCat.quotient G I).property
-  CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace k _
+  CommHopfAlgCat.isDomain_of_smooth_of_connectedSpace k _
 
 /-- Let `I ≤ J` cut out closed subgroups `Spec (O(G) ⧸ J) ⊆ Spec (O(G) ⧸ I)` of `G`. If the
 smaller one is geometrically connected and smooth unipotent, and normal in the larger one, then it
