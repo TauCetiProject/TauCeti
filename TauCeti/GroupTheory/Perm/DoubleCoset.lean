@@ -84,15 +84,16 @@ section LevelMatrix
 
 variable {κ κ' : Type*} [Fintype ι] [DecidableEq κ] [DecidableEq κ']
 
-/-- The entry at `(a, b)` counts occurrences of this pair in the two labellings, with the
-second labelling precomposed by the permutation. -/
+/-- For row labelling `c'` and column labelling `c` on a finite type, with decidable equality
+on both label types, the entry at `(a, b)` counts occurrences in `(c', c ∘ σ)`. -/
 theorem levelMatrix_apply_eq_occCount (c : ι → κ) (c' : ι → κ') (σ : Equiv.Perm ι)
     (a : κ') (b : κ) :
     levelMatrix c' c σ a b = Function.occCount (fun x ↦ (c' x, c (σ x))) (a, b) := by
   simp only [levelMatrix_apply, Function.occCount_eq_card_filter, Prod.mk.injEq]
 
-/-- Two permutations lie in the same double coset of the subgroups preserving the labellings
-if and only if their level matrices agree. -/
+/-- Two permutations of a finite type lie in the same double coset of the subgroups preserving
+the labellings if and only if their level matrices agree. Both label types have decidable
+equality. -/
 theorem mem_doubleCoset_fiberSubgroup_iff_levelMatrix_eq (c : ι → κ) (c' : ι → κ')
     (σ τ : Equiv.Perm ι) :
     τ ∈ DoubleCoset.doubleCoset σ (fiberSubgroup c : Set (Equiv.Perm ι))
@@ -108,8 +109,9 @@ theorem mem_doubleCoset_fiberSubgroup_iff_levelMatrix_eq (c : ι → κ) (c' : �
 
 variable [Fintype κ] [Fintype κ']
 
-/-- The double cosets of the subgroups preserving the two labellings are classified by matrices
-whose row and column sums are the sizes of the corresponding level sets. -/
+/-- For labellings of a finite type by finite types with decidable equality, the double cosets
+of the preserving subgroups are classified by matrices whose row and column sums are the
+sizes of the corresponding level sets. -/
 noncomputable def doubleCosetQuotientEquivLevelMatrices (c : ι → κ) (c' : ι → κ') :
     DoubleCoset.Quotient (fiberSubgroup c : Set (Equiv.Perm ι)) (fiberSubgroup c') ≃
       {A : Matrix κ' κ ℕ // A.HasMarginals (fun i ↦ #{x | c' x = i}) (fun j ↦ #{x | c x = j})} :=
@@ -124,7 +126,8 @@ noncomputable def doubleCosetQuotientEquivLevelMatrices (c : ι → κ) (c' : ι
       obtain ⟨σ, hσ⟩ := exists_levelMatrix_eq_of_hasMarginals c' c hA
       exact ⟨σ, Subtype.ext hσ⟩)
 
-/-- A permutation representative maps to its level matrix with its prescribed margins. -/
+/-- A representative on a finite type maps to its level matrix with its prescribed margins.
+The label types are finite and have decidable equality. -/
 @[simp]
 theorem doubleCosetQuotientEquivLevelMatrices_apply_mk (c : ι → κ) (c' : ι → κ')
     (σ : Equiv.Perm ι) :
@@ -133,7 +136,8 @@ theorem doubleCosetQuotientEquivLevelMatrices_apply_mk (c : ι → κ) (c' : ι 
   apply Subtype.ext
   exact (rfl)
 
-/-- The inverse sends a representative's level matrix back to its double coset. -/
+/-- The inverse sends a representative's level matrix back to its double coset for a finite
+domain and finite label types with decidable equality. -/
 @[simp]
 theorem doubleCosetQuotientEquivLevelMatrices_symm_apply_levelMatrix (c : ι → κ) (c' : ι → κ')
     (σ : Equiv.Perm ι) :

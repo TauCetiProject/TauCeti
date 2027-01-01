@@ -328,7 +328,7 @@ section Realization
 variable {X ι κ : Type*} [Fintype X] [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
 
 /-- Every matrix with the prescribed level-set sizes as margins is realized by a permutation.
-The labellings may be arbitrary maps into finite label types. -/
+The domain is finite and the labellings take values in finite types with decidable equality. -/
 theorem exists_levelMatrix_eq_of_hasMarginals (f : X → ι) (g : X → κ) {A : Matrix ι κ ℕ}
     (hA : A.HasMarginals (fun i ↦ #{x | f x = i}) (fun j ↦ #{x | g x = j})) :
     ∃ w : Equiv.Perm X, levelMatrix f g w = A := by
