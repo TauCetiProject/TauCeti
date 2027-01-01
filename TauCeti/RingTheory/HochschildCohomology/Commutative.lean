@@ -45,6 +45,8 @@ and in which the Hochschild–Kostant–Rosenberg theorem identifies `HHⁿ(R, M
   `k → R` recovers the Hochschild cochain complex over `k`.
 * `TauCeti.hochschildCommBimoduleCohomologyRestrictScalarsIso`: restricting scalars along `k → R`
   recovers Hochschild cohomology over `k`.
+* `TauCeti.hochschildCommBimoduleCohomologyAddEquiv`: the same identification of cohomology, as an
+  isomorphism of additive groups from the `R`-module `HHⁿ(R, M)`.
 * `Derivation.hochschildCommCocycle`: the Hochschild `1`-cocycle of a derivation `R → M` into an
   `R`-module, viewed as a symmetric bimodule.
 * `LinearMap.hochschildCommBimoduleCochainComplexMap`: the `R`-linear cochain map induced by a
@@ -81,19 +83,9 @@ variable {k R M} in
 /-- The Hochschild coboundary of a commutative algebra commutes with the action of the algebra on
 values. -/
 theorem hochschildBimoduleCoboundary_smul (n : ℕ) (r : R) (ψ : (Fin n → R) →ₘₗ[k] M) :
-    hochschildBimoduleCoboundary k R M n (r • ψ) = r • hochschildBimoduleCoboundary k R M n ψ := by
-  -- Acting by `r` on values is the map of cochains induced by the identity of `R` and by `r • ·`
-  -- on `M`. The latter commutes with the left action of `R` on `M`, used by the zeroth coface,
-  -- because `R` is commutative, and with the right action, used by the last coface, because the
-  -- two actions commute.
-  have h (m : ℕ) (χ : (Fin m → R) →ₘₗ[k] M) :
-      MultilinearMap.mapLinearMap (fun _ ↦ (NonUnitalAlgHom.id k R).toLinearMap)
-        (DistribSMul.toLinearMap k M r) χ = r • χ :=
-    MultilinearMap.ext fun _ ↦ by simp
-  simpa only [LinearMap.comp_apply, h] using LinearMap.congr_fun
-    (NonUnitalAlgHom.hochschildBimoduleCoboundary_comp_mapLinearMap (NonUnitalAlgHom.id k R)
-      (DistribSMul.toLinearMap k M r) (fun a x ↦ smul_comm r a x) (fun a x ↦ smul_comm r (op a) x)
-      n) ψ
+    hochschildBimoduleCoboundary k R M n (r • ψ) = r • hochschildBimoduleCoboundary k R M n ψ :=
+  hochschildBimoduleCoboundary_smul_of_mem_center
+    (Subalgebra.mem_center_iff.2 fun b ↦ mul_comm b r) ψ
 
 /-- The Hochschild coboundary `δ : Cⁿ(R, M) → Cⁿ⁺¹(R, M)` of a commutative `k`-algebra `R`, as an
 `R`-linear map for the action of `R` on values. -/
@@ -285,6 +277,36 @@ theorem hochschildCommBimoduleCohomologyRestrictScalarsIso_hom_homologyπ {n : �
   have hw : K.iCycles n w = x := by simp [w]
   rw [hochschildBimoduleCohomology.mk_eq_homologyπ k R M _ w (by rw [hw, hψ])]
   exact HomologicalComplex.homologyMap_restrictScalars_homologyπ _ _ _ n z w hw
+
+/-- Hochschild cohomology of a commutative algebra, as an `R`-module, has the same underlying
+additive group as Hochschild cohomology over `k`. This is
+`TauCeti.hochschildCommBimoduleCohomologyRestrictScalarsIso` without the restriction of scalars. -/
+noncomputable def hochschildCommBimoduleCohomologyAddEquiv (n : ℕ) :
+    hochschildCommBimoduleCohomology k R M n ≃+ hochschildBimoduleCohomology k R M n :=
+  (hochschildCommBimoduleCohomologyRestrictScalarsIso k R M n).toLinearEquiv.toAddEquiv
+
+/-- The additive isomorphism `TauCeti.hochschildCommBimoduleCohomologyAddEquiv` is the map of
+`TauCeti.hochschildCommBimoduleCohomologyRestrictScalarsIso`. -/
+-- Not `@[simp]`: the additive isomorphism is the normal form, since its domain is the `R`-module
+-- `HHⁿ(R, M)` itself. Restriction of scalars does not change the underlying type of a module, so
+-- the two sides agree by definition.
+theorem hochschildCommBimoduleCohomologyAddEquiv_apply {n : ℕ}
+    (x : hochschildCommBimoduleCohomology k R M n) :
+    hochschildCommBimoduleCohomologyAddEquiv k R M n x =
+      (hochschildCommBimoduleCohomologyRestrictScalarsIso k R M n).hom x :=
+  (rfl)
+
+/-- The identification of Hochschild cohomology as an `R`-module with Hochschild cohomology over `k`
+sends the class of a cycle to the class of the same cocycle. -/
+@[simp]
+theorem hochschildCommBimoduleCohomologyAddEquiv_homologyπ {n : ℕ}
+    (z : (hochschildCommBimoduleCochainComplex k R M).cycles n) :
+    hochschildCommBimoduleCohomologyAddEquiv k R M n
+        ((hochschildCommBimoduleCochainComplex k R M).homologyπ n z) =
+      hochschildBimoduleCohomology.mk k R M n
+        ⟨_, hochschildCommBimoduleCochainComplex_iCycles_mem z⟩ :=
+  (hochschildCommBimoduleCohomologyAddEquiv_apply k R M _).trans
+    (hochschildCommBimoduleCohomologyRestrictScalarsIso_hom_homologyπ z)
 
 section Derivation
 
