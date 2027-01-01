@@ -55,8 +55,9 @@ import TauCeti.Data.Nat.Periodic.Basic
   integer power of the right factor pulls the inverse power of the left factor outside.
 * `TauCeti.zpow_neg_natCast_mul` and `TauCeti.neg_natCast_mul_zsmul`: in a division monoid,
   `x ^ (-(s * a)) = (x ^ (-a)) ^ s` for `s : ℕ` and `a : ℤ`.
-* `TauCeti.zpow_neg_eq_zpow_of_zpow_add_eq_one`: in a division monoid, if `a ^ (m + k) = 1`, then
-  `a ^ (-m) = a ^ k`.
+* `TauCeti.zpow_neg_eq_zpow_of_zpow_add_eq_one` and
+  `TauCeti.neg_zsmul_eq_zsmul_of_add_zsmul_eq_zero`: in a division monoid, if `a ^ (m + k) = 1`,
+  then `a ^ (-m) = a ^ k`.
 * `TauCeti.pow_mul_mul_pow_mul_eq`: the carry of `Nat.add_eq_mod_add_carry`, read in the
   powers of an `n`-th root of `a`.
 * `TauCeti.pow_two_pow_of_odd` and `TauCeti.nsmul_two_nsmul_of_odd`: for odd `n`, raising to the
@@ -254,6 +255,8 @@ theorem zpow_neg_natCast_mul {M : Type*} [DivisionMonoid M] (x : M) (s : ℕ) (a
   rw [← Int.mul_neg, zpow_mul', zpow_natCast]
 
 /-- In a division monoid, if `a ^ (m + k) = 1`, then `a ^ (-m) = a ^ k`. -/
+@[to_additive neg_zsmul_eq_zsmul_of_add_zsmul_eq_zero
+/-- In a subtraction monoid, if `(m + k) • a = 0`, then `(-m) • a = k • a`. -/]
 theorem zpow_neg_eq_zpow_of_zpow_add_eq_one {M : Type*} [DivisionMonoid M] {a : M} {m k : ℤ}
     (h : a ^ (m + k) = 1) : a ^ (-m) = a ^ k := by
   obtain hmk | hmk := eq_or_ne (m + k) 0
