@@ -11,6 +11,7 @@ import TauCeti.Geometry.Lie.Tangent.Differential
 import TauCeti.MeasureTheory.Group.CommutatorMap
 import TauCeti.MeasureTheory.Group.Contracting
 import TauCeti.Topology.Algebra.Group.CommutatorMap
+import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
 # The commutator map of an endomorphism of a contracted Lie group

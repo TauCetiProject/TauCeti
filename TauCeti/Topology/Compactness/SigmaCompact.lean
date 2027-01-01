@@ -50,6 +50,9 @@ In a weakly locally compact σ-compact space the complements of a compact exhaus
 countable basis of the cocompact filter (`Filter.isCountablyGenerated_cocompact`); in such a space
 that is also `R₁` the same holds for the coclosed-compact filter
 (`Filter.isCountablyGenerated_coclosedCompact`).
+
+A weakly locally compact space with a homeomorphism whose inverse iterates contract every point to
+one point is σ-compact (`Homeomorph.sigmaCompactSpace_of_tendsto_iterate_symm`).
 -/
 
 public section
@@ -296,3 +299,15 @@ instance isCountablyGenerated_coclosedCompact [R1Space X] :
   infer_instance
 
 end Filter
+
+open Filter Topology in
+/-- A weakly locally compact space is σ-compact if the inverse iterates of some homeomorphism `D`
+of it contract every point to one point `x`: it is the union of the images under the iterates of `D`
+of a compact neighbourhood of `x`. -/
+theorem Homeomorph.sigmaCompactSpace_of_tendsto_iterate_symm {X : Type*} [TopologicalSpace X]
+    [WeaklyLocallyCompactSpace X] (D : X ≃ₜ X) {x : X}
+    (hD : ∀ y, Tendsto (fun n ↦ D.symm^[n] y) atTop (𝓝 x)) : SigmaCompactSpace X := by
+  obtain ⟨K, hK, hU⟩ := exists_compact_mem_nhds x
+  refine ⟨⟨_, fun n ↦ hK.image (D.continuous.iterate n), eq_univ_of_forall fun y ↦ ?_⟩⟩
+  obtain ⟨n, hn⟩ := ((hD y).eventually (eventually_mem_set.mpr hU)).exists
+  exact mem_iUnion.mpr ⟨n, _, hn, D.rightInverse_symm.iterate n y⟩

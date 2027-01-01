@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Group.ModularCharacter
+import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
 # The Haar factor of an expanding automorphism
@@ -63,17 +64,6 @@ theorem modularCharacter_eq_one_of_tendsto_iterate {g : V}
   exact tendsto_nhds_unique tendsto_const_nhds ht
 
 end TauCeti
-
-/-- A weakly locally compact space is `σ`-compact if the inverse iterates of some homeomorphism `D`
-of it contract every point to one point `x`: it is the union of the images under the iterates of `D`
-of a compact neighbourhood of `x`. -/
-theorem Homeomorph.sigmaCompactSpace_of_tendsto_iterate_symm {X : Type*} [TopologicalSpace X]
-    [WeaklyLocallyCompactSpace X] (D : X ≃ₜ X) {x : X}
-    (hD : ∀ y, Tendsto (fun n ↦ D.symm^[n] y) atTop (𝓝 x)) : SigmaCompactSpace X := by
-  obtain ⟨K, hK, hU⟩ := exists_compact_mem_nhds x
-  refine ⟨⟨_, fun n ↦ hK.image (D.continuous.iterate n), eq_univ_of_forall fun y ↦ ?_⟩⟩
-  obtain ⟨n, hn⟩ := ((hD y).eventually (eventually_mem_set.mpr hU)).exists
-  exact mem_iUnion.mpr ⟨n, _, hn, D.rightInverse_symm.iterate n y⟩
 
 namespace MeasureTheory.Measure
 
