@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.QuadraticCharacter
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Determinant
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ContinuousDet
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Determinant
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -22,6 +23,9 @@ ideles.
 
 This is the adelic form of the local construction `Continuous.normCharacterDet`.
 
+The complex-valued character `HeckeCharacter.compDet n (quadraticHeckeCharacter F E)` pulls
+back the quadratic Hecke character along the determinant.
+
 ## Main definitions
 
 * `TauCeti.ClassFieldTheory.quadraticIdeleCharacterDet F E n`: the character `g ↦ η_{E/F}(det g)`
@@ -33,6 +37,9 @@ This is the adelic form of the local construction `Continuous.normCharacterDet`.
   `η_{E/F}(det g)`.
 * `TauCeti.ClassFieldTheory.quadraticIdeleCharacterDet_map`: the character is trivial on
   `GL_n(F)`.
+* `TauCeti.ClassFieldTheory.compDet_quadraticHeckeCharacter_eq_one_iff`: the complex-valued
+  determinant character takes the value `1` at `g` exactly when the idele class of `det g` is a
+  norm from `E`.
 
 ## References
 
@@ -45,6 +52,8 @@ open NumberField
 open scoped MatrixGroups NumberField.AdeleRing
 
 namespace TauCeti.ClassFieldTheory
+
+section Sign
 
 variable (F : Type) [Field F] [NumberField F] (E : Type) [Field E] [NumberField E] [Algebra F E]
   [Algebra.IsQuadraticExtension F E] (n : Type*) [Fintype n] [DecidableEq n]
@@ -70,5 +79,22 @@ theorem quadraticIdeleCharacterDet_map (Y : GL n F) :
       1 := by
   rw [quadraticIdeleCharacterDet_apply, Matrix.GeneralLinearGroup.det_map_eq_unitEmbedding,
     quadraticIdeleCharacter_unitEmbedding]
+
+end Sign
+
+open GlobalNumberFields Matrix.GeneralLinearGroup
+
+variable (F : Type) [Field F] [NumberField F]
+variable (E : Type*) [Field E] [NumberField E] [Algebra F E] [Algebra.IsQuadraticExtension F E]
+
+/-- An adelic matrix lies in the kernel of the quadratic determinant character exactly
+when its determinant class is a norm from `E`. -/
+theorem compDet_quadraticHeckeCharacter_eq_one_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (g : GL ι 𝔸[F]) :
+    HeckeCharacter.compDet ι (quadraticHeckeCharacter F E) g = 1 ↔
+      (QuotientGroup.mk (det g) : IdeleClassGroup (𝓞 F) F) ∈
+        (ideleClassNormMap F E : IdeleClassGroup (𝓞 E) E →* IdeleClassGroup (𝓞 F) F).range := by
+  rw [HeckeCharacter.compDet_apply, ← ker_quadraticHeckeCharacter, MonoidHom.mem_ker,
+    MonoidHom.coe_ofClass]
 
 end TauCeti.ClassFieldTheory
