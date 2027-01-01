@@ -22,8 +22,8 @@ uniqueness is claimed.
 ## Main results
 
 * `CategoryTheory.Functor.IsHalfExact.exists_map_eq_of_weakCoequalizer`: let `F` take the coproducts
-  indexed by `J` and by `J × Bool` to products. An element equalized by a family of parallel pairs
-  indexed by `J` comes from an element over their joint weak coequalizer.
+  of the `A j`, and of two copies of the `A j`, to products. An element equalized by a family of
+  parallel pairs indexed by `J` comes from an element over their joint weak coequalizer.
 * `CategoryTheory.Functor.IsHalfExact.exists_map_ι_eq`: if `C` has countable coproducts and `F`
   takes them to products, every compatible family over a sequence comes from an element over its
   weak colimit.
@@ -42,15 +42,16 @@ open CategoryTheory Limits Opposite TauCeti
 namespace CategoryTheory.Functor
 
 /-- **A half-exact functor is surjective onto the elements equalized by a joint weak coequalizer.**
-Let `F` be a half-exact contravariant functor to types which takes the coproducts indexed by `J` and
-by `J × Bool` to products, and `q : B ⟶ Q` a joint weak coequalizer of a family of parallel pairs
-`f j, g j : A j ⟶ B`. Every element over `B` equalized by all pairs comes from an element
-over `Q`. -/
+Let `F` be a half-exact contravariant functor to types which takes the coproducts of the `A j` and
+of two copies of the `A j` to products, and `q : B ⟶ Q` a joint weak coequalizer of a family of
+parallel pairs `f j, g j : A j ⟶ B`. Every element over `B` equalized by all pairs comes from an
+element over `Q`. -/
 theorem IsHalfExact.exists_map_eq_of_weakCoequalizer {C : Type*} [Category* C]
-    {J : Type*} [HasCoproductsOfShape (J × Bool) C] [HasCoproductsOfShape J C] {A : J → C} {B : C}
-    {F : Cᵒᵖ ⥤ Type w}
-    (hF : F.IsHalfExact) [PreservesLimitsOfShape (Discrete (J × Bool)) F]
-    [PreservesLimitsOfShape (Discrete J) F] {Q : C} {f g : ∀ j, A j ⟶ B} {q : B ⟶ Q}
+    {J : Type*} {A : J → C} [HasCoproduct fun p : J × Bool ↦ A p.1] [HasCoproduct A]
+    {F : Cᵒᵖ ⥤ Type w} (hF : F.IsHalfExact)
+    [PreservesLimit (Discrete.functor fun p : J × Bool ↦ op (A p.1)) F]
+    [PreservesLimit (Discrete.functor fun j ↦ op (A j)) F] {B Q : C} {f g : ∀ j, A j ⟶ B}
+    {q : B ⟶ Q}
     (hq : ∀ j, f j ≫ q = g j ≫ q)
     (hd : ∀ ⦃Z : C⦄ (h : B ⟶ Z), (∀ j, f j ≫ h = g j ≫ h) → ∃ d : Q ⟶ Z, q ≫ d = h)
     (b : F.obj (op B)) (hb : ∀ j, F.map (f j).op b = F.map (g j).op b) :

@@ -24,6 +24,9 @@ half-exact contravariant functor `F` to types which takes coproducts to products
 on the `G i` are small, is representable: there are an object `X` and an element `u` of `F(X)` such
 that `f ↦ F(f)(u)` is a bijection `(Y ⟶ X) → F(Y)` for every `Y`.
 
+The family `G` may be indexed by any type that is small relative to the morphisms of `C`, for
+instance by `ℕ`.
+
 The categorical form of the theorem is due to Brown and Heller. The form given here is the case
 `n = 1` of a theorem of Nguyen, Raptis and Schrade on compactly generated `n`-categories. It is
 meant for the homotopy category of connected pointed CW complexes, with the spheres of positive
@@ -151,21 +154,9 @@ private lemma IsHalfExact.exists_hom_bijective [HasBinaryCoproducts C]
   · obtain ⟨g, hg⟩ := hu₀ i y
     exact ⟨g ≫ k ≫ c.ι.app 0, by simp [hu, hk, hg]⟩
 
-end Construction
-
-variable {C : Type u} [Category.{v} C] [HasCoproducts.{v} C] [HasWeakPullbacks Cᵒᵖ]
-  {F : Cᵒᵖ ⥤ Type w} [∀ J : Type v, PreservesLimitsOfShape (Discrete J) F]
-  {ι : Type v} {G : ι → C} [∀ i, Small.{v} (F.obj (op (G i)))]
-
-/-- **Brown representability for half-exact functors.** Let `C` be a category with coproducts and
-weak pushouts, `G` a family of objects detecting isomorphisms, and suppose that every sequence in
-`C` has a weak colimit such that every morphism from a `G i` to it factors through a stage. Let `F`
-be a half-exact contravariant functor to types taking coproducts to products, with small values on
-the `G i`. Then `F` has a universal element: there are an object `X` and an element `u` of `F(X)`
-such that `f ↦ F(f)(u)` is a bijection `(Y ⟶ X) → F(Y)` for every object `Y`. By
-`CategoryTheory.Functor.IsRepresentable.iff_exists_isRepresentedBy` this says that `F` is
-representable; the converse is `CategoryTheory.Functor.RepresentableBy.isHalfExact`. -/
-theorem IsHalfExact.exists_isRepresentedBy (hF : F.IsHalfExact)
+/-- Brown representability for a family `G` indexed by a type in the universe of the morphisms. -/
+private lemma IsHalfExact.exists_isRepresentedBy_of_type [∀ i, Small.{v} (F.obj (op (G i)))]
+    (hF : F.IsHalfExact)
     (hG : (ObjectProperty.ofObj G).IsDetecting)
     (hseq : ∀ D : ℕ ⥤ C, ∃ c : Cocone D,
       (∀ s : Cocone D, ∃ d : c.pt ⟶ s.pt, ∀ n, c.ι.app n ≫ d = s.ι.app n) ∧
@@ -197,5 +188,30 @@ theorem IsHalfExact.exists_isRepresentedBy (hF : F.IsHalfExact)
     have hl' : F.map l.op u = u' := by
       simp [← hw, ← hh, ← map_comp_apply, ← op_comp, hl]
     exact ⟨coprod.inl ≫ h ≫ l, by simp [hl', hh, hv]⟩
+
+end Construction
+
+/-- **Brown representability for half-exact functors.** Let `C` be a category with coproducts and
+weak pushouts, `G` a small family of objects detecting isomorphisms, and suppose that every sequence
+in `C` has a weak colimit such that every morphism from a `G i` to it factors through a stage. Let
+`F` be a half-exact contravariant functor to types taking coproducts to products, with small values
+on the `G i`. Then `F` has a universal element: there are an object `X` and an element `u` of `F(X)`
+such that `f ↦ F(f)(u)` is a bijection `(Y ⟶ X) → F(Y)` for every object `Y`. By
+`CategoryTheory.Functor.IsRepresentable.iff_exists_isRepresentedBy` this says that `F` is
+representable; the converse is `CategoryTheory.Functor.RepresentableBy.isHalfExact`. -/
+theorem IsHalfExact.exists_isRepresentedBy {C : Type u} [Category.{v} C] [HasCoproducts.{v} C]
+    [HasWeakPullbacks Cᵒᵖ] {F : Cᵒᵖ ⥤ Type w} [∀ J : Type v, PreservesLimitsOfShape (Discrete J) F]
+    {ι : Type*} [Small.{v} ι] {G : ι → C} [∀ i, Small.{v} (F.obj (op (G i)))] (hF : F.IsHalfExact)
+    (hG : (ObjectProperty.ofObj G).IsDetecting)
+    (hseq : ∀ D : ℕ ⥤ C, ∃ c : Cocone D,
+      (∀ s : Cocone D, ∃ d : c.pt ⟶ s.pt, ∀ n, c.ι.app n ≫ d = s.ι.app n) ∧
+      ∀ i (g : G i ⟶ c.pt), ∃ (n : ℕ) (g' : G i ⟶ D.obj n), g' ≫ c.ι.app n = g) :
+    ∃ (X : C) (u : F.obj (op X)), F.IsRepresentedBy u :=
+  have (i : Shrink.{v} ι) : Small.{v} (F.obj (op ((G ∘ (equivShrink.{v} ι).symm) i))) :=
+    inferInstanceAs (Small.{v} (F.obj (op (G ((equivShrink.{v} ι).symm i)))))
+  hF.exists_isRepresentedBy_of_type (G ∘ (equivShrink.{v} ι).symm)
+    (hG.of_le fun _ ⟨i⟩ ↦ by
+      simpa using ObjectProperty.ofObj_apply (G ∘ (equivShrink.{v} ι).symm) (equivShrink.{v} ι i))
+    fun D ↦ (hseq D).imp fun _ h ↦ ⟨h.1, fun i ↦ h.2 _⟩
 
 end CategoryTheory.Functor

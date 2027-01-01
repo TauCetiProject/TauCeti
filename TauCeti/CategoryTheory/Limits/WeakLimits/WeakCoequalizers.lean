@@ -13,14 +13,15 @@ public import TauCeti.CategoryTheory.Limits.WeakLimits.WeakPushouts
 
 A joint weak coequalizer of a family of parallel pairs `f j, g j : A j ⟶ B` is a morphism
 `q : B ⟶ Q` with `f j ≫ q = g j ≫ q` for all `j` through which every morphism with this property
-factors, not necessarily uniquely. This file compares them with weak pushouts: in a category with
-coproducts, a joint weak coequalizer is the corner of a weak pushout along the codiagonal
-`∐ A ⨿ ∐ A ⟶ ∐ A`. The coproduct of two copies of `A` is written as one coproduct over `J × Bool`.
+factors, not necessarily uniquely. This file compares them with weak pushouts: if the `A j` have a
+coproduct, and so do two copies of them, a joint weak coequalizer is the corner of a weak pushout
+along the codiagonal `∐ A ⨿ ∐ A ⟶ ∐ A`. The coproduct of two copies of `A` is written as one
+coproduct over `J × Bool`.
 
 ## Main results
 
 * `TauCeti.exists_weakCoequalizer`: if the opposite category has weak pullbacks, every family of
-  parallel pairs has a joint weak coequalizer.
+  parallel pairs whose sources have these coproducts has a joint weak coequalizer.
 * `TauCeti.isWeakPushout_of_weakCoequalizer`: a joint weak coequalizer is the corner of a weak
   pushout along the codiagonal.
 -/
@@ -31,15 +32,15 @@ open CategoryTheory Limits
 
 namespace TauCeti
 
-variable {C : Type*} [Category* C] {J : Type*} [HasCoproductsOfShape (J × Bool) C] {A : J → C}
-  {B : C}
+variable {C : Type*} [Category* C] {J : Type*} {A : J → C} {B : C}
+  [HasCoproduct fun p : J × Bool ↦ A p.1]
 
 /-- The morphism from two copies of each `A j` to `B` given by a family of parallel pairs
 `f j, g j : A j ⟶ B`. -/
 private noncomputable abbrev pairsDesc (f g : ∀ j, A j ⟶ B) : (∐ fun p : J × Bool ↦ A p.1) ⟶ B :=
   Sigma.desc fun p ↦ cond p.2 (f p.1) (g p.1)
 
-variable [HasCoproductsOfShape J C]
+variable [HasCoproduct A]
 
 /-- Commutative squares on `pairsDesc f g` and the codiagonal of `∐ A`, in terms of `f` and `g`. -/
 private lemma pairsDesc_comp_eq_iff (f g : ∀ j, A j ⟶ B) {Z : C} (h : B ⟶ Z) (h' : ∐ A ⟶ Z) :
@@ -51,11 +52,11 @@ private lemma pairsDesc_comp_eq_iff (f g : ∀ j, A j ⟶ B) {Z : C} (h : B ⟶ 
   · simpa using Sigma.ι (fun p : J × Bool ↦ A p.1) (j, true) ≫= w
   · simpa using Sigma.ι (fun p : J × Bool ↦ A p.1) (j, false) ≫= w
 
-/-- **Joint weak coequalizers exist.** If `C` has coproducts indexed by `J` and by `J × Bool`, and
-weak pushouts, every family of parallel pairs `f j, g j : A j ⟶ B` has a joint weak coequalizer
-`q : B ⟶ Q`: it equalizes all pairs, and every morphism out of `B` which equalizes all pairs factors
-through `q`, not necessarily uniquely. It is the weak pushout of the morphism from two copies of the
-`A j` to `B` along the codiagonal of `∐ A`. -/
+/-- **Joint weak coequalizers exist.** If `C` has weak pushouts and the coproducts of the `A j` and
+of two copies of the `A j`, every family of parallel pairs `f j, g j : A j ⟶ B` has a joint weak
+coequalizer `q : B ⟶ Q`: it equalizes all pairs, and every morphism out of `B` which equalizes all
+pairs factors through `q`, not necessarily uniquely. It is the weak pushout of the morphism from two
+copies of the `A j` to `B` along the codiagonal of `∐ A`. -/
 theorem exists_weakCoequalizer [HasWeakPullbacks Cᵒᵖ] (f g : ∀ j, A j ⟶ B) :
     ∃ (Q : C) (q : B ⟶ Q), (∀ j, f j ≫ q = g j ≫ q) ∧
       ∀ ⦃Z : C⦄ (h : B ⟶ Z), (∀ j, f j ≫ h = g j ≫ h) → ∃ d : Q ⟶ Z, q ≫ d = h := by

@@ -22,8 +22,8 @@ spaces are weak pushouts, and in general not pushouts, in the homotopy category.
 * `TauCeti.IsWeakPushout f g i j`: the square with `f ≫ i = g ≫ j` is a weak pushout.
 * `TauCeti.isWeakPushout_iff`: the characterization by commutativity and factorization.
 * `CategoryTheory.IsPushout.isWeakPushout`: pushout squares are weak pushouts.
-* `TauCeti.exists_isWeakPushout`: if the opposite category has weak pullbacks, every span is
-  completed to a weak pushout.
+* `TauCeti.exists_isWeakPushout`: a span is completed to a weak pushout if its opposite has a weak
+  pullback, for instance if the opposite category has weak pullbacks.
 * `TauCeti.hasWeakPullbacks_op_of_forall_exists_isWeakPushout`: weak pushouts of all spans give the
   weak pullbacks of the opposite category.
 -/
@@ -119,9 +119,8 @@ theorem hasWeakPullbacks_op_of_forall_exists_isWeakPushout
     HasWeakLimit.mk ⟨_, hP⟩
   exact hasWeakLimit_of_iso (diagramIsoCospan D).symm
 
-/-- If the opposite category has weak pullbacks, every span is completed to a weak pushout
-square. -/
-theorem exists_isWeakPushout [HasWeakPullbacks Cᵒᵖ] (f : A ⟶ B) (g : A ⟶ B') :
+/-- A span whose opposite cospan has a weak pullback is completed to a weak pushout square. -/
+theorem exists_isWeakPushout (f : A ⟶ B) (g : A ⟶ B') [HasWeakPullback f.op g.op] :
     ∃ (P : C) (i : B ⟶ P) (j : B' ⟶ P), IsWeakPushout f g i j :=
   ⟨(weakPullback f.op g.op).unop, (weakPullback.fst f.op g.op).unop,
     (weakPullback.snd f.op g.op).unop, weakPullback.condition,
