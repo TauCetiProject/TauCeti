@@ -284,20 +284,21 @@ private theorem integral_Ioi_poitou_tail {b : ℝ} (hb : 0 < b) (k : ℝ → ℝ
   rw [(poitouTestFunction_eq_zero_iff hb.ne').2 (abs_le_abs_of_nonneg hb.le hx.out.le), sub_zero,
     one_div]
 
-/-- Outside the cutoff the first archimedean integral has a logarithmic tail. -/
+/-- For `b > 0`, the tail of `I₁(b)` over `(b, ∞)`, where `F_b` vanishes,
+is `-log (tanh (b / 4))`. -/
 theorem integral_Ioi_one_sub_poitouTestFunction_div_sinh_tail {b : ℝ} (hb : 0 < b) :
     (∫ x in Ioi b, (1 - poitouTestFunction b x) / (2 * sinh (x / 2))) =
       -log (tanh (b / 4)) := by
   rw [integral_Ioi_poitou_tail hb (fun x ↦ 2 * sinh (x / 2)), integral_Ioi_inv_two_mul_sinh_half hb]
 
-/-- Outside the cutoff the real-place integral has an arctangent tail. -/
+/-- For `b > 0`, the tail of `I₂(b)` over `(b, ∞)`, where `F_b` vanishes,
+is `π - 2 arctan (exp (b / 2))`. -/
 theorem integral_Ioi_one_sub_poitouTestFunction_div_cosh_tail {b : ℝ} (hb : 0 < b) :
     (∫ x in Ioi b, (1 - poitouTestFunction b x) / (2 * cosh (x / 2))) =
       π - 2 * arctan (exp (b / 2)) := by
   rw [integral_Ioi_poitou_tail hb (fun x ↦ 2 * cosh (x / 2)), integral_Ioi_inv_two_mul_cosh_half]
 
-/-- **Tail identity for `I₁`.** For `b > 0` the integral over `(b, ∞)`, where `F_b` vanishes,
-is `-log (tanh (b / 4))`. -/
+/-- For `b > 0`, `I₁(b)` equals the integral over `[0, b]` minus `log (tanh (b / 4))`. -/
 theorem integral_Ioi_one_sub_poitouTestFunction_div_sinh {b : ℝ} (hb : 0 < b) :
     ∫ x in Ioi 0, (1 - poitouTestFunction b x) / (2 * sinh (x / 2)) =
       (∫ x in 0..b, (1 - poitouTestFunction b x) / (2 * sinh (x / 2))) - log (tanh (b / 4)) := by
@@ -305,8 +306,7 @@ theorem integral_Ioi_one_sub_poitouTestFunction_div_sinh {b : ℝ} (hb : 0 < b) 
   rw [← intervalIntegral.integral_interval_add_Ioi hi (hi.mono_set (Ioi_subset_Ioi hb.le)),
     integral_Ioi_one_sub_poitouTestFunction_div_sinh_tail hb, sub_eq_add_neg]
 
-/-- **Tail identity for `I₂`.** For `b > 0` the integral over `(b, ∞)`, where `F_b` vanishes,
-is `π - 2 arctan (exp (b / 2))`. -/
+/-- For `b > 0`, `I₂(b)` equals the integral over `[0, b]` plus `π - 2 arctan (exp (b / 2))`. -/
 theorem integral_Ioi_one_sub_poitouTestFunction_div_cosh {b : ℝ} (hb : 0 < b) :
     ∫ x in Ioi 0, (1 - poitouTestFunction b x) / (2 * cosh (x / 2)) =
       (∫ x in 0..b, (1 - poitouTestFunction b x) / (2 * cosh (x / 2))) +
