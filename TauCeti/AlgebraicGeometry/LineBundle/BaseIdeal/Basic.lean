@@ -128,17 +128,17 @@ theorem zeroIdealSheaf_ideal_eq_span_trivializationCoordinate (s : Γ(L.obj, ⊤
   · rintro ⟨φ, rfl⟩
     let ev : Γ(L.obj, U) →ₗ[Γ(X, U)] Γ(X, U) :=
       ((L.obj.ihomObjEquiv (𝟙_ X.Modules) U.val φ).val.app (op (Over.mk (𝟙 U.val)))).hom
-    refine ⟨ev (c.symm 1), ?_⟩
+    refine ⟨ev (L.obj.presheaf.map (𝟙 U.val).op (L.obj.trivializationGenerator t)), ?_⟩
     rw [evaluationEquiv_app]
-    have hs : sU = a • c.symm 1 := by
-      calc
-        sU = c.symm a := (c.symm_apply_apply sU).symm
-        _ = c.symm (a • (1 : Γ(X, U))) := by rw [smul_eq_mul, mul_one]
-        _ = a • c.symm 1 := c.symm.map_smul a 1
+    have hs := L.obj.eq_trivializationCoordinate_smul_map_trivializationGenerator t (𝟙 U.val) sU
     exact ((congrArg ev hs).trans ((ev.map_smul a _).trans
       ((smul_eq_mul _ _).trans (mul_comm _ _)))).symm
   · rintro ⟨b, rfl⟩
     let e := L.obj.trivializationCoordinateIso t
+    -- `e.hom` lands in the unit sheaf `SheafOfModules.unit (X.ringCatSheaf.over U)`, which is by
+    -- definition the slice `(𝟙_ X.Modules).over U` of the tensor unit, so it is a local functional
+    -- on `L` over `U`. The identification is definitional only, so the steps below are term-mode
+    -- compositions with the target written as `(𝟙_ X.Modules).over U.val`, not rewrites.
     let φ : Γ((ihom L.obj).obj (𝟙_ X.Modules), U.val) :=
       (L.obj.ihomObjEquiv (𝟙_ X.Modules) U.val).symm e.hom
     refine ⟨b • φ, ?_⟩

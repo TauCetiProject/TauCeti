@@ -95,14 +95,8 @@ theorem genus_functionField_kleinQuartic (h7 : (7 : k) ≠ 0) :
 /-- **The Klein quartic has genus three**: if `7 ≠ 0` in `k`, the genus `dim_k H¹(C, 𝒪_C)` of the
 Klein quartic `C : X₀³ X₁ + X₁³ X₂ + X₂³ X₀ = 0` is `3 = (4 - 1)(4 - 2) / 2`. -/
 theorem genus_kleinQuartic (h7 : (7 : k) ≠ 0) :
-    haveI := isCurveOver_kleinQuartic h7
-    haveI := isDiscreteValuationRing_stalk (isHomogeneous_kleinQuartic k)
-      (forall_exists_aeval_pderiv_kleinQuartic_ne_zero (AlgebraicClosure k) h7)
-    haveI := finiteDimensional_cohomology_one_trivial_of_isProper k
-      (X := projectivePlaneCurve (isHomogeneous_kleinQuartic k))
-      (Scheme.IsCurveOver.topologicalKrullDim_eq_one k)
     (projectivePlaneCurve (isHomogeneous_kleinQuartic k)).genus k = 3 :=
   have : Fact (Irreducible (kleinQuartic k)) := ⟨irreducible_kleinQuartic h7⟩
-  genus_eq _ (forall_exists_aeval_pderiv_kleinQuartic_ne_zero (AlgebraicClosure k) h7)
+  genus_eq _
 
 end TauCeti.AlgebraicGeometry.projectivePlaneCurve

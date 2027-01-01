@@ -27,9 +27,10 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 A plane curve `C ⊆ ℙ²` whose ideal sheaf has class `𝒪(-d)` has `2χ(C, 𝒪_C) = d(3 - d)`.
 For `d > 0` the vanishing of `H⁰` and `H¹` of `𝒪(-d)` on the plane gives `dim_k H⁰(C, 𝒪_C) = 1`,
 so every plane curve of degree `d > 0`, possibly singular, reducible or nonreduced, has arithmetic
-genus `(d - 1)(d - 2)/2` (Hartshorne, *Algebraic Geometry*, V, Example 1.5.1). For a smooth
-irreducible plane curve given by an equation, the genus is also computed through its function
-field by `TauCeti.AlgebraicGeometry.projectivePlaneCurve.genus_eq`.
+genus `(d - 1)(d - 2)/2` (Hartshorne, *Algebraic Geometry*, V, Example 1.5.1). For an irreducible
+plane curve given by an equation, `TauCeti.AlgebraicGeometry.projectivePlaneCurve.genus_eq` deduces
+this form of the genus from the results below; for a smooth one, the genus of its function field is
+computed by `TauCeti.AlgebraicGeometry.projectivePlaneCurve.genus_functionField`.
 
 In particular this applies to the plane curve `V₊(F)` cut out by a nonzero form `F` of degree
 `d > 0`, whose ideal sheaf is `𝒪(-d)`, and hence to `Proj (k[X, Y, Z] ⧸ (P))` for a nonzero

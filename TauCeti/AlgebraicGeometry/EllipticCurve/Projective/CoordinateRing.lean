@@ -70,11 +70,6 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 variable {R : Type*} [CommRing R] (W' : Projective R)
 
-/-- The projective Weierstrass polynomial is nonzero over a nontrivial ring: its value at
-`[1 : 0 : 0]` is `-1`. -/
-theorem polynomial_ne_zero [Nontrivial R] : W'.polynomial ≠ 0 := fun h ↦ by
-  simpa [eval_polynomial] using congrArg (MvPolynomial.eval ![1, 0, 0]) h
-
 /-- The homogeneous coordinate ring `R[X, Y, Z] ⧸ (W'(X, Y, Z))` of the projective Weierstrass
 cubic. -/
 abbrev CoordinateRing : Type _ :=

@@ -273,9 +273,9 @@ theorem evaluationEquiv_app (s : Γ(L.obj, ⊤)) (U : X.Opens)
   let D := (ihom L.obj).obj (𝟙_ X.Modules)
   have hunit : (λ_ D).inv.app U φ = tmulRight (𝟙_ X.Modules) φ (1 : Γ(X, U)) := by
     apply (ConcreteCategory.bijective_of_isIso ((λ_ D).hom.app U)).injective
-    rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, Iso.inv_hom_id, Hom.id_app]
+    rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, Iso.inv_hom_id, Hom.id_app,
+      ConcreteCategory.id_apply]
     simp only [leftUnitor_hom_app_tmulRight, one_smul]
-    rfl
   let t : 𝟙_ X.Modules ⟶ L.obj := L.obj.unitHomEquivTop.symm s
   have he : L.evaluationEquiv s = (λ_ D).inv ≫ t ▷ D ≫ (ihom.ev L.obj).app (𝟙_ X.Modules) :=
     (L.evaluationEquiv_apply s).trans (dualHomUnitEquiv_symm_apply L.obj t)
