@@ -12,7 +12,6 @@ import TauCeti.Geometry.Symplectic.Floer.Continuation.AlmostComplex.Manifold
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction
 import TauCeti.Geometry.Symplectic.Liouville.AlmostComplex
 import TauCeti.Geometry.Symplectic.Liouville.Floer.Breaking
-import TauCeti.Order.Interval.Set.Infinite
 
 /-!
 # Compactified moduli spaces of continuation cylinders on Liouville completions
@@ -34,16 +33,21 @@ their values. The one-periodic orbits in `{r ≤ R}` are assumed to be nondegene
 that there are finitely many. They are all one-periodic orbits if the slopes `a₀, a₁ ≠ 0` are not
 periods of the radial field `X_r`
 (`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_periodic`), but this is not
-assumed.
+assumed. Compactness, the closed embeddings of the composition maps and the closedness of the
+boundary need no condition at infinity: they hold for any compact `Q`, and are the results with the
+suffix `_of_isNondegenerateFixedPt` in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate.IsTiltedFloerHomotopy`, applied to `Q = {r ≤ R}`.
 
 The data of the construction are collected in
 `TauCeti.SmoothTwoForm.IsNondegenerate.IsTiltedFloerHomotopy`: the homotopy, the levels of the
-action at its two ends, and a large tilt. They exist between any two Hamiltonians of slopes
-`a₀ ≤ a₁`: take the continuation homotopy `H₀ + β(s) (H₁ - H₀)`
-(`TauCeti.Floer.continuationHomotopy`), whose slope is `a₀ + β(s) (a₁ - a₀)`, and a homotopy of
-almost complex structures that stay of contact type on `{r > R}`. The associativity of the
-composition maps, and the description of the boundary as the union of their images, need no
-condition at infinity and hold for these data by the results for exact manifolds.
+action at its two ends, and a large tilt. For `R > 1` they exist between any two smooth Hamiltonians
+whose orbits in `{r ≤ R}` are nondegenerate, and any two jointly smooth families of almost complex
+structures tamed by `ω` and of contact type on `{r > R}`: take the continuation homotopy
+`H₀ + β(s) (H₁ - H₀)` (`TauCeti.Floer.continuationHomotopy`) and a homotopy of almost complex
+structures that stay of contact type on `{r > R}`. If the Hamiltonians have slopes `a₀ ≤ a₁`, the
+slope `a₀ + β(s) (a₁ - a₀)` of this homotopy is nondecreasing. The associativity of the composition
+maps, and the description of the boundary as the union of their images, need no condition at
+infinity and hold for these data by the results for exact manifolds.
 
 No transversality is assumed, and nothing is said about gluing.
 
@@ -53,16 +57,13 @@ In the namespace `TauCeti.IsLiouvilleCompletion`:
 
 * `continuationCylinderSpace_setOf_liouvilleRadialCoordinate_le`: the continuation cylinders with
   values in `{r ≤ R}` are all continuation cylinders between two loops in `{r ≤ R}`.
-* `isCompact_brokenContinuationSpace`: the compactified moduli space is compact.
-* `isClosedEmbedding_brokenContinuationSpaceSourceComp`,
-  `isClosedEmbedding_brokenContinuationSpaceTargetComp`: the composition maps, breaking over `-∞`
-  and over `+∞`, are closed embeddings.
-* `isClosed_brokenContinuationSpaceBoundary`: the boundary is closed.
 * `isOpenEmbedding_continuationCylinderRecord`: the space of all continuation cylinders is an open
   subspace of the compactified moduli space.
-* `exists_continuationHomotopy_eq_mul_add`,
-  `exists_isTiltedFloerHomotopy_continuationHomotopy`: the data exist between any two Hamiltonians
-  of slopes `a₀ ≤ a₁`.
+* `exists_isTiltedFloerHomotopy_continuationHomotopy`: for `R > 1`, the data exist for the
+  continuation homotopy between smooth Hamiltonians whose orbits in `{r ≤ R}` are nondegenerate,
+  given smooth tame families of almost complex structures of contact type on `{r > R}` at the ends.
+* `exists_continuationHomotopy_eq_mul_add`: the continuation homotopy between Hamiltonians of slopes
+  `a₀ ≤ a₁` has nondecreasing slope.
 
 ## References
 
@@ -98,7 +99,8 @@ variable {G : ℝ × ℝ → M → ℝ} {J : ℝ × ℝ → SmoothAlmostComplexS
 
 /-- **The continuation cylinders with values in `{r ≤ R}` are all continuation cylinders** between
 two loops in `{r ≤ R}`, for a homotopy of Hamiltonians `G_z = c(z) r + d(z)` on `{r > R}` whose
-slope `c` is nondecreasing in `s`, and almost complex structures of contact type there. -/
+slope `c` is nondecreasing in `s`, and almost complex structures `J_z` of contact type there, with
+`ω(v, J_z v) ≥ 0`. -/
 theorem continuationCylinderSpace_setOf_liouvilleRadialCoordinate_le
     (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 ≤ R)
     (hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry G))
@@ -108,7 +110,7 @@ theorem continuationCylinderSpace_setOf_liouvilleRadialCoordinate_le
     (hJ : ∀ β, ContDiffOn ℝ (⊤ : ℕ∞)
       (almostComplexInChartAt I β fun z ↦ (J z).almostComplexStructureAt)
       (univ ×ˢ (extChartAt I β).target))
-    (hJt : ∀ z, ω.Tames (J z))
+    (htame : ∀ z x, R < liouvilleRadialCoordinate Z W x → ∀ v, 0 ≤ ω.eval₂ x v (J z x v))
     (hJc : ∀ z x, R < liouvilleRadialCoordinate Z W x → ∀ v,
       mvfderiv I (liouvilleRadialCoordinate Z W) x (J z x v) = -α.val x ![v])
     {x₀ x₁ : ℝ → M}
@@ -120,7 +122,7 @@ theorem continuationCylinderSpace_setOf_liouvilleRadialCoordinate_le
   ext u
   simp only [mem_continuationCylinderSpace, mem_univ, implies_true, and_true,
     and_iff_left_iff_imp]
-  exact h.liouvilleRadialCoordinate_le_of_isContinuationCylinder hZ hR hG hGlin hc hcs hJ hJt hJc
+  exact h.liouvilleRadialCoordinate_le_of_isContinuationCylinder hZ hR hG hGlin hc hcs hJ htame hJc
     hx₀R hx₁R
 
 end NoEscape
@@ -129,103 +131,9 @@ end NoEscape
 
 section Compactification
 
-variable {G : ℝ × ℝ → M → ℝ} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+variable {G : ℝ × ℝ → M → ℝ} {J : ℝ × ℝ → SmoothAlmostComplexStructure I M}
   {J₀ J₁ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {ρ : ℝ≥0} {m : ℝ}
-  {ι₀ ι₁ : Type*} {c₀ : ι₀ → ℝ} {c₁ : ι₁ → ℝ}
-
-/-- Finiteness of the orbits in `{r ≤ R}` at an end of a homotopy. -/
-private theorem finite_setOf_mem_periodicSolutions_of_isFloerEnd
-    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
-    (hF : h.isNondegenerate.IsFloerHomotopy ρ G J) {σ : EReal} {H' : ℝ → M → ℝ}
-    {J' : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hE : IsFloerEnd ρ G J σ H' J')
-    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H' t)) 1,
-      (∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R) →
-        IsNondegenerateFixedPt I
-          (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H' t)) 0 1) (x 0)) :
-    {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H' t)) 1 |
-      ∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R}.Finite :=
-  h.finite_setOf_mem_periodicSolutions_liouvilleRadialCoordinate_le hZ
-    ((hF.contMDiff_of_isFloerEnd hE).of_le (by simp)) hnd
-
-variable [Countable ι₀] [Countable ι₁]
-  (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
-  (hT : h.isNondegenerate.IsTiltedFloerHomotopy α ρ G J {x | liouvilleRadialCoordinate Z W x ≤ R}
-    H₀ J₀ H₁ J₁ c₀ c₁ m)
-  (hnd₀ : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 1,
-    (∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R) →
-      IsNondegenerateFixedPt I
-        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 0 1) (x 0))
-  (hnd₁ : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1,
-    (∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R) →
-      IsNondegenerateFixedPt I
-        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 0 1) (x 0))
-
-include hZ hnd₀ hnd₁
-
-section
-
-variable {p : floerCylinderSpace ω H₀ J₀ {x | liouvilleRadialCoordinate Z W x ≤ R}}
-  {q : floerCylinderSpace ω H₁ J₁ {x | liouvilleRadialCoordinate Z W x ≤ R}}
-
-/-- **The compactified moduli space of continuation cylinders on a Liouville completion is
-compact**, in every index difference, if the one-periodic orbits in `{r ≤ R}` are nondegenerate at
-both ends and there are countably many levels. -/
-theorem isCompact_brokenContinuationSpace : IsCompact (hT.brokenContinuationSpace p q) :=
-  hT.isCompact_brokenContinuationSpace
-    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd hZ hT.toIsFloerHomotopy hT.left hnd₀)
-    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd hZ hT.toIsFloerHomotopy hT.right hnd₁)
-
-/-- **The composition maps breaking over `-∞` are closed embeddings**, for the compactified moduli
-spaces of continuation cylinders on a Liouville completion, if the one-periodic orbits in `{r ≤ R}`
-are nondegenerate at both ends. -/
-theorem isClosedEmbedding_brokenContinuationSpaceSourceComp
-    (z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ {x | liouvilleRadialCoordinate Z W x ≤ R} c z = z}) :
-    IsClosedEmbedding (hT.brokenContinuationSpaceSourceComp p z q) :=
-  hT.isClosedEmbedding_brokenContinuationSpaceSourceComp
-    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd hZ hT.toIsFloerHomotopy hT.left hnd₀)
-    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd hZ hT.toIsFloerHomotopy hT.right hnd₁) z
-
-/-- **The composition maps breaking over `+∞` are closed embeddings**, for the compactified moduli
-spaces of continuation cylinders on a Liouville completion, if the one-periodic orbits in `{r ≤ R}`
-are nondegenerate at both ends. -/
-theorem isClosedEmbedding_brokenContinuationSpaceTargetComp
-    (z : {z | ∀ c, floerCylinderFlow ω H₁ J₁ {x | liouvilleRadialCoordinate Z W x ≤ R} c z = z}) :
-    IsClosedEmbedding (hT.brokenContinuationSpaceTargetComp p z q) :=
-  hT.isClosedEmbedding_brokenContinuationSpaceTargetComp
-    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd hZ hT.toIsFloerHomotopy hT.left hnd₀)
-    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd hZ hT.toIsFloerHomotopy hT.right hnd₁) z
-
-end
-
-variable
-  (hsep₀ : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 1,
-    (∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R) →
-      ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 1,
-        (∀ t, liouvilleRadialCoordinate Z W (y t) ≤ R) →
-          exactLoopAction α.val H₀ x < exactLoopAction α.val H₀ y →
-            ∃ i, c₀ i ∈ Ioo (exactLoopAction α.val H₀ x) (exactLoopAction α.val H₀ y))
-  (hsep₁ : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1,
-    (∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R) →
-      ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1,
-        (∀ t, liouvilleRadialCoordinate Z W (y t) ≤ R) →
-          exactLoopAction α.val H₁ x < exactLoopAction α.val H₁ y →
-            ∃ i, c₁ i ∈ Ioo (exactLoopAction α.val H₁ x) (exactLoopAction α.val H₁ y))
-
-include hsep₀ hsep₁
-
-/-- **The boundary is closed** in the compactified moduli space of continuation cylinders on a
-Liouville completion, if moreover the levels separate the actions of the orbits in `{r ≤ R}` at each
-end. It is the union of the images of the composition maps, by
-`brokenContinuationSpaceBoundary_eq_iUnion_range` in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate.IsTiltedFloerHomotopy`. -/
-theorem isClosed_brokenContinuationSpaceBoundary
-    {p : floerCylinderSpace ω H₀ J₀ {x | liouvilleRadialCoordinate Z W x ≤ R}}
-    {q : floerCylinderSpace ω H₁ J₁ {x | liouvilleRadialCoordinate Z W x ≤ R}} :
-    IsClosed (hT.brokenContinuationSpaceBoundary p q) :=
-  hT.isClosed_brokenContinuationSpaceBoundary hsep₀ hsep₁
-    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd hZ hT.toIsFloerHomotopy hT.left hnd₀)
-    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd hZ hT.toIsFloerHomotopy hT.right hnd₁)
+  {ι₀ ι₁ : Type*} [Countable ι₀] [Countable ι₁] {c₀ : ι₀ → ℝ} {c₁ : ι₁ → ℝ} {c d : ℝ × ℝ → ℝ}
 
 /-- **The moduli space of all continuation cylinders is an open subspace of its compactification.**
 Let `p` and `q` be stationary cylinders of the two ends in `{r ≤ R}`. On a Liouville completion, for
@@ -236,25 +144,46 @@ the loop of `q`, with no condition on their values, to the compactified space is
 Its image is the complement of the boundary, by `range_continuationCylinderRecord` in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate.IsTiltedFloerHomotopy`. -/
 theorem isOpenEmbedding_continuationCylinderRecord
-    {J' : ℝ × ℝ → SmoothAlmostComplexStructure I M} {c d : ℝ × ℝ → ℝ}
-    (hT' : h.isNondegenerate.IsTiltedFloerHomotopy α ρ G (fun z ↦ (J' z).almostComplexStructureAt)
+    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
+    (hnd₀ : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 1,
+      (∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R) →
+        IsNondegenerateFixedPt I
+          (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 0 1) (x 0))
+    (hnd₁ : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1,
+      (∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R) →
+        IsNondegenerateFixedPt I
+          (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 0 1) (x 0))
+    (hsep₀ : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 1,
+      (∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R) →
+        ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 1,
+          (∀ t, liouvilleRadialCoordinate Z W (y t) ≤ R) →
+            exactLoopAction α.val H₀ x < exactLoopAction α.val H₀ y →
+              ∃ i, c₀ i ∈ Ioo (exactLoopAction α.val H₀ x) (exactLoopAction α.val H₀ y))
+    (hsep₁ : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1,
+      (∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R) →
+        ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1,
+          (∀ t, liouvilleRadialCoordinate Z W (y t) ≤ R) →
+            exactLoopAction α.val H₁ x < exactLoopAction α.val H₁ y →
+              ∃ i, c₁ i ∈ Ioo (exactLoopAction α.val H₁ x) (exactLoopAction α.val H₁ y))
+    (hT : h.isNondegenerate.IsTiltedFloerHomotopy α ρ G (fun z ↦ (J z).almostComplexStructureAt)
       {x | liouvilleRadialCoordinate Z W x ≤ R} H₀ J₀ H₁ J₁ c₀ c₁ m)
     (hR : 1 ≤ R)
     (hGlin : ∀ z x, R < liouvilleRadialCoordinate Z W x →
       G z x = c z * liouvilleRadialCoordinate Z W x + d z)
     (hc : Differentiable ℝ c) (hcs : ∀ t, Monotone fun s ↦ c (s, t))
     (hJc : ∀ z x, R < liouvilleRadialCoordinate Z W x → ∀ v,
-      mvfderiv I (liouvilleRadialCoordinate Z W) x (J' z x v) = -α.val x ![v])
+      mvfderiv I (liouvilleRadialCoordinate Z W) x (J z x v) = -α.val x ![v])
     (p : {z | ∀ c, floerCylinderFlow ω H₀ J₀ {x | liouvilleRadialCoordinate Z W x ≤ R} c z = z})
     (q : {z | ∀ c, floerCylinderFlow ω H₁ J₁ {x | liouvilleRadialCoordinate Z W x ≤ R} c z = z}) :
-    IsOpenEmbedding (hT'.continuationCylinderRecord p q ∘ Homeomorph.setCongr
-      (h.continuationCylinderSpace_setOf_liouvilleRadialCoordinate_le hZ hR hT'.contMDiff hGlin hc
-        hcs hT'.contDiffOn (fun z ↦ h.isNondegenerate.tames_iff.2 (hT'.tames z)) hJc
+    IsOpenEmbedding (hT.continuationCylinderRecord p q ∘ Homeomorph.setCongr
+      (h.continuationCylinderSpace_setOf_liouvilleRadialCoordinate_le hZ hR hT.contMDiff hGlin hc
+        hcs hT.contDiffOn
+        (fun z x _ ↦ (h.isNondegenerate.tames_iff.2 (hT.tames z)).eval₂_nonneg x) hJc
         (fun t _ ↦ (mem_floerCylinderSpace.1 p.val.property).2 (0, t))
         fun t _ ↦ (mem_floerCylinderSpace.1 q.val.property).2 (0, t)).symm) :=
-  (hT'.isOpenEmbedding_continuationCylinderRecord p q
-    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd hZ hT'.toIsFloerHomotopy hT'.left hnd₀)
-    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd hZ hT'.toIsFloerHomotopy hT'.right hnd₁)
+  (hT.isOpenEmbedding_continuationCylinderRecord p q
+    (hT.finite_setOf_mem_periodicSolutions_of_isFloerEnd hT.left hT.isCompact hnd₀)
+    (hT.finite_setOf_mem_periodicSolutions_of_isFloerEnd hT.right hT.isCompact hnd₁)
     hsep₀ hsep₁).comp (Homeomorph.isOpenEmbedding _)
 
 end Compactification
@@ -307,7 +236,7 @@ private theorem exists_finite_separating_exactLoopAction_of_le
                   (i : ℝ) ∈ Ioo (exactLoopAction α.val H' x) (exactLoopAction α.val H' y) := by
   obtain ⟨C, hC, hav, hsep⟩ :=
     (h.finite_setOf_mem_periodicSolutions_liouvilleRadialCoordinate_le hZ hH
-      hnd).exists_finite_separating_exactLoopAction α H'
+      hnd).exists_finite_separating_exactLoopAction α.val H'
   refine ⟨C, hC, fun x hx hxR i he ↦ hav x ⟨hx, hxR⟩ (he ▸ i.property),
     fun x hx hxR y hy hyR hxy ↦ ?_⟩
   obtain ⟨i, hi, hi'⟩ := hsep x ⟨hx, hxR⟩ y ⟨hy, hyR⟩ hxy

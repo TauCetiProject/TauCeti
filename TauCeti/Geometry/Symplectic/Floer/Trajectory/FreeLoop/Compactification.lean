@@ -272,16 +272,18 @@ theorem freeLoopFloerBrokenTrajectorySpaceComp_assoc {q' : ℝ → M}
 
 end Comp
 
+omit [IsManifold I (⊤ : ℕ∞) M] in
 /-- **Separating levels exist.** For a finite set `S` of loops, there is a finite set of levels that
 contains no action of a loop of `S` and contains a level between the actions of any two loops of `S`
-with different actions. For `S` the one-periodic orbits of `H`, these levels separate the orbits. -/
+with different actions. For `S` the one-periodic orbits of `H`, these levels separate the distinct
+action values of the orbits. -/
 theorem _root_.Set.Finite.exists_finite_separating_exactLoopAction {S : Set (ℝ → M)}
-    (hS : S.Finite) (α : SmoothForm I M ℝ 1) (H : ℝ → M → ℝ) :
-    ∃ C : Set ℝ, C.Finite ∧ (∀ x ∈ S, exactLoopAction α.val H x ∉ C) ∧
-      ∀ x ∈ S, ∀ y ∈ S, exactLoopAction α.val H x < exactLoopAction α.val H y →
-        (C ∩ Ioo (exactLoopAction α.val H x) (exactLoopAction α.val H y)).Nonempty := by
+    (hS : S.Finite) (α : RoughForm I M ℝ 1) (H : ℝ → M → ℝ) :
+    ∃ C : Set ℝ, C.Finite ∧ (∀ x ∈ S, exactLoopAction α H x ∉ C) ∧
+      ∀ x ∈ S, ∀ y ∈ S, exactLoopAction α H x < exactLoopAction α H y →
+        (C ∩ Ioo (exactLoopAction α H x) (exactLoopAction α H y)).Nonempty := by
   obtain ⟨C, hC, hdisj, hsep⟩ :=
-    (hS.image (exactLoopAction α.val H)).exists_finite_disjoint_inter_Ioo_nonempty
+    (hS.image (exactLoopAction α H)).exists_finite_disjoint_inter_Ioo_nonempty
   exact ⟨C, hC, fun x hx ↦ disjoint_right.1 hdisj (mem_image_of_mem _ hx),
     fun x hx y hy ↦ hsep _ (mem_image_of_mem _ hx) _ (mem_image_of_mem _ hy)⟩
 

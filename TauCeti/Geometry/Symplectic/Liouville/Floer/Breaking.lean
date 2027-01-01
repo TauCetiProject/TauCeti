@@ -139,20 +139,20 @@ theorem finite_setOf_mem_periodicSolutions_liouvilleRadialCoordinate_le
   h.isNondegenerate.finite_setOf_mem_periodicSolutions_hamiltonianVectorField_of_isCompact hG
     (h.isCompact_setOf_liouvilleRadialCoordinate_le hZ R) hnd
 
-/-- **A Hamiltonian on a Liouville completion has finitely many one-periodic orbits**, contractible
-or not, if they are nondegenerate and lie in `{r ≤ R}`. For a Hamiltonian that is linear on
-`{r > R}` they lie there when the slope is not a period
+/-- **A `C²` Hamiltonian on a Liouville completion has finitely many one-periodic orbits**,
+contractible or not, if they are nondegenerate and lie in `{r ≤ R}`. For a Hamiltonian that is
+linear on `{r > R}` they lie there when the slope is not a period
 (`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_periodic`). -/
 theorem finite_periodicSolutions_hamiltonianVectorField (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val)
-    (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry G))
+    (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry G))
     (hGR : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1,
       ∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R)
     (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1,
       IsNondegenerateFixedPt I
         (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) 0 1) (x 0)) :
     (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1).Finite :=
-  (h.finite_setOf_mem_periodicSolutions_liouvilleRadialCoordinate_le hZ (hG.of_le (by simp))
+  (h.finite_setOf_mem_periodicSolutions_liouvilleRadialCoordinate_le hZ hG
     fun x hx _ ↦ hnd x hx).subset fun x hx ↦ ⟨hx, hGR x hx⟩
 
 /-- **Floer cylinders on a Liouville completion converge to broken trajectories.** Let `r` be the

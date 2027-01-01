@@ -77,7 +77,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {x₀ x₁ q : ℝ → M} {ι : Type*} {c : ι → ℝ}
 
 variable (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
-  (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry G))
   (hGR : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1,
     ∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R)
   (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1,
@@ -88,11 +87,13 @@ variable (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val =
 
 section Orbits
 
+variable (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry G))
+
 include h hZ hG hGR hnd
 
 /-- **Separating levels exist.** There is a finite set of levels that contains no action of a
-one-periodic orbit and contains a level between any two different ones, if the orbits are
-nondegenerate and lie in `{r ≤ R}`. -/
+one-periodic orbit and contains a level between any two different actions, if the orbits of the
+`C²` Hamiltonian are nondegenerate and lie in `{r ≤ R}`. -/
 theorem exists_finite_separating_exactLoopAction :
     ∃ C : Set ℝ, C.Finite ∧
       (∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1,
@@ -102,9 +103,11 @@ theorem exists_finite_separating_exactLoopAction :
           exactLoopAction α.val G x < exactLoopAction α.val G y →
             (C ∩ Ioo (exactLoopAction α.val G x) (exactLoopAction α.val G y)).Nonempty :=
   (h.finite_periodicSolutions_hamiltonianVectorField hZ hG hGR
-    hnd).exists_finite_separating_exactLoopAction α G
+    hnd).exists_finite_separating_exactLoopAction α.val G
 
 end Orbits
+
+variable (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry G))
 
 /-! ### The compactified moduli spaces -/
 
