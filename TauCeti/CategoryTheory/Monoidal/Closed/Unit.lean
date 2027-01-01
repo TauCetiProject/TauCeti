@@ -18,6 +18,8 @@ and inverse morphisms directly in terms of evaluation and currying:
 * `MonoidalClosed.unitIsoSelf_hom`: `(unitIsoSelf (X := X)).hom` equals
   `(λ_ ((ihom (𝟙_ C)).obj X)).inv ≫ (ihom.ev (𝟙_ C)).app X`.
 * `MonoidalClosed.unitIsoSelf_inv`: `(unitIsoSelf (X := X)).inv` equals `curry (λ_ X).hom`.
+* `MonoidalClosed.whiskerLeft_unitIsoSelf_inv_comp_ev`: under `X ≅ (𝟙_ C ⟶[C] X)`, evaluation on
+  the monoidal unit is the left unitor.
 -/
 
 public section
@@ -46,5 +48,12 @@ theorem unitIsoSelf_inv (X : C) [Closed (𝟙_ C)] :
     (leftUnitorNatIso C).hom X
   simpa only [Functor.id_obj, Functor.id_map, Adjunction.id_unit, NatTrans.id_app,
     Category.id_comp, ihom.ihom_adjunction_unit, leftUnitorNatIso_hom_app] using h
+
+/-- Under the identification `X ≅ (𝟙_ C ⟶[C] X)`, evaluation on the monoidal unit is the left
+unitor. -/
+@[reassoc]
+theorem whiskerLeft_unitIsoSelf_inv_comp_ev (X : C) [Closed (𝟙_ C)] :
+    𝟙_ C ◁ (unitIsoSelf (X := X)).inv ≫ (ihom.ev (𝟙_ C)).app X = (λ_ X).hom := by
+  rw [unitIsoSelf_inv, whiskerLeft_curry_ihom_ev_app]
 
 end CategoryTheory.MonoidalClosed

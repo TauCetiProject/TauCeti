@@ -46,7 +46,9 @@ representation `M` of `H`, precomposition with `φ` gives an equivariant map
 `Res(f)(Homₖ(B, M)) ⟶ Homₖ(A, Res(f)(M))` (`MonoidHom.ihomPrecomp`). For a module `N` with trivial
 action it is a map `Res(f)(Homₖ(B, N)) ⟶ Homₖ(A, N)` (`MonoidHom.ihomTrivialPrecomp`).
 This is the coefficient map on dual representations used in contravariant change of group
-for cohomology. Its underlying linear map sends `ℓ` to `ℓ ∘ φ`.
+for cohomology. Its underlying linear map sends `ℓ` to `ℓ ∘ φ`. Restriction along `f` is compatible
+with the identifications `M ≅ Homₖ(k, M)` over `H` and over `G`
+(`MonoidHom.map_unitIsoSelf_inv_comp_ihomPrecomp`).
 
 On `Homₖ(A, N)` with `N` trivial, an element `g` acts by precomposition with `ρ(g⁻¹)`
 (`Rep.ihom_obj_trivial_ρ_apply`), so `ρ(g⁻¹) - 𝟙` is precomposition with `ρ(g) - 𝟙`
@@ -359,6 +361,18 @@ theorem ihomPrecomp_comp {K : Type*} [Group K] (g : H →* K) {C : Rep.{t} k K} 
   -- composite, as its internal-hom carrier is presented through the bundled representation.
   Rep.hom_ext <| Representation.IntertwiningMap.ext <|
     LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ rfl
+
+/-- Restriction along `f` is compatible with the identification `M ≅ Homₖ(k, M)`, `m ↦ (r ↦ r • m)`:
+restricting it along `f` and then reading a linear map on the trivial representation `k` of `H` as
+one on the trivial representation `k` of `G` is the identification for the restriction of `M`. -/
+@[reassoc]
+theorem map_unitIsoSelf_inv_comp_ihomPrecomp (M : Rep.{u} k H) :
+    (resFunctor f).map (MonoidalClosed.unitIsoSelf (X := M)).inv ≫
+        f.ihomPrecomp (𝟙 (res f (𝟙_ (Rep.{u} k H)))) M =
+      (MonoidalClosed.unitIsoSelf (X := res f M)).inv :=
+  Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun m ↦ LinearMap.ext fun a ↦
+    ((f.ihomPrecomp_hom_apply (𝟙 _) M _ a).trans (unitIsoSelf_inv_hom_apply M m a)).trans
+      (unitIsoSelf_inv_hom_apply (res f M) m a).symm
 
 /-- `MonoidHom.ihomPrecomp` is natural in the representation `M`: precomposition commutes with
 postcomposition. -/

@@ -39,16 +39,7 @@ theorem isTateNakayamaTriple (cf : ClassFormation F) (L : NormalLayer G) :
       (groupCohomology.map (MonoidHom.id L.Gal) (MonoidalClosed.unitIsoSelf (X := L.rep F)).inv 2
         (cf.fundamentalClass L)) := by
   refine TateCohomology.isTateNakayamaTriple_trivial (L.rep F) (cf.fundamentalClass L)
-    (fun _ _ H _ ↦ ?_) ?_ (fun _ _ H _ ↦ ?_)
-  · rw [← L.range_galHom_subgroupRestriction H]
-    have := cf.h1_subgroupLayer L H
-    exact (ModuleCat.isZero_of_subsingleton _).of_iso
-      ((L.subgroupRestriction H).cohomologyRangeIso F 1).symm
-  · rw [cf.addOrderOf_fundamentalClass, L.degree_eq_natCard_gal]
-  · rw [← L.range_galHom_subgroupRestriction H]
-    refine (Nat.card_congr
-      ((L.subgroupRestriction H).cohomologyRangeIso F 2).toLinearEquiv.toEquiv.symm).trans ?_
-    rw [L.range_galHom_subgroupRestriction H]
-    exact cf.card_H2_subgroupLayer L H
+    (fun _ _ H _ ↦ cf.isZero_H1_res L H) ?_ (fun _ _ H _ ↦ cf.card_H2_res L H)
+  rw [cf.addOrderOf_fundamentalClass, L.degree_eq_natCard_gal]
 
 end TauCeti.ClassFieldTheory.ClassFormation
