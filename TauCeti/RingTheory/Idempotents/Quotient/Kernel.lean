@@ -24,6 +24,9 @@ function on `Spec D` to the function on `Spec C` that vanishes outside `Spec D`.
 
 ## Main declarations
 
+* `RingHom.apply_eq_one_of_ker_eq_span`: a ring homomorphism with kernel `(1 - e)` sends `e` to `1`.
+* `IsIdempotentElem.ker_eq_span_one_sub_of_iff_mul_eq_zero`: a ring homomorphism whose kernel
+  pointwise agrees with right annihilation by an idempotent `e` has kernel `(1 - e)`.
 * `AlgHom.exists_comp_eq_iff_apply_eq_one`: the algebra maps that factor through `f`.
 * `AlgHom.apply_mul_apply_eq_right_iff`: comparison of the pullbacks of `e` along two algebra maps.
 * `AlgHom.extendByZero`: extension by zero as a linear map `D → C`, with `f c ↦ c * e`.
@@ -38,6 +41,18 @@ theorem RingHom.apply_eq_one_of_ker_eq_span {C D F : Type*} [Ring C] [Ring D] [F
   have h : 1 - e ∈ RingHom.ker (f : C →+* D) := hker ▸ Ideal.mem_span_singleton_self _
   rw [RingHom.mem_ker, map_sub, map_one, RingHom.coe_coe, sub_eq_zero] at h
   exact h.symm
+
+/-- A ring homomorphism out of `A` whose kernel pointwise agrees with right annihilation by an
+idempotent `e` has kernel equal to the principal left ideal `(1 - e)`. -/
+theorem IsIdempotentElem.ker_eq_span_one_sub_of_iff_mul_eq_zero {A B : Type*} [Ring A] [Semiring B]
+    {e : A} (he : IsIdempotentElem e) (f : A →+* B)
+    (hf : ∀ x : A, f x = 0 ↔ x * e = 0) :
+    RingHom.ker f = Ideal.span {1 - e} := by
+  ext x
+  rw [RingHom.mem_ker, hf, Ideal.mem_span_singleton']
+  refine ⟨fun hx ↦ ⟨x, by rw [mul_one_sub, hx, sub_zero]⟩, ?_⟩
+  rintro ⟨r, rfl⟩
+  rw [mul_assoc, he.one_sub_mul_self, mul_zero]
 
 namespace AlgHom
 
