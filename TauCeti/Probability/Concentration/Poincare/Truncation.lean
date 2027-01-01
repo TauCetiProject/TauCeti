@@ -15,7 +15,7 @@ import TauCeti.Probability.Moments.Variance.LowerSemicontinuity
 
 On a real normed space of any dimension, a Poincaré inequality for bounded functions extends to all
 functions with a square-integrable gradient. The values of the function are truncated by smooth maps
-of the real line, so no cutoff in the space is needed.
+of the real line, so no cutoff in the space is needed. Open sets are assumed to be measurable.
 
 ## Main results
 
