@@ -97,7 +97,7 @@ theorem mem_eval_prefixDom {O : ℕ →. ℕ} {c : Code} {x y : ℕ} :
   have hstep (k i : ℕ) :
       eval O (comp zero (comp c (comp succ (comp left right)))) (Nat.pair 0 (Nat.pair k i)) =
         (eval O c (k + 1)).map fun _ => 0 := by
-    simp [hz, hl, hs, PFun.some_bind, Part.bind_some_eq_map]
+    simp [hz, hl, hs, Part.bind_some_eq_map]
   rw [prefixDom, eval_comp, eval_pair_zero_left_right, PFun.some_bind]
   induction x generalizing y with
   | zero =>

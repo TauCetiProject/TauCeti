@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import TauCeti.Analysis.Calculus.DiffContOnCl
 
 /-!
-# Cauchy's formula for iterated derivatives as a circle average
+# Circle averages of holomorphic functions
 
 Mathlib's `DiffContOnCl.circleAverage_smul_div` writes the value of a holomorphic `f : ℂ → E` at a
 point `z` of the disc `ball c ρ` as the circle average of `f` against the kernel
@@ -18,6 +19,14 @@ point `z` of the disc `ball c ρ` as the circle average of `f` against the kerne
 (`DiffContOnCl.iteratedDeriv_eq_factorial_smul_circleAverage`). It is Mathlib's
 `DiffContOnCl.circleIntegral_one_div_sub_pow_smul` rewritten with `dw = i (w - c) dθ` on
 `sphere c ρ`.
+
+A dilation by `‖c‖ ≤ 1` preserves the mean of the real part of a holomorphic function on a
+disc centred at zero (`DiffContOnCl.circleAverage_re_comp_mul`).
+
+For two such functions `f` and `g` on a disc with centre `c`, the mean of `re f * re g` over the
+circle is half the sum of `re (f c * g c)` and the real part of the mean of `f * conj g`
+(`DiffContOnCl.circleAverage_re_mul_re`). For functions vanishing at the centre, the real `L²` inner
+product of the real parts is thus half the real part of the Hermitian one.
 
 For `k ≥ 1`, the same kernel is orthogonal to conjugates of holomorphic functions: the circle
 average of `(w - c) / (w - z) ^ (k + 1)` against `conj (g w)` vanishes for every `g : ℂ → ℂ`
@@ -33,6 +42,39 @@ open Complex Metric Real ComplexConjugate
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
   {f : ℂ → E} {c z : ℂ} {ρ : ℝ}
+
+/-- For a function holomorphic on a disc centred at zero and continuous on its closure,
+the mean of its real part after dilation by `‖c‖ ≤ 1` equals its real part at zero. -/
+theorem DiffContOnCl.circleAverage_re_comp_mul {g : ℂ → ℂ}
+    (hg : DiffContOnCl ℂ g (ball 0 |ρ|)) (hc : ‖c‖ ≤ 1) :
+    Real.circleAverage (fun z ↦ (g (c * z)).re) 0 ρ = (g 0).re := by
+  have hgc : DiffContOnCl ℂ (fun z ↦ g (c * z)) (ball 0 |ρ|) := hg.comp_const_smul hc
+  have h := Complex.reCLM.circleAverage_comp_comm
+    (hgc.continuousOn_ball.mono sphere_subset_closedBall).circleIntegrable'
+  rw [hgc.circleAverage] at h
+  simpa [Function.comp_def] using h
+
+/-- **Products of real parts of holomorphic functions.** If `f` and `g` are holomorphic on a disc
+with centre `c` and continuous on its closure, then the mean of `re f * re g` over the circle is
+half the sum of `re (f c * g c)` and the real part of the mean of `f * conj g`. -/
+theorem DiffContOnCl.circleAverage_re_mul_re {f g : ℂ → ℂ} (hf : DiffContOnCl ℂ f (ball c |ρ|))
+    (hg : DiffContOnCl ℂ g (ball c |ρ|)) :
+    Real.circleAverage (fun z ↦ (f z).re * (g z).re) c ρ =
+      ((f c * g c).re + (Real.circleAverage (fun z ↦ f z * conj (g z)) c ρ).re) / 2 := by
+  have hfc := hf.continuousOn_ball.mono sphere_subset_closedBall
+  have hgc := hg.continuousOn_ball.mono sphere_subset_closedBall
+  have h₁ : CircleIntegrable (fun z ↦ f z * g z) c ρ := (hfc.mul hgc).circleIntegrable'
+  have h₂ : CircleIntegrable (fun z ↦ f z * conj (g z)) c ρ :=
+    (hfc.mul (continuous_conj.comp_continuousOn hgc)).circleIntegrable'
+  have hmean : Real.circleAverage (fun z ↦ f z * g z) c ρ = f c * g c := (hf.smul hg).circleAverage
+  -- Integrate `re u * re v = re (u * v + u * conj v) / 2`.
+  rw [← hmean, ← add_re, ← Real.circleAverage_fun_add h₁ h₂, div_eq_inv_mul, ← reCLM_apply,
+    ← reCLM.circleAverage_comp_comm (f := fun z ↦ f z * g z + f z * conj (g z)) (h₁.add h₂),
+    ← smul_eq_mul, ← Real.circleAverage_fun_smul]
+  congr 1
+  funext z
+  simp only [Function.comp_apply, reCLM_apply, add_re, mul_re, conj_re, conj_im, smul_eq_mul]
+  ring
 
 /-- **Cauchy's integral formula for iterated derivatives as a circle average.** If `f` is
 holomorphic on `ball c ρ` and continuous on its closure, then for `z ∈ ball c ρ`, `f^{(k)}(z)` is

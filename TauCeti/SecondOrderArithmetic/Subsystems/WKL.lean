@@ -30,6 +30,11 @@ path is read off from these leftmost nodes, which are unique at each length. An 
 has an extendible successor by `Σ⁰₁` bounding over its finitely many successors, and the leftmost
 one is found by `Σ⁰₁` minimization.
 
+The same construction compares the chosen path with every competing path. At any internal
+length where the two paths have agreed so far, the next entry of the chosen path is no larger.
+For binary trees this says that the path turns left whenever a competing path can turn left
+after the same prefix.
+
 ## Main definitions
 
 * `TauCeti.SecondOrder.Model.ModelsWKL`: weak König's lemma in an extensional `L₂`-model.
@@ -40,8 +45,11 @@ one is found by `Σ⁰₁` minimization.
 
 * `TauCeti.SecondOrder.Model.satisfies_WKL`: `M ⊨ WKL ↔ M.ModelsWKL`.
 * `TauCeti.SecondOrderArithmetic.models_WKL0_iff`: `M ⊨ WKL₀ ↔ M ⊨ RCA₀ ∧ M.ModelsWKL`.
-* `TauCeti.SecondOrderArithmetic.exists_isNatPath_of_models_ACA0`: in every model of `ACA₀`,
-  every infinite finitely branching coded tree has a coded path [S, III.7.2].
+* `TauCeti.SecondOrder.CodedSet.exists_extendableSet`: arithmetical comprehension codes
+  the extendable nodes of any coded set.
+* `TauCeti.SecondOrderArithmetic.exists_leftmost_isNatPath_of_models_ACA0`: in `ACA₀`, every
+  infinite finitely branching coded tree has a leftmost coded path [S, III.7.2].
+* `TauCeti.SecondOrder.CodedSet.IsInfiniteBinaryTree.exists_leftmost_isPath`: the binary case.
 * `TauCeti.SecondOrder.Model.modelsWKL_of_models_ACA0` and
   `TauCeti.SecondOrderArithmetic.models_WKL0_of_models_ACA0`: every model of `ACA₀` satisfies
   weak König's lemma, hence `WKL₀` [S, I.10.2; DM, 5.6.14(1)].
@@ -101,6 +109,23 @@ def WKL : Sentence L2 :=
     (∀ⁿ ∀ⁿ (.bdMem (L2.pairTerm (&0) (&1)) 1 ⟹ ((&1 =' 0) ⊔ (&1 =' 1))))
   ∀ˢ (tree ⟹ ∃ˢ path)
 
+/-- The syntax of `WKL`, with set variable `0` for the tree and `1` for the path. -/
+theorem WKL_def : WKL =
+      let tree : BareFormula L2 0 1 :=
+        (∀ⁿ (.bdMem (&0) 0 ⟹ ∃ⁿ L2.isBinarySeqCodeFormula (&0) (&1))) ⊓
+        (∀ⁿ ∀ⁿ (.bdMem (&1) 0 ⟹ L2.isSeqPrefixFormula (&0) (&1) ⟹ .bdMem (&0) 0)) ⊓
+        (∀ⁿ ∃ⁿ (.bdMem (&1) 0 ⊓ L2.isBinarySeqCodeFormula (&1) (&0)))
+      let path : BareFormula L2 0 2 :=
+        (∀ⁿ (.bdMem (&0) 1 ⟹ ∃ⁿ ∃ⁿ (&0 =' L2.pairTerm (&1) (&2)))) ⊓
+        (∀ⁿ ∃ⁿ (.bdMem (L2.pairTerm (&0) (&1)) 1 ⊓
+          ∀ⁿ (.bdMem (L2.pairTerm (&0) (&2)) 1 ⟹ (&2 =' &1)))) ⊓
+        (∀ⁿ ∃ⁿ (.bdMem (&1) 0 ⊓ L2.isSeqCodeFormula (&1) (&0) ⊓
+          ∀ⁿ ∀ⁿ (L2.ltFormula (&2) (&0) ⟹
+            (.bdMem (L2.pairTerm (&2) (&3)) 1 ⇔ L2.seqAtFormula (&1) (&2) (&3))))) ⊓
+        (∀ⁿ ∀ⁿ (.bdMem (L2.pairTerm (&0) (&1)) 1 ⟹ ((&1 =' 0) ⊔ (&1 =' 1))))
+      ∀ˢ (tree ⟹ ∃ˢ path) :=
+  (rfl)
+
 /-- The formal system `WKL₀ := RCA₀ ∪ {WKL}` [S, I.10.1]. -/
 def WKL0 : Theory L2 :=
   RCA0 ∪ {WKL}
@@ -119,7 +144,7 @@ open scoped FirstOrder TauCeti.SecondOrder
 König's lemma holds for its coded sets. -/
 theorem satisfies_WKL {N : Type w} [L2.Structure N] {M : Model N} (hB : M ⊨ basicAxioms)
     (hI : M ⊨ sigma0kInd 0) : M ⊨ WKL ↔ M.ModelsWKL := by
-  simp only [WKL, Sentence.realize_allS, BareFormula.Realize, BoundedFormula.realize_imp,
+  simp only [WKL_def, Sentence.realize_allS, BareFormula.Realize, BoundedFormula.realize_imp,
     BoundedFormula.realize_exS, BoundedFormula.realize_inf, BoundedFormula.realize_allN,
     BoundedFormula.realize_exN, BoundedFormula.realize_bdMem, BoundedFormula.realize_sup,
     BoundedFormula.realize_iff, BoundedFormula.realize_equal,
@@ -155,26 +180,6 @@ theorem WKL0_entailsTheory_RCA0 : WKL0.EntailsTheory RCA0 :=
 
 section ACA0
 
-/-- A node `s` is extendible in `T` when it has extensions in `T` of arbitrarily large length. -/
-private def Extendible (T : CodedSet M) (s : N) : Prop :=
-  ∀ k : N, ∃ t ∈ T, L2.IsSeqPrefix s t ∧ ∃ l : N, L2.IsSeqCode t l ∧ L2.le k l
-
-private theorem Extendible.mem {T : CodedSet M} (hT : T.IsNatTree) {s : N}
-    (hs : Extendible T s) : s ∈ T := by
-  obtain ⟨t, ht, hst, -⟩ := hs L2.zero
-  exact hT.mem_of_isSeqPrefix ht hst
-
-private theorem Extendible.of_isSeqPrefix (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {T : CodedSet M} {s t : N} (ht : Extendible T t) (hst : L2.IsSeqPrefix s t) :
-    Extendible T s := fun k => by
-  obtain ⟨u, hu, htu, hl⟩ := ht k
-  exact ⟨u, hu, hst.trans hB hI htu, hl⟩
-
-private theorem extendible_zero (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {T : CodedSet M} (hT : T.IsInfiniteNatTree) : Extendible T L2.zero := fun k => by
-  obtain ⟨t, ht, htk⟩ := hT.exists_mem_isSeqCode k
-  exact ⟨t, ht, L2.isSeqPrefix_zero_of_isSeqCode hB hI htk, k, htk, L2.le_refl k⟩
-
 /-- The pairs `(s, k)` such that `s` has an extension in `T` of length at least `k` form a coded
 set in any model of `ACA₀`. -/
 private theorem exists_extensionSet (hA : M ⊨ arithCA) (hB : M ⊨ basicAxioms)
@@ -194,11 +199,11 @@ private theorem exists_extensionSet (hA : M ⊨ arithCA) (hB : M ⊨ basicAxioms
 /-- An extendible node of a finitely branching tree has an extendible immediate successor: by
 `Σ⁰₁` bounding, the lengths beyond which its finitely many successors have no extensions have a
 common bound. -/
-private theorem Extendible.exists_extendsSeq (hM : M ⊨ RCA0) {T F : CodedSet M}
+private theorem exists_extendsSeq_of_isExtendable (hM : M ⊨ RCA0) {T F : CodedSet M}
     (hT : T.IsFinitelyBranchingTree) (hF : ∀ s k : N, L2.pair s k ∈ F ↔
       ∃ t ∈ T, L2.IsSeqPrefix s t ∧ ∃ l : N, L2.IsSeqCode t l ∧ L2.le k l)
-    {s l : N} (hs : Extendible T s) (hsl : L2.IsSeqCode s l) :
-    ∃ j s' : N, L2.ExtendsSeq s l j s' ∧ Extendible T s' := by
+    {s l : N} (hs : T.IsExtendable s) (hsl : L2.IsSeqCode s l) :
+    ∃ j s' : N, L2.ExtendsSeq s l j s' ∧ T.IsExtendable s' := by
   have hB := (models_RCA0_iff.mp hM).1
   have hI := (models_RCA0_iff.mp hM).2.1
   have hI0 := models_sigma0kInd_zero_of_models_RCA0 hM
@@ -215,12 +220,13 @@ private theorem Extendible.exists_extendsSeq (hM : M ⊨ RCA0) {T F : CodedSet M
     (ψ := ψ) (.exN (.of_isSigma00 (by simp))) (v := Empty.elim) (V := Empty.elim) (xs := ![s, l])
     (Xs := ![F]) b fun j _ => by
       obtain ⟨v, hv, -⟩ := L2.existsUnique_extendsSeq hB hI hsl j
-      have hnv : ¬ Extendible T v := fun h => hcon ⟨j, v, hv, h⟩
-      simp only [Extendible, not_forall] at hnv
+      have hnv : ¬ T.IsExtendable v := fun h => hcon ⟨j, v, hv, h⟩
+      simp only [CodedSet.isExtendable_def, not_forall] at hnv
       obtain ⟨k, hk⟩ := hnv
       exact ⟨k, (hψ j k).mpr ⟨v, hv, fun h => hk ((hF v k).mp h)⟩⟩
   -- An extension `t` of `s` of length at least `w + (l + 1)` passes through some successor.
-  obtain ⟨t, ht, hst, L, htL, hle⟩ := hs (L2.add w (L2.add l L2.one))
+  obtain ⟨t, ht, hst, L, htL, hle⟩ :=
+    (CodedSet.isExtendable_def T s).mp hs (L2.add w (L2.add l L2.one))
   have hlL : L2.lt l L := L2.lt_of_lt_of_le hB hI0
     (L2.lt_of_lt_of_le hB hI0 (L2.lt_add_one hB l) (L2.le_add_left hB hI0 _ _)) hle
   obtain ⟨j, hj, -⟩ := htL.existsUnique_seqAt hB hI0 hlL
@@ -232,10 +238,11 @@ private theorem Extendible.exists_extendsSeq (hM : M ⊨ RCA0) {T F : CodedSet M
   exact hk' ((hF v k).mpr ⟨t, ht, hvt, L, htL, L2.le_trans hB hI0 (L2.le_of_lt hkw)
     (L2.le_trans hB hI0 (L2.le_add_right hB hI0 _ _) hle)⟩)
 
-/-- The extendible nodes of `T` form a coded set in any model of `ACA₀`. -/
-private theorem exists_extendibleSet (hA : M ⊨ arithCA) (hB : M ⊨ basicAxioms)
-    (hI : M ⊨ sigma0kInd 0) (T : CodedSet M) :
-    ∃ E : CodedSet M, ∀ s : N, s ∈ E ↔ Extendible T s := by
+/-- Arithmetical comprehension codes the extendable nodes of `T`, even without a tree hypothesis. -/
+theorem _root_.TauCeti.SecondOrder.CodedSet.exists_extendableSet
+    (hA : M ⊨ arithCA) (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    (T : CodedSet M) :
+    ∃ E : CodedSet M, ∀ s : N, s ∈ E ↔ T.IsExtendable s := by
   let φ : BareFormula L2 1 1 :=
     ∀ⁿ ∃ⁿ (.bdMem (&2) 0 ⊓ L2.isSeqPrefixFormula (&0) (&2) ⊓
       ∃ⁿ (L2.isSeqCodeFormula (&2) (&3) ⊓ L2.leFormula (&1) (&3)))
@@ -243,8 +250,8 @@ private theorem exists_extendibleSet (hA : M ⊨ arithCA) (hB : M ⊨ basicAxiom
   obtain ⟨E, hE⟩ := (M.satisfies_caInstance φ).mp (models_arithCA_iff.mp hA 0 1 φ hφ)
     Fin.elim0 ![T]
   refine ⟨E, fun s => (hE s).trans ?_⟩
-  simp [φ, Extendible, L2.realize_isSeqPrefixFormula hB hI, L2.realize_isSeqCodeFormula hB hI,
-    Fin.snoc, and_assoc]
+  simp [φ, CodedSet.isExtendable_def, L2.realize_isSeqPrefixFormula hB hI,
+    L2.realize_isSeqCodeFormula hB hI, Fin.snoc, and_assoc]
 
 /-- A node `s` lies on the leftmost path through the nodes in `E`: `s ∈ E`, and wherever `s` has
 an entry `j`, replacing it by a smaller entry after the same prefix leaves `E`. -/
@@ -269,14 +276,14 @@ private theorem exists_leftmostSet (hA : M ⊨ arithCA) (hB : M ⊨ basicAxioms)
     L2.realize_extendsSeqFormula hB hI, Fin.snoc]
 
 private theorem isLeftmost_zero (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {T E : CodedSet M} (hE : ∀ s : N, s ∈ E ↔ Extendible T s) (hT : T.IsInfiniteNatTree) :
+    {T E : CodedSet M} (hE : ∀ s : N, s ∈ E ↔ T.IsExtendable s) (hT : T.IsInfiniteNatTree) :
     IsLeftmost E L2.zero :=
-  ⟨(hE _).mpr (extendible_zero hB hI hT),
+  ⟨(hE _).mpr (hT.isExtendable_zero hB hI),
     fun i j _ _ _ hi => absurd hi (L2.not_seqAt_zero hB hI i j)⟩
 
 /-- Every prefix of a leftmost node is leftmost. -/
 private theorem IsLeftmost.of_isSeqPrefix (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {T E : CodedSet M} (hE : ∀ s : N, s ∈ E ↔ Extendible T s) {s u : N} (hs : IsLeftmost E s)
+    {T E : CodedSet M} (hE : ∀ s : N, s ∈ E ↔ T.IsExtendable s) {s u : N} (hs : IsLeftmost E s)
     (hus : L2.IsSeqPrefix u s) : IsLeftmost E u := by
   refine ⟨(hE u).mpr (((hE s).mp hs.1).of_isSeqPrefix hB hI hus),
     fun i j j' u' v hi hj' hu' hu'i huv => hs.2 i j j' u' v ?_ hj' (hu'.trans hB hI hus) hu'i huv⟩
@@ -303,7 +310,7 @@ private theorem IsLeftmost.of_extendsSeq (hB : M ⊨ basicAxioms) (hI : M ⊨ si
 /-- Every leftmost node of a finitely branching tree has a leftmost immediate successor: the least
 successor in `E`. -/
 private theorem IsLeftmost.exists_extendsSeq (hM : M ⊨ RCA0) {T E F : CodedSet M}
-    (hE : ∀ s : N, s ∈ E ↔ Extendible T s) (hT : T.IsFinitelyBranchingTree)
+    (hE : ∀ s : N, s ∈ E ↔ T.IsExtendable s) (hT : T.IsFinitelyBranchingTree)
     (hF : ∀ s k : N, L2.pair s k ∈ F ↔
       ∃ t ∈ T, L2.IsSeqPrefix s t ∧ ∃ l : N, L2.IsSeqCode t l ∧ L2.le k l)
     {s l : N} (hs : IsLeftmost E s) (hsl : L2.IsSeqCode s l) :
@@ -314,7 +321,7 @@ private theorem IsLeftmost.exists_extendsSeq (hM : M ⊨ RCA0) {T E F : CodedSet
   have hφ : ∀ j : N, φ.Realize M (Fin.snoc ![s, l] j) ![E] ↔
       ∃ v : N, L2.ExtendsSeq s l j v ∧ v ∈ E := fun j => by
     simp [φ, L2.realize_extendsSeqFormula hB hI0]
-  obtain ⟨j, s', h', hs'⟩ := ((hE s).mp hs.1).exists_extendsSeq hM hT hF hsl
+  obtain ⟨j, s', h', hs'⟩ := exists_extendsSeq_of_isExtendable hM hT hF ((hE s).mp hs.1) hsl
   obtain ⟨j₀, hj₀, hmin⟩ := exists_least_sigma01 hM φ (.exN (.of_isSigma00 (by simp))) ![s, l]
     ![E] ⟨j, (hφ j).mpr ⟨s', h', (hE s').mpr hs'⟩⟩
   obtain ⟨s₀, h₀, hs₀⟩ := (hφ j₀).mp hj₀
@@ -323,7 +330,7 @@ private theorem IsLeftmost.exists_extendsSeq (hM : M ⊨ RCA0) {T E F : CodedSet
 
 /-- Leftmost nodes of the same length coincide. -/
 private theorem IsLeftmost.eq (hM : M ⊨ RCA0) {T E L : CodedSet M}
-    (hE : ∀ s : N, s ∈ E ↔ Extendible T s) (hL : ∀ s : N, s ∈ L ↔ IsLeftmost E s) :
+    (hE : ∀ s : N, s ∈ E ↔ T.IsExtendable s) (hL : ∀ s : N, s ∈ L ↔ IsLeftmost E s) :
     ∀ l s s' : N, IsLeftmost E s → IsLeftmost E s' → L2.IsSeqCode s l → L2.IsSeqCode s' l →
       s = s' := by
   have hB := (models_RCA0_iff.mp hM).1
@@ -359,7 +366,7 @@ private theorem IsLeftmost.eq (hM : M ⊨ RCA0) {T E L : CodedSet M}
 
 /-- An infinite finitely branching tree has a leftmost node of every length. -/
 private theorem exists_isLeftmost (hM : M ⊨ RCA0) {T E F L : CodedSet M}
-    (hE : ∀ s : N, s ∈ E ↔ Extendible T s)
+    (hE : ∀ s : N, s ∈ E ↔ T.IsExtendable s)
     (hF : ∀ s k : N, L2.pair s k ∈ F ↔
       ∃ t ∈ T, L2.IsSeqPrefix s t ∧ ∃ l : N, L2.IsSeqCode t l ∧ L2.le k l)
     (hL : ∀ s : N, s ∈ L ↔ IsLeftmost E s) (hT : T.IsInfiniteNatTree)
@@ -403,7 +410,7 @@ private theorem exists_pathSet (hA : M ⊨ arithCA) (hB : M ⊨ basicAxioms)
 
 /-- Below the length of a leftmost node `s`, the candidate path agrees with `s`. -/
 private theorem IsLeftmost.pair_mem_iff (hM : M ⊨ RCA0) {T E L f : CodedSet M}
-    (hE : ∀ s : N, s ∈ E ↔ Extendible T s) (hL : ∀ s : N, s ∈ L ↔ IsLeftmost E s)
+    (hE : ∀ s : N, s ∈ E ↔ T.IsExtendable s) (hL : ∀ s : N, s ∈ L ↔ IsLeftmost E s)
     (hf : ∀ i j : N, L2.pair i j ∈ f ↔
       ∃ s ∈ L, L2.IsSeqCode s (L2.add i L2.one) ∧ L2.SeqAt s i j)
     {s k : N} (hs : IsLeftmost E s) (hsk : L2.IsSeqCode s k) {i : N} (hik : L2.lt i k) (j : N) :
@@ -420,32 +427,73 @@ private theorem IsLeftmost.pair_mem_iff (hM : M ⊨ RCA0) {T E L f : CodedSet M}
 
 end ACA0
 
+/-- In every model of `ACA₀`, every coded infinite finitely branching tree has a leftmost coded
+path [S, III.7.2]. After any common prefix its next entry is at most that of any other coded
+path. -/
+theorem exists_leftmost_isNatPath_of_models_ACA0 (hM : M ⊨ ACA0) {T : CodedSet M}
+    (hT : T.IsInfiniteNatTree) (hfb : T.IsFinitelyBranchingTree) :
+    ∃ f : CodedSet M, f.IsNatPath T ∧ ∀ g : CodedSet M, g.IsNatPath T → ∀ n,
+      (∀ i j, L2.lt i n → (L2.pair i j ∈ f ↔ L2.pair i j ∈ g)) →
+      ∀ j j', L2.pair n j ∈ f → L2.pair n j' ∈ g → L2.le j j' := by
+  obtain ⟨hB, -, hA⟩ := models_ACA0_iff.mp hM
+  have hR := models_RCA0_of_models_ACA0 hM
+  have hI0 := models_sigma0kInd_zero_of_models_RCA0 hR
+  obtain ⟨E, hE⟩ := CodedSet.exists_extendableSet hA hB hI0 T
+  obtain ⟨F, hF⟩ := exists_extensionSet hA hB hI0 T
+  obtain ⟨L, hL⟩ := exists_leftmostSet hA hB hI0 E
+  obtain ⟨f, hfdom, hf⟩ := exists_pathSet hA hB hI0 L
+  refine ⟨f, (CodedSet.isNatPath_iff_pair_and_prefixes hB hI0).mpr ⟨hfdom, fun k => ?_⟩, ?_⟩
+  · obtain ⟨s, hs, hsk⟩ := exists_isLeftmost hR hE hF hL hT hfb k
+    exact ⟨s, ((hE s).mp hs.1).mem hT.isNatTree, hsk,
+      fun i j hik => hs.pair_mem_iff hR hE hL hf hsk hik j⟩
+  · intro g hg n heq j j' hj hj'
+    obtain ⟨s, hsL, hsn, hsj⟩ := (hf n j).mp hj
+    have hs := (hL s).mp hsL
+    obtain ⟨u, v, a, _, _, ha, he, hu, hv⟩ := hg.exists_prefix_extends hB n
+    obtain rfl := hg.isNatSeq.eq_of_mem ha hj'
+    obtain ⟨hun, hvn, -⟩ := (L2.extendsSeq_def _ _ _ _).mp he
+    -- The competing path extends the same prefix to an extendable node.
+    have hus : L2.IsSeqPrefix u s := by
+      refine (L2.isSeqPrefix_iff_of_isSeqCode hB hI0 hun hsn).mpr
+        ⟨L2.le_of_lt (L2.lt_add_one hB n), fun i y hi => ?_⟩
+      rw [← hu i y hi, ← heq i y hi]
+      exact hs.pair_mem_iff hR hE hL hf hsn ((L2.lt_add_one_iff hB).mpr (L2.le_of_lt hi)) y
+    exact (L2.not_lt hB hI0).mp fun hlt =>
+      hs.2 n j _ u v hsj hlt hus hun he ((hE v).mpr (hg.isExtendable hB hI0 hvn hv))
+
 /-- König's lemma in `ACA₀`: in every model of `ACA₀`, every coded infinite finitely branching
 tree has a coded path [S, III.7.2]. -/
 theorem exists_isNatPath_of_models_ACA0 (hM : M ⊨ ACA0) {T : CodedSet M}
     (hT : T.IsInfiniteNatTree) (hfb : T.IsFinitelyBranchingTree) :
-    ∃ f : CodedSet M, f.IsNatPath T := by
-  obtain ⟨hB, -, hA⟩ := models_ACA0_iff.mp hM
-  have hR := models_RCA0_of_models_ACA0 hM
-  have hI0 := models_sigma0kInd_zero_of_models_RCA0 hR
-  obtain ⟨E, hE⟩ := exists_extendibleSet hA hB hI0 T
-  obtain ⟨F, hF⟩ := exists_extensionSet hA hB hI0 T
-  obtain ⟨L, hL⟩ := exists_leftmostSet hA hB hI0 E
-  obtain ⟨f, hfdom, hf⟩ := exists_pathSet hA hB hI0 L
-  -- `f` is total and single-valued: `f(i)` is the last entry of the leftmost node of length
-  -- `i + 1`, and the leftmost node of length `k` is in `T` and agrees with `f` below `k`.
-  have hseq : f.IsNatSeq := by
-    refine (CodedSet.isNatSeq_def f).mpr ⟨hfdom, fun i => ?_⟩
-    obtain ⟨s, hs, hsi⟩ := exists_isLeftmost hR hE hF hL hT hfb (L2.add i L2.one)
-    obtain ⟨j, hj, -⟩ := hsi.existsUnique_seqAt hB hI0 (L2.lt_add_one hB i)
-    have h := hs.pair_mem_iff hR hE hL hf hsi (L2.lt_add_one hB i)
-    exact ⟨j, (h j).mpr hj, fun j' hj' => hsi.eq_of_seqAt hB hI0 ((h j').mp hj') hj⟩
-  refine ⟨f, (CodedSet.isNatPath_def f T).mpr ⟨hseq, fun k => ?_⟩⟩
-  obtain ⟨s, hs, hsk⟩ := exists_isLeftmost hR hE hF hL hT hfb k
-  exact ⟨s, ((hE s).mp hs.1).mem hT.isNatTree, hsk,
-    fun i j hik => hs.pair_mem_iff hR hE hL hf hsk hik j⟩
+    ∃ f : CodedSet M, f.IsNatPath T :=
+  (exists_leftmost_isNatPath_of_models_ACA0 hM hT hfb).imp fun _ hf => hf.1
 
 end TauCeti.SecondOrderArithmetic
+
+namespace TauCeti.SecondOrder.CodedSet
+
+open TauCeti.SecondOrderArithmetic
+open scoped FirstOrder TauCeti.SecondOrder
+
+variable {N : Type w} [L2.Structure N] {M : Model N}
+
+/-- In `ACA₀` every infinite binary tree has a leftmost coded path. If another path agrees
+below `n` and takes the left turn at `n`, so does this path. -/
+theorem IsInfiniteBinaryTree.exists_leftmost_isPath (hM : M ⊨ ACA0)
+    {T : CodedSet M} (hT : T.IsInfiniteBinaryTree) :
+    ∃ f : CodedSet M, f.IsPath T ∧ ∀ g : CodedSet M, g.IsNatPath T → ∀ n,
+      (∀ i j, L2.lt i n → (L2.pair i j ∈ f ↔ L2.pair i j ∈ g)) →
+      L2.pair n L2.zero ∈ g → L2.pair n L2.zero ∈ f := by
+  have hB := (models_ACA0_iff.mp hM).1
+  have hI0 := models_sigma0kInd_zero_of_models_RCA0 (models_RCA0_of_models_ACA0 hM)
+  obtain ⟨f, hf, hmin⟩ := exists_leftmost_isNatPath_of_models_ACA0 hM hT.isInfiniteNatTree
+    (hT.isBinaryTree.isFinitelyBranchingTree hB hI0)
+  refine ⟨f, hf.isPath hB hI0 hT.isBinaryTree, fun g hg n heq hg0 => ?_⟩
+  obtain ⟨j, hj, -⟩ := ((isNatSeq_def f).mp hf.isNatSeq).2 n
+  obtain rfl := L2.le_antisymm hB hI0 (hmin g hg n heq j L2.zero hj hg0) (L2.zero_le hB hI0 j)
+  exact hj
+
+end TauCeti.SecondOrder.CodedSet
 
 namespace TauCeti.SecondOrder.Model
 
@@ -457,11 +505,8 @@ variable {N : Type w} [L2.Structure N] {M : Model N}
 /-- Every model of `ACA₀` satisfies weak König's lemma, the binary case of
 `TauCeti.SecondOrderArithmetic.exists_isNatPath_of_models_ACA0` [S, I.10.2; DM, 5.6.14(1)]. -/
 theorem modelsWKL_of_models_ACA0 (hM : M ⊨ ACA0) : M.ModelsWKL := fun T hT => by
-  have hB := (models_ACA0_iff.mp hM).1
-  have hI0 := models_sigma0kInd_zero_of_models_RCA0 (models_RCA0_of_models_ACA0 hM)
-  obtain ⟨f, hf⟩ := exists_isNatPath_of_models_ACA0 hM hT.isInfiniteNatTree
-    (hT.isBinaryTree.isFinitelyBranchingTree hB hI0)
-  exact ⟨f, hf.isPath hB hI0 hT.isBinaryTree⟩
+  obtain ⟨f, hf, -⟩ := hT.exists_leftmost_isPath hM
+  exact ⟨f, hf⟩
 
 end TauCeti.SecondOrder.Model
 

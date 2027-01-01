@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.OrbitImage.ModularCharacter
+public import TauCeti.MeasureTheory.Group.Orbit.ModularCharacter
 import TauCeti.Dynamics.Ergodic.Action.Recurrence
 import TauCeti.Topology.Algebra.GroupAction.Covering
 import TauCeti.Topology.Algebra.GroupAction.Transitive
