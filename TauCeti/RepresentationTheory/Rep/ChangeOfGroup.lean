@@ -370,51 +370,6 @@ theorem resMap_comp {M N P : Rep.{uV} k H} (φ : G →* H) (u : M ⟶ N) (v : N 
     Rep.resMap φ (u ≫ v) = Rep.resMap φ u ≫ Rep.resMap φ v :=
   (Rep.resFunctor φ).map_comp u v
 
-/-- Evaluate a composite whose first morphism is restricted along a monoid homomorphism. -/
-theorem resMap_comp_hom_apply (M : Rep.{uV} k H) {N : Rep.{uV} k H} {P : Rep.{uV} k G}
-    (φ : G →* H) (u : M ⟶ N) (v : Rep.res φ N ⟶ P) (x : M.V) :
-    (Rep.resMap φ u ≫ v).hom x = v.hom (u.hom x) :=
-  (Rep.comp_apply (Rep.resMap φ u) v x).trans
-    (congrArg (fun y : N.V ↦ v.hom y) (Rep.resMap_hom_apply φ u x))
-
-section Restricted
-
-variable (M : Rep.{uV} k H) (N : Rep.{uV} k G)
-  (r : G →* H) (L : M.V →ₗ[k] N.V)
-  {src : H → M.V → M.V} {tgt : G → N.V → N.V}
-  (hs : ∀ g x, M.ρ g x = src g x) (ht : ∀ g x, N.ρ g x = tgt g x)
-  (he : ∀ g x, L (src (r g) x) = tgt g (L x))
-
-/-- Construct a morphism from a restricted representation using pointwise action formulas. -/
-noncomputable def homFromRes (hs : ∀ g x, M.ρ g x = src g x)
-    (ht : ∀ g x, N.ρ g x = tgt g x) (he : ∀ g x, L (src (r g) x) = tgt g (L x)) :
-    Rep.res r M ⟶ N :=
-  Rep.ofHom ⟨L, fun g ↦ LinearMap.ext fun x ↦ by
-    refine (congrArg L (LinearMap.congr_fun (Rep.coe_res_obj_ρ' r M g) x)).trans ?_
-    exact (congrArg L (hs (r g) x)).trans ((he g x).trans (ht g (L x)).symm)⟩
-
-/-- The morphism from the restricted representation acts by the given linear map. -/
-@[simp] theorem homFromRes_apply (x : M.V) :
-    -- The restricted action is written as a composite, as in Rep.resMap_hom_apply. Otherwise simp
-    -- does not match the coercion.
-    @DFunLike.coe (Representation.IntertwiningMap (M.ρ.comp r) N.ρ) _ _ _
-      (homFromRes M N r L hs ht he).hom x = L x := by
-  -- Rep.hom_ofHom removes the outer wrapper. The constructor stores L definitionally.
-  unfold homFromRes
-  rw [Rep.hom_ofHom]
-  rfl
-
-end Restricted
-
-/-- Compare a restricted composite with a single morphism using their values at a vector. -/
-theorem resMap_comp_hom_apply_eq (M : Rep.{uV} k H) {N : Rep.{uV} k H}
-    {P : Rep.{uV} k G} (r : G →* H) (f : M ⟶ N) (g : Rep.res r N ⟶ P)
-    (h : Rep.res r M ⟶ P)
-    (x : M.V) {y : N.V} {z w : P.V} (hf : f.hom x = y) (hg : g.hom y = z)
-    (hh : h.hom x = w) (e : z = w) : (Rep.resMap r f ≫ g).hom x = h.hom x :=
-  (M.resMap_comp_hom_apply r f g x).trans
-    ((congrArg g.hom hf).trans (hg.trans (e.trans hh.symm)))
-
 /-- `Rep.resMap` carries `eqToHom` to `eqToHom` on restricted representations. -/
 @[simp]
 theorem resMap_eqToHom {M N : Rep.{uV} k H} (φ : G →* H) (h : M = N) :
