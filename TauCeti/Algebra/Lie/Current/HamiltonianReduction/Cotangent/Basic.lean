@@ -47,9 +47,12 @@ current `X` is `+∇ X`, and the gauge transformation labelled by `x` acts by `-
 function on the opers and `X` is the gradient current at the oper of an extension of `u` which is
 invariant on the level set, the image of `du` is the class of `-X`, not of `X`.
 
-Only the anchor is treated here, at one oper with coefficients in `K` at a time. The image of the
-bracket of two continuous differentials in the algebroid fibre is computed in
-`TauCeti.Algebra.Lie.Current.HamiltonianReduction.Cotangent.Bracket`.
+The map and the comparison of the anchors are stated at one oper with coefficients in `K` at a time.
+The image of the bracket of two continuous differentials in the algebroid fibre is computed in
+`TauCeti.Algebra.Lie.Current.HamiltonianReduction.Cotangent.Bracket`. This file also contains the
+lemmas on gradient currents and on representatives which are used there: the derivatives of gradient
+currents along a slice, for any slice and over any commutative ring, and the currents `x` for which
+`∇ x` has values in `ker (ad e)` or in `𝔟`, at any connection with `A - f` of nonnegative weight.
 
 **Proof.** That the map is surjective with this kernel is the duality
 `IsSl2Triple.algebroidFiberEquiv`. For the anchor, extend functions `u` and `v` on the opers to
@@ -78,6 +81,11 @@ follows by continuity.
 * `TauCeti.CurrentAlgebra.exists_neg_adConnection_eq_sum_tmul_and_cotangentToAlgebroidFiber_eq_mk`:
   every image is the class of a current `x` such that `-∇ x` is tangent to the space of normal
   forms. It is unique by `TauCeti.CurrentAlgebra.eq_of_cotangentToAlgebroidFiber_eq_mk`.
+* `TauCeti.CurrentAlgebra.exists_forall_residueProductPairing_eq_sum`: for currents `x` with `∇ x`
+  in `ker (ad e)((t))`, the residue pairing with a fixed current only depends on the pairings
+  `κ(x, p j)`, through residue pairings with fixed Laurent series.
+* `TauCeti.CurrentAlgebra.gradientCurrent_sub_mem_baseChange_layer_two`: the gradient current of an
+  invariant function is determined modulo `𝔫((t))` by its pairings with the `p j`.
 * `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_d_restrictSlice`: the image of `du` is the class
   of `-X`, where `X` is the gradient current of an invariant extension of `u`.
 * `TauCeti.CurrentAlgebra.eval_drinfeldSokolovOperPoisson`: the Drinfeld–Sokolov bracket at an oper
@@ -374,9 +382,9 @@ private theorem residueProductPairing_adConnection_congr_right {x y y' : current
 
 include hκ t in
 /-- Let `d + A dt` be a connection such that `A - f` has nonnegative weight, with the adjoint
-connection `∇ x = x' + [A, x]`. The residue pairing of a current `z` with the currents `x` for which
-`∇ x` has values in the centralizer of `e` is a combination of the pairings `κ(x, p j)`. The form
-`κ` need not be symmetric or nondegenerate. -/
+connection `∇ x = x' + [A, x]`. For every current `z` there is a tuple `u` of Laurent series such
+that `Res κ(x, z) dt = ∑ j, Res (κ(x, p j) u j) dt` for all currents `x` for which `∇ x` has values
+in the centralizer of `e`. The form `κ` need not be symmetric or nondegenerate. -/
 theorem exists_forall_residueProductPairing_eq_sum {A : currentAlgebra K 𝔤}
     (hA : A - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange K⸨X⸩)
     (z : currentAlgebra K 𝔤) :

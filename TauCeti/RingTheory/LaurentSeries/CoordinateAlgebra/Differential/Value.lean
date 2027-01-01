@@ -42,6 +42,8 @@ gradient `∇f(q)` (`TauCeti.LaurentCoordinateAlgebra.gradient`).
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.apply_eq_sum_residueProductPairing`: a
   continuous functional over the evaluation at `q` whose values on the `dq_(i,j)` are the
   coefficients of a tuple `u` of Laurent series is the residue pairing of the value at `q` with `u`.
+  `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.eval_apply_eq_sum_residueProductPairing`
+  is the case of the value at `q` of a continuous linear map to the functions.
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.valueAt_surjective`: for finitely many
   Laurent series over `k`, every cotangent vector at `q` is the value of a continuous differential.
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.valueAt_add_C_mul`: the value at a
@@ -206,6 +208,24 @@ theorem apply_eq_sum_residueProductPairing [Fintype ι] [TopologicalSpace R] [T2
     rw [show ⇑ψ = _ from funext hψ]
     exact continuous_finsetSum _ fun i _ ↦ continuous_residueProductPairing_valueAt hq i (u i)
   · rw [hu, hψ, sum_residueProductPairing_valueAt_d_coord]
+
+/-- Let `ψ` be a continuous linear map from the continuous differentials to the functions, and let
+`u` be a tuple of Laurent series whose coefficients are the values of `ψ (dq_(i,j))` at `q`. Then
+the value of `ψ ξ` at `q` is `∑ i, Res(ξ(q)_i u_i dX)`. -/
+theorem eval_apply_eq_sum_residueProductPairing [Fintype ι]
+    {ψ : CompletedDifferential ι k →ₗ[LaurentCoordinateAlgebra ι k] LaurentCoordinateAlgebra ι k}
+    (hψ : Continuous ψ) {u : ι → R⸨X⸩}
+    (hu : ∀ i j, eval q hq (ψ (d ι k (coord i j))) = (u i).coeff j)
+    (ξ : CompletedDifferential ι k) :
+    eval q hq (ψ ξ) = ∑ i, LaurentSeries.residueProductPairing R (valueAt q hq ξ i) (u i) := by
+  -- with the discrete topology on `R`, which is Hausdorff, evaluation at `q` is continuous
+  let : TopologicalSpace R := ⊥
+  have : DiscreteTopology R := ⟨rfl⟩
+  let φ := (eval (k := k) q hq : LaurentCoordinateAlgebra ι k →+* R).toSemilinearMap.comp ψ
+  have hφ (ζ) : φ ζ = eval q hq (ψ ζ) := by simp [φ]
+  rw [← hφ]
+  exact apply_eq_sum_residueProductPairing hq
+    (((continuous_eval hq).comp hψ).congr fun ζ ↦ (hφ ζ).symm) (fun i j ↦ (hφ _).trans (hu i j)) ξ
 
 /-- **The differential with constant coefficients** `∑ v_(i,-1-j) dq_(i,j)` of a finite tuple `v` of
 Laurent series over `k`. Its value at every tuple `q` is `v`

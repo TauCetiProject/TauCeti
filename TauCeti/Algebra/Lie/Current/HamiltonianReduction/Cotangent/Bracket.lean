@@ -31,11 +31,12 @@ where the derivatives take into account that the sections vary with the oper. Th
 the one of the gauge action: the vector field of the constant label `x` is the infinitesimal *left*
 gauge action, and `x ↦ -∇ x` reverses the sign of the bracket of currents. The main theorem
 `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_completedKoszulBracket` says that the image of
-`[ξ, η]` is this class if `x` and `y` represent the images of `ξ` and `η`. The derivatives `∂_r y`
-and `∂_s x` are first-order variations of the representatives, along which they still represent `η`
-and `ξ`. The result does not depend on their choice. The Lie–Rinehart algebra of sections over the
-functions on the opers is not constructed here, and no comparison is made with the one of a single
-torsor in `TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Algebroid.Basic`.
+`[ξ, η]` is this class if `x` and `y` represent the images of `ξ` and `η`. In place of the
+derivatives `∂_r y` and `∂_s x` it has currents which satisfy the first-order expansions, along `r`
+and `s`, of the conditions that `y` and `x` represent `η` and `ξ`. The result does not depend on
+their choice. The Lie–Rinehart algebra of sections over the functions on the opers is not
+constructed here, and no comparison is made with the one of a single torsor in
+`TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Algebroid.Basic`.
 
 The formula is proved at the opers with coefficients in `K`. A function on the opers is determined
 by its values there (`TauCeti.LaurentCoordinateAlgebra.ext_of_forall_eval_eq`), and hence so is a
@@ -276,15 +277,17 @@ theorem valueAt_completedKoszulBracket_drinfeldSokolovOperPoisson
 
 /-- **The image of the bracket in the algebroid fibre.** Let `x` and `y` be currents whose classes
 are the images of `ξ` and `η` at the oper with coordinates `q`, and which are tangent to the space
-of normal forms, `-∇ x = ∑ j, r j ⊗ p j` and `-∇ y = ∑ j, s j ⊗ p j`. Let `y₁` be a
-first-order variation of `y` along `r`: to first order in `ε`, the class of `y + ε y₁` is the image
-of `η` at the oper with coordinates `q + ε r`. Similarly, let `x₁` be a first-order variation of `x`
-along `s`. Then the image of `[ξ, η]` is the class of `-[x, y] + y₁ - x₁`, the value expected for
-the bracket of the sections `x` and `y` of the isomonodromy algebroid.
+of normal forms, `-∇ x = ∑ j, r j ⊗ p j` and `-∇ y = ∑ j, s j ⊗ p j`. Let `y₁` be a current such
+that `∇ y₁ + [∑ j, r j ⊗ p j, y]` has values in `𝔟` and `κ(y₁, p j) = -∂_r η(q)_j`, and similarly
+`x₁` for `ξ` and `s`. Then the image of `[ξ, η]` is the class of `-[x, y] + y₁ - x₁`, the value
+expected for the bracket of the sections `x` and `y` of the isomonodromy algebroid.
 
-The two conditions on `y₁` are the coefficients of `ε` in the characterization
-`TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_eq_mk_iff` of the image at `q + ε r`. Such
-currents exist by `IsSl2Triple.exists_add_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq`.
+The two conditions on `y₁` say that `y₁` is a first-order variation of `y` along `r`. They are
+obtained by replacing `q` by `q + ε r` and `y` by `y + ε y₁` in the conditions of
+`TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_eq_mk_iff` and taking the coefficients of `ε`.
+This expansion is formal, since the map to the algebroid fibre is only defined for `q` with
+coefficients in `K`. Such currents exist by
+`IsSl2Triple.exists_add_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq`.
 -/
 theorem cotangentToAlgebroidFiber_completedKoszulBracket
     {ξ η : CompletedDifferential ν K} {x y x₁ y₁ : currentAlgebra K 𝔤} {r s : ν → K⸨X⸩}

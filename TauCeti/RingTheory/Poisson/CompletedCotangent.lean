@@ -188,19 +188,9 @@ theorem eval_completedSharp_eq_sum_residueProductPairing [Fintype ι] {R : Type*
     (hu : ∀ i j, eval q hq (ρ (coord i j) f) = (u i).coeff j) (ξ : Ω) :
     eval q hq (ρ.completedSharp hρ ξ f) =
       ∑ i, LaurentSeries.residueProductPairing R (valueAt q hq ξ i) (u i) := by
-  -- With the discrete topology on `R`, which is Hausdorff, evaluation at `q` is continuous.
-  let : TopologicalSpace R := ⊥
-  have : DiscreteTopology R := ⟨rfl⟩
-  let φ : Ω →ₛₗ[(eval (k := k) q hq : 𝒜 →+* R)] R :=
-    (eval (k := k) q hq : 𝒜 →+* R).toSemilinearMap.comp
-      ((FunLike.evalLinearMap 𝒜 (Derivation k 𝒜 𝒜) f).comp (ρ.completedSharp hρ))
-  have hφ (η) : φ η = eval q hq (ρ.completedSharp hρ η f) := by simp [φ]
-  rw [← hφ]
-  refine CompletedDifferential.apply_eq_sum_residueProductPairing hq ?_ (fun i j ↦ ?_) ξ
-  · simp only [funext hφ]
-    exact (LaurentCoordinateAlgebra.continuous_eval hq).comp
-      ((ρ.continuous_completedSharp_uncurry hρ).comp (.prodMk_left f))
-  · rw [hφ, completedSharp_d, hu]
+  rw [completedSharp_apply]
+  exact eval_apply_eq_sum_residueProductPairing hq (continuous_sharpAt ρ hρ f)
+    (fun i j ↦ by rw [sharpAt_d_coord, hu]) ξ
 
 end Sharp
 
@@ -429,24 +419,6 @@ theorem completedKoszulBracket_d_d (f g : 𝒜) :
 section Value
 
 variable {R : Type*} [CommRing R] [Algebra k R] {q : ι → R⸨X⸩} (hq : ∃ N, IsPoleBound q N)
-  (p : ι × ℤ)
-
-/-- The value at `q` of a coefficient of `ψ ξ`, for a continuous linear endomorphism `ψ` of the
-continuous differentials, is the residue pairing of the value of `ξ` with the tuple `u` if this
-holds for the differentials of the coordinates. -/
-private theorem eval_coeff_eq_sum_residueProductPairing [Fintype ι] {ψ : Ω →ₗ[𝒜] Ω}
-    (hψ : Continuous ψ) {u : ι → R⸨X⸩} (hu : ∀ i j, eval q hq (coeff p
-      (ψ (LaurentCoordinateAlgebra.d ι k (coord i j)))) = (u i).coeff j) (ξ : Ω) :
-    eval q hq (coeff p (ψ ξ)) =
-      ∑ i, LaurentSeries.residueProductPairing R (valueAt q hq ξ i) (u i) := by
-  let : TopologicalSpace R := ⊥
-  have : DiscreteTopology R := ⟨rfl⟩
-  let φ := (eval (k := k) q hq : 𝒜 →+* R).toSemilinearMap.comp (coeff p ∘ₗ ψ)
-  have hφ (ζ : Ω) : φ ζ = eval q hq (coeff p (ψ ζ)) := by simp [φ]
-  rw [← hφ]
-  refine apply_eq_sum_residueProductPairing hq ?_ (fun i j ↦ (hφ _).trans (hu i j)) ξ
-  exact ((LaurentCoordinateAlgebra.continuous_eval hq).comp
-    ((continuous_coeff p).comp hψ)).congr fun ζ ↦ (hφ ζ).symm
 
 /-- **A criterion for the value of the bracket at a tuple of Laurent series.** Let `r` and `s` be
 the values at `q` of the Hamiltonian vector fields of `ξ` and `η`. The value of `[ξ, η]` at `q` is
@@ -470,14 +442,20 @@ theorem coeff_valueAt_completedKoszulBracket [Fintype ι] {i : ι} {n : ℤ} {φ
       (valueDeriv q hq s hs ξ i).coeff n := by
   -- the term which is linear in both arguments is the value of the torsion
   have hT : eval q hq (coeff (i, -1 - n) (torsion ρ hρ η ξ)) = φ ξ η := by
+    have hc {ψ : Ω →ₗ[𝒜] Ω} (hψ : Continuous ψ) : Continuous (coeff (i, -1 - n) ∘ₗ ψ) := by
+      rw [LinearMap.coe_comp]
+      exact (continuous_coeff _).comp hψ
     obtain ⟨u, hu⟩ := hφl η
-    rw [hu]
-    refine eval_coeff_eq_sum_residueProductPairing hq _ (continuous_torsion ρ hρ η) (fun l m ↦ ?_) ξ
+    rw [hu, ← LinearMap.comp_apply]
+    refine eval_apply_eq_sum_residueProductPairing hq (hc (continuous_torsion ρ hρ η))
+      (fun l m ↦ ?_) ξ
     obtain ⟨v, hv⟩ := hφr (LaurentCoordinateAlgebra.d ι k (coord l m))
-    rw [torsion_d_coord, ← sum_residueProductPairing_valueAt_d_coord (k := k) hq u, ← hu, hv]
-    refine eval_coeff_eq_sum_residueProductPairing hq _ (continuous_torsionAt ρ hρ _)
+    rw [LinearMap.comp_apply, torsion_d_coord,
+      ← sum_residueProductPairing_valueAt_d_coord (k := k) hq u, ← hu, hv, ← LinearMap.comp_apply]
+    refine eval_apply_eq_sum_residueProductPairing hq (hc (continuous_torsionAt ρ hρ _))
       (fun l' m' ↦ ?_) η
-    rw [torsionAt_d_coord, ← coeff_valueAt, ← hφ, hv, sum_residueProductPairing_valueAt_d_coord]
+    rw [LinearMap.comp_apply, torsionAt_d_coord, ← coeff_valueAt, ← hφ, hv,
+      sum_residueProductPairing_valueAt_d_coord]
   rw [coeff_valueAt, completedKoszulBracket_apply]
   simp only [map_add, map_sub, coeff_nabla, hT, coeff_valueDeriv, hξ, hη]
   ring
