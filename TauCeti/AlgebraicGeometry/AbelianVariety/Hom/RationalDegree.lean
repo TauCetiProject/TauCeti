@@ -8,12 +8,13 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
 import Mathlib.Algebra.Module.LocalizedModule.Int
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.LineBundle
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsion
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Equivariant
 import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Ample
 import TauCeti.LinearAlgebra.Multilinear.QuadraticMap
@@ -37,7 +38,9 @@ scales by `deg [n]` under multiplication by an integer `n`, is unchanged by nega
 extension of the ground field, and is multiplicative on composites `A ⟶ B ⟶ C` with
 `dim B ≤ dim A`. On the rational endomorphism algebra `End⁰(A)` it is a
 multiplicative map `AbelianVariety.End.degRat A : End⁰(A) →* ℚ` whose nonzero values are exactly
-its values on units: an element of `End⁰(A)` is a unit if and only if its degree is nonzero.
+its values on units: an element of `End⁰(A)` is a unit if and only if its degree is nonzero. The
+degree is preserved by the isomorphism `End⁰(A) ≃ End⁰(B)` induced by an isogeny `A ⟶ B`
+(`IsIsogeny.degRat_end0AlgEquiv`).
 
 ## The degree is a homogeneous polynomial function
 
@@ -375,6 +378,17 @@ theorem degRat_baseChange (x : End0 A) (L : Type u) [Field L] [Algebra K L] :
   obtain ⟨q, rfl⟩ := (CoefficientHom.endEquiv ℚ A).surjective x
   rw [← CoefficientHom.endEquiv_baseChange, degRat_apply, degRat_apply,
     LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply, CoefficientHom.degRat_baseChange]
+
+/-- The isomorphism `End⁰(A) ≃ End⁰(B)` induced by an isogeny `A ⟶ B` preserves the degree. -/
+@[simp]
+theorem _root_.TauCeti.AlgebraicGeometry.AbelianVariety.IsIsogeny.degRat_end0AlgEquiv {f : A ⟶ B}
+    (hf : IsIsogeny f) (x : End0 A) : degRat B (hf.end0AlgEquiv x) = degRat A x := by
+  have h := congr(CoefficientHom.degRat
+    $(CoefficientHom.intertwines_iff.mp (hf.intertwines_iff_end0AlgEquiv_eq (α := x).mpr rfl)))
+  rw [CoefficientHom.degRat_comp _ _ le_rfl, CoefficientHom.degRat_comp _ _ hf.dim_eq.ge,
+    CoefficientHom.degRat_ofHom, mul_comm] at h
+  rw [degRat_apply, degRat_apply]
+  exact (mul_left_cancel₀ (Nat.cast_ne_zero.mpr (deg_pos hf).ne') h).symm
 
 /-- **The degree is a homogeneous polynomial function on `End⁰(A)`.** If `A` has dimension `g`, then
 for every finite family `e` in the rational endomorphism algebra of `A` there is a homogeneous
