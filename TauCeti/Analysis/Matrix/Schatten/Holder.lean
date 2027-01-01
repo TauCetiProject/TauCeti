@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.Schatten
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Matrix
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.TracePairing
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.EuclideanLin.Mul
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Holder
 
 /-!
@@ -42,11 +43,6 @@ namespace TauCeti.SchattenMatrix
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] {p q : ℝ≥0∞} [Fact (1 ≤ p)]
   [Fact (1 ≤ q)]
-
-/-- The composition of the operators of two matrices is the operator of the product matrix. -/
-private theorem toEuclideanCLM_comp_toEuclideanCLM (x y : Matrix n n 𝕜) :
-    toEuclideanCLM (𝕜 := 𝕜) x ∘L toEuclideanCLM (𝕜 := 𝕜) y = toEuclideanCLM (𝕜 := 𝕜) (x * y) := by
-  rw [map_mul, ContinuousLinearMap.mul_def]
 
 /-- **Hölder's inequality for the Schatten norms of matrices**: `‖x y‖_r ≤ ‖x‖_p ‖y‖_q` for
 `1 / r = 1 / p + 1 / q`. -/

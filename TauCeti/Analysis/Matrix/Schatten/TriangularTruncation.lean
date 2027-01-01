@@ -103,9 +103,10 @@ private theorem norm_truncation_double_le (hpq : q = 2 * p) {C : ℝ} (hC : 0 �
       ‖ofMatrix 𝕜 n p (truncation r c A)‖ ≤ C * ‖ofMatrix 𝕜 n p A‖)
     (r c : n → α) (A : Matrix n n 𝕜) :
     ‖ofMatrix 𝕜 n q (truncation r c A)‖ ≤ (1 + 2 * C) * ‖ofMatrix 𝕜 n q A‖ := by
-  have : q.HolderTriple q p := ⟨by
-    rw [hpq, ENNReal.mul_inv (by simp) (by simp), ← two_mul, ← mul_assoc,
-      ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]⟩
+  have : q.HolderTriple q p := by
+    have h2 : q / 2 = p := by
+      rw [hpq, mul_comm, ENNReal.mul_div_cancel_right two_ne_zero ENNReal.ofNat_ne_top]
+    exact h2 ▸ ENNReal.HolderTriple.div_two q
   set B := truncation r c A
   have h₁ : ‖ofMatrix 𝕜 n p (A * Bᴴ)‖ ≤ ‖ofMatrix 𝕜 n q A‖ * ‖ofMatrix 𝕜 n q B‖ := by
     simpa using norm_ofMatrix_mul_le q q p A Bᴴ
@@ -184,12 +185,8 @@ theorem norm_ofMatrix_ite_le [p.HolderConjugate q] (hp : 1 < p) (hp' : p ≠ ∞
     ← norm_schattenMatrixOfMatrix_toComplex A]
   rcases le_total 2 p with h | h
   · exact (norm_truncation_le_of_two_le h hp' r c _).trans (by gcongr; exact le_max_left _ _)
-  · have hq : 2 ≤ q := by
-      rw [← ENNReal.HolderConjugate.conjExponent_eq (p := p) (q := q)]
-      exact ENNReal.two_le_conjExponent h
-    have hq' : q ≠ ∞ := by
-      rw [← ENNReal.HolderConjugate.conjExponent_eq (p := p) (q := q)]
-      exact ENNReal.conjExponent_ne_top hp
+  · have hq : 2 ≤ q := ENNReal.HolderConjugate.two_le h
+    have hq' : q ≠ ∞ := ((ENNReal.HolderConjugate.lt_top_iff_one_lt q p).2 hp).ne
     have hq2 : 2 ≤ q.toReal := by simpa using ENNReal.toReal_mono hq' hq
     have hC : 0 ≤ 2 * q.toReal - 1 := by linarith
     refine le_trans (norm_ofMatrix_le_of_forall_norm_trace_mul_le (q := q)

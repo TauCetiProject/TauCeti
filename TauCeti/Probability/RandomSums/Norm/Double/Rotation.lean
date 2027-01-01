@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomSums.Norm.Double
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Probability.RandomSums.Norm.Realification
 import TauCeti.Probability.RandomSums.Norm.Semicontinuity
 
@@ -98,8 +99,8 @@ private theorem doubleNorm_rademacherMeasure_rpow_eq_lintegral (hs0 : s ≠ 0) (
           (Measure.pi fun _ : κ ↦ rademacherMeasure)) := by
   have hm : Continuous fun z : (ι → ℝ) × (κ → ℝ) ↦
       ∑ ij : ι × κ, (z.1 ij.1 * z.2 ij.2) • (α ij.1 * β ij.2) • x ij := by fun_prop
-  rw [doubleNorm_eq_eLpNorm_sum, eLpNorm_eq_eLpNorm' hs0 hs hm.aestronglyMeasurable,
-    ← lintegral_rpow_eNorm_eq_rpow_eLpNorm' (ENNReal.toReal_pos hs0 hs)]
+  rw [doubleNorm_eq_eLpNorm_sum,
+    ← lintegral_rpow_enorm_eq_eLpNorm_rpow hs0 hs hm.aestronglyMeasurable]
   refine lintegral_congr fun z ↦ ?_
   rw [Finset.sum_congr rfl fun ij _ ↦ smul_comm (z.1 ij.1 * z.2 ij.2) (α ij.1 * β ij.2) (x ij)]
 
