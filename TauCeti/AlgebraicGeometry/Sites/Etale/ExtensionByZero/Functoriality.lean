@@ -309,8 +309,8 @@ theorem smallEtaleExtensionByZeroComp_id_left (j : X ⟶ Y) [Etale j]
     smallEtaleMapComp_hom_app_left, smallEtaleMap_map_left, smallEtaleMapId_hom_app_left,
     Etale.id_left]
   -- What is left is a composite of identities, on objects `((smallEtaleMap _).obj V).left`. These
-  -- are `V.left` by `smallEtaleMap_obj_left`, which is not a `dsimp` lemma, so `simp` cannot rewrite
-  -- them in the types of the morphisms and does not match `id_comp`.
+  -- are `V.left` by `smallEtaleMap_obj_left`, which is not a `dsimp` lemma, so `simp` cannot
+  -- rewrite them in the types of the morphisms and does not match `id_comp`.
   exact (Category.id_comp _).trans (Category.id_comp _)
 
 /-- **Right unit law** for extension by zero along `j ≫ 𝟙 Y = j`. -/
@@ -330,8 +330,8 @@ theorem smallEtaleExtensionByZeroComp_id_right (j : X ⟶ Y) [Etale j]
     Category.assoc, Etale.comp_left, smallEtaleMapCongr_inv_app_left,
     smallEtaleMapComp_hom_app_left, smallEtaleMapId_hom_app_left, Etale.id_left]
   -- What is left is a composite of identities, on objects `((smallEtaleMap _).obj V).left`. These
-  -- are `V.left` by `smallEtaleMap_obj_left`, which is not a `dsimp` lemma, so `simp` cannot rewrite
-  -- them in the types of the morphisms and does not match `id_comp`.
+  -- are `V.left` by `smallEtaleMap_obj_left`, which is not a `dsimp` lemma, so `simp` cannot
+  -- rewrite them in the types of the morphisms and does not match `id_comp`.
   exact (Category.id_comp _).trans (Category.id_comp _)
 
 /-- **Associativity** of the composition of extensions by zero: the two identifications
@@ -368,8 +368,8 @@ theorem smallEtaleExtensionByZeroComp_assoc (i : W ⟶ X) (j : X ⟶ Y) (k : Y �
     Etale.comp_left, smallEtaleMapCongr_inv_app_left, smallEtaleMapComp_hom_app_left,
     smallEtaleMap_map_left]
   -- What is left is a composite of identities, on objects `((smallEtaleMap _).obj V).left`. These
-  -- are `V.left` by `smallEtaleMap_obj_left`, which is not a `dsimp` lemma, so `simp` cannot rewrite
-  -- them in the types of the morphisms and does not match `id_comp`.
+  -- are `V.left` by `smallEtaleMap_obj_left`, which is not a `dsimp` lemma, so `simp` cannot
+  -- rewrite them in the types of the morphisms and does not match `id_comp`.
   exact Category.id_comp _
 
 end Coherence
