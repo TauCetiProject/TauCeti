@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Global sections of the spectrum as an algebra
@@ -32,31 +33,61 @@ noncomputable def ΓSpecAlgEquiv
     letI := (Spec (.of A)).algebraOfOver k ⊤
     Γ(Spec (.of A), ⊤) ≃ₐ[k] A := by
   let : Algebra k Γ(Spec (.of A), ⊤) := (Spec (.of A)).algebraOfOver k ⊤
-  let e : A ≃ₐ[k] Γ(Spec (.of A), ⊤) := by
-    have hc (r : k) : (ΓSpecRingEquiv A).symm (algebraMap k A r) =
-        algebraMap k Γ(Spec (.of A), ⊤) r := by
-      rw [ΓSpecRingEquiv_symm_apply]
-      -- Express the structure algebra map by the top section map.
-      change (ΓSpecIso (.of A)).inv (algebraMap k A r) =
-        ((Spec (.of A)).baseRingToStructurePresheaf k).app (op ⊤) r
-      refine (Spec.map_appTop_ΓSpecIso_inv (CommRingCat.ofHom (algebraMap k A)) r).symm.trans ?_
-      have ht : TopologicalSpace.Opens.leTop (⊤ : (Spec (.of A)).Opens) = 𝟙 _ :=
-        Subsingleton.elim _ _
-      simp [h, ht]
-      -- The remaining map is the underlying ring homomorphism on sections.
-      rfl
-    refine { toRingEquiv := (ΓSpecRingEquiv A).symm, map_smul' := fun r x ↦ ?_ }
-    -- Normalize the function projection of the underlying ring equivalence.
-    change (ΓSpecRingEquiv A).symm (r • x) = r • (ΓSpecRingEquiv A).symm x
-    rw [Algebra.smul_def, Algebra.smul_def, map_mul, hc]
-  exact e.symm
+  have hc (r : k) : (ΓSpecRingEquiv A).symm (algebraMap k A r) =
+      algebraMap k Γ(Spec (.of A), ⊤) r := by
+    rw [ΓSpecRingEquiv_symm_apply, algebraMap_eq_baseRingToStructurePresheaf_app,
+      baseRingToStructurePresheaf_app_eq_appLE, h]
+    have htop : (Spec.map (CommRingCat.ofHom (algebraMap k A))).appTop =
+        (Spec.map (CommRingCat.ofHom (algebraMap k A))).appLE ⊤ ⊤ le_top :=
+      (Spec.map (CommRingCat.ofHom (algebraMap k A))).app_eq_appLE
+    rw [← htop]
+    exact (Spec.map_appTop_ΓSpecIso_inv (CommRingCat.ofHom (algebraMap k A)) r).symm
+  exact (AlgEquiv.ofCommutes (ΓSpecRingEquiv A).symm hc).symm
 
-/-- The algebra equivalence on global sections has the usual affine global-sections map
-as its underlying ring homomorphism. -/
+/-- The inverse equivalence over the given structure map evaluates via the affine
+global-sections isomorphism. -/
+@[simp]
+theorem ΓSpecAlgEquiv_symm_apply
+    (h : (Spec (.of A) ↘ Spec (.of k)) = Spec.map (CommRingCat.ofHom (algebraMap k A)))
+    (a : A) :
+    letI := (Spec (.of A)).algebraOfOver k ⊤
+    (ΓSpecAlgEquiv k A h).symm a = (ΓSpecIso (.of A)).inv a :=
+  ΓSpecRingEquiv_symm_apply A a
+
+/-- The equivalence over the given structure map evaluates via the affine
+global-sections isomorphism. -/
+@[simp]
+theorem ΓSpecAlgEquiv_apply
+    (h : (Spec (.of A) ↘ Spec (.of k)) = Spec.map (CommRingCat.ofHom (algebraMap k A)))
+    (x : Γ(Spec (.of A), ⊤)) :
+    letI := (Spec (.of A)).algebraOfOver k ⊤
+    ΓSpecAlgEquiv k A h x = (ΓSpecIso (.of A)).hom x :=
+  ΓSpecRingEquiv_apply A x
+
+/-- The inverse algebra equivalence over the specified structure map has the usual affine
+global-sections map as its underlying ring homomorphism -/
 theorem ΓSpecAlgEquiv_symm_toRingHom
     (h : (Spec (.of A) ↘ Spec (.of k)) = Spec.map (CommRingCat.ofHom (algebraMap k A))) :
     letI := (Spec (.of A)).algebraOfOver k ⊤
     (ΓSpecAlgEquiv k A h).symm.toRingHom = (ΓSpecIso (.of A)).inv.hom :=
-  by ext x; exact ΓSpecRingEquiv_symm_apply A x
+  by
+    ext x
+    exact ΓSpecAlgEquiv_symm_apply k A h x
 
 end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry.IsAffineOpen
+
+/-- The structure map on an affine chart is induced by the base algebra map into its sections. -/
+theorem fromSpec_comp_over_eq_specMap_algebraMap {k : Type u} [CommRing k]
+    {X : Scheme.{u}} [X.Over (Spec (.of k))] {U : X.Opens} (hU : IsAffineOpen U) :
+    letI := X.algebraOfOver k U
+    hU.fromSpec ≫ (X ↘ Spec (.of k)) = Spec.map (CommRingCat.ofHom (algebraMap k Γ(X, U))) := by
+  let := X.algebraOfOver k U
+  rw [(X ↘ Spec (.of k)).fromSpec_toSpec hU]
+  congr 1
+  ext r
+  rw [Scheme.Hom.algebraMap_sections, Scheme.algebraMap_eq_baseRingToStructurePresheaf_app,
+    Scheme.baseRingToStructurePresheaf_app_eq_appLE]
+
+end AlgebraicGeometry.IsAffineOpen

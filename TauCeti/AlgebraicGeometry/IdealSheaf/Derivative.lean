@@ -13,7 +13,6 @@ import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.RingTheory.Derivation.Order.Topology
 import TauCeti.RingTheory.Derivation.SmoothBaseChange
-import TauCeti.AlgebraicGeometry.Scheme.Sections.Tower
 
 /-!
 # Derivative ideals on smooth schemes
@@ -22,8 +21,13 @@ The derivative ideal sheaf is obtained by taking derivative ideals on affine ope
 formation commutes with smooth pullback. Over a characteristic-zero field, the support
 of the appropriate iterate is the cosupport of the marked ideal.
 
-See Bierstone and Milman, *Canonical desingularization in characteristic zero by blowing
-up the maximum strata of a local invariant*, Invent. Math. 128 (1997), Proposition 4.12.
+## References
+
+* E. Bierstone and P. D. Milman, *Canonical desingularization in characteristic zero by
+  blowing up the maximum strata of a local invariant*, Invent. Math. 128 (1997),
+  Proposition 4.12 and Remarks 4.13.
+* J. Kollár, *Lectures on Resolution of Singularities*, Annals of Math. Studies 166,
+  §§3.8–3.9.
 -/
 
 public section
@@ -48,7 +52,10 @@ noncomputable def derivativeIdeal [Smooth (X ↘ Spec (.of k))]
     let : Algebra k Γ(X, U) := X.algebraOfOver k U.val
     let : Algebra k Γ(X, V) := X.algebraOfOver k V
     let : Algebra Γ(X, U) Γ(X, V) := ρ.hom.toAlgebra
-    have : IsScalarTower k Γ(X, U) Γ(X, V) := X.isScalarTower_basicOpen a
+    have : IsScalarTower k Γ(X, U) Γ(X, V) := by
+      simpa +instances only [Scheme.Hom.id_appLE] using
+        Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_appLE k (𝟙 X)
+          U.val (X.basicOpen a) (X.basicOpen_le a)
     have : Algebra.Smooth k Γ(X, U) :=
       smooth_baseRingToStructurePresheaf_app k U.property
     have : IsLocalization.Away a Γ(X, V) := U.property.isLocalization_basicOpen a
@@ -59,14 +66,30 @@ noncomputable def derivativeIdeal [Smooth (X ↘ Spec (.of k))]
 
 /-- On an affine open the derivative ideal sheaf gives the ordinary derivative ideal
 of the ideal of sections. -/
+@[simp]
 theorem ideal_derivativeIdeal [Smooth (X ↘ Spec (.of k))]
     (I : X.IdealSheafData) (U : X.affineOpens) :
     letI := X.algebraOfOver k U.val
     (I.derivativeIdeal k).ideal U = (I.ideal U).derivativeIdeal k :=
   (rfl)
 
+/-- An ideal sheaf on a smooth scheme is contained in its derivative ideal sheaf. -/
+theorem le_derivativeIdeal [Smooth (X ↘ Spec (.of k))] (I : X.IdealSheafData) :
+    I ≤ I.derivativeIdeal k := by
+  intro U
+  let := X.algebraOfOver k U.val
+  exact Ideal.le_derivativeIdeal k (I.ideal U)
+
+/-- Formation of the derivative ideal sheaf on a smooth scheme is monotone. -/
+theorem derivativeIdeal_mono [Smooth (X ↘ Spec (.of k))] :
+    Monotone (derivativeIdeal k (X := X)) := by
+  intro I J h U
+  let := X.algebraOfOver k U.val
+  exact Ideal.derivativeIdeal_mono (k := k) (h U)
+
 /-- Taking a fixed number of derivative ideals is computed on each affine open by the
 same iteration on its ideal of sections. -/
+@[simp]
 theorem ideal_iterate_derivativeIdeal [Smooth (X ↘ Spec (.of k))]
     (I : X.IdealSheafData) (U : X.affineOpens) (n : ℕ) :
     letI := X.algebraOfOver k U.val
@@ -135,6 +158,7 @@ theorem iterate_derivativeIdeal_comap (I : X.IdealSheafData) (g : Y ⟶ X)
 
 /-- On a smooth scheme over a characteristic-zero field the derivative ideal drops the
 stalk order by one, with truncated subtraction. -/
+@[simp]
 theorem stalkOrder_derivativeIdeal {K : Type u} [Field K] [CharZero K]
     [X.Over (Spec (.of K))] [Smooth (X ↘ Spec (.of K))] (I : X.IdealSheafData) (x : X) :
     (I.derivativeIdeal K).stalkOrder x = I.stalkOrder x - 1 := by
@@ -146,21 +170,32 @@ theorem stalkOrder_derivativeIdeal {K : Type u} [Field K] [CharZero K]
   rw [stalkOrder_eq_orderAt _ U x hxU, stalkOrder_eq_orderAt _ U x hxU, ideal_derivativeIdeal]
   exact Ideal.orderAt_derivativeIdeal K _ (U.property.primeIdealOf ⟨x, hxU⟩)
 
+/-- On a smooth scheme over a characteristic-zero field, taking n derivative ideals
+subtracts n from the stalk order, with truncated subtraction. -/
+@[simp]
+theorem stalkOrder_iterate_derivativeIdeal {K : Type u} [Field K] [CharZero K]
+    [X.Over (Spec (.of K))] [Smooth (X ↘ Spec (.of K))]
+    (I : X.IdealSheafData) (x : X) (n : ℕ) :
+    ((derivativeIdeal K)^[n] I).stalkOrder x = I.stalkOrder x - n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [iterate_succ_apply', stalkOrder_derivativeIdeal, ih, Nat.cast_succ, tsub_add_eq_tsub_tsub]
+
 /-- The cosupport at positive mark is the support of the derivative ideal iterated one
 fewer time than the mark. -/
 theorem cosupport_succ_eq_support_iterate_derivativeIdeal {K : Type u} [Field K] [CharZero K]
     [X.Over (Spec (.of K))] [Smooth (X ↘ Spec (.of K))] (I : X.IdealSheafData) (n : ℕ) :
     I.cosupport (n + 1) = ((derivativeIdeal K)^[n] I).support := by
   ext x
-  have hx : x ∈ ⨆ U : X.affineOpens, U.val := by rw [iSup_affineOpens_eq_top]; trivial
-  obtain ⟨U, hxU⟩ := TopologicalSpace.Opens.mem_iSup.mp hx
-  let : Algebra K Γ(X, U) := X.algebraOfOver K U.val
-  have : Algebra.Smooth K Γ(X, U) := smooth_baseRingToStructurePresheaf_app K U.property
-  have : IsRegularRing Γ(X, U) := TauCeti.IsRegularRing.of_smooth (R := K)
   rw [← cosupport_one, mem_cosupport_iff, mem_cosupport_iff, Nat.cast_one,
-    stalkOrder_eq_orderAt _ U x hxU, stalkOrder_eq_orderAt _ U x hxU,
-    ideal_iterate_derivativeIdeal, Ideal.one_le_orderAt_iff]
-  exact Ideal.natCast_add_one_le_orderAt_iff_iterate_derivativeIdeal_le K _ _ n
+    stalkOrder_iterate_derivativeIdeal]
+  cases h : I.stalkOrder x with
+  | top => simp
+  | coe d =>
+    rw [← ENat.natCast_sub]
+    norm_cast
+    omega
 
 /-- The iterated derivative ideal is the unit ideal exactly when the stalk order is
 everywhere at most the number of derivatives. -/

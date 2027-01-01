@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.RingTheory.Unramified.LocalStructure
-public import TauCeti.RingTheory.Derivation.Order.Contact
+public import TauCeti.RingTheory.Derivation.Order.Basic
 import TauCeti.RingTheory.Kaehler.FormallySmooth
 import TauCeti.RingTheory.Kaehler.Polynomial
 import TauCeti.RingTheory.Smooth.Regular

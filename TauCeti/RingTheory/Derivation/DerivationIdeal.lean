@@ -266,8 +266,9 @@ theorem map_derivativeIdeal (e : A ≃ₐ[k] B) (I : Ideal A) :
   refine le_antisymm (e.map_derivativeIdeal_le I) fun y hy ↦ ?_
   have h := e.symm.map_derivativeIdeal_le (I.map e.toRingHom)
     (Ideal.mem_map_of_mem e.symm.toRingHom hy)
-  have he : e.symm.toRingHom.comp e.toRingHom = RingHom.id A := by ext x; exact e.symm_apply_apply x
-  rw [Ideal.map_map, he, Ideal.map_id] at h
+  have hmap : (I.map e.toRingHom).map e.symm.toRingHom = I :=
+    Ideal.map_of_equiv e.toRingEquiv
+  rw [hmap] at h
   simpa using Ideal.mem_map_of_mem e.toRingHom h
 
 /-- Taking any iterate of the derivative ideal commutes with transport along an algebra

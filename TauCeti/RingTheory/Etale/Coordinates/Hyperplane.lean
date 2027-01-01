@@ -27,7 +27,7 @@ variable {k : Type u} {σ : Type v} {A : Type (max u v)} [CommRing k] [CommRing 
 
 /-- Setting the distinguished variable of an étale coordinate chart to zero gives an étale
 chart in the remaining variables. -/
-theorem exists_etale_quotient_span_C_X (φ : MvPolynomial σ (Polynomial k) →ₐ[k] A)
+theorem exists_etale_quotient_span_C_X {φ : MvPolynomial σ (Polynomial k) →ₐ[k] A}
     (hφ : φ.toRingHom.Etale) :
     ∃ ψ : MvPolynomial σ k →ₐ[k] A ⧸ Ideal.span {φ (MvPolynomial.C Polynomial.X)},
       ψ.toRingHom.Etale ∧
@@ -38,12 +38,10 @@ theorem exists_etale_quotient_span_C_X (φ : MvPolynomial σ (Polynomial k) →�
     (MvPolynomial.optionEquivLeft k σ).symm.trans (MvPolynomial.optionEquivRight k σ)
   let f := φ.comp e.toAlgHom
   have heX : e Polynomial.X = MvPolynomial.C Polynomial.X := by
-    have he₀ : (MvPolynomial.optionEquivLeft k σ).symm Polynomial.X =
-        MvPolynomial.X none := by
-      apply (MvPolynomial.optionEquivLeft k σ).injective
-      rw [AlgEquiv.apply_symm_apply, MvPolynomial.optionEquivLeft_X_none]
-    exact (congrArg (MvPolynomial.optionEquivRight k σ) he₀).trans
-      (MvPolynomial.optionEquivRight_X_none k σ)
+    -- Unfold the composite equivalence on the distinguished variable.
+    change MvPolynomial.optionEquivRight k σ ((MvPolynomial.optionEquivLeft k σ).symm _) = _
+    rw [← MvPolynomial.optionEquivLeft_X_none k σ, AlgEquiv.symm_apply_apply,
+      MvPolynomial.optionEquivRight_X_none]
   have hf : f.toRingHom.Etale := by
     -- Expose the ring map of the composite chart to use stability of étaleness.
     change (φ.toRingHom.comp e.toRingHom).Etale
@@ -76,12 +74,10 @@ theorem exists_etale_quotient_span_C_X (φ : MvPolynomial σ (Polynomial k) →�
   refine ⟨ψ, stableUnderComposition _ _ (RingHom.etale_algebraMap.mpr inferInstance)
     (of_bijective q.bijective), fun i ↦ ?_⟩
   have heXi : e (Polynomial.C (MvPolynomial.X i)) = MvPolynomial.X i := by
-    have hh : (MvPolynomial.optionEquivLeft k σ).symm (Polynomial.C (MvPolynomial.X i)) =
-        MvPolynomial.X (some i) := by
-      apply (MvPolynomial.optionEquivLeft k σ).injective
-      rw [AlgEquiv.apply_symm_apply, MvPolynomial.optionEquivLeft_X_some]
-    exact (congrArg (MvPolynomial.optionEquivRight k σ) hh).trans
-      (MvPolynomial.optionEquivRight_X_some k σ i)
+    -- Unfold the same equivalence on a coefficient-ring variable.
+    change MvPolynomial.optionEquivRight k σ ((MvPolynomial.optionEquivLeft k σ).symm _) = _
+    rw [← MvPolynomial.optionEquivLeft_X_some k σ i, AlgEquiv.symm_apply_apply,
+      MvPolynomial.optionEquivRight_X_some]
   -- The scalar tower sends each variable to its image under the chart, then the quotient.
   change q (Ideal.Quotient.mk _ (f (Polynomial.C (MvPolynomial.X i)))) = _
   rw [Ideal.quotientEquivAlgOfEq_mk]

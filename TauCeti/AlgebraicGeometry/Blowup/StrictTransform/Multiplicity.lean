@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Ideal.AssociatedGraded
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 import TauCeti.AlgebraicGeometry.Blowup.AffineCharts
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+import TauCeti.AlgebraicGeometry.Blowup.Locality
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
@@ -177,37 +177,6 @@ theorem comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isRegularLocalRing (I D :
     (hI.symm ▸ hf) (hI.symm ▸ hf')
 
 end Affine
-
-omit [IsLocallyNoetherian X] in
-/-- Two ideals on a blowup agree if they agree over every local spectrum centered in the
-center and agree on the complement of the exceptional divisor. -/
-theorem eq_of_comap_blowupMap_fromSpecStalk_of_comap_exceptionalCompl
-    (I : X.IdealSheafData) {D F : I.blowup.IdealSheafData}
-    (hlocal : ∀ p ∈ I.support, D.comap (I.blowupMap (X.fromSpecStalk p)) =
-      F.comap (I.blowupMap (X.fromSpecStalk p)))
-    (hoff : let W : I.blowup.Opens := (I.comap I.blowupToBase).support.compl
-      D.comap W.ι = F.comap W.ι) : D = F := by
-  have h (R : Type u) [CommRing R] [IsLocalRing R] (q : Spec (.of R) ⟶ I.blowup) :
-      D.comap q = F.comap q := by
-    let π := I.blowupToBase
-    let p := (q ≫ π) (closedPoint R)
-    by_cases hp : p ∈ I.support
-    · obtain ⟨φ, hφ⟩ := Scheme.exists_eq_SpecMap_comp_fromSpecStalk (q ≫ π)
-        (rfl : (q ≫ π) (closedPoint R) = p)
-      let sq := I.isPullback_blowupMap_of_flat (X.fromSpecStalk p)
-      rw [← sq.lift_snd (Spec.map φ) q hφ.symm, comap_comp, comap_comp, hlocal p hp]
-    · let W : I.blowup.Opens := (I.comap π).support.compl
-      have hw : (closedPoint R : Spec (.of R)) ∈ q ⁻¹ᵁ W := by
-        dsimp only [W]
-        rw [compl_support_comap, ← Scheme.Hom.comp_preimage]
-        exact (Scheme.Hom.mem_preimage (q ≫ π) (x := (closedPoint R : Spec (.of R)))).mpr hp
-      have hrange : Set.range q ⊆ Set.range W.ι := by
-        rw [Scheme.Opens.range_ι]
-        rintro _ ⟨z, rfl⟩
-        exact (IsLocalRing.specializes_closedPoint z).mem_open (q ⁻¹ᵁ W).isOpen hw
-      rw [← IsOpenImmersion.lift_fac W.ι q hrange, comap_comp, comap_comp, hoff]
-  exact le_antisymm (le_of_comap_Spec_isLocalRing fun R _ _ q ↦ (h R q).le)
-    (le_of_comap_Spec_isLocalRing fun R _ _ q ↦ (h R q).ge)
 
 private theorem comap_blowupToBase_eq_pow_mul_ker_blowupMap_on_localSpectrum
     (I : X.IdealSheafData) (p : X) [IsRegularLocalRing (X.presheaf.stalk p)]

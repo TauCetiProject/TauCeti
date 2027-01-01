@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Scheme
-public import Mathlib.AlgebraicGeometry.Over
-public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 
 /-!
 # Scalar towers of rings of sections
@@ -47,29 +45,3 @@ theorem isScalarTower_appLE {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) {W 
     ← CommRingCat.comp_apply, appLE_comp_appLE]
 
 end AlgebraicGeometry.Scheme.Hom
-
-namespace AlgebraicGeometry.Scheme
-
-open Opposite
-
-/-- Restriction to a basic open is compatible with the base algebra structures on sections. -/
-theorem isScalarTower_basicOpen {k : Type u} [CommRing k] {X : Scheme.{u}}
-    [X.Over (Spec (.of k))] {U : X.Opens} (a : Γ(X, U)) :
-    let V := X.basicOpen a
-    letI := X.algebraOfOver k U
-    letI := X.algebraOfOver k V
-    letI := (X.presheaf.map (homOfLE (X.basicOpen_le a)).op).hom.toAlgebra
-    IsScalarTower k Γ(X, U) Γ(X, V) := by
-  let V := X.basicOpen a
-  let ρ := X.presheaf.map (homOfLE (X.basicOpen_le a)).op
-  let : Algebra k Γ(X, U) := X.algebraOfOver k U
-  let : Algebra k Γ(X, V) := X.algebraOfOver k V
-  let : Algebra Γ(X, U) Γ(X, V) := ρ.hom.toAlgebra
-  refine .of_algebraMap_eq fun r ↦ ?_
-  have h := (X.baseRingToStructurePresheaf k).naturality (homOfLE (X.basicOpen_le a)).op
-  -- Express the algebra maps by the components of the structure presheaf morphism.
-  change ((X.baseRingToStructurePresheaf k).app (op V)) r =
-    ρ (((X.baseRingToStructurePresheaf k).app (op U)) r)
-  simpa [Functor.const_obj_map, ρ, V] using congrArg (fun f ↦ f r) h
-
-end AlgebraicGeometry.Scheme

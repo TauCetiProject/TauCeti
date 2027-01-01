@@ -17,8 +17,6 @@ smooth algebra map commutes with taking derivative ideals.
 
 public section
 
-open Function
-
 namespace Ideal
 
 variable {k A B : Type*} [CommRing k] [CommRing A] [CommRing B]
@@ -38,14 +36,5 @@ theorem map_derivativeIdeal_of_formallySmooth (I : Ideal A) :
   have he : E (algebraMap A B x) = algebraMap A B (D x) := hE x
   rw [mem_comap, ← he]
   exact apply_mem_derivativeIdeal k E (mem_map_of_mem (algebraMap A B) hx)
-
-/-- Taking iterated derivative ideals commutes with a formally smooth extension of scalars
-when the base has projective differentials. -/
-theorem map_iterate_derivativeIdeal_of_formallySmooth (I : Ideal A) (n : ℕ) :
-    ((derivativeIdeal k)^[n] I).map (algebraMap A B) =
-      (derivativeIdeal k)^[n] (I.map (algebraMap A B)) := by
-  exact (show Function.Semiconj (Ideal.map (algebraMap A B))
-    (Ideal.derivativeIdeal k) (Ideal.derivativeIdeal k) from
-    map_derivativeIdeal_of_formallySmooth).iterate_right n I
 
 end Ideal
