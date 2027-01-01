@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.ExteriorStar
+public import TauCeti.LinearAlgebra.ExteriorPower.PlaneStar
 public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Square
 
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 
@@ -37,6 +39,14 @@ exterior operator `L` of `H` (`LinearMap.IsExteriorStar`) turns `h` into the wed
 the two lines when `L` is bijective). Neither Hermitian symmetry nor nondegeneracy of `H` is
 needed, and `σ` is arbitrary.
 
+On the mixed summand, identified with `M ⊗ N`, both structures are tensor products of structures on
+the two planes. The Gram form is `h (m ⊗ n, m' ⊗ n') = H₁ m m' * H₂ n n'`, where `H₁` and `H₂` are
+the restrictions of `H` to `M` and `N`. When `M` and `N` are free of rank two with trivialisations
+`vol₁` and `vol₂` of `⋀²M` and `⋀²N`, and `vol (x ∧ y) = -(vol₁ x * vol₂ y)` for `x ∈ ⋀²M` and
+`y ∈ ⋀²N` (the orientation `vol (e₁ ∧ e₂ ∧ e₃ ∧ e₄) = -1` of Ichino–Prasanna for bases with
+`vol₁ (e₁ ∧ e₂) = vol₂ (e₃ ∧ e₄) = 1`), the exterior operator is `L (m ⊗ n) = L₁ m ⊗ L₂ n`, where
+`L₁` and `L₂` are the plane operators (`LinearMap.planeStar`) of `H₁` and `H₂`.
+
 This is the two-plane decomposition of Ichino–Prasanna, (5.11): for `U = U₁ ⊥ U₂` with
 quaternionic planes `U₁`, `U₂`, the summands `W = U₁ ⊗ U₂` and `W₀ = ⋀²U₁ ⊕ ⋀²U₂` of `⋀²U` are
 stable under the right action of the quaternion algebra, in which `j` acts by `L`.
@@ -61,6 +71,12 @@ stable under the right action of the quaternion algebra, in which `j` acts by `L
 * `LinearMap.IsExteriorStar.apply_map_inl_mem_range_map_inr`,
   `LinearMap.IsExteriorStar.apply_map_inr_mem_range_map_inl`: it maps `⋀²M` into `⋀²N` and
   `⋀²N` into `⋀²M`.
+* `LinearMap.sesqExteriorPower_prodSquareMixedEquiv_tmul`: the Gram form on the mixed summand is
+  the tensor product of the restrictions of `H` to the two factors.
+* `TauCeti.exteriorPower.wedgePairing_prodSquareMixedEquiv_tmul`: the wedge pairing of two mixed
+  wedges is minus the wedge pairing of their `⋀²M` and `⋀²N` parts.
+* `LinearMap.IsExteriorStar.apply_prodSquareMixedEquiv_tmul`: on the mixed summand of two planes,
+  the exterior operator is the tensor product of the two plane operators.
 
 ## References
 
@@ -306,6 +322,16 @@ theorem sesqExteriorPower_eq_zero_of_mem_prodSquareDiag_of_mem_prodSquareMixed
   rw [map_add, LinearMap.add_apply, sesqExteriorPower_map_inl_prodSquareMixedEquiv_eq_zero h₁,
     sesqExteriorPower_map_inr_prodSquareMixedEquiv_eq_zero h₂, add_zero]
 
+omit h₂ in
+/-- **The Gram form on the mixed summand**: if `H (m, 0) (0, n) = 0` for all `m` and `n`, then the
+Gram form of `H` pairs `(m, 0) ∧ (0, n)` with `(m', 0) ∧ (0, n')` to
+`H (m, 0) (m', 0) * H (0, n) (0, n')`. So on the mixed summand, identified with `M ⊗ N`, it is the
+tensor product of the restrictions of `H` to `M` and to `N`. -/
+theorem sesqExteriorPower_prodSquareMixedEquiv_tmul (m m' : M) (n n' : N) :
+    H.sesqExteriorPower 2 (prodSquareMixedEquiv R M N (m ⊗ₜ n))
+        (prodSquareMixedEquiv R M N (m' ⊗ₜ n')) = H (m, 0) (m', 0) * H (0, n) (0, n') := by
+  simp [sesqExteriorPower_ιMulti_ιMulti, Matrix.det_fin_two, h₁]
+
 /-! ### The exterior operator preserves the summands -/
 
 variable [Subsingleton (⋀[R]^3 M)] [Subsingleton (⋀[R]^3 N)] [Module.Free R M] [Module.Free R N]
@@ -357,5 +383,85 @@ theorem IsExteriorStar.apply_map_inr_mem_range_map_inl (hL : IsExteriorStar H vo
     exact sesqExteriorPower_map_inr_prodSquareMixedEquiv_eq_zero h₂ b t
   · rw [isExteriorStar_iff.1 hL]
     exact sesqExteriorPower_map_map_eq_zero (fun n m ↦ h₂ m n) 2 b a
+
+end LinearMap
+
+/-! ### The exterior operator on the mixed summand of two planes -/
+
+namespace TauCeti.exteriorPower
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- **The wedge pairing on the mixed summand**: the wedge pairing of `(m, 0) ∧ (0, n)` with
+`(m', 0) ∧ (0, n')` is minus the wedge pairing of the image of `m ∧ m' ∈ ⋀²M` with the image of
+`n ∧ n' ∈ ⋀²N`. -/
+theorem wedgePairing_prodSquareMixedEquiv_tmul
+    (vol : ⋀[R]^(finrank R (M × N)) (M × N) ≃ₗ[R] R) (hkk : 2 + 2 = finrank R (M × N))
+    (m m' : M) (n n' : N) :
+    wedgePairing vol hkk (prodSquareMixedEquiv R M N (m ⊗ₜ n))
+        (prodSquareMixedEquiv R M N (m' ⊗ₜ n')) =
+      -wedgePairing vol hkk (map 2 (LinearMap.inl R M N) (ιMulti R 2 ![m, m']))
+        (map 2 (LinearMap.inr R M N) (ιMulti R 2 ![n, n'])) := by
+  set x := map 2 (LinearMap.inl R M N) (ιMulti R 2 ![m, m'])
+  set y := map 2 (LinearMap.inr R M N) (ιMulti R 2 ![n, n'])
+  have hz : (x : _root_.ExteriorAlgebra R (M × N)) * y ∈ ⋀[R]^(finrank R (M × N)) (M × N) := by
+    rw [← hkk]
+    exact SetLike.mul_mem_graded x.property y.property
+  rw [wedgePairing_apply_eq_of_coe_mul_eq vol hkk x y ⟨_, hz⟩ rfl,
+    wedgePairing_apply_eq_of_coe_mul_eq vol hkk _ _ (-⟨_, hz⟩), map_neg]
+  have hswap := eq_neg_of_add_eq_zero_left
+    (_root_.ExteriorAlgebra.ι_add_mul_swap (R := R) ((0 : M), n) (m', (0 : N)))
+  simp only [x, y, coe_prodSquareMixedEquiv_tmul, map_apply_ιMulti, coe_ιMulti_two,
+    NegMemClass.coe_neg, Matrix.comp_vec2, LinearMap.inl_apply, LinearMap.inr_apply]
+  rw [mul_assoc, ← mul_assoc (_root_.ExteriorAlgebra.ι R ((0 : M), n)), hswap, neg_mul, mul_neg]
+  simp only [mul_assoc]
+
+end TauCeti.exteriorPower
+
+namespace LinearMap
+
+open TauCeti.exteriorPower
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {σ : R →+* R}
+
+/-- **The exterior operator on the mixed summand is the tensor product of the plane operators**:
+let `M` and `N` be free of rank two and orthogonal for `H` on `M × N`, let `H₁` and `H₂` be the
+restrictions of `H` to `M` and `N`, and let the trivialisations satisfy
+`vol (x ∧ y) = -(vol₁ x * vol₂ y)` for `x ∈ ⋀²M` and `y ∈ ⋀²N`. Then the exterior operator `L` of
+`H` sends `(m, 0) ∧ (0, n)` to `(L₁ m, 0) ∧ (0, L₂ n)`, where `L₁` and `L₂` are the plane
+operators of `H₁` relative to `vol₁` and of `H₂` relative to `vol₂`. -/
+theorem IsExteriorStar.apply_prodSquareMixedEquiv_tmul [Module.Free R M] [Module.Finite R M]
+    [Module.Free R N] [Module.Finite R N] {H : M × N →ₛₗ[σ] M × N →ₗ[R] R}
+    {vol : ⋀[R]^(finrank R (M × N)) (M × N) ≃ₗ[R] R} {hkk : 2 + 2 = finrank R (M × N)}
+    {L : ⋀[R]^2 (M × N) →ₛₗ[σ] ⋀[R]^2 (M × N)} (hL : IsExteriorStar H vol hkk L)
+    (h₁ : ∀ m n, H (m, 0) (0, n) = 0) (h₂ : ∀ m n, H (0, n) (m, 0) = 0)
+    {H₁ : M →ₛₗ[σ] M →ₗ[R] R} {H₂ : N →ₛₗ[σ] N →ₗ[R] R}
+    (hH₁ : ∀ m m', H (m, 0) (m', 0) = H₁ m m') (hH₂ : ∀ n n', H (0, n) (0, n') = H₂ n n')
+    {vol₁ : ⋀[R]^2 M ≃ₗ[R] R} {vol₂ : ⋀[R]^2 N ≃ₗ[R] R} (hM : finrank R M = 2)
+    (hN : finrank R N = 2)
+    (hvol : ∀ x y, wedgePairing vol hkk (map 2 (LinearMap.inl R M N) x)
+      (map 2 (LinearMap.inr R M N) y) = -(vol₁ x * vol₂ y)) (m : M) (n : N) :
+    L (prodSquareMixedEquiv R M N (m ⊗ₜ n)) =
+      prodSquareMixedEquiv R M N (H₁.planeStar vol₁ hM m ⊗ₜ H₂.planeStar vol₂ hN n) := by
+  have : Subsingleton (⋀[R]^3 M) :=
+    ⟨fun x y ↦ by rw [eq_zero_of_finrank_lt 3 (by omega) x, eq_zero_of_finrank_lt 3 (by omega) y]⟩
+  have : Subsingleton (⋀[R]^3 N) :=
+    ⟨fun x y ↦ by rw [eq_zero_of_finrank_lt 3 (by omega) x, eq_zero_of_finrank_lt 3 (by omega) y]⟩
+  -- Both sides lie in the mixed summand; compare their wedge pairings with `W` and with `W₀`.
+  refine wedgePairing_injective vol hkk (LinearMap.ext fun y ↦ ?_)
+  obtain ⟨w, z, hw, hz, rfl⟩ :=
+    Submodule.codisjoint_iff_exists_add_eq.1 isCompl_prodSquareMixed_prodSquareDiag.codisjoint y
+  rw [map_add, map_add, isExteriorStar_iff.1 hL, isExteriorStar_iff.1 hL,
+    sesqExteriorPower_eq_zero_of_mem_prodSquareMixed_of_mem_prodSquareDiag h₁ h₂
+      (Submodule.coe_mem _) hz,
+    wedgePairing_eq_zero_of_wedge_eq_zero vol hkk
+      (wedge_eq_zero_of_mem_prodSquareMixed_of_mem_prodSquareDiag (Submodule.coe_mem _) hz)]
+  obtain ⟨t, rfl⟩ := mem_prodSquareMixed_iff_exists.1 hw
+  induction t using TensorProduct.inductionOn with
+  | tmul m' n' =>
+    rw [sesqExteriorPower_prodSquareMixedEquiv_tmul h₁, wedgePairing_prodSquareMixedEquiv_tmul,
+      hvol, neg_neg, apply_ιMulti_planeStar, apply_ιMulti_planeStar, hH₁, hH₂]
+  | add s t hs ht => simp_all [map_add]
 
 end LinearMap
