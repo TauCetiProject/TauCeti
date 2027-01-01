@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Lie.Sl2.Principal
 public import TauCeti.Algebra.Lie.SpecialLinear.BaseChange
 public import TauCeti.Algebra.Lie.SpecialLinear.Root.Base
 public import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
 # The principal grading of `sl (Fin (r + 1))`
@@ -22,9 +21,9 @@ file describes the filtration of `L` by the eigenvalues of `ad (2ρ^∨)`, and i
 `B ⊗ L` for a commutative `K`-algebra `B`, in terms of matrices: weight at least `0` means upper
 triangular, and weight at least `2` means strictly upper triangular.
 
-It also shows that there is a principal `sl₂` triple `(2ρ^∨, e, f)` for which `f` has ones on the
-subdiagonal and zeros elsewhere. This is the normalization for which the connections `f + 𝔟` are
-given by unit upper Hessenberg matrices.
+For `r ≥ 1` it also shows that there is a principal `sl₂` triple `(2ρ^∨, e, f)` for which `f` has
+ones on the subdiagonal and zeros elsewhere. This is the normalization for which the connections
+`f + 𝔟` are given by unit upper Hessenberg matrices.
 
 ## Main results
 
@@ -32,6 +31,8 @@ given by unit upper Hessenberg matrices.
 * `TauCeti.mem_ofEigenspaceAd_twoWeylVector_flip_specialLinearPositiveBase_layer_iff` and
   `TauCeti.mem_baseChange_ofEigenspaceAd_twoWeylVector_flip_specialLinearPositiveBase_layer_iff`:
   the filtration in terms of matrix entries.
+* `TauCeti.isUnitUpperHessenberg_iff_sub_mem_layer_zero`: the unit upper Hessenberg matrices are the
+  elements of `f + B ⊗ 𝔟`, for a unit upper Hessenberg matrix `f` over `K`.
 * `IsSl2Triple.coe_f_apply_of_ne_succ`: in every triple `(2ρ^∨, e, f)`, the nonzero entries of `f`
   are on the subdiagonal.
 * `TauCeti.exists_isSl2Triple_twoWeylVector_flip_isUnitUpperHessenberg`: the principal triple with
@@ -160,6 +161,25 @@ theorem mem_baseChange_ofEigenspaceAd_twoWeylVector_flip_layer_zero_iff_isUpperT
       (baseChangeEquiv K B (Fin (r + 1)) u).val.IsUpperTriangular := by
   rw [mem_baseChange_ofEigenspaceAd_twoWeylVector_flip_specialLinearPositiveBase_layer_iff]
   exact forall₂_congr fun i j ↦ imp_congr_left (by rw [id, id, Fin.lt_def]; omega)
+
+/-- Let `f` be a unit upper Hessenberg matrix over `K`. The matrix over `B` of `a` is unit upper
+Hessenberg exactly when `a - f` has nonnegative weight for `ad (2ρ^∨)`. -/
+theorem isUnitUpperHessenberg_iff_sub_mem_layer_zero {f : sl (Fin (r + 1)) K}
+    (hf : f.val.IsUnitUpperHessenberg) {B : Type*} [CommRing B] [Algebra K B]
+    {a : B ⊗[K] sl (Fin (r + 1)) K} :
+    (baseChangeEquiv K B (Fin (r + 1)) a).val.IsUnitUpperHessenberg ↔
+      a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K ((twoWeylVector
+        (rootSystem (specialLinearDiagonalCartan r K)).flip (specialLinearPositiveBase r K).flip :
+          specialLinearDiagonalCartan r K) : sl (Fin (r + 1)) K)).layer 0).baseChange B := by
+  have hf' : (baseChangeEquiv K B (Fin (r + 1)) (1 ⊗ₜ f)).val.IsUnitUpperHessenberg := by
+    rw [coe_baseChangeEquiv_tmul, one_smul]
+    exact hf.map (map_zero _) (map_one _)
+  rw [mem_baseChange_ofEigenspaceAd_twoWeylVector_flip_layer_zero_iff_isUpperTriangular]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [map_sub, AddSubgroupClass.coe_sub]
+    exact h.isUpperTriangular_sub hf'
+  · rw [← add_sub_cancel (1 ⊗ₜ f) a, map_add, AddMemClass.coe_add]
+    exact hf'.add_isUpperTriangular h
 
 /-- For a commutative `K`-algebra `B`, the elements of `B ⊗ sl (Fin (r + 1)) K` of weight at least
 `2` for `ad (2ρ^∨)` are those with a strictly upper triangular matrix over `B`. -/

@@ -148,6 +148,7 @@ def scalarOperatorEquiv :
 
 /-- The value of the image of `u` at the coordinates `q` of an oper, over any commutative
 `K`-algebra, is the value of `u` at the coefficients of the scalar operator of the oper. -/
+@[simp]
 theorem eval_scalarOperatorEquiv (q : ν → S⸨X⸩) (u : LaurentCoordinateAlgebra (Fin m) K) :
     eval q (exists_isPoleBound q) (scalarOperatorEquiv t hf p u) =
       eval (t.slScalarOperatorEquiv hf (relativeLaurentSeriesDerivation K S) p q)
@@ -156,6 +157,7 @@ theorem eval_scalarOperatorEquiv (q : ν → S⸨X⸩) (u : LaurentCoordinateAlg
 
 /-- The value of the inverse image of `u` at the tuple `l` is the value of `u` at the coordinates of
 the oper whose scalar operator has the coefficients `l`. -/
+@[simp]
 theorem eval_scalarOperatorEquiv_symm (l : Fin m → S⸨X⸩) (u : LaurentCoordinateAlgebra ν K) :
     eval l (exists_isPoleBound l) ((scalarOperatorEquiv t hf p).symm u) =
       eval ((t.slScalarOperatorEquiv hf (relativeLaurentSeriesDerivation K S) p).symm l)
@@ -194,6 +196,7 @@ theorem continuous_kupershmidtWilsonHom : Continuous (kupershmidtWilsonHom a hκ
 /-- **The values of the Kupershmidt–Wilson homomorphism**: the value of the image of `u` at
 `d + A dt`, over any commutative `K`-algebra, is the value of `u` at the coefficients of the product
 `(∂ + u₀) (∂ + u₁) ⋯ (∂ + uₘ)` for the diagonal entries of `A`. -/
+@[simp]
 theorem evalConnection_kupershmidtWilsonHom (A : S⸨X⸩ ⊗[K] specialLinearDiagonalCartan m K)
     (u : LaurentCoordinateAlgebra (Fin m) K) :
     evalConnection a κ A (kupershmidtWilsonHom a hκb u) =

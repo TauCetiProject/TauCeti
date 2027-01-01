@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Oper.Miura.Basic
+public import TauCeti.Algebra.Lie.SpecialLinear.Cartan.BaseChange
 public import TauCeti.Algebra.Lie.SpecialLinear.Root.PrincipalGrading
 public import TauCeti.RingTheory.Derivation.ScalarOperator.Factorization
+import TauCeti.Algebra.Lie.Derivation.Gauge.SpecialLinear
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.Matrix.Exponential.UpperTriangular
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
-import TauCeti.RingTheory.Nilpotent.Log
 
 /-!
 # Scalar operators of opers for `sl_n` and the Kupershmidt–Wilson factorization
@@ -41,15 +43,12 @@ compares it with the Drinfeld–Sokolov normal form.
 ## Main definitions
 
 * `Derivation.slScalarOperator`: the scalar operator of a connection for `sl (Fin (m + 1))`.
-* `TauCeti.slDiagonalEntries`: the diagonal entries of an element of `B ⊗ H`.
 * `Derivation.slFactorCoeff`: the coefficients of `(X + u₀) (X + u₁) ⋯ (X + uₘ)`.
 * `IsSl2Triple.slScalarOperatorEquiv`: the bijection between the Drinfeld–Sokolov coordinates and
   the coefficients of the scalar operator.
 
 ## Main results
 
-* `Derivation.coe_baseChangeEquiv_expGauge`: the exponential gauge transformations of
-  `B ⊗ sl n K` in terms of matrices.
 * `Derivation.slScalarOperator_eq_iff_exists_expGauge_eq`: the scalar operator classifies gauge
   equivalence classes.
 * `IsSl2Triple.slScalarOperator_normalForm`, `IsSl2Triple.slScalarOperator_eq_iff_normalForm_eq` and
@@ -120,32 +119,10 @@ theorem map_slScalarOperator (g : B →ₐ[R] B') (hg : ∀ b, δ' (g b) = g (δ
 
 end Ring
 
-section Field
+section RatAlgebra
 
-variable {K B : Type*} [Field K] [CharZero K] [CommRing B] [Algebra K B] (δ : Derivation K B B)
-  {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- **Gauge transformations in matrices.** If the matrix of `x ∈ B ⊗ sl n K` is nilpotent, the
-matrix of the gauge transform of `δ + a` by the exponential of `x` is the gauge transform of the
-matrix of `a` by the exponential of the matrix of `x`. -/
-theorem coe_baseChangeEquiv_expGauge [Algebra ℚ B] {x : B ⊗[K] sl n K}
-    (hx : IsNilpotent (baseChangeEquiv K B n x).val) (a : B ⊗[K] sl n K) :
-    (baseChangeEquiv K B n ((Lie.Derivation.ofDerivation _ δ).expGauge x a)).val =
-      δ.matrixGauge (nilpotentExpUnit hx) (baseChangeEquiv K B n a).val := by
-  let g : B ⊗[K] sl n K →ₗ⁅K⁆ Matrix n n B :=
-    (sl n B).incl.restrictScalars K |>.comp
-      ((baseChangeEquiv K B n).toLieHom.restrictScalars K)
-  have hg (y : B ⊗[K] sl n K) : g y = (baseChangeEquiv K B n y).val := by simp [g]
-  have hinj : Function.Injective g := fun y z h ↦
-    (baseChangeEquiv K B n).injective (Subtype.ext (by rwa [hg, hg] at h))
-  have hgx : IsNilpotent (ad K (Matrix n n B) (g x)) :=
-    ad_nilpotent_of_nilpotent ((hg x).symm ▸ hx)
-  have hD : δ.matrixLieDerivation n (g x) = g (Lie.Derivation.ofDerivation _ δ x) := by
-    rw [hg, hg, coe_baseChangeEquiv_ofDerivation, matrixLieDerivation_apply]
-  rw [δ.matrixGauge_nilpotentExpUnit hx, ← hg, ← hg, ← hg]
-  exact g.map_expGauge hD (g.isNilpotent_ad_of_injective hinj hgx) hgx a
-
-variable {m : ℕ} {a a' x : B ⊗[K] sl (Fin (m + 1)) K}
+variable {K B : Type*} [CommRing K] [Algebra ℚ K] [CommRing B] [Algebra K B]
+  (δ : Derivation K B B) {m : ℕ} {a a' x : B ⊗[K] sl (Fin (m + 1)) K}
 
 /-- **Gauge invariance of the scalar operator**: if the matrix of `a` is unit upper Hessenberg and
 the matrix of `x` is strictly upper triangular, then the gauge transformation by the exponential of
@@ -156,12 +133,11 @@ theorem slScalarOperator_expGauge
     δ.slScalarOperator ((Lie.Derivation.ofDerivation _ δ).expGauge x a) =
       δ.slScalarOperator a := by
   let _ : Algebra ℚ B := .compHom B (algebraMap ℚ K)
-  have hdiag (i) : (baseChangeEquiv K B (Fin (m + 1)) x).val i i = 0 := hx le_rfl
-  have hnil := isNilpotent_of_isUpperTriangular_of_diag_eq_zero hx.blockTriangular hdiag
-  rw [δ.slScalarOperator_def, δ.coe_baseChangeEquiv_expGauge hnil, δ.slScalarOperator_def,
-    δ.scalarOperator_matrixGauge _ ha]
+  rw [δ.slScalarOperator_def,
+    δ.coe_baseChangeEquiv_expGauge (isNilpotent_of_apply_eq_zero_of_le hx),
+    δ.slScalarOperator_def, δ.scalarOperator_matrixGauge _ ha]
   rw [UpperUnitriangularGroup.mem_iff, coe_nilpotentExpUnit]
-  exact IsUpperTriangular.isUpperUnitriangular_exp hx.blockTriangular hdiag
+  exact IsUpperTriangular.isUpperUnitriangular_exp hx.blockTriangular fun _ ↦ hx le_rfl
 
 /-- **The scalar operator classifies gauge equivalence classes.** Let the matrices of `a` and `a'`
 be unit upper Hessenberg. The connections `δ + a` and `δ + a'` have the same scalar operator exactly
@@ -177,81 +153,25 @@ theorem slScalarOperator_eq_iff_exists_expGauge_eq
   let _ : Algebra ℚ B := .compHom B (algebraMap ℚ K)
   obtain ⟨g, ⟨hg, hga⟩, -⟩ := δ.existsUnique_matrixGauge_eq ha ha' h
   rw [UpperUnitriangularGroup.mem_iff] at hg
-  have hg1 : IsNilpotent (g.val - 1) := isNilpotent_of_isUpperTriangular_of_diag_eq_zero
-    hg.isUpperTriangular_sub_one hg.sub_one_apply_diag
   -- The logarithm of `g` is strictly upper triangular, so it has trace zero.
-  let X : sl (Fin (m + 1)) B := ⟨IsNilpotent.log g.val, by
-    simp [mem_sl_iff, trace, hg.log_apply_diag]⟩
+  have hlog : (IsNilpotent.log g.val).StrictBlockTriangular id :=
+    strictBlockTriangular_iff_blockTriangular_and_eq_zero.2
+      ⟨hg.isUpperTriangular.isUpperTriangular_log, fun i j hij ↦ by
+        rw [id, id] at hij
+        rw [hij, hg.log_apply_diag]⟩
+  let X : sl (Fin (m + 1)) B := ⟨IsNilpotent.log g.val, mem_sl_iff.2 hlog.trace_eq_zero⟩
   have hX : (baseChangeEquiv K B _ ((baseChangeEquiv K B _).symm X)).val =
       IsNilpotent.log g.val := by rw [LieEquiv.apply_symm_apply]
-  refine ⟨(baseChangeEquiv K B _).symm X, fun i j hij ↦ ?_,
+  refine ⟨(baseChangeEquiv K B _).symm X, hX ▸ hlog,
     (baseChangeEquiv K B (Fin (m + 1))).injective (Subtype.ext ?_)⟩
-  · rw [hX]
-    rcases hij.lt_or_eq with hij | hij
-    · exact hg.isUpperTriangular.isUpperTriangular_log hij
-    · rw [id, id] at hij
-      rw [hij, hg.log_apply_diag]
-  · refine (δ.coe_baseChangeEquiv_expGauge (hX ▸ IsNilpotent.isNilpotent_log hg1) a).trans ?_
-    simp only [hX, g.nilpotentExpUnit_log hg1]
-    exact hga
+  refine (δ.coe_baseChangeEquiv_expGauge
+    (hX ▸ IsNilpotent.isNilpotent_log hg.isNilpotent_sub_one) a).trans ?_
+  simp only [hX, g.nilpotentExpUnit_log hg.isNilpotent_sub_one]
+  exact hga
 
-end Field
+end RatAlgebra
 
-end Derivation
-
-/-! ### The diagonal entries of a connection for the Cartan subalgebra -/
-
-namespace TauCeti
-
-section DiagonalEntries
-
-variable {R B : Type*} [CommRing R] [CommRing B] [Algebra R B] {m : ℕ}
-
-variable (R B m) in
-/-- **The diagonal entries** `u₀, …, uₘ ∈ B` of an element `u` of `B ⊗ H`, where `H` is the algebra
-of diagonal matrices in `sl (Fin (m + 1)) R`. -/
-noncomputable def slDiagonalEntries :
-    B ⊗[R] specialLinearDiagonalCartan m R →ₗ[B] Fin (m + 1) → B :=
-  LinearMap.pi fun i ↦ entryLinearMap B B i i ∘ₗ (sl (Fin (m + 1)) B).incl.toLinearMap ∘ₗ
-    (baseChangeEquiv R B (Fin (m + 1))).toLieHom.toLinearMap ∘ₗ
-      (specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B
-
-/-- The matrix of `u ∈ B ⊗ H` is the diagonal matrix of its diagonal entries. -/
-theorem coe_baseChangeEquiv_baseChange_incl (u : B ⊗[R] specialLinearDiagonalCartan m R) :
-    (baseChangeEquiv R B (Fin (m + 1))
-      ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u)).val =
-      diagonal (slDiagonalEntries R B m u) := by
-  have hu : (baseChangeEquiv R B (Fin (m + 1))
-      ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u)).val.IsDiag := by
-    induction u with
-    | add u v hu hv =>
-      rw [map_add, map_add, AddMemClass.coe_add]
-      exact hu.add hv
-    | tmul b x =>
-      intro i j hij
-      simp [(mem_specialLinearDiagonalCartan_iff m R _).1 x.property hij]
-  exact hu.diagonal_diag.symm
-
-/-- The diagonal entries of `b ⊗ x` are the products `b xᵢᵢ`. -/
-@[simp]
-theorem slDiagonalEntries_tmul (b : B) (x : specialLinearDiagonalCartan m R) (i : Fin (m + 1)) :
-    slDiagonalEntries R B m (b ⊗ₜ x) i = b * algebraMap R B (x.val.val i i) := by
-  simp [slDiagonalEntries]
-
-/-- The diagonal entries are natural in the coefficient algebra. -/
-theorem slDiagonalEntries_map {B' : Type*} [CommRing B'] [Algebra R B'] (g : B →ₐ[R] B')
-    (u : B ⊗[R] specialLinearDiagonalCartan m R) (i : Fin (m + 1)) :
-    slDiagonalEntries R B' m (ExtendScalars.map g LieHom.id u) i =
-      g (slDiagonalEntries R B m u i) := by
-  induction u with
-  | add u v hu hv => simp only [map_add, Pi.add_apply, hu, hv]
-  | tmul b x => simp
-
-end DiagonalEntries
-
-end TauCeti
-
-namespace Derivation
+/-! ### The product of operators of order one -/
 
 variable {R B : Type*} [CommRing R] [CommRing B] [Algebra R B] (δ : Derivation R B B) {m : ℕ}
 
@@ -290,22 +210,6 @@ variable {m : ℕ} {K : Type*} [Field K] [CharZero K] {e f : sl (Fin (m + 1)) K}
   {B : Type*} [CommRing B] [Algebra K B] (δ : Derivation K B B) {a a' : B ⊗[K] sl (Fin (m + 1)) K}
 
 include hf
-
-/-- The matrix of `a` is unit upper Hessenberg exactly when `a - f` has nonnegative weight. -/
-theorem _root_.TauCeti.isUnitUpperHessenberg_iff_sub_mem_layer_zero :
-    (baseChangeEquiv K B (Fin (m + 1)) a).val.IsUnitUpperHessenberg ↔
-      a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K ((twoWeylVector
-        (rootSystem (specialLinearDiagonalCartan m K)).flip (specialLinearPositiveBase m K).flip :
-          specialLinearDiagonalCartan m K) : sl (Fin (m + 1)) K)).layer 0).baseChange B := by
-  have hf' : (baseChangeEquiv K B (Fin (m + 1)) (1 ⊗ₜ f)).val.IsUnitUpperHessenberg := by
-    rw [coe_baseChangeEquiv_tmul, one_smul]
-    exact hf.map (map_zero _) (map_one _)
-  rw [mem_baseChange_ofEigenspaceAd_twoWeylVector_flip_layer_zero_iff_isUpperTriangular]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [map_sub, AddSubgroupClass.coe_sub]
-    exact h.isUpperTriangular_sub hf'
-  · rw [← add_sub_cancel (1 ⊗ₜ f) a, map_add, AddMemClass.coe_add]
-    exact hf'.add_isUpperTriangular h
 
 /-- **The scalar operator of a connection is the scalar operator of its normal form.** If the matrix
 of `a` is not unit upper Hessenberg, this holds because then the normal form of `a` is `a` by
@@ -447,10 +351,8 @@ private theorem bijective_coeff_slScalarOperator : Function.Bijective fun (q : �
       rcases lt_trichotomy k m with hk | rfl | hk
       · exact congrFun h ⟨k, hk⟩
       · simp
-      · rcases (Nat.succ_le_of_lt hk).eq_or_lt with rfl | hk
-        · simp
-        · rw [coeff_eq_zero_of_natDegree_lt ((δ.natDegree_slScalarOperator_le _).trans_lt hk),
-            coeff_eq_zero_of_natDegree_lt ((δ.natDegree_slScalarOperator_le _).trans_lt hk)]
+      · rw [δ.slScalarOperator_def, δ.slScalarOperator_def, δ.coeff_scalarOperator _ hk,
+          δ.coeff_scalarOperator _ hk]
     refine sub_left_injective ((t.bijOn_slScalarOperator hf δ).injOn (hq q) (hq q') ?_)
     simpa only [add_sub_cancel] using h'
   · -- The operator with the prescribed coefficients is that of a companion matrix.
@@ -459,7 +361,7 @@ private theorem bijective_coeff_slScalarOperator : Function.Bijective fun (q : �
     have hL (i : Fin (m + 1)) : coeff L i = (Fin.snoc l 0 : Fin (m + 1) → B) i := by
       have h := δ.coeff_scalarOperator_rowCompanion
         (fun j : Fin (m + 1) ↦ (-1) ^ (j : ℕ) * (Fin.snoc l 0 : Fin (m + 1) → B) j.rev) i.rev
-      rwa [Fin.rev_rev, ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨_, rfl⟩, one_mul] at h
+      rwa [Fin.rev_rev, TauCeti.neg_one_pow_mul_neg_one_pow_mul] at h
     obtain ⟨q, hq, hqL⟩ := (t.bijOn_slScalarOperator hf δ).surjOn
       ⟨δ.natDegree_scalarOperator_le _, δ.coeff_scalarOperator_succ _,
         by simpa only [Fin.val_last, Fin.snoc_last] using hL (Fin.last m)⟩
