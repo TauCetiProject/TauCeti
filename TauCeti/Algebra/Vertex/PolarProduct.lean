@@ -17,6 +17,8 @@ Let `B` be a formal vertex algebra on `W` with an injective endomorphism `h` whi
 all modes and with translation, and let `π : B → A` be a surjective morphism of formal vertex
 algebras whose kernel is `h W`. So `B` is a one-parameter family of vertex algebras with parameter
 `h`, and `A` is its *specialization* at `h = 0` (`TauCeti.FormalVertexAxioms.Hom.IsSpecialization`).
+Assume that the underlying modules of `A` and `B` have unique divisibility (`HasUniqueDiv`), for
+instance that `R` is a `ℚ`-algebra.
 
 If `a` and `b` are central states of `A`, with lifts `u` and `v` to `W`, then the products `u₍ₙ₎ v`
 with `n ≥ 0` map to `a₍ₙ₎ b = 0`, so they are divisible by `h`. The **polar products**
@@ -30,13 +32,14 @@ Poisson algebra*:
 
 * `a₍ₙ₎ᴾ b = 0` for `n` large;
 * `(∂a)₍ₙ₎ᴾ b = -n a₍ₙ₋₁₎ᴾ b` and `∂(a₍ₙ₎ᴾ b) = (∂a)₍ₙ₎ᴾ b + a₍ₙ₎ᴾ (∂b)`;
-* **skew symmetry** `a₍ₙ₎ᴾ b = ∑ₛ (-1)^{n+s+1} ∂ˢ (b₍ₙ₊ₛ₎ᴾ a) / s!`;
+* **skew symmetry** `a₍ₙ₎ᴾ b = ∑ₛ (-1)^{n+s+1} ∂ˢ (b₍ₙ₊ₛ₎ᴾ a) / s!`, where `∂ˢ c / s!` stands for
+  the creation coefficient `c₍₋ₛ₋₁₎|0⟩`, which is this quotient over `ℚ`;
 * the **commutator formula**
   `a₍ₘ₎ᴾ (b₍ₙ₎ᴾ c) - b₍ₙ₎ᴾ (a₍ₘ₎ᴾ c) = ∑_{j ≤ m} (m choose j) (a₍ⱼ₎ᴾ b)₍ₘ₊ₙ₋ⱼ₎ᴾ c`;
 * the **Leibniz rule** `a₍ₙ₎ᴾ (b c) = (a₍ₙ₎ᴾ b) c + b (a₍ₙ₎ᴾ c)`.
 
-In terms of the λ-bracket `{a_λ b} = ∑ₙ λⁿ a₍ₙ₎ᴾ b / n!` these are the axioms of a Poisson vertex
-algebra. The products are the vertex algebra form of the Poisson bracket
+Over `ℚ`, in terms of the λ-bracket `{a_λ b} = ∑ₙ λⁿ a₍ₙ₎ᴾ b / n!` these are the axioms of a
+Poisson vertex algebra. The products are the vertex algebra form of the Poisson bracket
 `AlgHom.centerDividedCommutator` on the center of a specialization of associative algebras.
 
 ## Main definitions
