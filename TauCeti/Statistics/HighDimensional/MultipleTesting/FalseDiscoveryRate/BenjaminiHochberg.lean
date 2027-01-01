@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Statistics.HighDimensional.MultipleTesting.Basic
-public import TauCeti.Statistics.HighDimensional.MultipleTesting.StepUp
+public import TauCeti.Statistics.HighDimensional.MultipleTesting.FalseDiscoveryRate.StepUp
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 
 /-!
 # False discovery rate of the Benjamini–Hochberg procedure
@@ -54,54 +54,7 @@ namespace TauCeti
 
 variable {m : ℕ} {α : ℝ}
 
-/-- The Benjamini–Hochberg false discovery proportion as a sum over the null hypotheses and the
-possible values of the step-up count. -/
-private theorem falseDiscoveryProportion_bh_eq_sum (hα : 0 ≤ α) (I₀ : Finset (Fin m))
-    (x : Fin m → ℝ) :
-    falseDiscoveryProportion I₀ (stepUpRejections (fun k ↦ (k : ℝ)) α x) =
-      ∑ i ∈ I₀, ∑ k ∈ range m, {y : Fin m → ℝ | y i ≤ α * (k + 1 : ℕ) / m ∧
-        stepUpCount (fun k ↦ (k : ℝ)) α y = k + 1}.indicator (fun _ ↦ ((k + 1 : ℕ) : ℝ)⁻¹) x := by
-  have hle := stepUpCount_le (fun k ↦ (k : ℝ)) α x
-  rw [falseDiscoveryProportion_def, card_stepUpRejections (β := fun k ↦ (k : ℝ)) Nat.mono_cast hα,
-    inter_comm,
-    ← filter_mem_eq_inter, card_filter, Nat.cast_sum, sum_div]
-  refine sum_congr rfl fun i _ ↦ ?_
-  simp only [Set.indicator_apply, Set.mem_ofPred_eq, mem_stepUpRejections]
-  obtain ⟨K, hK⟩ : ∃ K, stepUpCount (fun k ↦ (k : ℝ)) α x = K := ⟨_, rfl⟩
-  simp only [hK] at hle ⊢
-  rcases K with _ | n
-  · simp
-  · rw [sum_eq_single_of_mem n (mem_range.2 hle) fun k _ hk ↦ by simp [hk.symm]]
-    have h1 : (1 : ℝ) ≤ (n + 1 : ℕ) := by exact_mod_cast Nat.succ_pos n
-    rw [max_eq_left h1]
-    simp only [ne_eq, Nat.succ_ne_zero, not_false_eq_true, true_and, and_true, Nat.cast_ite,
-      Nat.cast_one, Nat.cast_zero, ite_div, one_div, zero_div]
-
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {p : Ω → Fin m → ℝ} {I₀ : Finset (Fin m)}
-
-/-- The Benjamini–Hochberg false discovery rate as a sum of probabilities. -/
-private theorem integral_falseDiscoveryProportion_bh_eq_sum [IsFiniteMeasure μ]
-    (hp : AEMeasurable p μ) (hα : 0 ≤ α) :
-    ∫ ω, falseDiscoveryProportion I₀ (stepUpRejections (fun k ↦ (k : ℝ)) α (p ω)) ∂μ =
-      ∑ i ∈ I₀, ∑ k ∈ range m, ((k + 1 : ℕ) : ℝ)⁻¹ * μ.real {ω | p ω i ≤ α * (k + 1 : ℕ) / m ∧
-        stepUpCount (fun k ↦ (k : ℝ)) α (p ω) = k + 1} := by
-  have hS (i : Fin m) (k : ℕ) : NullMeasurableSet {ω | p ω i ≤ α * (k + 1 : ℕ) / m ∧
-      stepUpCount (fun k ↦ (k : ℝ)) α (p ω) = k + 1} μ :=
-    hp.nullMeasurableSet_preimage ((measurableSet_le (measurable_pi_apply i) measurable_const).inter
-      (measurableSet_eq_fun (measurable_stepUpCount _ α) measurable_const))
-  have hint (i : Fin m) (k : ℕ) : Integrable ({ω | p ω i ≤ α * (k + 1 : ℕ) / m ∧
-      stepUpCount (fun k ↦ (k : ℝ)) α (p ω) = k + 1}.indicator fun _ ↦ ((k + 1 : ℕ) : ℝ)⁻¹) μ :=
-    (integrable_const _).indicator₀ (hS i k)
-  calc _ = ∫ ω, ∑ i ∈ I₀, ∑ k ∈ range m, {ω | p ω i ≤ α * (k + 1 : ℕ) / m ∧
-        stepUpCount (fun k ↦ (k : ℝ)) α (p ω) = k + 1}.indicator
-          (fun _ ↦ ((k + 1 : ℕ) : ℝ)⁻¹) ω ∂μ :=
-      integral_congr_ae (.of_forall fun ω ↦ falseDiscoveryProportion_bh_eq_sum hα I₀ (p ω))
-    _ = _ := by
-      rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun k _ ↦ hint i k]
-      refine sum_congr rfl fun i _ ↦ ?_
-      rw [integral_finsetSum _ fun k _ ↦ hint i k]
-      refine sum_congr rfl fun k _ ↦ ?_
-      rw [integral_indicator₀ (hS i k), setIntegral_const, smul_eq_mul, mul_comm]
 
 /-- **The Benjamini–Hochberg procedure controls the false discovery rate** under weak positive
 regression dependence. If the p-values `p i`, `i ∈ I₀`, of the true null hypotheses are valid and
@@ -112,7 +65,7 @@ theorem bh_fdr_le [IsZeroOrProbabilityMeasure μ] (hp : AEMeasurable p μ) (hα 
     (hvalid : ∀ i ∈ I₀, IsValidPValue μ (fun ω ↦ p ω i)) (hW : IsWPRD μ p I₀) :
     ∫ ω, falseDiscoveryProportion I₀ (stepUpRejections (fun k ↦ (k : ℝ)) α (p ω)) ∂μ ≤
       α * #I₀ / m := by
-  rw [integral_falseDiscoveryProportion_bh_eq_sum hp hα]
+  rw [integral_falseDiscoveryProportion_stepUpRejections_eq_sum Nat.mono_cast hp hα]
   refine (sum_le_card_nsmul I₀ _ (α / m) fun i hi ↦ ?_).trans_eq
     (by rw [nsmul_eq_mul, mul_div_assoc', mul_comm])
   -- `c k` is the threshold and `f k u` the conditional probability of `K ≤ k` given `p i ≤ u`.
@@ -161,38 +114,6 @@ theorem bh_fdr_le [IsZeroOrProbabilityMeasure μ] (hp : AEMeasurable p μ) (hα 
       exact mul_le_of_le_one_right (by positivity) ((htel m).trans (div_le_one_of_le₀
         (measureReal_mono Set.inter_subset_right) measureReal_nonneg))
 
-/-- If `x i` is at most the threshold `α k / m`, then the step-up count is `k` if and only if it is
-`k` after replacing `x i` by `0`. -/
-private theorem stepUpCount_update_zero_eq_iff (hα : 0 ≤ α) {x : Fin m → ℝ} {i : Fin m} {k : ℕ}
-    (hx : x i ≤ α * k / m) : stepUpCount (fun k ↦ (k : ℝ)) α (Function.update x i 0) = k ↔
-      stepUpCount (fun k ↦ (k : ℝ)) α x = k := by
-  -- For `j ≥ k` the numbers of p-values at most `α j / m` agree.
-  have hcard {j : ℕ} (hj : k ≤ j) : #{l | Function.update x i 0 l ≤ α * j / m} =
-      #{l | x l ≤ α * j / m} := by
-    congr 1
-    refine filter_congr fun l _ ↦ ?_
-    rcases eq_or_ne l i with rfl | hl
-    · have h : x l ≤ α * j / m := hx.trans (by gcongr)
-      simp only [Function.update_self, h, iff_true]
-      positivity
-    · rw [Function.update_of_ne hl]
-  have hle : stepUpCount (fun k ↦ (k : ℝ)) α (Function.update x i 0) ≤ k ↔
-      stepUpCount (fun k ↦ (k : ℝ)) α x ≤ k := by
-    simp only [stepUpCount_le_iff]
-    exact forall₂_congr fun j hj ↦ by rw [hcard hj.le]
-  constructor <;> intro h
-  · refine (hle.1 h.le).antisymm (le_stepUpCount _ α x ?_)
-    have h1 := stepUpCount_le_card_filter (fun k ↦ (k : ℝ)) α (Function.update x i 0)
-    rwa [h, hcard le_rfl] at h1
-  · refine (hle.2 h.le).antisymm (le_stepUpCount _ α _ ?_)
-    have h1 := stepUpCount_le_card_filter (fun k ↦ (k : ℝ)) α x
-    rwa [h, ← hcard le_rfl] at h1
-
-/-- If some p-value is at most `0`, then the step-up count is at least `1`. -/
-private theorem one_le_stepUpCount_of_nonpos (hα : 0 ≤ α) {x : Fin m → ℝ} {i : Fin m}
-    (hx : x i ≤ 0) : 1 ≤ stepUpCount (fun k ↦ (k : ℝ)) α x :=
-  le_stepUpCount _ α x (card_pos.2 ⟨i, by simpa using hx.trans (by positivity)⟩)
-
 /-- The contribution of one uniform p-value that is independent of the others to the false discovery
 rate is `α / m`. -/
 private theorem sum_inv_mul_measureReal_bh_eq [IsProbabilityMeasure μ] (hp : AEMeasurable p μ)
@@ -203,16 +124,15 @@ private theorem sum_inv_mul_measureReal_bh_eq [IsProbabilityMeasure μ] (hp : AE
       stepUpCount (fun k ↦ (k : ℝ)) α (p ω) = k + 1} = α / m := by
   have hm : 0 < (m : ℝ) := Nat.cast_pos.2 i.pos
   -- The count with `p i` replaced by `0` is a function `G` of the other p-values.
-  let ext0 : ({j // j ≠ i} → ℝ) → Fin m → ℝ := fun y j ↦ if h : j ≠ i then y ⟨j, h⟩ else 0
-  have hext : Measurable ext0 := Measurable.of_eval fun j ↦ by
-    by_cases h : j = i
-    · simp [ext0, h]
-    · simpa [ext0, h] using measurable_pi_apply (⟨j, h⟩ : {j // j ≠ i})
+  let ext0 : ({j // j ≠ i} → ℝ) → Fin m → ℝ :=
+    fun y ↦ (MeasurableEquiv.piSplitAt i fun _ ↦ ℝ).symm (0, y)
   have hupd (ω : Ω) : ext0 (fun j ↦ p ω j) = Function.update (p ω) i 0 := by
-    ext j
-    by_cases h : j = i <;> simp [ext0, h]
+    simpa only [↓MeasurableEquiv.symm_apply_apply, MeasurableEquiv.piSplitAt_apply] using
+      (MeasurableEquiv.update_piSplitAt_symm (α := fun _ ↦ ℝ) i
+        (MeasurableEquiv.piSplitAt i (fun _ ↦ ℝ) (p ω)) 0).symm
   let G : ({j // j ≠ i} → ℝ) → ℕ := fun y ↦ stepUpCount (fun k ↦ (k : ℝ)) α (ext0 y)
-  have hG : Measurable G := (measurable_stepUpCount _ α).comp hext
+  have hG : Measurable G := (measurable_stepUpCount _ α).comp
+    ((MeasurableEquiv.measurable _).comp measurable_prodMk_left)
   let N : Ω → ℕ := fun ω ↦ G fun j ↦ p ω j
   have hN : AEMeasurable N μ := hG.comp_aemeasurable
     (aemeasurable_pi_iff.2 fun j ↦ aemeasurable_pi_iff.1 hp j)
@@ -220,6 +140,8 @@ private theorem sum_inv_mul_measureReal_bh_eq [IsProbabilityMeasure μ] (hp : AE
       stepUpCount (fun k ↦ (k : ℝ)) α (p ω) = k + 1} = α / m * μ.real (N ⁻¹' {k + 1}) := by
     intro k hk
     have hkm : ((k + 1 : ℕ) : ℝ) ≤ m := Nat.cast_le.2 (mem_range.1 hk)
+    have hc : α * (k + 1 : ℕ) / m ∈ Set.Icc (0 : ℝ) 1 :=
+      ⟨by have := hα.1; positivity, (div_le_one hm).2 (by nlinarith [hα.1, hα.2])⟩
     have hset : {ω | p ω i ≤ α * (k + 1 : ℕ) / m ∧
         stepUpCount (fun k ↦ (k : ℝ)) α (p ω) = k + 1} =
         (fun ω ↦ p ω i) ⁻¹' Set.Iic (α * (k + 1 : ℕ) / m) ∩
@@ -227,11 +149,9 @@ private theorem sum_inv_mul_measureReal_bh_eq [IsProbabilityMeasure μ] (hp : AE
       ext ω
       simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_preimage, Set.mem_Iic,
         Set.mem_singleton_iff, G, hupd]
-      exact and_congr_right fun h ↦ (stepUpCount_update_zero_eq_iff hα.1 h).symm
-    have hc : α * (k + 1 : ℕ) / m ∈ Set.Icc (0 : ℝ) 1 :=
-      ⟨by have := hα.1; positivity, (div_le_one hm).2 (by nlinarith [hα.1, hα.2])⟩
-    have hu : μ.real ((fun ω ↦ p ω i) ⁻¹' Set.Iic (α * (k + 1 : ℕ) / m)) = α * (k + 1 : ℕ) / m :=
-      hunif _ hc
+      exact and_congr_right fun h ↦
+        (stepUpCount_update_eq_iff Nat.mono_cast hα.1 h hc.1).symm
+    have hu : μ.real ((fun ω ↦ p ω i) ⁻¹' Set.Iic _) = _ := hunif _ hc
     rw [hset, measureReal_def, hind.measure_inter_preimage_eq_mul _ _ measurableSet_Iic
       (hG (measurableSet_singleton _)), ENNReal.toReal_mul, ← measureReal_def, ← measureReal_def,
       hu, ← mul_assoc]
@@ -240,7 +160,8 @@ private theorem sum_inv_mul_measureReal_bh_eq [IsProbabilityMeasure μ] (hp : AE
   rw [sum_congr rfl hterm, ← mul_sum]
   -- That count lies between `1` and `m`.
   have hN1 (ω : Ω) : ∃ k ∈ range m, N ω = k + 1 := by
-    have h1 : 1 ≤ N ω := one_le_stepUpCount_of_nonpos hα.1 (i := i) (by simp [ext0])
+    have h1 : 1 ≤ N ω := one_le_stepUpCount_of_le (i := i) (by
+      simp [ext0, div_nonneg hα.1 (Nat.cast_nonneg m)])
     have h2 : N ω ≤ m := stepUpCount_le _ α _
     exact ⟨N ω - 1, mem_range.2 (by omega), by omega⟩
   have huniv : ⋃ k ∈ range m, N ⁻¹' {k + 1} = Set.univ :=
@@ -271,7 +192,7 @@ theorem bh_fdr_eq (hp : AEMeasurable p μ) (hα : α ∈ Set.Icc (0 : ℝ) 1)
       .univ
     rw [Set.preimage_univ, Set.inter_univ] at h3
     exact ⟨by simpa [Set.preimage, h2] using h3.symm⟩
-  rw [integral_falseDiscoveryProportion_bh_eq_sum hp hα.1]
+  rw [integral_falseDiscoveryProportion_stepUpRejections_eq_sum Nat.mono_cast hp hα.1]
   rw [sum_congr rfl fun i hi ↦ sum_inv_mul_measureReal_bh_eq hp hα (hunif i hi) (hind i hi),
     sum_const, nsmul_eq_mul, mul_div_assoc', mul_comm]
 
