@@ -578,7 +578,7 @@ theorem IsNondegenerate.hasMFDerivAt_of_tendsto_mfderiv_comp_add (hω : ω.IsNon
   have hc : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun t ↦ v (0, t)) t :=
     hvt.comp t ((differentiableAt_const 0).prodMk differentiableAt_id).mdifferentiableAt
   have h := Manifold.hasMFDerivAt_curveVelocity hc
-  rwa [Manifold.curveVelocity_eq_mfderiv_snd (f := fun a b ↦ v (a, b)) hvt, ← stdComplexLineImag_eq,
+  rwa [← hvt.mfderiv_stdComplexLineImag_eq_curveVelocity,
     (hω.mfderiv_eq_of_tendsto_mfderiv_comp_add hH hU hu hDU hfloer hfin hs hW hv hdu hJ hJt
       (z := (0, t)) ⟨mem_univ _, ht⟩).2] at h
 

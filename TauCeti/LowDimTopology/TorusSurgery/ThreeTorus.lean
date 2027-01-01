@@ -49,11 +49,15 @@ surgery, and the action on `H₁` has determinant `det A`
 * `TauCeti.torus3Map A`: the continuous additive map `x ↦ A x` of `T³`, for an integer matrix `A`.
 * `TauCeti.torus3Diffeomorph n`: the group homomorphism from `GL₃(ℤ)` to the group of `C^n`
   self-diffeomorphisms of `T³`, sending `A` to `torus3Map A`.
+* `Matrix.GeneralLinearGroup.torus3Homeomorph`: the underlying gluing homeomorphism.
+* `TauCeti.torus3FundamentalGroupMulEquiv`: winding coordinates on the based fundamental group.
 * `TauCeti.torus3FirstHomologyEquiv`: the isomorphism `H₁(T³; ℤ) ≃ₗ[ℤ] ℤ³`.
 
 ## Main results
 
 * `TauCeti.torus3Map_one`, `TauCeti.torus3Map_mul`: `A ↦ torus3Map A` is multiplicative.
+* `Matrix.torus3FundamentalGroupMulEquiv_mapOfEq_torus3Map`: the induced map on winding
+  vectors is multiplication by `A`.
 * `TauCeti.contMDiff_torus3Map`: every map `torus3Map A` is analytic.
 * `TauCeti.torus3FirstHomologyEquiv_singularHomologyMap_torus3Map`: the map of `A` acts on `H₁` by
   `A`.
@@ -124,7 +128,8 @@ theorem torus3EquivPi_torus3Map (A : Matrix (Fin 3) (Fin 3) ℤ)
   torus3EquivPi.apply_symm_apply _
 
 /-- **The coordinates of `torus3Map A`.** The map of `A` sends `(θ, y₁, y₂)` to
-`(A₀₀ θ + A₀₁ y₁ + A₀₂ y₂, A₁₀ θ + A₁₁ y₁ + A₁₂ y₂, A₂₀ θ + A₂₁ y₁ + A₂₂ y₂)`. -/
+`(A₀₀ θ + A₀₁ y₁ + A₀₂ y₂, A₁₀ θ + A₁₁ y₁ + A₁₂ y₂, A₂₀ θ + A₂₁ y₁ + A₂₂ y₂)`.
+On the meridian `(t, 0)`, the first column parametrizes the image, a possibly constant loop. -/
 @[simp]
 theorem torus3Map_apply (A : Matrix (Fin 3) (Fin 3) ℤ)
     (x : UnitAddCircle × (UnitAddCircle × UnitAddCircle)) :
@@ -134,6 +139,11 @@ theorem torus3Map_apply (A : Matrix (Fin 3) (Fin 3) ℤ)
         A 2 0 • x.1 + A 2 1 • x.2.1 + A 2 2 • x.2.2) := by
   rw [← torus3EquivPi.symm_apply_apply (torus3Map A x), torus3EquivPi_torus3Map]
   simp [Fin.sum_univ_three]
+
+/-- The zero matrix collapses the entire three-torus to the origin. -/
+@[simp]
+theorem torus3Map_zero : torus3Map 0 = 0 := by
+  ext x <;> simp
 
 /-- The identity matrix induces the identity of the three-torus. -/
 @[simp]
@@ -203,6 +213,76 @@ theorem coe_torus3Diffeomorph (n : ℕ∞ω) (A : GL (Fin 3) ℤ) :
 theorem coe_torus3Diffeomorph_symm (n : ℕ∞ω) (A : GL (Fin 3) ℤ) :
     ⇑(torus3Diffeomorph n A).symm = torus3Map ↑A⁻¹ :=
   (rfl)
+
+/-- The gluing homeomorphism underlying the analytic diffeomorphism of a unimodular matrix. -/
+def _root_.Matrix.GeneralLinearGroup.torus3Homeomorph (A : GL (Fin 3) ℤ) :
+    (UnitAddCircle × (UnitAddCircle × UnitAddCircle)) ≃ₜ
+      (UnitAddCircle × (UnitAddCircle × UnitAddCircle)) :=
+  (torus3Diffeomorph ω A).toHomeomorph
+
+theorem _root_.Matrix.GeneralLinearGroup.torus3Homeomorph_eq_toHomeomorph (A : GL (Fin 3) ℤ) :
+    A.torus3Homeomorph = (torus3Diffeomorph ω A).toHomeomorph := (rfl)
+
+@[simp]
+theorem _root_.Matrix.GeneralLinearGroup.torus3Homeomorph_apply (A : GL (Fin 3) ℤ)
+    (x : UnitAddCircle × (UnitAddCircle × UnitAddCircle)) :
+    A.torus3Homeomorph x = torus3Map A x :=
+  congrFun (coe_torus3Diffeomorph ω A) x
+
+@[simp]
+theorem _root_.Matrix.GeneralLinearGroup.torus3Homeomorph_symm (A : GL (Fin 3) ℤ) :
+    A.torus3Homeomorph.symm = A⁻¹.torus3Homeomorph := by
+  ext x : 1
+  exact (congrFun (coe_torus3Diffeomorph_symm ω A) x).trans
+    (A⁻¹.torus3Homeomorph_apply x).symm
+
+-- Cancel before the evaluation rules expand the inner map into three coordinates.
+@[simp↓]
+theorem _root_.Matrix.GeneralLinearGroup.torus3Homeomorph_symm_apply_apply (A : GL (Fin 3) ℤ)
+    (x : UnitAddCircle × (UnitAddCircle × UnitAddCircle)) :
+    A.torus3Homeomorph.symm (A.torus3Homeomorph x) = x :=
+  A.torus3Homeomorph.symm_apply_apply x
+
+@[simp↓]
+theorem _root_.Matrix.GeneralLinearGroup.torus3Homeomorph_apply_symm_apply (A : GL (Fin 3) ℤ)
+    (x : UnitAddCircle × (UnitAddCircle × UnitAddCircle)) :
+    A.torus3Homeomorph (A.torus3Homeomorph.symm x) = x :=
+  A.torus3Homeomorph.apply_symm_apply x
+
+/-! ### The action on the fundamental group -/
+
+open _root_.FundamentalGroup
+
+/-- Winding numbers in the meridian and the two core directions. -/
+def torus3FundamentalGroupMulEquiv :
+    FundamentalGroup (UnitAddCircle × (UnitAddCircle × UnitAddCircle)) 0 ≃*
+      (Fin 3 → Multiplicative ℤ) :=
+  (homeomorphMulEquivOfEq torus3EquivPi.toHomeomorph (map_zero torus3EquivPi)).trans
+    (AddCircle.piFundamentalGroupMulEquivZero (fun _ ↦ one_ne_zero))
+
+theorem _root_.FundamentalGroup.torus3FundamentalGroupMulEquiv_apply
+    (g : FundamentalGroup (UnitAddCircle × (UnitAddCircle × UnitAddCircle)) 0) :
+    torus3FundamentalGroupMulEquiv g =
+      AddCircle.piFundamentalGroupMulEquivZero (fun _ : Fin 3 ↦ one_ne_zero)
+        (mapOfEq torus3EquivPi.toHomeomorph.toContinuousMap
+          (by exact map_zero torus3EquivPi) g) := by
+  rw [torus3FundamentalGroupMulEquiv, MulEquiv.trans_apply, homeomorphMulEquivOfEq_apply]
+
+/-- The action on based loop classes is left multiplication on winding vectors. -/
+theorem _root_.Matrix.torus3FundamentalGroupMulEquiv_mapOfEq_torus3Map
+    (A : Matrix (Fin 3) (Fin 3) ℤ)
+    (g : FundamentalGroup (UnitAddCircle × (UnitAddCircle × UnitAddCircle)) 0) :
+    torus3FundamentalGroupMulEquiv
+        (mapOfEq (torus3Map A).toContinuousMap (by simp) g) =
+      fun i ↦ Multiplicative.ofAdd
+        ((A *ᵥ fun j ↦ (torus3FundamentalGroupMulEquiv g j).toAdd) i) := by
+  simp only [torus3FundamentalGroupMulEquiv_apply]
+  rw [← AddCircle.piFundamentalGroupMulEquivZero_mapOfEq_smulVecHom]
+  have h : torus3EquivPi.toHomeomorph.toContinuousMap.comp (torus3Map A).toContinuousMap =
+      (ContinuousMap.ofClass (A.smulVecHom UnitAddCircle)).comp
+        torus3EquivPi.toHomeomorph.toContinuousMap :=
+    ContinuousMap.ext (torus3EquivPi_torus3Map A)
+  exact congrArg _ (mapOfEq_mapOfEq_eq_mapOfEq_mapOfEq h _ _ _ _ g)
 
 /-! ### The action on first homology -/
 

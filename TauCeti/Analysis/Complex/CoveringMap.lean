@@ -8,9 +8,10 @@ module
 public import Mathlib.Analysis.Complex.CoveringMap
 public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.Topology.Homotopy.Lifting
+public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
-# Monodromy of the exponential covering map
+# The exponential covering map and its monodromy
 
 The exponential map `exp : ℂ → ℂ ∖ {0}` is a covering map (`Complex.isCoveringMap_exp`) whose
 fibre over a point `x` is a coset of `2πiℤ`. This file computes its monodromy: transporting a
@@ -18,6 +19,9 @@ point of the fibre along a path `γ` of `ℂ ∖ {0}` adds the displacement `f 1
 continuous logarithm `f` of `γ`. In particular the loop `t ↦ x e^{2πint}`, which winds `n` times
 around the origin, acts on the fibre over `x` by translation by `2πin`. So the fundamental group of
 `ℂ ∖ {0}` acts on the fibre `2πiℤ` over `1` through translations by `2πiℤ`.
+
+The periodic exponential `z ↦ exp (2πiz)`, as a map from `ℂ` to its group of units, is a covering
+map as well.
 
 ## Main results
 
@@ -27,6 +31,7 @@ around the origin, acts on the fibre over `x` by translation by `2πin`. So the 
   origin adds `2πin`.
 * `Complex.coe_monodromyPerm_exp`: under the quotient-cover identification of the fundamental
   group with `ℤ`, an arbitrary loop class acts on the fibre by integer translation.
+* `TauCeti.isCoveringMap_expTwoPiIMulHom`: the periodic exponential `ℂ → ℂˣ` is a covering map.
 
 ## References
 
@@ -98,3 +103,21 @@ theorem coe_monodromyPerm_exp {x : {z : ℂ // z ≠ 0}}
   exact congrArg ((e : ℂ) + ·) hn
 
 end Complex
+
+namespace TauCeti
+
+open Complex
+
+/-- The periodic exponential `z ↦ exp (2πi z)` is a covering map from the complex plane to its
+group of units. -/
+theorem isCoveringMap_expTwoPiIMulHom :
+    IsCoveringMap fun x ↦ (expTwoPiIMulHom x).toMul := by
+  have h := (isCoveringMap_exp.comp_homeomorph
+    (Homeomorph.mulLeft₀ (2 * π * I) two_pi_I_ne_zero)).homeomorph_comp unitsHomeomorphNeZero.symm
+  convert h using 1
+  funext x
+  -- `unitsHomeomorphNeZero` sends a unit to its value, by definition.
+  exact unitsHomeomorphNeZero.eq_symm_apply.2 <| Subtype.ext <|
+    congrArg (fun u ↦ (u.toMul : ℂ)) (expTwoPiIMulHom_apply x)
+
+end TauCeti

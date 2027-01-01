@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveFrobeniusKernel.PowerBasis
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Distribution
 public import TauCeti.Algebra.AlgebraicGroup.Distribution.HopfAlgebra
+import Mathlib.Algebra.CharP.Invertible
 import Mathlib.Data.Nat.Choose.Dvd
 
 /-!

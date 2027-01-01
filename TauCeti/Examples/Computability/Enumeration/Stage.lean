@@ -22,8 +22,8 @@ These examples exercise the limit API from a downstream module, through public s
   lemma needs its hypothesis;
 * the enumeration of all numbers in order agrees with its limit below `u` from stage `u` on, since
   nothing below `u` enters later;
-* the no-new-entry lemma needs monotone stages: a number present only at the first stage is in the
-  limit but not in stage `1`, although nothing enters after stage `1`.
+* the no-new-entry lemma needs earlier stages contained in `A s`: a number present only at the
+  first stage is in the limit but not in stage `1`, although nothing enters after stage `1`.
 -/
 
 open TauCeti.Enumeration
@@ -58,11 +58,11 @@ example : (0 ∈ stageLimit fun _ => {0}) ∧ ∀ s, 0 ∉ fresh (fun _ => ({0} 
 
 -- Nothing below `u` enters `Finset.range` after stage `u`, so below `u` stage `u` is the limit.
 example (u : ℕ) : ∀ z, z < u → (z ∈ Finset.range u ↔ z ∈ stageLimit Finset.range) :=
-  limit_agrees_of_no_fresh_below (fun _ _ h => Finset.range_subset_range.2 h)
-    fun t ht z hz hzt => by simp at hzt; omega
+  fun z hz => mem_iff_mem_stageLimit_of_forall_notMem_fresh
+    (fun _ hr => Finset.range_subset_range.2 hr.le) fun t ht hzt => by simp at hzt; omega
 
--- Without monotone stages: `0` is present only at stage `0`, nothing enters after stage `1`, and
--- yet `0` is in the limit but not in stage `1`.
+-- Without `∀ r < 1, A r ⊆ A 1`: `0` is present only at stage `0`, nothing enters after stage `1`,
+-- and yet `0` is in the limit but not in stage `1`.
 example :
     (∀ t, 1 ≤ t → ∀ z, z < 1 → z ∉ fresh (fun s => if s = 0 then {0} else ∅) t) ∧
       ¬ (0 ∈ (fun s => if s = 0 then ({0} : Finset ℕ) else ∅) 1 ↔

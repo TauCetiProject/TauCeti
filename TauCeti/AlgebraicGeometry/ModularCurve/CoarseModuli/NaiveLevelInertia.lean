@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.GroupAction.Inertia
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Representable
 public import TauCeti.AlgebraicGeometry.ModularCurve.NaiveLevel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GeometricJ
-import TauCeti.AlgebraicGeometry.Scheme.SectionValue
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.CategoryTheory.Aut.Basic
 
 /-!
@@ -152,8 +152,8 @@ theorem mapAut_naiveLevelAction_eq_one_of_mem_inertia {V : EllObj B}
   have hj : IsUnit (y.appTop (V.curve.j * (V.curve.j - 1728))) := by
     have hy' : y ⁻¹ᵁ V.base.basicOpen (V.curve.j * (V.curve.j - 1728)) = ⊤ :=
       Scheme.fromSpecResidueField_preimage_eq_top _ hx
-    have := y.isUnit_appLE_of_le_preimage_basicOpen (V.curve.j * (V.curve.j - 1728))
-      (W := y ⁻¹ᵁ ⊤) le_rfl hy'.ge
+    have := (y.isUnit_appLE_iff_le_preimage_basicOpen (W := y ⁻¹ᵁ ⊤) le_rfl
+      (V.curve.j * (V.curve.j - 1728))).mpr hy'.ge
     rwa [Scheme.Hom.appLE_eq_app] at this
   rw [map_mul, map_sub, map_ofNat, IsUnit.mul_iff,
     ← EllipticCurveGeom.j_baseChange] at hj

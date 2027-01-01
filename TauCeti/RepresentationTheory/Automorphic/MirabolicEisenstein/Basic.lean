@@ -31,7 +31,9 @@ convergence hypothesis.
 
 These series are used in the Rankin–Selberg integrals for `GL_n × GL_n`; their unfolding, as a sum
 over the rational points of a maximal parabolic subgroup, is in
-`TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Unfolding`.
+`TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Unfolding`. The continuation in `s`,
+the functional equation and the residues are in
+`TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Continuation`.
 
 ## Main definitions
 
@@ -192,13 +194,8 @@ theorem mirabolicEisenstein_scalar_mul [MeasurableMul (IdeleClassGroup (𝓞 K) 
     simp [mul_assoc]
   have hdet : (((ideleNorm (GeneralLinearGroup.det (GeneralLinearGroup.scalar ι z)) : ℝ≥0) : ℝ) :
       ℂ) ^ s = (HeckeCharacter.normPow K (Fintype.card ι * s) z : ℂ) := by
-    -- `|z ^ n| ^ s = |z| ^ (n s)`, since `normPow K s` is multiplicative
-    calc _ = (HeckeCharacter.normPow K s ((z : IdeleClassGroup (𝓞 K) K) ^ Fintype.card ι) : ℂ) := by
-          rw [HeckeCharacter.normPow_apply, ← QuotientGroup.mk_pow, ideleClassNorm_mk,
-            GeneralLinearGroup.det_scalar]
-      _ = _ := by
-          simp only [map_pow, Units.val_pow_eq_pow_val, HeckeCharacter.normPow_apply,
-            Complex.cpow_nat_mul]
+    rw [GeneralLinearGroup.ideleNorm_det_scalar_cpow, HeckeCharacter.normPow_apply,
+      ideleClassNorm_mk]
   have hχz : (χ z : ℂ) = (η z : ℂ) * (HeckeCharacter.normPow K (Fintype.card ι * s) z : ℂ) := by
     rw [hχ, mul_apply, Units.val_mul]
   have h0 := (HeckeCharacter.normPow K (Fintype.card ι * s) z).ne_zero

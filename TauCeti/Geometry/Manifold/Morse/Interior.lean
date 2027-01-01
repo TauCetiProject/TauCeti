@@ -23,6 +23,8 @@ Hence restriction to the interior preserves critical points
 (`TauCeti.criticalPoints_comp_subtypeVal_interior`), nondegenerate critical points
 (`TauCeti.isManifoldNondegenerateCriticalPoint_comp_subtypeVal_interior_iff`) and Morse indices
 (`TauCeti.manifoldMorseIndex_comp_subtypeVal_interior`). None of this needs any regularity of `f`.
+A function is Morse on the interior exactly when its restriction to the interior is a Morse
+function (`TauCeti.isMorse_comp_subtypeVal_interior_iff`).
 
 This is how results about Morse functions on boundaryless manifolds are applied at the interior
 points of a manifold with boundary or corners, such as a triad. The first instance is persistence
@@ -84,6 +86,26 @@ theorem manifoldMorseIndex_comp_subtypeVal_interior (f : M → ℝ) (x : I.inter
   rw [manifoldMorseIndex_def, manifoldMorseIndex_def,
     morseIndex_congr_of_eventuallyEq (I.comp_subtypeVal_comp_extChartAt_symm_eventuallyEq f x),
     I.extChartAt_interior_apply]
+
+/-- **Morse functions on the interior.** A function on `M` is Morse on the interior exactly when
+its restriction to the interior is a Morse function. -/
+@[simp]
+theorem isMorse_comp_subtypeVal_interior_iff {f : M → ℝ} :
+    IsMorse 𝓘(ℝ, E) (f ∘ (Subtype.val : I.interior M → M)) ↔
+      IsMorseOn I f (I.interior M) := by
+  rw [← isMorseOn_univ, isMorseOn_iff_criticalPoints,
+    isMorseOn_iff_criticalPoints_of_subset_interior subset_rfl]
+  have hfs : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ) ∞ (f ∘ (Subtype.val : I.interior M → M)) univ ↔
+      ContMDiffOn I 𝓘(ℝ) ∞ f (I.interior M) :=
+    contMDiffOn_univ.trans (I.contMDiff_comp_subtypeVal_interior_iff (J := 𝓘(ℝ)) (n := ∞))
+  refine and_congr hfs ?_
+  constructor
+  · intro h x hx hxc
+    exact (isManifoldNondegenerateCriticalPoint_comp_subtypeVal_interior_iff f ⟨x, hx⟩).1
+      (h ⟨x, hx⟩ (mem_univ _) ((criticalPoints_comp_subtypeVal_interior f).ge hxc))
+  · intro h x _ hxc
+    exact (isManifoldNondegenerateCriticalPoint_comp_subtypeVal_interior_iff f x).2
+      (h x x.property ((criticalPoints_comp_subtypeVal_interior f).le hxc))
 
 namespace IsManifoldNondegenerateCriticalPoint
 

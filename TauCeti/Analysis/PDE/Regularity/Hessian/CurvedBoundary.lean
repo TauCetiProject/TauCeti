@@ -14,7 +14,7 @@ import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.Sobolev.Wkp.Gluing
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # The Calderón–Zygmund estimate up to a `C^{1,1}` boundary for continuous coefficients

@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.MulSect
 import all TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
 import all TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.LaurentCech
 import all TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TopDual
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.GlobalSections.BaseLinear
 
 /-!
 # Duality for the top cohomology of the twisting sheaves on projective space
@@ -297,7 +299,8 @@ def cohomologyMul (m : ℤ) (j q : ℕ) :
   map_add' r r' := by
     rw [map_add, Proj.twistingSheaf.mulSection_add, Scheme.Modules.cohomologyMapBaseLinear_add]
   map_smul' c r := by
-    rw [toTwistingSheaf_top_smul, Scheme.Modules.base_smul_globalSections,
+    rw [Proj.toTwistingSheaf_top_smul (Proj.over_eq_toSpecCoeff_homogeneousSubmodule R M),
+      Scheme.Modules.base_smul_globalSections,
       Proj.twistingSheaf.mulSection_smul, Scheme.Modules.cohomologyMapBaseLinear_comp,
       Scheme.Modules.cohomologyMapBaseLinear_globalSectionsSmul_base, LinearMap.smul_comp,
       LinearMap.id_comp, RingHom.id_apply]
