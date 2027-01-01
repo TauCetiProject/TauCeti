@@ -163,6 +163,15 @@ lemma trivialOpen_card : trivialOpen.card = 1 :=
 lemma trivialOpen_dim : trivialOpen.dim = 1 :=
   (rfl)
 
+/-- The open 1-truss `𝕋(3, 1)`: two regular endpoints and one singular middle element. -/
+def threeOpen : TBord := ⟨3, 1, by decide⟩
+
+/-- `TBord.threeOpen` has three elements. -/
+@[simp] lemma threeOpen_card : threeOpen.card = 3 := (rfl)
+
+/-- The dimension parameter of the open three-element truss is one. -/
+@[simp] lemma threeOpen_dim : threeOpen.dim = 1 := (rfl)
+
 /-- The element of the trivial closed 1-truss is singular. -/
 @[simp]
 lemma mem_sing_trivialClosed (x : trivialClosed.Carrier) : x ∈ trivialClosed.truss.sing :=
