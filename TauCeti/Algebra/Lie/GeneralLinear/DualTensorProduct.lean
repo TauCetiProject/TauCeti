@@ -13,15 +13,15 @@ import Mathlib.LinearAlgebra.TensorProduct.Basis
 /-!
 # Tensor products with the dual standard module of `gl n`
 
-Let `V = K^n` be the standard module of `gl n K` and `V*` its dual. This file gives coordinates
-on `V* ⊗ M` for a `gl n K`-module `M` and computes how matrices act on them.
+Let `K` be a commutative semiring and `V = K^n` with dual `V*`. For any `K`-module `M`, each
+`x ∈ V* ⊗ M` has a unique expansion `∑ₛ e*ₛ ⊗ mₛ` in the dual of the standard basis.
+`TauCeti.dualStandardCoeff M s` reads off `mₛ` via Mathlib's
+`TensorProduct.equivFinsuppOfBasisLeft`.
 
-Every element of `V* ⊗ M` is uniquely `∑ₛ e*ₛ ⊗ mₛ`, with `e*ₛ` the dual of the standard basis;
-`TauCeti.dualStandardCoeff M s` reads off `mₛ`, via Mathlib's
-`TensorProduct.equivFinsuppOfBasisLeft`. The matrix unit `Eᵢⱼ` sends `e*ᵢ` to `-e*ⱼ` and kills the
-other `e*ₛ`, so the coefficients of `⁅Eᵢⱼ, x⁆` are those of `x` acted on by `Eᵢⱼ`, minus the
-coefficient at `i` moved to `j`. The identity matrix acts on `V*` by `-1`, so a scalar action of
-the identity on `M` shifts by `-1` on `V* ⊗ M`.
+Now let `K` be a commutative ring and `M` a `gl n K`-module. The matrix unit `Eᵢⱼ` sends `e*ᵢ`
+to `-e*ⱼ` and kills the other `e*ₛ`, so it acts on each coefficient of `x` and subtracts the
+coefficient at `i` from the result at `j`. The identity matrix acts on `V*` by `-1`, so a scalar
+action of the identity on `M` shifts by `-1` on `V* ⊗ M`.
 
 ## Main results
 
@@ -38,10 +38,10 @@ namespace TauCeti
 
 open Matrix TensorProduct
 
-attribute [local instance 100] LieRing.ofAssociativeRing
+section CommSemiring
 
-variable {K : Type*} [Field K] {n : ℕ}
-variable {M : Type*} [AddCommGroup M] [Module K M]
+variable {K : Type*} [CommSemiring K] {n : ℕ}
+variable {M : Type*} [AddCommMonoid M] [Module K M]
 
 variable (M) in
 /-- The coefficient of `x ∈ V* ⊗ M` at the dual basis functional `e*ₛ`, read off Mathlib's
@@ -77,6 +77,14 @@ theorem dualStandardCoeff_sum_dualBasis_tmul (m : Fin n → M) (s : Fin n) :
     dualStandardCoeff M s (∑ r, (Pi.basisFun K (Fin n)).dualBasis r ⊗ₜ m r) = m s := by
   simp
 
+end CommSemiring
+
+section CommRing
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {K : Type*} [CommRing K] {n : ℕ}
+variable {M : Type*} [AddCommGroup M] [Module K M]
 variable [LieRingModule (Matrix (Fin n) (Fin n) K) M] [LieModule K (Matrix (Fin n) (Fin n) K) M]
 
 /-- **The coefficients of `⁅Eᵢⱼ, x⁆`.** The matrix unit acts on each coefficient, and also moves
@@ -92,14 +100,8 @@ theorem dualStandardCoeff_lie_single (i j s : Fin n) (x : Module.Dual K (Fin n �
     -- `Eᵢⱼ` sends the standard basis vector at `s` to the one at `i` when `j = s`, else to `0`.
     have hvec : (single i j (1 : K) : Matrix (Fin n) (Fin n) K) *ᵥ Pi.single s 1 =
         if j = s then Pi.single i 1 else 0 := by
-      ext r
-      rw [mulVec_single_one]
-      by_cases hjs : j = s
-      · subst hjs
-        by_cases hri : r = i
-        · subst hri; simp
-        · simp [hri, Ne.symm hri]
-      · simp [hjs]
+      rw [single_mulVec_eq, one_mul]
+      by_cases hjs : j = s <;> simp [hjs]
     refine TensorProduct.ext' fun f m => ?_
     rw [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.comp_apply,
       LieModule.toEnd_apply_apply, LieModule.toEnd_apply_apply, LieModule.lie_tmul_right,
@@ -139,5 +141,7 @@ theorem one_lie_dual_tensorProduct {c : K} (hc : ∀ m : M,
       LinearMap.id_apply, neg_tmul, tmul_smul, sub_smul, one_smul]
     abel
   simpa using LinearMap.congr_fun h x
+
+end CommRing
 
 end TauCeti
