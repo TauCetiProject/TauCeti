@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.DiamondQuotient
 public import TauCeti.NumberTheory.ArithmeticFunction.DedekindPsi
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.LevelBaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.FieldPoints
 import TauCeti.AlgebraicGeometry.ResidueField

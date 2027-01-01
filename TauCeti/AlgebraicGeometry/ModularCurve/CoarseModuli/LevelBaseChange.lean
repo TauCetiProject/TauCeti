@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.BaseChange
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.JMap
 public import TauCeti.AlgebraicGeometry.ModularCurve.FlatOverJLine
+public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.NaiveLevel
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.FiniteOverJLine
@@ -53,6 +54,9 @@ change, and these schemes are finite and flat over the `j`-line.
   `j`-line.
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.isFinite_and_flat_toJLine_of_isFppfQuotient`: the same
   for every moduli problem that is the quotient of `[Γ(N)]` by `H`.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.isFinite_toJLine_gammaZero` and
+  `TauCeti.AlgebraicGeometry.CoarseModuliData.flat_toJLine_gammaZero`: the same for the coarse
+  moduli scheme `Y₀(N)` of `[Γ₀(N)]`.
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.isPullback_baseChangeMap_gammaNaiveQuotient`: the
   formation of the coarse moduli scheme of `[Γ(N)]/H` commutes with base change.
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.isPullback_baseChangeMap_of_isFppfQuotient`: the
@@ -341,6 +345,26 @@ theorem isFinite_and_flat_toJLine_of_isFppfQuotient {Q : ModuliProblem (Spec (.o
   exact ⟨(D.morphismProperty_toJLine_iff C e @IsFinite).mp
       (isFinite_toJLine_gammaNaiveQuotient hN h3 D),
     (D.morphismProperty_toJLine_iff C e @Flat).mp (flat_toJLine_gammaNaiveQuotient h3 D)⟩
+
+omit [NeZero N] in
+/-- **The `j`-map of `Y₀(N)`**, the coarse moduli scheme of `[Γ₀(N)]`, **is finite**, over every
+ring in which `N ≥ 3` is invertible. -/
+theorem isFinite_toJLine_gammaZero
+    (hN : ∀ b : Spec (.of R), (N : (Spec (.of R)).residueField b) ≠ 0) (h3 : 3 ≤ N)
+    (C : CoarseModuliData (gammaZero (Spec (.of R)) N)) : IsFinite C.toJLine :=
+  have : NeZero N := ⟨by lia⟩
+  (isFinite_and_flat_toJLine_of_isFppfQuotient (isFppfQuotient_comp_gammaOneToGammaZero hN) hN
+    h3 C).1
+
+omit [NeZero N] in
+/-- **The `j`-map of `Y₀(N)`**, the coarse moduli scheme of `[Γ₀(N)]`, **is flat**, over every ring
+in which `N ≥ 3` is invertible. -/
+theorem flat_toJLine_gammaZero
+    (hN : ∀ b : Spec (.of R), (N : (Spec (.of R)).residueField b) ≠ 0) (h3 : 3 ≤ N)
+    (C : CoarseModuliData (gammaZero (Spec (.of R)) N)) : Flat C.toJLine :=
+  have : NeZero N := ⟨by lia⟩
+  (isFinite_and_flat_toJLine_of_isFppfQuotient (isFppfQuotient_comp_gammaOneToGammaZero hN) hN
+    h3 C).2
 
 end JLine
 

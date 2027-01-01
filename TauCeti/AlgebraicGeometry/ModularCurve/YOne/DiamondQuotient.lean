@@ -85,8 +85,6 @@ subgroups of `(ℤ/Nℤ)ˣ/{±1}` are the curves `Y_H` for `H` containing `-1`.
   over every ring in which `N` is invertible.
 * `TauCeti.AlgebraicGeometry.flat_yOneQuotientToJLine`: the `j`-map of `Y_H` is flat, over every
   ring in which `N` is invertible.
-* `TauCeti.AlgebraicGeometry.isFinite_toJLine_gammaZero` and
-  `TauCeti.AlgebraicGeometry.flat_toJLine_gammaZero`: the same for the `j`-map of `Y₀(N)`.
 * `TauCeti.AlgebraicGeometry.isReduced_yOneQuotient`: `Y_H` is reduced if `B` is.
 * `TauCeti.AlgebraicGeometry.isNormalScheme_yOneQuotient`: `Y_H` is normal if `B` is.
 
@@ -534,8 +532,8 @@ theorem yOneQuotientπ_comp_yOneQuotientBaseChangeMap :
   -- `yOneQuotientCoarseModuliData_M`
   exact h
 
-/-- The base change maps of the curves `Y_H` are natural in `H`: for `H ≤ K` they are compatible with
-the projections `Y_H ⟶ Y_K` over `B'` and over `B`. -/
+/-- The base change maps of the curves `Y_H` are natural in `H`: for `H ≤ K` they are compatible
+with the projections `Y_H ⟶ Y_K` over `B'` and over `B`. -/
 @[reassoc (attr := simp)]
 theorem yOneQuotientMap_comp_yOneQuotientBaseChangeMap {H K : Subgroup (ZMod N)ˣ} (h : H ≤ K) :
     yOneQuotientMap hN' h4 h ≫ yOneQuotientBaseChangeMap hN h4 K hN' p =
@@ -761,26 +759,6 @@ instance flat_toJLine_yOneQuotientCoarseModuliData :
 instance flat_yOneQuotientToJLine : Flat (yOneQuotientToJLine hN h4 H) := by
   rw [← yOneQuotientCoarseModuliData_toJLine]
   exact flat_toJLine_yOneQuotientCoarseModuliData hN h4 H
-
-omit [NeZero N] in
-include hN in
-/-- **The `j`-map of `Y₀(N)`**, the coarse moduli scheme of `[Γ₀(N)]`, **is finite**, over every
-ring in which `N ≥ 3` is invertible. -/
-theorem isFinite_toJLine_gammaZero (h3 : 3 ≤ N)
-    (C : CoarseModuliData (gammaZero (Spec (.of R)) N)) : IsFinite C.toJLine :=
-  have : NeZero N := ⟨by lia⟩
-  (isFinite_and_flat_toJLine_of_isFppfQuotient (isFppfQuotient_comp_gammaOneToGammaZero hN) hN
-    h3 C).1
-
-omit [NeZero N] in
-include hN in
-/-- **The `j`-map of `Y₀(N)`**, the coarse moduli scheme of `[Γ₀(N)]`, **is flat**, over every ring
-in which `N ≥ 3` is invertible. -/
-theorem flat_toJLine_gammaZero (h3 : 3 ≤ N)
-    (C : CoarseModuliData (gammaZero (Spec (.of R)) N)) : Flat C.toJLine :=
-  have : NeZero N := ⟨by lia⟩
-  (isFinite_and_flat_toJLine_of_isFppfQuotient (isFppfQuotient_comp_gammaOneToGammaZero hN) hN
-    h3 C).2
 
 end JLine
 
