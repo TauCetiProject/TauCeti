@@ -328,7 +328,6 @@ noncomputable def dgFloerComplexClassicalIso :
 /-- **The comparison is the identification of the fibres.** On the chains of degree `n`, the
 isomorphism `TauCeti.SmoothTwoForm.dgFloerComplexClassicalIso` is at each orbit `x` the
 identification of the fibres `L(y₀) ≃ (θ^* L)(x)`. -/
-@[simp]
 theorem twistedComplexXEquiv_dgFloerComplexClassicalIso_hom_f (n : ℤ)
     (g : (dgFloerComplex hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S
       (classicalDGLocalSystem y₀ L)).X n)
