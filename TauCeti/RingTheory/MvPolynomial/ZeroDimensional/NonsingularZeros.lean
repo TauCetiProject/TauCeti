@@ -346,24 +346,10 @@ open MvPolynomial
 
 variable {k σ : Type*} [Fintype σ] [DecidableEq σ]
 
-section CommRing
-
-variable [CommRing k]
-
-/-- The points of the Jacobian-open algebra of a square system `p` over `k` with values in a field
-`L` are as many as the nonsingular zeros of `p` in `L`: the common zeros at which the Jacobian
-determinant does not vanish. -/
-theorem natCard_algHom_eq_ncard (L : Type*) [Field L] [Algebra k L] (p : σ → MvPolynomial σ k) :
-    Nat.card (JacobianOpenAlgebra p →ₐ[k] L) =
-      {x : σ → L | (∀ i, aeval x (p i) = 0) ∧ aeval x (jacobian p) ≠ 0}.ncard := by
-  rw [← Nat.card_coe_set_eq]
-  exact Nat.card_congr ((homEquiv p L).trans
-    (Equiv.subtypeEquivRight fun x ↦ and_congr_right' isUnit_iff_ne_zero))
-
 /-- **The Bézout bound for the points of a Jacobian-open algebra.** The Jacobian-open algebra of a
 square system over `k` of equations of total degree at most `d` has finitely many points with
 values in any field `L`, at most `d ^ card σ`. -/
-theorem finite_algHom_and_natCard_le_pow (L : Type*) [Field L] [Algebra k L]
+theorem finite_algHom_and_natCard_le_pow [CommRing k] (L : Type*) [Field L] [Algebra k L]
     {p : σ → MvPolynomial σ k} {d : ℕ} (hp : ∀ i, (p i).totalDegree ≤ d) :
     Finite (JacobianOpenAlgebra p →ₐ[k] L) ∧
       Nat.card (JacobianOpenAlgebra p →ₐ[k] L) ≤ d ^ Fintype.card σ := by
@@ -378,12 +364,9 @@ theorem finite_algHom_and_natCard_le_pow (L : Type*) [Field L] [Algebra k L]
     simp only [Set.mem_ofPred_eq, ← map_jacobian, eval_map, ← aeval_def]
   have : Finite {x : σ → L | (∀ i, aeval x (p i) = 0) ∧ aeval x (jacobian p) ≠ 0} :=
     (hset ▸ hfin).to_subtype
-  refine ⟨Finite.of_equiv _ ((homEquiv p L).trans
-    (Equiv.subtypeEquivRight fun x ↦ and_congr_right' isUnit_iff_ne_zero)).symm, ?_⟩
+  refine ⟨Finite.of_equiv _ (homEquivOfField p L).symm, ?_⟩
   rw [natCard_algHom_eq_ncard, hset]
   exact hcard
-
-end CommRing
 
 /-- The Jacobian-open algebra over `k` of a square system of equations of total degree at most
 `d` has dimension at most `d ^ card σ` over `k`. -/
