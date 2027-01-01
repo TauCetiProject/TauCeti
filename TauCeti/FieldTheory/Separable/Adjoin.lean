@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Separable
 import Mathlib.FieldTheory.SeparableClosure
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Etale.AdjoinRoot
 import TauCeti.RingTheory.Etale.Field
 
@@ -63,23 +64,11 @@ commuting elements of a domain this is `Set.Pairwise.isSeparable_adjoin_iff`. -/
 theorem isSeparable_adjoin_singleton_iff {K A : Type*} [Field K] [Ring A] [Algebra K A] {a : A} :
     Algebra.IsSeparable K (adjoin K {a}) ↔ IsSeparable K a := by
   refine ⟨fun h ↦ (Subalgebra.isSeparable_iff.mp h) a (self_mem_adjoin_singleton K a), fun h ↦ ?_⟩
-  have : IsMulCommutative (adjoin K {a}) := isMulCommutative_adjoin K (Set.pairwise_singleton _ _)
-  let x : adjoin K {a} := ⟨a, self_mem_adjoin_singleton K a⟩
-  -- `K[a]` is a quotient of `K[X] / (p)`, which is étale since `p`, the minimal polynomial, is
-  -- separable.
-  have hx : Polynomial.aeval x (minpoly K a) = 0 := Subtype.val_injective (by simp [x])
-  let f : AdjoinRoot (minpoly K a) →ₐ[K] adjoin K {a} := AdjoinRoot.liftAlgHom _ (ofId K _) x hx
-  have hf : Function.Surjective f := by
-    rintro ⟨y, hy⟩
-    obtain ⟨q, rfl⟩ := (AlgHom.mem_range _).1 ((adjoin_singleton_eq_range_aeval K a).le hy)
-    refine ⟨AdjoinRoot.mk _ q, Subtype.val_injective ?_⟩
-    have hq : f (AdjoinRoot.mk _ q) = Polynomial.aeval x q := AdjoinRoot.liftAlgHom_mk ..
-    rw [hq]
-    exact (Polynomial.aeval_algHom_apply (adjoin K {a}).val x q).symm
-  have := ((minpoly.monic h.isIntegral).etale_adjoinRoot_iff).2 h
-  have := FormallyUnramified.of_surjective f hf
-  have := (minpoly.monic h.isIntegral).finite_adjoinRoot
-  have : Module.Finite K (adjoin K {a}) := .of_surjective f.toLinearMap hf
-  exact FormallyUnramified.isSeparable' K _
+  -- `K[a]` is `K[X] / (p)`, which is étale since `p`, the minimal polynomial, is separable.
+  have hp := minpoly.monic h.isIntegral
+  have := hp.etale_adjoinRoot_iff.2 h
+  have := FormallyUnramified.isSeparable' K (AdjoinRoot (minpoly K a))
+  exact AlgEquiv.Algebra.isSeparable
+    (AdjoinRoot.algEquivAdjoinSingleton (minpoly.aeval K a) fun _ ↦ minpoly.dvd K a)
 
 end TauCeti.Algebra

@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.CentralSimple.MaximalEtale.Basic
 public import TauCeti.FieldTheory.Galois.GaloisSet.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Pointwise
-import TauCeti.Algebra.CentralSimple.ReducedCharpoly.Separable
 import TauCeti.FieldTheory.Galois.GaloisSet.Etale
 import TauCeti.RingTheory.Etale.Splitting
 

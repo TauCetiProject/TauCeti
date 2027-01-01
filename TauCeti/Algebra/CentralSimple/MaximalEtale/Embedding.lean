@@ -37,7 +37,7 @@ and its commutant. The results descend to `K` by
 
 ## Main results
 
-* `TauCeti.Algebra.exists_units_conj_of_finrank_eq_deg`: two embeddings of `E` are conjugate if `E`
+* `TauCeti.Algebra.exists_unit_conj_of_finrank_eq_deg`: two embeddings of `E` are conjugate if `E`
   has dimension `n`.
 * `TauCeti.Algebra.mem_range_of_forall_commute`: the image of `E` is its own centralizer if `E` has
   dimension `n`.
@@ -87,7 +87,7 @@ private theorem exists_linearEquiv_splitHom (hE : finrank K E = n) {f : E →ₐ
   exact (splitHom e f).exists_linearEquiv_map_mul_eq (splitHom_injective e hf) (by simpa using hE)
 
 include e in
-private theorem exists_units_conj_of_splitting (hE : finrank K E = n) {f g : E →ₐ[K] A}
+private theorem exists_unit_conj_of_splitting (hE : finrank K E = n) {f g : E →ₐ[K] A}
     (hf : Function.Injective f) (hg : Function.Injective g) :
     ∃ u : Aˣ, ∀ x, g x = (u : A) * f x * (↑u⁻¹ : A) := by
   -- Both actions of `L ⊗[K] E` are isomorphic to the regular one, by `ef` and `eg`.
@@ -139,10 +139,10 @@ variable {K A E : Type*} [Field K] [Ring A] [Algebra K A] [Algebra.IsCentral K A
 /-- **Conjugacy of embeddings.** If the dimension of a reduced commutative `K`-algebra `E` is the
 degree of the central simple algebra `A`, then any two embeddings of `E` into `A` are conjugate by
 a unit of `A`. -/
-theorem exists_units_conj_of_finrank_eq_deg (hE : finrank K E = deg K A) {f g : E →ₐ[K] A}
+theorem exists_unit_conj_of_finrank_eq_deg (hE : finrank K E = deg K A) {f g : E →ₐ[K] A}
     (hf : Function.Injective f) (hg : Function.Injective g) :
     ∃ u : Aˣ, ∀ x, g x = (u : A) * f x * (↑u⁻¹ : A) :=
-  exists_units_conj_of_splitting (sepClosureSplitting K A) hE hf hg
+  exists_unit_conj_of_splitting (sepClosureSplitting K A) hE hf hg
 
 /-- If the dimension of a reduced commutative `K`-algebra `E` is the degree of the central simple
 algebra `A`, then the image of every embedding of `E` into `A` is its own centralizer: an element

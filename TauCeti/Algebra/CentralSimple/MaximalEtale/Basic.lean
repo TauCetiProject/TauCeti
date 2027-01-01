@@ -76,10 +76,9 @@ structure IsMaximalEtale (E : Subalgebra K A) : Prop where
 /-- The image of a maximal étale subalgebra under an isomorphism of algebras is maximal étale. -/
 theorem IsMaximalEtale.map {B : Type*} [Ring B] [Algebra K B] {E : Subalgebra K A}
     (h : E.IsMaximalEtale) (f : A ≃ₐ[K] B) : (E.map f.toAlgHom).IsMaximalEtale := by
-  have := h.isMulCommutative
   have := h.isSeparable
   let e : E ≃ₐ[K] E.map f.toAlgHom := E.equivMapOfInjective f.toAlgHom f.injective
-  exact ⟨⟨⟨fun x y ↦ e.symm.injective (by rw [map_mul, map_mul, mul_comm'])⟩⟩,
+  exact ⟨e.toMulEquiv.isMulCommutative.1 h.isMulCommutative,
     AlgEquiv.Algebra.isSeparable e, by
       rw [← e.toLinearEquiv.finrank_eq, h.finrank_eq, deg_eq_of_algEquiv f]⟩
 
@@ -126,7 +125,7 @@ theorem IsMaximalEtale.nonempty_algEquiv_iff (hE : E.IsMaximalEtale) :
     have := hE.isMulCommutative
     have := hE.etale
     have := Algebra.FormallyUnramified.isReduced_of_field K E
-    obtain ⟨u, hu⟩ := exists_units_conj_of_finrank_eq_deg hE.finrank_eq (f := E.val)
+    obtain ⟨u, hu⟩ := exists_unit_conj_of_finrank_eq_deg hE.finrank_eq (f := E.val)
       (g := F.val.comp e.toAlgHom) Subtype.val_injective (Subtype.val_injective.comp e.injective)
     have hu (x : E) : ConjAct.toConjAct u • (x : A) = e x := by
       rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
