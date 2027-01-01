@@ -158,12 +158,24 @@ theorem card_perm_descentSet_pair_longest (n p q : ℕ) (S T : Finset ℕ) :
         standardDescentCount (YoungDiagram.ofPartition μ) S *
           standardDescentCount (YoungDiagram.ofPartition μ) T := by
   classical
-  rw [card_filter, sum_perm_longestLength_descentSet n
-    fun p' q' A B => if A = S ∧ B = T ∧ p' = p ∧ q' = q then 1 else 0, sum_filter]
-  refine sum_congr rfl fun μ _ => ?_
-  split_ifs with h
-  · simp only [h, and_true, standardDescentCount_def, card_filter, sum_mul_sum,
-      ite_and, ite_mul, one_mul, zero_mul, Finset.sum_ite_irrel, sum_const_zero]
-  · simp only [h, and_false, ↓reduceIte, Finset.sum_const_zero]
+  simp only [longestIncreasingLength_eq_rowLen_zero,
+    longestDecreasingLength_eq_colLen_zero, ← card_perm_rsk_fst_eq_descentSet_pair]
+  refine (card_eq_sum_card_fiberwise
+    (f := fun σ : Equiv.Perm (Fin n) => (rsk n σ).1)
+    (t := {μ : n.Partition |
+      (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
+        (YoungDiagram.ofPartition μ).colLen 0 = q}) ?_).trans ?_
+  · intro σ hσ
+    exact Finset.mem_filter.mpr ⟨mem_univ _, (Finset.mem_filter.mp hσ).2.2.2⟩
+  · refine sum_congr rfl fun μ hμ => congrArg Finset.card (Finset.ext fun σ => ?_)
+    have hμ' : (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
+        (YoungDiagram.ofPartition μ).colLen 0 = q := (Finset.mem_filter.mp hμ).2
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨⟨hS, hT, _, _⟩, hσ⟩
+      exact ⟨hσ, hS, hT⟩
+    · rintro ⟨hσ, hS, hT⟩
+      subst hσ
+      exact ⟨⟨hS, hT, hμ'⟩, rfl⟩
 
 end TauCeti
