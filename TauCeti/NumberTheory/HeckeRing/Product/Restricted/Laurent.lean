@@ -83,24 +83,6 @@ private theorem restrictedSplitAlgEquiv_apply_mk
 variable {v : ∀ i, K i →* Multiplicative ℤ} (hv : ∀ i, Function.Surjective (v i))
   (hV : ∀ i, (v i).ker = V i)
 
-/-- The quotient of the restricted product of the `K i` by its integral points, as the group of
-exponents. -/
-private noncomputable def exponentEquiv [(integralSubgroup V).Normal] :
-    RestrictedProductGroup V ⧸ integralSubgroup V ≃* Multiplicative (ι →₀ ℤ) :=
-  QuotientGroup.liftEquiv _
-    (restrictedProductFinsupp_surjective v (fun i ↦ (hV i).ge) hv)
-    (ker_restrictedProductFinsupp v hV).symm
-
-omit [∀ i, IsHeckeTriple (⊤ : Submonoid (K i)) (V i) (V i)] in
-private theorem exponentEquiv_coe [(integralSubgroup V).Normal] (x : RestrictedProductGroup V) :
-    exponentEquiv hv hV x = restrictedProductFinsupp v (fun i ↦ (hV i).ge) x :=
-  QuotientGroup.liftEquiv_coe ..
-
-omit [∀ i, IsHeckeTriple (⊤ : Submonoid (K i)) (V i) (V i)] in
-include hV in
-private theorem normal_integralSubgroup : (integralSubgroup V).Normal :=
-  ker_restrictedProductFinsupp v hV ▸ inferInstance
-
 /-- **The Laurent presentation of the Hecke ring of a restricted product.** If `V i` is the kernel
 of a surjection `v i : K i → ℤ` for every `i`, then the Hecke ring of the restricted product of the
 `G i × K i` with respect to the `H i × V i` is the ring of Laurent polynomials, in variables indexed
@@ -112,9 +94,9 @@ noncomputable def restrictedLaurentAlgEquiv :
         (integralSubgroup fun i ↦ (H i).prod (V i)) R ≃ₐ[R]
       AddMonoidAlgebra (𝕋 (⊤ : Submonoid (RestrictedProductGroup H)) (integralSubgroup H) R)
         (ι →₀ ℤ) :=
-  have := normal_integralSubgroup hV
+  have := normal_integralSubgroup_of_ker_eq hV
   (restrictedSplitAlgEquiv R).trans <| (prodQuotientAlgEquiv R).trans <|
-    (MonoidAlgebra.domCongr R _ (exponentEquiv hv hV)).trans
+    (MonoidAlgebra.domCongr R _ (restrictedProductFinsuppQuotientEquiv hv hV)).trans
       (AddMonoidAlgebra.toMultiplicativeAlgEquiv R _ _).symm
 
 /-- **`restrictedLaurentAlgEquiv` on double cosets**: the double coset of `g` goes to that of the
@@ -130,11 +112,11 @@ theorem restrictedLaurentAlgEquiv_single_mk
           (restrictedProductProd H V g.val).2).toAdd
         (single R (HeckeCoset.mk (integralSubgroup H) (integralSubgroup H)
           ⟨(restrictedProductProd H V g.val).1, Submonoid.mem_top _⟩) a) := by
-  have := normal_integralSubgroup hV
+  have := normal_integralSubgroup_of_ker_eq hV
   simp only [restrictedLaurentAlgEquiv, restrictedSplitAlgEquiv, AlgEquiv.trans_apply,
     mapMulEquiv_single_mk, prodQuotientAlgEquiv_single_mk, MonoidAlgebra.domCongr_single,
-    AlgEquiv.symm_apply_eq, AddMonoidAlgebra.toMultiplicativeAlgEquiv_single, exponentEquiv_coe,
-    ofAdd_toAdd]
+    AlgEquiv.symm_apply_eq, AddMonoidAlgebra.toMultiplicativeAlgEquiv_single,
+    restrictedProductFinsuppQuotientEquiv_coe, ofAdd_toAdd]
 
 /-- **The coefficients of the Laurent presentation**: the coefficient of the monomial whose
 exponents are the values of the `v i` at the second coordinates of `g`, in the image of `F` and
@@ -149,11 +131,11 @@ theorem coeff_restrictedLaurentAlgEquiv_apply_mk
           ⟨(restrictedProductProd H V g.val).1, Submonoid.mem_top _⟩) =
       F (HeckeCoset.mk (integralSubgroup fun i ↦ (H i).prod (V i))
         (integralSubgroup fun i ↦ (H i).prod (V i)) g) := by
-  have := normal_integralSubgroup hV
+  have := normal_integralSubgroup_of_ker_eq hV
   have h := coeff_prodQuotientAlgEquiv_apply_mk R (restrictedSplitAlgEquiv R F)
     ⟨(restrictedProductProd H V g.val).1, Submonoid.mem_top _⟩ (restrictedProductProd H V g.val).2
   rw [← restrictedSplitAlgEquiv_apply_mk, ← h,
-    ← (MulEquiv.symm_apply_eq _).mpr (exponentEquiv_coe hv hV _).symm]
+    ← (MulEquiv.symm_apply_eq _).mpr (restrictedProductFinsuppQuotientEquiv_coe hv hV _).symm]
   simp only [restrictedLaurentAlgEquiv, AlgEquiv.trans_apply,
     AddMonoidAlgebra.coeff_toMultiplicativeAlgEquiv_symm_apply,
     Finsupp.mapDomain_equiv_apply, Multiplicative.toAdd_symm_eq, MonoidAlgebra.coeff_domCongr,

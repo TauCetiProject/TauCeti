@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finsupp.Basic
+public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 
 /-!
@@ -23,6 +24,8 @@ of ideles that are units at every finite place.
 ## Main definitions
 
 * `TauCeti.restrictedProductFinsupp`: the homomorphism `x ↦ (v i (x i))_i`.
+* `TauCeti.restrictedProductFinsuppQuotientEquiv`: the isomorphism that it induces on the
+  quotient by the integral points.
 * `TauCeti.restrictedProductZPow`: the family of the `t i ^ n i`, for finitely supported exponents
   `n i`.
 
@@ -30,6 +33,8 @@ of ideles that are units at every finite place.
 
 * `TauCeti.ker_restrictedProductFinsupp`: its kernel is the subgroup of integral points.
 * `TauCeti.restrictedProductFinsupp_surjective`: it is surjective when every `v i` is.
+* `TauCeti.normal_integralSubgroup_of_ker_eq`: the subgroup of integral points is normal when every
+  `U i` is the kernel of `v i`.
 * `TauCeti.restrictedProductFinsupp_restrictedProductZPow`: if `v i (t i) = 1` for every `i`, the
   valuation vector of the family of the `t i ^ n i` is `n`.
 
@@ -101,6 +106,38 @@ theorem restrictedProductFinsupp_surjective (hv : ∀ i, U i ≤ (v i).ker)
   split_ifs with hi
   · rw [map_one, hi, toAdd_one]
   · rw [hg, toAdd_ofAdd]
+
+section Quotient
+
+variable {B : Type*} [AddGroup B] {w : ∀ i, G i →* Multiplicative B}
+
+/-- The subgroup of integral points is normal when `U i` is the kernel of a homomorphism `w i` for
+every `i`. -/
+theorem normal_integralSubgroup_of_ker_eq (hU : ∀ i, (w i).ker = U i) :
+    (integralSubgroup U).Normal :=
+  ker_restrictedProductFinsupp w hU ▸ inferInstance
+
+/-- **The restricted product modulo its integral points is the group of finitely supported
+functions**, by the valuation vector `restrictedProductFinsupp`, when `U i` is the kernel of a
+surjection `w i` for every `i`. For the finite ideles of a number field and the valuations, this
+identifies the quotient by the ideles that are units at every finite place with the group of
+fractional ideals. -/
+noncomputable def restrictedProductFinsuppQuotientEquiv [(integralSubgroup U).Normal]
+    (hw : ∀ i, Function.Surjective (w i)) (hU : ∀ i, (w i).ker = U i) :
+    RestrictedProductGroup U ⧸ integralSubgroup U ≃* Multiplicative (ι →₀ B) :=
+  QuotientGroup.liftEquiv _ (restrictedProductFinsupp_surjective w (fun i ↦ (hU i).ge) hw)
+    (ker_restrictedProductFinsupp w hU).symm
+
+/-- `restrictedProductFinsuppQuotientEquiv` sends the class of `x` to its valuation vector. -/
+@[simp]
+theorem restrictedProductFinsuppQuotientEquiv_coe [(integralSubgroup U).Normal]
+    (hw : ∀ i, Function.Surjective (w i)) (hU : ∀ i, (w i).ker = U i)
+    (x : RestrictedProductGroup U) :
+    restrictedProductFinsuppQuotientEquiv hw hU x =
+      restrictedProductFinsupp w (fun i ↦ (hU i).ge) x :=
+  QuotientGroup.liftEquiv_coe ..
+
+end Quotient
 
 section ZPow
 

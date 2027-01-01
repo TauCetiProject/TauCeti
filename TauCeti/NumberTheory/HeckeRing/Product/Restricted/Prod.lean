@@ -148,6 +148,11 @@ noncomputable def restrictedLeftFactor :
       (integralSubgroup fun i ↦ (H i).prod (V i)) R) :=
   (restrictedInlAlgHom (H := H) V R).range
 
+/-- The range of `restrictedInlAlgHom` is `restrictedLeftFactor`. -/
+theorem range_restrictedInlAlgHom :
+    (restrictedInlAlgHom (H := H) V R).range = restrictedLeftFactor H V R :=
+  (rfl)
+
 /-- The image of `restrictedInlAlgHom` lies in `restrictedLeftFactor`. -/
 @[simp]
 theorem restrictedInlAlgHom_mem_restrictedLeftFactor
@@ -164,7 +169,7 @@ theorem mem_restrictedLeftFactor_iff
       ∀ g : (⊤ : Submonoid (RestrictedProductGroup fun i ↦ (H i).prod (V i))),
         (∃ i, (g.val i).2 ∉ V i) → F (HeckeCoset.mk (integralSubgroup fun i ↦ (H i).prod (V i))
           (integralSubgroup fun i ↦ (H i).prod (V i)) g) = 0 := by
-  rw [restrictedLeftFactor, restrictedInlAlgHom, mem_range_inlAlgHomOfMulEquiv_iff]
+  rw [← range_restrictedInlAlgHom, restrictedInlAlgHom, mem_range_inlAlgHomOfMulEquiv_iff]
   simp only [mem_integralSubgroup, restrictedProductProd_apply_snd, not_forall]
 
 /-- **A nonzero multiple of the double coset of `g` lies in `restrictedLeftFactor` exactly when the
@@ -249,8 +254,8 @@ theorem iSup_map_leftFactor :
     rw [← range_inlAlgHom, ← AlgHom.range_comp, ← AlgHom.range_comp]
     exact congrArg _ (AlgHom.ext fun f ↦ (restrictedInlAlgHom_ofFactorAlgHom R i f).symm)
   simp_rw [h]
-  rw [restrictedLeftFactor, ← (Subalgebra.gc_map_comap (restrictedInlAlgHom (H := H) V R)).l_iSup,
-    iSup_range_ofFactorAlgHom, Algebra.map_top]
+  rw [← range_restrictedInlAlgHom,
+    ← (Subalgebra.gc_map_comap (restrictedInlAlgHom (H := H) V R)).l_iSup, iSup_range_ofFactorAlgHom, Algebra.map_top]
 
 /-! ### Inversion -/
 
