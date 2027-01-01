@@ -86,16 +86,18 @@ theorem sq_convexBodySumSqConst_lt_of_pow_lt
   exact sq_convexBodySumSqConst_lt_of_two_pow_mul_lt <|
     lt_of_pow_lt_pow_left₀ 5 hq.le ((pow_le_pow_right₀ h1 (by simp)).trans_lt h)
 
-private theorem two_pow_mul_sq_lt_sq (hq : 0 < q) (h : 2 ^ n * d ^ 2 < q) :
+private theorem two_pow_mul_sq_lt_sq (h : 2 ^ n * d ^ 2 < q) :
     2 ^ n * (d * √q * (d * √q)) < q ^ 2 := by
+  have hq : 0 < q := (by positivity : 0 ≤ 2 ^ n * d ^ 2).trans_lt h
   calc 2 ^ n * (d * √q * (d * √q)) = 2 ^ n * d ^ 2 * (√q * √q) := by ring
     _ < q * q := by rw [Real.mul_self_sqrt hq.le]; gcongr
     _ = q ^ 2 := (sq q).symm
 
 /-- The common bound for three small units, the third root of `d ^ 3 * q ^ 2`. -/
-private theorem exists_pow_three_eq (hd : 0 < d) (hq : 0 < q) (h₃ : d ^ 3 < q)
+private theorem exists_pow_three_eq (hd : 0 ≤ d) (h₃ : d ^ 3 < q)
     (h : (2 ^ n * d ^ 2) ^ 6 < q ^ 5) :
     ∃ s : ℝ, 0 ≤ s ∧ s ^ 3 = d ^ 3 * q ^ 2 ∧ s < q ∧ 2 ^ n * (s * (d * √q)) < q ^ 2 := by
+  have hq : 0 < q := (pow_nonneg hd 3).trans_lt h₃
   have hs : ((d ^ 3 * q ^ 2) ^ ((3 : ℕ) : ℝ)⁻¹) ^ 3 = d ^ 3 * q ^ 2 :=
     Real.rpow_inv_natCast_pow (by positivity) three_ne_zero
   set s := (d ^ 3 * q ^ 2) ^ ((3 : ℕ) : ℝ)⁻¹
@@ -186,7 +188,7 @@ theorem residueSection_inv (hπ : π ∈ (insert v S).unit K) (hπv : (v.valuati
   obtain ⟨u, hu, rfl, hc⟩ := exists_mem_smallFractions_residueSection_eq (π := π) hv hS hq c
   rw [hc, ← map_inv, ← QuotientGroup.mk_inv]
   exact residueSection_unitResidue_of_mem_smallFractions hv hS hq hπ hπv
-    (inv_mem_smallFractions_iff.2 hu) (two_pow_mul_sq_lt_sq ((sq_nonneg _).trans_lt hq) h)
+    (inv_mem_smallFractions_iff.2 hu) (two_pow_mul_sq_lt_sq h)
 
 /-- **Multiplicativity.** Let `π` be a unit away from `S ∪ {v}` of order one at `v`. If
 `d_K ^ 3 < q` and `(2 ^ n * d_K ^ 2) ^ 6 < q ^ 5`, then the residue section is multiplicative. -/
@@ -198,8 +200,7 @@ theorem residueSection_mul (hπ : π ∈ (insert v S).unit K) (hπv : (v.valuati
       residueSection π hv hS (sq_convexBodySumSqConst_lt_of_pow_lt h) c *
         residueSection π hv hS (sq_convexBodySumSqConst_lt_of_pow_lt h) c' := by
   have hq := sq_convexBodySumSqConst_lt_of_pow_lt h
-  have hq0 : (0 : ℝ) < Ideal.absNorm v.asIdeal := (sq_nonneg _).trans_lt hq
-  obtain ⟨s, hs0, hs, hsq, hst⟩ := exists_pow_three_eq (convexBodySumSqConst_pos K) hq0 h₃ h
+  obtain ⟨s, hs0, hs, hsq, hst⟩ := exists_pow_three_eq (convexBodySumSqConst_pos K).le h₃ h
   -- the small fractions `a 0 / b`, `a 1 / a 0` and `a 1 / b` have residues `c`, `c'` and `c * c'`
   obtain ⟨b, hb, a, ha⟩ := exists_forall_mem_smallUnits_and_unitResidue_eq_mul (ξ := 1) hv hS
     ![c, c * c'] hs0 (by simp [hs]) (by simpa using hsq)
