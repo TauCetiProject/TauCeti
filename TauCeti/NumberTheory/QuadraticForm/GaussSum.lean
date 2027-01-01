@@ -220,18 +220,11 @@ theorem sum_stdAddChar_dotProduct_mulVec_mul (A : Matrix ι ι ℤ) {m n : ℕ} 
       (∑ y : ι → ZMod m, stdAddChar (y ⬝ᵥ (u • A).map (Int.cast : ℤ → ZMod m) *ᵥ y)) *
         ∑ z : ι → ZMod n, stdAddChar (z ⬝ᵥ (v • A).map (Int.cast : ℤ → ZMod n) *ᵥ z) := by
   have hmn : m.Coprime n := Nat.isCoprime_iff_coprime.1 ⟨v, u, by linear_combination huv⟩
-  let e : (ι → ZMod (m * n)) ≃ (ι → ZMod m) × (ι → ZMod n) :=
-    (Equiv.piCongrRight fun _ ↦ (chineseRemainder hmn).toEquiv).trans
-      (Equiv.arrowProdEquivProdArrow ι _ _)
-  rw [sum_mul_sum, ← Fintype.sum_prod_type']
-  refine Fintype.sum_equiv e _ _ fun x ↦ ?_
+  rw [sum_mul_sum, ← ZMod.sum_comp_castHom_castHom hmn]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
   obtain ⟨w, rfl⟩ : ∃ w : ι → ℤ, (fun i ↦ (w i : ZMod (m * n))) = x :=
     ⟨fun i ↦ ((x i).cast : ℤ), funext fun i ↦ ZMod.intCast_zmod_cast _⟩
-  have he : e (fun i ↦ (w i : ZMod (m * n))) =
-      ((fun i ↦ (w i : ZMod m)), (fun i ↦ (w i : ZMod n))) := by
-    ext i <;> simp [e, Equiv.arrowProdEquivProdArrow, map_intCast]
-  rw [he]
-  simp only
+  simp only [map_intCast]
   simp only [intCast_dotProduct_mulVec, smul_mulVec, dotProduct_smul, smul_eq_mul]
   exact ZMod.stdAddChar_intCast_eq_mul_of_add_eq_one huv _
 
