@@ -10,9 +10,9 @@ public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Logic.Function.DependsOn
 public import TauCeti.Dynamics.Correspondence
-import Mathlib.Algebra.BigOperators.Group.List.Basic
 import Mathlib.Data.List.Fold
 import Mathlib.Data.List.Perm.Basic
+import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Logic.Function.DependsOn
 
@@ -292,10 +292,7 @@ theorem exists_eigenfunction_extension_of_isCompact
     (α := fun i ↦ (α i : K)) R w (fun i _ y _ ↦ hloc i y) (fun i _ ↦ stable a i)
     (fun i _ y hy ↦ heig i y fun j ↦ (ha j).trans_le (hy j)) Subset.rfl
     (fun y hy ↦ (hg y (hw hy)).symm) x hx
-  have hcoe : ((w.map α).prod : K) = (w.map fun i ↦ (α i : K)).prod := by
-    simpa only [Units.coeHom_apply, List.map_map, Function.comp_def] using
-      map_list_prod (Units.coeHom K) (w.map α)
-  rw [eq_inv_smul_iff, Units.smul_def, hcoe]
+  rw [eq_inv_smul_iff, Units.smul_def, Units.val_list_prod_map]
   exact h.symm
 
 end Degrees
