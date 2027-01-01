@@ -16,6 +16,7 @@ public import TauCeti.MeasureTheory.Integral.EReal.Basic
 public import TauCeti.Probability.GeneratingFunction
 
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Integral.EReal.Measure
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Topology.UnitInterval.Half
 import TauCeti.Topology.UnitInterval.NNReal
@@ -31,6 +32,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
 ## Main results
 
 * `bernoulliMeasure_eq_smul_add_smul`: the law `Ber(x, y, p)` is affine in its parameter `p`;
+* `bernoulliMeasure_symm`: exchanging the two values replaces the parameter `p` with `1 - p`, and
+  `map_not_bernoulliMeasure` is the same symmetry for the image by the negation on `Bool`;
 * `two_smul_bernoulliMeasure_half`: scaling a fair Bernoulli law `Ber(x, y, 1/2)` by `2` gives
   the counting measure `δ_x + δ_y`;
 * `bernoulliMeasure_eq_withDensity`: if a measurable set `s` separates `x` from `y`, the law
@@ -51,7 +54,9 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `variance_bernoulliMeasure`: on a space with measurable singletons, the variance of any real
   function `f` under `Ber(x, y, p)` is `p (1 - p) (f x - f y)²`;
 * `lintegral_bernoulliMeasure`: on a space with measurable singletons, the lower integral of any
-  function `f` against `Ber(x, y, p)` is `p f x + (1 - p) f y`;
+  function `f` against `Ber(x, y, p)` is `p f x + (1 - p) f y`, and
+  `lintegral_bernoulliMeasure_eq_ofReal` writes the weights as `ENNReal.ofReal p` and
+  `ENNReal.ofReal (1 - p)`;
 * `erealIntegral_bernoulliMeasure`: the same formula for the extended integral of a function with
   values in `[-∞, ∞]`;
 * `integral_id_bernoulliMeasure` and `variance_id_bernoulliMeasure` give the mean and variance;
@@ -143,6 +148,18 @@ theorem bernoulliMeasure_eq_smul_add_smul {α : Type*} [MeasurableSpace α] (x y
     linear_combination -hst'
   simp only [bernoulliMeasure_def, h₁, h₂, add_smul, mul_smul, smul_add]
   abel
+
+/-- Exchanging the two values of a Bernoulli law replaces the parameter `p` with `1 - p`. -/
+@[simp]
+theorem bernoulliMeasure_symm {α : Type*} [MeasurableSpace α] (x y : α) (p : I) :
+    Ber(x, y, σ p) = Ber(y, x, p) := by
+  rw [bernoulliMeasure_def, bernoulliMeasure_def, unitInterval.symm_symm, add_comm]
+
+/-- The image by the negation of the Boolean Bernoulli law of parameter `p` is the one of parameter
+`1 - p`. -/
+theorem map_not_bernoulliMeasure (p : I) :
+    Ber(true, false, p).map not = Ber(true, false, σ p) := by
+  rw [map_bernoulliMeasure, Bool.not_true, Bool.not_false, bernoulliMeasure_symm]
 
 /-- Scaling a fair Bernoulli law `Ber(x, y, 1/2)` by `2` gives the counting measure
 `δ_x + δ_y`. -/
@@ -504,24 +521,23 @@ theorem lintegral_bernoulliMeasure {α : Type*} [MeasurableSpace α] [Measurable
       unitInterval.toNNReal p • f x + unitInterval.toNNReal (σ p) • f y := by
   simp only [bernoulliMeasure_def, lintegral_add_measure, lintegral_smul_measure, lintegral_dirac]
 
+/-- The lower integral of `f` against the two-point law `Ber(x, y, p)`, with the weights
+`ENNReal.ofReal p` and `ENNReal.ofReal (1 - p)`. -/
+theorem lintegral_bernoulliMeasure_eq_ofReal {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] (x y : α) (p : I) (f : α → ℝ≥0∞) :
+    ∫⁻ z, f z ∂Ber(x, y, p) = ENNReal.ofReal p * f x + ENNReal.ofReal (1 - p) * f y := by
+  rw [lintegral_bernoulliMeasure, ENNReal.smul_def, ENNReal.smul_def, smul_eq_mul, smul_eq_mul,
+    unitInterval.coe_toNNReal_symm, ← ENNReal.ofReal_coe_nnreal, unitInterval.coe_toNNReal]
+
 /-- On a space with measurable singletons, the extended integral of any function `f` with values in
 `[-∞, ∞]` against the two-point law `Ber(x, y, p)` is `p f x + (1 - p) f y`. The function may take
 the values `⊤` and `⊥`. -/
 theorem erealIntegral_bernoulliMeasure {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
     (x y : α) (p : I) (f : α → EReal) :
     erealIntegral Ber(x, y, p) f = ((p : ℝ) : EReal) * f x + ((1 - p : ℝ) : EReal) * f y := by
-  have hpart (r : NNReal) (u : EReal) :
-      ((r • u.toENNReal : ENNReal) : EReal) - ((r • (-u).toENNReal : ENNReal) : EReal) =
-        ((r : ℝ) : EReal) * u := by
-    -- Both sides are the integral of the constant `u` against a measure of mass `r`.
-    have h := erealIntegral_const (μ := r • Measure.dirac x) u
-    simp only [erealIntegral_def, lintegral_smul_measure, lintegral_dirac] at h
-    simp [h, measureReal_nnreal_smul_apply]
-  rw [erealIntegral_def, lintegral_bernoulliMeasure, lintegral_bernoulliMeasure,
-    EReal.coe_ennreal_add, EReal.coe_ennreal_add,
-    EReal.add_sub_add_comm (.inl (EReal.coe_ennreal_ne_bot _))
-      (.inr (EReal.coe_ennreal_ne_bot _)), hpart, hpart]
-  simp
+  rw [bernoulliMeasure_def, erealIntegral_add_measure, erealIntegral_smul_nnreal_measure,
+    erealIntegral_smul_nnreal_measure, erealIntegral_dirac, erealIntegral_dirac]
+  simp [EReal.coe_nnreal_eq_coe_real]
 
 /-- The mean of the two-point law `Ber(x, y, p)` on `ℝ≥0`, as an extended nonnegative integral, is
 `p x + (1 - p) y`. -/

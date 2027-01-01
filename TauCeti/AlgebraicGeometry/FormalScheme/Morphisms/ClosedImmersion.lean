@@ -56,6 +56,8 @@ immersion preserves modules of finite presentation
   immersion if `A` is noetherian.
 * `TauCeti.FormalScheme.IsClosedImmersion.ofScheme_map`: closed immersions of schemes that are
   locally of finite presentation are closed immersions of formal schemes.
+* `TauCeti.FormalScheme.IdealSheafData.stalkIdeal_ker_ne_top_iff`: the image of a closed immersion
+  consists of the points where the stalk of its ideal sheaf is a proper ideal.
 * `TauCeti.FormalScheme.Modules.essImage_pushforward_iff`: the modules on `Y` killed by the ideal
   sheaf of a closed immersion are the direct images.
 
@@ -106,6 +108,18 @@ theorem IdealSheafData.stalkIdeal_ker_ofScheme_map {S T : Scheme.{u}}
     exact IdealSheafData.stalkIdeal_ker_eq_top (ofScheme.map f)
       (f.isClosedEmbedding.isClosed_range.closure_eq.symm ▸ hy)
 
+/-- The points of the closed formal subscheme defined by the ideal sheaf of a closed immersion `i`
+are the points in the image of `i`. The ideal sheaf need not be of finite type. -/
+theorem IdealSheafData.stalkIdeal_ker_ne_top_iff (i : X ⟶ Y)
+    [LocallyRingedSpace.IsClosedImmersion i.hom] {y : Y} :
+    (ker i).stalkIdeal (R := Y.sheaf) y ≠ ⊤ ↔ y ∈ Set.range i.hom.base := by
+  have hi := isClosedEmbedding i.hom
+  refine ⟨fun h ↦ by_contra fun hy ↦ h (stalkIdeal_ker_eq_top i
+    (hi.isClosed_range.closure_eq.symm ▸ hy)), ?_⟩
+  rintro ⟨x, rfl⟩
+  rw [stalkIdeal_ker hi.isInducing]
+  exact RingHom.ker_ne_top _
+
 namespace IsClosedImmersion
 
 attribute [instance] isFiniteType_ker
@@ -124,8 +138,7 @@ instance (priority := 900) of_isIso (f : X ⟶ Y) [IsIso f] : IsClosedImmersion 
     .of_isIso f.hom
   isFiniteType_ker := by
     rw [IdealSheafData.ker_eq_bot_of_isIso]
-    exact (SheafOfModules.Submodule.isFiniteType_iff_exists_finite_stalkIdeal_eq_span
-      (R := Y.sheaf)).mpr fun _ ↦ ⟨⊤, trivial, ∅, Set.finite_empty, fun y _ ↦ by simp⟩
+    exact SheafOfModules.Submodule.isFiniteType_bot (R := Y.sheaf)
 
 /-- The identity is a closed immersion. -/
 instance id (X : FormalScheme.{u}) : IsClosedImmersion (𝟙 X) := .of_isIso _
