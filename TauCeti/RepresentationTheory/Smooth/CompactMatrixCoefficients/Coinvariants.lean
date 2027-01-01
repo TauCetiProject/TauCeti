@@ -106,9 +106,9 @@ theorem HasCompactMatrixCoefficientsModCenter.coinvariantsKer_comp_subtype_eq_to
   · rintro ⟨g, hg⟩
     obtain ⟨m, hm, y, rfl, hy⟩ := hKN hg
     have hy' : ρ y (ρ (a ^ n) v) = ρ (a ^ n) v := by
-      rw [← mem_stabilizer, stabilizer_conj, ← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv,
-        MulAut.conj_symm_apply]
-      exact hy n
+      have h := congrArg (ρ (a ^ n)) (mem_stabilizer.1 (hy n))
+      rwa [← mul_apply_eq_comp, ← map_mul, mul_assoc, mul_inv_cancel_left, map_mul,
+        mul_apply_eq_comp] at h
     -- The class of a vector does not change under `m`.
     have hmk := Coinvariants.mk_self_apply (ρ'.comp N'.subtype)
       ⟨⟨m, Subgroup.le_normalizer hm⟩, Subgroup.mem_subgroupOf.2 hm⟩ (ρ (a ^ n) v)

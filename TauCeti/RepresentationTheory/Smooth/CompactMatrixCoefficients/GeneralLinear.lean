@@ -72,9 +72,8 @@ theorem HasCompactMatrixCoefficientsModCenter.coinvariantsKer_unitriangularSubgr
   · refine hbasis.tendsto_right_iff.2 fun r _ ↦ ?_
     obtain ⟨n₀, h₀⟩ := (ha r).exists_pow_mul_mul_inv_mem _ hu
     filter_upwards [eventually_ge_atTop n₀] with n hn
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hn
-    simpa [pow_add, mul_assoc] using (Set.pow_mul_mul_inv_mem_of_forall
-      (Subgroup.mem_positiveSubmonoid_iff.1 (ha r).mem_positiveSubmonoid).1 i _ h₀).1
+    exact (Set.pow_mul_mul_inv_mem_of_le
+      (Subgroup.mem_positiveSubmonoid_iff.1 (ha r).mem_positiveSubmonoid).1 hn h₀).1
   · obtain ⟨r, hr, hrW⟩ := hbasis.mem_iff.1 hW
     have hJ : 𝓂[F] ^ r ≤ Ring.jacobson 𝒪[F] :=
       (Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge

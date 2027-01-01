@@ -113,8 +113,8 @@ variable {l}
 
 /-- **Conjugation by `λ(t)` contracts `U(λ)(A)` to the identity as `t` tends to `0`**, for any
 topological semiring `A`. For example `t i` can be the powers of a topologically nilpotent unit. -/
-theorem _root_.TauCeti.Cocharacter.tendsto_pointsHom_conj_nhds_one {ι : Type*} {f : Filter ι} {t : ι → Aˣ}
-    (ht : Tendsto (fun i ↦ (t i : A)) f (𝓝 0)) {u : WithConv (H →ₐ[R] A)}
+theorem _root_.TauCeti.Cocharacter.tendsto_pointsHom_conj_nhds_one {ι : Type*} {f : Filter ι}
+    {t : ι → Aˣ} (ht : Tendsto (fun i ↦ (t i : A)) f (𝓝 0)) {u : WithConv (H →ₐ[R] A)}
     (hu : u ∈ unipotent A l) :
     Tendsto (fun i ↦ pointsHom A l (t i) * u * (pointsHom A l (t i))⁻¹) f (𝓝 1) := by
   obtain ⟨hp, hlim⟩ := mem_unipotent_iff.1 hu
