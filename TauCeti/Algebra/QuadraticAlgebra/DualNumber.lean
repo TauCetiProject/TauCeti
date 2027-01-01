@@ -141,11 +141,17 @@ theorem algHom_dualNumber_apply [Semiring S] [Algebra R S] [IsReduced S]
 
 /-- There is exactly one `R`-algebra map from the dual numbers `QuadraticAlgebra R 0 0` to a
 reduced `R`-algebra. -/
-theorem natCard_algHom_dualNumber [Ring S] [Algebra R S] [IsReduced S] :
+theorem natCard_algHom_dualNumber [Semiring S] [Algebra R S] [IsReduced S] :
     Nat.card (QuadraticAlgebra R 0 0 →ₐ[R] S) = 1 :=
   Nat.card_eq_one_iff_unique.mpr
     ⟨⟨fun φ ψ ↦ AlgHom.ext fun h ↦ by rw [algHom_dualNumber_apply, algHom_dualNumber_apply]⟩,
-      ⟨lift ⟨0, by simp⟩⟩⟩
+      -- Mathlib's `lift` needs a ring, so the map `x + yω ↦ x` is built by hand.
+      ⟨{ toFun h := algebraMap R S h.re
+         map_one' := by simp
+         map_mul' _ _ := by simp
+         map_zero' := by simp
+         map_add' _ _ := by simp
+         commutes' _ := by simp }⟩⟩
 
 end AlgHom
 
