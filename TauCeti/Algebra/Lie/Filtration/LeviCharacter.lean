@@ -25,6 +25,8 @@ the eigenspaces for the positive eigenvalues (`TauCeti.IsLeviCharacter.map_lie_o
 
 ## Main results
 
+* `TauCeti.IsLeviCharacter.comp`: the composite of a Levi character with a linear map of its target
+  is a Levi character.
 * `TauCeti.IsLeviCharacter.apply_eq_zero`: a Levi character with values in a torsion-free module
   kills the eigenvectors of `ad h` for the nonzero eigenvalues.
 * `TauCeti.IsLeviCharacter.map_lie_of_mem_layer_zero`: a Levi character with values in a group
@@ -52,6 +54,14 @@ structure IsLeviCharacter {R L A : Type*} [CommRing R] [LieRing L] [LieAlgebra R
   map_lie : ∀ x y : L, ⁅h, x⁆ = 0 → ⁅h, y⁆ = 0 → β ⁅x, y⁆ = 0
 
 namespace IsLeviCharacter
+
+/-- The composite of a Levi character with a linear map of its target is a Levi character. -/
+theorem comp {R L A A' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommMonoid A]
+    [Module R A] [AddCommMonoid A'] [Module R A'] {h : L} {β : L →ₗ[R] A}
+    (hβ : IsLeviCharacter h β) (f : A →ₗ[R] A') : IsLeviCharacter h (f ∘ₗ β) where
+  iSup_eigenspace_eq_top := hβ.iSup_eigenspace_eq_top
+  map_lie_left x := by rw [LinearMap.comp_apply, hβ.map_lie_left, map_zero]
+  map_lie x y hx hy := by rw [LinearMap.comp_apply, hβ.map_lie x y hx hy, map_zero]
 
 variable {R L A : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup A] [Module R A]
   {h : L} {β : L →ₗ[R] A}

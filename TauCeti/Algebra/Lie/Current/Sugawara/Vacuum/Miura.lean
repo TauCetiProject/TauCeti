@@ -194,9 +194,10 @@ theorem vacuumCartanProjection_translationCurrentMatrix_eq_zero_of_lt
     (v : V) :
     vacuumCartanProjection D a hβ (translationCurrentMatrix Φ hΦ hΦs a φ i k v) = 0 := by
   have h := vacuumCartanProjection_smul_eq_zero_of_neg (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a)
-    D hβ (n := 0) (j := i.val - k.val - 1) (x := φ (single i k 1)) (by
-      rw [lie_map_diagonal_map_single, Nat.sub_add_cancel (by omega), Nat.cast_sub (by omega),
-        neg_sub]) v
+    D hβ 0 (x := φ (single i k 1)) (LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer
+      (j := (i.val : ℤ) - k.val) _ (by omega) (by
+        rw [Module.End.mem_eigenspace_iff, ad_apply, neg_lie, lie_map_diagonal_map_single,
+          ← neg_smul, neg_sub, Int.cast_sub, Int.cast_natCast, Int.cast_natCast])) v
   rw [translationCurrentMatrix_apply, ite_eq_right hik.ne', zero_add]
   simpa using h
 

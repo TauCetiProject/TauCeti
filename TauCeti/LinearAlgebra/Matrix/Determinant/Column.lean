@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Alternating.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Algebra.Ring.NegOnePow
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.Data.List.ProdOfFn
 import TauCeti.GroupTheory.Perm.Basic
 import Mathlib.Algebra.Module.BigOperators
@@ -137,26 +138,16 @@ theorem _root_.AddMonoidHom.map_columnDet_of_leibniz (D : R →+ R)
     (hD : ∀ a b, D (a * b) = D a * b + a * D b)
     (A : Matrix (Fin n) (Fin n) R) :
     D A.columnDet = ∑ k, (A.updateCol k fun i ↦ D (A i k)).columnDet := by
-  induction n with
-  | zero =>
-    have h := hD 1 1
-    simp_all
-  | succ n ih =>
-    have h₀ (i : Fin (n + 1)) : (A.updateCol 0 fun i ↦ D (A i 0)).submatrix i.succAbove Fin.succ =
-        A.submatrix i.succAbove Fin.succ := by
-      ext r s
-      simp
-    have h₁ (i : Fin (n + 1)) (k : Fin n) :
-        (A.updateCol k.succ fun i ↦ D (A i k.succ)).submatrix i.succAbove Fin.succ =
-          (A.submatrix i.succAbove Fin.succ).updateCol k
-            fun r ↦ D (A.submatrix i.succAbove Fin.succ r k) := by
-      ext r s
-      simp [updateCol_apply]
-    rw [Fin.sum_univ_succ]
-    simp only [columnDet_succ_column_zero, h₀, h₁, map_sum, map_zsmul, hD, ih, updateCol_self,
-      updateCol_ne (Fin.succ_ne_zero _).symm]
-    rw [Finset.sum_comm, ← Finset.sum_add_distrib]
-    simp only [← Finset.smul_sum, ← Finset.mul_sum, smul_add]
+  simp only [columnDet_apply, map_sum, Units.smul_def, map_zsmul,
+    TauCeti.map_prod_ofFn_of_leibniz D hD, Finset.smul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun σ _ ↦ ?_
+  congr 3
+  ext j
+  rw [updateCol_apply, Function.update_apply]
+  split_ifs with hj
+  · rw [hj]
+  · rfl
 
 /-- Expanding along the last column puts the selected entry on the right of its minor. -/
 theorem columnDet_succ_column_last (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :

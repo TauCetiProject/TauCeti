@@ -55,6 +55,10 @@ No condition on the level is needed.
   vanishes on the vectors of nonzero weight for `h₀`.
 * `TauCeti.CurrentAlgebra.vacuumCartanProjection_vacuumTranslation`: the Cartan projection
   intertwines translation with the derivation.
+* `TauCeti.CurrentAlgebra.eq_vacuumCartanProjection`: these properties determine the Cartan
+  projection.
+* `TauCeti.CurrentAlgebra.map_vacuumCartanProjection`, `TauCeti.CurrentAlgebra.map_harishChandraHom`:
+  the Cartan projection and the Harish-Chandra homomorphism are natural in the differential algebra.
 * `TauCeti.CurrentAlgebra.vacuumCartanProjection_center_smul`: the Cartan projection is linear over
   the center.
 * `TauCeti.CurrentAlgebra.harishChandraHom_centerDerivation`: the Harish-Chandra homomorphism is a
@@ -308,16 +312,11 @@ private theorem ordered_induction (hβ : IsLeviCharacter h β) {q : V → Prop}
     exact smul_smul u v
   | add t t' ht ht' => simpa only [map_add] using add _ _ ht ht'
 
-omit [CharZero K] in
-private theorem mem_weightVectors_neg_one {x : L} {j : ℕ} (hx : ⁅h, x⁆ = -((j + 1 : ℕ) : K) • x) :
-    x ∈ weightVectors (K := K) (-h) 1 :=
-  ⟨j, by rw [neg_lie, hx, neg_smul, neg_neg]; push_cast; rw [add_comm]⟩
-
 /-- Induction on the vacuum module by the modes of negative weight. -/
 private theorem triangular_induction (hβ : IsLeviCharacter h β) {q : V → Prop}
     (add : ∀ v w, q v → q w → q (v + w)) (smul : ∀ (r : K) v, q v → q (r • v))
     (borel : ∀ u, q (borelAction Φ hΦ hΦs a h u • Ω))
-    (neg : ∀ (n j : ℕ) (x : L), ⁅h, x⁆ = -((j + 1 : ℕ) : K) • x → ∀ v, q v →
+    (neg : ∀ (n : ℕ), ∀ x ∈ (LieFiltration.ofEigenspaceAd K (-h)).layer 1, ∀ v, q v →
       q (ι[x, -(n : ℤ) - 1] • v)) (v : V) : q v := by
   refine ordered_induction hβ add (fun u w ↦ ?_) v
   induction u using loopEnveloping_induction with
@@ -326,20 +325,23 @@ private theorem triangular_induction (hβ : IsLeviCharacter h β) {q : V → Pro
   | smul r u hu => simpa only [map_smul, smul_assoc] using smul r _ hu
   | mode n x hx u hu =>
     rw [negAction_ι_mul_smul]
-    obtain ⟨j, hj⟩ := hx
-    refine neg n j x ?_ _ hu
-    rw [neg_lie, neg_eq_iff_eq_neg] at hj
-    rw [hj, neg_smul]
-    push_cast
-    rw [add_comm]
+    exact neg n x (weightVectors_subset _ _ hx) _ hu
 
-/-- **The modes of negative weight are killed on the left by the Cartan projection.** -/
-theorem vacuumCartanProjection_smul_eq_zero_of_neg (hβ : IsLeviCharacter h β) {n j : ℕ} {x : L}
-    (hx : ⁅h, x⁆ = -((j + 1 : ℕ) : K) • x) (v : V) :
+omit [CharZero K] in
+/-- The centralizer of `h` preserves the elements of negative weight. -/
+private theorem lie_mem_layer_neg_one {x y : L} (hx : ⁅h, x⁆ = 0)
+    (hy : y ∈ (LieFiltration.ofEigenspaceAd K (-h)).layer 1) :
+    ⁅x, y⁆ ∈ (LieFiltration.ofEigenspaceAd K (-h)).layer 1 := by
+  simpa using (LieFiltration.ofEigenspaceAd K (-h)).lie_mem
+    (weightVectors_subset (-h) 0 ⟨0, by rw [neg_lie, hx]; simp⟩) hy
+
+/-- **The modes of negative weight are killed on the left by the Cartan projection**:
+`p (x₋ₙ₋₁ v) = 0` if `x` is a sum of eigenvectors of `ad h` for negative integers. -/
+theorem vacuumCartanProjection_smul_eq_zero_of_neg (hβ : IsLeviCharacter h β) (n : ℕ) {x : L}
+    (hx : x ∈ (LieFiltration.ofEigenspaceAd K (-h)).layer 1) (v : V) :
     vacuumCartanProjection D a hβ (ι[x, -(n : ℤ) - 1] • v) = 0 := by
   have hmem : negativeMode Φ hΦ hΦs n x ∈ negLoops Φ hΦ hΦs h :=
-    negativeMode_mem_layerLoops zero_le_one
-      (weightVectors_subset _ _ (mem_weightVectors_neg_one hx)) n
+    negativeMode_mem_layerLoops zero_le_one hx n
   induction v using ordered_induction hβ with
   | add v w hv hw => rw [smul_add, map_add, hv, hw, add_zero]
   | smul_smul u v =>
@@ -371,14 +373,12 @@ theorem vacuumCartanProjection_smul_of_lie_eq_zero (hβ : IsLeviCharacter h β) 
   | borel u =>
     exact vacuumCartanProjection_smul_borelAction D hβ n
       (weightVectors_subset h 0 ⟨0, by simpa using hx⟩) u
-  | neg k j y hy v _ =>
-    have hxy : ⁅h, ⁅x, y⁆⁆ = -((j + 1 : ℕ) : K) • ⁅x, y⁆ := by
-      rw [leibniz_lie, hx, zero_lie, zero_add, hy, lie_smul]
+  | neg k y hy v _ =>
     rw [envelopingι_single_tmul_smul_smul Φ hΦ hΦs a x y (by omega), map_add,
-      vacuumCartanProjection_smul_eq_zero_of_neg D hβ hy,
-      vacuumCartanProjection_smul_eq_zero_of_neg D hβ hy,
+      vacuumCartanProjection_smul_eq_zero_of_neg D hβ _ hy,
+      vacuumCartanProjection_smul_eq_zero_of_neg D hβ _ hy,
       show -(n : ℤ) - 1 + (-(k : ℤ) - 1) = -((n + k + 1 : ℕ) : ℤ) - 1 by push_cast; ring,
-      vacuumCartanProjection_smul_eq_zero_of_neg D hβ hxy, mul_zero, add_zero]
+      vacuumCartanProjection_smul_eq_zero_of_neg D hβ _ (lie_mem_layer_neg_one hx hy), mul_zero, add_zero]
 
 /-- The vectors generated from the vacuum by the currents of nonnegative weight. -/
 private def borelVectors (h : L) : Submodule K V :=
@@ -440,10 +440,10 @@ theorem vacuumCartanProjection_vacuumTranslation (hβ : IsLeviCharacter h β) (v
         vacuumCartanProjection_smul_of_mem D hβ n hx hu', D.leibniz, derivation_modeValue]
       simp only [smul_eq_mul, Algebra.smul_def]
       ring
-  | neg n j x hx v _ =>
+  | neg n x hx v _ =>
     simp only [vacuumTranslation_envelopingι_single_neg_sub_one_tmul_smul, map_add,
       LinearMap.map_smul,
-      vacuumCartanProjection_smul_eq_zero_of_neg D hβ hx, smul_zero, add_zero, map_zero]
+      vacuumCartanProjection_smul_eq_zero_of_neg D hβ _ hx, smul_zero, add_zero, map_zero]
 
 /-- **The zeroth modes of the centralizer of `h` are killed by the Cartan projection.** -/
 theorem vacuumCartanProjection_zero_mode_smul_eq_zero (hβ : IsLeviCharacter h β) {x : L}
@@ -482,11 +482,9 @@ theorem vacuumCartanProjection_zero_mode_smul_eq_zero (hβ : IsLeviCharacter h �
       rw [map_add, vacuumCartanProjection_smul_of_mem D hβ n hy hu.1, hu.2,
         vacuumCartanProjection_smul_of_mem D hβ n hxy hu']
       simp [modeValue_apply, hβ.map_lie_of_mem_layer_zero hx₀ hy]
-  | neg n j y hy v _ =>
-    have hxy : ⁅h, ⁅x, y⁆⁆ = -((j + 1 : ℕ) : K) • ⁅x, y⁆ := by
-      rw [leibniz_lie, hx, zero_lie, zero_add, hy, lie_smul]
-    rw [hcomm, map_add, vacuumCartanProjection_smul_eq_zero_of_neg D hβ hy,
-      vacuumCartanProjection_smul_eq_zero_of_neg D hβ hxy, add_zero]
+  | neg n y hy v _ =>
+    rw [hcomm, map_add, vacuumCartanProjection_smul_eq_zero_of_neg D hβ _ hy,
+      vacuumCartanProjection_smul_eq_zero_of_neg D hβ _ (lie_mem_layer_neg_one hx hy), add_zero]
 
 /-- **The Cartan projection vanishes on the vectors of nonzero weight**, that is on the eigenvectors
 of the zeroth mode of `h` for the nonzero eigenvalues. -/
@@ -500,7 +498,7 @@ theorem vacuumCartanProjection_eq_zero_of_mem_eigenspace (hβ : IsLeviCharacter 
   rw [hv, LinearMap.map_smul] at H
   exact (smul_eq_zero_iff_right hk).1 H
 
-/-! ### Multiplicativity on the center -/
+/-! ### Uniqueness and naturality -/
 
 /-- The sum of the eigenspaces of the zeroth mode of `h` at the natural numbers. -/
 private def nonnegVectors (h : L) : Submodule K V :=
@@ -517,25 +515,31 @@ private theorem mode_smul_mem_nonnegVectors {x : L} {j : ℕ} (hx : ⁅h, x⁆ =
   | zero => rw [smul_zero]; exact zero_mem _
   | add v w _ _ hv hw => rw [smul_add]; exact add_mem hv hw
 
-/-- The modes of positive weight send the vectors of nonnegative weight to the kernel of the Cartan
-projection. -/
-private theorem vacuumCartanProjection_smul_eq_zero_of_pos (hβ : IsLeviCharacter h β) {x : L}
+/-- A linear map that kills the image of the zeroth mode of `h` vanishes on the modes of positive
+weight applied to the vectors of nonnegative weight. -/
+private theorem apply_smul_eq_zero_of_pos {q : V →ₗ[K] A} (hq₀ : ∀ v, q (ι[h, 0] • v) = 0) {x : L}
     {j : ℕ} (hx : ⁅h, x⁆ = ((j + 1 : ℕ) : K) • x) (n : ℕ) {v : V} (hv : v ∈ nonnegVectors h) :
-    vacuumCartanProjection D a hβ (ι[x, -(n : ℤ) - 1] • v) = 0 := by
+    q (ι[x, -(n : ℤ) - 1] • v) = 0 := by
   induction hv using Submodule.iSup_induction' with
   | mem k v hv =>
-    exact vacuumCartanProjection_eq_zero_of_mem_eigenspace D hβ (by norm_cast)
-      (envelopingι_single_tmul_smul_mem_eigenspace hx _ hv)
+    have H := hq₀ (ι[x, -(n : ℤ) - 1] • v)
+    have hw := envelopingι_single_tmul_smul_mem_eigenspace hx (-(n : ℤ) - 1) hv
+    rw [Module.End.mem_eigenspace_iff, envelopingAction_apply] at hw
+    rw [hw, map_smul] at H
+    exact (smul_eq_zero_iff_right (by norm_cast)).1 H
   | zero => rw [smul_zero, map_zero]
   | add v w _ _ hv hw => rw [smul_add, map_add, hv, hw, add_zero]
 
-/-- The Cartan projection is multiplicative on `u • s` if `s` is killed by the zeroth mode of
-`h`. -/
-private theorem vacuumCartanProjection_borelAction_smul (hβ : IsLeviCharacter h β) {s : V}
-    (hs : ι[h, 0] • s = 0) (u) :
-    vacuumCartanProjection D a hβ (borelAction Φ hΦ hΦs a h u • s) =
-      vacuumCartanProjection D a hβ (borelAction Φ hΦ hΦs a h u • Ω) *
-        vacuumCartanProjection D a hβ s := by
+variable {D} in
+/-- A linear map that satisfies the rule for the modes of the centralizer of `h` and kills the image
+of the zeroth mode of `h` is given on `u • s` by the character of the currents of nonnegative weight,
+if `s` is killed by the zeroth mode of `h`. -/
+private theorem apply_borelAction_smul (hβ : IsLeviCharacter h β) {q : V →ₗ[K] A}
+    (hq : ∀ (n : ℕ) (x : L), ⁅h, x⁆ = 0 → ∀ v,
+      q (ι[x, -(n : ℤ) - 1] • v) = (n.factorial : K)⁻¹ • D^[n] (β x) * q v)
+    (hq₀ : ∀ v, q (ι[h, 0] • v) = 0) {s : V} (hs : ι[h, 0] • s = 0) (u) :
+    q (borelAction Φ hΦ hΦs a h u • s) =
+      UniversalEnvelopingAlgebra.lift K (loopCharacter D Φ hΦ hΦs hβ) u * q s := by
   refine (?_ : borelAction Φ hΦ hΦs a h u • s ∈ nonnegVectors h ∧ _).2
   induction u using loopEnveloping_induction with
   | one =>
@@ -549,20 +553,51 @@ private theorem vacuumCartanProjection_borelAction_smul (hβ : IsLeviCharacter h
     simp only [map_smul, smul_assoc, smul_mul_assoc]
     exact ⟨Submodule.smul_mem _ r hu.1, by rw [hu.2]⟩
   | mode n x hx u hu =>
-    have hx₀ := weightVectors_subset h 0 hx
     obtain ⟨j, hj⟩ := hx
     rw [zero_add, Int.cast_natCast] at hj
-    rw [borelAction_ι_mul_smul, borelAction_ι_mul_smul]
+    rw [borelAction_ι_mul_smul, map_mul, UniversalEnvelopingAlgebra.lift_ι_apply,
+      loopCharacter_apply, currentValue_negativeMode, modeValue_apply]
     refine ⟨mode_smul_mem_nonnegVectors hj n hu.1, ?_⟩
-    rw [vacuumCartanProjection_smul_borelAction D hβ n hx₀]
     cases j with
-    | zero =>
-      have hj : ⁅h, x⁆ = 0 := by simpa using hj
-      rw [vacuumCartanProjection_smul_of_lie_eq_zero D hβ n hj, hu.2, mul_assoc, modeValue_apply]
+    | zero => rw [hq n x (by simpa using hj), hu.2, mul_assoc]
     | succ j =>
-      rw [vacuumCartanProjection_smul_eq_zero_of_pos D hβ hj n hu.1, modeValue_apply,
-        hβ.apply_eq_zero (Nat.cast_ne_zero.2 j.succ_ne_zero) hj, iterate_map_zero, smul_zero,
-        zero_mul, zero_mul]
+      rw [apply_smul_eq_zero_of_pos hq₀ hj n hu.1, hβ.apply_eq_zero
+        (Nat.cast_ne_zero.2 j.succ_ne_zero) hj, iterate_map_zero, smul_zero, zero_mul, zero_mul]
+
+/-- **Uniqueness of the Cartan projection.** A linear map `q : V → A` is the Cartan projection if
+`q |0⟩ = 1`, if it kills `x₋ₙ₋₁ V` for `x` of negative weight and the image of the zeroth mode of
+`h`, and if `q (x₋ₙ₋₁ v) = (Dⁿ (β x) / n!) q v` for `[h, x] = 0`. -/
+theorem eq_vacuumCartanProjection (hβ : IsLeviCharacter h β) {q : V →ₗ[K] A} (hq₁ : q Ω = 1)
+    (hneg : ∀ (n : ℕ), ∀ x ∈ (LieFiltration.ofEigenspaceAd K (-h)).layer 1, ∀ v,
+      q (ι[x, -(n : ℤ) - 1] • v) = 0)
+    (hq : ∀ (n : ℕ) (x : L), ⁅h, x⁆ = 0 → ∀ v,
+      q (ι[x, -(n : ℤ) - 1] • v) = (n.factorial : K)⁻¹ • D^[n] (β x) * q v)
+    (hq₀ : ∀ v, q (ι[h, 0] • v) = 0) : q = vacuumCartanProjection D a hβ := by
+  refine LinearMap.ext fun v ↦ ?_
+  induction v using triangular_induction hβ with
+  | add v w hv hw => rw [map_add, map_add, hv, hw]
+  | smul r v hv => rw [map_smul, map_smul, hv]
+  | borel u =>
+    rw [vacuumCartanProjection_borelAction, apply_borelAction_smul hβ hq hq₀
+      (envelopingι_smul_vacuum (single_tmul_mem_orderSubmodule K L le_rfl 1 h)), hq₁, mul_one]
+  | neg n x hx v _ => rw [hneg n x hx, vacuumCartanProjection_smul_eq_zero_of_neg D hβ _ hx]
+
+/-- **Naturality of the Cartan projection** in the differential algebra: a homomorphism `f` of
+differential algebras maps the projection for `β` to the projection for `f ∘ β`. -/
+theorem map_vacuumCartanProjection {A' : Type*} [CommRing A'] [Algebra K A']
+    {D' : Derivation K A' A'} (hβ : IsLeviCharacter h β) (f : A →ₐ[K] A')
+    (hf : ∀ x, f (D x) = D' (f x)) (v : V) :
+    f (vacuumCartanProjection D a hβ v) =
+      vacuumCartanProjection D' a (hβ.comp f.toLinearMap) v := by
+  refine LinearMap.congr_fun (eq_vacuumCartanProjection (q := f.toLinearMap ∘ₗ _) D' _
+    (by simp) (fun n x hx v ↦ ?_) (fun n x hx v ↦ ?_) fun v ↦ ?_) v
+  · simp [vacuumCartanProjection_smul_eq_zero_of_neg D hβ n hx]
+  · simp [vacuumCartanProjection_smul_of_lie_eq_zero D hβ n hx,
+      (show Function.Semiconj f D D' from hf).iterate_right n (β x)]
+  · rw [LinearMap.comp_apply, vacuumCartanProjection_zero_mode_smul_eq_zero D hβ (lie_self h),
+      map_zero]
+
+/-! ### Multiplicativity on the center -/
 
 /-- **The Cartan projection is linear over the center** of the affine vertex algebra, which acts on
 the target through its own Cartan projection. -/
@@ -580,10 +615,12 @@ theorem vacuumCartanProjection_center_smul (hβ : IsLeviCharacter h β)
       (mem_center_vacuumFormalVertexAxioms_iff_forall_envelopingι_smul_eq_zero Φ hΦ hΦs a _).1
         z.property _ (single_tmul_mem_orderSubmodule K L le_rfl 1 h)
     rw [← smul_comm, center_vacuumFormalVertexAxioms_smul_vacuum,
-      vacuumCartanProjection_borelAction_smul D hβ hz, mul_comm]
-  | neg n j x hx v _ =>
-    rw [← smul_comm, vacuumCartanProjection_smul_eq_zero_of_neg D hβ hx,
-      vacuumCartanProjection_smul_eq_zero_of_neg D hβ hx, mul_zero]
+      apply_borelAction_smul hβ (fun n _ hx ↦ vacuumCartanProjection_smul_of_lie_eq_zero D hβ n hx)
+        (vacuumCartanProjection_zero_mode_smul_eq_zero D hβ (lie_self h)) hz,
+      vacuumCartanProjection_borelAction, mul_comm]
+  | neg n x hx v _ =>
+    rw [← smul_comm, vacuumCartanProjection_smul_eq_zero_of_neg D hβ _ hx,
+      vacuumCartanProjection_smul_eq_zero_of_neg D hβ _ hx, mul_zero]
 
 variable (Φ hΦ hΦs a) in
 /-- **The Harish-Chandra homomorphism** of the center of the affine vertex algebra, for a Levi
@@ -613,6 +650,15 @@ theorem harishChandraHom_centerDerivation (hβ : IsLeviCharacter h β)
   rw [harishChandraHom_apply, harishChandraHom_apply,
     FormalVertexAxioms.coe_centerDerivation_apply, vacuumFormalVertexAxioms_translation,
     vacuumCartanProjection_vacuumTranslation]
+
+/-- **Naturality of the Harish-Chandra homomorphism** in the differential algebra: a homomorphism
+`f` of differential algebras maps the Harish-Chandra homomorphism for `β` to the one for `f ∘ β`. -/
+theorem map_harishChandraHom {A' : Type*} [CommRing A'] [Algebra K A']
+    {D' : Derivation K A' A'} (hβ : IsLeviCharacter h β) (f : A →ₐ[K] A')
+    (hf : ∀ x, f (D x) = D' (f x)) (z : (vacuumFormalVertexAxioms Φ hΦ hΦs a).center) :
+    f (harishChandraHom D Φ hΦ hΦs a hβ z) =
+      harishChandraHom D' Φ hΦ hΦs a (hβ.comp f.toLinearMap) z := by
+  rw [harishChandraHom_apply, harishChandraHom_apply, map_vacuumCartanProjection D hβ f hf]
 
 end Projection
 
