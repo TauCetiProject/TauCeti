@@ -174,7 +174,8 @@ variable [Field k] {W : HeightOneSpectrum R → Type*} [∀ v, AddCommGroup (W v
 
 /-- A nonzero Whittaker functional of a restricted tensor product gives Whittaker functionals `l v`
 of the factors, and a pure tensor `⨂ₜ f₀` with `l v (f₀ v) = 1` for all `v`. -/
-theorem exists_whittakerFunctionals_apply_eq_one_of_restrictedTensorGL {ℓ : Dual k (RestrictedTensor k W w)}
+theorem exists_whittakerFunctionals_apply_eq_one_of_restrictedTensorGL
+    {ℓ : Dual k (RestrictedTensor k W w)}
     (hℓ : ℓ ∈ (restrictedTensorGL ρ w hw).whittakerFunctionals ψ) (h0 : ℓ ≠ 0) :
     ∃ (l : ∀ v, (ρ v).whittakerFunctionals (localAddChar ψ v)) (f₀ : ∀ v, W v),
       {v | f₀ v ≠ w v}.Finite ∧ ∀ v, (l v : Dual k (W v)) (f₀ v) = 1 := by
