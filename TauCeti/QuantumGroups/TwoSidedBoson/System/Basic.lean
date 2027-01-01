@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.TwoSidedBoson.Decomposition
 public import TauCeti.RepresentationTheory.Crystal.Basis.Content
-import TauCeti.Algebra.Module.Submodule.RestrictScalars
 
 /-!
 # Boson operators for several indices, and the lattice spanned by words
@@ -326,7 +325,7 @@ end Lattice
 
 section Homogeneous
 
-variable {A : Type*} [Ring A] [Module A V] [SMul A K] [IsScalarTower A K V] {J : Ideal A}
+variable {A : Type*} [Semiring A] [Module A V] [SMul A K] [IsScalarTower A K V] {J : Ideal A}
   {β : I →₀ ℕ} {x y : V}
 
 /-- Let `A` act on `V` through `K`. If a vector `x` of degree `β` is congruent, modulo `J` times the
@@ -334,11 +333,8 @@ lattice of all words, to a sum `y` of vectors of other degrees, then `x` is in `
 of degree `β`. -/
 theorem mem_smul_lattice_of_sub_mem (hx : x ∈ S.piece β) (hy : y ∈ ⨆ γ ≠ β, S.piece γ)
     (h : x - y ∈ J • wordLattice A S.F S.u) : x ∈ J • S.lattice A β :=
-  mem_smul_contentWordLattice_of_sub_mem (P := fun γ => (S.piece γ).restrictScalars A)
-    ((Submodule.iSupIndep_restrictScalars_iff A).2 S.iSupIndep_piece)
-    (fun _ _ hw => (Submodule.restrictScalars_mem A _ _).2 (IsWord.mem_piece hw))
-    ((Submodule.restrictScalars_mem A _ _).2 hx)
-    (by simpa only [← Submodule.restrictScalars_iSup, Submodule.restrictScalars_mem] using hy) h
+  mem_smul_contentWordLattice_of_sub_mem S.iSupIndep_piece (fun _ _ => mem_piece_of_mem_lattice)
+    hx hy h
 
 /-- Let `A` act on `V` through `K`. A vector of degree `β` is in `J` times the lattice of all words
 if and only if it is in `J` times the lattice of degree `β`. -/

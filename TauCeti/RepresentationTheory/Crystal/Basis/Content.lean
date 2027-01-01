@@ -12,7 +12,6 @@ import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
-import TauCeti.Order.SupIndep
 import TauCeti.RingTheory.Ideal.Operations.LinearMap
 
 /-!
@@ -50,6 +49,8 @@ grading of `V` is assumed. The sum of the spans over all contents is the `A`-spa
 * `TauCeti.mem_smul_contentWordLattice_of_sub_mem`: if the words of different content lie in
   independent submodules, then congruences modulo an ideal multiple of `TauCeti.wordLattice` can be
   checked in each content separately.
+* `TauCeti.contentWordLattice_le_restrictScalars`,
+  `TauCeti.mem_smul_contentWordLattice_of_forall_smul_one_mem`: the lattices over two semirings.
 * `TauCeti.apply_mem_contentWordLattice`, `TauCeti.apply_mem_contentWordClasses`: the operators map
   the lattices and the classes into those of the next content.
 * `TauCeti.span_range_contentWordClassRep`: for a commutative local ring, the chosen words span
@@ -184,6 +185,25 @@ theorem contentWordLattice_le_iff {β : I →₀ ℕ} {N : Submodule A V} :
 theorem IsOperatorWord.mem_contentWordLattice {β : I →₀ ℕ} {x : V} (h : IsOperatorWord F u β x) :
     x ∈ contentWordLattice A F u β := Submodule.subset_span h
 
+/-- Let the action of `A` on `V` factor through the action of `B`. Then the `A`-span of the words of
+content `β` is contained in their `B`-span. -/
+theorem contentWordLattice_le_restrictScalars (A B : Type*) [Semiring A] [Semiring B] [SMul A B]
+    [Module A V] [Module B V] [IsScalarTower A B V] (β : I →₀ ℕ) :
+    contentWordLattice A F u β ≤ (contentWordLattice B F u β).restrictScalars A :=
+  Submodule.span_le_restrictScalars A B _
+
+/-- Let the action of `A` on `V` factor through the action of `B`, and let `J` and `J'` be left
+ideals of `A` and `B` with `a • 1 ∈ J'` for all `a ∈ J`. Then `J` times the `A`-span of the words
+of content `β` is contained in `J'` times their `B`-span. -/
+theorem mem_smul_contentWordLattice_of_forall_smul_one_mem {B : Type*} [Semiring B] [SMul A B]
+    [Module B V] [IsScalarTower A B V] {J : Ideal A} {J' : Ideal B}
+    (hJ : ∀ a ∈ J, a • (1 : B) ∈ J') {β : I →₀ ℕ} {x : V}
+    (hx : x ∈ J • contentWordLattice A F u β) : x ∈ J' • contentWordLattice B F u β := by
+  refine Submodule.smul_induction_on hx (fun a ha y hy => ?_) fun _ _ => add_mem
+  rw [← smul_one_smul B a y]
+  exact Submodule.smul_mem_smul (hJ a ha) ((Submodule.restrictScalars_mem A _ _).1
+    (contentWordLattice_le_restrictScalars A B β hy))
+
 variable [LinearMap.CompatibleSMul V V A K]
 
 /-- `Fᵢ` maps the lattice of content `β` into that of content `β + αᵢ`. -/
@@ -209,32 +229,32 @@ end AddCommMonoid
 section Independent
 
 variable [Semiring K] [AddCommGroup V] [Module K V] {F : I → Module.End K V} {u : V}
-  {A : Type*} [Ring A] [Module A V]
+  {R : Type*} [Ring R] [Module R V] {A : Type*} [Semiring A] [Module A V]
 
-/-- Let `P_γ` be independent `A`-submodules of `V` such that the words of content `γ` lie in `P_γ`.
-Let `x ∈ P_β`, and let `y` be in the sum of the `P_γ` with `γ ≠ β`. If `x` and `y` are congruent
-modulo `J` times the lattice of all words, then `x` is in `J` times the lattice of content `β`. For
-`y = 0` this says that `J • wordLattice A F u` meets `P_β` in `J • contentWordLattice A F u β`. -/
-theorem mem_smul_contentWordLattice_of_sub_mem {P : (I →₀ ℕ) → Submodule A V} (hP : iSupIndep P)
-    (hF : ∀ γ x, IsOperatorWord F u γ x → x ∈ P γ) {J : Ideal A} {β : I →₀ ℕ} {x y : V}
+/-- Let `P_γ` be independent submodules of `V`, over any ring `R`, such that `P_γ` contains the
+lattice of content `γ`. Let `x ∈ P_β`, and let `y` be in the sum of the `P_γ` with `γ ≠ β`. If `x`
+and `y` are congruent modulo `J` times the lattice of all words, then `x` is in `J` times the
+lattice of content `β`. For `y = 0` this says that `J • wordLattice A F u` meets `P_β` in
+`J • contentWordLattice A F u β`. For `R = A` it is enough that `P_γ` contains the words of content
+`γ` (`TauCeti.contentWordLattice_le_iff`). -/
+theorem mem_smul_contentWordLattice_of_sub_mem {P : (I →₀ ℕ) → Submodule R V} (hP : iSupIndep P)
+    (hL : ∀ γ, ∀ z ∈ contentWordLattice A F u γ, z ∈ P γ) {J : Ideal A} {β : I →₀ ℕ} {x y : V}
     (hx : x ∈ P β) (hy : y ∈ ⨆ γ ≠ β, P γ) (h : x - y ∈ J • wordLattice A F u) :
     x ∈ J • contentWordLattice A F u β := by
-  classical
-  have hle (γ : I →₀ ℕ) : J • contentWordLattice A F u γ ≤ P γ :=
-    Submodule.smul_le_right.trans (contentWordLattice_le_iff.2 (hF γ))
-  -- Replace `P β` by the smaller submodule: `x` is in the sum of the new family and in `P β`.
-  have hinf := hP.iSup_inf_eq_of_le (f := Function.update P β (J • contentWordLattice A F u β))
-    (update_le_iff.2 ⟨hle β, fun _ _ => le_rfl⟩) β
-  rw [Function.update_self] at hinf
-  rw [← hinf]
-  refine ⟨?_, hx⟩
-  rw [← iSup_contentWordLattice, Submodule.smul_iSup] at h
-  have h1 := iSup_mono (le_update_iff.2 ⟨le_rfl, fun γ _ => hle γ⟩ :
-    (fun γ => J • contentWordLattice A F u γ) ≤
-      Function.update P β (J • contentWordLattice A F u β)) h
-  have h2 : ⨆ γ ≠ β, P γ ≤ ⨆ γ, Function.update P β (J • contentWordLattice A F u β) γ :=
-    iSup₂_le fun γ hγ => (Function.update_of_ne hγ _ P).ge.trans (le_iSup _ γ)
-  simpa using add_mem h1 (h2 hy)
+  -- `x - y = z + w`, where `z` has content `β` and `w` is a sum of parts of other contents
+  rw [← iSup_contentWordLattice, Submodule.smul_iSup, iSup_split_single _ β] at h
+  obtain ⟨z, hz, w, hw, hzw⟩ := Submodule.mem_sup.1 h
+  have hw' : w ∈ ⨆ γ ≠ β, P γ := by
+    rw [iSup_subtype'] at hw
+    exact Submodule.iSup_induction _ (motive := (· ∈ ⨆ γ ≠ β, P γ)) hw
+      (fun γ v hv => Submodule.mem_iSup_of_mem γ.val (Submodule.mem_iSup_of_mem γ.property
+        (hL _ v (Submodule.smul_le_right hv)))) (zero_mem _) fun _ _ => add_mem
+  -- `x - z = w + y` is in `P β` and in the sum of the others, so it is zero
+  have hxz : x - z = w + y :=
+    sub_eq_of_eq_add' ((sub_eq_iff_eq_add.1 hzw.symm).trans (add_assoc z w y))
+  have h0 := Submodule.disjoint_def.1 (hP β) (x - z)
+    (sub_mem hx (hL β z (Submodule.smul_le_right hz))) (by rw [hxz]; exact add_mem hw' hy)
+  rwa [sub_eq_zero.1 h0]
 
 end Independent
 
@@ -372,12 +392,6 @@ theorem span_range_contentWordClassRep :
     Submodule.span A (Set.range (contentWordClassRep A F u)) = wordLattice A F u := by
   simp only [Set.range_sigma_eq_iUnion_range, Submodule.span_iUnion,
     span_range_contentWordClassRep_mk, iSup_contentWordLattice]
-
-/-- The vector `u` is a chosen word. -/
-theorem mem_range_contentWordClassRep : u ∈ Set.range (contentWordClassRep A F u) :=
-  let n : Σ β, ContentWordClassIndex A F u β :=
-    ⟨0, Quotient.mk (contentWordSetoid A F u 0) ⟨u, .nil⟩⟩
-  ⟨n, isOperatorWord_zero.1 (isOperatorWord_contentWordClassRep n)⟩
 
 end ClassRep
 

@@ -256,13 +256,6 @@ theorem IsWord.eq_u_iff {β : I →₀ ℕ} {x : V} (hx : S.IsWord β x) :
     subst h0
     exact isOperatorWord_zero.1 hx
 
-/-- Let every parameter be the image of an element of the maximal ideal `𝔪` of the local ring `A`,
-which acts on `V` through `K`. Then a chosen word is `u` if and only if every `Eᵢ` maps it to zero
-modulo `𝔪`. -/
-theorem classRep_eq_u_iff (n : Σ β, S.ClassIndex A β) : S.classRep A n = S.u ↔
-    ∀ i, S.E i (S.classRep A n) ∈ maximalIdeal A • wordLattice A S.F S.u :=
-  IsWord.eq_u_iff hpA (isOperatorWord_contentWordClassRep n)
-
 end BosonSystem
 
 end TauCeti
