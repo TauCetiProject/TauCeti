@@ -14,8 +14,9 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 # Central closed subgroups under base change
 
 This file proves that extension of scalars preserves central Hopf ideals (equivalently, central
-closed subgroup schemes), and that a faithfully flat extension of scalars also reflects them. Both
-are also stated for base change along an arbitrary homomorphism of `k`-algebras.
+closed subgroup schemes), and that a faithfully flat extension of scalars also reflects them.
+Preservation is also stated for base change along an arbitrary homomorphism of `k`-algebras, and
+reflection for base change along a faithfully flat one.
 
 ## Main declarations
 

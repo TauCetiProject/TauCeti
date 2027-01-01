@@ -92,13 +92,15 @@ along `h ↦ 1 ⊗ h`.
 
 * `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free`: free base change,
   `Module.Basis.coefficientHopfIdeal`, and base change of `commonKernelHopfIdeal`.
+* `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom`: base change of a Hopf ideal of
+  `S ⊗[k] H` along a `k`-algebra homomorphism `S → S'` (`mapScalarsHopfIdeal`).
 * `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv`: transport of base-changed Hopf
   ideals along `k`-algebra equivalences (`mapScalarsHopfIdealOrderIso`).
 * `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType`: the comparisons in the full
   subcategory of finite-type Hopf algebras, for a Hopf ideal after base change that is known only
   up to equality (`FiniteTypeCommHopfAlgCat.quotientBaseChangeIsoOfEq`).
-* `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange`: preservation of centrality under
-  base change and scalar equivalences.
+* `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange`: centrality under base change,
+  also along homomorphisms of scalar algebras.
 * `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.LinearlyReductive`: preservation of linear
   reductivity under field extensions.
 

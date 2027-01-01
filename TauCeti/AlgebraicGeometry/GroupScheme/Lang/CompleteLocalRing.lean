@@ -89,8 +89,14 @@ private theorem exists_linearMap_surjective_sub_id [IsAdicComplete (maximalIdeal
   obtain ⟨a, ha, rfl⟩ := (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).1 hz
   obtain ⟨b, hb, hba⟩ := LinearMap.surjOn_sub_id_pow_smul_top_of_residue_eq_pow h𝔪 hf hφ
     (φ : O →+* O).toSemilinearMap (n + 1) (by simpa using ha)
-  exact ⟨⟨Ideal.Quotient.mk J b, Ideal.mem_map_of_mem _ (by simpa using hb)⟩,
-    Subtype.ext (congrArg (Ideal.Quotient.mk J) hba)⟩
+  -- `RingHom.toSemilinearMap` has the same underlying function by definition
+  have hba' : φ b - b = a := hba
+  have hφb : φJ (Ideal.Quotient.mk J b) = Ideal.Quotient.mk J (φ b) := by simp [φJ]
+  refine ⟨⟨Ideal.Quotient.mk J b, Ideal.mem_map_of_mem _ (by simpa using hb)⟩, Subtype.ext ?_⟩
+  rw [LinearMap.sub_apply, LinearMap.id_apply, AddSubgroupClass.coe_sub, LinearMap.coe_mk,
+    AddHom.coe_mk]
+  dsimp only
+  rw [hφb, ← map_sub, hba']
 
 variable [IsAdicComplete (maximalIdeal O) O] [IsSepClosed (ResidueField O)]
   [Algebra.FormallySmooth R H]
@@ -111,7 +117,8 @@ private theorem exists_mem_congruenceSubgroup_inv_mul_mem (h𝔪 : (maximalIdeal
       (IsLocalRing.maximalIdeal_pow_le_comap_of_residue_eq_pow hφ (n + 1))
   have hφJ : J ≤ J.comap φ :=
     IsLocalRing.maximalIdeal_pow_le_comap_of_residue_eq_pow hφ (n + 2)
-  let φJ : O ⧸ J →ₐ[R] O ⧸ J := Ideal.quotientMapₐ J φ hφJ
+  have hφmk (a : O) : Ideal.quotientMapₐ J φ hφJ (Ideal.Quotient.mk J a) =
+      Ideal.Quotient.mk J (φ a) := by simp
   obtain ⟨Φ, hΦφ, hΦ⟩ := exists_linearMap_surjective_sub_id (R := R) h𝔪 hf hφ n hφJ
   -- lift the class of `y` in `Hom(ω, I / J)` along `φ - 1`, and then to a point
   let c := congruenceCotangentHom R H hIJ
@@ -123,9 +130,10 @@ private theorem exists_mem_congruenceSubgroup_inv_mul_mem (h𝔪 : (maximalIdeal
     obtain ⟨h, rfl⟩ := Bialgebra.cotangentMap_surjective R H d
     have hxh := coe_congruenceCotangentHom_apply_cotangentMap hIJ x h
     rw [hx] at hxh
-    refine (coe_congruenceCotangentHom_apply_cotangentMap hIJ _ h).trans ?_
-    refine Eq.trans ?_ ((hΦφ _).trans (congrArg φJ hxh)).symm
-    simp [φJ]
+    rw [toAdd_ofAdd] at hxh
+    rw [coe_congruenceCotangentHom_apply_cotangentMap, toAdd_ofAdd, LinearMap.comp_apply, hΦφ, hxh,
+      hφmk]
+    simp
   refine ⟨x, x.property, ?_⟩
   have hker : (x⁻¹ * ⟨_, hφI x.property⟩)⁻¹ * ⟨y, hy⟩ ∈ c.ker := by
     rw [MonoidHom.mem_ker, map_mul, map_inv, map_mul, map_inv, hφx, inv_mul_eq_one,

@@ -273,9 +273,9 @@ theorem mapScalarsHopfIdeal_conjugate (f : S →ₐ[k] S') (I : HopfIdeal S (bas
     refine iff_of_eq (congrArg (· ∈ baseChangeHopfIdeal (K := S') I) ?_)
     induction y using TensorProduct.inductionOn with
     | tmul a b =>
-      rw [baseChangeMap_apply_tmul, Algebra.TensorProduct.map_tmul, AlgHom.id_apply]
-      exact congrArg (a ⊗ₜ[S] ·)
-        (DFunLike.congr_fun (HopfAlgebra.pointConjugationBialgEquiv_toAlgHom γ) b)
+      rw [baseChangeMap_apply_tmul, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+        ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, BialgHom.coe_toAlgHom,
+        _root_.CommHopfAlgCat.hom_ofHom]
     | add x y hx hy => simp only [map_add, hx, hy]
   have hg : AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue f g) =
       toConv ((AlgHom.pointsBaseChange S' γ).ofConv.comp t.symm.toBialgHom.toAlgHom) := by
@@ -284,7 +284,7 @@ theorem mapScalarsHopfIdeal_conjugate (f : S →ₐ[k] S') (I : HopfIdeal S (bas
     | tmul a b =>
       have ht : t.symm (a ⊗ₜ[k] b) = a ⊗ₜ[S] ((1 : S) ⊗ₜ[k] b) :=
         TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul k S H S' a b
-      refine Eq.trans ?_ (congrArg (AlgHom.pointsBaseChange S' γ).ofConv ht).symm
+      rw [ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom, ht]
       simp [γ, RingHom.algebraMap_toAlgebra]
     | add x y hx hy => simpa only [map_add] using congrArg₂ (· + ·) hx hy
   rw [mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl,
