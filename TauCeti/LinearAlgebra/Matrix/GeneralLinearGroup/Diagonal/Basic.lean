@@ -101,6 +101,8 @@ element (`TauCeti.diagGL_const`).
 * `TauCeti.diagGL_const` and `TauCeti.notMem_range_scalar_diagGL`: the diagonal embedding sends a
   constant family to the corresponding scalar element, and it is scalar *only* there.
 * `TauCeti.diagGL_const_mul`: scaling all diagonal entries by `a` multiplies by the scalar `a`.
+* `TauCeti.coe_diagGL_zpow_eq_smul`: a diagonal matrix of powers of `π` as a power of `π` times the
+  image of a diagonal matrix over a subring containing `π`.
 * `TauCeti.scalar_mul_inv_diagGL`: the scalar `a` times the inverse of the diagonal element of `t`
   is the diagonal element with entries `a * (t i)⁻¹`.
 * `TauCeti.diagGL_fin_two_mul_swap`: `diag(a, b) diag(b, a) = (a b) I₂` over a commutative
@@ -349,6 +351,19 @@ theorem diagGL_zpow_add_const {K : Type*} [Semiring K] {π : Kˣ} (a : ι → �
   congr 1
   funext i
   rw [add_comm, _root_.zpow_add]
+
+/-- If `c ≤ a i` for all `i`, then `diag(π^a)` is `π^c` times the image of the diagonal matrix of
+the powers `ϖ ^ (a i - c)`. -/
+theorem coe_diagGL_zpow_eq_smul {R : Type*} [CommSemiring R] {K : Type*} [Semiring K]
+    [Algebra R K] {ϖ : R} {π : Kˣ} (hπ : algebraMap R K ϖ = π) {a : ι → ℤ} {c : ℤ}
+    (hc : ∀ i, c ≤ a i) : ((GeneralLinearGroup.diagonal fun i ↦ π ^ a i : GL ι K) : Matrix ι ι K) =
+      ((π ^ c : Kˣ) : K) • (diagonal fun i ↦ ϖ ^ (a i - c).toNat).map (algebraMap R K) := by
+  have h : (GeneralLinearGroup.diagonal fun i ↦ π ^ a i : GL ι K) =
+      GeneralLinearGroup.scalar ι (π ^ c) *
+        GeneralLinearGroup.diagonal fun i ↦ π ^ ((a i - c).toNat : ℤ) := by
+    simp only [← diagGL_zpow_add_const, Int.toNat_of_nonneg (sub_nonneg.2 (hc _)), sub_add_cancel]
+  rw [h, Units.val_mul, GeneralLinearGroup.coe_scalar, scalar_apply, ← smul_eq_diagonal_mul,
+    coe_diagGL_zpow_natCast hπ]
 
 section CommSemiring
 

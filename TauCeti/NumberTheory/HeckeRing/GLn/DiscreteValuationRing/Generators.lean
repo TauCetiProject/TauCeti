@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.RepresentationTheory.HeckeAlgebra.HeckeRing
-public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
 public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
@@ -15,7 +14,7 @@ import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Composition
 import TauCeti.NumberTheory.HeckeRing.Commensurated
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
-import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.LeadingCoefficient
+import TauCeti.NumberTheory.HeckeRing.GLn.LeadingCoefficient
 
 /-!
 # Generators of the spherical Hecke algebra of `GL_n`
