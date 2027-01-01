@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Polynomial.Basic
-public import Mathlib.FieldTheory.Galois.Abelian
-public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.FieldTheory.Kummer.Pairing
 public import TauCeti.NumberTheory.Padics.PadicVal.Rat
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.AlgebraicClosure
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.Cyclotomic
 
 /-!
 # Radicals of primes over abelian extensions of `ℚ`
@@ -37,8 +36,6 @@ satisfies `a ^ 2 = b ^ E` for a rational `b`.
 
 public section
 
-open ComplexConjugate
-
 namespace NumberField
 
 /-- Let `K` be an abelian extension of `ℚ`. If a rational number `a` is an `E`-th power in `K`,
@@ -50,19 +47,8 @@ theorem exists_rat_pow_eq_sq_of_pow_eq {K : Type*} [Field K] [CharZero K] [IsAbe
   · exact ⟨0, by rw [zero_pow (NeZero.ne E), zero_pow two_ne_zero]⟩
   have hg0 : g ≠ 0 := fun h ↦ ha <| (algebraMap ℚ K).injective <| by
     rw [← hg, h, zero_pow (NeZero.ne E), map_zero]
-  let f : K →ₐ[ℚ] ℂ := IsAlgClosed.lift
-  have hf : Function.Injective f := f.toRingHom.injective
-  -- Complex conjugation restricts to `K` along `f`, so `ℂ` is given the algebra structure of `f`.
-  let := f.toRingHom.toAlgebra
-  have : IsScalarTower ℚ K ℂ := .of_algebraMap_eq' f.comp_algebraMap.symm
-  have halg (x : K) : algebraMap K ℂ x = f x := rfl
-  set c : K ≃ₐ[ℚ] K := (Complex.conjAe.restrictScalars ℚ).restrictNormal K
-  have hc (x : K) : f (c x) = conj (f x) := by
-    rw [← halg, ← halg]
-    exact AlgEquiv.restrictNormal_commutes (Complex.conjAe.restrictScalars ℚ) K x
-  have hcroot (ω : K) (hω : ω ^ E = 1) : c ω = ω⁻¹ := hf <| by
-    rw [hc, map_inv₀, Complex.inv_eq_conj
-      (Complex.norm_eq_one_of_pow_eq_one (by rw [← map_pow, hω, map_one]) (NeZero.ne E))]
+  obtain ⟨c, hcm⟩ := TauCeti.NumberField.complexConjugations_nonempty K
+  obtain ⟨φ, hc⟩ := TauCeti.NumberField.mem_complexConjugations_iff.mp hcm
   -- The Galois group is abelian, so every automorphism fixes the "norm" `g * c g`.
   have hfix (t : K ≃ₐ[ℚ] K) : t (g * c g) = g * c g := by
     set ω : K := t g / g with hωdef
@@ -73,11 +59,12 @@ theorem exists_rat_pow_eq_sq_of_pow_eq {K : Type*} [Field K] [CharZero K] [IsAbe
     have hω0 : ω ≠ 0 := div_ne_zero ((map_ne_zero t).mpr hg0) hg0
     have h : t (c g) = c (t g) := by
       rw [← AlgEquiv.mul_apply, ← AlgEquiv.mul_apply, mul_comm' c t]
-    rw [map_mul, h, htg, map_mul, hcroot ω hω]
+    rw [map_mul, h, htg, map_mul, hc.apply_eq_inv_of_pow_eq_one (NeZero.ne E) hω]
     field_simp
   obtain ⟨b, hb⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (g * c g)).mpr hfix
+  have hcg : c g ^ E = algebraMap ℚ K a := by rw [← map_pow, hg, c.commutes]
   refine ⟨b, (algebraMap ℚ K).injective ?_⟩
-  rw [map_pow, map_pow, hb, mul_pow, ← map_pow c, hg, c.commutes, sq]
+  simp only [map_pow, hb, mul_pow, hg, hcg, sq, map_mul]
 
 /-- **Simultaneous moving of radicals of primes.** Let `K` be an abelian extension of `ℚ`
 containing a primitive `n`-th root of unity, with `n ≠ 0`, and let `α p` be `n`-th roots of the
@@ -111,8 +98,8 @@ theorem exists_algEquiv_forall_apply_eq_sq_mul_of_pow_eq_prime {K F : Type*} [Fi
       simp_rw [zpow_mul, zpow_two, sq]
     refine Finset.prod_eq_one fun p _ ↦ ?_
     obtain ⟨m, hm⟩ := he' p ▸ Rat.dvd_of_pow_eq_prod_zpow hS _ hb' p.property
-    rw [← zpow_natCast, ← zpow_mul, Nat.cast_ofNat, mul_comm, hm, zpow_mul, zpow_natCast, hξu,
-      one_zpow]
+    rw [← zpow_ofNat, ← zpow_mul', hm]
+    simp [zpow_mul, hξu]
   obtain ⟨σ, hσ⟩ := TauCeti.exists_algEquiv_forall_apply_eq_mul_of_forall_pow_eq_prod_zpow u
     (α := fun p : S ↦ α p) hu (fun p ↦ ξu p ^ 2) hrel
   exact ⟨σ, fun p hp ↦ by simpa [ξu] using hσ ⟨p, hp⟩⟩
