@@ -47,6 +47,8 @@ paths from `φ_* b` to `φ_* a` is the image of the class of the torsor of arith
 * `TauCeti.FiniteEtaleScheme.ArithmeticPath.map_id`,
   `TauCeti.FiniteEtaleScheme.ArithmeticPath.map_map`: functoriality in `φ`, and
   `TauCeti.FiniteEtaleScheme.ArithmeticPath.continuous_map`: continuity.
+* `TauCeti.FiniteEtaleScheme.Endpoint.map_id`, `TauCeti.FiniteEtaleScheme.Endpoint.map_map`:
+  functoriality of the image of endpoints in `φ`.
 * `TauCeti.FiniteEtaleScheme.Endpoint.map_ofSection_sect_apply`: the image of the endpoint of a
   section `s` of `f` carries the section of fundamental groups of the section `s ≫ φ` of `f'`.
 * `TauCeti.FiniteEtaleScheme.ArithmeticPath.map_smul`: between image endpoints, the image of
@@ -193,6 +195,7 @@ theorem map_map {ψ : T' ⟶ T''} (hψ : ψ ≫ f'' = f') {χ : T ⟶ T''} (hχ 
   ArithmeticPath.ext <| by rw [map_iso, map_iso, map_iso, mapFiberIso_mapFiberIso hφψ]
 
 /-- The image of arithmetic paths is continuous. -/
+@[fun_prop]
 theorem continuous_map :
     Continuous (map (ha := ha) (hb := hb) (ha' := ha') (hb' := hb') φ hφ hφa hφb) := by
   refine continuous_iff_continuousAt.2 fun γ ↦ ?_
@@ -235,6 +238,22 @@ theorem map_pt : (b.map φ hφ).pt = b.pt ≫ φ :=
 theorem map_sect_apply (σ : Aut (fiber y)) :
     (b.map φ hφ).sect σ = mapAutFiber φ (b.map_pt φ hφ).symm (b.sect σ) :=
   (rfl)
+
+/-- The identity carries each endpoint to itself. -/
+@[simp]
+theorem map_id (hφ : 𝟙 T ≫ f = f) : b.map (𝟙 T) hφ = b :=
+  Endpoint.ext (Category.comp_id _) fun σ ↦ by
+    rw [map_sect_apply, mapAutFiber_mapAutFiber (Category.comp_id _) _ _ (Category.comp_id _),
+      mapAutFiber_id, ContinuousMonoidHom.coe_id, id_eq]
+
+/-- The images of endpoints compose, for a morphism `χ` with a proof that it is the composite
+`φ ≫ ψ`. -/
+theorem map_map {ψ : T' ⟶ T''} (hψ : ψ ≫ f'' = f') {χ : T ⟶ T''} (hχ : χ ≫ f'' = f)
+    (hφψ : φ ≫ ψ = χ) : (b.map φ hφ).map ψ hψ = b.map χ hχ :=
+  have h : b.pt ≫ χ = ((b.map φ hφ).map ψ hψ).pt := by rw [map_pt, map_pt, Category.assoc, hφψ]
+  Endpoint.ext h.symm fun σ ↦ by
+    rw [map_sect_apply, map_sect_apply, map_sect_apply, mapAutFiber_mapAutFiber hφψ _ _ h,
+      mapAutFiber_mapAutFiber (Category.comp_id χ)]
 
 /-- The image of the endpoint of a section `s` of `f` has the section of fundamental groups
 given by the section `s ≫ φ` of `f'`, as the endpoint of `s ≫ φ` does. -/
@@ -298,7 +317,7 @@ theorem map_ofPoint [Nonempty (ArithmeticPath f a.comp_eq b.comp_eq)]
       NonabelianH1.Cocycle.ofPoint (Aut (fiber y))
         (map (ha' := (a.map φ hφ).comp_eq) (hb' := (b.map φ hφ).comp_eq) φ hφ
           (a.map_pt φ hφ).symm (b.map_pt φ hφ).symm γ) :=
-  NonabelianH1.Cocycle.map_ofPoint _ _ (fun n δ ↦ map_op_smul φ hφ _ _ n δ)
+  NonabelianH1.Cocycle.map_ofPoint _ _ _ (fun n δ ↦ map_op_smul φ hφ _ _ n δ)
     (map_smul φ hφ) γ
 
 /-- **Naturality of the path class.** Under the map
@@ -313,7 +332,7 @@ theorem map_ofTorsor [Nonempty (ArithmeticPath f a.comp_eq b.comp_eq)]
         (NonabelianH1.ofTorsor (Aut (fiber y)) (ArithmeticPath f a.comp_eq b.comp_eq)) =
       NonabelianH1.ofTorsor (Aut (fiber y))
         (ArithmeticPath f' (a.map φ hφ).comp_eq (b.map φ hφ).comp_eq) :=
-  NonabelianH1.map_ofTorsor _ _ (fun n δ ↦ map_op_smul φ hφ _ _ n δ) (map_smul φ hφ)
+  NonabelianH1.map_ofTorsor _ _ _ (fun n δ ↦ map_op_smul φ hφ _ _ n δ) (map_smul φ hφ)
 
 end ArithmeticPath
 

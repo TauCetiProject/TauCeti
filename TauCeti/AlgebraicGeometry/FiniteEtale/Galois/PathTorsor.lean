@@ -180,6 +180,20 @@ namespace Endpoint
 
 attribute [simp] mapAutFiber_sect
 
+/-- Two endpoints are equal when their points are equal and their sections agree after transport
+along that equality. -/
+@[ext (iff := false)]
+theorem ext {f : T ⟶ S} {y : Spec (.of Ω) ⟶ S} {b b' : Endpoint f y} (h : b.pt = b'.pt)
+    (hs : ∀ σ, mapAutFiber (𝟙 T) (by rw [Category.comp_id, h]) (b.sect σ) = b'.sect σ) :
+    b = b' := by
+  obtain ⟨pt, _, sect, _⟩ := b
+  obtain ⟨pt', _, sect', _⟩ := b'
+  dsimp only at h hs
+  subst h
+  congr
+  ext σ : 1
+  rw [← hs, mapAutFiber_id, ContinuousMonoidHom.coe_id, id_eq]
+
 section OfSection
 
 variable {f : T ⟶ S} {b : S ⟶ T} (hb : b ≫ f = 𝟙 S) (y : Spec (.of Ω) ⟶ S)
