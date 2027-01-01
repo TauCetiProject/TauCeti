@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.BandLimited
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Distribution.TemperedDistribution.Support
 import TauCeti.Analysis.Fourier.LittlewoodPaley.Synthesis
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
@@ -52,7 +53,7 @@ beyond its blocks.
   `‖J^s ∑_{j ∈ t} hⱼ‖_p ≤ C ‖(∑_{j ∈ t} 2^{2js} ‖hⱼ‖²)^{1/2}‖_p` is
   `TauCeti.exists_besselPotential_sum_eq_and_eLpNorm_le_of_annulus`. It extends to `Lᵖ` pieces by
   approximating each `hⱼ` in `Lᵖ` by Schwartz functions localized to a slightly larger annulus
-  (`TauCeti.exists_seq_schwartz_tendsto_of_isVanishingOn`).
+  (`TauCeti.exists_seq_schwartz_tendsto_of_dsupport_fourier_subset`).
   If the full square function is in `Lᵖ`, its tails tend to zero in `Lᵖ` by dominated convergence,
   so `∑ⱼ J^s hⱼ` converges in `Lᵖ`. The blocks of `u` are such pieces, with sum `u`.
 
@@ -137,8 +138,8 @@ private theorem eLpNorm_sum_sq_le_eLpNorm_tsum_sq (s : ℝ) (t : Finset ℕ)
 
 /-! ### Approximation of spectrally localized functions -/
 
-/-- The dyadic case of `TauCeti.exists_seq_schwartz_tendsto_of_isVanishingOn`: a function in `Lᵖ`,
-`p < ∞`, with Fourier transform carried by the `j`-th dyadic annulus is a limit in `Lᵖ` of
+/-- The dyadic case of `TauCeti.exists_seq_schwartz_tendsto_of_dsupport_fourier_subset`: a function
+in `Lᵖ`, `p < ∞`, with Fourier transform carried by the `j`-th dyadic annulus is a limit in `Lᵖ` of
 Schwartz functions with Fourier transforms carried by a slightly larger one. -/
 private theorem exists_seq_schwartz_tendsto_of_isVanishingOn_dyadic (hp_top : p ≠ ∞) {a : ℝ}
     (ha : 0 < a) (b : ℝ) (j : ℕ) {h : Lp H p (volume : Measure E)}
@@ -153,13 +154,27 @@ private theorem exists_seq_schwartz_tendsto_of_isVanishingOn_dyadic (hp_top : p 
     gcongr
     linarith [le_abs_self b, abs_nonneg b]
   rcases Nat.eq_zero_or_pos j with hj | hj
-  · -- At `j = 0` there is no inner ball: use the empty ball of radius `0`.
-    obtain ⟨k, hkR, -, hk⟩ := exists_seq_schwartz_tendsto_of_isVanishingOn hp_top
-      (r := 0) (r' := -1) (by norm_num) hR hb (hb.mono (by simp))
-    exact ⟨k, hkR, fun _ h ↦ absurd hj h.ne', hk⟩
-  · obtain ⟨k, hkR, hkr, hk⟩ := exists_seq_schwartz_tendsto_of_isVanishingOn hp_top
-      (r := 2 ^ j * a) (r' := 2 ^ j * (a / 4)) (by gcongr; linarith) hR hb (ha' hj)
-    exact ⟨k, hkR, fun n _ ↦ hkr n, hk⟩
+  · -- At `j = 0` there is no inner ball.
+    obtain ⟨k, hkU, hk⟩ := exists_seq_schwartz_tendsto_of_dsupport_fourier_subset hp_top
+      (isCompact_closedBall 0 _) isOpen_ball (closedBall_subset_ball hR)
+      (hb.dsupport_subset isClosed_closedBall)
+    exact ⟨k, fun n ↦ (TemperedDistribution.isVanishingOn_compl_dsupport _).mono
+      (Set.compl_subset_compl.2 ((hkU n).trans ball_subset_closedBall)),
+      fun _ h ↦ absurd hj h.ne', hk⟩
+  · have hr : (2 : ℝ) ^ j * (a / 4) < 2 ^ j * a := by
+      gcongr
+      linarith
+    obtain ⟨k, hkU, hk⟩ := exists_seq_schwartz_tendsto_of_dsupport_fourier_subset hp_top
+      ((isCompact_closedBall 0 _).diff isOpen_ball) (isOpen_ball.sdiff isClosed_closedBall)
+      (Set.sdiff_subset_sdiff (closedBall_subset_ball hR) (closedBall_subset_ball hr))
+      (Set.subset_inter (hb.dsupport_subset isClosed_closedBall)
+        (((ha' hj).disjoint_dsupport isOpen_ball).subset_compl_left))
+    have hk' (n : ℕ) :=
+      TemperedDistribution.isVanishingOn_compl_dsupport (𝓕 (k n : 𝓢'(E, H)) : 𝓢'(E, H))
+    exact ⟨k, fun n ↦ (hk' n).mono (Set.compl_subset_compl.2 ((hkU n).trans
+        (Set.sdiff_subset.trans ball_subset_closedBall))),
+      fun n _ ↦ (hk' n).mono (Set.subset_compl_comm.1 ((hkU n).trans
+        fun _ h hξ ↦ h.2 (ball_subset_closedBall hξ))), hk⟩
 
 /-! ### Series of spectrally localized functions -/
 
