@@ -101,8 +101,8 @@ theorem exists_finite_separating_exactLoopAction :
         ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1,
           exactLoopAction α.val G x < exactLoopAction α.val G y →
             (C ∩ Ioo (exactLoopAction α.val G x) (exactLoopAction α.val G y)).Nonempty :=
-  SmoothTwoForm.exists_finite_separating_exactLoopAction
-    (h.finite_periodicSolutions_hamiltonianVectorField hZ hG hGR hnd) α
+  (h.finite_periodicSolutions_hamiltonianVectorField hZ hG hGR
+    hnd).exists_finite_separating_exactLoopAction α G
 
 end Orbits
 

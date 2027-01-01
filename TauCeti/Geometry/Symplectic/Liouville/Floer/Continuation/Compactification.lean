@@ -177,7 +177,8 @@ theorem isCompact_brokenContinuationSpace : IsCompact (hT.brokenContinuationSpac
     (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd hZ hT.toIsFloerHomotopy hT.right hnd₁)
 
 /-- **The composition maps breaking over `-∞` are closed embeddings**, for the compactified moduli
-spaces of continuation cylinders on a Liouville completion. -/
+spaces of continuation cylinders on a Liouville completion, if the one-periodic orbits in `{r ≤ R}`
+are nondegenerate at both ends. -/
 theorem isClosedEmbedding_brokenContinuationSpaceSourceComp
     (z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ {x | liouvilleRadialCoordinate Z W x ≤ R} c z = z}) :
     IsClosedEmbedding (hT.brokenContinuationSpaceSourceComp p z q) :=
@@ -186,7 +187,8 @@ theorem isClosedEmbedding_brokenContinuationSpaceSourceComp
     (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd hZ hT.toIsFloerHomotopy hT.right hnd₁) z
 
 /-- **The composition maps breaking over `+∞` are closed embeddings**, for the compactified moduli
-spaces of continuation cylinders on a Liouville completion. -/
+spaces of continuation cylinders on a Liouville completion, if the one-periodic orbits in `{r ≤ R}`
+are nondegenerate at both ends. -/
 theorem isClosedEmbedding_brokenContinuationSpaceTargetComp
     (z : {z | ∀ c, floerCylinderFlow ω H₁ J₁ {x | liouvilleRadialCoordinate Z W x ≤ R} c z = z}) :
     IsClosedEmbedding (hT.brokenContinuationSpaceTargetComp p z q) :=
@@ -228,9 +230,10 @@ theorem isClosed_brokenContinuationSpaceBoundary
 /-- **The moduli space of all continuation cylinders is an open subspace of its compactification.**
 Let `p` and `q` be stationary cylinders of the two ends in `{r ≤ R}`. On a Liouville completion, for
 Hamiltonians of slope nondecreasing in `s` and almost complex structures of contact type on
-`{r > R}`, the map from the space of all continuation cylinders from the loop of `p` to the loop of
-`q`, with no condition on their values, to the compactified space is an open embedding. Its image is
-the complement of the boundary, by `range_continuationCylinderRecord` in the namespace
+`{r > R}`, if the one-periodic orbits in `{r ≤ R}` are nondegenerate at both ends and the levels
+separate their actions, the map from the space of all continuation cylinders from the loop of `p` to
+the loop of `q`, with no condition on their values, to the compactified space is an open embedding.
+Its image is the complement of the boundary, by `range_continuationCylinderRecord` in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate.IsTiltedFloerHomotopy`. -/
 theorem isOpenEmbedding_continuationCylinderRecord
     {J' : ℝ × ℝ → SmoothAlmostComplexStructure I M} {c d : ℝ × ℝ → ℝ}
@@ -302,14 +305,12 @@ private theorem exists_finite_separating_exactLoopAction_of_le
               exactLoopAction α.val H' x < exactLoopAction α.val H' y →
                 ∃ i : C,
                   (i : ℝ) ∈ Ioo (exactLoopAction α.val H' x) (exactLoopAction α.val H' y) := by
-  obtain ⟨C, hC, hdisj, hsep⟩ :=
-    ((h.finite_setOf_mem_periodicSolutions_liouvilleRadialCoordinate_le hZ hH hnd).image
-      (exactLoopAction α.val H')).exists_finite_disjoint_inter_Ioo_nonempty
-  refine ⟨C, hC, fun x hx hxR i he ↦
-    disjoint_left.1 hdisj i.property (he ▸ mem_image_of_mem _ ⟨hx, hxR⟩),
+  obtain ⟨C, hC, hav, hsep⟩ :=
+    (h.finite_setOf_mem_periodicSolutions_liouvilleRadialCoordinate_le hZ hH
+      hnd).exists_finite_separating_exactLoopAction α H'
+  refine ⟨C, hC, fun x hx hxR i he ↦ hav x ⟨hx, hxR⟩ (he ▸ i.property),
     fun x hx hxR y hy hyR hxy ↦ ?_⟩
-  obtain ⟨i, hi, hi'⟩ := hsep _ (mem_image_of_mem _ ⟨hx, hxR⟩) _
-    (mem_image_of_mem _ ⟨hy, hyR⟩) hxy
+  obtain ⟨i, hi, hi'⟩ := hsep x ⟨hx, hxR⟩ y ⟨hy, hyR⟩ hxy
   exact ⟨⟨i, hi⟩, hi'⟩
 
 variable {J₀ J₁ : ℝ → SmoothAlmostComplexStructure I M}

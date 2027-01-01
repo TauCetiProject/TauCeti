@@ -38,7 +38,7 @@ actions of `x₁` and `x₀`. The compactified moduli space
 (`TauCeti.SmoothTwoForm.freeLoopFloerBrokenTrajectorySpace`) is the set of these records, a subspace
 of a product of spaces `C(ℝ × ℝ, M)` with the compact-open topology. Nothing is lost in passing to
 records if the levels separate the actions of the orbits, and finitely many such levels exist
-(`TauCeti.SmoothTwoForm.exists_finite_separating_exactLoopAction`).
+(`Set.Finite.exists_finite_separating_exactLoopAction`).
 
 The hypothesis that all trajectories lie in `Q` includes the stationary ones, so that all
 one-periodic orbits lie in `Q`. As they are isolated, there are finitely many of them
@@ -272,21 +272,16 @@ theorem freeLoopFloerBrokenTrajectorySpaceComp_assoc {q' : ℝ → M}
 
 end Comp
 
-/-- **Separating levels exist.** If `H` has finitely many one-periodic orbits, there is a finite set
-of levels that contains no action of one of them and contains a level between any two different
-ones. -/
-theorem exists_finite_separating_exactLoopAction
-    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite)
-    (α : SmoothForm I M ℝ 1) :
-    ∃ C : Set ℝ, C.Finite ∧
-      (∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        exactLoopAction α.val H x ∉ C) ∧
-      ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-          exactLoopAction α.val H x < exactLoopAction α.val H y →
-            (C ∩ Ioo (exactLoopAction α.val H x) (exactLoopAction α.val H y)).Nonempty := by
+/-- **Separating levels exist.** For a finite set `S` of loops, there is a finite set of levels that
+contains no action of a loop of `S` and contains a level between the actions of any two loops of `S`
+with different actions. For `S` the one-periodic orbits of `H`, these levels separate the orbits. -/
+theorem _root_.Set.Finite.exists_finite_separating_exactLoopAction {S : Set (ℝ → M)}
+    (hS : S.Finite) (α : SmoothForm I M ℝ 1) (H : ℝ → M → ℝ) :
+    ∃ C : Set ℝ, C.Finite ∧ (∀ x ∈ S, exactLoopAction α.val H x ∉ C) ∧
+      ∀ x ∈ S, ∀ y ∈ S, exactLoopAction α.val H x < exactLoopAction α.val H y →
+        (C ∩ Ioo (exactLoopAction α.val H x) (exactLoopAction α.val H y)).Nonempty := by
   obtain ⟨C, hC, hdisj, hsep⟩ :=
-    (hfin.image (exactLoopAction α.val H)).exists_finite_disjoint_inter_Ioo_nonempty
+    (hS.image (exactLoopAction α.val H)).exists_finite_disjoint_inter_Ioo_nonempty
   exact ⟨C, hC, fun x hx ↦ disjoint_right.1 hdisj (mem_image_of_mem _ hx),
     fun x hx y hy ↦ hsep _ (mem_image_of_mem _ hx) _ (mem_image_of_mem _ hy)⟩
 
