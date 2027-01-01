@@ -49,6 +49,9 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
   `s ^ j * t * (s ^ j)⁻¹ = t ^ q ^ j`.
 * `Set.pow_mul_mul_inv_mem_of_forall`, `Set.inv_pow_mul_mul_mem_of_forall`: a set stable under
   conjugation by `t`, or by `t⁻¹`, is stable under conjugation by its powers.
+* `Set.pow_mul_mul_inv_mem_of_le`: if a set stable under conjugation by `t` contains the conjugate
+  of `x` by `t ^ j`, it contains the conjugates of `x` by all higher powers of `t`;
+  `Set.inv_pow_mul_mul_mem_of_le` is the same for `t⁻¹`.
 * `SemiconjBy.apply_apply`, `Commute.apply_apply`: pointwise form `g (A v) = B (g v)` (resp.
   `f (g v) = g (f v)`) of a semiconjugation or commutation of endomorphism-like maps.
 * `SemiconjBy.apply_eq_zero`: if `g * A = B * g` and `A v = 0`, then `B (g v) = 0`.
@@ -173,6 +176,21 @@ theorem Set.pow_mul_mul_inv_mem_of_forall {G : Type*} [Group G] {s : Set G} {t :
 theorem Set.inv_pow_mul_mul_mem_of_forall {G : Type*} [Group G] {s : Set G} {t : G}
     (h : ∀ x ∈ s, t⁻¹ * x * t ∈ s) (k : ℕ) : ∀ x ∈ s, (t ^ k)⁻¹ * x * t ^ k ∈ s := by
   simpa using Set.pow_mul_mul_inv_mem_of_forall (t := t⁻¹) (by simpa using h) k
+
+/-- If a set is stable under conjugation by `t` and contains the conjugate of `x` by `t ^ j`, it
+contains the conjugates of `x` by all higher powers of `t`. -/
+theorem Set.pow_mul_mul_inv_mem_of_le {G : Type*} [Group G] {s : Set G} {t x : G}
+    (h : ∀ y ∈ s, t * y * t⁻¹ ∈ s) {j k : ℕ} (hjk : j ≤ k) (hj : t ^ j * x * (t ^ j)⁻¹ ∈ s) :
+    t ^ k * x * (t ^ k)⁻¹ ∈ s := by
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hjk
+  simpa only [pow_add, mul_inv_rev, mul_assoc] using Set.pow_mul_mul_inv_mem_of_forall h i _ hj
+
+/-- If a set is stable under conjugation by `t⁻¹` and contains the conjugate of `x` by `(t ^ j)⁻¹`,
+it contains the conjugates of `x` by all higher powers of `t⁻¹`. -/
+theorem Set.inv_pow_mul_mul_mem_of_le {G : Type*} [Group G] {s : Set G} {t x : G}
+    (h : ∀ y ∈ s, t⁻¹ * y * t ∈ s) {j k : ℕ} (hjk : j ≤ k) (hj : (t ^ j)⁻¹ * x * t ^ j ∈ s) :
+    (t ^ k)⁻¹ * x * t ^ k ∈ s := by
+  simpa using Set.pow_mul_mul_inv_mem_of_le (t := t⁻¹) (by simpa using h) hjk (by simpa using hj)
 
 /-- If `g * A = B * g` for endomorphism-like maps, then `g (A v) = B (g v)`. -/
 theorem SemiconjBy.apply_apply {F M : Type*} [Mul F] [FunLike F M M] [IsMulApplyEqComp F]
