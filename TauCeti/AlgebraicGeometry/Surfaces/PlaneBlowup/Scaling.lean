@@ -113,17 +113,17 @@ theorem scaledDegree_eq_zero_iff {a t x y : ℝ} (ht : IsLeast (nefParameters a)
     · have hpos : 0 < a - 1 - 2 := by linarith
       simp [scaledDegree, heq, hpos.ne', h, h.not_gt]
 
-/-- For the divisor of class `4H - E`, the threshold drops from one to three quarters
-after blowing down the exceptional ray. On the plane only the line test remains. -/
-theorem scaling_four :
-    sInf (nefParameters 4) = 1 ∧
-      sInf {t : ℝ | 0 ≤ t ∧ 0 ≤ 4 * t - 3} = 3 / 4 := by
-  constructor
-  · rw [(isLeast_nefParameters (a := 4) (by norm_num)).csInf_eq]
-    norm_num
-  · apply IsLeast.csInf_eq
-    refine ⟨by norm_num, ?_⟩
-    rintro t ⟨-, ht⟩
-    linarith
+/-- On the blow-up, scaling by `4H - E` gives threshold one. -/
+theorem sInf_nefParameters_four : sInf (nefParameters 4) = 1 := by
+  rw [(isLeast_nefParameters (a := 4) (by norm_num)).csInf_eq]
+  norm_num
+
+/-- After contracting the exceptional ray, the plane line test gives threshold three quarters. -/
+theorem sInf_setOf_nonneg_four_mul_sub_three :
+    sInf {t : ℝ | 0 ≤ t ∧ 0 ≤ 4 * t - 3} = 3 / 4 := by
+  apply IsLeast.csInf_eq
+  refine ⟨by norm_num, ?_⟩
+  rintro t ⟨-, ht⟩
+  linarith
 
 end TauCeti.AlgebraicGeometry.PlaneBlowup
