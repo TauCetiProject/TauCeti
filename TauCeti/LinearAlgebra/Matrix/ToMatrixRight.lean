@@ -75,19 +75,15 @@ on row vectors**: its `i`-th row is the coordinate vector of `f (b i)` in the ba
 (`LinearMap.vecMul_toMatrixRight`). This is the based form of `LinearMap.toMatrixRight'`, and makes
 sense over a noncommutative ring. -/
 def toMatrixRight [Finite κ] (b : Basis ι R M) (c : Basis κ R N) :
-    (M →ₗ[R] N) ≃+ Matrix ι κ R where
-  toFun f := toMatrixRight' (c.equivFun.toLinearMap ∘ₗ f ∘ₗ b.equivFun.symm.toLinearMap)
-  invFun A := c.equivFun.symm.toLinearMap ∘ₗ A.toLinearMapRight' ∘ₗ b.equivFun.toLinearMap
-  left_inv f := LinearMap.ext fun x ↦ by
-    simp only [comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-  right_inv A := by
-    have h : c.equivFun.toLinearMap ∘ₗ (c.equivFun.symm.toLinearMap ∘ₗ A.toLinearMapRight' ∘ₗ
-        b.equivFun.toLinearMap) ∘ₗ b.equivFun.symm.toLinearMap = A.toLinearMapRight' :=
-      LinearMap.ext fun v ↦ by
-        simp only [comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-    exact (congrArg toMatrixRight' h).trans (toMatrixRight'.apply_symm_apply A)
-  map_add' f g := by
-    simp only [add_comp, comp_add, map_add]
+    (M →ₗ[R] N) ≃+ Matrix ι κ R :=
+  (b.equivFun.arrowCongrAddEquiv c.equivFun).trans toMatrixRight'.toAddEquiv
+
+/-- The matrix of `f` is the matrix `LinearMap.toMatrixRight'` of `f` in coordinates. -/
+private theorem toMatrixRight_eq_toMatrixRight' [Finite κ] (b : Basis ι R M) (c : Basis κ R N)
+    (f : M →ₗ[R] N) :
+    toMatrixRight b c f =
+      toMatrixRight' (c.equivFun.toLinearMap ∘ₗ f ∘ₗ b.equivFun.symm.toLinearMap) :=
+  (rfl)
 
 /-- Multiplying the coordinate row vector of `x` by the matrix of `f` gives the coordinate row
 vector of `f x`. -/
@@ -95,7 +91,7 @@ vector of `f x`. -/
 theorem vecMul_toMatrixRight [Finite κ] (b : Basis ι R M) (c : Basis κ R N) (f : M →ₗ[R] N)
     (x : M) : b.repr x ᵥ* toMatrixRight b c f = c.repr (f x) := by
   rw [← b.equivFun_apply, ← c.equivFun_apply]
-  simp only [toMatrixRight, AddEquiv.coe_mk, Equiv.coe_fn_mk]
+  simp only [toMatrixRight_eq_toMatrixRight']
   rw [← Matrix.toLinearMapRight'_apply, LinearEquiv.symm_apply_apply]
   simp
 
@@ -130,7 +126,8 @@ convention: the matrix of `g ∘ₗ f` is the matrix of `f` times the matrix of 
 theorem toMatrixRight_comp [Fintype κ] [DecidableEq κ] [Finite μ] (b : Basis ι R M)
     (c : Basis κ R N) (d : Basis μ R P) (f : M →ₗ[R] N) (g : N →ₗ[R] P) :
     toMatrixRight b d (g ∘ₗ f) = toMatrixRight b c f * toMatrixRight c d g := by
-  simp only [toMatrixRight, AddEquiv.coe_mk, Equiv.coe_fn_mk, ← toMatrixRight'_comp]
+  simp only [toMatrixRight_eq_toMatrixRight']
+  rw [← toMatrixRight'_comp]
   congr 1
   ext x
   simp

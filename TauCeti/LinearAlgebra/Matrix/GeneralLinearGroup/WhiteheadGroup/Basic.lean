@@ -200,6 +200,15 @@ theorem map_mk (φ : G →* H) (x : AlgebraicK1 (MonoidAlgebra ℤ G)) :
     map φ (mk G x) = mk H (AlgebraicK1.map (MonoidAlgebra.mapDomainRingHom ℤ φ) x) :=
   lift_mk ..
 
+/-- The projection from the reduced `K₁` is natural: it commutes with the homomorphisms induced
+by `φ : G →* H` on the reduced `K₁` of the integral group rings and on the Whitehead groups. -/
+@[simp]
+theorem map_ofReducedK1 (φ : G →* H) (x : ReducedK1 (MonoidAlgebra ℤ G)) :
+    map φ (ofReducedK1 G x) =
+      ofReducedK1 H (ReducedK1.map (MonoidAlgebra.mapDomainRingHom ℤ φ) x) := by
+  obtain ⟨x, rfl⟩ := ReducedK1.mk_surjective x
+  simp
+
 variable (G) in
 /-- The identity homomorphism induces the identity of the Whitehead group. -/
 @[simp]
