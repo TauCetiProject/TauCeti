@@ -7,25 +7,30 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Algebra.Ring.Semireal.Defs
+public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 import TauCeti.NumberTheory.NumberField.Units.Dirichlet
 import TauCeti.NumberTheory.NumberField.Units.Basic
-import TauCeti.Algebra.BigOperators.Group.SignedProd
+import TauCeti.Algebra.Ring.Basic
 import Mathlib.Algebra.Ring.Semireal.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
-# Generators of units up to sign
+# Fundamental units of number fields
 
-A signed generator of the integral units of a field represents every unit uniquely, up to sign,
-as an integral power. Every totally real quadratic field has such a generator. The exponent is
-additive, and its parity detects whether a unit is a square up to sign.
+A fundamental unit of a number field represents every integral unit uniquely, up to sign, as an
+integral power. Every semireal number field of unit rank one, in particular every totally real
+quadratic field, has a fundamental unit. The exponent is additive, and its parity detects whether
+a unit is a square up to sign.
 
 ## Main results
 
-* `TauCeti.nonempty_signedGen`: existence in a real quadratic field.
-* `TauCeti.SignedGen.exp`: the exponent relative to a signed generator.
-* `TauCeti.SignedGen.parity_eq_zero_iff`: even exponents characterize squares up to sign.
+* `TauCeti.nonempty_fundamentalUnit_of_rank_eq_one`
+  establishes existence in a semireal number field of unit rank one.
+* `TauCeti.nonempty_fundamentalUnit`: existence in a real quadratic field.
+* `TauCeti.FundamentalUnit.exp`: the exponent relative to a fundamental unit.
+* `TauCeti.FundamentalUnit.intCast_exp_eq_zero_iff`: even exponents characterize squares up to sign.
 -/
 
 public section
@@ -35,19 +40,16 @@ open NumberField
 namespace TauCeti
 
 /-- A generator of the integral units of a field up to sign. -/
-structure SignedGen (F : Type*) [Field F] where
+structure FundamentalUnit (F : Type*) [Field F] where
   /-- The generating unit. -/
   ε : (𝓞 F)ˣ
   /-- Every unit is uniquely represented, up to sign, by an integral power of the generator. -/
   rep : ∀ η : (𝓞 F)ˣ, ∃! m : ℤ, η = ε ^ m ∨ η = -(ε ^ m)
 
-/-- A real quadratic field has a generator of its integral units up to sign. -/
-theorem nonempty_signedGen (F : Type*) [Field F] [NumberField F] [IsTotallyReal F]
-    (hF : Module.finrank ℚ F = 2) : Nonempty (SignedGen F) := by
+/-- A semireal number field of unit rank one has a fundamental unit. -/
+theorem nonempty_fundamentalUnit_of_rank_eq_one (F : Type*) [Field F] [NumberField F] [IsSemireal F]
+    (hr : NumberField.Units.rank F = 1) : Nonempty (FundamentalUnit F) := by
   classical
-  obtain ⟨w⟩ : Nonempty (InfinitePlace F) := inferInstance
-  have hr : NumberField.Units.rank F = 1 :=
-    NumberField.Units.rank_eq_one_of_finrank_eq_two_of_isReal hF (IsTotallyReal.isReal w)
   let i0 : Fin (NumberField.Units.rank F) := ⟨0, by omega⟩
   have hall : ∀ j : Fin (NumberField.Units.rank F), j = i0 := by
     intro j
@@ -73,28 +75,37 @@ theorem nonempty_signedGen (F : Type*) [Field F] [NumberField F] [IsTotallyReal 
     · have := hu (⟨-1, neg_one_mem_torsion⟩, fun _ ↦ n) (by simp [hprod, hn])
       exact congrArg (fun p ↦ p.2 i0) this
 
+/-- A real quadratic field has a fundamental unit. -/
+theorem nonempty_fundamentalUnit (F : Type*) [Field F] [NumberField F] [IsTotallyReal F]
+    (hF : Module.finrank ℚ F = 2) : Nonempty (FundamentalUnit F) :=
+  nonempty_fundamentalUnit_of_rank_eq_one F
+    (NumberField.Units.rank_eq_one_of_finrank_eq_two_of_isReal hF
+      (IsTotallyReal.isReal (Classical.arbitrary (InfinitePlace F))))
+
 /-- The unique exponent expressing a unit as a power of the given generator, up to sign. -/
-noncomputable def SignedGen.exp {F : Type*} [Field F] (S : SignedGen F)
+noncomputable def FundamentalUnit.exp {F : Type*} [Field F] (S : FundamentalUnit F)
     (η : (𝓞 F)ˣ) : ℤ := (S.rep η).exists.choose
 
 /-- Every unit is the chosen power of the generator, up to sign. -/
-theorem SignedGen.exp_spec {F : Type*} [Field F] (S : SignedGen F) (η : (𝓞 F)ˣ) :
+theorem FundamentalUnit.exp_spec {F : Type*} [Field F] (S : FundamentalUnit F) (η : (𝓞 F)ˣ) :
     η = S.ε ^ S.exp η ∨ η = -(S.ε ^ S.exp η) := (S.rep η).exists.choose_spec
 
 /-- Any signed representation of a unit gives its exponent. -/
-theorem SignedGen.exp_eq {F : Type*} [Field F] (S : SignedGen F) {η : (𝓞 F)ˣ} {m : ℤ}
+theorem FundamentalUnit.exp_eq {F : Type*} [Field F] (S : FundamentalUnit F) {η : (𝓞 F)ˣ} {m : ℤ}
     (h : η = S.ε ^ m ∨ η = -(S.ε ^ m)) : S.exp η = m :=
   (S.rep η).unique (S.exp_spec η) h
 
 /-- The exponent of a product is the sum of the exponents. -/
-theorem SignedGen.exp_mul {F : Type*} [Field F] (S : SignedGen F) (a b : (𝓞 F)ˣ) :
+@[simp]
+theorem FundamentalUnit.exp_mul {F : Type*} [Field F] (S : FundamentalUnit F) (a b : (𝓞 F)ˣ) :
     S.exp (a * b) = S.exp a + S.exp b := by
   apply S.exp_eq
   rw [zpow_add]
   exact TauCeti.mul_eq_mul_or_eq_neg_mul (S.exp_spec a) (S.exp_spec b)
 
 /-- Negating a unit does not change its exponent. -/
-theorem SignedGen.exp_neg {F : Type*} [Field F] (S : SignedGen F) (a : (𝓞 F)ˣ) :
+@[simp]
+theorem FundamentalUnit.exp_neg {F : Type*} [Field F] (S : FundamentalUnit F) (a : (𝓞 F)ˣ) :
     S.exp (-a) = S.exp a := by
   apply S.exp_eq
   have key (x a : (𝓞 F)ˣ) (ha : a = x ∨ a = -x) : -a = x ∨ -a = -x := by
@@ -103,12 +114,39 @@ theorem SignedGen.exp_neg {F : Type*} [Field F] (S : SignedGen F) (a : (𝓞 F)�
     · exact Or.inl (neg_neg _)
   exact key _ _ (S.exp_spec a)
 
-/-- The exponent of a power of the generator is that power. -/
-theorem SignedGen.exp_zpow_gen {F : Type*} [Field F] (S : SignedGen F) (m : ℤ) :
-    S.exp (S.ε ^ m) = m := S.exp_eq (Or.inl rfl)
+/-- The exponent of the unit `1` is zero. -/
+@[simp]
+theorem FundamentalUnit.exp_one {F : Type*} [Field F] (S : FundamentalUnit F) : S.exp 1 = 0 :=
+  S.exp_eq (Or.inl (zpow_zero _).symm)
+
+/-- The exponent of the fundamental unit itself is one. -/
+@[simp]
+theorem FundamentalUnit.exp_ε {F : Type*} [Field F] (S : FundamentalUnit F) : S.exp S.ε = 1 :=
+  S.exp_eq (Or.inl (zpow_one _).symm)
+
+/-- The exponent of an integral power is the power times the exponent. -/
+@[simp]
+theorem FundamentalUnit.exp_zpow {F : Type*} [Field F] (S : FundamentalUnit F)
+    (b : (𝓞 F)ˣ) (m : ℤ) :
+    S.exp (b ^ m) = m * S.exp b := by
+  let q : (𝓞 F)ˣ →* Multiplicative ℤ :=
+    MonoidHom.mk' (fun x ↦ Multiplicative.ofAdd (S.exp x))
+      (fun x y ↦ congrArg Multiplicative.ofAdd (S.exp_mul x y))
+  have := congrArg Multiplicative.toAdd (map_zpow q b m)
+  simpa [q] using this
+
+/-- The exponent of an inverse is the negative of the exponent. -/
+@[simp]
+theorem FundamentalUnit.exp_inv {F : Type*} [Field F] (S : FundamentalUnit F) (b : (𝓞 F)ˣ) :
+    S.exp b⁻¹ = -S.exp b := by
+  rw [← zpow_neg_one, S.exp_zpow, neg_one_mul]
+
+/-- The exponent of a power of the fundamental unit is that power. -/
+theorem FundamentalUnit.exp_ε_zpow {F : Type*} [Field F] (S : FundamentalUnit F) (m : ℤ) :
+    S.exp (S.ε ^ m) = m := by rw [S.exp_zpow, S.exp_ε, mul_one]
 
 /-- The exponent is even exactly when the unit is a square up to sign. -/
-theorem SignedGen.parity_eq_zero_iff {F : Type*} [Field F] (S : SignedGen F)
+theorem FundamentalUnit.intCast_exp_eq_zero_iff {F : Type*} [Field F] (S : FundamentalUnit F)
     (η : (𝓞 F)ˣ) :
     (S.exp η : ZMod 2) = 0 ↔ ∃ v : (𝓞 F)ˣ, η = v ^ 2 ∨ η = -v ^ 2 := by
   constructor
@@ -129,27 +167,20 @@ theorem SignedGen.parity_eq_zero_iff {F : Type*} [Field F] (S : SignedGen F)
       exact CharTwo.add_self_eq_zero _
 
 /-- Taking an integral power up to sign multiplies the exponent. -/
-theorem SignedGen.exp_signed_zpow {F : Type*} [Field F] (S : SignedGen F)
-    {a b : (𝓞 F)ˣ} {m : ℤ} (h : a = b ^ m ∨ a = -(b ^ m)) :
+theorem FundamentalUnit.exp_eq_mul_of_eq_zpow_or_eq_neg_zpow {F : Type*} [Field F]
+    (S : FundamentalUnit F) {a b : (𝓞 F)ˣ} {m : ℤ} (h : a = b ^ m ∨ a = -(b ^ m)) :
     S.exp a = m * S.exp b := by
-  let q : (𝓞 F)ˣ →* Multiplicative ℤ :=
-    MonoidHom.mk' (fun x ↦ Multiplicative.ofAdd (S.exp x))
-    (fun x y ↦ congrArg Multiplicative.ofAdd (S.exp_mul x y))
-  have hq : S.exp (b ^ m) = m * S.exp b := by
-    have := congrArg Multiplicative.toAdd (map_zpow q b m)
-    simpa [q] using this
   rcases h with rfl | rfl
-  · exact hq
-  · rw [S.exp_neg, hq]
+  · exact S.exp_zpow b m
+  · rw [S.exp_neg, S.exp_zpow]
 
 /-- Another generator up to sign has odd exponent. -/
-theorem SignedGen.parity_generator_eq_one {F : Type*} [Field F] (S : SignedGen F)
+theorem FundamentalUnit.intCast_exp_eq_one {F : Type*} [Field F] (S : FundamentalUnit F)
     (ε : (𝓞 F)ˣ) (hε : ∃ m : ℤ, S.ε = ε ^ m ∨ S.ε = -(ε ^ m)) :
     (S.exp ε : ZMod 2) = 1 := by
   obtain ⟨d, hd⟩ := hε
-  have h := S.exp_signed_zpow hd
-  have h1 : S.exp S.ε = 1 := by simpa using S.exp_zpow_gen 1
-  rw [h1] at h
+  have h := S.exp_eq_mul_of_eq_zpow_or_eq_neg_zpow hd
+  rw [S.exp_ε] at h
   have hc := congrArg (fun z : ℤ ↦ (z : ZMod 2)) h
   simp only [Int.cast_one, Int.cast_mul] at hc
   exact (show ∀ x y : ZMod 2, (1 : ZMod 2) = x * y → y = 1 by decide) _ _ hc

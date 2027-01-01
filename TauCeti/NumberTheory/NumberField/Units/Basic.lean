@@ -225,18 +225,6 @@ theorem torsion_eq_one_or_neg_one_of_torsionOrder_eq_two (h : torsionOrder K = 2
   · exact .inl (Units.ext hx)
   · exact .inr (Units.ext hx)
 
-/-- In a semireal field, an integral unit whose square is `1` or `-1` is itself `1` or `-1`. -/
-theorem eq_one_or_neg_one_of_sq_eq_one_or_neg_one [IsSemireal K] (w : (𝓞 K)ˣ)
-    (hw : w ^ 2 = 1 ∨ w ^ 2 = -1) : w = 1 ∨ w = -1 := by
-  apply torsion_eq_one_or_neg_one_of_isSemireal ⟨w, ?_⟩
-  rw [torsion, CommGroup.mem_torsion]
-  refine isOfFinOrder_iff_pow_eq_one.2 ⟨4, by norm_num, ?_⟩
-  have h4 : w ^ 4 = (w ^ 2) ^ 2 := by rw [← pow_mul]
-  rw [h4]
-  rcases hw with h | h <;> rw [h]
-  · simp
-  · exact neg_one_sq
-
 end Torsion
 
 variable {K : Type*} [Field K] [NumberField K]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Defs
 public import Mathlib.Algebra.Ring.Defs
+import Mathlib.Algebra.Group.Basic
 
 /-!
 # Elementary identities in semirings
@@ -21,6 +22,8 @@ product vanishes, and the sums force the other entries.
 
 * `TauCeti.four_pow_eq_two_pow_two_mul`: `4 ^ n = 2 ^ (2 * n)`.
 * `TauCeti.eq_one_and_eq_zero_or_eq_zero_and_eq_one_of_mul_eq_zero`: the two solutions above.
+* `TauCeti.mul_eq_mul_or_eq_neg_mul`: products of elements that agree up to sign agree up to sign.
+* `TauCeti.mul_inv_sq_eq_or_eq_neg`: cancelling a square in a signed square relation.
 -/
 
 public section
@@ -45,5 +48,27 @@ theorem eq_one_and_eq_zero_or_eq_zero_and_eq_one_of_mul_eq_zero {R : Type*} [Non
   · obtain rfl : q₁ = 1 := by simpa using h₁
     obtain rfl : q₀ = 0 := by simpa using hq
     exact Or.inl ⟨by simpa using h₀, rfl, rfl, rfl⟩
+
+/-- If two pairs of elements agree up to sign, their products agree up to sign. -/
+theorem mul_eq_mul_or_eq_neg_mul {M : Type*} [Mul M] [HasDistribNeg M]
+    {a b x y : M} (ha : a = x ∨ a = -x) (hb : b = y ∨ b = -y) :
+    a * b = x * y ∨ a * b = -(x * y) := by
+  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
+  · exact Or.inl rfl
+  · exact Or.inr (mul_neg _ _)
+  · exact Or.inr (neg_mul _ _)
+  · exact Or.inl (neg_mul_neg _ _)
+
+/-- Cancelling a square from a signed equality preserves the two possible signs. -/
+theorem mul_inv_sq_eq_or_eq_neg {G : Type*} [CommGroup G] [HasDistribNeg G] (u P y : G)
+    (hs : u ^ 2 = P ^ 2 * y ∨ u ^ 2 = -(P ^ 2 * y)) :
+    (u * P⁻¹) ^ 2 = y ∨ (u * P⁻¹) ^ 2 = -y := by
+  have hcalc : P ^ 2 * y * (P ^ 2)⁻¹ = y := by
+    rw [mul_right_comm, mul_inv_cancel, one_mul]
+  rw [mul_pow, inv_pow]
+  rcases hs with h | h
+  · left; rw [h, hcalc]
+  · right
+    rw [h, neg_mul, hcalc]
 
 end TauCeti

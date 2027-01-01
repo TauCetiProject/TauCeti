@@ -51,6 +51,10 @@ finite and normal (`Algebra.IsQuadraticExtension.normal`), hence Galois with sep
 (`Algebra.IsQuadraticExtension.isGalois`); `IsGalois.card_aut_eq_finrank` counts the
 automorphisms and `IsGalois.mem_range_algebraMap_iff_fixed` characterises the base field.
 
+By `IntermediateField.exists_algEquiv_ne_one_forall_mem_iff`, if `K / F` is separable of degree
+two for an intermediate field `F`, the elements of `F` are exactly those fixed by a single
+nontrivial automorphism of `K / E`.
+
 These are the descent inputs for quadratic twists, consumed by
 `TauCeti/AlgebraicGeometry/EllipticCurve/GaloisDescent.lean` and by
 `TauCeti/RingTheory/Norm/Quadratic.lean`, which expresses the trace and norm of a
@@ -326,5 +330,27 @@ theorem quadraticCharacter_quadraticCharacterEquiv_symm (u : ℤˣ) :
 end Algebra.IsQuadraticExtension
 
 end Quadratic
+
+namespace IntermediateField
+
+/-- If `K / F` is a separable extension of degree two for an intermediate field `F`, then the
+elements of `F` are exactly the elements fixed by a single nontrivial automorphism of `K / E`. -/
+theorem exists_algEquiv_ne_one_forall_mem_iff {E K : Type*} [Field E] [Field K] [Algebra E K]
+    (F : IntermediateField E K) [Algebra.IsSeparable F K]
+    (hF : Module.finrank F K = 2) :
+    ∃ σ : K ≃ₐ[E] K, σ ≠ 1 ∧ ∀ x, x ∈ F ↔ σ x = x := by
+  have : Algebra.IsQuadraticExtension F K := ⟨hF⟩
+  obtain ⟨σ, hσ⟩ := Algebra.IsQuadraticExtension.exists_algEquiv_ne_one F K
+  refine ⟨σ.restrictScalars E, fun h ↦ hσ (AlgEquiv.ext fun y ↦ DFunLike.congr_fun h y),
+    fun x ↦ ?_⟩
+  rw [AlgEquiv.restrictScalars_apply,
+    ← Algebra.IsQuadraticExtension.mem_range_algebraMap_iff_apply_eq_self F K hσ]
+  constructor
+  · intro hx
+    exact ⟨⟨x, hx⟩, rfl⟩
+  · rintro ⟨y, rfl⟩
+    exact y.property
+
+end IntermediateField
 
 end
