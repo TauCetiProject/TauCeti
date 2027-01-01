@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
+import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 
 /-!
@@ -26,6 +27,11 @@ then `f` is `C^n` on the source of `φ`. If the charts belong to the maximal `C^
 reads in them as a continuous linear map `T`, then `dψ ∘ df = T ∘ dφ` on the source of `φ`, where
 `dφ` and `dψ` are invertible.
 
+For differentiable charts `a` of `N` and `e` of `M` with values in normed spaces and a map
+`f : N → M` with a differential within a set `A`, the composite `e ∘ f ∘ a.symm` has the derivative
+`de ∘ df ∘ d(a.symm)` within the points over `A` where it is defined, and this derivative is
+injective when `df` is.
+
 ## Main results
 
 * `TauCeti.contMDiffOn_and_hasMFDerivAt_chart_comp`: `P ∘ ψ ∘ F` is `C^n` on `F⁻¹ (source ψ)`,
@@ -37,11 +43,13 @@ reads in them as a continuous linear map `T`, then `dψ ∘ df = T ∘ dφ` on t
 * `TauCeti.exists_equiv_comp_mfderiv_eq_of_eqOn_extend`: the derivative of a map that reads as a
   continuous linear map `T` in extended charts of the maximal `C^1` atlases is `T`, up to continuous
   linear equivalences.
+* `TauCeti.hasFDerivWithinAt_comp_charts`, `TauCeti.injective_mfderiv_comp_charts`: the derivative
+  of `e ∘ f ∘ a.symm` within the points over `A`, and its injectivity.
 -/
 
 public section
 
-open Set
+open Function Set
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti
@@ -128,5 +136,42 @@ theorem exists_equiv_comp_mfderiv_eq_of_eqOn_extend {T : E →L[𝕜] F}
   exact ⟨c, d, hcomp⟩
 
 end Extend
+
+section Charts
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {G : Type*} [TopologicalSpace G]
+  {J : ModelWithCorners 𝕜 F G} {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W] {f : N → M} {A : Set N}
+  {a : OpenPartialHomeomorph N W} {e : OpenPartialHomeomorph M V} {u : W}
+  {f' : TangentSpace J (a.symm u) →L[𝕜] TangentSpace I (f (a.symm u))}
+
+/-- **A differentiable map in charts.** Let `f : N → M` have the differential `f'` within `A` at the
+point `a.symm u`, where `a` is a chart of `N` and `e` a chart of `M` around the image of this point,
+both with values in normed spaces. Then the derivative of `e ∘ f ∘ a.symm` at `u`, within the points
+over `A` where the composite is defined, is the composite of the differentials. -/
+theorem hasFDerivWithinAt_comp_charts
+    (ha : a.MDifferentiable J 𝓘(𝕜, W)) (he : e.MDifferentiable I 𝓘(𝕜, V))
+    (hu : u ∈ a.symm ⁻¹' (f ⁻¹' e.source ∩ A) ∩ a.target)
+    (hf : HasMFDerivWithinAt J I f A (a.symm u) f') :
+    HasFDerivWithinAt (e ∘ f ∘ a.symm)
+      ((mfderiv I 𝓘(𝕜, V) e (f (a.symm u))).comp (f'.comp (mfderiv 𝓘(𝕜, W) J a.symm u)))
+      (a.symm ⁻¹' (f ⁻¹' e.source ∩ A) ∩ a.target) u :=
+  ((he.mdifferentiableAt hu.1.1).hasMFDerivAt.comp_hasMFDerivWithinAt u (hf.comp u
+    (ha.mdifferentiableAt_symm hu.2).hasMFDerivAt.hasMFDerivWithinAt
+      (inter_subset_left.trans (preimage_mono inter_subset_right)))).hasFDerivWithinAt
+
+/-- If the differential `f'` of `f` at `a.symm u` is injective, then so is the derivative of
+`e ∘ f ∘ a.symm` at `u` given by `TauCeti.hasFDerivWithinAt_comp_charts`. -/
+theorem injective_mfderiv_comp_charts
+    (ha : a.MDifferentiable J 𝓘(𝕜, W)) (he : e.MDifferentiable I 𝓘(𝕜, V))
+    (hu : u ∈ a.symm ⁻¹' (f ⁻¹' e.source ∩ A) ∩ a.target) (hf' : Injective f') :
+    Injective
+      ((mfderiv I 𝓘(𝕜, V) e (f (a.symm u))).comp (f'.comp (mfderiv 𝓘(𝕜, W) J a.symm u))) :=
+  (he.mfderiv_injective hu.1.1).comp (hf'.comp (ha.symm.mfderiv_injective hu.2))
+
+end Charts
 
 end TauCeti

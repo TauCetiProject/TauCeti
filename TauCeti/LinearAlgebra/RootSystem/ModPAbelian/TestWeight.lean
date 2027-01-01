@@ -9,10 +9,10 @@ public import TauCeti.LinearAlgebra.RootSystem.ModPAbelian.Coweight
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.StringLength
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Minuscule.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
+import TauCeti.LinearAlgebra.RootSystem.DominantCone
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.ConvexHull
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 
 /-!
 # The root bound of the minuscule test weights
@@ -232,7 +232,6 @@ theorem testGaps_coroot'_eq_neg_one_nonempty (hω : L.IsMinusculeTestFamily ω) 
       rw [map_neg, map_zero]
       omega
   -- But `0` is the only dominant coweight below `0`, and it is not in the orbit of `-α^∨`.
-  have : P.flip.flip.IsReduced := b.isReduced
   have h0 := eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone P.flip b.flip
     (P.flip.dominantRepresentative_mem_dominantChamber b.flip (-P.coroot α))
     (by simpa [rootLE_iff_sub_mem_posRootCone] using hle)
@@ -271,8 +270,7 @@ theorem rootTangentBound_eq_saturatedStringLength (hω : L.IsMinusculeTestFamily
     L.rootTangentBound ω μ lam α = P.flip.saturatedStringLength b.flip μ lam α := by
   have := b.flip.isReduced
   have hmem : lam ∈ P.flip.saturatedSet b.flip μ :=
-    (mem_saturatedSet_iff_rootLE fun i hi ↦ Int.eq_ofNat_of_zero_le
-      ((RootPairing.mem_dominantChamber _ _ _).mp hlam i hi)).mpr hle
+    (mem_saturatedSet_iff_rootLE_of_mem_dominantChamber hlam).mpr hle
   obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (hω.rootTangentBound_nonneg hlam hle α)
   rw [hn, Nat.cast_inj]
   refine eq_of_forall_le_iff fun m ↦ ?_

@@ -26,11 +26,16 @@ centralizer can be compared with `T_k` on Lie algebras. There the weights of `T_
 weight space `Lie T_k`, and roots
 (`TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_baseChange_subset_range_root`).
 
-## Main result
+If `G` is itself a connected group of finite type over a field, then it is smooth, and `T` is the
+centralizer in `G` of its regular cocharacters. There is no condition on the characteristic.
+
+## Main results
 
 * `leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal`, in the namespace
   `TauCeti.SplitMaximalTorus.RootGroups`: in a connected fibre `G_k` the torus is the centralizer of
   its regular cocharacters.
+* `TauCeti.SplitMaximalTorus.RootGroups.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: the
+  same for a connected group over a field.
 
 ## References
 
@@ -42,9 +47,11 @@ public section
 open TauCeti.HopfIdeal
 open scoped TensorProduct
 
-universe u
+universe u v w
 
 namespace TauCeti.SplitMaximalTorus.RootGroups
+
+section BaseChange
 
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
   [Module.Projective R (Bialgebra.CotangentSpace R H)] {r : ℕ} {T : SplitMaximalTorus R H r}
@@ -88,5 +95,30 @@ theorem leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal
     exact ⟨_, derivationCompLieHom_apply _ _⟩
   · obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_baseChange_subset_range_root k hχ
     exact hψ i
+
+end BaseChange
+
+section Field
+
+variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  [ConnectedSpace (PrimeSpectrum H)] {r : ℕ} {ι : Type v} {Y : Type w} [AddCommGroup Y]
+  {T : SplitMaximalTorus k H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P)
+  {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
+
+include D
+
+/-- **The centralizer of a regular cocharacter is the torus.** Let `G` be connected of finite type
+over a field, with a system of root groups for the split maximal torus `T`. If the cocharacter `ψ`
+of `T` pairs to a nonzero integer with every root, then its centralizer in `G` is `T`. -/
+theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal
+    (hψ : ∀ i, DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ ≠ 0) :
+    Cocharacter.leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) = T.definingIdeal := by
+  have := D.algebraSmooth
+  refine T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_mem
+    (fun _ ↦ D.mem_adjointWeightSpace_one_iff.mp) fun χ hχ ↦ ?_
+  obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_subset_range_root hχ
+  exact hψ i
+
+end Field
 
 end TauCeti.SplitMaximalTorus.RootGroups

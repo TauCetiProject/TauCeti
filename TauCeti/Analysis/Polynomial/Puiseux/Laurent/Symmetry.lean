@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Polynomial.Puiseux.Laurent.Factorization
-public import TauCeti.Analysis.Analytic.Laurent.Conjugation
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Polynomial.Puiseux.RootPermutation
 
@@ -22,7 +21,7 @@ parameters need not be fixed points of the involution.
 The branches are constructed by `exists_analyticOnNhd_nonmonic_laurent`. The unique
 conjugation permutation of a distinct root labelling,
 `existsUnique_root_conj_perm_of_powerSubstitution`, then acts on those same branches.
-`AnalyticAt.laurent_eq_of_conj` identifies the exponents and unit germs at paired parameters.
+`AccPt.eq_and_eqOn_star_of_zpow_mul_eq` identifies the exponents and units at paired parameters.
 No symmetry assumption on the leading or trailing coefficient units is needed. Original
 fibers may drop degree or be nullified on the hyperplane.
 
@@ -91,27 +90,30 @@ theorem exists_analyticOnNhd_nonmonic_laurent_conj
     d.factorial_ne_zero hfit (fun b hb ↦ hlead b ⟨hb.1, hb.2.1⟩ ▸
       mul_ne_zero (pow_ne_zero _ hb.2.2) (hu0 b ⟨hb.1, hb.2.1⟩))
     hτ hτU hττ hconj (fun i ↦ (hra i).continuousOn) hr
-  obtain ⟨hκ, hκT, -⟩ := TauCeti.continuousOn_mapsTo_prodMap_conj hτ hτU
+  obtain ⟨hκ, hκT, hκS⟩ := TauCeti.continuousOn_mapsTo_prodMap_conj hτ hτU
   obtain ⟨x₀⟩ : Nonempty U := inferInstance
   -- Compare units at `x` and `τ x`; a fixed point of `τ` is unnecessary.
-  have hcompat (x : U) (i : Fin d) := AnalyticAt.laurent_eq_of_conj_of_forms
-    (D₁ := r (σ i)) (D₂ := r i)
-    ((hWa (σ i) _ ⟨x.property, mem_ball_self hR'⟩).restrictScalars (𝕜 := ℝ))
-    (hW0 (σ i) _ ⟨x.property, mem_ball_self hR'⟩)
-    ((hWa i _ ⟨hτU x.property, mem_ball_self hR'⟩).restrictScalars (𝕜 := ℝ))
-    (hW0 i _ ⟨hτU x.property, mem_ball_self hR'⟩)
-    (hτ.continuousAt (hU.mem_nhds x.property))
-    ((hform x.val x.property).mono fun _ h hb ↦ h.2 hb (σ i))
-    ((hform (τ x.val) (hτU x.property)).mono fun _ h hb ↦ h.2 hb i)
-    (by
-      filter_upwards [(hU.prod isOpen_ball).mem_nhds
-        (x := (x.val, (0 : ℂ))) ⟨x.property, mem_ball_self hR'⟩] with b hb hb0
-      exact hσ i b ⟨hb.1, hb.2, hb0⟩)
+  have hcompat (i : Fin d) : e (σ i) = e i ∧
+      Set.EqOn (W (σ i)) (fun b ↦ conj (W i (τ b.1, conj b.2))) (U ×ˢ ball 0 R') := by
+    have h := (isOpen_ball.preperfect 0 (mem_ball_self hR')).eq_and_eqOn_star_of_zpow_mul_eq
+      (fun x hx ↦
+        (hWa (σ i) (x, 0) ⟨hx, mem_ball_self hR'⟩).curry_right.continuousAt.continuousWithinAt)
+      (fun x hx ↦
+        (hWa i (τ x, 0) ⟨hτU hx, mem_ball_self hR'⟩).curry_right.continuousAt.continuousWithinAt)
+      ⟨x₀.val, x₀.property, hW0 (σ i) _ ⟨x₀.property, mem_ball_self hR'⟩,
+        hW0 i _ ⟨hτU x₀.property, mem_ball_self hR'⟩⟩
+      fun b hb ↦ by
+        simpa only [Complex.star_def] using
+          (hWform b hb (σ i)).symm.trans <| (hσ i b hb).trans <|
+            congrArg conj (hWform _ (hκS hb) i)
+    exact ⟨h.1, fun b hb ↦ by simpa only [Complex.star_def] using h.2 hb⟩
   exact ⟨R', hR', hfit, r, g, hra, hg, hr, σ, hσσ, hσ,
     TauCeti.eqOn_conj_extension (τ := τ) (fun i ↦ (hg i).1.continuousOn) (fun i ↦ (hg i).2) hσ
       hκ hκT,
-    e, fun _ ↦ W, hbound, fun i ↦ (hcompat x₀ i).1,
+    e, fun _ ↦ W, hbound, fun i ↦ (hcompat i).1,
     fun x i ↦ ⟨hWa i _ ⟨x.property, mem_ball_self hR'⟩, hW0 i _ ⟨x.property, mem_ball_self hR'⟩⟩,
-    fun x ↦ hform x.val x.property, fun x i ↦ (hcompat x i).2⟩
+    fun x ↦ hform x.val x.property, fun x i ↦
+      eventually_of_mem ((hU.prod isOpen_ball).mem_nhds ⟨x.property, mem_ball_self hR'⟩)
+        (hcompat i).2⟩
 
 end TauCeti.Polynomial
