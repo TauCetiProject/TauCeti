@@ -212,11 +212,12 @@ theorem exists_root_henselizationField_of_eval_mem_nonunits (W : ValuationSubrin
     HenselianLocalRing.is_henselian q (hpWm.map _) (algebraMap W H xW) hroot hunit
   refine ⟨algebraMap H W.HenselizationField y, ?_⟩
   have hy' : algebraMap H W.HenselizationField (q.eval y) = 0 := by
-    rw [show q.eval y = 0 from hy, map_zero]
+    rw [hy.eq_zero, map_zero]
   rw [← hpW, aeval_map_algebraMap]
   have hcomp : (algebraMap H W.HenselizationField).comp (algebraMap W H) =
       algebraMap W W.HenselizationField := (IsScalarTower.algebraMap_eq W H _).symm
   simp only [q, eval_map, Polynomial.hom_eval₂] at hy'
+  rw [aeval_def]
   rwa [hcomp] at hy'
 
 /-- The henselization `Kʰ` of `(K, V)` is algebraic over `K`. -/
