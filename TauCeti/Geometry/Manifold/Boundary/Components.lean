@@ -30,8 +30,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M]
 namespace TauCeti
 
 /-- A compact boundary of a half-space manifold has finitely many components. -/
-theorem finite_boundaryComponents (M : Type*) [TopologicalSpace M]
-    [ChartedSpace (EuclideanHalfSpace (n + 1)) M] [CompactSpace ((𝓡∂ (n + 1)).boundary M)] :
+instance instFiniteBoundaryComponents [CompactSpace ((𝓡∂ (n + 1)).boundary M)] :
     Finite (ConnectedComponents ((𝓡∂ (n + 1)).boundary M)) := by
   let := ChartedSpace.locallyConnectedSpace (EuclideanSpace ℝ (Fin n)) ((𝓡∂ (n + 1)).boundary M)
   infer_instance
@@ -49,13 +48,6 @@ end TauCeti
 namespace ConnectedComponents
 
 open TauCeti
-
-/-- Each boundary component is closed in the ambient manifold. -/
-theorem isClosed_boundaryComponent (C : ConnectedComponents ((𝓡∂ (n + 1)).boundary M)) :
-    IsClosed C.carrierIn := by
-  obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe C
-  rw [ConnectedComponents.carrierIn_mk]
-  exact ((𝓡∂ (n + 1)).isClosed_boundary_of_finiteDimensional M).connectedComponentIn
 
 /-- The ambient carrier of a boundary component inherits a boundaryless atlas from the boundary. -/
 instance boundaryComponentChartedSpace (C : ConnectedComponents ((𝓡∂ (n + 1)).boundary M)) :

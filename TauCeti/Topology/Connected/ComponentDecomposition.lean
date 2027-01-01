@@ -24,6 +24,13 @@ namespace ConnectedComponents
 
 variable {X : Type*} [TopologicalSpace X] {s : Set X}
 
+/-- The ambient carrier of a component of a closed subspace is closed. -/
+theorem _root_.IsClosed.isClosed_carrierIn (hs : IsClosed s) (C : ConnectedComponents s) :
+    IsClosed C.carrierIn := by
+  obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe C
+  rw [ConnectedComponents.carrierIn_mk]
+  exact hs.connectedComponentIn
+
 /-- Pulling the ambient carrier back into the subspace recovers the fibre of the component map. -/
 theorem preimage_val_carrierIn (C : ConnectedComponents s) :
     (Subtype.val ⁻¹' C.carrierIn : Set s) = ConnectedComponents.mk ⁻¹' {C} := by
