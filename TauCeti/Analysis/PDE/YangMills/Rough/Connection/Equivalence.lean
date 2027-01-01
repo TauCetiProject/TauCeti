@@ -399,24 +399,20 @@ theorem ae_curvatureNorm_ofPotential (hA : S.IsRoughPotential X A μ) (hd : 3 �
 
 /-- **Rough connections with a given global potential.** In dimension `d ≥ 3`, a rough connection
 with transition maps `O i j` and local potentials `A i` is equivalent to the one of the global
-potential `A` exactly when there are `T i ∈ G^{2,d/2}_loc(U i)` with `T i * O i j = T j` almost
-everywhere on `U i ∩ U j` and `A = T i · A i` on every `U i`. -/
+potential `A` exactly when its bundle has a gauge `T` over `X`, so that `T i * O i j = T j` almost
+everywhere on `U i ∩ U j`, with `A = T i · A i` on every `U i`. -/
 theorem isEquivalent_ofPotential_iff_exists (hA : S.IsRoughPotential X A μ)
     (hd : 3 ≤ finrank ℝ E) :
     D.IsEquivalent (ofPotential.{w₂} hA) ↔ ∃ T : D.bundle.ι → E → Matrix n n ℂ,
-      (∀ i, S.group.MemWkpLoc 2 (finrank ℝ E / 2) (D.bundle.cover i) (T i) μ) ∧
-      (∀ i j, ∀ᵐ x ∂μ, x ∈ D.bundle.cover i → x ∈ D.bundle.cover j →
-        T i x * D.bundle.transition i j x = T j x) ∧
+      D.bundle.IsGaugeOn X T ∧
       ∀ i, S.IsGaugeTransformOn (D.bundle.cover i) (T i) (D.connection.potential i) A μ := by
   rw [isEquivalent_iff_exists_isIntertwiner hd]
   constructor
   · rintro ⟨T, hT, h⟩
-    obtain ⟨hT₁, hT₂⟩ :=
-      (RoughBundle.isIntertwiner_trivial_iff (T := fun i => T i PUnit.unit)).1 hT
-    exact ⟨fun i => T i PUnit.unit, hT₁, hT₂, fun i =>
+    exact ⟨fun i => T i PUnit.unit, RoughBundle.isIntertwiner_trivial_iff.1 hT, fun i =>
       (h i PUnit.unit).mono (le_inf le_rfl (D.bundle.cover_le i))⟩
-  · rintro ⟨T, hT₁, hT₂, h⟩
-    exact ⟨fun i _ => T i, RoughBundle.isIntertwiner_trivial_iff.2 ⟨hT₁, hT₂⟩,
+  · rintro ⟨T, hT, h⟩
+    exact ⟨fun i _ => T i, RoughBundle.isIntertwiner_trivial_iff.2 hT,
       fun i _ => (h i).mono inf_le_left⟩
 
 /-- **Global potentials exist exactly on trivial bundles.** In dimension `d ≥ 3`, the bundle of a

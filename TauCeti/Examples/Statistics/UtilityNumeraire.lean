@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Examples.Statistics.EVarUtility
-public import TauCeti.Examples.Statistics.ProductNumeraire
+public import TauCeti.Probability.Distributions.Bernoulli.LikelihoodRatio
 public import TauCeti.Statistics.EValue.Numeraire.Basic
 public import TauCeti.Topology.UnitInterval.Quarter
+import TauCeti.Examples.Statistics.Product.Numeraire
+import TauCeti.Statistics.EValue.Bernoulli
 
 /-!
 # Examples of numeraires for a utility
@@ -33,11 +35,11 @@ namespace TauCeti.Examples.UtilityNumeraire
 /-- The numeraire e-variable for the null `{Ber (1/4)}` and the alternative `Ber (1/2)` is the
 likelihood ratio, with value `2` at `true` and `2/3` at `false`. -/
 theorem isNumeraire_bernoulliMeasure_quarter :
-    IsNumeraire ProductNumeraireExamples.ratio {Ber(true, false, quarter)}
+    IsNumeraire (bernoulliLikelihoodRatio half quarter) {Ber(true, false, quarter)}
       Ber(true, false, half) :=
-  isNumeraire_iff.2 ⟨isEVar_singleton_iff.2
-    ⟨measurable_of_finite _, ProductNumeraireExamples.lintegral_ratio_le_one⟩,
-    fun _ hY ↦ ProductNumeraireExamples.lintegral_div_ratio_le (hY.lintegral_le_one rfl)⟩
+  isNumeraire_iff.2 ⟨isEVar_bernoulliLikelihoodRatio half quarter, fun _ hY ↦
+    ProductNumeraireExamples.lintegral_div_bernoulliLikelihoodRatio_half_quarter_le
+      (hY.lintegral_le_one rfl)⟩
 
 /-! ### The empty null -/
 

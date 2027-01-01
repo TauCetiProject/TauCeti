@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Probability.RandomField.Basic
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # The canonical pseudometric of a random field

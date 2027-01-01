@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ProjectiveDimension
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Annihilator
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Flat.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.KFlat
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivedTor
@@ -29,6 +30,10 @@ finite locally free, then `Tor_n(F, G)` vanishes for `n > 0`
 (`SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_left`,
 `SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_right`), because finite locally free
 modules are flat.
+
+The sections of `R` which kill `F` or `G` kill `Tor_n(F, G)`
+(`SheafOfModules.annihilator_le_annihilator_derivedTor_left`,
+`SheafOfModules.annihilator_le_annihilator_derivedTor_right`).
 
 ## Stalks
 
@@ -71,6 +76,23 @@ variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
   [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
   [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
   {R : Sheaf J CommRingCat.{u}} [HasDerivedCategory.{w} (SheafOfModules.{u} (ringCatSheaf R))]
+
+/-- The annihilator of a sheaf of modules `F` kills the sheaves `Tor_n(F, G)`. -/
+theorem _root_.SheafOfModules.annihilator_le_annihilator_derivedTor_left
+    (F G : SheafOfModules.{u} (ringCatSheaf R)) (n : ℕ) :
+    F.annihilator ≤ (((derivedTor _ n).obj F).obj G).annihilator := by
+  let W : ObjectProperty (SheafOfModules.{u} (ringCatSheaf R)) := (F.annihilator ≤ ·.annihilator)
+  have : W.IsClosedUnderSubobjects := ⟨fun φ _ h ↦ h.trans (annihilator_le_of_mono φ)⟩
+  have : W.IsClosedUnderQuotients := ⟨fun φ _ h ↦ h.trans (annihilator_le_of_epi φ)⟩
+  exact W.prop_derivedTor_of_forall_prop_tensor_right F G
+    (annihilator_le_annihilator_tensorObj_left F) n
+
+/-- The annihilator of a sheaf of modules `G` kills the sheaves `Tor_n(F, G)`. -/
+theorem _root_.SheafOfModules.annihilator_le_annihilator_derivedTor_right
+    (F G : SheafOfModules.{u} (ringCatSheaf R)) (n : ℕ) :
+    G.annihilator ≤ (((derivedTor _ n).obj F).obj G).annihilator :=
+  (annihilator_le_annihilator_derivedTor_left G F n).trans_eq
+    (annihilator_eq_of_iso (((derivedTorBraiding _ n).app G).app F))
 
 /-- **Tor amplitude and flat representatives.** An object of the derived category of sheaves of
 modules has Tor amplitude in `[a, b]` if and only if it is represented by a complex of flat sheaves

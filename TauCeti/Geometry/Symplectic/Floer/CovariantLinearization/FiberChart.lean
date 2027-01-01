@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FrameCoeff
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Prod
@@ -42,6 +43,10 @@ the Floer equation and its covariant linearization in terms of `ξ`, for an arbi
   `F(Φ(·, ξ)) = Φ' (ξ_s + A(z, ξ) ξ_t + G(z, ξ))`
   with `A = fiberChartStructure J Φ` and `G = fiberChartZerothOrder`. The Floer equation is a
   quasilinear first-order equation for `ξ`.
+* `TauCeti.SmoothTwoForm.floerOperator_fiberChart_eq_zero_iff_orthonormalJet`: in the orthonormal
+  frame of a conformal metric `ρ (ds² + dt²)` the Floer equation reads
+  `ξ_s + A(z, ξ) ξ_t + ρ^(-1/2) G(z, ξ) = 0`, where `(ξ, ξ_s, ξ_t)` is the orthonormal jet, at
+  points where the frame is invertible and `Φ` and `ξ` are differentiable.
 * `TauCeti.SmoothTwoForm.fiberChartZerothOrder_add_sum_mul`: adding `∑ cᵢ δKᵢ` to `K_s` subtracts
   the fields `∑ cᵢ X_{δKᵢ}`, read in the frame, from `G`.
 * `TauCeti.Floer.differentiableAt_fiberChartStructure` and
@@ -52,7 +57,9 @@ the Floer equation and its covariant linearization in terms of `ξ`, for an arbi
   operator (`TauCeti.SmoothTwoForm.floerLinearization`) on the vector field `Φ' η`. In particular
   the fibre derivative of `G` along a solution `Φ(·, y)` is the zeroth-order coefficient of the
   linearized operator in the frame
-  (`TauCeti.SmoothTwoForm.fderiv_fiberChartZerothOrder_eq_floerFrameCoeff`).
+  (`TauCeti.SmoothTwoForm.fderiv_fiberChartZerothOrder_eq_floerFrameCoeff`), also after
+  multiplication by a scalar, such as a factor of a conformal weight
+  (`TauCeti.SmoothTwoForm.fderiv_const_smul_fiberChartZerothOrder_eq_smul_floerFrameCoeff`).
 
 **Proof of the linearization formula.** The covariant linearization is the covariant derivative
 along `a ↦ Φ z (ξ z + a η z)` of the Floer operators of the maps `Φ(·, ξ + a η)`. By the first
@@ -245,7 +252,7 @@ end TauCeti.Floer
 
 namespace TauCeti.SmoothTwoForm
 
-open TauCeti.Floer
+open TauCeti.ConformalSobolev TauCeti.Floer
 
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -304,6 +311,23 @@ theorem floerOperator_fiberChart
   rw [h₁, h₂]
   simp only [map_add, map_sub]
   abel
+
+/-- **The Floer equation in a fibre chart, in the orthonormal frame of a conformal metric.** At a
+point `z` where the weight `ρ` is positive, `ξ` is differentiable, `Φ` is differentiable at
+`(z, ξ z)` and the frame there is invertible, the map `w ↦ Φ w (ξ w)` solves the Floer equation if
+and only if the orthonormal jet `(ξ, ξ_s, ξ_t)` of `ξ` satisfies
+`ξ_s + A(z, ξ) ξ_t + ρ^(-1/2) G(z, ξ) = 0`, with `A = fiberChartStructure J Φ` and
+`G = ω.fiberChartZerothOrder J Ks Kt Φ`. -/
+theorem floerOperator_fiberChart_eq_zero_iff_orthonormalJet {ρ : ℝ × ℝ → ℝ} (hρ : 0 < ρ z)
+    (hΦ : MDifferentiableAt 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (z, ξ z))
+    (hi : (fiberChartFrame I Φ z (ξ z)).IsInvertible) (hξ : DifferentiableAt ℝ ξ z) :
+    ω.floerOperator J Ks Kt (fun w ↦ Φ w (ξ w)) z = 0 ↔
+      (orthonormalJet ρ ξ z).2.1 + fiberChartStructure J Φ z (ξ z) (orthonormalJet ρ ξ z).2.2 +
+        (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z (ξ z) = 0 := by
+  rw [ω.floerOperator_fiberChart J Ks Kt hΦ hi hξ, map_eq_zero_iff _ hi.injective,
+    orthonormalJet_apply]
+  simp only [map_smul, ← smul_add]
+  exact (smul_eq_zero_iff_right (inv_ne_zero (Real.sqrt_pos.2 hρ).ne')).symm
 
 /-- **Hamiltonian perturbations in a fibre chart.** Adding `∑ cᵢ δKᵢ` to the component `K_s` of the
 perturbation subtracts `∑ cᵢ Φ'⁻¹ X_{δKᵢ}` from the zeroth-order term. No invertibility of the frame
@@ -597,6 +621,24 @@ theorem fderiv_fiberChartZerothOrder_eq_floerFrameCoeff (htor : cov.IsTorsionFre
     hΦ hi contDiffAt_const contDiffAt_const hJ hKs hKt hF
   rw [ω.apply_floerFrameCoeff_of_mdifferentiableAt cov hi.self_of_nhds hframe, h]
   simp
+
+/-- **The fibre derivative of the rescaled zeroth-order term.** Where the map `w ↦ Φ w y` solves the
+Floer equation, the derivative in the fibre at `y` of `fiberChartZerothOrder` multiplied by a scalar
+`c`, such as the factor `ρ(z)^(-1/2)` of a conformal weight, is `c` times the zeroth-order
+coefficient of the linearized Floer operator along that map, in the frame of the chart. -/
+theorem fderiv_const_smul_fiberChartZerothOrder_eq_smul_floerFrameCoeff
+    (htor : cov.IsTorsionFree) {y : F}
+    (hΦ : ContMDiffAt 𝓘(ℝ, (ℝ × ℝ) × F) I 2 (uncurry Φ) (z, y))
+    (hi : ∀ᶠ y' in 𝓝 y, (fiberChartFrame I Φ z y').IsInvertible)
+    (hJ : MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (J z x)) (Φ z y))
+    (hKs : MDiffAt (T% (ω.hamiltonianVectorField (Ks z))) (Φ z y))
+    (hKt : MDiffAt (T% (ω.hamiltonianVectorField (Kt z))) (Φ z y))
+    (hF : ω.floerOperator J Ks Kt (fun w ↦ Φ w y) z = 0) (c : ℝ) :
+    fderiv ℝ (fun y ↦ c • ω.fiberChartZerothOrder J Ks Kt Φ z y) y =
+      c • ω.floerFrameCoeff cov J Ks Kt (fun w ↦ Φ w y) (fun w ↦ fiberChartFrame I Φ w y) z := by
+  rw [← ω.fderiv_fiberChartZerothOrder_eq_floerFrameCoeff J Ks Kt cov htor hΦ hi hJ hKs hKt hF]
+  rw [← Pi.smul_def, fderiv_const_smul_field, Pi.smul_apply]
 
 end Linearization
 

@@ -157,13 +157,9 @@ theorem scSpectrum_spectralPVM_freeHamiltonian_eq_empty (hm : m ≠ 0) :
 theorem acSpectrum_spectralPVM_freeHamiltonian [Nontrivial F] (hm : 0 < m) :
     ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).acSpectrum
       volume = Ici 0 := by
-  have h := (isSelfAdjoint_freeHamiltonian (E := E) (F := F) m).spectrum_eq_union_spectrum_restrict
-    volume
-  rw [IsSelfAdjoint.spectrum_restrict_ppSubspace, IsSelfAdjoint.spectrum_restrict_acSubspace,
-    IsSelfAdjoint.spectrum_restrict_scSubspace,
-    ppSpectrum_spectralPVM_freeHamiltonian_eq_empty hm.ne',
-    scSpectrum_spectralPVM_freeHamiltonian_eq_empty hm.ne', image_empty, empty_union, union_empty,
-    spectrum_freeHamiltonian hm] at h
+  have h := (isSelfAdjoint_freeHamiltonian m).spectrum_eq_image_acSpectrum
+    (acSubspace_spectralPVM_freeHamiltonian_eq_top (E := E) (F := F) hm.ne')
+  rw [spectrum_freeHamiltonian hm] at h
   exact (Complex.ofReal_injective.image_injective h).symm
 
 end Nontrivial
