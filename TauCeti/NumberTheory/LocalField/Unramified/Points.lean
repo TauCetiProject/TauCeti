@@ -159,9 +159,7 @@ noncomputable def rationalPointsContinuousMulEquiv :
 theorem coe_rationalPointsContinuousMulEquiv (x : WithConv (H →ₐ[E] E)) :
     (rationalPointsContinuousMulEquiv E H x : WithConv (H →ₐ[E] Breve E)) =
       mapValue (Algebra.ofId E (Breve E)) x := by
-  rw [rationalPointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
-    ContinuousMulEquiv.coe_subgroupCongr_apply, BialgEquiv.coe_fixedPointsContinuousMulEquiv,
-    BialgEquiv.formPointsHom_apply, BialgEquiv.formPointsMulEquiv_refl, MulEquiv.refl_apply]
+  simp [rationalPointsContinuousMulEquiv]
 
 /-- The inverse of `rationalPointsContinuousMulEquiv` sends a Frobenius-fixed point of
 `G(Breve E)` to the point of `G(E)` whose values map to its values in `Breve E`. -/

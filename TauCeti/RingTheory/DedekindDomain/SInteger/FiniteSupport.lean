@@ -56,9 +56,10 @@ theorem eventually_forall_liesOver_valuation_le_one {A B L : Type*} [CommRing A]
   have h (x : L) : ∀ᶠ v : HeightOneSpectrum A in Filter.cofinite, ∀ w : HeightOneSpectrum B,
       w.asIdeal.LiesOver v.asIdeal → w.valuation L x ≤ 1 := by
     -- An exceptional `v` is determined by one of the finitely many places where `x` has a pole.
-    refine (((HeightOneSpectrum.Support.finite B x).image fun w ↦ w.asIdeal.under A).preimage
-      fun _ _ _ _ ↦ HeightOneSpectrum.ext).subset fun v hv ↦ ?_
-    simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_forall, not_le] at hv
+    refine Filter.eventually_cofinite.2 <|
+      (((HeightOneSpectrum.Support.finite B x).image fun w ↦ w.asIdeal.under A).preimage
+        fun _ _ _ _ ↦ HeightOneSpectrum.ext).subset fun v hv ↦ ?_
+    simp only [Set.mem_ofPred_eq, not_forall, not_le] at hv
     obtain ⟨w, hw, hx⟩ := hv
     exact ⟨w, hx, hw.over.symm⟩
   exact ((Filter.eventually_all_finset F).2 fun x _ ↦ h x).mono

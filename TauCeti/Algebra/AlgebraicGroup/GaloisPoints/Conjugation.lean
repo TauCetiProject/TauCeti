@@ -207,9 +207,8 @@ theorem mapOverEquiv_apply (e : baseChange (K := L) H' ≅ baseChange (K := L) H
     (g : GaloisPoints k H L) : mapOverEquiv e g = mapOver e.hom g := by
   apply (equiv k H' L).symm.injective
   ext a
-  rw [mapOverEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply, MulEquiv.symm_apply_apply,
-    BialgEquiv.formPointsMulEquiv_apply, equiv_symm_mapOver_apply, baseChangeEquiv_apply,
-    BialgEquiv.symm_symm, _root_.CommHopfAlgCat.ofIso_apply]
+  rw [equiv_symm_mapOver_apply, ← _root_.CommHopfAlgCat.ofIso_apply]
+  simp [mapOverEquiv, baseChangeEquiv_apply]
 
 @[simp]
 theorem mapOverEquiv_symm (e : baseChange (K := L) H' ≅ baseChange (K := L) H) :

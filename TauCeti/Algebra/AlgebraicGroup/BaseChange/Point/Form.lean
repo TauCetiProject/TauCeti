@@ -184,9 +184,7 @@ theorem formPointsMulEquiv_comp_mapValue {σ : L ≃ₐ[k] L} {γ : H' ≃ₐc[k
       (γ.twistedMapValue φ).comp (e.formPointsMulEquiv B) := by
   ext x h
   obtain ⟨h, rfl⟩ := EquivLike.surjective γ h
-  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, twistedMapValue_apply, symm_apply_apply,
-    MonoidHom.coe_ofClass, formPointsMulEquiv_apply, hγ,
-    σ.baseChangePointsMulEquiv_mapValue_smul hφ, formPointsMulEquiv_apply]
+  simpa [hγ] using σ.baseChangePointsMulEquiv_mapValue_smul hφ x (e.symm (1 ⊗ₜ h))
 
 section Topology
 
@@ -330,9 +328,7 @@ theorem apply_fixedPointsContinuousMulEquiv_symm_apply_apply
     j (((e.fixedPointsContinuousMulEquiv hγ hφ hj hfix).symm y).ofConv h) =
       (e.symm.formPointsMulEquiv B (y : WithConv (H' →ₐ[k] B))).ofConv h := by
   obtain ⟨x, rfl⟩ := (e.fixedPointsContinuousMulEquiv hγ hφ hj hfix).surjective y
-  rw [ContinuousMulEquiv.symm_apply_apply, coe_fixedPointsContinuousMulEquiv, formPointsHom_apply,
-    ← formPointsMulEquiv_symm, MulEquiv.symm_apply_apply, AlgHom.mapValue_apply,
-    WithConv.ofConv_toConv, AlgHom.comp_apply]
+  simp [← formPointsMulEquiv_symm]
 
 end HopfAlgebra
 

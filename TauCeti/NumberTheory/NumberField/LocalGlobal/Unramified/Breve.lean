@@ -82,10 +82,10 @@ private theorem comap_valuation_breve_algebraMap_lt_one_iff (ι : L →ₐ[K] Br
       (algebraMap (𝓞 L) L (algebraMap (𝓞 K) (𝓞 L) x)) < 1 ↔ x ∈ v.asIdeal := by
   have hι : ι (algebraMap (𝓞 L) L (algebraMap (𝓞 K) (𝓞 L) x)) =
       algebraMap (v.adicCompletion K) _ (algebraMap K _ (algebraMap (𝓞 K) K x)) := by
-    rw [← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L, IsScalarTower.algebraMap_apply (𝓞 K) K L,
-      ι.commutes, IsScalarTower.algebraMap_apply K (v.adicCompletion K)]
-  rw [Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hι,
-    Valuation.HasExtension.val_map_lt_one_iff (valuation (v.adicCompletion K)),
+    rw [← IsScalarTower.algebraMap_apply K (v.adicCompletion K), ← ι.commutes]
+    simp [← IsScalarTower.algebraMap_apply]
+  simp only [Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hι]
+  rw [Valuation.HasExtension.val_map_lt_one_iff (valuation (v.adicCompletion K)),
     (ValuativeRel.isEquiv (valuation (v.adicCompletion K)) Valued.v).lt_one_iff_lt_one,
     v.valuedAdicCompletion_algebraMap, v.valuation_lt_one_iff_mem]
 
@@ -151,8 +151,6 @@ theorem isArithFrobAt_of_frobenius_comp_eq {ι : L →ₐ[K] Breve (v.adicComple
     rw [← w.asIdeal.over_def v.asIdeal]
     exact Nat.card_congr (v.residueFieldEquivAdicCompletion (K := K)).toEquiv
   rw [hcard, ← w.valuation_lt_one_iff_mem (K := L), hw.lt_one_iff_lt_one]
-  rw [algebraMap.coe_sub, algebraMap.coe_pow, algebraMap.coe_smul', AlgEquiv.smul_def,
-    Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_sub, map_pow, ← hσ]
-  exact frobenius_congr hx
+  simpa [← hσ] using frobenius_congr hx
 
 end TauCeti
