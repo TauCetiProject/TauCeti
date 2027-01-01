@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.BigCell.HomogeneousChart
 public import TauCeti.Algebra.Lie.Current.Wakimoto.HomogeneousChart
+public import TauCeti.Algebra.Lie.GeneralLinear.InvariantForm
 public import TauCeti.RingTheory.Flat.HasUniqueDiv
-import TauCeti.Algebra.Lie.GeneralLinear.InvariantForm
 
 /-!
 # The Wakimoto homomorphism of `gl_n`
 
-Let `Φ` be an invariant symmetric form on the Lie algebra `gl_n` of matrices over a commutative ring
+Let `Φ` be an invariant form on the Lie algebra `gl_n` of matrices over a commutative ring
 `R` with torsion-free additive group, and let `a` be a central value, so that the level is
 `κ = -a Φ`. Let `M` be the beta-gamma system of the pairs `i < j`, and let `π` be the Heisenberg
 vertex algebra of the diagonal matrices for the form
@@ -133,7 +133,7 @@ private theorem comp_apply_eq_zero {Φ : LinearMap.BilinForm R (Matrix (Fin n) (
 section Wakimoto
 
 variable (Φ : LinearMap.BilinForm R (Matrix (Fin n) (Fin n) R))
-  (hΦ : Φ.lieInvariant (Matrix (Fin n) (Fin n) R)) (hΦs : Φ.IsSymm) (a : R)
+  (hΦ : Φ.lieInvariant (Matrix (Fin n) (Fin n) R)) (a : R)
 
 /-- The form of the bosons of the Wakimoto realization of `gl_n` at the level `κ = -a Φ`, on the
 space `R^n` of diagonal matrices: `κ(y, z) + ∑_{i < j} (y_i - y_j) (z_i - z_j)`. The sum is half the
@@ -150,10 +150,10 @@ theorem glWakimotoForm_apply (y z : Fin n → R) : glWakimotoForm Φ a y z =
       a * Φ (diagonal y) (diagonal z) := by
   simp [glWakimotoForm, LinearMap.sum_apply, LinearMap.BilinForm.linMulLin_apply]
 
-include hΦs in
-/-- The form of the bosons is symmetric if `Φ` is. -/
+include hΦ in
+/-- The form of the bosons is symmetric, as invariant forms on `gl_n` are. -/
 theorem glWakimotoForm_isSymm : (glWakimotoForm Φ a).IsSymm :=
-  ⟨fun y z ↦ by simp [glWakimotoForm_apply, hΦs.eq (diagonal y), mul_comm]⟩
+  ⟨fun y z ↦ by simp [glWakimotoForm_apply, hΦ.isSymm.eq (diagonal y), mul_comm]⟩
 
 /-- The free field algebra of the Wakimoto realization of `gl_n` for the form `Φ` at the central
 value `a`: the beta-gamma system of the entries above the diagonal, tensored with the Heisenberg
@@ -162,26 +162,26 @@ def glWakimotoAlgebra [HasUniqueDiv R] : FormalVertexAxioms R
     (MvPolynomial (UpperUnitriangular.Index (Fin n) × (ℕ ⊕ ℕ)) R ⊗[R]
       HeisenbergFockSpace R (Fin n → R)) :=
   (BetaGamma.formalVertexAxioms (ι := I)).tensorProduct
-    (HeisenbergFockSpace.formalVertexAxioms _ (glWakimotoForm_isSymm Φ hΦs a))
+    (HeisenbergFockSpace.formalVertexAxioms _ (glWakimotoForm_isSymm Φ hΦ a))
 
 /-- The Wakimoto free field algebra is the tensor product of the beta-gamma system with the
 Heisenberg vertex algebra of `TauCeti.CurrentAlgebra.glWakimotoForm Φ a`. -/
 theorem glWakimotoAlgebra_def [HasUniqueDiv R] :
-    glWakimotoAlgebra Φ hΦs a = (BetaGamma.formalVertexAxioms (ι := I)).tensorProduct
-      (HeisenbergFockSpace.formalVertexAxioms _ (glWakimotoForm_isSymm Φ hΦs a)) :=
+    glWakimotoAlgebra Φ hΦ a = (BetaGamma.formalVertexAxioms (ι := I)).tensorProduct
+      (HeisenbergFockSpace.formalVertexAxioms _ (glWakimotoForm_isSymm Φ hΦ a)) :=
   (rfl)
 
 /-- The vacuum of the Wakimoto free field algebra is `1 ⊗ 1`. -/
 @[simp]
 theorem glWakimotoAlgebra_vacuum [HasUniqueDiv R] :
-    (glWakimotoAlgebra Φ hΦs a).vacuum = 1 ⊗ₜ 1 := by
+    (glWakimotoAlgebra Φ hΦ a).vacuum = 1 ⊗ₜ 1 := by
   simp [glWakimotoAlgebra_def, FormalVertexAxioms.tensorProduct_vacuum]
 
 /-- The translation of the Wakimoto free field algebra is the sum of the translations of the
 beta-gamma system and of the Fock space. -/
 @[simp]
 theorem glWakimotoAlgebra_translation [HasUniqueDiv R] :
-    (glWakimotoAlgebra Φ hΦs a).translation =
+    (glWakimotoAlgebra Φ hΦ a).translation =
       (BetaGamma.translation (R := R) (ι := I)).toLinearMap.rTensor _ +
         (HeisenbergFockSpace.translation (R := R) (H := Fin n → R)).toLinearMap.lTensor _ := by
   simp [glWakimotoAlgebra_def, FormalVertexAxioms.tensorProduct_translation]
@@ -193,7 +193,7 @@ def glWakimotoCurrent [HasUniqueDiv R] : Matrix (Fin n) (Fin n) R →ₗ[R]
     MvPolynomial (UpperUnitriangular.Index (Fin n) × (ℕ ⊕ ℕ)) R ⊗[R]
       HeisenbergFockSpace R (Fin n → R) :=
   (isTriangularFrame_upperUnitriangular R n).wakimotoCurrent
-    (HeisenbergFockSpace.formalVertexAxioms _ (glWakimotoForm_isSymm Φ hΦs a))
+    (HeisenbergFockSpace.formalVertexAxioms _ (glWakimotoForm_isSymm Φ hΦ a))
     ((SymmetricAlgebra.ι R (ℕ →₀ (Fin n → R)) ∘ₗ Finsupp.lsingle 0) ∘ₗ
       (comapLowerTriangularDiag R n).toLinearMap)
     (chart).correction
@@ -203,8 +203,8 @@ def glWakimotoCurrent [HasUniqueDiv R] : Matrix (Fin n) (Fin n) R →ₗ[R]
 /-- The Wakimoto current of a matrix `x` is the state of the vector field, the correcting one-form
 and the correction of `x` on the big cell. -/
 theorem glWakimotoCurrent_apply [HasUniqueDiv R] (x : Matrix (Fin n) (Fin n) R) :
-    glWakimotoCurrent Φ hΦs a x = wakimotoState
-      (HeisenbergFockSpace.formalVertexAxioms _ (glWakimotoForm_isSymm Φ hΦs a))
+    glWakimotoCurrent Φ hΦ a x = wakimotoState
+      (HeisenbergFockSpace.formalVertexAxioms _ (glWakimotoForm_isSymm Φ hΦ a))
       ((SymmetricAlgebra.ι R (ℕ →₀ (Fin n → R)) ∘ₗ Finsupp.lsingle 0) ∘ₗ
         (comapLowerTriangularDiag R n).toLinearMap)
       (((chart).vectorField (cotangentDualMatrixEquiv.symm x),
@@ -214,14 +214,14 @@ theorem glWakimotoCurrent_apply [HasUniqueDiv R] (x : Matrix (Fin n) (Fin n) R) 
         (chart).correction (cotangentDualMatrixEquiv.symm x)) :=
   (isTriangularFrame_upperUnitriangular R n).wakimotoCurrent_apply _ _ _ _ _ _
 
-include hΦ in
 /-- **The Wakimoto currents of `gl_n` are affine currents** for the form `Φ` at the central
 value `a`. -/
 theorem isAffineCurrentMap_glWakimotoCurrent [HasUniqueDiv R] :
-    IsAffineCurrentMap Φ a (glWakimotoAlgebra Φ hΦs a) (glWakimotoCurrent Φ hΦs a) := by
-  have : IsLieAbelian (Fin n → R) := ⟨fun x y ↦ funext fun i ↦ sub_eq_zero.mpr (mul_comm _ _)⟩
+    IsAffineCurrentMap Φ a (glWakimotoAlgebra Φ hΦ a) (glWakimotoCurrent Φ hΦ a) := by
+  have : IsLieAbelian (Fin n → R) :=
+    ⟨fun x y ↦ by rw [LieRing.of_associative_ring_bracket, mul_comm, sub_self]⟩
   let e := cotangentDualMatrixLieEquiv R n
-  have hj := (isAffineCurrentMap_ι_single_zero _ (glWakimotoForm_isSymm Φ hΦs a)).comp_lieHom
+  have hj := (isAffineCurrentMap_ι_single_zero _ (glWakimotoForm_isSymm Φ hΦ a)).comp_lieHom
     (comapLowerTriangularDiag R n)
   have h := (chart).isAffineCurrentMap_wakimotoCurrent
     (Φ := Φ.comp cotangentDualMatrixEquiv.toLinearMap cotangentDualMatrixEquiv.toLinearMap)
@@ -233,7 +233,7 @@ theorem isAffineCurrentMap_glWakimotoCurrent [HasUniqueDiv R] :
       have := congrArg (a * ·) (hΦ (e x) (e y) (e z))
       rw [← LieEquiv.map_lie, ← LieEquiv.map_lie] at this
       simpa [e] using this)
-    ⟨fun x y ↦ by simpa using congrArg (a * ·) (hΦs.eq _ _)⟩
+    ⟨fun x y ↦ by simpa using congrArg (a * ·) (hΦ.isSymm.eq _ _)⟩
     (fun x hx y hy ↦ mul_eq_zero_of_right a
       (comp_apply_eq_zero hΦ hx (strictUpperTriangular_le_upperTriangular hy)))
     fun x y ↦ by
@@ -246,6 +246,7 @@ theorem isAffineCurrentMap_glWakimotoCurrent [HasUniqueDiv R] :
           (by simpa using (LieSubalgebra.mem_comap _ _).mp y.property)
       rw [traceForm_quotient_eq_sum_of_mem_iff_mem_lowerTriangular e
         fun _ ↦ LieSubalgebra.mem_comap _ _]
+      -- the sum in `glWakimotoForm` cancels the trace form, and `hd` identifies the rest
       simp [e, hd]
   have hE : (Φ.comp cotangentDualMatrixEquiv.toLinearMap cotangentDualMatrixEquiv.toLinearMap).comp
       (e.symm.toLieHom : _ →ₗ[R] _)
@@ -259,13 +260,12 @@ theorem isAffineCurrentMap_glWakimotoCurrent [HasUniqueDiv R] :
   rw [glWakimotoAlgebra_def]
   exact h'
 
-include hΦ in
 /-- **The Wakimoto current of a strictly upper triangular matrix** `x` needs no correction. It is
 the lift of the left-invariant vector field `∑_{i < j} (g x)_{ij} ∂/∂g_{ij}` on the upper
 unitriangular matrices `g`. -/
 theorem glWakimotoCurrent_of_mem_strictUpperTriangular [HasUniqueDiv R]
     {x : Matrix (Fin n) (Fin n) R} (hx : x ∈ strictUpperTriangular R (Fin n)) :
-    glWakimotoCurrent Φ hΦs a x = BetaGamma.derivationState (mkDerivation R fun i : I ↦
+    glWakimotoCurrent Φ hΦ a x = BetaGamma.derivationState (mkDerivation R fun i : I ↦
       ∑ k, x k i.val.2 • UpperUnitriangular.genericMatrix R (Fin n) i.val.1 k) ⊗ₜ[R] 1 := by
   have hx' : cotangentDualMatrixEquiv.symm x ∈ (strictUpperTriangular R (Fin n)).comap
       (cotangentDualMatrixLieEquiv R n).toLieHom := by simpa using hx
@@ -289,12 +289,11 @@ theorem glWakimotoCurrent_of_mem_strictUpperTriangular [HasUniqueDiv R]
     AlgEquiv.symm_symm, UpperUnitriangular.leftInvariantDerivation_X, map_sum]
   exact Finset.sum_congr rfl fun k _ ↦ by rw [_root_.map_smul, AlgEquiv.symm_apply_apply, hxy]
 
-include hΦ in
 /-- **The Wakimoto current of a diagonal matrix** with entries `yᵢ` is the lift of the vector field
 `∑_{i < j} (y_j - y_i) g_{ij} ∂/∂g_{ij}` on the upper unitriangular matrices `g`, plus the boson of
 `y`. The correcting one-form vanishes. -/
 theorem glWakimotoCurrent_diagonal [HasUniqueDiv R] (y : Fin n → R) :
-    glWakimotoCurrent Φ hΦs a (diagonal y) =
+    glWakimotoCurrent Φ hΦ a (diagonal y) =
       BetaGamma.derivationState (mkDerivation R fun i : I ↦
         (y i.val.2 - y i.val.1) • X i) ⊗ₜ[R] 1 +
       1 ⊗ₜ[R] SymmetricAlgebra.ι R (ℕ →₀ (Fin n → R)) (Finsupp.single 0 y) := by
@@ -326,22 +325,22 @@ theorem glWakimotoCurrent_diagonal [HasUniqueDiv R] (y : Fin n → R) :
     (isHomogeneousChart_upperUnitriangular R n).correction_mapValue, correction_diagonal_eq]
   simp
 
-variable [HasUniqueDiv R] [HasUniqueDiv (VacuumModule Φ hΦ hΦs a)]
+variable [HasUniqueDiv R] [HasUniqueDiv (VacuumModule Φ hΦ hΦ.isSymm a)]
 
 /-- **The Wakimoto homomorphism of `gl_n`**: the morphism of formal vertex algebras from the affine
-vertex algebra of `gl_n`, for an invariant symmetric form `Φ` at the central value `a`, to the
+vertex algebra of `gl_n`, for an invariant form `Φ` at the central value `a`, to the
 tensor product of the beta-gamma system of the entries above the diagonal with the Heisenberg vertex
 algebra of the diagonal matrices for the shifted level `glWakimotoForm Φ a`. It sends the generating
 state `x₋₁|0⟩` to the Wakimoto current of `x`. Both `R` and the affine vertex algebra are assumed to
 have torsion-free additive groups, which is automatic over a `ℚ`-algebra. -/
 def glWakimotoHom :
-    (vacuumFormalVertexAxioms Φ hΦ hΦs a).Hom (glWakimotoAlgebra Φ hΦs a) :=
-  vacuumVertexLift (isAffineCurrentMap_glWakimotoCurrent Φ hΦ hΦs a) hΦ hΦs
+    (vacuumFormalVertexAxioms Φ hΦ hΦ.isSymm a).Hom (glWakimotoAlgebra Φ hΦ a) :=
+  vacuumVertexLift (isAffineCurrentMap_glWakimotoCurrent Φ hΦ a) hΦ hΦ.isSymm
 
 /-- The Wakimoto homomorphism of `gl_n` sends `x₋₁|0⟩` to the Wakimoto current of `x`. -/
 @[simp]
 theorem glWakimotoHom_vacuumCurrentState (x : Matrix (Fin n) (Fin n) R) :
-    glWakimotoHom Φ hΦ hΦs a (vacuumCurrentState Φ hΦ hΦs a x) = glWakimotoCurrent Φ hΦs a x :=
+    glWakimotoHom Φ hΦ a (vacuumCurrentState Φ hΦ hΦ.isSymm a x) = glWakimotoCurrent Φ hΦ a x :=
   vacuumVertexLift_vacuumCurrentState _ x
 
 end Wakimoto

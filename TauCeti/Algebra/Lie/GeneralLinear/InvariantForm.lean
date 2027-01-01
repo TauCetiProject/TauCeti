@@ -18,13 +18,14 @@ pairs of opposite entries `xᵢⱼ`, `yⱼᵢ`. In particular `Φ` vanishes on p
 triangular and an upper triangular matrix, and on lower triangular matrices it depends only on the
 diagonals.
 
-The form is not assumed to be symmetric, and nothing is assumed about the characteristic of `R`.
+It follows that `Φ` is symmetric. Nothing is assumed about the characteristic of `R`.
 
 ## Main results
 
 * `LinearMap.BilinForm.lieInvariant.apply_single_single_eq_zero`: the vanishing on matrix units.
 * `LinearMap.BilinForm.lieInvariant.apply_eq_apply_of_forall_single`: the values of `Φ` are
   determined by the pairs of diagonal entries and the pairs of opposite entries.
+* `LinearMap.BilinForm.lieInvariant.isSymm`: an invariant form on `gl n R` is symmetric.
 * `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_strictUpperTriangular`: the strictly upper
   triangular matrices are orthogonal to the upper triangular ones.
 * `LinearMap.BilinForm.lieInvariant.apply_eq_apply_diagonal_of_mem_lowerTriangular`: on lower
@@ -94,6 +95,41 @@ theorem apply_eq_apply_of_forall_single (hΦ : Φ.lieInvariant (Matrix n n R))
   · obtain ⟨rfl, rfl⟩ := h'
     exact hopp i j fun hij ↦ h ⟨hij, hij.symm⟩
   rw [hΦ.apply_single_single_eq_zero h h', hΦ.apply_single_single_eq_zero h h']
+
+/-- **An invariant form on `gl n R` is symmetric**, over every commutative ring `R`. -/
+theorem isSymm (hΦ : Φ.lieInvariant (Matrix n n R)) : Φ.IsSymm := by
+  -- the brackets of opposite matrix units with each other and with diagonal ones
+  have h1 {i j : n} (hij : i ≠ j) : Φ (Matrix.single i i 1) (Matrix.single i i 1) -
+      Φ (Matrix.single j j 1) (Matrix.single i i 1) =
+        Φ (Matrix.single j i 1) (Matrix.single i j 1) := by
+    simpa [LieRing.of_associative_ring_bracket, hij, hij.symm] using
+      hΦ (Matrix.single i j 1) (Matrix.single j i 1) (Matrix.single i i 1)
+  have h2 {i j : n} (hij : i ≠ j) : Φ (Matrix.single i i 1) (Matrix.single j j 1) -
+      Φ (Matrix.single j j 1) (Matrix.single j j 1) =
+        -Φ (Matrix.single j i 1) (Matrix.single i j 1) := by
+    simpa [LieRing.of_associative_ring_bracket, hij, hij.symm] using
+      hΦ (Matrix.single i j 1) (Matrix.single j i 1) (Matrix.single j j 1)
+  have h3 {i j : n} (hij : i ≠ j) : -Φ (Matrix.single i j 1) (Matrix.single j i 1) =
+      Φ (Matrix.single i i 1) (Matrix.single j j 1) -
+        Φ (Matrix.single i i 1) (Matrix.single i i 1) := by
+    simpa [LieRing.of_associative_ring_bracket, hij, hij.symm] using
+      hΦ (Matrix.single i j 1) (Matrix.single i i 1) (Matrix.single j i 1)
+  have hopp {i j : n} (hij : i ≠ j) : Φ (Matrix.single i j 1) (Matrix.single j i 1) =
+      Φ (Matrix.single j i 1) (Matrix.single i j 1) := by
+    linear_combination -h1 hij.symm - h2 hij
+  refine isSymm_iff_flip.mpr ((Matrix.stdBasis R n n).ext fun ⟨i, j⟩ ↦
+    (Matrix.stdBasis R n n).ext fun ⟨k, l⟩ ↦ ?_)
+  rw [flip_apply, Matrix.stdBasis_eq_single, Matrix.stdBasis_eq_single]
+  by_cases h : i = j ∧ k = l
+  · obtain ⟨rfl, rfl⟩ := h
+    rcases eq_or_ne i k with rfl | hik
+    · rfl
+    · linear_combination h3 hik - h1 hik + hopp hik
+  by_cases h' : i = l ∧ j = k
+  · obtain ⟨rfl, rfl⟩ := h'
+    exact hopp fun hij ↦ h ⟨hij.symm, hij⟩
+  rw [hΦ.apply_single_single_eq_zero h h', hΦ.apply_single_single_eq_zero
+    (fun h1 ↦ h h1.symm) fun h1 ↦ h' ⟨h1.2.symm, h1.1.symm⟩]
 
 variable [LinearOrder n]
 

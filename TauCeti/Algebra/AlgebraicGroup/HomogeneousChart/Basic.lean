@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.SemiDirect
+public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.ScalarExtension
 public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.LinearAlgebra.TensorProduct.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # The Lie algebra of a group acts on charts of its homogeneous spaces
@@ -69,6 +71,8 @@ the free-field realization of affine Kac–Moody algebras.
   identity of `G`, the vector field of `x ∈ 𝔭` vanishes and its correction is `x`.
 * `LieSubalgebra.IsHomogeneousChart.mem_of_vectorField_mem_ker_smul_top`: conversely, `x ∈ 𝔭` if its
   vector field vanishes at such a point.
+* `LieSubalgebra.IsHomogeneousChart.mem_iff_forall_constantCoeff_vectorField_eq_zero`: on a
+  polynomial chart which is the identity of `G` at the origin, `𝔭` is the stabilizer of the origin.
 
 ## References
 
@@ -269,9 +273,7 @@ private theorem homogeneousChartMap_mapValue (D : Derivation R B B) (β : B ⊗[
   rw [homogeneousChartMap_apply, homogeneousChartMap_apply, map_add,
     rTensor_scalarExtensionLogDeriv D (e : B →ₐ[R] C) (D.conjAlgEquiv e) (by simp)]
   congr 1
-  induction β with
-  | add β γ hβ hγ => simp only [map_add, hβ, hγ]
-  | tmul b x => simp
+  exact 𝔭.incl.baseChange_rTensor _ β
 
 include hg in
 /-- **Charts can be changed by an isomorphism of coordinate rings.** -/
@@ -349,11 +351,7 @@ theorem rTensor_correction_of_mem (hε : AlgHom.mapValue ε g = 1) {x : 𝔤} (h
     { toFun z := ε.toLinearMap.rTensor 𝔭 z.2
       map_add' y z := by simp
       map_smul' c z := by
-        rw [Prod.smul_snd]
-        generalize z.2 = β
-        induction β with
-        | add β γ hβ hγ => simp only [smul_add, map_add, hβ, hγ]
-        | tmul b y => simp [TensorProduct.smul_tmul'] }
+        rw [Prod.smul_snd, AlgHom.rTensor_toLinearMap_apply_smul, AlgHom.coe_toRingHom] }
   simpa [χ] using hg.apply_vectorField_correction_of_mem hε hx χ
 
 include hg in
@@ -366,9 +364,8 @@ theorem mem_of_vectorField_mem_ker_smul_top (hε : AlgHom.mapValue ε g = 1) {x 
     x ∈ 𝔭 := by
   let χ : B ⊗[R] 𝔤 →ₗ[R] 𝔤 := (TensorProduct.lid R 𝔤).toLinearMap ∘ₗ ε.toLinearMap.rTensor 𝔤
   have hχ (b : B) (z : B ⊗[R] 𝔤) : χ (b • z) = ε b • χ z := by
-    induction z with
-    | add z w hz hw => simp only [smul_add, map_add, hz, hw]
-    | tmul c y => simp [χ, TensorProduct.smul_tmul', mul_smul]
+    rw [LinearMap.comp_apply, AlgHom.rTensor_toLinearMap_apply_smul, _root_.map_smul,
+      LinearMap.comp_apply]
   have h1 : χ (scalarExtensionLogDerivLinearMap g (hg.vectorField x)) = 0 := by
     refine Submodule.smul_induction_on hx (fun b hb D _ ↦ ?_) fun D E hD hE ↦ ?_
     · have hb' : ε b = 0 := RingHom.mem_ker.mp hb
@@ -384,6 +381,25 @@ theorem mem_of_vectorField_mem_ker_smul_top (hε : AlgHom.mapValue ε g = 1) {x 
     simp [χ, rTensor_adjointLieAut, hε]
   rw [← h3, ← h]
   exact h2 _
+
+/-- If a polynomial chart of `P \ G` is the identity of `G` at the origin, then `𝔭` is the
+stabilizer of the origin: it consists of the elements whose vector fields vanish there. -/
+theorem mem_iff_forall_constantCoeff_vectorField_eq_zero {σ : Type*} [Finite σ]
+    {g : WithConv (H →ₐ[R] MvPolynomial σ R)} (hg : IsHomogeneousChart 𝔭 g)
+    (hg0 : AlgHom.mapValue (MvPolynomial.aeval (0 : σ → R)) g = 1) (x : 𝔤) :
+    x ∈ 𝔭 ↔ ∀ i, MvPolynomial.constantCoeff (hg.vectorField x (MvPolynomial.X i)) = 0 := by
+  refine ⟨fun hx i ↦ by
+    simpa using hg.apply_vectorField_eq_zero_of_mem hg0 hx (MvPolynomial.X i), fun hx ↦ ?_⟩
+  have := Fintype.ofFinite σ
+  classical
+  refine hg.mem_of_vectorField_mem_ker_smul_top hg0 ?_
+  have h : hg.vectorField x =
+      ∑ i, hg.vectorField x (MvPolynomial.X i) • MvPolynomial.pderiv i :=
+    MvPolynomial.derivation_ext fun j ↦ by
+      simp [← Derivation.coeFn_coe, MvPolynomial.pderiv_X, Pi.single_apply]
+  rw [h]
+  exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem_smul
+    (RingHom.mem_ker.mpr (by simpa using hx i)) Submodule.mem_top
 
 end BasePoint
 

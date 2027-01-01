@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HomogeneousChart.Subgroup
 public import TauCeti.Algebra.Lie.Current.Wakimoto.TriangularFrame
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.UniversalPoint
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.RingTheory.Finiteness.Projective
 
@@ -35,8 +36,6 @@ left-invariant ones. They form a frame, which is triangular as soon as it is so 
 
 * `LieSubalgebra.IsHomogeneousChart.isTriangularFrame_of_subgroup`: the Lie algebra of a subgroup
   with triangular left-invariant derivations is a triangular frame.
-* `LieSubalgebra.IsHomogeneousChart.mem_iff_forall_constantCoeff_vectorField_eq_zero`: `𝔭` is the
-  stabilizer of the origin.
 * `LieSubalgebra.IsHomogeneousChart.isAffineCurrentMap_wakimotoCurrent`: the Wakimoto currents of a
   chart are affine currents.
 
@@ -72,8 +71,7 @@ variable {K : Type*} [CommRing K] [HopfAlgebra R K] {φ : H →ₐc[R] K}
 subgroup `N` with coordinate ring isomorphic to the polynomials, let `𝔫` be its Lie algebra, and let
 the left-invariant derivations of `N` be strictly triangular in these coordinates. Then `𝔫` is a
 triangular frame for the vector fields of the chart. -/
-theorem isTriangularFrame_of_subgroup [Module.Projective R (Bialgebra.CotangentSpace R K)]
-    (hg : 𝔭.IsHomogeneousChart (toConv (φ : H →ₐ[R] K)))
+theorem isTriangularFrame_of_subgroup (hg : 𝔭.IsHomogeneousChart (toConv (φ : H →ₐ[R] K)))
     (e : K ≃ₐ[R] O) (h𝔫 : 𝔫.toSubmodule = LinearMap.range (dualCotangentMap φ)) (w : ι → ℕ)
     (hw : ∀ (y : Module.Dual R (Bialgebra.CotangentSpace R K)) (i j : ι), w i ≤ w j →
       pderiv j (e (leftInvariantDerivation (cotangentLinearEquiv (B := R) y) (e.symm (X i)))) = 0) :
@@ -83,6 +81,7 @@ theorem isTriangularFrame_of_subgroup [Module.Projective R (Bialgebra.CotangentS
     have hφ : Function.Injective (dualCotangentMap φ) := fun y y' hy ↦
       cotangentLinearEquiv.injective <| leftInvariantDerivation_injective <| by
         rw [← hg.vectorField_dualCotangentMap, hy, hg.vectorField_dualCotangentMap]
+    have : Algebra.FormallySmooth R K := .of_equiv e.symm
     have : Module.Finite R (Bialgebra.CotangentSpace R K) :=
       .of_projective_of_forall_comp_eq_zero (Bialgebra.cotangentSpaceMap φ) fun f hf ↦
         hφ (by rw [dualCotangentMap_eq_dualMap, LinearMap.dualMap_apply', hf, map_zero])
@@ -90,6 +89,7 @@ theorem isTriangularFrame_of_subgroup [Module.Projective R (Bialgebra.CotangentS
       (LinearEquiv.ofInjective _ hφ).trans (LinearEquiv.ofEq _ _ h𝔫.symm)
     have hE (y) : ((E y : 𝔫) : 𝔤) = dualCotangentMap φ y := by
       rw [LinearEquiv.trans_apply]
+      -- the identification of the range with `𝔫` does not change the underlying element
       exact LinearEquiv.ofInjective_apply (h := hφ) _ y
     let u := (leftInvariantDerivation.toLinearMap ∘ₗ
       (cotangentLinearEquiv (R := R) (A := K) (B := R)).toLinearMap).liftBaseChange K
@@ -123,22 +123,6 @@ variable [Fintype ι] {W : Type*} [AddCommGroup W] [Module R W]
   [HasUniqueDiv R] [HasUniqueDiv (MvPolynomial (ι × (ℕ ⊕ ℕ)) R ⊗[R] W)]
   {Φ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R H))}
   {Ψ : LinearMap.BilinForm R 𝔭} {a b : R} {B : FormalVertexAxioms R W} {j : 𝔭 →ₗ[R] W}
-
-omit [Fintype ι] [HasUniqueDiv R] in
-/-- If a polynomial chart of `P \ G` is the identity of `G` at the origin, then `𝔭` is the
-stabilizer of the origin: it consists of the elements whose vector fields vanish there. -/
-theorem mem_iff_forall_constantCoeff_vectorField_eq_zero [Finite ι]
-    (hg0 : AlgHom.mapValue (aeval (0 : ι → R)) g = 1) (x : 𝔤) :
-    x ∈ 𝔭 ↔ ∀ i, constantCoeff (hg.vectorField x (X i)) = 0 := by
-  refine ⟨fun hx i ↦ by simpa using hg.apply_vectorField_eq_zero_of_mem hg0 hx (X i), fun hx ↦ ?_⟩
-  have := Fintype.ofFinite ι
-  classical
-  refine hg.mem_of_vectorField_mem_ker_smul_top hg0 ?_
-  have h : hg.vectorField x = ∑ i, hg.vectorField x (X i) • pderiv i :=
-    derivation_ext fun j ↦ by simp [← Derivation.coeFn_coe, pderiv_X, Pi.single_apply]
-  rw [h]
-  exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem_smul
-    (RingHom.mem_ker.mpr (by simpa using hx i)) Submodule.mem_top
 
 /-- **The Wakimoto currents of a chart.** Let `g` be a polynomial chart of `P \ G`, equal to the
 identity at the origin, and let `𝔫` be a Lie subalgebra of `𝔤` which is a triangular frame without

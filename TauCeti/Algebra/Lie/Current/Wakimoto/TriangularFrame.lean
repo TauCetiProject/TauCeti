@@ -12,6 +12,7 @@ import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Lie.Quotient
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Derivation.Ideal
 import TauCeti.RingTheory.Kaehler.MvPolynomial
 import TauCeti.RingTheory.Kaehler.TensorDerivationEquiv
@@ -37,10 +38,11 @@ product expansion of the fields of `𝔫`, which need no correction, with the ot
 (`TauCeti.CurrentAlgebra.IsTriangularFrame.oneForm`).
 
 **The shifted level.** Suppose that the additive groups of `R` and of the space of states are
-torsion-free. With this one-form the operator product expansion then holds for all pairs of elements
-of `L` as soon as its double pole is correct at the origin of the affine space: the errors of the
-double poles generate an ideal of `O` stable under all derivations, and over a ring with
-torsion-free additive group such an ideal is zero if its elements vanish at the origin. Let `𝔭` be
+torsion-free, and that the form of the currents of `𝔟` is invariant and symmetric. With this
+one-form the operator product expansion then holds for all pairs of elements of `L` as soon as its
+double pole is correct at the origin of the affine space: the errors of the double poles generate an
+ideal of `O` stable under all derivations, and over a ring with torsion-free additive group such an
+ideal is zero if its elements vanish at the origin. Let `𝔭` be
 the stabilizer of the origin, a Lie subalgebra complementary to `𝔫`. The double contraction of the
 fields of `y, z ∈ 𝔭` at the origin is the trace form `tr_{L/𝔭} (ad y ad z)`
 (`TauCeti.CurrentAlgebra.IsTriangularFrame.constantCoeff_doubleContraction`), so the condition is
@@ -98,8 +100,9 @@ local notation "𝓛[" D "]" =>
 /-- A Lie subalgebra `𝔫` of `L` is a **triangular frame** for an action `ρ` of `L` by polynomial
 vector fields if it acts simply transitively, so that a basis of `𝔫` gives a basis of the vector
 fields over the polynomials, and if the fields of its elements are strictly triangular for some
-weights of the variables: the coefficient of `∂/∂x_i` involves only variables of weight less than
-that of `x_i`. -/
+weights of the variables: the partial derivative by `x_j` of the coefficient of `∂/∂x_i` is zero
+unless the weight of `x_j` is less than that of `x_i`. If the additive group of `R` is torsion-free,
+this means that the coefficient involves only variables of weight less than that of `x_i`. -/
 structure IsTriangularFrame (ρ : L →ₗ⁅R⁆ 𝒟) (𝔫 : LieSubalgebra R L) : Prop where
   /-- The vector fields of `𝔫` form a frame. -/
   bijective_liftBaseChange : Function.Bijective
@@ -217,9 +220,8 @@ private theorem bijective_originValue [Finite ι] (h : IsTriangularFrame ρ 𝔫
   have hcc (p : O) : aeval (0 : ι → R) p = constantCoeff p := by
     simp [aeval_zero]
   have he (p : O) (t : O ⊗[R] 𝔫) : e (p • t) = constantCoeff p • e t := by
-    induction t with
-    | add t u ht hu => simp only [smul_add, map_add, ht, hu]
-    | tmul q x => simp [e, TensorProduct.smul_tmul', mul_smul, hcc]
+    rw [LinearMap.comp_apply, AlgHom.rTensor_toLinearMap_apply_smul, hcc, map_smul,
+      LinearMap.comp_apply]
   have hv (t : O ⊗[R] 𝔫) (i : ι) : originValue ρ (e t : L) i = constantCoeff
       ((((ρ : L →ₗ[R] 𝒟) ∘ₗ 𝔫.toSubmodule.subtype).liftBaseChange O t) (X i)) := by
     induction t with
@@ -237,8 +239,10 @@ private theorem bijective_originValue [Finite ι] (h : IsTriangularFrame ρ 𝔫
       refine MvPolynomial.derivation_ext fun j ↦ ?_
       simp [← Derivation.coeFn_coe, pderiv_X, Pi.single_apply]
     have := congrArg e hsum
-    have hn' (i : ι) : constantCoeff (ρ n (X i)) = 0 := congrFun hn i
-    simpa [he, hn', e] using this
+    have hn' (i : ι) : constantCoeff (ρ n (X i)) = 0 := by
+      simpa [originValue_apply] using congrFun hn i
+    have he1 : e (1 ⊗ₜ n) = n := by simp [e]
+    simpa only [he1, map_sum, he, hn', zero_smul, Finset.sum_const_zero] using this
   · intro u
     obtain ⟨t, ht⟩ := h.bijective_liftBaseChange.2 (mkDerivation R fun i ↦ C (u i))
     refine ⟨e t, funext fun i ↦ ?_⟩
@@ -253,7 +257,8 @@ theorem isCompl_of_forall_mem_iff [Finite ι] (h : IsTriangularFrame ρ 𝔫)
   have hv := bijective_originValue h
   refine ⟨Submodule.disjoint_def.mpr fun x hx hx' ↦ ?_,
     codisjoint_iff.mpr (top_le_iff.mp fun x _ ↦ Submodule.mem_sup.mpr ?_)⟩
-  · have h0 := (injective_iff_map_eq_zero _).mp hv.1 ⟨x, hx⟩ (funext ((h𝔭 x).mp hx'))
+  · have h0 := (injective_iff_map_eq_zero _).mp hv.1 ⟨x, hx⟩ <| funext fun i ↦ by
+      simpa [originValue_apply] using (h𝔭 x).mp hx' i
     exact congrArg Subtype.val h0
   · obtain ⟨n, hn⟩ := hv.2 (originValue ρ x)
     refine ⟨n, n.property, x - n, (h𝔭 _).mpr fun i ↦ ?_, add_sub_cancel _ _⟩
@@ -279,19 +284,19 @@ theorem constantCoeff_doubleContraction (h : IsTriangularFrame ρ 𝔫)
     rw [LinearEquiv.trans_apply, LieSubmodule.quotientEquivOfIsCompl_apply_mk,
       LinearEquiv.ofBijective_apply, LinearMap.comp_apply, Submodule.subtype_apply, ← sub_eq_zero,
       ← map_sub]
-    refine funext ((h𝔭 _).mp ((LieSubalgebra.mem_toLieSubmodule _).mp
-      ((Submodule.projectionOnto_apply_eq_zero_iff hc'.symm).mp ?_)))
+    ext i
+    rw [originValue_apply, Pi.zero_apply]
+    refine (h𝔭 _).mp ((LieSubalgebra.mem_toLieSubmodule _).mp
+      ((Submodule.projectionOnto_apply_eq_zero_iff hc'.symm).mp ?_)) i
     rw [map_sub, Submodule.projectionOnto_apply_left, sub_self]
-  have hmk (z : 𝔭) (v : L) : ⁅z, (LieSubmodule.Quotient.mk v : L ⧸ 𝔭.toLieSubmodule)⁆ =
-      LieSubmodule.Quotient.mk ⁅(z : L), v⁆ :=
-    ((LieSubmodule.Quotient.mk' 𝔭.toLieSubmodule).map_lie z v).symm
   let J (D : 𝒟) : (ι → R) →ₗ[R] ι → R := (D.jacobianMatrix.map constantCoeff).mulVecLin
   have hJ (z : 𝔭) : E.conj (LieModule.toEnd R 𝔭 (L ⧸ 𝔭.toLieSubmodule) z) = -J (ρ z) := by
     refine LinearMap.ext fun u ↦ ?_
     obtain ⟨q, rfl⟩ := E.surjective u
     obtain ⟨v, rfl⟩ := LieSubmodule.Quotient.surjective_mk' _ q
-    rw [LieSubmodule.Quotient.mk'_apply, LinearEquiv.conj_apply_apply, E.symm_apply_apply,
-      LieModule.toEnd_apply_apply, hmk, hE, hE]
+    rw [LinearEquiv.conj_apply_apply, E.symm_apply_apply, LieModule.toEnd_apply_apply,
+      ← LieModuleHom.map_lie, LieSubalgebra.coe_bracket_of_module, LieSubmodule.Quotient.mk'_apply,
+      LieSubmodule.Quotient.mk'_apply, hE, hE]
     have hz := (h𝔭 z).mp z.property
     ext i
     simp [J, originValue_apply, Derivation.commutator_apply, Matrix.mulVec,
@@ -465,11 +470,11 @@ variable [HasUniqueDiv R] [HasUniqueDiv (MvPolynomial (ι × (ℕ ⊕ ℕ)) R �
 /-- **The Wakimoto currents are affine currents.** Let `ρ` be an action of `L` by polynomial vector
 fields with a triangular frame `𝔫`, and let `𝔭` be the stabilizer of the origin. Let `c` be a
 correction of `ρ`, vanishing on `𝔫`, with values in affine currents `j` for the form `Ψ` at the
-central value `b`. Let `Φ` be an invariant symmetric form on `L` which vanishes on `𝔫`. If at
-the origin `a Φ` is on `𝔭` the sum of the trace form of `𝔭` on `L ⧸ 𝔭` and of `b Ψ(c, c)`, then the
-states `ρ x + φ x + c x` are affine currents for `Φ` at the central value `a`. The additive groups
-of `R` and of the space `F ⊗ W` of states are assumed to be torsion-free; for `R` this is what
-allows the condition to be checked only at the origin. -/
+central value `b`, where `b Ψ` is invariant and symmetric. Let `Φ` be an invariant symmetric form on
+`L` which vanishes on `𝔫`. If at the origin `a Φ` is on `𝔭` the sum of the trace form of `𝔭` on
+`L ⧸ 𝔭` and of `b Ψ(c, c)`, then the states `ρ x + φ x + c x` are affine currents for `Φ` at the
+central value `a`. The additive groups of `R` and of the space `F ⊗ W` of states are assumed to be
+torsion-free; for `R` this is what allows the condition to be checked only at the origin. -/
 theorem isAffineCurrentMap_wakimotoCurrent (h : IsTriangularFrame ρ 𝔫)
     (hj : IsAffineCurrentMap Ψ b B j) (h𝔭 : ∀ x, x ∈ 𝔭 ↔ ∀ i, constantCoeff (ρ x (X i)) = 0)
     (hΦ : (a • Φ).lieInvariant L) (hΦs : (a • Φ).IsSymm) (hΨ : (b • Ψ).lieInvariant 𝔟)

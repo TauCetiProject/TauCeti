@@ -614,12 +614,10 @@ theorem traceForm_quotient_eq_sum_of_mem_iff_mem_lowerTriangular {L : Type*} [Li
   have hb (i) : b i = LieSubmodule.Quotient.mk (e.symm (single i.val.1 i.val.2 1)) :=
     q.injective <| by simp [b, hq, hsingle]
   -- `𝔭` acts on the quotient by the bracket of matrices
-  have hmk (z : 𝔭) (v : L) : ⁅z, (LieSubmodule.Quotient.mk v : L ⧸ 𝔭.toLieSubmodule)⁆ =
-      LieSubmodule.Quotient.mk ⁅(z : L), v⁆ :=
-    ((LieSubmodule.Quotient.mk' 𝔭.toLieSubmodule).map_lie z v).symm
-  have hact (v : L) (i) : q ⁅x, ⁅y, (LieSubmodule.Quotient.mk v : L ⧸ 𝔭.toLieSubmodule)⁆⁆ i =
+  have hact (v : L) (i) : q ⁅x, ⁅y, LieSubmodule.Quotient.mk' 𝔭.toLieSubmodule v⁆⁆ i =
       ⁅e x, ⁅e y, e v⁆⁆ i.val.1 i.val.2 := by
-    simp [hmk, hq, hf, LieEquiv.map_lie]
+    rw [← LieModuleHom.map_lie, ← LieModuleHom.map_lie, LieSubmodule.Quotient.mk'_apply, hq, hf]
+    simp only [LieSubalgebra.coe_bracket_of_module, LieEquiv.map_lie]
   rw [LieModule.traceForm_apply_apply, LinearMap.trace_eq_matrix_trace R b, Matrix.trace]
   refine Finset.sum_congr rfl fun i _ => ?_
   have h := hact (e.symm (single i.val.1 i.val.2 1)) i

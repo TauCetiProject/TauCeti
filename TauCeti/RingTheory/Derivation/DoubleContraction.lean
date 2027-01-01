@@ -156,8 +156,8 @@ theorem doubleContractionForm_add_swap (D E : 𝒟) :
     mul_one, add_comm, doubleContractionForm_apply, doubleContractionForm_apply]
 
 /-- The double contraction of two derivations which are strictly triangular for a common weight `w`
-of the variables, so that `D x_i` and `E x_i` involve only variables of weight less than that of
-`x_i`, is zero. -/
+of the variables, so that the partial derivatives of `D x_i` and `E x_i` by `x_j` are zero unless
+the weight of `x_j` is less than that of `x_i`, is zero. -/
 theorem doubleContraction_eq_zero_of_triangular {α : Type*} [LinearOrder α] (w : ι → α) {D E : 𝒟}
     (hD : ∀ i j, w i ≤ w j → pderiv j (D (X i)) = 0)
     (hE : ∀ i j, w i ≤ w j → pderiv j (E (X i)) = 0) : doubleContraction D E = 0 := by
