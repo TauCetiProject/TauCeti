@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Valuation.Height
+import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.Algebra.Order.Group.ConvexSubgroup.Rank
 import TauCeti.GroupTheory.Subgroup.AdditiveRank
 
@@ -39,6 +40,8 @@ Noetherian local domain are controlled by induction on the height.
   along a coarsening.
 * `ValuationSubring.rank_valueGroup_comapResidue`: additivity of the rational rank along a
   composite.
+* `Valuation.lift_rank_valueGroup_eq_lift_rank_valueGroup_valuationSubring`: a valuation and its
+  valuation subring have value groups of the same rational rank.
 
 ## References
 
@@ -85,3 +88,21 @@ theorem rank_valueGroup_comapResidue {A : ValuationSubring K}
     (unitsValueGroupEquivConvexKer U).toMulEquiv.toAdditive.toIntLinearEquiv.rank_eq]
 
 end ValuationSubring
+
+namespace Valuation
+
+universe u v
+
+variable {K : Type u} {Γ₀ : Type v} [Field K] [LinearOrderedCommGroupWithZero Γ₀]
+
+/-- The value group of a valuation `v` on a field, as a subgroup of the units of its codomain, has
+the rank over `ℤ` of the value group of the valuation subring of `v`. -/
+theorem lift_rank_valueGroup_eq_lift_rank_valueGroup_valuationSubring (v : Valuation K Γ₀) :
+    Cardinal.lift.{u} (Module.rank ℤ (Additive v.valueGroup)) =
+      Cardinal.lift.{v} (Module.rank ℤ (Additive v.valuationSubring.ValueGroupˣ)) :=
+  (v.isEquiv_valuation_valuationSubring.orderMonoidIso.toMulEquiv.trans
+    ((MulEquiv.subgroupCongr (MonoidWithZeroHom.valueGroup_eq_top_of_surjective _
+      v.valuationSubring.valuation_surjective)).trans
+        Subgroup.topEquiv)).toAdditive.toIntLinearEquiv.lift_rank_eq
+
+end Valuation

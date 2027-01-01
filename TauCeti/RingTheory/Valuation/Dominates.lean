@@ -43,6 +43,8 @@ and about `U ∩ κ(p)` on `R / p`, as in arguments by induction on the height.
   `Valuation.centerIdeal` on `R` is the maximal ideal.
 * `ValuationSubring.dominates_iff_isLocalHom`: domination as a local homomorphism `R → V`
   compatible with the maps to `K`.
+* `ValuationSubring.Dominates.exists_isLocalHom_algebraMap`: a dominating valuation subring is an
+  `R`-algebra with `R → V` a local homomorphism.
 * `ValuationSubring.dominates_iff_le_toLocalSubring`: for a local subring, domination is
   Mathlib's domination order on `LocalSubring K`.
 * `ValuationSubring.exists_dominates`: every local ring mapping to `K` is dominated by a valuation
@@ -133,6 +135,15 @@ theorem dominates_iff_isLocalHom [Algebra R V] [IsScalarTower R V K] :
     V.Dominates R ↔ IsLocalHom (algebraMap R V) :=
   dominates_iff_isLocalHom_of_coe_eq _ fun r ↦ (IsScalarTower.algebraMap_apply R V K r).symm
 
+/-- A valuation subring dominating `R` carries an `R`-algebra structure, compatible with the map
+to `K`, for which `R → V` is a local homomorphism. -/
+theorem Dominates.exists_isLocalHom_algebraMap (hV : V.Dominates R) :
+    ∃ (_ : Algebra R V) (_ : IsScalarTower R V K), IsLocalHom (algebraMap R V) := by
+  obtain ⟨h, hl⟩ := dominates_iff_exists_isLocalHom_codRestrict.mp hV
+  let : Algebra R V := ((algebraMap R K).codRestrict V h).toAlgebra
+  refine ⟨this, .of_algebraMap_eq fun r ↦ ?_, hl⟩
+  rw [ValuationSubring.algebraMap_apply, RingHom.algebraMap_toAlgebra, RingHom.codRestrict_apply]
+
 variable (K R) in
 /-- **Existence of a dominating valuation**: every local ring with a map to a field `K` is
 dominated by some valuation subring of `K`. -/
@@ -193,17 +204,13 @@ theorem _root_.Ideal.exists_valuationSubring_algHom_isUnit_iff {H L : Type*} [Co
       (∀ h, (x h : L) = algebraMap H L h) ∧ ∀ h, IsUnit (x h) ↔ h ∉ P := by
   obtain ⟨V, hV⟩ := P.exists_valuationSubring_isCenteredAt hP
   have hVR : V.Dominates R := hV.under.dominates_iff.mpr (P.over_def (maximalIdeal R)).symm
-  let : Algebra R V :=
-    ((algebraMap R L).codRestrict V hVR.isCenteredAt.algebraMap_mem).toAlgebra
-  have hRV (r : R) : ((algebraMap R V r : V) : L) = algebraMap R L r := by
-    rw [RingHom.algebraMap_toAlgebra, RingHom.codRestrict_apply]
-  have : IsScalarTower R V L := .of_algebraMap_eq fun r ↦ (hRV r).symm
+  obtain ⟨_, _, hl⟩ := hVR.exists_isLocalHom_algebraMap
   let x : H →ₐ[R] V :=
     { (algebraMap H L).codRestrict V hV.algebraMap_mem with
       commutes' r := Subtype.ext <| (IsScalarTower.algebraMap_apply R H L r).symm.trans
-        (hRV r).symm }
+        (IsScalarTower.algebraMap_apply R V L r) }
   have hx (h : H) : (x h : L) = algebraMap H L h := RingHom.codRestrict_apply _ _ _ h
-  refine ⟨V, inferInstance, inferInstance, dominates_iff_isLocalHom.mp hVR, x, hx, fun h ↦ ?_⟩
+  refine ⟨V, inferInstance, inferInstance, hl, x, hx, fun h ↦ ?_⟩
   rw [← hV.algebraMap_mem_nonunits_iff, ← hx, coe_mem_nonunits_iff, mem_maximalIdeal,
     _root_.mem_nonunits_iff, not_not]
 
