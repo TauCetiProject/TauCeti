@@ -8,7 +8,7 @@ module
 public import Mathlib.Logic.Function.Basic
 public import Mathlib.Order.Defs.LinearOrder
 import Mathlib.Data.Sum.Basic
-import Mathlib.Tactic.Order
+import Mathlib.Order.Basic
 
 /-!
 # Involutions of a linear order

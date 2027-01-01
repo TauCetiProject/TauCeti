@@ -35,8 +35,8 @@ under these assumptions.
 ## Main results
 
 * `Representation.IsPairedFamily.multiplicityPairing_self_nondegenerate` and
-  `Representation.IsPairedFamily.multiplicityPairing_swap_nondegenerate`: the induced pairings of
-  multiplicity spaces are nondegenerate.
+  `Representation.IsPairedFamily.multiplicityPairing_swap_nondegenerate`: for a semisimple `ρ`, the
+  pairings of multiplicity spaces induced by a nondegenerate form are nondegenerate.
 * `Representation.exists_isPairedFamily`: the existence of paired families.
 
 ## References
@@ -98,7 +98,7 @@ variable [ρ.IsSemisimpleRepresentation] {σ : ∀ x, Representation k G (W x)}
   {β' : ∀ l, W (.inr (.inl l)) →ₗ[k] W (.inr (.inr l)) →ₗ[k] k}
 
 /-- The form induced by a nondegenerate `τ`-invariant form `Φ` on the multiplicity space of a
-self-paired constituent is nondegenerate. -/
+self-paired constituent of a semisimple `ρ` is nondegenerate. -/
 theorem IsPairedFamily.multiplicityPairing_self_nondegenerate (hF : IsPairedFamily τ ρ σ β β')
     (hΦ : ∀ g v v', Φ (ρ g v) (ρ (τ g) v') = Φ v v') (hΦnd : Φ.Nondegenerate) (i : I) :
     (multiplicityPairing ρ ρ (σ (.inl i)) (σ (.inl i)) Φ (β i)).Nondegenerate :=
@@ -107,7 +107,7 @@ theorem IsPairedFamily.multiplicityPairing_self_nondegenerate (hF : IsPairedFami
     (hF.self_apply_apply i) (hF.self_nondegenerate i)
 
 /-- The pairing induced by a nondegenerate `τ`-invariant form `Φ` between the multiplicity spaces
-of two constituents exchanged with each other is nondegenerate. -/
+of two constituents of a semisimple `ρ` exchanged with each other is nondegenerate. -/
 theorem IsPairedFamily.multiplicityPairing_swap_nondegenerate (hF : IsPairedFamily τ ρ σ β β')
     (hΦ : ∀ g v v', Φ (ρ g v) (ρ (τ g) v') = Φ v v') (hΦnd : Φ.Nondegenerate) (l : K) :
     (multiplicityPairing ρ ρ (σ (.inr (.inl l))) (σ (.inr (.inr l))) Φ (β' l)).Nondegenerate :=
@@ -118,21 +118,6 @@ theorem IsPairedFamily.multiplicityPairing_swap_nondegenerate (hF : IsPairedFami
 end Structure
 
 /-! ### Existence -/
-
-/-- A constituent of `ρ` whose isotypic component is not orthogonal to that of another one is
-paired with it. -/
-private theorem exists_pairing_of_apply_ne_zero {W W' : Type*} [AddCommGroup W] [Module k W]
-    [AddCommGroup W'] [Module k W'] {σ : Representation k G W} {σ' : Representation k G W'}
-    (hΦ : ∀ g v v', Φ (ρ g v) (ρ (τ g) v') = Φ v v') (hσ : σ.IsIrreducible)
-    (hσ' : σ'.IsIrreducible)
-    (h : ∃ (f : IntertwiningMap σ ρ) (f' : IntertwiningMap σ' ρ) (w : W) (w' : W'),
-      Φ (f w) (f' w') ≠ 0) :
-    ∃ γ : W →ₗ[k] W' →ₗ[k] k, (∀ g w w', γ (σ g w) (σ' (τ g) w') = γ w w') ∧ γ.Nondegenerate := by
-  obtain ⟨f, f', w, w', h⟩ := h
-  have hγ (g : G) (w : W) (w' : W') : Φ.compl₁₂ f.toLinearMap f'.toLinearMap (σ g w) (σ' (τ g) w') =
-      Φ.compl₁₂ f.toLinearMap f'.toLinearMap w w' := by
-    simp [f.isIntertwining, f'.isIntertwining, hΦ]
-  exact ⟨_, hγ, hσ.nondegenerate_of_ne_zero hσ' hγ fun h0 ↦ h (LinearMap.congr_fun₂ h0 w w')⟩
 
 /-- **Existence of paired families.** Let `ρ` be a semisimple finite-dimensional representation
 whose irreducible subrepresentations are absolutely irreducible, as is automatic over an
@@ -164,7 +149,8 @@ theorem exists_isPairedFamily [FiniteDimensional k V] [ρ.IsSemisimpleRepresenta
     ⟨f', f, w', (σ x).toRepresentation t w, fun h0 ↦ h (by
       rw [hs, ← f.isIntertwining, h0, mul_zero])⟩
   have hPuniq {x y z} (hy : P x y) (hz : P x z) : z = y := by
-    obtain ⟨γ, hγ, hγn⟩ := exists_pairing_of_apply_ne_zero hΦ (hirr x) (hirr y) hy
+    obtain ⟨_, _, _, _, hy⟩ := hy
+    obtain ⟨γ, hγ, hγn⟩ := exists_nondegenerate_of_apply_ne_zero hΦ (hirr x) (hirr y) hy
     obtain ⟨f, f', w, w', h⟩ := hz
     by_contra hzy
     have : IsEmpty ((σ z).toRepresentation.Equiv (σ y).toRepresentation) :=
@@ -179,7 +165,8 @@ theorem exists_isPairedFamily [FiniteDimensional k V] [ρ.IsSemisimpleRepresenta
   let c : {x // s x = x} ⊕ {x // x < s x} ⊕ {x // x < s x} → ι :=
     Sum.elim Subtype.val (Sum.elim Subtype.val fun x ↦ s x)
   have hbij : Function.Bijective c := hinv.bijective_sumElim
-  have hpair {x y} (h : P x y) := exists_pairing_of_apply_ne_zero hΦ (hirr x) (hirr y) h
+  have hpair {x y} : P x y → _ := fun ⟨_, _, _, _, h⟩ ↦
+    exists_nondegenerate_of_apply_ne_zero hΦ (hirr x) (hirr y) h
   have hocc (x) : Nontrivial (IntertwiningMap (σ (c x)).toRepresentation ρ) :=
     have := (hirr (c x)).nontrivial
     (σ (c x)).nontrivial_intertwiningMap

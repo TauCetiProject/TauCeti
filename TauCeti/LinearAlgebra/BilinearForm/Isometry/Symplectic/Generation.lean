@@ -171,8 +171,8 @@ theorem exists_linearEquiv_eq_dotProduct_JFin_mulVec :
     rw [BilinForm.apply_eq_dotProduct_toMatrix_mulVec b', hb', Module.Basis.equivFun_apply,
       Module.Basis.equivFun_apply]⟩
 
-/-- **The isometry group of a nondegenerate alternating form is a standard symplectic group**, of
-rank half the dimension of the space. -/
+/-- **The isometry group of a nondegenerate alternating form on a finite-dimensional space is a
+standard symplectic group** `Sp(2m)`, with `m` half the dimension of the space. -/
 theorem nonempty_isometryGroup_mulEquiv_GLSymplecticFin :
     Nonempty (ω.isometryGroup ≃* GLSymplecticFin (Module.finrank K V / 2) K) := by
   obtain ⟨m, e, he⟩ := hω.exists_linearEquiv_eq_dotProduct_JFin_mulVec hnd

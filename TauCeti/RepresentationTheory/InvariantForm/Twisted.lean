@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
-import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import TauCeti.RepresentationTheory.Irreducible.Dual
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Twisted invariant pairings of two representations
@@ -15,21 +17,24 @@ import TauCeti.RepresentationTheory.Irreducible.Dual
 Let `τ` be an automorphism of a group `G`. A pairing `β` between the spaces of two representations
 `σ` and `σ'` of `G` is *`τ`-invariant* if `β (σ g w) (σ' (τ g) w') = β w w'` for all `g`. For
 `τ = 1` these are the invariant pairings, and for `τ = 1` and `σ = σ'` the invariant forms of
-`TauCeti.Representation.IsInvariantForm`. For a subgroup `G` of index two in a larger group and
-`τ` the conjugation by an element outside `G`, they are the pairings that make representations of
-`G` conjugate-dual to each other.
+`TauCeti.Representation.IsInvariantForm`. Let `G` be a subgroup of index two in a larger group and
+`τ` the conjugation by an element outside `G`. Then a perfect `τ`-invariant pairing identifies each
+of the two representations with the conjugate-dual of the other. A pairing of a finite-dimensional
+vector space with another one is perfect exactly when it is nondegenerate.
 
 This file proves Schur's lemma for these pairings. A `τ`-invariant pairing of irreducible
-representations is zero or nondegenerate, an irreducible representation is paired nontrivially with
-at most one irreducible representation, and two absolutely irreducible representations have at most
-one `τ`-invariant pairing, up to scalars.
+representations is zero or nondegenerate. If a representation is paired nondegenerately with a
+finite-dimensional irreducible representation, every other irreducible representation is paired with
+it only by zero. Two absolutely irreducible representations, which are finite-dimensional, have at
+most one `τ`-invariant pairing, up to scalars.
 
 ## Main results
 
-* `Representation.exists_intertwiningMap_of_nondegenerate`: a `τ`-invariant pairing factors
-  through a nondegenerate one by an equivariant map.
-* `Representation.eq_zero_of_nondegenerate_of_isEmpty_equiv`: an irreducible representation is
-  paired nontrivially with at most one irreducible representation.
+* `Representation.exists_intertwiningMap_of_isPerfPair`: a `τ`-invariant pairing factors
+  through a perfect one by an equivariant map.
+* `Representation.eq_zero_of_nondegenerate_of_isEmpty_equiv`: a representation paired
+  nondegenerately with a finite-dimensional irreducible representation is paired nontrivially with
+  no other irreducible representation.
 * `Representation.IsAbsolutelyIrreducible.exists_eq_smul_of_nondegenerate`: uniqueness of
   `τ`-invariant pairings up to scalars.
 * `Representation.IsIrreducible.nondegenerate_of_ne_zero`: a nonzero `τ`-invariant pairing of
@@ -39,7 +44,12 @@ one `τ`-invariant pairing, up to scalars.
 * `Representation.apply_apply_eq_zero_of_isEmpty_equiv_right` and
   `Representation.apply_apply_eq_zero_of_isEmpty_equiv_left`: for a `τ`-invariant pairing of two
   representations, the images of irreducible representations that are not paired with each other
-  are orthogonal.
+  are orthogonal, when a partner of one of them is finite-dimensional.
+* `Representation.exists_nondegenerate_of_apply_ne_zero`: if they are not orthogonal, the two
+  irreducible representations have a nondegenerate `τ`-invariant pairing.
+* `Representation.exists_forall_apply_apply_eq_of_ne_zero`: in a nondegenerately paired semisimple
+  representation, a nonzero equivariant map has a partner through which the pairing restricts to a
+  given one.
 -/
 
 public section
@@ -60,57 +70,66 @@ theorem flip_apply_symm_apply {k G W W' : Type*} [CommSemiring k] [Monoid G] [Ad
     (w' : W') (w : W) : β.flip (σ' g w') (σ (τ.symm g) w) = β.flip w' w := by
   simpa using hβ (τ.symm g) w w'
 
-/-- **A `τ`-invariant pairing factors through a nondegenerate one**: if `β` is a nondegenerate
-`τ`-invariant pairing between `σ` and the finite-dimensional `σ'`, then every `τ`-invariant
-pairing between `σ` and `σ''` is `(w, w'') ↦ β w (T w'')` for an equivariant map `T : σ'' → σ'`. -/
-theorem exists_intertwiningMap_of_nondegenerate [FiniteDimensional k W']
-    (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') (hnd : β.Nondegenerate)
+/-- **A `τ`-invariant pairing factors through a perfect one**: if `β` is a perfect `τ`-invariant
+pairing between `σ` and `σ'`, then every `τ`-invariant pairing between `σ` and `σ''` is
+`(w, w'') ↦ β w (T w'')` for an equivariant map `T : σ'' → σ'`. Over a field, a nondegenerate
+pairing is perfect if one of its two spaces is finite-dimensional. -/
+theorem exists_intertwiningMap_of_isPerfPair {k G W W' W'' : Type*} [CommSemiring k] [Group G]
+    [AddCommMonoid W] [Module k W] [AddCommMonoid W'] [Module k W'] [AddCommMonoid W'']
+    [Module k W''] {τ : G ≃* G} {σ : Representation k G W} {σ' : Representation k G W'}
+    {σ'' : Representation k G W''} {β : W →ₗ[k] W' →ₗ[k] k} {γ : W →ₗ[k] W'' →ₗ[k] k}
+    [β.IsPerfPair] (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w')
     (hγ : ∀ g w w'', γ (σ g w) (σ'' (τ g) w'') = γ w w'') :
     ∃ T : IntertwiningMap σ'' σ', ∀ w w'', γ w w'' = β w (T w'') := by
-  have : β.IsPerfPair := .of_injective' hnd.1.injective hnd.2.flip_injective
   let T : W'' →ₗ[k] W' := β.flip.toPerfPair.symm.toLinearMap ∘ₗ γ.flip
   have hT (w : W) (w'' : W'') : β w (T w'') = γ w w'' := by simp [T]
   refine ⟨⟨T, fun g ↦ LinearMap.ext fun w'' ↦ ?_⟩, fun w w'' ↦ (hT w w'').symm⟩
   obtain ⟨g, rfl⟩ := τ.surjective g
-  refine sub_eq_zero.1 (hnd.2 _ fun w ↦ ?_)
+  refine (LinearMap.IsPerfPair.bijective_right β).injective (LinearMap.ext fun w ↦ ?_)
   obtain ⟨w, rfl⟩ := (σ.apply_bijective g).surjective w
-  rw [map_sub, sub_eq_zero]
   exact (hT _ _).trans ((hγ _ _ _).trans ((hT _ _).symm.trans (hβ _ _ _).symm))
 
-/-- **An irreducible representation is paired with at most one irreducible representation**: if
-`β` is a nondegenerate `τ`-invariant pairing between `σ` and the irreducible `σ'`, every
+/-- **A representation is paired with at most one irreducible representation**: if `β` is a
+nondegenerate `τ`-invariant pairing between `σ` and the finite-dimensional irreducible `σ'`, every
 `τ`-invariant pairing of `σ` with an irreducible representation not equivalent to `σ'` is zero. -/
 theorem eq_zero_of_nondegenerate_of_isEmpty_equiv [FiniteDimensional k W'] [σ'.IsIrreducible]
     [σ''.IsIrreducible] [IsEmpty (σ''.Equiv σ')]
     (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') (hnd : β.Nondegenerate)
     (hγ : ∀ g w w'', γ (σ g w) (σ'' (τ g) w'') = γ w w'') : γ = 0 := by
-  obtain ⟨T, hT⟩ := exists_intertwiningMap_of_nondegenerate hβ hnd hγ
+  have : β.IsPerfPair := .of_injective' hnd.1.injective hnd.2.flip_injective
+  obtain ⟨T, hT⟩ := exists_intertwiningMap_of_isPerfPair hβ hγ
   obtain rfl : T = 0 := Subsingleton.elim _ _
   exact LinearMap.ext₂ fun w w'' ↦ by simp [hT]
 
 /-- **Uniqueness of `τ`-invariant pairings**: if `β` is a nondegenerate `τ`-invariant pairing
-between `σ` and the absolutely irreducible `σ'`, every other one is a multiple of `β`. -/
+between `σ` and the absolutely irreducible, hence finite-dimensional, `σ'`, every other one is a
+multiple of `β`. -/
 theorem IsAbsolutelyIrreducible.exists_eq_smul_of_nondegenerate {γ : W →ₗ[k] W' →ₗ[k] k}
     (hσ' : σ'.IsAbsolutelyIrreducible)
     (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') (hnd : β.Nondegenerate)
     (hγ : ∀ g w w', γ (σ g w) (σ' (τ g) w') = γ w w') : ∃ c : k, γ = c • β := by
   have := hσ'.finiteDimensional
-  obtain ⟨T, hT⟩ := exists_intertwiningMap_of_nondegenerate hβ hnd hγ
+  have : β.IsPerfPair := .of_injective' hnd.1.injective hnd.2.flip_injective
+  obtain ⟨T, hT⟩ := exists_intertwiningMap_of_isPerfPair hβ hγ
   obtain ⟨c, hc⟩ := exists_smul_eq_of_commute_of_span_range_eq_top hσ'.span_range_eq_top
     (f := T.toLinearMap) T.isIntertwining'
   refine ⟨c, LinearMap.ext₂ fun w w' ↦ ?_⟩
   rw [hT, ← IntertwiningMap.toLinearMap_apply, ← hc]
   simp
 
+/-- A `τ`-invariant pairing of `σ` with `σ'`, read as an equivariant map from `σ` to the dual of
+`σ' ∘ τ`. -/
+private def toTwistedDual (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') :
+    IntertwiningMap σ (Representation.dual (σ'.comp (τ : G →* G))) :=
+  ⟨β, fun g ↦ LinearMap.ext₂ fun w w' ↦ by
+    simpa [Module.Dual.transpose_apply] using hβ g w (σ' (τ g)⁻¹ w')⟩
+
 /-- A nonzero `τ`-invariant pairing whose left factor is irreducible is left-separating. -/
 theorem IsIrreducible.separatingLeft_of_ne_zero (hσ : σ.IsIrreducible)
-    (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') (h0 : β ≠ 0) : β.SeparatingLeft := by
-  -- Read as a map from `W` to the dual of `W'`, `β` is equivariant for the dual of `σ' ∘ τ`.
-  let σ'' : Representation k G W' := σ'.comp τ.toMonoidHom
-  let f : IntertwiningMap σ σ''.dual := ⟨β, fun g ↦ LinearMap.ext₂ fun w w' ↦ by
-    simpa [σ'', Module.Dual.transpose_apply] using hβ g w (σ' (τ g)⁻¹ w')⟩
-  exact LinearMap.separatingLeft_iff_injective.2 <|
-    (IsIrreducible.injective_or_eq_zero f).resolve_right fun h ↦
+    (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') (h0 : β ≠ 0) : β.SeparatingLeft :=
+  have := hσ
+  LinearMap.separatingLeft_iff_injective.2 <|
+    (IsIrreducible.injective_or_eq_zero (toTwistedDual hβ)).resolve_right fun h ↦
       h0 (congrArg IntertwiningMap.toLinearMap h)
 
 /-- **A nonzero `τ`-invariant pairing of irreducible representations is nondegenerate.** -/
@@ -126,26 +145,19 @@ theorem IsIrreducible.of_nondegenerate [FiniteDimensional k W'] (hσ' : σ'.IsIr
     (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') (hnd : β.Nondegenerate) :
     σ.IsIrreducible := by
   have : β.IsPerfPair := .of_injective' hnd.1.injective hnd.2.flip_injective
-  let σ'' : Representation k G W' := σ'.comp τ.toMonoidHom
-  have : IsIrreducible (σ''.comp τ.symm.toMonoidHom) := by
-    rwa [show σ''.comp τ.symm.toMonoidHom = σ' from MonoidHom.ext fun g ↦ by simp [σ'']]
-  have hσ'' : σ''.IsIrreducible := .of_comp τ.symm.toMonoidHom
-  refine isIrreducible_of_linearEquiv β.toPerfPair.symm (fun g φ ↦ ?_) hσ''.dual
-  obtain ⟨w, rfl⟩ := β.toPerfPair.surjective φ
-  rw [LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_eq]
-  ext w'
-  simpa [σ'', Module.Dual.transpose_apply] using (hβ g w (σ' (τ g)⁻¹ w')).symm
+  exact ((toTwistedDual hβ).ofBijective (LinearMap.IsPerfPair.bijective_left β)).symm.isIrreducible
+    ((τ.isIrreducible_comp_equiv_iff σ').2 hσ').dual
 
-/-! ### Orthogonality -/
+/-! ### Restriction to constituents -/
 
 section Orthogonal
 
 variable {ρ : Representation k G V} {ρ' : Representation k G V'} {Φ : V →ₗ[k] V' →ₗ[k] k}
 
 /-- **Constituents that are not paired are orthogonal.** Let `β` be a nondegenerate `τ`-invariant
-pairing between `σ` and the irreducible `σ'`, and let `σ''` be irreducible and not equivalent to
-`σ'`. For a `τ`-invariant pairing of `ρ` with `ρ'`, the images of the equivariant maps `σ → ρ` are
-orthogonal to those of the equivariant maps `σ'' → ρ'`. -/
+pairing between `σ` and the finite-dimensional irreducible `σ'`, and let `σ''` be irreducible and
+not equivalent to `σ'`. For a `τ`-invariant pairing of `ρ` with `ρ'`, the images of the equivariant
+maps `σ → ρ` are orthogonal to those of the equivariant maps `σ'' → ρ'`. -/
 theorem apply_apply_eq_zero_of_isEmpty_equiv_right [FiniteDimensional k W'] [σ'.IsIrreducible]
     [σ''.IsIrreducible] [IsEmpty (σ''.Equiv σ')]
     (hΦ : ∀ g v v', Φ (ρ g v) (ρ' (τ g) v') = Φ v v')
@@ -157,8 +169,9 @@ theorem apply_apply_eq_zero_of_isEmpty_equiv_right [FiniteDimensional k W'] [σ'
       simp [f.isIntertwining, f'.isIntertwining, hΦ]) w w''
 
 /-- The counterpart of `Representation.apply_apply_eq_zero_of_isEmpty_equiv_right` in the other
-argument: if `σ''` is irreducible and not equivalent to the irreducible `σ`, the images of the
-equivariant maps `σ'' → ρ` are orthogonal to those of the equivariant maps `σ' → ρ'`. -/
+argument: if `σ''` is irreducible and not equivalent to the finite-dimensional irreducible `σ`, the
+images of the equivariant maps `σ'' → ρ` are orthogonal to those of the equivariant maps
+`σ' → ρ'`. -/
 theorem apply_apply_eq_zero_of_isEmpty_equiv_left [FiniteDimensional k W] [σ.IsIrreducible]
     [σ''.IsIrreducible] [IsEmpty (σ''.Equiv σ)]
     (hΦ : ∀ g v v', Φ (ρ g v) (ρ' (τ g) v') = Φ v v')
@@ -167,6 +180,41 @@ theorem apply_apply_eq_zero_of_isEmpty_equiv_left [FiniteDimensional k W] [σ.Is
     Φ (f w'') (f' w') = 0 :=
   apply_apply_eq_zero_of_isEmpty_equiv_right (flip_apply_symm_apply hΦ) (flip_apply_symm_apply hβ)
     (LinearMap.flip_nondegenerate.2 hnd) f' f w' w''
+
+/-- **Constituents that are not orthogonal are paired**: if a `τ`-invariant pairing of `ρ` with `ρ'`
+does not vanish on the images of equivariant maps from the irreducible `σ` to `ρ` and from the
+irreducible `σ'` to `ρ'`, then `σ` and `σ'` have a nondegenerate `τ`-invariant pairing. -/
+theorem exists_nondegenerate_of_apply_ne_zero
+    (hΦ : ∀ g v v', Φ (ρ g v) (ρ' (τ g) v') = Φ v v') (hσ : σ.IsIrreducible)
+    (hσ' : σ'.IsIrreducible) {f : IntertwiningMap σ ρ} {f' : IntertwiningMap σ' ρ'} {w : W}
+    {w' : W'} (h : Φ (f w) (f' w') ≠ 0) :
+    ∃ γ : W →ₗ[k] W' →ₗ[k] k, (∀ g w w', γ (σ g w) (σ' (τ g) w') = γ w w') ∧ γ.Nondegenerate := by
+  have hγ (g : G) (w : W) (w' : W') : Φ.compl₁₂ f.toLinearMap f'.toLinearMap (σ g w) (σ' (τ g) w') =
+      Φ.compl₁₂ f.toLinearMap f'.toLinearMap w w' := by
+    simp [f.isIntertwining, f'.isIntertwining, hΦ]
+  exact ⟨_, hγ, hσ.nondegenerate_of_ne_zero hσ' hγ fun h0 ↦ h (LinearMap.congr_fun₂ h0 w w')⟩
+
+/-- **Equivariant maps have partners.** Let `Φ` be a left-separating `τ`-invariant pairing of `ρ`
+with the semisimple `ρ'`, and `β` a nondegenerate `τ`-invariant pairing of `σ` with the
+finite-dimensional irreducible `σ'`. Then every nonzero equivariant map `f : σ → ρ` has a partner
+`f' : σ' → ρ'` such that `Φ` restricts to `β` along `f` and `f'`. -/
+theorem exists_forall_apply_apply_eq_of_ne_zero [ρ'.IsSemisimpleRepresentation]
+    [FiniteDimensional k W'] (hΦ : ∀ g v v', Φ (ρ g v) (ρ' (τ g) v') = Φ v v')
+    (hΦl : Φ.SeparatingLeft) (hσ' : σ'.IsIrreducible)
+    (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') (hnd : β.Nondegenerate)
+    {f : IntertwiningMap σ ρ} (hf : f ≠ 0) :
+    ∃ f' : IntertwiningMap σ' ρ', ∀ w w', Φ (f w) (f' w') = β w w' := by
+  have : β.IsPerfPair := .of_injective' hnd.1.injective hnd.2.flip_injective
+  -- The adjoint `T : ρ' → σ'` of `f` is nonzero, so it is onto and has a section.
+  obtain ⟨T, hT⟩ := exists_intertwiningMap_of_isPerfPair (σ'' := ρ')
+    (γ := Φ ∘ₗ f.toLinearMap) hβ fun g w v' ↦ by simp [f.isIntertwining, hΦ]
+  have hT0 : T ≠ 0 := by
+    rintro rfl
+    exact hf <| IntertwiningMap.ext <| LinearMap.ext fun w ↦ hΦl _ fun v' ↦ by simpa using hT w v'
+  obtain ⟨f', hf'⟩ := T.exists_comp_eq_id_of_surjective
+    ((IsIrreducible.surjective_or_eq_zero T).resolve_right hT0)
+  refine ⟨f', fun w w' ↦ (hT w _).trans ?_⟩
+  rw [← IntertwiningMap.comp_apply, hf', IntertwiningMap.id_apply]
 
 end Orthogonal
 

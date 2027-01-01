@@ -8,10 +8,9 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
-import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.RepresentationTheory.InvariantForm.Twisted
 import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # The pairing of multiplicity spaces induced by an invariant pairing
@@ -42,6 +41,9 @@ skew-symmetric, which in characteristic different from two means alternating.
 
 ## Main results
 
+* `Representation.exists_forall_multiplicityPairing_apply` and
+  `Representation.multiplicityPairing_eq_zero`: the two cases of the definition, which depend on
+  whether `β` takes the value one.
 * `Representation.multiplicityPairing_mul_apply`: the factorization of `Φ` on isotypic components,
   and `Representation.eq_multiplicityPairing_iff`: it characterizes the pairing.
 * `Representation.multiplicityPairing_comm_of_sign`: the symmetry of the pairing of multiplicity
@@ -96,16 +98,28 @@ noncomputable def multiplicityPairing (ρ : Representation k G V) (ρ' : Represe
 variable {ρ : Representation k G V} {ρ' : Representation k G V'} {σ : Representation k G W}
   {σ' : Representation k G W'} {Φ : V →ₗ[k] V' →ₗ[k] k} {β : W →ₗ[k] W' →ₗ[k] k}
 
-/-- The pairing of multiplicity spaces is the value of `Φ` at a pair of vectors independent of the
-equivariant maps. -/
-private theorem exists_forall_multiplicityPairing_apply (h : ∃ p : W × W', β p.fst p.snd = 1) :
+/-- **The value of the pairing of multiplicity spaces**: if `β` takes the value one, there are
+vectors `w` and `w'` with `β w w' = 1`, independent of the equivariant maps `f` and `f'`, such that
+the pairing of `f` with `f'` is `Φ (f w) (f' w')`. -/
+theorem exists_forall_multiplicityPairing_apply (h : ∃ w w', β w w' = 1) :
     ∃ w w', β w w' = 1 ∧ ∀ (f : IntertwiningMap σ ρ) (f' : IntertwiningMap σ' ρ'),
       multiplicityPairing ρ ρ' σ σ' Φ β f f' = Φ (f w) (f' w') :=
-  ⟨_, _, h.choose_spec, fun f f' ↦ by rw [multiplicityPairing, dite_eq_left h]; rfl⟩
+  have h' : ∃ p : W × W', β p.fst p.snd = 1 := Prod.exists.2 h
+  ⟨_, _, h'.choose_spec, fun f f' ↦ by rw [multiplicityPairing, dite_eq_left h']; rfl⟩
 
-private theorem multiplicityPairing_eq_zero (h : ¬ ∃ p : W × W', β p.fst p.snd = 1) :
+/-- The pairing of multiplicity spaces is zero if `β` does not take the value one. -/
+theorem multiplicityPairing_eq_zero (h : ¬ ∃ w w', β w w' = 1) :
     multiplicityPairing ρ ρ' σ σ' Φ β = 0 :=
-  dite_eq_right h
+  dite_eq_right (mt Prod.exists.1 h)
+
+/-- The pairing of multiplicity spaces induced by the zero pairing of `ρ` with `ρ'` is zero. -/
+@[simp]
+theorem multiplicityPairing_zero_left : multiplicityPairing ρ ρ' σ σ' 0 β = 0 := by
+  by_cases h : ∃ w w', β w w' = 1
+  · obtain ⟨_, _, -, hh⟩ := exists_forall_multiplicityPairing_apply (ρ := ρ) (ρ' := ρ') (Φ := 0)
+      (σ := σ) (σ' := σ') h
+    exact LinearMap.ext₂ fun f f' ↦ by simp [hh]
+  · exact multiplicityPairing_eq_zero h
 
 /-- The pairing of multiplicity spaces induced by the zero pairing of `σ` with `σ'` is zero. -/
 @[simp]
@@ -122,7 +136,7 @@ theorem multiplicityPairing_comp_comp {T : IntertwiningMap ρ ρ} {T' : Intertwi
     (f' : IntertwiningMap σ' ρ') :
     multiplicityPairing ρ ρ' σ σ' Φ β (T.comp f) (T'.comp f') =
       multiplicityPairing ρ ρ' σ σ' Φ β f f' := by
-  by_cases h : ∃ p : W × W', β p.fst p.snd = 1
+  by_cases h : ∃ w w', β w w' = 1
   · obtain ⟨w, w', -, hh⟩ := exists_forall_multiplicityPairing_apply (ρ := ρ) (ρ' := ρ') (Φ := Φ)
       (σ := σ) (σ' := σ') h
     rw [hh, hh]
@@ -135,16 +149,6 @@ section MultiplicityPairing
 
 variable {ρ : Representation k G V} {ρ' : Representation k G V'} {σ : Representation k G W}
   {σ' : Representation k G W'} {Φ : V →ₗ[k] V' →ₗ[k] k} {β : W →ₗ[k] W' →ₗ[k] k}
-
-/-- A pairing over a field takes the value one exactly when it is nonzero. -/
-private theorem exists_apply_apply_eq_one_iff : (∃ p : W × W', β p.fst p.snd = 1) ↔ β ≠ 0 := by
-  constructor
-  · rintro ⟨p, hp⟩ rfl
-    simp at hp
-  · intro h
-    obtain ⟨w, hw⟩ := DFunLike.ne_iff.1 h
-    obtain ⟨w', hw'⟩ := LinearMap.surjective_iff_ne_zero.2 hw 1
-    exact ⟨(w, w'), hw'⟩
 
 /-- **The factorization of an invariant pairing on isotypic components.** Let `Φ` be a
 `τ`-invariant pairing between `ρ` and `ρ'`, and `β` a nondegenerate `τ`-invariant pairing between
@@ -163,7 +167,7 @@ theorem multiplicityPairing_mul_apply (hΦ : ∀ g v v', Φ (ρ g v) (ρ' (τ g)
   obtain rfl | h0 := eq_or_ne β 0
   · simp [hc']
   · obtain ⟨p, q, hpq, hh⟩ := exists_forall_multiplicityPairing_apply (ρ := ρ) (ρ' := ρ') (Φ := Φ)
-      (σ := σ) (σ' := σ') (exists_apply_apply_eq_one_iff.2 h0)
+      (σ := σ) (σ' := σ') (LinearMap.exists_apply_apply_eq_one_iff.2 h0)
     rw [hh, hc', hc', hpq, mul_one]
 
 /-- **The factorization characterizes the pairing of multiplicity spaces**: under the hypotheses of
@@ -178,8 +182,8 @@ theorem eq_multiplicityPairing_iff (hΦ : ∀ g v v', Φ (ρ g v) (ρ' (τ g) v'
   refine ⟨fun hh ↦ hh ▸ hfac, fun hh ↦ LinearMap.ext₂ fun f f' ↦ ?_⟩
   have := hσ'.finiteDimensional
   have := (hσ'.isIrreducible.of_nondegenerate hβ hnd).nontrivial
-  obtain ⟨p, hp⟩ := exists_apply_apply_eq_one_iff.2 hnd.1.ne_zero
-  simpa [hp] using (hh f f' p.fst p.snd).trans (hfac f f' p.fst p.snd).symm
+  obtain ⟨p, q, hpq⟩ := LinearMap.exists_apply_apply_eq_one_iff.2 hnd.1.ne_zero
+  simpa [hpq] using (hh f f' p q).trans (hfac f f' p q).symm
 
 /-- **The symmetry of the pairing of multiplicity spaces.** Let `Φ` be a `τ`-invariant form on
 `ρ` with `Φ v u = b * Φ u (ρ t v)`, and `β` a nondegenerate `τ`-invariant pairing between `σ` and
@@ -199,16 +203,16 @@ theorem multiplicityPairing_comm_of_sign {Φ : LinearMap.BilinForm k V}
   obtain rfl | h0 := eq_or_ne β' 0
   · -- Then `b = 0`, and hence `Φ = 0`.
     have := hσ'.isIrreducible.nontrivial
-    obtain ⟨p, hp⟩ := exists_apply_apply_eq_one_iff.2 <|
+    obtain ⟨q, p, hp⟩ := LinearMap.exists_apply_apply_eq_one_iff.2 <|
       (LinearMap.flip_separatingLeft.2 hnd.2).ne_zero
-    obtain ⟨w', hw'⟩ := (σ'.apply_bijective t).surjective p.fst
-    have hw : β p.snd (σ' t w') = 1 := by rwa [hw']
-    have hb : b = 0 := by simpa [hw] using hε p.snd w'
+    obtain ⟨w', hw'⟩ := (σ'.apply_bijective t).surjective q
+    have hw : β p (σ' t w') = 1 := by rwa [hw']
+    have hb : b = 0 := by simpa [hw] using hε p w'
     have h : multiplicityPairing ρ ρ σ σ' Φ β f f' = 0 := by
-      simpa [hw, hs (f' _), hb] using hfac p.snd (σ' t w')
+      simpa [hw, hs (f' _), hb] using hfac p (σ' t w')
     simp [h]
   · obtain ⟨w', w, hw, hh⟩ := exists_forall_multiplicityPairing_apply (ρ := ρ) (ρ' := ρ) (Φ := Φ)
-      (σ := σ') (σ' := σ) (exists_apply_apply_eq_one_iff.2 h0)
+      (σ := σ') (σ' := σ) (LinearMap.exists_apply_apply_eq_one_iff.2 h0)
     rw [hh, hs, ← f'.isIntertwining, ← hfac]
     linear_combination multiplicityPairing ρ ρ σ σ' Φ β f f' * (hε w w' + ε * hw)
 
@@ -221,7 +225,7 @@ private theorem multiplicityPairing_isSymm_or_isAlt_of_nondegenerate {Φ : Linea
     LinearMap.BilinForm.IsSymm (multiplicityPairing ρ ρ σ σ Φ β) ∨
       LinearMap.BilinForm.IsAlt (multiplicityPairing ρ ρ σ σ Φ β) := by
   have := hσ.isIrreducible.nontrivial
-  obtain ⟨⟨w', w⟩, hw⟩ := exists_apply_apply_eq_one_iff.2 hnd.1.ne_zero
+  obtain ⟨w', w, hw⟩ := LinearMap.exists_apply_apply_eq_one_iff.2 hnd.1.ne_zero
   set h := multiplicityPairing ρ ρ σ σ Φ β with hh
   have hfac := multiplicityPairing_mul_apply hΦ hσ hβ hnd
   -- Exchanging the two arguments multiplies `h` by a constant `c`.
@@ -248,23 +252,20 @@ theorem multiplicityPairing_isSymm_or_isAlt {Φ : LinearMap.BilinForm k V}
   obtain rfl | h := eq_or_ne β 0
   · exact .inl ⟨fun f f' ↦ by simp⟩
   obtain ⟨p, q, -, hh⟩ := exists_forall_multiplicityPairing_apply (ρ := ρ) (ρ' := ρ) (Φ := Φ)
-    (σ := σ) (σ' := σ) (exists_apply_apply_eq_one_iff.2 h)
+    (σ := σ) (σ' := σ) (LinearMap.exists_apply_apply_eq_one_iff.2 h)
   by_cases h0 : ∀ (f f' : IntertwiningMap σ ρ) w w', Φ (f w) (f' w') = 0
   · exact .inl ⟨fun f f' ↦ by simp [hh, h0]⟩
   push Not at h0
-  obtain ⟨f₀, f₀', w, w', h0⟩ := h0
-  -- The restriction `γ` of `Φ` along `f₀` and `f₀'` is a nondegenerate invariant pairing.
-  let γ : LinearMap.BilinForm k W := Φ.compl₁₂ f₀.toLinearMap f₀'.toLinearMap
-  have hγ (g w w') : γ (σ g w) (σ (τ g) w') = γ w w' := by
-    simp [γ, f₀.isIntertwining, f₀'.isIntertwining, hΦ]
-  have hγn : γ.Nondegenerate := hσ.isIrreducible.nondegenerate_of_ne_zero hσ.isIrreducible hγ
-    fun h ↦ h0 (LinearMap.congr_fun₂ h w w')
+  obtain ⟨_, _, _, _, h0⟩ := h0
+  -- So `σ` is paired with itself by a restriction `γ` of `Φ`.
+  obtain ⟨γ, hγ, hγn⟩ := exists_nondegenerate_of_apply_ne_zero hΦ hσ.isIrreducible
+    hσ.isIrreducible h0
   have hfac (f f') : multiplicityPairing ρ ρ σ σ Φ β f f' =
       multiplicityPairing ρ ρ σ σ Φ γ f f' * γ p q :=
     (hh f f').trans (multiplicityPairing_mul_apply hΦ hσ hγ hγn f f' p q).symm
   refine (multiplicityPairing_isSymm_or_isAlt_of_nondegenerate hΦ hs hσ hγ hγn).imp
     (fun H ↦ ⟨fun f f' ↦ ?_⟩) fun H f ↦ ?_
-  · simpa [hfac] using .inl (H.eq f f')
+  · rw [hfac, hfac, H.eq f f']
   · rw [hfac, H.self_eq_zero, zero_mul]
 
 /-- **The form on the multiplicity space of a constituent of the same sign is symmetric**: `Φ` has
@@ -299,26 +300,6 @@ theorem multiplicityPairing_isAlt_of_sign [NeZero (2 : k)] {Φ : LinearMap.Bilin
   exact (mul_eq_zero.1 (by linear_combination h :
     (2 : k) * multiplicityPairing ρ ρ σ σ Φ β f f = 0)).resolve_left two_ne_zero
 
-/-- If a semisimple `ρ'` is paired with `ρ` by a left-separating `τ`-invariant `Φ`, and `β` is a
-nondegenerate `τ`-invariant pairing of `σ` with the irreducible `σ'`, then every nonzero map
-`f : σ → ρ` has a partner `f' : σ' → ρ'` through which `Φ` restricts to `β`. -/
-private theorem exists_forall_apply_apply_eq_of_ne_zero [ρ'.IsSemisimpleRepresentation]
-    [FiniteDimensional k W'] (hΦ : ∀ g v v', Φ (ρ g v) (ρ' (τ g) v') = Φ v v')
-    (hΦl : Φ.SeparatingLeft) (hσ' : σ'.IsIrreducible)
-    (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') (hnd : β.Nondegenerate)
-    {f : IntertwiningMap σ ρ} (hf : f ≠ 0) :
-    ∃ f' : IntertwiningMap σ' ρ', ∀ w w', Φ (f w) (f' w') = β w w' := by
-  -- The adjoint `T : ρ' → σ'` of `f` is nonzero, so it is onto and has a section.
-  obtain ⟨T, hT⟩ := exists_intertwiningMap_of_nondegenerate (σ'' := ρ')
-    (γ := Φ ∘ₗ f.toLinearMap) hβ hnd fun g w v' ↦ by simp [f.isIntertwining, hΦ]
-  have hT0 : T ≠ 0 := by
-    rintro rfl
-    exact hf <| IntertwiningMap.ext <| LinearMap.ext fun w ↦ hΦl _ fun v' ↦ by simpa using hT w v'
-  obtain ⟨f', hf'⟩ := T.exists_comp_eq_id_of_surjective
-    ((IsIrreducible.surjective_or_eq_zero T).resolve_right hT0)
-  refine ⟨f', fun w w' ↦ (hT w _).trans ?_⟩
-  rw [← IntertwiningMap.comp_apply, hf', IntertwiningMap.id_apply]
-
 /-- **The pairing of multiplicity spaces is nondegenerate.** Let `Φ` be a nondegenerate
 `τ`-invariant pairing between the semisimple representations `ρ` and `ρ'`, and `β` a nondegenerate
 `τ`-invariant pairing between `σ` and the finite-dimensional irreducible `σ'`. Then the induced
@@ -332,7 +313,7 @@ theorem multiplicityPairing_nondegenerate [ρ.IsSemisimpleRepresentation]
   have hσ := hσ'.of_nondegenerate hβ hnd
   have := hσ.nontrivial
   obtain ⟨p, q, hpq, hh⟩ := exists_forall_multiplicityPairing_apply (ρ := ρ) (ρ' := ρ') (Φ := Φ)
-    (σ := σ) (σ' := σ') (exists_apply_apply_eq_one_iff.2 hnd.1.ne_zero)
+    (σ := σ) (σ' := σ') (LinearMap.exists_apply_apply_eq_one_iff.2 hnd.1.ne_zero)
   constructor
   · refine fun f hf ↦ by_contra fun hf0 ↦ ?_
     obtain ⟨f', hf'⟩ := exists_forall_apply_apply_eq_of_ne_zero hΦ hΦnd.1 hσ' hβ hnd hf0

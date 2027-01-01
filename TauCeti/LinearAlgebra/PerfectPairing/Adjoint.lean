@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
-public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.PerfectPairing.Restrict
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.LinearAlgebra.Dual.End
@@ -55,8 +54,8 @@ as the ordinary projector, the pairing is perfect between `e H` and `e⁺ H`.
 * `LinearMap.adjointSubalgebra_adjoin`: `(R[S])⁺ = R[S⁺]`.
 * `LinearMap.isPerfPair_compl₁₂_range_adjointAlgEquiv`: for idempotent `e`, the pairing is
   perfect between the ranges of `e` and `e⁺`.
-* `LinearMap.Nondegenerate.exists_forall_apply_apply_eq`: for a nondegenerate pairing of
-  finite-dimensional spaces, every automorphism of `M` extends to an automorphism of the pairing.
+* `LinearMap.exists_forall_apply_apply_eq`: every automorphism of `M` extends to an automorphism
+  of the pairing.
 
 ## References
 
@@ -105,6 +104,16 @@ theorem adjointAlgEquiv_eq_iff {t : (Module.End R M)ᵐᵒᵖ} {s : Module.End R
   apply (IsPerfPair.bijective_right p).injective
   ext m
   simp [h]
+
+/-- **Automorphisms of one side of a perfect pairing extend to the pairing**: every automorphism `c`
+of `M` has a partner `d` on `N` with `p (c m) (d n) = p m n`, the inverse of its adjoint. -/
+theorem exists_forall_apply_apply_eq (c : GeneralLinearGroup R M) :
+    ∃ d : GeneralLinearGroup R N, ∀ m n, p (c.val m) (d.val n) = p m n := by
+  refine ⟨Units.map (p.adjointAlgEquiv : (Module.End R M)ᵐᵒᵖ →* Module.End R N)
+    (Units.opEquiv.symm (.op c⁻¹)), fun m n ↦ ?_⟩
+  rw [Units.coe_map, Units.coe_opEquiv_symm, MonoidHom.coe_ofClass, apply_adjointAlgEquiv_apply,
+    MulOpposite.unop_op, MulOpposite.unop_op, ← mul_apply_eq_comp, Units.inv_mul,
+    one_apply_eq_self]
 
 /-- For a perfect bilinear form, an endomorphism and its adjoint form an adjoint pair. -/
 theorem isAdjointPair_adjointAlgEquiv (B : LinearMap.BilinForm R M) [B.IsPerfPair]
@@ -208,17 +217,5 @@ theorem isPerfPair_compl₁₂_range_adjointAlgEquiv {e : Module.End R M} (he : 
     exact IsIdempotentElem.isCompl he'
 
 end CommRing
-
-/-- **Automorphisms of one side of a pairing extend to the pairing.** For a nondegenerate pairing
-`P` of finite-dimensional spaces, every automorphism `c` of the left factor has a partner `d` on the
-right factor with `P (c m) (d n) = P m n`, the inverse of its adjoint. -/
-theorem Nondegenerate.exists_forall_apply_apply_eq {K M N : Type*} [Field K] [AddCommGroup M]
-    [Module K M] [AddCommGroup N] [Module K N] [FiniteDimensional K M] {P : M →ₗ[K] N →ₗ[K] K}
-    (hP : P.Nondegenerate) (c : GeneralLinearGroup K M) :
-    ∃ d : GeneralLinearGroup K N, ∀ m n, P (c.val m) (d.val n) = P m n := by
-  have : P.IsPerfPair := .of_injective hP.1.injective hP.2.flip_injective
-  exact ⟨Units.map P.adjointAlgEquiv.toMonoidHom (Units.opEquiv.symm (.op c⁻¹)), fun m n ↦
-    (P.apply_adjointAlgEquiv_apply (.op (c⁻¹).val) (c.val m) n).trans
-      (congrArg (P · n) (LinearMap.congr_fun c.inv_mul m))⟩
 
 end LinearMap

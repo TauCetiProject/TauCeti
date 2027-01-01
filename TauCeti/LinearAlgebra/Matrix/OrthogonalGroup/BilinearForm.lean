@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
+import TauCeti.LinearAlgebra.Matrix.ToLinearEquiv
 
 /-!
 # The isometry group of a form with an orthonormal basis
@@ -32,8 +33,8 @@ orthonormal basis, so its isometry group is a matrix orthogonal group
 ## Main results
 
 * `LinearMap.BilinForm.IsSymm.nonempty_isometryGroup_mulEquiv_orthogonalGroup`: the isometry group
-  of a nondegenerate symmetric form that is zero or not alternating, over a field in which every
-  element is a square.
+  of a nondegenerate symmetric form on a finite-dimensional space that is zero or not alternating,
+  over a field in which every element is a square.
 -/
 
 public section
@@ -54,11 +55,8 @@ noncomputable def isometryGroupEquivOrthogonalGroup (v : Basis n R V)
   toFun g := ⟨LinearMap.toMatrix v v (g : V ≃ₗ[R] V).toLinearMap,
     (Matrix.mem_orthogonalGroup_iff' n R).2 <| by
       simpa [hv] using (isIsometry_iff_toMatrix v).1 (mem_isometryGroup.1 g.property)⟩
-  invFun A := ⟨.ofLinearMap (Matrix.toLin v v A) (Matrix.toLin v v (A : Matrix n n R)ᵀ)
-      (by rw [← Matrix.toLin_mul, (Matrix.mem_orthogonalGroup_iff n R).1 A.property,
-        Matrix.toLin_one])
-      (by rw [← Matrix.toLin_mul, (Matrix.mem_orthogonalGroup_iff' n R).1 A.property,
-        Matrix.toLin_one]),
+  invFun A := ⟨Matrix.toLinearEquiv v A
+      (Matrix.isUnit_det_of_left_inverse ((Matrix.mem_orthogonalGroup_iff' n R).1 A.property)),
     mem_isometryGroup.2 <| (isIsometry_iff_toMatrix v).2 <| by
       simpa [hv] using (Matrix.mem_orthogonalGroup_iff' n R).1 A.property⟩
   left_inv g := Subtype.ext <| LinearEquiv.ext fun x ↦ by simp
@@ -83,8 +81,9 @@ theorem isometryGroupEquivOrthogonalGroup_symm_apply (v : Basis n R V)
 
 end CommRing
 
-/-- **The isometry group of a nondegenerate symmetric form that is zero or not alternating is a
-matrix orthogonal group**, over a field in which every element is a square. In characteristic
+/-- **The isometry group of a nondegenerate symmetric form on a finite-dimensional space that is
+zero or not alternating is a matrix orthogonal group**, over a field in which every element is a
+square. In characteristic
 different from two the last condition on the form is automatic. In characteristic two a symmetric
 form can be alternating, and its isometry group is then symplectic. -/
 theorem IsSymm.nonempty_isometryGroup_mulEquiv_orthogonalGroup {K V : Type*} [Field K]

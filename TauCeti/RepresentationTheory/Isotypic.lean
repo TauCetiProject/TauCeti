@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.SimpleModule.Isotypic
 public import TauCeti.RepresentationTheory.Admissible
 public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 public import TauCeti.RingTheory.SimpleModule.Isotypic
-import Mathlib.SetTheory.Cardinal.Order
 import TauCeti.Algebra.Module.Cotrace.Basic
 import TauCeti.RepresentationTheory.Admissible.Quotient
 import TauCeti.Algebra.Module.Generator
@@ -707,8 +706,9 @@ theorem iSup_isotypicComponent_eq_top [ρ.IsSemisimpleRepresentation]
     (e ⟨v, hv⟩)
   simpa using hf
 
-/-- **The images of the equivariant maps `σ i → ρ` span `ρ`**: a subspace containing all of them
-is everything, when every irreducible subrepresentation of `ρ` is equivalent to some `σ i`. -/
+/-- **The images of the equivariant maps `σ i → ρ` span a semisimple `ρ`**: a subspace containing
+all of them is everything, when every irreducible subrepresentation of `ρ` is equivalent to some
+`σ i`. -/
 theorem submodule_eq_top_of_forall_apply_mem [ρ.IsSemisimpleRepresentation]
     (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
       ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))
@@ -718,8 +718,8 @@ theorem submodule_eq_top_of_forall_apply_mem [ρ.IsSemisimpleRepresentation]
   rintro _ ⟨w, rfl⟩
   exact hP i f w
 
-/-- **Linear maps out of `ρ` are determined on the images of the equivariant maps `σ i → ρ`**,
-when every irreducible subrepresentation of `ρ` is equivalent to some `σ i`. -/
+/-- **Linear maps out of a semisimple `ρ` are determined on the images of the equivariant maps
+`σ i → ρ`**, when every irreducible subrepresentation of `ρ` is equivalent to some `σ i`. -/
 theorem linearMap_ext_of_forall_apply [ρ.IsSemisimpleRepresentation]
     (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
       ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))

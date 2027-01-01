@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.RepresentationTheory.Intertwining
+import TauCeti.Algebra.Group.Submonoid.Units
+import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
 # A representation as a homomorphism to the invertible endomorphisms
@@ -41,39 +42,39 @@ endomorphisms. -/
 theorem asGroupHom_injective (hρ : Function.Injective ρ) : Function.Injective ρ.asGroupHom :=
   fun g h hgh ↦ hρ (by simpa only [asGroupHom_apply] using congrArg Units.val hgh)
 
+/-- The centralizer of the image of `ρ` in the invertible endomorphisms consists of the units of the
+commutant of the action of the monoid algebra. -/
+private theorem centralizer_range_asGroupHom :
+    Subgroup.centralizer (Set.range ρ.asGroupHom) =
+      (Subalgebra.centralizer k (Set.range ρ.asAlgebraHom)).toSubmonoid.units := by
+  have h : (Subalgebra.centralizer k (Set.range ρ.asAlgebraHom)).toSubmonoid =
+      Submonoid.centralizer (Set.range ρ.asAlgebraHom) := rfl
+  ext u
+  rw [h, Submonoid.mem_units_centralizer_iff, Subgroup.mem_centralizer_iff, Set.forall_mem_range]
+  refine .trans (forall_congr' fun g ↦ ?_) ρ.mem_centralizer_range_asAlgebraHom_iff.symm
+  rw [Units.ext_iff, Units.val_mul, Units.val_mul, asGroupHom_apply, commute_iff_eq, eq_comm]
+
 /-- **The centralizer of the image of `ρ` is the unit group of the endomorphism algebra of `ρ`**:
 an invertible linear map commutes with every `ρ g` exactly when it is an invertible endomorphism
 of `ρ`. -/
-def centralizerEquivUnits :
-    Subgroup.centralizer (Set.range ρ.asGroupHom) ≃* (IntertwiningMap ρ ρ)ˣ where
-  toFun u :=
-    { val := ⟨(u : (V →ₗ[k] V)ˣ), fun g ↦
-        (congrArg Units.val (Subgroup.mem_centralizer_iff.1 u.property _ ⟨g, rfl⟩)).symm⟩
-      inv := ⟨((u⁻¹ : Subgroup.centralizer (Set.range ρ.asGroupHom)) : (V →ₗ[k] V)ˣ), fun g ↦
-        (congrArg Units.val (Subgroup.mem_centralizer_iff.1 (u⁻¹).property _ ⟨g, rfl⟩)).symm⟩
-      val_inv := IntertwiningMap.ext (Units.mul_inv (u : (V →ₗ[k] V)ˣ))
-      inv_val := IntertwiningMap.ext (Units.inv_mul (u : (V →ₗ[k] V)ˣ)) }
-  invFun T := ⟨
-    { val := (T : IntertwiningMap ρ ρ).toLinearMap
-      inv := ((T⁻¹ : (IntertwiningMap ρ ρ)ˣ) : IntertwiningMap ρ ρ).toLinearMap
-      val_inv := congrArg IntertwiningMap.toLinearMap T.mul_inv
-      inv_val := congrArg IntertwiningMap.toLinearMap T.inv_mul },
-    Subgroup.mem_centralizer_iff.2 <| by
-      rintro _ ⟨g, rfl⟩
-      exact Units.ext ((T : IntertwiningMap ρ ρ).isIntertwining' g).symm⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
+noncomputable def centralizerEquivUnits :
+    Subgroup.centralizer (Set.range ρ.asGroupHom) ≃* (IntertwiningMap ρ ρ)ˣ :=
+  (MulEquiv.subgroupCongr (ρ.centralizer_range_asGroupHom)).trans <|
+    (Submonoid.unitsEquivUnitsType _).trans
+      (Units.mapEquiv (ρ.intertwiningMapEquivCentralizer.symm : _ ≃* IntertwiningMap ρ ρ))
 
 @[simp]
 theorem centralizerEquivUnits_apply_apply (u : Subgroup.centralizer (Set.range ρ.asGroupHom))
     (v : V) :
-    (ρ.centralizerEquivUnits u : IntertwiningMap ρ ρ) v = (u : (V →ₗ[k] V)ˣ).val v :=
-  (rfl)
+    (ρ.centralizerEquivUnits u : IntertwiningMap ρ ρ) v = (u : (V →ₗ[k] V)ˣ).val v := by
+  rw [← IntertwiningMap.toLinearMap_apply, centralizerEquivUnits, MulEquiv.trans_apply,
+    MulEquiv.trans_apply, Units.coe_mapEquiv, MulEquiv.coe_toMulEquiv,
+    toLinearMap_intertwiningMapEquivCentralizer_symm_apply,
+    Submonoid.val_unitsEquivUnitsType_apply_coe, Units.coeHom_apply, MulEquiv.subgroupCongr_apply]
 
 @[simp]
 theorem centralizerEquivUnits_symm_apply_apply (T : (IntertwiningMap ρ ρ)ˣ) (v : V) :
-    (ρ.centralizerEquivUnits.symm T : (V →ₗ[k] V)ˣ).val v = (T : IntertwiningMap ρ ρ) v :=
-  (rfl)
+    (ρ.centralizerEquivUnits.symm T : (V →ₗ[k] V)ˣ).val v = (T : IntertwiningMap ρ ρ) v := by
+  rw [← centralizerEquivUnits_apply_apply, MulEquiv.apply_symm_apply]
 
 end Representation

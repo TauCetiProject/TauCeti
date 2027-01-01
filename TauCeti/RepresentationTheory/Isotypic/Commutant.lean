@@ -64,16 +64,15 @@ noncomputable def commutantEquiv (hσ : ∀ i, (σ i).IsAbsolutelyIrreducible)
   · classical
     -- On `⨁ i, Hom_G(σ i, ρ) ⊗ W i`, take the endomorphism `⨁ i, a i ⊗ id`.
     let e := ρ.evalDirectSumEquiv hσ hσσ hρ
-    let A (i : ι) : IntertwiningMap ((trivial k G (IntertwiningMap (σ i) ρ)).tprod (σ i))
-        ((trivial k G (IntertwiningMap (σ i) ρ)).tprod (σ i)) :=
-      ⟨TensorProduct.map (a i) LinearMap.id, fun g ↦ TensorProduct.ext' fun f w ↦ by simp⟩
-    refine ⟨(e.toIntertwiningMap.comp (IntertwiningMap.directSumMap A)).comp
-      e.symm.toIntertwiningMap, funext fun i ↦ LinearMap.ext fun f ↦
-        IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)⟩
+    let A (i : ι) : IntertwiningMap (trivial k G (IntertwiningMap (σ i) ρ))
+        (trivial k G (IntertwiningMap (σ i) ρ)) := ⟨a i, fun g ↦ LinearMap.ext fun f ↦ by simp⟩
+    refine ⟨e.intertwiningMapCongr e
+      (IntertwiningMap.directSumMap fun i ↦ (A i).rTensor (σ i)),
+      funext fun i ↦ LinearMap.ext fun f ↦ IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)⟩
     have hf : e.symm (f w) =
         DirectSum.lof k ι (fun i ↦ IntertwiningMap (σ i) ρ ⊗[k] W i) i (f ⊗ₜ w) :=
       e.toLinearEquiv.symm_apply_eq.2 (by simp [e])
-    simp [hf, A, IntertwiningMap.comp_def, IntertwiningMap.llcomp, e]
+    simp [hf, A, e]
 
 @[simp]
 theorem commutantEquiv_apply_apply (hσ : ∀ i, (σ i).IsAbsolutelyIrreducible)
