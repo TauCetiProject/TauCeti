@@ -35,19 +35,16 @@ namespace Matroid
 
 variable {α : Type*}
 
-private theorem eval_recurrence_denominator_zero_ne_zero (N : Matroid α) [N.Finite]
+private theorem eval_recurrence_denominator_zero_ne_zero (N : Matroid α) [N.RankFinite]
     [N.Loopless] (hE : N.E.Nonempty) :
     RatFunc.eval (RingHom.id ℚ) 0
       ((N.E.ncard : RatFunc ℚ) * RatFunc.X + (N.eRank.toNat : RatFunc ℚ)) ≠ 0 := by
-  have hpoly : (N.E.ncard : RatFunc ℚ) * RatFunc.X + (N.eRank.toNat : RatFunc ℚ) =
-      algebraMap ℚ[X] (RatFunc ℚ)
-        (Polynomial.C (N.E.ncard : ℚ) * Polynomial.X + Polynomial.C (N.eRank.toNat : ℚ)) := by
-    simp [RatFunc.algebraMap_X]
   have hDeval : RatFunc.eval (RingHom.id ℚ) 0
       ((N.E.ncard : RatFunc ℚ) * RatFunc.X + (N.eRank.toNat : RatFunc ℚ)) =
-        (N.eRank.toNat : ℚ) := by
-    rw [hpoly, RatFunc.eval_algebraMap]
-    simp
+        (N.eRank.toNat : ℚ) :=
+    eval_of_eq_add_mul_X_sub_C_add_X_sub_C_sq_mul
+      (a := (N.eRank.toNat : ℚ)) (b := (N.E.ncard : ℚ)) (h := 0) (zero_mem _)
+      (by simp only [map_natCast, map_zero, sub_zero, mul_zero, add_zero]; ring)
   rw [hDeval]
   exact_mod_cast (N.toNat_eRank_pos_of_ground_nonempty hE).ne'
 
@@ -153,11 +150,6 @@ theorem exists_topologicalZeta_eq_one_sub_mul_X_add (M : Matroid α) [M.Finite] 
   induction k using Nat.strong_induction_on with
   | ind k ih =>
     intro N hk _ _
-    -- The empty matroid has topological zeta function 1.
-    rcases N.E.eq_empty_or_nonempty with hE | _
-    · have hN : N = emptyOn α := ground_eq_empty_iff.mp hE
-      subst hN
-      exact ⟨0, zero_mem _, by simp⟩
     -- Every proper flat gives a strictly smaller loopless matroid, to which induction applies.
     apply exists_expansion_of_restrictions N
     intro F hF
@@ -182,9 +174,9 @@ private theorem expansion_at_zero (M : Matroid α) [M.Finite] [M.Loopless] :
     rw [he]
     simp only [map_one, map_zero, map_neg, map_natCast, sub_zero]
     ring
-  have hreg := mem_regularSubring_of_eq_add_mul_X_add_X_sq_mul hh he'
-  exact ⟨hreg, eval_of_eq_add_mul_X_add_X_sq_mul hh he',
-    ratFuncD_mem_regularSubring hreg, eval_ratFuncD_of_eq_add_mul_X_add_X_sq_mul hh he'⟩
+  have hreg := mem_regularSubring_of_eq_add_mul_X_sub_C_add_X_sub_C_sq_mul hh he'
+  exact ⟨hreg, eval_of_eq_add_mul_X_sub_C_add_X_sub_C_sq_mul hh he',
+    ratFuncD_mem_regularSubring hreg, eval_ratFuncD_of_eq_add_mul_X_sub_C_add_X_sub_C_sq_mul hh he'⟩
 
 variable (M : Matroid α) [M.Finite] [M.Loopless]
 
