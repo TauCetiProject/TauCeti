@@ -16,6 +16,7 @@ import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.Derivation.FormalFlow
+import TauCeti.RingTheory.PowerSeries.EvalAt
 
 /-!
 # The convergent exponential of a tangent vector
@@ -35,9 +36,10 @@ group laws, naturality and the comparison with `expPointAt` are stated for commu
 which the points form a monoid.
 
 The coefficients `ε(Dⁿ h) / n!` are those of the formal integral curve `Derivation.formalCurve` of
-`D` at the identity, which is an algebra homomorphism `H → 𝕜⟦X⟧`. The series converges because every
-function `h` lies in a finite-dimensional subcomodule of `H`. This is stable under `D`, so `ε(Dⁿ h)`
-grows at most geometrically with `n`.
+`D` at the identity, which is an algebra homomorphism `H → 𝕜⟦X⟧`, and the exponential is its value
+`PowerSeries.evalAt` at `b`. The series converges because every function `h` lies in a
+finite-dimensional subcomodule of `H`. This is stable under `D`, so `ε(Dⁿ h)` grows at most
+geometrically with `n`.
 
 If `D` is locally nilpotent, then the series is a finite sum, and the exponential is the algebraic
 `TauCeti.Bialgebra.expPointAt`, which exists over any base ring containing `ℚ`.
@@ -119,6 +121,12 @@ theorem summable_norm_normedExp (b : B) (h : H) :
         exacts [hle n, norm_pow_le' b hn]
     _ = C * ((r * ‖b‖) ^ n / n !) := by rw [mul_pow]; ring
 
+/-- The evaluation of the formal integral curve at `b` converges absolutely. -/
+private theorem summable_norm_coeff_formalCurve_smul_pow (b : B) (h : H) :
+    Summable fun n : ℕ ↦ ‖PowerSeries.coeff n ((leftInvariantDerivation d).formalCurve
+      (_root_.Bialgebra.counitAlgHom 𝕜 H) h) • b ^ n‖ := by
+  simpa only [coeff_formalCurve_leftInvariantDerivation] using summable_norm_normedExp d b h
+
 variable [CompleteSpace B]
 
 /-- **The convergent exponential of a tangent vector** `d` at an element `b` of a complete normed
@@ -126,38 +134,35 @@ algebra `B`: the `B`-valued point `h ↦ ∑ₙ ε(Dⁿ h) / n! * bⁿ`, where `
 left-invariant derivation with value `d` at the identity. -/
 noncomputable def normedExp (b : B) : WithConv (H →ₐ[𝕜] B) :=
   toConv <| AlgHom.ofLinearMap
-    { toFun h := ∑' n : ℕ, ((n ! : 𝕜)⁻¹ *
-        Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h)) • b ^ n
+    { toFun h := ((leftInvariantDerivation d).formalCurve
+        (_root_.Bialgebra.counitAlgHom 𝕜 H) h).evalAt b
       map_add' x y := by
-        rw [← (summable_norm_normedExp d b x).of_norm.tsum_add
-          (summable_norm_normedExp d b y).of_norm]
-        refine tsum_congr fun n ↦ ?_
-        simp only [← coeff_formalCurve_leftInvariantDerivation, map_add, add_smul]
+        rw [map_add, PowerSeries.evalAt_add_of_summable_norm
+          (summable_norm_coeff_formalCurve_smul_pow d b x)
+          (summable_norm_coeff_formalCurve_smul_pow d b y)]
       map_smul' c x := by
-        rw [RingHom.id_apply, ← (summable_norm_normedExp d b x).of_norm.tsum_const_smul c]
-        refine tsum_congr fun n ↦ ?_
-        simp only [← coeff_formalCurve_leftInvariantDerivation, map_smul, smul_assoc] }
-    (by
-      rw [LinearMap.coe_mk, AddHom.coe_mk, tsum_eq_single 0 fun n hn ↦ ?_] <;>
-        rw [← coeff_formalCurve_leftInvariantDerivation, map_one, PowerSeries.coeff_one]
-      · rw [ite_eq_left rfl, pow_zero, one_smul]
-      · rw [ite_eq_right hn, zero_smul])
+        rw [map_smul, RingHom.id_apply, PowerSeries.evalAt_smul_of_summable
+          (summable_norm_coeff_formalCurve_smul_pow d b x).of_norm] }
+    (by rw [LinearMap.coe_mk, AddHom.coe_mk, map_one, PowerSeries.evalAt_one])
     fun x y ↦ by
       simp only [LinearMap.coe_mk, AddHom.coe_mk]
-      rw [tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm
-        (summable_norm_normedExp d b x) (summable_norm_normedExp d b y)]
-      refine tsum_congr fun n ↦ ?_
-      simp only [← coeff_formalCurve_leftInvariantDerivation, map_mul, PowerSeries.coeff_mul,
-        sum_smul]
-      refine sum_congr rfl fun ij hij ↦ ?_
-      rw [smul_mul_smul_comm, ← pow_add, mem_antidiagonal.1 hij]
+      rw [map_mul, PowerSeries.evalAt_mul_of_summable_norm
+        (summable_norm_coeff_formalCurve_smul_pow d b x)
+        (summable_norm_coeff_formalCurve_smul_pow d b y)]
+
+/-- The exponential is the value at `b` of the formal integral curve. -/
+private theorem normedExp_apply_eq_evalAt (b : B) (h : H) :
+    (normedExp d b).ofConv h = ((leftInvariantDerivation d).formalCurve
+      (_root_.Bialgebra.counitAlgHom 𝕜 H) h).evalAt b :=
+  rfl
 
 /-- The value of the exponential at a function is the sum of its exponential series. -/
 theorem hasSum_normedExp_apply (b : B) (h : H) :
     HasSum (fun n : ℕ ↦ ((n ! : 𝕜)⁻¹ *
       Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h)) • b ^ n)
-      ((normedExp d b).ofConv h) :=
-  (summable_norm_normedExp d b h).of_norm.hasSum
+      ((normedExp d b).ofConv h) := by
+  simpa only [normedExp_apply_eq_evalAt, coeff_formalCurve_leftInvariantDerivation] using
+    PowerSeries.hasSum_evalAt_of_summable_norm (summable_norm_coeff_formalCurve_smul_pow d b h)
 
 /-- The value of the exponential at a function, as an infinite sum. -/
 theorem normedExp_apply (b : B) (h : H) :
@@ -201,10 +206,9 @@ variable {B : Type*} [NormedCommRing B] [NormedAlgebra 𝕜 B] [CompleteSpace B]
 /-- The exponential at `0` is the identity. -/
 @[simp]
 theorem normedExp_zero : normedExp d (0 : B) = 1 := by
-  refine WithConv.ext (AlgHom.ext fun h ↦ (hasSum_normedExp_apply d 0 h).unique ?_)
-  convert hasSum_single 0 fun n hn ↦ ?_ using 1
-  · simp [AlgHom.convOne_apply, Algebra.algebraMap_eq_smul_one]
-  · rw [zero_pow hn, smul_zero]
+  refine WithConv.ext (AlgHom.ext fun h ↦ ?_)
+  rw [normedExp_apply_eq_evalAt, PowerSeries.evalAt_at_zero, Derivation.constantCoeff_formalCurve,
+    _root_.Bialgebra.counitAlgHom_apply, AlgHom.convOne_apply]
 
 /-- The exponential of the zero tangent vector is the identity. -/
 @[simp]
@@ -279,13 +283,12 @@ theorem normedExp_eq_expPointAt [Algebra ℚ H]
     (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0) (b : B) :
     normedExp d b = expPointAt d hd b := by
   refine WithConv.ext (AlgHom.ext fun h ↦ ?_)
-  refine Eq.trans ?_ (expPointAt_apply d hd b h).symm
-  have hcoeff (n : ℕ) : (expPointPolynomial d hd h).coeff n =
-      (n ! : 𝕜)⁻¹ * Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h) := by
-    rw [coeff_expPointPolynomial, map_rat_smul, Rat.smul_def, Rat.cast_inv, Rat.cast_natCast]
-  rw [Polynomial.aeval_eq_sum_range, normedExp_apply]
-  simp only [← hcoeff]
-  refine tsum_eq_sum fun n hn ↦ ?_
-  rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by simpa using hn), zero_smul]
+  have hcurve : (leftInvariantDerivation d).formalCurve (_root_.Bialgebra.counitAlgHom 𝕜 H) h =
+      expPointPolynomial d hd h := by
+    ext n
+    rw [coeff_formalCurve_leftInvariantDerivation, Polynomial.coeff_coe, coeff_expPointPolynomial,
+      map_rat_smul, Rat.smul_def, Rat.cast_inv, Rat.cast_natCast]
+  rw [normedExp_apply_eq_evalAt, hcurve, PowerSeries.evalAt_coe]
+  exact (expPointAt_apply d hd b h).symm
 
 end TauCeti.Bialgebra
