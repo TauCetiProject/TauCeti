@@ -35,6 +35,8 @@ change.
 
 * `Module.Grassmannian.quotientDetPoly_eq_projectiveDetPoly`: it can be computed on any module
   identified with the quotient by `N`.
+* `Module.Grassmannian.quotientDetPoly_grassmannianCongr_baseChange`: it is invariant under
+  transport along a linear equivalence of the module.
 * `Module.Grassmannian.quotientDetPoly_map`: the formation of `quotientDetPoly` commutes with base
   change.
 * `Module.Grassmannian.quotientDetPoly_baseChangeEquiv`: it is unchanged by base change of the
@@ -101,6 +103,27 @@ theorem quotientDetPoly_eq_projectiveDetPoly {Q : Type*} [AddCommGroup Q] [Modul
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   rw [Submodule.mapQ_apply, he, he]
   exact (LinearMap.congr_fun (hψ k) x).symm
+
+/-- **Invariance under transport.** If the linear equivalence `e : M ≃ M'` identifies the family
+`φ` with the family `ψ`, the determinant polynomial of a stable point `N` for `φ` is that of its
+transport along `e` for `ψ`. -/
+theorem quotientDetPoly_grassmannianCongr_baseChange {M' : Type*} [AddCommGroup M'] [Module R M']
+    (e : M ≃ₗ[R] M') {φ : κ → Module.End R M} {ψ : κ → Module.End R M'}
+    (h : ∀ k x, ψ k (e x) = e (φ k x)) (N : G(d, A ⊗[R] M; A))
+    (hN : ∀ k, N.toSubmodule ∈ Module.End.invtSubmodule ((φ k).baseChange A))
+    (hN' : ∀ k, ((e.baseChange R A M M').grassmannianCongr N).toSubmodule ∈
+      Module.End.invtSubmodule ((ψ k).baseChange A)) :
+    quotientDetPoly ((e.baseChange R A M M').grassmannianCongr N) ψ hN' =
+      quotientDetPoly N φ hN := by
+  rw [quotientDetPoly_def N]
+  refine quotientDetPoly_eq_projectiveDetPoly _ _ _
+    (g := N.toSubmodule.mkQ ∘ₗ (e.baseChange R A M M').symm.toLinearMap)
+    (N.toSubmodule.mkQ_surjective.comp (e.baseChange R A M M').symm.surjective) ?_ fun k ↦ ?_
+  · rw [LinearMap.ker_comp, Submodule.ker_mkQ, LinearEquiv.toSubmodule_grassmannianCongr_apply]
+    exact Submodule.map_equiv_eq_comap_symm _ _
+  · ext x
+    obtain ⟨x, rfl⟩ := e.surjective x
+    simp [h]
 
 /-- **The formation of `quotientDetPoly` commutes with base change.** -/
 @[simp]

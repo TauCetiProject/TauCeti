@@ -21,6 +21,7 @@ import Mathlib.LinearAlgebra.QuadraticForm.Basis
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.Algebra.DualNumber.Matrix
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
@@ -68,6 +69,9 @@ derived from this characterization. Anisotropy is not preserved in general: the 
   coordinate formula for the extension; its coordinate polynomial is that of `Q` with the
   coefficients mapped into `L`, and the extension evaluates the coordinate polynomial of `Q`
   (`QuadraticForm.extendScalars_apply_eq_aeval`).
+* `QuadraticMap.toMvPolynomial_proj`: the coordinate product `x ↦ xᵢ xⱼ` has polynomial `Xᵢ Xⱼ`.
+* `QuadraticMap.range_toMvPolynomialLinearMap`: the polynomials of coordinate quadratic forms are
+  exactly the homogeneous polynomials of degree two.
 * `QuadraticForm.map_extendScalars`, `QuadraticForm.map_polar_extendScalars`: algebra
   homomorphisms carry values and polar pairings of the extension to `L` to those of the extension
   to their codomain.
@@ -93,6 +97,8 @@ derived from this characterization. Anisotropy is not preserved in general: the 
   with a vector with coordinates in `K` is the linear form with coefficients `b_Q(a, eᵢ)`.
 * `QuadraticForm.extendScalars_apply_inl_add_inr`: over the dual numbers, the coefficient of
   `ε` is the polar pairing.
+* `QuadraticForm.polar_map_snd_mulVec_eq_zero_of_dualNumber`: if `1 + ε M` preserves the extension
+  to the dual numbers, then `x` and `M x` are orthogonal for the polar form.
 * `QuadraticForm.toMatrix'_polarBilin_extendScalars`: the Gram matrix of the polar form of the
   extension is the image of the Gram matrix of the polar form of `Q`.
 * `QuadraticForm.extendScalars_self`, `QuadraticForm.extendScalars_extendScalars`: extension to
@@ -137,7 +143,7 @@ public section
 
 noncomputable section
 
-open scoped Polynomial TensorProduct
+open scoped Matrix Polynomial TensorProduct
 
 open LinearMap (BilinForm)
 
@@ -281,6 +287,25 @@ theorem extendScalars_apply_inl_add_inr (Q : QuadraticForm K (ι → K)) (v w : 
   simp only [hinr, f, smul_eq_mul, ε, DualNumber.eps_pow_two, zero_mul, add_zero,
     TrivSqZeroExt.algebraMap_eq_inl]
 
+/-- If the matrix `N = 1 + ε M` over the dual numbers preserves the extension of `Q`, then `x` and
+`M x` are orthogonal for the polar form of `Q`, for every `x`. -/
+theorem polar_map_snd_mulVec_eq_zero_of_dualNumber (Q : QuadraticForm K (ι → K))
+    {N : Matrix ι ι (DualNumber K)} (hN : N.map TrivSqZeroExt.fst = 1)
+    (h : ∀ x, Q.extendScalars (DualNumber K) (N *ᵥ x) = Q.extendScalars (DualNumber K) x)
+    (x : ι → K) : polar Q x (N.map TrivSqZeroExt.snd *ᵥ x) = 0 := by
+  have hx : N *ᵥ (algebraMap K (DualNumber K) ∘ x) = fun i ↦
+      TrivSqZeroExt.inl (x i) + TrivSqZeroExt.inr ((N.map TrivSqZeroExt.snd *ᵥ x) i) := by
+    have hN' : 1 + (N.map TrivSqZeroExt.snd).map TrivSqZeroExt.inr = N := by
+      rw [← Matrix.map_one TrivSqZeroExt.inl (TrivSqZeroExt.inl_zero K)
+        (TrivSqZeroExt.inl_one K), ← hN]
+      ext i j <;> simp
+    have h1 := Matrix.one_add_map_inr_mulVec (N.map TrivSqZeroExt.snd) x 0
+    simpa only [hN', Pi.zero_apply, TrivSqZeroExt.inr_zero, add_zero, Function.comp_def,
+      TrivSqZeroExt.algebraMap_eq_inl] using h1
+  have h2 := h (algebraMap K (DualNumber K) ∘ x)
+  rw [hx, extendScalars_apply_inl_add_inr, extendScalars_apply_algebraMap_comp] at h2
+  simpa [TrivSqZeroExt.algebraMap_eq_inl] using congrArg TrivSqZeroExt.snd h2
+
 /-- The Gram matrix of the polar form of the extension is the image of the Gram matrix of the
 polar form of `Q`. -/
 @[simp]
@@ -314,6 +339,35 @@ theorem extendScalars_apply_eq_aeval (Q : QuadraticForm K (ι → K)) (x : ι �
     extendScalars L Q x = MvPolynomial.aeval x Q.toMvPolynomial := by
   rw [MvPolynomial.aeval_def, ← MvPolynomial.eval_map, ← toMvPolynomial_extendScalars,
     eval_toMvPolynomial]
+
+/-- The quadratic form `x ↦ xᵢ xⱼ` has the coordinate polynomial `Xᵢ Xⱼ`. -/
+@[simp]
+theorem _root_.QuadraticMap.toMvPolynomial_proj (i j : ι) :
+    (proj i j : QuadraticForm K (ι → K)).toMvPolynomial = MvPolynomial.X i * MvPolynomial.X j := by
+  -- evaluate the extension of the form to `MvPolynomial ι K` at the vector of variables
+  have h : proj i j = extendScalars (MvPolynomial ι K) (proj i j : QuadraticForm K (ι → K)) :=
+    (eq_extendScalars_iff _).2 fun v ↦ by simp
+  rw [← MvPolynomial.aeval_X_left_apply (toMvPolynomial _), ← extendScalars_apply_eq_aeval, ← h,
+    proj_apply]
+
+/-- **Quadratic forms are the homogeneous polynomials of degree two**: over any commutative ring,
+the coordinate polynomials of the quadratic forms on `ι → K` are exactly the homogeneous
+polynomials of degree two. -/
+@[simp]
+theorem _root_.QuadraticMap.range_toMvPolynomialLinearMap :
+    (toMvPolynomialLinearMap K ι).range = MvPolynomial.homogeneousSubmodule ι K 2 := by
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨Q, rfl⟩
+    simpa using Q.toMvPolynomial_isHomogeneous
+  · rw [← MvPolynomial.homogeneousSubmodule_one_pow, pow_two,
+      MvPolynomial.homogeneousSubmodule_one_eq_span_X, Submodule.span_mul_span, Submodule.span_le]
+    rintro _ ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, rfl⟩
+    exact ⟨proj i j, by simp⟩
+
+/-- Every homogeneous polynomial of degree two is the coordinate polynomial of a quadratic form. -/
+theorem _root_.MvPolynomial.IsHomogeneous.exists_toMvPolynomial_eq {f : MvPolynomial ι K}
+    (hf : f.IsHomogeneous 2) : ∃ Q : QuadraticForm K (ι → K), Q.toMvPolynomial = f := by
+  simpa [← MvPolynomial.mem_homogeneousSubmodule, ← range_toMvPolynomialLinearMap] using hf
 
 /-- The partial derivative in coordinate `i` at `x` is the polar pairing of `x`
 with the `i`-th basis vector. -/

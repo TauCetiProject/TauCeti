@@ -16,8 +16,9 @@ import TauCeti.Order.Interval.Finset.Basic
 
 For any elements `a` and `b` of a locally finite poset, `μ(a, b)` equals the alternating sum
 `∑ (-1)^(#C - 1)` over all chains `C ⊆ [a, b]` containing `a` and `b` (`TauCeti.altChains_eq_mu`).
-This is Philip Hall's theorem, proved from the recurrence `μ(a, b) = -∑_{y ∈ [a, b)} μ(a, y)` by
-removing the greatest element `b` from each chain. For a finite graded bounded poset of rank
+This is Philip Hall's theorem. For `a ≠ b` it is proved from the recurrence
+`μ(a, b) = -∑_{y ∈ [a, b)} μ(a, y)` by removing the greatest element `b` from each chain; for
+`a = b` the only chain is `{a}` and both sides are `1`. For a finite graded bounded poset of rank
 `n = grade ℕ (⊤ : P)`, specializing to `[⊥, ⊤]` expresses `(-1)^n μ(⊥, ⊤)` as the flag h-vector
 entry `flagH P (Ioo 0 n)` (`TauCeti.neg_one_pow_mul_mu_eq_flagH_Ioo`).
 
@@ -122,7 +123,8 @@ theorem altChains_self (a : P) : altChains a a = 1 := by
   simp
 
 open scoped Classical in
-/-- The predecessor of `b` in a chain `C` from `a` to `b`: the greatest element of `C \ {b}`. -/
+/-- The predecessor of `b` in a chain `C` from `a` to `b ≠ a`: the greatest element of `C \ {b}`.
+It is `a` if `C \ {b}` has no greatest element, as for the chain `{a}` from `a` to `a`. -/
 private noncomputable def chainPred (a b : P) (C : Finset P) : P :=
   if h : ∃ m, IsGreatest ((C.erase b : Finset P) : Set P) m then h.choose else a
 

@@ -37,7 +37,7 @@ variable {R ι A : Type*} [CommSemiring R] [AddMonoid ι] [DecidableEq ι] [Semi
 
 /-- **Stable ideals are homogeneous ideals.** An ideal of a graded algebra is homogeneous exactly
 when the coaction maps it into the ideal that it generates in `A ⊗[R] R[ι]`. The second condition is
-the one of `TauCeti.ComoduleAlgebra.idealSubcomodule` and `TauCeti.ComoduleAlgebra.quotient`. -/
+the one of `Ideal.toSubcomodule` and `TauCeti.ComoduleAlgebra.quotient`. -/
 theorem isHomogeneous_iff_coact_mem {I : Ideal A} :
     letI := comoduleAlgebra 𝒜
     I.IsHomogeneous 𝒜 ↔ ∀ a ∈ I, Comodule.coact (R := R) (C := AddMonoidAlgebra R ι) a ∈

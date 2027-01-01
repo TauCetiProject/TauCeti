@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Ideal.Quotient.Basic
 import TauCeti.Data.Matrix.DotProduct.Pi
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Slice
+import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
 # Kronecker product of a finite family of matrices
@@ -78,6 +79,9 @@ coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
 * `Matrix.kroneckerPi_mulVec_comp_funUnique` and
   `Matrix.star_comp_funUnique_dotProduct_kroneckerPi_mulVec_comp_funUnique`: over a `Unique`
   index type, `kroneckerPi A` acts and pairs as the single factor `A default`.
+* `Matrix.kroneckerPi_mulVec_comp_sum`: when the index set is split into two parts, so that the
+  coordinate vectors are matrices `X`, `kroneckerPi A` sends `X` to `B * X * Cᵀ`, where `B` and `C`
+  are the Kronecker products of the two parts of `A`.
 * `PiTensorProduct.toMatrix_map`: in the product bases, the matrix of a tensor product of linear
   maps is the `kroneckerPi` of their matrices.
 
@@ -588,6 +592,30 @@ theorem kroneckerPi_eq_submatrix_kronecker {R : Type*} [CommMonoid R]
   simp only [kroneckerPi_apply, submatrix_apply, kroneckerMap_apply,
     Equiv.piEquivPiSubtypeProd_apply]
   exact (Fintype.prod_subtype_mul_prod_subtype P fun s ↦ A s (x s) (y s)).symm
+
+/-- **A Kronecker product acting on matrices.** Split the index set `S` into two parts `κ` and `κ'`,
+so that a coordinate vector on `∀ s, b s` is a matrix `X`. The Kronecker product of the family `A`
+sends `X` to `B * X * Cᵀ`, where `B` and `C` are the Kronecker products of the two parts of `A`. -/
+theorem kroneckerPi_mulVec_comp_sum {R κ κ' : Type*} [CommSemiring R] [DecidableEq S] [Fintype κ]
+    [Fintype κ'] [DecidableEq κ] [DecidableEq κ'] [∀ s, Fintype (b s)]
+    (A : ∀ s, Matrix (a s) (b s) R) (e : κ ⊕ κ' ≃ S)
+    (X : Matrix (∀ i, b (e (.inl i))) (∀ j, b (e (.inr j))) R) (v : ∀ s, a s) :
+    (kroneckerPi A *ᵥ fun u ↦ X (fun i ↦ u (e (.inl i))) fun j ↦ u (e (.inr j))) v =
+      (kroneckerPi (fun i ↦ A (e (.inl i))) * X * (kroneckerPi fun j ↦ A (e (.inr j)))ᵀ)
+        (fun i ↦ v (e (.inl i))) fun j ↦ v (e (.inr j)) := by
+  let E := (Equiv.sumPiEquivProdPi fun x ↦ b (e x)).symm.trans (Equiv.piCongrLeft b e)
+  have hl (x y) (i : κ) : E (x, y) (e (.inl i)) = x i := by
+    simpa only [E, Equiv.trans_apply] using Equiv.piCongrLeft_sumInl b e x y i
+  have hr (x y) (j : κ') : E (x, y) (e (.inr j)) = y j := by
+    simpa only [E, Equiv.trans_apply] using Equiv.piCongrLeft_sumInr b e x y j
+  have h := congrFun (kronecker_mulVec_uncurry (kroneckerPi fun i ↦ A (e (.inl i))) X
+    (kroneckerPi fun j ↦ A (e (.inr j)))) (fun i ↦ v (e (.inl i)), fun j ↦ v (e (.inr j)))
+  refine Eq.trans ?_ (h.trans (Function.uncurry_apply_pair _ _ _))
+  rw [mulVec_apply_eq_sum, mulVec_apply_eq_sum, ← E.sum_comp]
+  refine Finset.sum_congr rfl fun ⟨x, y⟩ _ ↦ ?_
+  simp only [hl, hr, Function.uncurry_apply_pair X, kroneckerMap_apply, kroneckerPi_apply]
+  rw [← e.prod_comp, Fintype.prod_sum_type]
+  simp only [hl, hr]
 
 end Matrix
 

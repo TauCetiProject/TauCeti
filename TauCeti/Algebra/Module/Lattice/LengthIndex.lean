@@ -61,6 +61,8 @@ cardinality. Length also works over a discrete valuation ring with infinite resi
 * `Submodule.lengthIndex_restrictScalars`: restricting scalars along a local homomorphism
   multiplies the index by the residue degree.
 * `Submodule.lengthIndex_pos_of_lt`: the index of a proper full sublattice is positive.
+* `Submodule.eq_of_le_of_lengthIndex_eq`: nested full lattices with the same index relative to a
+  third full lattice are equal.
 * `Submodule.lengthIndex_mono_left`, `Submodule.lengthIndex_anti_right`: the index increases in its
   first argument and decreases in its second.
 * `Submodule.lengthIndex_map`: semilinear injections over ring surjections preserve the index.
@@ -341,6 +343,15 @@ theorem lengthIndex_pos_of_lt {A B : Submodule O V} (hA : A.FG) [B.IsFullLattice
     rw [ne_eq, length_eq_zero_iff, Submodule.Quotient.subsingleton_iff, comap_subtype_eq_top]
     exact h.not_ge
   exact_mod_cast ENat.toNat_pos h0 (length_quotient_comap_subtype_ne_top K hA B)
+
+/-- A full sublattice `B ≤ A` with the same index as `A` relative to a full lattice `C` is `A`. -/
+theorem eq_of_le_of_lengthIndex_eq {A B C : Submodule O V} [A.IsFullLattice K]
+    [B.IsFullLattice K] [C.IsFullLattice K] (hBA : B ≤ A)
+    (h : lengthIndex C A = lengthIndex C B) : B = A :=
+  hBA.eq_of_not_lt fun hlt ↦ by
+    have hpos := lengthIndex_pos_of_lt K (IsLattice.fg K A) hlt
+    have hadd := lengthIndex_add_lengthIndex K C A B
+    omega
 
 /-- Enlarging the first lattice from `A` to `A' ≥ A` adds `length (A' ⧸ A)` to the index. -/
 theorem lengthIndex_eq_lengthIndex_add {A A' : Submodule O V} (B : Submodule O V)

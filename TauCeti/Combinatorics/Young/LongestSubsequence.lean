@@ -8,8 +8,8 @@ module
 public import TauCeti.Combinatorics.Young.RobinsonSchensted
 public import TauCeti.Data.List.SortedSublist
 
-import Mathlib.Data.List.MinMax
 import Mathlib.Data.List.Pairwise
+import TauCeti.Combinatorics.Young.Schensted.GreeneTheorem
 import TauCeti.Data.List.Sort
 import TauCeti.Data.List.TakeDrop
 
@@ -20,12 +20,12 @@ The first row of the insertion tableau has the length of a longest weakly increa
 subsequence of the input word. For words without repeated letters, this is also the length
 of a longest strictly increasing subsequence, in particular for permutations.
 
-The proof follows the minimal-tail recurrence for first-row insertion: appending `x` can
-extend exactly the increasing subsequences whose final letters are at most `x`. It uses
-`TauCeti.rowBump` and `TauCeti.robinsonSchensted` from the existing row-insertion development.
+This is the case of one subsequence in Greene's theorem (`List.maxUnionLength_le_eq_sum_rowLen`).
 
-The more precise bounded version counts first-row entries at most a given letter. It
+A more precise bounded version counts first-row entries at most a given letter. It
 characterizes which lengths occur among weakly increasing subsequences bounded by that letter.
+Its proof follows the minimal-tail recurrence for first-row insertion: appending `x` can
+extend exactly the increasing subsequences whose final letters are at most `x`.
 Two consequences describe the entries of the first row and the column in which a new letter enters
 it. The entry in column `k` is the least letter in which a weakly increasing subsequence of length
 `k + 1` can end (`TauCeti.isLeast_getElem_headD_robinsonSchensted_fst`). A letter `x` inserted
@@ -120,29 +120,9 @@ theorem exists_sortedLE_sublist_length_iff_le_length_headD_robinsonSchensted_fst
     (w : List α) (n : ℕ) :
     (∃ s, s <+ w ∧ s.SortedLE ∧ s.length = n) ↔
       n ≤ ((robinsonSchensted w).1.headD []).length := by
-  cases n with
-  | zero => simp [sortedLE_nil]
-  | succ n =>
-    constructor
-    · rintro ⟨s, hs, hsort, hlen⟩
-      have hpos : 0 < s.length := by omega
-      have hcount :=
-        (exists_sortedLE_sublist_length_bounded_iff_le_countP_headD_robinsonSchensted_fst
-          w (n + 1) (s.maximum_of_length_pos hpos)).mp
-          ⟨s, hs, hsort, hlen, fun _ hy => le_maximum_of_length_pos_of_mem hy hpos⟩
-      exact hcount.trans countP_le_length
-    · intro hlen
-      have hpos : 0 < ((robinsonSchensted w).1.headD []).length := by omega
-      let a := ((robinsonSchensted w).1.headD []).maximum_of_length_pos hpos
-      have hcount : ((robinsonSchensted w).1.headD []).countP (fun y => y ≤ a) =
-          ((robinsonSchensted w).1.headD []).length := by
-        apply countP_eq_length.mpr
-        intro y hy
-        simpa only [decide_eq_true_eq] using le_maximum_of_length_pos_of_mem hy hpos
-      obtain ⟨s, hs, hsort, hslen, _⟩ :=
-        (exists_sortedLE_sublist_length_bounded_iff_le_countP_headD_robinsonSchensted_fst
-          w (n + 1) a).mpr (hcount ▸ hlen)
-      exact ⟨s, hs, hsort, hslen⟩
+  rw [headD_eq_getD, ← rowLen_wordShape, ← Finset.sum_range_one w.wordShape.rowLen,
+    ← maxUnionLength_le_eq_sum_rowLen, le_maxUnionLength_one_iff]
+  simp only [sortedLE_iff_pairwise]
 
 /-- Schensted's theorem for words without repeated letters, including permutation words:
 there is a strictly increasing subsequence of length `n` exactly when `n` is at most the
