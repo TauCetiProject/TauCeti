@@ -48,6 +48,8 @@ invariant coordinates `(u, X)` along `σₐ`; this gives the smoothness of both 
 
 * `TauCeti.AtiyahBundle.connectionMap`: the map `TP ⧸ G → ad(P)` of a connection form.
 * `TauCeti.AtiyahBundle.horizontalSplitting`: the map `TB → TP ⧸ G` of a connection form.
+* `TauCeti.AtiyahBundle.horizontalSplittingSection`: the section `b ↦ s (X b)` of the Atiyah
+  bundle of a smooth vector field `X` on the base.
 
 ## References
 
@@ -414,6 +416,20 @@ theorem contMDiff_horizontalSplitting (hA : IsConnectionForm A) :
       rw [baseSet_trivializationAt] at hb'
       exact trivializationAt_horizontalSplitting_snd hA.apply_rightFundamentalVectorField
         hA.apply_mfderiv_op_smul hb'.1 hb'.2 u⟩
+
+/-- The **horizontal splitting of a vector field**: the smooth section `b ↦ s (X b)` of the Atiyah
+bundle, for the horizontal splitting `s` of a connection form `A`. -/
+def horizontalSplittingSection (hA : IsConnectionForm A)
+    (X : Cₛ^∞⟮IB; EB, (TangentSpace IB : B → Type _)⟯) :
+    Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯ where
+  toFun b := horizontalSplitting IB A b (X b)
+  contMDiff_toFun := (contMDiff_horizontalSplitting IB hA).comp X.contMDiff
+
+@[simp]
+theorem horizontalSplittingSection_apply (hA : IsConnectionForm A)
+    (X : Cₛ^∞⟮IB; EB, (TangentSpace IB : B → Type _)⟯) (b : B) :
+    horizontalSplittingSection hA X b = horizontalSplitting IB A b (X b) :=
+  (rfl)
 
 /-- **A connection form is determined by its horizontal splitting.** -/
 theorem eq_of_horizontalSplitting_eq {A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
