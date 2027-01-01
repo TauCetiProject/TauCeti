@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.PDE.FokkerPlanck.Generator.Basic
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.InnerProductSpace.Laplacian.PlaneWave
 
 /-!
 # The Ornstein–Uhlenbeck generator
@@ -106,17 +107,13 @@ theorem ouGenerator_comp_eval {h h' : ℝ → ℝ} {h'' : ℝ} {i : ι} {x : Euc
     (hh : ∀ᶠ y in 𝓝 (x i), HasDerivAt h (h' y) y) (hh' : HasDerivAt h' h'' (x i)) :
     ouGenerator (fun y ↦ h (y i)) x = h'' - x i * h' (x i) := by
   classical
-  let p : EuclideanSpace ℝ ι →L[ℝ] ℝ := EuclideanSpace.proj i
-  have h₁ : fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ h (y i)) =ᶠ[𝓝 x] fun y ↦ h' (y i) • p :=
-    (p.continuous.continuousAt.eventually hh).mono fun y hy ↦
-      (hy.comp_hasFDerivAt y p.hasFDerivAt).fderiv
-  have h₂ : fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ h' (y i) • p) x = (h'' • p).smulRight p :=
-    ((HasDerivAt.comp_hasFDerivAt x (f := p) hh' p.hasFDerivAt).smul_const p).fderiv
-  rw [ouGenerator_eq_sum, h₁.fderiv_eq, h₁.eq_of_nhds, h₂, Finset.sum_eq_single i]
-  · simp [p]
-  · intro j _ hj
-    simp [p, hj.symm]
-  · simp
+  have hd : deriv h =ᶠ[𝓝 (x i)] h' := hh.mono fun y hy ↦ hy.deriv
+  have hi (y : EuclideanSpace ℝ ι) : y i = ⟪EuclideanSpace.single i (1 : ℝ), y⟫ := by
+    simp [EuclideanSpace.inner_single_left]
+  simp_rw [hi] at hd hh' ⊢
+  rw [ouGenerator_eq_laplacian_sub_fderiv, laplacian_comp_inner, fderiv_comp_inner, hd.deriv_eq,
+    hh'.deriv, hd.eq_of_nhds]
+  simp
 
 /-- The Ornstein–Uhlenbeck generator annihilates constants. -/
 @[simp]

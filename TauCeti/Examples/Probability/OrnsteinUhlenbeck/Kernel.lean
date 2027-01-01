@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.Conditional.BayesUpdate
 public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
 
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
@@ -14,10 +13,11 @@ import TauCeti.Probability.Distributions.Gaussian.NullSets
 /-!
 # The Ornstein–Uhlenbeck kernels: examples
 
-The kernel `ouKernel t` sends `x` to the Gaussian law with mean `e^(-t) • x` and covariance
-`(1 - e^(-2t)) • 1`. For `t ≥ 0` it satisfies detailed balance with respect to the standard Gaussian
-law `γ`, and for `t > 0` it has Mehler's kernel as a density with respect to `γ`. In every positive
-dimension these statements are sharp.
+For `t ≥ 0` the kernel `ouKernel t` sends `x` to the Gaussian law with mean `e^(-t) • x` and
+covariance `(1 - e^(-2t)) • 1`, and for `t ≤ 0` to the point mass at `e^(-t) • x`. For `t ≥ 0` it
+satisfies detailed balance with respect to the standard Gaussian law `γ`, and for `t > 0` it has
+Mehler's kernel as a density with respect to `γ`. In every positive dimension these statements are
+sharp.
 
 * For `t < 0` the kernel does not satisfy detailed balance with respect to `γ`.
 * At `t = 0` the kernel has no density with respect to `γ`.
@@ -58,8 +58,9 @@ example (x : EuclideanSpace ℝ ι) :
   have h0 := h (stdGaussian_absolutelyContinuous_volume (measure_singleton x))
   simp [Kernel.id_apply] at h0
 
-/-- **The noise must have variance `1 - e^(-2t)`.** With variance `1 - e^(-t)` instead, a standard
-Gaussian input has variance `e^(-2t) + 1 - e^(-t) ≠ 1` at every time `t > 0`. -/
+/-- **The noise variance `1 - e^(-2t)` cannot be replaced by `1 - e^(-t)`.** With the latter, a
+standard Gaussian input gives an output whose coordinates have variance
+`e^(-2t) + 1 - e^(-t) ≠ 1`, at every time `t > 0`. -/
 example [DecidableEq ι] {t : ℝ} (ht : 0 < t) :
     ¬(gaussianKernel (ι := ι) (Real.exp (-t)) (1 - Real.exp (-t))).Invariant
       (stdGaussian (EuclideanSpace ℝ ι)) := by

@@ -40,7 +40,7 @@ assume `0 ≤ t`.
 * `TauCeti.Probability.ouKernel_apply`: `ouKernel t x` is the Gaussian law with mean
   `e^(-t) • x` and covariance `(1 - e^(-2t)) • 1`.
 * `TauCeti.Probability.hasLaw_eval_ouKernel`: under `ouKernel t x` the `i`-th coordinate has law
-  `N(e^(-t) x i, 1 - e^(-2t))`.
+  `N(e^(-t) x i, max (1 - e^(-2t)) 0)`, which is a point mass for `t ≤ 0`.
 * `TauCeti.Probability.ouKernel_comp`: the kernels form a semigroup,
   `ouKernel s ∘ₖ ouKernel t = ouKernel (s + t)` for `s, t ≥ 0`, with `ouKernel 0 = Kernel.id`.
 * `TauCeti.Probability.invariant_ouKernel`: the standard Gaussian law is invariant.

@@ -169,7 +169,8 @@ theorem variance_ouSemigroup_le {t : ℝ} (ht : 0 ≤ t) {f : EuclideanSpace ℝ
   nlinarith
 
 /-- For `t ≥ 0` and `f` square integrable under the standard Gaussian law, `P_t f` has variance
-zero only if `f` does: no nonconstant function becomes constant in finite time. -/
+zero only if `f` does: a function that is not almost everywhere constant does not become almost
+everywhere constant in finite time. -/
 theorem variance_ouSemigroup_eq_zero_iff {t : ℝ} (ht : 0 ≤ t) {f : EuclideanSpace ℝ ι → ℝ}
     (hf : MemLp f 2 (stdGaussian (EuclideanSpace ℝ ι))) :
     variance (ouSemigroup t f) (stdGaussian (EuclideanSpace ℝ ι)) = 0 ↔

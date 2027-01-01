@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.OrnsteinUhlenbeck.Generator
 public import TauCeti.Probability.OrnsteinUhlenbeck.Hermite
 
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Probability.Distributions.Gaussian.Density
-import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.OrnsteinUhlenbeck.Variance
 
@@ -27,7 +26,7 @@ functions whose derivatives grow at most polynomially. The following examples sh
 at negative times, and without a growth condition in the last two identities.
 
 * For `t < 0` the square of a coordinate violates `L P_t f = P_t L f`, and the Hermite polynomial
-  `(x i)² - 1` is not an eigenfunction of `P_t`.
+  `(x i)² - 1` violates `P_t H_α = e^(-|α| t) H_α` at the origin.
 * The Dirichlet form fails for `f = 1` and the function `g` of one coordinate with
   `g' (y) = √(2π) e^(y² / 2) arctan y`: the left side is `π` and the right side is `0`.
 * The backward equation fails for the bounded smooth function `sin (e^((x i)²))`: from time
@@ -132,22 +131,17 @@ theorem exists_integral_one_mul_ouGenerator_eq_pi [Nonempty ι] :
     push_cast
     ring
   have hkc : ContDiff ℝ 2 k := by
-    rw [show (2 : WithTop ℕ∞) = 1 + 1 from (one_add_one_eq_two).symm, contDiff_succ_iff_deriv]
-    exact ⟨fun y ↦ (hk y).differentiableAt, by simp, by
-      rwa [show deriv k = k' from funext fun y ↦ (hk y).deriv]⟩
+    simpa [one_add_one_eq_two] using hk'c.contDiff_add_one_integral (k := 1) 0
   have hproj : ContDiff ℝ 2 fun x : EuclideanSpace ℝ ι ↦ x i :=
     (EuclideanSpace.proj (𝕜 := ℝ) i).contDiff
   refine ⟨fun x ↦ k (x i), hkc.comp hproj, ?_, by simp [gradient]⟩
-  have hlaw : HasLaw (fun x : EuclideanSpace ℝ ι ↦ x i) (gaussianReal 0 1)
-      (stdGaussian (EuclideanSpace ℝ ι)) :=
-    ((measurePreserving_eval (fun _ ↦ gaussianReal 0 1) i).comp
-      measurePreserving_ofLp_stdGaussian).hasLaw
   have hL (x : EuclideanSpace ℝ ι) : 1 * ouGenerator (fun x ↦ k (x i)) x =
       ((fun y : ℝ ↦ √(2 * π) * exp (y ^ 2 / 2) * (1 + y ^ 2)⁻¹) ∘ fun x ↦ x i) x := by
     rw [ouGenerator_comp_eval (.of_forall hk) (hk' (x i)), one_mul, Function.comp_apply]
     ring
   simp_rw [hL]
-  rw [hlaw.integral_comp (by fun_prop), integral_gaussianReal_eq_integral_smul one_ne_zero]
+  rw [(measurePreserving_eval_stdGaussian i).hasLaw.integral_comp (by fun_prop),
+    integral_gaussianReal_eq_integral_smul one_ne_zero]
   refine (integral_congr_ae (.of_forall fun y ↦ ?_)).trans integral_univ_inv_one_add_sq
   have hs : √(2 * π) ≠ 0 := by positivity
   simp only [gaussianPDFReal, smul_eq_mul, NNReal.coe_one, mul_one, sub_zero, neg_div]
@@ -258,9 +252,7 @@ private theorem not_integrable_oscillation (m : ℝ) {v : ℝ≥0} (hv : 1 / 2 �
     exact h.congr (.of_forall fun y ↦ by simp [oscillation])
   intro h
   have hv0 : v ≠ 0 := fun h0 ↦ by norm_num [h0] at hv
-  rw [gaussianReal_of_var_ne_zero m hv0, gaussianPDF_def,
-    integrable_withDensity_iff_integrable_smul₀' (by fun_prop)
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at h
+  rw [integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul hv0] at h
   refine not_integrableOn_exp_neg_sq_mul_oscillation ?_
   -- On `[0, ∞)` the density is at least a positive multiple of `e^(-y²)`.
   set c := (√(2 * π * v))⁻¹ * exp (-m ^ 2 / (2 * v))
@@ -280,7 +272,6 @@ private theorem not_integrable_oscillation (m : ℝ) {v : ℝ≥0} (hv : 1 / 2 �
     have := mul_nonneg (sq_nonneg y) (show (0 : ℝ) ≤ 2 * v - 1 by linarith)
     positivity
   rw [norm_mul, norm_smul, Real.norm_of_nonneg (exp_pos _).le,
-    ENNReal.toReal_ofReal (gaussianPDFReal_nonneg m v y),
     Real.norm_of_nonneg (gaussianPDFReal_nonneg m v y), ← mul_assoc]
   gcongr
   rwa [inv_mul_eq_div, le_div_iff₀' hc]

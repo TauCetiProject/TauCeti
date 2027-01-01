@@ -15,13 +15,9 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.Probability.Distributions.Gaussian.Bivariate.Sign
-import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Distributions.Gaussian.Density
-import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Distributions.NoncentralChiSquared.Gaussian
-import TauCeti.Probability.HasLaw
-import TauCeti.Probability.OrnsteinUhlenbeck.Mehler
 import TauCeti.Probability.OrnsteinUhlenbeck.TwoTimeLaw
 
 /-!
@@ -32,7 +28,7 @@ Let `γ` be the standard Gaussian law and `P_t` the Ornstein–Uhlenbeck semigro
 `f` square integrable, is checked on functions of one coordinate.
 
 * For the sign of a coordinate the variance at time `t` is `(2 / π) arcsin (e^(-2t))`, and for the
-  indicator of a half-space it is a quarter of that.
+  indicator of the half-space `{x | 0 < x i}` it is a quarter of that.
 * For the square of a coordinate the variance at every real time `t` is `2 e^(-4t)`, so the bound
   fails at every `t < 0`.
 * For `exp ((x i)² / 4)`, which is not square integrable, the variance is Mathlib's junk value `0`,
@@ -48,37 +44,21 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
 
-/-- A coordinate of a standard Gaussian vector is a standard Gaussian variable. -/
-private theorem measurePreserving_eval_stdGaussian (i : ι) :
-    MeasurePreserving (fun x : EuclideanSpace ℝ ι ↦ x i) (stdGaussian (EuclideanSpace ℝ ι))
-      (gaussianReal 0 1) :=
-  (measurePreserving_eval (fun _ ↦ gaussianReal 0 1) i).comp measurePreserving_ofLp_stdGaussian
-
-private theorem memLp_sign_eval (i : ι) (p : ENNReal) :
-    MemLp (fun x : EuclideanSpace ℝ ι ↦ Real.sign (x i)) p (stdGaussian (EuclideanSpace ℝ ι)) := by
-  refine .of_bound (measurable_real_sign.comp (by fun_prop)).aestronglyMeasurable 1
-    (.of_forall fun x ↦ ?_)
-  rcases Real.sign_apply_eq (x i) with h | h | h <;> simp [h]
-
 /-- The correlation of the sign of a coordinate at times `0` and `t ≥ 0` is
 `(2 / π) arcsin (e^(-t))`. -/
 private theorem integral_sign_mul_ouSemigroup_sign {t : ℝ} (ht : 0 ≤ t) (i : ι) :
     ∫ x, Real.sign (x i) * ouSemigroup t (fun y ↦ Real.sign (y i)) x
       ∂stdGaussian (EuclideanSpace ℝ ι) = 2 / π * arcsin (exp (-t)) := by
   classical
-  have hm : Measurable fun p : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦
-      Real.sign (p.1 i) * Real.sign (p.2 i) :=
-    (measurable_real_sign.comp (by fun_prop)).mul (measurable_real_sign.comp (by fun_prop))
   have hint : Integrable (fun p : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦
       Real.sign (p.1 i) * Real.sign (p.2 i))
       (stdGaussian (EuclideanSpace ℝ ι) ⊗ₘ ouKernel t) := by
-    refine .of_bound hm.aestronglyMeasurable 1 (.of_forall fun p ↦ ?_)
-    rcases Real.sign_apply_eq (p.1 i) with h | h | h <;>
-      rcases Real.sign_apply_eq (p.2 i) with h' | h' | h' <;> simp [h, h']
+    simp_rw [← Real.sign_mul]
+    exact (AEMeasurable.memLp_real_sign (by fun_prop) 1).integrable le_rfl
   have hS := posSemidef_fromBlocks_one_exp_neg_smul_one (ι := ι) ht
   simp_rw [ouSemigroup_def, ← integral_const_mul]
   rw [← Measure.integral_compProd hint, stdGaussian_compProd_ouKernel ht,
-    integral_map (by fun_prop) hm.aestronglyMeasurable]
+    integral_map (by fun_prop) (by fun_prop)]
   simp only [EuclideanSpace.sumEquivProd_apply_fst, EuclideanSpace.sumEquivProd_apply_snd]
   rw [integral_sign_mul_sign_multivariateGaussian hS (Sum.inl i) (Sum.inr i)]
   simp
@@ -96,7 +76,8 @@ theorem variance_ouSemigroup_sign_eval (t : ℝ) (i : ι) :
       simp [ouSemigroup_of_nonpos (le_of_not_ge ht), Real.sign_mul_of_pos (exp_pos (-t))]
     rw [ouSemigroup_zero, mul_zero, exp_zero, arcsin_one] at h0
     rw [hP, h0, arcsin_of_one_le (one_le_exp (by linarith))]
-  have hf := memLp_sign_eval i 2
+  have hf : MemLp (fun x ↦ Real.sign (x i)) 2 (stdGaussian (EuclideanSpace ℝ ι)) :=
+    AEMeasurable.memLp_real_sign (by fun_prop) 2
   have hmean : ∫ x, Real.sign (x i) ∂stdGaussian (EuclideanSpace ℝ ι) = 0 := by
     have h := (LinearIsometryEquiv.neg ℝ (E := EuclideanSpace ℝ ι)).integral_comp_stdGaussian
       fun x ↦ Real.sign (x i)
@@ -109,7 +90,7 @@ theorem variance_ouSemigroup_sign_eval (t : ℝ) (i : ι) :
     integral_sign_mul_ouSemigroup_sign (add_nonneg ht ht), mul_zero, sub_zero]
   ring_nf
 
-/-- **A half-space**: the variance of its indicator at time `t` is
+/-- **A coordinate half-space**: the variance of the indicator of `{x | 0 < x i}` at time `t` is
 `arcsin (e^(-2t)) / (2 π)`, which decreases from `1 / 4` at time `0`. For `t ≤ 0` the semigroup
 fixes the indicator, and both sides are `1 / 4`. -/
 theorem variance_ouSemigroup_indicator_halfSpace (t : ℝ) (i : ι) :
@@ -133,10 +114,8 @@ theorem variance_ouSemigroup_indicator_halfSpace (t : ℝ) (i : ι) :
         fun x ↦ 1 / 2 + 1 / 2 * ouSemigroup t (fun y ↦ Real.sign (y i)) x := by
     rw [← (invariant_ouKernel ht).def] at hne
     filter_upwards [Measure.ae_ae_of_ae_comp hne] with x hx
-    have hint : Integrable (fun y ↦ Real.sign (y i)) (ouKernel t x) := by
-      refine .of_bound (measurable_real_sign.comp (by fun_prop)).aestronglyMeasurable 1
-        (.of_forall fun y ↦ ?_)
-      rcases Real.sign_apply_eq (y i) with h | h | h <;> simp [h]
+    have hint : Integrable (fun y ↦ Real.sign (y i)) (ouKernel t x) :=
+      (AEMeasurable.memLp_real_sign (by fun_prop) 1).integrable le_rfl
     calc ouSemigroup t ({x : EuclideanSpace ℝ ι | 0 < x i}.indicator 1) x
         = ∫ y, (1 / 2 + 1 / 2 * Real.sign (y i)) ∂ouKernel t x := by
           rw [ouSemigroup_def]
@@ -149,13 +128,16 @@ theorem variance_ouSemigroup_indicator_halfSpace (t : ℝ) (i : ι) :
           rw [integral_add (integrable_const _) (hint.const_mul _), integral_const_mul,
             ouSemigroup_def]
           simp
-  have hm := (memLp_ouSemigroup ht one_le_two (memLp_sign_eval i 2)).aestronglyMeasurable
+  have hf : MemLp (fun x ↦ Real.sign (x i)) 2 (stdGaussian (EuclideanSpace ℝ ι)) :=
+    AEMeasurable.memLp_real_sign (by fun_prop) 2
+  have hm := (memLp_ouSemigroup ht one_le_two hf).aestronglyMeasurable
   rw [variance_congr hP, variance_const_add (hm.const_mul _), variance_const_mul,
     variance_ouSemigroup_sign_eval]
   ring
 
-/-- **The square of a coordinate**: its variance at every real time `t` is `2 e^(-4t)`. For `t ≥ 0`
-this is `e^(-4t)` times the initial variance, smaller than the general bound `e^(-2t)`. -/
+/-- **The square of a coordinate**: its variance at every real time `t` is `2 e^(-4t)`. This
+is `e^(-4t)` times the initial variance; the factor equals the general bound `e^(-2t)` at `t = 0`
+and is strictly smaller for `t > 0`. -/
 theorem variance_ouSemigroup_eval_sq (t : ℝ) (i : ι) :
     variance (ouSemigroup t fun x ↦ x i ^ 2) (stdGaussian (EuclideanSpace ℝ ι)) =
       2 * exp (-4 * t) := by
