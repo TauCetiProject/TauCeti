@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 
 /-!
 # Derivatives of limits under dominated convergence of the derivatives
@@ -100,9 +101,9 @@ theorem _root_.Filter.Eventually.hasDerivAt_of_norm_le_of_tendsto [l.IsCountably
     (hbound.mono fun p hp ↦ (L.norm_map _).trans_le hp)
     (hfy.mono fun s hs ↦ (L.continuous.tendsto _).comp hs)
     (hf'g.mono fun s hs ↦ (L.continuous.tendsto _).comp hs) (L.continuous.continuousAt.comp hg)
-  rw [hasDerivAt_iff_isLittleO] at h ⊢
-  refine Asymptotics.IsLittleO.of_norm_left (h.norm_left.congr_left fun s ↦ ?_)
-  rw [← L.norm_map]
-  simp only [map_sub, map_smul]
+  refine (L.toContinuousLinearMap.hasFDerivAt_comp_left_iff_of_isEmbedding
+    L.isometry.isEmbedding).1 ?_
+  rw [ContinuousLinearMap.comp_toSpanSingleton]
+  exact h.hasFDerivAt
 
 end TauCeti
